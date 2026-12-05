@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignPot
 
 /-!
-# `S = 2,899 B` SIGN compression budget: assembly (EXT-11)
+# `S = 2,883 B` SIGN compression budget: assembly (`bgs9l5-2883`)
 
 `V_signIdeal_le : V zSign (signIdeal (sk, msg)) ∅ ≤ 2^16` for every key and message, i.e.
 `E_RO[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer. The potential is
@@ -25,7 +25,6 @@ theorem HB_mono (L0 : Nat) : ∀ rem {X Y : ENNReal}, X ≤ Y → HB L0 rem X �
   | succ rem ih =>
     intro X Y hXY
     unfold HB
-    refine mul_le_mul' le_rfl ?_
     split_ifs
     · exact add_le_add (mul_le_mul' le_rfl (mul_le_mul' le_rfl (ih hXY))) (mul_le_mul' le_rfl hXY)
     · exact mul_le_mul' le_rfl (add_le_add (mul_le_mul' le_rfl (ih hXY)) hXY)
@@ -71,10 +70,8 @@ theorem sum_ite_danger (c : RCache) (m : MemoPR) (DB : ENNReal) :
   rw [Finset.sum_ite_mem, Finset.sum_const, nsmul_eq_mul]
   exact mul_le_mul' (by exact_mod_cast Finset.card_le_card Finset.inter_subset_right) le_rfl
 
-theorem failMass_decodeHMsgTarget_eq (targetFn : Nat → Nat)
-    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
-    failMass (decodeHMsgTarget targetFn) = ENNReal.ofReal fmMsgR := by
-  rw [failMass_decodeHMsgTarget targetFn ht, fmMsgR, ENNReal.ofReal_div_of_pos (by positivity)]
+theorem failMass_decodeHMsg_eq : failMass decodeHMsg = ENNReal.ofReal fmMsgR := by
+  rw [failMass_decodeHMsg, fmMsgR, ENNReal.ofReal_div_of_pos (by positivity)]
   simp
 
 theorem posWeight_eq : posWeight = ENNReal.ofReal pwR := by
@@ -91,16 +88,15 @@ theorem a2R_nonneg : 0 ≤ a2R := by unfold a2R; norm_num
 theorem b2R_nonneg : 0 ≤ b2R := by unfold b2R; norm_num
 
 theorem fm_pw_sum : fmMsgR + pwR * (POS_LIMIT : ℝ) = 1 := by
-  unfold fmMsgR pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q4 BGS_NP
+  unfold fmMsgR pwR POS_LIMIT HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP
   norm_num
 
 /-- Generic conversion of one trial's bound to `ℝ`. -/
-theorem trial_to_real (targetFn : Nat → Nat) (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T)
-    {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS CN CD : ℝ}
+theorem trial_to_real {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS CN CD : ℝ}
     (hw : W = ENNReal.ofReal w) (hfb : FB ≤ ENNReal.ofReal fb) (hdb : DB ≤ ENNReal.ofReal db)
     (hw0 : 0 ≤ w) (hfb0 : 0 ≤ fb) (hdb0 : 0 ≤ db)
     (hcs : (cs : ℝ) ≤ CS) (hcn : (cn : ℝ) ≤ CN) (hcd : (cd : ℝ) ≤ CD) :
-    zSign * (failMass (decodeHMsgTarget targetFn) * W + posWeight * ((cs : ENNReal) * W + (cn : ENNReal) * FB +
+    zSign * (failMass decodeHMsg * W + posWeight * ((cs : ENNReal) * W + (cn : ENNReal) * FB +
       (cd : ENNReal) * DB)) ≤
       ENNReal.ofReal (zrR * (fmMsgR * w + pwR * (CS * w + CN * fb + CD * db))) := by
   have hCS : 0 ≤ CS := le_trans (Nat.cast_nonneg _) hcs
@@ -109,12 +105,12 @@ theorem trial_to_real (targetFn : Nat → Nat) (ht : ∀ lf < htN 3, targetFn lf
   have hcsE : (cs : ENNReal) ≤ ENNReal.ofReal CS := by rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal hcs
   have hcnE : (cn : ENNReal) ≤ ENNReal.ofReal CN := by rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal hcn
   have hcdE : (cd : ENNReal) ≤ ENNReal.ofReal CD := by rw [← ENNReal.ofReal_natCast]; exact ENNReal.ofReal_le_ofReal hcd
-  calc zSign * (failMass (decodeHMsgTarget targetFn) * W + posWeight * ((cs : ENNReal) * W + (cn : ENNReal) * FB +
+  calc zSign * (failMass decodeHMsg * W + posWeight * ((cs : ENNReal) * W + (cn : ENNReal) * FB +
         (cd : ENNReal) * DB))
       ≤ ENNReal.ofReal zrR * (ENNReal.ofReal fmMsgR * ENNReal.ofReal w + ENNReal.ofReal pwR *
           (ENNReal.ofReal CS * ENNReal.ofReal w + ENNReal.ofReal CN * ENNReal.ofReal fb +
             ENNReal.ofReal CD * ENNReal.ofReal db)) := by
-        rw [failMass_decodeHMsgTarget_eq targetFn ht, posWeight_eq, hw]
+        rw [failMass_decodeHMsg_eq, posWeight_eq, hw]
         gcongr
         · exact zSign_le_zr
     _ = ENNReal.ofReal (zrR * (fmMsgR * w + pwR * (CS * w + CN * fb + CD * db))) := by
@@ -128,8 +124,8 @@ theorem trial_to_real (targetFn : Nat → Nat) (ht : ∀ lf < htN 3, targetFn lf
 
 /-! ### Growing regime -/
 
-noncomputable def ΩR : ℝ := 13796
-noncomputable def κR : ℝ := (61 : ℝ) / 1000000000000
+noncomputable def ΩR : ℝ := 48315
+noncomputable def κR : ℝ := (6473 : ℝ) / 1000000000000
 noncomputable def LamR (j : Nat) : ℝ := zrR * (1 + κR * j)
 
 theorem κR_nonneg : 0 ≤ κR := by unfold κR; norm_num
@@ -156,7 +152,7 @@ theorem exp_half_le : Real.exp (1 / 2) ≤ 33 / 20 := by
   nlinarith [Real.exp_pos (1 / 2)]
 
 theorem M_kappa_le : (M_FTS : ℝ) * κR ≤ 1 / 2 := by
-  unfold M_FTS FTS_CTR_BITS κR; norm_num
+  unfold M_FTS κR; norm_num
 
 theorem one_add_kappa_pow_le (t : Nat) (ht : t ≤ M_FTS) : (1 + κR) ^ t ≤ 33 / 20 := by
   have hk := κR_nonneg
@@ -174,7 +170,7 @@ theorem lam_pow_succ_le (j t : Nat) (ht : t ≤ M_FTS) : LamR (j + 1) ^ t ≤ 33
         (pow_nonneg (le_trans zero_le_one (lam_ge_one _)) _)
     _ = 33 / 20 * LamR j ^ t := mul_comm _ _
 
-theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 288 := by
+theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 176 := by
   have hk := κR_nonneg
   have hz1 := one_le_zrR
   calc LamR JJ ^ t ≤ LamR JJ ^ M_FTS := pow_le_pow_right₀ (lam_ge_one _) ht
@@ -186,26 +182,26 @@ theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 288 := b
           linarith [Real.add_one_le_exp (κR * JJ)]
     _ = Real.exp (M_FTS * (zrR - 1) + M_FTS * κR * JJ) := by
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (288 * Real.log 2) := by
+    _ ≤ Real.exp (176 * Real.log 2) := by
         apply Real.exp_le_exp.mpr
         have hl := Real.log_two_gt_d9
-        unfold M_FTS FTS_CTR_BITS zrR κR JJ
+        unfold M_FTS zrR κR JJ
         norm_num
         nlinarith [hl]
-    _ = 2 ^ 288 := by
-        rw [show (288 : ℝ) * Real.log 2 = (((288 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
+    _ = 2 ^ 176 := by
+        rw [show (176 : ℝ) * Real.log 2 = (((176 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
 
 set_option maxRecDepth 100000 in
 set_option exponentiation.threshold 1000 in
-theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 288 := by
+theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 176 := by
   rw [Ujt_JJ]; unfold ΩR
-  have h : (6861071369509416515175653495433540310025893056400209109808641025218028420784910448854040576 : ℕ) = 13796 * 2 ^ 288 := by norm_num
+  have h : (4627657628558463761973971038547949262908711293018796195840 : ℕ) = 48315 * 2 ^ 176 := by norm_num
   exact_mod_cast h
 
 /-- Growing-regime constants: `(G2)` the danger weight fits `κ`, `(G3)` a fresh attempt stays below `W`. -/
 theorem growing_G2 : pwR * 512 * (zFr * (a2R / ΩR + b2R * (33 / 20))) ≤ κR := by
-  unfold pwR zFr a2R b2R ΩR κR HMSG_MULT T_GATE BGS_Q4 BGS_NP; norm_num
+  unfold pwR zFr a2R b2R ΩR κR HMSG_MULT T_GATE BGS_Q5 BGS_Q4 BGS_NP; norm_num
 
 theorem growing_G3 : zFr * a0R / ΩR + zFr * b0R * (33 / 20) ≤ 1 := by
   unfold zFr a0R b0R ΩR; norm_num
@@ -296,9 +292,9 @@ theorem growing_real (j t : Nat) (ht : t ≤ M_FTS) (fb : ℝ) :
 
 /-- **Loop bound.** From any cache and memo satisfying the invariant at trial `i` after `j` rejections, the memoized
     loop with `t` remaining trials has moment `≤ Wpot t j`. -/
-theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree) :
+theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) :
     ∀ t i c m j k, LoopInv r0 msg c m i j → i + t ≤ M_FTS →
-      V zSign (signTryLoopMemo skSeed r0 msg l3Cache t i m k) c ≤ Wpot t j := by
+      V zSign (signTryLoopMemo skSeed r0 msg t i m k) c ≤ Wpot t j := by
   intro t
   induction t with
   | zero =>
@@ -308,7 +304,7 @@ theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
   | succ t ih =>
     intro i c m j k hinv hi
     have ht : t ≤ M_FTS := by omega
-    refine le_trans (V_trial_step skSeed r0 msg l3Cache hSf_all t i j m c hinv hi (Wpot t) (Wpot_ge_one t) k
+    refine le_trans (V_trial_step skSeed r0 msg hSf_all t i j m c hinv hi (Wpot t) (Wpot_ge_one t) k
       (fun c' m' j' k' h' => ih (i + 1) c' m' j' k' h' (by omega))) ?_
     rw [Finset.sum_add_distrib, sum_ite_skip]
     have hD := sum_ite_danger c m (zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (Wpot t (j + 1)))
@@ -338,13 +334,13 @@ theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
         rw [Finset.card_range] at this
         exact_mod_cast this
       have hU0 : 0 ≤ Ujt j := le_trans zero_le_one (levelOK_all j hj).2
-      calc zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * Wpot t j + posWeight *
+      calc zSign * (failMass decodeHMsg * Wpot t j + posWeight *
             ((((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card : ENNReal) * Wpot t j +
               (((Finset.range POS_LIMIT).filter (fun pos => ¬ memoSkip m pos = true)).card : ENNReal) *
                 (zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (Wpot t (j + 1))) +
               ∑ pos ∈ Finset.range POS_LIMIT, (if pos ∈ dangerSet c m then
                 zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (Wpot t (j + 1)) else 0)))
-          ≤ zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * Wpot t j + posWeight *
+          ≤ zSign * (failMass decodeHMsg * Wpot t j + posWeight *
             ((((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card : ENNReal) * Wpot t j +
               (((Finset.range POS_LIMIT).filter (fun pos => ¬ memoSkip m pos = true)).card : ENNReal) *
                 (zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (Wpot t (j + 1))) +
@@ -353,7 +349,7 @@ theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
         _ ≤ ENNReal.ofReal (zrR * (fmMsgR * Ujt j + pwR * (2 ^ 28 * (j : ℝ) * Ujt j +
               (POS_LIMIT : ℝ) * (zFr * (a0R + b0R * Ujt (j + 1))) +
               512 * (j : ℝ) * (zFr * (a2R + b2R * Ujt (j + 1)))))) :=
-            trial_to_real (l3CarryFn l3Cache) (fun _ _ => auth38Carry_lt _) _ _ _ hW hFB hDB hU0
+            trial_to_real _ _ _ hW hFB hDB hU0
               (mul_nonneg zFr_nonneg (add_nonneg a0R_nonneg (mul_nonneg b0R_nonneg hU1)))
               (mul_nonneg zFr_nonneg (add_nonneg a2R_nonneg (mul_nonneg b2R_nonneg hU1))) hcs hcn hcd
         _ ≤ ENNReal.ofReal (Ujt j) := ENNReal.ofReal_le_ofReal (levelOK_all j hj).1
@@ -377,81 +373,56 @@ theorem V_loop_bound (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache 
       have hcard : ((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card +
           ((Finset.range POS_LIMIT).filter (fun pos => ¬ memoSkip m pos = true)).card = POS_LIMIT := by
         rw [Finset.card_filter_add_card_filter_not, Finset.card_range]
-      calc zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * Wpot t j + posWeight *
+      calc zSign * (failMass decodeHMsg * Wpot t j + posWeight *
             ((((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card : ENNReal) * Wpot t j +
               (((Finset.range POS_LIMIT).filter (fun pos => ¬ memoSkip m pos = true)).card : ENNReal) *
                 (zSign ^ BGS_SIGN_BLOCKS * HB 0 D_LAYERS (Wpot t (j + 1))) +
               ∑ pos ∈ Finset.range POS_LIMIT, (if pos ∈ dangerSet c m then
                 zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (Wpot t (j + 1)) else 0)))
-          ≤ zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * Wpot t j + posWeight *
+          ≤ zSign * (failMass decodeHMsg * Wpot t j + posWeight *
             ((((Finset.range POS_LIMIT).filter (fun pos => memoSkip m pos = true)).card : ENNReal) * Wpot t j +
               (((Finset.range POS_LIMIT).filter (fun pos => ¬ memoSkip m pos = true)).card : ENNReal) * Wpot t j +
               ((dangerSet c m).card : ENNReal) * (zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (Wpot t (j + 1))))) := by
             gcongr
-        _ = zSign * (failMass (decodeHMsgTarget (l3CarryFn l3Cache)) * Wpot t j + posWeight *
+        _ = zSign * (failMass decodeHMsg * Wpot t j + posWeight *
             (((POS_LIMIT : Nat) : ENNReal) * Wpot t j + ((0 : Nat) : ENNReal) * Wpot t j +
               ((dangerSet c m).card : ENNReal) * (zSign ^ BGS_SIGN_BLOCKS * HB 2 D_LAYERS (Wpot t (j + 1))))) := by
             rw [← add_mul, ← Nat.cast_add, hcard, Nat.cast_zero, zero_mul, add_zero]
         _ ≤ ENNReal.ofReal (zrR * (fmMsgR * (ΩR * LamR j ^ t) + pwR * ((POS_LIMIT : ℝ) * (ΩR * LamR j ^ t) +
               0 * (ΩR * LamR j ^ t) + 512 * (j : ℝ) * (zFr * (a2R + b2R * (ΩR * LamR (j + 1) ^ t)))))) :=
-            trial_to_real (l3CarryFn l3Cache) (fun _ _ => auth38Carry_lt _) _ _ _ hW (le_of_eq hW) hDB hWn hWn
+            trial_to_real _ _ _ hW (le_of_eq hW) hDB hWn hWn
               (mul_nonneg zFr_nonneg (add_nonneg a2R_nonneg (mul_nonneg b2R_nonneg hX)))
               (by norm_num) (by norm_num) hcd
         _ ≤ ENNReal.ofReal (ΩR * LamR j ^ (t + 1)) := ENNReal.ofReal_le_ofReal (growing_real j t ht _)
         _ = Wpot (t + 1) j := by unfold Wpot; rw [if_neg hj]
 
-private theorem loopInv_init_l3 (r0 : RVal) (msg : Message) (c : RCache)
-    (hc : ∀ q, ¬ (queryTag q < 2 ∨ queryTag q = TAG_PRF_MSG) → c q = none) :
-    LoopInv r0 msg c MemoPR.empty 0 0 where
-  hmsg k _ _ := hc _ (by rw [queryTag_wireHMsg]; decide)
-  hskip pos _ l _ _ q hq hne := absurd (hc q (by rw [queryTag_of_covL hq]; decide)) hne
-  hdanger := by
-    have : dangerSet c MemoPR.empty = ∅ := by
-      refine Finset.eq_empty_of_forall_notMem fun pos hmem => ?_
-      obtain ⟨_, _, l, _, q, hq, hne⟩ := mem_dangerSet.mp hmem
-      exact hne (hc q (by rw [queryTag_of_covL hq]; decide))
-    rw [this]; simp
-  hmemo := by simp [MemoPR.empty]
+theorem final_num : zrR * Ujt 0 ≤ 2 ^ 16 := by
+  simp only [Ujt, zrR]; norm_num
 
-theorem final_num : zL3r * Ujt 0 ≤ 2 ^ 16 := by
-  simp only [Ujt, zL3r]; norm_num
-
-/-- **SIGN exponential moment (memoized path rejection + upfront L3 cache)**:
-    `E_RO[2^(16 N_sign / BUDGET_SIGN)] ≤ 2^16`. -/
+/-- **SIGN exponential moment (memoized path rejection)**: `E_RO[2^(16 N_sign / BUDGET_SIGN)] ≤ 2^16`. -/
 theorem V_signIdeal_le (sk : SecretKey) (msg : Message) :
     V zSign (signIdeal (sk, msg)) ∅ ≤ (2 : ENNReal) ^ 16 := by
   unfold signIdeal
   dsimp only
-  have hprfOnly : OnlyQueries (fun q => queryTag q < 2 ∨ queryTag q = TAG_PRF_MSG)
-      (hQuery (wirePrfMsg (skPrfOf sk) msg)) :=
-    (onlyQueries_hQuery _ _).mpr (Or.inr (queryTag_wirePrfMsg _ _))
-  have hl3Only : OnlyQueries (fun q => queryTag q < 2 ∨ queryTag q = TAG_PRF_MSG)
-      (buildL3CacheM (skSeedOf sk)) :=
-    onlyQueries_mono (fun _ h => Or.inl h) (onlyQueries_buildL3CacheM (skSeedOf sk))
-  refine le_trans (V_bind_le zSign _ _ ∅ (zSign ^ KEYGEN_PAD_BLOCKS * Wpot M_FTS 0) fun x hx => ?_) ?_
-  · have hcx : ∀ q, ¬ (queryTag q < 2 ∨ queryTag q = TAG_PRF_MSG) → x.2 q = none :=
-      fun q hq => roRun_preserves_fresh hprfOnly hq ∅ rfl x hx
-    refine le_trans (V_bind_le zSign _ _ x.2 (Wpot M_FTS 0) fun y hy => ?_) ?_
-    · refine le_trans (V_bind_le zSign _ _ y.2 1 fun z _ => ?_) ?_
-      · rcases z with ⟨res, c'⟩
-        dsimp only
-        split <;> simp only [V_pure, le_refl]
-      · rw [mul_one]
-        have hcy : ∀ q, ¬ (queryTag q < 2 ∨ queryTag q = TAG_PRF_MSG) → y.2 q = none :=
-          fun q hq => roRun_preserves_fresh hl3Only hq x.2 (hcx q hq) y hy
-        exact V_loop_bound (skSeedOf sk) _ msg y.1 M_FTS 0 y.2 MemoPR.empty 0 0
-          (loopInv_init_l3 _ _ _ hcy) (by omega)
-    · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ KEYGEN_PAD_BLOCKS
-        (fun h => (compBlocks_buildL3CacheM h (skSeedOf sk)).le) x.2) le_rfl
+  have hprfOnly : OnlyQueries (fun q => queryTag q = TAG_PRF_MSG) (hQuery (wirePrfMsg (skPrfOf sk) msg)) :=
+    (onlyQueries_hQuery _ _).mpr (queryTag_wirePrfMsg _ _)
+  refine le_trans (V_bind_le zSign _ _ ∅ (Wpot M_FTS 0) fun x hx => ?_) ?_
+  · refine le_trans (V_bind_le zSign _ _ x.2 1 fun y _ => ?_) ?_
+    · rcases y with ⟨res, c'⟩
+      dsimp only
+      split <;> simp only [V_pure, le_refl]
+    · rw [mul_one]
+      have hc : ∀ q, queryTag q ≠ TAG_PRF_MSG → x.2 q = none :=
+        fun q hq => roRun_preserves_fresh hprfOnly hq ∅ rfl x hx
+      exact V_loop_bound (skSeedOf sk) _ msg M_FTS 0 x.2 MemoPR.empty 0 0 (loopInv_init _ _ _ hc) (by omega)
   · have hW0 : Wpot M_FTS 0 = ENNReal.ofReal (Ujt 0) := by unfold Wpot; rw [if_pos (by unfold JJ; omega)]
-    calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ * (zSign ^ KEYGEN_PAD_BLOCKS * Wpot M_FTS 0)
-        ≤ zSign ^ 1 * (zSign ^ KEYGEN_PAD_BLOCKS * ENNReal.ofReal (Ujt 0)) := by
+    calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ * Wpot M_FTS 0
+        ≤ zSign ^ 1 * ENNReal.ofReal (Ujt 0) := by
           rw [hW0]
           exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ 1
             (fun h => by rw [compBlocks_hQuery, blocks_wirePrfMsg]) ∅) le_rfl
-      _ = zSign ^ (1 + KEYGEN_PAD_BLOCKS) * ENNReal.ofReal (Ujt 0) := by rw [← mul_assoc, ← pow_add]
-      _ ≤ ENNReal.ofReal zL3r * ENNReal.ofReal (Ujt 0) := mul_le_mul' zL3_le le_rfl
-      _ = ENNReal.ofReal (zL3r * Ujt 0) := (ENNReal.ofReal_mul zL3r_nonneg).symm
+      _ ≤ ENNReal.ofReal zrR * ENNReal.ofReal (Ujt 0) := by rw [pow_one]; exact mul_le_mul' zSign_le_zr le_rfl
+      _ = ENNReal.ofReal (zrR * Ujt 0) := (ENNReal.ofReal_mul zrR_nonneg).symm
       _ ≤ ENNReal.ofReal (2 ^ 16) := ENNReal.ofReal_le_ofReal final_num
       _ = (2 : ENNReal) ^ 16 := by rw [ENNReal.ofReal_pow (by norm_num)]; simp
 

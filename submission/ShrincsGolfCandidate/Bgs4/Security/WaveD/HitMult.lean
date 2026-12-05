@@ -22,8 +22,8 @@ Scheme-independent counting kernel for the hit-multiplicity `H_wots` decoder of
   child root is; the child-root guess is the separate `2⁻²⁵⁶` row of the per-tag table.
 * `prob_wots_accept`: the per-trial acceptance is exactly `k·N_HT / 2^(128+e)`.
 
-EXT-6 (`S = 2,899 B`): the kernel is byte-identical to Wave D; section `Inst2899` instantiates
-`(k, e) = (489, 8)` (hit `489/2^136`, second word `w1' : BitVec 72`) on the two layer shapes
+`bgs9l5-2883` (`S = 2,883 B`): the kernel is unchanged from Wave D; section `Inst2899` instantiates
+`(k, e) = (474, 8)` (hit `474/2^136`, second word `w1' : BitVec 72`) on the two layer shapes
 `(L, w) = (20, 65)` (`W0 = W1 = 65^10`) and `(22, 43)` (`W0 = W1 = 43^11`).
 
 Nothing fixes `k`, `e`, `W0`, `W1`: `(k, e) = (3, 1)` gives hit `3/2¹²⁹` (L2), `(27, 4)` gives `27/2¹³²`
@@ -232,28 +232,28 @@ theorem prob_wots_accept {k W0 W1 e : ℕ} (hW0 : W0 ≤ 2 ^ 64) (hW1 : k * W1 �
   rw [uniform_prob, card_pair, show 64 + (64 + e) = 128 + e by ring, card_wots_accept hW0 hW1]
   push_cast; rfl
 
-/-! ## `S = 2,899 B` instance: hit `489 / 2^136` -/
+/-! ## `S = 2,883 B` instance (`bgs9l5-2883`): hit `474 / 2^136` -/
 
 namespace Inst2899
 
-def K : ℕ := 489
+def K : ℕ := 474
 def E : ℕ := 8
 
-/-- Box conditions for `(20, 65)`: `W0 = 65^10 ≤ 2^64`, `489·65^10 ≤ 2^72`. -/
+/-- Box conditions for `(20, 65)`: `W0 = 65^10 ≤ 2^64`, `474·65^10 ≤ 2^72`. -/
 theorem box_w65 : 65 ^ 10 ≤ 2 ^ 64 ∧ K * 65 ^ 10 ≤ 2 ^ (64 + E) := by
   unfold K E; constructor <;> norm_num
 
-/-- Box conditions for `(22, 43)`: `W0 = 43^11 ≤ 2^64`, `489·43^11 ≤ 2^72`. -/
+/-- Box conditions for `(22, 43)`: `W0 = 43^11 ≤ 2^64`, `474·43^11 ≤ 2^72`. -/
 theorem box_w43 : 43 ^ 11 ≤ 2 ^ 64 ∧ K * 43 ^ 11 ≤ 2 ^ (64 + E) := by
   unfold K E; constructor <;> norm_num
 
-/-- Per-target hit `≤ 489 / 2^136` on the `(20, 65)` layers. -/
+/-- Per-target hit `≤ 474 / 2^136` on the `(20, 65)` layers. -/
 theorem prob_hit_le_w65 (c : ℕ × ℕ) :
     (PMF.uniformOfFintype (BitVec 64 × BitVec (64 + E))).toOuterMeasure
         {w | decodeWotsHit K (65 ^ 10) (65 ^ 10) w.1 w.2 = some c} ≤ (K : ℝ≥0∞) / 2 ^ (128 + E) :=
   prob_wots_hit_le box_w65.1 box_w65.2 c
 
-/-- Per-target hit `≤ 489 / 2^136` on the `(22, 43)` layers. -/
+/-- Per-target hit `≤ 474 / 2^136` on the `(22, 43)` layers. -/
 theorem prob_hit_le_w43 (c : ℕ × ℕ) :
     (PMF.uniformOfFintype (BitVec 64 × BitVec (64 + E))).toOuterMeasure
         {w | decodeWotsHit K (43 ^ 11) (43 ^ 11) w.1 w.2 = some c} ≤ (K : ℝ≥0∞) / 2 ^ (128 + E) :=

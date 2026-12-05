@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
 
 /-!
-# EXT-12 · `PosOnlyPR2899`: path rejection depends only on the position (correction 4), from EXT-6's `Scheme`
+# EXT-12 · `PosOnlyPR2899`: path rejection depends only on the position (`9L5-2883` Butterfly `Scheme`)
 
 EXT-6's signer (`Scheme.signTryLoop`) accepts an `H_msg` trial `R_i` iff `decodeHMsg` accepts its answer (the 40-bit
 gate, the two rank words and the position range) **and** `signHtLoop skSeed D_LAYERS gd.pos.toNat children …` succeeds,
@@ -36,11 +36,11 @@ open ShrincsGolfCandidate.Bgs4.Scheme
 variable (h : Hash)
 
 /-- An optional codeword whose digits respect the caps. -/
-def ValidCw (cw : Option BgsDigits) : Prop := ∀ d, cw = some d → ∀ j : Fin 7, (d j).val ≤ bgsCap j.val
+def ValidCw (cw : Option BgsDigits) : Prop := ∀ d, cw = some d → ∀ j : Fin 6, (d j).val ≤ bgsCap j.val
 
 theorem validCw_none : ValidCw none := fun _ hd => by cases hd
 
-theorem validCw_some {d : BgsDigits} (hd : ∀ j : Fin 7, (d j).val ≤ bgsCap j.val) : ValidCw (some d) := by
+theorem validCw_some {d : BgsDigits} (hd : ∀ j : Fin 6, (d j).val ≤ bgsCap j.val) : ValidCw (some d) := by
   intro d' h'; cases h'; exact hd
 
 /-! ### 1. Guard chains with an optional save -/
@@ -70,9 +70,11 @@ theorem guard_fst' {pos layer owner depth nodeIdx cap : Nat} {saveE : Option Nat
 
 /-- The node a leaf contributes (independent of what is opened). -/
 def leafK (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256))) (sd : Node) : Node :=
-  chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
-    (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
-    (rNext.map fun rs => merkleNodeOf (rs.getD leaf 0))))
+  match rNext with
+  | none => evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd)
+  | some rs => chainNodeOf (h (wireBgsLeaf pos 0 layer owner leaf
+      (evalWithAnswerFn h (bgsGuardChainM pos layer owner BGS_L leaf 0 (bgsCap BGS_L) sd))
+      (some (merkleNodeOf (rs.getD (leaf + 32 * (owner % 4)) 0)))))
 
 theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)))
     (tl : Option Nat) (cw : Option BgsDigits) (hcw : ValidCw cw) (sd : Node) :
@@ -81,7 +83,7 @@ theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)
   unfold bgsLeafOneM
   simp only [evalWithAnswerFn_bind]
   rw [guard_fst h pos layer owner BGS_L leaf (bgsCap BGS_L) _ sd ?hv]
-  · simp only [leafK, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
+  · cases rNext <;> simp only [leafK, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_hQuery]
   · intro v hv
     rcases tl with _ | t <;> rcases cw with _ | d
     · exact absurd hv (by simp)
@@ -91,7 +93,7 @@ theorem leaf_fst (pos layer owner leaf : Nat) (rNext : Option (List (BitVec 256)
       split_ifs at hv with ht
       simp only [Option.some.injEq] at hv
       subst hv
-      exact hcw d rfl ⟨6, by decide⟩
+      exact hcw d rfl ⟨5, by decide⟩
 
 /-- The raw answer an edge merge returns (independent of what is opened). -/
 def mergeK (pos layer owner hh base : Nat) (left right : Node) : BitVec 256 :=
@@ -149,7 +151,7 @@ theorem sub_fst (skSeed : BitVec 128) (pos layer owner : Nat) (rNext : Option (L
 
 theorem build_fst (skSeed : BitVec 128) (pos layer : Nat) (rNext : Option (List (BitVec 256)))
     (oo1 oo2 tl1 tl2 : Nat) (cw1 cw2 : BgsDigits)
-    (h1 : ∀ j : Fin 7, (cw1 j).val ≤ bgsCap j.val) (h2 : ∀ j : Fin 7, (cw2 j).val ≤ bgsCap j.val)
+    (h1 : ∀ j : Fin 6, (cw1 j).val ≤ bgsCap j.val) (h2 : ∀ j : Fin 6, (cw2 j).val ≤ bgsCap j.val)
     (nOwners : Nat) :
     ∀ (rem : Nat) (roots : List (BitVec 256)) (s1 s2 : List Node),
       (evalWithAnswerFn h (bgsBuildLayerOwnersM skSeed pos layer rNext oo1 tl1 cw1 nOwners rem roots s1)).1 =
@@ -169,11 +171,11 @@ theorem build_fst (skSeed : BitVec 128) (pos layer : Nat) (rNext : Option (List 
       · exact validCw_some h2
       · exact validCw_none
     unfold bgsOwnerTreeM
-    rw [sub_fst h skSeed pos layer (nOwners - (rem + 1)) rNext 5 0 _ _ hv1,
-      ← sub_fst h skSeed pos layer (nOwners - (rem + 1)) rNext 5 0 _ _ hv2]
+    rw [sub_fst h skSeed pos layer (nOwners - (rem + 1)) rNext 4 0 _ _ hv1,
+      ← sub_fst h skSeed pos layer (nOwners - (rem + 1)) rNext 4 0 _ _ hv2]
     exact ih _ _ _
 
-theorem layerCw_cap (gd : GoodDigest) (s : Nat) (j : Fin 7) : (layerCw gd s j).val ≤ bgsCap j.val := by
+theorem layerCw_cap (gd : GoodDigest) (s : Nat) (j : Fin 6) : (layerCw gd s j).val ≤ bgsCap j.val := by
   unfold layerCw
   split_ifs
   · exact d180Unrank_cap _ j
@@ -216,8 +218,8 @@ theorem ftsChildren_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : 
 
 /-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes). -/
 def pathOK (skSeed : BitVec 128) (gd : GoodDigest) : Bool :=
-  (evalWithAnswerFn h (signHtLoop skSeed (evalWithAnswerFn h (buildL3CacheM skSeed))
-    D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [])).isSome
+  (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
+    [] [] [] [])).isSome
 
 /-- **Correction 4.**  Path rejection depends on the digest only through its position. -/
 theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.pos = gd2.pos) :
@@ -226,31 +228,27 @@ theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.p
   rw [ftsChildren_pos_only h skSeed gd1 gd2 hp, hp]
 
 /-- The trial loop rejects a decoded digest exactly when `pathOK` is `false`, and moves on to `R_{i+1}`. -/
-theorem signTryLoop_reject (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
-    (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed)) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 i) msg)) = some gd)
-    (hrej : pathOK h skSeed gd = false) :
-    evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache (fuel + 1) i) =
-      evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache fuel (i + 1)) := by
+theorem signTryLoop_reject (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd) (hrej : pathOK h skSeed gd = false) :
+    evalWithAnswerFn h (signTryLoop skSeed r0 msg (fuel + 1) i) =
+      evalWithAnswerFn h (signTryLoop skSeed r0 msg fuel (i + 1)) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
   split
   · rfl
   · rename_i _ res heq
     unfold pathOK at hrej
-    rw [← hl3, heq] at hrej
+    rw [heq] at hrej
     simp at hrej
 
 /-- …and returns trial `R_i` when `pathOK` is `true`. -/
-theorem signTryLoop_accept (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (l3Cache : MerkleTree)
-    (hl3 : l3Cache = evalWithAnswerFn h (buildL3CacheM skSeed)) (fuel i : Nat) (gd : GoodDigest)
-    (hdec : decodeHMsgTarget (l3CarryFn l3Cache) (h (wireHMsg (rAt r0 i) msg)) = some gd)
-    (hacc : pathOK h skSeed gd = true) :
-    (evalWithAnswerFn h (signTryLoop skSeed r0 msg l3Cache (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
+theorem signTryLoop_accept (skSeed : BitVec 128) (r0 : RVal) (msg : Message) (fuel i : Nat) (gd : GoodDigest)
+    (hdec : decodeHMsg (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
+    (evalWithAnswerFn h (signTryLoop skSeed r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
   split
   · rename_i heq
     unfold pathOK at hacc
-    rw [← hl3, heq] at hacc
+    rw [heq] at hacc
     simp at hacc
   · simp
 

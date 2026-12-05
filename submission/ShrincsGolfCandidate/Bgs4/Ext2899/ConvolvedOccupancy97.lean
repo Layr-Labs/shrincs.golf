@@ -20,17 +20,15 @@ RT3 Part B (`wave_e_redteam/REDTEAM_VERDICT.md` §RT3). The coverage tape of the
 3. **Soundness** (`conv_occ_le`): `E_b[C(b) + Σ_{k≥1} τ_k C(b + k)] ≤ evalTotConv / 2^160` whenever
    `τ_k ≤ (2^31/inst)^k / k!` and `C q ≤ Cs q / 2^160` (`q ≤ 100`), `C ≤ 1`.
 4. **Certificates** (kernel `decide`):
-   * D180 (`c8_np5352`, `u = 3`, `m_cut = 10`, `inst_cov = 111669149280` after `PR = 2^-30`):
-     `evalTotConv = 184530145793364` (`2^-112.6092`), and with `T_GATE = 30883669`
-     `E[cov] ≤ 0.98052306u ≤` the max-form allowance (`ρ = 9/4`) `= 0.98052306971u`.
-   * it34 (bonus, `inst = 109924319232`): `evalTotConv = 159902543388440` (`2^-112.8158`), `T_GATE = 2019169222409`,
-     `E[cov] ≤` allowance (`ρ = 15/4`) `≤ 0.7839u`.
-5. **Composition with RT3-A** (`convolved_occupancy_D180`, `…_it34`): for every base count `b`, any early-hit law
+   * D180 (`bgs9l5-2883`, `9L5`, `S = 2,883 B`, `inst_cov = 112206020190` after `PR = 2^-30`):
+     `evalTotConv = 235578246655532` (`2^-112.2571`), and with `T_GATE = 15460000`
+     `E[cov] ≤ 1.25662702u < 2u = 2^-128` (`u = 2^-129`).
+5. **Composition with RT3-A** (`convolved_occupancy_D180`): for every base count `b`, any early-hit law
    satisfying `AdaptiveEarlyHitBound` with `Q·q ≤ 2^31/inst` (`Qq_le_design`), and any coverage function with
    `C q ≤ Cs q / 2^160` (equivalently `≤ clampedC160 fu q / 2^160`, `ConvOccCsCheck`), the base-averaged expected
    coverage is at most `evalTotConv / 2^160`, hence `E[cov] ≤ allowance`.
 
-The `Cs` tables are the `Vec12` evaluator applied to the one-sided local `f` tables `fuD180` / `fuIt34`
+The `Cs` table is the `Vec12` evaluator applied to the one-sided local `f` table `fuD180`
 (`ConvOccVec12`); plugging in EXT-4's `BgsLocalCert_D180` means proving `f[j][v] ≤ fuD180 j v / 2^160` and the
 `BgsOccupancy`-style Markov reduction `exactCover q ≤ clampedC160 fuD180 q / 2^160`.
 The gate constants `g` (acceptance room) and `covscale` (`1/(1 − 4·2^-30)` for `PR`) are those of
@@ -646,46 +644,29 @@ theorem conv_occ_le (inst : ℕ) (h2 : 2 ≤ inst) (hμ : 4294967296 ≤ inst) (
   rw [hG1sum]
   exact add_le_add (head_le inst Cs hCs0) htailX
 
-/-! ## 7. Concrete certificates: D180 (`2,899 B`) and it34 (`2,900 B`) -/
+/-! ## 7. Concrete certificate: D180 (`9L5`, `S = 2,883 B`) -/
 
-/-- D180 covered instance count after `PR = 2^-30`: `⌊512·512·1024·416·(1 − 4·2^-30)⌋`. -/
-def instCovD180 : ℕ := 111669149280
-/-- it34 instance count `512·512·1008·416` (no `PR`). -/
-def instIt34 : ℕ := 109924319232
+/-- D180 covered instance count after `PR = 2^-30`: `⌊512·512·1024·418·(1 − 4·2^-30)⌋`. -/
+def instCovD180 : ℕ := 112206020190
 
-theorem instCovD180_eq : instCovD180 = (512 * 512 * 1024 * 416 * (2 ^ 30 - 4)) / 2 ^ 30 := by decide +kernel
-theorem instIt34_eq : instIt34 = 512 * 512 * 1008 * 416 := by decide +kernel
+theorem instCovD180_eq : instCovD180 = (512 * 512 * 1024 * 418 * (2 ^ 30 - 4)) / 2 ^ 30 := by decide +kernel
 
-theorem evalTotConv_D180 : evalTotConv instCovD180 CsD180 = 184530145793364 := by decide +kernel
-theorem evalTotConv_It34 : evalTotConv instIt34 CsIt34 = 159902543388440 := by decide +kernel
+theorem evalTotConv_D180 : evalTotConv instCovD180 CsD180 = 235578246655532 := by decide +kernel
 
-/-- Gate and allowance constants of `wel_mf.evaluate` on `s180_c8u3_r97_rho9_4_n180.json` (first entry). -/
-def TGATE_D180 : ℕ := 30883669
-def gNumD180 : ℕ := 263670058414337659469592583259637
-def gDenD180 : ℕ := 713623846352979940529142984724747568191373312
+/-- Gate and acceptance-room constants for `bgs9l5-2883` (`9L5`, `S = 2,883 B`). -/
+def TGATE_D180 : ℕ := 15460000
+def gNumD180 : ℕ := 67681644930089320544559478759765625
+def gDenD180 : ℕ := 91343852333181432387730302044767688728495783936
 def csNumD180 : ℕ := 268435456
 def csDenD180 : ℕ := 268435455
-/-- Max-form allowance (`ρ = 9/4`) in units of `u = 2^-129`: `≈ 0.98052306971`. -/
-def allowNumD180 : ℕ := 5855509974137310998482414394207
-def allowDenD180 : ℕ := 5971822749512674446113375256576
+/-- Allowance in units of `u = 2^-129`: `2` (so `allow / 2^129 = 2^-128`). -/
+def allowNumD180 : ℕ := 2
+def allowDenD180 : ℕ := 1
 
-def TGATE_It34 : ℕ := 2019169222409
-def gNumIt34 : ℕ := 15605096741622274942670145207873651
-def gDenIt34 : ℕ := 2993155353253689176481146537402947624255349848014848
-/-- Max-form allowance (`ρ = 15/4`) in units of `u`: `≈ 0.78385445442`. -/
-def allowNumIt34 : ℕ := 2600577701800906477097682388689
-def allowDenIt34 : ℕ := 3317679305284819136729652920320
-
-/-- `T_GATE·g·evalTotConv·covscale·2^129 / 2^160 ≤ 98052306/10^8 ≤ allowance` (D180). -/
+/-- `T_GATE·g·evalTotConv·covscale·2^129 / 2^160 ≤ 125662702/10^8` (`9L5`, `S = 2,883 B`). -/
 theorem occ_nat_cert_D180 :
-    (TGATE_D180 * gNumD180 * 184530145793364 * csNumD180) * (10 ^ 8 * 2 ^ 129) ≤
-      98052306 * (gDenD180 * SCALE * csDenD180) ∧ 98052306 * allowDenD180 ≤ allowNumD180 * 10 ^ 8 := by
-  decide +kernel
-
-/-- `T_GATE·g·evalTotConv·2^129 / 2^160 ≤ allowance ≤ 7839/10^4` (it34). -/
-theorem occ_nat_cert_It34 :
-    (TGATE_It34 * gNumIt34 * 159902543388440) * (allowDenIt34 * 2 ^ 129) ≤ allowNumIt34 * (gDenIt34 * SCALE) ∧
-      allowNumIt34 * 10 ^ 4 ≤ 7839 * allowDenIt34 := by
+    (TGATE_D180 * gNumD180 * 235578246655532 * csNumD180) * (10 ^ 8 * 2 ^ 129) ≤
+      125662702 * (gDenD180 * SCALE * csDenD180) := by
   decide +kernel
 
 /-! ## 8. RT3-B: the composed statements -/
@@ -713,96 +694,56 @@ theorem convolved_occupancy (inst : ℕ) (h2 : 2 ≤ inst) (hμ : 4294967296 ≤
     (fun k => (hK b).tail_le (k + 1)) C hC hC0 b
   exact (le_sup (f := K b) (mem_univ ξ)).trans (le_sup (f := fun b => univ.sup (K b)) hb)
 
-/-- **RT3-B for `S = 2,899 B` (D180).** For every early-hit law family satisfying the RT3-A interface with
+/-- **RT3-B for `S = 2,883 B` (D180, `9L5`).** For every early-hit law family satisfying the RT3-A interface with
     `Q·q ≤ 2^31/inst_cov` and every coverage function bounded by the D180 clamped table, the base-averaged expected
-    coverage of the convolved load is at most `evalTotConv = 184530145793364 / 2^160` (`2^-112.6092`). -/
+    coverage of the convolved load is at most `evalTotConv = 235578246655532 / 2^160` (`2^-112.2571`). -/
 theorem convolved_occupancy_D180 {Ξ : Type*} [Fintype Ξ] (π : ℕ → Ξ → ℝ) (K : ℕ → Ξ → ℕ) (Q : ℕ) (q : ℝ)
     (hK : ∀ b, AdaptiveEarlyHitBound (π b) (K b) Q q) (hQq : (Q : ℝ) * q ≤ 2 ^ 31 / instCovD180)
     (C : ℕ → ℝ) (hC : Monotone C) (hC0 : ∀ x, 0 ≤ C x) (hC1 : ∀ x, C x ≤ 1) (hCz : C 0 = 0)
     (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (clampedC160 fuD180 x : ℝ) / SCALE) :
     ∑ b ∈ range (LIFE + 1), binomPmf (1 / instCovD180) LIFE b * ∑ ξ, π b ξ * C (b + K b ξ) ≤
-      (184530145793364 : ℝ) / SCALE := by
+      (235578246655532 : ℝ) / SCALE := by
   have h := convolved_occupancy instCovD180 (by decide +kernel) (by decide +kernel) CsD180 (by decide +kernel)
     π K Q q hK hQq C hC hC0 hC1 hCz (fun x h1 h2 => by rw [← clampedC160_D180_eq x h1 h2]; exact hCub x h1 h2)
   rwa [evalTotConv_D180, Nat.cast_ofNat] at h
 
-/-- **E[cov] for D180**: `p_acc·E[C(L)]·covscale ≤ 0.98052306u ≤` the max-form allowance (`u = 2^-129`). -/
-theorem cov_le_allow_D180 (E : ℝ) (hE : E ≤ (184530145793364 : ℝ) / SCALE) :
+/-- **E[cov] for D180 (`9L5`)**: `p_acc·E[C(L)]·covscale ≤ 1.25662702u ≤ allowance` (`u = 2^-129`). -/
+theorem cov_le_allow_D180 (E : ℝ) (hE : E ≤ (235578246655532 : ℝ) / SCALE) :
     (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * E * ((csNumD180 : ℝ) / csDenD180) ≤
-        (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 ∧
-      (98052306 / 10 ^ 8 : ℝ) ≤ (allowNumD180 : ℝ) / allowDenD180 := by
-  obtain ⟨c1, c2⟩ := occ_nat_cert_D180
+        (125662702 / 10 ^ 8 : ℝ) / 2 ^ 129 ∧
+      (125662702 / 10 ^ 8 : ℝ) ≤ (allowNumD180 : ℝ) / allowDenD180 := by
+  have c1 := occ_nat_cert_D180
   have hS := SCALE_pos
   have hgD : (0 : ℝ) < gDenD180 := by unfold gDenD180; norm_num
   have hcD : (0 : ℝ) < csDenD180 := by unfold csDenD180; norm_num
-  have haD : (0 : ℝ) < allowDenD180 := by unfold allowDenD180; norm_num
   have hK : (0 : ℝ) ≤ (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180) := by
     positivity
-  have c1' : ((TGATE_D180 * gNumD180 * 184530145793364 * csNumD180 : ℕ) : ℝ) * ((10 ^ 8 * 2 ^ 129 : ℕ) : ℝ) ≤
-      ((98052306 : ℕ) : ℝ) * ((gDenD180 * SCALE * csDenD180 : ℕ) : ℝ) := by exact_mod_cast c1
+  have c1' : ((TGATE_D180 * gNumD180 * 235578246655532 * csNumD180 : ℕ) : ℝ) * ((10 ^ 8 * 2 ^ 129 : ℕ) : ℝ) ≤
+      ((125662702 : ℕ) : ℝ) * ((gDenD180 * SCALE * csDenD180 : ℕ) : ℝ) := by exact_mod_cast c1
   push_cast at c1'
   constructor
   · calc (TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * E * ((csNumD180 : ℝ) / csDenD180)
         = ((TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180)) * E := by ring
       _ ≤ ((TGATE_D180 : ℝ) * ((gNumD180 : ℝ) / gDenD180) * ((csNumD180 : ℝ) / csDenD180)) *
-            ((184530145793364 : ℝ) / SCALE) := mul_le_mul_of_nonneg_left hE hK
-      _ = ((TGATE_D180 : ℝ) * gNumD180 * 184530145793364 * csNumD180) / (gDenD180 * SCALE * csDenD180) := by
+            ((235578246655532 : ℝ) / SCALE) := mul_le_mul_of_nonneg_left hE hK
+      _ = ((TGATE_D180 : ℝ) * gNumD180 * 235578246655532 * csNumD180) / (gDenD180 * SCALE * csDenD180) := by
           field_simp
-      _ ≤ (98052306 : ℝ) / (10 ^ 8 * 2 ^ 129) := by
+      _ ≤ (125662702 : ℝ) / (10 ^ 8 * 2 ^ 129) := by
           rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-      _ = (98052306 / 10 ^ 8 : ℝ) / 2 ^ 129 := by rw [div_div]
-  · have c2' : ((98052306 * allowDenD180 : ℕ) : ℝ) ≤ ((allowNumD180 * 10 ^ 8 : ℕ) : ℝ) := by exact_mod_cast c2
-    push_cast at c2'
-    rw [div_le_div_iff₀ (by positivity) haD]
-    linarith
-
-/-- **RT3-B bonus for `S = 2,900 B` (it34).** -/
-theorem convolved_occupancy_It34 {Ξ : Type*} [Fintype Ξ] (π : ℕ → Ξ → ℝ) (K : ℕ → Ξ → ℕ) (Q : ℕ) (q : ℝ)
-    (hK : ∀ b, AdaptiveEarlyHitBound (π b) (K b) Q q) (hQq : (Q : ℝ) * q ≤ 2 ^ 31 / instIt34)
-    (C : ℕ → ℝ) (hC : Monotone C) (hC0 : ∀ x, 0 ≤ C x) (hC1 : ∀ x, C x ≤ 1) (hCz : C 0 = 0)
-    (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (clampedC160 fuIt34 x : ℝ) / SCALE) :
-    ∑ b ∈ range (LIFE + 1), binomPmf (1 / instIt34) LIFE b * ∑ ξ, π b ξ * C (b + K b ξ) ≤
-      (159902543388440 : ℝ) / SCALE := by
-  have h := convolved_occupancy instIt34 (by decide +kernel) (by decide +kernel) CsIt34 (by decide +kernel)
-    π K Q q hK hQq C hC hC0 hC1 hCz (fun x h1 h2 => by rw [← clampedC160_It34_eq x h1 h2]; exact hCub x h1 h2)
-  rwa [evalTotConv_It34, Nat.cast_ofNat] at h
-
-/-- **E[cov] for it34**: `p_acc·E[C(L)] ≤` the max-form allowance `≤ 0.7839u`. -/
-theorem cov_le_allow_It34 (E : ℝ) (hE : E ≤ (159902543388440 : ℝ) / SCALE) :
-    (TGATE_It34 : ℝ) * ((gNumIt34 : ℝ) / gDenIt34) * E ≤ ((allowNumIt34 : ℝ) / allowDenIt34) / 2 ^ 129 ∧
-      (allowNumIt34 : ℝ) / allowDenIt34 ≤ 7839 / 10 ^ 4 := by
-  obtain ⟨c1, c2⟩ := occ_nat_cert_It34
-  have hS := SCALE_pos
-  have hgD : (0 : ℝ) < gDenIt34 := by unfold gDenIt34; norm_num
-  have haD : (0 : ℝ) < allowDenIt34 := by unfold allowDenIt34; norm_num
-  have hK : (0 : ℝ) ≤ (TGATE_It34 : ℝ) * ((gNumIt34 : ℝ) / gDenIt34) := by positivity
-  have c1' : ((TGATE_It34 * gNumIt34 * 159902543388440 : ℕ) : ℝ) * ((allowDenIt34 * 2 ^ 129 : ℕ) : ℝ) ≤
-      ((allowNumIt34 : ℕ) : ℝ) * ((gDenIt34 * SCALE : ℕ) : ℝ) := by exact_mod_cast c1
-  push_cast at c1'
-  constructor
-  · calc (TGATE_It34 : ℝ) * ((gNumIt34 : ℝ) / gDenIt34) * E
-        ≤ (TGATE_It34 : ℝ) * ((gNumIt34 : ℝ) / gDenIt34) * ((159902543388440 : ℝ) / SCALE) :=
-          mul_le_mul_of_nonneg_left hE hK
-      _ = ((TGATE_It34 : ℝ) * gNumIt34 * 159902543388440) / (gDenIt34 * SCALE) := by field_simp
-      _ ≤ (allowNumIt34 : ℝ) / (allowDenIt34 * 2 ^ 129) := by
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-      _ = ((allowNumIt34 : ℝ) / allowDenIt34) / 2 ^ 129 := by rw [div_div]
-  · have c2' : ((allowNumIt34 * 10 ^ 4 : ℕ) : ℝ) ≤ ((7839 * allowDenIt34 : ℕ) : ℝ) := by exact_mod_cast c2
-    push_cast at c2'
-    rw [div_le_div_iff₀ haD (by positivity)]
-    linarith
+      _ = (125662702 / 10 ^ 8 : ℝ) / 2 ^ 129 := by rw [div_div]
+  · unfold allowNumD180 allowDenD180; norm_num
 
 /-! ## 9. End to end: RT3-A (`AdaptivePoissonDom`) feeding RT3-B with no glue -/
 
 open ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
   (GTree Ans νA P0 qb earlyHitsL adaptiveEarlyHitBound_game Qq_le_design)
 
-/-- **RT3 for `S = 2,899 B`, end to end.** `R` ranges over a group of order `2^97` (counter mode with step `d`,
-    trial cap `T`). An accepted digest's instance label is uniform over the `inst_cov = 111669149280` instances that
+/-- **RT3 for `S = 2,883 B` (`9L5`), end to end.** `R` ranges over a group of order `2^97` (counter mode with step `d`,
+    trial cap `T`). An accepted digest's instance label is uniform over the `inst_cov = 112206020190` instances that
     survive path rejection (`PR = 2^-30`), independent of the acceptance pattern; `p` is the overall acceptance
     probability. For every base count `b` the adversary is an arbitrary adaptive game tree `t b` (it may depend on
     everything it saw of the base tape) making at most `Q ≤ 2^127` `H_msg` queries; `X` is the target's instance.
-    Then the expected clamped coverage under `L = L_base + L_early(X)` is at most `evalTotConv = 2^-112.6092`. -/
+    Then the expected clamped coverage under `L = L_base + L_early(X)` is at most `evalTotConv = 2^-112.2571`. -/
 theorem rt3_end_to_end_D180 {G : Type*} [AddCommGroup G] [Fintype G] [DecidableEq G]
     (hG : Fintype.card G = 2 ^ 97) (d : G) (T : ℕ) {M : Type*} [Fintype M] [DecidableEq M] {p : ℝ}
     (hp0 : 0 < p) (hp1 : p ≤ 1) (X : Fin instCovD180) (t : ℕ → GTree M G (Ans instCovD180)) {Q : ℕ}
@@ -810,7 +751,7 @@ theorem rt3_end_to_end_D180 {G : Type*} [AddCommGroup G] [Fintype G] [DecidableE
     (C : ℕ → ℝ) (hC : Monotone C) (hC0 : ∀ x, 0 ≤ C x) (hC1 : ∀ x, C x ≤ 1) (hCz : C 0 = 0)
     (hCub : ∀ x, 1 ≤ x → x ≤ 100 → C x ≤ (clampedC160 fuD180 x : ℝ) / SCALE) :
     ∑ b ∈ range (LIFE + 1), binomPmf (1 / instCovD180) LIFE b *
-        ∑ ξ, P0 (νA p instCovD180) ξ * C (b + earlyHitsL d T {X} (t b) ξ) ≤ (184530145793364 : ℝ) / SCALE := by
+        ∑ ξ, P0 (νA p instCovD180) ξ * C (b + earlyHitsL d T {X} (t b) ξ) ≤ (235578246655532 : ℝ) / SCALE := by
   have hn : 0 < instCovD180 := by decide +kernel
   have hL : ({X} : Finset (Fin instCovD180)).card = 1 := card_singleton X
   have hK := fun b => adaptiveEarlyHitBound_game d T {X} hn hp0 hp1 (t b) (hqb b)

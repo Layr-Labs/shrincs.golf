@@ -71,30 +71,30 @@ theorem ie3 {ι κ : Type*} [Fintype ι] [DecidableEq κ] (TL T1 T2 : Finset κ)
     pow_add, pow_add]
   ring
 
-theorem mix_lo {d : Fin 6} (x1 x2 : Fin 7 → ℕ) {i : Fin 7} (h : i.val < d.val) :
+theorem mix_lo {d : Fin 5} (x1 x2 : Fin 6 → ℕ) {i : Fin 6} (h : i.val < d.val) :
     mixvG d x1 x2 i = vmax x1 x2 i := by
   simp [mixvG, vmax, h]
 
-theorem mix_lo' {d : Fin 6} (x1 x2 : Fin 7 → ℕ) {i : Fin 7} (h : i.val < d.val) :
+theorem mix_lo' {d : Fin 5} (x1 x2 : Fin 6 → ℕ) {i : Fin 6} (h : i.val < d.val) :
     mixvG d x2 x1 i = vmax x1 x2 i := by
   simp [mixvG, vmax, h, max_comm]
 
-theorem mix_hi {d : Fin 6} (x1 x2 : Fin 7 → ℕ) {i : Fin 7} (h : ¬ i.val < d.val) :
+theorem mix_hi {d : Fin 5} (x1 x2 : Fin 6 → ℕ) {i : Fin 6} (h : ¬ i.val < d.val) :
     mixvG d x1 x2 i = x1 i := by
   simp [mixvG, h]
 
-theorem castSucc_eq_of_val {j : Fin 6} {i : Fin 7} (e : i.val = j.val) : Fin.castSucc j = i :=
+theorem castSucc_eq_of_val {j : Fin 5} {i : Fin 6} (e : i.val = j.val) : Fin.castSucc j = i :=
   Fin.ext (by simp [e])
 
-theorem Rj_cast (A : AFun) (d : Fin 6) (t1 t2 : Fin 7 → ℕ) (SL S1 S2 : Finset (Fin 7)) :
-    (RjA A d t1 t2 SL S1 S2 : ℚ) = ∑ j : Fin 6,
+theorem Rj_cast (A : AFun) (d : Fin 5) (t1 t2 : Fin 6 → ℕ) (SL S1 S2 : Finset (Fin 6)) :
+    (RjA A d t1 t2 SL S1 S2 : ℚ) = ∑ j : Fin 5,
       if j.val < d.val then
-        ((if Fin.castSucc j ∈ SL then 0 else 2 ^ (5 - j.val) * A t1 (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
+        ((if Fin.castSucc j ∈ SL then 0 else 2 ^ (4 - j.val) * A t1 (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
       else if d.val < j.val then
         ((if Fin.castSucc j ∈ S1 then 0 else
-            2 ^ (5 - j.val) * A t1 ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ) +
+            2 ^ (4 - j.val) * A t1 ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ) +
         ((if Fin.castSucc j ∈ S2 then 0 else
-            2 ^ (5 - j.val) * A t2 ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
+            2 ^ (4 - j.val) * A t2 ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
       else 0 := by
   unfold RjA
   rw [Nat.cast_sum]
@@ -112,14 +112,14 @@ theorem pow_ite_cast (k : ℕ) (c : Prop) [Decidable c] (a : ℕ) :
 
 section Gen
 
-variable {C : Type} [Fintype C] [DecidableEq C] (dig : C → Fin 7 → ℕ)
+variable {C : Type} [Fintype C] [DecidableEq C] (dig : C → Fin 6 → ℕ)
 
 /-- `[prior y fails SL (virtual target (0, max)), S1 (target 1 at 0), S2 (target 2 at canon d)]`. -/
-def wJ (d : Fin 6) (x1 x2 : Fin 7 → ℕ) (t : Finset (Fin 7) × Finset (Fin 7) × Finset (Fin 7)) (y : LR C) : ℚ :=
+def wJ (d : Fin 5) (x1 x2 : Fin 6 → ℕ) (t : Finset (Fin 6) × Finset (Fin 6) × Finset (Fin 6)) (y : LR C) : ℚ :=
   if (∀ i ∈ t.1, ¬ reqV (0, vmax x1 x2) (y.1, dig y.2) i) ∧ (∀ i ∈ t.2.1, ¬ reqV (0, x1) (y.1, dig y.2) i) ∧
       (∀ i ∈ t.2.2, ¬ reqV (canon d, x2) (y.1, dig y.2) i) then 1 else 0
 
-variable (d : Fin 6) (x1 x2 : Fin 7 → ℕ) (SL S1 S2 : Finset (Fin 7))
+variable (d : Fin 5) (x1 x2 : Fin 6 → ℕ) (SL S1 S2 : Finset (Fin 6))
   (hSL : ∀ i ∈ SL, i.val < d.val) (hS1 : ∀ i ∈ S1, d.val < i.val) (hS2 : ∀ i ∈ S2, d.val < i.val)
 
 include hSL hS1 hS2
@@ -175,7 +175,7 @@ theorem JW2 :
       have := h i (Finset.mem_union_right _ hi); rwa [mix_hi x2 x1 hn] at this
 
 /-- Leaves above the LCA (depth `j < d` from both targets). -/
-theorem JLow {j : Fin 6} (hjd : j.val < d.val) {ℓ' : Fin 64} (h0 : divergesAt j ℓ' 0) :
+theorem JLow {j : Fin 5} (hjd : j.val < d.val) {ℓ' : Fin 32} (h0 : divergesAt j ℓ' 0) :
     ∑ c : C, wJ dig d x1 x2 (SL, S1, S2) (ℓ', c) =
       ((if Fin.castSucc j ∈ SL then 0 else
         AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ) := by
@@ -202,7 +202,7 @@ theorem JLow {j : Fin 6} (hjd : j.val < d.val) {ℓ' : Fin 64} (h0 : divergesAt 
     · have := hS2 i hi; omega
 
 /-- Target 1's side: depth `j > d` from leaf `0`. -/
-theorem JS1 {j : Fin 6} (hdj : d.val < j.val) {ℓ' : Fin 64} (h0 : divergesAt j ℓ' 0) :
+theorem JS1 {j : Fin 5} (hdj : d.val < j.val) {ℓ' : Fin 32} (h0 : divergesAt j ℓ' 0) :
     ∑ c : C, wJ dig d x1 x2 (SL, S1, S2) (ℓ', c) =
       ((if Fin.castSucc j ∈ S1 then 0 else
         AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ) := by
@@ -241,7 +241,7 @@ theorem JS1 {j : Fin 6} (hdj : d.val < j.val) {ℓ' : Fin 64} (h0 : divergesAt j
     · have := hS2 i hi; omega
 
 /-- Target 2's side: depth `j > d` from leaf `canon d`. -/
-theorem JS2 {j : Fin 6} (hdj : d.val < j.val) {ℓ' : Fin 64} (hc : divergesAt j ℓ' (canon d)) :
+theorem JS2 {j : Fin 5} (hdj : d.val < j.val) {ℓ' : Fin 32} (hc : divergesAt j ℓ' (canon d)) :
     ∑ c : C, wJ dig d x1 x2 (SL, S1, S2) (ℓ', c) =
       ((if Fin.castSucc j ∈ S2 then 0 else
         AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ) := by
@@ -279,12 +279,12 @@ theorem JS2 {j : Fin 6} (hdj : d.val < j.val) {ℓ' : Fin 64} (hc : divergesAt j
         rw [mix_hi x2 x1 hn] at this
         omega
 
-/-- The other 62 leaves: the free-visitor fail count is `Rj`. -/
+/-- The other 30 leaves: the free-visitor fail count is `Rj`. -/
 theorem JW0 :
     ∑ y : LR C, (if ¬ y.1 = 0 ∧ ¬ y.1 = canon d then wJ dig d x1 x2 (SL, S1, S2) y else 0) =
       (RjA (AcG dig) d (mixvG d x1 x2) (mixvG d x2 x1) SL S1 S2 : ℚ) := by
   have step1 : ∑ y : LR C, (if ¬ y.1 = 0 ∧ ¬ y.1 = canon d then wJ dig d x1 x2 (SL, S1, S2) y else 0) =
-      ∑ ℓ' : Fin 64, (if ℓ' = 0 then 0 else
+      ∑ ℓ' : Fin 32, (if ℓ' = 0 then 0 else
         (if ℓ' = canon d then 0 else ∑ c : C, wJ dig d x1 x2 (SL, S1, S2) (ℓ', c))) := by
     rw [Fintype.sum_prod_type]
     apply Finset.sum_congr rfl; intro ℓ' _
@@ -293,22 +293,22 @@ theorem JW0 :
     · by_cases h1 : ℓ' = canon d <;> simp [h0, h1]
   rw [step1, sum_off_leaf, Rj_cast]
   -- per-depth class sums
-  have hne : ∀ (j : Fin 6) (ℓ' : Fin 64), j ≠ d → divergesAt j ℓ' 0 → ℓ' ≠ canon d := by
+  have hne : ∀ (j : Fin 5) (ℓ' : Fin 32), j ≠ d → divergesAt j ℓ' 0 → ℓ' ≠ canon d := by
     intro j ℓ' hj h e
     rw [e] at h
     exact not_divergesAt_of_ne (canon d) 0 d j (canon_div d) hj h
-  set V : ℚ := ∑ j : Fin 6, if d.val < j.val then
+  set V : ℚ := ∑ j : Fin 5, if d.val < j.val then
       ((if Fin.castSucc j ∈ S2 then 0 else
-        2 ^ (5 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
+        2 ^ (4 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
     else 0 with hV
-  have T : ∀ j : Fin 6, ∑ ℓ' : Fin 64, (if divergesAt j ℓ' 0 then
+  have T : ∀ j : Fin 5, ∑ ℓ' : Fin 32, (if divergesAt j ℓ' 0 then
         (if ℓ' = canon d then 0 else ∑ c : C, wJ dig d x1 x2 (SL, S1, S2) (ℓ', c)) else 0) =
       if j.val < d.val then
         ((if Fin.castSucc j ∈ SL then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
       else if d.val < j.val then
         ((if Fin.castSucc j ∈ S1 then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ)
       else V := by
     intro j
     rcases lt_trichotomy j.val d.val with hlt | heq | hgt
@@ -321,9 +321,9 @@ theorem JW0 :
     · have hj : j = d := Fin.ext heq
       subst hj
       rw [if_neg (lt_irrefl _), if_neg (lt_irrefl _)]
-      have e1 : ∑ ℓ' : Fin 64, (if divergesAt j ℓ' 0 then
+      have e1 : ∑ ℓ' : Fin 32, (if divergesAt j ℓ' 0 then
           (if ℓ' = canon j then 0 else ∑ c : C, wJ dig j x1 x2 (SL, S1, S2) (ℓ', c)) else 0) =
-          ∑ ℓ' : Fin 64, (if ℓ' = canon j then 0 else
+          ∑ ℓ' : Fin 32, (if ℓ' = canon j then 0 else
             (if divergesAt j ℓ' 0 then ∑ c : C, wJ dig j x1 x2 (SL, S1, S2) (ℓ', c) else 0)) := by
         apply Finset.sum_congr rfl; intro ℓ' _
         by_cases h1 : ℓ' = canon j <;> by_cases h2 : divergesAt j ℓ' 0 <;> simp [h1, h2]
@@ -349,26 +349,26 @@ theorem JW0 :
       exact JS1 dig d x1 x2 SL S1 S2 hSL hS1 hS2 hgt h
   rw [Finset.sum_congr rfl (fun j _ => T j)]
   -- regroup: the `j = d` class carries target 2's side
-  have hsplit : ∀ j : Fin 6,
+  have hsplit : ∀ j : Fin 5,
       (if j.val < d.val then
         ((if Fin.castSucc j ∈ SL then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
       else if d.val < j.val then
         ((if Fin.castSucc j ∈ S1 then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ)
       else V) =
       (if j.val < d.val then
         ((if Fin.castSucc j ∈ SL then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) (SL.filter fun i => i.val < j.val) : ℕ) : ℚ)
       else if d.val < j.val then
         ((if Fin.castSucc j ∈ S1 then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ) +
+          2 ^ (4 - j.val) * AcG dig (mixvG d x1 x2) ((SL ∪ S1).filter fun i => i.val < j.val) : ℕ) : ℚ) +
         ((if Fin.castSucc j ∈ S2 then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
       else 0) -
       (if d.val < j.val then
         ((if Fin.castSucc j ∈ S2 then 0 else
-          2 ^ (5 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
+          2 ^ (4 - j.val) * AcG dig (mixvG d x2 x1) ((SL ∪ S2).filter fun i => i.val < j.val) : ℕ) : ℚ)
       else 0) + (if j = d then V else 0) := by
     intro j
     rcases lt_trichotomy j.val d.val with hlt | heq | hgt

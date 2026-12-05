@@ -1,8 +1,15 @@
+/-!
+# RHO-B1 · Base-`2^320` limb decoder (`9L5` butterfly, `K = 2300`)
+
+Kernel-checked, standard axioms only.
+-/
+
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 
-/-- Little-endian base-`2^320` limbs: a lossless, compact encoding of the packed certificate literals. -/
+def BASE320 : Nat := 2 ^ 320
+
 def pk320 : List Nat → Nat
   | [] => 0
-  | a :: t => a + (pk320 t <<< 320)
+  | w :: ws => w + BASE320 * pk320 ws
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1

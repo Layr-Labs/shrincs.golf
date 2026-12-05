@@ -1,21 +1,21 @@
 import ShrincsGolfCandidate.Bgs4.Security.Circuit
 
 /-!
-# `S = 2,899 B`: `H_wots` patching law (`489`-multiplicity decoder) and the pair-site lemma (`WotsPatch2899.lean`)
+# `S = 2,883 B`: `H_wots` patching law (`474`-multiplicity decoder) and the pair-site lemma (`WotsPatch2899.lean`)
 
-EXT-8 companion of `Security/Circuit.lean` for EXT-3's blind game (`BlindGameR97` / `BlindBoundMaxForm`):
+Companion of `Security/Circuit.lean` for the blind game (`BlindGameR97` / `BlindBoundMaxForm`):
 
 1. **Generic sampling / patching** (self-contained copies of the Wave D §4a/§4b primitives, so this module does
    not depend on `BlindGame`): `sampleVec`, `patchAt`, `patchAt_law` (patching the first decoding entry of a
    uniform search vector with an independent target preserves the law) and `reencode_single_law` (a decoder
    whose accepted answers factor as `value × fiber` re-encodes uniformly).
-2. **`H_wots` at the 2,899 B decoder** (`decodeHWots`: hit `489/2^136`, `w1' = ans[64,136)` 72-bit, top 120 bits
+2. **`H_wots` at the 2,883 B decoder** (`decodeHWots`: hit `474/2^136`, `w1' = ans[64,136)` 72-bit, top 120 bits
    free): `ValidWots`, `sampleValidWots` (uniform over the `N_HTX l` accepted codewords), `reencodeWots`,
-   `decodeValidWots`, **`wotsAcceptEquiv`** (`accepted answers ≃ codeword × (Fin 489 × BitVec 120)`) and
+   `decodeValidWots`, **`wotsAcceptEquiv`** (`accepted answers ≃ codeword × (Fin 474 × BitVec 120)`) and
    **`patchWots_law`**.
-3. **`Disclosed2899`**: the Wave D upward-closed disclosure predicate ported to the 2,899 B labels (D180
-   `layerCw`; on the bottom BGS layer the sibling leaf's guard top is disclosed when the depth-5 edge digit is
-   `cap 5`, because bottom leaf = guard top), and the **pair-site lemma** `pair_site_all_or_none` /
+3. **`Disclosed2899`**: the Wave D upward-closed disclosure predicate ported to the 2,883 B labels (D180
+   `layerCw`; on the bottom BGS layer the sibling leaf's guard top is disclosed when the depth-4 edge digit is
+   `cap 4`, because bottom leaf = guard top), and the **pair-site lemma** `pair_site_all_or_none` /
    **`pair_site_undisclosed_ne_one`**: at `bgsNode`, `bgsMerkle`, `htLeaf`, `htH` the parents are disclosed all
    together or not at all, so the number of undisclosed parents is never exactly `1`.
 -/
@@ -53,36 +53,6 @@ theorem evalSPMF_bind_left {α β : Type} {m1 m2 : ProbComp α}
     (h : 𝒮[m1] = 𝒮[m2]) (k : α → ProbComp β) :
     𝒮[m1 >>= k] = 𝒮[m2 >>= k] := by
   simp only [evalSPMF_bind, h]
-
-theorem uniform_map_equiv (e : BitVec 256 ≃ BitVec 256) :
-    𝒮[e <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-    𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-  apply evalSPMF_ext; intro y
-  conv_lhs => rw [← e.apply_symm_apply y]
-  rw [probOutput_map_injective _ e.injective]
-  simp [probOutput_uniformSample]
-
-theorem sampleVec_map_equiv (e : BitVec 256 ≃ BitVec 256) :
-    ∀ M : Nat,
-      𝒮[(fun v c => e (v c)) <$> sampleVec M] = 𝒮[sampleVec M] := by
-  intro M
-  induction M with
-  | zero =>
-    simp only [sampleVec, map_pure]
-    congr 2; funext i; exact i.elim0
-  | succ M ih =>
-    have hsplit : (fun (v : Fin (M + 1) → BitVec 256) (c : Fin (M + 1)) => e (v c)) <$> sampleVec (M + 1) =
-        ((e <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))) >>= fun y =>
-          ((fun (v : Fin M → BitVec 256) (c : Fin M) => e (v c)) <$> sampleVec M) >>= fun tail =>
-            pure (Fin.cons y tail)) := by
-      simp only [sampleVec, map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_def]
-      congr 1; funext y; congr 1; funext tail; congr 1
-      funext c; refine Fin.cases rfl (fun _ => rfl) c
-    rw [hsplit, evalSPMF_bind_left (uniform_map_equiv e)]
-    simp only [sampleVec, evalSPMF_bind]
-    congr 1; funext y
-    simp only [← evalSPMF_bind]
-    exact evalSPMF_bind_left ih _
 
 theorem evalSPMF_bind_const_of_probFailure_zero {α β : Type}
     (m : ProbComp α) (hm : Pr[⊥ | m] = 0) (k : ProbComp β) :
@@ -272,20 +242,19 @@ theorem reencode_single_law {B F : Type} [DecidableEq F] (dec : BitVec 256 → O
     rw [tsum_eq_single z (fun y hy => by simp [hy])]
     simp
 
-/-! ### 3. `H_wots` at the 2,888 B Unranked B1 Carry decoder (`496`-multiplicity) -/
+/-! ### 3. `H_wots` at the 2,883 B decoder (`474`-multiplicity) -/
 
 /-- Accepted Method-B WOTS+C codewords at HT layer `l` (`wotsValidX l v`: valid, `≤ 1` step-1 digit). -/
 abbrev ValidWots (l : Nat) := { v : WotsDigits // wotsValidX l v }
 
-theorem N_HTX_pos (l : Nat) : 0 < N_HTX l := nHtx_pos l
+theorem N_HTX_pos (l : Nat) : 0 < N_HTX l := by
+  unfold N_HTX; split_ifs <;> decide
 
 noncomputable def validWotsEquiv (l : Nat) : ValidWots l ≃ Fin ((N_HTX l - 1) + 1) := by
   classical
   have hcard : Fintype.card (ValidWots l) = (N_HTX l - 1) + 1 := by
     rw [Fintype.card_subtype, Nat.sub_add_cancel (N_HTX_pos l)]
-    have h1 := Fintype.card_congr (Codebook.unrankWotsEquiv l).symm
-    rw [Fintype.card_fin] at h1
-    simpa [Fintype.card_subtype] using h1
+    convert Codebook.card_validWotsX l
   exact Fintype.equivFinOfCardEq hcard
 
 noncomputable def sampleValidWots (l : Nat) : ProbComp (ValidWots l) :=
@@ -302,66 +271,24 @@ theorem probOutput_sampleValidWots (l : Nat) (v : ValidWots l) :
   simp only [probOutput_uniformSample, Fintype.card_fin]
   rw [Nat.sub_add_cancel (N_HTX_pos l)]
 
-/-- Reference carry-`0` `H_wots` decoder; any carry `c < htCarryT l` reduces to `decodeHWots0` via `Codebook.carryShift`. -/
-def decodeHWots0 (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
-  decodeHWotsTarget l 0 ans
-
-theorem decodeHWots0_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
-    decodeHWots0 l ans = some v ↔
-      wotsValidX l v ∧
-        hWotsX136 ans < WOTS_HIT_K * htCarryT l * N_HTX l ∧
-        hWotsX136 ans % N_HTX l = rankWots l v ∧
-        (hWotsX136 ans / N_HTX l) % htCarryT l = 0 := by
-  unfold decodeHWots0
-  rw [decodeHWotsTarget_some_iff, decodeHWotsCarry_some_iff]
-  have hT := htCarryT_pos l
-  simp [hT]
-
-theorem decodeHWots0_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWots0 l ans = some v) : wotsValidX l v :=
-  decodeHWotsTarget_validX h
-
-theorem decodeHWots0_valid {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWots0 l ans = some v) : wotsValid l v :=
-  decodeHWotsTarget_valid h
-
-theorem decodeHWots0_hwBuild136 (l : Nat) (hi : BitVec 120) {v : WotsDigits} (hv : wotsValidX l v)
-    {j : Nat} (hj : j < WOTS_HIT_K) :
-    decodeHWots0 l (hwBuild136 hi (rankWots l v + (htCarryT l * j) * N_HTX l)) = some v := by
-  have h := decodeHWotsTarget_hwBuild136 l hi (rankWots_lt hv) (htCarryT_pos l) hj
-  rw [unrankWots_rankWots hv, Nat.zero_add] at h
-  exact h
-
-theorem decodeHWots0_allOnes (l : Nat) : decodeHWots0 l (BitVec.allOnes 256) = none :=
-  decodeHWotsTarget_allOnes l 0
-
-theorem decodeHWotsTarget_carryShift (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTarget l c (Codebook.carryShift l c y) = decodeHWots0 l y :=
-  Codebook.carryShift_decodeHWotsTarget hc y
-
-theorem decodeHWotsTarget_eq_decodeHWots0_symm (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTarget l c y = decodeHWots0 l ((Codebook.carryShift l c).symm y) := by
-  rw [← decodeHWotsTarget_carryShift l c hc ((Codebook.carryShift l c).symm y), Equiv.apply_symm_apply]
-
-/-- Re-encode a carry-`0` 256-bit `H_wots` answer at layer `l` to decode to `v`, keeping its top `120` bits and
-    its hit-multiplicity index `x136 / (T * N_HTX) < 496`. -/
+/-- Re-encode a 256-bit `H_wots` answer at layer `l` to decode to `v`, keeping its top `120` bits and
+    its hit-multiplicity index `w1' / W1 < 474`. -/
 def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
-  hwBuild136 (y.extractLsb' 136 120)
-    (rankWots l v.1 + (htCarryT l * (hWotsX136 y / (htCarryT l * N_HTX l))) * N_HTX l)
+  hwBuild (y.extractLsb' 136 120) (wotsEnc0 l v.1) (wotsEnc1 l v.1 + htW1 l * ((hWotsW1 y).toNat / htW1 l))
 
-/-- Variant of `decodeHWots0 l` returning `Option (ValidWots l)`. -/
+/-- Variant of `decodeHWots l` returning `Option (ValidWots l)`. -/
 def decodeValidWots (l : Nat) (y : BitVec 256) : Option (ValidWots l) :=
-  match h : decodeHWots0 l y with
+  match h : decodeHWots l y with
   | none => none
-  | some w => some ⟨w, decodeHWots0_validX h⟩
+  | some w => some ⟨w, decodeHWots_validX h⟩
 
 theorem decodeValidWots_eq_none_iff (l : Nat) (y : BitVec 256) :
-    decodeValidWots l y = none ↔ decodeHWots0 l y = none := by
+    decodeValidWots l y = none ↔ decodeHWots l y = none := by
   unfold decodeValidWots
   split <;> simp_all
 
 theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l) :
-    decodeValidWots l y = some v ↔ decodeHWots0 l y = some v.1 := by
+    decodeValidWots l y = some v ↔ decodeHWots l y = some v.1 := by
   unfold decodeValidWots
   split
   · next h => simp [h]
@@ -369,73 +296,55 @@ theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l)
     simp only [h, Option.some.injEq]
     exact ⟨fun hv => congrArg Subtype.val hv, fun hw => Subtype.ext hw⟩
 
-private theorem hitIdx_lt {l : Nat} {y : BitVec 256} (hy : (decodeHWots0 l y).isSome = true) :
-    hWotsX136 y / (htCarryT l * N_HTX l) < WOTS_HIT_K := by
+private theorem hitIdx_lt {l : Nat} {y : BitVec 256} (hy : (decodeHWots l y).isSome = true) :
+    (hWotsW1 y).toNat / htW1 l < WOTS_HIT_K := by
   obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hy
-  have h1 := ((decodeHWots0_some_iff l y v).mp hv).2.1
-  rw [Nat.div_lt_iff_lt_mul (Nat.mul_pos (htCarryT_pos l) (nHtx_pos l))]
-  simpa [Nat.mul_assoc] using h1
+  exact (Nat.div_lt_iff_lt_mul (htW1_pos l)).mpr ((decodeHWots_some_iff l y v).mp hv).2.2.1
 
 theorem decodeValidWots_reencodeWots (l : Nat) (y : BitVec 256) (v v0 : ValidWots l)
     (hy : decodeValidWots l y = some v0) :
     decodeValidWots l (reencodeWots l y v) = some v := by
   rw [decodeValidWots_eq_some_iff]
   have hy' := (decodeValidWots_eq_some_iff l y v0).mp hy
-  exact decodeHWots0_hwBuild136 l _ v.2 (hitIdx_lt (by rw [hy']; rfl))
+  exact decodeHWots_hwBuild l _ v.2 (hitIdx_lt (by rw [hy']; rfl))
 
-/-- The accepted carry-`0` `H_wots` answers split as codeword × (multiplicity index `< 496` × top 120 bits). -/
+/-- The accepted `H_wots` answers split as codeword × (multiplicity index `< 474` × top 120 bits). -/
 noncomputable def wotsAcceptEquiv (l : Nat) :
     {a : BitVec 256 // (decodeValidWots l a).isSome = true} ≃ ValidWots l × (Fin WOTS_HIT_K × BitVec 120) where
-  toFun a := (Option.get _ a.2, ⟨hWotsX136 a.1 / (htCarryT l * N_HTX l), hitIdx_lt (by
+  toFun a := (Option.get _ a.2, ⟨(hWotsW1 a.1).toNat / htW1 l, hitIdx_lt (by
       obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp a.2
       rw [(decodeValidWots_eq_some_iff l _ v).mp hv]; rfl)⟩, a.1.extractLsb' 136 120)
-  invFun p := ⟨hwBuild136 p.2.2 (rankWots l p.1.1 + (htCarryT l * p.2.1.val) * N_HTX l), by
+  invFun p := ⟨hwBuild p.2.2 (wotsEnc0 l p.1.1) (wotsEnc1 l p.1.1 + htW1 l * p.2.1.val), by
       rw [show decodeValidWots l _ = some p.1 from
-        (decodeValidWots_eq_some_iff l _ p.1).mpr (decodeHWots0_hwBuild136 l _ p.1.2 p.2.1.isLt)]; rfl⟩
+        (decodeValidWots_eq_some_iff l _ p.1).mpr (decodeHWots_hwBuild l _ p.1.2 p.2.1.isLt)]; rfl⟩
   left_inv a := by
     obtain ⟨a, ha⟩ := a
     apply Subtype.ext
     dsimp only
     have hv := Option.some_get ha
     have hdec := (decodeValidWots_eq_some_iff l a _).mp hv.symm
-    obtain ⟨_, _, hmod, hcy⟩ := (decodeHWots0_some_iff l a _).mp hdec
-    have hxEq : rankWots l (Option.get _ ha).1 +
-        (htCarryT l * (hWotsX136 a / (htCarryT l * N_HTX l))) * N_HTX l = hWotsX136 a := by
-      have hdiv : hWotsX136 a / (htCarryT l * N_HTX l) = (hWotsX136 a / N_HTX l) / htCarryT l := by
-        rw [Nat.mul_comm, Nat.div_div_eq_div_mul]
-      rw [hdiv, ← hmod]
-      have hdm1 := Nat.div_add_mod (hWotsX136 a / N_HTX l) (htCarryT l)
-      rw [hcy, Nat.add_zero] at hdm1
-      rw [hdm1, Nat.mul_comm, Nat.mod_add_div]
-    rw [hxEq]
-    exact hwBuild136_eta a
+    obtain ⟨_, h0, _, h2⟩ := (decodeHWots_some_iff l a _).mp hdec
+    rw [← h0, ← h2, Nat.mod_add_div]
+    exact hwBuild_eta a
   right_inv p := by
     obtain ⟨⟨v, hv⟩, j, hi⟩ := p
-    have hdec := decodeHWots0_hwBuild136 l hi hv j.isLt
-    have hrlt := rankWots_lt hv
-    have hcap := wots_x136_cap l
-    have hN := nHtx_pos l
-    have hT := htCarryT_pos l
-    have hM : 0 < htCarryT l * N_HTX l := Nat.mul_pos hT hN
-    have hrltM : rankWots l v < htCarryT l * N_HTX l := by
-      have : 1 * N_HTX l ≤ htCarryT l * N_HTX l := Nat.mul_le_mul_right _ hT
-      omega
-    have hlt136 : rankWots l v + (htCarryT l * j.val) * N_HTX l < 2 ^ 136 := by
-      have hstep : (j.val + 1) * (htCarryT l * N_HTX l) ≤ WOTS_HIT_K * (htCarryT l * N_HTX l) :=
-        Nat.mul_le_mul_right _ j.isLt
-      have h1 : (htCarryT l * j.val) * N_HTX l + htCarryT l * N_HTX l ≤ WOTS_HIT_K * htCarryT l * N_HTX l := by
-        linarith
-      omega
+    have hdec := decodeHWots_hwBuild l hi hv j.isLt
+    have h1 := wotsEnc1_lt hv.1
+    have hc1 := wots_cap1 l
+    have hW1 := htW1_pos l
+    have hlt1 : wotsEnc1 l v + htW1 l * j.val < 2 ^ 72 := by
+      have : htW1 l * j.val + htW1 l ≤ htW1 l * WOTS_HIT_K := by
+        rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ j.isLt
+      rw [Nat.mul_comm WOTS_HIT_K] at hc1; omega
     dsimp only
     refine Prod.ext ?_ (Prod.ext ?_ ?_)
     · apply Option.some_injective
       rw [Option.some_get]
       exact (decodeValidWots_eq_some_iff l _ ⟨v, hv⟩).mpr hdec
     · apply Fin.ext; dsimp only
-      rw [hWotsX136_hwBuild136, Nat.mod_eq_of_lt hlt136,
-        show (htCarryT l * j.val) * N_HTX l = (htCarryT l * N_HTX l) * j.val by ring,
-        Nat.add_mul_div_left _ _ hM, Nat.div_eq_of_lt hrltM, Nat.zero_add]
-    · exact hi_hwBuild136 hi _
+      rw [hWotsW1_hwBuild, Nat.mod_eq_of_lt hlt1, Nat.add_mul_div_left _ _ hW1,
+        Nat.div_eq_of_lt h1, Nat.zero_add]
+    · exact hi_hwBuild hi _ _
 
 theorem patchWots_law (l : Nat) (M : Nat) :
     𝒮[sampleVec M >>= fun raw => sampleValidWots l >>= fun v =>
@@ -448,7 +357,7 @@ theorem patchWots_law (l : Nat) (M : Nat) :
   · intro y hy b
     rfl
 
-/-! ### 3b. `Disclosed2899`: the upward-closed disclosure predicate at the 2,899 B labels -/
+/-! ### 3b. `Disclosed2899`: the upward-closed disclosure predicate at the 2,883 B labels -/
 
 /-- Exact upward-closed set of disclosed circuit labels given `sd` and `sw`. -/
 def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Label → Prop
@@ -457,17 +366,19 @@ def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsD
         (layerCw gd layer.val ⟨BGS_L, by decide⟩).val = bgsCap BGS_L
   | .inr (.bgsLeafChain pos layer owner leaf step) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-        gd.leaves layer = leaf ∧
-        bgsCap BGS_L - (layerCw gd layer.val ⟨BGS_L, by decide⟩).val ≤ step.val + 1
+        ((gd.leaves layer = leaf ∧
+          bgsCap BGS_L - (layerCw gd layer.val ⟨BGS_L, by decide⟩).val ≤ step.val + 1) ∨
+         (layer.val + 1 = BGS_R ∧ step.val + 1 = bgsCap BGS_L ∧ siblingIdx (gd.leaves layer).val = leaf.val ∧
+          (layerCw gd layer.val ⟨4, by decide⟩).val = bgsCap 4))
   | .inr (.bgsLeaf pos layer owner leaf) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
         (gd.leaves layer = leaf ∨
           (siblingIdx (gd.leaves layer).val = leaf.val ∧
-            (layerCw gd layer.val ⟨5, by decide⟩).val = bgsCap 5))
+            (layerCw gd layer.val ⟨4, by decide⟩).val = bgsCap 4))
   | .inr (.bgsEdgeChain pos layer owner depth nodeIdx step) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧ openOwner gd layer = owner ∧
-        ((gd.leaves layer).val / 2 ^ (5 - depth.val) = nodeIdx.val ∨
-         (siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = nodeIdx.val ∧
+        ((gd.leaves layer).val / 2 ^ (4 - depth.val) = nodeIdx.val ∨
+         (siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = nodeIdx.val ∧
            bgsCap depth.val - (layerCw gd layer.val ⟨depth.val, lt_trans depth.isLt (by decide)⟩).val ≤ step.val + 1))
   | .inr (.bgsNode pos layer owner depth nodeIdx) =>
       ∃ gd ∈ sd, gd.pos.toNat = pos.val ∧
@@ -494,7 +405,7 @@ def Disclosed2899 (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsD
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val = leaf.val ∨ siblingIdx leaf'.val = leaf.val)
   | .inr (.htH l tree h idx) =>
-      (l.val = 3 ∧ 7 ≤ h.val) ∨
+      Site.htH l tree h idx = topRootSite ∨
       ∃ leaf' : Fin (2 ^ htHeight l.val), (sw ⟨l, tree, leaf'⟩).isSome ∧
         (leaf'.val / 2 ^ (h.val + 1) = idx.val ∨
          (h.val + 1 < htHeight l.val ∧ siblingIdx (leaf'.val / 2 ^ (h.val + 1)) = idx.val))
@@ -544,16 +455,16 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
       constructor
       · rintro ⟨gd, hm, hp, ho, hx⟩
         refine ⟨gd, hm, hp, ho, ?_⟩
-        have hx' : ((gd.leaves layer).val / 2 ^ (5 - depth.val) = 2 * idx.val ∨
-            siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = 2 * idx.val) := by
+        have hx' : ((gd.leaves layer).val / 2 ^ (4 - depth.val) = 2 * idx.val ∨
+            siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = 2 * idx.val) := by
           rcases hx with h | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
         rcases (sib_pair_iff idx.val _).mp hx' with h | h
         · exact Or.inl h
         · exact Or.inr ⟨h, by omega⟩
       · rintro ⟨gd, hm, hp, ho, hx⟩
         refine ⟨gd, hm, hp, ho, ?_⟩
-        have hx' : ((gd.leaves layer).val / 2 ^ (5 - depth.val) = 2 * idx.val + 1 ∨
-            siblingIdx ((gd.leaves layer).val / 2 ^ (5 - depth.val)) = 2 * idx.val + 1) := by
+        have hx' : ((gd.leaves layer).val / 2 ^ (4 - depth.val) = 2 * idx.val + 1 ∨
+            siblingIdx ((gd.leaves layer).val / 2 ^ (4 - depth.val)) = 2 * idx.val + 1) := by
           rcases hx with h | ⟨h, _⟩ <;> [exact Or.inl h; exact Or.inr h]
         rcases (sib_pair_iff idx.val _).mpr hx' with h | h
         · exact Or.inl h
@@ -573,9 +484,9 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
   | bgsMerkle pos h idx =>
     rcases h with ⟨_ | k, hk⟩
     · have key : Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩)) ↔
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩)) ↔
           Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val + 1, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩)) := by
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩)) := by
         simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte, and_true]
         constructor
         · rintro ⟨gd, hm, hp, hx⟩
@@ -584,22 +495,22 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
               2 * idx.val) := by
             rcases hx with h | ⟨_, h⟩
             · exact Or.inl (congrArg Fin.val h)
-            · right; simpa [openOwner] using h
+            · right; simpa [openOwner, openOwnerNat] using h
           rcases (sib_pair_iff idx.val _).mp hx' with h | h
           · exact Or.inl (Fin.ext h)
-          · exact Or.inr ⟨trivial, by simpa [openOwner] using h⟩
+          · exact Or.inr ⟨trivial, by simpa [openOwner, openOwnerNat] using h⟩
         · rintro ⟨gd, hm, hp, hx⟩
           refine ⟨gd, hm, hp, ?_⟩
           have hx' : ((openOwner gd ⟨0, by decide⟩).val = 2 * idx.val + 1 ∨
               siblingIdx (openOwner gd ⟨0, by decide⟩).val = 2 * idx.val + 1) := by
             rcases hx with h | ⟨_, h⟩
             · exact Or.inl (congrArg Fin.val h)
-            · right; simpa [openOwner] using h
+            · right; simpa [openOwner, openOwnerNat] using h
           rcases (sib_pair_iff idx.val _).mpr hx' with h | h
           · exact Or.inl (Fin.ext h)
-          · exact Or.inr ⟨trivial, by simpa [openOwner] using h⟩
+          · exact Or.inr ⟨trivial, by simpa [openOwner, openOwnerNat] using h⟩
       by_cases hD : Disclosed2899 sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨2 * idx.val, by
-            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_T]; simp only [BGS_U] at this; omega⟩))
+            have := idx.isLt; (try simp only [Fin.val_mk, Nat.sub_zero] at this); simp only [BGS_O_MID]; simp only [BGS_U] at this; omega⟩))
       · left; intro u hu
         simp only [parents, bgsMerkleSite, List.mem_cons, List.not_mem_nil, or_false] at hu
         rcases hu with rfl | rfl
@@ -719,12 +630,18 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
         have hp : 2 ^ (htHeight l.val - 1 - k) = 2 * 2 ^ (htHeight l.val - 1 - (k + 1)) := by
           rw [show htHeight l.val - 1 - k = (htHeight l.val - 1 - (k + 1)) + 1 by omega, pow_succ, Nat.mul_comm]
         omega
+      have hneTop : ∀ j (hj : j < 2 ^ (htHeight l.val - 1 - k)),
+          Site.htH l tree ⟨k, by omega⟩ ⟨j, hj⟩ ≠ topRootSite := by
+        intro j hj
+        have := htTreeLabel_ne_top l tree (k + 1) j (by omega)
+          (by rwa [show htHeight l.val - (k + 1) = htHeight l.val - 1 - k by omega]) hkH
+        exact this
       have key : Disclosed2899 sd sw (.inr (.htH l tree ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩)) ↔
           Disclosed2899 sd sw (.inr (.htH l tree ⟨k, by omega⟩ ⟨2 * idx.val + 1, hidx2⟩)) := by
         simp only [Disclosed2899]
         constructor
         · rintro (htop | ⟨lf, hs, hx⟩)
-          · exact Or.inl htop
+          · exact absurd htop (hneTop _ _)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val) := by
               rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
@@ -732,7 +649,7 @@ theorem pair_site_all_or_none (sd : List GoodDigest) (sw : WotsLeaf → Option (
             · exact Or.inl h
             · exact Or.inr ⟨hkH, h⟩
         · rintro (htop | ⟨lf, hs, hx⟩)
-          · exact Or.inl htop
+          · exact absurd htop (hneTop _ _)
           · refine Or.inr ⟨lf, hs, ?_⟩
             have hx' : (lf.val / 2 ^ (k + 1) = 2 * idx.val + 1 ∨
                 siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val + 1) := by

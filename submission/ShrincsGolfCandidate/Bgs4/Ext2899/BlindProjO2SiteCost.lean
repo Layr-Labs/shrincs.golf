@@ -164,15 +164,14 @@ theorem sampleFnOnto_eval_two {α β : Type} [DecidableEq α] (L : List α) (hnd
 /-! ### 2. Point-mass constants and arithmetic bounds against `c2899` -/
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (529 * 2 ^ 119) + fr 1 (2 ^ 183)
-noncomputable def mC : ℝ≥0∞ := fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (130 * 2 ^ 120) + fr 1 (2 ^ 184)
-noncomputable def mW : ℝ≥0∞ := fr 504 (2 ^ 136)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (150 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mC : ℝ≥0∞ := fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mA : ℝ≥0∞ := fr 1 (138 * 2 ^ 120) + fr 1 (2 ^ 184)
+noncomputable def mW : ℝ≥0∞ := fr WOTS_HIT_K (2 ^ 136)
 
 theorem m1_le_mC : m1 ≤ mC := by
   unfold m1 mC
-  rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
-  exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
 
 theorem mC_le_mA : mC ≤ mA := by
   unfold mC mA
@@ -198,8 +197,8 @@ private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
 
 theorem mC_add_mC_le_c2899 : mC + mC ≤ c2899 := by
   unfold mC c2899 cNum cDen
-  rw [show fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (130 * 2 ^ 121) + fr 1 (2 ^ 185)) =
-      (fr 1 (130 * 2 ^ 121) + fr 1 (130 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
+  rw [show fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (138 * 2 ^ 121) + fr 1 (2 ^ 185)) =
+      (fr 1 (138 * 2 ^ 121) + fr 1 (138 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
     fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
@@ -221,7 +220,7 @@ theorem mS_le_c2899 : mS ≤ c2899 := mS_le_mA.trans mA_le_c2899
 
 theorem mW_add_mA_sq_le_c2899 : mW + mA * mA ≤ c2899 := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
-  unfold mW c2899 cNum cDen
+  unfold mW WOTS_HIT_K c2899 cNum cDen
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
@@ -350,16 +349,16 @@ theorem signedConsistent_leaf_lt_htN {sd : List GoodDigest}
     exact Nat.mod_lt _ (by decide)
   · simp [wotsLeafOfPos, htN, htLeaf, htHeight]
     exact Nat.mod_lt _ (by decide)
-  · have hin : gd.pos.toNat < 416 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
+  · have hin : gd.pos.toNat < 418 * 2 ^ 28 := by simpa [POS_LIMIT, HT_INST] using gd.inRange
     simp only [wotsLeafOfPos, htN, htLeaf, htHeight, htBitOffset]
-    have hdiv : gd.pos.toNat / 2 ^ 28 < 416 := by omega
+    have hdiv : gd.pos.toNat / 2 ^ 28 < 418 := by omega
     rw [Nat.mod_eq_of_lt (by omega : gd.pos.toNat / 2 ^ 28 < 2 ^ 9)]
     exact hdiv
 
 /-- For `bgsLeaf`, if any parent is undisclosed then the guard-end parent (`chainNodeOf`) is undisclosed. -/
 theorem bgsLeaf_guardEnd_undisclosed (sd : List GoodDigest)
     (sw : WotsLeaf → Option (Nat × WotsDigits))
-    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner leaf : Fin BGS_T)
+    (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_R) (owner : Fin BGS_O_MID) (leaf : Fin BGS_T)
     (h : ∃ u ∈ parents (.bgsLeaf pos layer owner leaf), ¬ Disclosed2899 sd sw u) :
     ¬ Disclosed2899 sd sw
       (.inr (.bgsLeafChain pos layer owner leaf ⟨bgsCap BGS_L - 1, by decide⟩)) := by
@@ -372,13 +371,16 @@ theorem bgsLeaf_guardEnd_undisclosed (sd : List GoodDigest)
     rcases hu with rfl | rfl
     · exact hnot hgd
     · apply hnot
-      rcases hgd with ⟨gd, hmem, hpos, hown, hlf, _⟩
-      simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte]
-      refine ⟨gd, hmem, hpos, Or.inl ?_, trivial⟩
-      unfold openOwner
-      have hne : layer.val + 1 ≠ 0 := by omega
-      simp only [hne, ↓reduceDIte, Nat.add_sub_cancel]
-      exact hlf
+      rcases hgd with ⟨gd, hmem, hpos, hown, ⟨hlf, _⟩ | ⟨hlast, _⟩⟩
+      · simp only [bgsOwnerRootSite, Disclosed2899, ↓reduceIte]
+        refine ⟨gd, hmem, hpos, Or.inl ?_, trivial⟩
+        apply Fin.ext
+        show openOwnerNat gd (layer.val + 1) = leaf.val + 32 * (owner.val % 4)
+        simp only [openOwnerNat, layer.isLt, ↓reduceDIte]
+        have h1 : (gd.leaves layer).val = leaf.val := congrArg Fin.val hlf
+        have h2 : openOwnerNat gd layer.val = owner.val := congrArg Fin.val hown
+        rw [h1, h2]
+      · omega
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
     subst hu
     exact hnot hgd
@@ -506,7 +508,7 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
 /-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w`. -/
 noncomputable def wotsTarget (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (w : WotsLeaf) :
     Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
+  firstSome (decodeHWots w.l.val) (htSearchCap M_WOTS w.l.val)
     (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w))
 
 /-- Per-query non-`H_msg` bad event (checked on fresh `y` and secrets `(sk, v)`). -/
@@ -523,7 +525,7 @@ def queryBadO (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List Good
       | some (w, _, lt, rt) =>
           (sw w = none ∧ (lt, rt) = honestMsgPair v w) ∨
           (match wotsTarget wotsRaw w with
-           | some (_, cw0) => decodeHWotsTarget w.l.val (auth0CarryOf v w) y = some cw0
+           | some (_, cw0) => decodeHWots w.l.val y = some cw0
            | none => False)
       | none => False
 
@@ -709,30 +711,6 @@ private theorem probEvent_sampleRem_sk {D : Finset Query} {sd : List GoodDigest}
         evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp))]
     · simp
   exact probEvent_comp_of_bind_eq (f := Prod.fst) hlaw P
-
-private theorem probEvent_joint_fst_le {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0)
-    (P : BitVec 256 → α → Prop) (b : ℝ≥0∞)
-    (hb : ∀ a, Pr[fun y => P y a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ b) :
-    Pr[fun p : BitVec 256 × α => P p.1 p.2 |
-      ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => m >>= fun a => pure (y, a)] ≤ b := by
-  classical
-  rw [probEvent_of_evalSPMF_eq (evalSPMF_bind_bind_swap _ _ _)]
-  rw [probEvent_bind_eq_tsum]
-  calc ∑' a, Pr[= a | m] * Pr[fun p : BitVec 256 × α => P p.1 p.2 |
-          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, a)]
-      ≤ ∑' a, Pr[= a | m] * b := by
-        apply ENNReal.tsum_le_tsum; intro a
-        apply mul_le_mul' le_rfl
-        have heq : Pr[fun p : BitVec 256 × α => P p.1 p.2 |
-            ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (y, a)] =
-            Pr[fun y => P y a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-          rw [probEvent_bind_eq_tsum, probEvent_eq_tsum_ite]
-          refine tsum_congr fun y => ?_
-          rw [probEvent_pure]; split_ifs <;> simp
-        rw [heq]; exact hb a
-    _ = (∑' a, Pr[= a | m]) * b := ENNReal.tsum_mul_right
-    _ = 1 * b := by rw [tsum_probOutput_eq_sub, hm, tsub_zero]
-    _ = b := one_mul b
 
 private theorem probEvent_fst_le {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0)
     (P : BitVec 256 → Prop) (b : ℝ≥0∞)
@@ -941,8 +919,9 @@ private theorem probEvent_parentHit_le
         cases sv with
         | zero =>
           unfold bgsEdgeLabel
-          split_ifs with h5
+          split_ifs with h5 hlt
           · exact ⟨_, rfl, le_rfl⟩
+          · exact ⟨_, rfl, by simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC; exact le_rfl]⟩
           · exact ⟨_, rfl, by unfold siteRedBound; simp⟩
         | succ k =>
           exact ⟨_, rfl, le_rfl⟩
@@ -1022,18 +1001,17 @@ theorem queryBadO_prob_le
               rw [probEvent_eq_zero_iff]; intro _ _ h; exact hnone h.1
             rw [this]; exact bot_le
         have h2 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (wotsTarget wotsRaw w).elim False (fun cw => decodeHWotsTarget w.l.val (auth0CarryOf p.2.2 w) p.1 = some cw.2) |
+            (wotsTarget wotsRaw w).elim False (fun cw => decodeHWots w.l.val p.1 = some cw.2) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           cases hwt : wotsTarget wotsRaw w with
           | none => simp
           | some cw =>
-            refine probEvent_joint_fst_le (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
-              (fun y sv => decodeHWotsTarget w.l.val (auth0CarryOf sv.2 w) y = some cw.2) mW ?_
-            intro sv
-            exact probEvent_uniform_decodeHWotsTarget_le w.l.val (auth0CarryOf sv.2 w) cw.2
+            refine probEvent_fst_le (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
+              (fun y => decodeHWots w.l.val y = some cw.2) mW ?_
+            exact probEvent_uniform_decodeHWots_le w.l.val cw.2
         have h2' : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (match wotsTarget wotsRaw w with | some (_, cw0) => decodeHWotsTarget w.l.val (auth0CarryOf p.2.2 w) p.1 = some cw0 | none => False) |
+            (match wotsTarget wotsRaw w with | some (_, cw0) => decodeHWots w.l.val p.1 = some cw0 | none => False) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           refine (probEvent_mono fun p _ hp => ?_).trans h2

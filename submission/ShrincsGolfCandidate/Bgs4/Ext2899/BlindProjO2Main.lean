@@ -29,7 +29,6 @@ set_option maxHeartbeats 1200000
 attribute [local irreducible] keygenIdeal signIdeal verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
 attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay
-attribute [local irreducible] decodeHWots0 decodeHWotsTarget decodeHWotsCarry
 
 /-! ### 4. List potential `pot`, supermartingale induction, and `detached_finalBadO_le` -/
 
@@ -262,7 +261,7 @@ theorem lazySignStep_pot_eq (D : Finset Query) (sgn : SignProg) (baseH : Hash)
               rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩; rcases p3 with ⟨c3, cw3⟩
               have hwt : ∀ l : Fin D_LAYERS, wotsTarget wotsRaw (wotsLeafOfPos l pos) =
                   some ((![c0, c1, c2, c3] l), (![cw0, cw1, cw2, cw3] l)) := by
-                intro l; fin_cases l; exact h0; exact h1; exact h2; exact h3
+                intro l; fin_cases l <;> assumption
               have hagree : ∀ l : Fin D_LAYERS, ∀ p, ls.sw (wotsLeafOfPos l pos) = some p →
                   p = (![c0, c1, c2, c3] l, ![cw0, cw1, cw2, cw3] l) := by
                 intro l p hp; exact Option.some.inj ((hinv.hsw _ p hp).symm.trans (hwt l))

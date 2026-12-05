@@ -1765,7 +1765,7 @@ private theorem vtLeafHash_spec (layer tree leaf : Nat) (endpoints : List Node)
     exact ⟨by omega, by omega, by omega, trivial⟩
 
 /-! ============================================================================
-    SECTION 5b: `store_child` (`17` insns at `0x1f54`): ordered merged-root children → `CHILD`
+    SECTION 5b: `store_child` (`10` insns at `0x2404`): ordered merged-root children → `CHILD`
     ============================================================================ -/
 
 /-- `CHILD = [0x2a40, 0x2a78)` holds the ordered children `ch = (left, right)` of a merged root in node
@@ -1795,13 +1795,13 @@ theorem ChildAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState
     by rw [key _ (by decide) (by decide)]; exact h16, by rw [key _ (by decide) (by decide)]; exact h32,
     by rw [key _ (by decide) (by decide)]; exact h40, by rw [key _ (by decide) (by decide)]; exact h48⟩
 
-/-- The `17` RV64IM instructions of `store_child` (`0x1f54..0x1f98`, words `981..997`). -/
+/-- The `10` RV64IM instructions of `store_child` (`0x2404..0x242c`, words `1281..1290`): `t1 = (t0 + 338) << 5`
+    (`= CHILD + 32 b`) receives the current node, `t1 ^ 32` the sibling. -/
 def storeChildCode : List (BitVec 32) := [
-  0x00003337#32, 0xa4030313#32, 0x02029063#32, 0x01c33023#32, 0x01d33423#32, 0x01e33823#32,
-  0x02e33023#32, 0x02f33423#32, 0x03033823#32, 0x00008067#32, 0x00e33023#32, 0x00f33423#32,
-  0x01033823#32, 0x03c33023#32, 0x03d33423#32, 0x03e33823#32, 0x00008067#32]
+  0x15228313#32, 0x00531313#32, 0x01c33023#32, 0x01d33423#32, 0x01e33823#32, 0x02034313#32,
+  0x00e33023#32, 0x00f33423#32, 0x01033823#32, 0x00008067#32]
 
-theorem storeChildCode_len : storeChildCode.length = 17 := rfl
+theorem storeChildCode_len : storeChildCode.length = 10 := rfl
 
 set_option maxRecDepth 100000 in
 theorem storeChildCode_eq : AutoLayout.VR_CODE_store_child = storeChildCode := rfl
@@ -1809,19 +1809,10 @@ theorem storeChildCode_eq : AutoLayout.VR_CODE_store_child = storeChildCode := r
 theorem codeAt_storeChild_verify : CodeAt verifyImage AutoLayout.VR_PC_store_child storeChildCode :=
   storeChildCode_eq ▸ AutoLayout.codeAt_VR_store_child
 
-private def scBlk0 : List (BitVec 32) := (storeChildCode.drop 0).take 3
-private def scBlkL : List (BitVec 32) := (storeChildCode.drop 3).take 6
-private def scBlkR : List (BitVec 32) := (storeChildCode.drop 10).take 6
-shrincs_block scSym0 := symRun {} scBlk0 0x1000#64 4
-shrincs_block scSymL := symRun {} scBlkL 0x1000#64 8
-shrincs_block scSymR := symRun {} scBlkR 0x1000#64 8
-private theorem scIndep0 : allPcIndep scBlk0 = true := rfl
-private theorem scIndepL : allPcIndep scBlkL = true := rfl
-private theorem scIndepR : allPcIndep scBlkR = true := rfl
-private theorem scPres0 : regFilePreserved [.x6] scSym0.res.st.regs = true := rfl
-private theorem scPresL : regFilePreserved [] scSymL.res.st.regs = true := rfl
-private theorem scPresR : regFilePreserved [] scSymR.res.st.regs = true := rfl
-private theorem scMemNil0 : scSym0.res.st.mem = [] := rfl
+private def scBlk : List (BitVec 32) := (storeChildCode.drop 0).take 9
+shrincs_block scSym := symRun {} scBlk 0x1000#64 10
+private theorem scIndep : allPcIndep scBlk = true := rfl
+private theorem scPres : regFilePreserved [.x6] scSym.res.st.regs = true := rfl
 
 private abbrev SC : Word := AutoLayout.VR_PC_store_child
 
@@ -1841,88 +1832,41 @@ theorem storeChild_spec (s : MachineState) (hpc : s.pc = AutoLayout.VR_PC_store_
       ChildAt t (if b = 0 then (cur, sib) else (sib, cur)) ∧
       RegsPreserved [.x6] s t ∧
       MemEqOutside childMem s t := by
-  have hsub0 : CodeAt verifyImage SC scBlk0 := by
-    simpa [scBlk0] using CodeAt.sub codeAt_storeChild_verify 0 3 (by rw [storeChildCode_len]; decide)
-  have hsubL : CodeAt verifyImage (SC + BitVec.ofNat 64 (4 * 3)) scBlkL :=
-    CodeAt.sub codeAt_storeChild_verify 3 6 (by rw [storeChildCode_len]; decide)
-  have hsubR : CodeAt verifyImage (SC + BitVec.ofNat 64 (4 * 10)) scBlkR :=
-    CodeAt.sub codeAt_storeChild_verify 10 6 (by rw [storeChildCode_len]; decide)
-  have hst0 : Steps verifyImage s 3 3 _ := symRun_reloc scSym0 scIndep0 hsub0 s hpc trivial
-  set u := scSym0.res.st.toState s (scSym0.res.pc.eval s + (SC - 0x1000#64)) with hu
-  have hregs0 : RegsPreserved [.x6] s u := SymState.regsPreserved scPres0 s _
-  have hmem0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil scMemNil0 s _
-  have hu6 : u.getReg .x6 = ADDR_CHILD := by simp [hu, scSym0.res, RegFile.get, E.eval, ADDR_CHILD]
-  have hne : ∀ a : Word, (∀ rng ∈ childMem, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) →
-      ∀ k ∈ ([0, 8, 16, 32, 40, 48] : List Nat), a ≠ ADDR_CHILD + BitVec.ofNat 64 k := by
-    intro a ha k hk heq
-    have hout := ha (0x2a40, 0x2a78) (by simp [childMem])
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    rw [heq] at hout
-    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [ADDR_CHILD] at hout
-  have hret_pc : ∀ v : MachineState, RegsPreserved [] u v →
-      (v.setPC (v.getReg .x1 &&& ~~~1#64)).pc = s.getReg .x1 &&& ~~~1#64 := by
-    intro v hv
-    change v.getReg .x1 &&& ~~~1#64 = _
-    rw [hv .x1 (by simp), hregs0 .x1 (by decide)]
-  rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
-  · -- left child: fall through to `+0xc`
-    have hupc : u.pc = SC + BitVec.ofNat 64 (4 * 3) := by
-      simp only [hu, SymState.toState_pc, scSym0.res, E.eval, CmpOp.eval, h5]
-      exact bv_reloc_pc0 SC 0xc#64
-    have hobl : scSymL.res.obligs u := by
-      simp only [Result.obligs, scSymL.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu6, ADDR_CHILD]
+  have hsub : CodeAt verifyImage SC scBlk := by
+    simpa [scBlk] using CodeAt.sub codeAt_storeChild_verify 0 9 (by rw [storeChildCode_len]; decide)
+  have hobl : scSym.res.obligs s := by
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;>
+    · simp only [Result.obligs, scSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]
       decide
-    have hstL : Steps verifyImage u 6 6 _ := symRun_reloc scSymL scIndepL hsubL u hupc hobl
-    set v := scSymL.res.st.toState u (scSymL.res.pc.eval u + (SC + BitVec.ofNat 64 (4 * 3) - 0x1000#64))
-      with hv
-    have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 9) := by
-      simp only [hv, SymState.toState_pc, scSymL.res, E.eval]
-      exact bv_reloc_pc SC (BitVec.ofNat 64 (4 * 3)) 0x18#64
-    have hregsv : RegsPreserved [] u v := SymState.regsPreserved scPresL u _
-    have hstRet := Steps.of_ret codeAt_storeChild_verify 9 rfl v hvpc
-    have hvm : ∀ a, v.getMem a = memEval u scSymL.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
-    refine ⟨_, Steps.of_eq ((hst0.trans hstL).trans hstRet) rfl rfl, hret_pc v hregsv, ?_, ?_, ?_⟩
+  have hst : Steps verifyImage s 9 9 _ := symRun_reloc scSym scIndep hsub s hpc hobl
+  set v := scSym.res.st.toState s (scSym.res.pc.eval s + (SC - 0x1000#64)) with hv
+  have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 9) := by
+    simp only [hv, SymState.toState_pc, scSym.res, E.eval]
+    exact bv_reloc_pc0 SC 0x24#64
+  have hregs : RegsPreserved [.x6] s v := SymState.regsPreserved scPres s _
+  have hstRet := Steps.of_ret codeAt_storeChild_verify 9 rfl v hvpc
+  have hvm : ∀ a, v.getMem a = memEval s scSym.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
+  refine ⟨_, Steps.of_eq (hst.trans hstRet) rfl rfl, ?_, ?_, ?_, ?_⟩
+  · change v.getReg .x1 &&& ~~~1#64 = _
+    rw [hregs .x1 (by decide)]
+  · rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl
     · simp only [↓reduceIte, ChildAt, MachineState.getMem_setPC, hvm]
-      simp only [scSymL.res, memEval, Addr.eval, E.eval, hu6, hregs0 .x28 (by decide), hregs0 .x29 (by decide),
-        hregs0 .x30 (by decide), hregs0 .x14 (by decide), hregs0 .x15 (by decide), hregs0 .x16 (by decide),
-        h28, h29, h30, h14, h15, h16, ADDR_CHILD]
+      simp only [scSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h5, h28, h29, h30, h14, h15, h16, ADDR_CHILD]
       simp
-    · intro r hr; rw [MachineState.getReg_setPC, hregsv r (by simp), hregs0 r hr]
-    · intro a ha
-      have hn := hne a ha
-      rw [MachineState.getMem_setPC, hvm]
-      simp only [scSymL.res, memEval, Addr.eval, E.eval, hu6]
-      rw [if_neg (hn 48 (by simp)), if_neg (hn 40 (by simp)), if_neg (hn 32 (by simp)),
-        if_neg (hn 16 (by simp)), if_neg (hn 8 (by simp)), if_neg (hn 0 (by simp)), hmem0]
-  · -- right child: branch to `sc_right` (`+0x28`)
-    have hupc : u.pc = SC + BitVec.ofNat 64 (4 * 10) := by
-      simp only [hu, SymState.toState_pc, scSym0.res, E.eval, CmpOp.eval, h5]
-      exact bv_reloc_pc0 SC 0x28#64
-    have hobl : scSymR.res.obligs u := by
-      simp only [Result.obligs, scSymR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu6, ADDR_CHILD]
-      decide
-    have hstR : Steps verifyImage u 6 6 _ := symRun_reloc scSymR scIndepR hsubR u hupc hobl
-    set v := scSymR.res.st.toState u (scSymR.res.pc.eval u + (SC + BitVec.ofNat 64 (4 * 10) - 0x1000#64))
-      with hv
-    have hvpc : v.pc = SC + BitVec.ofNat 64 (4 * 16) := by
-      simp only [hv, SymState.toState_pc, scSymR.res, E.eval]
-      exact bv_reloc_pc SC (BitVec.ofNat 64 (4 * 10)) 0x18#64
-    have hregsv : RegsPreserved [] u v := SymState.regsPreserved scPresR u _
-    have hstRet := Steps.of_ret codeAt_storeChild_verify 16 rfl v hvpc
-    have hvm : ∀ a, v.getMem a = memEval u scSymR.res.st.mem a := fun a => SymState.toState_getMem _ _ _ a
-    refine ⟨_, Steps.of_eq ((hst0.trans hstR).trans hstRet) rfl rfl, hret_pc v hregsv, ?_, ?_, ?_⟩
     · simp only [show (1 : Nat) ≠ 0 by decide, ↓reduceIte, ChildAt, MachineState.getMem_setPC, hvm]
-      simp only [scSymR.res, memEval, Addr.eval, E.eval, hu6, hregs0 .x28 (by decide), hregs0 .x29 (by decide),
-        hregs0 .x30 (by decide), hregs0 .x14 (by decide), hregs0 .x15 (by decide), hregs0 .x16 (by decide),
-        h28, h29, h30, h14, h15, h16, ADDR_CHILD]
+      simp only [scSym.res, memEval, Addr.eval, E.eval, BinOp.eval, h5, h28, h29, h30, h14, h15, h16, ADDR_CHILD]
       simp
-    · intro r hr; rw [MachineState.getReg_setPC, hregsv r (by simp), hregs0 r hr]
-    · intro a ha
-      have hn := hne a ha
-      rw [MachineState.getMem_setPC, hvm]
-      simp only [scSymR.res, memEval, Addr.eval, E.eval, hu6]
-      rw [if_neg (hn 48 (by simp)), if_neg (hn 40 (by simp)), if_neg (hn 32 (by simp)),
-        if_neg (hn 16 (by simp)), if_neg (hn 8 (by simp)), if_neg (hn 0 (by simp)), hmem0]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a ha
+    have hout := ha (0x2a40, 0x2a78) (by simp [childMem])
+    have hne : ∀ x : Word, 0x2a40 ≤ x.toNat → x.toNat < 0x2a78 → ¬ a = x := by
+      intro x h1 h2 h; subst h; simp only at hout; omega
+    rw [MachineState.getMem_setPC, hvm]
+    rcases (by omega : b = 0 ∨ b = 1) with rfl | rfl <;>
+    · simp only [scSym.res, memEval, Addr.eval, E.eval, h5]
+      split_ifs <;> first
+        | rfl
+        | exact absurd ‹a = _› (hne _ (by decide) (by decide))
 
 /-! ============================================================================
     SECTION 6: Phase D — HT auth-path climb (`Scheme.authClimbM`, `merkleNodeOf` of each raw answer)
@@ -2945,7 +2889,7 @@ theorem htVerTree_spec
 
 /-- The `329` RV64IM instructions of `verify`'s `_start` (`0x1000..0x1524`, words `0..328`). -/
 def verifyTopCode : List (BitVec 32) := [
-  0x5c8000ef#32, 0x7e4000ef#32, 0x544010ef#32, 0x5a051863#32, 0x00c00513#32, 0x1c8010ef#32,
+  0x5c8000ef#32, 0x7e4000ef#32, 0x520010ef#32, 0x5a051863#32, 0x00c00513#32, 0x1c8010ef#32,
   0x00001337#32, 0x00881293#32, 0x0032e293#32, 0x00533023#32, 0x00e33423#32, 0x00f33823#32,
   0x03003383#32, 0x00733c23#32, 0x03803383#32, 0x02733023#32, 0x04003383#32, 0x02733423#32,
   0x04803383#32, 0x02733823#32, 0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,

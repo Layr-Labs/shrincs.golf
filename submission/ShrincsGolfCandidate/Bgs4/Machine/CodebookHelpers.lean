@@ -2457,7 +2457,7 @@ def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) :=
 def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x784012ef#32
 
 theorem bgsExtractRanksVerifyCode_eq :
-    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x635002ef#32 := by decide
+    bgsExtractRanksVerifyCode = bgsExtractRanksCodeFor 0x611002ef#32 := by decide
 
 theorem bgsExtractRanksSignCode_def :
     bgsExtractRanksSignCode =
@@ -3471,10 +3471,10 @@ theorem bgsExtractRanks_spec_verify
         (t.getHalfword (ADDR_RANKS + BitVec.ofNat 64 (2 * idx.val))).toNat = (d180SelFin (extractRank ans idx)).val) ∧
       RegsPreserved bgsExtractRanksClob s t ∧
       MemEqOutside bgsExtractRanksMem s t :=
-  bgsExtractRanks_spec (gammaBase := 0x2830#64) (call := 0x635002ef#32) (off := 0xe34#21)
+  bgsExtractRanks_spec (gammaBase := 0x280c#64) (call := 0x611002ef#32) (off := 0xe10#21)
     (bgsExtractRanksVerifyCode_eq ▸ codeAt_bgsExtractRanks_verify)
     rfl (by decide)
-    (by rw [show GammaSelect.offset 0x2830#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
+    (by rw [show GammaSelect.offset 0x280c#64 2 = AutoLayout.VR_PC_gamma_select_body by rfl]; exact codeAt_gammaSelect_verify)
     ans s hpc hm2 hm3 hsel hsp
 
 end ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers

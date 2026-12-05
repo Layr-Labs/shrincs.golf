@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Bgs4.CarryCircuit
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjO2SiteCost
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjH2899
 
@@ -49,11 +48,9 @@ theorem plantedSig_isSome_congr {mFts mWots : Nat} {ω₁ ω₂ : FullSecrets mF
   · intro h l; rw [← plantedWots_congr hw l _]; exact h l
   · intro h l; rw [plantedWots_congr hw l _]; exact h l
 
-/-- Search congruence explicitly fixes the reduced top pair in addition to the
-H_MSG oracle, PRF randomizer, and planted WOTS searches. -/
+/-- `prSearch` depends ONLY on `base` at `wireHMsg`, `ω.prfMsg`, and `ω.wotsRaw`. -/
 theorem prSearch_eq {mFts mWots : Nat} {ω₁ ω₂ : FullSecrets mFts mWots}
-    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
-    (_hv : CarryCircuit.topPair ω₁.v = CarryCircuit.topPair ω₂.v) (msg : Message) :
+    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw) (msg : Message) :
     ∀ fuel i, prSearch ω₁ msg fuel i = prSearch ω₂ msg fuel i := by
   intro fuel
   induction fuel with
@@ -103,14 +100,13 @@ theorem eval_prSearch_base_congr {mFts mWots : Nat} {base₁ base₂ : Hash}
 
 theorem prSearch_congr {mFts mWots : Nat} {base₁ base₂ : Hash} {ω₁ ω₂ : FullSecrets mFts mWots}
     (hH : ∀ r m, base₁ (wireHMsg r m) = base₂ (wireHMsg r m))
-    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
-    (hv : CarryCircuit.topPair ω₁.v = CarryCircuit.topPair ω₂.v) (msg : Message)
+    (hp : ω₁.prfMsg = ω₂.prfMsg) (hw : ω₁.wotsRaw = ω₂.wotsRaw) (msg : Message)
     (fuel i : Nat) :
     evalWithAnswerFn base₁ (prSearch ω₁ msg fuel i) =
       evalWithAnswerFn base₂ (prSearch ω₂ msg fuel i) ∧
     queriedOn base₁ (prSearch ω₁ msg fuel i) =
       queriedOn base₂ (prSearch ω₂ msg fuel i) := by
-  rw [prSearch_eq hp hw hv msg fuel i]
+  rw [prSearch_eq hp hw msg fuel i]
   exact eval_prSearch_base_congr hH ω₂ msg fuel i
 
 theorem eval_signPlain_fullOverlay_eq {base baseH : Hash}
@@ -162,16 +158,6 @@ theorem labelNode_congr_of_vAgreeOn {P : Label → Prop} {v₁ v₂ : CircuitVal
   cases u with
   | inl s => simp only [labelNode, h.1 s hu]
   | inr s => simp only [labelNode, CircuitVals.raw_eq, h.2 s hu]
-
-/-- D+ fixes both reduced carry nodes before any trial, including an adversarial
-first H_MSG touch that precedes signing. -/
-theorem topPair_congr_of_disclosed {sd : List GoodDigest}
-    {sw : WotsLeaf → Option (Nat × WotsDigits)} {v₁ v₂ : CircuitVals}
-    (h : vAgreeOn (Disclosed2899 sd sw) v₁ v₂) :
-    CarryCircuit.topPair v₁ = CarryCircuit.topPair v₂ := by
-  apply CarryCircuit.topPair_congr
-  intro b
-  exact h.2 _ (CarryCircuit.topHalfSite_disclosed sd sw b)
 
 theorem disclosed_mono_cons {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     {gd : GoodDigest} {ctrs : Fin D_LAYERS → Nat} {cws : Fin D_LAYERS → WotsDigits}

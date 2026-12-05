@@ -18,4 +18,15 @@ theorem d180GammaData_length : d180GammaData.length = 1744 := by
 theorem gammaByte_eq (i : Nat) (hi : i < 1744) : gammaByte i = d180GammaData.getD i 0#8 := by
   simp [d180GammaData, List.getD_eq_getElem?_getD, hi]
 
+/-- The signing image carries only the gap stream. -/
+def d180GammaStream : List Byte := d180GammaData.drop 168
+
+theorem d180GammaStream_length : d180GammaStream.length = 1576 := by
+  rw [d180GammaStream, List.length_drop, d180GammaData_length]
+
+theorem gammaStreamByte_eq (i : Nat) (hi : i < 1576) :
+    gammaByte (168 + i) = d180GammaStream.getD i 0#8 := by
+  rw [gammaByte_eq _ (by omega)]
+  simp [d180GammaStream, List.getD_eq_getElem?_getD]
+
 end ShrincsGolfCandidate.Bgs4

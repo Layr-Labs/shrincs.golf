@@ -57,8 +57,8 @@ private theorem sameProjection (sk : SecretKey) :
   (project (sub := Compact.submission) sk (Refinement.keygen_execSim sk)).trans
     (project (sub := Bgs4.Machine.Images.submission) sk (Bgs4.Machine.BuildTree.keygen_execSim sk)).symm
 
-theorem certificate (parent : ShrincsGolf.Certificate Bgs4.Machine.Images.submission 578400) :
-    ShrincsGolf.Certificate Compact.submission 578400 :=
+theorem certificate (parent : ShrincsGolf.Certificate Bgs4.Machine.Images.submission 578000) :
+    ShrincsGolf.Certificate Compact.submission 578000 :=
   Transfer.certificate sameProjection parent Compact.admission Refinement.keygen_termination
 
 end ShrincsGolfCandidate.CompactKeygenBgs4.Certificate

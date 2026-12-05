@@ -625,7 +625,7 @@ theorem start_spec (sk : SecretKey) (msg : Message) :
           hmem5 a (by intro r hr; simp at hr; subst hr; exact h1)]
       -- `[44]`: `call ht_build_tree` (`BuildL3Cache.htBuildL3Cache_spec`)
       have hj44 : Steps signImage s7 1 1 ((s7.setReg .x1 0x10b4#64).setPC AutoLayout.SG_PC_ht_build_tree) :=
-        Steps.of_jal_ra_code codeAt_c44 0 0x538010ef#32 _ rfl rfl _ _ rfl (by decide) s7 (by rw [hpc7]; rfl)
+        Steps.of_jal_ra_code codeAt_c44 0 0x520010ef#32 _ rfl rfl _ _ rfl (by decide) s7 (by rw [hpc7]; rfl)
       set s8 := (s7.setReg .x1 0x10b4#64).setPC AutoLayout.SG_PC_ht_build_tree
       have hs8m : ∀ a, s8.getMem a = s7.getMem a := fun a => by
         simp only [s8, MachineState.getMem_setPC, MachineState.getMem_setReg]

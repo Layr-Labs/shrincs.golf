@@ -585,7 +585,7 @@ private theorem vrCallRsnU : ∀ s : MachineState, s.pc = TP 220 →
   Steps.of_jal_ra_code codeAt_verifyTop 220 0x66d000ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallSc : ∀ s : MachineState, s.pc = TP 227 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 228)).setPC AutoLayout.VR_PC_store_child) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 227 0x078010ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 227 0x018010ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem vrCallHrU : ∀ s : MachineState, s.pc = TP 264 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 265)).setPC AutoLayout.VR_PC_hout_red) :=
   Steps.of_jal_ra_code codeAt_verifyTop 264 0x565000ef#32 _ rfl rfl _ _ rfl (by decide)

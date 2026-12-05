@@ -43,13 +43,13 @@ def hsl3Code : List (BitVec 32) := [
   0x0140006f#32, 0x00003337#32, 0xa0030313#32, 0x00033703#32, 0x00833783#32,
   0x00000813#32, 0x00c49513#32, 0x010b1393#32, 0x00756533#32, 0x01cc1393#32,
   0x00756533#32, 0x00090593#32, 0x000012b7#32, 0x30028293#32, 0x018282b3#32,
-  0x0002c303#32, 0x406d86b3#32, 0x00000613#32, 0xff1fe0ef#32, 0x000012b7#32,
+  0x0002c303#32, 0x406d86b3#32, 0x00000613#32, 0x858ff0ef#32, 0x000012b7#32,
   0x38028293#32, 0x0002b283#32, 0x00848513#32, 0x005c0863#32, 0x0182b333#32,
-  0x406c0533#32, 0x01550533#32, 0x8a8ff0ef#32, 0x001c0c13#32, 0xefac4ce3#32,
+  0x406c0533#32, 0x01550533#32, 0x910ff0ef#32, 0x001c0c13#32, 0xefac4ce3#32,
   0x00000c13#32, 0x00900c93#32, 0x00900293#32, 0x418282b3#32, 0x00100313#32,
   0x00531333#32, 0x018a53b3#32, 0x0013c393#32, 0x00730333#32, 0x00531313#32,
   0x000802b7#32, 0x006282b3#32, 0x0002b703#32, 0x0082b783#32, 0x0102b803#32,
-  0x01840533#32, 0x85cff0ef#32, 0x001c0c13#32, 0xfd9c40e3#32, 0x00013083#32,
+  0x01840533#32, 0x8c4ff0ef#32, 0x001c0c13#32, 0xfd9c40e3#32, 0x00013083#32,
   0x00813b03#32, 0x01013c03#32, 0x01813c83#32, 0x02010113#32, 0x00008067#32]
 
 abbrev HSL3 : Word := AutoLayout.SG_PC_ht_sign_l3_leaf
@@ -139,24 +139,24 @@ private theorem hsl3MemNilEpi : hsl3SymEpi.res.st.mem = [] := rfl
 
 private theorem hsl3Code_34 : hsl3Code[34]? = some 0x00000073#32 := rfl
 private theorem hsl3Code_60 : hsl3Code[60]? = some 0x0002c303#32 := rfl
-private theorem hsl3Code_63 : hsl3Code[63]? = some 0xff1fe0ef#32 := rfl
-private theorem hsl3Code_72 : hsl3Code[72]? = some 0x8a8ff0ef#32 := rfl
-private theorem hsl3Code_91 : hsl3Code[91]? = some 0x85cff0ef#32 := rfl
+private theorem hsl3Code_63 : hsl3Code[63]? = some 0x858ff0ef#32 := rfl
+private theorem hsl3Code_72 : hsl3Code[72]? = some 0x910ff0ef#32 := rfl
+private theorem hsl3Code_91 : hsl3Code[91]? = some 0x8c4ff0ef#32 := rfl
 private theorem hsl3Code_99 : hsl3Code[99]? = some 0x00008067#32 := rfl
 
 private theorem hsl3CallRC (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 63)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 64))).setPC AutoLayout.SG_PC_run_chain) :=
-  jal_step_of_word (w := 0xff1fe0ef#32) (off := 0x1feff0#21)
+  jal_step_of_word (w := 0x858ff0ef#32) (off := 0x1ff058#21)
     (CodeAt.fetch_at codeAt_hsl3 63 _ hsl3Code_63 s hpc) rfl hpc (by decide) (by decide)
 
 private theorem hsl3CallWsn1 (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 72)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 73))).setPC AutoLayout.SG_PC_write_sig_node) :=
-  jal_step_of_word (w := 0x8a8ff0ef#32) (off := 0x1ff0a8#21)
+  jal_step_of_word (w := 0x910ff0ef#32) (off := 0x1ff110#21)
     (CodeAt.fetch_at codeAt_hsl3 72 _ hsl3Code_72 s hpc) rfl hpc (by decide) (by decide)
 
 private theorem hsl3CallWsn2 (s : MachineState) (hpc : s.pc = HSL3 + BitVec.ofNat 64 (4 * 91)) :
     Steps signImage s 1 1 ((s.setReg .x1 (HSL3 + BitVec.ofNat 64 (4 * 92))).setPC AutoLayout.SG_PC_write_sig_node) :=
-  jal_step_of_word (w := 0x85cff0ef#32) (off := 0x1ff05c#21)
+  jal_step_of_word (w := 0x8c4ff0ef#32) (off := 0x1ff0c4#21)
     (CodeAt.fetch_at codeAt_hsl3 91 _ hsl3Code_91 s hpc) rfl hpc (by decide) (by decide)
 
 /-- Clobber list of `ht_sign_l3_leaf` (preserves `sp, s0..s5, s6, s7, s8, s9, s10, s11, gp, tp`). -/

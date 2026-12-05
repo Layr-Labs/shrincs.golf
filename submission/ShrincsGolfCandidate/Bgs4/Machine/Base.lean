@@ -3192,14 +3192,14 @@ def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 1157).take 7
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2718#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2700#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x2214#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2718#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x2700#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
 theorem chainIdx_pc_verify : (0x2214#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
@@ -3228,10 +3228,15 @@ private theorem cibPres0 : regFilePreserved chainIdxClob cibSym0.res.st.regs = t
 private theorem cibPres1 : regFilePreserved chainIdxClob cibSym1.res.st.regs = true := rfl
 private theorem cibMem0 : cibSym0.res.st.mem = [] := rfl
 private theorem cibMem1 : cibSym1.res.st.mem = [] := rfl
+/-- Registers clobbered by the `ht_ver_tree` copy of `chain_idx` (`t0`, `t1`, `a0`, and `a3 = HBUF`). -/
+def chainIdxVerClob : List Reg := [.x5, .x6, .x10, .x13]
+
 set_option maxRecDepth 100000 in
-private theorem civPres0 : regFilePreserved chainIdxClob civSym0.res.st.regs = true := rfl
+private theorem civPres0 : regFilePreserved chainIdxVerClob civSym0.res.st.regs = true := rfl
 set_option maxRecDepth 100000 in
-private theorem civPres1 : regFilePreserved chainIdxClob civSym1.res.st.regs = true := rfl
+private theorem civPres1 : regFilePreserved chainIdxVerClob civSym1.res.st.regs = true := rfl
+set_option maxRecDepth 100000 in
+private theorem civPres1b : regFilePreserved chainIdxClob civSym1.res.st.regs = true := rfl
 set_option maxRecDepth 100000 in
 private theorem civMem0 : civSym0.res.st.mem = [] := rfl
 set_option maxRecDepth 100000 in
@@ -3306,7 +3311,7 @@ theorem chainIdxBuild_spec {image : Image} {base : Word}
       exact chainIdx_arith l ob s1 ci hl hob hs1 hci heq
 
 set_option maxRecDepth 100000 in
-/-- `chain_idx` (`x = s6`, `ht_ver_tree`): `a0 ← chainIdxNat l OB_l step1Idx ci`. -/
+/-- `chain_idx` (`x = s6`, `ht_ver_tree`): `a0 ← chainIdxNat l OB_l step1Idx ci`, `a3 ← HBUF = 0x1000`. -/
 theorem chainIdxVer_spec {image : Image} {base : Word}
     (hcode : CodeAt image base chainIdxVerCode) (s : MachineState) (hpc : s.pc = base)
     (l ob s1 ci : Nat) (hl : l < 2 ^ 32) (hob : ob < 2 ^ 32) (hs1 : s1 < 2 ^ 32) (hci : ci < 2 ^ 32)
@@ -3316,7 +3321,8 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
       Steps image s k k t ∧ k ≤ 7 ∧
       t.pc = base + 28#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (chainIdxNat l ob s1 ci) ∧
-      RegsPreserved chainIdxClob s t ∧
+      t.getReg .x13 = 0x1000#64 ∧
+      RegsPreserved chainIdxVerClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub0 : CodeAt image base civBlk0 := by
     have := CodeAt.sub hcode 0 4 (by decide); simpa [civBlk0] using this
@@ -3324,17 +3330,18 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
   have hm' : s.getMem 4992#64 = BitVec.ofNat 64 s1 := hm
   have hst0 := symRun_reloc civSym0 civIndep0 hsub0 s hpc trivial
   set u := civSym0.res.st.toState s (civSym0.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hreg0 : RegsPreserved chainIdxClob s u := SymState.regsPreserved civPres0 s _
+  have hreg0 : RegsPreserved chainIdxVerClob s u := SymState.regsPreserved civPres0 s _
   have hmem0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil civMem0 s _
   have hu5 : u.getReg .x5 = BitVec.ofNat 64 s1 := by simp [hu, civSym0.res, RegFile.get, E.eval, hm']
   have hu10 : u.getReg .x10 = BitVec.ofNat 64 l + 8#64 := by
     simp [hu, civSym0.res, RegFile.get, E.eval, BinOp.eval, h9]
+  have hu13 : u.getReg .x13 = 0x1000#64 := by simp [hu, civSym0.res, RegFile.get, E.eval]
   by_cases heq : ci = s1
   · have hupc : u.pc = base + 28#64 := by
       simp only [hu, SymState.toState_pc, civSym0.res, E.eval, CmpOp.eval, hx, hm', heq, beq_self_eq_true,
         ↓reduceIte]
       exact bv_reloc_pc0 base 28#64
-    refine ⟨u, 4, hst0, by decide, hupc, ?_, hreg0, hmem0⟩
+    refine ⟨u, 4, hst0, by decide, hupc, ?_, hu13, hreg0, hmem0⟩
     rw [hu10]; unfold chainIdxNat; rw [if_pos heq]
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · have hne : (BitVec.ofNat 64 ci == BitVec.ofNat 64 s1) = false := by
@@ -3347,8 +3354,9 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
       exact bv_reloc_pc0 base 16#64
     have hst1 := symRun_reloc civSym1 civIndep1 hsub1 u hupc trivial
     set w := civSym1.res.st.toState u (civSym1.res.pc.eval u + (base + 16#64 - 0x1000#64)) with hw
-    have hreg1 : RegsPreserved chainIdxClob u w := SymState.regsPreserved civPres1 u _
-    refine ⟨w, 7, Steps.of_eq (hst0.trans hst1) rfl rfl, le_rfl, ?_, ?_, hreg0.trans hreg1 (fun _ h => h)
+    have hreg1 : RegsPreserved chainIdxVerClob u w := SymState.regsPreserved civPres1 u _
+    refine ⟨w, 7, Steps.of_eq (hst0.trans hst1) rfl rfl, le_rfl, ?_, ?_, by rw [SymState.regsPreserved civPres1b u _ .x13 (by decide), hu13],
+      hreg0.trans hreg1 (fun _ h => h)
       (fun _ h => h), fun a => (SymState.memEq_of_nil civMem1 u _ a).trans (hmem0 a)⟩
     · simp only [hw, SymState.toState_pc, civSym1.res, E.eval]; exact bv_reloc_pc base 16#64 12#64
     · simp only [hw, SymState.toState_getReg, civSym1.res, RegFile.get, E.eval, BinOp.eval]

@@ -1,8 +1,8 @@
+import ShrincsGolfCandidate.Bgs4.PublicScheme
 import ShrincsGolfCandidate.Bgs4.Machine.SignTrial
 import ShrincsGolfCandidate.Bgs4.Machine.SignPackGen
 import ShrincsGolfCandidate.Bgs4.Machine.GcHtIface
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
-import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
 # Gate-carry signer (`S = 2,890 B`): top-level lockstep simulation, parametric core (`SignProofG.lean`)
@@ -85,10 +85,10 @@ theorem signIdeal_eqP (sk : SecretKey) (msg : Message) :
     in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x14b4#64 →
-    TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
-    (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →
-    SigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1484#64 →
+    SignTablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE → PackScratchZero s →
+    (∀ l : Fin D_LAYERS, s.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →
+    SignSigCodec.NarrSigAtSign s (mkParsedSig r fts s1s oths auths ctrs) →
     ∃ t, Steps signImage s FK FC t ∧ fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       (EncodableFull (mkParsedSig r fts s1s oths auths ctrs) →
@@ -97,12 +97,12 @@ def FinalGen (FK FC : Nat) : Prop :=
 /-- **`FinalGen` holds** with the exact final-phase constants: `SignPackGen.final_halts` gives the halting run on any
     wire nodes, and by determinism it is `SignFinal.final_spec`'s run whenever the view is `Encodable`. -/
 theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
-  intro s ctrs r fts s1s oths auths hpc ht hsp hctr hnarr
+  intro s ctrs r fts s1s oths auths hpc ht hsp hz hctr hnarr
   have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) :=
     fun l => Nat.mod_lt _ (htWireRadix_pos l.val)
-  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp
+  obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr ht hsp hz
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
-  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp
+  obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr ht hsp hz
   rw [SignPackGen.Steps.det hst hst']; exact hbuf
 
 /-- The relation the machine run satisfies against `signIdealRes`. -/
@@ -113,25 +113,25 @@ def SignRel (B : Nat) (e : Execution) (res : Option SignRes) (blks _calls : Nat)
     (EncodableFull (mkOfRes x) →
       readBuffer e.state 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkOfRes x)))))
 
-/-- SIGN-CAP budget (gate carry): entry, the top-table build (`TS`), the start tail (`14`), `M_FTS` cheap trials and
+/-- SIGN-CAP budget (gate carry): entry, the top-table build (`TS`), the start tail (`13`), `M_FTS` cheap trials and
     at most `REJ_CAP + 1` expensive attempts (`LB`), pack + halt. -/
-def SIGN_STEPS (TS HS FK : Nat) : Nat := START_STEPS + (TS + (14 + LB HS M_FTS 0)) + (FK + 2)
-def SIGN_CYCLES (TC HC FC : Nat) : Nat := START_CYCLES + (TC + (14 + LBC HC M_FTS 0)) + (FC + 2) + 1
+def SIGN_STEPS (TS HS FK : Nat) : Nat := START_STEPS + (TS + (13 + LB HS M_FTS 0)) + (FK + 2)
+def SIGN_CYCLES (TC HC FC : Nat) : Nat := START_CYCLES + (TC + (13 + LBC HC M_FTS 0)) + (FC + 2) + 1
 
 theorem ttab_static_free : ∀ r ∈ GcTable.ttabMem, StaticFree r := by
   intro r hr
   simp only [GcTable.ttabMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [StaticFree, SEL_LO]
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO]
 
 theorem ttab_memo_free : ∀ r ∈ GcTable.ttabMem, r.2 ≤ 0x10000 ∨ 0x1D038 ≤ r.1 := by
   intro r hr
   simp only [GcTable.ttabMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SEL_LO]
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SIGN_SEL_LO]
 
 theorem ttab_rejcnt_free : ∀ r ∈ GcTable.ttabMem, (0x1D038#64 : Word).toNat < r.1 ∨ r.2 ≤ (0x1D038#64 : Word).toNat := by
   intro r hr
   simp only [GcTable.ttabMem, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SEL_LO]
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [SIGN_SEL_LO]
 
 theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : Nat)
     (hTab : GcTable.TableBuildHyp (skSeedOf sk) TS TC) (hHt : HtSpecHyp sk msg HS HC) (hFin : FinalGen FK FC)
@@ -140,20 +140,20 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : 
       (Riscv.execute signImage F (initialState submission .sign (sk, msg))) (signIdealRes sk msg) := by
   have hS := start_spec sk msg
   have hL : SimRun signImage (initialState submission .sign (sk, msg)) (signIdealRes sk msg)
-      (START_STEPS + (TS + (14 + LB HS M_FTS 0)))
-      (fun t res c => LoopGood sk msg t res ∧ c.steps ≤ START_STEPS + (TS + (14 + LB HS M_FTS 0)) ∧
-        c.cycles ≤ START_CYCLES + (TC + (14 + LBC HC M_FTS 0))) := by
+      (START_STEPS + (TS + (13 + LB HS M_FTS 0)))
+      (fun t res c => LoopGood sk msg t res ∧ c.steps ≤ START_STEPS + (TS + (13 + LB HS M_FTS 0)) ∧
+        c.cycles ≤ START_CYCLES + (TC + (13 + LBC HC M_FTS 0))) := by
     unfold signIdealRes
-    refine (SimRun.bind hS (m₂ := TS + (14 + LB HS M_FTS 0))
+    refine (SimRun.bind hS (m₂ := TS + (13 + LB HS M_FTS 0))
       (P₂ := fun _ _ _ (t : MachineState) (res : Option SignRes) (c : ExecCost) =>
-        LoopGood sk msg t res ∧ c.steps ≤ TS + (14 + LB HS M_FTS 0) ∧ c.cycles ≤ TC + (14 + LBC HC M_FTS 0))
+        LoopGood sk msg t res ∧ c.steps ≤ TS + (13 + LB HS M_FTS 0) ∧ c.cycles ≤ TC + (13 + LBC HC M_FTS 0))
       (fun t ans c hP _ => ?_)).conseq le_rfl ?_
     · obtain ⟨hpc, hstat, hmemo, hcnt, hr, _, _, _, _⟩ := hP
-      refine (SimRun.bind (hTab t hpc hstat.sp hstat.seed hstat.ht) (m₂ := 14 + LB HS M_FTS 0)
+      refine (SimRun.bind (hTab t hpc hstat.sp hstat.seed hstat.ht) (m₂ := 13 + LB HS M_FTS 0)
         (P₂ := fun _ _ _ (u : MachineState) (res : Option SignRes) (c : ExecCost) =>
-          LoopGood sk msg u res ∧ c.steps ≤ 14 + LB HS M_FTS 0 ∧ c.cycles ≤ 14 + LBC HC M_FTS 0)
+          LoopGood sk msg u res ∧ c.steps ≤ 13 + LB HS M_FTS 0 ∧ c.cycles ≤ 13 + LBC HC M_FTS 0)
         (fun t2 tbl c2 hP2 _ => ?_)).conseq le_rfl ?_
-      · obtain ⟨hpc2, htbl2, hx2, hx8, hx9, hx21, hmem2, _, _⟩ := hP2
+      · obtain ⟨hpc2, htbl2, hx2, hx8, hx9, hx21, hx19, hmem2, _, _⟩ := hP2
         have hstat2 : SignStatic sk msg t2 := hstat.of_memEqOutside hx2 hmem2 ttab_static_free
         have hmemo2 : MemoAt t2 MemoPR.empty := MemoAt.of_memEqOutside hmem2 ttab_memo_free hmemo
         have hcnt2 : t2.getMem 0x1D038#64 = 0#64 := by rw [hmem2 _ ttab_rejcnt_free]; exact hcnt
@@ -161,7 +161,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : 
           obtain ⟨lo, hi, h1, h2, h3, h8, h9⟩ := hr
           exact ⟨lo, hi, h1, h2, h3, hx8.trans h8, hx9.trans h9⟩
         obtain ⟨u, hst, hpcu, hstatu, hmemou, hcntu, hru, hx19u, hx18u, hx20u, hx21u, hbufu, htblu⟩ :=
-          start2_spec sk msg _ tbl t2 hpc2 hstat2 hmemo2 hcnt2 hr2 hx21 htbl2
+          start2_spec sk msg _ tbl t2 hpc2 hstat2 hmemo2 hcnt2 hr2 hx21 hx19 htbl2
         refine (SimRun.steps_then hst (loop_core sk msg (rOfAns ans) tbl HS HC hHt M_FTS 0 MemoPR.empty 0 u
           (by simp) (Nat.zero_le _) (by
             unfold Next; rw [if_pos (by decide)]
@@ -177,9 +177,8 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : 
       fetch signImage u = some (.base .ECALL) ∧ u.getReg .x5 = 1#64 ∧
       (res = none → u.getReg .x10 = 1#64) ∧
       (∀ x, res = some x → u.getReg .x10 = 0#64 ∧
-        (EncodableFull (mkOfRes x) →
-          readBuffer u 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkOfRes x))))) ∧
-      c.cycles ≤ START_CYCLES + (TC + (14 + LBC HC M_FTS 0)) + (FC + 2)) hL ?_
+        (EncodableFull (mkOfRes x) → readBuffer u 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkOfRes x))))) ∧
+      c.cycles ≤ START_CYCLES + (TC + (13 + LBC HC M_FTS 0)) + (FC + 2)) hL ?_
   · refine SimRun.halt hT (by unfold SIGN_STEPS at hF; exact hF) ?_
     rintro t res c ⟨hf, hx5, hnone, hsome, hcy⟩ _
     refine ⟨hf, hx5, rfl, by show c.cycles + 1 ≤ SIGN_CYCLES TC HC FC; unfold SIGN_CYCLES; omega, ?_, ?_⟩
@@ -194,16 +193,15 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : 
     | some x =>
       obtain ⟨r, fts, s1s, oths, auths, ctrs⟩ := x
       obtain ⟨hpc, hstat, hR, hfl, hfts, hout⟩ := hg
-      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SigCodec.ctrW l.val) =
-          BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val) := by
+      have hctr : ∀ l : Fin D_LAYERS, t.getMem (SignSigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val) := by
         intro l
         have h := (hout.ctr l.val l.isLt).1
-        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SigCodec.ctrW l.val := by
+        have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = SignSigCodec.ctrW l.val := by
           have := l.isLt; unfold D_LAYERS at this
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>
             rw [h] <;> decide
         rw [← ha]; exact h
-      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hctr
+      obtain ⟨u, hst, hf, h5, h10, hbuf⟩ := hFin t ctrs r fts s1s oths auths hpc hstat.ht hstat.sp hstat.packZero hctr
         (SignFinal.narrSigAt_mkParsedSig hR hfts hout.s1 hout.oth hout.auth)
       refine ⟨FK, FC, u, by omega, hst, ⟨hf, h5, fun h => (by cases h), fun x' hx' => ?_, ?_⟩⟩
       · cases hx'
@@ -216,7 +214,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC FK FC : 
 theorem keep_outside_htMemG (a : Word) (h : KeepRegion a) :
     ∀ rng ∈ GcHtIface.htMemG, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := by
   intro rng hr
-  simp only [GcHtIface.htMemG, GcHtIface.narrRngG, SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
+  simp only [GcHtIface.htMemG, GcHtIface.narrRngG, SIGN_SEL_LO, List.mem_cons, List.mem_nil_iff, or_false] at hr
   unfold KeepRegion at h
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (dsimp only; omega)
 
@@ -267,7 +265,7 @@ theorem encodable_of_signIdealRes (h : Hash) (sk : SecretKey) (msg : Message) (x
 /-- **Fuel-parametric sign refinement, per oracle.** For every hash `h` and every machine fuel
     `F ≥ SIGN_STEPS TS HS FINAL_STEPS + 1` (table-build and hypertree specs assumed): the run's compressions and hash calls equal
     `signIdeal`'s exactly, its cycles are `≤ SIGN_CYCLES`, it fails iff `signIdeal` returns `none`, and on
-    `some out` it succeeds with `out` in the `S_BYTES` signature buffer. `EncodableFull` is discharged per oracle. -/
+    `some out` it succeeds with `out` in the `PUB_BYTES` signature buffer. `EncodableFull` is discharged per oracle. -/
 theorem sign_eval_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC : Nat)
     (hTab : GcTable.TableBuildHyp (skSeedOf sk) TS TC) (hHt : GcHtIface.HtSpecG sk msg HS HC) (F : Nat)
     (hF : SIGN_STEPS TS HS SignFinal.FINAL_STEPS + 1 ≤ F) (h : Hash) :
@@ -305,7 +303,7 @@ theorem sign_eval_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC : Nat)
 /-! ### SIGN-CAP: the budget fits `CYCLE_LIMIT = 2^36` -/
 
 /-- Reference check with the table-build bounds `TTAB_STEPS = 23,010,000` / `TTAB_CYCLES = 130,950,000` and the
-    hypertree reference bound `3,800,000,000` (residue-major search, `655` cycles per query) (used for both steps and cycles). -/
+    residue-major hypertree bound of `3,800,000,000` (used for both steps and cycles). -/
 theorem sign_steps_fit_ref : SIGN_STEPS 23010000 3800000000 SignFinal.FINAL_STEPS + 1 ≤ CYCLE_LIMIT := by decide
 
 theorem sign_cycles_fit_ref : SIGN_CYCLES 130950000 3800000000 SignFinal.FINAL_CYCLES < CYCLE_LIMIT := by decide
@@ -373,7 +371,6 @@ private theorem calls_run_sign (h : Hash) (sub : Submission) (input : Input sub.
   rw [Security.FiniteTable.calls_bind]
   simp only [Security.FiniteTable.calls_pure, Nat.add_zero]
   exact calls_eq_hashCalls' h _
-
 
 theorem sign_output_of (TS TC HS HC : Nat) (hTab : ∀ skSeed, GcTable.TableBuildHyp skSeed TS TC)
     (hHt : ∀ sk msg, GcHtIface.HtSpecG sk msg HS HC)

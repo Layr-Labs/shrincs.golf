@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Bgs4.Machine.GcBits
+import ShrincsGolfCandidate.Bgs4.Machine.SignGcBits
 import ShrincsGolfCandidate.Bgs4.Machine.GcTable
 import ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 
@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.GcBits
+open ShrincsGolfCandidate.Bgs4.Machine.SignGcBits
 open ShrincsGolfCandidate.Bgs4.Machine.GcTable
 
 set_option linter.unusedSimpArgs false
@@ -127,31 +127,33 @@ theorem sh51 : (51#64 : Word).toNat % 64 = 51 := rfl
 
 /-! ### The `gx` stub -/
 
-def gxLit : List (BitVec 32) := (signCode.drop 1749).take 18
+def gxLit : List (BitVec 32) := (signCode.drop 1492).take 16
 
-theorem codeAt_gx : CodeAt signImage 0x2b54#64 gxLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_gx : CodeAt signImage 0x2750#64 gxLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 shrincs_block gxSym := symRun {} gxLit 0x1000#64 26
 theorem gxIndep : allPcIndep gxLit = true := rfl
 theorem gxPres : regFilePreserved [.x5, .x6, .x7, .x11] gxSym.res.st.regs = true := rfl
 
 set_option maxHeartbeats 1000000 in
-/-- `gx` (`18` steps): from `0x2b54` with `ans` in `DIG` and the table in `TBL`, reaches `memo_hmsg` with
-    `gxAns tbl ans` in `DIG`, `ra` unchanged, only `t0..t2`, `a1` and `DIG.W0/W1` written. -/
-theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : MachineState) (hpc : s.pc = 0x2b54#64)
+/-- `gx` (`16` steps): with `ans` in `DIG`, its address in `a2` and the table in `TBL`, reaches `memo_hmsg` with
+    `gxAns tbl ans` in `DIG`, `ra` unchanged, only `t1`, `t2`, `a1` and `DIG.W0/W1` written. -/
+theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : MachineState) (hpc : s.pc = 0x2750#64)
+    (hptr : s.getReg .x12 = ADDR_DIG)
     (hm0 : s.getMem ADDR_DIG = hMsgW0 ans) (hm1 : s.getMem (ADDR_DIG + 8#64) = hMsgW1 ans)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans) (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
     (htbl : TblAt s tbl) :
-    ∃ t, Steps signImage s 18 18 t ∧ t.pc = AutoLayout.SG_PC_memo_hmsg ∧
+    ∃ t, Steps signImage s 16 16 t ∧ t.pc = AutoLayout.SG_PC_memo_hmsg ∧
       t.getMem ADDR_DIG = hMsgW0 (gxAns tbl ans) ∧ t.getMem (ADDR_DIG + 8#64) = hMsgW1 (gxAns tbl ans) ∧
       t.getMem (ADDR_DIG + 16#64) = hMsgW2 (gxAns tbl ans) ∧ t.getMem (ADDR_DIG + 24#64) = hMsgW3 (gxAns tbl ans) ∧
       RegsPreserved [.x5, .x6, .x7, .x11] s t ∧ MemEqOutside [(0x1240, 0x1250)] s t := by
+  have hptr' : s.getReg .x12 = 0x1240#64 := hptr
   have hb2 : (hMsgW0 ans >>> 63).toNat < 2 := by
     rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; have := (hMsgW0 ans).isLt; omega
   have hm0' : s.getMem 0x1240#64 = hMsgW0 ans := hm0
   have hm1' : s.getMem 0x1248#64 = hMsgW1 ans := hm1
   have hobl : gxSym.res.obligs s := by
-    simp only [Result.obligs, gxSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hm0']
+    simp only [Result.obligs, gxSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hptr', BinOp.eval, hm0']
     have : (hMsgW0 ans >>> 63) = 0#64 ∨ (hMsgW0 ans >>> 63) = 1#64 := by
       rcases (show (hMsgW0 ans >>> 63).toNat = 0 ∨ (hMsgW0 ans >>> 63).toNat = 1 by omega) with h | h
       · left; exact BitVec.eq_of_toNat_eq h
@@ -159,7 +161,7 @@ theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : Machi
     rw [show (63#64 : Word).toNat % 64 = 63 from rfl, show (5#64 : Word).toNat % 64 = 5 from rfl]
     rcases this with h | h <;> rw [h] <;> decide
   have hst := symRun_reloc gxSym gxIndep codeAt_gx s hpc hobl
-  set t := gxSym.res.st.toState s (gxSym.res.pc.eval s + (0x2b54#64 - 0x1000#64)) with ht
+  set t := gxSym.res.st.toState s (gxSym.res.pc.eval s + (0x2750#64 - 0x1000#64)) with ht
   have hregs : RegsPreserved [.x5, .x6, .x7, .x11] s t := SymState.regsPreserved gxPres s _
   have hm : MemEqOutside [(0x1240, 0x1250)] s t := by
     apply SymState.memEqOutside
@@ -167,7 +169,7 @@ theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : Machi
     have ha1 := ha (0x1240, 0x1250) (by simp)
     simp only [gxSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl <;>
-      (simp only [Addr.eval, E.eval]; intro heq; rw [heq] at ha1; revert ha1; decide)
+      (simp only [Addr.eval, E.eval, hptr']; intro heq; rw [heq] at ha1; revert ha1; decide)
   -- the gate target as loaded
   set b := (hMsgW0 ans >>> 63).toNat with hbdef
   have hsel : (0x20000#64 - ((hMsgW0 ans >>> 63) <<< 5) + 96#64 : Word) = tblW 8 (b ^^^ 1) 0 := by
@@ -182,13 +184,13 @@ theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : Machi
   refine ⟨t, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, ?_, ?_, hregs, hm⟩
   · simp only [ht, SymState.toState_pc, gxSym.res, E.eval]; decide
   · show t.getMem 0x1240#64 = _
-    simp only [ht, SymState.toState_getMem, gxSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      BitVec.reduceEq, ↓reduceIte, hm0', sh63, sh5, sh24, hsel, ld_hu0_eval, htg]
+    simp only [ht, SymState.toState_getMem, gxSym.res, memEval, Addr.eval, E.eval, hptr', BinOp.eval,
+      BitVec.add_zero, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte, hm0', sh63, sh5, sh24, hsel, ld_hu0_eval, htg]
     unfold gxAns
     rw [hMsgW0_gateXor_t _ _ htlt, htgE]
   · show t.getMem 0x1248#64 = _
-    simp only [ht, SymState.toState_getMem, gxSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      BitVec.reduceEq, ↓reduceIte, hm0', hm1', sh63, sh5, sh3, sh51, hsel, ld_hu0_eval, htg]
+    simp only [ht, SymState.toState_getMem, gxSym.res, memEval, Addr.eval, E.eval, hptr', BinOp.eval,
+      BitVec.add_zero, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte, hm0', hm1', sh63, sh5, sh3, sh51, hsel, ld_hu0_eval, htg]
     unfold gxAns
     rw [hMsgW1_gateXor_t _ _ htlt, htgE]
   · rw [show ADDR_DIG + 16#64 = 0x1250#64 by decide,

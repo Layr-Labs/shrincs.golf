@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase
-import ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+import ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 
 /-!
 # Gate carry (`S = 2,890 B`): the top-tree table interface (`GcTable.lean`)
 
 The sign image builds the full top tree (`Scheme.topTableM`: the two height-`8` halves, post-order, root never
-hashed) once, after `PRF_msg` and before the `H_msg` loop: sign word `30` is `jal ttab` (stub at sign words
+hashed) once, after `PRF_msg` and before the `H_msg` loop: sign word `27` is `jal ttab` (stub at sign words
 `1826..1893`, leaf mini-call `gleaft` at `1894..1902`). Node `(k, j)` (`k < 9`, `j < 2^(9-k)`) is stored at heap
 index `2^(9-k) + j` of `TBL = 0x20000` as `merkleNodeOf (tbl k j)` in `(lo0, lo1, hi)` dwords.
 
@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase (SkSeedAt)
 
 /-- `TBL` base address. -/
@@ -37,21 +37,21 @@ def TblAt (s : MachineState) (tbl : Nat → Nat → BitVec 256) : Prop :=
     s.getMem (tblW k j 16) = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf (tbl k j)))
 
 /-- Memory the table build may write: `HBUF`, `HOUT`, the leaf scratch (`0x2800`, `0x2a00`), the `48`-byte
-    `ht_build_tree` frame below `sp = SEL_BASE`, and `TBL`. -/
+    `ht_build_tree` frame below `sp = SIGN_SEL_BASE`, and `TBL`. -/
 def ttabMem : List (Nat × Nat) :=
-  [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a80), (SEL_LO - 48, SEL_LO),
+  [(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a80), (SIGN_SEL_LO - 48, SIGN_SEL_LO),
    (0x20000, 0x28000)]
 
-/-- **Table-build interface.** From sign word `30` (`jal ttab`, `pc = 0x1078`) with `sp = SEL_BASE`, the secret seed
-    at `[16, 32)` and `HT_PARAMS` initialised, the run lockstep-simulates `topTableM skSeed` and returns to word `31`
-    (`pc = 0x107c`) with the table in `TBL`, `sp`, `s0`, `s1` unchanged and `s5 = 0`, writing only `ttabMem`, in at most
+/-- **Table-build interface.** From sign word `27` (`jal ttab`, `pc = 0x106c`) with `sp = SIGN_SEL_BASE`, the secret seed
+    at `[16, 32)` and `HT_PARAMS` initialised, the run lockstep-simulates `topTableM skSeed` and returns to word `28`
+    (`pc = 0x1070`) with the table in `TBL`, `sp`, `s0`, `s1` unchanged and `s3 = s5 = 0`, writing only `ttabMem`, in at most
     `TS` steps / `TC` cycles. -/
 def TableBuildHyp (skSeed : BitVec 128) (TS TC : Nat) : Prop :=
-  ∀ s : MachineState, s.pc = 0x1078#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
+  ∀ s : MachineState, s.pc = 0x106c#64 → s.getReg .x2 = SIGN_SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
     SimRun signImage s (topTableM skSeed) TS
-      (fun t tbl c => t.pc = 0x107c#64 ∧ TblAt t tbl ∧
+      (fun t tbl c => t.pc = 0x1070#64 ∧ TblAt t tbl ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
-        t.getReg .x21 = 0#64 ∧ MemEqOutside ttabMem s t ∧ c.steps ≤ TS ∧ c.cycles ≤ TC)
+        t.getReg .x21 = 0#64 ∧ t.getReg .x19 = 0#64 ∧ MemEqOutside ttabMem s t ∧ c.steps ≤ TS ∧ c.cycles ≤ TC)
 
 theorem tblW_toNat' {k j off : Nat} (hk : k < 9) (hj : j < 2 ^ (9 - k)) (hoff : off < 32) :
     (tblW k j off).toNat = 0x20000 + 32 * (2 ^ (9 - k) + j) + off := by

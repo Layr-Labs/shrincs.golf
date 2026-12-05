@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.GcTableProof
 import ShrincsGolfCandidate.Bgs4.Machine.SignHt
 
 /-!
-# Gate-carry signer (`S = 2,890 B`): the four `Certificate` sign theorems (`SignProof.lean`)
+# Gate-carry signer (`S = 2,889 B`): the four `Certificate` sign theorems (`SignProof.lean`)
 
 `SignProofG` closed with the concrete phase specs:
 - `GcTableProof.tableBuild_spec` : `GcTable.TableBuildHyp skSeed TTAB_STEPS TTAB_CYCLES` (the `ttab` stub at sign
@@ -29,18 +29,15 @@ theorem sign_cycles_lt :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignFinal.FINAL_CYCLES < CYCLE_LIMIT := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).output =
-      evalWithAnswerFn h (PublicScheme.publicProgram .sign input) :=
+    (evalWithAnswerFn h (submission.run .sign input)).output = evalWithAnswerFn h (PublicScheme.publicProgram .sign input) :=
   sign_output_of _ _ _ _ GcTableProof.tableBuild_spec SignHt.ht_specG sign_steps_lt sign_cycles_lt h input
 
 theorem sign_compressions (h : Hash) (input : Input submission.sizes .sign) :
-    (evalWithAnswerFn h (submission.run .sign input)).compressions =
-      compBlocks h (PublicScheme.publicProgram .sign input) :=
+    (evalWithAnswerFn h (submission.run .sign input)).compressions = compBlocks h (PublicScheme.publicProgram .sign input) :=
   sign_compressions_of _ _ _ _ GcTableProof.tableBuild_spec SignHt.ht_specG sign_steps_lt sign_cycles_lt h input
 
 theorem sign_calls (h : Hash) (input : Input submission.sizes .sign) :
-    Security.FiniteTable.calls h (PublicScheme.publicProgram .sign input) ≤
-      Security.FiniteTable.calls h (submission.run .sign input) :=
+    Security.FiniteTable.calls h (PublicScheme.publicProgram .sign input) ≤ Security.FiniteTable.calls h (submission.run .sign input) :=
   sign_calls_of _ _ _ _ GcTableProof.tableBuild_spec SignHt.ht_specG sign_steps_lt sign_cycles_lt h input
 
 theorem sign_termination (h : Hash) (input : Input submission.sizes .sign) :

@@ -28,12 +28,12 @@ open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
+open ShrincsGolfCandidate.Bgs4.Machine.SignTablesAndCtrs
 open ShrincsGolfCandidate.Bgs4.Machine.BgsTree
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.SignCompact
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 open ShrincsGolfCandidate.Bgs4.Machine.SigPack
 open ShrincsGolfCandidate.Bgs4.Machine.SignHMsg
-open ShrincsGolfCandidate.Bgs4.Machine.SignCompact
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -240,36 +240,36 @@ theorem encodable_of_signTryLoopMemo (h : Hash) (skSeed : BitVec 128) (tbl : Nat
     · have := hRa (fun i hi => absurd hi (by simp)) (k.val - 3) (by omega)
       rwa [show 3 + (k.val - 3) = k.val by omega] at this
 
-/-! ### 3. Words `301..302` + `SG_PC_compact`: `call pack_sig; j compact; ...; ecall` -/
+/-! ### 3. Words `289..290` + `SG_PC_compact`: `call pack_sig; j compact; ...; ecall` -/
 
 def fCompCode : List (BitVec 32) := (signStubs.drop 22).take 5
-shrincs_block fSymJ    := symRun {} (sb 302 1) 0x1000#64 4
+shrincs_block fSymJ    := symRun {} (sb 290 1) 0x1000#64 4
 shrincs_block fSymComp := symRun {} fCompCode 0x1000#64 8
 
-theorem fIndepJ : allPcIndep (sb 302 1) = true := rfl
+theorem fIndepJ : allPcIndep (sb 290 1) = true := rfl
 theorem fIndepComp : allPcIndep fCompCode = true := rfl
 theorem fMemNilJ : fSymJ.res.st.mem = [] := rfl
 
-theorem codeAt_f289 : CodeAt signImage 0x14b4#64 (sb 301 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_f290 : CodeAt signImage 0x14b8#64 (sb 302 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f289 : CodeAt signImage 0x1484#64 (sb 289 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_f290 : CodeAt signImage 0x1488#64 (sb 290 1) := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 theorem codeAt_fComp : CodeAt signImage SG_PC_compact fCompCode :=
   CodeAt.sub AutoLayout.codeAt_SG_stubs 22 5 (by decide)
-theorem codeAt_fEcall : CodeAt signImage 0x2e28#64 ((signStubs.drop 27).take 1) :=
+theorem codeAt_fEcall : CodeAt signImage 0x29fc#64 ((signStubs.drop 27).take 1) :=
   CodeAt.sub AutoLayout.codeAt_SG_stubs 27 1 (by decide)
 
-theorem spOK_SEL_BASE : SpOK SEL_BASE := ⟨by decide, by decide, by decide⟩
+theorem spOK_SIGN_SEL_BASE : SpOK SIGN_SEL_BASE := ⟨by decide, by decide, by decide⟩
 
 def COMPACT_STEPS : Nat := 6
 def COMPACT_CYCLES : Nat := 6
 
-theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x14b8#64) :
+theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x1488#64) :
     ∃ t, Steps signImage t1 COMPACT_STEPS COMPACT_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       t.getByte 227#64 = t1.getByte 2969#64 ∧
       (∀ j < PUB_BYTES, j ≠ 147 →
         t.getByte (BitVec.ofNat 64 (80 + j)) = t1.getByte (BitVec.ofNat 64 (80 + j))) := by
   have hj := symRun_reloc fSymJ fIndepJ codeAt_f290 t1 hpc trivial
-  set t2 := fSymJ.res.st.toState t1 (fSymJ.res.pc.eval t1 + (0x14b8#64 - 0x1000#64)) with ht2_def
+  set t2 := fSymJ.res.st.toState t1 (fSymJ.res.pc.eval t1 + (0x1488#64 - 0x1000#64)) with ht2_def
   have hpc2 : t2.pc = SG_PC_compact := by
     simp only [ht2_def, SymState.toState_pc, fSymJ.res, E.eval, SG_PC_compact]; decide
   have hm2 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil fMemNilJ t1 _
@@ -307,26 +307,26 @@ theorem compact_steps (t1 : MachineState) (hpc : t1.pc = 0x14b8#64) :
 def FINAL_STEPS : Nat := 1 + PS_STEPS + COMPACT_STEPS
 def FINAL_CYCLES : Nat := 1 + PS_CYCLES + COMPACT_CYCLES
 
-/-- **Signature assembly + byte-147 compaction.** From word `301` (`call pack_sig`) with the `181` wire nodes
-    of an encodable `p` in `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SEL_BASE`, the
-    signer reaches the halting `ecall` at `0x2e28` with `t0 = 1`, `a0 = 0` and the `2,889` transmitted
+/-- **Signature assembly + byte-147 compaction.** From word `289` (`call pack_sig`) with the `181` wire nodes
+    of an encodable `p` in `NARR`, its counters at `CTRS`, `HT_PARAMS` initialised and `sp = SIGN_SEL_BASE`, the
+    signer reaches the halting `ecall` at `0x29fc` with `t0 = 1`, `a0 = 0` and the `2,889` transmitted
     signature bytes `PublicWire.compact (encodeSig p)` at `SIG = 80`. -/
-theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (hp : EncodableFull p)
+theorem final_spec (s : MachineState) (hpc : s.pc = 0x1484#64) (p : ParsedSig) (hp : EncodableFull p)
     (hnarr : NarrSigAtSign s p) (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (p.ctrsHt l))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hz : PackScratchZero s) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig p)) := by
   -- 1. `call pack_sig`
-  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig) :=
+  have hj : Steps signImage s 1 1 ((s.setReg .x1 0x1488#64).setPC AutoLayout.SG_PC_pack_sig) :=
     Steps.of_jal_ra_code codeAt_f289 0 _ _ rfl rfl _ _ rfl (by decide) s (by rw [hpc]; rfl)
-  set s1 := (s.setReg .x1 0x14b8#64).setPC AutoLayout.SG_PC_pack_sig with hs1
+  set s1 := (s.setReg .x1 0x1488#64).setPC AutoLayout.SG_PC_pack_sig with hs1
   have hm1 : ∀ a, s1.getMem a = s.getMem a := fun a => by
     simp only [s1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hsp1 : SpOK (s1.getReg .x2) := by
     have e : s1.getReg .x2 = s.getReg .x2 := by
       simp only [s1, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ .x1 .x2 _ (by decide)
-    rw [e, hsp]; exact spOK_SEL_BASE
+    rw [e, hsp]; exact spOK_SIGN_SEL_BASE
   have hnarr1 : NarrSigAtSign s1 p := fun i hi => by
     have hi' := hnarr i hi
     unfold NarrAtSign at hi' ⊢
@@ -343,8 +343,8 @@ theorem final_spec (s : MachineState) (hpc : s.pc = 0x14b4#64) (p : ParsedSig) (
     (hm1 _).trans (hctrs l)
   have ht1 : HtParamsTableAt s1 := htParams_of_getMem ht (fun a _ _ => hm1 a)
   -- 2. `pack_sig`
-  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec_gc s1 rfl p hp hnarr1 hctrs1 ht1 hsp1
-  have hpc1' : t1.pc = 0x14b8#64 := by
+  obtain ⟨t1, hst1, hpc1, hbuf1, -, -⟩ := packSig_spec_gc s1 rfl p hp hnarr1 hctrs1 ht1 hsp1 (hz.of_getMem hm1)
+  have hpc1' : t1.pc = 0x1488#64 := by
     rw [hpc1]; simp only [s1, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide)]; decide
   -- 3. `j SG_PC_compact; lbu; sb; li t0, 1; li a0, 0`
   obtain ⟨t, hst2, hf, h5, h10, h227, hoth⟩ := compact_steps t1 hpc1'
@@ -358,18 +358,18 @@ theorem final_spec_mk (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → Bi
     (r0 : RVal) (msg : Message) (fuel i : Nat) (m : MemoPR)
     (k : Nat) {r : RVal} {fts s1s oths auths : List Node} {ctrs : List Nat}
     (heq : evalWithAnswerFn h (signTryLoopMemo skSeed tbl r0 msg fuel i m k) = some (r, fts, (s1s, oths, auths, ctrs)))
-    (s : MachineState) (hpc : s.pc = 0x14b4#64)
+    (s : MachineState) (hpc : s.pc = 0x1484#64)
     (hR : NarrAt s 12 (r.setWidth 129))
     (hfts : ∀ k < 59, NarrAt s (narrOfBgs k) (fts.getD k 0))
     (hs1 : ∀ l < 4, NarrAt s (8 + l) (s1s.getD l 0))
     (hoth : ∀ j < 80, NarrAt s (61 + j) (oths.getD j 0))
     (hauth : ∀ j < 37, NarrAtSign s (144 + j) (auths.getD j 0))
     (hctrs : ∀ l : Fin D_LAYERS, s.getMem (ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val))
-    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SEL_BASE) :
+    (ht : HtParamsTableAt s) (hsp : s.getReg .x2 = SIGN_SEL_BASE) (hz : PackScratchZero s) :
     ∃ t, Steps signImage s FINAL_STEPS FINAL_CYCLES t ∧ fetch signImage t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧
       readBuffer t 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkParsedSig r fts s1s oths auths ctrs))) :=
   final_spec s hpc _ (encodable_of_signTryLoopMemo h skSeed tbl htbl r0 msg fuel i m k heq)
-    (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp
+    (narrSigAt_mkParsedSig hR hfts hs1 hoth hauth) hctrs ht hsp hz
 
 end ShrincsGolfCandidate.Bgs4.Machine.SignFinal

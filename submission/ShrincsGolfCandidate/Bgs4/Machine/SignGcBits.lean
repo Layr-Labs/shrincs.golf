@@ -12,7 +12,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 - `nodeLo0_gcSplice_or`: OR-ing `c < 2^16` into the low word of `gcSplice w 0` gives `gcSplice w c`.
 -/
 
-namespace ShrincsGolfCandidate.Bgs4.Machine.GcBits
+namespace ShrincsGolfCandidate.Bgs4.Machine.SignGcBits
 
 open ShrincsGolf ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Codebook
@@ -155,4 +155,4 @@ theorem encodableFull_gcSpliceSig {p : ParsedSig} {c : Nat} (hp : Encodable p) (
     · rw [if_neg hk] at hmkk
       simp only [hk, ↓reduceIte]; exact hmkk
 
-end ShrincsGolfCandidate.Bgs4.Machine.GcBits
+end ShrincsGolfCandidate.Bgs4.Machine.SignGcBits

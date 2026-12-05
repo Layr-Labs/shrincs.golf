@@ -46,7 +46,7 @@ structure LoopInv (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : Me
 def glueMem : List (Nat × Nat) := [(0x1018, 0x1040)]
 
 theorem staticFree_glue : ∀ r ∈ glueMem, StaticFree r := by
-  intro r hr; simp [glueMem] at hr; subst hr; simp [StaticFree, SEL_LO]
+  intro r hr; simp [glueMem] at hr; subst hr; simp [StaticFree, SIGN_SEL_LO]
 
 /-- After `sign_hmsg_next` (`R ← R + 1`, `i ← i + 1`): the next trial, or `sign_fail` after the last one. -/
 theorem next_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : MemoPR) (tbl : Nat → Nat → BitVec 256)
@@ -103,7 +103,7 @@ theorem reject_chain (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m :
     hregs1.trans hregs2 (fun _ h => h) (by intro r hr; simp at hr; rcases hr with rfl | rfl | rfl <;> simp [memoRejectClob])
   have hstat1 : SignStatic sk msg s1 :=
     hstat.of_memEqOutside (hregs12 .x2 (by decide)) hmem12
-      (by intro r hr; simp [memoRange] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
+      (by intro r hr; simp [memoRange] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
   have hmemo1' : MemoAt s1 (memoAdd m l pos) :=
     hmemo1.of_memEqOutside hmem2 (by intro r hr; simp at hr; subst hr; right; decide)
   have hrs1 : RStateAt s1 (rAt r0 i) i := by

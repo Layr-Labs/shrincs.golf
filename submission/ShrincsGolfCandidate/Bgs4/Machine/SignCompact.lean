@@ -1,16 +1,12 @@
 import ShrincsGolfCandidate.Bgs4.Machine.Base
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Byte-147 `PublicWire` compaction (signer) and widening (verifier) (`SignCompact.lean`)
+# Byte-147 compaction of the signer's wire
 
-`pack_sig` leaves the internal `2,890`-byte wire at `SIG = 80`, where byte `147` (`227`) is
-identically `0` (`HOLE = 1176 = 147 * 8`).
-- Signer stub `SG_PC_compact` copies byte `2889` (`2969`) into byte `147` (`227`): the first
-  `2,889` bytes equal `PublicWire.compact sig`.
-- Verifier stub `VR_PC_widen` copies byte `147` (`227`) to byte `2889` (`2969`) and zeroes byte
-  `147` (`227`): the `2,890` bytes at `SIG = 80` equal `PublicWire.widen w`.
+The transmitted buffer puts the last byte of the internal 2,890-byte wire
+at byte 147 and transmits the first 2,889 bytes.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignCompact
@@ -19,7 +15,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.Bgs4
 open ShrincsGolfCandidate.Bgs4.Machine.Rv
 open ShrincsGolfCandidate.Bgs4.Machine.Base
-open ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+open ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 
 /-- Byte `k` of a buffer read at `80` equals `s.getByte (80 + k)`. -/
 theorem readBuffer_extractByte (s : MachineState) (n k : Nat) (hk : k < n) :
@@ -60,46 +56,6 @@ theorem readBuffer_compact (t1 t : MachineState) (sig : Bytes S_BYTES)
     by_cases ha : i < 1176
     · rw [if_pos ha]
     · rw [if_neg ha, if_neg (by omega), if_pos hi']
-
-/-- `SigBytesAt` of `PublicWire.widen w` after `VR_PC_widen`
-    (`byte[2969] ← byte[227]; byte[227] ← 0`). -/
-theorem sigBytesAt_widen (s0 s1 : MachineState) (w : Bytes PUB_BYTES)
-    (hw : ∀ j < PUB_BYTES, s0.getByte (BitVec.ofNat 64 (80 + j)) = w.extractLsb' (8 * j) 8)
-    (h2969 : s1.getByte 2969#64 = s0.getByte 227#64)
-    (h227 : s1.getByte 227#64 = 0#8)
-    (hoth : ∀ j < PUB_BYTES, j ≠ 147 →
-      s1.getByte (BitVec.ofNat 64 (80 + j)) = s0.getByte (BitVec.ofNat 64 (80 + j))) :
-    SigBytesAt s1 (PublicWire.widen w) := by
-  intro j hj
-  unfold S_BYTES at hj
-  apply BitVec.eq_of_getLsbD_eq
-  intro b hb
-  simp only [BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and]
-  rw [PublicWire.widen_getLsbD]
-  by_cases h147 : j = 147
-  · subst h147
-    rw [if_neg (by omega), if_pos (by omega)]
-    change (s1.getByte 227#64).getLsbD b = false
-    rw [h227]; simp
-  · by_cases hlast : j = 2889
-    · subst hlast
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
-      have ha2969 : (BitVec.ofNat 64 (80 + 2889) : Word) = 2969#64 := rfl
-      rw [ha2969, h2969]
-      have h0 := congrArg (fun x : BitVec 8 => x.getLsbD b) (hw 147 (by unfold PUB_BYTES; omega))
-      simp only [BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and] at h0
-      have ha227 : (BitVec.ofNat 64 (80 + 147) : Word) = 227#64 := rfl
-      rw [ha227] at h0
-      rw [h0]
-      exact congrArg w.getLsbD (by omega)
-    · have hjP : j < PUB_BYTES := by unfold PUB_BYTES; omega
-      rw [hoth j hjP h147]
-      have h0 := congrArg (fun x : BitVec 8 => x.getLsbD b) (hw j hjP)
-      simp only [BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and] at h0
-      rw [h0]
-      by_cases ha : 8 * j + b < 1176
-      · rw [if_pos ha]
-      · rw [if_neg ha, if_neg (by omega), if_pos (by omega)]
 
 /-- Reading a byte after a single aligned dword `replaceByte` update at `(base, off)`. -/
 theorem getByte_replaceByte_single (s t : MachineState) (base : Word) (off : Nat) (hoff : off < 8)

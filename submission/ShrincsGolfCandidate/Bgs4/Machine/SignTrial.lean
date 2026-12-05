@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignBgs
 import ShrincsGolfCandidate.Bgs4.Machine.SignLoop
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 import ShrincsGolfCandidate.Bgs4.Machine.GcGate
 
 /-!
@@ -50,7 +50,7 @@ structure HtOut (s1s oths auths : List Node) (ctrs : List Nat) (t : MachineState
   len : s1s.length = 4 ∧ oths.length = 80 ∧ auths.length = 37 ∧ ctrs.length = 4
   s1 : ∀ l, l < 4 → NarrAt t (8 + l) (s1s.getD l 0)
   oth : ∀ j, j < 80 → NarrAt t (61 + j) (oths.getD j 0)
-  auth : ∀ j, j < 37 → SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
+  auth : ∀ j, j < 37 → SignSigCodec.NarrAtSign t (144 + j) (auths.getD j 0)
   ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) =
       BitVec.ofNat 64 (ctrs.getD l 0 % htWireRadix l) ∧
     ctrs.getD l 0 < HT_RES_SPACE
@@ -60,13 +60,13 @@ def HtGood (sk : SecretKey) (msg : Message) (pos HS HC : Nat) (s t : MachineStat
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14b4#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1484#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧ c.cycles ≤ HC
 
 /-- What `SignHt.ht_spec` provides. -/
 def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256),
-    s.pc = 0x1358#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
+    s.pc = 0x133c#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
     BgsMerkleReduce.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS (HtGood sk msg pos HS HC s)
 
@@ -76,7 +76,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC : Nat) : Prop :=
 def LoopGood (sk : SecretKey) (msg : Message) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x14b4#64 ∧ SignStatic sk msg t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
+      t.pc = 0x1484#64 ∧ SignStatic sk msg t ∧ NarrAt t 12 (r.setWidth 129) ∧ fts.length = 59 ∧
       (∀ k, k < 59 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the
@@ -84,8 +84,8 @@ expensive part (forest + hypertree + reject tail, `EXS` / `EXC`), so the loop fr
 `TRS · fuel + EXS · (REJ_CAP + 1 - k)`. -/
 def TRS : Nat := TRIAL_STEPS + 7
 def TRC : Nat := TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7
-def EXS (HS : Nat) : Nat := 188 + FTS_STEPS + HS + 48
-def EXC (HC : Nat) : Nat := 242 + FTS_CYCLES + HC + 48
+def EXS (HS : Nat) : Nat := HMSG_OK_STEPS + FTS_STEPS + HS + 48
+def EXC (HC : Nat) : Nat := HMSG_OK_CYCLES + FTS_CYCLES + HC + 48
 def LB (HS fuel k : Nat) : Nat := TRS * fuel + EXS HS * (REJ_CAP + 1 - k)
 def LBC (HC fuel k : Nat) : Nat := TRC * fuel + EXC HC * (REJ_CAP + 1 - k)
 
@@ -95,11 +95,11 @@ theorem lbc_fuel (HC fuel k : Nat) :
     LBC HC (fuel + 1) k = LBC HC fuel k + TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7 := by
   unfold LBC TRC; ring
 theorem lb_k (HS fuel k : Nat) (hk : k ≤ REJ_CAP) :
-    LB HS fuel k = LB HS fuel (k + 1) + (188 + FTS_STEPS + HS + 48) := by
+    LB HS fuel k = LB HS fuel (k + 1) + (HMSG_OK_STEPS + FTS_STEPS + HS + 48) := by
   unfold LB EXS
   rw [show REJ_CAP + 1 - k = (REJ_CAP + 1 - (k + 1)) + 1 by omega]; ring
 theorem lbc_k (HC fuel k : Nat) (hk : k ≤ REJ_CAP) :
-    LBC HC fuel k = LBC HC fuel (k + 1) + (242 + FTS_CYCLES + HC + 48) := by
+    LBC HC fuel k = LBC HC fuel (k + 1) + (HMSG_OK_CYCLES + FTS_CYCLES + HC + 48) := by
   unfold LBC EXC
   rw [show REJ_CAP + 1 - k = (REJ_CAP + 1 - (k + 1)) + 1 by omega]; ring
 
@@ -113,7 +113,7 @@ def Next (sk : SecretKey) (msg : Message) (r0 : RVal) (i : Nat) (m : MemoPR) (tb
 theorem keep_static_ranges : ∀ r ∈ ftsMem, StaticFree r := by
   intro r hr
   simp only [ftsMem, layerMem, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SEL_LO]
+  rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> simp [StaticFree, SIGN_SEL_LO]
 
 theorem narr_keep_region {s t : MachineState} {j : Nat} {nd : Node}
     (hk : ∀ a, KeepRegion a → t.getMem a = s.getMem a)
@@ -134,7 +134,7 @@ theorem fts_keep {s t : MachineState} (hm : MemEqOutside ftsMem s t) (a : Word)
     (ha : (0x2b00 ≤ a.toNat ∧ a.toNat < 0x2b20) ∨ (0x10000 ≤ a.toNat ∧ a.toNat < 0x1D040) ∨
       (0x3180 ≤ a.toNat ∧ a.toNat < 0x3198)) : t.getMem a = s.getMem a := by
   apply hm; intro r hr
-  simp only [ftsMem, layerMem, SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+  simp only [ftsMem, layerMem, SIGN_SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> (dsimp only) <;> omega
 
 theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → Nat → BitVec 256) (HS HC : Nat)
@@ -169,7 +169,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
   -- facts at `t` (after the trial)
   have hstatT : SignStatic sk msg t :=
     hstat.of_memEqOutside (hregsT .x2 (by decide)) hmemT
-      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SEL_LO])
+      (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp [StaticFree, SIGN_SEL_LO])
   have hmemoT : MemoAt t m :=
     hmemo.of_memEqOutside hmemT (by intro r hr; simp [trialMem] at hr; rcases hr with rfl | rfl <;> simp)
   have hrT : RRegs t (rAt r0 i) := by
@@ -218,7 +218,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
     rw [if_pos hacc] at hpcT
     obtain ⟨gd, hd, hskip⟩ := (trialAccept_iff m (gxAns tbl ans)).mp hacc
     simp only [hd, hskip, Bool.false_eq_true, ↓reduceIte]
-    obtain ⟨s1, hstOk, hpc1, hstat1, hmemo1, hdig1, hranks1, hrs1, h2b1, hnR1, hx4_1, hx27_1, hx8_1, hx18_1,
+    obtain ⟨s1, stepsOk, cyclesOk, hstOk, hstepsOk, hcyclesOk, hpc1, hstat1, hmemo1, hdig1, hranks1, hrs1, h2b1, hnR1, hx4_1, hx27_1, hx8_1, hx18_1,
       hx21_1, hx20_1, hmem1⟩ := hmsgOk_spec sk msg (rAt r0 i) i (gxAns tbl ans) m t hpcT hstatT hmemoT hdig hrT hx21T hx19T
     obtain ⟨hgpos, _, _, _⟩ := gd_fields hd
     have hx4' : s1.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat := by rw [hx4_1, hgpos]
@@ -246,7 +246,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
     have hmemo2 : MemoAt t₂ m := hmemo1.of_getMem_eq fun a h1 h2 => hk12 a (by right; left; omega)
     have htbl2 : TblAt t₂ tbl := htbl1.of_memEqOutside hmem2 (by
       intro r hr
-      simp only [ftsMem, layerMem, SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
+      simp only [ftsMem, layerMem, SIGN_SEL_LO, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) | (rfl | rfl) <;> (dsimp only) <;> omega)
     have hH := hHt t₂ gd.pos.toNat (children) tbl hpc2 hstat2 htbl2 hx4_2 gd.inRange hchild
     have hcnt2 : t₂.getMem REJ_CNT = BitVec.ofNat 64 k :=

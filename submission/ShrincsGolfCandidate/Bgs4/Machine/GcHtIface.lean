@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Machine.SignStart
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSign
-import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
+import ShrincsGolfCandidate.Bgs4.Machine.SignSigCodec
 import ShrincsGolfCandidate.Bgs4.Machine.GcTable
 
 /-!
@@ -30,7 +30,7 @@ def narrRngG (i j : Nat) : Nat × Nat := (0x3000 + 32 * i, 0x3000 + 32 * j + 24)
 /-- Footprint of the hypertree phase (as `SignHt.htMem`). -/
 def htMemG : List (Nat × Nat) :=
   [(0x1000, 0x11c0), (0x1200, 0x1220), (0x1300, 0x1318), (0x1358, 0x1388), (0x1600, 0x1740), (0x2800, 0x2980),
-   (0x2a00, 0x2a80), (SEL_LO - 48, SEL_LO), narrRngG 8 11, narrRngG 61 140, narrRngG 144 180]
+   (0x2a00, 0x2a80), (SIGN_SEL_LO - 48, SIGN_SEL_LO), narrRngG 8 11, narrRngG 61 140, narrRngG 144 180]
 
 /-- Registers the hypertree phase may change (as `SignHt.htClob`). -/
 def htClobG : List Reg :=
@@ -44,10 +44,10 @@ def HtPostG (sk : SecretKey) (msg : Message) (pos : Nat) (s t : MachineState)
   match res with
   | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
       t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-  | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14b4#64 ∧
+  | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1484#64 ∧
       s1s.length = 4 ∧ oths.length = 80 ∧ auths.length = 37 ∧ ctrs.length = 4 ∧
       (∀ l < 4, NarrAt t (8 + l) (s1s.getD l 0)) ∧ (∀ j < 80, NarrAt t (61 + j) (oths.getD j 0)) ∧
-      (∀ j < 37, SigCodec.NarrAtSign t (144 + j) (auths.getD j 0)) ∧
+      (∀ j < 37, SignSigCodec.NarrAtSign t (144 + j) (auths.getD j 0)) ∧
       (∀ l < 4, t.getMem (BitVec.ofNat 64 (0x1350 + 8 * (1 + l))) =
           BitVec.ofNat 64 (ctrs.getD l 0 % htWireRadix l) ∧
         ctrs.getD l 0 < HT_RES_SPACE)
@@ -58,7 +58,7 @@ def HtPostG (sk : SecretKey) (msg : Message) (pos : Nat) (s t : MachineState)
     `HS` steps / `HC` cycles. -/
 def HtSpecG (sk : SecretKey) (msg : Message) (HS HC : Nat) : Prop :=
   ∀ (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256) (s : MachineState), pos < POS_LIMIT →
-    s.pc = 0x1358#64 → SignStatic sk msg s → GcTable.TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos →
+    s.pc = 0x133c#64 → SignStatic sk msg s → GcTable.TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos →
     BuildTree.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS
       (fun t res c => HtPostG sk msg pos s t res ∧ c.steps ≤ HS ∧ c.cycles ≤ HC)

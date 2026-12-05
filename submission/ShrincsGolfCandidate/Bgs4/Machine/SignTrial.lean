@@ -80,8 +80,8 @@ expensive part (forest + hypertree + reject tail, `EXS` / `EXC`), so the loop fr
 `TRS · fuel + EXS · (REJ_CAP + 1 - k)`. -/
 def TRS : Nat := TRIAL_STEPS + 7
 def TRC : Nat := TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7
-def EXS (HS : Nat) : Nat := 188 + FTS_STEPS + HS + 48
-def EXC (HC : Nat) : Nat := 242 + FTS_CYCLES + HC + 48
+def EXS (HS : Nat) : Nat := HMSG_OK_STEPS + FTS_STEPS + HS + 48
+def EXC (HC : Nat) : Nat := HMSG_OK_CYCLES + FTS_CYCLES + HC + 48
 def LB (HS fuel k : Nat) : Nat := TRS * fuel + EXS HS * (REJ_CAP + 1 - k)
 def LBC (HC fuel k : Nat) : Nat := TRC * fuel + EXC HC * (REJ_CAP + 1 - k)
 
@@ -91,11 +91,11 @@ theorem lbc_fuel (HC fuel k : Nat) :
     LBC HC (fuel + 1) k = LBC HC fuel k + TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7 := by
   unfold LBC TRC; ring
 theorem lb_k (HS fuel k : Nat) (hk : k ≤ REJ_CAP) :
-    LB HS fuel k = LB HS fuel (k + 1) + (188 + FTS_STEPS + HS + 48) := by
+    LB HS fuel k = LB HS fuel (k + 1) + (HMSG_OK_STEPS + FTS_STEPS + HS + 48) := by
   unfold LB EXS
   rw [show REJ_CAP + 1 - k = (REJ_CAP + 1 - (k + 1)) + 1 by omega]; ring
 theorem lbc_k (HC fuel k : Nat) (hk : k ≤ REJ_CAP) :
-    LBC HC fuel k = LBC HC fuel (k + 1) + (242 + FTS_CYCLES + HC + 48) := by
+    LBC HC fuel k = LBC HC fuel (k + 1) + (HMSG_OK_CYCLES + FTS_CYCLES + HC + 48) := by
   unfold LBC EXC
   rw [show REJ_CAP + 1 - k = (REJ_CAP + 1 - (k + 1)) + 1 by omega]; ring
 
@@ -209,7 +209,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (HS HC : Nat) (h
     rw [if_pos hacc] at hpcT
     obtain ⟨gd, hd, hskip⟩ := (trialAccept_iff m ans).mp hacc
     simp only [hd, hskip, Bool.false_eq_true, ↓reduceIte]
-    obtain ⟨s1, hstOk, hpc1, hstat1, hmemo1, hdig1, hranks1, hrs1, h2b1, hnR1, hx4_1, hx27_1, hx8_1, hx18_1,
+    obtain ⟨s1, stepsOk, cyclesOk, hstOk, hstepsOk, hcyclesOk, hpc1, hstat1, hmemo1, hdig1, hranks1, hrs1, h2b1, hnR1, hx4_1, hx27_1, hx8_1, hx18_1,
       hx21_1, hx20_1, hmem1⟩ := hmsgOk_spec sk msg (rAt r0 i) i ans m t hpcT hstatT hmemoT hdig hrT hx21T hx19T
     obtain ⟨hgpos, _, _, _⟩ := gd_fields hd
     have hx4' : s1.getReg .x4 = BitVec.ofNat 64 gd.pos.toNat := by rw [hx4_1, hgpos]

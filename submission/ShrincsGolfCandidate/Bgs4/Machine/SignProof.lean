@@ -70,7 +70,7 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     in `NARR`: the halting `ecall` is reached after exactly `FK` steps, and the buffer is `encodeSig` when the wire view
     is `Encodable`. Discharged by `finalGen`. -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x157c#64 →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1570#64 →
     TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SIGN_SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) = BitVec.ofNat 64 (ctrs.getD l.val 0)) →
     (∀ l : Fin D_LAYERS, ctrs.getD l.val 0 < htMaxCtr l.val) →

@@ -7,8 +7,8 @@ import ShrincsGolfCandidate.Bgs4.Machine.VerTree
 import ShrincsGolfCandidate.Bgs4.Machine.VerHtLoop
 import ShrincsGolfCandidate.Bgs4.Machine.BgsVerify
 import ShrincsGolfCandidate.Bgs4.Machine.SigUnpack
-import ShrincsGolfCandidate.Bgs4.Machine.SelDecode
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
+import ShrincsGolfCandidate.Bgs4.Machine.SelGen
 
 /-!
 # RV64IM verification proof for `submission.run .verify` (`S = 2,898 B` transmitted, `C = 579,600`)
@@ -19,17 +19,19 @@ Top-level lockstep simulation (`verify_execSim`) of
 verification requirements derived from it:
 `verify_output`, `verify_compressions`, `verify_calls`, `verify_cycles` (`≤ 579,600 = 2,898 · 200`),
 `verify_compressionLimit` (`≤ 2,368 ≤ 2,377` blocks) and `verify_termination` (`< CYCLE_LIMIT`).
-The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 491,638` cycles.
+The sharper `verify_execSim_tight` / `verify_cycles_tight` give `≤ VERIFY_CYCLES_MAX = 534,019` cycles.
 
-The transmitted signature is `2,898 B`. Word `0` jumps to the loader (`0x21f8`, `loader_spec`), which rebuilds the
+The transmitted signature is `2,898 B`. Word `0` jumps to the loader (`0x21f8`, `loader_spec0`), which rebuilds the
 internal `2,899 B` wire `PublicWire.widen w` in the signature buffer (the hole bits `[1178, 1186)` move to the last
-byte) and enters `init_tables` with `ra = _start + 4`; everything after it is the proof for the internal wire.
+byte) and jumps to the select-table decoder (`0x2268`, `SelGen.gen_spec`). The decoder rebuilds the `D180` select
+table at `SEL_BASE` from the `1,952`-byte token stream loaded at `dataBase` and enters `init_tables` with
+`ra = _start + 4` (`loader_spec`); everything after it is the proof for the internal wire.
 
 `_start` (`VerTree.verifyTopCode`, 329 words) is covered as follows:
 
 | words | code | proof |
 |---|---|---|
-| `0`, loader | `j loader`; the loader ends in `j init_tables` with `ra = _start + 4` | `loader_spec` |
+| `0`, loader, decoder | `j loader`; the loader ends in `j gen`, the decoder in `j init_tables`; `ra = _start + 4` | `loader_spec0`, `SelGen.gen_spec`, `loader_spec` |
 | `1..2` | `init_tables`, `call bgs_build_dp`, `call unpack_sig` | `initTables_spec`, `bgsBuildDp_spec`, `SigUnpack.unpackSig_spec` |
 | `3` | `bnez a0, ver_fail` | `decodeSig sig = none` ↔ `a0 = 1` |
 | `4..26` | `li a0, 12; call read_sig_node`, the `H_msg` block in `HBUF`, `ecall` | `readSigNode_narr` (`NARR[12] = R`), `SimRun.of_hash` on `wireHMsg p.r msg` |
@@ -39,9 +41,10 @@ byte) and enters `init_tables` with `ra = _start + 4`; everything after it is th
 | `316..325` | PK check, `ecall` (accept) | `verify_phase_pk` |
 | `326..328` | `ver_fail` | `verFail_simRun` |
 
-Cycle budget (accept path, worst case): `18 + 221 + 1 + 15,429 + 1 + 42,807 + 1` (loader, tables, unpack)
+Cycle budget (accept path, worst case): `18 + 42,381 + 221 + 1 + 15,429 + 1 + 42,807 + 1` (loader, decoder, tables,
+unpack)
 `+ 1 + 1 + 7 + 20 + 130` (`R`, `H_msg`) `+ 1 + 42 + 1 + 1 + 214` (gate, ranks) `+ 112,254 + 320,478 + 9` (BGS, HT
-with four counter candidates per layer, PK) `+ 1` (halt) `= 491,638 ≤ 579,600`.
+with four counter candidates per layer, PK) `+ 1` (halt) `= 534,019 ≤ 579,600`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.VerifyProof
@@ -241,26 +244,36 @@ private theorem ctrW_eq (l : Nat) : ctrW l = BitVec.ofNat 64 (0x1350 + 8 * (l + 
 
 private theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (sig : Bytes PUB_BYTES) :
     initialState submission .verify (msg, pk, sig) =
-      ((((Riscv.initialMachine.writeBytesAsWords 0xfff470#64 selStreamData).writeBytesAsWords
+      ((((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 SelGen.DB_N) tokData).writeBytesAsWords
           (BitVec.ofNat 64 LAYOUT_MSG) (bytes msg)).writeBytesAsWords
           (BitVec.ofNat 64 LAYOUT_PK) (bytes pk)).writeBytesAsWords
-          (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).setReg .x2 0xfff470#64 := by
+          (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).setReg .x2 (BitVec.ofNat 64 SelGen.DB_N) := by
   unfold initialState submission inputBuffers
   change ((((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase verifyImage)) verifyImage.data).writeBytesAsWords
     (BitVec.ofNat 64 LAYOUT_MSG) (bytes msg)).writeBytesAsWords
     (BitVec.ofNat 64 LAYOUT_PK) (bytes pk)).writeBytesAsWords
     (BitVec.ofNat 64 LAYOUT_SIG) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase verifyImage)) = _
   rw [dataBase_verify, verifyImage_data]
+  rfl
 
-/-- The compressed select stream is loaded at `dataBase verifyImage = 0xfff470`; the inputs sit below it. -/
-private theorem initialState_verify_stream (msg : Message) (pk : PublicKey) (sig : Bytes PUB_BYTES) :
-    SelDecode.StreamAt (initialState submission .verify (msg, pk, sig)) := by
-  rw [initialState_verify_eq]
-  refine SelDecode.StreamAt.setReg ?_ _ _
-  refine SelDecode.StreamAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_SIG, PUB_BYTES])
-  refine SelDecode.StreamAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_PK])
-  refine SelDecode.StreamAt.writeBytesAsWords_below ?_ _ _ (by simp [bytes, LAYOUT_MSG])
-  exact SelDecode.StreamAt.of_writeBytesAsWords _
+/-- The token stream is loaded at `dataBase verifyImage = DB_N`; the inputs sit far below it. -/
+private theorem initialState_verify_tok (msg : Message) (pk : PublicKey) (sig : Bytes PUB_BYTES) :
+    ∀ i < 1952, ((initialState submission .verify (msg, pk, sig)).getByte
+      (BitVec.ofNat 64 (SelGen.DB_N + i))).toNat = SelGen.tokB i := by
+  intro i hi
+  have hAt : (BitVec.ofNat 64 (SelGen.DB_N + i)).toNat = SelGen.DB_N + i :=
+    bv_ofNat_toNat_of_lt (by unfold SelGen.DB_N; omega)
+  rw [initialState_verify_eq, SelGen.byte_setReg,
+    SelGen.getByte_writeBytesAsWords_above _ _ (bytes sig) _ (by
+      simp only [bytes, List.length_map, List.length_range, hAt, BitVec.toNat_ofNat, LAYOUT_SIG, PUB_BYTES,
+        SelGen.DB_N]; omega),
+    SelGen.getByte_writeBytesAsWords_above _ _ (bytes pk) _ (by
+      simp only [bytes, List.length_map, List.length_range, hAt, BitVec.toNat_ofNat, LAYOUT_PK, SelGen.DB_N]
+      omega),
+    SelGen.getByte_writeBytesAsWords_above _ _ (bytes msg) _ (by
+      simp only [bytes, List.length_map, List.length_range, hAt, BitVec.toNat_ofNat, LAYOUT_MSG, SelGen.DB_N]
+      omega)]
+  exact SelGen.tok_of_load _ i hi
 
 private theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) :
     (s.writeBytesAsWords base bs).pc = s.pc := by
@@ -280,6 +293,9 @@ private theorem initialState_verify_pc (msg : Message) (pk : PublicKey) (sig : B
   simp only [MachineState.setReg, pc_writeBytesAsWords]
   rfl
 
+private theorem initialState_verify_sp (msg : Message) (pk : PublicKey) (sig : Bytes PUB_BYTES) :
+    (initialState submission .verify (msg, pk, sig)).getReg .x2 = BitVec.ofNat 64 SelGen.DB_N := by
+  rw [initialState_verify_eq, MachineState.getReg_setReg_eq (by decide)]
 
 /-- Dword `k` of a loaded byte stream is its `k`-th 8-byte chunk (the last one zero-padded). -/
 private theorem getMem_writeBytesAsWords_chunk :
@@ -445,6 +461,9 @@ private theorem vrPresLoader : regFilePreserved [.x1, .x5, .x6, .x7] vrSymLoader
 private theorem vrMemNilEntry : vrSymEntry.res.st.mem = [] := rfl
 private theorem codeAt_loader : CodeAt verifyImage 0x21f8#64 vrBlkLoader :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
+/-- The select-table decoder appended to the verifier (`0x2268`, `verifyCode` words `1178..1196`). -/
+private theorem codeAt_gen_verify : CodeAt verifyImage 0x2268#64 (genCode 0xa74ff06f#32) :=
+  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 private theorem vrIndepPadChk  : allPcIndep vrBlkPadChk  = true := rfl
 private theorem vrIndepRIdx    : allPcIndep vrBlkRIdx    = true := rfl
 private theorem vrIndepHMsg    : allPcIndep vrBlkHMsg    = true := rfl
@@ -466,11 +485,6 @@ private theorem vrMemNilRIdx    : vrSymRIdx.res.st.mem = [] := rfl
 private theorem vrMemNilHMsgChk : vrSymHMsgChk.res.st.mem = [] := rfl
 private theorem vrMemNilPk0     : vrSymPk0.res.st.mem = [] := rfl
 private theorem vrMemNilPk1     : vrSymPk1.res.st.mem = [] := rfl
-
-theorem codeAt_selDec_verify : CodeAt verifyImage 0x2264#64 SelDecode.decBody :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-theorem codeAt_selDecJal_verify : CodeAt verifyImage (0x2264#64 + 176#64) [0xa10ff06f#32] :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 private theorem vrCallDp : ∀ s : MachineState, s.pc = TP 1 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 2)).setPC AutoLayout.VR_PC_bgs_build_dp) :=
@@ -943,20 +957,18 @@ private theorem verify_phase1 (s₀ : MachineState) (msg : Message) (pk : Public
     ============================================================================ -/
 
 /-- Proved worst-case `verify` cycle count (accept path; every reject path is cheaper):
-    `(18 + 221) + (1 + 15,429) + (1 + 42,807) + 1` (loader, tables, `unpack_sig`, `bnez`)
+    `(18 + 42,381 + 221) + (1 + 15,429) + (1 + 42,807) + 1` (loader, select-table decoder, tables, `unpack_sig`,
+    `bnez`)
     `+ 1 + (1 + 7) + 20 + 130` (`R`, `H_msg` block and compression)
     `+ (1 + 42) + 1 + (1 + 214)` (`check_hmsg`, `beqz`, `extract_ranks`)
     `+ 112,254 + (1 + 320,477) + 9` (BGS FTS, HT loop with four counter candidates per layer, PK check)
     `+ 1` (halting `ecall`). -/
-def VERIFY_CYCLES_MAX_TAIL : Nat := 491638
-
-/-- Adds `SelDecode.DEC_CYCLES = 68,857` for the in-place select-table decoder run before `init_tables`. -/
-def VERIFY_CYCLES_MAX : Nat := 560495
+def VERIFY_CYCLES_MAX : Nat := 534019
 
 theorem verify_cycles_max_le : VERIFY_CYCLES_MAX ≤ C_LIMIT := by decide
 
 /-- Master `SimRun` from an abstract state `s₀` at the entry of `init_tables` with `ra = _start + 4` (the state the
-    loader hands over; keeps `initialState` out of the kernel) and the internal wire `sig` in the signature
+    decoder hands over; keeps `initialState` out of the kernel) and the internal wire `sig` in the signature
     buffer. -/
 private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes S_BYTES)
     (s₀ : MachineState)
@@ -969,7 +981,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     (hmsg₀ : ∀ k < 4, s₀.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) :
     SimRun verifyImage s₀ (verifyIdeal (msg, pk, sig))
       139982
-      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 19 ≤ VERIFY_CYCLES_MAX_TAIL) := by
+      (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + (19 + 42381) ≤ VERIFY_CYCLES_MAX) := by
   -- (a) init_tables (209 steps, 221 cycles)
   obtain ⟨s1, hst1, hpc1, hccap1, hpar1, hregs1, hmem1⟩ :=
     initTables_spec codeAt_initTables_verify s₀ hpc₀
@@ -1056,7 +1068,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
     refine (SimRun.steps_then hPre3 (verFail_simRun s3b hpc3b)).conseq (by unfold US_STEPS at hk3; omega) ?_
     rintro t res c ⟨c', ⟨hh, rfl, rfl⟩, _, rfl⟩ _
     refine ⟨hh, ?_⟩
-    simp only [ExecCost.add, VERIFY_CYCLES_MAX_TAIL]; unfold US_CYCLES at hc3; omega
+    simp only [ExecCost.add, VERIFY_CYCLES_MAX]; unfold US_CYCLES at hc3; omega
   | some p =>
     obtain ⟨hk3e, hc3e, ha0, hnarr3, hctr3⟩ := hsome3 p hdec
     have hpc3b : s3b.pc = TP 4 := by
@@ -1073,7 +1085,7 @@ private theorem verify_simRun_aux (msg : Message) (pk : PublicKey) (sig : Bytes 
       (by unfold US_STEPS at hk3; omega) ?_
     rintro t res c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
     refine ⟨hh, ?_⟩
-    simp only [ExecCost.add, VERIFY_CYCLES_MAX_TAIL]; unfold US_CYCLES at hc3; omega
+    simp only [ExecCost.add, VERIFY_CYCLES_MAX]; unfold US_CYCLES at hc3; omega
 
 /-! ============================================================================
     SECTION 10: Entry Adapter, `verify_execSim` & Certificate Theorems
@@ -1094,10 +1106,11 @@ private theorem hole_move_bit (y x : Word) (b : Nat) (hb : b < 64) :
     simp [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight]
 
 /-- The loader as a state transformer (`18` steps: `j loader` and its `17` instructions): it only changes the
-    dwords at `224` and `2976`, and enters `init_tables` with `ra = _start + 4`. -/
+    dwords at `224` and `2976`, and jumps to the select-table decoder (`0x2268`) with `ra = _start + 4` and
+    `t1 = 0`. -/
 private theorem loader_steps (s : MachineState) (hpc : s.pc = 0x1000#64) :
-    ∃ t : MachineState, Steps verifyImage s 18 18 t ∧ t.pc = 0x2264#64 ∧
-      t.getReg .x1 = TP 1 ∧ RegsPreserved [.x1, .x5, .x6, .x7] s t ∧
+    ∃ t : MachineState, Steps verifyImage s 18 18 t ∧ t.pc = 0x2268#64 ∧
+      t.getReg .x1 = TP 1 ∧ t.getReg .x6 = 0#64 ∧ RegsPreserved [.x1, .x5, .x6, .x7] s t ∧
       ∀ a, t.getMem a =
         if a = 2976#64 then s.getMem 2976#64 ||| (((s.getMem 224#64 >>> 26) &&& 255#64) <<< 16)
         else if a = 224#64 then s.getMem 224#64 ^^^ (((s.getMem 224#64 >>> 26) &&& 255#64) <<< 26)
@@ -1115,25 +1128,42 @@ private theorem loader_steps (s : MachineState) (hpc : s.pc = 0x1000#64) :
   set t := vrSymLoader.res.st.toState s1 (vrSymLoader.res.pc.eval s1 + (0x21f8#64 - 0x1000#64)) with htd
   have hsh26 : (26#64 : Word).toNat % 64 = 26 := rfl
   have hsh16 : (16#64 : Word).toNat % 64 = 16 := rfl
-  refine ⟨t, Steps.of_eq (hstE.trans hstL) rfl rfl, ?_, ?_, ?_, ?_⟩
-  · simp only [htd, SymState.toState_pc, vrSymLoader.res, E.eval]; decide
+  refine ⟨t, Steps.of_eq (hstE.trans hstL) rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [htd, SymState.toState_pc, vrSymLoader.res, E.eval] <;> decide
   · simp only [htd, SymState.toState_getReg, vrSymLoader.res, RegFile.get, E.eval]; decide
+  · simp only [htd, SymState.toState_getReg, vrSymLoader.res, RegFile.get, E.eval] <;> decide
   · exact (hregs1.mono (by decide)).trans (SymState.regsPreserved vrPresLoader s1 _) (fun _ h => h) (fun _ h => h)
   · intro a
     simp only [htd, SymState.toState_getMem, vrSymLoader.res, memEval, Addr.eval, E.eval, BinOp.eval, hsh26,
       hsh16, hmem1]
 
-/-- **The loader**: from the contract's initial state on a transmitted signature `w`, `18` steps reach
-    `init_tables` with `ra = _start + 4`, the internal wire `PublicWire.widen w` in the signature buffer (dword
-    bit view) and everything else as loaded. -/
-private theorem loader_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
+/-- The loader patches only the dwords at `224` and `2976`, far below the token stream. -/
+private theorem tok_after_loader {s t : MachineState}
+    (hm : ∀ a : Word, a ≠ 2976#64 → a ≠ 224#64 → t.getMem a = s.getMem a) (i : Nat) (hi : i < 1952) :
+    t.getByte (BitVec.ofNat 64 (SelGen.DB_N + i)) = s.getByte (BitVec.ofNat 64 (SelGen.DB_N + i)) := by
+  have hAt : (BitVec.ofNat 64 (SelGen.DB_N + i)).toNat = SelGen.DB_N + i :=
+    bv_ofNat_toNat_of_lt (by unfold SelGen.DB_N; omega)
+  have hA : SelGen.DB_N ≤ (alignToDword (BitVec.ofNat 64 (SelGen.DB_N + i))).toNat := by
+    rw [alignToDword_toNat, hAt]; unfold SelGen.DB_N; omega
+  unfold MachineState.getByte
+  rw [hm (alignToDword (BitVec.ofNat 64 (SelGen.DB_N + i)))
+    (fun he => by rw [he] at hA; revert hA; unfold SelGen.DB_N; decide)
+    (fun he => by rw [he] at hA; revert hA; unfold SelGen.DB_N; decide)]
+
+/-- **The loader**: from the contract's initial state on a transmitted signature `w`, `18` steps reach the
+    select-table decoder (`0x2268`) with `ra = _start + 4`, `sp` at the token stream, `t1 = 0`, the tokens as
+    loaded, the internal wire `PublicWire.widen w` in the signature buffer (dword bit view) and the key and
+    message as loaded. -/
+private theorem loader_spec0 (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
     ∃ sA : MachineState,
       Steps verifyImage (initialState submission .verify (msg, pk, w)) 18 18 sA ∧
-      sA.pc = 0x2264#64 ∧ sA.getReg .x1 = TP 1 ∧
-      SelDecode.StreamAt sA ∧ SigBitsAt sA (PublicWire.widen w) ∧
+      sA.pc = 0x2268#64 ∧ sA.getReg .x1 = TP 1 ∧ sA.getReg .x2 = BitVec.ofNat 64 SelGen.DB_N ∧
+      sA.getReg .x6 = 0#64 ∧
+      (∀ i < 1952, (sA.getByte (BitVec.ofNat 64 (SelGen.DB_N + i))).toNat = SelGen.tokB i) ∧
+      SigBitsAt sA (PublicWire.widen w) ∧
       (∀ k < 2, sA.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64) ∧
       (∀ k < 4, sA.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) := by
-  obtain ⟨sA, hst, hpcA, hraA, hregsA, hmA⟩ :=
+  obtain ⟨sA, hst, hpcA, hraA, hx6A, hregsA, hmA⟩ :=
     loader_steps (initialState submission .verify (msg, pk, w)) (initialState_verify_pc msg pk w)
   have hfar : ∀ a : Word, a ≠ 2976#64 → a ≠ 224#64 →
       sA.getMem a = (initialState submission .verify (msg, pk, w)).getMem a := fun a h1 h2 => by
@@ -1143,10 +1173,11 @@ private theorem loader_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTE
     fun k hk b hb => initialState_verify_sigBit msg pk w k b hk hb
   have hdw : ∀ k, k ≤ 362 → (sigDw k).toNat = 80 + 8 * k := fun k hk => by
     unfold sigDw; rw [bv_ofNat_toNat_small (by omega)]
-  refine ⟨sA, hst, hpcA, hraA, ?_, ?_, ?_, ?_⟩
-  · refine (initialState_verify_stream msg pk w).of_getMem_eq (fun a ha => hfar a ?_ ?_)
-    · intro he; rw [he] at ha; revert ha; decide
-    · intro he; rw [he] at ha; revert ha; decide
+  refine ⟨sA, hst, hpcA, hraA, ?_, hx6A, ?_, ?_, ?_, ?_⟩
+  · rw [hregsA .x2 (by decide)]; exact initialState_verify_sp msg pk w
+  · intro i hi
+    rw [tok_after_loader hfar i hi]
+    exact initialState_verify_tok msg pk w i hi
   · intro i hi
     have hi' : i < 23192 := by unfold S_BYTES at hi; omega
     have hk : i / 64 ≤ 362 := by omega
@@ -1199,37 +1230,55 @@ private theorem loader_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTE
     rw [hfar _ (by interval_cases k <;> decide) (by interval_cases k <;> decide)]
     exact initialState_verify_msg msg pk w k hk
 
-/-- Entry adapter from `initialState submission .verify` on a transmitted signature: the loader, then the
-    abstract-state master simulation on the widened wire. -/
+/-- **The loader and the select-table decoder**: from the contract's initial state on a transmitted signature
+    `w`, `18 + 42,381` steps reach `init_tables` with `ra = _start + 4`, `sp = SEL_BASE`, the select table in
+    place, the internal wire `PublicWire.widen w` in the signature buffer (dword bit view) and the key and message
+    as loaded. -/
+private theorem loader_spec (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
+    ∃ sA : MachineState,
+      Steps verifyImage (initialState submission .verify (msg, pk, w)) (18 + 42381) (18 + 42381) sA ∧
+      sA.pc = AutoLayout.VR_PC_init_tables ∧ sA.getReg .x1 = TP 1 ∧ sA.getReg .x2 = SP_INIT ∧
+      SelTableAt sA ∧ SigBitsAt sA (PublicWire.widen w) ∧
+      (∀ k < 2, sA.getMem (BitVec.ofNat 64 (LAYOUT_PK + 8 * k)) = pk.extractLsb' (64 * k) 64) ∧
+      (∀ k < 4, sA.getMem (BitVec.ofNat 64 (LAYOUT_MSG + 8 * k)) = msg.extractLsb' (64 * k) 64) := by
+  obtain ⟨sL, hstL, hpcL, hraL, hspL, hx6L, htokL, hsigL, hpkL, hmsgL⟩ := loader_spec0 msg pk w
+  obtain ⟨sA, hstG, hpcA, hspA, hselA, hmemG, hregsG⟩ :=
+    SelGen.gen_spec codeAt_gen_verify rfl (target := AutoLayout.VR_PC_init_tables) (by decide) sL hpcL hspL hx6L
+      htokL
+  have hlow : ∀ a : Word, a.toNat < SEL_LO → sA.getMem a = sL.getMem a := fun a ha =>
+    hmemG a (fun rng hrng => by
+      simp only [List.mem_singleton] at hrng
+      subst hrng
+      exact Or.inl ha)
+  refine ⟨sA, Steps.of_eq (hstL.trans hstG) (by decide) (by decide), hpcA, ?_, hspA, hselA, ?_, ?_, ?_⟩
+  · rw [hregsG .x1 (by decide)]; exact hraL
+  · intro i hi
+    have hi' : i < 23192 := by unfold S_BYTES at hi; omega
+    have hdw : (sigDw (i / 64)).toNat = 80 + 8 * (i / 64) := by
+      unfold sigDw; rw [bv_ofNat_toNat_small (by omega)]
+    rw [hlow _ (by rw [hdw]; unfold SEL_LO; omega)]
+    exact hsigL i hi
+  · intro k hk
+    rw [hlow _ (by interval_cases k <;> decide)]
+    exact hpkL k hk
+  · intro k hk
+    rw [hlow _ (by interval_cases k <;> decide)]
+    exact hmsgL k hk
+
+/-- Entry adapter from `initialState submission .verify` on a transmitted signature: the loader and the
+    select-table decoder, then the abstract-state master simulation on the widened wire. -/
 private theorem verify_simRun (msg : Message) (pk : PublicKey) (w : Bytes PUB_BYTES) :
     SimRun verifyImage (initialState submission .verify (msg, pk, w))
-      (verifyIdeal (msg, pk, PublicWire.widen w)) 210000
+      (verifyIdeal (msg, pk, PublicWire.widen w)) (140000 + 42381)
       (fun t idealOut cost => HaltOut t idealOut ∧ cost.cycles + 1 ≤ VERIFY_CYCLES_MAX) := by
-  obtain ⟨sA, hst, hpcA, hraA, hstrA, hsigA, hpkA, hmsgA⟩ := loader_spec msg pk w
-  obtain ⟨s₀, hstD, hpcD, hx2D, hselD, hregsD, hmemD⟩ := SelDecode.decoder_spec codeAt_selDec_verify
-    codeAt_selDecJal_verify rfl sA hpcA hstrA
-  have hlow : ∀ a : Word, a.toNat < 0xffd630 → s₀.getMem a = sA.getMem a := fun a ha =>
-    hmemD a (fun r hr => by simp at hr; subst hr; left; unfold SelDecode.SL; omega)
-  have haux := verify_simRun_aux msg pk (PublicWire.widen w) s₀ (by rw [hpcD]; rfl)
-    (by rw [hregsD .x1 (by decide), hraA]) hx2D hselD
-    (fun i hi => by
-      have hi' : i < 23192 := by unfold S_BYTES at hi; omega
-      rw [hlow _ (by unfold sigDw; rw [bv_ofNat_toNat_small (by omega)]; omega)]
-      exact hsigA i hi)
-    (fun k hk => by
-      rw [hlow _ (by rw [bv_ofNat_toNat_small (by unfold LAYOUT_PK; omega)]; unfold LAYOUT_PK; omega)]
-      exact hpkA k hk)
-    (fun k hk => by
-      rw [hlow _ (by rw [bv_ofNat_toNat_small (by unfold LAYOUT_MSG; omega)]; unfold LAYOUT_MSG; omega)]
-      exact hmsgA k hk)
-  refine (SimRun.steps_then (hst.trans hstD) haux).conseq
-    (by unfold SelDecode.DEC_CYCLES SelDecode.LOOP_CYCLES; omega) ?_
-  rintro t res c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
-  refine ⟨hh, ?_⟩
-  simp only [ExecCost.add]
-  unfold VERIFY_CYCLES_MAX_TAIL at hcy; unfold VERIFY_CYCLES_MAX SelDecode.DEC_CYCLES SelDecode.LOOP_CYCLES; omega
+  obtain ⟨sA, hst, hpcA, hraA, hspA, hselA, hsigA, hpkA, hmsgA⟩ := loader_spec msg pk w
+  refine (SimRun.steps_then hst
+    (verify_simRun_aux msg pk (PublicWire.widen w) sA hpcA hraA hspA hselA hsigA hpkA hmsgA)).conseq
+    (by decide) ?_
+  rintro t o c ⟨c', ⟨hh, hcy⟩, _, rfl⟩ _
+  exact ⟨hh, by simp only [ExecCost.add]; omega⟩
 
-/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 560,495`. -/
+/-- Lockstep simulation with the proved worst-case cycle count `VERIFY_CYCLES_MAX = 534,019`. -/
 theorem verify_execSim_tight (input : Input submission.sizes .verify) :
     ExecSim (fun e idealOut blks _calls =>
       (if e.exit = .success then some () else none) = idealOut ∧
@@ -1238,7 +1287,7 @@ theorem verify_execSim_tight (input : Input submission.sizes .verify) :
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify input))
       (PublicScheme.publicProgram .verify input) := by
   rcases input with ⟨msg, pk, w⟩
-  refine (verify_simRun msg pk w).halt (by decide : 210000 + 1 ≤ CYCLE_LIMIT) ?_
+  refine (verify_simRun msg pk w).halt (by decide : 140000 + 42381 + 1 ≤ CYCLE_LIMIT) ?_
   intro t idealOut c ⟨⟨hf, hx5, hout⟩, hcy⟩ _
   refine ⟨hf, hx5, ?_, rfl, hcy⟩
   by_cases h0 : t.getReg .x10 = 0#64

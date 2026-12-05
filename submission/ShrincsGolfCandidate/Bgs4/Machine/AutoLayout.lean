@@ -22,7 +22,7 @@ open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.Bgs4.Machine.Images Shri
 
 /-! ## `keygen`: 363 words (1452 B) -/
 
-def KG_WORDS : Nat := 363
+def KG_WORDS : Nat := 362
 set_option maxRecDepth 100000 in
 theorem KG_WORDS_eq : keygenCode.length = KG_WORDS := by decide
 
@@ -54,7 +54,7 @@ def KG_PC_hbt_mh_go : BitVec 64 := 0x146c#64
 def KG_PC_hbt_next_leaf : BitVec 64 := 0x14e4#64
 def KG_PC_hbt_tree_done : BitVec 64 := 0x14ec#64
 def KG_PC_hbt_pad_leaf : BitVec 64 := 0x1508#64
-def KG_PC_hpl_zero : BitVec 64 := 0x1598#64
+def KG_PC_hpl_zero : BitVec 64 := 0x1594#64
 
 def KG_IDX_start : Nat := 0
 def KG_LEN_start : Nat := 20
@@ -103,8 +103,8 @@ theorem codeAt_KG_ht_build_tree : CodeAt keygenImage KG_PC_ht_build_tree KG_CODE
       from rfl) ▸ List.take_prefix _ _⟩
 
 def KG_IDX_hbt_pad_leaf : Nat := 322
-def KG_LEN_hbt_pad_leaf : Nat := 41
-def KG_CODE_hbt_pad_leaf : List (BitVec 32) := (keygenCode.drop 322).take 41
+def KG_LEN_hbt_pad_leaf : Nat := 40
+def KG_CODE_hbt_pad_leaf : List (BitVec 32) := (keygenCode.drop 322).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_KG_hbt_pad_leaf : CodeAt keygenImage KG_PC_hbt_pad_leaf KG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
@@ -189,12 +189,12 @@ def KG_BB_ht_build_tree_57 : Nat × Nat := (312, 1)  -- j @ +230
 def KG_BB_ht_build_tree_58 : Nat × Nat := (313, 2)  -- branch-terminated @ +231
 def KG_BB_ht_build_tree_59 : Nat × Nat := (315, 6)  -- straight @ +233
 def KG_BB_ht_build_tree_60 : Nat × Nat := (321, 1)  -- ret @ +239
-def KG_BB_hbt_pad_leaf_0 : Nat × Nat := (322, 21)  -- straight @ +0
-def KG_BB_hbt_pad_leaf_1 : Nat × Nat := (343, 1)  -- ecall @ +21
-def KG_BB_hbt_pad_leaf_2 : Nat × Nat := (344, 14)  -- straight @ +22
-def KG_BB_hbt_pad_leaf_3 : Nat × Nat := (358, 3)  -- branch-terminated @ +36
-def KG_BB_hbt_pad_leaf_4 : Nat × Nat := (361, 1)  -- straight @ +39
-def KG_BB_hbt_pad_leaf_5 : Nat × Nat := (362, 1)  -- j @ +40
+def KG_BB_hbt_pad_leaf_0 : Nat × Nat := (322, 20)  -- straight @ +0
+def KG_BB_hbt_pad_leaf_1 : Nat × Nat := (342, 1)  -- ecall @ +21
+def KG_BB_hbt_pad_leaf_2 : Nat × Nat := (343, 14)  -- straight @ +22
+def KG_BB_hbt_pad_leaf_3 : Nat × Nat := (357, 3)  -- branch-terminated @ +36
+def KG_BB_hbt_pad_leaf_4 : Nat × Nat := (360, 1)  -- straight @ +39
+def KG_BB_hbt_pad_leaf_5 : Nat × Nat := (361, 1)  -- j @ +40
 
 def KG_CALL_start_ht_build_tree : Nat := 11
 def KG_CALLPC_start_ht_build_tree : BitVec 64 := 0x102c#64
@@ -245,7 +245,7 @@ theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
 /-! ## `sign`: 1537 words (6148 B) -/
 
-def SG_WORDS : Nat := 1537
+def SG_WORDS : Nat := 1549
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 
@@ -358,7 +358,7 @@ def SG_PC_mr_done : BitVec 64 := 0x273c#64
 def SG_PC_rej_cap : BitVec 64 := 0x2740#64
 def SG_PC_rc_inc : BitVec 64 := 0x2754#64
 def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2760#64
-def SG_PC_hpl_zero : BitVec 64 := 0x27f0#64
+def SG_PC_hpl_zero : BitVec 64 := 0x27ec#64
 
 def SG_IDX_start : Nat := 0
 def SG_LEN_start : Nat := 293
@@ -524,8 +524,8 @@ theorem codeAt_SG_memo_hmsg : CodeAt signImage SG_PC_memo_hmsg SG_CODE_memo_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
 def SG_IDX_hbt_pad_leaf : Nat := 1496
-def SG_LEN_hbt_pad_leaf : Nat := 41
-def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1496).take 41
+def SG_LEN_hbt_pad_leaf : Nat := 40
+def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1496).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_hbt_pad_leaf : CodeAt signImage SG_PC_hbt_pad_leaf SG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
@@ -829,12 +829,12 @@ def SG_BB_memo_hmsg_13 : Nat × Nat := (1488, 4)  -- branch-terminated @ +41
 def SG_BB_memo_hmsg_14 : Nat × Nat := (1492, 1)  -- j @ +45
 def SG_BB_memo_hmsg_15 : Nat × Nat := (1493, 2)  -- straight @ +46
 def SG_BB_memo_hmsg_16 : Nat × Nat := (1495, 1)  -- j @ +48
-def SG_BB_hbt_pad_leaf_0 : Nat × Nat := (1496, 21)  -- straight @ +0
-def SG_BB_hbt_pad_leaf_1 : Nat × Nat := (1517, 1)  -- ecall @ +21
-def SG_BB_hbt_pad_leaf_2 : Nat × Nat := (1518, 14)  -- straight @ +22
-def SG_BB_hbt_pad_leaf_3 : Nat × Nat := (1532, 3)  -- branch-terminated @ +36
-def SG_BB_hbt_pad_leaf_4 : Nat × Nat := (1535, 1)  -- straight @ +39
-def SG_BB_hbt_pad_leaf_5 : Nat × Nat := (1536, 1)  -- j @ +40
+def SG_BB_hbt_pad_leaf_0 : Nat × Nat := (1496, 20)  -- straight @ +0
+def SG_BB_hbt_pad_leaf_1 : Nat × Nat := (1516, 1)  -- ecall @ +21
+def SG_BB_hbt_pad_leaf_2 : Nat × Nat := (1517, 14)  -- straight @ +22
+def SG_BB_hbt_pad_leaf_3 : Nat × Nat := (1531, 3)  -- branch-terminated @ +36
+def SG_BB_hbt_pad_leaf_4 : Nat × Nat := (1534, 1)  -- straight @ +39
+def SG_BB_hbt_pad_leaf_5 : Nat × Nat := (1535, 1)  -- j @ +40
 
 def SG_CALL_start_init_tables : Nat := 0
 def SG_CALLPC_start_init_tables : BitVec 64 := 0x1000#64
@@ -1022,7 +1022,7 @@ theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
 /-! ## `verify`: 1150 words (4600 B) -/
 
-def VR_WORDS : Nat := 1150
+def VR_WORDS : Nat := 1178
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 

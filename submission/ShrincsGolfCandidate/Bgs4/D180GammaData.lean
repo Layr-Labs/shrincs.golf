@@ -11,12 +11,12 @@ def d180GammaPacked : Nat := 0x00000000000a69c48c0124993cc13200927df792e3ddf7afe
 
 def gammaByte (i : Nat) : Byte := BitVec.ofNat 8 (d180GammaPacked >>> (8 * i))
 
-def d180GammaData : List Byte := (List.range 2208).map gammaByte
+def d180GammaData : List Byte := (List.range 2195).map gammaByte
 
-theorem d180GammaData_length : d180GammaData.length = 2208 := by
+theorem d180GammaData_length : d180GammaData.length = 2195 := by
   simp [d180GammaData]
 
-theorem gammaByte_eq (i : Nat) (hi : i < 2208) : gammaByte i = d180GammaData.getD i 0#8 := by
+theorem gammaByte_eq (i : Nat) (hi : i < 2195) : gammaByte i = d180GammaData.getD i 0#8 := by
   simp [d180GammaData, List.getD_eq_getElem?_getD, hi]
 
 end ShrincsGolfCandidate.Bgs4

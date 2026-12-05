@@ -59,7 +59,7 @@ private theorem Run.setPC {clob : List Reg} {image : Image} {s : MachineState} {
     (h : Steps image s 1 1 (s.setPC p)) : Run clob image s (s.setPC p) 1 :=
   ⟨h, setPC_regsPreserved clob _ _, fun _ => rfl⟩
 
-private theorem tableAccess (i w : Nat) (hi : i < 2208) (hw : i + w ≤ 2208)
+private theorem tableAccess (i w : Nat) (hi : i < 2195) (hw : i + w ≤ 2195)
     (hal : (SEL_LO + i) % w = 0) : accessValid (SEL_BASE + BitVec.ofNat 64 i) w = true := by
   apply accessValid_of_nat
   · rw [sel_addr_toNat i hi]
@@ -67,7 +67,7 @@ private theorem tableAccess (i w : Nat) (hi : i < 2208) (hw : i + w ≤ 2208)
     omega
   · rwa [sel_addr_toNat i hi]
 
-private theorem tableByte {s : MachineState} (h : SelTableAt s) (i : Nat) (hi : i < 2208) :
+private theorem tableByte {s : MachineState} (h : SelTableAt s) (i : Nat) (hi : i < 2195) :
     s.getByte (SEL_BASE + BitVec.ofNat 64 i) = gammaByte i :=
   (h i hi).trans (gammaByte_eq i hi).symm
 
@@ -147,7 +147,7 @@ private theorem bitStep {image : Image} {base p a r : Word} {s : MachineState}
   have fetch1 : fetch image s1 = some (.base (.LBU .x12 .x12 672#12)) := by
     rw [bodyFetch code 9 (by decide) _ (by rfl) s1 pc1]
     rfl
-  have hi : 672 + p.toNat / 8 < 2208 := by omega
+  have hi : 672 + p.toNat / 8 < 2195 := by omega
   have st2 := Steps.of_lbu fetch1 (by rw [addr1]; exact tableAccess _ 1 hi (by omega) (by omega))
   set s2 := (s1.setReg .x12 ((s1.getByte (s1.getReg .x12 + signExtend12 672#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
   have run2 : Run BitClob image s s2 3 := run1.trans (Run.setReg st2 (by decide))
@@ -372,7 +372,7 @@ theorem getHalfword_toNat_bytes (s : MachineState) (a : Word) (ha : a.toNat % 2 
   omega
 
 private theorem tableHalfword {s : MachineState} (tab : SelTableAt s) (i : Nat)
-    (hi : i + 2 ≤ 2208) (hal : i % 2 = 0) :
+    (hi : i + 2 ≤ 2195) (hal : i % 2 = 0) :
     s.getHalfword (SEL_BASE + BitVec.ofNat 64 i) = gammaHalfword i := by
   apply BitVec.eq_of_toNat_eq
   rw [getHalfword_toNat_bytes s _ (by rw [sel_addr_toNat _ (by omega)]; unfold SEL_LO; omega)]

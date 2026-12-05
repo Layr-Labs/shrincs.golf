@@ -595,15 +595,15 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 8000 in
 theorem image_sizes :
     keygenImage.byteSize = 1452 ∧
-    signImage.byteSize = 11080 ∧
-    verifyImage.byteSize = 8756 := by
+    signImage.byteSize = 11067 ∧
+    verifyImage.byteSize = 8743 := by
   refine ⟨rfl, ?_, ?_⟩ <;> decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize +
     (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 21288 := by
+    (submission.image .verify).byteSize = 21262 := by
   decide +kernel
 
 set_option maxRecDepth 8000 in

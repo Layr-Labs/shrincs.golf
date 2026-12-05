@@ -313,7 +313,7 @@ private theorem initialState_verify_wotsZero (msg : Message) (pk : PublicKey) (s
       · rw [getMem_writeBytesAsWords_ne]
         · rfl
         · intro j hj heq
-          have hlen : d180GammaData.length = 2208 := d180GammaData_length
+          have hlen : d180GammaData.length = 2195 := d180GammaData_length
           rw [hlen] at hj
           have h1 := congrArg BitVec.toNat heq
           rw [sel_addr_toNat (8 * j) (by omega), SEL_LO] at h1

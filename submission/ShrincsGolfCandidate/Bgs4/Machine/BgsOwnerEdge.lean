@@ -638,7 +638,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1c74 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1c4c from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc

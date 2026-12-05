@@ -42,14 +42,14 @@ set_option linter.unusedSimpArgs false
 /-- `_start` words `141..213` of `signImage` (`0x1234..0x1358`). -/
 def uCode : List (BitVec 32) := [
   0x00000413#32, 0x00800493#32, 0x000b0993#32, 0x0019c293#32, 0x00529293#32, 0x005902b3#32,
-  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08d40513#32, 0x1e1000ef#32, 0x00200293#32,
+  0x0002b703#32, 0x0082b783#32, 0x0102b803#32, 0x08d40513#32, 0x1b9000ef#32, 0x00200293#32,
   0x0a540e63#32, 0x0014d493#32, 0x00000193#32, 0x00619293#32, 0x005902b3#32, 0x0002b383#32,
   0x0082be03#32, 0x0102be83#32, 0x0202bf03#32, 0x0282bf83#32, 0x0302b683#32, 0x00001337#32,
   0x60000513#32, 0x01019593#32, 0x00b56533#32, 0x01c41593#32, 0x00b56533#32, 0x028e9e93#32,
   0x01d56533#32, 0x02969693#32, 0x00d56533#32, 0x00a33023#32, 0x00433423#32, 0x00733823#32,
   0x01c33c23#32, 0x03e33023#32, 0x03f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32,
   0x00001537#32, 0x04000593#32, 0x00001637#32, 0x20060613#32, 0x00000073#32, 0x03800513#32,
-  0x10d000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
+  0x0e5000ef#32, 0x00519293#32, 0x005902b3#32, 0x00e2b023#32, 0x00f2b423#32, 0x0102b823#32,
   0x00118193#32, 0xf691c0e3#32, 0x0019d993#32, 0x00140413#32, 0xf25ff06f#32, 0x00003337#32,
   0xa4030313#32, 0x00093383#32, 0x00733023#32, 0x00893383#32, 0x00733423#32, 0x01093383#32,
   0x00733823#32, 0x02093383#32, 0x02733023#32, 0x02893383#32, 0x02733423#32, 0x03093383#32,
@@ -150,11 +150,11 @@ theorem uEcall : uCode[46]? = some 0x00000073#32 := rfl
 theorem uCallWSN : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 10) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 11))).setPC
       AutoLayout.SG_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_u 10 0x1e1000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 10 0x1b9000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 theorem uCallRed : ∀ s, s.pc = U0 + BitVec.ofNat 64 (4 * 48) →
     Steps signImage s 1 1 ((s.setReg .x1 (U0 + BitVec.ofNat 64 (4 * 49))).setPC AutoLayout.SG_PC_hout_red) :=
-  Steps.of_jal_ra_code codeAt_u 48 0x10d000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_u 48 0x0e5000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### 2. Array / wire helpers -/
 

@@ -809,11 +809,11 @@ theorem codeAt_bgsExtractRanks_verify :
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x29f4#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_sign : CodeAt signImage 0x29cc#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x225c#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2234#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -1743,7 +1743,7 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`1,732` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
+`initialState` loads `d180GammaData` (`1,744` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
 `dataBase = SEL_BASE = 0xfff930` with `writeBytesAsWords`; no image stores into `[0xfff930, 2^24)` (the
 stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
 `SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
@@ -1755,11 +1755,11 @@ def SEL_LO : Nat := 0xfff930
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `1,732`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `1,744`-byte D180 select table is intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 1732, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ i < 1744, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 1732) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 1744) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
@@ -3152,20 +3152,20 @@ def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 8 + l else ob + ci -
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 845).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 835).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x21c4#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x219c#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d34#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d0c#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x21c4#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1d34#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
+theorem chainIdx_pc_sign : (0x219c#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1d0c#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_ci_done := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3

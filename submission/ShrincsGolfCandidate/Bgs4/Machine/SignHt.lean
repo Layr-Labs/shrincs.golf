@@ -121,7 +121,7 @@ theorem tcPost : CodeAt signImage 0x14a4#64 (hb 297 4) := CodeAt.of_take (by dec
 theorem pc_htLoop : AutoLayout.SG_PC_sign_ht_loop = 0x135c#64 := rfl
 theorem pc_hwLoop : AutoLayout.SG_PC_sign_hwots_loop = 0x1424#64 := rfl
 theorem pc_hwOk : AutoLayout.SG_PC_sign_hwots_ok = 0x1468#64 := rfl
-theorem pc_memoReject : AutoLayout.SG_PC_memo_reject = 0x2744#64 := rfl
+theorem pc_memoReject : AutoLayout.SG_PC_memo_reject = 0x271c#64 := rfl
 
 /-! ### 2. Helpers -/
 
@@ -555,7 +555,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l tree leaf targetCarry : Nat
           c.cycles ≤ (17 + DW_MAX_CYCLES + ORACLE_QUERY_RISCV_CYCLES) * fuel ∧
           RegsPreserved hwClob s t ∧ MemEqOutside hwMem s t ∧
           match res with
-          | none => t.pc = 0x2744#64
+          | none => t.pc = 0x271c#64
           | some (ctrL, v) => ctrL < htMaxCtr l ∧ t.pc = 0x1468#64 ∧ t.getReg .x8 = BitVec.ofNat 64 ctrL ∧
               t.getReg .x11 = BitVec.ofNat 64 (step1Idx l v) ∧ wotsValid l v ∧
               ∀ i < htL l, (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i)).toNat = wotsNat v i) := by
@@ -574,7 +574,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l tree leaf targetCarry : Nat
         c.cycles ≤ 3 + (17 + DW_MAX_CYCLES + ORACLE_QUERY_RISCV_CYCLES) * fuel' ∧
         RegsPreserved hwClob s t ∧ MemEqOutside hwMem s t ∧
         match res with
-        | none => t.pc = 0x2744#64
+        | none => t.pc = 0x271c#64
         | some (ctrL, v) => ctrL < htMaxCtr l ∧ t.pc = 0x1468#64 ∧ t.getReg .x8 = BitVec.ofNat 64 ctrL ∧
             t.getReg .x11 = BitVec.ofNat 64 (step1Idx l v) ∧ wotsValid l v ∧
             ∀ i < htL l, (t.getByte (ADDR_DIGITS + BitVec.ofNat 64 i)).toNat = wotsNat v i)
@@ -612,7 +612,7 @@ theorem hwSearch (sk : SecretKey) (msg : Message) (l tree leaf targetCarry : Nat
             decide
           have hstJ := symRun_reloc tSymJ tIndepJ tcJ t1 hpc1 trivial
           set t2 := tSymJ.res.st.toState t1 (tSymJ.res.pc.eval t1 + (0x1464#64 - 0x1000#64))
-          have hpc2 : t2.pc = 0x2744#64 := by simp only [t2, SymState.toState_pc, tSymJ.res, E.eval]; decide
+          have hpc2 : t2.pc = 0x271c#64 := by simp only [t2, SymState.toState_pc, tSymJ.res, E.eval]; decide
           refine (SimRun.of_steps_val none (hst1.trans hstJ)).conseq (by simp [tSymNx.res, tSymJ.res]) ?_
           rintro u res c ⟨rfl, rfl, rfl⟩ _
           refine ⟨by simp [tSymNx.res, tSymJ.res], by simp [tSymNx.res, tSymJ.res],
@@ -1142,7 +1142,7 @@ theorem htLayer (sk : SecretKey) (msg : Message) (pos l remPos : Nat) (cur : Nod
       (fun t o c => c.steps ≤ LAYER_STEPS l ∧ c.cycles ≤ LAYER_CYCLES l ∧
         RegsPreserved htClob s t ∧ MemEqOutside (layerMem l) s t ∧
         match o with
-        | none => t.pc = 0x2744#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
+        | none => t.pc = 0x271c#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
         | some (ctr, v, r) => LayerOk l remPos ctr v r t) := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hpow⟩ := ht_cfg l hl
   have hrp37 : remPos < 2 ^ 37 := by
@@ -1160,7 +1160,7 @@ theorem htLayer (sk : SecretKey) (msg : Message) (pos l remPos : Nat) (cur : Nod
         (19 + BuildTree.htBuildTreeMaxCycles (htHeight l)) ∧
       RegsPreserved htClob s t ∧ MemEqOutside (layerMem l) s t ∧
       match o with
-      | none => t.pc = 0x2744#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
+      | none => t.pc = 0x271c#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
       | some (ctr, v, r) => LayerOk l remPos ctr v r t)
     (fun u1 sibAns c0 hP0 _ => ?_)).conseq (by unfold LAYER_STEPS; omega) ?_
   · obtain ⟨_, _, hpc1, hregs1, hmem1, h1x8, h1x9, h1x18, h1x19, h1x20, h1x21, h1x22, h1x26, h1x27, htail1⟩ := hP0
@@ -1178,7 +1178,7 @@ theorem htLayer (sk : SecretKey) (msg : Message) (pos l remPos : Nat) (cur : Nod
         c.cycles ≤ 19 + BuildTree.htBuildTreeMaxCycles (htHeight l) ∧
         RegsPreserved htClob s t ∧ MemEqOutside (layerMem l) s t ∧
         match o with
-        | none => t.pc = 0x2744#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
+        | none => t.pc = 0x271c#64 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧ t.getReg .x4 = BitVec.ofNat 64 remPos
         | some (ctr, v, r) => LayerOk l remPos ctr v r t)
       (fun t found c₁ hP _ => ?_)).conseq (by omega) ?_
     · obtain ⟨_, _, hregsT, hmemT, hmT⟩ := hP

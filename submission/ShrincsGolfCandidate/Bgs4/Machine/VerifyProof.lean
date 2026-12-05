@@ -393,11 +393,11 @@ private theorem vrCallDp : ∀ s : MachineState, s.pc = TP 1 →
 
 private theorem vrCallUs : ∀ s : MachineState, s.pc = TP 2 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 3)).setPC AutoLayout.VR_PC_unpack_sig) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 2 0x7d9000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 2 0x7b1000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallRsn : ∀ s : MachineState, s.pc = TP 5 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 6)).setPC AutoLayout.VR_PC_read_sig_node) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 5 0x4e9000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 5 0x4c1000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallChk : ∀ s : MachineState, s.pc = TP 27 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 28)).setPC AutoLayout.VR_PC_bgs_check_hmsg) :=
@@ -405,7 +405,7 @@ private theorem vrCallChk : ∀ s : MachineState, s.pc = TP 27 →
 
 private theorem vrCallEr : ∀ s : MachineState, s.pc = TP 29 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 30)).setPC AutoLayout.VR_PC_bgs_extract_ranks) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 29 0x139000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 29 0x111000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem ver_fail_eq : AutoLayout.VR_PC_ver_fail = TP 343 := by decide
 
@@ -669,7 +669,7 @@ private theorem verify_phase2 (s₀ : MachineState) (pk : PublicKey)
     have hsp8 : s8.getReg .x2 = SEL_BASE :=
       (jal_getReg s7 _ _ .x2 (by decide)).trans ((hregs7 .x2 (by decide)).trans hspC1)
     obtain ⟨s9, lookup, hst9, hlookup, hpc9, hranks9, hregs9, hmem9⟩ :=
-      bgsExtractRanks_spec (gammaBase := 0x2254#64) (call := 0x7e4002ef#32) (off := 0x7e4#21)
+      bgsExtractRanks_spec (gammaBase := 0x222c#64) (call := 0x7e4002ef#32) (off := 0x7e4#21)
         codeAt_bgsExtractRanks_verify rfl rfl codeAt_gammaSelect_verify mAns s8 (jal_pc s7 _ _)
         (by rw [hmem8]; exact hd2) (by rw [hmem8]; exact hd3) hsel8 hsp8
     have hra8 : s8.getReg .x1 = TP 30 := jal_ra s7 _ _

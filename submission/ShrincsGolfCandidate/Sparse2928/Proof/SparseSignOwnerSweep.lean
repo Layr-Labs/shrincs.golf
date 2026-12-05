@@ -15,14 +15,14 @@ private theorem lane_safe (j:Fin 16) (q:Fin 3):SignOwnerLeaf.protect (SignLeafSt
 
 structure Pre (s:MachineState) (sk:SecretKey) (slot:Fin 180) (r:Fin 11) (edge:Fin 16) (d:Fin 5)
     (cap dg:Fin 12) (owner:Nat) (two:Bool) (addr:Word) (old:Nat→Node129):Prop where
-  input (u:MachineState) (j:Fin 16) (jok:j.val<2^d.val) (pc:u.pc=0x1a24) (ind:u.getReg .x23=W j.val) (fr:Frame s u slot):
+  input (u:MachineState) (j:Fin 16) (jok:j.val<2^d.val) (pc:u.pc=0x1a10) (ind:u.getReg .x23=W j.val) (fr:Frame s u slot):
     SignOwnerLeaf.Input u sk slot r.val j.val edge.val d.val cap.val dg.val owner two addr (old j.val)
 
 def values (ans:Tape) (off:Nat) (s:MachineState) (sk:SecretKey) (r:Fin 11) (edge:Fin 16) (d:Fin 5)
     (cap dg:Fin 12) (two:Bool) (addr:Word) (old:Nat→Node129) (i:Nat):Node129×Option Node129:=
   SignOwnerLeaf.model ans (off+(cap.val+2)*i) sk r.val i edge.val d.val cap.val dg.val two addr (s.getReg .x18) (s.getReg .x19) (old i)
 structure After (s t:MachineState) (slot:Fin 180) (d j:Nat) (f:Nat→Node129×Option Node129):Prop where
-  pc:t.pc=if j<2^d then 0x1a24 else 0x1cd0
+  pc:t.pc=if j<2^d then 0x1a10 else 0x1cb8
   ix:t.getReg .x23=W j
   table (k:Nat):k<j→SignGuardParents.atNode t k (f k).1
   selected (q:Fin 3):t.getMem (lane slot q)=match SignGuardNodes.opening (fun i=>(f i).2) j with | none=>s.getMem (lane slot q) | some v=>which v q
@@ -30,7 +30,7 @@ structure After (s t:MachineState) (slot:Fin 180) (d j:Nat) (f:Nat→Node129×Op
 
 theorem sweep (ans:Tape) (off:Nat) (s:MachineState) (sk:SecretKey) (slot:Fin 180) (r:Fin 11) (edge:Fin 16) (d:Fin 5)
     (cap dg:Fin 12) (owner:Nat) (two:Bool) (addr:Word) (old:Nat→Node129) (ok:dg.val≤cap.val)
-    (pc:s.pc=0x1a24) (zero:s.getReg .x23=0) (pre:Pre s sk slot r edge d cap dg owner two addr old) (j:Nat) (bound:j≤2^d.val):
+    (pc:s.pc=0x1a10) (zero:s.getReg .x23=0) (pre:Pre s sk slot r edge d cap dg owner two addr old) (j:Nat) (bound:j≤2^d.val):
     let f:=values ans off s sk r edge d cap dg two addr old
     ∃ t k c,Trace Images.signImage ans off s k c ((cap.val+2)*j) ((cap.val+2)*j) t ∧
       k≤(288+28*cap.val)*j ∧ c≤(548+157*cap.val)*j ∧ After s t slot d.val j f:=by
@@ -43,7 +43,7 @@ theorem sweep (ans:Tape) (off:Nat) (s:MachineState) (sk:SecretKey) (slot:Fin 180
     obtain ⟨u,k,c,prior,bk,bc,done⟩:=ih (by omega)
     have small:2^d.val≤16:= (by decide +kernel:∀ d:Fin 5,2^d.val≤16) d
     let ix:Fin 16:=⟨j,by omega⟩
-    have here:u.pc=0x1a24:=done.pc.trans (if_pos (by omega))
+    have here:u.pc=0x1a10:=done.pc.trans (if_pos (by omega))
     have input:=pre.input u ix (by change j<2^d.val;omega) here done.ix done.frame
     obtain ⟨t,kk,cc,trace,bk2,bc2,endv⟩:=SignOwnerLeaf.run ans (off+(cap.val+2)*j) u sk slot r ix edge d cap dg owner two addr (old j) ok input
     rw [done.frame.regs .x18 (by decide),done.frame.regs .x19 (by decide)] at endv

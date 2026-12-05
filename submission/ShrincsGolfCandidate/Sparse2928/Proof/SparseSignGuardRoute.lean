@@ -7,7 +7,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests SignGu
 set_option maxRecDepth 16000
 set_option maxHeartbeats 600000
 def layout:=pin (pin SymState.init .x2 sp) .x1 0xffe178
-shrincs_block prep:=pathRun {} Images.signImage 0x1d84 18 0x1d28 layout
+shrincs_block prep:=pathRun {} Images.signImage 0x1d6c 18 0x1d10 layout
 def index (r:Fin 11) (l:Fin 4):Fin 180:=⟨VerifyForestRows.baseSlot r.val+l.val,by revert r l;decide +kernel⟩
 def upper (r:Fin 11):Nat:=VerifyForestRows.depth r.val-1
 def shifted (r:Fin 11) (l:Fin 4) (edge:Fin 16):Fin 16:=
@@ -27,7 +27,7 @@ private theorem slotAt (r:Fin 11) (l:Fin 4):
     ((v >>> (27:Nat))-(v >>> (29:Nat)))+0xffe178=lane (index r l) 0:=by revert r l;decide +kernel
 
 structure Setup (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digit:Fin 12) (addr own selected:Word):Prop where
-  pc:s.pc=0x1d28
+  pc:s.pc=0x1d10
   stack:s.getReg .x2=sp
   baseSig:s.getReg .x1=0xffe178
   buf:s.getReg .x22=0xffdc98
@@ -49,7 +49,7 @@ structure Setup (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digit:Fin
 def keep (r:Reg):Bool:= !([Reg.x6,.x7,.x10,.x11,.x17,.x28,.x29].contains r)
 theorem run (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digit:Fin 12) (addr own selected:Word)
     (valid:l.val≤upper row) (h:Setup s row l edge digit addr own selected):
-    ∃ t,Steps Images.signImage s 18 18 t ∧ t.pc=0x1d84 ∧ t.getReg .x17=0 ∧ t.mem=s.mem ∧
+    ∃ t,Steps Images.signImage s 18 18 t ∧ t.pc=0x1d6c ∧ t.getReg .x17=0 ∧ t.mem=s.mem ∧
       (∀ r:Reg,keep r=true→t.getReg r=s.getReg r) ∧ SignGuardNodes.Config t (index row l) row (shifted row l edge) l
         (cap row l) digit (n l) addr own selected (digitPtr row l):=by
   let t:=prep.res.toState s

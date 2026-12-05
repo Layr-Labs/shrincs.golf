@@ -26,8 +26,8 @@ theorem Struct.raw {s : MachineState} {p : Wire.Decoded} (data : Struct s p) : R
   · intro i;rw [h];exact data.top i
   · intro i;unfold counter;rw [h];exact data.ctrs i
 
-theorem serializer (s : MachineState) (p : Wire.Decoded) (pc:s.pc=0x2e84)
-    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1014)
+theorem serializer (s : MachineState) (p : Wire.Decoded) (pc:s.pc=0x2df8)
+    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1010)
     (data:Struct s p) : ∃ k c t,Steps Images.signImage s k c t ∧ k≤44500 ∧ c≤44500 ∧
       SignWireReturn.GoodEnd t (Wire.encodeNodes p) :=
   nodes s p pc sp out ret data.raw

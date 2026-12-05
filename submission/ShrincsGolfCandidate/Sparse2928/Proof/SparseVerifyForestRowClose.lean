@@ -8,7 +8,7 @@ set_option maxRecDepth 15000
 set_option maxHeartbeats 850000
 
 def pins := pinWord pinned (sp+48) result
-shrincs_block close := symRunAux {} (Images.verifyCode.drop 470) 0x1758 9 pins
+shrincs_block close := symRunAux {} (Images.verifyCode.drop 469) 0x1754 9 pins
 def previous (l:Fin 11) : Fin 11:=⟨l.val-1,by omega⟩
 def Stored (s:MachineState) (cur:Node129) := s.getMem result=cur.1 ∧ s.getMem (result+8)=cur.2.1 ∧ s.getMem (result+16)=topBit64 cur.2.2
 
@@ -30,16 +30,16 @@ theorem SourceMove {s t c p} (h:Source s c p) (fr:∀a:Word,reader.toNat≤a.toN
     exact ⟨(fr _ (bounds j).1).trans lo,(fr _ (bounds j).2.1).trans hi,(fr _ (bounds j).2.2).trans bit⟩
 
 theorem finish (s:MachineState) (l:Fin 11) (co:DigestGate.Coordinates) (p:Wire.Decoded) (x:Node129)
-    (pc:s.pc=0x1758) (rs:Registers s l (address co l)) (cache:Cache s l co p)
+    (pc:s.pc=0x1754) (rs:Registers s l (address co l)) (cache:Cache s l co p)
     (lo:s.getReg .x30=x.1) (hi:s.getReg .x29=x.2.1) (bit:s.getReg .x31=topBit64 x.2.2) :
     let t:=close.res.toState s
     Steps Images.verifyImage s 9 9 t ∧ Stored t x ∧ VerifyForestCarry.Aux t ∧ (∀a:Word,external a→t.getMem a=s.getMem a) ∧
-      (if l.val=0 then t.pc=0x1b84 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader
+      (if l.val=0 then t.pc=0x1b80 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader
        else RowStart t (previous l) (some x)) := by
   intro t
   have p48:s.getMem (sp+48)=result:=cache.saves 5
   have pinsEq:=pinWord_entry (pin_entry (init_entry s pc) rs.stack) p48
-  have tr:=block_steps close (codeAt_drop Images.verifyImage 0x1758 470 rfl (by decide)) trivial pinsEq
+  have tr:=block_steps close (codeAt_drop Images.verifyImage 0x1754 469 rfl (by decide)) trivial pinsEq
   have stored:Stored t x:=⟨lo,hi,bit⟩
   have m (a:Word) (sep:a=sp+48 ∨ ((a.toNat<result.toNat ∨ result.toNat+24≤a.toNat) ∧ a≠sp+48)) : t.getMem a=s.getMem a :=by
     rcases sep with eq|⟨notRes,away⟩
@@ -57,7 +57,7 @@ theorem finish (s:MachineState) (l:Fin 11) (co:DigestGate.Coordinates) (p:Wire.D
     apply m;right
     change a.toNat<0xffe7a0 ∨ 0xffe888≤a.toNat ∧ (a.toNat<0xffeae8 ∨ 0xffeb00≤a.toNat) at ok
     exact ⟨by change a.toNat<0xffeae8 ∨ 0xffeb00≤a.toNat;omega,by rintro rfl;revert ok;decide +kernel⟩
-  have next:t.pc=if CmpOp.eq.eval (s.getReg .x27) 0 then 0x1b84 else 0x177c :=rfl
+  have next:t.pc=if CmpOp.eq.eval (s.getReg .x27) 0 then 0x1b80 else 0x1778 :=rfl
   rw [rs.row,show CmpOp.eq.eval (wn l.val) 0=decide (l.val=0) from
     (by decide +kernel : ∀ z:Fin 11,CmpOp.eq.eval (wn z.val) 0=decide (z.val=0)) l] at next
   have rd:t.getReg .x18=reader:=cache.saves 4

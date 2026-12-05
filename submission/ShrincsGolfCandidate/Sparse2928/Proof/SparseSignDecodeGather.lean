@@ -16,10 +16,10 @@ structure Route (s : MachineState) (c : Coordinates) : Prop where
   edges : ∀ j : Fin 11, getU32 s (BitVec.ofNat 64 (0xffdf98+56+4*j.val))=edge c j
 
 theorem gather (s : MachineState) (d : BitVec 256) (c : Coordinates) (readable : read d=some c)
-    (pc : s.pc=0x1020) (sp : s.getReg .x2=0xffdee0) (buf : s.getReg .x10=0xffdf78)
+    (pc : s.pc=0x101c) (sp : s.getReg .x2=0xffdee0) (buf : s.getReg .x10=0xffdf78)
     (dest : s.getReg .x11=0xffdf98) (mem : SignDecodeGate.words s d)
     (tables : SignDecodeGate.Constants s) :
-    ∃ k cost t, Steps Images.signImage s k cost t ∧ k≤350 ∧ cost≤350 ∧ t.pc=0x12c4 ∧
+    ∃ k cost t, Steps Images.signImage s k cost t ∧ k≤350 ∧ cost≤350 ∧ t.pc=0x12c0 ∧
       t.getReg .x10=0 ∧ Route t c ∧ num (input t)=d.toNat/2^85 := by
   let a:=loadDigest.res.toState s
   let r:=SignDecodeRead.read s

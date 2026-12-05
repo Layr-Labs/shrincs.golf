@@ -6,7 +6,7 @@ set_option maxHeartbeats 900000
 set_option maxRecDepth 18000
 
 theorem run (ans:Tape) (atCall:Nat) (sk:SecretKey) (s:MachineState) (l:Fin 4) (tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71)
-    (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (cfg:Config s sk l tg tree ds) (pc:s.pc=0x2334)
+    (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (cfg:Config s sk l tg tree ds) (pc:s.pc=0x231c)
     (ctr:s.getReg .x9=W (htL l)) (idx:s.getReg .x18=0) (n:Nat) (bound:n≤htN l) :
     ∃ t k c,Trace Images.signImage ans atCall s k c ((digitsCost l+6)*n) ((digitsCost l+1)*n) t ∧
       k≤60000*n ∧ c≤260000*n ∧ Row s t l tg (leafAt ans atCall sk l tg tree ds) (openedAt ans atCall sk l tg tree ds) n :=by

@@ -6,10 +6,10 @@ open VerifyDecodeRowLoop (writeAll)
 set_option maxRecDepth 10000
 set_option maxHeartbeats 650000
 
-shrincs_block advance := symRunAux {} (Images.verifyCode.drop 174) 0x12b8 3 SymState.init
-theorem steps (s : MachineState) (pc:s.pc=0x12b8) :
+shrincs_block advance := symRunAux {} (Images.verifyCode.drop 173) 0x12b4 3 SymState.init
+theorem steps (s : MachineState) (pc:s.pc=0x12b4) :
     Steps Images.verifyImage s 3 3 (advance.res.toState s) :=
-  block_steps advance (codeAt_drop Images.verifyImage 0x12b8 174 rfl (by decide)) trivial (init_entry s pc)
+  block_steps advance (codeAt_drop Images.verifyImage 0x12b4 173 rfl (by decide)) trivial (init_entry s pc)
 private theorem ifs (p q : Prop) [Decidable p] [Decidable q] (u v : Word) (h:p↔q) :
     (if p then u else v)=(if q then u else v) := by
   by_cases a:p
@@ -17,8 +17,8 @@ private theorem ifs (p q : Prop) [Decidable p] [Decidable q] (u v : Word) (h:p�
   · simp only [if_neg a,if_neg (fun b => a (h.mpr b))]
 
 theorem nextPC (s : MachineState) (j : Fin 11) (hj:s.getReg .x10=W j.val) (last:s.getReg .x29=11) :
-    (advance.res.toState s).pc=(if j.val+1=11 then 0x141c else 0x12c4) := by
-  have e : advance.res.pc=E.ite .eq (.bin .add (.reg .x10) (.c 1)) (.reg .x29) (.c 0x141c) (.c 0x12c4) :=rfl
+    (advance.res.toState s).pc=(if j.val+1=11 then 0x1418 else 0x12c0) := by
+  have e : advance.res.pc=E.ite .eq (.bin .add (.reg .x10) (.c 1)) (.reg .x29) (.c 0x1418) (.c 0x12c0) :=rfl
   simp only [Result.toState,SymState.toState_pc,e,E.eval,CmpOp.eval,BinOp.eval]
   apply ifs
   rw [hj,last]
@@ -40,10 +40,10 @@ def writeRows (work : Nat→Nat) (m : Word→Word) (j : Nat) : Nat → Word→Wo
   | n+1 => writeRows work (writeAll j 0 m (word work j)) (j+1) n
 
 theorem loop (work : Nat→Nat) (succ : ∀ i, i<10 → work i/1190=work (i+1))
-    (fuel j : Nat) (s : MachineState) (pc:s.pc=0x12c4) (x10:s.getReg .x10=W j)
+    (fuel j : Nat) (s : MachineState) (pc:s.pc=0x12c0) (x10:s.getReg .x10=W j)
     (fix : Fixed s) (tab : VerifyDecodeData.Present s) (numEq:num (input s)=work j)
     (count:j+fuel=11) (more:0<fuel) :
-    ∃ k c t, Steps Images.verifyImage s k c t ∧ k≤703*fuel ∧ c≤703*fuel ∧ t.pc=0x141c ∧
+    ∃ k c t, Steps Images.verifyImage s k c t ∧ k≤703*fuel ∧ c≤703*fuel ∧ t.pc=0x1418 ∧
       t.mem=writeRows work s.mem j fuel ∧ preserves s t := by
   induction fuel generalizing j s with
   | zero => omega

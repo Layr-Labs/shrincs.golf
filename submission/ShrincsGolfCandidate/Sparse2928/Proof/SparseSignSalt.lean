@@ -6,15 +6,24 @@ set_option maxRecDepth 12000
 set_option maxHeartbeats 850000
 def start := pin SymState.init .x2 SignHmsg.sp
 def after := pin (pin SymState.init .x2 SignHmsg.sp) .x9 sigBase
-shrincs_block query := pathRun {} Images.signImage 0 6 0x289c start
-shrincs_block record := pathRun {} Images.signImage 0x28d0 12 0x28b0 after
+shrincs_block query := pathRun {} Images.signImage 0 6 0x2834 start
+/- The reply is copied into the signature through an appended stub that clears the two bytes
+   above its first 112 bits (`slli 16; srli 16` on the second word), so the stored nonce is
+   `nonceOf reply`. -/
+shrincs_block record := pathRun {} Images.signImage 0x2868 16 0x2848 after
+
+theorem nonce_low (y : BitVec 256) : (_root_.Sparse2928.nonceOf y).extractLsb' 0 64=y.extractLsb' 0 64 :=
+  BitVec.extractLsb'_append_eq_right
+theorem nonce_high (y : BitVec 256) :
+    (_root_.Sparse2928.nonceOf y).extractLsb' 64 64=(y.extractLsb' 64 64 <<< 16) >>> 16 :=
+  BitVec.extractLsb'_append_eq_left
 
 def packet (sk : SecretKey) (m : Message) : Fin 8 → Word := ![2,(sk.extractLsb' 0 128).extractLsb' 0 64,
   (sk.extractLsb' 0 128).extractLsb' 64 64,_root_.Sparse2928.mword m 0,_root_.Sparse2928.mword m 1,
   _root_.Sparse2928.mword m 2,_root_.Sparse2928.mword m 3,0]
 
 structure Pre (s : MachineState) (sk : SecretKey) (m : Message) : Prop where
-  pc : s.pc=0x289c
+  pc : s.pc=0x2834
   sp : s.getReg .x2=SignHmsg.sp
   sig : s.getReg .x9=sigBase
   msg : s.getReg .x19=48
@@ -33,9 +42,9 @@ local instance (a : Word) : Decidable (outside a) := by unfold outside;infer_ins
 theorem issue (answer : Tape) (i : Nat) (s : MachineState) (sk : SecretKey) (m : Message) (ready:Pre s sk m) :
     let q:=_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m
     let reply:=answer i q
-    let salt:=reply.extractLsb' 0 128
+    let salt:=_root_.Sparse2928.nonceOf reply
     ∃ k c t, Trace Images.signImage answer i s k c 1 1 t ∧ k≤20 ∧ c≤150 ∧
-      t.pc=0x28d0 ∧ Registers t ∧ Sources t m salt ∧ t.getReg .x11=0 ∧ SignDigestTail.counter t 0 ∧
+      t.pc=0x2868 ∧ Registers t ∧ Sources t m salt ∧ t.getReg .x11=0 ∧ SignDigestTail.counter t 0 ∧
       SignDecodeData.Present t ∧ Frame s t := by
   intro q reply salt
   let z:=query.res.toState s
@@ -54,7 +63,7 @@ theorem issue (answer : Tape) (i : Nat) (s : MachineState) (sk : SecretKey) (m :
   have oracle : Trace Images.signImage answer i z 1 (ORACLE_QUERY_RISCV_CYCLES*1) 1 1 w :=
     Trace.oneHash (path_ecall query trivial rfl) rfl valid inp (show 0<6 by decide)
   have sig:w.getReg .x9=sigBase:=ready.sig
-  have p1:=path_steps record (s:=w) trivial (pin_entry (pin_entry (init_entry w (show w.pc=0x28b0 by rfl)) (show w.getReg .x2=SignHmsg.sp by rfl)) sig)
+  have p1:=path_steps record (s:=w) trivial (pin_entry (pin_entry (init_entry w (show w.pc=0x2848 by rfl)) (show w.getReg .x2=SignHmsg.sp by rfl)) sig)
   have path:=(Trace.ordinary p0 oracle).trans (Trace.ofSteps p1)
   have f:Frame s t := by
     constructor
@@ -70,13 +79,12 @@ theorem issue (answer : Tape) (i : Nat) (s : MachineState) (sk : SecretKey) (m :
   · change w.getMem 0xffdf18=_
     change (writeHash z reply).getMem 0xffdf18=_
     rw [result];change reply.extractLsb' 0 64=_
-    apply BitVec.eq_of_getLsbD_eq;intro j hj
-    simp [salt,BitVec.getLsbD_extractLsb',hj]
-  · change w.getMem 0xffdf20=_
-    change (writeHash z reply).getMem 0xffdf20=_
-    rw [result];change reply.extractLsb' 64 64=_
-    apply BitVec.eq_of_getLsbD_eq;intro j hj
-    simp [salt,BitVec.getLsbD_extractLsb',hj,show 64+j<128 by omega]
+    exact (nonce_low reply).symm
+  · have hi : w.getMem 0xffdf20=reply.extractLsb' 64 64 := by
+      change (writeHash z reply).getMem 0xffdf20=_
+      rw [result];rfl
+    change (w.getMem 0xffdf20 <<< 16) >>> 16=_
+    rw [hi];exact (nonce_high reply).symm
   · intro j;exact (f.mem _ (by fin_cases j <;> decide +kernel)).trans (ready.raw j)
   · exact (congrArg (fun w : Word=>w.extractLsb' 0 32) (f.mem ctrAddr (by decide +kernel))).trans ready.ctr
   · intro a ge;exact (f.mem a (by unfold outside;omega)).trans (ready.data a ge)

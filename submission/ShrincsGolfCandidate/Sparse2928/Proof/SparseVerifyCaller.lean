@@ -15,8 +15,8 @@ structure Caller (s t : MachineState) : Prop where
   saves (j : Fin 13) : t.getMem (savedAt j)=s.getReg (savedReg j)
 
 structure Forest (t : MachineState) (c : DigestGate.Coordinates) : Prop where
-  pc : t.pc=0x16b8
-  ra : t.getReg .x1=0x2128
+  pc : t.pc=0x16b4
+  ra : t.getReg .x1=0x2110
   dest : t.getReg .x10=0xffeae8
   table : t.getReg .x12=0xffeb08
   signature : t.getReg .x13=0xffecb8
@@ -26,7 +26,7 @@ theorem run (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wire
     (hin : Init s m p) (data : VerifyDecodeData.Present s) :
     let a:=answer i (_root_.Sparse2928.digestQ p.forest.toNat p.nonce m)
     ∃ k c t,Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤8500 ∧ c≤8630 ∧ Caller s t ∧
-      (match DigestGate.read a with | none => t.pc=0x22e8 ∧ t.getReg .x10=0 | some d => Forest t d) := by
+      (match DigestGate.read a with | none => t.pc=0x22c8 ∧ t.getReg .x10=0 | some d => Forest t d) := by
   intro a
   obtain ⟨k,c,u,path,hk,hc,ready,frame⟩:=run_framed s m p hin
   have du : VerifyDecodeData.Present u:=fun addr ge=>(frame.outer addr (by omega)).trans (data addr ge)

@@ -7,8 +7,8 @@ set_option maxRecDepth 18000
 set_option maxHeartbeats 700000
 
 theorem yes (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word) (n:Nat)
-    (pc:s.pc=0x2a4c) (rg:Registers s l lf tree) (rv:s.getReg .x10=1) (cnt:ctr s l n) (hn:n<cap l) :
-    ∃ t,Steps Images.signImage s 4 4 t ∧ t.pc=0x2a6c ∧ t.getReg .x14=W n ∧ Registers t l lf tree ∧
+    (pc:s.pc=0x29d0) (rg:Registers s l lf tree) (rv:s.getReg .x10=1) (cnt:ctr s l n) (hn:n<cap l) :
+    ∃ t,Steps Images.signImage s 4 4 t ∧ t.pc=0x29f0 ∧ t.getReg .x14=W n ∧ Registers t l lf tree ∧
       ctr t l n ∧ Frame s t l ∧ t.mem=s.mem := by
   have lim:=caps l
   obtain ⟨v,go,vp,vr,sp,sav,mem⟩:=chosen s l n true pc rg.slot rv cnt (by omega)
@@ -22,8 +22,8 @@ theorem yes (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word) (n:Nat)
     (congrArg (fun m=>SignDecodeReadback.read32 m (addr l)) eq).trans cnt,f,eq⟩
 
 theorem no (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word) (n:Nat)
-    (pc:s.pc=0x2a4c) (rg:Registers s l lf tree) (rv:s.getReg .x10=0) (cnt:ctr s l n) (hn:n<cap l) :
-    ∃ t,Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<cap l then 0x2a18 else 0x2a64) ∧
+    (pc:s.pc=0x29d0) (rg:Registers s l lf tree) (rv:s.getReg .x10=0) (cnt:ctr s l n) (hn:n<cap l) :
+    ∃ t,Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<cap l then 0x29a0 else 0x29e8) ∧
       t.getReg .x14=W (n+1) ∧ Registers t l lf tree ∧ ctr t l (n+1) ∧ Frame s t l := by
   have lim:=caps l
   obtain ⟨v,go,vp,vr,sp,sav,mem⟩:=chosen s l n false pc rg.slot rv cnt (by omega)
@@ -38,8 +38,8 @@ theorem no (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word) (n:Nat)
   exact ⟨t,go.trans last,where_,rr,kept f rg (sp'.trans rg'.sp),ct,f⟩
 
 theorem exhausted (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word)
-    (pc:s.pc=0x2a64) (rg:Registers s l lf tree) (rr:s.getReg .x14=W (cap l)) :
-    ∃ t,Steps Images.signImage s 4 4 t ∧ t.pc=0x2af8 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1 ∧
+    (pc:s.pc=0x29e8) (rg:Registers s l lf tree) (rr:s.getReg .x14=W (cap l)) :
+    ∃ t,Steps Images.signImage s 4 4 t ∧ t.pc=0x2a78 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1 ∧
       Registers t l lf tree ∧ Frame s t l := by
   obtain ⟨v,go,vp,_,sp,sav,mem⟩:=check s l (cap l) pc rg.one rg.bits rr (Nat.le_refl _)
   rw [if_pos rfl] at vp

@@ -12,7 +12,7 @@ structure Saved (s:MachineState) (l:Fin 4) (tg:Fin 1024):Prop where
   slots:s.getMem 0xff7a50=SignTreeEntry.savedSlots l
   tag:s.getMem 0xff79b0=W (4096*l.val)
 
-theorem beginTree (s:MachineState) (l:Fin 4) (tg:Fin 1024) (tree:Word) (pc:s.pc=0x25d4)
+theorem beginTree (s:MachineState) (l:Fin 4) (tg:Fin 1024) (tree:Word) (pc:s.pc=0x25b4)
     (stk:s.getReg .x2=sp) (req:s.getReg .x24=0xffdc98) (tr:s.getReg .x19=tree)
     (digits:s.getReg .x9=W (htL l)) (m:Saved s l tg):
     ∃ t,Steps Images.signImage s 20 20 t ∧ Level t l tg tree 0 ∧ ∀a:Word,t.getMem a=s.getMem a:=by
@@ -20,7 +20,7 @@ theorem beginTree (s:MachineState) (l:Fin 4) (tg:Fin 1024) (tree:Word) (pc:s.pc=
   have get:=path_steps restore (s:=s) trivial (pin_entry (init_entry s pc) stk)
   have top:u.getReg .x25=W (htH l):=m.height
   have us:u.getReg .x2=sp:=by rfl
-  have up:u.pc=0x25e4:=by rfl
+  have up:u.pc=0x25c4:=by rfl
   have dest:u.getReg .x22=0xffe0d8:=m.dest
   have targetWord:u.getReg .x15=W tg.val:=m.target
   have size:u.getReg .x31=W (count l 0):=m.count.trans (by clear * - l;revert l;decide +kernel)

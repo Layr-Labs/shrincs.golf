@@ -13,19 +13,19 @@ theorem moveRemaining {s t:MachineState} {pos:Fin (2^36)} {l:Fin 4} (h:remaining
     (r _ (by decide)).trans re,(r _ (by decide)).trans off,(r _ (by decide)).trans on,
     (r _ (by decide)).trans ht,(r _ (by decide)).trans len⟩
 
-shrincs_block skip := symRunAux {} (Images.verifyCode.drop 1127) 0x219c 1 (pin SymState.init .x10 0)
-shrincs_block setup := pathRun {} Images.verifyImage 0x1cb0 12 0x219c (pin (pin SymState.init .x10 1) .x2 0xffea70)
-theorem rejected (s:MachineState) (pc:s.pc=0x219c) (status:s.getReg .x10=0) (r:VerifyTail.Return s):
+shrincs_block skip := symRunAux {} (Images.verifyCode.drop 1120) 0x2180 1 (pin SymState.init .x10 0)
+shrincs_block setup := pathRun {} Images.verifyImage 0x1cac 11 0x2180 (pin (pin SymState.init .x10 1) .x2 0xffea70)
+theorem rejected (s:MachineState) (pc:s.pc=0x2180) (status:s.getReg .x10=0) (r:VerifyTail.Return s):
     let t:=skip.res.toState s
-    Steps Images.verifyImage s 1 1 t ∧ t.pc=0x22e8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t:=by
-  exact ⟨block_steps skip (codeAt_drop Images.verifyImage 0x219c 1127 rfl (by decide)) trivial
+    Steps Images.verifyImage s 1 1 t ∧ t.pc=0x22c8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t:=by
+  exact ⟨block_steps skip (codeAt_drop Images.verifyImage 0x2180 1120 rfl (by decide)) trivial
     (pin_entry (init_entry s pc) status),rfl,rfl,⟨r.sp,r.innermost,r.outermost⟩⟩
 
 theorem accepted (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)) (l:Fin 4) (lo hi:Word)
-    (pc:s.pc=0x219c) (status:s.getReg .x10=1) (pub:Public s p pk) (reg:remaining s pos l)
+    (pc:s.pc=0x2180) (status:s.getReg .x10=1) (pub:Public s p pk) (reg:remaining s pos l)
     (dig:∀ j:Fin (htL l),VerifyDecodeReadback.read32 s.mem (VerifyWotsBodies.slot j.val)=(W (extractDigit l lo hi j)).truncate 32):
     let t:=setup.res.toState s
-    Steps Images.verifyImage s 12 12 t ∧ VerifyVtree.Input t p l (leaf pos l) (tree pos l) lo hi ∧
+    Steps Images.verifyImage s 11 11 t ∧ VerifyVtree.Input t p l (leaf pos l) (tree pos l) lo hi ∧
     Public t p pk ∧ remaining t pos l :=by
   intro t
   rcases reg with ⟨ly,tr,lf,co,tab,no,re,off,on,ht,len⟩
@@ -38,12 +38,12 @@ theorem accepted (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36
     ⟨rfl,rfl,rfl,rfl,ly,tr,lf,rfl,e,pub.data,pub.nodes,dig⟩,pub.move rfl pub.pkReg (fun _ _=>rfl),
     ⟨ly,tr,lf,co,tab,no,re,off,on,ht,len⟩⟩
 
-shrincs_block again := symRunAux {} (Images.verifyCode.drop 1139) 0x21cc 7 SymState.init
+shrincs_block again := symRunAux {} (Images.verifyCode.drop 1131) 0x21ac 7 SymState.init
 
-def afterPC (l:Fin 4):Word:=if l.val+1=4 then 0x21e8 else 0x214c
+def afterPC (l:Fin 4):Word:=if l.val+1=4 then 0x21c8 else 0x2134
 def nextOffset (l:Fin 4):Nat:=PublicVerify.htStart l+htL l+htH l
 
-theorem advance (s:MachineState) (pos:Fin (2^36)) (l:Fin 4) (pc:s.pc=0x21cc) (reg:remaining s pos l):
+theorem advance (s:MachineState) (pos:Fin (2^36)) (l:Fin 4) (pc:s.pc=0x21ac) (reg:remaining s pos l):
     let t:=again.res.toState s
     Steps Images.verifyImage s 7 7 t ∧ t.pc=afterPC l ∧
     t.getReg .x18=W (l.val+1) ∧ t.getReg .x19=tree pos l ∧ t.getReg .x20=W (0xfffdac+4*(l.val+1)) ∧
@@ -52,9 +52,9 @@ theorem advance (s:MachineState) (pos:Fin (2^36)) (l:Fin 4) (pc:s.pc=0x21cc) (re
     t.mem=s.mem ∧ t.getReg .x2=s.getReg .x2 ∧ t.getReg .x8=s.getReg .x8:=by
   intro t
   rcases reg with ⟨ly,tr,lf,co,tab,no,re,off,on,ht,len⟩
-  refine ⟨block_steps again (codeAt_drop Images.verifyImage 0x21cc 1139 rfl (by decide)) trivial (init_entry s pc),
+  refine ⟨block_steps again (codeAt_drop Images.verifyImage 0x21ac 1131 rfl (by decide)) trivial (init_entry s pc),
     ?_,?_,tr,?_,?_,no,?_,?_,on,rfl,rfl,rfl⟩
-  · have raw:again.res.pc=E.ite .ne (.bin .add (.reg .x23) (.c 0xffffffffffffffff)) (.c 0) (.c 0x214c) (.c 0x21e8):=rfl
+  · have raw:again.res.pc=E.ite .ne (.bin .add (.reg .x23) (.c 0xffffffffffffffff)) (.c 0) (.c 0x2134) (.c 0x21c8):=rfl
     simp only [t, V3.Rv.Result.toState,SymState.toState_pc,raw,E.eval,BinOp.eval,re]
     fin_cases l <;> rfl
   · change BinOp.eval (.w .add) (s.getReg .x18) 1=_;rw [ly];fin_cases l <;> rfl

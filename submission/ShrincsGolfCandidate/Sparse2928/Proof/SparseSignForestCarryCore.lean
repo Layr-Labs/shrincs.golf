@@ -14,11 +14,11 @@ def CarryPost (s:MachineState) (sk:SecretKey) (r:BitVec 128) : Option (Nat×Dige
   | some (n,co)=>Entry s sk r n co ∧ SignController.Static s sk r n ∧ ∀ l,s.getWord32 (SignWotsCall.addr l)=0
 
 private theorem enter_direct (t : MachineState) (sk : SecretKey) (salt : BitVec 128) (n : Nat) (co : DigestGate.Coordinates)
-    (pc:t.pc=0x2998) (regs:Registers t) (skT:t.getReg .x18=0) (count:SignDigestTail.counter t n) (fields:SignDecodeView.Reader t co)
+    (pc:t.pc=0x2924) (regs:Registers t) (skT:t.getReg .x18=0) (count:SignDigestTail.counter t n) (fields:SignDecodeView.Reader t co)
     (nonce0:t.getMem sigBase=salt.extractLsb' 0 64) (nonce1:t.getMem (sigBase+8)=salt.extractLsb' 64 64)
     (key0:t.getMem 16=sk.extractLsb' 128 64) (key1:t.getMem 24=sk.extractLsb' 192 64)
-    (ra:t.getMem (SignPrep.address 0)=0x2e84) (wout:t.getMem (SignPrep.address 1)=80) :
-    Steps Images.signImage t 7 7 (forest.res.toState t) ∧ Entry (forest.res.toState t) sk salt n co := by
+    (ra:t.getMem (SignPrep.address 0)=0x2df8) (wout:t.getMem (SignPrep.address 1)=80) :
+    Steps Images.signImage t 6 6 (forest.res.toState t) ∧ Entry (forest.res.toState t) sk salt n co := by
   have call:=path_steps (s:=t) forest trivial (pin_entry (pin_entry (pin_entry (init_entry t pc) regs.stack) regs.sig) skT)
   have fr (a : Word) (ha:a≠0xffdee8) : (forest.res.toState t).getMem a=t.getMem a := by
     apply Result.toState_getMem_frame;intro p hp e0
@@ -30,12 +30,12 @@ private theorem enter_direct (t : MachineState) (sk : SecretKey) (salt : BitVec 
 
 def ReadyCarry (sk:SecretKey) (m:Message):Prop:=
   ∃ k c t,Steps Images.signImage (SignFront.loaded sk m) k c t ∧ k≤18650 ∧ c≤18650 ∧ SignSalt.Pre t sk m ∧
-      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2e84 ∧ t.getMem (SignPrep.address 1)=80 ∧
+      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2df8 ∧ t.getMem (SignPrep.address 1)=80 ∧
       (∀ i : Fin 4,t.getMem (W (8*i.val))=sk.extractLsb' (64*i.val) 64) ∧ SignController.PreparedCarry t
 
 theorem of_fuel_carry (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) (fuel : Nat) (full : 0+fuel=2^25) (positive : 0<fuel) (prepared:ReadyCarry sk m) :
     let input:=SignFront.loaded sk m
-    let random:=(answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+    let random:=_root_.Sparse2928.nonceOf (answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
     let found:=SignDigestSearch.scan answer m random (i+1) 0 fuel
     ∃ k c t, Trace Images.signImage answer i input k c (1+found.2) (1+found.2) t ∧ k≤28000+690*found.2 ∧
       c≤28000+690*found.2 ∧ found.2≤fuel ∧ CarryPost t sk random found.1 := by

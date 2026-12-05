@@ -4,7 +4,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests SignFo
 set_option maxRecDepth 22000
 set_option maxHeartbeats 850000
 def initial:=pin (pin SymState.init .x2 sp) .x22 0xffdc98
-shrincs_block prep:=pathRun {} Images.signImage 0x2ed8 46 0x1a24 initial
+shrincs_block prep:=pathRun {} Images.signImage 0x2e40 46 0x1a10 initial
 
 def raw (s:MachineState):Word:=(s.getReg .x23 <<< (16:Nat))+s.getMem 0xffaa78
 def first (s:MachineState):Nat→BitVec 8
@@ -13,7 +13,7 @@ def first (s:MachineState):Nat→BitVec 8
   | n=>octet (raw s) n
 def addressByte (s:MachineState) (n:Nat):BitVec 8:=(s.getMem (W (0xffaac8-8*n))).truncate 8
 structure Input (s:MachineState) (sk:SecretKey) (row i:Nat) (a:Word):Prop where
-  pc:s.pc=0x1a24
+  pc:s.pc=0x1a10
   sp_:s.getReg .x2=sp
   buf:s.getReg .x22=0xffdc98
   ind:s.getReg .x23=W i
@@ -59,8 +59,8 @@ theorem address (s:MachineState) (sk:SecretKey) (r i:Nat) (a:Word) (h:Input s sk
 
 def held (r:Reg):= r∈[Reg.x2,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x27]
 structure Out (s t:MachineState) (sk:SecretKey) (row i:Nat) (a:Word):Prop where
-  pc:t.pc=0x2ed8
-  ret:t.getReg .x1=0x1ad8
+  pc:t.pc=0x2e40
+  ret:t.getReg .x1=0x1ac0
   target:t.getReg .x10=0xffdcc8
   src_:t.getReg .x11=16
   len:t.getReg .x12=16

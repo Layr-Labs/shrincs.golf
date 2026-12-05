@@ -70,23 +70,23 @@ private theorem matchItes (p q : Prop) [Decidable p] [Decidable q] (a b : Word) 
   · simpa only [if_neg h,if_neg (fun z=>h (hp.mpr z))] using hb
 
 theorem retry_pc0 (s : MachineState) : (retry.res.toState s).pc=
-    (if ((s.getReg .x22 + 0xffffffffffffffff#64) != 0#64) then 0x13dc#64 else 0x13f8#64) := by
-  have ep : retry.res.pc = E.ite .ne (.bin .add (.reg .x22) (.c 0xffffffffffffffff#64)) (.c 0#64) (.c 0x13dc#64) (.c 0x13f8#64) := rfl
+    (if ((s.getReg .x22 + 0xffffffffffffffff#64) != 0#64) then 0x13d8#64 else 0x13f4#64) := by
+  have ep : retry.res.pc = E.ite .ne (.bin .add (.reg .x22) (.c 0xffffffffffffffff#64)) (.c 0#64) (.c 0x13d8#64) (.c 0x13f4#64) := rfl
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,BinOp.eval,CmpOp.eval]
   exact matchItes _ _ _ _ _ _ Iff.rfl rfl rfl
 theorem retry_pc (s : MachineState) : (next s).pc=
-    (if ((s.getReg .x22 + 0xffffffffffffffff#64) != 0#64) then 0x13dc#64 else 0x13f8#64) := by
+    (if ((s.getReg .x22 + 0xffffffffffffffff#64) != 0#64) then 0x13d8#64 else 0x13f4#64) := by
   have eq : (tested s).getReg .x22=s.getReg .x22 := rfl
-  exact (retry_pc0 (tested s)).trans (congrArg (fun a : Word => if (a+0xffffffffffffffff#64)!=0#64 then 0x13dc#64 else 0x13f8#64) eq)
+  exact (retry_pc0 (tested s)).trans (congrArg (fun a : Word => if (a+0xffffffffffffffff#64)!=0#64 then 0x13d8#64 else 0x13f4#64) eq)
 
 
 theorem trial (s : MachineState) (base sum fuel digit rank : Nat) (ways : Nat→Nat)
-    (pc : s.pc=0x13dc) (u : Cursor s base sum fuel digit rank) (tab : Table s base sum ways)
+    (pc : s.pc=0x13d8) (u : Cursor s base sum fuel digit rank) (tab : Table s base sum ways)
     (v : digit≤sum) (small : rank<2^31) :
     Steps Images.verifyImage s 2 2 (tested s) ∧ (tested s).pc=
-      (if rank<ways (sum-digit) then 0x138c else 0x13e4) := by
+      (if rank<ways (sum-digit) then 0x1388 else 0x13e0) := by
   have a:=load_steps s pc (u.x23 ▸ tab.legal digit v)
-  have pc1 : (loadState s).pc=0x13e0 := by change s.pc+4=_;rw [pc];rfl
+  have pc1 : (loadState s).pc=0x13dc := by change s.pc+4=_;rw [pc];rfl
   have b:=cmp_steps _ pc1
   refine ⟨a.trans b,?_⟩
   change (if (s.getReg .x9).ult ((s.getHalfword (s.getReg .x23)).setWidth 64) then _ else _)=_
@@ -115,12 +115,12 @@ theorem testedX9 (s : MachineState) : (tested s).getReg .x9=s.getReg .x9 := rfl
 theorem testedX21 (s : MachineState) : (tested s).getReg .x21=s.getReg .x21 := rfl
 theorem doneX9 (s : MachineState) : (done.res.toState s).getReg .x9=s.getReg .x9 := rfl
 theorem doneX21 (s : MachineState) : (done.res.toState s).getReg .x21=s.getReg .x21 := rfl
-theorem donePC (s : MachineState) : (done.res.toState s).pc=0x138c := rfl
-theorem next_steps {s : MachineState} (tr : Steps Images.verifyImage s 2 2 (tested s)) (pc : (tested s).pc=0x13e4) :
+theorem donePC (s : MachineState) : (done.res.toState s).pc=0x1388 := rfl
+theorem next_steps {s : MachineState} (tr : Steps Images.verifyImage s 2 2 (tested s)) (pc : (tested s).pc=0x13e0) :
   Steps Images.verifyImage s 7 7 (next s) := tr.trans (retry_steps _ pc)
-theorem next_zero (s : MachineState) (e : s.getReg .x22=W 1) : (next s).pc=0x13f8 := by rw [retry_pc,e];rfl
+theorem next_zero (s : MachineState) (e : s.getReg .x22=W 1) : (next s).pc=0x13f4 := by rw [retry_pc,e];rfl
 theorem next_pos (s : MachineState) (n : Nat) (small : n+1<2^64) (e : s.getReg .x22=W (n+1+1)) :
-    (next s).pc=0x13dc := by
+    (next s).pc=0x13d8 := by
   rw [retry_pc,e,show W (n+1+1)+0xffffffffffffffff#64=W (n+1) from minus _ 1 _ rfl (by decide)]
   have ne : W (n+1) ≠ 0#64 := by
     intro ep; have h := congrArg BitVec.toNat ep

@@ -14,11 +14,11 @@ def held (r : Reg) : Prop := r∉[Reg.x5,.x10,.x11,.x12,.x20,.x21]
 def area (a : Word) := (a.toNat<0xff7a58 ∨ 0xff7a98≤a.toNat) ∧ (a.toNat<0xffdc98 ∨ 0xffdcb8≤a.toNat)
 def which (a : Node) (k : Fin 3) : Word := if k.val=0 then a.1 else if k.val=1 then a.2 else 0
 
-shrincs_block reads := pathRun {} Images.signImage 0x26c8 6 0x26b0 SymState.init
-shrincs_block request := pathRun {} Images.signImage 0 19 0x26c8 (pin SymState.init .x2 sp)
+shrincs_block reads := pathRun {} Images.signImage 0x26a8 6 0x2690 SymState.init
+shrincs_block request := pathRun {} Images.signImage 0 19 0x26a8 (pin SymState.init .x2 sp)
 
 structure Input (s : MachineState) (layer j level : Nat) (tree:Word) (left right : Node) : Prop where
-  pc : s.pc=0x26b0
+  pc : s.pc=0x2690
   stack : s.getReg .x2=sp
   cursor : s.getReg .x8=source j
   head : s.getReg .x18=tag layer j level
@@ -27,7 +27,7 @@ structure Input (s : MachineState) (layer j level : Nat) (tree:Word) (left right
   rightWords (k : Fin 3) : s.getMem (lane (2*j+1) k.val)=which right k
 
 structure Output (s t : MachineState) (node : Node) : Prop where
-  pc : t.pc=0x2714
+  pc : t.pc=0x26f4
   lo : t.getMem 0xffdc98=node.1
   hi : t.getMem 0xffdca0=node.2
   regs (r) : held r→t.getReg r=s.getReg r
@@ -80,7 +80,7 @@ private theorem assemble (s : MachineState) (w0 w1 w2 w3 w4 w5 w6 w7 : Word)
   · exact h7
 
 structure Loaded (s u : MachineState) (layer j l : Nat) (tree:Word) (a b : Node) : Prop where
-  pc : u.pc=0x26c8
+  pc : u.pc=0x26a8
   stack : u.getReg .x2=sp
   address : u.getReg .x19=tree
   head : u.getReg .x18=tag layer j l
@@ -106,7 +106,7 @@ theorem load (s : MachineState) (j : Fin 512) (l : Fin 10) (layer:Fin 4) (tree:W
   intro r hr;cases r <;> first | exact False.elim (absurd hr (by unfold held;decide)) | rfl
 
 structure Issued (s v : MachineState) (q : Query) : Prop where
-  pc : v.pc=0x2710
+  pc : v.pc=0x26f0
   fetch : ShrincsGolf.Riscv.fetch Images.signImage v=some (.base .ECALL)
   svc : v.getReg .x5=0
   valid : hashArgumentsValid v=true

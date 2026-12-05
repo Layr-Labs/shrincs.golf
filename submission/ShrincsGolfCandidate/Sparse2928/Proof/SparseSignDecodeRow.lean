@@ -63,10 +63,10 @@ private theorem output_irrel {s t : MachineState} (regs : ∀ r : Reg,keep r →
 
 def digits (j : Fin 11) (rank : Nat) := RankedWords.unrank (SignDecodeDigit.isLast j) 0 (amount j) rank (count j)
 
-theorem row (s : MachineState) (j : Fin 11) (pc:s.pc=0x12c4) (x10:s.getReg .x10=W j.val)
+theorem row (s : MachineState) (j : Fin 11) (pc:s.pc=0x12c0) (x10:s.getReg .x10=W j.val)
     (f : Fixed s) (tab : SignDecodeData.Present s) :
     let n:=num (input s)
-    ∃ k cost t, Steps Images.signImage s k cost t ∧ k≤700 ∧ cost≤700 ∧ t.pc=0x12b8 ∧
+    ∃ k cost t, Steps Images.signImage s k cost t ∧ k≤700 ∧ cost≤700 ∧ t.pc=0x12b4 ∧
       t.mem=writeAll j 0 s.mem (digits j (n%den j)) ∧ num (output t)=n/den j ∧ t.getReg .x10=W j.val ∧
       preserves s t ∧ SignDecodeData.Present t := by
   intro n

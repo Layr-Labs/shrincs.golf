@@ -6,11 +6,11 @@ set_option maxRecDepth 9500
 set_option maxHeartbeats 700000
 
 theorem attempt_tight (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat)
-    (pc:s.pc=0x28d0) (fix:Registers s) (sources:Sources s m salt) (ctr:s.getReg .x11=BitVec.ofNat 64 n)
+    (pc:s.pc=0x2868) (fix:Registers s) (sources:Sources s m salt) (ctr:s.getReg .x11=BitVec.ofNat 64 n)
     (cap:n<2^25) (table:SignDecodeData.Present s) :
     let d:=answer i (_root_.Sparse2928.digestQ n salt m)
     ∃ k c t, Trace Images.signImage answer i s k c 1 1 t ∧ k≤(if (DigestGate.read d).isSome then 8640 else 676) ∧ c≤(if (DigestGate.read d).isSome then 8640 else 676) ∧
-      t.pc=0x2978 ∧ Frame s t ∧
+      t.pc=0x2904 ∧ Frame s t ∧
       (match DigestGate.read d with | none => t.getReg .x10=0 | some coords => t.getReg .x10=1 ∧ SignDecodeView.Reader t coords) := by
   intro d
   obtain ⟨k,c,v,setup,ks,cs,atHash,packet,pf⟩:=SignDigestSetup.run s m salt n pc fix sources ctr cap
@@ -54,7 +54,7 @@ local instance (a : Word) : Decidable (SignDigestAttempt.outside a) := by
 
 open private reader_congr from ShrincsGolfCandidate.Sparse2928.Proof.SparseSignDigestSearch
 theorem driver_tight (answer : Tape) (m : Message) (salt : BitVec 128) (fuel : Nat) (i n : Nat) (s : MachineState)
-    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x28d0) (reg:Registers s)
+    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x2868) (reg:Registers s)
     (src:Sources s m salt) (table0:SignDecodeData.Present s)
     (r:s.getReg .x11=W n) (c:SignDigestTail.counter s n) :
     let v:=scan answer m salt i n fuel
@@ -121,7 +121,7 @@ local instance (x:Word) : Decidable (SignSalt.outside x) := by unfold SignSalt.o
 open private reject enter from ShrincsGolfCandidate.Sparse2928.Proof.SparseSignForestEnter
 theorem of_fuel_tight (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) (fuel : Nat) (full : 0+fuel=2^25) (positive : 0<fuel) :
     let input:=SignFront.loaded sk m
-    let random:=(answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+    let random:=_root_.Sparse2928.nonceOf (answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
     let found:=SignDigestSearch.scan answer m random (i+1) 0 fuel
     ∃ k c t, Trace Images.signImage answer i input k c (1+found.2) (1+found.2) t ∧ k≤28000+690*found.2 ∧
       c≤28000+690*found.2 ∧ found.2≤fuel ∧ Post t sk random found.1 := by
@@ -156,7 +156,7 @@ theorem of_fuel_tight (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) (
     exact ⟨_,_,u,whole.trans (Trace.ofSteps call),by omega,by omega,limit,result⟩
 theorem run_tight (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) :
     let input:=SignFront.loaded sk m
-    let random:=(answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+    let random:=_root_.Sparse2928.nonceOf (answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
     let found:=SignDigestSearch.scan answer m random (i+1) 0 (2^25)
     ∃ k c t, Trace Images.signImage answer i input k c (1+found.2) (1+found.2) t ∧ k≤28000+690*found.2 ∧
       c≤28000+690*found.2 ∧ found.2≤2^25 ∧ Post t sk random found.1 :=

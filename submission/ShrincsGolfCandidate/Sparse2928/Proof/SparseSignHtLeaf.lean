@@ -11,10 +11,10 @@ abbrev sp : Word := 0xff7960
 abbrev src : Nat := 0xffdc98
 abbrev dst : Nat := 0xffde58
 def layout := pin (pin SymState.init .x2 sp) .x24 (BitVec.ofNat 64 src)
-shrincs_block call := pathRun {} Images.signImage 0 14 0x22c8 layout
+shrincs_block call := pathRun {} Images.signImage 0 14 0x22b0 layout
 
-private theorem entered (s : MachineState) (pc : s.pc=0x22c8) (stack : s.getReg .x2=sp)
-    (buffer : s.getReg .x24=BitVec.ofNat 64 src) : layout.toState s 0x22c8=s :=
+private theorem entered (s : MachineState) (pc : s.pc=0x22b0) (stack : s.getReg .x2=sp)
+    (buffer : s.getReg .x24=BitVec.ofNat 64 src) : layout.toState s 0x22b0=s :=
   pin_entry (pin_entry (init_entry s pc) stack) buffer
 
 private theorem hash_eq (s : MachineState) {n:Nat} (layer index : Nat) (tree : Word) (ends : Fin n → Node129)
@@ -27,7 +27,7 @@ private theorem hash_eq (s : MachineState) {n:Nat} (layer index : Nat) (tree : W
   exact Finset.sum_congr rfl fun i _ => congrArg (fun w : Word => w.toNat*2^(64*i.val)) (words i)
 
 theorem packet (s : MachineState) {n:Nat} (layer index : Nat) (addr:Word) (ends : Fin n → Node129)
-    (pc : s.pc=0x22c8) (stack : s.getReg .x2=sp)
+    (pc : s.pc=0x22b0) (stack : s.getReg .x2=sp)
     (buf : s.getReg .x24=BitVec.ofNat 64 src) (tree : s.getReg .x19=addr)
     (len : s.getMem 0xff79c0=384#64)
     (first : (s.getMem 0xff79c8+s.getReg .x14)+s.getReg .x10 =

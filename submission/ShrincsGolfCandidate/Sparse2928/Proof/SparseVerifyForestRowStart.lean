@@ -17,7 +17,7 @@ def start (l : Nat) : SymState :=
     .x18 reader) .x21 10) .x25 0xffe810) .x26 3
   pinWord (pinWord (pinWord reg (sp+16) 0xffeb40) (sp+24) 0xffeb6c) (sp+32) 0xffeb14
 structure Start (s : MachineState) (l : Fin 11) : Prop where
-  pc : s.pc=0x177c
+  pc : s.pc=0x1778
   stack : s.getReg .x2=sp
   indexBase : s.getReg .x6=offset l.val
   beginNodes : s.getReg .x8=0xffecc8
@@ -31,7 +31,7 @@ structure Start (s : MachineState) (l : Fin 11) : Prop where
   wordsPointer : s.getMem (sp+24)=0xffeb6c
   ownerPointer : s.getMem (sp+32)=0xffeb14
 
-theorem entered (s : MachineState) (l : Fin 11) (h : Start s l) : (start l.val).toState s 0x177c=s := by
+theorem entered (s : MachineState) (l : Fin 11) (h : Start s l) : (start l.val).toState s 0x1778=s := by
   exact pinWord_entry (pinWord_entry (pinWord_entry (pin_entry (pin_entry (pin_entry (pin_entry
     (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.pc) h.stack) h.indexBase) h.beginNodes)
     h.endScratch) h.layer) h.read) h.ten) h.digBuf) h.three) h.edgePointer) h.wordsPointer) h.ownerPointer

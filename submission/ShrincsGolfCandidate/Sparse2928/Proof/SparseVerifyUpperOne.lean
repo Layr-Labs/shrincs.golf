@@ -34,7 +34,7 @@ private theorem narrow (ans:Tape) (n:Nat) (p:Wire.Decoded) (pos:Fin (2^36)) (l:F
     · rename_i h;exfalso;omega
 
 structure Returned (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)) (l:Fin 4) (x:Node129):Prop where
-  pc:s.pc=0x21cc
+  pc:s.pc=0x21ac
   history:Public s p pk
   regs:remaining s pos l
   value:VerifyForestClose.Stored s x
@@ -49,7 +49,7 @@ theorem one (ans:Tape) (idx:Nat) (s:MachineState) (p:Wire.Decoded) (pk:PublicKey
     ∃ k c t,Trace Images.verifyImage ans idx s k c (if out.isSome then rate true l else 1)
         (if out.isSome then rate false l else 1) t ∧ k≤stepBound l ∧ c≤cycleBound l ∧
       match out with
-      | none=> t.pc=0x22e8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t
+      | none=> t.pc=0x22c8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t
       | some cur=>Returned t p pk pos l cur :=by
   intro out
   let target:=leaf pos l

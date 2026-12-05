@@ -15,7 +15,7 @@ theorem geometry : ∀ i : Fin 180, W (0xffe188+24*i.val)=src i+16 ∧ W (0xfff2
     W (0xffe188+24*i.val)≠dst i ∧ W (0xffe188+24*i.val)≠dst i+8 := by decide +kernel
 
 theorem payload (s : MachineState) (i : Fin 180) (loop : Loop s i.val) :
-    ∃ t, Steps Images.signImage s 32 32 t ∧ t.pc=0x2c64 ∧
+    ∃ t, Steps Images.signImage s 32 32 t ∧ t.pc=0x2bdc ∧
       (∀ r,SignWirePayload.held r → t.getReg r=s.getReg r) ∧ t.mem=lowMem s i := by
   have pc:=loop.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have hs:s.getReg .x13=src i+16 := loop.row.src.trans (geometry i).1

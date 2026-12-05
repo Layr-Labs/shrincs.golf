@@ -52,7 +52,7 @@ theorem guardPath (ans : Tape) (n : Nat) (s : MachineState) (l : Fin 11) (c : Di
     let di:=(terminalDigit c l).val
     let y:=leafOn ans n l c p child
     ∃ t k cost, Trace Images.verifyImage ans n s k cost (di+1) (di+1) t ∧ k≤151+17*di ∧ cost≤283+146*di ∧
-      t.pc=0x1a2c ∧ t.getReg .x30=y.1 ∧ t.getReg .x29=y.2.1 ∧ t.getReg .x31=topBit64 y.2.2 ∧
+      t.pc=0x1a28 ∧ t.getReg .x30=y.1 ∧ t.getReg .x29=y.2.1 ∧ t.getReg .x31=topBit64 y.2.2 ∧
       t.getReg .x19=wn (4096*l.val)+1280 ∧
       (VerifyForestRuntime.Registers t l (address c l) ∧ VerifyForestRuntime.Cache t l c p ∧
         t.getReg .x24=wn (depth l.val) ∧ t.getReg .x28=wn (edge c l)) ∧

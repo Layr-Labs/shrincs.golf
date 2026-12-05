@@ -11,7 +11,7 @@ set_option maxHeartbeats 1500000
 def cfg (l:Fin 4):Result:=match l.val with | 0=>cfg0_8.res | 1=>cfg1_8.res | 2=>cfg2_8.res | _=>cfg3_8.res
 theorem config_steps (t:MachineState) (l:Fin 4) (stack:t.getReg .x2=sp) (ctr:t.getReg .x9=W (htL l)) (layer:t.getReg .x13=W l.val)
     (root:t.getReg .x22=0xffe0d8) (width:t.getReg .x23=W (htW l)) (buf:t.getReg .x24=0xffdc98) (height:t.getReg .x25=W (htH l))
-    (ds:t.getReg .x27=W (htL l)) (pc:t.pc=0x2190):Steps Images.signImage t 76 76 ((cfg l).toState t):=by
+    (ds:t.getReg .x27=W (htL l)) (pc:t.pc=0x2178):Steps Images.signImage t 76 76 ((cfg l).toState t):=by
   fin_cases l
   · exact split0 t (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry t pc) stack) ctr) layer) root) width) buf) height) ds)
   · exact split1 t (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry t pc) stack) ctr) layer) root) width) buf) height) ds)
@@ -42,7 +42,7 @@ theorem cfgFrame (l:Fin 4) (s:MachineState) (a:Word) (outside:a.toNat<0xff7960 �
   fin_cases l <;> apply result_frame_outside_constants _ s 0xff7960 0xff7a48 a outside <;> decide +kernel
 
 theorem configured (s u:MachineState) (sk:SecretKey) (l:Fin 4) (tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71)
-    (h:PreConfig s u sk l tg tree ds) (pc:u.pc=0x2190):
+    (h:PreConfig s u sk l tg tree ds) (pc:u.pc=0x2178):
     ∃ t,Steps Images.signImage u 76 76 t ∧ Initialized s t sk l tg tree ds:=by
   let t:=(cfg l).toState u
   have run:=config_steps u l h.stack h.count h.layer h.root h.width h.buf h.height h.digits pc

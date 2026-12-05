@@ -12,12 +12,12 @@ theorem run (ans:Tape) (co:DigestGate.Coordinates) (p:Wire.Decoded) (k:Nat) (sm:
     let y:=rowsOn ans co p k sm n child
     let cnt:=41*(k+1)
     ∃ t steps cost,Trace Images.verifyImage ans n s steps cost cnt cnt t ∧ steps≤1180*(k+1) ∧ cost≤6988*(k+1) ∧
-      t.pc=0x1b84 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader ∧ t.getMem (sp+8)=VerifyForestOuter.signature ∧
+      t.pc=0x1b80 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader ∧ t.getMem (sp+8)=VerifyForestOuter.signature ∧
       Stored t y ∧ (∀a:Word,external a→t.getMem a=s.getMem a) := by
   induction k generalizing n s child with
   | zero =>
     obtain ⟨t,k,c,tr,kb,cb,st,a,fr,out⟩:=VerifyForestRowRun.run ans n s co p 0 child h d aux
-    have done : t.pc=0x1b84 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader :=out
+    have done : t.pc=0x1b80 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader :=out
     exact ⟨t,k,c,tr,kb,cb,done.1,done.2.1,done.2.2.1,done.2.2.2,a.sig,st,fr⟩
   | succ j ih =>
     let l:Fin 11:=⟨j+1,sm⟩

@@ -7,12 +7,12 @@ abbrev W := BitVec.ofNat 64
 abbrev sp : Word := 0xffa9c0
 abbrev src : Nat := 0xffdcb8
 def entry (n : Nat) := pin (pin (pin (pin SymState.init .x2 sp) .x8 (W n)) .x13 0) .x14 0
-shrincs_block one := pathRun {} Images.signImage 0x1c48 40 0x1c0c (entry 1)
-shrincs_block two := pathRun {} Images.signImage 0x1c48 40 0x1c0c (entry 2)
+shrincs_block one := pathRun {} Images.signImage 0x1c30 40 0x1bf4 (entry 1)
+shrincs_block two := pathRun {} Images.signImage 0x1c30 40 0x1bf4 (entry 2)
 def clear (n : Nat) := pin (pin SymState.init .x10 (W (src+16+16*n))) .x27 (W (src+64))
-shrincs_block c1 := pathRun {} Images.signImage 0x1c58 15 0x1c4c (clear 1)
-shrincs_block c2 := pathRun {} Images.signImage 0x1c58 15 0x1c4c (clear 2)
-shrincs_block getClear := symRunAux {} (Images.signCode.drop 786) 0x1c48 1 (pin SymState.init .x2 sp)
+shrincs_block c1 := pathRun {} Images.signImage 0x1c40 15 0x1c34 (clear 1)
+shrincs_block c2 := pathRun {} Images.signImage 0x1c40 15 0x1c34 (clear 2)
+shrincs_block getClear := symRunAux {} (Images.signCode.drop 780) 0x1c30 1 (pin SymState.init .x2 sp)
 def state (s : MachineState) : Bool → MachineState
   | false => one.res.toState s
   | true => two.res.toState s
@@ -29,7 +29,7 @@ structure Input (s : MachineState) (two : Bool) : Prop where
   zero1 : s.getReg .x14=0
 def held (r : Reg) := !([Reg.x10,.x11,.x12,.x13,.x14,.x15,.x16].contains r)
 structure Out (s t : MachineState) (b : Bool) : Prop where
-  pc : t.pc=0x1c58
+  pc : t.pc=0x1c40
   mask : t.getReg .x13=if b then (s.getMem 0xffaaf8 ||| (s.getMem 0xffab10 <<< (1:Nat))) else s.getMem 0xffaaf8
   lo0 : t.getMem 0xffdcc8=s.getMem 0xffaae8
   hi0 : t.getMem 0xffdcd0=s.getMem 0xffaaf0
@@ -40,13 +40,13 @@ structure Out (s t : MachineState) (b : Bool) : Prop where
   regs (r : Reg) : held r=true → t.getReg r=s.getReg r
   mem (a : Word) : (a.toNat < src+16 ∨ src+64 ≤ a.toNat) → t.getMem a=s.getMem a
 
-theorem run (s : MachineState) (b : Bool) (pc : s.pc=0x1c0c) (h : Input s b) :
+theorem run (s : MachineState) (b : Bool) (pc : s.pc=0x1bf4) (h : Input s b) :
     ∃ t k, Steps Images.signImage s k k t ∧ k≤44 ∧ Out s t b := by
   cases b
   case false =>
     let a := one.res.toState s
     have x := path_steps one (s:=s) trivial (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s pc) h.stack) h.length) h.zero0) h.zero1)
-    have y := block_steps getClear (codeAt_drop Images.signImage 0x1c48 786 rfl (by decide)) (s:=a) trivial (pin_entry (init_entry a rfl) rfl)
+    have y := block_steps getClear (codeAt_drop Images.signImage 0x1c30 780 rfl (by decide)) (s:=a) trivial (pin_entry (init_entry a rfl) rfl)
     have z := path_steps c1 (s:=getClear.res.toState a) trivial (pin_entry (pin_entry (init_entry _ rfl) h.cursor) h.stop)
     refine ⟨_,_,(x.trans y).trans z,by decide, rfl,?_,rfl,rfl,rfl,rfl,rfl,rfl,?_,?_⟩
     · change (s.getMem 0xffaaf8 <<< (0:Nat)) ||| 0 = s.getMem 0xffaaf8
@@ -58,7 +58,7 @@ theorem run (s : MachineState) (b : Bool) (pc : s.pc=0x1c0c) (h : Input s b) :
   case true =>
     let a := two.res.toState s
     have x := path_steps two (s:=s) trivial (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s pc) h.stack) h.length) h.zero0) h.zero1)
-    have y := block_steps getClear (codeAt_drop Images.signImage 0x1c48 786 rfl (by decide)) (s:=a) trivial (pin_entry (init_entry a rfl) rfl)
+    have y := block_steps getClear (codeAt_drop Images.signImage 0x1c30 780 rfl (by decide)) (s:=a) trivial (pin_entry (init_entry a rfl) rfl)
     have z := path_steps c2 (s:=getClear.res.toState a) trivial (pin_entry (pin_entry (init_entry _ rfl) h.cursor) h.stop)
     refine ⟨_,_,(x.trans y).trans z,by decide, rfl,?_,rfl,rfl,rfl,rfl,rfl,rfl,?_,?_⟩
     · change (s.getMem 0xffab10 <<< (1:Nat)) ||| ((s.getMem 0xffaaf8 <<< (0:Nat)) ||| 0) = s.getMem 0xffaaf8 ||| (s.getMem 0xffab10 <<< (1:Nat))

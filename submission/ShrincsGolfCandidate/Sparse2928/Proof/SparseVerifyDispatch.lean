@@ -7,8 +7,8 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 750000
 
 def dispatch (v: Word) := pin (pin SymState.init .x2 sp) .x10 v
-shrincs_block live := pathRun {} Images.verifyImage 0x16b8 12 0x2108 (dispatch 1)
-shrincs_block dead := pathRun {} Images.verifyImage 0x22e8 5 0x2108 (dispatch 0)
+shrincs_block live := pathRun {} Images.verifyImage 0x16b4 12 0x20f4 (dispatch 1)
+shrincs_block dead := pathRun {} Images.verifyImage 0x22c8 5 0x20f4 (dispatch 0)
 def outside (a : Word) := VerifyDecodeFrame.outside a ∧
   (a.toNat<0xffea88 ∨ 0xffeaa8≤a.toNat) ∧ (a.toNat<0xffeae8 ∨ 0xffeb08≤a.toNat)
 abbrev kept (r : Reg) := r∈[Reg.x2,.x3,.x4,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
@@ -16,8 +16,8 @@ structure Common (s t : MachineState) : Prop where
   regs : ∀ r,kept r → t.getReg r=s.getReg r
   mem : ∀ a,outside a → t.getMem a=s.getMem a
 structure ForestEntry (s t : MachineState) (coord : DigestGate.Coordinates) : Prop where
-  pc : t.pc=0x16b8
-  ret : t.getReg .x1=0x2128
+  pc : t.pc=0x16b4
+  ret : t.getReg .x1=0x2110
   room : t.getReg .x10=0xffeae8
   reader : t.getReg .x12=0xffeb08
   sig : t.getReg .x13=s.getReg .x9
@@ -46,12 +46,12 @@ private theorem forest_fields {s t c} (h : VerifyDecodeView.Reader s c) (mem:t.m
     fun k => (congrArg BitVec.toNat (e _)).trans (h.terminal k)⟩
 
 theorem run (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wire.Decoded)
-    (pc : s.pc=0x20c4) (stack : s.getReg .x2=sp)
+    (pc : s.pc=0x20b4) (stack : s.getReg .x2=sp)
     (words : ∀ j : Fin 8,s.getMem (BitVec.ofNat 64 (src+8*j.val))=inputWords m p j)
     (data : VerifyDecodeData.Present s) :
     let a:=answer i (_root_.Sparse2928.digestQ p.forest.toNat p.nonce m)
     ∃ k c t,Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤8130 ∧ c≤8260 ∧ Common s t ∧
-      (match DigestGate.read a with | none => t.pc=0x22e8 ∧ t.getReg .x10=0 | some coord => ForestEntry s t coord) := by
+      (match DigestGate.read a with | none => t.pc=0x22c8 ∧ t.getReg .x10=0 | some coord => ForestEntry s t coord) := by
   intro a
   let u:=called s a
   obtain ⟨k,c,trace,kb,cb,pc1,sp1,ptr,mem,tab⟩:=start answer i s m p pc stack words
@@ -82,7 +82,7 @@ theorem run (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wire
       cases r <;> first | exact sp2.symm | rfl | exact False.elim (absurd hr (by decide))
     refine ⟨_,_,_,before.trans (Trace.ofSteps branch),?_,?_,cf,
       ⟨rfl,rfl,rfl,rfl,both.regs .x9 (by decide),forest_fields (VerifyDecodeView.view a coord t hd out.2) rfl⟩⟩
-    · change 8+(k'+k)≤8130;omega
-    · change c+c'+8≤8260;omega
+    · change 7+(k'+k)≤8130;omega
+    · change c+c'+7≤8260;omega
 end ShrincsGolfCandidate.Sparse2928.VerifyDispatch
 #print axioms ShrincsGolfCandidate.Sparse2928.VerifyDispatch.run

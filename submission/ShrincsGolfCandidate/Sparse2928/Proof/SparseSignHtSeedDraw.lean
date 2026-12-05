@@ -27,7 +27,7 @@ theorem seed_packet (s t : MachineState) {u : MachineState} (sk : SecretKey) (la
 def protectedMem (a:Word) := (a.toNat<src ∨ src+64≤a.toNat) ∧ (a.toNat<dst ∨ dst+32≤a.toNat)
 
 structure Output (s t:MachineState) (layer leaf d:Nat) (a:BitVec 256):Prop where
-  pc:t.pc=0x2468
+  pc:t.pc=0x2448
   head:t.getReg .x18=VerifyUpperChain.base layer leaf d 0
   regs (r:Reg):SignHtSeedHead.holds r → t.getReg r=s.getReg r
   mem (u:Word):protectedMem u → t.getMem u=s.getMem u
@@ -58,7 +58,7 @@ theorem run (answer:Tape) (i : Nat) (s:MachineState) (sk:SecretKey) (layer l d:N
   have ks:SignHtSeedHead.prep.res.steps≤46:=by decide +kernel
   have cs:SignHtSeedHead.prep.res.cycles≤46:=by decide +kernel
   have mem:=writeHash_words v a (BitVec.ofNat 64 dst) copy.dst
-  have pc:t.pc=0x2468 :=by change v.pc+4=_;rw [copy.pc];rfl
+  have pc:t.pc=0x2448 :=by change v.pc+4=_;rw [copy.pc];rfl
   refine ⟨t,_,_,Trace.ordinary (hp.trans hc) hash,by omega,?_,pc,?_,?_,?_,by rw [mem];rfl,by rw [mem];rfl,by rw [mem];rfl⟩
   · change SignHtSeedHead.prep.res.cycles+c+130≤291;omega
   · exact (copy.frame.regs .x18 (by unfold SignHtSeedCopy.held;decide)).trans head.addr

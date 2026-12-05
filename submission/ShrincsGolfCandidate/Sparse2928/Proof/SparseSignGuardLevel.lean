@@ -19,7 +19,7 @@ def opening (ans:Tape) (off:Nat) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digit:Fin
 
 structure Input (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digits:Fin 4→Fin 12)
     (addr own chosen:Word) (old:Nat→Node129):Prop where
-  pc:s.pc=0x1cf4
+  pc:s.pc=0x1cdc
   tag:s.getReg .x13=VerifyForestPairs.raw 5 row.val 0 l.val
   level:s.getReg .x14=W l.val
   cfg:Common s row edge digits addr own chosen
@@ -27,7 +27,7 @@ structure Input (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digits:Fi
 
 structure Result (s t:MachineState) (row:Fin 11) (l:Fin 4) (edge:Fin 16) (digits:Fin 4→Fin 12)
     (addr own chosen:Word) (values:Nat→Node129) (opened:Option Node129):Prop where
-  pc:t.pc=(if l.val=0 then 0x1978 else 0x1cf4)
+  pc:t.pc=(if l.val=0 then 0x1968 else 0x1cdc)
   advance:0<l.val → t.getReg .x13=VerifyForestPairs.raw 5 row.val 0 (l.val-1) ∧ t.getReg .x14=W (l.val-1)
   cfg:Common t row edge digits addr own chosen
   parents (j:Nat):j<SignGuardParents.half l→SignGuardParents.atNode t j (values j)
@@ -79,7 +79,7 @@ theorem run (ans:Tape) (off:Nat) (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:F
     (wm a (smallOfProtected _ ha) hl ha.2).trans ((congrFun vm a).trans (um a))
   have stackW (a:Nat) (prot:SignGuardParents.protectedMem (W a)) (low:before (W a)):w.getMem (W a)=s.getMem (W a):=
     memW _ prot (beforeNonlane _ low _)
-  have pc:w.pc=0x1e4c:=by simpa using wpc
+  have pc:w.pc=0x1e34:=by simpa using wpc
   have fold:SignGuardLevels.FoldIn w row l addr:=⟨pc,
     (regW _ (by decide) (by decide) (by decide)).trans a.stack,(regW _ (by decide) (by decide) (by decide)).trans a.buf,
     (regW _ (by decide) (by decide) (by decide)).trans a.address,
@@ -95,7 +95,7 @@ theorem run (ans:Tape) (off:Nat) (s:MachineState) (row:Fin 11) (l:Fin 4) (edge:F
   have regY (r:Reg) (h1:SignGuardParents.kept r) (h2:SignGuardLevels.kept r=true)
       (h3:SignGuardNode.kept r=true) (h4:SignGuardRoute.keep r=true) (h5:SignGuardCap.kept r=true):y.getReg r=s.getReg r:=
     (yr r h1).trans ((xr r h2).trans (regW r h3 h4 h5))
-  have ypc:y.pc=0x1f20:=next.pc.trans (if_pos rfl)
+  have ypc:y.pc=0x1f08:=next.pc.trans (if_pos rfl)
   obtain ⟨t,last,tpc,adv,tr,tm⟩:=SignGuardAdvance.run y row l ypc
     ((regY _ (by unfold SignGuardParents.kept SignGuardPair.held;decide) (by decide) (by decide) (by decide) (by decide)).trans input.tag)
     ((regY _ (by unfold SignGuardParents.kept SignGuardPair.held;decide) (by decide) (by decide) (by decide) (by decide)).trans input.level)

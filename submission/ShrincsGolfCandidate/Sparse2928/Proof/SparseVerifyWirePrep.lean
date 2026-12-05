@@ -7,17 +7,17 @@ set_option maxHeartbeats 800000
 set_option maxRecDepth 16000
 
 def pre0 := pin (pin (pin (pin SymState.init .x2 0xffecb0) .x9 80) .x10 48) .x11 32
-shrincs_block toByte := pathRun {} Images.verifyImage 0x270c 20 0x2364 pre0
+shrincs_block toByte := pathRun {} Images.verifyImage 0x26e0 20 0x2344 pre0
 
-def pre1 := pin (pin (pin SymState.init .x1 0x2390) .x2 0xffecb0) .x20 0xffecb8
-shrincs_block toRow := pathRun {} Images.verifyImage 0x23a0 8 0x271c pre1
+def pre1 := pin (pin (pin SymState.init .x1 0x236c) .x2 0xffecb0) .x20 0xffecb8
+shrincs_block toRow := pathRun {} Images.verifyImage 0x237c 8 0x26f0 pre1
 
 def pre2 := pin (pin (pin SymState.init .x18 0xfffda8) .x2 0xffecb0) .x9 80
-shrincs_block toCopy := pathRun {} Images.verifyImage 0x26e4 17 0x23b4 pre2
-shrincs_block nonce0 := pathRun {} Images.verifyImage 0 48 0x26e4 (VerifyMemcpy.init 80 0xffecb8 0xffecc8)
-shrincs_block nonce1 := pathRun {} Images.verifyImage 0 48 0x26e4 (VerifyMemcpy.init 88 0xffecc0 0xffecc8)
-def pre3 := pin (pin (pin (pin SymState.init .x1 0x23d8) .x2 0xffecb0) .x9 80) .x19 32
-shrincs_block toNodes := pathRun {} Images.verifyImage 0x2504 18 0x26fc pre3
+shrincs_block toCopy := pathRun {} Images.verifyImage 0x26b8 17 0x2390 pre2
+shrincs_block nonce0 := pathRun {} Images.verifyImage 0 48 0x26b8 (VerifyMemcpy.init 80 0xffecb8 0xffecc8)
+shrincs_block nonce1 := pathRun {} Images.verifyImage 0 48 0x26b8 (VerifyMemcpy.init 88 0xffecc0 0xffecc8)
+def pre3 := pin (pin (pin (pin SymState.init .x1 0x23b0) .x2 0xffecb0) .x9 80) .x19 32
+shrincs_block toNodes := pathRun {} Images.verifyImage 0x24dc 18 0x26d0 pre3
 
 def keep (a : Word) := a.toNat<0xffecb0 ∨ 0xfffdc0≤a.toNat
 
@@ -35,7 +35,7 @@ theorem Held.transfer {s t : MachineState} (h : Held s) (f : VerifyWireClear.Fra
     (f.regs .x19 (by decide)).trans h.pk,(f.regs .x20 (by decide)).trans h.base⟩
 
 structure Input (s : MachineState) : Prop where
-  entry : s.pc=0x2364
+  entry : s.pc=0x2344
   sp : s.getReg .x2=0xffecb0
   sig : s.getReg .x9=80
   msg : s.getReg .x10=48
@@ -43,17 +43,17 @@ structure Input (s : MachineState) : Prop where
 
 theorem start (s : MachineState) (h : Input s) :
     ∃ t,Steps Images.verifyImage s toByte.res.steps toByte.res.cycles t ∧ Held t ∧ Byte t 0 ∧
-      t.getReg .x1=0x2390 ∧ t.mem=s.mem :=
+      t.getReg .x1=0x236c ∧ t.mem=s.mem :=
   ⟨_,path_steps toByte (s:=s) trivial (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.entry) h.sp) h.sig) h.msg) h.pk),
     ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl⟩,rfl,rfl⟩
 
-theorem mid (s : MachineState) (h : Held s) (ra : s.getReg .x1=0x2390) (pc : s.pc=0x271c) :
+theorem mid (s : MachineState) (h : Held s) (ra : s.getReg .x1=0x236c) (pc : s.pc=0x26f0) :
     ∃ t,Steps Images.verifyImage s toRow.res.steps toRow.res.cycles t ∧ Held t ∧ Row t 0 ∧ t.mem=s.mem :=
   ⟨_,path_steps toRow (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) ra) h.sp) h.base),
     ⟨rfl,h.msg,h.sig,h.ctr,h.pk,rfl⟩,⟨rfl,rfl,rfl⟩,rfl⟩
 
 theorem cleared (s : MachineState) (h : Input s) :
-    ∃ k c t,Steps Images.verifyImage s k c t ∧ k≤18220 ∧ c≤18220 ∧ Held t ∧ t.pc=0x23b4 ∧
+    ∃ k c t,Steps Images.verifyImage s k c t ∧ k≤18220 ∧ c≤18220 ∧ Held t ∧ t.pc=0x2390 ∧
       (∀ a : Word,keep a → t.getMem a=s.getMem a) := by
   obtain ⟨s0,p0,h0,bit,ret,mem0⟩:=start s h
   obtain ⟨s1,p1,fr1,b⟩:=allBytes s0 bit
@@ -63,8 +63,8 @@ theorem cleared (s : MachineState) (h : Input s) :
   intro a ha;have out : outside a:=by unfold keep at ha;unfold outside;omega
   exact (fr3.mem a out).trans ((congrFun mem2 a).trans ((fr1.mem a out).trans (congrFun mem0 a)))
 
-theorem prepare (s : MachineState) (h : Held s) (pc : s.pc=0x23b4) :
-    ∃ t, Steps Images.verifyImage s toCopy.res.steps toCopy.res.cycles t ∧ Held t ∧ t.pc=0x26e4 ∧ t.getReg .x1=0x23d8 ∧
+theorem prepare (s : MachineState) (h : Held s) (pc : s.pc=0x2390) :
+    ∃ t, Steps Images.verifyImage s toCopy.res.steps toCopy.res.cycles t ∧ Held t ∧ t.pc=0x26b8 ∧ t.getReg .x1=0x23b0 ∧
       t.getReg .x11=80 ∧ t.getReg .x13=0xffecb8 ∧ t.getReg .x12=0xffecc8 ∧
       (∀ a : Word,keep a→t.getMem a=s.getMem a) := by
   refine ⟨_,path_steps toCopy (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) h.ctr) h.sp) h.sig),
@@ -82,9 +82,9 @@ structure Copied (s t : MachineState) (src dst : Nat) (next : Word) : Prop where
   word : t.getMem (BitVec.ofNat 64 dst)=s.getMem (BitVec.ofNat 64 src)
   other (a : Word) (ne : a≠BitVec.ofNat 64 dst) : t.getMem a=s.getMem a
 
-theorem copy_nonce0 (s : MachineState) (h : Held s) (pc : s.pc=0x26e4)
+theorem copy_nonce0 (s : MachineState) (h : Held s) (pc : s.pc=0x26b8)
     (src : s.getReg .x11=80) (dst : s.getReg .x13=0xffecb8) (stop : s.getReg .x12=0xffecc8) :
-    ∃ t, Steps Images.verifyImage s nonce0.res.steps nonce0.res.cycles t ∧ Copied s t 80 0xffecb8 0x26e4 := by
+    ∃ t, Steps Images.verifyImage s nonce0.res.steps nonce0.res.cycles t ∧ Copied s t 80 0xffecb8 0x26b8 := by
   refine ⟨_,path_steps nonce0 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dst) stop),
     rfl,⟨h.sp,h.msg,h.sig,h.ctr,h.pk,h.base⟩,rfl,rfl,rfl,rfl,CopyWord.put_all _ _,?_⟩
   intro a ne
@@ -93,9 +93,9 @@ theorem copy_nonce0 (s : MachineState) (h : Held s) (pc : s.pc=0x26e4)
     omega
   · decide +kernel
 
-theorem copy_nonce1 (s : MachineState) (h : Held s) (pc : s.pc=0x26e4)
+theorem copy_nonce1 (s : MachineState) (h : Held s) (pc : s.pc=0x26b8)
     (src : s.getReg .x11=88) (dst : s.getReg .x13=0xffecc0) (stop : s.getReg .x12=0xffecc8) :
-    ∃ t, Steps Images.verifyImage s nonce1.res.steps nonce1.res.cycles t ∧ Copied s t 88 0xffecc0 0x26fc := by
+    ∃ t, Steps Images.verifyImage s nonce1.res.steps nonce1.res.cycles t ∧ Copied s t 88 0xffecc0 0x26d0 := by
   refine ⟨_,path_steps nonce1 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dst) stop),
     rfl,⟨h.sp,h.msg,h.sig,h.ctr,h.pk,h.base⟩,rfl,rfl,rfl,rfl,CopyWord.put_all _ _,?_⟩
   intro a ne
@@ -104,7 +104,7 @@ theorem copy_nonce1 (s : MachineState) (h : Held s) (pc : s.pc=0x26e4)
     omega
   · decide +kernel
 
-theorem enter (s : MachineState) (h : Held s) (pc : s.pc=0x26fc) (ra : s.getReg .x1=0x23d8) :
+theorem enter (s : MachineState) (h : Held s) (pc : s.pc=0x26d0) (ra : s.getReg .x1=0x23b0) :
     ∃ t,Steps Images.verifyImage s toNodes.res.steps toNodes.res.cycles t ∧ Loop t 0 ∧ t.mem=s.mem := by
   refine ⟨_,path_steps toNodes (s:=s) trivial (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s pc) ra) h.sp) h.sig) h.pk),
     ⟨rfl,⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,h.msg,rfl,h.ctr⟩,rfl⟩

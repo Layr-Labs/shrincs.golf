@@ -11,7 +11,7 @@ def result (s:MachineState) (o:Bool) (a:BitVec 256) := resume.res.toState (write
 def kept (r:Reg) : Bool := r∉[Reg.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x17,.x18,.x28,.x29]
 
 structure Control (s:MachineState) (l j:Nat) (ix:Fin 1024) (pos:Fin 180) (tree:Word) : Prop where
-  pc:s.pc=0x1f98
+  pc:s.pc=0x1f90
   spReg:s.getReg .x2=sp
   ptr:s.getReg .x13=VerifyWirePayload.slot pos+16
   idx:s.getReg .x18=W ix.val
@@ -20,7 +20,7 @@ structure Control (s:MachineState) (l j:Nat) (ix:Fin 1024) (pos:Fin 180) (tree:W
   stride:s.getReg .x16=0x10000000
 
 structure Effect (s t:MachineState) (l j:Nat) (ix:Fin 1024) (pos:Fin 180) (a:BitVec 256) : Prop where
-  pc:t.pc=if VerifyWirePayload.slot pos+16+24=s.getReg .x15 then 0x1fc8 else 0x1f98
+  pc:t.pc=if VerifyWirePayload.slot pos+16+24=s.getReg .x15 then 0x1fc0 else 0x1f90
   ptr:t.getReg .x13=VerifyWirePayload.slot pos+16+24
   header:t.getReg .x14=iter l (j+1)
   ixReg:t.getReg .x18=W (ix.val/2)
@@ -43,7 +43,7 @@ theorem effect (s:MachineState) (o:Bool) (a:BitVec 256) (l j:Nat) (ix:Fin 1024) 
   have hp:t.getReg .x13=s.getReg .x13+24 := by cases o <;> rfl
   have inc:t.getReg .x14=s.getReg .x14+s.getReg .x16 := by cases o <;> rfl
   have pi:t.getReg .x18=half (s.getReg .x18):=by cases o <;> rfl
-  have branch:t.pc=(if s.getReg .x13+24=s.getReg .x15 then 0x1fc8 else 0x1f98) := by
+  have branch:t.pc=(if s.getReg .x13+24=s.getReg .x15 then 0x1fc0 else 0x1f90) := by
     cases o <;> change resume.res.pc.eval _=_
     all_goals simp only [resume.res,E.eval,BinOp.eval,CmpOp.eval];simp [writeHash];rfl
   have advance:iter l j+0x10000000=iter l (j+1) := by
@@ -91,7 +91,7 @@ theorem step (ans:Tape) (i:Nat) (s:MachineState) (l j:Nat) (ix:Fin 1024) (pos:Fi
   have ev:Trace Images.verifyImage ans i z 1 (ORACLE_QUERY_RISCV_CYCLES*1) 1 1 w :=
     Trace.oneHash fetch service valid eq (show 0<6 by decide)
   have after:Steps Images.verifyImage w 6 6 t :=
-    block_steps resume (codeAt_drop Images.verifyImage 0x1f80 992 rfl (by decide)) trivial (pin_entry (init_entry w rfl) rfl)
+    block_steps resume (codeAt_drop Images.verifyImage 0x1f78 990 rfl (by decide)) trivial (pin_entry (init_entry w rfl) rfl)
   have all:=(Trace.ordinary ((pre.trans orderRun).trans req) ev).trans (Trace.ofSteps after)
   have count:(if o then 3 else 7)≤7:=by cases o <;> decide
   exact ⟨_,_,all,by omega,by change _+130+6≤169;omega,effect s o a l j ix pos tree h⟩

@@ -27,7 +27,7 @@ theorem hash_eq {n:Nat} (s:MachineState) (l leaf:Nat) (tree:Word) (ends:Fin n→
 
 def keep (r:Reg) : Bool := r∉[Reg.x5,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17]
 structure Ready (s:MachineState) (l leaf n : Nat) (tree:Word) (f:Fin n→Node129) : Prop where
-  pc:s.pc=0x1e0c
+  pc:s.pc=0x1e04
   stack:s.getReg .x2=sp
   len:s.getReg .x23=BitVec.ofNat 64 n
   tree:s.getReg .x9=tree
@@ -36,7 +36,7 @@ structure Ready (s:MachineState) (l leaf n : Nat) (tree:Word) (f:Fin n→Node129
   values:∀ j:Fin n,VerifyUpperRound.endpoint s j.val (f j)
 
 structure Done (s t:MachineState) (a:BitVec 256) : Prop where
-  pc:t.pc=0x1ec8
+  pc:t.pc=0x1ec0
   lo:t.getMem 0xffe838=a.extractLsb' 0 64
   hi:t.getMem 0xffe840=a.extractLsb' 64 64
   regs: ∀ r,keep r=true → t.getReg r=s.getReg r

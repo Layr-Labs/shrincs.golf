@@ -94,11 +94,11 @@ theorem signFrom_cache (history : List SampleTape.Fields) (s : SparseCoverageMon
     | nil =>
       simp only [SparseAdvance.signFrom, assigned, tape, support_map] at run
       obtain ⟨r, _, rfl⟩ := run
-      exact installed r
+      exact installed (SparseAdvance.effective s.1 m r)
     | cons r rs =>
       simp only [SparseAdvance.signFrom, assigned, tape, mem_support_pure_iff] at run
       subst out
-      exact installed r
+      exact installed (SparseAdvance.effective s.1 m r)
 
 theorem observe_clear_cache {α : Type} (history : List SampleTape.Fields)
     (p : OracleComp SparseAdvance.TapeSpec α) 

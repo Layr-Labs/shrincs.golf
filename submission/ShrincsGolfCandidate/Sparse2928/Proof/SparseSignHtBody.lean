@@ -8,7 +8,7 @@ set_option maxHeartbeats 1150000
 def blocks(l:Fin 4):Nat:=(SignHtLeafRound.digitsCost l+6)*htN l+(htN l-1)
 def calls(l:Fin 4):Nat:=(SignHtLeafRound.digitsCost l+1)*htN l+(htN l-1)
 structure Returned (base t:MachineState) (h:Hash) (sk:SecretKey) (l:Fin 4) (tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71):Prop where
-  pc:t.pc=0x2aa0
+  pc:t.pc=0x2a20
   stack:t.getReg .x2=0xffdee0
   regs(i:Fin 13):t.getReg (SignHtReturn.tracked.getD i.val .x0)=base.getReg (SignHtReturn.tracked.getD i.val .x0)
   rootLo:t.getMem 0xffe0d8=(SignHtMeaning.row h sk l tree (htH l) 0).1
@@ -19,7 +19,7 @@ structure Returned (base t:MachineState) (h:Hash) (sk:SecretKey) (l:Fin 4) (tg:F
   frame(a:Word):keep l a→t.getMem a=base.getMem a
 
 theorem run (h:Hash) (start:Nat) (base s:MachineState) (sk:SecretKey) (l:Fin 4) (tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71)
-    (ti:tg.val<htN l) (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (ra:base.getReg .x1=0x2aa0)
+    (ti:tg.val<htN l) (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (ra:base.getReg .x1=0x2a20)
     (cfg:SignHtActivate.Initialized base s sk l tg tree ds):
     ∃ t k c,Trace Images.signImage (fun _=>h) start s k c (blocks l) (calls l) t ∧ k≤62000000 ∧ c≤267000000 ∧ Returned base t h sk l tg tree ds:=by
   let values:=SignHtMeaning.leaves h sk l tree

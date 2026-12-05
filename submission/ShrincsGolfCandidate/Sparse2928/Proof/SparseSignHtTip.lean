@@ -22,7 +22,7 @@ def words (ans:Tape) (atCall:Nat) (sk:SecretKey) (l:Fin 4) (i:Nat) (j:Fin 22) (l
   iterate ans (atCall+1) l.val i j.val (if hit then len.val-rem.val+1 else 0) tree 0 (loNode129 a) len.val
 
 structure Output (s t:MachineState) (l:Fin 4) (j:Fin 22) (x: Node129 × Option Node129) : Prop where
-  pc:t.pc=0x2380
+  pc:t.pc=0x2364
   low:t.getReg .x10=x.1.1
   high:t.getReg .x11=x.1.2.1
   top:t.getReg .x12=topBit64 x.1.2.2

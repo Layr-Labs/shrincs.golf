@@ -5,7 +5,7 @@ set_option maxHeartbeats 600000
 set_option maxRecDepth 10000
 
 def address (lo i : Nat) : Word := BitVec.ofNat 64 (lo+i)
-def stepPC (n i : Nat) : Word := if i=n then 0x2f1c else 0x2f0c
+def stepPC (n i : Nat) : Word := if i=n then 0x2e84 else 0x2e74
 def keep (r : Reg) := r∉[Reg.x12,.x13,.x14]
 
 structure Frame (lo n : Nat) (s t : MachineState) : Prop where
@@ -20,13 +20,13 @@ structure Byte (lo n : Nat) (s : MachineState) (i : Nat) : Prop where
   cursor : s.getReg .x13=address lo i
   stop : s.getReg .x12=address lo n
 
-shrincs_block inc := pathRun {} Images.signImage 0x2f10 1 0x2f0c SymState.init
-shrincs_block rest := symRunAux {} (Images.signCode.drop 1989) 0x2f14 2 SymState.init
+shrincs_block inc := pathRun {} Images.signImage 0x2e78 1 0x2e74 SymState.init
+shrincs_block rest := symRunAux {} (Images.signCode.drop 1951) 0x2e7c 2 SymState.init
 
 def stored (s : MachineState) :=
   ((s.setByte (s.getReg .x13) ((s.getReg .x11).truncate 8)).setPC (s.pc+4))
 
-theorem storeStep (s : MachineState) (pc : s.pc=0x2f10) (valid : accessValid (s.getReg .x13) 1) :
+theorem storeStep (s : MachineState) (pc : s.pc=0x2e78) (valid : accessValid (s.getReg .x13) 1) :
     Steps Images.signImage s 1 1 (stored s) := by
   have fetchOk : fetch Images.signImage s=some (.base (.SB .x13 .x11 0)) := by unfold fetch;rw [pc];rfl
   apply Steps.step fetchOk _ (.refl _)
@@ -38,7 +38,7 @@ theorem storeStep (s : MachineState) (pc : s.pc=0x2f10) (valid : accessValid (s.
 
 theorem byte (lo n : Nat) (small : lo+n≤2^24) (aligned : lo%8=0) (s : MachineState) (i : Fin n)
     (h : Byte lo n s i.val) : ∃ t,Steps Images.signImage s 4 4 t ∧ Frame lo n s t ∧ Byte lo n t (i.val+1) := by
-  have p : s.pc=0x2f0c:=h.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
+  have p : s.pc=0x2e74:=h.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have first:=path_steps inc (s:=s) trivial (init_entry s p)
   let u:=inc.res.toState s
   have at' : u.getReg .x13=address lo i.val:=h.cursor
@@ -48,7 +48,7 @@ theorem byte (lo n : Nat) (small : lo+n≤2^24) (aligned : lo%8=0) (s : MachineS
     simp only [Nat.mod_one,decide_true,Bool.and_true,decide_eq_true_eq];change lo+i.val+1≤2^24;omega
   have write:=storeStep u rfl valid
   let v:=stored u
-  have steps:=block_steps rest (codeAt_drop Images.signImage 0x2f14 1989 rfl (by decide)) trivial (init_entry v (show v.pc=0x2f14 by rfl))
+  have steps:=block_steps rest (codeAt_drop Images.signImage 0x2e7c 1951 rfl (by decide)) trivial (init_entry v (show v.pc=0x2e7c by rfl))
   let t:=rest.res.toState v
   refine ⟨t,(first.trans write).trans steps,⟨?_,?_⟩,⟨?_,?_,h.stop⟩⟩
   · intro r hr;cases r <;> first | exact False.elim (absurd hr (by unfold keep;decide)) | rfl
@@ -57,7 +57,7 @@ theorem byte (lo n : Nat) (small : lo+n≤2^24) (aligned : lo%8=0) (s : MachineS
     · rfl
     · intro e;rw [e,at',alignToDword_toNat] at ha;unfold address at ha
       rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)] at ha;omega
-  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2f0c : Word) else 0x2f1c)=_
+  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2e74 : Word) else 0x2e84)=_
     rw [h.cursor,h.stop];unfold stepPC
     have add : address lo i.val+1=address lo (i.val+1) := by
       unfold address;change BitVec.ofNat 64 _+BitVec.ofNat 64 1=_;rw [← BitVec.ofNat_add];congr 1 <;> omega

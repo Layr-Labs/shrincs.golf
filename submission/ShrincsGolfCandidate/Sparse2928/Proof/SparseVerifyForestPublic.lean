@@ -6,7 +6,7 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 650000
 
 structure Ready (s:MachineState) (co:DigestGate.Coordinates) (p:Wire.Decoded) (pk:PublicKey) (v:Node129) : Prop where
-  pc : s.pc=0x2128
+  pc : s.pc=0x2110
   frame : VerifyLaunch.Frame s p pk
   fields : VerifyDecodeView.Reader s co
   root : Stored s v

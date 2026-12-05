@@ -5,18 +5,18 @@ set_option maxHeartbeats 700000
 set_option maxRecDepth 16000
 abbrev result : Word := 0xffeae8
 def rowStart := pin pinned .x19 result
-shrincs_block take := pathRun {} Images.verifyImage 0x1908 16 0x18c8 rowStart
+shrincs_block take := pathRun {} Images.verifyImage 0x1904 16 0x18c4 rowStart
 
 def rowPack (n : Word) :=
   pin (pin (pin (pin (pin (pin pinned .x22 0xffe888) .x10 n) .x5 0) .x14 0) .x11 0xffe7f0) .x12 0xffe860
-shrincs_block unary := pathRun {} Images.verifyImage 0 66 0x1908 (rowPack 1)
-shrincs_block binary := pathRun {} Images.verifyImage 0 66 0x1908 (rowPack 2)
+shrincs_block unary := pathRun {} Images.verifyImage 0 66 0x1904 (rowPack 1)
+shrincs_block binary := pathRun {} Images.verifyImage 0 66 0x1904 (rowPack 2)
 
 def count (hasChild : Bool) : Word := if hasChild then 2 else 1
 def part (hasChild : Bool) : Result := if hasChild then binary.res else unary.res
 
 structure Start (s : MachineState) (hasChild : Bool) : Prop where
-  pc : s.pc=0x18c8
+  pc : s.pc=0x18c4
   stack : s.getReg .x2=sp
   output : s.getReg .x19=result
   endBuf : s.getReg .x22=0xffe888
@@ -24,7 +24,7 @@ structure Start (s : MachineState) (hasChild : Bool) : Prop where
 
 theorem toCopy (s : MachineState) (hasChild : Bool) (h : Start s hasChild) :
     let t:=take.res.toState s
-    Steps Images.verifyImage s 16 16 t ∧ (rowPack (count hasChild)).toState t 0x1908=t := by
+    Steps Images.verifyImage s 16 16 t ∧ (rowPack (count hasChild)).toState t 0x1904=t := by
   intro t
   have tr:=path_steps take trivial (pin_entry (pin_entry (init_entry s h.pc) h.stack) h.output)
   have exactCount : t.getReg .x10=count hasChild := by

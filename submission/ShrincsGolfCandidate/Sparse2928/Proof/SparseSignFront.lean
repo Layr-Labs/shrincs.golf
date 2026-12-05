@@ -28,12 +28,12 @@ theorem actual (sk : SecretKey) (m : Message) : SignPacket.Words (loaded sk m) s
     exact (VerifyWireEntry.written_out m (withKey sk) 48 a (by decide) (Or.inr (by omega))).trans
       (VerifyWireEntry.written_out sk SignDecodeData.embedded 0 a (by decide) (Or.inr (by omega)))
 
-shrincs_block launch := pathRun {} Images.signImage 0x279c 20 0x1000 (pin SymState.init .x2 0xfffdf0)
+shrincs_block launch := pathRun {} Images.signImage 0x2740 20 0x1000 (pin SymState.init .x2 0xfffdf0)
 
 theorem start (sk : SecretKey) (msg : Message) :
     let s:=loaded sk msg
     ∃ t,Steps Images.signImage s launch.res.steps launch.res.cycles t ∧ SignPrep.In t ∧ SignPacket.Words t sk msg ∧
-      t.getReg .x1=0x2e84 ∧ t.getReg .x8=80 := by
+      t.getReg .x1=0x2df8 ∧ t.getReg .x8=80 := by
   intro s
   let t:=launch.res.toState s
   have path:=path_steps (s:=s) launch trivial (pin_entry (init_entry s (initialState_pc _ _ _)) rfl)
@@ -47,7 +47,7 @@ theorem start (sk : SecretKey) (msg : Message) :
 
 theorem prepared (sk : SecretKey) (m : Message) :
     ∃ k c t,Steps Images.signImage (loaded sk m) k c t ∧ k≤18650 ∧ c≤18650 ∧ SignSalt.Pre t sk m ∧
-      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2e84 ∧ t.getMem (SignPrep.address 1)=80 ∧
+      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2df8 ∧ t.getMem (SignPrep.address 1)=80 ∧
       (∀ i : Fin 4,t.getMem (W (8*i.val))=sk.extractLsb' (64*i.val) 64) := by
   obtain ⟨s,p0,h,w,ret,savedOut⟩:=start sk m
   obtain ⟨k1,c1,v,p1,kb,cb,pc,held,fr⟩:=SignPrep.clear s h

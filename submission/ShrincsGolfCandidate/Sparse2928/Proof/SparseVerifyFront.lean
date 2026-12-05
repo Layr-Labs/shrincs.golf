@@ -13,8 +13,8 @@ structure Parsed (s : MachineState) (m : Message) (pk : PublicKey) (p : Wire.Dec
   pubKey (j : Fin 2) : s.getMem (BitVec.ofNat 64 (32+8*j.val))=pk.extractLsb' (64*j.val) 64
   values (j : Fin 180) : At s p j
   counters (j : Fin 5) : VerifyWireCounterRun.tail s j=VerifyWireCounters.counter p j
-  ra : s.getReg .x1=0x26a8
-  outerRet : s.getMem 0xfffdf8=0x1014
+  ra : s.getReg .x1=0x267c
+  outerRet : s.getMem 0xfffdf8=0x1010
 
 private theorem inRange : ∀ i : Fin 180, VerifyWireCounterRun.touched (slot i) ∧
     VerifyWireCounterRun.touched (slot i+8) ∧ VerifyWireCounterRun.touched (slot i+16) := by

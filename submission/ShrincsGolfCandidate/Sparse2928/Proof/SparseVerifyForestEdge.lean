@@ -5,11 +5,11 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests Verify
 set_option maxRecDepth 16000
 set_option maxHeartbeats 550000
 abbrev wn (x : Nat) := BitVec.ofNat 64 x
-shrincs_block branch := symRunAux {} (Images.verifyCode.drop 538) 0x1868 1 SymState.init
-shrincs_block warm := symRunAux {} (Images.verifyCode.drop 539) 0x186c 6 SymState.init
+shrincs_block branch := symRunAux {} (Images.verifyCode.drop 537) 0x1864 1 SymState.init
+shrincs_block warm := symRunAux {} (Images.verifyCode.drop 538) 0x1868 6 SymState.init
 
 structure Input (s : MachineState) (l i j cap d : Nat) (a : Word) (x : Node129) : Prop where
-  pc : s.pc=0x1868
+  pc : s.pc=0x1864
   spReady : s.getReg .x2=sp
   stride : s.getReg .x17=0x200000000
   digit : s.getReg .x14=wn d
@@ -56,12 +56,12 @@ structure Frame (s t : MachineState) : Prop where
 theorem reach (ans : Tape) (n : Nat) (s : MachineState) (l i j : Nat) (cap d : Fin 12) (addr : Word) (x : Node129)
     (h:Input s l i j cap.val d.val addr x) (limit:d.val≤cap.val) (lc:l<11) (ic:i<16) (jc:j<5) :
     let y:=VerifyForestChain.chainOn ans n l i j addr (cap.val-d.val) x d.val
-    ∃ t k c, Trace Images.verifyImage ans n s k c d.val d.val t ∧ k≤7+17*d.val ∧ c≤7+146*d.val ∧ t.pc=0x18c8 ∧
+    ∃ t k c, Trace Images.verifyImage ans n s k c d.val d.val t ∧ k≤7+17*d.val ∧ c≤7+146*d.val ∧ t.pc=0x18c4 ∧
       t.getReg .x10=y.1 ∧ t.getReg .x11=y.2.1 ∧ t.getReg .x12=topBit64 y.2.2 ∧ Frame s t := by
   intro y
   let v:=branch.res.toState s
-  have start:=block_steps branch (codeAt_drop Images.verifyImage 0x1868 538 rfl (by decide)) trivial (init_entry s h.pc)
-  have beq : v.pc=if CmpOp.eq.eval (s.getReg .x14) 0 then 0x18c8 else 0x186c := rfl
+  have start:=block_steps branch (codeAt_drop Images.verifyImage 0x1864 537 rfl (by decide)) trivial (init_entry s h.pc)
+  have beq : v.pc=if CmpOp.eq.eval (s.getReg .x14) 0 then 0x18c4 else 0x1868 := rfl
   rw [h.digit] at beq
   have nz : ∀ d:Fin 12,CmpOp.eq.eval (wn d.val) 0=decide (d.val=0) := by decide +kernel
   rw [nz] at beq
@@ -73,7 +73,7 @@ theorem reach (ans : Tape) (n : Nat) (s : MachineState) (l i j : Nat) (cap d : F
     exact ⟨_,_,_,Trace.ofSteps start,by decide,by decide,beq,h.low,h.high,h.bit,⟨fun r _=>by cases r <;> rfl,fun _ _ _=>rfl⟩⟩
   | succ z =>
     simp only [dv,Nat.succ_ne_zero,decide_false,Bool.false_eq_true,if_false] at beq
-    have initial:=block_steps warm (codeAt_drop Images.verifyImage 0x186c 539 rfl (by decide)) trivial (init_entry v beq)
+    have initial:=block_steps warm (codeAt_drop Images.verifyImage 0x1868 538 rfl (by decide)) trivial (init_entry v beq)
     have ready:=prepared s l i j cap d addr x h limit
     rw [dv] at ready
     have cb:=cap.isLt

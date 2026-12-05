@@ -51,7 +51,7 @@ theorem ordering (j : Fin 6) (s : MachineState) (i : Fin 64) (h : Head j s) (ini
     let o:=parity i j
     let t:=picked j s o
     Steps Images.verifyImage s (7+orderSteps o) (7+orderSteps o) t ∧
-      t.pc=0x1bb8 ∧ t.getReg .x2=sp ∧ t.getReg .x18=reader := by
+      t.pc=0x1bb4 ∧ t.getReg .x2=sp ∧ t.getReg .x18=reader := by
   intro o t
   have pre:=select_steps j s h
   have pc:= (selected j s).1

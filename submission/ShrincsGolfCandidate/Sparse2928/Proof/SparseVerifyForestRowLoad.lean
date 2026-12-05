@@ -8,7 +8,7 @@ set_option maxRecDepth 18000
 def prog : Fin 11→Result := ![load0.res,load1.res,load2.res,load3.res,load4.res,load5.res,load6.res,load7.res,load8.res,load9.res,load10.res]
 theorem actual (s : MachineState) (l : Fin 11) (h : Start s l) :
     let t:=(prog l).toState s
-    Steps Images.verifyImage s (prog l).steps (prog l).cycles t ∧ t.pc=0x1868 ∧
+    Steps Images.verifyImage s (prog l).steps (prog l).cycles t ∧ t.pc=0x1864 ∧
       (prog l).steps≤59 ∧ (prog l).cycles≤62 := by
   let e:=entered s l h
   fin_cases l

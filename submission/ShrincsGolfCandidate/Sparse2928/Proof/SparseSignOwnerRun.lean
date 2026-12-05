@@ -26,7 +26,7 @@ structure After (s t:MachineState) (who:Fin 256) (r:Fin 11) (res:SignGuardReduce
   mem (a:Word):safe a→SignOwnerStore.foreign a who.val→t.getMem a=s.getMem a
 
 theorem one (h:Hash) (off:Nat) (s u:MachineState) (sk:SecretKey) (co:DigestGate.Coordinates) (r:Fin 11)
-    (who:Fin 256) (src:Table) (base:Base s sk co r src) (rel:SignOwnerConfig.Frame s u) (pc:u.pc=0x19b4) (who0:u.getReg .x18=W who.val) (rd:u.getReg .x23=0xffdf98):
+    (who:Fin 256) (src:Table) (base:Base s sk co r src) (rel:SignOwnerConfig.Frame s u) (pc:u.pc=0x19a4) (who0:u.getReg .x18=W who.val) (rd:u.getReg .x23=0xffdf98):
     let model:=SignOwnerMeaning.model h off sk co r who src
     ∃ t k c,Trace Images.signImage (fun _=>h) off u k c (SignOwnerMeaning.price r) (SignOwnerMeaning.price r) t ∧ k≤160000 ∧ c≤160000 ∧ After u t who r model:=by
   intro model

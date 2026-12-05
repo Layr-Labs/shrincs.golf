@@ -7,16 +7,16 @@ abbrev sp : Word := 0xffe5f0
 abbrev src : Nat := 0xffe858
 abbrev dst : Nat := 0xffe838
 def pinned := pin SymState.init .x2 sp
-shrincs_block prepare := pathRun {} Images.verifyImage 0 10 0x1dc4 pinned
-shrincs_block resume := symRunAux {} (Images.verifyCode.drop 891) 0x1dec 7 pinned
-theorem issued (s : MachineState) (pc : s.pc=0x1dc4) (stack:s.getReg .x2=sp) :
+shrincs_block prepare := pathRun {} Images.verifyImage 0 10 0x1dbc pinned
+shrincs_block resume := symRunAux {} (Images.verifyCode.drop 889) 0x1de4 7 pinned
+theorem issued (s : MachineState) (pc : s.pc=0x1dbc) (stack:s.getReg .x2=sp) :
     let t:=prepare.res.toState s
     Steps Images.verifyImage s 9 9 t ∧ fetch Images.verifyImage t=some (.base .ECALL) ∧ t.getReg .x5=0 ∧
     t.getReg .x10=BitVec.ofNat 64 src ∧ t.getReg .x11=64 ∧ t.getReg .x12=BitVec.ofNat 64 dst :=
   ⟨path_steps prepare trivial (pin_entry (init_entry s pc) stack),path_ecall prepare trivial rfl,rfl,rfl,rfl,rfl⟩
-theorem after (s : MachineState) (pc:s.pc=0x1dec) (stack:s.getReg .x2=sp) :
+theorem after (s : MachineState) (pc:s.pc=0x1de4) (stack:s.getReg .x2=sp) :
     Steps Images.verifyImage s 7 7 (resume.res.toState s) :=
-  block_steps resume (codeAt_drop Images.verifyImage 0x1dec 891 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
+  block_steps resume (codeAt_drop Images.verifyImage 0x1de4 889 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
 def stateAfter (s : MachineState) (a : BitVec 256) := resume.res.toState (writeHash (prepare.res.toState s) a)
 theorem frame_prepare (s : MachineState) (a : Word) (outside : a.toNat<src ∨ src+32≤a.toNat) :
     (prepare.res.toState s).getMem a=s.getMem a :=

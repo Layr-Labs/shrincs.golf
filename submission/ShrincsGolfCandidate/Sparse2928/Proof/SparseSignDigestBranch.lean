@@ -11,10 +11,10 @@ structure Frame (s t : MachineState) : Prop where
   regs : ∀ r, keep r → t.getReg r=s.getReg r
   mem : ∀ a, a≠ctrAddr → t.getMem a=s.getMem a
 
-theorem positive (s : MachineState) (n : Nat) (pc:s.pc=0x2978) (reg:s.getReg .x23=ctrAddr)
+theorem positive (s : MachineState) (n : Nat) (pc:s.pc=0x2904) (reg:s.getReg .x23=ctrAddr)
     (pass:s.getReg .x10=1) (c:counter s n) (bound:n<2^25) :
     let t:=okay s
-    Steps Images.signImage s 4 4 t ∧ t.pc=0x2998 ∧ t.getReg .x11=W n ∧
+    Steps Images.signImage s 4 4 t ∧ t.pc=0x2924 ∧ t.getReg .x11=W n ∧
       (∀ r,keep r → t.getReg r=s.getReg r) ∧ t.mem=s.mem := by
   intro t
   have a:=yes_steps s pc reg pass
@@ -34,10 +34,10 @@ private theorem bump_read (s : MachineState) (n : Nat) (e:s.getReg .x11=W n) (sm
   rw [if_pos rfl] at algebra
   exact algebra.trans (by apply BitVec.eq_of_toNat_eq;simp [BitVec.truncate,BitVec.toNat_ofNat])
 
-theorem negative (s : MachineState) (n : Nat) (pc:s.pc=0x2978) (reg:s.getReg .x23=ctrAddr)
+theorem negative (s : MachineState) (n : Nat) (pc:s.pc=0x2904) (reg:s.getReg .x23=ctrAddr)
     (miss:s.getReg .x10=0) (c:counter s n) (bound:n<2^25) :
     let t:=increment s
-    Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<2^25 then 0x28d0 else 0x2990) ∧ t.getReg .x11=W (n+1) ∧
+    Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<2^25 then 0x2868 else 0x291c) ∧ t.getReg .x11=W (n+1) ∧
       counter t (n+1) ∧ Frame s t := by
   intro t
   let a:=no.res.toState s
@@ -53,26 +53,26 @@ theorem negative (s : MachineState) (n : Nat) (pc:s.pc=0x2978) (reg:s.getReg .x2
     simp only [List.mem_singleton] at hp
     subst p;exact hx eq
 
-theorem final (s : MachineState) (pc:s.pc=0x2990) (full:s.getReg .x11=W (2^25)) :
+theorem final (s : MachineState) (pc:s.pc=0x291c) (full:s.getReg .x11=W (2^25)) :
     let t:=test.res.toState s
-    Steps Images.signImage s 2 2 t ∧ t.pc=0x2afc ∧ (∀ r,keep r →t.getReg r=s.getReg r) ∧ t.mem=s.mem := by
+    Steps Images.signImage s 2 2 t ∧ t.pc=0x2a7c ∧ (∀ r,keep r →t.getReg r=s.getReg r) ∧ t.mem=s.mem := by
   intro t
   have out:=checked_pc s (2^25) full (Nat.le_refl _)
   rw [if_pos rfl] at out
   refine ⟨test_steps s pc,out,?_,rfl⟩
   intro rr hr;cases rr <;> first | rfl | exact False.elim (absurd hr (by decide))
-theorem yes_run (s : MachineState) (n : Nat) (pc:s.pc=0x2978) (reg:s.getReg .x23=ctrAddr)
+theorem yes_run (s : MachineState) (n : Nat) (pc:s.pc=0x2904) (reg:s.getReg .x23=ctrAddr)
     (pass:s.getReg .x10=1) (c:counter s n) (bound:n<2^25) :
-    ∃ t, Steps Images.signImage s 4 4 t ∧ t.pc=0x2998 ∧ t.getReg .x11=W n ∧
+    ∃ t, Steps Images.signImage s 4 4 t ∧ t.pc=0x2924 ∧ t.getReg .x11=W n ∧
       (∀ r,keep r → t.getReg r=s.getReg r) ∧ t.mem=s.mem := ⟨_,positive s n pc reg pass c bound⟩
 
-theorem no_run (s : MachineState) (n : Nat) (pc:s.pc=0x2978) (reg:s.getReg .x23=ctrAddr)
+theorem no_run (s : MachineState) (n : Nat) (pc:s.pc=0x2904) (reg:s.getReg .x23=ctrAddr)
     (miss:s.getReg .x10=0) (c:counter s n) (bound:n<2^25) :
-    ∃ t, Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<2^25 then 0x28d0 else 0x2990) ∧ t.getReg .x11=W (n+1) ∧
+    ∃ t, Steps Images.signImage s 6 6 t ∧ t.pc=(if n+1<2^25 then 0x2868 else 0x291c) ∧ t.getReg .x11=W (n+1) ∧
       counter t (n+1) ∧ Frame s t := ⟨_,negative s n pc reg miss c bound⟩
 
-theorem exhausted (s : MachineState) (pc:s.pc=0x2990) (full:s.getReg .x11=W (2^25)) :
-    ∃ t, Steps Images.signImage s 2 2 t ∧ t.pc=0x2afc ∧ t.getReg .x11=W (2^25) ∧
+theorem exhausted (s : MachineState) (pc:s.pc=0x291c) (full:s.getReg .x11=W (2^25)) :
+    ∃ t, Steps Images.signImage s 2 2 t ∧ t.pc=0x2a7c ∧ t.getReg .x11=W (2^25) ∧
       (∀ r,keep r →t.getReg r=s.getReg r) ∧ t.mem=s.mem := by
   obtain ⟨path,stop,regs,mem⟩:=final s pc full
   exact ⟨_,path,stop,full,regs,mem⟩

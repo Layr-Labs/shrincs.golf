@@ -33,7 +33,7 @@ theorem fixed (h:Hash) (l:Fin 4) (lf:BitVec 12) (tree:Word) (root:Node129) (fuel
       rw [out];exact ⟨rfl,rfl⟩
 
 theorem physical (h:Hash) (i:Nat) (s:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word) (root:Node129)
-    (pc:s.pc=0x2a18) (rg:Registers s l lf tree) (src:Source s root) (data:SignDecodeData.Present s)
+    (pc:s.pc=0x29a0) (rg:Registers s l lf tree) (src:Source s root) (data:SignDecodeData.Present s)
     (atN:s.getReg .x14=0) (cnt:ctr s l 0) :
     let p:=publicSearch l lf tree root (cap l) 0
     ∃ k c t, Trace Images.signImage (fun _=>h) i s k c (Spec.hashCalls h p) (Spec.hashCalls h p) t ∧

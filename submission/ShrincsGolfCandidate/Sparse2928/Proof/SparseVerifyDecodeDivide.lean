@@ -134,10 +134,10 @@ theorem actual (s : MachineState) (mask : s.getReg .x12=0xffffffff) :
     (output (divide.res.toState s),(divide.res.toState s).getReg .x9) =
     model (s.getReg .x9) (input s) := by rw [native,mask];rfl
 
-theorem run (s : MachineState) (d : Nat) (pc : s.pc=0x12dc) (den : s.getReg .x9=W d)
+theorem run (s : MachineState) (d : Nat) (pc : s.pc=0x12d8) (den : s.getReg .x9=W d)
     (lo : 2≤d) (hi : d<2^31) (mask : s.getReg .x12=0xffffffff) :
     let t:=divide.res.toState s
-    Steps Images.verifyImage s divide.res.steps divide.res.cycles t ∧ t.pc=0x1368 ∧
+    Steps Images.verifyImage s divide.res.steps divide.res.cycles t ∧ t.pc=0x1364 ∧
       num (output t)=num (input s)/d ∧ t.getReg .x9=W (num (input s)%d) ∧ t.mem=s.mem := by
   intro t
   have e:=actual s mask

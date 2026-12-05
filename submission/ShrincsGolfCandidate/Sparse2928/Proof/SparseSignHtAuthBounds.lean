@@ -11,10 +11,10 @@ def field (l:Fin 4) (h:Fin 10) : Fin 180 :=
 def sibling (i:Fin 1024) (h:Fin 10) := (i.val/2^h.val)^^^1
 def outputBase (l:Fin 4):Word:=W (0xffe178+24*(SignTreeEntry.cursor l+htL l))
 def inputReg:=pin SymState.init .x29 0xff7c98
-shrincs_block lookup:=symRunAux {} (Images.signCode.drop 1421) 0x2634 2 (pin SymState.init .x2 SignHtWalk.sp)
-shrincs_block indexer:=pathRun {} Images.signImage 0x2664 10 0x263c inputReg
-shrincs_block read:=pathRun {} Images.signImage 0x2674 4 0x2664 SymState.init
-shrincs_block save:=pathRun {} Images.signImage 0x2680 3 0x2674 SymState.init
+shrincs_block lookup:=symRunAux {} (Images.signCode.drop 1413) 0x2614 2 (pin SymState.init .x2 SignHtWalk.sp)
+shrincs_block indexer:=pathRun {} Images.signImage 0x2644 10 0x261c inputReg
+shrincs_block read:=pathRun {} Images.signImage 0x2654 4 0x2644 SymState.init
+shrincs_block save:=pathRun {} Images.signImage 0x2660 3 0x2654 SymState.init
 
 theorem idx_math (i:Fin 1024) (h:Fin 10) :
     let x:=(BinOp.eval (.w .sra) (W i.val) (W h.val) ^^^ 1) <<< (32:Nat)

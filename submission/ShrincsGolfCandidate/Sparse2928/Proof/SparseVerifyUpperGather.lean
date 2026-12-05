@@ -15,7 +15,7 @@ def ends (ans:Tape) (index:Nat) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree lo h
 
 structure Summary (s t:MachineState) (ans:Tape) (index:Nat) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat)
     (tree lo hi:Word) (n:Nat) : Prop where
-  pc : t.pc=if n=htL l then 0x1e0c else 0x1d70
+  pc : t.pc=if n=htL l then 0x1e04 else 0x1d68
   jr : t.getReg .x14=W n
   inputs : Inputs t p l leaf tree lo hi
   values : ∀ j:Fin (htL l),j.val<n → endpoint t j.val (ends ans index p l leaf tree lo hi j)
@@ -23,7 +23,7 @@ structure Summary (s t:MachineState) (ans:Tape) (index:Nat) (p:Wire.Decoded) (l:
   mem : ∀ a,Outside a → t.getMem a=s.getMem a
 
 theorem chains_run (ans:Tape) (index:Nat) (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree lo hi:Word)
-    (leafSmall:leaf<1024) (input:Inputs s p l leaf tree lo hi) (pc:s.pc=0x1d70) (zero:s.getReg .x14=0)
+    (leafSmall:leaf<1024) (input:Inputs s p l leaf tree lo hi) (pc:s.pc=0x1d68) (zero:s.getReg .x14=0)
     (n:Nat) (limit:n≤htL l) :
     ∃ ns cs t,Trace Images.verifyImage ans index s ns cs (calls l lo hi n) (calls l lo hi n) t ∧
       ns≤28*n+17*calls l lo hi n ∧ cs≤28*n+146*calls l lo hi n ∧ Summary s t ans index p l leaf tree lo hi n := by
@@ -36,7 +36,7 @@ theorem chains_run (ans:Tape) (index:Nat) (s:MachineState) (p:Wire.Decoded) (l:F
     have small : n<htL l := by omega
     let i:Fin (htL l):=⟨n,small⟩
     obtain ⟨nk,ck,u,prior,nkB,ckB,ui⟩:=ih (by omega)
-    have up:u.pc=0x1d70:=ui.pc.trans (if_neg (by omega))
+    have up:u.pc=0x1d68:=ui.pc.trans (if_neg (by omega))
     obtain ⟨ne,ce,t,round,nb,cb,post⟩:=VerifyUpperRound.run ans (index+calls l lo hi n) u p l i leaf
       leafSmall tree lo hi ui.inputs.regs up ui.jr (ui.inputs.digits i) (ui.inputs.nodes i)
     have equation : calls l lo hi (n+1)=calls l lo hi n+extractDigit l lo hi i := by simp [calls,i,small]

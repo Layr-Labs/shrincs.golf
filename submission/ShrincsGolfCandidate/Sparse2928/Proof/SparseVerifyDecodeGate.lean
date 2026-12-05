@@ -23,11 +23,11 @@ private theorem split (x : BitVec 256) :
   have h:=x.isLt
   omega
 
-theorem run (s : MachineState) (d : BitVec 256) (pc : s.pc=0x1020) (sp : s.getReg .x2=0xffea70)
+theorem run (s : MachineState) (d : BitVec 256) (pc : s.pc=0x101c) (sp : s.getReg .x2=0xffea70)
     (buf : s.getReg .x10=0xffeae8) (mem : words s d) (tables : Constants s) :
     let a := loadDigest.res.toState s
     ∃ k c t, Steps Images.verifyImage s k c t ∧ k≤140 ∧ c≤140 ∧ VerifyDecodeCut.Frame a t ∧
-      (if (DigestGate.decode d).isSome then t.pc=0x11fc else t.pc=0x1420 ∧ t.getReg .x10=0) := by
+      (if (DigestGate.decode d).isSome then t.pc=0x11f8 else t.pc=0x141c ∧ t.getReg .x10=0) := by
   intro a
   have r:=VerifyDecodeRead.read s
   obtain ⟨k,c,t,path,hk,hc,fr,sel⟩ := VerifyDecodeCut.gate a r.pc r.stack

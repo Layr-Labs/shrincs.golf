@@ -9,7 +9,7 @@ noncomputable def native (h:Hash) (off:Nat) (sk:SecretKey) (co:DigestGate.Coordi
 def active (f:Fin 256→SignGuardReduce.RowResult) (i:Fin 180) (j:Nat):Option Label:=
   if b:j<256 then (f ⟨j,b⟩).values i else none
 structure Progress (s t:MachineState) (r:Fin 11) (j:Nat) (f:Fin 256→SignGuardReduce.RowResult):Prop where
-  pc:t.pc=if j=(SignOwnerConfig.count r).val then 0x180c else 0x19b4
+  pc:t.pc=if j=(SignOwnerConfig.count r).val then 0x1800 else 0x19a4
   index:t.getReg .x18=BitVec.ofNat 64 j
   reader:t.getReg .x23=0xffdf98
   frame:SignOwnerConfig.Frame s t

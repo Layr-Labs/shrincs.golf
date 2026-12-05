@@ -14,7 +14,7 @@ private theorem bounded_exec {im:Image}{s t:MachineState}{h:Hash}{i k c b q fuel
   apply path.boundedOn
   rw [execute_halt _ hf service];rfl
 
-theorem bounded_of (forest:Bottom)(sk:SecretKey)(m:Message):Fixed (Images.submission.run .sign (sk,m)):=by
+theorem bounded_of (forest:Bottom)(sk:SecretKey)(m:Message):Fixed (Images.publicSubmission.run .sign (sk,m)):=by
   unfold Submission.run
   apply fixed_bind _ (fun _=>fixed_pure _)
   intro h i

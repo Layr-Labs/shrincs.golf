@@ -38,7 +38,7 @@ theorem clear_frame (s:MachineState) (l:Fin 11) (j:Fin 4) (p:Pointers s l j) : F
 theorem source (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (cap d:Fin 12) (a:Word) (sib:Node129)
     (h:Need s l j i cap d a sib) :
     let t:=cleared j s
-    Steps Images.verifyImage s 19 19 t ∧ t.pc=(if d.val=0 then 0x1b60 else 0x1b00) ∧
+    Steps Images.verifyImage s 19 19 t ∧ t.pc=(if d.val=0 then 0x1b5c else 0x1afc) ∧
       t.getReg .x6=wn d.val ∧ t.getReg .x11=sib.1 ∧ t.getReg .x10=sib.2.1 ∧ t.getReg .x12=topBit64 sib.2.2 ∧
       t.getReg .x15=wn cap.val ∧ t.getMem 0xffe850=a ∧ t.getMem 0xffe868=0 ∧ t.getMem 0xffe870=0 ∧
         t.getMem 0xffe878=0 ∧ t.getMem 0xffe880=0 := by
@@ -49,9 +49,9 @@ theorem source (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (cap d:Fin 12) (
   obtain ⟨ld,up,lo,hi,bi⟩:=words m l j pc addr
   have spU:u.getReg .x2=sp :=by fin_cases j <;> exact h.stack
   have zeros:u.getReg .x9=0xffe868 :=by fin_cases j <;> exact h.zeroBuffer
-  have bl:=block_steps clear (codeAt_drop Images.verifyImage 0x1ae8 698 rfl (by decide)) trivial
+  have bl:=block_steps clear (codeAt_drop Images.verifyImage 0x1ae4 697 rfl (by decide)) trivial
     (pin_entry (pin_entry (init_entry u up) spU) zeros)
-  have check:t.pc=if CmpOp.eq.eval (u.getReg .x6) 0 then 0x1b60 else 0x1b00 :=rfl
+  have check:t.pc=if CmpOp.eq.eval (u.getReg .x6) 0 then 0x1b5c else 0x1afc :=rfl
   have dig:u.getReg .x6=wn d.val := digit.trans h.value
   rw [dig,show CmpOp.eq.eval (wn d.val) 0=decide (d.val=0) from (by decide +kernel : ∀v:Fin 12,CmpOp.eq.eval (wn v.val) 0=decide (v.val=0)) d] at check
   have mem (x:Word):m.getMem x=s.getMem x :=by fin_cases j <;> rfl

@@ -6,30 +6,30 @@ open SignHtWalk
 set_option maxHeartbeats 780000
 set_option maxRecDepth 15000
 def loc (d:Nat) : Word:=W (0xffdf18+4*d)
-shrincs_block off := pathRun {} Images.signImage 0x2484 2 0x2468 (pin SymState.init .x21 0)
-shrincs_block onCase := pathRun {} Images.signImage 0x247c 5 0x2468 (pin (pin SymState.init .x2 sp) .x21 1)
-shrincs_block ld0 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 0))
-shrincs_block ld1 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 1))
-shrincs_block ld2 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 2))
-shrincs_block ld3 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 3))
-shrincs_block ld4 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 4))
-shrincs_block ld5 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 5))
-shrincs_block ld6 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 6))
-shrincs_block ld7 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 7))
-shrincs_block ld8 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 8))
-shrincs_block ld9 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 9))
-shrincs_block ld10 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 10))
-shrincs_block ld11 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 11))
-shrincs_block ld12 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 12))
-shrincs_block ld13 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 13))
-shrincs_block ld14 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 14))
-shrincs_block ld15 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 15))
-shrincs_block ld16 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 16))
-shrincs_block ld17 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 17))
-shrincs_block ld18 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 18))
-shrincs_block ld19 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 19))
-shrincs_block ld20 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 20))
-shrincs_block ld21 := pathRun {} Images.signImage 0x2484 2 0x247c (pin SymState.init .x10 (loc 21))
+shrincs_block off := pathRun {} Images.signImage 0x2464 2 0x2448 (pin SymState.init .x21 0)
+shrincs_block onCase := pathRun {} Images.signImage 0x245c 5 0x2448 (pin (pin SymState.init .x2 sp) .x21 1)
+shrincs_block ld0 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 0))
+shrincs_block ld1 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 1))
+shrincs_block ld2 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 2))
+shrincs_block ld3 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 3))
+shrincs_block ld4 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 4))
+shrincs_block ld5 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 5))
+shrincs_block ld6 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 6))
+shrincs_block ld7 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 7))
+shrincs_block ld8 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 8))
+shrincs_block ld9 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 9))
+shrincs_block ld10 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 10))
+shrincs_block ld11 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 11))
+shrincs_block ld12 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 12))
+shrincs_block ld13 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 13))
+shrincs_block ld14 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 14))
+shrincs_block ld15 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 15))
+shrincs_block ld16 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 16))
+shrincs_block ld17 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 17))
+shrincs_block ld18 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 18))
+shrincs_block ld19 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 19))
+shrincs_block ld20 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 20))
+shrincs_block ld21 := pathRun {} Images.signImage 0x2464 2 0x245c (pin SymState.init .x10 (loc 21))
 def read (d : Fin 22) : Result := match d.val with
   | 0 => ld0.res
   | 1 => ld1.res
@@ -54,7 +54,7 @@ def read (d : Fin 22) : Result := match d.val with
   | 20 => ld20.res
   | _ => ld21.res
 theorem atDigit (d:Fin 22) : (W d.val <<< (2:Nat))+0xffdf18=loc d.val := by revert d;decide +kernel
-theorem read_steps (d:Fin 22) (s:MachineState) (pc:s.pc=0x247c) (ptr:s.getReg .x10=loc d.val) :
+theorem read_steps (d:Fin 22) (s:MachineState) (pc:s.pc=0x245c) (ptr:s.getReg .x10=loc d.val) :
     Steps Images.signImage s 2 2 ((read d).toState s) := by
   fin_cases d
   · exact path_steps ld0 trivial (pin_entry (init_entry s pc) ptr)
@@ -87,13 +87,13 @@ theorem countdown (len rem : Fin 71) (ok:rem.val≤len.val) :
   revert len rem;decide +kernel
 
 structure Output (s t:MachineState) (mark:Nat):Prop where
-  pc:t.pc=0x2484
+  pc:t.pc=0x2464
   count:t.getReg .x13=clock mark 0
   regs (r:Reg) : r ≠ .x10 → r ≠ .x11 → r ≠ .x13 → t.getReg r=s.getReg r
   mem:t.mem=s.mem
 
 theorem choose (s:MachineState) (d:Fin 22) (len rem:Fin 71) (hit:Bool) (ok:rem.val≤len.val)
-    (pc:s.pc=0x2468) (stack:s.getReg .x2=sp) (chosen:s.getReg .x21=if hit then 1 else 0)
+    (pc:s.pc=0x2448) (stack:s.getReg .x2=sp) (chosen:s.getReg .x21=if hit then 1 else 0)
     (idx:s.getReg .x20=W d.val) (length:s.getReg .x23=W len.val)
     (ptr:s.getMem 0xff79f8=0xffdf18) (data:s.getWord32 (loc d.val)=(W rem.val).truncate 32) :
     ∃ t k,Steps Images.signImage s k k t ∧ k≤7 ∧ Output s t (if hit then len.val-rem.val+1 else 0) := by

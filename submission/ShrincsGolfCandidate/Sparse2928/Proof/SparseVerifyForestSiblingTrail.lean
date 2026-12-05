@@ -33,10 +33,10 @@ theorem beginWalk (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (cap d:Fin 12
   unfold VerifyForestChain.base wn;rw [←BitVec.ofNat_add,←BitVec.ofNat_add,←BitVec.ofNat_add];congr 1;omega
 
 theorem trail (ans:Tape) (n:Nat) (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (cap d:Fin 12)
-    (a:Word) (sib:Node129) (h:Args s l j i cap d a sib) (lim:d.val≤cap.val) (atPc:s.pc=if d.val=0 then 0x1b60 else 0x1b00) :
+    (a:Word) (sib:Node129) (h:Args s l j i cap d a sib) (lim:d.val≤cap.val) (atPc:s.pc=if d.val=0 then 0x1b5c else 0x1afc) :
     let y:=VerifyForestChain.chainOn ans n l.val (i.val^^^1) j.val a (cap.val-d.val) sib d.val
     ∃ t k c,Trace Images.verifyImage ans n s k c d.val d.val t ∧ k≤7+17*d.val ∧ c≤7+146*d.val ∧
-      t.pc=0x1b60 ∧ t.getReg .x11=y.1 ∧ t.getReg .x10=y.2.1 ∧ t.getReg .x12=topBit64 y.2.2 ∧ Frame s t := by
+      t.pc=0x1b5c ∧ t.getReg .x11=y.1 ∧ t.getReg .x10=y.2.1 ∧ t.getReg .x12=topBit64 y.2.2 ∧ Frame s t := by
   intro y
   cases eq:d.val with
   | zero =>
@@ -45,7 +45,7 @@ theorem trail (ans:Tape) (n:Nat) (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16
     rw [same];exact ⟨s,0,0,Trace.empty _ _,by decide,by decide,atPc,h.lo,h.hi,h.bit,⟨fun _ _=>rfl,fun _ _=>rfl⟩⟩
   | succ z =>
     simp only [eq,Nat.succ_ne_zero,if_false] at atPc
-    have bl:=block_steps warm (codeAt_drop Images.verifyImage 0x1b00 704 rfl (by decide)) trivial (init_entry s atPc)
+    have bl:=block_steps warm (codeAt_drop Images.verifyImage 0x1afc 703 rfl (by decide)) trivial (init_entry s atPc)
     have st:=beginWalk s l j i cap d a sib h lim
     rw [eq] at st
     have val:∀v:Fin 16,v.val^^^1<16:=by decide +kernel

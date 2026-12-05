@@ -90,7 +90,7 @@ theorem fields (rows : List Row) (d : SparseAdvance.State) (inside : InTape rows
     hist⊆SampleTape.signingHistory rows := by
   intro v hv
   obtain ⟨m,r,got,field⟩:=origins v hv
-  exact List.mem_filterMap.mpr ⟨r,inside m r got,field⟩
+  exact inside m r got v field
 
 theorem ownCache (g : Table Site) (hi : HighTable Site) (base : Hash) (a : Adversary Images.sizes) (Q : Nat)
     (z : Both GameValue) (ran : z∈support (JointCost.live g hi base a Q))

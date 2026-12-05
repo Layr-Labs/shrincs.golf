@@ -40,7 +40,7 @@ theorem finish (s:MachineState)(h:Hash)(off:Nat)(sk:SecretKey)(r:BitVec 128)(f:N
     (opening:∀j:Fin 180,j.val<54→SignHtWalk.Stored s j (outputNode old j))
     (static:SignController.Static s sk r f)(zero:∀j:Fin 4,s.getWord32 (SignWotsCall.addr j)=0):
     let y:=SignCrownFrame.model h (W pos.val) roots i
-    ∃t,Trace Images.signImage (fun _=>h) off s 39396 47523 63 63 t ∧ SignController.Header t pos 0 ∧
+    ∃t,Trace Images.signImage (fun _=>h) off s 39395 47522 63 63 t ∧ SignController.Header t pos 0 ∧
       SignController.Partial t sk r f ⟨y.1,old++y.2,fun _=>0⟩ 60:=by
   intro y
   obtain ⟨v,path,d⟩:=SignRowAdvance.run s 0 ins

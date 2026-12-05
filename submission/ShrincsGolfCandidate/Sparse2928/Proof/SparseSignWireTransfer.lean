@@ -37,7 +37,7 @@ theorem copies (s : MachineState) (src dst total : Nat) (srcLim : src+total≤2^
 
 theorem full (s : MachineState) (src dst total : Nat) (srcLim : src+total≤2^24) (dstLim : dst+total≤2^24)
     (disjoint : src+total≤dst ∨ dst+total≤src) (cur : Cursor s src dst total 0) :
-    ∃ t,Steps Images.signImage s (total*6) (total*6) t ∧ t.pc=0x2efc ∧ Copied s t src dst total := by
+    ∃ t,Steps Images.signImage s (total*6) (total*6) t ∧ t.pc=0x2e64 ∧ Copied s t src dst total := by
   obtain ⟨t,path,done,copied⟩:=copies s src dst total srcLim dstLim disjoint cur total (by omega)
   exact ⟨t,path,done.pc.trans (if_pos rfl),copied⟩
 

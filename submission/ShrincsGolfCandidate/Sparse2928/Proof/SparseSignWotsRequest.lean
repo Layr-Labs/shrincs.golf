@@ -37,7 +37,7 @@ private theorem top_flat (x : Node129) : (PublicVerify.flatten x).extractLsb' 12
   exact BitVec.extractLsb'_append_eq_left
 
 structure Input (s : MachineState) (l : Fin 4) (leaf : BitVec 12) (ctr : BitVec 24) (tree : Word) (n : Node129) : Prop where
-  pc : s.pc=0x144c
+  pc : s.pc=0x1448
   stack : s.getReg .x2=caller
   nodePtr : s.getReg .x15=0xffdf00
   digitsPtr : s.getReg .x16=digits
@@ -67,7 +67,7 @@ theorem query {s : MachineState} {l : Fin 4} {lf : BitVec 12} {c : BitVec 24} {t
     (start : Input s l lf c ta n) (answer : Tape) (i : Nat) :
     let q := _root_.Sparse2928.wordQ l lf.toNat c.toNat ta (PublicVerify.flatten n)
     let u := writeHash (request.res.toState s) (answer i q)
-    Trace Images.signImage answer i s 55 184 1 1 u ∧ u.pc=0x1528 ∧ u.getReg .x2=sp ∧
+    Trace Images.signImage answer i s 55 184 1 1 u ∧ u.pc=0x1524 ∧ u.getReg .x2=sp ∧
     u.getReg .x16=digits ∧ u.getReg .x17=s.getReg .x11 := by
   intro q u
   obtain ⟨run,fetch,service,_,_,_,_,_,_⟩ := dispatch s start.pc start.stack start.nodePtr start.digitsPtr

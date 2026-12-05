@@ -42,7 +42,7 @@ theorem prior_or_fresh (l : LowerWords) (u : UpperWords) (base : Hash) (sk : Sec
     have stopAt:=row_stop (choice.symm.trans good)
     have addr : UpperSecurity.msgQuery m p=_root_.Sparse2928.digestQ i.val oldP.nonce old := by
       rw [←eq,nonce,salt]
-      unfold digestQuery wireDigest;rw [pack_loNode]
+      unfold digestQuery wireDigest;rfl
     obtain ⟨rfl,rfl⟩:=facts_replay h sk m old s oldS p oldP parsed dp i.val (inside _ stopAt) addr signed _ facts
     exact mem
   · right

@@ -14,16 +14,16 @@ def iterate (ans:Tape) (atCall l i j mark:Nat) (addr:Word) (step:Nat) (x:Node129
 
 theorem run (ans:Tape) (atCall l i j mark:Nat) (addr:Word) (start n:Nat) (x:Node129)
     (s:MachineState) (slot:Fin 180) (hl:l<11) (hi:i<16) (hj:j<5) (hm:mark<72)
-    (bound:start+n≤11) (pc:s.pc=0x1b4c) (h:State s slot l i j start n mark addr x) :
+    (bound:start+n≤11) (pc:s.pc=0x1b34) (h:State s slot l i j start n mark addr x) :
     let dstVal:=iterate ans atCall l i j mark addr start x n
-    ∃ t k c,Trace Images.signImage ans atCall s k c n n t ∧ k≤28*n+5 ∧ c≤157*n+5 ∧ t.pc=0x1bb4 ∧
+    ∃ t k c,Trace Images.signImage ans atCall s k c n n t ∧ k≤28*n+5 ∧ c≤157*n+5 ∧ t.pc=0x1b9c ∧
       Values t l i j (start+n) addr dstVal.1 ∧ Effect s t slot dstVal.2 := by
   induction n generalizing atCall start x s with
   | zero =>
     obtain ⟨u,k,pre,kb,upc,p⟩:=beforeGate s slot l i j start 0 mark addr x h pc hm (by omega)
     have f:=h.pass p
     obtain ⟨test,last,regs,mem⟩:=lastGate u upc
-    have pg : (ifLast.res.toState u).pc=0x1bb4:=by rw [last,f.todo];rfl
+    have pg : (ifLast.res.toState u).pc=0x1b9c:=by rw [last,f.todo];rfl
     let v:=ifLast.res.toState u
     have trail:Passage u v slot none:=⟨regs,fun a _=>mem a,⟨fun r _=>regs r,fun a _ _=>mem a,fun q=>mem _⟩⟩
     refine ⟨v,_,_,Trace.ofSteps (pre.trans test),by omega,by omega,pg,(f.pass trail).toValues,?_⟩
@@ -34,7 +34,7 @@ theorem run (ans:Tape) (atCall l i j mark:Nat) (addr:Word) (start n:Nat) (x:Node
     obtain ⟨test,last,regs,mem⟩:=lastGate u upc
     let v:=ifLast.res.toState u
     have nz:W (n+1)≠0:=by intro eq;have e:=congrArg BitVec.toNat eq;simp only [BitVec.toNat_ofNat] at e;change (n+1)%2^64=0 at e;omega
-    have active:v.pc=0x1b60:=by rw [last,f.todo,beq_eq_false_iff_ne.mpr nz];rfl
+    have active:v.pc=0x1b48:=by rw [last,f.todo,beq_eq_false_iff_ne.mpr nz];rfl
     have trail:Passage u v slot none:=⟨regs,fun a _=>mem a,⟨fun r _=>regs r,fun a _ _=>mem a,fun q=>mem _⟩⟩
     have g:=f.pass trail
     let a:=ans atCall (Frames.stepRequest 3 l i j start addr x)

@@ -6,8 +6,8 @@ open Rv RvCommon
 set_option maxRecDepth 32000
 set_option maxHeartbeats 2500000
 def start (j k n : Nat) := pin (pin (pin (pin SymState.init .x8 (BitVec.ofNat 64 k)) .x10 (BitVec.ofNat 64 j)) .x28 3) .x30 (BitVec.ofNat 64 n)
-def stop (n : Nat) : Word := if n=0 then 0x138c else 0x13dc
-def run (j k n : Nat) := pathRun {} Images.verifyImage (stop n) 30 0x13ac (start j k n)
+def stop (n : Nat) : Word := if n=0 then 0x1388 else 0x13d8
+def run (j k n : Nat) := pathRun {} Images.verifyImage (stop n) 30 0x13a8 (start j k n)
 def high (j k n : Nat) := min (RankedWords.slotCap (j=10) k) n
 
 def expectedReg (j k n : Nat) (reg : Reg) : E :=

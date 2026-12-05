@@ -6,7 +6,7 @@ open Rv RvCommon Requests OracleComp
 noncomputable def saltSearch (sk : SecretKey) (m : Message) :
     OracleComp HashSpec (Option (Nat × SampleTape.Fields)) := do
   let seed ← Spec.queryH (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)
-  SignDigestSearch.publicSearch m (seed.extractLsb' 0 128) (_root_.Sparse2928.trialCount none) 0
+  SignDigestSearch.publicSearch m (_root_.Sparse2928.nonceOf seed) (_root_.Sparse2928.trialCount none) 0
 
 theorem fixed (h : Hash) (i : Nat) (s : MachineState) (sk : SecretKey) (m : Message) (ready : Pre s sk m) :
     let prog:=saltSearch sk m
@@ -18,8 +18,8 @@ theorem fixed (h : Hash) (i : Nat) (s : MachineState) (sk : SecretKey) (m : Mess
   intro prog
   obtain ⟨k1,c1,v,hash,ka,ca,atLoop,regs,src,zero,cz,table,fr⟩:=issue (fun _=>h) i s sk m ready
   let seed:=h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)
-  let follow:=SignDigestSearch.publicSearch m (seed.extractLsb' 0 128) (_root_.Sparse2928.trialCount none) 0
-  obtain ⟨out,k2,c2,t,result,path,kb,cb,bound,frame,done⟩:=SignDigestSearch.physical h m (seed.extractLsb' 0 128) v atLoop regs src table zero cz (i+1)
+  let follow:=SignDigestSearch.publicSearch m (_root_.Sparse2928.nonceOf seed) (_root_.Sparse2928.trialCount none) 0
+  obtain ⟨out,k2,c2,t,result,path,kb,cb,bound,frame,done⟩:=SignDigestSearch.physical h m (_root_.Sparse2928.nonceOf seed) v atLoop regs src table zero cz (i+1)
   have count : Spec.hashCalls h prog=1+Spec.hashCalls h follow := by
     unfold prog saltSearch;rw [Spec.hashCalls_bind];rfl
   have ev:evalWithAnswerFn h prog=evalWithAnswerFn h follow :=by

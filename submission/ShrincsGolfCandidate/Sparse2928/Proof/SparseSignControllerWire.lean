@@ -30,7 +30,7 @@ theorem struct (s:MachineState)(sk:SecretKey)(r:BitVec 128)(f:Nat)(a:Acc)
     · exact (pa.ctrs 3).trans (counter_width (high 3))
 
 theorem write (s:MachineState)(sk:SecretKey)(r:BitVec 128)(f:Nat)(a:Acc)
-    (pc:s.pc=0x2ab4)(sp:s.getReg .x2=0xffdee0)(low:f<2^25)(high:∀j:Fin 4,a.counters j<SignWotsCall.cap j)(pa:Partial s sk r f a 180):
+    (pc:s.pc=0x2a34)(sp:s.getReg .x2=0xffdee0)(low:f<2^25)(high:∀j:Fin 4,a.counters j<SignWotsCall.cap j)(pa:Partial s sk r f a 180):
     ∃ t k c,Steps Images.signImage s k c t ∧ k≤44515 ∧ c≤44515 ∧ SignWireReturn.GoodEnd t (Wire.encodeNodes (decoded r f a)):=by
   obtain ⟨u,front,next,sp',out,mem⟩:=returned s pc sp pa.fixed.ra pa.fixed.out
   have atU:=partial_mem mem pa

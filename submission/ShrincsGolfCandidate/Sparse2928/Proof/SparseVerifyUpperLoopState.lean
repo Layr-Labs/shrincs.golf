@@ -41,7 +41,7 @@ theorem Public.move {s t:MachineState} {p:Wire.Decoded} {pk:PublicKey} (f:Public
 
 structure State (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)) (l:Fin 4) (root:Node129) : Prop where
   history:Public s p pk
-  pc:s.pc=0x214c
+  pc:s.pc=0x2134
   layer:s.getReg .x18=W l.val
   indexReg:s.getReg .x19=W (index pos l)
   counter:s.getReg .x20=W (0xfffdac+4*l.val)
@@ -52,7 +52,7 @@ structure State (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)
   one:s.getReg .x25=1
   value:VerifyForestClose.Stored s root
 
-shrincs_block bootstrap := pathRun {} Images.verifyImage 0x214c 9 0x2128 (pin SymState.init .x2 0xffea70)
+shrincs_block bootstrap := pathRun {} Images.verifyImage 0x2134 9 0x2110 (pin SymState.init .x2 0xffea70)
 theorem initial (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (co:DigestGate.Coordinates) (root:Node129)
     (h:VerifyForestPublic.Ready s co p pk root):let t:=bootstrap.res.toState s
     Steps Images.verifyImage s 9 9 t ∧ State t p pk co.1 0 root:=by

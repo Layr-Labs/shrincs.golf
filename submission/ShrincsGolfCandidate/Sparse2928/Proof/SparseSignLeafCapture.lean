@@ -9,9 +9,9 @@ def which (x : Node129) (q : Fin 3) : Word := if q.val=0 then x.1 else if q.val=
 def Stored (s : MachineState) (slot : Fin 180) (x : Node129) := ∀ q,s.getMem (lane slot q)=which x q
 
 def slotAddr (k : Word) : Addr := ⟨some (.reg .x20),k⟩
-shrincs_block ifSave := symRunAux {} (Images.signCode.drop 723) 0x1b4c 1 SymState.init
-shrincs_block store := pathRun {} Images.signImage 0x1b5c 3 0x1b50 SymState.init
-shrincs_block ifLast := symRunAux {} (Images.signCode.drop 727) 0x1b5c 1 SymState.init
+shrincs_block ifSave := symRunAux {} (Images.signCode.drop 717) 0x1b34 1 SymState.init
+shrincs_block store := pathRun {} Images.signImage 0x1b44 3 0x1b38 SymState.init
+shrincs_block ifLast := symRunAux {} (Images.signCode.drop 721) 0x1b44 1 SymState.init
 theorem lane_addr (slot : Fin 180) (q : Fin 3) :
     lane slot 0+BitVec.ofNat 64 (8*q.val)=lane slot q := by revert slot q;decide +kernel
 theorem lane_safe (slot : Fin 180) : accessValid (lane slot 0+16) 8=true ∧
@@ -31,14 +31,14 @@ structure Written (s t : MachineState) (slot : Fin 180) (x : Node129) : Prop whe
   values : Stored t slot x
   mem (a : Word) : (∀ q,a≠lane slot q) → t.getMem a=s.getMem a
 
-theorem capture (s : MachineState) (slot : Fin 180) (x : Node129) (pc:s.pc=0x1b4c)
+theorem capture (s : MachineState) (slot : Fin 180) (x : Node129) (pc:s.pc=0x1b34)
     (dstReg:s.getReg .x20=lane slot 0) (count:s.getReg .x13=0)
     (lo:s.getReg .x10=x.1) (hi:s.getReg .x11=x.2.1) (top:s.getReg .x12=topBit64 x.2.2) :
-    ∃ t, Steps Images.signImage s 4 4 t ∧ t.pc=0x1b5c ∧
+    ∃ t, Steps Images.signImage s 4 4 t ∧ t.pc=0x1b44 ∧
       (∀ r,t.getReg r=s.getReg r) ∧ Written s t slot x := by
   let u:=ifSave.res.toState s
-  have test:=block_steps ifSave (codeAt_drop Images.signImage 0x1b4c 723 rfl (by decide)) trivial (init_entry s pc)
-  have p:u.pc=0x1b50:=by change (if !(s.getReg .x13==0) then _ else _)=_;rw [count];rfl
+  have test:=block_steps ifSave (codeAt_drop Images.signImage 0x1b34 717 rfl (by decide)) trivial (init_entry s pc)
+  have p:u.pc=0x1b38:=by change (if !(s.getReg .x13==0) then _ else _)=_;rw [count];rfl
   have dr:u.getReg .x20=lane slot 0:=dstReg
   have valid : store.res.obligs u:=by
     simp only [Result.obligs,store.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,dr];exact lane_safe slot
@@ -61,18 +61,18 @@ theorem capture (s : MachineState) (slot : Fin 180) (x : Node129) (pc:s.pc=0x1b4
       · subst z;exact (adr 1)▸outside' 1
       · obtain rfl:=List.mem_singleton.mp more;exact (adr 0)▸outside' 0
 
-theorem skipCapture (s:MachineState) (pc:s.pc=0x1b4c) (nz:s.getReg .x13≠0) :
+theorem skipCapture (s:MachineState) (pc:s.pc=0x1b34) (nz:s.getReg .x13≠0) :
     let t:=ifSave.res.toState s
-    Steps Images.signImage s 1 1 t ∧ t.pc=0x1b5c ∧ (∀ r,t.getReg r=s.getReg r) ∧ (∀ a,t.getMem a=s.getMem a) := by
-  refine ⟨block_steps ifSave (codeAt_drop Images.signImage 0x1b4c 723 rfl (by decide)) trivial (init_entry s pc),?_,fun r=>by cases r <;> rfl,fun _=>rfl⟩
-  change (if !(s.getReg .x13==0) then (0x1b5c:Word) else 0x1b50)=_
+    Steps Images.signImage s 1 1 t ∧ t.pc=0x1b44 ∧ (∀ r,t.getReg r=s.getReg r) ∧ (∀ a,t.getMem a=s.getMem a) := by
+  refine ⟨block_steps ifSave (codeAt_drop Images.signImage 0x1b34 717 rfl (by decide)) trivial (init_entry s pc),?_,fun r=>by cases r <;> rfl,fun _=>rfl⟩
+  change (if !(s.getReg .x13==0) then (0x1b44:Word) else 0x1b38)=_
   rw [beq_eq_false_iff_ne.mpr nz];rfl
 
-theorem lastGate (s:MachineState) (pc:s.pc=0x1b5c) :
+theorem lastGate (s:MachineState) (pc:s.pc=0x1b44) :
     let t:=ifLast.res.toState s
-    Steps Images.signImage s 1 1 t ∧ t.pc=(if s.getReg .x15==0 then 0x1bb4 else 0x1b60) ∧
+    Steps Images.signImage s 1 1 t ∧ t.pc=(if s.getReg .x15==0 then 0x1b9c else 0x1b48) ∧
       (∀ r,t.getReg r=s.getReg r) ∧ (∀ a,t.getMem a=s.getMem a) :=
-  ⟨block_steps ifLast (codeAt_drop Images.signImage 0x1b5c 727 rfl (by decide)) trivial (init_entry s pc),rfl,fun r=>by cases r <;> rfl,fun _=>rfl⟩
+  ⟨block_steps ifLast (codeAt_drop Images.signImage 0x1b44 721 rfl (by decide)) trivial (init_entry s pc),rfl,fun r=>by cases r <;> rfl,fun _=>rfl⟩
 
 end ShrincsGolfCandidate.Sparse2928.SignLeafClimb
 #print axioms ShrincsGolfCandidate.Sparse2928.SignLeafClimb.capture

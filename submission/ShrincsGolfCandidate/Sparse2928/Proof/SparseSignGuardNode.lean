@@ -18,7 +18,7 @@ theorem slot_distinct (slot:Fin 180) (k:Fin 3) (node:Fin 16):disjoint (lane slot
   intro eq;exact (Nat.not_lt_of_ge ((congrArg BitVec.toNat eq)▸h slot k)) (g node z)
 structure Input (s:MachineState) (slot:Fin 180) (row:Fin 11) (node route:Fin 16) (level:Fin 4) (cap digit:Fin 12)
     (n:Fin 17) (owner:Word) (x:Node129):Prop where
-  pc:s.pc=0x1d84
+  pc:s.pc=0x1d6c
   stack:s.getReg .x2=sp
   buf:s.getReg .x22=0xffdc98
   pad:s.getReg .x21=0xffdcd8
@@ -35,7 +35,7 @@ structure Input (s:MachineState) (slot:Fin 180) (row:Fin 11) (node route:Fin 16)
   saved:s.getReg .x28=lane slot 0
   words (j:Fin 3):s.getMem (SignGuardPair.lane node.val j.val)=which x j
 structure Output (s t:MachineState) (slot:Fin 180) (node n:Nat) (result:Node129×Option Node129):Prop where
-  pc:t.pc=if node+1=n then 0x1e4c else 0x1d84
+  pc:t.pc=if node+1=n then 0x1e34 else 0x1d6c
   idx:t.getReg .x17=W (node+1)
   tip (k:Fin 3):t.getMem (SignGuardPair.lane node k.val)=which result.1 k
   opening (k:Fin 3):t.getMem (lane slot k)=match result.2 with | none=>s.getMem (lane slot k) | some y=>which y k

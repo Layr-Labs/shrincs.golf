@@ -32,11 +32,11 @@ theorem slotsApart (d:Fin 180) (k:Fin 3) (i:Fin 1024) (q:Fin 3):lane d k≠outpu
   intro h;have a:=congrArg BitVec.toNat h;rw [SignHtEnds.laneNat,outNat] at a;have:=i.isLt;have:=q.isLt;omega
 private theorem resultsSafe {a:Word} (h:protectedMem a):SignHtEnds.protectedMem a :=by
   refine ⟨⟨?_,h.2.1⟩,h.2.2.1⟩;have:=h.1;dsimp [src] at *;omega
-private theorem boundSteps (l:Fin 4):2327+(199+28*(SignHtEnds.length l).val)*htL l+300+13≤60000 :=by revert l;decide +kernel
-private theorem boundCycles (l:Fin 4):2327+(328+157*(SignHtEnds.length l).val)*htL l+1080+13≤260000 :=by revert l;decide +kernel
+private theorem boundSteps (l:Fin 4):2326+(199+28*(SignHtEnds.length l).val)*htL l+300+13≤60000 :=by revert l;decide +kernel
+private theorem boundCycles (l:Fin 4):2326+(328+157*(SignHtEnds.length l).val)*htL l+1080+13≤260000 :=by revert l;decide +kernel
 
 theorem run (ans:Tape) (n:Nat) (sk:SecretKey) (s:MachineState) (l:Fin 4) (i tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71)
-    (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (cfg:Config s sk l tg tree ds) (pc:s.pc=0x2334)
+    (good:∀ j,(ds j).val≤(SignHtEnds.length l).val) (cfg:Config s sk l tg tree ds) (pc:s.pc=0x231c)
     (ctr:s.getReg .x9=W (htL l)) (ix:s.getReg .x18=W i.val) :
     ∃ t k c,Trace Images.signImage ans n s k c (digitsCost l+6) (digitsCost l+1) t ∧ k≤60000 ∧ c≤260000 ∧
       Output s t l i (SignHtEnds.arms ans n sk l i.val ds (hit i.val tg.val) tree) (leafOn ans n sk l i tg tree ds) :=by

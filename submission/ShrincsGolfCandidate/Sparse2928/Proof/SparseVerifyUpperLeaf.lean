@@ -17,21 +17,21 @@ theorem run (ans:Tape) (index:Nat) (s:MachineState) (l:Fin 4) (leaf:Nat) (tree:W
   · exact VerifyUpperPacket22.run ans index s _ leaf tree f (by decide) hi h
   · exact VerifyUpperPacket20.run ans index s _ leaf tree f (by decide) hi h
 
-shrincs_block save := symRunAux {} (Images.verifyCode.drop 946) 0x1ec8 6
+shrincs_block save := symRunAux {} (Images.verifyCode.drop 944) 0x1ec0 6
   (pin (pin SymState.init .x2 sp) .x8 0xffeae8)
 
-theorem save_result (u:MachineState) (l:Fin 4) (a:BitVec 256) (pc:u.pc=0x1ec8) (stk:u.getReg .x2=sp)
+theorem save_result (u:MachineState) (l:Fin 4) (a:BitVec 256) (pc:u.pc=0x1ec0) (stk:u.getReg .x2=sp)
     (out:u.getReg .x8=0xffeae8) (height:u.getReg .x22=BitVec.ofNat 64 (htH l))
     (lo:u.getMem 0xffe838=a.extractLsb' 0 64) (hi:u.getMem 0xffe840=a.extractLsb' 64 64) :
     let t:=save.res.toState u
-    Steps Images.verifyImage u 6 6 t ∧ t.pc=0x1ee0 ∧ t.getMem 0xffeae8=a.extractLsb' 0 64 ∧
+    Steps Images.verifyImage u 6 6 t ∧ t.pc=0x1ed8 ∧ t.getMem 0xffeae8=a.extractLsb' 0 64 ∧
     t.getMem 0xffeaf0=a.extractLsb' 64 64 ∧ t.getMem 0xffeaf8=0 ∧
     (∀ r:Reg,r∉[Reg.x10,.x11] → t.getReg r=u.getReg r) ∧
     ∀ ad:Word, ad.toNat<0xffeae8 ∨ 0xffeb00≤ad.toNat → t.getMem ad=u.getMem ad := by
   intro t
-  have branch:t.pc=(if CmpOp.ge.eval 0 (u.getReg .x22) then 0x1fd4 else 0x1ee0) := by rfl
+  have branch:t.pc=(if CmpOp.ge.eval 0 (u.getReg .x22) then 0x1fcc else 0x1ed8) := by rfl
   have positive:CmpOp.ge.eval 0 (BitVec.ofNat 64 (htH l))=false := (by decide +kernel : ∀ l:Fin 4,CmpOp.ge.eval 0 (BitVec.ofNat 64 (htH l))=false) l
-  refine ⟨block_steps save (codeAt_drop Images.verifyImage 0x1ec8 946 rfl (by decide)) trivial
+  refine ⟨block_steps save (codeAt_drop Images.verifyImage 0x1ec0 944 rfl (by decide)) trivial
     (pin_entry (pin_entry (init_entry u pc) stk) out),?_,lo,hi,rfl,?_,?_⟩
   · rw [branch,height,positive];rfl
   · intro r hr;cases r <;> first | exact False.elim (hr (by decide)) | exact stk.symm | exact out.symm | rfl

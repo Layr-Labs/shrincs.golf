@@ -11,20 +11,20 @@ abbrev src : Nat := 0xffeb08
 abbrev dst : Nat := 0xffea88
 
 def atStack := pin SymState.init .x2 sp
-shrincs_block call := pathRun {} Images.verifyImage 0 5 0x20c4 atStack
-shrincs_block copyReply := pathRun {} Images.verifyImage 0x1020 13 0x20d8 atStack
+shrincs_block call := pathRun {} Images.verifyImage 0 5 0x20b4 atStack
+shrincs_block copyReply := pathRun {} Images.verifyImage 0x101c 13 0x20c8 atStack
 
 def inputWords (m : Message) (p : Wire.Decoded) : Fin 8→Word :=
   ![BitVec.ofNat 64 (3+2^32*(p.forest.toNat%2^25)),p.nonce.extractLsb' 0 64,p.nonce.extractLsb' 64 64,
     _root_.Sparse2928.mword m 0,_root_.Sparse2928.mword m 1,_root_.Sparse2928.mword m 2,_root_.Sparse2928.mword m 3,0]
 
 theorem start (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wire.Decoded)
-    (pc : s.pc=0x20c4) (stack : s.getReg .x2=sp)
+    (pc : s.pc=0x20b4) (stack : s.getReg .x2=sp)
     (words : ∀ j : Fin 8,s.getMem (BitVec.ofNat 64 (src+8*j.val))=inputWords m p j) :
     let q:=_root_.Sparse2928.digestQ p.forest.toNat p.nonce m
     let a:=answer i q
     let u:=copyReply.res.toState (writeHash (call.res.toState s) a)
-    ∃ k c,Trace Images.verifyImage answer i s k c 1 1 u ∧ k≤25 ∧ c≤155 ∧ u.pc=0x1020 ∧
+    ∃ k c,Trace Images.verifyImage answer i s k c 1 1 u ∧ k≤25 ∧ c≤155 ∧ u.pc=0x101c ∧
       u.getReg .x2=sp ∧ u.getReg .x10=0xffeae8 ∧ VerifyDecodeGate.words u a ∧
       (∀ addr : Word,0xfffe00≤addr.toNat→u.getMem addr=s.getMem addr) := by
   intro q a u
@@ -42,7 +42,7 @@ theorem start (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wi
     decide
   have hash : Trace Images.verifyImage answer i t 1 (ORACLE_QUERY_RISCV_CYCLES*1) 1 1 after :=
     Trace.oneHash (path_ecall call trivial rfl) rfl valid packet (show 0<6 by decide)
-  have copy:=path_steps copyReply (s:=after) trivial (pin_entry (init_entry after (show after.pc=0x20d8 by rfl)) (show after.getReg .x2=sp by rfl))
+  have copy:=path_steps copyReply (s:=after) trivial (pin_entry (init_entry after (show after.pc=0x20c8 by rfl)) (show after.getReg .x2=sp by rfl))
   have run:=(Trace.ordinary before hash).trans (Trace.ofSteps copy)
   have w := writeHash_words t a (BitVec.ofNat 64 dst) (by rfl)
   refine ⟨_,_,run,by decide,by decide,rfl,rfl,rfl,?_,?_⟩
@@ -60,12 +60,12 @@ theorem start (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wi
       (writeHash_frame_above t a addr (BitVec.ofNat 64 dst) rfl (by change 0xffeaa0<addr.toNat;omega))
 
 theorem gate (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p : Wire.Decoded)
-    (pc : s.pc=0x20c4) (stack : s.getReg .x2=sp)
+    (pc : s.pc=0x20b4) (stack : s.getReg .x2=sp)
     (words : ∀ j : Fin 8,s.getMem (BitVec.ofNat 64 (src+8*j.val))=inputWords m p j)
     (tables : VerifyDecodeGate.Constants s) :
     let a:=answer i (_root_.Sparse2928.digestQ p.forest.toNat p.nonce m)
     ∃ k c t,Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤165 ∧ c≤295 ∧
-      (if (DigestGate.decode a).isSome then t.pc=0x11fc else t.pc=0x1420 ∧ t.getReg .x10=0) := by
+      (if (DigestGate.decode a).isSome then t.pc=0x11f8 else t.pc=0x141c ∧ t.getReg .x10=0) := by
   intro a
   obtain ⟨k,c,run,hk,hc,pc2,stack2,buf,mem,frame⟩ := start answer i s m p pc stack words
   have t2 : VerifyDecodeGate.Constants _ :=

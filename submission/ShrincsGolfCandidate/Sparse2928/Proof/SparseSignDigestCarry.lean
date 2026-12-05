@@ -13,7 +13,7 @@ private theorem negative_half (s:MachineState) : neighbor (SignDigestBranch.incr
   change (replaceWord32 (s.getMem ctrAddr) 0 ((SignDigestTail.inc (SignDigestTail.readWord s)).truncate 32)).extractLsb' 32 32=(s.getMem ctrAddr).extractLsb' 32 32
   exact SignDecodeReadback.word_halves (s.getMem ctrAddr) _ (1:Fin 2) (0:Fin 2)
 theorem driver_carry (answer : Tape) (m : Message) (salt : BitVec 128) (fuel : Nat) (i n : Nat) (s : MachineState)
-    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x28d0) (reg:Registers s)
+    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x2868) (reg:Registers s)
     (src:Sources s m salt) (table0:SignDecodeData.Present s)
     (r:s.getReg .x11=W n) (c:SignDigestTail.counter s n) :
     let v:=scan answer m salt i n fuel

@@ -35,7 +35,7 @@ def Siblings (s:MachineState) (p:Wire.Decoded) (l:Fin 4):Prop:=∀ i:Fin (htH l)
     s.getMem (VerifyWirePayload.slot pos+16)=topBit64 y.2.2
 
 structure Summary (s t:MachineState) (l:Fin 4) (leaf j:Nat) (cur:Node129):Prop where
-  pc:t.pc=(if j=htH l then 0x1fc8 else 0x1f98)
+  pc:t.pc=(if j=htH l then 0x1fc0 else 0x1f90)
   address:t.getReg .x13=ptr l j
   header:t.getReg .x14=iter l.val j
   indexReg:t.getReg .x18=W (ix leaf j)
@@ -51,7 +51,7 @@ private theorem is_end (l:Fin 4) (j:Fin (htH l)):ptr l (j.val+1)=ptr l (htH l) �
   revert l j;decide +kernel
 
 theorem run (ans:Tape) (index:Nat) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree:Word) (initial:Node129)
-    (s:MachineState) (pc:s.pc=0x1f98) (spReg:s.getReg .x2=VerifyUpperBlocks.sp)
+    (s:MachineState) (pc:s.pc=0x1f90) (spReg:s.getReg .x2=VerifyUpperBlocks.sp)
     (x9:s.getReg .x9=tree) (x13:s.getReg .x13=ptr l 0) (x14:s.getReg .x14=iter l.val 0)
     (x15:s.getReg .x15=ptr l (htH l)) (x16:s.getReg .x16=0x10000000) (x18:s.getReg .x18=W leaf)
     (small:leaf<1024) (reads:Siblings s p l) (input:valAt s initial) (n:Nat) (lim:n≤htH l):

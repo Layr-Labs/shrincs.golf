@@ -8,7 +8,7 @@ set_option maxHeartbeats 800000
 set_option maxRecDepth 8500
 
 noncomputable def salt (h : Hash) (sk : SecretKey) (m : Message) :=
-  (h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+  _root_.Sparse2928.nonceOf (h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
 
 theorem authentic_sign_data (h : Hash) (sk : SecretKey) (m : Message) (p : Wire.Decoded)
     (out : run h (signDecoded sk m)=some p) :

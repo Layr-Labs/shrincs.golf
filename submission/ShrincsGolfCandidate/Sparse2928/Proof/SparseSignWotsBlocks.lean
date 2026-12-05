@@ -11,9 +11,9 @@ abbrev dst : Nat := 0xffdec0
 abbrev digits : Word := 0xffdf18
 
 def entry := pin (pin (pin SymState.init .x2 caller) .x15 0xffdf00) .x16 digits
-shrincs_block request := pathRun {} Images.signImage 0 55 0x144c entry
+shrincs_block request := pathRun {} Images.signImage 0 55 0x1448 entry
 
-theorem dispatch (s : MachineState) (pc : s.pc=0x144c) (stack : s.getReg .x2=caller)
+theorem dispatch (s : MachineState) (pc : s.pc=0x1448) (stack : s.getReg .x2=caller)
     (ptr : s.getReg .x15=0xffdf00) (digitsPtr : s.getReg .x16=digits) :
     let t := request.res.toState s
     Steps Images.signImage s 54 54 t ∧ fetch Images.signImage t=some (.base .ECALL) ∧

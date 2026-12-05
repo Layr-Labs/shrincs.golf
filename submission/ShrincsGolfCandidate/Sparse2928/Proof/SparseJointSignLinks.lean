@@ -69,12 +69,13 @@ theorem links_sign_repeat (t:Tables E) (memo:QueryCache HashSpec) (d:SparseAdvan
     (fun _ _ got=>got) (fun _ _=>rfl) w
 
 theorem links_sign_fresh (t:Tables E) (memo:QueryCache HashSpec) (d:SparseAdvance.State) (s:Running)
-    (links:Links t memo d s) (m:Message) (row:SparseAdvance.Row) (unsigned:d.signed m=none) (safe:¬SparseAdvance.advance d m row) (w:Words E):
+    (links:Links t memo d s) (m:Message) (row:SparseAdvance.Row) (unsigned:d.signed m=none)
+    (ext:SparseAdvance.Extends d (SparseAdvance.install d m row)) (w:Words E):
     let nm:=(SparseAdvance.install (JointOpening.withPrfMemo t.key memo d m row.1) m row).cache
     Links t nm (SparseAdvance.install d m row) (signNext t nm w s m row):=by
   intro nm
   apply next_links t memo nm d _ s links m row (SparseAdvance.install_coherent links.digestOK m row)
-    (links.memo_agrees.installed m row) (SparseAdvance.install_extends d m row safe)
+    (links.memo_agrees.installed m row) ext
   · simp only [SparseAdvance.install,Function.update_self]
   · intro n rr got
     by_cases eq:n=m

@@ -4,7 +4,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3 Rv RvC
 set_option maxHeartbeats 1000000
 set_option maxRecDepth 18000
 def wordAddr (n : Nat) : Word := BitVec.ofNat 64 (0xffaca8+24*n)
-def wordPC (n : Nat) : Word := if n=256 then 0x17b0 else 0x179c
+def wordPC (n : Nat) : Word := if n=256 then 0x17a4 else 0x1790
 def unchanged (r : Reg) : Bool := r != .x10
 def outside (a : Word) := a.toNat<0xffac98 ∨ 0xffc498≤a.toNat
 structure Frame (s t : MachineState) : Prop where
@@ -18,7 +18,7 @@ structure Row (s : MachineState) (n : Nat) : Prop where
   cursor : s.getReg .x10=wordAddr n
   stop : s.getReg .x11=0xffc4a8
 
-shrincs_block clearRow := symRunAux {} (Images.signCode.drop 487) 0x179c 5 SymState.init
+shrincs_block clearRow := symRunAux {} (Images.signCode.drop 484) 0x1790 5 SymState.init
 
 private theorem bounds : ∀ j : Fin 256, (0xffac98≤(wordAddr j.val+0#64).toNat ∧ (wordAddr j.val+0#64).toNat<0xffc498) ∧
       (0xffac98≤(wordAddr j.val+18446744073709551608#64).toNat ∧ (wordAddr j.val+18446744073709551608#64).toNat<0xffc498) ∧
@@ -29,11 +29,11 @@ private theorem allowed (i : Fin 256) : accessValid (wordAddr i.val+0) 8=true �
   revert i;decide +kernel
 theorem oneRow (s : MachineState) (i : Fin 256) (state : Row s i.val) :
     ∃ t,Steps Images.signImage s 5 5 t ∧ Frame s t ∧ Row t (i.val+1) := by
-  have pc : s.pc=0x179c := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
+  have pc : s.pc=0x1790 := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have valid : clearRow.res.obligs s := by
     simp only [Result.obligs,clearRow.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,state.cursor]
     exact allowed i
-  have path := block_steps clearRow (codeAt_drop Images.signImage 0x179c 487 rfl (by decide)) valid (init_entry s pc)
+  have path := block_steps clearRow (codeAt_drop Images.signImage 0x1790 484 rfl (by decide)) valid (init_entry s pc)
   refine ⟨_,path,⟨?_,?_⟩,⟨?_,?_,state.stop⟩⟩
   · intro r h;cases r <;> first | cases (show false=true from h) | rfl
   · intro a out
@@ -43,7 +43,7 @@ theorem oneRow (s : MachineState) (i : Fin 256) (state : Row s i.val) :
     simp only [clearRow.res,List.mem_cons,List.not_mem_nil,or_false] at hv
     rcases hv with rfl|rfl|rfl
     all_goals intro eq;simp only [Addr.eval,E.eval,state.cursor] at eq;rw [eq] at out;unfold outside at out;omega
-  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x179c : Word) else 0x17b0)=_
+  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x1790 : Word) else 0x17a4)=_
     rw [state.cursor,state.stop];clear path state pc valid s;revert i;decide +kernel
   · change s.getReg .x10+24=_;rw [state.cursor];clear path state pc valid s;revert i;decide +kernel
 

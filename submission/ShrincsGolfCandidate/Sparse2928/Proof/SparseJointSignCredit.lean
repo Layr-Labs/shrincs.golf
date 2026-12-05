@@ -34,7 +34,7 @@ theorem installed (sk:SecretKey)(lw:LowerWords)(uw:UpperWords)(normal:Hash)
       · omega
       · have:=private_tag sk v;omega
     exact (signedHash_outside d sk st q off).trans (if_neg off)
-  obtain ⟨y,path⟩:=signed_path lw uw base normal agree sk old seen valid sync (row.1.extractLsb' 0 128) (rowResult row)
+  obtain ⟨y,path⟩:=signed_path lw uw base normal agree sk old seen valid sync (_root_.Sparse2928.nonceOf row.1) (rowResult row)
   change Reads g normal (reply old seen row) y (charged hh sk (rowResult row)) at path
   rw [complete] at path
   have exactResult: (simulateQ (fixedMonitor g normal) (reply old seen row)).run (seen,bad)=

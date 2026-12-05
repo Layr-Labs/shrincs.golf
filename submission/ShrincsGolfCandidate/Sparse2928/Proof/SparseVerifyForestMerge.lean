@@ -4,10 +4,10 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests Verify
 open VerifyForestEdge (wn)
 set_option maxRecDepth 15000
 set_option maxHeartbeats 600000
-shrincs_block choose:=symRunAux {} (Images.verifyCode.drop 728) 0x1b60 2 SymState.init
-shrincs_block oddCode:=pathRun {} Images.verifyImage 0x19a8 3 0x199c SymState.init
-shrincs_block evenCode:=pathRun {} Images.verifyImage 0x19a8 7 0x1b68 SymState.init
-shrincs_block back:=symRunAux {} (Images.verifyCode.drop 641) 0x1a04 10 pinned
+shrincs_block choose:=symRunAux {} (Images.verifyCode.drop 727) 0x1b5c 2 SymState.init
+shrincs_block oddCode:=pathRun {} Images.verifyImage 0x19a4 3 0x1998 SymState.init
+shrincs_block evenCode:=pathRun {} Images.verifyImage 0x19a4 7 0x1b64 SymState.init
+shrincs_block back:=symRunAux {} (Images.verifyCode.drop 640) 0x1a00 10 pinned
 
 def isOdd (i:Fin 16) := decide (i.val%2≠0)
 def order (i : Fin 16) := if isOdd i then oddCode.res else evenCode.res
@@ -18,7 +18,7 @@ def left (i : Fin 16) (x y : Node129) := if isOdd i then y else x
 def right (i : Fin 16) (x y : Node129) := if isOdd i then x else y
 
 structure Need (s : MachineState) (l:Fin 11) (i:Fin 16) (j:Fin 4) (a:Word) (x y:Node129) : Prop where
-  pc : s.pc=0x1b60
+  pc : s.pc=0x1b5c
   addr : s.getReg .x1=a
   stack : s.getReg .x2=sp
   mask : s.getReg .x7=0xffffffff
@@ -38,11 +38,11 @@ structure Need (s : MachineState) (l:Fin 11) (i:Fin 16) (j:Fin 4) (a:Word) (x y:
 
 theorem parentIndexNat (i : Fin 16) : parentIndex (wn i.val)=wn (i.val/2) := by revert i;decide +kernel
 
-theorem order_run (s : MachineState) (i:Fin 16) (pc:s.pc=0x1b60) (idx:s.getReg .x28=wn i.val) :
-    ∃ k,Steps Images.verifyImage s k k (picked i s) ∧ k≤9 ∧ (picked i s).pc=0x19a8 := by
+theorem order_run (s : MachineState) (i:Fin 16) (pc:s.pc=0x1b5c) (idx:s.getReg .x28=wn i.val) :
+    ∃ k,Steps Images.verifyImage s k k (picked i s) ∧ k≤9 ∧ (picked i s).pc=0x19a4 := by
   let m:=choose.res.toState s
-  have tr:=block_steps choose (codeAt_drop Images.verifyImage 0x1b60 728 rfl (by decide)) trivial (init_entry s pc)
-  have c:m.pc=if CmpOp.ne.eval (s.getReg .x28 &&& 1) 0 then 0x199c else 0x1b68 := rfl
+  have tr:=block_steps choose (codeAt_drop Images.verifyImage 0x1b5c 727 rfl (by decide)) trivial (init_entry s pc)
+  have c:m.pc=if CmpOp.ne.eval (s.getReg .x28 &&& 1) 0 then 0x1998 else 0x1b64 := rfl
   have p:∀ k:Fin 16,CmpOp.ne.eval (wn k.val &&& 1) 0=isOdd k := by decide +kernel
   rw [idx,p] at c
   cases o:isOdd i <;> simp only [o,Bool.false_eq_true,if_false,if_true] at c
@@ -62,7 +62,7 @@ theorem input (s : MachineState) (l : Fin 11) (i : Fin 16) (j : Fin 4) (a : Word
   · exact ⟨head,h.addr,h.xl,h.xh,h.xb,h.yl,h.yh,h.yb⟩
   · exact ⟨head,h.addr,h.yl,h.yh,h.yb,h.xl,h.xh,h.xb⟩
 
-def route (j:Fin 4) : Word := if j.val=0 then 0x1758 else 0x1a2c
+def route (j:Fin 4) : Word := if j.val=0 then 0x1754 else 0x1a28
 def rawTop (l:Fin 11) (j:Fin 4) (v:Word) : Word :=
   (v &&& ((if BitVec.ult ((wn j.val ||| wn l.val) &&& 0xffffffff) 1 then 1 else 0) + 0xffffffffffffffff)) &&& 1
 def projected (l:Fin 11) (j:Fin 4) (r:BitVec 256) : Node129 :=

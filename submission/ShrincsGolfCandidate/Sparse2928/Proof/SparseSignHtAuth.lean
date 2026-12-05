@@ -8,7 +8,7 @@ private def sourcePtr (i lv:Word):Word:=
   let x:=(BinOp.eval (.w .sra) i lv ^^^ 1) <<< (32:Nat)
   ((x >>> (27:Nat))-(x >>> (29:Nat)))+0xff7c98
 structure Input (s:MachineState) (l:Fin 4) (i:Fin 1024) (h:Fin 10) (v:Node):Prop where
-  pc:s.pc=0x2634
+  pc:s.pc=0x2614
   stack:s.getReg .x2=SignHtWalk.sp
   saved:s.getMem 0xff7a50=SignTreeEntry.savedSlots l
   leaf:s.getReg .x15=W i.val
@@ -23,12 +23,12 @@ private def dest (k:Nat) : Addr:=⟨some (.reg .x12),W (8*k)⟩
 def keep (r:Reg) := !([Reg.x5,.x10,.x11,.x12].contains r)
 
 theorem run (s:MachineState) (l:Fin 4) (i:Fin 1024) (h:Fin 10) (v:Node) (q:Input s l i h v) (hh:h.val<htH l) :
-    ∃ t,Steps Images.signImage s 19 19 t ∧ t.pc=0x2680 ∧
+    ∃ t,Steps Images.signImage s 19 19 t ∧ t.pc=0x2660 ∧
       (∀ r,keep r=true→t.getReg r=s.getReg r) ∧ Written s t (field l h) (Frames.asWide v) :=by
   let t:=lookup.res.toState s
-  have a:=block_steps lookup (codeAt_drop Images.signImage 0x2634 1421 rfl (by decide)) trivial (pin_entry (init_entry s q.pc) q.stack)
-  have tp:t.pc=0x263c:=by
-    change (if s.getMem 0xff7a50==0 then (0x2680:Word) else 0x263c)=_
+  have a:=block_steps lookup (codeAt_drop Images.signImage 0x2614 1413 rfl (by decide)) trivial (pin_entry (init_entry s q.pc) q.stack)
+  have tp:t.pc=0x261c:=by
+    change (if s.getMem 0xff7a50==0 then (0x2660:Word) else 0x261c)=_
     rw [q.saved];fin_cases l <;> rfl
   let u:=indexer.res.toState t
   have b:=path_steps indexer (s:=t) trivial (pin_entry (init_entry t tp) q.base)

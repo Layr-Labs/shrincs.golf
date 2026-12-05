@@ -48,12 +48,12 @@ theorem table {s t l} (a:Frame s t l) (h:SignDecodeData.Present s) : SignDecodeD
   have ne:q≠alignToDword (addr l):=by intro eq;rw [eq] at valid;omega
   exact (a.mem q (by unfold safe;omega) ne).trans (h q valid)
 
-shrincs_block callWord := pathRun {} Images.signImage 0x144c 14 0x2a18 (pin SymState.init .x2 SignWotsBlocks.caller)
+shrincs_block callWord := pathRun {} Images.signImage 0x1448 14 0x29a0 (pin SymState.init .x2 SignWotsBlocks.caller)
 
 theorem run (s : MachineState) (l : Fin 4) (lf : BitVec 12) (tree : Word) (root : Node129) (n : Nat)
-    (pc:s.pc=0x2a18) (r:Registers s l lf tree) (src:Source s root) (atN:s.getReg .x14=W n) (bound:n<2^24) :
-    ∃ t,Steps Images.signImage s 13 13 t ∧ SignWotsRequest.Input t l lf (BitVec.ofNat 24 n) tree root ∧
-      t.getReg .x1=0x2a4c ∧ SignWotsExit.Saved s t ∧ ∀ a,a.toNat<0xffdf00 ∨ 0xffdf18≤a.toNat → t.getMem a=s.getMem a := by
+    (pc:s.pc=0x29a0) (r:Registers s l lf tree) (src:Source s root) (atN:s.getReg .x14=W n) (bound:n<2^24) :
+    ∃ t,Steps Images.signImage s 12 12 t ∧ SignWotsRequest.Input t l lf (BitVec.ofNat 24 n) tree root ∧
+      t.getReg .x1=0x29d0 ∧ SignWotsExit.Saved s t ∧ ∀ a,a.toNat<0xffdf00 ∨ 0xffdf18≤a.toNat → t.getMem a=s.getMem a := by
   have path:=path_steps callWord (s:=s) trivial (pin_entry (init_entry s pc) r.sp)
   have nword : W n=(BitVec.ofNat 24 n).setWidth 64 := (BitVec.setWidth_ofNat_of_le_of_lt (by decide) bound).symm
   refine ⟨_,path,⟨rfl,rfl,rfl,rfl,r.layer,r.leaf,atN.trans nword,r.treeReg,src.lo,src.hi,src.top⟩,rfl,?_,?_⟩

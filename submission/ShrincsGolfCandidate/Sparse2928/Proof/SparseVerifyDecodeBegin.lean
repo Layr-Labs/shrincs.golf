@@ -5,10 +5,10 @@ open Rv RvCommon DigestGate VerifyDecodeBlocks VerifyDecodeRouteBlocks VerifyDec
 set_option maxRecDepth 14000
 set_option maxHeartbeats 850000
 theorem start (s : MachineState) (d : BitVec 256) (c : Coordinates) (readable : read d=some c)
-    (pc : s.pc=0x1020) (sp : s.getReg .x2=0xffea70) (buf : s.getReg .x10=0xffeae8)
+    (pc : s.pc=0x101c) (sp : s.getReg .x2=0xffea70) (buf : s.getReg .x10=0xffeae8)
     (dest : s.getReg .x11=0xffeb08) (mem : VerifyDecodeGate.words s d)
     (tables : VerifyDecodeGate.Constants s) :
-    ∃ k cost t, Steps Images.verifyImage s k cost t ∧ k≤350 ∧ cost≤350 ∧ t.pc=0x12c4 ∧
+    ∃ k cost t, Steps Images.verifyImage s k cost t ∧ k≤350 ∧ cost≤350 ∧ t.pc=0x12c0 ∧
       t.getReg .x10=0 ∧ Route t c ∧ num (input t)=d.toNat/2^85 ∧ VerifyDecodeFrame.Frame s t ∧ VerifyDecodeRowHead.Fixed t := by
   let a:=loadDigest.res.toState s
   let r:=VerifyDecodeRead.read s

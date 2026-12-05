@@ -7,8 +7,12 @@ set_option exponentiation.threshold 30000
 set_option maxHeartbeats 500000
 set_option maxRecDepth 12000
 
+/-- The internal 2,928-byte wire in memory, at the point where the loader hands over to the
+    original program: `a0` already holds the message address and the next instruction is the jump
+    back to the second original instruction. `Images.submission` only supplies the layout here;
+    the machine reaches this state from the transmitted signature (`loaded_public`). -/
 abbrev start (m : Message) (pk : PublicKey) (w : Wire.Signature) :=
-  initialState Images.submission .verify (m,pk,w)
+  ((initialState Images.submission .verify (m,pk,w)).setReg .x10 48).setPC 0x272c
 
 theorem last_word (m : Message) (pk : PublicKey) (w : Wire.Signature) :
     (start m pk w).getMem 3000=w.extractLsb' 23360 64 := by
@@ -31,7 +35,7 @@ theorem padding (m : Message) (pk : PublicKey) (w : Wire.Signature) :
 theorem rejected (m : Message) (pk : PublicKey) (w : Wire.Signature) (bad : Wire.decode w=none) :
     ∃ k c t, Steps Images.verifyImage (start m pk w) k c t ∧ k≤64 ∧ c≤64 ∧
       fetch Images.verifyImage t=some (.base .ECALL) ∧ t.getReg .x5=1 ∧ t.getReg .x10=1 :=
-  VerifyGuard.rejected _ (initialState_pc _ _ _) rfl ((padding m pk w).mpr bad)
+  VerifyGuard.rejected _ rfl rfl rfl ((padding m pk w).mpr bad)
 
 end ShrincsGolfCandidate.Sparse2928.PublicPadding
 #print axioms ShrincsGolfCandidate.Sparse2928.PublicPadding.rejected

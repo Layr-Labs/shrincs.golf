@@ -4,8 +4,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests SignDi
 set_option maxRecDepth 16000
 set_option maxHeartbeats 900000
 local instance (a:Word):Decidable (outside a):=by unfold outside;infer_instance
-theorem bridge_carry (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x2820)
-    (f:SignPrep.Held s) (dat:Words s sk m) (node:s.getMem 0xffdef8=0xffe178) (ra:s.getMem 0xfffde8=0x1014) :
+theorem bridge_carry (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x27c0)
+    (f:SignPrep.Held s) (dat:Words s sk m) (node:s.getMem 0xffdef8=0xffe178) (ra:s.getMem 0xfffde8=0x1010) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤400 ∧ c≤400 ∧ SignSalt.Pre t sk m ∧
       t.getReg .x18=0 ∧ SignController.PreparedCarry t ∧ ∀ a,outside a → t.getMem a=s.getMem a := by
   let z:=setup.res.toState s
@@ -22,7 +22,7 @@ theorem bridge_carry (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=
     unfold outside at ha;rw [ep] at ha;simp only [Addr.eval,info.1] at ha;rcases info.2 with h|h <;> omega
   obtain ⟨u0,p0,c0⟩:=copy0 z rfl rfl rfl rfl
   obtain ⟨u1,p1,c1⟩:=copy1 u0 c0.pc c0.src c0.dst c0.endPtr
-  have ret:u1.getReg .x1=0x2888:=c1.ra.trans c0.ra
+  have ret:u1.getReg .x1=0x2824:=c1.ra.trans c0.ra
   have msg:u1.getReg .x19=48 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   have dst:u1.getReg .x20=0xffdfb0 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   let m0:=switch.res.toState u1
@@ -31,7 +31,7 @@ theorem bridge_carry (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=
   obtain ⟨u3,p3,c3⟩:=copy3 u2 c2.pc c2.src c2.dst c2.endPtr
   obtain ⟨u4,p4,c4⟩:=copy4 u3 c3.pc c3.src c3.dst c3.endPtr
   obtain ⟨u5,p5,c5⟩:=copy5 u4 c4.pc c4.src c4.dst c4.endPtr
-  have back:u5.getReg .x1=0x289c:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
+  have back:u5.getReg .x1=0x2834:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
   let t:=finish.res.toState u5
   have last:=path_steps (s:=u5) finish trivial (pin_entry (init_entry u5 c5.pc) back)
   have path:=((((((((start.trans p0).trans p1).trans pm).trans p2).trans p3).trans p4).trans p5).trans last)

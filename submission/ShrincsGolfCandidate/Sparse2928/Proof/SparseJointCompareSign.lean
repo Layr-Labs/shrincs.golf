@@ -94,12 +94,15 @@ theorem compare_sign {α:Type}(t:Tables E)(Q:Nat)(P:α→GameLog→Prop)(event:O
       apply JointOpening.compare_fresh_sign t.key t.base E t.all memo d links.memo_agrees m entry
         (fun _ _ h=>idealAfterSign t m k s u tr h)
         (fun row=>afterRead t s m k row (SparseAdvance.install d m row) (freshFlag d m row)) _ _
-      · intro row hit
-        have flag:freshFlag d m row=true:=@decide_eq_true _ (Classical.propDecidable _) ⟨entry,hit⟩
+      · intro raw hit
+        have flag:freshFlag d m (SparseAdvance.effective d m raw)=true:=
+          @decide_eq_true _ (Classical.propDecidable _) ⟨entry,hit⟩
         rw [flag]
-        exact afterRead_bad t s m k row _ event allBad
-      · intro row safe
+        exact afterRead_bad t s m k _ _ event allBad
+      · intro raw safe
+        let row:=SparseAdvance.effective d m raw
         have flag:freshFlag d m row=false:=@decide_eq_false _ (Classical.propDecidable _) (fun h=>safe h.2)
+        change _≤Pr[_|afterRead t s m k row (SparseAdvance.install d m row) (freshFlag d m row)]
         rw [flag]
         apply compare_installed t Q P event m row k ih
         · exact SparseAdvance.install_coherent links.digestOK m row
@@ -107,7 +110,7 @@ theorem compare_sign {α:Type}(t:Tables E)(Q:Nat)(P:α→GameLog→Prop)(event:O
         · exact Function.update_self ..
         · exact valid
         · exact links.synced
-        · exact links_sign_fresh t memo d s links m row entry safe
+        · exact links_sign_fresh t memo d s links m row entry (SparseAdvance.install_extends d m raw safe)
         · exact credit
 end ShrincsGolfCandidate.Sparse2928.JointCoupling
 #print axioms ShrincsGolfCandidate.Sparse2928.JointCoupling.compare_sign

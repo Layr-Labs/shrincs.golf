@@ -6,11 +6,11 @@ set_option maxRecDepth 18000
 set_option maxHeartbeats 800000
 
 def layout := pin (pin (pin SymState.init .x2 sp) .x21 0xffdcd8) .x22 0xffdc98
-shrincs_block prep := symRunAux {} (Images.signCode.drop 713) 0x1b24 10 layout
+shrincs_block prep := symRunAux {} (Images.signCode.drop 707) 0x1b0c 10 layout
 def held (r:Reg) := !([Reg.x12,.x14,.x15].contains r)
 def stored (a:Word) := a.toNat<src ∨ src+64≤a.toNat
 structure Input (s:MachineState) (slot:Fin 180) (row i depth cap mark:Nat) (addr:Word) (tip:Node129):Prop where
-  pc:s.pc=0x1b24
+  pc:s.pc=0x1b0c
   sp_:s.getReg .x2=sp
   pad:s.getReg .x21=0xffdcd8
   buf:s.getReg .x22=0xffdc98
@@ -25,7 +25,7 @@ structure Input (s:MachineState) (slot:Fin 180) (row i depth cap mark:Nat) (addr
   top:s.getReg .x12 &&& 1=topBit64 tip.2.2
   watch:s.getReg .x13=clock mark 0
 structure Output (s t:MachineState) (slot:Fin 180) (row i depth cap mark:Nat) (addr:Word) (tip:Node129):Prop where
-  pc:t.pc=0x1b4c
+  pc:t.pc=0x1b34
   state:State t slot row i depth 0 cap mark addr tip
   regs (r):held r=true → t.getReg r=s.getReg r
   mem (a):stored a → t.getMem a=s.getMem a
@@ -33,10 +33,10 @@ theorem run (s:MachineState) (slot:Fin 180) (row:Fin 11) (i:Fin 16) (depth cap m
     (h:Input s slot row.val i.val depth cap mark addr tip) :
     ∃ t,Steps Images.signImage s 10 10 t ∧ Output s t slot row.val i.val depth cap mark addr tip:=by
   let t:=prep.res.toState s
-  have path:=block_steps prep (codeAt_drop Images.signImage 0x1b24 713 rfl (by decide)) (s:=s) trivial
+  have path:=block_steps prep (codeAt_drop Images.signImage 0x1b0c 707 rfl (by decide)) (s:=s) trivial
     (pin_entry (pin_entry (pin_entry (init_entry s h.pc) h.sp_) h.pad) h.buf)
-  have pc:t.pc=0x1b4c:=by
-    change (if s.getReg .x20==0 then (0x1b5c:Word) else 0x1b4c)=_
+  have pc:t.pc=0x1b34:=by
+    change (if s.getReg .x20==0 then (0x1b44:Word) else 0x1b34)=_
     rw [h.slotReg,beq_eq_false_iff_ne.mpr (lane_nonzero slot)];rfl
   have head:t.getReg .x14=VerifyForestChain.base row.val i.val depth 0:=by
     change s.getMem 0xffaa68+s.getReg .x26=_

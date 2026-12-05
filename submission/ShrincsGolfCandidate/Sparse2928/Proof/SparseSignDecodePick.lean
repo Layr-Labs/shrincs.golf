@@ -5,11 +5,11 @@ open Rv RvCommon SignDecodePickBlocks SignDecodeDivWord
 set_option maxRecDepth 8192
 set_option maxHeartbeats 650000
 
-theorem scan (ways : Nat→Nat) (base sum n digit rank : Nat) (s : MachineState) (pc : s.pc=0x13dc)
+theorem scan (ways : Nat→Nat) (base sum n digit rank : Nat) (s : MachineState) (pc : s.pc=0x13d8)
     (u : Cursor s base sum (n+1) digit rank) (tab : Table s base sum ways)
     (room : digit+n+1≤sum) (hs : sum≤16) (hr : rank<2^31) :
     let picked := RankedWords.scan ways sum (n+1) digit rank
-    ∃ k t, Steps Images.signImage s k k t ∧ k≤8*(n+1) ∧ t.pc=0x138c ∧
+    ∃ k t, Steps Images.signImage s k k t ∧ k≤8*(n+1) ∧ t.pc=0x1388 ∧
       t.getReg .x9=W picked.2 ∧ t.getReg .x21=W picked.1 ∧ Frame s t := by
   induction n generalizing s digit rank with
   | zero =>

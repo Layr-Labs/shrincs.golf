@@ -11,7 +11,7 @@ def result (ans:Tape) (off:Nat) (row:Fin 11) (edge:Fin 16) (digits:Fin 4→Fin 1
   SignGuardReduce.model ans row edge digits addr own choose (SignGuardRoute.upper row+1) off old
 structure Input (s:MachineState) (row:Fin 11) (edge:Fin 16) (digits:Fin 4→Fin 12)
     (addr own chosen:Word) (old:Nat→Node129):Prop where
-  pc:s.pc=0x1cd0
+  pc:s.pc=0x1cb8
   cfg:Common (start s) row edge digits addr own chosen
   tag:s.getMem 0xffaa08=VerifyForestPairs.raw 5 row.val 0 (SignGuardRoute.upper row)
   saved:s.getMem 0xffaa18=0xffe178

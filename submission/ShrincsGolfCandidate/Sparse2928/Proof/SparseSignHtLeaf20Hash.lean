@@ -7,7 +7,7 @@ set_option maxHeartbeats 950000
 set_option maxRecDepth 18000
 
 structure Input (s : MachineState) (layer l : Nat) (addr:Word) (v : Fin 20→Node129) : Prop where
-  pc : s.pc=0x2540
+  pc : s.pc=0x2520
   stack : s.getReg .x2=sp
   buf : s.getReg .x24=BitVec.ofNat 64 src
   tree : s.getReg .x19=addr
@@ -26,7 +26,7 @@ structure Input (s : MachineState) (layer l : Nat) (addr:Word) (v : Fin 20→Nod
   top (i : Fin 20) : s.getMem (SignHtLeaf20Pack.slot i.val 2)=topBit64 (v i).2.2
 
 structure Output (s t : MachineState) (l : Nat) (y : BitVec 256) : Prop where
-  pc : t.pc=0x2300
+  pc : t.pc=0x22e8
   low : t.getMem 0xffde58=y.extractLsb' 0 64
   high : t.getMem 0xffde60=y.extractLsb' 64 64
   count : t.getReg .x9= 20

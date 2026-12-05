@@ -34,17 +34,17 @@ structure Part (s t : MachineState) (w : Wire.Signature) (stop : Word) (counter 
   stored (j : Fin 5) : tail t j=changeLane s write j
   frame : Common s t
 
-theorem f_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x2558)
+theorem f_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x2530)
     (src : s.getReg .x9=80) (cursor : s.getReg .x10=23306) (dst : s.getReg .x18=0xfffda8) :
-    ∃ t,Steps Images.verifyImage s f.res.steps f.res.cycles t ∧ Part s t w 0x2594 23306 23306 25 .x13 none := by
+    ∃ t,Steps Images.verifyImage s f.res.steps f.res.cycles t ∧ Part s t w 0x256c 23306 23306 25 .x13 none := by
   refine ⟨_,path_steps f (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) cursor) dst),
     rfl,rfl,(f_field s).trans (read s w mem 23306 25 (by decide) (by decide)),?_,⟨rfl,rfl,rfl,rfl,rfl,?_⟩⟩
   · intro j;rfl
   · intro a _;rfl
 
-theorem h0_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x2594)
+theorem h0_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x256c)
     (src : s.getReg .x9=80) (cursor : s.getReg .x10=23306) (dst : s.getReg .x18=0xfffda8) :
-    ∃ t,Steps Images.verifyImage s h0.res.steps h0.res.cycles t ∧ Part s t w 0x25d4 23306 23331 23 .x12 (some (0,.x13)) := by
+    ∃ t,Steps Images.verifyImage s h0.res.steps h0.res.cycles t ∧ Part s t w 0x25ac 23306 23331 23 .x12 (some (0,.x13)) := by
   refine ⟨_,path_steps h0 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) cursor) dst),
     rfl,rfl,(h0_field s).trans (read s w mem 23331 23 (by decide) (by decide)),?_,⟨rfl,rfl,rfl,rfl,rfl,?_⟩⟩
   · intro j;fin_cases j
@@ -55,9 +55,9 @@ theorem h0_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (
     · rfl
   · intro a h;exact result_frame_outside_constants h0.res s 0xfffda8 0xfffdc0 a h (by decide +kernel)
 
-theorem h1_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x25d4)
+theorem h1_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x25ac)
     (src : s.getReg .x9=80) (cursor : s.getReg .x10=23306) (dst : s.getReg .x18=0xfffda8) :
-    ∃ t,Steps Images.verifyImage s h1.res.steps h1.res.cycles t ∧ Part s t w 0x2614 23306 23354 23 .x13 (some (1,.x12)) := by
+    ∃ t,Steps Images.verifyImage s h1.res.steps h1.res.cycles t ∧ Part s t w 0x25ec 23306 23354 23 .x13 (some (1,.x12)) := by
   refine ⟨_,path_steps h1 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) cursor) dst),
     rfl,rfl,(h1_field s).trans (read s w mem 23354 23 (by decide) (by decide)),?_,⟨rfl,rfl,rfl,rfl,rfl,?_⟩⟩
   · intro j;fin_cases j
@@ -68,9 +68,9 @@ theorem h1_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (
     · rfl
   · intro a h;exact result_frame_outside_constants h1.res s 0xfffda8 0xfffdc0 a h (by decide +kernel)
 
-theorem h2_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x2614)
+theorem h2_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x25ec)
     (src : s.getReg .x9=80) (cursor : s.getReg .x10=23306) (dst : s.getReg .x18=0xfffda8) :
-    ∃ t,Steps Images.verifyImage s h2.res.steps h2.res.cycles t ∧ Part s t w 0x2654 23306 23377 23 .x12 (some (2,.x13)) := by
+    ∃ t,Steps Images.verifyImage s h2.res.steps h2.res.cycles t ∧ Part s t w 0x262c 23306 23377 23 .x12 (some (2,.x13)) := by
   refine ⟨_,path_steps h2 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) cursor) dst),
     rfl,rfl,(h2_field s).trans (read s w mem 23377 23 (by decide) (by decide)),?_,⟨rfl,rfl,rfl,rfl,rfl,?_⟩⟩
   · intro j;fin_cases j
@@ -81,9 +81,9 @@ theorem h2_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (
     · rfl
   · intro a h;exact result_frame_outside_constants h2.res s 0xfffda8 0xfffdc0 a h (by decide +kernel)
 
-theorem h3_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x2654)
+theorem h3_run (s : MachineState) (w : Wire.Signature) (mem : PublicWords s w) (pc : s.pc=0x262c)
     (src : s.getReg .x9=80) (cursor : s.getReg .x10=23306) (dst : s.getReg .x18=0xfffda8) :
-    ∃ t,Steps Images.verifyImage s h3.res.steps h3.res.cycles t ∧ Part s t w 0x2694 23422 23400 22 .x13 (some (3,.x12)) := by
+    ∃ t,Steps Images.verifyImage s h3.res.steps h3.res.cycles t ∧ Part s t w 0x266c 23422 23400 22 .x13 (some (3,.x12)) := by
   refine ⟨_,path_steps h3 (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) cursor) dst),
     rfl,rfl,(h3_field s).trans (read s w mem 23400 22 (by decide) (by decide)),?_,⟨rfl,rfl,rfl,rfl,rfl,?_⟩⟩
   · intro j;fin_cases j

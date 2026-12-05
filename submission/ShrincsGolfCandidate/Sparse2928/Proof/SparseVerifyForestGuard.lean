@@ -69,7 +69,7 @@ theorem query (answer : Tape) (n : Nat) (s : MachineState) (l ix : Nat) (addr : 
     (child : Option Node129) (h : Guard s l ix addr tip child) (lc : l<11) (ic : ix<64) :
     let q:=guardQuery l ix addr tip child
     let t:=writeHash (ready child.isSome s) (answer n q)
-    ∃ k, Trace Images.verifyImage answer n s (k+1) (k+130) 1 1 t ∧ k≤75 ∧ t.pc=0x1978 := by
+    ∃ k, Trace Images.verifyImage answer n s (k+1) (k+130) 1 1 t ∧ k≤75 ∧ t.pc=0x1974 := by
   intro q t
   obtain ⟨k,p,b,ec,sel,sr,sz,dr⟩:=toHash s _ h.machine
   have valid : hashArgumentsValid (ready child.isSome s)=true := by unfold hashArgumentsValid;rw [sr,sz,dr];decide

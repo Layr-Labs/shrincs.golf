@@ -8,12 +8,12 @@ set_option maxHeartbeats 1200000
 def pins (l:Fin 4):SymState:=
   pinWord (pin (pin (pin (pin SymState.init .x2 0xffea70) .x25 1) .x20 (W (0xfffdac+4*l.val))) .x21 (W (0xfffe2c+16*l.val)))
     (entryA l) (lengthWord l)
-shrincs_block disp0 := pathRun {} Images.verifyImage 0x144c 20 0x214c (pins 0)
-shrincs_block disp1 := pathRun {} Images.verifyImage 0x144c 20 0x214c (pins 1)
-shrincs_block disp2 := pathRun {} Images.verifyImage 0x144c 20 0x214c (pins 2)
-shrincs_block disp3 := pathRun {} Images.verifyImage 0x144c 20 0x214c (pins 3)
+shrincs_block disp0 := pathRun {} Images.verifyImage 0x1448 19 0x2134 (pins 0)
+shrincs_block disp1 := pathRun {} Images.verifyImage 0x1448 19 0x2134 (pins 1)
+shrincs_block disp2 := pathRun {} Images.verifyImage 0x1448 19 0x2134 (pins 2)
+shrincs_block disp3 := pathRun {} Images.verifyImage 0x1448 19 0x2134 (pins 3)
 def dispatch:Fin 4→Rv.Result:=![disp0.res,disp1.res,disp2.res,disp3.res]
-private theorem valid (l:Fin 4):pathRun {} Images.verifyImage 0x144c 20 0x214c (pins l)=some (dispatch l):= by
+private theorem valid (l:Fin 4):pathRun {} Images.verifyImage 0x1448 19 0x2134 (pins l)=some (dispatch l):= by
   fin_cases l
   · exact disp0
   · exact disp1
@@ -29,10 +29,10 @@ def remaining (s:MachineState) (pos:Fin (2^36)) (l:Fin 4):Prop:=
 
 theorem issue (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)) (l:Fin 4) (root:Node129)
     (h:State s p pk pos l root):let t:=(dispatch l).toState s
-    Steps Images.verifyImage s 20 23 t ∧ t.getReg .x1=0x219c ∧ Public t p pk ∧ remaining t pos l ∧
+    Steps Images.verifyImage s 19 22 t ∧ t.getReg .x1=0x2180 ∧ Public t p pk ∧ remaining t pos l ∧
     VerifyWotsRequest.Input t l (low (leaf pos l)) (ctr p l) (tree pos l) root := by
   intro t
-  have en:(pins l).toState s 0x214c=s:=pinWord_entry (pin_entry (pin_entry (pin_entry
+  have en:(pins l).toState s 0x2134=s:=pinWord_entry (pin_entry (pin_entry (pin_entry
     (pin_entry (init_entry s h.pc) h.history.returnState.sp) h.one) h.counter) h.table)
     (table s l h.history.data).1
   have steps:=path_steps (valid l) (by fin_cases l <;> trivial) en
@@ -54,9 +54,9 @@ theorem issue (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36)) 
     have z1:ad≠0xffea78:=fun eq=>by subst ad;exact absurd safe (by decide)
     have z2:ad≠0xffea80:=fun eq=>by subst ad;exact absurd safe (by decide)
     have equation:t.getMem ad=if ad=0xffea80 then s.getMem 0xffeaf8 else if ad=0xffea78 then s.getMem 0xffeaf0 else
-        if ad=0xffea70 then s.getMem 0xffeae8 else ((pins l).toState s 0x214c).getMem ad:=by fin_cases l <;> rfl
+        if ad=0xffea70 then s.getMem 0xffeae8 else ((pins l).toState s 0x2134).getMem ad:=by fin_cases l <;> rfl
     rw [equation,if_neg z2,if_neg z1,if_neg z0,en]
-  have path:Steps Images.verifyImage s 20 23 t:=steps.of_eq (by fin_cases l <;> rfl) (by fin_cases l <;> rfl)
+  have path:Steps Images.verifyImage s 19 22 t:=steps.of_eq (by fin_cases l <;> rfl) (by fin_cases l <;> rfl)
   refine ⟨path,by fin_cases l <;> rfl,h.history.move stk pkR fr,frozen,⟨by fin_cases l <;> rfl,stk,?_,?_,?_,?_,right,?_,?_,?_,?_⟩⟩
   · fin_cases l <;> rfl
   · fin_cases l <;> rfl

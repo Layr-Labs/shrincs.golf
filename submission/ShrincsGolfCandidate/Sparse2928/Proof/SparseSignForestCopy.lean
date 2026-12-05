@@ -13,16 +13,16 @@ theorem one (s : MachineState) (src dst total i : Nat) (within:i<total) (srcLim:
   have pc:=cur.pc.trans (if_neg (Nat.ne_of_lt within))
   have h0:=loadStep s pc (by rw [cur.source];exact byte_valid (by omega))
   let u:=load s
-  have upc:u.pc=0x2ee8 := by change s.pc+4=_;rw [pc];rfl
+  have upc:u.pc=0x2e50 := by change s.pc+4=_;rw [pc];rfl
   have h1:=path_steps middle (s:=u) trivial (init_entry u upc)
   let v:=middle.res.toState u
   have vdst:v.getReg .x13=W (dst+i):=cur.dest
   have h2:=storeStep v rfl (by rw [vdst];exact byte_valid (by omega))
   let z:=store v
-  have h3:=block_steps last (s:=z) (codeAt_drop Images.signImage 0x2ef4 1981 rfl (by decide)) trivial (init_entry z rfl)
+  have h3:=block_steps last (s:=z) (codeAt_drop Images.signImage 0x2e5c 1943 rfl (by decide)) trivial (init_entry z rfl)
   let t:=last.res.toState z
   refine ⟨t,((h0.trans h1).trans h2).trans h3,⟨?_,?_,?_,cur.stop⟩,?_,?_,?_⟩
-  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2ee4:Word) else 0x2efc)=pcAt (i+1) total
+  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2e4c:Word) else 0x2e64)=pcAt (i+1) total
     rw [cur.dest,cur.stop,plus,show dst+i+1=dst+(i+1) by omega]
     by_cases e:i+1=total
     · simp [pcAt,e]

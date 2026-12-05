@@ -13,7 +13,7 @@ def Materialized (d : BitVec 256) (coord : DigestGate.Coordinates) (t : MachineS
   ∃ u : MachineState, Route u coord ∧ t.mem=writeRows (Expected.work d) u.mem 0 11
 
 theorem accept (s : MachineState) (d : BitVec 256) (coord : DigestGate.Coordinates) (ok:DigestGate.read d=some coord)
-    (pc:s.pc=0x1020) (sp:s.getReg .x2=0xffdee0) (ret:s.getReg .x1=0x2978)
+    (pc:s.pc=0x101c) (sp:s.getReg .x2=0xffdee0) (ret:s.getReg .x1=0x2904)
     (buf:s.getReg .x10=0xffdf78) (dest:s.getReg .x11=0xffdf98) (mem:SignDecodeGate.words s d) (table:SignDecodeData.Present s) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤8095 ∧ c≤8095 ∧
       ABI s t ∧ t.getReg .x10=1 ∧ Materialized d coord t := by
@@ -25,12 +25,12 @@ theorem accept (s : MachineState) (d : BitVec 256) (coord : DigestGate.Coordinat
   have fr2:=SignDecodeMatrixFrame.finish fr (Expected.work d) matrix vars
   let y:=success.res.toState t
   have f3:=accept_frame s t fr2
-  have ra : y.getReg .x1=0x2978 := (f3.regs .x1 (by decide)).trans ret
+  have ra : y.getReg .x1=0x2904 := (f3.regs .x1 (by decide)).trans ret
   have path:=(((front.trans rows).trans (yes t pc2)).trans (ready_return y rfl f3.sp ra))
   exact ⟨_,_,_,path,by omega,by omega,output s y f3 sp ret,rfl,a,coords,matrix⟩
 
-theorem decode (s : MachineState) (d : BitVec 256) (pc:s.pc=0x1020) (sp:s.getReg .x2=0xffdee0)
-    (ret:s.getReg .x1=0x2978) (buf:s.getReg .x10=0xffdf78) (dest:s.getReg .x11=0xffdf98)
+theorem decode (s : MachineState) (d : BitVec 256) (pc:s.pc=0x101c) (sp:s.getReg .x2=0xffdee0)
+    (ret:s.getReg .x1=0x2904) (buf:s.getReg .x10=0xffdf78) (dest:s.getReg .x11=0xffdf98)
     (mem:SignDecodeGate.words s d) (table:SignDecodeData.Present s) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤8095 ∧ c≤8095 ∧ ABI s t ∧
       (match DigestGate.read d with

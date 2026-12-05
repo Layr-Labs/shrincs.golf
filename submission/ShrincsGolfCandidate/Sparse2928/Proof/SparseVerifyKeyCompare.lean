@@ -6,26 +6,26 @@ set_option maxHeartbeats 1000000
 
 private theorem reject (s:MachineState) (i:Fin 15) (pk n:Fin 2→Word) (h:Scan s i.castSucc pk n)
     (bad:¬equal pk n i.castSucc):
-    ∃ k t,Steps Images.verifyImage s k k t ∧ k≤5 ∧ t.pc=0x22e8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t:=by
+    ∃ k t,Steps Images.verifyImage s k k t ∧ k≤5 ∧ t.pc=0x22c8 ∧ t.getReg .x10=0 ∧ VerifyTail.Return t:=by
   let u:=(prog i.castSucc).toState s
   have pc:u.pc=badPC i.castSucc:=(stepPC s i pk n h).trans (if_neg bad)
   have prior:=ordinary s i.castSucc pk n h
   have m:=memory s i.castSucc pk n h
   have bound:∀ i:Fin 15,len i.castSucc≤4:=by decide +kernel
   by_cases z:i.val=7 ∨ i.val=8
-  · have uq : u.pc=0x22e8:=pc.trans (if_pos z)
+  · have uq : u.pc=0x22c8:=pc.trans (if_pos z)
     have uz : u.getReg .x10=0:=by
       rcases z with a|a
       · have v:i=7:=Fin.ext a;subst i;rfl
       · have v:i=8:=Fin.ext a;subst i;exact h.zero rfl
     exact ⟨_,_,prior,by have :=bound i;omega,uq,uz,m.saved⟩
-  · have uq:u.pc=0x22e4:=pc.trans (if_neg z)
+  · have uq:u.pc=0x22c4:=pc.trans (if_neg z)
     have finish:=failStep u uq
     exact ⟨_,_,prior.trans finish,by have :=bound i;omega,rfl,rfl,⟨m.sp,m.saved.innermost,m.saved.outermost⟩⟩
 
 private theorem last (s:MachineState) (pk n:Fin 2→Word) (h:Scan s 15 pk n):
     let t:=(prog 15).toState s
-    Steps Images.verifyImage s 5 5 t ∧ t.pc=0x22e8 ∧ t.getReg .x10=(if equal pk n 15 then 1 else 0) ∧ VerifyTail.Return t:=by
+    Steps Images.verifyImage s 5 5 t ∧ t.pc=0x22c8 ∧ t.getReg .x10=(if equal pk n 15 then 1 else 0) ∧ VerifyTail.Return t:=by
   intro t
   refine ⟨ordinary s 15 pk n h,rfl,?_,(memory s 15 pk n h).saved⟩
   change (if BitVec.ult ((byteWord (s.getMem 40) 7) ^^^ taken (s.getReg .x11) 7) 1 then 1 else 0)=_
@@ -42,7 +42,7 @@ instance (pk n:Fin 2→Word) (i:Fin 16):Decidable (TailEq pk n i):=inferInstance
 
 theorem scan (s:MachineState) (i:Fin 16) (pk n:Fin 2→Word) (h:Scan s i pk n):
     ∃ k t,Steps Images.verifyImage s k k t ∧ k≤5*(16-i.val) ∧
-    t.pc=0x22e8 ∧ t.getReg .x10=(if TailEq pk n i then 1 else 0) ∧ VerifyTail.Return t := by
+    t.pc=0x22c8 ∧ t.getReg .x10=(if TailEq pk n i then 1 else 0) ∧ VerifyTail.Return t := by
   by_cases c:i.val+1<16
   · let j:Fin 15:=⟨i.val,by omega⟩
     have ie:j.castSucc=i:=Fin.ext rfl

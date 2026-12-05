@@ -35,7 +35,7 @@ theorem fixed (h : Hash) (m : Message) (r : BitVec 128) (fuel i n : Nat) :
         rw [scan];change (match DigestGate.read (h q) with | some c => _ | none=>_)=_;rw [hit]
       rw [hd,out];exact ⟨rfl,rfl⟩
 
-theorem physical (h : Hash) (m : Message) (r : BitVec 128) (s : MachineState) (pc:s.pc=0x28d0)
+theorem physical (h : Hash) (m : Message) (r : BitVec 128) (s : MachineState) (pc:s.pc=0x2868)
     (regs:Registers s) (src:Sources s m r) (table:SignDecodeData.Present s)
     (ctr:s.getReg .x11=0) (cmem:SignDigestTail.counter s 0) (i : Nat) :
     let search:=publicSearch m r (_root_.Sparse2928.trialCount none) 0

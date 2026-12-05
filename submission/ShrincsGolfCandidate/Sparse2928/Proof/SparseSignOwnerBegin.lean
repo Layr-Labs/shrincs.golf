@@ -5,11 +5,11 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests SignLe
 set_option maxRecDepth 16000
 set_option maxHeartbeats 650000
 abbrev startState:=pin (pin SymState.init .x2 sp) .x23 0xffdf98
-shrincs_block head:=pathRun {} Images.signImage 0x2f0c 14 0x19b4 startState
-shrincs_block back:=pathRun {} Images.signImage 0x19dc 4 0x2f1c (pin (pin SymState.init .x1 0x19d4) .x2 sp)
-shrincs_block suffix:=pathRun {} Images.signImage 0x1a24 19 0x19e0 (pin SymState.init .x2 sp)
+shrincs_block head:=pathRun {} Images.signImage 0x2e74 14 0x19a4 startState
+shrincs_block back:=pathRun {} Images.signImage 0x19c8 4 0x2e84 (pin (pin SymState.init .x1 0x19c0) .x2 sp)
+shrincs_block suffix:=pathRun {} Images.signImage 0x1a10 19 0x19cc (pin SymState.init .x2 sp)
 def load (s:MachineState):=(s.setReg .x19 ((s.getWord32 (s.getReg .x10)).zeroExtend 64)).setPC (s.pc+4)
-theorem load_step (s:MachineState) (pc:s.pc=0x19dc) (valid:accessValid (s.getReg .x10) 4=true):Steps Images.signImage s 1 1 (load s):=by
+theorem load_step (s:MachineState) (pc:s.pc=0x19c8) (valid:accessValid (s.getReg .x10) 4=true):Steps Images.signImage s 1 1 (load s):=by
   have f:fetch Images.signImage s=some (.base (.LWU .x19 .x10 0)):=by unfold fetch;rw [pc];rfl
   apply Steps.step f _ (Steps.refl _)
   have ok:memoryArgumentsValid s (.LWU .x19 .x10 0)=true:=by change accessValid (s.getReg .x10+0) 4=true;simpa using valid
@@ -56,7 +56,7 @@ private theorem written (s:MachineState) (pos who:Word) (posReg:s.getReg .x26=po
   · change ((suffix.res.toState s).getMem 0xffaa90).truncate 8=(address pos who >>> (56:Nat)).truncate 8
     rw [word7,addrReg]
 structure Out (s t:MachineState) (row:Fin 11) (who:Fin 256) (pos:Word) (chosen:BitVec 32):Prop where
-  pc:t.pc=0x1a24
+  pc:t.pc=0x1a10
   idx:t.getReg .x23=0
   owner:t.getReg .x9=address pos (W who.val)
   chosen_:t.getReg .x19=chosen.zeroExtend 64
@@ -66,12 +66,12 @@ structure Out (s t:MachineState) (row:Fin 11) (who:Fin 256) (pos:Word) (chosen:B
   mem (a):protect a→t.getMem a=s.getMem a
 
 theorem run (s:MachineState) (row:Fin 11) (who:Fin 256) (pos:Word) (chosen:BitVec 32)
-    (pc:s.pc=0x19b4) (stack:s.getReg .x2=sp) (reader:s.getReg .x23=0xffdf98) (idx:s.getReg .x18=W who.val)
+    (pc:s.pc=0x19a4) (stack:s.getReg .x2=sp) (reader:s.getReg .x23=0xffdf98) (idx:s.getReg .x18=W who.val)
     (valPos:s.getMem 0xffdf98=pos) (loc:s.getMem 0xffaa10=ownerPtr row) (val:s.getWord32 (ownerPtr row)=chosen):
-    ∃ t,Steps Images.signImage s 1568 1568 t ∧ Out s t row who pos chosen:=by
+    ∃ t,Steps Images.signImage s 1567 1567 t ∧ Out s t row who pos chosen:=by
   let a:=head.res.toState s
   have pre:=path_steps head (s:=s) trivial (pin_entry (pin_entry (init_entry s pc) stack) reader)
-  have ra:a.getReg .x1=0x19d4:=rfl
+  have ra:a.getReg .x1=0x19c0:=rfl
   have address':a.getReg .x9=address pos (W who.val):=by change s.getMem 0xffdf98+(s.getReg .x18 <<< (48:Nat))=_;rw [valPos,idx];rfl
   have initial:SignHtClear.Byte 0xffab18 384 a 0:=⟨rfl,rfl,rfl⟩
   obtain ⟨b,bzero,f,last⟩:=SignHtClear.loop 0xffab18 384 (by decide) (by decide) a initial 384 (by decide)

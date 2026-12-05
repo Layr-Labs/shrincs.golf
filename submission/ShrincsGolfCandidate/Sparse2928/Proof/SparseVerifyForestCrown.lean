@@ -23,7 +23,7 @@ theorem Data.preserve {s t i a nodes} (d : Data s i a nodes)
   · intro j;exact (keep _ (by revert j;unfold keepMem;decide +kernel)).trans (d.hi j)
   · intro j;exact (keep _ (by revert j;unfold keepMem;decide +kernel)).trans (d.bit j)
 
-def runPc (j : Nat) : Word := if j=6 then 0x1c68 else 0x1c30
+def runPc (j : Nat) : Word := if j=6 then 0x1c64 else 0x1c2c
 structure Cursor (j : Nat) (s : MachineState) (cur : Node129) extends Stable s where
   pc : s.pc=runPc j
   stack : s.getReg .x2=sp
@@ -71,7 +71,7 @@ theorem run (ans : Tape) (i : Fin 64) (addr : Word) (sib : Fin 6 → Node129)
     · rw [onTape,dif_pos jl,show j+(f+1)=j+1+f by omega]
       exact done
 
-theorem beginRun (s : MachineState) (cur : Node129) (pc : s.pc=0x1b84) (stack:s.getReg .x2=sp)
+theorem beginRun (s : MachineState) (cur : Node129) (pc : s.pc=0x1b80) (stack:s.getReg .x2=sp)
     (out:s.getReg .x19=result) (rd:s.getReg .x18=reader) (sig:s.getMem (sp+8)=signature)
     (lo:s.getMem result=cur.1) (hi:s.getMem (result+8)=cur.2.1) (bit:s.getMem (result+16)=topBit64 cur.2.2) :
     let u:=VerifyForestBoundary.beginOuter.res.toState s

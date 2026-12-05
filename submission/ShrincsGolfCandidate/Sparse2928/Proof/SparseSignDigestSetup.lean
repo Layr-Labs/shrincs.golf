@@ -4,10 +4,10 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3
 open Rv RvCommon Requests SignHmsg SignDigestCommon SignDigestMemcpy
 set_option maxRecDepth 18000
 set_option maxHeartbeats 1400000
-shrincs_block setup := pathRun {} Images.signImage 0x2ee4 40 0x28d0 base
-def mid := pin (pin (pin SymState.init .x1 0x2920) .x21 0xffdf30) .x19 48
-shrincs_block switch := pathRun {} Images.signImage 0x2ee4 15 0x2efc mid
-shrincs_block finish := pathRun {} Images.signImage 0x2934 2 0x2efc (pin SymState.init .x1 0x2934)
+shrincs_block setup := pathRun {} Images.signImage 0x2e4c 40 0x2868 base
+def mid := pin (pin (pin SymState.init .x1 0x28b4) .x21 0xffdf30) .x19 48
+shrincs_block switch := pathRun {} Images.signImage 0x2e4c 15 0x2e64 mid
+shrincs_block finish := pathRun {} Images.signImage 0x28c4 2 0x2e64 (pin SymState.init .x1 0x28c4)
 def head (old n : Word) : Word :=
   let h:=replaceWord32 old 0 3
   replaceByte (replaceByte (replaceByte (replaceByte h 4 (n.truncate 8))
@@ -43,9 +43,9 @@ theorem changed {s t : MachineState} {src dst stop next : Nat} (c : Chunk s t sr
   next eq=>subst a;exact c.copied
   next ne=>exact c.frame a ne
 
-theorem run (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat) (pc:s.pc=0x28d0)
+theorem run (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat) (pc:s.pc=0x2868)
     (f:Registers s) (data:Sources s m salt) (count:s.getReg .x11=BitVec.ofNat 64 n) (cap:n<2^25) :
-    ∃ k c t, Steps Images.signImage s k c t ∧ k≤370 ∧ c≤370 ∧ t.pc=0x2934 ∧
+    ∃ k c t, Steps Images.signImage s k c t ∧ k≤370 ∧ c≤370 ∧ t.pc=0x28c4 ∧
       (∀ i : Fin 8,t.getMem (BitVec.ofNat 64 (src+8*i.val))=inputWords m salt n i) ∧ Frame s t := by
   let z:=setup.res.toState s
   have start:=path_steps (s:=s) setup trivial (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry
@@ -56,7 +56,7 @@ theorem run (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat) (pc:s
     · intro a ha;exact result_frame_outside_constants setup.res s 0xffdf18 0xffdf58 a ha (by decide +kernel)
   obtain ⟨u0,p0,c0⟩:=copy0 z rfl rfl rfl rfl
   obtain ⟨u1,p1,c1⟩:=copy1 u0 c0.pc c0.src c0.dst c0.endPtr
-  have ret:u1.getReg .x1=0x2920:=c1.ra.trans c0.ra
+  have ret:u1.getReg .x1=0x28b4:=c1.ra.trans c0.ra
   have msg:u1.getReg .x19=48 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   have dst:u1.getReg .x21=0xffdf30 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   let m0:=switch.res.toState u1
@@ -68,7 +68,7 @@ theorem run (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat) (pc:s
   obtain ⟨u3,p3,c3⟩:=copy3 u2 c2.pc c2.src c2.dst c2.endPtr
   obtain ⟨u4,p4,c4⟩:=copy4 u3 c3.pc c3.src c3.dst c3.endPtr
   obtain ⟨u5,p5,c5⟩:=copy5 u4 c4.pc c4.src c4.dst c4.endPtr
-  have back:u5.getReg .x1=0x2934:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
+  have back:u5.getReg .x1=0x28c4:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
   let t:=finish.res.toState u5
   have last:=path_steps (s:=u5) finish trivial (pin_entry (init_entry u5 c5.pc) back)
   have path:=((((((((start.trans p0).trans p1).trans pm).trans p2).trans p3).trans p4).trans p5).trans last)

@@ -5,7 +5,7 @@ open VerifyForestEdge (wn)
 set_option maxRecDepth 16000
 set_option maxHeartbeats 500000
 
-def runPc (rem : Nat) : Word := if rem=0 then 0x1758 else 0x1a2c
+def runPc (rem : Nat) : Word := if rem=0 then 0x1754 else 0x1a28
 def halve (i : Fin 16) : Fin 16 := ⟨i.val/2,by have:=i.isLt;omega⟩
 
 structure Cursor (s:MachineState) (rem:Nat) (i:Fin 16) (x:Node129) : Prop where
@@ -34,7 +34,7 @@ theorem run (ans:Tape) (l:Fin 11) (co:DigestGate.Coordinates) (p:Wire.Decoded) (
     let cnt:=total co l rem
     let result:=treeOn ans co p l rem n i cur
     ∃ t k cost,Trace Images.verifyImage ans n s k cost cnt cnt t ∧ k≤85*rem+17*cnt ∧ cost≤214*rem+146*cnt ∧
-      t.pc=0x1758 ∧ t.getReg .x30=result.1 ∧ t.getReg .x29=result.2.1 ∧ t.getReg .x31=topBit64 result.2.2 ∧
+      t.pc=0x1754 ∧ t.getReg .x30=result.1 ∧ t.getReg .x29=result.2.1 ∧ t.getReg .x31=topBit64 result.2.2 ∧
       Registers t l (address co l) ∧ Cache t l co p ∧ (∀ a:Word,safe a→t.getMem a=s.getMem a) := by
   induction rem generalizing n s i cur with
   | zero =>

@@ -14,7 +14,7 @@ structure Fixed (s : MachineState) (j k n : Nat) : Prop where
 def Frame (s t : MachineState) : Prop :=
   (∀ g : Reg,g∉[.x21,.x22,.x23] → t.getReg g=s.getReg g) ∧ t.mem=s.mem
 
-theorem prepare (s : MachineState) (j : Fin 11) (k : Fin 5) (n : Fin 17) (pc : s.pc=0x13ac)
+theorem prepare (s : MachineState) (j : Fin 11) (k : Fin 5) (n : Fin 17) (pc : s.pc=0x13a8)
     (ready : Fixed s j k n) :
     ∃ i t, Steps Images.signImage s i i t ∧ i≤20 ∧ t.pc=SignDecodeChoose.stop n ∧ Frame s t ∧
       t.getReg .x21=0 ∧ (0<n.val →
@@ -30,7 +30,7 @@ theorem prepare (s : MachineState) (j : Fin 11) (k : Fin 5) (n : Fin 17) (pc : s
     simp only [Bool.and_eq_true,List.isEmpty_iff,decide_eq_true_eq,List.all_eq_true,
       SignDecodeChoose.valid] at truth
     obtain ⟨⟨⟨⟨hpc,mem⟩,obl⟩,si,ce⟩,rr⟩ := truth
-    have entry : (SignDecodeChoose.start j k n).toState s 0x13ac=s :=
+    have entry : (SignDecodeChoose.start j k n).toState s 0x13a8=s :=
       pin_entry (pin_entry (pin_entry (pin_entry (init_entry s pc) ready.x8) ready.x10) ready.x28) ready.x30
     have rpath := path_steps (s:=s) rE (show r.obligs s by simp [Result.obligs,obl,Oblig.all]) entry
     have all (g : Reg) : (r.toState s).getReg g=E.eval s (SignDecodeChoose.expectedReg j k n g) := by

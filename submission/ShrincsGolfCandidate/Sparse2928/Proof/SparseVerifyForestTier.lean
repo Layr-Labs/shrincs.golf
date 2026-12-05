@@ -9,7 +9,7 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 650000
 
 structure Enter (s:MachineState) (k idx:Nat) (x:Node129) : Prop where
-  pc : s.pc=0x1a2c
+  pc : s.pc=0x1a28
   prev : s.getReg .x24=wn k
   index : s.getReg .x28=wn idx
   lo : s.getReg .x30=x.1

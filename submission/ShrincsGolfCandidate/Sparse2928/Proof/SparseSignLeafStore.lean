@@ -7,12 +7,12 @@ set_option maxHeartbeats 700000
 abbrev W := BitVec.ofNat 64
 abbrev sp : Word := 0xffa9c0
 def initial := pin (pin SymState.init .x22 0xffdc98) .x25 0xffab18
-shrincs_block read := pathRun {} Images.signImage 0x1cb4 8 0x1c94 initial
-shrincs_block put := symRunAux {noAlias:=true} (Images.signCode.drop 813) 0x1cb4 7 (pin SymState.init .x2 sp)
+shrincs_block read := pathRun {} Images.signImage 0x1c9c 8 0x1c7c initial
+shrincs_block put := symRunAux {noAlias:=true} (Images.signCode.drop 807) 0x1c9c 7 (pin SymState.init .x2 sp)
 def off (q:Fin 3) : Addr := ⟨some (.reg .x14),W (8*q.val)⟩
 def keep (r:Reg) := !([Reg.x10,.x11,.x12,.x13,.x14,.x23].contains r)
 def lane (i k : Nat) := SignGuardPair.lane i k
-def go (i depth : Nat) : Word := if i+1<2^depth then 0x1a24 else 0x1cd0
+def go (i depth : Nat) : Word := if i+1<2^depth then 0x1a10 else 0x1cb8
 theorem target (i:Fin 16) : ((W i.val <<< (5:Nat))-(W i.val <<< (3:Nat)))+(0xffab18 : Word)=lane i.val 0 := by revert i;decide +kernel
 theorem lane_eq (i:Fin 16) (q:Fin 3) : lane i.val 0+W (8*q.val)=lane i.val q.val :=by revert i q;decide +kernel
 theorem access (i:Fin 16) : accessValid (lane i.val 0+16) 8=true ∧ accessValid (lane i.val 0+8) 8=true ∧ accessValid (lane i.val 0+0) 8=true :=by revert i;decide +kernel
@@ -24,7 +24,7 @@ private theorem storeCopy (s:MachineState) (q:Fin 3) :
   · exact Result.toState_getMem_of_read put.res s (cfg:={}) (k:=off 1) rfl trivial
   · exact Result.toState_getMem_of_read put.res s (cfg:={}) (k:=off 2) rfl trivial
 structure Input (s : MachineState) (i depth : Nat) (a : BitVec 256) : Prop where
-  pc : s.pc=0x1c94
+  pc : s.pc=0x1c7c
   stack : s.getReg .x2=sp
   buf : s.getReg .x22=0xffdc98
   bank : s.getReg .x25=0xffab18
@@ -53,7 +53,7 @@ theorem run (s : MachineState) (i:Fin 16) (depth:Fin 5) (a:BitVec 256) (h:Input 
     simp only [Result.obligs,put.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,base]
     clear * - i; revert i;decide +kernel
   let t:=put.res.toState u
-  have step:=block_steps put (codeAt_drop Images.signImage 0x1cb4 813 rfl (by decide)) (s:=u) ok (pin_entry (init_entry u rfl) h.stack)
+  have step:=block_steps put (codeAt_drop Images.signImage 0x1c9c 807 rfl (by decide)) (s:=u) ok (pin_entry (init_entry u rfl) h.stack)
   have fr (ad : Word) (no : ∀q:Fin 3,ad≠lane i.val q.val) : t.getMem ad=s.getMem ad := by
     apply Result.toState_getMem_frame put.res u ad
     intro w hw
@@ -65,10 +65,10 @@ theorem run (s : MachineState) (i:Fin 16) (depth:Fin 5) (a:BitVec 256) (h:Input 
   have it:u.getReg .x23=W i.val:=h.index
   have dd:u.getMem 0xffaa80=W depth.val:=h.depthReg
   refine ⟨t,pre.trans step,?_,?_,?_,?_,fr⟩
-  · have go_pc : t.pc = if (BinOp.eval (.w .srl) (u.getReg .x23+1) (u.getMem 0xffaa80))==0 then 0x1a24 else 0x1cd0 :=by
+  · have go_pc : t.pc = if (BinOp.eval (.w .srl) (u.getReg .x23+1) (u.getMem 0xffaa80))==0 then 0x1a10 else 0x1cb8 :=by
       change (if _ then _ else _)=_; congr 2
     rw [go_pc,it,dd]
-    exact (by decide +kernel : ∀ (j:Fin 16) (d:Fin 5), (if (BinOp.eval (.w .srl) (W j.val+1) (W d.val))==0 then 0x1a24 else 0x1cd0)=go j.val d.val) i depth
+    exact (by decide +kernel : ∀ (j:Fin 16) (d:Fin 5), (if (BinOp.eval (.w .srl) (W j.val+1) (W d.val))==0 then 0x1a10 else 0x1cb8)=go j.val d.val) i depth
   · change u.getReg .x23+1=_;rw [it];exact (BitVec.ofNat_add i.val 1).symm
   · intro q
     apply (congrArg t.getMem (atq q).symm).trans ((storeCopy u q).trans ?_)

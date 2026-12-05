@@ -6,7 +6,7 @@ set_option maxHeartbeats 260000
 set_option maxRecDepth 6300
 
 noncomputable def reply (hist : Histories) (seen : Record Site) (row : V3.SparseAdvance.Row) :=
-  openSigned hist seen (row.1.extractLsb' 0 128) (rowResult row)
+  openSigned hist seen (_root_.Sparse2928.nonceOf row.1) (rowResult row)
 
 theorem reply_fixed (l : LowerWords) (u : UpperWords) (base : Hash) (sk : SecretKey) (m : Message)
     (st : V3.SparseAdvance.State) (coh : V3.SparseAdvance.Coherent st)

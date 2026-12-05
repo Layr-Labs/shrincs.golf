@@ -7,12 +7,12 @@ set_option maxHeartbeats 750000
 set_option maxRecDepth 16000
 
 def pre := pin (pin (pin SymState.init .x10 0xffdcc8) .x11 16) .x12 16
-shrincs_block beginCopy := pathRun {} Images.signImage 0x2ee4 3 0x2ed8 pre
+shrincs_block beginCopy := pathRun {} Images.signImage 0x2e4c 3 0x2e40 pre
 def inside (src dst : Word) := pin (pin (pin SymState.init .x11 src) .x13 dst) .x12 0xffdcd8
-shrincs_block low := pathRun {} Images.signImage 0 48 0x2ee4 (inside 16 0xffdcc8)
-shrincs_block high := pathRun {} Images.signImage 0 48 0x2ee4 (inside 24 0xffdcd0)
-def endState := pin (pin SymState.init .x1 0x1ad8) .x2 sp
-shrincs_block finish := pathRun {} Images.signImage 0x1af0 12 0x2efc endState
+shrincs_block low := pathRun {} Images.signImage 0 48 0x2e4c (inside 16 0xffdcc8)
+shrincs_block high := pathRun {} Images.signImage 0 48 0x2e4c (inside 24 0xffdcd0)
+def endState := pin (pin SymState.init .x1 0x1ac0) .x2 sp
+shrincs_block finish := pathRun {} Images.signImage 0x1ad8 12 0x2e64 endState
 
 def held (r : Reg) := r∈[Reg.x1,.x2,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
 
@@ -29,9 +29,9 @@ structure Half (s t : MachineState) (source target : Nat) (next : Word) : Prop w
   regs (r : Reg) (h : held r) : t.getReg r=s.getReg r
   frame (a : Word) (ne : a≠BitVec.ofNat 64 target) : t.getMem a=s.getMem a
 
-theorem low_copy (s : MachineState) (pc : s.pc=0x2ee4) (src : s.getReg .x11=16)
+theorem low_copy (s : MachineState) (pc : s.pc=0x2e4c) (src : s.getReg .x11=16)
     (dst : s.getReg .x13=0xffdcc8) (len : s.getReg .x12=0xffdcd8) :
-    ∃ t,Steps Images.signImage s low.res.steps low.res.cycles t ∧ Half s t 16 0xffdcc8 0x2ee4 := by
+    ∃ t,Steps Images.signImage s low.res.steps low.res.cycles t ∧ Half s t 16 0xffdcc8 0x2e4c := by
   refine ⟨_,path_steps low (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dst) len),
     rfl,rfl,rfl,rfl,CopyWord.put_all _ _,?_,?_⟩
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by unfold held;decide))
@@ -40,9 +40,9 @@ theorem low_copy (s : MachineState) (pc : s.pc=0x2ee4) (src : s.getReg .x11=16)
       omega
     · decide +kernel
 
-theorem high_copy (s : MachineState) (pc : s.pc=0x2ee4) (src : s.getReg .x11=24)
+theorem high_copy (s : MachineState) (pc : s.pc=0x2e4c) (src : s.getReg .x11=24)
     (dst : s.getReg .x13=0xffdcd0) (len : s.getReg .x12=0xffdcd8) :
-    ∃ t,Steps Images.signImage s high.res.steps high.res.cycles t ∧ Half s t 24 0xffdcd0 0x2efc := by
+    ∃ t,Steps Images.signImage s high.res.steps high.res.cycles t ∧ Half s t 24 0xffdcd0 0x2e64 := by
   refine ⟨_,path_steps high (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dst) len),
     rfl,rfl,rfl,rfl,CopyWord.put_all _ _,?_,?_⟩
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by unfold held;decide))
@@ -52,7 +52,7 @@ theorem high_copy (s : MachineState) (pc : s.pc=0x2ee4) (src : s.getReg .x11=24)
     · decide +kernel
 
 structure Packet (s t : MachineState) : Prop where
-  pc : t.pc=0x1af0
+  pc : t.pc=0x1ad8
   src : t.getReg .x10=BitVec.ofNat 64 SignForestSeedWord.src
   size : t.getReg .x11=64
   dst : t.getReg .x12=BitVec.ofNat 64 SignForestSeedWord.dst
@@ -61,7 +61,7 @@ structure Packet (s t : MachineState) : Prop where
   high : t.getMem 0xffdcd0=s.getMem 24
   frame : Base s t
 
-theorem run (s : MachineState) (pc : s.pc=0x2ed8) (ra : s.getReg .x1=0x1ad8) (stack : s.getReg .x2=sp)
+theorem run (s : MachineState) (pc : s.pc=0x2e40) (ra : s.getReg .x1=0x1ac0) (stack : s.getReg .x2=sp)
     (dst : s.getReg .x10=0xffdcc8) (src : s.getReg .x11=16) (sz : s.getReg .x12=16) :
     ∃ k c t,Steps Images.signImage s k c t ∧ k≤115 ∧ c≤115 ∧ Packet s t := by
   let u:=beginCopy.res.toState s
@@ -69,7 +69,7 @@ theorem run (s : MachineState) (pc : s.pc=0x2ed8) (ra : s.getReg .x1=0x1ad8) (st
   obtain ⟨v,lv,lc⟩:=low_copy u rfl rfl rfl rfl
   obtain ⟨z,hz,hc⟩:=high_copy v lc.pc lc.src lc.dst lc.len
   have stk : z.getReg .x2=sp := (hc.regs .x2 (by unfold held;decide)).trans ((lc.regs .x2 (by unfold held;decide)).trans stack)
-  have ret : z.getReg .x1=0x1ad8 := (hc.regs .x1 (by unfold held;decide)).trans ((lc.regs .x1 (by unfold held;decide)).trans ra)
+  have ret : z.getReg .x1=0x1ac0 := (hc.regs .x1 (by unfold held;decide)).trans ((lc.regs .x1 (by unfold held;decide)).trans ra)
   let t:=finish.res.toState z
   have last:=path_steps finish (s:=z) trivial (pin_entry (pin_entry (init_entry z hc.pc) ret) stk)
   refine ⟨_,_,t,((start.trans lv).trans hz).trans last,by decide +kernel,by decide +kernel,

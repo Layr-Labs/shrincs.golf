@@ -4,16 +4,16 @@ namespace ShrincsGolfCandidate.Sparse2928.SignForestReturn
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests
 set_option maxHeartbeats 800000
 set_option maxRecDepth 16000
-shrincs_block read:=pathRun {} Images.signImage 0x208c 7 0x2070 (pin SymState.init .x2 0xffa9c0)
-shrincs_block restore:=pathRun {} Images.signImage 0x20dc 20 0x208c (pin (pin SymState.init .x2 0xffa9c0) .x13 0xffe0d8)
-shrincs_block ret:=pathRun {} Images.signImage 0x29b4 1 0x20dc (pin SymState.init .x1 0x29b4)
-shrincs_block enter:=pathRun {} Images.signImage 0x29d4 8 0x29b4 (pin SymState.init .x2 0xffdee0)
+shrincs_block read:=pathRun {} Images.signImage 0x2074 7 0x2058 (pin SymState.init .x2 0xffa9c0)
+shrincs_block restore:=pathRun {} Images.signImage 0x20c4 20 0x2074 (pin (pin SymState.init .x2 0xffa9c0) .x13 0xffe0d8)
+shrincs_block ret:=pathRun {} Images.signImage 0x293c 1 0x20c4 (pin SymState.init .x1 0x293c)
+shrincs_block enter:=pathRun {} Images.signImage 0x295c 8 0x293c (pin SymState.init .x2 0xffdee0)
 
 structure Input (s:MachineState) (pos:Position) (root:Node):Prop where
-  pc:s.pc=0x2070
+  pc:s.pc=0x2058
   sp:s.getReg .x2=0xffa9c0
   dst:s.getMem 0xffa9d0=0xffe0d8
-  ra:s.getMem 0xffded8=0x29b4
+  ra:s.getMem 0xffded8=0x293c
   position:s.getMem 0xffdf98=BitVec.ofNat 64 pos.val
   lo:s.getMem 0xffc498=root.1
   hi:s.getMem 0xffc4a0=root.2
@@ -33,7 +33,7 @@ theorem run (s:MachineState) (pos:Position) (root:Node) (h:Input s pos root):
   have dst:u.getReg .x13=0xffe0d8:=h.dst
   let v:=restore.res.toState u
   have q:=path_steps restore (s:=u) trivial (pin_entry (pin_entry (init_entry u (by rfl)) (by rfl)) dst)
-  have ra:v.getReg .x1=0x29b4:=h.ra
+  have ra:v.getReg .x1=0x293c:=h.ra
   let w:=ret.res.toState v
   have z:=path_steps ret (s:=v) trivial (pin_entry (init_entry v (by rfl)) ra)
   have e:=path_steps enter (s:=w) trivial (pin_entry (init_entry w (by rfl)) (by rfl))

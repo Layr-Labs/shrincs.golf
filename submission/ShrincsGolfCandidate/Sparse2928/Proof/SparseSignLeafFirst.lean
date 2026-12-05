@@ -28,7 +28,7 @@ def model (ans:Tape) (off:Nat) (sk:SecretKey) (row i edge depth cap digit:Nat) (
   let m:=SignLeafSelect.mark own selected i edge cap digit
   iterate ans (off+1) row i depth m addr 0 (loNode129 a) cap
 structure Output (s t:MachineState) (slot:Fin 180) (i:Nat) (result:Node129×Option Node129):Prop where
-  pc:t.pc=0x1bb4
+  pc:t.pc=0x1b9c
   low:t.getReg .x10=result.1.1
   high:t.getReg .x11=result.1.2.1
   top:t.getReg .x12=topBit64 result.1.2.2

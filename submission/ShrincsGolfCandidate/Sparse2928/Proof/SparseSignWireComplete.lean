@@ -7,11 +7,11 @@ open SignWireState
 set_option maxRecDepth 20000
 set_option maxHeartbeats 900000
 set_option exponentiation.threshold 30000
-shrincs_block pop := pathRun {} Images.signImage 0x2e50 6 0x2e3c (pin SymState.init .x2 stack)
-shrincs_block back := pathRun {} Images.signImage 0x2e9c 1 0x2e50 (pin SymState.init .x1 0x2e9c)
+shrincs_block pop := pathRun {} Images.signImage 0x2dc8 6 0x2db4 (pin SymState.init .x2 stack)
+shrincs_block back := pathRun {} Images.signImage 0x2e0c 1 0x2dc8 (pin SymState.init .x1 0x2e0c)
 
-theorem write (s : MachineState) (w : Wire.Signature) (head:s.pc=0x2e84)
-    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1014)
+theorem write (s : MachineState) (w : Wire.Signature) (head:s.pc=0x2df8)
+    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1010)
     (raw:Raw s w) (pad:w.extractLsb' 23422 2=0) :
     ∃ k c t,Steps Images.signImage s k c t ∧ k≤44500 ∧ c≤44500 ∧ SignWireReturn.GoodEnd t w := by
   obtain ⟨k0,c0,v,p0,kb0,cb0,l0,acc0,w0,save0⟩:=SignWireStart.start s w head sp out ret raw
@@ -22,7 +22,7 @@ theorem write (s : MachineState) (w : Wire.Signature) (head:s.pc=0x2e84)
   have packed:=written_buffer z w pad acc2
   let u:=pop.res.toState z
   have p3:=path_steps pop (s:=z) trivial (pin_entry (init_entry z e.pc) e.sp)
-  have uR:u.getReg .x1=0x2e9c:=saved.caller
+  have uR:u.getReg .x1=0x2e0c:=saved.caller
   have p4:=path_steps back (s:=u) trivial (pin_entry (init_entry u rfl) uR)
   let v':=back.res.toState u
   have outPtr:v'.getReg .x8=80 := saved.out
@@ -30,8 +30,8 @@ theorem write (s : MachineState) (w : Wire.Signature) (head:s.pc=0x2e84)
   exact ⟨_,_,t,(((((p0.trans p1).trans p2).trans p3).trans p4).trans p5),by change _+5+1+_≤_ ;omega,
     by change _+5+1+_≤_ ;omega,done⟩
 
-theorem nodes (s : MachineState) (p : Wire.Decoded) (head:s.pc=0x2e84)
-    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1014)
+theorem nodes (s : MachineState) (p : Wire.Decoded) (head:s.pc=0x2df8)
+    (sp:s.getReg .x2=SignWireReturn.wrapperSP) (out:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1010)
     (raw:Raw s (Wire.encodeNodes p)) :
     ∃ k c t,Steps Images.signImage s k c t ∧ k≤44500 ∧ c≤44500 ∧ SignWireReturn.GoodEnd t (Wire.encodeNodes p) := by
   apply write s _ head sp out ret raw

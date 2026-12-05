@@ -7,17 +7,17 @@ set_option maxHeartbeats 700000
 set_option maxRecDepth 14000
 
 def exitState := pin (pin (pin SymState.init .x18 0xfffda8) .x2 0xffecb0) .x8 48
-shrincs_block finalCall := pathRun {} Images.verifyImage 0x2008 6 0x2694 exitState
+shrincs_block finalCall := pathRun {} Images.verifyImage 0x2000 6 0x266c exitState
 
 def counter (p : Wire.Decoded) : Fin 5→BitVec 32 := ![p.forest.setWidth 32,p.ht0.setWidth 32,p.ht1.setWidth 32,p.ht2.setWidth 32,p.ht3.setWidth 32]
 
 structure Ready (s t : MachineState) (w : Wire.Signature) : Prop where
-  pc : t.pc=0x2008
+  pc : t.pc=0x2000
   sp : t.getReg .x2=0xffecb0
   pk : t.getReg .x11=32
   msg : t.getReg .x12=48
   sig : t.getReg .x13=0xffecb8
-  ra : t.getReg .x1=0x26a8
+  ra : t.getReg .x1=0x267c
   counters (j : Fin 5) : tail t j=counter (Wire.rawView w) j
   frame (a : Word) (outside : touched a) : t.getMem a=s.getMem a
 

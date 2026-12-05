@@ -7,7 +7,7 @@ set_option maxRecDepth 13000
 
 def Final (s:MachineState)(sk:SecretKey)(r:BitVec 128)(f:Nat):Option Acc→Prop
   | none=>Failed s
-  | some a=>s.pc=0x2ab4 ∧ s.getReg .x2=0xffdee0 ∧ Partial s sk r f a 180 ∧ ∀j,a.counters j<SignWotsCall.cap j
+  | some a=>s.pc=0x2a34 ∧ s.getReg .x2=0xffdee0 ∧ Partial s sk r f a 180 ∧ ∀j,a.counters j<SignWotsCall.cap j
 
 noncomputable abbrev rest (sk:SecretKey)(p:Position)(xs:List (Fin 4))(a:Option Acc):M (Option Acc):=xs.foldlM (step sk p) a
 theorem none_rest (sk:SecretKey)(p:Position)(xs:List (Fin 4)):rest sk p xs none=pure none:=by

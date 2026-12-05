@@ -114,10 +114,10 @@ theorem advance_presample {α : Type} (p : OracleComp TapeSpec α) (s : SparseAd
         | zero=>
           simp only [SparseAdvance.sample,pure_bind,bind_map_left]
           exact evalSPMF_bind_congr' _ fun r=>by
-            simpa only [SparseAdvance.sample,pure_bind] using map_through 0 _ _ (attach (.inr m) r s) (ih r (SparseAdvance.install s m r) 0)
+            simpa only [SparseAdvance.sample,pure_bind] using map_through 0 _ _ (attach (.inr m) (SparseAdvance.effective s m r) s) (ih (SparseAdvance.effective s m r) (SparseAdvance.install s m (SparseAdvance.effective s m r)) 0)
         | succ n=>
           simp only [SparseAdvance.sample,bind_assoc,pure_bind]
-          exact evalSPMF_bind_congr' _ fun r=>map_through n _ _ _ (ih r (SparseAdvance.install s m r) n)
+          exact evalSPMF_bind_congr' _ fun r=>map_through n _ _ _ (ih (SparseAdvance.effective s m r) (SparseAdvance.install s m (SparseAdvance.effective s m r)) n)
 
 end ShrincsGolfCandidate.Sparse2928.JointCost
 #print axioms ShrincsGolfCandidate.Sparse2928.JointCost.advance_presample

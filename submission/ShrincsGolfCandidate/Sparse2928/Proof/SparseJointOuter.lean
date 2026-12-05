@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointTapeOrigin
 import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointLiveForward
 import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointVerifierEvent
 import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointDrawn
-import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointNative
+import ShrincsGolfCandidate.Sparse2928.Proof.SparseJointExperiment
 namespace ShrincsGolfCandidate.Sparse2928.JointOuter
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist V3 V3.Requests V3.BlindCore JointSecurity
 open JointIdeal

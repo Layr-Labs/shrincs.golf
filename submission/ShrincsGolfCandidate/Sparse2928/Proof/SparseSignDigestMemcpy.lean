@@ -15,10 +15,10 @@ structure Chunk (s t : MachineState) (source dest stop next : Nat) : Prop where
   ra : t.getReg .x1=s.getReg .x1
   regs : ∀ r, keep r → t.getReg r=s.getReg r
 
-shrincs_block block0 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0xffe168 0xffdf20 0xffdf30)
-theorem copy0 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0xffe168)
+shrincs_block block0 := pathRun {} Images.signImage 0 48 0x2e4c (init 0xffe168 0xffdf20 0xffdf30)
+theorem copy0 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0xffe168)
     (dest:s.getReg .x13=0xffdf20) (endPtr:s.getReg .x12=0xffdf30) :
-    ∃ t,Steps Images.signImage s block0.res.steps block0.res.cycles t ∧ Chunk s t 0xffe168 0xffdf20 0xffdf30 0x2ee4 := by
+    ∃ t,Steps Images.signImage s block0.res.steps block0.res.cycles t ∧ Chunk s t 0xffe168 0xffdf20 0xffdf30 0x2e4c := by
   have path:=path_steps (s:=s) block0 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0xffe168) (s.getMem 0xffdf20)
@@ -28,10 +28,10 @@ theorem copy0 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0xffe168)
     · decide +kernel
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by decide))
 
-shrincs_block block1 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0xffe170 0xffdf28 0xffdf30)
-theorem copy1 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0xffe170)
+shrincs_block block1 := pathRun {} Images.signImage 0 48 0x2e4c (init 0xffe170 0xffdf28 0xffdf30)
+theorem copy1 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0xffe170)
     (dest:s.getReg .x13=0xffdf28) (endPtr:s.getReg .x12=0xffdf30) :
-    ∃ t,Steps Images.signImage s block1.res.steps block1.res.cycles t ∧ Chunk s t 0xffe170 0xffdf28 0xffdf30 0x2efc := by
+    ∃ t,Steps Images.signImage s block1.res.steps block1.res.cycles t ∧ Chunk s t 0xffe170 0xffdf28 0xffdf30 0x2e64 := by
   have path:=path_steps (s:=s) block1 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0xffe170) (s.getMem 0xffdf28)
@@ -41,10 +41,10 @@ theorem copy1 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0xffe170)
     · decide +kernel
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by decide))
 
-shrincs_block block2 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0x30 0xffdf30 0xffdf50)
-theorem copy2 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x30)
+shrincs_block block2 := pathRun {} Images.signImage 0 48 0x2e4c (init 0x30 0xffdf30 0xffdf50)
+theorem copy2 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0x30)
     (dest:s.getReg .x13=0xffdf30) (endPtr:s.getReg .x12=0xffdf50) :
-    ∃ t,Steps Images.signImage s block2.res.steps block2.res.cycles t ∧ Chunk s t 0x30 0xffdf30 0xffdf50 0x2ee4 := by
+    ∃ t,Steps Images.signImage s block2.res.steps block2.res.cycles t ∧ Chunk s t 0x30 0xffdf30 0xffdf50 0x2e4c := by
   have path:=path_steps (s:=s) block2 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0x30) (s.getMem 0xffdf30)
@@ -54,10 +54,10 @@ theorem copy2 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x30)
     · decide +kernel
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by decide))
 
-shrincs_block block3 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0x38 0xffdf38 0xffdf50)
-theorem copy3 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x38)
+shrincs_block block3 := pathRun {} Images.signImage 0 48 0x2e4c (init 0x38 0xffdf38 0xffdf50)
+theorem copy3 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0x38)
     (dest:s.getReg .x13=0xffdf38) (endPtr:s.getReg .x12=0xffdf50) :
-    ∃ t,Steps Images.signImage s block3.res.steps block3.res.cycles t ∧ Chunk s t 0x38 0xffdf38 0xffdf50 0x2ee4 := by
+    ∃ t,Steps Images.signImage s block3.res.steps block3.res.cycles t ∧ Chunk s t 0x38 0xffdf38 0xffdf50 0x2e4c := by
   have path:=path_steps (s:=s) block3 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0x38) (s.getMem 0xffdf38)
@@ -67,10 +67,10 @@ theorem copy3 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x38)
     · decide +kernel
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by decide))
 
-shrincs_block block4 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0x40 0xffdf40 0xffdf50)
-theorem copy4 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x40)
+shrincs_block block4 := pathRun {} Images.signImage 0 48 0x2e4c (init 0x40 0xffdf40 0xffdf50)
+theorem copy4 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0x40)
     (dest:s.getReg .x13=0xffdf40) (endPtr:s.getReg .x12=0xffdf50) :
-    ∃ t,Steps Images.signImage s block4.res.steps block4.res.cycles t ∧ Chunk s t 0x40 0xffdf40 0xffdf50 0x2ee4 := by
+    ∃ t,Steps Images.signImage s block4.res.steps block4.res.cycles t ∧ Chunk s t 0x40 0xffdf40 0xffdf50 0x2e4c := by
   have path:=path_steps (s:=s) block4 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0x40) (s.getMem 0xffdf40)
@@ -80,10 +80,10 @@ theorem copy4 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x40)
     · decide +kernel
   · intro r h;cases r <;> first | rfl | exact False.elim (absurd h (by decide))
 
-shrincs_block block5 := pathRun {} Images.signImage 0 48 0x2ee4 (init 0x48 0xffdf48 0xffdf50)
-theorem copy5 (s : MachineState) (pc:s.pc=0x2ee4) (src:s.getReg .x11=0x48)
+shrincs_block block5 := pathRun {} Images.signImage 0 48 0x2e4c (init 0x48 0xffdf48 0xffdf50)
+theorem copy5 (s : MachineState) (pc:s.pc=0x2e4c) (src:s.getReg .x11=0x48)
     (dest:s.getReg .x13=0xffdf48) (endPtr:s.getReg .x12=0xffdf50) :
-    ∃ t,Steps Images.signImage s block5.res.steps block5.res.cycles t ∧ Chunk s t 0x48 0xffdf48 0xffdf50 0x2efc := by
+    ∃ t,Steps Images.signImage s block5.res.steps block5.res.cycles t ∧ Chunk s t 0x48 0xffdf48 0xffdf50 0x2e64 := by
   have path:=path_steps (s:=s) block5 trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) src) dest) endPtr)
   refine ⟨_,path,rfl,rfl,rfl,rfl,?_,?_,rfl,?_⟩
   · exact CopyWord.put_all (s.getMem 0x48) (s.getMem 0xffdf48)

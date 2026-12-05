@@ -10,7 +10,7 @@ set_option maxRecDepth 16000
 def lane (j k:Nat):Word:=W (0xff7a58+24*j+8*k)
 def pad (l:Fin 4):Word:=W (0xffdca8+16*htL l)
 structure Input (s:MachineState) (l:Fin 4) (idx:Nat) (addr:Word) (ends:Fin (htL l)→Node129):Prop where
-  pc:s.pc=0x2540
+  pc:s.pc=0x2520
   stack:s.getReg .x2=sp
   buf:s.getReg .x24=W src
   tree:s.getReg .x19=addr
@@ -30,7 +30,7 @@ structure Input (s:MachineState) (l:Fin 4) (idx:Nat) (addr:Word) (ends:Fin (htL 
 
 abbrev keeps:=SignHtLeaf20Control.keep
 structure Output (s t:MachineState) (l:Fin 4) (idx:Nat) (y:BitVec 256):Prop where
-  pc:t.pc=0x2300
+  pc:t.pc=0x22e8
   lo:t.getMem 0xffde58=y.extractLsb' 0 64
   hi:t.getMem 0xffde60=y.extractLsb' 64 64
   count:t.getReg .x9=W (htL l)

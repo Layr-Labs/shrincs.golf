@@ -33,19 +33,19 @@ def start (l : Fin 4) : SymState :=
   pinWord (pinWord (pin (pin (pin SymState.init .x2 SignWotsBlocks.sp) .x17 (W l.val)) .x16 (slot 0))
     (entryA l) (lengthWord l)) (entryB l) (radixWord l)
 
-theorem start_entry (s : MachineState) (l : Fin 4) (pc:s.pc=0x1528) (sp:s.getReg .x2=SignWotsBlocks.sp)
+theorem start_entry (s : MachineState) (l : Fin 4) (pc:s.pc=0x1524) (sp:s.getReg .x2=SignWotsBlocks.sp)
     (ly:s.getReg .x17=W l.val) (base:s.getReg .x16=slot 0) (p:SignDecodeData.Present s) :
-    (start l).toState s 0x1528 =s :=
+    (start l).toState s 0x1524 =s :=
   pinWord_entry (pinWord_entry (pin_entry (pin_entry (pin_entry (init_entry s pc) sp) ly) base)
     (table s l p).1) (table s l p).2
 
-shrincs_block low0 := pathRun {} Images.signImage 0x15c4 42 0x1528 (start 0)
-shrincs_block low1 := pathRun {} Images.signImage 0x15c4 42 0x1528 (start 1)
-shrincs_block low2 := pathRun {} Images.signImage 0x15c4 42 0x1528 (start 2)
-shrincs_block low3 := pathRun {} Images.signImage 0x15c4 42 0x1528 (start 3)
+shrincs_block low0 := pathRun {} Images.signImage 0x15c0 42 0x1524 (start 0)
+shrincs_block low1 := pathRun {} Images.signImage 0x15c0 42 0x1524 (start 1)
+shrincs_block low2 := pathRun {} Images.signImage 0x15c0 42 0x1524 (start 2)
+shrincs_block low3 := pathRun {} Images.signImage 0x15c0 42 0x1524 (start 3)
 
 def prog : Fin 4 → Result := ![low0.res,low1.res,low2.res,low3.res]
-theorem atEntry (l : Fin 4) : pathRun {} Images.signImage 0x15c4 42 0x1528 (start l)=some (prog l) := by
+theorem atEntry (l : Fin 4) : pathRun {} Images.signImage 0x15c0 42 0x1524 (start l)=some (prog l) := by
   fin_cases l
   · exact low0
   · exact low1
@@ -68,10 +68,10 @@ theorem read_limb (w : Word) : low w = w := by
   all_goals first | rfl | (congr 1 <;> omega)
 
 
-theorem run (s : MachineState) (l : Fin 4) (pc:s.pc=0x1528) (sp:s.getReg .x2=SignWotsBlocks.sp)
+theorem run (s : MachineState) (l : Fin 4) (pc:s.pc=0x1524) (sp:s.getReg .x2=SignWotsBlocks.sp)
     (ly:s.getReg .x17=W l.val) (base:s.getReg .x16=slot 0) (p:SignDecodeData.Present s) :
     let t:=(prog l).toState s
-    Steps Images.signImage s 39 39 t ∧ t.pc=0x15c4 ∧
+    Steps Images.signImage s 39 39 t ∧ t.pc=0x15c0 ∧
     t.getReg .x15=s.getMem 0xffdec0 ∧ t.getReg .x11=0 ∧ t.getReg .x13=W (htLLo l) ∧
     t.getReg .x12=W (htL l) ∧ t.getReg .x14=entryA l ∧ posReg false t 0 ∧
     Fixed false t (htW l) (htLLo l) ∧ t.mem=s.mem ∧
@@ -81,7 +81,7 @@ theorem run (s : MachineState) (l : Fin 4) (pc:s.pc=0x1528) (sp:s.getReg .x2=Sig
   have obl:(prog l).obligs s := by fin_cases l <;> trivial
   have result:=path_steps (atEntry l) obl e
   have mem:t.mem=s.mem := by
-    have eq:t.mem=((start l).toState s 0x1528).mem := by fin_cases l <;> rfl
+    have eq:t.mem=((start l).toState s 0x1524).mem := by fin_cases l <;> rfl
     exact eq.trans (congrArg MachineState.mem e)
   fin_cases l <;>
     exact ⟨result,rfl,read_limb _,rfl,rfl,rfl,rfl,rfl,⟨rfl,rfl,rfl⟩,mem,rfl,rfl⟩

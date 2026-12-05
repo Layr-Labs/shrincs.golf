@@ -31,7 +31,7 @@ theorem step (ans:Tape) (off:Nat) (s:MachineState) (l:Fin 6) (j:Fin 32) (hj:j.va
     ∃ t,Trace Images.signImage ans (off+j.val) s 36 165 1 1 t ∧ Cursor t l (j.val+1) addr ∧
       atNode t j.val (parents ans off l addr old j.val) ∧
       (∀ r,kept r→t.getReg r=s.getReg r) ∧ ∀ a,area a→disjoint a j.val→t.getMem a=s.getMem a:=by
-  have pc: s.pc=0x1fd4:=state.pc.trans (if_neg (Nat.ne_of_lt hj))
+  have pc: s.pc=0x1fbc:=state.pc.trans (if_neg (Nat.ne_of_lt hj))
   obtain ⟨u,f,p⟩:=SignCrownPair.run ans (off+j.val) s j 0 l addr _ _
     ⟨pc,state.stack,state.args,state.ptr,state.tag,state.owner,state.addrword,left,right⟩
   let n:Fin 33:=⟨half l,by have:=half_le l;omega⟩

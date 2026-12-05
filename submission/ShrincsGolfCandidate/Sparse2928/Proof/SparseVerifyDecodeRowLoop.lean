@@ -33,10 +33,10 @@ theorem table_write {s t : MachineState} {j : Fin 11} {k : Fin 5} {d : Nat}
   exact tab a ha
 
 theorem body (s : MachineState) (j : Fin 11) (k : Fin 5) (sum : Fin 17) (rank : Nat)
-    (pc : s.pc=0x13ac) (st : State s j k sum rank) (table : VerifyDecodeData.Present s) (rbound:rank<2^31) :
+    (pc : s.pc=0x13a8) (st : State s j k sum rank) (table : VerifyDecodeData.Present s) (rbound:rank<2^31) :
     let v:=VerifyDecodeDigit.result j k sum rank
     ∃ n t, Steps Images.verifyImage s n n t ∧ n≤116 ∧
-      t.pc=(if k.val+1=count j then 0x12b8 else 0x13ac) ∧
+      t.pc=(if k.val+1=count j then 0x12b4 else 0x13a8) ∧
       State t j (k.val+1) (sum.val-v.1) v.2 ∧ t.mem=write s.mem j k v.1 ∧
       (∀ r, keep r → t.getReg r=s.getReg r) := by
   intro v
@@ -66,8 +66,8 @@ theorem body (s : MachineState) (j : Fin 11) (k : Fin 5) (sum : Fin 17) (rank : 
 
 theorem rows (fuel : Nat) (s : MachineState) (j : Fin 11) (k sum rank : Nat)
     (pos : k+fuel=count j) (live : 0<fuel) (sumBound:sum<17) (rankBound:rank<2^31)
-    (pc : s.pc=0x13ac) (st:State s j k sum rank) (table:VerifyDecodeData.Present s) :
-    ∃ n t, Steps Images.verifyImage s n n t ∧ n≤116*fuel ∧ t.pc=0x12b8 ∧
+    (pc : s.pc=0x13a8) (st:State s j k sum rank) (table:VerifyDecodeData.Present s) :
+    ∃ n t, Steps Images.verifyImage s n n t ∧ n≤116*fuel ∧ t.pc=0x12b4 ∧
       t.mem=writeAll j k s.mem (RankedWords.unrank (VerifyDecodeDigit.isLast j) k sum rank fuel) ∧
       (∀ r, keep r → t.getReg r=s.getReg r) ∧ VerifyDecodeData.Present t := by
   induction fuel generalizing s k sum rank with

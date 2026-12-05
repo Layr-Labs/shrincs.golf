@@ -6,10 +6,10 @@ set_option maxHeartbeats 600000
 set_option maxRecDepth 12000
 
 def enter := pin (pin (pin SymState.init .x2 0xffecb0) .x12 48) .x13 0xffecb8
-def between := pin (pin (pin SymState.init .x1 0x20b0) .x2 VerifyHmsg.sp) .x18 48
-shrincs_block setup := pathRun {} Images.verifyImage 0x26e4 56 0x2008 enter
-shrincs_block moveToMessage := pathRun {} Images.verifyImage 0x26e4 12 0x26fc between
-shrincs_block finish := pathRun {} Images.verifyImage 0x20c4 2 0x26fc (pin SymState.init .x1 0x20c4)
+def between := pin (pin (pin SymState.init .x1 0x20a4) .x2 VerifyHmsg.sp) .x18 48
+shrincs_block setup := pathRun {} Images.verifyImage 0x26b8 56 0x2000 enter
+shrincs_block moveToMessage := pathRun {} Images.verifyImage 0x26b8 12 0x26d0 between
+shrincs_block finish := pathRun {} Images.verifyImage 0x20b4 2 0x26d0 (pin SymState.init .x1 0x20b4)
 
 theorem changed {s t : MachineState} {src dst stop next : Nat} (c : Chunk s t src dst stop next) (a : Word) :
     t.getMem a=if a=BitVec.ofNat 64 dst then s.getMem (BitVec.ofNat 64 src) else s.getMem a := by
@@ -28,7 +28,7 @@ theorem header (s : MachineState) (f : BitVec 25) (h : (s.getMem 0xfffda8).extra
   omega
 
 structure Init (s : MachineState) (m : Message) (p : Wire.Decoded) : Prop where
-  pc : s.pc=0x2008
+  pc : s.pc=0x2000
   sp : s.getReg .x2=0xffecb0
   msg : s.getReg .x12=48
   sig : s.getReg .x13=0xffecb8
@@ -39,7 +39,7 @@ structure Init (s : MachineState) (m : Message) (p : Wire.Decoded) : Prop where
   constants : VerifyDecodeGate.Constants s
 
 structure Ready (s : MachineState) (m : Message) (p : Wire.Decoded) : Prop where
-  pc : s.pc=0x20c4
+  pc : s.pc=0x20b4
   sp : s.getReg .x2=VerifyHmsg.sp
   packet : ∀ j : Fin 8,s.getMem (BitVec.ofNat 64 (VerifyHmsg.src+8*j.val))=VerifyHmsg.inputWords m p j
   constants : VerifyDecodeGate.Constants s
@@ -59,9 +59,9 @@ structure CallFrame (before after : MachineState) : Prop where
   saves (j : Fin 13) : after.getMem (savedAt j)=before.getReg (savedReg j)
 
 structure First (before s : MachineState) (m : Message) (p : Wire.Decoded) : Prop where
-  pc : s.pc=0x26e4
+  pc : s.pc=0x26b8
   sp : s.getReg .x2=VerifyHmsg.sp
-  ra : s.getReg .x1=0x20b0
+  ra : s.getReg .x1=0x20a4
   msg : s.getReg .x18=48
   src : s.getReg .x11=0xffecb8
   dst : s.getReg .x13=0xffeb10
@@ -92,18 +92,18 @@ theorem first (s : MachineState) (m : Message) (p : Wire.Decoded) (h : Init s m 
 
 
 structure Mid (s t : MachineState) : Prop where
-  pc : t.pc=0x26e4
+  pc : t.pc=0x26b8
   src : t.getReg .x11=48
   dst : t.getReg .x13=0xffeb20
   endPtr : t.getReg .x12=0xffeb40
   sp : t.getReg .x2=VerifyHmsg.sp
-  ra : t.getReg .x1=0x20c4
+  ra : t.getReg .x1=0x20b4
   mem (a : Word) : t.getMem a=s.getMem a
   pk : t.getReg .x8=s.getReg .x8
   sig : t.getReg .x9=s.getReg .x9
   ctr : t.getReg .x20=s.getReg .x20
 
-theorem moveMsg (s : MachineState) (pc : s.pc=0x26fc) (ra : s.getReg .x1=0x20b0)
+theorem moveMsg (s : MachineState) (pc : s.pc=0x26d0) (ra : s.getReg .x1=0x20a4)
     (stk : s.getReg .x2=VerifyHmsg.sp) (msg : s.getReg .x18=48) :
     ∃ t,Steps Images.verifyImage s moveToMessage.res.steps moveToMessage.res.cycles t ∧ Mid s t :=
   ⟨_,path_steps moveToMessage trivial (pin_entry (pin_entry (pin_entry (init_entry s pc) ra) stk) msg),
@@ -120,7 +120,7 @@ theorem run_framed (s : MachineState) (m : Message) (p : Wire.Decoded) (h : Init
   obtain ⟨t2,r3,f3⟩:=hide (run3 t1 f2.pc f2.src f2.dst f2.endPtr)
   obtain ⟨t3,r4,f4⟩:=hide (run4 t2 f3.pc f3.src f3.dst f3.endPtr)
   obtain ⟨t4,r5,f5⟩:=hide (run5 t3 f4.pc f4.src f4.dst f4.endPtr)
-  have ret : t4.getReg .x1=0x20c4 := f5.ra.trans (f4.ra.trans (f3.ra.trans (f2.ra.trans mv.ra)))
+  have ret : t4.getReg .x1=0x20b4 := f5.ra.trans (f4.ra.trans (f3.ra.trans (f2.ra.trans mv.ra)))
   let t:=finish.res.toState t4
   have last:=path_steps finish (s:=t4) trivial (pin_entry (init_entry t4 f5.pc) ret)
   have path:=((((((((rStart.trans r0).trans r1).trans rmid).trans r2).trans r3).trans r4).trans r5).trans last)
@@ -193,7 +193,7 @@ theorem full_gate (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (p 
     (init : Init s m p) :
     let a:=answer i (_root_.Sparse2928.digestQ p.forest.toNat p.nonce m)
     ∃ k c t,Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤535 ∧ c≤665 ∧
-      (if (DigestGate.decode a).isSome then t.pc=0x11fc else t.pc=0x1420 ∧ t.getReg .x10=0) := by
+      (if (DigestGate.decode a).isSome then t.pc=0x11f8 else t.pc=0x141c ∧ t.getReg .x10=0) := by
   intro a
   obtain ⟨k,c,t,path,hk,hc,ready⟩ := run s m p init
   obtain ⟨k',c',u,tr,hk',hc',out⟩ := VerifyHmsg.gate answer i t m p ready.pc ready.sp ready.packet ready.constants

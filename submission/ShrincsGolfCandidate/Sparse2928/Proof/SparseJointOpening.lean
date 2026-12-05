@@ -112,20 +112,28 @@ theorem open_fresh_prefix {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Fi
     (run : Option Nat → Hash → ProbComp α) :
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := splitHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
-      run (firstCtr h (loNode x) m) h] =
+      run (firstCtr h (saltNode x) m) h] =
     𝒮[($ᵗ (SparseAdvance.Counter → BitVec 256)) >>= fun tape => ($ᵗ Words E) >>= fun words =>
-      let row : Row := (x, tape)
+      let row := SparseAdvance.effective state m (x, tape)
       let next := SparseAdvance.install (withPrfMemo sk memo state m x) m row
       run (SparseAdvance.stop row) (splitHash sk ordinary (SecTransfer.extend E next.cache words))] := by
   have eq (h : Hash) :
-      firstCtr (splitHash sk ordinary h) (loNode x) m = firstCtr h (loNode x) m := by
+      firstCtr (splitHash sk ordinary h) (saltNode x) m = firstCtr h (saltNode x) m := by
     unfold firstCtr
     congr 1
     funext c
-    rw [splitHash, if_pos (show DigestRegion sk (wireDigest c (loNode x) m) from
+    rw [splitHash, if_pos (show DigestRegion sk (wireDigest c (saltNode x) m) from
       Or.inl (wire_tag ..))]
   simp only [eq]
-  exact openUnadvancedHMsgPrefix E m (withPrfMemo sk memo state m x) (x, fun _ => 0)
+  have eff (tape : SparseAdvance.Counter → BitVec 256) :
+      SparseAdvance.effective (withPrfMemo sk memo state m x) m (x,tape)=SparseAdvance.effective state m (x,tape) := by
+    classical
+    have addr : SparseAdvance.cellMemo (withPrfMemo sk memo state m x) m x=SparseAdvance.cellMemo state m x := by
+      funext c;exact inv.withPrf_digest m _ (wire_tag ..)
+    have adv : SparseAdvance.advance (withPrfMemo sk memo state m x) m (x,tape) ↔
+        SparseAdvance.advance state m (x,tape) := inv.withPrf_advance m (x,tape)
+    simp only [SparseAdvance.effective,adv,addr]
+  simpa only [eff] using openUnadvancedHMsgPrefix E m (withPrfMemo sk memo state m x) (x, fun _ => 0)
     (fun bad => clear ((inv.withPrf_advance m _).mp bad))
     (fun i _ => all ((SecPlanting.mem_structuredQueries _).mpr (by change 0 < 6; decide)))
     (fun ctr h => run ctr (splitHash sk ordinary h))
@@ -176,39 +184,41 @@ theorem compare_fresh_sign {α β : Type} (sk : SecretKey) (ordinary : Hash) (E 
     (agrees : DigestMemo sk memo state) (m : Message) (unsigned : state.signed m = none)
     (ideal : BitVec 256 → Option Nat → Hash → ProbComp α) (blind : Row → ProbComp β)
     (win : α → Prop) (bad : β → Prop)
-    (advance : ∀ row, SparseAdvance.advance state m row → Pr[bad | blind row] = 1)
-    (safe : ∀ row, ¬ SparseAdvance.advance state m row →
+    (advance : ∀ raw, SparseAdvance.advance state m raw →
+      Pr[bad | blind (SparseAdvance.effective state m raw)] = 1)
+    (safe : ∀ raw, ¬ SparseAdvance.advance state m raw →
       Pr[win | ($ᵗ Words E) >>= fun words =>
-        ideal row.1 (SparseAdvance.stop row) (splitHash sk ordinary
-          (SecTransfer.extend E (SparseAdvance.install (withPrfMemo sk memo state m row.1) m row).cache words))] ≤
-      Pr[bad | blind row]) :
+        ideal raw.1 (SparseAdvance.stop (SparseAdvance.effective state m raw)) (splitHash sk ordinary
+          (SecTransfer.extend E (SparseAdvance.install (withPrfMemo sk memo state m raw.1) m
+            (SparseAdvance.effective state m raw)).cache words))] ≤
+      Pr[bad | blind (SparseAdvance.effective state m raw)]) :
     Pr[win | ($ᵗ Words E) >>= fun words =>
       let h := splitHash sk ordinary (SecTransfer.extend E memo words)
       let x := h (privateSalt sk m)
-      ideal x (firstCtr h (loNode x) m) h] ≤
-    Pr[bad | SparseAdvance.draw >>= blind] := by
+      ideal x (firstCtr h (saltNode x) m) h] ≤
+    Pr[bad | SparseAdvance.draw >>= fun r=>blind (SparseAdvance.effective state m r)] := by
   have inside : privateSalt sk m ∈ E :=
     all ((SecPlanting.mem_structuredQueries _).mpr (by change 0 < 6; decide))
   have fresh : memo (privateSalt sk m) = none := by
     rw [agrees.prf m, unsigned, Option.map_none]
   rw [← probEvent_evalSPMF, open_fresh_prf sk ordinary E memo m inside fresh
-    (fun x h => ideal x (firstCtr h (loNode x) m) h), probEvent_evalSPMF]
+    (fun x h => ideal x (firstCtr h (saltNode x) m) h), probEvent_evalSPMF]
   simp only [SparseAdvance.draw, bind_assoc, pure_bind, probEvent_bind_eq_expectedValue]
   apply expectedValue_mono
   intro x
   by_cases hit : SparseAdvance.advance state m (x, fun _ => 0)
   · have one (ds : SparseAdvance.Counter → BitVec 256) :
-        Pr[bad | blind (x, ds)] = 1 := advance _ hit
+        Pr[bad | blind (SparseAdvance.effective state m (x,ds))] = 1 := advance (x,ds) (by exact hit)
     simp only [one, SecCoverage.mean_const]
     rw [← probEvent_bind_eq_expectedValue]
     exact probEvent_le_one
   · rw [← probEvent_bind_eq_expectedValue, ← probEvent_evalSPMF]
     change Pr[win | 𝒮[($ᵗ Words E) >>= fun words =>
       let h := splitHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
-      ideal x (firstCtr h (loNode x) m) h]] ≤ _
+      ideal x (firstCtr h (saltNode x) m) h]] ≤ _
     rw [open_fresh_prefix sk ordinary E all memo state agrees m x hit (ideal x), probEvent_evalSPMF,
       probEvent_bind_eq_expectedValue]
-    exact expectedValue_mono _ (fun ds => safe (x, ds) (fun found => hit found))
+    exact expectedValue_mono _ (fun ds => safe (x,ds) (fun found => hit found))
 
 
 end ShrincsGolfCandidate.Sparse2928.JointOpening

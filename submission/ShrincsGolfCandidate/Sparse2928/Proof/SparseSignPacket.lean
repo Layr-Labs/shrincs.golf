@@ -6,10 +6,10 @@ open Rv RvCommon Requests SignDigestCommon SignDecodeDivWord SignSaltMemcpy
 set_option maxRecDepth 17000
 set_option maxHeartbeats 750000
 def entry := pin (pin (pin (pin SymState.init .x2 SignHmsg.sp) .x9 sigBase) .x18 0) .x19 48
-shrincs_block setup := pathRun {} Images.signImage 0x2ee4 40 0x2820 entry
-def mid := pin (pin (pin SymState.init .x1 0x2888) .x20 0xffdfb0) .x19 48
-shrincs_block switch := pathRun {} Images.signImage 0x2ee4 15 0x2efc mid
-shrincs_block finish := pathRun {} Images.signImage 0x289c 2 0x2efc (pin SymState.init .x1 0x289c)
+shrincs_block setup := pathRun {} Images.signImage 0x2e4c 40 0x27c0 entry
+def mid := pin (pin (pin SymState.init .x1 0x2824) .x20 0xffdfb0) .x19 48
+shrincs_block switch := pathRun {} Images.signImage 0x2e4c 15 0x2e64 mid
+shrincs_block finish := pathRun {} Images.signImage 0x2834 2 0x2e64 (pin SymState.init .x1 0x2834)
 def outside (a : Word) := (a.toNat<0xffdee0 ∨ 0xffdfe0≤a.toNat) ∧ (a.toNat<0xfff258 ∨ 0xfff270≤a.toNat)
 local instance (a : Word) : Decidable (outside a) := by unfold outside;infer_instance
 structure Words (s : MachineState) (sk : SecretKey) (m : Message) : Prop where
@@ -23,7 +23,7 @@ theorem changed {s t : MachineState} {src dst stop next : Nat} (c : Chunk s t sr
   next eq=>subst a;exact c.copied
   next ne=>exact c.frame a ne
 
-theorem bridge (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x2820)
+theorem bridge (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x27c0)
     (f:SignPrep.Held s) (dat:Words s sk m) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤400 ∧ c≤400 ∧ SignSalt.Pre t sk m ∧
       t.getReg .x18=0 ∧ ∀ a,outside a → t.getMem a=s.getMem a := by
@@ -41,7 +41,7 @@ theorem bridge (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x2820
     unfold outside at ha;rw [ep] at ha;simp only [Addr.eval,info.1] at ha;rcases info.2 with h|h <;> omega
   obtain ⟨u0,p0,c0⟩:=copy0 z rfl rfl rfl rfl
   obtain ⟨u1,p1,c1⟩:=copy1 u0 c0.pc c0.src c0.dst c0.endPtr
-  have ret:u1.getReg .x1=0x2888:=c1.ra.trans c0.ra
+  have ret:u1.getReg .x1=0x2824:=c1.ra.trans c0.ra
   have msg:u1.getReg .x19=48 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   have dst:u1.getReg .x20=0xffdfb0 := (c1.regs _ (by decide)).trans (c0.regs _ (by decide))
   let m0:=switch.res.toState u1
@@ -50,7 +50,7 @@ theorem bridge (s : MachineState) (sk : SecretKey) (m : Message) (pc:s.pc=0x2820
   obtain ⟨u3,p3,c3⟩:=copy3 u2 c2.pc c2.src c2.dst c2.endPtr
   obtain ⟨u4,p4,c4⟩:=copy4 u3 c3.pc c3.src c3.dst c3.endPtr
   obtain ⟨u5,p5,c5⟩:=copy5 u4 c4.pc c4.src c4.dst c4.endPtr
-  have back:u5.getReg .x1=0x289c:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
+  have back:u5.getReg .x1=0x2834:=c5.ra.trans (c4.ra.trans (c3.ra.trans c2.ra))
   let t:=finish.res.toState u5
   have last:=path_steps (s:=u5) finish trivial (pin_entry (init_entry u5 c5.pc) back)
   have path:=((((((((start.trans p0).trans p1).trans pm).trans p2).trans p3).trans p4).trans p5).trans last)

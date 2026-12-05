@@ -10,22 +10,22 @@ def dst:Nat:=0xffc498
 def word(i:Nat)(k:Fin 3):Word:=W (src+24*i+8*k.val)
 def keep(r:Reg):Bool:=r∉[Reg.x1,.x10,.x11,.x12,.x13,.x14,.x15]
 def outside(a:Word):=a.toNat<dst ∨ dst+6144≤a.toNat
-shrincs_block pre:=pathRun {} Images.signImage 0x2ee4 12 0x180c (pin SymState.init .x2 0xffa9c0)
-shrincs_block ret:=pathRun {} Images.signImage 0x182c 1 0x2efc (pin SymState.init .x1 0x182c)
+shrincs_block pre:=pathRun {} Images.signImage 0x2e4c 12 0x1800 (pin SymState.init .x2 0xffa9c0)
+shrincs_block ret:=pathRun {} Images.signImage 0x181c 1 0x2e64 (pin SymState.init .x1 0x181c)
 
 structure Output(s t:MachineState):Prop where
-  pc:t.pc=0x182c
+  pc:t.pc=0x181c
   regs(r:Reg):keep r=true→t.getReg r=s.getReg r
   copied(i:Fin 256)(k:Fin 3):t.getMem (SignCrownPair.lane i.val k.val)=s.getMem (word i.val k)
   mem(a:Word):outside a→t.getMem a=s.getMem a
 
-theorem run(s:MachineState) (pc:s.pc=0x180c) (sp:s.getReg .x2=0xffa9c0):
-    ∃t,Steps Images.signImage s 36876 36876 t ∧ Output s t:=by
+theorem run(s:MachineState) (pc:s.pc=0x1800) (sp:s.getReg .x2=0xffa9c0):
+    ∃t,Steps Images.signImage s 36875 36875 t ∧ Output s t:=by
   let u:=pre.res.toState s
   have p:=path_steps pre (s:=s) trivial (pin_entry (init_entry s pc) sp)
   have cur:SignWireCopy.Cursor u src dst 6144 0:=⟨rfl,rfl,rfl,rfl⟩
   obtain ⟨v,bytes,finished,copy,frame⟩:=SignForestCopy.copies u src dst 6144 (by decide) (by decide) (by decide) (Or.inl (by decide)) cur 6144 (le_refl _)
-  have ra:v.getReg .x1=0x182c:=copy.regs _ rfl
+  have ra:v.getReg .x1=0x181c:=copy.regs _ rfl
   have path:=path_steps ret (s:=v) trivial (pin_entry (init_entry v (finished.pc.trans (if_pos rfl))) ra)
   refine ⟨_,(p.trans bytes).trans path,rfl,?_,?_,frame⟩
   · intro r hr

@@ -9,18 +9,18 @@ abbrev signature : Word := 0xffecb8
 def ptr (j : Nat) := BitVec.ofNat 64 (0xffecb8+1328+24*j)
 def roPins (j : Nat) := pin (pin (pin (pin SymState.init .x2 sp) .x18 reader) .x14 (ptr j)) .x13 (BitVec.ofNat 64 j)
 def hd (j : Nat) : Word := BitVec.ofNat 64 (1536+2^28*j)
-shrincs_block select0 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 0)
-shrincs_block select1 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 1)
-shrincs_block select2 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 2)
-shrincs_block select3 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 3)
-shrincs_block select4 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 4)
-shrincs_block select5 := symRunAux {} (Images.verifyCode.drop 780) 0x1c30 7 (roPins 5)
+shrincs_block select0 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 0)
+shrincs_block select1 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 1)
+shrincs_block select2 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 2)
+shrincs_block select3 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 3)
+shrincs_block select4 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 4)
+shrincs_block select5 := symRunAux {} (Images.verifyCode.drop 779) 0x1c2c 7 (roPins 5)
 
 def sel (j : Fin 6) : Result := ![select0.res,select1.res,select2.res,select3.res,select4.res,select5.res] j
-shrincs_block oddOrder := pathRun {} Images.verifyImage 0x1bb8 3 0x1bac SymState.init
-shrincs_block evenOrder := pathRun {} Images.verifyImage 0x1bb8 7 0x1c4c SymState.init
+shrincs_block oddOrder := pathRun {} Images.verifyImage 0x1bb4 3 0x1ba8 SymState.init
+shrincs_block evenOrder := pathRun {} Images.verifyImage 0x1bb4 7 0x1c48 SymState.init
 def order (odd : Bool) : Result := if odd then oddOrder.res else evenOrder.res
-def orderPc (odd : Bool) : Word := if odd then 0x1bac else 0x1c4c
+def orderPc (odd : Bool) : Word := if odd then 0x1ba8 else 0x1c48
 def orderSteps (odd : Bool) : Nat := if odd then 3 else 7
 
 theorem order_steps (odd : Bool) (s : MachineState) (pc : s.pc=orderPc odd) :
@@ -30,7 +30,7 @@ theorem order_steps (odd : Bool) (s : MachineState) (pc : s.pc=orderPc odd) :
   | true => exact path_steps oddOrder trivial (init_entry s pc)
 
 structure Head (j : Fin 6) (s : MachineState) : Prop where
-  pc : s.pc=0x1c30
+  pc : s.pc=0x1c2c
   stack : s.getReg .x2=sp
   readerReg : s.getReg .x18=reader
   pointer : s.getReg .x14=ptr j.val
@@ -38,9 +38,9 @@ structure Head (j : Fin 6) (s : MachineState) : Prop where
 
 theorem select_steps (j : Fin 6) (s : MachineState) (h : Head j s) :
     Steps Images.verifyImage s 7 7 ((sel j).toState s) := by
-  have pins : (roPins j.val).toState s 0x1c30=s :=
+  have pins : (roPins j.val).toState s 0x1c2c=s :=
     pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.pc) h.stack) h.readerReg) h.pointer) h.level
-  have code := codeAt_drop Images.verifyImage 0x1c30 780 rfl (by decide)
+  have code := codeAt_drop Images.verifyImage 0x1c2c 779 rfl (by decide)
   fin_cases j
   · exact block_steps select0 code trivial pins
   · exact block_steps select1 code trivial pins

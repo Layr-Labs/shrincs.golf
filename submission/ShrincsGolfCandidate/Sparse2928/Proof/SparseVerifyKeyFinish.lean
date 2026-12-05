@@ -35,7 +35,7 @@ private theorem equal_iff (pk:PublicKey) (n:Node129):TailEq (pkword pk) (nodewor
     simpa only [a,b] using w
   · intro h i _;unfold equal;rw [h]
 
-theorem finish (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (n:Node129) (pc:s.pc=0x21e8)
+theorem finish (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (n:Node129) (pc:s.pc=0x21c8)
     (f:VerifyUpperLoop.Public s p pk) (lo:s.getMem 0xffeae8=n.1) (hi:s.getMem 0xffeaf0=n.2.1):
     ∃ k c t,Steps Images.verifyImage s k c t ∧ k≤112 ∧ c≤112 ∧
         fetch Images.verifyImage t=some (.base .ECALL) ∧ t.getReg .x5=1 ∧

@@ -7,7 +7,7 @@ set_option maxRecDepth 24000
 set_option maxHeartbeats 1700000
 def width (p : Fin 5) : Nat := ![25,23,23,23,22] p
 def atBit (p : Fin 5) : Nat := ![23306,23331,23354,23377,23400] p
-def addr (p : Fin 5) := 0x2cb8+0x50*p.val
+def addr (p : Fin 5) := 0x2c30+0x50*p.val
 def pcAt (p : Fin 5) (k : Nat) := W (if k=width p then addr p+68 else addr p)
 def setup (p : Fin 5) (k : Nat) :=
   pin (pin (pin (pin SymState.init .x8 (W SignWireBit.origin)) .x10 (W (atBit p+k))) .x12 (W k)) .x13 (W (width p))

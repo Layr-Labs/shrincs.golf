@@ -7,9 +7,9 @@ set_option maxRecDepth 18000
 set_option maxHeartbeats 1100000
 
 structure Input (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (leaf:Fin 1024) (tree lo hi:Word):Prop where
-  pc:s.pc=0x1cb0
+  pc:s.pc=0x1cac
   sp:s.getReg .x2=0xffea70
-  ret:s.getReg .x1=0x21cc
+  ret:s.getReg .x1=0x21ac
   out:s.getReg .x10=0xffeae8
   layer:s.getReg .x12=W l.val
   tree:s.getReg .x13=tree
@@ -21,7 +21,7 @@ structure Input (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (leaf:Fin 1024) (tre
   digits:∀ i:Fin (htL l),VerifyDecodeReadback.read32 s.mem (VerifyWotsBodies.slot i.val)=(W (extractDigit l lo hi i)).truncate 32
 
 structure Result (s t:MachineState) (root:Node129):Prop where
-  pc:t.pc=0x21cc
+  pc:t.pc=0x21ac
   stack:t.getReg .x2=0xffea70
   lo:t.getMem 0xffeae8=root.1
   hi:t.getMem 0xffeaf0=root.2.1
@@ -78,7 +78,7 @@ theorem run (ans:Tape) (index:Nat) (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (
     ⟨ctrl,dig,fun j=>native (VerifyUpperRound.nix j)⟩ pcB zero out ix hdr ly height ((regs .x1 1144 rfl).trans h.ret) sib
   have prep:=((ps.trans pv).trans pz).trans pb
   have tr:=Trace.ordinary prep path
-  refine ⟨_,_,_,tr,by change k+2350≤_;omega,by change 2350+c≤_;omega,⟨res.pc,res.stack,res.lo,res.hi,res.top,
+  refine ⟨_,_,_,tr,by change k+2349≤_;omega,by change 2349+c≤_;omega,⟨res.pc,res.stack,res.lo,res.hi,res.top,
     fun r n eq=>(res.regs r n eq).trans (regs r n eq),?_,?_⟩⟩
   case refine_2 =>
     intro r hr;apply (res.passthrough r hr).trans

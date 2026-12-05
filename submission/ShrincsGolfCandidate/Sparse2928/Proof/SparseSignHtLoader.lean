@@ -21,7 +21,7 @@ structure Loaded (s t:MachineState) (l:Fin 4) (lf:BitVec 12) (tree:Word):Prop wh
   secret:t.getMem 0xff7a48=16
   saved:SignHtReturn.Saved t s
   mem(a:Word):frame a→t.getMem a=s.getMem a
-shrincs_block load0:=pathRun {} Images.signImage 0x217c 17 0x2138 (pin (pin SymState.init .x2 sp) .x11 0xfffe18)
+shrincs_block load0:=pathRun {} Images.signImage 0x2164 17 0x2120 (pin (pin SymState.init .x2 sp) .x11 0xfffe18)
 private theorem loaded0 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (htL 0)→Nat)
     (a:SignTreeEntry.Arguments s 0 lf tree ds) (h:Hdr s u 0) (data:SignDecodeData.Present s):
     ∃ t,Steps Images.signImage u 17 17 t ∧ Loaded s t 0 lf tree:=by
@@ -40,7 +40,7 @@ private theorem loaded0 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (h
   · change LoadKind.wu.fromWord (u.getMem 0xfffe18) 4=_;rw [val0];rfl
   · intro i;apply (mem _ ?_).trans (h.saved i);clear * - i;revert i;decide +kernel
   · intro addr b;unfold frame at b;exact (mem _ (by omega)).trans (h.mem _ (by omega))
-shrincs_block load1:=pathRun {} Images.signImage 0x217c 17 0x2138 (pin (pin SymState.init .x2 sp) .x11 0xfffe28)
+shrincs_block load1:=pathRun {} Images.signImage 0x2164 17 0x2120 (pin (pin SymState.init .x2 sp) .x11 0xfffe28)
 private theorem loaded1 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (htL 1)→Nat)
     (a:SignTreeEntry.Arguments s 1 lf tree ds) (h:Hdr s u 1) (data:SignDecodeData.Present s):
     ∃ t,Steps Images.signImage u 17 17 t ∧ Loaded s t 1 lf tree:=by
@@ -59,7 +59,7 @@ private theorem loaded1 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (h
   · change LoadKind.wu.fromWord (u.getMem 0xfffe28) 4=_;rw [val0];rfl
   · intro i;apply (mem _ ?_).trans (h.saved i);clear * - i;revert i;decide +kernel
   · intro addr b;unfold frame at b;exact (mem _ (by omega)).trans (h.mem _ (by omega))
-shrincs_block load2:=pathRun {} Images.signImage 0x217c 17 0x2138 (pin (pin SymState.init .x2 sp) .x11 0xfffe38)
+shrincs_block load2:=pathRun {} Images.signImage 0x2164 17 0x2120 (pin (pin SymState.init .x2 sp) .x11 0xfffe38)
 private theorem loaded2 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (htL 2)→Nat)
     (a:SignTreeEntry.Arguments s 2 lf tree ds) (h:Hdr s u 2) (data:SignDecodeData.Present s):
     ∃ t,Steps Images.signImage u 17 17 t ∧ Loaded s t 2 lf tree:=by
@@ -78,7 +78,7 @@ private theorem loaded2 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (h
   · change LoadKind.wu.fromWord (u.getMem 0xfffe38) 4=_;rw [val0];rfl
   · intro i;apply (mem _ ?_).trans (h.saved i);clear * - i;revert i;decide +kernel
   · intro addr b;unfold frame at b;exact (mem _ (by omega)).trans (h.mem _ (by omega))
-shrincs_block load3:=pathRun {} Images.signImage 0x217c 17 0x2138 (pin (pin SymState.init .x2 sp) .x11 0xfffe48)
+shrincs_block load3:=pathRun {} Images.signImage 0x2164 17 0x2120 (pin (pin SymState.init .x2 sp) .x11 0xfffe48)
 private theorem loaded3 (s u:MachineState) (lf:BitVec 12) (tree:Word) (ds:Fin (htL 3)→Nat)
     (a:SignTreeEntry.Arguments s 3 lf tree ds) (h:Hdr s u 3) (data:SignDecodeData.Present s):
     ∃ t,Steps Images.signImage u 17 17 t ∧ Loaded s t 3 lf tree:=by

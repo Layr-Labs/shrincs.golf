@@ -10,8 +10,8 @@ abbrev src : Nat := 0xffdc98
 abbrev dst : Nat := 0xffde58
 def pinned := pin (pin SymState.init .x2 sp) .x24 (BitVec.ofNat 64 src)
 def reads := pin (pin SymState.init .x24 (BitVec.ofNat 64 src)) .x8 1
-shrincs_block send := pathRun {} Images.signImage 0 14 0x24e0 pinned
-shrincs_block resume := symRunAux {} (Images.signCode.drop 1350) 0x2518 9 reads
+shrincs_block send := pathRun {} Images.signImage 0 14 0x24c0 pinned
+shrincs_block resume := symRunAux {} (Images.signCode.drop 1342) 0x24f8 9 reads
 
 structure Values (s : MachineState) (l leaf d step : Nat) (addr : Word) (x : Node129) : Prop where
   stack : s.getReg .x2=sp
@@ -52,11 +52,11 @@ theorem word_top (a : BitVec 256) : a.extractLsb' 128 64 &&& 1=topBit64 (a.extra
   omega
 
 theorem round (ans : Tape) (n l i j k : Nat) (addr : Word) (x : Node129) (s : MachineState)
-    (pc : s.pc=0x24e0) (save : s.getReg .x15≠0)
+    (pc : s.pc=0x24c0) (save : s.getReg .x15≠0)
     (hl:l<4) (hi:i<1024) (hj:j<22) (hk:k<71) (h:Values s l i j k addr x) :
     let a:=ans n (Frames.stepRequest 0 l i j k addr x)
     let t:=post s a
-    Trace Images.signImage ans n s 23 152 1 1 t ∧ t.pc=0x24cc ∧
+    Trace Images.signImage ans n s 23 152 1 1 t ∧ t.pc=0x24ac ∧
       Values t l i j (k+1) addr (loNode129 a) ∧ Frame s t ∧
       t.getReg .x13=BinOp.eval (.w .add) (s.getReg .x13) (-1) ∧
       t.getReg .x16=BinOp.eval (.w .add) (s.getReg .x16) (-1) := by
@@ -82,7 +82,7 @@ theorem round (ans : Tape) (n l i j k : Nat) (addr : Word) (x : Node129) (s : Ma
   let u:=writeHash v a
   have sha : Trace Images.signImage ans n v 1 (ORACLE_QUERY_RISCV_CYCLES*1) 1 1 u :=
     Trace.oneHash (path_ecall send trivial rfl) rfl valid pkt (show 0<6 by decide)
-  have last:=block_steps resume (codeAt_drop Images.signImage 0x2518 1350 rfl (by decide)) (s:=u) trivial
+  have last:=block_steps resume (codeAt_drop Images.signImage 0x24f8 1342 rfl (by decide)) (s:=u) trivial
     (pin_entry (pin_entry (init_entry u (by rfl)) (by rfl)) h.one)
   have w:=writeHash_words v a (BitVec.ofNat 64 dst) de
   have lo:u.getMem 0xffde58=a.extractLsb' 0 64:=by rw [w];rfl
@@ -90,7 +90,7 @@ theorem round (ans : Tape) (n l i j k : Nat) (addr : Word) (x : Node129) (s : Ma
   have top:u.getMem 0xffde68=a.extractLsb' 128 64:=by rw [w];rfl
   have f:=post_frame s a h.stack h.buf h.one
   refine ⟨(Trace.ordinary first sha).trans (Trace.ofSteps last),?_,?_,f,rfl,rfl⟩
-  · change (if !(s.getReg .x15==0) then (0x24cc:Word) else 0x253c)=_
+  · change (if !(s.getReg .x15==0) then (0x24ac:Word) else 0x251c)=_
     rw [beq_eq_false_iff_ne.mpr save];rfl
   · refine ⟨rfl,rfl,rfl,?_,lo,hi',?_,?_,?_,?_,?_,?_⟩
     · change s.getReg .x18+0x200000000=_

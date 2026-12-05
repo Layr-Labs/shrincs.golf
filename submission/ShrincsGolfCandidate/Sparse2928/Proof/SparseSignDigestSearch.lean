@@ -42,8 +42,8 @@ theorem table {s t} (f:Frame s t) (d:SignDecodeData.Present s) : SignDecodeData.
   exact (f.mem a outside ne).trans (d a h)
 
 def Post (t : MachineState) : Option (Nat×DigestGate.Coordinates)→Prop
-  | none => t.pc=0x2afc ∧ t.getReg .x11=W (2^25) ∧ SignDigestTail.counter t (2^25)
-  | some (n,coord) => t.pc=0x2998 ∧ t.getReg .x11=W n ∧ SignDigestTail.counter t n ∧ SignDecodeView.Reader t coord
+  | none => t.pc=0x2a7c ∧ t.getReg .x11=W (2^25) ∧ SignDigestTail.counter t (2^25)
+  | some (n,coord) => t.pc=0x2924 ∧ t.getReg .x11=W n ∧ SignDigestTail.counter t n ∧ SignDecodeView.Reader t coord
 
 private theorem reader_congr {s t c} (v : SignDecodeView.Reader s c) (hm:t.mem=s.mem) : SignDecodeView.Reader t c := by
   have w (a : Word) : t.getWord32 a=s.getWord32 a := congrArg (fun m=>SignDecodeReadback.read32 m a) hm
@@ -51,7 +51,7 @@ private theorem reader_congr {s t c} (v : SignDecodeView.Reader s c) (hm:t.mem=s
     fun j=>(congrArg BitVec.toNat (w _)).trans (v.owners j),fun j=>(congrArg BitVec.toNat (w _)).trans (v.edges j)⟩,
     fun j k=>(congrArg BitVec.toNat (w _)).trans (v.middle j k),fun k=>(congrArg BitVec.toNat (w _)).trans (v.terminal k)⟩
 theorem driver (answer : Tape) (m : Message) (salt : BitVec 128) (fuel : Nat) (i n : Nat) (s : MachineState)
-    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x28d0) (reg:Registers s)
+    (count : n+fuel=2^25) (nonzero:0<fuel) (pc:s.pc=0x2868) (reg:Registers s)
     (src:Sources s m salt) (table0:SignDecodeData.Present s)
     (r:s.getReg .x11=W n) (c:SignDigestTail.counter s n) :
     let v:=scan answer m salt i n fuel

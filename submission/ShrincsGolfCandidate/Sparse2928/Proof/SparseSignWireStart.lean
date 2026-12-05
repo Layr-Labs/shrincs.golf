@@ -9,17 +9,17 @@ set_option maxHeartbeats 850000
 set_option maxRecDepth 20000
 
 def init := pin (pin SymState.init .x2 SignWireReturn.wrapperSP) .x8 80
-shrincs_block push := pathRun {} Images.signImage 0x2f0c 32 0x2e84 init
-def nonceInit := pin (pin (pin SymState.init .x1 0x2b44) .x8 (W origin)) .x9 (W input)
-shrincs_block toNonce := pathRun {} Images.signImage 0x2ee4 20 0x2f1c nonceInit
-shrincs_block toRows := pathRun {} Images.signImage 0x2be4 18 0x2efc (pin (pin (pin SymState.init .x1 0x2b58) .x8 (W origin)) .x9 (W input))
+shrincs_block push := pathRun {} Images.signImage 0x2e74 32 0x2df8 init
+def nonceInit := pin (pin (pin SymState.init .x1 0x2ac0) .x8 (W origin)) .x9 (W input)
+shrincs_block toNonce := pathRun {} Images.signImage 0x2e4c 20 0x2e84 nonceInit
+shrincs_block toRows := pathRun {} Images.signImage 0x2b5c 18 0x2e64 (pin (pin (pin SymState.init .x1 0x2ad0) .x8 (W origin)) .x9 (W input))
 
 structure Saves (s : MachineState) : Prop where
-  caller : s.getMem 0xffe158=0x2e9c
+  caller : s.getMem 0xffe158=0x2e0c
   out : s.getMem 0xffe150=80
-  ret : s.getMem 0xfffde8=0x1014
+  ret : s.getMem 0xfffde8=0x1010
 
-theorem afterPush (s : MachineState) (pc:s.pc=0x2e84) (sp:s.getReg .x2=SignWireReturn.wrapperSP) (dst:s.getReg .x8=80) :
+theorem afterPush (s : MachineState) (pc:s.pc=0x2df8) (sp:s.getReg .x2=SignWireReturn.wrapperSP) (dst:s.getReg .x8=80) :
     Steps Images.signImage s push.res.steps push.res.cycles (push.res.toState s) := path_steps push trivial (pin_entry (pin_entry (init_entry s pc) sp) dst)
 
 theorem saves_frame {s t : MachineState} (h:Saves s) (f:∀ a,outside a→t.getMem a=s.getMem a) : Saves t :=
@@ -39,8 +39,8 @@ theorem raw_bounded {s t : MachineState} {w : Wire.Signature} (raw:Raw s w)
 
 def saved (a : Word) := a=0xffe150 ∨ a=0xffe158 ∨ a=0xfffde8
 instance (a : Word) : Decidable (saved a) := by unfold saved;infer_instance
-theorem start (s : MachineState) (w : Wire.Signature) (pc:s.pc=0x2e84) (sp:s.getReg .x2=SignWireReturn.wrapperSP)
-    (dst:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1014) (raw:Raw s w) :
+theorem start (s : MachineState) (w : Wire.Signature) (pc:s.pc=0x2df8) (sp:s.getReg .x2=SignWireReturn.wrapperSP)
+    (dst:s.getReg .x8=80) (ret:s.getMem 0xfffde8=0x1010) (raw:Raw s w) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤11900 ∧ c≤11900 ∧
       Loop t 0 ∧ Stream t w 2 23168 ∧ Raw t w ∧ Saves t := by
   let u:=push.res.toState s
@@ -56,7 +56,7 @@ theorem start (s : MachineState) (w : Wire.Signature) (pc:s.pc=0x2e84) (sp:s.get
   obtain ⟨y,copy,back,copied⟩:=SignWireCopy.full z input origin 16 (by decide) (by decide) (Or.inl (by decide)) ⟨rfl,rfl,rfl,rfl⟩
   have x8:y.getReg .x8=W origin:=copied.regs _ (by decide)
   have x9:y.getReg .x9=W input:=copied.regs _ (by decide)
-  have retY:y.getReg .x1=0x2b58:=copied.regs _ (by decide)
+  have retY:y.getReg .x1=0x2ad0:=copied.regs _ (by decide)
   let t:=toRows.res.toState y
   have nrd:=path_steps toRows (s:=y) trivial (pin_entry (pin_entry (pin_entry (init_entry y back) retY) x8) x9)
   have sy (r:Reg) (h: r∈[Reg.x2,.x18]) : t.getReg r=u.getReg r := by

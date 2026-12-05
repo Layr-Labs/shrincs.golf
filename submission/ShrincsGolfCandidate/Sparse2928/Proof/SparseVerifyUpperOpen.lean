@@ -6,9 +6,9 @@ open VerifyWotsDigitStep VerifyUpperBlocks
 set_option maxHeartbeats 900000
 set_option maxRecDepth 17000
 
-shrincs_block address := symRunAux {} (Images.verifyCode.drop 860) 0x1d70 2 SymState.init
+shrincs_block address := symRunAux {} (Images.verifyCode.drop 858) 0x1d68 2 SymState.init
 def readDigit (s : MachineState) := (s.setReg .x28 ((s.getWord32 (s.getReg .x10)).signExtend 64)).setPC (s.pc+4)
-theorem read_steps (s : MachineState) (pc:s.pc=0x1d78) (ok:accessValid (s.getReg .x10) 4=true) :
+theorem read_steps (s : MachineState) (pc:s.pc=0x1d70) (ok:accessValid (s.getReg .x10) 4=true) :
     Steps Images.verifyImage s 1 1 (readDigit s) := by
   have get:fetch Images.verifyImage s=some (.base (.LW .x28 .x10 0)) := by unfold fetch;rw [pc];rfl
   apply Steps.step get _ (Steps.refl _)
@@ -19,8 +19,8 @@ theorem read_steps (s : MachineState) (pc:s.pc=0x1d78) (ok:accessValid (s.getReg
   exact congrArg (fun a : Word => some ((s.setReg .x28 ((s.getWord32 a).signExtend 64)).setPC (s.pc+4))) (BitVec.add_zero _)
 
 def nodePin := pin (pin SymState.init .x2 sp) .x16 0xffe878
-shrincs_block node := symRunAux {} (Images.verifyCode.drop 863) 0x1d7c 13 nodePin
-shrincs_block setHead := symRunAux {} (Images.verifyCode.drop 876) 0x1db0 5 SymState.init
+shrincs_block node := symRunAux {} (Images.verifyCode.drop 861) 0x1d74 13 nodePin
+shrincs_block setHead := symRunAux {} (Images.verifyCode.drop 874) 0x1da8 5 SymState.init
 def nodeOffset (j : Nat) := W (24*j)
 def digitAfter (s:MachineState) := readDigit (address.res.toState s)
 
@@ -30,11 +30,11 @@ theorem addr (s : MachineState) (j : Fin 22) (reg:s.getReg .x14=W j.val) (buf:s.
   rw [reg,buf]
   exact (by decide +kernel : ∀ j:Fin 22,0xffea88#64+(W j.val<<<2#64)=VerifyWotsBodies.slot j.val) j
 
-theorem digit (s : MachineState) (j : Fin 22) (v : Fin 71) (pc:s.pc=0x1d70) (reg:s.getReg .x14=W j.val)
+theorem digit (s : MachineState) (j : Fin 22) (v : Fin 71) (pc:s.pc=0x1d68) (reg:s.getReg .x14=W j.val)
     (buf:s.getReg .x20=0xffea88) (mem:VerifyDecodeReadback.read32 s.mem (VerifyWotsBodies.slot j.val)=(W v.val).truncate 32) :
     Steps Images.verifyImage s 3 3 (digitAfter s) ∧ (digitAfter s).getReg .x28=W v.val ∧
     (digitAfter s).mem=s.mem ∧ (∀ r:Reg, r∉[Reg.x10,.x28] → (digitAfter s).getReg r=s.getReg r) := by
-  have addressRun:=block_steps address (codeAt_drop Images.verifyImage 0x1d70 860 rfl (by decide)) trivial (init_entry s pc)
+  have addressRun:=block_steps address (codeAt_drop Images.verifyImage 0x1d68 858 rfl (by decide)) trivial (init_entry s pc)
   have a:=addr s j reg buf
   have ok : accessValid (VerifyWotsBodies.slot j.val) 4=true := VerifyWotsBodies.validSlot ⟨j.val,by omega⟩
   refine ⟨addressRun.trans (read_steps _ rfl (a ▸ ok)),?_,rfl,?_⟩
@@ -46,9 +46,9 @@ theorem digit (s : MachineState) (j : Fin 22) (v : Fin 71) (pc:s.pc=0x1d70) (reg
 
 theorem node_steps (s : MachineState) (j:Fin 22) (base: Fin 180)
     (baseR:s.getReg .x19=VerifyWirePayload.slot base) (jr:s.getReg .x14=W j.val)
-    (stack:s.getReg .x2=sp) (zeros:s.getReg .x16=0xffe878) (pc:s.pc=0x1d7c) :
+    (stack:s.getReg .x2=sp) (zeros:s.getReg .x16=0xffe878) (pc:s.pc=0x1d74) :
     Steps Images.verifyImage s 13 13 (node.res.toState s) := by
-  apply block_steps node (codeAt_drop Images.verifyImage 0x1d7c 863 rfl (by decide)) _ (pin_entry (pin_entry (init_entry s pc) stack) zeros)
+  apply block_steps node (codeAt_drop Images.verifyImage 0x1d74 861 rfl (by decide)) _ (pin_entry (pin_entry (init_entry s pc) stack) zeros)
   simp only [Result.obligs,node.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,baseR,jr]
   clear s baseR jr stack zeros pc
   revert j base;decide +kernel
@@ -71,8 +71,8 @@ theorem source (s : MachineState) (a : Fin 180) (j:Fin 22) (jr:s.getReg .x14=W j
   rwa [val,ptr]
 
 theorem afterNode_pc (s : MachineState) : (node.res.toState s).pc =
-    (if s.getReg .x28=0 then 0x1d58 else 0x1db0) := by
-  have eq:node.res.pc = E.ite .eq (.reg .x28) (.c 0) (.c 0x1d58) (.c 0x1db0) := rfl
+    (if s.getReg .x28=0 then 0x1d50 else 0x1da8) := by
+  have eq:node.res.pc = E.ite .eq (.reg .x28) (.c 0) (.c 0x1d50) (.c 0x1da8) := rfl
   change node.res.pc.eval s=_
   rw [eq];simp [E.eval,CmpOp.eval]
 

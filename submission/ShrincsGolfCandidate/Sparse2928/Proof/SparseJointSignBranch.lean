@@ -101,7 +101,8 @@ noncomputable def freshFlag (d:SparseAdvance.State)(m:Message)(row:SparseAdvance
 
 private theorem drive_fresh (d:SparseAdvance.State)(m:Message)(free:d.signed m=none):
     (JointForward.drive (.inr m)).run (d,false)=
-      (fun row=>(row,SparseAdvance.install d m row,freshFlag d m row)) <$> SparseAdvance.draw:=by
+      (fun raw=>(SparseAdvance.effective d m raw,SparseAdvance.install d m (SparseAdvance.effective d m raw),
+        freshFlag d m (SparseAdvance.effective d m raw))) <$> SparseAdvance.draw:=by
   simp only [JointForward.drive,StateT.run,SparseAdvance.programmed,SparseAdvance.signFrom,free,
     bind_map_left,Functor.map_map,Bool.false_or,←map_eq_pure_bind]
   rfl
@@ -138,8 +139,9 @@ theorem exec_sign_repeat {α : Type}(t:Tables E)(s:Running)(m:Message)
 theorem exec_sign_fresh {α : Type}(t:Tables E)(s:Running)(m:Message)
     (k:Option Wire.Signature→OracleComp Play α)(d:SparseAdvance.State)(room:¬LIFETIME≤s.log.length)
     (free:d.signed m=none):
-    exec t (Play.query (.inr m) >>= k) s d=SparseAdvance.draw >>= fun row=>
-      afterRead t s m k row (SparseAdvance.install d m row) (freshFlag d m row) :=by
+    exec t (Play.query (.inr m) >>= k) s d=SparseAdvance.draw >>= fun raw=>
+      afterRead t s m k (SparseAdvance.effective d m raw) (SparseAdvance.install d m (SparseAdvance.effective d m raw))
+        (freshFlag d m (SparseAdvance.effective d m raw)) :=by
   rw [exec_sign_row t s m k d room,drive_fresh d m free,bind_map_left]
 end ShrincsGolfCandidate.Sparse2928.JointCoupling
 #print axioms ShrincsGolfCandidate.Sparse2928.JointCoupling.charged_length_fixed

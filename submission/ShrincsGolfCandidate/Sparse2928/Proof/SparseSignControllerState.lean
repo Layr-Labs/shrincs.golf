@@ -26,9 +26,9 @@ structure Static (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat):Prop whe
   secretHi:s.getMem 24=(Frames.seed sk).2
   nonce(i:Fin 2):s.getMem (W (0xffe168+8*i.val))=r.extractLsb' (64*i.val) 64
   digest:s.getWord32 0xfff258=BitVec.ofNat 32 f
-  ra:s.getMem (SignPrep.address 0)=0x2e84
+  ra:s.getMem (SignPrep.address 0)=0x2df8
   out:s.getMem (SignPrep.address 1)=80
-  finalRa:s.getMem 0xfffde8=0x1014
+  finalRa:s.getMem 0xfffde8=0x1010
   data:SignDecodeData.Present s
 
 structure Partial (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (acc:Acc) (length:Nat):Prop where
@@ -39,7 +39,7 @@ structure Partial (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (acc:Ac
   ctrs(j:Fin 4):s.getWord32 (SignWotsCall.addr j)=BitVec.ofNat 32 (acc.counters j)
 
 structure Header (s:MachineState) (pos:Position) (l:Fin 4):Prop where
-  pc:s.pc=0x29d4
+  pc:s.pc=0x295c
   sp:s.getReg .x2=0xffdee0
   layer:s.getReg .x21=W l.val
   cursor:s.getReg .x24=W (SignTreeEntry.cursor l)

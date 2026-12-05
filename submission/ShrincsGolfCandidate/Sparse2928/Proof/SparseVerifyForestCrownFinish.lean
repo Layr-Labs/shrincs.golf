@@ -42,13 +42,13 @@ theorem preservesRecord {caller s t} (r:Record caller s) (keep:∀a:Word,keepMem
   exact (keep _ mem).trans (r.saved k n off)
 
 theorem finish (h : Hash) (caller s : MachineState) (cur : Node129) (i : Fin 64) (addr : Word)
-    (sib : Fin 6 → Node129) (n : Nat) (pc : s.pc=0x1b84) (stack : s.getReg .x2=sp)
+    (sib : Fin 6 → Node129) (n : Nat) (pc : s.pc=0x1b80) (stack : s.getReg .x2=sp)
     (out : s.getReg .x19=result) (rd:s.getReg .x18=reader) (sig:s.getMem (sp+8)=signature)
     (lo:s.getMem result=cur.1) (hi:s.getMem (result+8)=cur.2.1) (bit:s.getMem (result+16)=topBit64 cur.2.2)
-    (d:Data s i addr sib) (rec:Record caller s) (ret:caller.getReg .x1=0x2128) :
+    (d:Data s i addr sib) (rec:Record caller s) (ret:caller.getReg .x1=0x2110) :
     let node:=evalWithAnswerFn h (parents i addr sib cur (List.finRange 6))
     ∃ t k c,Trace Images.verifyImage (fun _=>h) n s k c 6 6 t ∧ k≤292 ∧ c≤1066 ∧
-      t.pc=0x2128 ∧ t.getReg .x2=callerSP ∧ t.getMem result=node.1 ∧ t.getMem (result+8)=node.2.1 ∧
+      t.pc=0x2110 ∧ t.getReg .x2=callerSP ∧ t.getMem result=node.1 ∧ t.getMem (result+8)=node.2.1 ∧
       t.getMem (result+16)=0 ∧ (∀ k n,savedOffset k=some n→t.getReg k=caller.getReg k) ∧
       (∀ a:Word,keepMem a→(a.toNat<result.toNat ∨ result.toNat+24≤a.toNat)→t.getMem a=s.getMem a) := by
   intro node

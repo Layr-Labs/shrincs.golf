@@ -28,7 +28,7 @@ theorem step (ans:Tape) (off:Nat) (s:MachineState) (row:Fin 11) (l:Fin 4) (j:Fin
     ∃ t,Trace Images.signImage ans (off+j.val) s 37 166 1 1 t ∧ Cursor t row l (j.val+1) addr ∧
       atNode t j.val (parents ans off row l addr old j.val) ∧
       (∀ r,kept r→t.getReg r=s.getReg r) ∧ ∀ a,area a→disjoint a j.val→t.getMem a=s.getMem a:=by
-  have pc: s.pc=0x1e8c:=state.pc.trans (if_neg (Nat.ne_of_lt hj))
+  have pc: s.pc=0x1e74:=state.pc.trans (if_neg (Nat.ne_of_lt hj))
   obtain ⟨u,f,p⟩:=SignGuardPair.run ans (off+j.val) s j row l addr _ _
     ⟨pc,state.stack,state.args,state.ptr,state.tag,state.owner,left,right⟩
   let n:Fin 9:=⟨half l,by have:=half_le l;omega⟩

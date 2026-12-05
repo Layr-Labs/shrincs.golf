@@ -107,7 +107,7 @@ theorem prior_or_fresh_logged (l:LowerWords) (u:UpperWords) (base:Hash) (sk:Secr
     have oldSelect:selected h sk old=some (p'.forest.toNat,t'):=by unfold selected;rw [←nonce];exact hit
     have ctr:i.val=p'.forest.toNat:=congrArg Prod.fst (Option.some.inj ((choice.trans ft).symm.trans oldSelect))
     have digest:msgQuery m p=_root_.Sparse2928.digestQ i.val p'.nonce old:=by
-      rw [←addr,nonce,sal];unfold digestQuery wireDigest;rw [pack_loNode]
+      rw [←addr,nonce,sal];unfold digestQuery wireDigest;rfl
     obtain ⟨rfl,rfl⟩:=replay_from_facts h sk m old s sig p p' parsed dp t i.val ctr.le digest signed actual rows lower
     exact issued _ r entry _ signed
   · right

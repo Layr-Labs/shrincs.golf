@@ -9,7 +9,7 @@ abbrev sp := SignLeafGather.sp
 abbrev src := SignLeafGather.src
 abbrev dst : Nat := 0xffdc98
 def init := pin (pin SymState.init .x2 sp) .x22 0xffdc98
-shrincs_block send := pathRun {} Images.signImage 0 16 0x1c58 init
+shrincs_block send := pathRun {} Images.signImage 0 16 0x1c40 init
 
 def mask (tip : Node129) : Option Node129 → Word
   | none=>topBit64 tip.2.2
@@ -18,7 +18,7 @@ def childLo : Option Node129 → Word | none=>0 | some c=>c.1
 def childHi : Option Node129 → Word | none=>0 | some c=>c.2.1
 
 structure Input (s : MachineState) (l i : Nat) (addr : Word) (tip : Node129) (child : Option Node129) : Prop where
-  pc : s.pc=0x1c58
+  pc : s.pc=0x1c40
   stack : s.getReg .x2=sp
   buf : s.getReg .x22=0xffdc98
   raw : s.getMem 0xffaa60 + s.getReg .x26=VerifyForestPairs.raw 4 l i 0
@@ -34,7 +34,7 @@ structure Input (s : MachineState) (l i : Nat) (addr : Word) (tip : Node129) (ch
 def held (r:Reg) := !([Reg.x5,.x10,.x11,.x12,.x13,.x26].contains r)
 def keeps (ad : Word) := (ad.toNat < src ∨ src+16≤ad.toNat) ∧ (ad.toNat < dst ∨ dst+32≤ad.toNat)
 structure Out (s t : MachineState) (a : BitVec 256) : Prop where
-  pc : t.pc=0x1c94
+  pc : t.pc=0x1c7c
   lo : t.getMem 0xffdc98=a.extractLsb' 0 64
   hi : t.getMem 0xffdca0=a.extractLsb' 64 64
   next : t.getMem 0xffdca8=a.extractLsb' 128 64

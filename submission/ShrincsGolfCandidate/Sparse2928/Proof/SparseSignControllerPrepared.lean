@@ -7,7 +7,7 @@ local instance (a:Word):Decidable (SignPrep.beyond a):=by unfold SignPrep.beyond
 local instance (a:Word):Decidable (SignPacket.outside a):=by unfold SignPacket.outside;infer_instance
 theorem prepared_carry (sk : SecretKey) (m : Message) :
     ∃ k c t,Steps Images.signImage (loaded sk m) k c t ∧ k≤18650 ∧ c≤18650 ∧ SignSalt.Pre t sk m ∧
-      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2e84 ∧ t.getMem (SignPrep.address 1)=80 ∧
+      t.getReg .x18=0 ∧ t.getMem (SignPrep.address 0)=0x2df8 ∧ t.getMem (SignPrep.address 1)=80 ∧
       (∀ i : Fin 4,t.getMem (W (8*i.val))=sk.extractLsb' (64*i.val) 64) ∧ SignController.PreparedCarry t := by
   obtain ⟨s,p0,h,w,ret,savedOut,finalRa⟩:=start_ra sk m
   obtain ⟨k1,c1,v,p1,kb,cb,pc,held,ptr,fr⟩:=SignPrep.clear_ptr s h

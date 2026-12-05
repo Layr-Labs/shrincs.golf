@@ -12,7 +12,7 @@ def output (ans:Tape) (index:Nat) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree lo
   root ans (index+count+1) p l leaf tree initial (htH l)
 
 structure Done (s t:MachineState) (x:Node129):Prop where
-  pc:t.pc=0x21cc
+  pc:t.pc=0x21ac
   stack:t.getReg .x2=0xffea70
   lo:t.getMem 0xffeae8=x.1
   hi:t.getMem 0xffeaf0=x.2.1
@@ -24,10 +24,10 @@ structure Done (s t:MachineState) (x:Node129):Prop where
 
 theorem run (ans:Tape) (index:Nat) (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree lo hi:Word)
     (small:leaf<1024) (inputs:VerifyUpperRound.Inputs s p l leaf tree lo hi)
-    (pc:s.pc=0x1d70) (jr:s.getReg .x14=0)
+    (pc:s.pc=0x1d68) (jr:s.getReg .x14=0)
     (out:s.getReg .x8=0xffeae8) (leafR:s.getReg .x18=W leaf) (hdr:s.getReg .x13=W (65536*leaf))
     (layer:s.getReg .x21=W (4096*l.val)) (height:s.getReg .x22=W (htH l))
-    (ret:s.getMem (sp+1144)=0x21cc) (reads:Siblings s p l):
+    (ret:s.getMem (sp+1144)=0x21ac) (reads:Siblings s p l):
     let nq:=calls l lo hi (htL l)
     ∃ k c t,Trace Images.verifyImage ans index s k c (nq+(6+htH l)) (nq+(1+htH l)) t ∧
       k≤28*htL l+17*nq+342+40*htH l ∧ c≤28*htL l+146*nq+1122+169*htH l ∧

@@ -4,7 +4,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3 Rv RvC
 open SignWireCopy (W written)
 set_option maxRecDepth 14000
 set_option maxHeartbeats 650000
-def pcAt (n len : Nat) : Word := if n=len then 0x2f1c else 0x2f0c
+def pcAt (n len : Nat) : Word := if n=len then 0x2e84 else 0x2e74
 def held (r : Reg) : Bool := match r with | .x13 | .x14 => false | _=>true
 structure Cursor (s : MachineState) (dst len k : Nat) : Prop where
   pc : s.pc=pcAt k len
@@ -21,10 +21,10 @@ theorem one (s : MachineState) (dst len i : Nat) (small:i<len) (bound:dst+len≤
   have ptr:u.getReg .x13=W (dst+i):=cur.ptr
   have h1:=SignClear.storeStep u rfl (by rw [ptr];exact byte_valid (by omega))
   let v:=SignClear.stored u
-  have path:=block_steps SignClear.rest (codeAt_drop Images.signImage 0x2f14 1989 rfl (by decide)) trivial (init_entry v rfl)
+  have path:=block_steps SignClear.rest (codeAt_drop Images.signImage 0x2e7c 1951 rfl (by decide)) trivial (init_entry v rfl)
   let t:=SignClear.rest.res.toState v
   refine ⟨t,(h0.trans h1).trans path,⟨?_,?_,cur.stop,cur.zero⟩,?_,?_⟩
-  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2f0c : Word) else 0x2f1c)=_
+  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2e74 : Word) else 0x2e84)=_
     have plus (n : Nat):W n+1=W (n+1):=(BitVec.ofNat_add n 1).symm
     rw [cur.ptr,cur.stop,plus,show dst+i+1=dst+(i+1) by omega]
     by_cases h:i+1=len
@@ -62,7 +62,7 @@ theorem clears (s : MachineState) (dst total : Nat) (dstLim : dst+total≤2^24)
       rw [if_congr (show written a dst n ↔ written a dst (n+1) by unfold written;omega) rfl rfl]
 
 theorem full (s : MachineState) (dst total : Nat) (dstLim:dst+total≤2^24) (cur : Cursor s dst total 0) :
-    ∃ t,Steps Images.signImage s (total*4) (total*4) t ∧ t.pc=0x2f1c ∧ Cleared s t dst total := by
+    ∃ t,Steps Images.signImage s (total*4) (total*4) t ∧ t.pc=0x2e84 ∧ Cleared s t dst total := by
   obtain ⟨t,p,c,f⟩:=clears s dst total dstLim cur total (by omega)
   exact ⟨t,p,c.pc.trans (if_pos rfl),f⟩
 end ShrincsGolfCandidate.Sparse2928.SignWireZero

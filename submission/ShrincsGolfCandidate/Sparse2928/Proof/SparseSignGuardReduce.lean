@@ -54,7 +54,7 @@ private theorem together {s t u:MachineState} {x y:Openings} (a:Slots s t x) (b:
 def away (a:Word):Prop:=∀ i:Fin 180,nonlane a i
 structure Complete (s t:MachineState) (row:Fin 11) (edge:Fin 16) (digits:Fin 4→Fin 12)
     (addr own chosen:Word) (res:RowResult):Prop where
-  pc:t.pc=0x1978
+  pc:t.pc=0x1968
   cfg:Common t row edge digits addr own chosen
   root:SignGuardParents.atNode t 0 (res.plane 0)
   openings:Slots s t res.values

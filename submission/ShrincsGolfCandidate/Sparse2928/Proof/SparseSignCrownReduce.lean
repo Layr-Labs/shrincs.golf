@@ -44,7 +44,7 @@ theorem run (ans:Tape) (atCall:Nat) (s:MachineState) (i:Fin 64) (addr:Word) (old
     have lf:l.val=n:=rfl
     let c:=state.common
     have within:∀(i:Fin 64)(l:Fin 6),sibling i l<count l.val:=by decide +kernel
-    have pc:u.pc=0x1f60:=state.pc.trans (if_neg (by omega))
+    have pc:u.pc=0x1f48:=state.pc.trans (if_neg (by omega))
     obtain ⟨v,p,a,regs,saved⟩:=SignCrownAuth.run u i l _ ⟨pc,c.reader,c.owner,state.lev,c.matrix,c.nodes,available _ (within i l)⟩
     have authRegs(r)(hr:SignCrownLevel.keep r=true):v.getReg r=u.getReg r:=regs _ (by cases r <;> first | rfl | cases (show false=true from hr))
     have vb:=frame c authRegs (fun a h=>saved.mem a (untouchedReader a h l))

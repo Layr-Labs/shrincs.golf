@@ -65,8 +65,8 @@ theorem State.pass {s t slot l i j a n m addr x val} (h:State s slot l i j a n m
     (p.regs _).trans h.slotReg,(p.regs _).trans h.todo,(p.regs _).trans h.watch⟩
 
 theorem beforeGate (s:MachineState) (slot:Fin 180) (l i j step n mark:Nat) (addr:Word) (x:Node129)
-    (h:State s slot l i j step n mark addr x) (pc:s.pc=0x24cc) (hm:mark<72) (hs:step<72) :
-    ∃ t k,Steps Images.signImage s k k t ∧ k≤4 ∧ t.pc=0x24dc ∧ Passage s t slot (selection mark step x) := by
+    (h:State s slot l i j step n mark addr x) (pc:s.pc=0x24ac) (hm:mark<72) (hs:step<72) :
+    ∃ t k,Steps Images.signImage s k k t ∧ k≤4 ∧ t.pc=0x24bc ∧ Passage s t slot (selection mark step x) := by
   have clk:=clock_zero (⟨mark,hm⟩:Fin 72) (⟨step,hs⟩:Fin 72)
   by_cases yes:mark=step+1
   · obtain ⟨t,tr,stop,regs,mem⟩:=capture s slot x pc h.slotReg (h.watch.trans (clk.mpr yes)) h.low h.high h.top

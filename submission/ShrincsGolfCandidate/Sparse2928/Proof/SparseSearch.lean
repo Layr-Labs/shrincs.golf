@@ -16,7 +16,7 @@ structure Search (k : Option (Fin 4)) where
   domain : ∀ i, grindDomain k (query i)
 
 def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none where
-  query i := digestQ i ((h (saltQ (sk.extractLsb' 0 128) msg)).extractLsb' 0 128) msg
+  query i := digestQ i (nonceOf (h (saltQ (sk.extractLsb' 0 128) msg))) msg
   bounded _ := by change 0<6; decide
   injective := digest_inj _ _
   domain _ := digest_domain _ _ _

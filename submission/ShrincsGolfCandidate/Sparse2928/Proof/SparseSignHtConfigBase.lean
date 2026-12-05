@@ -8,7 +8,7 @@ set_option maxRecDepth 18000
 set_option maxHeartbeats 1500000
 structure Initialized (s t:MachineState) (sk:SecretKey) (l:Fin 4) (tg:Fin 1024) (tree:Word) (ds:Fin (htL l)→Fin 71):Prop where
   cfg:SignHtLeafRound.Config t sk l tg tree ds
-  pc:t.pc=0x2334
+  pc:t.pc=0x231c
   ctr:t.getReg .x9=W (htL l)
   index:t.getReg .x18=0
   merkle:SignHtLevels.Saved t l tg

@@ -30,7 +30,7 @@ theorem signed_witness (h : Hash) (sk : SecretKey) (m : Message) (p : Wire.Decod
     (out : run h (signDecoded sk m)=some p) :
     ∃ (r : BitVec 128) (c : Nat) (t : SampleTape.Fields) (a : Acc), p=decoded r c a ∧
       c<2^25 ∧ SampleTape.decode (h (_root_.Sparse2928.digestQ c r m))=some t ∧ Prefix h sk t 4 (by decide) a := by
-  let r:=(h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+  let r:=_root_.Sparse2928.nonceOf (h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
   let q:=fun c=>_root_.Sparse2928.digestQ c r m
   let trial:=run h (search q SampleTape.decode (_root_.Sparse2928.trialCount none) 0)
   simp only [run,signDecoded,evalWithAnswerFn_bind,eval_queryH] at out

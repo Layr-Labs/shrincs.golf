@@ -36,7 +36,7 @@ private theorem high_id (w : Word) : high w = w := by
   all_goals first | rfl | (congr 1 <;> omega)
 
 structure Registers (s t : MachineState) : Prop where
-  pc : t.pc = 0x11c0
+  pc : t.pc = 0x11bc
   stack : t.getReg .x2 = 0xffde70
   d0 : t.getMem 0xffde78=s.getMem 0xffdf78
   d1 : t.getMem 0xffde80=s.getMem 0xffdf80

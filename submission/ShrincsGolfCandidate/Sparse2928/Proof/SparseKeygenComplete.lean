@@ -81,7 +81,20 @@ theorem bounded (sk : SecretKey) : Spec.AllQueriesBounded (Images.submission.run
   apply path.boundedOn
   rw [execute_halt fuel halt svc];rfl
 
+/-- Key generation neither reads nor writes the signature buffer: the same facts hold for the
+    submission with the transmitted signature size. -/
+theorem publicSummary (h : Hash) (sk : SecretKey) :
+    let p:=Images.publicSubmission.run .keygen sk
+    (evalWithAnswerFn h p).output=some (evalWithAnswerFn h (PublicKeygen.keygen sk)) ∧
+    (evalWithAnswerFn h p).compressions=365311 ∧ Spec.hashCalls h p=364031 ∧
+    (evalWithAnswerFn h p).cycles≤66200001 := summary h sk
+
+theorem publicBounded (sk : SecretKey) :
+    Spec.AllQueriesBounded (Images.publicSubmission.run .keygen sk) := bounded sk
+
 end ShrincsGolfCandidate.Sparse2928.KeygenComplete
 #print axioms ShrincsGolfCandidate.Sparse2928.KeygenComplete.trace
 #print axioms ShrincsGolfCandidate.Sparse2928.KeygenComplete.summary
 #print axioms ShrincsGolfCandidate.Sparse2928.KeygenComplete.bounded
+#print axioms ShrincsGolfCandidate.Sparse2928.KeygenComplete.publicSummary
+#print axioms ShrincsGolfCandidate.Sparse2928.KeygenComplete.publicBounded

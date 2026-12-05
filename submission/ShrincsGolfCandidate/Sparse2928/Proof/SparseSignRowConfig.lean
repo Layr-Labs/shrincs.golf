@@ -16,7 +16,7 @@ def config(r:Fin 11):SymState:=
     (slot 24) 0xffdffc) (slot 32) 0xffdfd0) (slot 40) 0xffdfa4
 
 structure Seed(s:MachineState)(r:Fin 11):Prop where
-  pc:s.pc=0x1850
+  pc:s.pc=0x1840
   stack:s.getReg .x2=sp
   row:s.getReg .x10=W r.val
   layer:s.getReg .x15=cursor r
@@ -26,23 +26,23 @@ structure Seed(s:MachineState)(r:Fin 11):Prop where
   edgeBase:s.getMem (slot 32)=0xffdfd0
   ownerBase:s.getMem (slot 40)=0xffdfa4
 
-theorem enter(s:MachineState)(r:Fin 11)(h:Seed s r):(config r).toState s 0x1850=s:=
+theorem enter(s:MachineState)(r:Fin 11)(h:Seed s r):(config r).toState s 0x1840=s:=
   pinWord_entry (pinWord_entry (pinWord_entry (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.pc)
     h.stack) h.row) h.layer) h.header) h.sig) h.digitBase) h.edgeBase) h.ownerBase
 
-shrincs_block c0 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 0)
-shrincs_block c1 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 1)
-shrincs_block c2 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 2)
-shrincs_block c3 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 3)
-shrincs_block c4 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 4)
-shrincs_block c5 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 5)
-shrincs_block c6 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 6)
-shrincs_block c7 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 7)
-shrincs_block c8 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 8)
-shrincs_block c9 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 9)
-shrincs_block c10 := pathRun {} Images.signImage 0x19b4 77 0x1850 (config 10)
+shrincs_block c0 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 0)
+shrincs_block c1 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 1)
+shrincs_block c2 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 2)
+shrincs_block c3 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 3)
+shrincs_block c4 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 4)
+shrincs_block c5 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 5)
+shrincs_block c6 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 6)
+shrincs_block c7 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 7)
+shrincs_block c8 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 8)
+shrincs_block c9 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 9)
+shrincs_block c10 := pathRun {} Images.signImage 0x19a4 77 0x1840 (config 10)
 def prog:Fin 11→Result:=![c0.res,c1.res,c2.res,c3.res,c4.res,c5.res,c6.res,c7.res,c8.res,c9.res,c10.res]
-theorem checked(r:Fin 11):pathRun {} Images.signImage 0x19b4 77 0x1850 (config r)=some (prog r):=by
+theorem checked(r:Fin 11):pathRun {} Images.signImage 0x19a4 77 0x1840 (config r)=some (prog r):=by
   fin_cases r
   · exact c0
   · exact c1
@@ -60,7 +60,7 @@ def outside(a:Word):=a.toNat<0xffa9d8 ∨ 0xffaae8<a.toNat
 def retained(r:Reg):Bool:=r∈[Reg.x1,.x2,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
 
 structure Output(s t:MachineState)(r:Fin 11):Prop where
-  pc:t.pc=0x19b4
+  pc:t.pc=0x19a4
   inputCount:t.getReg .x8=W (inputs r)
   firstOwner:t.getReg .x18=0
   capture:t.getReg .x20=W (0xffe178+24*(baseSlot r.val+depth r.val))

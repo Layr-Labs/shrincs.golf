@@ -5,19 +5,19 @@ open SignWotsDigitStep
 set_option maxRecDepth 14000
 set_option maxHeartbeats 500000
 
-def ready := pin (pin SymState.init .x1 0x2a4c) .x2 SignWotsBlocks.sp
-shrincs_block reject := pathRun {} Images.signImage 0x2a4c 10 0x15ec ready
-shrincs_block finish := pathRun {} Images.signImage 0x2a4c 10 0x1698 ready
+def ready := pin (pin SymState.init .x1 0x29d0) .x2 SignWotsBlocks.sp
+shrincs_block reject := pathRun {} Images.signImage 0x29d0 10 0x15e8 ready
+shrincs_block finish := pathRun {} Images.signImage 0x29d0 10 0x1694 ready
 
 /-- The callee-saved and global register set used by the compiled four-layer loop. -/
 def Saved (s t : MachineState) : Prop :=
   ∀ r:Reg, r∈[Reg.x3,.x4,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27] →
     t.getReg r=s.getReg r
 
-theorem reject_run (s : MachineState) (pc:s.pc=0x15ec) (ra:s.getReg .x1=0x2a4c)
+theorem reject_run (s : MachineState) (pc:s.pc=0x15e8) (ra:s.getReg .x1=0x29d0)
     (sp:s.getReg .x2=SignWotsBlocks.sp) :
     let t:=reject.res.toState s
-    Steps Images.signImage s 7 7 t ∧ t.pc=0x2a4c ∧ t.getReg .x2=SignWotsBlocks.caller ∧
+    Steps Images.signImage s 7 7 t ∧ t.pc=0x29d0 ∧ t.getReg .x2=SignWotsBlocks.caller ∧
       t.getReg .x10=0 ∧ t.mem=s.mem ∧ Saved s t := by
   intro t
   refine ⟨path_steps reject trivial (pin_entry (pin_entry (init_entry s pc) ra) sp),rfl,rfl,?_,rfl,?_⟩
@@ -38,12 +38,12 @@ private theorem nonzero (a : Word) : a.ult 1 = decide (a=0) := by
   simp only [decide_eq_true_eq,Nat.lt_one_iff]
   exact ⟨fun h => BitVec.eq_of_toNat_eq h,fun h => h ▸ rfl⟩
 
-theorem high_run (s : MachineState) (pc:s.pc=0x1698) (ra:s.getReg .x1=0x2a4c)
+theorem high_run (s : MachineState) (pc:s.pc=0x1694) (ra:s.getReg .x1=0x29d0)
     (sp:s.getReg .x2=SignWotsBlocks.sp) (rem sum goal : Nat)
     (z:s.getReg .x17=W rem) (ss:s.getReg .x11=W sum) (g:s.getReg .x14=W goal)
     (hr:rem<2^64) (hs:sum<2^64) (hg:goal<2^64) :
     let t:=finish.res.toState s
-    Steps Images.signImage s 7 7 t ∧ t.pc=0x2a4c ∧ t.getReg .x2=SignWotsBlocks.caller ∧
+    Steps Images.signImage s 7 7 t ∧ t.pc=0x29d0 ∧ t.getReg .x2=SignWotsBlocks.caller ∧
       t.getReg .x10=(if rem=0 ∧ sum=goal then 1 else 0) ∧ t.mem=s.mem ∧ Saved s t := by
   intro t
   refine ⟨path_steps finish trivial (pin_entry (pin_entry (init_entry s pc) ra) sp),rfl,rfl,?_,rfl,?_⟩

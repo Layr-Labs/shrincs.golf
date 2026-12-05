@@ -3,15 +3,15 @@ namespace ShrincsGolfCandidate.Sparse2928.VerifyForestOuter
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests VerifyForestBlocks VerifyForestPairs
 set_option maxRecDepth 20000
 set_option maxHeartbeats 600000
-shrincs_block back := symRunAux {} (Images.verifyCode.drop 773) 0x1c14 7 pinned
+shrincs_block back := symRunAux {} (Images.verifyCode.drop 772) 0x1c10 7 pinned
 
 def beforeHash (s : MachineState) := (code .outer).toState s
 def round (s : MachineState) (j : Fin 6) (odd : Bool) (reply : BitVec 256) :=
   back.res.toState (writeHash (beforeHash (picked j s odd)) reply)
 
-theorem back_steps (s : MachineState) (pc:s.pc=0x1c14) (st:s.getReg .x2=sp) :
+theorem back_steps (s : MachineState) (pc:s.pc=0x1c10) (st:s.getReg .x2=sp) :
     Steps Images.verifyImage s 7 7 (back.res.toState s) :=
-  block_steps back (codeAt_drop Images.verifyImage 0x1c14 773 rfl (by decide)) trivial (pin_entry (init_entry s pc) st)
+  block_steps back (codeAt_drop Images.verifyImage 0x1c10 772 rfl (by decide)) trivial (pin_entry (init_entry s pc) st)
 
 structure Stable (s : MachineState) : Prop where
   stride : s.getReg .x6=0x10000000
@@ -44,7 +44,7 @@ theorem raised (s : MachineState) (j : Fin 6) (odd : Bool) (reply : BitVec 256) 
   exact ⟨lo,hi,rfl⟩
 
 theorem resumed_pc (s : MachineState) :
-    (back.res.toState s).pc= if CmpOp.eq.eval (s.getReg .x14+24) (s.getReg .x16) then 0x1c68 else 0x1c30 := rfl
+    (back.res.toState s).pc= if CmpOp.eq.eval (s.getReg .x14+24) (s.getReg .x16) then 0x1c64 else 0x1c2c := rfl
 
 theorem nextRegs (s : MachineState) (j : Fin 6) (o : Bool) (a : BitVec 256) :
     let v:=writeHash (beforeHash (picked j s o)) a
@@ -56,7 +56,7 @@ theorem nextRegs (s : MachineState) (j : Fin 6) (o : Bool) (a : BitVec 256) :
     t.getReg .x17=s.getReg .x17+s.getReg .x6 := by
   cases o <;> fin_cases j <;> exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
-def nextPc (j : Fin 6) : Word := if j.val+1=6 then 0x1c68 else 0x1c30
+def nextPc (j : Fin 6) : Word := if j.val+1=6 then 0x1c64 else 0x1c2c
 theorem afterPc (s : MachineState) (j : Fin 6) (o : Bool) (a : BitVec 256) (h:Stable s) :
     (round s j o a).pc=nextPc j := by
   obtain ⟨p,b,_⟩:=nextRegs s j o a

@@ -12,11 +12,11 @@ structure Header (s : MachineState) (p : Fin 5) : Prop where
   ctr : s.getReg .x18=0xfff258
   sp : s.getReg .x2=stack
 def setupState := pin SymState.init .x18 0xfff258
-shrincs_block head0 := pathRun {} Images.signImage 0x2cb8 3 0x2cac setupState
-shrincs_block head1 := pathRun {} Images.signImage 0x2d08 3 0x2cfc setupState
-shrincs_block head2 := pathRun {} Images.signImage 0x2d58 3 0x2d4c setupState
-shrincs_block head3 := pathRun {} Images.signImage 0x2da8 3 0x2d9c setupState
-shrincs_block head4 := pathRun {} Images.signImage 0x2df8 3 0x2dec setupState
+shrincs_block head0 := pathRun {} Images.signImage 0x2c30 3 0x2c24 setupState
+shrincs_block head1 := pathRun {} Images.signImage 0x2c80 3 0x2c74 setupState
+shrincs_block head2 := pathRun {} Images.signImage 0x2cd0 3 0x2cc4 setupState
+shrincs_block head3 := pathRun {} Images.signImage 0x2d20 3 0x2d14 setupState
+shrincs_block head4 := pathRun {} Images.signImage 0x2d70 3 0x2d64 setupState
 
 theorem start (s : MachineState) (w : Wire.Signature) (p : Fin 5) (head : Header s p) (raw : Raw s w) :
     ∃ t,Steps Images.signImage s 3 3 t ∧ Cursor t p 0 ∧ t.getReg .x11=(counter w p).zeroExtend 64 ∧
@@ -57,7 +57,7 @@ theorem complete (s : MachineState) (w : Wire.Signature) (p : Fin 5) (head:Heade
     (fr.regs .x2 (by decide)).trans sp,fun a out=>(fr.frame a out).trans (congrFun mem a)⟩
 
 structure End (s t : MachineState) : Prop where
-  pc : t.pc=0x2e3c
+  pc : t.pc=0x2db4
   sp : t.getReg .x2=stack
   frame : ∀ a,outside a→t.getMem a=s.getMem a
 

@@ -13,7 +13,7 @@ def narrow (ans:Tape) (index:Nat) (l:Fin 4) (leaf:Nat) (tree:Word) (ends:Fin (ht
   Frames.asWide (loNode (ans index (Frames.leafRequest l.val leaf tree ends)))
 
 structure Done (s t:MachineState) (x:Node129):Prop where
-  pc:t.pc=0x21cc
+  pc:t.pc=0x21ac
   stack:t.getReg .x2=0xffea70
   lo:t.getMem 0xffeae8=x.1
   hi:t.getMem 0xffeaf0=x.2.1
@@ -26,7 +26,7 @@ structure Done (s t:MachineState) (x:Node129):Prop where
 theorem run (ans:Tape) (index:Nat) (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (leaf:Nat) (tree:Word)
     (ends:Fin (htL l)→Node129) (small:leaf<1024) (h:VerifyUpperLeafQuery.Ready s l.val leaf (htL l) tree ends)
     (out:s.getReg .x8=0xffeae8) (ix:s.getReg .x18=W leaf) (base:s.getReg .x19=nodeBase l)
-    (height:s.getReg .x22=W (htH l)) (ret:s.getMem (sp+1144)=0x21cc) (reads:Siblings s p l):
+    (height:s.getReg .x22=W (htH l)) (ret:s.getMem (sp+1144)=0x21ac) (reads:Siblings s p l):
     ∃ k c t,Trace Images.verifyImage ans index s k c (6+htH l) (1+htH l) t ∧
       k≤342+40*htH l ∧ c≤1122+169*htH l ∧
       Done s t (root ans (index+1) p l leaf tree (narrow ans index l leaf tree ends) (htH l)) := by

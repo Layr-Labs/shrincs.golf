@@ -81,13 +81,13 @@ private theorem frame_guard0 (s : MachineState) (sp : s.getReg .x2=0xffde70) :
     cases r <;> first | rfl | exact sp.symm | exact False.elim (h (by decide))
   · rfl
 
-theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
+theorem gate (s : MachineState) (pc : s.pc=0x11bc) (sp : s.getReg .x2=0xffde70)
     (table : TableReady s) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤34 ∧ c≤34 ∧ Frame s t ∧
       (if value (s.getMem 0xffde78) (s.getMem 0xffde80) (s.getMem 0xffde88) (s.getReg .x17) < DigestGate.limit
-       then t.pc=0x11fc else t.pc=0x1420 ∧ t.getReg .x10=0) := by
+       then t.pc=0x11f8 else t.pc=0x141c ∧ t.getReg .x10=0) := by
   have gate3T := gate3_steps s pc sp
-  have branch3 : (gate3.res.toState s).pc=if (s.getReg .x17).toNat<cap3.toNat then 0x11fc else 0x11c4 := by
+  have branch3 : (gate3.res.toState s).pc=if (s.getReg .x17).toNat<cap3.toNat then 0x11f8 else 0x11c0 := by
     change (if (s.getReg .x17).ult (s.getReg .x6) then _ else _) = _
     rw [table.c3,BitVec.ult_eq_decide]
     simp [E.eval]
@@ -103,7 +103,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
   · have path := branch3.trans (if_neg less3)
     have after := gate3T.trans (setup_steps s path)
     have cmp := after.trans (greater3_steps s rfl)
-    have test : (greater3.res.toState s).pc=if cap3.toNat<(s.getReg .x17).toNat then 0x1420 else 0x11e4 := by
+    have test : (greater3.res.toState s).pc=if cap3.toNat<(s.getReg .x17).toNat then 0x141c else 0x11e0 := by
       change (if (s.getReg .x6).ult (s.getReg .x17) then _ else _) = _
       rw [table.c3,BitVec.ult_eq_decide]
       simp [E.eval]
@@ -118,7 +118,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
       exact ⟨dest,rfl⟩
     · have dest := test.trans (if_neg big3)
       have load2T := cmp.trans (load2_steps s dest)
-      have branch2 : (load2.res.toState s).pc=if (s.getMem 0xffde88).toNat<cap2.toNat then 0x11fc else 0x11dc := by
+      have branch2 : (load2.res.toState s).pc=if (s.getMem 0xffde88).toNat<cap2.toNat then 0x11f8 else 0x11d8 := by
         change (if !((s.getMem 0xffde88).ult (s.getMem 0xfffe08)) then _ else _) = _
         rw [table.c2,BitVec.ult_eq_decide]
         simp only [Bool.not_eq_true',decide_eq_false_iff_not,ite_not,E.eval] <;> rfl
@@ -134,7 +134,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
       · have path := branch2.trans (if_neg less2)
         have after := load2T.trans (guard2_steps s path)
         have cmp := after.trans (greater2_steps s rfl)
-        have test : (greater2.res.toState s).pc=if cap2.toNat<(s.getMem 0xffde88).toNat then 0x1420 else 0x11e4 := by
+        have test : (greater2.res.toState s).pc=if cap2.toNat<(s.getMem 0xffde88).toNat then 0x141c else 0x11e0 := by
           change (if (s.getMem 0xfffe08).ult (s.getMem 0xffde88) then _ else _) = _
           rw [table.c2,BitVec.ult_eq_decide]
           simp [E.eval]
@@ -149,7 +149,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
           exact ⟨dest,rfl⟩
         · have dest := test.trans (if_neg big2)
           have load1T := cmp.trans (load1_steps s dest)
-          have branch1 : (load1.res.toState s).pc=if (s.getMem 0xffde80).toNat<cap1.toNat then 0x11fc else 0x11dc := by
+          have branch1 : (load1.res.toState s).pc=if (s.getMem 0xffde80).toNat<cap1.toNat then 0x11f8 else 0x11d8 := by
             change (if !((s.getMem 0xffde80).ult (s.getMem 0xfffe00)) then _ else _) = _
             rw [table.c1,BitVec.ult_eq_decide]
             simp only [Bool.not_eq_true',decide_eq_false_iff_not,ite_not,E.eval] <;> rfl
@@ -165,7 +165,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
           · have path := branch1.trans (if_neg less1)
             have after := load1T.trans (guard1_steps s path)
             have cmp := after.trans (greater1_steps s rfl)
-            have test : (greater1.res.toState s).pc=if cap1.toNat<(s.getMem 0xffde80).toNat then 0x1420 else 0x11e4 := by
+            have test : (greater1.res.toState s).pc=if cap1.toNat<(s.getMem 0xffde80).toNat then 0x141c else 0x11e0 := by
               change (if (s.getMem 0xfffe00).ult (s.getMem 0xffde80) then _ else _) = _
               rw [table.c1,BitVec.ult_eq_decide]
               simp [E.eval]
@@ -180,7 +180,7 @@ theorem gate (s : MachineState) (pc : s.pc=0x11c0) (sp : s.getReg .x2=0xffde70)
               exact ⟨dest,rfl⟩
             · have dest := test.trans (if_neg big1)
               have load0T := cmp.trans (load0_steps s dest)
-              have branch0 : (load0.res.toState s).pc=if (s.getMem 0xffde78).toNat<cap0.toNat then 0x11fc else 0x11dc := by
+              have branch0 : (load0.res.toState s).pc=if (s.getMem 0xffde78).toNat<cap0.toNat then 0x11f8 else 0x11d8 := by
                 change (if !((s.getMem 0xffde78).ult (s.getMem 0xfffdf8)) then _ else _) = _
                 rw [table.c0,BitVec.ult_eq_decide]
                 simp only [Bool.not_eq_true',decide_eq_false_iff_not,ite_not,E.eval] <;> rfl

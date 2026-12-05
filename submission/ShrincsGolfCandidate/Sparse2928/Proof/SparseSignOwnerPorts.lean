@@ -7,8 +7,8 @@ local instance (a:Word):Decidable (safe a):=by unfold safe;infer_instance
 local instance (a:Word):Decidable (lasting a):=by unfold lasting safe;infer_instance
 open private pEdge pOwner pDigit from ShrincsGolfCandidate.Sparse2928.Proof.SparseSignOwnerConfig
 theorem start (s u:MachineState) (sk:SecretKey) (co:DigestGate.Coordinates) (r:Fin 11) (who:Fin 256) (src:PublicSign.Table)
-    (base:Base s sk co r src) (rel:Frame s u) (pc:u.pc=0x19b4) (ix:u.getReg .x18=W who.val) (rd:u.getReg .x23=0xffdf98):
-    ∃ v,Steps Images.signImage u 1568 1568 v ∧ SignOwnerBegin.Out u v r who (W co.1.val) (BitVec.ofNat 32 (VerifyDecodeRouteLow.owner co r)):=by
+    (base:Base s sk co r src) (rel:Frame s u) (pc:u.pc=0x19a4) (ix:u.getReg .x18=W who.val) (rd:u.getReg .x23=0xffdf98):
+    ∃ v,Steps Images.signImage u 1567 1567 v ∧ SignOwnerBegin.Out u v r who (W co.1.val) (BitVec.ofNat 32 (VerifyDecodeRouteLow.owner co r)):=by
   obtain ⟨_,cfg⟩:=base.config
   have ow:s.getWord32 (SignOwnerBegin.ownerPtr r)=BitVec.ofNat 32 (VerifyDecodeRouteLow.owner co r):=by
     have p:=base.fields.owners r

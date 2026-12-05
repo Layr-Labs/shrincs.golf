@@ -12,7 +12,7 @@ def flags (i : Fin 180) : SymState :=
     .x8 0xfff270) .x10 (W (writtenBit i.val))) .x11 (W i.val)) .x12 (W i.val))
     .x13 (W (0xffe188+24*i.val))) .x15 ((BitVec.ofNat 32 (i.val+2^32-90)).signExtend 64))
     .x16 59) .x17 54) .x6 90) .x7 120) .x28 152
-def block (i : Fin 180) := pathRun {} Images.signImage 0x2bcc 36 0x2c64 (flags i)
+def block (i : Fin 180) := pathRun {} Images.signImage 0x2b44 36 0x2bdc (flags i)
 
 def source (i : Fin 180) : E := .ld (.c (W (0xffe188+24*i.val)))
 def change (i : Fin 180) : SymMem := if (Wire.lane i).isSome then
@@ -33,7 +33,7 @@ theorem sameMem_eq {a b : SymMem} (h:sameMem a b=true) : a=b := by
       exact congrArg₂ List.cons (Prod.ext (Addr.beq_eq h.1.1) (E.beq_eq h.1.2)) (ih h.2)
 
 def preserved : List Reg := [.x0,.x1,.x2,.x3,.x4,.x5,.x6,.x7,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27,.x28]
-def expected (i : Fin 180) (r : Result) := E.beq r.pc (.c 0x2bcc) && sameMem r.st.mem (change i) &&
+def expected (i : Fin 180) (r : Result) := E.beq r.pc (.c 0x2b44) && sameMem r.st.mem (change i) &&
     r.st.obl.isEmpty && decide (r.steps≤34 ∧ r.cycles≤34) &&
     E.beq (r.st.regs.get .x10) (.c (W (writtenBit (i.val+1)))) &&
     preserved.all (fun q => E.beq (r.st.regs.get q) ((flags i).regs.get q))
@@ -93,9 +93,9 @@ theorem checked (i : Fin 180) : passes i=true := by
 
 
 structure Input (s : MachineState) (i : Fin 180) : Prop where
-  pc : s.pc=0x2c64
+  pc : s.pc=0x2bdc
   regs (r : Reg) : ((flags i).regs.get r).eval s=s.getReg r
-private theorem entry (s : MachineState) (i : Fin 180) (h : Input s i) : (flags i).toState s 0x2c64=s := by
+private theorem entry (s : MachineState) (i : Fin 180) (h : Input s i) : (flags i).toState s 0x2bdc=s := by
   apply pin_entry (r:=.x28) ?_ (h.regs .x28).symm
   apply pin_entry (r:=.x7) ?_ (h.regs .x7).symm
   apply pin_entry (r:=.x6) ?_ (h.regs .x6).symm
@@ -111,7 +111,7 @@ private theorem entry (s : MachineState) (i : Fin 180) (h : Input s i) : (flags 
 def memory (s : MachineState) (i : Fin 180) :=
   if (Wire.lane i).isSome then SignWireBit.ram s.mem (writtenBit i.val) ((source i).eval s) else s.mem
 structure Output (s t : MachineState) (i : Fin 180) : Prop where
-  pc : t.pc=0x2bcc
+  pc : t.pc=0x2b44
   cursor : t.getReg .x10=W (writtenBit (i.val+1))
   regs (r : Reg) (hr:r∈preserved) : t.getReg r=s.getReg r
   mem : t.mem=memory s i

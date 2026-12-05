@@ -10,7 +10,7 @@ theorem resume (s:MachineState) (p:Wire.Decoded) (pk:PublicKey) (pos:Fin (2^36))
     let t:=again.res.toState s
     Steps Images.verifyImage s 7 7 t ∧
     if le:l.val+1<4 then State t p pk pos ⟨l.val+1,le⟩ x
-    else t.pc=0x21e8 ∧ Public t p pk ∧ t.getMem 0xffeae8=x.1 ∧ t.getMem 0xffeaf0=x.2.1:=by
+    else t.pc=0x21c8 ∧ Public t p pk ∧ t.getMem 0xffeae8=x.1 ∧ t.getMem 0xffeaf0=x.2.1:=by
   intro t
   obtain ⟨steps,pc,ly,idx,co,tab,no,re,off,on,mem,stk,pkR⟩:=advance s pos l h.pc h.regs
   have same (a:Word):t.getMem a=s.getMem a:=congrFun mem a

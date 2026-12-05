@@ -32,14 +32,14 @@ theorem touched {s t l n} (m:t.mem=updated s l (W n)) :
     simp only [beq_iff_eq,if_neg ne]
 
 def checkState (l:Fin 4) := pin (pin SymState.init .x25 1) .x27 (W (htCtrBits l))
-shrincs_block check0 := symRunAux {} (Images.signCode.drop 1689) 0x2a64 2 (checkState 0)
-shrincs_block check1 := symRunAux {} (Images.signCode.drop 1689) 0x2a64 2 (checkState 1)
-shrincs_block check2 := symRunAux {} (Images.signCode.drop 1689) 0x2a64 2 (checkState 2)
-shrincs_block check3 := symRunAux {} (Images.signCode.drop 1689) 0x2a64 2 (checkState 3)
+shrincs_block check0 := symRunAux {} (Images.signCode.drop 1658) 0x29e8 2 (checkState 0)
+shrincs_block check1 := symRunAux {} (Images.signCode.drop 1658) 0x29e8 2 (checkState 1)
+shrincs_block check2 := symRunAux {} (Images.signCode.drop 1658) 0x29e8 2 (checkState 2)
+shrincs_block check3 := symRunAux {} (Images.signCode.drop 1658) 0x29e8 2 (checkState 3)
 
-theorem check (s:MachineState) (l:Fin 4) (n:Nat) (pc:s.pc=0x2a64) (one:s.getReg .x25=1)
+theorem check (s:MachineState) (l:Fin 4) (n:Nat) (pc:s.pc=0x29e8) (one:s.getReg .x25=1)
     (bits:s.getReg .x27=W (htCtrBits l)) (rr:s.getReg .x14=W n) (small:n≤cap l) :
-    ∃ t,Steps Images.signImage s 2 2 t ∧ t.pc=(if n=cap l then 0x2af0 else 0x2a6c) ∧
+    ∃ t,Steps Images.signImage s 2 2 t ∧ t.pc=(if n=cap l then 0x2a70 else 0x29f0) ∧
       t.getReg .x14=W n ∧ t.getReg .x2=s.getReg .x2 ∧ SignWotsExit.Saved s t ∧ t.mem=s.mem := by
   have lim:=caps l
   have wiff : W n = W (cap l) ↔ n=cap l := by
@@ -48,30 +48,30 @@ theorem check (s:MachineState) (l:Fin 4) (n:Nat) (pc:s.pc=0x2a64) (one:s.getReg 
       simpa only [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega :n<2^64),Nat.mod_eq_of_lt (by omega : cap l<2^64)] using h
     · intro e;rw [e]
   fin_cases l
-  · refine ⟨_,block_steps check0 (codeAt_drop Images.signImage 0x2a64 1689 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
-    · change (if s.getReg .x14==W (cap (0:Fin 4)) then (0x2af0:Word) else 0x2a6c)=(if n=cap (0:Fin 4) then 0x2af0 else 0x2a6c)
+  · refine ⟨_,block_steps check0 (codeAt_drop Images.signImage 0x29e8 1658 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
+    · change (if s.getReg .x14==W (cap (0:Fin 4)) then (0x2a70:Word) else 0x29f0)=(if n=cap (0:Fin 4) then 0x2a70 else 0x29f0)
       change (W n=W (cap (0:Fin 4)) ↔ n=cap (0:Fin 4)) at wiff
       rw [rr];simp only [beq_iff_eq,wiff]
     · intro r hr;cases r <;> first | rfl | exact one.symm | exact bits.symm | exact False.elim (absurd hr (by decide))
-  · refine ⟨_,block_steps check1 (codeAt_drop Images.signImage 0x2a64 1689 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
-    · change (if s.getReg .x14==W (cap (1:Fin 4)) then (0x2af0:Word) else 0x2a6c)=(if n=cap (1:Fin 4) then 0x2af0 else 0x2a6c)
+  · refine ⟨_,block_steps check1 (codeAt_drop Images.signImage 0x29e8 1658 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
+    · change (if s.getReg .x14==W (cap (1:Fin 4)) then (0x2a70:Word) else 0x29f0)=(if n=cap (1:Fin 4) then 0x2a70 else 0x29f0)
       change (W n=W (cap (1:Fin 4)) ↔ n=cap (1:Fin 4)) at wiff
       rw [rr];simp only [beq_iff_eq,wiff]
     · intro r hr;cases r <;> first | rfl | exact one.symm | exact bits.symm | exact False.elim (absurd hr (by decide))
-  · refine ⟨_,block_steps check2 (codeAt_drop Images.signImage 0x2a64 1689 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
-    · change (if s.getReg .x14==W (cap (2:Fin 4)) then (0x2af0:Word) else 0x2a6c)=(if n=cap (2:Fin 4) then 0x2af0 else 0x2a6c)
+  · refine ⟨_,block_steps check2 (codeAt_drop Images.signImage 0x29e8 1658 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
+    · change (if s.getReg .x14==W (cap (2:Fin 4)) then (0x2a70:Word) else 0x29f0)=(if n=cap (2:Fin 4) then 0x2a70 else 0x29f0)
       change (W n=W (cap (2:Fin 4)) ↔ n=cap (2:Fin 4)) at wiff
       rw [rr];simp only [beq_iff_eq,wiff]
     · intro r hr;cases r <;> first | rfl | exact one.symm | exact bits.symm | exact False.elim (absurd hr (by decide))
-  · refine ⟨_,block_steps check3 (codeAt_drop Images.signImage 0x2a64 1689 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
-    · change (if s.getReg .x14==W (cap (3:Fin 4)) then (0x2af0:Word) else 0x2a6c)=(if n=cap (3:Fin 4) then 0x2af0 else 0x2a6c)
+  · refine ⟨_,block_steps check3 (codeAt_drop Images.signImage 0x29e8 1658 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) one) bits),?_,rr,rfl,?_,rfl⟩
+    · change (if s.getReg .x14==W (cap (3:Fin 4)) then (0x2a70:Word) else 0x29f0)=(if n=cap (3:Fin 4) then 0x2a70 else 0x29f0)
       change (W n=W (cap (3:Fin 4)) ↔ n=cap (3:Fin 4)) at wiff
       rw [rr];simp only [beq_iff_eq,wiff]
     · intro r hr;cases r <;> first | rfl | exact one.symm | exact bits.symm | exact False.elim (absurd hr (by decide))
 
-shrincs_block failed := pathRun {} Images.signImage 0x2af8 3 0x2af0 SymState.init
-theorem halt (s : MachineState) (pc:s.pc=0x2af0) :
-    ∃ t,Steps Images.signImage s 2 2 t ∧ t.pc=0x2af8 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1 ∧
+shrincs_block failed := pathRun {} Images.signImage 0x2a78 3 0x2a70 SymState.init
+theorem halt (s : MachineState) (pc:s.pc=0x2a70) :
+    ∃ t,Steps Images.signImage s 2 2 t ∧ t.pc=0x2a78 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1 ∧
       t.getReg .x2=s.getReg .x2 ∧ SignWotsExit.Saved s t ∧ t.mem=s.mem := by
   refine ⟨_,path_steps failed (s:=s) trivial (init_entry s pc),rfl,rfl,rfl,rfl,?_,rfl⟩
   intro r hr;cases r <;> first | rfl | exact False.elim (absurd hr (by decide))

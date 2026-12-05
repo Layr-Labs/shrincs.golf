@@ -135,11 +135,11 @@ theorem eager_reply (sk : SecretKey) (l : LowerWords) (u : UpperWords) (normal :
       · omega
       · have :=private_tag sk m;omega
     exact (signedHash_outside dh sk st q un).trans (if_neg un)
-  have one:=signed_at l u raw normal agree sk old seen valid sync (row.1.extractLsb' 0 128) (rowResult row) bad
+  have one:=signed_at l u raw normal agree sk old seen valid sync (_root_.Sparse2928.nonceOf row.1) (rowResult row) bad
   let history:=newHistories p sk old (rowResult row)
   let snapshot:=stored g (asPast history.1) history.2
   change (simulateQ (fixedMonitor g normal) (reply old seen row)).run (seen,bad)=
-    pure ((signedBody p sk (row.1.extractLsb' 0 128) (rowResult row),history,snapshot),snapshot,bad) at one
+    pure ((signedBody p sk (_root_.Sparse2928.nonceOf row.1) (rowResult row),history,snapshot),snapshot,bad) at one
   rw [←comp] at one
   dsimp only [hs,out]
   rw [←same]

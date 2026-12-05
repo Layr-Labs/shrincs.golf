@@ -4,9 +4,9 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3 Rv RvC
 set_option maxHeartbeats 600000
 set_option maxRecDepth 14000
 
-shrincs_block adv := symRunAux {} (Images.verifyCode.drop 1339) 0x24ec 6 SymState.init
+shrincs_block adv := symRunAux {} (Images.verifyCode.drop 1329) 0x24c4 6 SymState.init
 
-def which (n : Nat) : Word := if n=180 then 0x2558 else 0x2504
+def which (n : Nat) : Word := if n=180 then 0x2530 else 0x24dc
 def negIndex (n : Nat) : Word := (BitVec.ofNat 32 (n+2^32-90)).signExtend 64
 def readPtr (n : Nat) : Word := BitVec.ofNat 64 (111+16*n)
 def writePtr (n : Nat) : Word := BitVec.ofNat 64 (0xffecd8+24*n)
@@ -28,13 +28,13 @@ structure Next (s t : MachineState) (i : Fin 180) : Prop where
   regs (r : Reg) (k : keep r) : t.getReg r=s.getReg r
   mem (a : Word) : t.getMem a=s.getMem a
 
-theorem run (s : MachineState) (i : Fin 180) (h : Indices s i.val) (pc : s.pc=0x24ec) :
+theorem run (s : MachineState) (i : Fin 180) (h : Indices s i.val) (pc : s.pc=0x24c4) :
     Steps Images.verifyImage s adv.res.steps adv.res.cycles (adv.res.toState s) ∧ Next s (adv.res.toState s) i := by
-  have access := codeAt_drop Images.verifyImage 0x24ec 1339 rfl (by decide)
+  have access := codeAt_drop Images.verifyImage 0x24c4 1329 rfl (by decide)
   have path := (symRunAux_sound {} Images.verifyImage s _ _ _ _ _ adv access (by simp [adv.res])).1
   rw [init_entry s pc] at path
   refine ⟨path,?_,⟨?_,?_,?_,?_,?_,h.limit⟩,?_,fun _=>rfl⟩
-  · change (if (s.getReg .x12+1 == s.getReg .x6) then (0x2558 : Word) else 0x2504)=_
+  · change (if (s.getReg .x12+1 == s.getReg .x6) then (0x2530 : Word) else 0x24dc)=_
     rw [h.i0,h.limit];clear path h pc s;revert i;decide +kernel
   · change s.getReg .x12+1=_;rw [h.i0];clear path h pc s;revert i;decide +kernel
   · change s.getReg .x13+1=_;rw [h.i1];clear path h pc s;revert i;decide +kernel

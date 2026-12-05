@@ -8,8 +8,8 @@ abbrev W := BitVec.ofNat 64
 abbrev sp := SignLeafGather.sp
 def idx (owner leaf : Nat) := (16*owner+leaf)%256
 def lane (j k : Nat) := W (0xffc498+24*j+8*k)
-shrincs_block location := pathRun {} Images.signImage 0x1bec 14 0x1bb4 (pin SymState.init .x2 sp)
-shrincs_block copy := pathRun {} Images.signImage 0x1c0c 8 0x1bec (pin SymState.init .x2 sp)
+shrincs_block location := pathRun {} Images.signImage 0x1bd4 14 0x1b9c (pin SymState.init .x2 sp)
+shrincs_block copy := pathRun {} Images.signImage 0x1bf4 8 0x1bd4 (pin SymState.init .x2 sp)
 def held (r:Reg) := !([Reg.x10,.x11,.x12,.x13,.x14,.x15].contains r)
 def stored (a:Word) := a.toNat<0xffaae8 ∨ 0xffab18≤a.toNat
 
@@ -29,7 +29,7 @@ theorem formula (owner i : Nat) :
   unfold lane idx;rw [show 0xffc498=(W 0xffc498:Word) from rfl,←BitVec.ofNat_add]
   exact congrArg W (by omega)
 structure Input (s:MachineState) (owner i:Nat) (tip child:Node129) : Prop where
-  pc:s.pc=0x1bb4
+  pc:s.pc=0x1b9c
   stack:s.getReg .x2=sp
   index:s.getReg .x23=W i
   shift:s.getMem 0xffaa88=W (16*owner)
@@ -38,7 +38,7 @@ structure Input (s:MachineState) (owner i:Nat) (tip child:Node129) : Prop where
   bit:s.getReg .x12=topBit64 tip.2.2
   old (q:Fin 3):s.getMem (lane (idx owner i) q.val)=SignGuardPair.which child q
 structure Output (s t:MachineState) (x y:Node129) : Prop where
-  pc:t.pc=0x1c0c
+  pc:t.pc=0x1bf4
   zero0:t.getReg .x13=0
   zero1:t.getReg .x14=0
   x0:t.getMem 0xffaae8=x.1

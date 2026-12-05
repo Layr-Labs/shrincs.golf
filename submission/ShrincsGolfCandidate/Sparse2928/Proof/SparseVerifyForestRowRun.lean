@@ -13,7 +13,7 @@ theorem run (ans:Tape) (n:Nat) (s:MachineState) (co:DigestGate.Coordinates) (p:W
     (start:RowStart s l child) (d:Source s co p) (aux:VerifyForestCarry.Aux s) :
     let y:=rowOn ans n co p l child
     ∃ t k c, Trace Images.verifyImage ans n s k c 41 41 t ∧ k≤1180 ∧ c≤6988 ∧ Stored t y ∧ VerifyForestCarry.Aux t ∧
-      (∀a:Word,external a→t.getMem a=s.getMem a) ∧ (if l.val=0 then t.pc=0x1b84 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader
+      (∀a:Word,external a→t.getMem a=s.getMem a) ∧ (if l.val=0 then t.pc=0x1b80 ∧ t.getReg .x2=sp ∧ t.getReg .x19=result ∧ t.getReg .x18=reader
        else RowStart t (previous l) (some y)) := by
   intro y
   let di:=(terminalDigit co l).val

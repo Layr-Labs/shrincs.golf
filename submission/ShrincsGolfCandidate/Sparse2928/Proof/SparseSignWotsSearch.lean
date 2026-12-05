@@ -14,11 +14,11 @@ def scan (a:Tape) (l:Fin 4) (lf:BitVec 12) (tree:Word) (root:Node129) (i n:Nat) 
               (next.1,next.2+1)
 
 def Post (t:MachineState) (l:Fin 4) : Option (Nat × (Fin (htL l)→Nat)) → Prop
-  | none => t.pc=0x2af8 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1
-  | some (n,ds) => t.pc=0x2a6c ∧ t.getReg .x14=W n ∧ ctr t l n ∧ slots t l ds
+  | none => t.pc=0x2a78 ∧ t.getReg .x5=1 ∧ t.getReg .x10=1
+  | some (n,ds) => t.pc=0x29f0 ∧ t.getReg .x14=W n ∧ ctr t l n ∧ slots t l ds
 
 theorem driver (answer:Tape) (l:Fin 4) (lf:BitVec 12) (tree:Word) (root:Node129)
-    (fuel i n:Nat) (s:MachineState) (count:n+fuel=cap l) (pos:0<fuel) (pc:s.pc=0x2a18)
+    (fuel i n:Nat) (s:MachineState) (count:n+fuel=cap l) (pos:0<fuel) (pc:s.pc=0x29a0)
     (rg:Registers s l lf tree) (src:Source s root) (data:SignDecodeData.Present s)
     (atN:s.getReg .x14=W n) (cnt:ctr s l n) :
     let result:=scan answer l lf tree root i n fuel

@@ -3,6 +3,12 @@ import ShrincsGolfCandidate.V3.Requests
 import ShrincsGolfCandidate.V3.Spec
 import Mathlib.Data.Fintype.Fin
 
+namespace ShrincsGolfCandidate.V3.Requests
+/-- The public per-message salt keeps the first 112 bits of the independent PRF response. -/
+def saltNode (ans : BitVec 256) : Node :=
+  ((loNode ans).1, ((loNode ans).2 <<< (16 : Nat)) >>> (16 : Nat))
+end ShrincsGolfCandidate.V3.Requests
+
 namespace Sparse2928
 open ShrincsGolf ShrincsGolfCandidate.V3 Requests
 set_option maxRecDepth 4096
@@ -76,6 +82,10 @@ def mword (m : BitVec 256) (i : Nat) := m.extractLsb' (64*i) 64
 def saltQ (prf : BitVec 128) (m : Message) : Query :=
   qBlock1 2 (prf.extractLsb' 0 64) (prf.extractLsb' 64 64)
     (mword m 0) (mword m 1) (mword m 2) (mword m 3) 0
+
+/-- The nonce of a signature: the first 112 bits of the private salt reply. The two bytes above
+    them are zero in the internal 16-byte field and are not transmitted. -/
+def nonceOf (seed : BitVec 256) : BitVec 128 := Spec.packNode16 (saltNode seed)
 
 def digestQ (i : Nat) (r : BitVec 128) (m : Message) : Query :=
   qBlock1 (BitVec.ofNat 64 (3+2^32*(i%2^25))) (r.extractLsb' 0 64) (r.extractLsb' 64 64)

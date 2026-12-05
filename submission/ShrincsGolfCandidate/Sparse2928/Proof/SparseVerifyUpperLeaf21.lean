@@ -7,7 +7,7 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 45000
 
 def start:=pin (pin (pin (pin (pin SymState.init .x10 0) .x11 0) .x14 0xffe600) .x12 0xffe870) .x23 21
-shrincs_block loop := pathRun {} Images.verifyImage 0x1e4c 231 0x1e20 start
+shrincs_block loop := pathRun {} Images.verifyImage 0x1e44 231 0x1e18 start
 def slot (n k : Nat) : Word := BitVec.ofNat 64 (0xffe5f8+24*n+8*k)
 def dest (n k : Nat) : Word := BitVec.ofNat 64 (0xffe868+16*n+8*k)
 def acc (s : MachineState) : Nat→Word
@@ -32,7 +32,7 @@ def held : Reg→Bool
   | _=>true
 
 structure Output (s t : MachineState) (ends : Fin 21→Node129) : Prop where
-  pc : t.pc=0x1e4c
+  pc : t.pc=0x1e44
   mask : t.getReg .x10=wotsTopMask ends
   low (i : Fin 21) : t.getMem (dest i.val 0)=(ends i).1
   high (i : Fin 21) : t.getMem (dest i.val 1)=(ends i).2.1
@@ -46,7 +46,7 @@ private theorem copied1 (s : MachineState) (i : Fin 21) :
     (loop.res.toState s).getMem (dest i.val 1)=s.getMem (slot i.val 1) := by
   fin_cases i <;> rfl
 
-theorem run (s : MachineState) (ends : Fin 21→Node129) (pc : s.pc=0x1e20) (mask : s.getReg .x10=0)
+theorem run (s : MachineState) (ends : Fin 21→Node129) (pc : s.pc=0x1e18) (mask : s.getReg .x10=0)
     (ix : s.getReg .x11=0) (src : s.getReg .x14=0xffe600) (dst : s.getReg .x12=0xffe870)
     (count : s.getReg .x23=21) (lo : ∀ i : Fin 21,s.getMem (slot i.val 0)=(ends i).1)
     (hi : ∀ i : Fin 21,s.getMem (slot i.val 1)=(ends i).2.1)

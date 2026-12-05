@@ -70,7 +70,7 @@ def decoded (r : BitVec 128) (f : Nat) (acc : Acc) : Wire.Decoded :=
 
 noncomputable def signDecoded (sk : SecretKey) (m : Message) : M (Option Wire.Decoded) := do
   let seed ← V3.Spec.queryH (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)
-  let r := seed.extractLsb' 0 128
+  let r := _root_.Sparse2928.nonceOf seed
   let some (counter,t) ← search (fun i=>_root_.Sparse2928.digestQ i r m) SampleTape.decode
       (_root_.Sparse2928.trialCount none) 0 | return none
   let (bottom,proof) ← forestSign sk t

@@ -6,7 +6,7 @@ set_option maxHeartbeats 900000
 theorem start_ra (sk : SecretKey) (msg : Message) :
     let s:=loaded sk msg
     ∃ t,Steps Images.signImage s launch.res.steps launch.res.cycles t ∧ SignPrep.In t ∧ SignPacket.Words t sk msg ∧
-      t.getReg .x1=0x2e84 ∧ t.getReg .x8=80 ∧ t.getMem 0xfffde8=0x1014 := by
+      t.getReg .x1=0x2df8 ∧ t.getReg .x8=80 ∧ t.getMem 0xfffde8=0x1010 := by
   intro s
   let t:=launch.res.toState s
   have path:=path_steps (s:=s) launch trivial (pin_entry (init_entry s (initialState_pc _ _ _)) rfl)

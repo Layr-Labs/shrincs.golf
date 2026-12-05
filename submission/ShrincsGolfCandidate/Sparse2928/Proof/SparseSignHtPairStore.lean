@@ -5,12 +5,12 @@ open SignHtPairHash
 set_option maxHeartbeats 650000
 set_option maxRecDepth 15000
 
-shrincs_block loadResult := pathRun {} Images.signImage 0x271c 2 0x2714 (pin SymState.init .x24 0xffdc98)
-shrincs_block write := symRunAux {} (Images.signCode.drop 1479) 0x271c 7 SymState.init
+shrincs_block loadResult := pathRun {} Images.signImage 0x26fc 2 0x26f4 (pin SymState.init .x24 0xffdc98)
+shrincs_block write := symRunAux {} (Images.signCode.drop 1471) 0x26fc 7 SymState.init
 def kept : Reg→Bool
   | .x8 | .x9 | .x10 | .x11 | .x18 => false
   | _=> true
-def next (n k : Nat) : Word := if n=k then 0x2738 else 0x26b0
+def next (n k : Nat) : Word := if n=k then 0x2718 else 0x2690
 private def addr (k : Word) : Addr := ⟨some (.reg .x9),k⟩
 private theorem locations (i : Fin 512) (k : Fin 3) :
     target i.val+(BitVec.ofNat 64 (8*k.val)-16)=lane i.val k.val := by revert i k;decide +kernel
@@ -22,7 +22,7 @@ private theorem adv_dst (i : Fin 512) : target i.val+24=target (i.val+1) := by r
 private theorem adv_tag (layer:Fin 4) (i : Fin 512) (l : Fin 10) : tag layer.val i.val l.val+65536=tag layer.val (i.val+1) l.val := by
   unfold tag;rw [show (65536:Word)=BitVec.ofNat 64 65536 from rfl,←BitVec.ofNat_add];congr 1;omega
 private theorem go (i : Fin 512) (n : Fin 513) :
-    (if !(source (i.val+1)==source n.val) then (0x26b0:Word) else 0x2738)=next (i.val+1) n.val := by
+    (if !(source (i.val+1)==source n.val) then (0x2690:Word) else 0x2718)=next (i.val+1) n.val := by
   unfold next;by_cases h:i.val+1=n.val
   · simp [h]
   · have ne : source (i.val+1)≠source n.val := by
@@ -31,7 +31,7 @@ private theorem go (i : Fin 512) (n : Fin 513) :
     simp [h,ne]
 
 structure Input (s : MachineState) (i n l layer : Nat) (root : Node) : Prop where
-  pc : s.pc=0x2714
+  pc : s.pc=0x26f4
   buf : s.getReg .x24=0xffdc98
   src : s.getReg .x8=source i
   dst : s.getReg .x9=target i
@@ -64,12 +64,12 @@ theorem run (s : MachineState) (j : Fin 512) (n : Fin 513) (l : Fin 10) (layer :
   have dto : u.getReg .x9=target j.val:=h.dst
   have val : write.res.obligs u := by
     simp only [Result.obligs,write.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,dto];exact valid j
-  have path:=block_steps write (codeAt_drop Images.signImage 0x271c 1479 rfl (by decide)) val (init_entry u (by rfl))
+  have path:=block_steps write (codeAt_drop Images.signImage 0x26fc 1471 rfl (by decide)) val (init_entry u (by rfl))
   let t:=write.res.toState u
   have at' (k : Fin 3) : (addr (BitVec.ofNat 64 (8*k.val)-16)).eval u=lane j.val k.val :=
     (congrArg (fun x : Word=>x+(BitVec.ofNat 64 (8*k.val)-16)) dto).trans (locations j k)
   refine ⟨t,once.trans path,?_,?_,?_,?_,?_,?_,?_⟩
-  · change (if !(s.getReg .x8+48==s.getReg .x31) then (0x26b0:Word) else 0x2738)=_
+  · change (if !(s.getReg .x8+48==s.getReg .x31) then (0x2690:Word) else 0x2718)=_
     rw [h.src,adv_src,h.stop];exact go j n
   · change s.getReg .x8+48=_;rw [h.src,adv_src]
   · change s.getReg .x9+24=_;rw [h.dst,adv_dst]

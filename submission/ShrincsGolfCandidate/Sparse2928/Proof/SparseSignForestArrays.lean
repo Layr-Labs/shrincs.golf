@@ -21,24 +21,24 @@ structure Ready(s:MachineState):Prop where
   reader:s.getReg .x23=0xffdf98
 
 def pinned:=pin (pin (pin (pin (pin SymState.init .x2 0xffdee0) .x10 0xffe0d8) .x12 16) .x13 0xffdf98) .x14 0xffe168
-shrincs_block setup:=pathRun {} Images.signImage 0x2f0c 50 0x16b8 pinned
-shrincs_block firstEnd:=pathRun {} Images.signImage 0x175c 7 0x2f1c (pin (pin (pin SymState.init .x1 0x1744) .x2 sp) .x8 0xffc498)
-shrincs_block secondStart:=pathRun {} Images.signImage 0x2f0c 10 0x1770 (pin SymState.init .x2 sp)
-shrincs_block secondEnd:=pathRun {} Images.signImage 0x179c 5 0x2f1c (pin (pin (pin SymState.init .x1 0x178c) .x2 sp) .x8 0xffac98)
+shrincs_block setup:=pathRun {} Images.signImage 0x2e74 50 0x16b4 pinned
+shrincs_block firstEnd:=pathRun {} Images.signImage 0x1754 7 0x2e84 (pin (pin (pin SymState.init .x1 0x173c) .x2 sp) .x8 0xffc498)
+shrincs_block secondStart:=pathRun {} Images.signImage 0x2e74 9 0x1768 (pin SymState.init .x2 sp)
+shrincs_block secondEnd:=pathRun {} Images.signImage 0x1790 5 0x2e84 (pin (pin (pin SymState.init .x1 0x1780) .x2 sp) .x8 0xffac98)
 
 theorem start (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (co:DigestGate.Coordinates) (h:SignForestEnter.Entry s sk r f co):
     let t:=setup.res.toState s
     Steps Images.signImage s setup.res.steps setup.res.cycles t ∧ Ready t ∧
-    SignHtClear.Byte 0xffc498 6144 t 0 ∧ t.getReg .x1=0x1744 ∧ t.getReg .x8=0xffc498 ∧
-    t.getMem 0xffa9d0=0xffe0d8 ∧ t.getMem 0xffaa50=16 ∧ t.getMem 0xffded8=0x29b4 ∧
+    SignHtClear.Byte 0xffc498 6144 t 0 ∧ t.getReg .x1=0x173c ∧ t.getReg .x8=0xffc498 ∧
+    t.getMem 0xffa9d0=0xffe0d8 ∧ t.getMem 0xffaa50=16 ∧ t.getMem 0xffded8=0x293c ∧
       ∀a:Word,(a.toNat<0xffa9c0 ∨ 0xffdee0≤a.toNat)→t.getMem a=s.getMem a:=by
   intro t
   have p:=path_steps setup (s:=s) trivial (pin_entry (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.pc) h.stack) h.output) h.seedAddr) h.readerAddr) h.signature)
   exact ⟨p,⟨rfl,rfl,rfl,rfl⟩,⟨rfl,rfl,rfl⟩,rfl,rfl,rfl,rfl,h.ra,fun a ha=>result_frame_outside_constants setup.res s 0xffa9c0 0xffdee0 a ha (by decide +kernel)⟩
 
 theorem arrays_zero (s:MachineState) (initial:Ready s) (i:SignHtClear.Byte 0xffc498 6144 s 0)
-  (ra:s.getReg .x1=0x1744) (ptr:s.getReg .x8=0xffc498):
-  ∃t,Steps Images.signImage s 51734 51734 t ∧ t.pc=0x17b0 ∧ Ready t ∧ Frame s t ∧ SignForestTableZero.zeros t 256:=by
+  (ra:s.getReg .x1=0x173c) (ptr:s.getReg .x8=0xffc498):
+  ∃t,Steps Images.signImage s 51733 51733 t ∧ t.pc=0x17a4 ∧ Ready t ∧ Frame s t ∧ SignForestTableZero.zeros t 256:=by
   obtain ⟨a,p,f,x⟩:=SignHtClear.loop 0xffc498 6144 (by decide) (by decide) s i 6144 (le_refl _)
   have ar(reg:Reg)(hk:SignHtClear.keep reg):a.getReg reg=s.getReg reg:=f.regs reg hk
   have e:=path_steps firstEnd (s:=a) trivial (pin_entry (pin_entry (pin_entry (init_entry a x.pc) ((ar _ (by unfold SignHtClear.keep;decide)).trans ra)) ((ar _ (by unfold SignHtClear.keep;decide)).trans initial.stack)) ((ar _ (by unfold SignHtClear.keep;decide)).trans ptr))
@@ -72,8 +72,8 @@ theorem arrays_zero (s:MachineState) (initial:Ready s) (i:SignHtClear.Byte 0xffc
     exact (w.mem _ (Or.inr (safe j k))).trans ((zf.mem _ (Or.inr (safe j k))).trans (zeros j hj k))
 
 theorem arrays (s:MachineState) (initial:Ready s) (i:SignHtClear.Byte 0xffc498 6144 s 0)
-  (ra:s.getReg .x1=0x1744) (ptr:s.getReg .x8=0xffc498):
-  ∃t,Steps Images.signImage s 51734 51734 t ∧ t.pc=0x17b0 ∧ Ready t ∧ Frame s t:=by
+  (ra:s.getReg .x1=0x173c) (ptr:s.getReg .x8=0xffc498):
+  ∃t,Steps Images.signImage s 51733 51733 t ∧ t.pc=0x17a4 ∧ Ready t ∧ Frame s t:=by
   obtain ⟨t,p,pc,base,frame,_⟩:=arrays_zero s initial i ra ptr
   exact ⟨t,p,pc,base,frame⟩
 end ShrincsGolfCandidate.Sparse2928.SignForestArrays

@@ -64,7 +64,7 @@ theorem fee (h:Hash)(sk:SecretKey)(m:Message):
   unfold signDecoded;rw [Spec.hashCalls_bind,Spec.hashCalls_queryH]
   rw [Spec.hashCalls_bind]
   have chosen:evalWithAnswerFn h (search
-    (fun i=>_root_.Sparse2928.digestQ i ((evalWithAnswerFn h (Spec.queryH (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))).extractLsb' 0 128) m)
+    (fun i=>_root_.Sparse2928.digestQ i (_root_.Sparse2928.nonceOf (evalWithAnswerFn h (Spec.queryH (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)))) m)
     SampleTape.decode (_root_.Sparse2928.trialCount none) 0)=selected h sk m:=rfl
   rw [chosen]
   cases e:selected h sk m with

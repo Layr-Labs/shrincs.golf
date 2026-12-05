@@ -7,7 +7,7 @@ set_option maxHeartbeats 850000
 set_option maxRecDepth 16000
 
 def entry := pin (pin (pin SymState.init .x2 sp) .x22 0xffdca8) .x24 (BitVec.ofNat 64 src)
-shrincs_block prep := pathRun {} Images.signImage 0x2ed8 46 0x239c entry
+shrincs_block prep := pathRun {} Images.signImage 0x2e40 46 0x2380 entry
 
 def raw (s : MachineState) := (s.getReg .x20 <<< 28)+s.getReg .x9
 def first (s : MachineState) (n : Nat) : BitVec 8 :=
@@ -22,7 +22,7 @@ def second (s : MachineState) (n : Nat) : BitVec 8 :=
   | n => (s.getMem (BitVec.ofNat 64 (0xff7a40-8*n))).truncate 8
 
 structure Input (s : MachineState) (sk : SecretKey) (l leaf digit : Nat) (tree : Word) : Prop where
-  pc : s.pc=0x239c
+  pc : s.pc=0x2380
   stack : s.getReg .x2=sp
   sub : s.getReg .x22=0xffdca8
   buf : s.getReg .x24=BitVec.ofNat 64 src
@@ -65,8 +65,8 @@ theorem put_tree (s : MachineState) (sk : SecretKey) (layer l d : Nat) (tree : W
 def holds (r : Reg) := r∈[Reg.x2,.x8,.x9,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
 
 structure Output (s t : MachineState) (sk : SecretKey) (layer l d : Nat) (tree : Word) : Prop where
-  pc : t.pc=0x2ed8
-  ra : t.getReg .x1=0x2444
+  pc : t.pc=0x2e40
+  ra : t.getReg .x1=0x2424
   dst : t.getReg .x10=0xffdca8
   src : t.getReg .x11=16
   len : t.getReg .x12=16

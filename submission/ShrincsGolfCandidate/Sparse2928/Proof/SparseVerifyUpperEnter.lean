@@ -5,8 +5,8 @@ open VerifyWotsDigitStep VerifyUpperBlocks VerifyUpperOpen
 set_option maxHeartbeats 900000
 set_option maxRecDepth 14000
 
-theorem steps (s : MachineState) (pc:s.pc=0x1db0) : Steps Images.verifyImage s 5 5 (setHead.res.toState s) :=
-  block_steps setHead (codeAt_drop Images.verifyImage 0x1db0 876 rfl (by decide)) trivial (init_entry s pc)
+theorem steps (s : MachineState) (pc:s.pc=0x1da8) : Steps Images.verifyImage s 5 5 (setHead.res.toState s) :=
+  block_steps setHead (codeAt_drop Images.verifyImage 0x1da8 874 rfl (by decide)) trivial (init_entry s pc)
 
 private theorem sub (w d : Fin 71) (h:d.val≤w.val) :
     ((W w.val).truncate 32-(W d.val).truncate 32).signExtend 64=W (w.val-d.val) := by
@@ -36,7 +36,7 @@ theorem nodeFrame (s : MachineState) (a : Word)
 
 theorem chain (s : MachineState) (l i : Nat) (j : Fin 22) (w : Fin 71) (n : Nat) (lt:n+1≤w.val)
     (nodeIx baseIx : Fin 180) (ta : Word) (x : Node129)
-    (pc:s.pc=0x1d7c) (stack:s.getReg .x2=sp) (buf:s.getReg .x16=0xffe878)
+    (pc:s.pc=0x1d74) (stack:s.getReg .x2=sp) (buf:s.getReg .x16=0xffe878)
     (ly:s.getReg .x17=VerifyUpperChain.base l i 0 0) (jr:s.getReg .x14=W j.val)
     (cap:s.getReg .x15=W w.val) (count:s.getReg .x28=W (n+1))
     (baseR:s.getReg .x19=VerifyWirePayload.slot baseIx)
@@ -46,14 +46,14 @@ theorem chain (s : MachineState) (l i : Nat) (j : Fin 22) (w : Fin 71) (n : Nat)
     (tree:s.getReg .x9=ta) (stride:s.getReg .x6=0x200000000) :
     let a:=node.res.toState s
     let t:=setHead.res.toState a
-    Steps Images.verifyImage s 18 18 t ∧ t.pc=0x1dc4 ∧
+    Steps Images.verifyImage s 18 18 t ∧ t.pc=0x1dbc ∧
     VerifyUpperChain.State t l i j.val (w.val-(n+1)) (n+1) ta x := by
   intro a t
   have nz:s.getReg .x28≠0 := by
     rw [count];intro h;have e:=congrArg BitVec.toNat h
     change (n+1)%2^64=0 at e
     rw [Nat.mod_eq_of_lt (by omega)] at e;omega
-  have ap:a.pc=0x1db0 := (afterNode_pc s).trans (if_neg nz)
+  have ap:a.pc=0x1da8 := (afterNode_pc s).trans (if_neg nz)
   have openPath:=node_steps s j baseIx baseR jr stack buf pc
   have xyz:=source s nodeIx j jr ptr x nodeData
   have hdr:=head a l i j.val w ⟨n+1,by omega⟩ lt ly jr cap count

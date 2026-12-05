@@ -24,8 +24,8 @@ def posReg (mode : Bool) (s : MachineState) (j : Nat) : Prop :=
 def keeps (mode : Bool) (r : Reg) : Prop :=
   if mode then r∉[Reg.x5,.x11,.x13,.x15,.x17] else r∉[Reg.x5,.x6,.x7,.x11,.x15]
 
-def bodyPc (mode : Bool) : Word := if mode then 0x166c else 0x15c4
-def exitPc (mode : Bool) : Word := if mode then 0x1698 else 0x15e4
+def bodyPc (mode : Bool) : Word := if mode then 0x1668 else 0x15c0
+def exitPc (mode : Bool) : Word := if mode then 0x1694 else 0x15e0
 def kStep (mode : Bool) : Nat := if mode then 11 else 8
 def cStep (mode : Bool) : Nat := if mode then 17 else 14
 

@@ -6,10 +6,10 @@ set_option maxRecDepth 15000
 set_option maxHeartbeats 650000
 abbrev W := BitVec.ofNat 64
 def lane (i k:Nat):Word:=W (0xffac98+24*i+8*k)
-shrincs_block get := pathRun {} Images.signImage 0x1998 8 0x1978 (pin SymState.init .x2 sp)
-shrincs_block put := symRunAux {noAlias:=true} (Images.signCode.drop 614) 0x1998 7 (pin SymState.init .x2 sp)
+shrincs_block get := pathRun {} Images.signImage 0x1988 8 0x1968 (pin SymState.init .x2 sp)
+shrincs_block put := symRunAux {noAlias:=true} (Images.signCode.drop 610) 0x1988 7 (pin SymState.init .x2 sp)
 def off (k:Fin 3):Addr:=⟨some (.reg .x11),W (8*k.val)⟩
-def go (i n:Nat):Word:=if i+1=n then 0x180c else 0x19b4
+def go (i n:Nat):Word:=if i+1=n then 0x1800 else 0x19a4
 def held (r:Reg):= !([Reg.x10,.x11,.x12,.x13,.x18,.x23].contains r)
 def foreign (a:Word) (i:Nat):=∀ q:Fin 3,a≠lane i q.val
 private theorem target (i:Fin 256):0xffac98+((W i.val <<< (5:Nat))-(W i.val <<< (3:Nat)))=lane i.val 0:=by revert i;decide +kernel
@@ -21,7 +21,7 @@ private theorem stored (s:MachineState) (j:Fin 3):(put.res.toState s).getMem ((o
   · exact Result.toState_getMem_of_read put.res s (cfg:={}) (k:=off 1) rfl trivial
   · exact Result.toState_getMem_of_read put.res s (cfg:={}) (k:=off 2) rfl trivial
 theorem run (s:MachineState) (who:Fin 256) (count:Fin 257) (x:Node129)
-    (pc:s.pc=0x1978) (sp0:s.getReg .x2=sp) (idx:s.getReg .x18=W who.val) (n:s.getMem 0xffaa20=W count.val)
+    (pc:s.pc=0x1968) (sp0:s.getReg .x2=sp) (idx:s.getReg .x18=W who.val) (n:s.getMem 0xffaa20=W count.val)
     (reader:s.getMem 0xffaa00=0xffdf98) (value:SignGuardParents.atNode s 0 x):
     ∃ t,Steps Images.signImage s 15 15 t ∧ t.pc=go who.val count.val ∧
       t.getReg .x18=W (who.val+1) ∧ t.getReg .x23=0xffdf98 ∧
@@ -45,10 +45,10 @@ theorem run (s:MachineState) (who:Fin 256) (count:Fin 257) (x:Node129)
     · exact (point 0) ▸ no 0
     · exact (point 1) ▸ no 1
     · exact (point 2) ▸ no 2
-  have steps:=block_steps put (codeAt_drop Images.signImage 0x1998 614 rfl (by decide)) (s:=u) ok (pin_entry (init_entry u rfl) rfl)
+  have steps:=block_steps put (codeAt_drop Images.signImage 0x1988 610 rfl (by decide)) (s:=u) ok (pin_entry (init_entry u rfl) rfl)
   have next:t.getReg .x18=W (who.val+1):=by change s.getReg .x18+1=_;rw [idx];exact (BitVec.ofNat_add who.val 1).symm
   have delim:t.getReg .x10=W count.val:=n
-  have pg:t.pc=if (t.getReg .x18==t.getReg .x10) then 0x180c else 0x19b4:=rfl
+  have pg:t.pc=if (t.getReg .x18==t.getReg .x10) then 0x1800 else 0x19a4:=rfl
   refine ⟨t,init.trans steps,?_,next,reader,?_,?_,frame⟩
   · rw [pg,next,delim,go]
     have eq:W (who.val+1)=W count.val ↔ who.val+1=count.val:=by

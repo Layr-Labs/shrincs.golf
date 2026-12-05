@@ -57,7 +57,7 @@ structure Config (s:MachineState) (sk:SecretKey) (l:Fin 4) (leaf:Nat) (ds:Fin (h
   base : SignHtTip.Input s sk l leaf (0:Fin 22) (length l) (ds (zero l)) hit tree
   words (d:Fin (htL l)):s.getWord32 (SignHtSeedChoice.loc d.val)=(W (ds d).val).truncate 32
   limit :s.getReg .x27=W (htL l)
-  pc:s.pc=0x239c
+  pc:s.pc=0x2380
   initial:s.getReg .x20=0
 
 end ShrincsGolfCandidate.Sparse2928.SignHtEnds

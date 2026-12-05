@@ -5,8 +5,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3 Rv RvC
 set_option maxRecDepth 20000
 set_option maxHeartbeats 800000
 abbrev W := BitVec.ofNat 64
-shrincs_block lowStep := symRunAux {} (Images.verifyCode.drop 369) 0x15c4 8 SymState.init
-shrincs_block highStep := symRunAux {} (Images.verifyCode.drop 411) 0x166c 13 SymState.init
+shrincs_block lowStep := symRunAux {} (Images.verifyCode.drop 368) 0x15c0 8 SymState.init
+shrincs_block highStep := symRunAux {} (Images.verifyCode.drop 410) 0x1668 13 SymState.init
 
 abbrev W32 := BitVec.ofNat 32
 private theorem shrink (v : Nat) : (W v).setWidth 32 = W32 v := by

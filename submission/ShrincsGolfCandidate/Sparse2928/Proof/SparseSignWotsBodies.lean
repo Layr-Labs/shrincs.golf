@@ -20,12 +20,12 @@ private theorem ite_eq {α} (p q : Prop) [Decidable p] [Decidable q] (u v : α) 
   · simp only [if_pos a,if_pos (h.mp a)]
   · simp only [if_neg a,if_neg (fun b => a (h.mpr b))]
 
-shrincs_block preLow := symRunAux {} (Images.signCode.drop 369) 0x15c4 4 SymState.init
-shrincs_block postLow := symRunAux {} (Images.signCode.drop 374) 0x15d8 3 SymState.init
+shrincs_block preLow := symRunAux {} (Images.signCode.drop 368) 0x15c0 4 SymState.init
+shrincs_block postLow := symRunAux {} (Images.signCode.drop 373) 0x15d4 3 SymState.init
 
 def storeLow (s : MachineState) := (s.setWord32 (s.getReg .x5) ((s.getReg .x6).truncate 32)).setPC (s.pc+4)
 
-theorem store_Low (s : MachineState) (pc:s.pc=0x15d4) (valid:accessValid (s.getReg .x5) 4=true) :
+theorem store_Low (s : MachineState) (pc:s.pc=0x15d0) (valid:accessValid (s.getReg .x5) 4=true) :
     Steps Images.signImage s 1 1 (storeLow s) := by
   have get : fetch Images.signImage s=some (.base (.SW .x5 .x6 0)) := by unfold fetch;rw [pc];rfl
   apply Steps.step get _ (Steps.refl _)
@@ -38,11 +38,11 @@ theorem store_Low (s : MachineState) (pc:s.pc=0x15d4) (valid:accessValid (s.getR
   exact congrArg (fun a : Word => some ((s.setWord32 a ((s.getReg .x6).truncate 32)).setPC (s.pc+4))) (BitVec.add_zero _)
 
 def afterLow (s : MachineState) := postLow.res.toState (storeLow (preLow.res.toState s))
-theorem stepsLow (s : MachineState) (pc : s.pc=0x15c4) (addr:accessValid ((preLow.res.toState s).getReg .x5) 4=true) :
+theorem stepsLow (s : MachineState) (pc : s.pc=0x15c0) (addr:accessValid ((preLow.res.toState s).getReg .x5) 4=true) :
     Steps Images.signImage s 8 14 (afterLow s) :=
-  ((block_steps preLow (codeAt_drop Images.signImage 0x15c4 369 rfl (by decide)) trivial (init_entry s pc)).trans
+  ((block_steps preLow (codeAt_drop Images.signImage 0x15c0 368 rfl (by decide)) trivial (init_entry s pc)).trans
     (store_Low _ rfl addr)).trans
-    (block_steps postLow (codeAt_drop Images.signImage 0x15d8 374 rfl (by decide)) trivial (init_entry _ rfl))
+    (block_steps postLow (codeAt_drop Images.signImage 0x15d4 373 rfl (by decide)) trivial (init_entry _ rfl))
 
 theorem frameLow (s : MachineState) : ∀ r:Reg, r∉[Reg.x5,.x6,.x7,.x11,.x15] → (afterLow s).getReg r=s.getReg r := by
   intro r h;cases r <;> first | exact False.elim (h (by decide)) | rfl
@@ -72,12 +72,12 @@ theorem valueLow (s : MachineState) (j : Fin 24) (z d total : Nat)
   · change (fun p => if p==alignToDword (a.getReg .x5) then replaceWord32 (s.mem (alignToDword (a.getReg .x5))) (byteOffset (a.getReg .x5)/4) ((a.getReg .x6).truncate 32) else s.mem p) = _
     rw [addr,val];rfl
 
-shrincs_block preHigh := symRunAux {} (Images.signCode.drop 411) 0x166c 6 SymState.init
-shrincs_block postHigh := symRunAux {} (Images.signCode.drop 418) 0x1688 4 SymState.init
+shrincs_block preHigh := symRunAux {} (Images.signCode.drop 410) 0x1668 6 SymState.init
+shrincs_block postHigh := symRunAux {} (Images.signCode.drop 417) 0x1684 4 SymState.init
 
 def storeHigh (s : MachineState) := (s.setWord32 (s.getReg .x5) ((s.getReg .x15).truncate 32)).setPC (s.pc+4)
 
-theorem store_High (s : MachineState) (pc:s.pc=0x1684) (valid:accessValid (s.getReg .x5) 4=true) :
+theorem store_High (s : MachineState) (pc:s.pc=0x1680) (valid:accessValid (s.getReg .x5) 4=true) :
     Steps Images.signImage s 1 1 (storeHigh s) := by
   have get : fetch Images.signImage s=some (.base (.SW .x5 .x15 0)) := by unfold fetch;rw [pc];rfl
   apply Steps.step get _ (Steps.refl _)
@@ -90,11 +90,11 @@ theorem store_High (s : MachineState) (pc:s.pc=0x1684) (valid:accessValid (s.get
   exact congrArg (fun a : Word => some ((s.setWord32 a ((s.getReg .x15).truncate 32)).setPC (s.pc+4))) (BitVec.add_zero _)
 
 def afterHigh (s : MachineState) := postHigh.res.toState (storeHigh (preHigh.res.toState s))
-theorem stepsHigh (s : MachineState) (pc : s.pc=0x166c) (addr:accessValid ((preHigh.res.toState s).getReg .x5) 4=true) :
+theorem stepsHigh (s : MachineState) (pc : s.pc=0x1668) (addr:accessValid ((preHigh.res.toState s).getReg .x5) 4=true) :
     Steps Images.signImage s 11 17 (afterHigh s) :=
-  ((block_steps preHigh (codeAt_drop Images.signImage 0x166c 411 rfl (by decide)) trivial (init_entry s pc)).trans
+  ((block_steps preHigh (codeAt_drop Images.signImage 0x1668 410 rfl (by decide)) trivial (init_entry s pc)).trans
     (store_High _ rfl addr)).trans
-    (block_steps postHigh (codeAt_drop Images.signImage 0x1688 418 rfl (by decide)) trivial (init_entry _ rfl))
+    (block_steps postHigh (codeAt_drop Images.signImage 0x1684 417 rfl (by decide)) trivial (init_entry _ rfl))
 
 theorem frameHigh (s : MachineState) : ∀ r:Reg, r∉[Reg.x5,.x11,.x13,.x15,.x17] → (afterHigh s).getReg r=s.getReg r := by
   intro r h;cases r <;> first | exact False.elim (h (by decide)) | rfl
@@ -134,9 +134,9 @@ private theorem branch (b : Bool) (p : Prop) [Decidable p] (c d : Word) (h:b= !(
 
 theorem nextLow (s : MachineState) (j : Fin 24) (stop : Fin 25)
     (pos:s.getReg .x5=slot j.val) (bound:s.getReg .x17=slot stop.val) :
-    (afterLow s).pc=(if j.val+1=stop.val then 0x15e4 else 0x15c4) := by
+    (afterLow s).pc=(if j.val+1=stop.val then 0x15e0 else 0x15c0) := by
   let u:=storeLow (preLow.res.toState s)
-  have ep: postLow.res.pc = E.ite .ne (.bin .add (.reg .x5) (.c 4)) (.reg .x17) (.c 0x15c4) (.c 0x15e4) := rfl
+  have ep: postLow.res.pc = E.ite .ne (.bin .add (.reg .x5) (.c 4)) (.reg .x17) (.c 0x15c0) (.c 0x15e0) := rfl
   change (postLow.res.toState u).pc=_
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,CmpOp.eval,BinOp.eval]
   have x5:u.getReg .x5=slot j.val:=pos
@@ -147,9 +147,9 @@ theorem nextLow (s : MachineState) (j : Fin 24) (stop : Fin 25)
 
 theorem nextHigh (s : MachineState) (j : Fin 24) (stop : Fin 25)
     (pos:s.getReg .x13=W j.val) (bound:s.getReg .x12=W stop.val) :
-    (afterHigh s).pc=(if j.val+1=stop.val then 0x1698 else 0x166c) := by
+    (afterHigh s).pc=(if j.val+1=stop.val then 0x1694 else 0x1668) := by
   let u:=storeHigh (preHigh.res.toState s)
-  have ep: postHigh.res.pc = E.ite .ne (.bin (.w .add) (.reg .x13) (.c 1)) (.reg .x12) (.c 0x166c) (.c 0x1698) := rfl
+  have ep: postHigh.res.pc = E.ite .ne (.bin (.w .add) (.reg .x13) (.c 1)) (.reg .x12) (.c 0x1668) (.c 0x1694) := rfl
   change (postHigh.res.toState u).pc=_
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,CmpOp.eval,BinOp.eval]
   have x13:u.getReg .x13=W j.val:=pos

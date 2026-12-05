@@ -16,15 +16,15 @@ theorem hybrid_row (l : LowerWords) (u : UpperWords) (base : Hash) (sk : SecretK
     (st : V3.SparseAdvance.State) (coh : V3.SparseAdvance.Coherent st) (m : Message)
     (row : V3.SparseAdvance.Row) (entry : st.signed m=some row) :
     let h:=hybrid (Frames.seed sk) l u (signedHash base sk st)
-    UpperSecurity.salt h sk m=row.1.extractLsb' 0 128 ∧ selected h sk m=rowResult row := by
+    UpperSecurity.salt h sk m=_root_.Sparse2928.nonceOf row.1 ∧ selected h sk m=rowResult row := by
   intro h
   let r:=signedHash base sk st
   have prf:=signedHash_prf base sk st m row entry
   have domain:=private_tag sk m
   have ordinary:=hybrid_off (Frames.seed sk) l u r (privateSalt sk m) (by omega) (by omega)
   have nonce : UpperSecurity.salt h sk m=UpperSecurity.salt r sk m:=
-    congrArg (fun y : BitVec 256=>y.extractLsb' 0 128) ordinary
-  refine ⟨nonce.trans (congrArg (fun y : BitVec 256=>y.extractLsb' 0 128) prf),?_⟩
+    congrArg _root_.Sparse2928.nonceOf ordinary
+  refine ⟨nonce.trans (congrArg _root_.Sparse2928.nonceOf prf),?_⟩
   unfold selected;rw [nonce]
   let q:=fun i=>_root_.Sparse2928.digestQ i (UpperSecurity.salt r sk m) m
   have same (i : Nat) : @Eq (BitVec 256) (h (q i)) (r (q i)) := by

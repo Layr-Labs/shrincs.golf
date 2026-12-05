@@ -17,10 +17,10 @@ private theorem value(s:MachineState)(k:Fin 3):(clearRow.res.toState s).getMem (
   · exact Result.toState_getMem_of_read clearRow.res s (cfg:={}) (k:=box 2) rfl trivial
 theorem one(s:MachineState)(i:Fin 256)(state:Row s i.val)(prev:zeros s i.val):
     ∃t,Steps Images.signImage s 5 5 t ∧ Frame s t ∧ Row t (i.val+1) ∧ zeros t (i.val+1):=by
-  have pc:s.pc=0x175c:=state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
+  have pc:s.pc=0x1754:=state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have allowed:clearRow.res.obligs s:=by
     simp only [Result.obligs,clearRow.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,state.cursor];clear * - i;revert i;decide +kernel
-  have path:=block_steps clearRow (codeAt_drop Images.signImage 0x175c 471 rfl (by decide)) allowed (init_entry s pc)
+  have path:=block_steps clearRow (codeAt_drop Images.signImage 0x1754 469 rfl (by decide)) allowed (init_entry s pc)
   let t:=clearRow.res.toState s
   have at'(k:Fin 3):(box k).eval s=SignCrownPair.lane i.val k.val:=(congrArg (fun x:Word=>x+delta k) state.cursor).trans (loc i k)
   have fr(a:Word)(no:∀k:Fin 3,a≠SignCrownPair.lane i.val k.val):t.getMem a=s.getMem a:=by
@@ -33,7 +33,7 @@ theorem one(s:MachineState)(i:Fin 256)(state:Row s i.val)(prev:zeros s i.val):
   refine ⟨t,path,⟨?_,?_⟩,⟨?_,?_,state.stop⟩,?_⟩
   · intro r h;cases r <;> first | rfl | cases (show false=true from h)
   · intro a ha;apply fr;intro k eq;have val:=addr i k;have b:=i.isLt;have d:=k.isLt;rw [eq] at ha;unfold outside at ha;omega
-  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x175c:Word) else 0x1770)=_
+  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x1754:Word) else 0x1768)=_
     rw [state.cursor,state.stop];clear * - i;revert i;decide +kernel
   · change s.getReg .x10+24=_;rw [state.cursor];clear * - i;revert i;decide +kernel
   · intro j hj k

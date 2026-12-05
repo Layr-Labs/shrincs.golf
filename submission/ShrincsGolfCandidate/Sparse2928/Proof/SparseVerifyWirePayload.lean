@@ -8,12 +8,12 @@ set_option maxRecDepth 14000
 def base : E := .bin .sub (.reg .x15) (.c 15)
 def ptr : E := .bin .add base (.c 15)
 def start : SymState := {SymState.init with regs:=RegFile.init.set .x15 ptr}
-shrincs_block payload := pathRun {} Images.verifyImage 0x24ec 47 0x2430 start
+shrincs_block payload := pathRun {} Images.verifyImage 0x24c4 47 0x2408 start
 def addr (i : Fin 180) : Word := BitVec.ofNat 64 (96+16*i.val)
 def slot (i : Fin 180) : Word := BitVec.ofNat 64 (0xffecc8+24*i.val)
 
-theorem entry (s : MachineState) (pc : s.pc=0x2430) : start.toState s 0x2430=s := by
-  change ({SymState.init with regs := SymState.init.regs.set .x15 ptr} : SymState).toState s 0x2430=s
+theorem entry (s : MachineState) (pc : s.pc=0x2408) : start.toState s 0x2408=s := by
+  change ({SymState.init with regs := SymState.init.regs.set .x15 ptr} : SymState).toState s 0x2408=s
   rw [← SymState.toState_setReg,init_entry s pc]
   apply setReg_eq_self
   change s.getReg .x15=s.getReg .x15-15+15
@@ -77,14 +77,14 @@ theorem regs (s : MachineState) (r : Reg) (k : keep r) : (payload.res.toState s)
   all_goals first | rfl | cases (show false=true from k)
 
 structure Output (s t : MachineState) (i : Fin 180) : Prop where
-  pc : t.pc=0x24ec
+  pc : t.pc=0x24c4
   low : t.getMem (slot i)=s.getMem (addr i)
   high : t.getMem (slot i+8)=s.getMem (addr i+8)
   top : t.getMem (slot i+16)=s.getReg .x30
   regs (r : Reg) (preserved : keep r) : t.getReg r=s.getReg r
   other (a : Word) (h₀ : a≠slot i) (h₁ : a≠slot i+8) (h₂ : a≠slot i+16) : t.getMem a=s.getMem a
 
-theorem run (s : MachineState) (i : Fin 180) (pc : s.pc=0x2430)
+theorem run (s : MachineState) (i : Fin 180) (pc : s.pc=0x2408)
     (src : s.getReg .x15=addr i+15) (dst : s.getReg .x14=slot i+16) :
     Steps Images.verifyImage s payload.res.steps payload.res.cycles (payload.res.toState s) ∧ Output s (payload.res.toState s) i := by
   have d0 : s.getReg .x14+(-16)=slot i := by simp [dst,BitVec.add_assoc]

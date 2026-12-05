@@ -5,8 +5,8 @@ open Rv RvCommon Requests SignDigestCommon SignDecodeDivWord
 set_option maxRecDepth 16000
 set_option maxHeartbeats 800000
 def pinned := pin (pin (pin SymState.init .x2 SignHmsg.sp) .x9 sigBase) .x18 0
-shrincs_block forest := pathRun {} Images.signImage 0x16b8 8 0x2998 pinned
-shrincs_block endFail := pathRun {} Images.signImage 0 3 0x2afc SymState.init
+shrincs_block forest := pathRun {} Images.signImage 0x16b4 8 0x2924 pinned
+shrincs_block endFail := pathRun {} Images.signImage 0 3 0x2a7c SymState.init
 local instance (x:Word) : Decidable (SignDigestAttempt.outside x) := by
   unfold SignDigestAttempt.outside SignDecodeFrame.outside;infer_instance
 local instance (x:Word) : Decidable (SignSalt.outside x) := by unfold SignSalt.outside;infer_instance
@@ -26,8 +26,8 @@ theorem reader (s : MachineState) (c : DigestGate.Coordinates) (v : SignDecodeVi
   · intro k;exact (congrArg BitVec.toNat (eq _ (by fin_cases k <;> decide +kernel))).trans (v.terminal k)
 
 structure Entry (t : MachineState) (sk : SecretKey) (salt : BitVec 128) (n : Nat) (c : DigestGate.Coordinates) : Prop where
-  pc : t.pc=0x16b8
-  ra : t.getReg .x1=0x29b4
+  pc : t.pc=0x16b4
+  ra : t.getReg .x1=0x293c
   stack : t.getReg .x2=SignHmsg.sp
   output : t.getReg .x10=0xffe0d8
   seedAddr : t.getReg .x12=16
@@ -39,7 +39,7 @@ structure Entry (t : MachineState) (sk : SecretKey) (salt : BitVec 128) (n : Nat
   nonce1 : t.getMem (sigBase+8)=salt.extractLsb' 64 64
   key0 : t.getMem 16=sk.extractLsb' 128 64
   key1 : t.getMem 24=sk.extractLsb' 192 64
-  saveRA : t.getMem (SignPrep.address 0)=0x2e84
+  saveRA : t.getMem (SignPrep.address 0)=0x2df8
   saveOut : t.getMem (SignPrep.address 1)=80
 
 def Post (t : MachineState) (sk : SecretKey) (r : BitVec 128) : Option (Nat × DigestGate.Coordinates)→Prop
@@ -47,11 +47,11 @@ def Post (t : MachineState) (sk : SecretKey) (r : BitVec 128) : Option (Nat × D
   | some (n,c) => Entry t sk r n c
 
 private theorem enter (t : MachineState) (sk : SecretKey) (salt : BitVec 128) (n : Nat) (co : DigestGate.Coordinates)
-    (pc:t.pc=0x2998) (regs:Registers t) (skT:t.getReg .x18=0) (count:SignDigestTail.counter t n) (fields:SignDecodeView.Reader t co)
+    (pc:t.pc=0x2924) (regs:Registers t) (skT:t.getReg .x18=0) (count:SignDigestTail.counter t n) (fields:SignDecodeView.Reader t co)
     (nonce0:t.getMem sigBase=salt.extractLsb' 0 64) (nonce1:t.getMem (sigBase+8)=salt.extractLsb' 64 64)
     (key0:t.getMem 16=sk.extractLsb' 128 64) (key1:t.getMem 24=sk.extractLsb' 192 64)
-    (ra:t.getMem (SignPrep.address 0)=0x2e84) (wout:t.getMem (SignPrep.address 1)=80) :
-    ∃ u, Steps Images.signImage t 7 7 u ∧ Entry u sk salt n co := by
+    (ra:t.getMem (SignPrep.address 0)=0x2df8) (wout:t.getMem (SignPrep.address 1)=80) :
+    ∃ u, Steps Images.signImage t 6 6 u ∧ Entry u sk salt n co := by
   have call:=path_steps (s:=t) forest trivial (pin_entry (pin_entry (pin_entry (init_entry t pc) regs.stack) regs.sig) skT)
   have fr (a : Word) (ha:a≠0xffdee8) : (forest.res.toState t).getMem a=t.getMem a := by
     apply Result.toState_getMem_frame;intro p hp e0
@@ -61,13 +61,13 @@ private theorem enter (t : MachineState) (sk : SecretKey) (salt : BitVec 128) (n
     (fr _ (by decide)).trans nonce0,(fr _ (by decide)).trans nonce1,(fr _ (by decide)).trans key0,(fr _ (by decide)).trans key1,
     (fr _ (by decide)).trans ra,(fr _ (by decide)).trans wout⟩⟩
 
-private theorem reject (t : MachineState) (pc:t.pc=0x2afc) (sk : SecretKey) (salt : BitVec 128) :
+private theorem reject (t : MachineState) (pc:t.pc=0x2a7c) (sk : SecretKey) (salt : BitVec 128) :
     ∃ u,Steps Images.signImage t 2 2 u ∧ Post u sk salt none :=
   ⟨_,path_steps (s:=t) endFail trivial (init_entry t pc),path_ecall endFail trivial rfl,rfl,rfl⟩
 
 theorem of_fuel (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) (fuel : Nat) (full : 0+fuel=2^25) (positive : 0<fuel) :
     let input:=SignFront.loaded sk m
-    let random:=(answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+    let random:=_root_.Sparse2928.nonceOf (answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
     let found:=SignDigestSearch.scan answer m random (i+1) 0 fuel
     ∃ k c t, Trace Images.signImage answer i input k c (1+found.2) (1+found.2) t ∧ k≤18700+8650*(1+found.2) ∧
       c≤18700+8650*(1+found.2) ∧ found.2≤fuel ∧ Post t sk random found.1 := by
@@ -102,7 +102,7 @@ theorem of_fuel (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) (fuel :
     exact ⟨_,_,u,whole.trans (Trace.ofSteps call),by omega,by omega,limit,result⟩
 theorem run (answer : Tape) (i : Nat) (sk : SecretKey) (m : Message) :
     let input:=SignFront.loaded sk m
-    let random:=(answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+    let random:=_root_.Sparse2928.nonceOf (answer i (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
     let found:=SignDigestSearch.scan answer m random (i+1) 0 (2^25)
     ∃ k c t, Trace Images.signImage answer i input k c (1+found.2) (1+found.2) t ∧ k≤18700+8650*(1+found.2) ∧
       c≤18700+8650*(1+found.2) ∧ found.2≤2^25 ∧ Post t sk random found.1 :=

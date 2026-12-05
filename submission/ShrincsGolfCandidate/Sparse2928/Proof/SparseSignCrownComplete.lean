@@ -7,7 +7,7 @@ set_option maxRecDepth 22000
 abbrev W:=BitVec.ofNat 64
 structure Input (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (pos:Position) (i:Fin 64)
     (roots:Table) (openings:List Node129):Prop where
-  pc:s.pc=0x1f24
+  pc:s.pc=0x1f0c
   stack:s.getReg .x2=0xffa9c0
   buffer:s.getReg .x22=0xffdc98
   reader:s.getReg .x23=0xffdf98
@@ -15,7 +15,7 @@ structure Input (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (pos:Posi
   position:s.getMem 0xffdf98=W pos.val
   owner:s.getWord32 0xffdfa0=BitVec.ofNat 32 i.val
   rootPtr:s.getMem 0xffa9d0=0xffe0d8
-  returnPc:s.getMem 0xffded8=0x29b4
+  returnPc:s.getMem 0xffded8=0x293c
   leaves:SignCrownReduce.Nodes s 64 roots
   fixed:SignController.Static s sk r f
   size:openings.length=54
@@ -24,7 +24,7 @@ structure Input (s:MachineState) (sk:SecretKey) (r:BitVec 128) (f:Nat) (pos:Posi
 
 private theorem returned (v:MachineState) (pos:Position) (i:Fin 64) (bottom:Node)
     (st:SignCrownLevel.Level v i (W pos.val) 6)
-    (dst:v.getMem 0xffa9d0=0xffe0d8) (ret:v.getMem 0xffded8=0x29b4)
+    (dst:v.getMem 0xffa9d0=0xffe0d8) (ret:v.getMem 0xffded8=0x293c)
     (roots:SignCrownParents.atNode v 0 (Frames.asWide bottom)):
     SignForestReturn.Input v pos bottom:=⟨st.pc,st.common.stack,dst,ret,st.common.position,roots 0,roots 1,roots 2⟩
 

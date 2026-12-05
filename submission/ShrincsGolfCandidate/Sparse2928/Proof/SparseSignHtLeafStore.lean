@@ -7,12 +7,12 @@ set_option maxHeartbeats 650000
 set_option maxRecDepth 18000
 
 def start := pin (pin SymState.init .x2 sp) .x24 (BitVec.ofNat 64 src)
-shrincs_block calcAddr := pathRun {} Images.signImage 0x231c 7 0x2300 start
-shrincs_block save := pathRun {} Images.signImage 0x232c 4 0x231c SymState.init
-shrincs_block loadBound := pathRun {} Images.signImage 0x2330 1 0x232c (pin SymState.init .x2 sp)
-shrincs_block branch := symRunAux {} (Images.signCode.drop 1228) 0x2330 1 SymState.init
+shrincs_block calcAddr := pathRun {} Images.signImage 0x2304 7 0x22e8 start
+shrincs_block save := pathRun {} Images.signImage 0x2314 4 0x2304 SymState.init
+shrincs_block loadBound := pathRun {} Images.signImage 0x2318 1 0x2314 (pin SymState.init .x2 sp)
+shrincs_block branch := symRunAux {} (Images.signCode.drop 1222) 0x2318 1 SymState.init
 def slot (n : Nat) : Word := BitVec.ofNat 64 (0xff7c98+24*n)
-def next (layer:Fin 4) (n:Nat) : Word := if n=_root_.Sparse2928.Digits.htN layer then 0x25d4 else 0x2334
+def next (layer:Fin 4) (n:Nat) : Word := if n=_root_.Sparse2928.Digits.htN layer then 0x25b4 else 0x231c
 def held (r : Reg) := r∈[Reg.x2,.x8,.x9,.x19,.x22,.x23,.x24,.x25,.x27]
 structure Output (s t : MachineState) (layer:Fin 4) (i : Fin 1024) (root : Node) : Prop where
   pc : t.pc=next layer (i.val+1)
@@ -27,7 +27,7 @@ private def atReg (k : Word) : Addr := ⟨some (.reg .x13),k⟩
 
 private theorem value (s : MachineState) : (loadBound.res.toState s).getReg .x10=s.getMem 0xff79d0 := rfl
 private theorem branch_pc (s : MachineState) : (branch.res.toState s).pc=
-    (if s.getReg .x18==s.getReg .x10 then (0x25d4 : Word) else 0x2334) := rfl
+    (if s.getReg .x18==s.getReg .x10 then (0x25b4 : Word) else 0x231c) := rfl
 private theorem mem (s : MachineState) (a : Word) : (branch.res.toState (loadBound.res.toState s)).getMem a=s.getMem a := rfl
 private theorem frame (s : MachineState) (a : Word) (h0 : a≠(atReg 0).eval s) (h1 : a≠(atReg 8).eval s) (h2 : a≠(atReg 16).eval s) :
     (save.res.toState s).getMem a=s.getMem a := by
@@ -50,11 +50,11 @@ private theorem allowed (i : Fin 1024) :
 private theorem inc (i : Fin 1024) : BitVec.ofNat 64 i.val+1=BitVec.ofNat 64 (i.val+1) := by
   revert i;decide +kernel
 private theorem whereNext (layer:Fin 4) (i:Fin 1024) :
-    (if BitVec.ofNat 64 (i.val+1)==W (htN layer) then (0x25d4:Word) else 0x2334)=next layer (i.val+1) := by
+    (if BitVec.ofNat 64 (i.val+1)==W (htN layer) then (0x25b4:Word) else 0x231c)=next layer (i.val+1) := by
   fin_cases layer <;> revert i <;> decide +kernel
 
 structure Ready (s u : MachineState) (i : Fin 1024) (root : Node) : Prop where
-  pc : u.pc=0x231c
+  pc : u.pc=0x2304
   addr : u.getReg .x13=slot i.val
   low : u.getReg .x10=root.1
   high : u.getReg .x11=root.2
@@ -62,7 +62,7 @@ structure Ready (s u : MachineState) (i : Fin 1024) (root : Node) : Prop where
   regs (r) : held r→u.getReg r=s.getReg r
   mem (a : Word) : u.getMem a=s.getMem a
 
-private theorem setup (s : MachineState) (i : Fin 1024) (root : Node) (pc : s.pc=0x2300) (stk : s.getReg .x2=sp)
+private theorem setup (s : MachineState) (i : Fin 1024) (root : Node) (pc : s.pc=0x22e8) (stk : s.getReg .x2=sp)
     (srcR : s.getReg .x24=BitVec.ofNat 64 src) (idx : s.getReg .x18=BitVec.ofNat 64 i.val)
     (lo : s.getMem 0xffde58=root.1) (hi : s.getMem 0xffde60=root.2) :
     ∃ u,Steps Images.signImage s 7 7 u ∧ Ready s u i root := by
@@ -72,7 +72,7 @@ private theorem setup (s : MachineState) (i : Fin 1024) (root : Node) (pc : s.pc
   · intro r hr;cases r <;> first | exact False.elim (absurd hr (by unfold held;decide)) | exact stk.symm | exact srcR.symm | rfl
 
 structure Written (s t : MachineState) (layer:Fin 4) (i : Fin 1024) (root : Node) : Prop where
-  pc : t.pc=0x232c
+  pc : t.pc=0x2314
   nextIndex : t.getReg .x18=BitVec.ofNat 64 (i.val+1)
   count : t.getMem 0xff79d0=W (htN layer)
   lo : t.getMem (slot i.val)=root.1
@@ -102,12 +102,12 @@ private theorem finish (s t : MachineState) (layer:Fin 4) (i : Fin 1024) (root :
   let v:=loadBound.res.toState t
   have sp':=(h.regs .x2 (by unfold held;decide)).trans stk
   have ld:=path_steps loadBound (s:=t) trivial (pin_entry (init_entry t h.pc) sp')
-  have rest:=block_steps branch (codeAt_drop Images.signImage 0x2330 1228 rfl (by decide)) trivial (init_entry v (show v.pc=0x2330 by rfl))
+  have rest:=block_steps branch (codeAt_drop Images.signImage 0x2318 1222 rfl (by decide)) trivial (init_entry v (show v.pc=0x2318 by rfl))
   refine ⟨_,ld.trans rest,?_,h.nextIndex,h.lo,h.hi,h.top,?_,h.mem⟩
   · rw [branch_pc v,(value t).trans h.count,show v.getReg .x18=BitVec.ofNat 64 (i.val+1) from h.nextIndex];exact whereNext layer i
   · intro r hr;apply Eq.trans _ (h.regs r hr);cases r <;> first | exact False.elim (absurd hr (by unfold held;decide)) | exact sp'.symm | rfl
 
-theorem run (s : MachineState) (layer:Fin 4) (i : Fin 1024) (root : Node) (pc : s.pc=0x2300) (stk : s.getReg .x2=sp)
+theorem run (s : MachineState) (layer:Fin 4) (i : Fin 1024) (root : Node) (pc : s.pc=0x22e8) (stk : s.getReg .x2=sp)
     (srcR : s.getReg .x24=BitVec.ofNat 64 src) (idx : s.getReg .x18=BitVec.ofNat 64 i.val)
     (n : s.getMem 0xff79d0=W (htN layer)) (lo : s.getMem 0xffde58=root.1) (hi : s.getMem 0xffde60=root.2) :
     ∃ t, Steps Images.signImage s 13 13 t ∧ Output s t layer i root := by

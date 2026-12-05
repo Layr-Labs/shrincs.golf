@@ -50,7 +50,7 @@ private theorem nonSlot (a:Word) (h:a.toNat<0xffe178) (slot:Fin 180):nonlane a s
 
 theorem sweep (ans:Tape) (off:Nat) (s:MachineState) (slot:Fin 180) (row:Fin 11) (route:Fin 16) (level:Fin 4)
     (cap digit:Fin 12) (n:Fin 17) (addr own chosen digPtr:Word) (old:Nat→Node129) (ok:digit.val≤cap.val)
-    (pc:s.pc=0x1d84) (idx:s.getReg .x17=0)
+    (pc:s.pc=0x1d6c) (idx:s.getReg .x17=0)
     (cfg:Config s slot row route level cap digit n addr own chosen digPtr)
     (ready:∀ j,j<n.val→SignGuardParents.atNode s j (old j))
     (ds:SignGuardNode.protects (alignToDword digPtr)) (dn:(alignToDword digPtr).toNat<0xffe178)
@@ -58,7 +58,7 @@ theorem sweep (ans:Tape) (off:Nat) (s:MachineState) (slot:Fin 180) (row:Fin 11) 
     let f:=words ans off row route level cap digit addr own chosen old
     ∃ t k c,Trace Images.signImage ans off s k c (cap.val*j) (cap.val*j) t ∧
       k≤(34+28*cap.val)*j ∧ c≤(34+157*cap.val)*j ∧
-      t.pc=(if j=n.val then 0x1e4c else 0x1d84) ∧ t.getReg .x17=W j ∧
+      t.pc=(if j=n.val then 0x1e34 else 0x1d6c) ∧ t.getReg .x17=W j ∧
       Config t slot row route level cap digit n addr own chosen digPtr ∧
       plane t n.val j old (fun k=>(f k).1) ∧
       (∀ q:Fin 3,t.getMem (lane slot q)=match opening (fun k=>(f k).2) j with | none=>s.getMem (lane slot q) | some y=>which y q) ∧
@@ -73,7 +73,7 @@ theorem sweep (ans:Tape) (off:Nat) (s:MachineState) (slot:Fin 180) (row:Fin 11) 
   | succ j ih=>
     obtain ⟨u,ku,cu,prior,uk,uc,upc,ui,a,p,opened,regs,mem⟩:=ih (by omega)
     let ix:Fin 16:=⟨j,by have:=n.isLt;omega⟩
-    have here:u.pc=0x1d84:=by simpa only [if_neg (show j≠n.val by omega)] using upc
+    have here:u.pc=0x1d6c:=by simpa only [if_neg (show j≠n.val by omega)] using upc
     have words0:=p.1 j (by omega) (by omega)
     have readyNow:SignGuardNode.Input u slot row ix route level cap digit n addr (old j):=⟨here,
       a.stack,a.buf,a.pad,a.one,a.table,ui,a.edge,a.ptr▸a.digitValid,a.ptr▸a.digitValue,a.tag,a.address,a.length,a.width,a.saved,words0⟩

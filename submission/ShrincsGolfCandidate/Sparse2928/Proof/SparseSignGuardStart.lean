@@ -6,10 +6,10 @@ open SignGuardClimb
 set_option maxHeartbeats 900000
 set_option maxRecDepth 18000
 
-shrincs_block locate := pathRun {} Images.signImage 0x1db4 4 0x1da4 (pin SymState.init .x25 0xffab18)
+shrincs_block locate := pathRun {} Images.signImage 0x1d9c 4 0x1d8c (pin SymState.init .x25 0xffab18)
 def layout := pin (pin SymState.init .x21 0xffdcd8) .x22 0xffdc98
-shrincs_block setup := pathRun {} Images.signImage 0x1de0 11 0x1db4 layout
-shrincs_block test := symRunAux {} (Images.signCode.drop 888) 0x1de0 1 SymState.init
+shrincs_block setup := pathRun {} Images.signImage 0x1dc8 11 0x1d9c layout
+shrincs_block test := symRunAux {} (Images.signCode.drop 882) 0x1dc8 1 SymState.init
 def protectedMem (a:Word) := a.toNat<src ∨ src+64≤a.toNat
 def kept (r:Reg):Bool:= !([Reg.x10,.x11,.x12,.x23,.x26,.x31].contains r)
 private theorem materialize (q:Fin 16) :
@@ -26,7 +26,7 @@ theorem head (r:Nat) (q:Fin 16) (l:Nat) :
   rw [off];unfold VerifyForestChain.base;rw [←BitVec.ofNat_add];congr 1 <;> omega
 
 structure Input (s:MachineState) (slot:Fin 180) (row q level cap mark:Nat) (address:Word) (x:Node129):Prop where
-  pc:s.pc=0x1da4
+  pc:s.pc=0x1d8c
   stack:s.getReg .x2=sp
   buf:s.getReg .x22=0xffdc98
   pad:s.getReg .x21=0xffdcd8
@@ -41,7 +41,7 @@ structure Input (s:MachineState) (slot:Fin 180) (row q level cap mark:Nat) (addr
   words (k:Fin 3):s.getMem (SignGuardPair.lane q k.val)=which x k
 
 structure Output (s t:MachineState) (slot:Fin 180) (row q level cap mark:Nat) (address:Word) (x:Node129):Prop where
-  pc:t.pc=0x1de4
+  pc:t.pc=0x1dcc
   state:State t slot row q level 0 cap mark address x
   pointer:t.getReg .x31=SignGuardPair.lane q 0
   regs (r:Reg):kept r=true→t.getReg r=s.getReg r
@@ -60,10 +60,10 @@ theorem run (s:MachineState) (slot:Fin 180) (row:Fin 11) (q:Fin 16) (level:Fin 4
     exact valid q
   have b:=path_steps setup ok (pin_entry (pin_entry (init_entry u (by rfl)) h.pad) h.buf)
   let v:=setup.res.toState u
-  have last:=block_steps test (codeAt_drop Images.signImage 0x1de0 888 rfl (by decide)) trivial (init_entry v (by rfl))
+  have last:=block_steps test (codeAt_drop Images.signImage 0x1dc8 882 rfl (by decide)) trivial (init_entry v (by rfl))
   let t:=test.res.toState v
-  have whereAt:t.pc=0x1de4:=by
-    change (if s.getReg .x28==0 then (0x1df4:Word) else 0x1de4)=_
+  have whereAt:t.pc=0x1dcc:=by
+    change (if s.getReg .x28==0 then (0x1ddc:Word) else 0x1dcc)=_
     rw [h.saved,beq_eq_false_iff_ne.mpr (lane_nonzero slot)];rfl
   have word (k:Fin 3):u.getMem (u.getReg .x31+W (8*k.val))=which x k:=
     (congrArg u.getMem ((congrArg (fun a:Word=>a+W (8*k.val)) ptr).trans (lane_add q k))).trans (h.words k)

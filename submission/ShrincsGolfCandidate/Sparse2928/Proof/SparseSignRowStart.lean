@@ -7,7 +7,7 @@ set_option maxRecDepth 17000
 abbrev W:=BitVec.ofNat 64
 def protect(a:Word):=a.toNat<0xffa9c0 ∨ 0xffdee0≤a.toNat
 def setupState:=pin (pin (pin SymState.init .x2 SignRowConfig.sp) .x20 0xffe168) .x23 0xffdf98
-shrincs_block init:=pathRun {} Images.signImage 0x1850 24 0x17b0 setupState
+shrincs_block init:=pathRun {} Images.signImage 0x1840 24 0x17a4 setupState
 structure Fixed(s:MachineState):Prop where
   chain:s.getReg .x21=0xffdcd8
   hash:s.getReg .x22=0xffdc98
@@ -19,7 +19,7 @@ structure Fixed(s:MachineState):Prop where
   savedSig:s.getMem (SignRowConfig.slot 88)=0xffe178
   rootDst:s.getMem (SignRowConfig.slot 16)=0xffe0d8
   key:s.getMem (SignRowConfig.slot 144)=16
-  returnPc:s.getMem 0xffded8=0x29b4
+  returnPc:s.getMem 0xffded8=0x293c
 
 theorem prepared_zero(s:MachineState)(sk:SecretKey)(r:BitVec 128)(f:Nat)(co:DigestGate.Coordinates)
     (h:SignForestEnter.Entry s sk r f co):
@@ -36,7 +36,7 @@ theorem prepared_zero(s:MachineState)(sk:SecretKey)(r:BitVec 128)(f:Nat)(co:Dige
   have none(a:Word)(safe:protect a):a.toNat<0xffa9d8 ∨ 0xffaa20≤a.toNat:=by unfold protect at safe;omega
   have old(a:Word)(safe:protect a):t.getMem a=s.getMem a:=(after a (none a safe)).trans ((vf.mem a (up a safe)).trans (fr a safe))
   have all:=(a.trans path).trans last
-  have price:SignForestArrays.setup.res.cycles+51734+init.res.cycles=SignForestArrays.setup.res.steps+51734+init.res.steps:=by decide +kernel
+  have price:SignForestArrays.setup.res.cycles+51733+init.res.cycles=SignForestArrays.setup.res.steps+51733+init.res.steps:=by decide +kernel
   refine ⟨_,t,all.of_eq rfl price,by decide +kernel,⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,
     ⟨rfl,vr.buf,rfl,rfl,rfl,rfl,rfl,rfl,?_,?_,?_⟩,old,?_⟩
   · exact (after _ (Or.inl (by decide))).trans ((vf.mem _ (Or.inl (by decide))).trans root)

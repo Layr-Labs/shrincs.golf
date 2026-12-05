@@ -7,13 +7,13 @@ set_option maxRecDepth 15000
 
 theorem run (answer:Tape) (i:Nat) (s:MachineState) (l:Fin 4) (lf:BitVec 12) (ctr:BitVec 24)
     (tree:Word) (root:Node129) (input:VerifyWotsRequest.Input s l lf ctr tree root)
-    (ra:s.getReg .x1=0x219c) (tab:VerifyDecodeData.Present s) :
+    (ra:s.getReg .x1=0x2180) (tab:VerifyDecodeData.Present s) :
     let q:=_root_.Sparse2928.wordQ l lf.toNat ctr.toNat tree (PublicVerify.flatten root)
     let a:=answer i q
     let lo:=a.extractLsb' 0 64
     let hi:=a.extractLsb' 64 64
     ∃ k c t, Trace Images.verifyImage answer i s k c 1 1 t ∧ k≤355 ∧ c≤604 ∧
-      t.pc=0x219c ∧ t.getReg .x2=VerifyWotsBlocks.caller ∧ t.getReg .x10=(if wotsAccept l lo hi then 1 else 0) ∧
+      t.pc=0x2180 ∧ t.getReg .x2=VerifyWotsBlocks.caller ∧ t.getReg .x10=(if wotsAccept l lo hi then 1 else 0) ∧
       Saved s t ∧ (∀ ad:Word, ad.toNat<0xffea10 ∨ 0xffeae8≤ad.toNat → t.getMem ad=s.getMem ad) ∧
       (wotsAccept l lo hi=true → ∀ j:Fin (htL l),
         VerifyDecodeReadback.read32 t.mem (slot j.val)=(W (extractDigit l lo hi j)).truncate 32) := by

@@ -12,10 +12,10 @@ def pointer (l:Fin 6):Word:=W (0xffe178+24*l.val)
 def off (i:Fin 3):Word:=W (1296+8*i.val)
 def dest (i:Fin 3):Addr:=⟨some (.reg .x12),off i⟩
 def held (r:Reg):Bool:=r∉[Reg.x5,.x10,.x11,.x12]
-shrincs_block lookup:=pathRun {} Images.signImage 0x1f64 1 0x1f60 (pin SymState.init .x23 0xffdf98)
-shrincs_block indexer:=pathRun {} Images.signImage 0x1f8c 10 0x1f64 (pin SymState.init .x17 0xffc498)
-shrincs_block reads:=pathRun {} Images.signImage 0x1f9c 4 0x1f8c SymState.init
-shrincs_block save:=pathRun {} Images.signImage 0x1fa8 3 0x1f9c SymState.init
+shrincs_block lookup:=pathRun {} Images.signImage 0x1f4c 1 0x1f48 (pin SymState.init .x23 0xffdf98)
+shrincs_block indexer:=pathRun {} Images.signImage 0x1f74 10 0x1f4c (pin SymState.init .x17 0xffc498)
+shrincs_block reads:=pathRun {} Images.signImage 0x1f84 4 0x1f74 SymState.init
+shrincs_block save:=pathRun {} Images.signImage 0x1f90 3 0x1f84 SymState.init
 
 private def sourcePtr (i lv:Word):Word:=
   let x:=(BinOp.eval (.w .sra) i lv ^^^ 1) <<< (32:Nat)
@@ -29,7 +29,7 @@ private theorem addresses (l:Fin 6) (k:Fin 3):pointer l+off k=SignHtWalk.lane (f
 private theorem sourceWords (i:Fin 64) (l:Fin 6) (k:Fin 3):src (sibling i l)+W (8*k.val)=SignCrownPair.lane (sibling i l) k.val:=by revert i l k;decide +kernel
 
 structure Input (s:MachineState) (i:Fin 64) (l:Fin 6) (v:Node129):Prop where
-  pc:s.pc=0x1f60
+  pc:s.pc=0x1f48
   reader:s.getReg .x23=0xffdf98
   who:s.getWord32 0xffdfa0=BitVec.ofNat 32 i.val
   level:s.getReg .x13=W l.val
@@ -38,7 +38,7 @@ structure Input (s:MachineState) (i:Fin 64) (l:Fin 6) (v:Node129):Prop where
   data(k:Fin 3):s.getMem (SignCrownPair.lane (sibling i l) k.val)=SignCrownPair.which v k
 
 theorem run (s:MachineState) (i:Fin 64) (l:Fin 6) (v:Node129) (h:Input s i l v):
-    ∃ z,Steps Images.signImage s 18 18 z ∧ z.pc=0x1fa8 ∧
+    ∃ z,Steps Images.signImage s 18 18 z ∧ z.pc=0x1f90 ∧
       (∀ r,held r=true→z.getReg r=s.getReg r) ∧ Written s z (field l) v:=by
   let t:=lookup.res.toState s
   have a:=path_steps lookup (s:=s) trivial (pin_entry (init_entry s h.pc) h.reader)

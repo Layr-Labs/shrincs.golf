@@ -33,7 +33,7 @@ def endpoint (s:MachineState) (j:Nat) (x : Node129) : Prop :=
 def keep (r : Reg) : Bool := r∉[Reg.x5,.x7,.x10,.x11,.x12,.x14,.x28,.x29]
 
 structure Result (s t : MachineState) (j:Fin 22) (len:Nat) (x:Node129) : Prop where
-  pc : t.pc=if j.val+1=len then 0x1e0c else 0x1d70
+  pc : t.pc=if j.val+1=len then 0x1e04 else 0x1d68
   jr : t.getReg .x14=W (j.val+1)
   regs : ∀ r, keep r=true → t.getReg r=s.getReg r
   endAt : endpoint t j.val x
@@ -44,7 +44,7 @@ private theorem frozen (r:Reg) (hr:keep r=true) : r∉[Reg.x7,.x14] ∧ VerifyUp
     r∉[Reg.x10,.x28] := by cases r <;> first | cases (show false=true from hr) | decide +kernel
 
 theorem run (ans:Tape) (index : Nat) (s:MachineState) (p:Wire.Decoded) (l:Fin 4) (j:Fin (htL l))
-    (leaf:Nat) (leafSmall:leaf<1024) (tree lo hi:Word) (c:Control s l leaf tree) (pc:s.pc=0x1d70)
+    (leaf:Nat) (leafSmall:leaf<1024) (tree lo hi:Word) (c:Control s l leaf tree) (pc:s.pc=0x1d68)
     (jr:s.getReg .x14=W j.val)
     (dr:VerifyDecodeReadback.read32 s.mem (VerifyWotsBodies.slot j.val)=(W (extractDigit l lo hi j)).truncate 32)
     (ndata:let a:=VerifyWirePayload.slot (nix j); let x:=p.nodes (nix j)

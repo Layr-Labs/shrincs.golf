@@ -55,9 +55,9 @@ theorem signedHash_row (base : Hash) (sk : SecretKey) (s : SparseAdvance.State)
 theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SparseAdvance.State)
     (coherent : SparseAdvance.Coherent s) (m : Message) (r : SparseAdvance.Row)
     (entry : s.signed m = some r) :
-    firstCtr (signedHash base sk s) (loNode r.1) m = SparseAdvance.stop r := by
+    firstCtr (signedHash base sk s) (saltNode r.1) m = SparseAdvance.stop r := by
   let recorded (j : Nat) := passes (r.2 (Fin.ofNat _ j))
-  let replayed (j : Nat) := passes (signedHash base sk s (SparseAdvance.wireDigest j (loNode r.1) m))
+  let replayed (j : Nat) := passes (signedHash base sk s (SparseAdvance.wireDigest j (saltNode r.1) m))
   have replay (j : Nat) (within : j < 2 ^ 25)
       (active : ∀ k, SparseAdvance.stop r = some k → j ≤ k) : replayed j = recorded j := by
     let c : SparseAdvance.Counter := ⟨j, within⟩
@@ -96,18 +96,18 @@ theorem search_row (base : Hash) (sk : SecretKey) (s : SparseAdvance.State)
       (SparseAdvance.stop r).bind (fun c=>(Sparse2928.SampleTape.decode (r.2 (Fin.ofNat _ c))).map (fun t=>(c,t))) := by
   intro h q
   have prf:=signedHash_prf base sk s m r entry
-  have nonce : Sparse2928.UpperSecurity.salt h sk m=packNode16 (loNode r.1) := by
-    change (h (privateSalt sk m)).extractLsb' 0 128=_
-    rw [show h (privateSalt sk m)=r.1 from prf,SparseAdvance.pack_loNode]
+  have nonce : Sparse2928.UpperSecurity.salt h sk m=packNode16 (saltNode r.1) := by
+    change _root_.Sparse2928.nonceOf (h (privateSalt sk m))=_
+    rw [show h (privateSalt sk m)=r.1 from prf];rfl
   have first:=Sparse2928.PublicSign.search_ctr h q Sparse2928.SampleTape.decode (2^25) 0
-  have physical qn : q qn=SparseAdvance.wireDigest qn (loNode r.1) m := by
+  have physical qn : q qn=SparseAdvance.wireDigest qn (saltNode r.1) m := by
     dsimp only [q,SparseAdvance.wireDigest];rw [nonce]
   have samePred : (fun i=>(Sparse2928.SampleTape.decode (h (q i))).isSome)=
-      fun i=>passes (h (SparseAdvance.wireDigest i (loNode r.1) m)) := by
+      fun i=>passes (h (SparseAdvance.wireDigest i (saltNode r.1) m)) := by
     funext i
     exact congrArg (fun v : Query=>passes (h v)) (physical i)
   have sameCtr:=congrArg (fun pred : Nat→Bool=>findCtrAux pred (2^25) 0) samePred
-  have finished:=(show firstCtr h (loNode r.1) m=SparseAdvance.stop r from signedHash_stop base sk s coherent m r entry)
+  have finished:=(show firstCtr h (saltNode r.1) m=SparseAdvance.stop r from signedHash_stop base sk s coherent m r entry)
   have selected : (run h (Sparse2928.PublicSign.search q Sparse2928.SampleTape.decode (2^25) 0)).map Prod.fst=SparseAdvance.stop r :=
     first.trans (sameCtr.trans finished)
   cases done:run h (Sparse2928.PublicSign.search q Sparse2928.SampleTape.decode (2^25) 0) with

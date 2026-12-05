@@ -5,7 +5,7 @@ set_option maxRecDepth 16000
 set_option maxHeartbeats 900000
 theorem front_ptr (s : MachineState) (h:In s) :
     ∃ t, Steps Images.signImage s begin.res.steps begin.res.cycles t ∧ SignClear.Byte t 0 ∧
-      t.getReg .x1=0x27fc ∧ Held t ∧ t.getMem 0xffdef8=0xffe178 ∧ Frame s t := by
+      t.getReg .x1=0x279c ∧ Held t ∧ t.getMem 0xffdef8=0xffe178 ∧ Frame s t := by
   have path:=path_steps (s:=s) begin trivial (pin_entry (pin_entry (pin_entry (pin_entry (init_entry s h.pc)
     h.sp) h.sig) h.sk) h.msg)
   refine ⟨_,path,⟨rfl,rfl,rfl⟩,rfl,⟨rfl,rfl,rfl,rfl⟩,rfl,⟨?_,?_⟩⟩
@@ -13,7 +13,7 @@ theorem front_ptr (s : MachineState) (h:In s) :
   · intro i;fin_cases i <;> rfl
 
 theorem clear_ptr (s : MachineState) (h:In s) :
-    ∃ k c t, Steps Images.signImage s k c t ∧ k≤18220 ∧ c≤18220 ∧ t.pc=0x2820 ∧ Held t ∧ t.getMem 0xffdef8=0xffe178 ∧ Frame s t := by
+    ∃ k c t, Steps Images.signImage s k c t ∧ k≤18220 ∧ c≤18220 ∧ t.pc=0x27c0 ∧ Held t ∧ t.getMem 0xffdef8=0xffe178 ∧ Frame s t := by
   obtain ⟨u,start,bs,ret,f,ptr,bf⟩:=front_ptr s h
   obtain ⟨v,bytes,b,vByte⟩:=SignClear.allBytes u bs
   obtain ⟨w,middle,rs,fw,wm⟩:=mid v (keep_held f b) vByte.pc ((b.regs .x1 (by decide)).trans ret)

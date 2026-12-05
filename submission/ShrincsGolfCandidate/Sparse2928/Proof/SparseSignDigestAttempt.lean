@@ -28,11 +28,11 @@ theorem hash_frame (s : MachineState) (a : BitVec 256) (stack:s.getReg .x2=sp) :
     exact copy.trans hash
 
 theorem attempt (answer : Tape) (i : Nat) (s : MachineState) (m : Message) (salt : BitVec 128) (n : Nat)
-    (pc:s.pc=0x28d0) (fix:Registers s) (sources:Sources s m salt) (ctr:s.getReg .x11=BitVec.ofNat 64 n)
+    (pc:s.pc=0x2868) (fix:Registers s) (sources:Sources s m salt) (ctr:s.getReg .x11=BitVec.ofNat 64 n)
     (cap:n<2^25) (table:SignDecodeData.Present s) :
     let d:=answer i (_root_.Sparse2928.digestQ n salt m)
     ∃ k c t, Trace Images.signImage answer i s k c 1 1 t ∧ k≤8500 ∧ c≤8640 ∧
-      t.pc=0x2978 ∧ Frame s t ∧
+      t.pc=0x2904 ∧ Frame s t ∧
       (match DigestGate.read d with | none => t.getReg .x10=0 | some coords => t.getReg .x10=1 ∧ SignDecodeView.Reader t coords) := by
   intro d
   obtain ⟨k,c,v,setup,ks,cs,atHash,packet,pf⟩:=SignDigestSetup.run s m salt n pc fix sources ctr cap

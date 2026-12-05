@@ -9,7 +9,7 @@ def cursor (i : Nat) : Word := BitVec.ofNat 64 (23168+count i)
 theorem cursor_lane : ∀ i : Fin 180, (Wire.lane i).map Fin.val=(if (Wire.lane i).isSome then some (count i.val) else none) := by decide +kernel
 
 def setup (i : Fin 180) := pin (pin (flags i) .x9 80) .x10 (cursor i.val)
-def code (i : Fin 180) := pathRun {} Images.verifyImage 0x2430 25 0x2504 (setup i)
+def code (i : Fin 180) := pathRun {} Images.verifyImage 0x2408 25 0x24dc (setup i)
 def expr (i : Fin 180) : E :=
   match Wire.lane i with
   | none => .c 0
@@ -20,7 +20,7 @@ def expr (i : Fin 180) : E :=
 def stable := VerifyWireLane.preserved.erase .x10
 
 def expected (i : Fin 180) (r : Result) : Bool :=
-  E.beq r.pc (.c 0x2430) && r.st.mem.isEmpty && r.st.obl.isEmpty && decide (r.steps≤24 ∧ r.cycles≤24) &&
+  E.beq r.pc (.c 0x2408) && r.st.mem.isEmpty && r.st.obl.isEmpty && decide (r.steps≤24 ∧ r.cycles≤24) &&
     E.beq (r.st.regs.get .x30) (expr i) && E.beq (r.st.regs.get .x10) (.c (cursor (i.val+1))) &&
     stable.all (fun q=> E.beq (r.st.regs.get q) ((setup i).regs.get q))
 
@@ -79,10 +79,10 @@ theorem checked (i : Fin 180) : passes i=true := by
     exact (congrArg passes eq).trans (checked165 j)
 
 structure Input (s : MachineState) (i : Fin 180) : Prop where
-  pc : s.pc=0x2504
+  pc : s.pc=0x24dc
   regs (r : Reg) : ((setup i).regs.get r).eval s=s.getReg r
 
-private theorem entry (s : MachineState) (i : Fin 180) (hin : Input s i) : (setup i).toState s 0x2504=s := by
+private theorem entry (s : MachineState) (i : Fin 180) (hin : Input s i) : (setup i).toState s 0x24dc=s := by
   apply pin_entry (r:=.x10) ?_ (hin.regs .x10).symm
   apply pin_entry (r:=.x9) ?_ (hin.regs .x9).symm
   apply pin_entry (r:=.x29) ?_ (hin.regs .x29).symm
@@ -96,7 +96,7 @@ private theorem entry (s : MachineState) (i : Fin 180) (hin : Input s i) : (setu
   exact init_entry s hin.pc
 
 structure Output (s t : MachineState) (i : Fin 180) : Prop where
-  pc : t.pc=0x2430
+  pc : t.pc=0x2408
   top : t.getReg .x30=(expr i).eval s
   cursor : t.getReg .x10=VerifyWireHigh.cursor (i.val+1)
   regs (q : Reg) (hq : q∈stable) : t.getReg q=s.getReg q

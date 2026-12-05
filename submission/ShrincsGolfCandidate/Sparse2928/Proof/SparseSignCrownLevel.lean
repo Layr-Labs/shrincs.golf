@@ -5,10 +5,10 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests SignCr
 abbrev W:=BitVec.ofNat 64
 set_option maxHeartbeats 950000
 set_option maxRecDepth 18000
-def next (n:Nat):Word:=if n=6 then 0x2070 else 0x1f60
-shrincs_block setup:=pathRun {} Images.signImage 0x1f60 15 0x1f24 (pin SymState.init .x2 0xffa9c0)
-shrincs_block per:=pathRun {} Images.signImage 0x1fd4 11 0x1fa8 (pin SymState.init .x6 32)
-shrincs_block exitLevel:=symRunAux {} (Images.signCode.drop 1049) 0x2064 3 SymState.init
+def next (n:Nat):Word:=if n=6 then 0x2058 else 0x1f48
+shrincs_block setup:=pathRun {} Images.signImage 0x1f48 15 0x1f0c (pin SymState.init .x2 0xffa9c0)
+shrincs_block per:=pathRun {} Images.signImage 0x1fbc 11 0x1f90 (pin SymState.init .x6 32)
+shrincs_block exitLevel:=symRunAux {} (Images.signCode.drop 1043) 0x204c 3 SymState.init
 
 structure Base (s:MachineState) (i:Fin 64) (addr:Word):Prop where
   stack:s.getReg .x2=0xffa9c0
@@ -38,7 +38,7 @@ theorem frame {s t i addr} (b:Base s i addr) (regs:∀ r,keep r=true→t.getReg 
     (regs _ rfl).trans b.count,(regs _ rfl).trans b.stride,(regs _ rfl).trans b.target,(regs _ rfl).trans b.source,
     (regs _ rfl).trans b.matrix,(regs _ rfl).trans b.nextTag,(regs _ rfl).trans b.six,(mem _ (Or.inl rfl)).trans b.position,w.trans b.owner⟩
 
-theorem start (s:MachineState) (i:Fin 64) (addr:Word) (pc:s.pc=0x1f24) (stack:s.getReg .x2=0xffa9c0)
+theorem start (s:MachineState) (i:Fin 64) (addr:Word) (pc:s.pc=0x1f0c) (stack:s.getReg .x2=0xffa9c0)
   (buf:s.getReg .x22=0xffdc98) (rd:s.getReg .x23=0xffdf98) (nodes:s.getReg .x26=0xffe178) (pos:s.getMem 0xffdf98=addr)
   (who:s.getWord32 0xffdfa0=BitVec.ofNat 32 i.val):
     ∃ t,Steps Images.signImage s 15 15 t ∧ Level t i addr 0 ∧ ∀a:Word,t.getMem a=s.getMem a:=by
@@ -50,7 +50,7 @@ private def limit (v:Word):Word:=
   let m:=n+BinOp.eval .sltu n 1
   (((m <<< 32) >>> 27)-((m <<< 32) >>> 29))+16
 
-theorem inner (s:MachineState) (i:Fin 64) (addr:Word) (l:Fin 6) (pc:s.pc=0x1fa8)
+theorem inner (s:MachineState) (i:Fin 64) (addr:Word) (l:Fin 6) (pc:s.pc=0x1f90)
     (lev:s.getReg .x13=W l.val) (tag:s.getReg .x15=VerifyForestPairs.raw 6 0 0 l.val) (b:Base s i addr):
     ∃ t,Steps Images.signImage s 11 11 t ∧ Cursor t l 0 addr ∧
       (∀ r,keep r=true→t.getReg r=s.getReg r) ∧ ∀a:Word,t.getMem a=s.getMem a:=by
@@ -63,14 +63,14 @@ theorem inner (s:MachineState) (i:Fin 64) (addr:Word) (l:Fin 6) (pc:s.pc=0x1fa8)
     exact (if_neg (hp l)).symm
   · intro r hr;cases r <;> first | rfl | exact b.count.symm | cases (show false=true from hr)
 
-theorem finish (s:MachineState) (i:Fin 64) (addr:Word) (l:Fin 6) (pc:s.pc=0x2064)
+theorem finish (s:MachineState) (i:Fin 64) (addr:Word) (l:Fin 6) (pc:s.pc=0x204c)
     (lev:s.getReg .x13=W l.val) (tag:s.getReg .x15=VerifyForestPairs.raw 6 0 0 l.val) (b:Base s i addr):
     ∃ t,Steps Images.signImage s 3 3 t ∧ Level t i addr (l.val+1) ∧ ∀a:Word,t.getMem a=s.getMem a:=by
   let t:=exitLevel.res.toState s
-  have path:=block_steps exitLevel (codeAt_drop Images.signImage 0x2064 1049 rfl (by decide)) trivial (init_entry s pc)
+  have path:=block_steps exitLevel (codeAt_drop Images.signImage 0x204c 1043 rfl (by decide)) trivial (init_entry s pc)
   have base:Base t i addr:=⟨b.stack,b.buf,b.reader,b.nodes,b.count,b.stride,b.target,b.source,b.matrix,b.nextTag,b.six,b.position,b.owner⟩
   refine ⟨t,path,⟨?_,?_,?_,base⟩,fun _=>rfl⟩
-  · change (if !(s.getReg .x13+1==s.getReg .x29) then (0x1f60:Word) else 0x2070)=_
+  · change (if !(s.getReg .x13+1==s.getReg .x29) then (0x1f48:Word) else 0x2058)=_
     rw [lev,b.six];clear * - l;revert l;decide +kernel
   · change s.getReg .x13+1=_;rw [lev];clear * - l;revert l;decide +kernel
   · change s.getReg .x15+s.getReg .x28=_;rw [tag,b.nextTag];clear * - l;revert l;decide +kernel

@@ -21,7 +21,7 @@ theorem narrow (ans:Tape) (n:Nat) (co:DigestGate.Coordinates) (p:Wire.Decoded) :
   rfl
 
 structure Return (s t:MachineState) (v:Node129) : Prop where
-  pc : t.pc=0x2128
+  pc : t.pc=0x2110
   stack : t.getReg .x2=callerSP
   root : Stored t v
   regs : ∀ k n,savedOffset k=some n → t.getReg k=s.getReg k

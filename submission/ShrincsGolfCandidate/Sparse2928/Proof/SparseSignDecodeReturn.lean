@@ -4,23 +4,23 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3
 open Rv RvCommon SignDecodeFrame SignDecodeDivWord
 set_option maxRecDepth 12000
 set_option maxHeartbeats 650000
-shrincs_block success := symRunAux {} (Images.signCode.drop 263) 0x141c 1 SymState.init
-shrincs_block restore := symRunAux {} (Images.signCode.drop 264) 0x1420 11 (pin (pin SymState.init .x2 0xffde70) .x1 0x2978)
+shrincs_block success := symRunAux {} (Images.signCode.drop 262) 0x1418 1 SymState.init
+shrincs_block restore := symRunAux {} (Images.signCode.drop 263) 0x141c 11 (pin (pin SymState.init .x2 0xffde70) .x1 0x2904)
 
-theorem ready_return (s : MachineState) (pc:s.pc=0x1420) (sp:s.getReg .x2=0xffde70) (ret:s.getReg .x1=0x2978) :
+theorem ready_return (s : MachineState) (pc:s.pc=0x141c) (sp:s.getReg .x2=0xffde70) (ret:s.getReg .x1=0x2904) :
     Steps Images.signImage s 11 11 (restore.res.toState s) :=
-  block_steps restore (codeAt_drop Images.signImage 0x1420 264 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) sp) ret)
-theorem yes (s : MachineState) (pc:s.pc=0x141c) : Steps Images.signImage s 1 1 (success.res.toState s) :=
-  block_steps success (codeAt_drop Images.signImage 0x141c 263 rfl (by decide)) trivial (init_entry s pc)
+  block_steps restore (codeAt_drop Images.signImage 0x141c 263 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) sp) ret)
+theorem yes (s : MachineState) (pc:s.pc=0x1418) : Steps Images.signImage s 1 1 (success.res.toState s) :=
+  block_steps success (codeAt_drop Images.signImage 0x1418 262 rfl (by decide)) trivial (init_entry s pc)
 
 abbrev preserved (r : Reg) := r∈[Reg.x1,.x2,.x3,.x4,.x8,.x9,.x18,.x19,.x20,.x21,.x22,.x23,.x24,.x25,.x26,.x27]
 structure ABI (s t : MachineState) : Prop where
-  pc : t.pc=0x2978
+  pc : t.pc=0x2904
   regs : ∀ r,preserved r → t.getReg r=s.getReg r
   mem : ∀ a,outside a → t.getMem a=s.getMem a
 
 theorem output (s t : MachineState) (frame:Frame s t) (sp:s.getReg .x2=0xffdee0)
-    (ret:s.getReg .x1=0x2978) : ABI s (restore.res.toState t) := by
+    (ret:s.getReg .x1=0x2904) : ABI s (restore.res.toState t) := by
   have returns : (restore.res.toState t).getReg .x1=s.getReg .x1 := ret.symm
   have callee (i : Fin 9) : (restore.res.toState t).getReg (saved i)=s.getReg (saved i) := by
     apply Eq.trans _ (frame.saves i)
@@ -65,7 +65,7 @@ theorem accept_frame (s t : MachineState) (f:Frame s t) : Frame s (success.res.t
   ⟨f.sp,f.saves,fun r hr => by apply Eq.trans _ (f.regs r hr);cases r <;> first | rfl | exact False.elim (absurd hr (by decide)),f.mem⟩
 
 theorem reject (s : MachineState) (d : BitVec 256) (bad : DigestGate.read d=none)
-    (pc:s.pc=0x1020) (sp:s.getReg .x2=0xffdee0) (ret:s.getReg .x1=0x2978)
+    (pc:s.pc=0x101c) (sp:s.getReg .x2=0xffdee0) (ret:s.getReg .x1=0x2904)
     (buf:s.getReg .x10=0xffdf78) (mem:SignDecodeGate.words s d) (table:SignDecodeGate.Constants s) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤151 ∧ c≤151 ∧ ABI s t ∧ t.getReg .x10=0 := by
   obtain ⟨k,c,u,steps,kb,cb,f,cases⟩:=SignDecodeGate.run s d pc sp buf mem table
@@ -77,7 +77,7 @@ theorem reject (s : MachineState) (d : BitVec 256) (bad : DigestGate.read d=none
     | some a => simp [eq] at bad
   rw [if_neg no] at cases
   have ff:=guard (load s) f
-  have r1: u.getReg .x1=0x2978 :=(ff.regs .x1 (by decide)).trans ret
+  have r1: u.getReg .x1=0x2904 :=(ff.regs .x1 (by decide)).trans ret
   exact ⟨_,_,_,steps.trans (ready_return u cases.1 ff.sp r1),by omega,by omega,output s u ff sp ret,cases.2⟩
 end ShrincsGolfCandidate.Sparse2928.SignDecodeReturn
 #print axioms ShrincsGolfCandidate.Sparse2928.SignDecodeReturn.reject

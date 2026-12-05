@@ -3,7 +3,7 @@ namespace ShrincsGolfCandidate.Sparse2928.VerifyForestLeaves
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 V3 Rv RvCommon Requests VerifyForestBlocks
 set_option maxRecDepth 16000
 set_option maxHeartbeats 600000
-shrincs_block loaded := pathRun {} Images.verifyImage 0x1a2c 9 0x1978 rowStart
+shrincs_block loaded := pathRun {} Images.verifyImage 0x1a28 9 0x1974 rowStart
 def issued (s : MachineState) (hasChild : Bool) (a : BitVec 256) := writeHash (ready hasChild s) a
 def resume (s : MachineState) (b : Bool) (a : BitVec 256) := loaded.res.toState (issued s b a)
 
@@ -16,12 +16,12 @@ structure Frame (s t : MachineState) : Prop where
 
 theorem resumed (s : MachineState) (b : Bool) (r : BitVec 256) (h : Start s b) :
     let t:=resume s b r
-    Steps Images.verifyImage (issued s b r) 9 9 t ∧ t.pc=0x1a2c ∧
+    Steps Images.verifyImage (issued s b r) 9 9 t ∧ t.pc=0x1a28 ∧
     t.getReg .x30=(loNode129 r).1 ∧ t.getReg .x29=(loNode129 r).2.1 ∧ t.getReg .x31=topBit64 (loNode129 r).2.2 ∧
     t.getReg .x19=s.getReg .x18+1280 ∧ Frame s t := by
   intro t
   let mid := issued s b r
-  have entered : rowStart.toState mid 0x1978=mid :=
+  have entered : rowStart.toState mid 0x1974=mid :=
     pin_entry (pin_entry (init_entry mid (by cases b <;> rfl)) (by cases b <;> rfl)) (by cases b <;> rfl)
   have dest : (ready b s).getReg .x12=BitVec.ofNat 64 dst := by cases b <;> rfl
   have lo : mid.getMem 0xffe828=r.extractLsb' 0 64 := by change (writeHash _ _).getMem _=_;rw [writeHash_words _ r _ dest];rfl
@@ -50,7 +50,7 @@ theorem run (ans : Tape) (n : Nat) (s : MachineState) (l i : Nat) (addr : Word) 
     (h : Guard s l i addr tip child) (lc:l<11) (ic:i<64) :
     let a:=ans n (guardQuery l i addr tip child)
     let t:=resume s child.isSome a
-    ∃ k c, Trace Images.verifyImage ans n s k c 1 1 t ∧ k≤85 ∧ c≤214 ∧ t.pc=0x1a2c ∧
+    ∃ k c, Trace Images.verifyImage ans n s k c 1 1 t ∧ k≤85 ∧ c≤214 ∧ t.pc=0x1a28 ∧
       t.getReg .x30=(loNode129 a).1 ∧ t.getReg .x29=(loNode129 a).2.1 ∧ t.getReg .x31=topBit64 (loNode129 a).2.2 ∧
       t.getReg .x19=s.getReg .x18+1280 ∧ Frame s t := by
   intro a t

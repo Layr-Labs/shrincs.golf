@@ -7,7 +7,7 @@ set_option maxHeartbeats 1000000
 private theorem endZero (h:Hash)(off:Nat)(s:MachineState)(sk:SecretKey)(salt:BitVec 128)(f:Nat)
   (co:DigestGate.Coordinates)(src:Table)(before:List Label)
   (o:End s sk salt f co 0 ((SignOwnersRow.value h sk co 0 src).1,before++(SignOwnersRow.value h sk co 0 src).2)):
-    ∃t,Trace Images.signImage (fun _=>h) off s 39396 47523 63 63 t ∧ SignController.Header t co.1 0 ∧
+    ∃t,Trace Images.signImage (fun _=>h) off s 39395 47522 63 63 t ∧ SignController.Header t co.1 0 ∧
       SignController.Partial t sk salt f (SignRowsMeaning.finish h sk co 0 src before) 60:=by
   let v:=SignOwnersRow.value h sk co 0 src
   have size:(before++v.2).length=54:=o.size

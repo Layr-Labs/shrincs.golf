@@ -8,7 +8,7 @@ set_option exponentiation.threshold 2048
 local instance (r : Reg) : Decidable (SignForestSeedHead.held r) := by unfold SignForestSeedHead.held; infer_instance
 local instance (r : Reg) : Decidable (SignForestSeedCopy.held r) := by unfold SignForestSeedCopy.held; infer_instance
 structure Result (s t:MachineState) (i:Nat) (a:BitVec 256):Prop where
-  pc:t.pc=0x1af4
+  pc:t.pc=0x1adc
   lo:t.getMem 0xffaae8=a.extractLsb' 0 64
   hi:t.getMem 0xffaaf0=a.extractLsb' 64 64
   more:t.getMem 0xffaaf8=a.extractLsb' 128 64
@@ -16,7 +16,7 @@ structure Result (s t:MachineState) (i:Nat) (a:BitVec 256):Prop where
   regs (k:Reg) (h:SignForestSeedHead.held k):t.getReg k=s.getReg k
   frame (x:Word) (h:x.toNat<src ∨ src+64≤x.toNat) (no:x.toNat<dst ∨ dst+32≤x.toNat):t.getMem x=s.getMem x
 
-private theorem opcode (s:MachineState) (hp:s.pc=0x1af0):fetch Images.signImage s=some (.base .ECALL):=by unfold fetch;rw [hp];rfl
+private theorem opcode (s:MachineState) (hp:s.pc=0x1ad8):fetch Images.signImage s=some (.base .ECALL):=by unfold fetch;rw [hp];rfl
 
 theorem issue (answer:Tape) (index:Nat) (s:MachineState) (sk:SecretKey) (row i:Nat) (a:Word) (hr:row<11) (hi:i<16)
     (h:SignForestSeedHead.Input s sk row i a):

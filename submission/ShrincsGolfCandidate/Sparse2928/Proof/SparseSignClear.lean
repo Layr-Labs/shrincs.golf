@@ -7,9 +7,9 @@ set_option maxRecDepth 13000
 /-- The 4,320-byte node array overwritten by both initialization loops. -/
 def outside (a : Word) := a.toNat<0xffe178 ∨ 0xfff258≤a.toNat
 def byteAddr (n : Nat) : Word := BitVec.ofNat 64 (0xffe178+n)
-def bytePC (n : Nat) : Word := if n=4320 then 0x2f1c else 0x2f0c
+def bytePC (n : Nat) : Word := if n=4320 then 0x2e84 else 0x2e74
 def wordAddr (n : Nat) : Word := BitVec.ofNat 64 (0xffe188+24*n)
-def wordPC (n : Nat) : Word := if n=180 then 0x2820 else 0x280c
+def wordPC (n : Nat) : Word := if n=180 then 0x27c0 else 0x27ac
 
 def unchanged (r : Reg) : Bool :=
   match r with | .x10 | .x11 | .x12 | .x13 | .x14 => false | _ => true
@@ -21,13 +21,13 @@ theorem Frame.refl (s : MachineState) : Frame s s := ⟨fun _ _=>rfl,fun _ _=>rf
 theorem Frame.trans {s t u : MachineState} (a : Frame s t) (b : Frame t u) : Frame s u :=
   ⟨fun r h=>(b.regs r h).trans (a.regs r h),fun x h=>(b.mem x h).trans (a.mem x h)⟩
 
-shrincs_block inc := pathRun {} Images.signImage 0x2f10 1 0x2f0c SymState.init
-shrincs_block rest := symRunAux {} (Images.signCode.drop 1989) 0x2f14 2 SymState.init
+shrincs_block inc := pathRun {} Images.signImage 0x2e78 1 0x2e74 SymState.init
+shrincs_block rest := symRunAux {} (Images.signCode.drop 1951) 0x2e7c 2 SymState.init
 
 def stored (s : MachineState) :=
   ((s.setByte (s.getReg .x13) ((s.getReg .x11).truncate 8)).setPC (s.pc+4))
 
-theorem storeStep (s : MachineState) (pc : s.pc=0x2f10) (valid : accessValid (s.getReg .x13) 1) :
+theorem storeStep (s : MachineState) (pc : s.pc=0x2e78) (valid : accessValid (s.getReg .x13) 1) :
     Steps Images.signImage s 1 1 (stored s) := by
   have fetchOk : fetch Images.signImage s=some (.base (.SB .x13 .x11 0)) := by unfold fetch;rw [pc];rfl
   apply Steps.step fetchOk _ (.refl _)
@@ -48,7 +48,7 @@ structure Byte (s : MachineState) (n : Nat) : Prop where
 
 theorem oneByte (s : MachineState) (i : Fin 4320) (state : Byte s i.val) :
     ∃ t,Steps Images.signImage s 4 4 t ∧ Frame s t ∧ Byte t (i.val+1) := by
-  have firstPC : s.pc=0x2f0c := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
+  have firstPC : s.pc=0x2e74 := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have first:=path_steps inc (s:=s) trivial (init_entry s firstPC)
   let u:=inc.res.toState s
   have ptr : u.getReg .x13=byteAddr i.val:=state.cursor
@@ -58,8 +58,8 @@ theorem oneByte (s : MachineState) (i : Fin 4320) (state : Byte s i.val) :
     change _;simp only [Nat.mod_one,decide_true,Bool.and_true,decide_eq_true_eq];change 0xffe178+i.val+1≤2^24;omega
   have write:=storeStep u rfl valid
   let v:=stored u
-  have vpc : v.pc=0x2f14:=rfl
-  have last:=block_steps rest (codeAt_drop Images.signImage 0x2f14 1989 rfl (by decide)) trivial (init_entry v vpc)
+  have vpc : v.pc=0x2e7c:=rfl
+  have last:=block_steps rest (codeAt_drop Images.signImage 0x2e7c 1951 rfl (by decide)) trivial (init_entry v vpc)
   let t:=rest.res.toState v
   refine ⟨t,(first.trans write).trans last,⟨?_,?_⟩,⟨?_,?_,state.stop⟩⟩
   · intro r h;cases r <;> first | rfl | cases (show false=true from h)
@@ -68,7 +68,7 @@ theorem oneByte (s : MachineState) (i : Fin 4320) (state : Byte s i.val) :
     rw [getMem_setMem,if_neg]
     · rfl
     · intro e;rw [e,ptr] at h;have bounds:=alignRange i;unfold outside at h;omega
-  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2f0c : Word) else 0x2f1c)=_
+  · change (if !(s.getReg .x13+1==s.getReg .x12) then (0x2e74 : Word) else 0x2e84)=_
     rw [state.cursor,state.stop];unfold bytePC
     have add : byteAddr i.val+1=byteAddr (i.val+1) := by unfold byteAddr;change BitVec.ofNat 64 _+BitVec.ofNat 64 1=_;rw [← BitVec.ofNat_add];congr 1 <;> omega
     rw [add];by_cases eq:i.val+1=4320
@@ -85,15 +85,15 @@ structure Row (s : MachineState) (n : Nat) : Prop where
   cursor : s.getReg .x10=wordAddr n
   stop : s.getReg .x11=0xfff268
 
-shrincs_block clearRow := symRunAux {} (Images.signCode.drop 1539) 0x280c 5 SymState.init
+shrincs_block clearRow := symRunAux {} (Images.signCode.drop 1515) 0x27ac 5 SymState.init
 
 theorem oneRow (s : MachineState) (i : Fin 180) (state : Row s i.val) :
     ∃ t,Steps Images.signImage s 5 5 t ∧ Frame s t ∧ Row t (i.val+1) := by
-  have pc : s.pc=0x280c := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
+  have pc : s.pc=0x27ac := state.pc.trans (if_neg (Nat.ne_of_lt i.isLt))
   have valid : clearRow.res.obligs s := by
     simp only [Result.obligs,clearRow.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,state.cursor]
     clear pc state s;revert i;decide +kernel
-  have path := block_steps clearRow (codeAt_drop Images.signImage 0x280c 1539 rfl (by decide)) valid (init_entry s pc)
+  have path := block_steps clearRow (codeAt_drop Images.signImage 0x27ac 1515 rfl (by decide)) valid (init_entry s pc)
   refine ⟨_,path,⟨?_,?_⟩,⟨?_,?_,state.stop⟩⟩
   · intro r h;cases r <;> first | rfl | cases (show false=true from h)
   · intro a out
@@ -106,7 +106,7 @@ theorem oneRow (s : MachineState) (i : Fin 180) (state : Row s i.val) :
     simp only [clearRow.res,List.mem_cons,List.not_mem_nil,or_false] at hv
     rcases hv with rfl|rfl|rfl
     all_goals intro eq;simp only [Addr.eval,E.eval,state.cursor] at eq;rw [eq] at out;unfold outside at out;omega
-  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x280c : Word) else 0x2820)=_
+  · change (if !(s.getReg .x10+24==s.getReg .x11) then (0x27ac : Word) else 0x27c0)=_
     rw [state.cursor,state.stop];clear path state pc valid s;revert i;decide +kernel
   · change s.getReg .x10+24=_;rw [state.cursor];clear path state pc valid s;revert i;decide +kernel
 

@@ -57,7 +57,7 @@ theorem sign_invoice (g:Table Site)(normal:Hash)(old:Histories)(seen:Record Site
   rw [←eq] at sound ⊢
   rw [←eq] at mem
   let sel:=rowResult row
-  let r:=row.1.extractLsb' 0 128
+  let r:=_root_.Sparse2928.nonceOf row.1
   obtain ⟨x,path⟩:=SignCredit.signed_path w.2 w.1 normal normal (fun _ _=>rfl) 0 old seen sound sync r sel
   change SignCredit.Reads _ normal (reply old seen row) x _ at path
   have exactResult:=signed_at w.2 w.1 normal normal (fun _ _=>rfl) 0 old seen sound sync r sel false

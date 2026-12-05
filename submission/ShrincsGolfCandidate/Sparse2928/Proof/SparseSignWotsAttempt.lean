@@ -13,10 +13,10 @@ def slots (s : MachineState) (l : Fin 4) (digits : Fin (htL l)→Nat) :=
 theorem near : ∀ l:Fin 4,safe (alignToDword (addr l)) ∧ safe (alignToDword (neighbor l)) := by decide +kernel
 
 theorem attempt (answer:Tape) (i : Nat) (s : MachineState) (l : Fin 4) (lf : BitVec 12) (tree : Word)
-    (root:Node129) (n:Nat) (pc:s.pc=0x2a18) (regs:Registers s l lf tree) (source:Source s root)
+    (root:Node129) (n:Nat) (pc:s.pc=0x29a0) (regs:Registers s l lf tree) (source:Source s root)
     (data:SignDecodeData.Present s) (atN:s.getReg .x14=W n) (cnt:ctr s l n) (under:n<cap l) :
     let a:=answer i (q l lf tree root n)
-    ∃ k c t,Trace Images.signImage answer i s k c 1 1 t ∧ k≤368 ∧ c≤617 ∧ t.pc=0x2a4c ∧
+    ∃ k c t,Trace Images.signImage answer i s k c 1 1 t ∧ k≤368 ∧ c≤617 ∧ t.pc=0x29d0 ∧
       Registers t l lf tree ∧ ctr t l n ∧ Frame s t l ∧
       t.getReg .x10=(if (PublicSign.readDigits l a).isSome then 1 else 0) ∧
       ∀ ds,PublicSign.readDigits l a=some ds → slots t l ds := by

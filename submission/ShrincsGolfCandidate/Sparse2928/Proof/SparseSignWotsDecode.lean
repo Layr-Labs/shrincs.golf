@@ -9,7 +9,7 @@ set_option maxRecDepth 17000
 abbrev Outside (a : Word) : Prop := a.toNat<0xffdf18 ∨ 0xffdf78≤a.toNat
 
 structure Done (s t : MachineState) (l : Fin 4) (lo hi : Word) : Prop where
-  pc : t.pc=0x2a4c
+  pc : t.pc=0x29d0
   sp : t.getReg .x2=SignWotsBlocks.caller
   output : t.getReg .x10=(if wotsAccept l lo hi then 1 else 0)
   saved : Saved s t
@@ -29,9 +29,9 @@ private theorem selfNat (x : Word) : x=W x.toNat := by
   apply BitVec.eq_of_toNat_eq
   exact (Nat.mod_eq_of_lt x.isLt).symm
 
-theorem run (s : MachineState) (l : Fin 4) (lo hi : Word) (pc:s.pc=0x1528)
+theorem run (s : MachineState) (l : Fin 4) (lo hi : Word) (pc:s.pc=0x1524)
     (sp:s.getReg .x2=SignWotsBlocks.sp) (ly:s.getReg .x17=W l.val) (base:s.getReg .x16=slot 0)
-    (ra:s.getReg .x1=0x2a4c) (data:SignDecodeData.Present s)
+    (ra:s.getReg .x1=0x29d0) (data:SignDecodeData.Present s)
     (lom:s.getMem 0xffdec0=lo) (him:s.getMem 0xffdec8=hi) :
     ∃ k c t, Steps Images.signImage s k c t ∧ k≤300 ∧ c≤420 ∧ Done s t l lo hi := by
   let u:=(SignWotsStart.prog l).toState s
@@ -54,7 +54,7 @@ theorem run (s : MachineState) (l : Fin 4) (lo hi : Word) (pc:s.pc=0x1528)
   have xJ:v.getReg .x13=W left := (vr .x13 (by simp [keeps])).trans uj
   have xa:v.getReg .x14=SignWotsStart.entryA l := (vr .x14 (by simp [keeps])).trans utab
   have xsp:v.getReg .x2=SignWotsBlocks.sp := (vr .x2 (by simp [keeps])).trans usp
-  have xra:v.getReg .x1=0x2a4c := (vr .x1 (by simp [keeps])).trans (ura.trans ra)
+  have xra:v.getReg .x1=0x29d0 := (vr .x1 (by simp [keeps])).trans (ura.trans ra)
   have lsize:ds.length=left := SignWotsMath.list_len _ _ _
   have vframe (a:Word) (h:Outside a) : v.getMem a=s.getMem a := by
     change v.mem a=s.mem a
@@ -67,7 +67,7 @@ theorem run (s : MachineState) (l : Fin 4) (lo hi : Word) (pc:s.pc=0x1528)
   have join:=first.trans (vpath.trans ck)
   have saved := SignWotsFrame.trans (SignWotsFrame.lo s l)
     (SignWotsFrame.trans (SignWotsFrame.loop vr) (SignWotsFrame.check br))
-  have rra:b.getReg .x1=0x2a4c := (br .x1 (by decide)).trans xra
+  have rra:b.getReg .x1=0x29d0 := (br .x1 (by decide)).trans xra
   have rsp:b.getReg .x2=SignWotsBlocks.sp := (br .x2 (by decide)).trans xsp
   have frame (a:Word) (h:Outside a) : b.getMem a=s.getMem a :=
     (congrFun bm a).trans (vframe a h)

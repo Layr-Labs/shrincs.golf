@@ -8,18 +8,18 @@ set_option maxHeartbeats 700000
 def counter (s : MachineState) (n : Nat) : Prop := (s.getMem ctrAddr).extractLsb' 0 32=BitVec.ofNat 32 n
 def readWord (s : MachineState) := LoadKind.w.fromWord (s.getMem ctrAddr) 0
 def entry (a:Word) := pin (pin SymState.init .x23 ctrAddr) .x10 a
-shrincs_block yes := symRunAux {} (Images.signCode.drop 1630) 0x2978 2 (entry 1)
-theorem yes_steps (s:MachineState) (pc:s.pc=0x2978) (atCtr:s.getReg .x23=ctrAddr)(tag:s.getReg .x10=1) : Steps Images.signImage s 2 2 (yes.res.toState s) :=
-  block_steps yes (codeAt_drop Images.signImage 0x2978 1630 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) atCtr) tag)
-shrincs_block no := symRunAux {} (Images.signCode.drop 1630) 0x2978 2 (entry 0)
-theorem no_steps (s:MachineState) (pc:s.pc=0x2978) (atCtr:s.getReg .x23=ctrAddr)(tag:s.getReg .x10=0) : Steps Images.signImage s 2 2 (no.res.toState s) :=
-  block_steps no (codeAt_drop Images.signImage 0x2978 1630 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) atCtr) tag)
-shrincs_block bump := symRunAux {} (Images.signCode.drop 1632) 0x2980 4 (pin SymState.init .x23 ctrAddr)
-theorem bump_steps (s:MachineState) (pc:s.pc=0x2980) (atCtr:s.getReg .x23=ctrAddr) : Steps Images.signImage s 4 4 (bump.res.toState s) :=
-  block_steps bump (codeAt_drop Images.signImage 0x2980 1632 rfl (by decide)) trivial (pin_entry (init_entry s pc) atCtr)
-shrincs_block test := symRunAux {} (Images.signCode.drop 1636) 0x2990 2 SymState.init
-theorem test_steps (s:MachineState) (pc:s.pc=0x2990) : Steps Images.signImage s 2 2 (test.res.toState s) :=
-  block_steps test (codeAt_drop Images.signImage 0x2990 1636 rfl (by decide)) trivial (init_entry s pc)
+shrincs_block yes := symRunAux {} (Images.signCode.drop 1601) 0x2904 2 (entry 1)
+theorem yes_steps (s:MachineState) (pc:s.pc=0x2904) (atCtr:s.getReg .x23=ctrAddr)(tag:s.getReg .x10=1) : Steps Images.signImage s 2 2 (yes.res.toState s) :=
+  block_steps yes (codeAt_drop Images.signImage 0x2904 1601 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) atCtr) tag)
+shrincs_block no := symRunAux {} (Images.signCode.drop 1601) 0x2904 2 (entry 0)
+theorem no_steps (s:MachineState) (pc:s.pc=0x2904) (atCtr:s.getReg .x23=ctrAddr)(tag:s.getReg .x10=0) : Steps Images.signImage s 2 2 (no.res.toState s) :=
+  block_steps no (codeAt_drop Images.signImage 0x2904 1601 rfl (by decide)) trivial (pin_entry (pin_entry (init_entry s pc) atCtr) tag)
+shrincs_block bump := symRunAux {} (Images.signCode.drop 1603) 0x290c 4 (pin SymState.init .x23 ctrAddr)
+theorem bump_steps (s:MachineState) (pc:s.pc=0x290c) (atCtr:s.getReg .x23=ctrAddr) : Steps Images.signImage s 4 4 (bump.res.toState s) :=
+  block_steps bump (codeAt_drop Images.signImage 0x290c 1603 rfl (by decide)) trivial (pin_entry (init_entry s pc) atCtr)
+shrincs_block test := symRunAux {} (Images.signCode.drop 1607) 0x291c 2 SymState.init
+theorem test_steps (s:MachineState) (pc:s.pc=0x291c) : Steps Images.signImage s 2 2 (test.res.toState s) :=
+  block_steps test (codeAt_drop Images.signImage 0x291c 1607 rfl (by decide)) trivial (init_entry s pc)
 
 theorem read_eq (s : MachineState) (n : Nat) (h:counter s n) (cap:n<2^25) : readWord s=W n := by
   change ((s.getMem ctrAddr).extractLsb' 0 32).signExtend 64=_
@@ -43,8 +43,8 @@ private theorem ifs (p q : Prop) [Decidable p] [Decidable q] (a b : Word) (h:p�
   · simp only [if_neg hp,if_neg (fun t=>hp (h.mpr t))]
 
 theorem checked_pc (s : MachineState) (n : Nat) (h:s.getReg .x11=W n) (cap:n≤2^25) :
-    (test.res.toState s).pc=(if n=2^25 then 0x2afc else 0x2998) := by
-  have ep : test.res.pc=E.ite .eq (.reg .x11) (.c 0x2000000) (.c 0x2afc) (.c 0x2998) :=rfl
+    (test.res.toState s).pc=(if n=2^25 then 0x2a7c else 0x2924) := by
+  have ep : test.res.pc=E.ite .eq (.reg .x11) (.c 0x2000000) (.c 0x2a7c) (.c 0x2924) :=rfl
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,CmpOp.eval];apply ifs
   rw [h];simp only [beq_iff_eq]
   constructor
@@ -53,8 +53,8 @@ theorem checked_pc (s : MachineState) (n : Nat) (h:s.getReg .x11=W n) (cap:n≤2
   · intro e;subst n;rfl
 
 theorem bumped_pc (s : MachineState) (n : Nat) (h:s.getReg .x11=W n) (cap:n<2^25) :
-    (bump.res.toState s).pc=(if n+1<2^25 then 0x28d0 else 0x2990) := by
-  have ep : bump.res.pc=E.ite .eq (.bin (.w .srl) (.bin (.w .add) (.reg .x11) (.c 1)) (.c 25)) (.c 0) (.c 0x28d0) (.c 0x2990) := rfl
+    (bump.res.toState s).pc=(if n+1<2^25 then 0x2868 else 0x291c) := by
+  have ep : bump.res.pc=E.ite .eq (.bin (.w .srl) (.bin (.w .add) (.reg .x11) (.c 1)) (.c 25)) (.c 0) (.c 0x2868) (.c 0x291c) := rfl
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,CmpOp.eval];apply ifs
   change (BinOp.eval (.w .srl) (inc (s.getReg .x11)) 25 == 0)=true ↔ _
   rw [h,inc_nat n cap]

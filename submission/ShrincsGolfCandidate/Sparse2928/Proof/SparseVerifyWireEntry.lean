@@ -52,7 +52,7 @@ theorem key (m : Message) (pk : PublicKey) (w : Wire.Signature) (i : Fin 2) :
 def publicLocation (a : Word) := a.toNat<0xffecb0 ∨ 0xfffe00≤a.toNat
 theorem guard (m : Message) (pk : PublicKey) (w : Wire.Signature) (p : Wire.Decoded) (decoded : Wire.decodeNodes w=some p) :
     let s:=loaded m pk w
-    ∃ t,Steps Images.verifyImage s 21 21 t ∧ VerifyWirePrep.Input t ∧ t.getMem 0xfffdf8=0x1014 ∧
+    ∃ t,Steps Images.verifyImage s 20 20 t ∧ VerifyWirePrep.Input t ∧ t.getMem 0xfffdf8=0x1010 ∧
       (∀ a : Word,publicLocation a→t.getMem a=s.getMem a) := by
   intro s
   have good : VerifyGuard.invalid s=false := by
@@ -61,8 +61,8 @@ theorem guard (m : Message) (pk : PublicKey) (w : Wire.Signature) (p : Wire.Deco
     | true =>
       have no:Wire.decode w=none := (PublicPadding.padding m pk w).mp hg
       simp [Wire.decodeNodes,no] at decoded
-  have pc : (VerifyGuard.check.res.toState s).pc=0x2364 := by rw [VerifyGuard.guard_pc,good];rfl
-  refine ⟨_,VerifyGuard.toGuard s (initialState_pc _ _ _) rfl,⟨pc,rfl,rfl,rfl,rfl⟩,rfl,?_⟩
+  have pc : (VerifyGuard.check.res.toState s).pc=0x2344 := by rw [VerifyGuard.guard_pc,good];rfl
+  refine ⟨_,VerifyGuard.toGuard s rfl rfl rfl,⟨pc,rfl,rfl,rfl,rfl⟩,rfl,?_⟩
   intro a h;apply result_frame_outside_constants VerifyGuard.check.res s 0xffecb0 0xfffe00 a h (by decide +kernel)
 
 end ShrincsGolfCandidate.Sparse2928.VerifyWireEntry

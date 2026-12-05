@@ -37,12 +37,12 @@ private theorem weakened {s t : MachineState} (f : SignDecodePickEntry.Frame s t
   tauto
 
 theorem digit (s : MachineState) (j : Fin 11) (k : Fin 5) (sum : Fin 17) (rank : Nat)
-    (pc:s.pc=0x13ac) (fixed : SignDecodePickEntry.Fixed s j k sum)
+    (pc:s.pc=0x13a8) (fixed : SignDecodePickEntry.Fixed s j k sum)
     (r : s.getReg .x9=W rank) (rk : rank<2^31)
     (start : s.getReg .x20=W (SignDecodeData.row (isLast j) k.val))
     (table : SignDecodeData.Present s) :
     let v:=result j k sum rank
-    ∃ n t, Steps Images.signImage s n n t ∧ n≤108 ∧ t.pc=0x138c ∧
+    ∃ n t, Steps Images.signImage s n n t ∧ n≤108 ∧ t.pc=0x1388 ∧
       t.getReg .x9=W v.2 ∧ t.getReg .x21=W v.1 ∧ SignDecodePick.Frame s t := by
   intro v
   let base:=SignDecodeData.row (isLast j) k.val
@@ -53,13 +53,13 @@ theorem digit (s : MachineState) (j : Fin 11) (k : Fin 5) (sum : Fin 17) (rank :
   obtain ⟨d,t,entry,cost,atPC,f,zero,live⟩:=SignDecodePickEntry.prepare s j k sum pc fixed
   have rankW : t.getReg .x9=W rank := (f.1 .x9 (by decide)).trans r
   by_cases empty : sum.val=0
-  · have endPc : t.pc=0x138c := atPC.trans (if_pos empty)
+  · have endPc : t.pc=0x1388 := atPC.trans (if_pos empty)
     have res : v=(0,rank) := by simp [v,result,RankedWords.pick,empty,RankedWords.scan]
     rw [res]
     exact ⟨d,t,entry,by omega,endPc,rankW,zero,weakened f⟩
   · have sumPos : 0<sum.val := by omega
     have bound : sum.val≤16 := by have h:=sum.isLt;omega
-    have atPick : t.pc=0x13dc := atPC.trans (if_neg empty)
+    have atPick : t.pc=0x13d8 := atPC.trans (if_neg empty)
     let h:=min cap sum.val
     have hp : 0<h := Nat.lt_min.mpr ⟨cpos.1,sumPos⟩
     obtain ⟨f0,he⟩:=Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hp)

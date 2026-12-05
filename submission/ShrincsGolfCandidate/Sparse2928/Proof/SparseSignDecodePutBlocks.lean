@@ -3,16 +3,16 @@ namespace ShrincsGolfCandidate.Sparse2928.SignDecodePut
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.V3
 open Rv RvCommon SignDecodeDivWord
 set_option maxRecDepth 10000
-shrincs_block address := symRunAux {} (Images.signCode.drop 227) 0x138c 3 SymState.init
-shrincs_block moveNext := symRunAux {} (Images.signCode.drop 231) 0x139c 4 SymState.init
-theorem address_steps (s : MachineState) (pc:s.pc=0x138c) :
+shrincs_block address := symRunAux {} (Images.signCode.drop 226) 0x1388 3 SymState.init
+shrincs_block moveNext := symRunAux {} (Images.signCode.drop 230) 0x1398 4 SymState.init
+theorem address_steps (s : MachineState) (pc:s.pc=0x1388) :
     Steps Images.signImage s 3 3 (address.res.toState s) :=
-  block_steps address (codeAt_drop Images.signImage 0x138c 227 rfl (by decide)) trivial (init_entry s pc)
-theorem move_steps (s : MachineState) (pc:s.pc=0x139c) :
+  block_steps address (codeAt_drop Images.signImage 0x1388 226 rfl (by decide)) trivial (init_entry s pc)
+theorem move_steps (s : MachineState) (pc:s.pc=0x1398) :
     Steps Images.signImage s 4 4 (moveNext.res.toState s) :=
-  block_steps moveNext (codeAt_drop Images.signImage 0x139c 231 rfl (by decide)) trivial (init_entry s pc)
+  block_steps moveNext (codeAt_drop Images.signImage 0x1398 230 rfl (by decide)) trivial (init_entry s pc)
 def storeState (s : MachineState) := (s.setWord32 (s.getReg .x8) ((s.getReg .x21).truncate 32)).setPC (s.pc+4)
-theorem store_steps (s : MachineState) (pc:s.pc=0x1398) (valid:accessValid (s.getReg .x8) 4=true) :
+theorem store_steps (s : MachineState) (pc:s.pc=0x1394) (valid:accessValid (s.getReg .x8) 4=true) :
     Steps Images.signImage s 1 1 (storeState s) := by
   have get : fetch Images.signImage s=some (.base (.SW .x8 .x21 0)) := by
     unfold fetch;rw [pc];rfl
@@ -38,7 +38,7 @@ theorem x8_addr (s : MachineState) (j : Fin 11) (k : Fin 5)
   change s.getReg .x18+(s.getReg .x8<<<2#64)=_
   rw [hr,hk];exact (validAddress j k).2
 
-theorem execute (s : MachineState) (j : Fin 11) (k : Fin 5) (pc : s.pc=0x138c)
+theorem execute (s : MachineState) (j : Fin 11) (k : Fin 5) (pc : s.pc=0x1388)
     (hr : s.getReg .x18 = W (outBase j)) (hk : s.getReg .x8=W k) :
     Steps Images.signImage s 8 8 (afterPut s) :=
   ((address_steps s pc).trans (store_steps _ rfl ((x8_addr s j k hr hk) â–¸ (validAddress j k).1))).trans
@@ -78,9 +78,9 @@ private theorem ifs (p q : Prop) [Decidable p] [Decidable q] (u v : Word) (h:pâ†
 
 theorem stop (s : MachineState) (j : Fin 11) (k : Fin 5) (hk:s.getReg .x8=W k)
     (ht:s.getReg .x19=W (count j)) :
-    (afterPut s).pc=(if k.val+1=count j then 0x12b8 else 0x13ac) := by
+    (afterPut s).pc=(if k.val+1=count j then 0x12b4 else 0x13a8) := by
   let a:=storeState (address.res.toState s)
-  have ep : moveNext.res.pc=E.ite .eq (.reg .x22) (.reg .x19) (.c 0x12b8) (.c 0x13ac) := rfl
+  have ep : moveNext.res.pc=E.ite .eq (.reg .x22) (.reg .x19) (.c 0x12b4) (.c 0x13a8) := rfl
   change (moveNext.res.toState a).pc=_
   simp only [Result.toState,SymState.toState_pc,ep,E.eval,CmpOp.eval]
   have x22 : a.getReg .x22=W (k.val+1) := nextSlot s k hk

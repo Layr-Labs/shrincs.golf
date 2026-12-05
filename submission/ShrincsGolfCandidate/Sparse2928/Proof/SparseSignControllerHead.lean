@@ -16,18 +16,18 @@ structure BodyRegs (s:MachineState) (l:Fin 4):Prop where
 def lookup (l:Fin 4):=pin (pin (pin (pin SymState.init .x2 0xffdee0) .x21 (W l.val)) .x23 0xfffe18) .x26 0xfffe58
 def load (l:Fin 4):=pin SymState.init .x18 (SignWotsCall.addr l)
 def cal (l:Fin 4):=pin (pin (pin (pin (pin SymState.init .x14 0) .x21 (W l.val)) .x22 (W (htH l))) .x25 1) .x27 (W (htCtrBits l))
-shrincs_block entry0:=pathRun {} Images.signImage 0x29f8 9 0x29d4 (lookup 0)
-shrincs_block ctr0:=pathRun {} Images.signImage 0x29fc 1 0x29f8 (load 0)
-shrincs_block init0:=pathRun {} Images.signImage 0x2a18 7 0x29fc (cal 0)
-shrincs_block entry1:=pathRun {} Images.signImage 0x29f8 9 0x29d4 (lookup 1)
-shrincs_block ctr1:=pathRun {} Images.signImage 0x29fc 1 0x29f8 (load 1)
-shrincs_block init1:=pathRun {} Images.signImage 0x2a18 7 0x29fc (cal 1)
-shrincs_block entry2:=pathRun {} Images.signImage 0x29f8 9 0x29d4 (lookup 2)
-shrincs_block ctr2:=pathRun {} Images.signImage 0x29fc 1 0x29f8 (load 2)
-shrincs_block init2:=pathRun {} Images.signImage 0x2a18 7 0x29fc (cal 2)
-shrincs_block entry3:=pathRun {} Images.signImage 0x29f8 9 0x29d4 (lookup 3)
-shrincs_block ctr3:=pathRun {} Images.signImage 0x29fc 1 0x29f8 (load 3)
-shrincs_block init3:=pathRun {} Images.signImage 0x2a18 7 0x29fc (cal 3)
+shrincs_block entry0:=pathRun {} Images.signImage 0x2980 9 0x295c (lookup 0)
+shrincs_block ctr0:=pathRun {} Images.signImage 0x2984 1 0x2980 (load 0)
+shrincs_block init0:=pathRun {} Images.signImage 0x29a0 7 0x2984 (cal 0)
+shrincs_block entry1:=pathRun {} Images.signImage 0x2980 9 0x295c (lookup 1)
+shrincs_block ctr1:=pathRun {} Images.signImage 0x2984 1 0x2980 (load 1)
+shrincs_block init1:=pathRun {} Images.signImage 0x29a0 7 0x2984 (cal 1)
+shrincs_block entry2:=pathRun {} Images.signImage 0x2980 9 0x295c (lookup 2)
+shrincs_block ctr2:=pathRun {} Images.signImage 0x2984 1 0x2980 (load 2)
+shrincs_block init2:=pathRun {} Images.signImage 0x29a0 7 0x2984 (cal 2)
+shrincs_block entry3:=pathRun {} Images.signImage 0x2980 9 0x295c (lookup 3)
+shrincs_block ctr3:=pathRun {} Images.signImage 0x2984 1 0x2980 (load 3)
+shrincs_block init3:=pathRun {} Images.signImage 0x29a0 7 0x2984 (cal 3)
 def countLoc (l:Fin 4):Word:=W (0xfffe58+4*l.val)
 theorem bits (s:MachineState)(data:SignDecodeData.Present s)(l:Fin 4):
     ((s.getWord32 (countLoc l)).setWidth 64)=W (htCtrBits l):=by
@@ -36,7 +36,7 @@ theorem bits (s:MachineState)(data:SignDecodeData.Present s)(l:Fin 4):
   rw [eq];clear * - l;revert l;decide +kernel
 
 structure Ready (s t:MachineState) (l:Fin 4) (p:Position):Prop where
-  pc:t.pc=0x2a18
+  pc:t.pc=0x29a0
   reg:SignWotsCall.Registers t l (coord p l) (address p l)
   same:BodyRegs t l
   ctr:t.getReg .x14=0

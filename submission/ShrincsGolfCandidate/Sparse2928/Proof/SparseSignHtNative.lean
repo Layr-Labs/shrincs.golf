@@ -9,7 +9,7 @@ set_option maxHeartbeats 750000
 
 def startSlot (l:Fin 4) (j:Nat):Fin 180:=⟨(SignTreeEntry.cursor l+j)%180,Nat.mod_lt _ (by decide)⟩
 structure Output (s t:MachineState) (l:Fin 4) (answer:Node129×List Node129):Prop where
-  pc:t.pc=0x2aa0
+  pc:t.pc=0x2a20
   stack:t.getReg .x2=0xffdee0
   held(i:Fin 13):t.getReg (SignHtReturn.tracked.getD i.val .x0)=s.getReg (SignHtReturn.tracked.getD i.val .x0)
   rootLo:t.getMem 0xffe0d8=answer.1.1

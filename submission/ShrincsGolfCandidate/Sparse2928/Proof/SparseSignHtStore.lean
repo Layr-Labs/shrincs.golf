@@ -6,13 +6,13 @@ set_option maxHeartbeats 650000
 set_option maxRecDepth 14000
 
 def start := pin SymState.init .x2 sp
-shrincs_block store := symRunAux {} (Images.signCode.drop 1248) 0x2380 7 start
+shrincs_block store := symRunAux {} (Images.signCode.drop 1241) 0x2364 7 start
 
 def slot (d : Nat) : Word := BitVec.ofNat 64 (0xff7a58+24*d)
 def keep : Reg→Bool
   | .x13 | .x14 | .x20 =>false
   | _=>true
-def next (d lim : Nat) : Word := if d=lim then 0x2540 else 0x239c
+def next (d lim : Nat) : Word := if d=lim then 0x2520 else 0x2380
 
 structure Stored (s t : MachineState) (d : Fin 22) (lim:Fin 23) (tip : Node129) : Prop where
   pc : t.pc=next (d.val+1) lim.val
@@ -26,7 +26,7 @@ structure Stored (s t : MachineState) (d : Fin 22) (lim:Fin 23) (tip : Node129) 
 
 private def location (offset : Word) : Addr := ⟨some (.reg .x14),0xff7a58+offset⟩
 
-theorem run (s : MachineState) (d : Fin 22) (lim:Fin 23) (x : Node129) (pc : s.pc=0x2380) (base : s.getReg .x2=sp)
+theorem run (s : MachineState) (d : Fin 22) (lim:Fin 23) (x : Node129) (pc : s.pc=0x2364) (base : s.getReg .x2=sp)
     (idx : s.getReg .x20=BitVec.ofNat 64 d.val) (off : s.getReg .x14=BitVec.ofNat 64 (24*d.val))
     (last : s.getReg .x27=BitVec.ofNat 64 lim.val) (lo : s.getReg .x10=x.1) (hi : s.getReg .x11=x.2.1)
     (top : s.getReg .x12=topBit64 x.2.2) : let t:=store.res.toState s
@@ -35,14 +35,14 @@ theorem run (s : MachineState) (d : Fin 22) (lim:Fin 23) (x : Node129) (pc : s.p
   have val : store.res.obligs s := by
     simp only [Result.obligs,store.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval,off]
     clear * - d;revert d;decide +kernel
-  have phys:=block_steps store (codeAt_drop Images.signImage 0x2380 1248 rfl (by decide)) val
+  have phys:=block_steps store (codeAt_drop Images.signImage 0x2364 1241 rfl (by decide)) val
     (pin_entry (init_entry s pc) base)
   have address (k : Fin 3) : (location (8*k.val)).eval s=slot d.val+BitVec.ofNat 64 (8*k.val) := by
     change s.getReg .x14+_=_
     rw [off];clear * - d k;revert d k;decide +kernel
   have addr0 : (location 0).eval s=slot d.val := (address 0).trans (BitVec.add_zero _)
   refine ⟨phys,?_,?_,?_,?_,?_,?_,?_⟩
-  · change (if s.getReg .x20+1==s.getReg .x27 then (0x2540 : Word) else 0x239c)=_
+  · change (if s.getReg .x20+1==s.getReg .x27 then (0x2520 : Word) else 0x2380)=_
     rw [idx,last];clear * - d lim;revert d lim;decide +kernel
   · change s.getReg .x20+1=_;rw [idx];clear * - d;revert d;decide +kernel
   · intro r hr;cases r <;> first | cases (show false=true from hr) | exact base.symm | rfl

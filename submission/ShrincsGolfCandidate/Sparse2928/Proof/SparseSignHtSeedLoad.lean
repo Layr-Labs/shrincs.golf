@@ -7,8 +7,8 @@ set_option maxHeartbeats 800000
 set_option maxRecDepth 16000
 
 def layout:=pin (pin (pin SymState.init .x2 sp) .x24 (BitVec.ofNat 64 src)) .x25 0xffdcb8
-shrincs_block setup:=pathRun {} Images.signImage 0x24c8 17 0x2484 layout
-shrincs_block test:=symRunAux {} (Images.signCode.drop 1330) 0x24c8 1 SymState.init
+shrincs_block setup:=pathRun {} Images.signImage 0x24a8 17 0x2464 layout
+shrincs_block test:=symRunAux {} (Images.signCode.drop 1322) 0x24a8 1 SymState.init
 private theorem highBit (a : BitVec 256) :
     LoadKind.bu.fromWord (a.extractLsb' 128 64) 0 &&& 1=topBit64 (loNode129 a).2.2 := by
   apply BitVec.eq_of_toNat_eq
@@ -22,7 +22,7 @@ theorem scaled (layer:Fin 4) (j:Fin 22) :
 theorem stride (j:Fin 22) : (W j.val <<< (5:Nat))-(W j.val <<< (3:Nat))=W (24*j.val) :=by revert j;decide +kernel
 
 structure Input (s:MachineState) (layer:Fin 4) (leaf:Nat) (j:Fin 22) (len mark:Nat) (tree:Word) (a:BitVec 256) : Prop where
-  pc:s.pc=0x2484
+  pc:s.pc=0x2464
   stack:s.getReg .x2=sp
   buf:s.getReg .x24=BitVec.ofNat 64 src
   pad:s.getReg .x25=0xffdcb8
@@ -40,7 +40,7 @@ structure Input (s:MachineState) (layer:Fin 4) (leaf:Nat) (j:Fin 22) (len mark:N
 
 def kept (r:Reg):Bool := !([Reg.x10,.x11,.x12,.x14,.x15,.x16].contains r)
 structure Output (s t:MachineState) (layer:Fin 4) (leaf:Nat) (j:Fin 22) (len mark:Nat) (tree:Word) (a:BitVec 256):Prop where
-  pc:t.pc=0x24cc
+  pc:t.pc=0x24ac
   state:State t (index layer j) layer.val leaf j.val 0 len mark tree (loNode129 a)
   offset:t.getReg .x14=W (24*j.val)
   regs (r:Reg):kept r=true→t.getReg r=s.getReg r
@@ -51,13 +51,13 @@ theorem run (s:MachineState) (layer:Fin 4) (leaf:Nat) (j:Fin 22) (len mark:Nat) 
     ∃ t,Steps Images.signImage s 18 18 t ∧ Output s t layer leaf j len mark tree a := by
   let u:=setup.res.toState s
   have first:=path_steps setup (s:=s) trivial (pin_entry (pin_entry (pin_entry (init_entry s h.pc) h.stack) h.buf) h.pad)
-  have tr:=block_steps test (codeAt_drop Images.signImage 0x24c8 1330 rfl (by decide)) trivial (init_entry u (by rfl))
+  have tr:=block_steps test (codeAt_drop Images.signImage 0x24a8 1322 rfl (by decide)) trivial (init_entry u (by rfl))
   have target:u.getReg .x15=lane (index layer j) 0:=by
     change s.getMem 0xff7a00 &&& (s.getMem 0xff7a50+((s.getReg .x20 <<< 5)-(s.getReg .x20 <<< 3)))=_
     rw [h.mask,h.save,h.digit,scaled];exact BitVec.allOnes_and
   let t:=test.res.toState u
-  have pc:t.pc=0x24cc:=by
-    change (if u.getReg .x15==0 then (0x24dc:Word) else 0x24cc)=_
+  have pc:t.pc=0x24ac:=by
+    change (if u.getReg .x15==0 then (0x24bc:Word) else 0x24ac)=_
     rw [target,beq_eq_false_iff_ne.mpr (lane_nonzero _)];rfl
   refine ⟨t,first.trans tr,pc,⟨⟨rfl,rfl,h.regOne,h.head,h.lo,h.hi,?_,h.adr,rfl,rfl,rfl,rfl⟩,target,h.count,h.watch⟩,?_,?_,?_⟩
   · change LoadKind.bu.fromWord (s.getMem 0xffde68) 0 &&& 1=_

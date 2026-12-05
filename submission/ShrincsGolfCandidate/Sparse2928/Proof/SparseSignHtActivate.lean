@@ -10,7 +10,7 @@ def table (l:Fin 4):Word:=W (0xfffe18+16*l.val)
 def geom (l:Fin 4):Word:=W (htH l+2^32*htL l)
 def mode (l:Fin 4):Word:=W (htW l+2^32*htTargetSum l)
 def frame(a:Word):=a.toNat<0xff7960 ∨ 0xffdee0≤a.toNat
-shrincs_block header:=pathRun {} Images.signImage 0x2138 22 0x20e0 (pin SymState.init .x2 0xffdee0)
+shrincs_block header:=pathRun {} Images.signImage 0x2120 22 0x20c8 (pin SymState.init .x2 0xffdee0)
 private theorem lookup (l:Fin 4):0xfffe18+((((BitVec.ofNat 4 l.val).setWidth 64) <<< (32:Nat)) >>> (28:Nat))=table l:=by revert l;decide +kernel
 theorem g (s:MachineState) (p:SignDecodeData.Present s) (l:Fin 4):s.getMem (table l)=geom l:=by
   apply (p _ ?_).trans ?_
@@ -21,14 +21,14 @@ theorem m (s:MachineState) (p:SignDecodeData.Present s) (l:Fin 4):s.getMem (tabl
   · clear * - l;revert l;decide +kernel
   · clear * - l;revert l;decide +kernel
 structure Hdr (s t:MachineState) (l:Fin 4):Prop where
-  pc:t.pc=0x2138
+  pc:t.pc=0x2120
   stack:t.getReg .x2=sp
   data:t.getReg .x11=table l
   saved:SignHtReturn.Saved t s
   regs(r:Reg):r∉[Reg.x2,.x5,.x11]→t.getReg r=s.getReg r
   mem(a:Word):(a.toNat<0xffde78 ∨ 0xffdee0≤a.toNat)→t.getMem a=s.getMem a
 
-theorem head (s:MachineState) (l:Fin 4) (pc:s.pc=0x20e0) (stk:s.getReg .x2=0xffdee0)
+theorem head (s:MachineState) (l:Fin 4) (pc:s.pc=0x20c8) (stk:s.getReg .x2=0xffdee0)
     (layer:s.getReg .x13=(BitVec.ofNat 4 l.val).setWidth 64):
     ∃ t,Steps Images.signImage s 22 22 t ∧ Hdr s t l:=by
   let t:=header.res.toState s

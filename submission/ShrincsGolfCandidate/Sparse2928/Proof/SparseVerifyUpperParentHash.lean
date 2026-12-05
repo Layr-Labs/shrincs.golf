@@ -26,7 +26,7 @@ theorem header (l j n:Nat) (hl:l<4) (hj:j<10) (hn:n<1024) (x y:BitVec 1) :
   omega
 
 structure HashInput (s:MachineState) (l j ix:Nat) (tree:Word) (left right:Node129) : Prop where
-  pc:s.pc=0x1f28
+  pc:s.pc=0x1f20
   stack:s.getReg .x2=sp
   lowHeader:s.getReg .x14=iter l j
   index:s.getReg .x18=W ix

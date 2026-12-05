@@ -8,24 +8,24 @@ abbrev src : Nat := 0xffe848
 abbrev dst : Nat := 0xffe828
 def pinned := pin SymState.init .x2 sp
 inductive Bank | edge | own | sibling deriving DecidableEq
-shrincs_block edgeCall := pathRun {} Images.verifyImage 0 10 0x1884 pinned
-shrincs_block edgeLoad := symRunAux {} (Images.verifyCode.drop 555) 0x18ac 7 pinned
-shrincs_block ownCall := pathRun {} Images.verifyImage 0 10 0x1a70 pinned
-shrincs_block ownLoad := symRunAux {} (Images.verifyCode.drop 678) 0x1a98 7 pinned
-shrincs_block siblingCall := pathRun {} Images.verifyImage 0 10 0x1b1c pinned
-shrincs_block siblingLoad := symRunAux {} (Images.verifyCode.drop 721) 0x1b44 7 pinned
+shrincs_block edgeCall := pathRun {} Images.verifyImage 0 10 0x1880 pinned
+shrincs_block edgeLoad := symRunAux {} (Images.verifyCode.drop 554) 0x18a8 7 pinned
+shrincs_block ownCall := pathRun {} Images.verifyImage 0 10 0x1a6c pinned
+shrincs_block ownLoad := symRunAux {} (Images.verifyCode.drop 677) 0x1a94 7 pinned
+shrincs_block siblingCall := pathRun {} Images.verifyImage 0 10 0x1b18 pinned
+shrincs_block siblingLoad := symRunAux {} (Images.verifyCode.drop 720) 0x1b40 7 pinned
 def start : Bank → Word
-  | .edge => 0x1884
-  | .own => 0x1a70
-  | .sibling => 0x1b1c
+  | .edge => 0x1880
+  | .own => 0x1a6c
+  | .sibling => 0x1b18
 def loaded : Bank → Word
-  | .edge => 0x18ac
-  | .own => 0x1a98
-  | .sibling => 0x1b44
+  | .edge => 0x18a8
+  | .own => 0x1a94
+  | .sibling => 0x1b40
 def finish : Bank → Word
-  | .edge => 0x18c8
-  | .own => 0x1ab4
-  | .sibling => 0x1b60
+  | .edge => 0x18c4
+  | .own => 0x1ab0
+  | .sibling => 0x1b5c
 def prepare : Bank → Result
   | .edge => edgeCall.res
   | .own => ownCall.res
@@ -65,9 +65,9 @@ theorem issued (b : Bank) (s : MachineState) (pc : s.pc=start b) (stack : s.getR
 theorem after (b : Bank) (s : MachineState) (pc : s.pc=loaded b) (stack : s.getReg .x2=sp) :
     Steps Images.verifyImage s 7 7 ((resume b).toState s) := by
   cases b
-  case edge => exact block_steps edgeLoad (codeAt_drop Images.verifyImage 0x18ac 555 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
-  case own => exact block_steps ownLoad (codeAt_drop Images.verifyImage 0x1a98 678 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
-  case sibling => exact block_steps siblingLoad (codeAt_drop Images.verifyImage 0x1b44 721 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
+  case edge => exact block_steps edgeLoad (codeAt_drop Images.verifyImage 0x18a8 554 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
+  case own => exact block_steps ownLoad (codeAt_drop Images.verifyImage 0x1a94 677 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
+  case sibling => exact block_steps siblingLoad (codeAt_drop Images.verifyImage 0x1b40 720 rfl (by decide)) trivial (pin_entry (init_entry s pc) stack)
 def stateAfter (b : Bank) (s : MachineState) (a : BitVec 256) :=
   (resume b).toState (writeHash ((prepare b).toState s) a)
 

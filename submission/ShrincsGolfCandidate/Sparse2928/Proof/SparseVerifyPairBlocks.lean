@@ -7,13 +7,13 @@ set_option maxRecDepth 15000
 abbrev reader : Word := 0xffeb08
 abbrev result : Word := 0xffeae8
 
-shrincs_block row := pathRun {} Images.verifyImage 0 23 0x19a8 pinned
+shrincs_block row := pathRun {} Images.verifyImage 0 23 0x19a4 pinned
 def outerPins:=pin pinned .x18 reader
-shrincs_block outer := pathRun {} Images.verifyImage 0 23 0x1bb8 outerPins
+shrincs_block outer := pathRun {} Images.verifyImage 0 23 0x1bb4 outerPins
 
 inductive Site | row | outer deriving DecidableEq
-def before : Site→Word | .row=>0x19a8 | .outer=>0x1bb8
-def post : Site→Word | .row=>0x1a04 | .outer=>0x1c14
+def before : Site→Word | .row=>0x19a4 | .outer=>0x1bb4
+def post : Site→Word | .row=>0x1a00 | .outer=>0x1c10
 def output : Site→Nat | .row=>dst | .outer=>0xffe7e0
 def code : Site→Result | .row=>row.res | .outer=>outer.res
 def leftLo : Site→Reg | .row=>.x15 | .outer=>.x28

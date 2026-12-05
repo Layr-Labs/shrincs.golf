@@ -10,7 +10,7 @@ structure Frame (s t : MachineState) : Prop where
   mem : ∀ a : Word, (a.toNat<dst ∨ 0xffe898≤a.toNat) → t.getMem a=s.getMem a
 
 structure Output (s : MachineState) (j : Fin 22) (x : Node129) : Prop where
-  pc : s.pc=0x1d58
+  pc : s.pc=0x1d50
   off : s.getReg .x7=nodeOffset j.val
   lo : s.getReg .x10=x.1
   hi : s.getReg .x11=x.2.1
@@ -18,7 +18,7 @@ structure Output (s : MachineState) (j : Fin 22) (x : Node129) : Prop where
 
 structure Inputs (s : MachineState) (l i : Nat) (j : Fin 22) (w d : Fin 71) (ix start : Fin 180)
     (tree : Word) (x : Node129) : Prop where
-  pc : s.pc=0x1d7c
+  pc : s.pc=0x1d74
   stack : s.getReg .x2=sp
   buf : s.getReg .x16=0xffe878
   header : s.getReg .x17=VerifyUpperChain.base l i 0 0
@@ -74,7 +74,7 @@ theorem run (ans:Tape) (index:Nat) (s:MachineState) (l leaf:Nat) (j:Fin 22)
   | zero =>
     have pr:=node_steps s j start h.baseR h.jr h.stack h.buf h.pc
     have xyz:=source s ix j h.jr h.ptr x h.data
-    have endPC:a.pc=0x1d58 := (afterNode_pc s).trans (if_pos h.count)
+    have endPC:a.pc=0x1d50 := (afterNode_pc s).trans (if_pos h.count)
     exact ⟨13,13,a,Trace.ofSteps pr,by norm_num,by norm_num,⟨endPC,offA,xyz.1,xyz.2.1,xyz.2.2⟩,af⟩
   | succ n =>
     obtain ⟨pr,bp,bstate⟩:=chain s l leaf j w n le ix start tree x h.pc h.stack h.buf h.header h.jr
@@ -82,7 +82,7 @@ theorem run (ans:Tape) (index:Nat) (s:MachineState) (l leaf:Nat) (j:Fin 22)
     have tail:w.val-(n+1)+n+1≤70:=by have := w.isLt;change n+1≤w.val at le;omega
     obtain ⟨u,walk,up,state,fr⟩:=VerifyUpperChain.walk ans index b l leaf j.val (w.val-(n+1)) n tree x
       bstate bp hl hi j.isLt tail
-    let t:=u.setPC 0x1d58
+    let t:=u.setPC 0x1d50
     have done:=VerifyUpperStore.link u up
     have run:= (Trace.ordinary pr walk).trans (Trace.ofSteps done)
     have offU : u.getReg .x7=nodeOffset j.val := (fr.regs .x7 (by decide)).trans offA

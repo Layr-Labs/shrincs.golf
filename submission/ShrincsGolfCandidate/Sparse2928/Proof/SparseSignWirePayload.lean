@@ -10,10 +10,10 @@ def dst (i : Fin 180) := W (0xfff280+16*i.val)
 def lowAddr : E := .bin .sub (.reg .x14) (.c 15)
 def adjusted : E := .bin .add lowAddr (.c 15)
 def start : SymState := {SymState.init with regs:=RegFile.init.set .x14 adjusted}
-shrincs_block storePair := pathRun {noAlias:=true} Images.signImage 0x2c64 32 0x2be4 start
+shrincs_block storePair := pathRun {noAlias:=true} Images.signImage 0x2bdc 32 0x2b5c start
 
-theorem entry (s : MachineState) (pc : s.pc=0x2be4) : start.toState s 0x2be4=s := by
-  change ({SymState.init with regs := SymState.init.regs.set .x14 adjusted} : SymState).toState s 0x2be4=s
+theorem entry (s : MachineState) (pc : s.pc=0x2b5c) : start.toState s 0x2b5c=s := by
+  change ({SymState.init with regs := SymState.init.regs.set .x14 adjusted} : SymState).toState s 0x2b5c=s
   rw [← SymState.toState_setReg,init_entry s pc]
   apply setReg_eq_self
   change s.getReg .x14=s.getReg .x14-15+15

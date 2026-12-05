@@ -51,13 +51,13 @@ theorem run (ans:Tape) (n:Nat) (s:MachineState) (l:Fin 11) (i:Fin 16) (j:Fin 4) 
     (by decide) l.isLt (by have:=i.isLt;omega) (by have:=j.isLt;omega) pc st (by intro e;cases e)
   let m:=writeHash (beforeHash i s) z
   obtain ⟨ms,rm,one,prev,lv,ly,ix⟩:=prepared s i z
-  have after:=block_steps back (codeAt_drop Images.verifyImage 0x1a04 641 rfl (by decide)) trivial
+  have after:=block_steps back (codeAt_drop Images.verifyImage 0x1a00 640 rfl (by decide)) trivial
     (pin_entry (init_entry m epc) ms)
   have od : (beforeHash i s).getReg .x12=BitVec.ofNat 64 dst := rfl
   have lo : m.getMem 0xffe828=z.extractLsb' 0 64 := by change (writeHash _ _).getMem _=_;rw [writeHash_words _ z _ od];rfl
   have hi : m.getMem 0xffe830=z.extractLsb' 64 64 := by change (writeHash _ _).getMem _=_;rw [writeHash_words _ z _ od];rfl
   have bit : m.getMem 0xffe838=z.extractLsb' 128 64 := by change (writeHash _ _).getMem _=_;rw [writeHash_words _ z _ od];rfl
-  have next : t.pc=if CmpOp.ge.eval (m.getReg .x16) (m.getReg .x18) then 0x1758 else 0x1a2c := rfl
+  have next : t.pc=if CmpOp.ge.eval (m.getReg .x16) (m.getReg .x18) then 0x1754 else 0x1a28 := rfl
   rw [one,prev,h.one,h.previous] at next
   have target: t.pc=route j := next.trans (by fin_cases j <;> rfl)
   have valLo:v.1=z.extractLsb' 0 64 := by simp [v,projected];split <;> rfl

@@ -13,9 +13,9 @@ def target (j : Nat) := BitVec.ofNat 64 (16+24*j)
 def which (x : Node129) (k : Fin 3) : Word:=if k.val=0 then x.1 else if k.val=1 then x.2.1 else topBit64 x.2.2
 def held (r : Reg) := r∉[Reg.x5,.x10,.x11,.x12,.x18,.x19,.x20]
 def area (a : Word) := (a.toNat<src ∨ src+64≤a.toNat) ∧ (a.toNat<dst ∨ dst+32≤a.toNat)
-shrincs_block reads := pathRun {} Images.signImage 0x1ff0 7 0x1fd4 (pin SymState.init .x23 0xffdf98)
+shrincs_block reads := pathRun {} Images.signImage 0x1fd8 7 0x1fbc (pin SymState.init .x23 0xffdf98)
 def pinned := pin (pin SymState.init .x2 sp) .x22 0xffdc98
-shrincs_block call := pathRun {} Images.signImage 0 19 0x1ff0 pinned
+shrincs_block call := pathRun {} Images.signImage 0 19 0x1fd8 pinned
 
 private def delta (right : Bool) (k : Fin 3) : Word := (if right then 0 else -24)+BitVec.ofNat 64 (8*k.val)
 private theorem physical (j : Fin 32) (right : Bool) (k : Fin 3) :
@@ -25,7 +25,7 @@ private theorem valid (j : Fin 32) :
     accessValid (source j.val+(-8)) 8=true ∧ accessValid (source j.val+(-16)) 8=true ∧ accessValid (source j.val+(-24)) 8=true := by revert j;decide +kernel
 
 structure Input (s : MachineState) (j layer level : Nat) (address : Word) (a b : Node129) : Prop where
-  pc : s.pc=0x1fd4
+  pc : s.pc=0x1fbc
   stack : s.getReg .x2=sp
   args : s.getReg .x22=0xffdc98
   ptr : s.getReg .x8=source j
@@ -35,7 +35,7 @@ structure Input (s : MachineState) (j layer level : Nat) (address : Word) (a b :
   left (k : Fin 3) : s.getMem (lane (2*j) k.val)=which a k
   right (k : Fin 3) : s.getMem (lane (2*j+1) k.val)=which b k
 structure Loaded (s u : MachineState) (addr:Word) (a b : Node129) : Prop where
-  pc : u.pc=0x1ff0
+  pc : u.pc=0x1fd8
   address : u.getReg .x10=addr
   a0 : u.getReg .x11=a.1
   a1 : u.getReg .x12=a.2.1
@@ -59,7 +59,7 @@ theorem load (s : MachineState) (j : Fin 32) (layer level : Nat) (addr : Word) (
   intro r hr;cases r <;> first | exact False.elim (absurd hr (by unfold held;decide)) | exact h.reader.symm | rfl
 
 structure Issued (s t : MachineState) (q : Query) : Prop where
-  pc : t.pc=0x2038
+  pc : t.pc=0x2020
   ecall : fetch Images.signImage t=some (.base .ECALL)
   svc : t.getReg .x5=0
   valid : hashArgumentsValid t=true
@@ -96,7 +96,7 @@ theorem issue (s u : MachineState) (j : Fin 32) (layer : Fin 1) (level : Fin 6) 
   · intro addr ha;exact (result_frame_outside_constants call.res u src (src+64) addr ha (by decide +kernel)).trans (h.mem addr)
 
 structure Output (s t : MachineState) (y : BitVec 256) : Prop where
-  pc : t.pc=0x203c
+  pc : t.pc=0x2024
   data (i : Fin 3) : t.getMem (BitVec.ofNat 64 (dst+8*i.val))=y.extractLsb' (64*i.val) 64
   regs (r) : held r → t.getReg r=s.getReg r
   mem (a : Word) : area a→t.getMem a=s.getMem a

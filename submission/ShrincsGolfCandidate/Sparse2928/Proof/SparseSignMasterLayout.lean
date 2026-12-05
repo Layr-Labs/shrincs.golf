@@ -6,7 +6,7 @@ open SignController (cost bindCost)
 set_option maxHeartbeats 1000000
 set_option maxRecDepth 18000
 
-def nonce (h:Hash)(sk:SecretKey)(m:Message):BitVec 128:=(h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m)).extractLsb' 0 128
+def nonce (h:Hash)(sk:SecretKey)(m:Message):BitVec 128:=_root_.Sparse2928.nonceOf (h (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m))
 noncomputable def scan (r:BitVec 128)(m:Message) :=SignDigestSearch.publicSearch m r (2^25) 0
 noncomputable def first (h:Hash)(sk:SecretKey)(t:SampleTape.Fields):Acc:=
   let v:=run h (forestSign sk t)
@@ -20,9 +20,9 @@ noncomputable def finish (sk:SecretKey)(r:BitVec 128):Option (Nat×SampleTape.Fi
 
 theorem unpack (sk:SecretKey)(m:Message):
     signDecoded sk m=Spec.queryH (_root_.Sparse2928.saltQ (sk.extractLsb' 0 128) m) >>= fun a=>
-    scan (a.extractLsb' 0 128) m >>= finish sk (a.extractLsb' 0 128):=by
+    scan (_root_.Sparse2928.nonceOf a) m >>= finish sk (_root_.Sparse2928.nonceOf a):=by
   unfold signDecoded;apply congrArg (fun cont=>Spec.queryH _ >>= cont);funext a
-  apply congrArg (fun cont=>scan (a.extractLsb' 0 128) m >>= cont)
+  apply congrArg (fun cont=>scan (_root_.Sparse2928.nonceOf a) m >>= cont)
   funext v;cases v with
   | none=>rfl
   | some z=>obtain ⟨n,t⟩:=z;apply congrArg (fun cont=>forestSign sk t >>= cont);funext x;cases x;rfl

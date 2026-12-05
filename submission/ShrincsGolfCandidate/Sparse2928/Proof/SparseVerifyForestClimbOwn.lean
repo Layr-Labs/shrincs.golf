@@ -43,7 +43,7 @@ theorem physicallyReady (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (a:Word
 theorem reach (ans:Tape) (n:Nat) (s:MachineState) (l:Fin 11) (j:Fin 4) (i:Fin 16) (a:Word) (x:Node129) (h:Need s l j i a x) :
     let cap:=(allowance l j).val
     let v:=VerifyForestChain.chainOn ans n l.val i.val j.val a 0 x cap
-    ∃ t k c, Trace Images.verifyImage ans n s k c cap cap t ∧ k≤17+17*cap ∧ c≤17+146*cap ∧ t.pc=0x1ab4 ∧
+    ∃ t k c, Trace Images.verifyImage ans n s k c cap cap t ∧ k≤17+17*cap ∧ c≤17+146*cap ∧ t.pc=0x1ab0 ∧
       t.getReg .x30=v.1 ∧ t.getReg .x29=v.2.1 ∧ t.getReg .x31=topBit64 v.2.2 ∧ t.getReg .x15=wn cap ∧
       t.getReg .x18=wn (j.val+1) ∧ t.getReg .x20=wn (2^28*j.val) ∧ t.getReg .x24=wn j.val ∧ Frame s t := by
   intro cap v

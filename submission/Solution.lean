@@ -11,7 +11,7 @@ open ShrincsGolfCandidate.V3
 
 def submission : ShrincsGolf.Submission := SolutionScaffold.submission
 
-theorem signature_bytes : submission.sizes.signature = 2921 :=
+theorem signature_bytes : submission.sizes.signature = 2920 :=
   SolutionScaffold.signature_bytes
 
 theorem layout_offsets : submission.layout =
@@ -21,10 +21,10 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 11308 :=
+    (submission.image .verify).byteSize = 12560 :=
   SolutionScaffold.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 584200 :=
+theorem certificate : ShrincsGolf.Certificate submission 584000 :=
   SolutionScaffold.mkCertificateV3
     SignRefinement.sign_output
     SignRefinement.sign_compressions

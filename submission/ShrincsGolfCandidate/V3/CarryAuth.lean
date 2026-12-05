@@ -43,12 +43,12 @@ theorem first_merged (l : Fin 4) (n : Node) (p : Nat) (hp : p < 2^htP l)
   change BitVec.ofNat 64 _ = BitVec.ofNat 64 (n.1.toNat / 2^htP l * 2^htP l + p % 2^htP l)
   rw [Nat.mod_eq_of_lt hp,Nat.add_comm]
 
-shrincs_block firstWord := pathRun {} Images.verifyImage 0x1c94 10 0x1c90 SymState.init
-shrincs_block readRest := symRunAux {} (Images.verifyCode.drop 805) 0x1c94 3 SymState.init
+shrincs_block firstWord := pathRun {} Images.verifyImage 0x1e70 10 0x1e6c SymState.init
+shrincs_block readRest := symRunAux {} (Images.verifyCode.drop 924) 0x1e70 3 SymState.init
 
 def state (s : MachineState) : MachineState := readRest.res.toState (firstWord.res.toState s)
 
-theorem steps (s : MachineState) (pc : s.pc = 0x1c90) (ptr : Nat)
+theorem steps (s : MachineState) (pc : s.pc = 0x1e6c) (ptr : Nat)
     (reg : s.getReg .x21 = BitVec.ofNat 64 ptr) (align : ptr % 8 = 0) (bound : ptr+16 ≤ 0x2000) :
     Steps Images.verifyImage s 11 14 (state s) := by
   let t := firstWord.res.toState s
@@ -63,7 +63,7 @@ theorem steps (s : MachineState) (pc : s.pc = 0x1c90) (ptr : Nat)
     change accessValid (s.getReg .x21 + BitVec.ofNat 64 8) 8 = true
     rw [reg,word_addNat]; exact word_access (by omega) (by omega)
   have b : Steps Images.verifyImage t 3 3 (state s) := RvCommon.block_steps readRest
-    (RvCommon.codeAt_drop Images.verifyImage 0x1c94 805 rfl (by decide)) readHi (RvCommon.init_entry t rfl)
+    (RvCommon.codeAt_drop Images.verifyImage 0x1e70 924 rfl (by decide)) readHi (RvCommon.init_entry t rfl)
   exact a.trans b
 
 theorem low (s : MachineState) (height ptr : Nat) (bound : height < 2^64)

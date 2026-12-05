@@ -6,8 +6,8 @@ import ShrincsGolfCandidate.R2a.WireIface
 
 `encodeSig` ORs the puts of `semPuts σ` at their wire positions. `semPutsW` carries each put's width, and its
 (position, width) list is `staticShape`. Partitioning `staticShape` at bit 22829 matches `expectedShapes` (exact
-wire order: field lo/hi puts, 7 base-5 limbs, 5 counters), whose contiguity on `[0, 23367)` is checked in O(N) by the
-kernel. That immediately yields Nodup, pairwise disjointness, bounds, full coverage of `[0, 23367)`, and exact
+wire order: field lo/hi puts, 7 base-5 limbs, 5 counters), whose contiguity on `[0, 23360)` is checked in O(N) by the
+kernel. That immediately yields Nodup, pairwise disjointness, bounds, full coverage of `[0, 23360)`, and exact
 classification without any O(N²) kernel check or unfolding of the 376-entry put list during proof search.
 
 Main exports:
@@ -110,8 +110,8 @@ def semStepW (σ : Sig) (st : WState) (f : Field) : WState :=
     else { st with acc := acc, j := st.j + 1 }
 
 def ctrW (σ : Sig) : List (Nat × Nat × Nat) :=
-  [(σ.ctrFts.toNat, 23252, 24), ((σ.ht 0).ctr.toNat, 23276, 23), ((σ.ht 1).ctr.toNat, 23299, 23),
-    ((σ.ht 2).ctr.toNat, 23322, 23), ((σ.ht 3).ctr.toNat, 23345, 22)]
+  [(σ.ctrFts.toNat, 23252, 17), ((σ.ht 0).ctr.toNat, 23269, 23), ((σ.ht 1).ctr.toNat, 23292, 23),
+    ((σ.ht 2).ctr.toNat, 23315, 23), ((σ.ht 3).ctr.toNat, 23338, 22)]
 
 def semPutsW (σ : Sig) : List (Nat × Nat × Nat) :=
   let st := fields.foldl (semStepW σ) ⟨0, 0, 0, []⟩
@@ -154,7 +154,7 @@ def shapeStep (st : ZState) (f : Field) : ZState :=
 
 def staticShape : List (Nat × Nat) :=
   let st := fields.foldl shapeStep ⟨0, 0, []⟩
-  ((22829 + 63 * st.g, 45) :: st.puts).reverse ++ [(23252, 24), (23276, 23), (23299, 23), (23322, 23), (23345, 22)]
+  ((22829 + 63 * st.g, 45) :: st.puts).reverse ++ [(23252, 17), (23269, 23), (23292, 23), (23315, 23), (23338, 22)]
 
 theorem foldW_shape (σ : Sig) : ∀ (fs : List Field) (a : WState) (b : ZState),
     a.j = b.j → a.g = b.g → a.puts.map shp = b.puts →
@@ -179,10 +179,10 @@ theorem semPutsW_shape (σ : Sig) : (semPutsW σ).map shp = staticShape := by
 def expectedShapes : List (Nat × Nat) :=
   fields.flatMap (fun f => [(f.pos, 64 - f.shift), (f.hiPos, f.hiW)]) ++
   (List.range 7).map (fun g => (limbPos g, limbW g)) ++
-  [(23252, 24), (23276, 23), (23299, 23), (23322, 23), (23345, 22)]
+  [(23252, 17), (23269, 23), (23292, 23), (23315, 23), (23338, 22)]
 
 def checkCover (cur : Nat) : List (Nat × Nat) → Bool
-  | [] => cur == 23367
+  | [] => cur == 23360
   | (p, w) :: xs => (p == cur) && decide (0 < w) && checkCover (p + w) xs
 
 /-- O(N) kernel check: partitioning `staticShape` at bit 22829 yields `expectedShapes` identically. -/
@@ -191,7 +191,7 @@ theorem ordered_eq_expected :
       staticShape.filter (fun a => !decide (a.1 < 22829)) = expectedShapes := by
   decide +kernel
 
-/-- O(N) kernel check: `expectedShapes` partitions `[0, 23367)` into positive-width contiguous intervals. -/
+/-- O(N) kernel check: `expectedShapes` partitions `[0, 23360)` into positive-width contiguous intervals. -/
 theorem expected_cover_ok : checkCover 0 expectedShapes = true := by
   decide +kernel
 
@@ -201,12 +201,12 @@ theorem staticShape_perm : staticShape.Perm expectedShapes := by
 
 private theorem checkCover_bounds : ∀ (xs : List (Nat × Nat)) (cur : Nat),
     checkCover cur xs = true →
-    ∀ a ∈ xs, cur ≤ a.1 ∧ 0 < a.2 ∧ a.1 + a.2 ≤ 23367
+    ∀ a ∈ xs, cur ≤ a.1 ∧ 0 < a.2 ∧ a.1 + a.2 ≤ 23360
   | [], _, _, _, ha => absurd ha List.not_mem_nil
   | (p, w) :: xs, cur, h, a, ha => by
     simp only [checkCover, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
     obtain ⟨⟨rfl, hw⟩, hrest⟩ := h
-    have hge : p + w ≤ 23367 := by
+    have hge : p + w ≤ 23360 := by
       clear ha
       induction xs generalizing p w with
       | nil => simp only [checkCover, beq_iff_eq] at hrest; omega
@@ -260,11 +260,11 @@ theorem shape_disjoint {a b : Nat × Nat} (ha : a ∈ staticShape) (hb : b ∈ s
   · exact absurd rfl hne
   · exact h
 
-theorem shape_le_23367 {a : Nat × Nat} (ha : a ∈ staticShape) : a.1 + a.2 ≤ 23367 :=
+theorem shape_le_23360 {a : Nat × Nat} (ha : a ∈ staticShape) : a.1 + a.2 ≤ 23360 :=
   (checkCover_bounds expectedShapes 0 expected_cover_ok a (staticShape_perm.subset ha)).2.2
 
 private theorem mem_of_checkCover : ∀ (xs : List (Nat × Nat)) (cur i : Nat),
-    checkCover cur xs = true → cur ≤ i → i < 23367 →
+    checkCover cur xs = true → cur ≤ i → i < 23360 →
     ∃ a ∈ xs, a.1 ≤ i ∧ i < a.1 + a.2
   | [], cur, i, h, hle, hlt => by
     simp only [checkCover, beq_iff_eq] at h
@@ -277,7 +277,7 @@ private theorem mem_of_checkCover : ∀ (xs : List (Nat × Nat)) (cur i : Nat),
     · obtain ⟨a, ha, h1, h2⟩ := mem_of_checkCover xs (p + w) i hrest (by omega) hlt
       exact ⟨a, List.mem_cons_of_mem _ ha, h1, h2⟩
 
-theorem shape_covers {i : Nat} (hi : i < 23367) :
+theorem shape_covers {i : Nat} (hi : i < 23360) :
     ∃ a ∈ staticShape, a.1 ≤ i ∧ i < a.1 + a.2 := by
   obtain ⟨a, ha, h1, h2⟩ := mem_of_checkCover expectedShapes 0 i expected_cover_ok (Nat.zero_le _) hi
   exact ⟨a, staticShape_perm.symm.subset ha, h1, h2⟩
@@ -308,14 +308,14 @@ theorem extractW (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.2.2)
       omega
 
 theorem encNat_testBit_ge (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.2.2)
-    {b : Nat} (hb : 23367 ≤ b) : (encNat σ).testBit b = false := by
+    {b : Nat} (hb : 23360 ≤ b) : (encNat σ).testBit b = false := by
   unfold encNat
   rw [← semPutsW_vp σ, orPack_testBit, Nat.zero_testBit, Bool.false_or]
   apply List.any_eq_false.mpr
   intro y hy
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
   have hxsh : shp x ∈ staticShape := semPutsW_shape σ ▸ List.mem_map_of_mem (f := shp) hx
-  have hle := shape_le_23367 hxsh
+  have hle := shape_le_23360 hxsh
   simp only [shp] at hle
   by_cases hxb : x.2.1 ≤ b
   · have htb : x.1.testBit (b - x.2.1) = false :=
@@ -324,12 +324,12 @@ theorem encNat_testBit_ge (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.
   · simp [vp, hxb]
 
 theorem encNat_lt (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.2.2) :
-    encNat σ < 2 ^ 23367 := by
+    encNat σ < 2 ^ 23360 := by
   by_contra hge
-  have hle : 2 ^ 23367 ≤ encNat σ := Nat.le_of_not_lt hge
+  have hle : 2 ^ 23360 ≤ encNat σ := Nat.le_of_not_lt hge
   have hne : encNat σ ≠ 0 :=
-    Nat.ne_of_gt (lt_of_lt_of_le (Nat.two_pow_pos 23367) hle)
-  have hlog : 23367 ≤ Nat.log 2 (encNat σ) := (Nat.le_log_iff_pow_le (by decide) hne).mpr hle
+    Nat.ne_of_gt (lt_of_lt_of_le (Nat.two_pow_pos 23360) hle)
+  have hlog : 23360 ≤ Nat.log 2 (encNat σ) := (Nat.le_log_iff_pow_le (by decide) hne).mpr hle
   have hpos : 0 < 2 ^ Nat.log 2 (encNat σ) := Nat.two_pow_pos _
   have hdiv : encNat σ / 2 ^ Nat.log 2 (encNat σ) = 1 := by
     have h1 : 2 ^ Nat.log 2 (encNat σ) ≤ encNat σ := Nat.pow_log_le_self 2 hne
@@ -349,7 +349,7 @@ theorem extractW_wire (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.2.2)
     ((encodeSig σ).extractLsb' pos w).toNat = v := by
   have hlt := encNat_lt σ hfit
   have hlt2 : encNat σ < 2 ^ (8 * Images.SIG_BYTES) :=
-    lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 23367 ≤ 8 * Images.SIG_BYTES))
+    lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 23360 ≤ 8 * Images.SIG_BYTES))
   rw [BitVec.extractLsb'_toNat, encodeSig, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt2]
   exact extractW σ hfit hmem
 
@@ -357,7 +357,7 @@ theorem pad_encodeSig (σ : Sig) (hfit : ∀ x ∈ semPutsW σ, x.1 < 2 ^ x.2.2)
     ((encodeSig σ).extractLsb' PAD_POS 1).toNat = 0 := by
   have hlt := encNat_lt σ hfit
   have hlt2 : encNat σ < 2 ^ (8 * Images.SIG_BYTES) :=
-    lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 23367 ≤ 8 * Images.SIG_BYTES))
+    lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 23360 ≤ 8 * Images.SIG_BYTES))
   rw [BitVec.extractLsb'_toNat, encodeSig, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt2,
     PAD_POS, Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]
 
@@ -941,10 +941,10 @@ theorem decodeSig_encodeSig (σ : Sig) (h : WellFormed σ) :
     fun k hk => encodeSig_nodeOf h hk
   have hchain : ∀ k < 182, (fieldAt k).kind = 2 → chainOf w k = sigNode σ k :=
     fun k hk hk2 => encodeSig_chainOf h hk hk2
-  have hfts : BitVec.ofNat 24 (bitsW w 23252 24).toNat = σ.ctrFts := by
+  have hfts : BitVec.ofNat 17 (bitsW w 23252 17).toNat = σ.ctrFts := by
     apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat, bitsW_toNat _ _ _ (by decide : 24 ≤ 64),
-      extractW_wire σ hfit (hctrs (σ.ctrFts.toNat, 23252, 24) (by simp [ctrW])),
+    rw [BitVec.toNat_ofNat, bitsW_toNat _ _ _ (by decide : 17 ≤ 64),
+      extractW_wire σ hfit (hctrs (σ.ctrFts.toNat, 23252, 17) (by simp [ctrW])),
       Nat.mod_eq_of_lt σ.ctrFts.isLt]
   have hhtCtr : ∀ l : Fin 4,
       BitVec.ofNat (htCtrBits l) (bitsW w (ctrPos l) (htCtrBits l)).toNat = (σ.ht l).ctr := by
@@ -952,24 +952,24 @@ theorem decodeSig_encodeSig (σ : Sig) (h : WellFormed σ) :
     apply BitVec.eq_of_toNat_eq
     fin_cases l <;> dsimp only
     · rw [BitVec.toNat_ofNat]
-      change (bitsW w 23276 23).toNat % 2 ^ 23 = (σ.ht 0).ctr.toNat
+      change (bitsW w 23269 23).toNat % 2 ^ 23 = (σ.ht 0).ctr.toNat
       rw [bitsW_toNat _ _ _ (by decide : 23 ≤ 64),
-        extractW_wire σ hfit (hctrs ((σ.ht 0).ctr.toNat, 23276, 23) (by simp [ctrW]))]
+        extractW_wire σ hfit (hctrs ((σ.ht 0).ctr.toNat, 23269, 23) (by simp [ctrW]))]
       exact Nat.mod_eq_of_lt (σ.ht 0).ctr.isLt
     · rw [BitVec.toNat_ofNat]
-      change (bitsW w 23299 23).toNat % 2 ^ 23 = (σ.ht 1).ctr.toNat
+      change (bitsW w 23292 23).toNat % 2 ^ 23 = (σ.ht 1).ctr.toNat
       rw [bitsW_toNat _ _ _ (by decide : 23 ≤ 64),
-        extractW_wire σ hfit (hctrs ((σ.ht 1).ctr.toNat, 23299, 23) (by simp [ctrW]))]
+        extractW_wire σ hfit (hctrs ((σ.ht 1).ctr.toNat, 23292, 23) (by simp [ctrW]))]
       exact Nat.mod_eq_of_lt (σ.ht 1).ctr.isLt
     · rw [BitVec.toNat_ofNat]
-      change (bitsW w 23322 23).toNat % 2 ^ 23 = (σ.ht 2).ctr.toNat
+      change (bitsW w 23315 23).toNat % 2 ^ 23 = (σ.ht 2).ctr.toNat
       rw [bitsW_toNat _ _ _ (by decide : 23 ≤ 64),
-        extractW_wire σ hfit (hctrs ((σ.ht 2).ctr.toNat, 23322, 23) (by simp [ctrW]))]
+        extractW_wire σ hfit (hctrs ((σ.ht 2).ctr.toNat, 23315, 23) (by simp [ctrW]))]
       exact Nat.mod_eq_of_lt (σ.ht 2).ctr.isLt
     · rw [BitVec.toNat_ofNat]
-      change (bitsW w 23345 22).toNat % 2 ^ 22 = (σ.ht 3).ctr.toNat
+      change (bitsW w 23338 22).toNat % 2 ^ 22 = (σ.ht 3).ctr.toNat
       rw [bitsW_toNat _ _ _ (by decide : 22 ≤ 64),
-        extractW_wire σ hfit (hctrs ((σ.ht 3).ctr.toNat, 23345, 22) (by simp [ctrW]))]
+        extractW_wire σ hfit (hctrs ((σ.ht 3).ctr.toNat, 23338, 22) (by simp [ctrW]))]
       exact Nat.mod_eq_of_lt (σ.ht 3).ctr.isLt
   clear_value w
   clear hfit hctrs hD hdig h
@@ -1326,27 +1326,27 @@ theorem encodeSig_decodeSig (b : Wire) (h : UnpackSpec.canonical b) :
           exact hlimb_val g hg7
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at hctr
         rcases hctr with hc | hc | hc | hc | hc
-        · refine ⟨(σ.ctrFts.toNat, 23252, 24), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
+        · refine ⟨(σ.ctrFts.toNat, 23252, 17), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
           obtain ⟨h1, h2⟩ := Prod.mk.inj hc
           rw [h1, h2]
-          simp only [σ, R2aSigWire.decodeSig, BitVec.toNat_ofNat, bitsW_toNat _ _ _ (by decide : 24 ≤ 64),
+          simp only [σ, R2aSigWire.decodeSig, BitVec.toNat_ofNat, bitsW_toNat _ _ _ (by decide : 17 ≤ 64),
             Nat.mod_eq_of_lt (BitVec.isLt _)]
-        · refine ⟨((σ.ht 0).ctr.toNat, 23276, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
+        · refine ⟨((σ.ht 0).ctr.toNat, 23269, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
           obtain ⟨h1, h2⟩ := Prod.mk.inj hc
           rw [h1, h2]
           simp only [σ, R2aSigWire.decodeSig, ctrPos, htCtrBits, BitVec.toNat_ofNat,
             bitsW_toNat _ _ _ (by decide : 23 ≤ 64), Nat.mod_eq_of_lt (BitVec.isLt _)]
-        · refine ⟨((σ.ht 1).ctr.toNat, 23299, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
+        · refine ⟨((σ.ht 1).ctr.toNat, 23292, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
           obtain ⟨h1, h2⟩ := Prod.mk.inj hc
           rw [h1, h2]
           simp only [σ, R2aSigWire.decodeSig, ctrPos, htCtrBits, BitVec.toNat_ofNat,
             bitsW_toNat _ _ _ (by decide : 23 ≤ 64), Nat.mod_eq_of_lt (BitVec.isLt _)]
-        · refine ⟨((σ.ht 2).ctr.toNat, 23322, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
+        · refine ⟨((σ.ht 2).ctr.toNat, 23315, 23), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
           obtain ⟨h1, h2⟩ := Prod.mk.inj hc
           rw [h1, h2]
           simp only [σ, R2aSigWire.decodeSig, ctrPos, htCtrBits, BitVec.toNat_ofNat,
             bitsW_toNat _ _ _ (by decide : 23 ≤ 64), Nat.mod_eq_of_lt (BitVec.isLt _)]
-        · refine ⟨((σ.ht 3).ctr.toNat, 23345, 22), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
+        · refine ⟨((σ.ht 3).ctr.toNat, 23338, 22), hctrs _ (by simp [ctrW]), hc.symm, ?_⟩
           obtain ⟨h1, h2⟩ := Prod.mk.inj hc
           rw [h1, h2]
           simp only [σ, R2aSigWire.decodeSig, ctrPos, htCtrBits, BitVec.toNat_ofNat,
@@ -1356,7 +1356,7 @@ theorem encodeSig_decodeSig (b : Wire) (h : UnpackSpec.canonical b) :
     rw [heq] at hv ⊢; exact hv
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
-  by_cases hi7 : i < 23367
+  by_cases hi7 : i < 23360
   · obtain ⟨a, ha, h1, h2⟩ := shape_covers hi7
     rw [← semPutsW_shape σ] at ha
     obtain ⟨x, hx, hxa⟩ := List.mem_map.mp ha
@@ -1370,16 +1370,7 @@ theorem encodeSig_decodeSig (b : Wire) (h : UnpackSpec.canonical b) :
     simp only [BitVec.getLsbD_extractLsb', show i - x.2.1 < x.2.2 by omega, decide_true,
       Bool.true_and, show x.2.1 + (i - x.2.1) = i by omega] at hbit
     exact hbit
-  · have hi_eq : i = 23367 := by
-      change i < 8 * 2921 at hi; omega
-    subst hi_eq
-    have hpadL := pad_encodeSig σ hfit
-    have hpadR := h.2
-    have hbits : (encodeSig σ).extractLsb' PAD_POS 1 = b.extractLsb' PAD_POS 1 :=
-      BitVec.eq_of_toNat_eq (hpadL.trans hpadR.symm)
-    have hbit := congrArg (fun z => z.getLsbD 0) hbits
-    simpa only [BitVec.getLsbD_extractLsb', Nat.zero_lt_one, decide_true, Bool.true_and,
-      Nat.add_zero, PAD_POS] using hbit
+  · exact absurd (show i < 23360 from hi) hi7
 
 theorem authZero_shifts :
     (fieldAt (authSlot 0)).shift = htP 0 ∧
@@ -1610,11 +1601,12 @@ private theorem honest_forms {h : Hash} {sk : SecretKey} {msg : Message} {σ : S
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   set skSeed := ShrincsGolfCandidate.R2a.Spec.skSeedOf sk
   set r := saltNode (h (reqPrfMsg (ShrincsGolfCandidate.R2a.Spec.skPrfOf sk) msg))
-  cases hfc : ShrincsGolfCandidate.R2a.Spec.findFtsCtrF h r msg with
+  set f := saltCtr (h (reqPrfMsg (ShrincsGolfCandidate.R2a.Spec.skPrfOf sk) msg))
+  cases hfc : ShrincsGolfCandidate.R2a.Spec.findFtsCtrF h r f msg with
   | none => rw [hfc] at hs; simp at hs
-  | some ctrFts =>
+  | some pos =>
     rw [hfc] at hs; dsimp only at hs
-    set dec := ShrincsGolfCandidate.R2a.BgsCode.decodeHMsg (h (reqHMsg ctrFts r msg))
+    set dec := ShrincsGolfCandidate.R2a.BgsCode.decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
     set tIdx := BitVec.ofNat 64 dec.treeIdx.val
     set rBgs := ShrincsGolfCandidate.R2a.Spec.bgsRootF h skSeed tIdx
     cases h0 : ShrincsGolfCandidate.R2a.Spec.v3SignHtLayerF h skSeed dec.treeIdx.val ⟨0, by decide⟩ rBgs with
@@ -1634,7 +1626,7 @@ private theorem honest_forms {h : Hash} {sk : SecretKey} {msg : Message} {σ : S
           | some p3 =>
             rcases p3 with ⟨ls3, r3⟩; rw [h3] at hs; dsimp only at hs
             injection hs with hsig; subst hsig
-            refine ⟨saltNode_hi_lt _, fun j => merkleForm_bgsSignUPathF ..,
+            refine ⟨show (saltNode _).2.toNat < 2 ^ 48 from saltNode_hi_lt _, fun j => merkleForm_bgsSignUPathF ..,
               fun ri => chainForm_bgsSignRound6F .., chainForm_bgsSignRound5F .., fun l => ?_⟩
             fin_cases l
             · exact honest_ht_forms _ _ _ _ _ _ _ h0
@@ -1772,7 +1764,7 @@ theorem canonicalB_eq_decide (b : Wire) [Decidable (UnpackSpec.canonical b)] :
 theorem canonicalB_encodeSig (σ : Sig) (h : WellFormed σ) : canonicalB (R2aSigEncode.encodeSig σ) = true :=
   (canonicalB_iff _).mpr (canonical_encodeSig σ h)
 
-/-- Concrete `R2a.Spec.WireCodec` instance for the frozen-v3 2921-byte R2a wire. -/
+/-- Concrete `R2a.Spec.WireCodec` instance for the frozen-v3 2920-byte R2a wire. -/
 instance wireCodec : ShrincsGolfCandidate.R2a.Spec.WireCodec where
   canonical := canonicalB
   decodeSig := R2aSigWire.decodeSig

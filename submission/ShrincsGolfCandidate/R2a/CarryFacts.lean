@@ -142,11 +142,12 @@ theorem v3SignStructF_cleared (h : Hash) (sk : SecretKey) (msg : Message) (sig :
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   set skSeed := skSeedOf sk
   set r := saltNode (h (reqPrfMsg (skPrfOf sk) msg))
-  cases hfc : findFtsCtrF h r msg with
+  set f := saltCtr (h (reqPrfMsg (skPrfOf sk) msg))
+  cases hfc : findFtsCtrF h r f msg with
   | none => rw [hfc] at hs; simp at hs
-  | some ctrFts =>
+  | some pos =>
     rw [hfc] at hs; dsimp only at hs
-    set dec := decodeHMsg (h (reqHMsg ctrFts r msg))
+    set dec := decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
     set rBgs := bgsRootF h skSeed (BitVec.ofNat 64 dec.treeIdx.val)
     cases h0 : v3SignHtLayerF h skSeed dec.treeIdx.val ⟨0, by decide⟩ rBgs with
     | none => rw [h0] at hs; simp at hs

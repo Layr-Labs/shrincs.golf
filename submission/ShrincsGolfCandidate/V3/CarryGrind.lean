@@ -8,7 +8,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp Rv SignCommon
 
 open R2a.Requests R2a.Digits R2a.BgsCode R2aSigner R2aHtLayout
 
-shrincs_block wotsDigestSetup := pathRun {} Images.signImage 0 40 0x1c18 hashBases
+shrincs_block wotsDigestSetup := pathRun {} Images.signImage 0 40 0x1d70 hashBases
 
 private def wotsDigestHeader (l f c : Word) : Word :=
   36 ||| (l <<< 8) ||| (f <<< 12) ||| (c <<< 24)
@@ -41,7 +41,7 @@ theorem wotsDigest_steps (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr : Nat) {
     (s : MachineState) (hs : WotsReady l tree leaf ctr target child s) (hl : leaf < 4096) (hc : ctr ≤ (htGm l)) :
     let query := reqWotsDigest l.val leaf ctr tree child
     let t := writeHash (wotsDigestSetup.res.toState s) (h query)
-    Segment h s t ⟨29, 158, 1, 1⟩ ∧ t.pc = 0x1c60 ∧ MemRoot t 0x2200 (h query) := by
+    Segment h s t ⟨31, 160, 1, 1⟩ ∧ t.pc = 0x1ddc ∧ MemRoot t 0x2200 (h query) := by
   dsimp only
   have hp := Segment.ordinary h (hashBasesSteps wotsDigestSetup hs.pc hs.inputBase hs.outputBase trivial)
   have hh : Segment h (wotsDigestSetup.res.toState s)
@@ -65,7 +65,7 @@ theorem wotsDigest_steps (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr : Nat) {
   exact ⟨hp.trans hh, rfl, ⟨rfl, rfl, rfl, rfl⟩⟩
 
 private def wotsSavedRegs : List Reg :=
-  [.x12, .x8, .x9, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x10]
+  [.x3, .x8, .x9, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x31]
 
 private structure WotsPreserved (s t : MachineState) : Prop where
   regs : ∀ r ∈ wotsSavedRegs, t.getReg r = s.getReg r
@@ -95,7 +95,7 @@ private theorem WotsPreserved.params {s t : MachineState} (h : WotsPreserved s t
 private theorem WotsPreserved.ready {s t : MachineState} (h : WotsPreserved s t)
     {l : Fin 4} {tree : Word} {leaf i j target : Nat} {child : BitVec 256}
     (hs : WotsReady l tree leaf i target child s)
-    (hp : t.pc = 0x1c18) (hc : t.getReg .x18 = BitVec.ofNat 64 j) :
+    (hp : t.pc = 0x1d70) (hc : t.getReg .x18 = BitVec.ofNat 64 j) :
     WotsReady l tree leaf j target child t :=
   ⟨hp, h.params hs.params, (h.regs _ (by decide)).trans hs.inputBase,
     (h.regs _ (by decide)).trans hs.outputBase,
@@ -117,7 +117,7 @@ private theorem scratchFrame {r : Result} (s : MachineState) (h : writesScratch 
   simpa only [Addr.eval, hb] using hw.2
 
 private theorem wotsDigest_preserved (s : MachineState) (answer : BitVec 256)
-    (hi : s.getReg .x10 = 0x2000) (ho : s.getReg .x12 = 0x2200) :
+    (hi : s.getReg .x31 = 0x2000) (ho : s.getReg .x3 = 0x2200) :
     WotsPreserved s (writeHash (wotsDigestSetup.res.toState s) answer) := by
   refine ⟨?_, (scratchFrame s (by decide +kernel)).trans (Frame.of_hash _ answer ?_)⟩
   · intro r hr
@@ -126,11 +126,11 @@ private theorem wotsDigest_preserved (s : MachineState) (answer : BitVec 256)
     change wotsScratch ((0x2200 : Word) + BitVec.ofNat 64 (8 * i.val)).toNat
     fin_cases i <;> decide
 
-shrincs_block wotsAtLimit := symRunAux {} (signSlice 0x1ccc 1) 0x1ccc 1 SymState.init
-shrincs_block wotsIncrement := pathRun {} Images.signImage 0x1c18 3 0x1cd4 SymState.init
+shrincs_block wotsAtLimit := symRunAux {} (signSlice 0x1e50 1) 0x1e50 1 SymState.init
+shrincs_block wotsIncrement := pathRun {} Images.signImage 0x1d70 3 0x1e58 SymState.init
 
 
-shrincs_block loadCarry := pathRun {} Images.signImage 0x1c6c 20 0x1c60 hashBases
+shrincs_block loadCarry := pathRun {} Images.signImage 0x1dec 20 0x1ddc hashBases
 
 def WotsDigits (l : Fin 4) (lo hi : Word) (s : MachineState) : Prop :=
   ∀ i : Fin (htL l), MemWord s (0x2320 + 8*i.val) (BitVec.ofNat 64 (extractDigitC l lo hi i))
@@ -138,15 +138,15 @@ def WotsDigits (l : Fin 4) (lo hi : Word) (s : MachineState) : Prop :=
 private theorem saved_subset : ∀ r ∈ wotsSavedRegs, r ∈ CarryScan.keepRegs := by decide
 
 private theorem wotsCheckDigest (h : Hash) (l : Fin 4) (lo hi : Word) (s : MachineState) (target : Nat)
-    (hp : s.pc = 0x1c60) (hs : HtParams l s) (hlo : s.getMem 0x2200 = lo)
+    (hp : s.pc = 0x1ddc) (hs : HtParams l s) (hlo : s.getMem 0x2200 = lo)
     (hhi : merkleHi (s.getMem 0x2208) (s.getMem 0x2210) = hi)
-    (ib : s.getReg .x10 = 0x2000) (ob : s.getReg .x12 = 0x2200)
+    (ib : s.getReg .x31 = 0x2000) (ob : s.getReg .x3 = 0x2200)
     (rawR : MemWord s 0x10050 (BitVec.ofNat 64 (htR l)))
     (rawP : MemWord s 0x10058 (BitVec.ofNat 64 (2^htP l)))
     (req : (s.getMem 0x10060).toNat = target) :
     ∃ t c, Segment h s t c ∧ c.Fits 230 380 0 0 ∧ WotsPreserved s t ∧
       t.getReg .x18 = s.getReg .x18 ∧ (if wotsAcceptC l lo hi target then
-      t.pc = 0x1cdc ∧ WotsDigits l lo hi t else t.pc = 0x1ccc) := by
+      t.pc = 0x1e60 ∧ WotsDigits l lo hi t else t.pc = 0x1e50) := by
   let u := loadCarry.res.toState s
   have move : Steps Images.signImage s 12 15 u := hashBasesSteps loadCarry hp ib ob trivial
   have fu : WotsPreserved s u := ⟨by
@@ -205,12 +205,12 @@ private theorem wotsCheckDigest (h : Hash) (l : Fin 4) (lo hi : Word) (s : Machi
 
 structure WotsFound (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr : Nat) (child : BitVec 256)
     (s : MachineState) : Prop where
-  pc : s.pc = 0x1cdc
+  pc : s.pc = 0x1e60
   counter : s.getReg .x18 = BitVec.ofNat 64 ctr
   withinLimit : ctr ≤ (htGm l)
   params : HtParams l s
-  inputBase : s.getReg .x10 = 0x2000
-  outputBase : s.getReg .x12 = 0x2200
+  inputBase : s.getReg .x31 = 0x2000
+  outputBase : s.getReg .x3 = 0x2200
   treeReg : s.getReg .x9 = tree
   leafMem : MemWord s 0x2488 (BitVec.ofNat 64 leaf)
   payloadLimit : MemWord s 0x10058 (BitVec.ofNat 64 (2^htP l))
@@ -220,8 +220,8 @@ structure WotsFound (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr : Nat) (child
 
 private theorem wotsLimit_pc (s : MachineState) (l : Fin 4) (ctr : Nat) (hc : ctr ≤ (htGm l))
     (hi : s.getReg .x18 = BitVec.ofNat 64 ctr) (hmax : s.getReg .x26 = BitVec.ofNat 64 (htGm l)) :
-    (wotsAtLimit.res.toState s).pc = if ctr = (htGm l) then 0x1cd0 else 0x1cd4 := by
-  change (if !(s.getReg .x18 == s.getReg .x26) then (0x1cd4 : Word) else 0x1cd0) = _
+    (wotsAtLimit.res.toState s).pc = if ctr = (htGm l) then 0x1e54 else 0x1e58 := by
+  change (if !(s.getReg .x18 == s.getReg .x26) then (0x1e58 : Word) else 0x1e54) = _
   rw [hi, hmax]
   by_cases he : ctr = (htGm l)
   · simp [he]
@@ -239,7 +239,7 @@ private theorem wotsTrial (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr target 
     (hs : WotsReady l tree leaf ctr target child s) :
     ∃ t c, Segment h s t c ∧ c.Fits 270 560 1 1 ∧ Frame s t wotsScratch ∧
       (if wotsTrialAccept h l tree leaf child target ctr then WotsFound h l tree leaf ctr child t
-        else if ctr = (htGm l) then t.pc = 0x1cd0 else WotsReady l tree leaf (ctr + 1) target child t) := by
+        else if ctr = (htGm l) then t.pc = 0x1e54 else WotsReady l tree leaf (ctr + 1) target child t) := by
   let d := h (reqWotsDigest l.val leaf ctr tree child)
   let post := writeHash (wotsDigestSetup.res.toState s) d
   let lo := (loNode d).1
@@ -257,7 +257,7 @@ private theorem wotsTrial (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr target 
   have hkeep := hfp.trans hf
   have hcounter : t.getReg .x18 = BitVec.ofNat 64 ctr := hctr.trans hs.counter
   have hseg := hpre.trans ht
-  have hcost' := Cost.Fits.add (show (⟨29, 158, 1, 1⟩ : Cost).Fits 29 158 1 1 by decide) hcost
+  have hcost' := Cost.Fits.add (show (⟨31, 160, 1, 1⟩ : Cost).Fits 31 160 1 1 by decide) hcost
   change (if wotsTrialAccept h l tree leaf child target ctr then _ else _) at hend
   by_cases ha : wotsTrialAccept h l tree leaf child target ctr = true
   · rw [if_pos ha] at hend
@@ -279,7 +279,7 @@ private theorem wotsTrial (h : Hash) (l : Fin 4) (tree : Word) (leaf ctr target 
         (hkeep.trans hv').mem, ?_⟩
       rw [if_neg ha, if_pos hlast]
       exact hpcv.trans (if_pos hlast)
-    · have hpc : v.pc = 0x1cd4 := hpcv.trans (if_neg hlast)
+    · have hpc : v.pc = 0x1e58 := hpcv.trans (if_neg hlast)
       let u := wotsIncrement.res.toState v
       have hu := Segment.ordinary h (blockSteps wotsIncrement hpc trivial)
       have huCost : (⟨2, 2, 0, 0⟩ : Cost).Fits 2 2 0 0 := by decide
@@ -316,12 +316,12 @@ theorem wotsGrind (h : Hash) (l : Fin 4) (tree : Word) (leaf target : Nat) (chil
     ∃ t c, Segment h s t c ∧ c.Fits (270 * tries) (560 * tries) tries tries ∧
       Frame s t (fun a => (0x2000 ≤ a ∧ a < 0x2220) ∨ (0x2320 ≤ a ∧ a < 0x23d8)) ∧
       match R2a.Spec.findWotsCtrF h l leaf tree child target with
-      | none => t.pc = 0x1cd0
+      | none => t.pc = 0x1e54
       | some ctr => WotsFound h l tree leaf ctr child t := by
   let accept := wotsTrialAccept h l tree leaf child target
   let ready := fun i t => Frame s t wotsScratch ∧ WotsReady l tree leaf i target child t
   let found := fun i t => Frame s t wotsScratch ∧ WotsFound h l tree leaf i child t
-  let failed := fun t : MachineState => Frame s t wotsScratch ∧ t.pc = 0x1cd0
+  let failed := fun t : MachineState => Frame s t wotsScratch ∧ t.pc = 0x1e54
   have step (i : Nat) (t : MachineState) (hi : i ≤ (htGm l)) (ht : ready i t) :
       ∃ u c, Segment h t u c ∧ c.Fits 270 560 1 1 ∧
         (if accept i then found i u else if i = (htGm l) then failed u else ready (i + 1) u) := by

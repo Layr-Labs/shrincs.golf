@@ -1,20 +1,20 @@
 import ShrincsGolfCandidate.R2a.Completeness
 
 /-!
-# R2a Compression Budgets and Universal Resource Bounds (`S = 2921 B`, `C = 584200`, `A = 11308 B`)
+# R2a Compression Budgets and Universal Resource Bounds (`S = 2920 B`, `C = 584000`, `A = 12560 B`)
 
 Proves:
 - `r2a_compressionBudgets`: keygen deterministic bound (`395,135 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
   `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches (`Total MGF ≈ 64,971 ≤ 65,536`).
 - `r2a_completeness`: re-exported from `R2a.Completeness`.
-- Universal competition inequalities for frozen-v3 (`S = 2921`, `C = 584200`, `A = 11308`):
+- Universal competition inequalities for frozen-v3 (`S = 2920`, `C = 584000`, `A = 12560`):
   - `signature_bytes`, `layout_offsets`, `algorithm_bytes`, `admission`
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN`
-  - `verification_cycle_limit`: `584200 ≤ Images.submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE`
-  - `verify_comps_le_limit`: `5024 * n ≤ 4121 * 2921` for all `n ≤ 2395`
+  - `verification_cycle_limit`: `584000 ≤ Images.submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE`
+  - `verify_comps_le_limit`: `5024 * n ≤ 4121 * 2920` for all `n ≤ 2395`
   - `verification_compression_limit_of_bound`: universal verification compression limit from `compressions ≤ 2395`
-  - `verify_cycles_lt_limit`: universal verification termination from `VerificationCycles 584200`
+  - `verify_cycles_lt_limit`: universal verification termination from `VerificationCycles 584000`
 -/
 
 namespace ShrincsGolfCandidate.R2a.Budgets
@@ -35,21 +35,21 @@ def R2aCompressionBounds : Prop :=
 
 /-! ### Exact frozen-v3 sizes, layout, admission, and universal budget inequalities -/
 
-/-- Exact claimed signature size (`S = 2921`). -/
-theorem signature_bytes : Images.submission.sizes.signature = 2921 := rfl
+/-- Exact claimed signature size (`S = 2920`). -/
+theorem signature_bytes : Images.submission.sizes.signature = 2920 := rfl
 
 /-- Exact claimed memory layout offsets. -/
 theorem layout_offsets : Images.submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 128 } := rfl
 
 set_option maxRecDepth 10000 in
-/-- Exact frozen-v3 program byte sizes sum to `A = 11308` (`752 + 6292 + 5452`). -/
+/-- Exact frozen-v3 program byte sizes sum to `A = 12560` (`752 + 6356 + 5452`). -/
 theorem algorithm_bytes :
     (Images.submission.image .keygen).byteSize + (Images.submission.image .sign).byteSize +
-    (Images.submission.image .verify).byteSize = 11308 := by
+    (Images.submission.image .verify).byteSize = 12560 := by
   change ShrincsGolfCandidate.V3.Images.keygenImage.byteSize +
     ShrincsGolfCandidate.V3.Images.signImage.byteSize +
-    ShrincsGolfCandidate.V3.Images.verifyImage.byteSize = 11308
+    ShrincsGolfCandidate.V3.Images.verifyImage.byteSize = 12560
   rw [ShrincsGolfCandidate.V3.Images.keygen_bytes,
     ShrincsGolfCandidate.V3.Images.sign_bytes,
     ShrincsGolfCandidate.V3.Images.verify_bytes]
@@ -60,18 +60,18 @@ theorem admission : Images.submission.Admission := ShrincsGolfCandidate.V3.Image
 /-- Keygen compression budget inequality: `395,135 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Verification cycle ceiling inequality: `C = 584,200 ≤ 2921 * 200`. -/
+/-- Verification cycle ceiling inequality: `C = 584,000 ≤ 2920 * 200`. -/
 theorem verification_cycle_limit :
-    584200 ≤ Images.submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE := by decide
+    584000 ≤ Images.submission.sizes.signature * VERIFICATION_CYCLES_PER_BYTE := by decide
 
-/-- Maximum verification compressions permitted for `S = 2921` (`⌊4121 * 2921 / 5024⌋ = 2395`). -/
+/-- Maximum verification compressions permitted for `S = 2920` (`⌊4121 * 2920 / 5024⌋ = 2395`). -/
 abbrev VERIFY_MAX_COMPS : Nat := 2395
 
 /-- Verification compression ceiling inequality for any count `n ≤ 2395`. -/
 theorem verify_comps_le_limit {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * Images.submission.sizes.signature := by
-  change 5024 * n ≤ 4121 * 2921
+  change 5024 * n ≤ 4121 * 2920
   unfold VERIFY_MAX_COMPS at hn
   omega
 
@@ -81,8 +81,8 @@ theorem verification_compression_limit_of_bound
     Images.submission.VerificationCompressionLimit :=
   fun h input => verify_comps_le_limit (hcomp h input)
 
-/-- Universal verification termination from `VerificationCycles 584200`. -/
-theorem verify_cycles_lt_limit (hcyc : Images.submission.VerificationCycles 584200) :
+/-- Universal verification termination from `VerificationCycles 584000`. -/
+theorem verify_cycles_lt_limit (hcyc : Images.submission.VerificationCycles 584000) :
     ∀ h input, (evalWithAnswerFn h (Images.submission.run .verify input)).cycles < CYCLE_LIMIT :=
   fun h input => Nat.lt_of_le_of_lt (hcyc h input) (by decide)
 
@@ -317,14 +317,16 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     (s.steps h + ∑ l : Fin 4, (wotsFor h sk l (layerIndex l (ftsTree s h))).steps h)
   unfold signCompBoundF
   dsimp only
-  rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
+  rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
+    (saltCtr (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
   cases hc : s.ctr h with
   | none =>
     change 1 + s.steps h ≤ _
     exact (Nat.add_le_add_right (by decide : 1 ≤ SIGN_DET_COMPS) _).trans
       (Nat.add_le_add_left (Nat.le_add_right _ _) _)
   | some ctr =>
-    let t := (decodeHMsg (h (reqHMsg ctr (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg))).treeIdx
+    let t := (decodeHMsg (h (reqHMsg (saltCtr (h (reqPrfMsg (skPrfOf sk) msg)))
+      (foldSalt (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) ctr) msg))).treeIdx
     have ht : ftsTree s h = t := by rw [ftsTree, hc]; rfl
     rw [ht, Fin.sum_univ_four]
     let steps (l : Fin 4) := (wotsFor h sk l (layerIndex l t)).steps h
@@ -343,7 +345,8 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     have h3 : childRoot h (skSeedOf sk) ⟨3, by decide⟩ (layerIndex ⟨3, by decide⟩ t).val =
         xmssRootF h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩) := rfl
     have hs : s.steps h =
-        findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg)))
+        findCtrSteps (fun i => hmsgAccept (h (reqHMsg (saltCtr (h (reqPrfMsg (skPrfOf sk) msg)))
+          (foldSalt (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) i) msg)))
           (BGS_GM + 1) 0 := rfl
     rw [h0, h1, h2, h3, hs]
     simp only [t, Nat.add_assoc]

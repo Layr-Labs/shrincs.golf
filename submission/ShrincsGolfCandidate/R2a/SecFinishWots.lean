@@ -1144,7 +1144,8 @@ def DigestValid (t : Tables) (s : MonitorState) : Prop :=
     ∀ e ∈ s.1.log, ∃ row, s.2.1.signed e.1 = some row ∧
       e.2 = (SecAdvance.stop row).bind (fun c =>
         (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c)))
-          (saltNode row.1) c).map encodeSig)
+          (foldSalt (saltNode row.1) c)
+          (saltCtr row.1)).map encodeSig)
 
 theorem fixedStep_digest (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     (valid : CircuitValid t s) (digests : DigestValid t s)

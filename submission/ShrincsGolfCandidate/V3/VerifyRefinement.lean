@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.V3.VerifyRun
 
 /-!
-# R2a verifier refinement exports (`S = 2921`)
+# R2a verifier refinement exports (`S = 2920`)
 
 Thin wrapper around `VerifyRun` exporting the verifier output, cycle, compression, call-count,
 query-bound, and carry-cleared theorems in the interface consumed by `R2a.Security` and
@@ -21,7 +21,7 @@ theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (sig : Bytes I
   VerifyRun.output_eq h msg pk sig
 
 theorem verify_cycles (h : Hash) (input : Input Images.submission.sizes .verify) :
-    (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 584200 := by
+    (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 584000 := by
   obtain ⟨msg, pk, sig⟩ := input
   exact VerifyRun.cycles_le h msg pk sig
 

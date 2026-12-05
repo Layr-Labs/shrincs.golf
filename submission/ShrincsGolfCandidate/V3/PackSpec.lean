@@ -134,7 +134,7 @@ def stepField (st : DState) (f : Field) : DState :=
     else { st with acc := acc, j := st.j + 1 }
 
 def ctrPuts : List Put :=
-  [⟨ldT 0x2400, 23252⟩, ⟨ldT 0x23e0, 23276⟩, ⟨ldT 0x23e8, 23299⟩, ⟨ldT 0x23f0, 23322⟩, ⟨ldT 0x23f8, 23345⟩]
+  [⟨ldT 0x2400, 23252⟩, ⟨ldT 0x23e0, 23269⟩, ⟨ldT 0x23e8, 23292⟩, ⟨ldT 0x23f0, 23315⟩, ⟨ldT 0x23f8, 23338⟩]
 
 def packPuts : List Put :=
   let st := fields.foldl stepField ⟨.c 0, 0, 0, []⟩

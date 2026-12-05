@@ -4,10 +4,11 @@ import ShrincsGolfCandidate.R2a.Base5
 import ShrincsGolfCandidate.R2a.Params
 
 /-!
-R2a signature wire, 2921 bytes, 23368 bits, bit 0 in the low bit of byte 0.
+R2a signature wire, 2920 bytes, 23360 bits, bit 0 in the low bit of byte 0.
 
 Field order matches the 18:10 wire. Merkle lows, then chain lows, then digits in
-that same node order, then counters, then a zero pad. The public key is not a field.
+that same node order, then the salt bits of the counter field and the layer counters. The
+stream fills the 2920 bytes exactly, so there is no pad bit. The public key is not a field.
 It stays the raw low 128 bits of the layer-3 root, `ShrincsGolf.PublicKey`.
 
 * `0` message salt `R`, 112 bits
@@ -20,12 +21,14 @@ It stays the raw low 128 bits of the layer-3 root, `ShrincsGolf.PublicKey`.
 * `97 .. 116` layer-0 WOTS, `117 .. 138` layer 1, `139 .. 158` layer 2, `159 .. 181` layer 3
 * `182 .. 187` six limbs of 27 digits in 63 bits, low digit in the low place
 * `188` tail limb of 19 digits in 45 bits
-* `189` FTS counter, 24 bits
+* `189` FTS field, 17 bits: the salt bits hashed in the counter position of `H_MSG` (the signer's
+  search position is folded into the salt `R`, so no search counter is sent)
 * `190 .. 193` layer counters, 23, 23, 23, 22 bits
-* `194` pad bit, must be 0
+* `194` end of stream, width 0 (the 2921-byte wire had a pad bit here; the field is kept so the
+  field indices do not move, and it always reads 0)
 
 Digit `i` is the base-5 digit of node field `i + 1`. A limb at least `5^27` or
-`5^19`, or a pad of 1, is rejected.
+`5^19` is rejected.
 -/
 
 macro "peel_if" : tactic =>
@@ -50,7 +53,7 @@ structure Sig where
   auth0 : (l : Fin 4) → BitVec (auth0Width l)
   authRest : (l : Fin 4) → Fin (height l - 1) → BitVec 125
   digits : Fin 181 → Fin 5
-  ctrFts : BitVec 24
+  ctrFts : BitVec 17
   ctr : (l : Fin 4) → BitVec (ctrBits l)
 
 def wotsAt : Fin 4 → Nat
@@ -91,12 +94,12 @@ def widthAt (k : Nat) : Nat :=
   else if k < 182 then 126
   else if k < 188 then 63
   else if k = 188 then 45
-  else if k = 189 then 24
+  else if k = 189 then 17
   else if k = 190 then 23
   else if k = 191 then 23
   else if k = 192 then 23
   else if k = 193 then 22
-  else 1
+  else 0
 
 def fieldAt (s : Sig) (k : Nat) : Nat × Nat :=
   if k = 0 then (s.r.toNat, 112)
@@ -124,12 +127,12 @@ def fieldAt (s : Sig) (k : Nat) : Nat × Nat :=
     ((s.wots 3 (Fin.cast (by decide) (⟨k - 159, by omega⟩ : Fin 23))).toNat, 126)
   else if hk : k < 188 then (packGroup s.digits ⟨k - 182, by omega⟩, 63)
   else if k = 188 then (packGroup s.digits 6, 45)
-  else if k = 189 then (s.ctrFts.toNat, 24)
+  else if k = 189 then (s.ctrFts.toNat, 17)
   else if k = 190 then ((s.ctr 0).toNat, 23)
   else if k = 191 then ((s.ctr 1).toNat, 23)
   else if k = 192 then ((s.ctr 2).toNat, 23)
   else if k = 193 then ((s.ctr 3).toNat, 22)
-  else (0, 1)
+  else (0, 0)
 
 def valueAt (s : Sig) (k : Nat) : Nat := (fieldAt s k).1
 
@@ -369,7 +372,7 @@ theorem value_lt (s : Sig) (k : Nat) (hk : k < 195) : valueAt s k < 2 ^ widthAt 
   by_cases he189 : k = 189
   · subst he189
     rw [valueAt_fts]
-    have hw : widthAt 189 = 24 := by decide
+    have hw : widthAt 189 = 17 := by decide
     simpa only [hw] using s.ctrFts.isLt
   by_cases he190 : k = 190
   · subst he190
@@ -390,7 +393,7 @@ theorem value_lt (s : Sig) (k : Nat) (hk : k < 195) : valueAt s k < 2 ^ widthAt 
   · have hk194 : k = 194 := by omega
     subst hk194
     rw [valueAt_pad]
-    have hw : widthAt 194 = 1 := by decide
+    have hw : widthAt 194 = 0 := by decide
     simp only [hw]
     decide
 
@@ -495,7 +498,7 @@ def sigOf (n : Nat) : Sig where
   auth0 := fun l => BitVec.ofNat (auth0Width l) (read n (auth0At l))
   authRest := fun l j => BitVec.ofNat 125 (read n (authRestAt l + j.val))
   digits := unpackGroups (digitLimbs n)
-  ctrFts := BitVec.ofNat 24 (read n 189)
+  ctrFts := BitVec.ofNat 17 (read n 189)
   ctr := fun l => BitVec.ofNat (ctrBits l) (read n (ctrAt l))
 
 def decode? (b : ShrincsGolf.Bytes S) : Option Sig :=
@@ -731,7 +734,7 @@ theorem valueAt_sigOf (n : Nat) (hcan : canonical n = true) (k : Nat) (hk : k < 
   · subst he189
     rw [valueAt_fts]
     simp only [sigOf, BitVec.toNat_ofNat]
-    exact mod_read n 189 24 (by decide) (by decide)
+    exact mod_read n 189 17 (by decide) (by decide)
   by_cases he190 : k = 190
   · subst he190
     rw [show (190 : Nat) = ctrAt 0 by decide, valueAt_ctr]

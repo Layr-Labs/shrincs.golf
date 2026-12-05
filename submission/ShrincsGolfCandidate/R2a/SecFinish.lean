@@ -3019,7 +3019,7 @@ private theorem terminal_audit (a : V3Adversary) (Q : Nat)
   exact ⟨verification, final_bgs_audit z t words tape f.message sig readAudit exposed accept cleared
     verification reads⟩
 
-/-- Unconditional R2a (`S = 2921`) security theorem, uniform only in `[WireCodec]` and the
+/-- Unconditional R2a (`S = 2920`, folded 129-bit salt) security theorem, uniform only in `[WireCodec]` and the
 machine refinement hypotheses (`R2aOutputRefines`, `R2aCallsLowerBound`). The BGS-CC occupancy
 certificate (`BgsOccupancy.coverageBound`) is discharged unconditionally. -/
 theorem r2a_security (href : Security.R2aOutputRefines) (hcalls : Security.R2aCallsLowerBound) :

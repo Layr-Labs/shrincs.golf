@@ -39,16 +39,16 @@ attribute [local irreducible] R2a.Spec.findCtrAux R2a.Spec.findCtrSteps R2a.Spec
   R2a.Spec.bgsRootF
 
 /-- The signature assembled from the salt, the BGS stage and the hypertree layers. -/
-def signature (h : Hash) (seed r : R2a.Requests.Node) (d : R2a.BgsCode.HMsgDecoded) (ctr : Nat)
+def signature (h : Hash) (seed r : R2a.Requests.Node) (d : R2a.BgsCode.HMsgDecoded) (f : Nat)
     (layers : (l : Fin 4) → R2a.Spec.HtLayerSig l) : R2a.Spec.Sig :=
   ⟨r, R2a.Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val,
-    signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat 24 ctr⟩
+    signedRound6 h seed d, signedRound5 h seed d, layers, BitVec.ofNat 17 f⟩
 
-private theorem ftsCounterWord (ctr : Nat) (hc : ctr ≤ r2aGm) :
-    (BitVec.ofNat 24 ctr).setWidth 64 = BitVec.ofNat 64 ctr := by
-  have h : ctr < 2 ^ 24 := hc.trans_lt (by decide)
+private theorem ftsCounterWord (f : Nat) (h : f < 2 ^ 17) :
+    (BitVec.ofNat 17 f).setWidth 64 = BitVec.ofNat 64 f := by
   apply BitVec.eq_of_toNat_eq
-  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
+  simp only [BitVec.toNat_setWidth, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h,
+    Nat.mod_eq_of_lt (h.trans (by decide : 2 ^ 17 < 2 ^ 64))]
 
 private theorem deterministicBlocks :
     1 + 759551 + htDetBlocks 0 + htDetBlocks 1 + htDetBlocks 2 + htDetBlocks 3 + extraBlocks 0 +
@@ -61,25 +61,29 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
       result.compressions ≤ R2a.Spec.signCompBoundF h sk msg ∧
       R2a.Spec.signCallsF h sk msg ≤ R2a.Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   let r := signRand h sk msg
+  let f := signCtr h sk msg
+  have hsmall : f < 2 ^ 17 := signCtr_lt h sk msg
   let seed := R2a.Spec.skSeedOf sk
-  cases hFound : R2a.Spec.findFtsCtrF h r msg with
+  cases hFound : R2a.Spec.findFtsCtrF h r f msg with
   | none =>
     obtain ⟨ho, hc, hq, hy⟩ := sign_refines_of_fts_failure h sk msg hFound
     exact ⟨ho, hc.le, hq.le, hy⟩
   | some ctr =>
-    let d := R2a.BgsCode.decodeHMsg (h (R2a.Requests.reqHMsg ctr r msg))
+    let rs := R2a.Requests.foldSalt r ctr
+    let d := R2a.BgsCode.decodeHMsg (h (R2a.Requests.reqHMsg f rs msg))
     let tree := BitVec.ofNat 64 d.treeIdx.val
     let root := R2a.Spec.bgsRootF h seed tree
-    let tries := R2a.Spec.findCtrSteps (fun ctr => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg ctr r msg)))
+    let tries := R2a.Spec.findCtrSteps
+      (fun i => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg f (R2a.Requests.foldSalt r i) msg)))
       (R2a.BgsCode.BGS_GM + 1) 0
     have htry : tries ≤ 16777216 := findCtrSteps_le _ _ _
     obtain ⟨s0, h0, hready, hR, hK, hM⟩ := signEntry h sk msg
-    obtain ⟨s1, c1, h1, hc1, hf1, he1⟩ := ftsGrind h r msg s0 hready
+    obtain ⟨s1, c1, h1, hc1, hf1, he1⟩ := ftsGrind h r f msg s0 hready
     rw [ftsTries_bridge] at hc1
     change c1.Fits (40 * tries) (169 * tries) tries tries at hc1
     rw [findFts_bridge] at he1
-    change (match R2a.Spec.findFtsCtrF h r msg with
-      | none => s1.pc = 0x1164 | some ctr => FtsAccepted h r msg ctr s1) at he1
+    change (match R2a.Spec.findFtsCtrF h r f msg with
+      | none => s1.pc = 0x1170 | some ctr => FtsAccepted h r f msg ctr s1) at he1
     rw [hFound] at he1
     have hseed : MemNode s1 0 seed := hf1.node (by decide) (by decide) (by decide) hK
     have hr : MemNode s1 128 r := hf1.node (by decide) (by decide) (by decide) hR
@@ -91,7 +95,7 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
         have hmem := hM ⟨l.val + 1, by omega⟩
         rw [show 0x2408 + 8 * (l.val + 1) = 0x2410 + 8 * l.val by omega] at hmem
         exact hmem)
-    obtain ⟨s2, c2, h2, hc2, hbgs⟩ := bgsStage h s1 r seed msg ctr he1 hseed hr hmask hmasks
+    obtain ⟨s2, c2, h2, hc2, hbgs⟩ := bgsStage h s1 r seed f msg ctr he1 hsmall hseed hr hmask hmasks
     have hstart : HtLayerInput 0 (BitVec.ofNat 64 d.treeIdx.val) seed root s2 :=
       ⟨hbgs.pc, hbgs.layer, hbgs.address, hbgs.inputBase, hbgs.outputBase, hbgs.seedMem, hbgs.root⟩
     obtain ⟨s3, c3, h3, hs3, hy3, hb3, hq3, hf3, he3⟩ :=
@@ -102,11 +106,12 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
     have hseg : Segment h (initialState Images.submission .sign (sk, msg)) s3 cost :=
       ((h0.trans h1).trans h2).trans h3
     have hFound' : R2a.Spec.findFtsCtrF h
-        (R2a.Requests.saltNode (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg))) msg = some ctr := hFound
+        (R2a.Requests.saltNode (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg)))
+        (R2a.Requests.saltCtr (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg))) msg = some ctr := hFound
     have hspec : R2a.Spec.v3SignStructF h sk msg =
-        (htPathResult h seed root d.treeIdx.val).map (signature h seed r d ctr) := by
+        (htPathResult h seed root d.treeIdx.val).map (signature h seed rs d f) := by
       simp only [R2a.Spec.v3SignStructF, hFound', Bind.bind, Option.bind]
-      exact htPath_bind h seed root d.treeIdx.val (signature h seed r d ctr)
+      exact htPath_bind h seed root d.treeIdx.val (signature h seed rs d f)
     let cHT := htPathBlocks h seed root d.treeIdx.val
     have hcomp : cost.blocks ≤ R2a.Spec.signCompBoundF h sk msg := by
       have hk : R2a.Spec.signCompBoundF h sk msg = 1 + 759551 + tries + cHT := by
@@ -149,7 +154,7 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
       exact finishHtFailure h sk msg hseg he3 hspec hcomp hcalls (by omega) (by omega)
     | some layers =>
       rw [hout] at he3 hspec
-      let sig := signature h seed r d ctr layers
+      let sig := signature h seed rs d f layers
       obtain ⟨hsig, hlayers⟩ := he3
       have keep {a : Nat} {n : R2a.Requests.Node} (ha : a + 8 < 1088) (hm : MemNode s2 a n) : MemNode s3 a n :=
         hf3.node (ha.trans (by decide)) (by unfold htPathWrites; omega) (by unfold htPathWrites; omega) hm
@@ -165,8 +170,8 @@ private theorem signRefines (h : Hash) (sk : SecretKey) (msg : Message) :
         exact hh.trans (bgsRoundsMask_encode h seed d sig rfl rfl)
       have hfts : MemWord s3 0x2400 (sig.ctrFts.setWidth 64) := by
         have hh := (hf3 0x2400 (by decide) (by decide)).trans hbgs.counter
-        change MemWord s3 0x2400 ((BitVec.ofNat 24 ctr).setWidth 64)
-        rw [ftsCounterWord ctr he1.withinLimit]
+        change MemWord s3 0x2400 ((BitVec.ofNat 17 f).setWidth 64)
+        rw [ftsCounterWord f hsmall]
         exact hh
       have hslots := slotsHold_of s3 sig hnodes hmaskW (fun l => (hlayers l).top) hfts
         (fun l => (hlayers l).counter)

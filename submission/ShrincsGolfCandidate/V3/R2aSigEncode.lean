@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.V3.SignPack
 `encodeSig σ` is the semantic mirror of the machine pack (`PackSpec.packPuts`): every field's low and high part, the
 base-5 limbs of the digits (`hi >> 61` for Merkle nodes, `(hi >> 62) + 4 top` for chain nodes) and the counters,
 ORed at their wire positions. `WellFormed σ` holds for every honest signature (radix-5 node forms, cleared auth payload
-bits, 112-bit salt); on it `decodeSig (encodeSig σ) = σ`.
+bits, 112-bit salt node); on it `decodeSig (encodeSig σ) = σ`.
 -/
 
 namespace ShrincsGolfCandidate.V3.R2aSigEncode
@@ -80,8 +80,8 @@ def semStep (σ : Sig) (st : SState) (f : Field) : SState :=
 def semPuts (σ : Sig) : List (Nat × Nat) :=
   let st := fields.foldl (semStep σ) ⟨0, 0, 0, []⟩
   (st.acc, 22829 + 63 * st.g) :: st.puts |>.reverse |>.append
-    [(σ.ctrFts.toNat, 23252), ((σ.ht 0).ctr.toNat, 23276), ((σ.ht 1).ctr.toNat, 23299),
-      ((σ.ht 2).ctr.toNat, 23322), ((σ.ht 3).ctr.toNat, 23345)]
+    [(σ.ctrFts.toNat, 23252), ((σ.ht 0).ctr.toNat, 23269), ((σ.ht 1).ctr.toNat, 23292),
+      ((σ.ht 2).ctr.toNat, 23315), ((σ.ht 3).ctr.toNat, 23338)]
 
 def orPack (P : Nat) : List (Nat × Nat) → Nat
   | [] => P
@@ -364,8 +364,8 @@ theorem readBuffer_dwords (t : MachineState) (E n : Nat) (hn : n ≤ 8 * 366)
 
 /-- The signer's output: the pack of a state holding `σ`'s slot encodings is `encodeSig σ`. -/
 theorem pack_encode {s : MachineState} {σ : Sig} (hs : SlotsHold s σ) :
-    readBuffer (ps2 s) 0x80 2921 = encodeSig σ :=
-  readBuffer_dwords (ps2 s) (encNat σ) 2921 (by decide) (fun q hq => by
+    readBuffer (ps2 s) 0x80 2920 = encodeSig σ :=
+  readBuffer_dwords (ps2 s) (encNat σ) 2920 (by decide) (fun q hq => by
     rw [show BitVec.ofNat 64 (0x80 + 8 * q) = outAddr q from rfl, pack_wire s q hq, pack_val hs])
 
 end ShrincsGolfCandidate.V3.R2aSigEncode

@@ -325,4 +325,27 @@ theorem blindRow_covered (memo:Memo) (a:Answers) (k:Counter) (win:first (blindRo
     obtain ⟨j,jfirst⟩:=first_exists kyes
     exact ⟨j,jfirst,by simp [overlay,unseen,transplant,kfirst,jfirst]⟩
 
+theorem overlay_overlay (memo:Memo) (a:Answers) : overlay memo (overlay memo a)=overlay memo a := by
+  funext c
+  unfold overlay
+  cases memo c <;> rfl
+
+/-- The row that the signer installs is predicted exactly when the offline row is. -/
+theorem conflict_blindRow (memo:Memo) (a:Answers) : conflict memo (blindRow memo a) ↔ conflict memo a := by
+  classical
+  by_cases bad:conflict memo a
+  · simp [blindRow,bad]
+  · have eq:blindRow memo a=overlay memo (transplant memo a):=by simp [blindRow,bad]
+    have same:first (overlay memo (transplant memo a))=first (overlay memo a):=
+      first_same (overlay_accept memo (transplant_accept memo a))
+    rw [eq]
+    unfold conflict exposed
+    rw [overlay_overlay,same]
+
+/-- Off the bad event the installed row keeps every memoised answer. -/
+theorem blindRow_keeps (memo:Memo) (a:Answers) (safe:¬conflict memo a) (c:Counter) (v:Answer)
+    (seen:memo c=some v) : blindRow memo a c=v := by
+  classical
+  simp [blindRow,safe,overlay,seen]
+
 end ShrincsGolfCandidate.R2a.Selective

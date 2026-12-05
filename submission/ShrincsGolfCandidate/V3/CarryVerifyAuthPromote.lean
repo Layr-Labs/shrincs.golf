@@ -13,9 +13,9 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block zeroLo := symRunAux {} (Images.verifyCode.drop 808) 0x1ca0 1 SymState.init
-shrincs_block zeroHi := symRunAux {} (Images.verifyCode.drop 809) 0x1ca4 1 SymState.init
-shrincs_block skipHash := pathRun {} image 0x1c88 8 0x1ca8 SymState.init
+shrincs_block zeroLo := symRunAux {} (Images.verifyCode.drop 927) 0x1e7c 1 SymState.init
+shrincs_block zeroHi := symRunAux {} (Images.verifyCode.drop 928) 0x1e80 1 SymState.init
+shrincs_block skipHash := pathRun {} image 0x1e64 8 0x1e84 SymState.init
 
 theorem xmss_promote {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node)
@@ -24,31 +24,31 @@ theorem xmss_promote {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     (align : ptr % 8 = 0) (bound : ptr + 16 ≤ 0x2000) :
     ∃ k t, k ≤ 21 ∧ Steps image s k (k+3) t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       if CarryAuth.read s height ptr = (0, 0) then
-        XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree node else t.pc = 0x1d78 := by
+        XmssHead t layer (height + 1) (index / 2) (ptr + 16) tree node else t.pc = 0x1f60 := by
   let b := xmssBranch.res.toState s
   let r := CarryAuth.fused.res.toState b
   have read_eq : r = CarryAuth.state b := CarryAuth.fused_eq b
   let u := zeroLo.res.toState r
   let v := zeroHi.res.toState u
   let t := skipHash.res.toState v
-  have go : b.pc = 0x1c90 := (xmssBranch_pc head (by omega)).trans (if_pos hh)
+  have go : b.pc = 0x1e6c := (xmssBranch_pc head (by omega)).trans (if_pos hh)
   have auth : Steps image b 11 14 r := read_eq.symm ▸ CarryAuth.steps b go ptr head.ptrReg align bound
   have path := (xmssBranch_path s head.pc).trans auth
-  have target : r.pc = 0x1ca0 := by rw [read_eq]; exact (xmss_auth_pc head hi).trans (if_neg absent)
+  have target : r.pc = 0x1e7c := by rw [read_eq]; exact (xmss_auth_pc head hi).trans (if_neg absent)
   have lp : Steps image r 1 1 u := block_steps zeroLo
-    (codeAt_drop image 0x1ca0 808 rfl (by decide)) trivial (init_entry r target)
+    (codeAt_drop image 0x1e7c 927 rfl (by decide)) trivial (init_entry r target)
   let sib := CarryAuth.read s height ptr
   have lo : r.getReg .x28 = sib.1 := by rw [read_eq]; exact CarryAuth.low (xmssBranch.res.toState s) height ptr (hh.trans_lt (by fin_cases layer <;> decide)) head.heightReg head.ptrReg
   have hhg : u.getReg .x29 = sib.2 := by change r.getReg .x29 = _; rw [read_eq]; exact CarryAuth.high (xmssBranch.res.toState s) height ptr head.ptrReg
-  have lpc : u.pc = if sib.1 = 0 then 0x1ca4 else 0x1d78 := by
-    change (if r.getReg .x28 != 0 then (0x1d78 : Word) else 0x1ca4) = _
+  have lpc : u.pc = if sib.1 = 0 then 0x1e80 else 0x1f60 := by
+    change (if r.getReg .x28 != 0 then (0x1f60 : Word) else 0x1e80) = _
     rw [lo]
     by_cases h : sib.1 = 0 <;> simp [h]
   by_cases zl : sib.1 = 0
   · have rp : Steps image u 1 1 v := block_steps zeroHi
-      (codeAt_drop image 0x1ca4 809 rfl (by decide)) trivial (init_entry u (lpc.trans (if_pos zl)))
-    have rpc : v.pc = if sib.2 = 0 then 0x1ca8 else 0x1d78 := by
-      change (if u.getReg .x29 != 0 then (0x1d78 : Word) else 0x1ca8) = _
+      (codeAt_drop image 0x1e80 928 rfl (by decide)) trivial (init_entry u (lpc.trans (if_pos zl)))
+    have rpc : v.pc = if sib.2 = 0 then 0x1e84 else 0x1f60 := by
+      change (if u.getReg .x29 != 0 then (0x1f60 : Word) else 0x1e84) = _
       rw [hhg]
       by_cases h : sib.2 = 0 <;> simp [h]
     by_cases zh : sib.2 = 0

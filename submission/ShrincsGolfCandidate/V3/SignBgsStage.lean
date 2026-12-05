@@ -10,13 +10,13 @@ open Requests SignFtsRefinement SignBgsRefinement SignBgsSignature SignBgsRounds
 open R2a.BgsCode
 
 structure BgsStageResult (h : Hash) (seed rand : Node) (d : HMsgDecoded) (ctr : Nat) (s : MachineState) : Prop where
-  pc : s.pc = 0x1a5c
+  pc : s.pc = 0x1b40
   layer : MemWord s 0x2480 0
   address : MemWord s 0x2478 (BitVec.ofNat 64 d.treeIdx.val)
   root : MemRoot s 0x2240 (R2a.Spec.bgsRootF h seed (BitVec.ofNat 64 d.treeIdx.val))
   seedMem : MemNode s 0 seed
-  inputBase : s.getReg .x10 = 0x2000
-  outputBase : s.getReg .x12 = 0x2200
+  inputBase : s.getReg .x31 = 0x2000
+  outputBase : s.getReg .x3 = 0x2200
   randMem : MemNode s 128 rand
   top : ∀ i : Fin 4, MemNode s (144 + 16 * i.val) (R2a.Spec.bgsSignUPathF h seed (BitVec.ofNat 64 d.treeIdx.val) d.uIdx.val i)
   guard6 : ∀ i : Fin 7, MemNode s (208 + 112 * i.val) (node129To128 (signedRound6 h seed d i).guard)
@@ -33,17 +33,19 @@ private theorem roundsCost_full :
     c.steps ≤ 50000000 ∧ c.cycles ≤ 153000000 ∧ c.blocks = 759536 ∧ c.calls = 759536 := by decide
 
 /-- Sign all BGS rounds and pass the root and tree index to the hypertree. -/
-theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (ctr : Nat)
-    (hs : FtsAccepted h r msg ctr s) (hseed : MemNode s 0 seed) (hrand : MemNode s 128 r)
+theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (f : Nat) (msg : Message) (ctr : Nat)
+    (hs : FtsAccepted h r f msg ctr s) (hsmall : f < 2 ^ 17) (hseed : MemNode s 0 seed) (hrand : MemNode s 128 r)
     (hmask : MemWord s 0x2408 0) (hmasks : ∀ l : Fin 4, MemWord s (0x2410 + 8 * l.val) 0) :
     ∃ t c, Segment h s t c ∧ c.Fits 51000000 154000000 759551 759551 ∧
-      BgsStageResult h seed r (decodeHMsg (h (reqHMsg ctr r msg))) ctr t := by
-  let d := decodeHMsg (h (reqHMsg ctr r msg))
+      BgsStageResult h seed (foldSalt r ctr) (decodeHMsg (h (reqHMsg f (foldSalt r ctr) msg))) f t := by
+  let d := decodeHMsg (h (reqHMsg f (foldSalt r ctr) msg))
   let tree := BitVec.ofNat 64 d.treeIdx.val
   let u := unpackFts.res.toState s
-  obtain ⟨hu, hinput, hfu⟩ := unpackFts_steps hs
+  obtain ⟨hu, hinput, hsalt, hfu⟩ := unpackFts_steps hs hsmall
+  have hrandU : MemNode u 128 (foldSalt r ctr) :=
+    ⟨hsalt, (hfu 136 (by decide) (by decide)).trans hrand.2⟩
   obtain ⟨v, cv, huv, hcv, hpv, hri, hvi, hvo, hzeros, hfv⟩ := zeroNextRoots_steps h hinput
-  let writes := fun a => ((0x2260 ≤ a ∧ a < 0x22e0) ∨ a = 0x2400 ∨ a = 0x2440 ∨ a = 0x2448) ∨
+  let writes := fun a => ((0x2260 ≤ a ∧ a < 0x22e0) ∨ a = 0x80 ∨ a = 0x2400 ∨ a = 0x2440 ∨ a = 0x2448) ∨
     zeroWrites a ∨ a = 0x2450
   have hf : Frame s v writes := (hfu.weaken (fun _ hw => Or.inl hw)).trans (hfv.weaken (fun _ hw => Or.inr hw))
   have hk : MemNode v 0 seed := hf.node (by decide) (by decide) (by decide) hseed
@@ -75,10 +77,10 @@ theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (
     bgsTopStage h w seed d hpw htree hwi hwo htree' hidx' hroots
   have hseed' : MemNode t 0 seed :=
     hft.node (by decide) (by decide) (by decide) (hfw.node (by decide) (by decide) (by decide) hk)
-  have hrand' : MemNode t 128 r :=
+  have hrand' : MemNode t 128 (foldSalt r ctr) :=
     hft.node (by decide) (by decide) (by decide)
-      (hfw.node (by decide) (by decide) (by decide) (hf.node (by decide) (by decide) (by decide) hrand))
-  have hctr' : MemWord t 0x2400 (BitVec.ofNat 64 ctr) :=
+      (hfw.node (by decide) (by decide) (by decide) (hfv.node (by decide) (by decide) (by decide) hrandU))
+  have hctr' : MemWord t 0x2400 (BitVec.ofNat 64 f) :=
     (hft 0x2400 (by decide) (by decide)).trans ((hfw 0x2400 (by decide) (by decide)).trans
       ((hfv 0x2400 (by decide) (by decide)).trans hinput.counter))
   have hmaskv : v.getMem 0x2408 = 0 := (hf 0x2408 (by decide) (by decide)).trans hmask
@@ -96,8 +98,8 @@ theorem bgsStage (h : Hash) (s : MachineState) (r seed : Node) (msg : Message) (
     obtain ⟨hv0, hv1, hv2, hv3⟩ := hcv
     obtain ⟨hw0, hw1, hw2, hw3⟩ := hcw
     obtain ⟨ht0, ht1, ht2, ht3⟩ := hct
-    exact ⟨by change 115 + cv.steps + cw.steps + ct.steps ≤ _; omega,
-      by change 157 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
+    exact ⟨by change 120 + cv.steps + cw.steps + ct.steps ≤ _; omega,
+      by change 162 + cv.cycles + cw.cycles + ct.cycles ≤ _; omega,
       by change 0 + cv.blocks + cw.blocks + ct.blocks = _; omega,
       by change 0 + cv.calls + cw.calls + ct.calls = _; omega⟩
   · intro j

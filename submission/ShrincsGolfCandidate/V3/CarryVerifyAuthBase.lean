@@ -13,18 +13,18 @@ set_option backward.isDefEq.respectTransparency false
 
 private abbrev image := Images.verifyImage
 
-shrincs_block xmssBranch := symRunAux {} (Images.verifyCode.drop 802) 0x1c88 1 SymState.init
-shrincs_block xmssRead := symRunAux {} (Images.verifyCode.drop 811) 0x1cac 12 hashBases
-shrincs_block xmssEven := pathRun {} image 0 12 0x1cdc hashBases
-shrincs_block xmssOdd := pathRun {} image 0 11 0x1cf0 hashBases
-shrincs_block xmssAnswer := pathRun {} image 0x1c88 18 0x1d14 (pin SymState.init .x12 0x2200)
-shrincs_block xmssExit := pathRun {} image 0x1d34 2 0x1c8c SymState.init
+shrincs_block xmssBranch := symRunAux {} (Images.verifyCode.drop 921) 0x1e64 1 SymState.init
+shrincs_block xmssRead := symRunAux {} (Images.verifyCode.drop 930) 0x1e88 12 hashBases
+shrincs_block xmssEven := pathRun {} image 0 12 0x1eb8 hashBases
+shrincs_block xmssOdd := pathRun {} image 0 11 0x1ecc hashBases
+shrincs_block xmssAnswer := pathRun {} image 0x1e64 18 0x1ef8 (pin SymState.init .x3 0x2200)
+shrincs_block xmssExit := pathRun {} image 0x1f18 2 0x1e68 SymState.init
 
 structure XmssHead (s : MachineState) (layer : Fin 4) (height index ptr : Nat)
     (tree : Word) (node : Node) : Prop where
-  pc : s.pc = 0x1c88
-  source : s.getReg .x10 = 0x2000
-  dest : s.getReg .x12 = 0x2200
+  pc : s.pc = 0x1e64
+  source : s.getReg .x31 = 0x2000
+  dest : s.getReg .x3 = 0x2200
   layerReg : s.getReg .x8 = BitVec.ofNat 64 layer.val
   heightReg : s.getReg .x22 = BitVec.ofNat 64 height
   countReg : s.getReg .x19 = BitVec.ofNat 64 (xmssLevelCount (htN layer) (height - 1))
@@ -37,16 +37,16 @@ structure XmssHead (s : MachineState) (layer : Fin 4) (height index ptr : Nat)
 
 theorem htH_small (layer : Fin 4) : htH layer ≤ 10 := by fin_cases layer <;> decide
 
-theorem xmssBranch_path (s : MachineState) (pc : s.pc = 0x1c88) :
+theorem xmssBranch_path (s : MachineState) (pc : s.pc = 0x1e64) :
     Steps image s 1 1 (xmssBranch.res.toState s) :=
-  block_steps xmssBranch (codeAt_drop image 0x1c88 802 rfl (by decide)) trivial (init_entry s pc)
+  block_steps xmssBranch (codeAt_drop image 0x1e64 921 rfl (by decide)) trivial (init_entry s pc)
 
 theorem xmssBranch_pc {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node)
     (small : height ≤ htH layer + 1) :
-    (xmssBranch.res.toState s).pc = if height ≤ htH layer then 0x1c90 else 0x1c8c := by
+    (xmssBranch.res.toState s).pc = if height ≤ htH layer then 0x1e6c else 0x1e68 := by
   have hh := htH_small layer
-  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x22) then (0x1c90 : Word) else 0x1c8c) = _
+  change (if !BitVec.ult (s.getReg .x18) (s.getReg .x22) then (0x1e6c : Word) else 0x1e68) = _
   rw [head.heightLimit, head.heightReg, wordUlt (by omega) (by omega)]
   by_cases h : height ≤ htH layer
   · have hc : ¬ htH layer < height := by omega
@@ -91,22 +91,22 @@ theorem xmss_count_advance (layer : Fin 4) (height : Nat) (pos : 0 < height) :
 theorem xmss_auth_pc {s : MachineState} {layer : Fin 4} {height index ptr : Nat}
     {tree : Word} {node : Node} (head : XmssHead s layer height index ptr tree node) (hi : index < 1024) :
     (CarryAuth.state (xmssBranch.res.toState s)).pc =
-      if (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1) then 0x1cac else 0x1ca0 := by
+      if (index ^^^ 1) < xmssLevelCount (htN layer) (height - 1) then 0x1e88 else 0x1e7c := by
   have count := (xmssCount_le (htN layer) (height - 1)).trans (htN_small layer)
-  change (if BitVec.ult (s.getReg .x26 ^^^ (1 : Word)) (s.getReg .x19) then (0x1cac : Word) else 0x1ca0) = _
+  change (if BitVec.ult (s.getReg .x26 ^^^ (1 : Word)) (s.getReg .x19) then (0x1e88 : Word) else 0x1e7c) = _
   rw [head.indexReg, head.countReg]
   change (if decide ((BitVec.ofNat 64 index ^^^ (1 : Word)).toNat <
-      (BitVec.ofNat 64 (xmssLevelCount (htN layer) (height - 1))).toNat) then (0x1cac : Word) else 0x1ca0) = _
+      (BitVec.ofNat 64 (xmssLevelCount (htN layer) (height - 1))).toNat) then (0x1e88 : Word) else 0x1e7c) = _
   rw [BitVec.toNat_xor, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hi (by decide)),
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_of_le_of_lt count (by decide))]
-  change (if decide ((index ^^^ 1) < _) then (0x1cac : Word) else 0x1ca0) = _
+  change (if decide ((index ^^^ 1) < _) then (0x1e88 : Word) else 0x1e7c) = _
   split <;> simp_all
 
 theorem xmss_read_pc (s : MachineState) (index : Nat)
     (reg : s.getReg .x26 = BitVec.ofNat 64 index) (bound : index < 1024) :
     (xmssRead.res.toState (CarryAuth.state (xmssBranch.res.toState s))).pc =
-      if index % 2 = 0 then 0x1cdc else 0x1cf0 := by
-  change (if (s.getReg .x26 &&& 1#64) != 0#64 then (0x1cf0 : Word) else 0x1cdc) = _
+      if index % 2 = 0 then 0x1eb8 else 0x1ecc := by
+  change (if (s.getReg .x26 &&& 1#64) != 0#64 then (0x1ecc : Word) else 0x1eb8) = _
   rw [reg, mask_one _ (by omega)]
   have rem : index % 2 = 0 ∨ index % 2 = 1 := by omega
   rcases rem with rem | rem <;> simp [rem]

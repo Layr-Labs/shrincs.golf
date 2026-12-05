@@ -6,10 +6,10 @@ import ShrincsGolfCandidate.R2a.Security
 import ShrincsGolfCandidate.V3.R2aSigRound
 
 /-!
-# R2a `Solution.lean` Assembly Scaffold (`S = 2921`, `C = 584200`, `A = 11308`)
+# R2a `Solution.lean` Assembly Scaffold (`S = 2920`, `C = 584000`, `A = 12560`)
 
 Wires together the verified R2a pieces on `r2a-b1`:
-- `R2a.Images` (frozen-v3 images, `S = 2921`, `A = 11308`, admission)
+- `R2a.Images` (frozen-v3 images with the folded-salt patches, `S = 2920`, `A = 12560`, admission)
 - `R2a.KeygenRefinement` (`keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_queries_bounded`)
 - `V3.R2aSigRound.wireCodec` (`R2a.Spec.WireCodec` instance + `decodeSig_encodeSig` / `honest_wellFormed` / `canonicalB_eq_decide`)
 - `R2a.Completeness` (`r2a_completeness`)
@@ -28,7 +28,7 @@ open ShrincsGolfCandidate.V3
 
 def submission : ShrincsGolf.Submission := Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 2921 :=
+theorem signature_bytes : submission.sizes.signature = 2920 :=
   Budgets.signature_bytes
 
 theorem layout_offsets : submission.layout =
@@ -38,7 +38,7 @@ theorem layout_offsets : submission.layout =
 set_option maxRecDepth 10000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 11308 :=
+    (submission.image .verify).byteSize = 12560 :=
   Budgets.algorithm_bytes
 
 /-- Bridge `VerifyRefinement.verify_output` (`decide (UnpackSpec.canonical sig)`) to `Spec.verifyWireF`. -/
@@ -90,11 +90,11 @@ theorem mkCertificate
       (evalWithAnswerFn h (Images.submission.run .verify input)).compressions ≤ Budgets.VERIFY_MAX_COMPS)
     (verify_calls : ∀ h msg pk sig,
       Spec.verifyWireCallsF h msg sig ≤ Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
-    (verify_cycles : Images.submission.VerificationCycles 584200)
+    (verify_cycles : Images.submission.VerificationCycles 584000)
     (verify_queries_bounded : ∀ input,
       Spec.AllQueriesBounded (Images.submission.run .verify input))
     (security : Security.R2aOutputRefines → Security.R2aCallsLowerBound → Images.submission.Security) :
-    ShrincsGolf.Certificate submission 584200 := by
+    ShrincsGolf.Certificate submission 584000 := by
   have href : Completeness.R2aOutputRefines :=
     ⟨KeygenRefinement.keygen_output, sign_output, verify_output⟩
   have hsecRef : Security.R2aOutputRefines :=
@@ -154,11 +154,11 @@ theorem mkCertificateV3
         Spec.verifyCallsF h msg (R2aSigWire.decodeSig sig) else 0) ≤
         Spec.hashCalls h (Images.submission.run .verify (msg, pk, sig)))
     (verify_cycles : ∀ h input,
-      (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 584200)
+      (evalWithAnswerFn h (Images.submission.run .verify input)).cycles ≤ 584000)
     (verify_queries_bounded : ∀ input,
       Spec.AllQueriesBounded (Images.submission.run .verify input))
     (security : Security.R2aOutputRefines → Security.R2aCallsLowerBound → Images.submission.Security) :
-    ShrincsGolf.Certificate submission 584200 :=
+    ShrincsGolf.Certificate submission 584000 :=
   mkCertificate sign_output sign_compressions sign_calls sign_cycles sign_queries_bounded
     (fun h msg pk sig => verify_output_of_decide (verify_output h msg pk sig))
     (fun h input => (verify_compressions h input).trans (by decide))

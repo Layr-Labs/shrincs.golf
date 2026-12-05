@@ -40,10 +40,10 @@ def authSlot : Fin 4 → Nat
   | ⟨3, _⟩ => 173
 
 def ctrPos : Fin 4 → Nat
-  | ⟨0, _⟩ => 23276
-  | ⟨1, _⟩ => 23299
-  | ⟨2, _⟩ => 23322
-  | ⟨3, _⟩ => 23345
+  | ⟨0, _⟩ => 23269
+  | ⟨1, _⟩ => 23292
+  | ⟨2, _⟩ => 23315
+  | ⟨3, _⟩ => 23338
 
 /-- The signature a wire encodes (total; the verifier additionally requires `canonical`). -/
 def decodeSig (b : Wire) : Sig where
@@ -53,7 +53,7 @@ def decodeSig (b : Wire) : Sig where
   bgs7 := ⟨chainOf b 54, fun j => chainOf b (55 + j.val)⟩
   ht l := ⟨fun c => chainOf b (wotsSlot l + c.val), fun h => nodeOf b (authSlot l + h.val),
     BitVec.ofNat (htCtrBits l) (bitsW b (ctrPos l) (htCtrBits l)).toNat⟩
-  ctrFts := BitVec.ofNat 24 (bitsW b 23252 24).toNat
+  ctrFts := BitVec.ofNat 17 (bitsW b 23252 17).toNat
 
 /-- Canonical wires: every base-5 limb below `5^k` and the pad bit zero. -/
 def canonical (b : Wire) : Prop := UnpackSpec.canonical b

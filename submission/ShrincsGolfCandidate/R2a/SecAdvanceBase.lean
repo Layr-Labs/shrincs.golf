@@ -3,11 +3,14 @@ import ShrincsGolfCandidate.R2a.SecCodec
 import ShrincsGolfCandidate.R2a.BlindCore
 
 /-!
-# R2a advance game (selective 112-bit salt)
+# R2a advance game (folded 129-bit salt)
 
-The signer's H_MSG prefix is installed under the 112-bit public salt `saltNode` of the PRF reply,
-with a 24-bit counter. Ported from the V3 S2939 chain (a-golf `b0b50df`; technique credit twood22,
-submission 792bdbac). The fee of a raw H_MSG query is `rHi` (`R2a.SaltCharge.charge_fits`).
+The signer's H_MSG prefix is installed under the salt of the PRF reply: 112 bits in the salt node
+(`saltNode`) and 17 bits in the counter field (`saltCtr`). Search position `c` asks the cell
+`cellQuery m x c`, whose salt node is `foldSalt (saltNode x) c`; there is no separate counter. The
+row coupling is the one of the V3 S2939 chain (a-golf `b0b50df`; technique credit twood22,
+submission 792bdbac); the bad event is the fine one, "the first accepting cell of the row read
+through the cache is a cached cell" (`Selective.conflict`). The fee of a raw H_MSG query is `rHi`.
 -/
 
 namespace ShrincsGolfCandidate.R2a.SecAdvance
@@ -23,25 +26,52 @@ set_option exponentiation.threshold 512
 def Addresses (m : Message) (q : Query) : Prop :=
   ∃ ctr r, reqHMsg ctr r m = q
 
-def Matches (m : Message) (r : Node) (q : Query) : Prop :=
-  ∃ ctr, reqHMsg ctr r m = q
+abbrev Counter := Fin (2 ^ 24)
 
-theorem matches_randomizer {m : Message} {r : Node} {q : Query}
-    (h : Matches m r q) : r = queryNode q 2 := by
-  obtain ⟨c, rfl⟩ := h
-  exact (hMsg_randomizer c r m).symm
+/-- The H_MSG request of search position `c` for message `m` under the PRF reply `x`. -/
+def cellQuery (m : Message) (x : BitVec 256) (c : Counter) : Query :=
+  reqHMsg (saltCtr x) (foldSalt (saltNode x) c.val) m
 
-theorem matches_message {m m' : Message} {r r' : Node} {q : Query}
-    (h : Matches m r q) (h' : Matches m' r' q) : m = m' := by
+/-- `q` is a cell of the signer's search for `m` under the PRF reply `x`. -/
+def Matches (m : Message) (x : BitVec 256) (q : Query) : Prop :=
+  ∃ c : Counter, cellQuery m x c = q
+
+theorem matches_addresses {m : Message} {x : BitVec 256} {q : Query}
+    (h : Matches m x q) : Addresses m q := by
   obtain ⟨c, rfl⟩ := h
-  obtain ⟨c', hc'⟩ := h'
+  exact ⟨_, _, rfl⟩
+
+theorem addresses_message {m m' : Message} {q : Query}
+    (h : Addresses m q) (h' : Addresses m' q) : m = m' := by
+  obtain ⟨c, r, rfl⟩ := h
+  obtain ⟨c', r', hc'⟩ := h'
   exact (hMsg_input_injective hc'.symm).2.2
+
+theorem matches_message {m m' : Message} {x x' : BitVec 256} {q : Query}
+    (h : Matches m x q) (h' : Matches m' x' q) : m = m' :=
+  addresses_message (matches_addresses h) (matches_addresses h')
+
+theorem foldSalt_injective (r : Node) {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64)
+    (h : foldSalt r a = foldSalt r b) : a = b := by
+  have h1 : r.1 ^^^ BitVec.ofNat 64 a = r.1 ^^^ BitVec.ofNat 64 b := congrArg Prod.fst h
+  have h2 : BitVec.ofNat 64 a = BitVec.ofNat 64 b := by
+    have := congrArg (fun z => r.1 ^^^ z) h1
+    simpa only [← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor] using this
+  have h3 := congrArg BitVec.toNat h2
+  simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] using h3
+
+theorem cellQuery_injective (m : Message) (x : BitVec 256) :
+    Function.Injective (cellQuery m x) := by
+  intro a b eq
+  have hs := (hMsg_input_injective eq).2.1
+  exact Fin.ext (foldSalt_injective _ (a.isLt.trans (by decide)) (b.isLt.trans (by decide)) hs)
+
+theorem tagOf_cellQuery (m : Message) (x : BitVec 256) (c : Counter) : tagOf (cellQuery m x c) = 3 :=
+  tagOf_reqHMsg ..
 
 /-- The selective-salt fee of a raw H_MSG query: `rHi` (it covers `gateRate * 2^-112`). -/
 noncomputable def advanceRate (q : Query) : ENNReal :=
   if tagOf q = 3 then R2aRates.rHi else 0
-
-abbrev Counter := Fin (2 ^ 24)
 
 /-- A tape row contains a full PRF reply and independent H_MSG answers. -/
 abbrev Row := BitVec 256 × (Counter → BitVec 256)
@@ -80,18 +110,14 @@ def stop (r : Row) : Option Nat :=
   findCtrAux (fun ctr => hmsgAccept (r.2 (Fin.ofNat _ ctr))) (2 ^ 24) 0
 
 def digestQuery (m : Message) (r : Row) (c : Counter) : Query :=
-  reqHMsg c.val (saltNode r.1) m
+  cellQuery m r.1 c
 
 def Active (r : Row) (c : Counter) : Prop :=
   ∀ n, stop r = some n → c.val ≤ n
 
 theorem digestQuery_injective (m : Message) (r : Row) :
-    Function.Injective (digestQuery m r) := by
-  intro a b eq
-  have hd := (hMsg_input_injective eq).1
-  apply Fin.ext
-  simpa only [Nat.mod_eq_of_lt (a.isLt.trans (by decide) : a.val < 2 ^ 25),
-    Nat.mod_eq_of_lt (b.isLt.trans (by decide) : b.val < 2 ^ 25)] using hd
+    Function.Injective (digestQuery m r) :=
+  cellQuery_injective m r.1
 
 noncomputable def programmedAnswer (m : Message) (r : Row) (q : Query) : Option (BitVec 256) := by
   classical
@@ -104,10 +130,10 @@ theorem programmedAnswer_at (m : Message) (r : Row) (c : Counter) (hc : Active r
   rw [programmedAnswer, dif_pos he, digestQuery_injective m r (Classical.choose_spec he).2]
 
 theorem programmedAnswer_address {m : Message} {r : Row} {q : Query} {x : BitVec 256}
-    (h : programmedAnswer m r q = some x) : Matches m (saltNode r.1) q := by
+    (h : programmedAnswer m r q = some x) : Matches m r.1 q := by
   unfold programmedAnswer at h
   split at h
-  next hex => exact ⟨(Classical.choose hex).val, (Classical.choose_spec hex).2⟩
+  next hex => exact ⟨Classical.choose hex, (Classical.choose_spec hex).2⟩
   next => cases h
 
 attribute [local irreducible] programmedAnswer stop digestQuery
@@ -125,39 +151,34 @@ noncomputable def install (s : State) (m : Message) (r : Row) : State where
 theorem install_cache (s : State) (m : Message) (r : Row) (q : Query) :
     (install s m r).cache q = (programmedAnswer m r q).or (s.cache q) := rfl
 
-def advance (s : State) (m : Message) (r : Row) : Prop :=
-  ∃ q, Matches m (saltNode r.1) q ∧ ∃ a, s.cache q = some a ∧ hmsgAccept a = true
-
 def cellMemo (s:State) (m:Message) (x:BitVec 256):Selective.Memo :=
-  fun c=>s.cache (reqHMsg c.val (saltNode x) m)
+  fun c=>s.cache (cellQuery m x c)
 
-noncomputable def effective (s:State) (m:Message) (r:Row):Row := by
-  classical
-  exact (r.1, if advance s m r then r.2 else
-    Selective.overlay (cellMemo s m r.1) (Selective.transplant (cellMemo s m r.1) r.2))
+/-- The bad event of a first signing: the first accepting cell of the row, read through the
+cache, is a cell that is already cached. -/
+def advance (s : State) (m : Message) (r : Row) : Prop :=
+  Selective.conflict (cellMemo s m r.1) r.2
+
+/-- The row the signer installs: cached cells are kept, and off the bad event the first accepting
+answer is the first accepting answer of the offline row. -/
+noncomputable def effective (s:State) (m:Message) (r:Row):Row :=
+  (r.1, Selective.blindRow (cellMemo s m r.1) r.2)
 
 @[simp] theorem effective_fst (s:State) (m:Message) (r:Row):(effective s m r).1=r.1:=rfl
 
-theorem effective_advance (s:State) (m:Message) (r:Row):advance s m (effective s m r) ↔ advance s m r:=Iff.rfl
+theorem effective_advance (s:State) (m:Message) (r:Row):advance s m (effective s m r) ↔ advance s m r:=
+  Selective.conflict_blindRow _ _
+
+theorem effective_safe (s:State) (m:Message) (r:Row) (clear:¬advance s m r):
+    (effective s m r).2=Selective.overlay (cellMemo s m r.1) (Selective.transplant (cellMemo s m r.1) r.2):=by
+  classical
+  have safe:¬Selective.conflict (cellMemo s m r.1) r.2:=clear
+  simp [effective,Selective.blindRow,safe]
 
 theorem effective_covered (s:State) (m:Message) (r:Row) (k:Counter)
     (win:Selective.first (effective s m r).2=some k) :
-    ∃ j,Selective.first r.2=some j ∧ (effective s m r).2 k=r.2 j := by
-  classical
-  by_cases bad:advance s m r
-  · exact ⟨k,by simpa [effective,bad] using win,by simp [effective,bad]⟩
-  · have safe:¬Selective.conflict (cellMemo s m r.1) r.2:=by
-      rintro ⟨j,pass,seen⟩
-      have good:=Selective.first_good pass
-      cases memo:(cellMemo s m r.1) j with
-      | none=>rw [memo] at seen;cases seen
-      | some a=>
-        have hit:hmsgAccept a=true:=by simpa only [Selective.overlay,memo,Option.getD_some] using good
-        exact bad ⟨_,⟨j.val,rfl⟩,a,memo,hit⟩
-    have eq:(effective s m r).2=Selective.blindRow (cellMemo s m r.1) r.2:=by
-      simp [effective,bad,Selective.blindRow,safe]
-    rw [eq] at win ⊢
-    exact Selective.blindRow_covered _ _ _ win
+    ∃ j,Selective.first r.2=some j ∧ (effective s m r).2 k=r.2 j :=
+  Selective.blindRow_covered _ _ _ win
 
 noncomputable def signFrom (s : State) (m : Message) (t : List Row) : ProbComp (Row × State × List Row) :=
   match s.signed m with
@@ -191,7 +212,7 @@ theorem install_coherent {s : State} (h : Coherent s) (m : Message) (r : Row) :
       | none => rfl
       | some x =>
         have hit := programmedAnswer_address hq
-        have hh : Matches n (saltNode t.1) (digestQuery n t c) := ⟨c.val, by unfold digestQuery; rfl⟩
+        have hh : Matches n t.1 (digestQuery n t c) := ⟨c, by unfold digestQuery; rfl⟩
         exact (hn (matches_message hh hit)).elim
     rw [install_cache, miss, Option.none_or]
     exact h n t hs c hc
@@ -222,12 +243,12 @@ theorem install_extends (s:State) (m:Message) (r:Row) (clear:¬advance s m r):
       let c:=Classical.choose witness
       have atc:= (Classical.choose_spec witness).2
       have loc : cellMemo s m r.1 c=some a:=by
-        change s.cache (reqHMsg c.val (saltNode r.1) m)=_
-        have resolve (j:Counter):digestQuery m (effective s m r) j=reqHMsg j.val (saltNode r.1) m:=by
+        change s.cache (cellQuery m r.1 c)=_
+        have resolve (j:Counter):digestQuery m (effective s m r) j=cellQuery m r.1 j:=by
           unfold digestQuery;rw [effective_fst]
-        have addr: reqHMsg c.val (saltNode r.1) m=q := (resolve c).symm.trans atc
+        have addr: cellQuery m r.1 c=q := (resolve c).symm.trans atc
         rw [addr,memo]
-      have kept:(effective s m r).2 c=a:=by simp [effective,clear,Selective.overlay,loc]
+      have kept:(effective s m r).2 c=a:=Selective.blindRow_keeps _ _ clear c a loc
       have same:b=a:=(Option.some.inj eq).symm.trans kept
       rw [same];rfl
     next=>cases eq

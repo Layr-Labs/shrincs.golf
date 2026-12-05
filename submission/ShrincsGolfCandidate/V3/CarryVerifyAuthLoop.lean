@@ -70,7 +70,7 @@ theorem xmss_steps (answer : Tape) (i : Nat) (layer : Fin 4) (index ptr : Nat)
     let res := xmssOn answer i layer index tree (fun j => CarryAuth.read s (j+1) (ptr+16*j)) node n
     ∃ k c t, k ≤ 53 * n ∧ c ≤ 188 * n ∧ Trace image answer i s k c res.calls res.calls t ∧
       (match res.node with
-        | none => t.pc = 0x1d78
+        | none => t.pc = 0x1f60
         | some root => XmssHead t layer (n + 1) (index / 2 ^ n) (ptr + 16 * n) tree root) ∧
       ∀ a : Word, a.toNat < 0x2000 ∨ 0x2220 ≤ a.toNat → t.getMem a = s.getMem a := by
   induction n with
@@ -127,7 +127,7 @@ theorem xmss_steps (answer : Tape) (i : Nat) (layer : Fin 4) (index ptr : Nat)
         obtain ⟨t, trace, head', _, mem⟩ := xmss_step answer (i + prev.calls) last hn (by omega)
           (by simpa only [Nat.add_sub_cancel] using paired) hidx (by omega) hptr
         rw [nextIdx, nextPtr, same] at head'
-        have lim : (if index / 2 ^ n % 2 = 0 then 51 else 50) ≤ 53 := by split <;> decide
+        have lim : (if index / 2 ^ n % 2 = 0 then 53 else 52) ≤ 53 := by split <;> decide
         refine ⟨_, _, t, ?_, ?_, part.trans trace, head', fun addr ha => (mem addr ha).trans (keep addr ha)⟩
         · omega
         · omega
@@ -149,13 +149,13 @@ theorem xmss_finish {s : MachineState} {layer : Fin 4} {idx ptr : Nat} {tree : W
     (head : XmssHead s layer (htH layer + 1) idx ptr tree node) :
     let b := xmssBranch.res.toState s
     let t := xmssExit.res.toState b
-    Steps image s 2 2 t ∧ t.pc = 0x1d34 ∧
-      t.getReg .x10 = 0x2000 ∧ t.getReg .x12 = 0x2200 ∧
+    Steps image s 2 2 t ∧ t.pc = 0x1f18 ∧
+      t.getReg .x31 = 0x2000 ∧ t.getReg .x3 = 0x2200 ∧
       t.getReg .x8 = BitVec.ofNat 64 layer.val ∧ t.getReg .x9 = tree ∧
       (t.getReg .x23, t.getReg .x24) = node ∧ ∀ a : Word, t.getMem a = s.getMem a := by
   intro b t
   have branch : Steps image s 1 1 b := xmssBranch_path s head.pc
-  have next : b.pc = 0x1c8c :=
+  have next : b.pc = 0x1e68 :=
     (xmssBranch_pc head (Nat.le_refl _)).trans (if_neg (by omega))
   have finish : Steps image b 1 1 t := path_steps xmssExit trivial (init_entry b next)
   exact ⟨branch.trans finish, rfl, head.source, head.dest, head.layerReg, head.treeReg,

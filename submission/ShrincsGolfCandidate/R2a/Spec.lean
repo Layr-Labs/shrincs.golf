@@ -39,14 +39,14 @@ structure HtLayerSig (l : Fin 4) where
   deriving DecidableEq
 
 /-- Structured representation of an R2a signature (`R`, 4 u-path nodes, 55 BGS chain nodes, 85 WOTS chain
-nodes, 37 auth nodes, 4 hypertree counters and the 24-bit FTS counter). -/
+nodes, 37 auth nodes, 4 hypertree counters and the 17 salt bits of the counter field). -/
 structure Sig where
   rand   : Node
   uPath  : Fin 4 → Node
   bgs6   : Fin 7 → BgsRound6Sig
   bgs7   : BgsRound5Sig
   ht     : (l : Fin 4) → HtLayerSig l
-  ctrFts : BitVec 24
+  ctrFts : BitVec 17
   deriving DecidableEq
 
 /-- Pack `k` 1-bit flags into a `BitVec k` (`bit i = f i`). -/
@@ -546,8 +546,10 @@ def findCtrAux (pred : Nat → Bool) : (fuel ctr : Nat) → Option Nat
   | 0, _ => none
   | fuel + 1, ctr => if pred ctr then some ctr else findCtrAux pred fuel (ctr + 1)
 
-def findFtsCtrF (h : Hash) (r : Node) (msg : Message) : Option Nat :=
-  findCtrAux (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
+/-- The signer's digest search. Position `i` asks `H_MSG` under the salt `foldSalt r i`; the counter
+field `f` (17 more salt bits) is the same at every position. -/
+def findFtsCtrF (h : Hash) (r : Node) (f : Nat) (msg : Message) : Option Nat :=
+  findCtrAux (fun i => hmsgAccept (h (reqHMsg f (foldSalt r i) msg))) (BGS_GM + 1) 0
 
 /-- B1 signer counter search on the radix-5 Merkle form of the digest, for the target `t`. -/
 def findWotsCtrF (h : Hash) (layer : Fin 4) (lf : Nat) (htTree : BitVec 64) (cur : BitVec 256) (t : Nat) :
@@ -599,8 +601,9 @@ def v3SignStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig := do
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
   let r := saltNode (h (reqPrfMsg skPrf msg))
-  let ctrFts ← findFtsCtrF h r msg
-  let dec := decodeHMsg (h (reqHMsg ctrFts r msg))
+  let f := saltCtr (h (reqPrfMsg skPrf msg))
+  let pos ← findFtsCtrF h r f msg
+  let dec := decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
   let tIdx := BitVec.ofNat 64 dec.treeIdx.val
   let uPath := bgsSignUPathF h skSeed tIdx dec.uIdx.val
   let bgs6 : Fin 7 → BgsRound6Sig := fun ri =>
@@ -613,7 +616,7 @@ def v3SignStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig := do
   let (ls2, r2) ← v3SignHtLayerF h skSeed dec.treeIdx.val ⟨2, by decide⟩ r1
   let (ls3, _r3) ← v3SignHtLayerF h skSeed dec.treeIdx.val ⟨3, by decide⟩ r2
   return {
-    rand := r
+    rand := foldSalt r pos
     uPath := uPath
     bgs6 := bgs6
     bgs7 := bgs7
@@ -622,7 +625,7 @@ def v3SignStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig := do
       | ⟨1, _⟩ => ls1
       | ⟨2, _⟩ => ls2
       | ⟨3, _⟩ => ls3
-    ctrFts := BitVec.ofNat 24 ctrFts }
+    ctrFts := BitVec.ofNat 17 f }
 
 /-- R2a layer verifier (B1): structural digest check on the radix-5 Merkle form, chains to the
 leaf, the payload spliced into `auth 0`, Merkle climb and the raw top merge. -/
@@ -690,11 +693,12 @@ def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
   let r := saltNode (h (reqPrfMsg skPrf msg))
-  let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
-  match findFtsCtrF h r msg with
+  let f := saltCtr (h (reqPrfMsg skPrf msg))
+  let sFts := findCtrSteps (fun i => hmsgAccept (h (reqHMsg f (foldSalt r i) msg))) (BGS_GM + 1) 0
+  match findFtsCtrF h r f msg with
   | none => 1 + sFts
-  | some ctrFts =>
-    let dec := decodeHMsg (h (reqHMsg ctrFts r msg))
+  | some pos =>
+    let dec := decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
     let tIdx := dec.treeIdx.val
     let rBgs := bgsRootF h skSeed (BitVec.ofNat 64 tIdx)
     let r0 := xmssRootF h skSeed ⟨0, by decide⟩ (htTreeAddr tIdx ⟨0, by decide⟩)
@@ -778,12 +782,13 @@ def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let skSeed := skSeedOf sk
   let skPrf := skPrfOf sk
   let r := saltNode (h (reqPrfMsg skPrf msg))
-  let sFts := findCtrSteps (fun ctr => hmsgAccept (h (reqHMsg ctr r msg))) (BGS_GM + 1) 0
+  let f := saltCtr (h (reqPrfMsg skPrf msg))
+  let sFts := findCtrSteps (fun i => hmsgAccept (h (reqHMsg f (foldSalt r i) msg))) (BGS_GM + 1) 0
   1 +
-  match findFtsCtrF h r msg with
+  match findFtsCtrF h r f msg with
   | none => sFts
-  | some ctrFts =>
-    let dec := decodeHMsg (h (reqHMsg ctrFts r msg))
+  | some pos =>
+    let dec := decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
     let tIdx := dec.treeIdx.val
     let rBgs := bgsRootF h skSeed (BitVec.ofNat 64 tIdx)
     let s0 := findCtrSteps (wotsGrindF h skSeed tIdx ⟨0, by decide⟩ rBgs) (htGm ⟨0, by decide⟩ + 1) 0
@@ -1319,13 +1324,14 @@ theorem v3_correct_det (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
   set r := saltNode (h (reqPrfMsg skPrf msg))
-  cases hfc : findFtsCtrF h r msg with
+  set f := saltCtr (h (reqPrfMsg skPrf msg))
+  cases hfc : findFtsCtrF h r f msg with
   | none => rw [hfc] at hs; simp at hs
-  | some ctrFts =>
+  | some pos =>
     rw [hfc] at hs; dsimp only at hs
-    have hfts_spec := findCtrAux_spec _ (BGS_GM + 1) 0 ctrFts hfc
-    have hfts_lt : ctrFts < 2 ^ 24 := by unfold BGS_GM at hfts_spec; omega
-    set dec := decodeHMsg (h (reqHMsg ctrFts r msg))
+    have hfts_spec := findCtrAux_spec _ (BGS_GM + 1) 0 pos hfc
+    have hfts_lt : f < 2 ^ 17 := saltCtr_lt _
+    set dec := decodeHMsg (h (reqHMsg f (foldSalt r pos) msg))
     set tIdx := BitVec.ofNat 64 dec.treeIdx.val
     set rBgs := bgsRootF h skSeed tIdx
     cases h0 : v3SignHtLayerF h skSeed dec.treeIdx.val ⟨0, by decide⟩ rBgs with
@@ -1352,7 +1358,7 @@ theorem v3_correct_det (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
             subst hsig
             unfold v3VerifyStructF
             dsimp only
-            have hctreq : (BitVec.ofNat 24 ctrFts).toNat = ctrFts := by
+            have hctreq : (BitVec.ofNat 17 f).toNat = f := by
               rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hfts_lt]
             rw [hctreq, hfts_spec.1]
             simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]

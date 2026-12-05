@@ -623,7 +623,7 @@ def makeReceipt (g : BlindCore.Table Address) (d : HMsgDecoded) (randomizer : No
       | ⟨1, _⟩ => s1
       | ⟨2, _⟩ => s2
       | ⟨3, _⟩ => s3
-    ctrFts := BitVec.ofNat 24 ctr }
+    ctrFts := BitVec.ofNat 17 ctr }
 
 def signatureReceipt (g : BlindCore.Table Address) (residual : Hash)
     (d : HMsgDecoded) (randomizer : Node) (ctr : Nat) : Option Sig :=
@@ -670,16 +670,19 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
     let h := seededReference E all sk seeds rows base
     let g := labels (lowHalf seeds) rows
     let residual := SecTransfer.extend E ∅ base
-    let randomizer := saltNode (h (reqPrfMsg (skPrfOf sk) m))
+    let start := saltNode (h (reqPrfMsg (skPrfOf sk) m))
+    let field := saltCtr (h (reqPrfMsg (skPrfOf sk) m))
     v3SignStructF h sk m = (do
-      let ctr ← findFtsCtrF h randomizer m
-      let d := decodeHMsg (h (reqHMsg ctr randomizer m))
-      signatureReceipt g residual d randomizer ctr) := by
-  intro h g residual randomizer
+      let pos ← findFtsCtrF h start field m
+      let d := decodeHMsg (h (reqHMsg field (foldSalt start pos) m))
+      signatureReceipt g residual d (foldSalt start pos) field) := by
+  intro h g residual start field
   unfold v3SignStructF
-  change (findFtsCtrF h randomizer m).bind _ = (findFtsCtrF h randomizer m).bind _
-  refine congrArg ((findFtsCtrF h randomizer m).bind) (funext fun ctr => ?_)
-  let d := decodeHMsg (h (reqHMsg ctr randomizer m))
+  change (findFtsCtrF h start field m).bind _ = (findFtsCtrF h start field m).bind _
+  refine congrArg ((findFtsCtrF h start field m).bind) (funext fun pos => ?_)
+  let randomizer := foldSalt start pos
+  let ctr := field
+  let d := decodeHMsg (h (reqHMsg field (foldSalt start pos) m))
   let f := fun l => v3SignHtLayerF h (skSeedOf sk) d.treeIdx.val l
   let c := fun l => g (htInputSite d l)
   let r := fun l => g (xmssRootSite d l)
@@ -701,7 +704,7 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
         | ⟨1, _⟩ => x1
         | ⟨2, _⟩ => x2
         | ⟨3, _⟩ => x3
-      ctrFts := BitVec.ofNat 24 ctr }
+      ctrFts := BitVec.ofNat 17 ctr }
   have fields : build = makeReceipt g d randomizer ctr := by
     funext x0 x1 x2 x3
     unfold build makeReceipt
@@ -869,7 +872,7 @@ def openSign (r : Row) (s : SecBlindGame.State Address) :
     let charge := charge + 666623 + count
     let some l3 := fourth | pure (none, charge, s')
     let seen ← exposeSites (bgsOpens d) s'.seen
-    let sig := makeReceipt (recordTable seen) d (saltNode r.1) ctr l0 l1 l2 l3
+    let sig := makeReceipt (recordTable seen) d (foldSalt (saltNode r.1) ctr) (saltCtr r.1) l0 l1 l2 l3
     pure (some (encodeSig sig), charge + 392447, {s' with seen := seen})
 
 abbrev BlindGameSpec := SecAdvance.TapeSpec + BlindCore.Blind Address
@@ -1214,34 +1217,10 @@ theorem fresh_hmsg_unprogrammed_atWidth (h : Hash) (sk : SecretKey) (msg : Messa
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
-      let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
-      PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
-  intro hit
-  obtain ⟨e, he, ctr, within, hq⟩ := hit
-  let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
-  have fields := hMsg_input_injective hq
-  have hm : e.1 = msg := fields.2.2
-  have hr : r = s.rand := fields.2.1
-  have hc : ctr = s.ctrFts.toNat := by
-    have counters := fields.1
-    change ctr % 2 ^ 25 = s.ctrFts.toNat % 2 ^ 25 at counters
-    have small : s.ctrFts.toNat < 2 ^ 25 := s.ctrFts.isLt.trans (by decide)
-    rw [Nat.mod_eq_of_lt (within.1.trans (by decide)), Nat.mod_eq_of_lt small] at counters
-    exact counters
-  have hp : PrefixContains h s.rand msg s.ctrFts.toNat := by
-    rw [← hc, ← hm, ← hr]
-    exact within
-  have cr := accepted_prefix_counter h s.rand msg s.ctrFts.toNat hp
-    (verification_path h sk msg s accept).1
-  have rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)) := by
-    rw [← hm]
-    exact hr.symm
-  have hs := signing_of_extracted_fields_atWidth h sk msg s accept cleared audit rand cr
-  have entry := logged e he
-  rw [hm, hs] at entry
-  have hw : e.2 = some (encodeSig s) := entry
-  exact fresh ⟨e, he, hm, hw.trans (congrArg some rep)⟩
+      let x := h (reqPrfMsg (skPrfOf sk) e.1)
+      PrefixContains h (saltNode x) (saltCtr x) e.1 ctr ∧
+        hmsgWire e.1 x ctr = reqHMsg s.ctrFts.toNat s.rand msg :=
+  fresh_hmsg_unprogrammed h sk msg wire s rep log accept cleared audit fresh logged
 
 theorem terminal_clear_atWidth (base : Hash) (sk : SecretKey) (msg : Message)
     (wire : Short) (s : Sig) (rep : encodeSig s = wire) (log : GameLog) (state : SecAdvance.State) (history : List HMsgDecoded)

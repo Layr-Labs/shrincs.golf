@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.R2a.Images
 /-!
 # R2a public wire, as the security chain sees it
 
-The frozen-v3 R2a wire is a canonical stream of `S = 2921` bytes: binary fields plus base-5 digit
+The frozen-v3 R2a wire is a canonical stream of `S = 2920` bytes: binary fields plus base-5 digit
 limbs. A wire whose limbs are not canonical is rejected by the verifier before any hash call. The
 security chain only needs the codec facts below. The integration supplies the instance (the
 frozen-v3 codec on `Spec.Sig`); every theorem of the chain is uniform in it.
@@ -17,7 +17,7 @@ open ShrincsGolf
 abbrev Short := Bytes Images.SIG_BYTES
 
 class WireCodec where
-  /-- Every base-5 limb in range and the pad bit clear. -/
+  /-- Every base-5 limb in range. -/
   canonical : Short → Bool
   decodeSig : Short → Sig
   encodeSig : Sig → Short

@@ -516,6 +516,16 @@ def rawNode (ans : BitVec 256) : Node :=
 def saltNode (ans : BitVec 256) : Node :=
   ((rawNode ans).1, ((rawNode ans).2 <<< (16 : Nat)) >>> (16 : Nat))
 
+/-- The 17 further salt bits (bits 112..128 of the PRF response). They travel in the signature's
+counter field and are hashed in the counter position of the `H_MSG` request. -/
+def saltCtr (ans : BitVec 256) : Nat := (ans.extractLsb' 112 17).toNat
+
+theorem saltCtr_lt (ans : BitVec 256) : saltCtr ans < 2 ^ 17 := (ans.extractLsb' 112 17).isLt
+
+/-- Search position `i` of the signer's digest search, folded into the low bits of the salt. The
+signature carries the folded salt, so the position itself is not transmitted. -/
+def foldSalt (r : Node) (i : Nat) : Node := (r.1 ^^^ BitVec.ofNat 64 i, r.2)
+
 /-- Radix-5 Merkle node: `(a0, (a1 mod 2^61) + 2^61 d5)`. -/
 def loNode (ans : BitVec 256) : Node :=
   (ans.extractLsb' 0 64, BitVec.ofNat 64 ((ans.extractLsb' 64 61).toNat + 2 ^ 61 * digit5 ans))

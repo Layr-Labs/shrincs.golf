@@ -122,6 +122,27 @@ private theorem prfMsg_injective (key : Node) : Function.Injective (reqPrfMsg ke
   exact message_eq_of_words words.2.2.2.2.1 words.2.2.2.2.2.1
     words.2.2.2.2.2.2.1 words.2.2.2.2.2.2.2
 
+/-- The signer's `H_MSG` request at search position `i` under the PRF reply `x`: the counter field
+carries `saltCtr x` and the position is folded into the salt node. -/
+def hmsgWire (m : Message) (x : BitVec 256) (i : Nat) : Query :=
+  reqHMsg (saltCtr x) (foldSalt (saltNode x) i) m
+
+theorem hmsgWire_cell (m : Message) (x : BitVec 256) (c : SecAdvance.Counter) :
+    hmsgWire m x c.val = SecAdvance.cellQuery m x c := rfl
+
+theorem hmsgWire_ne (m : Message) (x : BitVec 256) {i j : Nat} (hi : i < 2 ^ 24) (hj : j < 2 ^ 24)
+    (ne : i ≠ j) : hmsgWire m x i ≠ hmsgWire m x j := by
+  intro eq
+  have hs := (hMsg_input_injective eq).2.1
+  exact ne (SecAdvance.foldSalt_injective _ (hi.trans (by decide)) (hj.trans (by decide)) hs)
+
+theorem tagOf_hmsgWire (m : Message) (x : BitVec 256) (i : Nat) : tagOf (hmsgWire m x i) = 3 :=
+  tagOf_reqHMsg ..
+
+theorem findFtsCtrF_wire (h : Hash) (x : BitVec 256) (m : Message) :
+    findFtsCtrF h (saltNode x) (saltCtr x) m =
+      findCtrAux (fun i => hmsgAccept (h (hmsgWire m x i))) (2 ^ 24) 0 := rfl
+
 /-- Complete the digest cache with the signing tape's private PRF replies. -/
 noncomputable def signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) : Hash := by
   classical
@@ -153,14 +174,14 @@ theorem signedHash_row (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) (c : SecAdvance.Counter) (active : SecAdvance.Active r c) :
     signedHash base sk s (SecAdvance.digestQuery m r c) = r.2 c :=
-  signedHash_digest base sk s _ (tagOf_reqHMsg ..) _ (coherent m r entry c active)
+  signedHash_digest base sk s _ (SecAdvance.tagOf_cellQuery ..) _ (coherent m r entry c active)
 
 theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) :
-    findFtsCtrF (signedHash base sk s) (saltNode r.1) m = SecAdvance.stop r := by
+    findFtsCtrF (signedHash base sk s) (saltNode r.1) (saltCtr r.1) m = SecAdvance.stop r := by
   let recorded (j : Nat) := hmsgAccept (r.2 (Fin.ofNat _ j))
-  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (reqHMsg j (saltNode r.1) m))
+  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (hmsgWire m r.1 j))
   have replay (j : Nat) (within : j < 2 ^ 24)
       (active : ∀ k, SecAdvance.stop r = some k → j ≤ k) : replayed j = recorded j := by
     let c : SecAdvance.Counter := ⟨j, within⟩
@@ -189,27 +210,29 @@ theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     · intro k low high
       rw [replay k (by omega) (active k (Nat.le_of_lt high)), before k low high]
 
-/-- The signer installs every rejected counter and at most one accepted counter. -/
-def PrefixContains (h : Hash) (r : Node) (m : Message) (ctr : Nat) : Prop :=
-  ctr < 2 ^ 24 ∧ ∀ c, findFtsCtrF h r m = some c → ctr ≤ c
+/-- The signer installs every rejected search position and at most one accepted position. -/
+def PrefixContains (h : Hash) (r : Node) (f : Nat) (m : Message) (ctr : Nat) : Prop :=
+  ctr < 2 ^ 24 ∧ ∀ c, findFtsCtrF h r f m = some c → ctr ≤ c
 
-theorem accepted_prefix_counter (h : Hash) (r : Node) (m : Message) (ctr : Nat)
-    (within : PrefixContains h r m ctr)
-    (accept : hmsgAccept (h (reqHMsg ctr r m)) = true) :
-    findFtsCtrF h r m = some ctr := by
-  cases hs : findFtsCtrF h r m with
+theorem accepted_prefix_counter (h : Hash) (r : Node) (f : Nat) (m : Message) (ctr : Nat)
+    (within : PrefixContains h r f m ctr)
+    (accept : hmsgAccept (h (reqHMsg f (foldSalt r ctr) m)) = true) :
+    findFtsCtrF h r f m = some ctr := by
+  cases hs : findFtsCtrF h r f m with
   | none =>
     have hn := findCtrAux_none _ _ _ hs ctr (Nat.zero_le _) within.1
     rw [hn] at accept
     cases accept
   | some c =>
     have hu := within.2 c hs
-    have hl := hMsg_after_rejected_prefix h r m c hs ctr accept
+    have hl := hMsg_after_rejected_prefix h r f m c hs ctr accept
     rw [Nat.le_antisymm hl hu]
 
 /-- A fresh accepted wire cannot use an H_MSG request installed by a logged signing
     attempt when the verifier trace establishes canonical fields.
-    The log is the 2921-byte R2a wire. The sibling fields of `s` are cleared. -/
+    The log is the R2a wire (`Images.SIG_BYTES` bytes). The sibling fields of `s` are cleared.
+    A logged attempt is addressed by its search position `ctr`: its request carries the counter
+    field `saltCtr x` and the salt node `foldSalt (saltNode x) ctr` of its PRF reply `x`. -/
 theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : Message) (wire : Short)
     (s : Sig) (rep : encodeSig s = wire)
     (log : SigningLog Images.submission.sizes)
@@ -219,30 +242,28 @@ theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : M
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (v3SignStructF h sk e.1).map encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
-      let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
-      PrefixContains h r e.1 ctr ∧
-        reqHMsg ctr r e.1 = reqHMsg s.ctrFts.toNat s.rand msg := by
+      let x := h (reqPrfMsg (skPrfOf sk) e.1)
+      PrefixContains h (saltNode x) (saltCtr x) e.1 ctr ∧
+        hmsgWire e.1 x ctr = reqHMsg s.ctrFts.toNat s.rand msg := by
   intro hit
   obtain ⟨e, he, ctr, within, hq⟩ := hit
-  let r := saltNode (h (reqPrfMsg (skPrfOf sk) e.1))
+  let x := h (reqPrfMsg (skPrfOf sk) e.1)
   have fields := hMsg_input_injective hq
   have hm : e.1 = msg := fields.2.2
-  have hr : r = s.rand := fields.2.1
-  have hc : ctr = s.ctrFts.toNat := by
+  have hr : foldSalt (saltNode x) ctr = s.rand := fields.2.1
+  have hc : saltCtr x = s.ctrFts.toNat := by
     have counters := fields.1
-    change ctr % 2 ^ 25 = s.ctrFts.toNat % 2 ^ 25 at counters
     have small : s.ctrFts.toNat < 2 ^ 25 := s.ctrFts.isLt.trans (by decide)
-    rw [Nat.mod_eq_of_lt (within.1.trans (by decide)), Nat.mod_eq_of_lt small] at counters
-    exact counters
-  have hp : PrefixContains h s.rand msg s.ctrFts.toNat := by
-    rw [← hc, ← hm, ← hr]
-    exact within
-  have cr := accepted_prefix_counter h s.rand msg s.ctrFts.toNat hp
-    (verification_path h sk msg s accept).1
-  have rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)) := by
-    rw [← hm]
-    exact hr.symm
-  have hs := signing_of_extracted_fields h sk msg s accept cleared audit rand cr
+    rwa [Nat.mod_eq_of_lt ((saltCtr_lt x).trans (by decide)), Nat.mod_eq_of_lt small] at counters
+  have acc : hmsgAccept (h (reqHMsg (saltCtr x) (foldSalt (saltNode x) ctr) e.1)) = true := by
+    have path := (verification_path h sk msg s accept).1
+    rw [← hq] at path
+    exact path
+  have cr := accepted_prefix_counter h (saltNode x) (saltCtr x) e.1 ctr within acc
+  -- Keep every step at one message: comparing the PRF replies of `e.1` and `msg` directly makes
+  -- the kernel unfold both requests.
+  have hs := signing_of_extracted_fields h sk msg s accept cleared audit ctr
+    (by rw [← hm]; exact hr.symm) (by rw [← hm]; exact hc.symm) (by rw [← hm]; exact cr)
   have entry := logged e he
   rw [hm, hs] at entry
   have hw : e.2 = some (encodeSig s) := entry
@@ -364,21 +385,18 @@ private theorem replayPrefix_cache (wire : Nat → Query) (passes : BitVec 256 �
 
 attribute [local irreducible] replayPrefix SecAdvance.install SecAdvance.stop in
 theorem replayHMsg_install (s : SecAdvance.State) (m : Message) (r : Row) :
-    replayPrefix (fun i => reqHMsg i (saltNode r.1) m) hmsgAccept
+    replayPrefix (hmsgWire m r.1) hmsgAccept
         (fun i => r.2 (Fin.ofNat _ i)) (2 ^ 24) 0 s.cache =
       (SecAdvance.stop r, (SecAdvance.install s m r).cache) := by
   classical
-  let wire := fun i => reqHMsg i (saltNode r.1) m
+  let wire := hmsgWire m r.1
   let answer := fun i => r.2 (Fin.ofNat _ i)
   let out := replayPrefix wire hmsgAccept answer (2 ^ 24) 0 s.cache
   have stop : out.1 = SecAdvance.stop r := by
     rw [SecAdvance.stop]
     exact replayPrefix_stop wire hmsgAccept answer _ _ _
-  have distinct (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 24) (hij : i < j) : wire i ≠ wire j := by
-    intro eq
-    have h := (hMsg_input_injective eq).1
-    rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 25), Nat.mod_eq_of_lt (by omega : j < 2 ^ 25)] at h
-    omega
+  have distinct (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 24) (hij : i < j) : wire i ≠ wire j :=
+    hmsgWire_ne m r.1 (by omega) (by omega) (by omega)
   have cache := replayPrefix_cache wire hmsgAccept answer (2 ^ 24) 0 s.cache distinct
   change out = _
   refine Prod.ext stop (funext fun q => ?_)
@@ -608,13 +626,13 @@ theorem read_cached {ι:Type} [Fintype ι] [DecidableEq ι] [SampleableType (ι�
 
 end
 
-/-- After opening the private PRF reply, all unqueried digest counters
+/-- After opening the private PRF reply, all unqueried search positions
     for its message can be represented by one independent signing tape row. -/
 theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : BitVec 256)
     (cache : ResidualCache)
-    (inside : ∀ i < 2 ^ 24, reqHMsg i (saltNode x) m ∈ E)
+    (inside : ∀ i < 2 ^ 24, hmsgWire m x i ∈ E)
     (run : Option Nat → Hash → ProbComp α) :
-    let wire := fun i => reqHMsg i (saltNode x) m
+    let wire := hmsgWire m x
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := SecTransfer.extend E cache words
       run (findCtrAux (fun i => hmsgAccept (h (wire i))) (2 ^ 24) 0) h] =
@@ -625,12 +643,8 @@ theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : Bi
         run out.1 (SecTransfer.extend E out.2 words))] := by
   intro wire
   rw [openPrefix E wire hmsgAccept _ 0 cache (fun i _ hi => inside i (by simpa using hi))]
-  have wires (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 24) (hij : i < j) : wire i ≠ wire j := by
-    intro eq
-    change reqHMsg i (saltNode x) m = reqHMsg j (saltNode x) m at eq
-    have h := (hMsg_input_injective eq).1
-    rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 25), Nat.mod_eq_of_lt (by omega : j < 2 ^ 25)] at h
-    omega
+  have wires (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 24) (hij : i < j) : wire i ≠ wire j :=
+    hmsgWire_ne m x (by omega) (by omega) (by omega)
   have sites (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 24) (hij : i < j) :
       (Fin.ofNat (2 ^ 24) i : SecAdvance.Counter) ≠ Fin.ofNat (2 ^ 24) j := by
     intro eq

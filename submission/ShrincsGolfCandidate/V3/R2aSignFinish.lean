@@ -9,7 +9,7 @@ import ShrincsGolfCandidate.V3.R2aSigEncode
   `R2a.Spec` (`findFtsCtrF`, `findCtrSteps`, `hashCalls`).
 * `PackSlots st σ`: the signer's slot memory at the pack entry holds the slot encodings of `σ`
   (the size lane's `R2aSigEncode.sigNode` layout, the chain-top masks and the counters).
-* `finishPacked`: from a certified prefix ending at `0x1bbc` with the size lane's `SlotsHold`
+* `finishPacked`: from a certified prefix ending at `0x1cc0` with the size lane's `SlotsHold`
   (`R2aSigEncode.pack_encode`), the run outputs
   `encodeSig σ` with the prefix's exact compressions and calls.
 * `sign_refines_of_fts_failure`: the FTS grind exhausts its counters.
@@ -39,25 +39,31 @@ theorem hashCalls_bridge {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
     Spec.hashCalls h p = R2a.Spec.hashCalls h p := rfl
 
 /-- The FTS acceptance predicate of the machine proof is the R2a gate. -/
-theorem ftsAccept_bridge (h : Hash) (r : Requests.Node) (msg : Message) :
-    (fun ctr => r2aAccept (h (Requests.reqHMsg ctr r msg))) =
-      (fun ctr => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg ctr r msg))) := rfl
+theorem ftsAccept_bridge (h : Hash) (r : Requests.Node) (f : Nat) (msg : Message) :
+    (fun i => r2aAccept (h (Requests.reqHMsg f (foldSalt r i) msg))) =
+      (fun i => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg f (R2a.Requests.foldSalt r i) msg))) := rfl
 
-theorem findFts_bridge (h : Hash) (r : Requests.Node) (msg : Message) :
-    r2aFindFts h r msg = R2a.Spec.findFtsCtrF h r msg := by
+theorem findFts_bridge (h : Hash) (r : Requests.Node) (f : Nat) (msg : Message) :
+    r2aFindFts h r f msg = R2a.Spec.findFtsCtrF h r f msg := by
   unfold r2aFindFts R2a.Spec.findFtsCtrF
   rw [findCtrAux_bridge, ftsAccept_bridge]
   rfl
 
-theorem ftsTries_bridge (h : Hash) (r : Requests.Node) (msg : Message) :
-    Spec.findCtrSteps (fun ctr => r2aAccept (h (Requests.reqHMsg ctr r msg))) (r2aGm + 1) 0 =
-      R2a.Spec.findCtrSteps (fun ctr => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg ctr r msg)))
+theorem ftsTries_bridge (h : Hash) (r : Requests.Node) (f : Nat) (msg : Message) :
+    Spec.findCtrSteps (fun i => r2aAccept (h (Requests.reqHMsg f (foldSalt r i) msg))) (r2aGm + 1) 0 =
+      R2a.Spec.findCtrSteps
+        (fun i => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg f (R2a.Requests.foldSalt r i) msg)))
         (R2a.BgsCode.BGS_GM + 1) 0 := by
   rw [findCtrSteps_bridge, ftsAccept_bridge]
   rfl
 
 theorem signRand_bridge (h : Hash) (sk : SecretKey) (msg : Message) :
     signRand h sk msg = R2a.Requests.saltNode (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg)) := rfl
+
+theorem signCtr_bridge (h : Hash) (sk : SecretKey) (msg : Message) :
+    signCtr h sk msg = R2a.Requests.saltCtr (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg)) := rfl
+
+theorem foldSalt_bridge (r : Requests.Node) (i : Nat) : foldSalt r i = R2a.Requests.foldSalt r i := rfl
 
 /-! ### The pack interface -/
 
@@ -95,9 +101,9 @@ theorem signRun_calls (h : Hash) (sk : SecretKey) (msg : Message) :
   rw [Spec.hashCalls_bind, Spec.hashCalls_pure, Nat.add_zero]
   rfl
 
-shrincs_block packJump := pathRun {} Images.signImage 0x23c8 2 0x1bbc SymState.init
+shrincs_block packJump := pathRun {} Images.signImage 0x2600 2 0x1cc0 SymState.init
 
-theorem packJump_steps {s : MachineState} (hp : s.pc = 0x1bbc) :
+theorem packJump_steps {s : MachineState} (hp : s.pc = 0x1cc0) :
     Steps Images.signImage s 1 1 (packJump.res.toState s) := blockSteps packJump hp trivial
 
 theorem pack_cost : PackBlocks.pZero.res.steps + PackBlocks.pRuns.res.steps ≤ 20000 ∧
@@ -107,7 +113,7 @@ theorem pack_cost : PackBlocks.pZero.res.steps + PackBlocks.pRuns.res.steps ≤ 
 theorem finishPacked (h : Hash) (sk : SecretKey) (msg : Message)
     (σ : R2a.Spec.Sig) {s : MachineState} {c : Cost}
     (hprefix : Segment h (initialState Images.submission .sign (sk, msg)) s c)
-    (hp : s.pc = 0x1bbc) (hslots : R2aSigEncode.SlotsHold s σ)
+    (hp : s.pc = 0x1cc0) (hslots : R2aSigEncode.SlotsHold s σ)
     (hfuel : c.steps + 20002 ≤ CYCLE_LIMIT) (hcycles : c.cycles + 20002 < CYCLE_LIMIT) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
@@ -115,7 +121,7 @@ theorem finishPacked (h : Hash) (sk : SecretKey) (msg : Message)
       Spec.hashCalls h program = c.calls ∧ result.cycles < CYCLE_LIMIT := by
   dsimp only
   let u := packJump.res.toState s
-  have hu : u.pc = 0x23c8 := rfl
+  have hu : u.pc = 0x2600 := rfl
   let v := SignPack.ps2 u
   have hslotsU : R2aSigEncode.SlotsHold u σ :=
     ⟨fun k hk => hslots.lo k hk, fun k hk => hslots.hi k hk, fun f hf hk => hslots.top f hf hk,
@@ -176,7 +182,7 @@ attribute [local irreducible] R2a.Spec.findCtrAux R2a.Spec.findCtrSteps R2a.Spec
 /-- If the FTS grind exhausts its counters, the image halts with failure and the exact compression
 and call counts. -/
 theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
-    (hfail : R2a.Spec.findFtsCtrF h (signRand h sk msg) msg = none) :
+    (hfail : R2a.Spec.findFtsCtrF h (signRand h sk msg) (signCtr h sk msg) msg = none) :
     let program := Images.submission.run .sign (sk, msg)
     let result := evalWithAnswerFn h program
     result.output = (R2a.Spec.v3SignStructF h sk msg).map R2aSigEncode.encodeSig ∧
@@ -184,15 +190,17 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
       R2a.Spec.signCallsF h sk msg = R2a.Spec.hashCalls h program ∧ result.cycles < CYCLE_LIMIT := by
   dsimp only
   let r := signRand h sk msg
-  let tries := R2a.Spec.findCtrSteps (fun ctr => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg ctr r msg)))
+  let f := signCtr h sk msg
+  let tries := R2a.Spec.findCtrSteps
+    (fun i => R2a.BgsCode.hmsgAccept (h (R2a.Requests.reqHMsg f (R2a.Requests.foldSalt r i) msg)))
     (R2a.BgsCode.BGS_GM + 1) 0
   have htries : tries ≤ 16777216 := findCtrSteps_le _ _ _
   obtain ⟨s, hs, hready, _, _⟩ := signEntry h sk msg
-  obtain ⟨t, c, ht, hc, _, hend⟩ := ftsGrind h r msg s hready
+  obtain ⟨t, c, ht, hc, _, hend⟩ := ftsGrind h r f msg s hready
   rw [ftsTries_bridge] at hc
   change c.Fits (40 * tries) (169 * tries) tries tries at hc
   rw [findFts_bridge] at hend
-  change match R2a.Spec.findFtsCtrF h r msg with | none => t.pc = 0x1164 | some _ => _ at hend
+  change match R2a.Spec.findFtsCtrF h r f msg with | none => t.pc = 0x1170 | some _ => _ at hend
   rw [hfail] at hend
   have he0 := entry_cost
   let cost := (⟨prfMsgSetup.res.steps + 1 + ftsSetup.res.steps,
@@ -218,8 +226,8 @@ theorem sign_refines_of_fts_failure (h : Hash) (sk : SecretKey) (msg : Message)
     simpa only [signMachine, evalWithAnswerFn_pure, Execution.charge, Nat.add_zero] using heval
   have hcount : Spec.hashCalls h (signMachine sk msg) = cost.calls := by
     simpa only [signMachine, Spec.hashCalls_pure, Nat.add_zero] using hcalls
-  have hf : R2a.Spec.findFtsCtrF h (R2a.Requests.saltNode (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg))) msg
-      = none := hfail
+  have hf : R2a.Spec.findFtsCtrF h (R2a.Requests.saltNode (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg)))
+      (R2a.Requests.saltCtr (h (R2a.Requests.reqPrfMsg (R2a.Spec.skPrfOf sk) msg))) msg = none := hfail
   have hspec : R2a.Spec.v3SignStructF h sk msg = none := by
     simp only [R2a.Spec.v3SignStructF, hf]
     rfl

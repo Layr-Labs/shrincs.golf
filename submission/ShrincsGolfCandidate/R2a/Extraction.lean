@@ -295,17 +295,17 @@ theorem findCtrAux_eq_some (p : Nat → Bool) (fuel start c : Nat)
     · rfl
     · rw [hf d hd₁ hgt] at hd₃; contradiction
 
-theorem hMsg_accepted_of_signed_counter (h : Hash) (r : Node) (m : Message) (c : Nat)
-    (hc : findFtsCtrF h r m = some c) :
-    c < 2 ^ 24 ∧ hmsgAccept (h (reqHMsg c r m)) = true ∧
-      ∀ j < c, hmsgAccept (h (reqHMsg j r m)) = false := by
+theorem hMsg_accepted_of_signed_counter (h : Hash) (r : Node) (f : Nat) (m : Message) (c : Nat)
+    (hc : findFtsCtrF h r f m = some c) :
+    c < 2 ^ 24 ∧ hmsgAccept (h (reqHMsg f (foldSalt r c) m)) = true ∧
+      ∀ j < c, hmsgAccept (h (reqHMsg f (foldSalt r j) m)) = false := by
   obtain ⟨_, hb, ha, hf⟩ := findCtrAux_some _ _ _ _ hc
   exact ⟨lt_of_lt_of_le hb (by decide), ha, fun j hj => hf j (Nat.zero_le _) hj⟩
 
-theorem hMsg_after_rejected_prefix (h : Hash) (r : Node) (m : Message) (c : Nat)
-    (hc : findFtsCtrF h r m = some c) (j : Nat)
-    (accept : hmsgAccept (h (reqHMsg j r m)) = true) : c ≤ j := by
-  have hf := (hMsg_accepted_of_signed_counter h r m c hc).2.2
+theorem hMsg_after_rejected_prefix (h : Hash) (r : Node) (f : Nat) (m : Message) (c : Nat)
+    (hc : findFtsCtrF h r f m = some c) (j : Nat)
+    (accept : hmsgAccept (h (reqHMsg f (foldSalt r j) m)) = true) : c ≤ j := by
+  have hf := (hMsg_accepted_of_signed_counter h r f m c hc).2.2
   exact Nat.le_of_not_gt (fun hn => Bool.noConfusion (accept.symm.trans (hf j hn)))
 
 def ordered {α : Type} (i : Nat) (path sibling : α) : α × α :=
@@ -1547,8 +1547,11 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
     (accept : v3VerifyStructF h msg (v3KeygenF h sk) s = true)
     (cleared : CarryCleared s)
     (audit : VerificationAudit h sk msg s)
-    (rand : s.rand = saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
-    (counter : findFtsCtrF h s.rand msg = some s.ctrFts.toNat) :
+    (pos : Nat)
+    (rand : s.rand = foldSalt (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) pos)
+    (field : s.ctrFts.toNat = saltCtr (h (reqPrfMsg (skPrfOf sk) msg)))
+    (counter : findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
+      (saltCtr (h (reqPrfMsg (skPrfOf sk) msg))) msg = some pos) :
     v3SignStructF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
@@ -1557,8 +1560,9 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   obtain ⟨u, rounds6, round7, layers⟩ := accepted_fields h sk msg s accept cleared audit
   unfold v3SignStructF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
-  rw [← rand, counter]
+  rw [counter]
   dsimp only
+  rw [← rand, ← field]
   change ((v3SignHtLayerF h ss d.treeIdx.val 0 (input 0)).bind fun
     | (l0, r0) => (v3SignHtLayerF h ss d.treeIdx.val 1 r0).bind fun
       | (l1, r1) => (v3SignHtLayerF h ss d.treeIdx.val 2 r1).bind fun
@@ -1573,7 +1577,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
                 | ⟨1, _⟩ => l1
                 | ⟨2, _⟩ => l2
                 | ⟨3, _⟩ => l3
-              ctrFts := BitVec.ofNat 24 s.ctrFts.toNat } : Sig)) = some s
+              ctrFts := BitVec.ofNat 17 s.ctrFts.toNat } : Sig)) = some s
   have l0 := layers 0
   have l1 := layers 1
   have l2 := layers 2
@@ -1590,7 +1594,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   simp only
   rw [l3]
   simp only
-  have hctr : BitVec.ofNat 24 s.ctrFts.toNat = s.ctrFts := by
+  have hctr : BitVec.ofNat 17 s.ctrFts.toNat = s.ctrFts := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt s.ctrFts.isLt]
   have htEq : (fun l : Fin 4 => match l with

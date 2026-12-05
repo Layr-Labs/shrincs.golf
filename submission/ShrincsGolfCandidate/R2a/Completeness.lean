@@ -5,6 +5,7 @@ import ShrincsGolfCandidate.R2a.Digits
 import ShrincsGolfCandidate.R2a.DigitsCarry
 import ShrincsGolfCandidate.R2a.Requests
 import ShrincsGolfCandidate.R2a.Spec
+import ShrincsGolfCandidate.R2a.SecCodec
 import ShrincsGolfCandidate.R2a.CarryFacts
 import ShrincsGolfCandidate.R2a.WireIface
 import ShrincsGolfCandidate.R2a.R2aRates
@@ -19,7 +20,7 @@ Ports the V3 eager-oracle completeness proof to the R2a specification (`R2a.Spec
 frozen-v3 2921-byte wire codec (`V3.R2aSigRound.wireCodec`):
 
 - 7-block query bound (`q.1 < 7`, for the 23-lane layer-3 `WOTS_COMPRESS`).
-- Raw 256-bit internal roots (`bgsRootF`, `xmssRootF`) and 112-bit salt (`saltNode`).
+- Raw 256-bit internal roots (`bgsRootF`, `xmssRootF`) and the 129-bit salt (`saltNode`, `saltCtr`).
 - Radix-5 Merkle form (`loNode`) for WOTS digests, giving at least `layerCount l * (8 * q5 * 2^64)`
   accepting 256-bit oracle outputs for every target `t < 2 ^ htP l`.
 - `r2a_completeness`: `R2aOutputRefines → R2aQueriesBounded → Images.submission.Completeness`.
@@ -360,18 +361,21 @@ theorem wotsDomain_req (l : Fin 4) (lf ctr : Nat) (ta : BitVec 64) (cur : BitVec
   have hl := l.isLt
   omega
 
-theorem hmsg_ctr_injective (r : Node) (msg : Message) :
-    Function.Injective (fun i : Fin (BGS_GM + 1) => reqHMsg i.val r msg) := by
+/-- The positions of one digest search ask pairwise distinct requests: position `i` is xored into
+the salt. -/
+theorem hmsg_pos_injective (r : Node) (f : Nat) (msg : Message) :
+    Function.Injective (fun i : Fin (BGS_GM + 1) => reqHMsg f (foldSalt r i.val) msg) := by
   intro i j he
-  have header (c : Nat) : (w0HMsg c).toNat = 3 + 2 ^ 8 * (c % 2 ^ 25) := by
-    rw [w0HMsg, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-    have h : 3 + 2 ^ 8 * (c % 2 ^ 25) < 2 ^ 33 := by omega
-    exact h.trans_le (by decide)
-  have hi : i.val < 2 ^ 25 := lt_of_lt_of_le i.isLt (by decide)
-  have hj : j.val < 2 ^ 25 := lt_of_lt_of_le j.isLt (by decide)
-  have h := congrArg (fun q => (word0Of q).toNat) he
-  simp only [reqHMsg, word0Of_qBlock1, header, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h
-  exact Fin.ext (by omega)
+  have hs : foldSalt r i.val = foldSalt r j.val := (SecCodec.hMsg_input_injective he).2.1
+  have h1 : r.1 ^^^ BitVec.ofNat 64 i.val = r.1 ^^^ BitVec.ofNat 64 j.val := congrArg Prod.fst hs
+  have h2 : BitVec.ofNat 64 i.val = BitVec.ofNat 64 j.val := by
+    have step := congrArg (fun z => r.1 ^^^ z) h1
+    simpa only [← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor] using step
+  have hi : i.val < 2 ^ 64 := lt_of_lt_of_le i.isLt (by decide)
+  have hj : j.val < 2 ^ 64 := lt_of_lt_of_le j.isLt (by decide)
+  have h3 := congrArg BitVec.toNat h2
+  simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] at h3
+  exact Fin.ext h3
 
 theorem wots_ctr_injective (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) :
     Function.Injective (fun i : Fin (htGm l + 1) => reqWotsDigest l.val lf i.val ta cur) := by
@@ -401,6 +405,10 @@ theorem agrees_merge (f g : FinHash) : Agrees (extend ∅ (merge nonGrind f g)) 
 
 theorem rand_congr {h g : Hash} (agree : Agrees h g) (sk : SecretKey) (msg : Message) :
     saltNode (h (reqPrfMsg (skPrfOf sk) msg)) = saltNode (g (reqPrfMsg (skPrfOf sk) msg)) := by
+  rw [agree _ (by simp [nonGrind, tagOf_reqPrfMsg])]
+
+theorem saltCtr_congr {h g : Hash} (agree : Agrees h g) (sk : SecretKey) (msg : Message) :
+    saltCtr (h (reqPrfMsg (skPrfOf sk) msg)) = saltCtr (g (reqPrfMsg (skPrfOf sk) msg)) := by
   rw [agree _ (by simp [nonGrind, tagOf_reqPrfMsg])]
 
 section RootCongruence
@@ -581,12 +589,12 @@ structure Search (k : Option (Fin 4)) where
   injective : Function.Injective (fun i : Fin (trialCount k) => query i.val)
   domain : ∀ i, grindDomain k (query i)
 
-def ftsSearch (r : Node) (msg : Message) : Search none where
+def ftsSearch (r : Node) (f : Nat) (msg : Message) : Search none where
   target := ()
-  query i := reqHMsg i r msg
+  query i := reqHMsg f (foldSalt r i) msg
   bounded _ := by change 0 < 7; decide
-  injective := hmsg_ctr_injective r msg
-  domain i := hmsgDomain_req i r msg
+  injective := hmsg_pos_injective r f msg
+  domain i := hmsgDomain_req f (foldSalt r i) msg
 
 def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : Fin (2 ^ htP l)) :
     Search (some l) where
@@ -597,7 +605,7 @@ def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : F
   domain i := wotsDomain_req l lf i ta cur
 
 def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
-  ftsSearch (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg
+  ftsSearch (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) (saltCtr (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
 def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
@@ -638,7 +646,7 @@ theorem Search.pred_merge_nonGrind {k : Option (Fin 4)} (s : Search k) (f g : Fi
 theorem ftsFor_merge (f g : FinHash) (sk : SecretKey) (msg : Message) :
     ftsFor (extend ∅ (merge nonGrind f g)) sk msg = ftsFor (extend ∅ f) sk msg := by
   unfold ftsFor
-  rw [rand_congr (agrees_merge _ _) sk msg]
+  rw [rand_congr (agrees_merge _ _) sk msg, saltCtr_congr (agrees_merge _ _) sk msg]
 
 theorem carry_target_congr {h g : Hash} (agree : Agrees h g) (sk : Node) (l : Fin 4)
     (ta : BitVec 64) (lf : Nat) : htTargetF h sk l ta lf = htTargetF g sk l ta lf := by
@@ -1009,11 +1017,12 @@ private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Fin HT_TOTA
 theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     (ok : ¬signingFailure h sk) : ∃ s, v3SignStructF h sk msg = some s := by
   let r := saltNode (h (reqPrfMsg (skPrfOf sk) msg))
-  have hfts : findFtsCtrF h r msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
-  cases hc : findFtsCtrF h r msg with
+  let f := saltCtr (h (reqPrfMsg (skPrfOf sk) msg))
+  have hfts : findFtsCtrF h r f msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
+  cases hc : findFtsCtrF h r f msg with
   | none => exact (hfts hc).elim
   | some ctr =>
-    let t := (decodeHMsg (h (reqHMsg ctr r msg))).treeIdx
+    let t := (decodeHMsg (h (reqHMsg f (foldSalt r ctr) msg))).treeIdx
     have good (l : Fin 4) : (wotsFor h sk l (layerIndex l t)).ctr h ≠ none :=
       fun hn => ok (Or.inr ⟨l, layerIndex l t, hn⟩)
     obtain ⟨s0, h0⟩ := sign_layer_succeeds h sk t ⟨0, by decide⟩ (good _)
@@ -1031,9 +1040,10 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
         some (s3, xmssRootF h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩)) := h3
     unfold v3SignStructF
     dsimp only [Bind.bind, Option.bind, Pure.pure]
-    rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
+    rw [show findFtsCtrF h (saltNode (h (reqPrfMsg (skPrfOf sk) msg)))
+      (saltCtr (h (reqPrfMsg (skPrfOf sk) msg))) msg = some ctr from hc]
     simp only
-    dsimp only [t, r] at h0' h1' h2' h3'
+    dsimp only [t, r, f] at h0' h1' h2' h3'
     simp only [h0', h1', h2', h3']
     exact ⟨_, rfl⟩
 

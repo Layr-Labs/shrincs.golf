@@ -323,7 +323,8 @@ theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) 
       Pr[MonitorWin t P | signBlind t s d m k row false] := by
   obtain ⟨next, invariant, step⟩ := openSign_fixed t.low t.residual row s.circuit false valid
   let reply := (SecAdvance.stop row).bind (fun c =>
-    (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c))) (saltNode row.1) c).map encodeSig)
+    (signatureReceipt t.low t.residual (decodeHMsg (row.2 (Fin.ofNat _ c))) (foldSalt (saltNode row.1) c)
+          (saltCtr row.1)).map encodeSig)
   let cost := receiptCost (SecAdvance.stop row) t.low t.residual
     (fun c => decodeHMsg (row.2 (Fin.ofNat _ c)))
   change _ = pure ((reply, cost, next), next.seen, false) at step

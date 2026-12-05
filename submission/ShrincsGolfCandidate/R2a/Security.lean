@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.R2a.SecCoverage
 # R2a security: transfer to the ideal game and the per-call budget
 
 V3's `Security` on the R2a spec and wire (`Spec.WireCodec`), with R2a's rates: a key guess at
-`risk = 2^-128`, the selective-salt fee `rHi` and the coverage `rLo` per raw H_MSG query, and a
+`risk = 2^-128`, the folded-salt fee `rHi` and the coverage `rLo` per raw H_MSG query, and a
 blind-game bill of `rHi + pairRisk` per public query. The total is `Q / 2^127` (`combine_r2a`).
 -/
 

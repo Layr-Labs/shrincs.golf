@@ -1,7 +1,7 @@
 import ShrincsGolf
 
 /-!
-R2a parameters for the 2921-byte signature.
+R2a parameters for the 2920-byte signature.
 
 The public key stays `ShrincsGolf.PublicKey`, which is 16 bytes: the raw low 128 bits of the
 layer-3 root. It is not a field of the signature.
@@ -19,11 +19,11 @@ with the last high digit derived:
 
 namespace ShrincsGolfCandidate.R2a.Params
 
-def S : Nat := 2921
+def S : Nat := 2920
 
 abbrev streamBits : Nat := 8 * S
 
-theorem streamBits_eq : streamBits = 23368 := by decide
+theorem streamBits_eq : streamBits = 23360 := by decide
 
 /-- Contract public key. Sixteen bytes, not thirty-two. -/
 theorem publicKey_bytes : ShrincsGolf.PublicKey = BitVec (8 * 16) := rfl
@@ -42,7 +42,8 @@ def tailDigits : Nat := 19
 
 def tailBits : Nat := 45
 
-def ftsBits : Nat := 24
+/-- Width of the FTS field: the 17 salt bits hashed in the counter position (no search counter is sent). -/
+def ftsBits : Nat := 17
 
 def delta : Nat := 182018
 

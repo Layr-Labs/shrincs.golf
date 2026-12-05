@@ -51,7 +51,8 @@ def readT (p w : Nat) : E :=
       (.bin .sll (.bin .sll (.ld (.c (copyAddr (p / 64 + 1)))) (.c 1)) (.c (BitVec.ofNat 64 (63 - p % 64)))))
     (.c (BitVec.ofNat 64 (2 ^ w - 1)))
 
-/-- The copy of the wire at `0x4000` (366 words copied, word 366 is the zero word beyond the signature). -/
+/-- The copy of the wire at `0x4000` (366 words copied; the signature fills words `0..364`, words 365 and 366 are
+zero memory beyond it). -/
 def CopyAt (s : MachineState) (sig : Wire) : Prop :=
   ∀ q, q ≤ 366 → s.getMem (copyAddr q) = sig.extractLsb' (64 * q) 64
 
@@ -220,14 +221,28 @@ def flagAcc : List Nat → E → E
   | [], acc => acc
   | g :: gs, acc => flagAcc gs (flagStep g acc)
 
-/-- The padding bit sits right after the last counter. -/
-def PAD_POS : Nat := 23367
+/-- The bit right after the last counter. The stream ends at bit `23360 = 8 * SIG_BYTES`, so this is the first bit
+beyond the signature; the unpack still reads it (from zero memory) and it is always zero. -/
+def PAD_POS : Nat := 23360
 
 def flagT : E := .bin .or (flagAcc [0, 1, 2, 3, 4, 5, 6] (.c 0)) (readT PAD_POS 1)
 
-/-- Canonical wire: every base-5 limb is below `5^k` and the pad bit is zero. -/
+/-- Canonical wire: every base-5 limb is below `5^k` (and the bit after the stream, which lies outside the wire, is
+zero; see `pad_zero`). -/
 def canonical (sig : Wire) : Prop :=
   (∀ g, g < 7 → limbVal sig g < 5 ^ limbK g) ∧ (sig.extractLsb' PAD_POS 1).toNat = 0
+
+/-- The bit after the stream is outside the wire. -/
+theorem pad_zero (sig : Wire) : (sig.extractLsb' PAD_POS 1).toNat = 0 := by
+  have h : sig.extractLsb' PAD_POS 1 = 0 := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_of_ge sig _ (by unfold PAD_POS; simp [Images.SIG_BYTES])]
+    simp
+  rw [h]; rfl
+
+theorem canonical_iff (sig : Wire) : canonical sig ↔ ∀ g, g < 7 → limbVal sig g < 5 ^ limbK g :=
+  ⟨fun h => h.1, fun h => ⟨h, pad_zero sig⟩⟩
 
 theorem word_or_eq_zero (x y : Word) : x ||| y = 0 ↔ x = 0 ∧ y = 0 := by
   constructor

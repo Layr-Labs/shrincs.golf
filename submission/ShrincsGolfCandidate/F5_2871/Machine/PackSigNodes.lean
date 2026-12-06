@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.UnpackSigProof
 /-!
 # F5_2871 `pack_sig` Phase 1: Prologue, Chain Loop, and Merkle Loop (`PackSigNodes.lean`)
 
-Proves `SG_CODE_pack_sig[0..98]` at `SG_PS_BASE = 0x1708#64` (`sp = DATA_BASE`):
+Proves `SG_CODE_pack_sig[0..98]` at `SG_PS_BASE = 0x1700#64` (`sp = DATA_BASE`):
 - Prologue + `ps_mid_zero` (`[0..19]`): saves `ra, s0..s5`, zeros `ADDR_MIDBUF[0..192)`,
   initializes chain loop registers.
 - `ps_chain_loop` (`[20..36]`): packs `136` chain nodes from `ADDR_NARR[0..135]` into
@@ -33,7 +33,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-def SG_PS_BASE : Word := 0x1708#64
+def SG_PS_BASE : Word := 0x1700#64
 def PS_SP_FRAME : Word := 0xfffc70#64
 
 theorem psSub (off len : Nat) (blk : List (BitVec 32))

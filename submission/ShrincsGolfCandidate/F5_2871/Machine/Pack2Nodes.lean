@@ -33,7 +33,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-def SG_P2_BASE : Word := 0x29d8#64
+def SG_P2_BASE : Word := 0x256c#64
 def P2_SP_FRAME : Word := 0xfffc70#64
 
 theorem p2Sub (off len : Nat) (blk : List (BitVec 32))
@@ -844,10 +844,10 @@ private theorem p2_chain_loop (sig : Sig) (M0 : BitVec 1536) :
       rw [hs1, SymState.toState_pc]; simp only [p2SymC1.res, E.eval]; decide
     have hreg1 : RegsPreserved [.x10, .x11, .x12] s s1 := SymState.regsPreserved (by decide) s _
     have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil p2MemNilC1 s _
-    have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 (-4932#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 22 0xcbdfe0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 (-3864#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 22 0x8e8ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ1 := Steps.of_jal_ra hfj1
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-4932#21)) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-3864#21)) with hs2
     obtain ⟨s3, hstS1, hs3_pc, hs3_b, hs3_bout, hs3_mout, hregS1⟩ :=
       storeLeBytes_spec codeAt_SG_store_le_bytes s2 (by change s1.pc + _ = _; rw [hs1_pc]; decide)
         (BitVec.ofNat 64 (80 + 15 * i)) (sigChainNode sig ⟨i, hi_lt⟩).1 8 (by decide) (by decide)
@@ -881,10 +881,10 @@ private theorem p2_chain_loop (sig : Sig) (M0 : BitVec 1536) :
         apply BitVec.eq_of_toNat_eq; simp [ADDR_NARR, BitVec.toNat_add]; omega
       rw [ha, hmem03 _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; simp [ADDR_NARR, BitVec.toNat_add]; omega)]
       exact hcn.2.1
-    have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-4952#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 27 0xca9fe0ef#32 rfl s4 hs4_pc]; rfl
+    have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-3884#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 27 0x8d4ff0ef#32 rfl s4 hs4_pc]; rfl
     have hstJ2 := Steps.of_jal_ra hfj2
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-4952#21)) with hs5
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-3884#21)) with hs5
     obtain ⟨s6, hstS2, hs6_pc, hs6_b, hs6_bout, hs6_mout, hregS2⟩ :=
       storeLeBytes_spec codeAt_SG_store_le_bytes s5 (by change s4.pc + _ = _; rw [hs4_pc]; decide)
         (BitVec.ofNat 64 (80 + 15 * i + 8)) ((sigChainNode sig ⟨i, hi_lt⟩).2.1.zeroExtend 64) 7 (by decide) (by decide)
@@ -916,10 +916,10 @@ private theorem p2_chain_loop (sig : Sig) (M0 : BitVec 1536) :
       rw [hs7, SymState.toState_pc]; simp only [p2SymC3.res, E.eval]; decide
     have hreg3 : RegsPreserved [.x10, .x11] s6 s7 := SymState.regsPreserved (by decide) s6 _
     have hmem3 : ∀ a, s7.getMem a = s6.getMem a := SymState.memEq_of_nil p2MemNilC3 s6 _
-    have hfj3 : fetch signImage s7 = some (.base (.JAL .x1 (-5056#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 31 0xc41fe0ef#32 rfl s7 hs7_pc]; rfl
+    have hfj3 : fetch signImage s7 = some (.base (.JAL .x1 (-3988#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 31 0x86cff0ef#32 rfl s7 hs7_pc]; rfl
     have hstJ3 := Steps.of_jal_ra hfj3
-    set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5056#21)) with hs8
+    set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-3988#21)) with hs8
     have hmid8 : MidBufHolds s8 (M0 ||| ((p2AllMid sig).zeroExtend 1536 &&& maskLow1536 (1 * i))) := fun k hk => by
       have h1 : s8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = s6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
         unfold MachineState.getByte; rw [hs8, jal_getMem, hmem3]
@@ -1232,10 +1232,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
         have hu1_pc : u1.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 57) := by rw [hu1, SymState.toState_pc]; simp only [p2SymMU1.res, E.eval]; decide
         have hregU1 : RegsPreserved [.x10, .x11, .x12] sD u1 := SymState.regsPreserved (by decide) sD _
         have hmemU1 : ∀ a, u1.getMem a = sD.getMem a := SymState.memEq_of_nil p2MemNilMU1 sD _
-        have hfjU1 : fetch signImage u1 = some (.base (.JAL .x1 (-5072#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 57 0xc31fe0ef#32 rfl u1 hu1_pc]; rfl
+        have hfjU1 : fetch signImage u1 = some (.base (.JAL .x1 (-4004#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 57 0x85cff0ef#32 rfl u1 hu1_pc]; rfl
         have hstJU1 := Steps.of_jal_ra hfjU1
-        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-5072#21)) with hu2
+        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-4004#21)) with hu2
         obtain ⟨u3, hstSU1, hu3_pc, hu3_b, hu3_bout, hu3_mout, hregSU1⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes u2 (by change u1.pc + _ = _; rw [hu1_pc]; decide)
             (BitVec.ofNat 64 (80 + p2ByteOff j)) (sigMerkleNode sig ⟨j, hj_lt⟩).1 8 (by decide) (by decide)
@@ -1266,10 +1266,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
             apply BitVec.eq_of_toNat_eq; simp [ADDR_NARR, N_CHAIN, BitVec.toNat_add]; omega
           rw [ha, hmem03 _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; simp [ADDR_NARR, N_CHAIN, BitVec.toNat_add]; omega),
             hmemD, hmn.2.1]
-        have hfjU2 : fetch signImage u4 = some (.base (.JAL .x1 (-5092#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 62 0xc1dfe0ef#32 rfl u4 hu4_pc]; rfl
+        have hfjU2 : fetch signImage u4 = some (.base (.JAL .x1 (-4024#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 62 0x848ff0ef#32 rfl u4 hu4_pc]; rfl
         have hstJU2 := Steps.of_jal_ra hfjU2
-        set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5092#21)) with hu5
+        set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-4024#21)) with hu5
         obtain ⟨u6, hstSU2, hu6_pc, hu6_b, hu6_bout, hu6_mout, hregSU2⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes u5 (by change u4.pc + _ = _; rw [hu4_pc]; decide)
             (BitVec.ofNat 64 (80 + p2ByteOff j + 8)) ((sigMerkleNode sig ⟨j, hj_lt⟩).2.1.zeroExtend 64) 6 (by decide) (by decide)
@@ -1298,10 +1298,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
         have hu7_pc : u7.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 66) := by rw [hu7, SymState.toState_pc]; simp only [p2SymMU3.res, E.eval]; decide
         have hregU3 : RegsPreserved [.x10, .x11] u6 u7 := SymState.regsPreserved (by decide) u6 _
         have hmemU3 : ∀ a, u7.getMem a = u6.getMem a := SymState.memEq_of_nil p2MemNilMU3 u6 _
-        have hfjU3 : fetch signImage u7 = some (.base (.JAL .x1 (-5196#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 66 0xbb5fe0ef#32 rfl u7 hu7_pc]; rfl
+        have hfjU3 : fetch signImage u7 = some (.base (.JAL .x1 (-4128#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 66 0xfe1fe0ef#32 rfl u7 hu7_pc]; rfl
         have hstJU3 := Steps.of_jal_ra hfjU3
-        set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-5196#21)) with hu8
+        set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-4128#21)) with hu8
         have hmidU8 : MidBufHolds u8 (M0 ||| ((p2AllMid sig).zeroExtend 1536 &&& maskLow1536 (p2BitOff j))) := fun k hk => by
           have h1 : u8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = u6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
             unfold MachineState.getByte; rw [hu8, jal_getMem, hmemU3]
@@ -1431,10 +1431,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
         have hc1_v1 : c1.getMem (P2_SP_FRAME + 56#64) = v1 := by
           rw [hc1, SymState.toState_getMem]
           simp only [p2SymMC1.res, memEval, Addr.eval, E.eval, BinOp.eval, hsD_2, hsD_9, hsD_21', ↓reduceIte, hsD_hi, hPmod]; rfl
-        have hfjC1 : fetch signImage c1 = some (.base (.JAL .x1 (-5172#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 82 0xbcdfe0ef#32 rfl c1 hc1_pc]; rfl
+        have hfjC1 : fetch signImage c1 = some (.base (.JAL .x1 (-4104#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 82 0xff9fe0ef#32 rfl c1 hc1_pc]; rfl
         have hstJC1 := Steps.of_jal_ra hfjC1
-        set c2 := (c1.setReg .x1 (c1.pc + 4#64)).setPC (c1.pc + signExtend21 (-5172#21)) with hc2
+        set c2 := (c1.setReg .x1 (c1.pc + 4#64)).setPC (c1.pc + signExtend21 (-4104#21)) with hc2
         obtain ⟨c3, hstSC1, hc3_pc, hc3_b, hc3_bout, hc3_mout, hregSC1⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes c2 (by change c1.pc + _ = _; rw [hc1_pc]; decide)
             (BitVec.ofNat 64 (80 + p2ByteOff j)) v0 8 (by decide) (by decide)
@@ -1463,10 +1463,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
         have hc4_pc : c4.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 86) := by rw [hc4, SymState.toState_pc]; simp only [p2SymMC2.res, E.eval]; decide
         have hregC2 : RegsPreserved [.x10, .x11, .x12] c3 c4 := SymState.regsPreserved (by decide) c3 _
         have hmemC2 : ∀ a, c4.getMem a = c3.getMem a := SymState.memEq_of_nil p2MemNilMC2 c3 _
-        have hfjC2 : fetch signImage c4 = some (.base (.JAL .x1 (-5188#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 86 0xbbdfe0ef#32 rfl c4 hc4_pc]; rfl
+        have hfjC2 : fetch signImage c4 = some (.base (.JAL .x1 (-4120#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 86 0xfe9fe0ef#32 rfl c4 hc4_pc]; rfl
         have hstJC2 := Steps.of_jal_ra hfjC2
-        set c5 := (c4.setReg .x1 (c4.pc + 4#64)).setPC (c4.pc + signExtend21 (-5188#21)) with hc5
+        set c5 := (c4.setReg .x1 (c4.pc + 4#64)).setPC (c4.pc + signExtend21 (-4120#21)) with hc5
         obtain ⟨c6, hstSC2, hc6_pc, hc6_b, hc6_bout, hc6_mout, hregSC2⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes c5 (by change c4.pc + _ = _; rw [hc4_pc]; decide)
             (BitVec.ofNat 64 (80 + p2ByteOff j + 8)) v1 4 (by decide) (by decide)
@@ -1507,10 +1507,10 @@ private theorem p2_merkle_loop (sig : Sig) (M0 : BitVec 1536) :
         have hc7_pc : c7.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 92) := by rw [hc7, SymState.toState_pc]; simp only [p2SymMC3.res, E.eval]; decide
         have hregC3 : RegsPreserved [.x6, .x7, .x10, .x11] c6 c7 := SymState.regsPreserved (by decide) c6 _
         have hmemC3 : ∀ a, c7.getMem a = c6.getMem a := SymState.memEq_of_nil p2MemNilMC3 c6 _
-        have hfjC3 : fetch signImage c7 = some (.base (.JAL .x1 (-5300#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 92 0xb4dfe0ef#32 rfl c7 hc7_pc]; rfl
+        have hfjC3 : fetch signImage c7 = some (.base (.JAL .x1 (-4232#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig2 92 0xf79fe0ef#32 rfl c7 hc7_pc]; rfl
         have hstJC3 := Steps.of_jal_ra hfjC3
-        set c8 := (c7.setReg .x1 (c7.pc + 4#64)).setPC (c7.pc + signExtend21 (-5300#21)) with hc8
+        set c8 := (c7.setReg .x1 (c7.pc + 4#64)).setPC (c7.pc + signExtend21 (-4232#21)) with hc8
         have hmidC8 : MidBufHolds c8 (M0 ||| ((p2AllMid sig).zeroExtend 1536 &&& maskLow1536 (p2BitOff j))) := fun k hk => by
           have h1 : c8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = c6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
             unfold MachineState.getByte; rw [hc8, jal_getMem, hmemC3]

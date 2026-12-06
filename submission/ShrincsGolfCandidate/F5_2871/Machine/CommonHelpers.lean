@@ -165,32 +165,6 @@ theorem rodataAt_of_writeBytesAsWords_below {s : MachineState} (hro : RodataAt s
       Nat.mod_eq_of_lt (by simp [RODATA_LO] at hbelow; omega)] at this
     omega
 
-theorem rodataAt_initial_sign (sk : SecretKey) (msg : Message) :
-    RodataAt (initialState submission .sign (sk, msg)) := by
-  have hfold : initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
-        0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := rfl
-  rw [hfold]
-  have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords Riscv.initialMachine
-  have h2 := rodataAt_of_writeBytesAsWords_below h1 0#64 (bytes sk) (by decide) (by simp [bytes, RODATA_LO])
-  have h3 := rodataAt_of_writeBytesAsWords_below h2 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
-  exact h3.setReg .x2 DATA_BASE
-
-theorem rodataAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
-    RodataAt (initialState submission .verify (msg, pk, raw)) := by
-  have hfold : initialState submission .verify (msg, pk, raw) =
-      ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
-        48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
-        80#64 (bytes raw)).setReg .x2 DATA_BASE := rfl
-  rw [hfold]
-  have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords Riscv.initialMachine
-  have h2 := rodataAt_of_writeBytesAsWords_below h1 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
-  have h3 := rodataAt_of_writeBytesAsWords_below h2 32#64 (bytes pk) (by decide) (by simp [bytes, RODATA_LO])
-  have h4 := rodataAt_of_writeBytesAsWords_below h3 80#64 (bytes raw) (by decide) (by simp [bytes, RODATA_LO, SIG_BYTES])
-  exact h4.setReg .x2 DATA_BASE
-
 /-! ### `RodataAt.bgsConsts` Helper (`BGS_LIM2`, `BGS_M2`, `BGS_LIM3`, `BGS_M3` at `DATA_BASE + 512`) -/
 
 theorem rodataAt_bgsConsts {s : MachineState} (h : RodataAt s) :

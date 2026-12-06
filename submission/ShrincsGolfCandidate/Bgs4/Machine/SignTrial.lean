@@ -59,14 +59,14 @@ def HtGood (sk : SecretKey) (msg : Message) (pos HS HC HCF : Nat) (s t : Machine
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14c0#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x1478#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧
   c.cycles ≤ (match res with | Sum.inl _ => HCF | Sum.inr _ => HC)
 
 /-- What `SignHt.ht_spec` provides. -/
 def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC HCF : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256),
-    s.pc = 0x138c#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
+    s.pc = 0x1358#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
     BgsMerkleReduce.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS
       (HtGood sk msg pos HS HC HCF s)
@@ -77,7 +77,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC HCF : Nat) : Prop :=
 def LoopGood (sk : SecretKey) (msg : Message) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x14c0#64 ∧ SignStatic sk msg t ∧ NarrAt t 13 (r.setWidth 129) ∧ fts.length = 58 ∧
+      t.pc = 0x1478#64 ∧ SignStatic sk msg t ∧ NarrAt t 13 (r.setWidth 129) ∧ fts.length = 58 ∧
       (∀ k, k < 58 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the
@@ -85,9 +85,9 @@ expensive part (forest + hypertree + reject tail, `EXS` / `EXC`), so the loop fr
 `TRS · fuel + EXS · (REJ_CAP + 1 - k)`. -/
 def TRS : Nat := TRIAL_STEPS + 7
 def TRC : Nat := TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7
-def EXS (HS : Nat) : Nat := 202 + FTS_STEPS + HS + 48
-def EXC (HC : Nat) : Nat := 262 + FTS_CYCLES + HC
-def EXCF (HCF : Nat) : Nat := 262 + FTS_CYCLES + HCF + 48
+def EXS (HS : Nat) : Nat := 196 + FTS_STEPS + HS + 48
+def EXC (HC : Nat) : Nat := 265 + FTS_CYCLES + HC
+def EXCF (HCF : Nat) : Nat := 265 + FTS_CYCLES + HCF + 48
 def LB (HS fuel k : Nat) : Nat := TRS * fuel + EXS HS * (REJ_CAP + 1 - k)
 def LBC (HC HCF fuel k : Nat) : Nat := TRC * fuel + EXCF HCF * (REJ_CAP - k) + max (EXC HC) (EXCF HCF)
 
@@ -97,11 +97,11 @@ theorem lbc_fuel (HC HCF fuel k : Nat) :
     LBC HC HCF (fuel + 1) k = LBC HC HCF fuel k + TRIAL_STEPS + ORACLE_QUERY_RISCV_CYCLES + 7 := by
   unfold LBC TRC; ring
 theorem lb_k (HS fuel k : Nat) (hk : k ≤ REJ_CAP) :
-    LB HS fuel k = LB HS fuel (k + 1) + (202 + FTS_STEPS + HS + 48) := by
+    LB HS fuel k = LB HS fuel (k + 1) + (196 + FTS_STEPS + HS + 48) := by
   unfold LB EXS
   rw [show REJ_CAP + 1 - k = (REJ_CAP + 1 - (k + 1)) + 1 by omega]; ring
 theorem lbc_k (HC HCF fuel k : Nat) (hk : k < REJ_CAP) :
-    LBC HC HCF fuel k = LBC HC HCF fuel (k + 1) + (262 + FTS_CYCLES + HCF + 48) := by
+    LBC HC HCF fuel k = LBC HC HCF fuel (k + 1) + (265 + FTS_CYCLES + HCF + 48) := by
   unfold LBC EXCF
   rw [show REJ_CAP - k = (REJ_CAP - (k + 1)) + 1 by omega]; ring
 
@@ -233,7 +233,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
     refine (SimRun.steps_then hstOk (SimRun.bind hF (m₂ := HS + 48 + LB HS fuel (k + 1))
       (P₂ := fun _ _ _ (t : MachineState) (res : Option SignRes) (c : ExecCost) =>
         LoopGood sk msg t res ∧ c.steps ≤ HS + 48 + LB HS fuel (k + 1) ∧
-          262 + FTS_CYCLES + c.cycles ≤ LBC HC HCF fuel k)
+          265 + FTS_CYCLES + c.cycles ≤ LBC HC HCF fuel k)
       (fun t₂ p c₂ hP2 _ => ?_))).conseq (by omega) ?_
     rotate_left
     · rintro t' res c ⟨c', ⟨t₂, p, c₂, c₃, ⟨_, _, _, _, _, _, _, _, hcs, hcc⟩, _, ⟨hg, hs3, hc3⟩, _, rfl⟩, _, rfl⟩ _
@@ -256,7 +256,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
     refine (SimRun.bind hH (m₂ := 48 + LB HS fuel (k + 1))
       (P₂ := fun _ a _ (t : MachineState) (res : Option SignRes) (c : ExecCost) =>
         LoopGood sk msg t res ∧ c.steps ≤ 48 + LB HS fuel (k + 1) ∧
-        262 + FTS_CYCLES + (match a with | Sum.inl _ => HCF | Sum.inr _ => HC) + c.cycles ≤ LBC HC HCF fuel k)
+        265 + FTS_CYCLES + (match a with | Sum.inl _ => HCF | Sum.inr _ => HC) + c.cycles ≤ LBC HC HCF fuel k)
       (fun t₃ htRes c₃ hP3 _ => ?_)).conseq (by omega) ?_
     rotate_left
     · rintro t' res c ⟨t₃, a, c₃, c₄, ⟨_, _, _, hcs, hcc⟩, _, ⟨hg, hs4, hc4⟩, _, rfl⟩ _
@@ -288,7 +288,7 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
             subst ht ha hc' hc
             exact ⟨hcase, by simp only [ExecCost.add]; omega,
               by simp only [ExecCost.add]; unfold LBC EXCF
-                 have hmx := Nat.le_max_right (EXC HC) (262 + FTS_CYCLES + HCF + 48); omega⟩)
+                 have hmx := Nat.le_max_right (EXC HC) (265 + FTS_CYCLES + HCF + 48); omega⟩)
       · rw [if_neg hkc]
         rw [if_neg hkc] at hcase
         obtain ⟨hcntU, hnext⟩ := hcase
@@ -321,8 +321,8 @@ theorem trial_step (sk : SecretKey) (msg : Message) (r0 : RVal) (tbl : Nat → N
           | Sum.inl _ => HCF | Sum.inr _ => HC) = HC := rfl
         have h2 : ({ steps := 0, cycles := 0, blocks := 0, calls := 0 } : ExecCost).cycles = 0 := rfl
         rw [h1, h2]
-        have hmx : 262 + FTS_CYCLES + HC + 0 ≤ LBC HC HCF fuel k :=
-          calc 262 + FTS_CYCLES + HC + 0 = EXC HC := by unfold EXC; omega
+        have hmx : 265 + FTS_CYCLES + HC + 0 ≤ LBC HC HCF fuel k :=
+          calc 265 + FTS_CYCLES + HC + 0 = EXC HC := by unfold EXC; omega
             _ ≤ max (EXC HC) (EXCF HCF) := Nat.le_max_left _ _
             _ ≤ LBC HC HCF fuel k := Nat.le_add_left _ _
         exact hmx

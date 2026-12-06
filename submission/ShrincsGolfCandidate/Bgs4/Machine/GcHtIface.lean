@@ -5,9 +5,9 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignTrial
 # Gate carry (`S = 2,881 B`): the hypertree-phase interface (`GcHtIface.lean`)
 
 `SignTrial.HtSpecHyp` is what `SignTrial` / `SignProofG` consume from the hypertree phase of the gate-carry signer:
-from sign word `227` (`pc = 0x138c`) with the signer statics, the top table in `TBL` (`GcTable.TblAt`), `tp = pos` and
+from sign word `214` (`pc = 0x1358`) with the signer statics, the top table in `TBL` (`GcTable.TblAt`), `tp = pos` and
 the merged forest children in `CHILD`, the machine lockstep-simulates `Scheme.signHtLoopEG skSeed tbl` and ends at
-`memo_reject` (a layer's counter range is exhausted) or at `call pack_sig` (`0x14c0`, with the HT nodes in `NARR` and
+`memo_reject` (a layer's counter range is exhausted) or at `call pack_sig` (`0x1478`, with the HT nodes in `NARR` and
 the counters `ctr % htWireRadix l` in `CTRS[1..4]`), keeping `KeepRegion` (which includes `TBL`).
 
 `htSpecHyp` discharges it with `SignHt.ht_specG` at the gate-carry constants `HT_STEPS_G` / `HT_CYCLES_G` /
@@ -45,11 +45,11 @@ theorem htSpecHyp (sk : SecretKey) (msg : Message) :
   · obtain ⟨hpc', h1, h2, h3, h4, hs1, hoth, hauth, hctr⟩ := hres
     exact ⟨hpc', ⟨⟨h1, h2, h3, h4⟩, hs1, hoth, hauth, fun l hl => by rw [SignHt.ctrs_cell l]; exact hctr l hl⟩⟩
 
-/-! ### The gate-carry HT constants (values: `HT_STEPS_G = 2,345,494,331`, `HT_CYCLES_G = 3,884,780,363`,
-`HT_FAIL_CYCLES_G = 3,884,466,123`) fit `SignProofG`'s reference budget (`HS, HC, HCF ≤ 3,890,000,000`). -/
+/-! ### The gate-carry HT constants fit `SignProofG`'s reference budget (`HS ≤ 3,890,000,000`,
+`HC, HCF ≤ 3,900,000,000`). -/
 
 theorem ht_steps_le : SignHt.HT_STEPS_G ≤ 3890000000 := by decide
-theorem ht_cycles_le : SignHt.HT_CYCLES_G ≤ 3890000000 := by decide
-theorem ht_fail_cycles_le : SignHt.HT_FAIL_CYCLES_G ≤ 3890000000 := by decide
+theorem ht_cycles_le : SignHt.HT_CYCLES_G ≤ 3900000000 := by decide
+theorem ht_fail_cycles_le : SignHt.HT_FAIL_CYCLES_G ≤ 3900000000 := by decide
 
 end ShrincsGolfCandidate.Bgs4.Machine.GcHtIface

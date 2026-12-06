@@ -141,18 +141,18 @@ theorem sh51 : (51#64 : Word).toNat % 64 = 51 := rfl
 
 /-! ### The `gx` stub -/
 
-def gxLit : List (BitVec 32) := (signCode.drop 1538).take 18
+def gxLit : List (BitVec 32) := (signCode.drop 1354).take 18
 
-theorem codeAt_gx : CodeAt signImage 0x2808#64 gxLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+theorem codeAt_gx : CodeAt signImage 0x2528#64 gxLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 shrincs_block gxSym := symRun {} gxLit 0x1000#64 26
 theorem gxIndep : allPcIndep gxLit = true := rfl
 theorem gxPres : regFilePreserved [.x5, .x6, .x7, .x11] gxSym.res.st.regs = true := rfl
 
 set_option maxHeartbeats 1000000 in
-/-- `gx` (`18` steps): from `0x2808` with `ans` in `DIG` and the table in `TBL`, reaches `memo_hmsg` with
+/-- `gx` (`18` steps): from `0x2528` with `ans` in `DIG` and the table in `TBL`, reaches `memo_hmsg` with
     `gxAns tbl ans` in `DIG`, `ra` unchanged, only `t0..t2`, `a1` and `DIG.W0/W1` written. -/
-theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : MachineState) (hpc : s.pc = 0x2808#64)
+theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : MachineState) (hpc : s.pc = 0x2528#64)
     (hm0 : s.getMem ADDR_DIG = hMsgW0 ans) (hm1 : s.getMem (ADDR_DIG + 8#64) = hMsgW1 ans)
     (hm2 : s.getMem (ADDR_DIG + 16#64) = hMsgW2 ans) (hm3 : s.getMem (ADDR_DIG + 24#64) = hMsgW3 ans)
     (htbl : TblAt s tbl) :
@@ -173,7 +173,7 @@ theorem gx_spec (tbl : Nat → Nat → BitVec 256) (ans : BitVec 256) (s : Machi
     rw [show (63#64 : Word).toNat % 64 = 63 from rfl, show (5#64 : Word).toNat % 64 = 5 from rfl]
     rcases this with h | h <;> rw [h] <;> decide
   have hst := symRun_reloc gxSym gxIndep codeAt_gx s hpc hobl
-  set t := gxSym.res.st.toState s (gxSym.res.pc.eval s + (0x2808#64 - 0x1000#64)) with ht
+  set t := gxSym.res.st.toState s (gxSym.res.pc.eval s + (0x2528#64 - 0x1000#64)) with ht
   have hregs : RegsPreserved [.x5, .x6, .x7, .x11] s t := SymState.regsPreserved gxPres s _
   have hm : MemEqOutside [(0x1240, 0x1250)] s t := by
     apply SymState.memEqOutside

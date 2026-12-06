@@ -77,7 +77,7 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     `EncodableFull`. The counter cells are spelled `0x1358 + 8 l` (= `SigCodec.ctrW l` by `rfl`), so this file does
     not import the codec. Discharged in `SignProof` (codec's `SignFinal.final_spec` / `SignPackGen.final_halts`). -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x14c0#64 →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x1478#64 →
     TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (BitVec.ofNat 64 (0x1358 + 8 * l.val)) =
       BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →
@@ -273,16 +273,16 @@ theorem sign_cycles_mono {TC HC HCF FC TC' HC' HCF' FC' : Nat} (h1 : TC ≤ TC')
   unfold SIGN_CYCLES; omega
 
 /-- Reference budget: table build `≤ 23,200,000` steps / `132,000,000` cycles, hypertree `≤ 3,890,000,000` steps and
-    cycles (success and failure), pack + halt `≤ 200,000`. -/
+    `≤ 3,900,000,000` cycles (success and failure), pack + halt `≤ 200,000`. -/
 theorem sign_steps_fit_ref : SIGN_STEPS 23200000 3890000000 200000 + 1 ≤ CYCLE_LIMIT := by decide
 
-theorem sign_cycles_fit_ref : SIGN_CYCLES 132000000 3890000000 3890000000 200000 < CYCLE_LIMIT := by decide
+theorem sign_cycles_fit_ref : SIGN_CYCLES 132000000 3900000000 3900000000 200000 < CYCLE_LIMIT := by decide
 
 theorem sign_steps_lt_of {TS HS FK : Nat} (h1 : TS ≤ 23200000) (h2 : HS ≤ 3890000000) (h3 : FK ≤ 200000) :
     SIGN_STEPS TS HS FK + 1 ≤ CYCLE_LIMIT :=
   le_trans (Nat.add_le_add_right (sign_steps_mono h1 h2 h3) 1) sign_steps_fit_ref
 
-theorem sign_cycles_lt_of {TC HC HCF FC : Nat} (h1 : TC ≤ 132000000) (h2 : HC ≤ 3890000000) (h3 : HCF ≤ 3890000000)
+theorem sign_cycles_lt_of {TC HC HCF FC : Nat} (h1 : TC ≤ 132000000) (h2 : HC ≤ 3900000000) (h3 : HCF ≤ 3900000000)
     (h4 : FC ≤ 200000) : SIGN_CYCLES TC HC HCF FC < CYCLE_LIMIT :=
   lt_of_le_of_lt (sign_cycles_mono h1 h2 h3 h4) sign_cycles_fit_ref
 

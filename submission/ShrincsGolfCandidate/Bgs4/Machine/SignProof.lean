@@ -15,10 +15,6 @@ four `Certificate` sign theorems against the transmitted-format program `PublicS
   budget `SIGN_STEPS + 1 ≤ CYCLE_LIMIT`, `SIGN_CYCLES < CYCLE_LIMIT`;
 * the table-build spec is discharged here by `GcTableProof.tableBuild_spec` (`TTAB_STEPS` / `TTAB_CYCLES`), and the
   budget by `sign_steps_lt_of` / `sign_cycles_lt_of` from the reference bounds (`SignSpecs.ofBounds`).
-
-Exact cycle model (box `#eval` of the real constants): base `SIGN_CYCLES` `67,792,342,725`; gate carry
-(`TRIAL_STEPS 99`, `TTAB_CYCLES 131,570,000`, layer-`3` tree replaced by one `leafSkipM` leaf, so
-`max (EXC HC) (EXCF HCF)` drops by `160.6 M`): `SIGN_CYCLES = 68,367,254,706 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignProof
@@ -51,8 +47,8 @@ theorem ttab_cycles_le : GcTableProof.TTAB_CYCLES ≤ 132000000 := by decide
 
 /-- `SignSpecs` with the table build discharged and the budget from the reference bounds of `SignProofG`. -/
 theorem SignSpecs.ofBounds {HS HC HCF FK FC : Nat} (hHt : ∀ sk msg, HtSpecHyp sk msg HS HC HCF)
-    (hFin : FinalGen FK FC) (hEnc : EncHyp) (hHS : HS ≤ 3890000000) (hHC : HC ≤ 3890000000)
-    (hHCF : HCF ≤ 3890000000) (hFK : FK ≤ 200000) (hFC : FC ≤ 200000) :
+    (hFin : FinalGen FK FC) (hEnc : EncHyp) (hHS : HS ≤ 3890000000) (hHC : HC ≤ 3900000000)
+    (hHCF : HCF ≤ 3900000000) (hFK : FK ≤ 200000) (hFC : FC ≤ 200000) :
     SignSpecs GcTableProof.TTAB_STEPS GcTableProof.TTAB_CYCLES HS HC HCF FK FC where
   tab := tab_spec
   ht := hHt
@@ -91,7 +87,7 @@ theorem final_cycles_le : SignFinal.FINAL_CYCLES ≤ 200000 := by decide
 
 /-- `SignSpecs` with everything but the hypertree spec discharged (table build, pack, encodability, budget). -/
 theorem signSpecs_of_ht {HS HC HCF : Nat} (hHt : ∀ sk msg, HtSpecHyp sk msg HS HC HCF)
-    (hHS : HS ≤ 3890000000) (hHC : HC ≤ 3890000000) (hHCF : HCF ≤ 3890000000) :
+    (hHS : HS ≤ 3890000000) (hHC : HC ≤ 3900000000) (hHCF : HCF ≤ 3900000000) :
     SignSpecs GcTableProof.TTAB_STEPS GcTableProof.TTAB_CYCLES HS HC HCF SignFinal.FINAL_STEPS
       SignFinal.FINAL_CYCLES :=
   SignSpecs.ofBounds hHt finalGen encHyp hHS hHC hHCF final_steps_le final_cycles_le
@@ -209,10 +205,10 @@ theorem sign_cycles_lt :
       CYCLE_LIMIT :=
   signSpecs.cycles
 
-/-- The exact sign cycle budget: `68,367,254,706 < 2^36 = 68,719,476,736` (margin `352,222,030`). -/
+/-- The exact sign cycle budget (`< 2^36 = 68,719,476,736`). -/
 theorem sign_cycles_eq :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignHt.HT_FAIL_CYCLES_G SignFinal.FINAL_CYCLES =
-      68367254706 := by decide
+      68511787983 := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
     (evalWithAnswerFn h (submission.run .sign input)).output =

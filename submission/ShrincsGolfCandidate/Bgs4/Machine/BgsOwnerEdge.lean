@@ -77,9 +77,9 @@ def narrRange (idx : Nat) : Nat × Nat := (0x3000 + 32 * idx, 0x3000 + 32 * idx 
 private def begCodeLit : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x01c55293#32, 0xffb28293#32, 0x0012b293#32, 0x0406ca63#32, 0x00a13423#32,
   0x00b13823#32, 0x00c13c23#32, 0x02d13023#32, 0x03113423#32, 0x00028893#32, 0x40d606b3#32, 0x00000613#32,
-  0xeb5ff0ef#32, 0x02813503#32, 0xf89ff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32, 0x02013683#32,
-  0x40d60633#32, 0xe95ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00028893#32, 0x00060693#32,
-  0x00000613#32, 0xe79ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32]
+  0xe3dff0ef#32, 0x02813503#32, 0xf3dff0ef#32, 0x00813503#32, 0x01013583#32, 0x01813603#32, 0x02013683#32,
+  0x40d60633#32, 0xe1dff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32, 0x00028893#32, 0x00060693#32,
+  0x00000613#32, 0xe01ff0ef#32, 0x00013083#32, 0x03010113#32, 0x00008067#32]
 
 set_option maxRecDepth 100000 in
 private theorem begCode_eq : bgsEdgeGuardCode = begCodeLit := rfl
@@ -170,16 +170,16 @@ private abbrev EG : Word := AutoLayout.SG_PC_bgs_edge_guard
 
 private theorem begCallRC1 : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 14) →
     Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 15))).setPC AutoLayout.SG_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_begLit 14 0xeb5ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_begLit 14 0xe3dff0ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem begCallWSN : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 16) →
     Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 17))).setPC AutoLayout.SG_PC_write_sig_node) :=
-  Steps.of_jal_ra_code codeAt_begLit 16 0xf89ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_begLit 16 0xf3dff0ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem begCallRC2 : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 22) →
     Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 23))).setPC AutoLayout.SG_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_begLit 22 0xe95ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_begLit 22 0xe1dff0ef#32 _ rfl rfl _ _ rfl (by decide)
 private theorem begCallRCFull : ∀ s, s.pc = EG + BitVec.ofNat 64 (4 * 29) →
     Steps signImage s 1 1 ((s.setReg .x1 (EG + BitVec.ofNat 64 (4 * 30))).setPC AutoLayout.SG_PC_run_chain) :=
-  Steps.of_jal_ra_code codeAt_begLit 29 0xe79ff0ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_begLit 29 0xe01ff0ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem begCode_len : begCodeLit.length = 33 := rfl
 private theorem begRetSave : begCodeLit[25]? = some 0x00008067#32 := rfl
@@ -637,7 +637,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cc0 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1a58 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc

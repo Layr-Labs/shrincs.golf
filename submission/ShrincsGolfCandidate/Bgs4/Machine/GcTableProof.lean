@@ -22,23 +22,23 @@ open ShrincsGolfCandidate.Bgs4.Machine.GcTable
 
 set_option maxRecDepth 8000 in
 private theorem ttLit_take_eq : (signImage.code.drop ((TT.toNat - 0x1000) / 4)).take ttLit.length = ttLit := by
-  change (signCode.drop 1606).take 68 = ttLit
+  change (signCode.drop 1422).take 68 = ttLit
   rfl
 
 set_option maxRecDepth 8000 in
 private theorem glLit_take_eq : (signImage.code.drop ((GLB.toNat - 0x1000) / 4)).take glLit.length = glLit := by
-  change (signCode.drop 1674).take 9 = glLit
+  change (signCode.drop 1490).take 9 = glLit
   rfl
 
 set_option maxRecDepth 8000 in
 private theorem call_take_eq :
-    (signImage.code.drop (((0x1078#64 : Word).toNat - 0x1000) / 4)).take [ttCallWord].length = [ttCallWord] := by
-  change (signCode.drop 30).take 1 = [ttCallWord]
+    (signImage.code.drop (((0x1064#64 : Word).toNat - 0x1000) / 4)).take [ttCallWord].length = [ttCallWord] := by
+  change (signCode.drop 25).take 1 = [ttCallWord]
   rfl
 
 theorem codeAt_tt : CodeAt signImage TT ttLit := CodeAt.of_take (by decide) (by decide) (by decide) ttLit_take_eq
 theorem codeAt_gl : CodeAt signImage GLB glLit := CodeAt.of_take (by decide) (by decide) (by decide) glLit_take_eq
-theorem codeAt_call : CodeAt signImage 0x1078#64 [ttCallWord] :=
+theorem codeAt_call : CodeAt signImage 0x1064#64 [ttCallWord] :=
   CodeAt.of_take (by decide) (by decide) (by decide) call_take_eq
 
 /-- `signImage` carries the table-build code. -/

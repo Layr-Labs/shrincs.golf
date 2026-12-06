@@ -140,24 +140,20 @@ theorem keygenIdeal_bounded (sk : SecretKey) : AllQueriesBounded (keygenIdeal sk
 /-! ### Section 2: Symbolic Execution of Straight-Line Blocks of `KG_CODE_start` -/
 
 private def kgBlkInit : List (BitVec 32) := KG_CODE_start.take 2
-private def kgBlkWbufInit : List (BitVec 32) := (KG_CODE_start.drop 2).take 3
-private def kgBlkWbufStep : List (BitVec 32) := (KG_CODE_start.drop 5).take 3
-private def kgBlkWotsInit : List (BitVec 32) := (KG_CODE_start.drop 8).take 6
-private def kgBlkPrfPre : List (BitVec 32) := (KG_CODE_start.drop 14).take 19
-private def kgBlkChainSetup : List (BitVec 32) := (KG_CODE_start.drop 35).take 8
-private def kgBlkWotsPost : List (BitVec 32) := (KG_CODE_start.drop 44).take 14
-private def kgBlkCompPre : List (BitVec 32) := (KG_CODE_start.drop 58).take 6
-private def kgBlkCompMid : List (BitVec 32) := (KG_CODE_start.drop 65).take 2
-private def kgBlkStackCheck : List (BitVec 32) := (KG_CODE_start.drop 68).take 5
-private def kgBlkStackPush : List (BitVec 32) := (KG_CODE_start.drop 73).take 4
-private def kgBlkMergePre : List (BitVec 32) := (KG_CODE_start.drop 77).take 13
-private def kgBlkMergePost : List (BitVec 32) := (KG_CODE_start.drop 92).take 2
-private def kgBlkLeafNext : List (BitVec 32) := (KG_CODE_start.drop 94).take 2
-private def kgBlkEp : List (BitVec 32) := (KG_CODE_start.drop 96).take 6
+private def kgBlkWotsInit : List (BitVec 32) := (KG_CODE_start.drop 2).take 6
+private def kgBlkPrfPre : List (BitVec 32) := (KG_CODE_start.drop 8).take 19
+private def kgBlkChainSetup : List (BitVec 32) := (KG_CODE_start.drop 29).take 8
+private def kgBlkWotsPost : List (BitVec 32) := (KG_CODE_start.drop 38).take 14
+private def kgBlkCompPre : List (BitVec 32) := (KG_CODE_start.drop 52).take 6
+private def kgBlkCompMid : List (BitVec 32) := (KG_CODE_start.drop 59).take 2
+private def kgBlkStackCheck : List (BitVec 32) := (KG_CODE_start.drop 62).take 5
+private def kgBlkStackPush : List (BitVec 32) := (KG_CODE_start.drop 67).take 4
+private def kgBlkMergePre : List (BitVec 32) := (KG_CODE_start.drop 71).take 13
+private def kgBlkMergePost : List (BitVec 32) := (KG_CODE_start.drop 86).take 2
+private def kgBlkLeafNext : List (BitVec 32) := (KG_CODE_start.drop 88).take 2
+private def kgBlkEp : List (BitVec 32) := (KG_CODE_start.drop 90).take 6
 
 shrincs_block kgSymInit := symRun {} kgBlkInit 0x1000#64 4
-shrincs_block kgSymWbufInit := symRun {} kgBlkWbufInit 0x1000#64 8
-shrincs_block kgSymWbufStep := symRun {} kgBlkWbufStep 0x1000#64 8
 shrincs_block kgSymWotsInit := symRun {} kgBlkWotsInit 0x1000#64 12
 shrincs_block kgSymPrfPre := symRun {} kgBlkPrfPre 0x1000#64 24
 shrincs_block kgSymChainSetup := symRun {} kgBlkChainSetup 0x1000#64 12
@@ -172,8 +168,6 @@ shrincs_block kgSymLeafNext := symRun {} kgBlkLeafNext 0x1000#64 4
 shrincs_block kgSymEp := symRun {} kgBlkEp 0x1000#64 10
 
 private theorem kgIndepInit : allPcIndep kgBlkInit = true := rfl
-private theorem kgIndepWbufInit : allPcIndep kgBlkWbufInit = true := rfl
-private theorem kgIndepWbufStep : allPcIndep kgBlkWbufStep = true := rfl
 private theorem kgIndepWotsInit : allPcIndep kgBlkWotsInit = true := rfl
 private theorem kgIndepPrfPre : allPcIndep kgBlkPrfPre = true := rfl
 private theorem kgIndepChainSetup : allPcIndep kgBlkChainSetup = true := rfl
@@ -188,7 +182,6 @@ private theorem kgIndepLeafNext : allPcIndep kgBlkLeafNext = true := rfl
 private theorem kgIndepEp : allPcIndep kgBlkEp = true := rfl
 
 private theorem kgMemNilInit : kgSymInit.res.st.mem = [] := rfl
-private theorem kgMemNilWbufInit : kgSymWbufInit.res.st.mem = [] := rfl
 private theorem kgMemNilChainSetup : kgSymChainSetup.res.st.mem = [] := rfl
 private theorem kgMemNilCompMid : kgSymCompMid.res.st.mem = [] := rfl
 private theorem kgMemNilStackCheck : kgSymStackCheck.res.st.mem = [] := rfl
@@ -198,16 +191,45 @@ private theorem kgMemNilLeafNext : kgSymLeafNext.res.st.mem = [] := rfl
 
 private def kgWorkRange : List (Nat × Nat) := [(0x1000, 0x1060), (0x1600, 0x1780)]
 
-/-- Memory invariant on `WBUF` during the `c = 0..20` WOTS chain loop for leaf `lf`. -/
+/-- Memory invariant on `WBUF` during the `c = 0..20` WOTS chain loop for leaf `lf`: word `0`,
+the `c` finished slots (words `1..2c`) and the never-written tail (words `41..46`, zero). -/
 private def WbufInv (s : MachineState) (lf c : Nat) (hc : c ≤ 20) (acc : Fin 20 → NodeC) : Prop :=
   s.getMem ADDR_WBUF = w0WotsCompress 3 lf 0#64 ∧
-  ∀ j : Fin 48, 0 < j.val →
+  ∀ j : Fin 48, 0 < j.val → (j.val < 1 + 2 * c ∨ (41 ≤ j.val ∧ j.val < 47)) →
     s.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) =
       if h : j.val < 1 + 2 * c then
         let idx : Fin 20 := ⟨(j.val - 1) / 2, by omega⟩
         if (j.val - 1) % 2 = 0 then (wotsSlotWords (acc idx)).1
         else (wotsSlotWords (acc idx)).2
       else 0#64
+
+/-- `WBUF` words `41..46` (`0x1748..0x1778`): never written by keygen, zero from `initialState`. -/
+private def WbufTailZero (s : MachineState) : Prop :=
+  ∀ j : Nat, 41 ≤ j → j < 47 → s.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) = 0#64
+
+private theorem wbuf_word_toNat (j : Nat) (hj : j < 48) :
+    (ADDR_WBUF + BitVec.ofNat 64 (8 * j)).toNat = 0x1600 + 8 * j := by
+  simp only [ADDR_WBUF, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+
+private theorem wbufTailZero_of_eq {s t : MachineState} (h : WbufTailZero s)
+    (hm : ∀ a : Word, 0x1748 ≤ a.toNat → a.toNat < 0x1778 → t.getMem a = s.getMem a) :
+    WbufTailZero t := fun j h1 h2 => by
+  have ha := wbuf_word_toNat j (by omega)
+  rw [hm (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) (by omega) (by omega)]
+  exact h j h1 h2
+
+private theorem wbufTailZero_of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
+    (h : WbufTailZero s) (hm : MemEqOutside ranges s t)
+    (hr : ∀ rng ∈ ranges, rng.2 ≤ 0x1748 ∨ 0x1778 ≤ rng.1) : WbufTailZero t :=
+  wbufTailZero_of_eq h fun a h1 h2 => hm a fun rng hrng => by
+    rcases hr rng hrng with h3 | h3
+    · exact Or.inr (by omega)
+    · exact Or.inl (by omega)
+
+private theorem wbufTailZero_of_wbufInv {s : MachineState} {lf : Nat} {acc : Fin 20 → NodeC}
+    (h : WbufInv s lf 20 le_rfl acc) : WbufTailZero s := fun j h1 h2 =>
+  (h.2 ⟨j, by omega⟩ (show 0 < j by omega) (Or.inr ⟨h1, h2⟩)).trans
+    (dif_neg (show ¬ (j < 1 + 2 * 20) by omega))
 
 /-- Memory invariant for `skSeed` at `0x0000..0x0010` (`LAYOUT_SK`). -/
 private def SkSeedInMem (s : MachineState) (skSeed : Node) : Prop :=
@@ -374,79 +396,6 @@ private theorem sum_ovf_lt (c : Nat) (f : Fin 20 → NodeC) (hc : c ≤ 20) :
     have hpow : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by ring
     omega
 
-/-! ### Section 4: `kg_wbuf_zero` Loop (Zeros 48 Words of `ADDR_WBUF`) -/
-
-private theorem kg_wbuf_zero_loop :
-    ∀ (rem k : Nat) (_hk : k + rem = 48) (_hkpos : 0 < rem) (s : MachineState),
-      s.pc = 0x1014#64 →
-      s.getReg .x5 = ADDR_WBUF + BitVec.ofNat 64 (8 * k) →
-      s.getReg .x6 = ADDR_WBUF + 384#64 →
-      (∀ j : Nat, j < k → s.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) = 0#64) →
-      ∃ t : MachineState,
-        Steps keygenImage s (3 * rem) (3 * rem) t ∧
-        t.pc = 0x1020#64 ∧
-        (∀ j : Fin 48, t.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) = 0#64) ∧
-        RegsPreserved [.x5] s t ∧
-        MemEqOutside [(0x1600, 0x1780)] s t := by
-  intro rem
-  induction rem with
-  | zero =>
-    intro _ _ hkpos; omega
-  | succ r ih =>
-    intro k hk _ s hpc h5 h6 hzero
-    have hsub : CodeAt keygenImage 0x1014#64 kgBlkWbufStep := by
-      simpa [kgBlkWbufStep] using CodeAt.sub codeAt_KG_start 5 3 (by decide)
-    have hobl : kgSymWbufStep.res.obligs s := by
-      simp only [Result.obligs, kgSymWbufStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5,
-        BitVec.add_zero, and_true, true_and]
-      apply accessValid_of_nat
-      · simp [BitVec.toNat_add, ADDR_WBUF, MEMORY_BYTES]; omega
-      · simp [BitVec.toNat_add, ADDR_WBUF]
-    have hst := symRun_reloc kgSymWbufStep kgIndepWbufStep hsub s hpc hobl
-    set u := kgSymWbufStep.res.st.toState s (kgSymWbufStep.res.pc.eval s + (0x1014#64 - 0x1000#64)) with hu
-    have hadd : ADDR_WBUF + BitVec.ofNat 64 (8 * k) + 8#64 = ADDR_WBUF + BitVec.ofNat 64 (8 * (k + 1)) := by
-      rw [BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
-    have hu5 : u.getReg .x5 = ADDR_WBUF + BitVec.ofNat 64 (8 * (k + 1)) := by
-      simp only [hu, SymState.toState_getReg, kgSymWbufStep.res, RegFile.get, E.eval, BinOp.eval, h5, hadd]
-    have hreg : RegsPreserved [.x5] s u := SymState.regsPreserved (by decide) s _
-    have hmem : MemEqOutside [(0x1600, 0x1780)] s u := by
-      apply SymState.memEqOutside s _
-      intro kv hkv a ha
-      have h0 := ha (0x1600, 0x1780) (by simp)
-      simp only [kgSymWbufStep.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-      subst hkv; intro heq; have := congrArg BitVec.toNat heq
-      simp only [Addr.eval, E.eval, h5, ADDR_WBUF, BitVec.add_zero, BitVec.toNat_add, BitVec.toNat_ofNat] at this
-      omega
-    have hzero' : ∀ j : Nat, j < k + 1 → u.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) = 0#64 := by
-      intro j hj
-      simp only [hu, SymState.toState_getMem, kgSymWbufStep.res, memEval, Addr.eval, E.eval, h5, BitVec.add_zero]
-      by_cases hjk : j = k
-      · subst hjk; simp
-      · have hne : ADDR_WBUF + BitVec.ofNat 64 (8 * j) ≠ ADDR_WBUF + BitVec.ofNat 64 (8 * k) := by
-          intro h; have := congrArg BitVec.toNat h
-          simp [BitVec.toNat_add, ADDR_WBUF] at this; omega
-        rw [if_neg hne]; exact hzero j (by omega)
-    have hlt_cmp : (ADDR_WBUF + BitVec.ofNat 64 (8 * (k + 1))).ult (ADDR_WBUF + 384#64) = decide (k + 1 < 48) := by
-      rw [bv_ult_eq]; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WBUF]
-      by_cases h : k + 1 < 48 <;> simp [h] <;> omega
-    cases r with
-    | zero =>
-      have hk47 : k = 47 := by omega
-      have hupc : u.pc = 0x1020#64 := by
-        simp only [hu, SymState.toState_pc, kgSymWbufStep.res, E.eval, BinOp.eval, CmpOp.eval, h5, h6, hadd, hlt_cmp,
-          show decide (k + 1 < 48) = false by simp; omega, Bool.false_eq_true, ↓reduceIte]
-        decide
-      refine ⟨u, Steps.of_eq hst rfl rfl, hupc, fun j => hzero' j.val (by omega), hreg, hmem⟩
-    | succ r' =>
-      have hupc : u.pc = 0x1014#64 := by
-        simp only [hu, SymState.toState_pc, kgSymWbufStep.res, E.eval, BinOp.eval, CmpOp.eval, h5, h6, hadd, hlt_cmp,
-          show decide (k + 1 < 48) = true by simp; omega, ↓reduceIte]
-        decide
-      have hu6 : u.getReg .x6 = ADDR_WBUF + 384#64 := by rw [hreg .x6 (by decide), h6]
-      obtain ⟨t, hst2, htpc, htzero, htreg, htmem⟩ := ih (k + 1) (by omega) (by omega) u hupc hu5 hu6 hzero'
-      exact ⟨t, Steps.of_eq (hst.trans hst2) (by simp [kgSymWbufStep.res]; omega) (by simp [kgSymWbufStep.res]; omega),
-        htpc, htzero, hreg.trans htreg (fun _ h => h) (fun _ h => h), hmem.trans htmem⟩
-
 /-! ### Section 5: `kg_wots_loop` (20 WOTS Chains for One Layer-3 Leaf `lf`) -/
 
 private def kgPrfClob : List Reg :=
@@ -457,7 +406,7 @@ private def kgWotsClob : List Reg :=
 
 private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     ∀ (rem c : Nat) (hc : c + rem = 20) (hpos : 0 < rem) (acc : Fin 20 → NodeC) (s : MachineState),
-      s.pc = 0x1038#64 →
+      s.pc = 0x1020#64 →
       s.getReg .x8 = BitVec.ofNat 64 lf →
       s.getReg .x18 = BitVec.ofNat 64 c →
       s.getReg .x19 = BitVec.ofNat 64 (∑ i : Fin c, ((acc ⟨i.val, by omega⟩).2.2.val / 4) * 2 ^ i.val) →
@@ -465,7 +414,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
       WbufInv s lf c (by omega) acc →
       SimRun keygenImage s (kgWotsEndsFrom skSeed lf rem c acc) (2044 * rem)
         (fun t ends cCost =>
-          t.pc = 0x10e8#64 ∧
+          t.pc = 0x10d0#64 ∧
           t.getReg .x19 = wotsOverflowMask ends ∧
           WbufInv t lf 20 le_rfl ends ∧
           SkSeedInMem t skSeed ∧
@@ -482,13 +431,13 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     intro c hc _ acc s hpc h8 h18 h19 hsk hwbuf
     have hclt : c < 20 := by omega
     -- 1. kgBlkPrfPre (19 insns): 0x1038 -> 0x1084
-    have hsubPrf : CodeAt keygenImage 0x1038#64 kgBlkPrfPre := by
-      simpa [kgBlkPrfPre] using CodeAt.sub codeAt_KG_start 14 19 (by decide)
+    have hsubPrf : CodeAt keygenImage 0x1020#64 kgBlkPrfPre := by
+      simpa [kgBlkPrfPre] using CodeAt.sub codeAt_KG_start 8 19 (by decide)
     have hoblPrf : kgSymPrfPre.res.obligs s := by
       simp [Result.obligs, kgSymPrfPre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
     have hstPrf := symRun_reloc kgSymPrfPre kgIndepPrfPre hsubPrf s hpc hoblPrf
-    set s1 := kgSymPrfPre.res.st.toState s (kgSymPrfPre.res.pc.eval s + (0x1038#64 - 0x1000#64)) with hs1
-    have hs1pc : s1.pc = 0x1084#64 := by
+    set s1 := kgSymPrfPre.res.st.toState s (kgSymPrfPre.res.pc.eval s + (0x1020#64 - 0x1000#64)) with hs1
+    have hs1pc : s1.pc = 0x106c#64 := by
       simp only [hs1, SymState.toState_pc, kgSymPrfPre.res, E.eval]; decide
     have hreg1 : RegsPreserved kgPrfClob s s1 := SymState.regsPreserved (by decide) s _
     have hmem1 : MemEqOutside hashBufRange s s1 := by
@@ -505,7 +454,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     have hvPrf : hashArgumentsValid s1 = true :=
       hashArgumentsValid_of s1 ADDR_HBUF ADDR_HOUT 1 hs1_10 hs1_11 hs1_12 le_rfl (by decide) (by decide) (by decide) (by decide)
     have hfPrf : fetch keygenImage s1 = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at codeAt_KG_start 33 0x00000073#32 rfl s1 hs1pc, decode_ecall]
+      rw [CodeAt.fetch_at codeAt_KG_start 27 0x00000073#32 rfl s1 hs1pc, decode_ecall]
     have hqPrf : hashInput s1 = reqPrfWots 3 lf c 0#64 skSeed := by
       apply hashInput_eq_qBlock1 s1 ADDR_HBUF hs1_10 hs1_11 (by decide) (by decide)
       · simp only [hs1, SymState.toState_getMem, kgSymPrfPre.res, memEval, Addr.eval, E.eval, BinOp.eval,
@@ -526,8 +475,8 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     -- 2. Combine PRF ecall -> jal hout_nodec -> chain setup -> jal run_chain_c
     have hPrfStep : SimRun keygenImage s (qQuery (reqPrfWots 3 lf c 0#64 skSeed)) 44
         (fun s3 prfAns c1 =>
-          s3.pc = 0x1228#64 ∧
-          s3.getReg .x1 = 0x10b0#64 ∧
+          s3.pc = 0x1210#64 ∧
+          s3.getReg .x1 = 0x1098#64 ∧
           s3.getReg .x10 = (loNodeC prfAns).1 ∧
           s3.getReg .x11 = (loNodeC prfAns).2.1.zeroExtend 64 ∧
           s3.getReg .x12 = quint64 (loNodeC prfAns).2.2 ∧
@@ -543,31 +492,31 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
       refine (h1.then_steps_var (M := 24) (fun t prfAns c1 hP _ => by
         obtain ⟨c', ⟨rfl, rfl⟩, _, rfl⟩ := hP
         have hw := writeHash_getMem_words s1 prfAns; rw [hs1_12] at hw
-        have hpc2 : (writeHash s1 prfAns).pc = 0x1088#64 := by rw [writeHash_pc, hs1pc]; decide
+        have hpc2 : (writeHash s1 prfAns).pc = 0x1070#64 := by rw [writeHash_pc, hs1pc]; decide
         have hfJal1 : fetch keygenImage (writeHash s1 prfAns) =
             some (.base (.JAL .x1 (BitVec.ofNat 21 0x11c))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 34 0x11c000ef#32 rfl _ hpc2]; rfl
+          rw [CodeAt.fetch_at codeAt_KG_start 28 0x11c000ef#32 rfl _ hpc2]; rfl
         have hstJal1 := Steps.of_jal_ra hfJal1
         set s2a := ((writeHash s1 prfAns).setReg .x1 ((writeHash s1 prfAns).pc + 4#64)).setPC
           ((writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0x11c)) with hs2a
-        have hs2a_pc : s2a.pc = 0x11a4#64 := by
-          change (writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0x11c) = 0x11a4#64
+        have hs2a_pc : s2a.pc = 0x118c#64 := by
+          change (writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0x11c) = 0x118c#64
           rw [hpc2]; rfl
-        have hs2a_ra : s2a.getReg .x1 = 0x108c#64 := by rw [hs2a, jal_getReg_x1, hpc2]; rfl
+        have hs2a_ra : s2a.getReg .x1 = 0x1074#64 := by rw [hs2a, jal_getReg_x1, hpc2]; rfl
         obtain ⟨s2b, hstHnc, hs2b_pc, hs2b_10, hs2b_11, hs2b_12, hregHnc, hmemHnc⟩ :=
           houtNodeC_spec codeAt_KG_hout_nodec s2a hs2a_pc prfAns
             (by rw [hs2a, jal_getMem]; exact hw.1) (by rw [hs2a, jal_getMem]; exact hw.2.1)
             (by rw [hs2a, jal_getMem]; exact hw.2.2.1) (by rw [hs2a, jal_getMem]; exact hw.2.2.2)
-        rw [hs2a_ra] at hs2b_pc; change s2b.pc = 0x108c#64 at hs2b_pc
-        have hsubCS : CodeAt keygenImage 0x108c#64 kgBlkChainSetup := by
-          simpa [kgBlkChainSetup] using CodeAt.sub codeAt_KG_start 35 8 (by decide)
+        rw [hs2a_ra] at hs2b_pc; change s2b.pc = 0x1074#64 at hs2b_pc
+        have hsubCS : CodeAt keygenImage 0x1074#64 kgBlkChainSetup := by
+          simpa [kgBlkChainSetup] using CodeAt.sub codeAt_KG_start 29 8 (by decide)
         have hoblCS : kgSymChainSetup.res.obligs s2b := by simp [Result.obligs, kgSymChainSetup.res, Oblig.all]
         have hstCS := symRun_reloc kgSymChainSetup kgIndepChainSetup hsubCS s2b hs2b_pc hoblCS
-        set s2c := kgSymChainSetup.res.st.toState s2b (kgSymChainSetup.res.pc.eval s2b + (0x108c#64 - 0x1000#64)) with hs2c
-        have hs2c_pc : s2c.pc = 0x10ac#64 := by
+        set s2c := kgSymChainSetup.res.st.toState s2b (kgSymChainSetup.res.pc.eval s2b + (0x1074#64 - 0x1000#64)) with hs2c
+        have hs2c_pc : s2c.pc = 0x1094#64 := by
           simp only [hs2c, SymState.toState_pc, kgSymChainSetup.res, E.eval]; decide
         have hfJal2 : fetch keygenImage s2c = some (.base (.JAL .x1 (BitVec.ofNat 21 0x17c))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 43 0x17c000ef#32 rfl s2c hs2c_pc]; rfl
+          rw [CodeAt.fetch_at codeAt_KG_start 37 0x17c000ef#32 rfl s2c hs2c_pc]; rfl
         have hstJal2 := Steps.of_jal_ra hfJal2
         have hregCS : RegsPreserved kgPrfClob s2b s2c := SymState.regsPreserved (by decide) s2b _
         have hmemCS : ∀ a, s2c.getMem a = s2b.getMem a := SymState.memEq_of_nil kgMemNilChainSetup s2b _
@@ -578,7 +527,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
         refine ⟨24, 33, _, le_rfl,
           Steps.of_eq (((hstJal1.trans hstHnc).trans hstCS).trans hstJal2) (by decide) (by decide),
           ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · change s2c.pc + signExtend21 (BitVec.ofNat 21 0x17c) = 0x1228#64; rw [hs2c_pc]; rfl
+        · change s2c.pc + signExtend21 (BitVec.ofNat 21 0x17c) = 0x1210#64; rw [hs2c_pc]; rfl
         · rw [jal_getReg_x1, hs2c_pc]; rfl
         · rw [jal_getReg_ne _ _ _ (by decide)]; simp [hs2c, kgSymChainSetup.res, RegFile.get, E.eval, hs2b_10]
         · rw [jal_getReg_ne _ _ _ (by decide)]; simp [hs2c, kgSymChainSetup.res, RegFile.get, E.eval, hs2b_11]
@@ -607,7 +556,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     have hChainAndPost := hPrfStep.bind (m₂ := 1995)
       (ideal₂ := fun prfAns => chainIdealC (w0WotsStep 3 lf c 0) 0#64 32 0 (loNodeC prfAns) 68)
       (P₂ := fun s3 prfAns _ s5 endC c2 =>
-        s5.pc = (if c + 1 < 20 then 0x1038#64 else 0x10e8#64) ∧
+        s5.pc = (if c + 1 < 20 then 0x1020#64 else 0x10d0#64) ∧
         s5.getReg .x18 = BitVec.ofNat 64 (c + 1) ∧
         s5.getReg .x19 = BitVec.ofNat 64
           (∑ i : Fin (c + 1), (((fun j : Fin 20 => if j.val = c then endC else acc j) ⟨i.val, by omega⟩).2.2.val / 4) * 2 ^ i.val) ∧
@@ -621,9 +570,9 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
           (by decide) (by decide) (loNodeC prfAns) hs3_10 hs3_11 hs3_12 hs3_13 hs3_14 hs3_15 hs3_16 hs3_17
         refine (hrc.then_steps_var (M := 14) (fun s4 endC c2 hP2 _ => by
           obtain ⟨hs4pc, hs4_10, hs4_11, hs4_12, hregRC, hmemRC, hstRC, hcycRC, hblkRC, hcalRC⟩ := hP2
-          rw [hs3ra] at hs4pc; change s4.pc = 0x10b0#64 at hs4pc
-          have hsubWP : CodeAt keygenImage 0x10b0#64 kgBlkWotsPost := by
-            simpa [kgBlkWotsPost] using CodeAt.sub codeAt_KG_start 44 14 (by decide)
+          rw [hs3ra] at hs4pc; change s4.pc = 0x1098#64 at hs4pc
+          have hsubWP : CodeAt keygenImage 0x1098#64 kgBlkWotsPost := by
+            simpa [kgBlkWotsPost] using CodeAt.sub codeAt_KG_start 38 14 (by decide)
           have hs4_18 : s4.getReg .x18 = BitVec.ofNat 64 c := by
             rw [hregRC .x18 (by decide), hreg13 .x18 (by decide), h18]
           have hs4_19 : s4.getReg .x19 = BitVec.ofNat 64 (∑ i : Fin c, ((acc ⟨i.val, by omega⟩).2.2.val / 4) * 2 ^ i.val) := by
@@ -639,7 +588,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
             constructor <;> apply accessValid_of_nat <;>
               (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WBUF, MEMORY_BYTES]; omega)
           have hstWP := symRun_reloc kgSymWotsPost kgIndepWotsPost hsubWP s4 hs4pc hoblWP
-          set s5 := kgSymWotsPost.res.st.toState s4 (kgSymWotsPost.res.pc.eval s4 + (0x10b0#64 - 0x1000#64)) with hs5
+          set s5 := kgSymWotsPost.res.st.toState s4 (kgSymWotsPost.res.pc.eval s4 + (0x1098#64 - 0x1000#64)) with hs5
           have hregWP : RegsPreserved kgWotsClob s4 s5 := SymState.regsPreserved (by decide) s4 _
           have hmemWP : MemEqOutside [(0x1608, 0x1780)] s4 s5 := by
             apply SymState.memEqOutside s4 _
@@ -690,7 +639,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
             · rw [hmemWP ADDR_WBUF (by intro rng hrng; simp at hrng; subst hrng; left; decide),
                 hmem14_wbuf ADDR_WBUF (by decide)]
               exact hwbuf.1
-            · intro j hj
+            · intro j hj hg
               set a := ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)
               have hjlt : j.val < 48 := j.isLt
               have ha_eq : a.toNat = 0x1600 + 8 * j.val := by
@@ -715,7 +664,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
                 · have hne1 : a ≠ ADDR_WBUF + BitVec.ofNat 64 (8 * (1 + 2 * c)) := by
                     intro h; have := congrArg BitVec.toNat h
                     simp only [a, BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WBUF] at this; omega
-                  rw [if_neg hne1, hmem14_wbuf a (by omega), hwbuf.2 j hj]
+                  rw [if_neg hne1, hmem14_wbuf a (by omega), hwbuf.2 j hj (by omega)]
                   by_cases hlt : j.val < 1 + 2 * c
                   · simp [hlt, show j.val < 1 + 2 * (c + 1) by omega, show (j.val - 1) / 2 ≠ c by omega]
                   · simp [hlt, show ¬ (j.val < 1 + 2 * (c + 1)) by omega]
@@ -729,7 +678,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
       have hc19 : c = 19 := by omega
       have hfin := hChainAndPost.conseq (m₂ := 2044)
         (P₂ := fun t endC cCost =>
-          t.pc = 0x10e8#64 ∧
+          t.pc = 0x10d0#64 ∧
           t.getReg .x19 = wotsOverflowMask (fun j : Fin 20 => if j.val = c then endC else acc j) ∧
           WbufInv t lf 20 le_rfl (fun j : Fin 20 => if j.val = c then endC else acc j) ∧
           SkSeedInMem t skSeed ∧
@@ -763,7 +712,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
       have hrec := hChainAndPost.bind (m₂ := 2044 * (r' + 1))
         (ideal₂ := fun endC => kgWotsEndsFrom skSeed lf (r' + 1) (c + 1) (fun j => if j.val = c then endC else acc j))
         (P₂ := fun s5 _ _ t ends cCost =>
-          t.pc = 0x10e8#64 ∧
+          t.pc = 0x10d0#64 ∧
           t.getReg .x19 = wotsOverflowMask ends ∧
           WbufInv t lf 20 le_rfl ends ∧
           SkSeedInMem t skSeed ∧
@@ -810,57 +759,40 @@ private def kgLeafClob : List Reg :=
 
 private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : MachineState)
     (hpc : s.pc = 0x1008#64) (h8 : s.getReg .x8 = BitVec.ofNat 64 lf)
-    (hsk : SkSeedInMem s skSeed) :
+    (hsk : SkSeedInMem s skSeed) (hz : WbufTailZero s) :
     SimRun keygenImage s (kgLeafIdeal skSeed lf) 41100
       (fun t leaf c =>
-        t.pc = 0x1110#64 ∧
+        t.pc = 0x10f8#64 ∧
         t.getReg .x10 = leaf.1 ∧
         t.getReg .x11 = leaf.2.1.zeroExtend 64 ∧
         t.getReg .x12 = quint64 leaf.2.2 ∧
         t.getReg .x23 = 0#64 ∧
         t.getReg .x24 = BitVec.ofNat 64 lf ∧
         SkSeedInMem t skSeed ∧
+        WbufTailZero t ∧
         RegsPreserved kgLeafClob s t ∧
         MemEqOutside kgWorkRange s t ∧
         c.steps ≤ 41100 ∧
         c.cycles ≤ 53000 + 1386 * ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 1386 ∧ c.calls = 1381) := by
-  -- 1. Zero WBUF + WotsInit (3 + 144 + 6 = 153 steps)
-  have hsubWI : CodeAt keygenImage 0x1008#64 kgBlkWbufInit := by
-    simpa [kgBlkWbufInit] using CodeAt.sub codeAt_KG_start 2 3 (by decide)
-  have hoblWI : kgSymWbufInit.res.obligs s := by simp [Result.obligs, kgSymWbufInit.res, Oblig.all]
-  have hstWI := symRun_reloc kgSymWbufInit kgIndepWbufInit hsubWI s hpc hoblWI
-  set s1 := kgSymWbufInit.res.st.toState s (kgSymWbufInit.res.pc.eval s + (0x1008#64 - 0x1000#64)) with hs1
-  have hs1pc : s1.pc = 0x1014#64 := by simp only [hs1, SymState.toState_pc, kgSymWbufInit.res, E.eval]; decide
-  have hs1_5 : s1.getReg .x5 = ADDR_WBUF + BitVec.ofNat 64 (8 * 0) := by
-    simp [hs1, kgSymWbufInit.res, RegFile.get, E.eval, ADDR_WBUF]
-  have hs1_6 : s1.getReg .x6 = ADDR_WBUF + 384#64 := by
-    simp [hs1, kgSymWbufInit.res, RegFile.get, E.eval, ADDR_WBUF]
-  have hregWI : RegsPreserved kgLeafClob s s1 := SymState.regsPreserved (by decide) s _
-  have hmemWI : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil kgMemNilWbufInit s _
-  obtain ⟨s2, hstZero, hs2pc, hs2zero, hregZero, hmemZero⟩ :=
-    kg_wbuf_zero_loop 48 0 rfl (by decide) s1 hs1pc hs1_5 hs1_6 (fun _ h => by omega)
-  have hsubInit : CodeAt keygenImage 0x1020#64 kgBlkWotsInit := by
-    simpa [kgBlkWotsInit] using CodeAt.sub codeAt_KG_start 8 6 (by decide)
-  have hoblInit : kgSymWotsInit.res.obligs s2 := by
+  -- 1. WotsInit (6 steps; `WBUF` words `1..40` and `47` are rewritten below, `41..46` stay zero)
+  have hsubInit : CodeAt keygenImage 0x1008#64 kgBlkWotsInit := by
+    simpa [kgBlkWotsInit] using CodeAt.sub codeAt_KG_start 2 6 (by decide)
+  have hoblInit : kgSymWotsInit.res.obligs s := by
     simp [Result.obligs, kgSymWotsInit.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
-  have hstInit := symRun_reloc kgSymWotsInit kgIndepWotsInit hsubInit s2 hs2pc hoblInit
-  set s3 := kgSymWotsInit.res.st.toState s2 (kgSymWotsInit.res.pc.eval s2 + (0x1020#64 - 0x1000#64)) with hs3
-  have hs3pc : s3.pc = 0x1038#64 := by simp only [hs3, SymState.toState_pc, kgSymWotsInit.res, E.eval]; decide
-  have hregInit : RegsPreserved kgLeafClob s2 s3 := SymState.regsPreserved (by decide) s2 _
-  have hmemInit : MemEqOutside [(0x1600, 0x1780)] s2 s3 := by
-    apply SymState.memEqOutside s2 _
+  have hstInit := symRun_reloc kgSymWotsInit kgIndepWotsInit hsubInit s hpc hoblInit
+  set s3 := kgSymWotsInit.res.st.toState s (kgSymWotsInit.res.pc.eval s + (0x1008#64 - 0x1000#64)) with hs3
+  have hs3pc : s3.pc = 0x1020#64 := by simp only [hs3, SymState.toState_pc, kgSymWotsInit.res, E.eval]; decide
+  have hreg03 : RegsPreserved kgLeafClob s s3 := SymState.regsPreserved (by decide) s _
+  have hmemInit : MemEqOutside [(0x1600, 0x1780)] s s3 := by
+    apply SymState.memEqOutside s _
     intro kv hkv a ha
     have h0 := ha (0x1600, 0x1780) (by simp)
     simp only [kgSymWotsInit.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     subst hkv; intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega
-  have hreg03 : RegsPreserved kgLeafClob s s3 := fun r hr => by
-    rw [hregInit r hr, hregZero r (fun hm => hr (by simp [kgLeafClob] at hm ⊢; subst hm; decide)), hregWI r hr]
   have hmem03 : MemEqOutside kgWorkRange s s3 := fun a ha => by
     have ha1 := ha (0x1600, 0x1780) (by simp [kgWorkRange])
-    rw [hmemInit a (by simp [ha1]), hmemZero a (by simp [ha1]), hmemWI a]
-  have hs2_8 : s2.getReg .x8 = BitVec.ofNat 64 lf := by
-    rw [hregZero .x8 (by decide), hregWI .x8 (by decide), h8]
+    exact hmemInit a (by simp [ha1])
   have hs3_8 : s3.getReg .x8 = BitVec.ofNat 64 lf := by rw [hreg03 .x8 (by decide), h8]
   have hs3_18 : s3.getReg .x18 = 0#64 := by simp [hs3, kgSymWotsInit.res, RegFile.get, E.eval]
   have hs3_19 : s3.getReg .x19 = 0#64 := by simp [hs3, kgSymWotsInit.res, RegFile.get, E.eval]
@@ -869,37 +801,38 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
   have hwbuf3 : WbufInv s3 lf 0 (by decide) (fun _ => zeroNodeC) := by
     constructor
     · simp only [hs3, SymState.toState_getMem, kgSymWotsInit.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hs2_8, ADDR_WBUF, show (12#64 : Word).toNat % 64 = 12 from rfl, ↓reduceIte]
+        h8, ADDR_WBUF, show (12#64 : Word).toNat % 64 = 12 from rfl, ↓reduceIte]
       exact w0WotsCompress_kg lf hlf
-    · intro j hj
+    · intro j hj hg
       have hne : ADDR_WBUF + BitVec.ofNat 64 (8 * j.val) ≠ ADDR_WBUF := by
         intro h; have := congrArg BitVec.toNat h
         simp [BitVec.toNat_add, ADDR_WBUF] at this; have := j.isLt; omega
-      have hget : s3.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) = s2.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) := by
+      have hget : s3.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) = s.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j.val)) := by
         simp only [hs3, SymState.toState_getMem, kgSymWotsInit.res, memEval, Addr.eval, E.eval, BitVec.add_zero]
         exact if_neg hne
       rw [hget]
-      simpa [show ¬ (j.val < 1) by omega] using hs2zero j
+      have hj41 : 41 ≤ j.val ∧ j.val < 47 := by omega
+      simpa [show ¬ (j.val < 1) by omega] using hz j.val hj41.1 hj41.2
   -- 2. Run 20 WOTS chains
   have hloop := kg_wots_loop skSeed lf hlf 20 0 rfl (by decide) (fun _ => zeroNodeC) s3 hs3pc hs3_8 hs3_18
     (by simpa using hs3_19) hsk3 hwbuf3
   -- 3. Bind WOTS_COMPRESS + CompMid + hout_nodem (returns to `kg_stack_loop`)
-  have hfull := (SimRun.steps_then ((hstWI.trans hstZero).trans hstInit) hloop).bind (m₂ := 25)
+  have hfull := (SimRun.steps_then hstInit hloop).bind (m₂ := 25)
     (ideal₂ := fun ends => do let ans ← qQuery (reqWotsCompress 20 (by decide) 3 lf 0#64 ends); pure (loNodeM ans))
     (P₂ := fun s4 ends _ t leaf c2 =>
-      t.pc = 0x1110#64 ∧
+      t.pc = 0x10f8#64 ∧
       t.getReg .x10 = leaf.1 ∧ t.getReg .x11 = leaf.2.1.zeroExtend 64 ∧ t.getReg .x12 = quint64 leaf.2.2 ∧
       t.getReg .x23 = 0#64 ∧ t.getReg .x24 = BitVec.ofNat 64 lf ∧
-      RegsPreserved kgLeafClob s4 t ∧ MemEqOutside kgWorkRange s4 t ∧
+      RegsPreserved kgLeafClob s4 t ∧ MemEqOutside kgWorkRange s4 t ∧ WbufTailZero t ∧
       c2 = ⟨25, 33 + 6 * ORACLE_QUERY_RISCV_CYCLES, 6, 1⟩) (fun s4 ends _ hP _ => by
       obtain ⟨c', ⟨hs4pc, hs4_19, hwbuf4, _, hreg34, _, _, _, _, _⟩, _, _⟩ := hP
-      have hsubCP : CodeAt keygenImage 0x10e8#64 kgBlkCompPre := by
-        simpa [kgBlkCompPre] using CodeAt.sub codeAt_KG_start 58 6 (by decide)
+      have hsubCP : CodeAt keygenImage 0x10d0#64 kgBlkCompPre := by
+        simpa [kgBlkCompPre] using CodeAt.sub codeAt_KG_start 52 6 (by decide)
       have hoblCP : kgSymCompPre.res.obligs s4 := by
         simp [Result.obligs, kgSymCompPre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
       have hstCP := symRun_reloc kgSymCompPre kgIndepCompPre hsubCP s4 hs4pc hoblCP
-      set s5 := kgSymCompPre.res.st.toState s4 (kgSymCompPre.res.pc.eval s4 + (0x10e8#64 - 0x1000#64)) with hs5
-      have hs5pc : s5.pc = 0x1100#64 := by simp only [hs5, SymState.toState_pc, kgSymCompPre.res, E.eval]; decide
+      set s5 := kgSymCompPre.res.st.toState s4 (kgSymCompPre.res.pc.eval s4 + (0x10d0#64 - 0x1000#64)) with hs5
+      have hs5pc : s5.pc = 0x10e8#64 := by simp only [hs5, SymState.toState_pc, kgSymCompPre.res, E.eval]; decide
       have hregCP : RegsPreserved kgLeafClob s4 s5 := SymState.regsPreserved (by decide) s4 _
       have hmemCP : MemEqOutside [(0x1600, 0x1780)] s4 s5 := by
         apply SymState.memEqOutside s4 _
@@ -907,6 +840,14 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
         have h0 := ha (0x1600, 0x1780) (by simp)
         simp only [kgSymCompPre.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
         subst hkv; intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega
+      have hmemCP47 : MemEqOutside [(6008, 6016)] s4 s5 := by
+        apply SymState.memEqOutside s4 _
+        intro kv hkv a ha
+        have h0 := ha (6008, 6016) (by simp)
+        simp only [kgSymCompPre.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+        subst hkv; intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega
+      have hz5 : WbufTailZero s5 := wbufTailZero_of_memEqOutside (wbufTailZero_of_wbufInv hwbuf4) hmemCP47
+        (by intro rng hrng; simp at hrng; subst hrng; decide)
       have hs5_5 : s5.getReg .x5 = 0#64 := by simp [hs5, kgSymCompPre.res, RegFile.get, E.eval]
       have hs5_10 : s5.getReg .x10 = ADDR_WBUF := by simp [hs5, kgSymCompPre.res, RegFile.get, E.eval, ADDR_WBUF]
       have hs5_11 : s5.getReg .x11 = 384#64 := by simp [hs5, kgSymCompPre.res, RegFile.get, E.eval]
@@ -914,7 +855,7 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
       have hvC : hashArgumentsValid s5 = true :=
         hashArgumentsValid_of s5 ADDR_WBUF ADDR_HOUT 6 hs5_10 hs5_11 hs5_12 (by decide) (by decide) (by decide) (by decide) (by decide)
       have hfC : fetch keygenImage s5 = some (.base .ECALL) := by
-        rw [CodeAt.fetch_at codeAt_KG_start 64 0x00000073#32 rfl s5 hs5pc, decode_ecall]
+        rw [CodeAt.fetch_at codeAt_KG_start 58 0x00000073#32 rfl s5 hs5pc, decode_ecall]
       have hqC : hashInput s5 = reqWotsCompress 20 (by decide) 3 lf 0#64 ends := by
         apply hashInput_eq_qBlock6 s5 ADDR_WBUF 20 (by decide) (w0WotsCompress 3 lf 0#64) ends
           hs5_10 hs5_11 (by decide) (by decide)
@@ -930,11 +871,11 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
           by_cases hi0 : i.val = 0
           · simp [hi0, hwbuf4.1]
           · simp only [hi0, ↓reduceDIte, hi47, ↓reduceIte]
-            exact hwbuf4.2 i (by omega)
+            exact hwbuf4.2 i (by omega) (by have := i.isLt; omega)
       have hhashC := SimRun.steps_then hstCP (SimRun.of_hash hfC hs5_5 hvC hqC)
       refine (hhashC.bind (m₂ := 18) (ideal₂ := fun ans => pure (loNodeM ans))
         (P₂ := fun _ ans _ t leaf c3 =>
-          leaf = loNodeM ans ∧ t.pc = 0x1110#64 ∧
+          leaf = loNodeM ans ∧ t.pc = 0x10f8#64 ∧
           t.getReg .x10 = leaf.1 ∧ t.getReg .x11 = leaf.2.1.zeroExtend 64 ∧ t.getReg .x12 = quint64 leaf.2.2 ∧
           t.getReg .x23 = 0#64 ∧ t.getReg .x24 = BitVec.ofNat 64 lf ∧
           RegsPreserved kgLeafClob (writeHash s5 ans) t ∧
@@ -942,24 +883,24 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
           c3 = ⟨18, 27, 0, 0⟩) (fun t ans _ hPc _ => by
           obtain ⟨c'', ⟨rfl, rfl⟩, _, rfl⟩ := hPc
           have hw := writeHash_getMem_words s5 ans; rw [hs5_12] at hw
-          have hpc6 : (writeHash s5 ans).pc = 0x1104#64 := by rw [writeHash_pc, hs5pc]; decide
-          have hsubMid : CodeAt keygenImage 0x1104#64 kgBlkCompMid := by
-            simpa [kgBlkCompMid] using CodeAt.sub codeAt_KG_start 65 2 (by decide)
+          have hpc6 : (writeHash s5 ans).pc = 0x10ec#64 := by rw [writeHash_pc, hs5pc]; decide
+          have hsubMid : CodeAt keygenImage 0x10ec#64 kgBlkCompMid := by
+            simpa [kgBlkCompMid] using CodeAt.sub codeAt_KG_start 59 2 (by decide)
           have hoblMid : kgSymCompMid.res.obligs (writeHash s5 ans) := by
             simp [Result.obligs, kgSymCompMid.res, Oblig.all]
           have hstMid := symRun_reloc kgSymCompMid kgIndepCompMid hsubMid (writeHash s5 ans) hpc6 hoblMid
           set s6 := kgSymCompMid.res.st.toState (writeHash s5 ans)
-            (kgSymCompMid.res.pc.eval (writeHash s5 ans) + (0x1104#64 - 0x1000#64)) with hs6
-          have hs6pc : s6.pc = 0x110c#64 := by simp only [hs6, SymState.toState_pc, kgSymCompMid.res, E.eval]; decide
+            (kgSymCompMid.res.pc.eval (writeHash s5 ans) + (0x10ec#64 - 0x1000#64)) with hs6
+          have hs6pc : s6.pc = 0x10f4#64 := by simp only [hs6, SymState.toState_pc, kgSymCompMid.res, E.eval]; decide
           have hregMid : RegsPreserved kgLeafClob (writeHash s5 ans) s6 := SymState.regsPreserved (by decide) _ _
           have hmemMid : ∀ a, s6.getMem a = (writeHash s5 ans).getMem a := SymState.memEq_of_nil kgMemNilCompMid _ _
           have hfJal : fetch keygenImage s6 = some (.base (.JAL .x1 (BitVec.ofNat 21 0x90))) := by
-            rw [CodeAt.fetch_at codeAt_KG_start 67 0x090000ef#32 rfl _ hs6pc]; rfl
+            rw [CodeAt.fetch_at codeAt_KG_start 61 0x090000ef#32 rfl _ hs6pc]; rfl
           have hstJal := Steps.of_jal_ra hfJal
           set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 (BitVec.ofNat 21 0x90)) with hs6a
-          have hs6a_pc : s6a.pc = 0x119c#64 := by
-            change s6.pc + signExtend21 (BitVec.ofNat 21 0x90) = 0x119c#64; rw [hs6pc]; rfl
-          have hs6a_ra : s6a.getReg .x1 = 0x1110#64 := by rw [hs6a, jal_getReg_x1, hs6pc]; rfl
+          have hs6a_pc : s6a.pc = 0x1184#64 := by
+            change s6.pc + signExtend21 (BitVec.ofNat 21 0x90) = 0x1184#64; rw [hs6pc]; rfl
+          have hs6a_ra : s6a.getReg .x1 = 0x10f8#64 := by rw [hs6a, jal_getReg_x1, hs6pc]; rfl
           obtain ⟨s6b, hstHnm, hs6b_pc, hs6b_10, hs6b_11, hs6b_12, hregHnm, hmemHnm⟩ :=
             houtNodeM_spec houtMAt_KG s6a hs6a_pc ans
               (by rw [hs6a, jal_getMem, hmemMid]; exact hw.1) (by rw [hs6a, jal_getMem, hmemMid]; exact hw.2.1)
@@ -991,17 +932,21 @@ private theorem kg_leaf_spec (skSeed : Node) (lf : Nat) (hlf : lf < 256) (s : Ma
               rw [hmemT a, writeHash_getMem_ne s5 ans a]
               · exact hmemCP a (by simp [h1])
               all_goals (rw [hs5_12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega),
+            wbufTailZero_of_eq hz5 fun a ha1 _ => by
+              rw [hmemT a, writeHash_getMem_ne s5 ans a]
+              all_goals (rw [hs5_12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega),
             by simp [ExecCost.add, kgSymCompPre.res, reqWotsCompress, qBlock6, Query.blocks]; ring⟩))
-  refine hfull.conseq (by simp [kgSymWbufInit.res, kgSymWotsInit.res]) ?_
+  refine hfull.conseq (by simp [kgSymWotsInit.res]) ?_
   rintro t leaf c ⟨s4, ends, c1, c2, ⟨c1', ⟨_, _, _, hsk4, hreg34, hmem34, hst1, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
-    ⟨hpcT, h20, h21, h22, h23, h24, hreg4T, hmem4T, rfl⟩, _, rfl⟩ _
+    ⟨hpcT, h20, h21, h22, h23, h24, hreg4T, hmem4T, hzT, rfl⟩, _, rfl⟩ _
   have hmem0T : MemEqOutside kgWorkRange s t := hmem03.trans (hmem34.trans hmem4T)
   refine ⟨hpcT, h20, h21, h22, h23, h24,
     skSeedInMem_of_memEqOutside hsk hmem0T (by intro rng hrng; simp [kgWorkRange] at hrng; rcases hrng with rfl | rfl <;> decide),
+    hzT,
     fun r hr => by rw [hreg4T r hr, hreg34 r (fun hm => hr (reg_mem_of_subset rfl hm)), hreg03 r hr],
     hmem0T,
-    by simp [ExecCost.add, kgSymWbufInit.res, kgSymWotsInit.res]; omega,
-    by simp [ExecCost.add, kgSymWbufInit.res, kgSymWotsInit.res]; omega,
+    by simp [ExecCost.add, kgSymWotsInit.res]; omega,
+    by simp [ExecCost.add, kgSymWotsInit.res]; omega,
     by simp [ExecCost.add, hblk1], by simp [ExecCost.add, hcal1]⟩
 
 /-! ### Section 7: Post-Order XMSS Merkle Stack Induction (`k = 0..8`) -/
@@ -1016,9 +961,10 @@ private theorem kg_subtree_spec (skSeed : Node) :
       s.getReg .x8 = BitVec.ofNat 64 (p * 2 ^ k) →
       s.getReg .x9 = 256#64 →
       SkSeedInMem s skSeed →
+      WbufTailZero s →
       SimRun keygenImage s (kgSubtreeIdeal skSeed k p) (kgSubSteps k)
         (fun t node c =>
-          t.pc = (if k < 8 then 0x1110#64 else 0x1178#64) ∧
+          t.pc = (if k < 8 then 0x10f8#64 else 0x1160#64) ∧
           t.getReg .x8 = BitVec.ofNat 64 ((p + 1) * 2 ^ k - 1) ∧
           t.getReg .x9 = 256#64 ∧
           t.getReg .x10 = node.1 ∧
@@ -1027,6 +973,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
           t.getReg .x23 = BitVec.ofNat 64 k ∧
           t.getReg .x24 = BitVec.ofNat 64 p ∧
           SkSeedInMem t skSeed ∧
+          WbufTailZero t ∧
           MStackPreservedFrom k s t ∧
           c.steps ≤ kgSubSteps k ∧
           c.cycles ≤ kgSubCycles k ∧
@@ -1035,20 +982,20 @@ private theorem kg_subtree_spec (skSeed : Node) :
   intro k
   induction k with
   | zero =>
-    intro p _ hp s hpc h8 h9 hsk
+    intro p _ hp s hpc h8 h9 hsk hz
     have hplt : p < 256 := by simpa using hp
-    have hleaf := kg_leaf_spec skSeed p hplt s hpc (by simpa using h8) hsk
+    have hleaf := kg_leaf_spec skSeed p hplt s hpc (by simpa using h8) hsk hz
     refine hleaf.conseq (by simp [kgSubSteps]) ?_
-    rintro t node c ⟨htpc, h20, h21, h22, h23, h24, hskT, hregT, hmemT, hst, hcyc, hblk, hcal⟩ _
+    rintro t node c ⟨htpc, h20, h21, h22, h23, h24, hskT, hzT, hregT, hmemT, hst, hcyc, hblk, hcal⟩ _
     refine ⟨by simpa using htpc,
       by rw [hregT .x8 (by decide), h8]; congr 1,
       by rw [hregT .x9 (by decide), h9],
-      h20, h21, h22, h23, h24, hskT,
+      h20, h21, h22, h23, h24, hskT, hzT,
       mStackPreservedFrom_of_memEqOutside hmemT (by intro rng hrng; simp [kgWorkRange] at hrng; rcases hrng with rfl | rfl <;> decide),
       by simp [kgSubSteps]; omega, by simp [kgSubCycles]; omega,
       by simp [hblk], by simp [hcal]⟩
   | succ k ih =>
-    intro p hk hp s hpc h8 h9 hsk
+    intro p hk hp s hpc h8 h9 hsk hz
     have hklt8 : k < 8 := by omega
     have hpow2 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
     have hpow1 : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
@@ -1064,7 +1011,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
       omega
     have hLstart : p * 2 ^ (k + 1) = (2 * p) * 2 ^ k := by ring
     -- 1. Run left subtree `kgSubtreeIdeal skSeed k (2 * p)`
-    have hLeft := ih (2 * p) (by omega) hpL s hpc (by rw [← hLstart]; exact h8) h9 hsk
+    have hLeft := ih (2 * p) (by omega) hpL s hpc (by rw [← hLstart]; exact h8) h9 hsk hz
     -- 2. Push left root to MSTACK[k], advance leaf counter `s0 += 1 < 256`, jump to `0x1008`
     have hLeftPush := hLeft.then_steps_var (M := 12)
       (Q := fun s2 l c1 =>
@@ -1072,30 +1019,31 @@ private theorem kg_subtree_spec (skSeed : Node) :
         s2.getReg .x8 = BitVec.ofNat 64 ((2 * p + 1) * 2 ^ k) ∧
         s2.getReg .x9 = 256#64 ∧
         SkSeedInMem s2 skSeed ∧
+        WbufTailZero s2 ∧
         MStackSlot s2 k l ∧
         MStackPreservedFrom (k + 1) s s2 ∧
         c1.steps ≤ kgSubSteps k + 12 ∧
         c1.cycles ≤ kgSubCycles k + 12 ∧
         c1.blocks = 2 ^ k * 1386 + (2 ^ k - 1) ∧
         c1.calls = 2 ^ k * 1381 + (2 ^ k - 1)) (fun s1 l c1 hP1 _ => by
-        obtain ⟨hs1pc, hs1_8, hs1_9, hs1_20, hs1_21, hs1_22, hs1_23, hs1_24, hsk1, hmsp1, hst1, hcyc1, hblk1, hcal1⟩ := hP1
+        obtain ⟨hs1pc, hs1_8, hs1_9, hs1_20, hs1_21, hs1_22, hs1_23, hs1_24, hsk1, hz1, hmsp1, hst1, hcyc1, hblk1, hcal1⟩ := hP1
         rw [if_pos hklt8] at hs1pc
-        have hsubSC : CodeAt keygenImage 0x1110#64 kgBlkStackCheck := by
-          simpa [kgBlkStackCheck] using CodeAt.sub codeAt_KG_start 68 5 (by decide)
+        have hsubSC : CodeAt keygenImage 0x10f8#64 kgBlkStackCheck := by
+          simpa [kgBlkStackCheck] using CodeAt.sub codeAt_KG_start 62 5 (by decide)
         have hstSC := symRun_reloc kgSymStackCheck kgIndepStackCheck hsubSC s1 hs1pc
           (by simp [Result.obligs, kgSymStackCheck.res, Oblig.all])
-        set s1a := kgSymStackCheck.res.st.toState s1 (kgSymStackCheck.res.pc.eval s1 + (0x1110#64 - 0x1000#64)) with hs1a
+        set s1a := kgSymStackCheck.res.st.toState s1 (kgSymStackCheck.res.pc.eval s1 + (0x10f8#64 - 0x1000#64)) with hs1a
         have heven : (BitVec.ofNat 64 (2 * p) &&& 1#64) = 0#64 := by
           apply BitVec.eq_of_toNat_eq
           simp only [BitVec.toNat_and, BitVec.toNat_ofNat]
           rw [Nat.mod_eq_of_lt (by omega : 2 * p < 2 ^ 64)]; simp [Nat.and_one_is_mod]
-        have hs1a_pc : s1a.pc = 0x1124#64 := by
+        have hs1a_pc : s1a.pc = 0x110c#64 := by
           simp only [hs1a, SymState.toState_pc, kgSymStackCheck.res, E.eval, BinOp.eval, CmpOp.eval, hs1_24, heven]
           decide
         have hregSC : RegsPreserved [.x5, .x6] s1 s1a := SymState.regsPreserved (by decide) s1 _
         have hmemSC : ∀ a, s1a.getMem a = s1.getMem a := SymState.memEq_of_nil kgMemNilStackCheck s1 _
-        have hsubSP : CodeAt keygenImage 0x1124#64 kgBlkStackPush := by
-          simpa [kgBlkStackPush] using CodeAt.sub codeAt_KG_start 73 4 (by decide)
+        have hsubSP : CodeAt keygenImage 0x110c#64 kgBlkStackPush := by
+          simpa [kgBlkStackPush] using CodeAt.sub codeAt_KG_start 67 4 (by decide)
         have hsh5 : (5#64 : Word).toNat % 64 = 5 := rfl
         have hs1a_6 : s1a.getReg .x6 = (BitVec.ofNat 64 k <<< 5) + 0x2000#64 := by
           simp only [hs1a, SymState.toState_getReg, kgSymStackCheck.res, RegFile.get, E.eval, BinOp.eval, hs1_23, hsh5]
@@ -1111,14 +1059,14 @@ private theorem kg_subtree_spec (skSeed : Node) :
           refine ⟨?_, ?_, ?_⟩ <;> apply accessValid_of_nat <;>
             (simp [BitVec.toNat_add, ADDR_MSTACK, MEMORY_BYTES]; omega)
         have hstSP := symRun_reloc kgSymStackPush kgIndepStackPush hsubSP s1a hs1a_pc hoblSP
-        set s1b := kgSymStackPush.res.st.toState s1a (kgSymStackPush.res.pc.eval s1a + (0x1124#64 - 0x1000#64)) with hs1b
-        have hs1b_pc : s1b.pc = 0x1178#64 := by simp only [hs1b, SymState.toState_pc, kgSymStackPush.res, E.eval]; decide
+        set s1b := kgSymStackPush.res.st.toState s1a (kgSymStackPush.res.pc.eval s1a + (0x110c#64 - 0x1000#64)) with hs1b
+        have hs1b_pc : s1b.pc = 0x1160#64 := by simp only [hs1b, SymState.toState_pc, kgSymStackPush.res, E.eval]; decide
         have hregSP : RegsPreserved [.x5, .x6] s1a s1b := SymState.regsPreserved (by decide) s1a _
-        have hsubLN : CodeAt keygenImage 0x1178#64 kgBlkLeafNext := by
-          simpa [kgBlkLeafNext] using CodeAt.sub codeAt_KG_start 94 2 (by decide)
+        have hsubLN : CodeAt keygenImage 0x1160#64 kgBlkLeafNext := by
+          simpa [kgBlkLeafNext] using CodeAt.sub codeAt_KG_start 88 2 (by decide)
         have hstLN := symRun_reloc kgSymLeafNext kgIndepLeafNext hsubLN s1b hs1b_pc
           (by simp [Result.obligs, kgSymLeafNext.res, Oblig.all])
-        set s2 := kgSymLeafNext.res.st.toState s1b (kgSymLeafNext.res.pc.eval s1b + (0x1178#64 - 0x1000#64)) with hs2
+        set s2 := kgSymLeafNext.res.st.toState s1b (kgSymLeafNext.res.pc.eval s1b + (0x1160#64 - 0x1000#64)) with hs2
         have hs1b_8 : s1b.getReg .x8 = BitVec.ofNat 64 ((2 * p + 1) * 2 ^ k - 1) := by
           rw [hregSP .x8 (by decide), hregSC .x8 (by decide), hs1_8]
         have hs1b_9 : s1b.getReg .x9 = 256#64 := by
@@ -1152,7 +1100,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
           intro h; have := congrArg BitVec.toNat h; simp [ADDR_MSTACK, BitVec.toNat_add] at this; omega
         refine ⟨11, 11, s2, by decide,
           Steps.of_eq ((hstSC.trans hstSP).trans hstLN) (by decide) (by decide),
-          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · simp only [hs2, SymState.toState_pc, kgSymLeafNext.res, E.eval, BinOp.eval, CmpOp.eval,
             hs1b_8, hs1b_9, hadd1, hlt256, ↓reduceIte]; decide
         · simp only [hs2, SymState.toState_getReg, kgSymLeafNext.res, RegFile.get, E.eval, BinOp.eval, hs1b_8, hadd1]
@@ -1160,6 +1108,9 @@ private theorem kg_subtree_spec (skSeed : Node) :
         · refine ⟨?_, ?_⟩
           · rw [hmemLN, hmemSP_out 0#64 (Or.inl (by simp [ADDR_MSTACK])), hmemSC]; exact hsk1.1
           · rw [hmemLN, hmemSP_out 8#64 (Or.inl (by simp [ADDR_MSTACK]; omega)), hmemSC]; exact hsk1.2
+        · exact wbufTailZero_of_eq hz1 fun a _ ha2 => by
+            have hms : ADDR_MSTACK.toNat = 0x1b00 := rfl
+            rw [hmemLN, hmemSP_out a (Or.inl (by omega)), hmemSC]
         · refine ⟨?_, ?_, ?_⟩
           · rw [hmemLN]; simp only [hs1b, SymState.toState_getMem, kgSymStackPush.res, memEval, Addr.eval, E.eval,
               BinOp.eval, hA0, hA8, hA16,
@@ -1180,7 +1131,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
       (ideal₂ := fun l => do let r ← kgSubtreeIdeal skSeed k (2 * p + 1); pure (l, r))
       (P₂ := fun s2 l _ s3 lr c2 =>
         lr.1 = l ∧
-        s3.pc = 0x1110#64 ∧
+        s3.pc = 0x10f8#64 ∧
         s3.getReg .x8 = BitVec.ofNat 64 ((p + 1) * 2 ^ (k + 1) - 1) ∧
         s3.getReg .x9 = 256#64 ∧
         s3.getReg .x10 = lr.2.1 ∧
@@ -1189,21 +1140,22 @@ private theorem kg_subtree_spec (skSeed : Node) :
         s3.getReg .x23 = BitVec.ofNat 64 k ∧
         s3.getReg .x24 = BitVec.ofNat 64 (2 * p + 1) ∧
         SkSeedInMem s3 skSeed ∧
+        WbufTailZero s3 ∧
         MStackSlot s3 k l ∧
         MStackPreservedFrom (k + 1) s2 s3 ∧
         c2.steps ≤ kgSubSteps k ∧
         c2.cycles ≤ kgSubCycles k ∧
         c2.blocks = 2 ^ k * 1386 + (2 ^ k - 1) ∧
         c2.calls = 2 ^ k * 1381 + (2 ^ k - 1)) (fun s2 l _ hP2 _ => by
-        obtain ⟨hs2pc, hs2_8, hs2_9, hsk2, hslot2, _, _, _, _, _⟩ := hP2
-        have hRight := ih (2 * p + 1) (by omega) hpR s2 hs2pc hs2_8 hs2_9 hsk2
+        obtain ⟨hs2pc, hs2_8, hs2_9, hsk2, hz2, hslot2, _, _, _, _, _⟩ := hP2
+        have hRight := ih (2 * p + 1) (by omega) hpR s2 hs2pc hs2_8 hs2_9 hsk2 hz2
         refine (hRight.bind (m₂ := 0) (ideal₂ := fun r => pure (l, r))
           (P₂ := fun t r _ u lr c0 => u = t ∧ lr = (l, r) ∧ c0 = ExecCost.zero)
           (fun t r _ _ _ => SimRun.of_steps_val (l, r) (Steps.refl t))).conseq (by omega) ?_
         rintro s3 lr c2 ⟨t, r, ca, cb, hPa, _, ⟨rfl, rfl, rfl⟩, _, rfl⟩ _
-        obtain ⟨htpc, ht8, ht9, ht20, ht21, ht22, ht23, ht24, hsk3, hmsp3, hst3, hcyc3, hblk3, hcal3⟩ := hPa
+        obtain ⟨htpc, ht8, ht9, ht20, ht21, ht22, ht23, ht24, hsk3, hz3, hmsp3, hst3, hcyc3, hblk3, hcal3⟩ := hPa
         rw [if_pos hklt8] at htpc
-        refine ⟨rfl, htpc, by rw [ht8]; congr 1; ring_nf, ht9, ht20, ht21, ht22, ht23, ht24, hsk3,
+        refine ⟨rfl, htpc, by rw [ht8]; congr 1; ring_nf, ht9, ht20, ht21, ht22, ht23, ht24, hsk3, hz3,
           mStackSlot_of_preserved le_rfl (by omega) hslot2 hmsp3,
           fun a ha => hmsp3 a (by omega),
           by simp [ExecCost.add, ExecCost.zero]; omega,
@@ -1214,7 +1166,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
     have hMerged := hBoth.bind (m₂ := 60)
       (ideal₂ := fun lr => do let ans ← qQuery (reqXmssNode 3 (k + 1) p 0#64 lr.1 lr.2); pure (loNodeM ans))
       (P₂ := fun s3 lr _ s6 node c3 =>
-        s6.pc = (if k + 1 < 8 then 0x1110#64 else 0x1178#64) ∧
+        s6.pc = (if k + 1 < 8 then 0x10f8#64 else 0x1160#64) ∧
         s6.getReg .x8 = BitVec.ofNat 64 ((p + 1) * 2 ^ (k + 1) - 1) ∧
         s6.getReg .x9 = 256#64 ∧
         s6.getReg .x10 = node.1 ∧
@@ -1223,28 +1175,29 @@ private theorem kg_subtree_spec (skSeed : Node) :
         s6.getReg .x23 = BitVec.ofNat 64 (k + 1) ∧
         s6.getReg .x24 = BitVec.ofNat 64 p ∧
         SkSeedInMem s6 skSeed ∧
+        WbufTailZero s6 ∧
         MStackPreservedFrom (k + 1) s3 s6 ∧
         c3.steps ≤ 60 ∧
         c3.cycles ≤ 70 + ORACLE_QUERY_RISCV_CYCLES ∧
         c3.blocks = 1 ∧ c3.calls = 1) (fun s3 lr _ hP _ => by
         obtain ⟨s2, l, c1, c2, hP1, _, hP2, _, _⟩ := hP
-        obtain ⟨rfl, hs3pc, hs3_8, hs3_9, hs3_20, hs3_21, hs3_22, hs3_23, hs3_24, hsk3, hslot3, _, _, _, _, _⟩ := hP2
-        have hsubSC : CodeAt keygenImage 0x1110#64 kgBlkStackCheck := by
-          simpa [kgBlkStackCheck] using CodeAt.sub codeAt_KG_start 68 5 (by decide)
+        obtain ⟨rfl, hs3pc, hs3_8, hs3_9, hs3_20, hs3_21, hs3_22, hs3_23, hs3_24, hsk3, hz3, hslot3, _, _, _, _, _⟩ := hP2
+        have hsubSC : CodeAt keygenImage 0x10f8#64 kgBlkStackCheck := by
+          simpa [kgBlkStackCheck] using CodeAt.sub codeAt_KG_start 62 5 (by decide)
         have hstSC := symRun_reloc kgSymStackCheck kgIndepStackCheck hsubSC s3 hs3pc
           (by simp [Result.obligs, kgSymStackCheck.res, Oblig.all])
-        set s3a := kgSymStackCheck.res.st.toState s3 (kgSymStackCheck.res.pc.eval s3 + (0x1110#64 - 0x1000#64)) with hs3a
+        set s3a := kgSymStackCheck.res.st.toState s3 (kgSymStackCheck.res.pc.eval s3 + (0x10f8#64 - 0x1000#64)) with hs3a
         have hodd : (BitVec.ofNat 64 (2 * p + 1) &&& 1#64) = 1#64 := by
           apply BitVec.eq_of_toNat_eq
           simp only [BitVec.toNat_and, BitVec.toNat_ofNat]
           rw [Nat.mod_eq_of_lt (by omega : 2 * p + 1 < 2 ^ 64)]; simp [Nat.and_one_is_mod]
-        have hs3a_pc : s3a.pc = 0x1134#64 := by
+        have hs3a_pc : s3a.pc = 0x111c#64 := by
           simp only [hs3a, SymState.toState_pc, kgSymStackCheck.res, E.eval, BinOp.eval, CmpOp.eval, hs3_24, hodd]
           decide
         have hregSC : RegsPreserved [.x5, .x6] s3 s3a := SymState.regsPreserved (by decide) s3 _
         have hmemSC : ∀ a, s3a.getMem a = s3.getMem a := SymState.memEq_of_nil kgMemNilStackCheck s3 _
-        have hsubMP : CodeAt keygenImage 0x1134#64 kgBlkMergePre := by
-          simpa [kgBlkMergePre] using CodeAt.sub codeAt_KG_start 77 13 (by decide)
+        have hsubMP : CodeAt keygenImage 0x111c#64 kgBlkMergePre := by
+          simpa [kgBlkMergePre] using CodeAt.sub codeAt_KG_start 71 13 (by decide)
         have hs3a_23 : s3a.getReg .x23 = BitVec.ofNat 64 k := by rw [hregSC .x23 (by decide), hs3_23]
         have hs3a_24 : s3a.getReg .x24 = BitVec.ofNat 64 (2 * p + 1) := by rw [hregSC .x24 (by decide), hs3_24]
         have hsh5 : (5#64 : Word).toNat % 64 = 5 := rfl
@@ -1262,18 +1215,18 @@ private theorem kg_subtree_spec (skSeed : Node) :
           refine ⟨?_, ?_, ?_⟩ <;> apply accessValid_of_nat <;>
             (simp [BitVec.toNat_add, ADDR_MSTACK, MEMORY_BYTES]; omega)
         have hstMP := symRun_reloc kgSymMergePre kgIndepMergePre hsubMP s3a hs3a_pc hoblMP
-        set s3b := kgSymMergePre.res.st.toState s3a (kgSymMergePre.res.pc.eval s3a + (0x1134#64 - 0x1000#64)) with hs3b
-        have hs3b_pc : s3b.pc = 0x1168#64 := by simp only [hs3b, SymState.toState_pc, kgSymMergePre.res, E.eval]; decide
+        set s3b := kgSymMergePre.res.st.toState s3a (kgSymMergePre.res.pc.eval s3a + (0x111c#64 - 0x1000#64)) with hs3b
+        have hs3b_pc : s3b.pc = 0x1150#64 := by simp only [hs3b, SymState.toState_pc, kgSymMergePre.res, E.eval]; decide
         have hregMP : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x23, .x24] s3a s3b :=
           SymState.regsPreserved (by decide) s3a _
         have hmemMP : ∀ a, s3b.getMem a = s3a.getMem a := SymState.memEq_of_nil kgMemNilMergePre s3a _
         have hfJal1 : fetch keygenImage s3b = some (.base (.JAL .x1 (BitVec.ofNat 21 0x74))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 90 0x074000ef#32 rfl s3b hs3b_pc]; rfl
+          rw [CodeAt.fetch_at codeAt_KG_start 84 0x074000ef#32 rfl s3b hs3b_pc]; rfl
         have hstJal1 := Steps.of_jal_ra hfJal1
         set s4 := (s3b.setReg .x1 (s3b.pc + 4#64)).setPC (s3b.pc + signExtend21 (BitVec.ofNat 21 0x74)) with hs4
-        have hs4_pc : s4.pc = 0x11dc#64 := by
-          change s3b.pc + signExtend21 (BitVec.ofNat 21 0x74) = 0x11dc#64; rw [hs3b_pc]; rfl
-        have hs4_ra : s4.getReg .x1 = 0x116c#64 := by rw [hs4, jal_getReg_x1, hs3b_pc]; rfl
+        have hs4_pc : s4.pc = 0x11c4#64 := by
+          change s3b.pc + signExtend21 (BitVec.ofNat 21 0x74) = 0x11c4#64; rw [hs3b_pc]; rfl
+        have hs4_ra : s4.getReg .x1 = 0x1154#64 := by rw [hs4, jal_getReg_x1, hs3b_pc]; rfl
         have hshr1 : BitVec.ofNat 64 (2 * p + 1) >>> 1 = BitVec.ofNat 64 p := by
           apply BitVec.eq_of_toNat_eq
           simp only [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat]
@@ -1303,32 +1256,32 @@ private theorem kg_subtree_spec (skSeed : Node) :
         refine (hstep1.bind (m₂ := 18) (ideal₂ := fun ans => pure (loNodeM ans))
           (P₂ := fun _ ans _ s6 node c3b =>
             node = loNodeM ans ∧
-            s6.pc = (if k + 1 < 8 then 0x1110#64 else 0x1178#64) ∧
+            s6.pc = (if k + 1 < 8 then 0x10f8#64 else 0x1160#64) ∧
             s6.getReg .x8 = BitVec.ofNat 64 ((p + 1) * 2 ^ (k + 1) - 1) ∧
             s6.getReg .x9 = 256#64 ∧
             s6.getReg .x10 = node.1 ∧ s6.getReg .x11 = node.2.1.zeroExtend 64 ∧ s6.getReg .x12 = quint64 node.2.2 ∧
             s6.getReg .x23 = BitVec.ofNat 64 (k + 1) ∧ s6.getReg .x24 = BitVec.ofNat 64 p ∧
-            SkSeedInMem s6 skSeed ∧ MStackPreservedFrom (k + 1) s3 s6 ∧
+            SkSeedInMem s6 skSeed ∧ WbufTailZero s6 ∧ MStackPreservedFrom (k + 1) s3 s6 ∧
             c3b = ⟨18, 27, 0, 0⟩) (fun s5 ans _ hPm _ => by
             obtain ⟨c', ⟨hs5pc, hm0, hm8, hm16, hm24, hregHM, hmemHM, _⟩, _, _⟩ := hPm
-            rw [hs4_ra] at hs5pc; change s5.pc = 0x116c#64 at hs5pc
+            rw [hs4_ra] at hs5pc; change s5.pc = 0x1154#64 at hs5pc
             have hfJal2 : fetch keygenImage s5 = some (.base (.JAL .x1 (BitVec.ofNat 21 0x30))) := by
-              rw [CodeAt.fetch_at codeAt_KG_start 91 0x030000ef#32 rfl s5 hs5pc]; rfl
+              rw [CodeAt.fetch_at codeAt_KG_start 85 0x030000ef#32 rfl s5 hs5pc]; rfl
             have hstJal2 := Steps.of_jal_ra hfJal2
             set s5a := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (BitVec.ofNat 21 0x30)) with hs5a
-            have hs5a_pc : s5a.pc = 0x119c#64 := by
-              change s5.pc + signExtend21 (BitVec.ofNat 21 0x30) = 0x119c#64; rw [hs5pc]; rfl
-            have hs5a_ra : s5a.getReg .x1 = 0x1170#64 := by rw [hs5a, jal_getReg_x1, hs5pc]; rfl
+            have hs5a_pc : s5a.pc = 0x1184#64 := by
+              change s5.pc + signExtend21 (BitVec.ofNat 21 0x30) = 0x1184#64; rw [hs5pc]; rfl
+            have hs5a_ra : s5a.getReg .x1 = 0x1158#64 := by rw [hs5a, jal_getReg_x1, hs5pc]; rfl
             obtain ⟨s5b, hstHnm, hs5b_pc, hs5b_10, hs5b_11, hs5b_12, hregHnm, hmemHnm⟩ :=
               houtNodeM_spec houtMAt_KG s5a hs5a_pc ans
                 (by rw [hs5a, jal_getMem]; exact hm0) (by rw [hs5a, jal_getMem]; exact hm8)
                 (by rw [hs5a, jal_getMem]; exact hm16) (by rw [hs5a, jal_getMem]; exact hm24)
-            rw [hs5a_ra] at hs5b_pc; change s5b.pc = 0x1170#64 at hs5b_pc
-            have hsubPost : CodeAt keygenImage 0x1170#64 kgBlkMergePost := by
-              simpa [kgBlkMergePost] using CodeAt.sub codeAt_KG_start 92 2 (by decide)
+            rw [hs5a_ra] at hs5b_pc; change s5b.pc = 0x1158#64 at hs5b_pc
+            have hsubPost : CodeAt keygenImage 0x1158#64 kgBlkMergePost := by
+              simpa [kgBlkMergePost] using CodeAt.sub codeAt_KG_start 86 2 (by decide)
             have hstPost := symRun_reloc kgSymMergePost kgIndepMergePost hsubPost s5b hs5b_pc
               (by simp [Result.obligs, kgSymMergePost.res, Oblig.all])
-            set s6 := kgSymMergePost.res.st.toState s5b (kgSymMergePost.res.pc.eval s5b + (0x1170#64 - 0x1000#64)) with hs6
+            set s6 := kgSymMergePost.res.st.toState s5b (kgSymMergePost.res.pc.eval s5b + (0x1158#64 - 0x1000#64)) with hs6
             have hmemPost : ∀ a, s6.getMem a = s5b.getMem a := SymState.memEq_of_nil kgMemNilMergePost s5b _
             have hregPost : RegsPreserved [.x5] s5b s6 := SymState.regsPreserved (by decide) s5b _
             have hs5b_23 : s5b.getReg .x23 = BitVec.ofNat 64 (k + 1) := by
@@ -1361,6 +1314,7 @@ private theorem kg_subtree_spec (skSeed : Node) :
               by rw [hregPost .x23 (by decide), hs5b_23],
               by rw [hregPost .x24 (by decide), hs5b_24],
               skSeedInMem_of_memEqOutside hsk3 hmem36 (by intro rng hrng; simp [hashBufRange] at hrng; subst hrng; decide),
+              wbufTailZero_of_memEqOutside hz3 hmem36 (by intro rng hrng; simp [hashBufRange] at hrng; subst hrng; decide),
               mStackPreservedFrom_of_memEqOutside hmem36 (by intro rng hrng; simp [hashBufRange] at hrng; subst hrng; decide), rfl⟩
             · simp only [hs6, SymState.toState_pc, kgSymMergePost.res, E.eval, CmpOp.eval, hs5b_23]
               have hcmp : (BitVec.ofNat 64 (k + 1)).ult 8#64 = decide (k + 1 < 8) := by
@@ -1368,8 +1322,8 @@ private theorem kg_subtree_spec (skSeed : Node) :
                 by_cases h : k + 1 < 8 <;> simp [h] <;> omega
               rw [hcmp]; by_cases hlt : k + 1 < 8 <;> simp [hlt] <;> decide)).conseq (by decide) (by
           rintro s6 node c3 ⟨s5, ans, c3a, c3b, ⟨c3a', ⟨_, _, _, _, _, _, _, rfl⟩, _, rfl⟩, _,
-            ⟨rfl, hpc6, h8_6, h9_6, h20, h21, h22, h23, h24, hsk6, hmsp6, rfl⟩, _, rfl⟩ _
-          refine ⟨hpc6, h8_6, h9_6, h20, h21, h22, h23, h24, hsk6, hmsp6,
+            ⟨rfl, hpc6, h8_6, h9_6, h20, h21, h22, h23, h24, hsk6, hz6, hmsp6, rfl⟩, _, rfl⟩ _
+          refine ⟨hpc6, h8_6, h9_6, h20, h21, h22, h23, h24, hsk6, hz6, hmsp6,
             by simp [ExecCost.add, kgSymStackCheck.res, kgSymMergePre.res],
             by simp [ExecCost.add, kgSymStackCheck.res, kgSymMergePre.res]; omega,
             by simp [ExecCost.add], by simp [ExecCost.add]⟩))
@@ -1379,12 +1333,12 @@ private theorem kg_subtree_spec (skSeed : Node) :
     have hge1 : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
     refine hMerged.conseq (m₂ := kgSubSteps (k + 1)) (by simp only [kgSubSteps, hpow2]; omega) ?_
     rintro t node cost ⟨s3, lr, c12, c3, ⟨s2, l, c1, c2, hP1, _, hP2, _, rfl⟩, _, hP3, _, rfl⟩ _
-    obtain ⟨_, _, _, _, _, hmsp02, hst1, hcyc1, hblk1, hcal1⟩ := hP1
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hmsp23, hst2, hcyc2, hblk2, hcal2⟩ := hP2
-    obtain ⟨hpcT, h8T, h9T, h20, h21, h22, h23, h24, hskT, hmsp3T, hst3, hcyc3, hblk3, hcal3⟩ := hP3
+    obtain ⟨_, _, _, _, _, _, hmsp02, hst1, hcyc1, hblk1, hcal1⟩ := hP1
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hmsp23, hst2, hcyc2, hblk2, hcal2⟩ := hP2
+    obtain ⟨hpcT, h8T, h9T, h20, h21, h22, h23, h24, hskT, hzT, hmsp3T, hst3, hcyc3, hblk3, hcal3⟩ := hP3
     have hmsp0T : MStackPreservedFrom (k + 1) s t := fun a ha => by
       rw [hmsp3T a ha, hmsp23 a ha, hmsp02 a ha]
-    refine ⟨hpcT, h8T, h9T, h20, h21, h22, h23, h24, hskT, hmsp0T,
+    refine ⟨hpcT, h8T, h9T, h20, h21, h22, h23, h24, hskT, hzT, hmsp0T,
       by simp only [ExecCost.add, kgSubSteps, hpow2] at hst1 hst2 hst3 ⊢; omega,
       by simp only [ExecCost.add, kgSubCycles, hpow2, ORACLE_QUERY_RISCV_CYCLES] at hcyc1 hcyc2 hcyc3 ⊢; omega,
       by simp only [ExecCost.add, hblk1, hblk2, hblk3, hpow2]; omega,
@@ -1438,35 +1392,54 @@ theorem keygen_execSim (sk : SecretKey) :
   have hs1_9 : s1.getReg .x9 = 256#64 := by simp [hs1, kgSymInit.res, RegFile.get, E.eval]
   have hmemInit : ∀ a, s1.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemNilInit s0 _
   have hsk1 : SkSeedInMem s1 (skSeedOf sk) := ⟨by rw [hmemInit]; exact hsk0.1, by rw [hmemInit]; exact hsk0.2⟩
+  -- `WBUF` words `41..46` start zero: `initialMachine` memory is zero, the keygen image has no
+  -- data and the secret key occupies only `0x00..0x20`
+  have hz0 : WbufTailZero s0 := fun j hj1 hj2 => by
+    have ha := wbuf_word_toNat j (by omega)
+    calc s0.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j))
+        = ((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase keygenImage))
+            keygenImage.data).writeBytesAsWords 0#64 (bytes sk)).getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) := by
+          rw [hfold, MachineState.getMem_setReg]
+      _ = (Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase keygenImage))
+            keygenImage.data).getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) :=
+          getMem_writeBytesAsWords_ne _ 0#64 (bytes sk) (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) fun k hk heq => by
+            have := congrArg BitVec.toNat heq
+            simp [bytes] at hk
+            rw [ha, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat] at this
+            omega
+      _ = Riscv.initialMachine.getMem (ADDR_WBUF + BitVec.ofNat 64 (8 * j)) :=
+          getMem_writeBytesAsWords_ne _ _ [] _ fun k hk => absurd hk (by simp)
+      _ = 0#64 := rfl
+  have hz1 : WbufTailZero s1 := wbufTailZero_of_eq hz0 fun a _ _ => hmemInit a
   -- 2. Full 256-leaf tree (`k = 8, p = 0`)
-  have hTree := kg_subtree_spec (skSeedOf sk) 8 0 le_rfl (by decide) s1 hs1pc hs1_8 hs1_9 hsk1
+  have hTree := kg_subtree_spec (skSeedOf sk) 8 0 le_rfl (by decide) s1 hs1pc hs1_8 hs1_9 hsk1 hz1
   -- 3. Bind final `kg_leaf_next` fallthrough (`255 + 1 < 256` false) + epilogue (`store PK`, `halt 0`)
   have hRun := (SimRun.steps_then hstInit hTree).bind (m₂ := 8)
     (ideal₂ := fun root => pure (packNode16 (packNodeM root)))
     (P₂ := fun _ root _ t pk c2 =>
       pk = packNode16 (packNodeM root) ∧
-      t.pc = 0x1198#64 ∧
+      t.pc = 0x1180#64 ∧
       t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       readOutput submission.sizes submission.layout .keygen t = pk ∧
       c2 = ⟨8, 8, 0, 0⟩) (fun s2 root _ hP _ => by
-      obtain ⟨c', ⟨hs2pc, hs2_8, hs2_9, hs2_20, hs2_21, hs2_22, _, _, _, _, _, _, _, _⟩, _, _⟩ := hP
+      obtain ⟨c', ⟨hs2pc, hs2_8, hs2_9, hs2_20, hs2_21, hs2_22, _, _, _, _, _, _, _, _, _⟩, _, _⟩ := hP
       simp only [show ¬ (8 < 8) by omega, ↓reduceIte] at hs2pc
-      have hsubLN : CodeAt keygenImage 0x1178#64 kgBlkLeafNext := by
-        simpa [kgBlkLeafNext] using CodeAt.sub codeAt_KG_start 94 2 (by decide)
+      have hsubLN : CodeAt keygenImage 0x1160#64 kgBlkLeafNext := by
+        simpa [kgBlkLeafNext] using CodeAt.sub codeAt_KG_start 88 2 (by decide)
       have hstLN := symRun_reloc kgSymLeafNext kgIndepLeafNext hsubLN s2 hs2pc
         (by simp [Result.obligs, kgSymLeafNext.res, Oblig.all])
-      set s2a := kgSymLeafNext.res.st.toState s2 (kgSymLeafNext.res.pc.eval s2 + (0x1178#64 - 0x1000#64)) with hs2a
-      have hs2a_pc : s2a.pc = 0x1180#64 := by
+      set s2a := kgSymLeafNext.res.st.toState s2 (kgSymLeafNext.res.pc.eval s2 + (0x1160#64 - 0x1000#64)) with hs2a
+      have hs2a_pc : s2a.pc = 0x1168#64 := by
         simp only [hs2a, SymState.toState_pc, kgSymLeafNext.res, E.eval, BinOp.eval, CmpOp.eval, hs2_8, hs2_9]
         decide
       have hregLN : RegsPreserved [.x8] s2 s2a := SymState.regsPreserved (by decide) s2 _
-      have hsubEp : CodeAt keygenImage 0x1180#64 kgBlkEp := by
-        simpa [kgBlkEp] using CodeAt.sub codeAt_KG_start 96 6 (by decide)
+      have hsubEp : CodeAt keygenImage 0x1168#64 kgBlkEp := by
+        simpa [kgBlkEp] using CodeAt.sub codeAt_KG_start 90 6 (by decide)
       have hstEp := symRun_reloc kgSymEp kgIndepEp hsubEp s2a hs2a_pc
         (by simp [Result.obligs, kgSymEp.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-      set t := kgSymEp.res.st.toState s2a (kgSymEp.res.pc.eval s2a + (0x1180#64 - 0x1000#64)) with ht
-      have ht_pc : t.pc = 0x1198#64 := by simp only [ht, SymState.toState_pc, kgSymEp.res, E.eval]; decide
+      set t := kgSymEp.res.st.toState s2a (kgSymEp.res.pc.eval s2a + (0x1168#64 - 0x1000#64)) with ht
+      have ht_pc : t.pc = 0x1180#64 := by simp only [ht, SymState.toState_pc, kgSymEp.res, E.eval]; decide
       have ht_5 : t.getReg .x5 = 1#64 := by simp [ht, kgSymEp.res, RegFile.get, E.eval]
       have ht_10 : t.getReg .x10 = 0#64 := by simp [ht, kgSymEp.res, RegFile.get, E.eval]
       have ht_pk0 : t.getMem 0x20#64 = (packNodeM root).1 := by
@@ -1497,10 +1470,10 @@ theorem keygen_execSim (sk : SecretKey) :
       exact ⟨rfl, ht_pc, ht_5, ht_10, hread, rfl⟩)
   -- 4. Halt at `0x1198` (`ecall` with `t0 = 1, a0 = 0`)
   exact hRun.halt (by simp only [kgSymInit.res, kgSubSteps, CYCLE_LIMIT]; omega) (by
-    rintro t pk c ⟨s2, root, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, _, _, hst1, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
+    rintro t pk c ⟨s2, root, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, _, _, _, hst1, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
       ⟨rfl, htpc, ht5, ht10, hread, rfl⟩, _, rfl⟩ _
     have hf : fetch keygenImage t = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at codeAt_KG_start 102 0x00000073#32 rfl t htpc, decode_ecall]
+      rw [CodeAt.fetch_at codeAt_KG_start 96 0x00000073#32 rfl t htpc, decode_ecall]
     have hcycLt : c1'.cycles + kgSymInit.res.cycles + 8 + 1 < CYCLE_LIMIT := by
       simp only [kgSymInit.res, kgSubCycles, ORACLE_QUERY_RISCV_CYCLES, CYCLE_LIMIT] at hcyc1 ⊢; omega
     refine ⟨hf, ht5, ?_, hread, ?_, ?_, ?_⟩

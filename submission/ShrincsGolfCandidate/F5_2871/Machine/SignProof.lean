@@ -959,10 +959,10 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
             have hro5 : RodataAt s5 := hro4.of_memEqOutside hmemSS (fun rng hrng => by simp at hrng; subst hrng; decide)
             have hs5_2 : s5.getReg .x2 = DATA_BASE := (hregSS .x2 (by decide)).trans hs4_2
             -- 5. `[56]` JAL `decode_hmsg`
-            have hfjD : fetch signImage s5 = some (.base (.JAL .x1 492#21)) := by
-              rw [CodeAt.fetch_at codeAt_SG_start 56 0x1ec000ef#32 rfl s5 hs5_pc]; rfl
+            have hfjD : fetch signImage s5 = some (.base (.JAL .x1 476#21)) := by
+              rw [CodeAt.fetch_at codeAt_SG_start 56 0x1dc000ef#32 rfl s5 hs5_pc]; rfl
             have hstJD := Steps.of_jal_ra hfjD
-            set s5a := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 492#21) with hs5a
+            set s5a := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 476#21) with hs5a
             have hdig5 : ∀ off : Nat, off < 32 → s5a.getMem (ADDR_DIG + BitVec.ofNat 64 off) = s4.getMem (ADDR_DIG + BitVec.ofNat 64 off) := fun off hoff => by
               rw [hs5a, jal_getMem, hmemSS _ (fun rng hrng => by simp at hrng; subst hrng; left; simp [ADDR_DIG, ADDR_SALT, BitVec.toNat_add]; omega)]
             obtain ⟨stD, cycD, s6, hstD_le, hcycD_le, hstD, hs6_pc, hdec6, hregD, hmemD⟩ :=
@@ -987,10 +987,10 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                   rcases hrng with rfl | rfl <;> (left; simp only [ADDR_SALT, DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat]; omega))
               exact ⟨(show s6.getMem ADDR_SALT = s5.getMem ADDR_SALT by simpa using hdisj 0 (by decide)).trans hsalt5.1, (hdisj 8 (by decide)).trans hsalt5.2.1, (hdisj 16 (by decide)).trans hsalt5.2.2⟩
             -- 6. `[57]` JAL `bgs_sign`
-            have hfjB : fetch signImage s6 = some (.base (.JAL .x1 3528#21)) := by
-              rw [CodeAt.fetch_at codeAt_SG_start 57 0x5c9000ef#32 rfl s6 hs6_pc']; rfl
+            have hfjB : fetch signImage s6 = some (.base (.JAL .x1 2956#21)) := by
+              rw [CodeAt.fetch_at codeAt_SG_start 57 0x38d000ef#32 rfl s6 hs6_pc']; rfl
             have hstJB := Steps.of_jal_ra hfjB
-            set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 3528#21) with hs6a
+            set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 2956#21) with hs6a
             have hbgs := bgsSign_spec (skSeedOf sk) dec s6a
               (by change s6.pc + _ = _; rw [hs6_pc']; decide)
               (by rw [hs6a, jal_getReg_ne _ _ _ (by decide), hs6_2])
@@ -1022,10 +1022,10 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                         (simp only [ADDR_SALT, ADDR_CLAIM, ADDR_OSTACK, ADDR_NARR, ADDR_ROW_A, ADDR_TOP, BO_SP_FRAME, DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat]; omega))
                   exact ⟨(show s7.getMem ADDR_SALT = s6.getMem ADDR_SALT by simpa using hdisj 0 (by decide)).trans hsalt6.1, (hdisj 8 (by decide)).trans hsalt6.2.1, (hdisj 16 (by decide)).trans hsalt6.2.2⟩
                 -- 7. `[58]` JAL `ht_sign`
-                have hfjH : fetch signImage s7 = some (.base (.JAL .x1 4708#21)) := by
-                  rw [CodeAt.fetch_at codeAt_SG_start 58 0x264010ef#32 rfl s7 hs7_pc']; rfl
+                have hfjH : fetch signImage s7 = some (.base (.JAL .x1 4048#21)) := by
+                  rw [CodeAt.fetch_at codeAt_SG_start 58 0x7d1000ef#32 rfl s7 hs7_pc']; rfl
                 have hstJH := Steps.of_jal_ra hfjH
-                set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 4708#21) with hs7a
+                set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 4048#21) with hs7a
                 have hht := htSign_spec (skSeedOf sk) dec.pos.val dec.pos.isLt bgs.root s7a
                   (by change s7.pc + _ = _; rw [hs7_pc']; decide)
                   (by rw [hs7a, jal_getReg_ne _ _ _ (by decide), hs7_2])
@@ -1094,10 +1094,10 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                       unfold SigCodec.CtrInBounds sigFromBgsHt; dsimp only
                       have h2 := hhtLt ⟨2, by decide⟩; simp only [htCtrCap] at h2; omega
                     -- 8. `[60]` JAL `pack_sig`
-                    have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1392#21)) := by
-                      rw [CodeAt.fetch_at codeAt_SG_start 60 0x570000ef#32 rfl s9 hs9_pc]; rfl
+                    have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1112#21)) := by
+                      rw [CodeAt.fetch_at codeAt_SG_start 60 0x458000ef#32 rfl s9 hs9_pc]; rfl
                     have hstJP := Steps.of_jal_ra hfjP
-                    set s9a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 1392#21) with hs9a
+                    set s9a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 1112#21) with hs9a
                     obtain ⟨stP, cycP, s10, hstP_le, hcycP_le, hstP, hs10_pc, hbuf10, _, _⟩ :=
                       packSig_spec (sigFromBgsHt salt bgs htFn) s9a
                         (by change s9.pc + _ = _; rw [hs9_pc]; decide)

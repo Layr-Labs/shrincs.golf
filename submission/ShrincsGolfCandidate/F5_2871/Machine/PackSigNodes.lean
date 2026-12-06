@@ -3,12 +3,12 @@ import ShrincsGolfCandidate.F5_2871.Machine.UnpackSigProof
 /-!
 # F5_2871 `pack_sig` Phase 1: Prologue, Chain Loop, and Merkle Loop (`PackSigNodes.lean`)
 
-Proves `SG_CODE_pack_sig[0..98]` at `SG_PS_BASE = 0x1708#64` (`sp = DATA_BASE`):
-- Prologue + `ps_mid_zero` (`[0..19]`): saves `ra, s0..s5`, zeros `ADDR_MIDBUF[0..192)`,
+Proves `SG_CODE_pack_sig[0..92]` at `SG_PS_BASE = 0x1708#64` (`sp = DATA_BASE`):
+- Prologue + `ps_mid_zero` (`[0..13]`): saves `ra, s0..s5`, zeros `ADDR_MIDBUF[0..192)`,
   initializes chain loop registers.
-- `ps_chain_loop` (`[20..36]`): packs `136` chain nodes from `ADDR_NARR[0..135]` into
-  `LAYOUT_SIG + [0..2039]` (`chainLo`) and `ADDR_MIDBUF` bits `[0..815]` (`cMid`).
-- `ps_merkle_loop` (`[39..98]`): packs `42` Merkle nodes from `ADDR_NARR[136..177]` into
+- `ps_chain_loop` (`[14..30]`): packs `136` chain nodes from `ADDR_NARR[0..129]` into
+  `LAYOUT_SIG + [0..211]` (`chainLo`) and `ADDR_MIDBUF` bits `[0..211]` (`cMid`).
+- `ps_merkle_loop` (`[33..92]`): packs `42` Merkle nodes from `ADDR_NARR[130..171]` into
   `LAYOUT_SIG + [2040..2619]` (`merkleLo`) and `ADDR_MIDBUF` bits `[816..1374]` (`mMid`).
 
 Exports `SG_PS_BASE`, `PS_SP_FRAME`, `psSub`, `sigAllMid`, `ps_phase1_nodes` for
@@ -33,7 +33,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-def SG_PS_BASE : Word := 0x1660#64
+def SG_PS_BASE : Word := 0x1548#64
 def PS_SP_FRAME : Word := 0xfffc70#64
 
 theorem psSub (off len : Nat) (blk : List (BitVec 32))
@@ -541,33 +541,33 @@ private theorem encodeSig_merkle_carried (sig : Sig) (j : Fin N_MERKLE) (hcp : m
   · rw [hv1_mid, bv_ofNat_toNat_of_lt (lt_of_lt_of_le (BitVec.isLt _) (Nat.pow_le_pow_right (by decide) (by omega)))]
     exact lt_of_lt_of_le (BitVec.isLt _) (Nat.pow_le_pow_right (by decide) (by omega))
 
-/-! ### Symbolic Blocks for `SG_CODE_pack_sig[0..98]` -/
+/-! ### Symbolic Blocks for `SG_CODE_pack_sig[0..92]` -/
 
-private def psBlkProl : List (BitVec 32) := SG_CODE_pack_sig.take 12
-private def psBlkMZ : List (BitVec 32) := (SG_CODE_pack_sig.drop 12).take 3
-private def psBlkCInit : List (BitVec 32) := (SG_CODE_pack_sig.drop 15).take 5
-private def psBlkC1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 20).take 3
-private def psBlkC2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 24).take 4
-private def psBlkC3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 29).take 2
-private def psBlkC4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 32).take 5
-private def psBlkMInit : List (BitVec 32) := (SG_CODE_pack_sig.drop 37).take 2
-private def psBlkMChk5 : List (BitVec 32) := (SG_CODE_pack_sig.drop 39).take 3
-private def psBlkMSet5 : List (BitVec 32) := (SG_CODE_pack_sig.drop 42).take 2
-private def psBlkMChk15 : List (BitVec 32) := (SG_CODE_pack_sig.drop 44).take 2
-private def psBlkMSet15 : List (BitVec 32) := (SG_CODE_pack_sig.drop 46).take 2
-private def psBlkMChk25 : List (BitVec 32) := (SG_CODE_pack_sig.drop 48).take 2
-private def psBlkMSet25 : List (BitVec 32) := (SG_CODE_pack_sig.drop 50).take 2
-private def psBlkMChk34 : List (BitVec 32) := (SG_CODE_pack_sig.drop 52).take 2
-private def psBlkMSet34 : List (BitVec 32) := (SG_CODE_pack_sig.drop 54).take 2
-private def psBlkMU1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 56).take 3
-private def psBlkMU2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 60).take 4
-private def psBlkMU3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 65).take 2
-private def psBlkMU4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 68).take 3
-private def psBlkMC1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 71).take 12
-private def psBlkMC2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 84).take 3
-private def psBlkMC3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 88).take 3
-private def psBlkMC4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 92).take 4
-private def psBlkMNext : List (BitVec 32) := (SG_CODE_pack_sig.drop 96).take 3
+private def psBlkProl : List (BitVec 32) := SG_CODE_pack_sig.take 6
+private def psBlkMZ : List (BitVec 32) := (SG_CODE_pack_sig.drop 6).take 3
+private def psBlkCInit : List (BitVec 32) := (SG_CODE_pack_sig.drop 9).take 5
+private def psBlkC1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 14).take 3
+private def psBlkC2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 18).take 4
+private def psBlkC3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 23).take 2
+private def psBlkC4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 26).take 5
+private def psBlkMInit : List (BitVec 32) := (SG_CODE_pack_sig.drop 31).take 2
+private def psBlkMChk5 : List (BitVec 32) := (SG_CODE_pack_sig.drop 33).take 3
+private def psBlkMSet5 : List (BitVec 32) := (SG_CODE_pack_sig.drop 36).take 2
+private def psBlkMChk15 : List (BitVec 32) := (SG_CODE_pack_sig.drop 38).take 2
+private def psBlkMSet15 : List (BitVec 32) := (SG_CODE_pack_sig.drop 40).take 2
+private def psBlkMChk25 : List (BitVec 32) := (SG_CODE_pack_sig.drop 42).take 2
+private def psBlkMSet25 : List (BitVec 32) := (SG_CODE_pack_sig.drop 44).take 2
+private def psBlkMChk34 : List (BitVec 32) := (SG_CODE_pack_sig.drop 46).take 2
+private def psBlkMSet34 : List (BitVec 32) := (SG_CODE_pack_sig.drop 48).take 2
+private def psBlkMU1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 50).take 3
+private def psBlkMU2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 54).take 4
+private def psBlkMU3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 59).take 2
+private def psBlkMU4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 62).take 3
+private def psBlkMC1 : List (BitVec 32) := (SG_CODE_pack_sig.drop 65).take 12
+private def psBlkMC2 : List (BitVec 32) := (SG_CODE_pack_sig.drop 78).take 3
+private def psBlkMC3 : List (BitVec 32) := (SG_CODE_pack_sig.drop 82).take 3
+private def psBlkMC4 : List (BitVec 32) := (SG_CODE_pack_sig.drop 86).take 4
+private def psBlkMNext : List (BitVec 32) := (SG_CODE_pack_sig.drop 90).take 3
 
 shrincs_block psSymProl := symRun {} psBlkProl 0x1000#64 16
 shrincs_block psSymMZ := symRun {} psBlkMZ 0x1000#64 6
@@ -644,16 +644,16 @@ private theorem psMemNilMC3 : psSymMC3.res.st.mem = [] := rfl
 private theorem psMemNilMC4 : psSymMC4.res.st.mem = [] := rfl
 private theorem psMemNilMNext : psSymMNext.res.st.mem = [] := rfl
 
-/-! ### `ps_mid_zero` (`[12..14]`) -/
+/-! ### `ps_mid_zero` (`[6..8]`) -/
 
 private theorem ps_mid_zero_loop :
     ∀ (rem i : Nat) (_hi : i + rem = 24) (_hpos : 0 < rem) (s : MachineState),
-      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 12) →
+      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 6) →
       s.getReg .x5 = ADDR_MIDBUF + BitVec.ofNat 64 (8 * i) →
       s.getReg .x6 = ADDR_MIDBUF + 192#64 →
       ∃ t,
         Steps signImage s (3 * rem) (3 * rem) t ∧
-        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 15) ∧
+        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 9) ∧
         (∀ k : Nat, i ≤ k → k < 24 → t.getMem (ADDR_MIDBUF + BitVec.ofNat 64 (8 * k)) = 0#64) ∧
         RegsPreserved [.x5] s t ∧
         MemEqOutside [(ADDR_MIDBUF.toNat + 8 * i, ADDR_MIDBUF.toNat + 192)] s t := by
@@ -666,8 +666,8 @@ private theorem ps_mid_zero_loop :
     have hobl : psSymMZ.res.obligs s := by
       simp only [Result.obligs, psSymMZ.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5, BitVec.add_zero]
       apply accessValid_of_nat <;> (simp only [ADDR_MIDBUF, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-    have hst := symRun_reloc psSymMZ psIndepMZ (psSub 12 3 psBlkMZ rfl (by decide)) s hpc hobl
-    set s1 := psSymMZ.res.st.toState s (psSymMZ.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 12)) - 0x1000#64)) with hs1
+    have hst := symRun_reloc psSymMZ psIndepMZ (psSub 6 3 psBlkMZ rfl (by decide)) s hpc hobl
+    set s1 := psSymMZ.res.st.toState s (psSymMZ.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 6)) - 0x1000#64)) with hs1
     have hreg1 : RegsPreserved [.x5] s s1 := SymState.regsPreserved (by decide) s _
     have hmem1 : MemEqOutside [(ADDR_MIDBUF.toNat + 8 * i, ADDR_MIDBUF.toNat + 8 * (i + 1))] s s1 := by
       rw [hs1]; apply SymState.memEqOutside s _
@@ -685,7 +685,7 @@ private theorem ps_mid_zero_loop :
       by_cases hlt : i + 1 < 24 <;> (simp [hlt]; omega)
     cases m with
     | zero =>
-      have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 15) := by
+      have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 9) := by
         rw [hs1, SymState.toState_pc]; simp only [psSymMZ.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, hcmp, show ¬ (i + 1 < 24) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
       refine ⟨s1, Steps.of_eq hst (by simp [psSymMZ.res]) (by simp [psSymMZ.res]), hs1_pc, ?_, hreg1, ?_⟩
@@ -693,7 +693,7 @@ private theorem ps_mid_zero_loop :
         subst hkEq; exact hs1_z
       · exact hmem1.mono (fun a ha rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; have h0 := ha (ADDR_MIDBUF.toNat + 8 * i, ADDR_MIDBUF.toNat + 192) (by simp); omega)
     | succ m' =>
-      have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 12) := by
+      have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 6) := by
         rw [hs1, SymState.toState_pc]; simp only [psSymMZ.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, hcmp, show i + 1 < 24 by omega, decide_true, ↓reduceIte]; decide
       obtain ⟨t, hstT, htpc, htz, hregT, hmemT⟩ :=
@@ -712,11 +712,11 @@ private theorem ps_mid_zero_loop :
       · refine (hmem1.mono ?_).trans (hmemT.mono ?_) <;>
           (intro a ha rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; have h0 := ha (ADDR_MIDBUF.toNat + 8 * i, ADDR_MIDBUF.toNat + 192) (by simp); omega)
 
-/-! ### `ps_chain_loop` (`[20..36]`) -/
+/-! ### `ps_chain_loop` (`[14..30]`) -/
 
 private theorem ps_chain_loop (sig : Sig) :
     ∀ (rem i : Nat) (_hi : i + rem = N_CHAIN) (_hpos : 0 < rem) (s : MachineState),
-      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 20) →
+      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 14) →
       SigInMem s sig →
       MidBufHolds s ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (6 * i)) →
       (∀ k < 15 * i, s.getByte (BitVec.ofNat 64 (80 + k)) = (encodeSig sig).extractLsb' (8 * k) 8) →
@@ -727,7 +727,7 @@ private theorem ps_chain_loop (sig : Sig) :
       s.getReg .x20 = BitVec.ofNat 64 (6 * i) →
       ∃ t,
         Steps signImage s (118 * rem) (118 * rem) t ∧
-        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 37) ∧
+        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 31) ∧
         t.getReg .x8 = BitVec.ofNat 64 (80 + 2040) ∧
         t.getReg .x9 = ADDR_NARR + BitVec.ofNat 64 (32 * N_CHAIN) ∧
         t.getReg .x20 = BitVec.ofNat 64 816 ∧
@@ -744,20 +744,20 @@ private theorem ps_chain_loop (sig : Sig) :
     have hi136 : i < 136 := hi_lt
     have hcn := hsig.1 ⟨i, hi_lt⟩
     obtain ⟨hec_lo, hec_hi, hec_mid⟩ := encodeSig_chain_lo sig ⟨i, hi_lt⟩
-    -- `[20..22]` + JAL `store_le_bytes` (8 B)
+    -- `[14..16]` + JAL `store_le_bytes` (8 B)
     have hobl1 : psSymC1.res.obligs s := by
       simp only [Result.obligs, psSymC1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h9, BitVec.add_zero]
       apply accessValid_of_nat <;> (simp only [ADDR_NARR, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-    have hst1 := symRun_reloc psSymC1 psIndepC1 (psSub 20 3 psBlkC1 rfl (by decide)) s hpc hobl1
-    set s1 := psSymC1.res.st.toState s (psSymC1.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 20)) - 0x1000#64)) with hs1
-    have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 23) := by
+    have hst1 := symRun_reloc psSymC1 psIndepC1 (psSub 14 3 psBlkC1 rfl (by decide)) s hpc hobl1
+    set s1 := psSymC1.res.st.toState s (psSymC1.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 14)) - 0x1000#64)) with hs1
+    have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 17) := by
       rw [hs1, SymState.toState_pc]; simp only [psSymC1.res, E.eval]; decide
     have hreg1 : RegsPreserved [.x10, .x11, .x12] s s1 := SymState.regsPreserved (by decide) s _
     have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemNilC1 s _
-    have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 (-120#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig 23 0xf89ff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 (-96#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig 17 0xfa1ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ1 := Steps.of_jal_ra hfj1
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-120#21)) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-96#21)) with hs2
     obtain ⟨s3, hstS1, hs3_pc, hs3_b, hs3_bout, hs3_mout, hregS1⟩ :=
       storeLeBytes_spec codeAt_SG_store_le_bytes s2 (by change s1.pc + _ = _; rw [hs1_pc]; decide)
         (BitVec.ofNat 64 (80 + 15 * i)) (sigChainNode sig ⟨i, hi_lt⟩).1 8 (by decide) (by decide)
@@ -765,7 +765,7 @@ private theorem ps_chain_loop (sig : Sig) :
         (by rw [hs2, jal_getReg_ne _ _ _ (by decide), hs1, SymState.toState_getReg]; simp [psSymC1.res, RegFile.get, E.eval, h8])
         (by rw [hs2, jal_getReg_ne _ _ _ (by decide), hs1, SymState.toState_getReg]; simp [psSymC1.res, RegFile.get, E.eval, Addr.eval, h9, hcn.1])
         (by rw [hs2, jal_getReg_ne _ _ _ (by decide), hs1, SymState.toState_getReg]; simp [psSymC1.res, RegFile.get, E.eval])
-    have hs3_pc' : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 24) := by
+    have hs3_pc' : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 18) := by
       rw [hs3_pc, hs2, jal_getReg_x1, hs1_pc]; decide
     have hmem03 : MemEqOutside [(80, 2952)] s s3 := fun a ha => by
       have h0 := ha (80, 2952) (by simp)
@@ -776,13 +776,13 @@ private theorem ps_chain_loop (sig : Sig) :
       rw [hregS1 .x8 (by decide), hs2, jal_getReg_ne _ _ _ (by decide), hreg1 .x8 (by decide), h8]
     have hs3_9 : s3.getReg .x9 = ADDR_NARR + BitVec.ofNat 64 (32 * i) := by
       rw [hregS1 .x9 (by decide), hs2, jal_getReg_ne _ _ _ (by decide), hreg1 .x9 (by decide), h9]
-    -- `[24..27]` + JAL `store_le_bytes` (7 B)
+    -- `[18..21]` + JAL `store_le_bytes` (7 B)
     have hobl2 : psSymC2.res.obligs s3 := by
       simp only [Result.obligs, psSymC2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs3_9]
       apply accessValid_of_nat <;> (simp only [ADDR_NARR, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-    have hst2 := symRun_reloc psSymC2 psIndepC2 (psSub 24 4 psBlkC2 rfl (by decide)) s3 hs3_pc' hobl2
-    set s4 := psSymC2.res.st.toState s3 (psSymC2.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 24)) - 0x1000#64)) with hs4
-    have hs4_pc : s4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 28) := by
+    have hst2 := symRun_reloc psSymC2 psIndepC2 (psSub 18 4 psBlkC2 rfl (by decide)) s3 hs3_pc' hobl2
+    set s4 := psSymC2.res.st.toState s3 (psSymC2.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 18)) - 0x1000#64)) with hs4
+    have hs4_pc : s4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 22) := by
       rw [hs4, SymState.toState_pc]; simp only [psSymC2.res, E.eval]; decide
     have hreg2 : RegsPreserved [.x10, .x11, .x12, .x21] s3 s4 := SymState.regsPreserved (by decide) s3 _
     have hmem2 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil psMemNilC2 s3 _
@@ -791,10 +791,10 @@ private theorem ps_chain_loop (sig : Sig) :
         apply BitVec.eq_of_toNat_eq; simp [ADDR_NARR, BitVec.toNat_add]; omega
       rw [ha, hmem03 _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; simp [ADDR_NARR, BitVec.toNat_add]; omega)]
       exact hcn.2.1
-    have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-140#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig 28 0xf75ff0ef#32 rfl s4 hs4_pc]; rfl
+    have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-116#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig 22 0xf8dff0ef#32 rfl s4 hs4_pc]; rfl
     have hstJ2 := Steps.of_jal_ra hfj2
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-140#21)) with hs5
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-116#21)) with hs5
     obtain ⟨s6, hstS2, hs6_pc, hs6_b, hs6_bout, hs6_mout, hregS2⟩ :=
       storeLeBytes_spec codeAt_SG_store_le_bytes s5 (by change s4.pc + _ = _; rw [hs4_pc]; decide)
         (BitVec.ofNat 64 (80 + 15 * i + 8)) ((sigChainNode sig ⟨i, hi_lt⟩).2.1.zeroExtend 64) 7 (by decide) (by decide)
@@ -805,7 +805,7 @@ private theorem ps_chain_loop (sig : Sig) :
         (by rw [hs5, jal_getReg_ne _ _ _ (by decide), hs4, SymState.toState_getReg]
             simp [psSymC2.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs3_9, hs3_hi])
         (by rw [hs5, jal_getReg_ne _ _ _ (by decide), hs4, SymState.toState_getReg]; simp [psSymC2.res, RegFile.get, E.eval])
-    have hs6_pc' : s6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 29) := by
+    have hs6_pc' : s6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 23) := by
       rw [hs6_pc, hs5, jal_getReg_x1, hs4_pc]; decide
     have hmem06 : MemEqOutside [(80, 2952)] s s6 := fun a ha => by
       have h0 := ha (80, 2952) (by simp)
@@ -818,18 +818,18 @@ private theorem ps_chain_loop (sig : Sig) :
     have hs6_21 : s6.getReg .x21 = (sigChainNode sig ⟨i, hi_lt⟩).2.1.zeroExtend 64 := by
       rw [hregS2 .x21 (by decide), hs5, jal_getReg_ne _ _ _ (by decide), hs4, SymState.toState_getReg]
       simp [psSymC2.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs3_9, hs3_hi]
-    -- `[29..30]` + JAL `bit_put`
-    have hst3 := symRun_reloc psSymC3 psIndepC3 (psSub 29 2 psBlkC3 rfl (by decide)) s6 hs6_pc'
+    -- `[23..24]` + JAL `bit_put`
+    have hst3 := symRun_reloc psSymC3 psIndepC3 (psSub 23 2 psBlkC3 rfl (by decide)) s6 hs6_pc'
       (by simp [Result.obligs, psSymC3.res, Oblig.all])
-    set s7 := psSymC3.res.st.toState s6 (psSymC3.res.pc.eval s6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 29)) - 0x1000#64)) with hs7
-    have hs7_pc : s7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 31) := by
+    set s7 := psSymC3.res.st.toState s6 (psSymC3.res.pc.eval s6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 23)) - 0x1000#64)) with hs7
+    have hs7_pc : s7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 25) := by
       rw [hs7, SymState.toState_pc]; simp only [psSymC3.res, E.eval]; decide
     have hreg3 : RegsPreserved [.x10, .x11] s6 s7 := SymState.regsPreserved (by decide) s6 _
     have hmem3 : ∀ a, s7.getMem a = s6.getMem a := SymState.memEq_of_nil psMemNilC3 s6 _
-    have hfj3 : fetch signImage s7 = some (.base (.JAL .x1 (-240#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig 31 0xf11ff0ef#32 rfl s7 hs7_pc]; rfl
+    have hfj3 : fetch signImage s7 = some (.base (.JAL .x1 (-216#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig 25 0xf29ff0ef#32 rfl s7 hs7_pc]; rfl
     have hstJ3 := Steps.of_jal_ra hfj3
-    set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-240#21)) with hs8
+    set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-216#21)) with hs8
     have hmid8 : MidBufHolds s8 ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (6 * i)) := fun k hk => by
       have h1 : s8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = s6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
         unfold MachineState.getByte; rw [hs8, jal_getMem, hmem3]
@@ -850,12 +850,12 @@ private theorem ps_chain_loop (sig : Sig) :
         (by rw [hs8, jal_getReg_ne _ _ _ (by decide), hs7, SymState.toState_getReg]
             simp only [psSymC3.res, RegFile.get, E.eval, BinOp.eval, hs6_21, show (56#64 : Word).toNat % 64 = 56 from rfl]
             exact hec_mid)
-    have hs9_pc' : s9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 32) := by
+    have hs9_pc' : s9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 26) := by
       rw [hs9_pc, hs8, jal_getReg_x1, hs7_pc]; decide
-    -- `[32..36]` loop advance
-    have hst4 := symRun_reloc psSymC4 psIndepC4 (psSub 32 5 psBlkC4 rfl (by decide)) s9 hs9_pc'
+    -- `[26..30]` loop advance
+    have hst4 := symRun_reloc psSymC4 psIndepC4 (psSub 26 5 psBlkC4 rfl (by decide)) s9 hs9_pc'
       (by simp [Result.obligs, psSymC4.res, Oblig.all])
-    set s10 := psSymC4.res.st.toState s9 (psSymC4.res.pc.eval s9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 32)) - 0x1000#64)) with hs10
+    set s10 := psSymC4.res.st.toState s9 (psSymC4.res.pc.eval s9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 26)) - 0x1000#64)) with hs10
     have hreg4 : RegsPreserved [.x8, .x9, .x18, .x20] s9 s10 := SymState.regsPreserved (by decide) s9 _
     have hmem4 : ∀ a, s10.getMem a = s9.getMem a := SymState.memEq_of_nil psMemNilC4 s9 _
     have hreg09 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x21, .x28, .x29] s s9 := fun r hr => by
@@ -926,7 +926,7 @@ private theorem ps_chain_loop (sig : Sig) :
         (by simp [psSymC1.res, psSymC2.res, psSymC3.res, psSymC4.res])
     cases m with
     | zero =>
-      have hs10_pc : s10.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 37) := by
+      have hs10_pc : s10.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 31) := by
         rw [hs10, SymState.toState_pc]; simp only [psSymC4.res, E.eval, BinOp.eval, CmpOp.eval,
           hreg09 .x18 (by decide), hreg09 .x19 (by decide), h18, h19, hcmp,
           show ¬ (i + 1 < N_CHAIN) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
@@ -936,7 +936,7 @@ private theorem ps_chain_loop (sig : Sig) :
         by rw [show 816 = 6 * (i + 1) by unfold N_CHAIN at hiEq; omega]; exact hs10_mid,
         by intro k hk; exact hs10_bytes k (by unfold N_CHAIN at hiEq; omega), hreg010, hmem010⟩
     | succ m' =>
-      have hs10_pc : s10.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 20) := by
+      have hs10_pc : s10.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 14) := by
         rw [hs10, SymState.toState_pc]; simp only [psSymC4.res, E.eval, BinOp.eval, CmpOp.eval,
           hreg09 .x18 (by decide), hreg09 .x19 (by decide), h18, h19, hcmp,
           show i + 1 < N_CHAIN by omega, decide_true, ↓reduceIte]; decide
@@ -950,23 +950,23 @@ private theorem ps_chain_loop (sig : Sig) :
       refine ⟨t, Steps.of_eq (hst010.trans hstT) (by omega) (by omega), htpc, ht8, ht9, ht20, htmid, htbytes,
         hreg010.trans hregT (fun _ h => h) (fun _ h => h), hmem010.trans hmemT⟩
 
-/-! ### `ps_merkle_dispatch` (`[39..55]`) and `ps_merkle_loop` (`[39..98]`) -/
+/-! ### `ps_merkle_dispatch` (`[33..49]`) and `ps_merkle_loop` (`[33..92]`) -/
 
 private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineState)
-    (hpc : s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 39))
+    (hpc : s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 33))
     (h18 : s.getReg .x18 = BitVec.ofNat 64 j) :
     ∃ st t,
       st ≤ 14 ∧
       Steps signImage s st st t ∧
-      t.pc = (if merkleCarryP j = 0 then SG_PS_BASE + BitVec.ofNat 64 (4 * 56)
-              else SG_PS_BASE + BitVec.ofNat 64 (4 * 71)) ∧
+      t.pc = (if merkleCarryP j = 0 then SG_PS_BASE + BitVec.ofNat 64 (4 * 50)
+              else SG_PS_BASE + BitVec.ofNat 64 (4 * 65)) ∧
       t.getReg .x21 = BitVec.ofNat 64 (merkleCarryP j) ∧
       RegsPreserved [.x5, .x21] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hj42 : j < 42 := hj
-  have hst5 := symRun_reloc psSymMChk5 psIndepMChk5 (psSub 39 3 psBlkMChk5 rfl (by decide)) s hpc
+  have hst5 := symRun_reloc psSymMChk5 psIndepMChk5 (psSub 33 3 psBlkMChk5 rfl (by decide)) s hpc
     (by simp [Result.obligs, psSymMChk5.res, Oblig.all])
-  set s1 := psSymMChk5.res.st.toState s (psSymMChk5.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 39)) - 0x1000#64)) with hs1
+  set s1 := psSymMChk5.res.st.toState s (psSymMChk5.res.pc.eval s + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 33)) - 0x1000#64)) with hs1
   have hreg1 : RegsPreserved [.x5, .x21] s s1 := SymState.regsPreserved (by decide) s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemNilMChk5 s _
   have hne5 : (BitVec.ofNat 64 j != 5#64) = decide (j ≠ 5) := by
@@ -976,23 +976,23 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
       simp [h, bne_iff_ne, hb]
   by_cases h5 : j = 5
   · subst h5
-    have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 42) := by
+    have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 36) := by
       rw [hs1, SymState.toState_pc]; simp only [psSymMChk5.res, E.eval, CmpOp.eval, h18, hne5]; decide
-    have hstS := symRun_reloc psSymMSet5 psIndepMSet5 (psSub 42 2 psBlkMSet5 rfl (by decide)) s1 hs1_pc
+    have hstS := symRun_reloc psSymMSet5 psIndepMSet5 (psSub 36 2 psBlkMSet5 rfl (by decide)) s1 hs1_pc
       (by simp [Result.obligs, psSymMSet5.res, Oblig.all])
-    set s2 := psSymMSet5.res.st.toState s1 (psSymMSet5.res.pc.eval s1 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 42)) - 0x1000#64)) with hs2
+    set s2 := psSymMSet5.res.st.toState s1 (psSymMSet5.res.pc.eval s1 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 36)) - 0x1000#64)) with hs2
     have hreg2 : RegsPreserved [.x21] s1 s2 := SymState.regsPreserved (by decide) s1 _
     have hmem2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil psMemNilMSet5 s1 _
     refine ⟨5, s2, by decide, Steps.of_eq (hst5.trans hstS) (by simp [psSymMChk5.res, psSymMSet5.res]) (by simp [psSymMChk5.res, psSymMSet5.res]),
       by rw [hs2, SymState.toState_pc]; simp only [psSymMSet5.res, E.eval]; decide,
       by rw [hs2, SymState.toState_getReg]; simp only [psSymMSet5.res, RegFile.get, E.eval]; decide,
       hreg1.trans hreg2 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm), fun a => (hmem2 a).trans (hmem1 a)⟩
-  · have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 44) := by
+  · have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 38) := by
       rw [hs1, SymState.toState_pc]; simp only [psSymMChk5.res, E.eval, CmpOp.eval, h18, hne5, decide_eq_true h5, ↓reduceIte]; decide
     have hs1_18 : s1.getReg .x18 = BitVec.ofNat 64 j := by rw [hreg1 .x18 (by decide), h18]
-    have hst15 := symRun_reloc psSymMChk15 psIndepMChk15 (psSub 44 2 psBlkMChk15 rfl (by decide)) s1 hs1_pc
+    have hst15 := symRun_reloc psSymMChk15 psIndepMChk15 (psSub 38 2 psBlkMChk15 rfl (by decide)) s1 hs1_pc
       (by simp [Result.obligs, psSymMChk15.res, Oblig.all])
-    set s2 := psSymMChk15.res.st.toState s1 (psSymMChk15.res.pc.eval s1 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 44)) - 0x1000#64)) with hs2
+    set s2 := psSymMChk15.res.st.toState s1 (psSymMChk15.res.pc.eval s1 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 38)) - 0x1000#64)) with hs2
     have hreg2 : RegsPreserved [.x5] s1 s2 := SymState.regsPreserved (by decide) s1 _
     have hmem2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil psMemNilMChk15 s1 _
     have hne15 : (BitVec.ofNat 64 j != 15#64) = decide (j ≠ 15) := by
@@ -1002,11 +1002,11 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
         simp [h, bne_iff_ne, hb]
     by_cases h15 : j = 15
     · subst h15
-      have hs2_pc : s2.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 46) := by
+      have hs2_pc : s2.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 40) := by
         rw [hs2, SymState.toState_pc]; simp only [psSymMChk15.res, E.eval, CmpOp.eval, hs1_18, hne15]; decide
-      have hstS := symRun_reloc psSymMSet15 psIndepMSet15 (psSub 46 2 psBlkMSet15 rfl (by decide)) s2 hs2_pc
+      have hstS := symRun_reloc psSymMSet15 psIndepMSet15 (psSub 40 2 psBlkMSet15 rfl (by decide)) s2 hs2_pc
         (by simp [Result.obligs, psSymMSet15.res, Oblig.all])
-      set s3 := psSymMSet15.res.st.toState s2 (psSymMSet15.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 46)) - 0x1000#64)) with hs3
+      set s3 := psSymMSet15.res.st.toState s2 (psSymMSet15.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 40)) - 0x1000#64)) with hs3
       have hreg3 : RegsPreserved [.x21] s2 s3 := SymState.regsPreserved (by decide) s2 _
       have hmem3 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil psMemNilMSet15 s2 _
       refine ⟨7, s3, by decide, Steps.of_eq ((hst5.trans hst15).trans hstS) (by simp [psSymMChk5.res, psSymMChk15.res, psSymMSet15.res]) (by simp [psSymMChk5.res, psSymMChk15.res, psSymMSet15.res]),
@@ -1014,12 +1014,12 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
         by rw [hs3, SymState.toState_getReg]; simp only [psSymMSet15.res, RegFile.get, E.eval]; decide,
         (hreg1.trans hreg2 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)).trans hreg3 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm),
         fun a => ((hmem3 a).trans (hmem2 a)).trans (hmem1 a)⟩
-    · have hs2_pc : s2.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 48) := by
+    · have hs2_pc : s2.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 42) := by
         rw [hs2, SymState.toState_pc]; simp only [psSymMChk15.res, E.eval, CmpOp.eval, hs1_18, hne15, decide_eq_true h15, ↓reduceIte]; decide
       have hs2_18 : s2.getReg .x18 = BitVec.ofNat 64 j := by rw [hreg2 .x18 (by decide), hs1_18]
-      have hst25 := symRun_reloc psSymMChk25 psIndepMChk25 (psSub 48 2 psBlkMChk25 rfl (by decide)) s2 hs2_pc
+      have hst25 := symRun_reloc psSymMChk25 psIndepMChk25 (psSub 42 2 psBlkMChk25 rfl (by decide)) s2 hs2_pc
         (by simp [Result.obligs, psSymMChk25.res, Oblig.all])
-      set s3 := psSymMChk25.res.st.toState s2 (psSymMChk25.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 48)) - 0x1000#64)) with hs3
+      set s3 := psSymMChk25.res.st.toState s2 (psSymMChk25.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 42)) - 0x1000#64)) with hs3
       have hreg3 : RegsPreserved [.x5] s2 s3 := SymState.regsPreserved (by decide) s2 _
       have hmem3 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil psMemNilMChk25 s2 _
       have hne25 : (BitVec.ofNat 64 j != 25#64) = decide (j ≠ 25) := by
@@ -1029,11 +1029,11 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
           simp [h, bne_iff_ne, hb]
       by_cases h25 : j = 25
       · subst h25
-        have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 50) := by
+        have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 44) := by
           rw [hs3, SymState.toState_pc]; simp only [psSymMChk25.res, E.eval, CmpOp.eval, hs2_18, hne25]; decide
-        have hstS := symRun_reloc psSymMSet25 psIndepMSet25 (psSub 50 2 psBlkMSet25 rfl (by decide)) s3 hs3_pc
+        have hstS := symRun_reloc psSymMSet25 psIndepMSet25 (psSub 44 2 psBlkMSet25 rfl (by decide)) s3 hs3_pc
           (by simp [Result.obligs, psSymMSet25.res, Oblig.all])
-        set s4 := psSymMSet25.res.st.toState s3 (psSymMSet25.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 50)) - 0x1000#64)) with hs4
+        set s4 := psSymMSet25.res.st.toState s3 (psSymMSet25.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 44)) - 0x1000#64)) with hs4
         have hreg4 : RegsPreserved [.x21] s3 s4 := SymState.regsPreserved (by decide) s3 _
         have hmem4 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil psMemNilMSet25 s3 _
         refine ⟨9, s4, by decide, Steps.of_eq (((hst5.trans hst15).trans hst25).trans hstS)
@@ -1043,12 +1043,12 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
           by rw [hs4, SymState.toState_getReg]; simp only [psSymMSet25.res, RegFile.get, E.eval]; decide,
           ((hreg1.trans hreg2 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)).trans hreg3 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)).trans hreg4 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm),
           fun a => (((hmem4 a).trans (hmem3 a)).trans (hmem2 a)).trans (hmem1 a)⟩
-      · have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 52) := by
+      · have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 46) := by
           rw [hs3, SymState.toState_pc]; simp only [psSymMChk25.res, E.eval, CmpOp.eval, hs2_18, hne25, decide_eq_true h25, ↓reduceIte]; decide
         have hs3_18 : s3.getReg .x18 = BitVec.ofNat 64 j := by rw [hreg3 .x18 (by decide), hs2_18]
-        have hst34 := symRun_reloc psSymMChk34 psIndepMChk34 (psSub 52 2 psBlkMChk34 rfl (by decide)) s3 hs3_pc
+        have hst34 := symRun_reloc psSymMChk34 psIndepMChk34 (psSub 46 2 psBlkMChk34 rfl (by decide)) s3 hs3_pc
           (by simp [Result.obligs, psSymMChk34.res, Oblig.all])
-        set s4 := psSymMChk34.res.st.toState s3 (psSymMChk34.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 52)) - 0x1000#64)) with hs4
+        set s4 := psSymMChk34.res.st.toState s3 (psSymMChk34.res.pc.eval s3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 46)) - 0x1000#64)) with hs4
         have hreg4 : RegsPreserved [.x5] s3 s4 := SymState.regsPreserved (by decide) s3 _
         have hmem4 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil psMemNilMChk34 s3 _
         have hne34 : (BitVec.ofNat 64 j != 34#64) = decide (j ≠ 34) := by
@@ -1060,11 +1060,11 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
           ((hreg1.trans hreg2 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)).trans hreg3 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)).trans hreg4 (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm)
         by_cases h34 : j = 34
         · subst h34
-          have hs4_pc : s4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 54) := by
+          have hs4_pc : s4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 48) := by
             rw [hs4, SymState.toState_pc]; simp only [psSymMChk34.res, E.eval, CmpOp.eval, hs3_18, hne34]; decide
-          have hstS := symRun_reloc psSymMSet34 psIndepMSet34 (psSub 54 2 psBlkMSet34 rfl (by decide)) s4 hs4_pc
+          have hstS := symRun_reloc psSymMSet34 psIndepMSet34 (psSub 48 2 psBlkMSet34 rfl (by decide)) s4 hs4_pc
             (by simp [Result.obligs, psSymMSet34.res, Oblig.all])
-          set s5 := psSymMSet34.res.st.toState s4 (psSymMSet34.res.pc.eval s4 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 54)) - 0x1000#64)) with hs5
+          set s5 := psSymMSet34.res.st.toState s4 (psSymMSet34.res.pc.eval s4 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 48)) - 0x1000#64)) with hs5
           have hreg5 : RegsPreserved [.x21] s4 s5 := SymState.regsPreserved (by decide) s4 _
           have hmem5 : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil psMemNilMSet34 s4 _
           refine ⟨11, s5, by decide, Steps.of_eq ((((hst5.trans hst15).trans hst25).trans hst34).trans hstS)
@@ -1085,7 +1085,7 @@ private theorem ps_merkle_dispatch (j : Nat) (hj : j < N_MERKLE) (s : MachineSta
 
 private theorem ps_merkle_loop (sig : Sig) :
     ∀ (rem j : Nat) (_hj : j + rem = N_MERKLE) (_hpos : 0 < rem) (s : MachineState),
-      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 39) →
+      s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 33) →
       s.getReg .x2 = PS_SP_FRAME →
       SigInMem s sig →
       MidBufHolds s ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (merkleBitOff j)) →
@@ -1098,7 +1098,7 @@ private theorem ps_merkle_loop (sig : Sig) :
       ∃ st t,
         st ≤ 150 * rem ∧
         Steps signImage s st st t ∧
-        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 99) ∧
+        t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 93) ∧
         MidBufHolds t ((sigAllMid sig).zeroExtend 1536) ∧
         (∀ k < 2620, t.getByte (BitVec.ofNat 64 (80 + k)) = (encodeSig sig).extractLsb' (8 * k) 8) ∧
         RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x18, .x20, .x21, .x28, .x29, .x30, .x31] s t ∧
@@ -1128,7 +1128,7 @@ private theorem ps_merkle_loop (sig : Sig) :
     have hbody : ∃ stB sB,
         stB ≤ 130 ∧
         Steps signImage sD stB stB sB ∧
-        sB.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 96) ∧
+        sB.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 90) ∧
         sB.getReg .x8 = BitVec.ofNat 64 (80 + merkleByteOff (j + 1)) ∧
         sB.getReg .x20 = BitVec.ofNat 64 (merkleBitOff (j + 1)) ∧
         MidBufHolds sB ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (merkleBitOff (j + 1))) ∧
@@ -1136,24 +1136,24 @@ private theorem ps_merkle_loop (sig : Sig) :
         RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x20, .x21, .x28, .x29, .x30, .x31] sD sB ∧
         MemEqOutside [(80, 2952), (ADDR_MIDBUF.toNat, ADDR_MIDBUF.toNat + 192), (PS_SP_FRAME.toNat + 56, DATA_BASE.toNat)] sD sB := by
       by_cases hcp : merkleCarryP j = 0
-      · -- Uncarried `[56..70]`
-        have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 56) := by rw [hsD_pc, if_pos hcp]
+      · -- Uncarried `[50..64]`
+        have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 50) := by rw [hsD_pc, if_pos hcp]
         have hbo_le : merkleByteOff j + 14 ≤ 2620 := by have := merkleByteOff_le j hj42; rwa [if_pos hcp] at this
         have hmo_le : merkleBitOff j + 13 ≤ 1375 := by have := merkleBitOff_le j hj42; rwa [if_pos hcp] at this
         obtain ⟨hem_lo, hem_hi, hem_mid⟩ := encodeSig_merkle_uncarried sig ⟨j, hj_lt⟩ hcp
-        -- `[56..58]` + JAL `store_le_bytes` (8 B)
+        -- `[50..52]` + JAL `store_le_bytes` (8 B)
         have hoblU1 : psSymMU1.res.obligs sD := by
           simp only [Result.obligs, psSymMU1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsD_9, BitVec.add_zero]
           apply accessValid_of_nat <;> (simp only [ADDR_NARR, N_CHAIN, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-        have hstU1 := symRun_reloc psSymMU1 psIndepMU1 (psSub 56 3 psBlkMU1 rfl (by decide)) sD hsD_pc' hoblU1
-        set u1 := psSymMU1.res.st.toState sD (psSymMU1.res.pc.eval sD + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 56)) - 0x1000#64)) with hu1
-        have hu1_pc : u1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 59) := by rw [hu1, SymState.toState_pc]; simp only [psSymMU1.res, E.eval]; decide
+        have hstU1 := symRun_reloc psSymMU1 psIndepMU1 (psSub 50 3 psBlkMU1 rfl (by decide)) sD hsD_pc' hoblU1
+        set u1 := psSymMU1.res.st.toState sD (psSymMU1.res.pc.eval sD + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 50)) - 0x1000#64)) with hu1
+        have hu1_pc : u1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 53) := by rw [hu1, SymState.toState_pc]; simp only [psSymMU1.res, E.eval]; decide
         have hregU1 : RegsPreserved [.x10, .x11, .x12] sD u1 := SymState.regsPreserved (by decide) sD _
         have hmemU1 : ∀ a, u1.getMem a = sD.getMem a := SymState.memEq_of_nil psMemNilMU1 sD _
-        have hfjU1 : fetch signImage u1 = some (.base (.JAL .x1 (-264#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 59 0xef9ff0ef#32 rfl u1 hu1_pc]; rfl
+        have hfjU1 : fetch signImage u1 = some (.base (.JAL .x1 (-240#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 53 0xf11ff0ef#32 rfl u1 hu1_pc]; rfl
         have hstJU1 := Steps.of_jal_ra hfjU1
-        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-264#21)) with hu2
+        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-240#21)) with hu2
         obtain ⟨u3, hstSU1, hu3_pc, hu3_b, hu3_bout, hu3_mout, hregSU1⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes u2 (by change u1.pc + _ = _; rw [hu1_pc]; decide)
             (BitVec.ofNat 64 (80 + merkleByteOff j)) (sigMerkleNode sig ⟨j, hj_lt⟩).1 8 (by decide) (by decide)
@@ -1161,7 +1161,7 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hu2, jal_getReg_ne _ _ _ (by decide), hu1, SymState.toState_getReg]; simp [psSymMU1.res, RegFile.get, E.eval, hsD_8])
             (by rw [hu2, jal_getReg_ne _ _ _ (by decide), hu1, SymState.toState_getReg]; simp [psSymMU1.res, RegFile.get, E.eval, Addr.eval, hsD_9, hmemD, hmn.1])
             (by rw [hu2, jal_getReg_ne _ _ _ (by decide), hu1, SymState.toState_getReg]; simp [psSymMU1.res, RegFile.get, E.eval])
-        have hu3_pc' : u3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 60) := by rw [hu3_pc, hu2, jal_getReg_x1, hu1_pc]; decide
+        have hu3_pc' : u3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 54) := by rw [hu3_pc, hu2, jal_getReg_x1, hu1_pc]; decide
         have hmem03 : MemEqOutside [(80, 2952)] sD u3 := fun a ha => by
           have h0 := ha (80, 2952) (by simp)
           rw [hu3_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
@@ -1170,13 +1170,13 @@ private theorem ps_merkle_loop (sig : Sig) :
           rw [hregSU1 .x8 (by decide), hu2, jal_getReg_ne _ _ _ (by decide), hregU1 .x8 (by decide), hsD_8]
         have hu3_9 : u3.getReg .x9 = ADDR_NARR + BitVec.ofNat 64 (32 * (N_CHAIN + j)) := by
           rw [hregSU1 .x9 (by decide), hu2, jal_getReg_ne _ _ _ (by decide), hregU1 .x9 (by decide), hsD_9]
-        -- `[60..63]` + JAL `store_le_bytes` (6 B)
+        -- `[54..57]` + JAL `store_le_bytes` (6 B)
         have hoblU2 : psSymMU2.res.obligs u3 := by
           simp only [Result.obligs, psSymMU2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu3_9]
           apply accessValid_of_nat <;> (simp only [ADDR_NARR, N_CHAIN, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-        have hstU2 := symRun_reloc psSymMU2 psIndepMU2 (psSub 60 4 psBlkMU2 rfl (by decide)) u3 hu3_pc' hoblU2
-        set u4 := psSymMU2.res.st.toState u3 (psSymMU2.res.pc.eval u3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 60)) - 0x1000#64)) with hu4
-        have hu4_pc : u4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 64) := by rw [hu4, SymState.toState_pc]; simp only [psSymMU2.res, E.eval]; decide
+        have hstU2 := symRun_reloc psSymMU2 psIndepMU2 (psSub 54 4 psBlkMU2 rfl (by decide)) u3 hu3_pc' hoblU2
+        set u4 := psSymMU2.res.st.toState u3 (psSymMU2.res.pc.eval u3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 54)) - 0x1000#64)) with hu4
+        have hu4_pc : u4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 58) := by rw [hu4, SymState.toState_pc]; simp only [psSymMU2.res, E.eval]; decide
         have hregU2 : RegsPreserved [.x10, .x11, .x12, .x21] u3 u4 := SymState.regsPreserved (by decide) u3 _
         have hmemU2 : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil psMemNilMU2 u3 _
         have hu3_hi : u3.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * (N_CHAIN + j)) + 8#64) = (sigMerkleNode sig ⟨j, hj_lt⟩).2.1.zeroExtend 64 := by
@@ -1184,10 +1184,10 @@ private theorem ps_merkle_loop (sig : Sig) :
             apply BitVec.eq_of_toNat_eq; simp [ADDR_NARR, N_CHAIN, BitVec.toNat_add]; omega
           rw [ha, hmem03 _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; simp [ADDR_NARR, N_CHAIN, BitVec.toNat_add]; omega),
             hmemD, hmn.2.1]
-        have hfjU2 : fetch signImage u4 = some (.base (.JAL .x1 (-284#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 64 0xee5ff0ef#32 rfl u4 hu4_pc]; rfl
+        have hfjU2 : fetch signImage u4 = some (.base (.JAL .x1 (-260#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 58 0xefdff0ef#32 rfl u4 hu4_pc]; rfl
         have hstJU2 := Steps.of_jal_ra hfjU2
-        set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-284#21)) with hu5
+        set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-260#21)) with hu5
         obtain ⟨u6, hstSU2, hu6_pc, hu6_b, hu6_bout, hu6_mout, hregSU2⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes u5 (by change u4.pc + _ = _; rw [hu4_pc]; decide)
             (BitVec.ofNat 64 (80 + merkleByteOff j + 8)) ((sigMerkleNode sig ⟨j, hj_lt⟩).2.1.zeroExtend 64) 6 (by decide) (by decide)
@@ -1198,7 +1198,7 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hu5, jal_getReg_ne _ _ _ (by decide), hu4, SymState.toState_getReg]
                 simp [psSymMU2.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hu3_9, hu3_hi])
             (by rw [hu5, jal_getReg_ne _ _ _ (by decide), hu4, SymState.toState_getReg]; simp [psSymMU2.res, RegFile.get, E.eval])
-        have hu6_pc' : u6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 65) := by rw [hu6_pc, hu5, jal_getReg_x1, hu4_pc]; decide
+        have hu6_pc' : u6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 59) := by rw [hu6_pc, hu5, jal_getReg_x1, hu4_pc]; decide
         have hmem06 : MemEqOutside [(80, 2952)] sD u6 := fun a ha => by
           have h0 := ha (80, 2952) (by simp)
           rw [hu6_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
@@ -1209,17 +1209,17 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hu6_21 : u6.getReg .x21 = (sigMerkleNode sig ⟨j, hj_lt⟩).2.1.zeroExtend 64 := by
           rw [hregSU2 .x21 (by decide), hu5, jal_getReg_ne _ _ _ (by decide), hu4, SymState.toState_getReg]
           simp [psSymMU2.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hu3_9, hu3_hi]
-        -- `[65..66]` + JAL `bit_put`
-        have hstU3 := symRun_reloc psSymMU3 psIndepMU3 (psSub 65 2 psBlkMU3 rfl (by decide)) u6 hu6_pc'
+        -- `[59..60]` + JAL `bit_put`
+        have hstU3 := symRun_reloc psSymMU3 psIndepMU3 (psSub 59 2 psBlkMU3 rfl (by decide)) u6 hu6_pc'
           (by simp [Result.obligs, psSymMU3.res, Oblig.all])
-        set u7 := psSymMU3.res.st.toState u6 (psSymMU3.res.pc.eval u6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 65)) - 0x1000#64)) with hu7
-        have hu7_pc : u7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 67) := by rw [hu7, SymState.toState_pc]; simp only [psSymMU3.res, E.eval]; decide
+        set u7 := psSymMU3.res.st.toState u6 (psSymMU3.res.pc.eval u6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 59)) - 0x1000#64)) with hu7
+        have hu7_pc : u7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 61) := by rw [hu7, SymState.toState_pc]; simp only [psSymMU3.res, E.eval]; decide
         have hregU3 : RegsPreserved [.x10, .x11] u6 u7 := SymState.regsPreserved (by decide) u6 _
         have hmemU3 : ∀ a, u7.getMem a = u6.getMem a := SymState.memEq_of_nil psMemNilMU3 u6 _
-        have hfjU3 : fetch signImage u7 = some (.base (.JAL .x1 (-384#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 67 0xe81ff0ef#32 rfl u7 hu7_pc]; rfl
+        have hfjU3 : fetch signImage u7 = some (.base (.JAL .x1 (-360#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 61 0xe99ff0ef#32 rfl u7 hu7_pc]; rfl
         have hstJU3 := Steps.of_jal_ra hfjU3
-        set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-384#21)) with hu8
+        set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-360#21)) with hu8
         have hmidU8 : MidBufHolds u8 ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (merkleBitOff j)) := fun k hk => by
           have h1 : u8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = u6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
             unfold MachineState.getByte; rw [hu8, jal_getMem, hmemU3]
@@ -1237,11 +1237,11 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hu8, jal_getReg_ne _ _ _ (by decide), hu7, SymState.toState_getReg]
                 simp only [psSymMU3.res, RegFile.get, E.eval, BinOp.eval, hu6_21, show (48#64 : Word).toNat % 64 = 48 from rfl]
                 exact hem_mid)
-        have hu9_pc' : u9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 68) := by rw [hu9_pc, hu8, jal_getReg_x1, hu7_pc]; decide
-        -- `[68..70]` advance + jump to `[96]`
-        have hstU4 := symRun_reloc psSymMU4 psIndepMU4 (psSub 68 3 psBlkMU4 rfl (by decide)) u9 hu9_pc'
+        have hu9_pc' : u9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 62) := by rw [hu9_pc, hu8, jal_getReg_x1, hu7_pc]; decide
+        -- `[62..64]` advance + jump to `[90]`
+        have hstU4 := symRun_reloc psSymMU4 psIndepMU4 (psSub 62 3 psBlkMU4 rfl (by decide)) u9 hu9_pc'
           (by simp [Result.obligs, psSymMU4.res, Oblig.all])
-        set u10 := psSymMU4.res.st.toState u9 (psSymMU4.res.pc.eval u9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 68)) - 0x1000#64)) with hu10
+        set u10 := psSymMU4.res.st.toState u9 (psSymMU4.res.pc.eval u9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 62)) - 0x1000#64)) with hu10
         have hregU4 : RegsPreserved [.x8, .x20] u9 u10 := SymState.regsPreserved (by decide) u9 _
         have hmemU4 : ∀ a, u10.getMem a = u9.getMem a := SymState.memEq_of_nil psMemNilMU4 u9 _
         have hreg09 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x21, .x28, .x29] sD u9 := fun r hr => by
@@ -1307,8 +1307,8 @@ private theorem ps_merkle_loop (sig : Sig) :
           have h1 := ha (ADDR_MIDBUF.toNat, ADDR_MIDBUF.toNat + 192) (by simp)
           rw [hmemU4, hu9_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; exact h1),
             hu8, jal_getMem, hmemU3, hmem06 a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; exact h0)]
-      · -- Carried `[71..95]`
-        have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 71) := by rw [hsD_pc, if_neg hcp]
+      · -- Carried `[65..89]`
+        have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 65) := by rw [hsD_pc, if_neg hcp]
         have hP_rng : 11 ≤ merkleCarryP j ∧ merkleCarryP j ≤ 14 := by
           unfold merkleCarryP at hcp ⊢; split_ifs at hcp ⊢ <;> omega
         have hbo_le : merkleByteOff j + 12 ≤ 2620 := by have := merkleByteOff_le j hj42; rwa [if_neg hcp] at this
@@ -1323,13 +1323,13 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hPmod : (BitVec.ofNat 64 P).toNat % 64 = P := by rw [bv_ofNat_toNat_of_lt (by omega)]; omega
         have h64Pmod : (64#64 - BitVec.ofNat 64 P).toNat % 64 = 64 - P := by
           rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega)]; simp only [BitVec.toNat_ofNat]; omega
-        -- `[71..82]` + JAL `store_le_bytes` (8 B)
+        -- `[65..76]` + JAL `store_le_bytes` (8 B)
         have hoblC1 : psSymMC1.res.obligs sD := by
           simp only [Result.obligs, psSymMC1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsD_9, hsD_2, BitVec.add_zero]
           refine ⟨?_, ?_, ?_⟩ <;> (apply accessValid_of_nat <;> (simp only [ADDR_NARR, N_CHAIN, PS_SP_FRAME, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; try omega))
-        have hstC1 := symRun_reloc psSymMC1 psIndepMC1 (psSub 71 12 psBlkMC1 rfl (by decide)) sD hsD_pc' hoblC1
-        set c1 := psSymMC1.res.st.toState sD (psSymMC1.res.pc.eval sD + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 71)) - 0x1000#64)) with hc1
-        have hc1_pc : c1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 83) := by rw [hc1, SymState.toState_pc]; simp only [psSymMC1.res, E.eval]; decide
+        have hstC1 := symRun_reloc psSymMC1 psIndepMC1 (psSub 65 12 psBlkMC1 rfl (by decide)) sD hsD_pc' hoblC1
+        set c1 := psSymMC1.res.st.toState sD (psSymMC1.res.pc.eval sD + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 65)) - 0x1000#64)) with hc1
+        have hc1_pc : c1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 77) := by rw [hc1, SymState.toState_pc]; simp only [psSymMC1.res, E.eval]; decide
         have hregC1 : RegsPreserved [.x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31] sD c1 := SymState.regsPreserved (by decide) sD _
         have hmemC1 : MemEqOutside [(PS_SP_FRAME.toNat + 56, DATA_BASE.toNat)] sD c1 := by
           rw [hc1]; apply SymState.memEqOutside sD _
@@ -1345,10 +1345,10 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hc1_v1 : c1.getMem (PS_SP_FRAME + 56#64) = v1 := by
           rw [hc1, SymState.toState_getMem]
           simp only [psSymMC1.res, memEval, Addr.eval, E.eval, BinOp.eval, hsD_2, hsD_9, hsD_21, ↓reduceIte, hsD_hi, hPmod]; rfl
-        have hfjC1 : fetch signImage c1 = some (.base (.JAL .x1 (-360#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 83 0xe99ff0ef#32 rfl c1 hc1_pc]; rfl
+        have hfjC1 : fetch signImage c1 = some (.base (.JAL .x1 (-336#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 77 0xeb1ff0ef#32 rfl c1 hc1_pc]; rfl
         have hstJC1 := Steps.of_jal_ra hfjC1
-        set c2 := (c1.setReg .x1 (c1.pc + 4#64)).setPC (c1.pc + signExtend21 (-360#21)) with hc2
+        set c2 := (c1.setReg .x1 (c1.pc + 4#64)).setPC (c1.pc + signExtend21 (-336#21)) with hc2
         obtain ⟨c3, hstSC1, hc3_pc, hc3_b, hc3_bout, hc3_mout, hregSC1⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes c2 (by change c1.pc + _ = _; rw [hc1_pc]; decide)
             (BitVec.ofNat 64 (80 + merkleByteOff j)) v0 8 (by decide) (by decide)
@@ -1357,7 +1357,7 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hc2, jal_getReg_ne _ _ _ (by decide), hc1, SymState.toState_getReg]
                 simp only [psSymMC1.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hsD_9, hsD_21, BitVec.add_zero, hsD_hi, hmemD, hmn.1, hPmod, h64Pmod]; rfl)
             (by rw [hc2, jal_getReg_ne _ _ _ (by decide), hc1, SymState.toState_getReg]; simp [psSymMC1.res, RegFile.get, E.eval])
-        have hc3_pc' : c3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 84) := by rw [hc3_pc, hc2, jal_getReg_x1, hc1_pc]; decide
+        have hc3_pc' : c3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 78) := by rw [hc3_pc, hc2, jal_getReg_x1, hc1_pc]; decide
         have hmem03 : MemEqOutside [(80, 2952), (PS_SP_FRAME.toNat + 56, DATA_BASE.toNat)] sD c3 := fun a ha => by
           have h0 := ha (80, 2952) (by simp); have h1 := ha (PS_SP_FRAME.toNat + 56, DATA_BASE.toNat) (by simp)
           rw [hc3_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
@@ -1369,18 +1369,18 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hc3_v1 : c3.getMem (PS_SP_FRAME + 56#64) = v1 := by
           rw [hc3_mout _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; rw [bv_ofNat_toNat_of_lt (by omega)]; simp [PS_SP_FRAME]; omega),
             hc2, jal_getMem, hc1_v1]
-        -- `[84..86]` + JAL `store_le_bytes` (4 B)
+        -- `[78..80]` + JAL `store_le_bytes` (4 B)
         have hoblC2 : psSymMC2.res.obligs c3 := by
           simp only [Result.obligs, psSymMC2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hc3_2]; decide
-        have hstC2 := symRun_reloc psSymMC2 psIndepMC2 (psSub 84 3 psBlkMC2 rfl (by decide)) c3 hc3_pc' hoblC2
-        set c4 := psSymMC2.res.st.toState c3 (psSymMC2.res.pc.eval c3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 84)) - 0x1000#64)) with hc4
-        have hc4_pc : c4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 87) := by rw [hc4, SymState.toState_pc]; simp only [psSymMC2.res, E.eval]; decide
+        have hstC2 := symRun_reloc psSymMC2 psIndepMC2 (psSub 78 3 psBlkMC2 rfl (by decide)) c3 hc3_pc' hoblC2
+        set c4 := psSymMC2.res.st.toState c3 (psSymMC2.res.pc.eval c3 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 78)) - 0x1000#64)) with hc4
+        have hc4_pc : c4.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 81) := by rw [hc4, SymState.toState_pc]; simp only [psSymMC2.res, E.eval]; decide
         have hregC2 : RegsPreserved [.x10, .x11, .x12] c3 c4 := SymState.regsPreserved (by decide) c3 _
         have hmemC2 : ∀ a, c4.getMem a = c3.getMem a := SymState.memEq_of_nil psMemNilMC2 c3 _
-        have hfjC2 : fetch signImage c4 = some (.base (.JAL .x1 (-376#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 87 0xe89ff0ef#32 rfl c4 hc4_pc]; rfl
+        have hfjC2 : fetch signImage c4 = some (.base (.JAL .x1 (-352#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 81 0xea1ff0ef#32 rfl c4 hc4_pc]; rfl
         have hstJC2 := Steps.of_jal_ra hfjC2
-        set c5 := (c4.setReg .x1 (c4.pc + 4#64)).setPC (c4.pc + signExtend21 (-376#21)) with hc5
+        set c5 := (c4.setReg .x1 (c4.pc + 4#64)).setPC (c4.pc + signExtend21 (-352#21)) with hc5
         obtain ⟨c6, hstSC2, hc6_pc, hc6_b, hc6_bout, hc6_mout, hregSC2⟩ :=
           storeLeBytes_spec codeAt_SG_store_le_bytes c5 (by change c4.pc + _ = _; rw [hc4_pc]; decide)
             (BitVec.ofNat 64 (80 + merkleByteOff j + 8)) v1 4 (by decide) (by decide)
@@ -1391,7 +1391,7 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hc5, jal_getReg_ne _ _ _ (by decide), hc4, SymState.toState_getReg]
                 simp [psSymMC2.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hc3_2, hc3_v1])
             (by rw [hc5, jal_getReg_ne _ _ _ (by decide), hc4, SymState.toState_getReg]; simp [psSymMC2.res, RegFile.get, E.eval])
-        have hc6_pc' : c6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 88) := by rw [hc6_pc, hc5, jal_getReg_x1, hc4_pc]; decide
+        have hc6_pc' : c6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 82) := by rw [hc6_pc, hc5, jal_getReg_x1, hc4_pc]; decide
         have hmem06 : MemEqOutside [(80, 2952), (PS_SP_FRAME.toNat + 56, DATA_BASE.toNat)] sD c6 := fun a ha => by
           have h0 := ha (80, 2952) (by simp)
           rw [hc6_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
@@ -1404,18 +1404,18 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hc6_v1 : c6.getMem (PS_SP_FRAME + 56#64) = v1 := by
           rw [hc6_mout _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; rw [bv_ofNat_toNat_of_lt (by omega)]; simp [PS_SP_FRAME]; omega),
             hc5, jal_getMem, hmemC2, hc3_v1]
-        -- `[88..90]` + JAL `bit_put`
+        -- `[82..84]` + JAL `bit_put`
         have hoblC3 : psSymMC3.res.obligs c6 := by
           simp only [Result.obligs, psSymMC3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hc6_2]; decide
-        have hstC3 := symRun_reloc psSymMC3 psIndepMC3 (psSub 88 3 psBlkMC3 rfl (by decide)) c6 hc6_pc' hoblC3
-        set c7 := psSymMC3.res.st.toState c6 (psSymMC3.res.pc.eval c6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 88)) - 0x1000#64)) with hc7
-        have hc7_pc : c7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 91) := by rw [hc7, SymState.toState_pc]; simp only [psSymMC3.res, E.eval]; decide
+        have hstC3 := symRun_reloc psSymMC3 psIndepMC3 (psSub 82 3 psBlkMC3 rfl (by decide)) c6 hc6_pc' hoblC3
+        set c7 := psSymMC3.res.st.toState c6 (psSymMC3.res.pc.eval c6 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 82)) - 0x1000#64)) with hc7
+        have hc7_pc : c7.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 85) := by rw [hc7, SymState.toState_pc]; simp only [psSymMC3.res, E.eval]; decide
         have hregC3 : RegsPreserved [.x10, .x11] c6 c7 := SymState.regsPreserved (by decide) c6 _
         have hmemC3 : ∀ a, c7.getMem a = c6.getMem a := SymState.memEq_of_nil psMemNilMC3 c6 _
-        have hfjC3 : fetch signImage c7 = some (.base (.JAL .x1 (-480#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_pack_sig 91 0xe21ff0ef#32 rfl c7 hc7_pc]; rfl
+        have hfjC3 : fetch signImage c7 = some (.base (.JAL .x1 (-456#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_pack_sig 85 0xe39ff0ef#32 rfl c7 hc7_pc]; rfl
         have hstJC3 := Steps.of_jal_ra hfjC3
-        set c8 := (c7.setReg .x1 (c7.pc + 4#64)).setPC (c7.pc + signExtend21 (-480#21)) with hc8
+        set c8 := (c7.setReg .x1 (c7.pc + 4#64)).setPC (c7.pc + signExtend21 (-456#21)) with hc8
         have hmidC8 : MidBufHolds c8 ((sigAllMid sig).zeroExtend 1536 &&& maskLow1536 (merkleBitOff j)) := fun k hk => by
           have h1 : c8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = c6.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
             unfold MachineState.getByte; rw [hc8, jal_getMem, hmemC3]
@@ -1433,11 +1433,11 @@ private theorem ps_merkle_loop (sig : Sig) :
             (by rw [hc8, jal_getReg_ne _ _ _ (by decide), hc7, SymState.toState_getReg]; simp [psSymMC3.res, RegFile.get, E.eval, hc6_20])
             (by rw [hc8, jal_getReg_ne _ _ _ (by decide), hc7, SymState.toState_getReg]
                 simp [psSymMC3.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hc6_2, hc6_v1, show (32#64 : Word).toNat % 64 = 32 from rfl])
-        have hc9_pc' : c9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 92) := by rw [hc9_pc, hc8, jal_getReg_x1, hc7_pc]; decide
-        -- `[92..95]` advance
-        have hstC4 := symRun_reloc psSymMC4 psIndepMC4 (psSub 92 4 psBlkMC4 rfl (by decide)) c9 hc9_pc'
+        have hc9_pc' : c9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 86) := by rw [hc9_pc, hc8, jal_getReg_x1, hc7_pc]; decide
+        -- `[86..89]` advance
+        have hstC4 := symRun_reloc psSymMC4 psIndepMC4 (psSub 86 4 psBlkMC4 rfl (by decide)) c9 hc9_pc'
           (by simp [Result.obligs, psSymMC4.res, Oblig.all])
-        set c10 := psSymMC4.res.st.toState c9 (psSymMC4.res.pc.eval c9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 92)) - 0x1000#64)) with hc10
+        set c10 := psSymMC4.res.st.toState c9 (psSymMC4.res.pc.eval c9 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 86)) - 0x1000#64)) with hc10
         have hregC4 : RegsPreserved [.x5, .x8, .x20] c9 c10 := SymState.regsPreserved (by decide) c9 _
         have hmemC4 : ∀ a, c10.getMem a = c9.getMem a := SymState.memEq_of_nil psMemNilMC4 c9 _
         have hreg09 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31] sD c9 := fun r hr => by
@@ -1505,11 +1505,11 @@ private theorem ps_merkle_loop (sig : Sig) :
           have h2 := ha (PS_SP_FRAME.toNat + 56, DATA_BASE.toNat) (by simp)
           rw [hmemC4, hc9_mout a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; exact h1),
             hc8, jal_getMem, hmemC3, hmem06 a (fun rng hrng => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> [exact h0; exact h2])]
-    -- `ps_m_next` `[96..98]`
+    -- `ps_m_next` `[90..92]`
     obtain ⟨stB, sB, hstB_le, hstB, hsB_pc, hsB_8, hsB_20, hsB_mid, hsB_bytes, hregB, hmemB⟩ := hbody
-    have hstN := symRun_reloc psSymMNext psIndepMNext (psSub 96 3 psBlkMNext rfl (by decide)) sB hsB_pc
+    have hstN := symRun_reloc psSymMNext psIndepMNext (psSub 90 3 psBlkMNext rfl (by decide)) sB hsB_pc
       (by simp [Result.obligs, psSymMNext.res, Oblig.all])
-    set sN := psSymMNext.res.st.toState sB (psSymMNext.res.pc.eval sB + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 96)) - 0x1000#64)) with hsN
+    set sN := psSymMNext.res.st.toState sB (psSymMNext.res.pc.eval sB + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 90)) - 0x1000#64)) with hsN
     have hregN : RegsPreserved [.x9, .x18] sB sN := SymState.regsPreserved (by decide) sB _
     have hmemN : ∀ a, sN.getMem a = sB.getMem a := SymState.memEq_of_nil psMemNilMNext sB _
     have hsB_9 : sB.getReg .x9 = ADDR_NARR + BitVec.ofNat 64 (32 * (N_CHAIN + j)) := by rw [hregB .x9 (by decide), hsD_9]
@@ -1534,7 +1534,7 @@ private theorem ps_merkle_loop (sig : Sig) :
       Steps.of_eq ((hstD.trans hstB).trans hstN) (by simp [psSymMNext.res]) (by simp [psSymMNext.res])
     cases m with
     | zero =>
-      have hsN_pc : sN.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 99) := by
+      have hsN_pc : sN.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 93) := by
         rw [hsN, SymState.toState_pc]; simp only [psSymMNext.res, E.eval, BinOp.eval, CmpOp.eval,
           hsB_18, hsB_19, hcmp, show ¬ (j + 1 < N_MERKLE) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
       have hjEq : j + 1 = 42 := by unfold N_MERKLE at hj; omega
@@ -1544,7 +1544,7 @@ private theorem ps_merkle_loop (sig : Sig) :
       rw [hmo] at hsN_bytes
       refine ⟨stD + stB + 3, sN, by omega, hst0N, hsN_pc, hsN_mid, hsN_bytes, hreg0N, hmem0N⟩
     | succ m' =>
-      have hsN_pc : sN.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 39) := by
+      have hsN_pc : sN.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 33) := by
         rw [hsN, SymState.toState_pc]; simp only [psSymMNext.res, E.eval, BinOp.eval, CmpOp.eval,
           hsB_18, hsB_19, hcmp, show j + 1 < N_MERKLE by omega, decide_true, ↓reduceIte]; decide
       have hsigN : SigInMem sN sig := SigInMem.of_memEqOutside hsig hmem0N (fun rng hrng => by
@@ -1561,37 +1561,31 @@ private theorem ps_merkle_loop (sig : Sig) :
       refine ⟨stD + stB + 3 + stT, t, by omega, hst0N.trans hstT, htpc, htmid, htbytes,
         hreg0N.trans hregT (fun _ h => h) (fun _ h => h), hmem0N.trans hmemT⟩
 
-/-! ### Phase 1 Combined Specification (`SG_CODE_pack_sig[0..98]`) -/
+/-! ### Phase 1 Combined Specification (`SG_CODE_pack_sig[0..92]`) -/
 
 def psPhase1Clob : List Reg :=
   [.x1, .x2, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x18, .x19, .x20, .x21, .x28, .x29, .x30, .x31]
 
-/-- Combined specification for `SG_CODE_pack_sig[0..98]` (prologue, zero `MIDBUF`, chain & Merkle loops). -/
+/-- Combined specification for `SG_CODE_pack_sig[0..92]` (prologue, zero `MIDBUF`, chain & Merkle loops). -/
 theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     (hsp : s.getReg .x2 = DATA_BASE) (hsig : SigInMem s sig) :
     ∃ st t,
       st ≤ 23000 ∧
       Steps signImage s st st t ∧
-      t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 99) ∧
+      t.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 93) ∧
       t.getReg .x2 = PS_SP_FRAME ∧
       t.getMem PS_SP_FRAME = s.getReg .x1 ∧
-      t.getMem (PS_SP_FRAME + 8#64) = s.getReg .x8 ∧
-      t.getMem (PS_SP_FRAME + 16#64) = s.getReg .x9 ∧
-      t.getMem (PS_SP_FRAME + 24#64) = s.getReg .x18 ∧
-      t.getMem (PS_SP_FRAME + 32#64) = s.getReg .x19 ∧
-      t.getMem (PS_SP_FRAME + 40#64) = s.getReg .x20 ∧
-      t.getMem (PS_SP_FRAME + 48#64) = s.getReg .x21 ∧
       SigInMem t sig ∧
       MidBufHolds t ((sigAllMid sig).zeroExtend 1536) ∧
       (∀ k < 2620, t.getByte (BitVec.ofNat 64 (80 + k)) = (encodeSig sig).extractLsb' (8 * k) 8) ∧
       RegsPreserved psPhase1Clob s t ∧
       MemEqOutside [(80, 2952), (ADDR_MIDBUF.toNat, ADDR_MIDBUF.toNat + 192), (PS_SP_FRAME.toNat, DATA_BASE.toNat)] s t := by
-  -- Prologue `[0..11]`
+  -- Prologue `[0..5]`
   have hoblP : psSymProl.res.obligs s := by
     simp only [Result.obligs, psSymProl.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp]; decide
-  have hstP := symRun_reloc psSymProl psIndepProl (psSub 0 12 psBlkProl rfl (by decide)) s hpc hoblP
+  have hstP := symRun_reloc psSymProl psIndepProl (psSub 0 6 psBlkProl rfl (by decide)) s hpc hoblP
   set s1 := psSymProl.res.st.toState s (psSymProl.res.pc.eval s + (SG_PS_BASE - 0x1000#64)) with hs1
-  have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 12) := by
+  have hs1_pc : s1.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 6) := by
     rw [hs1, SymState.toState_pc]; simp only [psSymProl.res, E.eval]; decide
   have hregP : RegsPreserved [.x2, .x5, .x6] s s1 := SymState.regsPreserved (by decide) s _
   have hmemP : MemEqOutside [(PS_SP_FRAME.toNat, DATA_BASE.toNat)] s s1 := by
@@ -1599,34 +1593,22 @@ theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     intro kv hkv a ha
     have h0 := ha (PS_SP_FRAME.toNat, DATA_BASE.toNat) (by simp)
     simp only [psSymProl.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (intro heq; simp only [Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE] at heq; subst heq; revert h0; decide)
+    rcases hkv with rfl
+    intro heq; simp only [Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE] at heq; subst heq; revert h0; decide
   have hs1_2 : s1.getReg .x2 = PS_SP_FRAME := by
     rw [hs1, SymState.toState_getReg]; simp [psSymProl.res, RegFile.get, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
   have hs1_sp0 : s1.getMem PS_SP_FRAME = s.getReg .x1 := by
     rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp8 : s1.getMem (PS_SP_FRAME + 8#64) = s.getReg .x8 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp16 : s1.getMem (PS_SP_FRAME + 16#64) = s.getReg .x9 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp24 : s1.getMem (PS_SP_FRAME + 24#64) = s.getReg .x18 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp32 : s1.getMem (PS_SP_FRAME + 32#64) = s.getReg .x19 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp40 : s1.getMem (PS_SP_FRAME + 40#64) = s.getReg .x20 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  have hs1_sp48 : s1.getMem (PS_SP_FRAME + 48#64) = s.getReg .x21 := by
-    rw [hs1, SymState.toState_getMem]; simp [psSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, PS_SP_FRAME]
-  -- `ps_mid_zero` `[12..14]`
+  -- `ps_mid_zero` `[6..8]`
   obtain ⟨s2, hstMZ, hs2_pc, hs2_mz, hregMZ, hmemMZ⟩ :=
     ps_mid_zero_loop 24 0 (by decide) (by decide) s1 hs1_pc
       (by rw [hs1, SymState.toState_getReg]; simp [psSymProl.res, RegFile.get, E.eval, BinOp.eval, ADDR_MIDBUF])
       (by rw [hs1, SymState.toState_getReg]; simp [psSymProl.res, RegFile.get, E.eval, BinOp.eval, ADDR_MIDBUF])
-  -- Chain init `[15..19]`
-  have hstCI := symRun_reloc psSymCInit psIndepCInit (psSub 15 5 psBlkCInit rfl (by decide)) s2 hs2_pc
+  -- Chain init `[9..13]`
+  have hstCI := symRun_reloc psSymCInit psIndepCInit (psSub 9 5 psBlkCInit rfl (by decide)) s2 hs2_pc
     (by simp [Result.obligs, psSymCInit.res, Oblig.all])
-  set s3 := psSymCInit.res.st.toState s2 (psSymCInit.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 15)) - 0x1000#64)) with hs3
-  have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 20) := by rw [hs3, SymState.toState_pc]; simp only [psSymCInit.res, E.eval]; decide
+  set s3 := psSymCInit.res.st.toState s2 (psSymCInit.res.pc.eval s2 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 9)) - 0x1000#64)) with hs3
+  have hs3_pc : s3.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 14) := by rw [hs3, SymState.toState_pc]; simp only [psSymCInit.res, E.eval]; decide
   have hregCI : RegsPreserved [.x8, .x9, .x18, .x19, .x20] s2 s3 := SymState.regsPreserved (by decide) s2 _
   have hmemCI : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil psMemNilCInit s2 _
   have hsig3 : SigInMem s3 sig :=
@@ -1642,7 +1624,7 @@ theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       apply BitVec.eq_of_toNat_eq; simp only [ADDR_MIDBUF, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     rw [← haddr, hgt, hmemCI, hs2_mz (k / 8) (Nat.zero_le _) (by omega)]
     apply BitVec.eq_of_getLsbD_eq; intro b hb; rw [extractByte_getLsbD]; simp
-  -- Chain loop `[20..36]`
+  -- Chain loop `[14..30]`
   obtain ⟨s4, hstCL, hs4_pc, hs4_8, hs4_9, hs4_20, hs4_mid, hs4_bytes, hregCL, hmemCL⟩ :=
     ps_chain_loop sig N_CHAIN 0 (by decide) (by decide) s3 hs3_pc hsig3 hmid3 (fun k hk => absurd hk (by omega))
       (by rw [hs3, SymState.toState_getReg]; simp [psSymCInit.res, RegFile.get, E.eval])
@@ -1650,11 +1632,11 @@ theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       (by rw [hs3, SymState.toState_getReg]; simp [psSymCInit.res, RegFile.get, E.eval])
       (by rw [hs3, SymState.toState_getReg]; simp [psSymCInit.res, RegFile.get, E.eval, N_CHAIN])
       (by rw [hs3, SymState.toState_getReg]; simp [psSymCInit.res, RegFile.get, E.eval])
-  -- Merkle init `[37..38]`
-  have hstMI := symRun_reloc psSymMInit psIndepMInit (psSub 37 2 psBlkMInit rfl (by decide)) s4 hs4_pc
+  -- Merkle init `[31..32]`
+  have hstMI := symRun_reloc psSymMInit psIndepMInit (psSub 31 2 psBlkMInit rfl (by decide)) s4 hs4_pc
     (by simp [Result.obligs, psSymMInit.res, Oblig.all])
-  set s5 := psSymMInit.res.st.toState s4 (psSymMInit.res.pc.eval s4 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 37)) - 0x1000#64)) with hs5
-  have hs5_pc : s5.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 39) := by rw [hs5, SymState.toState_pc]; simp only [psSymMInit.res, E.eval]; decide
+  set s5 := psSymMInit.res.st.toState s4 (psSymMInit.res.pc.eval s4 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 31)) - 0x1000#64)) with hs5
+  have hs5_pc : s5.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 33) := by rw [hs5, SymState.toState_pc]; simp only [psSymMInit.res, E.eval]; decide
   have hregMI : RegsPreserved [.x18, .x19] s4 s5 := SymState.regsPreserved (by decide) s4 _
   have hmemMI : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil psMemNilMInit s4 _
   have hs5_2 : s5.getReg .x2 = PS_SP_FRAME := by
@@ -1663,7 +1645,7 @@ theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     SigInMem.of_memEqOutside (ranges := [])
       (SigInMem.of_memEqOutside hsig3 hmemCL (fun rng hrng => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> decide))
       (fun a _ => hmemMI a) (fun _ h => by cases h)
-  -- Merkle loop `[39..98]`
+  -- Merkle loop `[33..92]`
   obtain ⟨stML, t, hstML_le, hstML, htpc, htmid, htbytes, hregML, hmemML⟩ :=
     ps_merkle_loop sig N_MERKLE 0 (by decide) (by decide) s5 hs5_pc hs5_2 hsig5
       (fun k hk => by have h1 : s5.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = s4.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by unfold MachineState.getByte; rw [hmemMI]
@@ -1708,12 +1690,6 @@ theorem ps_phase1_nodes (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     ((((hstP.trans hstMZ).trans hstCI).trans hstCL).trans hstMI).trans hstML,
     htpc, by rw [hregML .x2 (by decide), hs5_2],
     by have h0 := hmem1t_sp 0 (by decide); simp only [BitVec.add_zero] at h0; rw [h0, hs1_sp0],
-    by rw [hmem1t_sp 8 (by decide), hs1_sp8],
-    by rw [hmem1t_sp 16 (by decide), hs1_sp16],
-    by rw [hmem1t_sp 24 (by decide), hs1_sp24],
-    by rw [hmem1t_sp 32 (by decide), hs1_sp32],
-    by rw [hmem1t_sp 40 (by decide), hs1_sp40],
-    by rw [hmem1t_sp 48 (by decide), hs1_sp48],
     SigInMem.of_memEqOutside hsig hmemAll (fun rng hrng => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl | rfl <;> decide),
     htmid, htbytes, ?_, hmemAll⟩
   intro r hr

@@ -2567,7 +2567,7 @@ theorem bgsVerify_spec (d : HMsgDecoded) (sig : Sig) (s : MachineState)
         RegsPreserved bgsVerifyClob s t ∧
         MemEqOutside bgsVerifyMemRanges s t ∧
         c.steps ≤ 26000 ∧
-        c.cycles ≤ 100000 ∧
+        c.cycles ≤ 98500 ∧
         c.blocks = 528 ∧ c.calls = 528) := by
   -- Prologue `[0..13]` (`bvSymProlSave`) + `[14..20]` (`bvSymProlInit`)
   have hoblPS : bvSymProlSave.res.obligs s := by
@@ -2637,7 +2637,7 @@ theorem bgsVerify_spec (d : HMsgDecoded) (sig : Sig) (s : MachineState)
       RegsPreserved bgsVerifyClob s t ∧
       MemEqOutside bgsVerifyMemRanges s t ∧
       c.steps ≤ 26000 ∧
-      c.cycles ≤ 100000 ∧
+      c.cycles ≤ 98500 ∧
       c.blocks = 528 ∧ c.calls = 528)
     (ideal₂ := fun leaf0 =>
       qQuery (reqBgsTopMerge5 (d.uInit.val / 2) (BitVec.ofNat 64 d.pos.val)

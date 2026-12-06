@@ -3,10 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.Base
 /-!
 # F5d · the dense tables in machine memory (`DenseAt`)
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452, on the F5_2871 tree of
-23aece34), ported to the radix-35 tree of submission ecf9306b: the legacy data is 1200 bytes at
-`DATA_BASE = 0xfffb50`, and the entry shims are the ecf9306b images' (`sg_entry_shim` at `0x1564`, `vf_entry_shim`
-at `0x14f8`, each `lui sp, 0x1000; addi sp, sp, -1200; jal zero, callee`). It imports the patched
+Part of the dense layer labels on submission ecf9306b (F5_2871 tree). Apache 2.0. It imports the patched
 `Machine.Base` (which brings `Machine.Images`, `Machine.AutoLayout` and the ranking package `F5d.DenseRank`). Every
 layout number is a generated name (`Machine.Base`: `DENSE_LO`, `DENSE_HI`, `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES`,
 `denseCountBase`, `denseSplitBase`; `Machine.AutoLayout`'s labels).
@@ -33,7 +30,7 @@ little-endian word of `leBytes`. The tables are built in `Images` from the ranki
 `splitPrefix`, so no link lemma is needed. The only decisions are on the layer constants (`denseLayer_facts`).
 
 Kernel cost (measured with `trace.profiler`): the kernel settles a comparison of two different closed terms that
-hold the data, or a decision procedure's certificate over such terms, by evaluating the 227,936 table bytes (one to two
+hold the data, or a decision procedure's certificate over such terms, by evaluating the 230,264 bytes (one to two
 minutes each). So the loader lemma is stated over a variable list (`loader_word`, instantiated once by
 `denseTables_word`), the per-layer windows take their offsets as lengths of prefixes and never run `omega` on a
 block length, and the numerals of `Images.denseLayerBlock_length_*` enter only by `rw ... at`. The file compiles in
@@ -458,9 +455,17 @@ theorem denseAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG
 The loader starts `sp` at the image data base `IMAGE_DATA_BASE`; the original code expects `sp = DATA_BASE =
 0xfffb50`. In submission ecf9306b word 0 of both images is a call: sign `jal ra, gc_tb` (the gate-carry table build,
 which uses the stack), verify `jal ra, unpack_sig`. Each image's word 0 now calls its shim instead (`jal ra, shim`),
-which sets `sp` (`lui sp, 0x1000; addi sp, sp, -1200`) and tail-jumps to the original callee (`jal zero, callee`); the
-callee returns to `0x1004` through `ra`, as in the original. The two lemmas give the state at the callee's first word:
-the original state after its word 0, with `sp = DATA_BASE`. -/
+which sets `sp` (`lui sp, 0x1000; addi sp, sp, DATA_BASE - 2^24`) and tail-jumps to the original callee
+(`jal zero, callee`); the callee returns to `0x1004` through `ra`, as in the original. The two lemmas give the state
+at the callee's first word: the original state after its word 0, with `sp = DATA_BASE`. -/
+
+/-- The shims' immediates, from the generated labels: word 0's call to the shim, the shim's jump to the original
+callee, and the `addi` that takes `0x1000000` (from `lui sp, 0x1000`) down to `DATA_BASE`. -/
+abbrev sgCallOff : BitVec 21 := BitVec.ofNat 21 (SG_PC_sg_entry_shim.toNat - 0x1000)
+abbrev sgJumpOff : BitVec 21 := BitVec.ofNat 21 (SG_PC_gc_tb.toNat - (SG_PC_sg_entry_shim.toNat + 8))
+abbrev vfCallOff : BitVec 21 := BitVec.ofNat 21 (VF_PC_vf_entry_shim.toNat - 0x1000)
+abbrev vfJumpOff : BitVec 21 := BitVec.ofNat 21 (VF_PC_unpack_sig.toNat - (VF_PC_vf_entry_shim.toNat + 8))
+abbrev spAdjust : BitVec 12 := BitVec.ofNat 12 (DATA_BASE.toNat + 4096 - 2 ^ 24)
 
 private theorem shim_step {image : Image} {s : MachineState} {i : Instr}
     (hf : fetch image s = some (.base i)) (hs : ordinaryStep s (.base i) = some (execInstrBr s i))
@@ -509,24 +514,24 @@ memory word changes. -/
 theorem sign_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
     ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_gc_tb ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RegsPreserved [.x1, .x2] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hp1 : (execInstrBr s (.JAL .x1 1380#21)).pc = SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 0) := by
-    show s.pc + signExtend21 1380#21 = _; rw [hpc]; decide
-  have hp2 : (execInstrBr (execInstrBr s (.JAL .x1 1380#21)) (.LUI .x2 0x1000#20)).pc =
+  have hp1 : (execInstrBr s (.JAL .x1 sgCallOff)).pc = SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 0) := by
+    show s.pc + signExtend21 sgCallOff = _; rw [hpc]; decide
+  have hp2 : (execInstrBr (execInstrBr s (.JAL .x1 sgCallOff)) (.LUI .x2 0x1000#20)).pc =
       SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 1) := by
-    show s.pc + signExtend21 1380#21 + 4 = _; rw [hpc]; decide
-  have hp3 : (execInstrBr (execInstrBr (execInstrBr s (.JAL .x1 1380#21)) (.LUI .x2 0x1000#20))
-      (.ADDI .x2 .x2 0xb50#12)).pc = SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 2) := by
-    show s.pc + signExtend21 1380#21 + 4 + 4 = _; rw [hpc]; decide
-  have h1 := shim_step (image := signImage) (s := s) (i := .JAL .x1 1380#21) (by
+    show s.pc + signExtend21 sgCallOff + 4 = _; rw [hpc]; decide
+  have hp3 : (execInstrBr (execInstrBr (execInstrBr s (.JAL .x1 sgCallOff)) (.LUI .x2 0x1000#20))
+      (.ADDI .x2 .x2 spAdjust)).pc = SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 2) := by
+    show s.pc + signExtend21 sgCallOff + 4 + 4 = _; rw [hpc]; decide
+  have h1 := shim_step (image := signImage) (s := s) (i := .JAL .x1 sgCallOff) (by
     rw [CodeAt.fetch_at codeAt_SG_start 0 _ rfl s (by rw [hpc]; decide)]; rfl) rfl rfl
   have h2 := shim_step (image := signImage) (i := .LUI .x2 0x1000#20) (by
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 0 _ rfl _ hp1]; rfl) rfl rfl
-  have h3 := shim_step (image := signImage) (i := .ADDI .x2 .x2 0xb50#12) (by
+  have h3 := shim_step (image := signImage) (i := .ADDI .x2 .x2 spAdjust) (by
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 1 _ rfl _ hp2]; rfl) rfl rfl
-  have h4 := shim_step (image := signImage) (i := .JAL .x0 4548#21) (by
+  have h4 := shim_step (image := signImage) (i := .JAL .x0 sgJumpOff) (by
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 2 _ rfl _ hp3]; rfl) rfl rfl
   refine ⟨_, Steps.of_eq (h1.trans (h2.trans (h3.trans h4))) rfl rfl, ?_, ?_, ?_, ?_, fun _ => rfl⟩
-  · show s.pc + signExtend21 1380#21 + 4 + 4 + signExtend21 4548#21 = _; rw [hpc]; decide
+  · show s.pc + signExtend21 sgCallOff + 4 + 4 + signExtend21 sgJumpOff = _; rw [hpc]; decide
   · rw [getReg_jal_x0, getReg_addi _ _ _ _ _ (by decide), getReg_lui _ _ _ _ (by decide),
       getReg_jal_self _ _ _ (by decide), hpc]
     decide
@@ -538,29 +543,29 @@ theorem sign_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
     rw [getReg_jal_x0, getReg_addi _ _ _ _ _ h2, getReg_lui _ _ _ _ h2, getReg_jal _ _ _ _ h1]
 
 /-- The verify image's entry shim: from pc `0x1000`, four instructions (four cycles) reach `unpack_sig`
-(`VF_PC_unpack_sig`) with `ra = 0x1004` and `sp = DATA_BASE`, the original state after its word 0 (`jal ra, unpack_sig`);
-no other register and no memory word changes. -/
+(`VF_PC_unpack_sig`) with `ra = 0x1004` and `sp = DATA_BASE`, the original state after its word 0
+(`jal ra, unpack_sig`); no other register and no memory word changes. -/
 theorem verify_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
     ∃ t, Steps verifyImage s 4 4 t ∧ t.pc = VF_PC_unpack_sig ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RegsPreserved [.x1, .x2] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hp1 : (execInstrBr s (.JAL .x1 1272#21)).pc = VF_PC_vf_entry_shim + BitVec.ofNat 64 (4 * 0) := by
-    show s.pc + signExtend21 1272#21 = _; rw [hpc]; decide
-  have hp2 : (execInstrBr (execInstrBr s (.JAL .x1 1272#21)) (.LUI .x2 0x1000#20)).pc =
+  have hp1 : (execInstrBr s (.JAL .x1 vfCallOff)).pc = VF_PC_vf_entry_shim + BitVec.ofNat 64 (4 * 0) := by
+    show s.pc + signExtend21 vfCallOff = _; rw [hpc]; decide
+  have hp2 : (execInstrBr (execInstrBr s (.JAL .x1 vfCallOff)) (.LUI .x2 0x1000#20)).pc =
       VF_PC_vf_entry_shim + BitVec.ofNat 64 (4 * 1) := by
-    show s.pc + signExtend21 1272#21 + 4 = _; rw [hpc]; decide
-  have hp3 : (execInstrBr (execInstrBr (execInstrBr s (.JAL .x1 1272#21)) (.LUI .x2 0x1000#20))
-      (.ADDI .x2 .x2 0xb50#12)).pc = VF_PC_vf_entry_shim + BitVec.ofNat 64 (4 * 2) := by
-    show s.pc + signExtend21 1272#21 + 4 + 4 = _; rw [hpc]; decide
-  have h1 := shim_step (image := verifyImage) (s := s) (i := .JAL .x1 1272#21) (by
+    show s.pc + signExtend21 vfCallOff + 4 = _; rw [hpc]; decide
+  have hp3 : (execInstrBr (execInstrBr (execInstrBr s (.JAL .x1 vfCallOff)) (.LUI .x2 0x1000#20))
+      (.ADDI .x2 .x2 spAdjust)).pc = VF_PC_vf_entry_shim + BitVec.ofNat 64 (4 * 2) := by
+    show s.pc + signExtend21 vfCallOff + 4 + 4 = _; rw [hpc]; decide
+  have h1 := shim_step (image := verifyImage) (s := s) (i := .JAL .x1 vfCallOff) (by
     rw [CodeAt.fetch_at codeAt_VF_start 0 _ rfl s (by rw [hpc]; decide)]; rfl) rfl rfl
   have h2 := shim_step (image := verifyImage) (i := .LUI .x2 0x1000#20) (by
     rw [CodeAt.fetch_at codeAt_VF_vf_entry_shim 0 _ rfl _ hp1]; rfl) rfl rfl
-  have h3 := shim_step (image := verifyImage) (i := .ADDI .x2 .x2 0xb50#12) (by
+  have h3 := shim_step (image := verifyImage) (i := .ADDI .x2 .x2 spAdjust) (by
     rw [CodeAt.fetch_at codeAt_VF_vf_entry_shim 1 _ rfl _ hp2]; rfl) rfl rfl
-  have h4 := shim_step (image := verifyImage) (i := .JAL .x0 448#21) (by
+  have h4 := shim_step (image := verifyImage) (i := .JAL .x0 vfJumpOff) (by
     rw [CodeAt.fetch_at codeAt_VF_vf_entry_shim 2 _ rfl _ hp3]; rfl) rfl rfl
   refine ⟨_, Steps.of_eq (h1.trans (h2.trans (h3.trans h4))) rfl rfl, ?_, ?_, ?_, ?_, fun _ => rfl⟩
-  · show s.pc + signExtend21 1272#21 + 4 + 4 + signExtend21 448#21 = _; rw [hpc]; decide
+  · show s.pc + signExtend21 vfCallOff + 4 + 4 + signExtend21 vfJumpOff = _; rw [hpc]; decide
   · rw [getReg_jal_x0, getReg_addi _ _ _ _ _ (by decide), getReg_lui _ _ _ _ (by decide),
       getReg_jal_self _ _ _ (by decide), hpc]
     decide

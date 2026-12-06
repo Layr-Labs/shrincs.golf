@@ -3,6 +3,10 @@ import ShrincsGolfCandidate.F5_2871.Completeness
 /-!
 # F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,848 B`)
 
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: at
+2,848 bytes `verify_comps_le_limit` reads `4121 * 2848` (`VERIFY_MAX_COMPS` stays 2,336) and the figures in
+comments follow. Every statement is unchanged.
+
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
@@ -63,13 +67,13 @@ theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image
   unfold VERIFY_MAX_COMPS at hn
   omega
 
-/-- Universal verification compression limit from a worst-case bound `≤ 2,341` compressions. -/
+/-- Universal verification compression limit from a worst-case bound `≤ 2,336` compressions. -/
 theorem verification_compression_limit_of_bound {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : ∀ h input, (evalWithAnswerFn h ((f5Sub layout image).run .verify input)).compressions ≤ VERIFY_MAX_COMPS) :
     (f5Sub layout image).VerificationCompressionLimit :=
   fun h input => verify_comps_le_limit layout image (hcomp h input)
 
-/-- Universal verification termination from `VerificationCycles C` with `C ≤ 570,800`. -/
+/-- Universal verification termination from `VerificationCycles C` with `C ≤ 569,600`. -/
 theorem verify_cycles_lt_limit {layout : Layout} {image : Program → Riscv.Image}
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES)
     (hcyc : (f5Sub layout image).VerificationCycles C) :

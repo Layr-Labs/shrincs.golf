@@ -3,10 +3,8 @@ import ShrincsGolfCandidate.F5_2871.Digits
 /-!
 # F5d · dense layer labels: ranking of fixed-sum digit tuples
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452), on the tree of submission
-ecf9306b (`F5_2871`). It imports `ShrincsGolfCandidate.F5_2871.Digits` and changes nothing in it. Changed from
-the template: only the literals of the layer constants (`denseA_values`, `denseB_values`, `splitHi_values` and
-the docstrings) follow the layer parameters of this tree; every definition and proof is unchanged. The bijection step of `cnt_eq_card` is
+Part of the dense layer labels on submission ecf9306b (F5_2871 tree), Apache 2.0. It imports
+`ShrincsGolfCandidate.F5_2871.Digits` and changes nothing in it. The bijection step of `cnt_eq_card` is
 the one of that module's `polyUnitZ_pow_coeff`, re-used here.
 
 For a layer `l` the valid digit tuples are the `d : Fin L → Nat` with every `d c < w` and `∑ d = s`

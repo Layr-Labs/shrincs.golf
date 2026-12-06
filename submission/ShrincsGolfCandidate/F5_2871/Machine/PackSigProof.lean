@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.PackSigNodes
 Proves `SG_CODE_pack_sig[98..229]` and the full `packSig_spec` refinement theorem:
 - `ps_mid_copy` (`[98..109]`): copies 100 bytes (`midLo`) from `ADDR_MIDBUF` to `LAYOUT_SIG + 2604`.
 - `ps_top_init` (`[110..173]`): loads 3-byte `remMid` from `ADDR_MIDBUF[100..102]`, packs
-  `remMid (22b) ++ salt (129b) ++ ctr0..ctr3 (23+23+23+22b)` into `ADDR_TAIL[0..7]` and zeroes
+  `remMid (24b) ++ salt (129b) ++ ctr0..ctr3 (23+23+23+22b)` into `ADDR_TAIL[0..7]` and zeroes
   `ADDR_TAIL[8..35]` (`TailLimbsHold t (sigTopBits sig).toNat`).
 - `ps_q3_pack` + `ps_q6_grp` (`[174..206]`): folds all 177 base-35 digits into `ADDR_TAIL` via
   `muladd_u32(35^3)` and 29 rounds of `muladd_u32(35^6)` (`TailLimbsHold t tailNat`).
@@ -14,6 +14,13 @@ Proves `SG_CODE_pack_sig[98..229]` and the full `packSig_spec` refinement theore
   `LAYOUT_SIG + 2704`, restores callee-saved registers, and returns.
 
 Exports `packSigClob` and `packSig_spec`.
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+middle region is `100` bytes (was `101`; the low `800` of `sigAllMid`'s `824` bits); the leftover middle bits are
+still read as three whole `MIDBUF` bytes (`100`, `101`, `102`; was `101..103`) into `remMid`, the top field's
+24-bit low slot (`sigAllMid.extractLsb' 800 24`, the last 24 middle bits), so the top
+field, its shifts and `topBits_limbs_eq` are unchanged; the tail starts at wire byte `2704` (was `2705`).
+`packSig_spec` keeps its statement and bounds.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.SigCodec
@@ -38,7 +45,7 @@ set_option linter.unusedSimpArgs false
 
 def sigTopBits (s : Sig) : BitVec TOP_BITS :=
   (((((s.ht ⟨3, by decide⟩).ctr ++ (s.ht ⟨2, by decide⟩).ctr) ++
-    (s.ht ⟨1, by decide⟩).ctr) ++ (s.ht ⟨0, by decide⟩).ctr) ++ s.salt) ++ (sigAllMid s).extractLsb' 800 22
+    (s.ht ⟨1, by decide⟩).ctr) ++ (s.ht ⟨0, by decide⟩).ctr) ++ s.salt) ++ (sigAllMid s).extractLsb' 800 24
 
 def sigTailNat (s : Sig) : Nat :=
   pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * (sigTopBits s).toNat
@@ -137,30 +144,26 @@ private theorem remMid_bytes_eq (s : Sig) :
     let b0 : Word := (((sigAllMid s).zeroExtend 1024).extractLsb' (8 * 100) 8).zeroExtend 64
     let b1 : Word := (((sigAllMid s).zeroExtend 1024).extractLsb' (8 * 101) 8).zeroExtend 64
     let b2 : Word := (((sigAllMid s).zeroExtend 1024).extractLsb' (8 * 102) 8).zeroExtend 64
-    (b0 ||| (b1 <<< 8)) ||| (b2 <<< 16) = ((sigAllMid s).extractLsb' 800 22).zeroExtend 64 := by
+    (b0 ||| (b1 <<< 8)) ||| (b2 <<< 16) = ((sigAllMid s).extractLsb' 800 24).zeroExtend 64 := by
   dsimp only
   apply BitVec.eq_of_getLsbD_eq; intro b hb
   simp only [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend, BitVec.getLsbD_setWidth,
     BitVec.getLsbD_extractLsb', hb, decide_true, Bool.true_and]
   by_cases h8 : b < 8
-  · simp [h8, show b < 22 by omega, show b < 16 by omega, show 8 * 100 + b < 1024 by omega,
+  · simp [h8, show b < 24 by omega, show b < 16 by omega, show 8 * 100 + b < 1024 by omega,
       show 8 * 100 + b = 800 + b by omega, show 800 + b < 1024 by omega]
   · by_cases h16 : b < 16
-    · simp [h8, h16, show b < 22 by omega, show b - 8 < 64 by omega, show b - 8 < 8 by omega,
+    · simp [h8, h16, show b < 24 by omega, show b - 8 < 64 by omega, show b - 8 < 8 by omega,
         show 8 * 101 + (b - 8) < 1024 by omega, show 8 * 101 + (b - 8) = 800 + b by omega,
         show 800 + b < 1024 by omega]
-    · by_cases h22 : b < 22
-      · simp [h8, h16, h22, show ¬ (b - 8 < 8) by omega, show b - 16 < 64 by omega, show b - 16 < 8 by omega,
+    · by_cases h24 : b < 24
+      · simp [h8, h16, h24, show ¬ (b - 8 < 8) by omega, show b - 16 < 64 by omega, show b - 16 < 8 by omega,
           show 8 * 102 + (b - 16) < 1024 by omega, show 8 * 102 + (b - 16) = 800 + b by omega,
           show 800 + b < 1024 by omega]
-      · by_cases h24 : b < 24
-        · simp [h8, h16, h22, show ¬ (b - 8 < 8) by omega, show b - 16 < 64 by omega, show b - 16 < 8 by omega,
-            show 8 * 102 + (b - 16) < 1024 by omega, show 8 * 102 + (b - 16) = 800 + b by omega,
-            show 800 + b < 1024 by omega, bv_getLsbD_ge (sigAllMid s) (800 + b) (by omega)]
-        · simp [h8, h16, h22, h24, show ¬ (b - 8 < 8) by omega, show ¬ (b - 16 < 8) by omega]
+      · simp [h8, h16, h24, show ¬ (b - 8 < 8) by omega, show ¬ (b - 16 < 8) by omega]
 
 private theorem topBits_limbs_eq (s : Sig) :
-    let remMid : Word := ((sigAllMid s).extractLsb' 800 22).zeroExtend 64
+    let remMid : Word := ((sigAllMid s).extractLsb' 800 24).zeroExtend 64
     let saltLo : Word := s.salt.extractLsb' 0 64
     let saltHi : Word := s.salt.extractLsb' 64 64
     let saltTop1 : Word := (s.salt.extractLsb' 128 1).zeroExtend 64
@@ -168,122 +171,122 @@ private theorem topBits_limbs_eq (s : Sig) :
     let c1 : Word := (s.ht ⟨1, by decide⟩).ctr.zeroExtend 64
     let c2 : Word := (s.ht ⟨2, by decide⟩).ctr.zeroExtend 64
     let c3 : Word := (s.ht ⟨3, by decide⟩).ctr.zeroExtend 64
-    let T0 : Word := (saltLo <<< 22) ||| remMid
-    let T1 : Word := (saltLo >>> 42) ||| (saltHi <<< 22)
-    let T2 : Word := ((((saltHi >>> 42) ||| (saltTop1 <<< 22)) ||| (c0 <<< 23)) ||| (c1 <<< 46))
-    let T3 : Word := ((c1 >>> 18) ||| (c2 <<< 5)) ||| (c3 <<< 28)
+    let T0 : Word := (saltLo <<< 24) ||| remMid
+    let T1 : Word := (saltLo >>> 40) ||| (saltHi <<< 24)
+    let T2 : Word := ((((saltHi >>> 40) ||| (saltTop1 <<< 24)) ||| (c0 <<< 25)) ||| (c1 <<< 48))
+    let T3 : Word := ((c1 >>> 16) ||| (c2 <<< 7)) ||| (c3 <<< 30)
     T0 = (sigTopBits s).extractLsb' 0 64 ∧
     T1 = (sigTopBits s).extractLsb' 64 64 ∧
     T2 = (sigTopBits s).extractLsb' 128 64 ∧
     T3 = (sigTopBits s).extractLsb' 192 64 := by
   dsimp only
   have htop_get : ∀ k, (sigTopBits s).getLsbD k =
-      if k < 22 then (sigAllMid s).getLsbD (800 + k)
-      else if k < 151 then s.salt.getLsbD (k - 22)
-      else if k < 174 then (s.ht ⟨0, by decide⟩).ctr.getLsbD (k - 151)
-      else if k < 197 then (s.ht ⟨1, by decide⟩).ctr.getLsbD (k - 174)
-      else if k < 220 then (s.ht ⟨2, by decide⟩).ctr.getLsbD (k - 197)
-      else (s.ht ⟨3, by decide⟩).ctr.getLsbD (k - 220) := fun k => by
+      if k < 24 then (sigAllMid s).getLsbD (800 + k)
+      else if k < 153 then s.salt.getLsbD (k - 24)
+      else if k < 176 then (s.ht ⟨0, by decide⟩).ctr.getLsbD (k - 153)
+      else if k < 199 then (s.ht ⟨1, by decide⟩).ctr.getLsbD (k - 176)
+      else if k < 222 then (s.ht ⟨2, by decide⟩).ctr.getLsbD (k - 199)
+      else (s.ht ⟨3, by decide⟩).ctr.getLsbD (k - 222) := fun k => by
     change ((((((s.ht ⟨3, by decide⟩).ctr ++ (s.ht ⟨2, by decide⟩).ctr) ++
       (s.ht ⟨1, by decide⟩).ctr) ++ (s.ht ⟨0, by decide⟩).ctr) ++ s.salt) ++
-      (sigAllMid s).extractLsb' 800 22).getLsbD k = _
+      (sigAllMid s).extractLsb' 800 24).getLsbD k = _
     have hc0_w : htCtrBits ⟨0, by decide⟩ = 23 := rfl
     have hc1_w : htCtrBits ⟨1, by decide⟩ = 23 := rfl
     have hc2_w : htCtrBits ⟨2, by decide⟩ = 23 := rfl
     rw [BitVec.getLsbD_append]
-    by_cases h22 : k < 22
-    · simp only [h22, ↓reduceIte, BitVec.getLsbD_extractLsb', decide_true, Bool.true_and]
-    · simp only [h22, ↓reduceIte]
+    by_cases h24 : k < 24
+    · simp only [h24, ↓reduceIte, BitVec.getLsbD_extractLsb', decide_true, Bool.true_and]
+    · simp only [h24, ↓reduceIte]
       rw [BitVec.getLsbD_append]
-      by_cases h151 : k < 151
-      · simp only [h151, show k - 22 < 129 by omega, ↓reduceIte]
-      · simp only [h151, show ¬ (k - 22 < 129) by omega, ↓reduceIte]
+      by_cases h153 : k < 153
+      · simp only [h153, show k - 24 < 129 by omega, ↓reduceIte]
+      · simp only [h153, show ¬ (k - 24 < 129) by omega, ↓reduceIte]
         rw [BitVec.getLsbD_append]
-        by_cases h174 : k < 174
-        · have hlt : k - 22 - 129 < htCtrBits ⟨0, by decide⟩ := by rw [hc0_w]; omega
-          rw [if_pos hlt, if_pos h174]; exact congrArg _ (by omega)
-        · have hnlt : ¬ (k - 22 - 129 < htCtrBits ⟨0, by decide⟩) := by rw [hc0_w]; omega
-          rw [if_neg hnlt, if_neg h174, BitVec.getLsbD_append]
-          by_cases h197 : k < 197
-          · have hlt : k - 22 - 129 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩ := by rw [hc0_w, hc1_w]; omega
-            rw [if_pos hlt, if_pos h197]; exact congrArg _ (by rw [hc0_w]; omega)
-          · have hnlt : ¬ (k - 22 - 129 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩) := by rw [hc0_w, hc1_w]; omega
-            rw [if_neg hnlt, if_neg h197, BitVec.getLsbD_append]
-            by_cases h220 : k < 220
-            · have hlt : k - 22 - 129 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩ := by rw [hc0_w, hc1_w, hc2_w]; omega
-              rw [if_pos hlt, if_pos h220]; exact congrArg _ (by rw [hc0_w, hc1_w]; omega)
-            · have hnlt : ¬ (k - 22 - 129 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩) := by rw [hc0_w, hc1_w, hc2_w]; omega
-              rw [if_neg hnlt, if_neg h220]; exact congrArg _ (by rw [hc0_w, hc1_w, hc2_w]; omega)
+        by_cases h176 : k < 176
+        · have hlt : k - 24 - 129 < htCtrBits ⟨0, by decide⟩ := by rw [hc0_w]; omega
+          rw [if_pos hlt, if_pos h176]; exact congrArg _ (by omega)
+        · have hnlt : ¬ (k - 24 - 129 < htCtrBits ⟨0, by decide⟩) := by rw [hc0_w]; omega
+          rw [if_neg hnlt, if_neg h176, BitVec.getLsbD_append]
+          by_cases h199 : k < 199
+          · have hlt : k - 24 - 129 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩ := by rw [hc0_w, hc1_w]; omega
+            rw [if_pos hlt, if_pos h199]; exact congrArg _ (by rw [hc0_w]; omega)
+          · have hnlt : ¬ (k - 24 - 129 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩) := by rw [hc0_w, hc1_w]; omega
+            rw [if_neg hnlt, if_neg h199, BitVec.getLsbD_append]
+            by_cases h222 : k < 222
+            · have hlt : k - 24 - 129 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩ := by rw [hc0_w, hc1_w, hc2_w]; omega
+              rw [if_pos hlt, if_pos h222]; exact congrArg _ (by rw [hc0_w, hc1_w]; omega)
+            · have hnlt : ¬ (k - 24 - 129 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩) := by rw [hc0_w, hc1_w, hc2_w]; omega
+              rw [if_neg hnlt, if_neg h222]; exact congrArg _ (by rw [hc0_w, hc1_w, hc2_w]; omega)
   refine ⟨?_, ?_, ?_, ?_⟩
   · apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [BitVec.getLsbD_extractLsb']
     simp only [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_extractLsb',
       BitVec.zeroExtend, BitVec.getLsbD_setWidth, hb, decide_true, Bool.true_and, htop_get, Nat.zero_add]
-    by_cases h22 : b < 22
-    · simp only [h22, decide_true, Bool.not_true, Bool.false_and, Bool.false_or, Bool.true_and, ↓reduceIte]
-    · simp only [h22, decide_false, Bool.not_false, Bool.true_and, Bool.false_and, Bool.or_false, ↓reduceIte,
-        show b - 22 < 64 by omega, show b < 151 by omega, decide_true, Nat.zero_add]
+    by_cases h24 : b < 24
+    · simp only [h24, decide_true, Bool.not_true, Bool.false_and, Bool.false_or, Bool.true_and, ↓reduceIte]
+    · simp only [h24, decide_false, Bool.not_false, Bool.true_and, Bool.false_and, Bool.or_false, ↓reduceIte,
+        show b - 24 < 64 by omega, show b < 153 by omega, decide_true, Nat.zero_add]
   · apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [BitVec.getLsbD_extractLsb']
     simp only [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_extractLsb',
       hb, decide_true, Bool.true_and, htop_get, Nat.zero_add]
-    by_cases h22 : b < 22
-    · simp only [h22, decide_true, Bool.not_true, Bool.false_and, Bool.or_false, ↓reduceIte,
-        show 42 + b < 64 by omega, show ¬ (64 + b < 22) by omega, show 64 + b < 151 by omega,
-        show 64 + b - 22 = 42 + b by omega, decide_false, Bool.true_and]
-    · simp only [h22, decide_false, Bool.not_false, Bool.true_and, ↓reduceIte,
-        show ¬ (42 + b < 64) by omega, Bool.false_and, Bool.false_or, show b - 22 < 64 by omega,
-        show ¬ (64 + b < 22) by omega, show 64 + b < 151 by omega, decide_true,
-        show 64 + (b - 22) = 64 + b - 22 by omega]
+    by_cases h24 : b < 24
+    · simp only [h24, decide_true, Bool.not_true, Bool.false_and, Bool.or_false, ↓reduceIte,
+        show 40 + b < 64 by omega, show ¬ (64 + b < 24) by omega, show 64 + b < 153 by omega,
+        show 64 + b - 24 = 40 + b by omega, decide_false, Bool.true_and]
+    · simp only [h24, decide_false, Bool.not_false, Bool.true_and, ↓reduceIte,
+        show ¬ (40 + b < 64) by omega, Bool.false_and, Bool.false_or, show b - 24 < 64 by omega,
+        show ¬ (64 + b < 24) by omega, show 64 + b < 153 by omega, decide_true,
+        show 64 + (b - 24) = 64 + b - 24 by omega]
   · apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [BitVec.getLsbD_extractLsb']
     simp only [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_extractLsb',
       BitVec.zeroExtend, BitVec.getLsbD_setWidth, hb, decide_true, Bool.true_and, htop_get]
-    by_cases h22 : b < 22
-    · simp only [h22, decide_true, Bool.not_true, Bool.false_and, Bool.or_false, ↓reduceIte,
-        show 42 + b < 64 by omega, show ¬ (128 + b < 22) by omega, show 128 + b < 151 by omega,
-        show 64 + (42 + b) = 128 + b - 22 by omega, show b < 23 by omega, show b < 46 by omega,
+    by_cases h24 : b < 24
+    · simp only [h24, decide_true, Bool.not_true, Bool.false_and, Bool.or_false, ↓reduceIte,
+        show 40 + b < 64 by omega, show ¬ (128 + b < 24) by omega, show 128 + b < 153 by omega,
+        show 64 + (40 + b) = 128 + b - 24 by omega, show b < 25 by omega, show b < 48 by omega,
         decide_false, Bool.true_and]
-    · by_cases h23 : b < 23
-      · simp only [h22, h23, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
-          Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (42 + b < 64) by omega, show b - 22 < 64 by omega,
-          show b - 22 < 1 by omega, show ¬ (128 + b < 22) by omega, show 128 + b < 151 by omega,
-          show 128 + (b - 22) = 128 + b - 22 by omega, show b < 46 by omega]
-      · by_cases h46 : b < 46
-        · simp only [h22, h23, h46, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.and_false, Bool.true_and,
-            Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (42 + b < 64) by omega, show ¬ (b - 22 < 1) by omega,
-            show b - 23 < 64 by omega, show ¬ (128 + b < 22) by omega,
-            show ¬ (128 + b < 151) by omega, show 128 + b < 174 by omega,
-            show 128 + b - 151 = b - 23 by omega]
-        · simp only [h22, h23, h46, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and,
-            Bool.true_and, Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (42 + b < 64) by omega,
-            show ¬ (b - 22 < 1) by omega, show b - 46 < 64 by omega, show ¬ (128 + b < 22) by omega,
-            show ¬ (128 + b < 151) by omega, show ¬ (128 + b < 174) by omega,
-            show 128 + b < 197 by omega, show 128 + b - 174 = b - 46 by omega,
-            bv_getLsbD_ge (s.ht ⟨0, by decide⟩).ctr (b - 23) (by change 23 ≤ b - 23; omega), Bool.and_false]
+    · by_cases h25 : b < 25
+      · simp only [h24, h25, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
+          Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (40 + b < 64) by omega, show b - 24 < 64 by omega,
+          show b - 24 < 1 by omega, show ¬ (128 + b < 24) by omega, show 128 + b < 153 by omega,
+          show 128 + (b - 24) = 128 + b - 24 by omega, show b < 48 by omega]
+      · by_cases h48 : b < 48
+        · simp only [h24, h25, h48, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.and_false, Bool.true_and,
+            Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (40 + b < 64) by omega, show ¬ (b - 24 < 1) by omega,
+            show b - 25 < 64 by omega, show ¬ (128 + b < 24) by omega,
+            show ¬ (128 + b < 153) by omega, show 128 + b < 176 by omega,
+            show 128 + b - 153 = b - 25 by omega]
+        · simp only [h24, h25, h48, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and,
+            Bool.true_and, Bool.false_or, Bool.or_false, ↓reduceIte, show ¬ (40 + b < 64) by omega,
+            show ¬ (b - 24 < 1) by omega, show b - 48 < 64 by omega, show ¬ (128 + b < 24) by omega,
+            show ¬ (128 + b < 153) by omega, show ¬ (128 + b < 176) by omega,
+            show 128 + b < 199 by omega, show 128 + b - 176 = b - 48 by omega,
+            bv_getLsbD_ge (s.ht ⟨0, by decide⟩).ctr (b - 25) (by change 23 ≤ b - 25; omega), Bool.and_false]
   · apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [BitVec.getLsbD_extractLsb']
     simp only [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft,
       BitVec.zeroExtend, BitVec.getLsbD_setWidth, hb, decide_true, Bool.true_and, htop_get]
-    by_cases h5 : b < 5
-    · simp only [h5, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
-        Bool.or_false, ↓reduceIte, show 18 + b < 64 by omega, show b < 28 by omega,
-        show ¬ (192 + b < 22) by omega, show ¬ (192 + b < 151) by omega,
-        show ¬ (192 + b < 174) by omega, show 192 + b < 197 by omega, show 192 + b - 174 = 18 + b by omega]
-    · by_cases h28 : b < 28
-      · simp only [h5, h28, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
-          Bool.false_or, Bool.or_false, ↓reduceIte, show b - 5 < 64 by omega,
-          show ¬ (192 + b < 22) by omega, show ¬ (192 + b < 151) by omega,
-          show ¬ (192 + b < 174) by omega, show ¬ (192 + b < 197) by omega, show 192 + b < 220 by omega,
-          show 192 + b - 197 = b - 5 by omega,
-          bv_getLsbD_ge (s.ht ⟨1, by decide⟩).ctr (18 + b) (by change 23 ≤ 18 + b; omega), Bool.and_false]
-      · simp only [h5, h28, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
-          Bool.false_or, ↓reduceIte, show b - 28 < 64 by omega,
-          show ¬ (192 + b < 22) by omega, show ¬ (192 + b < 151) by omega,
-          show ¬ (192 + b < 174) by omega, show ¬ (192 + b < 197) by omega, show ¬ (192 + b < 220) by omega,
-          show 192 + b - 220 = b - 28 by omega,
-          bv_getLsbD_ge (s.ht ⟨1, by decide⟩).ctr (18 + b) (by change 23 ≤ 18 + b; omega),
-          bv_getLsbD_ge (s.ht ⟨2, by decide⟩).ctr (b - 5) (by change 23 ≤ b - 5; omega), Bool.and_false]
+    by_cases h7 : b < 7
+    · simp only [h7, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
+        Bool.or_false, ↓reduceIte, show 16 + b < 64 by omega, show b < 30 by omega,
+        show ¬ (192 + b < 24) by omega, show ¬ (192 + b < 153) by omega,
+        show ¬ (192 + b < 176) by omega, show 192 + b < 199 by omega, show 192 + b - 176 = 16 + b by omega]
+    · by_cases h30 : b < 30
+      · simp only [h7, h30, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
+          Bool.false_or, Bool.or_false, ↓reduceIte, show b - 7 < 64 by omega,
+          show ¬ (192 + b < 24) by omega, show ¬ (192 + b < 153) by omega,
+          show ¬ (192 + b < 176) by omega, show ¬ (192 + b < 199) by omega, show 192 + b < 222 by omega,
+          show 192 + b - 199 = b - 7 by omega,
+          bv_getLsbD_ge (s.ht ⟨1, by decide⟩).ctr (16 + b) (by change 23 ≤ 16 + b; omega), Bool.and_false]
+      · simp only [h7, h30, decide_true, decide_false, Bool.not_true, Bool.not_false, Bool.false_and, Bool.true_and,
+          Bool.false_or, ↓reduceIte, show b - 30 < 64 by omega,
+          show ¬ (192 + b < 24) by omega, show ¬ (192 + b < 153) by omega,
+          show ¬ (192 + b < 176) by omega, show ¬ (192 + b < 199) by omega, show ¬ (192 + b < 222) by omega,
+          show 192 + b - 222 = b - 30 by omega,
+          bv_getLsbD_ge (s.ht ⟨1, by decide⟩).ctr (16 + b) (by change 23 ≤ 16 + b; omega),
+          bv_getLsbD_ge (s.ht ⟨2, by decide⟩).ctr (b - 7) (by change 23 ≤ b - 7; omega), Bool.and_false]
 
 private theorem topBits_limb_lo (x : BitVec TOP_BITS) (k : Nat) (_hk : k < 4) :
     ((x.extractLsb' (64 * k) 64) <<< 32) >>> 32 =
@@ -1080,7 +1083,7 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       MachineState.getReg_setReg_ne _ _ _ _ hr7.symm, hregR1 r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hs3b, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr7.symm,
       hs3a, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr6.symm]
-  have hs4_5 : s4.getReg .x5 = ((sigAllMid sig).extractLsb' 800 22).zeroExtend 64 := by
+  have hs4_5 : s4.getReg .x5 = ((sigAllMid sig).extractLsb' 800 24).zeroExtend 64 := by
     rw [hs4, SymState.toState_getReg]
     simp only [psSymRem2.res, RegFile.get, E.eval, BinOp.eval, hs3d_6, hs3c_6, hs3d_7, show (16#64 : Word).toNat % 64 = 16 from rfl]
     exact remMid_bytes_eq sig
@@ -1096,7 +1099,7 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
   have hregTL : RegsPreserved [.x6, .x7, .x10, .x11, .x12, .x13, .x28, .x29] s4 s5 := SymState.regsPreserved (by decide) s4 _
   have hmemTL : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil psMemNilTopLoad s4 _
   have hsig4 : SigInMem s4 sig := SigInMem.of_memEqOutside (ranges := []) hsig3 (fun a _ => hmem34 a) (fun _ h => by cases h)
-  have hs5_5 : s5.getReg .x5 = ((sigAllMid sig).extractLsb' 800 22).zeroExtend 64 := by
+  have hs5_5 : s5.getReg .x5 = ((sigAllMid sig).extractLsb' 800 24).zeroExtend 64 := by
     rw [hregTL .x5 (by decide), hs4_5]
   have hs5_7 : s5.getReg .x7 = sig.salt.extractLsb' 0 64 := by
     rw [hs5, SymState.toState_getReg]; simp [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, show (0x10a0#64 : Word) = ADDR_SALT from rfl, hsig4.2.2.1, saltLo]
@@ -1135,21 +1138,21 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
   obtain ⟨hT0, hT1, hT2, hT3⟩ := topBits_limbs_eq sig
   have hs6_30 : s6.getReg .x30 = (sigTopBits sig).extractLsb' 0 64 := by
     rw [hs6, SymState.toState_getReg]
-    simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_5, hs5_7, show (22#64 : Word).toNat % 64 = 22 from rfl]; exact hT0
+    simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_5, hs5_7, show (24#64 : Word).toNat % 64 = 24 from rfl]; exact hT0
   have hs6_31 : s6.getReg .x31 = (sigTopBits sig).extractLsb' 64 64 := by
     rw [hs6, SymState.toState_getReg]
     simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_7, hs5_28,
-      show (42#64 : Word).toNat % 64 = 42 from rfl, show (22#64 : Word).toNat % 64 = 22 from rfl]; exact hT1
+      show (40#64 : Word).toNat % 64 = 40 from rfl, show (24#64 : Word).toNat % 64 = 24 from rfl]; exact hT1
   have hs6_14 : s6.getReg .x14 = (sigTopBits sig).extractLsb' 128 64 := by
     rw [hs6, SymState.toState_getReg]
     simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_28, hs5_29, hs5_10, hs5_11,
-      show (42#64 : Word).toNat % 64 = 42 from rfl, show (22#64 : Word).toNat % 64 = 22 from rfl,
-      show (23#64 : Word).toNat % 64 = 23 from rfl, show (46#64 : Word).toNat % 64 = 46 from rfl]; exact hT2
+      show (40#64 : Word).toNat % 64 = 40 from rfl, show (24#64 : Word).toNat % 64 = 24 from rfl,
+      show (25#64 : Word).toNat % 64 = 25 from rfl, show (48#64 : Word).toNat % 64 = 48 from rfl]; exact hT2
   have hs6_15 : s6.getReg .x15 = (sigTopBits sig).extractLsb' 192 64 := by
     rw [hs6, SymState.toState_getReg]
     simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_11, hs5_12, hs5_13,
-      show (18#64 : Word).toNat % 64 = 18 from rfl, show (5#64 : Word).toNat % 64 = 5 from rfl,
-      show (28#64 : Word).toNat % 64 = 28 from rfl]; exact hT3
+      show (16#64 : Word).toNat % 64 = 16 from rfl, show (7#64 : Word).toNat % 64 = 7 from rfl,
+      show (30#64 : Word).toNat % 64 = 30 from rfl]; exact hT3
   have hoblTS : psSymTopStore.res.obligs s6 := by
     simp only [Result.obligs, psSymTopStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
   have hstTS := symRun_reloc psSymTopStore psIndepTopStore (psSub 145 26 psBlkTopStore rfl (by decide)) s6 hs6_pc hoblTS

@@ -3,30 +3,29 @@ import ShrincsGolfCandidate.F5_2871.Spec
 /-!
 # F5_2871 Exact 2,848-Byte Canonical Wire Codec (`WireCodec` instance, `U=32 + M=35 + Pow2 Box4`, dense labels)
 
-Derived from submission ecf9306b's file of the same name. Changed for the dense layer labels (as in 8e750bc8): the
-four carried slots `4, 14, 24, 33` omit their low `htP = 15` bits each (were `13, 13, 13, 11`) and still send the 96
-bits just above; their middle widths become `11` each (were `13, 13, 13, 15`), so the Merkle middle is `414` bits
-(was `424`), all middle bits `822` (was `832`), `800` of them in region 2 (was `808`) and `22` in the tail (was
-`24`); the top field is `242` bits (was `244`) and the tail starts at byte `2704` (was `2705`). The gate-carried
-slot 40 (`GC_BITS = 16`) is unchanged. `mkCarriedNodeM_parts` and `carryTarget_mkCarriedNodeM` use `htP_le_16`
-(was `htP_le_14`). Every public name and every statement shape is kept.
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+four WOTS-carried slots `4, 14, 24, 33` omit their low `P = [14,15,15,14]` bits (were `13, 13, 13, 11`) and
+still send the 96 bits just above; their middle fields become `26 - P = 12, 11, 11, 12` bits (were `13, 13, 13, 15`),
+so `mMid` is `416` bits (was `424`) and `allMid` `824` (was `832`): `800` in region 2 (100 bytes, was 808 in 101)
+and `24` in the top field as before; the top field, `TOP_BITS` and the tail limit are unchanged, and the tail starts
+at byte `2704` (was `2705`). The gate-carried slot 40 is unchanged. `carryTarget_mkCarriedNodeM` and `mkCarriedNodeM_parts` use
+`htP_le_16` (was `htP_le_14`). Every public name and every statement shape is kept.
 
-Bit-exact canonical 2,848-byte wire layout (`M = 35`, `100%` byte-aligned):
+Bit-exact canonical 2,848-byte wire layout:
 - Region 0 (`chainLo`, bytes `0..2039`, `16,320` bits): `136 × 120b` low bits of `NodeC`
   (`bgs0[4], bgsHi[16], bgs5[1+4], bgsLo[20], bgsL[1+3], ht[0..3].wots[23+22+21+20], uPath0[1]`)
 - Region 1 (`merkleLo`, bytes `2040..2603`, `4,512` bits): `36 × 112b` uncarried `NodeM`
-  interleaved with `4 × 96b` WOTS-carried `auth[l][0]` (`v122 >>> P[l]`, `P = [15,15,15,15]`)
+  interleaved with `4 × 96b` WOTS-carried `auth[l][0]` (`v122 >>> P[l]`, `P = [14,15,15,14]`)
   and `1 × 96b` gate-carried `auth[3][7]` (slot 40, `v122 >>> 16`, low 16 bits ride in `H_MSG` gate)
-- Region 2 (`midLo`, bytes `2604..2703`, `800` bits): low `800` bits of `allMid` (`822` bits:
-  `408`b `cMid = 136 × 3b` + `414`b `mMid = 36 × 10b + 4 × 11b + 10b`)
+- Region 2 (`midLo`, bytes `2604..2703`, `800` bits): low `800` bits of `allMid` (`824` bits:
+  `408`b `cMid = 136 × 3b` + `416`b `mMid = 36 × 10b + 12 + 11 + 11 + 12 + 10b`)
 - Region 3 (`tail1152`, bytes `2704..2847`, `1,152` bits = `18 × u64` limbs):
   `pack5Nat 177 digits + 35^177 * topBits.toNat`
-  where `topBits : BitVec 242 = ctr3 (22b) ++ ctr2 (23b) ++ ctr1 (23b) ++ ctr0 (23b) ++ salt (129b) ++ remMid (22b)`
-  (low first: `remMid` at `0`, `salt` at `22`, `ctr0` at `151`, `ctr1` at `174`, `ctr2` at `197`, `ctr3` at `220`);
-  a tail `≥ 35^177 * 2^242` (`TAIL_LIMIT`) decodes with `validTail = false`.
+  where `topBits : BitVec 244 = ctr3 (22b) ++ ctr2 (23b) ++ ctr1 (23b) ++ ctr0 (23b) ++ salt (129b) ++ remMid (24b)`
+  (low first: `remMid` at `0`, `salt` at `24`, `ctr0` at `153`, `ctr1` at `176`, `ctr2` at `199`, `ctr3` at `222`).
 
-Merkle middle offsets (`mMid`, 414 bits): uncarried `0..39`, slot 4 at `40` (11b), `51..140`, slot 14 at `141`
-(11b), `152..241`, slot 24 at `242` (11b), `253..332`, slot 33 at `333` (11b), `344..403`, slot 40 at `404` (10b).
+`mMid` offsets: uncarried `0..39`, slot 4 at `40` (12b), `52..`, slot 14 at `142` (11b), `153..`, slot 24
+at `243` (11b), `254..`, slot 33 at `334` (12b), `346..`, slot 40 at `406` (10b).
 
 Proves `decode_cleared`, `decode_ctr`, `decode_gc`, `decode_encode`, and `encode_decode` (canonical bijection)
 and installs the global `WireCodec` instance for `F5_2871`.
@@ -655,65 +654,65 @@ theorem sigFromNodes_self (s : Sig) :
 
 def encodeMerkleLo (getM : Fin N_MERKLE → NodeM) : BitVec 4512 :=
   let mU  : BitVec 448  := packChunks 112 4 (fun k => merkleLo112 (getM ⟨k.val, by unfold N_MERKLE; omega⟩))
-  let m0c : BitVec 96   := carriedLo96 15 (getM ⟨4, by decide⟩)
+  let m0c : BitVec 96   := carriedLo96 14 (getM ⟨4, by decide⟩)
   let m0u : BitVec 1008 := packChunks 112 9 (fun k => merkleLo112 (getM ⟨5 + k.val, by unfold N_MERKLE; omega⟩))
   let m1c : BitVec 96   := carriedLo96 15 (getM ⟨14, by decide⟩)
   let m1u : BitVec 1008 := packChunks 112 9 (fun k => merkleLo112 (getM ⟨15 + k.val, by unfold N_MERKLE; omega⟩))
   let m2c : BitVec 96   := carriedLo96 15 (getM ⟨24, by decide⟩)
   let m2u : BitVec 896  := packChunks 112 8 (fun k => merkleLo112 (getM ⟨25 + k.val, by unfold N_MERKLE; omega⟩))
-  let m3c : BitVec 96   := carriedLo96 15 (getM ⟨33, by decide⟩)
+  let m3c : BitVec 96   := carriedLo96 14 (getM ⟨33, by decide⟩)
   let m3u : BitVec 672  := packChunks 112 6 (fun k => merkleLo112 (getM ⟨34 + k.val, by unfold N_MERKLE; omega⟩))
   let m4c : BitVec 96   := carriedLo96 GC_BITS (getM ⟨40, by decide⟩)
   ((((((((m4c ++ m3u) ++ m3c) ++ m2u) ++ m2c) ++ m1u) ++ m1c) ++ m0u) ++ m0c) ++ mU
 
-def encodeMerkleMid (getM : Fin N_MERKLE → NodeM) : BitVec 414 :=
+def encodeMerkleMid (getM : Fin N_MERKLE → NodeM) : BitVec 416 :=
   let mmU  : BitVec 40 := packChunks 10 4 (fun k => merkleMid10 (getM ⟨k.val, by unfold N_MERKLE; omega⟩))
-  let mm0c : BitVec 11 := carriedMid 15 (getM ⟨4, by decide⟩)
+  let mm0c : BitVec 12 := carriedMid 14 (getM ⟨4, by decide⟩)
   let mm0u : BitVec 90 := packChunks 10 9 (fun k => merkleMid10 (getM ⟨5 + k.val, by unfold N_MERKLE; omega⟩))
   let mm1c : BitVec 11 := carriedMid 15 (getM ⟨14, by decide⟩)
   let mm1u : BitVec 90 := packChunks 10 9 (fun k => merkleMid10 (getM ⟨15 + k.val, by unfold N_MERKLE; omega⟩))
   let mm2c : BitVec 11 := carriedMid 15 (getM ⟨24, by decide⟩)
   let mm2u : BitVec 80 := packChunks 10 8 (fun k => merkleMid10 (getM ⟨25 + k.val, by unfold N_MERKLE; omega⟩))
-  let mm3c : BitVec 11 := carriedMid 15 (getM ⟨33, by decide⟩)
+  let mm3c : BitVec 12 := carriedMid 14 (getM ⟨33, by decide⟩)
   let mm3u : BitVec 60 := packChunks 10 6 (fun k => merkleMid10 (getM ⟨34 + k.val, by unfold N_MERKLE; omega⟩))
   let mm4c : BitVec 10 := carriedMid GC_BITS (getM ⟨40, by decide⟩)
   ((((((((mm4c ++ mm3u) ++ mm3c) ++ mm2u) ++ mm2c) ++ mm1u) ++ mm1c) ++ mm0u) ++ mm0c) ++ mmU
 
-def decodeMerkleNode (merkleLo : BitVec 4512) (mMid : BitVec 414) (q : Fin N_MERKLE → Fin 35)
+def decodeMerkleNode (merkleLo : BitVec 4512) (mMid : BitVec 416) (q : Fin N_MERKLE → Fin 35)
     (j : Fin N_MERKLE) : NodeM :=
   if _h0 : j.val < 4 then
     mkNodeM ((merkleLo.extractLsb' 0 448).extractLsb' (112 * j.val) 112)
             ((mMid.extractLsb' 0 40).extractLsb' (10 * j.val) 10) (q j)
   else if _h1 : j.val = 4 then
-    mkCarriedNodeM 15 (merkleLo.extractLsb' 448 96) (mMid.extractLsb' 40 11) (q j)
+    mkCarriedNodeM 14 (merkleLo.extractLsb' 448 96) (mMid.extractLsb' 40 12) (q j)
   else if _h2 : j.val < 14 then
     mkNodeM ((merkleLo.extractLsb' 544 1008).extractLsb' (112 * (j.val - 5)) 112)
-            ((mMid.extractLsb' 51 90).extractLsb' (10 * (j.val - 5)) 10) (q j)
+            ((mMid.extractLsb' 52 90).extractLsb' (10 * (j.val - 5)) 10) (q j)
   else if _h3 : j.val = 14 then
-    mkCarriedNodeM 15 (merkleLo.extractLsb' 1552 96) (mMid.extractLsb' 141 11) (q j)
+    mkCarriedNodeM 15 (merkleLo.extractLsb' 1552 96) (mMid.extractLsb' 142 11) (q j)
   else if _h4 : j.val < 24 then
     mkNodeM ((merkleLo.extractLsb' 1648 1008).extractLsb' (112 * (j.val - 15)) 112)
-            ((mMid.extractLsb' 152 90).extractLsb' (10 * (j.val - 15)) 10) (q j)
+            ((mMid.extractLsb' 153 90).extractLsb' (10 * (j.val - 15)) 10) (q j)
   else if _h5 : j.val = 24 then
-    mkCarriedNodeM 15 (merkleLo.extractLsb' 2656 96) (mMid.extractLsb' 242 11) (q j)
+    mkCarriedNodeM 15 (merkleLo.extractLsb' 2656 96) (mMid.extractLsb' 243 11) (q j)
   else if _h6 : j.val < 33 then
     mkNodeM ((merkleLo.extractLsb' 2752 896).extractLsb' (112 * (j.val - 25)) 112)
-            ((mMid.extractLsb' 253 80).extractLsb' (10 * (j.val - 25)) 10) (q j)
+            ((mMid.extractLsb' 254 80).extractLsb' (10 * (j.val - 25)) 10) (q j)
   else if _h7 : j.val = 33 then
-    mkCarriedNodeM 15 (merkleLo.extractLsb' 3648 96) (mMid.extractLsb' 333 11) (q j)
+    mkCarriedNodeM 14 (merkleLo.extractLsb' 3648 96) (mMid.extractLsb' 334 12) (q j)
   else if _h8 : j.val < 40 then
     mkNodeM ((merkleLo.extractLsb' 3744 672).extractLsb' (112 * (j.val - 34)) 112)
-            ((mMid.extractLsb' 344 60).extractLsb' (10 * (j.val - 34)) 10) (q j)
+            ((mMid.extractLsb' 346 60).extractLsb' (10 * (j.val - 34)) 10) (q j)
   else
-    mkCarriedNodeM GC_BITS (merkleLo.extractLsb' 4416 96) (mMid.extractLsb' 404 10) (q j)
+    mkCarriedNodeM GC_BITS (merkleLo.extractLsb' 4416 96) (mMid.extractLsb' 406 10) (q j)
 
 def encodeSig (s : Sig) : Bytes SIG_BYTES :=
   let chainLo : BitVec 16320 := packChunks 120 N_CHAIN (fun i => chainLo120 (sigChainNode s i))
   let merkleLo : BitVec 4512 := encodeMerkleLo (sigMerkleNode s)
-  let allMid : BitVec 822 :=
+  let allMid : BitVec 824 :=
     encodeMerkleMid (sigMerkleNode s) ++ packChunks 3 N_CHAIN (fun i => chainMid3 (sigChainNode s i))
   let midLo : BitVec 800 := allMid.extractLsb' 0 800
-  let remMid : BitVec 22 := allMid.extractLsb' 800 22
+  let remMid : BitVec 24 := allMid.extractLsb' 800 24
   let c0 : BitVec 23 := (s.ht ⟨0, by decide⟩).ctr
   let c1 : BitVec 23 := (s.ht ⟨1, by decide⟩).ctr
   let c2 : BitVec 23 := (s.ht ⟨2, by decide⟩).ctr
@@ -729,15 +728,15 @@ private def decodeSigParts (chainLo : BitVec 16320) (merkleLo : BitVec 4512)
   let qNat : Nat := tailNat % 35 ^ N_QUINTS
   let topNat : Nat := tailNat / 35 ^ N_QUINTS
   let topBits : BitVec TOP_BITS := BitVec.ofNat TOP_BITS topNat
-  let remMid : BitVec 22 := topBits.extractLsb' 0 22
-  let salt : Salt := topBits.extractLsb' 22 129
-  let ctr0 : BitVec 23 := topBits.extractLsb' 151 23
-  let ctr1 : BitVec 23 := topBits.extractLsb' 174 23
-  let ctr2 : BitVec 23 := topBits.extractLsb' 197 23
-  let ctr3 : BitVec 22 := topBits.extractLsb' 220 22
-  let allMid : BitVec 822 := remMid ++ midLo
+  let remMid : BitVec 24 := topBits.extractLsb' 0 24
+  let salt : Salt := topBits.extractLsb' 24 129
+  let ctr0 : BitVec 23 := topBits.extractLsb' 153 23
+  let ctr1 : BitVec 23 := topBits.extractLsb' 176 23
+  let ctr2 : BitVec 23 := topBits.extractLsb' 199 23
+  let ctr3 : BitVec 22 := topBits.extractLsb' 222 22
+  let allMid : BitVec 824 := remMid ++ midLo
   let cMid : BitVec 408 := allMid.extractLsb' 0 408
-  let mMid : BitVec 414 := allMid.extractLsb' 408 414
+  let mMid : BitVec 416 := allMid.extractLsb' 408 416
   let getC (i : Fin N_CHAIN) : NodeC :=
     mkNodeC (chainLo.extractLsb' (120 * i.val) 120)
             (cMid.extractLsb' (3 * i.val) 3)
@@ -915,7 +914,7 @@ private theorem decodeMerkleNode_encode (getM : Fin N_MERKLE → NodeM)
                       Fin.ext (by show j.val = 40; have := j.isLt; unfold N_MERKLE at this; omega)
                     subst hj; exact mkCarriedNodeM_parts_gc _ hc4
 
-private theorem encodeMerkleLo_decode (merkleLo : BitVec 4512) (mMid : BitVec 414) (q : Fin N_MERKLE → Fin 35) :
+private theorem encodeMerkleLo_decode (merkleLo : BitVec 4512) (mMid : BitVec 416) (q : Fin N_MERKLE → Fin 35) :
     encodeMerkleLo (decodeMerkleNode merkleLo mMid q) = merkleLo := by
   unfold encodeMerkleLo
   have hU : packChunks 112 4 (fun k => merkleLo112 (decodeMerkleNode merkleLo mMid q ⟨k.val, by unfold N_MERKLE; omega⟩)) =
@@ -924,10 +923,10 @@ private theorem encodeMerkleLo_decode (merkleLo : BitVec 4512) (mMid : BitVec 41
         (fun k : Fin 4 => (merkleLo.extractLsb' 0 448).extractLsb' (112 * k.val) 112) := by
       funext k; simp only [decodeMerkleNode, k.isLt, ↓reduceDIte, merkleLo112_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
-  have h0c : carriedLo96 15 (decodeMerkleNode merkleLo mMid q ⟨4, by decide⟩) =
+  have h0c : carriedLo96 14 (decodeMerkleNode merkleLo mMid q ⟨4, by decide⟩) =
       merkleLo.extractLsb' 448 96 := by
     simp only [decodeMerkleNode, show ¬ (4 < 4) by decide, ↓reduceDIte]
-    exact carriedLo96_mkCarriedNodeM 15 (by decide) _ _ _
+    exact carriedLo96_mkCarriedNodeM 14 (by decide) _ _ _
   have h0u : packChunks 112 9 (fun k => merkleLo112 (decodeMerkleNode merkleLo mMid q ⟨5 + k.val, by unfold N_MERKLE; omega⟩)) =
       merkleLo.extractLsb' 544 1008 := by
     have hf : (fun k : Fin 9 => merkleLo112 (decodeMerkleNode merkleLo mMid q ⟨5 + k.val, by unfold N_MERKLE; omega⟩)) =
@@ -965,12 +964,12 @@ private theorem encodeMerkleLo_decode (merkleLo : BitVec 4512) (mMid : BitVec 41
         show ¬ (25 + k.val < 24) by omega, show 25 + k.val ≠ 24 by omega,
         show 25 + k.val < 33 by omega, ↓reduceDIte, Nat.add_sub_cancel_left, merkleLo112_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
-  have h3c : carriedLo96 15 (decodeMerkleNode merkleLo mMid q ⟨33, by decide⟩) =
+  have h3c : carriedLo96 14 (decodeMerkleNode merkleLo mMid q ⟨33, by decide⟩) =
       merkleLo.extractLsb' 3648 96 := by
     simp only [decodeMerkleNode, show ¬ (33 < 4) by decide, show (33 : Nat) ≠ 4 by decide,
       show ¬ (33 < 14) by decide, show (33 : Nat) ≠ 14 by decide, show ¬ (33 < 24) by decide,
       show (33 : Nat) ≠ 24 by decide, show ¬ (33 < 33) by decide, ↓reduceDIte]
-    exact carriedLo96_mkCarriedNodeM 15 (by decide) _ _ _
+    exact carriedLo96_mkCarriedNodeM 14 (by decide) _ _ _
   have h3u : packChunks 112 6 (fun k => merkleLo112 (decodeMerkleNode merkleLo mMid q ⟨34 + k.val, by unfold N_MERKLE; omega⟩)) =
       merkleLo.extractLsb' 3744 672 := by
     have hf : (fun k : Fin 6 => merkleLo112 (decodeMerkleNode merkleLo mMid q ⟨34 + k.val, by unfold N_MERKLE; omega⟩)) =
@@ -1003,7 +1002,7 @@ private theorem encodeMerkleLo_decode (merkleLo : BitVec 4512) (mMid : BitVec 41
       append_extract_cat 0 448 (96 + 672 + 96 + 896 + 96 + 1008 + 96 + 1008 + 96) merkleLo]
   exact extractLsb'_self merkleLo
 
-private theorem encodeMerkleMid_decode (merkleLo : BitVec 4512) (mMid : BitVec 414) (q : Fin N_MERKLE → Fin 35) :
+private theorem encodeMerkleMid_decode (merkleLo : BitVec 4512) (mMid : BitVec 416) (q : Fin N_MERKLE → Fin 35) :
     encodeMerkleMid (decodeMerkleNode merkleLo mMid q) = mMid := by
   unfold encodeMerkleMid
   have hU : packChunks 10 4 (fun k => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨k.val, by unfold N_MERKLE; omega⟩)) =
@@ -1012,57 +1011,57 @@ private theorem encodeMerkleMid_decode (merkleLo : BitVec 4512) (mMid : BitVec 4
         (fun k : Fin 4 => (mMid.extractLsb' 0 40).extractLsb' (10 * k.val) 10) := by
       funext k; simp only [decodeMerkleNode, k.isLt, ↓reduceDIte, merkleMid10_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
-  have h0c : carriedMid 15 (decodeMerkleNode merkleLo mMid q ⟨4, by decide⟩) =
-      mMid.extractLsb' 40 11 := by
+  have h0c : carriedMid 14 (decodeMerkleNode merkleLo mMid q ⟨4, by decide⟩) =
+      mMid.extractLsb' 40 12 := by
     simp only [decodeMerkleNode, show ¬ (4 < 4) by decide, ↓reduceDIte]
-    exact carriedMid_mkCarriedNodeM 15 (by decide) _ _ _
+    exact carriedMid_mkCarriedNodeM 14 (by decide) _ _ _
   have h0u : packChunks 10 9 (fun k => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨5 + k.val, by unfold N_MERKLE; omega⟩)) =
-      mMid.extractLsb' 51 90 := by
+      mMid.extractLsb' 52 90 := by
     have hf : (fun k : Fin 9 => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨5 + k.val, by unfold N_MERKLE; omega⟩)) =
-        (fun k : Fin 9 => (mMid.extractLsb' 51 90).extractLsb' (10 * k.val) 10) := by
+        (fun k : Fin 9 => (mMid.extractLsb' 52 90).extractLsb' (10 * k.val) 10) := by
       funext k; have hk := k.isLt
       simp only [decodeMerkleNode, show ¬ (5 + k.val < 4) by omega, show 5 + k.val ≠ 4 by omega,
         show 5 + k.val < 14 by omega, ↓reduceDIte, Nat.add_sub_cancel_left, merkleMid10_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
   have h1c : carriedMid 15 (decodeMerkleNode merkleLo mMid q ⟨14, by decide⟩) =
-      mMid.extractLsb' 141 11 := by
+      mMid.extractLsb' 142 11 := by
     simp only [decodeMerkleNode, show ¬ (14 < 4) by decide, show (14 : Nat) ≠ 4 by decide,
       show ¬ (14 < 14) by decide, ↓reduceDIte]
     exact carriedMid_mkCarriedNodeM 15 (by decide) _ _ _
   have h1u : packChunks 10 9 (fun k => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨15 + k.val, by unfold N_MERKLE; omega⟩)) =
-      mMid.extractLsb' 152 90 := by
+      mMid.extractLsb' 153 90 := by
     have hf : (fun k : Fin 9 => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨15 + k.val, by unfold N_MERKLE; omega⟩)) =
-        (fun k : Fin 9 => (mMid.extractLsb' 152 90).extractLsb' (10 * k.val) 10) := by
+        (fun k : Fin 9 => (mMid.extractLsb' 153 90).extractLsb' (10 * k.val) 10) := by
       funext k; have hk := k.isLt
       simp only [decodeMerkleNode, show ¬ (15 + k.val < 4) by omega, show 15 + k.val ≠ 4 by omega,
         show ¬ (15 + k.val < 14) by omega, show 15 + k.val ≠ 14 by omega,
         show 15 + k.val < 24 by omega, ↓reduceDIte, Nat.add_sub_cancel_left, merkleMid10_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
   have h2c : carriedMid 15 (decodeMerkleNode merkleLo mMid q ⟨24, by decide⟩) =
-      mMid.extractLsb' 242 11 := by
+      mMid.extractLsb' 243 11 := by
     simp only [decodeMerkleNode, show ¬ (24 < 4) by decide, show (24 : Nat) ≠ 4 by decide,
       show ¬ (24 < 14) by decide, show (24 : Nat) ≠ 14 by decide, show ¬ (24 < 24) by decide, ↓reduceDIte]
     exact carriedMid_mkCarriedNodeM 15 (by decide) _ _ _
   have h2u : packChunks 10 8 (fun k => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨25 + k.val, by unfold N_MERKLE; omega⟩)) =
-      mMid.extractLsb' 253 80 := by
+      mMid.extractLsb' 254 80 := by
     have hf : (fun k : Fin 8 => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨25 + k.val, by unfold N_MERKLE; omega⟩)) =
-        (fun k : Fin 8 => (mMid.extractLsb' 253 80).extractLsb' (10 * k.val) 10) := by
+        (fun k : Fin 8 => (mMid.extractLsb' 254 80).extractLsb' (10 * k.val) 10) := by
       funext k; have hk := k.isLt
       simp only [decodeMerkleNode, show ¬ (25 + k.val < 4) by omega, show 25 + k.val ≠ 4 by omega,
         show ¬ (25 + k.val < 14) by omega, show 25 + k.val ≠ 14 by omega,
         show ¬ (25 + k.val < 24) by omega, show 25 + k.val ≠ 24 by omega,
         show 25 + k.val < 33 by omega, ↓reduceDIte, Nat.add_sub_cancel_left, merkleMid10_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
-  have h3c : carriedMid 15 (decodeMerkleNode merkleLo mMid q ⟨33, by decide⟩) =
-      mMid.extractLsb' 333 11 := by
+  have h3c : carriedMid 14 (decodeMerkleNode merkleLo mMid q ⟨33, by decide⟩) =
+      mMid.extractLsb' 334 12 := by
     simp only [decodeMerkleNode, show ¬ (33 < 4) by decide, show (33 : Nat) ≠ 4 by decide,
       show ¬ (33 < 14) by decide, show (33 : Nat) ≠ 14 by decide, show ¬ (33 < 24) by decide,
       show (33 : Nat) ≠ 24 by decide, show ¬ (33 < 33) by decide, ↓reduceDIte]
-    exact carriedMid_mkCarriedNodeM 15 (by decide) _ _ _
+    exact carriedMid_mkCarriedNodeM 14 (by decide) _ _ _
   have h3u : packChunks 10 6 (fun k => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨34 + k.val, by unfold N_MERKLE; omega⟩)) =
-      mMid.extractLsb' 344 60 := by
+      mMid.extractLsb' 346 60 := by
     have hf : (fun k : Fin 6 => merkleMid10 (decodeMerkleNode merkleLo mMid q ⟨34 + k.val, by unfold N_MERKLE; omega⟩)) =
-        (fun k : Fin 6 => (mMid.extractLsb' 344 60).extractLsb' (10 * k.val) 10) := by
+        (fun k : Fin 6 => (mMid.extractLsb' 346 60).extractLsb' (10 * k.val) 10) := by
       funext k; have hk := k.isLt
       simp only [decodeMerkleNode, show ¬ (34 + k.val < 4) by omega, show 34 + k.val ≠ 4 by omega,
         show ¬ (34 + k.val < 14) by omega, show 34 + k.val ≠ 14 by omega,
@@ -1072,7 +1071,7 @@ private theorem encodeMerkleMid_decode (merkleLo : BitVec 4512) (mMid : BitVec 4
         ↓reduceDIte, Nat.add_sub_cancel_left, merkleMid10_mkNodeM]
     rw [hf]; exact packChunks_extractChunk (by decide) _
   have h4c : carriedMid GC_BITS (decodeMerkleNode merkleLo mMid q ⟨40, by decide⟩) =
-      mMid.extractLsb' 404 10 := by
+      mMid.extractLsb' 406 10 := by
     simp only [decodeMerkleNode, show ¬ (40 < 4) by decide, show (40 : Nat) ≠ 4 by decide,
       show ¬ (40 < 14) by decide, show (40 : Nat) ≠ 14 by decide, show ¬ (40 < 24) by decide,
       show (40 : Nat) ≠ 24 by decide, show ¬ (40 < 33) by decide, show (40 : Nat) ≠ 33 by decide,
@@ -1080,18 +1079,18 @@ private theorem encodeMerkleMid_decode (merkleLo : BitVec 4512) (mMid : BitVec 4
     exact carriedMid_mkCarriedNodeM GC_BITS (by decide) _ _ _
   dsimp only
   rw [hU, h0c, h0u, h1c, h1u, h2c, h2u, h3c, h3u, h4c]
-  rw [append_extract_cat 344 60 10 mMid,
-      append_extract_cat 333 11 (10 + 60) mMid,
-      append_extract_cat 253 80 (10 + 60 + 11) mMid,
-      append_extract_cat 242 11 (10 + 60 + 11 + 80) mMid,
-      append_extract_cat 152 90 (10 + 60 + 11 + 80 + 11) mMid,
-      append_extract_cat 141 11 (10 + 60 + 11 + 80 + 11 + 90) mMid,
-      append_extract_cat 51 90 (10 + 60 + 11 + 80 + 11 + 90 + 11) mMid,
-      append_extract_cat 40 11 (10 + 60 + 11 + 80 + 11 + 90 + 11 + 90) mMid,
-      append_extract_cat 0 40 (10 + 60 + 11 + 80 + 11 + 90 + 11 + 90 + 11) mMid]
+  rw [append_extract_cat 346 60 10 mMid,
+      append_extract_cat 334 12 (10 + 60) mMid,
+      append_extract_cat 254 80 (10 + 60 + 12) mMid,
+      append_extract_cat 243 11 (10 + 60 + 12 + 80) mMid,
+      append_extract_cat 153 90 (10 + 60 + 12 + 80 + 11) mMid,
+      append_extract_cat 142 11 (10 + 60 + 12 + 80 + 11 + 90) mMid,
+      append_extract_cat 52 90 (10 + 60 + 12 + 80 + 11 + 90 + 11) mMid,
+      append_extract_cat 40 12 (10 + 60 + 12 + 80 + 11 + 90 + 11 + 90) mMid,
+      append_extract_cat 0 40 (10 + 60 + 12 + 80 + 11 + 90 + 11 + 90 + 12) mMid]
   exact extractLsb'_self mMid
 
-private theorem decodeMerkleNode_quint (merkleLo : BitVec 4512) (mMid : BitVec 414)
+private theorem decodeMerkleNode_quint (merkleLo : BitVec 4512) (mMid : BitVec 416)
     (q : Fin N_MERKLE → Fin 35) (j : Fin N_MERKLE) :
     (decodeMerkleNode merkleLo mMid q j).2.2 = q j := by
   unfold decodeMerkleNode
@@ -1132,21 +1131,21 @@ theorem decode_ctr (raw : Bytes SIG_BYTES) : CtrInBounds (decodeSig raw) := by
 
 private theorem decodeSigParts_of (chainLo : BitVec 16320) (merkleLo : BitVec 4512)
     (midLo : BitVec 800) (tail1152 : BitVec 1152)
-    (qNat : Nat) (topBits : BitVec TOP_BITS) (allMid : BitVec 822)
+    (qNat : Nat) (topBits : BitVec TOP_BITS) (allMid : BitVec 824)
     (hlt : tail1152.toNat < TAIL_LIMIT)
     (hq : tail1152.toNat % 35 ^ N_QUINTS = qNat)
     (htop : BitVec.ofNat TOP_BITS (tail1152.toNat / 35 ^ N_QUINTS) = topBits)
-    (hall : topBits.extractLsb' 0 22 ++ midLo = allMid) :
+    (hall : topBits.extractLsb' 0 24 ++ midLo = allMid) :
     decodeSigParts chainLo merkleLo midLo tail1152 =
       sigFromNodes
         (fun i => mkNodeC (chainLo.extractLsb' (120 * i.val) 120)
             ((allMid.extractLsb' 0 408).extractLsb' (3 * i.val) 3)
             ⟨(qNat / 35 ^ i.val) % 35, Nat.mod_lt _ (by decide)⟩)
-        (decodeMerkleNode merkleLo (allMid.extractLsb' 408 414)
+        (decodeMerkleNode merkleLo (allMid.extractLsb' 408 416)
             (fun j => ⟨(qNat / 35 ^ (N_CHAIN + j.val)) % 35, Nat.mod_lt _ (by decide)⟩))
-        (topBits.extractLsb' 22 129)
-        (topBits.extractLsb' 151 23) (topBits.extractLsb' 174 23)
-        (topBits.extractLsb' 197 23) (topBits.extractLsb' 220 22) true := by
+        (topBits.extractLsb' 24 129)
+        (topBits.extractLsb' 153 23) (topBits.extractLsb' 176 23)
+        (topBits.extractLsb' 199 23) (topBits.extractLsb' 222 22) true := by
   unfold decodeSigParts; dsimp only
   simp only [decide_eq_true hlt, hq, htop, hall]
 
@@ -1156,10 +1155,10 @@ theorem decode_encode (s : Sig) (hv : s.validTail = true) (hcl : CarryCleared s)
   let chainLo : BitVec 16320 := packChunks 120 N_CHAIN (fun i => chainLo120 (sigChainNode s i))
   let merkleLo : BitVec 4512 := encodeMerkleLo (sigMerkleNode s)
   let cMid : BitVec 408 := packChunks 3 N_CHAIN (fun i => chainMid3 (sigChainNode s i))
-  let mMid : BitVec 414 := encodeMerkleMid (sigMerkleNode s)
-  let allMid : BitVec 822 := mMid ++ cMid
+  let mMid : BitVec 416 := encodeMerkleMid (sigMerkleNode s)
+  let allMid : BitVec 824 := mMid ++ cMid
   let midLo : BitVec 800 := allMid.extractLsb' 0 800
-  let remMid : BitVec 22 := allMid.extractLsb' 800 22
+  let remMid : BitVec 24 := allMid.extractLsb' 800 24
   let c0 : BitVec 23 := (s.ht ⟨0, by decide⟩).ctr
   let c1 : BitVec 23 := (s.ht ⟨1, by decide⟩).ctr
   let c2 : BitVec 23 := (s.ht ⟨2, by decide⟩).ctr
@@ -1187,23 +1186,23 @@ theorem decode_encode (s : Sig) (hv : s.validTail = true) (hcl : CarryCleared s)
   have htopdiv : tailNat / 35 ^ N_QUINTS = topBits.toNat := by
     dsimp only [tailNat]; rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hqlt, Nat.zero_add]
   have htop_bv : BitVec.ofNat TOP_BITS topBits.toNat = topBits := BitVec.eq_of_toNat_eq (by simp)
-  have hrem : topBits.extractLsb' 0 22 = remMid := extract_append_lo _ _
-  have hsalt : topBits.extractLsb' 22 129 = s.salt := by
+  have hrem : topBits.extractLsb' 0 24 = remMid := extract_append_lo _ _
+  have hsalt : topBits.extractLsb' 24 129 = s.salt := by
     dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc0 : topBits.extractLsb' 151 23 = c0 := by
+  have hc0 : topBits.extractLsb' 153 23 = c0 := by
     dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc1 : topBits.extractLsb' 174 23 = c1 := by
+  have hc1 : topBits.extractLsb' 176 23 = c1 := by
     dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
       extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc2 : topBits.extractLsb' 197 23 = c2 := by
+  have hc2 : topBits.extractLsb' 199 23 = c2 := by
     dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
       extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc3 : topBits.extractLsb' 220 22 = c3 := by
+  have hc3 : topBits.extractLsb' 222 22 = c3 := by
     dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
       extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_hi]
-  have hallMid : remMid ++ midLo = allMid := append_extract_split 800 22 allMid
+  have hallMid : remMid ++ midLo = allMid := append_extract_split 800 24 allMid
   have hcMid_eq : allMid.extractLsb' 0 408 = cMid := extract_append_lo _ _
-  have hmMid_eq : allMid.extractLsb' 408 414 = mMid := extract_append_hi _ _
+  have hmMid_eq : allMid.extractLsb' 408 416 = mMid := extract_append_hi _ _
   have hgetC :
       (fun i : Fin N_CHAIN =>
         mkNodeC (chainLo.extractLsb' (120 * i.val) 120)
@@ -1264,15 +1263,15 @@ theorem encode_decode (raw : Bytes SIG_BYTES) (hv : (decodeSig raw).validTail = 
   let topNat := tailNat / 35 ^ N_QUINTS
   have htop_lt : topNat < 2 ^ TOP_BITS := Nat.div_lt_of_lt_mul hlt
   let topBits : BitVec TOP_BITS := BitVec.ofNat TOP_BITS topNat
-  let remMid : BitVec 22 := topBits.extractLsb' 0 22
-  let salt : Salt := topBits.extractLsb' 22 129
-  let ctr0 : BitVec 23 := topBits.extractLsb' 151 23
-  let ctr1 : BitVec 23 := topBits.extractLsb' 174 23
-  let ctr2 : BitVec 23 := topBits.extractLsb' 197 23
-  let ctr3 : BitVec 22 := topBits.extractLsb' 220 22
-  let allMid : BitVec 822 := remMid ++ midLo
+  let remMid : BitVec 24 := topBits.extractLsb' 0 24
+  let salt : Salt := topBits.extractLsb' 24 129
+  let ctr0 : BitVec 23 := topBits.extractLsb' 153 23
+  let ctr1 : BitVec 23 := topBits.extractLsb' 176 23
+  let ctr2 : BitVec 23 := topBits.extractLsb' 199 23
+  let ctr3 : BitVec 22 := topBits.extractLsb' 222 22
+  let allMid : BitVec 824 := remMid ++ midLo
   let cMid : BitVec 408 := allMid.extractLsb' 0 408
-  let mMid : BitVec 414 := allMid.extractLsb' 408 414
+  let mMid : BitVec 416 := allMid.extractLsb' 408 416
   let getC (i : Fin N_CHAIN) : NodeC :=
     mkNodeC (chainLo.extractLsb' (120 * i.val) 120)
             (cMid.extractLsb' (3 * i.val) 3)
@@ -1301,16 +1300,16 @@ theorem encode_decode (raw : Bytes SIG_BYTES) (hv : (decodeSig raw).validTail = 
   have hmMid : encodeMerkleMid (sigMerkleNode (decodeSig raw)) = mMid := by
     rw [hmerkle]
     exact encodeMerkleMid_decode merkleLo mMid _
-  have hallMid : mMid ++ cMid = allMid := append_extract_split 408 414 allMid
+  have hallMid : mMid ++ cMid = allMid := append_extract_split 408 416 allMid
   have hmidLo : allMid.extractLsb' 0 800 = midLo := extract_append_lo _ _
-  have hremMid : allMid.extractLsb' 800 22 = remMid := extract_append_hi _ _
+  have hremMid : allMid.extractLsb' 800 24 = remMid := extract_append_hi _ _
   have htopRe : ((((ctr3 ++ ctr2) ++ ctr1) ++ ctr0) ++ salt) ++ remMid = topBits := by
     dsimp only [ctr3, ctr2, ctr1, ctr0, salt, remMid]
-    rw [append_extract_cat 197 23 22 topBits,
-        append_extract_cat 174 23 (22 + 23) topBits,
-        append_extract_cat 151 23 (22 + 23 + 23) topBits,
-        append_extract_cat 22 129 (22 + 23 + 23 + 23) topBits,
-        append_extract_cat 0 22 (22 + 23 + 23 + 23 + 129) topBits]
+    rw [append_extract_cat 199 23 22 topBits,
+        append_extract_cat 176 23 (22 + 23) topBits,
+        append_extract_cat 153 23 (22 + 23 + 23) topBits,
+        append_extract_cat 24 129 (22 + 23 + 23 + 23) topBits,
+        append_extract_cat 0 24 (22 + 23 + 23 + 23 + 129) topBits]
     exact extractLsb'_self topBits
   have hqPack : pack5Nat N_QUINTS (sigQuint (decodeSig raw)) = qNat := by
     have hq : sigQuint (decodeSig raw) = fun k : Fin N_QUINTS =>
@@ -1353,3 +1352,6 @@ instance : WireCodec where
   encode_decode := encode_decode
 
 end ShrincsGolfCandidate.F5_2871.Wire
+
+#print axioms ShrincsGolfCandidate.F5_2871.Wire.decode_encode
+#print axioms ShrincsGolfCandidate.F5_2871.Wire.encode_decode

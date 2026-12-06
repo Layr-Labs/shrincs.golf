@@ -5,17 +5,16 @@ import ShrincsGolfCandidate.F5d.DenseFiber
 import ShrincsGolfCandidate.F5d.DenseRank
 
 /-!
-# F5_2871 One-Pass WOTS+C Digest Carry on Dense Layer Labels (Radix-35 Merkle Form)
+# F5_2871 One-Pass WOTS+C Digest Carry on Dense Layer Labels (Radix-5 Merkle Form)
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense layer labels
-(submissions 8e750bc8 and c25fe452, Apache 2.0). Changed for the dense layer labels: the rectangle decoder (`htR`,
-`htQ1`, `htLHiC`, `htLimHiC`, `carryDigit`, `carryPrefix` and their lemmas) is replaced by the ranking decoder of
-`F5d.DenseFiber` and `F5d.DenseRank`; `htP` widens from `[13, 13, 13, 11]` to `[15, 15, 15, 15]`
-(`= F5d.denseP`); `acceptC_inj` is restated over all `extractDigitC` coordinates; `htP_le_14` becomes
-`htP_le_16`. Every other public name keeps its type and, where still true, its statement. The 256-bit fiber part
-(`card_loNodeM_eq` to `card_wotsAcceptAns_le`) is unchanged.
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+rectangle decoder (`htR`, `htQ1`, `htLHiC`, `htLimHiC`, `carryDigit`, `carryPrefix` and their lemmas) is replaced
+by the ranking decoder of `F5d.DenseFiber` and `F5d.DenseRank`; `htP` widens from `[13, 13, 13, 11]` to the
+per-layer widths `F5d.denseP` (at most 16, defined only there); `acceptC_inj` is restated over all `extractDigitC` coordinates; `htP_le_14`
+becomes `htP_le_16`. Every other public name keeps its type and, where still true, its statement. The 256-bit
+fiber part (`card_loNodeM_eq` to `card_wotsAcceptAns_le`) is unchanged.
 
-The digest words `(lo, hi) = merkleWords ans` (`lo = w0`, `hi = (w1 & (2^58-1)) + quintOf(ans)*2^58`) are
+The digest words `(lo, hi) = merkleWords ans` (`lo = w0`, `hi = (w1 & (2^58-1)) + d * 2^58`, `d < 35`) are
 read as one number `X = F5d.flat (lo, hi) = lo + 2^64 * hi < 35 * 2^122`. With `T = 2^P` labels and
 `C = layerCount l` tuples (the arithmetic is `F5d.DenseFiber`'s, the ranking `F5d.DenseRank`'s):
 - valid iff `1 ≤ X ≤ T * C` (`F5d.denseValid`; `X = 0` is invalid on purpose: the all-zero answer stays invalid);
@@ -35,20 +34,15 @@ open BigOperators Requests
 set_option maxRecDepth 8192
 set_option linter.constructorNameAsVariable false
 
-/-- Payload bits carried into `auth[l][0].lo`: `[15, 15, 15, 15]` (60 bits total), equal to `F5d.denseP`. -/
-def htP : Fin 4 → Nat
-  | ⟨0, _⟩ => 15
-  | ⟨1, _⟩ => 15
-  | ⟨2, _⟩ => 15
-  | _ => 15
+/-- Payload bits carried into `auth[l][0].lo`: the dense label width `F5d.denseP l` (at most 16; the values are
+    stated once, in `F5d.DenseGate`). -/
+def htP (l : Fin 4) : Nat := F5d.denseP l
 
-theorem htP_eq_denseP (l : Fin 4) : htP l = F5d.denseP l := by
-  fin_cases l <;> decide
+theorem htP_eq_denseP (l : Fin 4) : htP l = F5d.denseP l := rfl
 
-theorem denseT_eq_pow (l : Fin 4) : F5d.denseT l = 2 ^ htP l := by
-  rw [htP_eq_denseP]; rfl
+theorem denseT_eq_pow (l : Fin 4) : F5d.denseT l = 2 ^ htP l := rfl
 
-theorem htP_le_16 (l : Fin 4) : htP l ≤ 16 := by fin_cases l <;> decide
+theorem htP_le_16 (l : Fin 4) : htP l ≤ 16 := F5d.denseP_le_16 l
 
 /-! ### The ranking decoder (on `F5d.flat`, `F5d.denseValid`, `F5d.denseLabel`, `F5d.denseRank`) -/
 

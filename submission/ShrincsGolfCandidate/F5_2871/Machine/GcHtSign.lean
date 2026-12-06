@@ -9,8 +9,7 @@ calls `gc_l3` (word 180: `jal ra, gc_l3`), which signs layer 3 from the pre-walk
 - `htSignIdealG` / `htSignIdealG_bounded` / `evalWithAnswerFn_htSignIdealG` (spec layer 3 is `gcClearTop ls3`);
 - `htSignG_spec`: `SimRun signImage` refinement (same frame and bounds as the old 4-layer `htSign_spec`).
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: every
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: every
 layer's grind calls the dense decoder, which reads the tables, so `htSignG_spec` takes `F5d.DenseAt s` (after
 `RodataAt s`) and hands it to `ht_layer_spec` (layers 0..2) and `htSignL3_spec` (layer 3), kept between them by
 `F5d.DenseAt.of_memEq` (`hsLayerMemRanges_dense`). Statement and bounds otherwise unchanged.

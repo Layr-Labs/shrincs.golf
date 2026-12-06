@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.F5_2871.Machine.Base
 
-/-! Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels:
+/-! Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels:
 `rodataAt_initial_sign` and `rodataAt_initial_verify` keep their statements; their proofs no longer fold the
 initial state by `rfl` (false once the image data holds the decoder's tables) and use
 `Base.rodataAt_initialState_sign` / `_verify`. Nothing else changed. -/

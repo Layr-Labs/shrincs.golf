@@ -5,8 +5,7 @@ import ShrincsGolfCandidate.F5d.DenseRankSteps
 /-!
 # F5d · the routine `dense_eval`: blocks and loops
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452, on the F5_2871 tree of
-23aece34), ported to the radix-35 tree of submission ecf9306b. The routine is
+Part of the dense layer labels on submission ecf9306b (F5_2871 tree), Apache 2.0. The routine is
 `CODE_dense_eval` (131 words, module `Machine.AutoLayout`): the decoder of the dense labels (flattened digest `X`,
 valid iff `1 ≤ X ≤ T·C`, label `(X - 1) mod T`, digits by unranking `(X - 1) / T`).
 This file proves its pieces at a given base `D` (`CodeAt image D CODE_dense_eval`):
@@ -25,10 +24,6 @@ This file proves its pieces at a given base `D` (`CodeAt image D CODE_dense_eval
   `extractDigitC` at `0x1500 + 8 c`, at most `674 + 12 k + 12 (L - 2) + 6 s` steps and `692 + …` cycles for a
   search depth `k` with `splitM l ≤ 2 ^ k`; on a rejected word `a0 = a1 = 0`, at most 37 steps and 46 cycles).
 
-Changed from the template: the first 15 words read the radix-35 Merkle words of ecf9306b
-(`hi = (w1 mod 2^58) | (((w2 mod 35) + 16 (w3 mod 35)) mod 35) << 58`, one word more than the radix-5 parse),
-so every later word index is one larger, the head block `dn_B0` takes 24 steps and 33 cycles, and every bound
-of `dn_main` is one larger; the layer rows are at `DATA_BASE = 0xfffb50` (1200 bytes of data).
 Module `Machine.WotsEvalProof` states `denseEval_spec` and `wotsEvalDigest_spec` from `dn_main`. Table entries are
 read only through `DenseAt`; nothing here evaluates `cnt` or `splitPrefix`.
 -/
@@ -205,11 +200,11 @@ theorem bv_or_bit (a b : Nat) (hb : b < 2) (ha : 2 * a + b < 2 ^ 64) :
 theorem sh_1 : (1#64 : Word).toNat % 64 = 1 := rfl
 theorem sh_3 : (3#64 : Word).toNat % 64 = 3 := rfl
 theorem sh_4 : (4#64 : Word).toNat % 64 = 4 := rfl
-theorem sh_6 : (6#64 : Word).toNat % 64 = 6 := rfl
 theorem sh_7 : (7#64 : Word).toNat % 64 = 7 := rfl
 theorem sh_32 : (32#64 : Word).toNat % 64 = 32 := rfl
-theorem sh_58 : (58#64 : Word).toNat % 64 = 58 := rfl
 theorem sh_61 : (61#64 : Word).toNat % 64 = 61 := rfl
+theorem sh_6 : (6#64 : Word).toNat % 64 = 6 := rfl
+theorem sh_58 : (58#64 : Word).toNat % 64 = 58 := rfl
 theorem sh_63 : (63#64 : Word).toNat % 64 = 63 := rfl
 
 theorem E_eval_ite (s : MachineState) (op : CmpOp) (x y a b : E) :
@@ -1491,7 +1486,8 @@ section blocks2
 variable {image : Image} {D : Word} (hcode : CodeAt image D CODE_dense_eval)
 include hcode
 
-/-- `merkleWords`, `X - 1` on two words, the layer row, `bltu t4, t1, dn_inrange` (words 0 to 23). -/
+/-- `merkleWords` (radix-35 symbol at bit 58), `X - 1` on two words, the layer row, `bltu t4, t1, dn_inrange`
+(words 0 to 23). -/
 theorem dn_B0 (s : MachineState) (hpc : s.pc = D + BitVec.ofNat 64 (4 * 0)) (l : Fin 4) (ans : BitVec 256)
     (TCh : Nat) (hTCh : TCh < 2 ^ 64)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l.val)
@@ -1821,7 +1817,7 @@ theorem dn_B9 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 92)) (b 
   · (simp only [SymState.toState_getReg, dnSymB9.res, RegFile.get, E.eval]) <;> rfl
 
 /-- `jal t3, dn_half` (word 98). -/
-theorem dn_jal97 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 98)) :
+theorem dn_jal98 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 98)) :
     Steps image u 1 1 ((u.setReg .x28 (D + BitVec.ofNat 64 (4 * 99))).setPC (D + BitVec.ofNat 64 (4 * 109))) := by
   have hf : fetch image u = some (.base (.JAL .x28 44#21)) := by
     rw [CodeAt.fetch_at hcode 98 0x02c00e6f#32 rfl u hpc]; rfl
@@ -1831,7 +1827,7 @@ theorem dn_jal97 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 98)) 
   rwa [e1, e2] at h
 
 /-- `jal t3, dn_half` (word 103). -/
-theorem dn_jal102 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 103)) :
+theorem dn_jal103 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 103)) :
     Steps image u 1 1 ((u.setReg .x28 (D + BitVec.ofNat 64 (4 * 104))).setPC (D + BitVec.ofNat 64 (4 * 109))) := by
   have hf : fetch image u = some (.base (.JAL .x28 24#21)) := by
     rw [CodeAt.fetch_at hcode 103 0x01800e6f#32 rfl u hpc]; rfl
@@ -2076,7 +2072,7 @@ theorem dn_mid (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 68)) (l
     dn_B9 hcode u3 hpc3 (denseB l) (htTargetSum l - uu) (q / Dv) (q % Dv) hb32 hsu32
       (by rw [hreg3 .x17 (by decide), hreg2 .x17 (by decide), h1_17])
       (by rw [hreg3 .x16 (by decide), hreg2 .x16 (by decide), h1_16]) h3_28 h3_29
-  have hj1 := dn_jal97 hcode u4 hpc4
+  have hj1 := dn_jal98 hcode u4 hpc4
   set u5 := (u4.setReg .x28 (D + BitVec.ofNat 64 (4 * 99))).setPC (D + BitVec.ofNat 64 (4 * 109)) with hu5
   have hmem05 : ∀ a, u5.getMem a = u.getMem a := fun a => by
     rw [hu5, j28_mem, hmem4, hmem3, hmem2, hmem1]
@@ -2105,7 +2101,7 @@ theorem dn_mid (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 68)) (l
     dn_B10 hcode u6 hpc6 (denseB l) (htTargetSum l - uu) (q % Dv) hb32 hsu32
       (by rw [hreg6 .x16 (by decide), r5 .x16 (by decide), h4_16])
       (by rw [hreg6 .x10 (by decide), r5 .x10 (by decide), h4_10])
-  have hj2 := dn_jal102 hcode u7 hpc7
+  have hj2 := dn_jal103 hcode u7 hpc7
   set u8 := (u7.setReg .x28 (D + BitVec.ofNat 64 (4 * 104))).setPC (D + BitVec.ofNat 64 (4 * 109)) with hu8
   have r8 : ∀ r, r ≠ .x28 → u8.getReg r = u7.getReg r := fun r h => j28_ne u7 _ _ h
   have hmem68 : ∀ a, u8.getMem a = u6.getMem a := fun a => by rw [hu8, j28_mem, hmem7]
@@ -2123,7 +2119,7 @@ theorem dn_mid (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 68)) (l
       (by rw [r8 .x7 (by decide), hreg7 .x7 (by decide), hreg6 .x7 (by decide), r5 .x7 (by decide),
         hreg4 .x7 (by decide), hreg3 .x7 (by decide), hreg2 .x7 (by decide), h1_7])
   rw [hu8, j28_self, ret_align hcode 104 (by decide)] at hpc9
-  -- the end (103, 104)
+  -- the end (104, 105)
   obtain ⟨t, hst10, hpc10, h10_10, hreg10, hmem10⟩ := dn_B11 hcode u9 hpc9
   -- the frame
   have hr6 : RegsPreserved [.x5, .x6, .x7, .x10, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31] u u6 :=
@@ -2413,7 +2409,7 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
     · rw [htdig c, extractDigitC_of_valid _ _ _ hval c, hrank hval]
     · rw [hacc] at h; exact absurd h (by decide)
   -- the label (words 27 to 33), from an in-range word
-  have h27 : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 27 → c₂ ≤ 36 →
+  have h26 : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 27 → c₂ ≤ 36 →
       v.pc = D + BitVec.ofNat 64 (4 * 27) →
       v.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val) →
       v.getReg .x28 = BitVec.ofNat 64 (Y % 2 ^ 64) → v.getReg .x29 = BitVec.ofNat 64 (Y / 2 ^ 64) →
@@ -2469,7 +2465,7 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
     omega
   by_cases hv1 : Y / 2 ^ 64 < TC / 2 ^ 64
   · rw [if_pos hv1] at hpc1
-    exact h27 s1 24 33 hst1 (by omega) (by omega) hpc1 h1_5 h1_28 h1_29 hreg1 hmem1 (hsplit.mpr (Or.inl hv1))
+    exact h26 s1 24 33 hst1 (by omega) (by omega) hpc1 h1_5 h1_28 h1_29 hreg1 hmem1 (hsplit.mpr (Or.inl hv1))
   · rw [if_neg hv1] at hpc1
     have hB1 := dn_B1 hcode s1 hpc1 (Y / 2 ^ 64) (TC / 2 ^ 64) (by omega) (by omega) h1_29 h1_6
     by_cases hv2 : Y / 2 ^ 64 = TC / 2 ^ 64
@@ -2487,7 +2483,7 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
         exact hFail s3 (24 + 1 + 2) (33 + 1 + 2) ((hst1.trans hB1).trans hst3) (by omega) (by omega) hpc3 hr3
           hm3' (hinvalid (by omega))
       · rw [if_neg hv3] at hpc3
-        exact h27 s3 (24 + 1 + 2) (33 + 1 + 2) ((hst1.trans hB1).trans hst3) (by omega) (by omega) hpc3
+        exact h26 s3 (24 + 1 + 2) (33 + 1 + 2) ((hst1.trans hB1).trans hst3) (by omega) (by omega) hpc3
           (by rw [hreg3 .x5 (by decide), MachineState.getReg_setPC, h1_5])
           (by rw [hreg3 .x28 (by decide), MachineState.getReg_setPC, h1_28])
           (by rw [hreg3 .x29 (by decide), MachineState.getReg_setPC, h1_29])

@@ -11,8 +11,7 @@ recomputes the target leaf with taps (`wots_leaf_sign(3, lf, 0, 1)`), copies the
 (clearing the carry bits of `auth[3][0]` and the low 16 gate bits of `auth[3][7]`) and tail-jumps to
 `hs_exit` with `a0 = 0` (or `a0 = 1` when the grind fails).
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
 grind calls the dense decoder (`wotsEvalDigest_spec`, entered through `wotsEvalCode_SG`), which reads the tables, so
 `l3_grind_spec`, `l3_main` and `htSignL3_spec` take `F5d.DenseAt s`; a trial is charged `60` steps and `200` cycles
 (before: `230` and `830`; a rejected trial costs the decoder at most `denseRejectSteps` / `denseRejectCycles`) and the
@@ -904,11 +903,11 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
 
 /-! ### Section 5: `htSignL3_spec` -/
 
-/-- Restated (before: `964731000`, at least `wotsLeafSteps 3 + 230 * htCtrCap 3 + 500`): `wotsLeafSteps 3 = 39910`,
+/-- Restated (before: `964731000`, from `wotsLeafSteps 3 + 230 * htCtrCap 3 + 500`): `wotsLeafSteps 3 = 39910`,
 `60 * htCtrCap 3 = 251658240`, `8000` for the decoder's winning call (`denseEvalSteps 3 ≤ 8000`, `l3_dense_le`), `500`. -/
 abbrev L3_MAX_STEPS : Nat := 251706650
-/-- Restated (before: `3481507000`, at least `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4194304 +
-8000 + 800`. -/
+/-- Restated (before: `3481507000`, from `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4194304 + 8000
++ 800`. -/
 abbrev L3_MAX_CYCLES : Nat := 839102560
 
 theorem l3_dense_le : denseEvalSteps (3 : Fin 4) ≤ 8000 ∧ denseEvalCycles (3 : Fin 4) ≤ 8000 := by decide

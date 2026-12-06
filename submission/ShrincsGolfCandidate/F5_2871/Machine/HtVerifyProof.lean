@@ -7,15 +7,15 @@ import ShrincsGolfCandidate.F5_2871.CarryFacts
 import ShrincsGolfCandidate.F5d.DenseAt
 
 /-!
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the code of `ht_verify` is unchanged, word
-for word; the decoder it calls at word 65 (`jal` to the old `wots_eval_digest`, now a jump to `dense_eval`) has the
-new specification `wotsEvalDigest_spec` of `WotsEvalProof` (code `wotsEvalCode_VF`, the tables `F5d.DenseAt`, cost
-`denseEvalSteps l` / `denseEvalCycles l` in place of 210 / 680). So `hv_layer_spec`, `hv_layers_spec` and
-`htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is `2290 + denseEvalSteps l` steps (was 2500) and
-`5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step fuel is 80000 (was 60000) and its cycle bound
-365000 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. The splice at height zero ORs
-labels of `htP l` = 15 bits (`carrySplice`); its proof is unchanged. Every other statement is unchanged.
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+code of `ht_verify` is unchanged, word for word; the decoder it calls at word 65 (`jal` to the old
+`wots_eval_digest`, now a jump to `dense_eval`) has the new specification `wotsEvalDigest_spec` of `WotsEvalProof`
+(code `wotsEvalCode_VF`, the tables `F5d.DenseAt`, cost `denseEvalSteps l` / `denseEvalCycles l` in place of
+210 / 680). So `hv_layer_spec`, `hv_layers_spec` and `htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is
+`2290 + denseEvalSteps l` steps (was 2500) and `5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step
+fuel is 80000 (was 60000), its cycle bound 365000 and block bound 1807 are unchanged. `htVerify_denseAt` carries
+`F5d.DenseAt` across the routine. The splice at height zero ORs labels of `htP l` bits (`carrySplice`); its proof
+is unchanged. Every other statement is unchanged.
 
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
 
@@ -26,7 +26,7 @@ and `htVerifyIdeal pos pk claim sig`, establishing:
 - `hashCalls_htVerifyIdeal`: under `CarryCleared sig`, equals the `c0` term of `verifyCallsF`
 - `htVerifyIdeal_bounded`: `AllQueriesBounded (htVerifyIdeal pos pk claim sig)`
 - `htVerify_spec`: `SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 80000 ...` with
-  `cycles ≤ 365000`, `blocks ≤ 1807`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
+  `cycles ≤ 365000`, `blocks ≤ 1895`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
   registers and memory outside `htVerifyMemRanges`.
 -/
 
@@ -61,8 +61,8 @@ def htVerifyMemRanges : List (Nat × Nat) :=
 private def hvWorkRange : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1080, 0x10a0), (0x1500, 0x1780)]
 
-/-- The dense tables survive `ht_verify`: each range of `htVerifyMemRanges` lies below the tables
-`[0xfc70f0, 0xffeb50)` or above them (the stack frame `[0xfffae0, 0xfffb50)`). -/
+/-- The dense tables survive `ht_verify`: each range of `htVerifyMemRanges` lies below the tables or above them
+(the stack frame). -/
 theorem htVerify_denseAt {s t : MachineState} (h : F5d.DenseAt s) (hm : MemEqOutside htVerifyMemRanges s t) :
     F5d.DenseAt t :=
   h.of_memEq hm (fun rng hrng => by

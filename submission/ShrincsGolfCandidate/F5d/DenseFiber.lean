@@ -4,14 +4,11 @@ import ShrincsGolfCandidate.F5_2871.Requests
 /-!
 # F5d · dense layer labels: the decoder's arithmetic core and its fiber counts
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452), ported to the radix-35
-tree of submission ecf9306b (`F5_2871`). Nothing below depends on the widths or sums except through `denseP`,
-`denseT`, `layerCount` and the gate. It imports that tree's `Digits` (through `DenseGate`) and `Requests` and
-changes nothing in them. Changed from the template: the Merkle words of an answer are the radix-35 ones,
-`merkleWords x = packNodeM (loNodeM x)` with `flat < 35 * 2^122` (was `5 * 2^125`); a word has `64` low-bit
-preimage classes (6 dropped bits, was 3) and its top digit `d < 35` has `QUINT_PAIR_0` pairs for `d < 11` and
-`QUINT_PAIR_NZ` above (base `card_bv64_pair_quint`), so the heavy words are the words below `11 * 2^122` (was
-`2^125`). Every statement keeps its shape with these constants.
+Part of the dense layer labels on submission ecf9306b (F5_2871 tree). Apache 2.0. Nothing below depends on the
+widths except through `denseP`, `denseT`, `denseK`, `layerCount` and the gates of `DenseGate`. It imports the
+base's `Digits` (through `DenseGate`) and `Requests` and changes nothing in them. The layer digest is read through
+the base's `merkleWords x = packNodeM (loNodeM x)`, whose second word is `hi = (w1 mod 2^58) + d * 2^58` with the
+radix-35 symbol `d < 35`. The decoder's design is described in the submission note.
 
 For a layer `l`, `T = denseT l`, `C = layerCount l`, a digest pair `p : Node` is read as one number
 `flat p = p.1 + 2^64 * p.2`. It is valid when `1 ≤ flat p ≤ T * C`; then its label is `(flat p - 1) % T`
@@ -20,12 +17,14 @@ and its rank `(flat p - 1) / T < C`, and `flat p = 1 + label + T * rank`.
 Counting:
 * for a target `t < T` the accepted pairs are exactly the `C` words `1 + t + T * r`, `r < C`
   (`denseAccept_set_eq`, `denseFiberEquiv`, `card_denseAccept_eq_layerCount`);
-* a Merkle word `X < 11 * 2^122` has `64 * (QUINT_PAIR_NZ + 1)` preimages among the 256-bit answers and every
-  other word below `35 * 2^122` has `64 * QUINT_PAIR_NZ` (`card_merkleWords_fiber_flat`); since
-  `T ∣ 2^122` and `11 * 2^122 < T * C`, exactly `11 * 2^(122-P) - [t = T-1]` of the accepted words lie below
-  `11 * 2^122`, so the raw count is `64 * (QUINT_PAIR_NZ * C + 11 * 2^(122-P) - [t = T-1])`
-  (`card_denseAcceptAns_eq`), between `C * (64 * QUINT_PAIR_NZ)` and `C * (64 * (QUINT_PAIR_NZ + 1))`
-  (`card_denseAcceptAns_ge`, `_le`).
+* a Merkle word `X < 11 * 2^122` (symbol below 11) has `64 * QUINT_PAIR_0 = 64 * (QUINT_PAIR_NZ + 1)` preimages
+  among the 256-bit answers and every other word below `35 * 2^122` has `64 * QUINT_PAIR_NZ`
+  (`card_merkleWords_fiber_flat`, from the base's `card_bv64_pair_quint`, `2^128 = 35 * QUINT_PAIR_NZ + 11`);
+* `T` divides `11 * 2^122` (`denseT_mul_K`), so of the accepted words of label `t` exactly the ranks
+  `r < min C (K - [t = T-1])` are heavy, `K = 11 * 2^(122-P)` (`dense_heavy_count`); the raw count is
+  `64 * (QUINT_PAIR_NZ * C + min C (K - [t = T-1]))` (`card_denseAcceptAns_eq`; on layer 0, where `T * C` lies
+  below the boundary, the minimum is `C`); it lies between `C * (64 * QUINT_PAIR_NZ)` and `C * (64 * QUINT_PAIR_0)`
+  (`card_denseAcceptAns_ge`, `_le`, `_le_pair0`). Only the upper gate `T * C < 35 * 2^122` is used.
 
 The fiber count of `merkleWords` repeats the base's private `splitMerkle256` and its
 `card_loNodeM_eq`, `unpackNodeM`, `packNodeM_unpackNodeM` (`F5_2871/DigitsCarry.lean`) under our own
@@ -128,7 +127,7 @@ theorem flat_eq (l : Fin 4) (p : Node) (h : denseValid l p = true) :
 theorem flat_lt_of_valid (l : Fin 4) (p : Node) (h : denseValid l p = true) :
     flat p < 35 * 2 ^ 122 := by
   rw [denseValid_iff] at h
-  have hg := (dense_gate l).2
+  have hg := dense_gate_hi l
   omega
 
 /-- The all-zero pair is invalid. -/
@@ -343,8 +342,7 @@ theorem dense_card_loNodeM_eq (target : NodeM) :
         simp only [loNodeM, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
         exact ⟨hz.1.1, hz.1.2, hz.2⟩, denseSplit256.apply_symm_apply z⟩)
   rw [hbij, Finset.card_product, card_bv64_pair_quint target.2.2]
-  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 58) × BitVec 6 =>
-      p.1 = (target.1, target.2.1))).card = 64 := by
+  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 58) × BitVec 6 => p.1 = (target.1, target.2.1))).card = 64 := by
     rw [show Finset.univ.filter (fun p : (BitVec 64 × BitVec 58) × BitVec 6 => p.1 = (target.1, target.2.1)) =
         ({(target.1, target.2.1)} : Finset (BitVec 64 × BitVec 58)) ×ˢ (Finset.univ : Finset (BitVec 6)) by
       ext ⟨a, b⟩; simp [eq_comm]]
@@ -369,8 +367,9 @@ theorem packNodeM_denseUnpackM (p : Node) (h : p.2.toNat < 35 * 2 ^ 58) :
   rw [h1, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, Nat.mul_comm, add_comm]
   exact Nat.div_add_mod p.2.toNat (2 ^ 58)
 
+
 /-- Preimages of one Merkle word among the 256-bit answers: `64 * (q + 1)` below `11 * 2^122`
-    (the heavy words, top digit `< 11`), `64 * q` above, `q = QUINT_PAIR_NZ`. -/
+    (the heavy words, symbol below 11), `64 * q` above, `q = QUINT_PAIR_NZ`. -/
 theorem card_merkleWords_fiber_flat (p : Node) (hp : flat p < 35 * 2 ^ 122) :
     (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card =
       64 * (if flat p < 11 * 2 ^ 122 then QUINT_PAIR_NZ + 1 else QUINT_PAIR_NZ) := by
@@ -397,56 +396,51 @@ theorem card_merkleWords_fiber_flat (p : Node) (hp : flat p < 35 * 2 ^ 122) :
 
 /-! ### The raw count on 256-bit answers -/
 
-/-- Which accepted words are heavy (below `11 * 2^122`): the first `11 * 2^(122-P) - [t = T-1]` ranks. -/
+/-- Which accepted words are heavy (below `11 * 2^122`): the ranks below `K - [t = T-1]`. -/
 theorem dense_heavy_iff (l : Fin 4) (t r : Nat) (ht : t < denseT l) :
     1 + t + denseT l * r < 11 * 2 ^ 122 ↔
-      r < 11 * 2 ^ (122 - denseP l) - (if t = denseT l - 1 then 1 else 0) := by
-  have hTK := denseT_mul_heavy l
+      r < denseK l - (if t = denseT l - 1 then 1 else 0) := by
+  have hTK := denseT_mul_K l
   have hT := denseT_pos l
-  have hK : 0 < 11 * 2 ^ (122 - denseP l) := by have := dense_quot_pos l; omega
+  have hK := denseK_pos l
   rw [← hTK]
-  generalize 11 * 2 ^ (122 - denseP l) = K at hK ⊢
   by_cases htl : t = denseT l - 1
   · rw [if_pos htl]
     constructor
     · intro h
       by_contra hc
-      have h1 : denseT l * K ≤ denseT l * (r + 1) :=
-        Nat.mul_le_mul_left _ (by omega)
+      have h1 : denseT l * denseK l ≤ denseT l * (r + 1) := Nat.mul_le_mul_left _ (by omega)
       have h2 : denseT l * (r + 1) = denseT l * r + denseT l := by ring
       omega
     · intro h
-      have h1 : denseT l * (r + 2) ≤ denseT l * K :=
-        Nat.mul_le_mul_left _ (by omega)
+      have h1 : denseT l * (r + 2) ≤ denseT l * denseK l := Nat.mul_le_mul_left _ (by omega)
       have h2 : denseT l * (r + 2) = denseT l * r + denseT l + denseT l := by ring
       omega
   · rw [if_neg htl]
     constructor
     · intro h
       by_contra hc
-      have h1 : denseT l * K ≤ denseT l * r :=
-        Nat.mul_le_mul_left _ (by omega)
+      have h1 : denseT l * denseK l ≤ denseT l * r := Nat.mul_le_mul_left _ (by omega)
       omega
     · intro h
-      have h1 : denseT l * (r + 1) ≤ denseT l * K :=
-        Nat.mul_le_mul_left _ (by omega)
+      have h1 : denseT l * (r + 1) ≤ denseT l * denseK l := Nat.mul_le_mul_left _ (by omega)
       have h2 : denseT l * (r + 1) = denseT l * r + denseT l := by ring
       omega
 
+/-- The heavy accepted words of label `t`: the first `min C (K - [t = T-1])` ranks. -/
 theorem dense_heavy_count (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     ((Finset.range (layerCount l)).filter (fun r => 1 + t + denseT l * r < 11 * 2 ^ 122)).card =
-      11 * 2 ^ (122 - denseP l) - (if t = denseT l - 1 then 1 else 0) := by
-  have hKC := dense_quot_lt_layerCount l
+      min (layerCount l) (denseK l - (if t = denseT l - 1 then 1 else 0)) := by
   have hfilt : (Finset.range (layerCount l)).filter (fun r => 1 + t + denseT l * r < 11 * 2 ^ 122) =
-      Finset.range (11 * 2 ^ (122 - denseP l) - (if t = denseT l - 1 then 1 else 0)) := by
+      Finset.range (min (layerCount l) (denseK l - (if t = denseT l - 1 then 1 else 0))) := by
     ext r
-    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_range]
+    rw [Finset.mem_filter, Finset.mem_range, Finset.mem_range, Nat.lt_min]
     have hiff := dense_heavy_iff l t r ht
     constructor
-    · rintro ⟨_, h⟩
-      exact hiff.1 h
-    · intro h
-      exact ⟨by omega, hiff.2 h⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨h1, hiff.1 h2⟩
+    · rintro ⟨h1, h2⟩
+      exact ⟨h1, hiff.2 h2⟩
   rw [hfilt, Finset.card_range]
 
 theorem card_denseAcceptAns_eq_sum (l : Fin 4) (t : Nat) :
@@ -473,11 +467,11 @@ theorem card_denseAcceptAns_eq_sum (l : Fin 4) (t : Nat) :
     rw [h.2]; exact hacc
 
 /-- Exact raw count: for `t < T`, the number of 256-bit answers whose Merkle words are valid with
-    label `t` is `64 * (QUINT_PAIR_NZ * C + 11 * 2^(122-P) - [t = T-1])`. -/
+    label `t` is `64 * (QUINT_PAIR_NZ * C + min C (K - [t = T-1]))`. Uses only the upper gate. -/
 theorem card_denseAcceptAns_eq (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     (Finset.univ.filter (fun x : BitVec 256 => denseAccept l (merkleWords x) t = true)).card =
-      64 * (QUINT_PAIR_NZ * layerCount l + 11 * 2 ^ (122 - denseP l) -
-        (if t = denseT l - 1 then 1 else 0)) := by
+      64 * (QUINT_PAIR_NZ * layerCount l +
+        min (layerCount l) (denseK l - (if t = denseT l - 1 then 1 else 0))) := by
   rw [card_denseAcceptAns_eq_sum, denseAccept_set_eq l t ht,
     Finset.sum_image (denseWord_injOn l t ht)]
   have hterm : ∀ r ∈ Finset.range (layerCount l),
@@ -487,27 +481,22 @@ theorem card_denseAcceptAns_eq (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     have hr' := Finset.mem_range.mp hr
     have hf := flat_denseWord l t r ht hr'
     have hle := dense_word_le l ht hr'
-    have hg := (dense_gate l).2
+    have hg := dense_gate_hi l
     rw [card_merkleWords_fiber_flat (denseWord l t r) (by omega), hf]
     split_ifs <;> ring
   have hcnt : ∑ r ∈ Finset.range (layerCount l), (if 1 + t + denseT l * r < 11 * 2 ^ 122 then 1 else 0) =
-      11 * 2 ^ (122 - denseP l) - (if t = denseT l - 1 then 1 else 0) := by
+      min (layerCount l) (denseK l - (if t = denseT l - 1 then 1 else 0)) := by
     rw [← dense_heavy_count l t ht, Finset.card_filter]
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_const, Finset.card_range,
     smul_eq_mul, ← Finset.mul_sum, hcnt]
-  have hK := dense_quot_pos l
-  have hb : (if t = denseT l - 1 then 1 else 0) ≤ 11 * 2 ^ (122 - denseP l) := by
-    split_ifs <;> omega
-  have hmul : layerCount l * (64 * QUINT_PAIR_NZ) = 64 * (QUINT_PAIR_NZ * layerCount l) := by ring
-  rw [hmul]
-  omega
+  ring
 
 /-- The exact count with the acceptance test written as validity and label. -/
 theorem card_denseValidLabelAns_eq (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     (Finset.univ.filter (fun x : BitVec 256 =>
       denseValid l (merkleWords x) = true ∧ denseLabel l (merkleWords x) = t)).card =
-      64 * (QUINT_PAIR_NZ * layerCount l + 11 * 2 ^ (122 - denseP l) -
-        (if t = denseT l - 1 then 1 else 0)) := by
+      64 * (QUINT_PAIR_NZ * layerCount l +
+        min (layerCount l) (denseK l - (if t = denseT l - 1 then 1 else 0))) := by
   have hset : Finset.univ.filter (fun x : BitVec 256 =>
       denseValid l (merkleWords x) = true ∧ denseLabel l (merkleWords x) = t) =
       Finset.univ.filter (fun x : BitVec 256 => denseAccept l (merkleWords x) t = true) := by
@@ -516,30 +505,56 @@ theorem card_denseValidLabelAns_eq (l : Fin 4) (t : Nat) (ht : t < denseT l) :
   rw [hset]
   exact card_denseAcceptAns_eq l t ht
 
-/-- Lower bound (what completeness consumes): at least `C * (64 * QUINT_PAIR_NZ)` answers. -/
+/-- Per accepted word: its fibre has between `64 * q` and `64 * (q + 1)` answers, `q = QUINT_PAIR_NZ`. -/
+private theorem fiber_bounds (l : Fin 4) (t : Nat) (p : Node) (hacc : denseAccept l p t = true) :
+    64 * QUINT_PAIR_NZ ≤ (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card ∧
+      (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card ≤ 64 * (QUINT_PAIR_NZ + 1) := by
+  have hv := ((denseAccept_iff l p t).1 hacc).1
+  rw [card_merkleWords_fiber_flat p (flat_lt_of_valid l p hv)]
+  generalize QUINT_PAIR_NZ = q
+  split_ifs <;> constructor <;> omega
+
+/-- Lower bound (what completeness consumes): at least `C * (64 * QUINT_PAIR_NZ)` answers. Proved from the
+    per-word fibre and the word count alone (the base's proof shape), not from the exact count. -/
 theorem card_denseAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     layerCount l * (64 * QUINT_PAIR_NZ) ≤
       (Finset.univ.filter (fun x : BitVec 256 => denseAccept l (merkleWords x) t = true)).card := by
-  rw [card_denseAcceptAns_eq l t ht]
-  have hK := dense_quot_pos l
-  have hb : (if t = denseT l - 1 then 1 else 0) ≤ 11 * 2 ^ (122 - denseP l) := by
-    split_ifs <;> omega
-  have hmul : layerCount l * (64 * QUINT_PAIR_NZ) = 64 * (QUINT_PAIR_NZ * layerCount l) := by ring
-  rw [hmul]
-  omega
+  rw [card_denseAcceptAns_eq_sum l t]
+  have hS := card_denseAccept_eq_layerCount l t ht
+  have hb : ∀ p ∈ Finset.univ.filter (fun p : Node => denseAccept l p t = true),
+      64 * QUINT_PAIR_NZ ≤ (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card := by
+    intro p hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    exact (fiber_bounds l t p hp).1
+  revert hb
+  generalize QUINT_PAIR_NZ = q
+  intro hb
+  rw [← hS]
+  have h := Finset.card_nsmul_le_sum _ _ _ hb
+  rw [smul_eq_mul] at h
+  exact h
 
-/-- Upper bound: at most `C * (64 * (QUINT_PAIR_NZ + 1))` answers. -/
+/-- The upper bound written `C * (64 * (QUINT_PAIR_NZ + 1))`. Proved from the per-word fibre and the word count
+    alone, not from the exact count. -/
 theorem card_denseAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     (Finset.univ.filter (fun x : BitVec 256 => denseAccept l (merkleWords x) t = true)).card ≤
       layerCount l * (64 * (QUINT_PAIR_NZ + 1)) := by
-  rw [card_denseAcceptAns_eq l t ht]
-  have hKC := dense_quot_lt_layerCount l
-  have hmul : layerCount l * (64 * (QUINT_PAIR_NZ + 1)) =
-      64 * (QUINT_PAIR_NZ * layerCount l) + 64 * layerCount l := by ring
-  rw [hmul]
-  omega
+  rw [card_denseAcceptAns_eq_sum l t]
+  have hS := card_denseAccept_eq_layerCount l t ht
+  have hb : ∀ p ∈ Finset.univ.filter (fun p : Node => denseAccept l p t = true),
+      (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card ≤ 64 * (QUINT_PAIR_NZ + 1) := by
+    intro p hp
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    exact (fiber_bounds l t p hp).2
+  revert hb
+  generalize QUINT_PAIR_NZ = q
+  intro hb
+  rw [← hS]
+  have h := Finset.sum_le_card_nsmul _ _ _ hb
+  rw [smul_eq_mul] at h
+  exact h
 
-/-- The upper bound in the base's form (`QUINT_PAIR_0 = QUINT_PAIR_NZ + 1`). -/
+/-- Upper bound in the base's form: at most `C * (64 * QUINT_PAIR_0)` answers. -/
 theorem card_denseAcceptAns_le_pair0 (l : Fin 4) (t : Nat) (ht : t < denseT l) :
     (Finset.univ.filter (fun x : BitVec 256 => denseAccept l (merkleWords x) t = true)).card ≤
       layerCount l * (64 * QUINT_PAIR_0) := by

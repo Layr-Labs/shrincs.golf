@@ -15,8 +15,7 @@ layers `l = 0..3` on `SG_CODE_ht_sign` (`0x23f4#64`, 196 insns), exporting:
   `c.steps ≤ 8_500_000_000`, `c.cycles ≤ 28_000_000_000`, exact `NARR` + `ADDR_CTRS` layout on
   success, and `a0 = 0 / 1` status code.
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
 decoder called on every grind trial is the dense one (`wotsEvalDigest_spec`, entered through `wotsEvalCode_SG`),
 which reads the tables, so `ht_grind_spec` and `ht_layer_spec` take `F5d.DenseAt s` (kept along the run by
 `F5d.DenseAt.of_memEq`: every write range is outside the tables, `hsLayerMemRanges_dense`, `htSignMemRanges_dense`);

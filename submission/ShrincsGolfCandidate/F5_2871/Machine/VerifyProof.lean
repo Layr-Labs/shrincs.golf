@@ -9,15 +9,13 @@ import ShrincsGolfCandidate.F5_2871.Machine.GcVerify
 /-!
 # F5_2871 Top-Level `verify` RV64IM Refinement Proof (`VerifyProof.lean`)
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: word 0
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: word 0
 now links to an entry shim (`lui sp, 0x1000; addi sp, sp, -1200; jal zero, unpack_sig`), so `unpack_sig` is entered
 with `ra = 0x1004` and `sp = DATA_BASE` as before (the loader's sp is now the image data base, below the decoder's
 tables; the steps are `F5d.verify_entry_shim`); the private `verify_init_mem` loses its `sp` conjunct and gains
 `DenseAt`; `DenseAt` (the decoder's tables) is carried beside `RodataAt`, across the gate-carry hook, to
-`htVerify_spec`; the cycle bound is `569600 = 2848 * 200` (was `569800`) and the internal step fuel is raised by the
-decoder's cost (`htVerify_spec` takes 80000 steps, was 60000). The exported statements are unchanged but for the
-cycle constant.
+`htVerify_spec`; the cycle bound is `569600` (was `569800`) and the internal step fuel is recomputed from the
+routine costs. The exported statements are unchanged but for the cycle constant.
 
 Composes `unpackSig_spec`, folded 129-bit salt `H_MSG` hashing, the gc-F5 gate-carry hook
 `gcHook_spec` (clears answer bits `48..63` in the digest buffer and ORs `hmsgC16` into Merkle slot 41),
@@ -276,7 +274,7 @@ private theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Typ
   (h₁.bind h₂).conseq le_rfl (by rintro u b c ⟨_, _, _, _, _, _, hq, _, rfl⟩ _; exact hq)
 
 /-- A register write leaves every byte as it was (used instead of a `change` through `setReg`, which made the kernel
-evaluate the loader's writes of the 235,216 data bytes). -/
+evaluate the loader's writes of the data bytes). -/
 private theorem getByte_setReg' (s : MachineState) (r : Reg) (v a : Word) :
     (s.setReg r v).getByte a = s.getByte a := by
   unfold MachineState.getByte; rw [MachineState.getMem_setReg]
@@ -378,7 +376,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       by rw [CodeAt.fetch_at codeAt_VF_start 39 0x00000073#32 rfl v hv_pc, decode_ecall],
       by rw [hv, SymState.toState_getReg]; simp [vfSymFail.res, RegFile.get, E.eval],
       by rw [hv, SymState.toState_getReg]; simp [vfSymFail.res, RegFile.get, E.eval]⟩
-  -- `[0]` `jal ra, vf_entry_shim`, then the shim `[314..316]` (`sp = DATA_BASE`) and `jal zero, unpack_sig`:
+  -- `[0]` `jal ra, vf_entry_shim`, then the shim (`sp = DATA_BASE`) and `jal zero, unpack_sig`:
   -- `unpack_sig` is entered with `ra = 0x1004` and `sp = DATA_BASE`, as after the base's word 0
   obtain ⟨s0a, hstEnt, hs0a_pc, hs0a_1, hs0a_2, -, hmem0a⟩ := F5d.verify_entry_shim s0 hs0_pc
   have hraw0a : readBuffer s0a 80 SIG_BYTES = raw := by

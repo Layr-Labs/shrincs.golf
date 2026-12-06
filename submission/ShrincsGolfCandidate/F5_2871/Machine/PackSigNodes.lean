@@ -9,13 +9,20 @@ Proves `SG_CODE_pack_sig[0..97]` at `SG_PS_BASE = 0x171c#64` (`sp = DATA_BASE`):
 - `ps_chain_loop` (`[20..36]`): packs `136` chain nodes from `ADDR_NARR[0..135]` into
   `LAYOUT_SIG + [0..2039]` (`chainLo`) and `ADDR_MIDBUF` bits `[0..407]` (`cMid`).
 - `ps_merkle_loop` (`[39..97]`): packs `41` Merkle nodes from `ADDR_NARR[136..176]` into
-  `LAYOUT_SIG + [2040..2603]` (`merkleLo`) and `ADDR_MIDBUF` bits `[408..821]` (`mMid`).
-  Carried slots: `4 → 15`, `14 → 15`, `24 → 15`, `33 → 15`, `40 → 16` (`auth[3][7]`).
+  `LAYOUT_SIG + [2040..2603]` (`merkleLo`) and `ADDR_MIDBUF` bits `[408..823]` (`mMid`).
+  Carried slots: `4 → 14`, `14 → 15`, `24 → 15`, `33 → 14`, `40 → 16` (`auth[3][7]`).
   The dispatch `[39..54]` is five triples `li t0, j; li s5, P; beq s2, t0, ps_m_carried` then
   `li s5, 0` into `ps_m_uncarried`.
 
 Exports `SG_PS_BASE`, `PS_SP_FRAME`, `psSub`, `sigAllMid`, `ps_phase1_nodes` for
 `PackSigProof.lean`.
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+carried `auth[l][0]` slots `4, 14, 24, 33` omit their low `14, 15, 15, 14` bits (were `13, 13, 13, 11`), so
+their middle fields are `26 - P = 12, 11, 11, 12` bits (were `13, 13, 13, 15`); slot `40` (`P = 16`) is
+unchanged. `sigAllMid` is `824` bits (was `832`); `psCarryP`, `psBitOff`, `psBitOff_le`, the dispatch triples and
+the region lemmas carry the new values. `maskLow1024_832_zeroExtend` keeps its name at width `824`.
+`ps_phase1_nodes` keeps its statement.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.SigCodec
@@ -44,19 +51,19 @@ theorem psSub (off len : Nat) (blk : List (BitVec 32))
     CodeAt signImage (SG_PS_BASE + BitVec.ofNat 64 (4 * off)) blk := by
   rw [hblk]; exact CodeAt.sub codeAt_SG_pack_sig off len hlen
 
-def sigAllMid (sig : Sig) : BitVec 822 :=
+def sigAllMid (sig : Sig) : BitVec 824 :=
   encodeMerkleMid (sigMerkleNode sig) ++ packChunks 3 N_CHAIN (fun i => chainMid3 (sigChainNode sig i))
 
 def maskLow1024 (n : Nat) : BitVec 1024 :=
   BitVec.ofNat 1024 (2 ^ n - 1)
 
-/-! ### Merkle Offsets (`j ∈ 0..41`; slots `4, 14, 24, 33, 40` carried with `P = 15, 15, 15, 15, 16`) -/
+/-! ### Merkle Offsets (`j ∈ 0..41`; slots `4, 14, 24, 33, 40` carried with `P = 14, 15, 15, 14, 16`) -/
 
 def psCarryP (j : Nat) : Nat :=
-  if j = 4 then 15
+  if j = 4 then 14
   else if j = 14 then 15
   else if j = 24 then 15
-  else if j = 33 then 15
+  else if j = 33 then 14
   else if j = 40 then 16
   else 0
 
@@ -70,11 +77,11 @@ def psByteOff (j : Nat) : Nat :=
 
 def psBitOff (j : Nat) : Nat :=
   if j ≤ 4 then 408 + 10 * j
-  else if j ≤ 14 then 459 + 10 * (j - 5)
-  else if j ≤ 24 then 560 + 10 * (j - 15)
-  else if j ≤ 33 then 661 + 10 * (j - 25)
-  else if j ≤ 40 then 752 + 10 * (j - 34)
-  else 822
+  else if j ≤ 14 then 460 + 10 * (j - 5)
+  else if j ≤ 24 then 561 + 10 * (j - 15)
+  else if j ≤ 33 then 662 + 10 * (j - 25)
+  else if j ≤ 40 then 754 + 10 * (j - 34)
+  else 824
 
 theorem psByteOff_succ (j : Nat) (hj : j < 41) :
     psByteOff (j + 1) = psByteOff j + (if psCarryP j = 0 then 14 else 12) := by
@@ -89,7 +96,7 @@ theorem psByteOff_le (j : Nat) (hj : j < 41) :
   interval_cases j <;> decide
 
 theorem psBitOff_le (j : Nat) (hj : j < 41) :
-    psBitOff j + (if psCarryP j = 0 then 10 else 26 - psCarryP j) ≤ 822 := by
+    psBitOff j + (if psCarryP j = 0 then 10 else 26 - psCarryP j) ≤ 824 := by
   interval_cases j <;> decide
 
 theorem psCarryP_rng (j : Nat) (h : psCarryP j ≠ 0) : 11 ≤ psCarryP j ∧ psCarryP j ≤ 16 := by
@@ -150,11 +157,11 @@ theorem maskLow1024_or_extract (M : BitVec 1024) (pos w : Nat) (hpw : pos + w �
       simp only [h1, h2, decide_false, Bool.and_false, Bool.false_or, Bool.not_false, Bool.true_and,
         hb, decide_true, BitVec.getLsbD_ofNat, show b - pos < 1024 by omega, hf]
 
-theorem maskLow1024_822_zeroExtend (x : BitVec 822) :
-    x.zeroExtend 1024 &&& maskLow1024 822 = x.zeroExtend 1024 := by
+theorem maskLow1024_832_zeroExtend (x : BitVec 824) :
+    x.zeroExtend 1024 &&& maskLow1024 824 = x.zeroExtend 1024 := by
   apply BitVec.eq_of_getLsbD_eq; intro b hb
-  rw [BitVec.getLsbD_and, maskLow1024_getLsbD 822 b (by decide) hb]
-  by_cases h : b < 822
+  rw [BitVec.getLsbD_and, maskLow1024_getLsbD 824 b (by decide) hb]
+  by_cases h : b < 824
   · simp [h]
   · simp only [h, decide_false, Bool.and_false, BitVec.zeroExtend, BitVec.getLsbD_setWidth, hb, decide_true, Bool.true_and]
     rw [BitVec.getLsbD, Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt
@@ -202,7 +209,7 @@ private theorem encodeSig_chain_lo (sig : Sig) (i : Fin N_CHAIN) :
       simp only [BitVec.getLsbD_extractLsb', h3, decide_true, Bool.true_and] at h1
       rw [← BitVec.getLsbD, BitVec.getLsbD_extractLsb']
       simp only [h3, decide_true, Bool.true_and, BitVec.getLsbD_setWidth, show 3 * i.val + bit < 1024 by omega,
-        show 3 * i.val + bit < 822 by omega, show 56 + bit < 64 by omega]
+        show 3 * i.val + bit < 824 by omega, show 56 + bit < 64 by omega]
       unfold sigAllMid
       simp only [BitVec.getLsbD_append, show 3 * N_CHAIN = 408 from rfl,
         show 3 * i.val + bit < 408 by omega, ↓reduceIte]
@@ -246,7 +253,7 @@ private theorem encodeMerkle_region_uncarried (sig : Sig) (j : Fin N_MERKLE) (hc
       simp only [BitVec.getLsbD_append, show 10 * j.val + idx < 40 by omega, ↓reduceIte, hc]
   · by_cases h1 : j.val < 14
     · have hm1 : 8 * (2108 + 14 * (j.val - 5) - 2040) = 544 + 112 * (j.val - 5) := by omega
-      have hm2 : 459 + 10 * (j.val - 5) - 408 = 51 + 10 * (j.val - 5) := by omega
+      have hm2 : 460 + 10 * (j.val - 5) - 408 = 52 + 10 * (j.val - 5) := by omega
       simp only [show ¬ (j.val ≤ 4) by omega, show j.val ≤ 14 by omega, ↓reduceIte, hm1, hm2]
       have hjEq : (⟨5 + (j.val - 5), by unfold N_MERKLE; omega⟩ : Fin N_MERKLE) = j := Fin.ext (by dsimp; omega)
       constructor
@@ -262,13 +269,13 @@ private theorem encodeMerkle_region_uncarried (sig : Sig) (j : Fin N_MERKLE) (hc
         have hc := congrArg (fun v : BitVec 10 => v.getLsbD idx)
           (extractChunk_packChunks (w := 10) (k := 9) (fun k => merkleMid10 (sigMerkleNode sig ⟨5 + k.val, by unfold N_MERKLE; omega⟩)) ⟨j.val - 5, by omega⟩)
         simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and] at hc ⊢
-        simp only [BitVec.getLsbD_append, show ¬ (51 + 10 * (j.val - 5) + idx < 40) by omega,
-          show ¬ (51 + 10 * (j.val - 5) + idx - 40 < 11) by omega,
-          show 51 + 10 * (j.val - 5) + idx - 40 - 11 < 90 by omega, ↓reduceIte]
-        rw [show 51 + 10 * (j.val - 5) + idx - 40 - 11 = 10 * (j.val - 5) + idx by omega, hc, hjEq]
+        simp only [BitVec.getLsbD_append, show ¬ (52 + 10 * (j.val - 5) + idx < 40) by omega,
+          show ¬ (52 + 10 * (j.val - 5) + idx - 40 < 12) by omega,
+          show 52 + 10 * (j.val - 5) + idx - 40 - 12 < 90 by omega, ↓reduceIte]
+        rw [show 52 + 10 * (j.val - 5) + idx - 40 - 12 = 10 * (j.val - 5) + idx by omega, hc, hjEq]
     · by_cases h2 : j.val < 24
       · have hm1 : 8 * (2246 + 14 * (j.val - 15) - 2040) = 1648 + 112 * (j.val - 15) := by omega
-        have hm2 : 560 + 10 * (j.val - 15) - 408 = 152 + 10 * (j.val - 15) := by omega
+        have hm2 : 561 + 10 * (j.val - 15) - 408 = 153 + 10 * (j.val - 15) := by omega
         simp only [show ¬ (j.val ≤ 4) by omega, show ¬ (j.val ≤ 14) by omega, show j.val ≤ 24 by omega, ↓reduceIte, hm1, hm2]
         have hjEq : (⟨15 + (j.val - 15), by unfold N_MERKLE; omega⟩ : Fin N_MERKLE) = j := Fin.ext (by dsimp; omega)
         constructor
@@ -286,15 +293,15 @@ private theorem encodeMerkle_region_uncarried (sig : Sig) (j : Fin N_MERKLE) (hc
           have hc := congrArg (fun v : BitVec 10 => v.getLsbD idx)
             (extractChunk_packChunks (w := 10) (k := 9) (fun k => merkleMid10 (sigMerkleNode sig ⟨15 + k.val, by unfold N_MERKLE; omega⟩)) ⟨j.val - 15, by omega⟩)
           simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and] at hc ⊢
-          simp only [BitVec.getLsbD_append, show ¬ (152 + 10 * (j.val - 15) + idx < 40) by omega,
-            show ¬ (152 + 10 * (j.val - 15) + idx - 40 < 11) by omega,
-            show ¬ (152 + 10 * (j.val - 15) + idx - 40 - 11 < 90) by omega,
-            show ¬ (152 + 10 * (j.val - 15) + idx - 40 - 11 - 90 < 11) by omega,
-            show 152 + 10 * (j.val - 15) + idx - 40 - 11 - 90 - 11 < 90 by omega, ↓reduceIte]
-          rw [show 152 + 10 * (j.val - 15) + idx - 40 - 11 - 90 - 11 = 10 * (j.val - 15) + idx by omega, hc, hjEq]
+          simp only [BitVec.getLsbD_append, show ¬ (153 + 10 * (j.val - 15) + idx < 40) by omega,
+            show ¬ (153 + 10 * (j.val - 15) + idx - 40 < 12) by omega,
+            show ¬ (153 + 10 * (j.val - 15) + idx - 40 - 12 < 90) by omega,
+            show ¬ (153 + 10 * (j.val - 15) + idx - 40 - 12 - 90 < 11) by omega,
+            show 153 + 10 * (j.val - 15) + idx - 40 - 12 - 90 - 11 < 90 by omega, ↓reduceIte]
+          rw [show 153 + 10 * (j.val - 15) + idx - 40 - 12 - 90 - 11 = 10 * (j.val - 15) + idx by omega, hc, hjEq]
       · by_cases h3 : j.val < 33
         · have hm1 : 8 * (2384 + 14 * (j.val - 25) - 2040) = 2752 + 112 * (j.val - 25) := by omega
-          have hm2 : 661 + 10 * (j.val - 25) - 408 = 253 + 10 * (j.val - 25) := by omega
+          have hm2 : 662 + 10 * (j.val - 25) - 408 = 254 + 10 * (j.val - 25) := by omega
           simp only [show ¬ (j.val ≤ 4) by omega, show ¬ (j.val ≤ 14) by omega, show ¬ (j.val ≤ 24) by omega,
             show j.val ≤ 33 by omega, ↓reduceIte, hm1, hm2]
           have hjEq : (⟨25 + (j.val - 25), by unfold N_MERKLE; omega⟩ : Fin N_MERKLE) = j := Fin.ext (by dsimp; omega)
@@ -315,16 +322,16 @@ private theorem encodeMerkle_region_uncarried (sig : Sig) (j : Fin N_MERKLE) (hc
             have hc := congrArg (fun v : BitVec 10 => v.getLsbD idx)
               (extractChunk_packChunks (w := 10) (k := 8) (fun k => merkleMid10 (sigMerkleNode sig ⟨25 + k.val, by unfold N_MERKLE; omega⟩)) ⟨j.val - 25, by omega⟩)
             simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and] at hc ⊢
-            simp only [BitVec.getLsbD_append, show ¬ (253 + 10 * (j.val - 25) + idx < 40) by omega,
-              show ¬ (253 + 10 * (j.val - 25) + idx - 40 < 11) by omega,
-              show ¬ (253 + 10 * (j.val - 25) + idx - 40 - 11 < 90) by omega,
-              show ¬ (253 + 10 * (j.val - 25) + idx - 40 - 11 - 90 < 11) by omega,
-              show ¬ (253 + 10 * (j.val - 25) + idx - 40 - 11 - 90 - 11 < 90) by omega,
-              show ¬ (253 + 10 * (j.val - 25) + idx - 40 - 11 - 90 - 11 - 90 < 11) by omega,
-              show 253 + 10 * (j.val - 25) + idx - 40 - 11 - 90 - 11 - 90 - 11 < 80 by omega, ↓reduceIte]
-            rw [show 253 + 10 * (j.val - 25) + idx - 40 - 11 - 90 - 11 - 90 - 11 = 10 * (j.val - 25) + idx by omega, hc, hjEq]
+            simp only [BitVec.getLsbD_append, show ¬ (254 + 10 * (j.val - 25) + idx < 40) by omega,
+              show ¬ (254 + 10 * (j.val - 25) + idx - 40 < 12) by omega,
+              show ¬ (254 + 10 * (j.val - 25) + idx - 40 - 12 < 90) by omega,
+              show ¬ (254 + 10 * (j.val - 25) + idx - 40 - 12 - 90 < 11) by omega,
+              show ¬ (254 + 10 * (j.val - 25) + idx - 40 - 12 - 90 - 11 < 90) by omega,
+              show ¬ (254 + 10 * (j.val - 25) + idx - 40 - 12 - 90 - 11 - 90 < 11) by omega,
+              show 254 + 10 * (j.val - 25) + idx - 40 - 12 - 90 - 11 - 90 - 11 < 80 by omega, ↓reduceIte]
+            rw [show 254 + 10 * (j.val - 25) + idx - 40 - 12 - 90 - 11 - 90 - 11 = 10 * (j.val - 25) + idx by omega, hc, hjEq]
         · have hm1 : 8 * (2508 + 14 * (j.val - 34) - 2040) = 3744 + 112 * (j.val - 34) := by omega
-          have hm2 : 752 + 10 * (j.val - 34) - 408 = 344 + 10 * (j.val - 34) := by omega
+          have hm2 : 754 + 10 * (j.val - 34) - 408 = 346 + 10 * (j.val - 34) := by omega
           simp only [show ¬ (j.val ≤ 4) by omega, show ¬ (j.val ≤ 14) by omega, show ¬ (j.val ≤ 24) by omega,
             show ¬ (j.val ≤ 33) by omega, show j.val ≤ 40 by omega, ↓reduceIte, hm1, hm2]
           have hjEq : (⟨34 + (j.val - 34), by unfold N_MERKLE; omega⟩ : Fin N_MERKLE) = j := Fin.ext (by dsimp; omega)
@@ -347,16 +354,16 @@ private theorem encodeMerkle_region_uncarried (sig : Sig) (j : Fin N_MERKLE) (hc
             have hc := congrArg (fun v : BitVec 10 => v.getLsbD idx)
               (extractChunk_packChunks (w := 10) (k := 6) (fun k => merkleMid10 (sigMerkleNode sig ⟨34 + k.val, by unfold N_MERKLE; omega⟩)) ⟨j.val - 34, by omega⟩)
             simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and] at hc ⊢
-            simp only [BitVec.getLsbD_append, show ¬ (344 + 10 * (j.val - 34) + idx < 40) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 < 11) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 < 90) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 < 11) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 < 90) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 - 90 < 11) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 - 90 - 11 < 80) by omega,
-              show ¬ (344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 < 11) by omega,
-              show 344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 - 11 < 60 by omega, ↓reduceIte]
-            rw [show 344 + 10 * (j.val - 34) + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 - 11 = 10 * (j.val - 34) + idx by omega, hc, hjEq]
+            simp only [BitVec.getLsbD_append, show ¬ (346 + 10 * (j.val - 34) + idx < 40) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 < 12) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 < 90) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 < 11) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 < 90) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 - 90 < 11) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 - 90 - 11 < 80) by omega,
+              show ¬ (346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 < 12) by omega,
+              show 346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 - 12 < 60 by omega, ↓reduceIte]
+            rw [show 346 + 10 * (j.val - 34) + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 - 12 = 10 * (j.val - 34) + idx by omega, hc, hjEq]
 
 private theorem encodeSig_merkle_uncarried (sig : Sig) (j : Fin N_MERKLE) (hcp : psCarryP j.val = 0) :
     (∀ b < 8, (sigMerkleNode sig j).1.extractLsb' (8 * b) 8 =
@@ -369,7 +376,7 @@ private theorem encodeSig_merkle_uncarried (sig : Sig) (j : Fin N_MERKLE) (hcp :
   have hbo1 : 2040 ≤ psByteOff j.val := by unfold psByteOff; split_ifs <;> omega
   have hbo2 : psByteOff j.val + 14 ≤ 2604 := by have := psByteOff_le j.val hj; rwa [if_pos hcp] at this
   have hmo1 : 408 ≤ psBitOff j.val := by unfold psBitOff; split_ifs <;> omega
-  have hmo2 : psBitOff j.val + 10 ≤ 822 := by have := psBitOff_le j.val hj; rwa [if_pos hcp] at this
+  have hmo2 : psBitOff j.val + 10 ≤ 824 := by have := psBitOff_le j.val hj; rwa [if_pos hcp] at this
   obtain ⟨hlo, hmid⟩ := encodeMerkle_region_uncarried sig j hcp
   refine ⟨fun b hb => ?_, fun b hb => ?_, ?_⟩
   · apply BitVec.eq_of_getLsbD_eq; intro bit hbit
@@ -402,7 +409,7 @@ private theorem encodeSig_merkle_uncarried (sig : Sig) (j : Fin N_MERKLE) (hcp :
       simp only [BitVec.getLsbD_extractLsb', h10, decide_true, Bool.true_and] at h1
       rw [← BitVec.getLsbD, BitVec.getLsbD_extractLsb']
       simp only [h10, decide_true, Bool.true_and, BitVec.getLsbD_setWidth,
-        show psBitOff j.val + bit < 1024 by omega, show psBitOff j.val + bit < 822 by omega,
+        show psBitOff j.val + bit < 1024 by omega, show psBitOff j.val + bit < 824 by omega,
         show 48 + bit < 64 by omega]
       unfold sigAllMid
       simp only [BitVec.getLsbD_append, show 3 * N_CHAIN = 408 from rfl,
@@ -428,7 +435,7 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
     unfold psCarryP at hcp; split_ifs at hcp <;> omega
   rcases hcases with h4 | h14 | h24 | h33 | h40
   · have hj : j = ⟨4, by decide⟩ := Fin.ext h4; subst hj
-    rw [show psByteOff 4 = 2096 from rfl, show psBitOff 4 = 448 from rfl, show psCarryP 4 = 15 from rfl]
+    rw [show psByteOff 4 = 2096 from rfl, show psBitOff 4 = 448 from rfl, show psCarryP 4 = 14 from rfl]
     unfold encodeMerkleLo encodeMerkleMid; dsimp only
     constructor
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
@@ -436,9 +443,9 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
         show 112 * 4 = 448 from rfl, show ¬ (448 + idx < 448) by omega, show 448 + idx - 448 < 96 by omega, ↓reduceIte, Nat.add_sub_cancel_left]
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
       simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and, BitVec.getLsbD_append,
-        show 10 * 4 = 40 from rfl, show ¬ (40 + idx < 40) by omega, show 40 + idx - 40 < 11 by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+        show 10 * 4 = 40 from rfl, show ¬ (40 + idx < 40) by omega, show 40 + idx - 40 < 12 by omega, ↓reduceIte, Nat.add_sub_cancel_left]
   · have hj : j = ⟨14, by decide⟩ := Fin.ext h14; subst hj
-    rw [show psByteOff 14 = 2234 from rfl, show psBitOff 14 = 549 from rfl, show psCarryP 14 = 15 from rfl]
+    rw [show psByteOff 14 = 2234 from rfl, show psBitOff 14 = 550 from rfl, show psCarryP 14 = 15 from rfl]
     unfold encodeMerkleLo encodeMerkleMid; dsimp only
     constructor
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
@@ -450,11 +457,11 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
       simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and, BitVec.getLsbD_append,
         show 10 * 4 = 40 from rfl, show 10 * 9 = 90 from rfl,
-        show ¬ (141 + idx < 40) by omega, show ¬ (141 + idx - 40 < 11) by omega,
-        show ¬ (141 + idx - 40 - 11 < 90) by omega, show 141 + idx - 40 - 11 - 90 < 11 by omega, ↓reduceIte]
+        show ¬ (142 + idx < 40) by omega, show ¬ (142 + idx - 40 < 12) by omega,
+        show ¬ (142 + idx - 40 - 12 < 90) by omega, show 142 + idx - 40 - 12 - 90 < 11 by omega, ↓reduceIte]
       congr 1; omega
   · have hj : j = ⟨24, by decide⟩ := Fin.ext h24; subst hj
-    rw [show psByteOff 24 = 2372 from rfl, show psBitOff 24 = 650 from rfl, show psCarryP 24 = 15 from rfl]
+    rw [show psByteOff 24 = 2372 from rfl, show psBitOff 24 = 651 from rfl, show psCarryP 24 = 15 from rfl]
     unfold encodeMerkleLo encodeMerkleMid; dsimp only
     constructor
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
@@ -468,13 +475,13 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
       simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and, BitVec.getLsbD_append,
         show 10 * 4 = 40 from rfl, show 10 * 9 = 90 from rfl,
-        show ¬ (242 + idx < 40) by omega, show ¬ (242 + idx - 40 < 11) by omega,
-        show ¬ (242 + idx - 40 - 11 < 90) by omega, show ¬ (242 + idx - 40 - 11 - 90 < 11) by omega,
-        show ¬ (242 + idx - 40 - 11 - 90 - 11 < 90) by omega,
-        show 242 + idx - 40 - 11 - 90 - 11 - 90 < 11 by omega, ↓reduceIte]
+        show ¬ (243 + idx < 40) by omega, show ¬ (243 + idx - 40 < 12) by omega,
+        show ¬ (243 + idx - 40 - 12 < 90) by omega, show ¬ (243 + idx - 40 - 12 - 90 < 11) by omega,
+        show ¬ (243 + idx - 40 - 12 - 90 - 11 < 90) by omega,
+        show 243 + idx - 40 - 12 - 90 - 11 - 90 < 11 by omega, ↓reduceIte]
       congr 1; omega
   · have hj : j = ⟨33, by decide⟩ := Fin.ext h33; subst hj
-    rw [show psByteOff 33 = 2496 from rfl, show psBitOff 33 = 741 from rfl, show psCarryP 33 = 15 from rfl]
+    rw [show psByteOff 33 = 2496 from rfl, show psBitOff 33 = 742 from rfl, show psCarryP 33 = 14 from rfl]
     unfold encodeMerkleLo encodeMerkleMid; dsimp only
     constructor
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
@@ -490,15 +497,15 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
       simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and, BitVec.getLsbD_append,
         show 10 * 4 = 40 from rfl, show 10 * 9 = 90 from rfl, show 10 * 8 = 80 from rfl,
-        show ¬ (333 + idx < 40) by omega, show ¬ (333 + idx - 40 < 11) by omega,
-        show ¬ (333 + idx - 40 - 11 < 90) by omega, show ¬ (333 + idx - 40 - 11 - 90 < 11) by omega,
-        show ¬ (333 + idx - 40 - 11 - 90 - 11 < 90) by omega,
-        show ¬ (333 + idx - 40 - 11 - 90 - 11 - 90 < 11) by omega,
-        show ¬ (333 + idx - 40 - 11 - 90 - 11 - 90 - 11 < 80) by omega,
-        show 333 + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 < 11 by omega, ↓reduceIte]
+        show ¬ (334 + idx < 40) by omega, show ¬ (334 + idx - 40 < 12) by omega,
+        show ¬ (334 + idx - 40 - 12 < 90) by omega, show ¬ (334 + idx - 40 - 12 - 90 < 11) by omega,
+        show ¬ (334 + idx - 40 - 12 - 90 - 11 < 90) by omega,
+        show ¬ (334 + idx - 40 - 12 - 90 - 11 - 90 < 11) by omega,
+        show ¬ (334 + idx - 40 - 12 - 90 - 11 - 90 - 11 < 80) by omega,
+        show 334 + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 < 12 by omega, ↓reduceIte]
       congr 1; omega
   · have hj : j = ⟨40, by decide⟩ := Fin.ext h40; subst hj
-    rw [show psByteOff 40 = 2592 from rfl, show psBitOff 40 = 812 from rfl, show psCarryP 40 = 16 from rfl]
+    rw [show psByteOff 40 = 2592 from rfl, show psBitOff 40 = 814 from rfl, show psCarryP 40 = 16 from rfl]
     unfold encodeMerkleLo encodeMerkleMid; dsimp only
     constructor
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
@@ -515,14 +522,14 @@ private theorem encodeMerkle_region_carried (sig : Sig) (j : Fin N_MERKLE) (hcp 
     · apply BitVec.eq_of_getLsbD_eq; intro idx hidx
       simp only [BitVec.getLsbD_extractLsb', hidx, decide_true, Bool.true_and, BitVec.getLsbD_append,
         show 10 * 4 = 40 from rfl, show 10 * 9 = 90 from rfl, show 10 * 8 = 80 from rfl, show 10 * 6 = 60 from rfl,
-        show ¬ (404 + idx < 40) by omega, show ¬ (404 + idx - 40 < 11) by omega,
-        show ¬ (404 + idx - 40 - 11 < 90) by omega, show ¬ (404 + idx - 40 - 11 - 90 < 11) by omega,
-        show ¬ (404 + idx - 40 - 11 - 90 - 11 < 90) by omega,
-        show ¬ (404 + idx - 40 - 11 - 90 - 11 - 90 < 11) by omega,
-        show ¬ (404 + idx - 40 - 11 - 90 - 11 - 90 - 11 < 80) by omega,
-        show ¬ (404 + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 < 11) by omega,
-        show ¬ (404 + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 - 11 < 60) by omega, ↓reduceIte]
-      rw [show 404 + idx - 40 - 11 - 90 - 11 - 90 - 11 - 80 - 11 - 60 = idx by omega]
+        show ¬ (406 + idx < 40) by omega, show ¬ (406 + idx - 40 < 12) by omega,
+        show ¬ (406 + idx - 40 - 12 < 90) by omega, show ¬ (406 + idx - 40 - 12 - 90 < 11) by omega,
+        show ¬ (406 + idx - 40 - 12 - 90 - 11 < 90) by omega,
+        show ¬ (406 + idx - 40 - 12 - 90 - 11 - 90 < 11) by omega,
+        show ¬ (406 + idx - 40 - 12 - 90 - 11 - 90 - 11 < 80) by omega,
+        show ¬ (406 + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 < 12) by omega,
+        show ¬ (406 + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 - 12 < 60) by omega, ↓reduceIte]
+      rw [show 406 + idx - 40 - 12 - 90 - 11 - 90 - 11 - 80 - 12 - 60 = idx by omega]
 
 private theorem encodeSig_merkle_carried (sig : Sig) (j : Fin N_MERKLE) (hcp : psCarryP j.val ≠ 0) :
     let P := psCarryP j.val
@@ -542,7 +549,7 @@ private theorem encodeSig_merkle_carried (sig : Sig) (j : Fin N_MERKLE) (hcp : p
   have hbo1 : 2040 ≤ psByteOff j.val := by unfold psByteOff; split_ifs <;> omega
   have hbo2 : psByteOff j.val + 12 ≤ 2604 := by have := psByteOff_le j.val hj; rwa [if_neg hcp] at this
   have hmo1 : 408 ≤ psBitOff j.val := by unfold psBitOff; split_ifs <;> omega
-  have hmo2 : psBitOff j.val + (26 - psCarryP j.val) ≤ 822 := by
+  have hmo2 : psBitOff j.val + (26 - psCarryP j.val) ≤ 824 := by
     have := psBitOff_le j.val hj; rwa [if_neg hcp] at this
   obtain ⟨hlo, hmid⟩ := encodeMerkle_region_carried sig j hcp
   set P := psCarryP j.val
@@ -559,7 +566,7 @@ private theorem encodeSig_merkle_carried (sig : Sig) (j : Fin N_MERKLE) (hcp : p
       simp only [BitVec.getLsbD_extractLsb', hlt, decide_true, Bool.true_and] at h1
       rw [← BitVec.getLsbD, BitVec.getLsbD_extractLsb']
       simp only [hlt, decide_true, Bool.true_and, BitVec.getLsbD_setWidth,
-        show psBitOff j.val + bit < 1024 by omega, show psBitOff j.val + bit < 822 by omega,
+        show psBitOff j.val + bit < 1024 by omega, show psBitOff j.val + bit < 824 by omega,
         show P + (32 + bit) < 64 by omega, show P + (32 + bit) < 58 by omega]
       unfold sigAllMid
       simp only [BitVec.getLsbD_append, show 3 * N_CHAIN = 408 from rfl,
@@ -713,12 +720,12 @@ shrincs_block psSymT54 := symRun {} psBlkT54 0x1000#64 4
 private theorem psIndepT54 : allPcIndep psBlkT54 = true := by decide
 private theorem psMemNilT54 : psSymT54.res.st.mem = [] := rfl
 
-/-- Dispatch triple at word `39`: `li t0, 4; li s5, 15; beq s2, t0, ps_m_carried`. -/
+/-- Dispatch triple at word `39`: `li t0, 4; li s5, 14; beq s2, t0, ps_m_carried`. -/
 private theorem ps_triple39 (j : Nat) (hj : j < 41) (s : MachineState)
     (hpc : s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 39)) (h18 : s.getReg .x18 = BitVec.ofNat 64 j) :
     ∃ t, Steps signImage s 3 3 t ∧
       t.pc = (if j = 4 then SG_PS_BASE + BitVec.ofNat 64 (4 * 70) else SG_PS_BASE + BitVec.ofNat 64 (4 * 42)) ∧
-      t.getReg .x21 = BitVec.ofNat 64 15 ∧ t.getReg .x18 = BitVec.ofNat 64 j ∧
+      t.getReg .x21 = BitVec.ofNat 64 14 ∧ t.getReg .x18 = BitVec.ofNat 64 j ∧
       RegsPreserved [.x5, .x21] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hst := symRun_reloc psSymT39 psIndepT39 (psSub 39 3 psBlkT39 rfl (by decide)) s hpc
     (by simp [Result.obligs, psSymT39.res, Oblig.all])
@@ -782,12 +789,12 @@ private theorem ps_triple45 (j : Nat) (hj : j < 41) (s : MachineState)
       simp only [beq_eq_false_iff_ne.mpr hb, Bool.false_eq_true, ↓reduceIte, if_neg h]; decide
   · rw [ht, SymState.toState_getReg]; simp only [psSymT45.res, RegFile.get, E.eval]
 
-/-- Dispatch triple at word `48`: `li t0, 33; li s5, 15; beq s2, t0, ps_m_carried`. -/
+/-- Dispatch triple at word `48`: `li t0, 33; li s5, 14; beq s2, t0, ps_m_carried`. -/
 private theorem ps_triple48 (j : Nat) (hj : j < 41) (s : MachineState)
     (hpc : s.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 48)) (h18 : s.getReg .x18 = BitVec.ofNat 64 j) :
     ∃ t, Steps signImage s 3 3 t ∧
       t.pc = (if j = 33 then SG_PS_BASE + BitVec.ofNat 64 (4 * 70) else SG_PS_BASE + BitVec.ofNat 64 (4 * 51)) ∧
-      t.getReg .x21 = BitVec.ofNat 64 15 ∧ t.getReg .x18 = BitVec.ofNat 64 j ∧
+      t.getReg .x21 = BitVec.ofNat 64 14 ∧ t.getReg .x18 = BitVec.ofNat 64 j ∧
       RegsPreserved [.x5, .x21] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hst := symRun_reloc psSymT48 psIndepT48 (psSub 48 3 psBlkT48 rfl (by decide)) s hpc
     (by simp [Result.obligs, psSymT48.res, Oblig.all])
@@ -1252,7 +1259,7 @@ private theorem ps_merkle_loop (sig : Sig) :
       · -- Uncarried `[55..69]`
         have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 55) := by rw [hsD_pc, if_pos hcp]
         have hbo_le : psByteOff j + 14 ≤ 2604 := by have := psByteOff_le j hj41; rwa [if_pos hcp] at this
-        have hmo_le : psBitOff j + 10 ≤ 822 := by have := psBitOff_le j hj41; rwa [if_pos hcp] at this
+        have hmo_le : psBitOff j + 10 ≤ 824 := by have := psBitOff_le j hj41; rwa [if_pos hcp] at this
         obtain ⟨hem_lo, hem_hi, hem_mid⟩ := encodeSig_merkle_uncarried sig ⟨j, hj_lt⟩ hcp
         -- `[55..57]` + JAL `store_le_bytes` (8 B)
         have hoblU1 : psSymMU1.res.obligs sD := by
@@ -1424,7 +1431,7 @@ private theorem ps_merkle_loop (sig : Sig) :
         have hsD_pc' : sD.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 70) := by rw [hsD_pc, if_neg hcp]
         have hP_rng : 11 ≤ psCarryP j ∧ psCarryP j ≤ 16 := psCarryP_rng j hcp
         have hbo_le : psByteOff j + 12 ≤ 2604 := by have := psByteOff_le j hj41; rwa [if_neg hcp] at this
-        have hmo_le : psBitOff j + (26 - psCarryP j) ≤ 822 := by
+        have hmo_le : psBitOff j + (26 - psCarryP j) ≤ 824 := by
           have := psBitOff_le j hj41; rwa [if_neg hcp] at this
         set P := psCarryP j
         set lo64 := (sigMerkleNode sig ⟨j, hj_lt⟩).1
@@ -1650,9 +1657,9 @@ private theorem ps_merkle_loop (sig : Sig) :
         rw [hsN, SymState.toState_pc]; simp only [psSymMNext.res, E.eval, BinOp.eval, CmpOp.eval,
           hsB_18, hsB_19, hcmp, show ¬ (j + 1 < N_MERKLE) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]; decide
       have hjEq : j + 1 = 41 := by unfold N_MERKLE at hj; omega
-      have hmb : psBitOff (j + 1) = 822 := by rw [hjEq]; rfl
+      have hmb : psBitOff (j + 1) = 824 := by rw [hjEq]; rfl
       have hmo : psByteOff (j + 1) = 2604 := by rw [hjEq]; rfl
-      rw [hmb, maskLow1024_822_zeroExtend] at hsN_mid
+      rw [hmb, maskLow1024_832_zeroExtend] at hsN_mid
       rw [hmo] at hsN_bytes
       refine ⟨stD + stB + 3, sN, by omega, hst0N, hsN_pc, hsN_mid, hsN_bytes, hreg0N, hmem0N⟩
     | succ m' =>

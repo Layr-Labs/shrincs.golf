@@ -12,10 +12,10 @@ Proves exact query-for-query lockstep bisimulation for the XMSS stack-tree loop
 - `ht_tree_spec`: `SimRun signImage` refinement from `[92]` to `[177]` with exact block count
   `(htN l - 1) * wotsLeafBlocks l + (htN l - 1)`, exact `ADDR_NARR` writes, and `ClaimInMem` root.
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the
-carried width `htP` is now 15 on every layer, so the proof of `carryClear_rv64` cites `htP_le_16` where it cited
-`htP_le_14`, with the bound `2 ^ 16` in place of `2 ^ 14`. The routine's code and every statement are unchanged.
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+carried width `htP` grows to the dense label widths (at most 16 on each layer), so the proof of `carryClear_rv64`
+cites `htP_le_16` where it cited `htP_le_14`, with the bound `2 ^ 16` in place of `2 ^ 14`. The routine's code and
+every statement are unchanged.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.HtSignProof

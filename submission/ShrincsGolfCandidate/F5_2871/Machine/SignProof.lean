@@ -8,8 +8,7 @@ import ShrincsGolfCandidate.F5d.DenseAt
 /-!
 # F5_2871 Top-Level `sign` RV64IM Refinement Proof (`SignProof.lean`)
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: word 0
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: word 0
 now leads through an entry shim (`lui sp, 0x1000; addi sp, sp, -1200; jal zero, gc_tb`: the loader's sp is now the
 image data base, below the decoder's tables), so `gc_tb` is entered with `sp = DATA_BASE` as before (the steps are
 `F5d.sign_entry_shim`); the private `sign_init_mem` loses its `sp` conjunct and gains `DenseAt`; `DenseAt` (the

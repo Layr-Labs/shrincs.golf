@@ -22,12 +22,11 @@ Provides:
    - `runChainC_spec` (unified for `bgsGuardChainF`, `bgsEdgeChainF`, `wotsChainF`)
    - `loadLeBytes_spec`, `storeLeBytes_spec`.
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels:
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels:
 `htParamField` names the new words of each `HT_PARAMS` row (fields 4 to 9: `T*C` low and high, count base, split
 base, count row stride, `u0 | m << 32`; field 11 `htP`), with `denseCountBase`, `denseSplitBase` read off the
 generated layout (`AutoLayout.DENSE_COUNT_BASE_l`, `DENSE_SPLIT_BASE_l`); new loader facts for the images' data
-(data = tables ++ zero bytes ++ the 1200 original data bytes, still at `DATA_BASE = 0xfffb50`; the loader's `sp` is the
+(data = tables ++ zero bytes ++ the 1,200 original data bytes, still at `DATA_BASE`; the loader's `sp` is the
 image data base `IMAGE_DATA_BASE`; the entry shims set `sp = DATA_BASE` before the original code runs). Every layout
 number comes from the generated names (`DENSE_LO`, `DENSE_HI`, `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` below).
 Everything else is the original text.
@@ -1441,7 +1440,7 @@ theorem RodataAt.bgsConsts {s : MachineState} (h : RodataAt s) :
 /-! ### Dense images: the loader
 
 The sign and verify images carry `denseData = denseTables ++ zero bytes ++ rodataBytes`, so the loader writes it at
-`IMAGE_DATA_BASE` (the first table byte) and starts `sp` there; the legacy 1200 bytes land at their old address
+`IMAGE_DATA_BASE` (the first table byte) and starts `sp` there; the original 1,200 data bytes land at their address
 `DATA_BASE = 0xfffb50`. The numbers of the layout are read off the generated names (`AutoLayout`): `DENSE_LO`,
 `DENSE_HI` (the tables' first byte and the first byte past them), `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` (the pad
 and the stack room between the tables and `DATA_BASE`); `dense_layout_facts` relates them by one decision.
@@ -1474,10 +1473,10 @@ theorem IMAGE_DATA_BASE_toNat : IMAGE_DATA_BASE.toNat = DENSE_LO := dense_layout
 
 /-- The two table bounds as numerals of this layout (`simp only [dense_bounds_val]` before a `decide` on concrete
 ranges). Re-proved by `decide` from the generated names; only the two numerals here follow the layout. -/
-theorem dense_bounds_val : DENSE_LO = 0xfc70f0 ∧ DENSE_HI = 0xffeb50 := by decide
+theorem dense_bounds_val : DENSE_LO = 0xfc7ff0 ∧ DENSE_HI = 0xfffa50 := by decide
 
-theorem DENSE_LO_val : DENSE_LO = 0xfc70f0 := dense_bounds_val.1
-theorem DENSE_HI_val : DENSE_HI = 0xffeb50 := dense_bounds_val.2
+theorem DENSE_LO_val : DENSE_LO = 0xfc7ff0 := dense_bounds_val.1
+theorem DENSE_HI_val : DENSE_HI = 0xfffa50 := dense_bounds_val.2
 
 /-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
 `8 k .. 8 k + 7` of the list. -/

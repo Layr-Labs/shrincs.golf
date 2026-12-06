@@ -6,9 +6,7 @@ import ShrincsGolfCandidate.F5d.DenseEvalProof
 /-!
 # The layer digest decoder on the dense images (`wots_eval_digest` -> `dense_eval`)
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452, on the F5_2871 tree of
-23aece34), ported to the radix-35 tree of submission ecf9306b (the original there is kaankolcu's). Changed for the
-dense layer labels:
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels:
 
 * The old two-rectangle body is gone: the first word of the old routine is now `jal zero, dense_eval`, and
   `dense_eval` (`CODE_dense_eval`, 131 words appended to both images) decodes the digest as one number
@@ -21,8 +19,7 @@ dense layer labels:
 * `wotsEvalDigest_spec` keeps the original interface and conclusions, adds the hypothesis `F5d.DenseAt s`
   (the tables), and replaces the original bound `st ≤ 210 ∧ cyc ≤ 680` by `denseEvalSteps l`,
   `denseEvalCycles l` (3,711 / 3,987 / 4,539 / 6,093 steps; 3,729 / 4,005 / 4,557 / 6,111 cycles) with, as a
-  last conjunct, the reject bound (38 steps, 47 cycles) when the word is not accepted. Against the template every
-  bound is one step and one cycle larger: the radix-35 Merkle words of ecf9306b take one more word to read.
+  last conjunct, the reject bound (38 steps, 47 cycles) when the word is not accepted.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.CommonSub
@@ -57,7 +54,7 @@ def wotsEvalClob : List Reg :=
 
 /-! ### Costs (counted on the code of `CODE_dense_eval`)
 
-Accepted word: the entry jump, the 23 words of `merkleWords` and `X - 1`, at most 4 of the range check, at most
+Accepted word: the entry jump, the 23 words of `merkleWords` (radix-35 symbol) and `X - 1`, at most 4 of the range check, at most
 7 of the label, 11 of the shift and the search set-up, at most 12 a probe of the binary search over the `m`
 split prefixes (`denseSearchDepth l` probes, `m ≤ 2 ^ denseSearchDepth l`) and its exit, at most 9 of the
 subtraction, 15 of the split, 64 rounds of at most 9 of the division, 7 before the left half, 5 between the

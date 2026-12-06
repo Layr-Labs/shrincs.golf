@@ -5,7 +5,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,849 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,848 B`)
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: comments
+only. The acceptance count per target is the same under the dense decoder, so every constant below stands.
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`

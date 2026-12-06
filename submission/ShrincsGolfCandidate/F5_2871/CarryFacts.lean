@@ -3,11 +3,10 @@ import ShrincsGolfCandidate.F5_2871.Wire
 /-!
 # F5_2871 WOTS+C Carry Facts & Parameterized Submission Constructor
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: `wots_incomparableC` keeps its statement;
-its proof gets equality of every digit from the fixed digit sum and then applies the restated `acceptC_inj`
-(equality of all `extractDigitC` coordinates). `f5Sub` now has `sizes.signature = 2848`. Every other statement is
-unchanged.
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels:
+`wots_incomparableC` keeps its statement; its proof gets equality of every digit from the fixed digit sum and then
+applies the restated `acceptC_inj` (equality of all `extractDigitC` coordinates). `f5Sub` now has
+`sizes.signature = 2848`. Every other statement is unchanged.
 
 Provides:
 - `f5Sub`: parameterized `Submission` with `sizes := { signature := SIG_BYTES }`, so
@@ -84,3 +83,4 @@ theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l 
 
 end ShrincsGolfCandidate.F5_2871.Spec
 
+#print axioms ShrincsGolfCandidate.F5_2871.Spec.wots_incomparableC

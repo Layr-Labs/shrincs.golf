@@ -3,9 +3,8 @@ import ShrincsGolfCandidate.F5d.DenseRank
 /-!
 # F5d · dense layer labels: additions to the ranking package
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452), on the tree of submission
-ecf9306b (`F5_2871`). It imports `ShrincsGolfCandidate.F5d.DenseRank` and changes nothing in it. Changed from
-the template: only the literals of `splitLo_values` follow the target sums of this tree.
+Part of the dense layer labels on submission ecf9306b (F5_2871 tree), Apache 2.0. It imports
+`ShrincsGolfCandidate.F5d.DenseRank` and changes nothing in it.
 
 * `splitPrefix_le_of_lt`, `splitPrefix_lt_lo`: the bracket's `u` is the first `u` with `r < H u`, and
   `H u = 0` below `u₀` (for the routine's search over the table of prefixes).

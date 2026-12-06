@@ -5,8 +5,8 @@ import ShrincsGolfCandidate.F5_2871.SecCarrySites
 /-!
 # F5_2871 Blind-Game Machinery (`PairedExposed`, `bgsOpens`, `openSign`, `blindGame`, `tapeObserve`)
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452): in the proof of `signLayer_at`, the `none` branch `rfl` becomes
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: in the
+proof of `signLayer_at`, the `none` branch `rfl` becomes
 `exact (rfl : (none : Option (HtLayerSig l × BitVec 256)) = none)`, so the kernel reduces both `none >>= _` sides to
 `none` instead of first comparing the two continuations (with the ranking decoder that comparison reduces
 `extractDigitC` on an opaque hash and overflows the kernel's stack). No statement changed.

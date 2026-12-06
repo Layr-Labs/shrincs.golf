@@ -8,6 +8,10 @@ import ShrincsGolfCandidate.F5_2871.Machine.VerifyProof
 /-!
 # F5_2871 Top-Level Competition Certificate (`S = 2,848 B`, `C = 569,600`)
 
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+verification cycle constant is `569600` (was `569800`; `VERIFY_MAX_CYCLES = SIG_BYTES * 200` with
+`SIG_BYTES = 2848`) in `f5_verificationCycles` and `certificate`, and the header's sizes.
+
 Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 569600` from:
 - `Images.admission` (admission of all three RV64IM images and layout),
 - `Budgets.f5_completeness` & `Budgets.f5_compressionBudgets`,

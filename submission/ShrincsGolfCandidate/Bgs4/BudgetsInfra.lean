@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.Images
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# `S = 2,883 B` Budgets infrastructure (`bgs9l5-2883`)
+# `S = 2,873 B` Budgets infrastructure (`W10-2873`)
 
 Scheme-independent machinery for `Budgets.lean`, ported from the Wave D 2,925 B `Budgets.lean` (sections 2-5)
 and the EXT-6 2,899 B core `Budgets.lean` (refinement contracts, exact decoder fail masses, PR range certificates):
@@ -365,68 +365,73 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
   exact hcard.symm
 
 
-/-- Reduced numerator of `Pr[(decodeHMsg u).isSome]` over `2^205` (exact `2^51` factor cancelled). -/
-def HMSG_PASS : Nat := HMSG_MULT * HT_INST * BGS_NP ^ 8
+/-- Reduced numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^207` (exact `2^49` factor cancelled). -/
+def HMSG_PASS : Nat := T_GATE * HT_INST * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9
 
-theorem hmsg_pass_le : HMSG_PASS ≤ 2 ^ 205 := by
-  unfold HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; norm_num
+theorem hmsg_pass_le : HMSG_PASS ≤ 2 ^ 207 := by
+  unfold HMSG_PASS T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; norm_num
 
 theorem hmsg_card_factor :
-    T_GATE * HT_INST * 2 ^ 51 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 = 2 ^ 51 * HMSG_PASS := by
-  unfold HMSG_PASS HMSG_MULT; ring
+    T_GATE * HT_INST * 2 ^ 49 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 = 2 ^ 49 * HMSG_PASS := by
+  unfold HMSG_PASS; ring
 
-theorem failMass_decodeHMsg :
-    failMass decodeHMsg = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHMsg u = none} =
-      (2 ^ 205 - HMSG_PASS) * 2 ^ 51 := by
-    have hadd := card_decode_none_add_some decodeHMsg
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsg u).isSome = true} =
-        2 ^ 51 * HMSG_PASS := by
-      have h0 := card_decodeHMsg_some
+theorem failMass_decodeHMsgTarget (targetFn : Nat → Nat)
+    (ht : ∀ lf < htN 3, targetFn lf < HMSG_CARRY_T) :
+    failMass (decodeHMsgTarget targetFn) = ((2 ^ 207 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 207 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHMsgTarget targetFn u = none} =
+      (2 ^ 207 - HMSG_PASS) * 2 ^ 49 := by
+    have hadd := card_decode_none_add_some (decodeHMsgTarget targetFn)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHMsgTarget targetFn u).isSome = true} =
+        2 ^ 49 * HMSG_PASS := by
+      have h0 := card_decodeHMsgTarget_some targetFn ht
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans (h0.trans hmsg_card_factor)
     rw [hsome] at hadd
-    have hmul : (2 ^ 205 - HMSG_PASS) * 2 ^ 51 + 2 ^ 51 * HMSG_PASS = 2 ^ 256 := by
-      rw [Nat.mul_comm (2 ^ 51) HMSG_PASS, ← Nat.add_mul, Nat.sub_add_cancel hmsg_pass_le,
+    have hmul : (2 ^ 207 - HMSG_PASS) * 2 ^ 49 + 2 ^ 49 * HMSG_PASS = 2 ^ 256 := by
+      rw [Nat.mul_comm (2 ^ 49) HMSG_PASS, ← Nat.add_mul, Nat.sub_add_cancel hmsg_pass_le,
         ← pow_add]
     exact Nat.add_right_cancel (hadd.trans hmul.symm)
   rw [failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 205 * (2 : ENNReal) ^ 51 := by
+  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 207 * (2 : ENNReal) ^ 49 := by
     rw [← pow_add]
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
-/-- `p_acc = HMSG_PASS / 2^205 ≥ 2^-17` (contract 40-bit gate). -/
-theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
-  unfold HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; decide +kernel
+theorem failMass_decodeHMsg0 :
+    failMass decodeHMsg0 = ((2 ^ 207 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 207 :=
+  failMass_decodeHMsgTarget (fun _ => 0) (fun _ _ => by unfold HMSG_CARRY_T; omega)
 
-/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `WOTS_HIT_K · N_HTX l`. -/
+/-- `p_acc = HMSG_PASS / 2^207 ≥ 2^-17` (`W10-2873`, exact `≈ 2^-16.48`). -/
+theorem pacc_cert : 2 ^ 190 ≤ HMSG_PASS := by
+  unfold HMSG_PASS T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; decide +kernel
+
+/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `489 · N_HTX l`. -/
 def N_ACC (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
 
-theorem N_ACC_0 : N_ACC 0 = WOTS_HIT_K * N_HTX_0 := rfl
-theorem N_ACC_1 : N_ACC 1 = WOTS_HIT_K * N_HTX_0 := rfl
-theorem N_ACC_2 : N_ACC 2 = WOTS_HIT_K * N_HTX_2 := rfl
-theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = WOTS_HIT_K * N_HTX_3 := by
-  unfold N_ACC N_HTX
+theorem N_ACC_0 : N_ACC 0 = 489 * N_HTX_0 := rfl
+theorem N_ACC_1 : N_ACC 1 = 489 * N_HTX_0 := rfl
+theorem N_ACC_2 : N_ACC 2 = 489 * N_HTX_2 := rfl
+theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 489 * N_HTX_3 := by
+  unfold N_ACC N_HTX WOTS_HIT_K
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
 theorem N_ACC_le (l : Nat) : N_ACC l ≤ 2 ^ 136 := by
   by_cases h0 : l = 0
-  · subst h0; rw [N_ACC_0]; unfold WOTS_HIT_K N_HTX_0; norm_num
+  · subst h0; rw [N_ACC_0]; unfold N_HTX_0; norm_num
   · by_cases h1 : l = 1
-    · subst h1; rw [N_ACC_1]; unfold WOTS_HIT_K N_HTX_0; norm_num
+    · subst h1; rw [N_ACC_1]; unfold N_HTX_0; norm_num
     · by_cases h2 : l = 2
-      · subst h2; rw [N_ACC_2]; unfold WOTS_HIT_K N_HTX_2; norm_num
-      · rw [N_ACC_ge3 (by omega)]; unfold WOTS_HIT_K N_HTX_3; norm_num
+      · subst h2; rw [N_ACC_2]; unfold N_HTX_2; norm_num
+      · rw [N_ACC_ge3 (by omega)]; unfold N_HTX_3; norm_num
 
-theorem failMass_decodeHWots (l : Nat) :
-    failMass (decodeHWots l) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
-  have hcard : Fintype.card {u : BitVec 256 // decodeHWots l u = none} =
+theorem failMass_decodeHWotsTarget (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHWotsTarget l c u = none} =
       (2 ^ 136 - N_ACC l) * 2 ^ 120 := by
-    have hadd := card_decode_none_add_some (decodeHWots l)
-    have hsome : Fintype.card {u : BitVec 256 // (decodeHWots l u).isSome = true} =
+    have hadd := card_decode_none_add_some (decodeHWotsTarget l c)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHWotsTarget l c u).isSome = true} =
         N_ACC l * 2 ^ 120 := by
-      have h0 := card_decodeHWots_some l
+      have h0 := card_decodeHWotsTarget_some l c hc
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans h0
     rw [hsome] at hadd
@@ -440,37 +445,83 @@ theorem failMass_decodeHWots (l : Nat) :
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
+theorem failMass_decodeHWotsTarget_zero (l : Nat) :
+    failMass (decodeHWotsTarget l 0) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 :=
+  failMass_decodeHWotsTarget l 0 (htCarryT_pos l)
+
+theorem failMass_decodeHWotsTarget_eq_zero (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = failMass (decodeHWotsTarget l 0) := by
+  rw [failMass_decodeHWotsTarget l c hc, failMass_decodeHWotsTarget_zero l]
+
 /-! ### 3. Path-rejection counter ranges: `(1 - p_l)^range_l ≤ 2^-30` -/
 
-/-- Sharp tail bound `((A - B) / A)^N ≤ (1/2)^K` from `1 - q ≤ e^{-q}` and `log 2 < 0.6931471808`,
-    whenever `K · 0.6931471808 ≤ (B / A) · N` (no integer rounding of `1/p`). -/
-theorem pow_one_sub_le_inv_two_pow {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (hA : 0 < A)
-    {N K : Nat} (hNK : (K : ℝ) * 0.6931471808 ≤ (B / A) * N) :
+/-- 2nd-order elementary bound: for `0 ≤ q`, `1 - q ≤ exp(-(q + q^2 / 2))`
+    since `f(t) = (1 - t) * exp(t + t^2 / 2)` has `f'(t) = -t^2 * exp(t + t^2 / 2) ≤ 0`. -/
+theorem one_sub_le_exp_neg_quad {q : ℝ} (hq0 : 0 ≤ q) :
+    1 - q ≤ Real.exp (-(q + q ^ 2 / 2)) := by
+  let f : ℝ → ℝ := fun t => (1 - t) * Real.exp (t + t ^ 2 / 2)
+  have hf_deriv : ∀ t : ℝ, HasDerivAt f (-(t ^ 2) * Real.exp (t + t ^ 2 / 2)) t := by
+    intro t
+    have h1 : HasDerivAt (fun x : ℝ => 1 - x) (-1) t := by
+      simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
+    have h2 : HasDerivAt (fun x : ℝ => x + x ^ 2 / 2) (1 + t) t := by
+      have hsq : HasDerivAt (fun x : ℝ => x ^ 2 / 2) (2 * t ^ (2 - 1) / 2) t :=
+        (hasDerivAt_pow 2 t).div_const 2
+      have h := (hasDerivAt_id' t).fun_add hsq
+      have hval : (1 : ℝ) + 2 * t ^ (2 - 1) / 2 = 1 + t := by ring
+      simpa only [hval] using h
+    have h3 : HasDerivAt (fun x : ℝ => Real.exp (x + x ^ 2 / 2))
+        (Real.exp (t + t ^ 2 / 2) * (1 + t)) t := h2.exp
+    have hprod := h1.fun_mul h3
+    have hval : -1 * Real.exp (t + t ^ 2 / 2) + (1 - t) * (Real.exp (t + t ^ 2 / 2) * (1 + t)) =
+        -(t ^ 2) * Real.exp (t + t ^ 2 / 2) := by ring
+    simpa only [hval] using hprod
+  have hanti : Antitone f := antitone_of_deriv_nonpos
+    (fun t => (hf_deriv t).differentiableAt)
+    (fun t => by rw [(hf_deriv t).deriv]; exact mul_nonpos_of_nonpos_of_nonneg (by nlinarith) (Real.exp_pos _).le)
+  have hle : f q ≤ f 0 := hanti hq0
+  have hf0 : f 0 = 1 := by simp [f]
+  rw [hf0] at hle
+  have hpos : 0 < Real.exp (-(q + q ^ 2 / 2)) := Real.exp_pos _
+  have hmul := mul_le_mul_of_nonneg_right hle hpos.le
+  simp only [f, mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one, one_mul] at hmul
+  exact hmul
+
+/-- Sharp 2nd-order tail bound `((A - B) / A)^N ≤ (1/2)^K` whenever
+    `K · 0.6931471808 ≤ (q + q^2 / 2) · N` (`q = B / A`). -/
+theorem pow_one_sub_le_inv_two_pow_quad {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (hA : 0 < A)
+    {N K : Nat} (hNK : (K : ℝ) * 0.6931471808 ≤ (B / A + (B / A) ^ 2 / 2) * N) :
     ((A - B) / A) ^ N ≤ ((1 : ℝ) / 2) ^ K := by
   set q := B / A with hqdef
   have hq0 : 0 ≤ q := div_nonneg hB hA.le
   have hq1 : q ≤ 1 := (div_le_one hA).mpr hBA
   have heq : (A - B) / A = 1 - q := by rw [hqdef]; field_simp
   rw [heq]
-  have h1 : 1 - q ≤ Real.exp (-q) := by have := Real.add_one_le_exp (-q); linarith
-  have h2 : (1 - q) ^ N ≤ Real.exp (-q) ^ N := pow_le_pow_left₀ (by linarith) h1 N
-  have h3 : Real.exp (-q) ^ N = Real.exp (-(q * N)) := by
+  have h1 : 1 - q ≤ Real.exp (-(q + q ^ 2 / 2)) := one_sub_le_exp_neg_quad hq0
+  have h2 : (1 - q) ^ N ≤ Real.exp (-(q + q ^ 2 / 2)) ^ N := pow_le_pow_left₀ (by linarith) h1 N
+  have h3 : Real.exp (-(q + q ^ 2 / 2)) ^ N = Real.exp (-((q + q ^ 2 / 2) * N)) := by
     rw [← Real.exp_nat_mul]; congr 1; ring
   have hlog : Real.log 2 < 0.6931471808 := Real.log_two_lt_d9
-  have h4 : Real.exp (-(q * N)) ≤ Real.exp (-((K : ℝ) * Real.log 2)) := by
+  have h4 : Real.exp (-((q + q ^ 2 / 2) * N)) ≤ Real.exp (-((K : ℝ) * Real.log 2)) := by
     apply Real.exp_le_exp.mpr
     have : (K : ℝ) * Real.log 2 ≤ (K : ℝ) * 0.6931471808 :=
       mul_le_mul_of_nonneg_left hlog.le (Nat.cast_nonneg K)
     linarith
   have h5 : Real.exp (-((K : ℝ) * Real.log 2)) = ((1 : ℝ) / 2) ^ K := by
     rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
-  calc (1 - q) ^ N ≤ Real.exp (-q) ^ N := h2
-    _ = Real.exp (-(q * N)) := h3
+  calc (1 - q) ^ N ≤ Real.exp (-(q + q ^ 2 / 2)) ^ N := h2
+    _ = Real.exp (-((q + q ^ 2 / 2) * N)) := h3
     _ ≤ Real.exp (-((K : ℝ) * Real.log 2)) := h4
     _ = ((1 : ℝ) / 2) ^ K := h5
 
+theorem pow_one_sub_le_inv_two_pow {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) (hA : 0 < A)
+    {N K : Nat} (hNK : (K : ℝ) * 0.6931471808 ≤ (B / A) * N) :
+    ((A - B) / A) ^ N ≤ ((1 : ℝ) / 2) ^ K :=
+  pow_one_sub_le_inv_two_pow_quad hB hBA hA (by
+    have hnn : 0 ≤ (B / A) ^ 2 / 2 * (N : ℝ) := by positivity
+    linarith)
 
-/-- Every PR counter range certifies its per-path rejection rate `2^-30` (`CONTRACT_2899.md` §1). -/
+/-- Every PR counter range certifies its per-path rejection rate `2^-30` (uniform `PR_BITS = 30`). -/
 theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
     (((2 ^ 136 - N_ACC l : Nat) : ℝ) / 2 ^ 136) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ PR_BITS := by
   have hle := N_ACC_le l
@@ -478,7 +529,7 @@ theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
   have hcast : ((2 ^ 136 - N_ACC l : Nat) : ℝ) = (2 : ℝ) ^ 136 - (N_ACC l : ℝ) := by
     rw [Nat.cast_sub hle]; push_cast; ring
   rw [hcast]
-  apply pow_one_sub_le_inv_two_pow (by positivity) (by exact_mod_cast hle) hA
+  apply pow_one_sub_le_inv_two_pow_quad (by positivity) (by exact_mod_cast hle) hA
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;>
     simp only [N_ACC, N_HTX, WOTS_HIT_K, N_HTX_0, N_HTX_2, N_HTX_3, htMaxCtr, htRadix, PR_BITS] <;> norm_num

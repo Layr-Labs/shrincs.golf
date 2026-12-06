@@ -455,11 +455,11 @@ def W2883 : Widths := widths2883
 
 /-- Every non-`H_msg` tag of `bgs9l5-2883` costs at most `c_2883 − 2^-182 = (2^61 + 483)/(69·2^182)`. -/
 theorem W2883_table :
-    tableCheck W2883 (2 ^ 61 + 483) (69 * 2 ^ 182) = true :=
+    tableCheck W2883 (2 ^ 61 + 469) (67 * 2 ^ 182) = true :=
   bgs9l5_table
 
 theorem W2883_stepCost (t : Tag) :
-    tagCost W2883 t ≤ fr (2 ^ 61 + 483) (69 * 2 ^ 182) :=
+    tagCost W2883 t ≤ fr (2 ^ 61 + 469) (67 * 2 ^ 182) :=
   bgs9l5_stepCost t
 
 /-- With the `2^-182` FRAC bias slack, every non-`H_msg` tag of `bgs9l5-2883` costs at most

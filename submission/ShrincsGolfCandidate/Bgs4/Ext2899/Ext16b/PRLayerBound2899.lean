@@ -41,19 +41,23 @@ noncomputable def pAcc (l : ℕ) : ℝ := ((WOTS_HIT_K * N_HTX l : ℕ) : ℝ) /
 theorem accCount_le (l : ℕ) (hl : l < 4) : accCount l ≤ 2 ^ 256 := by
   interval_cases l <;> simp only [accCount, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3, WOTS_HIT_K] <;> norm_num
 
-theorem card_decodeHWots_none (l : ℕ) :
-    (Finset.univ.filter (fun a : BitVec 256 => decodeHWots l a = none)).card = rejCount l := by
-  have h1 := card_decodeHWots_some l
+theorem card_decodeHWotsTarget_none (l c : ℕ) (hc : c < htCarryT l) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l c a = none)).card = rejCount l := by
+  have h1 := card_decodeHWotsTarget_some l c hc
   have h2 := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (BitVec 256)))
-    (fun a => (decodeHWots l a).isSome = true)
-  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWots l a).isSome = true)) =
-      Finset.univ.filter (fun a : BitVec 256 => decodeHWots l a = none) := by
+    (fun a => (decodeHWotsTarget l c a).isSome = true)
+  have h3 : (Finset.univ.filter (fun a : BitVec 256 => ¬ (decodeHWotsTarget l c a).isSome = true)) =
+      Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l c a = none) := by
     ext a
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true, Option.isSome_eq_false_iff,
       Option.isNone_iff_eq_none]
   rw [h3, Finset.card_univ, card_bitVec_any, h1] at h2
   unfold rejCount accCount
   omega
+
+theorem card_decodeHWots0_none (l : ℕ) :
+    (Finset.univ.filter (fun a : BitVec 256 => decodeHWotsTarget l 0 a = none)).card = rejCount l :=
+  card_decodeHWotsTarget_none l 0 (htCarryT_pos l)
 
 theorem one_sub_pAcc (l : ℕ) (hl : l < 4) : 1 - pAcc l = (rejCount l : ℝ) / 2 ^ 256 := by
   unfold rejCount pAcc
@@ -70,8 +74,42 @@ theorem pAcc_le_one (l : ℕ) (hl : l < 4) : pAcc l ≤ 1 := by
   have : (0 : ℝ) ≤ (rejCount l : ℝ) / 2 ^ 256 := by positivity
   linarith
 
-/-- The exact rational inequality behind the bound: `30 · 0.6931471808 ≤ p_l · R_l` (no rounding of `p_l`, `R_l`). -/
-theorem pAcc_mul_radix (l : ℕ) (hl : l < 4) : 30 * (6931471808 / 10 ^ 10 : ℝ) ≤ pAcc l * htRadix l := by
+theorem pAcc_le_tenth (l : ℕ) (hl : l < 4) : pAcc l ≤ 1 / 10 := by
+  interval_cases l <;>
+    simp only [pAcc, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3, WOTS_HIT_K] <;> norm_num
+
+/-- Second-order exponential bound `1 - q ≤ exp(-(q + q^2 / 2))` for `0 ≤ q ≤ 1 / 10`. -/
+theorem one_sub_le_exp_neg_quad {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1 / 10) :
+    1 - q ≤ Real.exp (-(q + q ^ 2 / 2)) := by
+  set x : ℝ := q + q ^ 2 / 2
+  have hx0 : 0 ≤ x := by positivity
+  have hx1 : |x| ≤ 1 := by rw [abs_of_nonneg hx0]; dsimp only [x]; nlinarith
+  have hbd := Real.exp_bound hx1 (n := 3) (by decide)
+  have hsum : ∑ m ∈ Finset.range 3, x ^ m / (m.factorial : ℝ) = 1 + x + x ^ 2 / 2 := by
+    simp [Finset.sum_range_succ, Nat.factorial]
+  rw [hsum, abs_of_nonneg hx0] at hbd
+  have hexp_le : Real.exp x ≤ 1 + x + x ^ 2 / 2 + x ^ 3 * (2 / 9) := by
+    have hupper := (abs_sub_le_iff.mp hbd).1
+    norm_num [Nat.factorial] at hupper
+    linarith
+  have hpoly : (1 - q) * (1 + x + x ^ 2 / 2 + x ^ 3 * (2 / 9)) ≤ 1 := by
+    have hq2 : 0 ≤ q ^ 2 := by positivity
+    have hq3 : 0 ≤ q ^ 3 := by positivity
+    have hid : 1 - (1 - q) * (1 + x + x ^ 2 / 2 + x ^ 3 * (2 / 9)) =
+        q ^ 3 * (5 / 18 + 19 / 72 * q + 7 / 24 * q ^ 2 + 5 / 36 * q ^ 3 + 1 / 36 * q ^ 4) := by
+      dsimp only [x]; ring
+    have hinner : 0 ≤ 5 / 18 + 19 / 72 * q + 7 / 24 * q ^ 2 + 5 / 36 * q ^ 3 + 1 / 36 * q ^ 4 := by
+      positivity
+    nlinarith
+  have hmul : (1 - q) * Real.exp x ≤ 1 :=
+    le_trans (mul_le_mul_of_nonneg_left hexp_le (by linarith)) hpoly
+  rw [Real.exp_neg, ← one_div, le_div_iff₀ (Real.exp_pos x)]
+  exact hmul
+
+/-- The exact 2nd-order rational inequality behind the bound:
+`30 · 0.6931471808 ≤ (p_l + p_l^2 / 2) · R_l` (no rounding of `p_l`, `R_l`). -/
+theorem pAcc_mul_radix (l : ℕ) (hl : l < 4) :
+    30 * (6931471808 / 10 ^ 10 : ℝ) ≤ (pAcc l + (pAcc l) ^ 2 / 2) * htRadix l := by
   interval_cases l <;>
     simp only [pAcc, htRadix, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3, WOTS_HIT_K] <;> norm_num
 
@@ -87,20 +125,22 @@ probability `(1 - p_l)^{R_l} ≤ 2^-30`, for each of the four layers. -/
 theorem layer_fail_le (l : ℕ) (hl : l < 4) : (1 - pAcc l) ^ htRadix l ≤ ((2 : ℝ) ^ 30)⁻¹ := by
   have hp0 := pAcc_nonneg l
   have hp1 := pAcc_le_one l hl
-  have hexp : 1 - pAcc l ≤ Real.exp (-pAcc l) := by
-    have := Real.add_one_le_exp (-pAcc l); linarith
-  have h1 : (1 - pAcc l) ^ htRadix l ≤ Real.exp (-pAcc l) ^ htRadix l :=
+  have hp10 := pAcc_le_tenth l hl
+  have hexp : 1 - pAcc l ≤ Real.exp (-(pAcc l + (pAcc l) ^ 2 / 2)) :=
+    one_sub_le_exp_neg_quad hp0 hp10
+  have h1 : (1 - pAcc l) ^ htRadix l ≤ Real.exp (-(pAcc l + (pAcc l) ^ 2 / 2)) ^ htRadix l :=
     pow_le_pow_left₀ (by linarith) hexp _
-  have h2 : Real.exp (-pAcc l) ^ htRadix l = Real.exp (-(pAcc l * htRadix l)) := by
+  have h2 : Real.exp (-(pAcc l + (pAcc l) ^ 2 / 2)) ^ htRadix l =
+      Real.exp (-((pAcc l + (pAcc l) ^ 2 / 2) * htRadix l)) := by
     rw [← Real.exp_nat_mul]; congr 1; ring
-  have h3 : Real.exp (-(pAcc l * htRadix l)) ≤ Real.exp (-(30 * Real.log 2)) := by
+  have h3 : Real.exp (-((pAcc l + (pAcc l) ^ 2 / 2) * htRadix l)) ≤ Real.exp (-(30 * Real.log 2)) := by
     apply Real.exp_le_exp.mpr
     have hlog := Real.log_two_lt_d9
     have hpr := pAcc_mul_radix l hl
     norm_num at hlog hpr ⊢
     linarith
-  calc (1 - pAcc l) ^ htRadix l ≤ Real.exp (-pAcc l) ^ htRadix l := h1
-    _ = Real.exp (-(pAcc l * htRadix l)) := h2
+  calc (1 - pAcc l) ^ htRadix l ≤ Real.exp (-(pAcc l + (pAcc l) ^ 2 / 2)) ^ htRadix l := h1
+    _ = Real.exp (-((pAcc l + (pAcc l) ^ 2 / 2) * htRadix l)) := h2
     _ ≤ Real.exp (-(30 * Real.log 2)) := h3
     _ = ((2 : ℝ) ^ 30)⁻¹ := exp_neg_thirty_log_two
 
@@ -123,7 +163,8 @@ theorem rej_ratio_pow_le_prBits (l : ℕ) (hl : l < 4) :
 end ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b
 
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.accCount_le
-#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.card_decodeHWots_none
+#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.card_decodeHWotsTarget_none
+#print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.card_decodeHWots0_none
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.one_sub_pAcc
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.pAcc_mul_radix
 #print axioms ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.layer_fail_le

@@ -60,10 +60,10 @@ noncomputable def Astep {β : Type} (E : Env) (q : Query) (st : DetState)
     | none =>
       match hMsgFrame q with
       | some (r, m) => .hq (ofR r) m (fun o =>
-          recur (detAns E.e q (E.fib ((r, m), o))) (recordBadDet E.e st q (E.fib ((r, m), o))))
+          recur (E.fib ((r, m), o)) (recordBadDet E.e st q (E.fib ((r, m), o))))
       | none =>
-        if q ∈ st.seenCase2 then recur (detAns E.e q (E.gN q)) (recordBadDet E.e st q (E.gN q))
-        else .other (recur (detAns E.e q (E.gN q)) (recordBadDet E.e st q (E.gN q)))
+        if q ∈ st.seenCase2 then recur (E.gN q) (recordBadDet E.e st q (E.gN q))
+        else .other (recur (E.gN q) (recordBadDet E.e st q (E.gN q)))
 
 /-- The projection of the interaction (continuation-passing, mirroring `detachedInteract` on `tapeRun`). -/
 noncomputable def Acomp {α : Type} (E : Env) :
@@ -162,19 +162,19 @@ theorem otherCount_cons {st st' : DetState} {q : Query} (h : st'.seenCase2 = q :
 theorem cinv_of {e : Sec} {r0t : Message → G97} {T : G97 × Message → Option GoodDigest} {st st' : DetState}
     {c c' : Core G97 Message GoodDigest} (hI : CInv e r0t T st c) (ht : TInv (Pfam e) r0t T c') (hg : Grow c c')
     (hsig : ∀ m x, IsSignedAt c' m x → IsSignedAt c m x) (hsd : st'.sd = st.sd) (hsp : st'.sigPt = st.sigPt)
-    (htag : ∀ e' ∈ st'.tag3, e' ∈ st.tag3 ∨ ∀ gd, decFam e e'.2.2 = some gd →
+    (htag : ∀ e' ∈ st'.tag3, e' ∈ st.tag3 ∨ ∀ gd, e'.2.2 = some gd → accOK e gd = true →
       (ofR e'.1, e'.2.1, gd) ∈ advSeen c' ∨ IsSignedAt c' e'.2.1 (ofR e'.1)) :
     CInv e r0t T st' c' where
   tinv := ht
   sd := fun y hy => hg.sd y (hI.sd y (hsd ▸ hy))
   sdok := fun y hy => hI.sdok y (hsd ▸ hy)
   sig := fun m x h => by rw [hsp]; exact hI.sig m x (hsig m x h)
-  tag := fun e' he' gd hd => by
+  tag := fun e' he' gd hd hacc => by
     rcases htag e' he' with h | h
-    · rcases hI.tag e' h gd hd with h1 | h1
+    · rcases hI.tag e' h gd hd hacc with h1 | h1
       · exact Or.inl (hg.seen _ h1)
       · exact Or.inr (hg.signed _ _ h1)
-    · exact h gd hd
+    · exact h gd hd hacc
 
 theorem lock_hash (E : Env) (pm : Message → BitVec 256) (T : G97 × Message → Option GoodDigest)
     (hdec : ∀ r m, decFam E.e (E.fib ((r, m), T (ofR r, m))) = T (ofR r, m))
@@ -226,8 +226,13 @@ theorem lock_hash (E : Env) (pm : Message → BitVec 256) (T : G97 × Message �
       split at he'
       · exact Or.inl he'
       · rcases List.mem_cons.mp he' with rfl | h1
-        · right; intro gd hgd
-          have : T (ofR r, m) = some gd := by rw [← hdec]; exact hgd
+        · right; intro gd hgd hacc
+          have hdec' : decFam E.e (E.fib ((r, m), T (ofR r, m))) = some gd := by
+            rw [decFam_eq]
+            change (match decodeHMsgTarget (l3CarryOf (secOf E pm).v) (E.fib ((r, m), T (ofR r, m))) with
+              | none => none | some g => if accOK E.e g = true then some g else none) = some gd
+            dsimp only at hgd; rw [hgd]; simp [hacc]
+          have : T (ofR r, m) = some gd := by rw [← hdec]; exact hdec'
           exact hl.2.2.2.2 gd this
         · exact Or.inl h1
     | none =>
@@ -391,10 +396,10 @@ theorem lock_sign (sgn : SignProg) (hS : SignComplete sgn) (E : Env) (pm : Messa
         rcases hs.2.2.2.1 m' x' h with h1 | ⟨h1, _⟩
         · exact hI.sig m' x' (ht.2.2.2 m' x' h1)
         · exact absurd h1 e
-    · intro e' he' gd' hgd
+    · intro e' he' gd' hgd hacc
       change e' ∈ (sff (plantedWots E.e) (toR (lineG (ofR R0) j)) st msg gd (some sig)).2.tag3 at he'
       rw [hsome.2.2.2.1] at he'
-      rcases hI.tag e' he' gd' hgd with h1 | h1
+      rcases hI.tag e' he' gd' hgd hacc with h1 | h1
       · exact Or.inl ((ht.2.2.1.trans hs.2.2.1).seen _ h1)
       · exact Or.inr ((ht.2.2.1.trans hs.2.2.1).signed _ _ h1)
     · exact otherCount_eq_of_seen hsome.2.2.2.2

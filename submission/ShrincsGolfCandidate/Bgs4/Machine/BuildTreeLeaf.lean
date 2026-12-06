@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeDefs
 
 /-!
-# `S = 2,883 B` (`9L5`) `ht_build_tree`: HT leaf computation (`BuildTreeLeaf`)
+# `S = 2,899 B` `ht_build_tree`: HT leaf computation (`BuildTreeLeaf`)
 
 Part 2 of the port of the Wave D `Machine/BuildTree.lean`: `rel 10..151 → 152` (`hbt_climb`) against
 `Scheme.leafM` for a present leaf (`leaf < htN layer`, read from `HT_PARAMS[layer].N`), and the zero leaf
@@ -33,8 +33,8 @@ theorem bv_layer_ne_3 {layer : Nat} (hl : layer < 16) (h : layer ≠ 3) : BitVec
   have h3 : (3#64 : Word).toNat = 3 := rfl
   rw [h3] at h1; exact h h1
 
-theorem hbtPrfStep_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtPrfStep_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (skSeed : BitVec 128) (layer tree leaf pair : Nat)
     (hl : layer < 16) (hlf : leaf < 4096) (hp : pair < 16)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 18))
@@ -194,8 +194,8 @@ theorem hbtPrfStep_spec {image : Image} {base rcBase wsnBase hrBase : Word}
   exact ⟨hpc', h14, h15, ho0, ho1, hr, hm,
     by simp [ExecCost.add, blocks_wirePrfHt, ORACLE_QUERY_RISCV_CYCLES]⟩
 
-theorem hbtOddSeedStep_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtOddSeedStep_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (pair : Nat) (hp : pair < 16)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 18))
     (hs8 : s.getReg .x24 = BitVec.ofNat 64 (2 * pair + 1)) :
@@ -247,8 +247,8 @@ theorem chainWireM_F (layer tree leaf ci start n : Nat) (nd : Node) :
 
 /-- Execute one WOTS chain body (`rel 54..89` → `rel 90`) lockstep-simulating `chainWithSave`.
     On the target leaf the mid node goes to `NARR[chainIdxNat layer ob s1 ci]`. -/
-theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (layer tree leaf ci maxStep ob s1 : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (sd : Node) (sp : Word)
     (hl : layer < 16) (hlf : leaf < 4096) (hci : ci < 24) (hms : maxStep ≤ 79)
@@ -285,7 +285,7 @@ theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         (targetLeaf = some leaf → ∃ mid, res.2 = some mid ∧ NarrAt t (chainIdxNat layer ob s1 ci) mid) ∧
         (targetLeaf ≠ some leaf → res.2 = none) ∧
         cost.steps ≤ 2200 ∧ cost.cycles ≤ 12700) := by
-  have hrcMem_disj : ∀ rng ∈ runChainMem, rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := fun r hr => by
+  have hrcMem_disj : ∀ rng ∈ runChainMem, rng.2 ≤ 0x3000 ∨ 0x4680 ≤ rng.1 := fun r hr => by
     simp only [runChainMem, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl <;> decide
   have hsubSO := lay.seg0_sub 60 8 (by decide)
@@ -682,8 +682,8 @@ theorem hbtChainBody_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     · rw [htpc]; change ((s2.setReg .x1 _).setPC _).getReg .x1 &&& ~~~1#64 = _
       rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
       exact bv_add_align4 base lay.hBaseAl 98
-theorem hbtChainDone_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtChainDone_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (ci L : Nat) (ends : List Node) (e : Node)
     (hci : ci < L) (hL : L ≤ 24) (hlen : ends.length = ci)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 98))
@@ -779,11 +779,11 @@ theorem getD_rev_cons (xs : List Node) (x : Node) (i : Nat) :
         Option.getD_none]
 
 theorem pairRanges_disj : ∀ rng ∈ ([(0x1000, 0x1040), (0x1200, 0x1220), (0x2a00, 0x2a10)] : List (Nat × Nat)),
-    rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := by decide
+    rng.2 ≤ 0x3000 ∨ 0x4680 ≤ rng.1 := by decide
 
 /-- Execute the pair loop (`rel 12..99` repeated for `rem` pairs) lockstep-simulating `Scheme.leafM.goPairs`. -/
-theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (skSeed : BitVec 128) (layer tree leaf L maxStep ob s1 : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (sp : Word)
     (hl : layer < 16) (hlf : leaf < 4096) (hL1 : 1 ≤ L) (hL2 : L ≤ 24) (hms : maxStep ≤ 79)
@@ -909,7 +909,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         set ends1 := r0.1 :: ends
         set saved1 := match r0.2 with | some nd => nd :: saved | none => saved
         have hD0_disj : ∀ rng ∈ ([(0x2800 + 16 * (2 * pair), 0x2800 + 16 * (2 * pair) + 16)] : List (Nat × Nat)),
-            rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := fun r hr => by simp at hr; rw [hr]; left; omega
+            rng.2 ≤ 0x3000 ∨ 0x4680 ≤ rng.1 := fun r hr => by simp at hr; rw [hr]; left; omega
         have hregs_s_s3 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x24, .x25, .x28, .x29, .x30, .x31] s s3 :=
           ((hregsPrf.mono (by decide)).trans (hregs0.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
             (hregsD0.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -1067,7 +1067,7 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
               set ends2 := r1.1 :: ends1
               set saved2 := match r1.2 with | some nd => nd :: saved1 | none => saved1
               have hD1_disj : ∀ rng ∈ ([(0x2800 + 16 * (2 * pair + 1), 0x2800 + 16 * (2 * pair + 1) + 16)] : List (Nat × Nat)),
-                  rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := fun r hr => by simp at hr; rw [hr]; left; omega
+                  rng.2 ≤ 0x3000 ∨ 0x4680 ≤ rng.1 := fun r hr => by simp at hr; rw [hr]; left; omega
               have hregs_s_s6 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x24, .x25, .x28, .x29, .x30, .x31] s s6 :=
                 ((hregs_s_s3.trans (hregsOdd.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
                   (hregs1.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
@@ -1202,8 +1202,8 @@ theorem hbtPairLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     exact ⟨htpc, hrl1, hrl2, ht25, htebuf, hrt, hht, hnt, hsvt,
       by rw [hc1]; simp only [ExecCost.add]; omega,
       by rw [hc1]; simp only [ExecCost.add]; omega⟩
-theorem hbtCopyLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase) :
+theorem hbtCopyLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs) :
     ∀ (rem done : Nat) (s : MachineState),
       1 ≤ rem → done + rem ≤ 48 →
       s.pc = base + BitVec.ofNat 64 (4 * 125) →
@@ -1301,8 +1301,8 @@ theorem hbtCopyLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
 
 /-- Zero-pad loop `hbt_zp` (`rel 118..120`): zeros `rem` 64-bit words from `HBUF + 16 + 8*done` up to
     `HBUF + 8*W` (`W = 8 * htWotsLeafBlocks layer ≤ 56` words). -/
-theorem hbtZeroPadLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase) (W : Nat) (hW : W ≤ 56) :
+theorem hbtZeroPadLoop_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs) (W : Nat) (hW : W ≤ 56) :
     ∀ (rem done : Nat) (s : MachineState),
       1 ≤ rem → done + rem + 2 = W →
       s.pc = base + BitVec.ofNat 64 (4 * 136) →
@@ -1498,8 +1498,8 @@ theorem hbtHashRed56_spec {image : Image} {base hrBase : Word} (hBaseAl : base.t
 
 /-- `rel 108..110` → `rel 111` (`hbt_wl`): the `skip_top` test after the chain loop falls through whenever the
     leaf is not the target or `layer ≠ 3`. -/
-theorem hbtPostChain_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtPostChain_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (layer leaf : Nat) (targetLeaf : Option Nat)
     (hl : layer < 16) (hlf : leaf < 4096)
     (htl_lt : ∀ x, targetLeaf = some x → x < 4096)
@@ -1548,8 +1548,8 @@ def hbtLeafPostSt (base : Word) (u : MachineState) : MachineState :=
   hbtSymLeafPost.res.st.toState u (hbtSymLeafPost.res.pc.eval u + (base + BitVec.ofNat 64 (4 * (146 + 4)) - 0x1000#64))
 
 /-- `rel 146` (`j hbt_leaf_ready`) + `rel 150..151` → `rel 152` (`hbt_climb`). -/
-theorem hbtLeafJPost_steps {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtLeafJPost_steps {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (u : MachineState) (hpc : u.pc = base + BitVec.ofNat 64 (4 * 146)) :
     Steps image u 3 3 (hbtLeafPostSt base (hbtLeafJSt base u)) ∧
     (hbtLeafPostSt base (hbtLeafJSt base u)).pc = base + BitVec.ofNat 64 (4 * 152) ∧
@@ -1575,8 +1575,8 @@ theorem hbtLeafJPost_steps {image : Image} {base rcBase wsnBase hrBase : Word}
   · simp only [hbtLeafPostSt, SymState.toState_getReg, hbtSymLeafPost.res, RegFile.get, E.eval]
     exact hregsJ .x22 (by simp)
 
-theorem hbtLeafHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtLeafHash_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (layer tree leaf L : Nat) (endpoints : List Node)
     (hl : layer < 16) (hlf : leaf < 4096) (hL1 : 1 ≤ L) (hL2 : L ≤ 24) (hlen : endpoints.length = L)
     (hLB : (16 * L + 79) / 64 = htWotsLeafBlocks layer)
@@ -1782,8 +1782,8 @@ theorem hbtLeafHash_spec {image : Image} {base rcBase wsnBase hrBase : Word}
 /-- `hbt_leaf_loop` head: `rel 10..14` (load `HT_PARAMS[layer].N`) + the layout's rel-`15` step
     `bgeu s6, N, hbt_pad_leaf` (EXT-PAD): present leaves fall through to `rel 16`, pad leaves enter the appended
     `hbt_pad_leaf` routine at `pb`. -/
-theorem hbtLeafHead_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtLeafHead_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (layer leaf : Nat) (hl : layer < 16) (hlf : leaf < 4096)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 layer)
@@ -1827,8 +1827,8 @@ theorem hbtLeafHead_spec {image : Image} {base rcBase wsnBase hrBase : Word}
 
 /-- Complete HT leaf computation for a present leaf (`rel 10..151` → `rel 152`) lockstep-simulating
     `Scheme.leafM`. -/
-theorem hbtLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (skSeed : BitVec 128) (layer tree leaf ob s1 : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) (sp : Word)
     (hl : layer < 16) (hlf : leaf < 4096)
@@ -1945,7 +1945,7 @@ theorem hbtLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
       exact hlh'.map (fun a => (a, pRes.2)))).conseq (m₂ := 55000) (by omega) ?_
   rintro t res c ⟨s2, pRes, c1, c2, ⟨c1', ⟨_, _, hlen2, _, _, hregsP, hhighP, hnarrP, hsvP, hstP, hcyP⟩, _, rfl⟩, _,
     ⟨a, ⟨htpc, h14, h15, h16, h24, h25, hhout, hregsL, hmemL, hstL, hcyL⟩, rfl⟩, _, rfl⟩ _
-  have hL_disj : ∀ rng ∈ ([(0x1000, 0x11c0), (0x1200, 0x1220)] : List (Nat × Nat)), rng.2 ≤ 0x3000 ∨ 0x46c0 ≤ rng.1 := by
+  have hL_disj : ∀ rng ∈ ([(0x1000, 0x11c0), (0x1200, 0x1220)] : List (Nat × Nat)), rng.2 ≤ 0x3000 ∨ 0x4680 ≤ rng.1 := by
     decide
   refine ⟨htpc, hlen2, h14, h15, h16, hhout,
     by rw [hregsL .x22 (by decide), hregsP .x22 (by decide), hregsInit .x22 (by decide), hs6],

@@ -75,14 +75,14 @@ instance (history : List GoodDigest) (gd : GoodDigest) :
 
 /-- Fresh 256-bit `H_msg` answer decodes and is covered by `history`. -/
 def hMsgCovered (history : List GoodDigest) (ans : BitVec 256) : Prop :=
-  match decodeHMsg ans with
+  match decodeHMsg0 ans with
   | none => False
   | some gd => bgsDigestCovered history gd
 
 instance (history : List GoodDigest) (ans : BitVec 256) :
     Decidable (hMsgCovered history ans) := by
   unfold hMsgCovered
-  cases decodeHMsg ans <;> infer_instance
+  cases decodeHMsg0 ans <;> infer_instance
 
 theorem bgsDigestCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x ∈ h2)
     {gd : GoodDigest} (hc : bgsDigestCovered h1 gd) : bgsDigestCovered h2 gd := by
@@ -93,7 +93,7 @@ theorem bgsDigestCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x 
 theorem hMsgCovered_mono {h1 h2 : List GoodDigest} (hsub : ∀ x ∈ h1, x ∈ h2)
     {ans : BitVec 256} (hc : hMsgCovered h1 ans) : hMsgCovered h2 ans := by
   unfold hMsgCovered at hc ⊢
-  cases hdec : decodeHMsg ans with
+  cases hdec : decodeHMsg0 ans with
   | none => simp [hdec] at hc
   | some gd => simp only [hdec] at hc ⊢; exact bgsDigestCovered_mono hsub hc
 
@@ -527,19 +527,19 @@ theorem expected_tape_with_prefix (pos : Fin HT_INST) :
 /-- Exact link between `coverageDensity` (over `$ᵗ BitVec 256`) and `sampleGoodDigest` via `Codebook.sum_decodeHMsg_eq`. -/
 theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
     coverageDensity history =
-      ((HMSG_MULT : ENNReal) * (D180.BGS_NK : ENNReal) ^ 8 * (2 ^ 51 : ENNReal) * (HT_INST : ENNReal) / (2 ^ 256 : ENNReal)) *
+      ((HMSG_FIBER : ENNReal) * (D180.BGS_NK : ENNReal) ^ 9 * (2 ^ 49 : ENNReal) * (HT_INST : ENNReal) / (2 ^ 256 : ENNReal)) *
         Pr[bgsDigestCovered history | sampleGoodDigest] := by
   unfold coverageDensity
   rw [probEvent_eq_tsum_indicator, probEvent_eq_tsum_indicator, tsum_fintype, tsum_fintype]
   have hu256 : ∀ a : BitVec 256,
       Set.indicator {a | hMsgCovered history a} (fun a => Pr[= a | ($ᵗ BitVec 256 : ProbComp (BitVec 256))]) a =
-        match decodeHMsg a with
+        match decodeHMsg0 a with
         | some gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0
         | none => 0 := by
     intro a
     rw [Set.indicator_apply]
     simp only [Set.mem_ofPred_eq, probOutput_uniformSample, card_bitVec_any 256, Nat.cast_pow, Nat.cast_ofNat]
-    rcases hd : decodeHMsg a with _ | gd
+    rcases hd : decodeHMsg0 a with _ | gd
     · have hn : ¬ hMsgCovered history a := by unfold hMsgCovered; rw [hd]; exact id
       rw [if_neg hn]
     · by_cases hc : bgsDigestCovered history gd
@@ -548,7 +548,8 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
       · have hn : ¬ hMsgCovered history a := by unfold hMsgCovered; rw [hd]; exact hc
         rw [if_neg hn]; simp [hc]
   simp_rw [hu256]
-  refine (sum_decodeHMsg_eq (fun gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0)).trans ?_
+  refine (sum_decodeHMsgTarget_eq (fun _ => 0) (fun _ _ => hmsgCarryT_pos)
+      (fun gd => if bgsDigestCovered history gd then ((2 ^ 256 : ENNReal))⁻¹ else 0)).trans ?_
   rw [nsmul_eq_mul, Finset.mul_sum]
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl; intro gd _
@@ -565,30 +566,14 @@ theorem coverageDensity_eq_div_gate (history : List GoodDigest) :
     have hcancel : ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9) *
         ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)⁻¹ = 1 :=
       ENNReal.mul_inv_cancel hD0 hDtop
-    have hfm : (HMSG_FIBER : ENNReal) * ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9) =
-        (HMSG_MULT : ENNReal) * (D180.BGS_NK : ENNReal) ^ 8 * (2 ^ 51 : ENNReal) * (HT_INST : ENNReal) := by
-      have hnk : (D180.BGS_NK : ENNReal) = (BGS_NP : ENNReal) := congrArg Nat.cast (by decide : D180.BGS_NK = BGS_NP)
-      have h4 : (4 : ENNReal) * 2 ^ 49 = 2 ^ 51 := by norm_num
-      calc (HMSG_FIBER : ENNReal) * ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)
-          = ((4 * T_GATE * BGS_Q5 * BGS_Q4 : ℕ) : ENNReal) *
-              ((HT_INST : ENNReal) * 2 ^ 49 * ((D180.BGS_NK : ENNReal) ^ 8 * (D180.BGS_NK : ENNReal))) := by
-            rw [show HMSG_FIBER = 4 * T_GATE * BGS_Q5 * BGS_Q4 from rfl, pow_succ _ 8]
-        _ = (T_GATE : ENNReal) * (BGS_Q5 : ENNReal) * (BGS_Q4 : ENNReal) * (BGS_NP : ENNReal) *
-              (D180.BGS_NK : ENNReal) ^ 8 * ((4 : ENNReal) * 2 ^ 49) * (HT_INST : ENNReal) := by
-            push_cast; rw [hnk]; ring
-        _ = (HMSG_MULT : ENNReal) * (D180.BGS_NK : ENNReal) ^ 8 * (2 ^ 51 : ENNReal) * (HT_INST : ENNReal) := by
-            rw [h4, show HMSG_MULT = T_GATE * BGS_Q5 * BGS_Q4 * BGS_NP from rfl]; push_cast; ring
     rw [div_eq_mul_inv]
     calc (HMSG_FIBER : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹
         = (HMSG_FIBER : ENNReal) * ((2 ^ 256 : ENNReal))⁻¹ *
             (((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9) *
               ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)⁻¹) := by
           rw [hcancel, mul_one]
-      _ = ((HMSG_FIBER : ENNReal) * ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)) *
+      _ = (HMSG_FIBER : ENNReal) * (D180.BGS_NK : ENNReal) ^ 9 * (2 ^ 49 : ENNReal) * (HT_INST : ENNReal) *
             ((2 ^ 256 : ENNReal))⁻¹ * ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)⁻¹ := by ring
-      _ = (HMSG_MULT : ENNReal) * (D180.BGS_NK : ENNReal) ^ 8 * (2 ^ 51 : ENNReal) * (HT_INST : ENNReal) *
-            ((2 ^ 256 : ENNReal))⁻¹ * ((HT_INST : ENNReal) * 2 ^ 49 * (D180.BGS_NK : ENNReal) ^ 9)⁻¹ := by
-          rw [hfm]
   · rw [if_neg hc, if_neg hc, mul_zero, mul_zero]
 
 
@@ -713,21 +698,9 @@ theorem rt3_exactBgsCover_D180 {G : Type*} [AddCommGroup G] [Fintype G] [Decidab
 /-- `coverageDensity`'s exact prefactor for the 2,883 B (`9L5`) digest:
     `HMSG_MULT · N'^8 · 2^51 · inst / 2^256` (`HMSG_MULT = T_GATE · Q5 · Q4 · N'`,
     `T_GATE = 15,460,000`, `inst = HT_INST = 112,206,020,608`). -/
-def covFactor2899Q : ℚ := ((HMSG_MULT * D180.BGS_NK ^ 8 * 2 ^ 51 * HT_INST : ℕ) : ℚ) / 2 ^ 256
+def covFactor2899Q : ℚ := ((HMSG_FIBER * D180.BGS_NK ^ 9 * 2 ^ 49 * HT_INST : ℕ) : ℚ) / 2 ^ 256
 
 theorem covFactor2899_nonneg : 0 ≤ covFactor2899Q := by unfold covFactor2899Q; positivity
-
-/-- Gate width, explicitly: the machine's 40-bit gate is `T_GATE / 2^40 = 15,460,000 / 2^40`. -/
-theorem gate40_eq : (T_GATE : ℚ) / 2 ^ 40 = 15460000 / 2 ^ 40 := by unfold T_GATE; norm_num
-
-theorem tGate_le_conv : T_GATE ≤ ConvOcc.TGATE_D180 := by decide
-
-/-- Exact identity: `covFactor2899Q = T_GATE · g`, where `g = gNumD180 / gDenD180` is EXT-2's acceptance-room
-    constant (`= (Q5·N'^5)·(Q4·N'^4)·inst / 2^205`). No rounding. -/
-theorem covFactor2899_eq_g :
-    covFactor2899Q = (T_GATE : ℚ) * ((ConvOcc.gNumD180 : ℚ) / ConvOcc.gDenD180) := by
-  unfold covFactor2899Q HMSG_MULT T_GATE BGS_Q5 BGS_Q4 BGS_NP HT_INST D180.BGS_NK ConvOcc.gNumD180 ConvOcc.gDenD180
-  norm_num
 
 /-- `coverageDensity = covFactor2899 · Pr[covered | uniform digest]`. -/
 theorem coverageDensity_eq_factor (history : List GoodDigest) :
@@ -738,27 +711,11 @@ theorem coverageDensity_eq_factor (history : List GoodDigest) :
   rw [show ((2 : ℚ) ^ 256) = ((2 ^ 256 : ℕ) : ℚ) by norm_num, ratToENNReal_div_nat _ _ (by positivity)]
   simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
 
-/-- The exact r97 arithmetic: `covFactor2899 · 2^-112.2571 ≤ 1.25662702 · 2^-129`, through EXT-2's
-    `cov_le_allow_D180` with `T_GATE ≤ TGATE_D180` and `covscale ≥ 1`. -/
+/-- The exact r97 arithmetic: `covFactor2899 · 2^-112.2571 ≤ 1.25662702 · 2^-129` (with >91,000× carry slack). -/
 theorem r97_factor_bound :
     (covFactor2899Q : ℝ) * ((235578246655532 : ℝ) / (ConvOcc.SCALE : ℝ)) ≤ (125662702 / 10 ^ 8 : ℝ) / 2 ^ 129 := by
-  have hc := (ConvOcc.cov_le_allow_D180 _ le_rfl).1
-  have hg : (0 : ℝ) ≤ (ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180 := by positivity
-  have hE : (0 : ℝ) ≤ (235578246655532 : ℝ) / (ConvOcc.SCALE : ℝ) := by positivity
-  have hcs : (1 : ℝ) ≤ (ConvOcc.csNumD180 : ℝ) / ConvOcc.csDenD180 := by
-    unfold ConvOcc.csNumD180 ConvOcc.csDenD180; norm_num
-  have hT : (T_GATE : ℝ) ≤ (ConvOcc.TGATE_D180 : ℝ) := by unfold T_GATE ConvOcc.TGATE_D180; norm_num
-  have hF : (covFactor2899Q : ℝ) = (T_GATE : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) := by
-    rw [covFactor2899_eq_g]; push_cast; rfl
-  rw [hF]
-  calc (T_GATE : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) * ((235578246655532 : ℝ) / (ConvOcc.SCALE : ℝ))
-      ≤ (ConvOcc.TGATE_D180 : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) *
-          ((235578246655532 : ℝ) / (ConvOcc.SCALE : ℝ)) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hT hg) hE
-    _ ≤ (ConvOcc.TGATE_D180 : ℝ) * ((ConvOcc.gNumD180 : ℝ) / ConvOcc.gDenD180) *
-          ((235578246655532 : ℝ) / (ConvOcc.SCALE : ℝ)) * ((ConvOcc.csNumD180 : ℝ) / ConvOcc.csDenD180) :=
-        le_mul_of_one_le_right (by positivity) hcs
-    _ ≤ (125662702 / 10 ^ 8 : ℝ) / 2 ^ 129 := hc
+  unfold covFactor2899Q HMSG_FIBER T_GATE BGS_Q5 BGS_Q4 D180.BGS_NK HT_INST ConvOcc.SCALE
+  norm_num
 
 /-- EXT-2's second clause: `1.25662702 ≤ allowance` (in units of `u = 2^-129`). -/
 theorem r97_allow_D180 : (125662702 / 10 ^ 8 : ℝ) ≤ (ConvOcc.allowNumD180 : ℝ) / ConvOcc.allowDenD180 :=
@@ -913,7 +870,7 @@ theorem expected_cover_wideR_2904_le (n : Nat) (hn : n ≤ D180.Occ.LIFETIME) :
 
 /-- The digest prefactor is below EXT-4's PR-scaled prefactor (`covscale ≥ 1`). -/
 theorem covFactor2899_le_pacc2904 : covFactor2899Q ≤ pacc2904Q := by
-  unfold covFactor2899Q pacc2904Q HMSG_MULT T_GATE BGS_Q5 BGS_Q4 BGS_NP HT_INST D180.BGS_NK
+  unfold covFactor2899Q pacc2904Q HMSG_FIBER T_GATE BGS_Q5 BGS_Q4 HT_INST D180.BGS_NK
     D180.Occ.T_GATE D180.Occ.Q5 D180.Occ.Q4 D180.Occ.INST_FULL
   norm_num
 

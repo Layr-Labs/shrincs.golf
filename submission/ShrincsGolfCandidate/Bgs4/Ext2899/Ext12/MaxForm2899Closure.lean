@@ -254,36 +254,36 @@ end R97Iface
 /-! ### 4. The concrete constants and the numeric max-form values -/
 
 /-- EXT-8's per-tag constant `c = (2^58 + 69)/(69 · 2^179)` (`stepCost2899_biased`, radix-138 bias included). -/
-noncomputable def c2899 : ℝ := (2 ^ 58 + 69) / (69 * 2 ^ 179)
+noncomputable def c2899 : ℝ := (2 ^ 58 + 67) / (67 * 2 ^ 179)
 
 /-- `Pr[decodeHMsg accepts]`: `T_GATE · Q5 · Q4 · 2300^9 · 2^51 · HT_INST / 2^256`. -/
 noncomputable def aAcc : ℝ :=
-  589047317189074324945780114865520640000000000000000000000 / 2 ^ 205
+  2247981352791422068033701602656256000000000000000000000000 / 2 ^ 207
 
 theorem aAcc_eq : aAcc = (covFactor2899Q : ℝ) := by
-  unfold aAcc covFactor2899Q HMSG_MULT T_GATE BGS_Q5 BGS_Q4 BGS_NP D180.BGS_NK HT_INST
+  unfold aAcc covFactor2899Q HMSG_FIBER T_GATE BGS_Q5 BGS_Q4 D180.BGS_NK HT_INST
   push_cast
   norm_num
 
 /-- Variance bound at `M_PR`, capped load (`1259407/10^6 · μ̂²`). -/
 noncomputable def V_cap_pr : ℝ := (1259407 / 1000000) * ((235578246655532 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_pr : ℝ := (256692287040012 : ℝ) / 2 ^ 160
-noncomputable def s_cap_pr : ℝ := 6452779113913162079686 / 2 ^ 200
+noncomputable def s_cap_pr : ℝ := 6733764123632167190661 / 2 ^ 200
 /-- The certified max-form value `B` (`9223085394176564898975 / 2^200`). -/
-noncomputable def B_cap_pr : ℝ := 9223085394176564898975 / 2 ^ 200
+noncomputable def B_cap_pr : ℝ := 9420090043415774672382 / 2 ^ 200
 /-- `m₂ = V + μ_cap²`. -/
 noncomputable def M2_cap_pr : ℝ := V_cap_pr + mu_cap_pr ^ 2
 
 noncomputable def V_e32_pr : ℝ := (1282064 / 1000000) * ((235578246655532 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_e32_pr : ℝ := (260319327855798 : ℝ) / 2 ^ 160
-noncomputable def s_e32_pr : ℝ := 6429223168213363183916 / 2 ^ 200
-noncomputable def B_e32_pr : ℝ := 9234148854233129711909 / 2 ^ 200
+noncomputable def s_e32_pr : ℝ := 6708911842580342450750 / 2 ^ 200
+noncomputable def B_e32_pr : ℝ := 9429456343728824000168 / 2 ^ 200
 noncomputable def M2_e32_pr : ℝ := V_e32_pr + mu_e32_pr ^ 2
 
 noncomputable def V_cap_cov : ℝ := (1086235 / 1000000) * ((235578246655532 : ℝ) / 2 ^ 160) ^ 2
 noncomputable def mu_cap_cov : ℝ := (231114021701669 : ℝ) / 2 ^ 160
-noncomputable def s_cap_cov : ℝ := 6616562705513233430649 / 2 ^ 200
-noncomputable def B_cap_cov : ℝ := 9143897052955067492414 / 2 ^ 200
+noncomputable def s_cap_cov : ℝ := 6906525845806053304848 / 2 ^ 200
+noncomputable def B_cap_cov : ℝ := 9352788367564321030890 / 2 ^ 200
 noncomputable def M2_cap_cov : ℝ := V_cap_cov + mu_cap_cov ^ 2
 
 theorem formula_le {c aA μC V s B : ℝ} (hs0 : 0 ≤ s) (hX : aA ^ 2 * V + (c - aA * μC) ^ 2 ≤ s ^ 2)
@@ -378,7 +378,7 @@ end Concrete
 /-! ### 6. O5: the numeric closure -/
 
 /-- AM-GM weight `θ = 2^-80` (any fixed `θ` is allowed by EXT-10's theorem). -/
-noncomputable def θ2899 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 80)⁻¹
+noncomputable def θ2899 : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 79)⁻¹
 
 theorem θ2899_ne_zero : θ2899 ≠ 0 := ENNReal.inv_ne_zero.mpr (by simp)
 theorem θ2899_ne_top : θ2899 ≠ ⊤ := ENNReal.inv_ne_top.mpr (by simp)
@@ -395,7 +395,7 @@ theorem ennreal_two_pow (k : ℕ) : ((2 : ℝ≥0∞) ^ k) = ENNReal.ofReal ((2 
 theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
     (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) {B M2 e : ℝ} (hB : 0 ≤ B) (hM : 0 ≤ M2) (he : 0 ≤ e)
     (hε : ε ≤ ENNReal.ofReal e)
-    (hsum : B + ((2 : ℝ) ^ 367)⁻¹ + ((2 : ℝ) ^ 80)⁻¹ * ((2 : ℝ) ^ 96)⁻¹ * (1 + 2 ^ 31) + 2 ^ 80 * M2 + e ≤
+    (hsum : B + ((2 : ℝ) ^ 367)⁻¹ + ((2 : ℝ) ^ 79)⁻¹ * ((2 : ℝ) ^ 96)⁻¹ * (1 + 2 ^ 31) + 2 ^ 79 * M2 + e ≤
       ((2 : ℝ) ^ 127)⁻¹) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2) + ε ≤
@@ -419,10 +419,10 @@ theorem O5_of_perQuery (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤
   have hεx : ε ≤ x * ENNReal.ofReal e := hε.trans (hle1 _)
   have hS : ENNReal.ofReal B + ((2 : ℝ≥0∞) ^ 367)⁻¹ + θ2899 * q0 * (1 + 2 ^ 31) +
       θ2899⁻¹ * ENNReal.ofReal M2 + ENNReal.ofReal e ≤ ((2 : ℝ≥0∞) ^ 127)⁻¹ := by
-    have e1 : θ2899⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 80) := by unfold θ2899; rw [inv_inv, ennreal_two_pow]
+    have e1 : θ2899⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 79) := by unfold θ2899; rw [inv_inv, ennreal_two_pow]
     have e2 : (1 + 2 ^ 31 : ℝ≥0∞) = ENNReal.ofReal (1 + 2 ^ 31) := by
       rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ennreal_two_pow]
-    rw [e1, e2, hq0def, θ2899, ennreal_inv_two_pow 367, ennreal_inv_two_pow 80, ennreal_inv_two_pow 96,
+    rw [e1, e2, hq0def, θ2899, ennreal_inv_two_pow 367, ennreal_inv_two_pow 79, ennreal_inv_two_pow 96,
       ennreal_inv_two_pow 127,
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
       ← ENNReal.ofReal_mul (by positivity),
@@ -446,13 +446,14 @@ theorem inv_two_pow_367_le : ((2 : ℝ) ^ 367)⁻¹ ≤ ((2 : ℝ) ^ 200)⁻¹ :
 noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 160)⁻¹
 
 theorem O5_2883_cap_pr_perQuery :
-    B_cap_pr + ((2 : ℝ) ^ 200)⁻¹ + ((2 : ℝ) ^ 80)⁻¹ * ((2 : ℝ) ^ 96)⁻¹ * (1 + 2 ^ 31) + 2 ^ 80 * M2_cap_pr + epsPR ≤
+    B_cap_pr + ((2 : ℝ) ^ 200)⁻¹ + ((2 : ℝ) ^ 79)⁻¹ * ((2 : ℝ) ^ 96)⁻¹ * (1 + 2 ^ 31) +
+        2 ^ 79 * M2_cap_pr + (2 * epsPR + (1 / 2 : ℝ) ^ 144) ≤
       ((2 : ℝ) ^ 127)⁻¹ := by
   unfold B_cap_pr M2_cap_pr V_cap_pr mu_cap_pr epsPR; norm_num
 
-/-- **O5 for `2,883 B`** (main case: `B_cap_pr`, `m₂ = M2_cap_pr`, path-rejection error `ε ≤ 2^-160`). -/
-theorem O5_2899 (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
-    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) (hε : ε ≤ ENNReal.ofReal epsPR) :
+/-- **O5 for `W10-2873` (`gtRouteB = 0`, `Cap = 2^-144`)**. -/
+theorem O5_2899_cap (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) (hε : ε ≤ ENNReal.ofReal (2 * epsPR + (1 / 2 : ℝ) ^ 144)) :
     (Q : ℝ≥0∞) * ENNReal.ofReal B_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
         (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2_cap_pr) + ε ≤
       (Q : ℝ≥0∞) / 2 ^ 127 :=
@@ -460,6 +461,14 @@ theorem O5_2899 (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : 
     (by unfold epsPR; positivity) hε
     (le_trans (add_le_add (add_le_add (add_le_add (add_le_add le_rfl inv_two_pow_367_le) le_rfl) le_rfl) le_rfl)
       O5_2883_cap_pr_perQuery)
+
+/-- **O5 for `2,873 B`** (main case: `B_cap_pr`, `m₂ = M2_cap_pr`, path-rejection error `ε ≤ 2^-160`). -/
+theorem O5_2899 (Q : ℕ) (hQ : 1 ≤ Q) {q ε : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)
+    (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 31) (hε : ε ≤ ENNReal.ofReal epsPR) :
+    (Q : ℝ≥0∞) * ENNReal.ofReal B_cap_pr + ENNReal.ofReal (Real.exp (-255)) +
+        (θ2899 * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ2899⁻¹ * ENNReal.ofReal M2_cap_pr) + ε ≤
+      (Q : ℝ≥0∞) / 2 ^ 127 :=
+  O5_2899_cap Q hQ hq0 hQq (hε.trans (ENNReal.ofReal_le_ofReal (by unfold epsPR; norm_num)))
 
 /-- O5 for the no-rejection model (`B_cap_cov`, `ε = 0`). -/
 theorem O5_2899_cov (Q : ℕ) (hQ : 1 ≤ Q) {q : ℝ≥0∞} (hq0 : q ≤ ((2 : ℝ≥0∞) ^ 96)⁻¹)

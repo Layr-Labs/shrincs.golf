@@ -199,13 +199,13 @@ theorem verifyIdeal_bounded (pk : PublicKey) (msg : Message) (raw : Sig) :
 theorem authTopRem_fit {rem carry : Nat}
     (hrem : rem < AUTH_TOP_HI_RADIX * 2 ^ 104) (hcarry : carry < HMSG_T_MSG) :
     rem * HMSG_T_MSG + carry < 2 ^ 128 := by
-  have hrem1 : rem + 1 ≤ 132 * 2 ^ 104 := hrem
-  have hmul : (rem + 1) * 83531 ≤ 132 * 2 ^ 104 * 83531 := Nat.mul_le_mul_right 83531 hrem1
-  have h1 : rem * 83531 + carry < (rem + 1) * 83531 := by
+  have hrem1 : rem + 1 ≤ 115 * 2 ^ 104 := hrem
+  have hmul : (rem + 1) * 92947 ≤ 115 * 2 ^ 104 * 92947 := Nat.mul_le_mul_right 92947 hrem1
+  have h1 : rem * 92947 + carry < (rem + 1) * 92947 := by
     rw [Nat.add_mul, Nat.one_mul]; unfold HMSG_T_MSG at hcarry; omega
-  have hcoef : 132 * 83531 ≤ 2 ^ 24 := by decide
-  have h2 : 132 * 2 ^ 104 * 83531 ≤ 2 ^ 24 * 2 ^ 104 := by
-    rw [show 132 * 2 ^ 104 * 83531 = (132 * 83531) * 2 ^ 104 by ring]
+  have hcoef : 115 * 92947 ≤ 2 ^ 24 := by decide
+  have h2 : 115 * 2 ^ 104 * 92947 ≤ 2 ^ 24 * 2 ^ 104 := by
+    rw [show 115 * 2 ^ 104 * 92947 = (115 * 92947) * 2 ^ 104 by ring]
     exact Nat.mul_le_mul_right _ hcoef
   have h128 : 2 ^ 24 * 2 ^ 104 = 2 ^ 128 := by rw [← pow_add]
   unfold HMSG_T_MSG; omega
@@ -376,12 +376,12 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   dsimp only
   by_cases hlt : p.authTopRem * HMSG_T_MSG + carryMsg < MERKLE_RADIX
   · rw [if_pos hlt]
-    have hult_true : (hi >>> 56).ult 167#64 = true := hm.2.2.1.mpr hlt
+    have hult_true : (hi >>> 56).ult 162#64 = true := hm.2.2.1.mpr hlt
     have hu1_pc : u1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 47) := by
       rw [hu1, SymState.toState_pc]
       simp only [vfSymAuthTop.res, E.eval, BinOp.eval, CmpOp.eval, hremLo, hremHi, hTmsg, hx8,
         show (56#64 : Word).toNat % 64 = 56 from rfl]
-      change (if !((hi >>> 56).ult 167#64) then _ else _) + _ = _
+      change (if !((hi >>> 56).ult 162#64) then _ else _) + _ = _
       rw [hult_true]; decide
     have hst2 := symRun_reloc vfSymAuthTopSt vfIndepAuthTopSt (vfSub 47 5 vfBlkAuthTopSt rfl (by decide)) u1 hu1_pc
       (by simp [Result.obligs, vfSymAuthTopSt.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval])
@@ -416,15 +416,15 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
                   | (change a.toNat = 0x1348 at h1; omega)
                   | (change a.toNat = 0x1350 at h1; omega))), hmem1]⟩
   · rw [if_neg hlt]
-    have hult_false : (hi >>> 56).ult 167#64 = false := by
-      cases hc : (hi >>> 56).ult 167#64
+    have hult_false : (hi >>> 56).ult 162#64 = false := by
+      cases hc : (hi >>> 56).ult 162#64
       · rfl
       · exact False.elim (hlt (hm.2.2.1.mp hc))
     have hu1_pc : u1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 89) := by
       rw [hu1, SymState.toState_pc]
       simp only [vfSymAuthTop.res, E.eval, BinOp.eval, CmpOp.eval, hremLo, hremHi, hTmsg, hx8,
         show (56#64 : Word).toNat % 64 = 56 from rfl]
-      change (if !((hi >>> 56).ult 167#64) then _ else _) + _ = _
+      change (if !((hi >>> 56).ult 162#64) then _ else _) + _ = _
       rw [hult_false]; decide
     exact ⟨vfSymAuthTop.res.steps, vfSymAuthTop.res.cycles, u1,
       by simp [vfSymAuthTop.res], by simp [vfSymAuthTop.res], hst1, hu1_pc⟩

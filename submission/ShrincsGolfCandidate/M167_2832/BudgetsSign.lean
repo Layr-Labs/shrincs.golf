@@ -8,9 +8,9 @@ Proves `V_signIdeal_le : ∀ sk msg, V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16`,
 with `REJ_CAP = 19`).
 
 Because `REJ_CAP = 19` terminates the loop after at most 20 rejections (`Ujt 20 = 1`),
-the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 19,418`, ..., `Ujt 19 = 20,668`,
+the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 19,758`, ..., `Ujt 19 = 21,083`,
 `Ujt 20 = 1`) closes all 20 levels by a single `decide +kernel` check with ZERO growing regime,
-giving `zSign^(392638 + 1) · Ujt 0 ≤ 62,208 < 65,536 = 2^16`.
+giving `zSign^(392638 + 1) · Ujt 0 ≤ 63,297 < 65,536 = 2^16`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -168,10 +168,10 @@ theorem Fl_le {l : Nat} (hl : l < D_LAYERS) :
 
 /-! ### 2. Affine Attempt Bounds (`HB0`, `HB2`) & 21-Entry Contracting Potential `Ujt` -/
 
-noncomputable def a0R : ℝ := (2667708183 : ℝ) / 1000000
-noncomputable def b0R : ℝ := (128383 : ℝ) / 4000000000
-noncomputable def a2R : ℝ := 268609
-noncomputable def b2R : ℝ := 2278
+noncomputable def a0R : ℝ := (2613837831 : ℝ) / 1000000
+noncomputable def b0R : ℝ := (118633 : ℝ) / 4000000000
+noncomputable def a2R : ℝ := 229896
+noncomputable def b2R : ℝ := 1969
 
 noncomputable def fmMsgR : ℝ := ((HMSG_DEN_174 - HMSG_PASS_174 : Nat) : ℝ) / (HMSG_DEN_174 : ℝ)
 noncomputable def pAccR : ℝ := (HMSG_PASS_174 : ℝ) / (HMSG_DEN_174 : ℝ)
@@ -261,26 +261,26 @@ theorem hb4_2_le {X : ℝ} (hX : 0 ≤ X) : hb4 2 X ≤ a2R + b2R * X := by
 
 /-- Contracting integer potential `Ujt j` (`j = 0..20`), capped at `REJ_CAP = 19` (`Ujt 20 = 1`). -/
 def Ujt : Nat → Nat
-  | 0 => 19418
-  | 1 => 19482
-  | 2 => 19546
-  | 3 => 19611
-  | 4 => 19676
-  | 5 => 19741
-  | 6 => 19807
-  | 7 => 19874
-  | 8 => 19940
-  | 9 => 20008
-  | 10 => 20075
-  | 11 => 20144
-  | 12 => 20212
-  | 13 => 20281
-  | 14 => 20351
-  | 15 => 20421
-  | 16 => 20492
-  | 17 => 20563
-  | 18 => 20634
-  | 19 => 20668
+  | 0 => 19758
+  | 1 => 19825
+  | 2 => 19893
+  | 3 => 19961
+  | 4 => 20030
+  | 5 => 20099
+  | 6 => 20168
+  | 7 => 20238
+  | 8 => 20309
+  | 9 => 20380
+  | 10 => 20451
+  | 11 => 20523
+  | 12 => 20596
+  | 13 => 20669
+  | 14 => 20742
+  | 15 => 20816
+  | 16 => 20891
+  | 17 => 20966
+  | 18 => 21042
+  | 19 => 21083
   | _ => 1
 
 theorem one_le_Ujt (j : Nat) : 1 ≤ Ujt j := by
@@ -293,13 +293,13 @@ def levelCheckNat (j : Nat) : Bool :=
   let uj := Ujt j
   let ujn := Ujt (j + 1)
   -- Common denominator: D = ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000
-  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2667708183 * 4000) / 4000000000, b0R = 128383 / 4000000000
+  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2613837831 * 4000) / 4000000000, b0R = 118633 / 4000000000
   let M_L1 := 416 * 512 * 992
   let ZFN := zFr_SN * 4
   let ZFD := zFr_SD
   let B0D := 4000000000
-  let hb0N := 2667708183 * 4000 + 128383 * ujn
-  let hb2N := (268609 + 2278 * ujn) * B0D
+  let hb0N := 2613837831 * 4000 + 118633 * ujn
+  let hb2N := (229896 + 1969 * ujn) * B0D
   let lhs := ZR_NUM * (
     (HMSG_DEN_174 - HMSG_PASS_174) * uj * M_L1 * ZFD * B0D +
     HMSG_PASS_174 * (
@@ -324,8 +324,8 @@ theorem levelOK_real {j : Nat} (hj : j < 20) :
       (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
       HMSG_PASS_174 * (
         j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-        (416 * 512 * 992) * (zFr_SN * 4) * (2667708183 * 4000 + 128383 * Ujt (j + 1)) +
-        j * (zFr_SN * 4) * ((268609 + 2278 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) ≤
+        (416 * 512 * 992) * (zFr_SN * 4) * (2613837831 * 4000 + 118633 * Ujt (j + 1)) +
+        j * (zFr_SN * 4) * ((229896 + 1969 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) ≤
       ((ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
     exact_mod_cast hnat
   set D : ℝ := (ZR_DEN : ℝ) * (HMSG_DEN_174 : ℝ) * (416 * 512 * 992 : ℝ) * (zFr_SD : ℝ) * (4000000000 : ℝ)
@@ -340,8 +340,8 @@ theorem levelOK_real {j : Nat} (hj : j < 20) :
         (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
         HMSG_PASS_174 * (
           j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-          (416 * 512 * 992) * (zFr_SN * 4) * (2667708183 * 4000 + 128383 * Ujt (j + 1)) +
-          j * (zFr_SN * 4) * ((268609 + 2278 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) := by
+          (416 * 512 * 992) * (zFr_SN * 4) * (2613837831 * 4000 + 118633 * Ujt (j + 1)) +
+          j * (zFr_SN * 4) * ((229896 + 1969 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) := by
     unfold D zrR fmMsgR pAccR zFr a0R b0R a2R b2R zFr_IP
     have h1 : (ZR_DEN : ℝ) ≠ 0 := by unfold ZR_DEN; positivity
     have h2 : (HMSG_DEN_174 : ℝ) ≠ 0 := by unfold HMSG_DEN_174; positivity

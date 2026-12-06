@@ -1166,15 +1166,15 @@ theorem msg_tail32 :
     (2 : ENNReal) ^ 256 * ENNReal.ofReal (1 - (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174)) ^ M_FTS ≤
       ENNReal.ofReal ((1 / 2) ^ 150) := by
   set y : ℝ := (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174) with hy
-  have hy_lb : (13 : ℝ) / (10 * 2 ^ 17) ≤ y := by
+  have hy_lb : (12 : ℝ) / (10 * 2 ^ 17) ≤ y := by
     rw [hy]
-    have hnat : 13 * 8 * HMSG_DEN_174 ≤ 10 * 2 ^ 17 * 7 * HMSG_PASS_174 := by decide +kernel
-    have hR : ((13 * 8 * HMSG_DEN_174 : Nat) : ℝ) ≤ ((10 * 2 ^ 17 * 7 * HMSG_PASS_174 : Nat) : ℝ) := by
+    have hnat : 12 * 8 * HMSG_DEN_174 ≤ 10 * 2 ^ 17 * 7 * HMSG_PASS_174 := by decide +kernel
+    have hR : ((12 * 8 * HMSG_DEN_174 : Nat) : ℝ) ≤ ((10 * 2 ^ 17 * 7 * HMSG_PASS_174 : Nat) : ℝ) := by
       exact_mod_cast hnat
     push_cast at hR
     have hden : (0 : ℝ) < (HMSG_DEN_174 : ℝ) := by unfold HMSG_DEN_174; positivity
     rw [div_le_iff₀ (by positivity)]
-    have := (le_div_iff₀ hden).mpr (by linarith : (13 : ℝ) / 10 / 2 ^ 17 * 8 / 7 * HMSG_DEN_174 ≤ HMSG_PASS_174)
+    have := (le_div_iff₀ hden).mpr (by linarith : (12 : ℝ) / 10 / 2 ^ 17 * 8 / 7 * HMSG_DEN_174 ≤ HMSG_PASS_174)
     linarith
   have hy_ub : y ≤ 1 := by
     rw [hy]
@@ -1189,7 +1189,7 @@ theorem msg_tail32 :
     calc (1 - y) ^ M_FTS ≤ Real.exp (-y) ^ M_FTS :=
           pow_le_pow_left₀ hy0 (by linarith [Real.add_one_le_exp (-y)]) _
       _ = Real.exp (-(M_FTS * y)) := by rw [← Real.exp_nat_mul]; ring_nf
-  have h600 : (600 : ℝ) ≤ (M_FTS : ℝ) * ((13 : ℝ) / (10 * 2 ^ 17)) := by
+  have h600 : (600 : ℝ) ≤ (M_FTS : ℝ) * ((12 : ℝ) / (10 * 2 ^ 17)) := by
     unfold M_FTS; norm_num
   have hMy : (600 : ℝ) ≤ (M_FTS : ℝ) * y :=
     h600.trans (mul_le_mul_of_nonneg_left hy_lb (by positivity))

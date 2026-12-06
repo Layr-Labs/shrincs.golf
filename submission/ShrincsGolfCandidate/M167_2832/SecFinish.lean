@@ -12,7 +12,7 @@ Zero dependency on `Bgs4.Scheme` or `Machine/`. Assembles:
    `IdealSecure (sizes := M167Sizes) idealProgram`.
 3. `m167_certificate_of_machine`: parameterized `ShrincsGolf.Certificate (m167Sub layout image) C`
    for any admitted RV64IM `(layout, image)` satisfying `OutputRefines`, `CompRefines`,
-   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 566,400`).
+   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 566,200`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -292,7 +292,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 566400)
+    (hclim : C ≤ 566200)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

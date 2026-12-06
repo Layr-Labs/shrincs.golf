@@ -11,7 +11,7 @@ Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
    edge guards: `chainNodeOf`), with no bound on the step range.
 2. `NARR` wire-order index maps (`N_NARR = 180`): `narrLeafGuard s = s`, `narrEdge s j = 14 + 5 s + j`,
    `narrForestAuth h = 139 + h`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cc0`, `33`
+3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1a90`, `33`
    insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 5]` from the header and, for
    `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
 -/
@@ -637,7 +637,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cc0 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1a90 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc

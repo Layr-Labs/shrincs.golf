@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerMerge
 /-!
 # `S = 2,883 B` verification of `bgs_build_owner` (`signImage`)
 
-Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1d44` the 235-instruction `bgs_build_owner`
+Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1b14` the 235-instruction `bgs_build_owner`
 lockstep-simulates `Scheme.bgsOwnerTreeM` (D180 caps `[5,6,7,6,5,8]`, bottom-leaf = guard-top on layer 8) and
 returns `merkleNodeOf root` (the raw `res.1` is the owner-tree answer) in `a4..a6`. With `targetLeaf = some tl`
 the 6 saved guard nodes land in `NARR` in wire order: depth `d < 5` at `narrEdge layer d = 14 + 5·layer + d`, the

@@ -756,7 +756,7 @@ theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extr
 
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsExtractRanks_verify :
-    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x790002ef#32) :=
+    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x77c002ef#32) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
@@ -764,7 +764,7 @@ theorem codeAt_gammaSelect_sign : CodeAt signImage 0x2800#64 (gammaSelectCode.dr
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2078#64 (gammaSelectCode.drop 2) :=
+theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2064#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=

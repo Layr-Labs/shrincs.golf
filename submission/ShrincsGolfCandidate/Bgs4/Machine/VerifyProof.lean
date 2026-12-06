@@ -485,15 +485,15 @@ private theorem vrCallEr : ∀ s : MachineState, s.pc = TP 28 →
 `decodeHMsgLo mAns`), ORed into `NARR[179].w0` (`gcSpliceSig`, Merkle slot `GC_SLOT = 40`), and
 `bgs_check_hmsg` is tail-called. -/
 
-private def vgLit : List (BitVec 32) := (verifyCode.drop 1019).take 20
-private theorem codeAt_vg : CodeAt verifyImage 0x1fec#64 vgLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
+private def vgLit : List (BitVec 32) := (verifyCode.drop 1014).take 20
+private theorem codeAt_vg : CodeAt verifyImage 0x1fd8#64 vgLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 shrincs_block vgSym := symRun {} vgLit 0x1000#64 28
 private theorem vgIndep : allPcIndep vgLit = true := rfl
 private theorem vgPres : regFilePreserved [.x5, .x6, .x7, .x11] vgSym.res.st.regs = true := rfl
 
 private theorem vrCallVg : ∀ s : MachineState, s.pc = TP 26 →
-    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 27)).setPC 0x1fec#64) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 26 0x785000ef#32 _ rfl rfl _ _ rfl (by decide)
+    Steps verifyImage s 1 1 ((s.setReg .x1 (TP 27)).setPC 0x1fd8#64) :=
+  Steps.of_jal_ra_code codeAt_verifyTop 26 0x771000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 set_option maxHeartbeats 800000 in
 private theorem vgate_spec (mAns : BitVec 256) (w : Node) (hw : InGC w)
@@ -505,12 +505,12 @@ private theorem vgate_spec (mAns : BitVec 256) (w : Node) (hw : InGC w)
   obtain ⟨hd0, hd1, hd2, hd3⟩ := hdig
   obtain ⟨hn0, hn8, hn16⟩ := hn
   have hstJ := vrCallVg s hpc
-  set sJ := (s.setReg .x1 (TP 27)).setPC 0x1fec#64 with hsJ
+  set sJ := (s.setReg .x1 (TP 27)).setPC 0x1fd8#64 with hsJ
   have hmJ : ∀ a, sJ.getMem a = s.getMem a := memEq_jal s _ _
   have hobl : vgSym.res.obligs sJ := by
     (simp only [Result.obligs, vgSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]) <;> decide
   have hst := symRun_reloc vgSym vgIndep codeAt_vg sJ rfl hobl
-  set t := vgSym.res.st.toState sJ (vgSym.res.pc.eval sJ + (0x1fec#64 - 0x1000#64)) with ht
+  set t := vgSym.res.st.toState sJ (vgSym.res.pc.eval sJ + (0x1fd8#64 - 0x1000#64)) with ht
   have hregs : RegsPreserved [.x5, .x6, .x7, .x11] sJ t := SymState.regsPreserved vgPres sJ _
   have hm : MemEqOutside [(0x1240, 0x1250), (0x4660, 0x4668)] sJ t := by
     apply SymState.memEqOutside
@@ -799,7 +799,7 @@ private theorem verify_phase2_chk (s₀ : MachineState) (pk : PublicKey)
     have hsp8 : s8.getReg .x2 = SEL_BASE :=
       (jal_getReg s7 _ _ .x2 (by decide)).trans ((hregs7 .x2 (by decide)).trans hspC1)
     obtain ⟨s9, lookup, hst9, hlookup, hpc9, hranks9, hregs9, hmem9⟩ :=
-      bgsExtractRanks_spec (gammaBase := 0x2070#64) (call := 0x790002ef#32) (off := 0x790#21)
+      bgsExtractRanks_spec (gammaBase := 0x205c#64) (call := 0x77c002ef#32) (off := 0x77c#21)
         codeAt_bgsExtractRanks_verify rfl rfl codeAt_gammaSelect_verify mAns s8 (jal_pc s7 _ _)
         (by rw [hmem8]; exact hd2) (by rw [hmem8]; exact hd3) hsel8 hsp8
     have hra8 : s8.getReg .x1 = TP 29 := jal_ra s7 _ _

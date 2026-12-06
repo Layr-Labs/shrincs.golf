@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.RhoB2.PairSymmetry
 import ShrincsGolfCandidate.Fable.T1.BgsRhoTables
+import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTChain2899
 
 /-!
 # RHO-B2 · specialisation to Fable T1's concrete `9L5` Butterfly kernels (`K96_v3443`)

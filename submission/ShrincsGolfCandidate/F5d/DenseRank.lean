@@ -122,7 +122,7 @@ def denseB (l : Fin 4) : Nat := htL l - denseA l
 `DenseRankSteps.splitLo_values`). -/
 def splitLo (l : Fin 4) : Nat := htTargetSum l - denseB l * (htW l - 1)
 
-/-- `u₁ = min s (a (w - 1))`, the greatest feasible left-half sum (385, 462, 510, 680). -/
+/-- `u₁ = min s (a (w - 1))`, the greatest feasible left-half sum (396, 462, 530, 680). -/
 def splitHi (l : Fin 4) : Nat := min (htTargetSum l) (denseA l * (htW l - 1))
 
 /-- `H (u - 1)`, with `H (u₀ - 1) = 0`: the number of valid tuples of layer `l` whose
@@ -158,8 +158,8 @@ theorem denseB_values :
     denseB ⟨2, by decide⟩ = 11 ∧ denseB ⟨3, by decide⟩ = 10 := by decide
 
 theorem splitHi_values :
-    splitHi ⟨0, by decide⟩ = 385 ∧ splitHi ⟨1, by decide⟩ = 462 ∧
-    splitHi ⟨2, by decide⟩ = 510 ∧ splitHi ⟨3, by decide⟩ = 680 := by decide
+    splitHi ⟨0, by decide⟩ = 396 ∧ splitHi ⟨1, by decide⟩ = 462 ∧
+    splitHi ⟨2, by decide⟩ = 530 ∧ splitHi ⟨3, by decide⟩ = 680 := by decide
 
 theorem denseA_add_denseB (l : Fin 4) : denseA l + denseB l = htL l := by
   unfold denseB denseA; omega

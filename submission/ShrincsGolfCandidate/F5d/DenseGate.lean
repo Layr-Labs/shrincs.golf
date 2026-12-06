@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.F5_2871.Digits
 
 FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452), ported to the radix-35
 tree of submission ecf9306b (`F5_2871`, Merkle words below `35 * 2^122`). It imports that tree's `Digits` and
-changes nothing in it; the target sums are whatever that `Digits` states (444, 517, 610, 851 in this entry).
+changes nothing in it; the target sums are whatever that `Digits` states (469, 516, 659, 843 in this entry).
 Changed from the template: the range of `merkleWords` is `35 * 2^122` (was `5 * 2^125`) and the heavy Merkle
 words (top digit `< 11`, one extra preimage) are the words below `11 * 2^122` (was `2^125`), so the gate and
 the label-block quotient below are restated with `122` and `11 * 2^122`.

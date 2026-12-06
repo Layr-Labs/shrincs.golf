@@ -19,14 +19,17 @@ import Mathlib.Tactic.Ring
 Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels
 (FF-GardenFn, submissions 8e750bc8 and c25fe452): this header. The layer digest is read as one number and
 ranked over all tuples of sum `S` (`DigitsCarry`), so every layer carries `P = 15` label bits; `htLLo` and `htLHi`
-remain as definitions. Changed for the layer parameters: `htW` (`w = 43` on layer 1, `w = 52` on layer 2),
-`htTargetSum`, `htVerifyChains_values` and `layerCount` (exact counts of the tuples, by inclusion-exclusion).
+remain as definitions. Changed for the layer parameters: `htW` (`w = [37, 43, 54, 69]`), `htTargetSum`
+(`S = [469, 516, 659, 843]`), `htVerifyChains_values` and `layerCount` (exact counts of the tuples, by
+inclusion-exclusion). Changed for the simplex counters (SIMPLEX, after F139_2846): the counter budget `Kq = 72`,
+the bucket widths `step = [65056, 86838, 69178, 65757]`, the per-layer search caps
+`htCtrCap l = (Kq + 1) * step l` (`htCtrCap_eq`) and `htCtrBits = 23` on every layer.
 
-4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters):
-- Layer 0: `N = 1024 (h = 10), l = 23, w = 36, V = 361, S = 444, P = 15, ctrBits = 23`
-- Layer 1: `N = 1024 (h = 10), l = 22, w = 43, V = 407, S = 517, P = 15, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21, w = 52, V = 461, S = 610, P = 15, ctrBits = 23`
-- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 509, S = 851, P = 15, ctrBits = 22`
+4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, simplex-coded WOTS counters):
+- Layer 0: `N = 1024 (h = 10), l = 23, w = 37, V = 359, S = 469, P = 15, step = 65056, cap = 4749088`
+- Layer 1: `N = 1024 (h = 10), l = 22, w = 43, V = 408, S = 516, P = 15, step = 86838, cap = 6339174`
+- Layer 2: `N =  512 (h =  9), l = 21, w = 54, V = 454, S = 659, P = 15, step = 69178, cap = 5049994`
+- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 517, S = 843, P = 15, step = 65757, cap = 4800261`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits
@@ -46,9 +49,9 @@ def htH : Fin 4 → Nat
   | ⟨3, _⟩ => 8
 
 def htW : Fin 4 → Nat
-  | ⟨0, _⟩ => 36
+  | ⟨0, _⟩ => 37
   | ⟨1, _⟩ => 43
-  | ⟨2, _⟩ => 52
+  | ⟨2, _⟩ => 54
   | ⟨3, _⟩ => 69
 
 def htLLo : Fin 4 → Nat
@@ -69,10 +72,10 @@ def htL (layer : Fin 4) : Nat := htLLo layer + htLHi layer
 def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 
 def htTargetSum : Fin 4 → Nat
-  | ⟨0, _⟩ => 444
-  | ⟨1, _⟩ => 517
-  | ⟨2, _⟩ => 610
-  | ⟨3, _⟩ => 851
+  | ⟨0, _⟩ => 469
+  | ⟨1, _⟩ => 516
+  | ⟨2, _⟩ => 659
+  | ⟨3, _⟩ => 843
 
 def htVerifyChains (layer : Fin 4) : Nat := htL layer * (htW layer - 1) - htTargetSum layer
 
@@ -80,17 +83,39 @@ def htCtrBits : Fin 4 → Nat
   | ⟨0, _⟩ => 23
   | ⟨1, _⟩ => 23
   | ⟨2, _⟩ => 23
-  | ⟨3, _⟩ => 22
+  | ⟨3, _⟩ => 23
 
-/-- Exact per-layer WOTS counter search capacity (all 4 layers pure powers of 2). -/
+/-- Simplex counter budget: an honest signature has `Σ_l ⌊ctr_l / step l⌋ ≤ Kq` (`Spec.CtrInBounds`). -/
+abbrev Kq : Nat := 72
+
+/-- Per-layer counter bucket width `U_l`: `ctr_l = q_l * step l + rem_l` with `rem_l < step l`. -/
+def step : Fin 4 → Nat
+  | ⟨0, _⟩ => 65056
+  | ⟨1, _⟩ => 86838
+  | ⟨2, _⟩ => 69178
+  | ⟨3, _⟩ => 65757
+
+theorem step_pos (layer : Fin 4) : 0 < step layer := by fin_cases layer <;> decide
+
+/-- Exact per-layer WOTS counter search capacity, `(Kq + 1) * step l` (`htCtrCap_eq`). -/
 def htCtrCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 2 ^ 23
-  | ⟨1, _⟩ => 2 ^ 23
-  | ⟨2, _⟩ => 2 ^ 23
-  | ⟨3, _⟩ => 2 ^ 22
+  | ⟨0, _⟩ => 4749088
+  | ⟨1, _⟩ => 6339174
+  | ⟨2, _⟩ => 5049994
+  | ⟨3, _⟩ => 4800261
+
+theorem htCtrCap_eq (layer : Fin 4) : htCtrCap layer = (Kq + 1) * step layer := by
+  fin_cases layer <;> rfl
 
 theorem htCtrCap_pos (layer : Fin 4) : 0 < htCtrCap layer := by fin_cases layer <;> decide
 theorem htCtrCap_le_bits (layer : Fin 4) : htCtrCap layer ≤ 2 ^ htCtrBits layer := by fin_cases layer <;> decide
+theorem htCtrCap_le_pow23 (layer : Fin 4) : htCtrCap layer ≤ 2 ^ 23 := by fin_cases layer <;> decide
+
+/-- A counter below the cap has quotient at most `Kq`. -/
+theorem div_step_le_Kq {layer : Fin 4} {ctr : Nat} (h : ctr < htCtrCap layer) : ctr / step layer ≤ Kq := by
+  rw [htCtrCap_eq] at h
+  have := (Nat.div_lt_iff_lt_mul (step_pos layer)).mpr h
+  omega
 
 def htGm (layer : Fin 4) : Nat := htCtrCap layer - 1
 
@@ -99,8 +124,8 @@ theorem htL_values :
     htL ⟨2, by decide⟩ = 21 ∧ htL ⟨3, by decide⟩ = 20 := by decide
 
 theorem htVerifyChains_values :
-    htVerifyChains ⟨0, by decide⟩ = 361 ∧ htVerifyChains ⟨1, by decide⟩ = 407 ∧
-    htVerifyChains ⟨2, by decide⟩ = 461 ∧ htVerifyChains ⟨3, by decide⟩ = 509 := by decide
+    htVerifyChains ⟨0, by decide⟩ = 359 ∧ htVerifyChains ⟨1, by decide⟩ = 408 ∧
+    htVerifyChains ⟨2, by decide⟩ = 454 ∧ htVerifyChains ⟨3, by decide⟩ = 517 := by decide
 
 theorem htL_le_23 (layer : Fin 4) : htL layer ≤ 23 := by
   fin_cases layer <;> decide
@@ -228,10 +253,10 @@ theorem wots_incomparable {k : Nat} {d₁ d₂ : Fin k → Nat}
 
 /-- Exact number of tuples in `(Fin w)^l` summing to `htTargetSum layer`. -/
 def layerCount : Fin 4 → Nat
-  | ⟨0, _⟩ => 3535134770306161933811723357283680
-  | ⟨1, _⟩ => 3800864655108282568197987214697380
-  | ⟨2, _⟩ => 3527723737377588651634916705773161
-  | ⟨3, _⟩ => 4305270769137141355009978598234700
+  | ⟨0, _⟩ => 5154088122826742754203468897340063
+  | ⟨1, _⟩ => 3861289574137758824847738608367503
+  | ⟨2, _⟩ => 4846996759973946880800182668629660
+  | ⟨3, _⟩ => 5099194944862248801518131961554900
 
 /-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 35 + 16 * (w3 % 35)) % 35 = r` (`r < 11`). -/
 def QUINT_PAIR_0 : Nat := 2 ^ 128 / 35 + 1

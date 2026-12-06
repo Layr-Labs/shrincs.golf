@@ -15,7 +15,9 @@ new specification `wotsEvalDigest_spec` of `WotsEvalProof` (code `wotsEvalCode_V
 `htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is `2290 + denseEvalSteps l` steps (was 2500) and
 `5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step fuel is 80000 (was 60000) and its cycle bound
 365000 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. The splice at height zero ORs
-labels of `htP l` = 15 bits (`carrySplice`); its proof is unchanged. Every other statement is unchanged.
+labels of `htP l` = 15 bits (`carrySplice`); its proof is unchanged. Changed for the retune (w 37 / 43 / 54 / 69,
+target sums 469 / 516 / 659 / 843): the per-layer hash-call counts of `hashCalls_htVerifyIdeal` are
+371 / 420 / 465 / 527. Every other statement is unchanged.
 
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
 
@@ -382,15 +384,15 @@ theorem hashCalls_htVerifyIdeal (h : Hash) (pos : Nat) (pk : PublicKey)
       match verifyHtLayer256F h pos ⟨0, by decide⟩ claim (sig.ht ⟨0, by decide⟩) with
       | none => if carryTarget ⟨0, by decide⟩ ((sig.ht ⟨0, by decide⟩).auth (authZero ⟨0, by decide⟩)) ≠ 0 then 0 else 1
       | some r0 =>
-        373 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
+        371 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
         | none => if carryTarget ⟨1, by decide⟩ ((sig.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
         | some r1 =>
-          419 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
+          420 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
           | none => if carryTarget ⟨2, by decide⟩ ((sig.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
           | some r2 =>
-            472 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
+            465 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
             | none => if carryTarget ⟨3, by decide⟩ ((sig.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
-            | some _ => 519 := by
+            | some _ => 527 := by
   have hc0 := hcl ⟨0, by decide⟩; have hc1 := hcl ⟨1, by decide⟩
   have hc2 := hcl ⟨2, by decide⟩; have hc3 := hcl ⟨3, by decide⟩
   simp only [hc0, hc1, hc2, hc3, ne_eq, not_true_eq_false, ↓reduceIte]

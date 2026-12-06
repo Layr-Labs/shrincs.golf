@@ -65,7 +65,7 @@ halves, 2 at the end; a half of length `n` costs `10 + 12 (n - 1) + 6 Σ` (cycle
 last). The `mul`/`remu` words cost 4 cycles: 18 cycles more than steps on an accepted word, 9 on a rejected
 one. -/
 
-/-- `⌈log₂ m⌉` for the `m = splitHi l + 1 - splitLo l` split prefixes of layer `l` (362, 408, 462, 510; layer 3 uses depth 10, an upper bound). -/
+/-- `⌈log₂ m⌉` for the `m = splitHi l + 1 - splitLo l` split prefixes of layer `l` (360, 409, 455, 518; layer 3 needs depth 10). -/
 def denseSearchDepth : Fin 4 → Nat
   | ⟨0, _⟩ => 9
   | ⟨1, _⟩ => 9
@@ -87,12 +87,12 @@ def denseRejectCycles : Nat := 47
 def denseRejectSteps : Nat := 38
 
 theorem denseEvalCycles_values :
-    denseEvalCycles 0 = 3717 ∧ denseEvalCycles 1 = 4143 ∧ denseEvalCycles 2 = 4689 ∧
-      denseEvalCycles 3 = 6135 := by decide
+    denseEvalCycles 0 = 3867 ∧ denseEvalCycles 1 = 4137 ∧ denseEvalCycles 2 = 4983 ∧
+      denseEvalCycles 3 = 6087 := by decide
 
 theorem denseEvalSteps_values :
-    denseEvalSteps 0 = 3699 ∧ denseEvalSteps 1 = 4125 ∧ denseEvalSteps 2 = 4671 ∧
-      denseEvalSteps 3 = 6117 := by decide
+    denseEvalSteps 0 = 3849 ∧ denseEvalSteps 1 = 4119 ∧ denseEvalSteps 2 = 4965 ∧
+      denseEvalSteps 3 = 6069 := by decide
 
 theorem denseEvalCycles_le (l : Fin 4) : denseEvalCycles l ≤ 6135 := by
   fin_cases l <;> decide

@@ -1,19 +1,21 @@
 import ShrincsGolfCandidate.F5_2871.Machine.PackSigNodes
+import ShrincsGolfCandidate.F5_2871.Machine.PackSigStub
 
 /-!
-# F5_2871 `pack_sig` Phase 2 & Full Specification (`PackSigProof.lean`; `2,844 B`, `M = 35`)
+# F5_2871 `pack_sig` Phase 2 & Full Specification (`PackSigProof.lean`; `2,843 B`, `M = 35`, simplex counters)
 
 Proves `SG_CODE_pack_sig[98..229]` and the full `packSig_spec` refinement theorem:
 - `ps_mid_copy` (`[98..109]`): copies 100 bytes (`midLo`) from `ADDR_MIDBUF` to `LAYOUT_SIG + 2604`.
 - `ps_top_init` (`[110..173]`): loads 3-byte `remMid` from `ADDR_MIDBUF[100..102]`, packs
-  `remMid (22b) ++ salt (97b) ++ ctr0..ctr3 (23+23+23+22b)` (210 bits) into `ADDR_TAIL[0..7]` and zeroes
-  `ADDR_TAIL[8..35]` (`TailLimbsHold t (sigTopBits sig).toNat`). The salt's third word (`ADDR_SALT + 16`)
-  is still loaded at `[121]` but no longer used.
-- `ps_q3_pack` + `ps_q6_grp` (`[174..206]`): folds all 177 base-35 digits into `ADDR_TAIL` via
+  `remMid (22b) ++ salt (97b)` (the counter fields `[124..127]` are loaded as `0`, words v3) into
+  `ADDR_TAIL[0..7]` and zeroes `ADDR_TAIL[8..35]` (`TailLimbsHold t (sigTopBits sig).toNat`).
+- `[174]` `jal ra, pstub` (`PackSigStub.pstub_spec`): the tail limbs become the top field
+  `sigTopNat sig = ctrField c0 c1 c2 c3 + CTR_LIMIT * (salt ++ remMid)` (simplex counters, `Wire.encodeSig`).
+- `ps_q3_pack` + `ps_q6_grp` (`[175..206]`): folds all 177 base-35 digits into `ADDR_TAIL` via
   `muladd_u32(35^3)` and 29 rounds of `muladd_u32(35^6)` (`TailLimbsHold t tailNat`).
 - `ps_tail_store` (`[207..220]`) + epilogue (`[221..229]`): stores the 36 tail limbs as 144 bytes at
-  `LAYOUT_SIG + 2704`: the 140 bytes of `tail1120` (signature bytes `2704..2843`) and the 4 bytes of limb 35 just
-  past the signature (inside the `(80, 2952)` frame); restores callee-saved registers, and returns.
+  `LAYOUT_SIG + 2704`: the 139 bytes of `tail1112` (signature bytes `2704..2842`) and the 5 bytes just past the
+  signature (inside the `(80, 2952)` frame); restores callee-saved registers, and returns.
 
 Exports `packSigClob` and `packSig_spec`.
 -/
@@ -38,25 +40,30 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Top-Bits and Base-35 Tail Definitions & Arithmetic Helpers -/
 
-def sigTopBits (s : Sig) : BitVec TOP_BITS :=
-  (((((s.ht ⟨3, by decide⟩).ctr ++ (s.ht ⟨2, by decide⟩).ctr) ++
-    (s.ht ⟨1, by decide⟩).ctr) ++ (s.ht ⟨0, by decide⟩).ctr) ++ s.salt) ++ (sigAllMid s).extractLsb' 800 22
+/-- The 210-bit word of `ps_top_init` with its four counter fields (layout of the original code). -/
+def topBitsOf (c0 c1 c2 : BitVec 23) (c3 : BitVec 22) (salt : Salt) (remMid : BitVec 22) : BitVec 210 :=
+  ((((c3 ++ c2) ++ c1) ++ c0) ++ salt) ++ remMid
+
+/-- `ps_top_init` with the counter fields loaded as `0` (words v3): the `salt ++ remMid` part. -/
+def sigTopBits (s : Sig) : BitVec 210 :=
+  topBitsOf 0#23 0#23 0#23 0#22 s.salt ((sigAllMid s).extractLsb' 800 22)
+
+/-- The tail's top field: `ctrField` in the low digits, `salt ++ remMid` above (as `Wire.encodeSig`). -/
+def sigTopNat (s : Sig) : Nat :=
+  ctrField (s.ht ⟨0, by decide⟩).ctr.toNat (s.ht ⟨1, by decide⟩).ctr.toNat (s.ht ⟨2, by decide⟩).ctr.toNat
+    (s.ht ⟨3, by decide⟩).ctr.toNat + CTR_LIMIT * (s.salt ++ (sigAllMid s).extractLsb' 800 22).toNat
 
 def sigTailNat (s : Sig) : Nat :=
-  pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * (sigTopBits s).toNat
+  pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * sigTopNat s
 
 def sigTailPrefix (s : Sig) (k : Nat) : Nat :=
-  (sigTopBits s).toNat * 35 ^ (N_QUINTS - k) +
+  sigTopNat s * 35 ^ (N_QUINTS - k) +
     ∑ m : Fin (N_QUINTS - k), (sigQuint s ⟨k + m.val, by omega⟩).val * 35 ^ m.val
 
-theorem sigTailNat_lt (s : Sig) : sigTailNat s < 2 ^ 1120 := by
-  unfold sigTailNat
-  have hq : pack5Nat N_QUINTS (sigQuint s) < 35 ^ N_QUINTS := pack5Nat_lt N_QUINTS _
-  have ht : (sigTopBits s).toNat < 2 ^ TOP_BITS := (sigTopBits s).isLt
-  have h1 : (sigTopBits s).toNat + 1 ≤ 2 ^ TOP_BITS := ht
-  have h2 : 35 ^ N_QUINTS * ((sigTopBits s).toNat + 1) ≤ 35 ^ N_QUINTS * 2 ^ TOP_BITS := Nat.mul_le_mul_left _ h1
-  have h3 : 35 ^ N_QUINTS * 2 ^ TOP_BITS < 2 ^ 1120 := by decide
-  rw [Nat.mul_add, Nat.mul_one] at h2; omega
+theorem sigTopBits_toNat (s : Sig) :
+    (sigTopBits s).toNat = (s.salt ++ (sigAllMid s).extractLsb' 800 22).toNat := by
+  unfold sigTopBits topBitsOf
+  simp only [BitVec.toNat_append, BitVec.toNat_ofNat, Nat.zero_mod, Nat.zero_shiftLeft, Nat.zero_or]
 
 theorem sigTailPrefix_zero (s : Sig) : sigTailPrefix s 0 = sigTailNat s := by
   unfold sigTailPrefix sigTailNat pack5Nat
@@ -90,7 +97,7 @@ private theorem sigTailPrefix_step (s : Sig) (k len : Nat) (hkl : k + len ≤ N_
   rw [h2, show N_QUINTS - k = len + (N_QUINTS - (k + len)) by omega, Finset.sum_range_add, add_comm]
 
 private theorem sigTailPrefix_174 (s : Sig) :
-    (sigTopBits s).toNat * 35 ^ 3 +
+    sigTopNat s * 35 ^ 3 +
       (∑ m : Fin 3, (sigQuint s ⟨174 + m.val, by unfold N_QUINTS; omega⟩).val * 35 ^ m.val) =
       sigTailPrefix s 174 := rfl
 
@@ -109,7 +116,7 @@ private theorem encodeSig_mid_byte (s : Sig) (k : Nat) (hk : k < 100) :
   rw [show 8 * (2604 + k) + b - 16320 - 4512 = 8 * k + b by omega]
   unfold sigAllMid; rw [BitVec.getLsbD_append]
 
-private theorem encodeSig_tail_byte (s : Sig) (i b : Nat) (hb : b < 4) (hib : 4 * i + b < 140) :
+private theorem encodeSig_tail_byte (s : Sig) (i b : Nat) (hb : b < 4) (hib : 4 * i + b < 139) :
     (BitVec.ofNat 64 ((sigTailNat s / 2 ^ (32 * i)) % 2 ^ 32)).extractLsb' (8 * b) 8 =
       (encodeSig s).extractLsb' (8 * (2704 + 4 * i + b)) 8 := by
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
@@ -120,7 +127,7 @@ private theorem encodeSig_tail_byte (s : Sig) (i b : Nat) (hb : b < 4) (hib : 4 
     show ¬ (8 * (2704 + 4 * i + b) + bit < 16320) by omega,
     show ¬ (8 * (2704 + 4 * i + b) + bit - 16320 < 4512) by omega,
     show ¬ (8 * (2704 + 4 * i + b) + bit - 16320 - 4512 < 800) by omega, ↓reduceIte,
-    BitVec.getLsbD_ofNat, show 8 * (2704 + 4 * i + b) + bit - 16320 - 4512 - 800 < 1120 by omega,
+    BitVec.getLsbD_ofNat, show 8 * (2704 + 4 * i + b) + bit - 16320 - 4512 - 800 < 1112 by omega,
     decide_true, Bool.true_and]
   have hbitEq : 8 * (2704 + 4 * i + b) + bit - 16320 - 4512 - 800 = 32 * i + (8 * b + bit) := by omega
   rw [hbitEq]
@@ -134,8 +141,8 @@ private theorem encodeSig_tail_byte (s : Sig) (i b : Nat) (hb : b < 4) (hib : 4 
 private def tailByte (s : Sig) (k : Nat) : BitVec 8 :=
   (BitVec.ofNat 64 ((sigTailNat s / 2 ^ (32 * (k / 4))) % 2 ^ 32)).extractLsb' (8 * (k % 4)) 8
 
-/-- The first 140 stored tail bytes are the signature bytes `2704..2843`. -/
-private theorem tailByte_eq (s : Sig) (k : Nat) (hk : k < 140) :
+/-- The first 139 stored tail bytes are the signature bytes `2704..2842`. -/
+private theorem tailByte_eq (s : Sig) (k : Nat) (hk : k < 139) :
     tailByte s k = (encodeSig s).extractLsb' (8 * (2704 + k)) 8 := by
   unfold tailByte
   rw [encodeSig_tail_byte s (k / 4) (k % 4) (Nat.mod_lt _ (by decide)) (by omega),
@@ -173,50 +180,47 @@ private theorem remMid_bytes_eq (s : Sig) :
             show 800 + b < 1024 by omega, bv_getLsbD_ge (sigAllMid s) (800 + b) (by omega)]
         · simp [h8, h16, h22, h24, show ¬ (b - 8 < 8) by omega, show ¬ (b - 16 < 8) by omega]
 
-private theorem topBits_limbs_eq (s : Sig) :
+private theorem topBits_limbs_eq (s : Sig) (c0 c1 c2 : BitVec 23) (c3 : BitVec 22) :
     let remMid : Word := ((sigAllMid s).extractLsb' 800 22).zeroExtend 64
     let saltLo : Word := s.salt.extractLsb' 0 64
     let saltHi : Word := s.salt.extractLsb' 64 64
-    let c0 : Word := (s.ht ⟨0, by decide⟩).ctr.zeroExtend 64
-    let c1 : Word := (s.ht ⟨1, by decide⟩).ctr.zeroExtend 64
-    let c2 : Word := (s.ht ⟨2, by decide⟩).ctr.zeroExtend 64
-    let c3 : Word := (s.ht ⟨3, by decide⟩).ctr.zeroExtend 64
+    let c0w : Word := c0.zeroExtend 64
+    let c1w : Word := c1.zeroExtend 64
+    let c2w : Word := c2.zeroExtend 64
+    let c3w : Word := c3.zeroExtend 64
     let T0 : Word := (saltLo <<< 22) ||| remMid
-    let T1 : Word := ((saltLo >>> 42) ||| (saltHi <<< 22)) ||| (c0 <<< 55)
-    let T2 : Word := (((c0 >>> 9) ||| (c1 <<< 14)) ||| (c2 <<< 37)) ||| (c3 <<< 60)
-    let T3 : Word := c3 >>> 4
-    T0 = (sigTopBits s).extractLsb' 0 64 ∧
-    T1 = (sigTopBits s).extractLsb' 64 64 ∧
-    T2 = (sigTopBits s).extractLsb' 128 64 ∧
-    T3 = (sigTopBits s).extractLsb' 192 64 := by
+    let T1 : Word := ((saltLo >>> 42) ||| (saltHi <<< 22)) ||| (c0w <<< 55)
+    let T2 : Word := (((c0w >>> 9) ||| (c1w <<< 14)) ||| (c2w <<< 37)) ||| (c3w <<< 60)
+    let T3 : Word := c3w >>> 4
+    T0 = (topBitsOf c0 c1 c2 c3 s.salt ((sigAllMid s).extractLsb' 800 22)).extractLsb' 0 64 ∧
+    T1 = (topBitsOf c0 c1 c2 c3 s.salt ((sigAllMid s).extractLsb' 800 22)).extractLsb' 64 64 ∧
+    T2 = (topBitsOf c0 c1 c2 c3 s.salt ((sigAllMid s).extractLsb' 800 22)).extractLsb' 128 64 ∧
+    T3 = (topBitsOf c0 c1 c2 c3 s.salt ((sigAllMid s).extractLsb' 800 22)).extractLsb' 192 64 := by
   dsimp only
   have hsalt : ∀ j, 97 ≤ j → s.salt.getLsbD j = false := fun j hj => bv_getLsbD_ge s.salt j hj
-  have hc0 : ∀ j, 23 ≤ j → (s.ht ⟨0, by decide⟩).ctr.getLsbD j = false := fun j hj =>
-    bv_getLsbD_ge (s.ht ⟨0, by decide⟩).ctr j (by change 23 ≤ j; omega)
-  have hc1 : ∀ j, 23 ≤ j → (s.ht ⟨1, by decide⟩).ctr.getLsbD j = false := fun j hj =>
-    bv_getLsbD_ge (s.ht ⟨1, by decide⟩).ctr j (by change 23 ≤ j; omega)
-  have hc2 : ∀ j, 23 ≤ j → (s.ht ⟨2, by decide⟩).ctr.getLsbD j = false := fun j hj =>
-    bv_getLsbD_ge (s.ht ⟨2, by decide⟩).ctr j (by change 23 ≤ j; omega)
-  have hc3 : ∀ j, 22 ≤ j → (s.ht ⟨3, by decide⟩).ctr.getLsbD j = false := fun j hj =>
-    bv_getLsbD_ge (s.ht ⟨3, by decide⟩).ctr j (by change 22 ≤ j; omega)
+  have hc0 : ∀ j, 23 ≤ j → c0.getLsbD j = false := fun j hj =>
+    bv_getLsbD_ge c0 j hj
+  have hc1 : ∀ j, 23 ≤ j → c1.getLsbD j = false := fun j hj =>
+    bv_getLsbD_ge c1 j hj
+  have hc2 : ∀ j, 23 ≤ j → c2.getLsbD j = false := fun j hj =>
+    bv_getLsbD_ge c2 j hj
+  have hc3 : ∀ j, 22 ≤ j → c3.getLsbD j = false := fun j hj =>
+    bv_getLsbD_ge c3 j hj
   -- the same facts with the `Fin` literals as `simp` normalizes them
-  have hc0' : ∀ j, 23 ≤ j → (s.ht 0).ctr.getLsbD j = false := hc0
-  have hc1' : ∀ j, 23 ≤ j → (s.ht 1).ctr.getLsbD j = false := hc1
-  have hc2' : ∀ j, 23 ≤ j → (s.ht 2).ctr.getLsbD j = false := hc2
-  have hc3' : ∀ j, 22 ≤ j → (s.ht 3).ctr.getLsbD j = false := hc3
-  have htop_get : ∀ k, (sigTopBits s).getLsbD k =
+  have hc0' : ∀ j, 23 ≤ j → c0.getLsbD j = false := hc0
+  have hc1' : ∀ j, 23 ≤ j → c1.getLsbD j = false := hc1
+  have hc2' : ∀ j, 23 ≤ j → c2.getLsbD j = false := hc2
+  have hc3' : ∀ j, 22 ≤ j → c3.getLsbD j = false := hc3
+  have htop_get : ∀ k, (topBitsOf c0 c1 c2 c3 s.salt ((sigAllMid s).extractLsb' 800 22)).getLsbD k =
       if k < 22 then (sigAllMid s).getLsbD (800 + k)
       else if k < 119 then s.salt.getLsbD (k - 22)
-      else if k < 142 then (s.ht ⟨0, by decide⟩).ctr.getLsbD (k - 119)
-      else if k < 165 then (s.ht ⟨1, by decide⟩).ctr.getLsbD (k - 142)
-      else if k < 188 then (s.ht ⟨2, by decide⟩).ctr.getLsbD (k - 165)
-      else (s.ht ⟨3, by decide⟩).ctr.getLsbD (k - 188) := fun k => by
-    change ((((((s.ht ⟨3, by decide⟩).ctr ++ (s.ht ⟨2, by decide⟩).ctr) ++
-      (s.ht ⟨1, by decide⟩).ctr) ++ (s.ht ⟨0, by decide⟩).ctr) ++ s.salt) ++
+      else if k < 142 then c0.getLsbD (k - 119)
+      else if k < 165 then c1.getLsbD (k - 142)
+      else if k < 188 then c2.getLsbD (k - 165)
+      else c3.getLsbD (k - 188) := fun k => by
+    change (((((c3 ++ c2) ++
+      c1) ++ c0) ++ s.salt) ++
       (sigAllMid s).extractLsb' 800 22).getLsbD k = _
-    have hc0_w : htCtrBits ⟨0, by decide⟩ = 23 := rfl
-    have hc1_w : htCtrBits ⟨1, by decide⟩ = 23 := rfl
-    have hc2_w : htCtrBits ⟨2, by decide⟩ = 23 := rfl
     rw [BitVec.getLsbD_append]
     by_cases h22 : k < 22
     · simp only [h22, ↓reduceIte, BitVec.getLsbD_extractLsb', decide_true, Bool.true_and]
@@ -227,20 +231,20 @@ private theorem topBits_limbs_eq (s : Sig) :
       · simp only [h119, show ¬ (k - 22 < 97) by omega, ↓reduceIte]
         rw [BitVec.getLsbD_append]
         by_cases h142 : k < 142
-        · have hlt : k - 22 - 97 < htCtrBits ⟨0, by decide⟩ := by rw [hc0_w]; omega
+        · have hlt : k - 22 - 97 < 23 := by omega
           rw [if_pos hlt, if_pos h142]; exact congrArg _ (by omega)
-        · have hnlt : ¬ (k - 22 - 97 < htCtrBits ⟨0, by decide⟩) := by rw [hc0_w]; omega
+        · have hnlt : ¬ (k - 22 - 97 < 23) := by omega
           rw [if_neg hnlt, if_neg h142, BitVec.getLsbD_append]
           by_cases h165 : k < 165
-          · have hlt : k - 22 - 97 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩ := by rw [hc0_w, hc1_w]; omega
-            rw [if_pos hlt, if_pos h165]; exact congrArg _ (by rw [hc0_w]; omega)
-          · have hnlt : ¬ (k - 22 - 97 - htCtrBits ⟨0, by decide⟩ < htCtrBits ⟨1, by decide⟩) := by rw [hc0_w, hc1_w]; omega
+          · have hlt : k - 22 - 97 - 23 < 23 := by omega
+            rw [if_pos hlt, if_pos h165]; exact congrArg _ (by omega)
+          · have hnlt : ¬ (k - 22 - 97 - 23 < 23) := by omega
             rw [if_neg hnlt, if_neg h165, BitVec.getLsbD_append]
             by_cases h188 : k < 188
-            · have hlt : k - 22 - 97 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩ := by rw [hc0_w, hc1_w, hc2_w]; omega
-              rw [if_pos hlt, if_pos h188]; exact congrArg _ (by rw [hc0_w, hc1_w]; omega)
-            · have hnlt : ¬ (k - 22 - 97 - htCtrBits ⟨0, by decide⟩ - htCtrBits ⟨1, by decide⟩ < htCtrBits ⟨2, by decide⟩) := by rw [hc0_w, hc1_w, hc2_w]; omega
-              rw [if_neg hnlt, if_neg h188]; exact congrArg _ (by rw [hc0_w, hc1_w, hc2_w]; omega)
+            · have hlt : k - 22 - 97 - 23 - 23 < 23 := by omega
+              rw [if_pos hlt, if_pos h188]; exact congrArg _ (by omega)
+            · have hnlt : ¬ (k - 22 - 97 - 23 - 23 < 23) := by omega
+              rw [if_neg hnlt, if_neg h188]; exact congrArg _ (by omega)
   refine ⟨?_, ?_, ?_, ?_⟩
   · -- T0 = top bits 0..63: remMid (22) ++ salt bits 0..41
     apply BitVec.eq_of_getLsbD_eq; intro b hb
@@ -307,7 +311,7 @@ private theorem topBits_limbs_eq (s : Sig) :
         show ¬ (192 + b < 142) by omega, show ¬ (192 + b < 165) by omega, show ¬ (192 + b < 188) by omega,
         show 192 + b - 188 = 4 + b by omega]
 
-private theorem topBits_limb_lo (x : BitVec TOP_BITS) (k : Nat) (_hk : k < 4) :
+private theorem topBits_limb_lo (x : BitVec 210) (k : Nat) (_hk : k < 4) :
     ((x.extractLsb' (64 * k) 64) <<< 32) >>> 32 =
       BitVec.ofNat 64 ((x.toNat / 2 ^ (32 * (2 * k))) % 2 ^ 32) := by
   apply BitVec.eq_of_toNat_eq
@@ -316,7 +320,7 @@ private theorem topBits_limb_lo (x : BitVec TOP_BITS) (k : Nat) (_hk : k < 4) :
     bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]
   congr 3; omega
 
-private theorem topBits_limb_hi (x : BitVec TOP_BITS) (k : Nat) (_hk : k < 4) :
+private theorem topBits_limb_hi (x : BitVec 210) (k : Nat) (_hk : k < 4) :
     (x.extractLsb' (64 * k) 64) >>> 32 =
       BitVec.ofNat 64 ((x.toNat / 2 ^ (32 * (2 * k + 1))) % 2 ^ 32) := by
   apply BitVec.eq_of_toNat_eq
@@ -340,7 +344,7 @@ private def psBlkTopLoad : List (BitVec 32) := (SG_CODE_pack_sig.drop 117).take 
 private def psBlkTopCalc : List (BitVec 32) := (SG_CODE_pack_sig.drop 128).take 17
 private def psBlkTopStore : List (BitVec 32) := (SG_CODE_pack_sig.drop 145).take 26
 private def psBlkTZ : List (BitVec 32) := (SG_CODE_pack_sig.drop 171).take 3
-private def psBlkQ3Init : List (BitVec 32) := (SG_CODE_pack_sig.drop 174).take 6
+private def psBlkQ3Init : List (BitVec 32) := (SG_CODE_pack_sig.drop 175).take 5
 private def psBlkQPack : List (BitVec 32) := (SG_CODE_pack_sig.drop 180).take 5
 private def psBlkQ3Call : List (BitVec 32) := (SG_CODE_pack_sig.drop 185).take 2
 private def psBlkQ6Outer : List (BitVec 32) := (SG_CODE_pack_sig.drop 188).take 1
@@ -1000,12 +1004,12 @@ def packSigClob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x28, .x29, .x30, .x31]
 
 /-- Full RV64IM refinement of `pack_sig` (`SG_CODE_pack_sig` at `0x171c#64`, `sp = DATA_BASE`). The 36 x 4-byte
-tail store also writes the 4 bytes just past the signature (`80 + SIG_BYTES + 0..3`, tail limb 35), inside the
+tail store also writes the 5 bytes just past the signature (`80 + SIG_BYTES + 0..4`, tail limbs 34..35), inside the
 frame range `(80, 2952)`. -/
 theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
-    (hsp : s.getReg .x2 = DATA_BASE) (hsig : SigInMem s sig) (_hctr : CtrInBounds sig) :
+    (hsp : s.getReg .x2 = DATA_BASE) (hsig : SigInMem s sig) (_hctr : Spec.CtrLtCap sig) :
     ∃ st cyc t,
-      st ≤ 38000 ∧ cyc ≤ 42000 ∧
+      st ≤ 40000 ∧ cyc ≤ 45000 ∧
       Steps signImage s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       readBuffer t 80 SIG_BYTES = encodeSig sig ∧
@@ -1130,29 +1134,29 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     rw [hs5, SymState.toState_getReg]
     simp only [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
     rw [show (4264#64 : Word) = ADDR_SALT + 8#64 from rfl, hsig4.2.2.2.1]; rfl
-  have hs5_10 : s5.getReg .x10 = (sig.ht ⟨0, by decide⟩).ctr.zeroExtend 64 := by
+  have hs5_10 : s5.getReg .x10 = (0#23 : BitVec 23).zeroExtend 64 := by
     rw [hs5, SymState.toState_getReg]
     simp only [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [show (4288#64 : Word) = ADDR_CTRS + BitVec.ofNat 64 (8 * 0) from rfl, hsig4.2.2.2.2.2 ⟨0, by decide⟩]
-  have hs5_11 : s5.getReg .x11 = (sig.ht ⟨1, by decide⟩).ctr.zeroExtend 64 := by
+    rfl
+  have hs5_11 : s5.getReg .x11 = (0#23 : BitVec 23).zeroExtend 64 := by
     rw [hs5, SymState.toState_getReg]
     simp only [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [show (4296#64 : Word) = ADDR_CTRS + BitVec.ofNat 64 (8 * 1) from rfl, hsig4.2.2.2.2.2 ⟨1, by decide⟩]
-  have hs5_12 : s5.getReg .x12 = (sig.ht ⟨2, by decide⟩).ctr.zeroExtend 64 := by
+    rfl
+  have hs5_12 : s5.getReg .x12 = (0#23 : BitVec 23).zeroExtend 64 := by
     rw [hs5, SymState.toState_getReg]
     simp only [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [show (4304#64 : Word) = ADDR_CTRS + BitVec.ofNat 64 (8 * 2) from rfl, hsig4.2.2.2.2.2 ⟨2, by decide⟩]
-  have hs5_13 : s5.getReg .x13 = (sig.ht ⟨3, by decide⟩).ctr.zeroExtend 64 := by
+    rfl
+  have hs5_13 : s5.getReg .x13 = (0#22 : BitVec 22).zeroExtend 64 := by
     rw [hs5, SymState.toState_getReg]
     simp only [psSymTopLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [show (4312#64 : Word) = ADDR_CTRS + BitVec.ofNat 64 (8 * 3) from rfl, hsig4.2.2.2.2.2 ⟨3, by decide⟩]
+    rfl
   have hstTC := symRun_reloc psSymTopCalc psIndepTopCalc (psSub 128 17 psBlkTopCalc rfl (by decide)) s5 hs5_pc
     (by simp [Result.obligs, psSymTopCalc.res, Oblig.all])
   set s6 := psSymTopCalc.res.st.toState s5 (psSymTopCalc.res.pc.eval s5 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 128)) - 0x1000#64)) with hs6
   have hs6_pc : s6.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 145) := by rw [hs6, SymState.toState_pc]; simp only [psSymTopCalc.res, E.eval]; decide
   have hregTC : RegsPreserved [.x14, .x15, .x16, .x30, .x31] s5 s6 := SymState.regsPreserved (by decide) s5 _
   have hmemTC : ∀ a, s6.getMem a = s5.getMem a := SymState.memEq_of_nil psMemNilTopCalc s5 _
-  obtain ⟨hT0, hT1, hT2, hT3⟩ := topBits_limbs_eq sig
+  obtain ⟨hT0, hT1, hT2, hT3⟩ := topBits_limbs_eq sig 0#23 0#23 0#23 0#22
   have hs6_30 : s6.getReg .x30 = (sigTopBits sig).extractLsb' 0 64 := by
     rw [hs6, SymState.toState_getReg]
     simp only [psSymTopCalc.res, RegFile.get, E.eval, BinOp.eval, hs5_5, hs5_7, show (22#64 : Word).toNat % 64 = 22 from rfl]; exact hT0
@@ -1207,7 +1211,7 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       · exact topBits_limb_hi (sigTopBits sig) 3 (by decide)
     · rw [hs8_tz k.val (by omega) hk]
       have hdiv0 : (sigTopBits sig).toNat / 2 ^ (32 * k.val) = 0 :=
-        Nat.div_eq_of_lt (lt_of_lt_of_le (sigTopBits sig).isLt (Nat.pow_le_pow_right (by decide) (by unfold TOP_BITS; omega)))
+        Nat.div_eq_of_lt (lt_of_lt_of_le (sigTopBits sig).isLt (Nat.pow_le_pow_right (by decide) (by omega)))
       rw [hdiv0]; rfl
   have hmem38 : MemEqOutside [(ADDR_TAIL.toNat, ADDR_TAIL.toNat + 288)] s3 s8 := fun a ha => by
     have h0 := ha (ADDR_TAIL.toNat, ADDR_TAIL.toNat + 288) (by simp)
@@ -1215,21 +1219,49 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       hmemTS a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; omega),
       hmemTC, hmemTL, hmem34]
   have hsig8 : SigInMem s8 sig := SigInMem.of_memEqOutside hsig3 hmem38 (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
-  -- `[174..187]` `ps_q3_pack` + `muladd_u32(35^3)`
-  have hstQ3I := symRun_reloc psSymQ3Init psIndepQ3Init (psSub 174 6 psBlkQ3Init rfl (by decide)) s8 hs8_pc
+  -- `[174]` `jal ra, pstub` (words v3): the tail limbs become the top field `sigTopNat sig`
+  have hfjS : fetch signImage s8 = some (.base (.JAL .x1 4668#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig 174 0x23c010ef#32 rfl s8 hs8_pc]; rfl
+  have hstJS := Steps.of_jal_ra hfjS
+  set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 4668#21) with hs8a
+  have hs8a_pc : s8a.pc = SG_PC_pstub := by change s8.pc + _ = _; rw [hs8_pc]; decide
+  have hzext (l : Fin 4) : (sig.ht l).ctr.zeroExtend 64 = BitVec.ofNat 64 (sig.ht l).ctr.toNat := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  have hctrS (l : Fin 4) : s8a.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) =
+      BitVec.ofNat 64 (sig.ht l).ctr.toNat := by
+    rw [hs8a, jal_getMem, hsig8.2.2.2.2.2 l, hzext l]
+  have hcb (l : Fin 4) : (sig.ht l).ctr.toNat < 2 ^ 23 :=
+    lt_of_lt_of_eq (sig.ht l).ctr.isLt (by fin_cases l <;> rfl)
+  obtain ⟨stS, cycS, s8b, hstS, hstS_le, hcycS_le, hs8b_pc, hs8b_tail, hs8b_11, hregS, hmemS⟩ :=
+    pstub_spec s8a hs8a_pc (sig.ht ⟨0, by decide⟩).ctr.toNat (sig.ht ⟨1, by decide⟩).ctr.toNat
+      (sig.ht ⟨2, by decide⟩).ctr.toNat (sig.ht ⟨3, by decide⟩).ctr.toNat (sigTopBits sig).toNat
+      (hcb _) (hcb _) (hcb _) (hcb _) (hctrS ⟨0, by decide⟩) (hctrS ⟨1, by decide⟩) (hctrS ⟨2, by decide⟩)
+      (hctrS ⟨3, by decide⟩) (fun k => by rw [hs8a, jal_getMem]; exact htail8 k)
+  have hs8b_pc' : s8b.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 175) := by
+    rw [hs8b_pc, hs8a, jal_getReg_x1, hs8_pc]; decide
+  have htail8b : TailLimbsHold s8b (sigTopNat sig) := by
+    have h := hs8b_tail
+    rw [sigTopBits_toNat] at h
+    exact h
+  have hmem88b : MemEqOutside [(ADDR_TAIL.toNat, ADDR_TAIL.toNat + 288)] s8 s8b := fun a ha => by
+    rw [hmemS a ha, hs8a, jal_getMem]
+  have hsig8b : SigInMem s8b sig := SigInMem.of_memEqOutside hsig8 hmem88b (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
+  -- `[175..187]` `ps_q3_pack` + `muladd_u32(35^3)`
+  have hstQ3I := symRun_reloc psSymQ3Init psIndepQ3Init (psSub 175 5 psBlkQ3Init rfl (by decide)) s8b hs8b_pc'
     (by simp [Result.obligs, psSymQ3Init.res, Oblig.all])
-  set s9 := psSymQ3Init.res.st.toState s8 (psSymQ3Init.res.pc.eval s8 + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 174)) - 0x1000#64)) with hs9
+  set s9 := psSymQ3Init.res.st.toState s8b (psSymQ3Init.res.pc.eval s8b + ((SG_PS_BASE + BitVec.ofNat 64 (4 * 175)) - 0x1000#64)) with hs9
   have hs9_pc : s9.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 180) := by rw [hs9, SymState.toState_pc]; simp only [psSymQ3Init.res, E.eval]; decide
-  have hregQ3I : RegsPreserved [.x5, .x6, .x7, .x11] s8 s9 := SymState.regsPreserved (by decide) s8 _
-  have hmemQ3I : ∀ a, s9.getMem a = s8.getMem a := SymState.memEq_of_nil psMemNilQ3Init s8 _
-  have hsig9 : SigInMem s9 sig := SigInMem.of_memEqOutside (ranges := []) hsig8 (fun a _ => hmemQ3I a) (fun _ h => by cases h)
+  have hregQ3I : RegsPreserved [.x5, .x6, .x7] s8b s9 := SymState.regsPreserved (by decide) s8b _
+  have hmemQ3I : ∀ a, s9.getMem a = s8b.getMem a := SymState.memEq_of_nil psMemNilQ3Init s8b _
+  have hsig9 : SigInMem s9 sig := SigInMem.of_memEqOutside (ranges := []) hsig8b (fun a _ => hmemQ3I a) (fun _ h => by cases h)
   obtain ⟨s10, hstQ3P, hs10_pc, hs10_11, hregQ3P, hmemQ3P⟩ :=
     ps_qpack_loop (psSub 180 5 psBlkQPack rfl (by decide)) sig 174 3 (by decide) (by decide)
       0 (by decide) s9 hs9_pc hsig9
       (by rw [hs9, SymState.toState_getReg]; simp [psSymQ3Init.res, RegFile.get, E.eval, ADDR_NARR])
       (by rw [hs9, SymState.toState_getReg]; simp [psSymQ3Init.res, RegFile.get, E.eval, ADDR_NARR])
       (by rw [hs9, SymState.toState_getReg]; simp [psSymQ3Init.res, RegFile.get, E.eval])
-      (by rw [hs9, SymState.toState_getReg]; simp [psSymQ3Init.res, RegFile.get, E.eval])
+      (by rw [hregQ3I .x11 (by decide), hs8b_11])
   have hs10_pc' : s10.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 185) := by rw [hs10_pc, BitVec.add_assoc]; decide
   have hstQ3C := symRun_reloc psSymQ3Call psIndepQ3Call (psSub 185 2 psBlkQ3Call rfl (by decide)) s10 hs10_pc'
     (by simp [Result.obligs, psSymQ3Call.res, Oblig.all])
@@ -1246,10 +1278,10 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
   have h35_3 : (35 ^ 3 : Nat) = 42875 := by norm_num
   obtain ⟨s13, hstMA3, hs13_pc, hs13_tail, hregMA3, hmemMA3⟩ :=
     muladdU32_spec codeAt_SG_muladd_u32 s12 (by change s11.pc + _ = _; rw [hs11_pc]; decide)
-      (sigTopBits sig).toNat (35 ^ 3) q3Sum (by rw [h35_3]; norm_num) (by rw [h35_3]; norm_num) hq3_lt
+      (sigTopNat sig) (35 ^ 3) q3Sum (by rw [h35_3]; norm_num) (by rw [h35_3]; norm_num) hq3_lt
       (by rw [hs12, jal_getReg_ne _ _ _ (by decide), hs11, SymState.toState_getReg, h35_3]; simp [psSymQ3Call.res, RegFile.get, E.eval])
       (by rw [hs12, jal_getReg_ne _ _ _ (by decide), hregQ3C .x11 (by decide), hs10_11]; simp [q3Sum])
-      (fun k => by rw [hs12, jal_getMem, hmemQ3C, hmemQ3P, hmemQ3I]; exact htail8 k)
+      (fun k => by rw [hs12, jal_getMem, hmemQ3C, hmemQ3P, hmemQ3I]; exact htail8b k)
   have hs13_pc' : s13.pc = SG_PS_BASE + BitVec.ofNat 64 (4 * 188) := by rw [hs13_pc, hs12, jal_getReg_x1, hs11_pc]; decide
   -- `[188]` + `[189..206]` `ps_q6_grp_loop`
   have hstQ6O := symRun_reloc psSymQ6Outer psIndepQ6Outer (psSub 188 1 psBlkQ6Outer rfl (by decide)) s13 hs13_pc'
@@ -1259,7 +1291,7 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
   have hregQ6O : RegsPreserved [.x8] s13 s14 := SymState.regsPreserved (by decide) s13 _
   have hmemQ6O : ∀ a, s14.getMem a = s13.getMem a := SymState.memEq_of_nil psMemNilQ6Outer s13 _
   have hmem814 : MemEqOutside [(ADDR_TAIL.toNat, ADDR_TAIL.toNat + 288)] s8 s14 := fun a ha => by
-    rw [hmemQ6O, hmemMA3 a ha, hs12, jal_getMem, hmemQ3C, hmemQ3P, hmemQ3I]
+    rw [hmemQ6O, hmemMA3 a ha, hs12, jal_getMem, hmemQ3C, hmemQ3P, hmemQ3I, hmem88b a ha]
   have hsig14 : SigInMem s14 sig := SigInMem.of_memEqOutside hsig8 hmem814 (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
   have htail14 : TailLimbsHold s14 (sigTailPrefix sig (6 * 29)) := fun k => by
     rw [hmemQ6O, show 6 * 29 = 174 by decide, ← sigTailPrefix_174 sig]; exact hs13_tail k
@@ -1281,8 +1313,10 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       (by rw [hs16, SymState.toState_getReg]; simp [psSymTSInit.res, RegFile.get, E.eval])
       (by rw [hs16, SymState.toState_getReg]; simp [psSymTSInit.res, RegFile.get, E.eval])
   -- Epilogue `[221..229]`
-  have hreg1_17 : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x18, .x19, .x28, .x29, .x30, .x31] s1 s17 := fun r hr => by
+  have hreg1_17 : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x18, .x19, .x21, .x28, .x29, .x30, .x31] s1 s17 := fun r hr => by
     have hr1 : r ≠ .x1 := fun h => hr (by subst h; decide)
+    have hS_sub : ∀ x, x ∈ pstubClob → x ∈ [Reg.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16,
+        .x18, .x19, .x21, .x28, .x29, .x30, .x31] := by decide
     rw [hregTSt r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregTSI r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregQ6 r (fun hm => hr (reg_mem_of_subset rfl hm)),
@@ -1291,6 +1325,8 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       hregQ3C r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregQ3P r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregQ3I r (fun hm => hr (reg_mem_of_subset rfl hm)),
+      hregS r (fun hm => hr (hS_sub r hm)),
+      hs8a, jal_getReg_ne _ _ _ hr1,
       hregTZ r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregTS r (fun hm => hr (reg_mem_of_subset rfl hm)),
       hregTC r (fun hm => hr (reg_mem_of_subset rfl hm)),
@@ -1340,8 +1376,9 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
       psSymQ3Init.res, psSymQ3Call.res, psSymQ6Outer.res, psSymTSInit.res, psSymEp.res] at hst1_le ⊢; omega,
     by simp only [psSymMCopyInit.res, psSymTopLoad.res, psSymTopCalc.res, psSymTopStore.res,
       psSymQ3Init.res, psSymQ3Call.res, psSymQ6Outer.res, psSymTSInit.res, psSymEp.res] at hst1_le ⊢; omega,
-    ((((((((((((((((hst1.trans hstMCI).trans hstMC).trans hstRem).trans hstTL).trans hstTC).trans hstTS).trans hstTZ).trans
-      hstQ3I).trans hstQ3P).trans hstQ3C).trans hstJ3).trans hstMA3).trans hstQ6O).trans hstQ6).trans hstTSI).trans hstTSt).trans hstEp |>.trans hret,
+    ((((((((((((((((((hst1.trans hstMCI).trans hstMC).trans hstRem).trans hstTL).trans hstTC).trans hstTS).trans hstTZ).trans
+      hstJS).trans hstS).trans hstQ3I).trans hstQ3P).trans hstQ3C).trans hstJ3).trans hstMA3).trans hstQ6O).trans hstQ6).trans
+      hstTSI).trans hstTSt).trans hstEp |>.trans hret,
     by change s18.getReg .x1 &&& ~~~1#64 = _; rw [hs18_1],
     ?_, ?_, hmemAll⟩
   · -- `readBuffer t 80 SIG_BYTES = encodeSig sig`
@@ -1349,7 +1386,7 @@ theorem packSig_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_PS_BASE)
     rw [readBuffer_getLsbD t 80 SIG_BYTES bit hbit]
     set k := bit / 8
     set r := bit % 8
-    have hk : k < 2844 := by unfold SIG_BYTES at hbit; omega
+    have hk : k < 2843 := by unfold SIG_BYTES at hbit; omega
     have hr : r < 8 := Nat.mod_lt _ (by decide)
     have hbyte_eq : t.getByte (BitVec.ofNat 64 (80 + k)) = (encodeSig sig).extractLsb' (8 * k) 8 := by
       have ht17 : t.getByte (BitVec.ofNat 64 (80 + k)) = s17.getByte (BitVec.ofNat 64 (80 + k)) := by

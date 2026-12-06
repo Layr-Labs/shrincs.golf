@@ -1,19 +1,19 @@
 import ShrincsGolfCandidate.F5_2871.Completeness
 
 /-!
-# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,844 B`)
+# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,843 B`)
 
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
   `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches. The top table is part of the
-  deterministic count (`SIGN_DET_COMPS = 3,387,238`), so `Total MGF ≈ 63,751 ≤ 65,536`; the gate-carry
+  deterministic count (`SIGN_DET_COMPS = 3,432,294`), so `Total MGF ≈ 63,923 ≤ 65,536`; the gate-carry
   walk target is fixed by the `nonGrind` table, and its acceptance count is unchanged.
 - `f5_completeness`: re-exported from `F5_2871.Completeness`.
-- Universal competition inequalities for `S = 2,844 B`:
+- Universal competition inequalities for `S = 2,843 B`:
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS = 355,071 ≤ 395,263 = BUDGET_KEYGEN`
-  - `VERIFY_MAX_COMPS = 2,332`: `5024 * n ≤ 4121 * 2844` for all `n ≤ 2,332` (actual `2,332`)
-  - `VERIFY_MAX_CYCLES = 568,800 = 2844 * 200`
+  - `VERIFY_MAX_COMPS = 2,332`: `5024 * n ≤ 4121 * 2843` for all `n ≤ 2,332` (actual `2,332`)
+  - `VERIFY_MAX_CYCLES = 568,600 = 2843 * 200`
   - `verification_compression_limit_of_bound` and `verify_cycles_lt_limit`
 -/
 
@@ -43,7 +43,7 @@ theorem signature_bytes (layout : Layout) (image : Program → Riscv.Image) :
 /-- Keygen compression budget inequality: `355,071 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Maximum verification cycle ceiling permitted for `S = 2,844` (`2844 * 200 = 568,800`). -/
+/-- Maximum verification cycle ceiling permitted for `S = 2,843` (`2843 * 200 = 568,600`). -/
 abbrev VERIFY_MAX_CYCLES : Nat := SIG_BYTES * VERIFICATION_CYCLES_PER_BYTE
 
 /-- Verification cycle ceiling inequality for any claimed `C ≤ 568,800`. -/
@@ -51,7 +51,7 @@ theorem verification_cycle_limit (layout : Layout) (image : Program → Riscv.Im
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES) :
     C ≤ (f5Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE := hC
 
-/-- Maximum verification compressions permitted for `S = 2,844` (`⌊4121 * 2844 / 5024⌋ = 2,332`). -/
+/-- Maximum verification compressions permitted for `S = 2,843` (`⌊4121 * 2843 / 5024⌋ = 2,332`). -/
 abbrev VERIFY_MAX_COMPS : Nat := 2332
 
 /-- Verification compression ceiling inequality for any count `n ≤ 2,332`. -/
@@ -59,7 +59,7 @@ theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image
     {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * (f5Sub layout image).sizes.signature := by
-  change 5024 * n ≤ 4121 * 2844
+  change 5024 * n ≤ 4121 * 2843
   unfold VERIFY_MAX_COMPS at hn
   omega
 
@@ -137,10 +137,10 @@ private def headTail (n : Nat) :
 private noncomputable def stepBase : ENNReal :=
   ENNReal.ofReal (100000296145 / 100000000000)
 
-/-- Tight MGF extra factors in units of `10^-4`: `[0.4900, 0.1847, 0.1696, 0.1852, 0.1468]`. -/
+/-- Tight MGF extra factors in units of `10^-4`: `[0.4900, 0.1198, 0.1665, 0.1283, 0.1212]`. -/
 private def momentExtra : Option (Fin 4) → Nat
   | none => 4900
-  | some l => ![1847, 1696, 1852, 1468] l
+  | some l => ![1198, 1665, 1283, 1212] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
   ENNReal.ofReal ((momentExtra k : ℝ) / 10000)
@@ -257,15 +257,15 @@ private theorem sign_moment_pointwise (det steps count : Nat) (h : count ≤ det
         ENNReal.rpow_mul, ENNReal.rpow_natCast]
     _ ≤ _ := mul_le_mul_right (pow_le_pow_left' step_rpow_le _) _
 
-private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (13866 / 10000)) := by
-  have hsmall : Real.exp (32684 / 100000) ≤ 13866 / 10000 := by
-    refine (Real.exp_bound' (x := 32684 / 100000) (by norm_num) (by norm_num) (n := 7) (by decide)).trans ?_
+private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (15846 / 10000)) := by
+  have hsmall : Real.exp (46027 / 100000) ≤ 15846 / 10000 := by
+    refine (Real.exp_bound' (x := 46027 / 100000) (by norm_num) (by norm_num) (n := 7) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
-  have hfrac : Real.log 2 * ((16 : ℝ) * 3387238 / 3744996 - 14) ≤ 32684 / 100000 := by
+  have hfrac : Real.log 2 * ((16 : ℝ) * 3432294 / 3744996 - 14) ≤ 46027 / 100000 := by
     refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
     norm_num
-  have he : (2 : ℝ) ^ ((16 : ℝ) * 3387238 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (13866 / 10000) := by
-    have hs : (16 : ℝ) * 3387238 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3387238 / 3744996 - 14) := by ring
+  have he : (2 : ℝ) ^ ((16 : ℝ) * 3432294 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (15846 / 10000) := by
+    have hs : (16 : ℝ) * 3432294 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3432294 / 3744996 - 14) := by ring
     rw [hs, Real.rpow_add (by norm_num : (0 : ℝ) < 2),
       show (2 : ℝ) ^ (14 : ℝ) = (2 : ℝ) ^ (14 : Nat) from Real.rpow_natCast _ _,
       Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
@@ -419,14 +419,14 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 4900 / 10000 : ℝ) * ((1 + 1847 / 10000) * (1 + 1696 / 10000) *
-        (1 + 1852 / 10000) * (1 + 1468 / 10000))) * (2 ^ (14 : Nat) * (13866 / 10000)) ≤ 2 ^ (16 : Nat) := by
+      ((1 + 4900 / 10000 : ℝ) * ((1 + 1198 / 10000) * (1 + 1665 / 10000) *
+        (1 + 1283 / 10000) * (1 + 1212 / 10000))) * (2 ^ (14 : Nat) * (15846 / 10000)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hcast :
       (momentCap none * (∏ l : Fin 4, momentCap (some l))) *
-        ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (13866 / 10000)) =
-      ENNReal.ofReal (((1 + 4900 / 10000 : ℝ) * ((1 + 1847 / 10000) * (1 + 1696 / 10000) *
-        (1 + 1852 / 10000) * (1 + 1468 / 10000))) * (2 ^ (14 : Nat) * (13866 / 10000))) := by
+        ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (15846 / 10000)) =
+      ENNReal.ofReal (((1 + 4900 / 10000 : ℝ) * ((1 + 1198 / 10000) * (1 + 1665 / 10000) *
+        (1 + 1283 / 10000) * (1 + 1212 / 10000))) * (2 ^ (14 : Nat) * (15846 / 10000))) := by
     rw [Fin.prod_univ_four]
     simp only [momentCap, extraCap, momentExtra, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Nat.cast_ofNat]

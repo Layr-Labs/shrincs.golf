@@ -18,11 +18,11 @@ namespace ShrincsGolfCandidate.F5d
 open BigOperators
 open ShrincsGolfCandidate.F5_2871.Digits
 
-/-- `u₀` on the current target sums (`htTargetSum`): `s - b (w - 1)` = 444 - 420, 517 - 462, 610 - 561,
-851 - 680. These literals follow the sums: when a sum changes, re-state them (here only). -/
+/-- `u₀` on the current target sums (`htTargetSum`): `s - b (w - 1)` = 469 - 432, 516 - 462, 659 - 583,
+843 - 680. These literals follow the sums: when a sum changes, re-state them (here only). -/
 theorem splitLo_values :
-    splitLo ⟨0, by decide⟩ = 24 ∧ splitLo ⟨1, by decide⟩ = 55 ∧
-    splitLo ⟨2, by decide⟩ = 49 ∧ splitLo ⟨3, by decide⟩ = 171 := by decide
+    splitLo ⟨0, by decide⟩ = 37 ∧ splitLo ⟨1, by decide⟩ = 54 ∧
+    splitLo ⟨2, by decide⟩ = 76 ∧ splitLo ⟨3, by decide⟩ = 163 := by decide
 
 /-- The bracket's `u` is the first `u` with `r < H u`: every earlier prefix is at most `r`. -/
 theorem splitPrefix_le_of_lt (l : Fin 4) {r u u' : Nat} (h1 : splitBefore l u ≤ r) (hu : u' < u) :

@@ -18,6 +18,9 @@ grind calls the dense decoder (`wotsEvalDigest_spec`, entered through `wotsEvalC
 (before: `230` and `830`; a rejected trial costs the decoder at most `denseRejectSteps` / `denseRejectCycles`) and the
 winner the decoder's bound `denseEvalSteps l` / `denseEvalCycles l` once, which restates `L3_MAX_STEPS` and
 `L3_MAX_CYCLES`; `l3_carry` cites `htP_le_16` where it cited `htP_le_14`. The code of `gc_l3` is unchanged.
+Changed for the simplex counters: the layer-3 search cap is `htCtrCap 3 = (Kq + 1) * step 3 = 4800261` (before
+`2 ^ 22`), read from the `HT_PARAMS` row as before, so `L3_MAX_STEPS` and `L3_MAX_CYCLES` follow it; the grind and
+the code are unchanged.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.GcL3Proof
@@ -905,11 +908,11 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
 /-! ### Section 5: `htSignL3_spec` -/
 
 /-- Restated (before: `964731000`, at least `wotsLeafSteps 3 + 230 * htCtrCap 3 + 500`): `wotsLeafSteps 3 = 39910`,
-`60 * htCtrCap 3 = 251658240`, `8000` for the decoder's winning call (`denseEvalSteps 3 ≤ 8000`, `l3_dense_le`), `500`. -/
-abbrev L3_MAX_STEPS : Nat := 251706650
-/-- Restated (before: `3481507000`, at least `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4194304 +
+`60 * htCtrCap 3 = 288015660`, `8000` for the decoder's winning call (`denseEvalSteps 3 ≤ 8000`, `l3_dense_le`), `500`. -/
+abbrev L3_MAX_STEPS : Nat := 288064070
+/-- Restated (before: `3481507000`, at least `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4800261 +
 8000 + 800`. -/
-abbrev L3_MAX_CYCLES : Nat := 839102560
+abbrev L3_MAX_CYCLES : Nat := 960293960
 
 theorem l3_dense_le : denseEvalSteps (3 : Fin 4) ≤ 8000 ∧ denseEvalCycles (3 : Fin 4) ≤ 8000 := by decide
 
@@ -943,7 +946,7 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
   have hWLS : wotsLeafSteps l = 39910 := by subst hl; decide
   have hWLC : wotsLeafCycles l = 232960 := by subst hl; decide
   have hWLB : wotsLeafBlocks l = L3_SIGN_COMPS := by subst hl; decide
-  have hCap : htCtrCap l = 4194304 := by subst hl; decide
+  have hCap : htCtrCap l = 4800261 := by subst hl; decide
   have hDES : denseEvalSteps l ≤ 8000 := by subst hl; exact l3_dense_le.1
   have hDEC : denseEvalCycles l ≤ 8000 := by subst hl; exact l3_dense_le.2
   have hlf_pow : lf < 2 ^ htH l := Nat.mod_lt _ (by positivity)

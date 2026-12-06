@@ -1,23 +1,29 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.Requests
 import ShrincsGolfCandidate.F5_2871.Digits
+import ShrincsGolfCandidate.F5_2871.Simplex
 import ShrincsGolfCandidate.F5_2871.DigitsCarry
 import ShrincsGolfCandidate.F5_2871.BgsCode
 import ShrincsGolfCandidate.F5_2871.GateCarry
 
 /-!
-# F5_2871 Functional Specification (`S = 2,844 B`, `U=32 + M=35 + Pow2 Box4` + Dense Carry + Counter-Mode Salt + Gate Carry)
+# F5_2871 Functional Specification (`S = 2,843 B`, `U=32 + M=35 + Pow2 Box4` + Dense Carry + Counter-Mode Salt + Gate Carry + Simplex Counters)
 
 Derived from submission ecf9306b's file of the same name, with the dense layer labels of submissions 8e750bc8 and
-c25fe452 (as in 896d32f2) and a 97-bit counter-mode salt walk. Changed: the signature is 2,844 bytes (`SIG_BYTES`);
+c25fe452 (as in 896d32f2) and a 97-bit counter-mode salt walk. Changed: the signature is 2,843 bytes (`SIG_BYTES`);
 the four carried `auth[l][0]` slots omit 15 low bits each (`htP = [15, 15, 15, 15]`, ranking decoder of
-`DigitsCarry`), so the middle region carries 800 of 822 middle bits (`MID_BYTES = 100`, `REM_MID_BITS = 22`); the
-salt is 97 bits, so the tail's top field is 210 bits (`TOP_BITS`) and the tail is 140 bytes (`TAIL_BYTES`), with
-`tail_limit_lt` re-proved for it; the layer parameters are `w = [36, 43, 52, 69]` and `S = [444, 517, 610, 851]`
-(`Digits`), so `VERIFY_COMPS = 2,332` and `SIGN_DET_COMPS = 3,387,238`; the gate is `w0 >>> 37 < 1209`.
-Every other statement keeps its original shape.
+`DigitsCarry`), so the middle region carries 800 of 822 middle bits (`MID_BYTES = 100`, `REM_MID_BITS = 22`).
+Changed for the simplex counters (after F139_2846's `Simplex`): the four WOTS counters are sent as one mixed-radix
+field `rem0 + U0 (rem1 + U1 (rem2 + U2 (rem3 + U3 rank)))` below `CTR_LIMIT` (`rem_l = ctr_l % step l`,
+`rank` = simplex rank of the quotients `ctr_l / step l`, `Σ ≤ Kq = 72`), so the tail's top field is
+`ctrField + CTR_LIMIT * (salt ++ remMid)` below `TOP_LIMIT = 2^119 * CTR_LIMIT` and the tail is 139 bytes (`TAIL_BYTES`), with
+`tail_limit_lt` re-proved for it; `CtrInBounds` is the simplex condition and the old per-layer bound is
+`CtrLtCap`; the signer keeps its four per-layer searches with caps `htCtrCap l = (Kq + 1) * step l`, so an
+honest signature satisfies `CtrLtCap`, and `verifyWireF_signWireF` takes `CtrInBounds` as a hypothesis. The layer
+parameters are `w = [37, 43, 54, 69]` and `S = [469, 516, 659, 843]` (`Digits`), so `VERIFY_COMPS = 2,332` and
+`SIGN_DET_COMPS = 3,432,294`; the gate is `w0 >>> 37 < 1209`. Every other statement keeps its original shape.
 
-Pure deterministic specification matching the unified `S = 2,844 B` lane bit-for-bit:
+Pure deterministic specification matching the unified `S = 2,843 B` lane bit-for-bit:
 - base-35 node domains (`NodeC` = `35 * 2^123`, `NodeM` = `35 * 2^122`),
 - 97-bit counter-mode salt walk (`salt_i = salt_0 + i mod 2^97`, zero transmitted FTS counter, 1 `H_MSG` call in verify),
 - 12-round Guardless/1-Guard Sparse De Bruijn BGS-CC (`U = 32`, `T = 2^37`),
@@ -27,7 +33,7 @@ Pure deterministic specification matching the unified `S = 2,844 B` lane bit-for
   reads them from the answer (`hmsgC16`) and splices them back (`gcSpliceTop`), so the signature omits
   them,
 - 8B-header 6-block `WOTS_COMPRESS` (`l ≤ 23`),
-- exact compression bounds (`KEYGEN_COMPS = 355,071`, `VERIFY_COMPS = 2,332`, `SIGN_DET_COMPS = 3,387,238`),
+- exact compression bounds (`KEYGEN_COMPS = 355,071`, `VERIFY_COMPS = 2,332`, `SIGN_DET_COMPS = 3,432,294`),
 - and deterministic correctness (`verify_sign_eq_true`).
 -/
 
@@ -41,7 +47,7 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 
 set_option exponentiation.threshold 2048
 
-abbrev SIG_BYTES : Nat := 2844
+abbrev SIG_BYTES : Nat := 2843
 abbrev N_CHAIN : Nat := 136
 abbrev N_MERKLE : Nat := 41
 abbrev N_NODES : Nat := 177
@@ -50,23 +56,30 @@ abbrev N_QUINTS : Nat := 177
 abbrev CHAIN_LO_BYTES : Nat := 2040   -- 136 * 15
 abbrev MERKLE_LO_BYTES : Nat := 564   -- 36 * 14 + 5 * 12
 abbrev MID_BYTES : Nat := 100         -- 800 of 822 mid bits
-abbrev TAIL_BYTES : Nat := 140        -- 1,120 bits
+abbrev TAIL_BYTES : Nat := 139        -- 1,112 bits
 abbrev REM_MID_BITS : Nat := 22       -- 822 - 800
 abbrev FTS_CTR_BITS : Nat := 25
 abbrev FTS_MAX_CTR : Nat := 2 ^ 25 - 1
-abbrev TOP_BITS : Nat := 210          -- 22 + 97 + 23 + 23 + 23 + 22
+/-- Low bits of the tail's top field: `remMid` (22 bits at bit 0) and the salt (97 bits at bit 22). -/
+abbrev TOP_LOW_BITS : Nat := 119       -- 22 + 97
 
-abbrev TAIL_LIMIT : Nat := 35 ^ N_QUINTS * 2 ^ TOP_BITS
+/-- Range of the counter field `rem0 + U0 (rem1 + U1 (rem2 + U2 (rem3 + U3 rank)))` (`ctr_limit_eq`):
+`U0 * U1 * U2 * U3 * simplexCard` (84.77 bits). -/
+abbrev CTR_LIMIT : Nat := 32970486588544674571996800
+
+/-- Range of the tail's top field `ctrField + CTR_LIMIT * (salt ++ remMid)` (203.77 bits). -/
+abbrev TOP_LIMIT : Nat := 2 ^ TOP_LOW_BITS * CTR_LIMIT
+
+abbrev TAIL_LIMIT : Nat := 35 ^ N_QUINTS * TOP_LIMIT
+
+theorem ctr_limit_eq :
+    CTR_LIMIT = step ⟨0, by decide⟩ * step ⟨1, by decide⟩ * step ⟨2, by decide⟩ * step ⟨3, by decide⟩ *
+      Simplex.simplexCard := by decide
 
 theorem wire_bytes_sum :
     CHAIN_LO_BYTES + MERKLE_LO_BYTES + MID_BYTES + TAIL_BYTES = SIG_BYTES := by decide
 
-theorem tail_limit_lt : TAIL_LIMIT < 2 ^ (8 * TAIL_BYTES) := by
-  have h35 : 35 ^ 177 < 2 ^ 910 := by decide +kernel
-  have hmul : 35 ^ 177 * 2 ^ 210 < 2 ^ 910 * 2 ^ 210 :=
-    Nat.mul_lt_mul_of_pos_right h35 (by positivity)
-  have hpow : 2 ^ 910 * 2 ^ 210 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
-  exact hpow ▸ (by simpa only [TAIL_LIMIT, N_QUINTS, TOP_BITS] using hmul)
+theorem tail_limit_lt : TAIL_LIMIT < 2 ^ (8 * TAIL_BYTES) := by decide +kernel
 
 /-! ### Key / Node 16-Byte Helpers and Hypertree Addressing -/
 
@@ -146,7 +159,7 @@ structure HtLayerSig (l : Fin 4) where
   ctr  : BitVec (htCtrBits l)
   deriving DecidableEq
 
-/-- Structured representation of a 2,844-byte `F5_2871` signature. -/
+/-- Structured representation of a 2,843-byte `F5_2871` signature. -/
 structure Sig where
   salt      : Salt
   uPath0    : NodeC
@@ -170,12 +183,39 @@ def CarryCleared (s : Sig) : Prop :=
 instance (s : Sig) : Decidable (CarryCleared s) := by
   unfold CarryCleared; infer_instance
 
-/-- Canonical per-layer counter bound (`ctr < htCtrCap l`, i.e., `ctr2 < 5 * 2^20`). -/
+/-- Simplex counter condition: the four bucket quotients `⌊ctr_l / step l⌋` sum to at most `Kq`. Every
+decoded signature satisfies it (`WireCodec.decode_ctr`); the encoder ranks the quotients only under it. -/
 def CtrInBounds (s : Sig) : Prop :=
-  ∀ l : Fin 4, (s.ht l).ctr.toNat < htCtrCap l
+  (s.ht ⟨0, by decide⟩).ctr.toNat / step ⟨0, by decide⟩ + (s.ht ⟨1, by decide⟩).ctr.toNat / step ⟨1, by decide⟩ +
+    (s.ht ⟨2, by decide⟩).ctr.toNat / step ⟨2, by decide⟩ +
+    (s.ht ⟨3, by decide⟩).ctr.toNat / step ⟨3, by decide⟩ ≤ Kq
 
 instance (s : Sig) : Decidable (CtrInBounds s) := by
   unfold CtrInBounds; infer_instance
+
+theorem ctrInBounds_iff_sum (s : Sig) :
+    CtrInBounds s ↔ ∑ l : Fin 4, (s.ht l).ctr.toNat / step l ≤ Kq := by
+  unfold CtrInBounds
+  rw [Fin.sum_univ_four]
+  exact Iff.rfl
+
+/-- Canonical per-layer counter bound (`ctr < htCtrCap l = (Kq + 1) * step l`), kept by every honest
+signature (`signStructF_wellFormed`). -/
+def CtrLtCap (s : Sig) : Prop :=
+  ∀ l : Fin 4, (s.ht l).ctr.toNat < htCtrCap l
+
+instance (s : Sig) : Decidable (CtrLtCap s) := by
+  unfold CtrLtCap; infer_instance
+
+/-- The simplex condition implies the per-layer bound. -/
+theorem CtrInBounds.ctrLtCap {s : Sig} (h : CtrInBounds s) : CtrLtCap s := by
+  intro l
+  have hs := (ctrInBounds_iff_sum s).mp h
+  have hl : (s.ht l).ctr.toNat / step l ≤ Kq :=
+    le_trans (Finset.single_le_sum (f := fun l : Fin 4 => (s.ht l).ctr.toNat / step l)
+      (fun _ _ => Nat.zero_le _) (Finset.mem_univ l)) hs
+  rw [htCtrCap_eq]
+  exact (Nat.div_lt_iff_lt_mul (step_pos l)).mp (Nat.lt_succ_of_le hl)
 
 /-- Splice carried payload `t` into `auth[l][0]` of a layer signature. -/
 def splicedAuth (l : Fin 4) (s : HtLayerSig l) (t : Nat) : Fin (htH l) → NodeM :=
@@ -1325,11 +1365,11 @@ private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (h
       exact Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
     rw [htTreeAddr_top_zero pos hpos, hlf0]
 
-/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, `CtrInBounds`,
-and `GcCleared`. -/
+/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, `CtrLtCap`,
+and `GcCleared` (the simplex condition `CtrInBounds` is not checked by the signer). -/
 theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : signStructF h sk msg = some sig) :
-    sig.validTail = true ∧ CarryCleared sig ∧ CtrInBounds sig ∧ GcCleared sig := by
+    sig.validTail = true ∧ CarryCleared sig ∧ CtrLtCap sig ∧ GcCleared sig := by
   unfold signStructF at hs
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   cases hfc : findFtsCtrF h _ _ msg with
@@ -1552,19 +1592,14 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
             rw [verifyHtLayerTopF_sign h skSeed dec.pos.val dec.pos.isLt r2 ls3 r3 h3]; dsimp only
             simp [keygenF, skSeed]
 
-theorem verifyWireF_signWireF [WireCodec] (h : Hash) (sk : SecretKey) (msg : Message)
-    (raw : Bytes SIG_BYTES) (hs : signWireF h sk msg = some raw) :
-    verifyWireF h (keygenF h sk) msg raw = true := by
-  unfold signWireF at hs
-  cases hss : signStructF h sk msg with
-  | none => rw [hss] at hs; simp at hs
-  | some sig =>
-    rw [hss] at hs; simp only [Option.map_some, Option.some.injEq] at hs
-    subst hs
-    obtain ⟨hv, hcl, hctr, hgc⟩ := signStructF_wellFormed h sk msg sig hss
-    unfold verifyWireF
-    rw [WireCodec.decode_encode sig hv hcl hctr hgc]
-    exact verify_sign_eq_true h sk msg sig hss
+/-- Wire-level correctness: an honest signature inside the simplex (`CtrInBounds`) verifies after encoding. -/
+theorem verifyWireF_signWireF [WireCodec] (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
+    (hss : signStructF h sk msg = some sig) (hctr : CtrInBounds sig) :
+    verifyWireF h (keygenF h sk) msg (WireCodec.encodeSig sig) = true := by
+  obtain ⟨hv, hcl, _, hgc⟩ := signStructF_wellFormed h sk msg sig hss
+  unfold verifyWireF
+  rw [WireCodec.decode_encode sig hv hcl hctr hgc]
+  exact verify_sign_eq_true h sk msg sig hss
 
 /-! ### Exact Deterministic Compression Constants & Query Call Counters -/
 
@@ -1574,7 +1609,7 @@ abbrev KEYGEN_COMPS : Nat := 355071
 /-- Exact Layer-3 keygen hash call count: `256 * (20 * 69 + 1) + 255 = 353,791`. -/
 abbrev KEYGEN_CALLS : Nat := 353791
 
-/-- Exact universal verification compression count: `1 + 528 + 378 + 424 + 477 + 524 = 2,332`. -/
+/-- Exact universal verification compression count: `1 + 528 + 376 + 425 + 470 + 532 = 2,332`. -/
 abbrev VERIFY_COMPS : Nat := 2332
 
 /-- Top-table compressions, built once before the salt walk: the 256 layer-3 leaves and their 255
@@ -1586,9 +1621,9 @@ abbrev TABLE_COMPS : Nat := 355071
 abbrev L3_SIGN_COMPS : Nat := 1386
 
 /-- Exact deterministic signing compression count:
-    `1 (PRF_MSG) + 355,071 (top table) + 637,183 (FTS) + 2,393,597 (HT layers 0..2) + 1,386 (layer 3)
-    = 3,387,238`. -/
-abbrev SIGN_DET_COMPS : Nat := 3387238
+    `1 (PRF_MSG) + 355,071 (top table) + 637,183 (FTS) + 2,438,653 (HT layers 0..2) + 1,386 (layer 3)
+    = 3,432,294`. -/
+abbrev SIGN_DET_COMPS : Nat := 3432294
 
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 theorem verify_comps_le_budget :
@@ -1678,15 +1713,15 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
       let c0 := match verifyHtLayer256F h dec.pos.val ⟨0, by decide⟩ rBgs (s.ht ⟨0, by decide⟩) with
         | none => if carryTarget ⟨0, by decide⟩ ((s.ht ⟨0, by decide⟩).auth (authZero ⟨0, by decide⟩)) ≠ 0 then 0 else 1
         | some r0 =>
-          373 + match verifyHtLayer256F h dec.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
+          371 + match verifyHtLayer256F h dec.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
           | none => if carryTarget ⟨1, by decide⟩ ((s.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
           | some r1 =>
-            419 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
+            420 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
             | none => if carryTarget ⟨2, by decide⟩ ((s.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
             | some r2 =>
-              472 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
+              465 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
               | none => if carryTarget ⟨3, by decide⟩ ((s.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
-              | some _ => 519
+              | some _ => 527
       529 + c0
 
 def verifyWireCallsF [WireCodec] (h : Hash) (msg : Message) (raw : Bytes SIG_BYTES) : Nat :=

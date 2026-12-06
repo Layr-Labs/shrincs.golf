@@ -30,6 +30,8 @@ generated layout (`AutoLayout.DENSE_COUNT_BASE_l`, `DENSE_SPLIT_BASE_l`); new lo
 (data = tables ++ zero bytes ++ the 1200 original data bytes, still at `DATA_BASE = 0xfffb50`; the loader's `sp` is the
 image data base `IMAGE_DATA_BASE`; the entry shims set `sp = DATA_BASE` before the original code runs). Every layout
 number comes from the generated names (`DENSE_LO`, `DENSE_HI`, `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` below).
+Changed for the simplex counters (2,843-byte signature, retuned tables): `dense_bounds_val` follows the new table
+base, and the loader pad lemma covers the 5 bytes after the signature (`getByte_writeBytesAsWords_bytes_pad2843`).
 Everything else is the original text.
 -/
 
@@ -1474,9 +1476,9 @@ theorem IMAGE_DATA_BASE_toNat : IMAGE_DATA_BASE.toNat = DENSE_LO := dense_layout
 
 /-- The two table bounds as numerals of this layout (`simp only [dense_bounds_val]` before a `decide` on concrete
 ranges). Re-proved by `decide` from the generated names; only the two numerals here follow the layout. -/
-theorem dense_bounds_val : DENSE_LO = 0xfc68f0 ∧ DENSE_HI = 0xffeb50 := by decide
+theorem dense_bounds_val : DENSE_LO = 0xfc5bd0 ∧ DENSE_HI = 0xffeb50 := by decide
 
-theorem DENSE_LO_val : DENSE_LO = 0xfc68f0 := dense_bounds_val.1
+theorem DENSE_LO_val : DENSE_LO = 0xfc5bd0 := dense_bounds_val.1
 theorem DENSE_HI_val : DENSE_HI = 0xffeb50 := dense_bounds_val.2
 
 /-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
@@ -2620,11 +2622,11 @@ theorem getByte_writeBytesAsWords_pad (s : MachineState) (base : Word) (bs : Lis
           (by simp only [List.length_drop, List.length_cons]; omega)
           (by simp only [List.length_drop, List.length_cons]; omega)
 
-/-- The 4 bytes after a 2844-byte buffer written at 80 by `writeBytesAsWords` are 0. -/
-theorem getByte_writeBytesAsWords_bytes_pad2844 (s : MachineState) (v : Bytes 2844) (i : Nat) (hi : i < 4) :
-    (s.writeBytesAsWords 80#64 (bytes v)).getByte (80#64 + BitVec.ofNat 64 (2844 + i)) = 0#8 := by
-  have hlen : (bytes v).length = 2844 := by simp [bytes]
-  exact getByte_writeBytesAsWords_pad s 80#64 (bytes v) (by decide) (by rw [hlen]; decide) (2844 + i)
+/-- The 5 bytes after a 2843-byte buffer written at 80 by `writeBytesAsWords` are 0. -/
+theorem getByte_writeBytesAsWords_bytes_pad2843 (s : MachineState) (v : Bytes 2843) (i : Nat) (hi : i < 5) :
+    (s.writeBytesAsWords 80#64 (bytes v)).getByte (80#64 + BitVec.ofNat 64 (2843 + i)) = 0#8 := by
+  have hlen : (bytes v).length = 2843 := by simp [bytes]
+  exact getByte_writeBytesAsWords_pad s 80#64 (bytes v) (by decide) (by rw [hlen]; decide) (2843 + i)
     (by rw [hlen]; omega) (by rw [hlen]; omega)
 
 end ShrincsGolfCandidate.F5_2871.Machine.Base

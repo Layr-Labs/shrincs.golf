@@ -8,7 +8,7 @@ Composes `wotsLeafSign_spec`, `wotsEvalDigest_spec`, and `ht_tree_spec` across a
 layers `l = 0..3` on `SG_CODE_ht_sign` (`0x23f4#64`, 196 insns), exporting:
 - `htSignIdeal`: monadic oracle ideal returning `(totalBlocks, grindCalls, Option ((l : Fin 4) → HtLayerSig l))`
 - `evalWithAnswerFn_htSignIdeal`: exact semantic equivalence with the 4 `signHtLayerF` calls,
-  exact compression upper bound `≤ HT_DET_BLOCKS + w0 + w1 + w2 + w3` (`HT_DET_BLOCKS = 2,748,668`),
+  exact compression upper bound `≤ HT_DET_BLOCKS + w0 + w1 + w2 + w3` (`HT_DET_BLOCKS = 2,793,724`),
   and exact billed grind-call count matching `signCallsF`.
 - `htSignIdeal_bounded`: `AllQueriesBounded (htSignIdeal skSeed pos rBgs)`.
 - `htSign_spec`: `SimRun signImage` refinement with `c.blocks = res.1`, `res.2.1 ≤ c.calls`,
@@ -24,6 +24,9 @@ the decoder's cost depends on its result, so the grind charges every trial `60` 
 and `830`) and the winning trial the decoder's bound once (`denseEvalSteps l`, `denseEvalCycles l`), which restates
 `hsLayerMaxSteps` and `hsLayerMaxCycles`. The routine `ht_sign`, `HT_SIGN_MAX_STEPS`, `HT_SIGN_MAX_CYCLES`, the ideals
 and every functional statement are unchanged.
+Changed for the simplex counters and the retuned layers (`w = 37 / 43 / 54 / 69`): the per-layer search caps
+`htCtrCap l = (Kq + 1) * step l` are read from the `HT_PARAMS` rows as before (the cap lemmas below still close by
+`decide`), and `HT_DET_BLOCKS` is the new sum of `htLayerDetBlocks` (layers 0 and 2 change with `w`).
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
@@ -66,7 +69,7 @@ private theorem SimRun.bind_pure {image : Image} {s : MachineState} {α β : Typ
 
 /-! ### Section 1: Monadic Ideals & Exact Semantics / Compression / Call Bounds -/
 
-abbrev HT_DET_BLOCKS : Nat := 2748668
+abbrev HT_DET_BLOCKS : Nat := 2793724
 
 def htLayerDetBlocks (l : Fin 4) : Nat := wotsLeafBlocks l + htTreeBlocks l
 

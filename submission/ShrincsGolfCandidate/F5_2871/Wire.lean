@@ -1,18 +1,18 @@
 import ShrincsGolfCandidate.F5_2871.Spec
 
 /-!
-# F5_2871 Exact 2,844-Byte Canonical Wire Codec (`WireCodec` instance, `U=32 + M=35 + Pow2 Box4`, dense labels)
+# F5_2871 Exact 2,843-Byte Canonical Wire Codec (`WireCodec` instance, `U=32 + M=35 + Pow2 Box4`, dense labels)
 
 Derived from submission ecf9306b's file of the same name. Changed for the dense layer labels (as in 8e750bc8): the
 four carried slots `4, 14, 24, 33` omit their low `htP = 15` bits each (were `13, 13, 13, 11`) and still send the 96
 bits just above; their middle widths become `11` each (were `13, 13, 13, 15`), so the Merkle middle is `414` bits
 (was `424`), all middle bits `822` (was `832`), `800` of them in region 2 (was `808`) and `22` in the tail (was
-`24`); with the 97-bit salt the top field is `210` bits (was `244`), the tail starts at byte `2704` (was `2705`)
-and is `140` bytes (`1,120` bits, was `1,152`). The gate-carried
-slot 40 (`GC_BITS = 16`) is unchanged. `mkCarriedNodeM_parts` and `carryTarget_mkCarriedNodeM` use `htP_le_16`
-(was `htP_le_14`). Every public name and every statement shape is kept.
+`24`). The gate-carried slot 40 (`GC_BITS = 16`) is unchanged. Changed for the simplex counters: the four WOTS
+counters travel as one counter field below `CTR_LIMIT` (`ctrField`: the four remainders `ctr_l % step l` and the
+simplex rank of the buckets `ctr_l / step l`), so the tail is `139` bytes (`1,112` bits, was `140`). Every public
+name and every statement shape is kept.
 
-Bit-exact canonical 2,844-byte wire layout (`M = 35`, `100%` byte-aligned):
+Bit-exact canonical 2,843-byte wire layout (`M = 35`):
 - Region 0 (`chainLo`, bytes `0..2039`, `16,320` bits): `136 × 120b` low bits of `NodeC`
   (`bgs0[4], bgsHi[16], bgs5[1+4], bgsLo[20], bgsL[1+3], ht[0..3].wots[23+22+21+20], uPath0[1]`)
 - Region 1 (`merkleLo`, bytes `2040..2603`, `4,512` bits): `36 × 112b` uncarried `NodeM`
@@ -20,11 +20,11 @@ Bit-exact canonical 2,844-byte wire layout (`M = 35`, `100%` byte-aligned):
   and `1 × 96b` gate-carried `auth[3][7]` (slot 40, `v122 >>> 16`, low 16 bits ride in `H_MSG` gate)
 - Region 2 (`midLo`, bytes `2604..2703`, `800` bits): low `800` bits of `allMid` (`822` bits:
   `408`b `cMid = 136 × 3b` + `414`b `mMid = 36 × 10b + 4 × 11b + 10b`)
-- Region 3 (`tail1152`, bytes `2704..2843`, `1,120` bits):
-  `pack5Nat 177 digits + 35^177 * topBits.toNat`
-  where `topBits : BitVec 210 = ctr3 (22b) ++ ctr2 (23b) ++ ctr1 (23b) ++ ctr0 (23b) ++ salt (97b) ++ remMid (22b)`
-  (low first: `remMid` at `0`, `salt` at `22`, `ctr0` at `119`, `ctr1` at `142`, `ctr2` at `165`, `ctr3` at `188`);
-  a tail `≥ 35^177 * 2^210` (`TAIL_LIMIT`) decodes with `validTail = false`.
+- Region 3 (`tail1112`, bytes `2704..2842`, `1,112` bits):
+  `pack5Nat 177 digits + 35^177 * (ctrField + CTR_LIMIT * (salt ++ remMid).toNat)`;
+  a tail `≥ 35^177 * 2^119 * CTR_LIMIT` (`TAIL_LIMIT`) decodes with `validTail = false`. The decoder reads the top
+  field `tail / 35^177` digit by digit (`step 0 .. step 3`, `simplexCard`, then `2^119`), so its counters always lie
+  in the simplex.
 
 Merkle middle offsets (`mMid`, 414 bits): uncarried `0..39`, slot 4 at `40` (11b), `51..140`, slot 14 at `141`
 (11b), `152..241`, slot 24 at `242` (11b), `253..332`, slot 33 at `333` (11b), `344..403`, slot 40 at `404` (10b).
@@ -457,7 +457,7 @@ def sigQuint (s : Sig) (k : Fin N_QUINTS) : Fin 35 :=
     (sigMerkleNode s ⟨k.val - N_CHAIN, by have := k.isLt; unfold N_QUINTS N_CHAIN N_MERKLE at *; omega⟩).2.2
 
 def sigFromNodes (getC : Fin N_CHAIN → NodeC) (getM : Fin N_MERKLE → NodeM)
-    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 22)
+    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 23)
     (valid : Bool) : Sig :=
   { salt := salt
     uPath0 := getC ⟨135, by decide⟩
@@ -484,7 +484,7 @@ def sigFromNodes (getC : Fin N_CHAIN → NodeC) (getM : Fin N_MERKLE → NodeM)
     validTail := valid }
 
 theorem sigChainNode_sigFromNodes (getC : Fin N_CHAIN → NodeC) (getM : Fin N_MERKLE → NodeM)
-    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 22) (v : Bool)
+    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 23) (v : Bool)
     (i : Fin N_CHAIN) :
     sigChainNode (sigFromNodes getC getM salt c0 c1 c2 c3 v) i = getC i := by
   unfold sigChainNode sigFromNodes; dsimp only
@@ -524,7 +524,7 @@ theorem sigChainNode_sigFromNodes (getC : Fin N_CHAIN → NodeC) (getM : Fin N_M
                         exact congrArg getC (Fin.ext (by have := i.isLt; unfold N_CHAIN at this; dsimp; omega))
 
 theorem sigMerkleNode_sigFromNodes (getC : Fin N_CHAIN → NodeC) (getM : Fin N_MERKLE → NodeM)
-    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 22) (v : Bool)
+    (salt : Salt) (c0 : BitVec 23) (c1 : BitVec 23) (c2 : BitVec 23) (c3 : BitVec 23) (v : Bool)
     (j : Fin N_MERKLE) :
     sigMerkleNode (sigFromNodes getC getM salt c0 c1 c2 c3 v) j = getM j := by
   unfold sigMerkleNode sigFromNodes; dsimp only
@@ -652,7 +652,203 @@ theorem sigFromNodes_self (s : Sig) :
               show ¬ (33 + i.val < 24) by omega, show ¬ (33 + i.val < 33) by omega, ↓reduceDIte,
               Nat.add_sub_cancel_left, Fin.eta, h3]
 
-/-! ### Exact 2,844-Byte Wire Encoder & Decoder (10 Fixed-Width Merkle Regions) -/
+/-! ### Counter Field: Simplex Rank of the Buckets and Mixed-Radix Remainders
+
+The four counters travel as one number below `CTR_LIMIT = step 0 * step 1 * step 2 * step 3 * simplexCard`:
+`ctrField = rem0 + U0 * (rem1 + U1 * (rem2 + U2 * (rem3 + U3 * rank)))`, where `rem_l = ctr_l % step l` and `rank`
+is `Simplex.rankTotal` of the buckets `ctr_l / step l` (their simplex rank when `∑ ≤ Kq`, else `0`). The top field is
+`ctrField + CTR_LIMIT * up`, with `up = (salt ++ remMid).toNat < 2^119`. The decoder peels the digits in the same
+order (`topRem`, `topRank`, `topUp`), so every top field decodes to counters inside the simplex. -/
+
+open ShrincsGolfCandidate.F5_2871.Simplex
+
+theorem step_0 : step 0 = 65056 := rfl
+theorem step_1 : step 1 = 86838 := rfl
+theorem step_2 : step 2 = 69178 := rfl
+theorem step_3 : step 3 = 65757 := rfl
+
+/-- Coordinate `l` of a simplex point. -/
+def bucketAt (q : Simplex4) : Fin 4 → Nat
+  | ⟨0, _⟩ => q.q0
+  | ⟨1, _⟩ => q.q1
+  | ⟨2, _⟩ => q.q2
+  | ⟨3, _⟩ => q.q3
+
+theorem bucketAt_sum (q : Simplex4) :
+    bucketAt q ⟨0, by decide⟩ + bucketAt q ⟨1, by decide⟩ + bucketAt q ⟨2, by decide⟩ +
+      bucketAt q ⟨3, by decide⟩ ≤ Kq := q.bound
+
+theorem bucketAt_le (q : Simplex4) (l : Fin 4) : bucketAt q l ≤ Kq := by
+  have h := q.bound
+  fin_cases l <;> simp only [bucketAt] <;> omega
+
+/-- Counter field `rem0 + U0 * (rem1 + U1 * (rem2 + U2 * (rem3 + U3 * rank)))`, `rank = rankTotal` of the buckets. -/
+def ctrField (c0 c1 c2 c3 : Nat) : Nat :=
+  c0 % step 0 + step 0 * (c1 % step 1 + step 1 * (c2 % step 2 + step 2 *
+    (c3 % step 3 + step 3 * rankTotal (c0 / step 0) (c1 / step 1) (c2 / step 2) (c3 / step 3))))
+
+/-- Remainder `l` of a top field (successive division by `step 0 .. step 3`). -/
+def topRem (top : Nat) : Fin 4 → Nat
+  | ⟨0, _⟩ => top % step 0
+  | ⟨1, _⟩ => top / step 0 % step 1
+  | ⟨2, _⟩ => top / step 0 / step 1 % step 2
+  | ⟨3, _⟩ => top / step 0 / step 1 / step 2 % step 3
+
+/-- Rank digit of a top field (modulo `simplexCard`). -/
+def topRank (top : Nat) : Fin simplexCard :=
+  ⟨top / step 0 / step 1 / step 2 / step 3 % simplexCard, Nat.mod_lt _ (by decide)⟩
+
+/-- Decoded counter `l` of a top field: `bucket_l * step l + rem_l`. -/
+def topCtr (top : Nat) (l : Fin 4) : Nat :=
+  bucketAt (unrankSimplex4 (topRank top)) l * step l + topRem top l
+
+/-- `salt ++ remMid` part of a top field. -/
+def topUp (top : Nat) : Nat := top / step 0 / step 1 / step 2 / step 3 / simplexCard
+
+theorem topRem_lt (top : Nat) (l : Fin 4) : topRem top l < step l := by
+  fin_cases l <;> exact Nat.mod_lt _ (step_pos _)
+
+theorem topCtr_div (top : Nat) (l : Fin 4) :
+    topCtr top l / step l = bucketAt (unrankSimplex4 (topRank top)) l := by
+  unfold topCtr
+  rw [Nat.add_comm, Nat.add_mul_div_right _ _ (step_pos l), Nat.div_eq_of_lt (topRem_lt top l), Nat.zero_add]
+
+theorem topCtr_mod (top : Nat) (l : Fin 4) : topCtr top l % step l = topRem top l := by
+  unfold topCtr
+  rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (topRem_lt top l)]
+
+theorem topCtr_lt (top : Nat) (l : Fin 4) : topCtr top l < 2 ^ 23 := by
+  have hb := bucketAt_le (unrankSimplex4 (topRank top)) l
+  have hr := topRem_lt top l
+  unfold topCtr
+  have hle : bucketAt (unrankSimplex4 (topRank top)) l * step l ≤ Kq * step l := Nat.mul_le_mul_right _ hb
+  have hst : step l ≤ 86838 := by fin_cases l <;> decide
+  have hk : Kq * step l ≤ 72 * 86838 := Nat.mul_le_mul (le_refl _) hst
+  have : (72 : Nat) * 86838 + 86838 ≤ 2 ^ 23 := by decide
+  omega
+
+theorem topCtr_sum (top : Nat) :
+    topCtr top ⟨0, by decide⟩ / step 0 + topCtr top ⟨1, by decide⟩ / step 1 +
+      topCtr top ⟨2, by decide⟩ / step 2 + topCtr top ⟨3, by decide⟩ / step 3 ≤ Kq := by
+  have h0 := topCtr_div top ⟨0, by decide⟩
+  have h1 := topCtr_div top ⟨1, by decide⟩
+  have h2 := topCtr_div top ⟨2, by decide⟩
+  have h3 := topCtr_div top ⟨3, by decide⟩
+  have hs := bucketAt_sum (unrankSimplex4 (topRank top))
+  change topCtr top ⟨0, by decide⟩ / step ⟨0, by decide⟩ + topCtr top ⟨1, by decide⟩ / step ⟨1, by decide⟩ +
+    topCtr top ⟨2, by decide⟩ / step ⟨2, by decide⟩ + topCtr top ⟨3, by decide⟩ / step ⟨3, by decide⟩ ≤ Kq
+  rw [h0, h1, h2, h3]; exact hs
+
+private theorem rankTotal_topCtr (top : Nat) :
+    rankTotal (topCtr top ⟨0, by decide⟩ / step 0) (topCtr top ⟨1, by decide⟩ / step 1)
+      (topCtr top ⟨2, by decide⟩ / step 2) (topCtr top ⟨3, by decide⟩ / step 3) = (topRank top).val := by
+  rw [rankTotal_of_le (topCtr_sum top)]
+  have h0 := topCtr_div top ⟨0, by decide⟩
+  have h1 := topCtr_div top ⟨1, by decide⟩
+  have h2 := topCtr_div top ⟨2, by decide⟩
+  have h3 := topCtr_div top ⟨3, by decide⟩
+  have hq : (⟨topCtr top ⟨0, by decide⟩ / step 0, topCtr top ⟨1, by decide⟩ / step 1,
+      topCtr top ⟨2, by decide⟩ / step 2, topCtr top ⟨3, by decide⟩ / step 3, topCtr_sum top⟩ : Simplex4) =
+      unrankSimplex4 (topRank top) := by
+    generalize hu : unrankSimplex4 (topRank top) = q at h0 h1 h2 h3
+    cases q with
+    | mk a b c d hb =>
+      simp only [bucketAt] at h0 h1 h2 h3
+      simp only [Simplex4.mk.injEq]
+      exact ⟨h0, h1, h2, h3⟩
+  rw [hq, rank_unrankSimplex4]
+
+/-- Re-encoding the decoded counters gives back the top field. -/
+theorem ctrField_topCtr (top : Nat) :
+    ctrField (topCtr top ⟨0, by decide⟩) (topCtr top ⟨1, by decide⟩) (topCtr top ⟨2, by decide⟩)
+      (topCtr top ⟨3, by decide⟩) + CTR_LIMIT * topUp top = top := by
+  unfold ctrField
+  rw [rankTotal_topCtr]
+  have m0 := topCtr_mod top ⟨0, by decide⟩
+  have m1 := topCtr_mod top ⟨1, by decide⟩
+  have m2 := topCtr_mod top ⟨2, by decide⟩
+  have m3 := topCtr_mod top ⟨3, by decide⟩
+  change topCtr top ⟨0, by decide⟩ % step ⟨0, by decide⟩ + step ⟨0, by decide⟩ *
+      (topCtr top ⟨1, by decide⟩ % step ⟨1, by decide⟩ + step ⟨1, by decide⟩ *
+      (topCtr top ⟨2, by decide⟩ % step ⟨2, by decide⟩ + step ⟨2, by decide⟩ *
+      (topCtr top ⟨3, by decide⟩ % step ⟨3, by decide⟩ + step ⟨3, by decide⟩ * (topRank top).val))) +
+      CTR_LIMIT * topUp top = top
+  rw [m0, m1, m2, m3]
+  show top % 65056 + 65056 * (top / 65056 % 86838 + 86838 * (top / 65056 / 86838 % 69178 + 69178 *
+      (top / 65056 / 86838 / 69178 % 65757 + 65757 * (top / 65056 / 86838 / 69178 / 65757 % 1282975)))) +
+      32970486588544674571996800 * (top / 65056 / 86838 / 69178 / 65757 / 1282975) = top
+  omega
+
+theorem ctrField_lt (c0 c1 c2 c3 : Nat) : ctrField c0 c1 c2 c3 < CTR_LIMIT := by
+  unfold ctrField
+  have hr := rankTotal_lt (c0 / step 0) (c1 / step 1) (c2 / step 2) (c3 / step 3)
+  generalize rankTotal (c0 / step 0) (c1 / step 1) (c2 / step 2) (c3 / step 3) = r at hr ⊢
+  change r < 1282975 at hr
+  show c0 % 65056 + 65056 * (c1 % 86838 + 86838 * (c2 % 69178 + 69178 * (c3 % 65757 + 65757 * r))) <
+    32970486588544674571996800
+  omega
+
+/-- Decoding an encoded counter field (inside the simplex) gives back the counters and the upper part. -/
+theorem topCtr_ctrField (c0 c1 c2 c3 x : Nat)
+    (hb : c0 / step 0 + c1 / step 1 + c2 / step 2 + c3 / step 3 ≤ Kq) :
+    topCtr (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨0, by decide⟩ = c0 ∧
+    topCtr (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨1, by decide⟩ = c1 ∧
+    topCtr (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨2, by decide⟩ = c2 ∧
+    topCtr (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨3, by decide⟩ = c3 ∧
+    topUp (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) = x := by
+  have hR : rankTotal (c0 / step 0) (c1 / step 1) (c2 / step 2) (c3 / step 3) =
+      (rankSimplex4 ⟨c0 / step 0, c1 / step 1, c2 / step 2, c3 / step 3, hb⟩).val := rankTotal_of_le hb
+  obtain ⟨r, hr, hRr⟩ : ∃ r, r < 1282975 ∧
+      (rankSimplex4 ⟨c0 / step 0, c1 / step 1, c2 / step 2, c3 / step 3, hb⟩).val = r :=
+    ⟨_, (rankSimplex4 ⟨c0 / step 0, c1 / step 1, c2 / step 2, c3 / step 3, hb⟩).isLt, rfl⟩
+  have hF : ctrField c0 c1 c2 c3 = c0 % 65056 + 65056 * (c1 % 86838 + 86838 * (c2 % 69178 + 69178 *
+      (c3 % 65757 + 65757 * r))) := by
+    unfold ctrField; rw [hR, hRr]; rfl
+  have hrank : topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) =
+      rankSimplex4 ⟨c0 / step 0, c1 / step 1, c2 / step 2, c3 / step 3, hb⟩ := by
+    apply Fin.ext
+    show (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) / 65056 / 86838 / 69178 / 65757 % 1282975 = _
+    rw [hRr, hF]; omega
+  have hq : unrankSimplex4 (topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x)) =
+      ⟨c0 / step 0, c1 / step 1, c2 / step 2, c3 / step 3, hb⟩ := by
+    rw [hrank, unrank_rankSimplex4]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show bucketAt (unrankSimplex4 (topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x))) ⟨0, by decide⟩ *
+        step ⟨0, by decide⟩ + topRem (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨0, by decide⟩ = c0
+    rw [hq]
+    show c0 / 65056 * 65056 + (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) % 65056 = c0
+    rw [hF]; omega
+  · show bucketAt (unrankSimplex4 (topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x))) ⟨1, by decide⟩ *
+        step ⟨1, by decide⟩ + topRem (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨1, by decide⟩ = c1
+    rw [hq]
+    show c1 / 86838 * 86838 + (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) / 65056 % 86838 = c1
+    rw [hF]; omega
+  · show bucketAt (unrankSimplex4 (topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x))) ⟨2, by decide⟩ *
+        step ⟨2, by decide⟩ + topRem (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨2, by decide⟩ = c2
+    rw [hq]
+    show c2 / 69178 * 69178 + (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) / 65056 / 86838 % 69178 = c2
+    rw [hF]; omega
+  · show bucketAt (unrankSimplex4 (topRank (ctrField c0 c1 c2 c3 + CTR_LIMIT * x))) ⟨3, by decide⟩ *
+        step ⟨3, by decide⟩ + topRem (ctrField c0 c1 c2 c3 + CTR_LIMIT * x) ⟨3, by decide⟩ = c3
+    rw [hq]
+    show c3 / 65757 * 65757 +
+      (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) / 65056 / 86838 / 69178 % 65757 = c3
+    rw [hF]; omega
+  · show (ctrField c0 c1 c2 c3 + 32970486588544674571996800 * x) / 65056 / 86838 / 69178 / 65757 / 1282975 = x
+    rw [hF]; omega
+
+/-- The counter field is injective on counters inside the simplex. -/
+theorem ctrField_inj {c0 c1 c2 c3 d0 d1 d2 d3 : Nat}
+    (hc : c0 / step 0 + c1 / step 1 + c2 / step 2 + c3 / step 3 ≤ Kq)
+    (hd : d0 / step 0 + d1 / step 1 + d2 / step 2 + d3 / step 3 ≤ Kq)
+    (h : ctrField c0 c1 c2 c3 = ctrField d0 d1 d2 d3) :
+    c0 = d0 ∧ c1 = d1 ∧ c2 = d2 ∧ c3 = d3 := by
+  obtain ⟨hc0, hc1, hc2, hc3, -⟩ := topCtr_ctrField c0 c1 c2 c3 0 hc
+  obtain ⟨hd0, hd1, hd2, hd3, -⟩ := topCtr_ctrField d0 d1 d2 d3 0 hd
+  rw [h] at hc0 hc1 hc2 hc3
+  exact ⟨hc0.symm.trans hd0, hc1.symm.trans hd1, hc2.symm.trans hd2, hc3.symm.trans hd3⟩
+
+/-! ### Exact 2,843-Byte Wire Encoder & Decoder (10 Fixed-Width Merkle Regions) -/
 
 def encodeMerkleLo (getM : Fin N_MERKLE → NodeM) : BitVec 4512 :=
   let mU  : BitVec 448  := packChunks 112 4 (fun k => merkleLo112 (getM ⟨k.val, by unfold N_MERKLE; omega⟩))
@@ -715,27 +911,21 @@ def encodeSig (s : Sig) : Bytes SIG_BYTES :=
     encodeMerkleMid (sigMerkleNode s) ++ packChunks 3 N_CHAIN (fun i => chainMid3 (sigChainNode s i))
   let midLo : BitVec 800 := allMid.extractLsb' 0 800
   let remMid : BitVec 22 := allMid.extractLsb' 800 22
-  let c0 : BitVec 23 := (s.ht ⟨0, by decide⟩).ctr
-  let c1 : BitVec 23 := (s.ht ⟨1, by decide⟩).ctr
-  let c2 : BitVec 23 := (s.ht ⟨2, by decide⟩).ctr
-  let c3 : BitVec 22 := (s.ht ⟨3, by decide⟩).ctr
-  let topBits : BitVec TOP_BITS := ((((c3 ++ c2) ++ c1) ++ c0) ++ s.salt) ++ remMid
-  let tail1152 : BitVec 1120 := BitVec.ofNat 1120 (pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * topBits.toNat)
-  ((tail1152 ++ midLo) ++ merkleLo) ++ chainLo
+  let topNat : Nat :=
+    ctrField (s.ht ⟨0, by decide⟩).ctr.toNat (s.ht ⟨1, by decide⟩).ctr.toNat (s.ht ⟨2, by decide⟩).ctr.toNat
+      (s.ht ⟨3, by decide⟩).ctr.toNat + CTR_LIMIT * (s.salt ++ remMid).toNat
+  let tail1112 : BitVec 1112 := BitVec.ofNat 1112 (pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * topNat)
+  ((tail1112 ++ midLo) ++ merkleLo) ++ chainLo
 
 private def decodeSigParts (chainLo : BitVec 16320) (merkleLo : BitVec 4512)
-    (midLo : BitVec 800) (tail1152 : BitVec 1120) : Sig :=
-  let tailNat : Nat := tail1152.toNat
+    (midLo : BitVec 800) (tail1112 : BitVec 1112) : Sig :=
+  let tailNat : Nat := tail1112.toNat
   let valid : Bool := decide (tailNat < TAIL_LIMIT)
   let qNat : Nat := tailNat % 35 ^ N_QUINTS
   let topNat : Nat := tailNat / 35 ^ N_QUINTS
-  let topBits : BitVec TOP_BITS := BitVec.ofNat TOP_BITS topNat
-  let remMid : BitVec 22 := topBits.extractLsb' 0 22
-  let salt : Salt := topBits.extractLsb' 22 97
-  let ctr0 : BitVec 23 := topBits.extractLsb' 119 23
-  let ctr1 : BitVec 23 := topBits.extractLsb' 142 23
-  let ctr2 : BitVec 23 := topBits.extractLsb' 165 23
-  let ctr3 : BitVec 22 := topBits.extractLsb' 188 22
+  let upBits : BitVec 119 := BitVec.ofNat 119 (topUp topNat)
+  let remMid : BitVec 22 := upBits.extractLsb' 0 22
+  let salt : Salt := upBits.extractLsb' 22 97
   let allMid : BitVec 822 := remMid ++ midLo
   let cMid : BitVec 408 := allMid.extractLsb' 0 408
   let mMid : BitVec 414 := allMid.extractLsb' 408 414
@@ -745,11 +935,13 @@ private def decodeSigParts (chainLo : BitVec 16320) (merkleLo : BitVec 4512)
             ⟨(qNat / 35 ^ i.val) % 35, Nat.mod_lt _ (by decide)⟩
   let getM : Fin N_MERKLE → NodeM :=
     decodeMerkleNode merkleLo mMid (fun j => ⟨(qNat / 35 ^ (N_CHAIN + j.val)) % 35, Nat.mod_lt _ (by decide)⟩)
-  sigFromNodes getC getM salt ctr0 ctr1 ctr2 ctr3 valid
+  sigFromNodes getC getM salt
+    (BitVec.ofNat 23 (topCtr topNat ⟨0, by decide⟩)) (BitVec.ofNat 23 (topCtr topNat ⟨1, by decide⟩))
+    (BitVec.ofNat 23 (topCtr topNat ⟨2, by decide⟩)) (BitVec.ofNat 23 (topCtr topNat ⟨3, by decide⟩)) valid
 
 def decodeSig (raw : Bytes SIG_BYTES) : Sig :=
   decodeSigParts (raw.extractLsb' 0 16320) (raw.extractLsb' 16320 4512)
-    (raw.extractLsb' 20832 800) (raw.extractLsb' 21632 1120)
+    (raw.extractLsb' 20832 800) (raw.extractLsb' 21632 1112)
 
 /-! ### Helper Slice Lemmas for Clean Round-Trip Proofs -/
 
@@ -1127,32 +1319,41 @@ theorem decode_gc (raw : Bytes SIG_BYTES) : GcCleared (decodeSig raw) := by
   exact gcTarget_mkCarriedNodeM _ _ _
 
 theorem decode_ctr (raw : Bytes SIG_BYTES) : CtrInBounds (decodeSig raw) := by
-  intro l
-  unfold decodeSig decodeSigParts sigFromNodes
-  fin_cases l <;> exact BitVec.isLt _
+  have key : ∀ top : Nat,
+      (BitVec.ofNat 23 (topCtr top ⟨0, by decide⟩)).toNat / step 0 +
+        (BitVec.ofNat 23 (topCtr top ⟨1, by decide⟩)).toNat / step 1 +
+        (BitVec.ofNat 23 (topCtr top ⟨2, by decide⟩)).toNat / step 2 +
+        (BitVec.ofNat 23 (topCtr top ⟨3, by decide⟩)).toNat / step 3 ≤ Kq := by
+    intro top
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (topCtr_lt top _), BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (topCtr_lt top _), BitVec.toNat_ofNat, Nat.mod_eq_of_lt (topCtr_lt top _),
+      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (topCtr_lt top _)]
+    exact topCtr_sum top
+  exact key ((raw.extractLsb' 21632 1112).toNat / 35 ^ N_QUINTS)
 
 private theorem decodeSigParts_of (chainLo : BitVec 16320) (merkleLo : BitVec 4512)
-    (midLo : BitVec 800) (tail1152 : BitVec 1120)
-    (qNat : Nat) (topBits : BitVec TOP_BITS) (allMid : BitVec 822)
-    (hlt : tail1152.toNat < TAIL_LIMIT)
-    (hq : tail1152.toNat % 35 ^ N_QUINTS = qNat)
-    (htop : BitVec.ofNat TOP_BITS (tail1152.toNat / 35 ^ N_QUINTS) = topBits)
-    (hall : topBits.extractLsb' 0 22 ++ midLo = allMid) :
-    decodeSigParts chainLo merkleLo midLo tail1152 =
+    (midLo : BitVec 800) (tail1112 : BitVec 1112)
+    (qNat topNat : Nat) (allMid : BitVec 822)
+    (hlt : tail1112.toNat < TAIL_LIMIT)
+    (hq : tail1112.toNat % 35 ^ N_QUINTS = qNat)
+    (htop : tail1112.toNat / 35 ^ N_QUINTS = topNat)
+    (hall : (BitVec.ofNat 119 (topUp topNat)).extractLsb' 0 22 ++ midLo = allMid) :
+    decodeSigParts chainLo merkleLo midLo tail1112 =
       sigFromNodes
         (fun i => mkNodeC (chainLo.extractLsb' (120 * i.val) 120)
             ((allMid.extractLsb' 0 408).extractLsb' (3 * i.val) 3)
             ⟨(qNat / 35 ^ i.val) % 35, Nat.mod_lt _ (by decide)⟩)
         (decodeMerkleNode merkleLo (allMid.extractLsb' 408 414)
             (fun j => ⟨(qNat / 35 ^ (N_CHAIN + j.val)) % 35, Nat.mod_lt _ (by decide)⟩))
-        (topBits.extractLsb' 22 97)
-        (topBits.extractLsb' 119 23) (topBits.extractLsb' 142 23)
-        (topBits.extractLsb' 165 23) (topBits.extractLsb' 188 22) true := by
+        ((BitVec.ofNat 119 (topUp topNat)).extractLsb' 22 97)
+        (BitVec.ofNat 23 (topCtr topNat ⟨0, by decide⟩)) (BitVec.ofNat 23 (topCtr topNat ⟨1, by decide⟩))
+        (BitVec.ofNat 23 (topCtr topNat ⟨2, by decide⟩)) (BitVec.ofNat 23 (topCtr topNat ⟨3, by decide⟩))
+        true := by
   unfold decodeSigParts; dsimp only
   simp only [decide_eq_true hlt, hq, htop, hall]
 
 theorem decode_encode (s : Sig) (hv : s.validTail = true) (hcl : CarryCleared s)
-    (_hctr : CtrInBounds s) (hgc : GcCleared s) :
+    (hctr : CtrInBounds s) (hgc : GcCleared s) :
     decodeSig (encodeSig s) = s := by
   let chainLo : BitVec 16320 := packChunks 120 N_CHAIN (fun i => chainLo120 (sigChainNode s i))
   let merkleLo : BitVec 4512 := encodeMerkleLo (sigMerkleNode s)
@@ -1161,47 +1362,61 @@ theorem decode_encode (s : Sig) (hv : s.validTail = true) (hcl : CarryCleared s)
   let allMid : BitVec 822 := mMid ++ cMid
   let midLo : BitVec 800 := allMid.extractLsb' 0 800
   let remMid : BitVec 22 := allMid.extractLsb' 800 22
-  let c0 : BitVec 23 := (s.ht ⟨0, by decide⟩).ctr
-  let c1 : BitVec 23 := (s.ht ⟨1, by decide⟩).ctr
-  let c2 : BitVec 23 := (s.ht ⟨2, by decide⟩).ctr
-  let c3 : BitVec 22 := (s.ht ⟨3, by decide⟩).ctr
-  let topBits : BitVec TOP_BITS := ((((c3 ++ c2) ++ c1) ++ c0) ++ s.salt) ++ remMid
-  let tailNat := pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * topBits.toNat
+  let c0 : Nat := (s.ht ⟨0, by decide⟩).ctr.toNat
+  let c1 : Nat := (s.ht ⟨1, by decide⟩).ctr.toNat
+  let c2 : Nat := (s.ht ⟨2, by decide⟩).ctr.toNat
+  let c3 : Nat := (s.ht ⟨3, by decide⟩).ctr.toNat
+  let up : Nat := (s.salt ++ remMid).toNat
+  let topNat : Nat := ctrField c0 c1 c2 c3 + CTR_LIMIT * up
+  let tailNat := pack5Nat N_QUINTS (sigQuint s) + 35 ^ N_QUINTS * topNat
   have hqlt : pack5Nat N_QUINTS (sigQuint s) < 35 ^ N_QUINTS := pack5Nat_lt _ _
+  have hup : up < 2 ^ 119 := (s.salt ++ remMid).isLt
+  have htop_lt : topNat < TOP_LIMIT := by
+    have hf := ctrField_lt c0 c1 c2 c3
+    have h1 : CTR_LIMIT * (up + 1) ≤ CTR_LIMIT * 2 ^ 119 := Nat.mul_le_mul_left _ hup
+    rw [Nat.mul_add, Nat.mul_one] at h1
+    show ctrField c0 c1 c2 c3 + CTR_LIMIT * up < 2 ^ 119 * CTR_LIMIT
+    rw [Nat.mul_comm (2 ^ 119)]
+    omega
   have htail_lt : tailNat < TAIL_LIMIT := by
-    have ht : topBits.toNat + 1 ≤ 2 ^ TOP_BITS := topBits.isLt
-    have hmul : 35 ^ N_QUINTS * (topBits.toNat + 1) ≤ TAIL_LIMIT := Nat.mul_le_mul_left _ ht
-    rw [Nat.mul_add, mul_one] at hmul; dsimp only [tailNat]; omega
-  have htail1152 : tailNat < 2 ^ 1120 := lt_trans htail_lt tail_limit_lt
-  have hraw : encodeSig s = ((BitVec.ofNat 1120 tailNat ++ midLo) ++ merkleLo) ++ chainLo := rfl
+    have hmul : 35 ^ N_QUINTS * (topNat + 1) ≤ 35 ^ N_QUINTS * TOP_LIMIT := Nat.mul_le_mul_left _ htop_lt
+    rw [Nat.mul_add, Nat.mul_one] at hmul
+    show tailNat < 35 ^ N_QUINTS * TOP_LIMIT
+    dsimp only [tailNat]; omega
+  have htail1112 : tailNat < 2 ^ 1112 := lt_trans htail_lt tail_limit_lt
+  have hraw : encodeSig s = ((BitVec.ofNat 1112 tailNat ++ midLo) ++ merkleLo) ++ chainLo := rfl
   have hex_chain : (encodeSig s).extractLsb' 0 16320 = chainLo := by rw [hraw]; exact extract_append_lo _ _
   have hex_merkle : (encodeSig s).extractLsb' 16320 4512 = merkleLo := by
     rw [hraw, extract_append_shift _ _ (by decide), extract_append_lo]
   have hex_mid : (encodeSig s).extractLsb' 20832 800 = midLo := by
     rw [hraw, extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_lo]
-  have hex_tail : (encodeSig s).extractLsb' 21632 1120 = BitVec.ofNat 1120 tailNat := by
+  have hex_tail : (encodeSig s).extractLsb' 21632 1112 = BitVec.ofNat 1112 tailNat := by
     rw [hraw, extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_hi]
-  have htn : (BitVec.ofNat 1120 tailNat).toNat = tailNat := by
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt htail1152]
+  have htn : (BitVec.ofNat 1112 tailNat).toNat = tailNat := by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt htail1112]
   have hqmod : tailNat % 35 ^ N_QUINTS = pack5Nat N_QUINTS (sigQuint s) := by
     dsimp only [tailNat]; rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hqlt]
-  have htopdiv : tailNat / 35 ^ N_QUINTS = topBits.toNat := by
+  have htopdiv : tailNat / 35 ^ N_QUINTS = topNat := by
     dsimp only [tailNat]; rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hqlt, Nat.zero_add]
-  have htop_bv : BitVec.ofNat TOP_BITS topBits.toNat = topBits := BitVec.eq_of_toNat_eq (by simp)
-  have hrem : topBits.extractLsb' 0 22 = remMid := extract_append_lo _ _
-  have hsalt : topBits.extractLsb' 22 97 = s.salt := by
-    dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc0 : topBits.extractLsb' 119 23 = c0 := by
-    dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc1 : topBits.extractLsb' 142 23 = c1 := by
-    dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
-      extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc2 : topBits.extractLsb' 165 23 = c2 := by
-    dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
-      extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_lo]
-  have hc3 : topBits.extractLsb' 188 22 = c3 := by
-    dsimp only [topBits]; rw [extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide),
-      extract_append_shift _ _ (by decide), extract_append_shift _ _ (by decide), extract_append_hi]
+  obtain ⟨hd0, hd1, hd2, hd3, hdup⟩ := topCtr_ctrField c0 c1 c2 c3 up hctr
+  have hupBits : BitVec.ofNat 119 (topUp topNat) = s.salt ++ remMid := by
+    rw [hdup]; exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hup])
+  have hrem : (BitVec.ofNat 119 (topUp topNat)).extractLsb' 0 22 = remMid := by
+    rw [hupBits]; exact extract_append_lo _ _
+  have hsalt : (BitVec.ofNat 119 (topUp topNat)).extractLsb' 22 97 = s.salt := by
+    rw [hupBits]; exact extract_append_hi _ _
+  have hc0 : BitVec.ofNat 23 (topCtr topNat ⟨0, by decide⟩) = (s.ht ⟨0, by decide⟩).ctr := by
+    have hlt : (s.ht ⟨0, by decide⟩).ctr.toNat < 2 ^ 23 := (s.ht ⟨0, by decide⟩).ctr.isLt
+    rw [hd0]; exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]; exact rfl)
+  have hc1 : BitVec.ofNat 23 (topCtr topNat ⟨1, by decide⟩) = (s.ht ⟨1, by decide⟩).ctr := by
+    have hlt : (s.ht ⟨1, by decide⟩).ctr.toNat < 2 ^ 23 := (s.ht ⟨1, by decide⟩).ctr.isLt
+    rw [hd1]; exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]; exact rfl)
+  have hc2 : BitVec.ofNat 23 (topCtr topNat ⟨2, by decide⟩) = (s.ht ⟨2, by decide⟩).ctr := by
+    have hlt : (s.ht ⟨2, by decide⟩).ctr.toNat < 2 ^ 23 := (s.ht ⟨2, by decide⟩).ctr.isLt
+    rw [hd2]; exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]; exact rfl)
+  have hc3 : BitVec.ofNat 23 (topCtr topNat ⟨3, by decide⟩) = (s.ht ⟨3, by decide⟩).ctr := by
+    have hlt : (s.ht ⟨3, by decide⟩).ctr.toNat < 2 ^ 23 := (s.ht ⟨3, by decide⟩).ctr.isLt
+    rw [hd3]; exact BitVec.eq_of_toNat_eq (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]; exact rfl)
   have hallMid : remMid ++ midLo = allMid := append_extract_split 800 22 allMid
   have hcMid_eq : allMid.extractLsb' 0 408 = cMid := extract_append_lo _ _
   have hmMid_eq : allMid.extractLsb' 408 414 = mMid := extract_append_hi _ _
@@ -1242,35 +1457,43 @@ theorem decode_encode (s : Sig) (hv : s.validTail = true) (hcl : CarryCleared s)
       (hcl ⟨2, by decide⟩) (hcl ⟨3, by decide⟩) hc4 j
   unfold decodeSig
   rw [hex_chain, hex_merkle, hex_mid, hex_tail]
-  rw [decodeSigParts_of chainLo merkleLo midLo (BitVec.ofNat 1120 tailNat)
-        (pack5Nat N_QUINTS (sigQuint s)) topBits allMid
+  rw [decodeSigParts_of chainLo merkleLo midLo (BitVec.ofNat 1112 tailNat)
+        (pack5Nat N_QUINTS (sigQuint s)) topNat allMid
         (by rw [htn]; exact htail_lt)
         (by rw [htn]; exact hqmod)
-        (by rw [htn, htopdiv]; exact htop_bv)
+        (by rw [htn]; exact htopdiv)
         (by rw [hrem]; exact hallMid)]
-  rw [hcMid_eq, hmMid_eq, hsalt, hc0, hc1, hc2, hc3, hgetC, hgetM, ← hv]
-  exact sigFromNodes_self s
+  rw [hcMid_eq, hmMid_eq, hsalt, hc0, hc1, hc2, hc3, hgetC, hgetM]
+  exact (congrArg (sigFromNodes (sigChainNode s) (sigMerkleNode s) s.salt (s.ht ⟨0, by decide⟩).ctr
+    (s.ht ⟨1, by decide⟩).ctr (s.ht ⟨2, by decide⟩).ctr (s.ht ⟨3, by decide⟩).ctr) hv.symm).trans
+    (sigFromNodes_self s)
 
 theorem encode_decode (raw : Bytes SIG_BYTES) (hv : (decodeSig raw).validTail = true) :
     encodeSig (decodeSig raw) = raw := by
   let chainLo : BitVec 16320 := raw.extractLsb' 0 16320
   let merkleLo : BitVec 4512 := raw.extractLsb' 16320 4512
   let midLo : BitVec 800 := raw.extractLsb' 20832 800
-  let tail1152 : BitVec 1120 := raw.extractLsb' 21632 1120
-  let tailNat : Nat := tail1152.toNat
+  let tail1112 : BitVec 1112 := raw.extractLsb' 21632 1112
+  let tailNat : Nat := tail1112.toNat
   have hlt : tailNat < TAIL_LIMIT := by
     unfold decodeSig decodeSigParts sigFromNodes at hv; dsimp only at hv
     exact of_decide_eq_true hv
   let qNat := tailNat % 35 ^ N_QUINTS
   let topNat := tailNat / 35 ^ N_QUINTS
-  have htop_lt : topNat < 2 ^ TOP_BITS := Nat.div_lt_of_lt_mul hlt
-  let topBits : BitVec TOP_BITS := BitVec.ofNat TOP_BITS topNat
-  let remMid : BitVec 22 := topBits.extractLsb' 0 22
-  let salt : Salt := topBits.extractLsb' 22 97
-  let ctr0 : BitVec 23 := topBits.extractLsb' 119 23
-  let ctr1 : BitVec 23 := topBits.extractLsb' 142 23
-  let ctr2 : BitVec 23 := topBits.extractLsb' 165 23
-  let ctr3 : BitVec 22 := topBits.extractLsb' 188 22
+  have htop_lt : topNat < TOP_LIMIT := Nat.div_lt_of_lt_mul hlt
+  have hup_lt : topUp topNat < 2 ^ 119 := by
+    have e : topUp topNat = topNat / CTR_LIMIT := by
+      show topNat / 65056 / 86838 / 69178 / 65757 / 1282975 = topNat / 32970486588544674571996800
+      simp only [Nat.div_div_eq_div_mul, Nat.reduceMul]
+    rw [e]
+    exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact htop_lt)
+  let upBits : BitVec 119 := BitVec.ofNat 119 (topUp topNat)
+  let remMid : BitVec 22 := upBits.extractLsb' 0 22
+  let salt : Salt := upBits.extractLsb' 22 97
+  let ctr0 : BitVec 23 := BitVec.ofNat 23 (topCtr topNat ⟨0, by decide⟩)
+  let ctr1 : BitVec 23 := BitVec.ofNat 23 (topCtr topNat ⟨1, by decide⟩)
+  let ctr2 : BitVec 23 := BitVec.ofNat 23 (topCtr topNat ⟨2, by decide⟩)
+  let ctr3 : BitVec 23 := BitVec.ofNat 23 (topCtr topNat ⟨3, by decide⟩)
   let allMid : BitVec 822 := remMid ++ midLo
   let cMid : BitVec 408 := allMid.extractLsb' 0 408
   let mMid : BitVec 414 := allMid.extractLsb' 408 414
@@ -1305,14 +1528,15 @@ theorem encode_decode (raw : Bytes SIG_BYTES) (hv : (decodeSig raw).validTail = 
   have hallMid : mMid ++ cMid = allMid := append_extract_split 408 414 allMid
   have hmidLo : allMid.extractLsb' 0 800 = midLo := extract_append_lo _ _
   have hremMid : allMid.extractLsb' 800 22 = remMid := extract_append_hi _ _
-  have htopRe : ((((ctr3 ++ ctr2) ++ ctr1) ++ ctr0) ++ salt) ++ remMid = topBits := by
-    dsimp only [ctr3, ctr2, ctr1, ctr0, salt, remMid]
-    rw [append_extract_cat 165 23 22 topBits,
-        append_extract_cat 142 23 (22 + 23) topBits,
-        append_extract_cat 119 23 (22 + 23 + 23) topBits,
-        append_extract_cat 22 97 (22 + 23 + 23 + 23) topBits,
-        append_extract_cat 0 22 (22 + 23 + 23 + 23 + 97) topBits]
-    exact extractLsb'_self topBits
+  have hupRe : (salt ++ remMid).toNat = topUp topNat := by
+    have hsplit : salt ++ remMid = upBits := append_extract_split 22 97 upBits
+    rw [hsplit]
+    simp only [upBits, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hup_lt]
+  have hctrN : ∀ l : Fin 4, (BitVec.ofNat 23 (topCtr topNat l)).toNat = topCtr topNat l := fun l => by
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (topCtr_lt topNat l)]
+  have htopRe : ctrField ctr0.toNat ctr1.toNat ctr2.toNat ctr3.toNat + CTR_LIMIT * (salt ++ remMid).toNat = topNat := by
+    rw [hctrN, hctrN, hctrN, hctrN, hupRe]
+    exact ctrField_topCtr topNat
   have hqPack : pack5Nat N_QUINTS (sigQuint (decodeSig raw)) = qNat := by
     have hq : sigQuint (decodeSig raw) = fun k : Fin N_QUINTS =>
         ⟨(qNat / 35 ^ k.val) % 35, Nat.mod_lt _ (by decide)⟩ := by
@@ -1324,24 +1548,21 @@ theorem encode_decode (raw : Bytes SIG_BYTES) (hv : (decodeSig raw).validTail = 
         apply Fin.ext; dsimp; rw [Nat.add_sub_of_le (by omega)]
     rw [hq]
     exact pack5Nat_unpack5 N_QUINTS qNat (Nat.mod_lt _ (by positivity))
-  have htailRe : BitVec.ofNat 1120 (qNat + 35 ^ N_QUINTS * topBits.toNat) = tail1152 := by
-    have htopN : topBits.toNat = topNat := by
-      simp only [topBits, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htop_lt]
-    rw [htopN, add_comm, Nat.div_add_mod]
+  have htailRe : BitVec.ofNat 1112 (qNat + 35 ^ N_QUINTS * topNat) = tail1112 := by
+    rw [add_comm, Nat.div_add_mod]
     exact BitVec.eq_of_toNat_eq (by simp [tailNat])
   unfold encodeSig
   dsimp only
   rw [hchainLo, hmerkleLo, hcMid, hmMid, hallMid, hmidLo, hremMid]
-  have hs0 : (decodeSig raw).salt = salt := by rw [hdec]; rfl
-  have hc0' : ((decodeSig raw).ht ⟨0, by decide⟩).ctr = ctr0 := by rw [hdec]; rfl
-  have hc1' : ((decodeSig raw).ht ⟨1, by decide⟩).ctr = ctr1 := by rw [hdec]; rfl
-  have hc2' : ((decodeSig raw).ht ⟨2, by decide⟩).ctr = ctr2 := by rw [hdec]; rfl
-  have hc3' : ((decodeSig raw).ht ⟨3, by decide⟩).ctr = ctr3 := by rw [hdec]; rfl
-  rw [hs0, hc0', hc1', hc2', hc3', htopRe, hqPack, htailRe]
-  dsimp only [tail1152, midLo, merkleLo, chainLo]
-  rw [append_extract_cat 20832 800 1120 raw,
-      append_extract_cat 16320 4512 (1120 + 800) raw,
-      append_extract_cat 0 16320 (1120 + 800 + 4512) raw]
+  have hT : ctrField ((decodeSig raw).ht ⟨0, by decide⟩).ctr.toNat ((decodeSig raw).ht ⟨1, by decide⟩).ctr.toNat
+      ((decodeSig raw).ht ⟨2, by decide⟩).ctr.toNat ((decodeSig raw).ht ⟨3, by decide⟩).ctr.toNat +
+      CTR_LIMIT * ((decodeSig raw).salt ++ remMid).toNat = topNat := by
+    rw [hdec]; exact htopRe
+  rw [hT, hqPack, htailRe]
+  dsimp only [tail1112, midLo, merkleLo, chainLo]
+  rw [append_extract_cat 20832 800 1112 raw,
+      append_extract_cat 16320 4512 (1112 + 800) raw,
+      append_extract_cat 0 16320 (1112 + 800 + 4512) raw]
   exact extractLsb'_self raw
 
 instance : WireCodec where

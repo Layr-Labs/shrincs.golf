@@ -15,6 +15,10 @@ image data base, below the decoder's tables), so `gc_tb` is entered with `sp = D
 `F5d.sign_entry_shim`); the private `sign_init_mem` loses its `sp` conjunct and gains `DenseAt`; `DenseAt` (the
 decoder's tables) is carried beside `RodataAt`, across `gc_tb`, to `htSignG_spec`. Every exported statement is
 unchanged.
+Changed for the simplex counters and the retuned layers: `packSig_spec` is given the per-layer counter bound
+`CtrLtCap` (each counter below its layer's cap `htCtrCap l`, from `htSignG_spec`); the deterministic counts follow
+the retuned layers (`HT_G_DET_BLOCKS = 2,440,039`, `SIGN_DET_COMPS = 3,432,294`); the step budget after `ht_sign`
+leaves room for the longer `pack_sig`.
 
 Composes `PRF_MSG`, the 97-bit counter-mode salt-walk loop (`salt_i = salt_0 + i mod 2^97`,
 `fts_walk_spec` + `gxCheck_spec`), `decodeHMsg_spec`, `bgsSign_spec`, `htSign_spec`, and `packSig_spec`
@@ -197,7 +201,7 @@ theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
     rw [hb_root]
     obtain ⟨hh_res, hh_blk, hh_cal⟩ :=
       evalWithAnswerFn_htSignIdealG h (skSeedOf sk) tbl htv dec.pos.val dec.pos.isLt (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 dec.pos.val))
-    have hHTv : HT_G_DET_BLOCKS = 2394983 := by decide
+    have hHTv : HT_G_DET_BLOCKS = 2440039 := by decide
     rw [hHTv] at hh_blk
     have hcalls_eq : signCallsF h sk msg = 1 + ftsSteps +
         (evalWithAnswerFn h (htSignIdealG (skSeedOf sk) tbl dec.pos.val (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 dec.pos.val)))).2.1 := by
@@ -265,7 +269,7 @@ theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
               cases hs3 : signHtLayerF h (skSeedOf sk) (decodeHMsg (h (reqHMsgFolded (foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) walkIdx) msg))).pos.val ⟨3, by decide⟩ r2 with
               | none => rfl
               | some p3 => rw [hs3] at hh_res; cases hh_res
-      exact ⟨hss_none.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
+      exact ⟨hss_none.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3432294 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
     | some htFn =>
       simp only [evalWithAnswerFn_pure]
       rw [hht] at hh_res
@@ -294,7 +298,7 @@ theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
                 unfold sigFromBgsHt
                 rw [hb_u0, hb_up, hb_0, hb_hi, hb_5, hb_lo, hb_L]
                 congr 1
-      exact ⟨hss_some.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
+      exact ⟨hss_some.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3432294 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
 
 /-! ### Section 2: `SG_CODE_start` Symbolic Basic Blocks & Helper Lemmas -/
 
@@ -1112,7 +1116,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                      by rw [hs7a, jal_getMem]; exact hcl7.2.2.1, by rw [hs7a, jal_getMem]; exact hcl7.2.2.2⟩
                     (hsk7.of_memEqOutside (ranges := []) (fun _ _ => rfl) (fun _ h => by cases h))
                     (rodataAt_of_memEq hro7 fun _ => rfl) (hden7.of_getMem_eq fun _ _ _ => rfl) htbl7
-                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 50010) (fun s8 ht c4 hP4 _ => by
+                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 1000010) (fun s8 ht c4 hP4 _ => by
                     obtain ⟨c4', ⟨hs8_pc, hs8_2, hs8_10, hc4_blk, hc4_cal, hc4_st, hc4_cyc, _, hmemH, hht_m⟩, _, hc4_eq⟩ := hP4
                     have hs8_pc' : s8.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 59) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc']; decide
                     -- `[59]` `bne a0, zero, +20`
@@ -1168,9 +1172,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                           (fun l ch => ⟨(hmemHBr _).trans (hhtW l ch).1, (hmemHBr _).trans (hhtW l ch).2.1, (hmemHBr _).trans (hhtW l ch).2.2⟩)
                           (fun l j => ⟨(hmemHBr _).trans (hhtA l j).1, (hmemHBr _).trans (hhtA l j).2.1, (hmemHBr _).trans (hhtA l j).2.2⟩)
                           (fun l => (hmemHBr _).trans (hhtC l))
-                      have hctr9 : SigCodec.CtrInBounds (sigFromBgsHt salt bgs htFn) := by
-                        unfold SigCodec.CtrInBounds sigFromBgsHt; dsimp only
-                        have h2 := hhtLt ⟨2, by decide⟩; simp only [htCtrCap] at h2; omega
+                      have hctr9 : CtrLtCap (sigFromBgsHt salt bgs htFn) := fun l => hhtLt l
                       -- 8. `[60]` JAL `pack_sig`
                       have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1580#21)) := by
                         rw [CodeAt.fetch_at codeAt_SG_start 60 0x62c000ef#32 rfl s9 hs9_pc]; rfl

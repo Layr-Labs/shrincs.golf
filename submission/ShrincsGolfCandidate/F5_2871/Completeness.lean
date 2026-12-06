@@ -5,15 +5,19 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,844 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,843 B`)
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
-(exact failure union bound `≤ 0.50 * 2^-128`):
+(exact failure union bound `≤ 2 * 2^-131`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
-- 97-bit counter-mode salt walk (`2^25` trials, `failExponent = 435`, margin `179` bits over `2^256` msgs),
-- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 23, 23, 22]`, `failExponent = [229, 247, 229, 139]`,
-  margins `[185, 149, 163, 144]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- 97-bit counter-mode salt walk (`2^25` trials, `failExponent = 435`, margin `179` bits over `2^256` msgs,
+  `≤ 2^-131`),
+- simplex counters (after F139_2846's `Completeness`): the four layer searches of one position are cut into
+  buckets of `step l` trials; the joint event `Kq < Σ_l bucket_l` (which includes every failed layer search)
+  has probability `≤ Π_l (1 + E_l) / θ^(Kq + 1)` with `θ = 23/4` (`simplex_tail`, through the product
+  expectation over the four disjoint WOTS domains `wots_domain_product`), `≤ 2^-131` over all `2^37` positions
+  (`simplex_numeric`),
 - Exact Radix-35 `merkleWords` lower bound (`layerCount l * (64 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
@@ -172,14 +176,14 @@ theorem all_messages_success {layout : Layout} {image : Program → Riscv.Image}
 
 theorem honest_success {layout : Layout} {image : Program → Riscv.Image}
     (href : F5OutputRefines layout image) (h : Hash)
-    (sk : SecretKey) (msg : Message) (s : Sig) (hs : signStructF h sk msg = some s) :
+    (sk : SecretKey) (msg : Message) (s : Sig) (hs : signStructF h sk msg = some s)
+    (hctr : CtrInBounds s) :
     (evalWithAnswerFn h ((f5Sub layout image).honest sk msg)).success = true := by
   simp only [Submission.honest, evalWithAnswerFn_bind, href.1 h sk, href.2.1 h sk msg,
     hs, Option.map_some, evalWithAnswerFn_pure]
   rw [href.2.2]
-  have hver : verifyWireF h (keygenF h sk) msg (WireCodec.encodeSig s) = true := by
-    apply verifyWireF_signWireF h sk msg (WireCodec.encodeSig s)
-    unfold signWireF; rw [hs]; rfl
+  have hver : verifyWireF h (keygenF h sk) msg (WireCodec.encodeSig s) = true :=
+    verifyWireF_signWireF h sk msg s hs hctr
   rw [hver]
   rfl
 
@@ -532,6 +536,14 @@ def trialCount : Option (Fin 4) → Nat
   | none => FTS_MAX_CTR + 1
   | some l => htGm l + 1
 
+/-- A layer search runs over `Kq + 1` buckets of `step l` trials. -/
+theorem trialCount_some (l : Fin 4) : trialCount (some l) = (Kq + 1) * step l := by
+  show htGm l + 1 = _
+  rw [← htCtrCap_eq]
+  unfold htGm
+  have := htCtrCap_pos l
+  omega
+
 def Target : Option (Fin 4) → Type
   | none => Nat → Nat
   | some l => Fin (2 ^ htP l)
@@ -657,12 +669,12 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
   | none => 9006
-  | some l => ![18996, 20424, 18956, 23135] l
+  | some l => ![27696, 20749, 26046, 27401] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
   | none => 435
-  | some l => ![229, 247, 229, 139] l
+  | some l => ![189, 189, 189, 189] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
@@ -750,11 +762,246 @@ theorem search_tail {k : Option (Fin 4)} (s : Search k) :
     (0 : ℝ) < 2 ^ failExponent k), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2),
     ENNReal.ofReal_ofNat] using ENNReal.ofReal_le_ofReal (bad_tail_real k)
 
+/-! ### Simplex counter buckets (ported from F139_2846's `Completeness`) -/
+
+/-- Number of rejected buckets preceding the first successful trial, capped at the horizon. -/
+def Search.bucket {l : Fin 4} (s : Search (some l)) (h : Hash) : Nat :=
+  ((s.ctr h).getD (trialCount (some l))) / step l
+
+theorem Search.bucket_le {l : Fin 4} (s : Search (some l)) (h : Hash) :
+    s.bucket h ≤ Kq + 1 := by
+  unfold Search.bucket
+  have hle : (s.ctr h).getD (trialCount (some l)) ≤ trialCount (some l) := by
+    cases hh : s.ctr h with
+    | none => exact le_rfl
+    | some c =>
+      have hc := (findCtrAux_spec _ _ _ _ hh).2.1
+      simpa only [Nat.zero_add, Option.getD_some] using hc.le
+  have hdiv := Nat.div_le_div_right (c := step l) hle
+  have htop : trialCount (some l) / step l = Kq + 1 := by
+    rw [trialCount_some, Nat.mul_div_cancel _ (step_pos l)]
+  exact hdiv.trans_eq htop
+
+/-- A failed layer search fills all `Kq + 1` buckets. -/
+theorem Search.bucket_of_none {l : Fin 4} (s : Search (some l)) (h : Hash) (hn : s.ctr h = none) :
+    s.bucket h = Kq + 1 := by
+  unfold Search.bucket
+  rw [hn, Option.getD_none, trialCount_some, Nat.mul_div_cancel _ (step_pos l)]
+
+private theorem Search.bucket_prefix {l : Fin 4} (s : Search (some l)) (h : Hash) (n : Nat)
+    (hn : n ≤ s.bucket h) (i : Fin (n * step l)) : s.pred h i.val = false := by
+  have hle := (Nat.le_div_iff_mul_le (step_pos l)).mp hn
+  cases hh : s.ctr h with
+  | none =>
+    rw [hh, Option.getD_none] at hle
+    simpa only [Nat.zero_add] using (findCtr_none _ _ _).mp hh ⟨i.val, i.isLt.trans_le hle⟩
+  | some c =>
+    rw [hh, Option.getD_some] at hle
+    exact (findCtrAux_spec _ _ _ _ hh).2.2.2 i.val (Nat.zero_le _) (i.isLt.trans_le hle)
+
+/-- The input coordinates of any search prefix are sampled independently. -/
+theorem Search.uniform_prefix {k : Option (Fin 4)} (s : Search k) (n : Nat) (hn : n ≤ trialCount k) :
+    let coord := fun i : Fin n => s.coord ⟨i.val, i.isLt.trans_le hn⟩
+    𝒮[(fun f => f ∘ coord) <$> drawTable] = 𝒮[$ᵗ (Fin n → BitVec 256)] := by
+  intro coord
+  rw [map_eq_bind_pure_comp]
+  unfold drawTable
+  apply @evalSPMF_uniformSample_map_comp_injective (Fin n) BoundedQuery (BitVec 256)
+    _ _ _ _ _ _ tableSampler coord
+  intro i j he
+  exact Fin.ext (congrArg (fun x : Fin (trialCount k) => x.val) (s.coord_injective he))
+
+/-- Rounded-up probability (units of `10^-9`) that a whole bucket of `step l` trials rejects. -/
+private def bucketRejectNum (l : Fin 4) : Nat := ![164998992, 164998262, 164996068, 164996300] l
+
+private noncomputable def bucketReject (l : Fin 4) : ENNReal :=
+  ENNReal.ofReal ((bucketRejectNum l : ℝ) / 10 ^ 9)
+
+set_option exponentiation.threshold 100000 in
+set_option maxHeartbeats 0 in
+private theorem bucketReject_certificate (l : Fin 4) :
+    (10 ^ 9 - minAccept (some l)) ^ step l * 10 ^ 9 ≤ bucketRejectNum l * (10 ^ 9) ^ step l := by
+  fin_cases l <;> decide
+
+private theorem bucketReject_bound (l : Fin 4) :
+    ENNReal.ofReal (badRate (some l)) ^ step l ≤ bucketReject l := by
+  have he : ENNReal.ofReal (badRate (some l)) =
+      ((10 ^ 9 - minAccept (some l) : Nat) : ENNReal) / ((10 ^ 9 : Nat) : ENNReal) := by
+    rw [badRate, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast]
+    norm_num
+  have hr : bucketReject l = (bucketRejectNum l : ENNReal) / ((10 ^ 9 : Nat) : ENNReal) := by
+    rw [bucketReject, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast]
+    norm_num
+  rw [he, hr]
+  have h := fraction_le _ _ _ _ (pow_ne_zero _ (by decide : (10 ^ 9 : Nat) ≠ 0))
+    (by decide : (10 ^ 9 : Nat) ≠ 0) (bucketReject_certificate l)
+  rw [← cast_div_pow] at h
+  exact h
+
+private theorem bucket_tail {l : Fin 4} (s : Search (some l)) (n : Nat) :
+    Pr[fun f => n ≤ s.bucket (extend ∅ f) | drawTable] ≤ bucketReject l ^ n := by
+  by_cases hn : n ≤ Kq + 1
+  · have hb : n * step l ≤ trialCount (some l) := by
+      rw [trialCount_some]
+      exact Nat.mul_le_mul_right _ hn
+    let coord := fun i : Fin (n * step l) => s.coord ⟨i.val, i.isLt.trans_le hb⟩
+    have hp : ∀ f, n ≤ s.bucket (extend ∅ f) → ∀ i,
+        accepts (some l) s.target (f (coord i)) ≠ true := by
+      intro f hf i
+      have he := s.bucket_prefix (extend ∅ f) n hf i
+      rw [Search.pred, s.answer_eq f ⟨i.val, i.isLt.trans_le hb⟩] at he
+      exact fun yes => by rw [he] at yes; contradiction
+    have hmono : Pr[fun f => n ≤ s.bucket (extend ∅ f) | drawTable] ≤
+        Pr[fun f => ∀ i, accepts (some l) s.target (f (coord i)) ≠ true | drawTable] :=
+      probEvent_mono (fun f _ hf => hp f hf)
+    refine hmono.trans ?_
+    change Pr[(fun g : Fin (n * step l) → BitVec 256 => ∀ i, accepts (some l) s.target (g i) ≠ true) ∘
+      (fun f => f ∘ coord) | drawTable] ≤ _
+    rw [← probEvent_map, event_eq_of_law (s.uniform_prefix _ hb), uniform_all_bad, Nat.mul_comm, pow_mul]
+    exact pow_le_pow_left' ((pow_le_pow_left' (badProbability_le _ s.target) _).trans (bucketReject_bound l)) _
+  · rw [probEvent_eq_zero_iff.mpr (fun f _ hf => hn (hf.trans (s.bucket_le _)))]; exact zero_le
+
+private noncomputable def bucketBase : ENNReal := ENNReal.ofReal (23 / 4)
+
+private noncomputable def bucketDelta : ENNReal := ENNReal.ofReal (19 / 4)
+
+/-- Rounded-up per-layer moment extras (units of `10^-3`). -/
+private def bucketExtraNum (l : Fin 4) : Nat := ![15291, 15290, 15286, 15286] l
+
+private noncomputable def bucketExtra (l : Fin 4) : ENNReal :=
+  ENNReal.ofReal ((bucketExtraNum l : ℝ) / 1000)
+
+private theorem bucket_fixed_point (l : Fin 4) :
+    (bucketDelta + bucketExtra l * bucketBase) * bucketReject l ≤ bucketExtra l := by
+  have h : (19 / 4 + (bucketExtraNum l : ℝ) / 1000 * (23 / 4)) *
+      ((bucketRejectNum l : ℝ) / 10 ^ 9) ≤ (bucketExtraNum l : ℝ) / 1000 := by
+    fin_cases l <;> norm_num [bucketExtraNum, bucketRejectNum]
+  simpa (disch := positivity) only [bucketDelta, bucketExtra, bucketBase, bucketReject,
+    ENNReal.ofReal_mul, ENNReal.ofReal_add] using ENNReal.ofReal_le_ofReal h
+
+private theorem bucketBase_eq : bucketBase = 1 + bucketDelta := by
+  have h : (23 : ℝ) / 4 = 1 + 19 / 4 := by norm_num
+  simpa (disch := positivity) only [bucketBase, bucketDelta, ENNReal.ofReal_one,
+    ENNReal.ofReal_add] using congrArg ENNReal.ofReal h
+
+/-- Truncated moment from the geometric tail, with a remaining geometric term in the invariant. -/
+private theorem bucket_moment {l : Fin 4} (s : Search (some l)) :
+    expectedValue drawTable (fun f => bucketBase ^ s.bucket (extend ∅ f)) ≤ 1 + bucketExtra l := by
+  classical
+  let B := fun f => s.bucket (extend ∅ f)
+  have aux (n : Nat) :
+      expectedValue drawTable (fun f => bucketBase ^ min n (B f)) +
+        bucketExtra l * (bucketBase * bucketReject l) ^ n ≤ 1 + bucketExtra l := by
+    induction n with
+    | zero =>
+      simp only [Nat.zero_min, pow_zero, mul_one]
+      exact add_le_add_left (expectedValue_le_of_le drawTable (fun _ => le_rfl)) _
+    | succ n ih =>
+      have hpoint (f : FinHash) :
+          bucketBase ^ min (n + 1) (B f) = bucketBase ^ min n (B f) +
+            (if n < B f then 1 else 0) * (bucketDelta * bucketBase ^ n) := by
+        by_cases h : n < B f
+        · rw [Nat.min_eq_left (by omega), Nat.min_eq_left h.le, if_pos h, one_mul, pow_succ]
+          rw [bucketBase_eq]
+          ring
+        · simp [Nat.min_eq_right (by omega : B f ≤ n + 1), Nat.min_eq_right (by omega : B f ≤ n), h]
+      simp_rw [hpoint]
+      rw [expectedValue_add, expectedValue_mul_const, expectedValue_ite_one]
+      calc
+        _ ≤ expectedValue drawTable (fun f => bucketBase ^ min n (B f)) +
+            bucketReject l ^ (n + 1) * (bucketDelta * bucketBase ^ n) +
+            bucketExtra l * (bucketBase * bucketReject l) ^ (n + 1) := by
+          have htail : Pr[fun f => n < B f | drawTable] ≤ bucketReject l ^ (n + 1) :=
+            by simpa only [B, Nat.succ_le_iff] using bucket_tail s (n + 1)
+          gcongr
+        _ = expectedValue drawTable (fun f => bucketBase ^ min n (B f)) +
+            ((bucketDelta + bucketExtra l * bucketBase) * bucketReject l) *
+              (bucketBase * bucketReject l) ^ n := by
+          rw [pow_succ (bucketReject l), pow_succ (bucketBase * bucketReject l), mul_pow]
+          ring
+        _ ≤ _ := by
+          refine le_trans ?_ ih
+          gcongr
+          exact bucket_fixed_point l
+  have h := aux (Kq + 1)
+  have hmin (f : FinHash) : min (Kq + 1) (B f) = B f := min_eq_right (s.bucket_le _)
+  simp_rw [hmin] at h
+  exact le_self_add.trans h
+
+/-- Independent WOTS-layer expectations, after fixing all queries outside the grinding domains. -/
+theorem wots_domain_product (v : Fin 4 → FinHash → ENNReal) (bound : Fin 4 → ENNReal)
+    (depends : ∀ l f g, (∀ q, wotsDomain l q → extend ∅ f q = extend ∅ g q) → v l f = v l g)
+    (hv : ∀ l, expectedValue drawTable (v l) ≤ bound l) :
+    expectedValue drawTable (fun f => ∏ l, v l f) ≤ ∏ l, bound l := by
+  classical
+  suffices ∀ I : Finset (Fin 4), expectedValue drawTable (fun f => ∏ l ∈ I, v l f) ≤
+      ∏ l ∈ I, bound l from this Finset.univ
+  intro I
+  induction I using Finset.induction_on with
+  | empty => simpa only [Finset.prod_empty] using expectedValue_le_of_le drawTable (fun _ => le_rfl)
+  | @insert l I hl ih =>
+    rw [expectation_merge (wotsDomain l)]
+    have own (f g : FinHash) : v l (merge (wotsDomain l) f g) = v l f := by
+      apply depends
+      intro q hq
+      simp [answer_merge, hq]
+    have other (f g : FinHash) : (∏ m ∈ I, v m (merge (wotsDomain l) f g)) = ∏ m ∈ I, v m g := by
+      apply Finset.prod_congr rfl
+      intro m hm
+      have ne : m ≠ l := fun e => hl (e ▸ hm)
+      apply depends
+      intro q hq
+      simp [answer_merge, wots_disjoint ne hq]
+    simp only [Finset.prod_insert hl, own, other]
+    calc
+      _ = expectedValue drawTable (v l) * expectedValue drawTable (fun g => ∏ m ∈ I, v m g) := by
+        simp_rw [mul_comm (v l _), expectedValue_mul_const]
+        simp_rw [mul_comm (expectedValue drawTable (fun g => ∏ m ∈ I, v m g)), expectedValue_mul_const]
+      _ ≤ _ := mul_le_mul' (hv l) ih
+
+private theorem bucket_product (s : (l : Fin 4) → Search (some l)) :
+    expectedValue drawTable (fun f => bucketBase ^ (∑ l, (s l).bucket (extend ∅ f))) ≤
+      ∏ l, (1 + bucketExtra l) := by
+  simp_rw [← Finset.prod_pow_eq_pow_sum]
+  refine wots_domain_product _ _ (fun l f g he => ?_) (fun l => bucket_moment (s l))
+  unfold Search.bucket Search.ctr
+  rw [Search.pred_congr (s l) he]
+
+private theorem simplex_tail (s : (l : Fin 4) → Search (some l)) :
+    Pr[fun f => Kq < ∑ l, (s l).bucket (extend ∅ f) | drawTable] ≤
+      (∏ l, (1 + bucketExtra l)) / bucketBase ^ (Kq + 1) := by
+  classical
+  let bad (f : FinHash) := Kq < ∑ l, (s l).bucket (extend ∅ f)
+  have hb : bucketBase ≠ 0 := by unfold bucketBase; positivity
+  have hf : bucketBase ≠ ⊤ := ENNReal.ofReal_ne_top
+  apply (ENNReal.le_div_iff_mul_le (.inl (pow_ne_zero _ hb)) (.inl (ENNReal.pow_ne_top hf))).mpr
+  refine le_trans ?_ (bucket_product s)
+  rw [← expectedValue_ite_one drawTable bad, ← expectedValue_mul_const]
+  apply expectedValue_mono
+  intro f
+  by_cases h : bad f
+  · rw [if_pos h, one_mul]
+    exact pow_right_mono₀ (by rw [bucketBase_eq]; exact le_self_add) (Nat.succ_le_of_lt h)
+  · simp [h]
+
+set_option exponentiation.threshold 3000 in
+private theorem simplex_numeric :
+    (2 : ENNReal) ^ (37 : Nat) * ((∏ l, (1 + bucketExtra l)) / bucketBase ^ (Kq + 1)) ≤
+      1 / (2 : ENNReal) ^ (131 : Nat) := by
+  have hreal : (2 : ℝ) ^ (37 : Nat) *
+      ((1 + 15291 / 1000) * (1 + 15290 / 1000) * (1 + 15286 / 1000) * (1 + 15286 / 1000) /
+        (23 / 4) ^ (73 : Nat)) ≤ 1 / (2 : ℝ) ^ (131 : Nat) := by norm_num [div_pow]
+  rw [Fin.prod_univ_four]
+  simpa (disch := positivity) only [bucketExtra, bucketExtraNum, bucketBase, Matrix.cons_val,
+    Matrix.cons_val_zero, Nat.cast_ofNat, ENNReal.ofReal_mul, ENNReal.ofReal_pow,
+    ENNReal.ofReal_div_of_pos, ENNReal.ofReal_add, ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
+    using ENNReal.ofReal_le_ofReal hreal
+
 /-! ### Signing failure union bound (`≤ 2^-128`) and Completeness -/
 
 def signingFailure (h : Hash) (sk : SecretKey) : Prop :=
   (∃ msg, (ftsFor h sk msg).ctr h = none) ∨
-    (∃ (l : Fin 4) (t : Fin (layerPositions l)), (wotsFor h sk l t).ctr h = none)
+    (∃ t : Position, Kq < ∑ l, (wotsFor h sk l (layerIndex l t)).bucket h)
 
 private theorem dyadic_union (positions trials bits : Nat) (hle : positions + bits ≤ trials) :
     (2 : ENNReal) ^ positions * (1 / (2 : ENNReal) ^ trials) ≤ 1 / (2 : ENNReal) ^ bits := by
@@ -791,65 +1038,27 @@ private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
     Pr[fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk | drawTable] ≤
       1 / (2 : ENNReal) ^ (128 : Nat) := by
   let fts : FinHash → Prop := fun g => ∃ msg, (ftsFor (extend ∅ f) sk msg).ctr (extend ∅ g) = none
-  let wots (l : Fin 4) : FinHash → Prop := fun g =>
-    ∃ t, (wotsFor (extend ∅ f) sk l t).ctr (extend ∅ g) = none
-  have he : (fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk) =
-      fun g => (fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g) ∨
-        wots ⟨3, by decide⟩ g := by
-    have hfin4 : ∀ (P : Fin 4 → Prop), (∃ l, P l) ↔
-        P ⟨0, by decide⟩ ∨ P ⟨1, by decide⟩ ∨ P ⟨2, by decide⟩ ∨ P ⟨3, by decide⟩ := by
-      intro P
-      constructor
-      · rintro ⟨l, hl⟩; fin_cases l <;> simp_all
-      · rintro (h | h | h | h) <;> exact ⟨_, h⟩
+  let wots : FinHash → Prop := fun g =>
+    ∃ t : Position, Kq < ∑ l, (wotsFor (extend ∅ f) sk l (layerIndex l t)).bucket (extend ∅ g)
+  have he : (fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk) = fun g => fts g ∨ wots g := by
     funext g
     apply propext
-    simp only [signingFailure, fts, wots, ftsFor_merge, wotsFor_merge, Search.ctr,
-      Search.pred_merge_nonGrind, hfin4]
-    constructor
-    · rintro (h | h | h | h | h)
-      · exact Or.inl (Or.inl h)
-      · exact Or.inl (Or.inr (Or.inl h))
-      · exact Or.inl (Or.inr (Or.inr (Or.inl h)))
-      · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
-      · exact Or.inr h
-    · rintro ((h | h | h | h) | h)
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr (Or.inl h))
-      · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+    simp only [signingFailure, fts, wots, Search.bucket, ftsFor_merge, wotsFor_merge,
+      Search.ctr, Search.pred_merge_nonGrind]
   rw [he]
   have hfts : Pr[fts | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
     fixed_search_union (ftsFor (extend ∅ f) sk) 256 131 (card_bits 256).le (by decide)
-  have hw0 : Pr[wots ⟨0, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨0, by decide⟩) 37 131
-      (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw1 : Pr[wots ⟨1, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨1, by decide⟩) 27 131
-      (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw2 : Pr[wots ⟨2, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨2, by decide⟩) 17 131
-      (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw3 : Pr[wots ⟨3, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (129 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨3, by decide⟩) 8 129
-      (by rw [Fintype.card_fin]; decide) (by decide)
-  have hfirst4 :
-      Pr[fun g => fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g | drawTable] ≤
-        1 / (2 : ENNReal) ^ (129 : Nat) := by
-    calc _ ≤ Pr[fts | drawTable] + (Pr[wots ⟨0, by decide⟩ | drawTable] +
-              (Pr[wots ⟨1, by decide⟩ | drawTable] + Pr[wots ⟨2, by decide⟩ | drawTable])) := by
-          refine (probEvent_or_le drawTable fts _).trans (add_le_add le_rfl ?_)
-          refine (probEvent_or_le drawTable (wots ⟨0, by decide⟩) _).trans (add_le_add le_rfl ?_)
-          exact probEvent_or_le drawTable (wots ⟨1, by decide⟩) (wots ⟨2, by decide⟩)
-      _ ≤ 1 / (2 : ENNReal) ^ (131 : Nat) + (1 / (2 : ENNReal) ^ (131 : Nat) +
-            (1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat))) :=
-          add_le_add hfts (add_le_add hw0 (add_le_add hw1 hw2))
-      _ = (2 : ENNReal) ^ (2 : Nat) * (1 / (2 : ENNReal) ^ (131 : Nat)) := by ring
-      _ ≤ 1 / (2 : ENNReal) ^ (129 : Nat) := dyadic_union 2 131 129 (by decide)
-  refine (probEvent_or_le drawTable _ _).trans ((add_le_add hfirst4 hw3).trans ?_)
-  rw [← two_mul]
-  simpa only [pow_one] using dyadic_union 1 129 128 (by decide)
+  have hw : Pr[wots | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) := by
+    refine (finite_union (fun (t : Position) g =>
+        Kq < ∑ l, (wotsFor (extend ∅ f) sk l (layerIndex l t)).bucket (extend ∅ g)) wots
+      (fun _ => Iff.rfl) _
+      (fun t => simplex_tail (fun l => wotsFor (extend ∅ f) sk l (layerIndex l t)))).trans ?_
+    simpa only [Position, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat] using simplex_numeric
+  calc Pr[fun g => fts g ∨ wots g | drawTable] ≤ Pr[fts | drawTable] + Pr[wots | drawTable] :=
+        probEvent_or_le drawTable fts wots
+    _ ≤ 1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat) := add_le_add hfts hw
+    _ = (2 : ENNReal) ^ (1 : Nat) * (1 / (2 : ENNReal) ^ (131 : Nat)) := by ring
+    _ ≤ 1 / (2 : ENNReal) ^ (128 : Nat) := dyadic_union 1 131 128 (by decide)
 
 theorem any_signing_failure (sk : SecretKey) :
     Pr[fun f => signingFailure (extend ∅ f) sk | drawTable] ≤ FAILURE := by
@@ -864,21 +1073,33 @@ private theorem findWotsCtr_eq (h : Hash) (sk : SecretKey) (t : Position) (l : F
   rfl
 
 private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Position) (l : Fin 4)
-    (ok : (wotsFor h sk l (layerIndex l t)).ctr h ≠ none) :
+    (ok : (wotsFor h sk l (layerIndex l t)).bucket h ≤ Kq) :
     ∃ sig, signHtLayerF h (skSeedOf sk) t.val l
         (childRoot h (skSeedOf sk) l (layerIndex l t).val) =
-      some (sig, xmssRoot256F h (skSeedOf sk) l (htTreeAddr t.val l)) := by
+      some (sig, xmssRoot256F h (skSeedOf sk) l (htTreeAddr t.val l)) ∧
+      sig.ctr.toNat / step l = (wotsFor h sk l (layerIndex l t)).bucket h := by
   unfold signHtLayerF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
   cases hc : findWotsCtrF h l (htLeafIdx t.val l) (htTreeAddr t.val l)
       (childRoot h (skSeedOf sk) l (layerIndex l t).val)
       (htTargetF h (skSeedOf sk) t.val l) with
-  | none => exact (ok ((findWotsCtr_eq h sk t l).symm.trans hc)).elim
+  | none =>
+    have hb := Search.bucket_of_none _ h ((findWotsCtr_eq h sk t l).symm.trans hc)
+    omega
   | some ctr =>
-    exact ⟨_, rfl⟩
+    have hs : (wotsFor h sk l (layerIndex l t)).ctr h = some ctr := (findWotsCtr_eq h sk t l).symm.trans hc
+    have hlt : ctr < htGm l + 1 := by
+      simpa only [Nat.zero_add] using (findCtrAux_spec _ _ _ _ hc).2.1
+    have hbits : ctr < 2 ^ htCtrBits l := by
+      have := htCtrCap_le_bits l
+      have := htCtrCap_pos l
+      unfold htGm at hlt
+      omega
+    refine ⟨_, rfl, ?_⟩
+    simp only [Search.bucket, hs, Option.getD_some, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbits]
 
 theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
-    (ok : ¬signingFailure h sk) : ∃ s, signStructF h sk msg = some s := by
+    (ok : ¬signingFailure h sk) : ∃ s, signStructF h sk msg = some s ∧ CtrInBounds s := by
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
   have hfts : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
   cases hc : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg with
@@ -886,12 +1107,22 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
     let t := d.pos
-    have good (l : Fin 4) : (wotsFor h sk l (layerIndex l t)).ctr h ≠ none :=
-      fun hn => ok (Or.inr ⟨l, layerIndex l t, hn⟩)
-    obtain ⟨s0, h0⟩ := sign_layer_succeeds h sk t ⟨0, by decide⟩ (good _)
-    obtain ⟨s1, h1⟩ := sign_layer_succeeds h sk t ⟨1, by decide⟩ (good _)
-    obtain ⟨s2, h2⟩ := sign_layer_succeeds h sk t ⟨2, by decide⟩ (good _)
-    obtain ⟨s3, h3⟩ := sign_layer_succeeds h sk t ⟨3, by decide⟩ (good _)
+    have hsum : (wotsFor h sk ⟨0, by decide⟩ (layerIndex ⟨0, by decide⟩ t)).bucket h +
+        (wotsFor h sk ⟨1, by decide⟩ (layerIndex ⟨1, by decide⟩ t)).bucket h +
+        (wotsFor h sk ⟨2, by decide⟩ (layerIndex ⟨2, by decide⟩ t)).bucket h +
+        (wotsFor h sk ⟨3, by decide⟩ (layerIndex ⟨3, by decide⟩ t)).bucket h ≤ Kq := by
+      have hs : ∑ l, (wotsFor h sk l (layerIndex l t)).bucket h ≤ Kq :=
+        Nat.le_of_not_lt fun bad => ok (Or.inr ⟨t, bad⟩)
+      rw [Fin.sum_univ_four] at hs
+      exact hs
+    have hq0 : (wotsFor h sk ⟨0, by decide⟩ (layerIndex ⟨0, by decide⟩ t)).bucket h ≤ Kq := by omega
+    have hq1 : (wotsFor h sk ⟨1, by decide⟩ (layerIndex ⟨1, by decide⟩ t)).bucket h ≤ Kq := by omega
+    have hq2 : (wotsFor h sk ⟨2, by decide⟩ (layerIndex ⟨2, by decide⟩ t)).bucket h ≤ Kq := by omega
+    have hq3 : (wotsFor h sk ⟨3, by decide⟩ (layerIndex ⟨3, by decide⟩ t)).bucket h ≤ Kq := by omega
+    obtain ⟨s0, h0, c0⟩ := sign_layer_succeeds h sk t ⟨0, by decide⟩ hq0
+    obtain ⟨s1, h1, c1⟩ := sign_layer_succeeds h sk t ⟨1, by decide⟩ hq1
+    obtain ⟨s2, h2, c2⟩ := sign_layer_succeeds h sk t ⟨2, by decide⟩ hq2
+    obtain ⟨s3, h3, c3⟩ := sign_layer_succeeds h sk t ⟨3, by decide⟩ hq3
     have hcr0 : childRoot h (skSeedOf sk) ⟨0, by decide⟩ (layerIndex ⟨0, by decide⟩ t).val =
         bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 t.val) := by
       dsimp only [childRoot, layerIndex]
@@ -932,7 +1163,12 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     rw [h2']
     dsimp only
     rw [h3']
-    exact ⟨_, rfl⟩
+    refine ⟨_, rfl, ?_⟩
+    show s0.ctr.toNat / step ⟨0, by decide⟩ + s1.ctr.toNat / step ⟨1, by decide⟩ +
+      s2.ctr.toNat / step ⟨2, by decide⟩ + (gcClearTop s3).ctr.toNat / step ⟨3, by decide⟩ ≤ Kq
+    have hgc : (gcClearTop s3).ctr = s3.ctr := rfl
+    rw [hgc, c0, c1, c2, c3]
+    exact hsum
 
 /-- **F5_2871 Completeness:** every secret key succeeds on all `2^256` messages with probability `≥ 1 - 2^-128`. -/
 theorem f5_completeness {layout : Layout} {image : Program → Riscv.Image}
@@ -953,7 +1189,7 @@ theorem f5_completeness {layout : Layout} {image : Program → Riscv.Image}
   apply hfail
   apply all_messages_success sk
   intro msg
-  obtain ⟨s, hs⟩ := sign_succeeds (extend ∅ f) sk msg hn
-  exact honest_success href _ sk msg s hs
+  obtain ⟨s, hs, hctr⟩ := sign_succeeds (extend ∅ f) sk msg hn
+  exact honest_success href _ sk msg s hs hctr
 
 end ShrincsGolfCandidate.F5_2871.Completeness

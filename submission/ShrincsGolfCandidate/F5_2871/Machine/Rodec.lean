@@ -95,12 +95,12 @@ theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s)
   rw [← h i hi]; unfold MachineState.getByte; rw [heq]
   rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
-theorem LebAt.of_writeBytesAsWords (s : MachineState) (hlen : lebBytes.length = 400) :
-    LebAt (s.writeBytesAsWords 0xfffe70#64 lebBytes) := by
-  intro i hi
-  have h := getByte_writeBytesAsWords_eq s 0xfffe70#64 lebBytes (by decide) (by rw [hlen]; decide) i (by omega)
-  rw [show (0xfffe70#64 : Word) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfffe70 + i) from bv_ofNat_add _ _] at h
-  rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+/-- With the trailing zero byte dropped, the last partial doubleword is zero-padded by
+`writeBytesAsWords`, so the concrete initial stream still satisfies `LebAt`. -/
+theorem lebAt_base :
+    LebAt (Riscv.initialMachine.writeBytesAsWords 0xfffe70#64 lebBytes) := by
+  unfold LebAt
+  decide +kernel
 
 theorem LebAt.writeBytesAsWords_below {s : MachineState} (h : LebAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ 0xfffe70) :
@@ -423,21 +423,21 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 
 /-! ### The two images
 
-`rodec` is appended to both images (sign `0x265c`, verify `0x21fc`). Sign follows it with `lui t0, 0x1; ret`
+`rodec` is appended to both images (sign `0x22e8`, verify `0x1f5c`). Sign follows it with `lui t0, 0x1; ret`
 (the replaced word `0`), verify with `j unpack_sig` (word `0` was `jal unpack_sig`, so `ra = 0x1004` either way). -/
 
 /-- Sign tail: `lui t0, 0x1; ret`. -/
 def sgRodecTail : List (BitVec 32) := [0x000012b7#32, 0x00008067#32]
 /-- Verify tail: `j unpack_sig`. -/
-def vrRodecTail : List (BitVec 32) := [0xc14ff06f#32]
+def vrRodecTail : List (BitVec 32) := [0xd60ff06f#32]
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x25e4#64 rodecCode :=
+theorem codeAt_SG_rodec : CodeAt signImage 0x22e8#64 rodecCode :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x2614#64 sgRodecTail :=
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x2318#64 sgRodecTail :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_VR_rodec : CodeAt verifyImage 0x219c#64 rodecCode :=
+theorem codeAt_VR_rodec : CodeAt verifyImage 0x1f5c#64 rodecCode :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_VR_rodecTail : CodeAt verifyImage 0x21cc#64 vrRodecTail :=
+theorem codeAt_VR_rodecTail : CodeAt verifyImage 0x1f8c#64 vrRodecTail :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
 private def sgBlkLui : List (BitVec 32) := (sgRodecTail.drop 0).take 1
@@ -477,14 +477,14 @@ theorem sign_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .
       t.getReg .x2 = DATA_BASE ∧ t.getReg .x5 = 0x1000#64 ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfffcb0 → t.getMem a = s.getMem a) := by
   obtain ⟨s1, hst1, hs1pc, hs1_1, hs1sp, hleb1, hmem1⟩ :=
-    rd_call codeAt_SG_start 0x5e4010ef#32 0x15e4#21 rfl rfl s hpc hsp hleb
+    rd_call codeAt_SG_start 0x2e8010ef#32 0x12e8#21 rfl rfl s hpc hsp hleb
   obtain ⟨s2, hstR, hs2pc, hs2sp, hro2, hlow2, hreg2⟩ :=
     rd_run codeAt_SG_rodec s1 (hs1pc.trans (by decide)) hs1sp hleb1
   have hstL := symRun_reloc rdSymLui rdIndepLui (CodeAt.sub codeAt_SG_rodecTail 0 1 (by decide)) s2
     (hs2pc.trans (by decide)) (by simp [Result.obligs, rdSymLui.res, Oblig.all])
   set s3 := rdSymLui.res.st.toState s2
-    (rdSymLui.res.pc.eval s2 + ((0x2614#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs3
-  have hs3pc : s3.pc = 0x2614#64 + BitVec.ofNat 64 (4 * 1) := by
+    (rdSymLui.res.pc.eval s2 + ((0x2318#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs3
+  have hs3pc : s3.pc = 0x2318#64 + BitVec.ofNat 64 (4 * 1) := by
     rw [hs3, SymState.toState_pc]; simp only [rdSymLui.res, E.eval]; decide
   have hs3_5 : s3.getReg .x5 = 0x1000#64 := by
     rw [hs3, SymState.toState_getReg]; simp [rdSymLui.res, RegFile.get, E.eval]
@@ -505,17 +505,17 @@ theorem sign_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .
 `sp = DATA_BASE`, `RodataAt`, memory below `DATA_BASE` unchanged. -/
 theorem verify_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffe70#64)
     (hleb : LebAt s) :
-    ∃ t, Steps verifyImage s 2828 2828 t ∧ t.pc = 0x15e0#64 ∧ t.getReg .x1 = 0x1004#64 ∧
+    ∃ t, Steps verifyImage s 2828 2828 t ∧ t.pc = 0x14ec#64 ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfffcb0 → t.getMem a = s.getMem a) := by
   obtain ⟨s1, hst1, hs1pc, hs1_1, hs1sp, hleb1, hmem1⟩ :=
-    rd_call codeAt_VF_start 0x19c010ef#32 0x119c#21 rfl rfl s hpc hsp hleb
+    rd_call codeAt_VF_start 0x75d000ef#32 0xf5c#21 rfl rfl s hpc hsp hleb
   obtain ⟨s2, hstR, hs2pc, hs2sp, hro2, hlow2, hreg2⟩ :=
     rd_run codeAt_VR_rodec s1 (hs1pc.trans (by decide)) hs1sp hleb1
   have hstJ := symRun_reloc rdSymJ rdIndepJ (CodeAt.sub codeAt_VR_rodecTail 0 1 (by decide)) s2
     (hs2pc.trans (by decide)) (by simp [Result.obligs, rdSymJ.res, Oblig.all])
   set t := rdSymJ.res.st.toState s2
-    (rdSymJ.res.pc.eval s2 + ((0x21cc#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
+    (rdSymJ.res.pc.eval s2 + ((0x1f8c#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
   have hregJ : RegsPreserved [] s2 t := SymState.regsPreserved rdPresJ s2 _
   have hmemJ : ∀ a, t.getMem a = s2.getMem a := SymState.memEq_of_nil rdMemNilJ s2 _
   refine ⟨t, Steps.of_eq ((hst1.trans hstR).trans hstJ) (by simp [rdSymJ.res]) (by simp [rdSymJ.res]),
@@ -533,7 +533,7 @@ theorem lebAt_initial_sign (sk : SecretKey) (msg : Message) :
       (((Riscv.initialMachine.writeBytesAsWords 0xfffe70#64 lebBytes).writeBytesAsWords
         0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 0xfffe70#64 := rfl
   rw [hfold]
-  have h1 := LebAt.of_writeBytesAsWords Riscv.initialMachine lebBytes_length
+  have h1 := lebAt_base
   have h2 := h1.writeBytesAsWords_below 0#64 (bytes sk) (by simp [bytes])
   have h3 := h2.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes])
   exact h3.setReg .x2 0xfffe70#64
@@ -546,7 +546,7 @@ theorem lebAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG_B
         48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
         80#64 (bytes raw)).setReg .x2 0xfffe70#64 := rfl
   rw [hfold]
-  have h1 := LebAt.of_writeBytesAsWords Riscv.initialMachine lebBytes_length
+  have h1 := lebAt_base
   have h2 := h1.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes])
   have h3 := h2.writeBytesAsWords_below 32#64 (bytes pk) (by simp [bytes])
   have h4 := h3.writeBytesAsWords_below 80#64 (bytes raw) (by simp [bytes, SIG_BYTES])

@@ -595,10 +595,10 @@ private theorem p2_grp_body (sig : Sig) (g : Nat) (hg : g ≤ 43) (s : MachineSt
   have hs1_pc : s1.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 192) := by rw [hs1, SymState.toState_pc]; simp only [p2SymG1.res, E.eval]; decide
   have hreg1 : RegsPreserved [.x11, .x12, .x13] s s1 := SymState.regsPreserved (by decide) s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil p2MemNilG1 s _
-  have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 (-836#21))) := by
-    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 192 0xcbdff0ef#32 rfl s1 hs1_pc]; rfl
+  have hfj1 : fetch signImage s1 = some (.base (.JAL .x1 128#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 192 0x080000ef#32 rfl s1 hs1_pc]; rfl
   have hstJ1 := Steps.of_jal_ra hfj1
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-836#21)) with hs2
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 128#21) with hs2
   have hsig2 : SigInMem s2 sig :=
     SigInMem.of_memEqOutside (ranges := []) hsig (fun a _ => by rw [hs2, jal_getMem, hmem1]) (fun _ h => by cases h)
   obtain ⟨s3, hstH, hs3_pc, hs3_11, hs3_12, hregH, hmemH⟩ :=
@@ -618,10 +618,10 @@ private theorem p2_grp_body (sig : Sig) (g : Nat) (hg : g ≤ 43) (s : MachineSt
   have hs4_pc : s4.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 195) := by rw [hs4, SymState.toState_pc]; simp only [p2SymG2.res, E.eval]; decide
   have hreg2 : RegsPreserved [.x10, .x18] s3 s4 := SymState.regsPreserved (by decide) s3 _
   have hmem2 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil p2MemNilG2 s3 _
-  have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-996#21))) := by
-    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 195 0xc1dff0ef#32 rfl s4 hs4_pc]; rfl
+  have hfj2 : fetch signImage s4 = some (.base (.JAL .x1 (-956#21))) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 195 0xc45ff0ef#32 rfl s4 hs4_pc]; rfl
   have hstJ2 := Steps.of_jal_ra hfj2
-  set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-996#21)) with hs5
+  set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-956#21)) with hs5
   set grpSum : Nat := ∑ m : Fin 4, p2SymRaw sig (4 * g + m.val) * 155 ^ m.val with hgrpSum
   have hgrp_lt : grpSum < 2 ^ 32 := by
     have h1 : grpSum ≤ ∑ m : Fin 4, 159 * 155 ^ m.val :=
@@ -736,10 +736,10 @@ private theorem p2_tail_store_loop (X : Nat) :
     have hs1_pc : s1.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 206) := by rw [hs1, SymState.toState_pc]; simp only [p2SymTS1.res, E.eval]; decide
     have hreg1 : RegsPreserved [.x10, .x11, .x12] s s1 := SymState.regsPreserved (by decide) s _
     have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil p2MemNilTS1 s _
-    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-5160#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 206 0xbd9fe0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-852#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_pack_sig2 206 0xcadff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ := Steps.of_jal_ra hfj
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-5160#21)) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-852#21)) with hs2
     obtain ⟨s3, hstS, hs3_pc, hs3_b, hs3_bout, hs3_mout, hregS⟩ :=
       storeLeBytes_spec codeAt_SG_store_le_bytes s2 (by change s1.pc + _ = _; rw [hs1_pc]; decide)
         (BitVec.ofNat 64 (80 + 2663 + 4 * i)) (BitVec.ofNat 64 ((X / 2 ^ (32 * i)) % 2 ^ 32))
@@ -852,7 +852,7 @@ theorem ctrHi_word4 {w0 w1 w2 w3 : Nat} (c0 : BitVec w0) (c1 : BitVec w1) (c2 : 
 def packSig2Clob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x28, .x29, .x30, .x31]
 
-/-- Full RV64IM refinement of `pack_sig2` (`SG_CODE_pack_sig2` at `0x25e0#64`, `sp = DATA_BASE`): the
+/-- Full RV64IM refinement of `pack_sig2` (`SG_CODE_pack_sig2` at `0x29d8#64`, `sp = DATA_BASE`): the
 2,852-byte wire image of `sig` (canonical radix-155 symbols, i.e. under `NodesValid`). -/
 theorem packSig2_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_P2_BASE)
     (hsp : s.getReg .x2 = DATA_BASE) (hsig : SigInMem s sig) (hctr : Spec.CtrInBounds sig) :
@@ -1019,10 +1019,10 @@ theorem packSig2_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_P2_BASE)
   have hs9_pc : s9.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 180) := by rw [hs9, SymState.toState_pc]; simp only [p2SymH1.res, E.eval]; decide
   have hregH1 : RegsPreserved [.x11, .x12, .x13] s8 s9 := SymState.regsPreserved (by decide) s8 _
   have hmemH1 : ∀ a, s9.getMem a = s8.getMem a := SymState.memEq_of_nil p2MemNilH1 s8 _
-  have hfjH : fetch signImage s9 = some (.base (.JAL .x1 (-788#21))) := by
-    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 180 0xcedff0ef#32 rfl s9 hs9_pc]; rfl
+  have hfjH : fetch signImage s9 = some (.base (.JAL .x1 176#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 180 0x0b0000ef#32 rfl s9 hs9_pc]; rfl
   have hstJH := Steps.of_jal_ra hfjH
-  set s10 := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 (-788#21)) with hs10
+  set s10 := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 176#21) with hs10
   have hsig10 : SigInMem s10 sig :=
     SigInMem.of_memEqOutside (ranges := []) hsig8 (fun a _ => by rw [hs10, jal_getMem, hmemH1]) (fun _ h => by cases h)
   obtain ⟨s11, hstSH, hs11_pc, hs11_11, hs11_12, hregSH, hmemSH⟩ :=
@@ -1050,10 +1050,10 @@ theorem packSig2_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_P2_BASE)
   have hs12_pc : s12.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 184) := by rw [hs12, SymState.toState_pc]; simp only [p2SymM1.res, E.eval]; decide
   have hregM1 : RegsPreserved [.x10, .x18] s11 s12 := SymState.regsPreserved (by decide) s11 _
   have hmemM1 : ∀ a, s12.getMem a = s11.getMem a := SymState.memEq_of_nil p2MemNilM1 s11 _
-  have hfjM : fetch signImage s12 = some (.base (.JAL .x1 (-952#21))) := by
-    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 184 0xc49ff0ef#32 rfl s12 hs12_pc]; rfl
+  have hfjM : fetch signImage s12 = some (.base (.JAL .x1 (-912#21))) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 184 0xc71ff0ef#32 rfl s12 hs12_pc]; rfl
   have hstJM := Steps.of_jal_ra hfjM
-  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 (-952#21)) with hs13
+  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 (-912#21)) with hs13
   obtain ⟨s14, hstMA, hs14_pc, hs14_limbs, hregMA, hmemMA⟩ :=
     muladdU32_spec codeAt_SG_muladd_u32 s13 (by change s12.pc + _ = _; rw [hs12_pc]; decide)
       (p2TopBits sig).toNat 16579420 a1v (by decide) (by decide) ha1v_lt
@@ -1103,10 +1103,10 @@ theorem packSig2_spec (sig : Sig) (s : MachineState) (hpc : s.pc = SG_P2_BASE)
   have hs19_pc : s19.pc = SG_P2_BASE + BitVec.ofNat 64 (4 * 214) := by rw [hs19, SymState.toState_pc]; simp only [p2SymTL.res, E.eval]; decide
   have hregTL2 : RegsPreserved [.x10, .x11, .x12] s18 s19 := SymState.regsPreserved (by decide) s18 _
   have hmemTL2 : ∀ a, s19.getMem a = s18.getMem a := SymState.memEq_of_nil p2MemNilTL s18 _
-  have hfjT : fetch signImage s19 = some (.base (.JAL .x1 (-5192#21))) := by
-    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 214 0xbb9fe0ef#32 rfl s19 hs19_pc]; rfl
+  have hfjT : fetch signImage s19 = some (.base (.JAL .x1 (-884#21))) := by
+    rw [CodeAt.fetch_at codeAt_SG_pack_sig2 214 0xc8dff0ef#32 rfl s19 hs19_pc]; rfl
   have hstJT := Steps.of_jal_ra hfjT
-  set s20 := (s19.setReg .x1 (s19.pc + 4#64)).setPC (s19.pc + signExtend21 (-5192#21)) with hs20
+  set s20 := (s19.setReg .x1 (s19.pc + 4#64)).setPC (s19.pc + signExtend21 (-884#21)) with hs20
   have hlimbs18 : Limbs37Hold s18 (p2TailPrefix sig (p2SymRaw sig) 0) := fun k => by
     rw [hmemTSt _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; simp [ADDR_LIMBS, BitVec.toNat_add]; omega),
       hmemTSI]

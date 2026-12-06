@@ -34,7 +34,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev SG_WL_BASE : Word := 0x1dcc#64
+abbrev SG_WL_BASE : Word := 0x1e90#64
 abbrev HS_SP_FRAME : Word := 0xfffc30#64
 abbrev WL_SP_FRAME : Word := 0xfffba0#64
 
@@ -621,8 +621,8 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
     have hreg01B : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s s1b := fun r hr => by
       rw [hregP2 r hr, hregP1 r (fun hm => hr (reg_mem_of_subset rfl hm))]
     -- `[48]` `jal ra, hash64` (shared tail in `hash_merge_c`)
-    have hfJ1 : fetch signImage s1b = some (.base (.JAL .x1 (-3372#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 48 0xad4ff0ef#32 rfl s1b hs1b_pc]; rfl
+    have hfJ1 : fetch signImage s1b = some (.base (.JAL .x1 (-3532#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 48 0xa34ff0ef#32 rfl s1b hs1b_pc]; rfl
     set s1 := hash64Pre s1b with hs1
     have hs1_pc : s1.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 48) := by rw [hs1, hash64Pre_pc]; exact hs1b_pc
     have hmem01 : MemEqOutside hashBufRange s s1 := (hmemP1.trans hmemP2).hash64Pre
@@ -667,11 +667,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
       have hs2_pc : (writeHash s1 prfAns).pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 49) := by
         rw [writeHash_pc, hs1_pc]; decide
       have hw2 := writeHash_getMem_words s1 prfAns; rw [hs1_12] at hw2
-      have hfjH : fetch signImage (writeHash s1 prfAns) = some (.base (.JAL .x1 (-3492#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 49 0xa5cff0ef#32 rfl _ hs2_pc]; rfl
+      have hfjH : fetch signImage (writeHash s1 prfAns) = some (.base (.JAL .x1 (-3652#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 49 0x9bcff0ef#32 rfl _ hs2_pc]; rfl
       have hstJH := Steps.of_jal_ra hfjH
       set s2a := ((writeHash s1 prfAns).setReg .x1 ((writeHash s1 prfAns).pc + 4#64)).setPC
-        ((writeHash s1 prfAns).pc + signExtend21 (-3492#21)) with hs2a
+        ((writeHash s1 prfAns).pc + signExtend21 (-3652#21)) with hs2a
       obtain ⟨s2b, hstH, hs2b_pc, hs2b_10, hs2b_11, hs2b_12, hregH, hmemH⟩ :=
         houtNodeC_spec codeAt_SG_hout_nodec s2a (by change (writeHash s1 prfAns).pc + _ = _; rw [hs2_pc]; decide) prfAns
           (by rw [hs2a, jal_getMem]; exact hw2.1) (by rw [hs2a, jal_getMem]; exact hw2.2.1)
@@ -816,10 +816,10 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
           have hs3a_pc : s3a.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 85) := by rw [hs3a, SymState.toState_pc]; simp only [wlSymFull.res, E.eval]; decide
           have hregF : RegsPreserved [.x13, .x14, .x15, .x16, .x17] s3 s3a := SymState.regsPreserved (by decide) s3 _
           have hmemF : ∀ a, s3a.getMem a = s3.getMem a := SymState.memEq_of_nil wlMemNilFull s3 _
-          have hfjRC : fetch signImage s3a = some (.base (.JAL .x1 (-3496#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 85 0xa58ff0ef#32 rfl s3a hs3a_pc]; rfl
+          have hfjRC : fetch signImage s3a = some (.base (.JAL .x1 (-3656#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 85 0x9b8ff0ef#32 rfl s3a hs3a_pc]; rfl
           have hstJRC := Steps.of_jal_ra hfjRC
-          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-3496#21)) with hs3b
+          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-3656#21)) with hs3b
           have hrc := runChainC_spec rcAt_SG s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
             (w0WotsStep l.val lf c 0) ta 32 0 (htW l - 1) (by decide) (by omega) (loNodeC prfAns)
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregF .x10 (by decide), hs3_10])
@@ -892,10 +892,10 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
           have hs3a_pc : s3a.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 62) := by rw [hs3a, SymState.toState_pc]; simp only [wlSymTap1.res, E.eval]; decide
           have hregT1 : RegsPreserved [.x5, .x6, .x13, .x14, .x15, .x16, .x17] s3 s3a := SymState.regsPreserved (by decide) s3 _
           have hmemT1 : ∀ a, s3a.getMem a = s3.getMem a := SymState.memEq_of_nil wlMemNilTap1 s3 _
-          have hfj1 : fetch signImage s3a = some (.base (.JAL .x1 (-3404#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 62 0xab4ff0ef#32 rfl s3a hs3a_pc]; rfl
+          have hfj1 : fetch signImage s3a = some (.base (.JAL .x1 (-3564#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 62 0xa14ff0ef#32 rfl s3a hs3a_pc]; rfl
           have hstJ1 := Steps.of_jal_ra hfj1
-          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-3404#21)) with hs3b
+          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-3564#21)) with hs3b
           have hrc1 := runChainC_spec rcAt_SG s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
             (w0WotsStep l.val lf c 0) ta 32 0 d (by decide) (by omega) (loNodeC prfAns)
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregT1 .x10 (by decide), hs3_10])
@@ -970,10 +970,10 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
               have hs4c_pc : s4c.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 78) := by rw [hs4c, SymState.toState_pc]; simp only [wlSymTap2.res, E.eval]; decide
               have hregT2 : RegsPreserved [.x5, .x6, .x13, .x14, .x15, .x16, .x17] s4b s4c := SymState.regsPreserved (by decide) s4b _
               have hmemT2 : ∀ a, s4c.getMem a = s4b.getMem a := SymState.memEq_of_nil wlMemNilTap2 s4b _
-              have hfj2 : fetch signImage s4c = some (.base (.JAL .x1 (-3468#21))) := by
-                rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 78 0xa74ff0ef#32 rfl s4c hs4c_pc]; rfl
+              have hfj2 : fetch signImage s4c = some (.base (.JAL .x1 (-3628#21))) := by
+                rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 78 0x9d4ff0ef#32 rfl s4c hs4c_pc]; rfl
               have hstJ2 := Steps.of_jal_ra hfj2
-              set s4d := (s4c.setReg .x1 (s4c.pc + 4#64)).setPC (s4c.pc + signExtend21 (-3468#21)) with hs4d
+              set s4d := (s4c.setReg .x1 (s4c.pc + 4#64)).setPC (s4c.pc + signExtend21 (-3628#21)) with hs4d
               have hs4b_25 : s4b.getReg .x25 = w0WotsStep l.val lf c 0 := by
                 rw [hregTS .x25 (by decide), hregRC1 .x25 (by decide), hs3b, jal_getReg_ne _ _ _ (by decide), hregT1 .x25 (by decide), hs3_25]
               have hrc2 := runChainC_spec rcAt_SG s4d (by change s4c.pc + _ = _; rw [hs4c_pc]; decide)
@@ -1391,11 +1391,11 @@ theorem wotsLeafSign_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 102
       have hs6_pc : (writeHash s5 leafAns).pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 106) := by
         rw [writeHash_pc, hs5_pc]; decide
       have hw6 := writeHash_getMem_words s5 leafAns; rw [hs5_12] at hw6
-      have hfjM : fetch signImage (writeHash s5 leafAns) = some (.base (.JAL .x1 (-3728#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 106 0x970ff0ef#32 rfl _ hs6_pc]; rfl
+      have hfjM : fetch signImage (writeHash s5 leafAns) = some (.base (.JAL .x1 (-3924#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 106 0x8acff0ef#32 rfl _ hs6_pc]; rfl
       have hstJM := Steps.of_jal_ra hfjM
       set s6a := ((writeHash s5 leafAns).setReg .x1 ((writeHash s5 leafAns).pc + 4#64)).setPC
-        ((writeHash s5 leafAns).pc + signExtend21 (-3728#21)) with hs6a
+        ((writeHash s5 leafAns).pc + signExtend21 (-3924#21)) with hs6a
       obtain ⟨s7, hstHM, hs7_pc, hs7_10, hs7_11, hs7_12, hregHM, hmemHM⟩ :=
         houtNodeM_spec houtMAt_SG s6a (by change (writeHash s5 leafAns).pc + _ = _; rw [hs6_pc]; decide) leafAns
           (by rw [hs6a, jal_getMem]; exact hw6.1) (by rw [hs6a, jal_getMem]; exact hw6.2.1)

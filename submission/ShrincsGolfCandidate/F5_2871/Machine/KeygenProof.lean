@@ -462,8 +462,8 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
          have := congrArg BitVec.toNat heq; simp at h0 this; omega)
     have hs1b_21 : s1b.getReg .x21 = (BitVec.ofNat 64 lf <<< 12) ||| (BitVec.ofNat 64 c <<< 24) := by
       simp only [hs1b, SymState.toState_getReg, kgSymPrfPre.res, RegFile.get, E.eval, BinOp.eval, h8, h18, hsh24]
-    have hfJPrf : fetch keygenImage s1b = some (.base (.JAL .x1 (BitVec.ofNat 21 0x154))) := by
-      rw [CodeAt.fetch_at codeAt_KG_start 19 0x154000ef#32 rfl s1b hs1bpc]; rfl
+    have hfJPrf : fetch keygenImage s1b = some (.base (.JAL .x1 (BitVec.ofNat 21 0x178))) := by
+      rw [CodeAt.fetch_at codeAt_KG_start 19 0x178000ef#32 rfl s1b hs1bpc]; rfl
     set s1 := hash64Pre s1b with hs1
     have hs1pc : s1.pc = 0x104c#64 := by rw [hs1, hash64Pre_pc]; exact hs1bpc
     have hreg1 : RegsPreserved kgPrfClob s s1 := hreg1B.hash64Pre (fun _ h => h) (by decide)
@@ -493,7 +493,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
     -- 2. Combine `jal hash64` (PRF) -> jal hout_nodec -> chain setup -> jal run_chain_c
     have hPrfStep : SimRun keygenImage s (qQuery (reqPrfWots 3 lf c 0#64 skSeed)) 46
         (fun s3 prfAns c1 =>
-          s3.pc = 0x11b8#64 ∧
+          s3.pc = 0x11dc#64 ∧
           s3.getReg .x1 = 0x106c#64 ∧
           s3.getReg .x10 = (loNodeC prfAns).1 ∧
           s3.getReg .x11 = (loNodeC prfAns).2.1.zeroExtend 64 ∧
@@ -512,13 +512,13 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
         have hw := writeHash_getMem_words s1 prfAns; rw [hs1_12] at hw
         have hpc2 : (writeHash s1 prfAns).pc = 0x1050#64 := by rw [writeHash_pc, hs1pc]; decide
         have hfJal1 : fetch keygenImage (writeHash s1 prfAns) =
-            some (.base (.JAL .x1 (BitVec.ofNat 21 0xe8))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 20 0x0e8000ef#32 rfl _ hpc2]; rfl
+            some (.base (.JAL .x1 (BitVec.ofNat 21 0x10c))) := by
+          rw [CodeAt.fetch_at codeAt_KG_start 20 0x10c000ef#32 rfl _ hpc2]; rfl
         have hstJal1 := Steps.of_jal_ra hfJal1
         set s2a := ((writeHash s1 prfAns).setReg .x1 ((writeHash s1 prfAns).pc + 4#64)).setPC
-          ((writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0xe8)) with hs2a
-        have hs2a_pc : s2a.pc = 0x1138#64 := by
-          change (writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0xe8) = 0x1138#64
+          ((writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0x10c)) with hs2a
+        have hs2a_pc : s2a.pc = 0x115c#64 := by
+          change (writeHash s1 prfAns).pc + signExtend21 (BitVec.ofNat 21 0x10c) = 0x115c#64
           rw [hpc2]; rfl
         have hs2a_ra : s2a.getReg .x1 = 0x1054#64 := by rw [hs2a, jal_getReg_x1, hpc2]; rfl
         obtain ⟨s2b, hstHnc, hs2b_pc, hs2b_10, hs2b_11, hs2b_12, hregHnc, hmemHnc⟩ :=
@@ -533,8 +533,8 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
         set s2c := kgSymChainSetup.res.st.toState s2b (kgSymChainSetup.res.pc.eval s2b + (0x1054#64 - 0x1000#64)) with hs2c
         have hs2c_pc : s2c.pc = 0x1068#64 := by
           simp only [hs2c, SymState.toState_pc, kgSymChainSetup.res, E.eval]; decide
-        have hfJal2 : fetch keygenImage s2c = some (.base (.JAL .x1 (BitVec.ofNat 21 0x150))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 26 0x150000ef#32 rfl s2c hs2c_pc]; rfl
+        have hfJal2 : fetch keygenImage s2c = some (.base (.JAL .x1 (BitVec.ofNat 21 0x174))) := by
+          rw [CodeAt.fetch_at codeAt_KG_start 26 0x174000ef#32 rfl s2c hs2c_pc]; rfl
         have hstJal2 := Steps.of_jal_ra hfJal2
         have hregCS : RegsPreserved kgPrfClob s2b s2c := SymState.regsPreserved (by decide) s2b _
         have hmemCS : ∀ a, s2c.getMem a = s2b.getMem a := SymState.memEq_of_nil kgMemNilChainSetup s2b _
@@ -543,7 +543,7 @@ private theorem kg_wots_loop (skSeed : Node) (lf : Nat) (hlf : lf < 256) :
         refine ⟨21, 30, _, le_rfl,
           Steps.of_eq (((hstJal1.trans hstHnc).trans hstCS).trans hstJal2) (by decide) (by decide),
           ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · change s2c.pc + signExtend21 (BitVec.ofNat 21 0x150) = 0x11b8#64; rw [hs2c_pc]; rfl
+        · change s2c.pc + signExtend21 (BitVec.ofNat 21 0x174) = 0x11dc#64; rw [hs2c_pc]; rfl
         · rw [jal_getReg_x1, hs2c_pc]; rfl
         · rw [jal_getReg_ne _ _ _ (by decide)]; simp [hs2c, kgSymChainSetup.res, RegFile.get, E.eval, hs2b_10]
         · rw [jal_getReg_ne _ _ _ (by decide)]; simp [hs2c, kgSymChainSetup.res, RegFile.get, E.eval, hs2b_11]
@@ -1262,12 +1262,12 @@ private theorem kg_subtree_spec (skSeed : Node) :
         have hregMP : RegsPreserved [.x5, .x13, .x14, .x15, .x16, .x23, .x24] s3a s3b :=
           SymState.regsPreserved (by decide) s3a _
         have hmemMP : ∀ a, s3b.getMem a = s3a.getMem a := SymState.memEq_of_nil kgMemNilMergePre s3a _
-        have hfJal1 : fetch keygenImage s3b = some (.base (.JAL .x1 (BitVec.ofNat 21 0x4c))) := by
-          rw [CodeAt.fetch_at codeAt_KG_start 73 0x04c000ef#32 rfl s3b hs3b_pc]; rfl
+        have hfJal1 : fetch keygenImage s3b = some (.base (.JAL .x1 (BitVec.ofNat 21 0x70))) := by
+          rw [CodeAt.fetch_at codeAt_KG_start 73 0x070000ef#32 rfl s3b hs3b_pc]; rfl
         have hstJal1 := Steps.of_jal_ra hfJal1
-        set s4 := (s3b.setReg .x1 (s3b.pc + 4#64)).setPC (s3b.pc + signExtend21 (BitVec.ofNat 21 0x4c)) with hs4e
-        have hs4_pc : s4.pc = 0x1170#64 := by
-          change s3b.pc + signExtend21 (BitVec.ofNat 21 0x4c) = 0x1170#64; rw [hs3b_pc]; rfl
+        set s4 := (s3b.setReg .x1 (s3b.pc + 4#64)).setPC (s3b.pc + signExtend21 (BitVec.ofNat 21 0x70)) with hs4e
+        have hs4_pc : s4.pc = 0x1194#64 := by
+          change s3b.pc + signExtend21 (BitVec.ofNat 21 0x70) = 0x1194#64; rw [hs3b_pc]; rfl
         have hs4_ra : s4.getReg .x1 = 0x1128#64 := by rw [hs4e, jal_getReg_x1, hs3b_pc]; rfl
         have hshr1 : BitVec.ofNat 64 (2 * p + 1) >>> 1 = BitVec.ofNat 64 p := by
           apply BitVec.eq_of_toNat_eq

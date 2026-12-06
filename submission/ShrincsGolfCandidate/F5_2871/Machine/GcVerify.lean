@@ -28,7 +28,7 @@ shrincs_block gcSymHook := symRun {} gcBlkHook 0x1000#64 14
 
 private theorem gcIndepHook : allPcIndep gcBlkHook = true := by decide
 
-private theorem gcHookCode : CodeAt verifyImage 0x1e90#64 gcBlkHook := codeAt_VF_gc_hook
+private theorem gcHookCode : CodeAt verifyImage 0x1f60#64 gcBlkHook := codeAt_VF_gc_hook
 
 /-- `(w <<< 16) >>> 16` keeps exactly the low 48 bits. -/
 theorem gc_clear_top16 (w : Word) : (w <<< 16) >>> 16 = w &&& BitVec.ofNat 64 (2 ^ 48 - 1) := by
@@ -44,16 +44,16 @@ theorem gc_clear_top16 (w : Word) : (w <<< 16) >>> 16 = w &&& BitVec.ofNat 64 (2
 
 /-- The gate-carry hook: `w0` bits `48..63` cleared in the digest buffer, `w0 >>> 48` OR-ed into Merkle
 slot 41 `lo64`, then a jump to `check_hmsg` with the caller's `ra` intact. -/
-theorem gcHook_spec (s : MachineState) (hpc : s.pc = 0x1e90#64) :
+theorem gcHook_spec (s : MachineState) (hpc : s.pc = 0x1f60#64) :
     ∃ t, Steps verifyImage s 11 11 t ∧
-      t.pc = 0x1204#64 ∧
+      t.pc = 0x1228#64 ∧
       t.getMem 0x1060#64 = s.getMem 0x1060#64 &&& BitVec.ofNat 64 (2 ^ 48 - 1) ∧
       t.getMem 0x3600#64 = s.getMem 0x3600#64 ||| (s.getMem 0x1060#64 >>> 48) ∧
       MemEqOutside [(0x1060, 0x1068), (0x3600, 0x3608)] s t ∧
       RegsPreserved [.x5, .x6, .x7, .x28] s t := by
   have hst := symRun_reloc gcSymHook gcIndepHook gcHookCode s hpc
     (by simp [Result.obligs, gcSymHook.res, Oblig.all])
-  set t := gcSymHook.res.st.toState s (gcSymHook.res.pc.eval s + (0x1e90#64 - 0x1000#64)) with ht
+  set t := gcSymHook.res.st.toState s (gcSymHook.res.pc.eval s + (0x1f60#64 - 0x1000#64)) with ht
   refine ⟨t, Steps.of_eq hst (by simp [gcSymHook.res]) (by simp [gcSymHook.res]), ?_, ?_, ?_, ?_,
     SymState.regsPreserved (by decide) s _⟩
   · rw [ht, SymState.toState_pc]; simp only [gcSymHook.res, E.eval]; decide

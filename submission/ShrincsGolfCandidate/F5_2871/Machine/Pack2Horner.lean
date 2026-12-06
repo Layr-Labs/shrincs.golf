@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.Pack2Nodes
 /-!
 # F5_2871 `sym_horner` (radix-155 top-symbol Horner accumulation, `Pack2Horner.lean`)
 
-Proves `SG_CODE_sym_horner` (`0x259c#64`, 17 insns): for `idx = hi` down to `lo`,
+Proves `SG_CODE_sym_horner` (`0x18bc#64`, 17 insns): for `idx = hi` down to `lo`,
 `a1 := a1 * 155 + sym(idx)`, where `sym(idx) = 5 * (hi_word >> (idx < 135 ? 57 : 56)) + quint` is the
 radix-155 top symbol of NARR node `idx`. Under `NodesValid`, `sym(idx)` is `Wire.sigSym`.
 

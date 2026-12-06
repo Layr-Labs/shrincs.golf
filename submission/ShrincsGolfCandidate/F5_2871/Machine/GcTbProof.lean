@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.GcSignDefs
 /-!
 # gc-F5 sign: pre-walk top-table build `gc_tb` (`GcTbProof.lean`, VAST3 S slice)
 
-`SG_CODE_gc_tb` (`0x2408#64`, 50 insns) builds the layer-3 tree (tree address `0`) into the heap-ordered
+`SG_CODE_gc_tb` (`0x24b0#64`, 50 insns) builds the layer-3 tree (tree address `0`) into the heap-ordered
 table at `TBL_BASE`: 256 leaves via `wots_leaf_sign(3, j, 0, tap = false)` (heap `256 + j`), then levels
 `k = 1..7` via `hash_merge_m` + `hout_nodem` (heap `2^(8-k) + j`). The root is not built.
 -/
@@ -190,7 +190,7 @@ theorem tb_lvlLoop_bounded : ∀ rem k' tbl, AllQueriesBounded (gcTbLvlLoop rem 
 theorem gcTbIdeal_bounded (skSeed : Node) : AllQueriesBounded (gcTbIdeal skSeed) :=
   allQueriesBounded_bind (tb_leafLoop_bounded ..) fun _ => tb_lvlLoop_bounded ..
 
-/-! ### Section 3: Symbolic blocks of `SG_CODE_gc_tb` (`0x2408#64`, 50 insns) -/
+/-! ### Section 3: Symbolic blocks of `SG_CODE_gc_tb` (`0x24b0#64`, 50 insns) -/
 
 theorem tbSub (k n : Nat) (blk : List (BitVec 32))
     (h : blk = (SG_CODE_gc_tb.drop k).take n) (hle : k + n ≤ 50) :
@@ -435,10 +435,10 @@ theorem tb_leaf_loop (skSeed : Node) (s₀ : MachineState) (hsk₀ : SkSeedInMem
       rw [hs1, SymState.toState_pc]; simp only [tbSymLfPre.res, E.eval]; decide
     have hregA : RegsPreserved [.x10, .x11, .x12, .x13] s s1 := SymState.regsPreserved (by decide) s _
     have hmemA : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-1628#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_gc_tb 8 0x9a5ff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-1600#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_gc_tb 8 0x9c1ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ := Steps.of_jal_ra hfj
-    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-1628#21)) with hs1a
+    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-1600#21)) with hs1a
     have hwl := wotsLeafSign_spec skSeed ⟨3, by decide⟩ j (by omega) 0#64 (by decide) false (fun _ => 0)
       (fun h => by cases h) s1a
       (by change s1.pc + _ = _; rw [hs1_pc]; decide)
@@ -610,10 +610,10 @@ theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m
     have hregP : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x22] s s1 :=
       SymState.regsPreserved (by decide) s _
     have hmemP : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-    have hfj2 : fetch signImage s1 = some (.base (.JAL .x1 (-4972#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_gc_tb 34 0xc95fe0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj2 : fetch signImage s1 = some (.base (.JAL .x1 (-5104#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_gc_tb 34 0xc11fe0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ2 := Steps.of_jal_ra hfj2
-    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-4972#21)) with hs1a
+    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-5104#21)) with hs1a
     have hreg1 : ∀ r : Reg, r ≠ .x1 → s1a.getReg r = (tbSymNdPre.res.st.regs.get r).eval s := fun r hr => by
       rw [hs1a, jal_getReg_ne _ _ _ hr, hs1, SymState.toState_getReg]
     have hhm := hashMergeM_spec hmmAt_SG s1a (by change s1.pc + _ = _; rw [hs1_pc]; decide)
@@ -648,10 +648,10 @@ theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m
         rw [hc1_eq, hc1'] <;> decide
       have hs3_pc' : s3.pc = SG_PC_gc_tb + BitVec.ofNat 64 (4 * 35) := by
         rw [hs3_pc, hs1a, jal_getReg_x1, hs1_pc]; decide
-      have hfj3 : fetch signImage s3 = some (.base (.JAL .x1 (-5040#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_gc_tb 35 0xc51fe0ef#32 rfl s3 hs3_pc']; rfl
+      have hfj3 : fetch signImage s3 = some (.base (.JAL .x1 (-5208#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_gc_tb 35 0xba9fe0ef#32 rfl s3 hs3_pc']; rfl
       have hstJ3 := Steps.of_jal_ra hfj3
-      set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-5040#21)) with hs3a
+      set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-5208#21)) with hs3a
       obtain ⟨s4, hstH, hs4_pc, hs4_10, hs4_11, hs4_12, hregH, hmemH⟩ :=
         houtNodeM_spec houtMAt_SG s3a (by change s3.pc + _ = _; rw [hs3_pc']; decide) ans
           (by rw [hs3a, jal_getMem]; exact hm0) (by rw [hs3a, jal_getMem]; exact hm8)

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.GcSignDefs
 /-!
 # gc-F5 sign: pre-walk top-table build `gc_tb` (`GcTbProof.lean`, VAST3 S slice)
 
-`SG_CODE_gc_tb` (`0x2408#64`, 50 insns) builds the layer-3 tree (tree address `0`) into the heap-ordered
+`SG_CODE_gc_tb` (`0x245c#64`, 50 insns) builds the layer-3 tree (tree address `0`) into the heap-ordered
 table at `TBL_BASE`: 256 leaves via `wots_leaf_sign(3, j, 0, tap = false)` (heap `256 + j`), then levels
 `k = 1..7` via `hash_merge_m` + `hout_nodem` (heap `2^(8-k) + j`). The root is not built.
 -/
@@ -190,7 +190,7 @@ theorem tb_lvlLoop_bounded : ∀ rem k' tbl, AllQueriesBounded (gcTbLvlLoop rem 
 theorem gcTbIdeal_bounded (skSeed : Node) : AllQueriesBounded (gcTbIdeal skSeed) :=
   allQueriesBounded_bind (tb_leafLoop_bounded ..) fun _ => tb_lvlLoop_bounded ..
 
-/-! ### Section 3: Symbolic blocks of `SG_CODE_gc_tb` (`0x2408#64`, 50 insns) -/
+/-! ### Section 3: Symbolic blocks of `SG_CODE_gc_tb` (`0x245c#64`, 50 insns) -/
 
 theorem tbSub (k n : Nat) (blk : List (BitVec 32))
     (h : blk = (SG_CODE_gc_tb.drop k).take n) (hle : k + n ≤ 50) :
@@ -435,10 +435,10 @@ theorem tb_leaf_loop (skSeed : Node) (s₀ : MachineState) (hsk₀ : SkSeedInMem
       rw [hs1, SymState.toState_pc]; simp only [tbSymLfPre.res, E.eval]; decide
     have hregA : RegsPreserved [.x10, .x11, .x12, .x13] s s1 := SymState.regsPreserved (by decide) s _
     have hmemA : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-1628#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_gc_tb 8 0x9a5ff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj : fetch signImage s1 = some (.base (.JAL .x1 (-1600#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_gc_tb 8 0x9c1ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ := Steps.of_jal_ra hfj
-    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-1628#21)) with hs1a
+    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-1600#21)) with hs1a
     have hwl := wotsLeafSign_spec skSeed ⟨3, by decide⟩ j (by omega) 0#64 (by decide) false (fun _ => 0)
       (fun h => by cases h) s1a
       (by change s1.pc + _ = _; rw [hs1_pc]; decide)
@@ -536,7 +536,7 @@ theorem tb_leaf_loop (skSeed : Node) (s₀ : MachineState) (hsk₀ : SkSeedInMem
 
 /-! ### Section 6: Node loop (`[20..42]`, `hash_merge_m` + `hout_nodem` per node) -/
 
-theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m = 2 ^ (7 - k')) :
+theorem tb_node_loop (s₀ : MachineState) (h3₀ : s₀.getReg .x3 = GP) (k' m : Nat) (hk' : k' ≤ 6) (hm : m = 2 ^ (7 - k')) :
     ∀ (rem j : Nat) (_hj : j + rem = m) (_hpos : 0 < rem) (tbl : Nat → Nat → NodeM) (s : MachineState),
       s.pc = SG_PC_gc_tb + BitVec.ofNat 64 (4 * 20) →
       s.getReg .x2 = HS_SP_FRAME →
@@ -571,6 +571,7 @@ theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m
   | zero => intro _ _ hpos; omega
   | succ r ih =>
     intro j hj _ tbl s hpc hsp h9 h19 h20 h21 hreg hmem hpre
+    have h3s : s.getReg .x3 = GP := (hreg .x3 (by decide)).trans h3₀
     have hjm : j < m := by omega
     have hidxL : tblIdx k' (2 * j) = 2 * (m + j) := by unfold tblIdx; rw [hpow8]; omega
     have hidxR : tblIdx k' (2 * j + 1) = 2 * (m + j) + 1 := by unfold tblIdx; rw [hpow8]; omega
@@ -610,10 +611,10 @@ theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m
     have hregP : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x22] s s1 :=
       SymState.regsPreserved (by decide) s _
     have hmemP : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-    have hfj2 : fetch signImage s1 = some (.base (.JAL .x1 (-4972#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_gc_tb 34 0xc95fe0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj2 : fetch signImage s1 = some (.base (.JAL .x1 (-5056#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_gc_tb 34 0xc41fe0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ2 := Steps.of_jal_ra hfj2
-    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-4972#21)) with hs1a
+    set s1a := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-5056#21)) with hs1a
     have hreg1 : ∀ r : Reg, r ≠ .x1 → s1a.getReg r = (tbSymNdPre.res.st.regs.get r).eval s := fun r hr => by
       rw [hs1a, jal_getReg_ne _ _ _ hr, hs1, SymState.toState_getReg]
     have hhm := hashMergeM_spec hmmAt_SG s1a (by change s1.pc + _ = _; rw [hs1_pc]; decide)
@@ -648,12 +649,12 @@ theorem tb_node_loop (s₀ : MachineState) (k' m : Nat) (hk' : k' ≤ 6) (hm : m
         rw [hc1_eq, hc1'] <;> decide
       have hs3_pc' : s3.pc = SG_PC_gc_tb + BitVec.ofNat 64 (4 * 35) := by
         rw [hs3_pc, hs1a, jal_getReg_x1, hs1_pc]; decide
-      have hfj3 : fetch signImage s3 = some (.base (.JAL .x1 (-5040#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_gc_tb 35 0xc51fe0ef#32 rfl s3 hs3_pc']; rfl
+      have hfj3 : fetch signImage s3 = some (.base (.JAL .x1 (-5124#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_gc_tb 35 0xbfdfe0ef#32 rfl s3 hs3_pc']; rfl
       have hstJ3 := Steps.of_jal_ra hfj3
-      set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-5040#21)) with hs3a
+      set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-5124#21)) with hs3a
       obtain ⟨s4, hstH, hs4_pc, hs4_10, hs4_11, hs4_12, hregH, hmemH⟩ :=
-        houtNodeM_spec houtMAt_SG s3a (by change s3.pc + _ = _; rw [hs3_pc']; decide) ans
+        houtNodeMg_spec houtMAt_SG s3a (by change s3.pc + _ = _; rw [hs3_pc']; decide) (by gp3) ans
           (by rw [hs3a, jal_getMem]; exact hm0) (by rw [hs3a, jal_getMem]; exact hm8)
           (by rw [hs3a, jal_getMem]; exact hm16) (by rw [hs3a, jal_getMem]; exact hm24)
       have hs4_pc' : s4.pc = SG_PC_gc_tb + BitVec.ofNat 64 (4 * 36) := by
@@ -747,7 +748,7 @@ theorem tb_shr (r : Nat) (hr : r ≤ 6) : BitVec.ofNat 64 (2 ^ (r + 1)) >>> 1 = 
 
 theorem tbNodes_succ (r : Nat) : tbNodes (r + 1) = 2 ^ (r + 1) + tbNodes r := rfl
 
-theorem tb_lvl_loop (s₀ : MachineState) :
+theorem tb_lvl_loop (s₀ : MachineState) (h3₀ : s₀.getReg .x3 = GP) :
     ∀ (rem k' : Nat) (_hk : k' + rem = 7) (_hpos : 0 < rem) (tbl : Nat → Nat → NodeM) (s : MachineState),
       s.pc = SG_PC_gc_tb + BitVec.ofNat 64 (4 * 19) →
       s.getReg .x2 = HS_SP_FRAME →
@@ -779,7 +780,7 @@ theorem tb_lvl_loop (s₀ : MachineState) :
       rw [hs1, SymState.toState_pc]; simp only [tbSymLvHdr.res, E.eval]; decide
     have hregH : RegsPreserved [.x21] s s1 := SymState.regsPreserved (by decide) s _
     have hmemH : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-    have hnl := tb_node_loop s₀ k' (2 ^ (r + 1)) hk6 hm (2 ^ (r + 1)) 0 (by omega) (by positivity) tbl s1 hs1_pc
+    have hnl := tb_node_loop s₀ h3₀ k' (2 ^ (r + 1)) hk6 hm (2 ^ (r + 1)) 0 (by omega) (by positivity) tbl s1 hs1_pc
       (by rw [hregH .x2 (by decide), hsp]) (by rw [hregH .x9 (by decide), h9])
       (by rw [hregH .x19 (by decide), h19]) (by rw [hregH .x20 (by decide), h20])
       (by rw [hs1, SymState.toState_getReg]; simp [tbSymLvHdr.res, RegFile.get, E.eval])
@@ -883,7 +884,7 @@ theorem gcTb_spec (skSeed : Node) (s : MachineState)
     have hregL : RegsPreserved [.x19, .x20] s2 s3 := SymState.regsPreserved (by decide) s2 _
     have hmemL : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil rfl s2 _
     have hpre3 : TblPre s3 tbl (0 + 1) 0 := TblPre.next (hpre2.of_getMem_eq hmemL)
-    have hlvl := tb_lvl_loop s 7 0 rfl (by decide) tbl s3 hs3_pc
+    have hlvl := tb_lvl_loop s h3 7 0 rfl (by decide) tbl s3 hs3_pc
       (by rw [hregL .x2 (by decide), hs2_sp]) (by rw [hregL .x9 (by decide), hs2_9])
       (by rw [hs3, SymState.toState_getReg]; simp [tbSymLvInit.res, RegFile.get, E.eval])
       (by rw [hs3, SymState.toState_getReg]; simp [tbSymLvInit.res, RegFile.get, E.eval])

@@ -637,12 +637,12 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                       obtain ⟨hs3_pc, hs3_w2, hs3_a2, hs3_c2, hc2_lt, hs3_cl⟩ := h2m
                       -- `[140..142]` loop exit (bound 3) + `[143]` `jal ra, gc_l3`
                       obtain ⟨s3n, hstX, hs3n_pc, hs3n_8, hregX, hmemX⟩ := hexitLoop s3 hs3_pc hs3_8
-                      have hfj : fetch signImage s3n = some (.base (.JAL .x1 120#21)) := by
-                        rw [CodeAt.fetch_at codeAt_SG_ht_sign 143 0x078000ef#32 rfl _ hs3n_pc]; rfl
+                      have hfj : fetch signImage s3n = some (.base (.JAL .x1 104#21)) := by
+                        rw [CodeAt.fetch_at codeAt_SG_ht_sign 143 0x068000ef#32 rfl _ hs3n_pc]; rfl
                       have hstJ := Steps.of_jal_ra hfj
-                      set s3j := (s3n.setReg .x1 (s3n.pc + 4#64)).setPC (s3n.pc + signExtend21 120#21) with hs3j
+                      set s3j := (s3n.setReg .x1 (s3n.pc + 4#64)).setPC (s3n.pc + signExtend21 104#21) with hs3j
                       have hs3j_pc : s3j.pc = SG_PC_gc_l3 := by
-                        change s3n.pc + signExtend21 120#21 = _; rw [hs3n_pc]; decide
+                        change s3n.pc + signExtend21 104#21 = _; rw [hs3n_pc]; decide
                       have hmemJ : ∀ a, s3j.getMem a = s3n.getMem a := fun a => jal_getMem _ _ _ a
                       have hmem3j : ∀ a, s3j.getMem a = s3.getMem a := fun a => (hmemJ a).trans (hmemX a)
                       have hpos3 : s3j.getMem ADDR_POS = BitVec.ofNat 64 pos := by

@@ -9,15 +9,15 @@ import ShrincsGolfCandidate.F5_2871.Machine.GcVerify
 /-!
 # F5_2871 Top-Level `verify` RV64IM Refinement Proof (`VerifyProof.lean`)
 
-Composes `unpackSig2_spec` (the 2852-byte decoder `unpack_sig2`), folded 129-bit salt `H_MSG` hashing, the gc-F5 gate-carry hook
+Composes `unpackSig_spec`, folded 129-bit salt `H_MSG` hashing, the gc-F5 gate-carry hook
 `gcHook_spec` (clears answer bits `48..63` in the digest buffer and ORs `hmsgC16` into Merkle slot 41),
 the unchanged `checkHMsg_spec` (which then decides `hmsgAcceptLo`), `decodeHMsg_spec`
 (`decodeHMsg_gcXor`), `bgsVerify_spec`, and `htVerify_spec` on the spliced signature `gcSig`, on
 `VF_CODE_start` (`0x1000#64`, 35 insns; word `0` runs the startup decoder `Rodec.verify_rodec`), exporting:
 - `verify_output`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).output = if verifyWireF h pk msg raw then some () else none`
 - `verify_calls`: `Spec.hashCalls h (submission.run .verify (msg, pk, raw)) = verifyWireCallsF h msg raw`
-- `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS` (`2339 ≤ 2339`)
-- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570400` (`= VERIFY_MAX_CYCLES = 200 * 2852`)
+- `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS` (`2340 ≤ 2340`)
+- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570400` (`= 2852 * 200`)
 - `verify_bounded`: `AllQueriesBounded (submission.run .verify (msg, pk, raw))`
 -/
 
@@ -377,7 +377,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega)])
   have hs1_pc' : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
     rw [hs1_pc, hs0a_1]; decide
-  -- `[1]` `bnez a0, ver_exit` (`unpack_sig2`'s `a0` is `0`/`1`)
+  -- `[1]` `bnez a0, ver_exit` (`unpack_sig`'s `a0` is `0`/`1`)
   have hstB1 := symRun_reloc vfSymBr1 vfIndepBr1 (vfSub 1 1 vfBlkBr1 rfl (by decide)) s1 hs1_pc'
     (by simp [Result.obligs, vfSymBr1.res, Oblig.all])
   set s2 := vfSymBr1.res.st.toState s1 (vfSymBr1.res.pc.eval s1 + ((0x1000#64 + BitVec.ofNat 64 (4 * 1)) - 0x1000#64)) with hs2
@@ -479,10 +479,10 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         have hw4 := writeHash_getMem_words s3 hmsg; rw [hs3_12] at hw4
         -- `[26]` JAL `gc_hook` (gc-F5): clears answer bits `48..63`, ORs `hmsgC16 hmsg` into slot 41,
         -- then tail-calls the unchanged `check_hmsg`, which returns to `[27]`
-        have hfjC : fetch verifyImage (writeHash s3 hmsg) = some (.base (.JAL .x1 3624#21)) := by
-          rw [CodeAt.fetch_at codeAt_VF_start 26 0x629000ef#32 rfl _ hs4_pc]; rfl
+        have hfjC : fetch verifyImage (writeHash s3 hmsg) = some (.base (.JAL .x1 3748#21)) := by
+          rw [CodeAt.fetch_at codeAt_VF_start 26 0x6a5000ef#32 rfl _ hs4_pc]; rfl
         have hstJC := Steps.of_jal_ra hfjC
-        set s4a := ((writeHash s3 hmsg).setReg .x1 ((writeHash s3 hmsg).pc + 4#64)).setPC ((writeHash s3 hmsg).pc + signExtend21 3624#21) with hs4a
+        set s4a := ((writeHash s3 hmsg).setReg .x1 ((writeHash s3 hmsg).pc + 4#64)).setPC ((writeHash s3 hmsg).pc + signExtend21 3748#21) with hs4a
         have hmem4a : ∀ a, s4a.getMem a = (writeHash s3 hmsg).getMem a := fun a => by rw [hs4a, jal_getMem]
         obtain ⟨s4h, hstHk, hs4h_pc, hs4h_dig, hs4h_41, hmemHk, hregHk⟩ :=
           gcHook_spec s4a (by change (writeHash s3 hmsg).pc + _ = _; rw [hs4_pc]; decide)
@@ -575,10 +575,10 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                 hmem24 a (fun rng hrng => by simp at hrng; subst hrng; left; omega), hmem02_lo a ha]
             exact ⟨(hlt 0x20#64 (by decide)).trans hpk0_0, (hlt 0x28#64 (by decide)).trans hpk8_0⟩
           -- `[29]` JAL `bgs_verify`
-          have hfjB : fetch verifyImage s7 = some (.base (.JAL .x1 1948#21)) := by
-            rw [CodeAt.fetch_at codeAt_VF_start 29 0x79c000ef#32 rfl s7 hs7_pc']; rfl
+          have hfjB : fetch verifyImage s7 = some (.base (.JAL .x1 2076#21)) := by
+            rw [CodeAt.fetch_at codeAt_VF_start 29 0x01d000ef#32 rfl s7 hs7_pc']; rfl
           have hstJB := Steps.of_jal_ra hfjB
-          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 1948#21) with hs7a
+          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 2076#21) with hs7a
           have hbgs := bgsVerify_spec (h3 := by gp3) (decodeHMsg hmsg) (gcSig sig (hmsgC16 hmsg)) s7a
             (by change s7.pc + _ = _; rw [hs7_pc']; decide)
             (by rw [hs7a, jal_getReg_ne _ _ _ (by decide), hs7_2])
@@ -610,10 +610,10 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
               · rw [hmemB 0x20#64 (fun rng hrng => by simp only [bgsVerifyMemRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl | rfl <;> (left; decide))]; exact hpk7.1
               · rw [hmemB 0x28#64 (fun rng hrng => by simp only [bgsVerifyMemRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl | rfl <;> (left; decide))]; exact hpk7.2
             -- `[30]` JAL `ht_verify`
-            have hfjH : fetch verifyImage s8 = some (.base (.JAL .x1 2904#21)) := by
-              rw [CodeAt.fetch_at codeAt_VF_start 30 0x359000ef#32 rfl s8 hs8_pc']; rfl
+            have hfjH : fetch verifyImage s8 = some (.base (.JAL .x1 3028#21)) := by
+              rw [CodeAt.fetch_at codeAt_VF_start 30 0x3d5000ef#32 rfl s8 hs8_pc']; rfl
             have hstJH := Steps.of_jal_ra hfjH
-            set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 2904#21) with hs8a
+            set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 3028#21) with hs8a
             have hht := htVerify_spec (h3 := by gp3) (decodeHMsg hmsg).pos.val (decodeHMsg hmsg).pos.isLt pk rBgs (gcSig sig (hmsgC16 hmsg)) s8a
               (by change s8.pc + _ = _; rw [hs8_pc']; decide)
               (by rw [hs8a, jal_getReg_ne _ _ _ (by decide), hs8_2])

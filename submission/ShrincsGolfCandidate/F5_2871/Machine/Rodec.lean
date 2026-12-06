@@ -29,7 +29,7 @@ rodec_b:  lb   a4, 0(sp)
           addi sp, sp, -848      # sp = DATA_BASE
 ```
 (verify: `addi a1, sp, DATA_BASE - dataBase`, `rodecCodeV`), followed by `lui gp, 0x1; addi gp, gp, 2047`
-and `j gc_tb` (sign) or `j unpack_sig2` (verify).
+and `j gc_tb` (sign) or `j unpack_sig` (verify).
 Cost: `1 + 4 * 106 + 6 * |stream| + 1` steps and cycles (sign `2826`), plus the call and the tail.
 -/
 
@@ -47,7 +47,7 @@ set_option maxRecDepth 8000
 
 /-- Stream offset of dword `d` (`lebOff 106 = 400`). -/
 def lebOffs : List Nat := [
-  0, 2, 5, 7, 9, 11, 12, 21, 29, 30, 32, 34, 35, 36, 40, 41, 43, 44, 46, 47,
+  0, 6, 8, 9, 10, 11, 12, 21, 29, 30, 32, 34, 35, 36, 40, 41, 43, 44, 46, 47,
   48, 49, 50, 59, 67, 68, 70, 72, 73, 74, 78, 79, 81, 82, 84, 85, 86, 87, 88, 97,
   106, 107, 108, 110, 111, 112, 116, 117, 119, 120, 122, 123, 124, 125, 126, 134, 143, 145, 146, 148,
   149, 150, 154, 155, 157, 167, 175, 185, 191, 199, 208, 217, 226, 235, 240, 249, 253, 262, 265, 266,
@@ -431,7 +431,7 @@ table satisfies `RodataAt` (not `RodataAtS`). -/
 
 /-- Stream offset of dword `d` (`lebOffV 106 = 320`). -/
 def lebOffsV : List Nat := [
-  0, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24,
+  0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24,
   25, 26, 27, 28, 29, 30, 32, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47,
   48, 49, 50, 52, 53, 54, 55, 56, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 71,
   72, 73, 74, 75, 77, 87, 95, 105, 111, 119, 128, 137, 146, 155, 160, 169, 173, 182, 185, 186,
@@ -797,24 +797,24 @@ theorem rd_runV {image : Image} {R : Word} (hcode : CodeAt image R rodecCodeV)
 
 /-! ### The two images
 
-`rodec` is appended to both images (sign `0x2960`, verify `0x23a8`). Sign follows it with
+`rodec` is appended to both images (sign `0x24d0`, verify `0x1edc`). Sign follows it with
 `lui gp, 0x1; addi gp, gp, 2047; j gc_tb` (`gc_tb` builds the top-layer table and
-ends `lui t0, 0x1; j sg_w1`, word `1`), verify with `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig2` (word `0` was
-`jal unpack_sig2`), so `ra = 0x1004` either way.
+ends `lui t0, 0x1; j sg_w1`, word `1`), verify with `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig` (word `0` was
+`jal unpack_sig`), so `ra = 0x1004` either way.
 These two `addi gp` are the only writes of `x3` in either image. -/
 
 /-- Sign tail: `lui gp, 0x1; addi gp, gp, 2047; j gc_tb`. -/
-def sgRodecTail : List (BitVec 32) := [0x000011b7#32, 0x7ff18193#32, 0xa71ff06f#32]
-/-- Verify tail: `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig2`. -/
-def vrRodecTail : List (BitVec 32) := [0x000011b7#32, 0x7ff18193#32, 0xbc5ff06f#32]
+def sgRodecTail : List (BitVec 32) := [0x000011b7#32, 0x7ff18193#32, 0xf01ff06f#32]
+/-- Verify tail: `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig`. -/
+def vrRodecTail : List (BitVec 32) := [0x000011b7#32, 0x7ff18193#32, 0xd4cff06f#32]
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x2960#64 rodecCode :=
+theorem codeAt_SG_rodec : CodeAt signImage 0x2524#64 rodecCode :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x2990#64 sgRodecTail :=
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x2554#64 sgRodecTail :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_VR_rodec : CodeAt verifyImage 0x23a8#64 rodecCodeV :=
+theorem codeAt_VR_rodec : CodeAt verifyImage 0x1f38#64 rodecCodeV :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_VR_rodecTail : CodeAt verifyImage 0x23d8#64 vrRodecTail :=
+theorem codeAt_VR_rodecTail : CodeAt verifyImage 0x1f68#64 vrRodecTail :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 
 private def sgBlkJ : List (BitVec 32) := (sgRodecTail.drop 0).take 3
@@ -866,17 +866,17 @@ private theorem rd_callV {image : Image} {code : List (BitVec 32)} (hcode : Code
 `ra = 0x1004`, `gp = GP`, `sp = DATA_BASE`, `RodataAtS`, memory below `DATA_BASE` unchanged. -/
 theorem sign_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffe70#64)
     (hleb : LebAt s) :
-    ∃ t, Steps signImage s 2830 2830 t ∧ t.pc = 0x2408#64 ∧ t.getReg .x1 = 0x1004#64 ∧
+    ∃ t, Steps signImage s 2830 2830 t ∧ t.pc = 0x245c#64 ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RodataAtS t ∧
       (∀ a : Word, a.toNat < 0xfffcb0 → t.getMem a = s.getMem a) ∧ t.getReg .x3 = GP := by
   obtain ⟨s1, hst1, hs1pc, hs1_1, hs1sp, hleb1, hmem1⟩ :=
-    rd_call codeAt_SG_start 0x161010ef#32 0x1960#21 rfl rfl s hpc hsp hleb
+    rd_call codeAt_SG_start 0x524010ef#32 0x1524#21 rfl rfl s hpc hsp hleb
   obtain ⟨s2, hstR, hs2pc, hs2sp, hro2, hlow2, hreg2⟩ :=
     rd_run codeAt_SG_rodec s1 (hs1pc.trans (by decide)) hs1sp hleb1
   have hstJ := symRun_reloc rdSymJS rdIndepJS (CodeAt.sub codeAt_SG_rodecTail 0 3 (by decide)) s2
     (hs2pc.trans (by decide)) (by simp [Result.obligs, rdSymJS.res, Oblig.all])
   set t := rdSymJS.res.st.toState s2
-    (rdSymJS.res.pc.eval s2 + ((0x2990#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
+    (rdSymJS.res.pc.eval s2 + ((0x2554#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
   have hregJ : RegsPreserved [.x3] s2 t := SymState.regsPreserved rdPresJS s2 _
   have hmemJ : ∀ a, t.getMem a = s2.getMem a := SymState.memEq_of_nil rdMemNilJS s2 _
   refine ⟨t, Steps.of_eq ((hst1.trans hstR).trans hstJ) (by simp [rdSymJS.res]) (by simp [rdSymJS.res]),
@@ -887,21 +887,21 @@ theorem sign_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .
   · intro a ha; rw [hmemJ, hlow2 a ha, hmem1]
   · rw [ht, SymState.toState_getReg]; simp [rdSymJS.res, RegFile.get, E.eval, GP]
 
-/-- Verify words `0` and `rodecV`, `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig2` (`2350` steps): at
-`unpack_sig2` with `ra = 0x1004`, `gp = GP`, `sp = DATA_BASE`, `RodataAt`, memory below `DATA_BASE` unchanged. -/
+/-- Verify words `0` and `rodecV`, `lui gp, 0x1; addi gp, gp, 2047; j unpack_sig` (`2350` steps): at
+`unpack_sig` with `ra = 0x1004`, `gp = GP`, `sp = DATA_BASE`, `RodataAt`, memory below `DATA_BASE` unchanged. -/
 theorem verify_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffec0#64)
     (hleb : LebAtV s) :
-    ∃ t, Steps verifyImage s 2350 2350 t ∧ t.pc = 0x1fa4#64 ∧ t.getReg .x1 = 0x1004#64 ∧
+    ∃ t, Steps verifyImage s 2350 2350 t ∧ t.pc = 0x14bc#64 ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfffcb0 → t.getMem a = s.getMem a) ∧ t.getReg .x3 = GP := by
   obtain ⟨s1, hst1, hs1pc, hs1_1, hs1sp, hleb1, hmem1⟩ :=
-    rd_callV codeAt_VF_start 0x3a8010ef#32 0x13a8#21 rfl rfl s hpc hsp hleb
+    rd_callV codeAt_VF_start 0x739000ef#32 0xf38#21 rfl rfl s hpc hsp hleb
   obtain ⟨s2, hstR, hs2pc, hs2sp, hro2, hlow2, hreg2⟩ :=
     rd_runV codeAt_VR_rodec s1 (hs1pc.trans (by decide)) hs1sp hleb1
   have hstJ := symRun_reloc rdSymJ rdIndepJ (CodeAt.sub codeAt_VR_rodecTail 0 3 (by decide)) s2
     (hs2pc.trans (by decide)) (by simp [Result.obligs, rdSymJ.res, Oblig.all])
   set t := rdSymJ.res.st.toState s2
-    (rdSymJ.res.pc.eval s2 + ((0x23d8#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
+    (rdSymJ.res.pc.eval s2 + ((0x1f68#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with ht
   have hregJ : RegsPreserved [.x3] s2 t := SymState.regsPreserved rdPresJ s2 _
   have hmemJ : ∀ a, t.getMem a = s2.getMem a := SymState.memEq_of_nil rdMemNilJ s2 _
   refine ⟨t, Steps.of_eq ((hst1.trans hstR).trans hstJ) (by simp [rdSymJ.res]) (by simp [rdSymJ.res]),

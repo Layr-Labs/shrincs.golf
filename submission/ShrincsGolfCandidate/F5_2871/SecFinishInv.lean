@@ -616,7 +616,7 @@ theorem earlySites_bgsTop (d : HMsgDecoded) (l : Fin 4) :
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
-  · exact List.mem_cons_of_mem _ (layerOpens_bgsTop d l 0 tree a hpre hint lvl hl p hp)
+  · exact List.mem_cons_of_mem _ (layerOpens_bgsTop d l noReceipt tree a hpre hint lvl hl p hp)
 
 /-! ### `layerOpens` WOTS Anchor Closure -/
 
@@ -917,7 +917,7 @@ theorem earlySites_paired (d : HMsgDecoded) (l : Fin 4) : PairedSites (earlySite
   intro q f frame narrow a ha b hb
   simp only [earlySites, List.mem_cons, htInput_not_input d l q f a frame ha,
     htInput_not_input d l q f b frame hb, false_or]
-  exact layerOpens_paired d l 0 q f frame narrow a ha b hb
+  exact layerOpens_paired d l noReceipt q f frame narrow a ha b hb
 
 theorem earlySites_wotsClosed (d : HMsgDecoded) (l : Fin 4) :
     WotsAnchorClosed (fun a => a ∈ earlySites d l) := by
@@ -925,7 +925,7 @@ theorem earlySites_wotsClosed (d : HMsgDecoded) (l : Fin 4) :
   change p.1 ∈ htInputSite d l :: preMerkleSites d l at opened
   rcases List.mem_cons.mp opened with same | prior
   · exact (htInput_not_input d l q f p frame (head_mem head) same).elim
-  · exact List.mem_cons_of_mem _ (layerOpens_wotsClosed d l 0 q f p frame head needed prior)
+  · exact List.mem_cons_of_mem _ (layerOpens_wotsClosed d l noReceipt q f p frame head needed prior)
 
 /-! ### Unconditional Exposure Invariant Preservation Across `blindGame` -/
 

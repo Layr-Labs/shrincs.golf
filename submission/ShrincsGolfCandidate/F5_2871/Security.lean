@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.F5_2871.SecCoverage
 # F5_2871 Security: Transfer to the Ideal Game and Per-Call Budget (`S = 2,871 B`)
 
 Parameterized over `(layout, image)` via `f5Sub layout image`, with `F5_2871` pure-additive
-Fermat-5 rates:
+Radix-19 rates (`M = 19`, n2851):
 - key guess at `risk = 2^-128`,
 - folded-salt advance fee `rHi` and coverage `rLo` per raw `H_MSG` query,
 - blind-game binding bill `rHi + pairRisk` per public query,

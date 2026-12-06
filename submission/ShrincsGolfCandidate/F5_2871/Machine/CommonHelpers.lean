@@ -149,14 +149,10 @@ theorem allQueriesBounded_run (sub : Submission) (prog : Program) (inp : Input s
     AllQueriesBounded (sub.run prog inp) := by
   unfold Submission.run; exact allQueriesBounded_bind hb fun _ => trivial
 
-/-! ### `RodataAt` Frame Helpers & `BGS_CONSTS` (the initial table is built by `rodec`, `Rodec.lean`) -/
+/-! ### `RodataAt` Initial State Loading & `BGS_CONSTS` -/
 
 theorem rodataAt_of_memEq {s t : MachineState} (hro : RodataAt s)
     (hm : ∀ a, t.getMem a = s.getMem a) : RodataAt t :=
-  hro.of_getMem_eq fun a _ => hm a
-
-theorem rodataAtS_of_memEq {s t : MachineState} (hro : RodataAtS s)
-    (hm : ∀ a, t.getMem a = s.getMem a) : RodataAtS t :=
   hro.of_getMem_eq fun a _ => hm a
 
 theorem rodataAt_of_writeBytesAsWords_below {s : MachineState} (hro : RodataAt s)
@@ -168,6 +164,22 @@ theorem rodataAt_of_writeBytesAsWords_below {s : MachineState} (hro : RodataAt s
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by simp [RODATA_LO] at hbelow; omega),
       Nat.mod_eq_of_lt (by simp [RODATA_LO] at hbelow; omega)] at this
     omega
+
+theorem rodataAt_initial_sign (sk : SecretKey) (msg : Message) :
+    RodataAt (initialState submission .sign (sk, msg)) := by
+  have hfold : initialState submission .sign (sk, msg) =
+      (((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
+        0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := rfl
+  rw [hfold]
+  have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
+    RodataAt.of_writeBytesAsWords Riscv.initialMachine
+  have h2 := rodataAt_of_writeBytesAsWords_below h1 0#64 (bytes sk) (by decide) (by simp [bytes, RODATA_LO])
+  have h3 := rodataAt_of_writeBytesAsWords_below h2 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
+  exact h3.setReg .x2 DATA_BASE
+
+/-! n2850: `rodataAt_initial_verify` (an `rfl` fold over the old 848-byte verify data) is removed: the verify data is
+now `DpData.dpBytes ++ (zero gap ++ rodataBytes)`, so the fold is false and would make the kernel walk the 151,936-byte
+list. The verify-side `RodataAt` for the initial state comes from mver's `DpRodata` / VerifyProof. -/
 
 /-! ### `RodataAt.bgsConsts` Helper (`BGS_LIM2`, `BGS_M2`, `BGS_LIM3`, `BGS_M3` at `DATA_BASE + 512`) -/
 

@@ -459,7 +459,7 @@ variable (tgt) in
 noncomputable def executeGame (t : Tables) (a : F5Adversary) (Q : Nat) :
     ProbComp (Option GameOutput × MonitorState) :=
   let s := startState t.low Q
-  (executeRun tgt) t (queryGame a (packNode16 (rootWords (t.low keygenRoot))))
+  (executeRun tgt) t (queryGame a (packNode16 (merkleWords (t.low keygenRoot))))
     (s, SecAdvance.initial, (s.circuit.seen, false), false)
 
 noncomputable def tableDraw (layout : Layout) (image : Program → Riscv.Image)
@@ -489,7 +489,7 @@ theorem plantedRun_compare (layout : Layout) (image : Program → Riscv.Image)
     ⟨commonQueries layout image a residual, structured_in_common layout image a residual,
       sk, seeds, rows, ordinary⟩
   let s := startState t.low Q
-  let pk := packNode16 (rootWords (t.low keygenRoot))
+  let pk := packNode16 (merkleWords (t.low keygenRoot))
   let p := queryGame a pk
   have key (w : Words t.queries) : keygenF (t.complete ∅ w) t.key = pk :=
     mixed_keygen sk t.queries t.all seeds rows ordinary w
@@ -1091,7 +1091,7 @@ noncomputable def compiledTail (t : Nat → Nat) (hist : List HMsgDecoded)
     OracleComp (BlindCore.Blind Address) (TapeObservation (Option GameOutput × BlindGameState)) :=
   mergeTapeObservation (TapeObservation.mk ⟨v, ts, [], false⟩ false) <$>
     (compileTape t) hist ((blindRun (tgtOfNodes v.2.1 v.2.2)) hi
-      (queryGame a (packNode16 (rootWords v.1)))
+      (queryGame a (packNode16 (merkleWords v.1)))
       ⟨⟨startSeen v.1 v.2.1 v.2.2, ∅⟩, Q - KEYGEN_CALLS, [], []⟩) ts
 
 theorem compileTape_blindGame (hist : List HMsgDecoded) (hi : SecBlindGame.HighTable Address)
@@ -1134,7 +1134,7 @@ theorem compiledTail_fresh (t : Nat → Nat) (hist : List HMsgDecoded)
     (v : BitVec 256 × BitVec 256 × BitVec 256) (ts : SecCoverage.TapeState) :
     FreshReads (compiledTail t hist hi a Q v ts) ∅ := by
   have h := compileTape_tracks (tgt := t) hist ((blindRun (tgtOfNodes v.2.1 v.2.2)) hi
-      (queryGame a (packNode16 (rootWords v.1)))
+      (queryGame a (packNode16 (merkleWords v.1)))
       ⟨⟨startSeen v.1 v.2.1 v.2.2, ∅⟩, Q - KEYGEN_CALLS, [], []⟩) ts (fun _ _ => True) ∅
     (gameTracks_mono _ _ _ _ (fun _ _ _ => True.intro) (blindRun_tracks hi _ _))
   change Tracks (_ <$> _) (fun _ _ => True) ∅
@@ -1586,7 +1586,7 @@ theorem compiledGame_billed (g : BlindCore.Table Address) (hi : SecBlindGame.Hig
   obtain ⟨head, headRan, _, ⟨tail, rest, rfl⟩, rfl⟩ := ran
   have headFee := free_startReveals g head headRan
   have inv := startSeen_exposure head.1.1 head.1.2.1 head.1.2.2
-  have tailFee := compiledRun_billed g hi _ (queryGame a (packNode16 (rootWords head.1.1)))
+  have tailFee := compiledRun_billed g hi _ (queryGame a (packNode16 (merkleWords head.1.1)))
     ⟨⟨startSeen head.1.1 head.1.2.1 head.1.2.2, ∅⟩, Q - KEYGEN_CALLS, [], []⟩
     (SecAdvance.initial, tape) inv tail rest
   simpa only [headFee, Nat.add_zero, frameFee, List.map_nil, List.sum_nil, add_zero,

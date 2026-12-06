@@ -1,20 +1,20 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.Requests
-import ShrincsGolfCandidate.F5_2871.Digits
 import ShrincsGolfCandidate.F5_2871.Rates
 
 /-!
-# F5_2871 Pure-Additive Blind-Oracle Core (`M = 5`)
+# F5_2871 Pure-Additive Blind-Oracle Core (`M = 19`)
 
-Fermat-5 generalization of the blind-oracle monitor:
-- `baseUnit = (155 * 2^256)⁻¹`
-- `Label.low (BitVec 128)`: weight `155 * 2^128` (`2^-128`)
-- `Label.chain (NodeC)`: weight `2^135 + 139 * 2^71` (radix-155 top symbol, `≈ 128/155 * 2^-128`)
-- `Label.merkle (NodeM)`: weight `2^136 + 139 * 2^72` (`≈ 256/155 * 2^-128`)
-- `Test.pair`: weight `423` (`(2^136 + 139 * 2^72)^2 / (155 * 2^256) ≤ 423`)
-- `bindingRisk = (2^136 + 139 * 2^72 + 423) * baseUnit`
-- `coverageRisk = (54 * 2^128 - 139 * 2^72 - 423) * baseUnit`
-- `wotsRisk = (2^136 + 139 * 2^72) * baseUnit`
+Radix-19 node form adapted from dadon's promoted submission b2fc7259 (n2851).
+
+Radix-19 generalization of the blind-oracle monitor (`baseUnit = unitRisk = (2^256)⁻¹`):
+- `Label.low (BitVec 128)`: weight `2^128` (`2^-128`)
+- `Label.chain (NodeC)`: weight `Rates.chainWeight = 16 * (Q64_19 + 1) * 2^64`
+- `Label.merkle (NodeM)`: weight `Rates.merkleWeight = 32 * (Q64_19 + 1) * 2^64`
+- `Test.pair`: weight `3` (`merkleWeight^2 ≤ 3 * 2^256`)
+- `bindingRisk = Rates.rHi = (merkleWeight + 3) * baseUnit`
+- `coverageRisk = Rates.rLo = (2 * 2^128 - (merkleWeight + 3)) * baseUnit`
+- `wotsRisk = Rates.merkleMass = merkleWeight * baseUnit`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.BlindCore
@@ -65,32 +65,24 @@ theorem uniform_split_low (low high : Nat) :
 
 noncomputable abbrev risk : ENNReal := ((2 : ENNReal) ^ 128)⁻¹
 noncomputable abbrev unitRisk : ENNReal := ((2 : ENNReal) ^ 256)⁻¹
-noncomputable abbrev baseUnit : ENNReal := (155 * (2 : ENNReal) ^ 256)⁻¹
+noncomputable abbrev baseUnit : ENNReal := ((2 : ENNReal) ^ 256)⁻¹
 
-/-- Exact per-query binding budget `(2^136 + 139 * 2^72 + 423) / (155 * 2^256)` (`tag = 0`). -/
-noncomputable abbrev bindingRisk : ENNReal := ((2 ^ 136 + 139 * 2 ^ 72 + 423 : Nat) : ENNReal) * baseUnit
+/-- Exact per-query binding budget `Rates.rHiWeight / 2^256` (`tag = 0`). -/
+noncomputable abbrev bindingRisk : ENNReal := (Rates.rHiWeight : ENNReal) * baseUnit
 
-/-- Exact per-query BGS coverage budget `(54 * 2^128 - 139 * 2^72 - 423) / (155 * 2^256)`
-    (`bindingRisk + coverageRisk = 2^-127`). -/
-noncomputable abbrev coverageRisk : ENNReal := ((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ENNReal) * baseUnit
+/-- Exact per-query BGS coverage budget `Rates.rLoWeight / 2^256` (`bindingRisk + coverageRisk = 2^-127`). -/
+noncomputable abbrev coverageRisk : ENNReal := (Rates.rLoWeight : ENNReal) * baseUnit
 
-/-- Exact per-query WOTS-digest carry target collision bound `(2^136 + 139 * 2^72) / (155 * 2^256)`. -/
-noncomputable abbrev wotsRisk : ENNReal := ((2 ^ 136 + 139 * 2 ^ 72 : Nat) : ENNReal) * baseUnit
+/-- Exact per-query WOTS-digest carry target collision bound `Rates.merkleWeight / 2^256`. -/
+noncomputable abbrev wotsRisk : ENNReal := (Rates.merkleWeight : ENNReal) * baseUnit
 
 theorem baseUnit_ne_zero : baseUnit ≠ 0 := by
   rw [baseUnit, ne_eq, ENNReal.inv_eq_zero]
-  exact ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num))
+  exact ENNReal.pow_ne_top (by norm_num)
 
 theorem baseUnit_ne_top : baseUnit ≠ ⊤ := by
   rw [baseUnit, ne_eq, ENNReal.inv_eq_top]
-  exact mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num))
-
-theorem base_mul_baseUnit : (155 : ENNReal) * baseUnit = unitRisk := by
-  have h5 : (155 : ENNReal) ≠ 0 := by norm_num
-  have h5t : (155 : ENNReal) ≠ ⊤ := by norm_num
-  have hp : (2 : ENNReal) ^ 256 ≠ 0 := pow_ne_zero _ (by norm_num)
-  rw [baseUnit, unitRisk, ENNReal.mul_inv (Or.inl h5) (Or.inr hp), ← mul_assoc,
-    ENNReal.mul_inv_cancel h5 h5t, one_mul]
+  exact pow_ne_zero _ (by norm_num)
 
 theorem risk_mul_risk : risk * risk = unitRisk := by
   have hn : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
@@ -98,48 +90,11 @@ theorem risk_mul_risk : risk * risk = unitRisk := by
   rw [pow_add, ENNReal.mul_inv (Or.inl hn) (Or.inr hn)]
 
 theorem nat_mul_baseUnit_eq_div (n : Nat) :
-    (n : ENNReal) * baseUnit = (n : ENNReal) / (155 * (2 : ENNReal) ^ 256) := by
+    (n : ENNReal) * baseUnit = (n : ENNReal) / ((2 : ENNReal) ^ 256) := by
   rw [baseUnit, div_eq_mul_inv]
 
-theorem risk_eq_baseUnit : risk = ((155 * 2 ^ 128 : Nat) : ENNReal) * baseUnit := by
-  have h128 : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
-  have h128t : (2 : ENNReal) ^ 128 ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
-  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat, mul_assoc,
-    show (155 : ENNReal) * ((2 : ENNReal) ^ 128 * baseUnit) =
-      (2 : ENNReal) ^ 128 * ((155 : ENNReal) * baseUnit) by ring,
-    base_mul_baseUnit, ← risk_mul_risk, ← mul_assoc, ENNReal.mul_inv_cancel h128 h128t, one_mul]
-
-theorem risk_le_bindingRisk : risk ≤ bindingRisk := by
-  rw [risk_eq_baseUnit, bindingRisk]
-  exact mul_le_mul' (by exact_mod_cast (show 155 * 2 ^ 128 ≤ 2 ^ 136 + 139 * 2 ^ 72 + 423 by omega)) le_rfl
-
-theorem wotsRisk_le_bindingRisk : wotsRisk ≤ bindingRisk := by
-  rw [wotsRisk, bindingRisk]
-  exact mul_le_mul' (by exact_mod_cast (show 2 ^ 136 + 139 * 2 ^ 72 ≤ 2 ^ 136 + 139 * 2 ^ 72 + 423 by omega)) le_rfl
-
-theorem bindingRisk_add_coverageRisk :
-    bindingRisk + coverageRisk = ((2 : ENNReal) ^ 127)⁻¹ := by
-  unfold bindingRisk coverageRisk
-  rw [← add_mul, ← Nat.cast_add, show (2 ^ 136 + 139 * 2 ^ 72 + 423) + (54 * 2 ^ 128 - 139 * 2 ^ 72 - 423) = 310 * 2 ^ 128 by omega]
-  have h2 : (2 : ENNReal) ≠ 0 := by norm_num
-  have h2t : (2 : ENNReal) ≠ ⊤ := by norm_num
-  have h127 : (2 : ENNReal) ^ 127 ≠ 0 := pow_ne_zero _ h2
-  have h10 : ((310 * 2 ^ 128 : Nat) : ENNReal) = 2 * ((155 * 2 ^ 128 : Nat) : ENNReal) := by
-    push_cast; ring
-  rw [h10, mul_assoc, ← risk_eq_baseUnit, risk]
-  rw [show (128 : Nat) = 127 + 1 by decide, pow_succ, ENNReal.mul_inv (Or.inl h127) (Or.inr h2)]
-  rw [mul_left_comm, ENNReal.mul_inv_cancel h2 h2t, mul_one]
-
-theorem pow129_baseUnit :
-    ((310 * 2 ^ 128 : Nat) : ENNReal) * baseUnit = ((2 : ENNReal) ^ 127)⁻¹ := by
-  have h2 : (2 : ENNReal) ≠ 0 := by norm_num
-  have h2t : (2 : ENNReal) ≠ ⊤ := by norm_num
-  have h127 : (2 : ENNReal) ^ 127 ≠ 0 := pow_ne_zero _ h2
-  have h10 : ((310 * 2 ^ 128 : Nat) : ENNReal) = 2 * ((155 * 2 ^ 128 : Nat) : ENNReal) := by
-    push_cast; ring
-  rw [h10, mul_assoc, ← risk_eq_baseUnit, risk]
-  rw [show (128 : Nat) = 127 + 1 by decide, pow_succ, ENNReal.mul_inv (Or.inl h127) (Or.inr h2)]
-  rw [mul_left_comm, ENNReal.mul_inv_cancel h2 h2t, mul_one]
+theorem risk_eq_baseUnit : risk = ((2 ^ 128 : Nat) : ENNReal) * baseUnit :=
+  Rates.risk_eq
 
 theorem uniform_low_answer (target : BitVec 128) :
     Pr[fun value : BitVec 256 => value.extractLsb' 0 128 = target |
@@ -168,34 +123,19 @@ theorem uniform_high_answer (target : BitVec 128) :
   change Pr[= target | ($ᵗ BitVec 128)] = risk
   norm_num [probOutput_uniformSample, risk]
 
-/-! ### Radix-155 Chain (`NodeC`) and Merkle (`NodeM`) Projections -/
-
 private theorem card_bv (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
   let e : BitVec n ≃ Fin (2 ^ n) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
   rw [Fintype.card_congr e, Fintype.card_fin]
 
-theorem probEvent_uniform_bv256 (P : BitVec 256 → Prop) [DecidablePred P] :
-    Pr[P | ($ᵗ BitVec 256)] = ((Finset.univ.filter P).card : ENNReal) * unitRisk := by
-  rw [probEvent_uniformSample, card_bv 256, div_eq_mul_inv, unitRisk, Nat.cast_pow, Nat.cast_ofNat]
-
-private theorem card_mul_unitRisk_le_baseUnit (c n : Nat) (h : 155 * c ≤ n) :
-    (c : ENNReal) * unitRisk ≤ (n : ENNReal) * baseUnit := by
-  rw [← base_mul_baseUnit, ← mul_assoc, ← Nat.cast_ofNat (n := 155), ← Nat.cast_mul, mul_comm c 155]
-  exact mul_le_mul' (by exact_mod_cast h) le_rfl
-
 theorem uniform_loNodeC_le (target : NodeC) :
     Pr[fun y : BitVec 256 => loNodeC y = target | ($ᵗ BitVec 256)] ≤
-      ((2 ^ 135 + 139 * 2 ^ 71 : Nat) : ENNReal) * baseUnit := by
-  rw [probEvent_uniform_bv256]
-  apply card_mul_unitRisk_le_baseUnit
-  exact (Nat.mul_le_mul_left 155 (Rates.card_loNodeC_le target)).trans (by unfold Rates.q155; decide)
+      (Rates.chainWeight : ENNReal) * baseUnit :=
+  Rates.uniform_loNodeC target
 
 theorem uniform_loNodeM_le (target : NodeM) :
     Pr[fun y : BitVec 256 => loNodeM y = target | ($ᵗ BitVec 256)] ≤
-      ((2 ^ 136 + 139 * 2 ^ 72 : Nat) : ENNReal) * baseUnit := by
-  rw [probEvent_uniform_bv256]
-  apply card_mul_unitRisk_le_baseUnit
-  exact (Nat.mul_le_mul_left 155 (Rates.card_loNodeM_le target)).trans (by unfold Rates.q155; decide)
+      (Rates.merkleWeight : ENNReal) * baseUnit :=
+  Rates.uniform_loNodeM target
 
 /-- Target labels for blind verification: Merkle (`NodeM`), chain (`NodeC`), full 256-bit (`raw`), or low 128-bit (`low`). -/
 inductive Label where
@@ -217,17 +157,17 @@ instance (x : Label) (v : BitVec 256) : Decidable (x.Matches v) := by
   cases x <;> unfold Label.Matches <;> infer_instance
 
 def Label.weight : Label → Nat
-  | .merkle _ => 2 ^ 136 + 139 * 2 ^ 72
-  | .chain _ => 2 ^ 135 + 139 * 2 ^ 71
-  | .raw _ => 155
-  | .low _ => 155 * 2 ^ 128
+  | .merkle _ => Rates.merkleWeight
+  | .chain _ => Rates.chainWeight
+  | .raw _ => 1
+  | .low _ => 2 ^ 128
 
 noncomputable def Label.hitRisk (x : Label) : ENNReal :=
   (x.weight : ENNReal) * baseUnit
 
 theorem Label.hitRisk_le_bindingRisk (x : Label) : x.hitRisk ≤ bindingRisk := by
   unfold Label.hitRisk bindingRisk
-  exact mul_le_mul' (by exact_mod_cast (by cases x <;> simp only [Label.weight] <;> omega : x.weight ≤ 2 ^ 136 + 139 * 2 ^ 72 + 423)) le_rfl
+  exact mul_le_mul' (by exact_mod_cast (by cases x <;> simp only [Label.weight] <;> decide : x.weight ≤ Rates.rHiWeight)) le_rfl
 
 theorem uniform_hit_le (x : Label) :
     Pr[x.Hit | ($ᵗ BitVec 256)] ≤ x.hitRisk := by
@@ -235,7 +175,7 @@ theorem uniform_hit_le (x : Label) :
   | merkle v => exact uniform_loNodeM_le v
   | chain v => exact uniform_loNodeC_le v
   | raw v =>
-    rw [Label.hitRisk, Label.weight, Nat.cast_ofNat, base_mul_baseUnit]
+    rw [Label.hitRisk, Label.weight, Nat.cast_one, one_mul]
     change Pr[fun value : BitVec 256 => value = v | ($ᵗ BitVec 256)] ≤ unitRisk
     rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_bv 256]
     simp only [unitRisk, Nat.cast_pow, Nat.cast_ofNat, le_refl]
@@ -243,8 +183,8 @@ theorem uniform_hit_le (x : Label) :
     rw [Label.hitRisk, Label.weight, ← risk_eq_baseUnit]
     exact (uniform_low_answer v).le
 
-theorem Label.weight_le_merkle (x : Label) : x.weight ≤ 2 ^ 136 + 139 * 2 ^ 72 := by
-  cases x <;> simp only [Label.weight] <;> omega
+theorem Label.weight_le_merkle (x : Label) : x.weight ≤ Rates.merkleWeight := by
+  cases x <;> simp only [Label.weight] <;> decide
 
 /-- The form in which a site's planted answer is consumed. -/
 inductive Form where
@@ -258,39 +198,37 @@ def Form.label : Form → BitVec 256 → Label
   | .low, v => .low (v.extractLsb' 0 128)
 
 def Form.weight : Form → Nat
-  | .merkle => 2 ^ 136 + 139 * 2 ^ 72
-  | .chain => 2 ^ 135 + 139 * 2 ^ 71
-  | .raw => 155
-  | .low => 155 * 2 ^ 128
+  | .merkle => Rates.merkleWeight
+  | .chain => Rates.chainWeight
+  | .raw => 1
+  | .low => 2 ^ 128
 
 theorem Form.label_weight (f : Form) (v : BitVec 256) : (f.label v).weight = f.weight := by
   cases f <;> rfl
 
 private theorem pair_risk_le (x₁ x₂ : Label) :
-    x₁.hitRisk * x₂.hitRisk ≤ ((423 : Nat) : ENNReal) * baseUnit := by
+    x₁.hitRisk * x₂.hitRisk ≤ ((3 : Nat) : ENNReal) * baseUnit := by
   have hmul : x₁.hitRisk * x₂.hitRisk =
       ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit) := by
     simp only [Label.hitRisk, Nat.cast_mul]; ring
   rw [hmul]
   have h1 := x₁.weight_le_merkle
   have h2 := x₂.weight_le_merkle
-  have hnat : x₁.weight * x₂.weight ≤ 423 * (155 * 2 ^ 256) := by
-    have hprod : x₁.weight * x₂.weight ≤ (2 ^ 136 + 139 * 2 ^ 72) * (2 ^ 136 + 139 * 2 ^ 72) :=
+  have hnat : x₁.weight * x₂.weight ≤ 3 * 2 ^ 256 := by
+    have hprod : x₁.weight * x₂.weight ≤ Rates.merkleWeight * Rates.merkleWeight :=
       Nat.mul_le_mul h1 h2
-    have hconst : (2 ^ 136 + 139 * 2 ^ 72) * (2 ^ 136 + 139 * 2 ^ 72) ≤ 423 * (155 * 2 ^ 256) := by decide
+    have hconst : Rates.merkleWeight * Rates.merkleWeight ≤ 3 * 2 ^ 256 := by decide
     exact hprod.trans hconst
-  have hcancel : ((155 * 2 ^ 256 : Nat) : ENNReal) * baseUnit = 1 := by
-    rw [baseUnit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat]
-    exact ENNReal.mul_inv_cancel
-      (mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num)))
-      (ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num)))
+  have hcancel : ((2 ^ 256 : Nat) : ENNReal) * baseUnit = 1 := by
+    rw [baseUnit, Nat.cast_pow, Nat.cast_ofNat]
+    exact ENNReal.mul_inv_cancel (pow_ne_zero _ (by norm_num)) (ENNReal.pow_ne_top (by norm_num))
   calc
     ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit)
-        ≤ ((423 * (155 * 2 ^ 256) : Nat) : ENNReal) * (baseUnit * baseUnit) :=
+        ≤ ((3 * 2 ^ 256 : Nat) : ENNReal) * (baseUnit * baseUnit) :=
       mul_le_mul' (by exact_mod_cast hnat) le_rfl
-    _ = ((423 : Nat) : ENNReal) * (((155 * 2 ^ 256 : Nat) : ENNReal) * baseUnit) * baseUnit := by
+    _ = ((3 : Nat) : ENNReal) * (((2 ^ 256 : Nat) : ENNReal) * baseUnit) * baseUnit := by
       rw [Nat.cast_mul]; ring
-    _ = ((423 : Nat) : ENNReal) * baseUnit := by rw [hcancel, mul_one]
+    _ = ((3 : Nat) : ENNReal) * baseUnit := by rw [hcancel, mul_one]
 
 variable (D : Type)
 abbrev Table := D → BitVec 256
@@ -310,7 +248,7 @@ def Test.Hit (t : Test D) (st : Record D) (g : Table D) : Prop :=
 
 def Test.weight : Test D → Nat
   | .single _ x => x.weight
-  | .pair .. => 423
+  | .pair .. => 3
 
 noncomputable def Test.rate (t : Test D) : ENNReal :=
   (t.weight : ENNReal) * baseUnit
@@ -388,7 +326,7 @@ theorem coordinate_pair_law (d₁ d₂ : D) (hne : d₁ ≠ d₂) :
 
 theorem coordinate_pair (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : Label) :
     Pr[fun g : Table D => x₁.Matches (g d₁) ∧ x₂.Matches (g d₂) | ($ᵗ Table D)] ≤
-      ((423 : Nat) : ENNReal) * baseUnit := by
+      ((3 : Nat) : ENNReal) * baseUnit := by
   classical
   let event := fun z : BitVec 256 × BitVec 256 => x₁.Hit z.1 ∧ x₂.Hit z.2
   change Pr[event ∘ (fun g : Table D => (g d₁, g d₂)) | ($ᵗ Table D)] ≤ _
@@ -412,7 +350,7 @@ theorem coordinate_pair (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : Label
       · simp only [hv, if_true]
       · simp only [hv, if_false, mul_zero, zero_mul]
     _ ≤ x₁.hitRisk * x₂.hitRisk := mul_le_mul' (uniform_hit_le x₁) (uniform_hit_le x₂)
-    _ ≤ ((423 : Nat) : ENNReal) * baseUnit := pair_risk_le x₁ x₂
+    _ ≤ ((3 : Nat) : ENNReal) * baseUnit := pair_risk_le x₁ x₂
 
 theorem Test.charge (t : Test D) (st : Record D) :
     Pr[fun g : Table D => t.Hit st (table st g) | ($ᵗ Table D)] ≤ t.rate := by

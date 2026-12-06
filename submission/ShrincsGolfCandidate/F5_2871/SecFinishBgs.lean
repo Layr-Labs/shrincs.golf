@@ -1491,7 +1491,7 @@ theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
     rcases (exposeSites_present _ _ record0 pre a).1 seen with mem | old
     · rcases List.mem_cons.mp mem with rfl | priorSite
       · exact Or.inr (Or.inl ⟨d, l, rfl⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨d, l, (0 : BitVec 256), priorSite⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨d, l, noReceipt, priorSite⟩))
     · exact prior a old needed
   cases found with
   | none => rw [mem_support_pure_iff] at rest; subst out; exact opened
@@ -1722,7 +1722,7 @@ theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
   rw [tgtOfNodes_table] at ran
   let start : BlindGameState :=
     ⟨⟨startSeen (g keygenRoot) (g (topSite7 0)) (g (topSite7 1)), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply traverse (queryGame a (packNode16 (rootWords (g keygenRoot)))) start _ (SecAdvance.initial, tape)
+  apply traverse (queryGame a (packNode16 (merkleWords (g keygenRoot)))) start _ (SecAdvance.initial, tape)
     _ _ tail ran
   · refine ⟨fun _ h => h, ?_, ?_⟩
     · intro m r hr; cases hr
@@ -2015,7 +2015,7 @@ theorem grindSite_closed (t : Tables) (s : SecBlindGame.State Address) (q : Quer
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, l, c, stop, known,
       layerOpens_wotsClosed_bound d l _ q f p decoded head needed.2 opened⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨d, l,
-      layerOpens_wotsClosed_bound d l 0 q f p decoded head needed.2 pre⟩)))
+      layerOpens_wotsClosed_bound d l noReceipt q f p decoded head needed.2 pre⟩)))
 
 theorem request_grindSites (t : Tables) (q : Query) (s : SecBlindGame.State Address)
     (prior : GrindWithin t s) (out : BitVec 256 × SecBlindGame.State Address)

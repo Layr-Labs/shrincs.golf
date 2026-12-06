@@ -1264,7 +1264,7 @@ noncomputable def blindGame (hi : SecBlindGame.HighTable Address) (a : F5Adversa
     (Q : Nat) : OracleComp BlindGameSpec (Option GameOutput × BlindGameState) := do
   let v ← liftBlind startReveals
   let circuit : SecBlindGame.State Address := ⟨startSeen v.1 v.2.1 v.2.2, ∅⟩
-  (blindRun (tgtOfNodes v.2.1 v.2.2)) hi (queryGame a (packNode16 (rootWords v.1)))
+  (blindRun (tgtOfNodes v.2.1 v.2.2)) hi (queryGame a (packNode16 (merkleWords v.1)))
     ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
 
 theorem blindStep_budget (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
@@ -1331,7 +1331,7 @@ theorem blindGame_budget (hi : SecBlindGame.HighTable Address) (a : F5Adversary)
   let circuit : SecBlindGame.State Address := ⟨startSeen v.1 v.2.1 v.2.2, ∅⟩
   let start : BlindGameState := ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
   have charged : out.2.trace.length + out.2.remaining ≤ 0 + (Q - KEYGEN_CALLS) :=
-    blindRun_budget (tgt := tgtOfNodes v.2.1 v.2.2) hi (queryGame a (packNode16 (rootWords v.1))) start out rest
+    blindRun_budget (tgt := tgtOfNodes v.2.1 v.2.2) hi (queryGame a (packNode16 (merkleWords v.1))) start out rest
   exact Nat.le_trans (Nat.le_add_right _ _) (by simpa only [Nat.zero_add] using charged)
 
 abbrev BindingState := BlindCore.Record Address × Bool

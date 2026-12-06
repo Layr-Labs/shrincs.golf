@@ -1381,6 +1381,18 @@ theorem verifyHtLayerTopF_eq_map (h : Hash) (pos : Nat) (child : BitVec 256)
         omega
       rw [hdiv]; rfl
 
+/-- Splicing a zero payload is the identity (n2852: X-form carry on every layer; the proof also covers a P-form
+branch if one is reintroduced). -/
+theorem carrySplice_zero (l : Fin 4) (m : NodeM) : carrySplice l m 0 = m := by
+  rcases m with ⟨a, b, c⟩
+  simp [carrySplice]
+
+/-- A node with zero carried target is already cleared. -/
+theorem carryClear_self (l : Fin 4) (n : NodeM) (h0 : carryTarget l n = 0) : carryClear l n = n := by
+  have hsp := carrySplice_carryClear l n
+  rw [h0, carrySplice_zero] at hsp
+  exact hsp
+
 theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (child : BitVec 256)
     (clear : Clear h (htLayerChecks h sk t l s child)) (r : BitVec 256)
@@ -1391,6 +1403,7 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
     let dig := wotsDigestNode h l lf s.ctr.toNat tree child
     carryTarget l (s.auth (authZero l)) = 0 ∧
       wotsValidC l dig.1 dig.2 = true ∧
+      carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true ∧
       splicedAuth l s (payloadC l dig.1 dig.2) = xmssAuthF h sk l tree lf ∧
       ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigitC l dig.1 dig.2 c) := by
   let lf := htLeafIdx t l
@@ -1408,12 +1421,15 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
     split at ok
     · cases ok
     next hval =>
-      have accept : wotsValidC l dig.1 dig.2 = true := by
-        cases hv : wotsValidC l dig.1 dig.2
+      have both : (wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2)) = true := by
+        cases hv : (wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2))
         · exfalso
           simp only [dig, wotsDigestNode, lf, tree] at hv
           exact hval (by simp [hv])
         · rfl
+      have accept : wotsValidC l dig.1 dig.2 = true := ((Bool.and_eq_true _ _).mp both).1
+      have fits : carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true :=
+        ((Bool.and_eq_true _ _).mp both).2
       have hR : xmssClimb256F h l lf tree (splicedAuth l s (payloadC l dig.1 dig.2)) (loNodeM (h read)) = r := by
         have hlt := htLeafIdx_lt_pow t l
         have hH := htH_pos l
@@ -1435,7 +1451,7 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
       have leafEq : loNodeM (h read) = loNodeM (h (comp canonEnds)) := hl
       have ends := wotsCompress_payload_injective (htL l) (htL_le_23 l) l.val lf tree
         ((Clear.cons clear).1 (agree_merkle (form_compress l lf tree _) leafEq))
-      refine ⟨hcl, accept, ha, fun c => ?_⟩
+      refine ⟨hcl, accept, fits, ha, fun c => ?_⟩
       let d := extractDigitC l dig.1 dig.2 c
       let req := chainRequest (w0WotsStep l.val lf c.val) tree
       let x := chainNode h sk l lf tree c d
@@ -1489,14 +1505,14 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
   let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
   let A := xmssAuthF h sk l tree lf
   let target := htTargetF h sk t l
-  obtain ⟨cleared, valid, auth, chains⟩ := wots_chain_fields h sk t l s claim clear r ok top
+  obtain ⟨cleared, valid, fits, auth, chains⟩ := wots_chain_fields h sk t l s claim clear r ok top
   have splice0 : carrySplice l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
     have h0 := congrFun auth (authZero l)
     simpa only [splicedAuth, authZero, ↓reduceIte] using h0
   have hpay : payloadC l dig.1 dig.2 = target := by
     have h1 := congrArg (carryTarget l) splice0
     have hlt := validC_payload_lt l dig.1 dig.2 valid
-    rw [carryTarget_carrySplice l _ _ cleared hlt] at h1
+    rw [carryTarget_carrySplice l _ _ cleared hlt fits] at h1
     exact h1
   have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
     simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
@@ -1531,16 +1547,8 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
     by_cases hk : k.val = 0
     · have hkz : k = authZero l := Fin.ext hk
       subst hkz
-      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice]
-      have hself : carryClear l (s.auth (authZero l)) = s.auth (authZero l) := by
-        have hsp := carrySplice_carryClear l (s.auth (authZero l))
-        rw [cleared] at hsp
-        rw [← hsp]
-        rcases s.auth (authZero l) with ⟨lo, hi, q⟩
-        refine Prod.ext ?_ rfl
-        apply BitVec.eq_of_getLsbD_eq; intro i hi64
-        simp [carrySplice, carryClear, hi64]
-      exact hself
+      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice l _ _ cleared fits]
+      exact carryClear_self l _ cleared
     · rw [if_neg hk]
       have hk' := congrFun auth k
       simp only [splicedAuth, if_neg hk] at hk'

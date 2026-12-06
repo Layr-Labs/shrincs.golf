@@ -332,12 +332,12 @@ theorem umean_life_covered_eq :
 
 /-- Exact `rLo` equality in `ENNReal`. -/
 private theorem ofReal_rLo_rat :
-    ENNReal.ofReal ((((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ℚ) / (155 * 2 ^ 256 : ℚ) : ℚ) : ℝ) = Rates.rLo := by
+    ENNReal.ofReal ((((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) : ℚ) : ℝ) = Rates.rLo := by
   unfold Rates.rLo Rates.baseUnit
-  rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_ofNat,
+  change ENNReal.ofReal ((((Rates.rLoWeight : Nat) : ℚ) / (2 ^ 256 : ℚ) : ℚ) : ℝ) = _
+  rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat,
     ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2),
-    ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat, div_eq_mul_inv]
+    ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat, div_eq_mul_inv]
 
 noncomputable instance : Inhabited HMsgDecoded :=
   ⟨mkDecFromPay ⟨0, by decide⟩
@@ -491,12 +491,12 @@ theorem f5_coverageBound (n : Nat) (hn : n ≤ LIFETIME) :
   apply ENNReal.ofReal_le_ofReal
   have hgate :
       ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * umean Position f5PhysicalCoverage ≤
-      ((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ℚ) / (155 * 2 ^ 256 : ℚ) := by
+      ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := by
     rw [← umean_mul_left]
     calc umean Position (fun pos => ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * f5PhysicalCoverage pos)
-        ≤ umean Position (fun _ => ((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ℚ) / (155 * 2 ^ 256 : ℚ)) :=
+        ≤ umean Position (fun _ => ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ)) :=
           umean_mono f5_coverage_gate_le
-      _ = ((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ℚ) / (155 * 2 ^ 256 : ℚ) := umean_const Position _
+      _ = ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := umean_const Position _
   exact_mod_cast hgate
 
 end ShrincsGolfCandidate.F5_2871.BgsCover

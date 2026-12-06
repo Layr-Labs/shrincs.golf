@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.F5_2871.Extraction
 Provides:
 - `fresh_of_distinct_labels`, `planting_law`, `referenceHash_eq_programmed`, `circuitOfDecoder`;
 - `verifyOracle` matching `verifyStructF` and proving exact `hashCalls` = `verifyCallsF` on
-  accepting signatures (`1 + 445 + 429 + 429 + 481 + 536 = 2,321` hash calls);
+  accepting signatures (`1 + 445 + 428 + 428 + 480 + 536 = 2,318` hash calls; n2851 `V₂ = 469`);
 - `worldMonitor`, `Tracks`, `FreshReads`, `monitorEager` bridging lazy and eager residual tables.
 -/
 
@@ -355,7 +355,7 @@ def htLayerOracle (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : BitVec 256) :
   if carryTarget l (s.auth (authZero l)) ≠ 0 then pure none
   else
     let d ← queryMerkleWords (reqWotsDigest l.val lf s.ctr.toNat tree cur)
-    if !wotsValidC l d.1 d.2 then pure none
+    if !(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) then pure none
     else
       let ends ← gather (htL l) fun c =>
         let st := extractDigitC l d.1 d.2 c
@@ -404,16 +404,20 @@ theorem hashCalls_htLayerOracle_of_some (h : Hash) (t : Nat) (l : Fin 4)
     rw [evalWithAnswerFn_bind, eval_queryMerkleWords] at ok
     rw [hashCalls_bind, hashCalls_merkleWords, eval_queryMerkleWords]
     let d := merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) child))
-    by_cases ha : wotsValidC l d.1 d.2 = true
-    · have no : ¬(!wotsValidC l d.1 d.2) = true := by simp [ha]
+    by_cases ha : (wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) = true
+    · have no : ¬(!(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2))) = true := by
+        simp [ha]
       rw [if_neg no]
       rw [hashCalls_bind, hashCalls_gather, hashCalls_bind, hashCalls_nodeM,
         hashCalls_map, hashCalls_xmssRootOracle]
       simp only [hashCalls_chain, layerCost]
-      rw [verify_steps_sumC l d.1 d.2 ha]
+      rw [verify_steps_sumC l d.1 d.2 (Bool.and_eq_true _ _ |>.mp ha).1]
       have hvc : htVerifyChains l = htL l * (htW l - 1) - htTargetSum l := by fin_cases l <;> decide
       omega
-    · have no : (!wotsValidC l d.1 d.2) = true := by simpa using ha
+    · have hf : (wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) = false :=
+        Bool.eq_false_iff.mpr ha
+      have no : (!(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2))) = true := by
+        rw [hf]; rfl
       rw [if_pos no] at ok
       cases ok
 

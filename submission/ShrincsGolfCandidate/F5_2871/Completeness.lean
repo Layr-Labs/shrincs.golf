@@ -6,16 +6,19 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,852 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,871 B`)
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
 (exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
 - 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
-- 4 hypertree layers (`ctrCap = [22 * 2^18, 22 * 2^18, 17 * 2^18, 13 * 2^18]`, `failExponent = [171, 171, 151, 141]`,
-  margins `[134, 144, 134, 133]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
-- Exact Fermat-5 `merkleWords` lower bound (`layerCount l * (8 * QUINT_PAIR_NZ)`).
+- 4 hypertree layers with exact counter caps (a2: `htCtrCap = [5713593, 5373498, 4229819, 3308060]`,
+  `failExponent = [168, 158, 148, 137]` = positions `[37, 27, 17, 8]` + bounds `[131, 131, 131, 129]`),
+- Exact Radix-19 `merkleWords` lower bound (`layerCount l * (32 * QUINT_PAIR_NZ)`, n2851; node form adapted from
+  dadon's promoted submission b2fc7259).
+- n2850: layer-2 target `623 → 624` lowers `minAccept` L2 `25142 → 24756` (a2 caps still hold: least caps
+  `[5428086, 5104986, 4143876, 3142641]`); all four layers decode by rank (`htT = [46611, 46611, 40393, 33093]`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
 -/
@@ -172,7 +175,6 @@ theorem all_messages_success {layout : Layout} {image : Program → Riscv.Image}
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
 theorem honest_success {layout : Layout} {image : Program → Riscv.Image}
-    (loNodeC_valid : ∀ x, Top39.ValidC (loNodeC x)) (loNodeM_valid : ∀ x, Top39.ValidM (loNodeM x))
     (href : F5OutputRefines layout image) (h : Hash)
     (sk : SecretKey) (msg : Message) (s : Sig) (hs : signStructF h sk msg = some s) :
     (evalWithAnswerFn h ((f5Sub layout image).honest sk msg)).success = true := by
@@ -180,7 +182,7 @@ theorem honest_success {layout : Layout} {image : Program → Riscv.Image}
     hs, Option.map_some, evalWithAnswerFn_pure]
   rw [href.2.2]
   have hver : verifyWireF h (keygenF h sk) msg (WireCodec.encodeSig s) = true := by
-    apply verifyWireF_signWireF loNodeC_valid loNodeM_valid h sk msg (WireCodec.encodeSig s)
+    apply verifyWireF_signWireF h sk msg (WireCodec.encodeSig s)
     unfold signWireF; rw [hs]; rfl
   rw [hver]
   rfl
@@ -536,7 +538,7 @@ def trialCount : Option (Fin 4) → Nat
 
 def Target : Option (Fin 4) → Type
   | none => Nat → Nat
-  | some l => Fin (2 ^ htP l)
+  | some l => Fin (htT l)
 
 def accepts : (k : Option (Fin 4)) → Target k → BitVec 256 → Bool
   | none, tgt => hmsgAcceptT tgt
@@ -566,7 +568,7 @@ def ftsSearch (tgt : Nat → Nat) (s : Salt) (msg : Message) : Search none where
   injective := hmsg_pos_injective s msg
   domain i := hmsgDomain_req (foldSalt s i) msg
 
-def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : Fin (2 ^ htP l)) :
+def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : Fin (htT l)) :
     Search (some l) where
   target := t
   query i := reqWotsDigest l.val lf i ta cur
@@ -658,17 +660,17 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
-  | none => 12449
-  | some l => ![20650, 20650, 23518, 28706] l
+  | none => 11286
+  | some l => ![21453, 21453, 24756, 30217] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
   | none => 501
-  | some l => ![171, 171, 151, 141] l
+  | some l => ![168, 158, 148, 137] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
-  | some l => layerCount l * (8 * QUINT_PAIR_NZ)
+  | some l => layerCount l * (32 * QUINT_PAIR_NZ)
 
 noncomputable def badRate (k : Option (Fin 4)) : ℝ := ((10 ^ 9 - minAccept k : Nat) : ℝ) / 10 ^ 9
 
@@ -938,7 +940,6 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
 
 /-- **F5_2871 Completeness:** every secret key succeeds on all `2^256` messages with probability `≥ 1 - 2^-128`. -/
 theorem f5_completeness {layout : Layout} {image : Program → Riscv.Image}
-    (loNodeC_valid : ∀ x, Top39.ValidC (loNodeC x)) (loNodeM_valid : ∀ x, Top39.ValidM (loNodeM x))
     (href : F5OutputRefines layout image) (hbnd : F5QueriesBounded layout image) :
     (f5Sub layout image).Completeness := by
   intro sk
@@ -957,7 +958,6 @@ theorem f5_completeness {layout : Layout} {image : Program → Riscv.Image}
   apply all_messages_success sk
   intro msg
   obtain ⟨s, hs⟩ := sign_succeeds (extend ∅ f) sk msg hn
-  exact honest_success loNodeC_valid loNodeM_valid href _ sk msg s hs
-
+  exact honest_success href _ sk msg s hs
 
 end ShrincsGolfCandidate.F5_2871.Completeness

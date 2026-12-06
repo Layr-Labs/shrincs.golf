@@ -118,7 +118,7 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     (claim root : BitVec 256) (ok : verifyHtLayer256F h t l claim s = some root) :
     carryTarget l (s.auth (authZero l)) = 0 ∧
       let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
-      wotsValidC l dig.1 dig.2 = true := by
+      wotsValidC l dig.1 dig.2 = true ∧ carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true := by
   unfold verifyHtLayer256F at ok
   dsimp only at ok
   split at ok
@@ -129,10 +129,13 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     · cases ok
     next hval =>
       refine ⟨hclear, ?_⟩
-      change wotsValidC l _ _ = true
-      cases hv : wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
-          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 with
-      | true => exact hv
+      change wotsValidC l _ _ = true ∧ carryFits l (s.auth (authZero l)) (payloadC l _ _) = true
+      cases hv : (wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
+          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 &&
+          carryFits l (s.auth (authZero l))
+            (payloadC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
+              (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2)) with
+      | true => exact (Bool.and_eq_true _ _).mp hv
       | false => exfalso; exact hval (by simp [hv])
 
 private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
@@ -148,7 +151,7 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   let chains := fun c : Fin (htL l) =>
     chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c)
       (steps c) (htW l - 1 - steps c)
-  obtain ⟨hclear, hvalid⟩ := wots_cleared_valid_of_path h t l s claim root ok
+  obtain ⟨hclear, hvalid, hfits⟩ := wots_cleared_valid_of_path h t l s claim root ok
   have he : evalWithAnswerFn h (gather (htL l) chains) = ends := by
     rw [SecFinalTransfer.eval_gather]
     funext c
@@ -156,11 +159,12 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   rw [htLayerOracle, if_neg (by omega : ¬ carryTarget l (s.auth (authZero l)) ≠ 0)]
   rw [queryTrace_bind_final, SecFinalTransfer.eval_queryMerkleWords]
   apply List.mem_append_right
-  change p.1 ∈ queryTrace h (if !wotsValidC l dig.1 dig.2 then pure none else
+  change p.1 ∈ queryTrace h (if !(wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l))
+      (payloadC l dig.1 dig.2)) then pure none else
     gather (htL l) chains >>= fun e => queryNodeM (req e) >>= fun leaf =>
       some <$> xmssRootOracle l tree lf leaf (splicedAuth l s (payloadC l dig.1 dig.2)))
-  rw [hvalid]
-  simp only [Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
+  rw [hvalid, hfits]
+  simp only [Bool.and_self, Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
     SecFinalTransfer.eval_queryNodeM, queryTrace_queryNodeM, queryTrace_map]
   rcases List.mem_cons.mp mem with rfl | tail
   · exact List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self _))
@@ -575,7 +579,7 @@ private theorem layer_pairs (t : Tables) (words : Words t.queries) (d : HMsgDeco
   have within : lf < 2 ^ htH l := htLeafIdx_lt_pow d.pos.val l
   have leaf : lf < 4096 := within.trans_le (by fin_cases l <;> decide)
   have valid : wotsValidC l dig.1 dig.2 = true :=
-    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2
+    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2.1
   rcases List.mem_cons.mp mem with rfl | rest
   · have dec := decodeCompress l lf leaf tree htree
     refine ⟨_, _, dec _, dec _, rfl, ?_⟩
@@ -1564,7 +1568,7 @@ private theorem plantedHash_of_run (layout : Layout) (image : Program → Riscv.
     (out : Option GameOutput × MonitorState) (run : out ∈ support ((executeGame tgt) t a Q))
     (clear : ¬ MonitorHit t out.2) :
     ∃ words : Words t.queries, plantedHash t words = signedHash t.base t.key out.2.2.1 := by
-  have covers : QueryCover t.queries (queryGame a (packNode16 (rootWords (t.low keygenRoot)))) := by
+  have covers : QueryCover t.queries (queryGame a (packNode16 (merkleWords (t.low keygenRoot)))) := by
     rw [table]
     exact game_in_common layout image a _ _
   have valid : CircuitValid t (startState t.low Q, SecAdvance.initial,
@@ -1625,7 +1629,7 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
     change findWotsCtrF h l lf tree (t.low (htInputSite d l)) (tableCarryTarget t.low d l) =
       findWotsCtrF t.residual l lf tree (t.low (htInputSite d l)) (tableCarryTarget t.low d l)
     simp only [findWotsCtrF, eq]
-  obtain ⟨_, accept, _, chains⟩ := wots_chain_fields h sk d.pos.val l s claim clear r ok top
+  obtain ⟨_, accept, _, _, chains⟩ := wots_chain_fields h sk d.pos.val l s claim clear r ok top
   have source (c : Fin (htL l)) (short : extractDigitC l dig.1 dig.2 c < htW l - 1) :
       ∃ ctr, wotsStop t.low t.residual d l = some ctr ∧
         GrindPrefix t z.1.1.coverage.value.1.2.circuit d l ctr ∧
@@ -1957,7 +1961,7 @@ private theorem terminal_audit (layout : Layout) (image : Program → Riscv.Imag
   exact ⟨verification, final_bgs_audit z t words tape f.message sig readAudit exposed accept
     verification reads⟩
 
-/-- Unconditional `F5_2871` (`S = 2,871 B`, Pure-Additive Fermat-5, guardless/1-guard 12-round BGS,
+/-- Unconditional `F5_2871` (`S = 2,871 B`, Pure-Additive Radix-19, guardless/1-guard 12-round BGS,
     4-layer power-of-2 XMSS+C carry, 129-bit folded salt-walk) strong unforgeability theorem,
     parameterized only by the RV64IM layout, images, and machine refinement hypotheses
     (`F5OutputRefines`, `F5CallsLowerBound`). The 12-round occupancy bound

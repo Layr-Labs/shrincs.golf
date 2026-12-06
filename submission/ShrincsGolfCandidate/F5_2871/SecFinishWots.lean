@@ -783,7 +783,7 @@ theorem compiledGame_wots (layout : Layout) (image : Program → Riscv.Image)
   let s : BlindGameState :=
     ⟨⟨startSeen (g keygenRoot) (g (topSite7 0)) (g (topSite7 1)), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
   have bound := compiledRun_wots g hi ((signingHistory (tgtOfNodes (g (topSite7 0)) (g (topSite7 1)))) tape)
-    (queryGame a (packNode16 (rootWords (g keygenRoot)))) s
+    (queryGame a (packNode16 (merkleWords (g keygenRoot)))) s
     (SecAdvance.initial, tape) (revealedRecord g (fun _ => none), false) E cov
   have fee0 : wotsFee s = 0 := by simp [s, wotsFee]
   have pot0 : wotsPotential g E s.circuit.cache = 0 := wotsPotential_empty g E
@@ -1064,7 +1064,7 @@ theorem fixedGame_verify (t : Tables) (a : F5Adversary) (Q : Nat)
     (clear : ¬ MonitorHit t out.2) (f : Forgery F5Sizes)
     (returned : out.1 = some (some f, true)) :
     let h := signedHash t.base t.key out.2.2.1
-    let pk := packNode16 (rootWords (t.low keygenRoot))
+    let pk := packNode16 (merkleWords (t.low keygenRoot))
     let verifier := SecFinalTransfer.verifyOracle f.message pk (WireCodec.decodeSig f.signature)
     evalWithAnswerFn h verifier = true ∧ queryTrace h verifier ⊆ out.2.1.trace := by
   intro h pk verifier
@@ -1290,7 +1290,7 @@ theorem digestMemoOf_inside (t : Tables) (s : SecAdvance.State)
 theorem fixedGame_keygen_logged (t : Tables) (out : MonitorState)
     (digests : (DigestValid tgt) t out) (htgt : tgt = gcTgtF t.base (skSeedOf t.key)) :
     let h := signedHash t.base t.key out.2.1
-    keygenF h t.key = packNode16 (rootWords (t.low keygenRoot)) ∧
+    keygenF h t.key = packNode16 (merkleWords (t.low keygenRoot)) ∧
       ∀ e ∈ out.1.log, e.2 = (signStructF h t.key e.1).map WireCodec.encodeSig := by
   intro h
   obtain ⟨coherent, inside, logged⟩ := digests
@@ -1463,7 +1463,7 @@ theorem observed_verifier_replay (layout : Layout) (image : Program → Riscv.Im
     · exact noAdvance advanced
     · exact noBinding bad
   have valid := (fixedGame_circuit t a Q out real clear).2
-  have covers : QueryCover t.queries (queryGame a (packNode16 (rootWords (t.low keygenRoot)))) := by
+  have covers : QueryCover t.queries (queryGame a (packNode16 (merkleWords (t.low keygenRoot)))) := by
     rw [table]
     exact game_in_common layout image a _ _
   have digests := fixedRun_digest t _ _ ⟨rfl, coherent_reveal (coherent_reveal (coherent_reveal
@@ -1474,7 +1474,7 @@ theorem observed_verifier_replay (layout : Layout) (image : Program → Riscv.Im
     (gcTgtF_seededReference t.queries t.all t.key t.seeds t.rows t.ordinary).symm
   obtain ⟨accepted, reads⟩ := fixedGame_verify t a Q out real clear f returned
   let h := signedHash t.base t.key z.1.1.coverage.state.1
-  let pk := packNode16 (rootWords (t.low keygenRoot))
+  let pk := packNode16 (merkleWords (t.low keygenRoot))
   let sig := WireCodec.decodeSig f.signature
   change keygenF h t.key = pk at eq
   change evalWithAnswerFn h (SecFinalTransfer.verifyOracle f.message pk sig) = true at accepted

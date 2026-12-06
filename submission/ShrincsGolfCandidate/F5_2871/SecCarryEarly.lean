@@ -21,11 +21,11 @@ theorem tableCarryTarget_of_position (g : BlindCore.Table Address) (d e : HMsgDe
 
 theorem preMerkle_shape (d : HMsgDecoded) (l : Fin 4) {a : Address} (seen : a ∈ preMerkleSites d l) :
     ∃ k p, a = xmssAt l.val k p (htTreeAddr d.pos.val l) := by
-  change a ∈ layerOpens d l (0 : BitVec 256) at seen
+  change a ∈ layerOpens d l noReceipt at seen
   simp only [layerOpens, List.mem_append] at seen
   rcases seen with (list | auth) | path
   · obtain ⟨c, _, hx⟩ := List.mem_flatMap.mp list
-    rw [receiptDigit_zero, Nat.sub_self] at hx
+    rw [receiptDigit_none, Nat.sub_self] at hx
     simp at hx
   · obtain ⟨k, _, rfl⟩ := List.mem_map.mp auth
     exact ⟨k.val, _, rfl⟩

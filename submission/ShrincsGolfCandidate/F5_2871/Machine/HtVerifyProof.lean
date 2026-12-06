@@ -14,7 +14,7 @@ new specification `wotsEvalDigest_spec` of `WotsEvalProof` (code `wotsEvalCode_V
 `denseEvalSteps l` / `denseEvalCycles l` in place of 210 / 680). So `hv_layer_spec`, `hv_layers_spec` and
 `htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is `2290 + denseEvalSteps l` steps (was 2500) and
 `5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step fuel is 80000 (was 60000) and its cycle bound
-365000 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. The splice at height zero ORs
+326900 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. The splice at height zero ORs
 labels of `htP l` = 15 bits (`carrySplice`); its proof is unchanged. Every other statement is unchanged.
 
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
@@ -26,7 +26,7 @@ and `htVerifyIdeal pos pk claim sig`, establishing:
 - `hashCalls_htVerifyIdeal`: under `CarryCleared sig`, equals the `c0` term of `verifyCallsF`
 - `htVerifyIdeal_bounded`: `AllQueriesBounded (htVerifyIdeal pos pk claim sig)`
 - `htVerify_spec`: `SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 80000 ...` with
-  `cycles ≤ 365000`, `blocks ≤ 1803`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
+  `cycles ≤ 326522`, `blocks ≤ 1803`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
   registers and memory outside `htVerifyMemRanges`.
 -/
 
@@ -2052,7 +2052,7 @@ private def hvLayersBlocks : Nat → Nat → Nat
 
 private theorem hvLayersBlocks_4 : hvLayersBlocks 4 0 = 1803 := by decide
 private theorem hvLayersSteps_4 : hvLayersSteps 4 0 ≤ 79000 := by decide
-private theorem hvLayersCycles_4 : hvLayersCycles 4 0 ≤ 360000 := by decide
+private theorem hvLayersCycles_4 : hvLayersCycles 4 0 ≤ 326134 := by decide
 
 private def hvLayersClob : List Reg := .x8 :: hvLayerClob
 
@@ -2323,7 +2323,7 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
         RegsPreserved htVerifyClob s t ∧
         MemEqOutside htVerifyMemRanges s t ∧
         cost.steps ≤ 80000 ∧
-        cost.cycles ≤ 365000 ∧
+        cost.cycles ≤ 326522 ∧
         cost.blocks ≤ 1803) := by
   have hoblP : hvSymProl.res.obligs s := by
     simp only [Result.obligs, hvSymProl.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp, BitVec.add_zero]; decide
@@ -2368,7 +2368,7 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
       RegsPreserved htVerifyClob s t ∧
       MemEqOutside htVerifyMemRanges s t ∧
       cost.steps ≤ 80000 ∧
-      cost.cycles ≤ 365000 ∧
+      cost.cycles ≤ 326522 ∧
       cost.blocks ≤ 1803)
     (fun s2 ok c1 hP1 _ => by
       obtain ⟨c1', ⟨hs2_pc, hs2_10, hregL, hmemL, hc1_st, hc1_cyc, hc1_blk⟩, _, rfl⟩ := hP1

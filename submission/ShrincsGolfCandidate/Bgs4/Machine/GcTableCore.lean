@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BuildTreeSkip
 # Gate carry (`S = 2,881 B`): the top-table build proof, image-generic core (`GcTableCore.lean`)
 
 Port of ercument's (c681a42f) `GcTableProof.lean` onto the `9L5` machine, stated for any image carrying the code
-(`TtCode image`: `ht_build_tree`'s layout, `hout_red`, `ttab` at `0x2918`, `gleaft` at `0x2a28`, `jal ttab` at
+(`TtCode image`: `ht_build_tree`'s layout, `hout_red`, `ttab` at `0x2670`, `gleaft` at `0x2780`, `jal ttab` at
 `0x1078`). `tableBuild_of hc` : the routine `ttab` lockstep-simulates `Scheme.topTableM`;
 `GcTableProof.tableBuild_spec` instantiates it for `signImage`.
 
@@ -37,8 +37,8 @@ set_option linter.unnecessarySeqFocus false
 
 /-! ### 1. Code slices and symbolic blocks -/
 
-abbrev TT : Word := 0x2918#64
-abbrev GLB : Word := 0x2a28#64
+abbrev TT : Word := 0x2670#64
+abbrev GLB : Word := 0x2780#64
 abbrev pcT (k : Nat) : Word := TT + BitVec.ofNat 64 (4 * k)
 
 /-- The code the table build runs on: `ht_build_tree` (its leaf body, climb exit and epilogue), `hout_red`, the

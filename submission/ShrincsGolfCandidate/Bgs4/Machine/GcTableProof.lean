@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.GcTableCore
 # Gate carry (`S = 2,881 B`): the top-table build proof (`GcTableProof.lean`)
 
 `tableBuild_spec : TableBuildHyp skSeed TTAB_STEPS TTAB_CYCLES`: the sign-image routine `ttab` (sign words
-`1606..1673`, pc `0x2918`; leaf mini-call `gleaft` at `1674..1682`, pc `0x2a28`; hook `jal ttab` at word `30`)
+`1436..1503`, pc `0x2670`; leaf mini-call `gleaft` at `1504..1512`, pc `0x2780`; hook `jal ttab` at word `30`)
 lockstep-simulates `Scheme.topTableM`. The proof is `GcTableCore.tableBuild_of` on `signImage`.
 -/
 
@@ -22,12 +22,12 @@ open ShrincsGolfCandidate.Bgs4.Machine.GcTable
 
 set_option maxRecDepth 8000 in
 private theorem ttLit_take_eq : (signImage.code.drop ((TT.toNat - 0x1000) / 4)).take ttLit.length = ttLit := by
-  change (signCode.drop 1606).take 68 = ttLit
+  change (signCode.drop 1436).take 68 = ttLit
   rfl
 
 set_option maxRecDepth 8000 in
 private theorem glLit_take_eq : (signImage.code.drop ((GLB.toNat - 0x1000) / 4)).take glLit.length = glLit := by
-  change (signCode.drop 1674).take 9 = glLit
+  change (signCode.drop 1504).take 9 = glLit
   rfl
 
 set_option maxRecDepth 8000 in

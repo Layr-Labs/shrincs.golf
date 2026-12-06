@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.Base
 /-!
 # `S = 2,883 B` BGS owner prerequisites: chain bridge, `NARR` index maps, `bgs_edge_guard` (`BgsOwnerEdge.lean`)
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
+Port onto the `9L5` (`S = 2,883 B`, `A = 14,118 B`) images.
 
 1. `chainWireM_eq_bgsGuardChainM`: `Base.chainWireM` (`thr`-split `run_chain` ideal) equals
    `Scheme.bgsGuardChainM` for `thr = [depth = BGS_L]` (leaf guard: step `0` `step1NodeOf`, then `chainNodeOf`;
@@ -637,7 +637,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cc0 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1a18 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc

@@ -172,8 +172,8 @@ abbrev pcP (k : Nat) : Word := PS + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_ps : CodeAt signImage PS psLit := psCode_eq ▸ codeAt_packSig_sign
 
-theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2530 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2530 from rfl]; omega
+theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x2288 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x2288 from rfl]; omega
 
 theorem pcP_even {k : Nat} (hk : k < 1000) : pcP k &&& ~~~1#64 = pcP k :=
   and_not1_of_even (by rw [pcP_toNat hk]; omega)
@@ -1236,7 +1236,7 @@ theorem pwsum_walk : pwsum 0 179 = 11988 := by decide +kernel
 
 /-! ### Gate carry: wire node `179` (Merkle slot `40`, `105` raw bits = `x >> 16`) by the stub `gcpk`
 
-`pack_sig` word `80` is `j gcpk`; `gcpk` (sign words `1594..1605`, `AutoLayout.SG_PC_gcpk`) is
+`pack_sig` word `80` is `j gcpk`; `gcpk` (sign words `1424..1435`, `AutoLayout.SG_PC_gcpk`) is
 `li a0, 179; call read_sig_node; put_bits(s2, 48, a4 >> 16); put_bits(s2 + 48, 57, a5); lui t0, 0x5; j pack_sig+81`. -/
 
 def gpLit : List (BitVec 32) := [0x0b300513#32, 0xbb8ff0ef#32, 0x00090513#32, 0x03000593#32, 0x01075613#32,
@@ -1248,8 +1248,8 @@ abbrev pcG (k : Nat) : Word := GP + BitVec.ofNat 64 (4 * k)
 set_option maxRecDepth 100000 in
 theorem codeAt_gp : CodeAt signImage GP gpLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem pcG_toNat {k : Nat} (hk : k < 1000) : (pcG k).toNat = 0x28e8 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (GP : Word).toNat = 0x28e8 from rfl]; omega
+theorem pcG_toNat {k : Nat} (hk : k < 1000) : (pcG k).toNat = 0x2640 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (GP : Word).toNat = 0x2640 from rfl]; omega
 
 theorem pcG_even {k : Nat} (hk : k < 1000) : pcG k &&& ~~~1#64 = pcG k :=
   and_not1_of_even (by rw [pcG_toNat hk]; omega)

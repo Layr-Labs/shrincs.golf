@@ -1,4 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.F2Eval
+-- Chained after the previous shard so that the heavy F2 kernel checks are built one at a time
+-- (each needs about 10 GB; several at once exceed the validator's 24 GiB cap).
+import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Cert.F2_4
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1
 

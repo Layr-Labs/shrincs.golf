@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SigCodec
 `4` counters (`divmod_limbs` by `htWireRadix l = 0x6251d`, stored at `CTRS[1 + l]`), `3` chunks of `150⁴` + `1`
 digit (`150`) and `33` chunks of `69⁵` + `1` digit (`69`) (`179` hi digits into `HIDIG`), rejects a nonzero final
 quotient, and walks the wire nodes `0..178` into `NARR` (`get_bits` from bit `1183`: `13 × 121 | R 97 | 125 × 122 |
-40 × 121`, + `write_sig_node`). Word `120` jumps to the appended stub `vf179` (verify words `1185..1199`, `usLit`
+40 × 121`, + `write_sig_node`). Word `120` jumps to the appended stub `vf179` (verify words `1015..1029`, `usLit`
 words `146..160`), which reads the `105`-bit gate-carry node `179` (Merkle slot `40`) into
 `NARR[179] = gcSplice w 0` and returns through `us_ret`. It returns `a0 = 1` iff `decodeSig sig = none`; otherwise
 `a0 = 0`, `NarrSigAt t (gcSpliceSig p 0)` and the counters of `p`.
@@ -228,7 +228,7 @@ shrincs_block usS123 := symRun {} usB123 0x1000#64 6
 theorem usI123 : allPcIndep usB123 = true := rfl
 theorem usP123 : regFilePreserved [.x1, .x2] usS123.res.st.regs = true := rfl
 theorem usM123 : usS123.res.st.mem = [] := rfl
--- the appended `vf179` stub (`usLit` words `146..160` = verify words `1185..1199`)
+-- the appended `vf179` stub (`usLit` words `146..160` = verify words `1015..1029`)
 def usB146 : List (BitVec 32) := (usLit.drop 146).take 2
 shrincs_block usS146 := symRun {} usB146 0x1000#64 6
 theorem usI146 : allPcIndep usB146 = true := rfl
@@ -356,9 +356,9 @@ theorem us_p0 (s : MachineState) (hpc : s.pc = pcU 0) (hsp : SpOK (s.getReg .x2)
 
 /-! ### Call helpers (`call` + callee + return to `pcU (idx + 1)`) -/
 
-theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x203c + 4 * k := by
+theorem pcU_toNat {k : Nat} (hk : k < 1000) : (pcU k).toNat = 0x1d94 + 4 * k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
-    show (US : Word).toNat = 0x203c from rfl]; omega
+    show (US : Word).toNat = 0x1d94 from rfl]; omega
 
 theorem pcU_even {k : Nat} (hk : k < 1000) : pcU k &&& ~~~1#64 = pcU k :=
   and_not1_of_even (by rw [pcU_toNat hk]; omega)
@@ -1686,7 +1686,7 @@ theorem us_epi (s0 : MachineState) (hsp : SpOK (s0.getReg .x2)) (u : MachineStat
 /-! ### Gate carry: wire node `179` (Merkle slot `40`, `105` raw bits) by the appended stub `vf179`
 
 `unpack_sig` walks nodes `0..178` (`addi s4, zero, 179`); word `120` jumps to the appended `vf179` (`usLit` words
-`146..160` = verify words `1185..1199`), which reads `48` bits at `wirePos 179` into `a4 = bits << 16`, then `57`
+`146..160` = verify words `1015..1029`), which reads `48` bits at `wirePos 179` into `a4 = bits << 16`, then `57`
 bits plus the hi digit `HIDIG[178]` into `a5` / `a6`, writes `NARR[179]` and returns through `us_ret` (word `123`)
 with `a0 = 0`. So `NARR[179] = gcSplice w 0` for the decoded slot-`40` wire value `w`; `vgate` (verify word `27`)
 ORs the carried `H_msg` gate bits in later. -/

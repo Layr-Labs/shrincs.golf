@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerEdge
 # `S = 2,883 B` `bgs_build_owner`: code slice, footprint, blocks, base specs (`BgsOwnerBase.lean`)
 
 `bgs_build_owner` (`SG_PC_bgs_build_owner = 0x1d44`, `235` insns of `signImage`, words `849..1084`) ported
-onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`, `BGS_L = 5`, `BGS_T = 32`, `BGS_O_MID = 128`,
+onto the `9L5` (`S = 2,883 B`, `A = 14,118 B`, `BGS_L = 5`, `BGS_T = 32`, `BGS_O_MID = 128`,
 `bgsCap = [5, 6, 7, 6, 5, 8]`) image:
 - `T = 32` leaves (`li s7, 32`), leaf-guard depth `5`, butterfly `R_next[leaf + 32 * (owner % 4)]`
   combine (`bboBlkLfNext` `13` insns, `idx 84..96`), pushing word indices after `idx 83` by `+4`.
@@ -93,7 +93,7 @@ set_option maxRecDepth 8000 in
 private theorem bboCode_take_eq :
     (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take bboCodeLit.length =
       bboCodeLit := by
-  change (signCode.drop 849).take 235 = bboCodeLit
+  change (signCode.drop 679).take 235 = bboCodeLit
   rfl
 
 theorem codeAt_bgsBuildOwner_sign : CodeAt signImage SG_PC_bgs_build_owner bboCodeLit :=

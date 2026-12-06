@@ -992,7 +992,7 @@ theorem bgsBuildOwner_spec
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxSteps; omega
   · simp only [ExecCost.add]; unfold bgsBuildOwnerMaxCycles; omega
 
-/-- The D180 select table at `SEL_BASE` (`SEL_LO = 0xffee00`) survives any `bgs_build_owner` call whose frame
+/-- The D180 select table at `SEL_BASE` (`SEL_LO = 0xffe800`) survives any `bgs_build_owner` call whose frame
     satisfies the memory postcondition of `bgsBuildOwner_spec` with `sp ≤ SEL_LO`. -/
 theorem bgsBuildOwner_selTableAt {layer : Nat} {sp : Word} {s t : MachineState} (hl : layer < 9)
     (hsp : sp.toNat ≤ SEL_LO)

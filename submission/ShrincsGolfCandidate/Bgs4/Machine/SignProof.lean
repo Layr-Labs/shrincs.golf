@@ -18,7 +18,8 @@ four `Certificate` sign theorems against the transmitted-format program `PublicS
 
 Exact cycle model (box `#eval` of the real constants): base `SIGN_CYCLES` `67,792,342,725`; gate carry
 (`TRIAL_STEPS 99`, `TTAB_CYCLES 131,570,000`, layer-`3` tree replaced by one `leafSkipM` leaf, so
-`max (EXC HC) (EXCF HCF)` drops by `160.6 M`): `SIGN_CYCLES = 68,367,254,706 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
+`max (EXC HC) (EXCF HCF)` drops by `160.6 M`): `SIGN_CYCLES = 68,367,254,706 < 2^36`; with the gamma select stream (`SELX`, `73,134` entry cycles) and the
+`136`-cycle `init_tables` (was `1 + 204`): `SIGN_CYCLES = 68,367,327,771 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignProof
@@ -209,10 +210,10 @@ theorem sign_cycles_lt :
       CYCLE_LIMIT :=
   signSpecs.cycles
 
-/-- The exact sign cycle budget: `68,367,254,706 < 2^36 = 68,719,476,736` (margin `352,222,030`). -/
+/-- The exact sign cycle budget: `68,367,327,771 < 2^36 = 68,719,476,736` (margin `352,148,965`). -/
 theorem sign_cycles_eq :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignHt.HT_FAIL_CYCLES_G SignFinal.FINAL_CYCLES =
-      68367254706 := by decide
+      68367327771 := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
     (evalWithAnswerFn h (submission.run .sign input)).output =

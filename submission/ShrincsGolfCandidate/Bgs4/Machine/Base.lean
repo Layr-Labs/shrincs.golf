@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Wire
 /-!
 # `S = 2,883 B` (`9L5`) RV64IM verification framework and leaf subroutine library (`Base.lean`)
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images. No dependency on
+Port onto the `9L5` (`S = 2,883 B`, `A = 14,118 B`) images. No dependency on
 `Codebook` or `Scheme`; it compiles on top of `Params` / `Wire` / `Images` / `AutoLayout`:
 1. `hashCalls`, `ExecCost`, `ExecSim`, `SimRun`: exact query-lockstep simulation (unchanged).
 2. PC-independent relocation (`Steps.relocate`, `symRun_reloc`, `pathRun_reloc`, `Steps.of_ret`,
@@ -1675,42 +1675,34 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180SelData` (`4,600` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
-`dataBase = SEL_BASE = 0xffee00` with `writeBytesAsWords`; no image stores into `[0xffee00, 2^24)` (the
-stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
-`SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
-and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
-`0xffee00` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
+`initialState` loads the `851`-B PCW keep mask `pcwMaskData` at `dataBase = 0xfffca0`. Word `0` of each
+`_start` calls `sel_expand` (`SelExpand.lean`), which rebuilds the `4,600`-B D180 select table (`d180Sel k` as an
+LE `UInt16` at byte `2k`) at `SEL_BASE = 0xffe800` and sets `sp = SEL_BASE`; no later code stores into
+`[0xffe800, 2^24)` (the stack grows down from `SEL_BASE`). `SelTableAt s` says the `2,300` table halfwords are
+intact in `s`. It is established by `SelExpand.selExpand_spec` and is carried across any run whose memory frame
+lies below `0xffe800` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`, `SelTableAt.setReg`). -/
 
-/-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xffee00
+/-- First byte address of the D180 select table (`= SEL_BASE.toNat`). -/
+def SEL_LO : Nat := 0xffe800
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `4,600`-byte `9L5` select table is intact at `SEL_BASE`. -/
+/-- The `2,300` halfwords of the `9L5` select table are intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 4600, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180SelData.getD i 0#8
+  ∀ k < 2300, (s.getHalfword (SEL_BASE + BitVec.ofNat 64 (2 * k))).toNat = d180Sel k
 
 theorem sel_addr_toNat (i : Nat) (hi : i < 4600) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
-theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
-    SelTableAt (s.writeBytesAsWords SEL_BASE d180SelData) := by
-  intro i hi
-  have hlen := d180SelData_length
-  rw [getByte_writeBytesAsWords_eq s SEL_BASE d180SelData (by rw [SEL_BASE_toNat]; decide)
-    (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
-
-/-- Any state transformation that leaves every dword at `≥ 0xffee00` alone preserves the table. -/
+/-- Any state transformation that leaves every dword at `≥ 0xffe800` alone preserves the table. -/
 theorem SelTableAt.of_getMem_eq {s t : MachineState} (h : SelTableAt s)
     (heq : ∀ a : Word, SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SelTableAt t := by
-  intro i hi
-  rw [← h i hi]
-  unfold MachineState.getByte
+  intro k hk
+  rw [← h k hk]
+  unfold MachineState.getHalfword
   rw [heq]
-  rw [alignToDword_toNat, sel_addr_toNat i hi, SEL_LO]; omega
+  rw [alignToDword_toNat, sel_addr_toNat (2 * k) (by omega), SEL_LO]; omega
 
 theorem SelTableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (h : SelTableAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ SEL_LO) :
@@ -1725,7 +1717,7 @@ theorem SelTableAt.setPC {s : MachineState} (h : SelTableAt s) (p : Word) :
     SelTableAt (s.setPC p) :=
   h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-/-- Loading an input buffer that ends at or below `0xffd630` keeps the table. -/
+/-- Loading an input buffer that ends at or below `SEL_LO` keeps the table. -/
 theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEL_LO) :
     SelTableAt (s.writeBytesAsWords base bs) := by
@@ -3084,20 +3076,20 @@ def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 9 + l else ob + ci -
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 868).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 698).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x2220#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x1f78#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1d90#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1ae8#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x2220#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1d90#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_rsn_ok := rfl
+theorem chainIdx_pc_sign : (0x1f78#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1ae8#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_rsn_ok := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3

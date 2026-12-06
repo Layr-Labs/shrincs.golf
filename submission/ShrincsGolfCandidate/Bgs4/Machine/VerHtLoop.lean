@@ -232,11 +232,11 @@ private theorem vrMemNilHtPost : vrSymHtPost.res.st.mem = [] := rfl
 
 private theorem vrCallDw : ∀ s : MachineState, s.pc = TP 316 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 317)).setPC AutoLayout.VR_PC_decode_wots) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 316 0x650000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 316 0x3a8000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 private theorem vrCallVt : ∀ s : MachineState, s.pc = TP 324 →
     Steps verifyImage s 1 1 ((s.setReg .x1 (TP 325)).setPC AutoLayout.VR_PC_ht_ver_tree) :=
-  Steps.of_jal_ra_code codeAt_verifyTop 324 0x065000ef#32 _ rfl rfl _ _ rfl (by decide)
+  Steps.of_jal_ra_code codeAt_verifyTop 324 0x5bc000ef#32 _ rfl rfl _ _ rfl (by decide)
 
 /-! ### The counter-retry stub (`0x1550`, `_start` words `340..349`)
 

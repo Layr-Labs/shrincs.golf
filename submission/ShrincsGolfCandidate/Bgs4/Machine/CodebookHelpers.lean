@@ -19,7 +19,7 @@ specifications shared identically between `signImage` and `verifyImage`:
    `Codebook.decodeHMsg`.
 4. `bgsExtractRanks_spec`: `bgs_extract_ranks` (`53` insns, `174` steps, `234` cycles), writes the `9`
    base-`2300` rank indices `k_s` (`5` from `W2`, `4` from `W3`) and replaces each by
-   `d180Sel k_s = (d180SelFin k_s).val` through the D180 select table at `SEL_BASE = 0xffee00`
+   `d180Sel k_s = (d180SelFin k_s).val` through the D180 select table at `SEL_BASE = 0xffe800`
    (`SelTableAt`); no rejection, no return value.
 5. `decodeWots_spec`: `decode_wots` (`72` insns, `≤ 460` steps / `≤ 546` cycles), unified table-driven
    WOTS+C decoder for all 4 hypertree layers (`474 / 2^136` hit on the 72-bit `w1'`, `LIMHI = 34 / 23`),
@@ -2327,13 +2327,8 @@ theorem getHalfword_toNat_bytes (s : MachineState) (a : Word) (ha : a.toNat % 2 
 
 /-- The select-table halfword the lookup loop loads for rank `k` (`lhu` at `SEL_BASE + 2k`). -/
 theorem SelTableAt.getHalfword_sel {s : MachineState} (h : SelTableAt s) (k : Nat) (hk : k < BGS_NP) :
-    (s.getHalfword (SEL_BASE + BitVec.ofNat 64 (2 * k))).toNat = d180Sel k := by
-  have hk' : k < 2300 := by unfold BGS_NP at hk; exact hk
-  rw [getHalfword_toNat_bytes s _ (by rw [sel_addr_toNat _ (by omega)]; unfold SEL_LO; omega),
-    BitVec.add_assoc, show BitVec.ofNat 64 (2 * k) + 1#64 = BitVec.ofNat 64 (2 * k + 1) by
-      rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add],
-    h (2 * k) (by omega), h (2 * k + 1) (by omega)]
-  rfl
+    (s.getHalfword (SEL_BASE + BitVec.ofNat 64 (2 * k))).toNat = d180Sel k :=
+  h k (by unfold BGS_NP at hk; exact hk)
 
 private theorem d180Sel_lt (k : Nat) : d180Sel k < 2 ^ 16 := by
   unfold d180Sel

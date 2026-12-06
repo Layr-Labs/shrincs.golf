@@ -8,11 +8,11 @@ Port of ercument's (c681a42f) `GcTable.lean` onto the `9L5` (`2,883 B`) machine.
 
 The sign image builds the full top tree (`Scheme.topTableM`: the two height-`8` halves, post-order, root never
 hashed) once, after `PRF_msg` and before the `H_msg` loop: sign word `30` (pc `0x1078`, the base's `li s5, 0`) is
-`jal ttab` (`0x0a1010ef`); the stub `ttab` sits at sign words `1606..1673` (pc `0x2918`, after msign's appended
-stubs `1538..1605`) and its leaf mini-call `gleaft` at `1674..1682` (pc `0x2a28`). Node `(k, j)` (`k < 9`,
+`jal ttab` (`0x5f8010ef`); the stub `ttab` sits at sign words `1436..1503` (pc `0x2670`, after msign's appended
+stubs `1368..1435`) and its leaf mini-call `gleaft` at `1504..1512` (pc `0x2780`). Node `(k, j)` (`k < 9`,
 `j < 2^(9-k)`) is stored at heap index `2^(9-k) + j` of `TBL = 0x20000` as `merkleNodeOf (tbl k j)` in
 `(lo0, lo1, hi)` dwords; `[0x20000, 0x28000)` is above the memo bitmaps `[0x10000, 0x1E040)` and far below the
-stack / select table at `SEL_BASE = 0xffee00`.
+stack / select table at `SEL_BASE = 0xffe800`.
 
 `TableBuildHyp` is the single interface between the table-build proof and `SignStart` / `SignProof`.
 -/
@@ -28,12 +28,12 @@ open ShrincsGolfCandidate.Bgs4.Machine.Base
 open ShrincsGolfCandidate.Bgs4.Machine.TablesAndCtrs
 open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase (SkSeedAt)
 
-/-! ### The stub's code words (to be spliced into `Images.signCode` at words `30` and `1606..1682`) -/
+/-! ### The stub's code words (to be spliced into `Images.signCode` at words `30` and `1436..1512`) -/
 
-/-- Sign word `30` (pc `0x1078`): `jal ra, ttab` (`+0x18a0`). -/
-def ttCallWord : BitVec 32 := 0x0a1010ef#32
+/-- Sign word `30` (pc `0x1078`): `jal ra, ttab` (`+0x15f8`). -/
+def ttCallWord : BitVec 32 := 0x5f8010ef#32
 
-/-- `ttab` (sign words `1606..1673`, pc `0x2918`), literal. Word `59` is `jal ra, hout_red` (`0x1c4c`). -/
+/-- `ttab` (sign words `1436..1503`, pc `0x2670`), literal. Word `59` is `jal ra, hout_red` (`0x19a4`). -/
 def ttLit : List (BitVec 32) := [
   0x00008c13#32, 0x00048a93#32, 0x000032b7#32, 0xd8028293#32, 0x0082bd03#32, 0x0102bd83#32, 0xfffd8d93#32,
   0x00300493#32, 0x00000913#32, 0xfff00a13#32, 0x00000b93#32, 0x000b8b13#32, 0x0e0000ef#32, 0x000b8c93#32,
@@ -46,15 +46,15 @@ def ttLit : List (BitVec 32) := [
   0x20060613#32, 0x00000073#32, 0x03800513#32, 0xa48ff0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
   0x20000293#32, 0xf25bc6e3#32, 0x000a8493#32, 0x00000a93#32, 0x000c0067#32]
 
-/-- `gleaft` (sign words `1674..1682`, pc `0x2a28`), literal. Word `8` is `j hbt_leaf_loop` (`0x2118`). -/
+/-- `gleaft` (sign words `1504..1512`, pc `0x2780`), literal. Word `8` is `j hbt_leaf_loop` (`0x1e70`). -/
 def glLit : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x01613423#32, 0x01713823#32, 0x01813c23#32, 0x03913023#32, 0x00100893#32,
   0x00000993#32, 0xed0ff06f#32]
 
 /-- First sign word of `ttab`. -/
-def TT_WORD : Nat := 1606
+def TT_WORD : Nat := 1436
 /-- First sign word of `gleaft`. -/
-def GL_WORD : Nat := 1674
+def GL_WORD : Nat := 1504
 
 theorem ttLit_len : ttLit.length = 68 := rfl
 theorem glLit_len : glLit.length = 9 := rfl

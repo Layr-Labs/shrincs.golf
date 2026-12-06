@@ -1564,7 +1564,7 @@ theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
       (((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase (submission.image .sign)))
         (submission.image .sign).data).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords 48#64
           (bytes msg)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase (submission.image .sign))) := rfl
-  rw [h, image_sign, signImage_data, dataBase_sign]
+  rw [h, image_sign, signImage_data, dataBase_sign, load_packedData]
 
 /-- The verify image's initial state, restated for the dense data. -/
 theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
@@ -1577,7 +1577,7 @@ theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (raw : Bytes SIG
         (submission.image .verify).data).writeBytesAsWords 48#64 (bytes msg)).writeBytesAsWords 32#64
           (bytes pk)).writeBytesAsWords 80#64 (bytes raw)).setReg .x2
             (BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify))) := rfl
-  rw [h, image_verify, verifyImage_data, dataBase_verify]
+  rw [h, image_verify, verifyImage_data, dataBase_verify, load_packedData]
 
 /-- Keygen is the original's (no data, `sp = 2^24`). -/
 theorem initialState_keygen_eq (sk : SecretKey) :

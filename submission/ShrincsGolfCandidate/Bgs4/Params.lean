@@ -2,11 +2,17 @@ import ShrincsGolf
 import Mathlib.Tactic.IrreducibleDef
 
 /-!
-# `S = 2,881 B` (`bgs9l5-2883` + gate carry, `HT_CANDS = 3`) Parameters and 129-bit Nodes
+# `S = 2,874 B` (`bgs9l5-2883` + gate carry + `U-T` HT digest carry) Parameters and 129-bit Nodes
 
 Locked parameter set for `9L5` butterfly (`r=9, L=5, T=32, u=4, O0=16, Omid=128`),
 caps `[5,6,7,6,5,8]`, `E = 14`, `BGS_N = 6,804`, `BGS_NP = 2,300` (`kept_2300.json`),
 hypertree `(9,512,20,65,521), (9,512,20,65,521), (10,1024,22,43,402), (9,418,22,43,402)`.
+
+Stage 1 (gate carry): Merkle slot `40` = `auth[3][8]` sends `node >> 16` (`105` raw bits).
+Stage 2 (`U-T`, unranked WOTS+C digest carry, `HT_CANDS = 1`, full PR-30 counters): layer `l`'s `H_wots`
+carry digit `c_l < htCarryT l = [58099, 58099, 54666, 54666]` is carried by a top-tree auth node
+(`htCarrySlot`: layer `3` -> `auth[3][0]` = slot `32`, layers `0, 1, 2` -> `auth[3][1..3]` = slots `33..35`);
+such a node `x = lo + (c_l + T_l · sq) · 2^107` sends `lo` (`107` raw bits) and `sq < htCarrySqRadix l`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4
@@ -15,8 +21,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2881
-def C_LIMIT : Nat := 576200
+def S_BYTES : Nat := 2874
+def C_LIMIT : Nat := 574800
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -24,7 +30,7 @@ def LAYOUT_MSG : Nat := 48
 def LAYOUT_SIG : Nat := 80
 
 def bgs4Sizes : Sizes := ⟨S_BYTES⟩
-def PUB_BYTES : Nat := 2881
+def PUB_BYTES : Nat := 2874
 def pubSizes : Sizes := ⟨PUB_BYTES⟩
 def bgs4Layout : Layout :=
   { message := LAYOUT_MSG, secretKey := LAYOUT_SK, publicKey := LAYOUT_PK, signature := LAYOUT_SIG }
@@ -92,8 +98,67 @@ def htL1 (l : Nat) : Nat := htL l / 2
 def htW0 (l : Nat) : Nat := htW l ^ htL0 l
 def htW1 (l : Nat) : Nat := htW l ^ htL1 l
 
+/-- Meet-in-the-middle half length `H = L / 2` (`10` on layers `0, 1`, `11` on layers `2, 3`). -/
+def htHalfL (l : Nat) : Nat := htL l / 2
+
+theorem htL_eq_two_mul_half (l : Nat) : htL l = 2 * htHalfL l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htL, htHalfL]
+
 def WOTS_HIT_K : Nat := 474
 def WOTS_HIT_E : Nat := 8
+
+/-! ### `U-T` HT digest carry (stage 2) -/
+
+/-- Carry radix of layer `l`'s `H_wots` digest: `T_l = ⌊2^136 / (WOTS_HIT_K · N_HTX l)⌋`
+    (`[58099, 58099, 54666, 54666]`; `N_HTX` = accepted codewords of `(20, 65, 521)` / `(22, 43, 402)`). -/
+def htCarryT : Nat → Nat
+  | 0 => 58099
+  | 1 => 58099
+  | 2 => 54666
+  | _ => 54666
+
+/-- `SMALL` radix of the quotient `sq` of a carried node (`⌈69 · 2^14 / T_l⌉ = [20, 20, 21, 21]`). -/
+def htCarrySqRadix : Nat → Nat
+  | 0 => 20
+  | 1 => 20
+  | 2 => 21
+  | _ => 21
+
+/-- Raw (`lo`) bit width of a carried node (uniform). -/
+def HT_CARRY_LO : Nat := 107
+
+/-- Bound on `q = x >> 107` of a Merkle node `x < 69 · 2^121`: `q < 69 · 2^14 = 1,130,496`. -/
+def HT_CARRY_MAXQ : Nat := 1130496
+
+theorem htCarryT_pos (l : Nat) : 0 < htCarryT l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htCarryT]
+
+theorem htCarrySqRadix_pos (l : Nat) : 0 < htCarrySqRadix l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htCarrySqRadix]
+
+/-- `q < HT_CARRY_MAXQ ≤ T_l · sqRadix_l`, so `q / T_l < sqRadix_l`. -/
+theorem htCarryMaxQ_le_prod (l : Nat) : HT_CARRY_MAXQ ≤ htCarryT l * htCarrySqRadix l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp only [HT_CARRY_MAXQ, htCarryT, htCarrySqRadix]; decide
+
+/-- `T_l · sqRadix_l ≤ 2^21`: a spliced node `lo + (c + T sq) 2^107` stays below `2^128`. -/
+theorem htCarry_prod_le (l : Nat) : htCarryT l * htCarrySqRadix l ≤ 2 ^ 21 := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp only [htCarryT, htCarrySqRadix]; decide
+
+theorem htCarrySqRadix_le (l : Nat) : htCarrySqRadix l ≤ 21 := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp only [htCarrySqRadix]; decide
+
 
 def htWotsLeafBlocks : Nat → Nat
   | 0 | 1 => 6
@@ -127,27 +192,23 @@ theorem htMaxCtr_pos (l : Nat) : 0 < htMaxCtr l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htMaxCtr, htRadix]; decide
 
-def HT_CANDS : Nat := 3
-def htWireRadix (_l : Nat) : Nat := 402717
+/-- Stage 2: no residue-major counter folding; the full counter `< htMaxCtr l` is sent (`HT_CANDS = 1`). -/
+def HT_CANDS : Nat := 1
+def htWireRadix (l : Nat) : Nat := htMaxCtr l
 
-theorem htWireRadix_eq (l : Nat) : htWireRadix l = 402717 := rfl
-theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := by rw [htWireRadix_eq]; decide
+theorem htWireRadix_eq (l : Nat) : htWireRadix l = htMaxCtr l := rfl
+theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := htMaxCtr_pos l
 
-theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix]; decide
+theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := le_refl _
 
 theorem htMaxCtr_le_cands (l : Nat) : htMaxCtr l ≤ HT_CANDS * htWireRadix l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix, HT_CANDS]; decide
+  unfold HT_CANDS htWireRadix; omega
 
 theorem htCand_lt (l : Nat) {c k : Nat} (hc : c < htWireRadix l) (hk : k < HT_CANDS) :
     c + k * htWireRadix l < 2 ^ 23 := by
-  have hr : htWireRadix l = 402717 := rfl
-  have hk' : k * htWireRadix l ≤ 2 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
-  omega
+  have h1 : k = 0 := by unfold HT_CANDS at hk; omega
+  have h2 := htMaxCtr_le l
+  subst h1; unfold htWireRadix at hc; omega
 
 def PR_BITS : Nat := 30
 
@@ -229,17 +290,17 @@ def STEP1_SLOTS  : Nat := 13
 def CHAIN_SLOTS  : Nat := 125
 def MERKLE_SLOTS : Nat := 41
 
-def SMALL_BITS          : Nat := 1183
-def BIT_STEP1           : Nat := 1183
-def BIT_R               : Nat := 2756
-def BIT_CHAIN_LO        : Nat := 2853
-def BIT_MERKLE_LO       : Nat := 18103
-def BIT_PAD             : Nat := 23048
+def SMALL_BITS          : Nat := 1182
+def BIT_STEP1           : Nat := 1182
+def BIT_R               : Nat := 2755
+def BIT_CHAIN_LO        : Nat := 2852
+def BIT_MERKLE_LO       : Nat := 18102
+def BIT_PAD             : Nat := 22991
 def SMALL_DIGITS        : Nat := 183
 def SMALL_LIMBS         : Nat := 37
-def SMALL_TOP_LIMB_BITS : Nat := 31
+def SMALL_TOP_LIMB_BITS : Nat := 30
 def BIT_RAW             : Nat := SMALL_BITS
-def PAD_BITS            : Nat := 0
+def PAD_BITS            : Nat := 1
 def N_WIRE_NODES        : Nat := 180
 def N_WIRE_SLOT         : Nat := 13
 def N_WIRE_CHAIN        : Nat := 125
@@ -252,14 +313,27 @@ def GC_BITS : Nat := 16
 def GC_LEVEL : Nat := 8
 def MERKLE_GC_LO : Nat := 105
 
+/-- Number of HT-carry Merkle slots (`32..35`) and the first one (`auth[3][0]`). -/
+def N_HT_CARRY : Nat := 4
+def HT_CARRY_SLOT0 : Nat := 32
+
+/-- Total wire bits: the gate carry saves `16`, the four HT carries `4 · 14` (`121 → 107` raw bits; their
+    `sq` digits ride in `SMALL`); one zero pad bit. -/
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    121 * N_WIRE_MERKLE = BIT_PAD + GC_BITS ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    121 * N_WIRE_MERKLE = BIT_PAD + GC_BITS + N_HT_CARRY * (121 - HT_CARRY_LO) ∧
+    BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
-    MERKLE_WIRE_LO * (MERKLE_SLOTS - 1) + MERKLE_GC_LO = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
+    MERKLE_WIRE_LO * (MERKLE_SLOTS - 1 - N_HT_CARRY) + HT_CARRY_LO * N_HT_CARRY + MERKLE_GC_LO = BIT_PAD ∧
+    BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
     BIT_STEP1 + STEP1_WIRE_LO * STEP1_SLOTS = BIT_R ∧ BIT_R + R_BITS = BIT_CHAIN_LO ∧
     BIT_CHAIN_LO + CHAIN_WIRE_LO * CHAIN_SLOTS = BIT_MERKLE_LO ∧
     32 * (SMALL_LIMBS - 1) + SMALL_TOP_LIMB_BITS = SMALL_BITS := by decide
+
+/-- `HT_CARRY_MAXQ · 2^107 = MERKLE_RADIX` (`69 · 2^121`). -/
+theorem htCarryMaxQ_mul : HT_CARRY_MAXQ * 2 ^ HT_CARRY_LO = MERKLE_RADIX := by
+  unfold HT_CARRY_MAXQ HT_CARRY_LO MERKLE_RADIX; norm_num
+
 
 def bgsLayerSigBase (s : Nat) : Nat := (BGS_R - 1 - s) * (BGS_L + 1)
 def BGS_OTREE_SIG_BASE : Nat := 54
@@ -293,6 +367,59 @@ theorem htAuthBase_step (l : Nat) (hl : l < D_LAYERS) : htAuthBase l + htHeight 
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;> decide
 
+/-! ### `U-T` carry slots: layer `l`'s digest carry rides in the top-tree auth node `auth[3][htCarryLevel l]` -/
+
+/-- Level in the top tree of the auth node carrying layer `l`'s digest carry: layer `3` -> `0`,
+    layers `0, 1, 2` -> `1, 2, 3`. -/
+def htCarryLevel (l : Nat) : Nat := if l < 3 then l + 1 else 0
+
+/-- Merkle slot carrying layer `l`'s digest carry: `auth[3][htCarryLevel l]` = slots `33, 34, 35, 32`. -/
+def htCarrySlot (l : Nat) : Nat := htAuthBase 3 + htCarryLevel l
+
+/-- Inverse of `htCarrySlot` on the Merkle slots: the layer whose carry slot `k` holds, if any. -/
+def merkleCarryLayer (k : Nat) : Option Nat :=
+  if k = 32 then some 3 else if 33 ≤ k ∧ k < 36 then some (k - 33) else none
+
+theorem htCarrySlot_eq (l : Nat) : htCarrySlot l = 32 + htCarryLevel l := rfl
+
+theorem htCarryLevel_lt (l : Nat) : htCarryLevel l < 4 := by unfold htCarryLevel; split <;> omega
+
+theorem htCarrySlot_lt (l : Nat) : htCarrySlot l < MERKLE_SLOTS := by
+  rw [htCarrySlot_eq]; have := htCarryLevel_lt l; unfold MERKLE_SLOTS; omega
+
+theorem htCarrySlot_range (l : Nat) : 32 ≤ htCarrySlot l ∧ htCarrySlot l < 36 := by
+  rw [htCarrySlot_eq]; have := htCarryLevel_lt l; omega
+
+theorem htCarrySlot_ne_gc (l : Nat) : htCarrySlot l ≠ GC_SLOT := by
+  have := htCarrySlot_range l; unfold GC_SLOT; omega
+
+theorem merkleCarryLayer_htCarrySlot {l : Nat} (hl : l < 4) : merkleCarryLayer (htCarrySlot l) = some l := by
+  rw [htCarrySlot_eq]; unfold merkleCarryLayer htCarryLevel
+  by_cases h3 : l < 3
+  · rw [if_pos h3, if_neg (by omega), if_pos (by omega)]; congr 1; omega
+  · rw [if_neg h3, if_pos rfl]; congr 1; omega
+
+theorem merkleCarryLayer_some {k l : Nat} (h : merkleCarryLayer k = some l) : l < 4 ∧ htCarrySlot l = k := by
+  rw [htCarrySlot_eq]; unfold merkleCarryLayer at h; unfold htCarryLevel
+  by_cases h1 : k = 32
+  · rw [if_pos h1] at h; injection h with h; subst h; simp; omega
+  · rw [if_neg h1] at h
+    by_cases h2 : 33 ≤ k ∧ k < 36
+    · rw [if_pos h2] at h; injection h with h; subst h; rw [if_pos (by omega)]; omega
+    · rw [if_neg h2] at h; exact absurd h (by simp)
+
+theorem merkleCarryLayer_none {k : Nat} : merkleCarryLayer k = none ↔ k < 32 ∨ 36 ≤ k := by
+  unfold merkleCarryLayer
+  by_cases h1 : k = 32
+  · rw [if_pos h1]; simp; omega
+  · rw [if_neg h1]
+    by_cases h2 : 33 ≤ k ∧ k < 36
+    · rw [if_pos h2]; simp; omega
+    · rw [if_neg h2]; simp; omega
+
+theorem htCarrySlot_inj {l l' : Nat} (hl : l < 4) (hl' : l' < 4) (h : htCarrySlot l = htCarrySlot l') : l = l' := by
+  rw [htCarrySlot_eq, htCarrySlot_eq] at h; unfold htCarryLevel at h; split_ifs at h <;> omega
+
 def TAG_CIRCUIT : Nat := 0
 def TAG_PRF     : Nat := 1
 def TAG_PRF_MSG : Nat := 2
@@ -320,7 +447,7 @@ def htTreeCost : Nat → Nat
   | 2 => 964606
   | _ => 394507
 def SIGN_FIXED_BLOCKS : Nat := 3391396
-def VERIFY_MAX_BLOCKS : Nat := 2360
+def VERIFY_MAX_BLOCKS : Nat := 2352
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

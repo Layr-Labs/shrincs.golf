@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.Bgs4.PublicWire
 /-!
 # Signer: the transmitted signature buffer (`SignCompact.lean`)
 
-For the `2,881`-byte gate-carry layout, `PUB_BYTES = S_BYTES = 2,881` directly (`PublicWire.compact` is the identity and
-`pack_sig` writes all `2,881` bytes to `SIG = 80` with no post-pack compaction stub). `readBuffer_compact`
+For the `2,874`-byte gate-carry layout, `PUB_BYTES = S_BYTES = 2,874` directly (`PublicWire.compact` is the identity and
+`pack_sig` writes all `2,874` bytes to `SIG = 80` with no post-pack compaction stub). `readBuffer_compact`
 transfers `readBuffer t1 80 S_BYTES = sig` across memory-preserving exit instructions (`li`/`ecall`) to
 `readBuffer t 80 PUB_BYTES = PublicWire.compact sig`.
 -/
@@ -44,7 +44,7 @@ theorem readBuffer_memEq (t1 t : MachineState) (n : Nat) (hn : n ≤ 65536)
   intro i hi
   rw [readBuffer_dword t n i hi hn, hmem _, ← readBuffer_dword t1 n i hi hn]
 
-/-- The transmitted `2,881`-byte buffer when memory is preserved after `pack_sig`. -/
+/-- The transmitted `2,874`-byte buffer when memory is preserved after `pack_sig`. -/
 theorem readBuffer_compact (t1 t : MachineState) (sig : Bytes S_BYTES) (_hn : PublicWire.Normalized sig)
     (hbuf : readBuffer t1 80 S_BYTES = sig)
     (hmem : ∀ a : Word, t.getMem a = t1.getMem a) :

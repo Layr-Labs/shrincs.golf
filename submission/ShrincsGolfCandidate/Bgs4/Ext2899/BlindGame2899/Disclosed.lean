@@ -46,6 +46,42 @@ theorem disclosed_topRootSite (sd : List GoodDigest) (sw : WotsLeaf → Option (
     Disclosed2899 sd sw (.inr topRootSite) :=
   Or.inl (Or.inl rfl)
 
+/-- A sibling node on the auth path of a signed top-tree (layer `3`) leaf is disclosed. -/
+private theorem disclosed_top_sib (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
+    (t : Fin (2 ^ htTreeBits (⟨3, by decide⟩ : Fin D_LAYERS).val))
+    (lf : Fin (2 ^ htHeight (⟨3, by decide⟩ : Fin D_LAYERS).val)) (hs : (sw ⟨⟨3, by decide⟩, t, lf⟩).isSome)
+    (k idx : Nat) (hk : k < htHeight 3) (hidx : idx = siblingIdx (lf.val / 2 ^ k))
+    (hl : k ≤ htHeight (⟨3, by decide⟩ : Fin D_LAYERS).val)
+    (hi : idx < 2 ^ (htHeight (⟨3, by decide⟩ : Fin D_LAYERS).val - k)) :
+    Disclosed2899 sd sw (.inr (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ k idx hl hi)) := by
+  have h1 : (2 : Nat) ^ htTreeBits (⟨3, by decide⟩ : Fin D_LAYERS).val = 1 := by decide
+  have ht : t = ⟨0, by decide⟩ := Fin.ext (by
+    have h2 : t.val < 1 := h1 ▸ t.isLt
+    show t.val = 0; omega)
+  subst ht hidx
+  cases k with
+  | zero => exact ⟨lf, hs, Or.inr (by simp)⟩
+  | succ k => exact Or.inr ⟨lf, hs, Or.inr ⟨hk, rfl⟩⟩
+
+/-- **U-T**: the carried top-tree node `utSite w` of a signed WOTS leaf is disclosed: it is an auth-path sibling
+    of the position's layer-`3` leaf, which is signed together with `w` (`SignedConsistent`). -/
+theorem disclosed_utSite {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
+    (hcons : SignedConsistent sd sw) {w : WotsLeaf} (hsw : (sw w).isSome) :
+    Disclosed2899 sd sw (.inr (utSite w)) := by
+  obtain ⟨gd, hgd, hw⟩ := hcons.toDigest w hsw
+  have h3 := hcons.ofDigest gd hgd ⟨3, by decide⟩
+  generalize (⟨gd.pos.toNat, gd.pos.isLt⟩ : Fin (2 ^ H_TOTAL)) = pos at hw h3
+  have hL : utLeaf3 w = pos.val / 2 ^ htBitOffset 3 := by rw [hw, utLeaf3_wotsLeafOfPos]
+  have hlt : pos.val / 2 ^ htBitOffset 3 < 2 ^ htHeight 3 := by
+    have := pos.isLt
+    simp only [H_TOTAL, htBitOffset, htHeight] at this ⊢
+    omega
+  have hlf : (wotsLeafOfPos ⟨3, by decide⟩ pos).leaf.val = pos.val / 2 ^ htBitOffset 3 :=
+    Nat.mod_eq_of_lt hlt
+  unfold utSite
+  exact disclosed_top_sib sd sw (wotsLeafOfPos ⟨3, by decide⟩ pos).tree (wotsLeafOfPos ⟨3, by decide⟩ pos).leaf
+    h3 _ _ (htCarryLevel_lt_top _) (by rw [hL, hlf]) _ _
+
 theorem disclosed_htDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
     (hd : Disclosed2899 sd sw (htChainLabel w.l w.tree w.leaf ci st hst)) :

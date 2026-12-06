@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsQueries
 
 /-!
-# `S = 2,881 B` SIGN compression budget under memoized path rejection (`9L5` + gate carry)
+# `S = 2,874 B` SIGN compression budget under memoized path rejection (`9L5` + gate carry; U-T: HT layers accept `decodeHWotsTarget l (htTgt …)`, same fail mass as `decodeHWots l`)
 
 `E[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer (`Scheme.signTryLoopMemo`, layers `2, 3`); gate carry:
 the top table is built once before the trial loop (`topTableM`), each attempt's layer `3` costs only `leafSkipM`.
@@ -187,7 +187,9 @@ theorem covL_layer_ne {l l' pos : Nat} {q : Query} (hl : l < D_LAYERS) (hl' : l'
 /-- **Attempt bound (HT part, gate-carry table signer).** From a cache `c` grown from `c0` only by the attempt's own
     queries, with the searches of layers `≥ L0` on the path of `pos` fresh in `c0`, the HT layers and the continuation
     `k` (`≤ X` after a path rejection, `≤ 1` after success) have moment `≤ HB L0 rem X`. The top table `tbl` is fixed:
-    layer `3` re-derives only the target leaf (`compBlocks_htLayerSignG_le`). -/
+    layer `3` re-derives only the target leaf (`compBlocks_htLayerSignG_le`). Stage 2 (U-T): each layer searches with
+    `decodeHWotsTarget l t` for the fixed target `t = htTgt tbl l leaf3 < T_l`, whose fail mass is the stage-1 one
+    (`failMass_decodeHWotsTarget_eq_base`), so `HB` is unchanged. -/
 theorem V_signHtLoopEG_attempt (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (pos : Nat)
     (hpos : pos < POS_LIMIT) (c0 : RCache) (L0 : Nat)
     (hSf : ∀ l, l < D_LAYERS →
@@ -222,6 +224,9 @@ theorem V_signHtLoopEG_attempt (skSeed : BitVec 128) (tbl : Nat → Nat → BitV
     rw [hlsucc] at ih' hnext
     clear ih
     generalize hl : D_LAYERS - (rem + 1) = l at hl4 hlsucc htree hleaf hnext hsub ih' ⊢
+    -- stage 2 (U-T): the layer's carry target is fixed for the attempt (top table + top leaf of the path)
+    have htlt := htTgt_lt tbl l (topLeafOf (rem + 1) remPos)
+    generalize htg : htTgt tbl l (topLeafOf (rem + 1) remPos) = t at htlt ⊢
     have hcov : ∀ s, s < htMaxCtr l →
         covL l pos (wireHWots l (htTree l pos) (htLeaf l pos) s cur.1 cur.2) :=
       fun s hs => ⟨s, cur.1, cur.2, lt_trans hs (htMaxCtr_lt_pow24 _), rfl⟩
@@ -237,14 +242,14 @@ theorem V_signHtLoopEG_attempt (skSeed : BitVec 128) (tbl : Nat → Nat → BitV
       fun c' s u hs h => Sub_cache h (Or.inr ⟨l, Nat.lt_succ_self _, hcov s hs⟩) u
     have hsub1 : Sub c0 pos (l + 1) c := Sub_mono (Nat.le_succ _) hsub
     -- the continuation after a hit: the layer tree, then the remaining layers
-    have hgs : ∀ c' ctr v u, Sub c0 pos (l + 1) c' → decodeHWots l u = some v →
+    have hgs : ∀ c' ctr v u, Sub c0 pos (l + 1) c' → decodeHWotsTarget l t u = some v →
         V zSign ((htLayerSignG skSeed tbl l (htTree l pos) (htLeaf l pos) (htVf v) >>= fun x =>
           signHtLoopEG skSeed tbl rem (htTree l pos) x.1 (s1s ++ [x.2.2.getD (step1Idx l v) 0])
             (oths ++ removeAt (step1Idx l v) x.2.2) (auths ++ x.2.1) (ctr :: ctrs)) >>= k) c' ≤
           zSign ^ htCostG l * HB L0 rem X := by
       intro c' ctr v u hc' hd
       rw [bind_assoc]
-      have hsv : validSaveV l (some (htVf v)) := htVf_validSaveV (decodeHWots_valid hd)
+      have hsv : validSaveV l (some (htVf v)) := htVf_validSaveV (decodeHWotsTarget_valid hd)
       refine le_trans (V_bind_le zSign _ _ c' (HB L0 rem X) fun x hx => ?_) ?_
       · exact ih' _ _ _ _ _ _ _ (by omega) hnext
           (Sub_run (onlyQueries_htLayerSignG _ _ _ _ _ _) (fun q hq => Or.inl hq) hc' x hx)
@@ -254,18 +259,20 @@ theorem V_signHtLoopEG_attempt (skSeed : BitVec 128) (tbl : Nat → Nat → BitV
         V zSign ((pure (Sum.inl l) : OracleComp HashSpec _) >>= k) c' ≤ X := by
       intro c' hc'; rw [pure_bind]; exact hkf l c' hl4 hc'
     split_ifs with hL0
-    · -- fresh layer
-      refine V_searchLoop_cont zSign (htSf l) _ (decodeHWots l) (htMaxCtr l)
+    · -- fresh layer (`HB` is stated with the stage-1 fail mass, equal to the target decoder's)
+      rw [← failMass_decodeHWotsTarget_eq_base l t htlt]
+      refine V_searchLoop_cont zSign (htSf l) _ (decodeHWotsTarget l t) (htMaxCtr l)
         (fun c _ => blocks_wireHWots _ _ _ _ _ _) hinj _ _ X (Sub c0 pos (l + 1)) hR
         (fun c' ctr v u hc' hd => by dsimp only; exact hgs c' ctr v u hc' hd)
-        (fun c' hc' => by dsimp only; exact hgf c' hc') (hSf l hl4) (htMaxCtr l) 0 (by omega) c hsub1 ?_
+        (fun c' hc' => by dsimp only; exact hgf c' hc')
+        (by rw [failMass_decodeHWotsTarget_eq_base l t htlt]; exact hSf l hl4) (htMaxCtr l) 0 (by omega) c hsub1 ?_
       intro s _ hs
       refine hsub _ (hfr l hL0 hl4 _ (hcov s hs)) ?_
       rintro (htag | ⟨l', hl', hc'⟩)
       · rw [queryTag_wireHWots] at htag; unfold TAG_H_WOTS at htag; omega
       · exact covL_layer_ne hl4 hl' hpos (hcov s hs) hc'
     · -- crude layer (possibly cached search)
-      refine V_searchLoop_crude zSign one_le_zSign _ (decodeHWots l) (htMaxCtr l)
+      refine V_searchLoop_crude zSign one_le_zSign _ (decodeHWotsTarget l t) (htMaxCtr l)
         (fun c _ => blocks_wireHWots _ _ _ _ _ _) _ _ (Sub c0 pos (l + 1)) hR
         (fun c' ctr v u hc' hd => by
           dsimp only; exact le_trans (hgs c' ctr v u hc' hd) le_self_add)

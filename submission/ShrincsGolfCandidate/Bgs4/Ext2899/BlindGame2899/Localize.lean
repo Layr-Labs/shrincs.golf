@@ -41,7 +41,8 @@ structure GoodVerificationRun2899 (h : Hash) (v : CircuitVals) (disclosed : Labe
     xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, disclosed u
   wotsBind : ∀ (w : WotsLeaf) (ctr : Nat) (lt rt : Node) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) →
-    decodeHWots w.l.val (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
+    decodeHWotsTarget w.l.val (utCarryOf v w)
+      (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
     ctr % 2 ^ 24 = ctr0 ∧ (lt, rt) = honestMsgPair v w
   signedWotsValid : ∀ (w : WotsLeaf) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) → wotsValid w.l.val cw0
@@ -342,8 +343,8 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
       decodeHMsgV v (h (wireHMsg p.r msg)) = some gd ∧
       bgsDigestCoveredGT signedDigests gd ∧
       (∀ l : Fin D_LAYERS, signedWots (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩) = some (ctrs l, cws l)) ∧
-      p = gcStripSig (canonicalParsedSig v gd cws p.r ctrs) ∧
-      sig = encodeSig (gcStripSig (canonicalParsedSig v gd cws p.r ctrs)) := by
+      p = gcStripSig (htCarryStripSig (canonicalParsedSig v gd cws p.r ctrs)) ∧
+      sig = encodeSig (gcStripSig (htCarryStripSig (canonicalParsedSig v gd cws p.r ctrs))) := by
   unfold verifyIdeal at hver
   dsimp only at hver
   cases hdec : decodeSig sig with
@@ -373,7 +374,14 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
         split_ifs at hver with htop
         · let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
           have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val := fun l => henc0.1 l
-          obtain ⟨hfrEq, hhtAll⟩ := verifyHtLoop_backward hrun.toUniv p hctr24 pos gd.inRange frRoot topRoot hht htop
+          have hcar : ∀ l, l < D_LAYERS → InCarried l (htCarryWire p l) := by
+            intro l hl
+            have hne : (⟨htCarrySlot l, htCarrySlot_lt l⟩ : Fin MERKLE_SLOTS).val ≠ GC_SLOT := htCarrySlot_ne_gc l
+            show InCarried l ((gcSpliceSig p0 c16).merkle ⟨htCarrySlot l, htCarrySlot_lt l⟩)
+            rw [gcSpliceSig_merkle_ne _ _ hne]
+            exact inCarried_of_encodable henc0 hl
+          obtain ⟨hfrEq, hhtAll, hslots⟩ :=
+            verifyHtLoop_backward hrun.toUniv p hctr24 hcar pos gd.inRange frRoot topRoot hht htop
           obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward2899 hrun gd (bgsNodesOf p)
             (by rw [← hfr_def]; exact hfrEq)
           let ctrs : Fin D_LAYERS → Nat := fun l => Classical.choose (hhtAll l)
@@ -384,12 +392,13 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
               p.ctrsHt l = ctrs l % htWireRadix l.val ∧
               reconstructWotsChains l.val (cws l) (htStep1Of p l.val) (htOthersOf p l.val) =
                 htSavedChains v l w.tree w.leaf (cws l) ∧
-              htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl :=
+              htAuthOf (utFill v pos p) l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl :=
             fun l => Classical.choose_spec (Classical.choose_spec (hhtAll l))
+          set pF := utFill v pos p with hpF_def
           have hpieces : ∀ l : Fin D_LAYERS,
-              [htStep1Of p l.val] = htStep1Piece v pos cws l ∧
-              htOthersOf p l.val = htOthersPiece v pos cws l ∧
-              htAuthOf p l.val = htAuthPiece v pos l := by
+              [htStep1Of pF l.val] = htStep1Piece v pos cws l ∧
+              htOthersOf pF l.val = htOthersPiece v pos cws l ∧
+              htAuthOf pF l.val = htAuthPiece v pos l := by
             intro l
             obtain ⟨_, _, hrec, hauth⟩ := hlayerSpec l
             have hlen : (htSavedChains v l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf (cws l)).length =
@@ -401,16 +410,21 @@ theorem localize_forgery2899 {h : Hash} {v : CircuitVals} {disclosed : Label →
                 htL l.val - 1 := by
               rw [length_removeAt (by rw [hlen]; exact step1Idx_lt _ _), hlen]
             obtain ⟨h1, h2⟩ := reconstructWotsChains_inj (length_htOthersOf p l.val) hlenRm hrec
-            exact ⟨by rw [h1]; rfl, h2, hauth⟩
+            exact ⟨by rw [show htStep1Of pF l.val = htStep1Of p l.val from rfl, h1]; rfl, h2, hauth⟩
           have hbgsAll := bgsSlices_eq_canonical v gd (bgsNodesOf p) hbgsLayers hbgsAuth
-          have hpEq : p = canonicalParsedSig v gd cws p.r ctrs :=
+          rw [← bgsNodesOf_utFill v pos p] at hbgsAll
+          have hpFEq : pF = canonicalParsedSig v gd cws p.r ctrs :=
             parsedSig_eq_canonical hbgsAll hpieces (fun l => (hlayerSpec l).2.1)
+          have hpEq : p = htCarryStripSig (canonicalParsedSig v gd cws p.r ctrs) := by
+            rw [← hpFEq, hpF_def, htCarryStripSig_utFill hslots]
           have h39 : p.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos := by
             have hA3 := (hpieces ⟨3, by decide⟩).2.2
             have := congrArg (fun xs : List Node => xs.getD GC_LEVEL 0) hA3
             simp only at this
-            rw [getD_htAuthOf p (by decide) (by decide), htAuthPiece_three_gc] at this
-            exact this
+            rw [getD_htAuthOf pF (by decide) (by decide), htAuthPiece_three_gc] at this
+            have hF : pF.merkle ⟨GC_SLOT, by decide⟩ = p.merkle ⟨GC_SLOT, by decide⟩ :=
+              utFill_merkle_none v pos p (k := ⟨GC_SLOT, by decide⟩) merkleCarryLayer_gc
+            rw [← hF]; exact this
           have hcT : c16 = gateTgtV v pos := by
             have := gcTargetOf_gcSpliceSig henc0 hc16lt
             rw [← this]; unfold gcTargetOf gateTgtV; rw [← hp_def, h39]

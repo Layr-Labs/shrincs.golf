@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignPackGen
 import ShrincsGolfCandidate.Bgs4.Machine.GcHtIface
 
 /-!
-# Gate-carry signer (`S = 2,881 B`): the four `Certificate` sign theorems (`SignProof.lean`)
+# Gate-carry + U-T signer (`S = 2,874 B`): the four `Certificate` sign theorems (`SignProof.lean`)
 
 `SignProofG` is the parametric lockstep simulation of `signIdealRes` (PRF_msg, the top table `topTableM`, the
 memoized trial loop with the `gx` gate test, the hypertree with the layer-`3` table reads, pack). This file derives the
@@ -16,9 +16,12 @@ four `Certificate` sign theorems against the transmitted-format program `PublicS
 * the table-build spec is discharged here by `GcTableProof.tableBuild_spec` (`TTAB_STEPS` / `TTAB_CYCLES`), and the
   budget by `sign_steps_lt_of` / `sign_cycles_lt_of` from the reference bounds (`SignSpecs.ofBounds`).
 
-Exact cycle model (box `#eval` of the real constants): base `SIGN_CYCLES` `67,792,342,725`; gate carry
-(`TRIAL_STEPS 99`, `TTAB_CYCLES 131,570,000`, layer-`3` tree replaced by one `leafSkipM` leaf, so
-`max (EXC HC) (EXCF HCF)` drops by `160.6 M`): `SIGN_CYCLES = 68,367,254,706 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
+Exact cycle model (box `#eval` of the real constants). Stage 1 (gate carry, ranked HT decode, 691 cycles per
+counter): `SIGN_CYCLES = 68,367,254,706`. Stage 2 (U-T: range + carry test per counter, digit unrank once per accepted
+layer; `HT_CYCLES_G 1,624,312,167`, `HT_FAIL_CYCLES_G 1,623,993,530`, `HT_STEPS_G 403,933,079`; start through the `dpb`
+stub, `START_CYCLES 74,545`, `START_STEPS 66,961`; `FINAL_CYCLES 113,600`, `FINAL_STEPS 92,738`):
+`SIGN_CYCLES = 34,460,234,193 < 2^36 = 68,719,476,736` (`sign_cycles_eq`, margin `34,259,242,543`),
+`SIGN_STEPS = 10,135,911,292`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignProof
@@ -209,10 +212,10 @@ theorem sign_cycles_lt :
       CYCLE_LIMIT :=
   signSpecs.cycles
 
-/-- The exact sign cycle budget: `68,367,254,706 < 2^36 = 68,719,476,736` (margin `352,222,030`). -/
+/-- The exact sign cycle budget (stage 2, U-T): `34,460,234,193 < 2^36 = 68,719,476,736` (margin `34,259,242,543`). -/
 theorem sign_cycles_eq :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignHt.HT_FAIL_CYCLES_G SignFinal.FINAL_CYCLES =
-      68367254706 := by decide
+      34460234193 := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
     (evalWithAnswerFn h (submission.run .sign input)).output =

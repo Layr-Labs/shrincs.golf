@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsCompleteness
 
 /-!
-# `S = 2,881 B` Budgets (`9L5` + gate carry, `HT_CANDS = 3`): Completeness and Compression Budgets
+# `S = 2,874 B` Budgets (`9L5` + gate carry + `U-T` HT digest carry, `HT_CANDS = 1`): Completeness and Compression Budgets
 
 Under the RV64IM refinement contracts `OutputRefines` / `CompRefines` (the images compute `idealProgram` and spend
 exactly `compBlocks`), for the memoized-path-rejection signer (`9L5` butterfly, `K = 2300`, `htN 3 = 418`) with the
@@ -15,8 +15,8 @@ gate carry (the top tree is built once before the `H_msg` loop, `topTableM`; `de
   keygen `394,507 ≤ 395,263` (deterministic); sign `E[2^(16 N / 3,744,996)] ≤ 65315.48 ≤ 2^16`
   (`BudgetsSign*`: `PRF_msg` × top table `zSign^394506` × a lazy-oracle moment with a potential over the number of
   path rejections, each attempt's layer `3` = `leafSkipM ≤ 941`).
-* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,360` blocks (`HT_CANDS = 3`) and
-  `5024 · 2360 ≤ 4121 · 2881`.
+* `submission_verificationCompressionLimit` — every verify run spends `≤ 2,352` blocks (`HT_CANDS = 1`) and
+  `5024 · 2352 ≤ 4121 · 2874`.
 
 The un-memoized (frozen v1) signer's SIGN budget is false (`sign_retry_ratio_gt_one`; and a layer-3-only memo is
 false too, `analysis/lb_l3only.py`), which is why `signIdeal` memoizes layers 2 and 3.
@@ -194,7 +194,7 @@ theorem submission_keygenBudget (hcomp : CompRefines) :
   exact moment_of_bound COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN KEYGEN_PAD_BLOCKS
     (by unfold BUDGET_KEYGEN; norm_num) keygen_pad_blocks_le
 
-/-- **Verification compression limit**: every verify input spends `≤ 2,360` blocks, `5024 · 2360 ≤ 4121 · 2881`. -/
+/-- **Verification compression limit**: every verify input spends `≤ 2,352` blocks, `5024 · 2352 ≤ 4121 · 2874`. -/
 theorem submission_verificationCompressionLimit (hcomp : CompRefines) :
     submission.VerificationCompressionLimit := by
   intro h input

@@ -48,24 +48,6 @@ theorem evalWithAnswerFn_congr_queriedOn {α : Type} {h1 h2 : Hash} (p : OracleC
     rw [← hq]
     exact ih (h1 q) (fun q' hq' => hag q' (List.mem_cons_of_mem q hq'))
 
-theorem decodeHWots_zero (l : Nat) : decodeHWots l (0#256) = none := by
-  cases h : decodeHWots l (0#256) with
-  | none => rfl
-  | some v =>
-    exfalso
-    obtain ⟨hvX, h0, _, h2⟩ := (decodeHWots_some_iff l _ v).mp h
-    have e0 : wotsEnc0 l v = 0 := by rw [← h0]; simp [hWotsW0]
-    have e1 : wotsEnc1 l v = 0 := by rw [← h2]; simp [hWotsW1]
-    have hu := unrank_wotsEnc l hvX.1
-    rw [e0, e1] at hu
-    have hs : wotsSum v = 0 := by
-      rw [← hu]; unfold wotsSum unrankWots wotsDigitOf
-      apply Finset.sum_eq_zero; intro i _
-      split_ifs <;> simp
-    have hV := hvX.1.2.2
-    have hv : htV l ≠ 0 := by rcases l with _ | _ | _ | _ | n <;> simp [htV]
-    omega
-
 private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     (siteRed s x).toNat % 2 = x.toNat % 2 := by
   have hs : ∀ y : BitVec 256, (step1NodeOf y).toNat % 2 = y.toNat % 2 := by
@@ -139,7 +121,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       matchesSite v s (h_real q) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed2899 sd sw u)
     (hWots : ∀ q w c lt rt ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, lt, rt) →
-      sw w = some (ctr0, cw0) → decodeHWots w.l.val (h_real q) = some cw0 →
+      sw w = some (ctr0, cw0) → decodeHWotsTarget w.l.val (utCarryOf v w) (h_real q) = some cw0 →
       c = ctr0 % 2 ^ 24 ∧ (lt, rt) = honestMsgPair v w)
     (hMsg : ∀ q r m gd, Q_ver q → hMsgFrame q = some (r, m) →
       decodeHMsgV v (h_real q) = some gd → bgsDigestCoveredGT sd gd →
@@ -156,7 +138,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     if Q_ver q then h_real q
     else match frame q with
       | some (s, _) => v.raw s ^^^ 1#256
-      | none => 0#256
+      | none => BitVec.allOnes 256
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) =
       evalWithAnswerFn h_ver (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) := by
     apply evalWithAnswerFn_congr_queriedOn
@@ -193,7 +175,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWots_zero] at hdec
+        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWotsTarget_allOnes] at hdec
         cases hdec
     signedWotsValid := hcons.validWots
     htDisclosed := disclosed_htDisclosed sd sw

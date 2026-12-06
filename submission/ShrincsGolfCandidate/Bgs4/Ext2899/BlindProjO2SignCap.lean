@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 
 attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal footprint tableDraw extend
 attribute [local irreducible] M_FTS M_WOTS sampleVec firstSome overlaySearchAux patchAt
-attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots
+attribute [local irreducible] plantedSig canonicalParsedSig encodeSig mkParsedSig fullOverlay decodeHMsg decodeHWots0
 
 /-! ### 1. `prSearch` congruence and `signPlain` evaluation -/
 
@@ -282,7 +282,11 @@ theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st 
           unfold honestMsgPair
           rw [labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 0),
               labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 1)]
-        simp [hsw, hp, hw]
+        have hc : utCarryOf ω₁.v w = utCarryOf ω₂.v w := by
+          unfold utCarryOf
+          unfold utNodeW
+          rw [labelNode_congr_of_vAgreeOn hv (disclosed_utSite hcons hsw)]
+        simp [hsw, hp, hc, hw]
       · simp [hsw]
 
 private theorem bgsOpenOwner_eq_openOwner' (gd : GoodDigest) (s : Fin BGS_R) :

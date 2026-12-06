@@ -341,9 +341,29 @@ theorem wQ_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' q) (skSeed : BitV
     wQ h skSeed l x c = wQ h' skSeed l x c := by
   unfold wQ; rw [curX_congr hh skSeed l x]
 
+/-- The canonical top tree (`layer 3`, `tree 0`) reads only tag-0/1 answers. -/
+theorem canonTop_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' q) (skSeed : BitVec 128) :
+    canonTop h skSeed = canonTop h' skSeed := by
+  funext k j
+  unfold canonTop
+  rw [dep_treehashM skSeed 3 0 none none k j h h' hh]
+
+/-- The U-T carry target of leaf `x` of layer `l` (`x = pos >> htBitOffset l`): the carry digit of the canonical top-tree
+node `auth[3][htCarryLevel l]` of the top leaf `x >> (htBitOffset 3 - htBitOffset l)` (`Scheme.htTgt`). -/
+def carryX (h : Hash) (skSeed : BitVec 128) (l x : Nat) : Nat :=
+  htTgt (canonTop h skSeed) l (x / 2 ^ (htBitOffset 3 - htBitOffset l) % 2 ^ htHeight 3)
+
+theorem carryX_lt (h : Hash) (skSeed : BitVec 128) (l x : Nat) : carryX h skSeed l x < htCarryT l :=
+  htTgt_lt _ _ _
+
+theorem carryX_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' q) (skSeed : BitVec 128) (l x : Nat) :
+    carryX h skSeed l x = carryX h' skSeed l x := by
+  unfold carryX
+  rw [canonTop_congr hh skSeed]
+
 /-- **Leaf failure**: every one of the `R_l = htRadix l` counters of leaf `x` of layer `l` is rejected. -/
 def leafFail (h : Hash) (skSeed : BitVec 128) (l x : Nat) : Prop :=
-  ∀ c < htRadix l, decodeHWots l (h (wQ h skSeed l x c)) = none
+  ∀ c < htRadix l, decodeHWotsTarget l (carryX h skSeed l x) (h (wQ h skSeed l x c)) = none
 
 /-- **Prefix injectivity (correction 3).**  Distinct `(x, c)` give distinct search queries, whatever the node values
 in words 2–5 are: words 0 and 1 already separate `(layer, tree, leaf, ctr)`. -/
@@ -372,11 +392,15 @@ def canonCur (h : Hash) (skSeed : BitVec 128) (l pos : Nat) : Node × Node :=
   if l = 0 then canonForestChildren h skSeed pos
   else canonTreeChildren h skSeed (l - 1) (pos / 2 ^ htBitOffset l)
 
+/-- The honest layer-`l` carry target of position `pos` (`Scheme.canonTgt`). -/
+def canonCarryX (h : Hash) (skSeed : BitVec 128) (l pos : Nat) : Nat :=
+  carryX h skSeed l (pos / 2 ^ htBitOffset l)
+
 /-- The honest layer-`l` counter search of position `pos` (EXT-11's definition, verbatim). -/
 def canonSearchM (h : Hash) (skSeed : BitVec 128) (l pos : Nat) :
     OracleComp HashSpec (Option (Nat × WotsDigits)) :=
   searchLoop (fun c => wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h skSeed l pos).1
-    (canonCur h skSeed l pos).2) (decodeHWots l) (htMaxCtr l) 0
+    (canonCur h skSeed l pos).2) (decodeHWotsTarget l (canonCarryX h skSeed l pos)) (htMaxCtr l) 0
 
 /-- Path rejection at layer `l` on the honest path of `pos` (EXT-11's definition, verbatim). -/
 def layerFails (h : Hash) (skSeed : BitVec 128) (l pos : Nat) : Prop :=
@@ -462,7 +486,7 @@ theorem signHtLoop_isSome_canon (h : Hash) (skSeed : BitVec 128) (pos : Nat) :
     ∀ rem remPos (cur : Node × Node) s1s oths auths ctrs, rem ≤ D_LAYERS →
       remPos = pos / 2 ^ htBitOffset (D_LAYERS - rem) →
       (0 < rem → cur = canonCur h skSeed (D_LAYERS - rem) pos) →
-      ((evalWithAnswerFn h (signHtLoop skSeed rem remPos cur s1s oths auths ctrs)).isSome = true ↔
+      ((evalWithAnswerFn h (signHtLoop skSeed (canonTop h skSeed) rem remPos cur s1s oths auths ctrs)).isSome = true ↔
         ∀ l, D_LAYERS - rem ≤ l → l < D_LAYERS → ¬ layerFails h skSeed l pos) := by
   intro rem
   induction rem with
@@ -478,14 +502,18 @@ theorem signHtLoop_isSome_canon (h : Hash) (skSeed : BitVec 128) (pos : Nat) :
       rw [hpos]; unfold htTree; rw [div_two_pow_add]
     have hleaf : remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)) = htLeaf (D_LAYERS - (rem + 1)) pos := by
       rw [hpos]; rfl
+    have hcar : htTgt (canonTop h skSeed) (D_LAYERS - (rem + 1)) (topLeafOf (rem + 1) remPos) =
+        canonCarryX h skSeed (D_LAYERS - (rem + 1)) pos := by
+      unfold canonCarryX carryX topLeafOf; rw [hpos]
     have hsrch : evalWithAnswerFn h (searchLoop (fun c => wireHWots (D_LAYERS - (rem + 1))
           (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1))) c
-          cur.1 cur.2) (decodeHWots (D_LAYERS - (rem + 1))) (htMaxCtr (D_LAYERS - (rem + 1))) 0) =
+          cur.1 cur.2) (decodeHWotsTarget (D_LAYERS - (rem + 1)) (canonCarryX h skSeed (D_LAYERS - (rem + 1)) pos))
+          (htMaxCtr (D_LAYERS - (rem + 1))) 0) =
         evalWithAnswerFn h (canonSearchM h skSeed (D_LAYERS - (rem + 1)) pos) := by
       rw [htree, hleaf, hcur']; rfl
     unfold signHtLoop
     simp only [evalWithAnswerFn_bind]
-    rw [hsrch]
+    rw [hcar, hsrch]
     cases hf : evalWithAnswerFn h (canonSearchM h skSeed (D_LAYERS - (rem + 1)) pos) with
     | none =>
       simp only [evalWithAnswerFn_pure, Option.isSome_none]
@@ -496,12 +524,13 @@ theorem signHtLoop_isSome_canon (h : Hash) (skSeed : BitVec 128) (pos : Nat) :
       rcases p with ⟨ctrL, vHt⟩
       dsimp only
       simp only [evalWithAnswerFn_bind]
-      have hdec : decodeHWots (D_LAYERS - (rem + 1)) (h (wireHWots (D_LAYERS - (rem + 1))
+      have hdec : decodeHWotsTarget (D_LAYERS - (rem + 1)) (canonCarryX h skSeed (D_LAYERS - (rem + 1)) pos)
+          (h (wireHWots (D_LAYERS - (rem + 1))
           (htTree (D_LAYERS - (rem + 1)) pos) (htLeaf (D_LAYERS - (rem + 1)) pos) ctrL
           (canonCur h skSeed (D_LAYERS - (rem + 1)) pos).1 (canonCur h skSeed (D_LAYERS - (rem + 1)) pos).2)) =
           some vHt :=
         (evalWithAnswerFn_searchLoop_some h _ _ _ 0 ctrL vHt hf).2.2
-      have hsv : validSaveV (D_LAYERS - (rem + 1)) (some (htVf vHt)) := htVf_validSaveV (decodeHWots_valid hdec)
+      have hsv : validSaveV (D_LAYERS - (rem + 1)) (some (htVf vHt)) := htVf_validSaveV (decodeHWotsTarget_valid hdec)
       have hnextPos : remPos / 2 ^ htHeight (D_LAYERS - (rem + 1)) = pos / 2 ^ htBitOffset (D_LAYERS - rem) := by
         rw [htree]; unfold htTree
         have hs : D_LAYERS - rem = D_LAYERS - (rem + 1) + 1 := by unfold D_LAYERS at *; omega

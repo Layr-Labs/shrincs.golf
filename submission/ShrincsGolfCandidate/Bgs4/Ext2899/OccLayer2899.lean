@@ -1379,32 +1379,63 @@ def checkAllOcc : Bool :=
     let st := soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9
     st.1 && (exp17 (b16Tab.getD q default) st.2 0 ≤ ConvOcc.CsD180 q)
 
-private theorem checkAllOcc_true : checkAllOcc = true := by decide +kernel
+/-- `checkAllOcc` on the loads `lo + 1 .. lo + n` (the kernel check is split into ten declarations of ten loads
+    each, so the kernel's evaluation caches are freed between chunks: memory, not logic). -/
+def checkOccRange (lo n : Nat) : Bool :=
+  (List.range n).all fun j =>
+    let q := lo + j + 1
+    let st := soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9
+    st.1 && (exp17 (b16Tab.getD q default) st.2 0 ≤ ConvOcc.CsD180 q)
+
+private theorem checkOcc_0 : checkOccRange 0 10 = true := by decide +kernel
+private theorem checkOcc_1 : checkOccRange 10 10 = true := by decide +kernel
+private theorem checkOcc_2 : checkOccRange 20 10 = true := by decide +kernel
+private theorem checkOcc_3 : checkOccRange 30 10 = true := by decide +kernel
+private theorem checkOcc_4 : checkOccRange 40 10 = true := by decide +kernel
+private theorem checkOcc_5 : checkOccRange 50 10 = true := by decide +kernel
+private theorem checkOcc_6 : checkOccRange 60 10 = true := by decide +kernel
+private theorem checkOcc_7 : checkOccRange 70 10 = true := by decide +kernel
+private theorem checkOcc_8 : checkOccRange 80 10 = true := by decide +kernel
+private theorem checkOcc_9 : checkOccRange 90 10 = true := by decide +kernel
+
+private theorem checkOcc_at {q : Nat} (hq1 : 1 ≤ q) (hq100 : q ≤ 100) :
+    (soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9).1 = true ∧
+      exp17 (b16Tab.getD q default)
+        (soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9).2 0 ≤ ConvOcc.CsD180 q := by
+  have key : ∀ lo, checkOccRange lo 10 = true → lo < q → q ≤ lo + 10 →
+      (soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9).1 = true ∧
+        exp17 (b16Tab.getD q default)
+          (soundOccStateAux q (b32Tab.getD q default) b32Tab b128Tab b160Tab wf10Tab 9).2 0 ≤ ConvOcc.CsD180 q := by
+    intro lo h hlo hhi
+    unfold checkOccRange at h
+    rw [List.all_eq_true] at h
+    have hmem := h (q - lo - 1) (List.mem_range.mpr (by omega))
+    dsimp only at hmem
+    rw [show lo + (q - lo - 1) + 1 = q by omega] at hmem
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hmem
+    exact hmem
+  rcases (show q ≤ 10 ∨ (10 < q ∧ q ≤ 20) ∨ (20 < q ∧ q ≤ 30) ∨ (30 < q ∧ q ≤ 40) ∨ (40 < q ∧ q ≤ 50) ∨
+      (50 < q ∧ q ≤ 60) ∨ (60 < q ∧ q ≤ 70) ∨ (70 < q ∧ q ≤ 80) ∨ (80 < q ∧ q ≤ 90) ∨ (90 < q ∧ q ≤ 100) by omega)
+    with h | h | h | h | h | h | h | h | h | h
+  · exact key 0 checkOcc_0 (by omega) (by omega)
+  · exact key 10 checkOcc_1 (by omega) (by omega)
+  · exact key 20 checkOcc_2 (by omega) (by omega)
+  · exact key 30 checkOcc_3 (by omega) (by omega)
+  · exact key 40 checkOcc_4 (by omega) (by omega)
+  · exact key 50 checkOcc_5 (by omega) (by omega)
+  · exact key 60 checkOcc_6 (by omega) (by omega)
+  · exact key 70 checkOcc_7 (by omega) (by omega)
+  · exact key 80 checkOcc_8 (by omega) (by omega)
+  · exact key 90 checkOcc_9 (by omega) (by omega)
 
 theorem soundOccVec_isMono {q : Nat} (hq1 : 1 ≤ q) (hq100 : q ≤ 100) :
-    ∀ s ≤ 9, (soundOccVec q s).isMono = true := by
-  have hall := checkAllOcc_true
-  unfold checkAllOcc at hall
-  rw [List.all_eq_true] at hall
-  have hmem := hall (q - 1) (List.mem_range.mpr (by omega))
-  dsimp only at hmem
-  have hqeq : q - 1 + 1 = q := by omega
-  rw [hqeq] at hmem
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hmem
-  exact soundOccStateAux_fst_mono q 9 hmem.1
+    ∀ s ≤ 9, (soundOccVec q s).isMono = true :=
+  soundOccStateAux_fst_mono q 9 (checkOcc_at hq1 hq100).1
 
 theorem soundOccVal_le_CsD180 {q : Nat} (hq1 : 1 ≤ q) (hq100 : q ≤ 100) :
     exp17 (b16Tab.getD q default) (soundOccVec q 9) 0 ≤ ConvOcc.CsD180 q := by
-  have hall := checkAllOcc_true
-  unfold checkAllOcc at hall
-  rw [List.all_eq_true] at hall
-  have hmem := hall (q - 1) (List.mem_range.mpr (by omega))
-  dsimp only at hmem
-  have hqeq : q - 1 + 1 = q := by omega
-  rw [hqeq] at hmem
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hmem
   rw [← soundOccStateAux_snd q 9]
-  exact hmem.2
+  exact (checkOcc_at hq1 hq100).2
 
 /-! ### 5. Product-Bernoulli monotonicity & the generic single-layer butterfly bound -/
 

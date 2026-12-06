@@ -216,16 +216,47 @@ theorem ftsChildren_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : 
   rw [layers_fst h skSeed gd1 gd2 hp BGS_R none [] [], hp,
     merkle_fst h gd2.pos.toNat (BGS_U - 1) 0 gd1.uIdx.val gd2.uIdx.val _ [] []]
 
-/-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes). -/
+/-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes).  Stage 2 (U-T): the
+layer carry targets are read from the canonical top tree `canonTop h skSeed` (the signer's table under `TopCanon`). -/
 def pathOK (skSeed : BitVec 128) (gd : GoodDigest) : Bool :=
-  (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
-    [] [] [] [])).isSome
+  (evalWithAnswerFn h (signHtLoop skSeed (canonTop h skSeed) D_LAYERS gd.pos.toNat
+    (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [])).isSome
 
 /-- **Correction 4.**  Path rejection depends on the digest only through its position. -/
 theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.pos = gd2.pos) :
     pathOK h skSeed gd1 = pathOK h skSeed gd2 := by
   unfold pathOK
   rw [ftsChildren_pos_only h skSeed gd1 gd2 hp, hp]
+
+/-- `signHtLoop` reads its table only through the carry targets `htTgt tbl l tl` at top leaves `tl < 2^9`. -/
+theorem signHtLoop_tbl_congr (skSeed : BitVec 128) {tbl tbl' : Nat → Nat → BitVec 256}
+    (ht : ∀ l tl, tl < 2 ^ htHeight 3 → htTgt tbl l tl = htTgt tbl' l tl) :
+    ∀ rem remPos (cur : Node × Node) s1s oths auths ctrs,
+      signHtLoop skSeed tbl rem remPos cur s1s oths auths ctrs =
+        signHtLoop skSeed tbl' rem remPos cur s1s oths auths ctrs := by
+  intro rem
+  induction rem with
+  | zero => intro remPos cur s1s oths auths ctrs; rfl
+  | succ rem ih =>
+    intro remPos cur s1s oths auths ctrs
+    simp only [signHtLoop]
+    rw [ht _ _ (topLeafOf_lt _ _)]
+    congr 1
+    funext found
+    rcases found with _ | ⟨ctrL, vHt⟩
+    · rfl
+    · dsimp only
+      congr 1
+      funext x
+      rcases x with ⟨next, authL, chainsL⟩
+      exact ih _ _ _ _ _ _
+
+/-- Under a canonical top table the signer's plain HT loop is the one `pathOK` runs. -/
+theorem signHtLoop_canon (skSeed : BitVec 128) {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl)
+    (rem remPos : Nat) (cur : Node × Node) (s1s oths auths : List Node) (ctrs : List Nat) :
+    signHtLoop skSeed tbl rem remPos cur s1s oths auths ctrs =
+      signHtLoop skSeed (canonTop h skSeed) rem remPos cur s1s oths auths ctrs :=
+  signHtLoop_tbl_congr skSeed (fun l _ htl => htTgt_canon htbl l htl) rem remPos cur s1s oths auths ctrs
 
 /-- The trial loop rejects a decoded digest exactly when `pathOK` is `false`, and moves on to `R_{i+1}`. -/
 theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (htbl : TopCanon h skSeed tbl)
@@ -234,7 +265,7 @@ theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 2
     evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i) =
       evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel (i + 1)) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd, signHtLoop_canon h skSeed htbl]
   split
   · rfl
   · rename_i _ res heq
@@ -248,7 +279,7 @@ theorem signTryLoop_accept (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 2
     (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
     (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd, signHtLoop_canon h skSeed htbl]
   split
   · rename_i heq
     unfold pathOK at hacc

@@ -229,7 +229,7 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-def SG_WORDS : Nat := 1683
+def SG_WORDS : Nat := 2284
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 def SG_PC_start : BitVec 64 := 0x1000#64
@@ -523,8 +523,131 @@ theorem codeAt_SG_hbt_pad_leaf : CodeAt signImage SG_PC_hbt_pad_leaf SG_CODE_hbt
     (show (signImage.code.drop ((SG_PC_hbt_pad_leaf.toNat - 0x1000) / 4)).take SG_CODE_hbt_pad_leaf.length = SG_CODE_hbt_pad_leaf
       from rfl) ▸ List.take_prefix _ _⟩
 
+/-! st2 (stage 2, `U-T`) appended sign routines. -/
+
+/-- `ht2_init` (words `1683..1788`): writes the stage-2 HT carry table `HT2` at `0x5e000`. -/
+def SG_PC_ht2_init : BitVec 64 := 0x2a4c#64
+def SG_IDX_ht2_init : Nat := 1683
+def SG_LEN_ht2_init : Nat := 106
+def SG_CODE_ht2_init : List (BitVec 32) := (signCode.drop 1683).take 106
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_ht2_init : CodeAt signImage SG_PC_ht2_init SG_CODE_ht2_init :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_ht2_init.toNat - 0x1000) / 4)).take SG_CODE_ht2_init.length = SG_CODE_ht2_init
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `dpb`: sign start word 1 jumps here; `bgs_build_dp`, `ht2_init`, `wots_build_dp 0/1`, then `j` word 2 (words `1789..1795`). -/
+def SG_PC_dpb : BitVec 64 := 0x2bf4#64
+def SG_IDX_dpb : Nat := 1789
+def SG_LEN_dpb : Nat := 7
+def SG_CODE_dpb : List (BitVec 32) := (signCode.drop 1789).take 7
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_dpb : CodeAt signImage SG_PC_dpb SG_CODE_dpb :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_dpb.toNat - 0x1000) / 4)).take SG_CODE_dpb.length = SG_CODE_dpb
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `check_hwots_carry` (= `UnrankWots.checkHwotsCarryCode`) (words `1796..1846`). -/
+def SG_PC_check_hwots_carry : BitVec 64 := 0x2c10#64
+def SG_IDX_check_hwots_carry : Nat := 1796
+def SG_LEN_check_hwots_carry : Nat := 51
+def SG_CODE_check_hwots_carry : List (BitVec 32) := (signCode.drop 1796).take 51
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_check_hwots_carry : CodeAt signImage SG_PC_check_hwots_carry SG_CODE_check_hwots_carry :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_check_hwots_carry.toNat - 0x1000) / 4)).take SG_CODE_check_hwots_carry.length = SG_CODE_check_hwots_carry
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `wots_build_dp` (= `UnrankWots.wotsBuildDpCode`) (words `1847..1982`). -/
+def SG_PC_wots_build_dp : BitVec 64 := 0x2cdc#64
+def SG_IDX_wots_build_dp : Nat := 1847
+def SG_LEN_wots_build_dp : Nat := 136
+def SG_CODE_wots_build_dp : List (BitVec 32) := (signCode.drop 1847).take 136
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_wots_build_dp : CodeAt signImage SG_PC_wots_build_dp SG_CODE_wots_build_dp :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_wots_build_dp.toNat - 0x1000) / 4)).take SG_CODE_wots_build_dp.length = SG_CODE_wots_build_dp
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `divmod128_64` (= `UnrankWots.divmod128_64Code`; contiguous with the next three) (words `1983..1997`). -/
+def SG_PC_divmod128_64 : BitVec 64 := 0x2efc#64
+def SG_IDX_divmod128_64 : Nat := 1983
+def SG_LEN_divmod128_64 : Nat := 15
+def SG_CODE_divmod128_64 : List (BitVec 32) := (signCode.drop 1983).take 15
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_divmod128_64 : CodeAt signImage SG_PC_divmod128_64 SG_CODE_divmod128_64 :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_divmod128_64.toNat - 0x1000) / 4)).take SG_CODE_divmod128_64.length = SG_CODE_divmod128_64
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `unrank_half0` (= `UnrankWots.unrankHalf0Code`) (words `1998..2017`). -/
+def SG_PC_unrank_half0 : BitVec 64 := 0x2f38#64
+def SG_IDX_unrank_half0 : Nat := 1998
+def SG_LEN_unrank_half0 : Nat := 20
+def SG_CODE_unrank_half0 : List (BitVec 32) := (signCode.drop 1998).take 20
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_unrank_half0 : CodeAt signImage SG_PC_unrank_half0 SG_CODE_unrank_half0 :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_unrank_half0.toNat - 0x1000) / 4)).take SG_CODE_unrank_half0.length = SG_CODE_unrank_half0
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `unrank_half1` (= `UnrankWots.unrankHalf1Code`) (words `2018..2053`). -/
+def SG_PC_unrank_half1 : BitVec 64 := 0x2f88#64
+def SG_IDX_unrank_half1 : Nat := 2018
+def SG_LEN_unrank_half1 : Nat := 36
+def SG_CODE_unrank_half1 : List (BitVec 32) := (signCode.drop 2018).take 36
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_unrank_half1 : CodeAt signImage SG_PC_unrank_half1 SG_CODE_unrank_half1 :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_unrank_half1.toNat - 0x1000) / 4)).take SG_CODE_unrank_half1.length = SG_CODE_unrank_half1
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `wots_unrank` (= `UnrankWots.wotsUnrankCode`) (words `2054..2231`). -/
+def SG_PC_wots_unrank : BitVec 64 := 0x3018#64
+def SG_IDX_wots_unrank : Nat := 2054
+def SG_LEN_wots_unrank : Nat := 178
+def SG_CODE_wots_unrank : List (BitVec 32) := (signCode.drop 2054).take 178
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_wots_unrank : CodeAt signImage SG_PC_wots_unrank SG_CODE_wots_unrank :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_wots_unrank.toNat - 0x1000) / 4)).take SG_CODE_wots_unrank.length = SG_CODE_wots_unrank
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `gtgt` (mtab): U-T layer target from TBL into `s6`, `s0 = 0` (words `2232..2246`). -/
+def SG_PC_gtgt : BitVec 64 := 0x32e0#64
+def SG_IDX_gtgt : Nat := 2232
+def SG_LEN_gtgt : Nat := 15
+def SG_CODE_gtgt : List (BitVec 32) := (signCode.drop 2232).take 15
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_gtgt : CodeAt signImage SG_PC_gtgt SG_CODE_gtgt :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_gtgt.toNat - 0x1000) / 4)).take SG_CODE_gtgt.length = SG_CODE_gtgt
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `hchk` (mtab): `a0 = gp`, tail call `check_hwots_carry` (words `2247..2248`). -/
+def SG_PC_hchk : BitVec 64 := 0x331c#64
+def SG_IDX_hchk : Nat := 2247
+def SG_LEN_hchk : Nat := 2
+def SG_CODE_hchk : List (BitVec 32) := (signCode.drop 2247).take 2
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_hchk : CodeAt signImage SG_PC_hchk SG_CODE_hchk :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_hchk.toNat - 0x1000) / 4)).take SG_CODE_hchk.length = SG_CODE_hchk
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `pk2` (codec): sq digits of the carried nodes `NARR 171..174` + full-radix HT counters, back into `pack_sig` (words `2249..2283`). -/
+def SG_PC_pk2 : BitVec 64 := 0x3324#64
+def SG_IDX_pk2 : Nat := 2249
+def SG_LEN_pk2 : Nat := 35
+def SG_CODE_pk2 : List (BitVec 32) := (signCode.drop 2249).take 35
+set_option maxRecDepth 100000 in
+theorem codeAt_SG_pk2 : CodeAt signImage SG_PC_pk2 SG_CODE_pk2 :=
+  ⟨by decide, by decide, by decide,
+    (show (signImage.code.drop ((SG_PC_pk2.toNat - 0x1000) / 4)).take SG_CODE_pk2.length = SG_CODE_pk2
+      from rfl) ▸ List.take_prefix _ _⟩
+
 def SG_BB_start_0 : Nat × Nat := (0, 1)  -- call @ +0
-def SG_BB_start_1 : Nat × Nat := (1, 1)  -- call @ +1
+def SG_BB_start_1 : Nat × Nat := (1, 1)  -- jump to dpb @ +1 (st2)
 def SG_BB_start_2 : Nat × Nat := (2, 21)  -- straight @ +2
 def SG_BB_start_3 : Nat × Nat := (23, 1)  -- ecall @ +23
 def SG_BB_start_4 : Nat × Nat := (24, 9)  -- straight @ +24
@@ -1013,7 +1136,7 @@ theorem SG_PC_mr_inc_eq_images : SG_PC_mr_inc = Images.SG_PC_mr_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-def VR_WORDS : Nat := 1200
+def VR_WORDS : Nat := 1846
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 def VR_PC_start : BitVec 64 := 0x1000#64
@@ -1239,6 +1362,140 @@ set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpack_sig :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_unpack_sig.toNat - 0x1000) / 4)).take VR_CODE_unpack_sig.length = VR_CODE_unpack_sig
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-! st2 (stage 2, `U-T`) appended verify routines (mver's REQUESTS.md `[st2]` entry). -/
+
+/-- `ht_carry` (mver): per-layer carry splice into the carried `NARR` node, then `wots_unrank` (words `1200..1222`). -/
+def VR_PC_ht_carry : BitVec 64 := 0x22c0#64
+def VR_IDX_ht_carry : Nat := 1200
+def VR_LEN_ht_carry : Nat := 23
+def VR_CODE_ht_carry : List (BitVec 32) := (verifyCode.drop 1200).take 23
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_ht_carry : CodeAt verifyImage VR_PC_ht_carry VR_CODE_ht_carry :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_ht_carry.toNat - 0x1000) / 4)).take VR_CODE_ht_carry.length = VR_CODE_ht_carry
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `vdp` (mver): `ht2_init`, `wots_build_dp 0/1`, then `bgs_extract_ranks` (words `1223..1230`). -/
+def VR_PC_vdp : BitVec 64 := 0x231c#64
+def VR_IDX_vdp : Nat := 1223
+def VR_LEN_vdp : Nat := 8
+def VR_CODE_vdp : List (BitVec 32) := (verifyCode.drop 1223).take 8
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_vdp : CodeAt verifyImage VR_PC_vdp VR_CODE_vdp :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_vdp.toNat - 0x1000) / 4)).take VR_CODE_vdp.length = VR_CODE_vdp
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `ht2_init` (= `TablesAndCtrs.ht2InitCode`) (words `1231..1336`). -/
+def VR_PC_ht2_init : BitVec 64 := 0x233c#64
+def VR_IDX_ht2_init : Nat := 1231
+def VR_LEN_ht2_init : Nat := 106
+def VR_CODE_ht2_init : List (BitVec 32) := (verifyCode.drop 1231).take 106
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_ht2_init : CodeAt verifyImage VR_PC_ht2_init VR_CODE_ht2_init :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_ht2_init.toNat - 0x1000) / 4)).take VR_CODE_ht2_init.length = VR_CODE_ht2_init
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `us_ctr` stub (mver): full-radix HT counters + the four `sq` digits (named `us_ctr2`: `VR_PC_us_ctr` is the stage-1 label inside `unpack_sig`) (words `1337..1366`). -/
+def VR_PC_us_ctr2 : BitVec 64 := 0x24e4#64
+def VR_IDX_us_ctr2 : Nat := 1337
+def VR_LEN_us_ctr2 : Nat := 30
+def VR_CODE_us_ctr2 : List (BitVec 32) := (verifyCode.drop 1337).take 30
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_us_ctr2 : CodeAt verifyImage VR_PC_us_ctr2 VR_CODE_us_ctr2 :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_us_ctr2.toNat - 0x1000) / 4)).take VR_CODE_us_ctr2.length = VR_CODE_us_ctr2
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `us69t` (mver) (words `1367..1387`). -/
+def VR_PC_us69t : BitVec 64 := 0x255c#64
+def VR_IDX_us69t : Nat := 1367
+def VR_LEN_us69t : Nat := 21
+def VR_CODE_us69t : List (BitVec 32) := (verifyCode.drop 1367).take 21
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_us69t : CodeAt verifyImage VR_PC_us69t VR_CODE_us69t :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_us69t.toNat - 0x1000) / 4)).take VR_CODE_us69t.length = VR_CODE_us69t
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `us_seg` (mver): the carried-node segment `NARR 171..174` of the raw walk (words `1388..1409`). -/
+def VR_PC_us_seg : BitVec 64 := 0x25b0#64
+def VR_IDX_us_seg : Nat := 1388
+def VR_LEN_us_seg : Nat := 22
+def VR_CODE_us_seg : List (BitVec 32) := (verifyCode.drop 1388).take 22
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_us_seg : CodeAt verifyImage VR_PC_us_seg VR_CODE_us_seg :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_us_seg.toNat - 0x1000) / 4)).take VR_CODE_us_seg.length = VR_CODE_us_seg
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `check_hwots_carry` (= `UnrankWots.checkHwotsCarryCode`) (words `1410..1460`). -/
+def VR_PC_check_hwots_carry : BitVec 64 := 0x2608#64
+def VR_IDX_check_hwots_carry : Nat := 1410
+def VR_LEN_check_hwots_carry : Nat := 51
+def VR_CODE_check_hwots_carry : List (BitVec 32) := (verifyCode.drop 1410).take 51
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_check_hwots_carry : CodeAt verifyImage VR_PC_check_hwots_carry VR_CODE_check_hwots_carry :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_check_hwots_carry.toNat - 0x1000) / 4)).take VR_CODE_check_hwots_carry.length = VR_CODE_check_hwots_carry
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `wots_build_dp` (= `UnrankWots.wotsBuildDpCode`) (words `1461..1596`). -/
+def VR_PC_wots_build_dp : BitVec 64 := 0x26d4#64
+def VR_IDX_wots_build_dp : Nat := 1461
+def VR_LEN_wots_build_dp : Nat := 136
+def VR_CODE_wots_build_dp : List (BitVec 32) := (verifyCode.drop 1461).take 136
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_wots_build_dp : CodeAt verifyImage VR_PC_wots_build_dp VR_CODE_wots_build_dp :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_wots_build_dp.toNat - 0x1000) / 4)).take VR_CODE_wots_build_dp.length = VR_CODE_wots_build_dp
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `divmod128_64` (= `UnrankWots.divmod128_64Code`) (words `1597..1611`). -/
+def VR_PC_divmod128_64 : BitVec 64 := 0x28f4#64
+def VR_IDX_divmod128_64 : Nat := 1597
+def VR_LEN_divmod128_64 : Nat := 15
+def VR_CODE_divmod128_64 : List (BitVec 32) := (verifyCode.drop 1597).take 15
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_divmod128_64 : CodeAt verifyImage VR_PC_divmod128_64 VR_CODE_divmod128_64 :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_divmod128_64.toNat - 0x1000) / 4)).take VR_CODE_divmod128_64.length = VR_CODE_divmod128_64
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `unrank_half0` (= `UnrankWots.unrankHalf0Code`) (words `1612..1631`). -/
+def VR_PC_unrank_half0 : BitVec 64 := 0x2930#64
+def VR_IDX_unrank_half0 : Nat := 1612
+def VR_LEN_unrank_half0 : Nat := 20
+def VR_CODE_unrank_half0 : List (BitVec 32) := (verifyCode.drop 1612).take 20
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_unrank_half0 : CodeAt verifyImage VR_PC_unrank_half0 VR_CODE_unrank_half0 :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_unrank_half0.toNat - 0x1000) / 4)).take VR_CODE_unrank_half0.length = VR_CODE_unrank_half0
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `unrank_half1` (= `UnrankWots.unrankHalf1Code`) (words `1632..1667`). -/
+def VR_PC_unrank_half1 : BitVec 64 := 0x2980#64
+def VR_IDX_unrank_half1 : Nat := 1632
+def VR_LEN_unrank_half1 : Nat := 36
+def VR_CODE_unrank_half1 : List (BitVec 32) := (verifyCode.drop 1632).take 36
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_unrank_half1 : CodeAt verifyImage VR_PC_unrank_half1 VR_CODE_unrank_half1 :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_unrank_half1.toNat - 0x1000) / 4)).take VR_CODE_unrank_half1.length = VR_CODE_unrank_half1
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- `wots_unrank` (= `UnrankWots.wotsUnrankCode`) (words `1668..1845`). -/
+def VR_PC_wots_unrank : BitVec 64 := 0x2a10#64
+def VR_IDX_wots_unrank : Nat := 1668
+def VR_LEN_wots_unrank : Nat := 178
+def VR_CODE_wots_unrank : List (BitVec 32) := (verifyCode.drop 1668).take 178
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_wots_unrank : CodeAt verifyImage VR_PC_wots_unrank VR_CODE_wots_unrank :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_wots_unrank.toNat - 0x1000) / 4)).take VR_CODE_wots_unrank.length = VR_CODE_wots_unrank
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_BB_start_0 : Nat × Nat := (0, 1)  -- call @ +0

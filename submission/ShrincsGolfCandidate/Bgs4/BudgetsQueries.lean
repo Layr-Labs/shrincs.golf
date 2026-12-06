@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsInfra
 
 /-!
-# `S = 2,881 B` Budgets: query tags, block bounds and path coverage of the `9L5` gate-carry scheme
+# `S = 2,874 B` Budgets: query tags, block bounds and path coverage of the `9L5` gate-carry scheme
 
 * `OnlyQueries` tag lemmas for every forest / hypertree sub-program (circuit / `PRF` queries only: `tag < 2`).
 * Upper block counts of the signer's trees (`compBlocks_htLayerSignG_le`; gate carry: layer `3` is `leafSkipM` +

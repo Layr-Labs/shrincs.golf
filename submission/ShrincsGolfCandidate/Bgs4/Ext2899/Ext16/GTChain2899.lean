@@ -7,7 +7,6 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTCert4_2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTXC1_2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTXC2_2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTXC3_2899
-import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Cert.F2_12
 
 /-!
 # EXT-16 · `GTChain2899`: the guard-top excess through the `9L5-2883` butterfly DP (`m_cut = 16`)
@@ -1407,7 +1406,45 @@ private theorem xcLit_eq (q : Nat) (h1 : 1 ≤ q) (h100 : q ≤ 100) :
 def checkAllSoundX : Bool :=
   (List.range' 1 100).all fun q => decide (soundXValAux q ≤ xcLit.getD (q - 1) 0)
 
-private theorem checkAllSoundX_true : checkAllSoundX = true := by decide +kernel
+-- Memory: one kernel decide over all 100 loads peaked at ~11.7 GiB; ten chunks of 10 loads each
+-- free the kernel caches between declarations.
+def checkSoundXRange (lo n : Nat) : Bool :=
+  (List.range n).all fun j => decide (soundXValAux (lo + j + 1) ≤ xcLit.getD (lo + j) 0)
+
+private theorem checkSoundX_0 : checkSoundXRange 0 10 = true := by decide +kernel
+private theorem checkSoundX_1 : checkSoundXRange 10 10 = true := by decide +kernel
+private theorem checkSoundX_2 : checkSoundXRange 20 10 = true := by decide +kernel
+private theorem checkSoundX_3 : checkSoundXRange 30 10 = true := by decide +kernel
+private theorem checkSoundX_4 : checkSoundXRange 40 10 = true := by decide +kernel
+private theorem checkSoundX_5 : checkSoundXRange 50 10 = true := by decide +kernel
+private theorem checkSoundX_6 : checkSoundXRange 60 10 = true := by decide +kernel
+private theorem checkSoundX_7 : checkSoundXRange 70 10 = true := by decide +kernel
+private theorem checkSoundX_8 : checkSoundXRange 80 10 = true := by decide +kernel
+private theorem checkSoundX_9 : checkSoundXRange 90 10 = true := by decide +kernel
+
+private theorem checkSoundX_at {q : Nat} (h1 : 1 ≤ q) (h100 : q ≤ 100) :
+    soundXValAux q ≤ xcLit.getD (q - 1) 0 := by
+  have key : ∀ lo, checkSoundXRange lo 10 = true → lo < q → q ≤ lo + 10 →
+      soundXValAux q ≤ xcLit.getD (q - 1) 0 := by
+    intro lo h hlo hhi
+    unfold checkSoundXRange at h
+    rw [List.all_eq_true] at h
+    have hmem := h (q - lo - 1) (List.mem_range.mpr (by omega))
+    rw [show lo + (q - lo - 1) + 1 = q by omega, show lo + (q - lo - 1) = q - 1 by omega] at hmem
+    exact of_decide_eq_true hmem
+  rcases (show q ≤ 10 ∨ (10 < q ∧ q ≤ 20) ∨ (20 < q ∧ q ≤ 30) ∨ (30 < q ∧ q ≤ 40) ∨ (40 < q ∧ q ≤ 50) ∨
+      (50 < q ∧ q ≤ 60) ∨ (60 < q ∧ q ≤ 70) ∨ (70 < q ∧ q ≤ 80) ∨ (80 < q ∧ q ≤ 90) ∨ (90 < q ∧ q ≤ 100) by omega)
+    with h | h | h | h | h | h | h | h | h | h
+  · exact key 0 checkSoundX_0 (by omega) (by omega)
+  · exact key 10 checkSoundX_1 (by omega) (by omega)
+  · exact key 20 checkSoundX_2 (by omega) (by omega)
+  · exact key 30 checkSoundX_3 (by omega) (by omega)
+  · exact key 40 checkSoundX_4 (by omega) (by omega)
+  · exact key 50 checkSoundX_5 (by omega) (by omega)
+  · exact key 60 checkSoundX_6 (by omega) (by omega)
+  · exact key 70 checkSoundX_7 (by omega) (by omega)
+  · exact key 80 checkSoundX_8 (by omega) (by omega)
+  · exact key 90 checkSoundX_9 (by omega) (by omega)
 
 theorem soundXVal_le_XCv (q : Nat) (h1 : 1 ≤ q) (h100 : q ≤ 100) :
     soundXVal q ≤ XCv q := by
@@ -1415,7 +1452,6 @@ theorem soundXVal_le_XCv (q : Nat) (h1 : 1 ≤ q) (h100 : q ≤ 100) :
   unfold soundXVal
   rw [soundXVec_eq_aux q 8]
   change soundXValAux q ≤ xcLit.getD (q - 1) 0
-  have h := List.all_eq_true.mp checkAllSoundX_true q (List.mem_range'.mpr ⟨q - 1, by omega, by omega⟩)
-  exact of_decide_eq_true h
+  exact checkSoundX_at h1 h100
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.Ext16

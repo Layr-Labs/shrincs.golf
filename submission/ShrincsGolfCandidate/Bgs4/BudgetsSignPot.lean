@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignNum
 
 /-!
-# `S = 2,881 B` SIGN budget (gate carry): the contracting-regime potential table (`9L5`, `K = 2300`, `JJ = 104`)
+# `S = 2,874 B` SIGN budget (gate carry): the contracting-regime potential table (`9L5`, `K = 2300`, `JJ = 104`)
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Budgets

@@ -213,15 +213,15 @@ private theorem signTryLoop_none_of_all_bad (h : Hash) (skSeed : BitVec 128) (tb
       simp only [evalWithAnswerFn_bind]
       rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
       obtain ⟨l, hl, hf⟩ := hall i le_rfl (by omega) gd hd
-      have hcanon := evalWithAnswerFn_signHtLoopE_canon h skSeed gd.pos.toNat D_LAYERS gd.pos.toNat
+      have hcanon := evalWithAnswerFn_signHtLoopE_canon h skSeed tbl htbl gd.pos.toNat D_LAYERS gd.pos.toNat
         (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [] le_rfl
         (by simp [htBitOffset]) (fun _ => by
           simp only [Nat.sub_self, canonCur, ↓reduceIte]
           exact (evalWithAnswerFn_bgsSignFtsM_spec h skSeed gd).1)
-      cases he : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat
+      cases he : evalWithAnswerFn h (signHtLoopE skSeed tbl D_LAYERS gd.pos.toNat
           (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) with
       | inl l' =>
-        have hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
+        have hht : evalWithAnswerFn h (signHtLoop skSeed tbl D_LAYERS gd.pos.toNat
             (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) = none := by
           rw [← signHtLoopE_map, evalWithAnswerFn_map, he]; rfl
         rw [hht]
@@ -439,6 +439,17 @@ theorem tbl_hOf' (glo gm gw) :
     evalWithAnswerFn (hOf' D glo gm gw) (topTableM (skSeedOf sk)) = tblFix' sk D glo :=
   evalWithAnswerFn_congr_of_onlyQueries (onlyQueries_topTableM _) (fun q hq => hOf'_tag_lt3 D glo gm gw q (by omega))
 
+/-- Stage 2 (U-T): canonical carry targets on the cap domain are fixed by the structure answers. -/
+noncomputable def tgtFix' (glo : Dlo' D → BitVec 256) (l pos : Nat) : Nat :=
+  canonTgt (hLo' D glo) (skSeedOf sk) l pos
+
+theorem canonTgt_hOf' (glo gm gw) (l pos : Nat) :
+    canonTgt (hOf' D glo gm gw) (skSeedOf sk) l pos = tgtFix' sk D glo l pos :=
+  canonTgt_congr (fun q hq => hOf'_tag_lt3 D glo gm gw q (by omega)) _ l pos
+
+theorem tgtFix'_lt (glo : Dlo' D → BitVec 256) (l pos : Nat) : tgtFix' sk D glo l pos < htCarryT l :=
+  canonTgt_lt _ _ l pos
+
 theorem topCanon_tblFix' (glo gm gw) : TopCanon (hOf' D glo gm gw) (skSeedOf sk) (tblFix' sk D glo) := by
   rw [← tbl_hOf' sk D glo gm gw]; exact topTable_canon _ _
 
@@ -517,8 +528,8 @@ theorem QB'_disj_all (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) {b b' : Na
 
 theorem layerFails_iff_QB' (hHt : Q_ht ⊆ D) (glo gm gw) {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
     layerFails (hOf' D glo gm gw) (skSeedOf sk) l (x * 2 ^ htBitOffset l) ↔
-      ∀ q ∈ QB' sk D hHt glo l x, decodeHWots l (gw q) = none := by
-  rw [layerFails_iff, canonCur_hOf' sk D glo gm gw (rep_lt hl hx)]
+      ∀ q ∈ QB' sk D hHt glo l x, decodeHWotsTarget l (tgtFix' sk D glo l (x * 2 ^ htBitOffset l)) (gw q) = none := by
+  rw [layerFails_iff, canonCur_hOf' sk D glo gm gw (rep_lt hl hx), canonTgt_hOf' sk D glo gm gw]
   constructor
   · intro hall q hq
     obtain ⟨c, hc, hqc⟩ := (mem_QB' sk D hHt hl hx q).mp hq
@@ -529,7 +540,7 @@ theorem layerFails_iff_QB' (hHt : Q_ht ⊆ D) (glo gm gw) {l x : Nat} (hl : l < 
     exact hall ⟨_, hm⟩ ((mem_QB' sk D hHt hl hx _).mpr ⟨c, hc, rfl⟩)
 
 noncomputable def badSet' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (l : Nat) : Finset Nat :=
-  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB' sk D hHt glo l x, decodeHWots l (gw q) = none)
+  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB' sk D hHt glo l x, decodeHWotsTarget l (tgtFix' sk D glo l (x * 2 ^ htBitOffset l)) (gw q) = none)
 
 def ConcBad32' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) : Prop :=
   ∃ l, l < D_LAYERS ∧ kCap l ≤ (badSet' sk D hHt glo gw l).card
@@ -592,7 +603,7 @@ def hitPos' (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (b : Nat �
   pos / 2 ^ htBitOffset b.1 = b.2 ∧ layerFails (hOf' D glo (fun _ => 0) gw) (skSeedOf sk) b.1 pos
 
 def blockBad' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (b : Nat × Nat) : Prop :=
-  ∀ q ∈ QB' sk D hHt glo b.1 b.2, decodeHWots b.1 (gw q) = none
+  ∀ q ∈ QB' sk D hHt glo b.1 b.2, decodeHWotsTarget b.1 (tgtFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) (gw q) = none
 
 open Classical in
 theorem good'_card_ge (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → BitVec 256) (hE : ¬ ConcBad32' sk D hHt glo gw) :
@@ -653,7 +664,7 @@ theorem rr'_le (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (gw : Dw' D → 
   · apply ENNReal.inv_le_inv.mpr; exact_mod_cast good'_card_ge sk D hHt glo gw hE
 
 def BadQ' (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (S : Finset (Nat × Nat)) (q : Dw' D) (u : BitVec 256) : Prop :=
-  ∀ b ∈ S, q ∈ QB' sk D hHt glo b.1 b.2 → decodeHWots b.1 u = none
+  ∀ b ∈ S, q ∈ QB' sk D hHt glo b.1 b.2 → decodeHWotsTarget b.1 (tgtFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1)) u = none
 
 open Classical in
 theorem card_gw'_allBad (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (β : List (Nat × Nat)) (hβ : ∀ b ∈ β, b ∈ Blocks) :
@@ -672,11 +683,13 @@ theorem card_gw'_allBad (hHt : Q_ht ⊆ D) (glo : Dlo' D → BitVec 256) (β : L
     apply Finset.prod_le_prod'; intro b hb; have hbB := mem_Blocks.mp (hS b hb)
     calc ∏ q ∈ QB' sk D hHt glo b.1 b.2,
             (Fintype.card {u : BitVec 256 // BadQ' sk D hHt glo β.toFinset q u} : ENNReal) / 2 ^ 256
-        ≤ ∏ _q ∈ QB' sk D hHt glo b.1 b.2, failMass (decodeHWots b.1) := by
+        ≤ ∏ _q ∈ QB' sk D hHt glo b.1 b.2, failMass (decodeHWotsTarget b.1 (tgtFix' sk D glo b.1 (b.2 * 2 ^ htBitOffset b.1))) := by
           apply Finset.prod_le_prod'; intro q hq; rw [failMass_eq_card_subtype]
           apply ENNReal.div_le_div_right
           exact_mod_cast Fintype.card_subtype_mono _ _ (fun u (hu : BadQ' sk D hHt glo β.toFinset q u) => hu b hb hq)
-      _ = failMass (decodeHWots b.1) ^ htMaxCtr b.1 := by rw [Finset.prod_const, QB'_card sk D hHt glo hbB.1 hbB.2]
+      _ = failMass (decodeHWots b.1) ^ htMaxCtr b.1 := by
+          rw [Finset.prod_const, QB'_card sk D hHt glo hbB.1 hbB.2,
+            failMass_decodeHWotsTarget_eq_base b.1 _ (tgtFix'_lt sk D glo b.1 _)]
       _ ≤ qq := fm_pow_le_qq hbB.1
   calc _ ≤ (Fintype.card {gw : Dw' D → BitVec 256 //
           ∀ q ∈ β.toFinset.biUnion (fun b => QB' sk D hHt glo b.1 b.2), BadQ' sk D hHt glo β.toFinset q (gw q)} : ENNReal) := by
@@ -777,12 +790,13 @@ theorem cap_link' (glo gm gw) (msg : Message) :
         simp only [evalWithAnswerFn_bind] at hnone
         rw [evalWithAnswerFn_signHtLoopEG_gd (hOf' D glo gm gw) (skSeedOf sk) (tblFix' sk D glo)
           (topCanon_tblFix' sk D glo gm gw) gd] at hnone
-        have hcanon := evalWithAnswerFn_signHtLoopE_canon (hOf' D glo gm gw) (skSeedOf sk) gd.pos.toNat
+        have hcanon := evalWithAnswerFn_signHtLoopE_canon (hOf' D glo gm gw) (skSeedOf sk) (tblFix' sk D glo)
+          (topCanon_tblFix' sk D glo gm gw) gd.pos.toNat
           D_LAYERS gd.pos.toNat (evalWithAnswerFn (hOf' D glo gm gw) (bgsSignFtsM (skSeedOf sk) gd)).1
           [] [] [] [] le_rfl (by simp [htBitOffset]) (fun _ => by
             simp only [Nat.sub_self, canonCur, ↓reduceIte]
             exact (evalWithAnswerFn_bgsSignFtsM_spec (hOf' D glo gm gw) (skSeedOf sk) gd).1)
-        cases he : evalWithAnswerFn (hOf' D glo gm gw) (signHtLoopE (skSeedOf sk) D_LAYERS gd.pos.toNat
+        cases he : evalWithAnswerFn (hOf' D glo gm gw) (signHtLoopE (skSeedOf sk) (tblFix' sk D glo) D_LAYERS gd.pos.toNat
             (evalWithAnswerFn (hOf' D glo gm gw) (bgsSignFtsM (skSeedOf sk) gd)).1 [] [] [] []) with
         | inr res => rw [he] at hnone; simp at hnone
         | inl l =>
@@ -869,11 +883,16 @@ theorem fiber_bound_cap32 (hFts : Q_fts ⊆ D) (hHt : Q_ht ⊆ D) (glo : Dlo' D 
       ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => kCap l ≤ (badSet' sk D hHt glo gw l).card).card : ENNReal) ≤
         ENNReal.ofReal ((1 / 2) ^ 161) * Bw := by
     intro l hl
-    have h := ratio_count_ge (α := Dw' D) (nL l) (kCap l) (htMaxCtr l) (QB' sk D hHt glo l)
-      (fun x hx => QB'_card sk D hHt glo hl hx) (QB'_disj sk D hHt glo hl) (fun u => decodeHWots l u = none)
-    rw [← failMass_eq_card_subtype] at h
+    have h := ratio_count_ge_blk (α := Dw' D) (nL l) (kCap l) (htMaxCtr l) (QB' sk D hHt glo l)
+      (fun x hx => QB'_card sk D hHt glo hl hx) (QB'_disj sk D hHt glo hl)
+      (fun x u => decodeHWotsTarget l (tgtFix' sk D glo l (x * 2 ^ htBitOffset l)) u = none)
+      (failMass (decodeHWots l)) (fun x _ => by
+        rw [← failMass_eq_card_subtype, failMass_decodeHWotsTarget_eq_base l _ (tgtFix'_lt sk D glo l _)])
     have h2 := (ENNReal.div_le_iff (card_fun_ne_zero _) (card_fun_ne_top _)).mp (h.trans (conc_tail32 hl))
     rw [Fintype.card_subtype] at h2; unfold badSet'; convert h2 using 3
+    ext gw
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    convert Iff.rfl
   have hconcGw : ((Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw).card : ENNReal) ≤
       (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 161) * Bw) := by
     have hU : (Finset.univ.filter fun gw : Dw' D → BitVec 256 => ConcBad32' sk D hHt glo gw) ⊆

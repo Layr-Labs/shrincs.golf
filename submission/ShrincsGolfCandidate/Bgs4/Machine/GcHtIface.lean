@@ -2,13 +2,15 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignHt
 import ShrincsGolfCandidate.Bgs4.Machine.SignTrial
 
 /-!
-# Gate carry (`S = 2,881 B`): the hypertree-phase interface (`GcHtIface.lean`)
+# Gate carry, stage 2 (U-T): the hypertree-phase interface (`GcHtIface.lean`)
 
 `SignTrial.HtSpecHyp` is what `SignTrial` / `SignProofG` consume from the hypertree phase of the gate-carry signer:
 from sign word `227` (`pc = 0x138c`) with the signer statics, the top table in `TBL` (`GcTable.TblAt`), `tp = pos` and
 the merged forest children in `CHILD`, the machine lockstep-simulates `Scheme.signHtLoopEG skSeed tbl` and ends at
 `memo_reject` (a layer's counter range is exhausted) or at `call pack_sig` (`0x14c0`, with the HT nodes in `NARR` and
-the counters `ctr % htWireRadix l` in `CTRS[1..4]`), keeping `KeepRegion` (which includes `TBL`).
+the full counters in `CTRS[1..4]`), keeping `KeepRegion` (which includes `TBL`). Stage 2 (U-T): each layer searches
+for an `H_wots` answer whose carry equals `htTgt` (read from `TBL` by `gtgt`), then unranks the codeword
+(`wots_unrank`); `HT2` and the WOTS DP tables come from `SignStatic.ht2` / `SignStatic.wdp`.
 
 `htSpecHyp` discharges it with `SignHt.ht_specG` at the gate-carry constants `HT_STEPS_G` / `HT_CYCLES_G` /
 `HT_FAIL_CYCLES_G` (layer `3` = the `gtree` auth copy from `TBL` + one `leafSkipM` leaf, `gl3`).
@@ -45,11 +47,16 @@ theorem htSpecHyp (sk : SecretKey) (msg : Message) :
   · obtain ⟨hpc', h1, h2, h3, h4, hs1, hoth, hauth, hctr⟩ := hres
     exact ⟨hpc', ⟨⟨h1, h2, h3, h4⟩, hs1, hoth, hauth, fun l hl => by rw [SignHt.ctrs_cell l]; exact hctr l hl⟩⟩
 
-/-! ### The gate-carry HT constants (values: `HT_STEPS_G = 2,345,494,331`, `HT_CYCLES_G = 3,884,780,363`,
-`HT_FAIL_CYCLES_G = 3,884,466,123`) fit `SignProofG`'s reference budget (`HS, HC, HCF ≤ 3,890,000,000`). -/
+/-! ### The stage-2 HT constants (values: `HT_STEPS_G = 403,933,079`, `HT_CYCLES_G = 1,624,312,167`,
+`HT_FAIL_CYCLES_G = 1,623,993,530`; stage 1: `2,345,494,331` / `3,884,780,363` / `3,884,466,123`) fit `SignProofG`'s
+reference budget (`HS, HC, HCF ≤ 3,890,000,000`). -/
 
 theorem ht_steps_le : SignHt.HT_STEPS_G ≤ 3890000000 := by decide
 theorem ht_cycles_le : SignHt.HT_CYCLES_G ≤ 3890000000 := by decide
 theorem ht_fail_cycles_le : SignHt.HT_FAIL_CYCLES_G ≤ 3890000000 := by decide
+
+theorem ht_steps_eq : SignHt.HT_STEPS_G = 403933079 := by decide
+theorem ht_cycles_eq : SignHt.HT_CYCLES_G = 1624312167 := by decide
+theorem ht_fail_cycles_eq : SignHt.HT_FAIL_CYCLES_G = 1623993530 := by decide
 
 end ShrincsGolfCandidate.Bgs4.Machine.GcHtIface

@@ -24,7 +24,7 @@ open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 open ShrincsGolfCandidate.Bgs4.Security.Circuit
-open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (sampleVec)
+open ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899 (sampleVec decodeHWots0)
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjH
@@ -82,7 +82,7 @@ theorem wLeafOf_pos (l : Fin 4) (pos : Fin HT_INST) :
 /-- Layer-`l` prefix failure indicator read directly from `wotsRaw`. -/
 noncomputable def Fwots (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin 4) (x : ℕ) : Bool :=
   if h : x < Ext12.prLeaves l then
-    (firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+    (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
       (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (wotsRaw (wLeafOf l h)))).isNone
   else false
 
@@ -102,7 +102,7 @@ theorem accOK_iff_survivors (ω : Sec) (gd : GoodDigest) :
     unfold Fwots; rw [dif_pos hlt, wLeafOf_pos l (posIdx gd), hpos]
     have hsome := h ⟨l.val, l.isLt⟩
     unfold plantedWots at hsome
-    cases ht : firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+    cases ht : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val)
           (ω.wotsRaw (wotsLeafOfPos ⟨l.val, l.isLt⟩ ⟨gd.pos.toNat, gd.pos.isLt⟩)))
     · rw [ht] at hsome; simp at hsome
@@ -115,7 +115,7 @@ theorem accOK_iff_survivors (ω : Sec) (gd : GoodDigest) :
       exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm, hmul]; exact (posIdx gd).isLt)
     unfold Fwots at hF; rw [dif_pos hlt, wLeafOf_pos ⟨l.val, hl4⟩ (posIdx gd), hpos] at hF
     unfold plantedWots
-    cases ht : firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+    cases ht : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val)
           (ω.wotsRaw (wotsLeafOfPos l ⟨gd.pos.toNat, gd.pos.isLt⟩)))
     · rw [ht] at hF; simp at hF
@@ -338,32 +338,32 @@ theorem probEvent_sampleVec_prefix (P : BitVec 256 → Prop) [DecidablePred P] :
 
 theorem prob_wotsLeaf_fail (l : Fin 4) :
     Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
         sampleVec M_WOTS] ≤ ENNReal.ofReal (((2 : ℝ) ^ 30)⁻¹) := by
   classical
   have hRM : htRadix l.val ≤ M_WOTS := by
     rw [← htSearchCap_eq_htRadix l]; exact htSearchCap_le M_WOTS l.val
   have hle : Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
         sampleVec M_WOTS] ≤
       Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        ∀ i : Fin (htRadix l.val), decodeHWots l.val (v ⟨i.val, lt_of_lt_of_le i.isLt hRM⟩) = none |
+        ∀ i : Fin (htRadix l.val), decodeHWots0 l.val (v ⟨i.val, lt_of_lt_of_le i.isLt hRM⟩) = none |
         sampleVec M_WOTS] := by
     refine probEvent_mono_probComp (sampleVec M_WOTS) fun v hv i => ?_
-    have hnone : firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+    have hnone : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v) = none :=
       Option.isNone_iff_eq_none.mp hv
-    have hspec := (firstSome_none_spec (decodeHWots l.val) (htSearchCap M_WOTS l.val) _ hnone).1
+    have hspec := (firstSome_none_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ hnone).1
     have hi : i.val < htSearchCap M_WOTS l.val := by rw [htSearchCap_eq_htRadix l]; exact i.isLt
     exact hspec i.val hi
   refine hle.trans ?_
-  rw [probEvent_sampleVec_prefix (fun a => decodeHWots l.val a = none) (htRadix l.val) M_WOTS hRM]
+  rw [probEvent_sampleVec_prefix (fun a => decodeHWots0 l.val a = none) (htRadix l.val) M_WOTS hRM]
   have hcard256 : Fintype.card (BitVec 256) = 2 ^ 256 := by simp
   rw [probEvent_uniformSample, hcard256,
-    show (Finset.univ.filter fun a : BitVec 256 => decodeHWots l.val a = none).card =
-      Ext16b.rejCount l.val from Ext16b.card_decodeHWots_none l.val]
+    show (Finset.univ.filter fun a : BitVec 256 => decodeHWots0 l.val a = none).card =
+      Ext16b.rejCount l.val from Ext16b.card_decodeHWots0_none l.val]
   have h256 : (0 : ℝ) < ((2 ^ 256 : ℕ) : ℝ) := by positivity
   rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast ((2 ^ 256 : ℕ)), ← ENNReal.ofReal_div_of_pos h256,
     ← ENNReal.ofReal_pow (div_nonneg (Nat.cast_nonneg _) h256.le)]
@@ -517,7 +517,7 @@ theorem prTailHyp_sampleEnv (Q : ℕ) (adv : Adversary bgs4Sizes) :
       · intro a b hab
         exact Subtype.ext (wLeafOf_inj l _ _ hab)
     let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
-      (firstSome (decodeHWots l.val) (htSearchCap M_WOTS l.val)
+      (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
     have hev : (fun wotsRaw => ∀ x ∈ S, Fwots wotsRaw l x = true) =
         (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
@@ -792,11 +792,11 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
   | sign   => exact Machine.SignProof.sign_termination h input
   | verify => exact Machine.VerifyProof.verify_termination h input
 
-/-- The certificate of the submitted programs. They work on the transmitted `2,881 B` format
-    (`PublicScheme.publicProgram`); its security is the security of the internal `2,881 B` format
+/-- The certificate of the submitted programs. They work on the transmitted `2,874 B` format
+    (`PublicScheme.publicProgram`); its security is the security of the internal `2,874 B` format
     (`ideal_secure_2899_of_O`) transported by `PublicSecure.publicSecure`. -/
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 576200 where
+    ShrincsGolf.Certificate Machine.Images.submission 574800 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899

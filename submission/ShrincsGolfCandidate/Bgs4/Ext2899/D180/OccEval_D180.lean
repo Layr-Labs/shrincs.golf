@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.D180.OccCert2_D180
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.OccCert3_D180
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.OccCert4_D180
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.OccCert5_D180
+-- Build-order edge only (memory): `OccLayer2899` (peak ~14 GiB) must never compile alongside this module.
+import ShrincsGolfCandidate.Bgs4.Ext2899.OccLayer2899
 
 /-! EXT-4 `D180` (`9L5-2883`): `evalBgsTotLit = 227900240042730` from the 100 per-load certificates (`INST = 112206020190`). -/
 

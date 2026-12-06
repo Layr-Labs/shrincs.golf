@@ -51,7 +51,7 @@ structure HtOut (s1s oths auths : List Node) (ctrs : List Nat) (t : MachineState
   oth : ∀ j, j < 80 → NarrAt t (59 + j) (oths.getD j 0)
   auth : ∀ j, j < 37 → NarrAt t (143 + j) (auths.getD j 0)
   ctr : ∀ l, l < 4 → t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l))) =
-      BitVec.ofNat 64 (ctrs.getD l 0 % htWireRadix l) ∧
+      BitVec.ofNat 64 (ctrs.getD l 0) ∧
     ctrs.getD l 0 < htMaxCtr l
 
 def HtGood (sk : SecretKey) (msg : Message) (pos HS HC HCF : Nat) (s t : MachineState)

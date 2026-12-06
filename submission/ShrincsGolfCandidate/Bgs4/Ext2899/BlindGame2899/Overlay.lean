@@ -287,9 +287,10 @@ noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (lt, rt) = honestMsgPair ω.v w ∧
-              inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
+              inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
                 (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩
+            carryShift w.l.val (utCarryOf ω.v w)
+              (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩)
           else base q
       | none => circuitOverlay base (skSeedOf ω.sk) ω.v q
 
@@ -353,9 +354,10 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
     fullOverlay base ω q =
       letI := Classical.propDecidable
       if hc : (lt, rt) = honestMsgPair ω.v w ∧
-          inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
+          inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
             (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-        ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩
+        carryShift w.l.val (utCarryOf ω.v w)
+          (ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩)
       else base q := by
   have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame h
   have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
@@ -365,7 +367,7 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
   have h3 : hMsgFrame q = none := hMsgFrame_none_of_tag (by rw [htag]; simp [TAG_H_WOTS, TAG_H_MSG])
   unfold fullOverlay; rw [h3, h2, h]; dsimp only
   by_cases hc : (lt, rt) = honestMsgPair ω.v w ∧
-      inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
+      inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
         (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
   · rw [dif_pos hc, dif_pos hc]
   · rw [dif_neg hc, dif_neg hc]
@@ -389,11 +391,12 @@ theorem decodeHMsgV_fullOverlay_wireHMsg {mFts mWots : Nat} (base : Hash) (ω : 
 theorem fullOverlay_wireHWots {mFts mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
     (base : Hash) (ω : FullSecrets mFts mWots) (w : WotsLeaf)
     (c : Fin (htSearchCap mWots w.l.val))
-    (hc : inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
+    (hc : inSearchPrefix (decodeHWots0 w.l.val) (htSearchCap mWots w.l.val)
       (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c.val) :
     fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
         (honestMsgPair ω.v w).2) =
-      ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩ := by
+      carryShift w.l.val (utCarryOf ω.v w)
+        (ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩) := by
   have hc24 : c.val < 2 ^ 24 := lt_of_lt_of_le (lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)) hmWots
   have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
       (honestMsgPair ω.v w).2) = some (w, c.val, (honestMsgPair ω.v w).1, (honestMsgPair ω.v w).2) := by

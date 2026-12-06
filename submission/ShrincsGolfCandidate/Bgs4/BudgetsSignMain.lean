@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignPot
 
 /-!
-# `S = 2,881 B` SIGN compression budget: assembly (`9L5` + gate carry)
+# `S = 2,874 B` SIGN compression budget: assembly (`9L5` + gate carry)
 
 `V_signIdeal_le : V zSign (signIdeal (sk, msg)) ∅ ≤ 2^16` for every key and message, i.e.
 `E_RO[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer (gate carry: `zrR · zTabR · Ujt 0 ≤ 65315.48`;

@@ -9,7 +9,7 @@ Port of `SiteMass` onto the `bgs9l5-2883` (`9L5` Butterfly, `S = 2,883 B`) reduc
 * `step1NodeOf x = g` w.p. `≤ 1/(150·2¹²¹) + 2⁻¹⁸⁵` (true-width step-1 slots, `w2 % 150`);
 * `chainNodeOf x = g` w.p. `≤ 1/(138·2¹²¹) + 2⁻¹⁸⁵`, `merkleNodeOf x = g` w.p. `≤ 1/(138·2¹²⁰) + 2⁻¹⁸⁴`;
 * `pkRootOf x = g` w.p. `≤ 2⁻¹²⁸`, `x = g` w.p. `≤ 2⁻²⁵⁶`;
-* `decodeHWots l x = some v` w.p. `≤ 474/2¹³⁶` (hit multiplicity, 72-bit `w1'`).
+* `decodeHWotsTarget l c x = some v` w.p. `≤ 474/2¹³⁶` (hit multiplicity, 136-bit `x`, any carry `c`).
 All bounds reduce to counting `n < 2²⁵⁶` through `n ↦ (n % A, n / A)`; the FRAC bound `frac_mass_le` is
 generic in the radix `A ≤ 2⁶⁴` (instantiated at `138`, `150`, and at Wave D's `151` as a cross-check).
 
@@ -227,49 +227,73 @@ theorem frac_mass_le_151_chain (Q : BitVec 256 → Prop) [DecidablePred Q] (a b 
     Pr[Q | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ fr 1 (151 * 2 ^ 121) + fr 1 (2 ^ 185) :=
   frac_mass_le 151 (by norm_num) (by norm_num) 121 7 rfl a b Q hQ
 
-/-- **`H_wots` hit** (`474/2¹³⁶`): `decodeHWots l x = some v` w.p. `≤ 474/2¹³⁶`. -/
-theorem probEvent_uniform_decodeHWots_le (l : Nat) (v : WotsDigits) :
-    Pr[fun x : BitVec 256 => decodeHWots l x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+/-- **`H_wots` hit** (`474/2¹³⁶`, U-T carry): `decodeHWotsTarget l c x = some v` w.p. `≤ 474/2¹³⁶` for every target `c`. -/
+theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
+    Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
       fr WOTS_HIT_K (2 ^ 136) := by
+  let M : Nat := htCarryT l * N_HTX l
+  let r : Nat := rankWots l v + c * N_HTX l
+  have hM_pos : 0 < M := Nat.mul_pos (htCarryT_pos l) (nHtx_pos l)
+  have hcap : WOTS_HIT_K * M ≤ 2 ^ 136 := by
+    have h := wots_x136_cap l
+    dsimp only [M]; rw [← Nat.mul_assoc]; omega
   refine (probEvent_uniform_toNat_le 256
-    (fun n => n % 2 ^ 64 = wotsEnc0 l v ∧
-      ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v)) _ ?_).trans ?_
+    (fun n => n % 2 ^ 136 < WOTS_HIT_K * M ∧ n % 2 ^ 136 % M = r) _ ?_).trans ?_
   · intro x hx
-    obtain ⟨_, h0, h1, h2⟩ := (decodeHWots_some_iff l x v).mp hx
-    simp only [hWotsW0, hWotsW1, toNat_extract, pow_zero, Nat.div_one] at h0 h1 h2
-    exact ⟨h0, h1, h2⟩
-  · have h256 : (2 : Nat) ^ 256 = 2 ^ 64 * 2 ^ 192 := by rw [← pow_add]
-    have hc := card_range_mul_filter (2 ^ 64) (fun a => a = wotsEnc0 l v)
-      (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v) (2 ^ 192)
-    have h1 := card_filter_eq_le (2 ^ 64) (wotsEnc0 l v)
-    have hc2 := card_range_mul_filter (2 ^ 72) (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)
+    obtain ⟨hv, hc, hlt, hmod, hcy⟩ :=
+      (decodeHWotsCarry_some_iff l x v c).mp ((decodeHWotsTarget_some_iff l c x v).mp hx)
+    have hx136 : hWotsX136 x = x.toNat % 2 ^ 136 := by
+      simp [hWotsX136]
+    rw [hx136] at hlt hmod hcy
+    refine ⟨by simpa [M, Nat.mul_assoc] using hlt, ?_⟩
+    set y := x.toNat % 2 ^ 136
+    have hdiv_mod : y = M * ((y / N_HTX l) / htCarryT l) +
+        (y % N_HTX l + ((y / N_HTX l) % htCarryT l) * N_HTX l) := by
+      have h1' := (Nat.div_add_mod y (N_HTX l)).symm
+      have h2' := (Nat.div_add_mod (y / N_HTX l) (htCarryT l)).symm
+      dsimp only [M]
+      calc y = N_HTX l * (y / N_HTX l) + y % N_HTX l := h1'
+        _ = N_HTX l * (htCarryT l * ((y / N_HTX l) / htCarryT l) + (y / N_HTX l) % htCarryT l) +
+              y % N_HTX l := by rw [← h2']
+        _ = htCarryT l * N_HTX l * ((y / N_HTX l) / htCarryT l) +
+              (y % N_HTX l + ((y / N_HTX l) % htCarryT l) * N_HTX l) := by ring
+    have hltM : y % N_HTX l + ((y / N_HTX l) % htCarryT l) * N_HTX l < M := by
+      have ha : y % N_HTX l < N_HTX l := Nat.mod_lt _ (nHtx_pos l)
+      have hb : (y / N_HTX l) % htCarryT l < htCarryT l := Nat.mod_lt _ (htCarryT_pos l)
+      have hm : N_HTX l + ((y / N_HTX l) % htCarryT l) * N_HTX l ≤ M := by
+        dsimp only [M]
+        calc N_HTX l + ((y / N_HTX l) % htCarryT l) * N_HTX l
+            = (((y / N_HTX l) % htCarryT l) + 1) * N_HTX l := by ring
+          _ ≤ htCarryT l * N_HTX l := Nat.mul_le_mul_right _ hb
+      omega
+    conv_lhs => rw [hdiv_mod]
+    rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hltM, hmod, hcy]
+  · have h256 : (2 : Nat) ^ 256 = 2 ^ 136 * 2 ^ 120 := by rw [← pow_add]
+    have hc := card_range_mul_filter (2 ^ 136) (fun y => y < WOTS_HIT_K * M ∧ y % M = r)
       (fun _ => True) (2 ^ 120)
-    rw [← pow_add, card_true] at hc2
-    have hc2' : ((Finset.range (2 ^ 192)).filter
-        (fun m => m % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ m % 2 ^ 72 % htW1 l = wotsEnc1 l v)).card =
-        ((Finset.range (2 ^ 72)).filter
-          (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card * 2 ^ 120 := by
-      simpa only [and_true] using hc2
-    have hwin : ((Finset.range (2 ^ 72)).filter
-        (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v)).card ≤ WOTS_HIT_K := by
-      by_cases hb : wotsEnc1 l v < htW1 l
-      · exact (HitMult.card_mod_window hb (wots_cap1 l)).le
-      · have : (Finset.range (2 ^ 72)).filter
-            (fun y => y < WOTS_HIT_K * htW1 l ∧ y % htW1 l = wotsEnc1 l v) = ∅ := by
+    rw [← h256, card_true] at hc
+    have hwin : ((Finset.range (2 ^ 136)).filter
+        (fun y => y < WOTS_HIT_K * M ∧ y % M = r)).card ≤ WOTS_HIT_K := by
+      by_cases hb : r < M
+      · exact (HitMult.card_mod_window hb hcap).le
+      · have : (Finset.range (2 ^ 136)).filter
+            (fun y => y < WOTS_HIT_K * M ∧ y % M = r) = ∅ := by
           apply Finset.filter_false_of_mem
           intro y _ ⟨_, hy⟩
-          exact hb (hy ▸ Nat.mod_lt _ (htW1_pos l))
+          exact hb (hy ▸ Nat.mod_lt _ hM_pos)
         rw [this]; exact Nat.zero_le _
     have hcard : ((Finset.range (2 ^ 256)).filter
-        (fun n => n % 2 ^ 64 = wotsEnc0 l v ∧
-          ((n / 2 ^ 64) % 2 ^ 72 < WOTS_HIT_K * htW1 l ∧ (n / 2 ^ 64) % 2 ^ 72 % htW1 l = wotsEnc1 l v))).card ≤
-        1 * (WOTS_HIT_K * 2 ^ 120) := by
-      rw [h256, hc, hc2']
-      exact Nat.mul_le_mul h1 (Nat.mul_le_mul_right _ hwin)
+        (fun n => n % 2 ^ 136 < WOTS_HIT_K * M ∧ n % 2 ^ 136 % M = r)).card ≤
+        WOTS_HIT_K * 2 ^ 120 := by
+      have heq : ((Finset.range (2 ^ 256)).filter
+          (fun n => n % 2 ^ 136 < WOTS_HIT_K * M ∧ n % 2 ^ 136 % M = r)).card =
+          ((Finset.range (2 ^ 136)).filter
+            (fun y => y < WOTS_HIT_K * M ∧ y % M = r)).card * 2 ^ 120 := by
+        simpa only [and_true] using hc
+      rw [heq]; exact Nat.mul_le_mul_right _ hwin
     refine (fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right (2 ^ 256) hcard)).trans ?_
     apply fr_le_fr (by positivity) (by positivity)
-    have : (2 : Nat) ^ 256 = 2 ^ 120 * 2 ^ 136 := by rw [← pow_add]
-    rw [this]; ring_nf; exact le_rfl
+    rw [h256]; ring_nf; exact le_rfl
 
 /-! ### The 2,883 B per-tag table at `c − 2⁻¹⁸²` -/
 

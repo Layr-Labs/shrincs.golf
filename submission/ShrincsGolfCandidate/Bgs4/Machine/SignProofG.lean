@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
 import ShrincsGolfCandidate.Bgs4.PublicScheme
 
 /-!
-# Gate-carry signer (`S = 2,881 B`): top-level lockstep simulation, parametric core (`SignProofG.lean`)
+# Gate-carry + U-T signer (`S = 2,874 B`): top-level lockstep simulation, parametric core (`SignProofG.lean`)
 
 Port of ercument's (c681a42f) `SignProofG.lean` onto the `9L5` machine.
 
@@ -14,7 +14,9 @@ Port of ercument's (c681a42f) `SignProofG.lean` onto the `9L5` machine.
 * the table-build constants `TS` / `TC` (`GcTable.TableBuildHyp`),
 * the hypertree constants `HS` / `HC` / `HCF` (`SignTrial.HtSpecHyp`, against `signHtLoopEG`),
 * the pack + halt constants `FK` / `FC` (`FinalGen`: `call pack_sig` on any `NARR` contents, the transmitted buffer
-  being `PublicWire.compact (encodeSig (gcStripSig p))` whenever the full view `p` is `EncodableFull`),
+  being `PublicWire.compact (encodeSig (gcStripSig (htCarryStripSig p)))` whenever the full view `p` is
+  `EncodableFull`; stage 2: the four HT-carry slots `htCarrySlot l` (`NARR 171..174`) hold full nodes, stripped by
+  `pack_sig`),
 * `EncHyp`: every honest output's full view is `EncodableFull`.
 
 `SignProof.lean` closes the four `Certificate` theorems with the concrete specs. The signature buffer is
@@ -50,7 +52,7 @@ open ShrincsGolfCandidate.Bgs4.Machine.SignTrial
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
 
-/-- `signIdeal` before the final `encodeSig ∘ gcStripSig` map. -/
+/-- `signIdeal` before the final `encodeSig ∘ gcStripSig ∘ htCarryStripSig` map. -/
 def signIdealRes (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option SignRes) := do
   let rAns ← hQuery (wirePrfMsg (skPrfOf sk) msg)
   let tbl ← topTableM (skSeedOf sk)
@@ -61,7 +63,7 @@ def mkOfRes : SignRes → ParsedSig
 
 def outOf : Option SignRes → Option (Bytes S_BYTES)
   | none => none
-  | some x => some (encodeSig (gcStripSig (mkOfRes x)))
+  | some x => some (encodeSig (gcStripSig (htCarryStripSig (mkOfRes x))))
 
 theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     signIdeal (sk, msg) = (signIdealRes sk msg >>= fun res => pure (outOf res)) := by
@@ -88,7 +90,7 @@ def FinalGen (FK FC : Nat) : Prop :=
       t.getReg .x10 = 0#64 ∧
       (EncodableFull (mkParsedSig r fts s1s oths auths ctrs) →
         readBuffer t 80 PUB_BYTES =
-          PublicWire.compact (encodeSig (gcStripSig (mkParsedSig r fts s1s oths auths ctrs))))
+          PublicWire.compact (encodeSig (gcStripSig (htCarryStripSig (mkParsedSig r fts s1s oths auths ctrs)))))
 
 /-- Every honest output's full view is `EncodableFull` (discharged in `SignProof` from `topTable_canon`). -/
 def EncHyp : Prop :=
@@ -101,7 +103,7 @@ def SignRel (B : Nat) (e : Execution) (res : Option SignRes) (blks _calls : Nat)
   (res = none → e.exit = .failure) ∧
   (∀ x, res = some x → e.exit = .success ∧
     (EncodableFull (mkOfRes x) →
-      readBuffer e.state 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkOfRes x)))))
+      readBuffer e.state 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (htCarryStripSig (mkOfRes x))))))
 
 /-- SIGN-CAP budget (gate carry): entry (words `0..29`), the top-table build (`TS`), the start tail (`14`, words
     `31..44`), `M_FTS` cheap trials and at most `REJ_CAP + 1` expensive attempts (`LB`), pack + halt. -/
@@ -170,7 +172,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC HCF FK F
       (res = none → u.getReg .x10 = 1#64) ∧
       (∀ x, res = some x → u.getReg .x10 = 0#64 ∧
         (EncodableFull (mkOfRes x) →
-          readBuffer u 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (mkOfRes x))))) ∧
+          readBuffer u 80 PUB_BYTES = PublicWire.compact (encodeSig (gcStripSig (htCarryStripSig (mkOfRes x)))))) ∧
       c.cycles ≤ START_CYCLES + (TC + (14 + LBC HC HCF M_FTS 0)) + (FC + 2)) hL ?_
   · refine SimRun.halt hT (by unfold SIGN_STEPS at hF; exact hF) ?_
     rintro t res c ⟨hf, hx5, hnone, hsome, hcy⟩ _
@@ -190,6 +192,7 @@ theorem sign_execSim_fuel (sk : SecretKey) (msg : Message) (TS TC HS HC HCF FK F
           BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val) := by
         intro l
         have h := (hout.ctr l.val l.isLt).1
+        rw [Nat.mod_eq_of_lt (show ctrs.getD l.val 0 < htWireRadix l.val from (hout.ctr l.val l.isLt).2)]
         have ha : ADDR_CTRS + BitVec.ofNat 64 (8 * (1 + l.val)) = BitVec.ofNat 64 (0x1358 + 8 * l.val) := by
           have := l.isLt; unfold D_LAYERS at this
           rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by omega) with h | h | h | h <;>

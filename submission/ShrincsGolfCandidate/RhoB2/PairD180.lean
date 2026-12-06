@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.RhoB2.PairSymmetry
 import ShrincsGolfCandidate.Fable.T1.BgsRhoTables
-import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTChain2899
+-- Build-order edge only (memory): chain `OccLayer2899 → OccEval_D180 → PairD180`, so no two of these
+-- (peaks ~14 / ~7.5 / ~9 GiB) ever compile at the same time. Nothing from it is used here.
+import ShrincsGolfCandidate.Bgs4.Ext2899.D180.OccEval_D180
 
 /-!
 # RHO-B2 · specialisation to Fable T1's concrete `9L5` Butterfly kernels (`K96_v3443`)
@@ -9,7 +11,8 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16.GTChain2899
    (`TablesSound` + `KernelFold`) over `Fin 32` and `Fin 6`.
 2. Defines the clamped Fable T1 tables (`fUb_D180`, `f2Ub_D180`, `jUb_D180`, `f3Ub_D180`,
    default `SCALE_96 = 2^96` outside the certified prefix ranges) and proves `kernelFold_D180`
-   purely by `decide` (no `native_decide`, no `Bgs4` dependency), yielding `exactPairCover_le_D180`.
+   purely by `decide` (no `native_decide`; no `Bgs4` declaration is used, the `OccEval_D180` import only
+   orders the build), yielding `exactPairCover_le_D180`.
 -/
 
 namespace ShrincsGolfCandidate.RhoB2

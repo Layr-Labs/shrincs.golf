@@ -121,7 +121,7 @@ noncomputable def psf (pw : Fin D_LAYERS → Fin (2 ^ H_TOTAL) → Option (Nat �
   let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
   match pw ⟨0, by decide⟩ pos, pw ⟨1, by decide⟩ pos, pw ⟨2, by decide⟩ pos, pw ⟨3, by decide⟩ pos with
   | some (c0, cw0), some (c1, cw1), some (c2, cw2), some (c3, cw3) =>
-      some (encodeSig (gcStripSig (canonicalParsedSig v gd ![cw0, cw1, cw2, cw3] R ![c0, c1, c2, c3])))
+      some (encodeSig (gcStripSig (htCarryStripSig (canonicalParsedSig v gd ![cw0, cw1, cw2, cw3] R ![c0, c1, c2, c3]))))
   | _, _, _, _ => none
 
 theorem plantedSig_eq_psf (ω : Sec) (msg : Message) (j : Nat) (gd : GoodDigest) :

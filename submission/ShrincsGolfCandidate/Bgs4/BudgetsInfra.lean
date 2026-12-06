@@ -440,6 +440,33 @@ theorem failMass_decodeHWots (l : Nat) :
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
+/-- Stage 2 (U-T): for every carry target `c < T_l` the target decoder accepts exactly as many answers as the
+    stage-1 decoder (`Codebook.card_decodeHWotsTarget_some`), so its fail mass is the same. -/
+theorem failMass_decodeHWotsTarget (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHWotsTarget l c u = none} =
+      (2 ^ 136 - N_ACC l) * 2 ^ 120 := by
+    have hadd := card_decode_none_add_some (decodeHWotsTarget l c)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHWotsTarget l c u).isSome = true} =
+        N_ACC l * 2 ^ 120 := by
+      have h0 := card_decodeHWotsTarget_some l c hc
+      rw [← Fintype.card_subtype] at h0
+      exact (Fintype.card_congr (Equiv.refl _)).trans h0
+    rw [hsome] at hadd
+    have hle : N_ACC l ≤ 2 ^ 136 := N_ACC_le l
+    have hmul : (2 ^ 136 - N_ACC l) * 2 ^ 120 + N_ACC l * 2 ^ 120 = 2 ^ 256 := by
+      rw [← Nat.add_mul, Nat.sub_add_cancel hle, ← pow_add]
+    exact Nat.add_right_cancel (hadd.trans hmul.symm)
+  rw [failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 136 * (2 : ENNReal) ^ 120 := by
+    rw [← pow_add]
+  rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
+    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
+
+theorem failMass_decodeHWotsTarget_eq_base (l c : Nat) (hc : c < htCarryT l) :
+    failMass (decodeHWotsTarget l c) = failMass (decodeHWots l) := by
+  rw [failMass_decodeHWotsTarget l c hc, failMass_decodeHWots]
+
 /-! ### 3. Path-rejection counter ranges: `(1 - p_l)^range_l ≤ 2^-30` -/
 
 /-- Sharp tail bound `((A - B) / A)^N ≤ (1/2)^K` from `1 - q ≤ e^{-q}` and `log 2 < 0.6931471808`,

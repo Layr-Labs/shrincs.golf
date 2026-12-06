@@ -21,6 +21,9 @@ set_option backward.isDefEq.respectTransparency false
 set_option maxHeartbeats 850000
 set_option maxRecDepth 8192
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 private def swapCoordinates {D R : Type} (useSecond : D → Bool) :
     ((D → R) × (D → R)) ≃ ((D → R) × (D → R)) where
   toFun t := (fun q => if useSecond q then t.2 q else t.1 q,
@@ -136,8 +139,8 @@ theorem tagOf_hmsgWire (m : Message) (x : BitVec 256) (i : Nat) : tagOf (hmsgWir
   tagOf_reqHMsgFolded ..
 
 theorem findFtsCtrF_wire (h : Hash) (x : BitVec 256) (m : Message) :
-    findFtsCtrF h (saltOf x) m =
-      findCtrAux (fun i => hmsgAccept (h (hmsgWire m x i))) (2 ^ 25) 0 := rfl
+    findFtsCtrF h tgt (saltOf x) m =
+      findCtrAux (fun i => (hmsgAcceptT tgt) (h (hmsgWire m x i))) (2 ^ 25) 0 := rfl
 
 noncomputable def signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) : Hash := by
   classical
@@ -151,6 +154,29 @@ theorem signedHash_outside (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (q : Query) (outside : ¬ DigestRegion sk q) : signedHash base sk s q = base q := by
   rw [signedHash, if_neg (fun tag => outside (Or.inl tag)),
     dif_neg (fun prf => outside (Or.inr prf))]
+
+theorem not_digestRegion_of_tags (sk : SecretKey) (q : Query) (h2 : tagOf q ≠ 2) (h3 : tagOf q ≠ 3) :
+    ¬ DigestRegion sk q := by
+  rintro (tag | ⟨m, rfl⟩)
+  · exact h3 tag
+  · exact h2 (tagOf_reqPrfMsg _ _)
+
+/-- Reprogramming the digest region keeps the gate target. -/
+theorem gcTgtF_digestHash (sk : SecretKey) (ordinary digest : Hash) :
+    gcTgtF (digestHash sk ordinary digest) (skSeedOf sk) = gcTgtF ordinary (skSeedOf sk) := by
+  apply gcTgtF_congr_tags
+  intro q h2 h3
+  rw [digestHash, if_neg (not_digestRegion_of_tags sk q h2 h3)]
+
+/-- The digest region carries no tree answer, so the signed world has the base gate target. -/
+theorem gcTgtF_signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) :
+    gcTgtF (signedHash base sk s) (skSeedOf sk) = gcTgtF base (skSeedOf sk) := by
+  apply gcTgtF_congr_tags
+  intro q h2 h3
+  apply signedHash_outside
+  rintro (tag | ⟨m, rfl⟩)
+  · exact h3 tag
+  · exact h2 (tagOf_reqPrfMsg _ _)
 
 theorem signedHash_prf (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (m : Message) (r : SecAdvance.Row) (entry : s.signed m = some r) :
@@ -166,26 +192,26 @@ theorem signedHash_digest (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
   rw [signedHash, if_pos tag, cached, Option.getD_some]
 
 theorem signedHash_row (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
-    (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
-    (entry : s.signed m = some r) (c : SecAdvance.Counter) (active : SecAdvance.Active r c) :
+    (coherent : (SecAdvance.Coherent tgt) s) (m : Message) (r : SecAdvance.Row)
+    (entry : s.signed m = some r) (c : SecAdvance.Counter) (active : (SecAdvance.Active tgt) r c) :
     signedHash base sk s (SecAdvance.digestQuery m r c) = r.2 c :=
   signedHash_digest base sk s _ (SecAdvance.tagOf_cellQuery ..) _ (coherent m r entry c active)
 
 theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
-    (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
+    (coherent : (SecAdvance.Coherent tgt) s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) :
-    findFtsCtrF (signedHash base sk s) (saltOf r.1) m = SecAdvance.stop r := by
-  let recorded (j : Nat) := hmsgAccept (r.2 (Fin.ofNat _ j))
-  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (hmsgWire m r.1 j))
+    findFtsCtrF (signedHash base sk s) tgt (saltOf r.1) m = (SecAdvance.stop tgt) r := by
+  let recorded (j : Nat) := (hmsgAcceptT tgt) (r.2 (Fin.ofNat _ j))
+  let replayed (j : Nat) := (hmsgAcceptT tgt) (signedHash base sk s (hmsgWire m r.1 j))
   have replay (j : Nat) (within : j < 2 ^ 25)
-      (active : ∀ k, SecAdvance.stop r = some k → j ≤ k) : replayed j = recorded j := by
+      (active : ∀ k, (SecAdvance.stop tgt) r = some k → j ≤ k) : replayed j = recorded j := by
     let c : SecAdvance.Counter := ⟨j, within⟩
     have idx : Fin.ofNat (2 ^ 25) j = c := Fin.ext (Nat.mod_eq_of_lt within)
-    change hmsgAccept (signedHash base sk s (SecAdvance.digestQuery m r c)) =
-      hmsgAccept (r.2 (Fin.ofNat _ j))
+    change (hmsgAcceptT tgt) (signedHash base sk s (SecAdvance.digestQuery m r c)) =
+      (hmsgAcceptT tgt) (r.2 (Fin.ofNat _ j))
     rw [signedHash_row base sk s coherent m r entry c active, idx]
-  change findCtrAux replayed (2 ^ 25) 0 = SecAdvance.stop r
-  cases halt : SecAdvance.stop r with
+  change findCtrAux replayed (2 ^ 25) 0 = (SecAdvance.stop tgt) r
+  cases halt : (SecAdvance.stop tgt) r with
   | none =>
     cases trial : findCtrAux replayed (2 ^ 25) 0 with
     | none => rfl
@@ -197,7 +223,7 @@ theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
   | some j =>
     obtain ⟨start, within, accept, before⟩ := findCtrAux_some recorded (2 ^ 25) 0 j halt
     have active (k : Nat) (le : k ≤ j) :
-        ∀ out, SecAdvance.stop r = some out → k ≤ out := by
+        ∀ out, (SecAdvance.stop tgt) r = some out → k ≤ out := by
       intro out eq
       exact (Option.some.inj (halt.symm.trans eq)) ▸ le
     refine findCtrAux_eq_some _ _ _ j start within ?_ ?_
@@ -205,15 +231,16 @@ theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     · intro k low high
       rw [replay k (by omega) (active k (Nat.le_of_lt high)), before k low high]
 
+variable (tgt) in
 /-- The signer installs every rejected walk step and at most one accepted walk step. -/
 def PrefixContains (h : Hash) (baseSalt : Salt) (m : Message) (ctr : Nat) : Prop :=
-  ctr < 2 ^ 25 ∧ ∀ c, findFtsCtrF h baseSalt m = some c → ctr ≤ c
+  ctr < 2 ^ 25 ∧ ∀ c, findFtsCtrF h tgt baseSalt m = some c → ctr ≤ c
 
 theorem accepted_prefix_counter (h : Hash) (baseSalt : Salt) (m : Message) (ctr : Nat)
-    (within : PrefixContains h baseSalt m ctr)
-    (accept : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt ctr) m)) = true) :
-    findFtsCtrF h baseSalt m = some ctr := by
-  cases hs : findFtsCtrF h baseSalt m with
+    (within : (PrefixContains tgt) h baseSalt m ctr)
+    (accept : (hmsgAcceptT tgt) (h (reqHMsgFolded (foldSalt baseSalt ctr) m)) = true) :
+    findFtsCtrF h tgt baseSalt m = some ctr := by
+  cases hs : findFtsCtrF h tgt baseSalt m with
   | none =>
     have hn := findCtrAux_none _ _ _ hs ctr (Nat.zero_le _) within.1
     rw [hn] at accept
@@ -235,23 +262,23 @@ theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : M
     (wire : Bytes SIG_BYTES) (s : Sig) (rep : WireCodec.encodeSig s = wire)
     (log : SigningLog { signature := SIG_BYTES })
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (signStructF h sk e.1).map WireCodec.encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
       let x := h (reqPrfMsg (skPrfOf sk) e.1)
-      PrefixContains h (saltOf x) e.1 ctr ∧
+      (PrefixContains (gcTgtF h (skSeedOf sk))) h (saltOf x) e.1 ctr ∧
         hmsgWire e.1 x ctr = reqHMsgFolded s.salt msg := by
   intro hit
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let x := h (reqPrfMsg (skPrfOf sk) e.1)
   obtain ⟨hsalt, hm⟩ := hMsg_input_injective hq
-  have acc : hmsgAccept (h (reqHMsgFolded (foldSalt (saltOf x) ctr) e.1)) = true := by
-    have path := (verification_path h sk msg s accept).2.1
+  have acc : (hmsgAcceptT (gcTgtF h (skSeedOf sk))) (h (reqHMsgFolded (foldSalt (saltOf x) ctr) e.1)) = true := by
+    have path := gc_accepted_of_audit h sk msg s accept audit gc
     rw [← hq] at path
     exact path
   have cr := accepted_prefix_counter h (saltOf x) e.1 ctr within acc
-  have hs := signing_of_extracted_fields h sk msg s accept audit ctr
+  have hs := signing_of_extracted_fields h sk msg s accept audit gc ctr
     (by rw [← hm]; exact hsalt.symm) (by rw [← hm]; exact cr)
   have entry := logged e he
   rw [hm, hs] at entry
@@ -359,24 +386,24 @@ private theorem replayPrefix_cache (wire : Nat → Query) (passes : BitVec 256 �
 
 attribute [local irreducible] replayPrefix SecAdvance.install SecAdvance.stop in
 theorem replayHMsg_install (s : SecAdvance.State) (m : Message) (r : Row) :
-    replayPrefix (hmsgWire m r.1) hmsgAccept
+    replayPrefix (hmsgWire m r.1) (hmsgAcceptT tgt)
         (fun i => r.2 (Fin.ofNat _ i)) (2 ^ 25) 0 s.cache =
-      (SecAdvance.stop r, (SecAdvance.install s m r).cache) := by
+      ((SecAdvance.stop tgt) r, ((SecAdvance.install tgt) s m r).cache) := by
   classical
   let wire := hmsgWire m r.1
   let answer := fun i => r.2 (Fin.ofNat _ i)
-  let out := replayPrefix wire hmsgAccept answer (2 ^ 25) 0 s.cache
-  have stop : out.1 = SecAdvance.stop r := by
+  let out := replayPrefix wire (hmsgAcceptT tgt) answer (2 ^ 25) 0 s.cache
+  have stop : out.1 = (SecAdvance.stop tgt) r := by
     rw [SecAdvance.stop]
-    exact replayPrefix_stop wire hmsgAccept answer _ _ _
+    exact replayPrefix_stop wire (hmsgAcceptT tgt) answer _ _ _
   have distinct (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 25) (hij : i < j) : wire i ≠ wire j :=
     hmsgWire_ne m r.1 (by omega) (by omega) (by omega)
-  have cache := replayPrefix_cache wire hmsgAccept answer (2 ^ 25) 0 s.cache distinct
+  have cache := replayPrefix_cache wire (hmsgAcceptT tgt) answer (2 ^ 25) 0 s.cache distinct
   change out = _
   refine Prod.ext stop (funext fun q => ?_)
-  change out.2 q = (SecAdvance.install s m r).cache q
+  change out.2 q = ((SecAdvance.install tgt) s m r).cache q
   rw [SecAdvance.install_cache]
-  by_cases hit : ∃ c, SecAdvance.Active r c ∧ SecAdvance.digestQuery m r c = q
+  by_cases hit : ∃ c, (SecAdvance.Active tgt) r c ∧ SecAdvance.digestQuery m r c = q
   · obtain ⟨c, active, rfl⟩ := hit
     rw [SecAdvance.programmedAnswer_at m r c active, Option.some_or]
     have ready : ActiveIndex (2 ^ 25) 0 out.1 c.val :=
@@ -540,14 +567,14 @@ theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : Bi
     let wire := hmsgWire m x
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := SecTransfer.extend E cache words
-      run (findCtrAux (fun i => hmsgAccept (h (wire i))) (2 ^ 25) 0) h] =
+      run (findCtrAux (fun i => (hmsgAcceptT tgt) (h (wire i))) (2 ^ 25) 0) h] =
       𝒮[(do
         let tape ← $ᵗ (SecAdvance.Counter → BitVec 256)
-        let out := replayPrefix wire hmsgAccept (fun i => (cache (wire i)).getD (tape (Fin.ofNat _ i))) (2 ^ 25) 0 cache
+        let out := replayPrefix wire (hmsgAcceptT tgt) (fun i => (cache (wire i)).getD (tape (Fin.ofNat _ i))) (2 ^ 25) 0 cache
         let words ← $ᵗ Words E
         run out.1 (SecTransfer.extend E out.2 words))] := by
   intro wire
-  rw [openPrefix E wire hmsgAccept _ 0 cache (fun i _ hi => inside i (by simpa using hi))]
+  rw [openPrefix E wire (hmsgAcceptT tgt) _ 0 cache (fun i _ hi => inside i (by simpa using hi))]
   have wires (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 25) (hij : i < j) : wire i ≠ wire j :=
     hmsgWire_ne m x (by omega) (by omega) (by omega)
   have sites (i j : Nat) (_ : 0 ≤ i) (hj : j < 0 + 2 ^ 25) (hij : i < j) :
@@ -557,7 +584,7 @@ theorem openFreshHMsgPrefix {α : Type} (E : Finset Query) (m : Message) (x : Bi
     change i % 2 ^ 25 = j % 2 ^ 25 at h
     rw [Nat.mod_eq_of_lt (by omega : i < 2 ^ 25), Nat.mod_eq_of_lt (by omega : j < 2 ^ 25)] at h
     omega
-  have law := read_cached wire (Fin.ofNat (2 ^ 25)) hmsgAccept (2 ^ 25) 0 cache wires sites
+  have law := read_cached wire (Fin.ofNat (2 ^ 25)) (hmsgAcceptT tgt) (2 ^ 25) 0 cache wires sites
   simp only [evalSPMF_bind, law, evalSPMF_map, bind_map_left, Function.comp_def]
 
 end ShrincsGolfCandidate.F5_2871.SecPlantedTransfer

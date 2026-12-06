@@ -3,16 +3,21 @@ import ShrincsGolfCandidate.F5_2871.Requests
 import ShrincsGolfCandidate.F5_2871.Digits
 import ShrincsGolfCandidate.F5_2871.DigitsCarry
 import ShrincsGolfCandidate.F5_2871.BgsCode
+import ShrincsGolfCandidate.F5_2871.GateCarry
 
 /-!
-# F5_2871 Functional Specification (`S = 2,871 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt)
+# F5_2871 Functional Specification (`S = 2,869 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt + Gate Carry)
 
 Pure deterministic specification matching `f5_2871_ref.c` and `f5_2871_ref.py` bit-for-bit:
 - 129-bit folded salt-walk (`PR #301`, zero transmitted FTS counter, 1 `H_MSG` call in verify),
 - 12-round Guardless/1-Guard Sparse De Bruijn BGS-CC (`ALL11_1G_L3`, `u = 64`, `T = 2^37`),
 - 4-layer pure power-of-2 XMSS with PR #291 One-Pass WOTS+C Digest Carry (`P = [13, 14, 13, 11]`),
+- gate carry: the 16 `H_MSG` answer bits `48..63`, forced to zero by the gate `w0 >>> 37 < 1390`, must
+  equal the low 16 bits of the top-tree authentication node `auth[3][7]` (`gcTgtF`); the verifier
+  reads them from the answer (`hmsgC16`) and splices them back (`gcSpliceTop`), so the signature omits
+  them,
 - 8B-header 6-block `WOTS_COMPRESS` (`l ≤ 23`),
-- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,349`, `SIGN_DET_COMPS = 3,403,900`),
+- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,349`, `SIGN_DET_COMPS = 3,405,286`),
 - and deterministic correctness (`verify_sign_eq_true`).
 -/
 
@@ -26,14 +31,14 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 
 set_option exponentiation.threshold 1000
 
-abbrev SIG_BYTES : Nat := 2871
+abbrev SIG_BYTES : Nat := 2869
 abbrev N_CHAIN : Nat := 136
 abbrev N_MERKLE : Nat := 42
 abbrev N_NODES : Nat := 178
 abbrev N_QUINTS : Nat := 179
 
 abbrev CHAIN_LO_BYTES : Nat := 2040   -- 136 * 15
-abbrev MERKLE_LO_BYTES : Nat := 580   -- 38 * 14 + 4 * 12
+abbrev MERKLE_LO_BYTES : Nat := 578   -- 37 * 14 + 5 * 12
 abbrev MID_BYTES : Nat := 171         -- 1,368 of 1,375 mid bits
 abbrev TAIL_BYTES : Nat := 80         -- 10 u64 words = 640 bits
 abbrev REM_MID_BITS : Nat := 7        -- 1,375 - 1,368
@@ -166,6 +171,152 @@ instance (s : Sig) : Decidable (CtrInBounds s) := by
 def splicedAuth (l : Fin 4) (s : HtLayerSig l) (t : Nat) : Fin (htH l) → NodeM :=
   fun k => if k.val = 0 then carrySplice l (s.auth k) t else s.auth k
 
+/-! ### Gate Carry on `auth[3][7]` (Merkle Slot 41) -/
+
+/-- The gate-carried authentication node: level `7` of the top layer (`auth[3][7]`). -/
+def gcIdx : Fin (htH ⟨3, by decide⟩) := ⟨7, by decide⟩
+
+/-- Low 16 bits of a `NodeM` (the gate-carried part of `auth[3][7]`). -/
+def gcTarget (n : NodeM) : Nat :=
+  n.1.toNat % 2 ^ GC_BITS
+
+theorem gcTarget_lt (n : NodeM) : gcTarget n < 2 ^ GC_BITS :=
+  Nat.mod_lt _ (Nat.pow_pos (by decide))
+
+/-- Clear the low 16 bits of a `NodeM` for the wire. -/
+def gcClear (n : NodeM) : NodeM :=
+  (n.1 &&& ~~~(BitVec.ofNat 64 (2 ^ GC_BITS - 1)), n.2.1, n.2.2)
+
+/-- Put a 16-bit value `t` back into a cleared `NodeM`. -/
+def gcSplice (n : NodeM) (t : Nat) : NodeM :=
+  (n.1 ||| BitVec.ofNat 64 (t % 2 ^ GC_BITS), n.2.1, n.2.2)
+
+theorem gcTarget_gcClear (n : NodeM) : gcTarget (gcClear n) = 0 := by
+  unfold gcTarget gcClear
+  apply Nat.eq_of_testBit_eq; intro i
+  rw [Nat.testBit_mod_two_pow, Nat.zero_testBit]
+  by_cases hi : i < GC_BITS
+  · have hi64 : i < 64 := by unfold GC_BITS at hi; omega
+    simp only [hi, decide_true, Bool.true_and]
+    rw [BitVec.testBit_toNat, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_ofNat]
+    simp [hi64, Nat.testBit_two_pow_sub_one, hi]
+  · simp [hi]
+
+theorem gcSplice_gcClear (n : NodeM) : gcSplice (gcClear n) (gcTarget n) = n := by
+  rcases n with ⟨lo, hi, q⟩
+  refine Prod.ext ?_ rfl
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi64
+  simp only [gcSplice, gcClear, gcTarget, BitVec.getLsbD_or, BitVec.getLsbD_and,
+    BitVec.getLsbD_not, BitVec.getLsbD_ofNat, hi64, decide_true, Bool.true_and,
+    Nat.testBit_two_pow_sub_one, Nat.mod_mod]
+  by_cases hiP : i < GC_BITS
+  · simp only [hiP, decide_true, Bool.not_true, Bool.and_false, Bool.false_or,
+      Nat.testBit_mod_two_pow, Bool.true_and]
+    rfl
+  · simp only [hiP, decide_false, Bool.not_false, Bool.and_true,
+      Nat.testBit_mod_two_pow, Bool.false_and, Bool.or_false]
+
+theorem gcClear_gcSplice (n : NodeM) (t : Nat) : gcClear (gcSplice n t) = gcClear n := by
+  rcases n with ⟨lo, hi, q⟩
+  refine Prod.ext ?_ rfl
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi64
+  simp only [gcClear, gcSplice, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_not,
+    BitVec.getLsbD_ofNat, hi64, decide_true, Bool.true_and, Nat.testBit_two_pow_sub_one]
+  by_cases hiP : i < GC_BITS
+  · simp [hiP]
+  · simp [hiP, Nat.testBit_mod_two_pow]
+
+theorem gcTarget_gcSplice (n : NodeM) (t : Nat) (hclear : gcTarget n = 0) (ht : t < 2 ^ GC_BITS) :
+    gcTarget (gcSplice n t) = t := by
+  unfold gcTarget gcSplice
+  apply Nat.eq_of_testBit_eq; intro i
+  rw [Nat.testBit_mod_two_pow]
+  by_cases hiP : i < GC_BITS
+  · simp only [hiP, decide_true, Bool.true_and]
+    have hi64 : i < 64 := by unfold GC_BITS at hiP; omega
+    change (n.1 ||| BitVec.ofNat 64 (t % 2 ^ GC_BITS)).getLsbD i = t.testBit i
+    rw [BitVec.getLsbD_or, BitVec.getLsbD_ofNat]
+    simp only [hi64, decide_true, Bool.true_and, Nat.mod_eq_of_lt ht]
+    have h0 : n.1.getLsbD i = false := by
+      have := Nat.testBit_mod_two_pow n.1.toNat GC_BITS i
+      rw [show n.1.toNat % 2 ^ GC_BITS = 0 from hclear, Nat.zero_testBit,
+        decide_eq_true hiP, Bool.true_and] at this
+      exact this.symm
+    rw [h0, Bool.false_or]
+  · simp only [hiP, decide_false, Bool.false_and]
+    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le ht (Nat.pow_le_pow_right (by decide) (by omega)))).symm
+
+/-- Clear the gate-carried bits of `auth[3][7]` in a top-layer signature. -/
+def gcClearTop (ls : HtLayerSig ⟨3, by decide⟩) : HtLayerSig ⟨3, by decide⟩ :=
+  { ls with auth := fun k => if k.val = 7 then gcClear (ls.auth k) else ls.auth k }
+
+/-- Splice 16 gate-carried bits into `auth[3][7]` of a top-layer signature. -/
+def gcSpliceTop (ls : HtLayerSig ⟨3, by decide⟩) (t : Nat) : HtLayerSig ⟨3, by decide⟩ :=
+  { ls with auth := fun k => if k.val = 7 then gcSplice (ls.auth k) t else ls.auth k }
+
+/-- Canonical cleared gate-carry invariant (`auth[3][7].lo % 2^16 = 0`). -/
+def GcCleared (s : Sig) : Prop :=
+  gcTarget ((s.ht ⟨3, by decide⟩).auth gcIdx) = 0
+
+instance (s : Sig) : Decidable (GcCleared s) := by
+  unfold GcCleared; infer_instance
+
+theorem gcSplice_zero (m : NodeM) : gcSplice m 0 = m := by
+  rcases m with ⟨a, b, c⟩
+  simp [gcSplice]
+
+theorem gcClear_of_cleared (n : NodeM) (hcl : gcTarget n = 0) : gcClear n = n := by
+  have h := gcSplice_gcClear n
+  rw [hcl, gcSplice_zero] at h
+  exact h
+
+theorem gcClearTop_gcSpliceTop (ls : HtLayerSig ⟨3, by decide⟩) (t : Nat)
+    (hcl : gcTarget (ls.auth gcIdx) = 0) : gcClearTop (gcSpliceTop ls t) = ls := by
+  rcases ls with ⟨w, a, c⟩
+  unfold gcSpliceTop gcClearTop
+  dsimp only
+  congr 1
+  funext k
+  by_cases hk : k.val = 7
+  · have hke : k = gcIdx := Fin.ext hk
+    rw [if_pos hk, if_pos hk, hke, gcClear_gcSplice]
+    exact gcClear_of_cleared _ hcl
+  · rw [if_neg hk, if_neg hk]
+
+/-- The signature the gate-carry verifier actually checks: `auth[3][7]` with `c` spliced back. -/
+def gcSpliceSig (s : Sig) (c : Nat) : Sig :=
+  { s with ht := fun l => match l with
+    | ⟨0, h⟩ => s.ht ⟨0, h⟩
+    | ⟨1, h⟩ => s.ht ⟨1, h⟩
+    | ⟨2, h⟩ => s.ht ⟨2, h⟩
+    | ⟨3, _⟩ => gcSpliceTop (s.ht ⟨3, by decide⟩) c }
+
+theorem gcSpliceSig_ht3 (s : Sig) (c : Nat) :
+    (gcSpliceSig s c).ht ⟨3, by decide⟩ = gcSpliceTop (s.ht ⟨3, by decide⟩) c := rfl
+
+theorem gcSpliceSig_ht_lt (s : Sig) (c : Nat) (l : Fin 4) (hl : l.val < 3) :
+    (gcSpliceSig s c).ht l = s.ht l := by
+  fin_cases l
+  · rfl
+  · rfl
+  · rfl
+  · exact absurd hl (by decide)
+
+theorem gcSpliceTop_gcClearTop (ls : HtLayerSig ⟨3, by decide⟩) :
+    gcSpliceTop (gcClearTop ls) (gcTarget (ls.auth gcIdx)) = ls := by
+  rcases ls with ⟨w, a, c⟩
+  unfold gcSpliceTop gcClearTop
+  dsimp only
+  congr 1
+  funext k
+  by_cases hk : k.val = 7
+  · have hke : k = gcIdx := Fin.ext hk
+    rw [if_pos hk, if_pos hk, hke]
+    exact gcSplice_gcClear _
+  · rw [if_neg hk, if_neg hk]
+
 /-! ### Wire Codec Interface (instantiated by `F5_2871.Wire`) -/
 
 class WireCodec where
@@ -173,7 +324,9 @@ class WireCodec where
   decodeSig : Bytes SIG_BYTES → Sig
   decode_cleared : ∀ raw, CarryCleared (decodeSig raw)
   decode_ctr : ∀ raw, CtrInBounds (decodeSig raw)
-  decode_encode : ∀ s, s.validTail = true → CarryCleared s → CtrInBounds s → decodeSig (encodeSig s) = s
+  decode_gc : ∀ raw, GcCleared (decodeSig raw)
+  decode_encode : ∀ s, s.validTail = true → CarryCleared s → CtrInBounds s → GcCleared s →
+    decodeSig (encodeSig s) = s
   encode_decode : ∀ raw, (decodeSig raw).validTail = true → encodeSig (decodeSig raw) = raw
 
 /-! ### Deterministic Hash Chains & Counter Search -/
@@ -453,6 +606,76 @@ theorem htTargetF_lt (h : Hash) (skSeed : Node) (pos : Nat) (layer : Fin 4) :
     htTargetF h skSeed pos layer < 2 ^ htP layer :=
   carryTarget_lt layer _
 
+/-- Gate target at position `pos`: low 16 bits of the level-7 top-tree node on the other side of the
+position's bit 36, `T7[((pos >>> 36) &&& 1) ^^^ 1]`; for `pos < 2^37` this is `auth[3][7]`
+(`gcTgtF_eq_auth`). -/
+def gcTgtF (h : Hash) (skSeed : Node) (pos : Nat) : Nat :=
+  gcTarget (xmssNodeMF h skSeed ⟨3, by decide⟩ 0#64 7 (((pos / 2 ^ 36) % 2) ^^^ 1))
+
+theorem gcTgtF_lt (h : Hash) (skSeed : Node) (pos : Nat) : gcTgtF h skSeed pos < 2 ^ GC_BITS :=
+  gcTarget_lt _
+
+/-- The top-tree leaf index's bit 7 is position bit 36. -/
+theorem htLeafIdx_top_div (pos : Nat) : htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7 = (pos / 2 ^ 36) % 2 := by
+  unfold htLeafIdx htShift htH
+  have h1 : pos / 2 ^ 29 / 2 ^ 7 = pos / 2 ^ 36 := by rw [Nat.div_div_eq_div_mul, ← pow_add]
+  have h2 : (pos / 2 ^ 29 % 2 ^ 8) / 2 ^ 7 = (pos / 2 ^ 29 / 2 ^ 7) % 2 := by omega
+  rw [h2, h1]
+
+/-- Two oracles that agree off the message-digest tags (`2` = `PRF_MSG`, `3` = `H_MSG`) build the same
+WOTS chains. -/
+theorem wotsChainF_congr_tags {h g : Hash} (agree : ∀ q, tagOf q ≠ 2 → tagOf q ≠ 3 → h q = g q)
+    (layer : Fin 4) (lf ch : Nat) (ta : BitVec 64) :
+    ∀ (start : Nat) (node : NodeC) (steps : Nat),
+      wotsChainF h layer lf ch ta start node steps = wotsChainF g layer lf ch ta start node steps := by
+  intro start node steps
+  induction steps generalizing start node with
+  | zero => rfl
+  | succ n ih =>
+    simp only [wotsChainF]
+    rw [agree _ (by rw [tagOf_reqWotsStep]; decide) (by rw [tagOf_reqWotsStep]; decide), ih]
+
+/-- Two oracles that agree off the message-digest tags build the same hypertree nodes. -/
+theorem xmssNodeMF_congr_tags {h g : Hash} (agree : ∀ q, tagOf q ≠ 2 → tagOf q ≠ 3 → h q = g q)
+    (skSeed : Node) (layer : Fin 4) (ta : BitVec 64) (k p : Nat) :
+    xmssNodeMF h skSeed layer ta k p = xmssNodeMF g skSeed layer ta k p := by
+  induction k generalizing p with
+  | zero =>
+    simp only [xmssNodeMF, wotsLeafF]
+    have he : (fun c : Fin (htL layer) =>
+        wotsChainF h layer p c.val ta 0 (loNodeC (h (reqPrfWots layer.val p c.val ta skSeed))) (htW layer - 1)) =
+        (fun c => wotsChainF g layer p c.val ta 0 (loNodeC (g (reqPrfWots layer.val p c.val ta skSeed)))
+          (htW layer - 1)) := by
+      funext c
+      rw [agree _ (by rw [tagOf_reqPrfWots]; decide) (by rw [tagOf_reqPrfWots]; decide),
+        wotsChainF_congr_tags agree]
+    rw [he, agree _ (by rw [tagOf_reqWotsCompress]; decide) (by rw [tagOf_reqWotsCompress]; decide)]
+  | succ n ih =>
+    simp only [xmssNodeMF]
+    rw [ih (2 * p), ih (2 * p + 1),
+      agree _ (by rw [tagOf_reqXmssNode]; decide) (by rw [tagOf_reqXmssNode]; decide)]
+
+/-- The gate target depends only on the answers off the message-digest tags. -/
+theorem gcTgtF_congr_tags {h g : Hash} (agree : ∀ q, tagOf q ≠ 2 → tagOf q ≠ 3 → h q = g q)
+    (skSeed : Node) : gcTgtF h skSeed = gcTgtF g skSeed := by
+  funext pos
+  unfold gcTgtF
+  rw [xmssNodeMF_congr_tags agree]
+
+/-- For an in-range position the gate target is the low 16 bits of `auth[3][7]`. -/
+theorem gcTgtF_eq_auth (h : Hash) (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) :
+    gcTgtF h skSeed pos =
+      gcTarget (xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩)
+        (htLeafIdx pos ⟨3, by decide⟩) gcIdx) := by
+  unfold gcTgtF xmssAuthF gcIdx
+  dsimp only
+  rw [htTreeAddr_top_zero pos hpos, htLeafIdx_top_div]
+
+/-- Table form of the gate target (definitional). -/
+theorem gcTgtF_eq_node (h : Hash) (skSeed : Node) (pos : Nat) :
+    gcTgtF h skSeed pos =
+      gcTarget (xmssNodeMF h skSeed ⟨3, by decide⟩ 0#64 7 (((pos / 2 ^ 36) % 2) ^^^ 1)) := rfl
+
 def xmssClimbMF (h : Hash) (layer : Fin 4) (lf : Nat) (ta : BitVec 64)
     (auth : Fin (htH layer) → NodeM) (leaf : NodeM) : (k : Nat) → k ≤ htH layer → NodeM
   | 0, _ => leaf
@@ -463,8 +686,10 @@ def xmssClimbMF (h : Hash) (layer : Fin 4) (lf : Nat) (ta : BitVec 64)
     let p := if idx % 2 = 0 then (cur, sib) else (sib, cur)
     loNodeM (h (reqXmssNode layer.val (k + 1) (idx / 2) ta p.1 p.2))
 
-def findFtsCtrF (h : Hash) (baseSalt : Salt) (msg : Message) : Option Nat :=
-  findCtrAux (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg))) (FTS_MAX_CTR + 1) 0
+/-- Folded salt walk at gate target `tgt`: the first walk index whose answer passes the gate after
+relabeling its 16 carry bits by the target of its decoded position. -/
+def findFtsCtrF (h : Hash) (tgt : Nat → Nat) (baseSalt : Salt) (msg : Message) : Option Nat :=
+  findCtrAux (fun i => hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt i) msg))) (FTS_MAX_CTR + 1) 0
 
 def findWotsCtrF (h : Hash) (layer : Fin 4) (lf : Nat) (ta : BitVec 64) (childRoot : BitVec 256)
     (target : Nat) : Option Nat :=
@@ -537,7 +762,7 @@ def signStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig :=
   let skPrf := skPrfOf sk
   let baseSalt := saltOf (h (reqPrfMsg skPrf msg))
   do
-    let walkIdx ← findFtsCtrF h baseSalt msg
+    let walkIdx ← findFtsCtrF h (gcTgtF h skSeed) baseSalt msg
     let salt := foldSalt baseSalt walkIdx
     let dec := decodeHMsg (h (reqHMsgFolded salt msg))
     let tIdx := BitVec.ofNat 64 dec.pos.val
@@ -571,7 +796,7 @@ def signStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig :=
       | ⟨0, _⟩ => ls0
       | ⟨1, _⟩ => ls1
       | ⟨2, _⟩ => ls2
-      | ⟨3, _⟩ => ls3
+      | ⟨3, _⟩ => gcClearTop ls3
     pure { salt := salt, uPath0 := uPath0, uPath := uPath, bgs0 := bgs0, bgsHi := bgsHi,
            bgs5 := bgs5, bgsLo := bgsLo, bgsL := bgsL, ht := htFn, validTail := true }
 
@@ -579,7 +804,7 @@ def verifyStructF (h : Hash) (pk : PublicKey) (msg : Message) (s : Sig) : Bool :
   if !s.validTail then false
   else
     let hmsg := h (reqHMsgFolded s.salt msg)
-    if !hmsgAccept hmsg then false
+    if !hmsgAcceptLo hmsg then false
     else
       let dec := decodeHMsg hmsg
       let rBgs := bgsVerifyF h dec s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
@@ -592,7 +817,7 @@ def verifyStructF (h : Hash) (pk : PublicKey) (msg : Message) (s : Sig) : Bool :
           match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
           | none => false
           | some r2 =>
-            match verifyHtLayerTopF h dec.pos.val r2 (s.ht ⟨3, by decide⟩) with
+            match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
             | none => false
             | some pkNode => decide (packNode16 (packNodeM pkNode) = pk)
 
@@ -848,6 +1073,23 @@ private theorem xmssClimbMF_eq (h : Hash) (skSeed : Node) (layer : Fin 4) (ta : 
     rw [hdiv]
     rfl
 
+/-- A layer signature's authentication nodes other than `auth[l][0]` are the raw tree nodes. -/
+theorem signHtLayerF_auth (h : Hash) (skSeed : Node) (pos : Nat) (layer : Fin 4)
+    (childRoot : BitVec 256) (ls : HtLayerSig layer) (r : BitVec 256)
+    (hs : signHtLayerF h skSeed pos layer childRoot = some (ls, r)) (k : Fin (htH layer))
+    (hk : k.val ≠ 0) :
+    ls.auth k = xmssAuthF h skSeed layer (htTreeAddr pos layer) (htLeafIdx pos layer) k := by
+  unfold signHtLayerF at hs
+  dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
+  cases hfc : findWotsCtrF h layer (htLeafIdx pos layer) (htTreeAddr pos layer) childRoot
+      (htTargetF h skSeed pos layer) with
+  | none => rw [hfc] at hs; simp at hs
+  | some ctr =>
+    rw [hfc] at hs; injection hs with hp
+    have hls : ls = _ := (Prod.mk.inj hp).1.symm
+    subst hls
+    exact if_neg hk
+
 private theorem signHtLayerF_cleared (h : Hash) (skSeed : Node) (pos : Nat) (layer : Fin 4)
     (childRoot : BitVec 256) (ls : HtLayerSig layer) (r : BitVec 256)
     (hs : signHtLayerF h skSeed pos layer childRoot = some (ls, r)) :
@@ -1076,13 +1318,14 @@ private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (h
       exact Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
     rw [htTreeAddr_top_zero pos hpos, hlf0]
 
-/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, and `CtrInBounds`. -/
+/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, `CtrInBounds`,
+and `GcCleared`. -/
 theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : signStructF h sk msg = some sig) :
-    sig.validTail = true ∧ CarryCleared sig ∧ CtrInBounds sig := by
+    sig.validTail = true ∧ CarryCleared sig ∧ CtrInBounds sig ∧ GcCleared sig := by
   unfold signStructF at hs
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
-  cases hfc : findFtsCtrF h _ msg with
+  cases hfc : findFtsCtrF h _ _ msg with
   | none => rw [hfc] at hs; simp at hs
   | some walkIdx =>
     rw [hfc] at hs; dsimp only at hs
@@ -1103,7 +1346,7 @@ theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig 
           | some p3 =>
             rcases p3 with ⟨ls3, r3⟩; rw [h3] at hs; dsimp only at hs
             injection hs with hsig; subst hsig
-            refine ⟨rfl, fun l => ?_, fun l => ?_⟩
+            refine ⟨rfl, fun l => ?_, fun l => ?_, gcTarget_gcClear _⟩
             · fin_cases l
               · exact (signHtLayerF_cleared _ _ _ ⟨0, by decide⟩ _ ls0 r0 h0).1
               · exact (signHtLayerF_cleared _ _ _ ⟨1, by decide⟩ _ ls1 r1 h1).1
@@ -1124,13 +1367,15 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
   set baseSalt := saltOf (h (reqPrfMsg skPrf msg))
-  cases hfc : findFtsCtrF h baseSalt msg with
+  cases hfc : findFtsCtrF h (gcTgtF h skSeed) baseSalt msg with
   | none => rw [hfc] at hs; simp at hs
   | some walkIdx =>
     rw [hfc] at hs; dsimp only at hs
     have hfts_spec := findCtrAux_spec _ (FTS_MAX_CTR + 1) 0 walkIdx hfc
-    have hacc_hmsg : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg)) = true :=
+    have hacc_T : hmsgAcceptT (gcTgtF h skSeed) (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg)) = true :=
       hfts_spec.2.2.1
+    have hacc_hmsg := ((hmsgAcceptT_iff _ _).mp hacc_T).1
+    have hc16 := ((hmsgAcceptT_iff _ _).mp hacc_T).2
     set salt := foldSalt baseSalt walkIdx
     set dec := decodeHMsg (h (reqHMsgFolded salt msg))
     set tIdx := BitVec.ofNat 64 dec.pos.val
@@ -1293,6 +1538,10 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨0, by decide⟩ rBgs ls0 r0 h0]; dsimp only
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨1, by decide⟩ r0 ls1 r1 h1]; dsimp only
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨2, by decide⟩ r1 ls2 r2 h2]; dsimp only
+            have hc16' : hmsgC16 (h (reqHMsgFolded salt msg)) = gcTarget (ls3.auth gcIdx) := by
+              rw [hc16, Nat.mod_eq_of_lt (gcTgtF_lt _ _ _), gcTgtF_eq_auth _ _ _ dec.pos.isLt]
+              rw [signHtLayerF_auth h skSeed dec.pos.val ⟨3, by decide⟩ r2 ls3 r3 h3 gcIdx (by decide)]
+            rw [hc16', gcSpliceTop_gcClearTop]
             rw [verifyHtLayerTopF_sign h skSeed dec.pos.val dec.pos.isLt r2 ls3 r3 h3]; dsimp only
             simp [keygenF, skSeed]
 
@@ -1305,9 +1554,9 @@ theorem verifyWireF_signWireF [WireCodec] (h : Hash) (sk : SecretKey) (msg : Mes
   | some sig =>
     rw [hss] at hs; simp only [Option.map_some, Option.some.injEq] at hs
     subst hs
-    obtain ⟨hv, hcl, hctr⟩ := signStructF_wellFormed h sk msg sig hss
+    obtain ⟨hv, hcl, hctr, hgc⟩ := signStructF_wellFormed h sk msg sig hss
     unfold verifyWireF
-    rw [WireCodec.decode_encode sig hv hcl hctr]
+    rw [WireCodec.decode_encode sig hv hcl hctr hgc]
     exact verify_sign_eq_true h sk msg sig hss
 
 /-! ### Exact Deterministic Compression Constants & Query Call Counters -/
@@ -1321,9 +1570,18 @@ abbrev KEYGEN_CALLS : Nat := 353791
 /-- Exact universal verification compression count: `1 + 454 + 403 + 425 + 499 + 567 = 2,349 ≤ 2,354`. -/
 abbrev VERIFY_COMPS : Nat := 2349
 
+/-- Top-table compressions, built once before the salt walk: the 256 layer-3 leaves and their 255
+merges, `256 * (20 * 69 + 6) + 255 = 355,071`. -/
+abbrev TABLE_COMPS : Nat := 355071
+
+/-- Layer-3 signing from the table: the target leaf re-derived with its revealed chain values
+(`20 * 69 + 6 = 1,386`). -/
+abbrev L3_SIGN_COMPS : Nat := 1386
+
 /-- Exact deterministic signing compression count:
-    `1 (PRF_MSG) + 677,759 (FTS) + 2,726,140 (HT) = 3,403,900`. -/
-abbrev SIGN_DET_COMPS : Nat := 3403900
+    `1 (PRF_MSG) + 355,071 (top table) + 677,759 (FTS) + 2,371,069 (HT layers 0..2) + 1,386 (layer 3)
+    = 3,405,286`. -/
+abbrev SIGN_DET_COMPS : Nat := 3405286
 
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 theorem verify_comps_le_budget :
@@ -1332,15 +1590,15 @@ theorem verify_comps_le_budget :
 
 /-- Exact probabilistic upper bound on signing compressions (deterministic base + search trials). -/
 def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
+  let skSeed := skSeedOf sk
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  let ftsSteps := findCtrSteps (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg)))
-    (FTS_MAX_CTR + 1) 0
-  match findFtsCtrF h baseSalt msg with
-  | none => 1 + ftsSteps
+  let ftsSteps := findCtrSteps (fun i => hmsgAcceptT (gcTgtF h skSeed)
+    (h (reqHMsgFolded (foldSalt baseSalt i) msg))) (FTS_MAX_CTR + 1) 0
+  match findFtsCtrF h (gcTgtF h skSeed) baseSalt msg with
+  | none => 1 + TABLE_COMPS + ftsSteps
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
     let pos := d.pos.val
-    let skSeed := skSeedOf sk
     let rBgs := bgsRoot256F h skSeed (BitVec.ofNat 64 pos)
     let r0 := xmssRoot256F h skSeed ⟨0, by decide⟩ (htTreeAddr pos ⟨0, by decide⟩)
     let r1 := xmssRoot256F h skSeed ⟨1, by decide⟩ (htTreeAddr pos ⟨1, by decide⟩)
@@ -1361,15 +1619,15 @@ def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
 
 /-- Exact billed hash-call lower bound for signing (`1 + ftsSteps + wots grind steps`). -/
 def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
+  let skSeed := skSeedOf sk
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  let ftsSteps := findCtrSteps (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg)))
-    (FTS_MAX_CTR + 1) 0
-  match findFtsCtrF h baseSalt msg with
+  let ftsSteps := findCtrSteps (fun i => hmsgAcceptT (gcTgtF h skSeed)
+    (h (reqHMsgFolded (foldSalt baseSalt i) msg))) (FTS_MAX_CTR + 1) 0
+  match findFtsCtrF h (gcTgtF h skSeed) baseSalt msg with
   | none => 1 + ftsSteps
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
     let pos := d.pos.val
-    let skSeed := skSeedOf sk
     let rBgs := bgsRoot256F h skSeed (BitVec.ofNat 64 pos)
     let t0 := htTargetF h skSeed pos ⟨0, by decide⟩
     let s0 := findCtrSteps (fun c => wotsAcceptAns ⟨0, by decide⟩
@@ -1406,7 +1664,7 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
   if !s.validTail then 0
   else
     let hmsg := h (reqHMsgFolded s.salt msg)
-    if !hmsgAccept hmsg then 1
+    if !hmsgAcceptLo hmsg then 1
     else
       let dec := decodeHMsg hmsg
       let rBgs := bgsVerifyF h dec s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
@@ -1419,7 +1677,7 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
             420 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
             | none => if carryTarget ⟨2, by decide⟩ ((s.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
             | some r2 =>
-              494 + match verifyHtLayerTopF h dec.pos.val r2 (s.ht ⟨3, by decide⟩) with
+              494 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
               | none => if carryTarget ⟨3, by decide⟩ ((s.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
               | some _ => 562
       455 + c0

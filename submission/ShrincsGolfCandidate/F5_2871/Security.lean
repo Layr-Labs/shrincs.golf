@@ -23,6 +23,9 @@ open scoped ENNReal
 
 set_option linter.constructorNameAsVariable false
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 /-- Billed hash-call lower-bound refinement interface for `F5_2871`. -/
 def F5CallsLowerBound (layout : Layout) (image : Program → Riscv.Image) : Prop :=
   (∀ h sk, Spec.KEYGEN_CALLS ≤ Spec.hashCalls h ((f5Sub layout image).run .keygen sk)) ∧
@@ -245,17 +248,17 @@ theorem trace_risk_bound_precise {α : Type} (p : ProbComp α) (qs : α → List
 /-- Average the conditional coverage loss over an independent signing history. -/
 theorem coverage_tape_bound {α : Type} (n Q : Nat) (lifetime : n ≤ LIFETIME)
     (run : List BgsCode.HMsgDecoded → ProbComp α) (covered : α → Prop)
-    (charge : ∀ history, Pr[covered | run history] ≤ (Q : ENNReal) * density history) :
+    (charge : ∀ history, Pr[covered | run history] ≤ (Q : ENNReal) * (density tgt) history) :
     Pr[covered | (List.ofFn <$> ($ᵗ (Fin n → BgsCode.HMsgDecoded))) >>= run] ≤
       (Q : ENNReal) * rLo := by
   let histories := List.ofFn <$> ($ᵗ (Fin n → BgsCode.HMsgDecoded))
   rw [probEvent_bind_eq_expectedValue]
   refine (expectedValue_mono _ charge).trans ?_
-  have factor : expectedValue histories (fun history => (Q : ENNReal) * density history) =
-      (Q : ENNReal) * expectedValue histories density := by
+  have factor : expectedValue histories (fun history => (Q : ENNReal) * (density tgt) history) =
+      (Q : ENNReal) * expectedValue histories (density tgt) := by
     rw [expectedValue, expectedValue, ← ENNReal.tsum_mul_left]
     exact tsum_congr fun history => mul_left_comm _ _ _
-  change expectedValue histories (fun history => (Q : ENNReal) * density history) ≤ _
+  change expectedValue histories (fun history => (Q : ENNReal) * (density tgt) history) ≤ _
   rw [factor]
   exact mul_le_mul' le_rfl (mean_density f5_coverageBound n lifetime)
 

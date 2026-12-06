@@ -34,7 +34,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev SG_HS_BASE : Word := 0x234c#64
+abbrev SG_HS_BASE : Word := 0x23f4#64
 
 private theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Type}
     {ideal₁ : OracleComp HashSpec α} {ideal₂ : α → OracleComp HashSpec β}
@@ -1080,15 +1080,15 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
                 right; simp only [ADDR_NARR, ADDR_MSTACK, BitVec.toNat_ofNat]; omega
               · rw [if_neg hm] at hrng; simp only [List.not_mem_nil] at hrng)
             exact ⟨(hmemParR _).trans hms6.1, (hmemParR _).trans hms6.2.1, (hmemParR _).trans hms6.2.2⟩
-          have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5232#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb91fe0ef#32 rfl s7 hs7_pc]; rfl
+          have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5288#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb59fe0ef#32 rfl s7 hs7_pc]; rfl
           have hstJM := Steps.of_jal_ra hfjM
-          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5232#21)) with hs7a
+          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5288#21)) with hs7a
           have hshr1 : BitVec.ofNat 64 (2 * p + 1) >>> 1 = BitVec.ofNat 64 p := by
             apply BitVec.eq_of_toNat_eq
             rw [bv_shr_ofNat_toNat _ 1 (by omega), bv_ofNat_toNat_of_lt (by omega)]; omega
           have haddk : BitVec.ofNat 64 k + 1#64 = BitVec.ofNat 64 (k + 1) := bv_ofNat_add k 1
-          have hhm := hashMergeM_spec hmmAt_SG s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
+          have hhm := hashMergeM_spec codeAt_SG_hash_merge_m s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
             (w0XmssNode l.val (k + 1) p) ta rL.node rR.node
             (by rw [hs7a, jal_getReg_ne _ _ _ (by decide), hs7, SymState.toState_getReg]
                 simp only [hsSymMergePre.res, RegFile.get, E.eval, BinOp.eval,
@@ -1123,7 +1123,7 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
                      let sib := if inL then rR.node else rL.node
                      if k = 0 then carryClear l sib else sib
                    else if inL then rL.auth j else rR.auth j } : HtSubRes l))
-              (SimRun.steps_then (((hstAR.trans hstParR).trans hstMP).trans hstJM) hhm)).then_steps_var (M := 21) ?_).conseq
+              (SimRun.steps_then (((hstAR.trans hstParR).trans hstMP).trans hstJM) hhm)).then_steps_var (M := 20) ?_).conseq
             (by simp only [hsSymParChk.res, hsSymMergePre.res]; omega) (fun _ _ _ h _ => h)
           rintro s8 res' c3 ⟨ans, ⟨c3', ⟨hs8_pc, hm0', hm8', hm16', hm24', hregHM, hmemHM, rfl⟩, _, hc3_eq⟩, rfl⟩ _
           have hs8_pc' : s8.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 157) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc]; decide
@@ -1147,12 +1147,12 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
             rw [hs8a, SymState.toState_pc]; simp only [hsSymRootChk.res, E.eval, CmpOp.eval, hs8_25, hs8_27, hne_ht, Bool.false_eq_true, ↓reduceIte]; decide
           have hregRC : ∀ r, s8a.getReg r = s8.getReg r := fun r => by rw [hs8a, SymState.toState_getReg]; cases r <;> rfl
           have hmemRC : ∀ a, s8a.getMem a = s8.getMem a := SymState.memEq_of_nil hsMemNilRootChk s8 _
-          have hfjH : fetch signImage s8a = some (.base (.JAL .x1 (-5304#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_ht_sign 158 0xb49fe0ef#32 rfl s8a hs8a_pc]; rfl
+          have hfjH : fetch signImage s8a = some (.base (.JAL .x1 (-5416#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_ht_sign 158 0xad9fe0ef#32 rfl s8a hs8a_pc]; rfl
           have hstJH := Steps.of_jal_ra hfjH
-          set s8b := (s8a.setReg .x1 (s8a.pc + 4#64)).setPC (s8a.pc + signExtend21 (-5304#21)) with hs8b
+          set s8b := (s8a.setReg .x1 (s8a.pc + 4#64)).setPC (s8a.pc + signExtend21 (-5416#21)) with hs8b
           obtain ⟨s9, hstH, hs9_pc, hs9_10, hs9_11, hs9_12, hregH, hmemH⟩ :=
-            houtNodeM_spec houtMAt_SG s8b (by change s8a.pc + _ = _; rw [hs8a_pc]; decide) ans
+            houtNodeM_spec codeAt_SG_hout_nodem s8b (by change s8a.pc + _ = _; rw [hs8a_pc]; decide) ans
               (by rw [hs8b, jal_getMem, hmemRC]; exact hm0') (by rw [hs8b, jal_getMem, hmemRC]; exact hm8')
               (by rw [hs8b, jal_getMem, hmemRC]; exact hm16') (by rw [hs8b, jal_getMem, hmemRC]; exact hm24')
           have hs9_pc' : s9.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 159) := by rw [hs9_pc, hs8b, jal_getReg_x1, hs8a_pc]; decide
@@ -1185,7 +1185,7 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
               (if (2 * p + 1) * 2 ^ k ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (2 * p + 1 + 1) * 2 ^ k then 1 else 0) =
               if p * 2 ^ (k + 1) ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (p + 1) * 2 ^ (k + 1) then 1 else 0 := by
             rw [← h2p_pow, ← hmul_eq]; split_ifs <;> omega
-          refine ⟨21, 30, t, le_rfl,
+          refine ⟨20, 29, t, le_rfl,
             Steps.of_eq (((hstRC.trans hstJH).trans hstH).trans hstCont) (by simp [hsSymRootChk.res, hsSymMergeCont.res]) (by simp [hsSymRootChk.res, hsSymMergeCont.res]),
             ht_pc,
             (hreg5t .x2 (by decide)).trans hs5_sp,
@@ -1633,13 +1633,13 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
               right; simp only [ADDR_NARR, ADDR_MSTACK, BitVec.toNat_ofNat]; omega
             · rw [if_neg hm] at hrng; simp only [List.not_mem_nil] at hrng)
           exact ⟨(hmemParR _).trans hms6.1, (hmemParR _).trans hms6.2.1, (hmemParR _).trans hms6.2.2⟩
-        have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5232#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb91fe0ef#32 rfl s7 hs7_pc]; rfl
+        have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5288#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb59fe0ef#32 rfl s7 hs7_pc]; rfl
         have hstJM := Steps.of_jal_ra hfjM
-        set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5232#21)) with hs7a
+        set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5288#21)) with hs7a
         have haddh : BitVec.ofNat 64 h1 + 1#64 = BitVec.ofNat 64 (htH l) := by
           rw [bv_ofNat_add]; congr 1; omega
-        have hhm := hashMergeM_spec hmmAt_SG s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
+        have hhm := hashMergeM_spec codeAt_SG_hash_merge_m s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
           (w0XmssNode l.val (htH l) 0) ta rL.node rR.node
           (by rw [hs7a, jal_getReg_ne _ _ _ (by decide), hs7, SymState.toState_getReg]
               simp only [hsSymMergePre.res, RegFile.get, E.eval, BinOp.eval,

@@ -534,11 +534,11 @@ def trialCount : Option (Fin 4) → Nat
   | some l => htGm l + 1
 
 def Target : Option (Fin 4) → Type
-  | none => Unit
+  | none => Nat → Nat
   | some l => Fin (2 ^ htP l)
 
 def accepts : (k : Option (Fin 4)) → Target k → BitVec 256 → Bool
-  | none, _ => hmsgAccept
+  | none, tgt => hmsgAcceptT tgt
   | some l, t => fun a => wotsAcceptAns l a t.val
 
 def grindDomain : Option (Fin 4) → Query → Prop
@@ -558,8 +558,8 @@ structure Search (k : Option (Fin 4)) where
   injective : Function.Injective (fun i : Fin (trialCount k) => query i.val)
   domain : ∀ i, grindDomain k (query i)
 
-def ftsSearch (s : Salt) (msg : Message) : Search none where
-  target := ()
+def ftsSearch (tgt : Nat → Nat) (s : Salt) (msg : Message) : Search none where
+  target := tgt
   query i := reqHMsgFolded (foldSalt s i) msg
   bounded _ := by change 0 < 6; decide
   injective := hmsg_pos_injective s msg
@@ -574,7 +574,7 @@ def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : F
   domain i := wotsDomain_req l lf i ta cur
 
 def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
-  ftsSearch (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
+  ftsSearch (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
 def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
@@ -617,6 +617,11 @@ theorem ftsFor_merge (f g : FinHash) (sk : SecretKey) (msg : Message) :
     ftsFor (extend ∅ (merge nonGrind f g)) sk msg = ftsFor (extend ∅ f) sk msg := by
   unfold ftsFor
   rw [salt_congr (agrees_merge _ _) sk msg]
+  have htgt : gcTgtF (extend ∅ (merge nonGrind f g)) (skSeedOf sk) = gcTgtF (extend ∅ f) (skSeedOf sk) := by
+    funext pos
+    unfold gcTgtF
+    rw [xmssNodeM_congr (agrees_merge _ _)]
+  rw [htgt]
 
 theorem wotsFor_merge (f g : FinHash) (sk : SecretKey) (l : Fin 4)
     (t : Fin (layerPositions l)) :
@@ -674,7 +679,7 @@ theorem card_accepts_ge (k : Option (Fin 4)) (t : Target k) :
   cases k with
   | none =>
     simp only [acceptCountLow, accepts]
-    exact le_of_eq card_hmsgAccept.symm
+    exact le_of_eq ((card_hmsgAcceptT_eq t).trans card_hmsgAccept).symm
   | some l =>
     simp only [acceptCountLow, accepts]
     exact card_wotsAcceptAns_ge l t.val t.isLt
@@ -876,8 +881,8 @@ private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Position) (
 theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     (ok : ¬signingFailure h sk) : ∃ s, signStructF h sk msg = some s := by
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  have hfts : findFtsCtrF h baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
-  cases hc : findFtsCtrF h baseSalt msg with
+  have hfts : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
+  cases hc : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg with
   | none => exact (hfts hc).elim
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
@@ -918,7 +923,7 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
         some (s3, xmssRoot256F h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩))) hcr3) h3
     unfold signStructF
     dsimp only [Bind.bind, Option.bind, Pure.pure]
-    rw [show findFtsCtrF h (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
+    rw [show findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
     dsimp only
     rw [show signHtLayerF h (skSeedOf sk) t.val ⟨0, by decide⟩ (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 t.val)) =
       some (s0, xmssRoot256F h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) from h0']

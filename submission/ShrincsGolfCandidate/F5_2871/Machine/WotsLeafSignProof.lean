@@ -34,7 +34,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev SG_WL_BASE : Word := 0x2108#64
+abbrev SG_WL_BASE : Word := 0x21b0#64
 abbrev HS_SP_FRAME : Word := 0xfffc30#64
 abbrev WL_SP_FRAME : Word := 0xfffbc0#64
 
@@ -47,9 +47,9 @@ def wotsLeafSignMemRanges (l : Fin 4) (tap : Bool) : List (Nat × Nat) :=
 
 def wotsLeafBlocks (l : Fin 4) : Nat := htL l * htW l + 6
 def wotsLeafCalls (l : Fin 4) : Nat := htL l * htW l + 1
-def wotsLeafSteps (l : Fin 4) : Nat := 250 + htL l * (120 + 29 * htW l)
+def wotsLeafSteps (l : Fin 4) : Nat := 250 + htL l * (120 + 26 * htW l)
 def wotsLeafCycles (l : Fin 4) : Nat :=
-  300 + 6 * ORACLE_QUERY_RISCV_CYCLES + htL l * (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l)
+  300 + 6 * ORACLE_QUERY_RISCV_CYCLES + htL l * (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l)
 
 private theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Type}
     {ideal₁ : OracleComp HashSpec α} {ideal₂ : α → OracleComp HashSpec β}
@@ -540,7 +540,7 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
       (tap = true → ∀ j : Fin (htL l), j.val < c → NarrNodeC s (htWotsBase l + j.val) (midAcc j)) →
       SimRun signImage s
         (wotsLeafWotsLoopIdeal skSeed l lf ta tap dig rem c endsAcc midAcc)
-        (rem * (120 + 29 * htW l))
+        (rem * (120 + 26 * htW l))
         (fun t res cost =>
           t.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 121) ∧
           t.getReg .x24 = wotsOverflowMask res.1 ∧
@@ -548,8 +548,8 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
           (tap = true → ∀ j : Fin (htL l), NarrNodeC t (htWotsBase l + j.val) (res.2 j)) ∧
           RegsPreserved wlLoopClob s t ∧
           MemEqOutside (wlLoopMemRanges l tap c) s t ∧
-          cost.steps ≤ rem * (120 + 29 * htW l) ∧
-          cost.cycles ≤ rem * (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l) ∧
+          cost.steps ≤ rem * (120 + 26 * htW l) ∧
+          cost.cycles ≤ rem * (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l) ∧
           cost.blocks = rem * htW l ∧
           cost.calls = rem * htW l) := by
   intro rem; induction rem with
@@ -631,11 +631,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
       have hs2_pc : (writeHash s1 prfAns).pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 65) := by
         rw [writeHash_pc, hs1_pc]; decide
       have hw2 := writeHash_getMem_words s1 prfAns; rw [hs1_12] at hw2
-      have hfjH : fetch signImage (writeHash s1 prfAns) = some (.base (.JAL .x1 (-4344#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 65 0xf09fe0ef#32 rfl _ hs2_pc]; rfl
+      have hfjH : fetch signImage (writeHash s1 prfAns) = some (.base (.JAL .x1 (-4520#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 65 0xe59fe0ef#32 rfl _ hs2_pc]; rfl
       have hstJH := Steps.of_jal_ra hfjH
       set s2a := ((writeHash s1 prfAns).setReg .x1 ((writeHash s1 prfAns).pc + 4#64)).setPC
-        ((writeHash s1 prfAns).pc + signExtend21 (-4344#21)) with hs2a
+        ((writeHash s1 prfAns).pc + signExtend21 (-4520#21)) with hs2a
       obtain ⟨s2b, hstH, hs2b_pc, hs2b_10, hs2b_11, hs2b_12, hregH, hmemH⟩ :=
         houtNodeC_spec codeAt_SG_hout_nodec s2a (by change (writeHash s1 prfAns).pc + _ = _; rw [hs2_pc]; decide) prfAns
           (by rw [hs2a, jal_getMem]; exact hw2.1) (by rw [hs2a, jal_getMem]; exact hw2.2.1)
@@ -675,7 +675,7 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
     -- 2. Bind PRF -> chain (tapped or untapped) -> pack into `ADDR_WBUF` -> loop tail
     have hiter :
         SimRun signImage s (wotsChainStepIdeal skSeed l lf c ta tap (dig ⟨c, hc⟩))
-          (120 + 29 * htW l)
+          (120 + 26 * htW l)
           (fun s5 pair cIter =>
             s5.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * (if c + 1 < htL l then 42 else 121)) ∧
             s5.getReg .x23 = BitVec.ofNat 64 (c + 1) ∧
@@ -685,12 +685,12 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
             RegsPreserved wlLoopClob s s5 ∧
             MemEqOutside ((if tap then [(ADDR_NARR.toNat + 32 * (htWotsBase l + c), ADDR_NARR.toNat + 32 * (htWotsBase l + c + 1))] else []) ++
               [(0x1000, 0x1060), (0x1600, 0x1780)]) s s5 ∧
-            cIter.steps ≤ 120 + 29 * htW l ∧
-            cIter.cycles ≤ 140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l ∧
+            cIter.steps ≤ 120 + 26 * htW l ∧
+            cIter.cycles ≤ 140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l ∧
             cIter.blocks = htW l ∧
             cIter.calls = htW l) := by
       unfold wotsChainStepIdeal
-      refine (SimRun.bind_flat hprf (m₂ := 74 + 29 * htW l) (fun s3 prfAns c1 hP1 _ => by
+      refine (SimRun.bind_flat hprf (m₂ := 74 + 26 * htW l) (fun s3 prfAns c1 hP1 _ => by
         obtain ⟨hs3_pc, hs3_10, hs3_11, hs3_12, hs3_25, hreg03, hmem03, hc1_st, hc1_cyc, hc1_blk, hc1_cal⟩ := hP1
         -- Helper: after chain lands at `[107]` with `(a0, a1, a2) = endC`, run `wlBlkPack` (`[107..120]`).
         have hpack : ∀ (s4 : MachineState) (endC midC : NodeC),
@@ -780,11 +780,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
           have hs3a_pc : s3a.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 106) := by rw [hs3a, SymState.toState_pc]; simp only [wlSymFull.res, E.eval]; decide
           have hregF : RegsPreserved [.x13, .x14, .x15, .x16, .x17] s3 s3a := SymState.regsPreserved (by decide) s3 _
           have hmemF : ∀ a, s3a.getMem a = s3.getMem a := SymState.memEq_of_nil wlMemNilFull s3 _
-          have hfjRC : fetch signImage s3a = some (.base (.JAL .x1 (-4368#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 106 0xef1fe0ef#32 rfl s3a hs3a_pc]; rfl
+          have hfjRC : fetch signImage s3a = some (.base (.JAL .x1 (-4428#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 106 0xeb5fe0ef#32 rfl s3a hs3a_pc]; rfl
           have hstJRC := Steps.of_jal_ra hfjRC
-          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-4368#21)) with hs3b
-          have hrc := runChainC_spec rcAt_SG s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
+          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-4428#21)) with hs3b
+          have hrc := runChainC_spec codeAt_SG_run_chain_c s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
             (w0WotsStep l.val lf c 0) ta 32 0 (htW l - 1) (by decide) (by omega) (loNodeC prfAns)
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregF .x10 (by decide), hs3_10])
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregF .x11 (by decide), hs3_11])
@@ -826,11 +826,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
                 hmem04 a (fun rng hrng => by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; exact hH)],
             by rw [hc2_eq]; simp only [ExecCost.add, wlSymFull.res] at hc2_st ⊢; omega,
             by rw [hc2_eq]; simp only [ExecCost.add, wlSymFull.res] at hc2_cyc ⊢
-               have hmul_le : (37 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) + ORACLE_QUERY_RISCV_CYCLES ≤
-                   (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l := by
+               have hmul_le : (34 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) + ORACLE_QUERY_RISCV_CYCLES ≤
+                   (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l := by
                  have : htW l = (htW l - 1) + 1 := by omega
                  conv_rhs => rw [this]; rw [Nat.mul_add, Nat.mul_one]
-                 have := Nat.mul_le_mul_right (htW l - 1) (show 37 + ORACLE_QUERY_RISCV_CYCLES ≤ 38 + ORACLE_QUERY_RISCV_CYCLES by omega)
+                 have := Nat.mul_le_mul_right (htW l - 1) (show 34 + ORACLE_QUERY_RISCV_CYCLES ≤ 35 + ORACLE_QUERY_RISCV_CYCLES by omega)
                  omega
                omega,
             by rw [hc2_eq]; simp only [ExecCost.add, hc1_blk, hc2_blk]; omega,
@@ -856,11 +856,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
           have hs3a_pc : s3a.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 82) := by rw [hs3a, SymState.toState_pc]; simp only [wlSymTap1.res, E.eval]; decide
           have hregT1 : RegsPreserved [.x5, .x6, .x13, .x14, .x15, .x16, .x17] s3 s3a := SymState.regsPreserved (by decide) s3 _
           have hmemT1 : ∀ a, s3a.getMem a = s3.getMem a := SymState.memEq_of_nil wlMemNilTap1 s3 _
-          have hfj1 : fetch signImage s3a = some (.base (.JAL .x1 (-4272#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 82 0xf51fe0ef#32 rfl s3a hs3a_pc]; rfl
+          have hfj1 : fetch signImage s3a = some (.base (.JAL .x1 (-4332#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 82 0xf15fe0ef#32 rfl s3a hs3a_pc]; rfl
           have hstJ1 := Steps.of_jal_ra hfj1
-          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-4272#21)) with hs3b
-          have hrc1 := runChainC_spec rcAt_SG s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
+          set s3b := (s3a.setReg .x1 (s3a.pc + 4#64)).setPC (s3a.pc + signExtend21 (-4332#21)) with hs3b
+          have hrc1 := runChainC_spec codeAt_SG_run_chain_c s3b (by change s3a.pc + _ = _; rw [hs3a_pc]; decide)
             (w0WotsStep l.val lf c 0) ta 32 0 d (by decide) (by omega) (loNodeC prfAns)
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregT1 .x10 (by decide), hs3_10])
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hregT1 .x11 (by decide), hs3_11])
@@ -871,7 +871,7 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hs3a, SymState.toState_getReg]; simp [wlSymTap1.res, RegFile.get, E.eval])
             (by rw [hs3b, jal_getReg_ne _ _ _ (by decide), hs3a, SymState.toState_getReg]
                 simp only [wlSymTap1.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs3_23, hsh3, hwa, BitVec.add_zero, hwd3])
-          refine (SimRun.bind_flat (SimRun.steps_then (hstT1.trans hstJ1) hrc1) (m₂ := 50 + 29 * (htW l - 1 - d))
+          refine (SimRun.bind_flat (SimRun.steps_then (hstT1.trans hstJ1) hrc1) (m₂ := 50 + 26 * (htW l - 1 - d))
             (fun s4a mid c2 hP2 _ => by
               obtain ⟨c2', ⟨hs4a_pc, hs4a_10, hs4a_11, hs4a_12, hregRC1, hmemRC1, hc2_st, hc2_cyc, hc2_blk, hc2_cal⟩, _, hc2_eq⟩ := hP2
               have hs4a_pc' : s4a.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 83) := by rw [hs4a_pc, hs3b, jal_getReg_x1, hs3a_pc]; decide
@@ -934,13 +934,13 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
               have hs4c_pc : s4c.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 99) := by rw [hs4c, SymState.toState_pc]; simp only [wlSymTap2.res, E.eval]; decide
               have hregT2 : RegsPreserved [.x5, .x6, .x13, .x14, .x15, .x16, .x17] s4b s4c := SymState.regsPreserved (by decide) s4b _
               have hmemT2 : ∀ a, s4c.getMem a = s4b.getMem a := SymState.memEq_of_nil wlMemNilTap2 s4b _
-              have hfj2 : fetch signImage s4c = some (.base (.JAL .x1 (-4340#21))) := by
-                rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 99 0xf0dfe0ef#32 rfl s4c hs4c_pc]; rfl
+              have hfj2 : fetch signImage s4c = some (.base (.JAL .x1 (-4400#21))) := by
+                rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 99 0xed1fe0ef#32 rfl s4c hs4c_pc]; rfl
               have hstJ2 := Steps.of_jal_ra hfj2
-              set s4d := (s4c.setReg .x1 (s4c.pc + 4#64)).setPC (s4c.pc + signExtend21 (-4340#21)) with hs4d
+              set s4d := (s4c.setReg .x1 (s4c.pc + 4#64)).setPC (s4c.pc + signExtend21 (-4400#21)) with hs4d
               have hs4b_25 : s4b.getReg .x25 = w0WotsStep l.val lf c 0 := by
                 rw [hregTS .x25 (by decide), hregRC1 .x25 (by decide), hs3b, jal_getReg_ne _ _ _ (by decide), hregT1 .x25 (by decide), hs3_25]
-              have hrc2 := runChainC_spec rcAt_SG s4d (by change s4c.pc + _ = _; rw [hs4c_pc]; decide)
+              have hrc2 := runChainC_spec codeAt_SG_run_chain_c s4d (by change s4c.pc + _ = _; rw [hs4c_pc]; decide)
                 (w0WotsStep l.val lf c 0) ta 32 d (htW l - 1 - d) (by decide) (by omega) mid
                 (by rw [hs4d, jal_getReg_ne _ _ _ (by decide), hregT2 .x10 (by decide), hregTS .x10 (by decide), hs4a_10])
                 (by rw [hs4d, jal_getReg_ne _ _ _ (by decide), hregT2 .x11 (by decide), hregTS .x11 (by decide), hs4a_11])
@@ -1010,13 +1010,13 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
                     hmem04 a (fun rng hrng => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> [exact hN; exact hH])],
                 by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, wlSymTap1.res, wlSymTapSt.res, wlSymTap2.res] at hc2_st hc3_st ⊢; omega,
                 by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, wlSymTap1.res, wlSymTapSt.res, wlSymTap2.res] at hc2_cyc hc3_cyc ⊢
-                   have hlin : (37 + ORACLE_QUERY_RISCV_CYCLES) * d + (37 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1 - d) =
-                       (37 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) := by rw [← Nat.mul_add, Nat.add_sub_cancel' hd_le]
-                   have hmul_le : (37 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) + ORACLE_QUERY_RISCV_CYCLES ≤
-                       (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l := by
+                   have hlin : (34 + ORACLE_QUERY_RISCV_CYCLES) * d + (34 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1 - d) =
+                       (34 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) := by rw [← Nat.mul_add, Nat.add_sub_cancel' hd_le]
+                   have hmul_le : (34 + ORACLE_QUERY_RISCV_CYCLES) * (htW l - 1) + ORACLE_QUERY_RISCV_CYCLES ≤
+                       (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l := by
                      have : htW l = (htW l - 1) + 1 := by omega
                      conv_rhs => rw [this]; rw [Nat.mul_add, Nat.mul_one]
-                     have := Nat.mul_le_mul_right (htW l - 1) (show 37 + ORACLE_QUERY_RISCV_CYCLES ≤ 38 + ORACLE_QUERY_RISCV_CYCLES by omega)
+                     have := Nat.mul_le_mul_right (htW l - 1) (show 34 + ORACLE_QUERY_RISCV_CYCLES ≤ 35 + ORACLE_QUERY_RISCV_CYCLES by omega)
                      omega
                    omega,
                 by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, hc1_blk, hc2_blk, hc3_blk]; omega,
@@ -1070,7 +1070,7 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
             wotsLeafWotsLoopIdeal skSeed l lf ta tap dig (m' + 1) (c + 1)
               (fun j => if j.val = c then pair.1 else endsAcc j)
               (fun j => if j.val = c then pair.2 else midAcc j))
-          ((120 + 29 * htW l) + (m' + 1) * (120 + 29 * htW l))
+          ((120 + 26 * htW l) + (m' + 1) * (120 + 26 * htW l))
           (fun t res cost =>
             t.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 121) ∧
             t.getReg .x24 = wotsOverflowMask res.1 ∧
@@ -1078,11 +1078,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
             (tap = true → ∀ j : Fin (htL l), NarrNodeC t (htWotsBase l + j.val) (res.2 j)) ∧
             RegsPreserved wlLoopClob s t ∧
             MemEqOutside (wlLoopMemRanges l tap c) s t ∧
-            cost.steps ≤ (m' + 1 + 1) * (120 + 29 * htW l) ∧
-            cost.cycles ≤ (m' + 1 + 1) * (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l) ∧
+            cost.steps ≤ (m' + 1 + 1) * (120 + 26 * htW l) ∧
+            cost.cycles ≤ (m' + 1 + 1) * (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l) ∧
             cost.blocks = (m' + 1 + 1) * htW l ∧
             cost.calls = (m' + 1 + 1) * htW l) :=
-        SimRun.bind_flat hiter (m₂ := (m' + 1) * (120 + 29 * htW l))
+        SimRun.bind_flat hiter (m₂ := (m' + 1) * (120 + 26 * htW l))
           (ideal₂ := fun pair => wotsLeafWotsLoopIdeal skSeed l lf ta tap dig (m' + 1) (c + 1)
             (fun j => if j.val = c then pair.1 else endsAcc j)
             (fun j => if j.val = c then pair.2 else midAcc j))
@@ -1146,11 +1146,11 @@ private theorem wl_wots_loop_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : 
                       · have hN := ha _ (Or.inl rfl); omega
                       · exact ha _ (Or.inr (Or.inl rfl))
                       · exact ha _ (Or.inr (Or.inr rfl)))],
-            by simp only [ExecCost.add]; have : (m' + 1 + 1) * (120 + 29 * htW l) = (120 + 29 * htW l) + (m' + 1) * (120 + 29 * htW l) := by ring
+            by simp only [ExecCost.add]; have : (m' + 1 + 1) * (120 + 26 * htW l) = (120 + 26 * htW l) + (m' + 1) * (120 + 26 * htW l) := by ring
                omega,
             by simp only [ExecCost.add]
-               have : (m' + 1 + 1) * (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l) =
-                   (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l) + (m' + 1) * (140 + (38 + ORACLE_QUERY_RISCV_CYCLES) * htW l) := by ring
+               have : (m' + 1 + 1) * (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l) =
+                   (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l) + (m' + 1) * (140 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htW l) := by ring
                omega,
             by simp only [ExecCost.add, hc1_blk, hc2_blk]; ring,
             by simp only [ExecCost.add, hc1_cal, hc2_cal]; ring⟩)
@@ -1306,7 +1306,7 @@ theorem wotsLeafSign_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 102
     (fun _ _ hj => by omega)
   have hstPre := ((hstP1.trans hstP2).trans hstZ).trans hstHdr
   -- 4. Bind WOTS loop -> WOTS_COMPRESS (`[121..130]`) -> `hout_nodem` (`[131]`) + Epilogue (`[132..144]`)
-  refine (SimRun.bind_flat (SimRun.steps_then hstPre hloop) (m₂ := 39)
+  refine (SimRun.bind_flat (SimRun.steps_then hstPre hloop) (m₂ := 38)
     (fun s4 res c1 hP1 _ => by
       obtain ⟨c1', ⟨hs4_pc, hs4_24, hwbuf4, hnarr4, hreg4, hmem4, hc1_st, hc1_cyc, hc1_blk, hc1_cal⟩, _, hc1_eq⟩ := hP1
       have hstC := symRun_reloc wlSymComp wlIndepComp (wlSub 121 9 wlBlkComp rfl (by decide)) s4 hs4_pc
@@ -1345,19 +1345,19 @@ theorem wotsLeafSign_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 102
             · rw [dif_pos hlt, dif_pos hlt]
             · rw [dif_neg hlt, dif_neg hlt, if_neg hj47]
       refine ((SimRun.bind_pure (fun leafAns => (loNodeM leafAns, res.2))
-          (SimRun.steps_then hstC (SimRun.of_hash hf_ec2 hs5_5 hv2 hq2))).then_steps_var (M := 29) ?_).conseq
+          (SimRun.steps_then hstC (SimRun.of_hash hf_ec2 hs5_5 hv2 hq2))).then_steps_var (M := 28) ?_).conseq
         (by simp [wlSymComp.res]) (fun _ _ _ h _ => h)
       rintro s6 out c2 ⟨leafAns, ⟨c2', ⟨rfl, rfl⟩, _, hc2_eq⟩, rfl⟩ _
       have hs6_pc : (writeHash s5 leafAns).pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 131) := by
         rw [writeHash_pc, hs5_pc]; decide
       have hw6 := writeHash_getMem_words s5 leafAns; rw [hs5_12] at hw6
-      have hfjM : fetch signImage (writeHash s5 leafAns) = some (.base (.JAL .x1 (-4616#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 131 0xdf9fe0ef#32 rfl _ hs6_pc]; rfl
+      have hfjM : fetch signImage (writeHash s5 leafAns) = some (.base (.JAL .x1 (-4728#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_wots_leaf_sign 131 0xd89fe0ef#32 rfl _ hs6_pc]; rfl
       have hstJM := Steps.of_jal_ra hfjM
       set s6a := ((writeHash s5 leafAns).setReg .x1 ((writeHash s5 leafAns).pc + 4#64)).setPC
-        ((writeHash s5 leafAns).pc + signExtend21 (-4616#21)) with hs6a
+        ((writeHash s5 leafAns).pc + signExtend21 (-4728#21)) with hs6a
       obtain ⟨s7, hstHM, hs7_pc, hs7_10, hs7_11, hs7_12, hregHM, hmemHM⟩ :=
-        houtNodeM_spec houtMAt_SG s6a (by change (writeHash s5 leafAns).pc + _ = _; rw [hs6_pc]; decide) leafAns
+        houtNodeM_spec codeAt_SG_hout_nodem s6a (by change (writeHash s5 leafAns).pc + _ = _; rw [hs6_pc]; decide) leafAns
           (by rw [hs6a, jal_getMem]; exact hw6.1) (by rw [hs6a, jal_getMem]; exact hw6.2.1)
           (by rw [hs6a, jal_getMem]; exact hw6.2.2.1) (by rw [hs6a, jal_getMem]; exact hw6.2.2.2)
       have hs7_pc' : s7.pc = SG_WL_BASE + BitVec.ofNat 64 (4 * 132) := by
@@ -1402,7 +1402,7 @@ theorem wotsLeafSign_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 102
       have hs8_1 : s8.getReg .x1 = s.getReg .x1 := by
         rw [hs8, SymState.toState_getReg]; simp only [wlSymEp.res, RegFile.get, E.eval, Addr.eval, hs7_sp, BitVec.add_zero]
         have h0 := hsaved7 0 (by decide); simp only [BitVec.add_zero] at h0; rw [h0]; exact hs1a_saved 0 .x1 (by simp)
-      refine ⟨29, 38, t, le_rfl, Steps.of_eq (((hstJM.trans hstHM).trans hstEp).trans hret) (by simp [wlSymEp.res]) (by simp [wlSymEp.res]),
+      refine ⟨28, 37, t, le_rfl, Steps.of_eq (((hstJM.trans hstHM).trans hstEp).trans hret) (by simp [wlSymEp.res]) (by simp [wlSymEp.res]),
         by change s8.getReg .x1 &&& ~~~1#64 = _; rw [hs8_1],
         by rw [ht, MachineState.getReg_setPC, hs8, SymState.toState_getReg]; simp [wlSymEp.res, RegFile.get, E.eval, BinOp.eval, hs7_sp, WL_SP_FRAME, HS_SP_FRAME],
         by rw [ht, MachineState.getReg_setPC, hregEp .x10 (by decide), hs7_10],

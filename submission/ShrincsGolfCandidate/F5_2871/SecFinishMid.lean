@@ -23,6 +23,9 @@ set_option maxRecDepth 8192
 set_option exponentiation.threshold 512
 set_option linter.constructorNameAsVariable false
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 /-! ### Paired Exposure & Narrow-Output Frame Disjointness -/
 
 /-- Every input of a narrow-output frame (`kind ∈ {5, 7, 8}`) has the same exposure status. -/
@@ -681,7 +684,7 @@ def makeReceipt (g : BlindCore.Table Address) (d : HMsgDecoded) (salt : Salt)
       | ⟨0, _⟩ => s0
       | ⟨1, _⟩ => s1
       | ⟨2, _⟩ => s2
-      | ⟨3, _⟩ => s3
+      | ⟨3, _⟩ => gcClearTop s3
     validTail := true }
 
 def signatureReceipt (g : BlindCore.Table Address) (residual : Hash)
@@ -731,13 +734,14 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
     let residual := SecTransfer.extend E ∅ base
     let start := saltOf (h (reqPrfMsg (skPrfOf sk) m))
     signStructF h sk m = (do
-      let pos ← findFtsCtrF h start m
+      let pos ← findFtsCtrF h (gcTgtF h (skSeedOf sk)) start m
       let d := decodeHMsg (h (reqHMsgFolded (foldSalt start pos) m))
       signatureReceipt g residual d (foldSalt start pos)) := by
   intro h g residual start
   unfold signStructF
-  change (findFtsCtrF h start m).bind _ = (findFtsCtrF h start m).bind _
-  refine congrArg ((findFtsCtrF h start m).bind) (funext fun pos => ?_)
+  change (findFtsCtrF h (gcTgtF h (skSeedOf sk)) start m).bind _ =
+    (findFtsCtrF h (gcTgtF h (skSeedOf sk)) start m).bind _
+  refine congrArg ((findFtsCtrF h (gcTgtF h (skSeedOf sk)) start m).bind) (funext fun pos => ?_)
   let salt := foldSalt start pos
   let d := decodeHMsg (h (reqHMsgFolded salt m))
   let f := fun l => signHtLayerF h (skSeedOf sk) d.pos.val l
@@ -765,7 +769,7 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
         | ⟨0, _⟩ => x0
         | ⟨1, _⟩ => x1
         | ⟨2, _⟩ => x2
-        | ⟨3, _⟩ => x3
+        | ⟨3, _⟩ => gcClearTop x3
       validTail := true }
   have fields : build = makeReceipt g d salt := by
     funext x0 x1 x2 x3
@@ -1116,9 +1120,10 @@ theorem openLayer_fixed (g : BlindCore.Table Address) (r : Hash)
   openLayer_fixed_for g r d l s bad valid
     (fun _ => decode_kind_nine (tagOf_reqWotsDigest ..) (kindOf_reqWotsDigest ..))
 
+variable (tgt) in
 def openSign (r : Row) (s : SecBlindGame.State Address) :
     OracleComp (BlindCore.Blind Address) (Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address) := do
-  match SecAdvance.stop r with
+  match (SecAdvance.stop tgt) r with
   | none => pure (none, 1 + (FTS_MAX_CTR + 1), s)
   | some ctr =>
     let d := decodeHMsg (r.2 (Fin.ofNat _ ctr))
@@ -1153,6 +1158,7 @@ structure BlindGameState where
   log : GameLog
   trace : List Query
 
+variable (tgt) in
 noncomputable def blindStep (hi : SecBlindGame.HighTable Address) :
     (q : GameSpec.Domain) → BlindGameState →
       OracleComp BlindGameSpec (Option (GameSpec.Range q) × BlindGameState)
@@ -1171,7 +1177,7 @@ noncomputable def blindStep (hi : SecBlindGame.HighTable Address) :
   | .inr m, s => do
     if LIFETIME ≤ s.log.length then return (none, s)
     let row ← BlindGameSpec.query (.inl (.inr m))
-    let (reply, cost, circuit) ← liftBlind (openSign row s.circuit)
+    let (reply, cost, circuit) ← liftBlind ((openSign tgt) row s.circuit)
     if cost > s.remaining then return (none, {s with circuit := circuit})
     let next : BlindGameState := {s with
       circuit := circuit
@@ -1179,25 +1185,91 @@ noncomputable def blindStep (hi : SecBlindGame.HighTable Address) :
       log := ⟨m, reply⟩ :: s.log }
     pure (some reply, next)
 
+variable (tgt) in
 noncomputable def blindRun {α : Type} (hi : SecBlindGame.HighTable Address)
     (p : OracleComp GameSpec α) :
     BlindGameState → OracleComp BlindGameSpec (Option α × BlindGameState) :=
   OracleComp.construct (fun x s => pure (some x, s)) (fun q _ tails s => do
-    let (answer, next) ← blindStep hi q s
+    let (answer, next) ← (blindStep tgt) hi q s
     match answer with
     | none => pure (none, next)
     | some x => tails x next) p
 
+/-- The two level-7 top-tree sites whose labels carry the gate target. -/
+abbrev topSite7 (j : Nat) : Address := xmssAt 3 7 j 0#64
+
+/-- Gate target from the two level-7 top-tree labels (`T7[bit36 ^^^ 1]`, low 16 bits). -/
+def tgtOfNodes (n0 n1 : BitVec 256) : Nat → Nat :=
+  fun pos => gcTarget (loNodeM (if ((pos / 2 ^ 36) % 2) ^^^ 1 = 0 then n0 else n1))
+
+/-- Gate target read from a planted low table: the low 16 bits of the level-7 top-tree node on the
+other side of the position's bit 36. -/
+def tableTgt (g : BlindCore.Table Address) : Nat → Nat :=
+  fun pos => gcTarget (loNodeM (g (xmssAt 3 7 (((pos / 2 ^ 36) % 2) ^^^ 1) 0#64)))
+
+theorem top_bit_xor_lt (pos : Nat) : ((pos / 2 ^ 36) % 2) ^^^ 1 < 2 := by
+  rcases Nat.mod_two_eq_zero_or_one (pos / 2 ^ 36) with h | h <;> rw [h] <;> decide
+
+theorem tgtOfNodes_table (g : BlindCore.Table Address) :
+    tgtOfNodes (g (topSite7 0)) (g (topSite7 1)) = tableTgt g := by
+  funext pos
+  unfold tgtOfNodes tableTgt topSite7
+  rcases Nat.mod_two_eq_zero_or_one (pos / 2 ^ 36) with h | h <;> rw [h] <;> rfl
+
+/-- The planted reference hash has the table's gate target. -/
+theorem gcTgtF_seededReference (E : Finset Query) (all : structuredQueries ⊆ E) (sk : SecretKey)
+    (seeds rows : Words Address) (base : Words E) :
+    gcTgtF (seededReference E all sk seeds rows base) (skSeedOf sk) =
+      tableTgt (labels (lowHalf seeds) rows) := by
+  funext pos
+  unfold gcTgtF tableTgt
+  rw [xmss_planted E all sk seeds rows base ⟨3, by decide⟩ 0#64 (by decide) 7
+    (((pos / 2 ^ 36) % 2) ^^^ 1) (by decide) (lt_of_lt_of_le (top_bit_xor_lt pos) (by decide))]
+
+/-- Seen record after the three start reveals (keygen root and the two level-7 top-tree sites). -/
+def startSeen (root n0 n1 : BitVec 256) : BlindCore.Record Address :=
+  Function.update (Function.update (Function.update (fun _ => none) keygenRoot (some root))
+    (topSite7 0) (some n0)) (topSite7 1) (some n1)
+
+/-- The three start reveals: the keygen root and the two level-7 top-tree sites. -/
+def startReveals : OracleComp (BlindCore.Blind Address) (BitVec 256 × BitVec 256 × BitVec 256) := do
+  let g ← SecBlindGame.disclose keygenRoot
+  let n0 ← SecBlindGame.disclose (topSite7 0)
+  let n1 ← SecBlindGame.disclose (topSite7 1)
+  pure (g, n0, n1)
+
+/-- Record after the three start reveals answered from table `g`. -/
+def revealedRecord (g : BlindCore.Table Address) (st : BlindCore.Record Address) : BlindCore.Record Address :=
+  Function.update (Function.update (Function.update st keygenRoot (some (g keygenRoot)))
+    (topSite7 0) (some (g (topSite7 0)))) (topSite7 1) (some (g (topSite7 1)))
+
+theorem startReveals_monitor (g : BlindCore.Table Address) (st : BlindCore.Record Address) (bad : Bool) :
+    (simulateQ (BlindCore.monitor g) startReveals).run (st, bad) =
+      pure ((g keygenRoot, g (topSite7 0), g (topSite7 1)), revealedRecord g st, bad) := by
+  simp only [startReveals, SecBlindGame.disclose, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+    StateT.run_bind, StateT.run_pure, BlindCore.monitor, BlindCore.records, pure_bind]
+  rfl
+
+theorem startReveals_fixed (g : BlindCore.Table Address) (r : Hash) (st : BlindCore.Record Address)
+    (bad : Bool) :
+    (simulateQ (BlindCore.fixedMonitor g r) startReveals).run (st, bad) =
+      pure ((g keygenRoot, g (topSite7 0), g (topSite7 1)), revealedRecord g st, bad) := by
+  simp only [startReveals, SecBlindGame.disclose, simulateQ_bind, simulateQ_spec_query, simulateQ_pure,
+    StateT.run_bind, StateT.run_pure, BlindCore.fixedMonitor, BlindCore.records, pure_bind]
+  rfl
+
+/-- The blind game: reveal the keygen root and the two level-7 top-tree sites (the gate target), then
+run the adversary with the target read from the revealed labels. -/
 noncomputable def blindGame (hi : SecBlindGame.HighTable Address) (a : F5Adversary)
     (Q : Nat) : OracleComp BlindGameSpec (Option GameOutput × BlindGameState) := do
-  let g ← liftBlind (SecBlindGame.disclose keygenRoot)
-  let circuit : SecBlindGame.State Address :=
-    ⟨Function.update (fun _ => none) keygenRoot (some g), ∅⟩
-  blindRun hi (queryGame a (packNode16 (merkleWords g))) ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
+  let v ← liftBlind startReveals
+  let circuit : SecBlindGame.State Address := ⟨startSeen v.1 v.2.1 v.2.2, ∅⟩
+  (blindRun (tgtOfNodes v.2.1 v.2.2)) hi (queryGame a (packNode16 (merkleWords v.1)))
+    ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
 
 theorem blindStep_budget (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
     (s : BlindGameState) (out : Option (GameSpec.Range q) × BlindGameState)
-    (run : out ∈ support (blindStep hi q s)) :
+    (run : out ∈ support ((blindStep tgt) hi q s)) :
     out.2.trace.length + out.2.remaining ≤ s.trace.length + s.remaining := by
   rcases q with (⟨coin | hash⟩ | msg)
   · simp only [blindStep, mem_support_bind_iff, mem_support_pure_iff] at run
@@ -1233,7 +1305,7 @@ theorem blindStep_budget (hi : SecBlindGame.HighTable Address) (q : GameSpec.Dom
 
 theorem blindRun_budget {α : Type} (hi : SecBlindGame.HighTable Address)
     (p : OracleComp GameSpec α) (s : BlindGameState)
-    (out : Option α × BlindGameState) (run : out ∈ support (blindRun hi p s)) :
+    (out : Option α × BlindGameState) (run : out ∈ support ((blindRun tgt) hi p s)) :
     out.2.trace.length + out.2.remaining ≤ s.trace.length + s.remaining := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure x =>
@@ -1255,12 +1327,11 @@ theorem blindGame_budget (hi : SecBlindGame.HighTable Address) (a : F5Adversary)
     (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame hi a Q)) :
     out.2.trace.length ≤ Q - KEYGEN_CALLS := by
   simp only [blindGame, mem_support_bind_iff] at run
-  obtain ⟨g, _, rest⟩ := run
-  let circuit : SecBlindGame.State Address :=
-    ⟨Function.update (fun _ => none) keygenRoot (some g), ∅⟩
+  obtain ⟨v, _, rest⟩ := run
+  let circuit : SecBlindGame.State Address := ⟨startSeen v.1 v.2.1 v.2.2, ∅⟩
   let start : BlindGameState := ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
   have charged : out.2.trace.length + out.2.remaining ≤ 0 + (Q - KEYGEN_CALLS) :=
-    blindRun_budget hi (queryGame a (packNode16 (merkleWords g))) start out rest
+    blindRun_budget (tgt := tgtOfNodes v.2.1 v.2.2) hi (queryGame a (packNode16 (merkleWords v.1))) start out rest
   exact Nat.le_trans (Nat.le_add_right _ _) (by simpa only [Nat.zero_add] using charged)
 
 abbrev BindingState := BlindCore.Record Address × Bool
@@ -1307,40 +1378,41 @@ structure TapeObservation (α : Type) where
   advanced : Bool
 
 open private AdvanceMark from ShrincsGolfCandidate.F5_2871.SecAdvance in
+variable (tgt) in
 noncomputable def tapeObserve {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) :
     SecCoverage.TapeState → ProbComp (TapeObservation α) := by
   classical
   exact OracleComp.construct (fun x state => pure ⟨⟨x, state, [], false⟩, false⟩)
     (fun q _ tails state => do
-      let (x, next) ← SecCoverage.step q state
-      (fun z => ⟨SecCoverage.record history state q x z.coverage,
-        decide (AdvanceMark state.1 q x) || z.advanced⟩) <$> tails x next) p
+      let (x, next) ← (SecCoverage.step tgt) q state
+      (fun z => ⟨(SecCoverage.record tgt) history state q x z.coverage,
+        decide ((AdvanceMark tgt) state.1 q x) || z.advanced⟩) <$> tails x next) p
 
 theorem tapeObserve_coverage {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (s : SecCoverage.TapeState) :
-    TapeObservation.coverage <$> tapeObserve history p s = SecCoverage.observe history p s := by
+    TapeObservation.coverage <$> (tapeObserve tgt) history p s = (SecCoverage.observe tgt) history p s := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure x => simp only [tapeObserve, SecCoverage.observe, construct_pure, map_pure]
   | query_bind q k ih =>
     simp only [tapeObserve, SecCoverage.observe, construct_query_bind, map_bind, Functor.map_map]
     apply bind_congr
     intro x
-    have same := congrArg (fun p => SecCoverage.record history s q x.1 <$> p) (ih x.1 x.2)
+    have same := congrArg (fun p => (SecCoverage.record tgt) history s q x.1 <$> p) (ih x.1 x.2)
     simpa only [Functor.map_map, Function.comp_def, tapeObserve, SecCoverage.observe] using same
 
-theorem tapeObserve_budgeted_coverage (cov : SecCoverage.CoverageBound) {α : Type} (n Q : Nat)
+theorem tapeObserve_budgeted_coverage (cov : (SecCoverage.CoverageBound tgt)) {α : Type} (n Q : Nat)
     (lifetime : n ≤ LIFETIME)
     (program : List Row → OracleComp SecAdvance.TapeSpec α)
-    (bounded : ∀ t z, z ∈ support (tapeObserve (signingHistory t) (program t)
+    (bounded : ∀ t z, z ∈ support ((tapeObserve tgt) ((signingHistory tgt) t) (program t)
       (SecAdvance.initial, t)) → z.coverage.calls.length ≤ Q) :
     Pr[fun z => z.coverage.hit = true | SecAdvance.sample n >>= fun t =>
-      tapeObserve (signingHistory t) (program t) (SecAdvance.initial, t)] ≤
+      (tapeObserve tgt) ((signingHistory tgt) t) (program t) (SecAdvance.initial, t)] ≤
       (Q : ENNReal) * Rates.rLo := by
   have law (t : List Row) :
       Pr[fun z => z.coverage.hit = true |
-        tapeObserve (signingHistory t) (program t) (SecAdvance.initial, t)] =
-      Pr[fun z => z.hit = true | SecCoverage.observe (signingHistory t) (program t)
+        (tapeObserve tgt) ((signingHistory tgt) t) (program t) (SecAdvance.initial, t)] =
+      Pr[fun z => z.hit = true | (SecCoverage.observe tgt) ((signingHistory tgt) t) (program t)
         (SecAdvance.initial, t)] := by
     rw [← tapeObserve_coverage, probEvent_map]
     rfl
@@ -1352,33 +1424,35 @@ theorem tapeObserve_budgeted_coverage (cov : SecCoverage.CoverageBound) {α : Ty
       exact bounded t out ran)
 
 open private AdvanceMark from ShrincsGolfCandidate.F5_2871.SecAdvance in
+variable (tgt) in
 noncomputable def advanceTrack
     (q : SecAdvance.TapeSpec.Domain) (x : SecAdvance.TapeSpec.Range q) (s : SecAdvance.State)
     (ghost : List Query × Bool) : List Query × Bool := by
   classical
-  exact (ghost.1 ++ SecCoverage.probes q, ghost.2 || decide (AdvanceMark s q x))
+  exact (ghost.1 ++ SecCoverage.probes q, ghost.2 || decide ((AdvanceMark tgt) s q x))
 
 def advanceView {α : Type} (ghost : List Query × Bool) (out : TapeObservation α) :
     α × SecAdvance.State × (List Query × Bool) :=
   (out.coverage.value, out.coverage.state.1, ghost.1 ++ out.coverage.calls, ghost.2 || out.advanced)
 
+variable (tgt) in
 noncomputable def trackAdvance {α : Type} (p : OracleComp SecAdvance.TapeSpec α)
     (s : SecCoverage.TapeState) (ghost : List Query × Bool) :
     ProbComp (α × SecAdvance.State × (List Query × Bool)) :=
   (fun z : α × (SecAdvance.State × (List Query × Bool) × List Row) => (z.1, z.2.1, z.2.2.1)) <$>
-    (simulateQ (SecAdvance.trackedHandler advanceTrack) p).run (s.1, ghost, s.2)
+    (simulateQ ((SecAdvance.trackedHandler tgt) (advanceTrack tgt)) p).run (s.1, ghost, s.2)
 
 theorem trackAdvance_step (q : SecAdvance.TapeSpec.Domain)
     (s : SecCoverage.TapeState) (ghost : List Query × Bool) :
-    (SecAdvance.trackedHandler advanceTrack q).run (s.1, ghost, s.2) =
+    ((SecAdvance.trackedHandler tgt) (advanceTrack tgt) q).run (s.1, ghost, s.2) =
       (fun z : SecAdvance.TapeSpec.Range q × SecCoverage.TapeState =>
-        (z.1, z.2.1, advanceTrack q z.1 s.1 ghost, z.2.2)) <$> SecCoverage.step q s := by
+        (z.1, z.2.1, (advanceTrack tgt) q z.1 s.1 ghost, z.2.2)) <$> (SecCoverage.step tgt) q s := by
   cases q <;> rfl
 
 open private AdvanceMark from ShrincsGolfCandidate.F5_2871.SecAdvance in
 theorem tapeObserve_advance {α : Type} (history : List HMsgDecoded)
     (p : OracleComp SecAdvance.TapeSpec α) (s : SecCoverage.TapeState) (ghost : List Query × Bool) :
-    advanceView ghost <$> tapeObserve history p s = trackAdvance p s ghost := by
+    advanceView ghost <$> (tapeObserve tgt) history p s = (trackAdvance tgt) p s ghost := by
   classical
   induction p using OracleComp.inductionOn generalizing s ghost with
   | pure x =>
@@ -1389,7 +1463,7 @@ theorem tapeObserve_advance {α : Type} (history : List HMsgDecoded)
       trackAdvance_step, bind_map_left, map_bind, Functor.map_map]
     apply bind_congr
     intro x
-    refine Eq.trans ?_ (ih x.1 x.2 (advanceTrack q x.1 s.1 ghost))
+    refine Eq.trans ?_ (ih x.1 x.2 ((advanceTrack tgt) q x.1 s.1 ghost))
     congr 1
     funext z
     simp only [advanceView, advanceTrack, SecCoverage.record, List.append_assoc,
@@ -1398,16 +1472,16 @@ theorem tapeObserve_advance {α : Type} (history : List HMsgDecoded)
 theorem tapeObserve_advance_presample {α : Type} (program : OracleComp SecAdvance.TapeSpec α)
     (state : SecAdvance.State) (history : List Row → List HMsgDecoded) (n : Nat) :
     𝒮[SecAdvance.sample n >>= fun t =>
-      advanceView ([], false) <$> tapeObserve (history t) program (state, t)] =
-        𝒮[trackAdvance program (state, []) ([], false)] := by
+      advanceView ([], false) <$> (tapeObserve tgt) (history t) program (state, t)] =
+        𝒮[(trackAdvance tgt) program (state, []) ([], false)] := by
   simp only [tapeObserve_advance]
-  exact SecAdvance.tracked_presample advanceTrack program state ([], false) n
+  exact SecAdvance.tracked_presample (advanceTrack tgt) program state ([], false) n
 
 theorem trackAdvance_step_empty (q : SecAdvance.TapeSpec.Domain)
     (s : SecAdvance.State) (ghost : List Query × Bool) :
-    (SecAdvance.trackedHandler advanceTrack q).run (s, ghost, []) =
+    ((SecAdvance.trackedHandler tgt) (advanceTrack tgt) q).run (s, ghost, []) =
       (fun z : SecAdvance.TapeSpec.Range q × SecAdvance.State =>
-        (z.1, z.2, advanceTrack q z.1 s ghost, [])) <$> (SecAdvance.programmed q).run s := by
+        (z.1, z.2, (advanceTrack tgt) q z.1 s ghost, [])) <$> ((SecAdvance.programmed tgt) q).run s := by
   cases q with
   | inl w =>
     simp only [SecAdvance.trackedHandler, SecAdvance.programmed, StateT.run, Functor.map_map]
@@ -1420,9 +1494,9 @@ theorem trackAdvance_step_empty (q : SecAdvance.TapeSpec.Domain)
 open private AdvanceMark advanceObserved_query probes from ShrincsGolfCandidate.F5_2871.SecAdvance in
 theorem trackAdvance_empty {α : Type} (p : OracleComp SecAdvance.TapeSpec α)
     (s : SecAdvance.State) (ghost : List Query × Bool) :
-    trackAdvance p (s, []) ghost =
+    (trackAdvance tgt) p (s, []) ghost =
       (fun z : SecAdvance.AdvanceObserved α => (z.output, z.state, ghost.1 ++ z.calls, ghost.2 || z.hit)) <$>
-        SecAdvance.advanceObserved p s := by
+        (SecAdvance.advanceObserved tgt) p s := by
   classical
   induction p using OracleComp.inductionOn generalizing s ghost with
   | pure x =>
@@ -1433,7 +1507,7 @@ theorem trackAdvance_empty {α : Type} (p : OracleComp SecAdvance.TapeSpec α)
       bind_map_left, map_bind, Functor.map_map]
     apply bind_congr
     intro x
-    refine (ih x.1 x.2 (advanceTrack q x.1 s ghost)).trans ?_
+    refine (ih x.1 x.2 ((advanceTrack tgt) q x.1 s ghost)).trans ?_
     congr 1
     funext z
     have same : SecCoverage.probes q = probes q := by rcases q with (⟨_ | _⟩ | _) <;> rfl
@@ -1442,16 +1516,16 @@ theorem trackAdvance_empty {α : Type} (p : OracleComp SecAdvance.TapeSpec α)
 open private same_mean expectedValue_map from ShrincsGolfCandidate.F5_2871.BlindCore in
 theorem tapeObserve_advance_bound {α : Type} (program : OracleComp SecAdvance.TapeSpec α)
     (history : List Row → List HMsgDecoded) (n : Nat) :
-    let p := SecAdvance.sample n >>= fun t => tapeObserve (history t) program (SecAdvance.initial, t)
+    let p := SecAdvance.sample n >>= fun t => (tapeObserve tgt) (history t) program (SecAdvance.initial, t)
     Pr[fun z => z.advanced = true | p] ≤
       expectedValue p (fun z => (z.coverage.calls.map SecAdvance.advanceRate).sum) := by
   intro p
   let project : SecAdvance.AdvanceObserved α → α × SecAdvance.State × (List Query × Bool) :=
     fun z => (z.output, z.state, z.calls, z.hit)
-  let observed := SecAdvance.advanceObserved program SecAdvance.initial
+  let observed := (SecAdvance.advanceObserved tgt) program SecAdvance.initial
   have law : 𝒮[advanceView ([], false) <$> p] = 𝒮[project <$> observed] := by
     rw [show p = (SecAdvance.sample n >>= fun t =>
-      tapeObserve (history t) program (SecAdvance.initial, t)) from rfl, map_bind,
+      (tapeObserve tgt) (history t) program (SecAdvance.initial, t)) from rfl, map_bind,
       tapeObserve_advance_presample, trackAdvance_empty]
     simp only [project, observed, List.nil_append, Bool.false_or]
   have marks :

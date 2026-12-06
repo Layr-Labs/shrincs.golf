@@ -24,6 +24,9 @@ set_option maxHeartbeats 1200000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 512
 set_option linter.constructorNameAsVariable false
+
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
 set_option linter.unusedSectionVars false
 
 /-! ### Composite Exposure Invariant -/
@@ -93,6 +96,57 @@ theorem ExposureInvariant.expose {sites : List Address}
     exact present.mpr (Or.inl mem)
   · simp only [false_or, mem] at present
     simpa only [installLabels, if_neg mem, ne_eq, not_not] using not_congr present
+
+theorem wotsNeeded_input {a : Address} (needed : WotsNeededSite a) :
+    ∃ q f p, decode q = some f ∧ p ∈ f.inputs ∧ p.1 = a := by
+  cases needed with
+  | wots decoded _ mem => exact ⟨_, _, _, decoded, mem, rfl⟩
+  | first decoded head _ => exact ⟨_, _, _, decoded, head_mem head, rfl⟩
+
+theorem startSites_paired : PairedSites [topSite7 0, topSite7 1] := by
+  intro q f decoded _ a ha b hb
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false]
+  exact ⟨fun h => (t7_input_top decoded ha h).2.2 b hb,
+    fun h => (t7_input_top decoded hb h).2.2 a ha⟩
+
+theorem startSites_bgsTop : BgsTopAllOrNone (fun a => a ∈ [topSite7 0, topSite7 1]) := by
+  intro tree a ha hint
+  exfalso
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ha
+  rcases ha with rfl | rfl
+  · have h08 : headerField (topSite7 0) 0 8 = 32 := by decide
+    rcases hint.2.1 with h | h | h | h | h | h <;> (rw [h08] at h; omega)
+  · have h18 : headerField (topSite7 1) 0 8 = 32 := by decide
+    rcases hint.2.1 with h | h | h | h | h | h <;> (rw [h18] at h; omega)
+
+theorem startSites_wotsClosed : WotsAnchorClosed (fun a => a ∈ [topSite7 0, topSite7 1]) := by
+  intro q f p decoded head needed present
+  exfalso
+  simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at present
+  rw [(t7_input_top decoded (head_mem head) present).1] at needed
+  obtain ⟨r, frame, x, decodedR, mem, eq⟩ := wotsNeeded_input needed
+  exact keygen_not_input decodedR x mem eq
+
+/-- The exposure invariant holds after the three start reveals. -/
+theorem startSeen_exposure (root n0 n1 : BitVec 256) :
+    ExposureInvariant (startSeen root n0 n1) := by
+  let g : BlindCore.Table Address := fun _ => root
+  let seen0 : BlindCore.Record Address := Function.update (fun _ => none) keygenRoot (some root)
+  have inv0 : ExposureInvariant seen0 :=
+    ⟨pairedExposed_keygen g, bgsTopAllOrNone_keygen g, wotsAnchorClosed_keygen g⟩
+  refine (show ExposureInvariant (installLabels g [topSite7 0, topSite7 1] seen0) from
+    ⟨installLabels_paired g _ seen0 inv0.1 startSites_paired,
+      bgsTopAllOrNone_install g _ seen0 inv0.2.1 startSites_bgsTop,
+      wotsAnchorClosed_install g _ seen0 inv0.2.2 startSites_wotsClosed⟩).congr ?_
+  intro a
+  by_cases h1 : a = topSite7 1
+  · subst h1
+    simp [startSeen, installLabels]
+  · by_cases h0 : a = topSite7 0
+    · subst h0
+      simp [startSeen, installLabels, Function.update_of_ne h1]
+    · simp [startSeen, installLabels, seen0, Function.update_of_ne h1, Function.update_of_ne h0,
+        h0, h1]
 
 theorem ExposureInvariant.request
     (hi : SecBlindGame.HighTable Address) (q : Query)
@@ -897,8 +951,8 @@ theorem openLayer_exposure (d : HMsgDecoded) (l : Fin 4)
 theorem openSign_exposure (row : Row) (s : SecBlindGame.State Address)
     (inv : ExposureInvariant s.seen)
     (out : Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address)
-    (run : out ∈ support (openSign row s)) : ExposureInvariant out.2.2.seen := by
-  cases stop : SecAdvance.stop row with
+    (run : out ∈ support ((openSign tgt) row s)) : ExposureInvariant out.2.2.seen := by
+  cases stop : (SecAdvance.stop tgt) row with
   | none =>
     simp only [openSign, stop, mem_support_pure_iff] at run
     subst out; exact inv
@@ -945,7 +999,7 @@ theorem liftBlind_support {α : Type} (p : OracleComp (BlindCore.Blind Address) 
 theorem blindStep_exposure (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
     (s : BlindGameState) (inv : ExposureInvariant s.circuit.seen)
     (out : Option (GameSpec.Range q) × BlindGameState)
-    (run : out ∈ support (blindStep hi q s)) : ExposureInvariant out.2.circuit.seen := by
+    (run : out ∈ support ((blindStep tgt) hi q s)) : ExposureInvariant out.2.circuit.seen := by
   rcases q with (⟨coin | hash⟩ | msg)
   · simp only [blindStep, mem_support_bind_iff, mem_support_pure_iff] at run
     obtain ⟨_, _, rfl⟩ := run; exact inv
@@ -972,7 +1026,7 @@ theorem blindStep_exposure (hi : SecBlindGame.HighTable Address) (q : GameSpec.D
 
 theorem blindRun_exposure {α : Type} (hi : SecBlindGame.HighTable Address)
     (p : OracleComp GameSpec α) (s : BlindGameState) (inv : ExposureInvariant s.circuit.seen)
-    (out : Option α × BlindGameState) (run : out ∈ support (blindRun hi p s)) :
+    (out : Option α × BlindGameState) (run : out ∈ support ((blindRun tgt) hi p s)) :
     ExposureInvariant out.2.circuit.seen := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure x =>
@@ -990,11 +1044,8 @@ theorem blindGame_exposure (hi : SecBlindGame.HighTable Address) (a : F5Adversar
     (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame hi a Q)) :
     ExposureInvariant out.2.circuit.seen ∧ ClosedExposure out.2.circuit.seen := by
   simp only [blindGame, mem_support_bind_iff] at run
-  obtain ⟨root, _, rest⟩ := run
-  have initial : ExposureInvariant (Function.update (fun _ => none) keygenRoot (some root)) :=
-    ⟨pairedExposed_keygen (fun _ => root), bgsTopAllOrNone_keygen (fun _ => root),
-      wotsAnchorClosed_keygen (fun _ => root)⟩
-  have preserved := blindRun_exposure hi (queryGame a (packNode16 (merkleWords root))) _ initial out rest
+  obtain ⟨v, _, rest⟩ := run
+  have preserved := blindRun_exposure hi _ _ (startSeen_exposure v.1 v.2.1 v.2.2) out rest
   exact ⟨preserved, closedExposure_of_invariants preserved.2.1 preserved.2.2⟩
 
 /-! ### Logged Signing Attempts & WOTS Prefix Non-Collision -/
@@ -1004,7 +1055,7 @@ def LoggedAttempts (ts : SecAdvance.State) (log : GameLog) : Prop :=
 
 theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
     (prior : LoggedAttempts ts.1 log) (m : Message) (reply : Option (Bytes SIG_BYTES))
-    (out : Row × SecCoverage.TapeState) (run : out ∈ support (SecAdvance.signFrom ts.1 m ts.2)) :
+    (out : Row × SecCoverage.TapeState) (run : out ∈ support ((SecAdvance.signFrom tgt) ts.1 m ts.2)) :
     LoggedAttempts out.2.1 (⟨m, reply⟩ :: log) := by
   have preserved (state : SecAdvance.State) (same : ∀ n ≠ m, state.signed n = ts.1.signed n) :
       LoggedAttempts state (⟨m, reply⟩ :: log) := by
@@ -1018,25 +1069,25 @@ theorem signFrom_logged (ts : SecCoverage.TapeState) (log : GameLog)
     simp only [SecAdvance.signFrom, assigned, mem_support_pure_iff] at run
     subst out; exact preserved ts.1 (fun _ _ => rfl)
   | none =>
-    have installed (row : Row) : LoggedAttempts (SecAdvance.install ts.1 m row) (⟨m, reply⟩ :: log) :=
+    have installed (row : Row) : LoggedAttempts ((SecAdvance.install tgt) ts.1 m row) (⟨m, reply⟩ :: log) :=
       preserved _ (fun n ne => Function.update_of_ne ne _ _)
     cases tape : ts.2 with
     | nil =>
       simp only [SecAdvance.signFrom, assigned, tape, support_map] at run
       obtain ⟨row, _, rfl⟩ := run
-      exact installed (SecAdvance.effective ts.1 m row)
+      exact installed ((SecAdvance.effective tgt) ts.1 m row)
     | cons row rest =>
       simp only [SecAdvance.signFrom, assigned, tape, mem_support_pure_iff] at run
       subst out
-      exact installed (SecAdvance.effective ts.1 m row)
+      exact installed ((SecAdvance.effective tgt) ts.1 m row)
 
 theorem observeLeft_support {α : Type} (g : BlindCore.Table Address)
     (history : List HMsgDecoded) (seen : BindingState) (ts : SecCoverage.TapeState)
     (q : SecAdvance.TapeSpec.Domain) (f : SecAdvance.TapeSpec.Range q → α)
     (out : TapeObservation (α × BindingState))
-    (run : out ∈ support (tapeObserve history
+    (run : out ∈ support ((tapeObserve tgt) history
       (tapeBlindRun g (f <$> (liftM (BlindGameSpec.query (.inl q)) : OracleComp BlindGameSpec _)) seen) ts)) :
-    ∃ step ∈ support (SecCoverage.step q ts),
+    ∃ step ∈ support ((SecCoverage.step tgt) q ts),
       out.coverage.value.1 = f step.1 ∧ out.coverage.state = step.2 := by
   rw [tapeBlindRun_map, tapeBlindRun_left, tapeObserve_map_value, tapeObserve_map_value,
     observe_tapeQuery] at run
@@ -1048,7 +1099,7 @@ theorem observeLift_support {α β : Type} (g : BlindCore.Table Address)
     (history : List HMsgDecoded) (seen : BindingState) (ts : SecCoverage.TapeState)
     (p : OracleComp (BlindCore.Blind Address) α) (f : α → β)
     (out : TapeObservation (β × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (f <$> liftBlind p) seen) ts)) :
+    (run : out ∈ support ((tapeObserve tgt) history (tapeBlindRun g (f <$> liftBlind p) seen) ts)) :
     ∃ x, out.coverage.value.1 = f x ∧ out.coverage.state = ts := by
   rw [tapeBlindRun_map, tapeBlindRun_liftBlind, tapeObserve_map_value, tapeObserve_coins] at run
   simp only [Functor.map_map, support_map] at run
@@ -1061,7 +1112,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (prior : LoggedAttempts ts.1 s.log)
     (out : TapeObservation ((Option (GameSpec.Range q) × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindStep hi q s) seen) ts))
+    (run : out ∈ support ((tapeObserve tgt) history (tapeBlindRun g ((blindStep tgt) hi q s) seen) ts))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   rcases q with (⟨coin | q⟩ | msg)
@@ -1116,7 +1167,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
         (some x.1, next)
     obtain ⟨⟨reply, cost, circuit⟩, tailValue, tailState⟩ :=
       observeLift_support g history head.coverage.value.2 head.coverage.state
-        (openSign head.coverage.value.1 s.circuit) f tail (by
+        ((openSign tgt) head.coverage.value.1 s.circuit) f tail (by
           simp only [map_eq_pure_bind, tapeBlindRun_bind, f, apply_ite]
           simpa only [apply_ite, ite_apply, tapeBlindRun_pure] using tailRun)
     change tail.coverage.value.1.1.isSome = true at returned
@@ -1132,7 +1183,7 @@ theorem observed_blindRun_logged {α : Type} (g : BlindCore.Table Address)
     (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (p : OracleComp GameSpec α)
     (s : BlindGameState) (seen : BindingState) (ts : SecCoverage.TapeState)
     (prior : LoggedAttempts ts.1 s.log) (out : TapeObservation ((Option α × BlindGameState) × BindingState))
-    (run : out ∈ support (tapeObserve history (tapeBlindRun g (blindRun hi p s) seen) ts))
+    (run : out ∈ support ((tapeObserve tgt) history (tapeBlindRun g ((blindRun tgt) hi p s) seen) ts))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   induction p using OracleComp.inductionOn generalizing s seen ts out with
@@ -1158,21 +1209,21 @@ theorem observed_blindRun_logged {α : Type} (g : BlindCore.Table Address)
 
 theorem observed_blindGame_logged (g : BlindCore.Table Address)
     (hi : SecBlindGame.HighTable Address) (history : List HMsgDecoded) (a : F5Adversary) (Q : Nat)
-    (tape : List Row) (out : ObservedGame)
-    (run : out ∈ support (tapeObserve history (tapeBlindGame g hi a Q) (SecAdvance.initial, tape)))
+    (tape : List Row) (out : ObservedGame) (htgt : tgt = tableTgt g)
+    (run : out ∈ support ((tapeObserve tgt) history (tapeBlindGame g hi a Q) (SecAdvance.initial, tape)))
     (returned : out.coverage.value.1.1.isSome = true) :
     LoggedAttempts out.coverage.state.1 out.coverage.value.1.2.log := by
   simp only [tapeBlindGame, blindGame, tapeBlindRun_bind] at run
   rw [tapeObserve_bind, mem_support_bind_iff] at run
   obtain ⟨head, headRan, tailRan⟩ := run
-  rw [tapeBlindRun_liftBlind, tapeObserve_coins, support_map] at headRan
-  obtain ⟨v, _, rfl⟩ := headRan
+  rw [tapeBlindRun_liftBlind, tapeObserve_coins, support_map, startReveals_monitor] at headRan
+  obtain ⟨v, hv, rfl⟩ := headRan
+  rw [mem_support_pure_iff] at hv
+  subst hv
   rw [support_map] at tailRan
   obtain ⟨tail, ran, rfl⟩ := tailRan
-  let start : BlindGameState :=
-    ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply observed_blindRun_logged g hi history (queryGame a (packNode16 (merkleWords v.1))) start v.2
-    (SecAdvance.initial, tape) _ tail ran returned
+  rw [tgtOfNodes_table, ← htgt] at ran
+  apply observed_blindRun_logged g hi history _ _ _ _ _ tail ran returned
   intro m r cached; cases cached
 
 theorem wotsCollision_impossible_on_grind_prefix

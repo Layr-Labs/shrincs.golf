@@ -721,10 +721,10 @@ def acceptRoot (pk : PublicKey) (r : Option (BitVec 256)) : Bool :=
 def verifyOracle (msg : Message) (pk : PublicKey) (s : Sig) : OracleComp HashSpec Bool := do
   if !s.validTail then return false
   let ans ← queryH (reqHMsgFolded s.salt msg)
-  if !hmsgAccept ans then return false
+  if !hmsgAcceptLo ans then return false
   let d := decodeHMsg ans
   let b ← bgsOracle d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
-  acceptRoot pk <$> htOracle d.pos.val s [0, 1, 2, 3] b
+  acceptRoot pk <$> htOracle d.pos.val (gcSpliceSig s (hmsgC16 ans)) [0, 1, 2, 3] b
 
 private theorem htVerify_accept_cons (h : Hash) (t : Nat) (s : Sig) (p : PublicKey)
     (l : Fin 4) (ls : List (Fin 4)) (x : BitVec 256) :
@@ -800,18 +800,25 @@ theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Mess
   let d := decipher h msg s
   let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let t := d.pos.val
+  let e := effSig h msg s
   obtain ⟨h0, h1, h2, r3, h3, _⟩ := path
-  have layers : htVerify h t s [0, 1, 2, 3] rb = some r3 := by
-    simp only [htVerify, t, rb, d, h0, h1, h2, h3, Option.bind]
+  have h0e : verifyHtLayer256F h t 0 rb (e.ht 0) = some r0 := h0
+  have h1e : verifyHtLayer256F h t 1 r0 (e.ht 1) = some r1 := h1
+  have h2e : verifyHtLayer256F h t 2 r1 (e.ht 2) = some r2 := h2
+  have h3e : verifyHtLayer256F h t 3 r2 (e.ht 3) = some r3 := h3
+  have layers : htVerify h t e [0, 1, 2, 3] rb = some r3 := by
+    simp only [htVerify, h0e, h1e, h2e, h3e, Option.bind]
   have noTail : ¬(!s.validTail) = true := by simp [hv]
-  have noAcc : ¬(!hmsgAccept (h (reqHMsgFolded s.salt msg))) = true := by simp [accept]
+  have noAcc : ¬(!hmsgAcceptLo (h (reqHMsgFolded s.salt msg))) = true := by simp [accept]
   unfold verifyOracle verifyCallsF
   rw [if_neg noTail, if_neg noTail, hashCalls_bind, hashCalls_queryH, eval_queryH]
   dsimp only
   rw [if_neg noAcc, if_neg noAcc, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
   rw [show decodeHMsg (h (reqHMsgFolded s.salt msg)) = d from rfl]
-  rw [hashCalls_htOracle_of_some h t s _ rb r3 layers]
-  have h3' : verifyHtLayerTopF h t r2 (s.ht ⟨3, by decide⟩) = some (loNodeM r3) := by
+  rw [show gcSpliceSig s (hmsgC16 (h (reqHMsgFolded s.salt msg))) = e from rfl]
+  rw [hashCalls_htOracle_of_some h t e _ rb r3 layers]
+  have h3' : verifyHtLayerTopF h t r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 (h (reqHMsgFolded s.salt msg)))) =
+      some (loNodeM r3) := by
     rw [verifyHtLayerTopF_eq_map]; exact congrArg (Option.map loNodeM) h3
   have h0' : verifyHtLayer256F h (↑d.pos) ⟨0, by decide⟩
       (bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) (s.ht ⟨0, by decide⟩) = some r0 := h0

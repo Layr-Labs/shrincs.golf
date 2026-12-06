@@ -21,10 +21,13 @@ set_option maxHeartbeats 850000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 512
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 def Addresses (m : Message) (q : Query) : Prop :=
   ∃ s : Salt, reqHMsgFolded s m = q
 
-abbrev Counter := Fin (2 ^ 26)
+abbrev Counter := Fin (2 ^ 25)
 
 /-- The `H_MSG` request of search position `c` for message `m` under the PRF reply `x`. -/
 def cellQuery (m : Message) (x : BitVec 256) (c : Counter) : Query :=
@@ -105,31 +108,34 @@ theorem draw_randomizer : 𝒮[Prod.fst <$> draw] = 𝒮[$ᵗ BitVec 256] := by
   simp only [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
   simp only [← probOutput_bind_eq_tsum, bind_pure]
 
-def stop (tgt : HMsgTarget) (r : Row) : Option Nat :=
-  findCtrAux (fun ctr => hmsgAcceptFor tgt (r.2 (Fin.ofNat _ ctr))) (2 ^ 26) 0
+variable (tgt) in
+def stop (r : Row) : Option Nat :=
+  findCtrAux (fun ctr => (hmsgAcceptT tgt) (r.2 (Fin.ofNat _ ctr))) (2 ^ 25) 0
 
 def digestQuery (m : Message) (r : Row) (c : Counter) : Query :=
   cellQuery m r.1 c
 
-def Active (tgt : HMsgTarget) (r : Row) (c : Counter) : Prop :=
-  ∀ n, stop tgt r = some n → c.val ≤ n
+variable (tgt) in
+def Active (r : Row) (c : Counter) : Prop :=
+  ∀ n, (stop tgt) r = some n → c.val ≤ n
 
 theorem digestQuery_injective (m : Message) (r : Row) :
     Function.Injective (digestQuery m r) :=
   cellQuery_injective m r.1
 
-noncomputable def programmedAnswer (tgt : HMsgTarget) (m : Message) (r : Row) (q : Query) : Option (BitVec 256) := by
+variable (tgt) in
+noncomputable def programmedAnswer (m : Message) (r : Row) (q : Query) : Option (BitVec 256) := by
   classical
-  exact if he : ∃ c, Active tgt r c ∧ digestQuery m r c = q then some (r.2 (Classical.choose he)) else none
+  exact if he : ∃ c, (Active tgt) r c ∧ digestQuery m r c = q then some (r.2 (Classical.choose he)) else none
 
-theorem programmedAnswer_at (tgt : HMsgTarget) (m : Message) (r : Row) (c : Counter) (hc : Active tgt r c) :
-    programmedAnswer tgt m r (digestQuery m r c) = some (r.2 c) := by
+theorem programmedAnswer_at (m : Message) (r : Row) (c : Counter) (hc : (Active tgt) r c) :
+    (programmedAnswer tgt) m r (digestQuery m r c) = some (r.2 c) := by
   classical
-  have he : ∃ j, Active tgt r j ∧ digestQuery m r j = digestQuery m r c := ⟨c, hc, rfl⟩
+  have he : ∃ j, (Active tgt) r j ∧ digestQuery m r j = digestQuery m r c := ⟨c, hc, rfl⟩
   rw [programmedAnswer, dif_pos he, digestQuery_injective m r (Classical.choose_spec he).2]
 
-theorem programmedAnswer_address {tgt : HMsgTarget} {m : Message} {r : Row} {q : Query} {x : BitVec 256}
-    (h : programmedAnswer tgt m r q = some x) : Matches m r.1 q := by
+theorem programmedAnswer_address {m : Message} {r : Row} {q : Query} {x : BitVec 256}
+    (h : (programmedAnswer tgt) m r q = some x) : Matches m r.1 q := by
   unfold programmedAnswer at h
   split at h
   next hex => exact ⟨Classical.choose hex, (Classical.choose_spec hex).2⟩
@@ -143,60 +149,65 @@ structure State where
 
 def initial : State := ⟨∅, fun _ => none⟩
 
-noncomputable def install (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) : State where
-  cache := fun q => (programmedAnswer tgt m r q).or (s.cache q)
+variable (tgt) in
+noncomputable def install (s : State) (m : Message) (r : Row) : State where
+  cache := fun q => ((programmedAnswer tgt) m r q).or (s.cache q)
   signed := Function.update s.signed m (some r)
 
-theorem install_cache (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) (q : Query) :
-    (install tgt s m r).cache q = (programmedAnswer tgt m r q).or (s.cache q) := rfl
+theorem install_cache (s : State) (m : Message) (r : Row) (q : Query) :
+    ((install tgt) s m r).cache q = ((programmedAnswer tgt) m r q).or (s.cache q) := rfl
 
 def cellMemo (s : State) (m : Message) (x : BitVec 256) : Selective.Memo :=
   fun c => s.cache (cellQuery m x c)
 
+variable (tgt) in
 /-- The bad event of a first signing: the first accepting cell of the row, read through the
 cache, is a cell that is already cached. -/
-def advance (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) : Prop :=
-  Selective.conflict tgt (cellMemo s m r.1) r.2
+def advance (s : State) (m : Message) (r : Row) : Prop :=
+  (Selective.conflict tgt) (cellMemo s m r.1) r.2
 
+variable (tgt) in
 /-- The row the signer installs: cached cells are kept, and off the bad event the first accepting
 answer is the first accepting answer of the offline row. -/
-noncomputable def effective (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) : Row :=
-  (r.1, Selective.blindRow tgt (cellMemo s m r.1) r.2)
+noncomputable def effective (s : State) (m : Message) (r : Row) : Row :=
+  (r.1, (Selective.blindRow tgt) (cellMemo s m r.1) r.2)
 
-@[simp] theorem effective_fst (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) : (effective tgt s m r).1 = r.1 := rfl
+@[simp] theorem effective_fst (s : State) (m : Message) (r : Row) : ((effective tgt) s m r).1 = r.1 := rfl
 
-theorem effective_advance (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) :
-    advance tgt s m (effective tgt s m r) ↔ advance tgt s m r :=
-  Selective.conflict_blindRow tgt _ _
+theorem effective_advance (s : State) (m : Message) (r : Row) :
+    (advance tgt) s m ((effective tgt) s m r) ↔ (advance tgt) s m r :=
+  Selective.conflict_blindRow _ _
 
-theorem effective_safe (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) (clear : ¬advance tgt s m r) :
-    (effective tgt s m r).2 =
-      Selective.overlay (cellMemo s m r.1) (Selective.transplant tgt (cellMemo s m r.1) r.2) := by
+theorem effective_safe (s : State) (m : Message) (r : Row) (clear : ¬(advance tgt) s m r) :
+    ((effective tgt) s m r).2 =
+      Selective.overlay (cellMemo s m r.1) ((Selective.transplant tgt) (cellMemo s m r.1) r.2) := by
   classical
-  have safe : ¬Selective.conflict tgt (cellMemo s m r.1) r.2 := clear
+  have safe : ¬(Selective.conflict tgt) (cellMemo s m r.1) r.2 := clear
   simp [effective, Selective.blindRow, safe]
 
-theorem effective_covered (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) (k : Counter)
-    (win : Selective.first tgt (effective tgt s m r).2 = some k) :
-    ∃ j, Selective.first tgt r.2 = some j ∧ (effective tgt s m r).2 k = r.2 j :=
-  Selective.blindRow_covered tgt _ _ _ win
+theorem effective_covered (s : State) (m : Message) (r : Row) (k : Counter)
+    (win : (Selective.first tgt) ((effective tgt) s m r).2 = some k) :
+    ∃ j, (Selective.first tgt) r.2 = some j ∧ ((effective tgt) s m r).2 k = r.2 j :=
+  Selective.blindRow_covered _ _ _ win
 
-noncomputable def signFrom (tgt : HMsgTarget) (s : State) (m : Message) (t : List Row) : ProbComp (Row × State × List Row) :=
+variable (tgt) in
+noncomputable def signFrom (s : State) (m : Message) (t : List Row) : ProbComp (Row × State × List Row) :=
   match s.signed m with
   | some r => pure (r, s, t)
   | none =>
     match t with
-    | [] => (fun u => let r := effective tgt s m u; (r, install tgt s m r, [])) <$> draw
-    | u :: ts => let r := effective tgt s m u; pure (r, install tgt s m r, ts)
+    | [] => (fun u => let r := (effective tgt) s m u; (r, (install tgt) s m r, [])) <$> draw
+    | u :: ts => let r := (effective tgt) s m u; pure (r, (install tgt) s m r, ts)
 
-def Coherent (tgt : HMsgTarget) (s : State) : Prop :=
+variable (tgt) in
+def Coherent (s : State) : Prop :=
   ∀ m r, s.signed m = some r →
-    ∀ c, Active tgt r c → s.cache (digestQuery m r c) = some (r.2 c)
+    ∀ c, (Active tgt) r c → s.cache (digestQuery m r c) = some (r.2 c)
 
-theorem initial_coherent (tgt : HMsgTarget) : Coherent tgt initial := by simp [Coherent, initial]
+theorem initial_coherent : (Coherent tgt) initial := by simp [Coherent, initial]
 
-theorem install_coherent {tgt : HMsgTarget} {s : State} (h : Coherent tgt s) (m : Message) (r : Row) :
-    Coherent tgt (install tgt s m r) := by
+theorem install_coherent {s : State} (h : (Coherent tgt) s) (m : Message) (r : Row) :
+    (Coherent tgt) ((install tgt) s m r) := by
   intro n t he c hc
   by_cases hn : n = m
   · subst n
@@ -204,12 +215,12 @@ theorem install_coherent {tgt : HMsgTarget} {s : State} (h : Coherent tgt s) (m 
       change Function.update s.signed m (some r) m = some t at he
       simpa only [Function.update_self, Option.some.injEq] using he
     subst t
-    rw [install_cache, programmedAnswer_at tgt m r c hc]
+    rw [install_cache, programmedAnswer_at m r c hc]
     rfl
   · have hs : s.signed n = some t := by
       simpa only [install, Function.update_of_ne hn] using he
-    have miss : programmedAnswer tgt m r (digestQuery n t c) = none := by
-      cases hq : programmedAnswer tgt m r (digestQuery n t c) with
+    have miss : (programmedAnswer tgt) m r (digestQuery n t c) = none := by
+      cases hq : (programmedAnswer tgt) m r (digestQuery n t c) with
       | none => rfl
       | some x =>
         have hit := programmedAnswer_address hq
@@ -230,12 +241,12 @@ theorem Extends.refl (s : State) : Extends s s :=
 theorem Extends.trans {a b c : State} (ab : Extends a b) (bc : Extends b c) : Extends a c :=
   fun q y h => bc q y (ab q y h)
 
-theorem install_extends (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) (clear : ¬advance tgt s m r) :
-    Extends s (install tgt s m (effective tgt s m r)) := by
+theorem install_extends (s : State) (m : Message) (r : Row) (clear : ¬(advance tgt) s m r) :
+    Extends s ((install tgt) s m ((effective tgt) s m r)) := by
   classical
   intro q a memo
   rw [install_cache]
-  cases eq : programmedAnswer tgt m (effective tgt s m r) q with
+  cases eq : (programmedAnswer tgt) m ((effective tgt) s m r) q with
   | none => exact memo
   | some b =>
     unfold programmedAnswer at eq
@@ -245,11 +256,11 @@ theorem install_extends (tgt : HMsgTarget) (s : State) (m : Message) (r : Row) (
       have atc := (Classical.choose_spec witness).2
       have loc : cellMemo s m r.1 c = some a := by
         change s.cache (cellQuery m r.1 c) = _
-        have resolve (j : Counter) : digestQuery m (effective tgt s m r) j = cellQuery m r.1 j := by
+        have resolve (j : Counter) : digestQuery m ((effective tgt) s m r) j = cellQuery m r.1 j := by
           unfold digestQuery; rw [effective_fst]
         have addr : cellQuery m r.1 c = q := (resolve c).symm.trans atc
         rw [addr, memo]
-      have kept : (effective tgt s m r).2 c = a := Selective.blindRow_keeps tgt _ _ clear c a loc
+      have kept : ((effective tgt) s m r).2 c = a := Selective.blindRow_keeps _ _ clear c a loc
       have same : b = a := (Option.some.inj eq).symm.trans kept
       rw [same]; rfl
     next => cases eq
@@ -283,21 +294,23 @@ def ordinary : QueryImpl World (StateT State ProbComp)
   | .inl n => fun s => (fun x => (x, s)) <$> query (spec := unifSpec) n
   | .inr q => fun s => raw q s
 
+variable (tgt) in
 /-- The signer can request a row; the public side only sees ordinary replies. -/
-noncomputable def programmed (tgt : HMsgTarget) : QueryImpl TapeSpec (StateT State ProbComp)
+noncomputable def programmed : QueryImpl TapeSpec (StateT State ProbComp)
   | .inl q => ordinary q
-  | .inr m => fun s => (fun z => (z.1, z.2.1)) <$> signFrom tgt s m []
+  | .inr m => fun s => (fun z => (z.1, z.2.1)) <$> (signFrom tgt) s m []
 
-noncomputable def digestRun (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec α) : State → List Row → ProbComp (α × State) :=
+variable (tgt) in
+noncomputable def digestRun {α : Type} (p : OracleComp TapeSpec α) : State → List Row → ProbComp (α × State) :=
   OracleComp.construct (fun a s _ => pure (a, s)) (fun q _ rec s t =>
     match q with
     | .inl q => (ordinary q).run s >>= fun z => rec z.1 z.2 t
-    | .inr m => signFrom tgt s m t >>= fun z => rec z.1 z.2.1 z.2.2) p
+    | .inr m => (signFrom tgt) s m t >>= fun z => rec z.1 z.2.1 z.2.2) p
 
 /-- Presampling a tape and discarding its unused suffix has the same law as
     drawing on each first signing request, including after tape exhaustion. -/
-theorem digest_presample (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec α) (s : State) (n : Nat) :
-    𝒮[sample n >>= fun t => digestRun tgt p s t] = 𝒮[(simulateQ (programmed tgt) p).run s] := by
+theorem digest_presample {α : Type} (p : OracleComp TapeSpec α) (s : State) (n : Nat) :
+    𝒮[sample n >>= fun t => (digestRun tgt) p s t] = 𝒮[(simulateQ (programmed tgt) p).run s] := by
   induction p using OracleComp.inductionOn generalizing s n with
   | pure a =>
     change 𝒮[sample n >>= fun _ => pure (a, s)] = 𝒮[(pure (a, s) : ProbComp _)]
@@ -308,13 +321,13 @@ theorem digest_presample (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec
     rw [run_simulateQ_query_bind]
     cases q with
     | inl q =>
-      change 𝒮[sample n >>= fun t => (ordinary q).run s >>= fun z => digestRun tgt (k z.1) z.2 t] =
+      change 𝒮[sample n >>= fun t => (ordinary q).run s >>= fun z => (digestRun tgt) (k z.1) z.2 t] =
         𝒮[(ordinary q).run s >>= fun z => (simulateQ (programmed tgt) (k z.1)).run z.2]
       rw [evalSPMF_bind_bind_swap]
       exact evalSPMF_bind_congr' _ fun z => ih z.1 z.2 n
     | inr m =>
-      change 𝒮[sample n >>= fun t => signFrom tgt s m t >>= fun z => digestRun tgt (k z.1) z.2.1 z.2.2] =
-        𝒮[((fun z => (z.1, z.2.1)) <$> signFrom tgt s m []) >>= fun z => (simulateQ (programmed tgt) (k z.1)).run z.2]
+      change 𝒮[sample n >>= fun t => (signFrom tgt) s m t >>= fun z => (digestRun tgt) (k z.1) z.2.1 z.2.2] =
+        𝒮[((fun z => (z.1, z.2.1)) <$> (signFrom tgt) s m []) >>= fun z => (simulateQ (programmed tgt) (k z.1)).run z.2]
       cases hs : s.signed m with
       | some r =>
         simpa only [signFrom, hs, pure_bind, map_pure] using ih r s n
@@ -324,27 +337,28 @@ theorem digest_presample (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec
         | zero =>
           simp only [sample, pure_bind, bind_map_left]
           exact evalSPMF_bind_congr' _ fun r => by
-            simpa only [sample, pure_bind] using ih (effective tgt s m r) (install tgt s m (effective tgt s m r)) 0
+            simpa only [sample, pure_bind] using ih ((effective tgt) s m r) ((install tgt) s m ((effective tgt) s m r)) 0
         | succ n =>
           simp only [sample, bind_assoc, pure_bind]
-          exact evalSPMF_bind_congr' _ fun r => ih (effective tgt s m r) (install tgt s m (effective tgt s m r)) n
+          exact evalSPMF_bind_congr' _ fun r => ih ((effective tgt) s m r) ((install tgt) s m ((effective tgt) s m r)) n
 
+variable (tgt) in
 /-- Track a deterministic observation alongside the digest oracle, using the
     same effects and tape consumption as the untracked interpreter. -/
-noncomputable def trackedHandler (tgt : HMsgTarget) {σ : Type}
+noncomputable def trackedHandler {σ : Type}
     (record : (q : TapeSpec.Domain) → TapeSpec.Range q → State → σ → σ) :
     QueryImpl TapeSpec (StateT (State × σ × List Row) ProbComp) :=
   fun q st =>
     let result : ProbComp (TapeSpec.Range q × State × List Row) := match q with
       | .inl w => (fun x => (x.1, x.2, st.2.2)) <$> (ordinary w).run st.1
-      | .inr m => signFrom tgt st.1 m st.2.2
+      | .inr m => (signFrom tgt) st.1 m st.2.2
     (fun x => (x.1, x.2.1, record q x.1 st.1 st.2.1, x.2.2)) <$> result
 
-theorem tracked_presample (tgt : HMsgTarget) {α σ : Type}
+theorem tracked_presample {α σ : Type}
     (record : (q : TapeSpec.Domain) → TapeSpec.Range q → State → σ → σ)
     (p : OracleComp TapeSpec α) (s : State) (ghost : σ) (n : Nat) :
     let run (t : List Row) := (fun z : α × (State × σ × List Row) => (z.1, z.2.1, z.2.2.1)) <$>
-      (simulateQ (trackedHandler tgt record) p).run (s, ghost, t)
+      (simulateQ ((trackedHandler tgt) record) p).run (s, ghost, t)
     𝒮[sample n >>= run] = 𝒮[run []] := by
   dsimp only
   induction p using OracleComp.inductionOn generalizing s ghost n with
@@ -355,10 +369,10 @@ theorem tracked_presample (tgt : HMsgTarget) {α σ : Type}
     rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
   | query_bind q k ih =>
     have exec (t : List Row) :
-        (simulateQ (trackedHandler tgt record) ((liftM (TapeSpec.query q) : OracleComp TapeSpec _) >>= k)).run
+        (simulateQ ((trackedHandler tgt) record) ((liftM (TapeSpec.query q) : OracleComp TapeSpec _) >>= k)).run
             (s, ghost, t) =
-          ((trackedHandler tgt record q).run (s, ghost, t) >>= fun z =>
-            (simulateQ (trackedHandler tgt record) (k z.1)).run z.2) := by
+          (((trackedHandler tgt) record q).run (s, ghost, t) >>= fun z =>
+            (simulateQ ((trackedHandler tgt) record) (k z.1)).run z.2) := by
       rw [run_simulateQ_query_bind]
     simp only [exec, map_bind]
     simp only [trackedHandler, StateT.run]
@@ -379,6 +393,6 @@ theorem tracked_presample (tgt : HMsgTarget) {α σ : Type}
         | succ n =>
           simp only [sample, bind_assoc, pure_bind, bind_map_left]
           exact evalSPMF_bind_congr' _ fun r =>
-            ih (effective tgt s m r) (install tgt s m (effective tgt s m r)) (record (.inr m) (effective tgt s m r) s ghost) n
+            ih ((effective tgt) s m r) ((install tgt) s m ((effective tgt) s m r)) (record (.inr m) ((effective tgt) s m r) s ghost) n
 
 end ShrincsGolfCandidate.F5_2871.SecAdvance

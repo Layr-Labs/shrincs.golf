@@ -154,28 +154,28 @@ private theorem card_bv256 : Fintype.card (BitVec 256) = 2 ^ 256 := by
 private theorem umean_def_eq {A : Type*} [Fintype A] (f : A → ℚ) :
     umean A f = (∑ a : A, f a) / (Fintype.card A : ℚ) := rfl
 
-/-- Constant-fiber reduction for ANY `H_MSG` target pair `tgt : HMsgTarget`:
-    `Pr[hmsgAcceptFor tgt x = true ∧ P (decodeHMsg x) | $ᵗ BitVec 256] =
+/-- Constant-fiber reduction: for any predicate `P : HMsgDecoded → Prop`,
+    `Pr[hmsgAccept x = true ∧ P (decodeHMsg x) | $ᵗ BitVec 256] =
       (HMSG_ACCEPT_COUNT / 2^256) * umean HMsgDecoded (if P d then 1 else 0)`. -/
-theorem prob_hmsgAcceptFor_pred (tgt : HMsgTarget) (P : HMsgDecoded → Prop) :
-    Pr[fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ P (decodeHMsg x) | ($ᵗ BitVec 256)] =
+theorem prob_hmsgAccept_pred (P : HMsgDecoded → Prop) :
+    Pr[fun x : BitVec 256 => hmsgAccept x = true ∧ P (decodeHMsg x) | ($ᵗ BitVec 256)] =
       ENNReal.ofReal ((((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) *
         umean HMsgDecoded (fun d => if P d then (1 : ℚ) else 0) : ℚ) : ℝ) := by
   rw [probEvent_uniformSample, card_bv256]
   have hcard :
-      (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ P (decodeHMsg x))).card =
+      (Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ P (decodeHMsg x))).card =
       HMSG_FIBER_SIZE * (Finset.univ.filter P).card := by
     have hunion :
-        Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ P (decodeHMsg x)) =
+        Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ P (decodeHMsg x)) =
         (Finset.univ.filter P).biUnion (fun d =>
-          Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d)) := by
+          Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ decodeHMsg x = d)) := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion]
       constructor
       · intro ⟨ha, hP⟩; exact ⟨decodeHMsg x, hP, ha, rfl⟩
       · rintro ⟨d, hP, ha, rfl⟩; exact ⟨ha, hP⟩
     have hdisj : Set.PairwiseDisjoint (Finset.univ.filter P : Set HMsgDecoded)
-        (fun d => Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d)) := by
+        (fun d => Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ decodeHMsg x = d)) := by
       intro d1 _ d2 _ hne
       dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
@@ -183,10 +183,10 @@ theorem prob_hmsgAcceptFor_pred (tgt : HMsgTarget) (P : HMsgDecoded → Prop) :
       exact hne ((Finset.mem_filter.mp hx1).2.2.symm.trans (Finset.mem_filter.mp hx2).2.2)
     rw [hunion, Finset.card_biUnion hdisj]
     have hterm : ∀ d ∈ Finset.univ.filter P,
-        (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d)).card =
+        (Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ decodeHMsg x = d)).card =
         HMSG_FIBER_SIZE := by
       intro d _
-      exact card_hmsgAcceptFor_fiber tgt d
+      exact card_hmsgAccept_fiber d
     rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, mul_comm]
   rw [hcard]
   have hq :
@@ -332,12 +332,12 @@ theorem umean_life_covered_eq :
 
 /-- Exact `rLo` equality in `ENNReal`. -/
 private theorem ofReal_rLo_rat :
-    ENNReal.ofReal ((((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) : ℚ) : ℝ) = Rates.rLo := by
+    ENNReal.ofReal ((((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ) : ℚ) : ℝ) = Rates.rLo := by
   unfold Rates.rLo Rates.baseUnit
-  change ENNReal.ofReal ((((Rates.rLoWeight : Nat) : ℚ) / (2 ^ 256 : ℚ) : ℚ) : ℝ) = _
-  rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat,
+  rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_ofNat,
     ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2), ENNReal.ofReal_ofNat, div_eq_mul_inv]
+    ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num : (0 : ℝ) ≤ 2),
+    ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat, div_eq_mul_inv]
 
 noncomputable instance : Inhabited HMsgDecoded :=
   ⟨mkDecFromPay ⟨0, by decide⟩
@@ -355,22 +355,22 @@ noncomputable instance : SampleableType HMsgDecoded :=
   SampleableType.ofFintype HMsgDecoded
 
 /-- **Main `F5_2871` Pure-Additive Occupancy Certificate (`≤ Rates.rLo` for all `n ≤ 2^40`).** -/
-theorem f5_coverageBoundFor (tgt : HMsgTarget) (n : Nat) (hn : n ≤ LIFETIME) :
+theorem f5_coverageBound (n : Nat) (hn : n ≤ LIFETIME) :
     Pr[fun p : List HMsgDecoded × BitVec 256 =>
-        hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
       do
         let hist ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
         let x ← $ᵗ BitVec 256
         pure (hist, x)] ≤ Rates.rLo := by
   have hstep1 :
       Pr[fun p : List HMsgDecoded × BitVec 256 =>
-          hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+          hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
         do
           let hist ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
           let x ← $ᵗ BitVec 256
           pure (hist, x)] ≤
       Pr[fun p : List HMsgDecoded × BitVec 256 =>
-          hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+          hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
         do
           let hist ← List.ofFn <$> ($ᵗ (Fin life → HMsgDecoded))
           let x ← $ᵗ BitVec 256
@@ -417,9 +417,9 @@ theorem f5_coverageBoundFor (tgt : HMsgTarget) (n : Nat) (hn : n ≤ LIFETIME) :
       rw [evalSPMF_bind, ← hlaw, ← evalSPMF_bind, bind_map_left]
     rw [hbind, hbindL]
     have hpeq :
-        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
           ($ᵗ (Fin n → HMsgDecoded)) >>= fun f => (fun x => (List.ofFn f, x)) <$> ($ᵗ BitVec 256)] =
-        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
           ($ᵗ (Fin life → HMsgDecoded)) >>= fun f =>
             (fun x => (List.ofFn (fun i : Fin n => f ⟨i.val, Nat.lt_of_lt_of_le i.isLt hlife⟩), x)) <$> ($ᵗ BitVec 256)] := by
       simp only [probEvent_def, hlaw_bind]
@@ -439,16 +439,16 @@ theorem f5_coverageBoundFor (tgt : HMsgTarget) (n : Nat) (hn : n ≤ LIFETIME) :
     simp only [map_eq_bind_pure_comp, bind_assoc, Function.comp_def, pure_bind]
   rw [hbindL, probEvent_bind_eq_expectedValue]
   have hper (f : Fin life → HMsgDecoded) :
-      Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+      Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
           (fun x => (List.ofFn f, x)) <$> ($ᵗ BitVec 256)] =
       ENNReal.ofReal ((((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) *
         umean HMsgDecoded (fun d => if bgsCoveredList (List.ofFn f) d then (1 : ℚ) else 0) : ℚ) : ℝ) := by
     rw [probEvent_map]
     dsimp only [Function.comp_def]
-    exact prob_hmsgAcceptFor_pred tgt (fun d => bgsCoveredList (List.ofFn f) d)
+    exact prob_hmsgAccept_pred (fun d => bgsCoveredList (List.ofFn f) d)
   have havg :
       expectedValue ($ᵗ (Fin life → HMsgDecoded)) (fun f =>
-        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
             (fun x => (List.ofFn f, x)) <$> ($ᵗ BitVec 256)]) =
       ENNReal.ofReal ((((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) *
         umean (Fin life → HMsgDecoded) (fun f =>
@@ -456,7 +456,7 @@ theorem f5_coverageBoundFor (tgt : HMsgTarget) (n : Nat) (hn : n ≤ LIFETIME) :
     rw [expectedValue, tsum_fintype]
     have hterm : ∀ f : Fin life → HMsgDecoded,
         Pr[= f | ($ᵗ (Fin life → HMsgDecoded))] *
-          Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+          Pr[fun p : List HMsgDecoded × BitVec 256 => hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
             (fun x => (List.ofFn f, x)) <$> ($ᵗ BitVec 256)] =
         (Fintype.card (Fin life → HMsgDecoded) : ENNReal)⁻¹ *
           ENNReal.ofReal ((((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) *
@@ -491,22 +491,12 @@ theorem f5_coverageBoundFor (tgt : HMsgTarget) (n : Nat) (hn : n ≤ LIFETIME) :
   apply ENNReal.ofReal_le_ofReal
   have hgate :
       ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * umean Position f5PhysicalCoverage ≤
-      ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := by
+      ((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ) := by
     rw [← umean_mul_left]
     calc umean Position (fun pos => ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * f5PhysicalCoverage pos)
-        ≤ umean Position (fun _ => ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ)) :=
+        ≤ umean Position (fun _ => ((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ)) :=
           umean_mono f5_coverage_gate_le
-      _ = ((OccDP.rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := umean_const Position _
+      _ = ((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ) := umean_const Position _
   exact_mod_cast hgate
 
-theorem f5_coverageBound (n : Nat) (hn : n ≤ LIFETIME) :
-    Pr[fun p : List HMsgDecoded × BitVec 256 =>
-        hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
-      do
-        let hist ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
-        let x ← $ᵗ BitVec 256
-        pure (hist, x)] ≤ Rates.rLo := by
-  simpa only [← hmsgAcceptFor_zero] using f5_coverageBoundFor (fun _ => ⟨0, by decide⟩) n hn
-
 end ShrincsGolfCandidate.F5_2871.BgsCover
-

@@ -13,8 +13,8 @@ verifies simultaneously under a single random oracle `H` with probability at lea
 (exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
 - 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
-- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 24, 23, 21]`, `failExponent = [267, 308, 268, 137]`,
-  margins `[230, 281, 251, 129]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 23, 23, 22]`, `failExponent = [249, 249, 183, 173]`,
+  margins `[212, 222, 166, 165]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
 - Exact Fermat-5 `merkleWords` lower bound (`layerCount l * (8 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
@@ -534,11 +534,11 @@ def trialCount : Option (Fin 4) → Nat
   | some l => htGm l + 1
 
 def Target : Option (Fin 4) → Type
-  | none => HMsgTarget
+  | none => Nat → Nat
   | some l => Fin (2 ^ htP l)
 
 def accepts : (k : Option (Fin 4)) → Target k → BitVec 256 → Bool
-  | none, tgt => hmsgAcceptFor tgt
+  | none, tgt => hmsgAcceptT tgt
   | some l, t => fun a => wotsAcceptAns l a t.val
 
 def grindDomain : Option (Fin 4) → Query → Prop
@@ -558,7 +558,7 @@ structure Search (k : Option (Fin 4)) where
   injective : Function.Injective (fun i : Fin (trialCount k) => query i.val)
   domain : ∀ i, grindDomain k (query i)
 
-def ftsSearch (tgt : HMsgTarget) (s : Salt) (msg : Message) : Search none where
+def ftsSearch (tgt : Nat → Nat) (s : Salt) (msg : Message) : Search none where
   target := tgt
   query i := reqHMsgFolded (foldSalt s i) msg
   bounded _ := by change 0 < 6; decide
@@ -574,7 +574,7 @@ def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : F
   domain i := wotsDomain_req l lf i ta cur
 
 def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
-  ftsSearch (hmsgTargetF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
+  ftsSearch (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
 def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
@@ -613,20 +613,15 @@ theorem Search.pred_merge_nonGrind {k : Option (Fin 4)} (s : Search k) (f g : Fi
   intro q hq
   simp [answer_merge, grindDomain_not_nonGrind hq]
 
-theorem hmsgTargetF_congr {h g : Hash} (agree : Agrees h g) (sk : Node) :
-    hmsgTargetF h sk = hmsgTargetF g sk := by
-  funext b
-  apply Fin.ext
-  unfold hmsgTargetF
-  dsimp only
-  split_ifs
-  · rw [xmssNodeM_congr agree]
-  · rw [xmssNodeM_congr agree]
-
 theorem ftsFor_merge (f g : FinHash) (sk : SecretKey) (msg : Message) :
     ftsFor (extend ∅ (merge nonGrind f g)) sk msg = ftsFor (extend ∅ f) sk msg := by
   unfold ftsFor
-  rw [hmsgTargetF_congr (agrees_merge _ _) (skSeedOf sk), salt_congr (agrees_merge _ _) sk msg]
+  rw [salt_congr (agrees_merge _ _) sk msg]
+  have htgt : gcTgtF (extend ∅ (merge nonGrind f g)) (skSeedOf sk) = gcTgtF (extend ∅ f) (skSeedOf sk) := by
+    funext pos
+    unfold gcTgtF
+    rw [xmssNodeM_congr (agrees_merge _ _)]
+  rw [htgt]
 
 theorem wotsFor_merge (f g : FinHash) (sk : SecretKey) (l : Fin 4)
     (t : Fin (layerPositions l)) :
@@ -662,17 +657,17 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
-  | none => 8179
-  | some l => ![21611, 23376, 23318, 28088] l
+  | none => 14296
+  | some l => ![20650, 20650, 24253, 28706] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
-  | none => 790
-  | some l => ![167, 157, 147, 139] l
+  | none => 501
+  | some l => ![249, 249, 183, 173] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
-  | some l => layerCount l * (32 * QUINT_PAIR_NZ)
+  | some l => layerCount l * (8 * QUINT_PAIR_NZ)
 
 noncomputable def badRate (k : Option (Fin 4)) : ℝ := ((10 ^ 9 - minAccept k : Nat) : ℝ) / 10 ^ 9
 
@@ -684,7 +679,7 @@ theorem card_accepts_ge (k : Option (Fin 4)) (t : Target k) :
   cases k with
   | none =>
     simp only [acceptCountLow, accepts]
-    exact le_of_eq (card_hmsgAcceptFor t).symm
+    exact le_of_eq ((card_hmsgAcceptT_eq t).trans card_hmsgAccept).symm
   | some l =>
     simp only [acceptCountLow, accepts]
     exact card_wotsAcceptAns_ge l t.val t.isLt
@@ -828,43 +823,34 @@ private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
   rw [he]
   have hfts : Pr[fts | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
     fixed_search_union (ftsFor (extend ∅ f) sk) 256 131 (card_bits 256).le (by decide)
-  have hw0 : Pr[wots ⟨0, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (130 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨0, by decide⟩) 37 130
+  have hw0 : Pr[wots ⟨0, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨0, by decide⟩) 37 131
       (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw1 : Pr[wots ⟨1, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (130 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨1, by decide⟩) 27 130
+  have hw1 : Pr[wots ⟨1, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨1, by decide⟩) 27 131
       (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw2 : Pr[wots ⟨2, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (130 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨2, by decide⟩) 17 130
+  have hw2 : Pr[wots ⟨2, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨2, by decide⟩) 17 131
       (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw3 : Pr[wots ⟨3, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨3, by decide⟩) 8 131
+  have hw3 : Pr[wots ⟨3, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (129 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨3, by decide⟩) 8 129
       (by rw [Fintype.card_fin]; decide) (by decide)
-  have h131_pair : 1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat) ≤
-      1 / (2 : ENNReal) ^ (130 : Nat) := by
-    rw [← two_mul]
-    simpa only [pow_one] using dyadic_union 1 131 130 (by decide)
-  calc
-    Pr[fun g => (fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g) ∨
-        wots ⟨3, by decide⟩ g | drawTable]
-        ≤ (Pr[fts | drawTable] + (Pr[wots ⟨0, by decide⟩ | drawTable] +
-            (Pr[wots ⟨1, by decide⟩ | drawTable] + Pr[wots ⟨2, by decide⟩ | drawTable]))) +
-          Pr[wots ⟨3, by decide⟩ | drawTable] := by
-          refine (probEvent_or_le drawTable _ _).trans (add_le_add ?_ le_rfl)
+  have hfirst4 :
+      Pr[fun g => fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g | drawTable] ≤
+        1 / (2 : ENNReal) ^ (129 : Nat) := by
+    calc _ ≤ Pr[fts | drawTable] + (Pr[wots ⟨0, by decide⟩ | drawTable] +
+              (Pr[wots ⟨1, by decide⟩ | drawTable] + Pr[wots ⟨2, by decide⟩ | drawTable])) := by
           refine (probEvent_or_le drawTable fts _).trans (add_le_add le_rfl ?_)
           refine (probEvent_or_le drawTable (wots ⟨0, by decide⟩) _).trans (add_le_add le_rfl ?_)
           exact probEvent_or_le drawTable (wots ⟨1, by decide⟩) (wots ⟨2, by decide⟩)
-    _ ≤ (1 / (2 : ENNReal) ^ (131 : Nat) + (1 / (2 : ENNReal) ^ (130 : Nat) +
-          (1 / (2 : ENNReal) ^ (130 : Nat) + 1 / (2 : ENNReal) ^ (130 : Nat)))) +
-        1 / (2 : ENNReal) ^ (131 : Nat) :=
-        add_le_add (add_le_add hfts (add_le_add hw0 (add_le_add hw1 hw2))) hw3
-    _ = (1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat)) +
-        (1 / (2 : ENNReal) ^ (130 : Nat) + 1 / (2 : ENNReal) ^ (130 : Nat) + 1 / (2 : ENNReal) ^ (130 : Nat)) := by ring
-    _ ≤ 1 / (2 : ENNReal) ^ (130 : Nat) +
-        (1 / (2 : ENNReal) ^ (130 : Nat) + 1 / (2 : ENNReal) ^ (130 : Nat) + 1 / (2 : ENNReal) ^ (130 : Nat)) :=
-        add_le_add h131_pair le_rfl
-    _ = (2 : ENNReal) ^ (2 : Nat) * (1 / (2 : ENNReal) ^ (130 : Nat)) := by ring
-    _ ≤ 1 / (2 : ENNReal) ^ (128 : Nat) := dyadic_union 2 130 128 (by decide)
+      _ ≤ 1 / (2 : ENNReal) ^ (131 : Nat) + (1 / (2 : ENNReal) ^ (131 : Nat) +
+            (1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat))) :=
+          add_le_add hfts (add_le_add hw0 (add_le_add hw1 hw2))
+      _ = (2 : ENNReal) ^ (2 : Nat) * (1 / (2 : ENNReal) ^ (131 : Nat)) := by ring
+      _ ≤ 1 / (2 : ENNReal) ^ (129 : Nat) := dyadic_union 2 131 129 (by decide)
+  refine (probEvent_or_le drawTable _ _).trans ((add_le_add hfirst4 hw3).trans ?_)
+  rw [← two_mul]
+  simpa only [pow_one] using dyadic_union 1 129 128 (by decide)
 
 theorem any_signing_failure (sk : SecretKey) :
     Pr[fun f => signingFailure (extend ∅ f) sk | drawTable] ≤ FAILURE := by
@@ -894,10 +880,9 @@ private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Position) (
 
 theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     (ok : ¬signingFailure h sk) : ∃ s, signStructF h sk msg = some s := by
-  let tgt := hmsgTargetF h (skSeedOf sk)
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  have hfts : findFtsCtrF h tgt baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
-  cases hc : findFtsCtrF h tgt baseSalt msg with
+  have hfts : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
+  cases hc : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg with
   | none => exact (hfts hc).elim
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
@@ -938,7 +923,7 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
         some (s3, xmssRoot256F h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩))) hcr3) h3
     unfold signStructF
     dsimp only [Bind.bind, Option.bind, Pure.pure]
-    rw [show findFtsCtrF h (hmsgTargetF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
+    rw [show findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
     dsimp only
     rw [show signHtLayerF h (skSeedOf sk) t.val ⟨0, by decide⟩ (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 t.val)) =
       some (s0, xmssRoot256F h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) from h0']

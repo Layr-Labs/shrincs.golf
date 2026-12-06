@@ -11,10 +11,10 @@ hold the first `L - 1` base-`w` digits and a power-of-2 carried payload `t < 2^P
 - `t = q0 + R · q1 < 2^P`,
 - `d_{L-1} = S - Σ_{c < L-1} d_c ∈ [0, w)`.
 
-Layer carry parameters (`P = [13, 14, 13, 11]`, 51 carried bits total):
-- `L0`: `lLo = 11, lHiC = 11, R = 128,  Q1 = 64,   P = 13`
-- `L1`: `lLo = 10, lHiC = 11, R = 1024, Q1 = 16,   P = 14`
-- `L2`: `lLo = 11, lHiC = 9,  R = 2,    Q1 = 4096, P = 13`
+Layer carry parameters (`P = [13, 13, 12, 11]`, 49 carried bits total):
+- `L0`: `lLo = 11, lHiC = 10, R = 16,   Q1 = 512,  P = 13`
+- `L1`: `lLo = 11, lHiC = 10, R = 16,   Q1 = 512,  P = 13`
+- `L2`: `lLo = 10, lHiC = 10, R = 64,   Q1 = 64,   P = 12`
 - `L3`: `lLo = 9,  lHiC = 10, R = 512,  Q1 = 4,    P = 11`
 
 For EVERY target `t < 2^P`, the accepted `(lo, hi)` set has exact cardinality `layerCount l`,
@@ -30,28 +30,28 @@ set_option linter.constructorNameAsVariable false
 
 /-- Quotient radix of the first digest word: `t = q0 + R * q1` with `q0 < R`. -/
 def htR : Fin 4 → Nat
-  | ⟨0, _⟩ => 128
-  | ⟨1, _⟩ => 19
-  | ⟨2, _⟩ => 127
-  | _ => 11
+  | ⟨0, _⟩ => 16
+  | ⟨1, _⟩ => 16
+  | ⟨2, _⟩ => 64
+  | _ => 512
 
-/-- High-word quotient bound (`R * Q1 ≥ 2^P`). -/
+/-- High-word quotient bound `Q1 = 2^P / R`. -/
 def htQ1 : Fin 4 → Nat
-  | ⟨0, _⟩ => 64
-  | ⟨1, _⟩ => 432
-  | ⟨2, _⟩ => 65
-  | _ => 373
+  | ⟨0, _⟩ => 512
+  | ⟨1, _⟩ => 512
+  | ⟨2, _⟩ => 64
+  | _ => 4
 
-/-- Payload bits carried into `auth[l][0].lo`: `[13, 13, 13, 12]` (51 bits total). -/
+/-- Payload bits carried into `auth[l][0].lo`: `[13, 13, 12, 11]` (49 bits total). -/
 def htP : Fin 4 → Nat
   | ⟨0, _⟩ => 13
   | ⟨1, _⟩ => 13
-  | ⟨2, _⟩ => 13
-  | _ => 12
+  | ⟨2, _⟩ => 12
+  | _ => 11
 
 theorem htR_pos (l : Fin 4) : 0 < htR l := by fin_cases l <;> decide
 theorem htQ1_pos (l : Fin 4) : 0 < htQ1 l := by fin_cases l <;> decide
-theorem htR_mul_Q1_ge (l : Fin 4) : 2 ^ htP l ≤ htR l * htQ1 l := by fin_cases l <;> decide
+theorem htR_mul_Q1 (l : Fin 4) : htR l * htQ1 l = 2 ^ htP l := by fin_cases l <;> decide
 
 /-- Explicit digits stored in the second word (`L - lLo - 1`). -/
 def htLHiC (l : Fin 4) : Nat := htLHi l - 1
@@ -66,7 +66,7 @@ theorem htL_eq (l : Fin 4) : htL l = htLLo l + htLHiC l + 1 := by
 theorem limLo_payload (l : Fin 4) : htLimLo l * htR l ≤ 2 ^ 64 := by
   fin_cases l <;> decide
 
-theorem limHiC_payload5 (l : Fin 4) : htLimHiC l * htQ1 l ≤ 19 * 2 ^ 59 := by
+theorem limHiC_payload5 (l : Fin 4) : htLimHiC l * htQ1 l ≤ 5 * 2 ^ 61 := by
   fin_cases l <;> decide
 
 theorem limHiC_payload (l : Fin 4) : htLimHiC l * htQ1 l ≤ 2 ^ 64 :=
@@ -93,11 +93,10 @@ def extractDigitC (l : Fin 4) (lo hi : BitVec 64) (c : Fin (htL l)) : Nat :=
 def payloadC (l : Fin 4) (lo hi : BitVec 64) : Nat :=
   lo.toNat / htLimLo l + htR l * (hi.toNat / htLimHiC l)
 
-/-- Structural validity matching `w11_2867_ref.c` (`q0 < R ∧ q1 < Q1 ∧ payload < 2^P ∧ 0 ≤ d_last < w`). -/
+/-- Structural validity matching `f5_2871_ref.c` (`q0 < R ∧ q1 < Q1 ∧ 0 ≤ d_last < w`). -/
 def wotsValidC (l : Fin 4) (lo hi : BitVec 64) : Bool :=
   decide (lo.toNat / htLimLo l < htR l) &&
   decide (hi.toNat / htLimHiC l < htQ1 l) &&
-  decide (payloadC l lo hi < 2 ^ htP l) &&
   decide (carryPrefix l lo hi ≤ htTargetSum l) &&
   decide (htTargetSum l - carryPrefix l lo hi < htW l)
 
@@ -226,15 +225,21 @@ theorem carryTarget_carrySplice (l : Fin 4) (n : NodeM) (t : Nat)
 theorem validC_payload_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
     payloadC l lo hi < 2 ^ htP l := by
   simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-  exact valid.1.1.2
+  obtain ⟨⟨⟨hq0, hq1⟩, _⟩, _⟩ := valid
+  unfold payloadC
+  rw [← htR_mul_Q1 l]
+  have h1 : hi.toNat / htLimHiC l + 1 ≤ htQ1 l := hq1
+  have h2 : htR l * (hi.toNat / htLimHiC l + 1) ≤ htR l * htQ1 l := Nat.mul_le_mul_left _ h1
+  rw [Nat.mul_add, mul_one] at h2
+  omega
 
 theorem validC_hi_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
-    hi.toNat < 19 * 2 ^ 59 := by
+    hi.toNat < 5 * 2 ^ 61 := by
   simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-  obtain ⟨⟨⟨⟨_, hq1⟩, _⟩, _⟩, _⟩ := valid
+  obtain ⟨⟨⟨_, hq1⟩, _⟩, _⟩ := valid
   calc hi.toNat < htLimHiC l * (hi.toNat / htLimHiC l + 1) := Nat.lt_mul_div_succ _ (htLimHiC_pos l)
     _ ≤ htLimHiC l * htQ1 l := Nat.mul_le_mul_left _ hq1
-    _ ≤ 19 * 2 ^ 59 := limHiC_payload5 l
+    _ ≤ 5 * 2 ^ 61 := limHiC_payload5 l
 
 theorem carryDigit_lt (l : Fin 4) (lo hi : BitVec 64) (c : Nat) : carryDigit l lo hi c < htW l := by
   unfold carryDigit baseWDigit
@@ -275,8 +280,8 @@ theorem acceptC_inj (l : Fin 4) (t : Nat) {p q : BitVec 64 × BitVec 64}
   have hw := htW_pos l
   have hLe := htL_eq l
   simp only [wotsAcceptC, wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at hp hq
-  obtain ⟨⟨⟨⟨⟨hp0, hp1⟩, -⟩, -⟩, -⟩, hpt⟩ := hp
-  obtain ⟨⟨⟨⟨⟨hq0, hq1⟩, -⟩, -⟩, -⟩, hqt⟩ := hq
+  obtain ⟨⟨⟨⟨hp0, hp1⟩, -⟩, -⟩, hpt⟩ := hp
+  obtain ⟨⟨⟨⟨hq0, hq1⟩, -⟩, -⟩, hqt⟩ := hq
   unfold payloadC at hpt hqt
   have hqlo : p.1.toNat / htLimLo l = q.1.toNat / htLimLo l := by
     have e1 : p.1.toNat / htLimLo l = t % htR l := by
@@ -345,8 +350,8 @@ theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l
     have hb : b < htLimHiC l := ofBaseW_lt (htW l) hw (htLHiC l) _ (fun i => (f _).isLt)
     have ht0 : t % htR l < htR l := Nat.mod_lt _ hR
     have ht1 : t / htR l < htQ1 l := by
-      rw [Nat.div_lt_iff_lt_mul hR, mul_comm]
-      exact lt_of_lt_of_le ht (htR_mul_Q1_ge l)
+      rw [Nat.div_lt_iff_lt_mul hR, mul_comm, htR_mul_Q1 l]
+      exact ht
     let loN := a + htLimLo l * (t % htR l)
     let hiN := b + htLimHiC l * (t / htR l)
     have hlo64 : loN < 2 ^ 64 := by
@@ -410,7 +415,7 @@ theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l
         Bool.and_eq_true, decide_eq_true_eq]
       have hpay : payloadC l p.1 p.2 = t := by
         unfold payloadC; rw [hq0, hq1]; exact Nat.mod_add_div t _
-      refine ⟨⟨⟨⟨⟨by rw [hq0]; exact ht0, by rw [hq1]; exact ht1⟩, by rw [hpay]; exact ht⟩, by omega⟩, by omega⟩, hpay⟩
+      refine ⟨⟨⟨⟨by rw [hq0]; exact ht0, by rw [hq1]; exact ht1⟩, by omega⟩, by omega⟩, hpay⟩
     · funext c
       apply Fin.ext
       simp only [extractDigitC]
@@ -423,8 +428,8 @@ theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l
 /-! ### Exact 256-Bit Fiber Bounds Over `merkleWords : BitVec 256 → Node` -/
 
 private def splitMerkle256 :
-    BitVec 256 ≃ ((BitVec 64 × BitVec 59) × BitVec 5) × (BitVec 64 × BitVec 64) where
-  toFun y := (((y.extractLsb' 0 64, y.extractLsb' 64 59), y.extractLsb' 123 5),
+    BitVec 256 ≃ ((BitVec 64 × BitVec 61) × BitVec 3) × (BitVec 64 × BitVec 64) where
+  toFun y := (((y.extractLsb' 0 64, y.extractLsb' 64 61), y.extractLsb' 125 3),
     (y.extractLsb' 128 64, y.extractLsb' 192 64))
   invFun p := (p.2.2 ++ p.2.1) ++ ((p.1.2 ++ p.1.1.2) ++ p.1.1.1)
   left_inv y := by
@@ -435,13 +440,13 @@ private def splitMerkle256 :
       by_cases h2 : i < 64
       · rw [if_pos h2, BitVec.getLsbD_extractLsb']; simp [h2]
       · rw [if_neg h2, BitVec.getLsbD_append]
-        by_cases h3 : i - 64 < 59
+        by_cases h3 : i - 64 < 61
         · rw [if_pos h3, BitVec.getLsbD_extractLsb']
           have h4 : 64 + (i - 64) = i := by omega
           simp [h3, h4]
         · rw [if_neg h3, BitVec.getLsbD_extractLsb']
-          have h4 : i - 64 - 59 < 5 := by omega
-          have h5 : 123 + (i - 64 - 59) = i := by omega
+          have h4 : i - 64 - 61 < 3 := by omega
+          have h5 : 125 + (i - 64 - 61) = i := by omega
           simp [h4, h5]
     · rw [if_neg h1, BitVec.getLsbD_append]
       by_cases h2 : i - 128 < 64
@@ -465,10 +470,10 @@ private def splitMerkle256 :
         BitVec.getLsbD_append, if_pos hi]
     · apply BitVec.eq_of_getLsbD_eq; intro i hi
       simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
-      rw [BitVec.getLsbD_append, if_pos (by omega : 123 + i < 128),
-        BitVec.getLsbD_append, if_neg (by omega : ¬ (123 + i < 64)),
-        BitVec.getLsbD_append, if_neg (by omega : ¬ (123 + i - 64 < 59))]
-      have : 123 + i - 64 - 59 = i := by omega
+      rw [BitVec.getLsbD_append, if_pos (by omega : 125 + i < 128),
+        BitVec.getLsbD_append, if_neg (by omega : ¬ (125 + i < 64)),
+        BitVec.getLsbD_append, if_neg (by omega : ¬ (125 + i - 64 < 61))]
+      have : 125 + i - 64 - 61 = i := by omega
       rw [this]
     · apply BitVec.eq_of_getLsbD_eq; intro i hi
       simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
@@ -484,12 +489,12 @@ private def splitMerkle256 :
 /-- Exact fiber size of `loNodeM : BitVec 256 → NodeM` at `target`. -/
 theorem card_loNodeM_eq (target : NodeM) :
     (Finset.univ.filter (fun x : BitVec 256 => loNodeM x = target)).card =
-      32 * (if target.2.2.val < 17 then QUINT_PAIR_0 else QUINT_PAIR_NZ) := by
+      8 * (if target.2.2.val = 0 then QUINT_PAIR_0 else QUINT_PAIR_NZ) := by
   have hbij :
       (Finset.univ.filter (fun y : BitVec 256 => loNodeM y = target)).card =
-      ((Finset.univ.filter (fun p : (BitVec 64 × BitVec 59) × BitVec 5 => p.1 = (target.1, target.2.1))) ×ˢ
+      ((Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))) ×ˢ
        (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
-         q.1.toNat % 19 = target.2.2.val))).card := by
+         (q.1.toNat % 5 + q.2.toNat % 5) % 5 = target.2.2.val))).card := by
     refine Finset.card_bij (fun y _ => splitMerkle256 y)
       (fun y hy => by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
@@ -500,35 +505,36 @@ theorem card_loNodeM_eq (target : NodeM) :
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hz ⊢
         have hs := splitMerkle256.apply_symm_apply z
         have h1 : (splitMerkle256.symm z).extractLsb' 0 64 = z.1.1.1 := congrArg (fun u => u.1.1.1) hs
-        have h2 : (splitMerkle256.symm z).extractLsb' 64 59 = z.1.1.2 := congrArg (fun u => u.1.1.2) hs
+        have h2 : (splitMerkle256.symm z).extractLsb' 64 61 = z.1.1.2 := congrArg (fun u => u.1.1.2) hs
         have h3 : (splitMerkle256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
-        simp only [loNodeM, quintOf, h1, h2, h3, Prod.ext_iff, Fin.ext_iff] at hz ⊢
+        have h4 : (splitMerkle256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
+        simp only [loNodeM, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
         exact ⟨hz.1.1, hz.1.2, hz.2⟩, splitMerkle256.apply_symm_apply z⟩)
   rw [hbij, Finset.card_product, card_bv64_pair_quint target.2.2]
-  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 59) × BitVec 5 => p.1 = (target.1, target.2.1))).card = 32 := by
-    rw [show Finset.univ.filter (fun p : (BitVec 64 × BitVec 59) × BitVec 5 => p.1 = (target.1, target.2.1)) =
-        ({(target.1, target.2.1)} : Finset (BitVec 64 × BitVec 59)) ×ˢ (Finset.univ : Finset (BitVec 5)) by
+  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))).card = 8 := by
+    rw [show Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1)) =
+        ({(target.1, target.2.1)} : Finset (BitVec 64 × BitVec 61)) ×ˢ (Finset.univ : Finset (BitVec 3)) by
       ext ⟨a, b⟩; simp [eq_comm]]
     rw [Finset.card_product, Finset.card_singleton, one_mul]
-    let e : BitVec 5 ≃ Fin (2 ^ 5) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
+    let e : BitVec 3 ≃ Fin (2 ^ 3) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
     rw [Finset.card_univ, Fintype.card_congr e, Fintype.card_fin]
     decide
   rw [hlow]
 
-/-- Unpack any Merkle-form `p : Node` with `p.2.toNat < 19 * 2^59` back to its unique `NodeM`. -/
-def unpackNodeM (p : Node) (h : p.2.toNat < 19 * 2 ^ 59) : NodeM :=
-  (p.1, p.2.extractLsb' 0 59, ⟨p.2.toNat / 2 ^ 59, by omega⟩)
+/-- Unpack any Merkle-form `p : Node` with `p.2.toNat < 5 * 2^61` back to its unique `NodeM`. -/
+def unpackNodeM (p : Node) (h : p.2.toNat < 5 * 2 ^ 61) : NodeM :=
+  (p.1, p.2.extractLsb' 0 61, ⟨p.2.toNat / 2 ^ 61, by omega⟩)
 
-theorem packNodeM_unpackNodeM (p : Node) (h : p.2.toNat < 19 * 2 ^ 59) :
+theorem packNodeM_unpackNodeM (p : Node) (h : p.2.toNat < 5 * 2 ^ 61) :
     packNodeM (unpackNodeM p h) = p := by
   unfold packNodeM unpackNodeM
   refine Prod.ext rfl ?_
   apply BitVec.eq_of_toNat_eq
-  have h1 := packNodeM_snd_toNat (p.1, p.2.extractLsb' 0 59, ⟨p.2.toNat / 2 ^ 59, by omega⟩)
+  have h1 := packNodeM_snd_toNat (p.1, p.2.extractLsb' 0 61, ⟨p.2.toNat / 2 ^ 61, by omega⟩)
   unfold packNodeM at h1
   dsimp only at h1 ⊢
   rw [h1, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, Nat.mul_comm, add_comm]
-  exact Nat.div_add_mod p.2.toNat (2 ^ 59)
+  exact Nat.div_add_mod p.2.toNat (2 ^ 61)
 
 private theorem card_wotsAcceptAns_eq_sum (l : Fin 4) (t : Nat) :
     (Finset.univ.filter (fun x : BitVec 256 => wotsAcceptAns l x t = true)).card =
@@ -556,10 +562,10 @@ private theorem card_wotsAcceptAns_eq_sum (l : Fin 4) (t : Nat) :
 
 private theorem card_merkleWords_fiber (l : Fin 4) (p : Node) (hvalid : wotsValidC l p.1 p.2 = true) :
     (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card =
-      if (unpackNodeM p (validC_hi_lt l p.1 p.2 hvalid)).2.2.val < 17 then
-        32 * QUINT_PAIR_0 else 32 * QUINT_PAIR_NZ := by
-  let hlt19 := validC_hi_lt l p.1 p.2 hvalid
-  let m : NodeM := unpackNodeM p hlt19
+      if (unpackNodeM p (validC_hi_lt l p.1 p.2 hvalid)).2.2.val = 0 then
+        8 * QUINT_PAIR_0 else 8 * QUINT_PAIR_NZ := by
+  let hlt5 := validC_hi_lt l p.1 p.2 hvalid
+  let m : NodeM := unpackNodeM p hlt5
   have heq : (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)) =
       Finset.univ.filter (fun x : BitVec 256 => loNodeM x = m) := by
     ext x
@@ -567,22 +573,22 @@ private theorem card_merkleWords_fiber (l : Fin 4) (p : Node) (hvalid : wotsVali
     refine and_congr_right fun _ => ?_
     unfold merkleWords
     constructor
-    · intro h; exact packNodeM_injective (h.trans (packNodeM_unpackNodeM p hlt19).symm)
-    · intro h; rw [h]; exact packNodeM_unpackNodeM p hlt19
+    · intro h; exact packNodeM_injective (h.trans (packNodeM_unpackNodeM p hlt5).symm)
+    · intro h; rw [h]; exact packNodeM_unpackNodeM p hlt5
   rw [heq, card_loNodeM_eq m]
   split_ifs <;> rfl
 
 set_option linter.constructorNameAsVariable false in
 /-- Lower bound on 256-bit oracle replies accepting for ANY target `t < 2^P`:
-    at least `layerCount l * (32 * QUINT_PAIR_NZ)`. -/
+    at least `layerCount l * (8 * QUINT_PAIR_NZ)` (within `2^-128` of `layerCount l / (5 * 2^125)`). -/
 theorem card_wotsAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
-    layerCount l * (32 * QUINT_PAIR_NZ) ≤
+    layerCount l * (8 * QUINT_PAIR_NZ) ≤
       (Finset.univ.filter (fun x : BitVec 256 => wotsAcceptAns l x t = true)).card := by
   let S := Finset.univ.filter (fun p : Node => wotsAcceptC l p.1 p.2 t = true)
   have hS : S.card = layerCount l := card_wotsAcceptC_eq_layerCount l t ht
   rw [card_wotsAcceptAns_eq_sum l t]
-  calc layerCount l * (32 * QUINT_PAIR_NZ)
-      = ∑ _p ∈ S, (32 * QUINT_PAIR_NZ) := by rw [Finset.sum_const, smul_eq_mul, hS]
+  calc layerCount l * (8 * QUINT_PAIR_NZ)
+      = ∑ _p ∈ S, (8 * QUINT_PAIR_NZ) := by rw [Finset.sum_const, smul_eq_mul, hS]
     _ ≤ ∑ p ∈ S, (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card := by
         refine Finset.sum_le_sum fun p hp => ?_
         dsimp only [S] at hp
@@ -590,20 +596,20 @@ theorem card_wotsAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
         have hvalid : wotsValidC l p.1 p.2 = true := (Bool.and_eq_true _ _ |>.mp hp.2).1
         rw [card_merkleWords_fiber l p hvalid]
         split_ifs
-        · exact Nat.mul_le_mul_left 32 (by unfold QUINT_PAIR_0 QUINT_PAIR_NZ; omega)
+        · exact Nat.mul_le_mul_left 8 (by unfold QUINT_PAIR_0 QUINT_PAIR_NZ; omega)
         · exact le_rfl
-
+    
 set_option linter.constructorNameAsVariable false in
 /-- Upper bound on 256-bit oracle replies accepting for ANY target `t < 2^P`:
-    at most `layerCount l * (32 * QUINT_PAIR_0)`. -/
+    at most `layerCount l * (8 * QUINT_PAIR_0)`. -/
 theorem card_wotsAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
     (Finset.univ.filter (fun x : BitVec 256 => wotsAcceptAns l x t = true)).card ≤
-      layerCount l * (32 * QUINT_PAIR_0) := by
+      layerCount l * (8 * QUINT_PAIR_0) := by
   let S := Finset.univ.filter (fun p : Node => wotsAcceptC l p.1 p.2 t = true)
   have hS : S.card = layerCount l := card_wotsAcceptC_eq_layerCount l t ht
   rw [card_wotsAcceptAns_eq_sum l t]
   calc ∑ p ∈ S, (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)).card
-      ≤ ∑ _p ∈ S, (32 * QUINT_PAIR_0) := by
+      ≤ ∑ _p ∈ S, (8 * QUINT_PAIR_0) := by
         refine Finset.sum_le_sum fun p hp => ?_
         dsimp only [S] at hp
         rw [Finset.mem_filter] at hp
@@ -611,7 +617,7 @@ theorem card_wotsAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
         rw [card_merkleWords_fiber l p hvalid]
         split_ifs
         · exact le_rfl
-        · exact Nat.mul_le_mul_left 32 (by unfold QUINT_PAIR_0 QUINT_PAIR_NZ; omega)
-    _ = layerCount l * (32 * QUINT_PAIR_0) := by rw [Finset.sum_const, smul_eq_mul, hS]
+        · exact Nat.mul_le_mul_left 8 (by unfold QUINT_PAIR_0 QUINT_PAIR_NZ; omega)
+    _ = layerCount l * (8 * QUINT_PAIR_0) := by rw [Finset.sum_const, smul_eq_mul, hS]
 
 end ShrincsGolfCandidate.F5_2871.Digits

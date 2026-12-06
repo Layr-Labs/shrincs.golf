@@ -13,18 +13,18 @@ import Mathlib.Tactic.Ring
 /-!
 # F5_2871 12-Round Guardless/1-Guard Sparse De Bruijn BGS-CC Codebook and `H_MSG` Decoder
 
-Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1390`):
+Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1919`):
 - Round `0` (`L = 4`, guardless, 64 owners):         `caps = [5, 6, 8, 10]`,   `sum = 11`, `N0 = 262`
-- Rounds `1..4, 6..10` (`L = 4`, guardless, 256 ow): `caps = [4, 5, 6, 7]`,    `sum =  9`, `NGL = 151`
+- Rounds `1..4, 6..10` (`L = 4`, guardless, 256 ow): `caps = [5, 6, 6, 4]`,    `sum =  9`, `NGL = 145`
 - Round `5` (`L = 4`, guarded firewall, 256 owners): `caps = [5, 5, 6, 7, 9]`, `sum = 11`, `NG = 1003`
 - Round `11` (`L = 3`, guarded terminal, 256 ow):    `caps = [6, 7, 9, 11]`,   `sum = 14`, `NL = 431`
 
 Exact 4-word `H_MSG` decoding (zero cross-word gluing, constant fiber size):
-- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1390`.
+- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1919`.
 - `w1`: `edges11[0..10] = w1[0..43]` (44 bits), `edge11 = w1[44..46]` (3 bits),
         `uInit = w1[47..52]` (6 bits), `w1[53..63]` free (11 bits).
-- `w2`: accept iff `w2 < 5939 * BGS_M2`, `w2 % BGS_M2` encodes `(rk0 : Fin 262, rkGL[0..5] : Fin 151)`.
-- `w3`: accept iff `w3 < 12393976 * BGS_M3`, `w3 % BGS_M3` encodes `(rkGL[6..8] : Fin 151, rkG5 : Fin 1003, rkL : Fin 431)`.
+- `w2`: accept iff `w2 < 7575 * BGS_M2`, `w2 % BGS_M2` encodes `(rk0 : Fin 262, rkGL[0..5] : Fin 145)`.
+- `w3`: accept iff `w3 < 13997082 * BGS_M3`, `w3 % BGS_M3` encodes `(rkGL[6..8] : Fin 145, rkG5 : Fin 1003, rkL : Fin 431)`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.BgsCode
@@ -40,34 +40,23 @@ abbrev BGS_POS : Nat := 2 ^ 37
 abbrev BGS_MAX_CTR : Nat := 2 ^ 25 - 1
 
 abbrev BGS_GATE_SHIFT : Nat := 37
-abbrev BGS_GATE_LIM : Nat := 1098
-abbrev HMSG_T_MSG : Nat := 122238
-abbrev HMSG_U_LIM : Nat := BGS_GATE_LIM * HMSG_T_MSG
-abbrev HMSG_Q_MSG_CAP : Nat := 18 * 2 ^ 43
-
-abbrev HMsgTarget := Fin 2 → Fin HMSG_T_MSG
-
-theorem hmsg_u_lim_le : HMSG_U_LIM ≤ 2 ^ 27 := by decide
-theorem hmsg_t_msg_pos : 0 < HMSG_T_MSG := by decide
-theorem bgs_gate_lim_pos : 0 < BGS_GATE_LIM := by decide
-theorem hmsg_q_msg_cap_ok (lo : BitVec 64) : lo.toNat / HMSG_T_MSG < HMSG_Q_MSG_CAP := by
-  have := lo.isLt; unfold HMSG_T_MSG HMSG_Q_MSG_CAP; omega
+abbrev BGS_GATE_LIM : Nat := 1919
 
 abbrev BGS_N0 : Nat := 262
-abbrev BGS_NGL : Nat := 151
+abbrev BGS_NGL : Nat := 145
 abbrev BGS_NG : Nat := 1003
 abbrev BGS_NL : Nat := 431
 
 abbrev BGS_M2 : Nat := BGS_N0 * BGS_NGL ^ 6
-abbrev BGS_K2 : Nat := 5939
+abbrev BGS_K2 : Nat := 7575
 abbrev BGS_LIM2 : Nat := BGS_K2 * BGS_M2
 
 abbrev BGS_M3 : Nat := BGS_NGL ^ 3 * BGS_NG * BGS_NL
-abbrev BGS_K3 : Nat := 12393976
+abbrev BGS_K3 : Nat := 13997082
 abbrev BGS_LIM3 : Nat := BGS_K3 * BGS_M3
 
-theorem bgs_lim2_eq : BGS_LIM2 = 18444899801960547218 := by decide
-theorem bgs_lim3_eq : BGS_LIM3 = 18446742943946542568 := by decide
+theorem bgs_lim2_eq : BGS_LIM2 = 18445564125353906250 := by decide
+theorem bgs_lim3_eq : BGS_LIM3 = 18446743829746889250 := by decide
 theorem bgs_lim2_lt : BGS_LIM2 < 2 ^ 64 := by decide
 theorem bgs_lim3_lt : BGS_LIM3 < 2 ^ 64 := by decide
 theorem bgs_m2_pos : 0 < BGS_M2 := by decide
@@ -90,7 +79,7 @@ def r0Caps : Fin 4 → Nat
   | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 6 | ⟨2, _⟩ => 8 | ⟨3, _⟩ => 10
 
 def rglCaps : Fin 4 → Nat
-  | ⟨0, _⟩ => 4 | ⟨1, _⟩ => 5 | ⟨2, _⟩ => 6 | ⟨3, _⟩ => 7
+  | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 6 | ⟨2, _⟩ => 6 | ⟨3, _⟩ => 4
 
 def rgCaps : Fin 5 → Nat
   | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 5 | ⟨2, _⟩ => 6 | ⟨3, _⟩ => 7 | ⟨4, _⟩ => 9
@@ -114,10 +103,10 @@ def suffixWays0 : Nat → Nat → Nat
   | _, _ => 0
 
 def suffixWaysGL : Nat → Nat → Nat
-  | 0, t => ([1, 4, 10, 20, 35, 55, 79, 105, 130, 151] : List Nat).getD t 0
-  | 1, t => ([1, 3,  6, 10, 15, 21, 27,  32,  35,  36] : List Nat).getD t 0
-  | 2, t => ([1, 2,  3,  4,  5,  6,  7,   7,   6,   5] : List Nat).getD t 0
-  | 3, t => ([1, 1,  1,  1,  1,  1,  1,   1,   0,   0] : List Nat).getD t 0
+  | 0, t => ([1, 4, 10, 20, 35, 55, 79, 104, 127, 145] : List Nat).getD t 0
+  | 1, t => ([1, 3,  6, 10, 15, 20, 25,  28,  29,  28] : List Nat).getD t 0
+  | 2, t => ([1, 2,  3,  4,  5,  5,  5,   4,   3,   2] : List Nat).getD t 0
+  | 3, t => ([1, 1,  1,  1,  1,  0,  0,   0,   0,   0] : List Nat).getD t 0
   | 4, t => if t = 0 then 1 else 0
   | _, _ => 0
 
@@ -139,7 +128,7 @@ def suffixWaysL : Nat → Nat → Nat
   | _, _ => 0
 
 def capList0 : Nat → Nat | 0 => 5 | 1 => 6 | 2 => 8 | 3 => 10 | _ => 0
-def capListGL : Nat → Nat | 0 => 4 | 1 => 5 | 2 => 6 | 3 => 7  | _ => 0
+def capListGL : Nat → Nat | 0 => 5 | 1 => 6 | 2 => 6 | 3 => 4  | _ => 0
 def capListG : Nat → Nat | 0 => 5 | 1 => 5 | 2 => 6 | 3 => 7  | 4 => 9 | _ => 0
 def capListL : Nat → Nat | 0 => 6 | 1 => 7 | 2 => 9 | 3 => 11 | _ => 0
 
@@ -383,7 +372,7 @@ def hmsgAccept (x : BitVec 256) : Bool :=
   hmsgAcceptWords (x.extractLsb' 0 64) (x.extractLsb' 64 64)
     (x.extractLsb' 128 64) (x.extractLsb' 192 64)
 
-/-- Unpack `r2 < BGS_M2` into `(rk0 : Fin 262, rkGL[0..5] : Fin 151)`. -/
+/-- Unpack `r2 < BGS_M2` into `(rk0 : Fin 262, rkGL[0..5] : Fin 145)`. -/
 def unpackW2 (r2 : Nat) : Fin BGS_N0 × (Fin 6 → Fin BGS_NGL) :=
   (⟨r2 % BGS_N0, Nat.mod_lt _ (by decide)⟩,
    fun i => ⟨((r2 / BGS_N0) / BGS_NGL ^ i.val) % BGS_NGL, Nat.mod_lt _ (by decide)⟩)
@@ -391,7 +380,7 @@ def unpackW2 (r2 : Nat) : Fin BGS_N0 × (Fin 6 → Fin BGS_NGL) :=
 def packW2 (r0 : Fin BGS_N0) (rGL : Fin 6 → Fin BGS_NGL) : Nat :=
   r0.val + BGS_N0 * (∑ i : Fin 6, (rGL i).val * BGS_NGL ^ i.val)
 
-/-- Unpack `r3 < BGS_M3` into `((rkGL[6..8] : Fin 151, rkG5 : Fin 1003), rkL : Fin 431)`. -/
+/-- Unpack `r3 < BGS_M3` into `((rkGL[6..8] : Fin 145, rkG5 : Fin 1003), rkL : Fin 431)`. -/
 def unpackW3 (r3 : Nat) : ((Fin 3 → Fin BGS_NGL) × Fin BGS_NG) × Fin BGS_NL :=
   ((fun i => ⟨(r3 / BGS_NGL ^ i.val) % BGS_NGL, Nat.mod_lt _ (by decide)⟩,
     ⟨(r3 / BGS_NGL ^ 3) % BGS_NG, Nat.mod_lt _ (by decide)⟩),
@@ -956,422 +945,6 @@ theorem card_hmsgAccept :
     rw [Finset.card_univ, Fintype.card_congr e, Fintype.card_fin]
   rw [hbij, Finset.card_product, Finset.card_product, Finset.card_product, hS0,
     card_bv64_lt _ (by decide), hU, card_bv64_lt _ bgs_lim2_lt, card_bv64_lt _ bgs_lim3_lt]
-  rfl
-
-/-! ### `H_MSG` Top-Tree Digest Carry (`auth[3][7]`, `T_msg = 122,238`, `gate = 1,098`) -/
-
-/-- Bit 36 of `w0` (`pos / 2^36 % 2`): selects `topR` (`0`) vs `topL` (`1`) as `auth[3][7]`. -/
-def hmsgTargetBit (w0 : BitVec 64) : Fin 2 :=
-  ⟨(w0.toNat / 2 ^ 36) % 2, Nat.mod_lt _ (by decide)⟩
-
-/-- Verifier-side `H_MSG` structural acceptance (`u < 1098 * 122238 ∧ w2 < LIM2 ∧ w3 < LIM3`). -/
-def hmsgAcceptVerifyWords (w0 _w1 w2 w3 : BitVec 64) : Bool :=
-  decide ((w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM) &&
-  decide (w2.toNat < BGS_LIM2) &&
-  decide (w3.toNat < BGS_LIM3)
-
-def hmsgAcceptVerify (x : BitVec 256) : Bool :=
-  hmsgAcceptVerifyWords (x.extractLsb' 0 64) (x.extractLsb' 64 64)
-    (x.extractLsb' 128 64) (x.extractLsb' 192 64)
-
-/-- Carried `auth[3][7].lo % 122238` payload recovered by verifier from `w0 >>> 37`. -/
-def hmsgCarryPayload (x : BitVec 256) : Nat :=
-  ((x.extractLsb' 0 64) >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM
-
-theorem hmsgCarryPayload_lt (x : BitVec 256) (h : hmsgAcceptVerify x = true) :
-    hmsgCarryPayload x < HMSG_T_MSG := by
-  simp only [hmsgAcceptVerify, hmsgAcceptVerifyWords, Bool.and_eq_true, decide_eq_true_eq] at h
-  unfold hmsgCarryPayload HMSG_U_LIM at *
-  exact Nat.div_lt_of_lt_mul h.1.1
-
-/-- Signer-side (and fixed-`pk` security) `H_MSG` acceptance for target pair `tgt : HMsgTarget`. -/
-def hmsgAcceptForWords (tgt : HMsgTarget) (w0 _w1 w2 w3 : BitVec 64) : Bool :=
-  decide ((w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM) &&
-  decide ((w0 >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM = (tgt (hmsgTargetBit w0)).val) &&
-  decide (w2.toNat < BGS_LIM2) &&
-  decide (w3.toNat < BGS_LIM3)
-
-def hmsgAcceptFor (tgt : HMsgTarget) (x : BitVec 256) : Bool :=
-  hmsgAcceptForWords tgt (x.extractLsb' 0 64) (x.extractLsb' 64 64)
-    (x.extractLsb' 128 64) (x.extractLsb' 192 64)
-
-theorem hmsgAcceptFor_zero (x : BitVec 256) :
-    hmsgAcceptFor (fun _ => ⟨0, by decide⟩) x = hmsgAccept x := by
-  unfold hmsgAcceptFor hmsgAcceptForWords hmsgAccept hmsgAcceptWords
-  have hu : ∀ u : Nat,
-      (u < HMSG_U_LIM ∧ u / BGS_GATE_LIM = 0) ↔ u < BGS_GATE_LIM := by
-    intro u; unfold HMSG_U_LIM BGS_GATE_LIM HMSG_T_MSG; omega
-  generalize (x.extractLsb' 0 64 >>> BGS_GATE_SHIFT).toNat = u
-  by_cases h : u < BGS_GATE_LIM
-  · have h1 : u < HMSG_U_LIM ∧ u / BGS_GATE_LIM = 0 := (hu u).mpr h
-    simp [h, h1.1, h1.2]
-  · have h1 : ¬ (u < HMSG_U_LIM ∧ u / BGS_GATE_LIM = 0) := fun hc => h ((hu u).mp hc)
-    by_cases h2 : u < HMSG_U_LIM
-    · have h3 : u / BGS_GATE_LIM ≠ 0 := fun hc => h1 ⟨h2, hc⟩
-      simp [h, h2, h3]
-    · simp [h, h2]
-
-theorem hmsgAcceptFor_implies_verify (tgt : HMsgTarget) (x : BitVec 256)
-    (h : hmsgAcceptFor tgt x = true) : hmsgAcceptVerify x = true := by
-  simp only [hmsgAcceptFor, hmsgAcceptForWords, hmsgAcceptVerify, hmsgAcceptVerifyWords,
-    Bool.and_eq_true, decide_eq_true_eq] at h ⊢
-  exact ⟨⟨h.1.1.1, h.1.2⟩, h.2⟩
-
-theorem hmsgAcceptFor_payload (tgt : HMsgTarget) (x : BitVec 256)
-    (h : hmsgAcceptFor tgt x = true) :
-    hmsgCarryPayload x = (tgt (hmsgTargetBit (x.extractLsb' 0 64))).val := by
-  simp only [hmsgAcceptFor, hmsgAcceptForWords, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact h.1.1.2
-
-theorem hmsgTargetBit_eq_pos (w0 : BitVec 64) :
-    (hmsgTargetBit w0).val = ((w0.toNat % BGS_POS) / 2 ^ 36) % 2 := by
-  unfold hmsgTargetBit BGS_POS
-  dsimp only
-  rw [show (2 : Nat) ^ 37 = 2 ^ 36 * 2 by decide, Nat.mod_mul_right_div_self, Nat.mod_mod]
-
-private theorem card_w0_for_fiber (tgt : HMsgTarget) (pos : Fin BGS_POS) :
-    (Finset.univ.filter (fun w0 : BitVec 64 =>
-      (w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM ∧
-      (w0 >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM = (tgt (hmsgTargetBit w0)).val ∧
-      w0.toNat % BGS_POS = pos.val)).card = BGS_GATE_LIM := by
-  have hpos_pos : 0 < BGS_POS := by positivity
-  let b : Fin 2 := ⟨(pos.val / 2 ^ 36) % 2, Nat.mod_lt _ (by decide)⟩
-  let t : Nat := (tgt b).val
-  have ht : t < HMSG_T_MSG := (tgt b).isLt
-  trans (Finset.univ : Finset (Fin BGS_GATE_LIM)).card
-  swap
-  · simp
-  refine Finset.card_bij
-    (fun w0 _ => ⟨(w0.toNat / BGS_POS) % BGS_GATE_LIM, Nat.mod_lt _ bgs_gate_lim_pos⟩)
-    (fun _ _ => Finset.mem_univ _)
-    (fun a ha b' hb heq => by
-      have ha' := (Finset.mem_filter.mp ha).2
-      have hb' := (Finset.mem_filter.mp hb).2
-      have hba : hmsgTargetBit a = b := by
-        apply Fin.ext; rw [hmsgTargetBit_eq_pos, ha'.2.2]
-      have hbb : hmsgTargetBit b' = b := by
-        apply Fin.ext; rw [hmsgTargetBit_eq_pos, hb'.2.2]
-      have hda : (a.toNat / BGS_POS) / BGS_GATE_LIM = t := by
-        have h := ha'.2.1
-        rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hba] at h; exact h
-      have hdb : (b'.toNat / BGS_POS) / BGS_GATE_LIM = t := by
-        have h := hb'.2.1
-        rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, hbb] at h; exact h
-      have hrem : (a.toNat / BGS_POS) % BGS_GATE_LIM = (b'.toNat / BGS_POS) % BGS_GATE_LIM :=
-        congrArg Fin.val heq
-      have hdiv : a.toNat / BGS_POS = b'.toNat / BGS_POS := by
-        have e1 := Nat.div_add_mod (a.toNat / BGS_POS) BGS_GATE_LIM
-        have e2 := Nat.div_add_mod (b'.toNat / BGS_POS) BGS_GATE_LIM
-        rw [← e1, ← e2, hda, hdb, hrem]
-      apply BitVec.eq_of_toNat_eq
-      have d1 := Nat.div_add_mod a.toNat BGS_POS
-      have d2 := Nat.div_add_mod b'.toNat BGS_POS
-      rw [← d1, ← d2, hdiv, ha'.2.2, hb'.2.2])
-    (fun q _ => by
-      let u := t * BGS_GATE_LIM + q.val
-      have hu : u < HMSG_U_LIM := by
-        calc t * BGS_GATE_LIM + q.val
-            < t * BGS_GATE_LIM + BGS_GATE_LIM := Nat.add_lt_add_left q.isLt _
-          _ = (t + 1) * BGS_GATE_LIM := by ring
-          _ ≤ HMSG_T_MSG * BGS_GATE_LIM := Nat.mul_le_mul_right _ ht
-          _ = HMSG_U_LIM := Nat.mul_comm _ _
-      let n := u * BGS_POS + pos.val
-      have hp : pos.val < BGS_POS := pos.isLt
-      have hn : n < 2 ^ 64 := by
-        calc u * BGS_POS + pos.val
-            < u * BGS_POS + BGS_POS := Nat.add_lt_add_left hp _
-          _ = (u + 1) * BGS_POS := by ring
-          _ ≤ HMSG_U_LIM * BGS_POS := Nat.mul_le_mul_right _ hu
-          _ ≤ 2 ^ 27 * 2 ^ 37 := Nat.mul_le_mul hmsg_u_lim_le (le_refl _)
-          _ = 2 ^ 64 := by rw [← Nat.pow_add]
-      refine ⟨BitVec.ofNat 64 n, ?_, ?_⟩
-      · have hdiv_pos : n / BGS_POS = u := by
-          dsimp only [n]
-          rw [Nat.mul_comm u, Nat.mul_add_div hpos_pos, Nat.div_eq_of_lt hp, Nat.add_zero]
-        have hmod_pos : n % BGS_POS = pos.val := by
-          dsimp only [n]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hp]
-        have hbit : hmsgTargetBit (BitVec.ofNat 64 n) = b := by
-          apply Fin.ext
-          rw [hmsgTargetBit_eq_pos, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, hmod_pos]
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_, ?_⟩
-        · rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn,
-            Nat.shiftRight_eq_div_pow]
-          change n / BGS_POS < HMSG_U_LIM; rw [hdiv_pos]; exact hu
-        · rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn,
-            Nat.shiftRight_eq_div_pow, hbit]
-          change (n / BGS_POS) / BGS_GATE_LIM = t
-          rw [hdiv_pos]
-          dsimp only [u]
-          rw [Nat.mul_comm t, Nat.mul_add_div bgs_gate_lim_pos, Nat.div_eq_of_lt q.isLt, Nat.add_zero]
-        · rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]; exact hmod_pos
-      · apply Fin.ext
-        simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn]
-        have hdiv_pos : n / BGS_POS = u := by
-          dsimp only [n]
-          rw [Nat.mul_comm u, Nat.mul_add_div hpos_pos, Nat.div_eq_of_lt hp, Nat.add_zero]
-        rw [hdiv_pos]
-        dsimp only [u]
-        rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt q.isLt])
-
-set_option linter.constructorNameAsVariable false in
-/-- Exact constant-fiber theorem with `H_MSG` `auth[3][7]` carry: for ANY target pair
-    `tgt : HMsgTarget` and ANY `d : HMsgDecoded`, the fiber size is EXACTLY `HMSG_FIBER_SIZE`! -/
-theorem card_hmsgAcceptFor_fiber (tgt : HMsgTarget) (d : HMsgDecoded) :
-    (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d)).card =
-      HMSG_FIBER_SIZE := by
-  let r2 := packW2 d.rk0 (fun i => d.rkGL ⟨i.val, by omega⟩)
-  let r3 := packW3 (fun i => d.rkGL ⟨6 + i.val, by omega⟩) d.rkG5 d.rkL
-  have hr2 : r2 < BGS_M2 := packW2_lt _ _
-  have hr3 : r3 < BGS_M3 := packW3_lt _ _ _
-  let S0 := Finset.univ.filter (fun w0 : BitVec 64 =>
-    (w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM ∧
-    (w0 >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM = (tgt (hmsgTargetBit w0)).val ∧
-    w0.toNat % BGS_POS = d.pos.val)
-  let S1 := Finset.univ.filter (fun w1 : BitVec 64 =>
-    (w1.toNat / 2 ^ 47) % BGS_U = d.uInit.val ∧
-    (∀ i : Fin 11, (w1.toNat / 2 ^ (4 * i.val)) % 16 = (d.edges11 i).val) ∧
-    (w1.toNat / 2 ^ 44) % 8 = d.edge11.val)
-  let S2 := Finset.univ.filter (fun w2 : BitVec 64 => w2.toNat < BGS_LIM2 ∧ w2.toNat % BGS_M2 = r2)
-  let S3 := Finset.univ.filter (fun w3 : BitVec 64 => w3.toNat < BGS_LIM3 ∧ w3.toNat % BGS_M3 = r3)
-  have hiff (w0 w1 w2 w3 : BitVec 64) :
-      (hmsgAcceptForWords tgt w0 w1 w2 w3 = true ∧ decodeHMsgWords w0 w1 w2 w3 = d) ↔
-      (w0 ∈ S0 ∧ w1 ∈ S1 ∧ w2 ∈ S2 ∧ w3 ∈ S3) := by
-    simp only [S0, S1, S2, S3, Finset.mem_filter, Finset.mem_univ, true_and, hmsgAcceptForWords,
-      Bool.and_eq_true, decide_eq_true_eq]
-    constructor
-    · rintro ⟨⟨⟨⟨hu, ht⟩, h2⟩, h3⟩, hdec⟩
-      have hpos : w0.toNat % BGS_POS = d.pos.val :=
-        congrArg (fun z : HMsgDecoded => z.pos.val) hdec
-      have hu' : (w1.toNat / 2 ^ 47) % BGS_U = d.uInit.val :=
-        congrArg (fun z : HMsgDecoded => z.uInit.val) hdec
-      have he11 : ∀ i : Fin 11, (w1.toNat / 2 ^ (4 * i.val)) % 16 = (d.edges11 i).val := fun i =>
-        congrArg (fun z : HMsgDecoded => (z.edges11 i).val) hdec
-      have heL : (w1.toNat / 2 ^ 44) % 8 = d.edge11.val :=
-        congrArg (fun z : HMsgDecoded => z.edge11.val) hdec
-      have hr0' : (unpackW2 (w2.toNat % BGS_M2)).1 = d.rk0 :=
-        congrArg (fun z : HMsgDecoded => z.rk0) hdec
-      have hrGL1' : (unpackW2 (w2.toNat % BGS_M2)).2 = fun i : Fin 6 => d.rkGL ⟨i.val, by omega⟩ := by
-        funext i
-        have := congrArg (fun z : HMsgDecoded => z.rkGL ⟨i.val, by omega⟩) hdec
-        simpa only [decodeHMsgWords, i.isLt, ↓reduceDIte] using this
-      have hrGL2' : (unpackW3 (w3.toNat % BGS_M3)).1.1 = fun i : Fin 3 => d.rkGL ⟨6 + i.val, by omega⟩ := by
-        funext i
-        have := congrArg (fun z : HMsgDecoded => z.rkGL ⟨6 + i.val, by omega⟩) hdec
-        have hnot : ¬ (6 + i.val < 6) := by omega
-        simp only [decodeHMsgWords, hnot, ↓reduceDIte] at this
-        simpa [Nat.add_sub_cancel_left] using this
-      have hrG5' : (unpackW3 (w3.toNat % BGS_M3)).1.2 = d.rkG5 :=
-        congrArg (fun z : HMsgDecoded => z.rkG5) hdec
-      have hrL' : (unpackW3 (w3.toNat % BGS_M3)).2 = d.rkL :=
-        congrArg (fun z : HMsgDecoded => z.rkL) hdec
-      have hw2 : w2.toNat % BGS_M2 = r2 := by
-        have hp := packW2_unpackW2 (w2.toNat % BGS_M2) (Nat.mod_lt _ bgs_m2_pos)
-        rw [← hp, hr0', hrGL1']
-      have hw3 : w3.toNat % BGS_M3 = r3 := by
-        have hp := packW3_unpackW3 (w3.toNat % BGS_M3) (Nat.mod_lt _ bgs_m3_pos)
-        rw [← hp, hrGL2', hrG5', hrL']
-      exact ⟨⟨hu, ht, hpos⟩, ⟨hu', he11, heL⟩, ⟨h2, hw2⟩, ⟨h3, hw3⟩⟩
-    · rintro ⟨⟨hu, ht, hpos⟩, ⟨hu', he11, heL⟩, ⟨h2, hw2⟩, ⟨h3, hw3⟩⟩
-      refine ⟨⟨⟨⟨hu, ht⟩, h2⟩, h3⟩, ?_⟩
-      cases d with
-      | mk pos u e11 eL rk0 rkGL rkG5 rkL =>
-        dsimp only [r2, r3] at hw2 hw3
-        simp only [decodeHMsgWords, hw2, hw3, unpackW2_packW2, unpackW3_packW3]
-        congr 1
-        · exact Fin.ext hpos
-        · exact Fin.ext hu'
-        · funext i; exact Fin.ext (he11 i)
-        · exact Fin.ext heL
-        · funext i
-          by_cases hi : i.val < 6
-          · simp [hi]
-          · simp only [hi, ↓reduceDIte]
-            congr 1; apply Fin.ext; dsimp; omega
-  have hbij :
-      (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d)).card =
-      ((S0 ×ˢ S1) ×ˢ (S2 ×ˢ S3)).card :=
-    Finset.card_bij (fun x _ => splitWords4 x)
-      (fun x hx => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
-        simp only [Finset.mem_product]
-        have h := (hiff _ _ _ _).mp hx
-        exact ⟨⟨h.1, h.2.1⟩, ⟨h.2.2.1, h.2.2.2⟩⟩)
-      (fun _ _ _ _ h => splitWords4.injective h)
-      (fun y hy => ⟨splitWords4.symm y, by
-        simp only [Finset.mem_product] at hy
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        unfold hmsgAcceptFor decodeHMsg
-        have hs := splitWords4.apply_symm_apply y
-        have h1 : (splitWords4.symm y).extractLsb' 0 64 = y.1.1 := congrArg (fun z => z.1.1) hs
-        have h2 : (splitWords4.symm y).extractLsb' 64 64 = y.1.2 := congrArg (fun z => z.1.2) hs
-        have h3 : (splitWords4.symm y).extractLsb' 128 64 = y.2.1 := congrArg (fun z => z.2.1) hs
-        have h4 : (splitWords4.symm y).extractLsb' 192 64 = y.2.2 := congrArg (fun z => z.2.2) hs
-        rw [h1, h2, h3, h4]
-        exact (hiff _ _ _ _).mpr ⟨hy.1.1, hy.1.2, hy.2.1, hy.2.2⟩, splitWords4.apply_symm_apply y⟩)
-  rw [hbij, Finset.card_product, Finset.card_product, Finset.card_product,
-    card_w0_for_fiber tgt, card_w1_fiber, card_mod_fiber BGS_M2 BGS_K2 r2 bgs_m2_pos hr2 bgs_lim2_lt,
-    card_mod_fiber BGS_M3 BGS_K3 r3 bgs_m3_pos hr3 bgs_lim3_lt]
-  unfold HMSG_FIBER_SIZE; ring
-
-private theorem card_w0_for (tgt : HMsgTarget) :
-    (Finset.univ.filter (fun w0 : BitVec 64 =>
-      (w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM ∧
-      (w0 >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM = (tgt (hmsgTargetBit w0)).val)).card =
-      BGS_GATE_LIM * BGS_POS := by
-  have hpos_pos : 0 < BGS_POS := by unfold BGS_POS; positivity
-  have hlim_lt : BGS_GATE_LIM * BGS_POS < 2 ^ 64 := by
-    calc BGS_GATE_LIM * BGS_POS
-        < 2 ^ 27 * 2 ^ 37 := Nat.mul_lt_mul_of_pos_right (by decide) hpos_pos
-      _ = 2 ^ 64 := by rw [← Nat.pow_add]
-  rw [← card_bv64_lt (BGS_GATE_LIM * BGS_POS) hlim_lt]
-  refine Finset.card_bij
-    (fun w0 _ => BitVec.ofNat 64 (((w0.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + w0.toNat % BGS_POS))
-    (fun w0 _ => by
-      have hq : (w0.toNat / BGS_POS) % BGS_GATE_LIM < BGS_GATE_LIM := Nat.mod_lt _ bgs_gate_lim_pos
-      have hr : w0.toNat % BGS_POS < BGS_POS := Nat.mod_lt _ hpos_pos
-      have hm : ((w0.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + w0.toNat % BGS_POS <
-          BGS_GATE_LIM * BGS_POS := by
-        calc ((w0.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + w0.toNat % BGS_POS
-            < ((w0.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + BGS_POS := Nat.add_lt_add_left hr _
-          _ = ((w0.toNat / BGS_POS) % BGS_GATE_LIM + 1) * BGS_POS := by ring
-          _ ≤ BGS_GATE_LIM * BGS_POS := Nat.mul_le_mul_right _ hq
-      have hm64 : ((w0.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + w0.toNat % BGS_POS < 2 ^ 64 :=
-        lt_trans hm hlim_lt
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt hm64, hm])
-    (fun a ha b' hb heq => by
-      have ha' := (Finset.mem_filter.mp ha).2
-      have hb' := (Finset.mem_filter.mp hb).2
-      have hlt_a : ((a.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + a.toNat % BGS_POS < 2 ^ 64 := by
-        have hq := Nat.mod_lt (a.toNat / BGS_POS) bgs_gate_lim_pos
-        have hr := Nat.mod_lt a.toNat hpos_pos
-        calc ((a.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + a.toNat % BGS_POS
-            < ((a.toNat / BGS_POS) % BGS_GATE_LIM + 1) * BGS_POS := by
-              rw [Nat.add_mul, Nat.one_mul]; exact Nat.add_lt_add_left hr _
-          _ ≤ BGS_GATE_LIM * BGS_POS := Nat.mul_le_mul_right _ hq
-          _ < 2 ^ 64 := hlim_lt
-      have hlt_b : ((b'.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + b'.toNat % BGS_POS < 2 ^ 64 := by
-        have hq := Nat.mod_lt (b'.toNat / BGS_POS) bgs_gate_lim_pos
-        have hr := Nat.mod_lt b'.toNat hpos_pos
-        calc ((b'.toNat / BGS_POS) % BGS_GATE_LIM) * BGS_POS + b'.toNat % BGS_POS
-            < ((b'.toNat / BGS_POS) % BGS_GATE_LIM + 1) * BGS_POS := by
-              rw [Nat.add_mul, Nat.one_mul]; exact Nat.add_lt_add_left hr _
-          _ ≤ BGS_GATE_LIM * BGS_POS := Nat.mul_le_mul_right _ hq
-          _ < 2 ^ 64 := hlim_lt
-      have hval := congrArg BitVec.toNat heq
-      simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt_a, Nat.mod_eq_of_lt hlt_b] at hval
-      have hmod : a.toNat % BGS_POS = b'.toNat % BGS_POS := by
-        have h1 := congrArg (· % BGS_POS) hval
-        rw [Nat.mul_add_mod_self_right, Nat.mul_add_mod_self_right,
-          Nat.mod_eq_of_lt (Nat.mod_lt _ hpos_pos), Nat.mod_eq_of_lt (Nat.mod_lt _ hpos_pos)] at h1
-        exact h1
-      have hrem : (a.toNat / BGS_POS) % BGS_GATE_LIM = (b'.toNat / BGS_POS) % BGS_GATE_LIM := by
-        have h1 := congrArg (· / BGS_POS) hval
-        rw [Nat.mul_comm _ BGS_POS, Nat.mul_add_div hpos_pos, Nat.div_eq_of_lt (Nat.mod_lt _ hpos_pos),
-          Nat.add_zero, Nat.mul_comm _ BGS_POS, Nat.mul_add_div hpos_pos,
-          Nat.div_eq_of_lt (Nat.mod_lt _ hpos_pos), Nat.add_zero] at h1
-        exact h1
-      have hbit : hmsgTargetBit a = hmsgTargetBit b' := by
-        apply Fin.ext; rw [hmsgTargetBit_eq_pos, hmsgTargetBit_eq_pos, hmod]
-      have hda : (a.toNat / BGS_POS) / BGS_GATE_LIM = (tgt (hmsgTargetBit a)).val := by
-        have h := ha'.2; rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow] at h; exact h
-      have hdb : (b'.toNat / BGS_POS) / BGS_GATE_LIM = (tgt (hmsgTargetBit a)).val := by
-        have h := hb'.2; rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, ← hbit] at h; exact h
-      have hdiv : a.toNat / BGS_POS = b'.toNat / BGS_POS := by
-        have e1 := Nat.div_add_mod (a.toNat / BGS_POS) BGS_GATE_LIM
-        have e2 := Nat.div_add_mod (b'.toNat / BGS_POS) BGS_GATE_LIM
-        rw [← e1, ← e2, hda, hdb, hrem]
-      apply BitVec.eq_of_toNat_eq
-      have d1 := Nat.div_add_mod a.toNat BGS_POS
-      have d2 := Nat.div_add_mod b'.toNat BGS_POS
-      rw [← d1, ← d2, hdiv, hmod])
-    (fun w hw => by
-      have hw' : w.toNat < BGS_GATE_LIM * BGS_POS := (Finset.mem_filter.mp hw).2
-      let q := w.toNat / BGS_POS
-      let pos := w.toNat % BGS_POS
-      have hq : q < BGS_GATE_LIM := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hw')
-      have hp : pos < BGS_POS := Nat.mod_lt _ hpos_pos
-      let t := (tgt (hmsgTargetBit w)).val
-      have ht : t < HMSG_T_MSG := (tgt (hmsgTargetBit w)).isLt
-      let u := t * BGS_GATE_LIM + q
-      have hu : u < HMSG_U_LIM := by
-        calc t * BGS_GATE_LIM + q
-            < t * BGS_GATE_LIM + BGS_GATE_LIM := Nat.add_lt_add_left hq _
-          _ = (t + 1) * BGS_GATE_LIM := by ring
-          _ ≤ HMSG_T_MSG * BGS_GATE_LIM := Nat.mul_le_mul_right _ ht
-          _ = HMSG_U_LIM := Nat.mul_comm _ _
-      let n := u * BGS_POS + pos
-      have hn : n < 2 ^ 64 := by
-        calc u * BGS_POS + pos
-            < u * BGS_POS + BGS_POS := Nat.add_lt_add_left hp _
-          _ = (u + 1) * BGS_POS := by ring
-          _ ≤ HMSG_U_LIM * BGS_POS := Nat.mul_le_mul_right _ hu
-          _ ≤ 2 ^ 27 * 2 ^ 37 := Nat.mul_le_mul hmsg_u_lim_le (le_refl _)
-          _ = 2 ^ 64 := by rw [← Nat.pow_add]
-      have hdiv_pos : n / BGS_POS = u := by
-        dsimp only [n]
-        rw [Nat.mul_comm u, Nat.mul_add_div hpos_pos, Nat.div_eq_of_lt hp, Nat.add_zero]
-      have hmod_pos : n % BGS_POS = pos := by
-        dsimp only [n]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hp]
-      refine ⟨BitVec.ofNat 64 n, ?_, ?_⟩
-      · have hbit : hmsgTargetBit (BitVec.ofNat 64 n) = hmsgTargetBit w := by
-          apply Fin.ext
-          rw [hmsgTargetBit_eq_pos, hmsgTargetBit_eq_pos, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, hmod_pos]
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
-        · rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn,
-            Nat.shiftRight_eq_div_pow]
-          change n / BGS_POS < HMSG_U_LIM; rw [hdiv_pos]; exact hu
-        · rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn,
-            Nat.shiftRight_eq_div_pow, hbit]
-          change (n / BGS_POS) / BGS_GATE_LIM = t
-          rw [hdiv_pos]; dsimp only [u]
-          rw [Nat.mul_comm t, Nat.mul_add_div bgs_gate_lim_pos, Nat.div_eq_of_lt hq, Nat.add_zero]
-      · apply BitVec.eq_of_toNat_eq
-        simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn, hdiv_pos, hmod_pos]
-        have hq' : u % BGS_GATE_LIM = q := by
-          dsimp only [u]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hq]
-        rw [hq']
-        have hrecon : q * BGS_POS + pos = w.toNat := by
-          dsimp only [q, pos]; rw [Nat.mul_comm, Nat.div_add_mod]
-        rw [hrecon, Nat.mod_eq_of_lt w.isLt])
-
-set_option linter.constructorNameAsVariable false in
-/-- Exact count of accepted 256-bit `H_MSG` oracle answers for ANY target pair `tgt`:
-    identical to `HMSG_ACCEPT_COUNT` (`1098 * 2^37 * 2^64 * BGS_LIM2 * BGS_LIM3`)! -/
-theorem card_hmsgAcceptFor (tgt : HMsgTarget) :
-    (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true)).card =
-      HMSG_ACCEPT_COUNT := by
-  let S0 := Finset.univ.filter (fun w0 : BitVec 64 =>
-    (w0 >>> BGS_GATE_SHIFT).toNat < HMSG_U_LIM ∧
-    (w0 >>> BGS_GATE_SHIFT).toNat / BGS_GATE_LIM = (tgt (hmsgTargetBit w0)).val)
-  let S2 := Finset.univ.filter (fun w2 : BitVec 64 => w2.toNat < BGS_LIM2)
-  let S3 := Finset.univ.filter (fun w3 : BitVec 64 => w3.toNat < BGS_LIM3)
-  have hbij :
-      (Finset.univ.filter (fun x : BitVec 256 => hmsgAcceptFor tgt x = true)).card =
-      ((S0 ×ˢ (Finset.univ : Finset (BitVec 64))) ×ˢ (S2 ×ˢ S3)).card :=
-    Finset.card_bij (fun x _ => splitWords4 x)
-      (fun x hx => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, hmsgAcceptFor, hmsgAcceptForWords,
-          Bool.and_eq_true, decide_eq_true_eq] at hx
-        simp only [S0, S2, S3, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨⟨⟨hx.1.1.1, hx.1.1.2⟩, trivial⟩, hx.1.2, hx.2⟩)
-      (fun _ _ _ _ h => splitWords4.injective h)
-      (fun y hy => ⟨splitWords4.symm y, by
-        simp only [S0, S2, S3, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hy
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        unfold hmsgAcceptFor hmsgAcceptForWords
-        have hs := splitWords4.apply_symm_apply y
-        have h1 : (splitWords4.symm y).extractLsb' 0 64 = y.1.1 := congrArg (fun z => z.1.1) hs
-        have h3 : (splitWords4.symm y).extractLsb' 128 64 = y.2.1 := congrArg (fun z => z.2.1) hs
-        have h4 : (splitWords4.symm y).extractLsb' 192 64 = y.2.2 := congrArg (fun z => z.2.2) hs
-        rw [h1, h3, h4]
-        simp only [Bool.and_eq_true, decide_eq_true_eq]
-        exact ⟨⟨⟨hy.1.1.1, hy.1.1.2⟩, hy.2.1⟩, hy.2.2⟩, splitWords4.apply_symm_apply y⟩)
-  have hU : (Finset.univ : Finset (BitVec 64)).card = 2 ^ 64 := by
-    let e : BitVec 64 ≃ Fin (2 ^ 64) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
-    rw [Finset.card_univ, Fintype.card_congr e, Fintype.card_fin]
-  rw [hbij, Finset.card_product, Finset.card_product, Finset.card_product,
-    card_w0_for tgt, hU, card_bv64_lt _ bgs_lim2_lt, card_bv64_lt _ bgs_lim3_lt]
   rfl
 
 end ShrincsGolfCandidate.F5_2871.BgsCode

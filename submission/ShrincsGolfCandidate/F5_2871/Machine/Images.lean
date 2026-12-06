@@ -67,7 +67,7 @@ def rodataBytes : List Byte := [
   0x01#8, 0x03#8, 0x06#8, 0x0a#8, 0x0f#8, 0x15#8, 0x1c#8, 0x24#8, 0x2c#8, 0x34#8, 0x3b#8, 0x41#8, 0x45#8, 0x47#8, 0x47#8, 0x00#8,
   0x01#8, 0x02#8, 0x03#8, 0x04#8, 0x05#8, 0x06#8, 0x07#8, 0x08#8, 0x09#8, 0x0a#8, 0x0a#8, 0x0a#8, 0x09#8, 0x08#8, 0x07#8, 0x00#8,
   0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x01#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8,
-  0x01#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8, 0x00#8
+  0x01#8
 ]
 
 def keygenCode : List (BitVec 32) := [
@@ -485,11 +485,11 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 13976 := by decide +kernel
+    (submission.image .verify).byteSize = 13946 := by decide +kernel
 
 theorem admission : submission.Admission := by decide +kernel
 
-theorem rodataBytes_length : rodataBytes.length = 848 := by decide +kernel
+theorem rodataBytes_length : rodataBytes.length = 833 := by decide +kernel
 theorem keygenCode_length : keygenCode.length = 208 := by decide +kernel
 theorem signCode_length : signCode.length = 1654 := by decide +kernel
 theorem verifyCode_length : verifyCode.length = 1208 := by decide +kernel

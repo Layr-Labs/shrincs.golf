@@ -1,29 +1,51 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.F5_2871.Machine.Images
-import ShrincsGolfCandidate.F5_2871.Certificate
+import ShrincsGolfCandidate.Lib.FiniteTable
+import ShrincsGolfCandidate.Cubic3S.Machine.Machine
+import ShrincsGolfCandidate.Cubic3S.Budgets
+import ShrincsGolfCandidate.Cubic3S.Security.Proj.IdealSecureFinal
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.F5_2871.Machine.Images.submission
+open ShrincsGolfCandidate.Cubic3S.Machine
+open ShrincsGolfCandidate.Cubic3S.Machine.Images
 
-theorem signature_bytes : submission.sizes.signature = 2852 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.signature_bytes
+def submission : ShrincsGolf.Submission := Images.submission
+
+theorem signature_bytes : submission.sizes.signature = 2851 := rfl
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.layout_offsets
+    { message := 48, secretKey := 16, publicKey := 0, signature := 80 } := rfl
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 15968 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.algorithm_bytes
+    (submission.image .verify).byteSize = 13184 := by
+  dsimp only [submission, Images.submission, Riscv.Image.byteSize,
+    keygenImage, signImage, verifyImage]
+  rw [List.length_nil, keygenCode_length, signCode_length, verifyCode_length, roData_length]
 
-theorem certificate : ShrincsGolf.Certificate submission 570400 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Certificate.certificate
+private theorem output_refines :
+    ShrincsGolfCandidate.Cubic3S.Budgets.OutputRefines submission rfl := by
+  intro h p inp
+  change (evalWithAnswerFn h (Images.submission.run p inp)).output =
+    Option.map id (evalWithAnswerFn h (ShrincsGolfCandidate.Cubic3S.Scheme.idealProgram p inp))
+  rw [Option.map_id]
+  exact machine_output_eq h p inp
+
+theorem certificate : ShrincsGolf.Certificate submission 570200 where
+  admission := submission_admission
+  completeness :=
+    ShrincsGolfCandidate.Cubic3S.Budgets.submission_completeness submission rfl output_refines
+  compressionBudgets :=
+    ShrincsGolfCandidate.Cubic3S.Budgets.submission_compressionBudgets
+      submission rfl output_refines machine_compressions_eq
+  verificationCycles := submission_verificationCycles
+  verificationCycleLimit := submission_verificationCycleLimit
+  verificationCompressionLimit := submission_verificationCompressionLimit
+  security :=
+    ShrincsGolfCandidate.Lib.FiniteTable.security_of_ideal
+      ShrincsGolfCandidate.Cubic3S.Security.Proj.Final.ideal_secure_cubic3s
+      machine_output_eq
+      machine_calls_ge
+  termination := submission_termination
 
 end ShrincsGolf.Challenge

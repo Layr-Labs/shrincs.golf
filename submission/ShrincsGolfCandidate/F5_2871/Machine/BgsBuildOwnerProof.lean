@@ -39,7 +39,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev SG_BO_BASE : Word := 0x1838#64
+abbrev SG_BO_BASE : Word := 0x18d0#64
 abbrev BS_SP_FRAME : Word := 0xfffc60#64
 abbrev BO_SP_FRAME : Word := 0xfffbd0#64
 
@@ -1092,8 +1092,8 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
         simp only [boSymPrfPre.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
         rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           (intro heq; simp only [Addr.eval, E.eval, BitVec.add_zero] at heq; have := congrArg BitVec.toNat heq; simp at h0 this; omega)
-      have hfJ_prf : fetch signImage s2b = some (.base (.JAL .x1 (-2020#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 67 0x81dff0ef#32 rfl s2b hs2b_pc]; rfl
+      have hfJ_prf : fetch signImage s2b = some (.base (.JAL .x1 (-2136#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 67 0xfa8ff0ef#32 rfl s2b hs2b_pc]; rfl
       set s2 := hash64Pre s2b with hs2
       have hs2_pc : s2.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 67) := by rw [hs2, hash64Pre_pc]; exact hs2b_pc
       have hregPP : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12] s1 s2 :=
@@ -1146,10 +1146,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
             rw [hs3w, writeHash_getReg, hregPP r hr, hregChkG r (fun hm => hr (reg_mem_of_subset rfl hm))]
           have hw3 := writeHash_getMem_words s2 prfAns; rw [hs2_12] at hw3
           -- `[73]` JAL `hout_nodec` (`0x110c`)
-          have hfjH : fetch signImage s3w = some (.base (.JAL .x1 (-2140#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 68 0xfa4ff0ef#32 rfl s3w hs3w_pc]; rfl
+          have hfjH : fetch signImage s3w = some (.base (.JAL .x1 (-2256#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 68 0xf30ff0ef#32 rfl s3w hs3w_pc]; rfl
           have hstJH := Steps.of_jal_ra hfjH
-          set s3a := (s3w.setReg .x1 (s3w.pc + 4#64)).setPC (s3w.pc + signExtend21 (-2140#21)) with hs3a
+          set s3a := (s3w.setReg .x1 (s3w.pc + 4#64)).setPC (s3w.pc + signExtend21 (-2256#21)) with hs3a
           obtain ⟨s4, hstH, hs4_pc, hs4_10, hs4_11, hs4_12, hregH, hmemH⟩ :=
             houtNodeC_spec codeAt_SG_hout_nodec s3a (by change s3w.pc + _ = _; rw [hs3w_pc]; decide)
               prfAns hw3.1 hw3.2.1 hw3.2.2.1 hw3.2.2.2
@@ -1249,10 +1249,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
             have hu1_pc : u1.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 102) := by rw [hu1, SymState.toState_pc]; simp only [boSymGFull.res, E.eval]; decide
             have hregGF : RegsPreserved [.x17] u u1 := SymState.regsPreserved (by decide) u _
             have hmemGF : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil boMemNilGFull u _
-            have hfjR : fetch signImage u1 = some (.base (.JAL .x1 (-2136#21))) := by
-              rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 102 0xfa8ff0ef#32 rfl u1 hu1_pc]; rfl
+            have hfjR : fetch signImage u1 = some (.base (.JAL .x1 (-2252#21))) := by
+              rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 102 0xf34ff0ef#32 rfl u1 hu1_pc]; rfl
             have hstJR := Steps.of_jal_ra hfjR
-            set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-2136#21)) with hu2
+            set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-2252#21)) with hu2
             have hrc := runChainC_spec rcAt_SG u2 (by change u1.pc + _ = _; rw [hu1_pc]; decide)
               (w0BgsGuard ri.val ow lf 0) (BitVec.ofNat 64 d.pos.val) 24 0 (rowCap ri.val (rowDepth ri.val))
               (by decide) (by omega) (loNodeC prfAns)
@@ -1359,10 +1359,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
                   hs6_8, hs6_21, show (6#64 : Word).toNat % 64 = 6 from rfl, show (3#64 : Word).toNat % 64 = 3 from rfl,
                   bo_dig_addr ri ⟨rowDepth ri.val, hdepth_lt5⟩, hs6_dig]
               -- `[93]` JAL `run_chain_c(0, cap - gDig)`
-              have hfjR1 : fetch signImage s7 = some (.base (.JAL .x1 (-2080#21))) := by
-                rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 88 0xfe0ff0ef#32 rfl s7 hs7_pc]; rfl
+              have hfjR1 : fetch signImage s7 = some (.base (.JAL .x1 (-2196#21))) := by
+                rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 88 0xf6cff0ef#32 rfl s7 hs7_pc]; rfl
               have hstJR1 := Steps.of_jal_ra hfjR1
-              set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-2080#21)) with hs7a
+              set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-2196#21)) with hs7a
               have hrc1 := runChainC_spec rcAt_SG s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
                 (w0BgsGuard ri.val ow lf 0) (BitVec.ofNat 64 d.pos.val) 24 0 (rowCap ri.val (rowDepth ri.val) - gDig)
                 (by decide) (by omega) (loNodeC prfAns)
@@ -1462,10 +1462,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
                     simp only [boSymGTapSt.res, RegFile.get, E.eval]
                     rw [hregRC1 .x28 (by decide), hs7a, jal_getReg_ne _ _ _ (by decide), hs7_28]
                   -- `[104]` JAL `run_chain_c(cap - gDig, gDig)`
-                  have hfjR2 : fetch signImage s9 = some (.base (.JAL .x1 (-2124#21))) := by
-                    rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 99 0xfb4ff0ef#32 rfl s9 hs9_pc]; rfl
+                  have hfjR2 : fetch signImage s9 = some (.base (.JAL .x1 (-2240#21))) := by
+                    rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 99 0xf40ff0ef#32 rfl s9 hs9_pc]; rfl
                   have hstJR2 := Steps.of_jal_ra hfjR2
-                  set s10a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 (-2124#21)) with hs10a
+                  set s10a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 (-2240#21)) with hs10a
                   have hrc2 := runChainC_spec rcAt_SG s10a (by change s9.pc + _ = _; rw [hs9_pc]; decide)
                     (w0BgsGuard ri.val ow lf 0) (BitVec.ofNat 64 d.pos.val) 24 (rowCap ri.val (rowDepth ri.val) - gDig) gDig
                     (by decide) (by omega) mid
@@ -1657,10 +1657,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
       have hregU3 : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u u3 := fun r hr => by
         rw [hregLH r (fun hm => hr (reg_mem_of_subset rfl hm)), hregC r (fun hm => hr (reg_mem_of_subset rfl hm)),
           hregLP r (fun hm => hr (reg_mem_of_subset rfl hm))]
-      have hfjM : fetch signImage u3 = some (.base (.JAL .x1 (-2304#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 129 0xf00ff0ef#32 rfl u3 hu3_pc]; rfl
+      have hfjM : fetch signImage u3 = some (.base (.JAL .x1 (-2420#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 129 0xe8cff0ef#32 rfl u3 hu3_pc]; rfl
       have hstJM := Steps.of_jal_ra hfjM
-      set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-2304#21)) with hu3a
+      set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-2420#21)) with hu3a
       have hhm := hashMergeC_spec codeAt_SG_hash_merge_c u3a (by change u3.pc + _ = _; rw [hu3_pc]; decide)
         (w0BgsLeaf ri.val ow lf) (BitVec.ofNat 64 d.pos.val) gPair.1 (boLeafNext ri ow nextRow lf)
         (by rw [hu3a, jal_getReg_ne _ _ _ (by decide), hu3, SymState.toState_getReg]
@@ -1685,10 +1685,10 @@ private theorem bo_leaf_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
         obtain ⟨c2', ⟨hu4_pc, hm0, hm8, hm16, hm24, hregM, hmemM, rfl⟩, _, hc2_eq⟩ := hP2
         have hu4_pc' : u4.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 130) := by rw [hu4_pc, hu3a, jal_getReg_x1, hu3_pc]; decide
         -- `[135]` JAL `hout_nodec` (`0x110c`)
-        have hfjH2 : fetch signImage u4 = some (.base (.JAL .x1 (-2388#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 130 0xeacff0ef#32 rfl u4 hu4_pc']; rfl
+        have hfjH2 : fetch signImage u4 = some (.base (.JAL .x1 (-2504#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 130 0xe38ff0ef#32 rfl u4 hu4_pc']; rfl
         have hstJH2 := Steps.of_jal_ra hfjH2
-        set u4a := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-2388#21)) with hu4a
+        set u4a := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-2504#21)) with hu4a
         obtain ⟨u5, hstH2, hu5_pc, hu5_10, hu5_11, hu5_12, hregH2, hmemH2⟩ :=
           houtNodeC_spec codeAt_SG_hout_nodec u4a (by change u4.pc + _ = _; rw [hu4_pc']; decide) leafAns hm0 hm8 hm16 hm24
         have hu5_pc' : u5.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 131) := by rw [hu5_pc, hu4a, jal_getReg_x1, hu4_pc']; decide
@@ -1921,10 +1921,10 @@ private theorem bo_edge_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
     have hu1_pc : u1.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 180) := by rw [hu1, SymState.toState_pc]; simp only [boSymEFull.res, E.eval]; decide
     have hregEF : RegsPreserved [.x17] u u1 := SymState.regsPreserved (by decide) u _
     have hmemEF : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil boMemNilEFull u _
-    have hfjR : fetch signImage u1 = some (.base (.JAL .x1 (-2448#21))) := by
-      rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 180 0xe70ff0ef#32 rfl u1 hu1_pc]; rfl
+    have hfjR : fetch signImage u1 = some (.base (.JAL .x1 (-2564#21))) := by
+      rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 180 0xdfcff0ef#32 rfl u1 hu1_pc]; rfl
     have hstJR := Steps.of_jal_ra hfjR
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-2448#21)) with hu2
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-2564#21)) with hu2
     have hrc := runChainC_spec rcAt_SG u2 (by change u1.pc + _ = _; rw [hu1_pc]; decide)
       (w0BgsEdge ri.val ow dep idx 0) (BitVec.ofNat 64 d.pos.val) 28 0 (rowCap ri.val dep)
       (by decide) (by omega) cur
@@ -2023,10 +2023,10 @@ private theorem bo_edge_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
           show (6#64 : Word).toNat % 64 = 6 from rfl, show (3#64 : Word).toNat % 64 = 3 from rfl,
           bo_dig_addr ri ⟨dep, hdep_lt5⟩, hs3_dig]
       -- `[169]` JAL `run_chain_c(0, cap - eDig)`
-      have hfjR1 : fetch signImage s4 = some (.base (.JAL .x1 (-2384#21))) := by
-        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 164 0xeb0ff0ef#32 rfl s4 hs4_pc]; rfl
+      have hfjR1 : fetch signImage s4 = some (.base (.JAL .x1 (-2500#21))) := by
+        rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 164 0xe3cff0ef#32 rfl s4 hs4_pc]; rfl
       have hstJR1 := Steps.of_jal_ra hfjR1
-      set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-2384#21)) with hs4a
+      set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (-2500#21)) with hs4a
       have hrc1 := runChainC_spec rcAt_SG s4a (by change s4.pc + _ = _; rw [hs4_pc]; decide)
         (w0BgsEdge ri.val ow dep idx 0) (BitVec.ofNat 64 d.pos.val) 28 0 (rowCap ri.val dep - eDig)
         (by decide) (by omega) cur
@@ -2127,10 +2127,10 @@ private theorem bo_edge_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12)
             simp only [boSymETapSt.res, RegFile.get, E.eval]
             rw [hregRC1 .x28 (by decide), hs4a, jal_getReg_ne _ _ _ (by decide), hs4_28]
           -- `[182]` JAL `run_chain_c(cap - eDig, eDig)`
-          have hfjR2 : fetch signImage s6 = some (.base (.JAL .x1 (-2436#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 177 0xe7cff0ef#32 rfl s6 hs6_pc]; rfl
+          have hfjR2 : fetch signImage s6 = some (.base (.JAL .x1 (-2552#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 177 0xe08ff0ef#32 rfl s6 hs6_pc]; rfl
           have hstJR2 := Steps.of_jal_ra hfjR2
-          set s7a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 (-2436#21)) with hs7a
+          set s7a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 (-2552#21)) with hs7a
           have hrc2 := runChainC_spec rcAt_SG s7a (by change s6.pc + _ = _; rw [hs6_pc]; decide)
             (w0BgsEdge ri.val ow dep idx 0) (BitVec.ofNat 64 d.pos.val) 28 (rowCap ri.val dep - eDig) eDig
             (by decide) (by omega) mid
@@ -2581,10 +2581,10 @@ private theorem bo_subtree_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12) 
                 rw [h2, bv_ofNat_sub (by omega) (by unfold rowDepth; split <;> decide)]
               have hp16 : p < 16 := by omega
               -- `[217]` JAL `hash_merge_c` (`0x117c`)
-              have hfjM : fetch signImage s6 = some (.base (.JAL .x1 (-2636#21))) := by
-                rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 212 0xdb4ff0ef#32 rfl s6 hs6_pc]; rfl
+              have hfjM : fetch signImage s6 = some (.base (.JAL .x1 (-2752#21))) := by
+                rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 212 0xd40ff0ef#32 rfl s6 hs6_pc]; rfl
               have hstJM := Steps.of_jal_ra hfjM
-              set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 (-2636#21)) with hs6a
+              set s6a := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 (-2752#21)) with hs6a
               have hhm := hashMergeC_spec codeAt_SG_hash_merge_c s6a (by change s6.pc + _ = _; rw [hs6_pc]; decide)
                 (w0BgsMerge ri.val ow dep p) (BitVec.ofNat 64 d.pos.val) eL.1 eR.1
                 (by rw [hs6a, jal_getReg_ne _ _ _ (by decide), hs6, SymState.toState_getReg]
@@ -2611,10 +2611,10 @@ private theorem bo_subtree_spec (skSeed : Node) (d : HMsgDecoded) (ri : Fin 12) 
                 obtain ⟨c5', ⟨hs7_pc, hm0, hm8, hm16, hm24, hregM, hmemM, rfl⟩, _, hc5_eq⟩ := hP5
                 have hs7_pc' : s7.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 213) := by rw [hs7_pc, hs6a, jal_getReg_x1, hs6_pc]; decide
                 -- `[218]` JAL `hout_nodec` (`0x110c`)
-                have hfjH : fetch signImage s7 = some (.base (.JAL .x1 (-2720#21))) := by
-                  rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 213 0xd60ff0ef#32 rfl s7 hs7_pc']; rfl
+                have hfjH : fetch signImage s7 = some (.base (.JAL .x1 (-2836#21))) := by
+                  rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 213 0xcecff0ef#32 rfl s7 hs7_pc']; rfl
                 have hstJH := Steps.of_jal_ra hfjH
-                set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-2720#21)) with hs7a
+                set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-2836#21)) with hs7a
                 obtain ⟨s8, hstH, hs8_pc, hs8_10, hs8_11, hs8_12, hregH, hmemH⟩ :=
                   houtNodeC_spec codeAt_SG_hout_nodec s7a (by change s7.pc + _ = _; rw [hs7_pc']; decide) mAns hm0 hm8 hm16 hm24
                 have hs8_pc' : s8.pc = SG_BO_BASE + BitVec.ofNat 64 (4 * 214) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc']; decide

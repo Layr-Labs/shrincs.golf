@@ -1754,7 +1754,7 @@ theorem Steps.of_jr_t5 {image : Image} {base : Word} {code : List (BitVec 32)}
       MachineState.setReg, signExtend12]
   exact Steps.step hf hs (Steps.refl _)
 
-/-! ### 5.1 `hout_nodec` (14 insns: 13 body + 1 `ret`) -/
+/-! ### 5.1 `hout_nodec` (14 insns: 13-insn radix-155 parse + `ret`; words 10..13 shared with `hout_nodem`) -/
 
 private def hncBlk : List (BitVec 32) := CODE_hout_nodec.take 13
 shrincs_block hncSym := symRun {} hncBlk 0x1000#64 20
@@ -1802,26 +1802,22 @@ theorem houtNodeC_spec {image : Image} {base : Word}
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hncMemNil s _ a
 
-/-! ### 5.2 `hout_nodem` (2-word slot `j gc_hnm; nop`; `gc_hnm` = 13 body + `ret`, the radix-155
-    Merkle node map with shift 8/56) -/
+/-! ### 5.2 `hout_nodem` (11 insns: the 2^56 variant of words 0..9, then `j` into `hout_nodec` word 10) -/
 
-private def hnmBlk : List (BitVec 32) := CODE_gc_hnm.take 13
-shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
+private def hnmBlk : List (BitVec 32) := CODE_hout_nodem
+shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 16
 private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
 private theorem hnmPres : regFilePreserved houtNodeClob hnmSym.res.st.regs = true := rfl
 private theorem hnmMemNil : hnmSym.res.st.mem = [] := rfl
+private def hbBlk : List (BitVec 32) := (CODE_hout_nodec.drop 10).take 3
+shrincs_block hbSym := symRun {} hbBlk 0x1000#64 6
+private theorem hbIndep : allPcIndep hbBlk = true := rfl
+private theorem hbPres : regFilePreserved houtNodeClob hbSym.res.st.regs = true := rfl
+private theorem hbMemNil : hbSym.res.st.mem = [] := rfl
 
-theorem Steps.of_jal_x0 {image : Image} {s : MachineState} {off : BitVec 21}
-    (hf : fetch image s = some (.base (.JAL .x0 off))) :
-    Steps image s 1 1 (s.setPC (s.pc + signExtend21 off)) := by
-  have hs : ordinaryStep s (.base (.JAL .x0 off)) = some (s.setPC (s.pc + signExtend21 off)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
-  exact Steps.step hf hs (Steps.refl _)
-
-/-- `hout_nodem` entry at `base`: a `j` to a copy of `gc_hnm`. -/
+/-- `hout_nodem` entry at `base`, `hout_nodec` (whose tail it jumps into) right after it. -/
 def HoutMAt (image : Image) (base : Word) : Prop :=
-  ∃ off : BitVec 21, (∀ s : MachineState, s.pc = base → fetch image s = some (.base (.JAL .x0 off))) ∧
-    CodeAt image (base + signExtend21 off) CODE_gc_hnm
+  ∃ nb : Word, CodeAt image base CODE_hout_nodem ∧ CodeAt image nb CODE_hout_nodec ∧ nb = base + 44#64
 
 theorem houtNodeM_spec {image : Image} {base : Word}
     (hat : HoutMAt image base) (s : MachineState) (hpc : s.pc = base)
@@ -1838,41 +1834,49 @@ theorem houtNodeM_spec {image : Image} {base : Word}
       t.getReg .x12 = quint64 (loNodeM ans).2.2 ∧
       RegsPreserved houtNodeClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  obtain ⟨off, hj, hcode⟩ := hat
-  have hj1 := Steps.of_jal_x0 (hj s hpc)
-  set s1 := s.setPC (s.pc + signExtend21 off) with hs1
-  have hs1pc : s1.pc = base + signExtend21 off := by rw [hs1, ← hpc]; rfl
-  have hm0' : s1.getMem ADDR_HOUT = ans.extractLsb' 0 64 := by
-    rw [hs1, MachineState.getMem_setPC]; exact hm0
-  have hm8' : s1.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 := by
-    rw [hs1, MachineState.getMem_setPC]; exact hm8
-  have hm16' : s1.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64 := by
-    rw [hs1, MachineState.getMem_setPC]; exact hm16
-  have hr1 : ∀ r, s1.getReg r = s.getReg r := fun r => by rw [hs1, MachineState.getReg_setPC]
-  have hsub : CodeAt image (base + signExtend21 off) hnmBlk := by
-    simpa [hnmBlk] using CodeAt.sub hcode 0 13 (by decide)
-  have hobl : hnmSym.res.obligs s1 := by simp [Result.obligs, hnmSym.res, Oblig.all]
-  have hst := symRun_reloc hnmSym hnmIndep hsub s1 hs1pc hobl
-  set u := hnmSym.res.st.toState s1 (hnmSym.res.pc.eval s1 + ((base + signExtend21 off) - 0x1000#64)) with hu
-  have hupc : u.pc = (base + signExtend21 off) + BitVec.ofNat 64 (4 * 13) := by
-    simp only [hu, SymState.toState_pc, hnmSym.res, E.eval]; exact bv_reloc_eq _ _ _ rfl
-  have hret := Steps.of_ret hcode 13 rfl u hupc
-  have hregs : RegsPreserved houtNodeClob s1 u := SymState.regsPreserved hnmPres s1 _
-  refine ⟨_, Steps.of_eq (hj1.trans (hst.trans hret)) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide), hr1]
-  · simp [hu, hnmSym.res, RegFile.get, E.eval, ADDR_HOUT, hm0', loNodeM]
-  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
-      E.eval, BinOp.eval]
-    change ((s1.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
-      (rv64_divu (rv64_remu (s1.getMem (ADDR_HOUT + 16#64)) (BitVec.ofNat 64 155)) (BitVec.ofNat 64 5) <<< 56) = _
-    rw [hm8', hm16', loNodeM_hi_rv64]
-  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
-      E.eval, BinOp.eval]
-    change rv64_remu (rv64_remu (s1.getMem (ADDR_HOUT + 16#64)) (BitVec.ofNat 64 155)) (BitVec.ofNat 64 5) = _
-    rw [hm16', top155_quintM_rv64]
-  · intro r hr; rw [MachineState.getReg_setPC, hregs r hr, hr1]
-  · intro a; rw [MachineState.getMem_setPC, SymState.memEq_of_nil hnmMemNil s1 _ a, hs1,
-      MachineState.getMem_setPC]
+  obtain ⟨_, hcode, hbody, rfl⟩ := hat
+  have hobl : hnmSym.res.obligs s := by simp [Result.obligs, hnmSym.res, Oblig.all]
+  have hst := symRun_reloc hnmSym hnmIndep hcode s hpc hobl
+  set u := hnmSym.res.st.toState s (hnmSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = (base + 44#64) + BitVec.ofNat 64 (4 * 10) := by
+    simp only [hu, SymState.toState_pc, hnmSym.res, E.eval]
+    rw [BitVec.add_assoc]; exact bv_reloc_eq base _ _ rfl
+  have hregs1 : RegsPreserved houtNodeClob s u := SymState.regsPreserved hnmPres s _
+  have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil hnmMemNil s _
+  have hu5 : u.getReg .x5 = 0x1000#64 := by simp [hu, hnmSym.res, RegFile.get, E.eval]
+  have hu6 : u.getReg .x6 = rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (BitVec.ofNat 64 155) := by
+    simp only [hu, SymState.toState_getReg, hnmSym.res, RegFile.get, E.eval, BinOp.eval]; rfl
+  have hu7 : u.getReg .x7 =
+      rv64_divu (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (BitVec.ofNat 64 155)) (BitVec.ofNat 64 5) <<< 56 := by
+    simp only [hu, SymState.toState_getReg, hnmSym.res, RegFile.get, E.eval, BinOp.eval]; rfl
+  have hu11 : u.getReg .x11 = (s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8 := by
+    simp only [hu, SymState.toState_getReg, hnmSym.res, RegFile.get, E.eval, BinOp.eval]; rfl
+  have hu12 : u.getReg .x12 = BitVec.ofNat 64 5 := by simp [hu, hnmSym.res, RegFile.get, E.eval]
+  have hsubB : CodeAt image ((base + 44#64) + BitVec.ofNat 64 (4 * 10)) hbBlk := by
+    simpa [hbBlk] using CodeAt.sub hbody 10 3 (by decide)
+  have hoblB : hbSym.res.obligs u := by
+    simp [Result.obligs, hbSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu5] <;> decide
+  have hstB := symRun_reloc hbSym hbIndep hsubB u hupc hoblB
+  set v := hbSym.res.st.toState u (hbSym.res.pc.eval u + (((base + 44#64) + BitVec.ofNat 64 (4 * 10)) - 0x1000#64)) with hv
+  have hvpc : v.pc = (base + 44#64) + BitVec.ofNat 64 (4 * 13) := by
+    simp only [hv, SymState.toState_pc, hbSym.res, E.eval]
+    exact bv_reloc_off (base + 44#64) _ _ _ rfl
+  have hret := Steps.of_ret hbody 13 rfl v hvpc
+  have hregs2 : RegsPreserved houtNodeClob u v := SymState.regsPreserved hbPres u _
+  have hmem2 : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil hbMemNil u _
+  refine ⟨_, Steps.of_eq (hst.trans (hstB.trans hret)) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change v.getReg .x1 &&& ~~~1#64 = _; rw [hregs2 .x1 (by decide), hregs1 .x1 (by decide)]
+  · rw [MachineState.getReg_setPC]
+    simp only [hv, SymState.toState_getReg, hbSym.res, RegFile.get, E.eval, BinOp.eval, hu5, hmem1]
+    rw [show (0x1000#64 : Word) + BitVec.ofNat 64 64 = ADDR_HOUT from rfl, hm0]; rfl
+  · simp only [MachineState.getReg_setPC, hv, SymState.toState_getReg, hbSym.res, RegFile.get,
+      E.eval, BinOp.eval, hu11, hu7]
+    rw [hm8, hm16, loNodeM_hi_rv64]
+  · simp only [MachineState.getReg_setPC, hv, SymState.toState_getReg, hbSym.res, RegFile.get,
+      E.eval, BinOp.eval, hu6, hu12]
+    rw [hm16, top155_quintM_rv64]
+  · intro r hr; rw [MachineState.getReg_setPC, hregs2 r hr, hregs1 r hr]
+  · intro a; rw [MachineState.getMem_setPC, hmem2 a, hmem1 a]
 
 /-! ### 5.3 `hash_merge_c` (15 insns: 13 setup + 1 `ecall` + 1 `ret`) -/
 
@@ -2787,18 +2791,12 @@ theorem CodeAt.sub' {image : Image} {base : Word} {code : List (BitVec 32)}
     (hsub : (code.drop idx).take len = sub) : CodeAt image pc sub := by
   subst hpc; subst hsub; exact CodeAt.sub h idx len hlen
 
-theorem decode_j_KG_hnm : decodeInstruction 0x0e80006f#32 = some (.base (.JAL .x0 232#21)) := rfl
-theorem decode_j_SG_hnm : decodeInstruction 0x3ec0106f#32 = some (.base (.JAL .x0 5100#21)) := rfl
-theorem decode_j_VF_hnm : decodeInstruction 0x6510006f#32 = some (.base (.JAL .x0 3664#21)) := rfl
 theorem houtMAt_KG : HoutMAt keygenImage KG_PC_hout_nodem :=
-  ⟨232#21, fun s hpc => by rw [CodeAt.fetch_at codeAt_KG_hout_nodem 0 _ rfl s (by rw [hpc]; decide), decode_j_KG_hnm],
-    by rw [show KG_PC_hout_nodem + signExtend21 232#21 = 0x1218#64 by decide]; exact codeAt_KG_gc_hnm⟩
+  ⟨KG_PC_hout_nodec, codeAt_KG_hout_nodem, codeAt_KG_hout_nodec, by decide⟩
 theorem houtMAt_SG : HoutMAt signImage SG_PC_hout_nodem :=
-  ⟨5100#21, fun s hpc => by rw [CodeAt.fetch_at codeAt_SG_hout_nodem 0 _ rfl s (by rw [hpc]; decide), decode_j_SG_hnm],
-    by rw [show SG_PC_hout_nodem + signExtend21 5100#21 = 0x24d0#64 by decide]; exact codeAt_SG_gc_hnm⟩
+  ⟨SG_PC_hout_nodec, codeAt_SG_hout_nodem, codeAt_SG_hout_nodec, by decide⟩
 theorem houtMAt_VF : HoutMAt verifyImage VF_PC_hout_nodem :=
-  ⟨3664#21, fun s hpc => by rw [CodeAt.fetch_at codeAt_VF_hout_nodem 0 _ rfl s (by rw [hpc]; decide), decode_j_VF_hnm],
-    by rw [show VF_PC_hout_nodem + signExtend21 3664#21 = 0x1edc#64 by decide]; exact codeAt_VF_gc_hnm⟩
+  ⟨VF_PC_hout_nodec, codeAt_VF_hout_nodem, codeAt_VF_hout_nodec, by decide⟩
 
 theorem hmmAt_SG : HmmAt signImage SG_PC_hash_merge_m := by
   refine ⟨SG_PC_hash_merge_c, ?_, codeAt_SG_hash_merge_c, by decide⟩

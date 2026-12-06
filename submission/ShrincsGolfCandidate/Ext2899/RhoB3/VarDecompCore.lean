@@ -727,4 +727,35 @@ theorem ev_max_le {α : Type} (mx : ProbComp α) (Y : α → ℝ≥0∞) (hY : �
   rw [show (c - μ) ^ 2 = (μ - c) ^ 2 by ring]
   linarith
 
+/-- Scaling: `Var(a·C) = a² Var(C)` and `E[a·C] = a E[C]` (`a = p_acc`, EXT-3's `Ycov = Pr[acc]·C`). -/
+theorem var_scale {α : Type} (mx : ProbComp α) (C : α → ℝ≥0∞) (a : ℝ≥0∞) (ha : a ≠ ⊤) :
+    (expectedValue mx (fun x => (a * C x) ^ 2)).toReal - (expectedValue mx (fun x => a * C x)).toReal ^ 2 =
+      a.toReal ^ 2 * ((expectedValue mx (fun x => C x ^ 2)).toReal - (expectedValue mx C).toReal ^ 2) := by
+  simp only [mul_pow, ev_const_mul, ENNReal.toReal_mul, ENNReal.toReal_pow]
+  ring
+
+section CoverageTransfer
+
+variable {Pos Body : Type} [DecidableEq Pos]
+variable (posD : ProbComp Pos) (bd : ProbComp Body) (cov : List Body → Body → Prop)
+
+/-- **EXT-3 glue**: for any digest type `D` with `mk : Pos × Body → D`, `P.dist = mk <$> digestD`, and a
+`covered` predicate that is local (`hloc`), every tape functional of EXT-3's coverage density
+`E_{g ← P.dist}[ind (covered t g)]` equals the same functional of `covDen`. -/
+theorem covered_transfer {D : Type} (mk : Pos × Body → D) (covered : List D → D → Prop)
+    (hloc : ∀ (t : List (Pos × Body)) (x : Pos × Body), covered (t.map mk) (mk x) ↔ cov (bodiesAt x.1 t) x.2)
+    (F : ℝ≥0∞ → ℝ≥0∞) (n : ℕ) :
+    expectedValue (sampleList (mk <$> digestD posD bd) n)
+        (fun t => F (expectedValue (mk <$> digestD posD bd) (fun g => ind (covered t g)))) =
+      expectedValue (sampleList (digestD posD bd) n) (fun t => F (covDen posD bd cov t)) := by
+  rw [ev_sampleList_map]
+  congr 1; funext t
+  rw [expectedValue_map]
+  congr 1
+  unfold covDen
+  congr 1; funext x
+  rw [show covered (t.map mk) (mk x) = cov (bodiesAt x.1 t) x.2 from propext (hloc t x)]
+
+end CoverageTransfer
+
 end ShrincsGolfCandidate.Ext2899.RhoB3.VarDecomp

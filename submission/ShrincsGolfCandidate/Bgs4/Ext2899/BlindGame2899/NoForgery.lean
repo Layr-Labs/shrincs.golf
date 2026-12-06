@@ -1,16 +1,16 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Disclosed
 
 /-!
-# `S = 2,883 B` blind game, §2 (end): `no_forgery_when_good` (`BlindGame2899/NoForgery.lean`)
+# `S = 2,882 B` blind game, §2 (end): `no_forgery_when_good` (`BlindGame2899/NoForgery.lean`)
 
-Port of `no_forgery_when_good` onto `bgs9l5-2883` (`9L5` Butterfly, `S = 2,883 B`). If the real oracle agrees with the planted circuit, every
+EXT-13 port of Wave D's `no_forgery_when_good`. If the real oracle agrees with the planted circuit, every
 query made by the verifier on the forgery satisfies the local binding invariants (`hCirc`, `hWots`, `hMsg`), and
 the signing state is consistent (`hcons`, `hswReal`), then the forgery is in the log.
 
-`9L5-2883` notes:
+2,882 B changes against Wave D:
 * the run invariant is `GoodVerificationRun2899` with `disclosed := Disclosed2899 sd sw`
-  (`Circuit.GoodVerificationRun` is unsatisfiable with it, `CoverGT.not_goodRun_disclosed2899`);
-* merged `H_wots`: `hswReal` is stated with `honestWotsSearch` and `hWots` binds the child pair
+  (EXT-8's own run is unsatisfiable with it, `CoverGT.not_goodRun_disclosed2899`);
+* merged `H_wots`: `hswReal` is stated with EXT-8's `honestWotsSearch` and `hWots` binds the child pair
   `(lt, rt) = honestMsgPair v w`;
 * the off-trace oracle `h_ver` flips the low bit of `v.raw s` (zero leaves answer `0`);
 * the `H_msg` hypothesis `hMsg` is triggered by the **true** coverage `bgsDigestCoveredGT`, and returns that the
@@ -125,7 +125,7 @@ theorem trial_index_unique {h : Hash} {v : CircuitVals} {r0 : RVal} {msg : Messa
   · obtain ⟨l, hl⟩ := hri j hgt gj hdj
     have := haj l; rw [hl] at this; cases this
 
-/-- **No forgery on good runs (2,899 B).** -/
+/-- **No forgery on good runs (2,882 B).** -/
 theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     {log : SigningLog bgs4Sizes} {msg : Message} {sig : Bytes S_BYTES}

@@ -6,9 +6,9 @@ import VCVio.OracleComp.QueryTracking.QueryBound
 
 Ports the lazy-to-eager finite-table equivalence, exact query counting, query cutoff,
 and fixed-oracle cost-domination transfer directly onto `ShrincsGolf`, specialized to
-the `S = 2,883 B` `Bgs4.Scheme.idealProgram`. The machine side is
+the `S = 2,899 B` `Bgs4.Scheme.idealProgram` (EXT-8 port of the Wave D file). The machine side is
 kept abstract (`submission_security_of_ideal` takes any `layout`/`image` of size `bgs4Sizes`), so this
-module does not import `Machine.Images` (`2,883 B` images land there).
+module does not import `Machine.Images` (EXT-5's 2,899 B images land there).
 
 Key reusable pieces (including for `BlindGame.lean`):
 - Functional security game (`Programs`, `machinePrograms`, `signingOracle`, `interact`,
@@ -792,8 +792,8 @@ theorem security_of_ideal {sub : Submission} {ideal : Programs sub.sizes}
   · rw [machinePrograms, calls_map]
     exact hcalls h p input
 
-/-- Main security transfer theorem from the 2,883 B `idealProgram` to any compiled RV64IM submission
-with `sizes = bgs4Sizes` (instantiate with `Machine.Images.submission`, whose fields are
+/-- Main security transfer theorem from the 2,899 B `idealProgram` to any compiled RV64IM submission
+with `sizes = bgs4Sizes` (instantiate with EXT-5's `Machine.Images.submission`, whose fields are
 `⟨bgs4Sizes, layout, image⟩` by definition). -/
 theorem submission_security_of_ideal (layout : Layout) (image : Program → Riscv.Image)
     (hsec : IdealSecure (sizes := bgs4Sizes) idealProgram)

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Machine.BuildTreePad
 
 /-!
-# `S = 2,883 B` (`9L5`) `ht_build_tree`: climb, auth, push, merge and the `treehashM` subtree induction (`BuildTreeSub`)
+# `S = 2,899 B` `ht_build_tree`: climb, auth, push, merge and the `treehashM` subtree induction (`BuildTreeSub`)
 
 Part 3 of the port of the Wave D `Machine/BuildTree.lean`. New against Wave D:
 - the merge (`hbt_merge`, `rel 170..230`) is split into `hbtMergeLoad_spec` (pop `TSTACK[h]`, `rel 170..179`),
@@ -790,9 +790,9 @@ def subtreeMaxSteps : Nat → Nat
   | k + 1 => 2 * subtreeMaxSteps k + 120
 
 /-- Upper bound on RV64IM cycles for a height-`k` subtree (`k ≤ 10`). -/
-def subtreeMaxCycles : Nat → Nat
-  | 0 => 314100
-  | k + 1 => 2 * subtreeMaxCycles k + 260
+def subtreeMaxCycles (layer : Nat) : Nat → Nat
+  | 0 => 1500 + (650 + 316 * (htW layer - 1)) * ((htL layer + 1) / 2)
+  | k + 1 => 2 * subtreeMaxCycles layer k + 260
 
 /-- `NARR` slots written by the height-`k` subtree rooted at `baseIdx`: the target leaf's chain slots and
     auth slots `ab + h` (`h < k`) when the target lies below it, or the auth slot `ab + k` when the
@@ -909,7 +909,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
             (∀ h < k, NarrAt t (ab + h) (res.2.1.getD h 0))) ∧
           (∀ tl, targetLeaf = some tl → k < height → tl / 2 ^ k = baseIdx ^^^ 1 →
             NarrAt t (ab + k) (merkleNodeOf res.1)) ∧
-          cost.steps ≤ subtreeMaxSteps k ∧ cost.cycles ≤ subtreeMaxCycles k) := by
+          cost.steps ≤ subtreeMaxSteps k ∧ cost.cycles ≤ subtreeMaxCycles layer k) := by
   have hmem_sub : ∀ rng₁ ∈ ([(0x1000, 0x11c0), (0x1200, 0x1220), (0x2800, 0x2980), (0x2a00, 0x2a10),
       (sp.toNat - 8, sp.toNat)] : List (Nat × Nat)),
       ∃ rng₂ ∈ htBuildTreeMem sp, rng₂.1 ≤ rng₁.1 ∧ rng₁.2 ≤ rng₂.2 := fun r hr => by
@@ -920,6 +920,12 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
     · exact ⟨(0x2800, 0x2980), by simp [htBuildTreeMem], le_rfl, le_rfl⟩
     · exact ⟨(0x2a00, 0x2a80), by simp [htBuildTreeMem], le_rfl, by decide⟩
     · exact ⟨(sp.toNat - 48, sp.toNat), by simp [htBuildTreeMem], by dsimp only; omega, le_rfl⟩
+  have hleaf_min : 516 ≤ (650 + 316 * (htW layer - 1)) * ((htL layer + 1) / 2) := by
+    have hL := htL_ge_1 layer
+    calc
+      516 ≤ 650 * 1 := by decide
+      _ ≤ (650 + 316 * (htW layer - 1)) * ((htL layer + 1) / 2) :=
+        Nat.mul_le_mul (by omega) (by omega)
   intro k
   induction k with
   | zero =>
@@ -1139,7 +1145,7 @@ theorem hbtSubtree_spec {image : Image} {base rcBase wsnBase hrBase : Word}
         (∀ tl, targetLeaf = some tl → k + 1 < height → tl / 2 ^ (k + 1) = baseIdx ^^^ 1 →
           NarrAt t (ab + (k + 1)) (merkleNodeOf res.1)) ∧
         c234.steps ≤ 13 + subtreeMaxSteps k + 65 + 16 ∧
-        c234.cycles ≤ 13 + subtreeMaxCycles k + 197 + 16)
+        c234.cycles ≤ 13 + subtreeMaxCycles layer k + 197 + 16)
       hleft (fun s1' lRes c1
       ⟨hs1_pc, hs1_22, hs1_24, hs1_25, hs1_14, hs1_15, hs1_16, hs1_hout, hregsL, hhighL, hnarrL, hstkL, htsL,
         hinL, hsibL, hstL, hcyL⟩ _ => by

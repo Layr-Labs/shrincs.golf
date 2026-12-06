@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSignPot
 
 /-!
-# `S = 2,881 B` SIGN compression budget: assembly (`9L5` + gate carry)
+# `S = 2,899 B` SIGN compression budget: assembly (EXT-11)
 
 `V_signIdeal_le : V zSign (signIdeal (sk, msg)) ∅ ≤ 2^16` for every key and message, i.e.
-`E_RO[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer (gate carry: `zrR · zTabR · Ujt 0 ≤ 65315.48`;
-the top table is a pre-loop factor `zSign^394506 ≤ zTabR`, layer `3` per attempt is `leafSkipM ≤ 941`). The potential is
+`E_RO[2^(16 · N_sign / BUDGET_SIGN)] ≤ 2^16` for the memoized signer (gate carry: `zrR · zTabR · Ujt 0 = 2^15.9458`;
+the top table is a pre-loop factor `zSign^392638 ≤ zTabR`, layer `3` per attempt is `leafSkipM ≤ 941`). The potential is
 `Wpot t j = Ujt j` (contracting regime, `j < JJ`, per-level check `LevelOK`) and `Ω · Λ_j^t` with
 `Λ_j = zr (1 + κ j)` above (growing regime; `κ·M ≤ 1/2`, `(1 + κ)^M ≤ 33/20`).
 -/
@@ -125,8 +125,8 @@ theorem trial_to_real {W FB DB : ENNReal} {w fb db : ℝ} (cs cn cd : Nat) {CS C
 
 /-! ### Growing regime -/
 
-noncomputable def ΩR : ℝ := 15043
-noncomputable def κR : ℝ := (6473 : ℝ) / 1000000000000
+noncomputable def ΩR : ℝ := 44284
+noncomputable def κR : ℝ := (2798 : ℝ) / 1000000000000
 noncomputable def LamR (j : Nat) : ℝ := zrR * (1 + κR * j)
 
 theorem κR_nonneg : 0 ≤ κR := by unfold κR; norm_num
@@ -153,7 +153,7 @@ theorem exp_half_le : Real.exp (1 / 2) ≤ 33 / 20 := by
   nlinarith [Real.exp_pos (1 / 2)]
 
 theorem M_kappa_le : (M_FTS : ℝ) * κR ≤ 1 / 2 := by
-  unfold M_FTS κR; norm_num
+  unfold M_FTS FTS_CTR_BITS κR; norm_num
 
 theorem one_add_kappa_pow_le (t : Nat) (ht : t ≤ M_FTS) : (1 + κR) ^ t ≤ 33 / 20 := by
   have hk := κR_nonneg
@@ -171,7 +171,7 @@ theorem lam_pow_succ_le (j t : Nat) (ht : t ≤ M_FTS) : LamR (j + 1) ^ t ≤ 33
         (pow_nonneg (le_trans zero_le_one (lam_ge_one _)) _)
     _ = 33 / 20 * LamR j ^ t := mul_comm _ _
 
-theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 176 := by
+theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 152 := by
   have hk := κR_nonneg
   have hz1 := one_le_zrR
   calc LamR JJ ^ t ≤ LamR JJ ^ M_FTS := pow_le_pow_right₀ (lam_ge_one _) ht
@@ -183,21 +183,21 @@ theorem lam_boundary (t : Nat) (ht : t ≤ M_FTS) : LamR JJ ^ t ≤ 2 ^ 176 := b
           linarith [Real.add_one_le_exp (κR * JJ)]
     _ = Real.exp (M_FTS * (zrR - 1) + M_FTS * κR * JJ) := by
         rw [← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]; ring_nf
-    _ ≤ Real.exp (176 * Real.log 2) := by
+    _ ≤ Real.exp (152 * Real.log 2) := by
         apply Real.exp_le_exp.mpr
         have hl := Real.log_two_gt_d9
-        unfold M_FTS zrR κR JJ
+        unfold M_FTS FTS_CTR_BITS zrR κR JJ
         norm_num
         nlinarith [hl]
-    _ = 2 ^ 176 := by
-        rw [show (176 : ℝ) * Real.log 2 = (((176 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
+    _ = 2 ^ 152 := by
+        rw [show (152 : ℝ) * Real.log 2 = (((152 : Nat) : ℝ)) * Real.log 2 by norm_num, Real.exp_nat_mul,
           Real.exp_log (by norm_num)]
 
 set_option maxRecDepth 100000 in
 set_option exponentiation.threshold 1000 in
-theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 176 := by
+theorem Ujt_JJ_eq : Ujt JJ = ΩR * 2 ^ 152 := by
   rw [Ujt_JJ]; unfold ΩR
-  have h : (1440833151327847881017788395588881315573543288437995470848 : ℕ) = 15043 * 2 ^ 176 := by norm_num
+  have h : (252816947295162909491140543484405770478294205988864 : ℕ) = 44284 * 2 ^ 152 := by norm_num
   exact_mod_cast h
 
 /-- Growing-regime constants: `(G2)` the danger weight fits `κ`, `(G3)` a fresh attempt stays below `W`. -/
@@ -397,12 +397,12 @@ theorem V_loop_bound (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (r
         _ ≤ ENNReal.ofReal (ΩR * LamR j ^ (t + 1)) := ENNReal.ofReal_le_ofReal (growing_real j t ht _)
         _ = Wpot (t + 1) j := by unfold Wpot; rw [if_neg hj]
 
-/-- Gate carry: `PRF_msg` (`zrR`) × the top table (`zTabR ≥ zSign^394506`) × the loop potential `Ujt 0`. -/
+/-- Gate carry: `PRF_msg` (`zrR`) × the top table (`zTabR ≥ zSign^392638`) × the loop potential `Ujt 0`. -/
 theorem final_num : zrR * (zTabR * Ujt 0) ≤ 2 ^ 16 := by
   simp only [Ujt, zrR, zTabR]; norm_num
 
 /-- **SIGN exponential moment (memoized path rejection, gate carry)**: `E_RO[2^(16 N_sign / BUDGET_SIGN)] ≤ 2^16`.
-    The `PRF_msg` query, then the top table (`394,506` blocks, circuit / `PRF` tags only: the loop invariant still
+    The `PRF_msg` query, then the top table (`392,638` blocks, circuit / `PRF` tags only: the loop invariant still
     starts with no `H_msg` / `H_wots` query cached), then the loop (`V_loop_bound`, any fixed table). -/
 theorem V_signIdeal_le (sk : SecretKey) (msg : Message) :
     V zSign (signIdeal (sk, msg)) ∅ ≤ (2 : ENNReal) ^ 16 := by
@@ -410,7 +410,7 @@ theorem V_signIdeal_le (sk : SecretKey) (msg : Message) :
   dsimp only
   have hprfOnly : OnlyQueries (fun q => queryTag q = TAG_PRF_MSG) (hQuery (wirePrfMsg (skPrfOf sk) msg)) :=
     (onlyQueries_hQuery _ _).mpr (queryTag_wirePrfMsg _ _)
-  refine le_trans (V_bind_le zSign _ _ ∅ (zSign ^ TOP_TABLE_BLOCKS * Wpot M_FTS 0) fun x hx => ?_) ?_
+  refine le_trans (V_bind_le zSign _ _ ∅ (zSign ^ 392638 * Wpot M_FTS 0) fun x hx => ?_) ?_
   · have hc : ∀ q, queryTag q ≠ TAG_PRF_MSG → x.2 q = none :=
       fun q hq => roRun_preserves_fresh hprfOnly hq ∅ rfl x hx
     refine le_trans (V_bind_le zSign _ _ x.2 (Wpot M_FTS 0) fun y hy => ?_) ?_
@@ -427,10 +427,11 @@ theorem V_signIdeal_le (sk : SecretKey) (msg : Message) :
             (hc q (by rw [hq]; decide)) y hy
         exact V_loop_bound (skSeedOf sk) y.1 _ msg M_FTS 0 y.2 MemoPR.empty 0 0 (loopInv_init _ _ _ hm hw)
           (by omega)
-    · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ TOP_TABLE_BLOCKS
+    · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ 392638
         (fun h => (compBlocks_topTableM h _).le) x.2) le_rfl
   · have hW0 : Wpot M_FTS 0 = ENNReal.ofReal (Ujt 0) := by unfold Wpot; rw [if_pos (by unfold JJ; omega)]
-    calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ * (zSign ^ TOP_TABLE_BLOCKS * Wpot M_FTS 0)
+    have hU0 : 0 ≤ Ujt 0 := le_trans zero_le_one (levelOK_all 0 (by unfold JJ; omega)).2
+    calc V zSign (hQuery (wirePrfMsg (skPrfOf sk) msg)) ∅ * (zSign ^ 392638 * Wpot M_FTS 0)
         ≤ zSign ^ 1 * (ENNReal.ofReal zTabR * ENNReal.ofReal (Ujt 0)) := by
           rw [hW0]
           exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ 1

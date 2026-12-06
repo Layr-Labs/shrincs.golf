@@ -1,25 +1,27 @@
 import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.Codebook
-import ShrincsGolfCandidate.Bgs4.GateCarry
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.FracCodec
 
 /-!
-# `S = 2,881 B` split FRAC + gate carry signature codec
+# `S = 2,899 B` split FRAC signature codec (`CONTRACT_2899.md` §7–§8)
 
-Canonical bit-exact layout (`23,048` bits = `8 · 2881`, little-endian bit order, NOT byte aligned, `0` pad bits):
-- `[0, 1183)`: `SMALL`, mixed radix LSB-first (`183` digits): `ctr_ht0..3` (radix `402717`), then `13`
-  base-150 slot `hi` digits (`9` BGS leaf guards `s = 0..8`, `4` HT step-1 chains), then `166` base-69
-  `hi` digits (`45` BGS edges `s = 0..8, j = 0..4`, `80` HT other chains, `4` forest auth, `37` HT auth).
-  The decoder rejects `SMALL ≥ ∏ radices` (`∏` has bit length exactly 1,183).
-- `[1183, 2756)`: `13 × 121`-bit slot `lo`; `[2756, 2853)`: raw 97-bit `R`;
-  `[2853, 18103)`: `125 × 122`-bit chain `lo`; `[18103, 23048)`: `41` Merkle `lo` (`121` bits each, except the
-  gate-carry slot `40` = `auth[3][8]`, which sends `auth[3][8] >> 16` with a `105`-bit `lo`; `merkleLoBits`).
+Canonical bit-exact layout (`23,192` bits, little-endian bit order, NOT byte aligned):
+- `[0, 1186)`: `SMALL`, mixed radix LSB-first (`184` digits): `ctr_ht0..3` (radices `htMaxCtr`), then `12`
+  base-141 slot `hi` digits (`8` BGS leaf guards `s = 0..7`, `4` HT step-1 chains), then `168` base-67
+  `hi` digits (`48` BGS edges `s = 0..7, j = 0..5`, `80` HT other chains, `3` forest auth, `37` HT auth).
+  The decoder rejects `SMALL ≥ ∏ radices` (`∏` has bit length exactly 1,186).
+- `[1186, 2638)`: `12 × 121`-bit slot `lo`; `[2638, 2735)`: raw 97-bit `R`;
+  `[2735, 18351)`: `128 × 122`-bit chain `lo`; `[18351, 23191)`: `40 × 121`-bit Merkle `lo`.
+- bit `23191`: zero pad (rejected if set).
 
-Every node `x` of a FRAC class splits losslessly as `x = lo + hi · 2^k` (`ofParts`; slot `k = 121, hi < 150`,
-chain `k = 122, hi < 69`, Merkle `k = 121, hi < 69`, gate-carry wire value `k = 105, hi < 69`).
-`Encodable` is the wire view (slot `40` is `InGC`), `EncodableFull` the signer's full view; `gcStripSig` /
-`gcSpliceSig` move between them. Main results: `decodeSig_encodeSig`, `encodeSig_of_decodeSig`, `decodeSig_inj`,
-`decodeSig_encodable`, plus `step1Idx`, `reconstructWotsChains`.
+Every node `x` of a FRAC class splits losslessly as `x = lo + hi · 2^k` (`ofParts`; slot `k = 121, hi < 141`,
+chain `k = 122, hi < 67`, Merkle `k = 121, hi < 67`). Main results: `decodeSig_encodeSig`,
+`encodeSig_of_decodeSig`, `decodeSig_inj`, `decodeSig_encodable`, plus `step1Idx`, `reconstructWotsChains`.
+
+Gate carry (`S = 2,880 B`, `23,040` bits): the last Merkle slot `40` (`auth[3][8]`) holds `auth[3][8] >> 16`
+(`InGC`: `< 67 · 2^105`), sent as `105` raw bits at `[22934, 23039)` plus its `SMALL` digit (`value >> 105`, the node's
+`>> 121`); the zero pad bit is `23039`. The signer's full view (`EncodableFull`) holds the full node; `gcStripSig` /
+`gcSpliceSig` convert between them and the verifier splices the `H_msg` gate bits back as the low `16` bits.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Scheme
@@ -41,41 +43,32 @@ theorem ParsedSig.ext' {p q : ParsedSig} (h1 : p.r = q.r) (h2 : p.ctrsHt = q.ctr
     (h3 : p.step1 = q.step1) (h4 : p.chains = q.chains) (h5 : p.merkle = q.merkle) : p = q := by
   cases p; cases q; simp only at h1 h2 h3 h4 h5; subst h1 h2 h3 h4 h5; rfl
 
-/-- Wire-view range of the gate-carry slot `40` (`auth[3][8] >> 16 < 69 · 2^105`). -/
+/-- Wire-view range of the gate-carry slot `40` (`auth[3][8] >> 16 < 67 · 2^105`). -/
 def InGC (x : Node) : Prop := x.toNat < WIRE_HI * 2 ^ MERKLE_GC_LO
 
-/-- Per-slot wire range for `p.merkle k`: `InGC` at the gate-carry slot `40`, `InMerkle` elsewhere. -/
+/-- Per-slot Merkle range: `InGC` at the gate-carry slot `40`, `InMerkle` elsewhere. -/
 def InMerkleSlot (k : Nat) (x : Node) : Prop := if k = GC_SLOT then InGC x else InMerkle x
 
-/-- A `ParsedSig` is encodable (wire view) iff every counter is below its range and every wire slot is in range
-    (the gate-carry slot `40` holds `auth[3][8] >> 16`). -/
+/-- A `ParsedSig` (wire view) is encodable iff every counter is below its range and every FRAC node is in range
+    (slot `40` holds the stripped `auth[3][8] >> 16`). -/
 def Encodable (p : ParsedSig) : Prop :=
   (∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val) ∧ (∀ k, InStep1 (p.step1 k)) ∧
-    (∀ k, InChain (p.chains k)) ∧ (∀ k, InMerkleSlot k.val (p.merkle k))
+    (∀ k, InChain (p.chains k)) ∧ (∀ k : Fin MERKLE_SLOTS, InMerkleSlot k.val (p.merkle k))
 
-/-- The signer's full view: as `Encodable`, with a full Merkle node at the gate-carry slot. -/
+/-- The signer's full view (slot `40` unstripped): every Merkle slot `InMerkle`. -/
 def EncodableFull (p : ParsedSig) : Prop :=
   (∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val) ∧ (∀ k, InStep1 (p.step1 k)) ∧
     (∀ k, InChain (p.chains k)) ∧ (∀ k, InMerkle (p.merkle k))
 
-theorem inMerkle_of_inGC {x : Node} (h : InGC x) : InMerkle x := by
-  unfold InGC WIRE_HI MERKLE_GC_LO at h; unfold InMerkle MERKLE_RADIX
-  exact lt_of_lt_of_le h (by norm_num)
-
-theorem inMerkle_of_inMerkleSlot {k : Nat} {x : Node} (h : InMerkleSlot k x) : InMerkle x := by
-  unfold InMerkleSlot at h; split_ifs at h
-  · exact inMerkle_of_inGC h
-  · exact h
-
-theorem encodableFull_of_encodable {p : ParsedSig} (hp : Encodable p) : EncodableFull p :=
-  ⟨hp.1, hp.2.1, hp.2.2.1, fun k => inMerkle_of_inMerkleSlot (hp.2.2.2 k)⟩
+/-- Raw `lo` split point of Merkle slot `k` (`105` at the gate-carry slot, `121` elsewhere). -/
+def merkleRawBits (k : Nat) : Nat := if k = GC_SLOT then MERKLE_GC_LO else MERKLE_WIRE_LO
 
 /-! ### FRAC node parts -/
 
 /-- `lo + hi · 2^k` as a 129-bit node. -/
 def ofParts {k : Nat} (lo : BitVec k) (hi : Nat) : Node := BitVec.ofNat 129 (lo.toNat + hi * 2 ^ k)
 
-/-- Slot (`150·2^121`), chain (`69·2^122`), Merkle (`69·2^121`) instances. -/
+/-- Slot (`141·2^121`), chain (`67·2^122`), Merkle (`67·2^121`) instances. -/
 abbrev slotOfParts (lo : BitVec 121) (hi : Nat) : Node := ofParts lo hi
 abbrev chainOfParts (lo : BitVec 122) (hi : Nat) : Node := ofParts lo hi
 abbrev merkleOfParts (lo : BitVec 121) (hi : Nat) : Node := ofParts lo hi
@@ -116,99 +109,75 @@ theorem ofParts_getLsbD {k H : Nat} (hk : H * 2 ^ k ≤ 2 ^ 129) (lo : BitVec k)
   rw [← BitVec.testBit_toNat, ← BitVec.testBit_toNat, ofParts_toNat hk lo h]
   exact testBit_lo_add _ _ _ _ lo.isLt hj
 
-theorem slot_fits : 150 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
-theorem chain_fits : 69 * 2 ^ 122 ≤ 2 ^ 129 := by norm_num
-theorem merkle_fits : 69 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
+theorem slot_fits : 141 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
+theorem chain_fits : 67 * 2 ^ 122 ≤ 2 ^ 129 := by norm_num
+theorem merkle_fits : 67 * 2 ^ 121 ≤ 2 ^ 129 := by norm_num
 
-theorem inStep1_slotOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 150) : InStep1 (slotOfParts lo hi) := by
+theorem inStep1_slotOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 141) : InStep1 (slotOfParts lo hi) := by
   have := ofParts_lt slot_fits lo h
   unfold InStep1 STEP1_RADIX; exact this
 
-theorem inChain_chainOfParts (lo : BitVec 122) {hi : Nat} (h : hi < 69) : InChain (chainOfParts lo hi) := by
+theorem inChain_chainOfParts (lo : BitVec 122) {hi : Nat} (h : hi < 67) : InChain (chainOfParts lo hi) := by
   have := ofParts_lt chain_fits lo h
-  unfold InChain CHAIN_RADIX; rw [show (138 : Nat) * 2 ^ 121 = 69 * 2 ^ 122 by norm_num]; exact this
+  unfold InChain CHAIN_RADIX; rw [show (134 : Nat) * 2 ^ 121 = 67 * 2 ^ 122 by norm_num]; exact this
 
-theorem inMerkle_merkleOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 69) :
+theorem inMerkle_merkleOfParts (lo : BitVec 121) {hi : Nat} (h : hi < 67) :
     InMerkle (merkleOfParts lo hi) := by
   have := ofParts_lt merkle_fits lo h
-  unfold InMerkle MERKLE_RADIX; rw [show (138 : Nat) * 2 ^ 120 = 69 * 2 ^ 121 by norm_num]; exact this
+  unfold InMerkle MERKLE_RADIX; rw [show (134 : Nat) * 2 ^ 120 = 67 * 2 ^ 121 by norm_num]; exact this
 
-theorem hi_lt_of_inStep1 {x : Node} (h : InStep1 x) : x.toNat / 2 ^ 121 < 150 := by
+theorem hi_lt_of_inStep1 {x : Node} (h : InStep1 x) : x.toNat / 2 ^ 121 < 141 := by
   unfold InStep1 STEP1_RADIX at h
   exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr h
 
-theorem hi_lt_of_inChain {x : Node} (h : InChain x) : x.toNat / 2 ^ 122 < 69 := by
+theorem hi_lt_of_inChain {x : Node} (h : InChain x) : x.toNat / 2 ^ 122 < 67 := by
   unfold InChain CHAIN_RADIX at h
-  exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by rw [show (69 : Nat) * 2 ^ 122 = 138 * 2 ^ 121 by norm_num]; exact h)
+  exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by rw [show (67 : Nat) * 2 ^ 122 = 134 * 2 ^ 121 by norm_num]; exact h)
 
-theorem hi_lt_of_inMerkle {x : Node} (h : InMerkle x) : x.toNat / 2 ^ 121 < 69 := by
+theorem hi_lt_of_inMerkle {x : Node} (h : InMerkle x) : x.toNat / 2 ^ 121 < 67 := by
   unfold InMerkle MERKLE_RADIX at h
-  exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by rw [show (69 : Nat) * 2 ^ 121 = 138 * 2 ^ 120 by norm_num]; exact h)
+  exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr (by rw [show (67 : Nat) * 2 ^ 121 = 134 * 2 ^ 120 by norm_num]; exact h)
 
-/-! ### Merkle slot widths (gate carry) -/
+theorem gc_fits : 67 * 2 ^ 105 ≤ 2 ^ 129 := by norm_num
 
-/-- Raw (`lo`) width of Merkle slot `k`: `105` at the gate-carry slot `40`, `121` elsewhere. -/
-def merkleLoBits (k : Nat) : Nat := if k = GC_SLOT then 105 else 121
+theorem hi_lt_of_inGC {x : Node} (h : InGC x) : x.toNat / 2 ^ 105 < 67 := by
+  unfold InGC WIRE_HI MERKLE_GC_LO at h
+  exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr h
 
-theorem merkleLoBits_le (k : Nat) : merkleLoBits k ≤ 121 := by
-  unfold merkleLoBits; split <;> omega
+theorem inGC_ofParts (lo : BitVec 105) {hi : Nat} (h : hi < 67) : InGC (ofParts lo hi) := by
+  have := ofParts_lt gc_fits lo h
+  unfold InGC WIRE_HI MERKLE_GC_LO; exact this
 
-theorem merkleLoBits_gc : merkleLoBits GC_SLOT = 105 := by
-  unfold merkleLoBits; rw [if_pos rfl]
-
-theorem merkleLoBits_of_ne {k : Nat} (hk : k ≠ GC_SLOT) : merkleLoBits k = 121 := by
-  unfold merkleLoBits; rw [if_neg hk]
-
-/-- Slot `k` ends inside the `4,945`-bit Merkle region `[18103, 23048)`. -/
-theorem merkleLoBits_end {k : Nat} (hk : k < MERKLE_SLOTS) : 121 * k + merkleLoBits k ≤ 4945 := by
-  unfold merkleLoBits GC_SLOT; unfold MERKLE_SLOTS at hk; split_ifs <;> omega
-
-theorem merkleLo_fits (k : Nat) : 69 * 2 ^ merkleLoBits k ≤ 2 ^ 129 :=
-  le_trans (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by decide) (merkleLoBits_le k))) merkle_fits
-
-theorem inMerkleSlot_ofParts {k : Nat} (lo : BitVec (merkleLoBits k)) {hi : Nat} (h : hi < 69) :
-    InMerkleSlot k (ofParts lo hi) := by
-  have hlt := ofParts_lt (merkleLo_fits k) lo h
-  unfold InMerkleSlot
-  by_cases hk : k = GC_SLOT
-  · rw [if_pos hk]; unfold InGC WIRE_HI MERKLE_GC_LO
-    have h' : (69 : Nat) * 2 ^ merkleLoBits k = 69 * 2 ^ 105 := by rw [hk, merkleLoBits_gc]
-    exact lt_of_lt_of_eq hlt h'
-  · rw [if_neg hk]; unfold InMerkle MERKLE_RADIX
-    have h' : (69 : Nat) * 2 ^ merkleLoBits k = 138 * 2 ^ 120 := by rw [merkleLoBits_of_ne hk]; norm_num
-    exact lt_of_lt_of_eq hlt h'
-
-theorem hi_lt_of_inMerkleSlot {k : Nat} {x : Node} (h : InMerkleSlot k x) : x.toNat / 2 ^ merkleLoBits k < 69 := by
-  unfold InMerkleSlot at h; unfold merkleLoBits
-  split_ifs at h ⊢
-  · unfold InGC WIRE_HI MERKLE_GC_LO at h; exact (Nat.div_lt_iff_lt_mul (by positivity)).mpr h
-  · exact hi_lt_of_inMerkle h
-
-/-- Slot-indexed form of `hi_lt_of_inMerkleSlot` (keeps `merkleLoBits j` syntactic in `j`). -/
-theorem hi_lt_of_merkle {p : ParsedSig} (hp : ∀ k, InMerkleSlot k.val (p.merkle k)) (j : Nat)
-    (hj : j < MERKLE_SLOTS) : (p.merkle ⟨j, hj⟩).toNat / 2 ^ merkleLoBits j < 69 :=
-  hi_lt_of_inMerkleSlot (hp ⟨j, hj⟩)
+theorem merkleRawBits_eq (k : Nat) : merkleRawBits k = if k = 40 then 105 else 121 := rfl
 
 /-! ### `SMALL` mixed-radix digits -/
 
-/-- Radix of `SMALL` digit `i` (`183` digits: `4` counters, `13` base-150 slot, `166` base-69). -/
+/-- Radix of `SMALL` digit `i` (`183` digits: `4` counters, `13` base-141 slot, `166` base-67). -/
 def smallRadixAt (i : Nat) : Nat := if i < D_LAYERS then htWireRadix i else if i < 17 then STEP1_HI else WIRE_HI
 
 def smallRadices : List Nat := List.ofFn fun i : Fin 183 => smallRadixAt i.val
 
-/-- `SMALL` digit `i` of `p`: counters, `13` slot `hi`, `125` chain `hi`, `41` Merkle `hi` (the wire value of
-    slot `k` divided by `2 ^ merkleLoBits k`; at the gate-carry slot this is the full node's `x / 2^121`). -/
+/-- `SMALL` digit `i` of `p`: counters, `13` slot `hi`, `125` chain `hi`, `41` Merkle `hi`. -/
 def smallDigitAt (p : ParsedSig) (i : Nat) : Nat :=
   if h : i < D_LAYERS then p.ctrsHt ⟨i, h⟩
   else if h1 : i < 17 then (p.step1 ⟨i - 4, by unfold STEP1_SLOTS; unfold D_LAYERS at h; omega⟩).toNat / 2 ^ 121
   else if h2 : i < 142 then (p.chains ⟨i - 17, by unfold CHAIN_SLOTS; omega⟩).toNat / 2 ^ 122
-  else if h3 : i < 183 then
-    (p.merkle ⟨i - 142, by unfold MERKLE_SLOTS; omega⟩).toNat / 2 ^ merkleLoBits (i - 142)
+  else if h3 : i < 183 then (p.merkle ⟨i - 142, by unfold MERKLE_SLOTS; omega⟩).toNat / 2 ^ merkleRawBits (i - 142)
   else 0
 
 def smallDigits (p : ParsedSig) : List Nat := List.ofFn fun i : Fin 183 => smallDigitAt p i.val
 
 def smallOf (p : ParsedSig) : Nat := FracCodec.encode smallRadices (smallDigits p)
+
+/-- `SMALL` digit of Merkle slot `k`: `p.merkle k >> merkleRawBits k`. -/
+theorem smallDigitAt_merkle (p : ParsedSig) (k : Fin MERKLE_SLOTS) :
+    smallDigitAt p (142 + k.val) = (p.merkle k).toNat / 2 ^ merkleRawBits k.val := by
+  have hk := k.isLt
+  unfold MERKLE_SLOTS at hk
+  unfold smallDigitAt
+  rw [dif_neg (by unfold D_LAYERS; omega), dif_neg (by omega), dif_neg (by omega), dif_pos (by omega)]
+  have e : (⟨142 + k.val - 142, by unfold MERKLE_SLOTS; omega⟩ : Fin MERKLE_SLOTS) = k := Fin.ext (by simp only; omega)
+  rw [e, show 142 + k.val - 142 = k.val by omega]
 
 private theorem getD_ofFn' {n : Nat} (f : Fin n → Nat) {i : Nat} (hi : i < n) :
     (List.ofFn f).getD i 0 = f ⟨i, hi⟩ := by
@@ -231,10 +200,10 @@ theorem valid_iff_getD : ∀ (rs xs : List Nat), FracCodec.valid rs xs = true �
       refine ⟨by simpa using hi 0 (by simp), by simpa using hl, fun i hi' => ?_⟩
       simpa using hi (i + 1) (by simpa using hi')
 
-theorem smallRadices_prod_lt : smallRadices.prod < 2 ^ 1183 := by decide +kernel
+theorem smallRadices_prod_lt : smallRadices.prod < 2 ^ 1174 := by decide +kernel
 
-/-- Same multiset as `FracCodec.Inst2899.smallRadices 69 150` (the contract order). -/
-theorem smallRadices_eq_inst : smallRadices = FracCodec.Inst2899.smallRadices 69 150 := by decide +kernel
+/-- Same multiset as `FracCodec.Inst2899.smallRadices 67 141` (the contract order). -/
+theorem smallRadices_eq_inst : smallRadices = FracCodec.Inst2899.smallRadices 67 141 := by decide +kernel
 
 theorem smallRadices_pos : ∀ r ∈ smallRadices, 0 < r := by
   intro r hr
@@ -244,6 +213,15 @@ theorem smallRadices_pos : ∀ r ∈ smallRadices, 0 < r := by
   · exact htWireRadix_pos _
   · decide
   · decide
+
+theorem merkle_digit_lt {p : ParsedSig} (hmk : ∀ k : Fin MERKLE_SLOTS, InMerkleSlot k.val (p.merkle k))
+    (k : Fin MERKLE_SLOTS) : (p.merkle k).toNat / 2 ^ merkleRawBits k.val < 67 := by
+  have hm := hmk k
+  unfold InMerkleSlot at hm
+  unfold merkleRawBits
+  split_ifs at hm ⊢ with h40
+  · exact hi_lt_of_inGC hm
+  · exact hi_lt_of_inMerkle hm
 
 theorem valid_smallDigits {p : ParsedSig} (hp : Encodable p) :
     FracCodec.valid smallRadices (smallDigits p) = true := by
@@ -263,53 +241,56 @@ theorem valid_smallDigits {p : ParsedSig} (hp : Encodable p) :
     · rw [dif_neg h17, if_neg h17]
       by_cases h142 : i < 142
       · rw [dif_pos h142]; exact hi_lt_of_inChain (hch _)
-      · rw [dif_neg h142, dif_pos hi']; exact hi_lt_of_merkle hmk (i - 142) _
+      · rw [dif_neg h142, dif_pos hi']
+        exact merkle_digit_lt hmk _
 
-theorem smallOf_lt {p : ParsedSig} (hp : Encodable p) : smallOf p < 2 ^ 1183 :=
+theorem smallOf_lt {p : ParsedSig} (hp : Encodable p) : smallOf p < 2 ^ 1174 :=
   lt_of_lt_of_le (FracCodec.encode_lt (valid_smallDigits hp)) smallRadices_prod_lt.le
 
 /-! ### Bit layout, `encodeSig`, `decodeSig` -/
 
-/-- Bit `i` of the canonical 2,881-byte signature (see the module header; no pad bits). -/
+/-- Bit `i` of the canonical 2,880-byte signature (the gate-carry slot `40` sends its `105` raw bits). -/
 def sigBit (p : ParsedSig) (i : Nat) : Bool :=
-  if i < 1183 then (smallOf p).testBit i
-  else if i < 2756 then
-    let k := (i - 1183) / 121
-    if hk : k < STEP1_SLOTS then (p.step1 ⟨k, hk⟩).getLsbD ((i - 1183) % 121) else false
-  else if i < 2853 then p.r.getLsbD (i - 2756)
-  else if i < 18103 then
-    let k := (i - 2853) / 122
-    if hk : k < CHAIN_SLOTS then (p.chains ⟨k, hk⟩).getLsbD ((i - 2853) % 122) else false
-  else if i < 23048 then
-    let k := (i - 18103) / 121
-    if hk : k < MERKLE_SLOTS then (p.merkle ⟨k, hk⟩).getLsbD ((i - 18103) % 121) else false
+  if i < 1174 then (smallOf p).testBit i
+  else if i < 2747 then
+    let k := (i - 1174) / 121
+    if hk : k < STEP1_SLOTS then (p.step1 ⟨k, hk⟩).getLsbD ((i - 1174) % 121) else false
+  else if i < 2844 then p.r.getLsbD (i - 2747)
+  else if i < 18094 then
+    let k := (i - 2844) / 122
+    if hk : k < CHAIN_SLOTS then (p.chains ⟨k, hk⟩).getLsbD ((i - 2844) % 122) else false
+  else if i < 23039 then
+    let k := (i - 18094) / 121
+    if hk : k < MERKLE_SLOTS then (p.merkle ⟨k, hk⟩).getLsbD ((i - 18094) % 121) else false
   else false
 
 def encodeSig (p : ParsedSig) : Bytes S_BYTES :=
   bitVecOfFn (8 * S_BYTES) (sigBit p)
 
-/-- Decode a 2,881-byte signature (no pad bits); rejects `SMALL ≥ ∏ radices`. Merkle slot `k` is
-    `ofParts (sig[18103 + 121 k ..][merkleLoBits k bits]) hi_k`: `105` raw bits at the gate-carry slot `40`. -/
+/-- Decode a 2,880-byte signature; rejects a set pad bit and `SMALL ≥ ∏ radices`. Merkle slot `40` (gate carry)
+    has a `105`-bit `lo` field and the wire value `lo + d · 2^105` (`= auth[3][8] >> 16`). -/
 def decodeSig (sig : Bytes S_BYTES) : Option ParsedSig :=
-  match FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1183).toNat with
-  | none => none
-  | some ds => some {
-      r := sig.extractLsb' 2756 97
-      ctrsHt := fun l => ds.getD l.val 0
-      step1 := fun k => slotOfParts (sig.extractLsb' (1183 + 121 * k.val) 121) (ds.getD (4 + k.val) 0)
-      chains := fun k => chainOfParts (sig.extractLsb' (2853 + 122 * k.val) 122) (ds.getD (17 + k.val) 0)
-      merkle := fun k =>
-        ofParts (sig.extractLsb' (18103 + 121 * k.val) (merkleLoBits k.val)) (ds.getD (142 + k.val) 0) }
+  if sig.getLsbD 23039 = false then
+    match FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1174).toNat with
+    | none => none
+    | some ds => some {
+        r := sig.extractLsb' 2747 97
+        ctrsHt := fun l => ds.getD l.val 0
+        step1 := fun k => slotOfParts (sig.extractLsb' (1174 + 121 * k.val) 121) (ds.getD (4 + k.val) 0)
+        chains := fun k => chainOfParts (sig.extractLsb' (2844 + 122 * k.val) 122) (ds.getD (17 + k.val) 0)
+        merkle := fun k => if k.val = GC_SLOT then ofParts (sig.extractLsb' 22934 105) (ds.getD 182 0)
+          else merkleOfParts (sig.extractLsb' (18094 + 121 * k.val) 121) (ds.getD (142 + k.val) 0) }
+  else none
 
 theorem getLsbD_encodeSig (p : ParsedSig) (i : Nat) (hi : i < 8 * S_BYTES) :
     (encodeSig p).getLsbD i = sigBit p i :=
   getLsbD_bitVecOfFn (8 * S_BYTES) (sigBit p) i hi
 
 private theorem extract_small {p : ParsedSig} (hp : Encodable p) :
-    ((encodeSig p).extractLsb' 0 1183).toNat = smallOf p := by
+    ((encodeSig p).extractLsb' 0 1174).toNat = smallOf p := by
   apply Nat.eq_of_testBit_eq; intro j
   rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-  by_cases hj : j < 1183
+  by_cases hj : j < 1174
   · rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
     simp [hj, sigBit]
   · simp only [hj, decide_false, Bool.false_and]
@@ -322,16 +303,19 @@ private theorem getD_smallDigits {p : ParsedSig} {i : Nat} (hi : i < 183) :
 
 theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
     decodeSig (encodeSig p) = some p := by
+  have hpad : (encodeSig p).getLsbD 23039 = false := by
+    rw [getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
+    simp [sigBit]
   unfold decodeSig
-  rw [extract_small hp, smallOf, FracCodec.decodeChecked_encode (valid_smallDigits hp)]
+  rw [if_pos hpad, extract_small hp, smallOf, FracCodec.decodeChecked_encode (valid_smallDigits hp)]
   dsimp only
   congr 1
   apply ParsedSig.ext'
   · -- `R`
     apply BitVec.eq_of_getLsbD_eq; intro j hj
     rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega)]
-    simp [hj, sigBit, show ¬ (2756 + j < 1183) by omega, show ¬ (2756 + j < 2756) by omega,
-      show 2756 + j < 2853 by omega]
+    simp [hj, sigBit, show ¬ (2747 + j < 1174) by omega, show ¬ (2747 + j < 2747) by omega,
+      show 2747 + j < 2844 by omega]
   · -- counters
     funext l
     show (smallDigits p).getD l.val 0 = p.ctrsHt l
@@ -342,7 +326,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
     have hk := k.isLt
     unfold STEP1_SLOTS at hk
     show slotOfParts _ _ = p.step1 k
-    have he : (encodeSig p).extractLsb' (1183 + 121 * k.val) 121 = (p.step1 k).setWidth 121 := by
+    have he : (encodeSig p).extractLsb' (1174 + 121 * k.val) 121 = (p.step1 k).setWidth 121 := by
       apply BitVec.eq_of_getLsbD_eq; intro j hj
       rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega),
         BitVec.getLsbD_setWidth]
@@ -350,8 +334,8 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
       unfold sigBit
       rw [if_neg (by omega), if_pos (by omega)]
       dsimp only
-      have hdiv : (1183 + 121 * k.val + j - 1183) / 121 = k.val := by omega
-      have hmod : (1183 + 121 * k.val + j - 1183) % 121 = j := by omega
+      have hdiv : (1174 + 121 * k.val + j - 1174) / 121 = k.val := by omega
+      have hmod : (1174 + 121 * k.val + j - 1174) % 121 = j := by omega
       simp only [hdiv, hmod, k.isLt, ↓reduceDIte]
     rw [he, getD_smallDigits (by omega)]
     simp only [smallDigitAt, D_LAYERS, show ¬ (4 + k.val < 4) by omega, show 4 + k.val < 17 by omega,
@@ -362,7 +346,7 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
     have hk := k.isLt
     unfold CHAIN_SLOTS at hk
     show chainOfParts _ _ = p.chains k
-    have he : (encodeSig p).extractLsb' (2853 + 122 * k.val) 122 = (p.chains k).setWidth 122 := by
+    have he : (encodeSig p).extractLsb' (2844 + 122 * k.val) 122 = (p.chains k).setWidth 122 := by
       apply BitVec.eq_of_getLsbD_eq; intro j hj
       rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega),
         BitVec.getLsbD_setWidth]
@@ -370,22 +354,39 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
       unfold sigBit
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
       dsimp only
-      have hdiv : (2853 + 122 * k.val + j - 2853) / 122 = k.val := by omega
-      have hmod : (2853 + 122 * k.val + j - 2853) % 122 = j := by omega
+      have hdiv : (2844 + 122 * k.val + j - 2844) / 122 = k.val := by omega
+      have hmod : (2844 + 122 * k.val + j - 2844) % 122 = j := by omega
       simp only [hdiv, hmod, k.isLt, ↓reduceDIte]
     rw [he, getD_smallDigits (by omega)]
     simp only [smallDigitAt, D_LAYERS, show ¬ (17 + k.val < 4) by omega, show ¬ (17 + k.val < 17) by omega,
       show 17 + k.val < 142 by omega, ↓reduceDIte, show 17 + k.val - 17 = k.val by omega]
     exact ofParts_split _
-  · -- Merkle slots (`merkleLoBits k` raw bits each)
+  · -- Merkle slots
     funext k
     have hk := k.isLt
-    have hend := merkleLoBits_end hk
-    have hlo := merkleLoBits_le k.val
     unfold MERKLE_SLOTS at hk
-    show ofParts _ _ = p.merkle k
-    have he : (encodeSig p).extractLsb' (18103 + 121 * k.val) (merkleLoBits k.val) =
-        (p.merkle k).setWidth (merkleLoBits k.val) := by
+    by_cases hgc : k.val = GC_SLOT
+    · have hk40 : k.val = 40 := hgc
+      show (if k.val = GC_SLOT then _ else _) = p.merkle k
+      rw [if_pos hgc]
+      have he : (encodeSig p).extractLsb' 22934 105 = (p.merkle k).setWidth 105 := by
+        apply BitVec.eq_of_getLsbD_eq; intro j hj
+        rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega),
+          BitVec.getLsbD_setWidth]
+        simp only [hj, decide_true, Bool.true_and]
+        unfold sigBit
+        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
+        dsimp only
+        have hdiv : (22934 + j - 18094) / 121 = k.val := by omega
+        have hmod : (22934 + j - 18094) % 121 = j := by omega
+        simp only [hdiv, hmod, k.isLt, ↓reduceDIte]
+      rw [he, show (182 : Nat) = 142 + k.val by omega, getD_smallDigits (by omega), smallDigitAt_merkle,
+        show merkleRawBits k.val = 105 by rw [merkleRawBits_eq, if_pos hk40]]
+      exact ofParts_split _
+    show (if k.val = GC_SLOT then _ else _) = p.merkle k
+    rw [if_neg hgc]
+    have hk40 : k.val ≠ 40 := hgc
+    have he : (encodeSig p).extractLsb' (18094 + 121 * k.val) 121 = (p.merkle k).setWidth 121 := by
       apply BitVec.eq_of_getLsbD_eq; intro j hj
       rw [BitVec.getLsbD_extractLsb', getLsbD_encodeSig _ _ (by unfold S_BYTES; omega),
         BitVec.getLsbD_setWidth]
@@ -393,13 +394,11 @@ theorem decodeSig_encodeSig (p : ParsedSig) (hp : Encodable p) :
       unfold sigBit
       rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega)]
       dsimp only
-      have hdiv : (18103 + 121 * k.val + j - 18103) / 121 = k.val := by omega
-      have hmod : (18103 + 121 * k.val + j - 18103) % 121 = j := by omega
+      have hdiv : (18094 + 121 * k.val + j - 18094) / 121 = k.val := by omega
+      have hmod : (18094 + 121 * k.val + j - 18094) % 121 = j := by omega
       simp only [hdiv, hmod, k.isLt, ↓reduceDIte]
-    rw [he, getD_smallDigits (by omega)]
-    simp only [smallDigitAt, D_LAYERS, show ¬ (142 + k.val < 4) by omega, show ¬ (142 + k.val < 17) by omega,
-      show ¬ (142 + k.val < 142) by omega, show 142 + k.val < 183 by omega, ↓reduceDIte,
-      show 142 + k.val - 142 = k.val by omega]
+    rw [he, getD_smallDigits (by omega), smallDigitAt_merkle,
+      show merkleRawBits k.val = 121 by rw [merkleRawBits_eq, if_neg hk40]]
     exact ofParts_split _
 
 private theorem list_ext_getD {l1 l2 : List Nat} (hl : l1.length = l2.length)
@@ -414,34 +413,29 @@ private theorem smallRadices_getD {i : Nat} (hi : i < 183) : smallRadices.getD i
 
 /-- Field characterization of a successful decode. -/
 theorem decodeSig_fields {sig : Bytes S_BYTES} {p : ParsedSig} (h : decodeSig sig = some p) :
-    ∃ ds, FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1183).toNat = some ds ∧
-      p.r = sig.extractLsb' 2756 97 ∧
+    ∃ ds, FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1174).toNat = some ds ∧
+      sig.getLsbD 23039 = false ∧
+      p.r = sig.extractLsb' 2747 97 ∧
       (∀ l, p.ctrsHt l = ds.getD l.val 0) ∧
-      (∀ k, p.step1 k = slotOfParts (sig.extractLsb' (1183 + 121 * k.val) 121) (ds.getD (4 + k.val) 0)) ∧
-      (∀ k, p.chains k = chainOfParts (sig.extractLsb' (2853 + 122 * k.val) 122) (ds.getD (17 + k.val) 0)) ∧
-      (∀ k, p.merkle k =
-        ofParts (sig.extractLsb' (18103 + 121 * k.val) (merkleLoBits k.val)) (ds.getD (142 + k.val) 0)) := by
+      (∀ k, p.step1 k = slotOfParts (sig.extractLsb' (1174 + 121 * k.val) 121) (ds.getD (4 + k.val) 0)) ∧
+      (∀ k, p.chains k = chainOfParts (sig.extractLsb' (2844 + 122 * k.val) 122) (ds.getD (17 + k.val) 0)) ∧
+      (∀ k, p.merkle k = if k.val = GC_SLOT then ofParts (sig.extractLsb' 22934 105) (ds.getD 182 0)
+          else merkleOfParts (sig.extractLsb' (18094 + 121 * k.val) 121) (ds.getD (142 + k.val) 0)) := by
   unfold decodeSig at h
-  generalize hds : FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1183).toNat = dso at h
+  split_ifs at h with hpad
+  generalize hds : FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1174).toNat = dso at h
   cases dso with
   | none => simp at h
   | some ds =>
     simp only [Option.some.injEq] at h
     subst h
-    exact ⟨ds, rfl, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
-
-/-- The decoded gate-carry slot: `105` raw bits at `22943 = 18103 + 121 · 40`. -/
-theorem decodeSig_merkle_gc {sig : Bytes S_BYTES} {p : ParsedSig} (h : decodeSig sig = some p) :
-    ∃ ds, FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1183).toNat = some ds ∧
-      p.merkle ⟨GC_SLOT, by decide⟩ = ofParts (sig.extractLsb' (18103 + 121 * 40) 105) (ds.getD 182 0) := by
-  obtain ⟨ds, hds, _, _, _, _, hmk⟩ := decodeSig_fields h
-  exact ⟨ds, hds, hmk ⟨GC_SLOT, by decide⟩⟩
+    exact ⟨ds, rfl, hpad, rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 
 private theorem decoded_digits_lt {sig : Bytes S_BYTES} {ds : List Nat}
-    (hds : FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1183).toNat = some ds) :
-    FracCodec.encode smallRadices ds = (sig.extractLsb' 0 1183).toNat ∧ ds.length = 183 ∧
-      (∀ i < 183, ds.getD i 0 < smallRadixAt i) ∧ (∀ i, 4 ≤ i → i < 17 → ds.getD i 0 < 150) ∧
-      (∀ i, 17 ≤ i → i < 183 → ds.getD i 0 < 69) := by
+    (hds : FracCodec.decodeChecked smallRadices (sig.extractLsb' 0 1174).toNat = some ds) :
+    FracCodec.encode smallRadices ds = (sig.extractLsb' 0 1174).toNat ∧ ds.length = 183 ∧
+      (∀ i < 183, ds.getD i 0 < smallRadixAt i) ∧ (∀ i, 4 ≤ i → i < 17 → ds.getD i 0 < 141) ∧
+      (∀ i, 17 ≤ i → i < 183 → ds.getD i 0 < 67) := by
   obtain ⟨henc, hval⟩ := FracCodec.encode_of_decodeChecked hds
   obtain ⟨hlen, hlt⟩ := (valid_iff_getD _ _).mp hval
   have hlen183 : ds.length = 183 := by rw [hlen]; simp only [smallRadices, List.length_ofFn]
@@ -458,7 +452,7 @@ private theorem decoded_digits_lt {sig : Bytes S_BYTES} {ds : List Nat}
 /-- Decoded signatures are canonical: re-encoding a decoded `ParsedSig` gives back the input bytes. -/
 theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
     (h : decodeSig sig = some p) : encodeSig p = sig := by
-  obtain ⟨ds, hds, hr, hc, hs1, hch, hmk⟩ := decodeSig_fields h
+  obtain ⟨ds, hds, hpad, hr, hc, hs1, hch, hmk⟩ := decodeSig_fields h
   obtain ⟨henc, hlen183, _, hslo, hhi⟩ := decoded_digits_lt hds
   have hdig : smallDigits p = ds := by
     apply list_ext_getD (by simp only [smallDigits, List.length_ofFn, hlen183])
@@ -483,47 +477,63 @@ theorem encodeSig_of_decodeSig {sig : Bytes S_BYTES} {p : ParsedSig}
           exact ofParts_hi chain_fits _ (hhi i (by omega) hi')
         · rw [dif_neg h142, dif_pos hi', hmk]
           dsimp only
-          rw [show 142 + (i - 142) = i by omega]
-          exact ofParts_hi (merkleLo_fits _) _ (hhi i (by omega) hi')
+          by_cases h40 : i - 142 = 40
+          · rw [if_pos (show i - 142 = GC_SLOT by unfold GC_SLOT; omega), merkleRawBits_eq, if_pos h40,
+              show (182 : Nat) = i by omega]
+            exact ofParts_hi gc_fits _ (hhi i (by omega) hi')
+          · rw [if_neg (show ¬ (i - 142 = GC_SLOT) by unfold GC_SLOT; omega), merkleRawBits_eq, if_neg h40,
+              show 142 + (i - 142) = i by omega]
+            exact ofParts_hi merkle_fits _ (hhi i (by omega) hi')
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   rw [getLsbD_encodeSig _ _ hi]
   unfold S_BYTES at hi
   unfold sigBit
-  by_cases h1 : i < 1183
+  by_cases h1 : i < 1174
   · rw [if_pos h1, smallOf, hdig, henc, BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
     simp [h1]
   · rw [if_neg h1]
-    by_cases h2 : i < 2756
+    by_cases h2 : i < 2747
     · rw [if_pos h2]
-      have hk : (i - 1183) / 121 < STEP1_SLOTS := by unfold STEP1_SLOTS; omega
+      have hk : (i - 1174) / 121 < STEP1_SLOTS := by unfold STEP1_SLOTS; omega
       simp only [dif_pos hk, hs1]
       rw [ofParts_getLsbD slot_fits _ (hslo _ (by omega) (by unfold STEP1_SLOTS at hk; omega))
         (Nat.mod_lt _ (by decide)), BitVec.getLsbD_extractLsb']
-      simp only [show (i - 1183) % 121 < 121 from Nat.mod_lt _ (by decide), decide_true, Bool.true_and]
+      simp only [show (i - 1174) % 121 < 121 from Nat.mod_lt _ (by decide), decide_true, Bool.true_and]
       exact congrArg sig.getLsbD (by first | omega | (simp only [Fin.val_mk]; omega))
     · rw [if_neg h2]
-      by_cases h3 : i < 2853
+      by_cases h3 : i < 2844
       · rw [if_pos h3, hr, BitVec.getLsbD_extractLsb']
-        simp only [show i - 2756 < 97 by omega, decide_true, Bool.true_and]
+        simp only [show i - 2747 < 97 by omega, decide_true, Bool.true_and]
         exact congrArg sig.getLsbD (by omega)
       · rw [if_neg h3]
-        by_cases h4 : i < 18103
+        by_cases h4 : i < 18094
         · rw [if_pos h4]
-          have hk : (i - 2853) / 122 < CHAIN_SLOTS := by unfold CHAIN_SLOTS; omega
+          have hk : (i - 2844) / 122 < CHAIN_SLOTS := by unfold CHAIN_SLOTS; omega
           simp only [dif_pos hk, hch]
           rw [ofParts_getLsbD chain_fits _ (hhi _ (by omega) (by unfold CHAIN_SLOTS at hk; omega))
             (Nat.mod_lt _ (by decide)), BitVec.getLsbD_extractLsb']
-          simp only [show (i - 2853) % 122 < 122 from Nat.mod_lt _ (by decide), decide_true, Bool.true_and]
+          simp only [show (i - 2844) % 122 < 122 from Nat.mod_lt _ (by decide), decide_true, Bool.true_and]
           exact congrArg sig.getLsbD (by first | omega | (simp only [Fin.val_mk]; omega))
-        · rw [if_neg h4, if_pos (show i < 23048 by omega)]
-          have hk : (i - 18103) / 121 < MERKLE_SLOTS := by unfold MERKLE_SLOTS; omega
-          have hjlt : (i - 18103) % 121 < merkleLoBits ((i - 18103) / 121) := by
-            unfold merkleLoBits GC_SLOT; split_ifs <;> omega
-          simp only [dif_pos hk, hmk]
-          rw [ofParts_getLsbD (merkleLo_fits _) _ (hhi _ (by omega) (by unfold MERKLE_SLOTS at hk; omega))
-            hjlt, BitVec.getLsbD_extractLsb']
-          simp only [hjlt, decide_true, Bool.true_and]
-          exact congrArg sig.getLsbD (by first | omega | (simp only [Fin.val_mk]; omega))
+        · rw [if_neg h4]
+          by_cases h5 : i < 23039
+          · rw [if_pos h5]
+            have hk : (i - 18094) / 121 < MERKLE_SLOTS := by unfold MERKLE_SLOTS; omega
+            simp only [dif_pos hk, hmk]
+            split_ifs with h40
+            · have h40' : (i - 18094) / 121 = 40 := by simpa [GC_SLOT] using h40
+              have hj : (i - 18094) % 121 < 105 := by omega
+              rw [ofParts_getLsbD gc_fits _ (hhi 182 (by omega) (by omega)) hj, BitVec.getLsbD_extractLsb']
+              simp only [hj, decide_true, Bool.true_and]
+              exact congrArg sig.getLsbD (by omega)
+            · rw [ofParts_getLsbD merkle_fits _ (hhi _ (by omega) (by unfold MERKLE_SLOTS at hk; omega))
+                (Nat.mod_lt _ (by decide)), BitVec.getLsbD_extractLsb']
+              simp only [show (i - 18094) % 121 < 121 from Nat.mod_lt _ (by decide), decide_true,
+                Bool.true_and]
+              exact congrArg sig.getLsbD (by first | omega | (simp only [Fin.val_mk]; omega))
+          · rw [if_neg h5]
+            have hi23039 : i = 23039 := by omega
+            subst hi23039
+            exact hpad.symm
 
 theorem decodeSig_inj {s1 s2 : Bytes S_BYTES} {p : ParsedSig}
     (h1 : decodeSig s1 = some p) (h2 : decodeSig s2 = some p) : s1 = s2 := by
@@ -531,12 +541,17 @@ theorem decodeSig_inj {s1 s2 : Bytes S_BYTES} {p : ParsedSig}
 
 theorem decodeSig_encodable {sig : Bytes S_BYTES} {p : ParsedSig}
     (h : decodeSig sig = some p) : Encodable p := by
-  obtain ⟨ds, hds, _, hc, hs1, hch, hmk⟩ := decodeSig_fields h
+  obtain ⟨ds, hds, _, _, hc, hs1, hch, hmk⟩ := decodeSig_fields h
   obtain ⟨_, _, hdlt, hslo, hhi⟩ := decoded_digits_lt hds
   refine ⟨fun l => ?_,
     fun k => (hs1 k) ▸ inStep1_slotOfParts _ (hslo _ (by omega) (by have := k.isLt; unfold STEP1_SLOTS at this; omega)),
     fun k => (hch k) ▸ inChain_chainOfParts _ (hhi _ (by omega) (by have := k.isLt; unfold CHAIN_SLOTS at this; omega)),
-    fun k => (hmk k) ▸ inMerkleSlot_ofParts _ (hhi _ (by omega) (by have := k.isLt; unfold MERKLE_SLOTS at this; omega))⟩
+    fun k => by
+      rw [hmk k]; unfold InMerkleSlot
+      have hk := k.isLt; unfold MERKLE_SLOTS at hk
+      split_ifs with h40
+      · exact inGC_ofParts _ (hhi 182 (by omega) (by omega))
+      · exact inMerkle_merkleOfParts _ (hhi _ (by omega) (by omega))⟩
   have hl := l.isLt
   unfold D_LAYERS at hl
   have := hdlt l.val (by omega)
@@ -573,8 +588,8 @@ theorem inGC_gcStrip {x : Node} (hx : InMerkle x) : InGC (gcStrip x) := by
   unfold InGC; unfold InMerkle MERKLE_RADIX at hx
   rw [gcStrip_toNat]; unfold WIRE_HI MERKLE_GC_LO
   apply Nat.div_lt_of_lt_mul
-  calc x.toNat < 138 * 2 ^ 120 := hx
-    _ = 2 ^ 16 * (69 * 2 ^ 105) := by norm_num
+  calc x.toNat < 134 * 2 ^ 120 := hx
+    _ = 2 ^ 16 * (67 * 2 ^ 105) := by norm_num
 
 /-- Strip the gate-carry slot of the signer's full view. -/
 def gcStripSig (p : ParsedSig) : ParsedSig :=
@@ -615,7 +630,7 @@ theorem gcSplice_toNat {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
   unfold InGC WIRE_HI MERKLE_GC_LO at hw
   calc w.toNat * 2 ^ 16 + c < w.toNat * 2 ^ 16 + 2 ^ 16 := by omega
     _ = (w.toNat + 1) * 2 ^ 16 := by ring
-    _ ≤ (69 * 2 ^ 105) * 2 ^ 16 := Nat.mul_le_mul_right _ hw
+    _ ≤ (67 * 2 ^ 105) * 2 ^ 16 := Nat.mul_le_mul_right _ hw
     _ < 2 ^ 129 := by norm_num
 
 theorem gcLow_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) : gcLow (gcSplice w c) = c := by
@@ -648,61 +663,6 @@ theorem gcTargetOf_gcSpliceSig {p : ParsedSig} {c : Nat} (hp : Encodable p) (hc 
   unfold gcTargetOf gcSpliceSig
   simp only [↓reduceIte]
   exact gcLow_gcSplice (inGC_of_encodable hp) hc
-
-/-- The verifier's spliced view is in range: `Encodable p` and `c < 2^16` give `EncodableFull (gcSpliceSig p c)`. -/
-theorem encodableFull_gcSpliceSig {p : ParsedSig} {c : Nat} (hp : Encodable p) (hc : c < 2 ^ 16) :
-    EncodableFull (gcSpliceSig p c) := by
-  obtain ⟨hctr, hs1, hch, hmk⟩ := hp
-  refine ⟨hctr, hs1, hch, fun k => ?_⟩
-  have hmkk := hmk k
-  unfold InMerkleSlot at hmkk
-  simp only [gcSpliceSig]
-  by_cases hk : k.val = GC_SLOT
-  · rw [if_pos hk] at hmkk ⊢
-    unfold InMerkle MERKLE_RADIX
-    rw [gcSplice_toNat hmkk hc]
-    unfold InGC WIRE_HI MERKLE_GC_LO at hmkk
-    calc 2 ^ 16 * (p.merkle k).toNat + c < 2 ^ 16 * (p.merkle k).toNat + 2 ^ 16 := by omega
-      _ = 2 ^ 16 * ((p.merkle k).toNat + 1) := by ring
-      _ ≤ 2 ^ 16 * (69 * 2 ^ 105) := Nat.mul_le_mul_left _ hmkk
-      _ = 138 * 2 ^ 120 := by norm_num
-  · rw [if_neg hk] at hmkk ⊢; exact hmkk
-
-/-! #### Field-by-field strip / splice -/
-
-@[simp] theorem gcStripSig_r (p : ParsedSig) : (gcStripSig p).r = p.r := rfl
-@[simp] theorem gcStripSig_ctrsHt (p : ParsedSig) : (gcStripSig p).ctrsHt = p.ctrsHt := rfl
-@[simp] theorem gcStripSig_step1 (p : ParsedSig) : (gcStripSig p).step1 = p.step1 := rfl
-@[simp] theorem gcStripSig_chains (p : ParsedSig) : (gcStripSig p).chains = p.chains := rfl
-
-theorem gcStripSig_merkle_gc (p : ParsedSig) :
-    (gcStripSig p).merkle ⟨GC_SLOT, by decide⟩ = gcStrip (p.merkle ⟨GC_SLOT, by decide⟩) := by
-  simp [gcStripSig]
-
-theorem gcStripSig_merkle_ne (p : ParsedSig) {k : Fin MERKLE_SLOTS} (hk : k.val ≠ GC_SLOT) :
-    (gcStripSig p).merkle k = p.merkle k := by
-  simp [gcStripSig, hk]
-
-@[simp] theorem gcSpliceSig_r (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).r = p.r := rfl
-@[simp] theorem gcSpliceSig_ctrsHt (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).ctrsHt = p.ctrsHt := rfl
-@[simp] theorem gcSpliceSig_step1 (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).step1 = p.step1 := rfl
-@[simp] theorem gcSpliceSig_chains (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).chains = p.chains := rfl
-
-theorem gcSpliceSig_merkle_gc (p : ParsedSig) (c : Nat) :
-    (gcSpliceSig p c).merkle ⟨GC_SLOT, by decide⟩ = gcSplice (p.merkle ⟨GC_SLOT, by decide⟩) c := by
-  simp [gcSpliceSig]
-
-theorem gcSpliceSig_merkle_ne (p : ParsedSig) (c : Nat) {k : Fin MERKLE_SLOTS} (hk : k.val ≠ GC_SLOT) :
-    (gcSpliceSig p c).merkle k = p.merkle k := by
-  simp [gcSpliceSig, hk]
-
-/-- The raw (low `105`-bit) part of the stripped slot-`40` value: node bits `16 .. 120`. -/
-theorem gcStrip_toNat_lo (x : Node) : (gcStrip x).toNat % 2 ^ MERKLE_GC_LO = x.toNat / 2 ^ 16 % 2 ^ 105 := by
-  rw [gcStrip_toNat]; unfold MERKLE_GC_LO; rfl
-
-/-- The high part of the stripped slot-`40` value (its `SMALL` digit) is the unstripped node's `x >> 121`. -/
-theorem gcStrip_toNat_hi (x : Node) : (gcStrip x).toNat / 2 ^ MERKLE_GC_LO = x.toNat / 2 ^ 121 := by
-  rw [gcStrip_toNat, Nat.div_div_eq_div_mul, ← pow_add]; unfold MERKLE_GC_LO; rfl
 
 /-! ### Logical views: BGS `58`-node array and per-layer HT pieces -/
 

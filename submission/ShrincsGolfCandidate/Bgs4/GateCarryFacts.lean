@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
 
-/-! Ported from ercument's gate carry (c681a42f). -/
-
 /-!
 # Gate carry: ideal-side facts for the machine proofs
 
@@ -9,7 +7,7 @@ New lemmas only (no definition changes), for the sign-image refinement:
 - the top table node by node (`topTableM_node`, `canonTop_leaf`, `canonTop_pad`, `canonTop_succ`);
 - the gate target as a level-`8` node of the top tree (`gateIdx_eq`, `gateTgt_eq_node`, `gateTgt_canon`);
 - the top auth path as a list (`topAuthOf_length`, `topAuthOf_getElem`, `topAuthOf_canon`);
-- (the slot-`40` strip and splice field lemmas live in `SchemeCodec`).
+- the slot-`40` strip and splice, field by field (`gcStripSig_*`, `gcSpliceSig_*`, `gcStrip_toNat_lo/hi`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Scheme
@@ -27,13 +25,13 @@ theorem topTableM_node (h : Hash) (skSeed : BitVec 128) {k j : Nat} (hk : k < ht
     evalWithAnswerFn h (topTableM skSeed) k j = canonTop h skSeed k j :=
   topTable_canon h skSeed k j hk hj
 
-/-- A present top-tree leaf (`j < 418`). -/
+/-- A present top-tree leaf (`j < 416`). -/
 theorem canonTop_leaf (h : Hash) (skSeed : BitVec 128) {j : Nat} (hj : j < htN 3) :
     canonTop h skSeed 0 j = (evalWithAnswerFn h (leafM skSeed 3 0 j none)).1 := by
   unfold canonTop treehashM
   simp only [hj, ↓reduceIte, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
 
-/-- A pad leaf of the top tree (`418 ≤ j`). -/
+/-- A pad leaf of the top tree (`416 ≤ j`). -/
 theorem canonTop_pad (h : Hash) (skSeed : BitVec 128) {j : Nat} (hj : htN 3 ≤ j) :
     canonTop h skSeed 0 j = evalWithAnswerFn h (padLeafM skSeed 3 0 j) := by
   have hj' : ¬ j < htN 3 := by omega
@@ -107,5 +105,41 @@ theorem topAuthOf_canon {h : Hash} {skSeed : BitVec 128} {tbl : Nat → Nat → 
     apply Nat.div_lt_of_lt_mul
     rw [← pow_add, Nat.add_sub_cancel' hk.le]; exact htl
   rw [hT k _ hk (Nat.xor_lt_two_pow hq (by omega))]
+
+/-! ### Slot `40`: strip (signer) and splice (verifier), field by field -/
+
+@[simp] theorem gcStripSig_r (p : ParsedSig) : (gcStripSig p).r = p.r := rfl
+@[simp] theorem gcStripSig_ctrsHt (p : ParsedSig) : (gcStripSig p).ctrsHt = p.ctrsHt := rfl
+@[simp] theorem gcStripSig_step1 (p : ParsedSig) : (gcStripSig p).step1 = p.step1 := rfl
+@[simp] theorem gcStripSig_chains (p : ParsedSig) : (gcStripSig p).chains = p.chains := rfl
+
+theorem gcStripSig_merkle_gc (p : ParsedSig) :
+    (gcStripSig p).merkle ⟨GC_SLOT, by decide⟩ = gcStrip (p.merkle ⟨GC_SLOT, by decide⟩) := by
+  simp [gcStripSig]
+
+theorem gcStripSig_merkle_ne (p : ParsedSig) {k : Fin MERKLE_SLOTS} (hk : k.val ≠ GC_SLOT) :
+    (gcStripSig p).merkle k = p.merkle k := by
+  simp [gcStripSig, hk]
+
+@[simp] theorem gcSpliceSig_r (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).r = p.r := rfl
+@[simp] theorem gcSpliceSig_ctrsHt (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).ctrsHt = p.ctrsHt := rfl
+@[simp] theorem gcSpliceSig_step1 (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).step1 = p.step1 := rfl
+@[simp] theorem gcSpliceSig_chains (p : ParsedSig) (c : Nat) : (gcSpliceSig p c).chains = p.chains := rfl
+
+theorem gcSpliceSig_merkle_gc (p : ParsedSig) (c : Nat) :
+    (gcSpliceSig p c).merkle ⟨GC_SLOT, by decide⟩ = gcSplice (p.merkle ⟨GC_SLOT, by decide⟩) c := by
+  simp [gcSpliceSig]
+
+theorem gcSpliceSig_merkle_ne (p : ParsedSig) (c : Nat) {k : Fin MERKLE_SLOTS} (hk : k.val ≠ GC_SLOT) :
+    (gcSpliceSig p c).merkle k = p.merkle k := by
+  simp [gcSpliceSig, hk]
+
+/-- The raw (low `105`-bit) part of the stripped slot-`40` value: node bits `16 .. 120`. -/
+theorem gcStrip_toNat_lo (x : Node) : (gcStrip x).toNat % 2 ^ MERKLE_GC_LO = x.toNat / 2 ^ 16 % 2 ^ 105 := by
+  rw [gcStrip_toNat]; unfold MERKLE_GC_LO; rfl
+
+/-- The high part of the stripped slot-`40` value (its `SMALL` digit) is the unstripped node's `x >> 121`. -/
+theorem gcStrip_toNat_hi (x : Node) : (gcStrip x).toNat / 2 ^ MERKLE_GC_LO = x.toNat / 2 ^ 121 := by
+  rw [gcStrip_toNat, Nat.div_div_eq_div_mul, ← pow_add]; unfold MERKLE_GC_LO; rfl
 
 end ShrincsGolfCandidate.Bgs4.Scheme

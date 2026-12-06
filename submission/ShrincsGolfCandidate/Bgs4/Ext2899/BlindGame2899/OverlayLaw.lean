@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Overlay
 
 /-!
-# `S = 2,899 B` blind game, §4c (part 2): four-layer peeling proof of `fullOverlay_law`
+# `S = 2,882 B` blind game, §4c (part 2): four-layer peeling proof of `fullOverlay_law`
 (`BlindGame2899/OverlayLaw.lean`)
 
 EXT-13 port of Wave D's peeling proof. The only structural change: the `H_wots` layer `layer4` is parameterized

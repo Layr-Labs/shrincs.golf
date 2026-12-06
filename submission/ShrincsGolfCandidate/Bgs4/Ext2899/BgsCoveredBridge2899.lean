@@ -1,25 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.CoverGT
 import ShrincsGolfCandidate.Bgs4.Ext2899.OccProbBridge2899
 
-/-!
-# `S = 2,883 B` (`9L5`): EXT-8's and EXT-9's `bgsDigestCovered` are equal, and both are smaller than the true event
-(`BgsCoveredBridge2899.lean`)
-
-EXT-13.
-
-1. **`circuit_iff_occ` / `circuit_eq_occ`.** EXT-8's `Security.Circuit.bgsDigestCovered` (leaf guard plus `Fin 5`
-   edges with `siblingIdx`, digits `layerCw`) and EXT-9's `Occ2899.bgsDigestCovered` (`∀ i : Fin 6`,
-   `priorCoversReq` with `divergesAt`/`sharesPrefix`, digits `d180Unrank`) are the **same predicate**, layer by
-   layer (`layer_circuit_iff_occ`). The digit bridge is `BlindGame2899.layerCw_eq_d180Unrank`.
-
-2. **Both are strictly smaller than the true coverage event** `BlindGame2899.bgsDigestCoveredGT`
-   (`CoverGT.lean`): `occ_imp_coveredGT`, and `coveredGT_not_covered` gives an explicit `(sd, gd)` that is
-   `GT`-covered but covered in neither EXT-8's nor EXT-9's sense. The difference is the bottom layer's
-   guard-top route (`cexPrior`, `cexTarget`).
-
-So the forgery-localization side (`BlindGame2899.localize_forgery2899`) and the occupancy bound must share
-`bgsDigestCoveredGT`. EXT-9's occupancy certificate (EXT-4's `priorCoversReq`) bounds the smaller event only.
--/
+/-! The circuit and occupancy coverage predicates agree on every V5 layer. -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BgsCoveredBridge2899
 
@@ -61,10 +43,10 @@ theorem layer_occ_to_circuit (sd : List GoodDigest) (gd : GoodDigest) (s : Fin B
     rw [layerCw_eq_d180Unrank, layerCw_eq_d180Unrank]
     exact hle
   · intro j
-    have hj5 : j.val < 5 := by have := j.isLt; unfold BGS_L at this; omega
+    have hj6 : j.val < 5 := by have := j.isLt; unfold BGS_L at this; omega
     obtain ⟨p, hp, hpos, hown, hc⟩ := hcov ⟨j.val, by omega⟩
     unfold Ext2899.D180.BgsLocal.priorCoversReq at hc
-    simp only [hj5, ↓reduceDIte] at hc
+    simp only [hj6, ↓reduceDIte] at hc
     refine ⟨p, hp, hpos, hown, ?_⟩
     rcases hc with hdiv | ⟨hsh, hle⟩
     · left
@@ -98,16 +80,8 @@ theorem circuit_eq_occ : (Security.Circuit.bgsDigestCovered : List GoodDigest �
     Occ2899.bgsDigestCovered := by
   funext sd gd; exact propext (circuit_iff_occ sd gd)
 
-/-! ### 2. Both are strictly smaller than the true coverage event -/
-
 theorem occ_imp_coveredGT {sd : List GoodDigest} {gd : GoodDigest}
     (h : Occ2899.bgsDigestCovered sd gd) : bgsDigestCoveredGT sd gd :=
-  covered_imp_coveredGT ((circuit_iff_occ sd gd).2 h)
-
-theorem coveredGT_not_covered :
-    ∃ sd gd, bgsDigestCoveredGT sd gd ∧ ¬ Security.Circuit.bgsDigestCovered sd gd ∧
-      ¬ Occ2899.bgsDigestCovered sd gd :=
-  ⟨[cexPrior], cexTarget, cex_coveredGT, cex_not_covered,
-    fun h => cex_not_covered ((circuit_iff_occ _ _).2 h)⟩
+  (circuit_iff_occ sd gd).2 h
 
 end ShrincsGolfCandidate.Bgs4.Ext2899.BgsCoveredBridge2899

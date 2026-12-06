@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsInfra
 
 /-!
-# `S = 2,881 B` Budgets: query tags, block bounds and path coverage of the `9L5` gate-carry scheme
+# `S = 2,899 B` Budgets: query tags, block bounds and path coverage of the 2,899 B scheme (EXT-11)
 
 * `OnlyQueries` tag lemmas for every forest / hypertree sub-program (circuit / `PRF` queries only: `tag < 2`).
-* Upper block counts of the signer's trees (`compBlocks_htLayerSignG_le`; gate carry: layer `3` is `leafSkipM` +
-  table reads), the top table (`compBlocks_topTableM = 394,506`) and its `OnlyQueries` tags.
+* Upper block counts of the signer's trees (`compBlocks_htLayerSignG_le`; gate carry: layer `3` is `leafSkipM` + table reads),
+  the top table (`compBlocks_topTableM = 392,638`) and its `OnlyQueries` tags.
 * `covL l pos q`: `q` is one of the layer-`l` `H_wots` search queries on the path of position `pos`;
   `covL_inj` (the layer and the layer-`l` prefix `pos >> htBitOffset l` are determined by the query).
 -/
@@ -54,12 +54,9 @@ theorem onlyQueries_bgsLeafOneM (pos layer owner leaf : Nat) (rNext : Option (Li
   unfold bgsLeafOneM
   apply onlyQueries_bind (onlyQueries_bgsGuardWithSave _ _ _ _ _ _ _ _)
   intro _
-  cases rNext with
-  | none => exact onlyQueries_pure _ _
-  | some rs =>
-    apply onlyQueries_bind
-    · rw [onlyQueries_hQuery]; unfold wireBgsLeaf; exact queryTag_wireCircuit _ _ _ _ _ _ _ _ _
-    · intro _; exact onlyQueries_pure _ _
+  apply onlyQueries_bind
+  · rw [onlyQueries_hQuery]; unfold wireBgsLeaf; exact queryTag_wireCircuit _ _ _ _ _ _ _ _ _
+  · intro _; exact onlyQueries_pure _ _
 
 theorem onlyQueries_bgsMergeEdgeM (pos layer owner height base : Nat)
     (targetLeaf : Option Nat) (cw : Option BgsDigits) (left right : Node) (svL svR : List Node) :
@@ -485,81 +482,47 @@ theorem compBlocks_treehashSkipM_le (h : Hash) (skSeed : BitVec 128) (layer tree
       have := ih (2 * base + 1) hR
       rw [Nat.add_mul, Nat.add_mul]; omega
 
-/-- Signer tree costs per layer (`Params.htTreeCost`): merged layers `664,062 / 664,062 / 964,606`, layer `3`
-    (`skip_top`, EXT-PAD secret pad leaves `94 · 7`) `≤ 394,507`. -/
-theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) {l : Nat} (hl : l < D_LAYERS)
-    (tree leaf : Nat) (vf : Nat → Nat) (hsv : validSaveV l (some vf)) (hleaf : leaf < htN l) :
-    compBlocks h (htLayerSignM skSeed l tree leaf vf) ≤ htTreeCost l := by
-  unfold htLayerSignM
-  split_ifs with hm
-  · unfold treeTopM
-    rw [compBlocks_bind, compBlocks_treehashM h skSeed l tree _ _ hsv, compBlocks_bind,
-      compBlocks_treehashM h skSeed l tree _ _ hsv]
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 := by
-      unfold htMerged at hm; have := of_decide_eq_true hm; omega
-    generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 0) = a
-    generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 1) = b
-    rcases a with ⟨a1, a2, a3⟩; rcases b with ⟨b1, b2, b3⟩
-    have hz : compBlocks h (match (some leaf : Option Nat) with
-        | none => (pure ((merkleNodeOf a1, merkleNodeOf b1), [], []) :
-            OracleComp HashSpec ((Node × Node) × List Node × List Node))
-        | some tl =>
-            if tl / 2 ^ (htHeight l - 1) = 0 then pure ((merkleNodeOf a1, merkleNodeOf b1), a2 ++ [merkleNodeOf b1], a3)
-            else pure ((merkleNodeOf a1, merkleNodeOf b1), b2 ++ [merkleNodeOf a1], b3)) = 0 := by
-      dsimp only; split_ifs <;> rfl
-    dsimp only
-    rw [hz]
-    rcases hcases with rfl | rfl | rfl <;> decide
-  · have hl3 : l = 3 := by
-      unfold htMerged at hm; simp at hm; unfold D_LAYERS at hl; omega
-    subst hl3
-    rw [compBlocks_bind, compBlocks_pure, Nat.add_zero]
-    have hle := compBlocks_treehashSkipM_le h skSeed 3 tree leaf vf hleaf (htHeight 3) 0
-      (Nat.div_eq_of_lt (lt_of_lt_of_le hleaf (by decide)))
-    refine le_trans hle ?_
-    simp only [htTreeCost, padLeaves, presentLeaves, htHeight, htN, htLeafBlocks, htPadBlocks, htWotsLeafBlocks]
-    norm_num
-
-/-! ### 2b. Gate carry: the top table and the table signer's layer pieces -/
-
-/-- Per-attempt signer costs of the gate-carry signer (`htLayerSignG`): merged layers `664,062 / 664,062 / 964,606`
-    (as `Params.htTreeCost`); layer `3` reads its auth path from the top table and re-derives only the target leaf
-    (`leafSkipM ≤ 941`). The top tree itself is built once per sign call (`compBlocks_topTableM = 394,506`). -/
-def htCostG : Nat → Nat
-  | 0 => 664062
-  | 1 => 664062
+/-- Signer tree costs per layer: merged layers `653,822 / 653,822 / 964,606`; layer `3` (gate carry: the auth path
+    is read from the top table, only the target leaf is re-derived by `leafSkipM`) `≤ 941`. -/
+def htTreeCost : Nat → Nat
+  | 0 => 653822
+  | 1 => 653822
   | 2 => 964606
   | _ => 941
 
-/-- **Gate carry.** The table signer's layer pieces: merged layers as `htLayerSignM`, the top layer only `leafSkipM`. -/
+/-- Merged layers (`htLayerSignM` and `htLayerSignG` agree there): the two height-`(h-1)` halves. -/
+theorem compBlocks_htLayerSignM_le (h : Hash) (skSeed : BitVec 128) {l : Nat} (hm : htMerged l = true)
+    (tree leaf : Nat) (vf : Nat → Nat) (hsv : validSaveV l (some vf)) :
+    compBlocks h (htLayerSignM skSeed l tree leaf vf) ≤ htTreeCost l := by
+  unfold htLayerSignM
+  rw [if_pos hm]
+  unfold treeTopM
+  rw [compBlocks_bind, compBlocks_treehashM h skSeed l tree _ _ hsv, compBlocks_bind,
+    compBlocks_treehashM h skSeed l tree _ _ hsv]
+  have hcases : l = 0 ∨ l = 1 ∨ l = 2 := by
+    unfold htMerged at hm; have := of_decide_eq_true hm; omega
+  generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 0) = a
+  generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 1) = b
+  rcases a with ⟨a1, a2, a3⟩; rcases b with ⟨b1, b2, b3⟩
+  have hz : compBlocks h (match (some leaf : Option Nat) with
+      | none => (pure ((merkleNodeOf a1, merkleNodeOf b1), [], []) :
+          OracleComp HashSpec ((Node × Node) × List Node × List Node))
+      | some tl =>
+          if tl / 2 ^ (htHeight l - 1) = 0 then pure ((merkleNodeOf a1, merkleNodeOf b1), a2 ++ [merkleNodeOf b1], a3)
+          else pure ((merkleNodeOf a1, merkleNodeOf b1), b2 ++ [merkleNodeOf a1], b3)) = 0 := by
+    dsimp only; split_ifs <;> rfl
+  dsimp only
+  rw [hz]
+  rcases hcases with rfl | rfl | rfl <;> decide
+
+/-- **Gate carry.** The table signer's layer pieces: merged layers as before, the top layer only `leafSkipM`. -/
 theorem compBlocks_htLayerSignG_le (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) {l : Nat}
     (hl : l < D_LAYERS) (tree leaf : Nat) (vf : Nat → Nat) (hsv : validSaveV l (some vf)) :
-    compBlocks h (htLayerSignG skSeed tbl l tree leaf vf) ≤ htCostG l := by
+    compBlocks h (htLayerSignG skSeed tbl l tree leaf vf) ≤ htTreeCost l := by
   by_cases hm : htMerged l = true
   · have e : htLayerSignG skSeed tbl l tree leaf vf = htLayerSignM skSeed l tree leaf vf := by
       unfold htLayerSignG htLayerSignM; rw [if_pos hm, if_pos hm]
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 := by
-      unfold htMerged at hm; have := of_decide_eq_true hm; omega
-    have hleaf0 : htTreeCost l = htCostG l := by rcases hcases with rfl | rfl | rfl <;> rfl
-    rw [e, ← hleaf0]
-    unfold htLayerSignM
-    rw [if_pos hm]
-    unfold treeTopM
-    rw [compBlocks_bind, compBlocks_treehashM h skSeed l tree _ _ hsv, compBlocks_bind,
-      compBlocks_treehashM h skSeed l tree _ _ hsv]
-    generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 0) = a
-    generalize evalWithAnswerFn h (treehashM skSeed l tree (some leaf) (some vf) (htHeight l - 1) 1) = b
-    rcases a with ⟨a1, a2, a3⟩; rcases b with ⟨b1, b2, b3⟩
-    have hz : compBlocks h (match (some leaf : Option Nat) with
-        | none => (pure ((merkleNodeOf a1, merkleNodeOf b1), [], []) :
-            OracleComp HashSpec ((Node × Node) × List Node × List Node))
-        | some tl =>
-            if tl / 2 ^ (htHeight l - 1) = 0 then pure ((merkleNodeOf a1, merkleNodeOf b1), a2 ++ [merkleNodeOf b1], a3)
-            else pure ((merkleNodeOf a1, merkleNodeOf b1), b2 ++ [merkleNodeOf a1], b3)) = 0 := by
-      dsimp only; split_ifs <;> rfl
-    dsimp only
-    rw [hz]
-    rcases hcases with rfl | rfl | rfl <;> decide
+    rw [e]; exact compBlocks_htLayerSignM_le h skSeed hm tree leaf vf hsv
   · have hl3 : l = 3 := by
       unfold htMerged at hm; simp at hm; unfold D_LAYERS at hl; omega
     subst hl3
@@ -624,13 +587,11 @@ theorem compBlocks_topTblM (h : Hash) (skSeed : BitVec 128) :
       compBlocks_bind, compBlocks_bind, compBlocks_hQuery, compBlocks_hQuery, blocks_wireH, blocks_wireH]
     simp only [compBlocks_pure]
 
-/-- Compressions of the gate-carry top table (the two height-`8` halves below the never-hashed root). -/
-def TOP_TABLE_BLOCKS : Nat := 394506
-
-/-- **Gate carry.** The top table: `394,506` blocks (`= KEYGEN_PAD_BLOCKS - 1`), once per sign call. -/
+/-- **Gate carry.** The top table (the two height-`8` halves below the never-hashed root): `392,638` blocks, once per
+    sign call (`= KEYGEN_PAD_BLOCKS - 1`). -/
 theorem compBlocks_topTableM (h : Hash) (skSeed : BitVec 128) :
-    compBlocks h (topTableM skSeed) = TOP_TABLE_BLOCKS := by
-  unfold topTableM TOP_TABLE_BLOCKS
+    compBlocks h (topTableM skSeed) = 392638 := by
+  unfold topTableM
   rw [compBlocks_bind, compBlocks_topTblM, compBlocks_treehashM h skSeed 3 0 none none trivial, compBlocks_bind,
     compBlocks_topTblM, compBlocks_treehashM h skSeed 3 0 none none trivial, compBlocks_pure]
   simp only [htHeight, htLeafBlocks, padLeaves, presentLeaves, htN, htPadBlocks, htWotsLeafBlocks]

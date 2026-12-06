@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.Images
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# `S = 2,883 B` Budgets infrastructure (`bgs9l5-2883`)
+# `S = 2,899 B` Budgets infrastructure (EXT-11)
 
 Scheme-independent machinery for `Budgets.lean`, ported from the Wave D 2,925 B `Budgets.lean` (sections 2-5)
 and the EXT-6 2,899 B core `Budgets.lean` (refinement contracts, exact decoder fail masses, PR range certificates):
@@ -365,59 +365,59 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
   exact hcard.symm
 
 
-/-- Reduced numerator of `Pr[(decodeHMsg u).isSome]` over `2^205` (exact `2^51` factor cancelled). -/
-def HMSG_PASS : Nat := HMSG_MULT * HT_INST * BGS_NP ^ 8
+/-- Reduced numerator of `Pr[(decodeHMsg u).isSome]` over `2^207` (exact `2^49` factor cancelled). -/
+def HMSG_PASS : Nat := T_GATE * HT_INST * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9
 
-theorem hmsg_pass_le : HMSG_PASS ≤ 2 ^ 205 := by
-  unfold HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; norm_num
+theorem hmsg_pass_le : HMSG_PASS ≤ 2 ^ 207 := by
+  unfold HMSG_PASS T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; norm_num
 
 theorem hmsg_card_factor :
-    T_GATE * HT_INST * 2 ^ 51 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 = 2 ^ 51 * HMSG_PASS := by
-  unfold HMSG_PASS HMSG_MULT; ring
+    T_GATE * HT_INST * 2 ^ 49 * BGS_Q5 * BGS_Q4 * BGS_NP ^ 9 = 2 ^ 49 * HMSG_PASS := by
+  unfold HMSG_PASS; ring
 
 theorem failMass_decodeHMsg :
-    failMass decodeHMsg = ((2 ^ 205 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 205 := by
+    failMass decodeHMsg = ((2 ^ 207 - HMSG_PASS : Nat) : ENNReal) / 2 ^ 207 := by
   have hcard : Fintype.card {u : BitVec 256 // decodeHMsg u = none} =
-      (2 ^ 205 - HMSG_PASS) * 2 ^ 51 := by
+      (2 ^ 207 - HMSG_PASS) * 2 ^ 49 := by
     have hadd := card_decode_none_add_some decodeHMsg
     have hsome : Fintype.card {u : BitVec 256 // (decodeHMsg u).isSome = true} =
-        2 ^ 51 * HMSG_PASS := by
+        2 ^ 49 * HMSG_PASS := by
       have h0 := card_decodeHMsg_some
       rw [← Fintype.card_subtype] at h0
       exact (Fintype.card_congr (Equiv.refl _)).trans (h0.trans hmsg_card_factor)
     rw [hsome] at hadd
-    have hmul : (2 ^ 205 - HMSG_PASS) * 2 ^ 51 + 2 ^ 51 * HMSG_PASS = 2 ^ 256 := by
-      rw [Nat.mul_comm (2 ^ 51) HMSG_PASS, ← Nat.add_mul, Nat.sub_add_cancel hmsg_pass_le,
+    have hmul : (2 ^ 207 - HMSG_PASS) * 2 ^ 49 + 2 ^ 49 * HMSG_PASS = 2 ^ 256 := by
+      rw [Nat.mul_comm (2 ^ 49) HMSG_PASS, ← Nat.add_mul, Nat.sub_add_cancel hmsg_pass_le,
         ← pow_add]
     exact Nat.add_right_cancel (hadd.trans hmul.symm)
   rw [failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 205 * (2 : ENNReal) ^ 51 := by
+  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 207 * (2 : ENNReal) ^ 49 := by
     rw [← pow_add]
   rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
 
-/-- `p_acc = HMSG_PASS / 2^205 ≥ 2^-17` (contract 40-bit gate). -/
-theorem pacc_cert : 2 ^ 188 ≤ HMSG_PASS := by
-  unfold HMSG_PASS HMSG_MULT T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; decide +kernel
+/-- `p_acc = HMSG_PASS / 2^207 ≥ 2^-17` (42-bit gate). -/
+theorem pacc_cert : 2 ^ 190 ≤ HMSG_PASS := by
+  unfold HMSG_PASS T_GATE HT_INST BGS_Q5 BGS_Q4 BGS_NP; decide +kernel
 
-/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `WOTS_HIT_K · N_HTX l`. -/
+/-- Accepted `H_wots` outputs at layer `l`, over `2^136`: `489 · N_HTX l`. -/
 def N_ACC (l : Nat) : Nat := WOTS_HIT_K * N_HTX l
 
-theorem N_ACC_0 : N_ACC 0 = WOTS_HIT_K * N_HTX_0 := rfl
-theorem N_ACC_1 : N_ACC 1 = WOTS_HIT_K * N_HTX_0 := rfl
-theorem N_ACC_2 : N_ACC 2 = WOTS_HIT_K * N_HTX_2 := rfl
-theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = WOTS_HIT_K * N_HTX_3 := by
-  unfold N_ACC N_HTX
+theorem N_ACC_0 : N_ACC 0 = 489 * N_HTX_0 := rfl
+theorem N_ACC_1 : N_ACC 1 = 489 * N_HTX_0 := rfl
+theorem N_ACC_2 : N_ACC 2 = 489 * N_HTX_2 := rfl
+theorem N_ACC_ge3 {l : Nat} (hl : 3 ≤ l) : N_ACC l = 489 * N_HTX_3 := by
+  unfold N_ACC N_HTX WOTS_HIT_K
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
 theorem N_ACC_le (l : Nat) : N_ACC l ≤ 2 ^ 136 := by
   by_cases h0 : l = 0
-  · subst h0; rw [N_ACC_0]; unfold WOTS_HIT_K N_HTX_0; norm_num
+  · subst h0; rw [N_ACC_0]; unfold N_HTX_0; norm_num
   · by_cases h1 : l = 1
-    · subst h1; rw [N_ACC_1]; unfold WOTS_HIT_K N_HTX_0; norm_num
+    · subst h1; rw [N_ACC_1]; unfold N_HTX_0; norm_num
     · by_cases h2 : l = 2
-      · subst h2; rw [N_ACC_2]; unfold WOTS_HIT_K N_HTX_2; norm_num
-      · rw [N_ACC_ge3 (by omega)]; unfold WOTS_HIT_K N_HTX_3; norm_num
+      · subst h2; rw [N_ACC_2]; unfold N_HTX_2; norm_num
+      · rw [N_ACC_ge3 (by omega)]; unfold N_HTX_3; norm_num
 
 theorem failMass_decodeHWots (l : Nat) :
     failMass (decodeHWots l) = ((2 ^ 136 - N_ACC l : Nat) : ENNReal) / 2 ^ 136 := by
@@ -485,20 +485,20 @@ theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
 
 /-! ### 4. The `skip_top`-free retry ratio of §6 (formal witness of the SIGN-budget obstruction) -/
 
-/-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `704,158`,
-    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,136,753`. -/
-def C3_ATTEMPT : Nat := 704158 + 664062 + 664062 + 964606 + 1136753
+/-- Compressions of one §6 attempt rejected at the top layer, lower bound: `PRF_msg` excluded, forest `680,366`,
+    layer `0..2` trees `664,062 + 664,062 + 964,606`, the exhausted layer-3 range `1,101,883`. -/
+def C3_ATTEMPT : Nat := 726974 + 653822 + 653822 + 964606 + 1081344
 
-/-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 418`,
-    so the per-attempt retry ratio `2^(16·C3/B) / 418` exceeds `1` and the §6 sign moment diverges up to the trial
+/-- `16 · C3 ≥ 9 · B_sign`: the moment factor `2^(16·C3/B)` of one repeated top-layer rejection is `≥ 2^9 > 416`,
+    so the per-attempt retry ratio `2^(16·C3/B) / 416` exceeds `1` and the §6 sign moment diverges up to the trial
     cap on oracles where a top-layer search fails. -/
 theorem sign_retry_ratio_gt_one :
-    9 * BUDGET_SIGN ≤ 16 * C3_ATTEMPT ∧ (418 : ℝ) < 2 ^ ((16 : ℝ) * C3_ATTEMPT / BUDGET_SIGN) := by
+    9 * BUDGET_SIGN ≤ 16 * C3_ATTEMPT ∧ (416 : ℝ) < 2 ^ ((16 : ℝ) * C3_ATTEMPT / BUDGET_SIGN) := by
   refine ⟨by unfold BUDGET_SIGN C3_ATTEMPT; norm_num, ?_⟩
   have h9 : (9 : ℝ) ≤ (16 : ℝ) * C3_ATTEMPT / BUDGET_SIGN := by
     rw [le_div_iff₀ (by unfold BUDGET_SIGN; norm_num)]
     unfold BUDGET_SIGN C3_ATTEMPT; norm_num
-  calc (418 : ℝ) < 2 ^ (9 : ℝ) := by norm_num
+  calc (416 : ℝ) < 2 ^ (9 : ℝ) := by norm_num
     _ ≤ 2 ^ ((16 : ℝ) * C3_ATTEMPT / BUDGET_SIGN) := Real.rpow_le_rpow_of_exponent_le (by norm_num) h9
 
 /-! ### 4. Fresh search loops -/

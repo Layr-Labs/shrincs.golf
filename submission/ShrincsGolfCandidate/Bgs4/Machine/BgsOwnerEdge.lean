@@ -2,18 +2,11 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.Machine.Base
 
 /-!
-# `S = 2,883 B` BGS owner prerequisites: chain bridge, `NARR` index maps, `bgs_edge_guard` (`BgsOwnerEdge.lean`)
+# BGS owner-tree edge guards
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images.
-
-1. `chainWireM_eq_bgsGuardChainM`: `Base.chainWireM` (`thr`-split `run_chain` ideal) equals
-   `Scheme.bgsGuardChainM` for `thr = [depth = BGS_L]` (leaf guard: step `0` `step1NodeOf`, then `chainNodeOf`;
-   edge guards: `chainNodeOf`), with no bound on the step range.
-2. `NARR` wire-order index maps (`N_NARR = 180`): `narrLeafGuard s = s`, `narrEdge s j = 14 + 5 s + j`,
-   `narrForestAuth h = 139 + h`.
-3. `bgsEdgeGuard_spec`: exact lockstep `SimRun` of `bgs_edge_guard` (`SG_PC_bgs_edge_guard = 0x1cc0`, `33`
-   insns) against `Scheme.bgsGuardWithSave`, deriving `thr = [depth = 5]` from the header and, for
-   `saveE = some v`, storing the mid node at `NARR[sigIdx]`.
+This file relates the chain subroutine and edge-guard code to the query constructors and the canonical
+`NARR` layout. The leaf guards occupy slots `0..8`, the edge guards start at `14 + 5*s` for layer `s`,
+and forest authentication starts at slot `139`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerEdge
@@ -56,13 +49,13 @@ theorem chainWireM_eq_bgsGuardChainM (pos layer owner depth nodeIdx thr : Nat)
     congr 1; funext a
     rw [rcRed_guard depth thr start a hthr]
     exact ih (start + 1) _ (by omega)
-/-! ### 2. `NARR` wire-order index maps (`N_NARR = 180`) -/
+/-! ### 2. `NARR` wire-order index maps (`CONTRACT_2899.md` §8, `N_NARR = 181`) -/
 
 def narrLeafGuard (s : Nat) : Nat := s
 def narrEdge (s j : Nat) : Nat := 14 + 5 * s + j
 def narrForestAuth (h : Nat) : Nat := 139 + h
 
-/-! ### 3. `bgs_edge_guard` (`0x1cc0`, `33` insns) ↔ `Scheme.bgsGuardWithSave` -/
+/-! ### 3. `bgs_edge_guard` (`0x1c20`, `33` insns) ↔ `Scheme.bgsGuardWithSave` -/
 
 /-- Registers clobbered by `bgs_edge_guard`: `run_chain`'s set plus `a7` (left holding `thr`). -/
 def bgsEdgeGuardClob : List Reg := .x17 :: runChainClob
@@ -575,9 +568,9 @@ private theorem rc_cost_bounds {thr start n : Nat} {c : ExecCost}
     c.steps ≤ 14 + 26 * n ∧ c.cycles ≤ 14 + 158 * n ∧ c.blocks = n ∧ c.calls = n := by
   subst h; exact runChain_cost_le thr start n
 
-/-- `NarrAt` survives any run whose memory frame avoids `NARR = [0x3000, 0x4680)`. -/
+/-- `NarrAt` survives any run whose memory frame avoids `NARR = [0x3000, 0x46a0)`. -/
 theorem NarrAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {j : Nat} {nd : Node}
-    (hj : j < N_NARR) (hm : MemEqOutside ranges s t) (hr : ∀ r ∈ ranges, r.2 ≤ 0x3000 ∨ 0x4680 ≤ r.1)
+    (hj : j < N_NARR) (hm : MemEqOutside ranges s t) (hr : ∀ r ∈ ranges, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1)
     (h : NarrAt s j nd) : NarrAt t j nd := by
   have key : ∀ k, k < 32 → t.getMem (narrW j k) = s.getMem (narrW j k) := fun k hk =>
     hm _ (fun r hrr => by
@@ -592,8 +585,8 @@ private theorem guardThr_cases (depth : Nat) :
   · exact Or.inr ⟨h, by simp [h]⟩
 
 set_option maxHeartbeats 2000000 in
-/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1cc0`, `33` insns) against
-    `Scheme.bgsGuardWithSave`. `thr = [depth = 5]` is derived from the header; with `saveE = some v` the mid
+/-- **`bgs_edge_guard` spec**: exact lockstep simulation of `bgs_edge_guard` (`0x1c20`, `33` insns) against
+    `Scheme.bgsGuardWithSave`. `thr = [depth = 6]` is derived from the header; with `saveE = some v` the mid
     node is stored at `NARR[sigIdx]` and every other `NARR` slot is kept. -/
 theorem bgsEdgeGuard_spec
     (pos layer owner depth nodeIdx cap sigIdx : Nat)
@@ -637,7 +630,7 @@ theorem bgsEdgeGuard_spec
     begPrologue_spec s hpc hsp_al hsp_lo hsp_hi KIND_BGS_GUARD layer nodeIdx depth (by decide) hl hni hd ha0
   have hpcRet : ∀ k, (EG + BitVec.ofNat 64 (4 * k)).toNat % 2 = 0 := by
     intro k
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1cc0 from rfl]; omega
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, show EG.toNat = 0x1c20 from rfl]; omega
   cases saveE with
   | none =>
     have hpc1 : s1.pc = EG + BitVec.ofNat 64 (4 * 26) := by simpa [hsave] using hs1_pc
@@ -846,7 +839,7 @@ theorem bgsEdgeGuard_spec
           rw [hmemE a, hmemRC2 a ha, hmemSP2 a]
         have hnarr_t : NarrAt t sigIdx mid :=
           NarrAt.of_memEqOutside hsig_lt hmem_u3_t (by intro r hr; simp [runChainMem] at hr; rcases hr with rfl | rfl <;> simp) hnarr
-        have hframe_u1 : ∀ r ∈ bgsEdgeGuardMem sp0, r.2 ≤ 0x3000 ∨ 0x4680 ≤ r.1 := by
+        have hframe_u1 : ∀ r ∈ bgsEdgeGuardMem sp0, r.2 ≤ 0x3000 ∨ 0x46a0 ≤ r.1 := by
           intro r hr; simp [bgsEdgeGuardMem] at hr; rcases hr with rfl | rfl | rfl <;> simp <;> omega
         refine ⟨by rw [htpc, hw_m0],
           by rw [hregsE .x14 (by decide), hw14],

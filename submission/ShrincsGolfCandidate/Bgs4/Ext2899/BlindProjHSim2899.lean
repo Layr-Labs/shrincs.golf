@@ -156,9 +156,8 @@ theorem accOK_pos (ω : Sec) {g1 g2 : GoodDigest} (h : g1.pos = g2.pos) : accOK 
   unfold accOK; simp only [h]
 
 theorem covGT_samePos {sd : List GoodDigest} {gd : GoodDigest} (h : covGT sd gd) : ∃ p ∈ sd, p.pos = gd.pos := by
-  rcases (h ⟨0, by decide⟩).1 with ⟨p, hp, hpos, _⟩ | ⟨_, _, p, hp, hpos, _⟩
-  · exact ⟨p, hp, hpos⟩
-  · exact ⟨p, hp, hpos⟩
+  obtain ⟨p, hp, hpos, _⟩ := (h ⟨0, by decide⟩).1
+  exact ⟨p, hp, hpos⟩
 
 /-! ### 3. The line search is R97's eager walk -/
 

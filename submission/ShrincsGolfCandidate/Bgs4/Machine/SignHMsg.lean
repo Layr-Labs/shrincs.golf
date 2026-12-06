@@ -2,13 +2,13 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignMemo
 import ShrincsGolfCandidate.Bgs4.Machine.GcGate
 
 /-!
-# `S = 2,883 B` signer: the `H_msg` trial loop of `_start` (`SignHMsg.lean`)
+# `S = 2,880 B` (gate carry) signer: the `H_msg` trial loop of `_start` (`SignHMsg.lean`)
 
 `signCode[33..75)` (`0x1084..0x112c`):
 
-- `sign_hmsg_setup` (word 33): `HBUF[24..64) ← msg, 0`, `s2 = HBUF`, `s4 = T_FTS = 2^25`, `bnez t3, next`;
-- `sign_hmsg_loop` (word 45): `HBUF[0..24) ← 3, R_lo, R_hi`, `ecall` (`H_msg` → `DIG = 0x1240`), `call memo_hmsg`,
-  `bnez a0, sign_hmsg_ok`;
+- `sign_hmsg_setup` (word 33): `HBUF[24..64) ← msg, 0`, `s2 = HBUF`, `s4 = M_FTS = 2^25`, `bnez t3, next`;
+- `sign_hmsg_loop` (word 45): `HBUF[0..24) ← 3, R_lo, R_hi`, `ecall` (`H_msg` → `DIG = 0x1240`), `call gx` (gate
+  carry: XOR of the table target into `DIG`, tail-calls `memo_hmsg`), `bnez a0, sign_hmsg_ok`;
 - `sign_hmsg_next` (word 57): `R ← R + 1 mod 2^97` (`addModR`), `s3 ← s3 + 1`, `blt s3, s4, sign_hmsg_loop`;
 - `sign_fail` (word 64): halt `1`;
 - `sign_reject` (word 67): reload `R`, `i` from `RSTATE`, `t3 = 1`, `j sign_hmsg_setup`.
@@ -28,9 +28,9 @@ open ShrincsGolfCandidate.Bgs4.Machine.Images
 open ShrincsGolfCandidate.Bgs4.Machine.Base
 open ShrincsGolfCandidate.Bgs4.Machine.CodebookHelpers
 open ShrincsGolfCandidate.Bgs4.Machine.SignMemo
+open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
 open ShrincsGolfCandidate.Bgs4.Machine.GcGate (gxAns gx_spec)
 open ShrincsGolfCandidate.Bgs4.Machine.GcTable (TblAt)
-open ShrincsGolfCandidate.Bgs4.Machine.BgsTree (Steps.of_jal_ra_code)
 
 set_option maxRecDepth 4000
 set_option linter.unusedSimpArgs false
@@ -239,9 +239,9 @@ theorem hmsgTrial_spec (r : RVal) (msg : Message) (m : MemoPR) (tbl : Nat → Na
   rw [hs1_x12] at hw
   have hdig2 : DigAt s2 ans := ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `call gx` (gate XOR of the table target into `DIG`), which tail-calls `memo_hmsg`
-  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC 0x2808#64) :=
-    Steps.of_jal_ra_code codeAt_call 0 0x72c010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
-  set s2g := (s2.setReg .x1 0x10e0#64).setPC 0x2808#64
+  have hjal : Steps signImage s2 1 1 ((s2.setReg .x1 0x10e0#64).setPC 0x27cc#64) :=
+    Steps.of_jal_ra_code codeAt_call 0 0x6f0010ef#32 _ rfl rfl _ _ rfl (by decide) s2 (by rw [hpc2]; decide)
+  set s2g := (s2.setReg .x1 0x10e0#64).setPC 0x27cc#64
   have hs2g_mem : ∀ a, s2g.getMem a = s2.getMem a := fun a => by
     simp only [s2g, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have htbl2g : TblAt s2g tbl := htbl.of_frame fun a h1 h2 => by

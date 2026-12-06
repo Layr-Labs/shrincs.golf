@@ -1,14 +1,10 @@
 import ShrincsGolfCandidate.Bgs4.SchemeCodec
 
 /-!
-# Transmitted signature format (`2,881 B`)
+# Transmitted signature format (`2,882 B`)
 
-For `bgs9l5-2883` + gate carry (`2,881 B`), `PUB_BYTES = S_BYTES = 2,881` directly: there is no hole or compaction stub.
-The identity transforms `widen` and `compact` are kept so `PublicScheme` and `PublicSecure`
-instantiate uniformly with `Normalized _ := True`.
-
-* `widen w`: `id w` (transmitted signature equals internal wire).
-* `compact s`: `id s` (internal wire equals transmitted signature).
+In V5, `PUB_BYTES = S_BYTES = 2,882`, so the transmitted signature format is identical to the internal
+wire format of `SchemeCodec` (`widen = id`, `compact = id`, `Normalized _ = True`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.PublicWire
@@ -16,20 +12,14 @@ namespace ShrincsGolfCandidate.Bgs4.PublicWire
 open ShrincsGolf
 open ShrincsGolfCandidate.Bgs4
 
-/-- Transmitted signature equals the internal `2,881 B` wire. -/
+/-- Identity widening (`PUB_BYTES = S_BYTES = 2,882`). -/
 def widen (w : Bytes PUB_BYTES) : Bytes S_BYTES := w
 
-/-- Transmitted form of the internal `2,881 B` wire. -/
+/-- Identity compaction (`PUB_BYTES = S_BYTES = 2,882`). -/
 def compact (s : Bytes S_BYTES) : Bytes PUB_BYTES := s
 
-/-- Every `2,881 B` wire is already normalized (`PUB_BYTES = S_BYTES`). -/
+/-- Every wire is normalized (no hole compaction needed). -/
 def Normalized (_s : Bytes S_BYTES) : Prop := True
-
-theorem widen_getLsbD (w : Bytes PUB_BYTES) (i : Nat) :
-    (widen w).getLsbD i = w.getLsbD i := rfl
-
-theorem compact_getLsbD (s : Bytes S_BYTES) (i : Nat) :
-    (compact s).getLsbD i = s.getLsbD i := rfl
 
 theorem compact_widen (w : Bytes PUB_BYTES) : compact (widen w) = w := rfl
 

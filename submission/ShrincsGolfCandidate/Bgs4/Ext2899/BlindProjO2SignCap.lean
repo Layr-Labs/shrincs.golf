@@ -324,18 +324,12 @@ private theorem disclosed_bgsEdge_helper (sd : List GoodDigest) (sw : WotsLeaf �
     | zero =>
       have hcwEq : cwVal = bgsCap j.val := by omega
       unfold bgsEdgeLabel
-      split_ifs with h4 hlt
+      split_ifs with h4
       · simp only [Disclosed2899]
         refine ⟨gd, hmem, rfl, rfl, Or.inr ⟨?_, ?_⟩⟩
         · simp [BGS_L, h4]
-        · have := key hcwEq ⟨4, by decide⟩ h4.symm
-          rw [h4] at this; exact this
-      · simp only [Disclosed2899]
-        refine ⟨gd, hmem, rfl, rfl, Or.inr ⟨by have := s.isLt; unfold BGS_R at *; omega,
-          by decide, ?_, ?_⟩⟩
-        · simp [BGS_L, h4]
-        · have := key hcwEq ⟨4, by decide⟩ h4.symm
-          rw [h4] at this; exact this
+        · have hcap := key hcwEq ⟨4, by decide⟩ h4.symm
+          rwa [h4] at hcap
       · simp only [Disclosed2899]
         have hne0 : j.val + 1 ≠ 0 := by omega
         refine ⟨gd, hmem, rfl, ?_⟩
@@ -373,22 +367,22 @@ theorem canonicalParsedSig_congr_disclosed {sd : List GoodDigest}
       · refine congrArg (fun x => [x]) ?_
         apply labelNode_congr_of_vAgreeOn hv
         rw [bgsOpenOwner_eq_openOwner']
-        set cw5 : Nat := (layerCw gd s.val ⟨5, by decide⟩).val with hcw5Def
-        have hcw5Le : cw5 ≤ bgsCap BGS_L := layerCw_cap gd s.val _
+        set cw6 : Nat := (layerCw gd s.val ⟨5, by decide⟩).val with hcw6Def
+        have hcw6Le : cw6 ≤ bgsCap BGS_L := layerCw_cap gd s.val _
         have hleafGen : ∀ (st : Nat) (hst : st ≤ bgsCap BGS_L),
-            bgsCap BGS_L - cw5 ≤ st →
+            bgsCap BGS_L - cw6 ≤ st →
             Disclosed2899 sd' sw' (bgsLeafLabel pos s (openOwner gd s) (gd.leaves s) st hst) := by
           intro st hst hle
           cases st with
           | zero =>
             simp only [bgsLeafLabel, Disclosed2899]
             refine ⟨gd, hmem, rfl, rfl, rfl, ?_⟩
-            exact (show cw5 = bgsCap BGS_L by omega)
+            exact (show cw6 = bgsCap BGS_L by omega)
           | succ m =>
             simp only [bgsLeafLabel, Disclosed2899]
-            refine ⟨gd, hmem, rfl, rfl, Or.inl ⟨rfl, ?_⟩⟩
+            refine ⟨gd, hmem, rfl, rfl, rfl, ?_⟩
             show bgsCap BGS_L - (layerCw gd s.val ⟨5, by decide⟩).val ≤ m + 1
-            rw [← hcw5Def]; exact hle
+            rw [← hcw6Def]; exact hle
         exact hleafGen _ (Nat.sub_le _ _) le_rfl
     · unfold bgsMerkleAuthPath
       refine List.map_congr_left fun h _ => ?_

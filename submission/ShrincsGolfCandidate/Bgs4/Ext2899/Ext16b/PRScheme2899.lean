@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.PosOnlyPR2899
 
 /-!
-# EXT-16B · `PRScheme2899`: the scheme side of path rejection (`9L5-2883` `Scheme.lean`)
+# EXT-16B · `PRScheme2899`: the scheme side of path rejection (EXT-6 `Scheme.lean`, SHA-256 `fae8303d…`)
 
 Everything here is deterministic: it holds for every hash function `h : Hash`.
 
@@ -211,10 +211,7 @@ theorem dep_bgsLeafOneM (pos layer owner leaf : Nat) (rNext : Option (List (BitV
   refine DepOn.bnd (dep_bgsGuardWithSave _ _ _ _ _ _ _ _) fun x => ?_
   rcases x with ⟨gEnd, sv⟩
   dsimp only
-  cases rNext with
-  | none => exact DepOn.ret _
-  | some rs =>
-    dsimp only
+  cases rNext <;>
     exact DepOn.bnd (DepOn.qry (t01_wireBgsLeaf _ _ _ _ _ _ _)) fun _ => DepOn.ret _
 
 theorem dep_bgsMergeEdgeM (pos layer owner hh base : Nat) (tl : Option Nat) (cw : Option BgsDigits)

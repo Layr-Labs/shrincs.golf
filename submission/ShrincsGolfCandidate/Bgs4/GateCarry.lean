@@ -1,33 +1,32 @@
 import ShrincsGolfCandidate.Bgs4.Codebook
 
 /-!
-# Gate carry (`S = 2,881 B`): the low `16` bits of `auth[3][8]` ride in the `H_msg` gate
+# Gate carry (`S = 2,880 B`): the low `16` bits of `auth[3][8]` ride in the `H_msg` gate
 
-Ported from ercument's gate carry (submission c681a42f) onto the `9L5` frame (GordoAR d8f55993).
+`gate40` is the 42-bit gate `gate_lo27 + 2^27 * gate_hi15` (answer bits `a[0..27)` and `a[113..128)`; the name is
+kept from the 40-bit form). `T_GATE = 54,398,976 < 2^26`, so the fixed test `gate40 a < T_GATE` already forces the top
+`16` gate bits `gateC16 a = gate40 a / 2^26` (answer bits `a[26]` and `a[113..128)`) to be zero.
 
-`T_GATE = 15,460,000 < 2^24`, so the fixed test `gate40 a < T_GATE` already forces the top `16` gate bits
-`gateC16 a = gate40 a / 2^24` (answer bits `a[24..27)` and `a[115..128)`) to be zero.
-
-* The signer instead requires `gateC16 a = t` for the key-dependent target `t = low16(auth[3][8])` of the
-  position: it decodes `decodeHMsg (gateXor t a)`.
+* The signer instead requires `gateC16 a = t` for the key-dependent target `t` of the position (the low `16` bits of
+  `auth[3][8]`, the top tree's level-`8` sibling node): it decodes `decodeHMsg (gateXor t a)`.
 * `gateXor t` flips exactly those `16` bits by `t`. It is an involution and fixes every other digest field
-  (`pos`, `uIdx`, `leaves`, the unused bits, both rank words), so it maps the key-dependent accept set bijectively onto the
+  (`pos`, `uIdx`, `leaves`, both rank words), so it maps the key-dependent accept set bijectively onto the
   fixed one (`decodeHMsg_gateXor`).
 * The verifier reads `t := gateC16 a` from the digest (`decodeHMsgLo a = decodeHMsg (gateXor (gateC16 a) a)`:
-  only `gate40 a mod 2^24 < T_GATE` is tested) and splices `t` into the low `16` bits of `auth[3][8]`.
+  only `gate40 a mod 2^26 < T_GATE` is tested) and splices `t` into the low `16` bits of `auth[3][8]`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Codebook
 
 open ShrincsGolf ShrincsGolfCandidate.Bgs4
 
-/-- The `16` gate-carry bits of an `H_msg` answer: `gate40 a / 2^24`. -/
-def gateC16 (a : BitVec 256) : Nat := gate40 a / 2 ^ 24
+/-- The `16` gate-carry bits of an `H_msg` answer: `gate40 a / 2^26` (bits `26..41` of the 42-bit gate). -/
+def gateC16 (a : BitVec 256) : Nat := gate40 a / 2 ^ 26
 
-/-- Bit `i` of the gate mask for target `t`: `t`'s bits `0..2` at `24..26`, bits `3..15` at `115..127`. -/
+/-- Bit `i` of the gate mask for target `t`: `t`'s bit `0` at `26`, bits `1..15` at `113..127`. -/
 def gateMaskBit (t i : Nat) : Bool :=
-  if 24 ≤ i ∧ i < 27 then t.testBit (i - 24)
-  else if 115 ≤ i ∧ i < 128 then t.testBit (i - 112)
+  if 26 ≤ i ∧ i < 27 then t.testBit (i - 26)
+  else if 113 ≤ i ∧ i < 128 then t.testBit (i - 112)
   else false
 
 @[irreducible] def gateMask (t : Nat) : BitVec 256 := bitVecOfFn 256 (gateMaskBit t)
@@ -54,7 +53,7 @@ theorem extractLsb'_gateXor (t s n : Nat) (a : BitVec 256) (hsn : s + n ≤ 256)
   simp only [hi, decide_true, Bool.true_and]
   rw [getLsbD_gateXor t a (s + i) (by omega), hdis (s + i) (by omega) (by omega), Bool.xor_false]
 
-private theorem gateMaskBit_off (t i : Nat) (h : i < 24 ∨ (27 ≤ i ∧ i < 115) ∨ 128 ≤ i) :
+private theorem gateMaskBit_off (t i : Nat) (h : i < 26 ∨ (27 ≤ i ∧ i < 113) ∨ 128 ≤ i) :
     gateMaskBit t i = false := by
   unfold gateMaskBit; split_ifs <;> first | rfl | omega
 
@@ -69,15 +68,15 @@ theorem extractPos_gateXor (t : Nat) (a : BitVec 256) : extractPos (gateXor t a)
 
 theorem extractUIdx_gateXor (t : Nat) (a : BitVec 256) : extractUIdx (gateXor t a) = extractUIdx a := by
   apply Fin.ext
-  show (BitVec.extractLsb' 64 4 (gateXor t a)).toNat = (BitVec.extractLsb' 64 4 a).toNat
-  rw [extractLsb'_gateXor t 64 4 a (by omega) (fun i h1 h2 => gateMaskBit_off t i (by omega))]
+  show (BitVec.extractLsb' 109 4 (gateXor t a)).toNat = (BitVec.extractLsb' 109 4 a).toNat
+  rw [extractLsb'_gateXor t 109 4 a (by omega) (fun i h1 h2 => gateMaskBit_off t i (by omega))]
 
 theorem extractLeaf_gateXor (t : Nat) (a : BitVec 256) : extractLeaf (gateXor t a) = extractLeaf a := by
   funext s
   have hs := s.isLt; unfold BGS_R at hs
   apply Fin.ext
-  show (BitVec.extractLsb' (68 + 5 * s.val) 5 (gateXor t a)).toNat = (BitVec.extractLsb' (68 + 5 * s.val) 5 a).toNat
-  rw [extractLsb'_gateXor t (68 + 5 * s.val) 5 a (by omega) (fun i h1 h2 => gateMaskBit_off t i (by omega))]
+  show (BitVec.extractLsb' (64 + 5 * s.val) 5 (gateXor t a)).toNat = (BitVec.extractLsb' (64 + 5 * s.val) 5 a).toNat
+  rw [extractLsb'_gateXor t (64 + 5 * s.val) 5 a (by omega) (fun i h1 h2 => gateMaskBit_off t i (by omega))]
 
 theorem extractRank_gateXor (t : Nat) (a : BitVec 256) : extractRank (gateXor t a) = extractRank a := by
   funext s; unfold extractRank
@@ -85,32 +84,32 @@ theorem extractRank_gateXor (t : Nat) (a : BitVec 256) : extractRank (gateXor t 
   · apply Fin.ext; simp only [hMsgW2_gateXor]
   · apply Fin.ext; simp only [hMsgW3_gateXor]
 
-/-- Bit `j` of `gateC16 x`: answer bit `24 + j` (`j < 3`) or `112 + j` (`3 ≤ j < 16`). -/
+/-- Bit `j` of `gateC16 x`: answer bit `26 + j` (`j < 1`) or `112 + j` (`1 ≤ j < 16`). -/
 theorem testBit_gateC16 (x : BitVec 256) (j : Nat) :
-    (gateC16 x).testBit j = (decide (j < 16) && x.getLsbD (if j < 3 then 24 + j else 112 + j)) := by
+    (gateC16 x).testBit j = (decide (j < 16) && x.getLsbD (if j < 1 then 26 + j else 112 + j)) := by
   unfold gateC16 gate40 extractGateHi
   rw [Nat.testBit_div_two_pow, Nat.add_comm (x.extractLsb' 0 27).toNat,
     Nat.testBit_two_pow_mul_add _ (BitVec.isLt _)]
-  by_cases hj3 : j < 3
+  by_cases hj3 : j < 1
   · rw [if_pos (by omega), BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', if_pos hj3]
-    simp only [show j + 24 < 27 by omega, show j < 16 by omega, decide_true, Bool.true_and]
+    simp only [show j + 26 < 27 by omega, show j < 16 by omega, decide_true, Bool.true_and]
     rw [Nat.zero_add, Nat.add_comm]
   · rw [if_neg (by omega), BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', if_neg hj3]
     by_cases hj : j < 16
-    · simp only [show j + 24 - 27 < 13 by omega, hj, decide_true, Bool.true_and]
+    · simp only [show j + 26 - 27 < 15 by omega, hj, decide_true, Bool.true_and]
       congr 1; omega
-    · simp only [show ¬ (j + 24 - 27 < 13) by omega, hj, decide_false, Bool.false_and]
+    · simp only [show ¬ (j + 26 - 27 < 15) by omega, hj, decide_false, Bool.false_and]
 
 theorem gateC16_lt (x : BitVec 256) : gateC16 x < 2 ^ 16 := by
   unfold gateC16 gate40 extractGateHi
   have h1 := (x.extractLsb' 0 27).isLt
-  have h2 := (x.extractLsb' 115 13).isLt
+  have h2 := (x.extractLsb' 113 15).isLt
   apply Nat.div_lt_of_lt_mul
-  calc (x.extractLsb' 0 27).toNat + 2 ^ 27 * (x.extractLsb' 115 13).toNat
-      < 2 ^ 27 + 2 ^ 27 * (x.extractLsb' 115 13).toNat := by omega
-    _ = 2 ^ 27 * ((x.extractLsb' 115 13).toNat + 1) := by ring
-    _ ≤ 2 ^ 27 * 2 ^ 13 := Nat.mul_le_mul_left _ h2
-    _ = 2 ^ 24 * 2 ^ 16 := by norm_num
+  calc (x.extractLsb' 0 27).toNat + 2 ^ 27 * (x.extractLsb' 113 15).toNat
+      < 2 ^ 27 + 2 ^ 27 * (x.extractLsb' 113 15).toNat := by omega
+    _ = 2 ^ 27 * ((x.extractLsb' 113 15).toNat + 1) := by ring
+    _ ≤ 2 ^ 27 * 2 ^ 15 := Nat.mul_le_mul_left _ h2
+    _ = 2 ^ 26 * 2 ^ 16 := by norm_num
 
 /-- `gateXor t` xors `t mod 2^16` into the gate-carry bits. -/
 theorem gateC16_gateXor (t : Nat) (a : BitVec 256) : gateC16 (gateXor t a) = gateC16 a ^^^ (t % 2 ^ 16) := by
@@ -121,28 +120,28 @@ theorem gateC16_gateXor (t : Nat) (a : BitVec 256) : gateC16 (gateXor t a) = gat
     rw [getLsbD_gateXor t a _ (by split_ifs <;> omega)]
     congr 1
     unfold gateMaskBit
-    by_cases hj3 : j < 3
-    · have e : 24 + j - 24 = j := by omega
-      simp only [hj3, ↓reduceIte, show 24 ≤ 24 + j ∧ 24 + j < 27 by omega, e, and_self]
+    by_cases hj3 : j < 1
+    · have e : 26 + j - 26 = j := by omega
+      simp only [hj3, ↓reduceIte, show 26 ≤ 26 + j ∧ 26 + j < 27 by omega, e, and_self]
     · have e : 112 + j - 112 = j := by omega
-      simp only [hj3, ↓reduceIte, show ¬ (24 ≤ 112 + j ∧ 112 + j < 27) by omega,
-        show 115 ≤ 112 + j ∧ 112 + j < 128 by omega, e, and_self]
+      simp only [hj3, ↓reduceIte, show ¬ (26 ≤ 112 + j ∧ 112 + j < 27) by omega,
+        show 113 ≤ 112 + j ∧ 112 + j < 128 by omega, e, and_self]
   · simp only [hj, decide_false, Bool.false_and, Bool.xor_false]
 
-/-- The low `24` gate bits are untouched by `gateXor`. -/
+/-- The low `26` gate bits are untouched by `gateXor`. -/
 theorem gate40_mod_gateXor (t : Nat) (a : BitVec 256) :
-    gate40 (gateXor t a) % 2 ^ 24 = gate40 a % 2 ^ 24 := by
-  have key : ∀ x : BitVec 256, gate40 x % 2 ^ 24 = (x.extractLsb' 0 24).toNat := by
+    gate40 (gateXor t a) % 2 ^ 26 = gate40 a % 2 ^ 26 := by
+  have key : ∀ x : BitVec 256, gate40 x % 2 ^ 26 = (x.extractLsb' 0 26).toNat := by
     intro x
     unfold gate40
-    rw [show (2 : Nat) ^ 27 = 2 ^ 24 * 8 by norm_num, Nat.mul_assoc, Nat.add_mul_mod_self_left]
+    rw [show (2 : Nat) ^ 27 = 2 ^ 26 * 2 by norm_num, Nat.mul_assoc, Nat.add_mul_mod_self_left]
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
-    exact Nat.mod_mod_of_dvd _ (by norm_num : 2 ^ 24 ∣ 2 ^ 27)
-  rw [key, key, extractLsb'_gateXor t 0 24 a (by omega) (fun i _ h2 => gateMaskBit_off t i (by omega))]
+    exact Nat.mod_mod_of_dvd _ (by norm_num : 2 ^ 26 ∣ 2 ^ 27)
+  rw [key, key, extractLsb'_gateXor t 0 26 a (by omega) (fun i _ h2 => gateMaskBit_off t i (by omega))]
 
 theorem gate40_lt_iff (x : BitVec 256) :
-    gate40 x < T_GATE ↔ gateC16 x = 0 ∧ gate40 x % 2 ^ 24 < T_GATE := by
-  have hd := Nat.div_add_mod (gate40 x) (2 ^ 24)
+    gate40 x < T_GATE ↔ gateC16 x = 0 ∧ gate40 x % 2 ^ 26 < T_GATE := by
+  have hd := Nat.div_add_mod (gate40 x) (2 ^ 26)
   unfold gateC16; unfold T_GATE at *
   constructor
   · intro h; refine ⟨?_, by omega⟩
@@ -196,7 +195,7 @@ theorem gateC16_self (x : BitVec 256) : gateC16 (gateXor (gateC16 x) x) = 0 := b
   rw [gateC16_gateXor, Nat.mod_eq_of_lt (gateC16_lt x), Nat.xor_self]
 
 theorem gate40_lo_lt_iff (x : BitVec 256) :
-    gate40 (gateXor (gateC16 x) x) < T_GATE ↔ gate40 x % 2 ^ 24 < T_GATE := by
+    gate40 (gateXor (gateC16 x) x) < T_GATE ↔ gate40 x % 2 ^ 26 < T_GATE := by
   rw [gate40_lt_iff, gateC16_self, gate40_mod_gateXor]; simp
 
 /-- The verifier decode is invariant under any gate relabeling. -/

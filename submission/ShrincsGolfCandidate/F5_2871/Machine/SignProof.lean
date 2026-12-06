@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.BgsSignProof
 import ShrincsGolfCandidate.F5_2871.Machine.GcHtSign
 import ShrincsGolfCandidate.F5_2871.Machine.GcGxProof
 import ShrincsGolfCandidate.F5_2871.Machine.GcTbProof
+import ShrincsGolfCandidate.F5_2871.Machine.Rodec
 import ShrincsGolfCandidate.F5_2871.Machine.PackSigProof
 
 /-!
@@ -398,8 +399,8 @@ private theorem w0HMsgFolded_rv64 (salt : Salt) :
 private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     let s0 := initialState submission .sign (sk, msg)
     s0.pc = 0x1000#64 ∧
-    s0.getReg .x2 = DATA_BASE ∧
-    RodataAt s0 ∧
+    s0.getReg .x2 = 0xfffd80#64 ∧
+    Rodec.LebAt s0 ∧
     SkSeedInMem s0 (skSeedOf sk) ∧
     s0.getMem 0x10#64 = (skPrfOf sk).1 ∧
     s0.getMem 0x18#64 = (skPrfOf sk).2 ∧
@@ -408,12 +409,12 @@ private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     s0.getMem 0x40#64 = msg.extractLsb' 128 64 ∧
     s0.getMem 0x48#64 = msg.extractLsb' 192 64 := by
   set s0 := initialState submission .sign (sk, msg) with hs0
-  have hfold : s0 = (((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
-      0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
+  have hfold : s0 = (((Riscv.initialMachine.writeBytesAsWords 0xfffd80#64 lebBytes).writeBytesAsWords
+      0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 0xfffd80#64 := rfl
+  set sA := Riscv.initialMachine.writeBytesAsWords 0xfffd80#64 lebBytes
   set sB := sA.writeBytesAsWords 0#64 (bytes sk)
   set sC := sB.writeBytesAsWords 48#64 (bytes msg)
-  have hs0_eq : s0 = sC.setReg .x2 DATA_BASE := hfold
+  have hs0_eq : s0 = sC.setReg .x2 0xfffd80#64 := hfold
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hs0_eq]; change sC.pc = 0x1000#64; simp only [sC, sB, sA, pc_writeBytesAsWords]; rfl
   have hmemBC : ∀ a : Word, a.toNat < 48 → s0.getMem a = sB.getMem a := fun a ha => by
@@ -427,7 +428,7 @@ private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     fun i hi => getByte_writeBytesAsWords_bytes sA 0#64 sk (by decide) (by decide) i hi
   have hmsg_b : ∀ i < 32, sC.getByte (48#64 + BitVec.ofNat 64 i) = msg.extractLsb' (8 * i) 8 :=
     fun i hi => getByte_writeBytesAsWords_bytes sB 48#64 msg (by decide) (by decide) i hi
-  refine ⟨hpc0, rfl, rodataAt_initial_sign sk msg,
+  refine ⟨hpc0, rfl, Rodec.lebAt_initial_sign sk msg,
     ⟨by rw [hmemBC 0x0#64 (by decide)]; simpa [skSeedOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 0 (by decide),
      by rw [hmemBC 0x8#64 (by decide)]; simpa [skSeedOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 1 (by decide)⟩,
     by rw [hmemBC 0x10#64 (by decide)]; simpa [skPrfOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 2 (by decide),
@@ -797,8 +798,18 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         out.2.1 ≤ calls)
       (Riscv.execute signImage CYCLE_LIMIT (initialState submission .sign (sk, msg)))
       (signIdeal sk msg) := by
-  set s0 := initialState submission .sign (sk, msg) with hs0
-  obtain ⟨hs0_pc, hs0_2, hro0, hsk0, hprf0, hprf8, hm0, hm8, hm16, hm24⟩ := sign_init_mem sk msg
+  set s00 := initialState submission .sign (sk, msg) with hs00
+  obtain ⟨hs00_pc, hs00_2, hleb00, hsk00, hprf00, hprf800, hm00, hm800, hm1600, hm2400⟩ := sign_init_mem sk msg
+  -- `[0]` `jal ra, rodec`: the startup decoder builds `RodataAt` and tail-jumps to `gc_tb` (`ra = 0x1004`)
+  obtain ⟨s0, hstR, hs0_pc, hs0_1, hs0_2, hro0, hlow0⟩ := Rodec.sign_rodec s00 hs00_pc hs00_2 hleb00
+  have hsk0 : SkSeedInMem s0 (skSeedOf sk) :=
+    ⟨(hlow0 _ (by decide)).trans hsk00.1, (hlow0 _ (by decide)).trans hsk00.2⟩
+  have hprf0 : s0.getMem 0x10#64 = (skPrfOf sk).1 := (hlow0 _ (by decide)).trans hprf00
+  have hprf8 : s0.getMem 0x18#64 = (skPrfOf sk).2 := (hlow0 _ (by decide)).trans hprf800
+  have hm0 : s0.getMem 0x30#64 = msg.extractLsb' 0 64 := (hlow0 _ (by decide)).trans hm00
+  have hm8 : s0.getMem 0x38#64 = msg.extractLsb' 64 64 := (hlow0 _ (by decide)).trans hm800
+  have hm16 : s0.getMem 0x40#64 = msg.extractLsb' 128 64 := (hlow0 _ (by decide)).trans hm1600
+  have hm24 : s0.getMem 0x48#64 = msg.extractLsb' 192 64 := (hlow0 _ (by decide)).trans hm2400
   -- Helper: `[64..66]` fail-halt (`t0 = 1, a0 = 1, ecall`)
   have hfailHalt : ∀ (u : MachineState), u.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 64) →
       ∃ v, Steps signImage u 2 2 v ∧
@@ -812,16 +823,11 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
       by rw [hv, SymState.toState_getReg]; simp [sgSymFail.res, RegFile.get, E.eval],
       by rw [hv, SymState.toState_getReg]; simp [sgSymFail.res, RegFile.get, E.eval]⟩
   -- 0. `[0]` `jal ra, gc_tb`: build the top table (layer-3 tree) once, before the PRF and the salt walk
-  have hfjT : fetch signImage s0 = some (.base (.JAL .x1 5936#21)) := by
-    rw [CodeAt.fetch_at codeAt_SG_start 0 0x730010ef#32 rfl s0 (by rw [hs0_pc]; decide)]; rfl
-  have hstJT := Steps.of_jal_ra hfjT
-  set s0j := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 5936#21) with hs0j
-  have hTb := gcTb_spec (skSeedOf sk) s0j (by change s0.pc + _ = _; rw [hs0_pc]; decide)
-    (by rw [hs0j, jal_getReg_ne _ _ _ (by decide), hs0_2]) hsk0 (rodataAt_of_memEq hro0 fun _ => rfl)
+  have hTb := gcTb_spec (skSeedOf sk) s0 (by rw [hs0_pc]) hs0_2 hsk0 hro0
   have hTBs : TB_MAX_STEPS ≤ 100000000 := by decide
   have hTBc : TB_MAX_CYCLES ≤ 100000000 := by decide
   rw [signIdeal_eq]
-  have hsim : SimRun signImage s0
+  have hsim : SimRun signImage s00
       (gcTbIdeal (skSeedOf sk) >>= fun tbl =>
       qQuery (reqPrfMsg (skPrfOf sk) msg) >>= fun prfAns =>
       let baseSalt := saltOf prfAns
@@ -847,7 +853,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         out.2.1 ≤ c.calls ∧
         c.steps ≤ 11000000000 ∧
         c.cycles ≤ 37000000000) := by
-    refine (SimRun.bind_flat (SimRun.steps_then hstJT hTb) (m₂ := 10900000000) (fun sT tbl cT hPT _ => by
+    refine (SimRun.bind_flat (SimRun.steps_then hstR hTb) (m₂ := 10900000000) (fun sT tbl cT hPT _ => by
       obtain ⟨cT', ⟨hsT_pc, hsT_2, hsT_5, htblT, hregT, hmemT, hcT_st, hcT_cyc, hcT_blk, hcT_cal⟩, _, hcT_eq⟩ := hPT
       have hsT_pc1 : sT.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by rw [hsT_pc]; decide
       have hmemT0 : ∀ a : Word, a.toNat < 0x1000 → sT.getMem a = s0.getMem a := fun a ha =>

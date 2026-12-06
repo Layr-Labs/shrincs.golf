@@ -302,7 +302,7 @@ private theorem sgSub (off len : Nat) (blk : List (BitVec 32))
   rw [hblk]; exact CodeAt.sub codeAt_SG_start off len hlen
 
 /-- n2850 sign entry (msign images f959d97): `start[0]` = `j dp_glue` (`0x18cc`); `dp_glue[0]` = `jal ra, wots_build_dp`
-(`0x1554`, the three DP tables at `TBL = 0xFDAE80`); `dp_glue[1]` = `j gc_tb` (`0x2704`). -/
+(`0x1554`, the three DP tables at `TBL = 0xFDB190`); `dp_glue[1]` = `j gc_tb` (`0x2704`). -/
 private def sgBlkStart0 : List (BitVec 32) := (SG_CODE_start.drop 0).take 1
 private def sgBlkGlue1 : List (BitVec 32) := (SG_CODE_n52_hooks.drop 1).take 1
 

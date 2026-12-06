@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.F5_2871.UnrankL
 
 Interface `strategy/shrincs/st1/n2850/dp_interface.md` (§1 layout, §3 data). The three count tables
 `cnt w k x` (`k ≤ B`, `x ≤ V`) of L01 (43, 22, 508; layers 0 and 1), L2 (53, 21, 624) and L3 (69, 20, 834)
-sit at `ADDR_DP = 0xFDAE80` (= the verify `dataBase`). Each table is `w` guard dwords, then `B + 1` rows of `SW`
+sit at `ADDR_DP = 0xFDB190` (= the verify `dataBase`). Each table is `w` guard dwords, then `B + 1` rows of `SW`
 dwords (entries `0..V`, then zeros), as little-endian dwords; one zero pad dword ends the block (150,064 B).
 
 `dpBytes` is a definition, not a literal. Its rows come from the sliding-window recursion `fRow`
@@ -21,15 +21,15 @@ open ShrincsGolfCandidate.F5_2871.UnrankL
 
 /-! ## §1 Layout (layers 0 and 1 share the L01 table) -/
 
-abbrev ADDR_DP : Word := 0xFDAE80#64
-abbrev ADDR_DP_END : Nat := 0xFFF8B0
+abbrev ADDR_DP : Word := 0xFDB190#64
+abbrev ADDR_DP_END : Nat := 0xFFFBC0
 
-theorem ADDR_DP_toNat : ADDR_DP.toNat = 0xFDAE80 := rfl
+theorem ADDR_DP_toNat : ADDR_DP.toNat = 0xFDB190 := rfl
 
-def dpLo (l : Fin 4) : Nat := if l.val < 2 then 0xFDAE80 else if l.val = 2 then 0xFE5DD8 else 0xFF2580
-def dpR  (l : Fin 4) : Nat := if l.val < 2 then 0xFDAFD8 else if l.val = 2 then 0xFE5F80 else 0xFF27A8
+def dpLo (l : Fin 4) : Nat := if l.val < 2 then 0xFDB190 else if l.val = 2 then 0xFE60E8 else 0xFF2890
+def dpR  (l : Fin 4) : Nat := if l.val < 2 then 0xFDB2E8 else if l.val = 2 then 0xFE6290 else 0xFF2AB8
 def dpST (l : Fin 4) : Nat := if l.val < 2 then 3712 else if l.val = 2 then 4224 else 4864
-def dpHi (l : Fin 4) : Nat := if l.val < 2 then 0xFE5C60 else if l.val = 2 then 0xFF23A8 else 0xFFF620
+def dpHi (l : Fin 4) : Nat := if l.val < 2 then 0xFE5F70 else if l.val = 2 then 0xFF26B8 else 0xFFF930
 /-- Address (as `Nat`) of row `k`, entry `x` of the layer-`l` table. -/
 def dpEnt (l : Fin 4) (k x : Nat) : Nat := dpR l + dpST l * k + 8 * x
 
@@ -170,9 +170,9 @@ theorem dpWords_length : dpWords.length = 18758 := by
 theorem dpBytes_length : dpBytes.length = 150064 := by
   rw [dpBytes, flatMap_le8_length, dpWords_length]
 
-/-- `dataBase` of an image whose data is `dpBytes ++ R` with `|R| = 1,872` (1 KiB gap + 848 B rodata). -/
-theorem dataBase_dpBytes (code : List (BitVec 32)) (R : List (BitVec 8)) (hR : R.length = 1872) :
-    Riscv.dataBase ⟨code, dpBytes ++ R⟩ = 0xFDAE80 := by
+/-- `dataBase` of an image whose data is `dpBytes ++ R` with `|R| = 1,088` (240 B gap + 848 B rodata). -/
+theorem dataBase_dpBytes (code : List (BitVec 32)) (R : List (BitVec 8)) (hR : R.length = 1088) :
+    Riscv.dataBase ⟨code, dpBytes ++ R⟩ = 0xFDB190 := by
   simp only [Riscv.dataBase, List.length_append, dpBytes_length, hR, MEMORY_BYTES]
   norm_num
 

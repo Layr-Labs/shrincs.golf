@@ -277,21 +277,21 @@ private theorem getMem_wbw_above (s : MachineState) (base : Word) (bs : List (Bi
       Nat.mod_eq_of_lt (by omega)] at h1
     omega
 
-/-- n2850 verify data: the three DP count tables (`DpData.dpBytes`, 150,064 B at `ADDR_DP = 0xfdae80 = dataBase'`),
+/-- n2850 verify data: the three DP count tables (`DpData.dpBytes`, 150,064 B at `ADDR_DP = 0xfdb190 = dataBase'`),
 then a 1 KiB zero gap (the stack) and the unchanged 848-byte rodata at `DATA_BASE = 0xfffcb0`. -/
-private theorem vfTail_length : (List.replicate 1024 0#8 ++ rodataBytes).length = 1872 := by
+private theorem vfTail_length : (List.replicate 240 0#8 ++ rodataBytes).length = 1088 := by
   simp only [List.length_append, List.length_replicate, rodataBytes_length]
 
 private theorem vfData_length :
-    (DpData.dpBytes ++ (List.replicate 1024 0#8 ++ rodataBytes)).length = 151936 := by
+    (DpData.dpBytes ++ (List.replicate 240 0#8 ++ rodataBytes)).length = 151152 := by
   rw [List.length_append, DpData.dpBytes_length, vfTail_length]
 
 private theorem vfData_rodata (i : Nat) :
-    (DpData.dpBytes ++ (List.replicate 1024 0#8 ++ rodataBytes))[151088 + i]? = rodataBytes[i]? := by
-  have h1 : DpData.dpBytes.length ≤ 151088 + i := by rw [DpData.dpBytes_length]; omega
+    (DpData.dpBytes ++ (List.replicate 240 0#8 ++ rodataBytes))[150304 + i]? = rodataBytes[i]? := by
+  have h1 : DpData.dpBytes.length ≤ 150304 + i := by rw [DpData.dpBytes_length]; omega
   rw [List.getElem?_append_right h1, DpData.dpBytes_length,
-    show 151088 + i - 150064 = 1024 + i by omega]
-  have h2 : (List.replicate 1024 (0#8 : BitVec 8)).length ≤ 1024 + i := by rw [List.length_replicate]; omega
+    show 150304 + i - 150064 = 240 + i by omega]
+  have h2 : (List.replicate 240 (0#8 : BitVec 8)).length ≤ 240 + i := by rw [List.length_replicate]; omega
   rw [List.getElem?_append_right h2, List.length_replicate, Nat.add_sub_cancel_left]
 
 private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
@@ -315,31 +315,31 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
       80#64 (bytes raw)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify))) := rfl
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at hfold
-  have hdata : verifyImage.data = DpData.dpBytes ++ (List.replicate 1024 0#8 ++ rodataBytes) := rfl
-  have hdb : Riscv.dataBase verifyImage = 0xFDAE80 :=
-    DpData.dataBase_dpBytes verifyCode (List.replicate 1024 0#8 ++ rodataBytes) vfTail_length
+  have hdata : verifyImage.data = DpData.dpBytes ++ (List.replicate 240 0#8 ++ rodataBytes) := rfl
+  have hdb : Riscv.dataBase verifyImage = 0xFDB190 :=
+    DpData.dataBase_dpBytes verifyCode (List.replicate 240 0#8 ++ rodataBytes) vfTail_length
   rw [hdb, hdata] at hfold
   -- pc by rewriting the explicit fold (unfolding the `set` states made elaboration walk the data: +6 GiB)
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hfold, MachineState.pc_setReg, pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords,
       pc_writeBytesAsWords]; rfl
-  set vData := DpData.dpBytes ++ (List.replicate 1024 0#8 ++ rodataBytes) with hvData
-  have hlen : vData.length = 151936 := vfData_length
-  set sA := Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 0xFDAE80) vData
+  set vData := DpData.dpBytes ++ (List.replicate 240 0#8 ++ rodataBytes) with hvData
+  have hlen : vData.length = 151152 := vfData_length
+  set sA := Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 0xFDB190) vData
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
-  have hs0_eq : s0 = sD.setReg .x2 (BitVec.ofNat 64 0xFDAE80) := hfold
+  have hs0_eq : s0 = sD.setReg .x2 (BitVec.ofNat 64 0xFDB190) := hfold
   -- rodata: bytes `151,088 + i` of the data
   have hroA : RodataAt sA := by
     intro i hi
-    have haddr : DATA_BASE + BitVec.ofNat 64 i = BitVec.ofNat 64 0xFDAE80 + BitVec.ofNat 64 (151088 + i) := by
+    have haddr : DATA_BASE + BitVec.ofNat 64 i = BitVec.ofNat 64 0xFDB190 + BitVec.ofNat 64 (150304 + i) := by
       apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE]; omega
-    have hlt : 151088 + i < vData.length := by rw [hlen]; omega
+    have hlt : 150304 + i < vData.length := by rw [hlen]; omega
     rw [haddr]
-    refine (getByte_writeBytesAsWords_eq Riscv.initialMachine (BitVec.ofNat 64 0xFDAE80) vData (by decide)
-      (by rw [hlen]; decide) (151088 + i) hlt).trans ?_
+    refine (getByte_writeBytesAsWords_eq Riscv.initialMachine (BitVec.ofNat 64 0xFDB190) vData (by decide)
+      (by rw [hlen]; decide) (150304 + i) hlt).trans ?_
     have h1 := vfData_rodata i
     rw [← hvData, List.getElem?_eq_getElem hlt] at h1
     rw [List.getD_eq_getElem?_getD, ← h1, Option.getD_some]
@@ -355,10 +355,10 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
     have hB : ShrincsGolfCandidate.F5_2871.UnrankL.rkB l = DpData.dpB l := by fin_cases l <;> decide
     have hV : htVerifyChains l = DpData.dpV l := by fin_cases l <;> decide
     rw [hW]
-    exact DpData.getMem_dpBytes Riscv.initialMachine (List.replicate 1024 0#8 ++ rodataBytes)
+    exact DpData.getMem_dpBytes Riscv.initialMachine (List.replicate 240 0#8 ++ rodataBytes)
       (by rw [vfTail_length]; decide) l k x (by rw [← hB]; exact hk) (by rw [← hV]; exact hx)
   have hdp0 : DpTablesAt s0 := hdpA.of_getMem_eq fun a h1 _ => by
-    have hA : 0xFDAE80 ≤ a.toNat := by rw [DpData.ADDR_DP_toNat] at h1; exact h1
+    have hA : 0xFDB190 ≤ a.toNat := by rw [DpData.ADDR_DP_toNat] at h1; exact h1
     calc s0.getMem a = sD.getMem a := by rw [hs0_eq, MachineState.getMem_setReg]
       _ = sC.getMem a := getMem_wbw_above sC 80#64 (bytes raw) a (by simp [bytes, SIG_BYTES])
           (by simp [bytes, SIG_BYTES]; omega)
@@ -410,7 +410,7 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
 /-! ### n2850: start path `[0] j dp_stub_vf → lui/addi sp (= DATA_BASE) → jal unpack_sig → j [1]`
 
 The DP tables are verify rodata (`DpTablesAt` holds from the initial memory), so the start path no longer builds them.
-The initial `sp` is `dataBase' = 0xfdae80` (the tables' start); the stub resets it to `DATA_BASE = 0xfffcb0`, so every
+The initial `sp` is `dataBase' = 0xfdb190` (the tables' start); the stub resets it to `DATA_BASE = 0xfffcb0`, so every
 routine keeps its `DATA_BASE`-relative frames, which lie in the 1 KiB zero gap above the tables. -/
 
 private def vfBlkJ0 : List (BitVec 32) := (VF_CODE_start.drop 0).take 1

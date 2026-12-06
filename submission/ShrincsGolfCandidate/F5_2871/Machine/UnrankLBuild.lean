@@ -56,11 +56,11 @@ def dpLim (l : Fin 4) (k : Nat) : Nat := min (k * (htW l - 1)) (htVerifyChains l
 /-- The three tables' constants (machine layout included); layers 0 and 1 share the L01 table. -/
 theorem layerC (l : Fin 4) :
     (l.val = 2 ∧ htW l = 53 ∧ rkA l = 10 ∧ rkB l = 11 ∧ htVerifyChains l = 468 ∧ htL l = 21 ∧
-      dpLo l = 0xFE5DD8 ∧ dpR l = 0xFE5F80 ∧ dpST l = 4224 ∧ dpHi l = 0xFF23A8) ∨
+      dpLo l = 0xFE60E8 ∧ dpR l = 0xFE6290 ∧ dpST l = 4224 ∧ dpHi l = 0xFF26B8) ∨
     (l.val = 3 ∧ htW l = 69 ∧ rkA l = 10 ∧ rkB l = 10 ∧ htVerifyChains l = 526 ∧ htL l = 20 ∧
-      dpLo l = 0xFF2580 ∧ dpR l = 0xFF27A8 ∧ dpST l = 4864 ∧ dpHi l = 0xFFF620) ∨
+      dpLo l = 0xFF2890 ∧ dpR l = 0xFF2AB8 ∧ dpST l = 4864 ∧ dpHi l = 0xFFF930) ∨
     (l.val < 2 ∧ htW l = 43 ∧ rkA l = 11 ∧ rkB l = 11 ∧ htVerifyChains l = 416 ∧ htL l = 22 ∧
-      dpLo l = 0xFDAE80 ∧ dpR l = 0xFDAFD8 ∧ dpST l = 3712 ∧ dpHi l = 0xFE5C60) := by
+      dpLo l = 0xFDB190 ∧ dpR l = 0xFDB2E8 ∧ dpST l = 3712 ∧ dpHi l = 0xFE5F70) := by
   fin_cases l
   · right; right; decide
   · right; right; decide
@@ -124,9 +124,9 @@ theorem tabVal_ent (l : Fin 4) (k i j x : Nat) (hx : x ≤ htVerifyChains l) :
     simp only [hx, true_and]
   rcases layerC l with ⟨_, _, _, _, hV, _, _, hR, hS, _⟩ | ⟨_, _, _, _, hV, _, _, hR, hS, _⟩ |
       ⟨_, _, _, _, hV, _, _, hR, hS, _⟩
-  · exact key 0xFE5F80 4224 (by omega) (by decide) hR hS
-  · exact key 0xFF27A8 4864 (by omega) (by decide) hR hS
-  · exact key 0xFDAFD8 3712 (by omega) (by decide) hR hS
+  · exact key 0xFE6290 4224 (by omega) (by decide) hR hS
+  · exact key 0xFF2AB8 4864 (by omega) (by decide) hR hS
+  · exact key 0xFDB2E8 3712 (by omega) (by decide) hR hS
 
 
 theorem tabVal_step (l : Fin 4) (k i a : Nat) (hi : i ≤ htVerifyChains l) :
@@ -166,7 +166,7 @@ theorem tabVal_back (l : Fin 4) (k i x : Nat) (hx : x ≤ htVerifyChains l) :
 /-- Region bounds of the entries. -/
 theorem dpEnt_bounds (l : Fin 4) (k x : Nat) (hk : k ≤ rkB l) (hx : x ≤ htVerifyChains l) :
     dpLo l + 8 * htW l ≤ dpEnt l k x ∧ dpEnt l k x + 8 ≤ dpHi l ∧ dpEnt l k x % 8 = 0 ∧
-      dpLo l + 8 * htW l = dpR l ∧ 0xFDAE80 ≤ dpLo l ∧ dpHi l ≤ ADDR_DP_END := by
+      dpLo l + 8 * htW l = dpR l ∧ 0xFDB190 ≤ dpLo l ∧ dpHi l ≤ ADDR_DP_END := by
   unfold dpEnt
   rcases layerC l with ⟨_, hW, _, hB, hV, _, hLo, hR, hS, hHi⟩ | ⟨_, hW, _, hB, hV, _, hLo, hR, hS, hHi⟩ | ⟨_, hW, _, hB, hV, _, hLo, hR, hS, hHi⟩ <;>
   · rw [hB] at hk; rw [hV] at hx
@@ -655,8 +655,8 @@ def layerSt (l : Fin 4) : Nat := 3 + 9 + 3 + rowsSt l 0 (rkB l) + 3
 def L1 : Fin 4 := ⟨1, by decide⟩
 def L2 : Fin 4 := ⟨2, by decide⟩
 def L3 : Fin 4 := ⟨3, by decide⟩
-theorem L_consts : dpLo L1 = 0xFDAE80 ∧ dpHi L1 = 0xFE5C60 ∧ dpLo L2 = 0xFE5DD8 ∧ dpHi L2 = 0xFF23A8 ∧
-    dpLo L3 = 0xFF2580 ∧ dpHi L3 = 0xFFF620 ∧ rkB L1 = 11 ∧ rkB L2 = 11 ∧ rkB L3 = 10 := by decide
+theorem L_consts : dpLo L1 = 0xFDB190 ∧ dpHi L1 = 0xFE5F70 ∧ dpLo L2 = 0xFE60E8 ∧ dpHi L2 = 0xFF26B8 ∧
+    dpLo L3 = 0xFF2890 ∧ dpHi L3 = 0xFFF930 ∧ rkB L1 = 11 ∧ rkB L2 = 11 ∧ rkB L3 = 10 := by decide
 
 theorem layerSt_vals : layerSt L1 + layerSt L2 + layerSt L3 + 2 ≤ 87000 - 3 * 32 := by decide
 
@@ -972,8 +972,8 @@ theorem wotsBuildDp_spec {image : Image} {base : Word} (hcode : CodeAt image bas
 theorem getMem_initialMachine (a : Word) : Riscv.initialMachine.getMem a = 0#64 := rfl
 
 private theorem dp_ne_write (base : Word) (n : Nat) (a : Word)
-    (hb : base.toNat + n ≤ 0xFDAE80 ∨ 0xFFF8B0 ≤ base.toNat)
-    (hbn : base.toNat + n < 2 ^ 64) (h1 : 0xFDAE80 ≤ a.toNat) (h2 : a.toNat < 0xFFF8B0) :
+    (hb : base.toNat + n ≤ 0xFDB190 ∨ 0xFFFBC0 ≤ base.toNat)
+    (hbn : base.toNat + n < 2 ^ 64) (h1 : 0xFDB190 ≤ a.toNat) (h2 : a.toNat < 0xFFFBC0) :
     ∀ k, 8 * k < n → a ≠ base + BitVec.ofNat 64 (8 * k) := by
   intro k hk heq
   have := congrArg BitVec.toNat heq

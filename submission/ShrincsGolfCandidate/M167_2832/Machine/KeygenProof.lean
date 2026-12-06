@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 /-!
 # `M167_2832` RV64IM Keygen Bisimulation Proof (`KeygenProof.lean`)
 
-Proves exact RV64IM refinement of `keygenImage` (`1,768 B`) to `M167_2832.Scheme.keygenIdeal`:
+Proves exact RV64IM refinement of `keygenImage` (`1,716 B`) to `M167_2832.Scheme.keygenIdeal`:
 - `keygen_execSim` (exact lockstep `ExecSim`, `392,639` blocks = `KEYGEN_COMPS`, `390,079` calls, `< CYCLE_LIMIT`)
 - `keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_bounded`, `keygen_termination`.
 -/
@@ -29,10 +29,10 @@ set_option linter.unusedSimpArgs false
 
 def KEYGEN_CALLS : Nat := 390079
 
-/-! ### Basic Blocks of `CODE_kg_start` (11 insns at `0x1000#64`) -/
+/-! ### Basic Blocks of `CODE_kg_start` (10 insns at `0x1000#64`) -/
 
 private def kgPre : List (BitVec 32) := CODE_kg_start.take 1
-private def kgEp  : List (BitVec 32) := (CODE_kg_start.drop 2).take 8
+private def kgEp  : List (BitVec 32) := (CODE_kg_start.drop 2).take 7
 
 shrincs_block kgPreSym := symRun {} kgPre 0x1000#64 5
 shrincs_block kgEpSym  := symRun {} kgEp  0x1000#64 15
@@ -236,12 +236,12 @@ theorem keygen_execSim (sk : SecretKey) :
     rw [hu0, SymState.toState_pc]; dsimp only [kgPreSym.res, E.eval]; decide
   have hregPre : RegsPreserved [.x10] s0 u0 := SymState.regsPreserved kgPresPre s0 _
   have hmemPre : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemPre s0 _
-  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000578#21)) := by
-    rw [CodeAt.fetch_at hcode 1 0x578000ef#32 rfl u0 hu0pc]; rfl
+  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000544#21)) := by
+    rw [CodeAt.fetch_at hcode 1 0x544000ef#32 rfl u0 hu0pc]; rfl
   have hcall := Steps.of_jal_ra hf_call
-  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000578#21) with hu1
-  have hu1pc : u1.pc = 0x105c#64 + 0x520#64 := by
-    change u0.pc + signExtend21 0x000578#21 = 0x105c#64 + 0x520#64
+  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000544#21) with hu1
+  have hu1pc : u1.pc = 0x1028#64 + 0x520#64 := by
+    change u0.pc + signExtend21 0x000544#21 = 0x1028#64 + 0x520#64
     rw [hu0pc]; decide
   -- 2. `build_l3_heap(computeRoot = true)`
   have hbl3 := buildL3Heap_spec htLeafCode_KG (skSeedOf sk) true 0x1000000#64
@@ -253,19 +253,19 @@ theorem keygen_execSim (sk : SecretKey) :
     ⟨by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemPre]; exact hsk.1,
      by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemPre]; exact hsk.2⟩
   have hrun1 := SimRun.steps_then (hstPre.trans hcall) hbl3
-  -- 3. Bind `(hp, pkOpt)` -> `kgEp` (`2..9`, copy 16B `HOUT` to `0x20..0x2f`, set `t0=1, a0=0`)
+  -- 3. Bind `(hp, pkOpt)` -> `kgEp` (`2..8`, copy 16B `HOUT` to `0x20..0x2f`, set `t0=1, a0=0`)
   unfold keygenIdeal
   have hsubEp : CodeAt keygenImage (0x1000#64 + BitVec.ofNat 64 (4 * 2)) kgEp := by
-    simpa [kgEp] using CodeAt.sub hcode 2 8 (by decide)
+    simpa [kgEp] using CodeAt.sub hcode 2 7 (by decide)
   have hrun2 := hrun1.bind
     (ideal₂ := fun res => pure (pkRootOf (res.2.getD 0)))
-    (m₂ := 8)
+    (m₂ := 7)
     (P₂ := fun _ res _ t pk c2 =>
-      t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 10) ∧
+      t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 9) ∧
       t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       readOutput submission.sizes submission.layout .keygen t = pk ∧
-      c2 = ⟨8, 8, 0, 0⟩)
+      c2 = ⟨7, 7, 0, 0⟩)
     (fun u2 res _ hP1 _ => by
       obtain ⟨c1', ⟨hu2pc, _, hout, _, _, _, _, _, _⟩, _, rfl⟩ := hP1
       have hu2pc' : u2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 2) := by
@@ -273,7 +273,7 @@ theorem keygen_execSim (sk : SecretKey) :
       have hstEp := symRun_reloc kgEpSym kgIndepEp hsubEp u2 hu2pc'
         (by dsimp only [Result.obligs, kgEpSym.res, Oblig.all])
       set t := kgEpSym.res.st.toState u2 (kgEpSym.res.pc.eval u2 + ((0x1000#64 + BitVec.ofNat 64 (4 * 2)) - 0x1000#64)) with ht
-      have htpc : t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 10) := by
+      have htpc : t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 9) := by
         rw [ht, SymState.toState_pc]; dsimp only [kgEpSym.res, E.eval]; decide
       have ht5 : t.getReg .x5 = 1#64 := by rw [ht, SymState.toState_getReg]; rfl
       have ht10 : t.getReg .x10 = 0#64 := by rw [ht, SymState.toState_getReg]; rfl
@@ -306,14 +306,14 @@ theorem keygen_execSim (sk : SecretKey) :
       refine (SimRun.of_steps_val (pkRootOf (res.2.getD 0)) (Steps.of_eq hstEp rfl rfl)).conseq le_rfl ?_
       rintro v out c2 ⟨rfl, rfl, rfl⟩ _
       exact ⟨htpc, ht5, ht10, hread, rfl⟩)
-  -- 4. Halt at `0x1028` (`ecall` with `t0 = 1, a0 = 0`)
+  -- 4. Halt at `0x1024` (`ecall` with `t0 = 1, a0 = 0`)
   exact hrun2.halt
     (by dsimp only [kgPreSym.res, BL3_MAX_STEPS, BL3_LEAF_STEPS, CYCLE_LIMIT]; omega)
     (by
       rintro t pk c ⟨u2, res, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
         ⟨htpc, ht5, ht10, hread, rfl⟩, _, rfl⟩ _
       have hf : fetch keygenImage t = some (.base .ECALL) := by
-        rw [CodeAt.fetch_at hcode 10 0x00000073#32 rfl t htpc, decode_ecall]
+        rw [CodeAt.fetch_at hcode 9 0x00000073#32 rfl t htpc, decode_ecall]
       refine ⟨hf, ht5, ?_, hread, ?_, ?_, ?_, ?_⟩
       · simp [ht10]
       · simp [ExecCost.add, hblk1, KEYGEN_COMPS]

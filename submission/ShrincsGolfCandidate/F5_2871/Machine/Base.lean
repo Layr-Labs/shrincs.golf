@@ -1345,13 +1345,32 @@ theorem rodata_addr_toNat (i : Nat) (hi : i < 848) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
-    RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) := by
+/-- The image stores the first `840` table bytes; the last dword of the `848`-byte table (`840..847`) is all zero
+    and is never written by the loader, so it reads as the zero initial memory. -/
+theorem RodataAt.of_writeBytesAsWords :
+    RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) := by
   intro i hi
   have hlen := rodataBytes_length
-  rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
-    (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  by_cases hi' : i < 840
+  · rw [getByte_writeBytesAsWords_eq Riscv.initialMachine DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
+      (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  · obtain ⟨b, rfl⟩ : ∃ b, i = 8 * 105 + b := ⟨i - 840, by omega⟩
+    have hb : b < 8 := by omega
+    have h1 := getByte_aligned_eq (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) DATA_BASE
+      (by rw [DATA_BASE_toNat]; decide) 105 b hb (by rw [DATA_BASE_toNat]; unfold RODATA_LO; omega)
+    have haddr : BitVec.ofNat 64 (DATA_BASE.toNat + (8 * 105 + b)) = DATA_BASE + BitVec.ofNat 64 (8 * 105 + b) := by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
+    rw [haddr] at h1
+    have hne : ∀ k, 8 * k < rodataBytes.length →
+        DATA_BASE + BitVec.ofNat 64 (8 * 105) ≠ DATA_BASE + BitVec.ofNat 64 (8 * k) := by
+      intro k hk heq
+      rw [hlen] at hk
+      have h := congrArg BitVec.toNat heq
+      rw [rodata_addr_toNat (8 * 105) (by omega), rodata_addr_toNat (8 * k) (by omega)] at h
+      omega
+    rw [h1, getMem_writeBytesAsWords_ne _ _ _ _ hne]
+    interval_cases b <;> decide +kernel
 
 theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by

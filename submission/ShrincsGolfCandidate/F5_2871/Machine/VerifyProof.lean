@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.CommonSub
 import ShrincsGolfCandidate.F5_2871.Machine.UnpackSigProof
 import ShrincsGolfCandidate.F5_2871.Machine.BgsVerifyProof
 import ShrincsGolfCandidate.F5_2871.Machine.HtVerifyProof
-import ShrincsGolfCandidate.F5d.DenseAt
+import ShrincsGolfCandidate.F5d.Prelude
 import ShrincsGolfCandidate.F5_2871.Machine.GcVerify
 
 /-!
@@ -282,7 +282,6 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
     let s0 := initialState submission .verify (msg, pk, raw)
     s0.pc = 0x1000#64 ∧
     RodataAt s0 ∧
-    F5d.DenseAt s0 ∧
     readBuffer s0 80 SIG_BYTES = raw ∧
     (∀ i : Nat, i < 4 → s0.getByte (BitVec.ofNat 64 (80 + SIG_BYTES + i)) = 0#8) ∧
     s0.getMem 0x20#64 = (unpackNode16 pk).1 ∧
@@ -292,19 +291,19 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
     s0.getMem 0x40#64 = msg.extractLsb' 128 64 ∧
     s0.getMem 0x48#64 = msg.extractLsb' 192 64 := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
-  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
+  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords VF_IMAGE_DATA_BASE verifyData).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
-      80#64 (bytes raw)).setReg .x2 IMAGE_DATA_BASE := initialState_verify_eq msg pk raw
+      80#64 (bytes raw)).setReg .x2 VF_IMAGE_DATA_BASE := initialState_verify_eq msg pk raw
   -- The pc by rewriting (no `simp only` unfolding the `set` names: that made the kernel run 130 s)
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hfold, MachineState.pc_setReg, pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords,
       pc_writeBytesAsWords]
     try rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData
+  set sA := Riscv.initialMachine.writeBytesAsWords VF_IMAGE_DATA_BASE verifyData
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
-  have hs0_eq : s0 = sD.setReg .x2 IMAGE_DATA_BASE := hfold
+  have hs0_eq : s0 = sD.setReg .x2 VF_IMAGE_DATA_BASE := hfold
   have hraw0 : readBuffer s0 80 SIG_BYTES = raw := by
     apply BitVec.eq_of_getLsbD_eq; intro bit hbit
     rw [readBuffer_getLsbD s0 80 SIG_BYTES bit hbit]
@@ -340,7 +339,7 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
     fun i hi => getByte_writeBytesAsWords_bytes sB 32#64 pk (by decide) (by decide) i hi
   have hmsg_b : ∀ i < 32, sB.getByte (48#64 + BitVec.ofNat 64 i) = msg.extractLsb' (8 * i) 8 :=
     fun i hi => getByte_writeBytesAsWords_bytes sA 48#64 msg (by decide) (by decide) i hi
-  refine ⟨hpc0, rodataAt_initial_verify msg pk raw, F5d.denseAt_initial_verify msg pk raw, hraw0, hpad0,
+  refine ⟨hpc0, rodataAt_initial_verify msg pk raw, hraw0, hpad0,
     by rw [hmemCD 0x20#64 (by decide)]; simpa [unpackNode16] using getMem_of_getByte sC 32#64 pk (by decide) (by decide) hpk_b 0 (by decide),
     by rw [hmemCD 0x28#64 (by decide)]; simpa [unpackNode16] using getMem_of_getByte sC 32#64 pk (by decide) (by decide) hpk_b 1 (by decide),
     by rw [hmemCD 0x30#64 (by decide), hmemBC 0x30#64 (by decide) (by decide)]
@@ -366,8 +365,9 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       (verifyIdeal msg pk raw) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
   set sig := Wire.decodeSig raw with hsig_def
-  obtain ⟨hs0_pc, hro0, hden0, hraw0, hpad0, hpk0_0, hpk8_0, hm0_0, hm8_0, hm16_0, hm24_0⟩ :=
+  obtain ⟨hs0_pc, hro0, hraw0, hpad0, hpk0_0, hpk8_0, hm0_0, hm8_0, hm16_0, hm24_0⟩ :=
     verify_init_mem msg pk raw
+  have hz0 := F5d.Prelude.verify_prelude_init msg pk raw
   -- Helper: from `ver_fail` (`0x1094`) to halt ECALL at `0x109c` with `t0 = 1, a0 = 1`
   have hfailHalt : ∀ (u : MachineState), u.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 37) →
       ∃ v, Steps verifyImage u 2 2 v ∧
@@ -382,13 +382,33 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       by rw [hv, SymState.toState_getReg]; simp [vfSymFail.res, RegFile.get, E.eval]⟩
   -- `[0]` `jal ra, vf_entry_shim`, then the shim `[314..316]` (`sp = DATA_BASE`) and `jal zero, unpack_sig`:
   -- `unpack_sig` is entered with `ra = 0x1004` and `sp = DATA_BASE`, as after the base's word 0
-  obtain ⟨s0a, hstEnt, hs0a_pc, hs0a_1, hs0a_2, -, hmem0a⟩ := F5d.verify_entry_shim s0 hs0_pc
+  obtain ⟨s0a, hstEnt, hs0a_pc, hs0a_1, hs0a_2, hmemEnt0, hden0a⟩ :=
+    F5d.Prelude.verify_prelude s0 hs0_pc hz0
+  have hVP : F5d.Prelude.VF_PRELUDE_STEPS = 74184 := by decide
+  have hVC : F5d.Prelude.VF_PRELUDE_CYCLES = 84636 := by decide
+  have hmem0a : ∀ a : Word, a.toNat < 0x1000 → s0a.getMem a = s0.getMem a := fun a ha =>
+    hmemEnt0 a fun rng hrng => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; subst hrng; left; simp only; omega
+  have hro0a : RodataAt s0a := hro0.of_memEqOutside hmemEnt0 (fun rng hrng => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; subst hrng; decide)
   have hraw0a : readBuffer s0a 80 SIG_BYTES = raw := by
     rw [← hraw0]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit
     rw [readBuffer_getLsbD s0a 80 SIG_BYTES bit hbit, readBuffer_getLsbD s0 80 SIG_BYTES bit hbit]
-    unfold MachineState.getByte; rw [hmem0a]
+    unfold MachineState.getByte
+    rw [hmem0a _ (by
+      have h1 : (BitVec.ofNat 64 (80 + bit / 8)).toNat = 80 + bit / 8 :=
+        bv_ofNat_toNat_of_lt (by unfold SIG_BYTES at hbit; omega)
+      have h2 : (alignToDword (BitVec.ofNat 64 (80 + bit / 8))).toNat ≤ (BitVec.ofNat 64 (80 + bit / 8)).toNat := by
+        unfold alignToDword; rw [BitVec.toNat_and]; exact Nat.and_le_left
+      unfold SIG_BYTES at hbit; omega)]
   have hpad0a : ∀ i : Nat, i < 4 → s0a.getByte (BitVec.ofNat 64 (80 + SIG_BYTES + i)) = 0#8 := fun i hi => by
-    rw [← hpad0 i hi]; unfold MachineState.getByte; rw [hmem0a]
+    rw [← hpad0 i hi]; unfold MachineState.getByte
+    rw [hmem0a _ (by
+      have h1 : (BitVec.ofNat 64 (80 + SIG_BYTES + i)).toNat = 80 + SIG_BYTES + i :=
+        bv_ofNat_toNat_of_lt (by unfold SIG_BYTES; omega)
+      have h2 : (alignToDword (BitVec.ofNat 64 (80 + SIG_BYTES + i))).toNat ≤ (BitVec.ofNat 64 (80 + SIG_BYTES + i)).toNat := by
+        unfold alignToDword; rw [BitVec.toNat_and]; exact Nat.and_le_left
+      unfold SIG_BYTES at h1 h2 ⊢; omega)]
   obtain ⟨stU, cycU, s1, hstU_le, hcycU_le, hstU, hs1_pc, hs1_10, hs1_sig, hregU, hmemU⟩ :=
     unpackSig_spec s0a hs0a_pc hs0a_2 raw hraw0a hpad0a
   have hs1_pc' : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
@@ -399,14 +419,14 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
   set s2 := vfSymBr1.res.st.toState s1 (vfSymBr1.res.pc.eval s1 + ((0x1000#64 + BitVec.ofNat 64 (4 * 1)) - 0x1000#64)) with hs2
   have hregB1 : ∀ r, s2.getReg r = s1.getReg r := fun r => by rw [hs2, SymState.toState_getReg]; cases r <;> rfl
   have hmemB1 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil vfMemNilBr1 s1 _
-  have hsim : SimRun verifyImage s0 (verifyIdeal msg pk raw) 160010
+  have hsim : SimRun verifyImage s0 (verifyIdeal msg pk raw) 245600
       (fun t ok c =>
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 160010 ∧ c.cycles ≤ 568799 ∧ c.blocks ≤ VERIFY_COMPS) := by
+        c.steps ≤ 245600 ∧ c.cycles ≤ 568799 ∧ c.blocks ≤ VERIFY_COMPS) := by
     unfold verifyIdeal
-    change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 160010 _
+    change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 245600 _
     cases hvt : sig.validTail with
     | false =>
       simp only [Bool.not_false, ↓reduceIte]
@@ -430,14 +450,14 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         rw [hmemB1, hmemU a (fun rng hrng => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           rcases hrng with rfl | rfl | rfl | rfl | rfl <;> (left; simp only [ADDR_SALT, ADDR_MIDBUF, ADDR_TAIL, ADDR_NARR, US_SP_FRAME, BitVec.toNat_ofNat]; omega)),
-          hmem0a]
-      have hro2 : RodataAt s2 := hro0.of_memEqOutside
-        (fun a ha => by rw [hmemB1, hmemU a ha, hmem0a])
+          hmem0a a (by omega)]
+      have hro2 : RodataAt s2 := hro0a.of_memEqOutside
+        (fun a ha => by rw [hmemB1, hmemU a ha])
         (fun rng hrng => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           rcases hrng with rfl | rfl | rfl | rfl | rfl <;> decide)
-      have hden2 : F5d.DenseAt s2 := hden0.of_memEq
-        (fun a ha => by rw [hmemB1, hmemU a ha, hmem0a])
+      have hden2 : F5d.DenseAt s2 := hden0a.of_memEq
+        (fun a ha => by rw [hmemB1, hmemU a ha])
         (fun rng hrng => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           rcases hrng with rfl | rfl | rfl | rfl | rfl <;> decide)
@@ -653,7 +673,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                 fetch verifyImage t = some (.base .ECALL) ∧
                 t.getReg .x5 = 1#64 ∧
                 t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-                (c1.add (c2.add c3)).steps ≤ 160010 ∧
+                (c1.add (c2.add c3)).steps ≤ 245600 ∧
                 (c1.add (c2.add c3)).cycles ≤ 568799 ∧
                 (c1.add (c2.add c3)).blocks ≤ VERIFY_COMPS)
               (fun s9 ok c3 hP3 _ => by
@@ -690,7 +710,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                     by rw [hc1_eq, hc2_eq]; simp only [ExecCost.add, hc2_blk, reqHMsgFolded, qBlock1, Query.blocks, VERIFY_COMPS] at hc3_blk ⊢; omega⟩)).conseq
               (by omega) (fun _ _ _ h _ => h))).conseq (by simp [vfSymBr2.res]; omega) (fun _ _ _ h _ => h))).conseq
         (by simp [vfSymBr1.res, vfSymHMsg.res]; omega) (fun _ _ _ h _ => h)
-  exact hsim.halt (by decide : 160010 + 1 ≤ CYCLE_LIMIT) (fun t ok c hP _ => by
+  exact hsim.halt (by decide : 245600 + 1 ≤ CYCLE_LIMIT) (fun t ok c hP _ => by
     obtain ⟨hf, ht5, ht10, _, hcyc, hblk⟩ := hP
     refine ⟨hf, ht5, ?_, hblk, by dsimp only; omega, hblk, rfl⟩
     cases ok <;> simp [ht10])

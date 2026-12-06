@@ -755,8 +755,7 @@ theorem splitM_le (l : Fin 4) : splitM l ≤ 553 := by fin_cases l <;> decide
 
 /-- The tables lie in `[0x10000, 2 ^ 24)`: above the work area, below the legacy bytes. -/
 theorem dense_window : 0x10000 ≤ DENSE_LO ∧ DENSE_HI ≤ 2 ^ 24 := by
-  obtain ⟨-, -, -, h4, -, -, -, h8⟩ := dense_layout_facts
-  exact ⟨by decide, by omega⟩
+  rw [DENSE_LO_val, DENSE_HI_val]; decide
 
 theorem denseSplitBase_props (l : Fin 4) :
     denseSplitBase l % 8 = 0 ∧ denseSplitBase l + 16 * splitM l ≤ 2 ^ 24 := by

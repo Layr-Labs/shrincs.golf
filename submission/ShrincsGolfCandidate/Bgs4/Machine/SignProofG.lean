@@ -77,7 +77,7 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
     `EncodableFull`. The counter cells are spelled `0x1358 + 8 l` (= `SigCodec.ctrW l` by `rfl`), so this file does
     not import the codec. Discharged in `SignProof` (codec's `SignFinal.final_spec` / `SignPackGen.final_halts`). -/
 def FinalGen (FK FC : Nat) : Prop :=
-  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x14b0#64 →
+  ∀ (s : MachineState) (ctrs : List Nat) (r : RVal) (fts s1s oths auths : List Node), s.pc = 0x149c#64 →
     TablesAndCtrs.HtParamsTableAt s → s.getReg .x2 = SEL_BASE →
     (∀ l : Fin D_LAYERS, s.getMem (BitVec.ofNat 64 (0x1358 + 8 * l.val)) =
       BitVec.ofNat 64 (ctrs.getD l.val 0 % htWireRadix l.val)) →

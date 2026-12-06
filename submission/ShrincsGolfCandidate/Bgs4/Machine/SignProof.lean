@@ -209,10 +209,10 @@ theorem sign_cycles_lt :
       CYCLE_LIMIT :=
   signSpecs.cycles
 
-/-- The exact sign cycle budget: `68,368,373,569 < 2^36 = 68,719,476,736` (margin `351,103,167`). -/
+/-- The exact sign cycle budget: `68,368,373,517 < 2^36 = 68,719,476,736` (margin `351,103,219`). -/
 theorem sign_cycles_eq :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignHt.HT_FAIL_CYCLES_G SignFinal.FINAL_CYCLES =
-      68368373569 := by decide
+      68368373517 := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
     (evalWithAnswerFn h (submission.run .sign input)).output =

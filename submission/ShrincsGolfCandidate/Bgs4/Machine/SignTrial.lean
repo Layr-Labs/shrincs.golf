@@ -59,14 +59,14 @@ def HtGood (sk : SecretKey) (msg : Message) (pos HS HC HCF : Nat) (s t : Machine
   (match res with
     | Sum.inl l => t.pc = AutoLayout.SG_PC_memo_reject ∧ l < 4 ∧ t.getReg .x3 = BitVec.ofNat 64 l ∧
         t.getReg .x4 = BitVec.ofNat 64 (memoIdx l pos)
-    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x14b0#64 ∧ HtOut s1s oths auths ctrs t) ∧
+    | Sum.inr (s1s, oths, auths, ctrs) => t.pc = 0x149c#64 ∧ HtOut s1s oths auths ctrs t) ∧
   SignStatic sk msg t ∧ (∀ a, KeepRegion a → t.getMem a = s.getMem a) ∧ c.steps ≤ HS ∧
   c.cycles ≤ (match res with | Sum.inl _ => HCF | Sum.inr _ => HC)
 
 /-- What `SignHt.ht_spec` provides. -/
 def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC HCF : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256),
-    s.pc = 0x1380#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
+    s.pc = 0x1370#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
     BgsMerkleReduce.ChildAt s cur.1 cur.2 →
     SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS
       (HtGood sk msg pos HS HC HCF s)
@@ -77,7 +77,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC HCF : Nat) : Prop :=
 def LoopGood (sk : SecretKey) (msg : Message) (t : MachineState) : Option SignRes → Prop
   | none => t.pc = AutoLayout.SG_PC_sign_fail
   | some (r, fts, (s1s, oths, auths, ctrs)) =>
-      t.pc = 0x14b0#64 ∧ SignStatic sk msg t ∧ NarrAt t 13 (r.setWidth 129) ∧ fts.length = 58 ∧
+      t.pc = 0x149c#64 ∧ SignStatic sk msg t ∧ NarrAt t 13 (r.setWidth 129) ∧ fts.length = 58 ∧
       (∀ k, k < 58 → NarrAt t (BgsTree.narrOfBgs k) (fts.getD k 0)) ∧ HtOut s1s oths auths ctrs t
 
 /-! SIGN-CAP budget: a cheap trial costs `TRS` steps (`TRC` cycles); at most `REJ_CAP + 1` trials run the

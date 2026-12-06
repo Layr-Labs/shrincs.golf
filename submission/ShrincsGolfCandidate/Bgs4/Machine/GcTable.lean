@@ -31,7 +31,7 @@ open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase (SkSeedAt)
 /-! ### The stub's code words (to be spliced into `Images.signCode` at words `30` and `1606..1682`) -/
 
 /-- Sign word `30` (pc `0x1078`): `jal ra, ttab` (`+0x18a0`). -/
-def ttCallWord : BitVec 32 := 0x658010ef#32
+def ttCallWord : BitVec 32 := 0x560010ef#32
 
 /-- `ttab` (sign words `1606..1673`, pc `0x2918`), literal. Word `59` is `jal ra, hout_red` (`0x1c4c`). -/
 def ttLit : List (BitVec 32) := [
@@ -85,9 +85,9 @@ def ttabMem : List (Nat × Nat) :=
     (`pc = 0x107c`) with the table in `TBL`, `sp`, `s0`, `s1` unchanged and `s5 = 0`, writing only `ttabMem`, in at most
     `TS` steps / `TC` cycles. -/
 def TableBuildHyp (skSeed : BitVec 128) (TS TC : Nat) : Prop :=
-  ∀ s : MachineState, s.pc = 0x1074#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
+  ∀ s : MachineState, s.pc = 0x1070#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
     SimRun signImage s (topTableM skSeed) TS
-      (fun t tbl c => t.pc = 0x1078#64 ∧ TblAt t tbl ∧
+      (fun t tbl c => t.pc = 0x1074#64 ∧ TblAt t tbl ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
         t.getReg .x21 = 0#64 ∧ MemEqOutside ttabMem s t ∧ c.steps ≤ TS ∧ c.cycles ≤ TC)
 

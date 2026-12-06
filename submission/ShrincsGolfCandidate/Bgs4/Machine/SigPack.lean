@@ -172,8 +172,8 @@ abbrev pcP (k : Nat) : Word := PS + BitVec.ofNat 64 (4 * k)
 
 theorem codeAt_ps : CodeAt signImage PS psLit := psCode_eq ▸ codeAt_packSig_sign
 
-theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x22e4 + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x22e4 from rfl]; omega
+theorem pcP_toNat {k : Nat} (hk : k < 1000) : (pcP k).toNat = 0x21e8 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (PS : Word).toNat = 0x21e8 from rfl]; omega
 
 theorem pcP_even {k : Nat} (hk : k < 1000) : pcP k &&& ~~~1#64 = pcP k :=
   and_not1_of_even (by rw [pcP_toNat hk]; omega)
@@ -1248,8 +1248,8 @@ abbrev pcG (k : Nat) : Word := GP + BitVec.ofNat 64 (4 * k)
 set_option maxRecDepth 100000 in
 theorem codeAt_gp : CodeAt signImage GP gpLit := CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
-theorem pcG_toNat {k : Nat} (hk : k < 1000) : (pcG k).toNat = 0x269c + 4 * k := by
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (GP : Word).toNat = 0x269c from rfl]; omega
+theorem pcG_toNat {k : Nat} (hk : k < 1000) : (pcG k).toNat = 0x25a0 + 4 * k := by
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (GP : Word).toNat = 0x25a0 from rfl]; omega
 
 theorem pcG_even {k : Nat} (hk : k < 1000) : pcG k &&& ~~~1#64 = pcG k :=
   and_not1_of_even (by rw [pcG_toNat hk]; omega)

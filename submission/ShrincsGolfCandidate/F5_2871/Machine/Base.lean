@@ -21,6 +21,16 @@ Provides:
    - `hashMergeC_spec`, `hashMergeM_spec`
    - `runChainC_spec` (unified for `bgsGuardChainF`, `bgsEdgeChainF`, `wotsChainF`)
    - `loadLeBytes_spec`, `storeLeBytes_spec`.
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
+(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels:
+`htParamField` names the new words of each `HT_PARAMS` row (fields 4 to 9: `T*C` low and high, count base, split
+base, count row stride, `u0 | m << 32`; field 11 `htP`), with `denseCountBase`, `denseSplitBase` read off the
+generated layout (`AutoLayout.DENSE_COUNT_BASE_l`, `DENSE_SPLIT_BASE_l`); new loader facts for the images' data
+(data = tables ++ zero bytes ++ the 1200 original data bytes, still at `DATA_BASE = 0xfffb50`; the loader's `sp` is the
+image data base `IMAGE_DATA_BASE`; the entry shims set `sp = DATA_BASE` before the original code runs). Every layout
+number comes from the generated names (`DENSE_LO`, `DENSE_HI`, `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` below).
+Everything else is the original text.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.Base
@@ -1428,6 +1438,192 @@ theorem RodataAt.bgsConsts {s : MachineState} (h : RodataAt s) :
   · simpa only [show rodataWord 66 = BitVec.ofNat 64 BGS_LIM3 by decide +kernel] using h.getMem_word 66 (by decide)
   · simpa only [show rodataWord 67 = BitVec.ofNat 64 BGS_M3 by decide +kernel] using h.getMem_word 67 (by decide)
 
+/-! ### Dense images: the loader
+
+The sign and verify images carry `denseData = denseTables ++ zero bytes ++ rodataBytes`, so the loader writes it at
+`IMAGE_DATA_BASE` (the first table byte) and starts `sp` there; the legacy 1200 bytes land at their old address
+`DATA_BASE = 0xfffb50`. The numbers of the layout are read off the generated names (`AutoLayout`): `DENSE_LO`,
+`DENSE_HI` (the tables' first byte and the first byte past them), `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` (the pad
+and the stack room between the tables and `DATA_BASE`); `dense_layout_facts` relates them by one decision.
+
+Kernel cost: every `rfl` or conversion here keeps the data as the same syntactic term on both sides
+(`(submission.image .sign).data`), or the lemma is stated over variable lists `T`, `Z` with their lengths as
+hypotheses; a comparison of two different closed terms holding the data makes the kernel evaluate it (two minutes a
+theorem, measured). -/
+
+/-- First byte of the tables (the image data base). -/
+def DENSE_LO : Nat := DENSE_TABLES_LO.toNat
+/-- First byte past the tables. -/
+def DENSE_HI : Nat := DENSE_TABLES_HI.toNat
+/-- Number of table bytes (Images' `denseTables_length`). -/
+def DENSE_TABLES_BYTES : Nat := DENSE_HI - DENSE_LO
+/-- Zero bytes between the tables and the legacy bytes: the pad and the stack room. -/
+def DENSE_GAP_BYTES : Nat := DATA_BASE.toNat - DENSE_HI
+
+/-- The layout's relations, by one decision on the generated constants (no table term). -/
+theorem dense_layout_facts :
+    IMAGE_DATA_BASE.toNat = DENSE_LO ∧ DENSE_LO + DENSE_TABLES_BYTES = DENSE_HI ∧
+      DENSE_HI + DENSE_GAP_BYTES = RODATA_LO ∧ RODATA_LO + 1200 = 2 ^ 24 ∧
+      DENSE_LO % 8 = 0 ∧ DENSE_TABLES_BYTES % 8 = 0 ∧ DENSE_LO ≤ DENSE_HI ∧ DENSE_HI ≤ RODATA_LO := by
+  decide
+
+theorem denseTables_length_eq : denseTables.length = DENSE_TABLES_BYTES := by
+  rw [denseTables_length]; decide
+
+theorem IMAGE_DATA_BASE_toNat : IMAGE_DATA_BASE.toNat = DENSE_LO := dense_layout_facts.1
+
+/-- The two table bounds as numerals of this layout (`simp only [dense_bounds_val]` before a `decide` on concrete
+ranges). Re-proved by `decide` from the generated names; only the two numerals here follow the layout. -/
+theorem dense_bounds_val : DENSE_LO = 0xfc70f0 ∧ DENSE_HI = 0xffeb50 := by decide
+
+theorem DENSE_LO_val : DENSE_LO = 0xfc70f0 := dense_bounds_val.1
+theorem DENSE_HI_val : DENSE_HI = 0xffeb50 := dense_bounds_val.2
+
+/-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
+`8 k .. 8 k + 7` of the list. -/
+theorem getMem_writeBytesAsWords_word (s : MachineState) (base : Word) (bs : List (BitVec 8))
+    (hbound : base.toNat + bs.length + 8 < 2 ^ 64) (k : Nat) (hk : 8 * k < bs.length) :
+    (s.writeBytesAsWords base bs).getMem (base + BitVec.ofNat 64 (8 * k)) =
+      bytesToWordLE ((bs.drop (8 * k)).take 8) := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base k with
+  | h bs ih =>
+    cases bs with
+    | nil => simp at hk
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      simp only [List.length_cons] at hk hbound
+      cases k with
+      | zero =>
+        have h0 : base + BitVec.ofNat 64 (8 * 0) = base := by simp
+        rw [h0, Nat.mul_zero, List.drop_zero]
+        rw [getMem_writeBytesAsWords_ne]
+        · exact MachineState.getMem_setMem_eq
+        · intro k' hk' heq
+          simp only [List.length_drop, List.length_cons] at hk'
+          have h1 := congrArg BitVec.toNat heq
+          rw [BitVec.add_assoc, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat,
+            show (8 : Word).toNat = 8 from rfl,
+            Nat.mod_eq_of_lt (by omega : 8 * k' < 2 ^ 64),
+            Nat.mod_eq_of_lt (by omega : 8 + 8 * k' < 2 ^ 64),
+            Nat.mod_eq_of_lt (by omega)] at h1
+          omega
+      | succ k' =>
+        have hbase8 : (base + 8).toNat = base.toNat + 8 := by
+          rw [BitVec.toNat_add, show (8 : Word).toNat = 8 from rfl]; omega
+        have haddr : base + BitVec.ofNat 64 (8 * (k' + 1)) = (base + 8) + BitVec.ofNat 64 (8 * k') := by
+          apply BitVec.eq_of_toNat_eq
+          rw [BitVec.toNat_add, BitVec.toNat_add, hbase8, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+            Nat.mod_eq_of_lt (by omega : 8 * (k' + 1) < 2 ^ 64), Nat.mod_eq_of_lt (by omega : 8 * k' < 2 ^ 64)]
+          congr 1; omega
+        have hd : (b :: bs').drop (8 * (k' + 1)) = ((b :: bs').drop 8).drop (8 * k') := by
+          rw [List.drop_drop]; congr 1; omega
+        have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp
+        rw [haddr, hd]
+        exact ih _ hlen _ (base + 8)
+          (by rw [hbase8]; simp only [List.length_drop, List.length_cons]; omega) k'
+          (by simp only [List.length_drop, List.length_cons]; omega)
+
+/-- The loader's write of `T ++ Z ++ rodataBytes`, for any `T` of the tables' length and any `Z` of the gap's,
+puts the legacy bytes at `DATA_BASE`. Stated over variable lists: proved for `denseData` itself, the kernel settled
+a comparison by evaluating the data. -/
+theorem RodataAt.of_writeBytesAsWords_legacy (s : MachineState) (T Z : List Byte)
+    (hT : T.length = DENSE_TABLES_BYTES) (hZ : Z.length = DENSE_GAP_BYTES) :
+    RodataAt (s.writeBytesAsWords IMAGE_DATA_BASE (T ++ Z ++ rodataBytes)) := by
+  intro i hi
+  obtain ⟨hI, hTB, hGAP, hTOP, hLO8, -, -, -⟩ := dense_layout_facts
+  have hA : (T ++ Z).length = DENSE_TABLES_BYTES + DENSE_GAP_BYTES := by
+    rw [List.length_append, hT, hZ]
+  have hlen : (T ++ Z ++ rodataBytes).length = DENSE_TABLES_BYTES + DENSE_GAP_BYTES + 1200 := by
+    rw [List.length_append, hA, rodataBytes_length]
+  have haddr : DATA_BASE + BitVec.ofNat 64 i =
+      IMAGE_DATA_BASE + BitVec.ofNat 64 (DENSE_TABLES_BYTES + DENSE_GAP_BYTES + i) := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, BitVec.toNat_add, hI, DATA_BASE_toNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
+  have hget : (T ++ Z ++ rodataBytes)[DENSE_TABLES_BYTES + DENSE_GAP_BYTES + i]? = rodataBytes[i]? := by
+    rw [List.getElem?_append_right (by rw [hA]; exact Nat.le_add_right _ _), hA, Nat.add_sub_cancel_left]
+  rw [haddr, getByte_writeBytesAsWords_eq s IMAGE_DATA_BASE _ (by rw [hI]; exact hLO8)
+    (by rw [hI, hlen]; omega) (DENSE_TABLES_BYTES + DENSE_GAP_BYTES + i)
+    (by rw [hlen]; omega)]
+  rw [List.getD_eq_getElem?_getD, ← hget, List.getElem?_eq_getElem (by rw [hlen]; omega), Option.getD_some]
+
+/-- The loader's write of the image data puts the legacy bytes at `DATA_BASE`. -/
+theorem RodataAt.of_writeBytesAsWords_denseData (s : MachineState) :
+    RodataAt (s.writeBytesAsWords IMAGE_DATA_BASE denseData) := by
+  unfold denseData
+  exact RodataAt.of_writeBytesAsWords_legacy s _ _ denseTables_length_eq
+    (by rw [List.length_replicate]; decide)
+
+/-- The sign image's initial state, restated for the dense data (the original held `DATA_BASE` and
+`rodataBytes`). -/
+theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
+    initialState submission .sign (sk, msg) =
+      (((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
+        0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 IMAGE_DATA_BASE := by
+  have h : initialState submission .sign (sk, msg) =
+      (((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase (submission.image .sign)))
+        (submission.image .sign).data).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords 48#64
+          (bytes msg)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase (submission.image .sign))) := rfl
+  rw [h, image_sign, signImage_data, dataBase_sign]
+
+/-- The verify image's initial state, restated for the dense data. -/
+theorem initialState_verify_eq (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    initialState submission .verify (msg, pk, raw) =
+      ((((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
+        48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
+        80#64 (bytes raw)).setReg .x2 IMAGE_DATA_BASE := by
+  have h : initialState submission .verify (msg, pk, raw) =
+      ((((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)))
+        (submission.image .verify).data).writeBytesAsWords 48#64 (bytes msg)).writeBytesAsWords 32#64
+          (bytes pk)).writeBytesAsWords 80#64 (bytes raw)).setReg .x2
+            (BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify))) := rfl
+  rw [h, image_verify, verifyImage_data, dataBase_verify]
+
+/-- Keygen is the original's (no data, `sp = 2^24`). -/
+theorem initialState_keygen_eq (sk : SecretKey) :
+    initialState submission .keygen sk =
+      ((Riscv.initialMachine.writeBytesAsWords 0x1000000#64 []).writeBytesAsWords
+        0#64 (bytes sk)).setReg .x2 0x1000000#64 := by
+  have h : initialState submission .keygen sk =
+      ((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase keygenImage)) []).writeBytesAsWords
+        0#64 (bytes sk)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase keygenImage)) := rfl
+  rw [h, dataBase_keygen]
+
+/-- The loader's `sp` in the sign image is the image data base (the original's was `DATA_BASE`). -/
+theorem initialState_sign_sp (sk : SecretKey) (msg : Message) :
+    (initialState submission .sign (sk, msg)).getReg .x2 = IMAGE_DATA_BASE := by
+  rw [initialState_sign_eq] <;> rfl
+
+/-- The loader's `sp` in the verify image is the image data base (the original's was `DATA_BASE`). -/
+theorem initialState_verify_sp (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    (initialState submission .verify (msg, pk, raw)).getReg .x2 = IMAGE_DATA_BASE := by
+  rw [initialState_verify_eq] <;> rfl
+
+private theorem rodataAt_writeBytesAsWords_below' {s : MachineState} (hro : RodataAt s)
+    (base : Word) (bs : List Byte) (hbelow : base.toNat + bs.length + 8 ≤ RODATA_LO) :
+    RodataAt (s.writeBytesAsWords base bs) :=
+  hro.writeBytesAsWords_below base bs (by omega)
+
+/-- `RodataAt` in the sign image's initial state (the original `CommonSub.rodataAt_initial_sign`, restated). -/
+theorem rodataAt_initialState_sign (sk : SecretKey) (msg : Message) :
+    RodataAt (initialState submission .sign (sk, msg)) := by
+  rw [initialState_sign_eq]
+  have h1 := RodataAt.of_writeBytesAsWords_denseData Riscv.initialMachine
+  have h2 := rodataAt_writeBytesAsWords_below' h1 0#64 (bytes sk) (by simp [bytes, RODATA_LO])
+  have h3 := rodataAt_writeBytesAsWords_below' h2 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
+  exact h3.setReg .x2 IMAGE_DATA_BASE
+
+/-- `RodataAt` in the verify image's initial state (the original `CommonSub.rodataAt_initial_verify`,
+restated). -/
+theorem rodataAt_initialState_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    RodataAt (initialState submission .verify (msg, pk, raw)) := by
+  rw [initialState_verify_eq]
+  have h1 := RodataAt.of_writeBytesAsWords_denseData Riscv.initialMachine
+  have h2 := rodataAt_writeBytesAsWords_below' h1 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
+  have h3 := rodataAt_writeBytesAsWords_below' h2 32#64 (bytes pk) (by simp [bytes, RODATA_LO])
+  have h4 := rodataAt_writeBytesAsWords_below' h3 80#64 (bytes raw) (by simp [bytes, RODATA_LO, SIG_BYTES])
+  exact h4.setReg .x2 IMAGE_DATA_BASE
+
 /-! ============================================================================
     SECTION 5: Core Shared Leaf Subroutine Specifications
     ============================================================================ -/
@@ -2204,19 +2400,36 @@ def htAuthBase : Fin 4 → Nat
   | ⟨2, _⟩ => 160
   | ⟨3, _⟩ => 169
 
-/-- All 16 u64 fields of `HT_PARAMS[l]` stored at `DATA_BASE + 128 * l`. -/
+/-- Byte address of layer `l`'s count table (entry `(i, j)` at `+ 8 * ((denseU l + 1) * i + j)`;
+the generated layout). -/
+def denseCountBase : Fin 4 → Nat
+  | ⟨0, _⟩ => DENSE_COUNT_BASE_0.toNat
+  | ⟨1, _⟩ => DENSE_COUNT_BASE_1.toNat
+  | ⟨2, _⟩ => DENSE_COUNT_BASE_2.toNat
+  | ⟨3, _⟩ => DENSE_COUNT_BASE_3.toNat
+
+/-- Byte address of layer `l`'s split table (entry `u` at `+ 16 * (u - F5d.splitLo l)`, low word first). -/
+def denseSplitBase : Fin 4 → Nat
+  | ⟨0, _⟩ => DENSE_SPLIT_BASE_0.toNat
+  | ⟨1, _⟩ => DENSE_SPLIT_BASE_1.toNat
+  | ⟨2, _⟩ => DENSE_SPLIT_BASE_2.toNat
+  | ⟨3, _⟩ => DENSE_SPLIT_BASE_3.toNat
+
+/-- All 16 u64 fields of `HT_PARAMS[l]` stored at `DATA_BASE + 128 * l`. Dense images: fields 4 to 9 hold
+`T * C` (low, high word), the count and split table addresses, the count row stride `8 (U + 1)` and
+`u0 | m << 32` (`m = u1 - u0 + 1`); field 11 is the new `htP`. -/
 def htParamField (l : Fin 4) (f : Fin 16) : Nat :=
   match f.val with
   | 0 => htH l
   | 1 => htN l
   | 2 => htL l
   | 3 => htW l
-  | 4 => htLLo l
-  | 5 => htLHiC l
-  | 6 => htLimLo l
-  | 7 => htLimHiC l
-  | 8 => htR l
-  | 9 => htQ1 l
+  | 4 => (F5d.denseT l * layerCount l) % 2 ^ 64
+  | 5 => (F5d.denseT l * layerCount l) / 2 ^ 64
+  | 6 => denseCountBase l
+  | 7 => denseSplitBase l
+  | 8 => 8 * (denseU l + 1)
+  | 9 => F5d.splitLo l + 2 ^ 32 * (F5d.splitHi l + 1 - F5d.splitLo l)
   | 10 => htTargetSum l
   | 11 => htP l
   | 12 => htShift l

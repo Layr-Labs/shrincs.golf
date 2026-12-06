@@ -16,11 +16,16 @@ import Mathlib.Tactic.Ring
 /-!
 # F5_2871 4-Layer Pure Power-of-2 Hypertree Parameters, WOTS+C Tuple Counts, and Fermat-5 Residue Counts
 
-4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters; GL-RETUNE point):
-- Layer 0: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
-- Layer 1: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 10, lHiC = 10, derived 1), w = 53, V = 470, S = 622, P = 12, ctrBits = 23`
-- Layer 3: `N =  256 (h =  8), l = 20 (lLo =  9, lHiC = 10, derived 1), w = 69, V = 526, S = 834, P = 11, ctrBits = 22`
+Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels
+(FF-GardenFn, submissions 8e750bc8 and c25fe452): this header only. The layer digest is read as one number and
+ranked over all tuples of sum `S` (`DigitsCarry`), so every layer carries `P = 15` label bits; `htLLo` and `htLHi`
+remain as definitions. Every definition and statement below is the base's.
+
+4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters):
+- Layer 0: `N = 1024 (h = 10), l = 23, w = 36, V = 359, S = 446, P = 15, ctrBits = 23`
+- Layer 1: `N = 1024 (h = 10), l = 22, w = 42, V = 408, S = 494, P = 15, ctrBits = 23`
+- Layer 2: `N =  512 (h =  9), l = 21, w = 51, V = 462, S = 588, P = 15, ctrBits = 23`
+- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 513, S = 847, P = 15, ctrBits = 22`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits

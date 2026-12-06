@@ -10,6 +10,14 @@ table instead of calling `wots_leaf_sign`, grinds the WOTS digest counter exactl
 recomputes the target leaf with taps (`wots_leaf_sign(3, lf, 0, 1)`), copies the auth path from the table
 (clearing the carry bits of `auth[3][0]` and the low 16 gate bits of `auth[3][7]`) and tail-jumps to
 `hs_exit` with `a0 = 0` (or `a0 = 1` when the grind fails).
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
+(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the
+grind calls the dense decoder (`wotsEvalDigest_spec`, entered through `wotsEvalCode_SG`), which reads the tables, so
+`l3_grind_spec`, `l3_main` and `htSignL3_spec` take `F5d.DenseAt s`; a trial is charged `60` steps and `200` cycles
+(before: `230` and `830`; a rejected trial costs the decoder at most `denseRejectSteps` / `denseRejectCycles`) and the
+winner the decoder's bound `denseEvalSteps l` / `denseEvalCycles l` once, which restates `L3_MAX_STEPS` and
+`L3_MAX_CYCLES`; `l3_carry` cites `htP_le_16` where it cited `htP_le_14`. The code of `gc_l3` is unchanged.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.GcL3Proof
@@ -302,7 +310,7 @@ theorem l3_clear_rv64 (x : Word) (n : Nat) (hn : n ≤ 16) :
   · simp [hlt, show n + (i - n) = i by omega]
 
 theorem l3_carry (l : Fin 4) (v : NodeM) : (v.1 >>> htP l) <<< htP l = (carryClear l v).1 :=
-  l3_clear_rv64 v.1 (htP l) (le_trans (htP_le_14 l) (by decide))
+  l3_clear_rv64 v.1 (htP l) (htP_le_16 l)
 
 theorem l3_gc (v : NodeM) : (v.1 >>> 16) <<< 16 = (gcClear v).1 :=
   l3_clear_rv64 v.1 16 le_rfl
@@ -655,15 +663,16 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
       s.getReg .x23 = ((BitVec.ofNat 64 l.val <<< 8) ||| 36#64) ||| (BitVec.ofNat 64 lf <<< 12) →
       HBufWotsDigReady s ta claim →
       RodataAt s →
+      F5d.DenseAt s →
       SimRun signImage s
         (htGrindIdeal l lf ta claim target rem ctr acc)
-        (230 * rem)
+        (60 * rem + denseEvalSteps l)
         (fun t res c =>
           acc < res.1 ∧ res.1 - acc ≤ rem ∧
           c.blocks = res.1 - acc ∧
           c.calls = res.1 - acc ∧
-          c.steps ≤ 230 * (res.1 - acc) ∧
-          c.cycles ≤ 830 * (res.1 - acc) ∧
+          c.steps ≤ 60 * (res.1 - acc) + denseEvalSteps l ∧
+          c.cycles ≤ 200 * (res.1 - acc) + denseEvalCycles l ∧
           RegsPreserved hsGrindClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x1500, 0x1600)] s t ∧
           match res.2 with
@@ -678,7 +687,7 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
   intro rem; induction rem with
   | zero => intro _ _ _ h0; omega
   | succ m ih =>
-    intro ctr acc hcr _ s hpc h8 h20 h21 h22 h23 hhbuf hro
+    intro ctr acc hcr _ s hpc h8 h20 h21 h22 h23 hhbuf hro hdense
     have hctr_lt : ctr < htCtrCap l := by omega
     have hctr24 : ctr < 2 ^ 24 := lt_of_lt_of_le hctr_lt hcap24
     -- `[66..74]` write `HBUF[0] = w0WotsDigest l lf ctr` + hash args
@@ -716,13 +725,13 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
         (qQuery (reqWotsDigest l.val lf ctr ta claim) >>= fun ans =>
           if wotsAcceptAns l ans target then pure (acc + 1, some (ctr, ans))
           else htGrindIdeal l lf ta claim target m (ctr + 1) (acc + 1))
-        ((hsSymGrPre.res.steps + 1) + (220 + 230 * m))
+        ((hsSymGrPre.res.steps + 1) + (50 + 60 * m + denseEvalSteps l))
         (fun t res c =>
           acc < res.1 ∧ res.1 - acc ≤ m + 1 ∧
           c.blocks = res.1 - acc ∧
           c.calls = res.1 - acc ∧
-          c.steps ≤ 230 * (res.1 - acc) ∧
-          c.cycles ≤ 830 * (res.1 - acc) ∧
+          c.steps ≤ 60 * (res.1 - acc) + denseEvalSteps l ∧
+          c.cycles ≤ 200 * (res.1 - acc) + denseEvalCycles l ∧
           RegsPreserved hsGrindClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x1500, 0x1600)] s t ∧
           match res.2 with
@@ -733,7 +742,7 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
               cFound < htCtrCap l ∧
               wotsAcceptAns l ans target = true ∧
               WotsDigInMem t l (merkleWords ans).1 (merkleWords ans).2) :=
-      l3_bind_flat hsimQ (m₂ := 220 + 230 * m) (fun s2 ans c1 hP1 _ => by
+      l3_bind_flat hsimQ (m₂ := 50 + 60 * m + denseEvalSteps l) (fun s2 ans c1 hP1 _ => by
         obtain ⟨c1', ⟨hs2_eq, hc1'_eq⟩, _, hc1_eq⟩ := hP1
         subst hs2_eq hc1'_eq
         have hs2_pc : (writeHash s1 ans).pc = SG_PC_gc_l3 + BitVec.ofNat 64 (4 * 66) := by
@@ -764,10 +773,13 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
         have hro3a : RodataAt s3a :=
           hro.of_memEqOutside (ranges := [(0x1000, 0x1060)]) (fun a ha => by rw [hs3a, jal_getMem, hmemWed, hmem02 a ha])
             (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
+        have hdense3a : F5d.DenseAt s3a :=
+          hdense.of_memEq (ranges := [(0x1000, 0x1060)]) (fun a ha => by rw [hs3a, jal_getMem, hmemWed, hmem02 a ha])
+            (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; left; decide)
         obtain ⟨hw0, hw8, hw16, hw24⟩ := writeHash_getMem_words s1 ans
         rw [ha2] at hw0 hw8 hw16 hw24
-        obtain ⟨stW, cycW, s4, hstW_le, hcycW_le, hstW, hs4_pc, hs4_10, _, hs4_dig, hregW, hmemW⟩ :=
-          wotsEvalDigest_spec codeAt_SG_wots_eval_digest s3a hro3a (by change s3.pc + _ = _; rw [hs3_pc]; decide)
+        obtain ⟨stW, cycW, s4, hstW_le, hcycW_le, hstW, hs4_pc, hs4_10, _, hs4_dig, hregW, hmemW, hrejW⟩ :=
+          wotsEvalDigest_spec wotsEvalCode_SG s3a hro3a hdense3a (by change s3.pc + _ = _; rw [hs3_pc]; decide)
             l true target htgt ans
             (by rw [hs3a, jal_getReg_ne _ _ _ (by decide), hs3, SymState.toState_getReg]
                 simp [hsSymGrWed.res, RegFile.get, E.eval, writeHash_getReg, hregPre .x8 (by decide), h8])
@@ -816,6 +828,8 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
         | false =>
           simp only [Bool.false_eq_true, ↓reduceIte]
           have hacc' : wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target = false := hacc
+          obtain ⟨hstR_le, hcycR_le⟩ := hrejW (by simp only [hacc', ↓reduceIte])
+          simp only [denseRejectSteps, denseRejectCycles] at hstR_le hcycR_le
           have hs4_10' : s4.getReg .x10 = 0#64 := by simpa only [hacc', Bool.false_eq_true, ↓reduceIte] using hs4_10
           have hs5_pc : s5.pc = SG_PC_gc_l3 + BitVec.ofNat 64 (4 * 71) := by
             rw [hs5, SymState.toState_pc]; simp only [hsSymGrBr.res, E.eval, CmpOp.eval, hs4_10']; decide
@@ -872,9 +886,11 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
                 (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; omega)
             have hro6 : RodataAt s6 := hro.of_memEqOutside hmem06 (fun rng hrng => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> decide)
+            have hdense6 : F5d.DenseAt s6 := hdense.of_memEq hmem06 (fun rng hrng => by
+              simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> (left; decide))
             have hrec := ih (ctr + 1) (acc + 1) (by omega) (by omega) s6 hs6_pc
               ((hreg06 .x8 (by decide)).trans h8) hs6_20 ((hreg06 .x21 (by decide)).trans h21)
-              ((hreg06 .x22 (by decide)).trans h22) ((hreg06 .x23 (by decide)).trans h23) hhbuf6 hro6
+              ((hreg06 .x22 (by decide)).trans h22) ((hreg06 .x23 (by decide)).trans h23) hhbuf6 hro6 hdense6
             refine (SimRun.steps_then ((((hstWed.trans hstJW).trans hstW).trans hstBr).trans hstInc) hrec).conseq
               (by simp only [hsSymGrWed.res, hsSymGrBr.res, hsSymGrInc.res]; omega) ?_
             rintro t' res' c2 ⟨c2', ⟨hacc_lt, hrem_le, hblk2, hcal2, hst2, hcyc2, hreg6t, hmem6t, hmatch⟩, _, hc2_eq⟩ _
@@ -888,17 +904,25 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
 
 /-! ### Section 5: `htSignL3_spec` -/
 
-abbrev L3_MAX_STEPS : Nat := 964731000
-abbrev L3_MAX_CYCLES : Nat := 3481507000
+/-- Restated (before: `964731000`, at least `wotsLeafSteps 3 + 230 * htCtrCap 3 + 500`): `wotsLeafSteps 3 = 39910`,
+`60 * htCtrCap 3 = 251658240`, `8000` for the decoder's winning call (`denseEvalSteps 3 ≤ 8000`, `l3_dense_le`), `500`. -/
+abbrev L3_MAX_STEPS : Nat := 251706650
+/-- Restated (before: `3481507000`, at least `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4194304 +
+8000 + 800`. -/
+abbrev L3_MAX_CYCLES : Nat := 839102560
 
-theorem l3_max_steps_ge : wotsLeafSteps (3 : Fin 4) + 230 * htCtrCap (3 : Fin 4) + 500 ≤ L3_MAX_STEPS := by decide
-theorem l3_max_cycles_ge : wotsLeafCycles (3 : Fin 4) + 830 * htCtrCap (3 : Fin 4) + 800 ≤ L3_MAX_CYCLES := by decide
+theorem l3_dense_le : denseEvalSteps (3 : Fin 4) ≤ 8000 ∧ denseEvalCycles (3 : Fin 4) ≤ 8000 := by decide
+
+theorem l3_max_steps_ge :
+    wotsLeafSteps (3 : Fin 4) + 60 * htCtrCap (3 : Fin 4) + denseEvalSteps (3 : Fin 4) + 500 ≤ L3_MAX_STEPS := by decide
+theorem l3_max_cycles_ge :
+    wotsLeafCycles (3 : Fin 4) + 200 * htCtrCap (3 : Fin 4) + denseEvalCycles (3 : Fin 4) + 800 ≤ L3_MAX_CYCLES := by decide
 
 theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat)
     (hpos : pos < BGS_POS) (claim : BitVec 256) (s : MachineState)
     (hpc : s.pc = SG_PC_gc_l3) (hsp : s.getReg .x2 = HS_SP_FRAME) (h8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
     (hpos_mem : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hclaim : ClaimInMem s claim)
-    (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (htbl : TblAt s tbl) :
+    (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (hdense : F5d.DenseAt s) (htbl : TblAt s tbl) :
     SimRun signImage s (htSignL3IdealG l skSeed tbl pos claim) L3_MAX_STEPS
       (fun t out c =>
         t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 181) ∧
@@ -920,6 +944,8 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
   have hWLC : wotsLeafCycles l = 232960 := by subst hl; decide
   have hWLB : wotsLeafBlocks l = L3_SIGN_COMPS := by subst hl; decide
   have hCap : htCtrCap l = 4194304 := by subst hl; decide
+  have hDES : denseEvalSteps l ≤ 8000 := by subst hl; exact l3_dense_le.1
+  have hDEC : denseEvalCycles l ≤ 8000 := by subst hl; exact l3_dense_le.2
   have hlf_pow : lf < 2 ^ htH l := Nat.mod_lt _ (by positivity)
   have hlf8 : lf < 2 ^ 8 := by rw [hH8] at hlf_pow; exact hlf_pow
   have hlf1024 : lf < 1024 := lt_of_lt_of_le hlf8 (by decide)
@@ -1149,6 +1175,10 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
   have hro3f : RodataAt s3f := hro2.of_memEqOutside hmem23f (fun rng hrng => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> decide)
   have hro3 : RodataAt s3 := hro3f.of_getMem_eq fun a _ => hmemGrI a
+  have hdense3 : F5d.DenseAt s3 :=
+    ((hdense.of_getMem_eq fun a _ _ => hmem02 a).of_memEq hmem23f (fun rng hrng => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> decide)).of_getMem_eq
+      fun a _ _ => hmemGrI a
   have hhbuf3 : HBufWotsDigReady s3 ta claim := by
     have hw1 : s3b.getMem (ADDR_HBUF + 8#64) = ta := by
       rw [hs3b, SymState.toState_getMem]
@@ -1218,7 +1248,7 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
             hregTgt .x18 (by decide), hregA0 .x18 (by decide), hs2_18]
         simp only [hsSymDigCp3.res, RegFile.get, E.eval, BinOp.eval, h3e8, h3e18,
           show (8#64 : Word).toNat % 64 = 8 from rfl, show (12#64 : Word).toNat % 64 = 12 from rfl])
-    hhbuf3 hro3
+    hhbuf3 hro3 hdense3
   -- 5. composition: prefix steps, grind, then (fail → hs_exit) or (ctr, own leaf, auth copy, exit)
   have hWB : htWotsBase l = 115 := by subst hl; rfl
   have hL20 : htL l = 20 := by subst hl; rfl
@@ -1510,7 +1540,7 @@ theorem htSignL3_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) 
     (claim : BitVec 256) (s : MachineState)
     (hpc : s.pc = SG_PC_gc_l3) (hsp : s.getReg .x2 = HS_SP_FRAME) (h8 : s.getReg .x8 = 3#64)
     (hpos_mem : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hclaim : ClaimInMem s claim)
-    (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (htbl : TblAt s tbl) :
+    (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (hdense : F5d.DenseAt s) (htbl : TblAt s tbl) :
     SimRun signImage s (htSignL3Ideal skSeed tbl pos claim) L3_MAX_STEPS
       (fun t out c =>
         t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 181) ∧
@@ -1525,6 +1555,6 @@ theorem htSignL3_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) 
           (∀ j : Fin (htH (3 : Fin 4)), NarrNodeM t (htAuthBase (3 : Fin 4) + j.val) (ls.auth j)) ∧
           t.getMem (ADDR_CTRS + BitVec.ofNat 64 24) = BitVec.ofNat 64 ls.ctr.toNat ∧
           ls.ctr.toNat < htCtrCap (3 : Fin 4))) :=
-  l3_main 3 rfl skSeed tbl pos hpos claim s hpc hsp h8 hpos_mem hclaim hsk hro htbl
+  l3_main 3 rfl skSeed tbl pos hpos claim s hpc hsp h8 hpos_mem hclaim hsk hro hdense htbl
 
 end ShrincsGolfCandidate.F5_2871.Machine.GcL3Proof

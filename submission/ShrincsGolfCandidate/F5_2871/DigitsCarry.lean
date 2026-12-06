@@ -1,24 +1,31 @@
 import ShrincsGolfCandidate.F5_2871.Digits
 import ShrincsGolfCandidate.F5_2871.Requests
+import ShrincsGolfCandidate.F5d.DenseGate
+import ShrincsGolfCandidate.F5d.DenseFiber
+import ShrincsGolfCandidate.F5d.DenseRank
 
 /-!
-# F5_2871 One-Pass WOTS+C Digest Carry (PR #291, Radix-5 Merkle Form)
+# F5_2871 One-Pass WOTS+C Digest Carry on Dense Layer Labels (Radix-35 Merkle Form)
 
-The digest words `(lo, hi) = merkleWords ans` (`lo = w0`, `hi = (w1 & (2^61-1)) + quintOf(ans)*2^61 < 5*2^61`)
-hold the first `L - 1` base-`w` digits and a power-of-2 carried payload `t < 2^P`:
-- `lo = d_0 … d_{lLo-1} + w^lLo · q0` (`q0 < R`),
-- `hi = d_{lLo} … d_{L-2} + w^lHiC · q1` (`q1 < Q1`, `R * Q1 = 2^P`),
-- `t = q0 + R · q1 < 2^P`,
-- `d_{L-1} = S - Σ_{c < L-1} d_c ∈ [0, w)`.
+Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense layer labels
+(submissions 8e750bc8 and c25fe452, Apache 2.0). Changed for the dense layer labels: the rectangle decoder (`htR`,
+`htQ1`, `htLHiC`, `htLimHiC`, `carryDigit`, `carryPrefix` and their lemmas) is replaced by the ranking decoder of
+`F5d.DenseFiber` and `F5d.DenseRank`; `htP` widens from `[13, 13, 13, 11]` to `[15, 15, 15, 15]`
+(`= F5d.denseP`); `acceptC_inj` is restated over all `extractDigitC` coordinates; `htP_le_14` becomes
+`htP_le_16`. Every other public name keeps its type and, where still true, its statement. The 256-bit fiber part
+(`card_loNodeM_eq` to `card_wotsAcceptAns_le`) is unchanged.
 
-Layer carry parameters (`P = [13, 13, 12, 11]`, 49 carried bits total):
-- `L0`: `lLo = 11, lHiC = 10, R = 16,   Q1 = 512,  P = 13`
-- `L1`: `lLo = 11, lHiC = 10, R = 16,   Q1 = 512,  P = 13`
-- `L2`: `lLo = 10, lHiC = 10, R = 64,   Q1 = 64,   P = 12`
-- `L3`: `lLo = 9,  lHiC = 10, R = 512,  Q1 = 4,    P = 11`
+The digest words `(lo, hi) = merkleWords ans` (`lo = w0`, `hi = (w1 & (2^58-1)) + quintOf(ans)*2^58`) are
+read as one number `X = F5d.flat (lo, hi) = lo + 2^64 * hi < 35 * 2^122`. With `T = 2^P` labels and
+`C = layerCount l` tuples (the arithmetic is `F5d.DenseFiber`'s, the ranking `F5d.DenseRank`'s):
+- valid iff `1 ≤ X ≤ T * C` (`F5d.denseValid`; `X = 0` is invalid on purpose: the all-zero answer stays invalid);
+- the carried payload (label) is `t = (X - 1) % T` (`F5d.denseLabel`), the rank `r = (X - 1) / T < C`
+  (`F5d.denseRank`);
+- the digits are `F5d.unrank l r`, the `r`-th tuple of `(Fin w)^L` with sum `S` in the frozen rank order.
 
-For EVERY target `t < 2^P`, the accepted `(lo, hi)` set has exact cardinality `layerCount l`,
-giving at least `layerCount l * (8 * QUINT_PAIR_NZ)` accepting 256-bit oracle answers.
+For EVERY target `t < 2^P` the accepted `(lo, hi)` are exactly the `C` words `X = 1 + t + T * r`, `r < C`:
+exact cardinality `layerCount l`, hence between `layerCount l * (64 * QUINT_PAIR_NZ)` and
+`layerCount l * (64 * QUINT_PAIR_0)` accepting 256-bit oracle answers (the two bounds of the original file).
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits
@@ -28,77 +35,34 @@ open BigOperators Requests
 set_option maxRecDepth 8192
 set_option linter.constructorNameAsVariable false
 
-/-- Quotient radix of the first digest word: `t = q0 + R * q1` with `q0 < R`. -/
-def htR : Fin 4 → Nat
-  | ⟨0, _⟩ => 4096
-  | ⟨1, _⟩ => 1024
-  | ⟨2, _⟩ => 128
-  | _ => 512
-
-/-- High-word quotient bound `Q1 = 2^P / R`. -/
-def htQ1 : Fin 4 → Nat
-  | ⟨0, _⟩ => 2
-  | ⟨1, _⟩ => 8
-  | ⟨2, _⟩ => 64
-  | _ => 4
-
-/-- Payload bits carried into `auth[l][0].lo`: `[13, 13, 13, 11]` (50 bits total). -/
+/-- Payload bits carried into `auth[l][0].lo`: `[15, 15, 15, 15]` (60 bits total), equal to `F5d.denseP`. -/
 def htP : Fin 4 → Nat
-  | ⟨0, _⟩ => 13
-  | ⟨1, _⟩ => 13
-  | ⟨2, _⟩ => 13
-  | _ => 11
+  | ⟨0, _⟩ => 15
+  | ⟨1, _⟩ => 15
+  | ⟨2, _⟩ => 15
+  | _ => 15
 
-theorem htR_pos (l : Fin 4) : 0 < htR l := by fin_cases l <;> decide
-theorem htQ1_pos (l : Fin 4) : 0 < htQ1 l := by fin_cases l <;> decide
-theorem htR_mul_Q1 (l : Fin 4) : htR l * htQ1 l = 2 ^ htP l := by fin_cases l <;> decide
-
-/-- Explicit digits stored in the second word (`L - lLo - 1`). -/
-def htLHiC (l : Fin 4) : Nat := htLHi l - 1
-
-def htLimHiC (l : Fin 4) : Nat := htW l ^ htLHiC l
-
-theorem htLHi_pos (l : Fin 4) : 1 ≤ htLHi l := by fin_cases l <;> decide
-
-theorem htL_eq (l : Fin 4) : htL l = htLLo l + htLHiC l + 1 := by
-  unfold htL htLHiC; have := htLHi_pos l; omega
-
-theorem limLo_payload (l : Fin 4) : htLimLo l * htR l ≤ 2 ^ 64 := by
+theorem htP_eq_denseP (l : Fin 4) : htP l = F5d.denseP l := by
   fin_cases l <;> decide
 
-theorem limHiC_payload5 (l : Fin 4) : htLimHiC l * htQ1 l ≤ 35 * 2 ^ 58 := by
-  fin_cases l <;> decide
+theorem denseT_eq_pow (l : Fin 4) : F5d.denseT l = 2 ^ htP l := by
+  rw [htP_eq_denseP]; rfl
 
-theorem limHiC_payload (l : Fin 4) : htLimHiC l * htQ1 l ≤ 2 ^ 64 :=
-  (limHiC_payload5 l).trans (by decide)
+theorem htP_le_16 (l : Fin 4) : htP l ≤ 16 := by fin_cases l <;> decide
 
-theorem htLimHiC_pos (l : Fin 4) : 0 < htLimHiC l := by
-  unfold htLimHiC; exact Nat.pos_of_ne_zero (pow_ne_zero _ (htW_pos l).ne')
+/-! ### The ranking decoder (on `F5d.flat`, `F5d.denseValid`, `F5d.denseLabel`, `F5d.denseRank`) -/
 
-/-- Explicit digit `c` (for `c < L - 1`). -/
-def carryDigit (l : Fin 4) (lo hi : BitVec 64) (c : Nat) : Nat :=
-  if c < htLLo l then baseWDigit (htW l) (lo.toNat % htLimLo l) c
-  else baseWDigit (htW l) (hi.toNat % htLimHiC l) (c - htLLo l)
-
-/-- Sum of the `L - 1` explicit digits. -/
-def carryPrefix (l : Fin 4) (lo hi : BitVec 64) : Nat :=
-  ∑ c ∈ Finset.range (htL l - 1), carryDigit l lo hi c
-
-/-- All `L` digits; the last one is derived as `S - carryPrefix`. -/
-def extractDigitC (l : Fin 4) (lo hi : BitVec 64) (c : Fin (htL l)) : Nat :=
-  if c.val < htL l - 1 then carryDigit l lo hi c.val
-  else htTargetSum l - carryPrefix l lo hi
-
-/-- The carried payload `q0 + R * q1`. -/
+/-- The carried payload (label): `(X - 1) % T` with `X = F5d.flat (lo, hi)`. -/
 def payloadC (l : Fin 4) (lo hi : BitVec 64) : Nat :=
-  lo.toNat / htLimLo l + htR l * (hi.toNat / htLimHiC l)
+  F5d.denseLabel l (lo, hi)
 
-/-- Structural validity matching `f5_2871_ref.c` (`q0 < R ∧ q1 < Q1 ∧ 0 ≤ d_last < w`). -/
+/-- Structural validity: `1 ≤ X ≤ T * C`. -/
 def wotsValidC (l : Fin 4) (lo hi : BitVec 64) : Bool :=
-  decide (lo.toNat / htLimLo l < htR l) &&
-  decide (hi.toNat / htLimHiC l < htQ1 l) &&
-  decide (carryPrefix l lo hi ≤ htTargetSum l) &&
-  decide (htTargetSum l - carryPrefix l lo hi < htW l)
+  F5d.denseValid l (lo, hi)
+
+/-- All `L` digits: the tuple of rank `(X - 1) / T` on valid input, `0` on invalid input. -/
+def extractDigitC (l : Fin 4) (lo hi : BitVec 64) (c : Fin (htL l)) : Nat :=
+  if wotsValidC l lo hi then F5d.unrank l (F5d.denseRank l (lo, hi)) c else 0
 
 /-- Signer-side acceptance for a target payload `t`. -/
 def wotsAcceptC (l : Fin 4) (lo hi : BitVec 64) (t : Nat) : Bool :=
@@ -113,6 +77,55 @@ def wotsValidAns (l : Fin 4) (ans : BitVec 256) : Bool :=
 def wotsAcceptAns (l : Fin 4) (ans : BitVec 256) (t : Nat) : Bool :=
   let w := merkleWords ans
   wotsAcceptC l w.1 w.2 t
+
+theorem wotsValidC_iff (l : Fin 4) (lo hi : BitVec 64) :
+    wotsValidC l lo hi = true ↔
+      1 ≤ F5d.flat (lo, hi) ∧ F5d.flat (lo, hi) ≤ F5d.denseT l * layerCount l :=
+  F5d.denseValid_iff l (lo, hi)
+
+theorem wotsAcceptC_iff (l : Fin 4) (lo hi : BitVec 64) (t : Nat) :
+    wotsAcceptC l lo hi t = true ↔ wotsValidC l lo hi = true ∧ payloadC l lo hi = t := by
+  simp only [wotsAcceptC, Bool.and_eq_true, decide_eq_true_eq]
+
+/-- `wotsAcceptC` is `F5d.denseAccept` on the pair. -/
+theorem wotsAcceptC_eq_denseAccept (l : Fin 4) (lo hi : BitVec 64) (t : Nat) :
+    wotsAcceptC l lo hi t = F5d.denseAccept l (lo, hi) t := rfl
+
+/-- The all-zero pair is invalid (`X = 0`). -/
+theorem wotsValidC_zero (l : Fin 4) : wotsValidC l 0#64 0#64 = false :=
+  F5d.denseValid_zero l
+
+theorem payloadC_lt (l : Fin 4) (lo hi : BitVec 64) : payloadC l lo hi < 2 ^ htP l := by
+  unfold payloadC
+  rw [← denseT_eq_pow]
+  exact F5d.denseLabel_lt l (lo, hi)
+
+theorem validC_payload_lt (l : Fin 4) (lo hi : BitVec 64) (_valid : wotsValidC l lo hi = true) :
+    payloadC l lo hi < 2 ^ htP l :=
+  payloadC_lt l lo hi
+
+theorem validC_rank_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
+    F5d.denseRank l (lo, hi) < layerCount l :=
+  F5d.denseRank_lt l (lo, hi) valid
+
+theorem validC_hi_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
+    hi.toNat < 35 * 2 ^ 58 := by
+  have hX : F5d.flat (lo, hi) < 2 ^ 64 * (35 * 2 ^ 58) :=
+    calc F5d.flat (lo, hi) < 35 * 2 ^ 122 := F5d.flat_lt_of_valid l (lo, hi) valid
+      _ = 2 ^ 64 * (35 * 2 ^ 58) := by norm_num
+  have hdiv : F5d.flat (lo, hi) / 2 ^ 64 = hi.toNat := F5d.flat_div (lo, hi)
+  rw [← hdiv]
+  exact Nat.div_lt_of_lt_mul hX
+
+theorem extractDigitC_of_valid (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true)
+    (c : Fin (htL l)) : extractDigitC l lo hi c = F5d.unrank l (F5d.denseRank l (lo, hi)) c :=
+  if_pos valid
+
+theorem extractDigitC_of_invalid (l : Fin 4) (lo hi : BitVec 64) (invalid : wotsValidC l lo hi = false)
+    (c : Fin (htL l)) : extractDigitC l lo hi c = 0 := by
+  simp [extractDigitC, invalid]
+
+/-! ### Carried target, clear and splice (unchanged definitions; `htP ≤ 16`) -/
 
 /-- Low `htP l` bits of a `NodeM` (the carried target extracted from `auth[l][0]`). -/
 def carryTarget (l : Fin 4) (n : NodeM) : Nat :=
@@ -129,13 +142,11 @@ def carryClear (l : Fin 4) (n : NodeM) : NodeM :=
 def carrySplice (l : Fin 4) (n : NodeM) (t : Nat) : NodeM :=
   (n.1 ||| BitVec.ofNat 64 (t % 2 ^ htP l), n.2.1, n.2.2)
 
-theorem htP_le_14 (l : Fin 4) : htP l ≤ 14 := by fin_cases l <;> decide
-
 theorem carryTarget_carryClear (l : Fin 4) (n : NodeM) :
     carryTarget l (carryClear l n) = 0 := by
-  have hP := htP_le_14 l
+  have hP := htP_le_16 l
   have hlt : 2 ^ htP l - 1 < 2 ^ 64 := by
-    have : 2 ^ htP l ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) hP
+    have : 2 ^ htP l ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) hP
     omega
   unfold carryTarget carryClear
   have hzero : ∀ i < htP l, (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).getLsbD i = false := by
@@ -170,7 +181,7 @@ theorem carryTarget_carryClear (l : Fin 4) (n : NodeM) :
 
 theorem carrySplice_carryClear (l : Fin 4) (n : NodeM) :
     carrySplice l (carryClear l n) (carryTarget l n) = n := by
-  have hP := htP_le_14 l
+  have hP := htP_le_16 l
   rcases n with ⟨lo, hi, q⟩
   refine Prod.ext ?_ rfl
   apply BitVec.eq_of_getLsbD_eq
@@ -187,7 +198,7 @@ theorem carrySplice_carryClear (l : Fin 4) (n : NodeM) :
 
 theorem carryClear_carrySplice (l : Fin 4) (n : NodeM) (t : Nat) :
     carryClear l (carrySplice l n t) = carryClear l n := by
-  have hP := htP_le_14 l
+  have hP := htP_le_16 l
   rcases n with ⟨lo, hi, q⟩
   refine Prod.ext ?_ rfl
   apply BitVec.eq_of_getLsbD_eq
@@ -201,7 +212,7 @@ theorem carryClear_carrySplice (l : Fin 4) (n : NodeM) (t : Nat) :
 theorem carryTarget_carrySplice (l : Fin 4) (n : NodeM) (t : Nat)
     (hclear : carryTarget l n = 0) (ht : t < 2 ^ htP l) :
     carryTarget l (carrySplice l n t) = t := by
-  have hP := htP_le_14 l
+  have hP := htP_le_16 l
   unfold carryTarget carrySplice
   apply Nat.eq_of_testBit_eq; intro i
   rw [Nat.testBit_mod_two_pow]
@@ -222,36 +233,12 @@ theorem carryTarget_carrySplice (l : Fin 4) (n : NodeM) (t : Nat)
   · simp only [hiP, decide_false, Bool.false_and]
     exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le ht (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
-theorem validC_payload_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
-    payloadC l lo hi < 2 ^ htP l := by
-  simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-  obtain ⟨⟨⟨hq0, hq1⟩, _⟩, _⟩ := valid
-  unfold payloadC
-  rw [← htR_mul_Q1 l]
-  have h1 : hi.toNat / htLimHiC l + 1 ≤ htQ1 l := hq1
-  have h2 : htR l * (hi.toNat / htLimHiC l + 1) ≤ htR l * htQ1 l := Nat.mul_le_mul_left _ h1
-  rw [Nat.mul_add, mul_one] at h2
-  omega
-
-theorem validC_hi_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
-    hi.toNat < 35 * 2 ^ 58 := by
-  simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-  obtain ⟨⟨⟨_, hq1⟩, _⟩, _⟩ := valid
-  calc hi.toNat < htLimHiC l * (hi.toNat / htLimHiC l + 1) := Nat.lt_mul_div_succ _ (htLimHiC_pos l)
-    _ ≤ htLimHiC l * htQ1 l := Nat.mul_le_mul_left _ hq1
-    _ ≤ 35 * 2 ^ 58 := limHiC_payload5 l
-
-theorem carryDigit_lt (l : Fin 4) (lo hi : BitVec 64) (c : Nat) : carryDigit l lo hi c < htW l := by
-  unfold carryDigit baseWDigit
-  split_ifs <;> exact Nat.mod_lt _ (htW_pos l)
+/-! ### Digits on valid input -/
 
 theorem extractDigitC_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true)
     (c : Fin (htL l)) : extractDigitC l lo hi c < htW l := by
-  unfold extractDigitC
-  split_ifs
-  · exact carryDigit_lt l lo hi c.val
-  · simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-    exact valid.2
+  rw [extractDigitC_of_valid l lo hi valid]
+  exact F5d.unrank_lt l (validC_rank_lt l lo hi valid) c
 
 theorem extractDigitC_le_max (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true)
     (c : Fin (htL l)) : extractDigitC l lo hi c ≤ htW l - 1 := by
@@ -261,171 +248,40 @@ theorem extractDigitC_le_max (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC
 
 theorem extractDigitC_sum (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
     ∑ c : Fin (htL l), extractDigitC l lo hi c = htTargetSum l := by
-  simp only [wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at valid
-  have hL : 1 ≤ htL l := by rw [htL_eq]; omega
-  unfold extractDigitC
-  rw [Fin.sum_univ_eq_sum_range (fun c => if c < htL l - 1 then carryDigit l lo hi c
-    else htTargetSum l - carryPrefix l lo hi) (htL l)]
-  rw [show htL l = (htL l - 1) + 1 by omega, Finset.sum_range_succ]
-  simp only [lt_irrefl, if_false, Nat.add_sub_cancel]
-  rw [Finset.sum_congr rfl (fun c hc => if_pos (Finset.mem_range.mp hc))]
-  change carryPrefix l lo hi + (htTargetSum l - carryPrefix l lo hi) = htTargetSum l
-  omega
+  simp only [extractDigitC_of_valid l lo hi valid]
+  exact F5d.unrank_sum l (validC_rank_lt l lo hi valid)
 
 /-! ### Exact Bijection: Accepted `(lo, hi)` Pairs for Any Target `t < 2^P` ↔ Valid WOTS Digit Tuples -/
 
+/-- Two pairs accepted for the same target with equal digits in every coordinate are equal
+    (the rank inverse gives equal ranks, the label is the target, and `X` determines the pair). -/
 theorem acceptC_inj (l : Fin 4) (t : Nat) {p q : BitVec 64 × BitVec 64}
     (hp : wotsAcceptC l p.1 p.2 t = true) (hq : wotsAcceptC l q.1 q.2 t = true)
-    (hd : ∀ c, c < htL l - 1 → carryDigit l p.1 p.2 c = carryDigit l q.1 q.2 c) : p = q := by
-  have hw := htW_pos l
-  have hLe := htL_eq l
-  simp only [wotsAcceptC, wotsValidC, Bool.and_eq_true, decide_eq_true_eq] at hp hq
-  obtain ⟨⟨⟨⟨hp0, hp1⟩, -⟩, -⟩, hpt⟩ := hp
-  obtain ⟨⟨⟨⟨hq0, hq1⟩, -⟩, -⟩, hqt⟩ := hq
-  unfold payloadC at hpt hqt
-  have hqlo : p.1.toNat / htLimLo l = q.1.toNat / htLimLo l := by
-    have e1 : p.1.toNat / htLimLo l = t % htR l := by
-      rw [← hpt, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hp0]
-    have e2 : q.1.toNat / htLimLo l = t % htR l := by
-      rw [← hqt, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hq0]
-    rw [e1, e2]
-  have hqhi : p.2.toNat / htLimHiC l = q.2.toNat / htLimHiC l := by
-    have hpos := htR_pos l
-    have e1 : p.2.toNat / htLimHiC l = t / htR l := by
-      rw [← hpt, Nat.add_mul_div_left _ _ hpos, Nat.div_eq_of_lt hp0, Nat.zero_add]
-    have e2 : q.2.toNat / htLimHiC l = t / htR l := by
-      rw [← hqt, Nat.add_mul_div_left _ _ hpos, Nat.div_eq_of_lt hq0, Nat.zero_add]
-    rw [e1, e2]
-  have hrlo : p.1.toNat % htLimLo l = q.1.toNat % htLimLo l := by
-    rw [← ofBaseW_baseWDigit (htW l) hw (htLLo l) (p.1.toNat % htLimLo l) (Nat.mod_lt _ (htLimLo_pos l)),
-        ← ofBaseW_baseWDigit (htW l) hw (htLLo l) (q.1.toNat % htLimLo l) (Nat.mod_lt _ (htLimLo_pos l))]
-    unfold ofBaseW
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have hc := hd i.val (by omega)
-    simp only [carryDigit, i.isLt, ↓reduceIte] at hc
-    dsimp only; rw [hc]
-  have hrhi : p.2.toNat % htLimHiC l = q.2.toNat % htLimHiC l := by
-    rw [← ofBaseW_baseWDigit (htW l) hw (htLHiC l) (p.2.toNat % htLimHiC l) (Nat.mod_lt _ (htLimHiC_pos l)),
-        ← ofBaseW_baseWDigit (htW l) hw (htLHiC l) (q.2.toNat % htLimHiC l) (Nat.mod_lt _ (htLimHiC_pos l))]
-    unfold ofBaseW
-    refine Finset.sum_congr rfl fun i _ => ?_
-    have hc := hd (htLLo l + i.val) (by omega)
-    have hnot : ¬ (htLLo l + i.val < htLLo l) := by omega
-    simp only [carryDigit, hnot, ↓reduceIte, Nat.add_sub_cancel_left] at hc
-    dsimp only; rw [hc]
-  apply Prod.ext
-  · apply BitVec.eq_of_toNat_eq
-    rw [← Nat.div_add_mod p.1.toNat (htLimLo l), ← Nat.div_add_mod q.1.toNat (htLimLo l), hqlo, hrlo]
-  · apply BitVec.eq_of_toNat_eq
-    rw [← Nat.div_add_mod p.2.toNat (htLimHiC l), ← Nat.div_add_mod q.2.toNat (htLimHiC l), hqhi, hrhi]
+    (hd : ∀ c : Fin (htL l), extractDigitC l p.1 p.2 c = extractDigitC l q.1 q.2 c) : p = q := by
+  obtain ⟨vp, tp⟩ := (wotsAcceptC_iff l p.1 p.2 t).mp hp
+  obtain ⟨vq, tq⟩ := (wotsAcceptC_iff l q.1 q.2 t).mp hq
+  have hu : F5d.unrank l (F5d.denseRank l (p.1, p.2)) = F5d.unrank l (F5d.denseRank l (q.1, q.2)) := by
+    funext c
+    rw [← extractDigitC_of_valid l _ _ vp, ← extractDigitC_of_valid l _ _ vq]
+    exact hd c
+  have hr : F5d.denseRank l (p.1, p.2) = F5d.denseRank l (q.1, q.2) :=
+    calc F5d.denseRank l (p.1, p.2) = F5d.rankOf l (F5d.unrank l (F5d.denseRank l (p.1, p.2))) :=
+          (F5d.rankOf_unrank l (validC_rank_lt l _ _ vp)).symm
+      _ = F5d.rankOf l (F5d.unrank l (F5d.denseRank l (q.1, q.2))) := by rw [hu]
+      _ = F5d.denseRank l (q.1, q.2) := F5d.rankOf_unrank l (validC_rank_lt l _ _ vq)
+  have hpq : ((p.1, p.2) : Node) = (q.1, q.2) :=
+    F5d.dense_eq_of_label_rank (p := (p.1, p.2)) (q := (q.1, q.2)) vp vq (tp.trans tq.symm) hr
+  exact Prod.ext (congrArg Prod.fst hpq) (congrArg Prod.snd hpq)
 
-set_option linter.constructorNameAsVariable false in
-/-- Exact acceptance count in `(BitVec 64 × BitVec 64)` for ANY target `t < 2^P`: `layerCount l`. -/
+/-- Exact acceptance count in `(BitVec 64 × BitVec 64)` for ANY target `t < 2^P`: `layerCount l`
+    (the accepted words are `X = 1 + t + T * r`, `r < C`: `F5d.card_denseAccept_eq_layerCount`). -/
 theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
     (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => wotsAcceptC l p.1 p.2 t = true)).card =
       layerCount l := by
-  rw [← card_tuples_sum_eq_layerCount l]
-  have hw := htW_pos l
-  have hLe := htL_eq l
-  refine Finset.card_bij
-    (fun p hp => fun c : Fin (htL l) => ⟨extractDigitC l p.1 p.2 c, extractDigitC_lt l p.1 p.2 (by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, wotsAcceptC, Bool.and_eq_true] at hp
-      exact hp.1) c⟩) ?_ ?_ ?_
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, wotsAcceptC, Bool.and_eq_true] at hp ⊢
-    exact extractDigitC_sum l p.1 p.2 hp.1
-  · intro p hp q hq heq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp hq
-    apply acceptC_inj l t hp hq
-    intro c hc
-    have h := congrArg Fin.val (congrFun heq ⟨c, by omega⟩)
-    simp only [extractDigitC, hc, if_true] at h
-    exact h
-  · intro f hf
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf
-    have hR := htR_pos l
-    let a := ofBaseW (htW l) (htLLo l) (fun i => (f ⟨i.val, by omega⟩).val)
-    let b := ofBaseW (htW l) (htLHiC l) (fun i => (f ⟨htLLo l + i.val, by omega⟩).val)
-    have ha : a < htLimLo l := ofBaseW_lt (htW l) hw (htLLo l) _ (fun i => (f _).isLt)
-    have hb : b < htLimHiC l := ofBaseW_lt (htW l) hw (htLHiC l) _ (fun i => (f _).isLt)
-    have ht0 : t % htR l < htR l := Nat.mod_lt _ hR
-    have ht1 : t / htR l < htQ1 l := by
-      rw [Nat.div_lt_iff_lt_mul hR, mul_comm, htR_mul_Q1 l]
-      exact ht
-    let loN := a + htLimLo l * (t % htR l)
-    let hiN := b + htLimHiC l * (t / htR l)
-    have hlo64 : loN < 2 ^ 64 := by
-      calc loN < htLimLo l + htLimLo l * (t % htR l) := by omega
-        _ = htLimLo l * (t % htR l + 1) := by ring
-        _ ≤ htLimLo l * htR l := Nat.mul_le_mul_left _ ht0
-        _ ≤ 2 ^ 64 := limLo_payload l
-    have hhi64 : hiN < 2 ^ 64 := by
-      calc hiN < htLimHiC l + htLimHiC l * (t / htR l) := by omega
-        _ = htLimHiC l * (t / htR l + 1) := by ring
-        _ ≤ htLimHiC l * htQ1 l := Nat.mul_le_mul_left _ ht1
-        _ ≤ 2 ^ 64 := limHiC_payload l
-    let p : BitVec 64 × BitVec 64 := (BitVec.ofNat 64 loN, BitVec.ofNat 64 hiN)
-    have hp1 : p.1.toNat = loN := by simp only [p, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlo64]
-    have hp2 : p.2.toNat = hiN := by simp only [p, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hhi64]
-    have hq0 : p.1.toNat / htLimLo l = t % htR l := by
-      rw [hp1, Nat.add_mul_div_left _ _ (htLimLo_pos l), Nat.div_eq_of_lt ha, Nat.zero_add]
-    have hq1 : p.2.toNat / htLimHiC l = t / htR l := by
-      rw [hp2, Nat.add_mul_div_left _ _ (htLimHiC_pos l), Nat.div_eq_of_lt hb, Nat.zero_add]
-    have hrm0 : p.1.toNat % htLimLo l = a := by
-      rw [hp1, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt ha]
-    have hrm1 : p.2.toNat % htLimHiC l = b := by
-      rw [hp2, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb]
-    have hdig : ∀ c, (hc : c < htL l - 1) → carryDigit l p.1 p.2 c = (f ⟨c, by omega⟩).val := by
-      intro c hc
-      unfold carryDigit
-      split_ifs with hlt
-      · rw [hrm0]
-        exact baseWDigit_ofBaseW (htW l) hw (htLLo l) _ (fun i => (f _).isLt) ⟨c, hlt⟩
-      · rw [hrm1]
-        have hsub : c - htLLo l < htLHiC l := by omega
-        have h := baseWDigit_ofBaseW (htW l) hw (htLHiC l)
-          (fun i : Fin (htLHiC l) => (f ⟨htLLo l + i.val, by omega⟩).val) (fun i => (f _).isLt)
-          ⟨c - htLLo l, hsub⟩
-        have hidx : (⟨htLLo l + (c - htLLo l), by omega⟩ : Fin (htL l)) = ⟨c, by omega⟩ := by
-          ext; dsimp only; omega
-        simp only at h
-        rw [h, hidx]
-    have hsumf : ∑ c ∈ Finset.range (htL l), (if h : c < htL l then (f ⟨c, h⟩).val else 0) =
-        htTargetSum l := by
-      rw [← hf, Finset.sum_range (fun c => if h : c < htL l then (f ⟨c, h⟩).val else 0)]
-      exact Finset.sum_congr rfl fun c _ => by simp [c.isLt]
-    have hpre : carryPrefix l p.1 p.2 + (f ⟨htL l - 1, by omega⟩).val = htTargetSum l := by
-      let g : Nat → Nat := fun c => if h : c < htL l then (f ⟨c, h⟩).val else 0
-      have hsplit : ∑ c ∈ Finset.range (htL l), g c =
-          (∑ c ∈ Finset.range (htL l - 1), g c) + g (htL l - 1) := by
-        conv_lhs => rw [show htL l = (htL l - 1) + 1 by omega]
-        exact Finset.sum_range_succ g (htL l - 1)
-      have hlastg : g (htL l - 1) = (f ⟨htL l - 1, by omega⟩).val := dif_pos (by omega)
-      rw [hsplit, hlastg] at hsumf
-      rw [← hsumf]
-      congr 1
-      unfold carryPrefix
-      refine Finset.sum_congr rfl fun c hc => ?_
-      have hc' := Finset.mem_range.mp hc
-      simp only [g, show c < htL l by omega, ↓reduceDIte]
-      exact hdig c hc'
-    have hlast : (f ⟨htL l - 1, by omega⟩).val < htW l := (f _).isLt
-    refine ⟨p, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and, wotsAcceptC, wotsValidC,
-        Bool.and_eq_true, decide_eq_true_eq]
-      have hpay : payloadC l p.1 p.2 = t := by
-        unfold payloadC; rw [hq0, hq1]; exact Nat.mod_add_div t _
-      refine ⟨⟨⟨⟨by rw [hq0]; exact ht0, by rw [hq1]; exact ht1⟩, by omega⟩, by omega⟩, hpay⟩
-    · funext c
-      apply Fin.ext
-      simp only [extractDigitC]
-      split_ifs with hc
-      · exact hdig c.val hc
-      · have hcl : c = ⟨htL l - 1, by omega⟩ := by ext; dsimp only; omega
-        rw [hcl]
-        omega
+  have htT : t < F5d.denseT l := by rw [denseT_eq_pow]; exact ht
+  exact F5d.card_denseAccept_eq_layerCount l t htT
 
-/-! ### Exact 256-Bit Fiber Bounds Over `merkleWords : BitVec 256 → Node` -/
+/-! ### Exact 256-Bit Fiber Bounds Over `merkleWords : BitVec 256 → Node` (unchanged) -/
 
 private def splitMerkle256 :
     BitVec 256 ≃ ((BitVec 64 × BitVec 58) × BitVec 6) × (BitVec 64 × BitVec 64) where
@@ -621,3 +477,8 @@ theorem card_wotsAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
     _ = layerCount l * (64 * QUINT_PAIR_0) := by rw [Finset.sum_const, smul_eq_mul, hS]
 
 end ShrincsGolfCandidate.F5_2871.Digits
+
+#print axioms ShrincsGolfCandidate.F5_2871.Digits.acceptC_inj
+#print axioms ShrincsGolfCandidate.F5_2871.Digits.card_wotsAcceptC_eq_layerCount
+#print axioms ShrincsGolfCandidate.F5_2871.Digits.card_wotsAcceptAns_ge
+#print axioms ShrincsGolfCandidate.F5_2871.Digits.card_wotsAcceptAns_le

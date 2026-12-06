@@ -6,13 +6,19 @@ import ShrincsGolfCandidate.F5_2871.BgsCode
 import ShrincsGolfCandidate.F5_2871.GateCarry
 
 /-!
-# F5_2871 Functional Specification (`S = 2,849 B`, `U=32 + M=35 + Pow2 Box4` + Folded Salt + Gate Carry)
+# F5_2871 Functional Specification (`S = 2,848 B`, `U=32 + M=35 + Pow2 Box4` + Dense Carry + Folded Salt + Gate Carry)
+
+Derived from submission ecf9306b's file of the same name. Changed for dense layer labels (the ranking digest
+decoder of submission 8e750bc8): the signature is 2,848 bytes (`SIG_BYTES`); the four carried `auth[l][0]` slots
+omit 15 low bits each (`htP = [15, 15, 15, 15]`, ranking decoder of `DigitsCarry`), so the middle region carries
+800 of 822 middle bits (`MID_BYTES = 100`, `REM_MID_BITS = 22`) and the tail's top field is 242 bits (`TOP_BITS`),
+with `tail_limit_lt` re-proved for it. Every other statement keeps its original shape.
 
 Pure deterministic specification matching the unified `S = 2,849 B` lane bit-for-bit:
 - base-35 node domains (`NodeC` = `35 * 2^123`, `NodeM` = `35 * 2^122`),
 - 129-bit folded salt-walk (`PR #301`, zero transmitted FTS counter, 1 `H_MSG` call in verify),
 - 12-round Guardless/1-Guard Sparse De Bruijn BGS-CC (`U = 32`, `T = 2^37`),
-- 4-layer pure power-of-2 XMSS with One-Pass WOTS+C Digest Carry (`P = [13, 13, 13, 11]`),
+- 4-layer pure power-of-2 XMSS with a one-pass WOTS+C digest carry on dense layer labels (`P = [15, 15, 15, 15]`),
 - gate carry: the 16 `H_MSG` answer bits `48..63`, forced to zero by the gate `w0 >>> 37 < 1228`, must
   equal the low 16 bits of the top-tree authentication node `auth[3][7]` (`gcTgtF`); the verifier
   reads them from the answer (`hmsgC16`) and splices them back (`gcSpliceTop`), so the signature omits
@@ -32,7 +38,7 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 
 set_option exponentiation.threshold 2048
 
-abbrev SIG_BYTES : Nat := 2849
+abbrev SIG_BYTES : Nat := 2848
 abbrev N_CHAIN : Nat := 136
 abbrev N_MERKLE : Nat := 41
 abbrev N_NODES : Nat := 177
@@ -40,12 +46,12 @@ abbrev N_QUINTS : Nat := 177
 
 abbrev CHAIN_LO_BYTES : Nat := 2040   -- 136 * 15
 abbrev MERKLE_LO_BYTES : Nat := 564   -- 36 * 14 + 5 * 12
-abbrev MID_BYTES : Nat := 101         -- 808 of 832 mid bits
+abbrev MID_BYTES : Nat := 100         -- 800 of 822 mid bits
 abbrev TAIL_BYTES : Nat := 144        -- 18 u64 words = 1,152 bits
-abbrev REM_MID_BITS : Nat := 24       -- 832 - 808 = 3 exact bytes
+abbrev REM_MID_BITS : Nat := 22       -- 822 - 800
 abbrev FTS_CTR_BITS : Nat := 25
 abbrev FTS_MAX_CTR : Nat := 2 ^ 25 - 1
-abbrev TOP_BITS : Nat := 244          -- 24 + 129 + 23 + 23 + 23 + 22
+abbrev TOP_BITS : Nat := 242          -- 22 + 129 + 23 + 23 + 23 + 22
 
 abbrev TAIL_LIMIT : Nat := 35 ^ N_QUINTS * 2 ^ TOP_BITS
 
@@ -53,10 +59,10 @@ theorem wire_bytes_sum :
     CHAIN_LO_BYTES + MERKLE_LO_BYTES + MID_BYTES + TAIL_BYTES = SIG_BYTES := by decide
 
 theorem tail_limit_lt : TAIL_LIMIT < 2 ^ (8 * TAIL_BYTES) := by
-  have h35 : 35 ^ 177 < 2 ^ 908 := by decide +kernel
-  have hmul : 35 ^ 177 * 2 ^ 244 < 2 ^ 908 * 2 ^ 244 :=
+  have h35 : 35 ^ 177 < 2 ^ 910 := by decide +kernel
+  have hmul : 35 ^ 177 * 2 ^ 242 < 2 ^ 910 * 2 ^ 242 :=
     Nat.mul_lt_mul_of_pos_right h35 (by positivity)
-  have hpow : 2 ^ 908 * 2 ^ 244 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
+  have hpow : 2 ^ 910 * 2 ^ 242 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
   exact hpow ▸ (by simpa only [TAIL_LIMIT, N_QUINTS, TOP_BITS] using hmul)
 
 /-! ### Key / Node 16-Byte Helpers and Hypertree Addressing -/

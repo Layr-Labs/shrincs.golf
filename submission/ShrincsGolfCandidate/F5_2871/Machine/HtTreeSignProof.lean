@@ -11,6 +11,11 @@ Proves exact query-for-query lockstep bisimulation for the XMSS stack-tree loop
 - `htTreeIdeal_bounded`: `AllQueriesBounded (htTreeIdeal skSeed l lf ta auth0 dig)`.
 - `ht_tree_spec`: `SimRun signImage` refinement from `[92]` to `[177]` with exact block count
   `(htN l - 1) * wotsLeafBlocks l + (htN l - 1)`, exact `ADDR_NARR` writes, and `ClaimInMem` root.
+
+Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
+(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: the
+carried width `htP` is now 15 on every layer, so the proof of `carryClear_rv64` cites `htP_le_16` where it cited
+`htP_le_14`, with the bound `2 ^ 16` in place of `2 ^ 14`. The routine's code and every statement are unchanged.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
@@ -423,9 +428,9 @@ private theorem carryClear_rv64 (l : Fin 4) (x : Word) :
     (x >>> htP l) <<< htP l = (carryClear l (x, 0#58, ⟨0, by decide⟩)).1 := by
   unfold carryClear; dsimp only
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hP := htP_le_14 l
+  have hP := htP_le_16 l
   have hpow : 2 ^ htP l - 1 < 2 ^ 64 := by
-    have : 2 ^ htP l ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) hP
+    have : 2 ^ htP l ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) hP
     omega
   simp only [BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_and,
     BitVec.getLsbD_not, BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and,

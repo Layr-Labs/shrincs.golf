@@ -432,7 +432,7 @@ theorem wotsEvalDigest_spec {image : Image} {base : Word}
   have hw1_def : ans.extractLsb' 0 64 = w.1 := rfl
   have hw2_eq : ((ans.extractLsb' 64 64 <<< 3) >>> 3) |||
       (rv64_remu (rv64_remu (ans.extractLsb' 128 64) 5#64 + rv64_remu (ans.extractLsb' 192 64) 5#64) 5#64 <<< 61) = w.2 := by
-    rw [loNodeM_hi_rv64, quintOf_rv64]; rfl
+    rw [digestNodeM_hi_rv64, quintOf_rv64]; rfl
   -- Block 0 (`[0..23]`): merkleWords + `q0 = lo / limLo`, `r0 = lo % limLo`, check `q0 < R`
   have hsub0 : CodeAt image base wedBlk0 := by simpa [wedBlk0] using CodeAt.sub hcode 0 24 (by decide)
   have hobl0 : wedSym0.res.obligs s := by

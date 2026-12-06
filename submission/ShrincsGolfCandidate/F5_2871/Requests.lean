@@ -41,12 +41,29 @@ def quintOf (x : BitVec 256) : Fin 5 :=
 def loNode (x : BitVec 256) : Node :=
   (x.extractLsb' 0 64, x.extractLsb' 64 64)
 
-/-- Extract a Fermat-5 chain node `NodeC` from a 256-bit oracle answer. -/
-def loNodeC (x : BitVec 256) : NodeC :=
-  (x.extractLsb' 0 64, x.extractLsb' 64 62, quintOf x)
+/-- Radix-39 top symbol of a 256-bit oracle answer: `t = w2 % 39` (`w2` = answer bits `128..191`). -/
+def top39Of (x : BitVec 256) : Nat := (x.extractLsb' 128 64).toNat % 39
 
-/-- Extract a Fermat-5 Merkle node `NodeM` from a 256-bit oracle answer. -/
+theorem top39Of_lt (x : BitVec 256) : top39Of x < 39 := Nat.mod_lt _ (by decide)
+
+/-- Extract a Fermat-5 chain node `NodeC` from a 256-bit oracle answer (radix-39 top symbol):
+    `(w0, (w1 mod 2^59) + 2^59 * (t / 5), t % 5)` with `t = w2 % 39`, so the top symbol
+    `5 * (hi62 >>> 59) + quint = t` is one of the 39 symbols `0 .. 38`. -/
+def loNodeC (x : BitVec 256) : NodeC :=
+  (x.extractLsb' 0 64,
+   BitVec.ofNat 62 ((x.extractLsb' 64 59).toNat + 2 ^ 59 * (top39Of x / 5)),
+   ⟨top39Of x % 5, Nat.mod_lt _ (by decide)⟩)
+
+/-- Extract a Fermat-5 Merkle node `NodeM` from a 256-bit oracle answer (radix-39 top symbol):
+    `(w0, (w1 mod 2^58) + 2^58 * (t / 5), t % 5)` with `t = w2 % 39`. -/
 def loNodeM (x : BitVec 256) : NodeM :=
+  (x.extractLsb' 0 64,
+   BitVec.ofNat 61 ((x.extractLsb' 64 58).toNat + 2 ^ 58 * (top39Of x / 5)),
+   ⟨top39Of x % 5, Nat.mod_lt _ (by decide)⟩)
+
+/-- WOTS digest parse (the pre-radix-39 Merkle-form map, unchanged): `(w0, w1 mod 2^61, quintOf x)`.
+    Only used through `merkleWords` to read the WOTS digest; never a transmitted/bound node. -/
+def digestNodeM (x : BitVec 256) : NodeM :=
   (x.extractLsb' 0 64, x.extractLsb' 64 61, quintOf x)
 
 /-- Extract a 129-bit `Salt` from the low 129 bits of a 256-bit oracle answer. -/
@@ -145,9 +162,9 @@ def packNodeM (n : NodeM) : Node :=
   (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 n.2.2.val <<< 61))
 
 /-- Radix-5 Merkle-form 2-word projection of a 256-bit oracle answer (`lo = w0`,
-    `hi = (w1 & (2^61-1)) + quintOf(x) * 2^61`). -/
+    `hi = (w1 & (2^61-1)) + quintOf(x) * 2^61`): the WOTS digest parse (`digestNodeM`). -/
 def merkleWords (x : BitVec 256) : Node :=
-  packNodeM (loNodeM x)
+  packNodeM (digestNodeM x)
 
 theorem packNodeM_snd_toNat (n : NodeM) :
     (packNodeM n).2.toNat = n.2.1.toNat + n.2.2.val * 2 ^ 61 := by

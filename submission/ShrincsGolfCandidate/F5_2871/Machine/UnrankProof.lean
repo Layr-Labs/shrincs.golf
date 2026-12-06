@@ -739,7 +739,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
       by rw [MachineState.getReg_setPC]; simp [hu1, chSymFail.res, RegFile.get, E.eval],
       fun r hr => by rw [MachineState.getReg_setPC, hregF r hr],
       fun a => by rw [MachineState.getMem_setPC, hmemF a]⟩
-  have hc0 : (!(w0 >>> 37).ult 1919#64) = decide (BGS_GATE_LIM ≤ (w0 >>> BGS_GATE_SHIFT).toNat) := by
+  have hc0 : (!(w0 >>> 37).ult 1722#64) = decide (BGS_GATE_LIM ≤ (w0 >>> BGS_GATE_SHIFT).toNat) := by
     rw [bv_uge_eq]; rfl
   by_cases h0 : (w0 >>> BGS_GATE_SHIFT).toNat < BGS_GATE_LIM
   · -- Passed gate check -> `[8..10]`

@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters; GL-RETUNE point):
 - Layer 0: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
 - Layer 1: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 10, lHiC = 10, derived 1), w = 53, V = 470, S = 622, P = 12, ctrBits = 23`
+- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 10, lHiC = 10, derived 1), w = 53, V = 469, S = 623, P = 12, ctrBits = 23`
 - Layer 3: `N =  256 (h =  8), l = 20 (lLo =  9, lHiC = 10, derived 1), w = 69, V = 526, S = 834, P = 11, ctrBits = 22`
 -/
 
@@ -65,7 +65,7 @@ def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 def htTargetSum : Fin 4 → Nat
   | ⟨0, _⟩ => 507
   | ⟨1, _⟩ => 507
-  | ⟨2, _⟩ => 622
+  | ⟨2, _⟩ => 623
   | ⟨3, _⟩ => 834
 
 def htVerifyChains (layer : Fin 4) : Nat := htL layer * (htW layer - 1) - htTargetSum layer
@@ -76,12 +76,14 @@ def htCtrBits : Fin 4 → Nat
   | ⟨2, _⟩ => 23
   | ⟨3, _⟩ => 22
 
-/-- Exact per-layer WOTS counter search capacity (`L2` uses `5 * 2^20` packed with a base-5 top digit). -/
+/-- Exact per-layer WOTS counter search capacity `k * 2^18` (`22 * 2^18`, `22 * 2^18`, `17 * 2^18`, `13 * 2^18`):
+the low 18 bits ride as plain bits and the factors `22, 22, 17, 13` as one mixed-radix digit `< 106,964`
+of the wire's tail integer. -/
 def htCtrCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 2 ^ 23
-  | ⟨1, _⟩ => 2 ^ 23
-  | ⟨2, _⟩ => 5 * 2 ^ 20
-  | ⟨3, _⟩ => 2 ^ 22
+  | ⟨0, _⟩ => 22 * 2 ^ 18
+  | ⟨1, _⟩ => 22 * 2 ^ 18
+  | ⟨2, _⟩ => 17 * 2 ^ 18
+  | ⟨3, _⟩ => 13 * 2 ^ 18
 
 theorem htCtrCap_pos (layer : Fin 4) : 0 < htCtrCap layer := by fin_cases layer <;> decide
 theorem htCtrCap_le_bits (layer : Fin 4) : htCtrCap layer ≤ 2 ^ htCtrBits layer := by fin_cases layer <;> decide
@@ -94,7 +96,7 @@ theorem htL_values :
 
 theorem htVerifyChains_values :
     htVerifyChains ⟨0, by decide⟩ = 417 ∧ htVerifyChains ⟨1, by decide⟩ = 417 ∧
-    htVerifyChains ⟨2, by decide⟩ = 470 ∧ htVerifyChains ⟨3, by decide⟩ = 526 := by decide
+    htVerifyChains ⟨2, by decide⟩ = 469 ∧ htVerifyChains ⟨3, by decide⟩ = 526 := by decide
 
 theorem htL_le_23 (layer : Fin 4) : htL layer ≤ 23 := by
   fin_cases layer <;> decide
@@ -224,7 +226,8 @@ theorem wots_incomparable {k : Nat} {d₁ d₂ : Fin k → Nat}
 def layerCount : Fin 4 → Nat
   | ⟨0, _⟩ => 4391900675915921943754191796140348
   | ⟨1, _⟩ => 4391900675915921943754191796140348
-  | ⟨2, _⟩ => 5158240303396583336767197757345764
+  | ⟨2, _⟩ => 5079946032858467071759581676137240
+
   | ⟨3, _⟩ => 6105191974193743669589102714176290
 
 /-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 5 + w3 % 5) % 5 = 0`. -/

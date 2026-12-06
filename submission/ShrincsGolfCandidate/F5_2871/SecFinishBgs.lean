@@ -1722,7 +1722,7 @@ theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
   rw [tgtOfNodes_table] at ran
   let start : BlindGameState :=
     ⟨⟨startSeen (g keygenRoot) (g (topSite7 0)) (g (topSite7 1)), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply traverse (queryGame a (packNode16 (merkleWords (g keygenRoot)))) start _ (SecAdvance.initial, tape)
+  apply traverse (queryGame a (packNode16 (rootWords (g keygenRoot)))) start _ (SecAdvance.initial, tape)
     _ _ tail ran
   · refine ⟨fun _ h => h, ?_, ?_⟩
     · intro m r hr; cases hr

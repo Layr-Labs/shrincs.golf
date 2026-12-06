@@ -2,13 +2,13 @@ import ShrincsGolfCandidate.F5_2871.Machine.BgsSignProof
 import ShrincsGolfCandidate.F5_2871.Machine.GcHtSign
 import ShrincsGolfCandidate.F5_2871.Machine.GcGxProof
 import ShrincsGolfCandidate.F5_2871.Machine.GcTbProof
-import ShrincsGolfCandidate.F5_2871.Machine.PackSigProof
+import ShrincsGolfCandidate.F5_2871.Machine.Pack2Proof
 
 /-!
 # F5_2871 Top-Level `sign` RV64IM Refinement Proof (`SignProof.lean`)
 
 Composes `PRF_MSG`, the 129-bit folded salt-walk loop (`fts_walk_spec` + `checkHMsg_spec`),
-`decodeHMsg_spec`, `bgsSign_spec`, `htSign_spec`, and `packSig_spec` on `SG_CODE_start`
+`decodeHMsg_spec`, `bgsSign_spec`, `htSign_spec`, and `packSig2_spec` on `SG_CODE_start`
 (`0x1000#64`, 67 insns), exporting:
 - `sign_output`: `(evalWithAnswerFn h (submission.run .sign (sk, msg))).output = (signStructF h sk msg).map WireCodec.encodeSig`
 - `sign_compressions`: `(evalWithAnswerFn h (submission.run .sign (sk, msg))).compressions ≤ signCompBoundF h sk msg`
@@ -40,6 +40,7 @@ open ShrincsGolfCandidate.F5_2871.Machine.GcSignDefs
 open ShrincsGolfCandidate.F5_2871.Machine.GcGxProof
 open ShrincsGolfCandidate.F5_2871.Machine.GcTbProof
 open ShrincsGolfCandidate.F5_2871.Machine.GcHtSign
+open ShrincsGolfCandidate.F5_2871.Machine.Pack2
 
 set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
@@ -790,7 +791,8 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
     ExecSim
       (fun exec out blks calls =>
         exec.exit = (if out.2.2.isSome then .success else .failure) ∧
-        (∀ sig, out.2.2 = some sig → readOutput submission.sizes submission.layout .sign exec.state = encodeSig sig) ∧
+        (∀ sig, out.2.2 = some sig → NodesValid sig →
+          readOutput submission.sizes submission.layout .sign exec.state = encodeSig sig) ∧
         exec.compressions = out.1 ∧
         exec.cycles < CYCLE_LIMIT ∧
         blks = out.1 ∧
@@ -842,7 +844,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         fetch signImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if out.2.2.isSome then 0#64 else 1#64) ∧
-        (∀ sig, out.2.2 = some sig → readBuffer t 80 SIG_BYTES = encodeSig sig) ∧
+        (∀ sig, out.2.2 = some sig → NodesValid sig → readBuffer t 80 SIG_BYTES = encodeSig sig) ∧
         c.blocks = out.1 ∧
         out.2.1 ≤ c.calls ∧
         c.steps ≤ 11000000000 ∧
@@ -1084,7 +1086,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                      by rw [hs7a, jal_getMem]; exact hcl7.2.2.1, by rw [hs7a, jal_getMem]; exact hcl7.2.2.2⟩
                     (hsk7.of_memEqOutside (ranges := []) (fun _ _ => rfl) (fun _ h => by cases h))
                     (rodataAt_of_memEq hro7 fun _ => rfl) htbl7
-                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 30010) (fun s8 ht c4 hP4 _ => by
+                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 40010) (fun s8 ht c4 hP4 _ => by
                     obtain ⟨c4', ⟨hs8_pc, hs8_2, hs8_10, hc4_blk, hc4_cal, hc4_st, hc4_cyc, _, hmemH, hht_m⟩, _, hc4_eq⟩ := hP4
                     have hs8_pc' : s8.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 59) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc']; decide
                     -- `[59]` `bne a0, zero, +20`
@@ -1140,16 +1142,14 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                           (fun l ch => ⟨(hmemHBr _).trans (hhtW l ch).1, (hmemHBr _).trans (hhtW l ch).2.1, (hmemHBr _).trans (hhtW l ch).2.2⟩)
                           (fun l j => ⟨(hmemHBr _).trans (hhtA l j).1, (hmemHBr _).trans (hhtA l j).2.1, (hmemHBr _).trans (hhtA l j).2.2⟩)
                           (fun l => (hmemHBr _).trans (hhtC l))
-                      have hctr9 : SigCodec.CtrInBounds (sigFromBgsHt salt bgs htFn) := by
-                        unfold SigCodec.CtrInBounds sigFromBgsHt; dsimp only
-                        have h2 := hhtLt ⟨2, by decide⟩; simp only [htCtrCap] at h2; omega
-                      -- 8. `[60]` JAL `pack_sig`
-                      have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1560#21)) := by
-                        rw [CodeAt.fetch_at codeAt_SG_start 60 0x618000ef#32 rfl s9 hs9_pc]; rfl
+                      have hctr9 : Spec.CtrInBounds (sigFromBgsHt salt bgs htFn) := fun l => hhtLt l
+                      -- 8. `[60]` JAL `pack_sig2`
+                      have hfjP : fetch signImage s9 = some (.base (.JAL .x1 6376#21)) := by
+                        rw [CodeAt.fetch_at codeAt_SG_start 60 0x0e9010ef#32 rfl s9 hs9_pc]; rfl
                       have hstJP := Steps.of_jal_ra hfjP
-                      set s9a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 1560#21) with hs9a
+                      set s9a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 6376#21) with hs9a
                       obtain ⟨stP, cycP, s10, hstP_le, hcycP_le, hstP, hs10_pc, hbuf10, _, _⟩ :=
-                        packSig_spec (sigFromBgsHt salt bgs htFn) s9a
+                        packSig2_spec (sigFromBgsHt salt bgs htFn) s9a
                           (by change s9.pc + _ = _; rw [hs9_pc]; decide)
                           (by rw [hs9a, jal_getReg_ne _ _ _ (by decide), hregHBr, hs8_2])
                           (SigInMem.of_memEqOutside (ranges := []) hsig9 (fun _ _ => rfl) (fun _ h => by cases h))
@@ -1161,12 +1161,13 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                       set t := sgSymOk.res.st.toState s10 (sgSymOk.res.pc.eval s10 + ((0x1000#64 + BitVec.ofNat 64 (4 * 61)) - 0x1000#64)) with ht_def
                       have ht_pc : t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 63) := by rw [ht_def, SymState.toState_pc]; simp only [sgSymOk.res, E.eval]; decide
                       have hmemOk : ∀ a, t.getMem a = s10.getMem a := SymState.memEq_of_nil sgMemNilOk s10 _
-                      have hbuf_t : readBuffer t 80 SIG_BYTES = encodeSig (sigFromBgsHt salt bgs htFn) := by
+                      have hbuf_t : NodesValid (sigFromBgsHt salt bgs htFn) →
+                          readBuffer t 80 SIG_BYTES = encodeSig (sigFromBgsHt salt bgs htFn) := fun hnv => by
                         have hEq : readBuffer t 80 SIG_BYTES = readBuffer s10 80 SIG_BYTES := by
                           apply BitVec.eq_of_getLsbD_eq; intro bit hbit
                           rw [readBuffer_getLsbD t 80 SIG_BYTES bit hbit, readBuffer_getLsbD s10 80 SIG_BYTES bit hbit]
                           unfold MachineState.getByte; rw [hmemOk]
-                        exact hEq.trans hbuf10
+                        exact hEq.trans (hbuf10 hnv)
                       refine (SimRun.of_steps_val (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))
                         (((hstHBr.trans hstJP).trans hstP).trans hstOk)).conseq
                         (by simp only [sgSymHtBr.res, sgSymOk.res]; omega) ?_
@@ -1179,7 +1180,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                       refine ⟨by rw [CodeAt.fetch_at codeAt_SG_start 63 0x00000073#32 rfl t ht_pc, decode_ecall],
                         by rw [ht_def, SymState.toState_getReg]; simp [sgSymOk.res, RegFile.get, E.eval],
                         by rw [ht_def, SymState.toState_getReg]; simp [sgSymOk.res, RegFile.get, E.eval],
-                        (fun sig' hEq => by cases hEq; exact hbuf_t),
+                        (fun sig' hEq hnv => by cases hEq; exact hbuf_t hnv),
                         by omega, by omega, by omega, by omega⟩)).conseq
                     (by unfold HT_SIGN_MAX_STEPS; omega) (fun _ _ _ h _ => h))).conseq
                 (by simp only [sgSymSaltStore.res]; omega) (fun _ _ _ h _ => h))).conseq
@@ -1190,7 +1191,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
     obtain ⟨hf, ht5, ht10, hbuf, hblk, hcal, _, hcyc⟩ := hP
     refine ⟨hf, ht5, ?_, ?_, hblk, by dsimp only; unfold CYCLE_LIMIT; omega, hblk, hcal⟩
     · cases h : out.2.2 <;> simp [ht10, h]
-    · intro sig hEq; exact hbuf sig hEq)
+    · intro sig hEq hnv; exact hbuf sig hEq hnv)
 
 private theorem eval_run_output (sub : Submission) (prog : Program) (inp : Input sub.sizes prog) (h : Hash) :
     (evalWithAnswerFn h (sub.run prog inp)).output =
@@ -1232,7 +1233,9 @@ theorem sign_output (h : Hash) (sk : SecretKey) (msg : Message) :
   | none => simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Option.map_none]; rfl
   | some sig =>
     simp only [Option.isSome_some, ↓reduceIte, Option.map_some]
-    exact congrArg some (hbuf sig hopt)
+    have hss : signStructF h sk msg = some sig := hsem ▸ hopt
+    have hnv := (signStructF_wellFormed Top39.loNodeC_valid Top39.loNodeM_valid h sk msg sig hss).2.2.2.2
+    exact congrArg some (hbuf sig hopt hnv)
 
 theorem sign_compressions (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).compressions ≤

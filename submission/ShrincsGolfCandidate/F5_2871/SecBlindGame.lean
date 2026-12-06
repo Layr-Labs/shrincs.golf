@@ -13,7 +13,7 @@ Fermat-5 scheme:
 - Guardless leaves at `ri ∈ {0..4, 6..10}` (unary: child in slot 1, canonical `guard = zeroNodeC`),
 - 8B-header 6-block `WOTS_COMPRESS` (`kind = 7`, `htTree` packed in bits `24..63` of `word0`),
 - 4-layer pure power-of-2 XMSS (`h = [10, 10, 9, 8]`, zero promoted trailing nodes),
-- Per-query binding bill `≤ 8 * 2^128 + 45` in `baseUnit = (5 * 2^256)⁻¹`, i.e., `≤ Rates.rHi`.
+- Per-query binding bill `≤ 2^134 + 23 * 2^70 + 106` in `baseUnit = (39 * 2^256)⁻¹`, i.e., `≤ Rates.rHi`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.SecBlindGame
@@ -130,7 +130,7 @@ def outputForm (q : Query) : BlindCore.Form :=
 theorem outputForm_wide {q : Query} (wide : wideOutput q = true) : outputForm q = .chain := by
   simp [outputForm, wide]
 
-theorem Form.weight_le (f : BlindCore.Form) : f.weight ≤ 8 * 2 ^ 128 + 32 := by
+theorem Form.weight_le (f : BlindCore.Form) : f.weight ≤ 2 ^ 134 + 23 * 2 ^ 70 := by
   cases f <;> simp only [BlindCore.Form.weight] <;> omega
 
 private def outputTarget (q : Query) (d : D) : BlindCore.Target D :=
@@ -174,11 +174,11 @@ private theorem matching_probe (g : Table D) (seen : Record D) (f : Frame D) (wi
 
 private theorem bindingProbe_weight_wide (seen : Record D) (inputs : List (D × Label))
     (d : D) (x : Requests.NodeC) :
-    (bindingProbe true seen inputs d (.chain x)).weight = 4 * 2 ^ 128 + 16 := rfl
+    (bindingProbe true seen inputs d (.chain x)).weight = 2 ^ 133 + 23 * 2 ^ 69 := rfl
 
 private theorem bindingProbe_weight_pair (seen : Record D) (inputs : List (D × Label))
     (d : D) (x : Label) (pair : HiddenPair seen inputs) :
-    (bindingProbe false seen inputs d x).weight = 13 := by
+    (bindingProbe false seen inputs d x).weight = 106 := by
   simp [bindingProbe, pair, BlindCore.Test.weight]
 
 def BindingReady (q : Query) (seen : Record D) (f : Frame D) : Prop :=
@@ -407,7 +407,7 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : H
     (q : Query) (s : State D) (out : (BitVec 256 × State D) × Nat)
     (ready : ∀ f, decode q = some f → BindingReady q s.seen f)
     (run : out ∈ support (BlindCore.billed g (request decode hi q s))) :
-    out.2 ≤ if (decode q).isSome then 8 * 2 ^ 128 + 45 else 0 := by
+    out.2 ≤ if (decode q).isSome then 2 ^ 134 + 23 * 2 ^ 70 + 106 else 0 := by
   cases hc : s.cache q with
   | some y =>
     simp only [request, hc, BlindCore.billed, construct_pure, mem_support_pure_iff] at run
@@ -448,8 +448,8 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : H
           omega
         · simp only [hw, if_true] at h
           obtain ⟨v, rfl⟩ := h
-          have w1 : (bindingProbe true s.seen f.inputs d (.chain v)).weight = 4 * 2 ^ 128 + 16 := rfl
-          have w2 : (outputTarget q f.site).weight = 4 * 2 ^ 128 + 16 := by
+          have w1 : (bindingProbe true s.seen f.inputs d (.chain v)).weight = 2 ^ 133 + 23 * 2 ^ 69 := rfl
+          have w2 : (outputTarget q f.site).weight = 2 ^ 133 + 23 * 2 ^ 69 := by
             unfold outputTarget
             rw [outputForm_wide hw]
             rfl

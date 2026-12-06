@@ -13,7 +13,7 @@ Combines:
 4. Exact `T = 2^37` binomial lifetime forecast with trivial `q ≥ 68` tail (`OccNumeric.tail68_bound`),
 
 with **zero witness thinning**, proving the exact pure-additive Fermat-5 BGS coverage bound:
-  `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ (2 * 2^128 - 45) / (5 * 2^256)`.
+  `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ (14 * 2^128 - 23 * 2^70 - 106) / (39 * 2^256)`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.OccComplete
@@ -2267,24 +2267,24 @@ theorem f5_physicalCoverage_le (pos : Position) :
         unfold grandUpper f5Upper interp; push_cast; ring
 
 /-- Main `F5_2871` Pure-Additive Fermat-5 BGS coverage budget:
-    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ (2 * 2^128 - 45) / (5 * 2^256)`. -/
+    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ (14 * 2^128 - 23 * 2^70 - 106) / (39 * 2^256)`. -/
 theorem f5_coverage_gate_le (pos : Position) :
     ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * f5PhysicalCoverage pos ≤
-      ((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ) := by
+      ((14 * 2 ^ 128 - 23 * 2 ^ 70 - 106 : Nat) : ℚ) / (39 * 2 ^ 256 : ℚ) := by
   calc
     _ ≤ ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * interp grandUpper :=
       mul_le_mul_of_nonneg_left (f5_physicalCoverage_le pos) (by positivity)
     _ ≤ _ := by
       unfold interp
-      have hp : ((5 * HMSG_ACCEPT_COUNT * grandUpper : Nat) : ℚ) ≤
-          (((2 * 2 ^ 128 - 45) * unit : Nat) : ℚ) := by
+      have hp : ((39 * HMSG_ACCEPT_COUNT * grandUpper : Nat) : ℚ) ≤
+          (((14 * 2 ^ 128 - 23 * 2 ^ 70 - 106) * unit : Nat) : ℚ) := by
         exact_mod_cast f5_priced
       have hu : (0 : ℚ) < unit := unit_pos
       have h256 : (0 : ℚ) < 2 ^ 256 := by positivity
-      have h5 : (0 : ℚ) < 5 := by norm_num
+      have h5 : (0 : ℚ) < 39 := by norm_num
       rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos h256 hu) (mul_pos h5 h256)]
-      have hp' : (5 : ℚ) * (HMSG_ACCEPT_COUNT : ℚ) * (grandUpper : ℚ) ≤
-          ((2 * 2 ^ 128 - 45 : Nat) : ℚ) * (unit : ℚ) := by
+      have hp' : (39 : ℚ) * (HMSG_ACCEPT_COUNT : ℚ) * (grandUpper : ℚ) ≤
+          ((14 * 2 ^ 128 - 23 * 2 ^ 70 - 106 : Nat) : ℚ) * (unit : ℚ) := by
         simpa only [Nat.cast_mul, Nat.cast_ofNat] using hp
       nlinarith
 

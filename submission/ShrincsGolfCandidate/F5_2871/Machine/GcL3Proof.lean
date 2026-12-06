@@ -888,8 +888,8 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
 
 /-! ### Section 5: `htSignL3_spec` -/
 
-abbrev L3_MAX_STEPS : Nat := 964728950
-abbrev L3_MAX_CYCLES : Nat := 3481504700
+abbrev L3_MAX_STEPS : Nat := 783849590
+abbrev L3_MAX_CYCLES : Nat := 2828766140
 
 theorem l3_max_steps_ge : wotsLeafSteps (3 : Fin 4) + 230 * htCtrCap (3 : Fin 4) + 500 ≤ L3_MAX_STEPS := by decide
 theorem l3_max_cycles_ge : wotsLeafCycles (3 : Fin 4) + 830 * htCtrCap (3 : Fin 4) + 800 ≤ L3_MAX_CYCLES := by decide
@@ -919,7 +919,7 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
   have hWLS : wotsLeafSteps l = 38530 := by subst hl; decide
   have hWLC : wotsLeafCycles l = 231580 := by subst hl; decide
   have hWLB : wotsLeafBlocks l = L3_SIGN_COMPS := by subst hl; decide
-  have hCap : htCtrCap l = 4194304 := by subst hl; decide
+  have hCap : htCtrCap l = 3407872 := by subst hl; decide
   have hlf_pow : lf < 2 ^ htH l := Nat.mod_lt _ (by positivity)
   have hlf8 : lf < 2 ^ 8 := by rw [hH8] at hlf_pow; exact hlf_pow
   have hlf1024 : lf < 1024 := lt_of_lt_of_le hlf8 (by decide)

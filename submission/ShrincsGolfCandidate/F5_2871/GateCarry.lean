@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.F5_2871.BgsCode
 /-!
 # F5_2871 Gate Carry: the 16 Forced-Zero `H_MSG` Gate Bits
 
-The gate of `hmsgAcceptWords` accepts `w0` only when `w0 >>> 37 < 1919 < 2^11`, so answer bits
+The gate of `hmsgAcceptWords` accepts `w0` only when `w0 >>> 37 < 1671 < 2^11`, so answer bits
 `48..63` (`w0 >>> 48`) of every accepted answer are zero, and `decodeHMsg` never reads them
 (`pos = w0 % 2^37`). This module relabels exactly those 16 bits.
 
@@ -35,7 +35,7 @@ def gcMask (t : Nat) : BitVec 256 := BitVec.ofNat 256 ((t % 2 ^ GC_BITS) * 2 ^ 4
 def gcXor (t : Nat) (x : BitVec 256) : BitVec 256 := x ^^^ gcMask t
 
 /-- Verifier's gate: the gate on the answer with its carry bits cleared, i.e.
-`((w0 >>> 37) &&& 2047) < 1919 && w2 < LIM2 && w3 < LIM3`. -/
+`((w0 >>> 37) &&& 2047) < 1671 && w2 < LIM2 && w3 < LIM3`. -/
 def hmsgAcceptLo (x : BitVec 256) : Bool := hmsgAccept (gcXor (hmsgC16 x) x)
 
 /-- Signer's gate for a target function `tgt`: the gate on the answer relabeled by the target of its
@@ -126,7 +126,7 @@ theorem decodeHMsg_gcXor (t : Nat) (x : BitVec 256) : decodeHMsg (gcXor t x) = d
   congr 1
   exact Fin.ext hw
 
-/-- The gate on one word: `w >>> 37 < 1919` iff bits `48..63` are zero and bits `37..47` are `< 1919`. -/
+/-- The gate on one word: `w >>> 37 < 1671` iff bits `48..63` are zero and bits `37..47` are `< 1671`. -/
 theorem gate_word_iff (w : BitVec 64) :
     (w >>> BGS_GATE_SHIFT).toNat < BGS_GATE_LIM ↔
       (w.extractLsb' 48 16).toNat = 0 ∧ (w.extractLsb' 37 11).toNat < BGS_GATE_LIM := by

@@ -129,7 +129,7 @@ theorem gxCheck_spec (tbl : Nat → Nat → NodeM) (hmsg : BitVec 256) (s : Mach
       · rw [h0]; decide
       · rw [h1]; decide)
   set u := gxSym.res.st.toState s (gxSym.res.pc.eval s + (SG_PC_gc_gx - 0x1000#64)) with hu
-  have hu_pc : u.pc = 0x125c#64 := by rw [hu, SymState.toState_pc]; simp only [gxSym.res, E.eval]; decide
+  have hu_pc : u.pc = 0x132c#64 := by rw [hu, SymState.toState_pc]; simp only [gxSym.res, E.eval]; decide
   have hreg_u : RegsPreserved [.x5, .x7, .x28, .x29] s u := SymState.regsPreserved (by decide) s _
   set t0 := tgtOfTbl tbl pos with ht0
   have ht0_eq : t0 = (tbl 7 j).1.toNat % 2 ^ GC_BITS := rfl

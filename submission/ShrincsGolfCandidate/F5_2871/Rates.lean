@@ -1,27 +1,31 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.Requests
+import ShrincsGolfCandidate.F5_2871.Top39
 
 /-!
 # F5_2871 Per-Query Rates for Fermat-5 Nodes (`M = 5`, Pure-Additive `rHi + rLo = 2^-127`)
 
-In `F5_2871`, every Fermat-5 node reads its base-5 digit as
-`quintOf v = ((w2 % 5) + (w3 % 5)) % 5` from the upper two 64-bit words `(w2, w3)` of a 256-bit
-random-oracle answer `v`:
-- `loNodeC v` reads 126 low bits + `quintOf v` (`M_c = 5 * 2^126`),
-- `loNodeM v` / `merkleWords v` reads 125 low bits + `quintOf v` (`M_a = 5 * 2^125`),
-- `loNode v` reads the raw low 128 bits (used for the public-key comparison).
+Hash-derived tree/chain nodes use a radix-155 top symbol `t = w2 % 155` (`w2` = answer bits `128..191`):
+- `loNodeC v = (w0, (w1 mod 2^57) + 2^57 * (t / 5), t % 5)` (`NodeC`, 155 of the 160 top symbols),
+- `loNodeM v = (w0, (w1 mod 2^56) + 2^56 * (t / 5), t % 5)` (`NodeM`),
+- the WOTS digest parse `digestNodeM v` / `merkleWords v` keeps the radix-5 map
+  `(w0, w1 mod 2^61, ((w2 % 5) + (w3 % 5)) % 5)`,
+- `loNode v` reads the raw low 128 bits.
 
-Because `2^64 = 5 * q5 + 1`, for every digit `d : Fin 5` the exact number of `(w2, w3)` pairs with
-`((w2 % 5) + (w3 % 5)) % 5 = d` is `q128 + 1` (if `d = 0`) or `q128` (if `d ≠ 0`), where
-`q128 = (2^128 - 1) / 5` (`5 * q128 + 1 = 2^128`). Thus the digit bias is only `2^-128`!
+Because `2^64 = 155 * q155 + 16`, each residue of `w2 mod 155` has at most `q155 + 1` preimages, so a
+chain node value has at most `2^71 * (q155 + 1)` preimages and a Merkle node value at most
+`2^72 * (q155 + 1)`; `155 * (q155 + 1) = 2^64 + 139`.
 
-In exact integer multiples of `baseUnit = (5 * 2^256)⁻¹`:
-- `chainMass = 4 * (q128 + 1) * unitRisk = (4 * 2^128 + 16) * baseUnit`,
-- `merkleMass = 8 * (q128 + 1) * unitRisk = (8 * 2^128 + 32) * baseUnit`,
-- `rHi = (8 * 2^128 + 45) * baseUnit` (per-query binding share: `merkleMass ≤ rHi`, `2 * chainMass ≤ rHi`),
-- `rLo = (2 * 2^128 - 45) * baseUnit` (exact FTS coverage share matching `OccComplete.f5_coverage_gate_le`),
-- `rHi + rLo = 2^-127` exact,
-- `pairRisk = 3 * unitRisk` (covers any pair guess of two Fermat-5 nodes, since `(8/5)^2 = 2.56 < 3`).
+In exact integer multiples of `baseUnit = (155 * 2^256)⁻¹`:
+- `chainMass = 2^71 * (q155 + 1) * unitRisk = (2^135 + 139 * 2^71) * baseUnit`,
+- `merkleMass = 2^72 * (q155 + 1) * unitRisk = (2^136 + 139 * 2^72) * baseUnit`
+  (the radix-5 digest mass `8 * (q128 + 1) * unitRisk` is below it),
+- `rHi = (2^136 + 139 * 2^72 + 423) * baseUnit` (`merkleMass ≤ rHi`, `2 * chainMass ≤ rHi`; `+423` is the
+  blind-game pair-probe weight `⌈(2^136 + 139 * 2^72)^2 / (155 * 2^256)⌉`),
+- `rLo = (54 * 2^128 - 139 * 2^72 - 423) * baseUnit` (FTS coverage share matching
+  `OccComplete.f5_coverage_gate_le`),
+- `rHi + rLo = 310 * 2^128 * baseUnit = 2^-127` exact,
+- `pairRisk = 3 * unitRisk` (`(256/155)^2 ≈ 2.73 < 3`).
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Rates
@@ -37,8 +41,8 @@ set_option linter.constructorNameAsVariable false
 noncomputable abbrev risk : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 128)⁻¹
 /-- `2^-256` (one 256-bit oracle answer). -/
 noncomputable abbrev unitRisk : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 256)⁻¹
-/-- `(5 * 2^256)⁻¹` (exact common denominator for `rHi` and `rLo`). -/
-noncomputable abbrev baseUnit : ℝ≥0∞ := ((5 : ℝ≥0∞) * (2 : ℝ≥0∞) ^ 256)⁻¹
+/-- `(155 * 2^256)⁻¹` (exact common denominator for `rHi` and `rLo`). -/
+noncomputable abbrev baseUnit : ℝ≥0∞ := ((155 : ℝ≥0∞) * (2 : ℝ≥0∞) ^ 256)⁻¹
 
 /-- `2^64 = 5 * q5 + 1`. -/
 def q5 : Nat := (2 ^ 64 - 1) / 5
@@ -49,10 +53,10 @@ theorem q5_spec : 2 ^ 64 = 5 * q5 + 1 := by decide
 theorem q128_spec : 2 ^ 128 = 5 * q128 + 1 := by decide
 theorem q128_from_q5 : q128 = 5 * q5 ^ 2 + 2 * q5 := by decide
 
-theorem unitRisk_eq_five_baseUnit : unitRisk = (5 : ℝ≥0∞) * baseUnit := by
+theorem unitRisk_eq_base : unitRisk = (155 : ℝ≥0∞) * baseUnit := by
   unfold unitRisk baseUnit
-  have h50 : (5 : ℝ≥0∞) ≠ 0 := by norm_num
-  have h5t : (5 : ℝ≥0∞) ≠ ⊤ := by norm_num
+  have h50 : (155 : ℝ≥0∞) ≠ 0 := by norm_num
+  have h5t : (155 : ℝ≥0∞) ≠ ⊤ := by norm_num
   rw [ENNReal.mul_inv (Or.inl h50) (Or.inl h5t), ← mul_assoc, ENNReal.mul_inv_cancel h50 h5t, one_mul]
 
 theorem nat_mul_base_le {a b : Nat} (h : a ≤ b) :
@@ -72,8 +76,8 @@ theorem nat_mul_unit_add (a b : Nat) :
   rw [← add_mul, Nat.cast_add]
 
 theorem nat_mul_unit_eq_base (a : Nat) :
-    (a : ℝ≥0∞) * unitRisk = ((5 * a : Nat) : ℝ≥0∞) * baseUnit := by
-  rw [unitRisk_eq_five_baseUnit, ← mul_assoc, Nat.cast_mul, Nat.cast_ofNat, mul_comm (a : ℝ≥0∞) 5]
+    (a : ℝ≥0∞) * unitRisk = ((155 * a : Nat) : ℝ≥0∞) * baseUnit := by
+  rw [unitRisk_eq_base, ← mul_assoc, Nat.cast_mul, Nat.cast_ofNat, mul_comm (a : ℝ≥0∞) 155]
 
 /-! ### Exact counting of `(w2, w3)` pairs with `((w2 % 5) + (w3 % 5)) % 5 = d` -/
 
@@ -349,42 +353,10 @@ theorem card_natPoint_ge (b X : Nat) (d : Fin 5) (hb : b ≤ 128) (hX : X < 2 ^ 
   rw [card_natPoint_exact b X d hb hX]
   split_ifs <;> gcongr <;> omega
 
-/-! ### Mapping `loNodeC`, `loNodeM`, `merkleWords`, and `loNode` to `NatPoint` -/
+/-! ### WOTS digest parse `digestNodeM` / `merkleWords` (radix-5, unchanged) -/
 
-theorem loNodeC_iff_natPoint (v : BitVec 256) (x : NodeC) :
-    loNodeC v = x ↔ NatPoint 126 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
-  rcases x with ⟨x0, x1, xq⟩
-  constructor
-  · intro h
-    have h0 : v.extractLsb' 0 64 = x0 := congrArg Prod.fst h
-    have h1 : v.extractLsb' 64 62 = x1 := congrArg (fun z : NodeC => z.2.1) h
-    have hq : quintOf v = xq := congrArg (fun z : NodeC => z.2.2) h
-    refine ⟨?_, hq⟩
-    have hn0 := congrArg BitVec.toNat h0
-    have hn1 := congrArg BitVec.toNat h1
-    simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] at hn0 hn1
-    rw [← hn0, ← hn1, show (126 : Nat) = 64 + 62 by decide, pow_add, Nat.mod_mul]
-  · rintro ⟨hlo, hq⟩
-    have hx0 := x0.isLt
-    have h0 : v.extractLsb' 0 64 = x0 := by
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
-      have hdvd : 2 ^ 64 ∣ 2 ^ 126 := Nat.pow_dvd_pow 2 (by decide)
-      rw [← Nat.mod_mod_of_dvd v.toNat hdvd, hlo, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hx0]
-    have h1 : v.extractLsb' 64 62 = x1 := by
-      apply BitVec.eq_of_toNat_eq
-      simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-      have hmod := hlo
-      rw [show (126 : Nat) = 64 + 62 by decide, pow_add, Nat.mod_mul] at hmod
-      have h0n : v.toNat % 2 ^ 64 = x0.toNat := by
-        have := congrArg BitVec.toNat h0
-        simpa only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero] using this
-      rw [h0n] at hmod
-      exact Nat.eq_of_mul_eq_mul_left (by decide) (Nat.add_left_cancel hmod)
-    exact Prod.ext h0 (Prod.ext h1 hq)
-
-theorem loNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
-    loNodeM v = x ↔ NatPoint 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
+theorem digestNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
+    digestNodeM v = x ↔ NatPoint 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
   rcases x with ⟨x0, x1, xq⟩
   constructor
   · intro h
@@ -415,15 +387,94 @@ theorem loNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
       exact Nat.eq_of_mul_eq_mul_left (by decide) (Nat.add_left_cancel hmod)
     exact Prod.ext h0 (Prod.ext h1 hq)
 
-theorem card_loNodeM_ge (x : NodeM) :
-    8 * q128 ≤ (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card := by
-  have hx : x.1.toNat + 2 ^ 64 * x.2.1.toNat < 2 ^ 125 := by
-    have h1 := x.1.isLt; have h2 := x.2.1.isLt; omega
-  have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) =
-      Finset.univ.filter (fun v : BitVec 256 => NatPoint 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) := by
-    ext v; simp [loNodeM_iff_natPoint]
-  rw [heq]
-  simpa using card_natPoint_ge 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide) hx
+/-! ### Radix-155 top symbol counting (`t = w2 % 155`, `2^64 = 155 * q155 + 16`) -/
+
+/-- `2^64 = 155 * q155 + 16`. -/
+def q155 : Nat := (2 ^ 64 - 1) / 155
+
+theorem q155_spec : 2 ^ 64 = 155 * q155 + 16 := by decide
+
+/-- At most `q155 + 1` 64-bit words have a given residue mod `155`. -/
+theorem card_word_mod155_le (s : Nat) :
+    (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 155 = s)).card ≤ q155 + 1 := by
+  classical
+  have hmaps : ∀ w ∈ Finset.univ.filter (fun w : BitVec 64 => w.toNat % 155 = s),
+      w.toNat / 155 ∈ Finset.range (q155 + 1) := by
+    intro w _
+    simp only [Finset.mem_range]
+    have := w.isLt
+    unfold q155
+    omega
+  have hinj : Set.InjOn (fun w : BitVec 64 => w.toNat / 155)
+      (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 155 = s) : Set (BitVec 64)) := by
+    intro v hv w hw he
+    rw [Finset.mem_coe, Finset.mem_filter] at hv hw
+    apply BitVec.eq_of_toNat_eq
+    have h1 := Nat.mod_add_div v.toNat 155
+    have h2 := Nat.mod_add_div w.toNat 155
+    simp only at he
+    omega
+  calc (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 155 = s)).card
+      ≤ (Finset.range (q155 + 1)).card := Finset.card_le_card_of_injOn _ hmaps hinj
+    _ = q155 + 1 := Finset.card_range _
+
+/-- Answers whose low `b` bits equal `X` and whose `w2 % 155` equals `s`: at most
+    `2^(128-b) * 2^64 * (q155 + 1)`. -/
+theorem card_point155_le (b X s : Nat) (hb : b ≤ 128) :
+    (Finset.univ.filter (fun v : BitVec 256 =>
+        v.toNat % 2 ^ b = X ∧ (v.extractLsb' 128 64).toNat % 155 = s)).card ≤
+      2 ^ (128 - b) * (2 ^ 64 * (q155 + 1)) := by
+  classical
+  let e := bitvec256_split_equiv b hb
+  let T : Finset ((BitVec b × BitVec (128 - b)) × (BitVec 64 × BitVec 64)) :=
+    (({BitVec.ofNat b X} : Finset (BitVec b)) ×ˢ (Finset.univ : Finset (BitVec (128 - b)))) ×ˢ
+    ((Finset.univ.filter (fun w : BitVec 64 => w.toNat % 155 = s)) ×ˢ (Finset.univ : Finset (BitVec 64)))
+  have hmaps : ∀ v ∈ Finset.univ.filter (fun v : BitVec 256 =>
+      v.toNat % 2 ^ b = X ∧ (v.extractLsb' 128 64).toNat % 155 = s), e v ∈ T := by
+    intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    simp only [T, e, bitvec256_split_equiv, Equiv.coe_fn_mk, Finset.mem_product, Finset.mem_singleton,
+      Finset.mem_univ, Finset.mem_filter, true_and, and_true]
+    refine ⟨?_, hv.2⟩
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, BitVec.toNat_ofNat, ← hv.1, Nat.mod_mod]
+  calc _ ≤ T.card := Finset.card_le_card_of_injOn (fun v => e v) hmaps (e.injective.injOn)
+    _ ≤ 2 ^ (128 - b) * (2 ^ 64 * (q155 + 1)) := by
+      simp only [T, Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ, card_bitvec_eq]
+      rw [mul_comm _ (2 ^ 64)]
+      exact Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (card_word_mod155_le s))
+
+/-- Fiber of the radix-155 chain-node map: at most `2^71 * (q155 + 1)` answers. -/
+theorem card_loNodeC_le (x : NodeC) :
+    (Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x)).card ≤ 2 ^ 71 * (q155 + 1) := by
+  classical
+  have hsub : Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x) ⊆
+      Finset.univ.filter (fun v : BitVec 256 =>
+        v.toNat % 2 ^ 121 = x.1.toNat + 2 ^ 64 * (x.2.1.toNat % 2 ^ 57) ∧
+          (v.extractLsb' 128 64).toNat % 155 = Top39.topC x) := by
+    intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
+    subst hv
+    exact ⟨Top39.loNodeC_low v, (Top39.topC_loNodeC v).symm⟩
+  have hc : 2 ^ (128 - 121) * (2 ^ 64 * (q155 + 1)) = 2 ^ 71 * (q155 + 1) := by
+    rw [← mul_assoc]; norm_num
+  exact (Finset.card_le_card hsub).trans ((card_point155_le 121 _ _ (by decide)).trans_eq hc)
+
+/-- Fiber of the radix-155 Merkle-node map: at most `2^72 * (q155 + 1)` answers. -/
+theorem card_loNodeM_le (x : NodeM) :
+    (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card ≤ 2 ^ 72 * (q155 + 1) := by
+  classical
+  have hsub : Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) ⊆
+      Finset.univ.filter (fun v : BitVec 256 =>
+        v.toNat % 2 ^ 120 = x.1.toNat + 2 ^ 64 * (x.2.1.toNat % 2 ^ 56) ∧
+          (v.extractLsb' 128 64).toNat % 155 = Top39.topM x) := by
+    intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
+    subst hv
+    exact ⟨Top39.loNodeM_low v, (Top39.topM_loNodeM v).symm⟩
+  have hc : 2 ^ (128 - 120) * (2 ^ 64 * (q155 + 1)) = 2 ^ 72 * (q155 + 1) := by
+    rw [← mul_assoc]; norm_num
+  exact (Finset.card_le_card hsub).trans ((card_point155_le 120 _ _ (by decide)).trans_eq hc)
 
 /-! ### Exact Pure-Additive Rates (`rHi + rLo = 2^-127`) -/
 
@@ -440,10 +491,14 @@ theorem inv_pow_eq (k : Nat) (hk : k ≤ 256) :
 
 theorem risk_eq : risk = ((2 ^ 128 : Nat) : ℝ≥0∞) * unitRisk := inv_pow_eq 128 (by decide)
 
-noncomputable def chainMass : ℝ≥0∞ := ((4 * (q128 + 1) : Nat) : ℝ≥0∞) * unitRisk
-noncomputable def merkleMass : ℝ≥0∞ := ((8 * (q128 + 1) : Nat) : ℝ≥0∞) * unitRisk
-noncomputable def rHi : ℝ≥0∞ := ((8 * 2 ^ 128 + 45 : Nat) : ℝ≥0∞) * baseUnit
-noncomputable def rLo : ℝ≥0∞ := ((2 * 2 ^ 128 - 45 : Nat) : ℝ≥0∞) * baseUnit
+/-- Per-value mass of a radix-155 chain node: `2^71 * (q155 + 1) / 2^256 = (2^135 + 139 * 2^71) / (155 * 2^256)`. -/
+noncomputable def chainMass : ℝ≥0∞ := ((2 ^ 71 * (q155 + 1) : Nat) : ℝ≥0∞) * unitRisk
+/-- Per-value mass of a radix-155 Merkle node: `2^72 * (q155 + 1) / 2^256 = (2^136 + 139 * 2^72) / (155 * 2^256)`. -/
+noncomputable def merkleMass : ℝ≥0∞ := ((2 ^ 72 * (q155 + 1) : Nat) : ℝ≥0∞) * unitRisk
+/-- Binding share: Merkle mass `2^136 + 139 * 2^72` plus pair slack `423` (in `baseUnit`). -/
+noncomputable def rHi : ℝ≥0∞ := ((2 ^ 136 + 139 * 2 ^ 72 + 423 : Nat) : ℝ≥0∞) * baseUnit
+/-- Coverage share: `155 * 2^129 - (2^136 + 139 * 2^72 + 423) = 54 * 2^128 - 139 * 2^72 - 423`. -/
+noncomputable def rLo : ℝ≥0∞ := ((54 * 2 ^ 128 - 139 * 2 ^ 72 - 423 : Nat) : ℝ≥0∞) * baseUnit
 noncomputable def pairRisk : ℝ≥0∞ := ((3 : Nat) : ℝ≥0∞) * unitRisk
 
 theorem chainMass_add : chainMass + chainMass = merkleMass := by
@@ -454,7 +509,7 @@ theorem chainMass_add : chainMass + chainMass = merkleMass := by
 theorem merkleMass_le_rHi : merkleMass ≤ rHi := by
   unfold merkleMass rHi
   rw [nat_mul_unit_eq_base]
-  exact nat_mul_base_le (by unfold q128; decide)
+  exact nat_mul_base_le (by unfold q155; decide)
 
 theorem chainMass_add_le_rHi : chainMass + chainMass ≤ rHi := by
   rw [chainMass_add]; exact merkleMass_le_rHi
@@ -474,7 +529,7 @@ theorem risk_le_rHi : risk ≤ rHi := by
 
 theorem unitRisk_le_rHi : unitRisk ≤ rHi := by
   calc unitRisk = ((1 : Nat) : ℝ≥0∞) * unitRisk := by simp
-    _ = ((5 : Nat) : ℝ≥0∞) * baseUnit := nat_mul_unit_eq_base 1
+    _ = ((155 : Nat) : ℝ≥0∞) * baseUnit := nat_mul_unit_eq_base 1
     _ ≤ rHi := nat_mul_base_le (by decide)
 
 /-! ### Uniform-answer probability bounds -/
@@ -490,66 +545,66 @@ theorem prob_le_card (P : BitVec 256 → Prop) [DecidablePred P] (n : Nat)
   exact mul_le_mul' h1 le_rfl
 
 theorem uniform_loNodeC (x : NodeC) :
-    Pr[fun v : BitVec 256 => loNodeC v = x | ($ᵗ BitVec 256)] ≤ chainMass := by
-  have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x) =
-      Finset.univ.filter (fun v : BitVec 256 => NatPoint 126 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
-    Finset.filter_congr fun v _ => loNodeC_iff_natPoint v x
-  have hc : (Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x)).card ≤ 4 * (q128 + 1) := by
-    rw [heq]
-    exact (card_natPoint_le 126 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
-      (by show 2 ^ (128 - 126) * (q128 + 1) = 4 * (q128 + 1); ring)
-  exact prob_le_card _ _ hc
+    Pr[fun v : BitVec 256 => loNodeC v = x | ($ᵗ BitVec 256)] ≤ chainMass :=
+  prob_le_card _ _ (card_loNodeC_le x)
 
 theorem uniform_loNodeM (x : NodeM) :
-    Pr[fun v : BitVec 256 => loNodeM v = x | ($ᵗ BitVec 256)] ≤ merkleMass := by
-  have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) =
-      Finset.univ.filter (fun v : BitVec 256 => NatPoint 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
-    Finset.filter_congr fun v _ => loNodeM_iff_natPoint v x
-  have hc : (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card ≤ 8 * (q128 + 1) := by
-    rw [heq]
-    exact (card_natPoint_le 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
-      (by show 2 ^ (128 - 125) * (q128 + 1) = 8 * (q128 + 1); ring)
-  exact prob_le_card _ _ hc
+    Pr[fun v : BitVec 256 => loNodeM v = x | ($ᵗ BitVec 256)] ≤ merkleMass :=
+  prob_le_card _ _ (card_loNodeM_le x)
 
 theorem uniform_loNodeM_le_rHi (x : NodeM) :
     Pr[fun v : BitVec 256 => loNodeM v = x | ($ᵗ BitVec 256)] ≤ rHi :=
   (uniform_loNodeM x).trans merkleMass_le_rHi
 
+/-- The (radix-5) WOTS digest parse has per-value mass `8 * (q128 + 1) / 2^256 ≤ merkleMass`. -/
+theorem uniform_digestNodeM (x : NodeM) :
+    Pr[fun v : BitVec 256 => digestNodeM v = x | ($ᵗ BitVec 256)] ≤ merkleMass := by
+  have heq : Finset.univ.filter (fun v : BitVec 256 => digestNodeM v = x) =
+      Finset.univ.filter (fun v : BitVec 256 => NatPoint 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
+    Finset.filter_congr fun v _ => digestNodeM_iff_natPoint v x
+  have hc : (Finset.univ.filter (fun v : BitVec 256 => digestNodeM v = x)).card ≤ 8 * (q128 + 1) := by
+    rw [heq]
+    exact (card_natPoint_le 125 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
+      (by show 2 ^ (128 - 125) * (q128 + 1) = 8 * (q128 + 1); ring)
+  refine (prob_le_card _ _ hc).trans ?_
+  unfold merkleMass
+  exact nat_mul_unit_le (by unfold q128 q155; decide)
+
 theorem uniform_merkleWords (x : Node) :
     Pr[fun v : BitVec 256 => merkleWords v = x | ($ᵗ BitVec 256)] ≤ merkleMass := by
   by_cases h : ∃ y : NodeM, packNodeM y = x
   · obtain ⟨y, rfl⟩ := h
-    have heq : (fun v : BitVec 256 => merkleWords v = packNodeM y) = (fun v => loNodeM v = y) := by
+    have heq : (fun v : BitVec 256 => merkleWords v = packNodeM y) = (fun v => digestNodeM v = y) := by
       funext v; exact propext ⟨fun h => packNodeM_injective h, fun h => congrArg packNodeM h⟩
-    rw [heq]; exact uniform_loNodeM y
+    rw [heq]; exact uniform_digestNodeM y
   · have hemp : (Finset.univ.filter (fun v : BitVec 256 => merkleWords v = x)).card ≤ 0 := by
       have : Finset.univ.filter (fun v : BitVec 256 => merkleWords v = x) = ∅ := by
         ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-        intro hv; exact h ⟨loNodeM v, hv⟩
+        intro hv; exact h ⟨digestNodeM v, hv⟩
       rw [this, Finset.card_empty]
     exact (prob_le_card _ 0 hemp).trans (by simp)
 
 /-! ### Pair guesses and pure-additive budget combination -/
 
-private theorem nat_base_mul_le (a b c : Nat) (h : a * b ≤ 25 * c * 2 ^ 256) :
+private theorem nat_base_mul_le (a b c : Nat) (h : a * b ≤ 24025 * c * 2 ^ 256) :
     ((a : ℝ≥0∞) * baseUnit) * ((b : ℝ≥0∞) * baseUnit) ≤ (c : ℝ≥0∞) * unitRisk := by
-  have h50 : (5 : ℝ≥0∞) ≠ 0 := by norm_num
-  have h5t : (5 : ℝ≥0∞) ≠ ⊤ := by norm_num
+  have h50 : (155 : ℝ≥0∞) ≠ 0 := by norm_num
+  have h5t : (155 : ℝ≥0∞) ≠ ⊤ := by norm_num
   have h20 : (2 : ℝ≥0∞) ≠ 0 := by norm_num
   have h2t : (2 : ℝ≥0∞) ≠ ⊤ := by norm_num
-  have hb0 : (5 : ℝ≥0∞) * 2 ^ 256 ≠ 0 := mul_ne_zero h50 (pow_ne_zero _ h20)
-  have hbt : (5 : ℝ≥0∞) * 2 ^ 256 ≠ ⊤ := ENNReal.mul_ne_top h5t (ENNReal.pow_ne_top h2t)
-  have hle : ((a * b : Nat) : ℝ≥0∞) ≤ ((25 * c * 2 ^ 256 : Nat) : ℝ≥0∞) := by exact_mod_cast h
+  have hb0 : (155 : ℝ≥0∞) * 2 ^ 256 ≠ 0 := mul_ne_zero h50 (pow_ne_zero _ h20)
+  have hbt : (155 : ℝ≥0∞) * 2 ^ 256 ≠ ⊤ := ENNReal.mul_ne_top h5t (ENNReal.pow_ne_top h2t)
+  have hle : ((a * b : Nat) : ℝ≥0∞) ≤ ((24025 * c * 2 ^ 256 : Nat) : ℝ≥0∞) := by exact_mod_cast h
   have hstep :
       ((a : ℝ≥0∞) * baseUnit) * ((b : ℝ≥0∞) * baseUnit) =
       ((a * b : Nat) : ℝ≥0∞) * baseUnit * baseUnit := by
     rw [Nat.cast_mul]; ring
-  rw [hstep, unitRisk_eq_five_baseUnit]
+  rw [hstep, unitRisk_eq_base]
   calc ((a * b : Nat) : ℝ≥0∞) * baseUnit * baseUnit
-      ≤ ((25 * c * 2 ^ 256 : Nat) : ℝ≥0∞) * baseUnit * baseUnit := by gcongr
-    _ = (c : ℝ≥0∞) * (5 : ℝ≥0∞) * ((5 : ℝ≥0∞) * (2 : ℝ≥0∞) ^ 256 * baseUnit) * baseUnit := by
+      ≤ ((24025 * c * 2 ^ 256 : Nat) : ℝ≥0∞) * baseUnit * baseUnit := by gcongr
+    _ = (c : ℝ≥0∞) * (155 : ℝ≥0∞) * ((155 : ℝ≥0∞) * (2 : ℝ≥0∞) ^ 256 * baseUnit) * baseUnit := by
         push_cast; ring
-    _ = (c : ℝ≥0∞) * ((5 : ℝ≥0∞) * baseUnit) := by
+    _ = (c : ℝ≥0∞) * ((155 : ℝ≥0∞) * baseUnit) := by
         unfold baseUnit
         rw [ENNReal.mul_inv_cancel hb0 hbt, mul_one, mul_assoc]
 
@@ -576,8 +631,8 @@ theorem precise_budget_f5 (Q K : Nat) (enough : K ≤ Q) (small : Q < 2 ^ 127) (
         ≤ ((2 ^ 128 : Nat) : ℝ≥0∞) * pairRisk := mul_le_mul' steps le_rfl
       _ = ((2 ^ 128 * 3 : Nat) : ℝ≥0∞) * unitRisk := by
           unfold pairRisk; rw [← mul_assoc, ← Nat.cast_mul]
-      _ = ((5 * (2 ^ 128 * 3) : Nat) : ℝ≥0∞) * baseUnit := nat_mul_unit_eq_base _
-      _ ≤ ((2 * (8 * 2 ^ 128 + 45) : Nat) : ℝ≥0∞) * baseUnit := nat_mul_base_le (by decide)
+      _ = ((155 * (2 ^ 128 * 3) : Nat) : ℝ≥0∞) * baseUnit := nat_mul_unit_eq_base _
+      _ ≤ ((2 * (2 ^ 136 + 139 * 2 ^ 72 + 423) : Nat) : ℝ≥0∞) * baseUnit := nat_mul_base_le (by decide)
       _ = (2 : ℝ≥0∞) * rHi := by unfold rHi; rw [Nat.cast_mul, mul_assoc]; rfl
       _ ≤ (K : ℝ≥0∞) * rHi := mul_le_mul' (by exact_mod_cast charged) le_rfl
   calc ((Q - K : Nat) : ℝ≥0∞) * (rHi + pairRisk)

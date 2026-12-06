@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.F5_2871.OccGen
-import ShrincsGolfCandidate.F5_2871.OccGlobals10
 
 set_option Elab.async false
 

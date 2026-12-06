@@ -13,14 +13,14 @@ import Mathlib.Tactic.Ring
 /-!
 # F5_2871 12-Round Guardless/1-Guard Sparse De Bruijn BGS-CC Codebook and `H_MSG` Decoder
 
-Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1919`):
+Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1671`):
 - Round `0` (`L = 4`, guardless, 64 owners):         `caps = [5, 6, 8, 10]`,   `sum = 11`, `N0 = 262`
 - Rounds `1..4, 6..10` (`L = 4`, guardless, 256 ow): `caps = [5, 6, 6, 4]`,    `sum =  9`, `NGL = 145`
 - Round `5` (`L = 4`, guarded firewall, 256 owners): `caps = [5, 5, 6, 7, 9]`, `sum = 11`, `NG = 1003`
 - Round `11` (`L = 3`, guarded terminal, 256 ow):    `caps = [6, 7, 9, 11]`,   `sum = 14`, `NL = 431`
 
 Exact 4-word `H_MSG` decoding (zero cross-word gluing, constant fiber size):
-- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1919`.
+- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1671`.
 - `w1`: `edges11[0..10] = w1[0..43]` (44 bits), `edge11 = w1[44..46]` (3 bits),
         `uInit = w1[47..52]` (6 bits), `w1[53..63]` free (11 bits).
 - `w2`: accept iff `w2 < 7575 * BGS_M2`, `w2 % BGS_M2` encodes `(rk0 : Fin 262, rkGL[0..5] : Fin 145)`.
@@ -40,7 +40,7 @@ abbrev BGS_POS : Nat := 2 ^ 37
 abbrev BGS_MAX_CTR : Nat := 2 ^ 25 - 1
 
 abbrev BGS_GATE_SHIFT : Nat := 37
-abbrev BGS_GATE_LIM : Nat := 1919
+abbrev BGS_GATE_LIM : Nat := 1671
 
 abbrev BGS_N0 : Nat := 262
 abbrev BGS_NGL : Nat := 145

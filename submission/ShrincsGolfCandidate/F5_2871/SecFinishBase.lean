@@ -738,8 +738,8 @@ abbrev keygenRoot : Address := xmssAt 3 (htH 3) 0 (0#64)
 theorem keygen_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E) :
     keygenF (seededReference E all sk seeds g base) sk =
-      packNode16 (merkleWords (labels (lowHalf seeds) g keygenRoot)) := by
-  unfold keygenF merkleWords
+      packNode16 (rootWords (labels (lowHalf seeds) g keygenRoot)) := by
+  unfold keygenF rootWords
   exact congrArg (fun n => packNode16 (packNodeM n))
     (xmss_planted E all sk seeds g base 3 (0#64) (by decide) 8 0 (by decide) (by decide))
 
@@ -1638,7 +1638,7 @@ theorem mixed_keygen (sk : SecretKey) (E : Finset Query) (all : structuredQuerie
     (seeds rows : Words Address) (ordinary digest : Words E) :
     keygenF (digestHash sk (seededReference E all sk seeds rows ordinary)
       (SecTransfer.extend E ∅ digest)) sk =
-      packNode16 (merkleWords (labels (lowHalf seeds) rows keygenRoot)) := by
+      packNode16 (rootWords (labels (lowHalf seeds) rows keygenRoot)) := by
   rw [← seededReference_mix]
   exact keygen_planted E all sk seeds rows _
 

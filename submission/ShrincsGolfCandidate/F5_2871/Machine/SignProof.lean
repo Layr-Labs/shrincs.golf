@@ -1142,7 +1142,9 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                           (fun l => (hmemHBr _).trans (hhtC l))
                       have hctr9 : SigCodec.CtrInBounds (sigFromBgsHt salt bgs htFn) := by
                         unfold SigCodec.CtrInBounds sigFromBgsHt; dsimp only
-                        have h2 := hhtLt ⟨2, by decide⟩; simp only [htCtrCap] at h2; omega
+                        have h0 := hhtLt ⟨0, by decide⟩; have h1 := hhtLt ⟨1, by decide⟩; have h2 := hhtLt ⟨2, by decide⟩
+                        simp only [htCtrCap] at h0 h1 h2
+                        exact ⟨by omega, by omega, by omega⟩
                       -- 8. `[60]` JAL `pack_sig`
                       have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1560#21)) := by
                         rw [CodeAt.fetch_at codeAt_SG_start 60 0x618000ef#32 rfl s9 hs9_pc]; rfl

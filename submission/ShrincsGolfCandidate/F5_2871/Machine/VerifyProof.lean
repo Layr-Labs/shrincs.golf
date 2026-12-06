@@ -15,8 +15,8 @@ the unchanged `checkHMsg_spec` (which then decides `hmsgAcceptLo`), `decodeHMsg_
 `VF_CODE_start` (`0x1000#64`, 40 insns), exporting:
 - `verify_output`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).output = if verifyWireF h pk msg raw then some () else none`
 - `verify_calls`: `Spec.hashCalls h (submission.run .verify (msg, pk, raw)) = verifyWireCallsF h msg raw`
-- `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS` (`2341 ≤ 2341`)
-- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570800` (`= 2854 * 200`)
+- `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS` (`2340 ≤ 2340`)
+- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570600` (`= 2853 * 200`)
 - `verify_bounded`: `AllQueriesBounded (submission.run .verify (msg, pk, raw))`
 -/
 
@@ -336,7 +336,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       (fun exec ok blks calls =>
         exec.exit = (if ok then .success else .failure) ∧
         exec.compressions ≤ VERIFY_COMPS ∧
-        exec.cycles ≤ 570800 ∧
+        exec.cycles ≤ 570600 ∧
         blks ≤ VERIFY_COMPS ∧
         calls = calls)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
@@ -379,7 +379,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 130000 ∧ c.cycles ≤ 570799 ∧ c.blocks ≤ VERIFY_COMPS) := by
+        c.steps ≤ 130000 ∧ c.cycles ≤ 570599 ∧ c.blocks ≤ VERIFY_COMPS) := by
     unfold verifyIdeal
     change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 130000 _
     cases hvt : sig.validTail with
@@ -614,7 +614,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                 t.getReg .x5 = 1#64 ∧
                 t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
                 (c1.add (c2.add c3)).steps ≤ 130000 ∧
-                (c1.add (c2.add c3)).cycles ≤ 570799 ∧
+                (c1.add (c2.add c3)).cycles ≤ 570599 ∧
                 (c1.add (c2.add c3)).blocks ≤ VERIFY_COMPS)
               (fun s9 ok c3 hP3 _ => by
                 obtain ⟨c3', ⟨hs9_pc, hs9_10, _, _, hc3_st, hc3_cyc, hc3_blk⟩, _, rfl⟩ := hP3
@@ -681,7 +681,7 @@ theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : B
   exact h1 ▸ ((verify_execSim msg pk raw).eval h).2.1
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
-    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570800 := by
+    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 570600 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at h1

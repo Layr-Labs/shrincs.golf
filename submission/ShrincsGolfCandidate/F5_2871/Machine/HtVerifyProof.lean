@@ -15,7 +15,7 @@ and `htVerifyIdeal pos pk claim sig`, establishing:
 - `hashCalls_htVerifyIdeal`: under `CarryCleared sig`, equals the `c0` term of `verifyCallsF`
 - `htVerifyIdeal_bounded`: `AllQueriesBounded (htVerifyIdeal pos pk claim sig)`
 - `htVerify_spec`: `SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 60000 ...` with
-  `cycles ≤ 365000`, `blocks ≤ 1895`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
+  `cycles ≤ 365000`, `blocks ≤ 1894`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
   registers and memory outside `htVerifyMemRanges`.
 -/
 
@@ -357,15 +357,15 @@ theorem hashCalls_htVerifyIdeal (h : Hash) (pos : Nat) (pk : PublicKey)
       match verifyHtLayer256F h pos ⟨0, by decide⟩ claim (sig.ht ⟨0, by decide⟩) with
       | none => if carryTarget ⟨0, by decide⟩ ((sig.ht ⟨0, by decide⟩).auth (authZero ⟨0, by decide⟩)) ≠ 0 then 0 else 1
       | some r0 =>
-        429 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
+        434 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
         | none => if carryTarget ⟨1, by decide⟩ ((sig.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
         | some r1 =>
-          429 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
+          430 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
           | none => if carryTarget ⟨2, by decide⟩ ((sig.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
           | some r2 =>
-            481 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
+            482 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
             | none => if carryTarget ⟨3, by decide⟩ ((sig.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
-            | some _ => 536 := by
+            | some _ => 528 := by
   have hc0 := hcl ⟨0, by decide⟩; have hc1 := hcl ⟨1, by decide⟩
   have hc2 := hcl ⟨2, by decide⟩; have hc3 := hcl ⟨3, by decide⟩
   simp only [hc0, hc1, hc2, hc3, ne_eq, not_true_eq_false, ↓reduceIte]
@@ -2012,7 +2012,7 @@ private def hvLayersBlocks : Nat → Nat → Nat
   | rem + 1, l =>
     if hl : l < 4 then (7 + htVerifyChains ⟨l, hl⟩ + htH ⟨l, hl⟩) + hvLayersBlocks rem (l + 1) else 0
 
-private theorem hvLayersBlocks_4 : hvLayersBlocks 4 0 = 1895 := by decide
+private theorem hvLayersBlocks_4 : hvLayersBlocks 4 0 = 1894 := by decide
 private theorem hvLayersSteps_4 : hvLayersSteps 4 0 ≤ 58000 := by decide
 private theorem hvLayersCycles_4 : hvLayersCycles 4 0 ≤ 360000 := by decide
 
@@ -2284,7 +2284,7 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
         MemEqOutside htVerifyMemRanges s t ∧
         cost.steps ≤ 60000 ∧
         cost.cycles ≤ 365000 ∧
-        cost.blocks ≤ 1895) := by
+        cost.blocks ≤ 1894) := by
   have hoblP : hvSymProl.res.obligs s := by
     simp only [Result.obligs, hvSymProl.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp, BitVec.add_zero]; decide
   have hstP := symRun_reloc hvSymProl hvIndepProl (hvSub 0 14 hvBlkProl rfl (by decide)) s hpc hoblP
@@ -2327,7 +2327,7 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
       MemEqOutside htVerifyMemRanges s t ∧
       cost.steps ≤ 60000 ∧
       cost.cycles ≤ 365000 ∧
-      cost.blocks ≤ 1895)
+      cost.blocks ≤ 1894)
     (fun s2 ok c1 hP1 _ => by
       obtain ⟨c1', ⟨hs2_pc, hs2_10, hregL, hmemL, hc1_st, hc1_cyc, hc1_blk⟩, _, rfl⟩ := hP1
       have hs2_2 : s2.getReg .x2 = HV_SP_FRAME := (hregL .x2 (by decide)).trans hs1_2

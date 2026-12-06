@@ -1,19 +1,19 @@
 import ShrincsGolfCandidate.F5_2871.Completeness
 
 /-!
-# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,854 B`)
+# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,853 B`)
 
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
   `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches. The top table is part of the
-  deterministic count (`SIGN_DET_COMPS = 3,462,630`), so `Total MGF ≈ 62,023 ≤ 65,536`; the gate-carry
+  deterministic count (`SIGN_DET_COMPS = 3,462,630`), so `Total MGF ≈ 62,396 ≤ 65,536`; the gate-carry
   walk target is fixed by the `nonGrind` table, and its acceptance count is unchanged.
 - `f5_completeness`: re-exported from `F5_2871.Completeness`.
-- Universal competition inequalities for `S = 2,854 B`:
+- Universal competition inequalities for `S = 2,853 B`:
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS = 355,071 ≤ 395,263 = BUDGET_KEYGEN`
-  - `VERIFY_MAX_COMPS = 2,341`: `5024 * n ≤ 4121 * 2854` for all `n ≤ 2,341` (actual `2,341`)
-  - `VERIFY_MAX_CYCLES = 570,800 = 2854 * 200`
+  - `VERIFY_MAX_COMPS = 2,340`: `5024 * n ≤ 4121 * 2853` for all `n ≤ 2,340` (actual `2,340`)
+  - `VERIFY_MAX_CYCLES = 570,600 = 2853 * 200`
   - `verification_compression_limit_of_bound` and `verify_cycles_lt_limit`
 -/
 
@@ -43,33 +43,33 @@ theorem signature_bytes (layout : Layout) (image : Program → Riscv.Image) :
 /-- Keygen compression budget inequality: `355,071 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Maximum verification cycle ceiling permitted for `S = 2,854` (`2854 * 200 = 570,800`). -/
+/-- Maximum verification cycle ceiling permitted for `S = 2,853` (`2853 * 200 = 570,600`). -/
 abbrev VERIFY_MAX_CYCLES : Nat := SIG_BYTES * VERIFICATION_CYCLES_PER_BYTE
 
-/-- Verification cycle ceiling inequality for any claimed `C ≤ 570,800`. -/
+/-- Verification cycle ceiling inequality for any claimed `C ≤ 570,600`. -/
 theorem verification_cycle_limit (layout : Layout) (image : Program → Riscv.Image)
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES) :
     C ≤ (f5Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE := hC
 
-/-- Maximum verification compressions permitted for `S = 2,854` (`⌊4121 * 2854 / 5024⌋ = 2,341`). -/
-abbrev VERIFY_MAX_COMPS : Nat := 2341
+/-- Maximum verification compressions permitted for `S = 2,853` (`⌊4121 * 2853 / 5024⌋ = 2,340`). -/
+abbrev VERIFY_MAX_COMPS : Nat := 2340
 
-/-- Verification compression ceiling inequality for any count `n ≤ 2,341`. -/
+/-- Verification compression ceiling inequality for any count `n ≤ 2,340`. -/
 theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image)
     {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * (f5Sub layout image).sizes.signature := by
-  change 5024 * n ≤ 4121 * 2854
+  change 5024 * n ≤ 4121 * 2853
   unfold VERIFY_MAX_COMPS at hn
   omega
 
-/-- Universal verification compression limit from a worst-case bound `≤ 2,341` compressions. -/
+/-- Universal verification compression limit from a worst-case bound `≤ 2,340` compressions. -/
 theorem verification_compression_limit_of_bound {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : ∀ h input, (evalWithAnswerFn h ((f5Sub layout image).run .verify input)).compressions ≤ VERIFY_MAX_COMPS) :
     (f5Sub layout image).VerificationCompressionLimit :=
   fun h input => verify_comps_le_limit layout image (hcomp h input)
 
-/-- Universal verification termination from `VerificationCycles C` with `C ≤ 570,800`. -/
+/-- Universal verification termination from `VerificationCycles C` with `C ≤ 570,600`. -/
 theorem verify_cycles_lt_limit {layout : Layout} {image : Program → Riscv.Image}
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES)
     (hcyc : (f5Sub layout image).VerificationCycles C) :
@@ -137,10 +137,10 @@ private def headTail (n : Nat) :
 private noncomputable def stepBase : ENNReal :=
   ENNReal.ofReal (100000296145 / 100000000000)
 
-/-- Tight MGF extra factors in units of `10^-4`: `[0.2613, 0.1675, 0.1675, 0.1391, 0.1151]`. -/
+/-- Tight MGF extra factors in units of `10^-4`: `[0.2613, 0.1560, 0.1650, 0.1368, 0.1377]`. -/
 private def momentExtra : Option (Fin 4) → Nat
   | none => 2613
-  | some l => ![1675, 1675, 1391, 1151] l
+  | some l => ![1560, 1650, 1368, 1377] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
   ENNReal.ofReal ((momentExtra k : ℝ) / 10000)
@@ -419,14 +419,14 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 2613 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1675 / 10000) *
-        (1 + 1391 / 10000) * (1 + 1151 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000)) ≤ 2 ^ (16 : Nat) := by
+      ((1 + 2613 / 10000 : ℝ) * ((1 + 1560 / 10000) * (1 + 1650 / 10000) *
+        (1 + 1368 / 10000) * (1 + 1377 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hcast :
       (momentCap none * (∏ l : Fin 4, momentCap (some l))) *
         ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (17335 / 10000)) =
-      ENNReal.ofReal (((1 + 2613 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1675 / 10000) *
-        (1 + 1391 / 10000) * (1 + 1151 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000))) := by
+      ENNReal.ofReal (((1 + 2613 / 10000 : ℝ) * ((1 + 1560 / 10000) * (1 + 1650 / 10000) *
+        (1 + 1368 / 10000) * (1 + 1377 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000))) := by
     rw [Fin.prod_univ_four]
     simp only [momentCap, extraCap, momentExtra, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Nat.cast_ofNat]

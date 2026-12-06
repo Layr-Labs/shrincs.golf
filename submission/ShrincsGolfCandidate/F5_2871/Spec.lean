@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.F5_2871.BgsCode
 import ShrincsGolfCandidate.F5_2871.GateCarry
 
 /-!
-# F5_2871 Functional Specification (`S = 2,854 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt + Gate Carry)
+# F5_2871 Functional Specification (`S = 2,853 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt + Gate Carry)
 
 Pure deterministic specification matching `f5_2871_ref.c` and `f5_2871_ref.py` bit-for-bit:
 - 129-bit folded salt-walk (`PR #301`, zero transmitted FTS counter, 1 `H_MSG` call in verify),
@@ -17,7 +17,7 @@ Pure deterministic specification matching `f5_2871_ref.c` and `f5_2871_ref.py` b
   reads them from the answer (`hmsgC16`) and splices them back (`gcSpliceTop`), so the signature omits
   them,
 - 8B-header 6-block `WOTS_COMPRESS` (`l ≤ 23`),
-- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,341`, `SIGN_DET_COMPS = 3,462,630`),
+- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,340`, `SIGN_DET_COMPS = 3,462,630`),
 - and deterministic correctness (`verify_sign_eq_true`).
 -/
 
@@ -31,20 +31,20 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 
 set_option exponentiation.threshold 1000
 
-abbrev SIG_BYTES : Nat := 2854
+abbrev SIG_BYTES : Nat := 2853
 abbrev N_CHAIN : Nat := 135
 abbrev N_MERKLE : Nat := 42
 abbrev N_NODES : Nat := 177
-abbrev N_QUINTS : Nat := 178
+abbrev N_QUINTS : Nat := 179
 
 abbrev CHAIN_LO_BYTES : Nat := 2025   -- 135 * 15
 abbrev MERKLE_LO_BYTES : Nat := 578   -- 37 * 14 + 5 * 12
-abbrev MID_BYTES : Nat := 171         -- 1,368 of 1,371 mid bits
+abbrev MID_BYTES : Nat := 170         -- 1,360 of 1,371 mid bits
 abbrev TAIL_BYTES : Nat := 80         -- 10 u64 words = 640 bits
-abbrev REM_MID_BITS : Nat := 3        -- 1,371 - 1,368
+abbrev REM_MID_BITS : Nat := 11       -- 1,371 - 1,360
 abbrev FTS_CTR_BITS : Nat := 25
 abbrev FTS_MAX_CTR : Nat := 2 ^ 25 - 1
-abbrev TOP_BITS : Nat := 220          -- 3 + 129 + 23 + 23 + 20 + 22
+abbrev TOP_BITS : Nat := 224          -- 11 + 129 + 20 + 20 + 22 + 22
 
 abbrev TAIL_LIMIT : Nat := 5 ^ N_QUINTS * 2 ^ TOP_BITS
 
@@ -52,10 +52,10 @@ theorem wire_bytes_sum :
     CHAIN_LO_BYTES + MERKLE_LO_BYTES + MID_BYTES + TAIL_BYTES = SIG_BYTES := by decide
 
 theorem tail_limit_lt : TAIL_LIMIT < 2 ^ (8 * TAIL_BYTES) := by
-  have h5 : 5 ^ 178 < 2 ^ 420 := by decide +kernel
-  have hmul : 5 ^ 178 * 2 ^ 220 < 2 ^ 420 * 2 ^ 220 :=
+  have h5 : 5 ^ 179 < 2 ^ 416 := by decide +kernel
+  have hmul : 5 ^ 179 * 2 ^ 224 < 2 ^ 416 * 2 ^ 224 :=
     Nat.mul_lt_mul_of_pos_right h5 (by positivity)
-  have hpow : 2 ^ 420 * 2 ^ 220 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
+  have hpow : 2 ^ 416 * 2 ^ 224 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
   exact hpow ▸ (by simpa only [TAIL_LIMIT, N_QUINTS, TOP_BITS] using hmul)
 
 /-! ### Key / Node 16-Byte Helpers and Hypertree Addressing -/
@@ -160,7 +160,7 @@ def CarryCleared (s : Sig) : Prop :=
 instance (s : Sig) : Decidable (CarryCleared s) := by
   unfold CarryCleared; infer_instance
 
-/-- Canonical per-layer counter bound (`ctr < htCtrCap l`, i.e., `ctr2 < 5 * 2^20`). -/
+/-- Canonical per-layer counter bound (`ctr < htCtrCap l`, i.e., `ctr0, ctr1 < 5 * 2^20`, `ctr2, ctr3 < 2^22`). -/
 def CtrInBounds (s : Sig) : Prop :=
   ∀ l : Fin 4, (s.ht l).ctr.toNat < htCtrCap l
 
@@ -1567,8 +1567,8 @@ abbrev KEYGEN_COMPS : Nat := 355071
 /-- Exact Layer-3 keygen hash call count: `256 * (20 * 69 + 1) + 255 = 353,791`. -/
 abbrev KEYGEN_CALLS : Nat := 353791
 
-/-- Exact universal verification compression count: `1 + 445 + 434 + 434 + 486 + 541 = 2,341`. -/
-abbrev VERIFY_COMPS : Nat := 2341
+/-- Exact universal verification compression count: `1 + 445 + 439 + 435 + 487 + 533 = 2,340`. -/
+abbrev VERIFY_COMPS : Nat := 2340
 
 /-- Top-table compressions, built once before the salt walk: the 256 layer-3 leaves and their 255
 merges, `256 * (20 * 69 + 6) + 255 = 355,071`. -/
@@ -1671,15 +1671,15 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
       let c0 := match verifyHtLayer256F h dec.pos.val ⟨0, by decide⟩ rBgs (s.ht ⟨0, by decide⟩) with
         | none => if carryTarget ⟨0, by decide⟩ ((s.ht ⟨0, by decide⟩).auth (authZero ⟨0, by decide⟩)) ≠ 0 then 0 else 1
         | some r0 =>
-          429 + match verifyHtLayer256F h dec.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
+          434 + match verifyHtLayer256F h dec.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
           | none => if carryTarget ⟨1, by decide⟩ ((s.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
           | some r1 =>
-            429 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
+            430 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
             | none => if carryTarget ⟨2, by decide⟩ ((s.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
             | some r2 =>
-              481 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
+              482 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with
               | none => if carryTarget ⟨3, by decide⟩ ((s.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
-              | some _ => 536
+              | some _ => 528
       446 + c0
 
 def verifyWireCallsF [WireCodec] (h : Hash) (msg : Message) (raw : Bytes SIG_BYTES) : Nat :=

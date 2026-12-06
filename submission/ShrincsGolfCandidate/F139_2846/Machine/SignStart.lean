@@ -53,7 +53,7 @@ theorem initial (sk : SecretKey) (msg : Message) :
   have he : initialState submission .sign (sk, msg) = m.setReg .x2 signDataBase := by
     unfold initialState inputBuffers
     dsimp only [List.foldl, submission, f5Images, f5Layout]
-    rw [dataBase_sign]
+    rw [dataBase_signT, signImageT_write]
   have hdata : dataBase signImage + signImage.data.length ≤ MEMORY_BYTES := by
     rw [dataBase_sign, show signImage.data.length = 2264 from signRodataBytes_length]
     decide

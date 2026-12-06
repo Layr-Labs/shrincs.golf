@@ -61,7 +61,7 @@ theorem output_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Re
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
       (signStructF h sk msg).map WireCodec.encodeSig := by
   have he := eval_run_output submission .sign (sk, msg) h
-  have hi : submission.image .sign = signImage := rfl
+  have hi : Riscv.execute (submission.image .sign) = Riscv.execute signImage := execute_sign
   rw [hi] at he
   obtain ⟨hexit, hbuf, _, _⟩ := r.execution.eval h
   rw [he]
@@ -76,7 +76,7 @@ theorem output_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Re
 theorem compressions_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Refinement sk msg) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).compressions ≤ Spec.signCompBoundF h sk msg := by
   have he := eval_run_compressions submission .sign (sk, msg) h
-  have hi : submission.image .sign = signImage := rfl
+  have hi : Riscv.execute (submission.image .sign) = Riscv.execute signImage := execute_sign
   rw [hi] at he
   rw [he, (r.execution.eval h).2.2.2]
   exact r.compressions h
@@ -84,7 +84,7 @@ theorem compressions_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (
 theorem calls_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Refinement sk msg) :
     Spec.signCallsF h sk msg ≤ Spec.hashCalls h (submission.run .sign (sk, msg)) := by
   have he := hashCalls_run submission .sign (sk, msg) h
-  have hi : submission.image .sign = signImage := rfl
+  have hi : Riscv.execute (submission.image .sign) = Riscv.execute signImage := execute_sign
   rw [hi] at he
   rw [he, r.execution.hashCalls_eq h]
   exact r.calls h
@@ -92,14 +92,14 @@ theorem calls_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Ref
 theorem cycles_of_refinement (h : Hash) (sk : SecretKey) (msg : Message) (r : Refinement sk msg) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).cycles < CYCLE_LIMIT := by
   have he := eval_run_cycles submission .sign (sk, msg) h
-  have hi : submission.image .sign = signImage := rfl
+  have hi : Riscv.execute (submission.image .sign) = Riscv.execute signImage := execute_sign
   rw [hi] at he
   exact he ▸ (r.execution.eval h).2.2.1
 
 theorem bounded_of_refinement (sk : SecretKey) (msg : Message) (r : Refinement sk msg) :
     AllQueriesBounded (submission.run .sign (sk, msg)) := by
   apply allQueriesBounded_run submission .sign (sk, msg)
-  have hi : submission.image .sign = signImage := rfl
+  have hi : Riscv.execute (submission.image .sign) = Riscv.execute signImage := execute_sign
   rw [hi]
   exact r.execution.allQueriesBounded r.bounded
 

@@ -52,7 +52,7 @@ theorem initial (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
   have he : initialState submission .verify (msg, pk, raw) = w.setReg .x2 verifyDataBase := by
     unfold initialState inputBuffers
     dsimp only [List.foldl, submission, f5Images, f5Layout]
-    rw [dataBase_verify]
+    rw [dataBase_verifyT, verifyImageT_write]
   dsimp only
   have hm (i : Nat) (hi : i < 32) :
       m.getByte (48#64 + BitVec.ofNat 64 i) = msg.extractLsb' (8 * i) 8 :=

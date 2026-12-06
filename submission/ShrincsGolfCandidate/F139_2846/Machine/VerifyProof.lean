@@ -36,7 +36,7 @@ theorem output_of_refinement (h : Hash) (msg : Message) (pk : PublicKey) (raw : 
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).output =
       if verifyWireF h pk msg raw then some () else none := by
   have he := eval_run_output submission .verify (msg, pk, raw) h
-  have hi : submission.image .verify = verifyImage := rfl
+  have hi : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage := execute_verify
   rw [hi] at he
   have hx := (refines.eval h).1
   rw [he]
@@ -48,7 +48,7 @@ theorem cycles_of_refinement (h : Hash) (msg : Message) (pk : PublicKey) (raw : 
     (refines : Refinement msg pk raw) :
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 569200 := by
   have he := eval_run_cycles submission .verify (msg, pk, raw) h
-  have hi : submission.image .verify = verifyImage := rfl
+  have hi : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage := execute_verify
   rw [hi] at he
   exact he ▸ (refines.eval h).2.1
 
@@ -56,7 +56,7 @@ theorem compressions_of_refinement (h : Hash) (msg : Message) (pk : PublicKey) (
     (refines : Refinement msg pk raw) :
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ Spec.VERIFY_COMPS := by
   have he := eval_run_compressions submission .verify (msg, pk, raw) h
-  have hi : submission.image .verify = verifyImage := rfl
+  have hi : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage := execute_verify
   rw [hi] at he
   rw [he, (refines.eval h).2.2]
   exact VerifyIdeal.blocks_verifyWire h msg pk raw
@@ -65,7 +65,7 @@ theorem calls_of_refinement (h : Hash) (msg : Message) (pk : PublicKey) (raw : B
     (refines : Refinement msg pk raw) :
     Spec.verifyWireCallsF h msg raw ≤ Spec.hashCalls h (submission.run .verify (msg, pk, raw)) := by
   have he := hashCalls_run submission .verify (msg, pk, raw) h
-  have hi : submission.image .verify = verifyImage := rfl
+  have hi : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage := execute_verify
   rw [hi] at he
   rw [he, refines.hashCalls_eq h, VerifyIdeal.calls_verifyWire]
 
@@ -73,7 +73,7 @@ theorem bounded_of_refinement (msg : Message) (pk : PublicKey) (raw : Bytes SIG_
     (refines : Refinement msg pk raw) :
     AllQueriesBounded (submission.run .verify (msg, pk, raw)) := by
   apply allQueriesBounded_run submission .verify (msg, pk, raw)
-  have hi : submission.image .verify = verifyImage := rfl
+  have hi : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage := execute_verify
   rw [hi]
   exact refines.allQueriesBounded (VerifyIdeal.wire_bounded msg pk raw)
 

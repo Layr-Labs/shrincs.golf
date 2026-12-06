@@ -6,6 +6,66 @@ open ShrincsGolf ShrincsGolf.Riscv
 set_option maxRecDepth 10000
 set_option maxHeartbeats 0
 
+/-! ### Trimmed images
+
+The last 6 bytes of the sign rodata and of the verify rodata are zero. The submitted images
+(`signImageT`, `verifyImageT`) drop them: `dataBase` is unchanged (it rounds the length up to 16), the
+loader's last partial doubleword is zero-padded by `writeBytesAsWords`, so the loaded memory is the same,
+and `execute` reads only `Image.code`. Every proof below keeps using the padded `signImage` /
+`verifyImage` (`proofImage`); the bridges are `writeBytesAsWords_pad` and `execute_code_congr`. -/
+
+section Trim
+open RiscvZkvm.Rv64
+
+theorem bytesToWordLE_pad (l : List Byte) (k : Nat) :
+    bytesToWordLE (l ++ List.replicate k 0#8) = bytesToWordLE l := by
+  have h : ∀ i : Nat, (l ++ List.replicate k 0#8)[i]?.getD (0 : BitVec 8) = l[i]?.getD (0 : BitVec 8) := by
+    intro i
+    by_cases hi : i < l.length
+    · rw [List.getElem?_append_left hi]
+    · rw [List.getElem?_append_right (by omega), List.getElem?_replicate,
+        List.getElem?_eq_none (by omega)]
+      split <;> rfl
+  simp only [bytesToWordLE, h]
+
+theorem writeBytesAsWords_unfold (s : MachineState) (base : Word) (m : List Byte) (hm : m ≠ []) :
+    s.writeBytesAsWords base m =
+      (s.setMem base (bytesToWordLE (m.take 8))).writeBytesAsWords (base + 8) (m.drop 8) := by
+  cases m with
+  | nil => exact absurd rfl hm
+  | cons c cs => rw [MachineState.writeBytesAsWords]
+
+theorem writeBytesAsWords_pad (n : Nat) : ∀ (s : MachineState) (base : Word) (l : List Byte) (k : Nat),
+    l.length = n → l.length % 8 ≠ 0 → l.length % 8 + k ≤ 8 →
+    s.writeBytesAsWords base (l ++ List.replicate k 0#8) = s.writeBytesAsWords base l := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro s base l k hl h0 hk
+  have hne : l ≠ [] := by rintro rfl; simp at h0
+  have hne' : l ++ List.replicate k 0#8 ≠ [] := by simp [hne]
+  rw [writeBytesAsWords_unfold s base _ hne', writeBytesAsWords_unfold s base _ hne]
+  by_cases hs : l.length < 8
+  · rw [Nat.mod_eq_of_lt hs] at hk
+    have h1 : (l ++ List.replicate k 0#8).length ≤ 8 := by simp only [List.length_append, List.length_replicate]; omega
+    rw [List.take_of_length_le h1, List.drop_eq_nil_of_le h1,
+      List.take_of_length_le (show l.length ≤ 8 by omega), List.drop_eq_nil_of_le (show l.length ≤ 8 by omega),
+      bytesToWordLE_pad]
+  · have hge : 8 ≤ l.length := by omega
+    rw [List.take_append_of_le_length hge, List.drop_append_of_le_length hge]
+    exact ih (n - 8) (by omega) _ _ _ _ (by simp only [List.length_drop]; omega)
+      (by simp only [List.length_drop]; omega) (by simp only [List.length_drop]; omega)
+
+theorem execute_code_congr {a b : Image} (h : a.code = b.code) :
+    Riscv.execute a = Riscv.execute b := by
+  have hf : ∀ st, Riscv.fetch a st = Riscv.fetch b st := by
+    intro st; simp only [Riscv.fetch, h]
+  funext n
+  induction n with
+  | zero => funext st; rfl
+  | succ n ih => funext st; simp only [Riscv.execute, hf, ih]
+
+end Trim
+
 private def keygenCode_0 : List (BitVec 32) := [
   0x00000013#32, 0x00c000ef#32, 0x00100293#32, 0x00000073#32, 0xff010113#32, 0x00113423#32, 0x00800513#32, 0x00100593#32,
   0x00000613#32, 0x00000097#32, 0x02c080e7#32, 0x00001537#32, 0x18053583#32, 0x02b03023#32, 0x18853583#32, 0x00000513#32,
@@ -550,6 +610,28 @@ theorem dataBase_sign : dataBase signImage = 0xfff720 := by
   decide
 theorem signImage_byteSize : signImage.byteSize = 12412 := by
   simp only [Image.byteSize, signImage, signCode_length, signRodataBytes_length]
+
+def signRodataBytesT : List Byte := (List.range 2258).map fun i =>
+  BitVec.ofNat 8 ((signDataChunks[i / 64]?.getD 0) >>> (8 * (i % 64)))
+def signImageT : Image := ⟨signCode, signRodataBytesT⟩
+
+theorem signRodataBytesT_length : signRodataBytesT.length = 2258 := by
+  simp only [signRodataBytesT, List.length_map, List.length_range]
+theorem signRodataBytes_eq_pad : signRodataBytes = signRodataBytesT ++ List.replicate 6 0#8 := by
+  rw [signRodataBytes, signRodataBytesT, show (2264 : Nat) = 2258 + 6 from rfl, List.range_add,
+    List.map_append]
+  congr 1
+theorem dataBase_signT : dataBase signImageT = 0xfff720 := by
+  simp only [dataBase, signImageT, signRodataBytesT_length]
+  decide
+theorem signImageT_byteSize : signImageT.byteSize = 12406 := by
+  simp only [Image.byteSize, signImageT, signCode_length, signRodataBytesT_length]
+theorem signImageT_write (s : RiscvZkvm.Rv64.MachineState) (base : BitVec 64) :
+    s.writeBytesAsWords base signImageT.data = s.writeBytesAsWords base signImage.data := by
+  show s.writeBytesAsWords base signRodataBytesT = s.writeBytesAsWords base signRodataBytes
+  rw [signRodataBytes_eq_pad]
+  exact (writeBytesAsWords_pad signRodataBytesT.length s base signRodataBytesT 6 rfl
+    (by rw [signRodataBytesT_length] <;> decide) (by rw [signRodataBytesT_length] <;> decide)).symm
 
 private def verifyCode_0 : List (BitVec 32) := [
   0x00000013#32, 0x00c000ef#32, 0x00100293#32, 0x00000073#32, 0xef010113#32, 0x10113423#32, 0x10813023#32, 0x0e913c23#32,
@@ -2972,12 +3054,44 @@ theorem dataBase_verify : dataBase verifyImage = 0xfdef90 := by
 theorem verifyImage_byteSize : verifyImage.byteSize = 142555 := by
   simp only [Image.byteSize, verifyImage, verifyCode_length, verifyRodataBytes_length]
 
+def verifyRodataBytesT : List Byte := (List.range 135265).map fun i =>
+  BitVec.ofNat 8 ((verifyDataChunks[i / 64]?.getD 0) >>> (8 * (i % 64)))
+def verifyImageT : Image := ⟨verifyCode, verifyRodataBytesT⟩
+
+theorem verifyRodataBytesT_length : verifyRodataBytesT.length = 135265 := by
+  simp only [verifyRodataBytesT, List.length_map, List.length_range]
+theorem verifyRodataBytes_eq_pad : verifyRodataBytes = verifyRodataBytesT ++ List.replicate 6 0#8 := by
+  rw [verifyRodataBytes, verifyRodataBytesT, show (135271 : Nat) = 135265 + 6 from rfl, List.range_add,
+    List.map_append]
+  congr 1
+theorem dataBase_verifyT : dataBase verifyImageT = 0xfdef90 := by
+  simp only [dataBase, verifyImageT, verifyRodataBytesT_length]
+  decide
+theorem verifyImageT_byteSize : verifyImageT.byteSize = 142549 := by
+  simp only [Image.byteSize, verifyImageT, verifyCode_length, verifyRodataBytesT_length]
+theorem verifyImageT_write (s : RiscvZkvm.Rv64.MachineState) (base : BitVec 64) :
+    s.writeBytesAsWords base verifyImageT.data = s.writeBytesAsWords base verifyImage.data := by
+  simp only [verifyImageT, verifyImage]
+  rw [verifyRodataBytes_eq_pad]
+  exact (writeBytesAsWords_pad verifyRodataBytesT.length s base verifyRodataBytesT 6 rfl
+    (by rw [verifyRodataBytesT_length] <;> decide) (by rw [verifyRodataBytesT_length] <;> decide)).symm
+
 def f5Layout : Layout := ⟨48, 0, 32, 80⟩
-def f5Images : Program → Image
+/-- The images the proofs run (rodata padded with its 6 trailing zero bytes). -/
+def proofImage : Program → Image
   | .keygen => keygenImage
   | .sign => signImage
   | .verify => verifyImage
+def f5Images : Program → Image
+  | .keygen => keygenImage
+  | .sign => signImageT
+  | .verify => verifyImageT
 def submission : Submission := ⟨⟨2846⟩, f5Layout, f5Images⟩
+
+theorem execute_sign : Riscv.execute (submission.image .sign) = Riscv.execute signImage :=
+  execute_code_congr rfl
+theorem execute_verify : Riscv.execute (submission.image .verify) = Riscv.execute verifyImage :=
+  execute_code_congr rfl
 
 theorem signature_bytes : submission.sizes.signature = 2846 := rfl
 theorem layout_offsets : submission.layout =
@@ -2985,8 +3099,8 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 156643 := by
-  simp only [submission, f5Images, keygenImage_byteSize, signImage_byteSize, verifyImage_byteSize]
+    (submission.image .verify).byteSize = 156631 := by
+  simp only [submission, f5Images, keygenImage_byteSize, signImageT_byteSize, verifyImageT_byteSize]
 
 theorem admission : submission.Admission := by
   unfold Submission.Admission
@@ -2998,14 +3112,14 @@ theorem admission : submission.Admission := by
     rw [keygenImage_byteSize, dataBase_keygen]
     decide
   | sign =>
-    change signImage.byteSize < MAX_PROGRAM_BYTES ∧ LayoutValid f5Layout ⟨2846⟩ signImage
+    change signImageT.byteSize < MAX_PROGRAM_BYTES ∧ LayoutValid f5Layout ⟨2846⟩ signImageT
     unfold LayoutValid
-    rw [signImage_byteSize, dataBase_sign]
+    rw [signImageT_byteSize, dataBase_signT]
     decide
   | verify =>
-    change verifyImage.byteSize < MAX_PROGRAM_BYTES ∧ LayoutValid f5Layout ⟨2846⟩ verifyImage
+    change verifyImageT.byteSize < MAX_PROGRAM_BYTES ∧ LayoutValid f5Layout ⟨2846⟩ verifyImageT
     unfold LayoutValid
-    rw [verifyImage_byteSize, dataBase_verify]
+    rw [verifyImageT_byteSize, dataBase_verifyT]
     decide
 
 end ShrincsGolfCandidate.F139_2846.Machine.Images

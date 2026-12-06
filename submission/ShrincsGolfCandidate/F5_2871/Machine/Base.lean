@@ -1345,13 +1345,35 @@ theorem rodata_addr_toNat (i : Nat) (hi : i < 848) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
-    RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) := by
+theorem alignToDword_dB_tail (i : Nat) (h1 : 840 ≤ i) (h2 : i < 848) :
+    alignToDword (DATA_BASE + BitVec.ofNat 64 i) = DATA_BASE + BitVec.ofNat 64 840 := by
+  interval_cases i <;> decide
+
+theorem RodataAt.of_writeBytesAsWords :
+    RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) := by
   intro i hi
-  have hlen := rodataBytes_length
-  rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
-    (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  by_cases hlt : i < rodataBytes.length
+  · have hlen := rodataBytes_length
+    rw [getByte_writeBytesAsWords_eq Riscv.initialMachine DATA_BASE rodataBytes
+      (by rw [DATA_BASE_toNat]; decide)
+      (by rw [DATA_BASE_toNat, hlen]; decide) i hlt]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
+  · have hge : rodataBytes.length ≤ i := by omega
+    rw [rodataBytes_length] at hge
+    have hd : rodataBytes.getD i 0#8 = 0#8 := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
+    rw [hd]
+    unfold MachineState.getByte
+    rw [alignToDword_dB_tail i hge hi]
+    have hne := getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataBytes
+      (DATA_BASE + BitVec.ofNat 64 840) (by
+        intro k hk heq
+        have hk' : 8 * k < 840 := by simpa [rodataBytes_length] using hk
+        have hc := congrArg BitVec.toNat heq
+        rw [rodata_addr_toNat 840 (by decide), rodata_addr_toNat (8 * k) (by omega)] at hc
+        omega)
+    rw [hne]
+    simp [Riscv.initialMachine, MachineState.getMem, extractByte]
 
 theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by

@@ -38,17 +38,17 @@ abbrev KG_PC_kg_stack_merge : BitVec 64 := 0x1160#64
 abbrev KG_PC_kg_leaf_next : BitVec 64 := 0x11c0#64
 abbrev KG_PC_hout_nodec : BitVec 64 := 0x11e4#64
 abbrev KG_PC_hout_nodem : BitVec 64 := 0x121c#64
-abbrev KG_PC_hash_merge_m : BitVec 64 := 0x1254#64
-abbrev KG_PC_run_chain_c : BitVec 64 := 0x12a4#64
-abbrev KG_PC_run_chain_c_loop : BitVec 64 := 0x12c8#64
-abbrev KG_PC_run_chain_c_done : BitVec 64 := 0x133c#64
+abbrev KG_PC_hash_merge_m : BitVec 64 := 0x1238#64
+abbrev KG_PC_run_chain_c : BitVec 64 := 0x1288#64
+abbrev KG_PC_run_chain_c_loop : BitVec 64 := 0x12ac#64
+abbrev KG_PC_run_chain_c_done : BitVec 64 := 0x1320#64
 def KG_CODE_start : List (BitVec 32) := [
   0x00000413#32, 0x10000493#32, 0x000012b7#32, 0x60028293#32, 0x00001337#32, 0x78030313#32, 0x0002b023#32, 0x00828293#32,
   0xfe62ece3#32, 0x00c41293#32, 0x31c2e293#32, 0x00001337#32, 0x60030313#32, 0x00533023#32, 0x00000993#32, 0x00000913#32,
   0x000012b7#32, 0x00c41313#32, 0x30536313#32, 0x01891393#32, 0x00736333#32, 0x0062b023#32, 0x0002b423#32, 0x00003303#32,
   0x00803383#32, 0x0062b823#32, 0x0072bc23#32, 0x0202b023#32, 0x0202b423#32, 0x0202b823#32, 0x0202bc23#32, 0x00000293#32,
   0x00001537#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32, 0x150000ef#32, 0x00c41693#32, 0x3186e693#32,
-  0x01891293#32, 0x0056e6b3#32, 0x00000713#32, 0x02000793#32, 0x00000813#32, 0x04400893#32, 0x1ec000ef#32, 0x00491293#32,
+  0x01891293#32, 0x0056e6b3#32, 0x00000713#32, 0x02000793#32, 0x00000813#32, 0x04400893#32, 0x1d0000ef#32, 0x00491293#32,
   0x00001337#32, 0x60830313#32, 0x00530333#32, 0x00a33023#32, 0x00367393#32, 0x03e39393#32, 0x0075e3b3#32, 0x00733423#32,
   0x00265393#32, 0x012393b3#32, 0x0079e9b3#32, 0x00190913#32, 0x01400293#32, 0xf45966e3#32, 0x000012b7#32, 0x60028293#32,
   0x1732bc23#32, 0x00000293#32, 0x00001537#32, 0x60050513#32, 0x18000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32,
@@ -56,7 +56,7 @@ def KG_CODE_start : List (BitVec 32) := [
   0x005b9293#32, 0x00002337#32, 0xb0030313#32, 0x00530333#32, 0x01433023#32, 0x01533423#32, 0x01633823#32, 0x0640006f#32,
   0x005b9293#32, 0x00002337#32, 0xb0030313#32, 0x00530333#32, 0x00033603#32, 0x00833683#32, 0x01033703#32, 0x000a0793#32,
   0x000a8813#32, 0x000b0893#32, 0x001c5c13#32, 0x001b8b93#32, 0x00cb9513#32, 0x32056513#32, 0x010c1293#32, 0x00556533#32,
-  0x00000593#32, 0x0b0000ef#32, 0x074000ef#32, 0x00050a13#32, 0x00058a93#32, 0x00060b13#32, 0x00800293#32, 0xf65beee3#32,
+  0x00000593#32, 0x094000ef#32, 0x074000ef#32, 0x00050a13#32, 0x00058a93#32, 0x00060b13#32, 0x00800293#32, 0xf65beee3#32,
   0x00140413#32, 0xe49462e3#32, 0x03403023#32, 0x03db1293#32, 0x005ae2b3#32, 0x02503423#32, 0x00100293#32, 0x00000513#32,
   0x00000073#32
 ]
@@ -76,19 +76,22 @@ def CODE_hout_nodem : List (BitVec 32) := [
   0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32, 0x00359593#32, 0x0035d593#32, 0x0102b303#32, 0x0182b383#32,
   0x00500613#32, 0x02c37333#32, 0x02c3f3b3#32, 0x00730333#32, 0x02c37633#32, 0x00008067#32
 ]
-theorem codeAt_KG_hout_nodem : CodeAt keygenImage 0x121c#64 CODE_hout_nodem := by
+def KG_CODE_hout_nodem : List (BitVec 32) := [
+  0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32, 0x00359593#32, 0x0035d593#32, 0xfc9ff06f#32
+]
+theorem codeAt_KG_hout_nodem : CodeAt keygenImage 0x121c#64 KG_CODE_hout_nodem := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 135).take 14 = CODE_hout_nodem := by decide +kernel
-  exact h ▸ List.take_prefix 14 (keygenImage.code.drop 135)
+  have h : (keygenImage.code.drop 135).take 7 = KG_CODE_hout_nodem := by decide +kernel
+  exact h ▸ List.take_prefix 7 (keygenImage.code.drop 135)
 def CODE_hash_merge_m : List (BitVec 32) := [
   0x00001337#32, 0x03d71393#32, 0x0076e3b3#32, 0x03d89e13#32, 0x01c86e33#32, 0x00a33023#32, 0x00b33423#32, 0x00c33823#32,
   0x00733c23#32, 0x02f33023#32, 0x03c33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32,
   0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00008067#32
 ]
-theorem codeAt_KG_hash_merge_m : CodeAt keygenImage 0x1254#64 CODE_hash_merge_m := by
+theorem codeAt_KG_hash_merge_m : CodeAt keygenImage 0x1238#64 CODE_hash_merge_m := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 149).take 20 = CODE_hash_merge_m := by decide +kernel
-  exact h ▸ List.take_prefix 20 (keygenImage.code.drop 149)
+  have h : (keygenImage.code.drop 142).take 20 = CODE_hash_merge_m := by decide +kernel
+  exact h ▸ List.take_prefix 20 (keygenImage.code.drop 142)
 def CODE_run_chain_c : List (BitVec 32) := [
   0x08088c63#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00001fb7#32, 0x00efb423#32, 0x020fb023#32, 0x020fb423#32,
   0x020fbc23#32, 0x00f81333#32, 0x00d36333#32, 0x006fb023#32, 0x01cfb823#32, 0x01dfbc23#32, 0x03efb823#32, 0x00000293#32,
@@ -96,10 +99,10 @@ def CODE_run_chain_c : List (BitVec 32) := [
   0x002ede93#32, 0x01063303#32, 0x01863383#32, 0x00500f13#32, 0x03e37333#32, 0x03e3f3b3#32, 0x00730333#32, 0x03e37f33#32,
   0x00180813#32, 0xfff88893#32, 0xf8089ee3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32
 ]
-theorem codeAt_KG_run_chain_c : CodeAt keygenImage 0x12a4#64 CODE_run_chain_c := by
+theorem codeAt_KG_run_chain_c : CodeAt keygenImage 0x1288#64 CODE_run_chain_c := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 169).take 39 = CODE_run_chain_c := by decide +kernel
-  exact h ▸ List.take_prefix 39 (keygenImage.code.drop 169)
+  have h : (keygenImage.code.drop 162).take 39 = CODE_run_chain_c := by decide +kernel
+  exact h ▸ List.take_prefix 39 (keygenImage.code.drop 162)
 
 /-! ### SG labels and function slices -/
 abbrev SG_PC_start : BitVec 64 := 0x1000#64

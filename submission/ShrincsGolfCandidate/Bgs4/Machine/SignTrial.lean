@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignLoop
 import ShrincsGolfCandidate.Bgs4.Machine.GcGate
 
 /-!
-# `S = 2,883 B` signer: the memoized trial loop against `signTryLoopMemo` (`SignTrial.lean`)
+# `S = 2,876 B` signer: the memoized trial loop against `signTryLoopMemo` (`SignTrial.lean`)
 
 `loop_core`: from `sign_hmsg_loop` (or `sign_fail` once the trials are exhausted), the machine lockstep-simulates
 `Scheme.signTryLoopMemo skSeed r0 msg fuel i m` and ends at `sign_fail` (`none`) or at the `call pack_sig` word
@@ -68,7 +68,7 @@ def HtSpecHyp (sk : SecretKey) (msg : Message) (HS HC HCF : Nat) : Prop :=
   ∀ (s : MachineState) (pos : Nat) (cur : Node × Node) (tbl : Nat → Nat → BitVec 256),
     s.pc = 0x138c#64 → SignStatic sk msg s → TblAt s tbl → s.getReg .x4 = BitVec.ofNat 64 pos → pos < POS_LIMIT →
     BgsMerkleReduce.ChildAt s cur.1 cur.2 →
-    SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl D_LAYERS pos cur [] [] [] []) HS
+    SimRun signImage s (signHtLoopEG (skSeedOf sk) tbl (wcTgt tbl pos) D_LAYERS pos cur [] [] [] []) HS
       (HtGood sk msg pos HS HC HCF s)
 
 /-! ### 2. The loop -/

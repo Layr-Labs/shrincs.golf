@@ -525,7 +525,7 @@ def queryBadO (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List Good
       | some (w, _, lt, rt) =>
           (sw w = none ∧ (lt, rt) = honestMsgPair v w) ∨
           (match wotsTarget wotsRaw w with
-           | some (_, cw0) => decodeHWots w.l.val y = some cw0
+           | some (_, cw0) => decodeHWots w.l.val (y ^^^ wPat v w) = some cw0
            | none => False)
       | none => False
 
@@ -947,6 +947,37 @@ private theorem probEvent_parentHit_le
       rw [h0, zero_add]
       exact mC_le_mA.trans mA_le_c2899
 
+/-- WOTS carry: on the support of `sampleRem` the carry pattern is the lazy state's (the carry nodes, the two top-tree
+    level-`8` nodes, are always disclosed and never resampled). -/
+theorem wPat_of_mem_support_sampleRem {D : Finset Query} {sd : List GoodDigest}
+    {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals} {p : SecretKey × CircuitVals}
+    (hp : p ∈ support (sampleRem D sd sw v0)) (w : WotsLeaf) : wPat p.2 w = wPat v0 w := by
+  classical
+  unfold sampleRem at hp
+  simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
+  rcases hp with ⟨sk, _, sv, _, av, hav, rfl⟩
+  let s8 : Site := htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL (wotsSib w) (by decide) (wotsSib_lt w)
+  have hdisc : Disclosed2899 sd sw (.inr s8) := by
+    simp only [s8, htTreeLabel, GC_LEVEL, Disclosed2899]
+    left; right; constructor <;> first | rfl | trivial
+  have hnot : s8 ∉ (listSite D).filter (fun s => !decide (Disclosed2899 sd sw (.inr s))) := by
+    simp [List.mem_filter, hdisc]
+  have hav' : av s8 = v0.av s8 := sampleFnOnto_apply_not_mem _ _ _ hnot hav
+  show WotsCarry.wotsPat w.l.val (nodeLo0 (merkleNodeOf (av s8))) =
+    WotsCarry.wotsPat w.l.val (nodeLo0 (merkleNodeOf (v0.av s8)))
+  rw [hav']
+
+/-- Xoring a uniform answer by a fixed pattern keeps every event's probability. -/
+theorem probEvent_uniform_xor (pv : BitVec 256) (P : BitVec 256 → Prop) :
+    Pr[fun y => P (y ^^^ pv) | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      Pr[P | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+  have hbij : Function.Bijective (fun y : BitVec 256 => y ^^^ pv) :=
+    Function.Involutive.bijective (fun y => xor_xor_cancel256 y pv)
+  have e : (fun y => P (y ^^^ pv)) = P ∘ (fun y : BitVec 256 => y ^^^ pv) := rfl
+  rw [e, ← probEvent_map]
+  exact probEvent_of_evalSPMF_eq
+    (evalSPMF_map_bijective_uniform_cross (α := BitVec 256) (β := BitVec 256) _ hbij) P
+
 /-- **Master per-query cost bound (`≤ c2899`)**. -/
 theorem queryBadO_prob_le
     (D : Finset Query) (hSite : ∀ s : Site, s ∈ domSite D) (hSeed : ∀ s : Seed, s ∈ domSeed D)
@@ -1001,17 +1032,26 @@ theorem queryBadO_prob_le
               rw [probEvent_eq_zero_iff]; intro _ _ h; exact hnone h.1
             rw [this]; exact bot_le
         have h2 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (wotsTarget wotsRaw w).elim False (fun cw => decodeHWots w.l.val p.1 = some cw.2) |
+            (wotsTarget wotsRaw w).elim False (fun cw => decodeHWots w.l.val (p.1 ^^^ wPat p.2.2 w) = some cw.2) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           cases hwt : wotsTarget wotsRaw w with
           | none => simp
           | some cw =>
-            refine probEvent_fst_le (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
-              (fun y => decodeHWots w.l.val y = some cw.2) mW ?_
-            exact probEvent_uniform_decodeHWots_le w.l.val cw.2
+            refine le_trans (probEvent_mono fun p hp h => ?_) (probEvent_fst_le (sampleRem D sd sw v0)
+              (probFailure_sampleRem _ _ _ _) (fun y => decodeHWots w.l.val (y ^^^ wPat v0 w) = some cw.2) mW ?_)
+            · have hp2 : p.2 ∈ support (sampleRem D sd sw v0) := by
+                simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
+                obtain ⟨y, _, sv, hsv, rfl⟩ := hp
+                exact hsv
+              have h' : decodeHWots w.l.val (p.1 ^^^ wPat p.2.2 w) = some cw.2 := h
+              rw [wPat_of_mem_support_sampleRem hp2 w] at h'
+              exact h'
+            · rw [probEvent_uniform_xor (wPat v0 w) (fun y => decodeHWots w.l.val y = some cw.2)]
+              exact probEvent_uniform_decodeHWots_le w.l.val cw.2
         have h2' : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-            (match wotsTarget wotsRaw w with | some (_, cw0) => decodeHWots w.l.val p.1 = some cw0 | none => False) |
+            (match wotsTarget wotsRaw w with
+              | some (_, cw0) => decodeHWots w.l.val (p.1 ^^^ wPat p.2.2 w) = some cw0 | none => False) |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
               sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mW := by
           refine (probEvent_mono fun p _ hp => ?_).trans h2

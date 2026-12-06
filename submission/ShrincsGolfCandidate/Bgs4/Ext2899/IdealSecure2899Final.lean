@@ -796,7 +796,7 @@ theorem termination_2899 : Machine.Images.submission.Termination := by
     (`PublicScheme.publicProgram`); its security is the security of the internal `2,881 B` format
     (`ideal_secure_2899_of_O`) transported by `PublicSecure.publicSecure`. -/
 theorem certificate_of_O (hO : BlindProjOCount signPlain) :
-    ShrincsGolf.Certificate Machine.Images.submission 576200 where
+    ShrincsGolf.Certificate Machine.Images.submission 575200 where
   admission := Machine.Images.admission
   completeness := Budgets.submission_completeness output_refines_2899
   compressionBudgets := Budgets.submission_compressionBudgets output_refines_2899 comp_refines_2899

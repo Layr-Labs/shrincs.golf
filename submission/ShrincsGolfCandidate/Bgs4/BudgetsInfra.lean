@@ -343,6 +343,28 @@ theorem failMass_eq_probEvent {β : Type} (decode : BitVec 256 → Option β) :
       Pr[fun u : BitVec 256 => decode u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   rw [probEvent_uniformSample, card_bitVec_any, failMass, Nat.cast_pow, Nat.cast_ofNat]
 
+/-- Xoring every answer with a fixed pattern before decoding is a bijection of the answers: same fail mass. -/
+theorem failMass_xor {β : Type} (decode : BitVec 256 → Option β) (p : BitVec 256) :
+    failMass (fun a => decode (a ^^^ p)) = failMass decode := by
+  have hc : (Finset.univ.filter fun u : BitVec 256 => decode (u ^^^ p) = none).card =
+      (Finset.univ.filter fun u : BitVec 256 => decode u = none).card := by
+    apply Finset.card_nbij' (fun u => u ^^^ p) (fun u => u ^^^ p)
+    · intro u hu
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hu ⊢
+      exact hu
+    · intro u hu
+      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hu ⊢
+      rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]; exact hu
+    · intro u _; simp only; rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+    · intro u _; simp only; rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  unfold failMass
+  rw [hc]
+
+/-- **WOTS carry.** The signer's carried-bits decode has the fail mass of the plain decode. -/
+theorem failMass_decodeHWotsX (l : Nat) (x : BitVec 64) :
+    failMass (decodeHWotsX l x) = failMass (decodeHWots l) :=
+  failMass_xor (decodeHWots l) (WotsCarry.wotsPat l x)
+
 theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β) :
     Fintype.card {u : BitVec 256 // decode u = none} +
       Fintype.card {u : BitVec 256 // (decode u).isSome = true} = 2 ^ 256 := by

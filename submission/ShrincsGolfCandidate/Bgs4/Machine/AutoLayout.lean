@@ -229,7 +229,7 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-def SG_WORDS : Nat := 1683
+def SG_WORDS : Nat := 1721
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 def SG_PC_start : BitVec 64 := 0x1000#64
@@ -1013,7 +1013,7 @@ theorem SG_PC_mr_inc_eq_images : SG_PC_mr_inc = Images.SG_PC_mr_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-def VR_WORDS : Nat := 1200
+def VR_WORDS : Nat := 1233
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 def VR_PC_start : BitVec 64 := 0x1000#64
@@ -1239,6 +1239,18 @@ set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpack_sig :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_unpack_sig.toNat - 0x1000) / 4)).take VR_CODE_unpack_sig.length = VR_CODE_unpack_sig
+      from rfl) ▸ List.take_prefix _ _⟩
+
+/-- WOTS-carry stub (verify words `1200..1232`, pc `0x22c0`): the counter-range guard, the `H_wots` hash, the carried
+    bits moved from `HOUT` into `NARR[179]`, then back to `mv a0, gp; call decode_wots` (word `315`). -/
+def VR_PC_wcarry : BitVec 64 := 0x22c0#64
+def VR_IDX_wcarry : Nat := 1200
+def VR_LEN_wcarry : Nat := 33
+def VR_CODE_wcarry : List (BitVec 32) := (verifyCode.drop 1200).take 33
+set_option maxRecDepth 100000 in
+theorem codeAt_VR_wcarry : CodeAt verifyImage VR_PC_wcarry VR_CODE_wcarry :=
+  ⟨by decide, by decide, by decide,
+    (show (verifyImage.code.drop ((VR_PC_wcarry.toNat - 0x1000) / 4)).take VR_CODE_wcarry.length = VR_CODE_wcarry
       from rfl) ▸ List.take_prefix _ _⟩
 
 def VR_BB_start_0 : Nat × Nat := (0, 1)  -- call @ +0

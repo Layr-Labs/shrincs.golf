@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.BudgetsSign
 
 /-!
-# `S = 2,881 B` SIGN budget: numeric constants (`9L5` butterfly, `K = 2300`, gate carry)
+# `S = 2,876 B` SIGN budget: numeric constants (`9L5` butterfly, `K = 2300`, gate carry)
 
 Gate carry: the per-attempt layer-`3` factor is `zSign^941 ≤ zrR^941 ≤ zTr 3` (`leafSkipM`), and the top table is a
 pre-loop factor `zSign^394506 ≤ zTabR`.

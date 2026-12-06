@@ -237,6 +237,24 @@ def inSearchPrefix {β : Type} (dec : BitVec 256 → Option β) (M : Nat)
     (raw : Fin M → BitVec 256) (c : Nat) : Prop :=
   ∃ hc : c < M, ∀ c' (hc' : c' < c), dec (raw ⟨c', lt_trans hc' hc⟩) = none
 
+/-- `firstSome` reads its vector only through the decoder. -/
+theorem firstSome_congr {β : Type} {dec1 dec2 : BitVec 256 → Option β} :
+    ∀ (M : Nat) {raw1 raw2 : Fin M → BitVec 256}, (∀ c, dec1 (raw1 c) = dec2 (raw2 c)) →
+      firstSome dec1 M raw1 = firstSome dec2 M raw2
+  | 0, _, _, _ => rfl
+  | M + 1, raw1, raw2, h => by
+    unfold firstSome
+    rw [h 0, firstSome_congr M (raw1 := fun i => raw1 i.succ) (raw2 := fun i => raw2 i.succ) (fun c => h c.succ)]
+
+/-- `inSearchPrefix` reads its vector only through the decoder. -/
+theorem inSearchPrefix_congr {β : Type} {dec1 dec2 : BitVec 256 → Option β} {M : Nat}
+    {raw1 raw2 : Fin M → BitVec 256} (h : ∀ c, dec1 (raw1 c) = dec2 (raw2 c)) (c : Nat) :
+    inSearchPrefix dec1 M raw1 c ↔ inSearchPrefix dec2 M raw2 c := by
+  unfold inSearchPrefix
+  constructor
+  · rintro ⟨hc, H⟩; exact ⟨hc, fun c' hc' => (h _).symm.trans (H c' hc')⟩
+  · rintro ⟨hc, H⟩; exact ⟨hc, fun c' hc' => (h _).trans (H c' hc')⟩
+
 theorem firstSome_some_spec {β : Type} (dec : BitVec 256 → Option β) :
     ∀ (M : Nat) (raw : Fin M → BitVec 256) (c0 : Nat) (b : β),
       firstSome dec M raw = some (c0, b) →

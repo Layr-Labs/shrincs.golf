@@ -58,13 +58,38 @@ theorem decodeHWots_zero (l : Nat) : decodeHWots l (0#256) = none := by
     have e1 : wotsEnc1 l v = 0 := by rw [← h2]; simp [hWotsW1]
     have hu := unrank_wotsEnc l hvX.1
     rw [e0, e1] at hu
+    -- the derived last digit of the all-zero read is `htV l`, never below `htW l`
+    have hlast : ¬ wotsLast l 0 0 < htW l := by
+      have hp : wotsPrefSum l 0 0 = 0 := by
+        unfold wotsPrefSum wotsDigitOf
+        apply Finset.sum_eq_zero; intro i _
+        split_ifs <;> simp
+      unfold wotsLast; rw [hp, Nat.sub_zero]
+      rcases l with _ | _ | _ | _ | n <;> simp [htV, htW]
     have hs : wotsSum v = 0 := by
       rw [← hu]; unfold wotsSum unrankWots wotsDigitOf
       apply Finset.sum_eq_zero; intro i _
-      split_ifs <;> simp
+      split_ifs with h1 h2 <;> first | exact absurd h2 hlast | simp
     have hV := hvX.1.2.2
     have hv : htV l ≠ 0 := by rcases l with _ | _ | _ | _ | n <;> simp [htV]
     omega
+
+/-- Off-trace answer of the verifier's oracle at a non-circuit query: the leaf's carry pattern at an `H_wots`
+    query (which the signer's decode rejects, `decodeHWotsX_wPat_self`), `0` elsewhere. -/
+noncomputable def offTraceWots (v : CircuitVals) (q : Query) : BitVec 256 :=
+  match wotsFrame q with
+  | some (w, _, _, _) => Security.WaveD.WotsPatch2899.wPat v w
+  | none => 0#256
+
+theorem offTraceWots_of_wotsFrame (v : CircuitVals) {q : Query} {w : WotsLeaf} {c : Nat} {lt rt : Node}
+    (h : wotsFrame q = some (w, c, lt, rt)) : offTraceWots v q = Security.WaveD.WotsPatch2899.wPat v w := by
+  unfold offTraceWots; rw [h]
+
+/-- The off-trace `H_wots` answer `wPat v w` never decodes for the signer (its pattern coordinates are `0`). -/
+theorem decodeHWotsX_wPat_self (v : CircuitVals) (w : WotsLeaf) :
+    decodeHWotsX w.l.val (wcWordW v w) (Security.WaveD.WotsPatch2899.wPat v w) = none := by
+  rw [Security.WaveD.WotsPatch2899.decodeHWotsX_eq_wPat, BitVec.xor_self]
+  exact decodeHWots_zero _
 
 private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     (siteRed s x).toNat % 2 = x.toNat % 2 := by
@@ -139,7 +164,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
       matchesSite v s (h_real q) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed2899 sd sw u)
     (hWots : ∀ q w c lt rt ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, lt, rt) →
-      sw w = some (ctr0, cw0) → decodeHWots w.l.val (h_real q) = some cw0 →
+      sw w = some (ctr0, cw0) → decodeHWotsX w.l.val (wcWordW v w) (h_real q) = some cw0 →
       c = ctr0 % 2 ^ 24 ∧ (lt, rt) = honestMsgPair v w)
     (hMsg : ∀ q r m gd, Q_ver q → hMsgFrame q = some (r, m) →
       decodeHMsgV v (h_real q) = some gd → bgsDigestCoveredGT sd gd →
@@ -156,7 +181,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     if Q_ver q then h_real q
     else match frame q with
       | some (s, _) => v.raw s ^^^ 1#256
-      | none => 0#256
+      | none => offTraceWots v q
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) =
       evalWithAnswerFn h_ver (verifyIdeal (msg, pkRootOf (v.av topRootSite), sig)) := by
     apply evalWithAnswerFn_congr_queriedOn
@@ -193,8 +218,10 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWots_zero] at hdec
-        cases hdec
+        have hans : h_ver q = offTraceWots v q := by
+          simp only [h_ver, hq, ↓reduceIte, hfrNone]
+        rw [hans, offTraceWots_of_wotsFrame v (wotsFrame_wireHWots w ctr lt rt), decodeHWotsX_wPat_self] at hdec
+        exact absurd hdec (by simp)
     signedWotsValid := hcons.validWots
     htDisclosed := disclosed_htDisclosed sd sw
     bgsLeafDisclosed := disclosed_bgsLeafDisclosed sd sw

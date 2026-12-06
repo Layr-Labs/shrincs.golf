@@ -2,7 +2,12 @@ import ShrincsGolf
 import Mathlib.Tactic.IrreducibleDef
 
 /-!
-# `S = 2,881 B` (`bgs9l5-2883` + gate carry, `HT_CANDS = 3`) Parameters and 129-bit Nodes
+# `S = 2,876 B` (`bgs9l5-2883` + gate carry + WOTS carry) Parameters and 129-bit Nodes
+
+`S = 2,876 B`: the 2,881 B frame with every `H_wots` counter search carrying `46` bits (in total) of the top tree's
+level-`8` authentication node (`WotsCarry`), in the answer bits that an accepted answer has zero, and with the
+last WOTS digit derived from the digit sum (`htW1 = w ^ (L1 - 1)`), which enlarges that zero region. Counters
+are sent in full (`HT_CANDS = 1`).
 
 Locked parameter set for `9L5` butterfly (`r=9, L=5, T=32, u=4, O0=16, Omid=128`),
 caps `[5,6,7,6,5,8]`, `E = 14`, `BGS_N = 6,804`, `BGS_NP = 2,300` (`kept_2300.json`),
@@ -15,8 +20,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2881
-def C_LIMIT : Nat := 576200
+def S_BYTES : Nat := 2876
+def C_LIMIT : Nat := 575200
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -24,7 +29,7 @@ def LAYOUT_MSG : Nat := 48
 def LAYOUT_SIG : Nat := 80
 
 def bgs4Sizes : Sizes := ⟨S_BYTES⟩
-def PUB_BYTES : Nat := 2881
+def PUB_BYTES : Nat := 2876
 def pubSizes : Sizes := ⟨PUB_BYTES⟩
 def bgs4Layout : Layout :=
   { message := LAYOUT_MSG, secretKey := LAYOUT_SK, publicKey := LAYOUT_PK, signature := LAYOUT_SIG }
@@ -90,7 +95,8 @@ def htV : Nat → Nat
 def htL0 (l : Nat) : Nat := (htL l + 1) / 2
 def htL1 (l : Nat) : Nat := htL l / 2
 def htW0 (l : Nat) : Nat := htW l ^ htL0 l
-def htW1 (l : Nat) : Nat := htW l ^ htL1 l
+/-- Box of the second digit word: `L1 - 1` digits (the last digit of the codeword is derived from the sum). -/
+def htW1 (l : Nat) : Nat := htW l ^ (htL1 l - 1)
 
 def WOTS_HIT_K : Nat := 474
 def WOTS_HIT_E : Nat := 8
@@ -127,27 +133,28 @@ theorem htMaxCtr_pos (l : Nat) : 0 < htMaxCtr l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htMaxCtr, htRadix]; decide
 
-def HT_CANDS : Nat := 3
-def htWireRadix (_l : Nat) : Nat := 402717
+def HT_CANDS : Nat := 1
+/-- Wire radix of the hypertree counters: the full range of the largest layer (counters are sent in full). -/
+def htWireRadix (_l : Nat) : Nat := 1208151
 
-theorem htWireRadix_eq (l : Nat) : htWireRadix l = 402717 := rfl
+theorem htWireRadix_eq (l : Nat) : htWireRadix l = 1208151 := rfl
 theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := by rw [htWireRadix_eq]; decide
 
-theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := by
+theorem htMaxCtr_le_wire (l : Nat) : htMaxCtr l ≤ htWireRadix l := by
   match l with
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix]; decide
 
+theorem htWireRadix_le_pow23 (l : Nat) : htWireRadix l ≤ 2 ^ 23 := by rw [htWireRadix_eq]; decide
+
 theorem htMaxCtr_le_cands (l : Nat) : htMaxCtr l ≤ HT_CANDS * htWireRadix l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix, HT_CANDS]; decide
+  rw [show HT_CANDS = 1 from rfl, Nat.one_mul]; exact htMaxCtr_le_wire l
 
 theorem htCand_lt (l : Nat) {c k : Nat} (hc : c < htWireRadix l) (hk : k < HT_CANDS) :
     c + k * htWireRadix l < 2 ^ 23 := by
-  have hr : htWireRadix l = 402717 := rfl
-  have hk' : k * htWireRadix l ≤ 2 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
-  omega
+  have hr : htWireRadix l = 1208151 := rfl
+  have hk0 : k = 0 := by unfold HT_CANDS at hk; omega
+  subst hk0; omega
 
 def PR_BITS : Nat := 30
 
@@ -229,15 +236,15 @@ def STEP1_SLOTS  : Nat := 13
 def CHAIN_SLOTS  : Nat := 125
 def MERKLE_SLOTS : Nat := 41
 
-def SMALL_BITS          : Nat := 1183
-def BIT_STEP1           : Nat := 1183
-def BIT_R               : Nat := 2756
-def BIT_CHAIN_LO        : Nat := 2853
-def BIT_MERKLE_LO       : Nat := 18103
-def BIT_PAD             : Nat := 23048
+def SMALL_BITS          : Nat := 1189
+def BIT_STEP1           : Nat := 1189
+def BIT_R               : Nat := 2762
+def BIT_CHAIN_LO        : Nat := 2859
+def BIT_MERKLE_LO       : Nat := 18109
+def BIT_PAD             : Nat := 23008
 def SMALL_DIGITS        : Nat := 183
-def SMALL_LIMBS         : Nat := 37
-def SMALL_TOP_LIMB_BITS : Nat := 31
+def SMALL_LIMBS         : Nat := 38
+def SMALL_TOP_LIMB_BITS : Nat := 5
 def BIT_RAW             : Nat := SMALL_BITS
 def PAD_BITS            : Nat := 0
 def N_WIRE_NODES        : Nat := 180
@@ -250,10 +257,14 @@ def N_WIRE_MERKLE       : Nat := 41
 def GC_SLOT : Nat := 40
 def GC_BITS : Nat := 16
 def GC_LEVEL : Nat := 8
-def MERKLE_GC_LO : Nat := 105
+/-- WOTS carry: `46` more bits of `auth[3][8]` (node bits `16..61`) ride in the four `H_wots` answers
+    (`WotsCarry`); the gate-carry slot `40` sends `auth[3][8] >> 62` with a `59`-bit `lo`. -/
+def WC_BITS : Nat := 46
+def CARRY_BITS : Nat := 62
+def MERKLE_GC_LO : Nat := 59
 
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    121 * N_WIRE_MERKLE = BIT_PAD + GC_BITS ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    121 * N_WIRE_MERKLE = BIT_PAD + CARRY_BITS ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
     MERKLE_WIRE_LO * (MERKLE_SLOTS - 1) + MERKLE_GC_LO = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
@@ -320,7 +331,7 @@ def htTreeCost : Nat → Nat
   | 2 => 964606
   | _ => 394507
 def SIGN_FIXED_BLOCKS : Nat := 3391396
-def VERIFY_MAX_BLOCKS : Nat := 2360
+def VERIFY_MAX_BLOCKS : Nat := 2352
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

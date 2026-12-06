@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Scheme
+import ShrincsGolfCandidate.Bgs4.Security.WotsBits
 
 /-!
 # `S = 2,883 B` Circuit DAG, Query Framing, Planted Overlay, Honest Evaluation and Forgery Localization
@@ -1517,10 +1518,55 @@ def htTreeChildren (v : CircuitVals) (l : Fin D_LAYERS) (tree : Fin (2 ^ htTreeB
    labelNode v (.inr (htTreeLabel l tree (htHeight l.val - 1) 1 (Nat.sub_le _ _)
       (by have := htHeight_pos l.val; rw [show htHeight l.val - (htHeight l.val - 1) = 1 by omega]; decide))))
 
-/-- The signer's `H_wots` counter search at WOTS leaf `w` on the honest merged input `honestMsgPair v w`. -/
+/-! #### WOTS carry (circuit view): the carry target of a WOTS leaf is the canonical `auth[3][8]` of its positions -/
+
+/-- Top-half side (bit `36` of the position) of the positions under WOTS leaf `w`. -/
+def wotsSide (w : WotsLeaf) : Nat :=
+  (w.tree.val * 2 ^ htHeight w.l.val + w.leaf.val) / 2 ^ (36 - htBitOffset w.l.val)
+
+/-- Index of the level-`8` top node on the other side: `auth[3][8]` of `w`'s positions. -/
+def wotsSib (w : WotsLeaf) : Nat := 1 - wotsSide w % 2
+
+theorem wotsSib_lt (w : WotsLeaf) : wotsSib w < 2 ^ (htHeight 3 - GC_LEVEL) := by
+  have : htHeight 3 - GC_LEVEL = 1 := rfl
+  rw [this]; unfold wotsSib; omega
+
+/-- The circuit's carry node of WOTS leaf `w` (`auth[3][8]` of its positions). -/
+def wcNodeW (v : CircuitVals) (w : WotsLeaf) : Node :=
+  merkleNodeOf (v.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL (wotsSib w) (by decide) (wotsSib_lt w)))
+
+/-- The circuit's WOTS-carry target word of `w`: the low word of its carry node. -/
+def wcWordW (v : CircuitVals) (w : WotsLeaf) : BitVec 64 := nodeLo0 (wcNodeW v w)
+
+/-- The signer's `H_wots` counter search at WOTS leaf `w` on the honest merged input `honestMsgPair v w`
+    (WOTS carry: an answer is accepted at the circuit's target word of `w`). -/
 def honestWotsSearch (h : Hash) (v : CircuitVals) (w : WotsLeaf) : Option (Nat × WotsDigits) :=
   evalWithAnswerFn h (searchLoop (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair v w).1
-    (honestMsgPair v w).2) (decodeHWots w.l.val) (htMaxCtr w.l.val) 0)
+    (honestMsgPair v w).2) (decodeHWotsX w.l.val (wcWordW v w)) (htMaxCtr w.l.val) 0)
+
+theorem wotsSide_ofPos (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL)) :
+    wotsSide (wotsLeafOfPos l pos) = pos.val / 2 ^ 36 := by
+  unfold wotsSide wotsLeafOfPos
+  dsimp only
+  rw [htTree_mul_add_leaf_eq_div, Nat.div_div_eq_div_mul, ← pow_add]
+  have hl := l.isLt
+  have hoff : htBitOffset l.val ≤ 36 := by
+    rcases (show l.val = 0 ∨ l.val = 1 ∨ l.val = 2 ∨ l.val = 3 by unfold D_LAYERS at hl; omega) with
+      h | h | h | h <;> rw [h] <;> decide
+  rw [Nat.add_sub_cancel' hoff]
+
+theorem wotsSib_ofPos (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL)) :
+    wotsSib (wotsLeafOfPos l pos) = (pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1 := by
+  unfold wotsSib
+  rw [wotsSide_ofPos]
+  have hp := pos.isLt
+  have h36 : pos.val / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL = pos.val / 2 ^ 36 := by
+    rw [Nat.div_div_eq_div_mul, ← pow_add]; rfl
+  rw [h36]
+  have hq : pos.val / 2 ^ 36 < 2 := by
+    apply Nat.div_lt_of_lt_mul; simp only [H_TOTAL] at hp; omega
+  generalize pos.val / 2 ^ 36 = q at hq ⊢
+  rcases (show q = 0 ∨ q = 1 by omega) with rfl | rfl <;> decide
 
 theorem honestMsgPair_wotsLeafOfPos_zero (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) :
     honestMsgPair v (wotsLeafOfPos ⟨0, by decide⟩ pos) = forestChildren v pos := by
@@ -1869,6 +1915,20 @@ def gcNodeV (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) : Node :=
 
 /-- The circuit's gate target of position `pos`. -/
 def gateTgtV (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) : Nat := gcLow (gcNodeV v pos)
+
+/-- The carry node of every WOTS leaf on the path of `pos` is `pos`'s `auth[3][8]`. -/
+theorem wcNodeW_ofPos (v : CircuitVals) (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL)) :
+    wcNodeW v (wotsLeafOfPos l pos) = gcNodeV v pos := by
+  unfold wcNodeW gcNodeV
+  have key : ∀ (a b : Nat) (ha : a < 2 ^ (htHeight 3 - GC_LEVEL)) (hb : b < 2 ^ (htHeight 3 - GC_LEVEL)), a = b →
+      merkleNodeOf (v.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL a (by decide) ha)) =
+        merkleNodeOf (v.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL b (by decide) hb)) := by
+    rintro a _ _ _ rfl; rfl
+  exact key _ _ _ _ (wotsSib_ofPos l pos)
+
+theorem wcWordW_ofPos (v : CircuitVals) (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL)) :
+    wcWordW v (wotsLeafOfPos l pos) = nodeLo0 (gcNodeV v pos) := by
+  unfold wcWordW; rw [wcNodeW_ofPos]
 
 /-- Signer-side `H_msg` decode at the circuit's gate target. -/
 def decodeHMsgV (v : CircuitVals) (ans : BitVec 256) : Option GoodDigest :=
@@ -3571,15 +3631,16 @@ private theorem map_layers_succ {α : Type} (rem : Nat) (hrem : rem + 1 ≤ D_LA
     children (the next input pair) and the layer's wire pieces. -/
 private theorem signHtLoop_step {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) (hpos : pos.val < POS_LIMIT)
+    {x : BitVec 64} (hx : x = nodeLo0 (gcNodeV v pos))
     (rem : Nat) (hrem : rem + 1 ≤ D_LAYERS) (a1 aO aA : List Node) (aC : List Nat) :
     let l : Fin D_LAYERS := ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS at *; omega⟩
     let w := wotsLeafOfPos l pos
-    evalWithAnswerFn h (signHtLoop skSeed (rem + 1) (pos.val / 2 ^ htBitOffset (D_LAYERS - (rem + 1)))
+    evalWithAnswerFn h (signHtLoop skSeed x (rem + 1) (pos.val / 2 ^ htBitOffset (D_LAYERS - (rem + 1)))
         (curPair v pos (rem + 1) hrem) a1 aO aA aC) =
       match honestWotsSearch h v w with
       | none => none
       | some (ctrL, vHt) =>
-        evalWithAnswerFn h (signHtLoop skSeed rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem))
+        evalWithAnswerFn h (signHtLoop skSeed x rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem))
           (curPair v pos rem (by omega))
           (a1 ++ [(htSavedChains v l w.tree w.leaf vHt).getD (step1Idx l.val vHt) 0])
           (aO ++ removeAt (step1Idx l.val vHt) (htSavedChains v l w.tree w.leaf vHt))
@@ -3591,9 +3652,12 @@ private theorem signHtLoop_step {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
   have hleaf_eq : (pos.val / 2 ^ htBitOffset l.val) % 2 ^ htHeight l.val = w.leaf.val := by
     rw [ht_remPos_mod]; rfl
   have hcur := curPair_succ v pos rem hrem
+  have hxw : decodeHWotsX l.val x = decodeHWotsX w.l.val (wcWordW v w) := by
+    show decodeHWotsX l.val x = decodeHWotsX l.val (wcWordW v (wotsLeafOfPos l pos))
+    rw [wcWordW_ofPos, hx]
   conv_lhs => unfold signHtLoop
   simp only [show D_LAYERS - (rem + 1) = l.val from rfl]
-  simp only [htree_eq, hleaf_eq, hcur]
+  simp only [htree_eq, hleaf_eq, hcur, hxw]
   rw [evalWithAnswerFn_bind]
   show evalWithAnswerFn h (match honestWotsSearch h v w with
     | none => pure none
@@ -3648,8 +3712,9 @@ private theorem signHtLoop_step {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
 
 theorem eval_signHtLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) (hpos : pos.val < POS_LIMIT)
+    {x : BitVec 64} (hx : x = nodeLo0 (gcNodeV v pos))
     (acc1 accO accA res1 resO resA : List Node) (resC : List Nat)
-    (hsg : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (forestChildren v pos) acc1 accO accA []) =
+    (hsg : evalWithAnswerFn h (signHtLoop skSeed x D_LAYERS pos.val (forestChildren v pos) acc1 accO accA []) =
       some (res1, resO, resA, resC)) :
     ∃ (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
       (∀ l : Fin D_LAYERS, honestWotsSearch h v (wotsLeafOfPos l pos) = some (ctrs l, cws l)) ∧
@@ -3659,7 +3724,7 @@ theorem eval_signHtLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals
       resC = (List.finRange D_LAYERS).map ctrs := by
   have hloop : ∀ (rem : Nat) (hrem : rem ≤ D_LAYERS) (a1 aO aA : List Node) (aC : List Nat)
       (r1 rO rA : List Node) (rC : List Nat),
-      evalWithAnswerFn h (signHtLoop skSeed rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) (curPair v pos rem hrem)
+      evalWithAnswerFn h (signHtLoop skSeed x rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) (curPair v pos rem hrem)
         a1 aO aA aC) = some (r1, rO, rA, rC) →
       ∃ (ctrs : Fin D_LAYERS → Nat) (cws : Fin D_LAYERS → WotsDigits),
         (∀ i : Fin rem, honestWotsSearch h v (wotsLeafOfPos ⟨D_LAYERS - rem + i.val, by omega⟩ pos) =
@@ -3677,7 +3742,7 @@ theorem eval_signHtLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals
       exact ⟨fun _ => 0, fun _ _ => 0, fun i => Fin.elim0 i, by simp, by simp, by simp, by simp⟩
     | succ rem ih =>
       intro hrem a1 aO aA aC r1 rO rA rC heq
-      rw [signHtLoop_step hag pos hpos rem hrem a1 aO aA aC] at heq
+      rw [signHtLoop_step hag pos hpos hx rem hrem a1 aO aA aC] at heq
       set l : Fin D_LAYERS := ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS at *; omega⟩
       set w := wotsLeafOfPos l pos
       cases hs : honestWotsSearch h v w with
@@ -3744,11 +3809,12 @@ theorem eval_signHtLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals
 /-- The signer HT loop is rejected (`none`) iff some layer's honest `H_wots` search is exhausted. -/
 theorem eval_signHtLoop_none_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) (hpos : pos.val < POS_LIMIT)
+    {x : BitVec 64} (hx : x = nodeLo0 (gcNodeV v pos))
     (acc1 accO accA : List Node)
-    (hsg : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (forestChildren v pos) acc1 accO accA []) = none) :
+    (hsg : evalWithAnswerFn h (signHtLoop skSeed x D_LAYERS pos.val (forestChildren v pos) acc1 accO accA []) = none) :
     ∃ l : Fin D_LAYERS, honestWotsSearch h v (wotsLeafOfPos l pos) = none := by
   have hloop : ∀ (rem : Nat) (hrem : rem ≤ D_LAYERS) (a1 aO aA : List Node) (aC : List Nat),
-      evalWithAnswerFn h (signHtLoop skSeed rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) (curPair v pos rem hrem)
+      evalWithAnswerFn h (signHtLoop skSeed x rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) (curPair v pos rem hrem)
         a1 aO aA aC) = none →
       ∃ l : Fin D_LAYERS, honestWotsSearch h v (wotsLeafOfPos l pos) = none := by
     intro rem
@@ -3758,7 +3824,7 @@ theorem eval_signHtLoop_none_honest {h : Hash} {skSeed : BitVec 128} {v : Circui
       simp [signHtLoop] at heq
     | succ rem ih =>
       intro hrem a1 aO aA aC heq
-      rw [signHtLoop_step hag pos hpos rem hrem a1 aO aA aC] at heq
+      rw [signHtLoop_step hag pos hpos hx rem hrem a1 aO aA aC] at heq
       cases hs : honestWotsSearch h v (wotsLeafOfPos ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS at *; omega⟩ pos) with
       | none => exact ⟨_, hs⟩
       | some pW =>
@@ -3774,6 +3840,17 @@ theorem gateTgt_eq_V {h : Hash} {skSeed : BitVec 128} {v : CircuitVals} (hag : A
     {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl) (pos : Fin (2 ^ H_TOTAL)) :
     gateTgt tbl pos.val = gateTgtV v pos := by
   unfold gateTgt gateTgtV gcNodeV
+  congr 2
+  rw [htbl GC_LEVEL _ (by decide) (gc_sib_lt pos)]
+  unfold canonTop
+  exact (eval_treehashM_ht_honest hag ⟨3, by decide⟩ ⟨0, by decide⟩ none none trivial GC_LEVEL (by decide) _
+    (gc_sib_lt pos)).1
+
+/-- The signer's table WOTS-carry target word is the circuit's. -/
+theorem wcTgt_eq_V {h : Hash} {skSeed : BitVec 128} {v : CircuitVals} (hag : AgreesOnCircuit h skSeed v)
+    {tbl : Nat → Nat → BitVec 256} (htbl : TopCanon h skSeed tbl) (pos : Fin (2 ^ H_TOTAL)) :
+    wcTgt tbl pos.val = nodeLo0 (gcNodeV v pos) := by
+  unfold wcTgt gcNodeV
   congr 2
   rw [htbl GC_LEVEL _ (by decide) (gc_sib_lt pos)]
   unfold canonTop
@@ -3822,8 +3899,10 @@ theorem eval_signTryLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
       let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
       rw [eval_bgsSignFtsM_honest hag gd] at heq
       dsimp only at heq
-      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd] at heq
-      cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS pos.val (forestChildren v pos) [] [] [] []) with
+      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed _ tbl htbl gd] at heq
+      have hx : wcTgt tbl gd.pos.toNat = nodeLo0 (gcNodeV v pos) := wcTgt_eq_V hag htbl pos
+      cases hht : evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS pos.val
+          (forestChildren v pos) [] [] [] []) with
       | none =>
         rw [hht] at heq
         obtain ⟨j, gd', ctrs, cws, hij, hjf, hrej, hd, hS, hres⟩ := ih (i + 1) res heq
@@ -3832,14 +3911,14 @@ theorem eval_signTryLoop_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
         · subst hki
           intro gd'' hgd''
           rw [hdec] at hgd''; cases hgd''
-          exact eval_signHtLoop_none_honest hag pos gd.inRange [] [] [] hht
+          exact eval_signHtLoop_none_honest hag pos gd.inRange hx [] [] [] hht
         · exact hrej k (by omega) hkj
       | some htRes =>
         rw [hht] at heq
         rcases htRes with ⟨s1s, oths, auths, ctrsHt⟩
         simp only [evalWithAnswerFn_pure, Option.some.injEq] at heq
         obtain ⟨ctrs, cws, hS, h1, hO, hA, hC⟩ :=
-          eval_signHtLoop_honest hag pos gd.inRange [] [] [] s1s oths auths ctrsHt hht
+          eval_signHtLoop_honest hag pos gd.inRange hx [] [] [] s1s oths auths ctrsHt hht
         refine ⟨i, gd, ctrs, cws, le_rfl, by omega, fun k hik hki => absurd hki (by omega), hdec, hS, ?_⟩
         rw [← heq]
         simp only [List.nil_append] at h1 hO hA
@@ -3937,7 +4016,8 @@ theorem matchesSite_of_red {v : CircuitVals} {s : Site} {x : BitVec 256} (hne : 
   unfold matchesSite; rw [if_neg hne]; exact heq
 
 /-- Abstract circuit & oracle binding invariant maintained along any execution trace
-    of `SigningSpec` against the real `circuitOverlay`. -/
+    of `SigningSpec` against the real `circuitOverlay`. WOTS carry: the `H_wots` binding is stated for the signer's
+    decode at the leaf's carry word `wcWordW v w` (the low word of the circuit's `auth[3][8]` on the leaf's side). -/
 structure GoodVerificationRun (h : Hash) (v : CircuitVals) (disclosed : Label → Prop)
     (signedWots : WotsLeaf → Option (Nat × WotsDigits))
     (signedDigests : List GoodDigest) : Prop where
@@ -3947,7 +4027,7 @@ structure GoodVerificationRun (h : Hash) (v : CircuitVals) (disclosed : Label �
     xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, disclosed u
   wotsBind : ∀ (w : WotsLeaf) (ctr : Nat) (lt rt : Node) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) →
-    decodeHWots w.l.val (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
+    decodeHWotsX w.l.val (wcWordW v w) (h (wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt)) = some cw0 →
     ctr % 2 ^ 24 = ctr0 ∧ (lt, rt) = honestMsgPair v w
   signedWotsValid : ∀ (w : WotsLeaf) (ctr0 : Nat) (cw0 : WotsDigits),
     signedWots w = some (ctr0, cw0) → wotsValid w.l.val cw0
@@ -4980,12 +5060,41 @@ theorem verifyLeafClimb_ht_backward {h : Hash} {v : CircuitVals} {disclosed : La
       simp only [htSavedChains, List.getElem_map, List.getElem_finRange]
       exact (hchainsStep ⟨i, by omega⟩).1
 
+theorem getD_htAuthOf (p : ParsedSig) {l i : Nat} (hi : i < htHeight l) (hb : htAuthBase l + i < MERKLE_SLOTS) :
+    (htAuthOf p l).getD i 0 = p.merkle ⟨htAuthBase l + i, hb⟩ := by
+  unfold htAuthOf
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
+    Option.getD_some, dif_pos hb]
+
+/-- A top-layer auth list equal to the canonical path carries the circuit's `auth[3][8]` in the carry slot. -/
+theorem merkle_gc_of_authPath {v : CircuitVals} {pos : Fin (2 ^ H_TOTAL)} {q : ParsedSig}
+    (l : Fin D_LAYERS) (hl3 : l.val = 3)
+    (hauth : htAuthOf q l.val = htAuthPath v l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf
+      (htHeight l.val) le_rfl) :
+    q.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos := by
+  obtain ⟨lv, hlv⟩ := l
+  dsimp only at hl3
+  subst hl3
+  have h1 : (htAuthOf q 3).getD GC_LEVEL 0 = q.merkle ⟨GC_SLOT, by decide⟩ :=
+    getD_htAuthOf q (by decide) (by decide)
+  rw [← h1, hauth]
+  exact htAuthPiece_three_gc v pos
+
+/-- **Backward analysis of the hypertree loop (WOTS carry).** Every layer resolves its counter by the weak decode and
+    reads its carried field into the accumulator; the top layer restores `auth[3][8]` with the accumulated fields
+    (`wcOrSig`). If the climb reaches the circuit's top root, the restored node is the circuit's `gcNodeV v pos`
+    (`merkle_gc_of_authPath`), so the accumulator holds the true carried bits (`WotsBits.acc_of_restore`, given that the
+    spliced slot `40` carries no field bits, `hp40`); splitting it layer by layer (`WotsBits.acc_split`) shows that each
+    field read is the true one, whence every weak decode is the signer's pattern decode (`WotsCarry.weak_strict`) and
+    the run's WOTS binding applies. -/
 theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label → Prop}
     {signedWots : WotsLeaf → Option (Nat × WotsDigits)} {signedDigests : List GoodDigest}
     (hrun : GoodVerificationRun h v disclosed signedWots signedDigests)
     (p : ParsedSig) (hctr : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val)
-    (pos : Fin (2 ^ H_TOTAL)) (hpos : pos.val < POS_LIMIT) (children : Node × Node) (topRoot : BitVec 256)
-    (hver : evalWithAnswerFn h (verifyHtLoop p D_LAYERS pos.val children) = some topRoot)
+    (pos : Fin (2 ^ H_TOTAL)) (hpos : pos.val < POS_LIMIT)
+    (hp40 : nodeLo0 (p.merkle ⟨GC_SLOT, by decide⟩) &&& WotsCarry.CSEL = 0)
+    (children : Node × Node) (topRoot : BitVec 256)
+    (hver : evalWithAnswerFn h (verifyHtLoop p D_LAYERS pos.val children 0) = some topRoot)
     (htop : pkRootOf topRoot = pkRootOf (v.av topRootSite)) :
     children = forestChildren v pos ∧
     ∀ l : Fin D_LAYERS,
@@ -4995,7 +5104,9 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
         p.ctrsHt l = ctr0 % htWireRadix l.val ∧
         reconstructWotsChains l.val cw0 (htStep1Of p l.val) (htOthersOf p l.val) =
           htSavedChains v l w.tree w.leaf cw0 ∧
-        htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl := by
+        htAuthOf (wcOrSig p (nodeLo0 (gcNodeV v pos) &&& WotsCarry.CSEL)) l.val =
+          htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl := by
+  set xT := nodeLo0 (gcNodeV v pos) with hxT
   let layerOK : Fin D_LAYERS → Prop := fun l =>
     let w := wotsLeafOfPos l pos
     ∃ ctr0 cw0,
@@ -5003,19 +5114,21 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
       p.ctrsHt l = ctr0 % htWireRadix l.val ∧
       reconstructWotsChains l.val cw0 (htStep1Of p l.val) (htOthersOf p l.val) =
         htSavedChains v l w.tree w.leaf cw0 ∧
-      htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl
-  have hloop : ∀ (rem : Nat) (hrem : rem ≤ D_LAYERS) (cur : Node × Node),
-      evalWithAnswerFn h (verifyHtLoop p rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) cur) =
+      htAuthOf (wcOrSig p (xT &&& WotsCarry.CSEL)) l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl
+  have hloop : ∀ (rem : Nat) (hrem : rem ≤ D_LAYERS) (cur : Node × Node) (acc : BitVec 64),
+      acc &&& ~~~ WotsBits.Flt (D_LAYERS - rem) = 0 →
+      evalWithAnswerFn h (verifyHtLoop p rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem)) cur acc) =
         some topRoot →
       cur = curPair v pos rem hrem ∧
-      ∀ i : Fin rem, layerOK ⟨D_LAYERS - rem + i.val, by unfold D_LAYERS at hrem ⊢; omega⟩ := by
+      (∀ i : Fin rem, layerOK ⟨D_LAYERS - rem + i.val, by unfold D_LAYERS at hrem ⊢; omega⟩) ∧
+      acc = xT &&& WotsBits.Flt (D_LAYERS - rem) := by
     intro rem
     induction rem with
     | zero =>
-      intro _ cur heq
+      intro _ cur acc _ heq
       simp [verifyHtLoop] at heq
     | succ rem ih =>
-      intro hrem cur heq
+      intro hrem cur acc hacc heq
       unfold verifyHtLoop at heq
       rw [evalWithAnswerFn_bind] at heq
       set l : Fin D_LAYERS := ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS at *; omega⟩
@@ -5029,13 +5142,17 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
       simp only [htree_eq, hleaf_eq] at heq
       split at heq
       · simp at heq
-      · rename_i vHt hres0
-        obtain ⟨jc, _, hjc, hdec⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ hres0
+      · rename_i vHt rest hres0
+        obtain ⟨jc, _, hjc, _, hdecW, hrestEq⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ _ hres0
         have hjc4 : jc < HT_CANDS := by omega
         -- the counter the verifier resolved: the wire counter plus `jc` wire radices
         set ce : Nat := p.ctrsHt l + jc * htWireRadix l.val with hce_def
         have hceLt : ce < 2 ^ 24 := lt_trans (htCand_lt l.val (hctr l) hjc4) (by decide)
-        have hvValid : wotsValid l.val vHt := decodeHWots_valid hdec
+        have hvValid : wotsValid l.val vHt := decodeHWots_valid hdecW
+        have hl4 : l.val < 4 := l.isLt
+        have haccL : acc &&& ~~~ WotsBits.Flt l.val = 0 := by rw [hl_eq]; exact hacc
+        have haccNext : (acc ||| rest) &&& ~~~ WotsBits.Flt (l.val + 1) = 0 := by
+          rw [hrestEq]; exact WotsBits.acc_next hl4 haccL
         rw [evalWithAnswerFn_bind] at heq
         set chains := reconstructWotsChains l.val vHt (htStep1Of p l.val) (htOthersOf p l.val)
         set leafAns := evalWithAnswerFn h (verifyLeafM l.val w.tree.val w.leaf.val (htVf vHt) chains)
@@ -5044,27 +5161,31 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
         have hauthLen : (htAuthOf p l.val).length = htHeight l.val := length_htAuthOf p l.val
         have hhpos := htHeight_pos l.val
         -- the per-layer leaf / auth / chain localization, from the layer's top
-        have hlayerCore : htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl ∧
+        have hlayerCore : htAuthOf (wcOrSig p (xT &&& WotsCarry.CSEL)) l.val =
+              htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl ∧
             chains = htSavedChains v l w.tree w.leaf vHt ∧
             (∀ ci : Fin (htL l.val), disclosed (htChainLabel l w.tree w.leaf ci
               (htW l.val - 1 - (vHt ⟨ci.val, lt_of_lt_of_le ci.isLt (Codebook.htL_le_24 l.val)⟩).val)
               (Nat.sub_le _ _))) ∧
+            (acc ||| rest) = xT &&& WotsBits.Flt (l.val + 1) ∧
             (0 < rem → ∃ (hrem' : rem ≤ D_LAYERS),
               evalWithAnswerFn h (verifyHtLoop p rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem))
-                (htTreeChildren v l w.tree)) = some topRoot) := by
+                (htTreeChildren v l w.tree) (acc ||| rest)) = some topRoot) := by
           by_cases hm : l.val < 3
           · have hmb : htMerged l.val = true := by simp [htMerged, hm]
             simp only [hmb, ↓reduceIte, evalWithAnswerFn_bind] at heq
             set top := evalWithAnswerFn h (authClimbM l.val w.tree.val 0 w.leaf.val
               ((htAuthOf p l.val).take (htHeight l.val - 1)) leafAns)
             have hrem0 : 0 < rem := by have : D_LAYERS = 4 := rfl; dsimp only [l] at hm; omega
+            have hsuccL : l.val + 1 = D_LAYERS - rem := by dsimp only [l]; unfold D_LAYERS at hrem ⊢; omega
             have htreeNext : w.tree.val = pos.val / 2 ^ htBitOffset (D_LAYERS - rem) := by
-              have hsucc : l.val + 1 = D_LAYERS - rem := by dsimp only [l]; unfold D_LAYERS at hrem ⊢; omega
               change htTree l.val pos.val = pos.val / 2 ^ htBitOffset (D_LAYERS - rem)
-              rw [← hsucc]
+              rw [← hsuccL]
               exact ht_remPos_next l.val hm pos.val
             rw [htreeNext] at heq
-            obtain ⟨hreqNext, _⟩ := ih (by omega) _ heq
+            have haccNext' : (acc ||| rest) &&& ~~~ WotsBits.Flt (D_LAYERS - rem) = 0 := by
+              rw [← hsuccL]; exact haccNext
+            obtain ⟨hreqNext, _, haccEq⟩ := ih (by omega) _ _ haccNext' heq
             have hne4 : rem ≠ D_LAYERS := by unfold D_LAYERS at hrem ⊢; omega
             have hcp : curPair v pos rem (by omega) = htTreeChildren v l w.tree := by
               have hrem0' : rem ≠ 0 := by omega
@@ -5072,7 +5193,7 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
               exact htTreeChildren_congr v pos _ _ (Fin.ext (by dsimp only [l]; unfold D_LAYERS at hrem ⊢; omega))
             rw [hcp] at hreqNext
             have hheqNext : evalWithAnswerFn h (verifyHtLoop p rem (pos.val / 2 ^ htBitOffset (D_LAYERS - rem))
-                (htTreeChildren v l w.tree)) = some topRoot := by rw [← hreqNext]; exact heq
+                (htTreeChildren v l w.tree) (acc ||| rest)) = some topRoot := by rw [← hreqNext]; exact heq
             have hdivLt : w.leaf.val / 2 ^ (htHeight l.val - 1) < 2 := by
               apply Nat.div_lt_of_lt_mul
               rw [← pow_succ, show htHeight l.val - 1 + 1 = htHeight l.val by omega]; exact w.leaf.isLt
@@ -5113,8 +5234,9 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
             obtain ⟨hauthT, hchEq, hdisc⟩ := verifyLeafClimb_ht_backward hrun l w.tree w.leaf
               (htLeaf_lt_htN_of_lt_posLimit pos.isLt hpos l) vHt hvValid chains
               _ (htHeight l.val - 1) (Nat.sub_le _ _) hchLen hTakeLen hmatchTop
-            refine ⟨?_, hchEq, hdisc, fun _ => ⟨by omega, hheqNext⟩⟩
-            · have hsplit : htAuthOf p l.val =
+            refine ⟨?_, hchEq, hdisc, by rw [hsuccL]; exact haccEq, fun _ => ⟨by omega, hheqNext⟩⟩
+            · rw [WotsBits.htAuthOf_wcOrSig_lt3 p _ hm]
+              have hsplit : htAuthOf p l.val =
                   (htAuthOf p l.val).take (htHeight l.val - 1) ++ [(htAuthOf p l.val).getD (htHeight l.val - 1) 0] :=
                 (take_append_getD_eq _ _ _ (by rw [hauthLen]; omega)).symm
               have hfnA : ∀ (a b : Nat) (ha : a ≤ htHeight l.val) (hb : b ≤ htHeight l.val), a = b →
@@ -5142,17 +5264,38 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
                 have ht1' : t1 = ⟨0, by decide⟩ := Fin.ext ht1
                 subst ht1'; rfl
               exact hfn l w.tree _ _ (Fin.ext hl3) htree0 hdiv0
+            have hauthLenR : (htAuthOf (wcOrSig p (acc ||| rest)) l.val).length = htHeight l.val :=
+              length_htAuthOf _ l.val
             have hmatchTop : matchesSite v (htTreeLabel l w.tree (htHeight l.val) (w.leaf.val / 2 ^ htHeight l.val)
                 le_rfl (by have := div_pow_lt w.leaf.isLt (le_refl (htHeight l.val)); exact this))
-                (evalWithAnswerFn h (authClimbM l.val w.tree.val 0 w.leaf.val (htAuthOf p l.val) leafAns)) := by
+                (evalWithAnswerFn h (authClimbM l.val w.tree.val 0 w.leaf.val
+                  (htAuthOf (wcOrSig p (acc ||| rest)) l.val) leafAns)) := by
               rw [htopL, heq]
               simp only [matchesSite, ↓reduceIte]
               exact htop
             obtain ⟨hauthT, hchEq, hdisc⟩ := verifyLeafClimb_ht_backward hrun l w.tree w.leaf
               (htLeaf_lt_htN_of_lt_posLimit pos.isLt hpos l) vHt hvValid chains
-              _ (htHeight l.val) le_rfl hchLen hauthLen hmatchTop
-            exact ⟨hauthT, hchEq, hdisc, fun h' => absurd h' (by omega)⟩
-        obtain ⟨hauthEq, hchEq, hdiscAll, hnext⟩ := hlayerCore
+              _ (htHeight l.val) le_rfl hchLen hauthLenR hmatchTop
+            -- the restored `auth[3][8]` is the circuit's: the accumulator holds the true carried bits
+            have hA8 : (wcOrSig p (acc ||| rest)).merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos :=
+              merkle_gc_of_authPath l hl3 hauthT
+            have haccC : (acc ||| rest) &&& ~~~ WotsCarry.CSEL = 0 := by
+              rw [← WotsBits.Flt_four]
+              have : l.val + 1 = 4 := by omega
+              rw [← this]; exact haccNext
+            have hres : acc ||| rest = xT &&& WotsCarry.CSEL :=
+              WotsBits.acc_of_restore hp40 haccC (by rw [← WotsBits.wcOrSig_merkle_gc]; exact hA8)
+            refine ⟨?_, hchEq, hdisc, ?_, fun h' => absurd h' (by omega)⟩
+            · rw [← hres]; exact hauthT
+            · rw [hres, show l.val + 1 = 4 by omega, WotsBits.Flt_four]
+        obtain ⟨hauthEq, hchEq, hdiscAll, haccEq, hnext⟩ := hlayerCore
+        -- split the accumulator: the field read here is the true one
+        obtain ⟨haccTrue, hrestTrue⟩ := WotsBits.acc_split hl4 haccL (by rw [← hrestEq]; exact haccEq)
+        have hdecX : decodeHWotsX w.l.val (wcWordW v w)
+            (h (wireHWots w.l.val w.tree.val w.leaf.val ce cur.1 cur.2)) = some vHt := by
+          unfold decodeHWotsX
+          rw [wcWordW_ofPos]
+          exact WotsCarry.weak_strict hdecW hrestTrue
         have h0Lt : 0 < htL w.l.val := htL_pos w.l.val
         obtain ⟨ctr0, cw0, hsw0, _⟩ := hrun.htDisclosed w ⟨0, h0Lt⟩ _ (Nat.sub_le _ _) (hdiscAll ⟨0, h0Lt⟩)
         have hcwValid : wotsValid l.val cw0 := hrun.signedWotsValid w ctr0 cw0 hsw0
@@ -5173,12 +5316,12 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
             omega
         have hvEq : cw0 = vHt := wots_incomparable l.val hcwValid hvValid hle
         subst hvEq
-        obtain ⟨hctrMod, hcurEq⟩ := hrun.wotsBind w ce cur.1 cur.2 ctr0 cw0 hsw0 hdec
+        obtain ⟨hctrMod, hcurEq⟩ := hrun.wotsBind w ce cur.1 cur.2 ctr0 cw0 hsw0 hdecX
         have hctrEq : p.ctrsHt l = ctr0 % htWireRadix l.val := by
           rw [← hctrMod, Nat.mod_eq_of_lt hceLt, hce_def, Nat.add_mul_mod_self_right,
             Nat.mod_eq_of_lt (hctr l)]
         have hlayerL : layerOK l := ⟨ctr0, cw0, hsw0, hctrEq, hchEq, hauthEq⟩
-        refine ⟨?_, ?_⟩
+        refine ⟨?_, ?_, ?_⟩
         · rw [curPair_succ v pos rem hrem]
           exact (Prod.ext rfl rfl : cur = (cur.1, cur.2)).trans hcurEq
         · intro i
@@ -5193,12 +5336,16 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
               simp only [curPair, hne4, hrem0', ↓reduceIte]
               exact htTreeChildren_congr v pos _ _ (Fin.ext (by dsimp only [l]; unfold D_LAYERS at hrem ⊢; omega))
             rw [hcpNext] at hnextEq
-            have hlayersNext := (ih hrem' _ hnextEq).2
+            have hsuccL : l.val + 1 = D_LAYERS - rem := by dsimp only [l]; unfold D_LAYERS at hrem ⊢; omega
+            have haccNext' : (acc ||| rest) &&& ~~~ WotsBits.Flt (D_LAYERS - rem) = 0 := by
+              rw [← hsuccL]; exact haccNext
+            have hlayersNext := (ih hrem' _ _ haccNext' hnextEq).2.1
             have hle : (⟨D_LAYERS - (rem + 1) + i.val, by unfold D_LAYERS at hrem ⊢; omega⟩ : Fin D_LAYERS) =
                 ⟨D_LAYERS - rem + (i.val - 1), by unfold D_LAYERS at hrem ⊢; omega⟩ :=
               Fin.ext (by dsimp only; omega)
             rw [hle]; exact hlayersNext ⟨i.val - 1, by omega⟩
-  have h4 := hloop D_LAYERS le_rfl children (by
+        · rw [← hl_eq]; exact haccTrue
+  have h4 := hloop D_LAYERS le_rfl children 0 (by simp) (by
     simp only [Nat.sub_self, htBitOffset, pow_zero, Nat.div_one]
     exact hver)
   refine ⟨?_, ?_⟩
@@ -5206,7 +5353,7 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
   · intro l
     have hl0 : (⟨D_LAYERS - D_LAYERS + l.val, by unfold D_LAYERS at *; omega⟩ : Fin D_LAYERS) = l :=
       Fin.ext (by dsimp only; omega)
-    have hl := h4.2 l
+    have hl := h4.2.1 l
     rw [hl0] at hl
     exact hl
 
@@ -5215,12 +5362,6 @@ theorem verifyHtLoop_backward {h : Hash} {v : CircuitVals} {disclosed : Label �
 theorem getD_htOthersOf (p : ParsedSig) {l i : Nat} (hi : i < htL l - 1) (hb : htOthBase l + i < CHAIN_SLOTS) :
     (htOthersOf p l).getD i 0 = p.chains ⟨htOthBase l + i, hb⟩ := by
   unfold htOthersOf
-  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
-    Option.getD_some, dif_pos hb]
-
-theorem getD_htAuthOf (p : ParsedSig) {l i : Nat} (hi : i < htHeight l) (hb : htAuthBase l + i < MERKLE_SLOTS) :
-    (htAuthOf p l).getD i 0 = p.merkle ⟨htAuthBase l + i, hb⟩ := by
-  unfold htAuthOf
   rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hi, Option.map_some,
     Option.getD_some, dif_pos hb]
 
@@ -5495,13 +5636,18 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
       have henc0 := decodeSig_encodable hdec
       set c16 := gateC16 (h (wireHMsg p0.r msg)) with hc16_def
       have hc16lt : c16 < 2 ^ 16 := gateC16_lt _
+      have hc16lt62 : c16 < 2 ^ 62 := lt_of_lt_of_le hc16lt (by decide)
       set p := gcSpliceSig p0 c16 with hp_def
-      have hp0 : p0 = gcStripSig p := (gcStripSig_gcSpliceSig henc0 hc16lt).symm
-      have hpr : p.r = p0.r := rfl
+      have hp0 : p0 = gcStripSig p := (gcStripSig_gcSpliceSig henc0 hc16lt62).symm
+      have hp40 : nodeLo0 (p.merkle ⟨GC_SLOT, by decide⟩) &&& WotsCarry.CSEL = 0 := by
+        have e : p.merkle ⟨GC_SLOT, by decide⟩ = gcSplice (p0.merkle ⟨GC_SLOT, by decide⟩) c16 := by
+          rw [hp_def]; unfold gcSpliceSig; simp
+        rw [e]
+        exact WotsBits.nodeLo0_gcSplice_CSEL (inGC_of_encodable henc0) hc16lt
       rw [evalWithAnswerFn_bind] at hver
       set frRoot := evalWithAnswerFn h (bgsVerifyFtsM gd (bgsNodesOf p)) with hfr_def
       rw [evalWithAnswerFn_bind] at hver
-      cases hht : evalWithAnswerFn h (verifyHtLoop p D_LAYERS gd.pos.toNat frRoot) with
+      cases hht : evalWithAnswerFn h (verifyHtLoop p D_LAYERS gd.pos.toNat frRoot 0) with
       | none => rw [hht] at hver; simp at hver
       | some topRoot =>
         rw [hht] at hver
@@ -5509,23 +5655,28 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
         split_ifs at hver with htop
         · let pos : Fin (2 ^ H_TOTAL) := ⟨gd.pos.toNat, gd.pos.isLt⟩
           have hctr24 : ∀ l : Fin D_LAYERS, p.ctrsHt l < htWireRadix l.val := fun l => henc0.1 l
-          obtain ⟨hfrEq, hhtAll⟩ := verifyHtLoop_backward hrun p hctr24 pos gd.inRange frRoot topRoot hht htop
-          obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward hrun gd (bgsNodesOf p)
-            (by rw [← hfr_def]; exact hfrEq)
+          obtain ⟨hfrEq, hhtAll⟩ :=
+            verifyHtLoop_backward hrun p hctr24 pos gd.inRange hp40 frRoot topRoot hht htop
+          -- the restored view: the verifier's slot `40` with the true carried WOTS bits
+          set acc := nodeLo0 (gcNodeV v pos) &&& WotsCarry.CSEL with hacc_def
+          set pR := wcOrSig p acc with hpR_def
+          have haccC : acc &&& ~~~ WotsCarry.CSEL = 0 := WotsBits.and_CSEL_le _
+          obtain ⟨hcov, hbgsLayers, hbgsAuth⟩ := bgsVerifyFtsM_backward hrun gd (bgsNodesOf pR)
+            (by rw [hpR_def, WotsBits.bgsNodesOf_wcOrSig, ← hfr_def]; exact hfrEq)
           let ctrs : Fin D_LAYERS → Nat := fun l => Classical.choose (hhtAll l)
           let cws : Fin D_LAYERS → WotsDigits := fun l => Classical.choose (Classical.choose_spec (hhtAll l))
           have hlayerSpec : ∀ l : Fin D_LAYERS,
               let w := wotsLeafOfPos l pos
               signedWots w = some (ctrs l, cws l) ∧
-              p.ctrsHt l = ctrs l % htWireRadix l.val ∧
-              reconstructWotsChains l.val (cws l) (htStep1Of p l.val) (htOthersOf p l.val) =
+              pR.ctrsHt l = ctrs l % htWireRadix l.val ∧
+              reconstructWotsChains l.val (cws l) (htStep1Of pR l.val) (htOthersOf pR l.val) =
                 htSavedChains v l w.tree w.leaf (cws l) ∧
-              htAuthOf p l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl :=
+              htAuthOf pR l.val = htAuthPath v l w.tree w.leaf (htHeight l.val) le_rfl :=
             fun l => Classical.choose_spec (Classical.choose_spec (hhtAll l))
           have hpieces : ∀ l : Fin D_LAYERS,
-              [htStep1Of p l.val] = htStep1Piece v pos cws l ∧
-              htOthersOf p l.val = htOthersPiece v pos cws l ∧
-              htAuthOf p l.val = htAuthPiece v pos l := by
+              [htStep1Of pR l.val] = htStep1Piece v pos cws l ∧
+              htOthersOf pR l.val = htOthersPiece v pos cws l ∧
+              htAuthOf pR l.val = htAuthPiece v pos l := by
             intro l
             obtain ⟨_, _, hrec, hauth⟩ := hlayerSpec l
             have hlen : (htSavedChains v l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf (cws l)).length =
@@ -5536,21 +5687,21 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
                 (htSavedChains v l (wotsLeafOfPos l pos).tree (wotsLeafOfPos l pos).leaf (cws l))).length =
                 htL l.val - 1 := by
               rw [length_removeAt (by rw [hlen]; exact step1Idx_lt _ _), hlen]
-            obtain ⟨h1, h2⟩ := reconstructWotsChains_inj (length_htOthersOf p l.val) hlenRm hrec
+            obtain ⟨h1, h2⟩ := reconstructWotsChains_inj (length_htOthersOf pR l.val) hlenRm hrec
             exact ⟨by rw [h1]; rfl, h2, hauth⟩
-          have hbgsAll := bgsSlices_eq_canonical v gd (bgsNodesOf p) hbgsLayers hbgsAuth
-          have hpEq : p = canonicalParsedSig v gd cws p.r ctrs :=
+          have hbgsAll := bgsSlices_eq_canonical v gd (bgsNodesOf pR) hbgsLayers hbgsAuth
+          have hpEq : pR = canonicalParsedSig v gd cws pR.r ctrs :=
             parsedSig_eq_canonical hbgsAll hpieces (fun l => (hlayerSpec l).2.1)
-          -- gate carry: the spliced `auth[3][8]` is the canonical one, so the carried bits are the target
-          have h39 : p.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos := by
-            have hA3 := (hpieces ⟨3, by decide⟩).2.2
-            have := congrArg (fun xs : List Node => xs.getD GC_LEVEL 0) hA3
-            simp only at this
-            rw [getD_htAuthOf p (by decide) (by decide), htAuthPiece_three_gc] at this
-            exact this
+          -- gate carry: the restored `auth[3][8]` is the canonical one, so its low bits are the gate target
+          have h39 : pR.merkle ⟨GC_SLOT, by decide⟩ = gcNodeV v pos :=
+            merkle_gc_of_authPath (q := pR) ⟨3, by decide⟩ rfl (hlayerSpec ⟨3, by decide⟩).2.2.2
           have hcT : c16 = gateTgtV v pos := by
-            have := gcTargetOf_gcSpliceSig henc0 hc16lt
-            rw [← this]; unfold gcTargetOf gateTgtV; rw [← hp_def, h39]
+            have h1 := gcTargetOf_gcSpliceSig henc0 hc16lt62
+            rw [Nat.mod_eq_of_lt hc16lt, ← hp_def] at h1
+            have h2 : gcTargetOf pR = gcTargetOf p := by
+              unfold gcTargetOf
+              rw [hpR_def, WotsBits.wcOrSig_merkle_gc, WotsBits.gcLow_wcOr haccC]
+            rw [← h1, ← h2]; unfold gcTargetOf gateTgtV; rw [h39]
           have hposAns : (⟨(extractPos (h (wireHMsg p0.r msg))).toNat, (extractPos (h (wireHMsg p0.r msg))).isLt⟩ :
               Fin (2 ^ H_TOTAL)) = pos := by
             apply Fin.ext
@@ -5559,9 +5710,13 @@ theorem localize_forgery {h : Hash} {v : CircuitVals} {disclosed : Label → Pro
             rw [decodeHMsg_pos hmsg, extractPos_gateXor]
           have hV : decodeHMsgV v (h (wireHMsg p0.r msg)) = some gd := by
             unfold decodeHMsgV; rw [hposAns, ← hcT]; exact hmsg
-          refine ⟨p0, gd, ctrs, cws, rfl, hV, hcov, fun l => (hlayerSpec l).1, ?_, ?_⟩
-          · rw [hp0]; exact congrArg gcStripSig hpEq
-          · rw [← encodeSig_of_decodeSig hdec, hp0]; exact congrArg (fun q => encodeSig (gcStripSig q)) hpEq
+          have hp0R : p0 = gcStripSig pR := by
+            rw [hp0, hpR_def, WotsBits.gcStripSig_wcOrSig p haccC]
+          have hfin : p0 = gcStripSig (canonicalParsedSig v gd cws p0.r ctrs) :=
+            hp0R.trans (congrArg gcStripSig hpEq)
+          refine ⟨p0, gd, ctrs, cws, rfl, hV, hcov, fun l => (hlayerSpec l).1, hfin, ?_⟩
+          rw [← encodeSig_of_decodeSig hdec]
+          exact congrArg encodeSig hfin
         · simp at hver
 
 /-- **Strong-unforgeability localization**: an accepting signature whose 97-bit `r` is the honest signer's

@@ -406,10 +406,11 @@ def wotsValidX (l : Nat) (v : WotsDigits) : Prop := wotsValid l v ∧ wotsStep1C
 instance (l : Nat) : DecidablePred (wotsValidX l) := fun v => by
   unfold wotsValidX; infer_instance
 
-/-- Digit `i` of the Wave C-PCW two-word unranker applied to `(x0, x1)`. -/
+/-- Digit `i` (`i < htL l - 1`) of the two-word unranker applied to `(x0, x1)`; `0` from `htL l - 1` on (the
+    last digit is derived from the digit sum, `unrankWots`). -/
 def wotsDigitOf (l x0 x1 i : Nat) : Nat :=
   if i < htL0 l then (x0 / htW l ^ i) % htW l
-  else if i < htL l then (x1 / htW l ^ (i - htL0 l)) % htW l
+  else if i + 1 < htL l then (x1 / htW l ^ (i - htL0 l)) % htW l
   else 0
 
 theorem wotsDigitOf_lt (l x0 x1 i : Nat) : wotsDigitOf l x0 x1 i < htW l := by
@@ -419,19 +420,32 @@ theorem wotsDigitOf_lt (l x0 x1 i : Nat) : wotsDigitOf l x0 x1 i < htW l := by
   · exact Nat.mod_lt _ (htW_pos l)
   · exact htW_pos l
 
-/-- The exact Wave C-PCW WOTS unranker on `(x0, x1)`. -/
+/-- Sum of the read digits `i < htL l - 1`. -/
+def wotsPrefSum (l x0 x1 : Nat) : Nat := ∑ i ∈ Finset.range (htL l - 1), wotsDigitOf l x0 x1 i
+
+/-- The derived last digit: `htV l` minus the read digits (truncated). -/
+def wotsLast (l x0 x1 : Nat) : Nat := htV l - wotsPrefSum l x0 x1
+
+/-- The WOTS unranker on `(x0, x1)`: digits `0 .. htL l - 2` are read, digit `htL l - 1` is the derived last
+    digit when it is below `htW l` (else `0`, and the digit sum is then not `htV l`). -/
 def unrankWots (l x0 x1 : Nat) : WotsDigits := fun i =>
-  ⟨wotsDigitOf l x0 x1 i.val, lt_of_lt_of_le (wotsDigitOf_lt l x0 x1 i.val) (htW_le_80 l)⟩
+  if i.val + 1 = htL l then
+    (if h : wotsLast l x0 x1 < htW l then ⟨wotsLast l x0 x1, lt_of_lt_of_le h (htW_le_80 l)⟩
+     else ⟨0, by decide⟩)
+  else ⟨wotsDigitOf l x0 x1 i.val, lt_of_lt_of_le (wotsDigitOf_lt l x0 x1 i.val) (htW_le_80 l)⟩
 
 def wotsEnc0 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL0 l) (wotsNat v)
-def wotsEnc1 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL1 l) (fun i => wotsNat v (htL0 l + i))
+/-- Encoding of the read digits `htL0 l .. htL l - 2` (the last digit is not encoded). -/
+def wotsEnc1 (l : Nat) (v : WotsDigits) : Nat := wordNat (htW l) (htL1 l - 1) (fun i => wotsNat v (htL0 l + i))
 
 /-- First `H_wots` word `w0 = ans[0..63]`. -/
 def hWotsW0 (ans : BitVec 256) : BitVec 64 := ans.extractLsb' 0 64
 /-- Second `H_wots` word `w1' = ans[64..135]` (`72` bits = `word1` + low 8 bits of `word2`). -/
 def hWotsW1 (ans : BitVec 256) : BitVec 72 := ans.extractLsb' 64 72
 
-/-- Wave D `H_wots` decoder (hit multiplicity `27 / 2^132`, step-1 rule). -/
+/-- `H_wots` decoder (hit multiplicity `474 / 2^136`, step-1 rule): `w0` holds digits `0 .. L0 - 1`, `w1' mod W1`
+    digits `L0 .. L - 2` (`W1 = w^(L1 - 1)`), the last digit is derived from the digit sum; accept iff the derived
+    digit is a digit (the sum check) and at most one digit is `w - 2`. -/
 def decodeHWots (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
   match HitMult.decodeWotsHit (e := 8) WOTS_HIT_K (htW0 l) (htW1 l) (hWotsW0 ans) (hWotsW1 ans) with
   | none => none
@@ -445,34 +459,57 @@ private theorem l0_lt_24 (l : Nat) {i : Nat} (hi : i < htL0 l) : i < 24 := by
 private theorem l0l1_lt_24 (l : Nat) {i : Nat} (hi : i < htL1 l) : htL0 l + i < 24 := by
   have h := htL_le_24 l; rw [htL_eq_l0_add_l1] at h; omega
 
+theorem htL_ge_20 (l : Nat) : 20 ≤ htL l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htL]
+
+theorem htL1_pos (l : Nat) : 1 ≤ htL1 l := by
+  have := htL_ge_20 l; unfold htL1; omega
+
+theorem htL0_lt_htL (l : Nat) : htL0 l + 1 < htL l := by
+  have := htL_ge_20 l; have := htL_eq_l0_add_l1 l; unfold htL1 at this; unfold htL0; omega
+
 theorem unrankWots_digits (l x0 x1 : Nat) :
     (∀ i : Fin 24, (unrankWots l x0 x1 i).val < htW l) ∧
       (∀ i : Fin 24, htL l ≤ i.val → (unrankWots l x0 x1 i).val = 0) := by
-  refine ⟨fun i => wotsDigitOf_lt l x0 x1 i.val, fun i hi => ?_⟩
-  have hL := htL_eq_l0_add_l1 l
-  show wotsDigitOf l x0 x1 i.val = 0
-  unfold wotsDigitOf
-  rw [if_neg (by omega), if_neg (by omega)]
+  refine ⟨fun i => ?_, fun i hi => ?_⟩
+  · unfold unrankWots
+    split_ifs with h1 h2
+    · exact h2
+    · exact htW_pos l
+    · exact wotsDigitOf_lt l x0 x1 i.val
+  · unfold unrankWots
+    rw [if_neg (by omega)]
+    show wotsDigitOf l x0 x1 i.val = 0
+    have hL := htL_eq_l0_add_l1 l
+    unfold wotsDigitOf
+    rw [if_neg (by omega), if_neg (by omega)]
 
 theorem wotsEnc_unrank (l x0 x1 : Nat) (h0 : x0 < htW0 l) (h1 : x1 < htW1 l) :
     wotsEnc0 l (unrankWots l x0 x1) = x0 ∧ wotsEnc1 l (unrankWots l x0 x1) = x1 := by
   have hb := htW_pos l
   have hL := htL_eq_l0_add_l1 l
+  have hL1 := htL1_pos l
   constructor
   · unfold wotsEnc0
     conv_rhs => rw [← wordNat_reconstruct (htW l) (htL0 l) x0 hb h0]
     unfold wordNat
     apply Finset.sum_congr rfl; intro i hi
     have hi' : i < htL0 l := Finset.mem_range.mp hi
-    simp [wotsNat, l0_lt_24 l hi', unrankWots, wotsDigitOf, hi']
+    have hne : ¬ (i + 1 = htL l) := by omega
+    simp [wotsNat, l0_lt_24 l hi', unrankWots, hne, wotsDigitOf, hi']
   · unfold wotsEnc1
-    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL1 l) x1 hb h1]
+    have h1' : x1 < htW l ^ (htL1 l - 1) := h1
+    conv_rhs => rw [← wordNat_reconstruct (htW l) (htL1 l - 1) x1 hb h1']
     unfold wordNat
     apply Finset.sum_congr rfl; intro i hi
-    have hi' : i < htL1 l := Finset.mem_range.mp hi
+    have hi' : i < htL1 l - 1 := Finset.mem_range.mp hi
     have hge : ¬ (htL0 l + i < htL0 l) := by omega
-    have hlt : htL0 l + i < htL l := by omega
-    simp [wotsNat, l0l1_lt_24 l hi', unrankWots, wotsDigitOf, hge, hlt]
+    have hlt : htL0 l + i + 1 < htL l := by omega
+    have hne : ¬ (htL0 l + i + 1 = htL l) := by omega
+    have h24 : htL0 l + i < 24 := l0l1_lt_24 l (by omega : i < htL1 l)
+    simp [wotsNat, h24, unrankWots, wotsDigitOf, hge, hlt, hne]
 
 private theorem wotsNat_lt_of_valid {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (i : Nat) :
     wotsNat v i < htW l := by
@@ -486,22 +523,72 @@ theorem wotsEnc0_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc0 l
 theorem wotsEnc1_lt {l : Nat} {v : WotsDigits} (hv : wotsValid l v) : wotsEnc1 l v < htW1 l :=
   wordNat_lt _ _ _ (fun i _ => wotsNat_lt_of_valid hv _)
 
+/-- The digit sum over the first `L` positions when the digits vanish from `L` on. -/
+private theorem wotsSum_eq_range (L : Nat) (hL : L ≤ 24) (v : WotsDigits)
+    (hzero : ∀ i : Fin 24, L ≤ i.val → (v i).val = 0) :
+    wotsSum v = ∑ i ∈ Finset.range L, wotsNat v i := by
+  unfold wotsSum
+  have h1 : (∑ i : Fin 24, (v i).val) = ∑ i ∈ Finset.range 24, wotsNat v i := by
+    rw [← Fin.sum_univ_eq_sum_range (wotsNat v) 24]
+    apply Finset.sum_congr rfl; intro i _; simp [wotsNat, i.isLt]
+  rw [h1]
+  have h24 : 24 = L + (24 - L) := by omega
+  conv_lhs => rw [h24, Finset.sum_range_add]
+  have htail : (∑ x ∈ Finset.range (24 - L), wotsNat v (L + x)) = 0 := by
+    apply Finset.sum_eq_zero; intro x hx
+    have hx' : L + x < 24 := by have := Finset.mem_range.mp hx; omega
+    simp only [wotsNat, hx', ↓reduceDIte]
+    exact hzero ⟨L + x, hx'⟩ (Nat.le_add_right L x)
+  omega
+
 theorem unrank_wotsEnc (l : Nat) {v : WotsDigits} (hv : wotsValid l v) :
     unrankWots l (wotsEnc0 l v) (wotsEnc1 l v) = v := by
   have hb := htW_pos l
   have hL := htL_eq_l0_add_l1 l
+  have hL1 := htL1_pos l
+  have hL24 := htL_le_24 l
   have hf0 : ∀ i < htL0 l, wotsNat v i < htW l := fun i _ => wotsNat_lt_of_valid hv i
-  have hf1 : ∀ i < htL1 l, wotsNat v (htL0 l + i) < htW l := fun i _ => wotsNat_lt_of_valid hv _
+  have hf1 : ∀ i < htL1 l - 1, wotsNat v (htL0 l + i) < htW l := fun i _ => wotsNat_lt_of_valid hv _
+  have hdig : ∀ i, i + 1 < htL l → wotsDigitOf l (wotsEnc0 l v) (wotsEnc1 l v) i = wotsNat v i := by
+    intro i hi
+    unfold wotsDigitOf
+    by_cases h0 : i < htL0 l
+    · rw [if_pos h0]; unfold wotsEnc0; rw [wordNat_digit _ _ hb _ hf0 h0]
+    · rw [if_neg h0, if_pos hi]; unfold wotsEnc1
+      rw [wordNat_digit _ _ hb _ hf1 (by omega : i - htL0 l < htL1 l - 1)]
+      rw [show htL0 l + (i - htL0 l) = i by omega]
+  have hpref : wotsPrefSum l (wotsEnc0 l v) (wotsEnc1 l v) = ∑ i ∈ Finset.range (htL l - 1), wotsNat v i := by
+    unfold wotsPrefSum
+    apply Finset.sum_congr rfl; intro i hi
+    exact hdig i (by have := Finset.mem_range.mp hi; omega)
+  have hsum : wotsSum v = ∑ i ∈ Finset.range (htL l - 1), wotsNat v i + wotsNat v (htL l - 1) := by
+    rw [wotsSum_eq_range (htL l) hL24 v hv.2.1]
+    have e : htL l = htL l - 1 + 1 := by omega
+    conv_lhs => rw [e]
+    rw [Finset.sum_range_succ]
+  have hlast : wotsLast l (wotsEnc0 l v) (wotsEnc1 l v) = wotsNat v (htL l - 1) := by
+    unfold wotsLast; rw [hpref]; have := hv.2.2; omega
   funext i
   apply Fin.ext
-  show wotsDigitOf l _ _ i.val = (v i).val
-  unfold wotsDigitOf
-  split_ifs with h0 h1
-  · unfold wotsEnc0; rw [wordNat_digit _ _ hb _ hf0 h0]
-    simp [wotsNat, i.isLt]
-  · unfold wotsEnc1; rw [wordNat_digit _ _ hb _ hf1 (by omega : i.val - htL0 l < htL1 l)]
-    simp [wotsNat, show htL0 l + (i.val - htL0 l) = i.val by omega, i.isLt]
-  · exact (hv.2.1 i (by omega)).symm
+  unfold unrankWots
+  by_cases hi : i.val + 1 = htL l
+  · rw [if_pos hi]
+    have hlt : wotsLast l (wotsEnc0 l v) (wotsEnc1 l v) < htW l := by
+      rw [hlast]; exact wotsNat_lt_of_valid hv _
+    rw [dif_pos hlt]
+    show wotsLast l _ _ = (v i).val
+    rw [hlast]
+    unfold wotsNat
+    rw [dif_pos (by omega)]
+    have hidx : (⟨htL l - 1, by omega⟩ : Fin 24) = i := Fin.ext (by show htL l - 1 = i.val; omega)
+    exact congrArg (fun j => (v j).val) hidx
+  · rw [if_neg hi]
+    show wotsDigitOf l _ _ i.val = (v i).val
+    by_cases hlt : i.val + 1 < htL l
+    · rw [hdig i.val hlt]; unfold wotsNat; rw [dif_pos i.isLt]
+    · unfold wotsDigitOf
+      rw [if_neg (by omega), if_neg hlt]
+      exact (hv.2.1 i (by omega)).symm
 
 theorem decodeHWots_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
     decodeHWots l ans = some v ↔

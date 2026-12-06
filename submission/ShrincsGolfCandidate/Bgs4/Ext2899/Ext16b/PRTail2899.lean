@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.PRScheme2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext16b.PRLayerBound2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.Ext12.MaxForm2899Closure
 import ShrincsGolfCandidate.Bgs4.Security.FiniteTable
+import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899.Frame
 
 /-!
 # EXT-16B · `PRTail2899`: the scheme-side hypotheses of EXT-12's `ideal_secure_2899_keyavg`
@@ -187,6 +188,19 @@ theorem FX_eq_false (h : Hash) (skSeed : BitVec 128) (l : Fin 4) (x : ℕ) :
     FX h skSeed l x = false ↔ ¬ leafFail h skSeed l.val x := by
   unfold FX; simp only [decide_eq_false_iff_not]
 
+/-- Plain-decoder leaf failure: every counter of leaf `x` is rejected by `decodeHWots l` itself. Under the WOTS-carry
+    relabelling of the table (`wotsRelabel`) it is exactly `leafFail` (`FX_eq_FX0_wotsRelabel`). -/
+def leafFail0 (h : Hash) (skSeed : BitVec 128) (l x : Nat) : Prop :=
+  ∀ c < htRadix l, decodeHWots l (h (wQ h skSeed l x c)) = none
+
+/-- The plain-decoder failure indicators. -/
+noncomputable def FX0 (h : Hash) (skSeed : BitVec 128) : Fin 4 → ℕ → Bool := fun l x => by
+  classical exact decide (leafFail0 h skSeed l.val x)
+
+theorem FX0_eq_true (h : Hash) (skSeed : BitVec 128) (l : Fin 4) (x : ℕ) :
+    FX0 h skSeed l x = true ↔ leafFail0 h skSeed l.val x := by
+  unfold FX0; simp only [decide_eq_true_eq]
+
 /-- `F ω` for `ω = (sk, g)`: the oracle is the eager table `extend D ∅ g`. -/
 noncomputable def Fω (D : Finset Query) (ω : SecretKey × (D → BitVec 256)) : Fin 4 → ℕ → Bool :=
   FX (extend D ∅ ω.2) (skSeedOf ω.1)
@@ -279,23 +293,23 @@ theorem searchSet_congr (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) 
 /-- The rejected `H_wots` answers of layer `l`. -/
 def rejSet (l : ℕ) : Finset (BitVec 256) := Finset.univ.filter fun a => decodeHWots l a = none
 
-/-- All leaves of `S` fail ⟺ every read coordinate holds a rejected answer. -/
-theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+/-- All leaves of `S` fail the plain decoder ⟺ every read coordinate holds a rejected answer. -/
+theorem allFail_iff0 (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l)) (g : D → BitVec 256) :
-    (∀ x ∈ S, FX (extend D ∅ g) s l x = true) ↔ ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSet l.val := by
+    (∀ x ∈ S, FX0 (extend D ∅ g) s l x = true) ↔ ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSet l.val := by
   constructor
   · intro H a ha
     unfold searchSet at ha
     obtain ⟨xc, _, rfl⟩ := Finset.mem_image.mp ha
     have hm := Finset.mem_product.mp xc.2
-    have hfail := (FX_eq_true _ _ _ _).mp (H _ hm.1) xc.1.2 (Finset.mem_range.mp hm.2)
+    have hfail := (FX0_eq_true _ _ _ _).mp (H _ hm.1) xc.1.2 (Finset.mem_range.mp hm.2)
     have hq : wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2 ∈ D :=
       wQ_mem hD _ s l (Finset.mem_range.mp (hS hm.1)) (Finset.mem_range.mp hm.2)
     rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val xc.1.1 xc.1.2), dif_pos hq] at hfail
     simp only [rejSet, Finset.mem_filter, Finset.mem_univ, true_and]
     exact hfail
   · intro H x hx
-    rw [FX_eq_true]
+    rw [FX0_eq_true]
     intro c hc
     have hmem : ((x, c) : ℕ × ℕ) ∈ S ×ˢ Finset.range (htRadix l.val) :=
       Finset.mem_product.mpr ⟨hx, Finset.mem_range.mpr hc⟩
@@ -305,16 +319,16 @@ theorem allFail_iff (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l :
     rw [extend_empty_apply D g (wQ (extend D ∅ g) s l.val x c), dif_pos hq]
     exact ha
 
-/-- **Exact all-fail count** (conditional on the non-`H_wots` answers, then summed over them):
+/-- **Exact all-fail count, plain decoder** (conditional on the non-`H_wots` answers, then summed over them):
 `#{g | all leaves of S fail} · 2^{256·|S|·R_l} = |D → V| · rej_l^{|S|·R_l}`. -/
-theorem card_allFail (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+theorem card_allFail0 (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l)) :
-    (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card *
+    (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX0 (extend D ∅ g) s l x = true).card *
         (2 ^ 256) ^ (S.card * htRadix l.val) =
       Fintype.card (D → BitVec 256) * rejCount l.val ^ (S.card * htRadix l.val) := by
-  have hf : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true) =
+  have hf : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX0 (extend D ∅ g) s l x = true) =
       Finset.univ.filter fun g : D → BitVec 256 => ∀ a ∈ searchSet D hD s l S hS g, g a.1 ∈ rejSet l.val :=
-    Finset.filter_congr fun g _ => allFail_iff D hD s l S hS g
+    Finset.filter_congr fun g _ => allFail_iff0 D hD s l S hS g
   have hrej : (rejSet l.val).card = rejCount l.val := card_decodeHWots_none l.val
   have hV : Fintype.card (BitVec 256) = 2 ^ 256 := card_bitVec_any 256
   rw [hf, ← hrej, ← hV]
@@ -325,12 +339,13 @@ theorem card_allFail (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l 
 /-- **Independence conditional on all non-`H_wots` answers.**  Fix every non-`H_wots` table entry `gN` (circuit, PRF,
 `PRF_msg`, `H_msg` answers).  Then the merged inputs are fixed, and over the uniform `H_wots` entries `gW` the leaves of
 `S` all fail on exactly a `(rej_l / 2^256)^{|S|·R_l}` fraction:
-`#{gW | all fail} · 2^{256·|S|·R_l} = rej_l^{|S|·R_l} · 2^{256·|W|}`.  (`card_allFail` is this, summed over `gN`.) -/
-theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+`#{gW | all fail} · 2^{256·|S|·R_l} = rej_l^{|S|·R_l} · 2^{256·|W|}`.  (`card_allFail0` is this, summed over `gN`;
+the plain-decoder event, which the WOTS-carry relabelling `wotsRelabel` turns into `leafFail`.) -/
+theorem card_allFail0_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
     (hS : S ⊆ Finset.range (Ext12.prLeaves l))
     (gN : {a : D // ¬ queryTag a.1 = TAG_H_WOTS} → BitVec 256) :
     (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
-        ∀ x ∈ S, FX (extend D ∅ ((splitFn (fun a : D => queryTag a.1 = TAG_H_WOTS)).symm (gW, gN))) s l x = true).card *
+        ∀ x ∈ S, FX0 (extend D ∅ ((splitFn (fun a : D => queryTag a.1 = TAG_H_WOTS)).symm (gW, gN))) s l x = true).card *
         (2 ^ 256) ^ (S.card * htRadix l.val) =
       rejCount l.val ^ (S.card * htRadix l.val) * (2 ^ 256) ^ Fintype.card (WotsCoord D) := by
   set e := splitFn (V := BitVec 256) (fun a : D => queryTag a.1 = TAG_H_WOTS) with he
@@ -346,13 +361,13 @@ theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 12
       (if h : queryTag a.1 = TAG_H_WOTS then (default : WotsCoord D → BitVec 256) ⟨a, h⟩ else gN ⟨a, h⟩)
     rw [dif_neg ha, dif_neg ha]
   have key : ∀ gW : WotsCoord D → BitVec 256,
-      (∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔ ∀ a ∈ A0, gW a ∈ rejSet l.val := by
+      (∀ x ∈ S, FX0 (extend D ∅ (e.symm (gW, gN))) s l x = true) ↔ ∀ a ∈ A0, gW a ∈ rejSet l.val := by
     intro gW
-    refine (allFail_iff D hD s l S hS _).trans ?_
+    refine (allFail_iff0 D hD s l S hS _).trans ?_
     rw [hA gW]
     exact forall₂_congr fun a _ => by rw [hsym gW a]
   have hf : (Finset.univ.filter fun gW : WotsCoord D → BitVec 256 =>
-        ∀ x ∈ S, FX (extend D ∅ (e.symm (gW, gN))) s l x = true) =
+        ∀ x ∈ S, FX0 (extend D ∅ (e.symm (gW, gN))) s l x = true) =
       Finset.univ.filter fun gW : WotsCoord D → BitVec 256 => ∀ a ∈ A0, gW a ∈ rejSet l.val :=
     Finset.filter_congr fun gW _ => key gW
   have hcard : A0.card = S.card * htRadix l.val := card_searchSet D hD s l S hS _
@@ -360,6 +375,120 @@ theorem card_allFail_fiber (D : Finset Query) (hD : CoversWots D) (s : BitVec 12
   rw [hcard, card_bitVec_any, show (rejSet l.val).card = rejCount l.val from card_decodeHWots_none l.val] at h
   rw [hf]
   exact h
+
+/-! ### 2b. WOTS carry: the relabelling of the `H_wots` table by the carry patterns
+
+The signer's decode of leaf `x` reads `decodeHWots (a ^^^ wotsPat l (wcX h s l x))`, and the pattern reads only tag-0/1
+answers (`wcX_congr`). Xoring every `H_wots` table entry by its query's pattern (`wotsRelabel`, an involution that
+keeps the tag-0/1 entries) turns `leafFail` into the plain-decoder `leafFail0`, so the plain count transfers. -/
+
+/-- The WOTS-carry pattern of an `H_wots` query under oracle `h` (`0` off the `H_wots` frame). -/
+noncomputable def patQ (h : Hash) (s : BitVec 128) (q : Query) : BitVec 256 :=
+  match BlindGame2899.wotsFrame q with
+  | some (w, _, _, _) =>
+      WotsCarry.wotsPat w.l.val (wcX h s w.l.val (w.tree.val * 2 ^ htHeight w.l.val + w.leaf.val))
+  | none => 0
+
+theorem patQ_congr {h h' : Hash} (hh : ∀ q, T01 q → h q = h' q) (s : BitVec 128) (q : Query) :
+    patQ h s q = patQ h' s q := by
+  unfold patQ
+  cases BlindGame2899.wotsFrame q with
+  | none => rfl
+  | some p => rcases p with ⟨w, c, lt, rt⟩; dsimp only; rw [wcX_congr hh]
+
+/-- Xor every `H_wots` entry of the table by its query's carry pattern. -/
+noncomputable def wotsRelabel (D : Finset Query) (s : BitVec 128) (g : D → BitVec 256) : D → BitVec 256 :=
+  fun a => if queryTag a.1 = TAG_H_WOTS then g a ^^^ patQ (extend D ∅ g) s a.1 else g a
+
+theorem wotsRelabel_t01 (D : Finset Query) (s : BitVec 128) (g : D → BitVec 256) :
+    ∀ q, T01 q → extend D ∅ (wotsRelabel D s g) q = extend D ∅ g q :=
+  extend_agree_t01 D fun a ha => by unfold wotsRelabel; rw [if_neg ha]
+
+theorem wotsRelabel_apply (D : Finset Query) (s : BitVec 128) (g : D → BitVec 256) (a : D) :
+    wotsRelabel D s g a = if queryTag a.1 = TAG_H_WOTS then g a ^^^ patQ (extend D ∅ g) s a.1 else g a := rfl
+
+theorem wotsRelabel_invol (D : Finset Query) (s : BitVec 128) : Function.Involutive (wotsRelabel D s) := by
+  intro g; funext a
+  have hp : patQ (extend D ∅ (wotsRelabel D s g)) s a.1 = patQ (extend D ∅ g) s a.1 :=
+    patQ_congr (wotsRelabel_t01 D s g) s a.1
+  rw [wotsRelabel_apply D s (wotsRelabel D s g) a, hp, wotsRelabel_apply D s g a]
+  by_cases ha : queryTag a.1 = TAG_H_WOTS
+  · rw [if_pos ha, if_pos ha, BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+  · rw [if_neg ha, if_neg ha]
+
+theorem prLeaves_div_lt' (l : Fin 4) {x : ℕ} (hx : x < Ext12.prLeaves l) :
+    x / 2 ^ htHeight l.val < 2 ^ htTreeBits l.val := by
+  fin_cases l <;> (simp only [Ext12.prLeaves, htHeight, htTreeBits] at hx ⊢; omega)
+
+theorem patQ_of_wotsFrame (h : Hash) (s : BitVec 128) {q : Query} {w : Security.Circuit.WotsLeaf} {c : ℕ}
+    {lt rt : Node} (hwf : BlindGame2899.wotsFrame q = some (w, c, lt, rt)) :
+    patQ h s q =
+      WotsCarry.wotsPat w.l.val (wcX h s w.l.val (w.tree.val * 2 ^ htHeight w.l.val + w.leaf.val)) := by
+  unfold patQ; rw [hwf]
+
+/-- The `WotsLeaf` of the layer-`l` prefix `x`. -/
+def leafOfPrefix (l : Fin 4) {x : ℕ} (hx : x < Ext12.prLeaves l) : Security.Circuit.WotsLeaf :=
+  ⟨⟨l.val, l.isLt⟩, ⟨x / 2 ^ htHeight l.val, prLeaves_div_lt' l hx⟩,
+    ⟨x % 2 ^ htHeight l.val, Nat.mod_lt _ (by positivity)⟩⟩
+
+theorem wQ_eq_leafOfPrefix (h : Hash) (s : BitVec 128) (l : Fin 4) {x : ℕ} (hx : x < Ext12.prLeaves l) (c : ℕ) :
+    wQ h s l.val x c = wireHWots (leafOfPrefix l hx).l.val (leafOfPrefix l hx).tree.val (leafOfPrefix l hx).leaf.val
+      c (curX h s l.val x).1 (curX h s l.val x).2 := rfl
+
+theorem leafOfPrefix_index (l : Fin 4) {x : ℕ} (hx : x < Ext12.prLeaves l) :
+    (leafOfPrefix l hx).tree.val * 2 ^ htHeight (leafOfPrefix l hx).l.val + (leafOfPrefix l hx).leaf.val = x := by
+  show x / 2 ^ htHeight l.val * 2 ^ htHeight l.val + x % 2 ^ htHeight l.val = x
+  rw [Nat.mul_comm]; exact Nat.div_add_mod x _
+
+/-- The pattern of the `c`-th search query of leaf `x` is the leaf's carry pattern. -/
+theorem patQ_wQ (h : Hash) (s : BitVec 128) (l : Fin 4) {x c : ℕ} (hx : x < Ext12.prLeaves l) :
+    patQ h s (wQ h s l.val x c) = WotsCarry.wotsPat l.val (wcX h s l.val x) := by
+  rw [wQ_eq_leafOfPrefix h s l hx c,
+    patQ_of_wotsFrame h s (BlindGame2899.wotsFrame_wireHWots (leafOfPrefix l hx) c _ _), leafOfPrefix_index l hx]
+  rfl
+
+/-- **The relabelled table fails the plain decoder exactly where the table fails the signer's decode.** -/
+theorem FX_eq_FX0_wotsRelabel (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) {x : ℕ}
+    (hx : x < Ext12.prLeaves l) (g : D → BitVec 256) :
+    FX (extend D ∅ g) s l x = FX0 (extend D ∅ (wotsRelabel D s g)) s l x := by
+  have ht := wotsRelabel_t01 D s g
+  refine Bool.eq_iff_iff.mpr ((FX_eq_true _ _ _ _).trans (Iff.trans ?_ (FX0_eq_true _ _ _ _).symm))
+  unfold leafFail leafFail0
+  refine forall₂_congr fun c hc => ?_
+  have hq : wQ (extend D ∅ (wotsRelabel D s g)) s l.val x c = wQ (extend D ∅ g) s l.val x c :=
+    wQ_congr ht s l.val x c
+  have hmem : wQ (extend D ∅ g) s l.val x c ∈ D := wQ_mem hD _ s l hx hc
+  rw [hq, extend_empty_apply D (wotsRelabel D s g), dif_pos hmem, extend_empty_apply D g, dif_pos hmem]
+  unfold wotsRelabel
+  rw [if_pos (queryTag_wQ _ s l.val x c), patQ_wQ _ s l hx]
+  rfl
+
+/-- **Exact all-fail count** for the signer's (WOTS-carry) leaf failure: the plain count, transported by the
+    relabelling involution `wotsRelabel`. -/
+theorem card_allFail (D : Finset Query) (hD : CoversWots D) (s : BitVec 128) (l : Fin 4) (S : Finset ℕ)
+    (hS : S ⊆ Finset.range (Ext12.prLeaves l)) :
+    (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card *
+        (2 ^ 256) ^ (S.card * htRadix l.val) =
+      Fintype.card (D → BitVec 256) * rejCount l.val ^ (S.card * htRadix l.val) := by
+  have hinv := wotsRelabel_invol D s
+  have hiff : ∀ g : D → BitVec 256, (∀ x ∈ S, FX (extend D ∅ g) s l x = true) ↔
+      ∀ x ∈ S, FX0 (extend D ∅ (wotsRelabel D s g)) s l x = true := fun g =>
+    forall₂_congr fun x hx => by
+      rw [FX_eq_FX0_wotsRelabel D hD s l (Finset.mem_range.mp (hS hx)) g]
+  have hcard : (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX (extend D ∅ g) s l x = true).card =
+      (Finset.univ.filter fun g : D → BitVec 256 => ∀ x ∈ S, FX0 (extend D ∅ g) s l x = true).card := by
+    refine Finset.card_bij' (fun g _ => wotsRelabel D s g) (fun g _ => wotsRelabel D s g) ?_ ?_ ?_ ?_
+    · intro g hg
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+      exact (hiff g).mp hg
+    · intro g hg
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+      refine (hiff _).mpr ?_
+      rw [hinv g]; exact hg
+    · intro g _; exact hinv g
+    · intro g _; exact hinv g
+  rw [hcard]
+  exact card_allFail0 D hD s l S hS
 
 /-- Union bound over `k`-sets of leaves. -/
 theorem card_failCount_le (D : Finset Query) (s : BitVec 128) (l : Fin 4) (k : ℕ) :
@@ -871,7 +1000,9 @@ theorem leafFail_congr_notHMsg {h h' : Hash} (hh : ∀ q, queryTag q ≠ TAG_H_M
     have e2 : ans h' (wQ h skSeed l x c) = ans h' (wQ h' skSeed l x c) := congrArg (ans h') hq
     exact e1.trans e2
   unfold leafFail
-  exact forall₂_congr fun c _ => Iff.of_eq (congrArg (fun a : BitVec 256 => decodeHWots l a = none) (hw c))
+  rw [wcX_congr h01 skSeed l x]
+  exact forall₂_congr fun c _ =>
+    Iff.of_eq (congrArg (fun a : BitVec 256 => decodeHWotsX l (wcX h' skSeed l x) a = none) (hw c))
 
 /-- **Independence of the trials from the path verdict.**  `pathOK` reads no `H_msg` answer: two oracles that agree
 on every non-`H_msg` query give the same verdict (so the `H_msg` trial answers, at distinct inputs, are independent of

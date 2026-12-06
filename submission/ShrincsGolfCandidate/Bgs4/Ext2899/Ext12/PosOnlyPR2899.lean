@@ -216,10 +216,11 @@ theorem ftsChildren_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : 
   rw [layers_fst h skSeed gd1 gd2 hp BGS_R none [] [], hp,
     merkle_fst h gd2.pos.toNat (BGS_U - 1) 0 gd1.uIdx.val gd2.uIdx.val _ [] []]
 
-/-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes). -/
+/-- The signer's path-rejection verdict for a decoded digest (`true` = the hypertree path passes); the WOTS carry
+    target is the canonical `auth[3][8]` word of the position. -/
 def pathOK (skSeed : BitVec 128) (gd : GoodDigest) : Bool :=
-  (evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1
-    [] [] [] [])).isSome
+  (evalWithAnswerFn h (signHtLoop skSeed (canonWcTgt h skSeed gd.pos.toNat) D_LAYERS gd.pos.toNat
+    (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] [])).isSome
 
 /-- **Correction 4.**  Path rejection depends on the digest only through its position. -/
 theorem pathOK_pos_only (skSeed : BitVec 128) (gd1 gd2 : GoodDigest) (hp : gd1.pos = gd2.pos) :
@@ -234,7 +235,7 @@ theorem signTryLoop_reject (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 2
     evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i) =
       evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel (i + 1)) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed _ tbl htbl gd, wcTgt_eq_canon htbl gd.pos.isLt]
   split
   · rfl
   · rename_i _ res heq
@@ -248,7 +249,7 @@ theorem signTryLoop_accept (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 2
     (hdec : decodeHMsgT tbl (h (wireHMsg (rAt r0 i) msg)) = some gd) (hacc : pathOK h skSeed gd = true) :
     (evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg (fuel + 1) i)).map (·.1) = some (rAt r0 i) := by
   simp only [signTryLoop, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, hdec]
-  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
+  rw [evalWithAnswerFn_signHtLoopG_gd h skSeed _ tbl htbl gd, wcTgt_eq_canon htbl gd.pos.isLt]
   split
   · rename_i heq
     unfold pathOK at hacc

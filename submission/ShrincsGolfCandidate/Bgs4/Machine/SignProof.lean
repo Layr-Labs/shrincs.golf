@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.SignPackGen
 import ShrincsGolfCandidate.Bgs4.Machine.GcHtIface
 
 /-!
-# Gate-carry signer (`S = 2,881 B`): the four `Certificate` sign theorems (`SignProof.lean`)
+# WOTS-carry signer (`S = 2,876 B`): the four `Certificate` sign theorems (`SignProof.lean`)
 
 `SignProofG` is the parametric lockstep simulation of `signIdealRes` (PRF_msg, the top table `topTableM`, the
 memoized trial loop with the `gx` gate test, the hypertree with the layer-`3` table reads, pack). This file derives the
@@ -16,9 +16,10 @@ four `Certificate` sign theorems against the transmitted-format program `PublicS
 * the table-build spec is discharged here by `GcTableProof.tableBuild_spec` (`TTAB_STEPS` / `TTAB_CYCLES`), and the
   budget by `sign_steps_lt_of` / `sign_cycles_lt_of` from the reference bounds (`SignSpecs.ofBounds`).
 
-Exact cycle model (box `#eval` of the real constants): base `SIGN_CYCLES` `67,792,342,725`; gate carry
-(`TRIAL_STEPS 99`, `TTAB_CYCLES 131,570,000`, layer-`3` tree replaced by one `leafSkipM` leaf, so
-`max (EXC HC) (EXCF HCF)` drops by `160.6 M`): `SIGN_CYCLES = 68,367,254,706 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
+Exact cycle model (`#eval` of the real constants): `TRIAL_STEPS 99`, `TTAB_CYCLES 131,570,000`, hypertree
+`HT_CYCLES_G 3,884,780,479` / `HT_FAIL_CYCLES_G 3,884,466,239` (per `H_wots` trial `561 + 130` cycles: the trial's
+`22` own steps, the `wcx` carry stub included, plus `decode_wots ≤ 537`; `pstub` adds `29` per layer),
+`FINAL_CYCLES 114,683`: `SIGN_CYCLES = 68,367,258,435 < 2^36 = 68,719,476,736` (`sign_cycles_eq`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Machine.SignProof
@@ -71,7 +72,7 @@ theorem finalGen : FinalGen SignFinal.FINAL_STEPS SignFinal.FINAL_CYCLES := by
   have hctr' : ∀ l : Fin D_LAYERS, s.getMem (SigCodec.ctrW l.val) =
       BitVec.ofNat 64 ((mkParsedSig r fts s1s oths auths ctrs).ctrsHt l) := fun l => hctr l
   have hc : SignPackGen.CtrsOK (mkParsedSig r fts s1s oths auths ctrs) := fun l =>
-    lt_of_lt_of_le (Nat.mod_lt _ (htWireRadix_pos l.val)) (htWireRadix_le l.val)
+    Nat.mod_lt _ (htWireRadix_pos l.val)
   obtain ⟨t, hst, hf, h5, h10⟩ := SignPackGen.final_halts s hpc _ hc hnarr hctr' ht hsp
   refine ⟨t, hst, hf, h5, h10, fun henc => ?_⟩
   obtain ⟨t', hst', _, _, _, hbuf⟩ := SignFinal.final_spec s hpc _ henc hnarr hctr' ht hsp
@@ -209,10 +210,10 @@ theorem sign_cycles_lt :
       CYCLE_LIMIT :=
   signSpecs.cycles
 
-/-- The exact sign cycle budget: `68,367,254,706 < 2^36 = 68,719,476,736` (margin `352,222,030`). -/
+/-- The exact sign cycle budget: `68,367,258,435 < 2^36 = 68,719,476,736` (margin `352,218,301`). -/
 theorem sign_cycles_eq :
     SIGN_CYCLES GcTableProof.TTAB_CYCLES SignHt.HT_CYCLES_G SignHt.HT_FAIL_CYCLES_G SignFinal.FINAL_CYCLES =
-      68367254706 := by decide
+      68367258435 := by decide
 
 theorem sign_output (h : Hash) (input : Input submission.sizes .sign) :
     (evalWithAnswerFn h (submission.run .sign input)).output =

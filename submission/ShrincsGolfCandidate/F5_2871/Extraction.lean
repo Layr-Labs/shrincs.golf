@@ -354,49 +354,49 @@ theorem merge_extractC (h : Hash) (header : BitVec 64) (tree : BitVec 64) (i : N
 private theorem div_pow_succ (n k : Nat) : n / 2 ^ (k + 1) = n / 2 ^ k / 2 := by
   rw [Nat.div_div_eq_div_mul, pow_succ]
 
-/-! ### Depth-6 BGS top-tree extraction (`reqBgsTopMerge5` + 5 `reqBgsTopMerge` levels) -/
+/-! ### Depth-5 BGS top-tree extraction (`reqBgsTopMerge5` + 4 `reqBgsTopMerge` levels) -/
 
-/-- Recursive Merkle climb above level 5 of the depth-6 BGS top tree. -/
+/-- Recursive Merkle climb above level 5 of the depth-5 BGS top tree. -/
 def bgsTopClimbM (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) : Nat → NodeM
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) : Nat → NodeM
   | 0 => loNodeM (h (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0)))
   | k + 1 =>
     let cur := bgsTopClimbM h tree u uPath0 uPath leaf0 k
-    if hk : k < 4 then
+    if hk : k < 3 then
       let idx := u / 2 ^ (k + 1)
-      loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k) (idx / 2)) tree
+      loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k) (idx / 2)) tree
         (ordered idx cur (uPath ⟨k, by omega⟩))))
     else cur
 
 theorem bgsVerifyTopClimbF_eq_topClimbM (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) :
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) :
     bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 =
       h (mergeRequestM (w0BgsTopMerge 0 0) tree
-        (ordered (u / 32) (bgsTopClimbM h tree u uPath0 uPath leaf0 4) (uPath ⟨4, by decide⟩))) := by
+        (ordered (u / 16) (bgsTopClimbM h tree u uPath0 uPath leaf0 3) (uPath ⟨3, by decide⟩))) := by
   unfold bgsVerifyTopClimbF
-  simp only [bgsTopClimbM, show (0 : Nat) < 4 by decide, show (1 : Nat) < 4 by decide,
-    show (2 : Nat) < 4 by decide, show (3 : Nat) < 4 by decide, ↓reduceDIte]
+  simp only [bgsTopClimbM, show (0 : Nat) < 3 by decide, show (1 : Nat) < 3 by decide,
+    show (2 : Nat) < 3 by decide, ↓reduceDIte]
   simp only [mergeRequestM, mergeRequestC, reqBgsTopMerge, reqBgsTopMerge5, ordered]
   rfl
 
 def topChecks (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) : List (Query × Query) :=
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) : List (Query × Query) :=
   let a := bgsTopClimbM h tree u uPath0 uPath leaf0
   let c0 := (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0),
     mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree
       (ordered u (bgsTopLeafC h sk tree u) (bgsTopLeafC h sk tree (u ^^^ 1))))
-  let mid := (List.finRange 4).map fun k =>
+  let mid := (List.finRange 3).map fun k =>
     let idx := u / 2 ^ (k.val + 1)
-    let req := mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+    let req := mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
     (req (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)),
      req (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1))))
-  let top := (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 32) (a 4) (uPath ⟨4, by decide⟩)),
+  let top := (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 16) (a 3) (uPath ⟨3, by decide⟩)),
     mergeRequestM (w0BgsTopMerge 0 0) tree
-      (ordered (u / 32) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1))))
+      (ordered (u / 16) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1))))
   c0 :: (top :: mid)
 
 theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (hu : u < 64)
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (hu : u < 32)
     (clear : Clear h (topChecks h sk tree u uPath0 uPath leaf0))
     (root : bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 = bgsRoot256F h sk tree) :
     leaf0 = bgsTopLeafC h sk tree u ∧
@@ -405,52 +405,51 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
   let a := bgsTopClimbM h tree u uPath0 uPath leaf0
   obtain ⟨hc0, hrest⟩ := Clear.cons clear
   obtain ⟨htop, hmid⟩ := Clear.cons hrest
-  have hdiv5 : u / 32 / 2 = 0 := by omega
+  have hdiv4 : u / 16 / 2 = 0 := by omega
   have hrootA : bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 =
-      h (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 32) (a 4) (uPath ⟨4, by decide⟩))) :=
+      h (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 16) (a 3) (uPath ⟨3, by decide⟩))) :=
     bgsVerifyTopClimbF_eq_topClimbM h tree u uPath0 uPath leaf0
   have hrootC : bgsRoot256F h sk tree =
       h (mergeRequestM (w0BgsTopMerge 0 0) tree
-        (ordered (u / 32) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1)))) := by
-    rw [ordered_nodes (u / 32) (bgsTopNodeM h sk tree 4), hdiv5]
+        (ordered (u / 16) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1)))) := by
+    rw [ordered_nodes (u / 16) (bgsTopNodeM h sk tree 3), hdiv4]
     rfl
-  obtain ⟨ha4, hu4⟩ := merge_extractM h (w0BgsTopMerge 0 0) tree (u / 32)
-    (a 4) (uPath ⟨4, by decide⟩) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1))
+  obtain ⟨ha3, hu3⟩ := merge_extractM h (w0BgsTopMerge 0 0) tree (u / 16)
+    (a 3) (uPath ⟨3, by decide⟩) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1))
     (fun p hp => (List.mem_singleton.mp hp) ▸ htop)
     (agree_of_eq _ (hrootA.symm.trans (root.trans hrootC)))
-  have pullMid (k : Fin 4)
+  have pullMid (k : Fin 3)
       (heq : a (k.val + 1) = bgsTopNodeM h sk tree (k.val + 1) (u / 2 ^ (k.val + 2))) :
       a k.val = bgsTopNodeM h sk tree k.val (u / 2 ^ (k.val + 1)) ∧
         uPath ⟨k.val, by omega⟩ = bgsSignUPathF h sk tree u ⟨k.val, by omega⟩ := by
     let idx := u / 2 ^ (k.val + 1)
     have hidx : u / 2 ^ (k.val + 2) = idx / 2 := div_pow_succ u (k.val + 1)
     have hstepA : a (k.val + 1) =
-        loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+        loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
           (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)))) := by
       simp [a, bgsTopClimbM, k.isLt, idx]
     have hstepC : bgsTopNodeM h sk tree (k.val + 1) (idx / 2) =
-        loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+        loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
           (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1))))) := by
-      rw [ordered_nodes idx (bgsTopNodeM h sk tree k.val), show 4 - k.val = 5 - (k.val + 1) by omega]
+      rw [ordered_nodes idx (bgsTopNodeM h sk tree k.val), show 3 - k.val = 4 - (k.val + 1) by omega]
       rfl
     rw [hstepA, hidx, hstepC] at heq
-    have hmem : (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+    have hmem : (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
           (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)),
-        mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+        mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
           (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1)))) ∈
-        (List.finRange 4).map (fun j : Fin 4 =>
+        (List.finRange 3).map (fun j : Fin 3 =>
           let i := u / 2 ^ (j.val + 1)
-          let req := mergeRequestM (w0BgsTopMerge (4 - j.val) (i / 2)) tree
+          let req := mergeRequestM (w0BgsTopMerge (3 - j.val) (i / 2)) tree
           (req (ordered i (a j.val) (uPath ⟨j.val, by omega⟩)),
            req (ordered i (bgsTopNodeM h sk tree j.val i) (bgsTopNodeM h sk tree j.val (i ^^^ 1))))) :=
       List.mem_map.mpr ⟨k, List.mem_finRange k, rfl⟩
-    have hform : outputForm (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+    have hform : outputForm (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
         (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩))) = .merkle := by
       rw [form_top _ _ _ _ (by omega), if_neg (by omega)]
     exact merge_extractM h _ tree idx _ _ _ _
       (fun p hp => (List.mem_singleton.mp hp) ▸ hmid _ hmem) (agree_merkle hform heq)
-  obtain ⟨ha3, hu3⟩ := pullMid ⟨3, by decide⟩ (by simpa [show (2 ^ 5 : Nat) = 32 by decide] using ha4)
-  obtain ⟨ha2, hu2⟩ := pullMid ⟨2, by decide⟩ ha3
+  obtain ⟨ha2, hu2⟩ := pullMid ⟨2, by decide⟩ (by simpa [show (2 ^ 4 : Nat) = 16 by decide] using ha3)
   obtain ⟨ha1, hu1⟩ := pullMid ⟨1, by decide⟩ ha2
   obtain ⟨ha0, hu0⟩ := pullMid ⟨0, by decide⟩ ha1
   have hstep0A : a 0 = loNodeM (h (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0))) := rfl
@@ -469,8 +468,7 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
   · exact hu0
   · exact hu1
   · exact hu2
-  · exact hu3
-  · simpa [bgsSignUPathF, show (2 ^ (4 + 1) : Nat) = 32 by decide] using hu4
+  · simpa [bgsSignUPathF, show (2 ^ (3 + 1) : Nat) = 16 by decide] using hu3
 
 /-! ### Pure power-of-2 XMSS extraction -/
 
@@ -1125,7 +1123,7 @@ def bgsVerifyState (h : Hash) (d : HMsgDecoded)
     else prev
 
 theorem bgsVerifyF_eq_state (h : Hash) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     bgsVerifyF h d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL =
@@ -1162,7 +1160,7 @@ def honestBgsL (h : Hash) (sk : Node) (d : HMsgDecoded) : BgsRoundG3Sig :=
   bgsSignRoundG3F h sk (bgsTree d) (bgsOwner d ⟨11, by decide⟩).addr d.edge11.val (rlDigit d.rkL)
 
 def bgsChecks (h : Hash) (sk : Node) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     List (Query × Query) :=
@@ -1195,7 +1193,7 @@ def bgsChecks (h : Hash) (sk : Node) (d : HMsgDecoded)
   cTop ++ c0 ++ cHi ++ c5 ++ cLo ++ cL
 
 theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig)
     (clear : Clear h (bgsChecks h sk d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL))
@@ -1381,18 +1379,6 @@ theorem verifyHtLayerTopF_eq_map (h : Hash) (pos : Nat) (child : BitVec 256)
         omega
       rw [hdiv]; rfl
 
-/-- Splicing a zero payload is the identity (n2852: X-form carry on every layer; the proof also covers a P-form
-branch if one is reintroduced). -/
-theorem carrySplice_zero (l : Fin 4) (m : NodeM) : carrySplice l m 0 = m := by
-  rcases m with ⟨a, b, c⟩
-  simp [carrySplice]
-
-/-- A node with zero carried target is already cleared. -/
-theorem carryClear_self (l : Fin 4) (n : NodeM) (h0 : carryTarget l n = 0) : carryClear l n = n := by
-  have hsp := carrySplice_carryClear l n
-  rw [h0, carrySplice_zero] at hsp
-  exact hsp
-
 theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (child : BitVec 256)
     (clear : Clear h (htLayerChecks h sk t l s child)) (r : BitVec 256)
@@ -1403,7 +1389,6 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
     let dig := wotsDigestNode h l lf s.ctr.toNat tree child
     carryTarget l (s.auth (authZero l)) = 0 ∧
       wotsValidC l dig.1 dig.2 = true ∧
-      carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true ∧
       splicedAuth l s (payloadC l dig.1 dig.2) = xmssAuthF h sk l tree lf ∧
       ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigitC l dig.1 dig.2 c) := by
   let lf := htLeafIdx t l
@@ -1421,15 +1406,12 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
     split at ok
     · cases ok
     next hval =>
-      have both : (wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2)) = true := by
-        cases hv : (wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2))
+      have accept : wotsValidC l dig.1 dig.2 = true := by
+        cases hv : wotsValidC l dig.1 dig.2
         · exfalso
           simp only [dig, wotsDigestNode, lf, tree] at hv
           exact hval (by simp [hv])
         · rfl
-      have accept : wotsValidC l dig.1 dig.2 = true := ((Bool.and_eq_true _ _).mp both).1
-      have fits : carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true :=
-        ((Bool.and_eq_true _ _).mp both).2
       have hR : xmssClimb256F h l lf tree (splicedAuth l s (payloadC l dig.1 dig.2)) (loNodeM (h read)) = r := by
         have hlt := htLeafIdx_lt_pow t l
         have hH := htH_pos l
@@ -1451,7 +1433,7 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
       have leafEq : loNodeM (h read) = loNodeM (h (comp canonEnds)) := hl
       have ends := wotsCompress_payload_injective (htL l) (htL_le_23 l) l.val lf tree
         ((Clear.cons clear).1 (agree_merkle (form_compress l lf tree _) leafEq))
-      refine ⟨hcl, accept, fits, ha, fun c => ?_⟩
+      refine ⟨hcl, accept, ha, fun c => ?_⟩
       let d := extractDigitC l dig.1 dig.2 c
       let req := chainRequest (w0WotsStep l.val lf c.val) tree
       let x := chainNode h sk l lf tree c d
@@ -1505,14 +1487,14 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
   let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
   let A := xmssAuthF h sk l tree lf
   let target := htTargetF h sk t l
-  obtain ⟨cleared, valid, fits, auth, chains⟩ := wots_chain_fields h sk t l s claim clear r ok top
+  obtain ⟨cleared, valid, auth, chains⟩ := wots_chain_fields h sk t l s claim clear r ok top
   have splice0 : carrySplice l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
     have h0 := congrFun auth (authZero l)
     simpa only [splicedAuth, authZero, ↓reduceIte] using h0
   have hpay : payloadC l dig.1 dig.2 = target := by
     have h1 := congrArg (carryTarget l) splice0
     have hlt := validC_payload_lt l dig.1 dig.2 valid
-    rw [carryTarget_carrySplice l _ _ cleared hlt fits] at h1
+    rw [carryTarget_carrySplice l _ _ cleared hlt] at h1
     exact h1
   have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
     simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
@@ -1547,8 +1529,16 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
     by_cases hk : k.val = 0
     · have hkz : k = authZero l := Fin.ext hk
       subst hkz
-      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice l _ _ cleared fits]
-      exact carryClear_self l _ cleared
+      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice]
+      have hself : carryClear l (s.auth (authZero l)) = s.auth (authZero l) := by
+        have hsp := carrySplice_carryClear l (s.auth (authZero l))
+        rw [cleared] at hsp
+        rw [← hsp]
+        rcases s.auth (authZero l) with ⟨lo, hi, q⟩
+        refine Prod.ext ?_ rfl
+        apply BitVec.eq_of_getLsbD_eq; intro i hi64
+        simp [carrySplice, carryClear, hi64]
+      exact hself
     · rw [if_neg hk]
       have hk' := congrFun auth k
       simp only [splicedAuth, if_neg hk] at hk'

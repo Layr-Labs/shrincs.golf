@@ -62,8 +62,13 @@ theorem wots_incomparableC (l : Fin 4) (t : Nat) {p q : Node}
     have hsum : ∑ c : Fin (htL l), extractDigitC l p.1 p.2 c =
         ∑ c : Fin (htL l), extractDigitC l q.1 q.2 c := by rw [sp, sq]
     exact fun c => (Finset.sum_eq_sum_iff_of_le (fun c _ => hle c)).mp hsum c (Finset.mem_univ c)
-  -- n2868/n2852 a1: `acceptC_inj` takes the full digit vector (layers 2·3 via `unrankL_inj`).
-  exact acceptC_inj l t hp hq heq
+  apply acceptC_inj l t hp hq
+  intro c hc
+  have hLe := htL_eq l
+  have hcL : c < htL l := by omega
+  have h := heq ⟨c, hcL⟩
+  simp only [extractDigitC, hc, if_true] at h
+  exact h
 
 /-- Constant WOTS+C verification step sum for any structurally valid carry digest. -/
 theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :

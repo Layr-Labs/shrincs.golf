@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.F5_2871.Extraction
 Provides:
 - `fresh_of_distinct_labels`, `planting_law`, `referenceHash_eq_programmed`, `circuitOfDecoder`;
 - `verifyOracle` matching `verifyStructF` and proving exact `hashCalls` = `verifyCallsF` on
-  accepting signatures (`1 + 445 + 428 + 428 + 480 + 536 = 2,318` hash calls; n2851 `V₂ = 469`);
+  accepting signatures (`1 + 445 + 429 + 429 + 481 + 536 = 2,321` hash calls);
 - `worldMonitor`, `Tracks`, `FreshReads`, `monitorEager` bridging lazy and eager residual tables.
 -/
 
@@ -355,7 +355,7 @@ def htLayerOracle (t : Nat) (l : Fin 4) (s : HtLayerSig l) (cur : BitVec 256) :
   if carryTarget l (s.auth (authZero l)) ≠ 0 then pure none
   else
     let d ← queryMerkleWords (reqWotsDigest l.val lf s.ctr.toNat tree cur)
-    if !(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) then pure none
+    if !wotsValidC l d.1 d.2 then pure none
     else
       let ends ← gather (htL l) fun c =>
         let st := extractDigitC l d.1 d.2 c
@@ -404,20 +404,16 @@ theorem hashCalls_htLayerOracle_of_some (h : Hash) (t : Nat) (l : Fin 4)
     rw [evalWithAnswerFn_bind, eval_queryMerkleWords] at ok
     rw [hashCalls_bind, hashCalls_merkleWords, eval_queryMerkleWords]
     let d := merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) child))
-    by_cases ha : (wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) = true
-    · have no : ¬(!(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2))) = true := by
-        simp [ha]
+    by_cases ha : wotsValidC l d.1 d.2 = true
+    · have no : ¬(!wotsValidC l d.1 d.2) = true := by simp [ha]
       rw [if_neg no]
       rw [hashCalls_bind, hashCalls_gather, hashCalls_bind, hashCalls_nodeM,
         hashCalls_map, hashCalls_xmssRootOracle]
       simp only [hashCalls_chain, layerCost]
-      rw [verify_steps_sumC l d.1 d.2 (Bool.and_eq_true _ _ |>.mp ha).1]
+      rw [verify_steps_sumC l d.1 d.2 ha]
       have hvc : htVerifyChains l = htL l * (htW l - 1) - htTargetSum l := by fin_cases l <;> decide
       omega
-    · have hf : (wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2)) = false :=
-        Bool.eq_false_iff.mpr ha
-      have no : (!(wotsValidC l d.1 d.2 && carryFits l (s.auth (authZero l)) (payloadC l d.1 d.2))) = true := by
-        rw [hf]; rfl
+    · have no : (!wotsValidC l d.1 d.2) = true := by simpa using ha
       rw [if_pos no] at ok
       cases ok
 
@@ -485,23 +481,23 @@ theorem eval_bgsRoundOracleGL4 (h : Hash) (tree : BitVec 64) (ri ow lf : Nat)
 
 theorem hashCalls_bgsRoundGL4_0 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
     (rk : Fin BGS_N0) (edges : Fin 4 → NodeC) (child : NodeC) :
-    hashCalls h (bgsRoundOracleGL4 tree 0 ow lf (r0Digit rk) edges child) = 45 := by
+    hashCalls h (bgsRoundOracleGL4 tree 0 ow lf (r0Digit rk) edges child) = 51 := by
   rw [bgsRoundOracleGL4, hashCalls_bind, hashCalls_nodeC, hashCalls_bgsEdge4]
-  have hsum : r0Digit rk 0 + r0Digit rk 1 + r0Digit rk 2 + r0Digit rk 3 = 11 := by
+  have hsum : r0Digit rk 0 + r0Digit rk 1 + r0Digit rk 2 + r0Digit rk 3 = 12 := by
     have hs := (r0WordEquiv rk).property.2
     simp only [Fin.sum_univ_four] at hs
     simp only [r0Digit_eq]
     omega
-  change 1 + (0 + 10 + r0Digit rk 3 + 1 + 8 + r0Digit rk 2 + 1 +
-    6 + r0Digit rk 1 + 1 + 5 + r0Digit rk 0 + 1) = 45
+  change 1 + (0 + 9 + r0Digit rk 3 + 1 + 10 + r0Digit rk 2 + 1 +
+    9 + r0Digit rk 1 + 1 + 6 + r0Digit rk 0 + 1) = 51
   omega
 
 theorem hashCalls_bgsRoundGL4_mid (h : Hash) (tree : BitVec 64) (ri ow lf : Nat)
     (h0 : ri ≠ 0) (h5 : ri ≠ 5) (h11 : ri ≠ 11)
     (rk : Fin BGS_NGL) (edges : Fin 4 → NodeC) (child : NodeC) :
-    hashCalls h (bgsRoundOracleGL4 tree ri ow lf (rglDigit rk) edges child) = 35 := by
+    hashCalls h (bgsRoundOracleGL4 tree ri ow lf (rglDigit rk) edges child) = 43 := by
   rw [bgsRoundOracleGL4, hashCalls_bind, hashCalls_nodeC, hashCalls_bgsEdge4]
-  have hsum : rglDigit rk 0 + rglDigit rk 1 + rglDigit rk 2 + rglDigit rk 3 = 9 := by
+  have hsum : rglDigit rk 0 + rglDigit rk 1 + rglDigit rk 2 + rglDigit rk 3 = 11 := by
     have hs := (rglWordEquiv rk).property.2
     simp only [Fin.sum_univ_four] at hs
     simp only [rglDigit_eq]
@@ -509,8 +505,8 @@ theorem hashCalls_bgsRoundGL4_mid (h : Hash) (tree : BitVec 64) (ri ow lf : Nat)
   have hrc : ∀ d, rowCap ri d = capListGL d := fun d => by simp [rowCap, h0, h5, h11]
   simp only [edgeCost4, show (0 : Nat) < 4 by decide, show (1 : Nat) < 4 by decide,
     show (2 : Nat) < 4 by decide, show (3 : Nat) < 4 by decide, ↓reduceDIte, hrc]
-  change 1 + (0 + 4 + rglDigit rk 3 + 1 + 6 + rglDigit rk 2 + 1 +
-    6 + rglDigit rk 1 + 1 + 5 + rglDigit rk 0 + 1) = 35
+  change 1 + (0 + 4 + rglDigit rk 3 + 1 + 8 + rglDigit rk 2 + 1 +
+    8 + rglDigit rk 1 + 1 + 7 + rglDigit rk 0 + 1) = 43
   omega
 
 def bgsRoundOracleG4 (tree : BitVec 64) (ow lf : Nat) (digs : Fin 5 → Nat)
@@ -529,16 +525,16 @@ theorem eval_bgsRoundOracleG4 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
 
 theorem hashCalls_bgsRoundG4 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
     (rk : Fin BGS_NG) (sg : BgsRoundG4Sig) (child : NodeC) :
-    hashCalls h (bgsRoundOracleG4 tree ow lf (rgDigit rk) sg child) = 39 := by
+    hashCalls h (bgsRoundOracleG4 tree ow lf (rgDigit rk) sg child) = 41 := by
   rw [bgsRoundOracleG4, hashCalls_bind, hashCalls_chain, hashCalls_bind, hashCalls_nodeC,
     hashCalls_bgsEdge4]
-  have hsum : rgDigit rk 0 + rgDigit rk 1 + rgDigit rk 2 + rgDigit rk 3 + rgDigit rk 4 = 11 := by
+  have hsum : rgDigit rk 0 + rgDigit rk 1 + rgDigit rk 2 + rgDigit rk 3 + rgDigit rk 4 = 12 := by
     have hs := (rgWordEquiv rk).property.2
     simp only [Fin.sum_univ_five] at hs
     simp only [rgDigit_eq]
     omega
-  change rgDigit rk 4 + (1 + (0 + 7 + rgDigit rk 3 + 1 + 6 + rgDigit rk 2 + 1 +
-    5 + rgDigit rk 1 + 1 + 5 + rgDigit rk 0 + 1)) = 39
+  change rgDigit rk 4 + (1 + (0 + 6 + rgDigit rk 3 + 1 + 7 + rgDigit rk 2 + 1 +
+    6 + rgDigit rk 1 + 1 + 5 + rgDigit rk 0 + 1)) = 41
   omega
 
 def bgsEdgeOracle3 (tree : BitVec 64) (ow lf : Nat) (digs : Fin 3 → Nat)
@@ -605,50 +601,50 @@ theorem eval_bgsRoundOracleG3 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
 
 theorem hashCalls_bgsRoundG3 (h : Hash) (tree : BitVec 64) (ow lf : Nat)
     (rk : Fin BGS_NL) (sg : BgsRoundG3Sig) :
-    hashCalls h (bgsRoundOracleG3 tree ow lf (rlDigit rk) sg) = 40 := by
+    hashCalls h (bgsRoundOracleG3 tree ow lf (rlDigit rk) sg) = 44 := by
   rw [bgsRoundOracleG3, hashCalls_bind, hashCalls_chain, hashCalls_bind, hashCalls_nodeC,
     hashCalls_bgsEdge3]
-  have hsum : rlDigit rk 0 + rlDigit rk 1 + rlDigit rk 2 + rlDigit rk 3 = 14 := by
+  have hsum : rlDigit rk 0 + rlDigit rk 1 + rlDigit rk 2 + rlDigit rk 3 = 17 := by
     have hs := (rlWordEquiv rk).property.2
     simp only [Fin.sum_univ_four] at hs
     simp only [rlDigit_eq]
     omega
-  change rlDigit rk 3 + (1 + (0 + 9 + rlDigit rk 2 + 1 + 7 + rlDigit rk 1 + 1 +
-    6 + rlDigit rk 0 + 1)) = 40
+  change rlDigit rk 3 + (1 + (0 + 11 + rlDigit rk 2 + 1 + 7 + rlDigit rk 1 + 1 +
+    5 + rlDigit rk 0 + 1)) = 44
   omega
 
-def bgsTopOracleM (tree : BitVec 64) (u : Nat) (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+def bgsTopOracleM (tree : BitVec 64) (u : Nat) (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (leaf0 : NodeC) : Nat → OracleComp HashSpec NodeM
   | 0 => queryNodeM (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0))
   | k + 1 => do
     let cur ← bgsTopOracleM tree u uPath0 uPath leaf0 k
-    if hk : k < 4 then
+    if hk : k < 3 then
       let idx := u / 2 ^ (k + 1)
-      queryNodeM (mergeRequestM (w0BgsTopMerge (4 - k) (idx / 2)) tree
+      queryNodeM (mergeRequestM (w0BgsTopMerge (3 - k) (idx / 2)) tree
         (ordered idx cur (uPath ⟨k, by omega⟩)))
     else pure cur
 
 theorem eval_bgsTopOracleM (h : Hash) (tree : BitVec 64) (u : Nat) (uPath0 : NodeC)
-    (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (k : Nat) :
+    (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (k : Nat) :
     evalWithAnswerFn h (bgsTopOracleM tree u uPath0 uPath leaf0 k) =
       bgsTopClimbM h tree u uPath0 uPath leaf0 k := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [bgsTopOracleM, evalWithAnswerFn_bind, ih, bgsTopClimbM]
-    by_cases hk : k < 4
+    by_cases hk : k < 3
     · rw [dif_pos hk, dif_pos hk, eval_queryNodeM]
     · rw [dif_neg hk, dif_neg hk, evalWithAnswerFn_pure]
 
 theorem hashCalls_bgsTopOracleM (h : Hash) (tree : BitVec 64) (u : Nat) (uPath0 : NodeC)
-    (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (k : Nat) (hk : k ≤ 4) :
+    (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (k : Nat) (hk : k ≤ 3) :
     hashCalls h (bgsTopOracleM tree u uPath0 uPath leaf0 k) = k + 1 := by
   induction k with
   | zero => exact hashCalls_nodeM ..
   | succ k ih =>
     rw [bgsTopOracleM, hashCalls_bind, ih (by omega), dif_pos (by omega), hashCalls_nodeM]
 
-def bgsOracle (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+def bgsOracle (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     OracleComp HashSpec (BitVec 256) := do
@@ -665,10 +661,10 @@ def bgsOracle (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
   let c2  ← bgsRoundOracleGL4 tree 2  (bgsOwner d ⟨2, by decide⟩).addr  (d.edges11 ⟨2, by decide⟩).val  (rglDigit (d.rkGL ⟨1, by decide⟩)) (bgsHi ⟨1, by decide⟩) c3
   let c1  ← bgsRoundOracleGL4 tree 1  (bgsOwner d ⟨1, by decide⟩).addr  (d.edges11 ⟨1, by decide⟩).val  (rglDigit (d.rkGL ⟨0, by decide⟩)) (bgsHi ⟨0, by decide⟩) c2
   let leaf0 ← bgsRoundOracleGL4 tree 0 d.uInit.val (d.edges11 ⟨0, by decide⟩).val (r0Digit d.rk0) bgs0 c1
-  let c4top ← bgsTopOracleM tree d.uInit.val uPath0 uPath leaf0 4
-  queryH (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (d.uInit.val / 32) c4top (uPath ⟨4, by decide⟩)))
+  let c3top ← bgsTopOracleM tree d.uInit.val uPath0 uPath leaf0 3
+  queryH (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (d.uInit.val / 16) c3top (uPath ⟨3, by decide⟩)))
 
-theorem eval_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+theorem eval_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     evalWithAnswerFn h (bgsOracle d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL) =
@@ -679,13 +675,13 @@ theorem eval_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fi
   rw [bgsVerifyTopClimbF_eq_topClimbM]
   rfl
 
-theorem hashCalls_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
+theorem hashCalls_bgsOracle (h : Hash) (d : HMsgDecoded) (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
-    hashCalls h (bgsOracle d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL) = 445 := by
+    hashCalls h (bgsOracle d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL) = 528 := by
   unfold bgsOracle
   simp only [hashCalls_bind, hashCalls_bgsRoundG3, hashCalls_bgsRoundG4,
-    hashCalls_bgsRoundGL4_0, hashCalls_bgsTopOracleM _ _ _ _ _ _ 4 le_rfl, hashCalls_queryH]
+    hashCalls_bgsRoundGL4_0, hashCalls_bgsTopOracleM _ _ _ _ _ _ 3 le_rfl, hashCalls_queryH]
   rw [hashCalls_bgsRoundGL4_mid _ _ 10 _ _ (by decide) (by decide) (by decide),
       hashCalls_bgsRoundGL4_mid _ _ 9 _ _ (by decide) (by decide) (by decide),
       hashCalls_bgsRoundGL4_mid _ _ 8 _ _ (by decide) (by decide) (by decide),

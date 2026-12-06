@@ -2,25 +2,24 @@ import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.Requests
 
 /-!
-# W11A-M19-2867 Per-Query Rates for Radix-19 Nodes (`M = 19`, Pure-Additive `rHi + rLo = 2^-127`)
+# F5_2871 Per-Query Rates for Radix-35 Nodes (`M = 35`, Pure-Additive `rHi + rLo = 2^-127`)
 
-Every Radix-19 node reads its base-19 digit as `quintOf v = w2 % 19` from word 2 of a 256-bit
-random-oracle answer `v`:
-- `loNodeC v` reads 124 low bits + `quintOf v` (`M_c = 19 * 2^124`),
-- `loNodeM v` / `merkleWords v` reads 123 low bits + `quintOf v` (`M_a = 19 * 2^123`),
+Every Radix-35 node reads its base-35 digit as
+`quintOf v = ((w2 % 35) + 16 * (w3 % 35)) % 35 = (w2 + 2^64 * w3) % 35` from the upper two 64-bit
+words `(w2, w3)` of a 256-bit random-oracle answer `v`:
+- `loNodeC v` reads 123 low bits + `quintOf v` (`M_c = 35 * 2^123`),
+- `loNodeM v` / `merkleWords v` reads 122 low bits + `quintOf v` (`M_a = 35 * 2^122`),
 - `loNode v` reads the raw low 128 bits (used for the public-key comparison).
 
-Because `2^64 = 19 * Q64_19 + 17`, for every digit `d : Fin 19` the exact number of `w2 : BitVec 64`
-with `w2.toNat % 19 = d.val` is `Q64_19 + 1` (if `d < 17`) or `Q64_19` (if `17 ≤ d`), giving
-exact counts in `BitVec 256` with `baseUnit = unitRisk = (2^256)⁻¹`:
-- `chainWeight  = 16 * (Q64_19 + 1) * 2^64`,
-- `merkleWeight = 32 * (Q64_19 + 1) * 2^64 = 2 * chainWeight`,
-- `pairWeight   = 3` (`merkleWeight^2 ≤ 3 * 2^256`),
-- `rHiWeight    = merkleWeight + 3`,
+Because `2^128 = 35 * q128 + 11`, for every digit `d : Fin 35` the exact number of `(w2, w3)` pairs
+with `((w2 % 35) + 16 * (w3 % 35)) % 35 = d` is `q128 + 1` (if `d < 11`) or `q128` (if `11 ≤ d`),
+giving exact counts in `BitVec 256` with `baseUnit = unitRisk = (2^256)⁻¹`:
+- `chainWeight  = 32 * (q128 + 1)`,
+- `merkleWeight = 64 * (q128 + 1) = 2 * chainWeight`,
+- `pairWeight   = 4` (`rHiWeight^2 ≤ 4 * 2^256`),
+- `rHiWeight    = merkleWeight + pairWeight`,
 - `rLoWeight    = 2 * 2^128 - rHiWeight`,
-- `rHi + rLo = 2^-127` exact, `pairRisk = 3 * unitRisk`.
-
-Radix-19 node form adapted from dadon's promoted submission b2fc7259 (n2851).
+- `rHi + rLo = 2^-127` exact, `pairRisk = 4 * unitRisk`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Rates
@@ -39,15 +38,15 @@ noncomputable abbrev unitRisk : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 256)⁻¹
 /-- `(2^256)⁻¹` (exact common denominator for `rHi`, `rLo`, `chainMass`, `merkleMass`). -/
 noncomputable abbrev baseUnit : ℝ≥0∞ := ((2 : ℝ≥0∞) ^ 256)⁻¹
 
-/-- `2^64 = 19 * Q64_19 + 17`. -/
-abbrev Q64_19 : Nat := 970881267037344821
+/-- `2^128 = 35 * q128 + 11`. -/
+abbrev q128 : Nat := 9722353340598241813239274498050520327
 
-theorem q64_19_spec : 2 ^ 64 = 19 * Q64_19 + 17 := by decide
+theorem q128_spec : 2 ^ 128 = 35 * q128 + 11 := by decide
 
 /-- Exact integer weights in units of `baseUnit = (2^256)⁻¹`. -/
-abbrev chainWeight : Nat := 16 * (Q64_19 + 1) * 2 ^ 64
-abbrev merkleWeight : Nat := 32 * (Q64_19 + 1) * 2 ^ 64
-abbrev pairWeight : Nat := 3
+abbrev chainWeight : Nat := 32 * (q128 + 1)
+abbrev merkleWeight : Nat := 64 * (q128 + 1)
+abbrev pairWeight : Nat := 4
 abbrev rHiWeight : Nat := merkleWeight + pairWeight
 abbrev rLoWeight : Nat := 2 * 2 ^ 128 - rHiWeight
 
@@ -69,15 +68,51 @@ theorem nat_mul_unit_add (a b : Nat) :
     (a : ℝ≥0∞) * unitRisk + (b : ℝ≥0∞) * unitRisk = ((a + b : Nat) : ℝ≥0∞) * unitRisk := by
   rw [← add_mul, Nat.cast_add]
 
-/-! ### Exact counting of `w2 : BitVec 64` with `w2.toNat % 19 = d` -/
+/-! ### Exact counting of `(w2, w3)` pairs with `((w2 % 35) + 16 * (w3 % 35)) % 35 = d` -/
 
-theorem card_word_mod19 (r : Fin 19) :
-    (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 19 = r.val)).card =
-      if r.val < 17 then Q64_19 + 1 else Q64_19 := by
+private def pair64Equiv128 : BitVec 64 × BitVec 64 ≃ BitVec 128 where
+  toFun p := p.2 ++ p.1
+  invFun w := (w.extractLsb' 0 64, w.extractLsb' 64 64)
+  left_inv p := by
+    refine Prod.ext ?_ ?_
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add,
+        BitVec.getLsbD_append, ↓reduceIte]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
+        BitVec.getLsbD_append, show ¬ (64 + i < 64) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
+  right_inv w := by
+    apply BitVec.eq_of_getLsbD_eq; intro i hi
+    rw [BitVec.getLsbD_append]
+    by_cases h64 : i < 64
+    · rw [if_pos h64, BitVec.getLsbD_extractLsb']; simp [h64]
+    · rw [if_neg h64, BitVec.getLsbD_extractLsb']
+      have h1 : i - 64 < 64 := by omega
+      have h2 : 64 + (i - 64) = i := by omega
+      simp [h1, h2]
+
+private theorem pair64Equiv128_toNat (p : BitVec 64 × BitVec 64) :
+    (pair64Equiv128 p).toNat = p.1.toNat + 2 ^ 64 * p.2.toNat := by
+  have hlo : (pair64Equiv128 p).toNat % 2 ^ 64 = p.1.toNat := by
+    have h := congrArg (fun q : BitVec 64 × BitVec 64 => q.1.toNat) (pair64Equiv128.left_inv p)
+    simpa only [pair64Equiv128, Equiv.symm_mk, Equiv.coe_fn_mk, BitVec.extractLsb'_toNat,
+      Nat.shiftRight_zero] using h
+  have hhi : (pair64Equiv128 p).toNat / 2 ^ 64 = p.2.toNat := by
+    have h := congrArg (fun q : BitVec 64 × BitVec 64 => q.2.toNat) (pair64Equiv128.left_inv p)
+    have hlt : (p.2 ++ p.1).toNat / 2 ^ 64 < 2 ^ 64 := by
+      have := (p.2 ++ p.1).isLt; omega
+    simpa only [pair64Equiv128, Equiv.symm_mk, Equiv.coe_fn_mk, BitVec.extractLsb'_toNat,
+      Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hlt] using h
+  rw [← hlo, ← hhi]
+  exact (Nat.mod_add_div (pair64Equiv128 p).toNat (2 ^ 64)).symm
+
+theorem card_word128_mod35 (r : Fin 35) :
+    (Finset.univ.filter (fun w : BitVec 128 => w.toNat % 35 = r.val)).card =
+      if r.val < 11 then q128 + 1 else q128 := by
   classical
   have hcard :
-      (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 19 = r.val)).card =
-      ((Finset.range (2 ^ 64)).filter (fun x => x % 19 = r.val)).card := by
+      (Finset.univ.filter (fun w : BitVec 128 => w.toNat % 35 = r.val)).card =
+      ((Finset.range (2 ^ 128)).filter (fun x => x % 35 = r.val)).card := by
     refine Finset.card_bij (fun w _ => w.toNat) ?_ ?_ ?_
     · intro w hw
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hw ⊢
@@ -85,61 +120,68 @@ theorem card_word_mod19 (r : Fin 19) :
     · intro a _ b _ h; exact BitVec.eq_of_toNat_eq h
     · intro x hx
       simp only [Finset.mem_filter, Finset.mem_range] at hx
-      have hmod : (BitVec.ofNat 64 x).toNat = x := by
+      have hmod : (BitVec.ofNat 128 x).toNat = x := by
         rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx.1]
-      exact ⟨BitVec.ofNat 64 x, by simp [hmod, hx.2], hmod⟩
+      exact ⟨BitVec.ofNat 128 x, by simp [hmod, hx.2], hmod⟩
   rw [hcard]
-  have hcnt (M : Nat) (hM : M = if r.val < 17 then Q64_19 + 1 else Q64_19) :
-      ((Finset.range (2 ^ 64)).filter (fun x => x % 19 = r.val)).card = M := by
-    have hq := q64_19_spec
+  have hcnt (M : Nat) (hM : M = if r.val < 11 then q128 + 1 else q128) :
+      ((Finset.range (2 ^ 128)).filter (fun x => x % 35 = r.val)).card = M := by
+    have hq := q128_spec
     have hr := r.isLt
     have hbij :
-        ((Finset.range (2 ^ 64)).filter (fun x => x % 19 = r.val)).card =
+        ((Finset.range (2 ^ 128)).filter (fun x => x % 35 = r.val)).card =
         (Finset.range M).card := by
-      refine Finset.card_bij (fun x _ => x / 19) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ => x / 35) ?_ ?_ ?_
       · intro x hx
         simp only [Finset.mem_filter, Finset.mem_range] at hx ⊢
-        have hdm := Nat.div_add_mod x 19
-        by_cases h17 : r.val < 17 <;> simp only [h17, ↓reduceIte] at hM <;> omega
+        have hdm := Nat.div_add_mod x 35
+        by_cases h11 : r.val < 11 <;> simp only [h11, ↓reduceIte] at hM <;> omega
       · intro a ha b hb heq
         simp only [Finset.mem_filter, Finset.mem_range] at ha hb
-        have da := Nat.div_add_mod a 19
-        have db := Nat.div_add_mod b 19
+        have da := Nat.div_add_mod a 35
+        have db := Nat.div_add_mod b 35
         omega
       · intro k hk
         simp only [Finset.mem_range] at hk
-        refine ⟨19 * k + r.val, ?_, ?_⟩
+        refine ⟨35 * k + r.val, ?_, ?_⟩
         · simp only [Finset.mem_filter, Finset.mem_range]
           refine ⟨?_, ?_⟩
-          · by_cases h17 : r.val < 17 <;> simp only [h17, ↓reduceIte] at hM <;> omega
+          · by_cases h11 : r.val < 11 <;> simp only [h11, ↓reduceIte] at hM <;> omega
           · rw [Nat.mul_add_mod]; exact Nat.mod_eq_of_lt hr
         · rw [Nat.mul_add_div (by decide), Nat.div_eq_of_lt hr, Nat.add_zero]
     rw [hbij, Finset.card_range]
   exact hcnt _ rfl
 
-theorem card_pair_quintOf (d : Fin 19) :
+theorem card_pair_quintOf (d : Fin 35) :
     (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 =>
-      p.1.toNat % 19 = d.val)).card =
-      (if d.val < 17 then Q64_19 + 1 else Q64_19) * 2 ^ 64 := by
-  classical
-  have hprod :
-      (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => p.1.toNat % 19 = d.val)) =
-      (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 19 = d.val)) ×ˢ
-      (Finset.univ : Finset (BitVec 64)) := by
-    ext ⟨a, b⟩; simp
-  rw [hprod, Finset.card_product, card_word_mod19 d, Finset.card_univ]
-  have hbv : Fintype.card (BitVec 64) = 2 ^ 64 := by
-    let e : BitVec 64 ≃ Fin (2 ^ 64) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
-    rw [Fintype.card_congr e, Fintype.card_fin]
-  rw [hbv]
+        (p.1.toNat % 35 + 16 * (p.2.toNat % 35)) % 35 = d.val)).card =
+      if d.val < 11 then q128 + 1 else q128 := by
+  have hmod (p : BitVec 64 × BitVec 64) :
+      (pair64Equiv128 p).toNat % 35 = (p.1.toNat % 35 + 16 * (p.2.toNat % 35)) % 35 := by
+    rw [pair64Equiv128_toNat, Nat.add_mod, Nat.mul_mod, show (2 ^ 64 : Nat) % 35 = 16 by decide]
+    simp [Nat.add_mod, Nat.mul_mod]
+  have hbij :
+      (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 =>
+        (p.1.toNat % 35 + 16 * (p.2.toNat % 35)) % 35 = d.val)).card =
+      (Finset.univ.filter (fun w : BitVec 128 => w.toNat % 35 = d.val)).card := by
+    refine Finset.card_bij (fun p _ => pair64Equiv128 p) ?_ ?_ ?_
+    · intro p hp
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
+      rw [hmod]; exact hp
+    · intro _ _ _ _ h; exact pair64Equiv128.injective h
+    · intro w hw
+      refine ⟨pair64Equiv128.symm w, ?_, pair64Equiv128.apply_symm_apply w⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
+      rw [← hmod, pair64Equiv128.apply_symm_apply]; exact hw
+  rw [hbij, card_word128_mod35 d]
 
-/-! ### Exact counting of radix-19 points in `BitVec 256` -/
+/-! ### Exact counting of radix-35 points in `BitVec 256` -/
 
 /-- Answers whose low `b` bits equal `X` and whose `quintOf` digit equals `d`. -/
-def NatPoint (b X : Nat) (d : Fin 19) (v : BitVec 256) : Prop :=
+def NatPoint (b X : Nat) (d : Fin 35) (v : BitVec 256) : Prop :=
   v.toNat % 2 ^ b = X ∧ quintOf v = d
 
-instance (b X : Nat) (d : Fin 19) (v : BitVec 256) : Decidable (NatPoint b X d v) := by
+instance (b X : Nat) (d : Fin 35) (v : BitVec 256) : Decidable (NatPoint b X d v) := by
   unfold NatPoint; infer_instance
 
 private def bitvec256_split_equiv (b : Nat) (hb : b ≤ 128) :
@@ -225,16 +267,17 @@ private theorem card_bitvec_eq (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
   let e : BitVec n ≃ Fin (2 ^ n) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
   rw [Fintype.card_congr e, Fintype.card_fin]
 
-theorem card_natPoint_exact (b X : Nat) (d : Fin 19) (hb : b ≤ 128) (hX : X < 2 ^ b) :
+theorem card_natPoint_exact (b X : Nat) (d : Fin 35) (hb : b ≤ 128) (hX : X < 2 ^ b) :
     (Finset.univ.filter (NatPoint b X d)).card =
-      2 ^ (128 - b) * ((if d.val < 17 then Q64_19 + 1 else Q64_19) * 2 ^ 64) := by
+      2 ^ (128 - b) * (if d.val < 11 then q128 + 1 else q128) := by
   classical
   let e := bitvec256_split_equiv b hb
   let xbv : BitVec b := BitVec.ofNat b X
   have hxbv : xbv.toNat = X := by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hX]
   let S : Finset ((BitVec b × BitVec (128 - b)) × (BitVec 64 × BitVec 64)) :=
     (({xbv} : Finset (BitVec b)) ×ˢ (Finset.univ : Finset (BitVec (128 - b)))) ×ˢ
-    (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => p.1.toNat % 19 = d.val))
+    (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 =>
+      (p.1.toNat % 35 + 16 * (p.2.toNat % 35)) % 35 = d.val))
   have hbij : (Finset.univ.filter (NatPoint b X d)).card = S.card := by
     refine Finset.card_bij (fun v _ => e v) ?_ ?_ ?_
     · intro v hv
@@ -254,72 +297,49 @@ theorem card_natPoint_exact (b X : Nat) (d : Fin 19) (hb : b ≤ 128) (hX : X < 
         Finset.mem_filter] at hp
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, NatPoint]
       have hrt : e (e.symm p) = p := e.apply_symm_apply p
-      have h1 : (e.symm p).extractLsb' 0 b = xbv := by
-        have h := congrArg (fun z => z.1.1) hrt
-        exact h.trans hp.1
+      have h1 : (e.symm p).extractLsb' 0 b = xbv :=
+        (congrArg (fun z => z.1.1) hrt).trans hp.1
       have h2 : (e.symm p).extractLsb' 128 64 = p.2.1 :=
         congrArg (fun z => z.2.1) hrt
+      have h3 : (e.symm p).extractLsb' 192 64 = p.2.2 :=
+        congrArg (fun z => z.2.2) hrt
       refine ⟨?_, ?_⟩
       · have := congrArg BitVec.toNat h1
         simpa only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one, hxbv] using this
-      · apply Fin.ext; simp only [quintOf, h2]; exact hp.2
+      · apply Fin.ext; simp only [quintOf, h2, h3]; exact hp.2
   rw [hbij]
   simp only [S, Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ,
     card_bitvec_eq, card_pair_quintOf]
 
-theorem card_natPoint_le (b X : Nat) (d : Fin 19) (hb : b ≤ 128) :
-    (Finset.univ.filter (NatPoint b X d)).card ≤ 2 ^ (128 - b) * ((Q64_19 + 1) * 2 ^ 64) := by
+theorem card_natPoint_le (b X : Nat) (d : Fin 35) (hb : b ≤ 128) :
+    (Finset.univ.filter (NatPoint b X d)).card ≤ 2 ^ (128 - b) * (q128 + 1) := by
   by_cases hX : X < 2 ^ b
   · rw [card_natPoint_exact b X d hb hX]
-    refine Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ ?_)
+    refine Nat.mul_le_mul_left _ ?_
     split_ifs <;> omega
   · have hemp : Finset.univ.filter (NatPoint b X d) = ∅ := by
       ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
       intro hv; exact hX (hv.1 ▸ Nat.mod_lt v.toNat (by positivity))
     rw [hemp, Finset.card_empty]; exact Nat.zero_le _
 
-theorem card_natPoint_ge (b X : Nat) (d : Fin 19) (hb : b ≤ 128) (hX : X < 2 ^ b) :
-    2 ^ (128 - b) * (Q64_19 * 2 ^ 64) ≤ (Finset.univ.filter (NatPoint b X d)).card := by
+theorem card_natPoint_ge (b X : Nat) (d : Fin 35) (hb : b ≤ 128) (hX : X < 2 ^ b) :
+    2 ^ (128 - b) * q128 ≤ (Finset.univ.filter (NatPoint b X d)).card := by
   rw [card_natPoint_exact b X d hb hX]
-  refine Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ ?_)
+  refine Nat.mul_le_mul_left _ ?_
   split_ifs <;> omega
 
 theorem loNodeC_iff_natPoint (v : BitVec 256) (x : NodeC) :
-    loNodeC v = x ↔ NatPoint 124 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
-  have hx1 : x.1.toNat < 2 ^ 64 := x.1.isLt
-  have hx2 : x.2.1.toNat < 2 ^ 60 := x.2.1.isLt
-  have h124 : v.toNat % 2 ^ 124 = v.toNat % 2 ^ 64 + 2 ^ 64 * (v.toNat / 2 ^ 64 % 2 ^ 60) := by
-    rw [show (124 : Nat) = 64 + 60 by decide, pow_add, Nat.mod_mul]
-  constructor
-  · intro hv
-    have h0 := congrArg (fun p : NodeC => p.1.toNat) hv
-    have h1 := congrArg (fun p : NodeC => p.2.1.toNat) hv
-    have hq := congrArg (fun p : NodeC => p.2.2) hv
-    simp only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] at h0 h1 hq
-    exact ⟨by rw [h124, h0, h1], hq⟩
-  · rintro ⟨hlow, hq⟩
-    rw [h124] at hlow
-    have hv0 : v.toNat % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by positivity)
-    have h0 : v.toNat % 2 ^ 64 = x.1.toNat := by omega
-    have h1 : v.toNat / 2 ^ 64 % 2 ^ 60 = x.2.1.toNat := by omega
-    refine Prod.ext ?_ (Prod.ext ?_ hq)
-    · apply BitVec.eq_of_toNat_eq
-      simpa only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] using h0
-    · apply BitVec.eq_of_toNat_eq
-      simpa only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] using h1
-
-theorem loNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
-    loNodeM v = x ↔ NatPoint 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
+    loNodeC v = x ↔ NatPoint 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
   have hx1 : x.1.toNat < 2 ^ 64 := x.1.isLt
   have hx2 : x.2.1.toNat < 2 ^ 59 := x.2.1.isLt
   have h123 : v.toNat % 2 ^ 123 = v.toNat % 2 ^ 64 + 2 ^ 64 * (v.toNat / 2 ^ 64 % 2 ^ 59) := by
     rw [show (123 : Nat) = 64 + 59 by decide, pow_add, Nat.mod_mul]
   constructor
   · intro hv
-    have h0 := congrArg (fun p : NodeM => p.1.toNat) hv
-    have h1 := congrArg (fun p : NodeM => p.2.1.toNat) hv
-    have hq := congrArg (fun p : NodeM => p.2.2) hv
-    simp only [loNodeM, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] at h0 h1 hq
+    have h0 := congrArg (fun p : NodeC => p.1.toNat) hv
+    have h1 := congrArg (fun p : NodeC => p.2.1.toNat) hv
+    have hq := congrArg (fun p : NodeC => p.2.2) hv
+    simp only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] at h0 h1 hq
     exact ⟨by rw [h123, h0, h1], hq⟩
   · rintro ⟨hlow, hq⟩
     rw [h123] at hlow
@@ -328,31 +348,55 @@ theorem loNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
     have h1 : v.toNat / 2 ^ 64 % 2 ^ 59 = x.2.1.toNat := by omega
     refine Prod.ext ?_ (Prod.ext ?_ hq)
     · apply BitVec.eq_of_toNat_eq
+      simpa only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] using h0
+    · apply BitVec.eq_of_toNat_eq
+      simpa only [loNodeC, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] using h1
+
+theorem loNodeM_iff_natPoint (v : BitVec 256) (x : NodeM) :
+    loNodeM v = x ↔ NatPoint 122 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v := by
+  have hx1 : x.1.toNat < 2 ^ 64 := x.1.isLt
+  have hx2 : x.2.1.toNat < 2 ^ 58 := x.2.1.isLt
+  have h122 : v.toNat % 2 ^ 122 = v.toNat % 2 ^ 64 + 2 ^ 64 * (v.toNat / 2 ^ 64 % 2 ^ 58) := by
+    rw [show (122 : Nat) = 64 + 58 by decide, pow_add, Nat.mod_mul]
+  constructor
+  · intro hv
+    have h0 := congrArg (fun p : NodeM => p.1.toNat) hv
+    have h1 := congrArg (fun p : NodeM => p.2.1.toNat) hv
+    have hq := congrArg (fun p : NodeM => p.2.2) hv
+    simp only [loNodeM, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] at h0 h1 hq
+    exact ⟨by rw [h122, h0, h1], hq⟩
+  · rintro ⟨hlow, hq⟩
+    rw [h122] at hlow
+    have hv0 : v.toNat % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by positivity)
+    have h0 : v.toNat % 2 ^ 64 = x.1.toNat := by omega
+    have h1 : v.toNat / 2 ^ 64 % 2 ^ 58 = x.2.1.toNat := by omega
+    refine Prod.ext ?_ (Prod.ext ?_ hq)
+    · apply BitVec.eq_of_toNat_eq
       simpa only [loNodeM, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, pow_zero, Nat.div_one] using h0
     · apply BitVec.eq_of_toNat_eq
       simpa only [loNodeM, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow] using h1
 
 theorem card_loNodeM_ge (x : NodeM) :
-    32 * (Q64_19 * 2 ^ 64) ≤ (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card := by
+    64 * q128 ≤ (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card := by
   have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) =
-      Finset.univ.filter (NatPoint 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2) :=
+      Finset.univ.filter (NatPoint 122 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2) :=
     Finset.filter_congr fun v _ => loNodeM_iff_natPoint v x
   rw [heq]
-  have hX : x.1.toNat + 2 ^ 64 * x.2.1.toNat < 2 ^ 123 := by
+  have hX : x.1.toNat + 2 ^ 64 * x.2.1.toNat < 2 ^ 122 := by
     have h1 := x.1.isLt; have h2 := x.2.1.isLt; omega
-  exact (show 32 * (Q64_19 * 2 ^ 64) = 2 ^ (128 - 123) * (Q64_19 * 2 ^ 64) by decide).le.trans
-    (card_natPoint_ge 123 _ x.2.2 (by decide) hX)
+  exact (show 64 * q128 = 2 ^ (128 - 122) * q128 by decide).le.trans
+    (card_natPoint_ge 122 _ x.2.2 (by decide) hX)
 
-theorem card_merkleWords_ge (lo hi : BitVec 64) (hhi : hi.toNat < 19 * 2 ^ 59) :
-    32 * (Q64_19 * 2 ^ 64) ≤ (Finset.univ.filter (fun v : BitVec 256 => merkleWords v = (lo, hi))).card := by
-  let x : NodeM := (lo, hi.extractLsb' 0 59, ⟨hi.toNat / 2 ^ 59, by omega⟩)
+theorem card_merkleWords_ge (lo hi : BitVec 64) (hhi : hi.toNat < 35 * 2 ^ 58) :
+    64 * q128 ≤ (Finset.univ.filter (fun v : BitVec 256 => merkleWords v = (lo, hi))).card := by
+  let x : NodeM := (lo, hi.extractLsb' 0 58, ⟨hi.toNat / 2 ^ 58, by omega⟩)
   have hpack : packNodeM x = (lo, hi) := by
     refine Prod.ext rfl ?_
     apply BitVec.eq_of_toNat_eq
     rw [packNodeM_snd_toNat]
     dsimp only [x]
     rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
-    have hdm := Nat.div_add_mod hi.toNat (2 ^ 59)
+    have hdm := Nat.div_add_mod hi.toNat (2 ^ 58)
     omega
   have heq : Finset.univ.filter (fun v : BitVec 256 => merkleWords v = (lo, hi)) =
       Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) := by
@@ -362,7 +406,7 @@ theorem card_merkleWords_ge (lo hi : BitVec 64) (hhi : hi.toNat < 19 * 2 ^ 59) :
   rw [heq]
   exact card_loNodeM_ge x
 
-/-! ### Exact Radix-19 per-query rates (`rHi + rLo = 2^-127`) -/
+/-! ### Exact Radix-35 per-query rates (`rHi + rLo = 2^-127`) -/
 
 theorem inv_pow_eq (k : Nat) (hk : k ≤ 256) :
     ((2 : ℝ≥0∞) ^ k)⁻¹ = ((2 ^ (256 - k) : Nat) : ℝ≥0∞) * unitRisk := by
@@ -380,7 +424,7 @@ noncomputable def chainMass : ℝ≥0∞ := (chainWeight : ℝ≥0∞) * baseUni
 noncomputable def merkleMass : ℝ≥0∞ := (merkleWeight : ℝ≥0∞) * baseUnit
 noncomputable def rHi : ℝ≥0∞ := (rHiWeight : ℝ≥0∞) * baseUnit
 noncomputable def rLo : ℝ≥0∞ := (rLoWeight : ℝ≥0∞) * baseUnit
-noncomputable def pairRisk : ℝ≥0∞ := ((3 : Nat) : ℝ≥0∞) * unitRisk
+noncomputable def pairRisk : ℝ≥0∞ := (pairWeight : ℝ≥0∞) * unitRisk
 
 theorem chainMass_add : chainMass + chainMass = merkleMass := by
   unfold chainMass merkleMass
@@ -390,6 +434,10 @@ theorem chainMass_add : chainMass + chainMass = merkleMass := by
 theorem merkleMass_le_rHi : merkleMass ≤ rHi := by
   unfold merkleMass rHi
   exact nat_mul_base_le (by decide)
+
+theorem merkleMass_add_pairRisk_le_rHi : merkleMass + pairRisk ≤ rHi := by
+  unfold merkleMass pairRisk rHi
+  rw [unitRisk_eq_baseUnit, nat_mul_base_add]
 
 theorem chainMass_add_le_rHi : chainMass + chainMass ≤ rHi := by
   rw [chainMass_add]; exact merkleMass_le_rHi
@@ -426,22 +474,22 @@ theorem prob_le_card (P : BitVec 256 → Prop) [DecidablePred P] (n : Nat)
 theorem uniform_loNodeC (x : NodeC) :
     Pr[fun v : BitVec 256 => loNodeC v = x | ($ᵗ BitVec 256)] ≤ chainMass := by
   have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x) =
-      Finset.univ.filter (fun v : BitVec 256 => NatPoint 124 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
+      Finset.univ.filter (fun v : BitVec 256 => NatPoint 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
     Finset.filter_congr fun v _ => loNodeC_iff_natPoint v x
   have hc : (Finset.univ.filter (fun v : BitVec 256 => loNodeC v = x)).card ≤ chainWeight := by
     rw [heq]
-    exact (card_natPoint_le 124 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
+    exact (card_natPoint_le 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
       (by unfold chainWeight; ring)
   exact prob_le_card _ _ hc
 
 theorem uniform_loNodeM (x : NodeM) :
     Pr[fun v : BitVec 256 => loNodeM v = x | ($ᵗ BitVec 256)] ≤ merkleMass := by
   have heq : Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x) =
-      Finset.univ.filter (fun v : BitVec 256 => NatPoint 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
+      Finset.univ.filter (fun v : BitVec 256 => NatPoint 122 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 v) :=
     Finset.filter_congr fun v _ => loNodeM_iff_natPoint v x
   have hc : (Finset.univ.filter (fun v : BitVec 256 => loNodeM v = x)).card ≤ merkleWeight := by
     rw [heq]
-    exact (card_natPoint_le 123 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
+    exact (card_natPoint_le 122 (x.1.toNat + 2 ^ 64 * x.2.1.toNat) x.2.2 (by decide)).trans_eq
       (by unfold merkleWeight; ring)
   exact prob_le_card _ _ hc
 
@@ -487,7 +535,7 @@ private theorem nat_base_mul_le (a b c : Nat) (h : a * b ≤ c * 2 ^ 256) :
 
 theorem rHi_mul_rHi : rHi * rHi ≤ pairRisk := by
   unfold rHi pairRisk
-  exact nat_base_mul_le _ _ 3 (by decide)
+  exact nat_base_mul_le _ _ pairWeight (by decide)
 
 theorem merkleMass_mul_merkleMass : merkleMass * merkleMass ≤ pairRisk :=
   (mul_le_mul' merkleMass_le_rHi merkleMass_le_rHi).trans rHi_mul_rHi
@@ -501,12 +549,12 @@ theorem chainMass_mul_chainMass : chainMass * chainMass ≤ pairRisk :=
 /-- Per-call charge of every non-keygen call fits in `Q * rHi` once keygen calls pay for pair guesses. -/
 theorem precise_budget_f5 (Q K : Nat) (enough : K ≤ Q) (small : Q < 2 ^ 127) (charged : 2 ≤ K) :
     ((Q - K : Nat) : ℝ≥0∞) * (rHi + pairRisk) ≤ (Q : ℝ≥0∞) * rHi := by
-  have steps : ((Q - K : Nat) : ℝ≥0∞) ≤ ((2 ^ 128 : Nat) : ℝ≥0∞) := by
-    exact_mod_cast (show Q - K ≤ 2 ^ 128 by omega)
+  have steps : ((Q - K : Nat) : ℝ≥0∞) ≤ ((2 ^ 127 : Nat) : ℝ≥0∞) := by
+    exact_mod_cast (show Q - K ≤ 2 ^ 127 by omega)
   have allowance : ((Q - K : Nat) : ℝ≥0∞) * pairRisk ≤ (K : ℝ≥0∞) * rHi := by
     calc ((Q - K : Nat) : ℝ≥0∞) * pairRisk
-        ≤ ((2 ^ 128 : Nat) : ℝ≥0∞) * pairRisk := mul_le_mul' steps le_rfl
-      _ = ((2 ^ 128 * 3 : Nat) : ℝ≥0∞) * baseUnit := by
+        ≤ ((2 ^ 127 : Nat) : ℝ≥0∞) * pairRisk := mul_le_mul' steps le_rfl
+      _ = ((2 ^ 127 * pairWeight : Nat) : ℝ≥0∞) * baseUnit := by
           unfold pairRisk; rw [unitRisk_eq_baseUnit, ← mul_assoc, ← Nat.cast_mul]
       _ ≤ ((2 * rHiWeight : Nat) : ℝ≥0∞) * baseUnit := nat_mul_base_le (by decide)
       _ = (2 : ℝ≥0∞) * rHi := by unfold rHi; rw [Nat.cast_mul, mul_assoc]; rfl

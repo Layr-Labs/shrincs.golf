@@ -263,7 +263,7 @@ theorem guarded_local_umean (isL : Bool)
 theorem guardless_local_umean (is0 : Bool) (l : Fin 16)
     (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
     let caps := if is0 then r0Caps else rglCaps
-    let weight := if is0 then 11 else 9
+    let weight := if is0 then 12 else 11
     umean (RankedWords.Word caps weight ×
       (((H → RankedWords.Word caps weight) ×
         (O → {x : Fin 16 // x ≠ l} × RankedWords.Word caps weight)) ×
@@ -841,7 +841,7 @@ theorem stepGL_round_bound {I : Type*} [Fintype I] [DecidableEq I]
     (hF0 : ∀ p' t', 0 ≤ F p' t')
     (hF : ∀ p' t', F p' t' ≤ interp (read oldMat (sameRecent p' t').card (sameOwner p' t').card)) :
     let caps := if is0 then r0Caps else rglCaps
-    let weight := if is0 then 11 else 9
+    let weight := if is0 then 12 else 11
     let q := Fintype.card I
     let z := (sameRecent p t).card
     let m := (sameOwner p t).card
@@ -1198,17 +1198,17 @@ theorem stepGL_round_bound {I : Type*} [Fintype I] [DecidableEq I]
   exact h1.trans (scoreStepGL_le is0 q z m hz hm (fun _ _ _ _ => interp_nonneg _) (fun _ _ _ _ => le_rfl)
     (fun _ _ _ _ => interp_nonneg _) (fun _ _ _ _ => le_rfl))
 
-/-- Initial owner `(uInit : Fin 64 ≃ Fin 4 × Nibble)` transition bound. -/
+/-- Initial owner `(uInit : Fin 32 ≃ Fin 2 × Nibble)` transition bound. -/
 theorem initial_owner_bound {I : Type*} [Fintype I] [DecidableEq I]
     (oldMat : Mat) (F : (I → Owner) → Owner → ℚ)
     (hF0 : ∀ p t, 0 ≤ F p t)
     (hF : ∀ p t, F p t ≤ interp (read oldMat (sameRecent p t).card (sameOwner p t).card)) :
     umean (Fin BGS_U) (fun ut => umean (I → Fin BGS_U) fun ui =>
       F (fun i => initOwner (ui i)) (initOwner ut)) ≤
-      interp (initial (Fintype.card I) (bins 16 (Fintype.card I)) (bins 4 (Fintype.card I)) oldMat) := by
+      interp (initial (Fintype.card I) (bins 16 (Fintype.card I)) (bins 2 (Fintype.card I)) oldMat) := by
   classical
   let q := Fintype.card I
-  let uEq : Fin BGS_U ≃ Fin 4 × Nibble :=
+  let uEq : Fin BGS_U ≃ Fin 2 × Nibble :=
     { toFun := fun u => (⟨u.val / 16, by have := u.isLt; unfold BGS_U at this; omega⟩,
                          ⟨u.val % 16, Nat.mod_lt _ (by decide)⟩)
       invFun := fun p => ⟨p.1.val * 16 + p.2.val, by have := p.1.isLt; have := p.2.isLt; unfold BGS_U; omega⟩
@@ -1217,32 +1217,32 @@ theorem initial_owner_bound {I : Type*} [Fintype I] [DecidableEq I]
         apply Prod.ext <;> apply Fin.ext <;> dsimp
         · rw [Nat.mul_comm, Nat.mul_add_div (by decide), Nat.div_eq_of_lt b.isLt, Nat.add_zero]
         · rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt b.isLt] }
-  have hinit_eq (p : Fin 4 × Nibble) : initOwner (uEq.symm p) = Owner.initial p.1 p.2 := by
+  have hinit_eq (p : Fin 2 × Nibble) : initOwner (uEq.symm p) = Owner.initial p.1 p.2 := by
     rcases p with ⟨a, b⟩; unfold initOwner uEq Owner.initial
     simp only [Equiv.coe_fn_symm_mk]
     congr 1 <;> apply Fin.ext <;> dsimp
     · rw [Nat.mul_comm, Nat.mul_add_div (by decide), Nat.div_eq_of_lt b.isLt, Nat.add_zero]
     · rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt b.isLt]
-  let eFn : (I → Fin BGS_U) ≃ (I → Fin 4) × (I → Nibble) :=
-    (Equiv.arrowCongr (Equiv.refl I) uEq).trans (funProdEquiv I (Fin 4) Nibble)
+  let eFn : (I → Fin BGS_U) ≃ (I → Fin 2) × (I → Nibble) :=
+    (Equiv.arrowCongr (Equiv.refl I) uEq).trans (funProdEquiv I (Fin 2) Nibble)
   have hstep : umean (Fin BGS_U) (fun ut => umean (I → Fin BGS_U) fun ui =>
       F (fun i => initOwner (ui i)) (initOwner ut)) ≤
       scoreInitial (fun z m => interp (read oldMat z m)) q := by
     rw [← umean_equiv uEq.symm, umean_prod]
-    have hper : ∀ a_t : Fin 4, ∀ b_t : Nibble,
+    have hper : ∀ a_t : Fin 2, ∀ b_t : Nibble,
         umean (I → Fin BGS_U) (fun ui => F (fun i => initOwner (ui i)) (initOwner (uEq.symm (a_t, b_t)))) ≤
         scoreInitial (fun z m => interp (read oldMat z m)) q := by
       intro a_t b_t
       rw [← umean_equiv eFn.symm, umean_prod]
-      have hswap : umean (I → Fin 4) (fun ai => umean (I → Nibble) fun bi =>
+      have hswap : umean (I → Fin 2) (fun ai => umean (I → Nibble) fun bi =>
           F (fun i => initOwner (eFn.symm (ai, bi) i)) (initOwner (uEq.symm (a_t, b_t)))) =
-        umean (I → Nibble) (fun bi => umean (I → Fin 4) fun ai =>
+        umean (I → Nibble) (fun bi => umean (I → Fin 2) fun ai =>
           F (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t)) := by
-        rw [← umean_prod (f := fun p : (I → Fin 4) × (I → Nibble) =>
+        rw [← umean_prod (f := fun p : (I → Fin 2) × (I → Nibble) =>
               F (fun i => initOwner (eFn.symm p i)) (initOwner (uEq.symm (a_t, b_t)))),
-            ← umean_prod (f := fun p : (I → Nibble) × (I → Fin 4) =>
+            ← umean_prod (f := fun p : (I → Nibble) × (I → Fin 2) =>
               F (fun i => Owner.initial (p.2 i) (p.1 i)) (Owner.initial a_t b_t))]
-        rw [← umean_equiv (Equiv.prodComm (I → Nibble) (I → Fin 4))]
+        rw [← umean_equiv (Equiv.prodComm (I → Nibble) (I → Fin 2))]
         apply umean_congr; rintro ⟨bi, ai⟩
         dsimp only [Equiv.prodComm_apply, Prod.swap_prod_mk]
         rw [hinit_eq]
@@ -1251,12 +1251,12 @@ theorem initial_owner_bound {I : Type*} [Fintype I] [DecidableEq I]
         rw [hi, hinit_eq]
       rw [hswap]
       have hbi (bi : I → Nibble) :
-          umean (I → Fin 4) (fun ai => F (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t)) ≤
+          umean (I → Fin 2) (fun ai => F (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t)) ≤
           ∑ m ∈ Finset.range ((Finset.univ.filter fun i => bi i = b_t).card + 1),
-            binomPmf (1 / 4) (Finset.univ.filter fun i => bi i = b_t).card m *
+            binomPmf (1 / 2) (Finset.univ.filter fun i => bi i = b_t).card m *
               interp (read oldMat (Finset.univ.filter fun i => bi i = b_t).card m) := by
         let Z := Finset.univ.filter fun i : I => bi i = b_t
-        have hF' (ai : I → Fin 4) :
+        have hF' (ai : I → Fin 2) :
             F (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t) ≤
             interp (read oldMat Z.card (Finset.univ.filter fun i : Z => ai i.val = a_t).card) := by
           have hz_eq : sameRecent (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t) = Z := rfl
@@ -1277,14 +1277,14 @@ theorem initial_owner_bound {I : Type*} [Fintype I] [DecidableEq I]
           have := hF (fun i => Owner.initial (ai i) (bi i)) (Owner.initial a_t b_t)
           rwa [hz_eq, hm_eq] at this
         refine (umean_mono hF').trans ?_
-        rw [umean_restrict_finset Z (f := fun aZ : Z → Fin 4 =>
+        rw [umean_restrict_finset Z (f := fun aZ : Z → Fin 2 =>
           interp (read oldMat Z.card (Finset.univ.filter fun i : Z => aZ i = a_t).card))]
         simpa only [Fintype.card_coe, Nat.cast_ofNat] using
-          le_of_eq (umean_hit_count (α := Z) (d := 4) (by decide) a_t (fun m => interp (read oldMat Z.card m)))
+          le_of_eq (umean_hit_count (α := Z) (d := 2) (by decide) a_t (fun m => interp (read oldMat Z.card m)))
       refine (umean_mono hbi).trans ?_
       unfold scoreInitial
       simpa only [q, Nat.cast_ofNat] using le_of_eq (umean_hit_count (α := I) (d := 16) (by decide) b_t
-        (fun z => ∑ m ∈ Finset.range (z + 1), binomPmf (1 / 4) z m * interp (read oldMat z m)))
+        (fun z => ∑ m ∈ Finset.range (z + 1), binomPmf (1 / 2) z m * interp (read oldMat z m)))
     exact (umean_mono fun a_t => (umean_mono (hper a_t)).trans_eq (umean_const _ _)).trans_eq (umean_const _ _)
   exact hstep.trans (scoreInitial_le q (fun _ _ _ _ => interp_nonneg _) (fun _ _ _ _ => le_rfl))
 
@@ -1293,7 +1293,7 @@ theorem initial_owner_bound {I : Type*} [Fintype I] [DecidableEq I]
 /-- Rounds `6..11` (`l_6..l_10, w_6..w_10, l_11, w_11`). -/
 abbrev LoTape : Nat → Type
   | 0 => Fin 8 × Exponents shapeL
-  | k + 1 => (Nibble × RankedWords.Word rglCaps 9) × LoTape k
+  | k + 1 => (Nibble × RankedWords.Word rglCaps 11) × LoTape k
 
 noncomputable instance instFintypeLoTape : ∀ k, Fintype (LoTape k)
   | 0 => inferInstance
@@ -1301,11 +1301,11 @@ noncomputable instance instFintypeLoTape : ∀ k, Fintype (LoTape k)
 
 /-- Rounds `0..4` (`uInit, l_0..l_4, w_0..w_4`). -/
 abbrev Pre5Pay : Type :=
-  Fin BGS_U × (Nibble × RankedWords.Word r0Caps 11) ×
-  (Nibble × RankedWords.Word rglCaps 9) ×
-  (Nibble × RankedWords.Word rglCaps 9) ×
-  (Nibble × RankedWords.Word rglCaps 9) ×
-  (Nibble × RankedWords.Word rglCaps 9)
+  Fin BGS_U × (Nibble × RankedWords.Word r0Caps 12) ×
+  (Nibble × RankedWords.Word rglCaps 11) ×
+  (Nibble × RankedWords.Word rglCaps 11) ×
+  (Nibble × RankedWords.Word rglCaps 11) ×
+  (Nibble × RankedWords.Word rglCaps 11)
 
 /-- Rounds `0..5` (`Pre5Pay` + round `5` guarded `(l_5, w_5)`), 100% disjoint from `LoTape 5`. -/
 abbrev UpperPay : Type := Pre5Pay × (Nibble × Exponents shapeG)
@@ -1409,23 +1409,23 @@ theorem passLo_bound {I : Type*} [Fintype I] [DecidableEq I] (k : Nat) (p : I �
       | zero => rfl
       | succ k ihk => exact ihk (step _ _ _ init)
     rw [hiter]
-    let eH1 : (I → LoTape (k + 1)) ≃ (I → Nibble × RankedWords.Word rglCaps 9) × (I → LoTape k) :=
-      funProdEquiv I (Nibble × RankedWords.Word rglCaps 9) (LoTape k)
-    let eH0 : (I → Nibble × RankedWords.Word rglCaps 9) ≃ (I → Nibble) × (I → RankedWords.Word rglCaps 9) :=
-      funProdEquiv I Nibble (RankedWords.Word rglCaps 9)
+    let eH1 : (I → LoTape (k + 1)) ≃ (I → Nibble × RankedWords.Word rglCaps 11) × (I → LoTape k) :=
+      funProdEquiv I (Nibble × RankedWords.Word rglCaps 11) (LoTape k)
+    let eH0 : (I → Nibble × RankedWords.Word rglCaps 11) ≃ (I → Nibble) × (I → RankedWords.Word rglCaps 11) :=
+      funProdEquiv I Nibble (RankedWords.Word rglCaps 11)
     have hrew : umean (LoTape (k + 1)) (fun x => umean (I → LoTape (k + 1)) fun h =>
           if passLo (k + 1) p t x h then (1 : ℚ) else 0) =
         umean Nibble (fun l => umean (I → Nibble) fun r =>
-          umean (RankedWords.Word rglCaps 9) fun w => umean (I → RankedWords.Word rglCaps 9) fun wi =>
+          umean (RankedWords.Word rglCaps 11) fun w => umean (I → RankedWords.Word rglCaps 11) fun wi =>
             (if covGL p t l r w wi then (1 : ℚ) else 0) *
             umean (LoTape k) (fun x' => umean (I → LoTape k) fun h' =>
               if passLo k (fun i => (p i).shift (r i)) (t.shift l) x' h' then (1 : ℚ) else 0)) := by
       rw [umean_prod, umean_prod]
       apply umean_congr; intro l
-      have h1 : ∀ w : RankedWords.Word rglCaps 9,
+      have h1 : ∀ w : RankedWords.Word rglCaps 11,
           umean (LoTape k) (fun x' => umean (I → LoTape (k + 1)) fun h =>
             if passLo (k + 1) p t ((l, w), x') h then (1 : ℚ) else 0) =
-          umean (I → Nibble) (fun r => umean (I → RankedWords.Word rglCaps 9) fun wi =>
+          umean (I → Nibble) (fun r => umean (I → RankedWords.Word rglCaps 11) fun wi =>
             (if covGL p t l r w wi then (1 : ℚ) else 0) *
             umean (LoTape k) (fun x' => umean (I → LoTape k) fun h' =>
               if passLo k (fun i => (p i).shift (r i)) (t.shift l) x' h' then (1 : ℚ) else 0)) := by
@@ -1504,15 +1504,15 @@ private theorem passUp6_weighted_bound {I : Type*} [Fintype I] [DecidableEq I]
     let q := Fintype.card I
     umean (Fin BGS_U) (fun ut => umean (I → Fin BGS_U) fun ui =>
       umean Nibble fun l0t => umean (I → Nibble) fun l0i =>
-      umean (RankedWords.Word r0Caps 11) fun w0t => umean (I → RankedWords.Word r0Caps 11) fun w0i =>
+      umean (RankedWords.Word r0Caps 12) fun w0t => umean (I → RankedWords.Word r0Caps 12) fun w0i =>
       umean Nibble fun l1t => umean (I → Nibble) fun l1i =>
-      umean (RankedWords.Word rglCaps 9) fun w1t => umean (I → RankedWords.Word rglCaps 9) fun w1i =>
+      umean (RankedWords.Word rglCaps 11) fun w1t => umean (I → RankedWords.Word rglCaps 11) fun w1i =>
       umean Nibble fun l2t => umean (I → Nibble) fun l2i =>
-      umean (RankedWords.Word rglCaps 9) fun w2t => umean (I → RankedWords.Word rglCaps 9) fun w2i =>
+      umean (RankedWords.Word rglCaps 11) fun w2t => umean (I → RankedWords.Word rglCaps 11) fun w2i =>
       umean Nibble fun l3t => umean (I → Nibble) fun l3i =>
-      umean (RankedWords.Word rglCaps 9) fun w3t => umean (I → RankedWords.Word rglCaps 9) fun w3i =>
+      umean (RankedWords.Word rglCaps 11) fun w3t => umean (I → RankedWords.Word rglCaps 11) fun w3i =>
       umean Nibble fun l4t => umean (I → Nibble) fun l4i =>
-      umean (RankedWords.Word rglCaps 9) fun w4t => umean (I → RankedWords.Word rglCaps 9) fun w4i =>
+      umean (RankedWords.Word rglCaps 11) fun w4t => umean (I → RankedWords.Word rglCaps 11) fun w4i =>
         let o0t := initOwner ut; let o0i i := initOwner (ui i)
         let o1t := o0t.shift l0t; let o1i i := (o0i i).shift (l0i i)
         let o2t := o1t.shift l1t; let o2i i := (o1i i).shift (l1i i)
@@ -1525,18 +1525,18 @@ private theorem passUp6_weighted_bound {I : Type*} [Fintype I] [DecidableEq I]
         (if covGL o3i o3t l3t l3i w3t w3i then (1 : ℚ) else 0) *
         (if covGL o4i o4t l4t l4i w4t w4i then (1 : ℚ) else 0) *
         F5 o5i o5t) ≤
-      interp (initial q (bins 16 q) (bins 4 q)
+      interp (initial q (bins 16 q) (bins 2 q)
         (step q (bins 16 q) (f5KernelGL true q)
           (iterate q (bins 16 q) (f5KernelGL false q) 4 mat5))) := by
   intro q
   simp only [iterate]
   let peelGL (F : (I → Owner) → Owner → ℚ) (oi : I → Owner) (ot : Owner) : ℚ :=
     umean Nibble fun lt => umean (I → Nibble) fun li =>
-      umean (RankedWords.Word rglCaps 9) fun wt => umean (I → RankedWords.Word rglCaps 9) fun wi =>
+      umean (RankedWords.Word rglCaps 11) fun wt => umean (I → RankedWords.Word rglCaps 11) fun wi =>
         (if covGL oi ot lt li wt wi then (1 : ℚ) else 0) * F (fun i => (oi i).shift (li i)) (ot.shift lt)
   let peel0 (F : (I → Owner) → Owner → ℚ) (oi : I → Owner) (ot : Owner) : ℚ :=
     umean Nibble fun lt => umean (I → Nibble) fun li =>
-      umean (RankedWords.Word r0Caps 11) fun wt => umean (I → RankedWords.Word r0Caps 11) fun wi =>
+      umean (RankedWords.Word r0Caps 12) fun wt => umean (I → RankedWords.Word r0Caps 12) fun wi =>
         (if covGL oi ot lt li wt wi then (1 : ℚ) else 0) * F (fun i => (oi i).shift (li i)) (ot.shift lt)
   have hpeelGL_nn (F : (I → Owner) → Owner → ℚ) (hF0 : ∀ p t, 0 ≤ F p t) (p : I → Owner) (t : Owner) :
       0 ≤ peelGL F p t :=
@@ -1572,24 +1572,24 @@ private theorem umean_pre5_nest {I : Type*} [Fintype I] [DecidableEq I] (f : Pre
     umean (Pre5Pay × (I → Pre5Pay)) f =
       umean (Fin BGS_U) fun ut => umean (I → Fin BGS_U) fun ui =>
       umean Nibble fun l0t => umean (I → Nibble) fun l0i =>
-      umean (RankedWords.Word r0Caps 11) fun w0t => umean (I → RankedWords.Word r0Caps 11) fun w0i =>
+      umean (RankedWords.Word r0Caps 12) fun w0t => umean (I → RankedWords.Word r0Caps 12) fun w0i =>
       umean Nibble fun l1t => umean (I → Nibble) fun l1i =>
-      umean (RankedWords.Word rglCaps 9) fun w1t => umean (I → RankedWords.Word rglCaps 9) fun w1i =>
+      umean (RankedWords.Word rglCaps 11) fun w1t => umean (I → RankedWords.Word rglCaps 11) fun w1i =>
       umean Nibble fun l2t => umean (I → Nibble) fun l2i =>
-      umean (RankedWords.Word rglCaps 9) fun w2t => umean (I → RankedWords.Word rglCaps 9) fun w2i =>
+      umean (RankedWords.Word rglCaps 11) fun w2t => umean (I → RankedWords.Word rglCaps 11) fun w2i =>
       umean Nibble fun l3t => umean (I → Nibble) fun l3i =>
-      umean (RankedWords.Word rglCaps 9) fun w3t => umean (I → RankedWords.Word rglCaps 9) fun w3i =>
+      umean (RankedWords.Word rglCaps 11) fun w3t => umean (I → RankedWords.Word rglCaps 11) fun w3i =>
       umean Nibble fun l4t => umean (I → Nibble) fun l4i =>
-      umean (RankedWords.Word rglCaps 9) fun w4t => umean (I → RankedWords.Word rglCaps 9) fun w4i =>
+      umean (RankedWords.Word rglCaps 11) fun w4t => umean (I → RankedWords.Word rglCaps 11) fun w4i =>
         f ((ut, (l0t, w0t), (l1t, w1t), (l2t, w2t), (l3t, w3t), (l4t, w4t)),
            fun i => (ui i, (l0i i, w0i i), (l1i i, w1i i), (l2i i, w2i i), (l3i i, w3i i), (l4i i, w4i i))) := by
   let e : (Pre5Pay × (I → Pre5Pay)) ≃
       ((Fin BGS_U × (I → Fin BGS_U)) ×
-       ((Nibble × (I → Nibble)) × (RankedWords.Word r0Caps 11 × (I → RankedWords.Word r0Caps 11))) ×
-       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 9 × (I → RankedWords.Word rglCaps 9))) ×
-       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 9 × (I → RankedWords.Word rglCaps 9))) ×
-       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 9 × (I → RankedWords.Word rglCaps 9))) ×
-       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 9 × (I → RankedWords.Word rglCaps 9)))) :=
+       ((Nibble × (I → Nibble)) × (RankedWords.Word r0Caps 12 × (I → RankedWords.Word r0Caps 12))) ×
+       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 11 × (I → RankedWords.Word rglCaps 11))) ×
+       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 11 × (I → RankedWords.Word rglCaps 11))) ×
+       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 11 × (I → RankedWords.Word rglCaps 11))) ×
+       ((Nibble × (I → Nibble)) × (RankedWords.Word rglCaps 11 × (I → RankedWords.Word rglCaps 11)))) :=
     { toFun := fun ⟨x, h⟩ =>
         ((x.1, fun i => (h i).1),
          ((x.2.1.1, fun i => (h i).2.1.1), (x.2.1.2, fun i => (h i).2.1.2)),
@@ -1613,9 +1613,9 @@ theorem umean_BU_upperPay_le {I : Type*} [Fintype I] [DecidableEq I] :
     umean (I → UpperPay) (fun H =>
       if BU_Upper_Coords (fun r i => pre5Edges (H i).1 r) then (1 : ℚ) else 0) ≤
     interp (pBUHi (Fintype.card I)) := by
-  let Rest := Fin BGS_U × RankedWords.Word r0Caps 11 ×
-    RankedWords.Word rglCaps 9 × RankedWords.Word rglCaps 9 ×
-    RankedWords.Word rglCaps 9 × RankedWords.Word rglCaps 9 × (Nibble × Exponents shapeG)
+  let Rest := Fin BGS_U × RankedWords.Word r0Caps 12 ×
+    RankedWords.Word rglCaps 11 × RankedWords.Word rglCaps 11 ×
+    RankedWords.Word rglCaps 11 × RankedWords.Word rglCaps 11 × (Nibble × Exponents shapeG)
   haveI : Nonempty Rest :=
     ⟨(⟨0, by decide⟩, r0WordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩,
       rglWordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩,
@@ -1650,9 +1650,9 @@ theorem umean_BU_lowerPay_le {I : Type*} [Fintype I] [DecidableEq I] :
     umean (I → LoTape 5) (fun H =>
       if BU_Upper_Coords (fun r i => lo5Edges (H i) r) then (1 : ℚ) else 0) ≤
     interp (pBUHi (Fintype.card I)) := by
-  let Rest := RankedWords.Word rglCaps 9 × RankedWords.Word rglCaps 9 ×
-    RankedWords.Word rglCaps 9 × RankedWords.Word rglCaps 9 ×
-    RankedWords.Word rglCaps 9 × (Fin 8 × Exponents shapeL)
+  let Rest := RankedWords.Word rglCaps 11 × RankedWords.Word rglCaps 11 ×
+    RankedWords.Word rglCaps 11 × RankedWords.Word rglCaps 11 ×
+    RankedWords.Word rglCaps 11 × (Fin 8 × Exponents shapeL)
   haveI : Nonempty Rest :=
     ⟨(rglWordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩,
       rglWordEquiv ⟨0, by decide⟩, rglWordEquiv ⟨0, by decide⟩, (0, rlWordEquiv ⟨0, by decide⟩))⟩
@@ -2266,24 +2266,24 @@ theorem f5_physicalCoverage_le (pos : Position) :
     _ = interp grandUpper := by
         unfold grandUpper f5Upper interp; push_cast; ring
 
-/-- Main `F5_2871` Pure-Additive Radix-19 BGS coverage budget:
-    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ rLoWeight19 / 2^256`. -/
+/-- Main `F5_2871` Pure-Additive Radix-35 BGS coverage budget:
+    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ rLoWeight35 / 2^256`. -/
 theorem f5_coverage_gate_le (pos : Position) :
     ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * f5PhysicalCoverage pos ≤
-      ((rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := by
+      ((rLoWeight35 : Nat) : ℚ) / (2 ^ 256 : ℚ) := by
   calc
     _ ≤ ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * interp grandUpper :=
       mul_le_mul_of_nonneg_left (f5_physicalCoverage_le pos) (by positivity)
     _ ≤ _ := by
       unfold interp
       have hp : ((HMSG_ACCEPT_COUNT * grandUpper : Nat) : ℚ) ≤
-          ((rLoWeight19 * unit : Nat) : ℚ) := by
+          ((rLoWeight35 * unit : Nat) : ℚ) := by
         exact_mod_cast f5_priced
       have hu : (0 : ℚ) < unit := unit_pos
       have h256 : (0 : ℚ) < 2 ^ 256 := by positivity
       rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos h256 hu) h256]
       have hp' : (HMSG_ACCEPT_COUNT : ℚ) * (grandUpper : ℚ) ≤
-          ((rLoWeight19 : Nat) : ℚ) * (unit : ℚ) := by
+          ((rLoWeight35 : Nat) : ℚ) * (unit : ℚ) := by
         simpa only [Nat.cast_mul] using hp
       nlinarith
 

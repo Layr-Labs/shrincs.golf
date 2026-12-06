@@ -570,22 +570,22 @@ theorem directIE_G_eq_localFraction (isL : Bool) :
     · change placeG schedG (fun c => directIE_G shapeG c.1 c.2) =
           placeG schedG (fun c => ((localFractionG c.1 c.2).1 : Int))
       have h1 : placeG schedG (fun c => directIE_G shapeG c.1 c.2) =
-          rangeBatchG 4 [5, 5, 6, 7, 9] 11 rgDigits 0 BGS_NG := by
+          rangeBatchG 4 [5, 6, 7, 6, 7] 12 rgDigits 0 BGS_NG := by
         unfold directIE_G rangeBatchG
         rw [placeG_list_sum, show List.range' 0 BGS_NG 1 = List.range BGS_NG from by simp [List.range_eq_range'],
-          map_comp_eq (fastTermListG 4 [5, 5, 6, 7, 9] 11) rgDigits, ← rg_enum_eq, ← map_comp_eq]
+          map_comp_eq (fastTermListG 4 [5, 6, 7, 6, 7] 12) rgDigits, ← rg_enum_eq, ← map_comp_eq]
         apply congrArg List.sum; apply List.map_congr_left; intro e _
-        exact (fastTermListG_eq_placeG shapeG (Or.inr rfl) [5, 5, 6, 7, 9] rfl (fun i => by fin_cases i <;> rfl) e).symm
+        exact (fastTermListG_eq_placeG shapeG (Or.inr rfl) [5, 6, 7, 6, 7] rfl (fun i => by fin_cases i <;> rfl) e).symm
       rw [h1, OccCertG.total]; decide +kernel
     · change placeG schedG (fun c => directIE_G shapeL c.1 c.2) =
           placeG schedG (fun c => ((localFractionL c.1 c.2).1 : Int))
       have h1 : placeG schedG (fun c => directIE_G shapeL c.1 c.2) =
-          rangeBatchG 3 [6, 7, 9, 11] 14 rlDigits 0 BGS_NL := by
+          rangeBatchG 3 [5, 7, 11, 14] 17 rlDigits 0 BGS_NL := by
         unfold directIE_G rangeBatchG
         rw [placeG_list_sum, show List.range' 0 BGS_NL 1 = List.range BGS_NL from by simp [List.range_eq_range'],
-          map_comp_eq (fastTermListG 3 [6, 7, 9, 11] 14) rlDigits, ← rl_enum_eq, ← map_comp_eq]
+          map_comp_eq (fastTermListG 3 [5, 7, 11, 14] 17) rlDigits, ← rl_enum_eq, ← map_comp_eq]
         apply congrArg List.sum; apply List.map_congr_left; intro e _
-        exact (fastTermListG_eq_placeG shapeL (Or.inl rfl) [6, 7, 9, 11] rfl (fun i => by fin_cases i <;> rfl) e).symm
+        exact (fastTermListG_eq_placeG shapeL (Or.inl rfl) [5, 7, 11, 14] rfl (fun i => by fin_cases i <;> rfl) e).symm
       rw [h1, OccCertL.total]; decide +kernel
   apply placeG_injective _ _ hplace_total
   · intro c hc
@@ -629,9 +629,9 @@ theorem directIE_G_eq_localFraction (isL : Bool) :
                   (if isL then BGS_NL else BGS_NG) ^ (c.1 - c.2)) * (2 ^ s.depth - 1) ^ (c.1 - c.2) := by ring
               _ = _ := by rw [hpow]
     have hlt : (if isL then BGS_NL else BGS_NG) ^ (c.1 + 1) * (2 ^ s.depth - 1) ^ (c.1 - c.2) < placeBaseG := by
-      have h1 : (if isL then BGS_NL else BGS_NG) ≤ 1003 := by cases isL <;> decide
+      have h1 : (if isL then BGS_NL else BGS_NG) ≤ 1218 := by cases isL <;> decide
       have h2 : 2 ^ s.depth - 1 ≤ 15 := by cases isL <;> decide
-      calc _ ≤ 1003 ^ 9 * 15 ^ 8 := Nat.mul_le_mul
+      calc _ ≤ 1218 ^ 9 * 15 ^ 8 := Nat.mul_le_mul
               ((Nat.pow_le_pow_left h1 _).trans (Nat.pow_le_pow_right (by decide) (by omega)))
               ((Nat.pow_le_pow_left h2 _).trans (Nat.pow_le_pow_right (by decide) (by omega)))
         _ < placeBaseG := by decide
@@ -939,7 +939,7 @@ private theorem sum_svo_core (caps : Fin 4 → Nat) (weight N : Nat) (capsL : Li
     (henum : (RankedWords.enumerate caps weight).map List.ofFn = (List.range N).map digs)
     (hcard : Fintype.card (RankedWords.Word caps weight) = N)
     (hsmall : (∏ i, (caps i + 1)) < Coeff.base)
-    (hNle : N ≤ 262) (is0 : Bool) (mask : Nat) (hmask : mask < 16)
+    (hNle : N ≤ 375) (is0 : Bool) (mask : Nat) (hmask : mask < 16)
     (htot : rangeBatchGL capsL weight digs mask 0 N = placeGL schedGL (fun c => sVoTable is0 mask c.1 c.2)) :
     ∀ c ∈ schedGL,
       (∑ w : RankedWords.Word caps weight,
@@ -1010,7 +1010,7 @@ private theorem sum_svo_core (caps : Fin 4 → Nat) (weight N : Nat) (capsL : Li
         _ = N ^ (c.1 + c.2 + 1) * 15 ^ c.2 := by
             rw [Finset.sum_const, Finset.card_univ, hcard, smul_eq_mul, mul_pow]; ring
     have hlt : N ^ (c.1 + c.2 + 1) * 15 ^ c.2 < placeBaseGL := by
-      calc _ ≤ 262 ^ 7 * 15 ^ 6 := Nat.mul_le_mul
+      calc _ ≤ 375 ^ 7 * 15 ^ 6 := Nat.mul_le_mul
               ((Nat.pow_le_pow_left hNle _).trans (Nat.pow_le_pow_right (by decide) (by omega)))
               (Nat.pow_le_pow_right (by decide) (by omega))
         _ < placeBaseGL := by decide
@@ -1020,11 +1020,11 @@ private theorem sum_svo_core (caps : Fin 4 → Nat) (weight N : Nat) (capsL : Li
 
 theorem sum_svo_eq_0 (mask : Nat) (hmask : mask < 16) :
     ∀ c ∈ schedGL,
-      (∑ w : RankedWords.Word r0Caps 11,
+      (∑ w : RankedWords.Word r0Caps 12,
         (pairAD_GL shape0 w.val (finsetOfMask mask)).1 ^ c.1 *
         (pairAD_GL shape0 w.val (finsetOfMask mask)).2 ^ c.2) =
       sVoTable true mask c.1 c.2 := by
-  refine sum_svo_core r0Caps 11 BGS_N0 [5, 6, 8, 10] r0Digits rfl (fun i => by fin_cases i <;> rfl)
+  refine sum_svo_core r0Caps 12 BGS_N0 [6, 9, 10, 9] r0Digits rfl (fun i => by fin_cases i <;> rfl)
     r0_enum_eq ((Fintype.card_congr r0WordEquiv.symm).trans (Fintype.card_fin BGS_N0))
     small_shape0 (by decide) true mask hmask ?_
   interval_cases mask
@@ -1047,11 +1047,11 @@ theorem sum_svo_eq_0 (mask : Nat) (hmask : mask < 16) :
 
 theorem sum_svo_eq_GL (mask : Nat) (hmask : mask < 16) :
     ∀ c ∈ schedGL,
-      (∑ w : RankedWords.Word rglCaps 9,
+      (∑ w : RankedWords.Word rglCaps 11,
         (pairAD_GL shapeGL w.val (finsetOfMask mask)).1 ^ c.1 *
         (pairAD_GL shapeGL w.val (finsetOfMask mask)).2 ^ c.2) =
       sVoTable false mask c.1 c.2 := by
-  refine sum_svo_core rglCaps 9 BGS_NGL [5, 6, 6, 4] rglDigits rfl (fun i => by fin_cases i <;> rfl)
+  refine sum_svo_core rglCaps 11 BGS_NGL [7, 8, 8, 4] rglDigits rfl (fun i => by fin_cases i <;> rfl)
     rgl_enum_eq ((Fintype.card_congr rglWordEquiv.symm).trans (Fintype.card_fin BGS_NGL))
     small_shapeGL (by decide) false mask hmask ?_
   interval_cases mask
@@ -1076,7 +1076,7 @@ theorem sum_svo_eq_GL (mask : Nat) (hmask : mask < 16) :
 theorem guardlessLocalBound (is0 : Bool) (l : Fin 16)
     (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
     let caps := if is0 then r0Caps else rglCaps
-    let weight := if is0 then 11 else 9
+    let weight := if is0 then 12 else 11
     let N := if is0 then BGS_N0 else BGS_NGL
     let v := Fintype.card H
     let o := Fintype.card O

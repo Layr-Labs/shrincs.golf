@@ -1,24 +1,20 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.CarryFacts
-import ShrincsGolfCandidate.F5_2871.SecCodec
 import ShrincsGolfCandidate.F5_2871.Rates
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,871 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,849 B`)
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
 (exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
-- 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
-- 4 hypertree layers with exact counter caps (a2: `htCtrCap = [5713593, 5373498, 4229819, 3308060]`,
-  `failExponent = [168, 158, 148, 137]` = positions `[37, 27, 17, 8]` + bounds `[131, 131, 131, 129]`),
-- Exact Radix-19 `merkleWords` lower bound (`layerCount l * (32 * QUINT_PAIR_NZ)`, n2851; node form adapted from
-  dadon's promoted submission b2fc7259).
-- n2850: layer-2 target `623 → 624` lowers `minAccept` L2 `25142 → 24756` (a2 caps still hold: least caps
-  `[5428086, 5104986, 4143876, 3142641]`); all four layers decode by rank (`htT = [46611, 46611, 40393, 33093]`).
+- 129-bit folded salt-walk (`2^25` trials, `failExponent = 442`, margin `186` bits over `2^256` msgs),
+- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 23, 23, 22]`, `failExponent = [222, 176, 180, 152]`,
+  margins `[185, 149, 163, 144]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- Exact Radix-35 `merkleWords` lower bound (`layerCount l * (64 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
 -/
@@ -345,7 +341,7 @@ theorem wotsDomain_req (l : Fin 4) (lf ctr : Nat) (ta : BitVec 64) (cur : BitVec
 theorem hmsg_pos_injective (s : Salt) (msg : Message) :
     Function.Injective (fun i : Fin (FTS_MAX_CTR + 1) => reqHMsgFolded (foldSalt s i.val) msg) := by
   intro i j he
-  have hs : foldSalt s i.val = foldSalt s j.val := (SecCodec.hMsg_input_injective he).1
+  have hs : foldSalt s i.val = foldSalt s j.val := reqHMsgFolded_salt_injective he
   have hi : i.val < 2 ^ 64 := lt_of_lt_of_le i.isLt (by decide)
   have hj : j.val < 2 ^ 64 := lt_of_lt_of_le j.isLt (by decide)
   exact Fin.ext (foldSalt_injective_step s hi hj hs)
@@ -538,7 +534,7 @@ def trialCount : Option (Fin 4) → Nat
 
 def Target : Option (Fin 4) → Type
   | none => Nat → Nat
-  | some l => Fin (htT l)
+  | some l => Fin (2 ^ htP l)
 
 def accepts : (k : Option (Fin 4)) → Target k → BitVec 256 → Bool
   | none, tgt => hmsgAcceptT tgt
@@ -568,7 +564,7 @@ def ftsSearch (tgt : Nat → Nat) (s : Salt) (msg : Message) : Search none where
   injective := hmsg_pos_injective s msg
   domain i := hmsgDomain_req (foldSalt s i) msg
 
-def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : Fin (htT l)) :
+def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : Fin (2 ^ htP l)) :
     Search (some l) where
   target := t
   query i := reqWotsDigest l.val lf i ta cur
@@ -660,17 +656,17 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
-  | none => 11286
-  | some l => ![21453, 21453, 24756, 30217] l
+  | none => 9148
+  | some l => ![18369, 14580, 14901, 25205] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
-  | none => 501
-  | some l => ![168, 158, 148, 137] l
+  | none => 442
+  | some l => ![222, 176, 180, 152] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
-  | some l => layerCount l * (32 * QUINT_PAIR_NZ)
+  | some l => layerCount l * (64 * QUINT_PAIR_NZ)
 
 noncomputable def badRate (k : Option (Fin 4)) : ℝ := ((10 ^ 9 - minAccept k : Nat) : ℝ) / 10 ^ 9
 

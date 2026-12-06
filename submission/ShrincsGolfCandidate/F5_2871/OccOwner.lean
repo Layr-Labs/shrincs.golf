@@ -28,11 +28,11 @@ structure Owner where
 
 namespace Owner
 
-def initial (a : Fin 4) (b : Nibble) : Owner := ⟨⟨a.val, by omega⟩, b⟩
+def initial (a : Fin 2) (b : Nibble) : Owner := ⟨⟨a.val, by omega⟩, b⟩
 def shift (u : Owner) (edge : Nibble) : Owner := ⟨u.recent, edge⟩
 def addr (u : Owner) : Nat := u.older.val * 16 + u.recent.val
 
-theorem initial_addr (a : Fin 4) (b : Nibble) : (initial a b).addr = a.val * 16 + b.val := rfl
+theorem initial_addr (a : Fin 2) (b : Nibble) : (initial a b).addr = a.val * 16 + b.val := rfl
 
 theorem addr_lt (u : Owner) : u.addr < 256 := by
   have := u.older.isLt; have := u.recent.isLt; simp only [addr]; omega

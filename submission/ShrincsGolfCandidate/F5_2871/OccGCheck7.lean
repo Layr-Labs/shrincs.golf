@@ -15,7 +15,7 @@ set_option maxHeartbeats 30000000
 set_option exponentiation.threshold 1500000
 
 theorem p_58 : WeightOK 16 58 (p.getD 58 0) = true := by decide +kernel
-theorem a_58 : WeightOK 4 58 (a.getD 58 0) = true := by decide +kernel
+theorem a_58 : WeightOK 2 58 (a.getD 58 0) = true := by decide +kernel
 theorem eL_58 : f5TermLOK 58 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_58 : f5TermGOK 58 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_58 : Nat → Bool := fun i => f5FastKG 58 i p rowG_58 colG_58
@@ -61,7 +61,7 @@ private theorem ck0_58_m_59 : rangeCheck 0 59 k0_58 = true := concatenate 0 50 9
 theorem k0_58_ok : ∀ i ≤ 58, f5FastKGL true 58 i p row0_58 col0_58 = true :=
   fun i hi => checked_range ck0_58_m_59 (by omega) (by omega)
 theorem p_59 : WeightOK 16 59 (p.getD 59 0) = true := by decide +kernel
-theorem a_59 : WeightOK 4 59 (a.getD 59 0) = true := by decide +kernel
+theorem a_59 : WeightOK 2 59 (a.getD 59 0) = true := by decide +kernel
 theorem eL_59 : f5TermLOK 59 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_59 : f5TermGOK 59 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_59 : Nat → Bool := fun i => f5FastKG 59 i p rowG_59 colG_59

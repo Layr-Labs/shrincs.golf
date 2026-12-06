@@ -34,7 +34,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev SG_HS_BASE : Word := 0x23f4#64
+abbrev SG_HS_BASE : Word := 0x2420#64
 
 private theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Type}
     {ideal₁ : OracleComp HashSpec α} {ideal₂ : α → OracleComp HashSpec β}
@@ -280,6 +280,7 @@ private def hsBlkLfRet : List (BitVec 32) := (SG_CODE_ht_sign.drop 106).take 3
 private def hsBlkStInit : List (BitVec 32) := (SG_CODE_ht_sign.drop 109).take 2
 private def hsBlkAuthChk : List (BitVec 32) := (SG_CODE_ht_sign.drop 111).take 3
 private def hsBlkAuthPrep : List (BitVec 32) := (SG_CODE_ht_sign.drop 114).take 7
+private def hsBlkAuthClr : List (BitVec 32) := (SG_CODE_ht_sign.drop 121).take 3
 private def hsBlkAuthSt : List (BitVec 32) := (SG_CODE_ht_sign.drop 124).take 3
 private def hsBlkParChk : List (BitVec 32) := (SG_CODE_ht_sign.drop 127).take 2
 private def hsBlkPush : List (BitVec 32) := (SG_CODE_ht_sign.drop 129).take 8
@@ -299,6 +300,7 @@ shrincs_block hsSymLfRet := symRun {} hsBlkLfRet 0x1000#64 6
 shrincs_block hsSymStInit := symRun {} hsBlkStInit 0x1000#64 4
 shrincs_block hsSymAuthChk := symRun {} hsBlkAuthChk 0x1000#64 6
 shrincs_block hsSymAuthPrep := symRun {} hsBlkAuthPrep 0x1000#64 10
+shrincs_block hsSymAuthClr := symRun {} hsBlkAuthClr 0x1000#64 6
 shrincs_block hsSymAuthSt := symRun {} hsBlkAuthSt 0x1000#64 6
 shrincs_block hsSymParChk := symRun {} hsBlkParChk 0x1000#64 4
 shrincs_block hsSymPush := symRun {} hsBlkPush 0x1000#64 10
@@ -318,6 +320,7 @@ private theorem hsIndepLfRet : allPcIndep hsBlkLfRet = true := rfl
 private theorem hsIndepStInit : allPcIndep hsBlkStInit = true := rfl
 private theorem hsIndepAuthChk : allPcIndep hsBlkAuthChk = true := rfl
 private theorem hsIndepAuthPrep : allPcIndep hsBlkAuthPrep = true := rfl
+private theorem hsIndepAuthClr : allPcIndep hsBlkAuthClr = true := rfl
 private theorem hsIndepAuthSt : allPcIndep hsBlkAuthSt = true := rfl
 private theorem hsIndepParChk : allPcIndep hsBlkParChk = true := rfl
 private theorem hsIndepPush : allPcIndep hsBlkPush = true := rfl
@@ -337,6 +340,7 @@ private theorem hsMemNilLfRet : hsSymLfRet.res.st.mem = [] := rfl
 private theorem hsMemNilStInit : hsSymStInit.res.st.mem = [] := rfl
 private theorem hsMemNilAuthChk : hsSymAuthChk.res.st.mem = [] := rfl
 private theorem hsMemNilAuthPrep : hsSymAuthPrep.res.st.mem = [] := rfl
+private theorem hsMemNilAuthClr : hsSymAuthClr.res.st.mem = [] := rfl
 private theorem hsMemNilParChk : hsSymParChk.res.st.mem = [] := rfl
 private theorem hsMemNilMergePre : hsSymMergePre.res.st.mem = [] := rfl
 private theorem hsMemNilRootChk : hsSymRootChk.res.st.mem = [] := rfl
@@ -415,307 +419,20 @@ private theorem hs_auth_addr (l : Fin 4) (k : Nat) (hk : k < htH l) :
   rw [bv_ofNat_add]; apply BitVec.eq_of_toNat_eq
   simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
 
-/-! ### n2852: `ht_sign[121]` (`k = 0`) → msign `clr_stub`: X-form clear on every layer
-
-msign n50 images (n52 hooks, n2850 T 46611/46611/40393/33093), `SG_CODE_n52_hooks` @`0x18cc`: `[14..18]` `srli t4,s7,32; li t2,46611; li t0,2; bltu s0,t0,[24]`,
-`[19..21]` `li t2,40393; beq s0,t0,[24]`, `[22..23]` `li t2,33093`, `[24..30]` `remu t4,t4,t2; slli t4,t4,32;
-sub t4,s7,t4; sd t3,0(t1); sd t4,8(t1); sd s8,16(t1); j ht_sign[127]`. The stub stores the whole slot
-`(lo, hi − ((hi >>> 32) mod T_l) << 32, q)` itself. -/
-
-theorem hk_rank_target_bv (x : Word) (T : Nat) (hT0 : 0 < T) (hT : T < 2 ^ 16) :
-    rv64_remu (x >>> 32) (BitVec.ofNat 64 T) = BitVec.ofNat 64 (x.toNat / 2 ^ 32 % T) := by
-  have hTb : (BitVec.ofNat 64 T).toNat = T := bv_ofNat_toNat_of_lt (by omega)
-  apply BitVec.eq_of_toNat_eq
-  rw [rv64_remu_toNat _ _ (by rw [hTb]; omega), hTb, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
-    bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ hT0) (by omega))]
-
-theorem hk_rank_clear_bv (x : Word) (T : Nat) (hT0 : 0 < T) (hT : T < 2 ^ 16) :
-    x - (rv64_remu (x >>> 32) (BitVec.ofNat 64 T) <<< 32) =
-      BitVec.ofNat 64 (x.toNat - x.toNat / 2 ^ 32 % T * 2 ^ 32) := by
-  rw [hk_rank_target_bv x T hT0 hT]
-  have hx := x.isLt
-  have hle : x.toNat / 2 ^ 32 % T * 2 ^ 32 ≤ x.toNat :=
-    le_trans (Nat.mul_le_mul_right _ (Nat.mod_le _ _)) (Nat.div_mul_le_self _ _)
-  have hrlt : x.toNat / 2 ^ 32 % T < 2 ^ 16 := lt_trans (Nat.mod_lt _ hT0) hT
-  generalize hr : x.toNat / 2 ^ 32 % T = r at hle hrlt
-  have hsh : BitVec.ofNat 64 r <<< 32 = BitVec.ofNat 64 (r * 2 ^ 32) := by
-    apply BitVec.eq_of_toNat_eq
-    rw [bv_shl_ofNat_toNat r 32 (by decide) (by omega), bv_ofNat_toNat_of_lt (by omega)]
-  rw [hsh]
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_sub, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
-  omega
-
-theorem hk_ltu2_eq (l : Fin 4) : (BitVec.ofNat 64 l.val).ult 2#64 = decide (l.val < 2) := by
-  rw [bv_ult_eq, bv_ofNat_toNat_of_lt (n := l.val) (by have := l.isLt; omega)]; rfl
-
-theorem hk_beq2_eq (l : Fin 4) : (BitVec.ofNat 64 l.val == 2#64) = decide (l.val = 2) := by
-  by_cases h : l.val = 2
-  · simp [h]
-  · have hne : BitVec.ofNat 64 l.val ≠ 2#64 := fun he => h (by
-      have := congrArg BitVec.toNat he; rwa [bv_ofNat_toNat_of_lt (by have := l.isLt; omega)] at this)
-    simp [h, hne]
-
-theorem hk_htT_lo (l : Fin 4) (hl : l.val < 2) : htT l = 46611 := by
-  fin_cases l <;> first | rfl | exact absurd hl (by decide)
-
-theorem hk_htT_two (l : Fin 4) (hl : l.val = 2) : htT l = 40393 := by
-  fin_cases l <;> first | rfl | exact absurd hl (by decide)
-
-theorem hk_htT_three (l : Fin 4) (hl : l.val = 3) : htT l = 33093 := by
-  fin_cases l <;> first | rfl | exact absurd hl (by decide)
-
-private theorem ck_narr_add (idx off : Nat) :
-    ADDR_NARR + BitVec.ofNat 64 (32 * idx) + BitVec.ofNat 64 off = ADDR_NARR + BitVec.ofNat 64 (32 * idx + off) := by
-  rw [BitVec.add_assoc, bv_ofNat_add]
-
-private theorem ck_narr_ne (idx a b : Nat) (hidx : idx < 256) (ha : a < 32) (hb : b < 32) (hab : a ≠ b) :
-    ADDR_NARR + BitVec.ofNat 64 (32 * idx + a) ≠ ADDR_NARR + BitVec.ofNat 64 (32 * idx + b) := by
-  intro h; have hto := congrArg BitVec.toNat h
-  simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
-
-/-- `SG_CODE_n52_hooks` sub-blocks at `0x18cc + 4·k`. -/
-theorem hkCode (k n : Nat) (blk : List (BitVec 32)) (h : blk = (SG_CODE_n52_hooks.drop k).take n)
-    (hle : k + n ≤ 43) : CodeAt signImage (0x18cc#64 + BitVec.ofNat 64 (4 * k)) blk := by
-  rw [h]; exact CodeAt.sub codeAt_SG_n52_hooks k n hle
-
-private def ckBlkJ121 : List (BitVec 32) := (SG_CODE_ht_sign.drop 121).take 1
-private def ckBlkPre : List (BitVec 32) := (SG_CODE_n52_hooks.drop 14).take 5
-private def ckBlkT2 : List (BitVec 32) := (SG_CODE_n52_hooks.drop 19).take 3
-private def ckBlkT3 : List (BitVec 32) := (SG_CODE_n52_hooks.drop 22).take 9
-private def ckBlkTail : List (BitVec 32) := (SG_CODE_n52_hooks.drop 24).take 7
-
-shrincs_block ckSymJ121 := symRun {} ckBlkJ121 0x1000#64 3
-shrincs_block ckSymPre := symRun {} ckBlkPre 0x1000#64 7
-shrincs_block ckSymT2 := symRun {} ckBlkT2 0x1000#64 5
-shrincs_block ckSymT3 := symRun {} ckBlkT3 0x1000#64 11
-shrincs_block ckSymTail := symRun {} ckBlkTail 0x1000#64 9
-
-private theorem ckIndepJ121 : allPcIndep ckBlkJ121 = true := by decide
-private theorem ckIndepPre : allPcIndep ckBlkPre = true := by decide
-private theorem ckIndepT2 : allPcIndep ckBlkT2 = true := by decide
-private theorem ckIndepT3 : allPcIndep ckBlkT3 = true := by decide
-private theorem ckIndepTail : allPcIndep ckBlkTail = true := by decide
-
-private theorem ckMemNilJ121 : ckSymJ121.res.st.mem = [] := rfl
-private theorem ckMemNilPre : ckSymPre.res.st.mem = [] := rfl
-private theorem ckMemNilT2 : ckSymT2.res.st.mem = [] := rfl
-
-/-- `ht_sign[121]` with `k = 0` → `clr_stub` → `ht_sign[127]`, the slot `NARR[idx]` written by the stub. -/
-private theorem clrHook_spec (l : Fin 4) (s : MachineState)
-    (hpc : s.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 121))
-    (h8 : s.getReg .x8 = BitVec.ofNat 64 l.val) (idx : Nat) (hidx : idx < 256)
-    (h6 : s.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * idx)) :
-    ∃ st cyc t, st ≤ 18 ∧ cyc ≤ 21 ∧ Steps signImage s st cyc t ∧
-      RegsPreserved [.x5, .x7, .x29] s t ∧
-      t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 127) ∧
-      t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx)) = s.getReg .x28 ∧
-      t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx + 8)) =
-        BitVec.ofNat 64 ((s.getReg .x23).toNat - (s.getReg .x23).toNat / 2 ^ 32 % htT l * 2 ^ 32) ∧
-      t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx + 16)) = s.getReg .x24 ∧
-      MemEqOutside [(ADDR_NARR.toNat + 32 * idx, ADDR_NARR.toNat + 32 * (idx + 1))] s t := by
-  -- `[121]` j clr_stub
-  have hstJ := symRun_reloc ckSymJ121 ckIndepJ121 (hsSub 121 1 ckBlkJ121 rfl (by decide)) s hpc
-    (by simp [Result.obligs, ckSymJ121.res, Oblig.all])
-  set s1 := ckSymJ121.res.st.toState s (ckSymJ121.res.pc.eval s + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 121)) - 0x1000#64))
-    with hs1
-  have hs1_pc : s1.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 14) := by
-    rw [hs1, SymState.toState_pc]; simp only [ckSymJ121.res, E.eval]; decide
-  have hreg1p : RegsPreserved [] s s1 := SymState.regsPreserved (by decide) s _
-  have hreg1 : ∀ r, s1.getReg r = s.getReg r := fun r => hreg1p r (by simp)
-  have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil ckMemNilJ121 s _
-  -- `[14..18]`: t4 = s7 >>> 32; t2 = 46611; t0 = 2; bltu s0, t0, [24]
-  have hstP := symRun_reloc ckSymPre ckIndepPre (hkCode 14 5 ckBlkPre rfl (by decide)) s1 hs1_pc
-    (by simp [Result.obligs, ckSymPre.res, Oblig.all])
-  set s2 := ckSymPre.res.st.toState s1 (ckSymPre.res.pc.eval s1 + ((0x18cc#64 + BitVec.ofNat 64 (4 * 14)) - 0x1000#64))
-    with hs2
-  have hreg2 : RegsPreserved [.x5, .x7, .x29] s1 s2 := SymState.regsPreserved (by decide) s1 _
-  have hmem2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil ckMemNilPre s1 _
-  have hs2_5 : s2.getReg .x5 = 2#64 := by rw [hs2, SymState.toState_getReg]; simp [ckSymPre.res, RegFile.get, E.eval]
-  have hs2_7 : s2.getReg .x7 = BitVec.ofNat 64 46611 := by
-    rw [hs2, SymState.toState_getReg]; simp [ckSymPre.res, RegFile.get, E.eval]
-  have hs2_29 : s2.getReg .x29 = s.getReg .x23 >>> 32 := by
-    rw [hs2, SymState.toState_getReg]
-    simp only [ckSymPre.res, RegFile.get, E.eval, BinOp.eval, show (32#64 : Word).toNat % 64 = 32 from rfl, hreg1 .x23]
-  have hreg02 : RegsPreserved [.x5, .x7, .x29] s s2 := fun r hr => (hreg2 r hr).trans (hreg1 r)
-  have hs2_6 : s2.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * idx) := (hreg02 .x6 (by decide)).trans h6
-  have hs2_8 : s2.getReg .x8 = BitVec.ofNat 64 l.val := (hreg02 .x8 (by decide)).trans h8
-  have hs2_23 : s2.getReg .x23 = s.getReg .x23 := hreg02 .x23 (by decide)
-  have hs2_24 : s2.getReg .x24 = s.getReg .x24 := hreg02 .x24 (by decide)
-  have hs2_28 : s2.getReg .x28 = s.getReg .x28 := hreg02 .x28 (by decide)
-  have hmem02 : ∀ a, s2.getMem a = s.getMem a := fun a => (hmem2 a).trans (hmem1 a)
-  have hN8 := ck_narr_add idx 8
-  have hN16 := ck_narr_add idx 16
-  have hne08 := ck_narr_ne idx 0 8 hidx (by decide) (by decide) (by decide)
-  have hne016 := ck_narr_ne idx 0 16 hidx (by decide) (by decide) (by decide)
-  have hne816 := ck_narr_ne idx 8 16 hidx (by decide) (by decide) (by decide)
-  simp only [Nat.add_zero] at hne08 hne016
-  -- the common tail `[24..30]` with `t2 = T_l`
-  have tailFrom : ∀ (u : MachineState), u.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 24) →
-      u.getReg .x7 = BitVec.ofNat 64 (htT l) → u.getReg .x29 = s.getReg .x23 >>> 32 →
-      u.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * idx) → u.getReg .x23 = s.getReg .x23 →
-      u.getReg .x24 = s.getReg .x24 → u.getReg .x28 = s.getReg .x28 →
-      ∃ t, Steps signImage u 7 10 t ∧ t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 127) ∧
-        RegsPreserved [.x29] u t ∧
-        t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx)) = s.getReg .x28 ∧
-        t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx + 8)) =
-          BitVec.ofNat 64 ((s.getReg .x23).toNat - (s.getReg .x23).toNat / 2 ^ 32 % htT l * 2 ^ 32) ∧
-        t.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * idx + 16)) = s.getReg .x24 ∧
-        MemEqOutside [(ADDR_NARR.toNat + 32 * idx, ADDR_NARR.toNat + 32 * (idx + 1))] u t := by
-    intro u hupc hu7 hu29 hu6 hu23 hu24 hu28
-    have hobl : ckSymTail.res.obligs u := by
-      simp only [Result.obligs, ckSymTail.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu6, hN8, hN16,
-        BitVec.add_zero]
-      refine ⟨?_, ?_, ?_⟩ <;>
-        (apply accessValid_of_nat <;> (simp only [ADDR_NARR, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega))
-    have hst := symRun_reloc ckSymTail ckIndepTail (hkCode 24 7 ckBlkTail rfl (by decide)) u hupc hobl
-    set t := ckSymTail.res.st.toState u (ckSymTail.res.pc.eval u + ((0x18cc#64 + BitVec.ofNat 64 (4 * 24)) - 0x1000#64))
-      with ht
-    have hval : u.getReg .x23 - (rv64_remu (u.getReg .x29) (u.getReg .x7) <<< 32) =
-        BitVec.ofNat 64 ((s.getReg .x23).toNat - (s.getReg .x23).toNat / 2 ^ 32 % htT l * 2 ^ 32) := by
-      rw [hu23, hu29, hu7, hk_rank_clear_bv _ (htT l) (htT_pos l) (htT_lt l)]
-    refine ⟨t, Steps.of_eq hst (by simp [ckSymTail.res]) (by simp [ckSymTail.res]), ?_,
-      SymState.regsPreserved (by decide) u _, ?_, ?_, ?_, ?_⟩
-    · rw [ht, SymState.toState_pc]; simp only [ckSymTail.res, E.eval]; decide
-    · rw [ht, SymState.toState_getMem]
-      simp only [ckSymTail.res, memEval, Addr.eval, E.eval, hu6, hN8, hN16, BitVec.add_zero,
-        if_neg hne016, if_neg hne08, ↓reduceIte, hu28]
-    · rw [ht, SymState.toState_getMem]
-      simp only [ckSymTail.res, memEval, Addr.eval, E.eval, BinOp.eval, hu6, hN8, hN16, BitVec.add_zero,
-        if_neg hne816, ↓reduceIte, show (32#64 : Word).toNat % 64 = 32 from rfl]
-      exact hval
-    · rw [ht, SymState.toState_getMem]
-      simp only [ckSymTail.res, memEval, Addr.eval, E.eval, hu6, hN8, hN16, BitVec.add_zero, ↓reduceIte, hu24]
-    · rw [ht]; apply SymState.memEqOutside u _
-      intro kv hkv a ha
-      have h0 := ha (ADDR_NARR.toNat + 32 * idx, ADDR_NARR.toNat + 32 * (idx + 1)) (by simp)
-      simp only [ckSymTail.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-      rcases hkv with rfl | rfl | rfl <;>
-        (intro heq; simp only [Addr.eval, E.eval, hu6, hN8, hN16, BitVec.add_zero] at heq
-         have hto := congrArg BitVec.toNat heq
-         simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_ofNat] at h0 hto; omega)
-  by_cases hl : l.val < 2
-  · -- layers 0·1: `bltu` taken, `t2 = 46611`
-    have hs2_pc : s2.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 24) := by
-      rw [hs2, SymState.toState_pc]
-      simp only [ckSymPre.res, E.eval, CmpOp.eval, hreg1 .x8, h8, hk_ltu2_eq, hl, decide_true, ↓reduceIte]
-      decide
-    obtain ⟨t, hstT, htpc, hregT, ht0, ht8, ht16, hmemT⟩ := tailFrom s2 hs2_pc
-      (by rw [hs2_7, hk_htT_lo l hl]) hs2_29 hs2_6 hs2_23 hs2_24 hs2_28
-    refine ⟨_, _, t, by simp [ckSymJ121.res, ckSymPre.res], by simp [ckSymJ121.res, ckSymPre.res],
-      (hstJ.trans hstP).trans hstT, ?_, htpc, ht0, ht8, ht16, ?_⟩
-    · intro r hr
-      rw [hregT r (fun hm => hr (reg_mem_of_subset rfl hm)), hreg02 r hr]
-    · intro a ha; rw [hmemT a ha, hmem02]
-  · -- layers 2·3: `[19..21]` t2 = 40393; beq s0, t0, [24]
-    have hs2_pc : s2.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 19) := by
-      rw [hs2, SymState.toState_pc]
-      simp only [ckSymPre.res, E.eval, CmpOp.eval, hreg1 .x8, h8, hk_ltu2_eq, hl, decide_false,
-        Bool.false_eq_true, ↓reduceIte]
-      decide
-    have hstR := symRun_reloc ckSymT2 ckIndepT2 (hkCode 19 3 ckBlkT2 rfl (by decide)) s2 hs2_pc
-      (by simp [Result.obligs, ckSymT2.res, Oblig.all])
-    set s3 := ckSymT2.res.st.toState s2 (ckSymT2.res.pc.eval s2 + ((0x18cc#64 + BitVec.ofNat 64 (4 * 19)) - 0x1000#64))
-      with hs3
-    have hreg3 : RegsPreserved [.x7] s2 s3 := SymState.regsPreserved (by decide) s2 _
-    have hmem3 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil ckMemNilT2 s2 _
-    have hreg03 : RegsPreserved [.x5, .x7, .x29] s s3 := fun r hr =>
-      (hreg3 r (fun hm => hr (reg_mem_of_subset rfl hm))).trans (hreg02 r hr)
-    have hs3_29 : s3.getReg .x29 = s.getReg .x23 >>> 32 := (hreg3 .x29 (by decide)).trans hs2_29
-    have hs3_6 : s3.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * idx) := (hreg03 .x6 (by decide)).trans h6
-    have hs3_23 : s3.getReg .x23 = s.getReg .x23 := hreg03 .x23 (by decide)
-    have hs3_24 : s3.getReg .x24 = s.getReg .x24 := hreg03 .x24 (by decide)
-    have hs3_28 : s3.getReg .x28 = s.getReg .x28 := hreg03 .x28 (by decide)
-    have hl23 : l.val = 2 ∨ l.val = 3 := by have := l.isLt; omega
-    rcases hl23 with hl2 | hl3
-    · have hs3_pc : s3.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 24) := by
-        rw [hs3, SymState.toState_pc]
-        simp only [ckSymT2.res, E.eval, CmpOp.eval, hs2_8, hs2_5, hk_beq2_eq, hl2, decide_true, ↓reduceIte]
-        decide
-      obtain ⟨t, hstT, htpc, hregT, ht0, ht8, ht16, hmemT⟩ := tailFrom s3 hs3_pc
-        (by rw [hs3, SymState.toState_getReg]; simp [ckSymT2.res, RegFile.get, E.eval, hk_htT_two l hl2])
-        hs3_29 hs3_6 hs3_23 hs3_24 hs3_28
-      refine ⟨_, _, t, by simp [ckSymJ121.res, ckSymPre.res, ckSymT2.res],
-        by simp [ckSymJ121.res, ckSymPre.res, ckSymT2.res], ((hstJ.trans hstP).trans hstR).trans hstT, ?_,
-        htpc, ht0, ht8, ht16, ?_⟩
-      · intro r hr
-        rw [hregT r (fun hm => hr (reg_mem_of_subset rfl hm)), hreg03 r hr]
-      · intro a ha; rw [hmemT a ha, hmem3, hmem02]
-    · have hs3_pc : s3.pc = 0x18cc#64 + BitVec.ofNat 64 (4 * 22) := by
-        rw [hs3, SymState.toState_pc]
-        simp only [ckSymT2.res, E.eval, CmpOp.eval, hs2_8, hs2_5, hk_beq2_eq, hl3,
-          show (3 : Nat) ≠ 2 by decide, decide_false, Bool.false_eq_true, ↓reduceIte]
-        decide
-      -- `[22..30]`: t2 = 33093, then the tail
-      have hst22 := symRun_reloc ckSymT3 ckIndepT3 (hkCode 22 9 ckBlkT3 rfl (by decide)) s3 hs3_pc
-        (by simp only [Result.obligs, ckSymT3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs3_6, hN8, hN16,
-              BitVec.add_zero]
-            refine ⟨?_, ?_, ?_⟩ <;>
-              (apply accessValid_of_nat <;> (simp only [ADDR_NARR, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)))
-      set t := ckSymT3.res.st.toState s3 (ckSymT3.res.pc.eval s3 + ((0x18cc#64 + BitVec.ofNat 64 (4 * 22)) - 0x1000#64))
-        with ht
-      have hval : s3.getReg .x23 - (rv64_remu (s3.getReg .x29) (BitVec.ofNat 64 33093) <<< 32) =
-          BitVec.ofNat 64 ((s.getReg .x23).toNat - (s.getReg .x23).toNat / 2 ^ 32 % htT l * 2 ^ 32) := by
-        rw [hs3_23, hs3_29, hk_rank_clear_bv _ 33093 (by decide) (by decide), hk_htT_three l hl3]
-      have hregT : RegsPreserved [.x7, .x29] s3 t := SymState.regsPreserved (by decide) s3 _
-      refine ⟨_, _, t, by simp [ckSymJ121.res, ckSymPre.res, ckSymT2.res, ckSymT3.res],
-        by simp [ckSymJ121.res, ckSymPre.res, ckSymT2.res, ckSymT3.res], ((hstJ.trans hstP).trans hstR).trans hst22, ?_,
-        ?_, ?_, ?_, ?_, ?_⟩
-      · intro r hr
-        rw [hregT r (fun hm => hr (reg_mem_of_subset rfl hm)), hreg03 r hr]
-      · rw [ht, SymState.toState_pc]; simp only [ckSymT3.res, E.eval]; decide
-      · rw [ht, SymState.toState_getMem]
-        simp only [ckSymT3.res, memEval, Addr.eval, E.eval, hs3_6, hN8, hN16, BitVec.add_zero,
-          if_neg hne016, if_neg hne08, ↓reduceIte, hs3_28]
-      · rw [ht, SymState.toState_getMem]
-        simp only [ckSymT3.res, memEval, Addr.eval, E.eval, BinOp.eval, hs3_6, hN8, hN16, BitVec.add_zero,
-          if_neg hne816, ↓reduceIte, show (32#64 : Word).toNat % 64 = 32 from rfl]
-        exact hval
-      · rw [ht, SymState.toState_getMem]
-        simp only [ckSymT3.res, memEval, Addr.eval, E.eval, hs3_6, hN8, hN16, BitVec.add_zero, ↓reduceIte, hs3_24]
-      · intro a ha
-        rw [ht]
-        refine (SymState.memEqOutside s3 _ ?_ a ha).trans ((hmem3 a).trans (hmem02 a))
-        intro kv hkv a' ha'
-        have h0 := ha' (ADDR_NARR.toNat + 32 * idx, ADDR_NARR.toNat + 32 * (idx + 1)) (by simp)
-        simp only [ckSymT3.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-        rcases hkv with rfl | rfl | rfl <;>
-          (intro heq; simp only [Addr.eval, E.eval, hs3_6, hN8, hN16, BitVec.add_zero] at heq
-           have hto := congrArg BitVec.toNat heq
-           simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_ofNat] at h0 hto; omega)
-
-/-! n2852 carry components (X-form on every layer), proved on a destructured node: closing
-`(… , …, n.2.2).2.2 = n.2.2` on an opaque `n` sends the kernel into a deep recursion (n68: 17 GiB). -/
-
-private theorem carryClear_fst (l : Fin 4) (n : NodeM) : (carryClear l n).1 = n.1 := by
-  rcases n with ⟨a, b, c⟩
-  unfold carryClear
-  rfl
-
-private theorem carryClear_q (l : Fin 4) (n : NodeM) : (carryClear l n).2.2 = n.2.2 := by
-  rcases n with ⟨a, b, c⟩
-  unfold carryClear
-  rfl
-
-private theorem carryClear_hi (l : Fin 4) (n : NodeM) :
-    (carryClear l n).2.1 = n.2.1 - BitVec.ofNat 59 (n.2.1.toNat / 2 ^ 32 % htT l * 2 ^ 32) := by
-  rcases n with ⟨a, b, c⟩
-  unfold carryClear carryX
-  rfl
-
-private theorem rank_clear_hi (a : BitVec 59) (T : Nat) (_hT0 : 0 < T) :
-    (a - BitVec.ofNat 59 (a.toNat / 2 ^ 32 % T * 2 ^ 32)).zeroExtend 64 =
-      BitVec.ofNat 64 ((a.zeroExtend 64).toNat - (a.zeroExtend 64).toNat / 2 ^ 32 % T * 2 ^ 32) := by
-  have ha := a.isLt
-  have hz : (a.zeroExtend 64).toNat = a.toNat := by
-    rw [BitVec.zeroExtend, BitVec.toNat_setWidth]; exact Nat.mod_eq_of_lt (lt_trans ha (by decide))
-  have hle : a.toNat / 2 ^ 32 % T * 2 ^ 32 ≤ a.toNat :=
-    le_trans (Nat.mul_le_mul_right _ (Nat.mod_le _ _)) (Nat.div_mul_le_self _ _)
-  rw [hz]
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-  generalize a.toNat / 2 ^ 32 % T * 2 ^ 32 = b at hle ⊢
-  omega
+private theorem carryClear_rv64 (l : Fin 4) (x : Word) :
+    (x >>> htP l) <<< htP l = (carryClear l (x, 0#58, ⟨0, by decide⟩)).1 := by
+  unfold carryClear; dsimp only
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have hP := htP_le_14 l
+  have hpow : 2 ^ htP l - 1 < 2 ^ 64 := by
+    have : 2 ^ htP l ≤ 2 ^ 14 := Nat.pow_le_pow_right (by decide) hP
+    omega
+  simp only [BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_and,
+    BitVec.getLsbD_not, BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and,
+    Nat.testBit_two_pow_sub_one]
+  by_cases hlt : i < htP l
+  · simp [hlt]
+  · simp [hlt, show htP l + (i - htP l) = i by omega]
 
 private theorem w0XmssNode_rv64 (l ht p : Nat) (hl : l < 4) (hht : ht < 16) (hp : p < 1024) :
     ((BitVec.ofNat 64 l <<< 8) ||| 32#64) ||| (BitVec.ofNat 64 ht <<< 12) ||| (BitVec.ofNat 64 p <<< 16) =
@@ -748,13 +465,11 @@ private theorem hs_sltiu1_sub (a b : Nat) (ha : a < 1024) (hb : b < 1024) :
       rw [bv_ult_eq]; simp [show (1#64 : Word).toNat = 1 from rfl]; omega
     simp [hultF]
 
-/-- Execute `[111..126]` (`hs_auth_tap`): if `p = (lf / 2^k) ^^^ 1`, store `cur` (at `k = 0` through msign's
-    `clr_stub`, which stores `carryClear l cur`, n2852 X-form) into `NARR[htAuthBase l + k]`; otherwise jump straight
-    to `[127]`. -/
+/-- Execute `[111..126]` (`hs_auth_tap`): if `p = (lf / 2^k) ^^^ 1`, store `cur` (clearing low
+    `htP l` bits at `k = 0`) into `NARR[htAuthBase l + k]`; otherwise jump straight to `[127]`. -/
 private theorem hs_auth_tap_spec (l : Fin 4) (lf k p : Nat) (hlf : lf < 2 ^ htH l)
     (hk : k < htH l) (hp : p < 2 ^ (htH l - k)) (cur : NodeM) (s : MachineState)
     (hpc : s.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 111))
-    (h8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
     (h9 : s.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * l.val))
     (h18 : s.getReg .x18 = BitVec.ofNat 64 lf)
     (h22 : s.getReg .x22 = cur.1)
@@ -764,7 +479,7 @@ private theorem hs_auth_tap_spec (l : Fin 4) (lf k p : Nat) (hlf : lf < 2 ^ htH 
     (h26 : s.getReg .x26 = BitVec.ofNat 64 p)
     (hro : RodataAt s) :
     ∃ st cyc t,
-      st ≤ 29 ∧ cyc ≤ 32 ∧
+      st ≤ 16 ∧ cyc ≤ 16 ∧
       Steps signImage s st cyc t ∧
       t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 127) ∧
       (p = (lf / 2 ^ k) ^^^ 1 → NarrNodeM t (htAuthBase l + k) (if k = 0 then carryClear l cur else cur)) ∧
@@ -799,8 +514,12 @@ private theorem hs_auth_tap_spec (l : Fin 4) (lf k p : Nat) (hlf : lf < 2 ^ htH 
     have hs1_25 : s1.getReg .x25 = BitVec.ofNat 64 k := (hregChk .x25 (by decide)).trans h25
     have hoff120 : DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 120#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 15) := by
       rw [BitVec.add_assoc, bv_ofNat_add]
+    have hoff88 : DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 88#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 11) := by
+      rw [BitVec.add_assoc, bv_ofNat_add]
     have hauthBase_mem : s1.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 15)) = BitVec.ofNat 64 (htAuthBase l) := by
       rw [hmemChk]; simpa [htParamField] using hro.htParam l ⟨15, by decide⟩
+    have hP_mem : s1.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 11)) = BitVec.ofNat 64 (htP l) := by
+      rw [hmemChk]; simpa [htParamField] using hro.htParam l ⟨11, by decide⟩
     have hstPrep := symRun_reloc hsSymAuthPrep hsIndepAuthPrep (hsSub 114 7 hsBlkAuthPrep rfl (by decide)) s1 hs1_pc
       (by simp only [Result.obligs, hsSymAuthPrep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1_9, hoff120]
           fin_cases l <;> decide)
@@ -814,45 +533,36 @@ private theorem hs_auth_tap_spec (l : Fin 4) (lf k p : Nat) (hlf : lf < 2 ^ htH 
       exact hs_auth_addr l k hk
     have hs2_28 : s2.getReg .x28 = cur.1 := by
       rw [hs2, SymState.toState_getReg]; simp [hsSymAuthPrep.res, RegFile.get, E.eval, hs1_22]
-    have hs2_8 : s2.getReg .x8 = BitVec.ofNat 64 l.val :=
-      (hregPrep .x8 (by decide)).trans ((hregChk .x8 (by decide)).trans h8)
-    have hab_le : htAuthBase l ≤ 170 := by fin_cases l <;> decide
-    by_cases hk0 : k = 0
-    · -- n2852: `clr_stub` clears `X mod T_l` out of `hi` (every layer) and stores the slot itself (→ `[127]`)
-      have hs2_pc : s2.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 121) := by
-        rw [hs2, SymState.toState_pc]; simp only [hsSymAuthPrep.res, E.eval, CmpOp.eval, hs1_25, hk0]; decide
-      obtain ⟨stH, cycH, t, hstH_le, hcycH_le, hstH, hregH, ht_pc, htm0, htm8, htm16, htmem⟩ :=
-        clrHook_spec l s2 hs2_pc hs2_8 (htAuthBase l + k) (by omega) hs2_6
-      have hs2_23 : s2.getReg .x23 = cur.2.1.zeroExtend 64 :=
-        (hregPrep .x23 (by decide)).trans ((hregChk .x23 (by decide)).trans h23)
-      have hs2_24 : s2.getReg .x24 = quint64 cur.2.2 :=
-        (hregPrep .x24 (by decide)).trans ((hregChk .x24 (by decide)).trans h24)
-      refine ⟨_, _, t, by simp [hsSymAuthChk.res, hsSymAuthPrep.res]; omega,
-        by simp [hsSymAuthChk.res, hsSymAuthPrep.res]; omega,
-        (hstChk.trans hstPrep).trans hstH, ht_pc,
-        fun _ => ⟨?_, ?_, ?_⟩,
-        fun r hr => by
-          rw [hregH r (fun hm => hr (reg_mem_of_subset rfl hm)),
-            hregPrep r (fun hm => hr (reg_mem_of_subset rfl hm)),
-            hregChk r (fun hm => hr (reg_mem_of_subset rfl hm))],
-        fun a ha => by
-          rw [if_pos hmatch] at ha
-          rw [htmem a ha, hmemPrep a, hmemChk a]⟩
-      · rw [htm0, hs2_28, if_pos hk0, carryClear_fst l cur]
-      · rw [htm8, hs2_23, if_pos hk0, carryClear_hi l cur, rank_clear_hi cur.2.1 (htT l) (htT_pos l)]
-      · rw [htm16, hs2_24, if_pos hk0, carryClear_q l cur]
     have hclrStep : ∃ stC cycC s3, stC ≤ 3 ∧ cycC ≤ 3 ∧ Steps signImage s2 stC cycC s3 ∧
         s3.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 124) ∧
         s3.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + k)) ∧
         s3.getReg .x28 = (if k = 0 then carryClear l cur else cur).1 ∧
         RegsPreserved [.x28, .x29] s2 s3 ∧ (∀ a, s3.getMem a = s2.getMem a) := by
-      have hne0 : (BitVec.ofNat 64 k != 0#64) = true := by
-        simp only [bne_iff_ne, ne_eq]; intro h; have := congrArg BitVec.toNat h
-        rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; omega
-      have hs2_pc : s2.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 124) := by
-        rw [hs2, SymState.toState_pc]; simp only [hsSymAuthPrep.res, E.eval, CmpOp.eval, hs1_25, hne0, ↓reduceIte]; decide
-      exact ⟨0, 0, s2, by omega, by omega, Steps.refl s2, hs2_pc, hs2_6, by simp [hk0, hs2_28],
-        RegsPreserved.refl _ _, fun _ => rfl⟩
+      by_cases hk0 : k = 0
+      · subst hk0
+        have hs2_pc : s2.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 121) := by
+          rw [hs2, SymState.toState_pc]; simp only [hsSymAuthPrep.res, E.eval, CmpOp.eval, hs1_25]; decide
+        have hs2_9 : s2.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := (hregPrep .x9 (by decide)).trans hs1_9
+        have hstClr := symRun_reloc hsSymAuthClr hsIndepAuthClr (hsSub 121 3 hsBlkAuthClr rfl (by decide)) s2 hs2_pc
+          (by simp only [Result.obligs, hsSymAuthClr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs2_9, hoff88]
+              fin_cases l <;> decide)
+        set s3 := hsSymAuthClr.res.st.toState s2 (hsSymAuthClr.res.pc.eval s2 + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 121)) - 0x1000#64)) with hs3
+        have hregClr : RegsPreserved [.x28, .x29] s2 s3 := SymState.regsPreserved (by decide) s2 _
+        have hsh_P : (BitVec.ofNat 64 (htP l)).toNat % 64 = htP l := by fin_cases l <;> decide
+        refine ⟨3, 3, s3, le_rfl, le_rfl, Steps.of_eq hstClr rfl rfl,
+          by rw [hs3, SymState.toState_pc]; simp only [hsSymAuthClr.res, E.eval]; decide,
+          (hregClr .x6 (by decide)).trans hs2_6,
+          by rw [hs3, SymState.toState_getReg]
+             simp only [hsSymAuthClr.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs2_9, hs2_28, hoff88, hmemPrep, hP_mem, hsh_P, ↓reduceIte]
+             exact carryClear_rv64 l cur.1,
+          SymState.regsPreserved (by decide) s2 _, SymState.memEq_of_nil hsMemNilAuthClr s2 _⟩
+      · have hne0 : (BitVec.ofNat 64 k != 0#64) = true := by
+          simp only [bne_iff_ne, ne_eq]; intro h; have := congrArg BitVec.toNat h
+          rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; omega
+        have hs2_pc : s2.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 124) := by
+          rw [hs2, SymState.toState_pc]; simp only [hsSymAuthPrep.res, E.eval, CmpOp.eval, hs1_25, hne0, ↓reduceIte]; decide
+        exact ⟨0, 0, s2, by omega, by omega, Steps.refl s2, hs2_pc, hs2_6, by simp [hk0, hs2_28],
+          RegsPreserved.refl _ _, fun _ => rfl⟩
     obtain ⟨stC, cycC, s3, hstC_le, hcycC_le, hstC, hs3_pc, hs3_6, hs3_28, hregC, hmemC⟩ := hclrStep
     have hlt178 : htAuthBase l + k < 178 := by fin_cases l <;> (simp [htAuthBase, htH] at hk ⊢; omega)
     have ha8 : ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + k)) + 8#64 = ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + k) + 8) := by
@@ -879,9 +589,9 @@ private theorem hs_auth_tap_spec (l : Fin 4) (lf k p : Nat) (hlf : lf < 2 ^ htH 
     have hne816 : ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + k) + 8) ≠ ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + k) + 16) := by
       intro h; have hto := congrArg BitVec.toNat h; simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
     have hs3_23 : s3.getReg .x23 = (if k = 0 then carryClear l cur else cur).2.1.zeroExtend 64 := by
-      rw [if_neg hk0, hregC .x23 (by decide), hregPrep .x23 (by decide), hregChk .x23 (by decide), h23]
+      rw [hregC .x23 (by decide), hregPrep .x23 (by decide), hregChk .x23 (by decide), h23]; split <;> rfl
     have hs3_24 : s3.getReg .x24 = quint64 (if k = 0 then carryClear l cur else cur).2.2 := by
-      rw [if_neg hk0, hregC .x24 (by decide), hregPrep .x24 (by decide), hregChk .x24 (by decide), h24]
+      rw [hregC .x24 (by decide), hregPrep .x24 (by decide), hregChk .x24 (by decide), h24]; split <;> rfl
     refine ⟨_, _, t, by simp [hsSymAuthChk.res, hsSymAuthPrep.res, hsSymAuthSt.res]; omega,
       by simp [hsSymAuthChk.res, hsSymAuthPrep.res, hsSymAuthSt.res]; omega,
       ((hstChk.trans hstPrep).trans hstC).trans hstSt, ht_pc,
@@ -928,15 +638,15 @@ private def hsSubCalls (l : Fin 4) (k p lf : Nat) : Nat :=
   (2 ^ k - (if p * 2 ^ k ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (p + 1) * 2 ^ k then 1 else 0)) * wotsLeafCalls l + (2 ^ k - 1)
 
 private def hsSubSteps (l : Fin 4) (k : Nat) : Nat :=
-  2 ^ k * (wotsLeafSteps l + 25) + (2 ^ k - 1) * 160
+  2 ^ k * (wotsLeafSteps l + 25) + (2 ^ k - 1) * 120
 
 private def hsSubCycles (l : Fin 4) (k : Nat) : Nat :=
-  2 ^ k * (wotsLeafCycles l + 25) + (2 ^ k - 1) * (160 + ORACLE_QUERY_RISCV_CYCLES)
+  2 ^ k * (wotsLeafCycles l + 25) + (2 ^ k - 1) * (120 + ORACLE_QUERY_RISCV_CYCLES)
 
 def htTreeBlocks (l : Fin 4) : Nat := (htN l - 1) * wotsLeafBlocks l + (htN l - 1)
 def htTreeCalls (l : Fin 4) : Nat := (htN l - 1) * wotsLeafCalls l + (htN l - 1)
-def htTreeSteps (l : Fin 4) : Nat := htN l * (wotsLeafSteps l + 25) + htN l * 160 + 20
-def htTreeCycles (l : Fin 4) : Nat := htN l * (wotsLeafCycles l + 25) + htN l * (160 + ORACLE_QUERY_RISCV_CYCLES) + 20
+def htTreeSteps (l : Fin 4) : Nat := htN l * (wotsLeafSteps l + 25) + htN l * 120 + 20
+def htTreeCycles (l : Fin 4) : Nat := htN l * (wotsLeafCycles l + 25) + htN l * (120 + ORACLE_QUERY_RISCV_CYCLES) + 20
 
 private theorem hsSubWorkRanges_disj (l : Fin 4) (k p lf : Nat) (hk : k < htH l) :
     ∀ rng ∈ hsSubWorkRanges l k p lf,
@@ -1193,7 +903,7 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
               else
                 if inL then rL.auth j else rR.auth j
           } : HtSubRes l))
-        (hsSubSteps l k + (hsSubSteps l k + 160))
+        (hsSubSteps l k + (hsSubSteps l k + 120))
         (fun t res c =>
           t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 111) ∧
           t.getReg .x2 = HS_SP_FRAME ∧
@@ -1212,14 +922,14 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
           c.cycles ≤ hsSubCycles l (k + 1) ∧
           c.blocks = hsSubBlocks l (k + 1) p lf ∧
           c.calls = hsSubCalls l (k + 1) p lf) :=
-      SimRun.bind_flat hL (m₂ := hsSubSteps l k + 160) (fun s1 rL c1 hP1 _ => by
+      SimRun.bind_flat hL (m₂ := hsSubSteps l k + 120) (fun s1 rL c1 hP1 _ => by
         obtain ⟨hs1_pc, hs1_sp, hs1_20, hs1_22, hs1_23, hs1_24, hs1_25, hs1_26, hs1_in, hreg1, hmem1, hc1_st, hc1_cyc, hc1_blk, hc1_cal⟩ := hP1
         have hdisj1 := hsSubWorkRanges_disj l k (2 * p) lf (by omega)
         have hro1 : RodataAt s1 := hro.of_memEqOutside hmem1 (fun rng hrng => (hdisj1 rng hrng).2.1)
         -- 1. Auth tap for left child `(k, 2 * p)`
         obtain ⟨stAL, cycAL, s2, hstAL_le, hcycAL_le, hstAL, hs2_pc, hs2_authL, hregAL, hmemAL⟩ :=
           hs_auth_tap_spec l lf k (2 * p) hlf (by omega) h2p_lt rL.node s1 hs1_pc
-            ((hreg1 .x8 (by decide)).trans h8) ((hreg1 .x9 (by decide)).trans h9) ((hreg1 .x18 (by decide)).trans h18)
+            ((hreg1 .x9 (by decide)).trans h9) ((hreg1 .x18 (by decide)).trans h18)
             hs1_22 hs1_23 hs1_24 hs1_25 hs1_26 hro1
         -- 2. Parity check `[127..128]` (even -> `[129]`) + push `rL.node` to `MSTACK[k]` (`[129..136]`) + `[175..176]` next leaf
         have hs2_26 : s2.getReg .x26 = BitVec.ofNat 64 (2 * p) := (hregAL .x26 (by decide)).trans hs1_26
@@ -1327,14 +1037,13 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
               hmem1 _ (fun rng hrng => by have h2 := (hdisj1 rng hrng).2.2.1; simp only [ADDR_WOTS_DIG, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)]
             exact hwdig ch)
         have hstMid := ((hstAL.trans hstParL).trans hstPush).trans hstNext
-        refine (SimRun.bind_flat (SimRun.steps_then hstMid hR) (m₂ := 95) (fun s5 rR c2 hP2 _ => by
+        refine (SimRun.bind_flat (SimRun.steps_then hstMid hR) (m₂ := 80) (fun s5 rR c2 hP2 _ => by
           obtain ⟨c2', ⟨hs5_pc, hs5_sp, hs5_20, hs5_22, hs5_23, hs5_24, hs5_25, hs5_26, hs5_in, hreg5, hmem5, hc2_st, hc2_cyc, hc2_blk, hc2_cal⟩, _, hc2_eq⟩ := hP2
           have hdisj5 := hsSubWorkRanges_disj l k (2 * p + 1) lf (by omega)
           have hro5 : RodataAt s5 := (hro1.of_memEqOutside hmem14 (fun rng hrng => (hdisj14 rng hrng).2.1)).of_memEqOutside hmem5 (fun rng hrng => (hdisj5 rng hrng).2.1)
           -- 4. Auth tap for right child `(k, 2 * p + 1)`
           obtain ⟨stAR, cycAR, s6, hstAR_le, hcycAR_le, hstAR, hs6_pc, hs6_authR, hregAR, hmemAR⟩ :=
             hs_auth_tap_spec l lf k (2 * p + 1) hlf (by omega) h2p1_lt rR.node s5 hs5_pc
-              ((hreg5 .x8 (by decide)).trans ((hreg04 .x8 (by decide)).trans h8))
               ((hreg5 .x9 (by decide)).trans ((hreg04 .x9 (by decide)).trans h9))
               ((hreg5 .x18 (by decide)).trans ((hreg04 .x18 (by decide)).trans h18))
               hs5_22 hs5_23 hs5_24 hs5_25 hs5_26 hro5
@@ -1371,10 +1080,10 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
                 right; simp only [ADDR_NARR, ADDR_MSTACK, BitVec.toNat_ofNat]; omega
               · rw [if_neg hm] at hrng; simp only [List.not_mem_nil] at hrng)
             exact ⟨(hmemParR _).trans hms6.1, (hmemParR _).trans hms6.2.1, (hmemParR _).trans hms6.2.2⟩
-          have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5288#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb59fe0ef#32 rfl s7 hs7_pc]; rfl
+          have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5324#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb35fe0ef#32 rfl s7 hs7_pc]; rfl
           have hstJM := Steps.of_jal_ra hfjM
-          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5288#21)) with hs7a
+          set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5324#21)) with hs7a
           have hshr1 : BitVec.ofNat 64 (2 * p + 1) >>> 1 = BitVec.ofNat 64 p := by
             apply BitVec.eq_of_toNat_eq
             rw [bv_shr_ofNat_toNat _ 1 (by omega), bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -1414,7 +1123,7 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
                      let sib := if inL then rR.node else rL.node
                      if k = 0 then carryClear l sib else sib
                    else if inL then rL.auth j else rR.auth j } : HtSubRes l))
-              (SimRun.steps_then (((hstAR.trans hstParR).trans hstMP).trans hstJM) hhm)).then_steps_var (M := 20) ?_).conseq
+              (SimRun.steps_then (((hstAR.trans hstParR).trans hstMP).trans hstJM) hhm)).then_steps_var (M := 21) ?_).conseq
             (by simp only [hsSymParChk.res, hsSymMergePre.res]; omega) (fun _ _ _ h _ => h)
           rintro s8 res' c3 ⟨ans, ⟨c3', ⟨hs8_pc, hm0', hm8', hm16', hm24', hregHM, hmemHM, rfl⟩, _, hc3_eq⟩, rfl⟩ _
           have hs8_pc' : s8.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 157) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc]; decide
@@ -1438,10 +1147,10 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
             rw [hs8a, SymState.toState_pc]; simp only [hsSymRootChk.res, E.eval, CmpOp.eval, hs8_25, hs8_27, hne_ht, Bool.false_eq_true, ↓reduceIte]; decide
           have hregRC : ∀ r, s8a.getReg r = s8.getReg r := fun r => by rw [hs8a, SymState.toState_getReg]; cases r <;> rfl
           have hmemRC : ∀ a, s8a.getMem a = s8.getMem a := SymState.memEq_of_nil hsMemNilRootChk s8 _
-          have hfjH : fetch signImage s8a = some (.base (.JAL .x1 (-5416#21))) := by
-            rw [CodeAt.fetch_at codeAt_SG_ht_sign 158 0xad9fe0ef#32 rfl s8a hs8a_pc]; rfl
+          have hfjH : fetch signImage s8a = some (.base (.JAL .x1 (-5456#21))) := by
+            rw [CodeAt.fetch_at codeAt_SG_ht_sign 158 0xab1fe0ef#32 rfl s8a hs8a_pc]; rfl
           have hstJH := Steps.of_jal_ra hfjH
-          set s8b := (s8a.setReg .x1 (s8a.pc + 4#64)).setPC (s8a.pc + signExtend21 (-5416#21)) with hs8b
+          set s8b := (s8a.setReg .x1 (s8a.pc + 4#64)).setPC (s8a.pc + signExtend21 (-5456#21)) with hs8b
           obtain ⟨s9, hstH, hs9_pc, hs9_10, hs9_11, hs9_12, hregH, hmemH⟩ :=
             houtNodeM_spec codeAt_SG_hout_nodem s8b (by change s8a.pc + _ = _; rw [hs8a_pc]; decide) ans
               (by rw [hs8b, jal_getMem, hmemRC]; exact hm0') (by rw [hs8b, jal_getMem, hmemRC]; exact hm8')
@@ -1476,7 +1185,7 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
               (if (2 * p + 1) * 2 ^ k ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (2 * p + 1 + 1) * 2 ^ k then 1 else 0) =
               if p * 2 ^ (k + 1) ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (p + 1) * 2 ^ (k + 1) then 1 else 0 := by
             rw [← h2p_pow, ← hmul_eq]; split_ifs <;> omega
-          refine ⟨16, 19, t, by decide,
+          refine ⟨21, 30, t, le_rfl,
             Steps.of_eq (((hstRC.trans hstJH).trans hstH).trans hstCont) (by simp [hsSymRootChk.res, hsSymMergeCont.res]) (by simp [hsSymRootChk.res, hsSymMergeCont.res]),
             ht_pc,
             (hreg5t .x2 (by decide)).trans hs5_sp,
@@ -1499,8 +1208,8 @@ private theorem ht_subtree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf
                rw [hpow]
                have hm : 2 * 2 ^ k * (wotsLeafCycles l + 25) = 2 ^ k * (wotsLeafCycles l + 25) + 2 ^ k * (wotsLeafCycles l + 25) := by ring
                have hsub : 2 * 2 ^ k - 1 = 2 * (2 ^ k - 1) + 1 := by omega
-               have hm2 : (2 * (2 ^ k - 1) + 1) * (160 + ORACLE_QUERY_RISCV_CYCLES) =
-                   (2 ^ k - 1) * (160 + ORACLE_QUERY_RISCV_CYCLES) + (2 ^ k - 1) * (160 + ORACLE_QUERY_RISCV_CYCLES) + (160 + ORACLE_QUERY_RISCV_CYCLES) := by ring
+               have hm2 : (2 * (2 ^ k - 1) + 1) * (120 + ORACLE_QUERY_RISCV_CYCLES) =
+                   (2 ^ k - 1) * (120 + ORACLE_QUERY_RISCV_CYCLES) + (2 ^ k - 1) * (120 + ORACLE_QUERY_RISCV_CYCLES) + (120 + ORACLE_QUERY_RISCV_CYCLES) := by ring
                rw [hm, hsub, hm2]; omega,
             by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, hc1_blk, hc2_blk, hsSubBlocks]
                have hsub_eq : (2 ^ k - (if (2 * p) * 2 ^ k ≤ (lf ^^^ 1) ∧ (lf ^^^ 1) < (2 * p + 1) * 2 ^ k then 1 else 0)) +
@@ -1773,7 +1482,7 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
         pure ((if inL then rL.wots else rR.wots),
           (fun j : Fin (htH l) => if j.val = h1 then (if inL then rR.node else rL.node) else (if inL then rL.auth j else rR.auth j)),
           root256))
-      (hsSubSteps l h1 + (hsSubSteps l h1 + 160))
+      (hsSubSteps l h1 + (hsSubSteps l h1 + 120))
       (fun t res c =>
         t.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 177) ∧
         t.getReg .x2 = HS_SP_FRAME ∧
@@ -1786,13 +1495,13 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
         c.cycles ≤ htTreeCycles l ∧
         c.blocks = htTreeBlocks l ∧
         c.calls = htTreeCalls l) :=
-    SimRun.bind_flat hL (m₂ := hsSubSteps l h1 + 160) (fun s1 rL c1 hP1 _ => by
+    SimRun.bind_flat hL (m₂ := hsSubSteps l h1 + 120) (fun s1 rL c1 hP1 _ => by
       obtain ⟨hs1_pc, hs1_sp, hs1_20, hs1_22, hs1_23, hs1_24, hs1_25, hs1_26, hs1_in, hreg1, hmem1, hc1_st, hc1_cyc, hc1_blk, hc1_cal⟩ := hP1
       have hdisj1 := hsSubWorkRanges_disj l h1 0 lf (by omega)
       have hro1 : RodataAt s1 := hro.of_memEqOutside hmem1 (fun rng hrng => (hdisj1 rng hrng).2.1)
       obtain ⟨stAL, cycAL, s2, hstAL_le, hcycAL_le, hstAL, hs2_pc, hs2_authL, hregAL, hmemAL⟩ :=
         hs_auth_tap_spec l lf h1 0 hlf (by omega) (by rw [hsub1]; decide) rL.node s1 hs1_pc
-          ((hreg1 .x8 (by decide)).trans h8) ((hreg1 .x9 (by decide)).trans h9) ((hreg1 .x18 (by decide)).trans h18)
+          ((hreg1 .x9 (by decide)).trans h9) ((hreg1 .x18 (by decide)).trans h18)
           hs1_22 hs1_23 hs1_24 hs1_25 hs1_26 hro1
       have hs2_26 : s2.getReg .x26 = 0#64 := (hregAL .x26 (by decide)).trans hs1_26
       have hstParL := symRun_reloc hsSymParChk hsIndepParChk (hsSub 127 2 hsBlkParChk rfl (by decide)) s2 hs2_pc
@@ -1887,13 +1596,12 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
             hmem1 _ (fun rng hrng => by have h2 := (hdisj1 rng hrng).2.2.1; simp only [ADDR_WOTS_DIG, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)]
           exact hwdig ch)
       have hstMid := ((hstAL.trans hstParL).trans hstPush).trans hstNext
-      refine (SimRun.bind_flat (SimRun.steps_then hstMid hR) (m₂ := 105) (fun s5 rR c2 hP2 _ => by
+      refine (SimRun.bind_flat (SimRun.steps_then hstMid hR) (m₂ := 90) (fun s5 rR c2 hP2 _ => by
         obtain ⟨c2', ⟨hs5_pc, hs5_sp, hs5_20, hs5_22, hs5_23, hs5_24, hs5_25, hs5_26, hs5_in, hreg5, hmem5, hc2_st, hc2_cyc, hc2_blk, hc2_cal⟩, _, hc2_eq⟩ := hP2
         have hdisj5 := hsSubWorkRanges_disj l h1 1 lf (by omega)
         have hro5 : RodataAt s5 := (hro1.of_memEqOutside hmem14 (fun rng hrng => (hdisj14 rng hrng).2.1)).of_memEqOutside hmem5 (fun rng hrng => (hdisj5 rng hrng).2.1)
         obtain ⟨stAR, cycAR, s6, hstAR_le, hcycAR_le, hstAR, hs6_pc, hs6_authR, hregAR, hmemAR⟩ :=
           hs_auth_tap_spec l lf h1 1 hlf (by omega) (by rw [hsub1]; decide) rR.node s5 hs5_pc
-            ((hreg5 .x8 (by decide)).trans ((hreg04 .x8 (by decide)).trans h8))
             ((hreg5 .x9 (by decide)).trans ((hreg04 .x9 (by decide)).trans h9))
             ((hreg5 .x18 (by decide)).trans ((hreg04 .x18 (by decide)).trans h18))
             hs5_22 hs5_23 hs5_24 hs5_25 hs5_26 hro5
@@ -1925,10 +1633,10 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
               right; simp only [ADDR_NARR, ADDR_MSTACK, BitVec.toNat_ofNat]; omega
             · rw [if_neg hm] at hrng; simp only [List.not_mem_nil] at hrng)
           exact ⟨(hmemParR _).trans hms6.1, (hmemParR _).trans hms6.2.1, (hmemParR _).trans hms6.2.2⟩
-        have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5288#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb59fe0ef#32 rfl s7 hs7_pc]; rfl
+        have hfjM : fetch signImage s7 = some (.base (.JAL .x1 (-5324#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_ht_sign 156 0xb35fe0ef#32 rfl s7 hs7_pc]; rfl
         have hstJM := Steps.of_jal_ra hfjM
-        set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5288#21)) with hs7a
+        set s7a := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (-5324#21)) with hs7a
         have haddh : BitVec.ofNat 64 h1 + 1#64 = BitVec.ofNat 64 (htH l) := by
           rw [bv_ofNat_add]; congr 1; omega
         have hhm := hashMergeM_spec codeAt_SG_hash_merge_m s7a (by change s7.pc + _ = _; rw [hs7_pc]; decide)
@@ -2105,11 +1813,11 @@ theorem ht_tree_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH 
           by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, hsSymParChk.res, hsSymPush.res, hsSymLfNext.res, hsSymMergePre.res, hsSubCycles, htTreeCycles] at hc1_cyc hc2_cyc ⊢
              rw [hN_eq, hpow]
              have hm : 2 * 2 ^ h1 * (wotsLeafCycles l + 25) = 2 ^ h1 * (wotsLeafCycles l + 25) + 2 ^ h1 * (wotsLeafCycles l + 25) := by ring
-             have hm2 : 2 * 2 ^ h1 * (160 + ORACLE_QUERY_RISCV_CYCLES) = 2 ^ h1 * (160 + ORACLE_QUERY_RISCV_CYCLES) + 2 ^ h1 * (160 + ORACLE_QUERY_RISCV_CYCLES) := by ring
+             have hm2 : 2 * 2 ^ h1 * (120 + ORACLE_QUERY_RISCV_CYCLES) = 2 ^ h1 * (120 + ORACLE_QUERY_RISCV_CYCLES) + 2 ^ h1 * (120 + ORACLE_QUERY_RISCV_CYCLES) := by ring
              have h2ge1 : 1 ≤ 2 ^ h1 := Nat.one_le_pow _ 2 (by decide)
-             have hm3 : (2 ^ h1 - 1) * (160 + ORACLE_QUERY_RISCV_CYCLES) + (160 + ORACLE_QUERY_RISCV_CYCLES) = 2 ^ h1 * (160 + ORACLE_QUERY_RISCV_CYCLES) := by
-               have := Nat.sub_add_cancel h2ge1; calc _ = ((2 ^ h1 - 1) + 1) * (160 + ORACLE_QUERY_RISCV_CYCLES) := by ring
-                 _ = 2 ^ h1 * (160 + ORACLE_QUERY_RISCV_CYCLES) := by rw [this]
+             have hm3 : (2 ^ h1 - 1) * (120 + ORACLE_QUERY_RISCV_CYCLES) + (120 + ORACLE_QUERY_RISCV_CYCLES) = 2 ^ h1 * (120 + ORACLE_QUERY_RISCV_CYCLES) := by
+               have := Nat.sub_add_cancel h2ge1; calc _ = ((2 ^ h1 - 1) + 1) * (120 + ORACLE_QUERY_RISCV_CYCLES) := by ring
+                 _ = 2 ^ h1 * (120 + ORACLE_QUERY_RISCV_CYCLES) := by rw [this]
              rw [hm, hm2]; omega,
           by rw [hc2_eq, hc3_eq]; simp only [ExecCost.add, hc1_blk, hc2_blk, hsSubBlocks, htTreeBlocks]
              rw [hN_eq, hpow]

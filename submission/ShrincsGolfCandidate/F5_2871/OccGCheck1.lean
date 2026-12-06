@@ -15,7 +15,7 @@ set_option maxHeartbeats 30000000
 set_option exponentiation.threshold 1500000
 
 theorem p_29 : WeightOK 16 29 (p.getD 29 0) = true := by decide +kernel
-theorem a_29 : WeightOK 4 29 (a.getD 29 0) = true := by decide +kernel
+theorem a_29 : WeightOK 2 29 (a.getD 29 0) = true := by decide +kernel
 theorem eL_29 : f5TermLOK 29 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_29 : f5TermGOK 29 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_29 : Nat → Bool := fun i => f5FastKG 29 i p rowG_29 colG_29
@@ -43,7 +43,7 @@ private theorem ck0_29_m_30 : rangeCheck 0 30 k0_29 = true := concatenate 0 20 1
 theorem k0_29_ok : ∀ i ≤ 29, f5FastKGL true 29 i p row0_29 col0_29 = true :=
   fun i hi => checked_range ck0_29_m_30 (by omega) (by omega)
 theorem p_30 : WeightOK 16 30 (p.getD 30 0) = true := by decide +kernel
-theorem a_30 : WeightOK 4 30 (a.getD 30 0) = true := by decide +kernel
+theorem a_30 : WeightOK 2 30 (a.getD 30 0) = true := by decide +kernel
 theorem eL_30 : f5TermLOK 30 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_30 : f5TermGOK 30 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_30 : Nat → Bool := fun i => f5FastKG 30 i p rowG_30 colG_30
@@ -77,7 +77,7 @@ private theorem ck0_30_m_31 : rangeCheck 0 31 k0_30 = true := concatenate 0 30 1
 theorem k0_30_ok : ∀ i ≤ 30, f5FastKGL true 30 i p row0_30 col0_30 = true :=
   fun i hi => checked_range ck0_30_m_31 (by omega) (by omega)
 theorem p_31 : WeightOK 16 31 (p.getD 31 0) = true := by decide +kernel
-theorem a_31 : WeightOK 4 31 (a.getD 31 0) = true := by decide +kernel
+theorem a_31 : WeightOK 2 31 (a.getD 31 0) = true := by decide +kernel
 theorem eL_31 : f5TermLOK 31 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_31 : f5TermGOK 31 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_31 : Nat → Bool := fun i => f5FastKG 31 i p rowG_31 colG_31
@@ -111,7 +111,7 @@ private theorem ck0_31_m_32 : rangeCheck 0 32 k0_31 = true := concatenate 0 30 2
 theorem k0_31_ok : ∀ i ≤ 31, f5FastKGL true 31 i p row0_31 col0_31 = true :=
   fun i hi => checked_range ck0_31_m_32 (by omega) (by omega)
 theorem p_32 : WeightOK 16 32 (p.getD 32 0) = true := by decide +kernel
-theorem a_32 : WeightOK 4 32 (a.getD 32 0) = true := by decide +kernel
+theorem a_32 : WeightOK 2 32 (a.getD 32 0) = true := by decide +kernel
 theorem eL_32 : f5TermLOK 32 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_32 : f5TermGOK 32 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_32 : Nat → Bool := fun i => f5FastKG 32 i p rowG_32 colG_32
@@ -145,7 +145,7 @@ private theorem ck0_32_m_33 : rangeCheck 0 33 k0_32 = true := concatenate 0 30 3
 theorem k0_32_ok : ∀ i ≤ 32, f5FastKGL true 32 i p row0_32 col0_32 = true :=
   fun i hi => checked_range ck0_32_m_33 (by omega) (by omega)
 theorem p_33 : WeightOK 16 33 (p.getD 33 0) = true := by decide +kernel
-theorem a_33 : WeightOK 4 33 (a.getD 33 0) = true := by decide +kernel
+theorem a_33 : WeightOK 2 33 (a.getD 33 0) = true := by decide +kernel
 theorem eL_33 : f5TermLOK 33 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_33 : f5TermGOK 33 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_33 : Nat → Bool := fun i => f5FastKG 33 i p rowG_33 colG_33
@@ -179,7 +179,7 @@ private theorem ck0_33_m_34 : rangeCheck 0 34 k0_33 = true := concatenate 0 30 4
 theorem k0_33_ok : ∀ i ≤ 33, f5FastKGL true 33 i p row0_33 col0_33 = true :=
   fun i hi => checked_range ck0_33_m_34 (by omega) (by omega)
 theorem p_34 : WeightOK 16 34 (p.getD 34 0) = true := by decide +kernel
-theorem a_34 : WeightOK 4 34 (a.getD 34 0) = true := by decide +kernel
+theorem a_34 : WeightOK 2 34 (a.getD 34 0) = true := by decide +kernel
 theorem eL_34 : f5TermLOK 34 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_34 : f5TermGOK 34 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_34 : Nat → Bool := fun i => f5FastKG 34 i p rowG_34 colG_34
@@ -213,7 +213,7 @@ private theorem ck0_34_m_35 : rangeCheck 0 35 k0_34 = true := concatenate 0 30 5
 theorem k0_34_ok : ∀ i ≤ 34, f5FastKGL true 34 i p row0_34 col0_34 = true :=
   fun i hi => checked_range ck0_34_m_35 (by omega) (by omega)
 theorem p_35 : WeightOK 16 35 (p.getD 35 0) = true := by decide +kernel
-theorem a_35 : WeightOK 4 35 (a.getD 35 0) = true := by decide +kernel
+theorem a_35 : WeightOK 2 35 (a.getD 35 0) = true := by decide +kernel
 theorem eL_35 : f5TermLOK 35 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_35 : f5TermGOK 35 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_35 : Nat → Bool := fun i => f5FastKG 35 i p rowG_35 colG_35
@@ -247,7 +247,7 @@ private theorem ck0_35_m_36 : rangeCheck 0 36 k0_35 = true := concatenate 0 30 6
 theorem k0_35_ok : ∀ i ≤ 35, f5FastKGL true 35 i p row0_35 col0_35 = true :=
   fun i hi => checked_range ck0_35_m_36 (by omega) (by omega)
 theorem p_36 : WeightOK 16 36 (p.getD 36 0) = true := by decide +kernel
-theorem a_36 : WeightOK 4 36 (a.getD 36 0) = true := by decide +kernel
+theorem a_36 : WeightOK 2 36 (a.getD 36 0) = true := by decide +kernel
 theorem eL_36 : f5TermLOK 36 (endsL.getD 0 0) = true := by decide +kernel
 theorem eG_36 : f5TermGOK 36 (endsG.getD 0 0) = true := by decide +kernel
 private def kG_36 : Nat → Bool := fun i => f5FastKG 36 i p rowG_36 colG_36

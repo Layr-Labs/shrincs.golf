@@ -177,9 +177,19 @@ theorem rodataAt_initial_sign (sk : SecretKey) (msg : Message) :
   have h3 := rodataAt_of_writeBytesAsWords_below h2 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
   exact h3.setReg .x2 DATA_BASE
 
-/-! n2850: `rodataAt_initial_verify` (an `rfl` fold over the old 848-byte verify data) is removed: the verify data is
-now `DpData.dpBytes ++ (zero gap ++ rodataBytes)`, so the fold is false and would make the kernel walk the 151,936-byte
-list. The verify-side `RodataAt` for the initial state comes from mver's `DpRodata` / VerifyProof. -/
+theorem rodataAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    RodataAt (initialState submission .verify (msg, pk, raw)) := by
+  have hfold : initialState submission .verify (msg, pk, raw) =
+      ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
+        48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
+        80#64 (bytes raw)).setReg .x2 DATA_BASE := rfl
+  rw [hfold]
+  have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
+    RodataAt.of_writeBytesAsWords Riscv.initialMachine
+  have h2 := rodataAt_of_writeBytesAsWords_below h1 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
+  have h3 := rodataAt_of_writeBytesAsWords_below h2 32#64 (bytes pk) (by decide) (by simp [bytes, RODATA_LO])
+  have h4 := rodataAt_of_writeBytesAsWords_below h3 80#64 (bytes raw) (by decide) (by simp [bytes, RODATA_LO, SIG_BYTES])
+  exact h4.setReg .x2 DATA_BASE
 
 /-! ### `RodataAt.bgsConsts` Helper (`BGS_LIM2`, `BGS_M2`, `BGS_LIM3`, `BGS_M3` at `DATA_BASE + 512`) -/
 

@@ -216,6 +216,7 @@ theorem topRoot_not_input (tree : BitVec 64) {q : Query} {f : Frame Address}
     simp only [w0BgsTopMerge, w0PrfBgs, w0PrfWots, w0BgsGuard, w0BgsLeaf, w0BgsEdge,
       w0BgsMerge, w0WotsStep, w0WotsCompress, w0XmssNode, BitVec.toNat_ofNat] at header
     have level : slot q 8 4 < 16 := Nat.mod_lt _ (by decide)
+    try split_ifs at header
     omega
 
 set_option linter.unusedSimpArgs false in
@@ -252,6 +253,7 @@ theorem xmssRoot_not_input (l : Fin 4) (tree : BitVec 64)
     have layerBound : slot q 8 4 < 16 := Nat.mod_lt _ (by decide)
     have heightBound : slot q 12 4 < 16 := Nat.mod_lt _ (by decide)
     have layerSmall := l.isLt
+    try split_ifs at header
     first
     | omega
     | have valid : SecBlindGame.ValidXmssMerge (slot q 8 4) (slot q 12 4) (slot q 16 12) := by
@@ -391,7 +393,7 @@ theorem layerOpens_paired (d : HMsgDecoded) (l : Fin 4) (y : BitVec 256) :
     all_goals
       rw [hi] at eq
       simp only [topAt, ownerAt, chainAt, xmssAt, show 0 ≠ rowDepth 0 by decide, if_false] at eq
-      split at eq <;> split at eq <;>
+      split at eq <;> (try split at eq) <;> (try split at eq) <;>
         have header := congrArg BitVec.toNat (address_injective eq).1 <;>
         simp only [w0BgsTopMerge, w0BgsMerge, w0PrfWots, w0WotsStep, w0WotsCompress,
           w0XmssNode, BitVec.toNat_ofNat] at header <;> omega
@@ -449,7 +451,7 @@ theorem bgsOpens_tree_and_header (d : HMsgDecoded) {a : Address} (mem : a ∈ bg
         BitVec.toNat_ofNat, true_and]
       right; right; right; right; left; omega
     · simp only [addr_tree_eq, IsBgsHeader, field_at, w0BgsTopMerge, BitVec.toNat_ofNat, true_and]
-      right; right; right; right; right; omega
+      right; right; right; right; right; split_ifs <;> omega
   · obtain ⟨ri, _, hown⟩ := List.mem_flatMap.mp hrounds
     simp only [bgsOwnerOpens, List.mem_append] at hown
     rcases hown with (ho | hg) | he
@@ -611,12 +613,12 @@ theorem earlySites_bgsTop (d : HMsgDecoded) (l : Fin 4) :
     fin_cases l
     · change (topAt 0 0 (bgsTree d)).extractLsb' 64 64 = tree ∧ _ ∧ topAt 0 0 (bgsTree d) ≠ topAt 0 0 tree at hint
       have ht : bgsTree d = tree := by
-        simpa only [topAt, show (0 : Nat) ≠ 6 by decide, ↓reduceIte, addr_tree_eq] using hint.1
+        simpa only [topAt, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide, ↓reduceIte, addr_tree_eq] using hint.1
       exact hint.2.2 (ht ▸ rfl)
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
     · exact xmssAt_not_bgsHeader _ _ _ _ hint.2.1
-  · exact List.mem_cons_of_mem _ (layerOpens_bgsTop d l noReceipt tree a hpre hint lvl hl p hp)
+  · exact List.mem_cons_of_mem _ (layerOpens_bgsTop d l 0 tree a hpre hint lvl hl p hp)
 
 /-! ### `layerOpens` WOTS Anchor Closure -/
 
@@ -662,7 +664,7 @@ private theorem topAt_not_kind6 (lvl p : Nat) (tree : BitVec 64)
     (hk : headerField (topAt lvl p tree) 2 6 = 6) : False := by
   unfold topAt at hk; split at hk
   · exact ownerAt_not_kind6 0 p 0 0 tree hk
-  · simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at hk; omega
+  · simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at hk; split_ifs at hk <;> omega
 
 set_option linter.unusedSimpArgs false in
 open private decodeFrame_some publicLayout layoutAt Layout.frame Layout.parent slot
@@ -708,7 +710,7 @@ theorem decoded_parent_wotsBound {q : Query} {f : Frame Address}
   · simp only [publicLayout, layoutAt, hpub, hk, ne_eq, not_true_eq_false, ↓reduceIte] at layout
     split at layout
     · injection layout with h; subst h
-      exact (topAt_not_kind6 6 _ _ kind).elim
+      exact (topAt_not_kind6 5 _ _ kind).elim
     · split at layout
       · injection layout with h; subst h
         exact (topAt_not_kind6 (slot q 8 4 + 1) _ _ kind).elim
@@ -787,6 +789,7 @@ theorem wotsNeeded_wotsBound {a : Address} (needed : WotsNeededSite a) : WotsSte
       all_goals
         simp only [field_at, w0BgsTopMerge, w0BgsMerge, w0BgsLeaf,
           w0XmssNode, w0WotsCompress, BitVec.toNat_ofNat] at kind
+        try split_ifs at kind
         omega
 
 set_option linter.unusedSimpArgs false in
@@ -917,7 +920,7 @@ theorem earlySites_paired (d : HMsgDecoded) (l : Fin 4) : PairedSites (earlySite
   intro q f frame narrow a ha b hb
   simp only [earlySites, List.mem_cons, htInput_not_input d l q f a frame ha,
     htInput_not_input d l q f b frame hb, false_or]
-  exact layerOpens_paired d l noReceipt q f frame narrow a ha b hb
+  exact layerOpens_paired d l 0 q f frame narrow a ha b hb
 
 theorem earlySites_wotsClosed (d : HMsgDecoded) (l : Fin 4) :
     WotsAnchorClosed (fun a => a ∈ earlySites d l) := by
@@ -925,7 +928,7 @@ theorem earlySites_wotsClosed (d : HMsgDecoded) (l : Fin 4) :
   change p.1 ∈ htInputSite d l :: preMerkleSites d l at opened
   rcases List.mem_cons.mp opened with same | prior
   · exact (htInput_not_input d l q f p frame (head_mem head) same).elim
-  · exact List.mem_cons_of_mem _ (layerOpens_wotsClosed d l noReceipt q f p frame head needed prior)
+  · exact List.mem_cons_of_mem _ (layerOpens_wotsClosed d l 0 q f p frame head needed prior)
 
 /-! ### Unconditional Exposure Invariant Preservation Across `blindGame` -/
 

@@ -324,7 +324,7 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
 
 inductive NarrowInputs : (q : Query) → (f : Frame Address) → Prop
   | top (q : Query) (f : Frame Address) (lvl p : Nat) (tree : BitVec 64)
-      (level : lvl < 6) (index : p < 2 ^ lvl)
+      (level : lvl < 5) (index : p < 2 ^ lvl)
       (sites : ∀ a ∈ f.inputs, ∃ i : Fin 2, a.1 = topAt (lvl + 1) (2 * p + i.val) tree) :
       NarrowInputs q f
   | wots (q : Query) (f : Frame Address) (l : Fin 4) (lf : Nat) (tree : BitVec 64)
@@ -363,7 +363,7 @@ theorem narrowInputs_cases {q : Query} {f : Frame Address}
   · split at layout
     · rename_i valid
       cases layout
-      exact .top q _ 5 _ _ (by decide) valid.2 input
+      exact .top q _ 4 _ _ (by decide) valid.2 input
     · split at layout
       · rename_i valid
         cases layout
@@ -488,11 +488,11 @@ def IsBgsHeader (a : Address) : Prop :=
 def IsBgsInternal (tree : BitVec 64) (a : Address) : Prop :=
   a.extractLsb' 64 64 = tree ∧ IsBgsHeader a ∧ a ≠ topAt 0 0 tree
 
-/-- If any internal BGS site at `tree` is exposed, ALL `topAt lvl p tree` (`lvl ≤ 6, p < 2^lvl`)
+/-- If any internal BGS site at `tree` is exposed, ALL `topAt lvl p tree` (`lvl ≤ 5, p < 2^lvl`)
     are already exposed. Completely eliminates BGS `AnchorClosed` / `SecFinishExp`! -/
 def BgsTopAllOrNone (present : Address → Prop) : Prop :=
   ∀ tree a, present a → IsBgsInternal tree a →
-    ∀ lvl ≤ 6, ∀ p < 2 ^ lvl, present (topAt lvl p tree)
+    ∀ lvl ≤ 5, ∀ p < 2 ^ lvl, present (topAt lvl p tree)
 
 theorem addr_tree_eq (h t : BitVec 64) : (address h t).extractLsb' 64 64 = t := by
   simp only [address, BitVec.extractLsb'_append_eq_of_le (by decide : 64 ≤ 64),
@@ -563,7 +563,7 @@ theorem t7_input_top {q : Query} {f : Frame Address} (decoded : decode q = some 
           simp [ownerAt, depth, field_at, w0BgsMerge, BitVec.toNat_ofNat] at same
           omega
         · simp [field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at same
-          omega
+          split_ifs at same <;> omega
       · cases layout
   · have kind : kindOf q = 6 := by assumption
     simp [wideOutput, kind] at wide
@@ -621,10 +621,10 @@ theorem t7_input_top {q : Query} {f : Frame Address} (decoded : decode q = some 
     · cases layout
   · cases layout
 
-theorem topAt_pos_bgsInternal (lvl p : Nat) (tree : BitVec 64) (hl : 1 ≤ lvl) (hl6 : lvl ≤ 6) :
+theorem topAt_pos_bgsInternal (lvl p : Nat) (tree : BitVec 64) (hl : 1 ≤ lvl) (hl5 : lvl ≤ 5) :
     IsBgsInternal tree (topAt lvl p tree) := by
-  by_cases h6 : lvl = 6
-  · subst h6
+  by_cases h5 : lvl = 5
+  · subst h5
     have hd : 0 ≠ rowDepth 0 := by decide
     refine ⟨?_, ?_, ?_⟩
     · simp only [topAt, ↓reduceIte, ownerAt, hd, addr_tree_eq]
@@ -632,18 +632,18 @@ theorem topAt_pos_bgsInternal (lvl p : Nat) (tree : BitVec 64) (hl : 1 ≤ lvl) 
       right; right; right; right; left; omega
     · intro eq
       have hf := congrArg (fun a => headerField a 0 8) eq
-      simp only [topAt, ↓reduceIte, ownerAt, hd, show (0 : Nat) ≠ 6 by decide,
+      simp only [topAt, ↓reduceIte, ownerAt, hd, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide,
         field_at, w0BgsMerge, w0BgsTopMerge, BitVec.toNat_ofNat] at hf
       omega
   · refine ⟨?_, ?_, ?_⟩
-    · simp only [topAt, h6, ↓reduceIte, addr_tree_eq]
-    · simp only [topAt, h6, ↓reduceIte, IsBgsHeader, field_at, w0BgsTopMerge, BitVec.toNat_ofNat]
-      right; right; right; right; right; omega
+    · simp only [topAt, h5, ↓reduceIte, addr_tree_eq]
+    · simp only [topAt, h5, ↓reduceIte, IsBgsHeader, field_at, w0BgsTopMerge, BitVec.toNat_ofNat]
+      right; right; right; right; right; split_ifs <;> omega
     · intro eq
       have hf := congrArg (fun a => headerField a 8 4) eq
-      simp only [topAt, h6, ↓reduceIte, show (0 : Nat) ≠ 6 by decide,
+      simp only [topAt, h5, ↓reduceIte, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide,
         field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at hf
-      omega
+      split_ifs at hf <;> omega
 
 private theorem bgsInternal_of_header (h tree : BitVec 64)
     (hh : headerField (address h tree) 0 8 = 1 ∨ headerField (address h tree) 0 8 = 4 ∨
@@ -655,7 +655,8 @@ private theorem bgsInternal_of_header (h tree : BitVec 64)
   · intro eq
     have hf := congrArg (fun a => headerField a 0 8) eq
     have h20 : headerField (topAt 0 0 tree) 0 8 = 20 := by
-      simp only [topAt, show (0 : Nat) ≠ 6 by decide, ↓reduceIte, field_at, w0BgsTopMerge, BitVec.toNat_ofNat]
+      simp only [topAt, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide, ↓reduceIte,
+        field_at, w0BgsTopMerge, BitVec.toNat_ofNat]
       omega
     rw [h20] at hf
     rcases hh with h | h | h | h | h <;> omega
@@ -737,7 +738,7 @@ theorem bgsInternal_parent {q : Query} {f : Frame Address}
   · simp only [publicLayout, layoutAt, hpub, hk, ne_eq, not_true_eq_false, ↓reduceIte] at layout
     split at layout
     · injection layout with h; subst h; dsimp only [Layout.parent]; rw [htree]
-      exact topAt_pos_bgsInternal 6 _ tree (by decide) (by decide)
+      exact topAt_pos_bgsInternal 5 _ tree (by decide) (by decide)
     · split at layout
       · rename_i hlt
         injection layout with h; subst h; dsimp only [Layout.parent]; rw [htree]

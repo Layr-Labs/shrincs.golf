@@ -118,7 +118,7 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     (claim root : BitVec 256) (ok : verifyHtLayer256F h t l claim s = some root) :
     carryTarget l (s.auth (authZero l)) = 0 ∧
       let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
-      wotsValidC l dig.1 dig.2 = true ∧ carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true := by
+      wotsValidC l dig.1 dig.2 = true := by
   unfold verifyHtLayer256F at ok
   dsimp only at ok
   split at ok
@@ -129,13 +129,10 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     · cases ok
     next hval =>
       refine ⟨hclear, ?_⟩
-      change wotsValidC l _ _ = true ∧ carryFits l (s.auth (authZero l)) (payloadC l _ _) = true
-      cases hv : (wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
-          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 &&
-          carryFits l (s.auth (authZero l))
-            (payloadC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
-              (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2)) with
-      | true => exact (Bool.and_eq_true _ _).mp hv
+      change wotsValidC l _ _ = true
+      cases hv : wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
+          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 with
+      | true => exact hv
       | false => exfalso; exact hval (by simp [hv])
 
 private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
@@ -151,7 +148,7 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   let chains := fun c : Fin (htL l) =>
     chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c)
       (steps c) (htW l - 1 - steps c)
-  obtain ⟨hclear, hvalid, hfits⟩ := wots_cleared_valid_of_path h t l s claim root ok
+  obtain ⟨hclear, hvalid⟩ := wots_cleared_valid_of_path h t l s claim root ok
   have he : evalWithAnswerFn h (gather (htL l) chains) = ends := by
     rw [SecFinalTransfer.eval_gather]
     funext c
@@ -159,12 +156,11 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   rw [htLayerOracle, if_neg (by omega : ¬ carryTarget l (s.auth (authZero l)) ≠ 0)]
   rw [queryTrace_bind_final, SecFinalTransfer.eval_queryMerkleWords]
   apply List.mem_append_right
-  change p.1 ∈ queryTrace h (if !(wotsValidC l dig.1 dig.2 && carryFits l (s.auth (authZero l))
-      (payloadC l dig.1 dig.2)) then pure none else
+  change p.1 ∈ queryTrace h (if !wotsValidC l dig.1 dig.2 then pure none else
     gather (htL l) chains >>= fun e => queryNodeM (req e) >>= fun leaf =>
       some <$> xmssRootOracle l tree lf leaf (splicedAuth l s (payloadC l dig.1 dig.2)))
-  rw [hvalid, hfits]
-  simp only [Bool.and_self, Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
+  rw [hvalid]
+  simp only [Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
     SecFinalTransfer.eval_queryNodeM, queryTrace_queryNodeM, queryTrace_map]
   rcases List.mem_cons.mp mem with rfl | tail
   · exact List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self _))
@@ -271,7 +267,7 @@ private theorem bgs_round_readsG3 (h : Hash) (sk : Node) (tree : BitVec 64) (ow 
         (bgs_edge_reads3 h sk tree ow lf _ sg.edges _ k 3 k.isLt p hk))
 
 private theorem bgs_top0_reads (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (n : Nat) :
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (n : Nat) :
     mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0) ∈
       queryTrace h (bgsTopOracleM tree u uPath0 uPath leaf0 n) := by
   induction n with
@@ -283,10 +279,10 @@ private theorem bgs_top0_reads (h : Hash) (tree : BitVec 64) (u : Nat)
     exact List.mem_append_left _ ih
 
 private theorem bgs_topMid_reads (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC)
-    (k : Fin 4) (n : Nat) (within : k.val < n) :
+    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC)
+    (k : Fin 3) (n : Nat) (within : k.val < n) :
     let idx := u / 2 ^ (k.val + 1)
-    mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
+    mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
       (ordered idx (bgsTopClimbM h tree u uPath0 uPath leaf0 k.val) (uPath ⟨k.val, by omega⟩)) ∈
       queryTrace h (bgsTopOracleM tree u uPath0 uPath leaf0 n) := by
   induction n with
@@ -319,12 +315,12 @@ private theorem bgs_reads (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
             simp only [List.mem_append]
             right; right; right; right; right; right; right; right; right; right; right; right
             rcases List.mem_cons.mp hTop with rfl | hrest
-            · left; exact bgs_top0_reads h (bgsTree d) d.uInit.val s.uPath0 s.uPath _ 4
+            · left; exact bgs_top0_reads h (bgsTree d) d.uInit.val s.uPath0 s.uPath _ 3
             · rcases List.mem_cons.mp hrest with rfl | hmid
               · right; exact List.mem_singleton_self _
               · left
                 obtain ⟨k, _, rfl⟩ := List.mem_map.mp hmid
-                exact bgs_topMid_reads h (bgsTree d) d.uInit.val s.uPath0 s.uPath _ k 4 k.isLt
+                exact bgs_topMid_reads h (bgsTree d) d.uInit.val s.uPath0 s.uPath _ k 3 k.isLt
           · -- c0
             simp only [List.mem_append]
             right; right; right; right; right; right; right; right; right; right; right; left
@@ -579,7 +575,7 @@ private theorem layer_pairs (t : Tables) (words : Words t.queries) (d : HMsgDeco
   have within : lf < 2 ^ htH l := htLeafIdx_lt_pow d.pos.val l
   have leaf : lf < 4096 := within.trans_le (by fin_cases l <;> decide)
   have valid : wotsValidC l dig.1 dig.2 = true :=
-    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2.1
+    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2
   rcases List.mem_cons.mp mem with rfl | rest
   · have dec := decodeCompress l lf leaf tree htree
     refine ⟨_, _, dec _, dec _, rfl, ?_⟩
@@ -687,7 +683,7 @@ private theorem bgs_merge_pair (t : Tables) (words : Words t.queries)
       ⟨address (w0BgsMerge ri ow d (i / 2)) tree, SecBlindGame.mergeInputs ri ow d (i / 2) tree xy.1 xy.2⟩ :=
     decodeMerge ri ow d (i / 2) round owner dep p16 tree xy.1 xy.2
   refine ⟨_, _, dec _, dec _, rfl, ?_⟩
-  have hcap := rowCap_le_11 ri d
+  have hcap := rowCap_le_14 ri d
   have hsub : rowDepth ri - (rowDepth ri - 1 - d) = d + 1 := by omega
   have label (a : Nat) (inside : a < 2 ^ (d + 1)) :
       loNodeC (t.low (edgeAt ri ow d a (rowCap ri d) tree)) = e a := by
@@ -782,7 +778,7 @@ private theorem bgs_levels4_pairs (t : Tables) (words : Words t.queries) (tree :
   have hsx : i ^^^ 1 < 2 ^ (d + 1) := by
     rw [show d + 1 = 4 - k.val by omega]
     exact sibling_lt_pow leaf k.isLt
-  have hcap := rowCap_le_11 ri d
+  have hcap := rowCap_le_14 ri d
   have hdig : digs ⟨d, by omega⟩ ≤ rowCap ri d := hle ⟨d, by omega⟩
   rcases List.mem_cons.mp hk with rfl | chains
   · have hm := bgs_merge_pair t words ri ow d i tree (by omega) owner hdep hix next nextLabel hend
@@ -825,7 +821,7 @@ private theorem bgs_round_pairsG4 (t : Tables) (words : Words t.queries) (tree :
     (mem : p ∈ bgsRoundChecksG4 (plantedHash t words) (skSeedOf t.key) tree ow lf next digs sg child) :
     CanonicalPair t.low p := by
   have hgd : digs ⟨4, by decide⟩ ≤ capListG 4 := hle ⟨4, by decide⟩
-  have hcap : capListG 4 = 9 := rfl
+  have hcap : capListG 4 = 7 := rfl
   rcases List.mem_cons.mp mem with rfl | rest
   · have hl := bgs_leaf_pair t words 5 ow lf tree (by decide) owner leaf next nextLabel
       (fun h => by cases h)
@@ -846,7 +842,7 @@ private theorem bgs_round_pairsG3 (t : Tables) (words : Words t.queries) (tree :
     (mem : p ∈ bgsRoundChecksG3 (plantedHash t words) (skSeedOf t.key) tree ow lf digs sg) :
     CanonicalPair t.low p := by
   have hgd : digs ⟨3, by decide⟩ ≤ capListL 3 := hle ⟨3, by decide⟩
-  have hcapG : capListL 3 = 11 := rfl
+  have hcapG : capListL 3 = 14 := rfl
   have hnext : ∀ j < 2 ^ rowDepth 11, (11 : Nat) < 11 →
       zeroNodeC = loNodeC (t.low (ownerAt 12 ((ow % 16) * 16 + j) 0 0 tree)) := fun _ _ h => (Nat.lt_irrefl 11 h).elim
   rcases List.mem_cons.mp mem with rfl | rest
@@ -872,7 +868,7 @@ private theorem bgs_round_pairsG3 (t : Tables) (words : Words t.queries) (tree :
         rw [show d + 1 = 3 - k.val by omega]
         exact sibling_lt_pow leaf k.isLt
       have hrc : rowCap 11 d = capListL d := rfl
-      have hcap := rowCap_le_11 11 d
+      have hcap := rowCap_le_14 11 d
       have hdig : digs ⟨d, by omega⟩ ≤ capListL d := hle ⟨d, by omega⟩
       rcases List.mem_cons.mp hk with rfl | chains
       · have hm := bgs_merge_pair t words 11 ow d i tree (by decide) owner hdep hix
@@ -895,7 +891,7 @@ private theorem bgs_round_pairsG3 (t : Tables) (words : Words t.queries) (tree :
             _ (capListL d - digs ⟨d, by omega⟩) (digs ⟨d, by omega⟩) (by omega) p (by simpa only [hshift] using sibling)
 
 private theorem bgs_top5_pair (t : Tables) (words : Words t.queries) (tree : BitVec 64)
-    (u : Nat) (hu : u < 64) (x y : NodeC) :
+    (u : Nat) (hu : u < 32) (x y : NodeC) :
     let canon := bgsTopLeafC (plantedHash t words) (skSeedOf t.key) tree
     let req := mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree
     CanonicalPair t.low (req (ordered u x y), req (ordered u (canon u) (canon (u ^^^ 1)))) := by
@@ -910,40 +906,40 @@ private theorem bgs_top5_pair (t : Tables) (words : Words t.queries) (tree : Bit
   · exact (bgsTopLeafC_planted t.queries t.all t.key t.seeds t.rows words tree (2 * (u / 2) + 1) (by omega)).symm
 
 private theorem bgs_top_pair (t : Tables) (words : Words t.queries) (tree : BitVec 64)
-    (k i : Nat) (hk : k ≤ 4) (idx : i < 2 ^ (5 - k)) (x y : NodeM) :
+    (k i : Nat) (hk : k ≤ 3) (idx : i < 2 ^ (4 - k)) (x y : NodeM) :
     let canon := bgsTopNodeM (plantedHash t words) (skSeedOf t.key) tree k
-    let req := mergeRequestM (w0BgsTopMerge (4 - k) (i / 2)) tree
+    let req := mergeRequestM (w0BgsTopMerge (3 - k) (i / 2)) tree
     CanonicalPair t.low (req (ordered i x y), req (ordered i (canon i) (canon (i ^^^ 1)))) := by
   intro canon req
   rw [ordered_nodes i canon]
-  have h5k : 5 - k = (4 - k) + 1 := by omega
-  have parent : i / 2 < 2 ^ (4 - k) := by rw [h5k, pow_succ] at idx; omega
-  have left : 2 * (i / 2) < 2 ^ (5 - k) := by omega
-  have right : 2 * (i / 2) + 1 < 2 ^ (5 - k) := by rw [h5k, pow_succ] at idx ⊢; omega
-  have dec (xy : NodeM × NodeM) := decodeTop (4 - k) (i / 2) (by omega) parent tree xy.1 xy.2
+  have h4k : 4 - k = (3 - k) + 1 := by omega
+  have parent : i / 2 < 2 ^ (3 - k) := by rw [h4k, pow_succ] at idx; omega
+  have left : 2 * (i / 2) < 2 ^ (4 - k) := by omega
+  have right : 2 * (i / 2) + 1 < 2 ^ (4 - k) := by rw [h4k, pow_succ] at idx ⊢; omega
+  have dec (xy : NodeM × NodeM) := decodeTop (3 - k) (i / 2) (by omega) parent tree xy.1 xy.2
   refine ⟨_, _, dec _, dec _, rfl, ?_⟩
   intro entry hr
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-  rw [show 4 - k + 1 = 5 - k by omega] at hr
+  rw [show 3 - k + 1 = 4 - k by omega] at hr
   rcases hr with rfl | rfl
   · exact (bgsTopNodeM_planted t.queries t.all t.key t.seeds t.rows words tree k (2 * (i / 2)) hk left).symm
   · exact (bgsTopNodeM_planted t.queries t.all t.key t.seeds t.rows words tree k (2 * (i / 2) + 1) hk right).symm
 
 private theorem bgs_top_pairs (t : Tables) (words : Words t.queries) (tree : BitVec 64)
-    (u : Fin 64) (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (p : Query × Query)
+    (u : Fin 32) (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (p : Query × Query)
     (mem : p ∈ topChecks (plantedHash t words) (skSeedOf t.key) tree u.val uPath0 uPath leaf0) :
     CanonicalPair t.low p := by
   rcases List.mem_cons.mp mem with rfl | hrest
   · exact bgs_top5_pair t words tree u.val u.isLt leaf0 uPath0
   · rcases List.mem_cons.mp hrest with rfl | hmid
-    · have hp := bgs_top_pair t words tree 4 (u.val / 32) le_rfl (by have := u.isLt; omega)
-        (bgsTopClimbM (plantedHash t words) tree u.val uPath0 uPath leaf0 4) (uPath ⟨4, by decide⟩)
-      have h0 : u.val / 32 / 2 = 0 := by have := u.isLt; omega
+    · have hp := bgs_top_pair t words tree 3 (u.val / 16) le_rfl (by have := u.isLt; omega)
+        (bgsTopClimbM (plantedHash t words) tree u.val uPath0 uPath leaf0 3) (uPath ⟨3, by decide⟩)
+      have h0 : u.val / 16 / 2 = 0 := by have := u.isLt; omega
       simpa only [h0, Nat.sub_self] using hp
     · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hmid
-      have hidx : u.val / 2 ^ (k.val + 1) < 2 ^ (5 - k.val) := by
+      have hidx : u.val / 2 ^ (k.val + 1) < 2 ^ (4 - k.val) := by
         apply (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos (k.val + 1))).mpr
-        rw [← pow_add, show 5 - k.val + (k.val + 1) = 6 by omega]
+        rw [← pow_add, show 4 - k.val + (k.val + 1) = 5 by omega]
         exact u.isLt
       exact bgs_top_pair t words tree k.val (u.val / 2 ^ (k.val + 1)) (by omega) hidx _ _
 
@@ -1426,7 +1422,7 @@ private theorem honest_bgs_state (h : Hash) (sk : Node) (d : HMsgDecoded) :
           exact hgl
 
 private theorem honest_top_climb (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
-    (k : Nat) (hk : k ≤ 4) :
+    (k : Nat) (hk : k ≤ 3) :
     bgsTopClimbM h tree u (bgsSignUPath0F h sk tree u) (bgsSignUPathF h sk tree u)
       (bgsTopLeafC h sk tree u) k = bgsTopNodeM h sk tree k (u / 2 ^ (k + 1)) := by
   induction k with
@@ -1435,14 +1431,14 @@ private theorem honest_top_climb (h : Hash) (sk : Node) (tree : BitVec 64) (u : 
     rw [ordered_nodes u (bgsTopLeafC h sk tree), pow_one]
     rfl
   | succ k ih =>
-    have hk4 : k < 4 := by omega
-    rw [bgsTopClimbM, dif_pos hk4, ih (by omega)]
-    change loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k) (u / 2 ^ (k + 1) / 2)) tree
+    have hk3 : k < 3 := by omega
+    rw [bgsTopClimbM, dif_pos hk3, ih (by omega)]
+    change loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k) (u / 2 ^ (k + 1) / 2)) tree
       (ordered (u / 2 ^ (k + 1)) (bgsTopNodeM h sk tree k (u / 2 ^ (k + 1)))
         (bgsTopNodeM h sk tree k ((u / 2 ^ (k + 1)) ^^^ 1))))) = _
     rw [ordered_nodes (u / 2 ^ (k + 1)) (bgsTopNodeM h sk tree k)]
     have hdiv : u / 2 ^ (k + 1 + 1) = u / 2 ^ (k + 1) / 2 := by rw [pow_succ, ← Nat.div_div_eq_div_mul]
-    rw [hdiv, show 4 - k = 5 - (k + 1) by omega]
+    rw [hdiv, show 3 - k = 4 - (k + 1) by omega]
     rfl
 
 private theorem honest_bgs_pairs (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
@@ -1476,13 +1472,13 @@ private theorem honest_bgs_pairs (h : Hash) (sk : Node) (d : HMsgDecoded) (s : S
             rcases List.mem_cons.mp hCTop with rfl | hrest
             · rfl
             · rcases List.mem_cons.mp hrest with rfl | hmid
-              · have hc4 := honest_top_climb h sk (bgsTree d) d.uInit.val 4 le_rfl
+              · have hc3 := honest_top_climb h sk (bgsTree d) d.uInit.val 3 le_rfl
                 change mergeRequestM (w0BgsTopMerge 0 0) (bgsTree d)
-                    (ordered (d.uInit.val / 32)
+                    (ordered (d.uInit.val / 16)
                       (bgsTopClimbM h (bgsTree d) d.uInit.val (bgsSignUPath0F h sk (bgsTree d) d.uInit.val)
-                        (bgsSignUPathF h sk (bgsTree d) d.uInit.val) (bgsTopLeafC h sk (bgsTree d) d.uInit.val) 4)
-                      (bgsSignUPathF h sk (bgsTree d) d.uInit.val ⟨4, by decide⟩)) = _
-                rw [hc4]; rfl
+                        (bgsSignUPathF h sk (bgsTree d) d.uInit.val) (bgsTopLeafC h sk (bgsTree d) d.uInit.val) 3)
+                      (bgsSignUPathF h sk (bgsTree d) d.uInit.val ⟨3, by decide⟩)) = _
+                rw [hc3]; rfl
               · obtain ⟨k, _, rfl⟩ := List.mem_map.mp hmid
                 have hck := honest_top_climb h sk (bgsTree d) d.uInit.val k.val (by omega)
                 change mergeRequestM _ (bgsTree d)
@@ -1629,7 +1625,7 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
     change findWotsCtrF h l lf tree (t.low (htInputSite d l)) (tableCarryTarget t.low d l) =
       findWotsCtrF t.residual l lf tree (t.low (htInputSite d l)) (tableCarryTarget t.low d l)
     simp only [findWotsCtrF, eq]
-  obtain ⟨_, accept, _, _, chains⟩ := wots_chain_fields h sk d.pos.val l s claim clear r ok top
+  obtain ⟨_, accept, _, chains⟩ := wots_chain_fields h sk d.pos.val l s claim clear r ok top
   have source (c : Fin (htL l)) (short : extractDigitC l dig.1 dig.2 c < htW l - 1) :
       ∃ ctr, wotsStop t.low t.residual d l = some ctr ∧
         GrindPrefix t z.1.1.coverage.value.1.2.circuit d l ctr ∧
@@ -1798,7 +1794,7 @@ private theorem guard_use_visible (t : Tables) {s : BlindGameState}
   apply matched_read reads read decoded matched (guardAt ri ow lf step tree, .chain x)
   rcases use with rfl | ⟨rfl, y, rfl⟩
   · have hri : ri < 12 := by rcases hguard with rfl | rfl <;> decide
-    have hcap := rowCap_le_11 ri (rowDepth ri)
+    have hcap := rowCap_le_14 ri (rowDepth ri)
     have eq := Option.some.inj (decoded.symm.trans (decodeGuard ri ow lf step hri owner leaf (by omega) tree x))
     rw [eq]
     exact List.mem_singleton_self _
@@ -1816,7 +1812,7 @@ private theorem edge_use_visible (t : Tables) {s : BlindGameState}
   have hD : rowDepth ri ≤ 4 := by unfold rowDepth; split <;> decide
   have hidx16 : idx < 16 := idxBound.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : dep + 1 ≤ 4))
   rcases use with rfl | ⟨rfl, y, rfl⟩
-  · have hcap := rowCap_le_11 ri dep
+  · have hcap := rowCap_le_14 ri dep
     have eq := Option.some.inj (decoded.symm.trans
       (decodeEdge ri ow dep idx step round owner depth (by omega) (by omega) tree x))
     rw [eq]
@@ -1896,7 +1892,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
         (Or.inl rfl) (bgsOwner d ⟨5, by decide⟩).addr_lt (d.edges11 ⟨5, by decide⟩).isLt le use)
   · intro dep p mem; dsimp only; intro use
     let step := capListG dep.val - rgDigit d.rkG5 ⟨dep.val, by omega⟩
-    have hcap := rowCap_le_11 5 dep.val
+    have hcap := rowCap_le_14 5 dep.val
     have le : step ≤ rowCap 5 dep.val := Nat.sub_le _ _
     have hidx : ((d.edges11 ⟨5, by decide⟩).val / 2 ^ (3 - dep.val)) ^^^ 1 < 2 ^ (dep.val + 1) := by
       have hs := sibling_lt_pow (d.edges11 ⟨5, by decide⟩).isLt (show 3 - dep.val < 4 by omega)
@@ -1912,7 +1908,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
         (Or.inr rfl) (bgsOwner d ⟨11, by decide⟩).addr_lt (d.edge11.isLt.trans (by decide)) le use)
   · intro dep p mem; dsimp only; intro use
     let step := capListL dep.val - rlDigit d.rkL ⟨dep.val, by omega⟩
-    have hcap := rowCap_le_11 11 dep.val
+    have hcap := rowCap_le_14 11 dep.val
     have le : step ≤ rowCap 11 dep.val := Nat.sub_le _ _
     have hidx : (d.edge11.val / 2 ^ (2 - dep.val)) ^^^ 1 < 2 ^ (dep.val + 1) := by
       have hs := sibling_lt_pow d.edge11.isLt (show 2 - dep.val < 3 by omega)
@@ -1923,7 +1919,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
   · intro r hr5 dep p mem; dsimp only; intro use
     let step := rowCap r.val dep.val - bgsWordGL d r hr5 dep
     have hD : rowDepth r.val = 4 := by unfold rowDepth; rw [if_neg (by have := r.isLt; omega)]
-    have hcap := rowCap_le_11 r.val dep.val
+    have hcap := rowCap_le_14 r.val dep.val
     have le : step ≤ rowCap r.val dep.val := Nat.sub_le _ _
     have hidx : ((d.edges11 r).val / 2 ^ (3 - dep.val)) ^^^ 1 < 2 ^ (dep.val + 1) := by
       have hs := sibling_lt_pow (d.edges11 r).isLt (show 3 - dep.val < 4 by omega)
@@ -1961,7 +1957,7 @@ private theorem terminal_audit (layout : Layout) (image : Program → Riscv.Imag
   exact ⟨verification, final_bgs_audit z t words tape f.message sig readAudit exposed accept
     verification reads⟩
 
-/-- Unconditional `F5_2871` (`S = 2,871 B`, Pure-Additive Radix-19, guardless/1-guard 12-round BGS,
+/-- Unconditional `F5_2871` (`S = 2,871 B`, Pure-Additive Fermat-5, guardless/1-guard 12-round BGS,
     4-layer power-of-2 XMSS+C carry, 129-bit folded salt-walk) strong unforgeability theorem,
     parameterized only by the RV64IM layout, images, and machine refinement hypotheses
     (`F5OutputRefines`, `F5CallsLowerBound`). The 12-round occupancy bound

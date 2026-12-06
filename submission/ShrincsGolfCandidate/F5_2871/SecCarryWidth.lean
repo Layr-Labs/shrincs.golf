@@ -52,7 +52,6 @@ theorem wots_chain_fields_atWidth (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (
     let dig := wotsDigestNode h l lf s.ctr.toNat tree child
     carryTarget l (s.auth (authZero l)) = 0 ∧
       wotsValidC l dig.1 dig.2 = true ∧
-      carryFits l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true ∧
       splicedAuth l s (payloadC l dig.1 dig.2) = xmssAuthF h sk l tree lf ∧
       ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigitC l dig.1 dig.2 c) :=
   Extraction.wots_chain_fields h sk t l s child clear r ok top

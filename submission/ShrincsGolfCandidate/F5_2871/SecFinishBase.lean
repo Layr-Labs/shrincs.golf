@@ -403,7 +403,7 @@ theorem seedPlanting {α : Type} (E : Finset Query) (all : structuredQueries ⊆
 /-! ### Acyclic decoding theorems for every `F5_2871` public frame -/
 
 theorem rowCap_bounds (ri d : Nat) (hd : d < rowDepth ri) :
-    0 < rowCap ri d ∧ rowCap ri d ≤ 10 := by
+    0 < rowCap ri d ∧ rowCap ri d ≤ 11 := by
   by_cases h0 : ri = 0
   · subst h0; have : d < 4 := hd; interval_cases d <;> decide
   · by_cases h5 : ri = 5
@@ -439,16 +439,16 @@ theorem decodeLeaf (ri ow lf : Nat) (hri : ri < 12) (how : ow < 256) (hlf : lf <
   rcases valid with rfl | ⟨rfl, rfl⟩ | ⟨hlt11, hne5, rfl⟩
   · simp only [SecBlindGame.leafInputs, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
-    · rw [show rowCap 5 4 = 9 by decide]
-      simp only [guardAt, show (9 : Nat) ≠ 0 by decide, ↓reduceIte, guardRank, leafRank]
+    · rw [show rowCap 5 4 = 7 by decide]
+      simp only [guardAt, show (7 : Nat) ≠ 0 by decide, ↓reduceIte, guardRank, leafRank]
       omega
     · simp only [ownerAt, rowDepth, show (0 : Nat) ≠ 4 by decide, show (6 : Nat) ≠ 11 by decide,
         ↓reduceIte, mergeRank, leafRank]
       decide
   · simp only [SecBlindGame.leafInputs, show (11 : Nat) ≠ 5 by decide, ↓reduceIte, List.mem_singleton] at mem
     subst p
-    rw [show rowCap 11 3 = 11 by decide]
-    simp only [guardAt, show (11 : Nat) ≠ 0 by decide, ↓reduceIte, guardRank, leafRank]
+    rw [show rowCap 11 3 = 14 by decide]
+    simp only [guardAt, show (14 : Nat) ≠ 0 by decide, ↓reduceIte, guardRank, leafRank]
     omega
   · have hne11 : ri ≠ 11 := by omega
     simp only [SecBlindGame.leafInputs, hne5, hne11, ↓reduceIte, List.mem_singleton] at mem
@@ -496,10 +496,10 @@ theorem decodeMerge (ri ow d p : Nat) (hri : ri < 12) (how : ow < 256) (hd : d <
     simp only [edgeAt, hn, if_false, edgeRank, mergeRank, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt h8,
       Nat.mod_eq_of_lt st] <;> omega
 
-theorem decodeTop5 (p : Nat) (hp : p < 32) (tree : BitVec 64) (x y : NodeC) :
+theorem decodeTop5 (p : Nat) (hp : p < 16) (tree : BitVec 64) (x y : NodeC) :
     decode (reqBgsTopMerge5 p tree x y) = some
       ⟨address (w0BgsTopMerge 5 p) tree,
-        [(topAt 6 (2 * p) tree, .chain x), (topAt 6 (2 * p + 1) tree, .chain y)]⟩ := by
+        [(topAt 5 (2 * p) tree, .chain x), (topAt 5 (2 * p + 1) tree, .chain y)]⟩ := by
   refine decode_iff.mpr ⟨SecBlindGame.decode_bgsTopMerge5 p hp tree x y, by change 0 < 7; decide, ?_⟩
   intro a mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -507,19 +507,19 @@ theorem decodeTop5 (p : Nat) (hp : p < 32) (tree : BitVec 64) (x y : NodeC) :
     simp only [topAt, ↓reduceIte, ownerAt, rowDepth, show (0 : Nat) ≠ 4 by decide,
       show (0 : Nat) ≠ 11 by decide, mergeRank, topRank] <;> decide
 
-theorem decodeTop (lvl p : Nat) (hlvl : lvl < 5) (hp : p < 2 ^ lvl)
+theorem decodeTop (lvl p : Nat) (hlvl : lvl < 4) (hp : p < 2 ^ lvl)
     (tree : BitVec 64) (x y : NodeM) :
     decode (reqBgsTopMerge lvl p tree x y) = some
       ⟨address (w0BgsTopMerge lvl p) tree,
         [(topAt (lvl + 1) (2 * p) tree, .merkle x), (topAt (lvl + 1) (2 * p + 1) tree, .merkle y)]⟩ := by
   refine decode_iff.mpr ⟨SecBlindGame.decode_bgsTopMerge lvl p hlvl hp tree x y, by change 0 < 7; decide, ?_⟩
   have hl : lvl < 16 := by omega
-  have hn : lvl + 1 < 16 := by omega
-  have hne6 : lvl + 1 ≠ 6 := by omega
+  have hw : (if lvl + 1 = 4 then 5 else lvl + 1) < 16 := by split_ifs <;> omega
+  have hne5 : lvl + 1 ≠ 5 := by omega
   intro a mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl <;>
-    simp only [topAt, hne6, ↓reduceIte, topRank, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hn] <;> omega
+    (simp only [topAt, hne5, ↓reduceIte, topRank, Nat.mod_eq_of_lt hl, Nat.mod_eq_of_lt hw]; split_ifs <;> omega)
 
 theorem decodeWots (l lf c st : Nat) (hl : l < 16) (hlf : lf < 4096)
     (hc : c < 256) (hst : st < 256) (tree : BitVec 64) (x : NodeC) :
@@ -935,10 +935,10 @@ theorem bgsRoundRootC_planted (E : Finset Query) (all : structuredQueries ⊆ E)
 
 theorem bgsTopLeafC_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
-    (tree : BitVec 64) (u : Nat) (hu : u < 64) :
+    (tree : BitVec 64) (u : Nat) (hu : u < 32) :
     let h := seededReference E all sk seeds g base
     bgsTopLeafC h (skSeedOf sk) tree u =
-      loNodeC (labels (lowHalf seeds) g (topAt 6 u tree)) := by
+      loNodeC (labels (lowHalf seeds) g (topAt 5 u tree)) := by
   intro h
   have h11 : bgsRoundRootC h (skSeedOf sk) tree 11 u = bgsTopLeafC h (skSeedOf sk) tree u := rfl
   rw [← h11]
@@ -947,39 +947,40 @@ theorem bgsTopLeafC_planted (E : Finset Query) (all : structuredQueries ⊆ E)
 
 theorem bgsTopNodeM_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
-    (tree : BitVec 64) (k p : Nat) (hk : k ≤ 4) (hp : p < 2 ^ (5 - k)) :
+    (tree : BitVec 64) (k p : Nat) (hk : k ≤ 3) (hp : p < 2 ^ (4 - k)) :
     let h := seededReference E all sk seeds g base
     bgsTopNodeM h (skSeedOf sk) tree k p =
-      loNodeM (labels (lowHalf seeds) g (topAt (5 - k) p tree)) := by
+      loNodeM (labels (lowHalf seeds) g (topAt (4 - k) p tree)) := by
   let h := seededReference E all sk seeds g base
   let label := labels (lowHalf seeds) g
   induction k generalizing p with
   | zero =>
-    have hp32 : p < 32 := hp
+    have hp16 : p < 16 := hp
     let x := bgsTopLeafC h (skSeedOf sk) tree (2 * p)
     let y := bgsTopLeafC h (skSeedOf sk) tree (2 * p + 1)
     let q := reqBgsTopMerge5 p tree x y
     let f : Frame Address := ⟨address (w0BgsTopMerge 5 p) tree,
-      [(topAt 6 (2 * p) tree, .chain x), (topAt 6 (2 * p + 1) tree, .chain y)]⟩
-    have read : decode q = some f := decodeTop5 p hp32 tree x y
+      [(topAt 5 (2 * p) tree, .chain x), (topAt 5 (2 * p + 1) tree, .chain y)]⟩
+    have read : decode q = some f := decodeTop5 p hp16 tree x y
     have known : f.Matches label := by
       intro a ha
       simp only [f, List.mem_cons, List.not_mem_nil, or_false] at ha
       rcases ha with rfl | rfl
       · exact (bgsTopLeafC_planted E all sk seeds g base tree (2 * p) (by omega)).symm
       · exact (bgsTopLeafC_planted E all sk seeds g base tree (2 * p + 1) (by omega)).symm
-    change loNodeM (h q) = loNodeM (label (topAt 5 p tree))
-    rw [topAt, if_neg (by decide : (5 : Nat) ≠ 6)]
+    change loNodeM (h q) = loNodeM (label (topAt 4 p tree))
+    rw [topAt, if_neg (by decide : (4 : Nat) ≠ 5), if_pos rfl]
     exact congrArg loNodeM (publicAnswer E all sk seeds g base read known)
   | succ k ih =>
-    let lvl := 5 - (k + 1)
-    have hlvl : lvl < 5 := by dsimp [lvl]; omega
-    have hsucc : lvl + 1 = 5 - k := by dsimp [lvl]; omega
-    have hne6 : lvl ≠ 6 := by omega
-    have rightBound : 2 * p + 1 < 2 ^ (5 - k) := by
+    let lvl := 4 - (k + 1)
+    have hlvl : lvl < 4 := by dsimp [lvl]; omega
+    have hsucc : lvl + 1 = 4 - k := by dsimp [lvl]; omega
+    have hne5 : lvl ≠ 5 := by omega
+    have hne4 : lvl ≠ 4 := by omega
+    have rightBound : 2 * p + 1 < 2 ^ (4 - k) := by
       have hp' : p < 2 ^ lvl := hp
       rw [← hsucc, pow_succ]; omega
-    have leftBound : 2 * p < 2 ^ (5 - k) := by omega
+    have leftBound : 2 * p < 2 ^ (4 - k) := by omega
     let x := bgsTopNodeM h (skSeedOf sk) tree k (2 * p)
     let y := bgsTopNodeM h (skSeedOf sk) tree k (2 * p + 1)
     let q := reqBgsTopMerge lvl p tree x y
@@ -993,7 +994,7 @@ theorem bgsTopNodeM_planted (E : Finset Query) (all : structuredQueries ⊆ E)
       · rw [hsucc]; exact (ih (2 * p) (by omega) leftBound).symm
       · rw [hsucc]; exact (ih (2 * p + 1) (by omega) rightBound).symm
     change loNodeM (h q) = loNodeM (label (topAt lvl p tree))
-    rw [topAt, if_neg hne6]
+    rw [topAt, if_neg hne5, if_neg hne4]
     exact congrArg loNodeM (publicAnswer E all sk seeds g base read known)
 
 theorem bgsRoot256_planted (E : Finset Query) (all : structuredQueries ⊆ E)
@@ -1002,12 +1003,12 @@ theorem bgsRoot256_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     bgsRoot256F h (skSeedOf sk) tree = labels (lowHalf seeds) g (topAt 0 0 tree) := by
   let h := seededReference E all sk seeds g base
   let label := labels (lowHalf seeds) g
-  let x := bgsTopNodeM h (skSeedOf sk) tree 4 0
-  let y := bgsTopNodeM h (skSeedOf sk) tree 4 1
+  let x := bgsTopNodeM h (skSeedOf sk) tree 3 0
+  let y := bgsTopNodeM h (skSeedOf sk) tree 3 1
   have lx : x = loNodeM (label (topAt 1 0 tree)) :=
-    bgsTopNodeM_planted E all sk seeds g base tree 4 0 le_rfl (by decide)
+    bgsTopNodeM_planted E all sk seeds g base tree 3 0 le_rfl (by decide)
   have ly : y = loNodeM (label (topAt 1 1 tree)) :=
-    bgsTopNodeM_planted E all sk seeds g base tree 4 1 le_rfl (by decide)
+    bgsTopNodeM_planted E all sk seeds g base tree 3 1 le_rfl (by decide)
   let f : Frame Address := ⟨address (w0BgsTopMerge 0 0) tree,
     [(topAt 1 0 tree, .merkle x), (topAt 1 1 tree, .merkle y)]⟩
   have read : decode (reqBgsTopMerge 0 0 tree x y) = some f := decodeTop 0 0 (by decide) (by decide) tree x y

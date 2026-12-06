@@ -66,7 +66,7 @@ theorem narrowInputs_distinct {q : Query} {f : Frame Address}
     simp [wideOutput, kind] at narrow
   · split at layout
     · cases layout
-      exact pair 0 1 (SecBlindGame.top_children_distinct 5 _ _)
+      exact pair 0 1 (SecBlindGame.top_children_distinct 4 _ _)
     · split at layout
       · cases layout
         exact pair 0 1 (SecBlindGame.top_children_distinct _ _ _)
@@ -147,7 +147,7 @@ theorem root_not_narrow_input {q : Query} {f : Frame Address}
           simp [ownerAt, depth, field_at, w0BgsMerge, BitVec.toNat_ofNat] at same
           omega
         · simp [field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at same
-          omega
+          split_ifs at same <;> omega
       · cases layout
   · have kind : kindOf q = 6 := by assumption
     simp [wideOutput, kind] at narrow
@@ -303,10 +303,10 @@ theorem extend_completion (E : Finset Query) (memo : QueryCache HashSpec) (words
 /-! ### BGS & Hypertree Signing Receipt Sites -/
 
 def bgsTopSite0 (d : HMsgDecoded) : Address :=
-  topAt 6 (d.uInit.val ^^^ 1) (bgsTree d)
+  topAt 5 (d.uInit.val ^^^ 1) (bgsTree d)
 
-def bgsTopSite (d : HMsgDecoded) (k : Fin 5) : Address :=
-  topAt (5 - k.val) ((d.uInit.val / 2 ^ (k.val + 1)) ^^^ 1) (bgsTree d)
+def bgsTopSite (d : HMsgDecoded) (k : Fin 4) : Address :=
+  topAt (4 - k.val) ((d.uInit.val / 2 ^ (k.val + 1)) ^^^ 1) (bgsTree d)
 
 def bgsEdgeSite0 (d : HMsgDecoded) (dep : Fin 4) : Address :=
   let k := 3 - dep.val
@@ -367,8 +367,8 @@ theorem bgsSignTop0_at (E : Finset Query) (all : structuredQueries ⊆ E)
     let g := labels (lowHalf seeds) rows
     bgsSignUPath0F h (skSeedOf sk) (bgsTree d) d.uInit.val = loNodeC (g (bgsTopSite0 d)) := by
   intro h g
-  have hlt : d.uInit.val ^^^ 1 < 64 :=
-    Nat.xor_lt_two_pow d.uInit.isLt (by decide : 1 < 2 ^ 6)
+  have hlt : d.uInit.val ^^^ 1 < 32 :=
+    Nat.xor_lt_two_pow d.uInit.isLt (by decide : 1 < 2 ^ 5)
   exact bgsTopLeafC_planted E all sk seeds rows base (bgsTree d) (d.uInit.val ^^^ 1) hlt
 
 theorem bgsSignTop_at (E : Finset Query) (all : structuredQueries ⊆ E)
@@ -378,9 +378,9 @@ theorem bgsSignTop_at (E : Finset Query) (all : structuredQueries ⊆ E)
     bgsSignUPathF h (skSeedOf sk) (bgsTree d) d.uInit.val = fun k => nodeAtM g (bgsTopSite d k) := by
   intro h g
   funext k
-  have bound : (d.uInit.val / 2 ^ (k.val + 1)) ^^^ 1 < 2 ^ (5 - k.val) := by
-    have h6 : 6 - (k.val + 1) = 5 - k.val := by omega
-    rw [← h6]
+  have bound : (d.uInit.val / 2 ^ (k.val + 1)) ^^^ 1 < 2 ^ (4 - k.val) := by
+    have h5 : 5 - (k.val + 1) = 4 - k.val := by omega
+    rw [← h5]
     exact sibling_lt_pow d.uInit.isLt (by omega)
   exact bgsTopNodeM_planted E all sk seeds rows base (bgsTree d) k.val _ (by omega) bound
 
@@ -906,12 +906,12 @@ def bgsOwnerOpens (tree : BitVec 64) (ri ow lf depth : Nat) (steps : Nat → Nat
     active ++ sibling
   owners ++ guard ++ edge
 
-/-- All `2^7 - 1 = 127` sites of the 6-level BGS top binary tree (`lvl = 0..6, p < 2^lvl`). -/
+/-- All `2^6 - 1 = 63` sites of the 5-level BGS top binary tree (`lvl = 0..5, p < 2^lvl`). -/
 def bgsTopAll (tree : BitVec 64) : List Address :=
-  (List.range 7).flatMap fun lvl => (List.range (2 ^ lvl)).map fun p => topAt lvl p tree
+  (List.range 6).flatMap fun lvl => (List.range (2 ^ lvl)).map fun p => topAt lvl p tree
 
 /-- Full BGS disclosure list for an honest signature with H_MSG fields `d`.
-    Includes the entire 6-level top tree (`bgsTopAll`) plus the 12 honest round paths. -/
+    Includes the entire 5-level top tree (`bgsTopAll`) plus the 12 honest round paths. -/
 def bgsOpens (d : HMsgDecoded) : List Address :=
   let tree := bgsTree d
   let rounds := (List.finRange 12).flatMap fun ri =>
@@ -927,12 +927,12 @@ theorem mem_drop_range {n m x : Nat} (hm : m ≤ x) (hx : x < n) :
   · rw [List.length_drop, List.length_range]; omega
   · rw [List.getElem_drop, List.getElem_range]; omega
 
-theorem mem_bgsTopAll {tree : BitVec 64} {lvl p : Nat} (hl : lvl ≤ 6) (hp : p < 2 ^ lvl) :
+theorem mem_bgsTopAll {tree : BitVec 64} {lvl p : Nat} (hl : lvl ≤ 5) (hp : p < 2 ^ lvl) :
     topAt lvl p tree ∈ bgsTopAll tree :=
   List.mem_flatMap.mpr ⟨lvl, List.mem_range.mpr (by omega),
     List.mem_map.mpr ⟨p, List.mem_range.mpr hp, rfl⟩⟩
 
-theorem mem_bgsOpens_top {d : HMsgDecoded} {lvl p : Nat} (hl : lvl ≤ 6) (hp : p < 2 ^ lvl) :
+theorem mem_bgsOpens_top {d : HMsgDecoded} {lvl p : Nat} (hl : lvl ≤ 5) (hp : p < 2 ^ lvl) :
     topAt lvl p (bgsTree d) ∈ bgsOpens d :=
   List.mem_append_left _ (mem_bgsTopAll hl hp)
 
@@ -989,12 +989,12 @@ theorem installLabels_paired (g : BlindCore.Table Address) (sites : List Address
     simpa only [installLabels, if_neg opened, if_neg other] using paired q f decoded narrow a ha b hb
 
 private theorem bgsTopSite0_mem (d : HMsgDecoded) : bgsTopSite0 d ∈ bgsOpens d :=
-  mem_bgsOpens_top le_rfl (Nat.xor_lt_two_pow d.uInit.isLt (by decide : 1 < 2 ^ 6))
+  mem_bgsOpens_top le_rfl (Nat.xor_lt_two_pow d.uInit.isLt (by decide : 1 < 2 ^ 5))
 
-private theorem bgsTopSite_mem (d : HMsgDecoded) (k : Fin 5) : bgsTopSite d k ∈ bgsOpens d := by
+private theorem bgsTopSite_mem (d : HMsgDecoded) (k : Fin 4) : bgsTopSite d k ∈ bgsOpens d := by
   apply mem_bgsOpens_top (by omega)
-  have h6 : 6 - (k.val + 1) = 5 - k.val := by omega
-  rw [← h6]
+  have h5 : 5 - (k.val + 1) = 4 - k.val := by omega
+  rw [← h5]
   exact sibling_lt_pow d.uInit.isLt (by omega)
 
 private theorem bgsEdgeSite0_mem (d : HMsgDecoded) (dep : Fin 4) : bgsEdgeSite0 d dep ∈ bgsOpens d := by

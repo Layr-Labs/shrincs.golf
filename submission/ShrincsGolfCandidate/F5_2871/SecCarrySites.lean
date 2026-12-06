@@ -34,17 +34,11 @@ theorem receiptValid_of_below {l : Fin 4} {ans : BitVec 256} {c : Fin (htL l)}
   by_contra fail
   simp [receiptDigit, fail] at below
 
-/-- A digest answer that is structurally invalid at every layer: the "no receipt" sentinel of the pre-grind site
-lists. (`0` no longer works: under the n2852 rank form, `0` is a valid layer-2/3 digest.) Its Merkle words are
-`lo = 2^64 - 1`, `hi = 19·2^59 - 1` (low 59 bits of `w1` set, `w2 = 18`, digit 18): every layer is in rank form
-(n2850), and `rankV = 19·2^123 - 1 ≥ T_l·N_l` on all four (`T_l·N_l < 19·2^123` strictly). -/
-def noReceipt : BitVec 256 := BitVec.ofNat 256 (18 * 2 ^ 128 + 2 ^ 123 - 1)
-
-theorem receiptNoneInvalid (l : Fin 4) : receiptValid l noReceipt = false := by
+theorem receiptZeroInvalid (l : Fin 4) : receiptValid l 0 = false := by
   fin_cases l <;> decide +kernel
 
-theorem receiptDigit_none (l : Fin 4) (c : Fin (htL l)) : receiptDigit l noReceipt c = htW l :=
-  if_neg (by rw [receiptNoneInvalid]; decide)
+theorem receiptDigit_zero (l : Fin 4) (c : Fin (htL l)) : receiptDigit l 0 c = htW l :=
+  if_neg (by rw [receiptZeroInvalid]; decide)
 
 /-- The Merkle node (`NodeM`) planted at a site. -/
 def nodeAtM (g : BlindCore.Table Address) (a : Address) : NodeM :=
@@ -250,7 +244,7 @@ theorem installLabels_coherent {decode : Query → Option (Frame Address)} (g : 
   · exact (Option.some.inj (by simpa only [installLabels, if_pos mem] using eq)).symm
   · exact valid.seen a x (by simpa only [installLabels, if_neg mem] using eq)
 
-abbrev preMerkleSites (d : HMsgDecoded) (l : Fin 4) := layerOpens d l noReceipt
+abbrev preMerkleSites (d : HMsgDecoded) (l : Fin 4) := layerOpens d l 0
 def earlySites (d : HMsgDecoded) (l : Fin 4) := htInputSite d l :: preMerkleSites d l
 
 def preparedLayer (g : BlindCore.Table Address) (d : HMsgDecoded) (l : Fin 4) (s : SecBlindGame.State Address) :
@@ -261,7 +255,7 @@ theorem early_input (d : HMsgDecoded) (l : Fin 4) : htInputSite d l ∈ earlySit
 
 theorem early_auth (d : HMsgDecoded) (l : Fin 4) (k : Fin (htH l)) :
     xmssAuthSite d l k ∈ earlySites d l :=
-  List.mem_cons_of_mem _ (layerOpens_auth d l noReceipt k)
+  List.mem_cons_of_mem _ (layerOpens_auth d l 0 k)
 
 theorem input_view (g : BlindCore.Table Address) (d : HMsgDecoded) (l : Fin 4) (s : SecBlindGame.State Address) :
     wotsWire (recordTable (preparedLayer g d l s).seen) d l = wotsWire g d l := by

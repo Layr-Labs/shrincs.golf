@@ -29,7 +29,6 @@ open ShrincsGolfCandidate.F5_2871.Machine.WotsLeafSignProof
 open ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
 open ShrincsGolfCandidate.F5_2871.Machine.GcSignDefs
 open ShrincsGolfCandidate.F5_2871.Machine.GcL3Proof
-open ShrincsGolfCandidate.F5_2871.Machine.UnrankL
 
 set_option maxHeartbeats 1600000
 set_option maxRecDepth 32000
@@ -118,12 +117,6 @@ theorem htGDetBlocks_sum :
 
 theorem htSignMemRanges_tbl : ∀ rng ∈ htSignMemRanges, rng.2 ≤ TBL_LO ∨ TBL_HI ≤ rng.1 := by
   decide
-
-/-- n2852 a1: every layer range avoids the DP tables `[ADDR_DP, ADDR_DP_END)` (local copy of mtab's
-    `hsLayerMemRanges_dp`, which is private in `HtSignProof`). -/
-theorem gcLayerMemRanges_dp (l : Fin 4) :
-    ∀ rng ∈ hsLayerMemRanges l, rng.2 ≤ ADDR_DP.toNat ∨ ADDR_DP_END ≤ rng.1 := by
-  fin_cases l <;> decide
 
 theorem evalWithAnswerFn_htSignIdealG (h : Hash) (skSeed : Node) (tbl : Nat → Nat → NodeM)
     (htbl : TblVals h skSeed tbl) (pos : Nat) (hpos : pos < BGS_POS) (rBgs : BitVec 256) :
@@ -381,7 +374,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
     (hpos_mem : s.getMem ADDR_POS = BitVec.ofNat 64 pos)
     (hclaim : ClaimInMem s rBgs)
     (hsk : SkSeedInMem s skSeed)
-    (hro : RodataAt s) (htbl : TblAt s tbl) (hdp : DpTablesAt s) :
+    (hro : RodataAt s) (htbl : TblAt s tbl) :
     SimRun signImage s
       (htSignIdealG skSeed tbl pos rBgs)
       HT_SIGN_MAX_STEPS
@@ -525,9 +518,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
      (hc 16 (by decide)).trans hclaim.2.2.1, (hc 24 (by decide)).trans hclaim.2.2.2⟩
   have hsk0 : SkSeedInMem s0 skSeed := hsk.of_memEqOutside hmemProl (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
   have hro0 : RodataAt s0 := hro.of_memEqOutside hmemProl (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
-  have hdp0 : DpTablesAt s0 := hdp.of_memEqOutside hmemProl (fun rng hrng => by
-    simp only [List.mem_singleton] at hrng; subst hrng; decide)
-  have hL0 := ht_layer_spec skSeed pos hpos (0 : Fin 4) rBgs s0 hs0_pc hs0_sp hs0_8 hpos0 hclaim0 hsk0 hro0 hdp0
+  have hL0 := ht_layer_spec skSeed pos hpos (0 : Fin 4) rBgs s0 hs0_pc hs0_sp hs0_8 hpos0 hclaim0 hsk0 hro0
   have hsteps_lim := ht_layers_steps_le
   have hcycles_lim := ht_layers_cycles_le
   have hL3le : L3_MAX_STEPS ≤ hsLayerMaxSteps (3 : Fin 4) := by decide
@@ -600,11 +591,8 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
               (ranges := []) (fun a _ => hmemN0 a) (fun _ h => by cases h)
           have hro1 : RodataAt s1n :=
             (hro0.of_memEqOutside hmem01 (fun rng hrng => le_trans (hsLayerMemRanges_disj_base (0 : Fin 4) rng hrng).2.1 (by decide))).of_getMem_eq fun a _ => hmemN0 a
-          have hdp1 : DpTablesAt s1n :=
-            (hdp0.of_memEqOutside hmem01 (gcLayerMemRanges_dp (0 : Fin 4))).of_getMem_eq fun a _ _ => hmemN0 a
           have hL1 := ht_layer_spec skSeed pos hpos (1 : Fin 4) r0 s1n hs1n_pc ((hregN0 .x2 (by decide)).trans hs1_sp) hs1n_8
             hpos1 ⟨(hmemN0 _).trans hs1_cl.1, (hmemN0 _).trans hs1_cl.2.1, (hmemN0 _).trans hs1_cl.2.2.1, (hmemN0 _).trans hs1_cl.2.2.2⟩ hsk1 hro1
-            hdp1
           exact SimRun.bind_flat (SimRun.steps_then hstN0 hL1)
             (m₂ := 3 + hsLayerMaxSteps (2 : Fin 4) + (4 + hsLayerMaxSteps (3 : Fin 4) + 25))
             (fun s2 o1 c1 hP1 _ => by
@@ -641,11 +629,8 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                     (ranges := []) (fun a _ => hmemN1 a) (fun _ h => by cases h)
                 have hro2 : RodataAt s2n :=
                   (hro1.of_memEqOutside hmem12 (fun rng hrng => le_trans (hsLayerMemRanges_disj_base (1 : Fin 4) rng hrng).2.1 (by decide))).of_getMem_eq fun a _ => hmemN1 a
-                have hdp2 : DpTablesAt s2n :=
-                  (hdp1.of_memEqOutside hmem12 (gcLayerMemRanges_dp (1 : Fin 4))).of_getMem_eq fun a _ _ => hmemN1 a
                 have hL2 := ht_layer_spec skSeed pos hpos (2 : Fin 4) r1 s2n hs2n_pc ((hregN1 .x2 (by decide)).trans hs2_sp) hs2n_8
                   hpos2 ⟨(hmemN1 _).trans hs2_cl.1, (hmemN1 _).trans hs2_cl.2.1, (hmemN1 _).trans hs2_cl.2.2.1, (hmemN1 _).trans hs2_cl.2.2.2⟩ hsk2 hro2
-                  hdp2
                 exact SimRun.bind_flat (SimRun.steps_then hstN1 hL2)
                   (m₂ := 4 + hsLayerMaxSteps (3 : Fin 4) + 25)
                   (fun s3 o2 c2 hP2 _ => by
@@ -686,8 +671,6 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                           (ranges := []) (fun a _ => hmem3j a) (fun _ h => by cases h)
                       have hro3 : RodataAt s3j :=
                         (hro2.of_memEqOutside hmem23 (fun rng hrng => le_trans (hsLayerMemRanges_disj_base (2 : Fin 4) rng hrng).2.1 (by decide))).of_getMem_eq fun a _ => hmem3j a
-                      have hdp3 : DpTablesAt s3j :=
-                        (hdp2.of_memEqOutside hmem23 (gcLayerMemRanges_dp (2 : Fin 4))).of_getMem_eq fun a _ _ => hmem3j a
                       have htbl3 : TblAt s3j tbl :=
                         (htbl.of_memEqOutside hmem03 htSignMemRanges_tbl).of_getMem_eq hmem3j
                       have hsp3j : s3j.getReg .x2 = HS_SP_FRAME := by
@@ -696,7 +679,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                         rw [hs3j, jal_getReg_ne _ _ _ (by decide), hs3n_8]
                       have hL3 := htSignL3_spec skSeed tbl pos hpos r2 s3j hs3j_pc hsp3j h83j hpos3
                         ⟨(hmem3j _).trans hs3_cl.1, (hmem3j _).trans hs3_cl.2.1, (hmem3j _).trans hs3_cl.2.2.1, (hmem3j _).trans hs3_cl.2.2.2⟩
-                        hsk3 hro3 htbl3 hdp3
+                        hsk3 hro3 htbl3
                       exact SimRun.bind_flat (SimRun.steps_then (hstX.trans hstJ) (hL3.conseq hL3le (fun _ _ _ h _ => h))) (m₂ := 25)
                         (fun s4 o3 c3 hP3 _ => by
                           obtain ⟨c3', ⟨hs4_pc, hs4_sp, hs4_8, hs4_10, hc3_blk, hc3_cal, hc3_st, hc3_cyc, hreg34, hmem34, h3m⟩, _, hc3_eq⟩ := hP3

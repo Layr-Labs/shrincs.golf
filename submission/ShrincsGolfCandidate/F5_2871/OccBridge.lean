@@ -104,7 +104,7 @@ theorem f5_startG_correct (q : Nat) (s : Vec) (endsG : Nat)
 structure F5ParamsOK (q : Nat) (p a : Vec) (endsL endsG : Nat)
     (rowsG colsG rowsGL colsGL rows0 cols0 : Mat) : Prop where
   weights : ∀ n ≤ q, WeightOK 16 n (p.getD n 0) = true
-  initial : ∀ n ≤ q, WeightOK 4 n (a.getD n 0) = true
+  initial : ∀ n ≤ q, WeightOK 2 n (a.getD n 0) = true
   termL : ∀ m ≤ q, f5TermLOK m endsL = true
   termG : ∀ m ≤ q, f5TermGOK m endsG = true
   kernelG : ∀ z ≤ q, ∀ i ≤ z, f5FastKG z i p (rowsG.getD z #[]) (colsG.getD z #[]) = true

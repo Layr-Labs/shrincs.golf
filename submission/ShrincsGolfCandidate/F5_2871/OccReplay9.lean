@@ -215,7 +215,7 @@ private theorem rr_63_1 : rangeCheck 24 24 (fun z => rootRowOK z a s11_63 sums_6
 private theorem rr_63_2 : rangeCheck 48 16 (fun z => rootRowOK z a s11_63 sums_63) = true := by decide +kernel
 private theorem rr_63_m_48 : rangeCheck 0 48 (fun z => rootRowOK z a s11_63 sums_63) = true := concatenate 0 24 24 rr_63_0 rr_63_1
 private theorem rr_63_m_64 : rangeCheck 0 64 (fun z => rootRowOK z a s11_63 sums_63) = true := concatenate 0 48 16 rr_63_m_48 rr_63_2
-private theorem root_63 : rootRaw 63 p a s11_63 = 6909704852582368147770611488634369846248555 := by
+private theorem root_63 : rootRaw 63 p a s11_63 = 6446650258504435443411021338124191336413876 := by
   rw [root_rows 63 p a s11_63 sums_63 (fun z hz => checked_range rr_63_m_64 (by omega) (by omega))]; decide +kernel
 private theorem rm_63_0 : rangeCheck 0 24 (fun z => rowMaxOK z (s5_63.getD z 0)) = true := by decide +kernel
 private theorem rm_63_1 : rangeCheck 24 24 (fun z => rowMaxOK z (s5_63.getD z 0)) = true := by decide +kernel
@@ -350,7 +350,7 @@ private theorem urr_63_1 : rangeCheck 24 24 (fun z => rootRowOK z a u5_63 usums_
 private theorem urr_63_2 : rangeCheck 48 16 (fun z => rootRowOK z a u5_63 usums_63) = true := by decide +kernel
 private theorem urr_63_m_48 : rangeCheck 0 48 (fun z => rootRowOK z a u5_63 usums_63) = true := concatenate 0 24 24 urr_63_0 urr_63_1
 private theorem urr_63_m_64 : rangeCheck 0 64 (fun z => rootRowOK z a u5_63 usums_63) = true := concatenate 0 48 16 urr_63_m_48 urr_63_2
-private theorem uroot_63 : rootRaw 63 p a u5_63 = 6800870909976833154337684937205347340019825298474018929 := by
+private theorem uroot_63 : rootRaw 63 p a u5_63 = 11982449858516954754686739863475680292660746197138569583 := by
   rw [root_rows 63 p a u5_63 usums_63 (fun z hz => checked_range urr_63_m_64 (by omega) (by omega))]; decide +kernel
 theorem upper6_63 : f5InUpper6 63 = f5PredUp6 63 := by
   have ok := setup67.down (by decide : 63 ≤ 67)
@@ -567,7 +567,7 @@ private theorem rr_64_1 : rangeCheck 24 24 (fun z => rootRowOK z a s11_64 sums_6
 private theorem rr_64_2 : rangeCheck 48 17 (fun z => rootRowOK z a s11_64 sums_64) = true := by decide +kernel
 private theorem rr_64_m_48 : rangeCheck 0 48 (fun z => rootRowOK z a s11_64 sums_64) = true := concatenate 0 24 24 rr_64_0 rr_64_1
 private theorem rr_64_m_65 : rangeCheck 0 65 (fun z => rootRowOK z a s11_64 sums_64) = true := concatenate 0 48 17 rr_64_m_48 rr_64_2
-private theorem root_64 : rootRaw 64 p a s11_64 = 8970981906462597328543484824393679135247747 := by
+private theorem root_64 : rootRaw 64 p a s11_64 = 8402300737841017173681508459538293517683509 := by
   rw [root_rows 64 p a s11_64 sums_64 (fun z hz => checked_range rr_64_m_65 (by omega) (by omega))]; decide +kernel
 private theorem rm_64_0 : rangeCheck 0 24 (fun z => rowMaxOK z (s5_64.getD z 0)) = true := by decide +kernel
 private theorem rm_64_1 : rangeCheck 24 24 (fun z => rowMaxOK z (s5_64.getD z 0)) = true := by decide +kernel
@@ -702,7 +702,7 @@ private theorem urr_64_1 : rangeCheck 24 24 (fun z => rootRowOK z a u5_64 usums_
 private theorem urr_64_2 : rangeCheck 48 17 (fun z => rootRowOK z a u5_64 usums_64) = true := by decide +kernel
 private theorem urr_64_m_48 : rangeCheck 0 48 (fun z => rootRowOK z a u5_64 usums_64) = true := concatenate 0 24 24 urr_64_0 urr_64_1
 private theorem urr_64_m_65 : rangeCheck 0 65 (fun z => rootRowOK z a u5_64 usums_64) = true := concatenate 0 48 17 urr_64_m_48 urr_64_2
-private theorem uroot_64 : rootRaw 64 p a u5_64 = 7802698742483820613454764720751520033732438307871700329 := by
+private theorem uroot_64 : rootRaw 64 p a u5_64 = 13753243544995335897329031715732682492353699076214350323 := by
   rw [root_rows 64 p a u5_64 usums_64 (fun z hz => checked_range urr_64_m_65 (by omega) (by omega))]; decide +kernel
 theorem upper6_64 : f5InUpper6 64 = f5PredUp6 64 := by
   have ok := setup67.down (by decide : 64 ≤ 67)

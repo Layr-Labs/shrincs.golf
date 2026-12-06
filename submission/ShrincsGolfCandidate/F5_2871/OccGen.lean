@@ -106,11 +106,11 @@ private def buildF5Tables : F5Tables := Id.run do
   let qMax := Q_CUT
   let b16 := buildRawBins 16 qMax
   let b8 := buildRawBins 8 qMax
-  let b4 := buildRawBins 4 qMax
+  let b2 := buildRawBins 2 qMax
   let p704 := tab (qMax + 1) fun n => pack704 (n + 1) (read b16 n)
-  let a704 := tab (qMax + 1) fun n => pack704 (n + 1) (read b4 n)
+  let a704 := tab (qMax + 1) fun n => pack704 (n + 1) (read b2 n)
   let pWide := tab (qMax + 1) fun n => Fast.widePack (n + 1) (read b16 n)
-  let aWide := tab (qMax + 1) fun n => Fast.widePack (n + 1) (read b4 n)
+  let aWide := tab (qMax + 1) fun n => Fast.widePack (n + 1) (read b2 n)
   let endsL := tab (qMax + 1) fun m => round (sum (m + 1) fun v => read b8 m v * f5LocalGHi true m v)
   let endsG := tab (qMax + 1) fun m => round (sum (m + 1) fun v => read b16 m v * f5LocalGHi false m v)
   let wG704 := tab (qMax + 1) fun m => pack704 (m + 1) fun v => read b16 m v * f5LocalGHi false m v

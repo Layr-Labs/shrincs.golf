@@ -270,7 +270,7 @@ private theorem xmssAt_not_bgs (l ht idx : Nat) (tree : BitVec 64) :
   unfold xmssAt IsBgsHeader; split <;>
     simp only [field_at, w0WotsCompress, w0XmssNode, BitVec.toNat_ofNat] <;> omega
 
-theorem rowCap_le_11 (ri d : Nat) : rowCap ri d ≤ 11 := by
+theorem rowCap_le_14 (ri d : Nat) : rowCap ri d ≤ 14 := by
   unfold rowCap capList0 capListGL capListG capListL
   split_ifs <;> rcases d with _ | _ | _ | _ | _ | _ <;> simp
 
@@ -302,7 +302,7 @@ theorem bgsBound_guardAt {ri ow lf st : Nat} {tree : BitVec 64}
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, field_at, w0PrfBgs, BitVec.toNat_ofNat]
     omega
   · next hnz =>
-    have hcap := rowCap_le_11 ri (rowDepth ri)
+    have hcap := rowCap_le_14 ri (rowDepth ri)
     refine ⟨?_, ?_, ?_⟩
     · intro _
       simp only [field_at, w0BgsGuard, BitVec.toNat_ofNat]
@@ -350,7 +350,7 @@ theorem bgsBound_edgeAt {ri ow d idx st : Nat} {tree : BitVec 64}
   · next hnz =>
     have hdp : rowDepth ri ≤ 4 := by unfold rowDepth; split <;> decide
     have hidx32 : idx < 32 := hidx.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : d + 1 ≤ 5))
-    have hcap := rowCap_le_11 ri d
+    have hcap := rowCap_le_14 ri d
     refine ⟨?_, ?_, ?_⟩
     · intro h; simp only [field_at, w0BgsEdge, BitVec.toNat_ofNat] at h; omega
     · intro _
@@ -440,10 +440,10 @@ theorem bgsBound_parent {q : Query} {f : Frame Address}
     · split at layout
       · rename_i hlt
         injection layout with h; subst h; dsimp only [Layout.parent]
-        simp only [topAt, show slot q 8 4 + 1 ≠ 6 by have := hlt.1; omega, ↓reduceIte]
+        simp only [topAt, show slot q 8 4 + 1 ≠ 5 by have := hlt.1; omega, ↓reduceIte]
         apply bgsBound_other
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff, field_at, w0BgsTopMerge, BitVec.toNat_ofNat]
-        omega
+        split_ifs <;> omega
       · cases layout
   · simp only [publicLayout, layoutAt, hpub, hk, ne_eq, not_true_eq_false, ↓reduceIte,
       Option.some.injEq] at layout
@@ -540,12 +540,12 @@ theorem bgsTree_injective {a b : Position} (h : BitVec.ofNat 64 a.val = BitVec.o
   exact hv
 
 /-- Guardless-closed BGS disclosure predicate:
-    1. Any top-tree node (`lvl ≤ 6`) of a signed position `d ∈ hist`;
+    1. Any top-tree node (`lvl ≤ 5`) of a signed position `d ∈ hist`;
     2. Any site explicitly opened in `bgsOpens d` (`d ∈ hist`);
     3. Any guardless round owner subtree node whose descendant leaf owners at `ri + 1` are all `KnownList`;
     4. Any guardless round edge chain node whose descendant leaf owners at `ri + 1` are all `KnownList`. -/
 def BgsAllowed (hist : List HMsgDecoded) (a : Address) : Prop :=
-  (∃ d ∈ hist, ∃ lvl ≤ 6, ∃ p < 2 ^ lvl, a = topAt lvl p (bgsTree d)) ∨
+  (∃ d ∈ hist, ∃ lvl ≤ 5, ∃ p < 2 ^ lvl, a = topAt lvl p (bgsTree d)) ∨
   (∃ d ∈ hist, a ∈ bgsOpens d) ∨
   (∃ pos : Position, ∃ ri : Fin 11, ri.val ≠ 5 ∧ ∃ (ow : Owner) (dep p : Nat),
     dep ≤ 4 ∧ p < 2 ^ dep ∧ a = ownerAt ri.val ow.addr dep p (BitVec.ofNat 64 pos.val) ∧
@@ -567,7 +567,7 @@ private theorem mem_drop_range_bounds {n m x : Nat} (h : x ∈ (List.range n).dr
   omega
 
 private theorem mem_bgsOpens_cases {d : HMsgDecoded} {a : Address} (h : a ∈ bgsOpens d) :
-    (∃ lvl ≤ 6, ∃ p < 2 ^ lvl, a = topAt lvl p (bgsTree d)) ∨
+    (∃ lvl ≤ 5, ∃ p < 2 ^ lvl, a = topAt lvl p (bgsTree d)) ∨
     (∃ ri : Fin 12,
       (∃ k ≤ rowDepth ri.val,
         a = ownerAt ri.val (bgsOwner d ri).addr (rowDepth ri.val - k) (bgsRoundLeaf d ri / 2 ^ k) (bgsTree d)) ∨
@@ -696,13 +696,15 @@ private theorem bgsOpens_guard_inv {d : HMsgDecoded} {ri ow lf st : Nat} {tree :
     split at eq <;> split at eq <;> try split at eq
     all_goals
       have h := congrArg BitVec.toNat (address_injective eq).1
-      simp only [w0PrfBgs, w0BgsGuard, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+      simp only [w0PrfBgs, w0BgsGuard, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h
+      try split_ifs at h
+      omega
   · exfalso; obtain ⟨k, _, eq⟩ := hown; unfold guardAt ownerAt at eq
     split at eq <;> split at eq
     all_goals
       have h := congrArg BitVec.toNat (address_injective eq).1
       simp only [w0PrfBgs, w0BgsGuard, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
-  · have hcap := rowCap_le_11 r.val (rowDepth r.val)
+  · have hcap := rowCap_le_14 r.val (rowDepth r.val)
     obtain ⟨h1, h2, h3, h4, h5⟩ := guardAt_coords (by omega) how hlf hst
       (r.isLt.trans (by decide)) (bgsOwner d r).addr_lt (bgsRoundLeaf_lt_16 d r) (by omega) eq
     subst h1; subst h2; subst h3; subst h4; subst h5
@@ -745,7 +747,7 @@ private theorem bgsOpens_owner_inv {d : HMsgDecoded} {ri ow dep p : Nat} {tree :
         exact hneTop0 this
     · unfold ownerAt at eq; split at eq <;>
         (have h := congrArg BitVec.toNat (address_injective eq).1;
-         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
+         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; split_ifs at h <;> omega)
   · obtain ⟨k, hk, eq⟩ := hown
     have hlf16 : bgsRoundLeaf d r / 2 ^ k < 16 := (Nat.div_le_self _ _).trans_lt (bgsRoundLeaf_lt_16 d r)
     obtain ⟨h1, h2, h3, h4, h5⟩ := ownerAt_coords hri how hdep hp
@@ -814,7 +816,9 @@ private theorem bgsOpens_edge_inv {d : HMsgDecoded} {ri ow dep idx st : Nat} {tr
       split at eq <;> try split at eq
       all_goals
         have h := congrArg BitVec.toNat (address_injective eq).1
-        simp only [w0BgsEdge, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+        simp only [w0BgsEdge, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h
+        try split_ifs at h
+        omega
     · exfalso; obtain ⟨k, _, eq⟩ := hown; unfold edgeAt ownerAt at eq
       rw [if_neg hst0] at eq; split at eq <;>
         (have h := congrArg BitVec.toNat (address_injective eq).1;
@@ -824,7 +828,7 @@ private theorem bgsOpens_edge_inv {d : HMsgDecoded} {ri ow dep idx st : Nat} {tr
         (have h := congrArg BitVec.toNat (address_injective eq).1;
          simp only [w0BgsEdge, w0PrfBgs, w0BgsGuard, BitVec.toNat_ofNat] at h; omega)
     · obtain ⟨st', hst', eq⟩ := hact
-      have hcap := rowCap_le_11 r.val (rowDepth r.val - k - 1)
+      have hcap := rowCap_le_14 r.val (rowDepth r.val - k - 1)
       have hlf16 : bgsRoundLeaf d r / 2 ^ k < 16 := (Nat.div_le_self _ _).trans_lt (bgsRoundLeaf_lt_16 d r)
       obtain ⟨h1, h2, h3, h4, h5, h6⟩ := edgeAt_coords hri how hdep hidx hst
         r.isLt (bgsOwner d r).addr_lt (by omega) hlf16 (by omega) eq
@@ -832,7 +836,7 @@ private theorem bgsOpens_edge_inv {d : HMsgDecoded} {ri ow dep idx st : Nat} {tr
       have hkEq : k = rowDepth r.val - 1 - dep := by omega
       exact ⟨r, rfl, rfl, rfl, Or.inl ⟨by rw [← hkEq, h4], h3 ▸ hst'⟩⟩
     · obtain ⟨st', hlo, hhi, eq⟩ := hsib
-      have hcap := rowCap_le_11 r.val (rowDepth r.val - k - 1)
+      have hcap := rowCap_le_14 r.val (rowDepth r.val - k - 1)
       have hlf16 : (bgsRoundLeaf d r / 2 ^ k) ^^^ 1 < 16 := by
         have hs := sibling_lt_pow (bgsRoundLeaf_lt d r) hk
         have hrd4 : rowDepth r.val ≤ 4 := by unfold rowDepth; split <;> decide
@@ -855,7 +859,9 @@ private theorem bgsAllowed_guard_inv {hist : List HMsgDecoded} {ri ow lf st : Na
     split at eq <;> split at eq <;> try split at eq
     all_goals
       have h := congrArg BitVec.toNat (address_injective eq).1
-      simp only [w0PrfBgs, w0BgsGuard, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+      simp only [w0PrfBgs, w0BgsGuard, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h
+      try split_ifs at h
+      omega
   · exact ⟨d, hd, hmem⟩
   · exfalso; unfold guardAt ownerAt at eq
     split at eq <;> split at eq
@@ -883,7 +889,7 @@ private theorem bgsAllowed_owner0_inv {hist : List HMsgDecoded} {ri ow : Nat} {t
         simp only [w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
     · unfold ownerAt at eq; split at eq <;>
         (have h := congrArg BitVec.toNat (address_injective eq).1;
-         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
+         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; split_ifs at h <;> omega)
   · obtain ⟨r, hr, how', htr, _⟩ := bgsOpens_owner_inv hri.2 how (Nat.zero_le _) (by decide) (by omega) hmem
     refine ⟨d.pos, htr.symm, ?_⟩
     have hrEq : r = ⟨ri, hri.2⟩ := Fin.ext hr
@@ -927,12 +933,25 @@ private theorem bgsAllowed_edge_inv {hist : List HMsgDecoded} {ri ow dep idx st 
   rcases h with ⟨d, _, lvl, _, p, _, eq⟩ | ⟨d, hd, hmem⟩ |
       ⟨pos, r', hne5, u, dep', p, hdep', hp, eq, hall⟩ |
       ⟨pos, r', hne5, u, dep', idx', st', hdep', hidx', hst', eq, hall⟩
-  · exfalso; unfold edgeAt topAt ownerAt at eq
-    split at eq <;> split at eq <;> try split at eq
-    all_goals
-      have h := congrArg BitVec.toNat (address_injective eq).1
-      simp only [w0BgsEdge, w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h
-    all_goals omega
+  · exfalso
+    unfold topAt at eq; split at eq
+    · have h0ne : (0 : Nat) ≠ rowDepth 0 := by decide
+      unfold ownerAt at eq; rw [if_neg h0ne] at eq
+      unfold edgeAt at eq; split at eq
+      · unfold ownerAt at eq; split at eq
+        · have h := congrArg BitVec.toNat (address_injective eq).1
+          simp only [w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+        · have h := congrArg BitVec.toNat (address_injective eq).1
+          simp only [w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+      · have h := congrArg BitVec.toNat (address_injective eq).1
+        simp only [w0BgsEdge, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
+    · generalize (if lvl = 4 then 5 else lvl) = wlvl at eq
+      unfold edgeAt ownerAt at eq; split at eq
+      · split at eq <;>
+          (have h := congrArg BitVec.toNat (address_injective eq).1;
+           simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
+      · have h := congrArg BitVec.toNat (address_injective eq).1
+        simp only [w0BgsTopMerge, w0BgsEdge, BitVec.toNat_ofNat] at h; omega
   · exact Or.inl ⟨d, hd, hmem⟩
   · right
     unfold edgeAt at eq; split at eq
@@ -950,7 +969,7 @@ private theorem bgsAllowed_edge_inv {hist : List HMsgDecoded} {ri ow dep idx st 
   · right
     have hdp' : rowDepth r'.val = 4 := by unfold rowDepth; rw [if_neg (by have := r'.isLt; omega)]
     have hidx16' : idx' < 16 := hidx'.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : dep' + 1 ≤ 4))
-    have hcap' := rowCap_le_11 r'.val dep'
+    have hcap' := rowCap_le_14 r'.val dep'
     obtain ⟨h1, h2, h3, h4, _, h6⟩ := edgeAt_coords hri how hdep hidx16 hst
       (r'.isLt.trans (by decide)) u.addr_lt (by rw [hdp']; exact hdep') hidx16' (by omega) eq
     have hu : u = ownerOfNat ow := Owner.addr_injective (h2.symm.trans (ownerOfNat_addr how).symm)
@@ -959,21 +978,18 @@ private theorem bgsAllowed_edge_inv {hist : List HMsgDecoded} {ri ow dep idx st 
 
 open private address_injective from ShrincsGolfCandidate.F5_2871.SecBlindGame in
 private theorem bgsAllowed_top_inv {hist : List HMsgDecoded} {lvl p : Nat} {tree : BitVec 64}
-    (_hlvl : 1 ≤ lvl ∧ lvl ≤ 6) (_hp : p < 2 ^ lvl)
+    (_hlvl : 1 ≤ lvl ∧ lvl ≤ 5) (_hp : p < 2 ^ lvl)
     (h : BgsAllowed hist (topAt lvl p tree)) :
     ∃ d ∈ hist, bgsTree d = tree := by
   rcases h with ⟨d, hd, lvl', hlvl', p', hp', eq⟩ | ⟨d, hd, hmem⟩ |
       ⟨pos, r', hne5, u, dep, q, hdep, hq, eq, hall⟩ | ⟨_, _, _, _, _, _, _, _, _, _, eq, _⟩
   · refine ⟨d, hd, ?_⟩
-    unfold topAt at eq; split at eq <;> split at eq
-    · exact (address_injective eq).2.symm
-    · unfold ownerAt at eq; split at eq <;>
-        (have h := congrArg BitVec.toNat (address_injective eq).1;
-         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
-    · unfold ownerAt at eq; split at eq <;>
-        (have h := congrArg BitVec.toNat (address_injective eq).1;
-         simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
-    · exact (address_injective eq).2.symm
+    have ht := congrArg (fun a : Address => a.extractLsb' 64 64) eq
+    have ht1 : ∀ l q t, (topAt l q t).extractLsb' 64 64 = t := fun l q t => by
+      unfold topAt; split
+      · unfold ownerAt; split <;> exact addr_tree_eq _ _
+      · exact addr_tree_eq _ _
+    rw [ht1, ht1] at ht; exact ht.symm
   · exact ⟨d, hd, (bgsOpens_tree_and_header d hmem).1.symm.trans (by
       unfold topAt
       split
@@ -989,7 +1005,8 @@ private theorem bgsAllowed_top_inv {hist : List HMsgDecoded} {lvl p : Nat} {tree
             simp only [w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
           · have h := congrArg BitVec.toNat (address_injective eq).1
             simp only [w0BgsMerge, BitVec.toNat_ofNat] at h; omega
-        · unfold ownerAt at eq; split at eq <;>
+        · generalize (if lvl = 4 then 5 else lvl) = wlvl at eq
+          unfold ownerAt at eq; split at eq <;>
             (have h := congrArg BitVec.toNat (address_injective eq).1;
              simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
       subst h0; simp at hq ⊢; omega))
@@ -1016,7 +1033,8 @@ private theorem bgsAllowed_top_inv {hist : List HMsgDecoded} {lvl p : Nat} {tree
           simp only [w0BgsMerge, BitVec.toNat_ofNat] at h; omega
       · have h := congrArg BitVec.toNat (address_injective eq).1
         simp only [w0BgsEdge, w0BgsMerge, BitVec.toNat_ofNat] at h; omega
-    · unfold edgeAt ownerAt at eq; split at eq
+    · generalize (if lvl = 4 then 5 else lvl) = wlvl at eq
+      unfold edgeAt ownerAt at eq; split at eq
       · split at eq <;>
           (have h := congrArg BitVec.toNat (address_injective eq).1;
            simp only [w0BgsTopMerge, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat] at h; omega)
@@ -1030,7 +1048,7 @@ theorem bgsAllowed_isBgsHeader {hist : List HMsgDecoded} {a : Address} (h : BgsA
   · unfold topAt; split
     · unfold ownerAt; split <;>
         (unfold IsBgsHeader; simp only [field_at, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat]; omega)
-    · unfold IsBgsHeader; simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat]; omega
+    · unfold IsBgsHeader; simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat]; split_ifs <;> omega
   · exact (bgsOpens_tree_and_header d hmem).2
   · unfold ownerAt; split <;>
       (unfold IsBgsHeader; simp only [field_at, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat]; omega)
@@ -1214,7 +1232,7 @@ theorem bgsAllowed_closed (hist : List HMsgDecoded) (q : Query) (f : Frame Addre
       have hb := valid.2.2 (by rw [h08, hk])
       rw [hslot 8 4, hslot 20 3, hslot 23 4] at hb
       have hdp : rowDepth (slot q 8 4) ≤ 4 := by unfold rowDepth; split <;> decide
-      have hcap := rowCap_le_11 (slot q 8 4) (slot q 20 3)
+      have hcap := rowCap_le_14 (slot q 8 4) (slot q 20 3)
       have hidx0 : 2 * slot q 23 4 + 0 < 2 ^ (slot q 20 3 + 1) := by rw [pow_succ]; omega
       have hidx1 : 2 * slot q 23 4 + 1 < 2 ^ (slot q 20 3 + 1) := by rw [pow_succ]; omega
       have header : word0Of q = w0BgsMerge (slot q 8 4) (slot q 12 8) (slot q 20 3) (slot q 23 4) :=
@@ -1276,13 +1294,13 @@ theorem bgsAllowed_closed (hist : List HMsgDecoded) (q : Query) (f : Frame Addre
     · rename_i h5p
       injection layout with h; subst h
       have hpar := hmem ⟨0, Nat.zero_lt_two⟩; dsimp only [Layout.parent] at hpar
-      obtain ⟨d, hd, htr⟩ := bgsAllowed_top_inv ⟨by decide, le_rfl⟩ (by omega : 2 * slot q 12 6 + 0 < 2 ^ 6) hpar
+      obtain ⟨d, hd, htr⟩ := bgsAllowed_top_inv ⟨by decide, le_rfl⟩ (by omega : 2 * slot q 12 6 + 0 < 2 ^ 5) hpar
       have header : word0Of q = w0BgsTopMerge 5 (slot q 12 6) :=
         (congrArg word0Of serialized).trans (word0Of_qBlock1 ..)
       change BgsAllowed hist (address (word0Of q) (queryTree q))
       rw [header, ← htr]
-      refine Or.inl ⟨d, hd, 5, by decide, slot q 12 6, by omega, ?_⟩
-      simp only [topAt, show (5 : Nat) ≠ 6 by decide, ↓reduceIte]
+      refine Or.inl ⟨d, hd, 4, by decide, slot q 12 6, by omega, ?_⟩
+      simp only [topAt, show (4 : Nat) ≠ 5 by decide, ↓reduceIte]
     · split at layout
       · rename_i hltp
         injection layout with h; subst h
@@ -1294,7 +1312,7 @@ theorem bgsAllowed_closed (hist : List HMsgDecoded) (q : Query) (f : Frame Addre
         change BgsAllowed hist (address (word0Of q) (queryTree q))
         rw [header, ← htr]
         refine Or.inl ⟨d, hd, slot q 8 4, by omega, slot q 12 6, hltp.2, ?_⟩
-        simp only [topAt, show slot q 8 4 ≠ 6 by omega, ↓reduceIte]
+        simp only [topAt, show slot q 8 4 ≠ 5 by omega, show slot q 8 4 ≠ 4 by omega, ↓reduceIte]
       · cases layout
   · -- kind = 6: WOTS step (impossible: input is chainAt, not BGS header)
     simp only [publicLayout, layoutAt, hpub, hk, ne_eq, not_true_eq_false, ↓reduceIte,
@@ -1417,8 +1435,8 @@ private theorem bgsHeader_parent {q : Query} {f : Frame Address}
     dsimp only [Layout.frame] at htop0
     have hk5 : kindOf q = 5 := by
       have h08 := congrArg (fun x => headerField x 0 8) htop0
-      simp only [topAt, show (0 : Nat) ≠ 6 by decide, ↓reduceIte, field_at, w0BgsTopMerge,
-        BitVec.toNat_ofNat] at h08
+      simp only [topAt, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide, ↓reduceIte,
+        field_at, w0BgsTopMerge, BitVec.toNat_ofNat] at h08
       have htag : (word0Of q).toNat % 4 = 0 := hpub
       unfold kindOf; omega
     simp only [publicLayout, layoutAt, hpub, hk5, ne_eq, not_true_eq_false, ↓reduceIte] at layout
@@ -1431,7 +1449,7 @@ private theorem bgsHeader_parent {q : Query} {f : Frame Address}
         unfold topAt; split
         · unfold ownerAt; split <;>
             (unfold IsBgsHeader; simp only [field_at, w0BgsLeaf, w0BgsMerge, BitVec.toNat_ofNat]; omega)
-        · unfold IsBgsHeader; simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat]; omega
+        · unfold IsBgsHeader; simp only [field_at, w0BgsTopMerge, BitVec.toNat_ofNat]; split_ifs <;> omega
       · cases layout
   · exact (bgsInternal_parent decoded ⟨rfl, hbgs, htop0⟩ p mem).2.1
 
@@ -1491,7 +1509,7 @@ theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
     rcases (exposeSites_present _ _ record0 pre a).1 seen with mem | old
     · rcases List.mem_cons.mp mem with rfl | priorSite
       · exact Or.inr (Or.inl ⟨d, l, rfl⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨d, l, noReceipt, priorSite⟩))
+      · exact Or.inr (Or.inr (Or.inl ⟨d, l, (0 : BitVec 256), priorSite⟩))
     · exact prior a old needed
   cases found with
   | none => rw [mem_support_pure_iff] at rest; subst out; exact opened
@@ -1747,8 +1765,8 @@ theorem xmss_header (l ht idx : Nat) (tree : BitVec 64) :
 theorem input_header (d : HMsgDecoded) (l : Fin 4) :
     headerField (htInputSite d l) 0 8 ∈ ({20, 32} : Set Nat) := by
   fin_cases l
-  · simp only [htInputSite, topAt, show (0 : Nat) ≠ 6 by decide, if_false, field_at,
-      w0BgsTopMerge, BitVec.toNat_ofNat, Set.mem_insert_iff, Set.mem_singleton_iff]
+  · simp only [htInputSite, topAt, show (0 : Nat) ≠ 5 by decide, show (0 : Nat) ≠ 4 by decide,
+      if_false, field_at, w0BgsTopMerge, BitVec.toNat_ofNat, Set.mem_insert_iff, Set.mem_singleton_iff]
     omega
   all_goals
     change headerField (xmssAt _ _ _ _) 0 8 ∈ ({20, 32} : Set Nat)
@@ -2015,7 +2033,7 @@ theorem grindSite_closed (t : Tables) (s : SecBlindGame.State Address) (q : Quer
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, l, c, stop, known,
       layerOpens_wotsClosed_bound d l _ q f p decoded head needed.2 opened⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨d, l,
-      layerOpens_wotsClosed_bound d l noReceipt q f p decoded head needed.2 pre⟩)))
+      layerOpens_wotsClosed_bound d l 0 q f p decoded head needed.2 pre⟩)))
 
 theorem request_grindSites (t : Tables) (q : Query) (s : SecBlindGame.State Address)
     (prior : GrindWithin t s) (out : BitVec 256 × SecBlindGame.State Address)

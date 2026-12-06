@@ -170,15 +170,15 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = l3LeafBlocks (rem + 1) ∧
           c.calls = l3LeafCalls (rem + 1)) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base (CODE_build_l3_heap.take 66) := hc.bl3
   have hsubBr : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bl3LeafBranch := by
-    simpa [bl3LeafBranch] using CodeAt.sub hcode 13 1 (by decide)
+    simpa [bl3LeafBranch, List.drop_take, List.take_take] using CodeAt.sub hcode 13 1 (by decide)
   have hsubLP : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bl3LeafPrep := by
-    simpa [bl3LeafPrep] using CodeAt.sub hcode 14 6 (by decide)
+    simpa [bl3LeafPrep, List.drop_take, List.take_take] using CodeAt.sub hcode 14 6 (by decide)
   have hsubPP : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) bl3PadPrep := by
-    simpa [bl3PadPrep] using CodeAt.sub hcode 22 3 (by decide)
+    simpa [bl3PadPrep, List.drop_take, List.take_take] using CodeAt.sub hcode 22 3 (by decide)
   have hsubSL : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bl3StoreLeaf := by
-    simpa [bl3StoreLeaf] using CodeAt.sub hcode 26 8 (by decide)
+    simpa [bl3StoreLeaf, List.drop_take, List.take_take] using CodeAt.sub hcode 26 8 (by decide)
   -- Helper: execute `bl3StoreLeaf` (`26..33`) storing `nd` at slot `512 + i`
   have hStoreLeaf : ∀ (i : Nat) (hi : i < 512) (nd : Node) (u : MachineState),
       u.pc = base + BitVec.ofNat 64 (4 * 26) →

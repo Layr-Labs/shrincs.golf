@@ -244,7 +244,7 @@ theorem keygen_execSim (sk : SecretKey) :
     change u0.pc + signExtend21 0x000544#21 = 0x1028#64 + 0x520#64
     rw [hu0pc]; decide
   -- 2. `build_l3_heap(computeRoot = true)`
-  have hbl3 := buildL3Heap_spec htLeafCode_KG (skSeedOf sk) true 0x1000000#64
+  have hbl3 := buildL3Heap_spec htLeafCode_KG codeAt_KG_build_l3_heap (skSeedOf sk) true 0x1000000#64
     (by decide) (by decide) (by decide) u1 hu1pc
     (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
         hregPre .x2 (by decide), hs0_sp])

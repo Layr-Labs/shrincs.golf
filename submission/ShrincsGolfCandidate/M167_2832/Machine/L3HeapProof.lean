@@ -63,6 +63,7 @@ private theorem bl3MemEp       : bl3EpSym.res.st.mem       = [] := rfl
 
 theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     (hc : HtLeafCode image baseHnm)
+    (hcode : CodeAt image (baseHnm + 0x520#64) KG_CODE_build_l3_heap)
     (skSeed : BitVec 128) (computeRoot : Bool)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100100 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
@@ -86,7 +87,6 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         c.blocks = (if computeRoot then 392639 else 392638) ∧
         c.calls = (if computeRoot then 390079 else 390078)) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)
   have hsp64 : sp + 0xffffffffffffffc0#64 = BitVec.ofNat 64 (sp.toNat - 64) :=
     bv_add_neg_const sp _ 64 hspHi (by omega) (by decide)
@@ -220,11 +220,11 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
       have hsubRC : CodeAt image (base + BitVec.ofNat 64 (4 * 66)) bl3RootChk := by
         simpa [bl3RootChk] using CodeAt.sub hcode 66 1 (by decide)
       have hsubRP : CodeAt image (base + BitVec.ofNat 64 (4 * 67)) bl3RootPrep := by
-        simpa [bl3RootPrep] using CodeAt.sub hcode 67 14 (by decide)
-      have hsubEp : CodeAt image (base + BitVec.ofNat 64 (4 * 82)) bl3Ep := by
-        simpa [bl3Ep] using CodeAt.sub hcode 82 8 (by decide)
+        simpa [bl3RootPrep] using CodeAt.sub hcode 67 12 (by decide)
+      have hsubEp : CodeAt image (base + BitVec.ofNat 64 (4 * 80)) bl3Ep := by
+        simpa [bl3Ep] using CodeAt.sub hcode 80 8 (by decide)
       -- Epilogue helper (`82..90`)
-      have hEpRun : ∀ (u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * 82))
+      have hEpRun : ∀ (u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * 80))
           (husp : u.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 64))
           (hslot : ∀ k ≤ 6, u.getMem (BitVec.ofNat 64 (sp.toNat - 64 + 8 * k)) =
             u0.getMem (BitVec.ofNat 64 (sp.toNat - 64 + 8 * k)))
@@ -246,10 +246,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
           exact ⟨hv 6 (by decide), hv 5 (by decide), hv 4 (by decide), hv 3 (by decide),
             hv 2 (by decide), hv 1 (by decide), by simpa using hv 0 (by decide)⟩
         have hstEp := symRun_reloc bl3EpSym bl3IndepEp hsubEp u hupc hoblEp
-        set u' := bl3EpSym.res.st.toState u (bl3EpSym.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 82)) - 0x1000#64)) with hu'
-        have hu'pc : u'.pc = base + BitVec.ofNat 64 (4 * 90) := by
+        set u' := bl3EpSym.res.st.toState u (bl3EpSym.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 80)) - 0x1000#64)) with hu'
+        have hu'pc : u'.pc = base + BitVec.ofNat 64 (4 * 88) := by
           rw [hu', SymState.toState_pc]; dsimp only [bl3EpSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-        have hret := Steps.of_ret hcode 90 rfl u' hu'pc
+        have hret := Steps.of_ret hcode 88 rfl u' hu'pc
         have hregEp : RegsPreserved bl3EpRegs u u' := SymState.regsPreserved bl3PresEp u _
         have hmemEp : ∀ a, u'.getMem a = u.getMem a := SymState.memEq_of_nil bl3MemEp u _
         refine ⟨_, Steps.of_eq (hstEp.trans hret) rfl rfl, ?_, ?_, fun a => by rw [MachineState.getMem_setPC, hmemEp]⟩
@@ -327,7 +327,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
           have hmemRC : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil bl3MemRootChk u3 _
           cases computeRoot
           · simp only [Bool.false_eq_true, ↓reduceIte] at hu3_8 ⊢
-            have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 82) := by
+            have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 80) := by
               rw [hu4, SymState.toState_pc]; dsimp only [bl3RootChkSym.res, E.eval, CmpOp.eval]
               simp only [hu3_8, beq_self_eq_true, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
             obtain ⟨t, hstEp, htpc, hregEp, hmemEp⟩ := hEpRun u4 hu4pc
@@ -356,16 +356,16 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               refine ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
             have hstRP := symRun_reloc bl3RootPrepSym bl3IndepRootPrep hsubRP u4 hu4pc hoblRP
             set u5 := bl3RootPrepSym.res.st.toState u4 (bl3RootPrepSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 67)) - 0x1000#64)) with hu5
-            have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 81) := by
+            have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 79) := by
               rw [hu5, SymState.toState_pc]; dsimp only [bl3RootPrepSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
             have hregRP : RegsPreserved callerClob u4 u5 := SymState.regsPreserved bl3PresRootPrep u4 _
             have hmemRP : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil bl3MemRootPrep u4 _
-            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ff9d0#21)) := by
-              rw [CodeAt.fetch_at hcode 81 0x9d1ff0ef#32 rfl u5 hu5pc]; rfl
+            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ff9d8#21)) := by
+              rw [CodeAt.fetch_at hcode 79 0x9d1ff0ef#32 rfl u5 hu5pc]; rfl
             have hcallM := Steps.of_jal_ra hf_hcallM
-            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ff9d0#21) with hu6
+            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ff9d8#21) with hu6
             have hu6pc : u6.pc = baseHnm + 0x34#64 := by
-              change u5.pc + signExtend21 0x1ff9d0#21 = baseHnm + 0x34#64
+              change u5.pc + signExtend21 0x1ff9d8#21 = baseHnm + 0x34#64
               rw [hu5pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
               exact congrArg (baseHnm + ·) (by decide)
             have htopL : NodeAt u4 (ADDR_L3_HEAP + 64#64) (L3Heap.topLeft ⟨lvls⟩) := by
@@ -414,9 +414,9 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
                 c3.blocks = 1 ∧ c3.calls = 1)
               (fun u7 pk c3 hP3 _ => by
                 obtain ⟨c3', ⟨hu7pc, ho0, ho8, ho16, ho24, hregM, hmemM, rfl⟩, _, rfl⟩ := hP3
-                have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 82) := by
+                have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 80) := by
                   rw [hu7pc, hu6, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu5pc,
-                    BitVec.add_assoc, show BitVec.ofNat 64 (4 * 81) + 4#64 = BitVec.ofNat 64 (4 * 82) from by decide,
+                    BitVec.add_assoc, show BitVec.ofNat 64 (4 * 79) + 4#64 = BitVec.ofNat 64 (4 * 80) from by decide,
                     bv_ret_align hcode 82]
                 have hmem_u3_u7 : MemEqOutside [(0x1000, 0x1060)] u3 u7 := fun a ha => by
                   rw [hmemM a (fun r hr => by simp only [hashBufRange, List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr; exact ha (0x1000, 0x1060) (by simp)),

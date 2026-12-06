@@ -84,11 +84,11 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = rem + 1 ∧
           c.calls = rem + 1) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base (CODE_build_l3_heap.take 66) := hc.bl3
   have hsubIP : CodeAt image (base + BitVec.ofNat 64 (4 * 37)) bl3IdxPrep := by
-    simpa [bl3IdxPrep] using CodeAt.sub hcode 37 16 (by decide)
+    simpa [bl3IdxPrep, List.drop_take, List.take_take] using CodeAt.sub hcode 37 16 (by decide)
   have hsubIS : CodeAt image (base + BitVec.ofNat 64 (4 * 55)) bl3IdxStore := by
-    simpa [bl3IdxStore] using CodeAt.sub hcode 55 7 (by decide)
+    simpa [bl3IdxStore, List.drop_take, List.take_take] using CodeAt.sub hcode 55 7 (by decide)
   intro cnt
   have hcnt_le : cnt ≤ 256 := by
     have : 8 - h ≤ 8 := by omega
@@ -447,11 +447,11 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = 2 ^ (rem + 2) - 2 ∧
           c.calls = 2 ^ (rem + 2) - 2) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base (CODE_build_l3_heap.take 66) := hc.bl3
   have hsubZ36 : CodeAt image (base + BitVec.ofNat 64 (4 * 36)) bl3Zero36 := by
-    simpa [bl3Zero36] using CodeAt.sub hcode 36 1 (by decide)
+    simpa [bl3Zero36, List.drop_take, List.take_take] using CodeAt.sub hcode 36 1 (by decide)
   have hsubLN : CodeAt image (base + BitVec.ofNat 64 (4 * 62)) bl3LvlNext := by
-    simpa [bl3LvlNext] using CodeAt.sub hcode 62 4 (by decide)
+    simpa [bl3LvlNext, List.drop_take, List.take_take] using CodeAt.sub hcode 62 4 (by decide)
   -- Single-insn `li s3, 0` (`36`)
   have hStep36 : ∀ (s : MachineState), s.pc = base + BitVec.ofNat 64 (4 * 36) →
       ∃ u : MachineState, Steps image s 1 1 u ∧

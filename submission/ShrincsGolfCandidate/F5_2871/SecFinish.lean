@@ -16,7 +16,7 @@ set_option maxRecDepth 8192
 set_option backward.isDefEq.respectTransparency false
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Requests Spec Digits BgsCode Wire Extraction SecCodec SecPlantedTransfer
+open Requests Spec Digits BgsCode Wire Extraction SecCodec SecPlantedTransfer GateCarry
 open SecPlanting (Words)
 open SecAdvance (Row)
 open SecBlindGame (Address Frame decodeFrame address queryTree chainAt guardAt ownerAt edgeAt topAt xmssAt)
@@ -358,22 +358,25 @@ private theorem bgs_reads (h : Hash) (sk : Node) (d : HMsgDecoded) (s : Sig)
 
 private theorem verifier_reads {h : Hash} {sk : SecretKey} {msg : Message} {s : Sig}
     (hv : s.validTail = true)
-    (accept : hmsgAccept (h (reqHMsgFolded s.salt msg)) = true)
-    (x y z : BitVec 256) (path : VerifyPath h sk (decipher h msg s) s x y z) :
+    (accept : hmsgAcceptW (h (reqHMsgFolded s.salt msg)) = true) (cleared : GateCleared s)
+    (x y z : BitVec 256) (path : VerifyPath h sk (decipher h msg s) (spliceSig s (gateField h msg s)) x y z) :
     let d := decipher h msg s
+    let s' := spliceSig s (gateField h msg s)
     let claims : Fin 4 → BitVec 256 := ![bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL, x, y, z]
     (∀ p ∈ bgsChecks h (skSeedOf sk) d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL,
       p.1 ∈ queryTrace h (SecFinalTransfer.verifyOracle msg (keygenF h sk) s)) ∧
-    ∀ l : Fin 4, ∀ p ∈ htLayerChecks h (skSeedOf sk) d.pos.val l (s.ht l) (claims l),
+    ∀ l : Fin 4, ∀ p ∈ htLayerChecks h (skSeedOf sk) d.pos.val l (s'.ht l) (claims l),
       p.1 ∈ queryTrace h (SecFinalTransfer.verifyOracle msg (keygenF h sk) s) := by
   let d := decipher h msg s
+  let s' := spliceSig s (gateField h msg s)
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let t := d.pos.val
   let pk := keygenF h sk
-  intro d' claims
+  intro d' s'' claims
+  have c0 : gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) = 0 := cleared
   have appendTrace (q : Query) :
       q ∈ queryTrace h (bgsOracle d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) ∨
-      q ∈ queryTrace h (SecFinalTransfer.htOracle t s [0, 1, 2, 3] b) →
+      q ∈ queryTrace h (SecFinalTransfer.htOracle t s' [0, 1, 2, 3] b) →
       q ∈ queryTrace h (SecFinalTransfer.verifyOracle msg pk s) := by
     intro mem
     unfold SecFinalTransfer.verifyOracle
@@ -382,18 +385,18 @@ private theorem verifier_reads {h : Hash} {sk : SecretKey} {msg : Message} {s : 
     apply List.mem_append_right
     have hev : evalWithAnswerFn h (queryH (reqHMsgFolded s.salt msg)) = h (reqHMsgFolded s.salt msg) := rfl
     rw [hev]
-    simp only [accept, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    simp only [accept, c0, Bool.not_true, Bool.false_eq_true, ne_eq, not_true_eq_false, ↓reduceIte]
     rw [queryTrace_bind_final, SecFinalTransfer.eval_bgsOracle, queryTrace_map]
     exact List.mem_append.mpr mem
   have start (l : Fin 4) (ls : List (Fin 4)) (a : BitVec 256) (q : Query)
-      (mem : q ∈ queryTrace h (htLayerOracle t l (s.ht l) a)) :
-      q ∈ queryTrace h (SecFinalTransfer.htOracle t s (l :: ls) a) := by
+      (mem : q ∈ queryTrace h (htLayerOracle t l (s'.ht l) a)) :
+      q ∈ queryTrace h (SecFinalTransfer.htOracle t s' (l :: ls) a) := by
     rw [SecFinalTransfer.htOracle, queryTrace_bind_final]
     exact List.mem_append_left _ mem
   have tail (l : Fin 4) (ls : List (Fin 4)) (a c : BitVec 256) (q : Query)
-      (next : verifyHtLayer256F h t l a (s.ht l) = some c)
-      (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s ls c)) :
-      q ∈ queryTrace h (SecFinalTransfer.htOracle t s (l :: ls) a) := by
+      (next : verifyHtLayer256F h t l a (s'.ht l) = some c)
+      (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s' ls c)) :
+      q ∈ queryTrace h (SecFinalTransfer.htOracle t s' (l :: ls) a) := by
     rw [SecFinalTransfer.htOracle, queryTrace_bind_final, SecFinalTransfer.eval_htLayerOracle, next]
     exact List.mem_append_right _ mem
   refine ⟨fun p mem => appendTrace _ (Or.inl (bgs_reads h _ d s p mem)), ?_⟩
@@ -1505,20 +1508,20 @@ private theorem plantedHash_of_run (layout : Layout) (image : Program → Riscv.
     (table : t.queries = commonQueries layout image a (residualFootprint a Q))
     (out : Option GameOutput × MonitorState) (run : out ∈ support (executeGame t a Q))
     (clear : ¬ MonitorHit t out.2) :
-    ∃ words : Words t.queries, plantedHash t words = signedHash t.base t.key out.2.2.1 := by
+    ∃ words : Words t.queries, plantedHash t words = signedHash t.signBase t.key out.2.2.1 := by
   have covers : QueryCover t.queries (queryGame a (packNode16 (merkleWords (t.low keygenRoot)))) := by
     rw [table]
     exact game_in_common layout image a _ _
-  have valid : CircuitValid t (startState t.low Q, SecAdvance.initial,
-      ((startState t.low Q).circuit.seen, false), false) :=
-    ⟨rfl, coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
+  have valid := startState_valid t Q
   have digests := fixedRun_digest t _ _ valid
-    ⟨SecAdvance.initial_coherent, fun q _ => QueryCache.empty_apply q, by simp [startState]⟩
+    ⟨SecAdvance.initial_coherent, fun q _ => QueryCache.empty_apply q, by simp [startState, openingState]⟩
     covers out run clear
   let memo := digestMemoOf t.key out.2.2.1
   let words : Words t.queries := fun q => (SecTransfer.extend t.queries memo (fun r => t.base r.val)) q.val
   have inside := digestMemoOf_inside t out.2.2.1 digests.2.1
-  refine ⟨mixTables t.key t.queries t.ordinary words, ?_⟩
+  refine ⟨mixTables t.key t.queries t.ordinary
+    (relabelWords (baseTarget (seededReference t.queries t.all t.key t.seeds t.rows t.ordinary) t.key)
+      t.queries words), ?_⟩
   rw [plantedHash, seededReference_mix, ← complete_signedHash]
   change digestHash t.key t.base (SecTransfer.extend t.queries ∅ words) = _
   rw [extend_completion t.queries memo (fun r => t.base r.val) inside]
@@ -1526,13 +1529,13 @@ private theorem plantedHash_of_run (layout : Layout) (image : Program → Riscv.
 
 private theorem wots_public (t : Tables) (digestState : SecAdvance.State) (l lf c : Nat)
     (tree : BitVec 64) (claim : BitVec 256) :
-    signedHash t.base t.key digestState (reqWotsDigest l lf c tree claim) =
+    signedHash t.signBase t.key digestState (reqWotsDigest l lf c tree claim) =
       t.residual (reqWotsDigest l lf c tree claim) := by
   rw [← complete_signedHash]
   exact complete_wots t _ _ l lf c tree claim
 
 private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) (words : Words t.queries)
-    (replay : plantedHash t words = signedHash t.base t.key z.1.1.coverage.state.1)
+    (replay : plantedHash t words = signedHash t.signBase t.key z.1.1.coverage.state.1)
     (table : t.low = z.1.2.1)
     (valid : SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit)
     (noWots : ¬ observedWots z) (readAudit : ReadAudit t z.1.1.coverage.value.1.2)
@@ -1619,7 +1622,7 @@ private theorem final_layer_audit (z : ObservedWorld × SecretKey) (t : Tables) 
     exact observedWots_binding z t _ _ d l s claim table.symm valid noWots digestRead queried known
 
 private theorem final_verification_audit (z : ObservedWorld × SecretKey) (t : Tables) (words : Words t.queries)
-    (replay : plantedHash t words = signedHash t.base t.key z.1.1.coverage.state.1)
+    (replay : plantedHash t words = signedHash t.signBase t.key z.1.1.coverage.state.1)
     (table : t.low = z.1.2.1) (frames : FrameAudit t z.1.1.coverage.value.1.2)
     (valid : SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit)
     (noWots : ¬ observedWots z) (readAudit : ReadAudit t z.1.1.coverage.value.1.2)
@@ -1628,37 +1631,38 @@ private theorem final_verification_audit (z : ObservedWorld × SecretKey) (t : T
     (accept : verifyStructF (plantedHash t words) (keygenF (plantedHash t words) t.key) msg s = true)
     (reads : queryTrace (plantedHash t words)
       (SecFinalTransfer.verifyOracle msg (keygenF (plantedHash t words) t.key) s) ⊆ observedTrace z) :
-    VerificationAudit (plantedHash t words) t.key msg s := by
+    VerificationAudit (plantedHash t words) t.key msg (spliceSig s (gateField (plantedHash t words) msg s)) := by
   let h := plantedHash t words
   let sk := skSeedOf t.key
   let d := decipher h msg s
+  let s' := spliceSig s (gateField h msg s)
   have clear (pairs : List (Query × Query)) (read : ∀ p ∈ pairs, p.1 ∈ observedTrace z)
       (paired : ∀ p ∈ pairs, CanonicalPair t.low p) : Clear h pairs := by
     rw [show h = plantedHash t words from rfl, replay]
     exact frames.clear z.1.1.coverage.state.1 pairs (fun p mem => ⟨read p mem, paired p mem⟩)
-  obtain ⟨hv, accepted, x, y, z', path⟩ := verification_path h t.key msg s accept
-  refine ⟨clear _ (fun p mem => reads ((verifier_reads hv accepted x y z' path).1 p mem))
-    (bgs_pairs t words d s), ?_⟩
+  obtain ⟨hv, accepted, cleared, x, y, z', path⟩ := verification_path h t.key msg s accept
+  refine ⟨clear _ (fun p mem => reads ((verifier_reads hv accepted cleared x y z' path).1 p mem))
+    (bgs_pairs t words d s'), ?_⟩
   dsimp only
   intro x y z' path
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let claims : Fin 4 → BitVec 256 := ![b, x, y, z']
   have traced (l : Fin 4) (p : Query × Query)
-      (mem : p ∈ htLayerChecks h sk d.pos.val l (s.ht l) (claims l)) :
+      (mem : p ∈ htLayerChecks h sk d.pos.val l (s'.ht l) (claims l)) :
       p.1 ∈ observedTrace z :=
-    reads ((verifier_reads hv accepted x y z' path).2 l p mem)
+    reads ((verifier_reads hv accepted cleared x y z' path).2 l p mem)
   have layer (l : Fin 4) (r : BitVec 256)
-      (ok : verifyHtLayer256F h d.pos.val l (claims l) (s.ht l) = some r)
+      (ok : verifyHtLayer256F h d.pos.val l (claims l) (s'.ht l) = some r)
       (top : TopMatch l r (htRoot h sk d l)) :
-      LayerAudit h sk d l (s.ht l) (claims l) :=
-    final_layer_audit z t words replay table valid noWots readAudit sites d l (s.ht l) (claims l) r
-      (traced l) (clear _ (traced l) (layer_pairs t words d l (s.ht l) (claims l) r ok))
-      (reads (verifyOracle_wotsReads h t.key msg s hv accepted x y z' path l)) ok top
+      LayerAudit h sk d l (s'.ht l) (claims l) :=
+    final_layer_audit z t words replay table valid noWots readAudit sites d l (s'.ht l) (claims l) r
+      (traced l) (clear _ (traced l) (layer_pairs t words d l (s'.ht l) (claims l) r ok))
+      (reads (verifyOracle_wotsReads h t.key msg s hv accepted cleared x y z' path l)) ok top
   have pull (l : Fin 4) (r : BitVec 256)
-      (ok : verifyHtLayer256F h d.pos.val l (claims l) (s.ht l) = some r)
+      (ok : verifyHtLayer256F h d.pos.val l (claims l) (s'.ht l) = some r)
       (top : TopMatch l r (htRoot h sk d l))
-      (aud : LayerAudit h sk d l (s.ht l) (claims l)) : claims l = htInput h sk d l :=
-    (ht_layer_extract h sk d.pos.val l (s.ht l) (claims l) _ r ok top
+      (aud : LayerAudit h sk d l (s'.ht l) (claims l)) : claims l = htInput h sk d l :=
+    (ht_layer_extract h sk d.pos.val l (s'.ht l) (claims l) _ r ok top
       aud.clear aud.exposed aud.binding).1
   obtain ⟨step0, step1, step2, r3, step3, pk⟩ := path
   have htop3 : TopMatch 3 r3 (htRoot h sk d 3) := by
@@ -1677,10 +1681,10 @@ private theorem final_verification_audit (z : ObservedWorld × SecretKey) (t : T
   have eq1 : x = htRoot h sk d 0 := (pull 1 _ step1 (TopMatch.of_eq 1 rfl) aud1).trans (htInput_one h sk d)
   rw [eq1] at step0
   have hclaim0 : claims 0 = b := Matrix.cons_val_zero b ![x, y, z']
-  have hstep0 : verifyHtLayer256F h d.pos.val 0 (claims 0) (s.ht 0) = some (htRoot h sk d 0) := by
+  have hstep0 : verifyHtLayer256F h d.pos.val 0 (claims 0) (s'.ht 0) = some (htRoot h sk d 0) := by
     rw [hclaim0]
     exact step0
-  have aud0 : LayerAudit h sk d 0 (s.ht 0) b := by
+  have aud0 : LayerAudit h sk d 0 (s'.ht 0) b := by
     have a0 := layer 0 (htRoot h sk d 0) hstep0 (TopMatch.of_eq 0 rfl)
     rwa [hclaim0] at a0
   exact ⟨aud0, aud1, aud2, aud3⟩
@@ -1776,7 +1780,8 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
     (readAudit : ReadAudit t z.1.1.coverage.value.1.2)
     (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tape a) z.1.1.coverage.value.1.2.circuit)
     (accept : verifyStructF (plantedHash t words) (keygenF (plantedHash t words) t.key) msg s = true)
-    (verification : VerificationAudit (plantedHash t words) t.key msg s)
+    (verification : VerificationAudit (plantedHash t words) t.key msg
+      (spliceSig s (gateField (plantedHash t words) msg s)))
     (reads : queryTrace (plantedHash t words)
       (SecFinalTransfer.verifyOracle msg (keygenF (plantedHash t words) t.key) s) ⊆ observedTrace z) :
     BgsExposureAudit (plantedHash t words) (skSeedOf t.key) (signingHistory tape)
@@ -1787,7 +1792,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
   let tree := bgsTree d
   let pairs := bgsChecks h sk d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   obtain ⟨_, hU0, hU, h0, hHi, h5, hLo, hL, _⟩ := accepted_fields h t.key msg s accept verification
-  obtain ⟨hv, accepted, x, y, z', path⟩ := verification_path h t.key msg s accept
+  obtain ⟨hv, accepted, cleared, x, y, z', path⟩ := verification_path h t.key msg s accept
   have matched (p : Query × Query) (mem : p ∈ pairs) :
       ∃ f, decode p.1 = some f ∧ f.Matches t.low := by
     obtain ⟨f, fc, actual, canon, _, hit⟩ := bgs_pairs t words d s p mem
@@ -1795,7 +1800,7 @@ private theorem final_bgs_audit (z : ObservedWorld × SecretKey) (t : Tables) (w
     have same : f = fc := Option.some.inj (actual.symm.trans (by rwa [equal]))
     exact ⟨f, actual, same.symm ▸ hit⟩
   have read (p : Query × Query) (mem : p ∈ pairs) : p.1 ∈ observedTrace z :=
-    reads ((verifier_reads hv accepted x y z' path).1 p mem)
+    reads ((verifier_reads hv accepted cleared x y z' path).1 p mem)
   have guard (p : Query × Query) (mem : p ∈ pairs)
       (ri ow lf step : Nat) (node : NodeC)
       (hguard : ri = 5 ∨ ri = 11) (owner : ow < 256) (leaf : lf < 16)

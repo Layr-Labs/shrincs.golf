@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.F5_2871.SecCarryEarly
 namespace ShrincsGolfCandidate.F5_2871.SecFinish
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Requests Spec Wire SecCodec BgsCode Digits
+open Requests Spec Wire SecCodec BgsCode Digits GateCarry
 open SecAdvance (Row Active digestQuery install_cache programmedAnswer)
 open SecPlantedTransfer Extraction BgsCover
 open SecBlindGame (Address Frame address guardAt ownerAt edgeAt topAt chainAt xmssAt queryTree)
@@ -48,6 +48,37 @@ noncomputable def Tables.complete (t : Tables) (memo : QueryCache HashSpec)
     (words : Words t.queries) : Hash :=
   digestHash t.key t.base (SecTransfer.extend t.queries memo words)
 
+/-- The honest gate target from the table's two level-7 top-tree nodes. -/
+def tableGate (t : Tables) : Nat → Nat := gateOf (t.low (gateSite 0)) (t.low (gateSite 1))
+
+theorem baseTarget_table (t : Tables) (pos : Nat) (hpos : pos < BGS_POS) :
+    baseTarget t.base t.key pos = tableGate t pos := by
+  have lf : htLeafIdx pos ⟨3, by decide⟩ < 2 ^ 7 * 2 := htLeafIdx_lt_pow pos ⟨3, by decide⟩
+  have half : htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7 < 2 := Nat.div_lt_of_lt_mul lf
+  unfold baseTarget gateTargetF tableGate gateOf
+  rw [htTreeAddr_top_zero pos hpos]
+  change gateTargetOf (xmssNodeMF t.base (skSeedOf t.key) ⟨3, by decide⟩ 0#64 7
+      ((htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7) ^^^ 1)) = gateTargetOf (loNodeM
+      (if (htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7) ^^^ 1 = 0 then t.low (gateSite 0) else t.low (gateSite 1)))
+  generalize htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7 = j at half ⊢
+  have cases : j = 0 ∨ j = 1 := by omega
+  rcases cases with rfl | rfl
+  · rw [show (0 : Nat) ^^^ 1 = 1 from rfl, if_neg (by decide),
+      show t.base = seededReference t.queries t.all t.key t.seeds t.rows t.ordinary from rfl,
+      xmss_planted t.queries t.all t.key t.seeds t.rows t.ordinary ⟨3, by decide⟩ 0#64 (by decide) 7 1
+        (by decide) (by decide)]
+    rfl
+  · rw [show (1 : Nat) ^^^ 1 = 0 from rfl, if_pos rfl,
+      show t.base = seededReference t.queries t.all t.key t.seeds t.rows t.ordinary from rfl,
+      xmss_planted t.queries t.all t.key t.seeds t.rows t.ordinary ⟨3, by decide⟩ 0#64 (by decide) 7 0
+        (by decide) (by decide)]
+    rfl
+
+theorem gateAnswer_table (t : Tables) (q : Query) (x : BitVec 256) :
+    gateAnswer (baseTarget t.base t.key) q x = gateAnswer (tableGate t) q x := by
+  unfold gateAnswer SecGate.relabel
+  rw [baseTarget_table t _ (decodeHMsg x).pos.isLt]
+
 abbrev MonitorState := BlindGameState × SecAdvance.State × BindingState × Bool
 
 noncomputable def executeStep (t : Tables) :
@@ -61,7 +92,7 @@ noncomputable def executeStep (t : Tables) :
     let next := {s with remaining := s.remaining - 1, trace := q :: s.trace}
     if tagOf q = 3 then
       let x ← SecAdvance.raw q d
-      return (some x.1, next, x.2, b, advance)
+      return (some (gateAnswer s.gate q x.1), next, x.2, b, advance)
     else
       let x ← ((simulateQ (BlindCore.fixedMonitor t.low t.residual)
         (SecBlindGame.request decode t.high q s.circuit)).run b)
@@ -189,7 +220,7 @@ def Comparison {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q : Nat)
     (p : OracleComp GameSpec α) : Prop :=
   ∀ (memo : QueryCache HashSpec) (d : SecAdvance.State) (u : Nat) (s : BlindGameState),
     DigestMemo t.key memo d → (∀ q ∉ t.queries, memo q = none) → SecAdvance.Coherent d →
-    SecBlindGame.Coherent decode t.low t.residual s.circuit → u + s.remaining = Q →
+    SecBlindGame.Coherent decode t.low t.residual s.circuit → s.gate = tableGate t → u + s.remaining = Q →
     Pr[CutWin P Q | eagerRun t memo p u s] ≤
       Pr[MonitorWin t P | executeRun t p (s, d, (s.circuit.seen, false), false)]
 
@@ -198,7 +229,7 @@ theorem compare_digest {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q
     (q : Query) (k : BitVec 256 → OracleComp GameSpec α)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
-    (budget : u + s.remaining = Q) (room : s.remaining ≠ 0)
+    (gate : s.gate = tableGate t) (budget : u + s.remaining = Q) (room : s.remaining ≠ 0)
     (tag : tagOf q = 3) (covered : q ∈ t.queries) (ih : ∀ x, Comparison t P Q (k x)) :
     Pr[CutWin P Q | eagerRun t memo (GameSpec.query (.inl (.inr q)) >>= k) u s] ≤
       Pr[MonitorWin t P | executeRun t (GameSpec.query (.inl (.inr q)) >>= k)
@@ -212,6 +243,7 @@ theorem compare_digest {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q
   simp only [Tables.complete]
   rw [← probEvent_evalSPMF, openDigestMemo t.key t.base t.queries memo d agrees q covered tag run,
     probEvent_evalSPMF]
+  simp only [gateAnswer_table, ← gate]
   simp only [executeRun, construct_query_bind, executeStep, room, tag, if_false, if_true,
     bind_assoc, pure_bind]
   rw [probEvent_bind_eq_expectedValue, probEvent_bind_eq_expectedValue]
@@ -241,7 +273,7 @@ theorem compare_digest {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q
     intro p hp
     rw [QueryCache.cacheQuery_of_ne _ _ (fun eq : p = q => hp (by simpa only [eq] using covered))]
     exact inside p hp
-  exact ih x.1 _ x.2 _ next agreeNext insideNext hc valid total
+  exact ih (gateAnswer s.gate q x.1) _ x.2 _ next agreeNext insideNext hc valid gate total
 
 open private request_fixed from ShrincsGolfCandidate.F5_2871.SecBlindGame in
 theorem compare_ordinary {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u : Nat)
@@ -249,7 +281,7 @@ theorem compare_ordinary {α : Type} (t : Tables) (P : α → GameLog → Prop) 
     (q : Query) (k : BitVec 256 → OracleComp GameSpec α)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
-    (budget : u + s.remaining = Q) (room : s.remaining ≠ 0) (tag : tagOf q ≠ 3)
+    (gate : s.gate = tableGate t) (budget : u + s.remaining = Q) (room : s.remaining ≠ 0) (tag : tagOf q ≠ 3)
     (ih : ∀ x, Comparison t P Q (k x)) :
     Pr[CutWin P Q | eagerRun t memo (GameSpec.query (.inl (.inr q)) >>= k) u s] ≤
       Pr[MonitorWin t P | executeRun t (GameSpec.query (.inl (.inr q)) >>= k)
@@ -280,7 +312,7 @@ theorem compare_ordinary {α : Type} (t : Tables) (P : α → GameLog → Prop) 
     rw [flag]
     simp only [eagerRun, idealRun, construct_query_bind, idealAnswer, pure_bind, idealCost, addLog,
       addTrace, answer]
-    exact ih out.1.1 memo d (u + 1) next agrees inside coherent invariant (by dsimp [next]; omega)
+    exact ih out.1.1 memo d (u + 1) next agrees inside coherent invariant gate (by dsimp [next]; omega)
   · rw [executeRun_one t _ P _ (Or.inr (Or.inr bad))]
     exact probEvent_le_one
 
@@ -309,7 +341,7 @@ theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) 
     (m : Message) (k : Option (Bytes SIG_BYTES) → OracleComp GameSpec α) (row : Row)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
-    (budget : u + s.remaining = Q) (assigned : d.signed m = some row)
+    (gate : s.gate = tableGate t) (budget : u + s.remaining = Q) (assigned : d.signed m = some row)
     (ih : ∀ x, Comparison t P Q (k x)) :
     Pr[CutWin P Q | ($ᵗ Words t.queries) >>= fun w => signIdeal t s u m k (t.complete memo w)] ≤
       Pr[MonitorWin t P | signBlind t s d m k row false] := by
@@ -339,7 +371,7 @@ theorem compare_sign_row {α : Type} (t : Tables) (P : α → GameLog → Prop) 
       SecCoverage.mean_const]
     exact zero_le
   · simp only [large, if_false]
-    exact ih reply memo d (u + cost) (signNext s m reply cost next) agrees inside coherent invariant
+    exact ih reply memo d (u + cost) (signNext s m reply cost next) agrees inside coherent invariant gate
       (by dsimp [signNext]; omega)
 
 theorem signBlind_one {α : Type} (t : Tables) (P : α → GameLog → Prop)
@@ -358,7 +390,7 @@ theorem compare_sign {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u
     (m : Message) (k : Option (Bytes SIG_BYTES) → OracleComp GameSpec α)
     (agrees : DigestMemo t.key memo d) (inside : ∀ q ∉ t.queries, memo q = none)
     (coherent : SecAdvance.Coherent d) (valid : SecBlindGame.Coherent decode t.low t.residual s.circuit)
-    (budget : u + s.remaining = Q) (ih : ∀ x, Comparison t P Q (k x)) :
+    (gate : s.gate = tableGate t) (budget : u + s.remaining = Q) (ih : ∀ x, Comparison t P Q (k x)) :
     Pr[CutWin P Q | eagerRun t memo (GameSpec.query (.inr m) >>= k) u s] ≤
       Pr[MonitorWin t P | executeRun t (GameSpec.query (.inr m) >>= k)
         (s, d, (s.circuit.seen, false), false)] := by
@@ -381,7 +413,7 @@ theorem compare_sign {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u
       apply bind_congr; intro x
       split <;> simp only [pure_bind, signNext]
     rw [rhs]
-    exact compare_sign_row t P Q u s d memo m k row agrees inside coherent valid budget assigned ih
+    exact compare_sign_row t P Q u s d memo m k row agrees inside coherent valid gate budget assigned ih
   | none =>
     let blind (row : Row) := signBlind t s (SecAdvance.install d m row) m k row
       (decide (SecAdvance.advance d m row))
@@ -401,7 +433,7 @@ theorem compare_sign {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q u
         (compare_sign_row t P Q u s (SecAdvance.install d m row)
           (SecAdvance.install (withPrfMemo t.key memo d m row.1) m row).cache m k row
           (agrees.installed m row) (installedMemo_inside t.key t.queries t.all memo d m row inside)
-          (SecAdvance.install_coherent coherent m row) valid budget
+          (SecAdvance.install_coherent coherent m row) valid gate budget
           (by simp only [SecAdvance.install, Function.update_self]) ih))
 
 theorem run_compare {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q : Nat)
@@ -409,7 +441,7 @@ theorem run_compare {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q : 
   classical
   induction p using OracleComp.inductionOn with
   | pure x =>
-    intro memo d u s agrees inside coherent valid budget
+    intro memo d u s agrees inside coherent valid gate budget
     simp only [eagerRun, idealRun, executeRun, construct_pure, probEvent_bind_eq_expectedValue,
       SecCoverage.mean_const, probEvent_pure]
     split
@@ -419,13 +451,13 @@ theorem run_compare {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q : 
   | query_bind q k ih =>
     simp only [QueryCover, construct_query_bind] at cover
     have tail (x : GameSpec.Range q) : Comparison t P Q (k x) := ih x (cover.2 x)
-    intro memo d u s agrees inside coherent valid budget
+    intro memo d u s agrees inside coherent valid gate budget
     rcases q with (⟨coin | q⟩ | msg)
     · simp only [eagerRun, idealRun, executeRun, construct_query_bind, idealAnswer, idealCost,
         addLog, addTrace, Nat.add_zero, executeStep, bind_assoc, pure_bind]
       rw [← probEvent_evalSPMF, evalSPMF_bind_bind_swap, probEvent_evalSPMF,
         probEvent_bind_eq_expectedValue, probEvent_bind_eq_expectedValue]
-      exact expectedValue_mono _ (fun x => tail x memo d u s agrees inside coherent valid budget)
+      exact expectedValue_mono _ (fun x => tail x memo d u s agrees inside coherent valid gate budget)
     · by_cases room : s.remaining = 0
       · have zero (w : Words t.queries) : Pr[CutWin P Q |
             idealRun (t.complete memo w) t.key (k (t.complete memo w q)) (u + 1) s.log (q :: s.trace)] = 0 :=
@@ -436,13 +468,12 @@ theorem run_compare {α : Type} (t : Tables) (P : α → GameLog → Prop) (Q : 
         simp only [zero, SecCoverage.mean_const]
         exact zero_le
       · by_cases tag : tagOf q = 3
-        · exact compare_digest t P Q u s d memo q k agrees inside coherent valid budget room tag cover.1 tail
-        · exact compare_ordinary t P Q u s d memo q k agrees inside coherent valid budget room tag tail
-    · exact compare_sign t P Q u s d memo msg k agrees inside coherent valid budget tail
+        · exact compare_digest t P Q u s d memo q k agrees inside coherent valid gate budget room tag cover.1 tail
+        · exact compare_ordinary t P Q u s d memo q k agrees inside coherent valid gate budget room tag tail
+    · exact compare_sign t P Q u s d memo msg k agrees inside coherent valid gate budget tail
 
 def startState (g : BlindCore.Table Address) (Q : Nat) : BlindGameState :=
-  ⟨⟨Function.update (fun _ => none) keygenRoot (some (g keygenRoot)), ∅⟩,
-    Q - KEYGEN_CALLS, [], []⟩
+  openingState (g keygenRoot, g (gateSite 0), g (gateSite 1)) Q
 
 noncomputable def executeGame (t : Tables) (a : F5Adversary) (Q : Nat) :
     ProbComp (Option GameOutput × MonitorState) :=
@@ -481,17 +512,18 @@ theorem plantedRun_compare (layout : Layout) (image : Program → Riscv.Image)
   have key (w : Words t.queries) : keygenF (t.complete ∅ w) t.key = pk :=
     mixed_keygen sk t.queries t.all seeds rows ordinary w
   have valid : SecBlindGame.Coherent decode t.low t.residual s.circuit :=
-    coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot
+    coherent_reveal (coherent_reveal (coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual)
+      keygenRoot) (gateSite 0)) (gateSite 1)
   have total : KEYGEN_CALLS + s.remaining = Q := by
     change KEYGEN_CALLS + (Q - KEYGEN_CALLS) = Q; omega
   have inside : ∀ q ∉ t.queries, (∅ : QueryCache HashSpec) q = none :=
     fun q _ => QueryCache.empty_apply q
   have cover : QueryCover t.queries p := game_in_common layout image a residual pk
   have cmp := run_compare t Won Q p cover ∅ SecAdvance.initial KEYGEN_CALLS s
-    (DigestMemo.initial sk) inside SecAdvance.initial_coherent valid total
+    (DigestMemo.initial sk) inside SecAdvance.initial_coherent valid rfl total
   rw [probEvent_map]
   simpa only [eagerRun, executeGame, probEvent_bind_eq_expectedValue, Tables.complete,
-    Tables.base, pk, p, t, s, startState, Function.comp_def, show ∀ w : Words t.queries, keygenF (digestHash sk
+    Tables.base, pk, p, t, s, startState, openingState, Function.comp_def, show ∀ w : Words t.queries, keygenF (digestHash sk
       (seededReference t.queries t.all sk seeds rows ordinary) (SecTransfer.extend t.queries ∅ w)) sk = pk
         from key] using cmp
 
@@ -694,9 +726,10 @@ theorem executeGame_combined (t : Tables) (a : F5Adversary) (Q : Nat) :
       combined (BlindCore.fixedMonitor t.low t.residual) (blindGame t.high a Q)
         SecAdvance.initial (fun _ => none, false) false := by
   have reveal : ((simulateQ (BlindCore.fixedMonitor t.low t.residual)
-      (SecBlindGame.disclose keygenRoot)).run ((fun _ => none), false)) =
-      pure (t.low keygenRoot, (startState t.low Q).circuit.seen, false) := by
-    simp only [SecBlindGame.disclose, simulateQ_spec_query, BlindCore.fixedMonitor, BlindCore.records]
+      openingDisclosures).run ((fun _ => none), false)) =
+      pure ((t.low keygenRoot, t.low (gateSite 0), t.low (gateSite 1)), (startState t.low Q).circuit.seen, false) := by
+    simp only [openingDisclosures, SecBlindGame.disclose, simulateQ_bind, simulateQ_pure, simulateQ_spec_query,
+      BlindCore.fixedMonitor, BlindCore.records]
     rfl
   simp only [blindGame, combined_bind, combined_liftBlind, reveal, map_pure, pure_bind, executeGame,
     executeRun_combined]
@@ -1036,11 +1069,10 @@ theorem compiledGame_fresh (hi : SecBlindGame.HighTable Address) (a : F5Adversar
     (Q : Nat) (tape : List Row) :
     FreshReads (compileTape (signingHistory tape) (blindGame hi a Q) (SecAdvance.initial, tape)) ∅ := by
   refine compileTape_tracks _ _ _ (fun _ _ => True) ∅ ?_
-  simp only [blindGame, gameTracks_bind, gameTracks_liftBlind, SecBlindGame.disclose]
-  intro label
-  let s := startState (fun _ => label) Q
+  simp only [blindGame, gameTracks_bind, gameTracks_liftBlind, openingDisclosures, SecBlindGame.disclose]
+  intro g v0 v1
   exact gameTracks_mono _ _ _ _ (fun _ _ _ => True.intro)
-    (blindRun_tracks hi (queryGame a (packNode16 (merkleWords label))) s)
+    (blindRun_tracks hi (queryGame a (packNode16 (merkleWords g))) (openingState (g, v0, v1) Q))
 
 noncomputable def compiledGame (hi : SecBlindGame.HighTable Address)
     (a : F5Adversary) (Q : Nat) (tape : List Row) :=
@@ -1303,6 +1335,10 @@ theorem free_disclose (a : Address) : FreeOfBindingCharge (SecBlindGame.disclose
   rw [mem_support_pure_iff] at ran
   exact congrArg Prod.snd ran
 
+theorem free_opening : FreeOfBindingCharge openingDisclosures :=
+  free_bind _ _ (free_disclose _) (fun _ => free_bind _ _ (free_disclose _)
+    (fun _ => free_bind _ _ (free_disclose _) (fun _ => free_pure _)))
+
 theorem free_expose (sites : List Address) (seen : BlindCore.Record Address) :
     FreeOfBindingCharge (exposeSites sites seen) := by
   induction sites generalizing seen with
@@ -1509,14 +1545,12 @@ theorem compiledGame_billed (g : BlindCore.Table Address) (hi : SecBlindGame.Hig
   simp only [compiledGame, blindGame, compileTape_bind, compileTape_liftBlind,
     BlindCore.billed_bind, BlindCore.billed_map, support_map, mem_support_bind_iff] at ran
   obtain ⟨_, ⟨head, headRan, rfl⟩, _, ⟨tail, rest, rfl⟩, rfl⟩ := ran
-  have headFee := free_disclose keygenRoot g head headRan
-  let s := startState (fun _ => head.1) Q
-  have inv : ExposureInvariant s.circuit.seen :=
-    ⟨pairedExposed_keygen (fun _ => head.1), bgsTopAllOrNone_keygen (fun _ => head.1),
-      wotsAnchorClosed_keygen (fun _ => head.1)⟩
+  have headFee := free_opening g head headRan
+  let s := openingState head.1 Q
+  have inv : ExposureInvariant s.circuit.seen := opening_exposure _ _ _
   have tailFee := compiledRun_billed g hi (signingHistory tape)
-    (queryGame a (packNode16 (merkleWords head.1))) s (SecAdvance.initial, tape) inv tail rest
-  simpa only [headFee, Nat.add_zero, frameFee, s, startState, List.map_nil, List.sum_nil, add_zero,
+    (queryGame a (packNode16 (merkleWords head.1.1))) s (SecAdvance.initial, tape) inv tail rest
+  simpa only [headFee, Nat.add_zero, frameFee, s, openingState, List.map_nil, List.sum_nil, add_zero,
     BlindCore.invoice, mergeTapeObservation]
     using tailFee
 
@@ -1701,7 +1735,7 @@ theorem audit_terminal_win (a : F5Adversary) (Q : Nat)
     (read : reqHMsgFolded sig.salt f.message ∈ out.coverage.value.1.2.trace)
     (checks : let h := signedHash base sk out.coverage.state.1
       verifyStructF h (keygenF h sk) f.message sig = true ∧
-        Extraction.VerificationAudit h sk f.message sig ∧
+        Extraction.VerificationAudit h sk f.message (spliceSig sig (gateField h f.message sig)) ∧
         Extraction.BgsExposureAudit h (skSeedOf sk) (signingHistory tape) (Extraction.decipher h f.message sig) sig ∧
         ∀ e ∈ out.coverage.value.1.2.log, e.2 = (signStructF h sk e.1).map WireCodec.encodeSig) : False := by
   let q := reqHMsgFolded sig.salt f.message
@@ -2134,26 +2168,29 @@ theorem verifyLayer_wots_read (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l
 
 theorem verifyOracle_wotsReads (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (hv : s.validTail = true)
-    (accept : hmsgAccept (h (reqHMsgFolded s.salt msg)) = true)
-    (x y z : BitVec 256) (path : VerifyPath h sk (decipher h msg s) s x y z) :
+    (accept : hmsgAcceptW (h (reqHMsgFolded s.salt msg)) = true) (cleared : GateCleared s)
+    (x y z : BitVec 256) (path : VerifyPath h sk (decipher h msg s) (spliceSig s (gateField h msg s)) x y z) :
     let d := decipher h msg s
+    let s' := spliceSig s (gateField h msg s)
     let claims : Fin 4 → BitVec 256 := ![bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL, x, y, z]
     ∀ l : Fin 4,
-      reqWotsDigest l.val (htLeafIdx d.pos.val l) (s.ht l).ctr.toNat
+      reqWotsDigest l.val (htLeafIdx d.pos.val l) (s'.ht l).ctr.toNat
         (htTreeAddr d.pos.val l) (claims l) ∈
       queryTrace h (SecFinalTransfer.verifyOracle msg (keygenF h sk) s) := by
   let d := decipher h msg s
+  let s' := spliceSig s (gateField h msg s)
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let t := d.pos.val
   let pk := keygenF h sk
-  intro d' claims l
-  have clearedOf {l : Fin 4} {c r : BitVec 256} (hs : verifyHtLayer256F h t l c (s.ht l) = some r) :
-      carryTarget l ((s.ht l).auth (authZero l)) = 0 := by
+  intro d' s'' claims l
+  have clearedOf {l : Fin 4} {c r : BitVec 256} (hs : verifyHtLayer256F h t l c (s'.ht l) = some r) :
+      carryTarget l ((s'.ht l).auth (authZero l)) = 0 := by
     by_contra hne
     unfold verifyHtLayer256F at hs
     rw [if_pos hne] at hs
     cases hs
-  have appendTrace (q : Query) (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s [0, 1, 2, 3] b)) :
+  have c0 : gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) = 0 := cleared
+  have appendTrace (q : Query) (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s' [0, 1, 2, 3] b)) :
       q ∈ queryTrace h (SecFinalTransfer.verifyOracle msg pk s) := by
     unfold SecFinalTransfer.verifyOracle
     simp only [hv, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -2162,19 +2199,19 @@ theorem verifyOracle_wotsReads (h : Hash) (sk : SecretKey) (msg : Message) (s : 
     have hev : evalWithAnswerFn h (SecFinalTransfer.queryH (reqHMsgFolded s.salt msg)) =
         h (reqHMsgFolded s.salt msg) := rfl
     rw [hev]
-    simp only [accept, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    simp only [accept, c0, Bool.not_true, Bool.false_eq_true, ne_eq, not_true_eq_false, ↓reduceIte]
     rw [queryTrace_bind_final, SecFinalTransfer.eval_bgsOracle, map_eq_pure_bind, queryTrace_bind_final]
     exact List.mem_append_right _ (List.mem_append_left _ mem)
   have step (l : Fin 4) (ls : List (Fin 4)) (a : BitVec 256)
-      (hc : carryTarget l ((s.ht l).auth (authZero l)) = 0) :
-      reqWotsDigest l.val (htLeafIdx t l) (s.ht l).ctr.toNat (htTreeAddr t l) a ∈
-        queryTrace h (SecFinalTransfer.htOracle t s (l :: ls) a) := by
+      (hc : carryTarget l ((s'.ht l).auth (authZero l)) = 0) :
+      reqWotsDigest l.val (htLeafIdx t l) (s'.ht l).ctr.toNat (htTreeAddr t l) a ∈
+        queryTrace h (SecFinalTransfer.htOracle t s' (l :: ls) a) := by
     rw [SecFinalTransfer.htOracle, queryTrace_bind_final]
-    exact List.mem_append_left _ (verifyLayer_wots_read h t l (s.ht l) a hc)
+    exact List.mem_append_left _ (verifyLayer_wots_read h t l (s'.ht l) a hc)
   have tail (l : Fin 4) (ls : List (Fin 4)) (a c : BitVec 256) (q : Query)
-      (next : verifyHtLayer256F h t l a (s.ht l) = some c)
-      (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s ls c)) :
-      q ∈ queryTrace h (SecFinalTransfer.htOracle t s (l :: ls) a) := by
+      (next : verifyHtLayer256F h t l a (s'.ht l) = some c)
+      (mem : q ∈ queryTrace h (SecFinalTransfer.htOracle t s' ls c)) :
+      q ∈ queryTrace h (SecFinalTransfer.htOracle t s' (l :: ls) a) := by
     rw [SecFinalTransfer.htOracle, queryTrace_bind_final, SecFinalTransfer.eval_htLayerOracle, next]
     exact List.mem_append_right _ mem
   obtain ⟨h0, h1, h2, r3, h3, _⟩ := path

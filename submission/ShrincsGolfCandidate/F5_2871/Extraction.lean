@@ -14,7 +14,7 @@ query-level guard/edge exposures to `BgsCover.bgsCoveredList`.
 namespace ShrincsGolfCandidate.F5_2871.Extraction
 
 open ShrincsGolf
-open Requests Spec Digits BgsCode SecCodec SecBlindGame OccOwner OccFirewall BgsCover
+open Requests Spec Digits BgsCode SecCodec SecBlindGame OccOwner OccFirewall BgsCover GateCarry
 
 set_option maxHeartbeats 1600000
 set_option maxRecDepth 8192
@@ -279,16 +279,16 @@ theorem findCtrAux_eq_some (p : Nat → Bool) (fuel start c : Nat)
       · have bad := kless c lo gt; rw [good] at bad; cases bad
     rw [eq]
 
-theorem hMsg_accepted_of_signed_counter (h : Hash) (baseSalt : Salt) (m : Message) (c : Nat)
-    (found : findFtsCtrF h baseSalt m = some c) :
-    hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true :=
+theorem hMsg_accepted_of_signed_counter (h : Hash) (skSeed : Node) (baseSalt : Salt) (m : Message) (c : Nat)
+    (found : findFtsCtrF h skSeed baseSalt m = some c) :
+    ftsAcceptG h skSeed baseSalt m c = true :=
   (findCtrAux_some _ _ _ _ found).2.2.1
 
-theorem hMsg_after_rejected_prefix (h : Hash) (baseSalt : Salt) (m : Message) (c : Nat)
+theorem hMsg_after_rejected_prefix (h : Hash) (skSeed : Node) (baseSalt : Salt) (m : Message) (c : Nat)
     (bound : c < FTS_MAX_CTR + 1)
-    (good : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true)
-    (earlier : ∀ j, j < c → hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt j) m)) = false) :
-    findFtsCtrF h baseSalt m = some c :=
+    (good : ftsAcceptG h skSeed baseSalt m c = true)
+    (earlier : ∀ j, j < c → ftsAcceptG h skSeed baseSalt m j = false) :
+    findFtsCtrF h skSeed baseSalt m = some c :=
   findCtrAux_eq_some _ _ 0 c (Nat.zero_le c) (by omega) good (fun j _ lt => earlier j lt)
 
 /-! ### Ordered binary merge extraction -/
@@ -1362,10 +1362,10 @@ theorem htLeafIdx_lt_pow (t : Nat) (l : Fin 4) : htLeafIdx t l < 2 ^ htH l := by
   unfold htLeafIdx
   exact Nat.mod_lt _ (by positivity)
 
-theorem verifyHtLayerTopF_eq_map (h : Hash) (pos : Nat) (child : BitVec 256)
+theorem verifyHtLayerTop0F_eq_map (h : Hash) (pos : Nat) (child : BitVec 256)
     (s : HtLayerSig ⟨3, by decide⟩) :
-    verifyHtLayerTopF h pos child s = (verifyHtLayer256F h pos ⟨3, by decide⟩ child s).map loNodeM := by
-  unfold verifyHtLayerTopF verifyHtLayer256F
+    verifyHtLayerTop0F h pos child s = (verifyHtLayer256F h pos ⟨3, by decide⟩ child s).map loNodeM := by
+  unfold verifyHtLayerTop0F verifyHtLayer256F
   dsimp only
   split
   · rfl
@@ -1574,6 +1574,37 @@ def htInput (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4) : BitVec 256 :=
   if _hl : l.val = 0 then bgsRoot256F h sk (bgsTree d)
   else htRoot h sk d ⟨l.val - 1, by omega⟩
 
+/-! ### Gate splice of the top layer (`auth[3][7]` carries 16 bits in the `H_MSG` gate) -/
+
+/-- The gate field carried by a signature's `H_MSG` answer. -/
+def gateField (h : Hash) (msg : Message) (s : Sig) : Nat := gateRest (h (reqHMsgFolded s.salt msg))
+
+theorem gateField_lt (h : Hash) (msg : Message) (s : Sig) : gateField h msg s < 2 ^ 16 :=
+  gateRest_lt _
+
+/-- The signature with the gate field `g` spliced into `auth[3][7]`: the top layer the verifier climbs. -/
+def spliceSig (s : Sig) (g : Nat) : Sig :=
+  { s with ht := fun l => match l with
+    | ⟨0, h⟩ => s.ht ⟨0, h⟩
+    | ⟨1, h⟩ => s.ht ⟨1, h⟩
+    | ⟨2, h⟩ => s.ht ⟨2, h⟩
+    | ⟨3, h⟩ => gateSpliceLayer (s.ht ⟨3, h⟩) g }
+
+@[simp] theorem spliceSig_salt (s : Sig) (g : Nat) : (spliceSig s g).salt = s.salt := rfl
+@[simp] theorem spliceSig_validTail (s : Sig) (g : Nat) : (spliceSig s g).validTail = s.validTail := rfl
+@[simp] theorem spliceSig_uPath0 (s : Sig) (g : Nat) : (spliceSig s g).uPath0 = s.uPath0 := rfl
+@[simp] theorem spliceSig_uPath (s : Sig) (g : Nat) : (spliceSig s g).uPath = s.uPath := rfl
+@[simp] theorem spliceSig_bgs0 (s : Sig) (g : Nat) : (spliceSig s g).bgs0 = s.bgs0 := rfl
+@[simp] theorem spliceSig_bgsHi (s : Sig) (g : Nat) : (spliceSig s g).bgsHi = s.bgsHi := rfl
+@[simp] theorem spliceSig_bgs5 (s : Sig) (g : Nat) : (spliceSig s g).bgs5 = s.bgs5 := rfl
+@[simp] theorem spliceSig_bgsLo (s : Sig) (g : Nat) : (spliceSig s g).bgsLo = s.bgsLo := rfl
+@[simp] theorem spliceSig_bgsL (s : Sig) (g : Nat) : (spliceSig s g).bgsL = s.bgsL := rfl
+theorem spliceSig_ht0 (s : Sig) (g : Nat) : (spliceSig s g).ht 0 = s.ht 0 := rfl
+theorem spliceSig_ht1 (s : Sig) (g : Nat) : (spliceSig s g).ht 1 = s.ht 1 := rfl
+theorem spliceSig_ht2 (s : Sig) (g : Nat) : (spliceSig s g).ht 2 = s.ht 2 := rfl
+theorem spliceSig_ht3 (s : Sig) (g : Nat) :
+    (spliceSig s g).ht ⟨3, by decide⟩ = gateSpliceLayer (s.ht ⟨3, by decide⟩) g := rfl
+
 def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2 : BitVec 256) :
     Prop :=
   let t := d.pos.val
@@ -1587,26 +1618,27 @@ def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2
 theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accepted : verifyStructF h (keygenF h sk) msg s = true) :
     s.validTail = true ∧
-      hmsgAccept (h (reqHMsgFolded s.salt msg)) = true ∧
-      ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) s r0 r1 r2 := by
+      hmsgAcceptW (h (reqHMsgFolded s.salt msg)) = true ∧
+      GateCleared s ∧
+      ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) (spliceSig s (gateField h msg s)) r0 r1 r2 := by
   have hv : s.validTail = true := by
     by_contra hn
     have hnf : s.validTail = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hnf] at accepted
   let ans := h (reqHMsgFolded s.salt msg)
-  have ha : hmsgAccept ans = true := by
+  have ha : hmsgAcceptW ans = true := by
     by_contra hn
-    have hnf : hmsgAccept ans = false := Bool.eq_false_of_not_eq_true hn
+    have hnf : hmsgAcceptW ans = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hv, ans, hnf] at accepted
-  refine ⟨hv, ha, ?_⟩
   unfold verifyStructF at accepted
   simp only [hv, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
-  change (if !hmsgAccept ans then false else _) = true at accepted
+  change (if !hmsgAcceptW ans then false else _) = true at accepted
   rw [ha] at accepted
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
   let d := decipher h msg s
+  let g := gateField h msg s
   let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   change (match verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
     | none => false
@@ -1617,7 +1649,7 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
         match verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ b (s.ht ⟨2, by decide⟩) with
         | none => false
         | some c =>
-          match verifyHtLayerTopF h d.pos.val c (s.ht ⟨3, by decide⟩) with
+          match verifyHtLayerTopF h d.pos.val g c (s.ht ⟨3, by decide⟩) with
           | none => false
           | some pkNode => decide (packNode16 (packNodeM pkNode) = keygenF h sk)) = true at accepted
   cases h0 : verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
@@ -1632,15 +1664,20 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
       | none => rw [h2] at accepted; cases accepted
       | some r2 =>
         rw [h2] at accepted; dsimp only at accepted
-        rw [verifyHtLayerTopF_eq_map] at accepted
-        cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2 (s.ht ⟨3, by decide⟩) with
+        unfold verifyHtLayerTopF at accepted
+        by_cases gc : gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) ≠ 0
+        · rw [if_pos gc] at accepted; cases accepted
+        rw [if_neg gc, verifyHtLayerTop0F_eq_map] at accepted
+        have cleared : GateCleared s := not_not.mp gc
+        cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2
+            (gateSpliceLayer (s.ht ⟨3, by decide⟩) g) with
         | none => rw [h3] at accepted; cases accepted
         | some r3 =>
           rw [h3] at accepted
           simp only [Option.map_some, decide_eq_true_eq] at accepted
           have hpk : loNodeM r3 = xmssNodeMF h (skSeedOf sk) ⟨3, by decide⟩ 0#64 8 0 :=
             packNodeM_injective (packNode16_injective accepted)
-          exact ⟨r0, r1, r2, h0, h1, h2, r3, h3, hpk⟩
+          exact ⟨hv, ha, cleared, r0, r1, r2, h0, h1, h2, r3, h3, hpk⟩
 
 structure LayerAudit (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4)
     (s : HtLayerSig l) (claim : BitVec 256) : Prop where
@@ -1664,7 +1701,7 @@ theorem ht_top_tree (d : HMsgDecoded) : htTreeAddr d.pos.val (3 : Fin 4) = 0#64 
 
 theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) :
+    (audit : VerificationAudit h sk msg (spliceSig s (gateField h msg s))) :
     let d := decipher h msg s
     s.validTail = true ∧
     s.uPath0 = bgsSignUPath0F h (skSeedOf sk) (bgsTree d) d.uInit.val ∧
@@ -1675,13 +1712,14 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     s.bgsLo = honestBgsLo h (skSeedOf sk) d ∧
     s.bgsL = honestBgsL h (skSeedOf sk) d ∧
     ∀ l, signHtLayerF h (skSeedOf sk) d.pos.val l (htInput h (skSeedOf sk) d l) =
-      some (s.ht l, htRoot h (skSeedOf sk) d l) := by
+      some ((spliceSig s (gateField h msg s)).ht l, htRoot h (skSeedOf sk) d l) := by
   let d := decipher h msg s
+  let s' := spliceSig s (gateField h msg s)
   let ss := skSeedOf sk
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let root := htRoot h ss d
   let input := htInput h ss d
-  obtain ⟨hvt, _, a, x, c, path⟩ := verification_path h sk msg s accept
+  obtain ⟨hvt, _, _, a, x, c, path⟩ := verification_path h sk msg s accept
   obtain ⟨a0, a1, a2, a3⟩ := audit.layers a x c path
   obtain ⟨ha, hx, hc, r3, top, pk⟩ := path
   have htop : TopMatch 3 r3 (root 3) := by
@@ -1690,10 +1728,10 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     unfold root htRoot
     rw [ht_top_tree]
     rfl
-  have pull (l : Fin 4) (q : BitVec 256) (prec : LayerAudit h ss d l (s.ht l) q) (r : BitVec 256)
-      (step : verifyHtLayer256F h d.pos.val l q (s.ht l) = some r) (m : TopMatch l r (root l)) :
-      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (s.ht l, root l) :=
-    ht_layer_extract h ss d.pos.val l (s.ht l) q (input l) r step m
+  have pull (l : Fin 4) (q : BitVec 256) (prec : LayerAudit h ss d l (s'.ht l) q) (r : BitVec 256)
+      (step : verifyHtLayer256F h d.pos.val l q (s'.ht l) = some r) (m : TopMatch l r (root l)) :
+      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (s'.ht l, root l) :=
+    ht_layer_extract h ss d.pos.val l (s'.ht l) q (input l) r step m
       prec.clear prec.exposed prec.binding
   obtain ⟨ec, s3⟩ := pull 3 c a3 r3 top htop
   change c = root 2 at ec
@@ -1714,18 +1752,90 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
   · exact s2
   · exact s3
 
+/-- An honest layer signature carries the raw authentication path away from `auth[l][0]`. -/
+theorem signHtLayerF_auth (h : Hash) (sk : Node) (pos : Nat) (l : Fin 4) (child : BitVec 256)
+    (ls : HtLayerSig l) (r : BitVec 256) (hs : signHtLayerF h sk pos l child = some (ls, r))
+    (k : Fin (htH l)) (hk : k.val ≠ 0) :
+    ls.auth k = xmssAuthF h sk l (htTreeAddr pos l) (htLeafIdx pos l) k := by
+  unfold signHtLayerF at hs
+  dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
+  split at hs
+  · cases hs
+  · simp only [Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨rfl, _⟩ := hs
+    simp [hk]
+
+/-- In an audited accepted signature the gate field is the true gate target of its position, and the
+transmitted top layer is the honest one with `auth[3][7]` gate-cleared. -/
+theorem gate_extract (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
+    (accept : verifyStructF h (keygenF h sk) msg s = true)
+    (audit : VerificationAudit h sk msg (spliceSig s (gateField h msg s))) :
+    gateField h msg s = gateTargetF h (skSeedOf sk) (decipher h msg s).pos.val ∧
+      s.ht ⟨3, by decide⟩ = gateClearLayer ((spliceSig s (gateField h msg s)).ht ⟨3, by decide⟩) := by
+  let d := decipher h msg s
+  let g := gateField h msg s
+  let ss := skSeedOf sk
+  obtain ⟨_, _, cleared, _⟩ := verification_path h sk msg s accept
+  obtain ⟨_, _, _, _, _, _, _, _, layers⟩ := accepted_fields h sk msg s accept audit
+  have l3 := layers 3
+  change signHtLayerF h ss d.pos.val 3 (htInput h ss d 3) =
+    some (gateSpliceLayer (s.ht ⟨3, by decide⟩) g, htRoot h ss d 3) at l3
+  -- the honest layer signature has `auth[3][7]` = the raw top-tree node
+  have auth7 := signHtLayerF_auth h ss d.pos.val ⟨3, by decide⟩ _ _ _ l3 authGate (by decide)
+  have splice7 : (gateSpliceLayer (s.ht ⟨3, by decide⟩) g).auth authGate =
+      gateSplice ((s.ht ⟨3, by decide⟩).auth authGate) g := by
+    simp [gateSpliceLayer, gateSpliceAuth, authGate]
+  have target : g % 2 ^ 16 = gateTargetF h ss d.pos.val := by
+    have t1 := gateTargetOf_gateSplice cleared g
+    rw [← splice7, auth7] at t1
+    rw [← t1]
+    rfl
+  have glt : g < 2 ^ 16 := gateField_lt h msg s
+  refine ⟨by rw [← target, Nat.mod_eq_of_lt glt], ?_⟩
+  -- clearing the spliced layer gives back the transmitted layer
+  have back : gateClearLayer (gateSpliceLayer (s.ht ⟨3, by decide⟩) g) = s.ht ⟨3, by decide⟩ := by
+    have c7 : gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) = 0 := cleared
+    cases hs : s.ht ⟨3, by decide⟩ with
+    | mk wots auth ctr =>
+      rw [hs] at c7
+      simp only [gateClearLayer, gateSpliceLayer, gateSpliceAuth, HtLayerSig.mk.injEq, true_and, and_true]
+      funext k
+      by_cases k7 : k.val = 7
+      · have kk : k = authGate := Fin.ext k7
+        subst kk
+        simp only [authGate, ↓reduceIte]
+        exact gateClear_gateSplice c7 g
+      · simp only [k7, ↓reduceIte]
+  exact back.symm.trans (congrArg gateClearLayer (spliceSig_ht3 s g).symm)
+
+/-- In an audited accepted signature, the `H_MSG` answer passes the signer's gate test at its target. -/
+theorem forged_gate_accept (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
+    (accept : verifyStructF h (keygenF h sk) msg s = true)
+    (audit : VerificationAudit h sk msg (spliceSig s (gateField h msg s))) :
+    hmsgAcceptX (gateTargetF h (skSeedOf sk) (decipher h msg s).pos.val)
+      (h (reqHMsgFolded s.salt msg)) = true := by
+  obtain ⟨_, weak, _, _⟩ := verification_path h sk msg s accept
+  obtain ⟨field, _⟩ := gate_extract h sk msg s accept audit
+  refine (hmsgAcceptX_iff _ _).mpr ⟨weak, ?_⟩
+  have lt : gateTargetF h (skSeedOf sk) (decipher h msg s).pos.val < 2 ^ 16 := gateTargetOf_lt _
+  rw [Nat.mod_eq_of_lt lt]
+  exact field
+
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s)
+    (audit : VerificationAudit h sk msg (spliceSig s (gateField h msg s)))
     (walkIdx : Nat)
     (saltEq : s.salt = foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) walkIdx)
-    (counter : findFtsCtrF h (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx) :
+    (counter : findFtsCtrF h (skSeedOf sk) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx) :
     signStructF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
+  let g := gateField h msg s
+  let s' := spliceSig s g
   let root := htRoot h ss d
   let input := htInput h ss d
   obtain ⟨hvt, u0, u, r0, rHi, r5, rLo, rL, layers⟩ := accepted_fields h sk msg s accept audit
+  obtain ⟨_, top⟩ := gate_extract h sk msg s accept audit
   unfold signStructF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
   rw [counter]
@@ -1738,7 +1848,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   change signHtLayerF h ss d.pos.val 0 (input 0) = some (s.ht 0, root 0) at l0
   change signHtLayerF h ss d.pos.val 1 (root 0) = some (s.ht 1, root 1) at l1
   change signHtLayerF h ss d.pos.val 2 (root 1) = some (s.ht 2, root 2) at l2
-  change signHtLayerF h ss d.pos.val 3 (root 2) = some (s.ht 3, root 3) at l3
+  change signHtLayerF h ss d.pos.val 3 (root 2) = some (s'.ht 3, root 3) at l3
   change ((signHtLayerF h ss d.pos.val 0 (input 0)).bind fun p0 =>
     (signHtLayerF h ss d.pos.val 1 p0.2).bind fun p1 =>
       (signHtLayerF h ss d.pos.val 2 p1.2).bind fun p2 =>
@@ -1756,7 +1866,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
               | ⟨0, _⟩ => p0.1
               | ⟨1, _⟩ => p1.1
               | ⟨2, _⟩ => p2.1
-              | ⟨3, _⟩ => p3.1
+              | ⟨3, _⟩ => gateClearLayer p3.1
             validTail := true } : Sig)) = some s
   rw [l0]; simp only [Option.bind]
   rw [l1]; simp only [Option.bind]
@@ -1766,8 +1876,12 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
     | ⟨0, _⟩ => s.ht 0
     | ⟨1, _⟩ => s.ht 1
     | ⟨2, _⟩ => s.ht 2
-    | ⟨3, _⟩ => s.ht 3) = s.ht := by
-    funext l; fin_cases l <;> rfl
+    | ⟨3, _⟩ => gateClearLayer (s'.ht ⟨3, by decide⟩)) = s.ht := by
+    funext l; fin_cases l
+    · rfl
+    · rfl
+    · rfl
+    · exact top.symm
   cases s
   simp only [Sig.mk.injEq, Option.some.injEq] at hvt u0 u r0 rHi r5 rLo rL htEq ⊢
   exact ⟨trivial, u0.symm, u.symm, r0.symm, rHi.symm, r5.symm, rLo.symm, rL.symm, htEq, hvt.symm⟩

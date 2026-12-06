@@ -111,7 +111,7 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
       (SecTransfer.extend E ∅ digest)
     let x := saltOf (h (reqPrfMsg (skPrfOf sk) m))
     signCallsF h sk m =
-      receiptCost (findFtsCtrF h x m) (labels (lowHalf seeds) rows)
+      receiptCost (findFtsCtrF h (skSeedOf sk) x m) (labels (lowHalf seeds) rows)
         (SecTransfer.extend E ∅ ordinary) (fun c => decodeHMsg (h (reqHMsgFolded (foldSalt x c) m))) := by
   intro h x
   let g := labels (lowHalf seeds) rows
@@ -154,14 +154,14 @@ theorem mixed_sign_cost (E : Finset Query) (all : structuredQueries ⊆ E)
     change findCtrAux (fun c => wotsAcceptAns l (h (wotsWire g field l c))
       (htTargetF h (skSeedOf sk) field.pos.val l)) (htGm l + 1) 0 = _
     rw [test]; rfl
-  have fts : findCtrSteps (fun c => hmsgAccept (h (reqHMsgFolded (foldSalt x c) m)))
-      (FTS_MAX_CTR + 1) 0 = grindCalls (FTS_MAX_CTR + 1) (findFtsCtrF h x m) :=
+  have fts : findCtrSteps (ftsAcceptG h (skSeedOf sk) x m)
+      (FTS_MAX_CTR + 1) 0 = grindCalls (FTS_MAX_CTR + 1) (findFtsCtrF h (skSeedOf sk) x m) :=
     findCtrSteps_zero _ _
   unfold signCallsF receiptCost
   dsimp only
   rw [← show x = saltOf (h (reqPrfMsg (skPrfOf sk) m)) from rfl]
   rw [fts]
-  cases found : findFtsCtrF h x m with
+  cases found : findFtsCtrF h (skSeedOf sk) x m with
   | none => rfl
   | some c =>
     dsimp only
@@ -247,10 +247,10 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
   have compare : h = signedHash base sk state := agrees.signedHash _ E words
   have prf : h (reqPrfMsg (skPrfOf sk) m) = row.1 := by
     rw [compare, signedHash_prf base sk state m row entry]
-  have stop : findFtsCtrF h (saltOf row.1) m = SecAdvance.stop row := by
+  have stop : findFtsCtrF h (skSeedOf sk) (saltOf row.1) m = SecAdvance.stop row := by
     rw [compare, signedHash_stop base sk state coherent m row entry]
   have answer (c : Nat) (found : SecAdvance.stop row = some c) :
-      h (reqHMsgFolded (foldSalt (saltOf row.1) c) m) = row.2 (Fin.ofNat _ c) := by
+      decodeHMsg (h (reqHMsgFolded (foldSalt (saltOf row.1) c) m)) = decodeHMsg (row.2 (Fin.ofNat _ c)) := by
     have bound := (findCtrAux_some _ _ _ _ found).2.1
     have small : c < 2 ^ 25 := bound
     let ctr : SecAdvance.Counter := ⟨c, small⟩
@@ -260,15 +260,17 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
       have same := Option.some.inj (found.symm.trans hk)
       simpa only [← same, ctr] using Nat.le_refl c
     rw [compare, eq]
-    exact signedHash_row base sk state coherent m row entry ctr active
+    change decodeHMsg (signedHash base sk state (SecAdvance.digestQuery m row ctr)) = _
+    rw [signedHash_row base sk state coherent m row entry ctr active, SecGate.decode_relabel]
   have signed :
       signStructF h sk m = (SecAdvance.stop row).bind (fun c =>
         signatureReceipt g r (decodeHMsg (row.2 (Fin.ofNat _ c))) (foldSalt (saltOf row.1) c)) := by
-    have law := signature_at E all sk seeds rows (mixTables sk E ordinary digest) m
+    let τ := baseTarget (seededReference E all sk seeds rows ordinary) sk
+    have law := signature_at E all sk seeds rows (mixTables sk E ordinary (relabelWords τ E digest)) m
     rw [seededReference_mix, filled] at law
-    let r' := SecTransfer.extend E ∅ (mixTables sk E ordinary digest)
+    let r' := SecTransfer.extend E ∅ (mixTables sk E ordinary (relabelWords τ E digest))
     let rand := saltOf (h (reqPrfMsg (skPrfOf sk) m))
-    change signStructF h sk m = (findFtsCtrF h rand m).bind (fun c =>
+    change signStructF h sk m = (findFtsCtrF h (skSeedOf sk) rand m).bind (fun c =>
       signatureReceipt g r' (decodeHMsg (h (reqHMsgFolded (foldSalt rand c) m))) (foldSalt rand c)) at law
     dsimp only [rand] at law
     rw [prf, stop] at law
@@ -280,7 +282,7 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
       dsimp only [r']
       unfold signatureReceipt
       have residual (l : Fin 4) (j : Nat) (d : HMsgDecoded) :
-          SecTransfer.extend E ∅ (mixTables sk E ordinary digest) (wotsWire g d l j) =
+          SecTransfer.extend E ∅ (mixTables sk E ordinary (relabelWords τ E digest)) (wotsWire g d l j) =
             r (wotsWire g d l j) := by
         have tag : tagOf (wotsWire g d l j) = 0 := tagOf_reqWotsDigest ..
         have outside := outsideDigest_of_tag sk _ (by rw [tag]; decide) (by rw [tag]; decide)
@@ -289,11 +291,11 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
             mixTables, if_neg outside]
         · simp only [r, SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_neg mem]
       have layer (d : HMsgDecoded) (l : Fin 4) :
-          signLayerReceipt g (SecTransfer.extend E ∅ (mixTables sk E ordinary digest)) d l =
+          signLayerReceipt g (SecTransfer.extend E ∅ (mixTables sk E ordinary (relabelWords τ E digest))) d l =
             signLayerReceipt g r d l := by
         unfold signLayerReceipt findWotsCtrF
         change (findCtrAux (fun j => wotsAcceptAns l
-          (SecTransfer.extend E ∅ (mixTables sk E ordinary digest) (wotsWire g d l j))
+          (SecTransfer.extend E ∅ (mixTables sk E ordinary (relabelWords τ E digest)) (wotsWire g d l j))
           (tableCarryTarget g d l)) (htGm l + 1) 0).bind _ = _
         simp only [residual]
         rfl
@@ -303,7 +305,7 @@ theorem mixed_openSign (E : Finset Query) (all : structuredQueries ⊆ E)
     have law := mixed_sign_cost E all sk seeds rows ordinary digest m
     rw [filled] at law
     let rand := saltOf (h (reqPrfMsg (skPrfOf sk) m))
-    change signCallsF h sk m = receiptCost (findFtsCtrF h rand m) g r
+    change signCallsF h sk m = receiptCost (findFtsCtrF h (skSeedOf sk) rand m) g r
       (fun c => decodeHMsg (h (reqHMsgFolded (foldSalt rand c) m))) at law
     dsimp only [rand] at law
     rw [prf, stop] at law
@@ -956,12 +958,14 @@ theorem openDigestMemo {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finse
     𝒮[(do
       let out ← SecAdvance.raw q state
       let words ← $ᵗ Words E
-      run out.1 (digestHash sk ordinary (SecTransfer.extend E (memo.cacheQuery q out.1) words)))] := by
+      run (gateAnswer (baseTarget ordinary sk) q out.1)
+        (digestHash sk ordinary (SecTransfer.extend E (memo.cacheQuery q out.1) words)))] := by
   have hit : DigestRegion sk q := Or.inl tag
-  have reply (h : Hash) : digestHash sk ordinary h q = h q := if_pos hit
+  have reply (h : Hash) : digestHash sk ordinary h q = gateAnswer (baseTarget ordinary sk) q (h q) :=
+    digestHash_region sk ordinary h hit
   simp only [reply]
   refine (SecTransfer.extend_sample_query E memo q inside
-    (fun x h => run x (digestHash sk ordinary h))).trans ?_
+    (fun x h => run (gateAnswer (baseTarget ordinary sk) q x) (digestHash sk ordinary h))).trans ?_
   simp only [SecAdvance.raw, bind_map_left, randomOracle.run_eq, agrees.digest q tag]
   cases cached : state.cache q with
   | none => simp only [bind_assoc, pure_bind]
@@ -1005,21 +1009,21 @@ theorem compare_fresh_sign {α β : Type} (sk : SecretKey) (ordinary : Hash) (E 
     Pr[win | ($ᵗ Words E) >>= fun words =>
       let h := digestHash sk ordinary (SecTransfer.extend E memo words)
       let x := h (reqPrfMsg (skPrfOf sk) m)
-      ideal x (findFtsCtrF h (saltOf x) m) h] ≤
+      ideal x (findFtsCtrF h (skSeedOf sk) (saltOf x) m) h] ≤
     Pr[bad | SecAdvance.draw >>= fun r => blind (SecAdvance.effective state m r)] := by
   have inside : reqPrfMsg (skPrfOf sk) m ∈ E :=
     all ((SecPlanting.mem_structuredQueries _).mpr (by change 0 < 7; decide))
   have fresh : memo (reqPrfMsg (skPrfOf sk) m) = none := by
     rw [agrees.prf m, unsigned, Option.map_none]
   rw [← probEvent_evalSPMF, open_fresh_prf sk ordinary E memo m inside fresh
-    (fun x h => ideal x (findFtsCtrF h (saltOf x) m) h), probEvent_evalSPMF]
+    (fun x h => ideal x (findFtsCtrF h (skSeedOf sk) (saltOf x) m) h), probEvent_evalSPMF]
   simp only [SecAdvance.draw, bind_assoc, pure_bind, probEvent_bind_eq_expectedValue]
   apply expectedValue_mono
   intro x
   rw [← probEvent_bind_eq_expectedValue, ← probEvent_evalSPMF]
   change Pr[win | 𝒮[($ᵗ Words E) >>= fun words =>
     let h := digestHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
-    ideal x (findFtsCtrF h (saltOf x) m) h]] ≤ _
+    ideal x (findFtsCtrF h (skSeedOf sk) (saltOf x) m) h]] ≤ _
   rw [open_fresh_prefix sk ordinary E all memo state agrees m x (ideal x), probEvent_evalSPMF,
     probEvent_bind_eq_expectedValue]
   apply expectedValue_mono
@@ -1378,7 +1382,7 @@ theorem observe_blindStep_trace (g : BlindCore.Table Address)
     · simp only [blindStep, room, if_true, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at run
       subst out; rfl
     let next : BlindGameState := {s with remaining := s.remaining - 1, trace := q :: s.trace}
-    let f := fun x : BitVec 256 => (some x, next)
+    let f := fun x : BitVec 256 => (some (gateAnswer s.gate q x), next)
     by_cases tag : tagOf q = 3
     · obtain ⟨x, fees, value⟩ := observeLeft (.inl (.inr q)) f out
         (by rw [map_eq_pure_bind]; simp only [blindStep, room, if_false, tag, if_true] at run; exact run)
@@ -1465,11 +1469,10 @@ theorem observe_blindGame_trace (g : BlindCore.Table Address)
   obtain ⟨v, _, rfl⟩ := headRan
   rw [support_map] at tailRan
   obtain ⟨tail, ran, rfl⟩ := tailRan
-  let start : BlindGameState :=
-    ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  have trace := observe_blindRun_trace g hi history (queryGame a (packNode16 (merkleWords v.1)))
+  let start : BlindGameState := openingState v.1 Q
+  have trace := observe_blindRun_trace g hi history (queryGame a (packNode16 (merkleWords v.1.1)))
     start v.2 ts tail ran
-  simpa only [mergeTapeObservation, List.nil_append, start, digestTrace, List.filter_nil,
+  simpa only [mergeTapeObservation, List.nil_append, start, openingState, digestTrace, List.filter_nil,
     List.append_nil] using trace
 
 theorem tapeObserve_support_value {α : Type} (history : List HMsgDecoded)
@@ -1573,7 +1576,7 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
     (checks : let h := signedHash base sk out.coverage.state.1
       verifyStructF h (keygenF h sk) msg s = true ∧
-        Extraction.VerificationAudit h sk msg s ∧
+        Extraction.VerificationAudit h sk msg (Extraction.spliceSig s (Extraction.gateField h msg s)) ∧
         Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s) s ∧
         ∀ e ∈ log, e.2 = (signStructF h sk e.1).map WireCodec.encodeSig) : False := by
   obtain ⟨coherent, certified⟩ := tapeObserve_clear_cache history p digest (SecAdvance.initial, tape)
@@ -1584,8 +1587,10 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   apply terminal_clear base sk msg wire s rep log out.coverage.state.1 history coherent certified
     accepted audit exposure fresh logged attempt
   let q := reqHMsgFolded s.salt msg
-  change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
-  rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsgFolded ..) value readback]
+  change out.coverage.state.1.cache q =
+    some (SecGate.relabel (baseTarget base sk) ((signedHash base sk out.coverage.state.1) q))
+  rw [signedHash_digest base sk out.coverage.state.1 q (gateSite_hmsg _ _) value readback,
+    SecGate.relabel_relabel]
   exact readback
 
 abbrev ObservedGame :=

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.F5_2871.SecFinalTransfer
 import ShrincsGolfCandidate.F5_2871.Extraction
 import ShrincsGolfCandidate.F5_2871.SecAdvance
 import ShrincsGolfCandidate.F5_2871.Wire
+import ShrincsGolfCandidate.F5_2871.SecGate
 
 /-!
 # F5_2871 Planted-Table / Digest-Region Separation and Folded Salt-Walk Prefix Replay
@@ -12,7 +13,7 @@ no transmitted FTS counter), parameterized over `Sizes := { signature := SIG_BYT
 
 namespace ShrincsGolfCandidate.F5_2871.SecPlantedTransfer
 
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Requests Spec Extraction SecCodec BgsCode Digits
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Requests Spec Extraction SecCodec BgsCode Digits GateCarry
 open SecFinalTransfer (ResidualCache)
 open SecAdvance (Row)
 open SecPlanting (Words)
@@ -65,9 +66,142 @@ noncomputable def mixTables (sk : SecretKey) (E : Finset Query)
   classical
   exact fun q => if DigestRegion sk q then digest q else ordinary q
 
-noncomputable def digestHash (sk : SecretKey) (ordinary digest : Hash) : Hash := by
+/-! ### Gate relabelling of the digest region
+
+The salt walk and the digest machinery (`SecAdvance`) work on relabelled ("virtual") `H_MSG` answers:
+the hash value of a gate site `q` is `relabel τ v` for the virtual value `v`, where `τ` is the honest gate
+target (it reads only top-tree queries, outside the digest region). Under this convention the signer's
+gate-aware walk is the old walk on virtual values. -/
+
+/-- The honest gate target under `base` (it reads only top-tree queries). -/
+noncomputable def baseTarget (base : Hash) (sk : SecretKey) : Nat → Nat := gateTargetF base (skSeedOf sk)
+
+/-- The queries the gate relabelling acts on: structured (at most 7-block) tag-3 queries. -/
+def GateSite (q : Query) : Prop := tagOf q = 3 ∧ q.1 < 7
+
+instance (q : Query) : Decidable (GateSite q) := by unfold GateSite; infer_instance
+
+theorem gateSite_hmsg (s : Salt) (m : Message) : GateSite (reqHMsgFolded s m) :=
+  ⟨tagOf_reqHMsgFolded .., by change 0 < 7; decide⟩
+
+theorem GateSite.mem {q : Query} (site : GateSite q) {E : Finset Query}
+    (all : SecPlanting.structuredQueries ⊆ E) : q ∈ E :=
+  all ((SecPlanting.mem_structuredQueries q).mpr site.2)
+
+/-- Relabel the gate sites of a hash. -/
+def relabelHash (τ : Nat → Nat) (H : Hash) : Hash :=
+  fun q => if GateSite q then SecGate.relabel τ (H q) else H q
+
+@[simp] theorem relabelHash_relabelHash (τ : Nat → Nat) (H : Hash) :
+    relabelHash τ (relabelHash τ H) = H := by
+  funext q
+  by_cases site : GateSite q <;> simp [relabelHash, site]
+
+/-- Relabel the gate sites of a word table. -/
+def relabelWords (τ : Nat → Nat) (E : Finset Query) (w : Words E) : Words E :=
+  fun q => if GateSite q.val then SecGate.relabel τ (w q) else w q
+
+@[simp] theorem relabelWords_relabelWords (τ : Nat → Nat) (E : Finset Query) (w : Words E) :
+    relabelWords τ E (relabelWords τ E w) = w := by
+  funext q
+  by_cases site : GateSite q.val <;> simp [relabelWords, site]
+
+theorem relabelWords_bijective (τ : Nat → Nat) (E : Finset Query) :
+    Function.Bijective (relabelWords τ E) :=
+  ⟨fun a b eq => by simpa using congrArg (relabelWords τ E) eq,
+   fun w => ⟨relabelWords τ E w, relabelWords_relabelWords τ E w⟩⟩
+
+/-- Relabelling a uniform word table leaves it uniform. -/
+theorem relabelWords_uniform (τ : Nat → Nat) (E : Finset Query) {α : Type}
+    (run : Words E → ProbComp α) :
+    𝒮[($ᵗ Words E) >>= fun w => run (relabelWords τ E w)] = 𝒮[($ᵗ Words E) >>= run] := by
+  have law : 𝒮[relabelWords τ E <$> ($ᵗ Words E)] = 𝒮[$ᵗ Words E] :=
+    evalSPMF_map_bijective_uniform_cross _ (relabelWords τ E) (relabelWords_bijective τ E)
+  have := congrArg (fun m => m >>= fun w => 𝒮[run w]) law
+  simpa only [← evalSPMF_bind, bind_map_left] using this
+
+/-- An empty-cache extension commutes with relabelling when the gate sites lie in the footprint. -/
+theorem extend_relabelWords (τ : Nat → Nat) (E : Finset Query)
+    (inside : ∀ q, GateSite q → q ∈ E) (w : Words E) :
+    SecTransfer.extend E ∅ (relabelWords τ E w) = relabelHash τ (SecTransfer.extend E ∅ w) := by
+  funext q
+  by_cases site : GateSite q
+  · have mem := inside q site
+    simp [SecTransfer.extend, relabelHash, relabelWords, site, mem]
+  · by_cases mem : q ∈ E
+    · simp [SecTransfer.extend, relabelHash, relabelWords, site, mem]
+    · simp [SecTransfer.extend, relabelHash, site, mem]
+
+/-- The old (unrelabelled) digest hash. -/
+noncomputable def rawDigestHash (sk : SecretKey) (ordinary digest : Hash) : Hash := by
   classical
   exact fun q => if DigestRegion sk q then digest q else ordinary q
+
+/-- The hash with digest values from `digest` (virtual on gate sites) and everything else from `ordinary`. -/
+noncomputable def digestHash (sk : SecretKey) (ordinary digest : Hash) : Hash := by
+  classical
+  exact fun q => if DigestRegion sk q then
+    (if GateSite q then SecGate.relabel (baseTarget ordinary sk) (digest q) else digest q) else ordinary q
+
+theorem digestHash_eq_raw (sk : SecretKey) (ordinary digest : Hash) :
+    digestHash sk ordinary digest = rawDigestHash sk ordinary (relabelHash (baseTarget ordinary sk) digest) := by
+  funext q
+  by_cases region : DigestRegion sk q <;> simp [digestHash, rawDigestHash, relabelHash, region]
+
+/-- The digest region never contains a top-tree query (tags `0`, `1`). -/
+theorem not_digestRegion_of_low {sk : SecretKey} {q : Query} (low : tagOf q ≤ 1) : ¬ DigestRegion sk q := by
+  rintro (tag | ⟨m, rfl⟩)
+  · omega
+  · rw [tagOf_reqPrfMsg] at low; omega
+
+/-- `digestHash` keeps the top tree of `ordinary`, hence its gate target. -/
+theorem gateTargetF_digestHash (sk : SecretKey) (ordinary digest : Hash) :
+    gateTargetF (digestHash sk ordinary digest) (skSeedOf sk) = baseTarget ordinary sk := by
+  refine SecGate.gateTargetF_congr ?_ (skSeedOf sk)
+  intro q low
+  simp only [digestHash, if_neg (not_digestRegion_of_low low)]
+
+/-- On a gate site, `digestHash` returns the relabelled digest value. -/
+theorem digestHash_site (sk : SecretKey) (ordinary digest : Hash) {q : Query} (site : GateSite q) :
+    digestHash sk ordinary digest q = SecGate.relabel (baseTarget ordinary sk) (digest q) := by
+  have region : DigestRegion sk q := Or.inl site.1
+  unfold digestHash
+  rw [if_pos region, if_pos site]
+
+/-- The hash value of a digest-region query with virtual value `x`. -/
+def gateAnswer (τ : Nat → Nat) (q : Query) (x : BitVec 256) : BitVec 256 :=
+  if GateSite q then SecGate.relabel τ x else x
+
+theorem digestHash_region (sk : SecretKey) (ordinary digest : Hash) {q : Query}
+    (region : DigestRegion sk q) :
+    digestHash sk ordinary digest q = gateAnswer (baseTarget ordinary sk) q (digest q) := by
+  unfold digestHash gateAnswer
+  rw [if_pos region]
+
+@[simp] theorem gateAnswer_gateAnswer (τ : Nat → Nat) (q : Query) (x : BitVec 256) :
+    gateAnswer τ q (gateAnswer τ q x) = x := by
+  unfold gateAnswer
+  by_cases site : GateSite q <;> simp [site]
+
+theorem gateAnswer_uniform (τ : Nat → Nat) (q : Query) {α : Type} (run : BitVec 256 → ProbComp α) :
+    𝒮[($ᵗ BitVec 256) >>= fun x => run (gateAnswer τ q x)] = 𝒮[($ᵗ BitVec 256) >>= run] := by
+  by_cases site : GateSite q
+  · have law := SecGate.relabel_uniform τ
+    have := congrArg (fun m => m >>= fun x => 𝒮[run x]) law
+    simpa only [← evalSPMF_bind, bind_map_left, gateAnswer, site, if_true] using this
+  · simp only [gateAnswer, site, if_false]
+
+/-- The salt walk on virtual answers: the old `hmsgAccept` walk. -/
+def vWalk (h : Hash) (baseSalt : Salt) (m : Message) : Option Nat :=
+  findCtrAux (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) m))) (FTS_MAX_CTR + 1) 0
+
+/-- The signer's walk under `digestHash` is the old walk on the virtual digest values. -/
+theorem findFtsCtrF_digestHash (sk : SecretKey) (ordinary digest : Hash) (baseSalt : Salt) (m : Message) :
+    findFtsCtrF (digestHash sk ordinary digest) (skSeedOf sk) baseSalt m = vWalk digest baseSalt m := by
+  rw [SecGate.findFtsCtrF_eq, gateTargetF_digestHash]
+  congr 1
+  funext i
+  rw [digestHash_site sk ordinary digest (gateSite_hmsg _ _), SecGate.relabel_relabel]
 
 theorem mixTables_uniform (sk : SecretKey) (E : Finset Query) {α : Type}
     (run : SecPlanting.Words E → ProbComp α) :
@@ -91,7 +225,7 @@ theorem reference_mix (sk : SecretKey) (E : Finset Query)
     (ordinary digest : SecPlanting.Words E) :
     SecBlindGame.reference SecBlindGame.decodeFrame low high
       (SecTransfer.extend E ∅ (mixTables sk E ordinary digest)) =
-    digestHash sk (SecBlindGame.reference SecBlindGame.decodeFrame low high
+    rawDigestHash sk (SecBlindGame.reference SecBlindGame.decodeFrame low high
       (SecTransfer.extend E ∅ ordinary)) (SecTransfer.extend E ∅ digest) := by
   classical
   funext q
@@ -100,7 +234,7 @@ theorem reference_mix (sk : SecretKey) (E : Finset Query)
       rcases region with h | ⟨msg, rfl⟩
       · rw [h]; decide
       · rw [tagOf_reqPrfMsg]; decide
-    rw [digestHash, if_pos region, SecBlindGame.reference, SecBlindGame.decodeFrame_nonpublic tag]
+    rw [rawDigestHash, if_pos region, SecBlindGame.reference, SecBlindGame.decodeFrame_nonpublic tag]
     by_cases mem : q ∈ E
     · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
         mixTables, if_pos region]
@@ -111,7 +245,7 @@ theorem reference_mix (sk : SecretKey) (E : Finset Query)
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
           mixTables, if_neg region]
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_neg mem]
-    simp only [digestHash, if_neg region, SecBlindGame.reference, answer]
+    simp only [rawDigestHash, if_neg region, SecBlindGame.reference, answer]
 
 theorem prfMsg_injective (key : Node) : Function.Injective (reqPrfMsg key) := by
   intro m n eq
@@ -135,11 +269,15 @@ theorem hmsgWire_ne (m : Message) (x : BitVec 256) {i j : Nat} (hi : i < 2 ^ 25)
 theorem tagOf_hmsgWire (m : Message) (x : BitVec 256) (i : Nat) : tagOf (hmsgWire m x i) = 3 :=
   tagOf_reqHMsgFolded ..
 
-theorem findFtsCtrF_wire (h : Hash) (x : BitVec 256) (m : Message) :
-    findFtsCtrF h (saltOf x) m =
-      findCtrAux (fun i => hmsgAccept (h (hmsgWire m x i))) (2 ^ 25) 0 := rfl
+theorem findFtsCtrF_wire (h : Hash) (skSeed : Node) (x : BitVec 256) (m : Message) :
+    findFtsCtrF h skSeed (saltOf x) m =
+      findCtrAux (fun i => ftsAcceptG h skSeed (saltOf x) m i) (2 ^ 25) 0 := rfl
 
-noncomputable def signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) : Hash := by
+theorem vWalk_wire (h : Hash) (x : BitVec 256) (m : Message) :
+    vWalk h (saltOf x) m = findCtrAux (fun i => hmsgAccept (h (hmsgWire m x i))) (2 ^ 25) 0 := rfl
+
+/-- The old signer hash: cached digest values, PRF replies from signed rows, `base` elsewhere. -/
+noncomputable def rawSignedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) : Hash := by
   classical
   exact fun q =>
     if tagOf q = 3 then (s.cache q).getD (base q)
@@ -147,43 +285,67 @@ noncomputable def signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.Stat
       ((s.signed (Classical.choose address)).map Prod.fst).getD (base q)
     else base q
 
+/-- The hash seen by the signer: cached `H_MSG` values of the digest state are virtual, so a cached gate
+site is returned through `SecGate.relabel` at the honest target; an uncached query falls back to the
+(actual) `base`; PRF replies come from the signed rows. -/
+noncomputable def signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) : Hash := by
+  classical
+  exact fun q =>
+    if GateSite q then ((s.cache q).map (SecGate.relabel (baseTarget base sk))).getD (base q)
+    else rawSignedHash base sk s q
+
 theorem signedHash_outside (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (q : Query) (outside : ¬ DigestRegion sk q) : signedHash base sk s q = base q := by
-  rw [signedHash, if_neg (fun tag => outside (Or.inl tag)),
+  have site : ¬ GateSite q := fun site => outside (Or.inl site.1)
+  rw [signedHash, if_neg site, rawSignedHash, if_neg (fun tag => outside (Or.inl tag)),
     dif_neg (fun prf => outside (Or.inr prf))]
 
 theorem signedHash_prf (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (m : Message) (r : SecAdvance.Row) (entry : s.signed m = some r) :
     signedHash base sk s (reqPrfMsg (skPrfOf sk) m) = r.1 := by
   have address : ∃ n, reqPrfMsg (skPrfOf sk) n = reqPrfMsg (skPrfOf sk) m := ⟨m, rfl⟩
-  rw [signedHash, tagOf_reqPrfMsg, if_neg (by decide : (2 : Nat) ≠ 3), dif_pos address,
-    prfMsg_injective _ (Classical.choose_spec address), entry]
+  have site : ¬ GateSite (reqPrfMsg (skPrfOf sk) m) := fun site => by
+    have := site.1; rw [tagOf_reqPrfMsg] at this; cases this
+  rw [signedHash, if_neg site, rawSignedHash, tagOf_reqPrfMsg, if_neg (by decide : (2 : Nat) ≠ 3),
+    dif_pos address, prfMsg_injective _ (Classical.choose_spec address), entry]
   rfl
 
 theorem signedHash_digest (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
-    (q : Query) (tag : tagOf q = 3) (x : BitVec 256) (cached : s.cache q = some x) :
-    signedHash base sk s q = x := by
-  rw [signedHash, if_pos tag, cached, Option.getD_some]
+    (q : Query) (site : GateSite q) (x : BitVec 256) (cached : s.cache q = some x) :
+    signedHash base sk s q = SecGate.relabel (baseTarget base sk) x := by
+  rw [signedHash, if_pos site, cached, Option.map_some, Option.getD_some]
 
 theorem signedHash_row (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) (c : SecAdvance.Counter) (active : SecAdvance.Active r c) :
-    signedHash base sk s (SecAdvance.digestQuery m r c) = r.2 c :=
-  signedHash_digest base sk s _ (SecAdvance.tagOf_cellQuery ..) _ (coherent m r entry c active)
+    signedHash base sk s (SecAdvance.digestQuery m r c) = SecGate.relabel (baseTarget base sk) (r.2 c) :=
+  signedHash_digest base sk s _ (gateSite_hmsg _ _) _ (coherent m r entry c active)
+
+/-- `signedHash` keeps the top tree of `base`, hence its gate target. -/
+theorem gateTargetF_signedHash (base : Hash) (sk : SecretKey) (s : SecAdvance.State) :
+    gateTargetF (signedHash base sk s) (skSeedOf sk) = baseTarget base sk := by
+  refine SecGate.gateTargetF_congr ?_ (skSeedOf sk)
+  intro q low
+  apply signedHash_outside
+  rintro (tag | ⟨m, rfl⟩)
+  · omega
+  · rw [tagOf_reqPrfMsg] at low; omega
 
 theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
     (coherent : SecAdvance.Coherent s) (m : Message) (r : SecAdvance.Row)
     (entry : s.signed m = some r) :
-    findFtsCtrF (signedHash base sk s) (saltOf r.1) m = SecAdvance.stop r := by
+    findFtsCtrF (signedHash base sk s) (skSeedOf sk) (saltOf r.1) m = SecAdvance.stop r := by
+  let τ := baseTarget base sk
   let recorded (j : Nat) := hmsgAccept (r.2 (Fin.ofNat _ j))
-  let replayed (j : Nat) := hmsgAccept (signedHash base sk s (hmsgWire m r.1 j))
+  let replayed (j : Nat) := hmsgAccept (SecGate.relabel τ (signedHash base sk s (hmsgWire m r.1 j)))
   have replay (j : Nat) (within : j < 2 ^ 25)
       (active : ∀ k, SecAdvance.stop r = some k → j ≤ k) : replayed j = recorded j := by
     let c : SecAdvance.Counter := ⟨j, within⟩
     have idx : Fin.ofNat (2 ^ 25) j = c := Fin.ext (Nat.mod_eq_of_lt within)
-    change hmsgAccept (signedHash base sk s (SecAdvance.digestQuery m r c)) =
+    change hmsgAccept (SecGate.relabel τ (signedHash base sk s (SecAdvance.digestQuery m r c))) =
       hmsgAccept (r.2 (Fin.ofNat _ j))
-    rw [signedHash_row base sk s coherent m r entry c active, idx]
+    rw [signedHash_row base sk s coherent m r entry c active, SecGate.relabel_relabel, idx]
+  rw [SecGate.findFtsCtrF_eq, gateTargetF_signedHash]
   change findCtrAux replayed (2 ^ 25) 0 = SecAdvance.stop r
   cases halt : SecAdvance.stop r with
   | none =>
@@ -206,14 +368,14 @@ theorem signedHash_stop (base : Hash) (sk : SecretKey) (s : SecAdvance.State)
       rw [replay k (by omega) (active k (Nat.le_of_lt high)), before k low high]
 
 /-- The signer installs every rejected walk step and at most one accepted walk step. -/
-def PrefixContains (h : Hash) (baseSalt : Salt) (m : Message) (ctr : Nat) : Prop :=
-  ctr < 2 ^ 25 ∧ ∀ c, findFtsCtrF h baseSalt m = some c → ctr ≤ c
+def PrefixContains (h : Hash) (skSeed : Node) (baseSalt : Salt) (m : Message) (ctr : Nat) : Prop :=
+  ctr < 2 ^ 25 ∧ ∀ c, findFtsCtrF h skSeed baseSalt m = some c → ctr ≤ c
 
-theorem accepted_prefix_counter (h : Hash) (baseSalt : Salt) (m : Message) (ctr : Nat)
-    (within : PrefixContains h baseSalt m ctr)
-    (accept : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt ctr) m)) = true) :
-    findFtsCtrF h baseSalt m = some ctr := by
-  cases hs : findFtsCtrF h baseSalt m with
+theorem accepted_prefix_counter (h : Hash) (skSeed : Node) (baseSalt : Salt) (m : Message) (ctr : Nat)
+    (within : PrefixContains h skSeed baseSalt m ctr)
+    (accept : ftsAcceptG h skSeed baseSalt m ctr = true) :
+    findFtsCtrF h skSeed baseSalt m = some ctr := by
+  cases hs : findFtsCtrF h skSeed baseSalt m with
   | none =>
     have hn := findCtrAux_none _ _ _ hs ctr (Nat.zero_le _) within.1
     rw [hn] at accept
@@ -235,22 +397,24 @@ theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : M
     (wire : Bytes SIG_BYTES) (s : Sig) (rep : WireCodec.encodeSig s = wire)
     (log : SigningLog { signature := SIG_BYTES })
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s)
+    (audit : VerificationAudit h sk msg (spliceSig s (gateField h msg s)))
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (signStructF h sk e.1).map WireCodec.encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
       let x := h (reqPrfMsg (skPrfOf sk) e.1)
-      PrefixContains h (saltOf x) e.1 ctr ∧
+      PrefixContains h (skSeedOf sk) (saltOf x) e.1 ctr ∧
         hmsgWire e.1 x ctr = reqHMsgFolded s.salt msg := by
   intro hit
   obtain ⟨e, he, ctr, within, hq⟩ := hit
   let x := h (reqPrfMsg (skPrfOf sk) e.1)
   obtain ⟨hsalt, hm⟩ := hMsg_input_injective hq
-  have acc : hmsgAccept (h (reqHMsgFolded (foldSalt (saltOf x) ctr) e.1)) = true := by
-    have path := (verification_path h sk msg s accept).2.1
-    rw [← hq] at path
-    exact path
-  have cr := accepted_prefix_counter h (saltOf x) e.1 ctr within acc
+  have acc : ftsAcceptG h (skSeedOf sk) (saltOf x) e.1 ctr = true := by
+    have strict := forged_gate_accept h sk msg s accept audit
+    show hmsgAcceptX (gateTargetF h (skSeedOf sk) (decodeHMsg (h (hmsgWire e.1 x ctr))).pos.val)
+      (h (hmsgWire e.1 x ctr)) = true
+    rw [hq]
+    exact strict
+  have cr := accepted_prefix_counter h (skSeedOf sk) (saltOf x) e.1 ctr within acc
   have hs := signing_of_extracted_fields h sk msg s accept audit ctr
     (by rw [← hm]; exact hsalt.symm) (by rw [← hm]; exact cr)
   have entry := logged e he
@@ -414,13 +578,14 @@ theorem openDigestQuery {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Fins
       𝒮[(do
         let (x, next) ← SecAdvance.raw q s
         let draws ← $ᵗ Words E
-        run x (digestHash sk ordinary (SecTransfer.extend E next.cache draws)))] := by
+        run (gateAnswer (baseTarget ordinary sk) q x)
+          (digestHash sk ordinary (SecTransfer.extend E next.cache draws)))] := by
   have hit : DigestRegion sk q := Or.inl tag
-  have reply (h : Hash) : digestHash sk ordinary h q = h q := by
-    rw [digestHash, if_pos hit]
+  have reply (h : Hash) : digestHash sk ordinary h q = gateAnswer (baseTarget ordinary sk) q (h q) :=
+    digestHash_region sk ordinary h hit
   simp only [reply, SecAdvance.raw, bind_map_left]
   exact SecTransfer.extend_sample_query E s.cache q inside
-    (fun x h => run x (digestHash sk ordinary h))
+    (fun x h => run (gateAnswer (baseTarget ordinary sk) q x) (digestHash sk ordinary h))
 
 theorem wots_digest_collision (h : Hash) (l : Fin 4) (lf : Nat)
     (tree : BitVec 64) (canonical : BitVec 256) (t : Nat) (q : Query) :

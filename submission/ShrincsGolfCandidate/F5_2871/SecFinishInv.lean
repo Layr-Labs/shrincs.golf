@@ -986,15 +986,197 @@ theorem blindRun_exposure {α : Type} (hi : SecBlindGame.HighTable Address)
     | none => simp only [mem_support_pure_iff] at rest; subst out; exact preserved
     | some x => exact ih x next preserved rest
 
+/-! ### Opening disclosures: the two level-7 top-tree nodes (gate carry) -/
+
+theorem headerField_low (w tree : BitVec 64) : headerField (address w tree) 0 8 = w.toNat % 256 := by
+  simp [field_at]
+
+theorem lowByte (n : Nat) : n % 2 ^ 64 % 256 = n % 256 :=
+  Nat.mod_mod_of_dvd _ (by norm_num)
+
+theorem low_w0PrfBgs (a b c : Nat) : (w0PrfBgs a b c).toNat % 256 = 1 := by
+  simp only [w0PrfBgs, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0BgsGuard (a b c d : Nat) : (w0BgsGuard a b c d).toNat % 256 = 4 := by
+  simp only [w0BgsGuard, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0BgsLeaf (a b c : Nat) : (w0BgsLeaf a b c).toNat % 256 = 8 := by
+  simp only [w0BgsLeaf, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0BgsEdge (a b c d e : Nat) : (w0BgsEdge a b c d e).toNat % 256 = 12 := by
+  simp only [w0BgsEdge, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0BgsMerge (a b c d : Nat) : (w0BgsMerge a b c d).toNat % 256 = 16 := by
+  simp only [w0BgsMerge, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0BgsTopMerge (a b : Nat) : (w0BgsTopMerge a b).toNat % 256 = 20 := by
+  simp only [w0BgsTopMerge, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0WotsStep (a b c d : Nat) : (w0WotsStep a b c d).toNat % 256 = 24 := by
+  simp only [w0WotsStep, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0PrfWots (a b c : Nat) : (w0PrfWots a b c).toNat % 256 = 5 := by
+  simp only [w0PrfWots, BitVec.toNat_ofNat, lowByte]; omega
+theorem low_w0WotsCompress (a b : Nat) (t : BitVec 64) : (w0WotsCompress a b t).toNat % 256 = 28 := by
+  simp only [w0WotsCompress, BitVec.toNat_ofNat, lowByte]; omega
+
+theorem low_guardAt (ri ow lf st : Nat) (tree : BitVec 64) : headerField (guardAt ri ow lf st tree) 0 8 ≠ 32 := by
+  unfold guardAt; split <;> simp [headerField_low, low_w0PrfBgs, low_w0BgsGuard]
+theorem low_ownerAt (ri ow d idx : Nat) (tree : BitVec 64) : headerField (ownerAt ri ow d idx tree) 0 8 ≠ 32 := by
+  unfold ownerAt; split <;> simp [headerField_low, low_w0BgsLeaf, low_w0BgsMerge]
+theorem low_edgeAt (ri ow d idx st : Nat) (tree : BitVec 64) : headerField (edgeAt ri ow d idx st tree) 0 8 ≠ 32 := by
+  unfold edgeAt; split
+  · exact low_ownerAt _ _ _ _ _
+  · simp [headerField_low, low_w0BgsEdge]
+theorem low_topAt (lvl idx : Nat) (tree : BitVec 64) : headerField (topAt lvl idx tree) 0 8 ≠ 32 := by
+  unfold topAt; split
+  · exact low_ownerAt _ _ _ _ _
+  · simp [headerField_low, low_w0BgsTopMerge]
+theorem low_chainAt (l lf c st : Nat) (tree : BitVec 64) : headerField (chainAt l lf c st tree) 0 8 ≠ 32 := by
+  unfold chainAt; split <;> simp [headerField_low, low_w0PrfWots, low_w0WotsStep]
+
+set_option linter.unusedSimpArgs false in
+open private decodeFrame_some publicLayout layoutAt Layout.frame Layout.parent slot
+  from ShrincsGolfCandidate.F5_2871.SecBlindGame in
+theorem gate_input_frame {q : Query} {f : Frame Address} (decoded : decode q = some f)
+    (p : Address × BlindCore.Label) (mem : p ∈ f.inputs) (gate : p.1 = gateSite 0 ∨ p.1 = gateSite 1) :
+    f.site = keygenRoot ∧ ∀ b ∈ f.inputs, b.1 = gateSite 0 ∨ b.1 = gateSite 1 := by
+  have decoded' := decoded
+  obtain ⟨lay, layout, ser, rfl⟩ := decodeFrame_some (decode_iff.mp decoded).1
+  obtain ⟨i, _, rfl⟩ := List.mem_map.mp mem
+  have gate' : Layout.parent lay i = gateSite 0 ∨ Layout.parent lay i = gateSite 1 := gate
+  have low : headerField (Layout.parent lay i) 0 8 = 32 := by
+    rcases gate' with g | g <;> rw [g] <;> decide
+  unfold publicLayout layoutAt at layout
+  split at layout
+  · cases layout
+  dsimp only at layout
+  split at layout
+  · cases layout; exact absurd low (low_guardAt _ _ _ _ _)
+  · split at layout
+    · cases layout
+      dsimp only at low
+      split at low
+      · exact absurd low (low_guardAt _ _ _ _ _)
+      · exact absurd low (low_ownerAt _ _ _ _ _)
+    · split at layout
+      · cases layout; exact absurd low (low_guardAt _ _ _ _ _)
+      · split at layout
+        · cases layout; exact absurd low (low_ownerAt _ _ _ _ _)
+        · cases layout
+  · cases layout; exact absurd low (low_edgeAt _ _ _ _ _ _)
+  · split at layout
+    · cases layout; exact absurd low (low_edgeAt _ _ _ _ _ _)
+    · cases layout
+  · split at layout
+    · cases layout; exact absurd low (low_topAt _ _ _)
+    · split at layout
+      · cases layout; exact absurd low (low_topAt _ _ _)
+      · cases layout
+  · cases layout; exact absurd low (low_chainAt _ _ _ _ _)
+  · split at layout
+    · cases layout; exact absurd low (low_chainAt _ _ _ _ _)
+    · cases layout
+  · split at layout
+    · rename_i valid
+      have bound : slot q 8 4 < 4 := by
+        unfold SecBlindGame.ValidXmssMerge at valid
+        split at valid <;> first | assumption | contradiction
+      cases layout
+      dsimp only at ser gate' ⊢
+      obtain ⟨j, hj⟩ : ∃ j : Fin 2, xmssAt (slot q 8 4) (slot q 12 4 - 1) (2 * slot q 16 12 + i.val) (queryTree q) =
+          xmssAt (3 : Fin 4).val 7 j.val 0#64 := by
+        rcases gate' with g | g
+        · exact ⟨0, g⟩
+        · exact ⟨1, g⟩
+      obtain ⟨hl, ht, hk, hp⟩ := xmssPair_position (l := ⟨slot q 8 4, bound⟩) (l' := 3) i valid
+        (by decide) (by have := j.isLt; change j.val < 2; omega) hj
+      have hl' : slot q 8 4 = 3 := congrArg Fin.val hl
+      have positive : 0 < slot q 12 4 := by
+        unfold SecBlindGame.ValidXmssMerge at valid
+        rw [dif_pos bound] at valid
+        exact valid.1
+      have hk' : slot q 12 4 = 8 := by omega
+      have hp' : slot q 16 12 = 0 := by have := j.isLt; omega
+      rw [hl', hk', hp', ht] at ser
+      obtain ⟨x, y, hq⟩ : ∃ x y, q = reqXmssNode 3 8 0 0#64 x y := ⟨_, _, ser⟩
+      have dq := decodeXmss 3 8 0 (by decide) (by decide) (by decide) (by decide) 0#64 x y
+      rw [← hq] at dq
+      have frameEq := Option.some.inj (decoded.symm.trans dq)
+      rw [frameEq]
+      refine ⟨by unfold keygenRoot xmssAt; rw [if_neg (by decide)]; rfl, ?_⟩
+      intro b hb
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hb
+      rcases hb with rfl | rfl
+      · left; rfl
+      · right; rfl
+    · cases layout
+  · cases layout
+
+theorem openingSeen_none (g v0 v1 : BitVec 256) (a : Address) :
+    openingSeen g v0 v1 a = none ↔ a ∉ [keygenRoot, gateSite 0, gateSite 1] := by
+  have r0 : keygenRoot ≠ gateSite 0 := by decide
+  have r1 : keygenRoot ≠ gateSite 1 := by decide
+  have g01 : gateSite 0 ≠ gateSite 1 := by decide
+  unfold openingSeen
+  by_cases h1 : a = gateSite 1
+  · subst h1; simp
+  · rw [Function.update_of_ne h1]
+    by_cases h0 : a = gateSite 0
+    · subst h0; simp
+    · rw [Function.update_of_ne h0]
+      by_cases hr : a = keygenRoot
+      · subst hr; simp
+      · rw [Function.update_of_ne hr]; simp [hr, h0, h1]
+
+theorem opening_exposure (g v0 v1 : BitVec 256) : ExposureInvariant (openingSeen g v0 v1) := by
+  let S : List Address := [keygenRoot, gateSite 0, gateSite 1]
+  let tbl : BlindCore.Table Address := fun _ => 0
+  have base : ExposureInvariant (fun _ => none) :=
+    ⟨pairedExposed_empty, fun _ _ ha => (ha rfl).elim, fun _ _ _ _ _ _ seen => (seen rfl).elim⟩
+  have together : ∀ q f, decode q = some f → wideOutput q = false →
+      ∀ a ∈ f.inputs, ∀ b ∈ f.inputs, a.1 ∈ S ↔ b.1 ∈ S := by
+    intro q f decoded _ a ha b hb
+    have gateIff (c : Address × BlindCore.Label) (hc : c ∈ f.inputs) :
+        c.1 ∈ S ↔ (c.1 = gateSite 0 ∨ c.1 = gateSite 1) := by
+      simp only [S, List.mem_cons, List.mem_nil_iff, or_false]
+      constructor
+      · rintro (h | h | h)
+        · exact absurd h (keygen_not_input decoded c hc)
+        · exact Or.inl h
+        · exact Or.inr h
+      · rintro (h | h)
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr h)
+    rw [gateIff a ha, gateIff b hb]
+    constructor
+    · intro ga; exact (gate_input_frame decoded a ha ga).2 b hb
+    · intro gb; exact (gate_input_frame decoded b hb gb).2 a ha
+  have bgsTop : BgsTopAllOrNone (fun a => a ∈ S) := by
+    intro tree a ha hint
+    exfalso
+    simp only [S, List.mem_cons, List.mem_nil_iff, or_false] at ha
+    have h08 : headerField a 0 8 = 32 := by rcases ha with rfl | rfl | rfl <;> decide
+    rcases hint.2.1 with h | h | h | h | h | h <;> (rw [h08] at h; omega)
+  have wotsClosed : WotsAnchorClosed (fun a => a ∈ S) := by
+    intro q f p decoded head _ visible
+    have mem : p ∈ f.inputs := head_mem head
+    simp only [S, List.mem_cons, List.mem_nil_iff, or_false] at visible
+    rcases visible with h | h | h
+    · exact absurd h (keygen_not_input decoded p mem)
+    · rw [(gate_input_frame decoded p mem (Or.inl h)).1]; simp [S]
+    · rw [(gate_input_frame decoded p mem (Or.inr h)).1]; simp [S]
+  have installed : ExposureInvariant (installLabels tbl S (fun _ => none)) :=
+    ⟨installLabels_paired tbl S _ base.1 together,
+     bgsTopAllOrNone_install tbl S _ base.2.1 bgsTop,
+     wotsAnchorClosed_install tbl S _ base.2.2 wotsClosed⟩
+  refine installed.congr ?_
+  intro a
+  rw [openingSeen_none]
+  by_cases mem : a ∈ S
+  · simp only [installLabels, if_pos mem, reduceCtorEq, iff_false, not_not]; exact mem
+  · simp only [installLabels, if_neg mem, iff_true]; exact mem
+
 theorem blindGame_exposure (hi : SecBlindGame.HighTable Address) (a : F5Adversary) (Q : Nat)
     (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame hi a Q)) :
     ExposureInvariant out.2.circuit.seen ∧ ClosedExposure out.2.circuit.seen := by
   simp only [blindGame, mem_support_bind_iff] at run
-  obtain ⟨root, _, rest⟩ := run
-  have initial : ExposureInvariant (Function.update (fun _ => none) keygenRoot (some root)) :=
-    ⟨pairedExposed_keygen (fun _ => root), bgsTopAllOrNone_keygen (fun _ => root),
-      wotsAnchorClosed_keygen (fun _ => root)⟩
-  have preserved := blindRun_exposure hi (queryGame a (packNode16 (merkleWords root))) _ initial out rest
+  obtain ⟨v, _, rest⟩ := run
+  have initial : ExposureInvariant (openingState v Q).circuit.seen := opening_exposure _ _ _
+  have preserved := blindRun_exposure hi (queryGame a (packNode16 (merkleWords v.1))) _ initial out rest
   exact ⟨preserved, closedExposure_of_invariants preserved.2.1 preserved.2.2⟩
 
 /-! ### Logged Signing Attempts & WOTS Prefix Non-Collision -/
@@ -1077,7 +1259,7 @@ theorem observed_blindStep_logged (g : BlindCore.Table Address)
       subst out; cases returned
     let next : BlindGameState := {s with remaining := s.remaining - 1, trace := q :: s.trace}
     by_cases tag : tagOf q = 3
-    · let f := fun x : BitVec 256 => (some x, next)
+    · let f := fun x : BitVec 256 => (some (gateAnswer s.gate q x), next)
       obtain ⟨step, ran, value, state⟩ := observeLeft_support g history seen ts (.inl (.inr q)) f out (by
         rw [map_eq_pure_bind]; simp only [blindStep, room, tag, if_false, if_true] at run; exact run)
       change step ∈ support ((fun z : BitVec 256 × SecAdvance.State => (z.1, z.2, ts.2)) <$>
@@ -1169,9 +1351,8 @@ theorem observed_blindGame_logged (g : BlindCore.Table Address)
   obtain ⟨v, _, rfl⟩ := headRan
   rw [support_map] at tailRan
   obtain ⟨tail, ran, rfl⟩ := tailRan
-  let start : BlindGameState :=
-    ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply observed_blindRun_logged g hi history (queryGame a (packNode16 (merkleWords v.1))) start v.2
+  let start : BlindGameState := openingState v.1 Q
+  apply observed_blindRun_logged g hi history (queryGame a (packNode16 (merkleWords v.1.1))) start v.2
     (SecAdvance.initial, tape) _ tail ran returned
   intro m r cached; cases cached
 

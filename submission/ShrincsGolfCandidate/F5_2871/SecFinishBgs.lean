@@ -109,7 +109,7 @@ theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     ReadAudit t out.2.1 := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
-  obtain ⟨same, sound⟩ := valid
+  obtain ⟨same, sound, _⟩ := valid
   change b = s.circuit.seen at same
   subst b
   rcases q with (⟨coin | q⟩ | msg)
@@ -211,8 +211,7 @@ theorem fixedGame_reads (t : Tables) (a : F5Adversary) (Q : Nat)
           clear (executeRun_hit t (f x) next (Or.inr (Or.inr bad)) out tail)
         exact ih x next (fixedStep_circuit t q s valid _ step hb)
           (fixedStep_reads t q s valid audit _ step hb) tail
-  exact traverse _ _ ⟨rfl, coherent_reveal
-    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
+  exact traverse _ _ (startState_valid t Q)
     (by intro q mem; cases mem) out ran clear
 
 theorem matched_read {t : Tables} {s : BlindGameState}
@@ -1592,7 +1591,7 @@ theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
       subst out; exact ⟨sites, fun _ => prior⟩
     let next : BlindGameState := {s with remaining := s.remaining - 1, trace := q :: s.trace}
     by_cases tag : tagOf q = 3
-    · let f := fun x : BitVec 256 => (some x, next)
+    · let f := fun x : BitVec 256 => (some (gateAnswer s.gate q x), next)
       obtain ⟨step, stepRan, value, state⟩ := observeLeft_support g history seen ts (.inl (.inr q)) f out
         (by
           rw [map_eq_pure_bind]
@@ -1650,6 +1649,28 @@ theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
       · intro _
         simpa only [mergeTapeObservation, f, costly, if_false, headState, TapeWithin] using tapeStep reply
 
+/-- A decoded message at position `0`: its top layer opens both level-7 gate sites before its Merkle
+step (the path node at height `7` is `gateSite 0`, its sibling `gateSite 1`). -/
+def gateDecoded : HMsgDecoded := { decodeHMsg 0 with pos := ⟨0, by decide⟩ }
+
+theorem gateSite_preMerkle {a : Address} (gate : a = gateSite 0 ∨ a = gateSite 1) :
+    a ∈ preMerkleSites gateDecoded 3 := by
+  have pathSite : xmssAt (3 : Fin 4).val 7 (htLeafIdx gateDecoded.pos.val (3 : Fin 4) / 2 ^ 7)
+      (htTreeAddr gateDecoded.pos.val (3 : Fin 4)) = gateSite 0 := by decide
+  have authSite : xmssAuthSite gateDecoded (3 : Fin 4) ⟨7, by decide⟩ = gateSite 1 := by decide
+  rcases gate with rfl | rfl
+  · exact List.mem_append_right _ (List.mem_map.mpr ⟨7, List.mem_range.mpr (by decide), pathSite⟩)
+  · exact List.mem_append_left _ (List.mem_append_right _
+      (List.mem_map.mpr ⟨⟨7, by decide⟩, List.mem_finRange _, authSite⟩))
+
+/-- The opening record holds exactly the public root and the two gate sites. -/
+theorem openingSeen_cases {g v0 v1 : BitVec 256} {a : Address} (seen : openingSeen g v0 v1 a ≠ none) :
+    a = keygenRoot ∨ a = gateSite 0 ∨ a = gateSite 1 := by
+  have mem : a ∈ [keygenRoot, gateSite 0, gateSite 1] := by
+    by_contra out
+    exact seen ((openingSeen_none g v0 v1 a).mpr out)
+  simpa only [List.mem_cons, List.mem_nil_iff, or_false] using mem
+
 theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
     (a : F5Adversary) (Q : Nat) (tape : List Row) (length : tape.length = LIFETIME)
     (out : ObservedGame)
@@ -1686,16 +1707,15 @@ theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
   obtain ⟨v, _, rfl⟩ := headRan
   rw [support_map] at tailRan
   obtain ⟨tail, ran, rfl⟩ := tailRan
-  let start : BlindGameState :=
-    ⟨⟨Function.update (fun _ => none) keygenRoot (some v.1), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply traverse (queryGame a (packNode16 (merkleWords v.1))) start v.2 (SecAdvance.initial, tape) _ _ tail ran
+  let start : BlindGameState := openingState v.1 Q
+  apply traverse (queryGame a (packNode16 (merkleWords v.1.1))) start v.2 (SecAdvance.initial, tape) _ _ tail ran
   · refine ⟨fun _ h => h, ?_, ?_⟩
     · intro m r hr; cases hr
     · change LIFETIME ≤ tape.length + 0; rw [Nat.add_zero, length]
   · intro a seen _
-    apply Or.inl
-    by_contra ne
-    exact seen (by simp only [start, Function.update_of_ne ne])
+    rcases openingSeen_cases (g := v.1.1) (v0 := v.1.2.1) (v1 := v.1.2.2) seen with root | gate
+    · exact Or.inl root
+    · exact Or.inr (Or.inr (Or.inl ⟨gateDecoded, 3, 0, gateSite_preMerkle gate⟩))
 
 /-! ### From `TapeSites` to `Extraction` Guard/Edge Exposure Predicates -/
 
@@ -2129,7 +2149,7 @@ theorem fixedStep_grindSites (t : Tables) (q : GameSpec.Domain) (s : MonitorStat
     GrindWithin t out.2.1.circuit := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
-  obtain ⟨same, sound⟩ := valid
+  obtain ⟨same, sound, _⟩ := valid
   change b = s.circuit.seen at same
   subst b
   rcases q with (⟨coin | q⟩ | msg)
@@ -2174,12 +2194,12 @@ theorem fixedGame_grindSites (t : Tables) (a : F5Adversary) (Q : Nat)
         have hb : next.2.2.1.2 = false := Bool.eq_false_iff.mpr fun bad =>
           clear (executeRun_hit t (f x) next (Or.inr (Or.inr bad)) out tail)
         exact ih x next (fixedStep_circuit t q s valid _ step hb) preserved tail
-  refine traverse _ _ ⟨rfl, coherent_reveal
-    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩ ?_ out ran clear
+  refine traverse _ _ (startState_valid t Q) ?_ out ran clear
   intro a seen _
-  apply Or.inl
-  by_contra ne
-  exact seen (by simp only [startState, Function.update_of_ne ne])
+  rcases openingSeen_cases (g := t.low keygenRoot) (v0 := t.low (gateSite 0)) (v1 := t.low (gateSite 1)) seen
+    with root | gate
+  · exact Or.inl root
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨gateDecoded, 3, gateSite_preMerkle gate⟩)))
 
 theorem bounded_chain (d : HMsgDecoded) (l : Fin 4) (c : Fin (htL l)) (step : Nat)
     (bound : step < htW l) :

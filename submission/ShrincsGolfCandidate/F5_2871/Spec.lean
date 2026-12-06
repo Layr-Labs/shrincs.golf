@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.F5_2871.Requests
 import ShrincsGolfCandidate.F5_2871.Digits
 import ShrincsGolfCandidate.F5_2871.DigitsCarry
 import ShrincsGolfCandidate.F5_2871.BgsCode
+import ShrincsGolfCandidate.F5_2871.GateCarry
 
 /-!
 # F5_2871 Functional Specification (`S = 2,871 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt)
@@ -12,7 +13,7 @@ Pure deterministic specification matching `f5_2871_ref.c` and `f5_2871_ref.py` b
 - 12-round Guardless/1-Guard Sparse De Bruijn BGS-CC (`ALL11_1G_L3`, `u = 64`, `T = 2^37`),
 - 4-layer pure power-of-2 XMSS with PR #291 One-Pass WOTS+C Digest Carry (`P = [13, 14, 13, 11]`),
 - 8B-header 6-block `WOTS_COMPRESS` (`l ≤ 23`),
-- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,349`, `SIGN_DET_COMPS = 3,403,900`),
+- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,349`, `SIGN_DET_COMPS = 3,405,285`),
 - and deterministic correctness (`verify_sign_eq_true`).
 -/
 
@@ -23,17 +24,18 @@ open ShrincsGolfCandidate.F5_2871.Requests
 open ShrincsGolfCandidate.F5_2871.Digits
 open ShrincsGolfCandidate.F5_2871.BgsCode
 open ShrincsGolfCandidate.F5_2871.OccOwner
+open ShrincsGolfCandidate.F5_2871.GateCarry
 
 set_option exponentiation.threshold 1000
 
-abbrev SIG_BYTES : Nat := 2871
+abbrev SIG_BYTES : Nat := 2869
 abbrev N_CHAIN : Nat := 136
 abbrev N_MERKLE : Nat := 42
 abbrev N_NODES : Nat := 178
 abbrev N_QUINTS : Nat := 179
 
 abbrev CHAIN_LO_BYTES : Nat := 2040   -- 136 * 15
-abbrev MERKLE_LO_BYTES : Nat := 580   -- 38 * 14 + 4 * 12
+abbrev MERKLE_LO_BYTES : Nat := 578   -- 37 * 14 + 5 * 12 (auth[3][7] carries 16 bits in the H_MSG gate)
 abbrev MID_BYTES : Nat := 171         -- 1,368 of 1,375 mid bits
 abbrev TAIL_BYTES : Nat := 80         -- 10 u64 words = 640 bits
 abbrev REM_MID_BITS : Nat := 7        -- 1,375 - 1,368
@@ -162,6 +164,24 @@ def CtrInBounds (s : Sig) : Prop :=
 instance (s : Sig) : Decidable (CtrInBounds s) := by
   unfold CtrInBounds; infer_instance
 
+/-- Index of the gate-carried node `auth[3][7]` (the top tree's level-7 sibling). -/
+def authGate : Fin (htH ⟨3, by decide⟩) := ⟨7, by decide⟩
+
+/-- Canonical cleared-gate invariant: `auth[3][7].lo % 2^16 = 0` (its low 16 bits ride in the `H_MSG` gate). -/
+def GateCleared (s : Sig) : Prop :=
+  gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) = 0
+
+instance (s : Sig) : Decidable (GateCleared s) := by
+  unfold GateCleared; infer_instance
+
+/-- Clear the gate-carried bits of `auth[3][7]` in a top-layer signature. -/
+def gateClearLayer (ls : HtLayerSig ⟨3, by decide⟩) : HtLayerSig ⟨3, by decide⟩ :=
+  { ls with auth := fun k => if k.val = 7 then gateClear (ls.auth k) else ls.auth k }
+
+/-- Splice the gate field `g` into `auth[3][7]` of an authentication path. -/
+def gateSpliceAuth (auth : Fin (htH ⟨3, by decide⟩) → NodeM) (g : Nat) : Fin (htH ⟨3, by decide⟩) → NodeM :=
+  fun k => if k.val = 7 then gateSplice (auth k) g else auth k
+
 /-- Splice carried payload `t` into `auth[l][0]` of a layer signature. -/
 def splicedAuth (l : Fin 4) (s : HtLayerSig l) (t : Nat) : Fin (htH l) → NodeM :=
   fun k => if k.val = 0 then carrySplice l (s.auth k) t else s.auth k
@@ -172,8 +192,10 @@ class WireCodec where
   encodeSig : Sig → Bytes SIG_BYTES
   decodeSig : Bytes SIG_BYTES → Sig
   decode_cleared : ∀ raw, CarryCleared (decodeSig raw)
+  decode_gate : ∀ raw, GateCleared (decodeSig raw)
   decode_ctr : ∀ raw, CtrInBounds (decodeSig raw)
-  decode_encode : ∀ s, s.validTail = true → CarryCleared s → CtrInBounds s → decodeSig (encodeSig s) = s
+  decode_encode : ∀ s, s.validTail = true → CarryCleared s → GateCleared s → CtrInBounds s →
+    decodeSig (encodeSig s) = s
   encode_decode : ∀ raw, (decodeSig raw).validTail = true → encodeSig (decodeSig raw) = raw
 
 /-! ### Deterministic Hash Chains & Counter Search -/
@@ -463,8 +485,19 @@ def xmssClimbMF (h : Hash) (layer : Fin 4) (lf : Nat) (ta : BitVec 64)
     let p := if idx % 2 = 0 then (cur, sib) else (sib, cur)
     loNodeM (h (reqXmssNode layer.val (k + 1) (idx / 2) ta p.1 p.2))
 
-def findFtsCtrF (h : Hash) (baseSalt : Salt) (msg : Message) : Option Nat :=
-  findCtrAux (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg))) (FTS_MAX_CTR + 1) 0
+/-- The gate target at position `pos`: the low 16 bits of `auth[3][7]`, the top tree's level-7 node on the
+other side of `pos` (the top tree is built before the salt walk). -/
+def gateTargetF (h : Hash) (skSeed : Node) (pos : Nat) : Nat :=
+  gateTargetOf (xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩) (htLeafIdx pos ⟨3, by decide⟩)
+    authGate)
+
+/-- Salt-walk acceptance at walk index `i`: the gate test with the answer's own gate target. -/
+def ftsAcceptG (h : Hash) (skSeed : Node) (baseSalt : Salt) (msg : Message) (i : Nat) : Bool :=
+  let a := h (reqHMsgFolded (foldSalt baseSalt i) msg)
+  hmsgAcceptX (gateTargetF h skSeed (decodeHMsg a).pos.val) a
+
+def findFtsCtrF (h : Hash) (skSeed : Node) (baseSalt : Salt) (msg : Message) : Option Nat :=
+  findCtrAux (ftsAcceptG h skSeed baseSalt msg) (FTS_MAX_CTR + 1) 0
 
 def findWotsCtrF (h : Hash) (layer : Fin 4) (lf : Nat) (ta : BitVec 64) (childRoot : BitVec 256)
     (target : Nat) : Option Nat :=
@@ -510,7 +543,9 @@ def verifyHtLayer256F (h : Hash) (pos : Nat) (layer : Fin 4) (childRoot : BitVec
       let p := if idx % 2 = 0 then (cur, sib) else (sib, cur)
       some (h (reqXmssNode layer.val (htH layer) 0 ta p.1 p.2))
 
-def verifyHtLayerTopF (h : Hash) (pos : Nat) (childRoot : BitVec 256)
+/-- The top-layer verifier on an authentication path whose `auth[3][7]` already holds the gate field
+(the machine verifier ors the gate bits into the unpacked node before its unchanged hypertree routine). -/
+def verifyHtLayerTop0F (h : Hash) (pos : Nat) (childRoot : BitVec 256)
     (ls : HtLayerSig ⟨3, by decide⟩) : Option NodeM :=
   let l : Fin 4 := ⟨3, by decide⟩
   let lf := htLeafIdx pos l
@@ -527,6 +562,18 @@ def verifyHtLayerTopF (h : Hash) (pos : Nat) (childRoot : BitVec 256)
       let leaf := loNodeM (h (reqWotsCompress (htL l) (htL_le_23 l) 3 lf ta ends))
       some (xmssClimbMF h l lf ta auth leaf 8 (by decide))
 
+
+/-- Splice the gate field `g` into `auth[3][7]` of a top-layer signature. -/
+def gateSpliceLayer (ls : HtLayerSig ⟨3, by decide⟩) (g : Nat) : HtLayerSig ⟨3, by decide⟩ :=
+  { ls with auth := gateSpliceAuth ls.auth g }
+
+/-- The top-layer verifier: `auth[3][7]` must arrive cleared; the gate field `g` (read from the `H_MSG`
+answer) is spliced into it before the old top-layer check. -/
+def verifyHtLayerTopF (h : Hash) (pos : Nat) (g : Nat) (childRoot : BitVec 256)
+    (ls : HtLayerSig ⟨3, by decide⟩) : Option NodeM :=
+  if gateTargetOf (ls.auth authGate) ≠ 0 then none
+  else verifyHtLayerTop0F h pos childRoot (gateSpliceLayer ls g)
+
 /-! ### Top-Level `keygenF`, `signStructF`, `verifyStructF`, `signWireF`, `verifyWireF` -/
 
 def keygenF (h : Hash) (sk : SecretKey) : PublicKey :=
@@ -537,7 +584,7 @@ def signStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig :=
   let skPrf := skPrfOf sk
   let baseSalt := saltOf (h (reqPrfMsg skPrf msg))
   do
-    let walkIdx ← findFtsCtrF h baseSalt msg
+    let walkIdx ← findFtsCtrF h skSeed baseSalt msg
     let salt := foldSalt baseSalt walkIdx
     let dec := decodeHMsg (h (reqHMsgFolded salt msg))
     let tIdx := BitVec.ofNat 64 dec.pos.val
@@ -571,7 +618,7 @@ def signStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig :=
       | ⟨0, _⟩ => ls0
       | ⟨1, _⟩ => ls1
       | ⟨2, _⟩ => ls2
-      | ⟨3, _⟩ => ls3
+      | ⟨3, _⟩ => gateClearLayer ls3
     pure { salt := salt, uPath0 := uPath0, uPath := uPath, bgs0 := bgs0, bgsHi := bgsHi,
            bgs5 := bgs5, bgsLo := bgsLo, bgsL := bgsL, ht := htFn, validTail := true }
 
@@ -579,7 +626,7 @@ def verifyStructF (h : Hash) (pk : PublicKey) (msg : Message) (s : Sig) : Bool :
   if !s.validTail then false
   else
     let hmsg := h (reqHMsgFolded s.salt msg)
-    if !hmsgAccept hmsg then false
+    if !hmsgAcceptW hmsg then false
     else
       let dec := decodeHMsg hmsg
       let rBgs := bgsVerifyF h dec s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
@@ -592,7 +639,7 @@ def verifyStructF (h : Hash) (pk : PublicKey) (msg : Message) (s : Sig) : Bool :
           match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
           | none => false
           | some r2 =>
-            match verifyHtLayerTopF h dec.pos.val r2 (s.ht ⟨3, by decide⟩) with
+            match verifyHtLayerTopF h dec.pos.val (gateRest hmsg) r2 (s.ht ⟨3, by decide⟩) with
             | none => false
             | some pkNode => decide (packNode16 (packNodeM pkNode) = pk)
 
@@ -975,10 +1022,10 @@ private theorem verifyHtLayer256F_sign (h : Hash) (skSeed : Node) (pos : Nat) (l
     rw [ha_div] at hmp
     rw [hmp]
 
-private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS)
+private theorem verifyHtLayerTop0F_sign (h : Hash) (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS)
     (childRoot : BitVec 256) (ls : HtLayerSig ⟨3, by decide⟩) (r : BitVec 256)
     (hs : signHtLayerF h skSeed pos ⟨3, by decide⟩ childRoot = some (ls, r)) :
-    verifyHtLayerTopF h pos childRoot ls = some (xmssNodeMF h skSeed ⟨3, by decide⟩ 0#64 8 0) := by
+    verifyHtLayerTop0F h pos childRoot ls = some (xmssNodeMF h skSeed ⟨3, by decide⟩ 0#64 8 0) := by
   unfold signHtLayerF at hs
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
   cases hfc : findWotsCtrF h ⟨3, by decide⟩ (htLeafIdx pos ⟨3, by decide⟩)
@@ -1009,7 +1056,7 @@ private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (h
         (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ctr (htTreeAddr pos ⟨3, by decide⟩) childRoot))).2 =
         htTargetF h skSeed pos ⟨3, by decide⟩ :=
       decide_eq_true_eq.mp (Bool.and_eq_true _ _ |>.mp hacc).2
-    unfold verifyHtLayerTopF
+    unfold verifyHtLayerTop0F
     dsimp only
     rw [hctr_eq]
     have hcl : carryTarget ⟨3, by decide⟩ (if (authZero ⟨3, by decide⟩).val = 0 then carryClear ⟨3, by decide⟩
@@ -1076,13 +1123,66 @@ private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (h
       exact Nat.div_eq_of_lt (Nat.mod_lt _ (by decide))
     rw [htTreeAddr_top_zero pos hpos, hlf0]
 
-/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, and `CtrInBounds`. -/
+/-- A gate-cleared top layer passes the verifier's cleared-node check. -/
+theorem gateTargetOf_gateClearLayer (ls : HtLayerSig ⟨3, by decide⟩) :
+    gateTargetOf ((gateClearLayer ls).auth authGate) = 0 := by
+  show gateTargetOf (if (7 : Nat) = 7 then gateClear (ls.auth authGate) else ls.auth authGate) = 0
+  rw [if_pos rfl]
+  exact gateTargetOf_gateClear _
+
+/-- Splicing a layer's own gate field back into its cleared form gives the layer back. -/
+theorem gateSpliceLayer_gateClearLayer (ls : HtLayerSig ⟨3, by decide⟩) :
+    gateSpliceLayer (gateClearLayer ls) (gateTargetOf (ls.auth authGate)) = ls := by
+  rcases ls with ⟨wots, auth, ctr⟩
+  unfold gateSpliceLayer gateClearLayer
+  congr 1
+  funext k
+  unfold gateSpliceAuth
+  dsimp only
+  by_cases hk : k.val = 7
+  · have hk' : k = authGate := Fin.ext hk
+    subst hk'
+    rw [if_pos hk, if_pos hk]
+    exact gateSplice_gateClear _
+  · rw [if_neg hk, if_neg hk]
+
+private theorem signHtLayerF_top_auth7 (h : Hash) (skSeed : Node) (pos : Nat)
+    (childRoot : BitVec 256) (ls : HtLayerSig ⟨3, by decide⟩) (r : BitVec 256)
+    (hs : signHtLayerF h skSeed pos ⟨3, by decide⟩ childRoot = some (ls, r)) :
+    ls.auth authGate = xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩)
+      (htLeafIdx pos ⟨3, by decide⟩) authGate := by
+  unfold signHtLayerF at hs
+  dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
+  cases hfc : findWotsCtrF h ⟨3, by decide⟩ (htLeafIdx pos ⟨3, by decide⟩)
+      (htTreeAddr pos ⟨3, by decide⟩) childRoot (htTargetF h skSeed pos ⟨3, by decide⟩) with
+  | none => rw [hfc] at hs; simp at hs
+  | some ctr =>
+    rw [hfc] at hs
+    simp only [Option.some.injEq, Prod.mk.injEq] at hs
+    obtain ⟨rfl, -⟩ := hs
+    rfl
+
+private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS)
+    (childRoot : BitVec 256) (ls : HtLayerSig ⟨3, by decide⟩) (r : BitVec 256)
+    (hs : signHtLayerF h skSeed pos ⟨3, by decide⟩ childRoot = some (ls, r)) :
+    verifyHtLayerTopF h pos (gateTargetF h skSeed pos) childRoot (gateClearLayer ls) =
+      some (xmssNodeMF h skSeed ⟨3, by decide⟩ 0#64 8 0) := by
+  have htgt : gateTargetF h skSeed pos = gateTargetOf (ls.auth authGate) := by
+    unfold gateTargetF
+    rw [signHtLayerF_top_auth7 h skSeed pos childRoot ls r hs]
+  unfold verifyHtLayerTopF
+  rw [if_neg (by rw [gateTargetOf_gateClearLayer]; exact fun hne => hne rfl), htgt,
+    gateSpliceLayer_gateClearLayer]
+  exact verifyHtLayerTop0F_sign h skSeed pos hpos childRoot ls r hs
+
+/-- Every honest signature returned by `signStructF` has `validTail = true`, `CarryCleared`, `GateCleared`, and
+`CtrInBounds`. -/
 theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
     (hs : signStructF h sk msg = some sig) :
-    sig.validTail = true ∧ CarryCleared sig ∧ CtrInBounds sig := by
+    sig.validTail = true ∧ CarryCleared sig ∧ GateCleared sig ∧ CtrInBounds sig := by
   unfold signStructF at hs
   dsimp only [Bind.bind, Option.bind, Pure.pure] at hs
-  cases hfc : findFtsCtrF h _ msg with
+  cases hfc : findFtsCtrF h _ _ msg with
   | none => rw [hfc] at hs; simp at hs
   | some walkIdx =>
     rw [hfc] at hs; dsimp only at hs
@@ -1103,17 +1203,19 @@ theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig 
           | some p3 =>
             rcases p3 with ⟨ls3, r3⟩; rw [h3] at hs; dsimp only at hs
             injection hs with hsig; subst hsig
-            refine ⟨rfl, fun l => ?_, fun l => ?_⟩
+            refine ⟨rfl, fun l => ?_, gateTargetOf_gateClearLayer ls3, fun l => ?_⟩
             · fin_cases l
               · exact (signHtLayerF_cleared _ _ _ ⟨0, by decide⟩ _ ls0 r0 h0).1
               · exact (signHtLayerF_cleared _ _ _ ⟨1, by decide⟩ _ ls1 r1 h1).1
               · exact (signHtLayerF_cleared _ _ _ ⟨2, by decide⟩ _ ls2 r2 h2).1
-              · exact (signHtLayerF_cleared _ _ _ ⟨3, by decide⟩ _ ls3 r3 h3).1
+              · show carryTarget ⟨3, by decide⟩ (ls3.auth (authZero ⟨3, by decide⟩)) = 0
+                exact (signHtLayerF_cleared _ _ _ ⟨3, by decide⟩ _ ls3 r3 h3).1
             · fin_cases l
               · exact (signHtLayerF_cleared _ _ _ ⟨0, by decide⟩ _ ls0 r0 h0).2
               · exact (signHtLayerF_cleared _ _ _ ⟨1, by decide⟩ _ ls1 r1 h1).2
               · exact (signHtLayerF_cleared _ _ _ ⟨2, by decide⟩ _ ls2 r2 h2).2
-              · exact (signHtLayerF_cleared _ _ _ ⟨3, by decide⟩ _ ls3 r3 h3).2
+              · show ls3.ctr.toNat < htCtrCap ⟨3, by decide⟩
+                exact (signHtLayerF_cleared _ _ _ ⟨3, by decide⟩ _ ls3 r3 h3).2
 
 /-- Deterministic correctness of `F5_2871`: whenever `signStructF` succeeds, `verifyStructF` accepts! -/
 theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : Sig)
@@ -1124,15 +1226,19 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
   set skSeed := skSeedOf sk
   set skPrf := skPrfOf sk
   set baseSalt := saltOf (h (reqPrfMsg skPrf msg))
-  cases hfc : findFtsCtrF h baseSalt msg with
+  cases hfc : findFtsCtrF h skSeed baseSalt msg with
   | none => rw [hfc] at hs; simp at hs
   | some walkIdx =>
     rw [hfc] at hs; dsimp only at hs
     have hfts_spec := findCtrAux_spec _ (FTS_MAX_CTR + 1) 0 walkIdx hfc
-    have hacc_hmsg : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg)) = true :=
-      hfts_spec.2.2.1
+    have hacc_x : ftsAcceptG h skSeed baseSalt msg walkIdx = true := hfts_spec.2.2.1
     set salt := foldSalt baseSalt walkIdx
     set dec := decodeHMsg (h (reqHMsgFolded salt msg))
+    have hacc_split := (hmsgAcceptX_iff _ _).1 hacc_x
+    have hacc_hmsg : hmsgAcceptW (h (reqHMsgFolded salt msg)) = true := hacc_split.1
+    have hgate : gateRest (h (reqHMsgFolded salt msg)) = gateTargetF h skSeed dec.pos.val := by
+      rw [hacc_split.2]
+      exact Nat.mod_eq_of_lt (gateTargetOf_lt _)
     set tIdx := BitVec.ofNat 64 dec.pos.val
     set rBgs := bgsRoot256F h skSeed tIdx
     cases h0 : signHtLayerF h skSeed dec.pos.val ⟨0, by decide⟩ rBgs with
@@ -1293,7 +1399,7 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨0, by decide⟩ rBgs ls0 r0 h0]; dsimp only
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨1, by decide⟩ r0 ls1 r1 h1]; dsimp only
             rw [verifyHtLayer256F_sign h skSeed dec.pos.val ⟨2, by decide⟩ r1 ls2 r2 h2]; dsimp only
-            rw [verifyHtLayerTopF_sign h skSeed dec.pos.val dec.pos.isLt r2 ls3 r3 h3]; dsimp only
+            rw [hgate, verifyHtLayerTopF_sign h skSeed dec.pos.val dec.pos.isLt r2 ls3 r3 h3]; dsimp only
             simp [keygenF, skSeed]
 
 theorem verifyWireF_signWireF [WireCodec] (h : Hash) (sk : SecretKey) (msg : Message)
@@ -1305,9 +1411,9 @@ theorem verifyWireF_signWireF [WireCodec] (h : Hash) (sk : SecretKey) (msg : Mes
   | some sig =>
     rw [hss] at hs; simp only [Option.map_some, Option.some.injEq] at hs
     subst hs
-    obtain ⟨hv, hcl, hctr⟩ := signStructF_wellFormed h sk msg sig hss
+    obtain ⟨hv, hcl, hgc, hctr⟩ := signStructF_wellFormed h sk msg sig hss
     unfold verifyWireF
-    rw [WireCodec.decode_encode sig hv hcl hctr]
+    rw [WireCodec.decode_encode sig hv hcl hgc hctr]
     exact verify_sign_eq_true h sk msg sig hss
 
 /-! ### Exact Deterministic Compression Constants & Query Call Counters -/
@@ -1322,21 +1428,24 @@ abbrev KEYGEN_CALLS : Nat := 353791
 abbrev VERIFY_COMPS : Nat := 2349
 
 /-- Exact deterministic signing compression count:
-    `1 (PRF_MSG) + 677,759 (FTS) + 2,726,140 (HT) = 3,403,900`. -/
-abbrev SIGN_DET_COMPS : Nat := 3403900
+    `1 (PRF_MSG) + 677,759 (FTS) + 2,727,525 (HT) = 3,405,285`; the HT part is layers 0-2, the top-tree table
+    built before the salt walk, and the layer-3 signing leaf recomputed in record mode after it (+1,385 over F5_2871). -/
+abbrev SIGN_DET_COMPS : Nat := 3405285
 
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 theorem verify_comps_le_budget :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * VERIFY_COMPS ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * SIG_BYTES := by decide
 
-/-- Exact probabilistic upper bound on signing compressions (deterministic base + search trials). -/
+/-- Exact probabilistic upper bound on signing compressions (deterministic base + search trials).
+The signer builds the whole top tree (`KEYGEN_COMPS` compressions) before the salt walk, so a failed
+walk also pays for it; on success the table replaces the old layer-3 tree, but the layer-3 signing leaf is recomputed
+in record mode once its digits are known, which `SIGN_DET_COMPS` includes. -/
 def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  let ftsSteps := findCtrSteps (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg)))
-    (FTS_MAX_CTR + 1) 0
-  match findFtsCtrF h baseSalt msg with
-  | none => 1 + ftsSteps
+  let ftsSteps := findCtrSteps (ftsAcceptG h (skSeedOf sk) baseSalt msg) (FTS_MAX_CTR + 1) 0
+  match findFtsCtrF h (skSeedOf sk) baseSalt msg with
+  | none => KEYGEN_COMPS + 1 + ftsSteps
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
     let pos := d.pos.val
@@ -1362,9 +1471,8 @@ def signCompBoundF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
 /-- Exact billed hash-call lower bound for signing (`1 + ftsSteps + wots grind steps`). -/
 def signCallsF (h : Hash) (sk : SecretKey) (msg : Message) : Nat :=
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  let ftsSteps := findCtrSteps (fun i => hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt i) msg)))
-    (FTS_MAX_CTR + 1) 0
-  match findFtsCtrF h baseSalt msg with
+  let ftsSteps := findCtrSteps (ftsAcceptG h (skSeedOf sk) baseSalt msg) (FTS_MAX_CTR + 1) 0
+  match findFtsCtrF h (skSeedOf sk) baseSalt msg with
   | none => 1 + ftsSteps
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
@@ -1406,7 +1514,7 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
   if !s.validTail then 0
   else
     let hmsg := h (reqHMsgFolded s.salt msg)
-    if !hmsgAccept hmsg then 1
+    if !hmsgAcceptW hmsg then 1
     else
       let dec := decodeHMsg hmsg
       let rBgs := bgsVerifyF h dec s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
@@ -1419,8 +1527,9 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
             420 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
             | none => if carryTarget ⟨2, by decide⟩ ((s.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
             | some r2 =>
-              494 + match verifyHtLayerTopF h dec.pos.val r2 (s.ht ⟨3, by decide⟩) with
-              | none => if carryTarget ⟨3, by decide⟩ ((s.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
+              494 + match verifyHtLayerTopF h dec.pos.val (gateRest hmsg) r2 (s.ht ⟨3, by decide⟩) with
+              | none => if carryTarget ⟨3, by decide⟩ ((s.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0
+                else if gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) ≠ 0 then 0 else 1
               | some _ => 562
       455 + c0
 

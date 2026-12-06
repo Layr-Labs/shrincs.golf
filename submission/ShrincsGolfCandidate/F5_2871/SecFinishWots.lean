@@ -777,19 +777,20 @@ theorem compiledGame_wots (layout : Layout) (image : Program → Riscv.Image)
     simulateQ_bind, StateT.run_bind, simulateQ_map, StateT.run_map, SecCoverage.mean_bind,
     expectedValue_map, mergeTapeObservation]
   refine expectedValue_mono_of_support fun x ran => ?_
-  let head : TapeObservation (BitVec 256) × BindingState :=
+  let head : TapeObservation (BitVec 256 × BitVec 256 × BitVec 256) × BindingState :=
     (⟨⟨x.1, (SecAdvance.initial, tape), [], false⟩, false⟩, x.2)
   have hr : head ∈ support ((simulateQ (BlindCore.monitor g)
-        ((fun y : BitVec 256 => TapeObservation.mk ⟨y, (SecAdvance.initial, tape), [], false⟩ false) <$>
-          SecBlindGame.disclose keygenRoot)).run b) := by
+        ((fun y : BitVec 256 × BitVec 256 × BitVec 256 =>
+          TapeObservation.mk ⟨y, (SecAdvance.initial, tape), [], false⟩ false) <$>
+          openingDisclosures)).run b) := by
     rw [simulateQ_map, StateT.run_map, support_map]
     exact ⟨x, ran, rfl⟩
   have cov := worldRuns_map_sub g _ _ x.2 E (tailCover head hr)
-  let s := startState (fun _ => x.1) Q
+  let s := openingState x.1 Q
   have bound := compiledRun_wots g hi (signingHistory tape)
-    (queryGame a (packNode16 (merkleWords x.1))) s
+    (queryGame a (packNode16 (merkleWords x.1.1))) s
     (SecAdvance.initial, tape) x.2 E cov
-  simpa only [s, startState, wotsFee, List.map_nil, List.sum_nil, add_zero,
+  simpa only [s, openingState, wotsFee, List.map_nil, List.sum_nil, add_zero,
     wotsPotential_empty, zero_add] using bound
 
 theorem wotsPotential_hit (g : BlindCore.Table Address) (E : Finset Query)
@@ -888,8 +889,29 @@ theorem fixedWitness_of_observed (layout : Layout) (image : Program → Riscv.Im
   exact ⟨t, tape, rfl, low, high, rfl, draw, by simpa only [low, high] using ran, by
     simpa only [low, high, Tables.residual] using fixed⟩
 
+/-- The signer's hash where the signing state holds nothing: the table base with the gate sites relabelled
+(the base keeps virtual values on gate sites, like the digest cache). -/
+noncomputable def Tables.signBase (t : Tables) : Hash := digestHash t.key t.base t.base
+
+theorem signBase_outside (t : Tables) (q : Query) (outside : ¬ DigestRegion t.key q) :
+    t.signBase q = t.base q :=
+  if_neg outside
+
+theorem baseTarget_signBase (t : Tables) : baseTarget t.signBase t.key = baseTarget t.base t.key :=
+  gateTargetF_digestHash t.key t.base t.base
+
+/-- A digest-tag value the signing state holds is the gate answer of the cached virtual value. -/
+theorem signedHash_gate (base : Hash) (sk : SecretKey) (s : SecAdvance.State) (q : Query)
+    (tag : tagOf q = 3) (x : BitVec 256) (cached : s.cache q = some x) :
+    signedHash base sk s q = gateAnswer (baseTarget base sk) q x := by
+  by_cases site : GateSite q
+  · rw [signedHash_digest base sk s q site x cached, gateAnswer, if_pos site]
+  · rw [SecPlantedTransfer.signedHash, if_neg site, rawSignedHash, if_pos tag, cached, Option.getD_some,
+      gateAnswer, if_neg site]
+
 def CircuitValid (t : Tables) (s : MonitorState) : Prop :=
-  s.2.2.1.1 = s.1.circuit.seen ∧ SecBlindGame.Coherent decode t.low t.residual s.1.circuit
+  s.2.2.1.1 = s.1.circuit.seen ∧ SecBlindGame.Coherent decode t.low t.residual s.1.circuit ∧
+    s.1.gate = tableGate t
 
 theorem fixedStep_circuit (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     (valid : CircuitValid t s) (x : Option (GameSpec.Range q) × MonitorState)
@@ -897,38 +919,38 @@ theorem fixedStep_circuit (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     CircuitValid t x.2 := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
-  obtain ⟨same, sound⟩ := valid
+  obtain ⟨same, sound, gate⟩ := valid
   change b = s.circuit.seen at same
   subst b
   rcases q with (⟨coin | q⟩ | msg)
   · simp only [executeStep, mem_support_bind_iff, mem_support_pure_iff] at ran
     obtain ⟨_, _, rfl⟩ := ran
-    exact ⟨rfl, sound⟩
+    exact ⟨rfl, sound, gate⟩
   · by_cases room : s.remaining = 0
     · simp only [executeStep, room, if_true, mem_support_pure_iff] at ran
       subst x
-      exact ⟨rfl, sound⟩
+      exact ⟨rfl, sound, gate⟩
     · by_cases tag : tagOf q = 3
       · simp only [executeStep, room, if_false, tag, if_true, mem_support_bind_iff,
           mem_support_pure_iff] at ran
         obtain ⟨_, _, rfl⟩ := ran
-        exact ⟨rfl, sound⟩
+        exact ⟨rfl, sound, gate⟩
       · simp only [executeStep, room, tag, if_false, mem_support_bind_iff, mem_support_pure_iff] at ran
         obtain ⟨out, step, rfl⟩ := ran
         obtain ⟨_, _, sync, coherent, _⟩ :=
           SecBlindGame.request_agrees decode t.low t.high t.residual q s.circuit bad sound out step clear
-        exact ⟨sync, coherent⟩
+        exact ⟨sync, coherent, gate⟩
   · by_cases cap : LIFETIME ≤ s.log.length
     · simp only [executeStep, cap, if_true, mem_support_pure_iff] at ran
       subst x
-      exact ⟨rfl, sound⟩
+      exact ⟨rfl, sound, gate⟩
     · simp only [executeStep, cap, if_false, mem_support_bind_iff] at ran
       obtain ⟨row, _, step, sign, rest⟩ := ran
       obtain ⟨next, validNext, effect⟩ := openSign_fixed t.low t.residual row.1 s.circuit bad sound
       rw [effect, mem_support_pure_iff] at sign
       subst step
       split at rest <;> rw [mem_support_pure_iff] at rest <;> subst x <;>
-        exact ⟨rfl, validNext⟩
+        exact ⟨rfl, validNext, gate⟩
 
 theorem fixedRun_circuit {α : Type} (t : Tables) (p : OracleComp GameSpec α)
     (s : MonitorState) (valid : CircuitValid t s) (out : Option α × MonitorState)
@@ -955,17 +977,25 @@ theorem fixedRun_circuit {α : Type} (t : Tables) (p : OracleComp GameSpec α)
       exact ih a next (fixedStep_circuit t q s valid _ step hb) tail
 
 open private coherent_reveal from ShrincsGolfCandidate.F5_2871.SecBlindGame in
+theorem startState_coherent (t : Tables) (Q : Nat) :
+    SecBlindGame.Coherent decode t.low t.residual (startState t.low Q).circuit :=
+  coherent_reveal (coherent_reveal (coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual)
+    keygenRoot) (gateSite 0)) (gateSite 1)
+
+theorem startState_valid (t : Tables) (Q : Nat) :
+    CircuitValid t (startState t.low Q, SecAdvance.initial, ((startState t.low Q).circuit.seen, false), false) :=
+  ⟨rfl, startState_coherent t Q, rfl⟩
+
 theorem fixedGame_circuit (t : Tables) (a : F5Adversary) (Q : Nat)
     (out : Option GameOutput × MonitorState) (ran : out ∈ support (executeGame t a Q))
     (clear : ¬ MonitorHit t out.2) : CircuitValid t out.2 :=
-  fixedRun_circuit t _ _ ⟨rfl, coherent_reveal
-    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩ out ran clear
+  fixedRun_circuit t _ _ (startState_valid t Q) out ran clear
 
 theorem fixedRun_hash {α : Type} (t : Tables) (p : OracleComp HashSpec α)
     (s : MonitorState) (valid : CircuitValid t s) (out : Option α × MonitorState)
     (ran : out ∈ support (executeRun t (liftHash p) s)) (clear : ¬ MonitorHit t out.2)
     (answer : α) (returned : out.1 = some answer) :
-    let h := signedHash t.base t.key out.2.2.1
+    let h := signedHash t.signBase t.key out.2.2.1
     out.2.1.trace = (queryTrace h p).reverse ++ s.1.trace ∧
       answer = evalWithAnswerFn h p ∧ SecAdvance.Extends s.2.1 out.2.2.1 := by
   intro h
@@ -1020,8 +1050,11 @@ theorem fixedRun_hash {α : Type} (t : Tables) (p : OracleComp HashSpec α)
           obtain ⟨x, raw, same⟩ := step
           cases same
           obtain ⟨preserve, cached⟩ := SecAdvance.raw_extends d q x raw
-          exact finish rfl preserve (signedHash_digest _ _ _ _ tag _ (preserved _ _ cached))
-        · obtain ⟨sync, coherent⟩ := valid
+          have gate : s.gate = tableGate t := valid.2.2
+          exact finish rfl preserve (by
+            rw [show h = signedHash t.signBase t.key out.2.2.1 from rfl,
+              signedHash_gate _ _ _ _ tag _ (preserved _ _ cached), baseTarget_signBase, gateAnswer_table, gate])
+        · obtain ⟨sync, coherent, _⟩ := valid
           have eq : b.1 = s.circuit.seen := sync
           simp only [executeStep, room, tag, if_false, mem_support_bind_iff, mem_support_pure_iff] at step
           obtain ⟨x, read, same⟩ := step
@@ -1036,8 +1069,9 @@ theorem fixedRun_hash {α : Type} (t : Tables) (p : OracleComp HashSpec α)
           obtain ⟨_, value, _, _, _⟩ :=
             SecBlindGame.request_agrees decode t.low t.high t.residual q s.circuit b.2 coherent x ran hb
           refine finish rfl (SecAdvance.Extends.refl d) ?_
-          rw [show h = signedHash t.base t.key out.2.2.1 from rfl,
-            signedHash_outside _ _ _ _ (fun region => region.elim tag (fun hp => secret (Or.inr hp)))]
+          have outside : ¬ DigestRegion t.key q := fun region => region.elim tag (fun hp => secret (Or.inr hp))
+          rw [show h = signedHash t.signBase t.key out.2.2.1 from rfl,
+            signedHash_outside _ _ _ _ outside, signBase_outside t q outside]
           exact (seededReference_outside_seed t.key t.queries t.all t.seeds t.rows t.ordinary q
             (fun bad => secret (Or.inl bad))).trans value.symm
 
@@ -1062,7 +1096,7 @@ theorem fixedGame_verify (t : Tables) (a : F5Adversary) (Q : Nat)
     (out : Option GameOutput × MonitorState) (run : out ∈ support (executeGame t a Q))
     (clear : ¬ MonitorHit t out.2) (f : Forgery F5Sizes)
     (returned : out.1 = some (some f, true)) :
-    let h := signedHash t.base t.key out.2.2.1
+    let h := signedHash t.signBase t.key out.2.2.1
     let pk := packNode16 (merkleWords (t.low keygenRoot))
     let verifier := SecFinalTransfer.verifyOracle f.message pk (WireCodec.decodeSig f.signature)
     evalWithAnswerFn h verifier = true ∧ queryTrace h verifier ⊆ out.2.1.trace := by
@@ -1103,7 +1137,7 @@ theorem fixedGame_verify (t : Tables) (a : F5Adversary) (Q : Nat)
         cases same
         subst accepted
         have valid : CircuitValid t next := fixedRun_circuit t (a pk) start
-          ⟨rfl, coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
+          (startState_valid t Q)
           _ adv (fun marked => clear (executeRun_hit t (liftHash verifier) next marked _ read))
         obtain ⟨trace, yes, _⟩ := fixedRun_hash t verifier next valid _ read clear true rfl
         refine ⟨yes.symm, ?_⟩
@@ -1137,12 +1171,9 @@ theorem tableBase_fill (t : Tables) :
     simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_neg inside]
 
 theorem complete_signedHash (t : Tables) (s : SecAdvance.State) :
-    t.complete (digestMemoOf t.key s) (fun q => t.base q.val) = signedHash t.base t.key s := by
+    t.complete (digestMemoOf t.key s) (fun q => t.base q.val) = signedHash t.signBase t.key s := by
   rw [Tables.complete, (digestMemoOf_spec t.key s).signedHash, tableBase_fill]
-  congr 1
-  funext q
-  simp only [digestHash]
-  split <;> rfl
+  rfl
 
 def DigestValid (t : Tables) (s : MonitorState) : Prop :=
   SecAdvance.Coherent s.2.1 ∧
@@ -1159,7 +1190,7 @@ theorem fixedStep_digest (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     DigestValid t x.2 := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
-  obtain ⟨sync, coherent⟩ := valid
+  obtain ⟨sync, coherent, _⟩ := valid
   obtain ⟨dsound, dcover, log⟩ := digests
   change b = s.circuit.seen at sync
   subst b
@@ -1287,7 +1318,7 @@ theorem digestMemoOf_inside (t : Tables) (s : SecAdvance.State)
 
 theorem fixedGame_keygen_logged (t : Tables) (out : MonitorState)
     (digests : DigestValid t out) :
-    let h := signedHash t.base t.key out.2.1
+    let h := signedHash t.signBase t.key out.2.1
     keygenF h t.key = packNode16 (merkleWords (t.low keygenRoot)) ∧
       ∀ e ∈ out.1.log, e.2 = (signStructF h t.key e.1).map WireCodec.encodeSig := by
   intro h
@@ -1329,7 +1360,7 @@ theorem fixedStep_frames (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     FrameAudit t out.2.1 := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
-  obtain ⟨same, sound⟩ := valid
+  obtain ⟨same, sound, _⟩ := valid
   change b = s.circuit.seen at same
   subst b
   rcases q with (⟨coin | q⟩ | msg)
@@ -1394,9 +1425,10 @@ theorem fixedRun_frames {α : Type} (t : Tables) (p : OracleComp GameSpec α)
         (fixedStep_frames t q s valid audit _ step hb) tail
 
 theorem signedHash_public (t : Tables) (s : SecAdvance.State) (q : Query)
-    (tag : tagOf q = 0) : signedHash t.base t.key s q =
+    (tag : tagOf q = 0) : signedHash t.signBase t.key s q =
       SecBlindGame.reference decode t.low t.high t.residual q := by
-  rw [signedHash_outside _ _ _ _ (outsideDigest_of_tag _ _ (by rw [tag]; decide) (by rw [tag]; decide))]
+  have outside : ¬ DigestRegion t.key q := outsideDigest_of_tag _ _ (by rw [tag]; decide) (by rw [tag]; decide)
+  rw [signedHash_outside _ _ _ _ outside, signBase_outside t q outside]
   apply seededReference_outside_seed
   intro ⟨one, _⟩
   rw [tag] at one
@@ -1406,7 +1438,7 @@ theorem FrameAudit.clear {t : Tables} {s : BlindGameState} (audit : FrameAudit t
     (state : SecAdvance.State) (pairs : List (Query × Query))
     (paired : ∀ p ∈ pairs, p.1 ∈ s.trace ∧ ∃ f fc, decode p.1 = some f ∧
       decode p.2 = some fc ∧ f.site = fc.site ∧ fc.Matches t.low) :
-    Extraction.Clear (signedHash t.base t.key state) pairs := by
+    Extraction.Clear (signedHash t.signBase t.key state) pairs := by
   intro p mem collision
   obtain ⟨read, f, fc, decoded, canon, site, matched⟩ := paired p mem
   rw [signedHash_public t state _ (decoded_public decoded).1,
@@ -1438,7 +1470,7 @@ theorem observed_verifier_replay (layout : Layout) (image : Program → Riscv.Im
       gameView (advanceView ([], false) z.1.1) ∈ support (executeGame t a Q) ∧
       FrameAudit t z.1.1.coverage.value.1.2 ∧
       SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit ∧
-      let h := signedHash t.base t.key z.1.1.coverage.state.1
+      let h := signedHash t.signBase t.key z.1.1.coverage.state.1
       let sig := WireCodec.decodeSig f.signature
       verifyStructF h (keygenF h t.key) f.message sig = true ∧
         queryTrace h (SecFinalTransfer.verifyOracle f.message (keygenF h t.key) sig) ⊆ observedTrace z ∧
@@ -1460,17 +1492,16 @@ theorem observed_verifier_replay (layout : Layout) (image : Program → Riscv.Im
       exact secret
     · exact noAdvance advanced
     · exact noBinding bad
-  have valid := (fixedGame_circuit t a Q out real clear).2
+  have valid := (fixedGame_circuit t a Q out real clear).2.1
   have covers : QueryCover t.queries (queryGame a (packNode16 (merkleWords (t.low keygenRoot)))) := by
     rw [table]
     exact game_in_common layout image a _ _
-  have digests := fixedRun_digest t _ _ ⟨rfl, coherent_reveal
-    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
-    ⟨SecAdvance.initial_coherent, fun q _ => QueryCache.empty_apply q, by simp [startState]⟩
+  have digests := fixedRun_digest t _ _ (startState_valid t Q)
+    ⟨SecAdvance.initial_coherent, fun q _ => QueryCache.empty_apply q, by simp [startState, openingState]⟩
     covers out real clear
   obtain ⟨eq, logged⟩ := fixedGame_keygen_logged t out.2 digests
   obtain ⟨accepted, reads⟩ := fixedGame_verify t a Q out real clear f returned
-  let h := signedHash t.base t.key z.1.1.coverage.state.1
+  let h := signedHash t.signBase t.key z.1.1.coverage.state.1
   let pk := packNode16 (merkleWords (t.low keygenRoot))
   let sig := WireCodec.decodeSig f.signature
   change keygenF h t.key = pk at eq
@@ -1478,8 +1509,7 @@ theorem observed_verifier_replay (layout : Layout) (image : Program → Riscv.Im
   change queryTrace h (SecFinalTransfer.verifyOracle f.message pk sig) ⊆ observedTrace z at reads
   rw [← eq, SecFinalTransfer.eval_verifyOracle] at accepted
   rw [← eq] at reads
-  have frames := fixedRun_frames t _ _ ⟨rfl, coherent_reveal
-    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot⟩
+  have frames := fixedRun_frames t _ _ (startState_valid t Q)
     (by intro q mem; cases mem) out real clear
   exact ⟨t, tape, key, low, high, table, draw, online, eager, real, frames, valid, accepted, reads, logged⟩
 
@@ -1499,12 +1529,12 @@ def TerminalAudit (layout : Layout) (image : Program → Riscv.Image) (a : F5Adv
     SecBlindGame.Coherent decode t.low t.residual z.1.1.coverage.value.1.2.circuit →
     ¬ observedKey z → ¬ observedAdvance z → ¬ bindingFlag z → ¬ observedWots z →
     ¬ observedCoverage z →
-    let h := signedHash t.base t.key z.1.1.coverage.state.1
+    let h := signedHash t.signBase t.key z.1.1.coverage.state.1
     let sig := WireCodec.decodeSig f.signature
     verifyStructF h (keygenF h t.key) f.message sig = true →
     queryTrace h (SecFinalTransfer.verifyOracle f.message (keygenF h t.key) sig) ⊆ observedTrace z →
     (∀ e ∈ z.1.1.coverage.value.1.2.log, e.2 = (signStructF h t.key e.1).map WireCodec.encodeSig) →
-    Extraction.VerificationAudit h t.key f.message sig ∧
+    Extraction.VerificationAudit h t.key f.message (spliceSig sig (gateField h f.message sig)) ∧
       Extraction.BgsExposureAudit h (skSeedOf t.key) (signingHistory tape) (Extraction.decipher h f.message sig) sig
 
 theorem terminal_probability_of_audit (layout : Layout) (image : Program → Riscv.Image)
@@ -1533,7 +1563,7 @@ theorem terminal_probability_of_audit (layout : Layout) (image : Program → Ris
   have hv : (WireCodec.decodeSig f.signature).validTail = true :=
     (Extraction.verification_path _ t.key f.message (WireCodec.decodeSig f.signature) accept).1
   exact audit_terminal_win a Q t.low t.high t.key tape z.1.1 online f returned fresh
-    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.base _
+    (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) t.signBase _
     (WireCodec.encode_decode f.signature hv)
     (reads (verifyOracle_hmsg_read _ _ _ _ hv)) ⟨accept, verification, exposure, logged⟩
 

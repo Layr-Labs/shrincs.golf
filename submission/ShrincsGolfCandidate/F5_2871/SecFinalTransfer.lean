@@ -17,7 +17,7 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 set_option backward.isDefEq.respectTransparency false
 
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Requests Spec Digits BgsCode Extraction SecCodec
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist Requests Spec Digits BgsCode Extraction SecCodec GateCarry
 
 private theorem fixed_readPlan_discard {α : Type} (h : Hash) (plan : SecBlindGame.Plan)
     (cache : SecBlindGame.Cache) (p : OracleComp World α) :
@@ -721,10 +721,11 @@ def acceptRoot (pk : PublicKey) (r : Option (BitVec 256)) : Bool :=
 def verifyOracle (msg : Message) (pk : PublicKey) (s : Sig) : OracleComp HashSpec Bool := do
   if !s.validTail then return false
   let ans ← queryH (reqHMsgFolded s.salt msg)
-  if !hmsgAccept ans then return false
+  if !hmsgAcceptW ans then return false
+  if gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) ≠ 0 then return false
   let d := decodeHMsg ans
   let b ← bgsOracle d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
-  acceptRoot pk <$> htOracle d.pos.val s [0, 1, 2, 3] b
+  acceptRoot pk <$> htOracle d.pos.val (spliceSig s (gateRest ans)) [0, 1, 2, 3] b
 
 private theorem htVerify_accept_cons (h : Hash) (t : Nat) (s : Sig) (p : PublicKey)
     (l : Fin 4) (ls : List (Fin 4)) (x : BitVec 256) :
@@ -746,11 +747,11 @@ private theorem htVerify_match (h : Hash) (t : Nat) (s : Sig) (p : PublicKey) (b
           match verifyHtLayer256F h t 2 r1 (s.ht 2) with
           | none => false
           | some r2 =>
-            match verifyHtLayerTopF h t r2 (s.ht 3) with
+            match verifyHtLayerTop0F h t r2 (s.ht 3) with
             | none => false
             | some pkNode => decide (packNode16 (packNodeM pkNode) = p)) := by
   simp only [htVerify_accept_cons]
-  simp only [htVerify, acceptRoot, verifyHtLayerTopF_eq_map]
+  simp only [htVerify, acceptRoot, verifyHtLayerTop0F_eq_map]
   cases h0 : verifyHtLayer256F h t 0 b (s.ht 0) with
   | none => rfl
   | some r0 =>
@@ -776,8 +777,24 @@ theorem eval_verifyOracle (h : Hash) (msg : Message) (pk : PublicKey) (s : Sig) 
   · rw [evalWithAnswerFn_bind, eval_queryH]
     split
     · rfl
-    · rw [evalWithAnswerFn_bind, eval_bgsOracle, evalWithAnswerFn_map, eval_htOracle, htVerify_match]
-      rfl
+    · by_cases gc : gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) ≠ 0
+      · rw [if_pos gc]
+        simp only [evalWithAnswerFn_pure]
+        have top (t : Nat) (g : Nat) (r : BitVec 256) :
+            verifyHtLayerTopF h t g r (s.ht ⟨3, by decide⟩) = none := by
+          unfold verifyHtLayerTopF; rw [if_pos gc]
+        simp only [top]
+        split <;> try rfl
+        split <;> try rfl
+        split <;> rfl
+      · rw [if_neg gc, evalWithAnswerFn_bind, eval_bgsOracle, evalWithAnswerFn_map, eval_htOracle,
+          htVerify_match]
+        have top (t : Nat) (g : Nat) (r : BitVec 256) :
+            verifyHtLayerTopF h t g r (s.ht ⟨3, by decide⟩) =
+              verifyHtLayerTop0F h t r (gateSpliceLayer (s.ht ⟨3, by decide⟩) g) := by
+          unfold verifyHtLayerTopF; rw [if_neg gc]
+        simp only [top]
+        rfl
 
 private theorem hashCalls_htOracle_of_some (h : Hash) (t : Nat) (s : Sig)
     (layers : List (Fin 4)) (x root : BitVec 256) (ok : htVerify h t s layers x = some root) :
@@ -796,27 +813,38 @@ private theorem hashCalls_htOracle_of_some (h : Hash) (t : Nat) (s : Sig)
 theorem hashCalls_verifyOracle_of_accept (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (ok : verifyStructF h (keygenF h sk) msg s = true) :
     hashCalls h (verifyOracle msg (keygenF h sk) s) = verifyCallsF h msg s := by
-  obtain ⟨hv, accept, r0, r1, r2, path⟩ := verification_path h sk msg s ok
+  obtain ⟨hv, weak, cleared, r0, r1, r2, path⟩ := verification_path h sk msg s ok
   let d := decipher h msg s
+  let g := gateRest (h (reqHMsgFolded s.salt msg))
+  let s' := spliceSig s g
   let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let t := d.pos.val
-  obtain ⟨h0, h1, h2, r3, h3, _⟩ := path
-  have layers : htVerify h t s [0, 1, 2, 3] rb = some r3 := by
-    simp only [htVerify, t, rb, d, h0, h1, h2, h3, Option.bind]
+  obtain ⟨p0, p1, p2, r3, p3, _⟩ := path
+  have q0 : verifyHtLayer256F h t 0 rb (s'.ht 0) = some r0 := p0
+  have q1 : verifyHtLayer256F h t 1 r0 (s'.ht 1) = some r1 := p1
+  have q2 : verifyHtLayer256F h t 2 r1 (s'.ht 2) = some r2 := p2
+  have h3 : verifyHtLayer256F h t 3 r2 (s'.ht 3) = some r3 := p3
+  have layers : htVerify h t s' [0, 1, 2, 3] rb = some r3 := by
+    simp only [htVerify, q0, q1, q2, h3, Option.bind]
   have noTail : ¬(!s.validTail) = true := by simp [hv]
-  have noAcc : ¬(!hmsgAccept (h (reqHMsgFolded s.salt msg))) = true := by simp [accept]
+  have noAcc : ¬(!hmsgAcceptW (h (reqHMsgFolded s.salt msg))) = true := by simp [weak]
+  have noGate : ¬ gateTargetOf ((s.ht ⟨3, by decide⟩).auth authGate) ≠ 0 := not_not.mpr cleared
   unfold verifyOracle verifyCallsF
   rw [if_neg noTail, if_neg noTail, hashCalls_bind, hashCalls_queryH, eval_queryH]
   dsimp only
-  rw [if_neg noAcc, if_neg noAcc, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle, hashCalls_map]
+  rw [if_neg noAcc, if_neg noAcc, if_neg noGate, hashCalls_bind, hashCalls_bgsOracle, eval_bgsOracle,
+    hashCalls_map]
   rw [show decodeHMsg (h (reqHMsgFolded s.salt msg)) = d from rfl]
-  rw [hashCalls_htOracle_of_some h t s _ rb r3 layers]
-  have h3' : verifyHtLayerTopF h t r2 (s.ht ⟨3, by decide⟩) = some (loNodeM r3) := by
-    rw [verifyHtLayerTopF_eq_map]; exact congrArg (Option.map loNodeM) h3
+  rw [hashCalls_htOracle_of_some h t s' _ rb r3 layers]
+  have h3' : verifyHtLayerTopF h t (gateRest (h (reqHMsgFolded s.salt msg))) r2 (s.ht ⟨3, by decide⟩) =
+      some (loNodeM r3) := by
+    unfold verifyHtLayerTopF
+    rw [if_neg noGate, verifyHtLayerTop0F_eq_map]
+    exact congrArg (Option.map loNodeM) h3
   have h0' : verifyHtLayer256F h (↑d.pos) ⟨0, by decide⟩
-      (bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) (s.ht ⟨0, by decide⟩) = some r0 := h0
-  have h1' : verifyHtLayer256F h (↑d.pos) ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) = some r1 := h1
-  have h2' : verifyHtLayer256F h (↑d.pos) ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) = some r2 := h2
+      (bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) (s.ht ⟨0, by decide⟩) = some r0 := q0
+  have h1' : verifyHtLayer256F h (↑d.pos) ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) = some r1 := q1
+  have h2' : verifyHtLayer256F h (↑d.pos) ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) = some r2 := q2
   simp only [h0', h1', h2', h3', t]
   decide
 

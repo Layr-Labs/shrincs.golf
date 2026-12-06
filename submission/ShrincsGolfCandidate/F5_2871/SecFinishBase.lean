@@ -13,7 +13,7 @@ namespace ShrincsGolfCandidate.F5_2871.SecFinish
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Requests Spec Wire SecCodec BgsCode Digits
 open SecAdvance (Row Active digestQuery install_cache programmedAnswer)
-open SecPlantedTransfer Extraction BgsCover
+open SecPlantedTransfer Extraction BgsCover GateCarry
 open SecBlindGame (Address Frame address guardAt ownerAt edgeAt topAt chainAt xmssAt queryTree)
 open SecPlanting (Circuit Words structuredQueries)
 open scoped ENNReal
@@ -1537,24 +1537,34 @@ theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
     (state : SecAdvance.State) (history : List HMsgDecoded)
     (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
     (accept : verifyStructF (signedHash base sk state) (keygenF (signedHash base sk state) sk) msg s = true)
-    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg s)
+    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg
+      (Extraction.spliceSig s (Extraction.gateField (signedHash base sk state) msg s)))
     (exposure : let h := signedHash base sk state
       Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s) s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (signStructF (signedHash base sk state) sk e.1).map WireCodec.encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
     (cached : let q := reqHMsgFolded s.salt msg
-      state.cache q = some ((signedHash base sk state) q)) : False := by
-  let h := signedHash base sk state
+      state.cache q = some (SecGate.relabel (baseTarget base sk) ((signedHash base sk state) q))) : False := by
   let q := reqHMsgFolded s.salt msg
-  have covered : CoveredAnswer history (h q) :=
-    ⟨(Extraction.verification_path h sk msg s accept).2.1,
-      Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
-  obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
+  let v := SecGate.relabel (baseTarget base sk) (signedHash base sk state q)
+  have strict : hmsgAcceptX (baseTarget base sk (decodeHMsg (signedHash base sk state q)).pos.val)
+      (signedHash base sk state q) = true := by
+    have := Extraction.forged_gate_accept (signedHash base sk state) sk msg s accept audit
+    rwa [gateTargetF_signedHash] at this
+  have covered : CoveredAnswer history v := by
+    refine ⟨?_, ?_⟩
+    · show hmsgAccept (SecGate.relabel (baseTarget base sk) (signedHash base sk state q)) = true
+      rw [SecGate.hmsgAccept_relabel]
+      exact strict
+    · show bgsCoveredList history (decodeHMsg (SecGate.relabel (baseTarget base sk) (signedHash base sk state q)))
+      rw [SecGate.decode_relabel]
+      exact Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure
+  obtain ⟨m, row, assigned, c, active, addr⟩ := certified q v cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed (signedHash base sk state) sk msg wire s rep log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
-  rw [hm]; dsimp only [h]
+  rw [hm]
   rw [signedHash_prf base sk state m row assigned]
   refine ⟨⟨c.isLt, ?_⟩, addr⟩
   rw [signedHash_stop base sk state coherent m row assigned]
@@ -1583,7 +1593,7 @@ theorem mix_overlay {D : Type} (sk : SecretKey) (E : Finset Query) (C : Circuit 
 theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
     (low : BlindCore.Table Address) (high : SecBlindGame.HighTable Address) (base digest : Words E) :
     SecBlindGame.reference decode low high (SecTransfer.extend E ∅ (mixTables sk E base digest)) =
-      digestHash sk (SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base))
+      rawDigestHash sk (SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base))
         (SecTransfer.extend E ∅ digest) := by
   classical
   funext q
@@ -1597,7 +1607,7 @@ theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
       cases h : decode q with
       | none => rfl
       | some f => exact (tag (decoded_public h).1).elim
-    simp only [digestHash, if_pos region, SecBlindGame.reference, no]
+    simp only [rawDigestHash, if_pos region, SecBlindGame.reference, no]
     by_cases mem : q ∈ E
     · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
         mixTables, if_pos region]
@@ -1607,17 +1617,26 @@ theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
           mixTables, if_neg region]
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_neg mem]
-    simp only [digestHash, if_neg region, SecBlindGame.reference, same]
+    simp only [rawDigestHash, if_neg region, SecBlindGame.reference, same]
 
-theorem seededReference_mix (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
+theorem seededReference_mix_raw (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
     (seeds : Words Address) (g : Words Address) (base digest : Words E) :
     seededReference E all sk seeds g (mixTables sk E base digest) =
-      digestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
+      rawDigestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
   unfold seededReference
   rw [mix_overlay sk E (seedCircuit E all sk) seeds base digest, publicReference_mix]
   intro i q read
   have t := (seedCircuit_request E all sk seeds read).2
   apply outsideDigest_of_tag sk q.val <;> rw [t] <;> decide
+
+/-- Mixing in relabelled digest words gives the (relabelling) digest hash. -/
+theorem seededReference_mix (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
+    (seeds : Words Address) (g : Words Address) (base digest : Words E) :
+    seededReference E all sk seeds g
+        (mixTables sk E base (relabelWords (baseTarget (seededReference E all sk seeds g base) sk) E digest)) =
+      digestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
+  rw [seededReference_mix_raw, digestHash_eq_raw,
+    extend_relabelWords _ E (fun q site => site.mem all)]
 
 theorem mixed_keygen (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
     (seeds rows : Words Address) (ordinary digest : Words E) :
@@ -1661,8 +1680,12 @@ theorem seededMixed_law {α : Type} (E : Finset Query) (all : structuredQueries 
   apply evalSPMF_bind_congr' _; intro seeds
   apply evalSPMF_bind_congr' _; intro rows
   have law := (mixTables_uniform sk E (fun base => run (seededReference E all sk seeds rows base))).symm
-  simp_rw [seededReference_mix] at law
-  exact law
+  refine law.trans ?_
+  apply evalSPMF_bind_congr' _; intro ordinary
+  have relabel := (relabelWords_uniform (baseTarget (seededReference E all sk seeds rows ordinary) sk) E
+    (fun digest => run (seededReference E all sk seeds rows (mixTables sk E ordinary digest)))).symm
+  refine relabel.trans ?_
+  simp only [seededReference_mix]
 
 noncomputable def interactionFootprint {α : Type} (p : OracleComp GameSpec α) :
     Finset Query := by

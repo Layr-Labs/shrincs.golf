@@ -11,7 +11,7 @@ namespace ShrincsGolfCandidate.F5_2871.SecFinish
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Requests Spec Wire SecCodec BgsCode Digits
 open SecAdvance (Row Active digestQuery install_cache programmedAnswer)
-open SecPlantedTransfer Extraction BgsCover
+open SecPlantedTransfer Extraction BgsCover GateCarry
 open SecBlindGame (Address Frame address guardAt ownerAt edgeAt topAt chainAt xmssAt queryTree
   BindingReady wideOutput outputForm)
 open SecPlanting (Circuit Words structuredQueries)
@@ -271,21 +271,31 @@ theorem DigestMemo.signedHash {sk : SecretKey} {memo : QueryCache HashSpec}
       signedHash (digestHash sk ordinary (SecTransfer.extend E ∅ words)) sk state := by
   classical
   funext q
-  by_cases tag : tagOf q = 3
-  · have region : DigestRegion sk q := Or.inl tag
-    rw [digestHash, if_pos region, SecPlantedTransfer.signedHash, if_pos tag, digestHash, if_pos region]
-    simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, inv.digest q tag]
-  · by_cases addr : ∃ m, reqPrfMsg (skPrfOf sk) m = q
-    · have region : DigestRegion sk q := Or.inr addr
-      rw [digestHash, if_pos region, SecPlantedTransfer.signedHash, if_neg tag, dif_pos addr,
-        digestHash, if_pos region]
-      have prf : memo q = (state.signed (Classical.choose addr)).map Prod.fst := by
-        conv_lhs => rw [← Classical.choose_spec addr]
-        exact inv.prf _
-      simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, prf]
-    · have outside : ¬ DigestRegion sk q := fun reg => reg.elim tag addr
-      rw [signedHash_outside _ _ _ _ outside]
-      simp only [digestHash, if_neg outside]
+  have τeq : baseTarget (digestHash sk ordinary (SecTransfer.extend E ∅ words)) sk = baseTarget ordinary sk :=
+    gateTargetF_digestHash sk ordinary _
+  by_cases site : GateSite q
+  · rw [digestHash_site sk ordinary _ site, SecPlantedTransfer.signedHash, if_pos site, τeq,
+      digestHash_site sk ordinary _ site]
+    cases hc : state.cache q with
+    | none => simp [SecTransfer.extend, inv.digest q site.1, hc]
+    | some v => simp [SecTransfer.extend, inv.digest q site.1, hc]
+  · by_cases tag : tagOf q = 3
+    · have region : DigestRegion sk q := Or.inl tag
+      rw [digestHash_region sk ordinary _ region, SecPlantedTransfer.signedHash, if_neg site, rawSignedHash,
+        if_pos tag, digestHash_region sk ordinary _ region]
+      simp only [gateAnswer, if_neg site, SecTransfer.extend, QueryCache.empty_apply, Option.getD_none,
+        inv.digest q tag]
+    · by_cases addr : ∃ m, reqPrfMsg (skPrfOf sk) m = q
+      · have region : DigestRegion sk q := Or.inr addr
+        rw [digestHash_region sk ordinary _ region, SecPlantedTransfer.signedHash, if_neg site, rawSignedHash,
+          if_neg tag, dif_pos addr, digestHash_region sk ordinary _ region]
+        have prf : memo q = (state.signed (Classical.choose addr)).map Prod.fst := by
+          conv_lhs => rw [← Classical.choose_spec addr]
+          exact inv.prf _
+        simp only [gateAnswer, if_neg site, SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, prf]
+      · have outside : ¬ DigestRegion sk q := fun reg => reg.elim tag addr
+        rw [signedHash_outside _ _ _ _ outside]
+        simp only [digestHash, if_neg outside]
 
 theorem extend_completion (E : Finset Query) (memo : QueryCache HashSpec) (words : Words E)
     (inside : ∀ q, q ∉ E → memo q = none) :
@@ -681,7 +691,7 @@ def makeReceipt (g : BlindCore.Table Address) (d : HMsgDecoded) (salt : Salt)
       | ⟨0, _⟩ => s0
       | ⟨1, _⟩ => s1
       | ⟨2, _⟩ => s2
-      | ⟨3, _⟩ => s3
+      | ⟨3, _⟩ => gateClearLayer s3
     validTail := true }
 
 def signatureReceipt (g : BlindCore.Table Address) (residual : Hash)
@@ -731,13 +741,13 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
     let residual := SecTransfer.extend E ∅ base
     let start := saltOf (h (reqPrfMsg (skPrfOf sk) m))
     signStructF h sk m = (do
-      let pos ← findFtsCtrF h start m
+      let pos ← findFtsCtrF h (skSeedOf sk) start m
       let d := decodeHMsg (h (reqHMsgFolded (foldSalt start pos) m))
       signatureReceipt g residual d (foldSalt start pos)) := by
   intro h g residual start
   unfold signStructF
-  change (findFtsCtrF h start m).bind _ = (findFtsCtrF h start m).bind _
-  refine congrArg ((findFtsCtrF h start m).bind) (funext fun pos => ?_)
+  change (findFtsCtrF h (skSeedOf sk) start m).bind _ = (findFtsCtrF h (skSeedOf sk) start m).bind _
+  refine congrArg ((findFtsCtrF h (skSeedOf sk) start m).bind) (funext fun pos => ?_)
   let salt := foldSalt start pos
   let d := decodeHMsg (h (reqHMsgFolded salt m))
   let f := fun l => signHtLayerF h (skSeedOf sk) d.pos.val l
@@ -765,7 +775,7 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
         | ⟨0, _⟩ => x0
         | ⟨1, _⟩ => x1
         | ⟨2, _⟩ => x2
-        | ⟨3, _⟩ => x3
+        | ⟨3, _⟩ => gateClearLayer x3
       validTail := true }
   have fields : build = makeReceipt g d salt := by
     funext x0 x1 x2 x3
@@ -1152,6 +1162,27 @@ structure BlindGameState where
   remaining : Nat
   log : GameLog
   trace : List Query
+  /-- The honest gate target, read from the two level-7 top-tree nodes disclosed at the start. -/
+  gate : Nat → Nat
+
+/-- The top tree's level-7 node sites (`auth[3][7]` is the one on the other side of the position). -/
+abbrev gateSite (j : Nat) : Address := xmssAt 3 7 j (0#64)
+
+/-- The gate target read from the two level-7 node values. -/
+def gateOf (v0 v1 : BitVec 256) : Nat → Nat := fun pos =>
+  gateTargetOf (loNodeM (if (htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7) ^^^ 1 = 0 then v0 else v1))
+
+/-- The values disclosed at the start of the blind game: the public root and the two level-7 nodes. -/
+def openingDisclosures : OracleComp (BlindCore.Blind Address) (BitVec 256 × BitVec 256 × BitVec 256) := do
+  let g ← SecBlindGame.disclose keygenRoot
+  let v0 ← SecBlindGame.disclose (gateSite 0)
+  let v1 ← SecBlindGame.disclose (gateSite 1)
+  pure (g, v0, v1)
+
+/-- The disclosure record after the opening disclosures. -/
+def openingSeen (g v0 v1 : BitVec 256) : BlindCore.Record Address :=
+  Function.update (Function.update (Function.update (fun _ => none) keygenRoot (some g))
+    (gateSite 0) (some v0)) (gateSite 1) (some v1)
 
 noncomputable def blindStep (hi : SecBlindGame.HighTable Address) :
     (q : GameSpec.Domain) → BlindGameState →
@@ -1164,7 +1195,7 @@ noncomputable def blindStep (hi : SecBlindGame.HighTable Address) :
     let next := {s with remaining := s.remaining - 1, trace := q :: s.trace}
     if tagOf q = 3 then
       let response ← BlindGameSpec.query (.inl (.inl (.inr q)))
-      pure (some response, next)
+      pure (some (gateAnswer s.gate q response), next)
     else
       let (response, circuit) ← liftBlind (SecBlindGame.request decode hi q s.circuit)
       pure (some response, {next with circuit := circuit})
@@ -1188,12 +1219,14 @@ noncomputable def blindRun {α : Type} (hi : SecBlindGame.HighTable Address)
     | none => pure (none, next)
     | some x => tails x next) p
 
+/-- The blind game's start state after the opening disclosures. -/
+def openingState (v : BitVec 256 × BitVec 256 × BitVec 256) (Q : Nat) : BlindGameState :=
+  ⟨⟨openingSeen v.1 v.2.1 v.2.2, ∅⟩, Q - KEYGEN_CALLS, [], [], gateOf v.2.1 v.2.2⟩
+
 noncomputable def blindGame (hi : SecBlindGame.HighTable Address) (a : F5Adversary)
     (Q : Nat) : OracleComp BlindGameSpec (Option GameOutput × BlindGameState) := do
-  let g ← liftBlind (SecBlindGame.disclose keygenRoot)
-  let circuit : SecBlindGame.State Address :=
-    ⟨Function.update (fun _ => none) keygenRoot (some g), ∅⟩
-  blindRun hi (queryGame a (packNode16 (merkleWords g))) ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
+  let v ← liftBlind openingDisclosures
+  blindRun hi (queryGame a (packNode16 (merkleWords v.1))) (openingState v Q)
 
 theorem blindStep_budget (hi : SecBlindGame.HighTable Address) (q : GameSpec.Domain)
     (s : BlindGameState) (out : Option (GameSpec.Range q) × BlindGameState)
@@ -1255,12 +1288,9 @@ theorem blindGame_budget (hi : SecBlindGame.HighTable Address) (a : F5Adversary)
     (out : Option GameOutput × BlindGameState) (run : out ∈ support (blindGame hi a Q)) :
     out.2.trace.length ≤ Q - KEYGEN_CALLS := by
   simp only [blindGame, mem_support_bind_iff] at run
-  obtain ⟨g, _, rest⟩ := run
-  let circuit : SecBlindGame.State Address :=
-    ⟨Function.update (fun _ => none) keygenRoot (some g), ∅⟩
-  let start : BlindGameState := ⟨circuit, Q - KEYGEN_CALLS, [], []⟩
+  obtain ⟨v, _, rest⟩ := run
   have charged : out.2.trace.length + out.2.remaining ≤ 0 + (Q - KEYGEN_CALLS) :=
-    blindRun_budget hi (queryGame a (packNode16 (merkleWords g))) start out rest
+    blindRun_budget hi (queryGame a (packNode16 (merkleWords v.1))) (openingState v Q) out rest
   exact Nat.le_trans (Nat.le_add_right _ _) (by simpa only [Nat.zero_add] using charged)
 
 abbrev BindingState := BlindCore.Record Address × Bool

@@ -668,25 +668,36 @@ theorem unrankShape_spec {image : Image} {base : Word}
     rw [MachineState.getMem_setPC, hmem12 a (by simpa using ha), hmemS a]
 
 /-! ============================================================================
-    SECTION 3: `check_hmsg` (`CODE_check_hmsg`, 14 insns, branch-free)
+    SECTION 3: `check_hmsg` (`CODE_check_hmsg`, 18 insns)
     ============================================================================ -/
 
-private def chBlk : List (BitVec 32) := CODE_check_hmsg.take 13
+private def chBlk0 : List (BitVec 32) := CODE_check_hmsg.take 8
+private def chBlk1 : List (BitVec 32) := (CODE_check_hmsg.drop 8).take 3
+private def chBlk2 : List (BitVec 32) := (CODE_check_hmsg.drop 11).take 3
+private def chBlkOk : List (BitVec 32) := (CODE_check_hmsg.drop 14).take 1
+private def chBlkFail : List (BitVec 32) := (CODE_check_hmsg.drop 16).take 1
 
-shrincs_block chSym := symRun {} chBlk 0x1000#64 16
+shrincs_block chSym0 := symRun {} chBlk0 0x1000#64 12
+shrincs_block chSym1 := symRun {} chBlk1 0x1000#64 6
+shrincs_block chSym2 := symRun {} chBlk2 0x1000#64 6
+shrincs_block chSymOk := symRun {} chBlkOk 0x1000#64 4
+shrincs_block chSymFail := symRun {} chBlkFail 0x1000#64 4
 
-private theorem chIndep : allPcIndep chBlk = true := by decide
+private theorem chIndep0 : allPcIndep chBlk0 = true := by decide
+private theorem chIndep1 : allPcIndep chBlk1 = true := by decide
+private theorem chIndep2 : allPcIndep chBlk2 = true := by decide
+private theorem chIndepOk : allPcIndep chBlkOk = true := by decide
+private theorem chIndepFail : allPcIndep chBlkFail = true := by decide
 
-private theorem chMemNil : chSym.res.st.mem = [] := rfl
+private theorem chMemNil0 : chSym0.res.st.mem = [] := rfl
+private theorem chMemNil1 : chSym1.res.st.mem = [] := rfl
+private theorem chMemNil2 : chSym2.res.st.mem = [] := rfl
+private theorem chMemNilOk : chSymOk.res.st.mem = [] := rfl
+private theorem chMemNilFail : chSymFail.res.st.mem = [] := rfl
 
 def checkHMsgClob : List Reg := [.x5, .x6, .x7, .x10, .x28]
 
-private theorem ch_ite3 (a b c d : Bool) (h : (a && b && c) = d) :
-    (((if a = true then (1 : Word) else 0) &&& (if b = true then (1 : Word) else 0)) &&&
-        (if c = true then (1 : Word) else 0)) = if d = true then 1#64 else 0#64 := by
-  subst h; cases a <;> cases b <;> cases c <;> rfl
-
-/-- Full specification of `check_hmsg` (`CODE_check_hmsg`, 14 insns). -/
+/-- Full specification of `check_hmsg` (`CODE_check_hmsg`, 18 insns). -/
 theorem checkHMsg_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_check_hmsg) (s : MachineState)
     (hro : RodataAt s) (hpc : s.pc = base) (ans : BitVec 256)
@@ -701,37 +712,171 @@ theorem checkHMsg_spec {image : Image} {base : Word}
       RegsPreserved checkHMsgClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hbc := rodataAt_bgsConsts hro
-  have hm0' : s.getMem 0x1060#64 = ans.extractLsb' 0 64 := hm0
-  have hm2' : s.getMem 0x1070#64 = ans.extractLsb' 128 64 := by
-    rw [show (0x1070#64 : Word) = ADDR_DIG + 16#64 from rfl]; exact hm2
-  have hm3' : s.getMem 0x1078#64 = ans.extractLsb' 192 64 := by
-    rw [show (0x1078#64 : Word) = ADDR_DIG + 24#64 from rfl]; exact hm3
-  have hL2 : s.getMem 0xfffeb0#64 = BitVec.ofNat 64 BGS_LIM2 := by
-    rw [show (0xfffeb0#64 : Word) = DATA_BASE + 512#64 from rfl]; exact hbc.1
-  have hL3 : s.getMem 0xfffec0#64 = BitVec.ofNat 64 BGS_LIM3 := by
-    rw [show (0xfffec0#64 : Word) = DATA_BASE + 528#64 from rfl]; exact hbc.2.2.1
-  have hsub : CodeAt image base chBlk := by simpa [chBlk] using CodeAt.sub hcode 0 13 (by decide)
-  have hst := symRun_reloc chSym chIndep hsub s hpc
-    (by simp [Result.obligs, chSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-  set s1 := chSym.res.st.toState s (chSym.res.pc.eval s + (base - 0x1000#64)) with hs1
-  have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 13) := by
-    simp only [hs1, SymState.toState_pc, chSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
-  have hreg : RegsPreserved [.x5, .x6, .x7, .x10, .x28] s s1 := SymState.regsPreserved (by decide) s _
-  have hmem : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil chMemNil s _
-  have hret := Steps.of_ret hcode 13 rfl s1 hs1_pc
-  have hx10 : s1.getReg .x10 = (if hmsgAccept ans then 1#64 else 0#64) := by
-    simp only [hs1, SymState.toState_getReg, chSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
-      BitVec.reduceAdd, hm0', hm2', hm3', hL2, hL3, show (37#64 : Word).toNat % 64 = 37 from rfl]
-    apply ch_ite3
-    simp only [hmsgAccept, hmsgAcceptWords, bv_ult_eq, bv_ofNat_toNat_of_lt bgs_lim2_lt,
-      bv_ofNat_toNat_of_lt bgs_lim3_lt]
-    rfl
-  refine ⟨14, s1.setPC (s1.getReg .x1 &&& ~~~1#64), by decide,
-    Steps.of_eq (hst.trans hret) (by decide) (by decide), ?_, ?_, ?_, ?_⟩
-  · change s1.getReg .x1 &&& ~~~1#64 = _; rw [hreg .x1 (by decide)]
-  · rw [MachineState.getReg_setPC, hx10]
-  · intro r hr; rw [MachineState.getReg_setPC, hreg r hr]
-  · intro a; rw [MachineState.getMem_setPC, hmem a]
+  have hsub0 : CodeAt image base chBlk0 := by simpa [chBlk0] using CodeAt.sub hcode 0 8 (by decide)
+  have hst0 := symRun_reloc chSym0 chIndep0 hsub0 s hpc
+    (by simp [Result.obligs, chSym0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
+  set s1 := chSym0.res.st.toState s (chSym0.res.pc.eval s + (base - 0x1000#64)) with hs1
+  have hreg0 : RegsPreserved [.x5, .x6, .x7, .x28] s s1 := SymState.regsPreserved (by decide) s _
+  have hmem0 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil chMemNil0 s _
+  set w0 := ans.extractLsb' 0 64
+  set w2 := ans.extractLsb' 128 64
+  set w3 := ans.extractLsb' 192 64
+  have hfailFrom : ∀ (u : MachineState), u.pc = base + BitVec.ofNat 64 (4 * 16) →
+      ∃ t, Steps image u 2 2 t ∧ t.pc = u.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 0#64 ∧
+        RegsPreserved [.x10] u t ∧ (∀ a, t.getMem a = u.getMem a) := fun u hupc => by
+    have hsubF : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) chBlkFail := by
+      simpa [chBlkFail] using CodeAt.sub hcode 16 1 (by decide)
+    have hstF := symRun_reloc chSymFail chIndepFail hsubF u hupc
+      (by simp [Result.obligs, chSymFail.res, Oblig.all])
+    set u1 := chSymFail.res.st.toState u (chSymFail.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 16)) - 0x1000#64)) with hu1
+    have hu1_pc : u1.pc = base + BitVec.ofNat 64 (4 * 17) := by
+      simp only [hu1, SymState.toState_pc, chSymFail.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
+    have hregF : RegsPreserved [.x10] u u1 := SymState.regsPreserved (by decide) u _
+    have hmemF : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil chMemNilFail u _
+    have hret := Steps.of_ret hcode 17 rfl u1 hu1_pc
+    refine ⟨u1.setPC (u1.getReg .x1 &&& ~~~1#64), Steps.of_eq (hstF.trans hret) rfl rfl,
+      by change u1.getReg .x1 &&& ~~~1#64 = _; rw [hregF .x1 (by decide)],
+      by rw [MachineState.getReg_setPC]; simp [hu1, chSymFail.res, RegFile.get, E.eval],
+      fun r hr => by rw [MachineState.getReg_setPC, hregF r hr],
+      fun a => by rw [MachineState.getMem_setPC, hmemF a]⟩
+  have hc0 : (!(w0 >>> 37).ult 1390#64) = decide (BGS_GATE_LIM ≤ (w0 >>> BGS_GATE_SHIFT).toNat) := by
+    rw [bv_uge_eq]; rfl
+  by_cases h0 : (w0 >>> BGS_GATE_SHIFT).toNat < BGS_GATE_LIM
+  · -- Passed gate check -> `[8..10]`
+    have hge0 : ¬ (BGS_GATE_LIM ≤ (w0 >>> BGS_GATE_SHIFT).toNat) := by omega
+    have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 8) := by
+      simp only [hs1, SymState.toState_pc, chSym0.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval,
+        show (0x1060#64 : Word) = ADDR_DIG from rfl, hm0,
+        show (37#64 : Word).toNat % 64 = 37 from rfl, hc0, hge0, decide_false, Bool.false_eq_true, ↓reduceIte]
+      exact bv_reloc_eq base _ _ rfl
+    have hs1_5 : s1.getReg .x5 = ADDR_DIG := by simp [hs1, chSym0.res, RegFile.get, E.eval, ADDR_DIG]
+    have hs1_6 : s1.getReg .x6 = DATA_BASE + 512#64 := by simp [hs1, chSym0.res, RegFile.get, E.eval, DATA_BASE]
+    have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 8)) chBlk1 := by
+      simpa [chBlk1] using CodeAt.sub hcode 8 3 (by decide)
+    have hobl1 : chSym1.res.obligs s1 := by
+      simp only [Result.obligs, chSym1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1_5, hs1_6, BitVec.add_zero]
+      decide
+    have hst1 := symRun_reloc chSym1 chIndep1 hsub1 s1 hs1_pc hobl1
+    set s2 := chSym1.res.st.toState s1 (chSym1.res.pc.eval s1 + ((base + BitVec.ofNat 64 (4 * 8)) - 0x1000#64)) with hs2
+    have hreg1 : RegsPreserved [.x7, .x28] s1 s2 := SymState.regsPreserved (by decide) s1 _
+    have hmem1 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil chMemNil1 s1 _
+    have hc1 : (!w2.ult (BitVec.ofNat 64 BGS_LIM2)) = decide (BGS_LIM2 ≤ w2.toNat) := by
+      rw [bv_uge_eq, bv_ofNat_toNat_of_lt bgs_lim2_lt]
+    by_cases h1 : w2.toNat < BGS_LIM2
+    · -- Passed w2 check -> `[11..13]`
+      have hge1 : ¬ (BGS_LIM2 ≤ w2.toNat) := by omega
+      have hs2_pc : s2.pc = base + BitVec.ofNat 64 (4 * 11) := by
+        simp only [hs2, SymState.toState_pc, chSym1.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs1_5, hs1_6,
+          BitVec.add_zero, hmem0, hm2, hbc.1, hc1, hge1, decide_false, Bool.false_eq_true, ↓reduceIte]
+        exact bv_reloc_off base _ _ _ rfl
+      have hs2_5 : s2.getReg .x5 = ADDR_DIG := by rw [hreg1 .x5 (by decide), hs1_5]
+      have hs2_6 : s2.getReg .x6 = DATA_BASE + 512#64 := by rw [hreg1 .x6 (by decide), hs1_6]
+      have hsub2 : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) chBlk2 := by
+        simpa [chBlk2] using CodeAt.sub hcode 11 3 (by decide)
+      have hobl2 : chSym2.res.obligs s2 := by
+        simp only [Result.obligs, chSym2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs2_5, hs2_6]
+        decide
+      have hst2 := symRun_reloc chSym2 chIndep2 hsub2 s2 hs2_pc hobl2
+      set s3 := chSym2.res.st.toState s2 (chSym2.res.pc.eval s2 + ((base + BitVec.ofNat 64 (4 * 11)) - 0x1000#64)) with hs3
+      have hreg2 : RegsPreserved [.x7, .x28] s2 s3 := SymState.regsPreserved (by decide) s2 _
+      have hmem2 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil chMemNil2 s2 _
+      have hc2 : (!w3.ult (BitVec.ofNat 64 BGS_LIM3)) = decide (BGS_LIM3 ≤ w3.toNat) := by
+        rw [bv_uge_eq, bv_ofNat_toNat_of_lt bgs_lim3_lt]
+      have hbc3 : s.getMem (DATA_BASE + 512#64 + 16#64) = BitVec.ofNat 64 BGS_LIM3 := by
+        rw [show (DATA_BASE + 512#64 + 16#64 : Word) = DATA_BASE + 528#64 from rfl]; exact hbc.2.2.1
+      have hw0_eq : (ans.extractLsb' 0 64).toNat >>> BGS_GATE_SHIFT = (w0 >>> BGS_GATE_SHIFT).toNat := by
+        simp [w0, BitVec.toNat_ushiftRight]
+      by_cases h2 : w3.toNat < BGS_LIM3
+      · -- Accept! `[14..15]`
+        have hge2 : ¬ (BGS_LIM3 ≤ w3.toNat) := by omega
+        have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 14) := by
+          simp only [hs3, SymState.toState_pc, chSym2.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs2_5, hs2_6,
+            hmem1, hmem0, hm3, hbc3, hc2, hge2, decide_false, Bool.false_eq_true, ↓reduceIte]
+          exact bv_reloc_off base _ _ _ rfl
+        have hsubOk : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) chBlkOk := by
+          simpa [chBlkOk] using CodeAt.sub hcode 14 1 (by decide)
+        have hstOk := symRun_reloc chSymOk chIndepOk hsubOk s3 hs3_pc
+          (by simp [Result.obligs, chSymOk.res, Oblig.all])
+        set s4 := chSymOk.res.st.toState s3 (chSymOk.res.pc.eval s3 + ((base + BitVec.ofNat 64 (4 * 14)) - 0x1000#64)) with hs4
+        have hs4_pc : s4.pc = base + BitVec.ofNat 64 (4 * 15) := by
+          simp only [hs4, SymState.toState_pc, chSymOk.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
+        have hregOk : RegsPreserved [.x10] s3 s4 := SymState.regsPreserved (by decide) s3 _
+        have hmemOk : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil chMemNilOk s3 _
+        have hret := Steps.of_ret hcode 15 rfl s4 hs4_pc
+        refine ⟨16, s4.setPC (s4.getReg .x1 &&& ~~~1#64), le_rfl,
+          Steps.of_eq ((((hst0.trans hst1).trans hst2).trans hstOk).trans hret) (by decide) (by decide),
+          ?_, ?_, ?_, ?_⟩
+        · change s4.getReg .x1 &&& ~~~1#64 = _
+          rw [hregOk .x1 (by decide), hreg2 .x1 (by decide), hreg1 .x1 (by decide), hreg0 .x1 (by decide)]
+        · have hacc : hmsgAccept ans = true := by
+            simp only [hmsgAccept, hmsgAcceptWords, Bool.and_eq_true, decide_eq_true_eq, hw0_eq]
+            exact ⟨⟨h0, h1⟩, h2⟩
+          rw [hacc, if_pos rfl, MachineState.getReg_setPC]; simp [hs4, chSymOk.res, RegFile.get, E.eval]
+        · intro r hr
+          rw [MachineState.getReg_setPC,
+            hregOk r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg2 r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg1 r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg0 r (fun hm => hr (reg_mem_of_subset rfl hm))]
+        · intro a; rw [MachineState.getMem_setPC, hmemOk a, hmem2 a, hmem1 a, hmem0 a]
+      · -- Fail at w3 -> `[16..17]`
+        have hge2 : BGS_LIM3 ≤ w3.toNat := by omega
+        have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 16) := by
+          simp only [hs3, SymState.toState_pc, chSym2.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs2_5, hs2_6,
+            hmem1, hmem0, hm3, hbc3, hc2, hge2, decide_true, ↓reduceIte]
+          exact bv_reloc_off base _ _ _ rfl
+        obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := hfailFrom s3 hs3_pc
+        have hacc : hmsgAccept ans = false := by
+          simp only [hmsgAccept, hmsgAcceptWords, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+          exact Or.inr h2
+        refine ⟨16, t, le_rfl,
+          Steps.of_eq (((hst0.trans hst1).trans hst2).trans hstF) (by decide) (by decide), ?_, ?_, ?_, ?_⟩
+        · rw [htpc, hreg2 .x1 (by decide), hreg1 .x1 (by decide), hreg0 .x1 (by decide)]
+        · rw [hacc, if_neg Bool.false_ne_true, ht10]
+        · intro r hr
+          rw [hregF r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg2 r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg1 r (fun hm => hr (reg_mem_of_subset rfl hm)),
+            hreg0 r (fun hm => hr (reg_mem_of_subset rfl hm))]
+        · intro a; rw [hmemF a, hmem2 a, hmem1 a, hmem0 a]
+    · -- Fail at w2 -> `[16..17]`
+      have hge1 : BGS_LIM2 ≤ w2.toNat := by omega
+      have hs2_pc : s2.pc = base + BitVec.ofNat 64 (4 * 16) := by
+        simp only [hs2, SymState.toState_pc, chSym1.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, hs1_5, hs1_6,
+          BitVec.add_zero, hmem0, hm2, hbc.1, hc1, hge1, decide_true, ↓reduceIte]
+        exact bv_reloc_off base _ _ _ rfl
+      obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := hfailFrom s2 hs2_pc
+      have hacc : hmsgAccept ans = false := by
+        simp only [hmsgAccept, hmsgAcceptWords, Bool.and_eq_false_iff, decide_eq_false_iff_not]
+        exact Or.inl (Or.inr h1)
+      refine ⟨13, t, by decide, Steps.of_eq ((hst0.trans hst1).trans hstF) (by decide) (by decide), ?_, ?_, ?_, ?_⟩
+      · rw [htpc, hreg1 .x1 (by decide), hreg0 .x1 (by decide)]
+      · rw [hacc, if_neg Bool.false_ne_true, ht10]
+      · intro r hr
+        rw [hregF r (fun hm => hr (reg_mem_of_subset rfl hm)),
+          hreg1 r (fun hm => hr (reg_mem_of_subset rfl hm)),
+          hreg0 r (fun hm => hr (reg_mem_of_subset rfl hm))]
+      · intro a; rw [hmemF a, hmem1 a, hmem0 a]
+  · -- Fail at gate -> `[16..17]`
+    have hge0 : BGS_GATE_LIM ≤ (w0 >>> BGS_GATE_SHIFT).toNat := by omega
+    have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 16) := by
+      simp only [hs1, SymState.toState_pc, chSym0.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval,
+        show (0x1060#64 : Word) = ADDR_DIG from rfl, hm0,
+        show (37#64 : Word).toNat % 64 = 37 from rfl, hc0, hge0, decide_true, ↓reduceIte]
+      exact bv_reloc_eq base _ _ rfl
+    obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := hfailFrom s1 hs1_pc
+    have hw0_eq : (ans.extractLsb' 0 64).toNat >>> BGS_GATE_SHIFT = (w0 >>> BGS_GATE_SHIFT).toNat := by
+      simp [w0, BitVec.toNat_ushiftRight]
+    have hacc : hmsgAccept ans = false := by
+      simp only [hmsgAccept, hmsgAcceptWords, Bool.and_eq_false_iff, decide_eq_false_iff_not, hw0_eq]
+      exact Or.inl (Or.inl h0)
+    refine ⟨10, t, by decide, Steps.of_eq (hst0.trans hstF) (by decide) (by decide), ?_, ?_, ?_, ?_⟩
+    · rw [htpc, hreg0 .x1 (by decide)]
+    · rw [hacc, if_neg Bool.false_ne_true, ht10]
+    · intro r hr
+      rw [hregF r (fun hm => hr (reg_mem_of_subset rfl hm)),
+        hreg0 r (fun hm => hr (reg_mem_of_subset rfl hm))]
+    · intro a; rw [hmemF a, hmem0 a]
 
 
 end ShrincsGolfCandidate.F5_2871.Machine.CommonSub

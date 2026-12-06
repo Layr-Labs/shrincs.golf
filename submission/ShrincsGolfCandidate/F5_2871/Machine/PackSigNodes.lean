@@ -33,7 +33,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-def SG_PS_BASE : Word := 0x1660#64
+def SG_PS_BASE : Word := 0x1658#64
 def PS_SP_FRAME : Word := 0xfffc70#64
 
 theorem psSub (off len : Nat) (blk : List (BitVec 32))

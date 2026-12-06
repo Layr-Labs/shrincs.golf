@@ -431,9 +431,9 @@ def sgRodecTail : List (BitVec 32) := [0x000012b7#32, 0x00008067#32]
 /-- Verify tail: `j unpack_sig`. -/
 def vrRodecTail : List (BitVec 32) := [0xbd8ff06f#32]
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x265c#64 rodecCode :=
+theorem codeAt_SG_rodec : CodeAt signImage 0x2614#64 rodecCode :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x268c#64 sgRodecTail :=
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x2644#64 sgRodecTail :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
 theorem codeAt_VR_rodec : CodeAt verifyImage 0x21fc#64 rodecCode :=
   CodeAt.of_take (by decide) (by decide) (by decide +kernel) (by decide +kernel)
@@ -477,14 +477,14 @@ theorem sign_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .
       t.getReg .x2 = DATA_BASE ∧ t.getReg .x5 = 0x1000#64 ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfffcb0 → t.getMem a = s.getMem a) := by
   obtain ⟨s1, hst1, hs1pc, hs1_1, hs1sp, hleb1, hmem1⟩ :=
-    rd_call codeAt_SG_start 0x65c010ef#32 0x165c#21 rfl rfl s hpc hsp hleb
+    rd_call codeAt_SG_start 0x614010ef#32 0x1614#21 rfl rfl s hpc hsp hleb
   obtain ⟨s2, hstR, hs2pc, hs2sp, hro2, hlow2, hreg2⟩ :=
     rd_run codeAt_SG_rodec s1 (hs1pc.trans (by decide)) hs1sp hleb1
   have hstL := symRun_reloc rdSymLui rdIndepLui (CodeAt.sub codeAt_SG_rodecTail 0 1 (by decide)) s2
     (hs2pc.trans (by decide)) (by simp [Result.obligs, rdSymLui.res, Oblig.all])
   set s3 := rdSymLui.res.st.toState s2
-    (rdSymLui.res.pc.eval s2 + ((0x268c#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs3
-  have hs3pc : s3.pc = 0x268c#64 + BitVec.ofNat 64 (4 * 1) := by
+    (rdSymLui.res.pc.eval s2 + ((0x2644#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs3
+  have hs3pc : s3.pc = 0x2644#64 + BitVec.ofNat 64 (4 * 1) := by
     rw [hs3, SymState.toState_pc]; simp only [rdSymLui.res, E.eval]; decide
   have hs3_5 : s3.getReg .x5 = 0x1000#64 := by
     rw [hs3, SymState.toState_getReg]; simp [rdSymLui.res, RegFile.get, E.eval]

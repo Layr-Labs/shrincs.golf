@@ -229,294 +229,294 @@ theorem KG_PC_hbt_tree_done_eq_images : KG_PC_hbt_tree_done = Images.KG_PC_hbt_t
 theorem KG_PC_hbt_pad_leaf_eq_images : KG_PC_hbt_pad_leaf = Images.KG_PC_hbt_pad_leaf := rfl
 theorem KG_PC_hpl_zero_eq_images : KG_PC_hpl_zero = Images.KG_PC_hpl_zero := rfl
 
-def SG_WORDS : Nat := 1683
+def SG_WORDS : Nat := 1558
 set_option maxRecDepth 100000 in
 theorem SG_WORDS_eq : signCode.length = SG_WORDS := by decide
 def SG_PC_start : BitVec 64 := 0x1000#64
-def SG_PC_sign_hmsg_setup : BitVec 64 := 0x1084#64
-def SG_PC_sign_hmsg_loop : BitVec 64 := 0x10b4#64
-def SG_PC_sign_hmsg_next : BitVec 64 := 0x10e4#64
-def SG_PC_sign_fail : BitVec 64 := 0x1100#64
-def SG_PC_sign_reject : BitVec 64 := 0x110c#64
-def SG_PC_sign_hmsg_ok : BitVec 64 := 0x112c#64
-def SG_PC_sign_bgs_layer : BitVec 64 := 0x1180#64
-def SG_PC_bo_l1 : BitVec 64 := 0x11d4#64
-def SG_PC_bo_top : BitVec 64 := 0x11f0#64
-def SG_PC_bo_leaf : BitVec 64 := 0x11f8#64
-def SG_PC_sign_bgs_tau : BitVec 64 := 0x1210#64
-def SG_PC_sbt_not_open : BitVec 64 := 0x1224#64
-def SG_PC_sbl_swap_rcur : BitVec 64 := 0x1258#64
-def SG_PC_sbl_next : BitVec 64 := 0x125c#64
-def SG_PC_sign_u_level : BitVec 64 := 0x1274#64
-def SG_PC_sign_u_pair : BitVec 64 := 0x12a4#64
-def SG_PC_sign_u_merged : BitVec 64 := 0x1354#64
-def SG_PC_sign_ht_loop : BitVec 64 := 0x1390#64
-def SG_PC_sign_hwots_loop : BitVec 64 := 0x142c#64
-def SG_PC_sign_hwots_ok : BitVec 64 := 0x146c#64
-def SG_PC_init_tables : BitVec 64 := 0x14d0#64
-def SG_PC_bgs_build_dp : BitVec 64 := 0x1800#64
-def SG_PC_bdp_z : BitVec 64 := 0x180c#64
-def SG_PC_bdp_m : BitVec 64 := 0x1838#64
-def SG_PC_bdp_s : BitVec 64 := 0x1848#64
-def SG_PC_bdp_d : BitVec 64 := 0x1850#64
-def SG_PC_bdp_d_end : BitVec 64 := 0x187c#64
-def SG_PC_bgs_unrank : BitVec 64 := 0x18a4#64
-def SG_PC_bu_j : BitVec 64 := 0x18c8#64
-def SG_PC_bu_d : BitVec 64 := 0x18d4#64
-def SG_PC_bu_found : BitVec 64 := 0x1904#64
-def SG_PC_bgs_check_hmsg : BitVec 64 := 0x1920#64
-def SG_PC_bch_fail : BitVec 64 := 0x19b0#64
-def SG_PC_bgs_extract_ranks : BitVec 64 := 0x19b8#64
-def SG_PC_ber_l0 : BitVec 64 := 0x1a00#64
-def SG_PC_ber_l1 : BitVec 64 := 0x1a40#64
-def SG_PC_ber_m : BitVec 64 := 0x1a64#64
-def SG_PC_decode_wots : BitVec 64 := 0x1a8c#64
-def SG_PC_dw_lim_ok : BitVec 64 := 0x1ad0#64
-def SG_PC_dw_red : BitVec 64 := 0x1ae4#64
-def SG_PC_dw_red_ns : BitVec 64 := 0x1af0#64
-def SG_PC_dw_red_done : BitVec 64 := 0x1af8#64
-def SG_PC_dw_loop0 : BitVec 64 := 0x1b2c#64
-def SG_PC_dw_n0 : BitVec 64 := 0x1b48#64
-def SG_PC_dw_loop1 : BitVec 64 := 0x1b5c#64
-def SG_PC_dw_n1 : BitVec 64 := 0x1b78#64
-def SG_PC_dw_fail : BitVec 64 := 0x1ba4#64
-def SG_PC_run_chain : BitVec 64 := 0x1bac#64
-def SG_PC_rc_loop : BitVec 64 := 0x1be0#64
-def SG_PC_rc_red : BitVec 64 := 0x1c24#64
-def SG_PC_rc_done : BitVec 64 := 0x1c48#64
-def SG_PC_hout_red : BitVec 64 := 0x1c4c#64
-def SG_PC_write_sig_node : BitVec 64 := 0x1c88#64
-def SG_PC_read_sig_node : BitVec 64 := 0x1ca4#64
-def SG_PC_bgs_edge_guard : BitVec 64 := 0x1cc0#64
-def SG_PC_beg_full : BitVec 64 := 0x1d28#64
-def SG_PC_bgs_build_owner : BitVec 64 := 0x1d44#64
-def SG_PC_bbo_leaf : BitVec 64 := 0x1d6c#64
-def SG_PC_bbo_odd : BitVec 64 := 0x1dfc#64
-def SG_PC_bbo_seed_ok : BitVec 64 := 0x1e0c#64
-def SG_PC_bbo_lg_call : BitVec 64 := 0x1e58#64
-def SG_PC_bbo_lf_done : BitVec 64 := 0x1eec#64
-def SG_PC_bbo_climb : BitVec 64 := 0x1ef4#64
-def SG_PC_bbo_no_sib : BitVec 64 := 0x1f20#64
-def SG_PC_bbo_l_call : BitVec 64 := 0x1f90#64
-def SG_PC_bbo_r_call : BitVec 64 := 0x2008#64
-def SG_PC_bbo_push : BitVec 64 := 0x20a8#64
-def SG_PC_ht_build_tree : BitVec 64 := 0x20f0#64
-def SG_PC_hbt_leaf_loop : BitVec 64 := 0x2118#64
-def SG_PC_hbt_chain_loop : BitVec 64 := 0x2138#64
-def SG_PC_hbt_odd : BitVec 64 := 0x21d0#64
-def SG_PC_hbt_seed_ok : BitVec 64 := 0x21e0#64
-def SG_PC_hbt_ci_done : BitVec 64 := 0x223c#64
-def SG_PC_hbt_full_chain : BitVec 64 := 0x226c#64
-def SG_PC_hbt_chain_done : BitVec 64 := 0x2278#64
-def SG_PC_hbt_wl : BitVec 64 := 0x22ac#64
-def SG_PC_hbt_cp : BitVec 64 := 0x22e4#64
-def SG_PC_hbt_zp : BitVec 64 := 0x2310#64
-def SG_PC_hbt_zp_done : BitVec 64 := 0x231c#64
-def SG_PC_hbt_zero_leaf : BitVec 64 := 0x233c#64
-def SG_PC_hbt_leaf_ready : BitVec 64 := 0x2348#64
-def SG_PC_hbt_climb : BitVec 64 := 0x2350#64
-def SG_PC_hbt_no_auth : BitVec 64 := 0x236c#64
-def SG_PC_hbt_merge : BitVec 64 := 0x2398#64
-def SG_PC_hbt_mhash : BitVec 64 := 0x23ec#64
-def SG_PC_hbt_mh_go : BitVec 64 := 0x2414#64
-def SG_PC_hbt_next_leaf : BitVec 64 := 0x248c#64
-def SG_PC_hbt_tree_done : BitVec 64 := 0x2494#64
-def SG_PC_muladd_limbs : BitVec 64 := 0x24b0#64
-def SG_PC_mal_loop : BitVec 64 := 0x24bc#64
-def SG_PC_put_bits : BitVec 64 := 0x24e0#64
-def SG_PC_pack_sig : BitVec 64 := 0x2530#64
-def SG_PC_ps_z : BitVec 64 := 0x2544#64
-def SG_PC_ps_hor : BitVec 64 := 0x2558#64
-def SG_PC_ps_hor_next : BitVec 64 := 0x25a0#64
-def SG_PC_ps_ctr : BitVec 64 := 0x25ac#64
-def SG_PC_ps_cp_l : BitVec 64 := 0x25e0#64
-def SG_PC_ps_raw : BitVec 64 := 0x260c#64
-def SG_PC_ps_raw_r : BitVec 64 := 0x2654#64
-def SG_PC_ps_raw_next : BitVec 64 := 0x2668#64
-def SG_PC_ps_out : BitVec 64 := 0x2680#64
-def SG_PC_memo_hmsg : BitVec 64 := 0x26a4#64
-def SG_PC_mh_bad : BitVec 64 := 0x2704#64
-def SG_PC_mh_ret : BitVec 64 := 0x2708#64
-def SG_PC_memo_reject : BitVec 64 := 0x2710#64
-def SG_PC_mr_do_mark : BitVec 64 := 0x2724#64
-def SG_PC_mr_no_mark : BitVec 64 := 0x2744#64
-def SG_PC_mr_inc : BitVec 64 := 0x2758#64
-def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2764#64
-def SG_PC_hpl_zero : BitVec 64 := 0x27f4#64
+def SG_PC_sign_hmsg_setup : BitVec 64 := 0x1080#64
+def SG_PC_sign_hmsg_loop : BitVec 64 := 0x10b0#64
+def SG_PC_sign_hmsg_next : BitVec 64 := 0x10dc#64
+def SG_PC_sign_fail : BitVec 64 := 0x10f8#64
+def SG_PC_sign_reject : BitVec 64 := 0x1104#64
+def SG_PC_sign_hmsg_ok : BitVec 64 := 0x1124#64
+def SG_PC_sign_bgs_layer : BitVec 64 := 0x1178#64
+def SG_PC_bo_l1 : BitVec 64 := 0x11cc#64
+def SG_PC_bo_top : BitVec 64 := 0x11e8#64
+def SG_PC_bo_leaf : BitVec 64 := 0x11f0#64
+def SG_PC_sign_bgs_tau : BitVec 64 := 0x1208#64
+def SG_PC_sbt_not_open : BitVec 64 := 0x121c#64
+def SG_PC_sbl_swap_rcur : BitVec 64 := 0x1250#64
+def SG_PC_sbl_next : BitVec 64 := 0x1254#64
+def SG_PC_sign_u_level : BitVec 64 := 0x126c#64
+def SG_PC_sign_u_pair : BitVec 64 := 0x129c#64
+def SG_PC_sign_u_merged : BitVec 64 := 0x1348#64
+def SG_PC_sign_ht_loop : BitVec 64 := 0x1384#64
+def SG_PC_sign_hwots_loop : BitVec 64 := 0x1420#64
+def SG_PC_sign_hwots_ok : BitVec 64 := 0x145c#64
+def SG_PC_init_tables : BitVec 64 := 0x14c0#64
+def SG_PC_bgs_build_dp : BitVec 64 := 0x1630#64
+def SG_PC_bdp_z : BitVec 64 := 0x163c#64
+def SG_PC_bdp_m : BitVec 64 := 0x165c#64
+def SG_PC_bdp_s : BitVec 64 := 0x166c#64
+def SG_PC_bdp_d : BitVec 64 := 0x1674#64
+def SG_PC_bdp_d_end : BitVec 64 := 0x16a0#64
+def SG_PC_bgs_unrank : BitVec 64 := 0x16c8#64
+def SG_PC_bu_j : BitVec 64 := 0x16dc#64
+def SG_PC_bu_d : BitVec 64 := 0x16e0#64
+def SG_PC_bu_found : BitVec 64 := 0x1710#64
+def SG_PC_bgs_check_hmsg : BitVec 64 := 0x172c#64
+def SG_PC_bch_fail : BitVec 64 := 0x17bc#64
+def SG_PC_bgs_extract_ranks : BitVec 64 := 0x17c4#64
+def SG_PC_ber_l0 : BitVec 64 := 0x17dc#64
+def SG_PC_ber_l1 : BitVec 64 := 0x1800#64
+def SG_PC_ber_m : BitVec 64 := 0x181c#64
+def SG_PC_decode_wots : BitVec 64 := 0x184c#64
+def SG_PC_dw_lim_ok : BitVec 64 := 0x1890#64
+def SG_PC_dw_red : BitVec 64 := 0x18a4#64
+def SG_PC_dw_red_ns : BitVec 64 := 0x18b0#64
+def SG_PC_dw_red_done : BitVec 64 := 0x18b8#64
+def SG_PC_dw_loop0 : BitVec 64 := 0x18ec#64
+def SG_PC_dw_n0 : BitVec 64 := 0x1908#64
+def SG_PC_dw_loop1 : BitVec 64 := 0x191c#64
+def SG_PC_dw_n1 : BitVec 64 := 0x1938#64
+def SG_PC_dw_fail : BitVec 64 := 0x1964#64
+def SG_PC_run_chain : BitVec 64 := 0x196c#64
+def SG_PC_rc_loop : BitVec 64 := 0x19a0#64
+def SG_PC_rc_red : BitVec 64 := 0x19e4#64
+def SG_PC_rc_done : BitVec 64 := 0x1a08#64
+def SG_PC_hout_red : BitVec 64 := 0x1a0c#64
+def SG_PC_write_sig_node : BitVec 64 := 0x1a48#64
+def SG_PC_read_sig_node : BitVec 64 := 0x1a64#64
+def SG_PC_bgs_edge_guard : BitVec 64 := 0x1a80#64
+def SG_PC_beg_full : BitVec 64 := 0x1ae8#64
+def SG_PC_bgs_build_owner : BitVec 64 := 0x1b04#64
+def SG_PC_bbo_leaf : BitVec 64 := 0x1b2c#64
+def SG_PC_bbo_odd : BitVec 64 := 0x1bb8#64
+def SG_PC_bbo_seed_ok : BitVec 64 := 0x1bc8#64
+def SG_PC_bbo_lg_call : BitVec 64 := 0x1c14#64
+def SG_PC_bbo_lf_done : BitVec 64 := 0x1ca4#64
+def SG_PC_bbo_climb : BitVec 64 := 0x1cac#64
+def SG_PC_bbo_no_sib : BitVec 64 := 0x1cd8#64
+def SG_PC_bbo_l_call : BitVec 64 := 0x1d48#64
+def SG_PC_bbo_r_call : BitVec 64 := 0x1dc0#64
+def SG_PC_bbo_push : BitVec 64 := 0x1e5c#64
+def SG_PC_ht_build_tree : BitVec 64 := 0x1ea4#64
+def SG_PC_hbt_leaf_loop : BitVec 64 := 0x1ecc#64
+def SG_PC_hbt_chain_loop : BitVec 64 := 0x1eec#64
+def SG_PC_hbt_odd : BitVec 64 := 0x1f84#64
+def SG_PC_hbt_seed_ok : BitVec 64 := 0x1f94#64
+def SG_PC_hbt_ci_done : BitVec 64 := 0x1ff0#64
+def SG_PC_hbt_full_chain : BitVec 64 := 0x2020#64
+def SG_PC_hbt_chain_done : BitVec 64 := 0x202c#64
+def SG_PC_hbt_wl : BitVec 64 := 0x2060#64
+def SG_PC_hbt_cp : BitVec 64 := 0x2098#64
+def SG_PC_hbt_zp : BitVec 64 := 0x20c4#64
+def SG_PC_hbt_zp_done : BitVec 64 := 0x20d0#64
+def SG_PC_hbt_zero_leaf : BitVec 64 := 0x20f0#64
+def SG_PC_hbt_leaf_ready : BitVec 64 := 0x20fc#64
+def SG_PC_hbt_climb : BitVec 64 := 0x2104#64
+def SG_PC_hbt_no_auth : BitVec 64 := 0x2120#64
+def SG_PC_hbt_merge : BitVec 64 := 0x214c#64
+def SG_PC_hbt_mhash : BitVec 64 := 0x21a0#64
+def SG_PC_hbt_mh_go : BitVec 64 := 0x21c8#64
+def SG_PC_hbt_next_leaf : BitVec 64 := 0x2240#64
+def SG_PC_hbt_tree_done : BitVec 64 := 0x2248#64
+def SG_PC_muladd_limbs : BitVec 64 := 0x2264#64
+def SG_PC_mal_loop : BitVec 64 := 0x2270#64
+def SG_PC_put_bits : BitVec 64 := 0x2294#64
+def SG_PC_pack_sig : BitVec 64 := 0x22e4#64
+def SG_PC_ps_z : BitVec 64 := 0x22f8#64
+def SG_PC_ps_hor : BitVec 64 := 0x230c#64
+def SG_PC_ps_hor_next : BitVec 64 := 0x2354#64
+def SG_PC_ps_ctr : BitVec 64 := 0x2360#64
+def SG_PC_ps_cp_l : BitVec 64 := 0x2394#64
+def SG_PC_ps_raw : BitVec 64 := 0x23c0#64
+def SG_PC_ps_raw_r : BitVec 64 := 0x2408#64
+def SG_PC_ps_raw_next : BitVec 64 := 0x241c#64
+def SG_PC_ps_out : BitVec 64 := 0x2434#64
+def SG_PC_memo_hmsg : BitVec 64 := 0x2458#64
+def SG_PC_mh_bad : BitVec 64 := 0x24b8#64
+def SG_PC_mh_ret : BitVec 64 := 0x24bc#64
+def SG_PC_memo_reject : BitVec 64 := 0x24c4#64
+def SG_PC_mr_do_mark : BitVec 64 := 0x24d8#64
+def SG_PC_mr_no_mark : BitVec 64 := 0x24f8#64
+def SG_PC_mr_inc : BitVec 64 := 0x250c#64
+def SG_PC_hbt_pad_leaf : BitVec 64 := 0x2518#64
+def SG_PC_hpl_zero : BitVec 64 := 0x25a8#64
 -- gate-carry stubs (appended, `msign`)
-def SG_PC_gx : BitVec 64 := 0x2808#64
-def SG_PC_gtree : BitVec 64 := 0x2850#64
-def SG_PC_gcp : BitVec 64 := 0x2860#64
-def SG_PC_gl3 : BitVec 64 := 0x28c0#64
-def SG_PC_gcpk : BitVec 64 := 0x28e8#64
-def SG_PC_ttab : BitVec 64 := 0x2918#64
-def SG_PC_gleaft : BitVec 64 := 0x2a28#64
+def SG_PC_gx : BitVec 64 := 0x25bc#64
+def SG_PC_gtree : BitVec 64 := 0x2604#64
+def SG_PC_gcp : BitVec 64 := 0x2614#64
+def SG_PC_gl3 : BitVec 64 := 0x2674#64
+def SG_PC_gcpk : BitVec 64 := 0x269c#64
+def SG_PC_ttab : BitVec 64 := 0x26cc#64
+def SG_PC_gleaft : BitVec 64 := 0x27dc#64
 
 def SG_IDX_start : Nat := 0
-def SG_LEN_start : Nat := 308
-def SG_CODE_start : List (BitVec 32) := (signCode.drop 0).take 308
+def SG_LEN_start : Nat := 304
+def SG_CODE_start : List (BitVec 32) := (signCode.drop 0).take 304
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_start : CodeAt signImage SG_PC_start SG_CODE_start :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_start.toNat - 0x1000) / 4)).take SG_CODE_start.length = SG_CODE_start
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_init_tables : Nat := 308
-def SG_LEN_init_tables : Nat := 204
-def SG_CODE_init_tables : List (BitVec 32) := (signCode.drop 308).take 204
+def SG_IDX_init_tables : Nat := 304
+def SG_LEN_init_tables : Nat := 92
+def SG_CODE_init_tables : List (BitVec 32) := (signCode.drop 304).take 92
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_init_tables : CodeAt signImage SG_PC_init_tables SG_CODE_init_tables :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_init_tables.toNat - 0x1000) / 4)).take SG_CODE_init_tables.length = SG_CODE_init_tables
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_build_dp : Nat := 512
-def SG_LEN_bgs_build_dp : Nat := 41
-def SG_CODE_bgs_build_dp : List (BitVec 32) := (signCode.drop 512).take 41
+def SG_IDX_bgs_build_dp : Nat := 396
+def SG_LEN_bgs_build_dp : Nat := 38
+def SG_CODE_bgs_build_dp : List (BitVec 32) := (signCode.drop 396).take 38
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_build_dp : CodeAt signImage SG_PC_bgs_build_dp SG_CODE_bgs_build_dp :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_build_dp.toNat - 0x1000) / 4)).take SG_CODE_bgs_build_dp.length = SG_CODE_bgs_build_dp
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_unrank : Nat := 553
-def SG_LEN_bgs_unrank : Nat := 31
-def SG_CODE_bgs_unrank : List (BitVec 32) := (signCode.drop 553).take 31
+def SG_IDX_bgs_unrank : Nat := 434
+def SG_LEN_bgs_unrank : Nat := 25
+def SG_CODE_bgs_unrank : List (BitVec 32) := (signCode.drop 434).take 25
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_unrank : CodeAt signImage SG_PC_bgs_unrank SG_CODE_bgs_unrank :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_unrank.toNat - 0x1000) / 4)).take SG_CODE_bgs_unrank.length = SG_CODE_bgs_unrank
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_check_hmsg : Nat := 584
+def SG_IDX_bgs_check_hmsg : Nat := 459
 def SG_LEN_bgs_check_hmsg : Nat := 38
-def SG_CODE_bgs_check_hmsg : List (BitVec 32) := (signCode.drop 584).take 38
+def SG_CODE_bgs_check_hmsg : List (BitVec 32) := (signCode.drop 459).take 38
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_check_hmsg : CodeAt signImage SG_PC_bgs_check_hmsg SG_CODE_bgs_check_hmsg :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_check_hmsg.toNat - 0x1000) / 4)).take SG_CODE_bgs_check_hmsg.length = SG_CODE_bgs_check_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_extract_ranks : Nat := 622
-def SG_LEN_bgs_extract_ranks : Nat := 53
-def SG_CODE_bgs_extract_ranks : List (BitVec 32) := (signCode.drop 622).take 53
+def SG_IDX_bgs_extract_ranks : Nat := 497
+def SG_LEN_bgs_extract_ranks : Nat := 34
+def SG_CODE_bgs_extract_ranks : List (BitVec 32) := (signCode.drop 497).take 34
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_extract_ranks : CodeAt signImage SG_PC_bgs_extract_ranks SG_CODE_bgs_extract_ranks :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_extract_ranks.toNat - 0x1000) / 4)).take SG_CODE_bgs_extract_ranks.length = SG_CODE_bgs_extract_ranks
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_decode_wots : Nat := 675
+def SG_IDX_decode_wots : Nat := 531
 def SG_LEN_decode_wots : Nat := 72
-def SG_CODE_decode_wots : List (BitVec 32) := (signCode.drop 675).take 72
+def SG_CODE_decode_wots : List (BitVec 32) := (signCode.drop 531).take 72
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_decode_wots : CodeAt signImage SG_PC_decode_wots SG_CODE_decode_wots :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_decode_wots.toNat - 0x1000) / 4)).take SG_CODE_decode_wots.length = SG_CODE_decode_wots
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_run_chain : Nat := 747
+def SG_IDX_run_chain : Nat := 603
 def SG_LEN_run_chain : Nat := 40
-def SG_CODE_run_chain : List (BitVec 32) := (signCode.drop 747).take 40
+def SG_CODE_run_chain : List (BitVec 32) := (signCode.drop 603).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_run_chain : CodeAt signImage SG_PC_run_chain SG_CODE_run_chain :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_run_chain.toNat - 0x1000) / 4)).take SG_CODE_run_chain.length = SG_CODE_run_chain
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_hout_red : Nat := 787
+def SG_IDX_hout_red : Nat := 643
 def SG_LEN_hout_red : Nat := 15
-def SG_CODE_hout_red : List (BitVec 32) := (signCode.drop 787).take 15
+def SG_CODE_hout_red : List (BitVec 32) := (signCode.drop 643).take 15
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_hout_red : CodeAt signImage SG_PC_hout_red SG_CODE_hout_red :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_hout_red.toNat - 0x1000) / 4)).take SG_CODE_hout_red.length = SG_CODE_hout_red
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_write_sig_node : Nat := 802
+def SG_IDX_write_sig_node : Nat := 658
 def SG_LEN_write_sig_node : Nat := 7
-def SG_CODE_write_sig_node : List (BitVec 32) := (signCode.drop 802).take 7
+def SG_CODE_write_sig_node : List (BitVec 32) := (signCode.drop 658).take 7
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_write_sig_node : CodeAt signImage SG_PC_write_sig_node SG_CODE_write_sig_node :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_write_sig_node.toNat - 0x1000) / 4)).take SG_CODE_write_sig_node.length = SG_CODE_write_sig_node
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_read_sig_node : Nat := 809
+def SG_IDX_read_sig_node : Nat := 665
 def SG_LEN_read_sig_node : Nat := 7
-def SG_CODE_read_sig_node : List (BitVec 32) := (signCode.drop 809).take 7
+def SG_CODE_read_sig_node : List (BitVec 32) := (signCode.drop 665).take 7
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_read_sig_node : CodeAt signImage SG_PC_read_sig_node SG_CODE_read_sig_node :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_read_sig_node.toNat - 0x1000) / 4)).take SG_CODE_read_sig_node.length = SG_CODE_read_sig_node
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_edge_guard : Nat := 816
+def SG_IDX_bgs_edge_guard : Nat := 672
 def SG_LEN_bgs_edge_guard : Nat := 33
-def SG_CODE_bgs_edge_guard : List (BitVec 32) := (signCode.drop 816).take 33
+def SG_CODE_bgs_edge_guard : List (BitVec 32) := (signCode.drop 672).take 33
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_edge_guard : CodeAt signImage SG_PC_bgs_edge_guard SG_CODE_bgs_edge_guard :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_edge_guard.toNat - 0x1000) / 4)).take SG_CODE_bgs_edge_guard.length = SG_CODE_bgs_edge_guard
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_bgs_build_owner : Nat := 849
-def SG_LEN_bgs_build_owner : Nat := 235
-def SG_CODE_bgs_build_owner : List (BitVec 32) := (signCode.drop 849).take 235
+def SG_IDX_bgs_build_owner : Nat := 705
+def SG_LEN_bgs_build_owner : Nat := 232
+def SG_CODE_bgs_build_owner : List (BitVec 32) := (signCode.drop 705).take 232
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_bgs_build_owner : CodeAt signImage SG_PC_bgs_build_owner SG_CODE_bgs_build_owner :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_bgs_build_owner.toNat - 0x1000) / 4)).take SG_CODE_bgs_build_owner.length = SG_CODE_bgs_build_owner
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_ht_build_tree : Nat := 1084
+def SG_IDX_ht_build_tree : Nat := 937
 def SG_LEN_ht_build_tree : Nat := 240
-def SG_CODE_ht_build_tree : List (BitVec 32) := (signCode.drop 1084).take 240
+def SG_CODE_ht_build_tree : List (BitVec 32) := (signCode.drop 937).take 240
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_ht_build_tree : CodeAt signImage SG_PC_ht_build_tree SG_CODE_ht_build_tree :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_ht_build_tree.toNat - 0x1000) / 4)).take SG_CODE_ht_build_tree.length = SG_CODE_ht_build_tree
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_muladd_limbs : Nat := 1324
+def SG_IDX_muladd_limbs : Nat := 1177
 def SG_LEN_muladd_limbs : Nat := 12
-def SG_CODE_muladd_limbs : List (BitVec 32) := (signCode.drop 1324).take 12
+def SG_CODE_muladd_limbs : List (BitVec 32) := (signCode.drop 1177).take 12
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_muladd_limbs : CodeAt signImage SG_PC_muladd_limbs SG_CODE_muladd_limbs :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_muladd_limbs.toNat - 0x1000) / 4)).take SG_CODE_muladd_limbs.length = SG_CODE_muladd_limbs
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_put_bits : Nat := 1336
+def SG_IDX_put_bits : Nat := 1189
 def SG_LEN_put_bits : Nat := 20
-def SG_CODE_put_bits : List (BitVec 32) := (signCode.drop 1336).take 20
+def SG_CODE_put_bits : List (BitVec 32) := (signCode.drop 1189).take 20
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_put_bits : CodeAt signImage SG_PC_put_bits SG_CODE_put_bits :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_put_bits.toNat - 0x1000) / 4)).take SG_CODE_put_bits.length = SG_CODE_put_bits
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_pack_sig : Nat := 1356
+def SG_IDX_pack_sig : Nat := 1209
 def SG_LEN_pack_sig : Nat := 93
-def SG_CODE_pack_sig : List (BitVec 32) := (signCode.drop 1356).take 93
+def SG_CODE_pack_sig : List (BitVec 32) := (signCode.drop 1209).take 93
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_pack_sig : CodeAt signImage SG_PC_pack_sig SG_CODE_pack_sig :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_pack_sig.toNat - 0x1000) / 4)).take SG_CODE_pack_sig.length = SG_CODE_pack_sig
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_memo_hmsg : Nat := 1449
+def SG_IDX_memo_hmsg : Nat := 1302
 def SG_LEN_memo_hmsg : Nat := 48
-def SG_CODE_memo_hmsg : List (BitVec 32) := (signCode.drop 1449).take 48
+def SG_CODE_memo_hmsg : List (BitVec 32) := (signCode.drop 1302).take 48
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_memo_hmsg : CodeAt signImage SG_PC_memo_hmsg SG_CODE_memo_hmsg :=
   ⟨by decide, by decide, by decide,
     (show (signImage.code.drop ((SG_PC_memo_hmsg.toNat - 0x1000) / 4)).take SG_CODE_memo_hmsg.length = SG_CODE_memo_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
-def SG_IDX_hbt_pad_leaf : Nat := 1497
+def SG_IDX_hbt_pad_leaf : Nat := 1350
 def SG_LEN_hbt_pad_leaf : Nat := 41
-def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1497).take 41
+def SG_CODE_hbt_pad_leaf : List (BitVec 32) := (signCode.drop 1350).take 41
 set_option maxRecDepth 100000 in
 theorem codeAt_SG_hbt_pad_leaf : CodeAt signImage SG_PC_hbt_pad_leaf SG_CODE_hbt_pad_leaf :=
   ⟨by decide, by decide, by decide,
@@ -833,73 +833,73 @@ def SG_CALLPC_start_init_tables : BitVec 64 := 0x1000#64
 def SG_CALL_start_bgs_build_dp : Nat := 1
 def SG_CALLPC_start_bgs_build_dp : BitVec 64 := 0x1004#64
 def SG_CALL_start_memo_hmsg : Nat := 55
-def SG_CALLPC_start_memo_hmsg : BitVec 64 := 0x10dc#64
+def SG_CALLPC_start_memo_hmsg : BitVec 64 := 0x10d4#64
 def SG_CALL_start_bgs_extract_ranks : Nat := 75
-def SG_CALLPC_start_bgs_extract_ranks : BitVec 64 := 0x112c#64
+def SG_CALLPC_start_bgs_extract_ranks : BitVec 64 := 0x1124#64
 def SG_CALL_start_write_sig_node_1 : Nat := 86
-def SG_CALLPC_start_write_sig_node_1 : BitVec 64 := 0x1158#64
+def SG_CALLPC_start_write_sig_node_1 : BitVec 64 := 0x1150#64
 def SG_CALL_start_bgs_unrank : Nat := 101
-def SG_CALLPC_start_bgs_unrank : BitVec 64 := 0x1194#64
+def SG_CALLPC_start_bgs_unrank : BitVec 64 := 0x118c#64
 def SG_CALL_start_bgs_build_owner : Nat := 137
-def SG_CALLPC_start_bgs_build_owner : BitVec 64 := 0x1224#64
+def SG_CALLPC_start_bgs_build_owner : BitVec 64 := 0x121c#64
 def SG_CALL_start_write_sig_node_2 : Nat := 164
-def SG_CALLPC_start_write_sig_node_2 : BitVec 64 := 0x1290#64
+def SG_CALLPC_start_write_sig_node_2 : BitVec 64 := 0x1288#64
 def SG_CALL_start_hout_red : Nat := 202
-def SG_CALLPC_start_hout_red : BitVec 64 := 0x1328#64
+def SG_CALLPC_start_hout_red : BitVec 64 := 0x131c#64
 def SG_CALL_start_decode_wots : Nat := 278
-def SG_CALLPC_start_decode_wots : BitVec 64 := 0x1458#64
+def SG_CALLPC_start_decode_wots : BitVec 64 := 0x1448#64
 def SG_CALL_start_ht_build_tree : Nat := 299
-def SG_CALLPC_start_ht_build_tree : BitVec 64 := 0x14ac#64
+def SG_CALLPC_start_ht_build_tree : BitVec 64 := 0x149c#64
 def SG_CALL_start_pack_sig : Nat := 304
-def SG_CALLPC_start_pack_sig : BitVec 64 := 0x14c0#64
+def SG_CALLPC_start_pack_sig : BitVec 64 := 0x14b0#64
 def SG_CALL_bgs_edge_guard_run_chain_1 : Nat := 830
-def SG_CALLPC_bgs_edge_guard_run_chain_1 : BitVec 64 := 0x1cf8#64
+def SG_CALLPC_bgs_edge_guard_run_chain_1 : BitVec 64 := 0x1ab8#64
 def SG_CALL_bgs_edge_guard_write_sig_node : Nat := 832
-def SG_CALLPC_bgs_edge_guard_write_sig_node : BitVec 64 := 0x1d00#64
+def SG_CALLPC_bgs_edge_guard_write_sig_node : BitVec 64 := 0x1ac0#64
 def SG_CALL_bgs_edge_guard_run_chain_2 : Nat := 838
-def SG_CALLPC_bgs_edge_guard_run_chain_2 : BitVec 64 := 0x1d18#64
+def SG_CALLPC_bgs_edge_guard_run_chain_2 : BitVec 64 := 0x1ad8#64
 def SG_CALL_bgs_edge_guard_run_chain_3 : Nat := 845
-def SG_CALLPC_bgs_edge_guard_run_chain_3 : BitVec 64 := 0x1d34#64
+def SG_CALLPC_bgs_edge_guard_run_chain_3 : BitVec 64 := 0x1af4#64
 def SG_CALL_bgs_build_owner_bgs_edge_guard_1 : Nat := 918
-def SG_CALLPC_bgs_build_owner_bgs_edge_guard_1 : BitVec 64 := 0x1e58#64
+def SG_CALLPC_bgs_build_owner_bgs_edge_guard_1 : BitVec 64 := 0x1c14#64
 def SG_CALL_bgs_build_owner_hout_red_1 : Nat := 954
-def SG_CALLPC_bgs_build_owner_hout_red_1 : BitVec 64 := 0x1ee8#64
+def SG_CALLPC_bgs_build_owner_hout_red_1 : BitVec 64 := 0x1ca0#64
 def SG_CALL_bgs_build_owner_bgs_edge_guard_2 : Nat := 996
-def SG_CALLPC_bgs_build_owner_bgs_edge_guard_2 : BitVec 64 := 0x1f90#64
+def SG_CALLPC_bgs_build_owner_bgs_edge_guard_2 : BitVec 64 := 0x1d48#64
 def SG_CALL_bgs_build_owner_bgs_edge_guard_3 : Nat := 1026
-def SG_CALLPC_bgs_build_owner_bgs_edge_guard_3 : BitVec 64 := 0x2008#64
+def SG_CALLPC_bgs_build_owner_bgs_edge_guard_3 : BitVec 64 := 0x1dc0#64
 def SG_CALL_bgs_build_owner_hout_red_2 : Nat := 1063
-def SG_CALLPC_bgs_build_owner_hout_red_2 : BitVec 64 := 0x209c#64
+def SG_CALLPC_bgs_build_owner_hout_red_2 : BitVec 64 := 0x1e50#64
 def SG_CALL_ht_build_tree_run_chain_1 : Nat := 1159
-def SG_CALLPC_ht_build_tree_run_chain_1 : BitVec 64 := 0x221c#64
+def SG_CALLPC_ht_build_tree_run_chain_1 : BitVec 64 := 0x1fd0#64
 def SG_CALL_ht_build_tree_write_sig_node_1 : Nat := 1167
-def SG_CALLPC_ht_build_tree_write_sig_node_1 : BitVec 64 := 0x223c#64
+def SG_CALLPC_ht_build_tree_write_sig_node_1 : BitVec 64 := 0x1ff0#64
 def SG_CALL_ht_build_tree_run_chain_2 : Nat := 1177
-def SG_CALLPC_ht_build_tree_run_chain_2 : BitVec 64 := 0x2264#64
+def SG_CALLPC_ht_build_tree_run_chain_2 : BitVec 64 := 0x2018#64
 def SG_CALL_ht_build_tree_run_chain_3 : Nat := 1181
-def SG_CALLPC_ht_build_tree_run_chain_3 : BitVec 64 := 0x2274#64
+def SG_CALLPC_ht_build_tree_run_chain_3 : BitVec 64 := 0x2028#64
 def SG_CALL_ht_build_tree_hout_red_1 : Nat := 1229
-def SG_CALLPC_ht_build_tree_hout_red_1 : BitVec 64 := 0x2334#64
+def SG_CALLPC_ht_build_tree_hout_red_1 : BitVec 64 := 0x20e8#64
 def SG_CALL_ht_build_tree_write_sig_node_2 : Nat := 1242
-def SG_CALLPC_ht_build_tree_write_sig_node_2 : BitVec 64 := 0x2368#64
+def SG_CALLPC_ht_build_tree_write_sig_node_2 : BitVec 64 := 0x211c#64
 def SG_CALL_ht_build_tree_hout_red_2 : Nat := 1312
-def SG_CALLPC_ht_build_tree_hout_red_2 : BitVec 64 := 0x2480#64
+def SG_CALLPC_ht_build_tree_hout_red_2 : BitVec 64 := 0x2234#64
 def SG_CALL_pack_sig_read_sig_node_1 : Nat := 1369
-def SG_CALLPC_pack_sig_read_sig_node_1 : BitVec 64 := 0x2564#64
+def SG_CALLPC_pack_sig_read_sig_node_1 : BitVec 64 := 0x2318#64
 def SG_CALL_pack_sig_muladd_limbs_1 : Nat := 1383
-def SG_CALLPC_pack_sig_muladd_limbs_1 : BitVec 64 := 0x259c#64
+def SG_CALLPC_pack_sig_muladd_limbs_1 : BitVec 64 := 0x2350#64
 def SG_CALL_pack_sig_muladd_limbs_2 : Nat := 1393
-def SG_CALLPC_pack_sig_muladd_limbs_2 : BitVec 64 := 0x25c4#64
+def SG_CALLPC_pack_sig_muladd_limbs_2 : BitVec 64 := 0x2378#64
 def SG_CALL_pack_sig_read_sig_node_2 : Nat := 1412
-def SG_CALLPC_pack_sig_read_sig_node_2 : BitVec 64 := 0x2610#64
+def SG_CALLPC_pack_sig_read_sig_node_2 : BitVec 64 := 0x23c4#64
 def SG_CALL_pack_sig_put_bits_1 : Nat := 1416
-def SG_CALLPC_pack_sig_put_bits_1 : BitVec 64 := 0x2620#64
+def SG_CALLPC_pack_sig_put_bits_1 : BitVec 64 := 0x23d4#64
 def SG_CALL_pack_sig_put_bits_2 : Nat := 1425
-def SG_CALLPC_pack_sig_put_bits_2 : BitVec 64 := 0x2644#64
+def SG_CALLPC_pack_sig_put_bits_2 : BitVec 64 := 0x23f8#64
 def SG_CALL_pack_sig_put_bits_3 : Nat := 1432
-def SG_CALLPC_pack_sig_put_bits_3 : BitVec 64 := 0x2660#64
+def SG_CALLPC_pack_sig_put_bits_3 : BitVec 64 := 0x2414#64
 def SG_CALL_memo_hmsg_bgs_check_hmsg : Nat := 1450
-def SG_CALLPC_memo_hmsg_bgs_check_hmsg : BitVec 64 := 0x26a8#64
+def SG_CALLPC_memo_hmsg_bgs_check_hmsg : BitVec 64 := 0x245c#64
 
 theorem SG_PC_start_eq_images : SG_PC_start = Images.SG_PC_start := rfl
 theorem SG_PC_sign_hmsg_setup_eq_images : SG_PC_sign_hmsg_setup = Images.SG_PC_sign_hmsg_setup := rfl
@@ -1013,228 +1013,228 @@ theorem SG_PC_mr_inc_eq_images : SG_PC_mr_inc = Images.SG_PC_mr_inc := rfl
 theorem SG_PC_hbt_pad_leaf_eq_images : SG_PC_hbt_pad_leaf = Images.SG_PC_hbt_pad_leaf := rfl
 theorem SG_PC_hpl_zero_eq_images : SG_PC_hpl_zero = Images.SG_PC_hpl_zero := rfl
 
-def VR_WORDS : Nat := 1200
+def VR_WORDS : Nat := 1076
 set_option maxRecDepth 100000 in
 theorem VR_WORDS_eq : verifyCode.length = VR_WORDS := by decide
 def VR_PC_start : BitVec 64 := 0x1000#64
-def VR_PC_ver_bgs_layer : BitVec 64 := 0x1094#64
-def VR_PC_bo_l1 : BitVec 64 := 0x10e4#64
-def VR_PC_bo_top : BitVec 64 := 0x10fc#64
-def VR_PC_bo_leaf : BitVec 64 := 0x1100#64
-def VR_PC_ver_bgs_climb_init : BitVec 64 := 0x11dc#64
-def VR_PC_ver_bgs_climb : BitVec 64 := 0x11e4#64
-def VR_PC_vbc_odd : BitVec 64 := 0x12b4#64
-def VR_PC_vbc_node_ecall : BitVec 64 := 0x12cc#64
-def VR_PC_ver_u_loop : BitVec 64 := 0x1354#64
-def VR_PC_vu_do_h : BitVec 64 := 0x137c#64
-def VR_PC_vu_odd : BitVec 64 := 0x13a4#64
-def VR_PC_vu_ecall : BitVec 64 := 0x13bc#64
-def VR_PC_ver_ht_init : BitVec 64 := 0x1420#64
-def VR_PC_ver_ht_loop : BitVec 64 := 0x1424#64
-def VR_PC_ver_ht_retry : BitVec 64 := 0x1550#64
-def VR_PC_ver_fail : BitVec 64 := 0x1578#64
-def VR_PC_init_tables : BitVec 64 := 0x1584#64
-def VR_PC_bgs_build_dp : BitVec 64 := 0x18b4#64
-def VR_PC_bdp_z : BitVec 64 := 0x18c0#64
-def VR_PC_bdp_m : BitVec 64 := 0x18ec#64
-def VR_PC_bdp_s : BitVec 64 := 0x18fc#64
-def VR_PC_bdp_d : BitVec 64 := 0x1904#64
-def VR_PC_bdp_d_end : BitVec 64 := 0x1930#64
-def VR_PC_bgs_unrank : BitVec 64 := 0x1958#64
-def VR_PC_bu_j : BitVec 64 := 0x197c#64
-def VR_PC_bu_d : BitVec 64 := 0x1988#64
-def VR_PC_bu_found : BitVec 64 := 0x19b8#64
-def VR_PC_bgs_check_hmsg : BitVec 64 := 0x19d4#64
-def VR_PC_bch_fail : BitVec 64 := 0x1a64#64
-def VR_PC_bgs_extract_ranks : BitVec 64 := 0x1a6c#64
-def VR_PC_ber_l0 : BitVec 64 := 0x1ab4#64
-def VR_PC_ber_l1 : BitVec 64 := 0x1af4#64
-def VR_PC_ber_m : BitVec 64 := 0x1b18#64
-def VR_PC_decode_wots : BitVec 64 := 0x1b40#64
-def VR_PC_dw_lim_ok : BitVec 64 := 0x1b84#64
-def VR_PC_dw_red : BitVec 64 := 0x1b98#64
-def VR_PC_dw_red_ns : BitVec 64 := 0x1ba4#64
-def VR_PC_dw_red_done : BitVec 64 := 0x1bac#64
-def VR_PC_dw_loop0 : BitVec 64 := 0x1be0#64
-def VR_PC_dw_n0 : BitVec 64 := 0x1bfc#64
-def VR_PC_dw_loop1 : BitVec 64 := 0x1c10#64
-def VR_PC_dw_n1 : BitVec 64 := 0x1c2c#64
-def VR_PC_dw_fail : BitVec 64 := 0x1c58#64
-def VR_PC_run_chain : BitVec 64 := 0x1c60#64
-def VR_PC_rc_loop : BitVec 64 := 0x1c94#64
-def VR_PC_rc_red : BitVec 64 := 0x1cd8#64
-def VR_PC_rc_done : BitVec 64 := 0x1cfc#64
-def VR_PC_hout_red : BitVec 64 := 0x1d00#64
-def VR_PC_write_sig_node : BitVec 64 := 0x1d3c#64
-def VR_PC_read_sig_node : BitVec 64 := 0x1d58#64
-def VR_PC_ht_ver_tree : BitVec 64 := 0x1d74#64
-def VR_PC_hvt_chain : BitVec 64 := 0x1d90#64
-def VR_PC_hvt_rsn_ok : BitVec 64 := 0x1dac#64
-def VR_PC_hvt_cp : BitVec 64 := 0x1e40#64
-def VR_PC_hvt_z : BitVec 64 := 0x1e6c#64
-def VR_PC_hvt_z_done : BitVec 64 := 0x1e78#64
-def VR_PC_hvt_auth : BitVec 64 := 0x1e9c#64
-def VR_PC_hvt_do_h : BitVec 64 := 0x1ecc#64
-def VR_PC_hvt_odd : BitVec 64 := 0x1ef4#64
-def VR_PC_hvt_h_ecall : BitVec 64 := 0x1f0c#64
-def VR_PC_hvt_done : BitVec 64 := 0x1f6c#64
-def VR_PC_store_child : BitVec 64 := 0x1f80#64
-def VR_PC_sc_odd : BitVec 64 := 0x1fa8#64
-def VR_PC_get_bits : BitVec 64 := 0x1fc4#64
-def VR_PC_divmod_limbs : BitVec 64 := 0x2000#64
-def VR_PC_dml_loop : BitVec 64 := 0x2010#64
-def VR_PC_unpack_sig : BitVec 64 := 0x203c#64
-def VR_PC_us_cp_l : BitVec 64 := 0x2068#64
-def VR_PC_us_ctr : BitVec 64 := 0x209c#64
-def VR_PC_us_s1_c4 : BitVec 64 := 0x20d0#64
-def VR_PC_us_s1_d4 : BitVec 64 := 0x20e4#64
-def VR_PC_us_wh_c5 : BitVec 64 := 0x2118#64
-def VR_PC_us_wh_d5 : BitVec 64 := 0x212c#64
-def VR_PC_us_zchk : BitVec 64 := 0x216c#64
-def VR_PC_us_raw : BitVec 64 := 0x2198#64
-def VR_PC_us_raw_r : BitVec 64 := 0x21f4#64
-def VR_PC_us_raw_write : BitVec 64 := 0x220c#64
-def VR_PC_us_fail : BitVec 64 := 0x2224#64
-def VR_PC_us_ret : BitVec 64 := 0x2228#64
+def VR_PC_ver_bgs_layer : BitVec 64 := 0x1090#64
+def VR_PC_bo_l1 : BitVec 64 := 0x10e0#64
+def VR_PC_bo_top : BitVec 64 := 0x10f8#64
+def VR_PC_bo_leaf : BitVec 64 := 0x10fc#64
+def VR_PC_ver_bgs_climb_init : BitVec 64 := 0x11d4#64
+def VR_PC_ver_bgs_climb : BitVec 64 := 0x11dc#64
+def VR_PC_vbc_odd : BitVec 64 := 0x12ac#64
+def VR_PC_vbc_node_ecall : BitVec 64 := 0x12c4#64
+def VR_PC_ver_u_loop : BitVec 64 := 0x1348#64
+def VR_PC_vu_do_h : BitVec 64 := 0x1370#64
+def VR_PC_vu_odd : BitVec 64 := 0x1398#64
+def VR_PC_vu_ecall : BitVec 64 := 0x13b0#64
+def VR_PC_ver_ht_init : BitVec 64 := 0x1410#64
+def VR_PC_ver_ht_loop : BitVec 64 := 0x1414#64
+def VR_PC_ver_ht_retry : BitVec 64 := 0x1538#64
+def VR_PC_ver_fail : BitVec 64 := 0x1560#64
+def VR_PC_init_tables : BitVec 64 := 0x156c#64
+def VR_PC_bgs_build_dp : BitVec 64 := 0x16dc#64
+def VR_PC_bdp_z : BitVec 64 := 0x16e8#64
+def VR_PC_bdp_m : BitVec 64 := 0x1708#64
+def VR_PC_bdp_s : BitVec 64 := 0x1718#64
+def VR_PC_bdp_d : BitVec 64 := 0x1720#64
+def VR_PC_bdp_d_end : BitVec 64 := 0x174c#64
+def VR_PC_bgs_unrank : BitVec 64 := 0x1774#64
+def VR_PC_bu_j : BitVec 64 := 0x1788#64
+def VR_PC_bu_d : BitVec 64 := 0x178c#64
+def VR_PC_bu_found : BitVec 64 := 0x17bc#64
+def VR_PC_bgs_check_hmsg : BitVec 64 := 0x17d8#64
+def VR_PC_bch_fail : BitVec 64 := 0x1868#64
+def VR_PC_bgs_extract_ranks : BitVec 64 := 0x1870#64
+def VR_PC_ber_l0 : BitVec 64 := 0x1888#64
+def VR_PC_ber_l1 : BitVec 64 := 0x18ac#64
+def VR_PC_ber_m : BitVec 64 := 0x18c8#64
+def VR_PC_decode_wots : BitVec 64 := 0x18f8#64
+def VR_PC_dw_lim_ok : BitVec 64 := 0x193c#64
+def VR_PC_dw_red : BitVec 64 := 0x1950#64
+def VR_PC_dw_red_ns : BitVec 64 := 0x195c#64
+def VR_PC_dw_red_done : BitVec 64 := 0x1964#64
+def VR_PC_dw_loop0 : BitVec 64 := 0x1998#64
+def VR_PC_dw_n0 : BitVec 64 := 0x19b4#64
+def VR_PC_dw_loop1 : BitVec 64 := 0x19c8#64
+def VR_PC_dw_n1 : BitVec 64 := 0x19e4#64
+def VR_PC_dw_fail : BitVec 64 := 0x1a10#64
+def VR_PC_run_chain : BitVec 64 := 0x1a18#64
+def VR_PC_rc_loop : BitVec 64 := 0x1a4c#64
+def VR_PC_rc_red : BitVec 64 := 0x1a90#64
+def VR_PC_rc_done : BitVec 64 := 0x1ab4#64
+def VR_PC_hout_red : BitVec 64 := 0x1ab8#64
+def VR_PC_write_sig_node : BitVec 64 := 0x1af4#64
+def VR_PC_read_sig_node : BitVec 64 := 0x1b10#64
+def VR_PC_ht_ver_tree : BitVec 64 := 0x1b2c#64
+def VR_PC_hvt_chain : BitVec 64 := 0x1b48#64
+def VR_PC_hvt_rsn_ok : BitVec 64 := 0x1b64#64
+def VR_PC_hvt_cp : BitVec 64 := 0x1bf8#64
+def VR_PC_hvt_z : BitVec 64 := 0x1c24#64
+def VR_PC_hvt_z_done : BitVec 64 := 0x1c30#64
+def VR_PC_hvt_auth : BitVec 64 := 0x1c54#64
+def VR_PC_hvt_do_h : BitVec 64 := 0x1c84#64
+def VR_PC_hvt_odd : BitVec 64 := 0x1cac#64
+def VR_PC_hvt_h_ecall : BitVec 64 := 0x1cc4#64
+def VR_PC_hvt_done : BitVec 64 := 0x1d24#64
+def VR_PC_store_child : BitVec 64 := 0x1d38#64
+def VR_PC_sc_odd : BitVec 64 := 0x1d60#64
+def VR_PC_get_bits : BitVec 64 := 0x1d7c#64
+def VR_PC_divmod_limbs : BitVec 64 := 0x1db8#64
+def VR_PC_dml_loop : BitVec 64 := 0x1dc8#64
+def VR_PC_unpack_sig : BitVec 64 := 0x1df4#64
+def VR_PC_us_cp_l : BitVec 64 := 0x1e20#64
+def VR_PC_us_ctr : BitVec 64 := 0x1e54#64
+def VR_PC_us_s1_c4 : BitVec 64 := 0x1e88#64
+def VR_PC_us_s1_d4 : BitVec 64 := 0x1e9c#64
+def VR_PC_us_wh_c5 : BitVec 64 := 0x1ed0#64
+def VR_PC_us_wh_d5 : BitVec 64 := 0x1ee4#64
+def VR_PC_us_zchk : BitVec 64 := 0x1f24#64
+def VR_PC_us_raw : BitVec 64 := 0x1f50#64
+def VR_PC_us_raw_r : BitVec 64 := 0x1fac#64
+def VR_PC_us_raw_write : BitVec 64 := 0x1fc4#64
+def VR_PC_us_fail : BitVec 64 := 0x1fdc#64
+def VR_PC_us_ret : BitVec 64 := 0x1fe0#64
 
 def VR_IDX_start : Nat := 0
-def VR_LEN_start : Nat := 353
-def VR_CODE_start : List (BitVec 32) := (verifyCode.drop 0).take 353
+def VR_LEN_start : Nat := 347
+def VR_CODE_start : List (BitVec 32) := (verifyCode.drop 0).take 347
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_start : CodeAt verifyImage VR_PC_start VR_CODE_start :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_start.toNat - 0x1000) / 4)).take VR_CODE_start.length = VR_CODE_start
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_init_tables : Nat := 353
-def VR_LEN_init_tables : Nat := 204
-def VR_CODE_init_tables : List (BitVec 32) := (verifyCode.drop 353).take 204
+def VR_IDX_init_tables : Nat := 347
+def VR_LEN_init_tables : Nat := 92
+def VR_CODE_init_tables : List (BitVec 32) := (verifyCode.drop 347).take 92
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_init_tables : CodeAt verifyImage VR_PC_init_tables VR_CODE_init_tables :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_init_tables.toNat - 0x1000) / 4)).take VR_CODE_init_tables.length = VR_CODE_init_tables
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_bgs_build_dp : Nat := 557
-def VR_LEN_bgs_build_dp : Nat := 41
-def VR_CODE_bgs_build_dp : List (BitVec 32) := (verifyCode.drop 557).take 41
+def VR_IDX_bgs_build_dp : Nat := 439
+def VR_LEN_bgs_build_dp : Nat := 38
+def VR_CODE_bgs_build_dp : List (BitVec 32) := (verifyCode.drop 439).take 38
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_bgs_build_dp : CodeAt verifyImage VR_PC_bgs_build_dp VR_CODE_bgs_build_dp :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_bgs_build_dp.toNat - 0x1000) / 4)).take VR_CODE_bgs_build_dp.length = VR_CODE_bgs_build_dp
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_bgs_unrank : Nat := 598
-def VR_LEN_bgs_unrank : Nat := 31
-def VR_CODE_bgs_unrank : List (BitVec 32) := (verifyCode.drop 598).take 31
+def VR_IDX_bgs_unrank : Nat := 477
+def VR_LEN_bgs_unrank : Nat := 25
+def VR_CODE_bgs_unrank : List (BitVec 32) := (verifyCode.drop 477).take 25
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_bgs_unrank : CodeAt verifyImage VR_PC_bgs_unrank VR_CODE_bgs_unrank :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_bgs_unrank.toNat - 0x1000) / 4)).take VR_CODE_bgs_unrank.length = VR_CODE_bgs_unrank
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_bgs_check_hmsg : Nat := 629
+def VR_IDX_bgs_check_hmsg : Nat := 502
 def VR_LEN_bgs_check_hmsg : Nat := 38
-def VR_CODE_bgs_check_hmsg : List (BitVec 32) := (verifyCode.drop 629).take 38
+def VR_CODE_bgs_check_hmsg : List (BitVec 32) := (verifyCode.drop 502).take 38
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_bgs_check_hmsg : CodeAt verifyImage VR_PC_bgs_check_hmsg VR_CODE_bgs_check_hmsg :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_bgs_check_hmsg.toNat - 0x1000) / 4)).take VR_CODE_bgs_check_hmsg.length = VR_CODE_bgs_check_hmsg
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_bgs_extract_ranks : Nat := 667
-def VR_LEN_bgs_extract_ranks : Nat := 53
-def VR_CODE_bgs_extract_ranks : List (BitVec 32) := (verifyCode.drop 667).take 53
+def VR_IDX_bgs_extract_ranks : Nat := 540
+def VR_LEN_bgs_extract_ranks : Nat := 34
+def VR_CODE_bgs_extract_ranks : List (BitVec 32) := (verifyCode.drop 540).take 34
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_bgs_extract_ranks : CodeAt verifyImage VR_PC_bgs_extract_ranks VR_CODE_bgs_extract_ranks :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_bgs_extract_ranks.toNat - 0x1000) / 4)).take VR_CODE_bgs_extract_ranks.length = VR_CODE_bgs_extract_ranks
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_decode_wots : Nat := 720
+def VR_IDX_decode_wots : Nat := 574
 def VR_LEN_decode_wots : Nat := 72
-def VR_CODE_decode_wots : List (BitVec 32) := (verifyCode.drop 720).take 72
+def VR_CODE_decode_wots : List (BitVec 32) := (verifyCode.drop 574).take 72
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_decode_wots : CodeAt verifyImage VR_PC_decode_wots VR_CODE_decode_wots :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_decode_wots.toNat - 0x1000) / 4)).take VR_CODE_decode_wots.length = VR_CODE_decode_wots
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_run_chain : Nat := 792
+def VR_IDX_run_chain : Nat := 646
 def VR_LEN_run_chain : Nat := 40
-def VR_CODE_run_chain : List (BitVec 32) := (verifyCode.drop 792).take 40
+def VR_CODE_run_chain : List (BitVec 32) := (verifyCode.drop 646).take 40
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_run_chain : CodeAt verifyImage VR_PC_run_chain VR_CODE_run_chain :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_run_chain.toNat - 0x1000) / 4)).take VR_CODE_run_chain.length = VR_CODE_run_chain
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_hout_red : Nat := 832
+def VR_IDX_hout_red : Nat := 686
 def VR_LEN_hout_red : Nat := 15
-def VR_CODE_hout_red : List (BitVec 32) := (verifyCode.drop 832).take 15
+def VR_CODE_hout_red : List (BitVec 32) := (verifyCode.drop 686).take 15
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_hout_red : CodeAt verifyImage VR_PC_hout_red VR_CODE_hout_red :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_hout_red.toNat - 0x1000) / 4)).take VR_CODE_hout_red.length = VR_CODE_hout_red
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_write_sig_node : Nat := 847
+def VR_IDX_write_sig_node : Nat := 701
 def VR_LEN_write_sig_node : Nat := 7
-def VR_CODE_write_sig_node : List (BitVec 32) := (verifyCode.drop 847).take 7
+def VR_CODE_write_sig_node : List (BitVec 32) := (verifyCode.drop 701).take 7
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_write_sig_node : CodeAt verifyImage VR_PC_write_sig_node VR_CODE_write_sig_node :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_write_sig_node.toNat - 0x1000) / 4)).take VR_CODE_write_sig_node.length = VR_CODE_write_sig_node
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_read_sig_node : Nat := 854
+def VR_IDX_read_sig_node : Nat := 708
 def VR_LEN_read_sig_node : Nat := 7
-def VR_CODE_read_sig_node : List (BitVec 32) := (verifyCode.drop 854).take 7
+def VR_CODE_read_sig_node : List (BitVec 32) := (verifyCode.drop 708).take 7
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_read_sig_node : CodeAt verifyImage VR_PC_read_sig_node VR_CODE_read_sig_node :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_read_sig_node.toNat - 0x1000) / 4)).take VR_CODE_read_sig_node.length = VR_CODE_read_sig_node
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_ht_ver_tree : Nat := 861
+def VR_IDX_ht_ver_tree : Nat := 715
 def VR_LEN_ht_ver_tree : Nat := 131
-def VR_CODE_ht_ver_tree : List (BitVec 32) := (verifyCode.drop 861).take 131
+def VR_CODE_ht_ver_tree : List (BitVec 32) := (verifyCode.drop 715).take 131
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_ht_ver_tree : CodeAt verifyImage VR_PC_ht_ver_tree VR_CODE_ht_ver_tree :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_ht_ver_tree.toNat - 0x1000) / 4)).take VR_CODE_ht_ver_tree.length = VR_CODE_ht_ver_tree
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_store_child : Nat := 992
+def VR_IDX_store_child : Nat := 846
 def VR_LEN_store_child : Nat := 17
-def VR_CODE_store_child : List (BitVec 32) := (verifyCode.drop 992).take 17
+def VR_CODE_store_child : List (BitVec 32) := (verifyCode.drop 846).take 17
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_store_child : CodeAt verifyImage VR_PC_store_child VR_CODE_store_child :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_store_child.toNat - 0x1000) / 4)).take VR_CODE_store_child.length = VR_CODE_store_child
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_get_bits : Nat := 1009
+def VR_IDX_get_bits : Nat := 863
 def VR_LEN_get_bits : Nat := 15
-def VR_CODE_get_bits : List (BitVec 32) := (verifyCode.drop 1009).take 15
+def VR_CODE_get_bits : List (BitVec 32) := (verifyCode.drop 863).take 15
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_get_bits : CodeAt verifyImage VR_PC_get_bits VR_CODE_get_bits :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_get_bits.toNat - 0x1000) / 4)).take VR_CODE_get_bits.length = VR_CODE_get_bits
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_divmod_limbs : Nat := 1024
+def VR_IDX_divmod_limbs : Nat := 878
 def VR_LEN_divmod_limbs : Nat := 15
-def VR_CODE_divmod_limbs : List (BitVec 32) := (verifyCode.drop 1024).take 15
+def VR_CODE_divmod_limbs : List (BitVec 32) := (verifyCode.drop 878).take 15
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_divmod_limbs : CodeAt verifyImage VR_PC_divmod_limbs VR_CODE_divmod_limbs :=
   ⟨by decide, by decide, by decide,
     (show (verifyImage.code.drop ((VR_PC_divmod_limbs.toNat - 0x1000) / 4)).take VR_CODE_divmod_limbs.length = VR_CODE_divmod_limbs
       from rfl) ▸ List.take_prefix _ _⟩
 
-def VR_IDX_unpack_sig : Nat := 1039
+def VR_IDX_unpack_sig : Nat := 893
 def VR_LEN_unpack_sig : Nat := 126
-def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 1039).take 126
+def VR_CODE_unpack_sig : List (BitVec 32) := (verifyCode.drop 893).take 126
 set_option maxRecDepth 100000 in
 theorem codeAt_VR_unpack_sig : CodeAt verifyImage VR_PC_unpack_sig VR_CODE_unpack_sig :=
   ⟨by decide, by decide, by decide,
@@ -1496,69 +1496,69 @@ def VR_CALLPC_start_unpack_sig : BitVec 64 := 0x1008#64
 def VR_CALL_start_read_sig_node_1 : Nat := 5
 def VR_CALLPC_start_read_sig_node_1 : BitVec 64 := 0x1014#64
 def VR_CALL_start_bgs_check_hmsg : Nat := 27
-def VR_CALLPC_start_bgs_check_hmsg : BitVec 64 := 0x106c#64
+def VR_CALLPC_start_bgs_check_hmsg : BitVec 64 := 0x1068#64
 def VR_CALL_start_bgs_extract_ranks : Nat := 29
-def VR_CALLPC_start_bgs_extract_ranks : BitVec 64 := 0x1074#64
+def VR_CALLPC_start_bgs_extract_ranks : BitVec 64 := 0x1070#64
 def VR_CALL_start_bgs_unrank : Nat := 42
-def VR_CALLPC_start_bgs_unrank : BitVec 64 := 0x10a8#64
+def VR_CALLPC_start_bgs_unrank : BitVec 64 := 0x10a4#64
 def VR_CALL_start_read_sig_node_2 : Nat := 72
-def VR_CALLPC_start_read_sig_node_2 : BitVec 64 := 0x1120#64
+def VR_CALLPC_start_read_sig_node_2 : BitVec 64 := 0x111c#64
 def VR_CALL_start_run_chain_1 : Nat := 90
-def VR_CALLPC_start_run_chain_1 : BitVec 64 := 0x1168#64
+def VR_CALLPC_start_run_chain_1 : BitVec 64 := 0x1164#64
 def VR_CALL_start_hout_red_1 : Nat := 118
-def VR_CALLPC_start_hout_red_1 : BitVec 64 := 0x11d8#64
+def VR_CALLPC_start_hout_red_1 : BitVec 64 := 0x11d0#64
 def VR_CALL_start_run_chain_2 : Nat := 137
-def VR_CALLPC_start_run_chain_2 : BitVec 64 := 0x1224#64
+def VR_CALLPC_start_run_chain_2 : BitVec 64 := 0x121c#64
 def VR_CALL_start_read_sig_node_3 : Nat := 142
-def VR_CALLPC_start_read_sig_node_3 : BitVec 64 := 0x1238#64
+def VR_CALLPC_start_read_sig_node_3 : BitVec 64 := 0x1230#64
 def VR_CALL_start_run_chain_3 : Nat := 162
-def VR_CALLPC_start_run_chain_3 : BitVec 64 := 0x1288#64
+def VR_CALLPC_start_run_chain_3 : BitVec 64 := 0x1280#64
 def VR_CALL_start_hout_red_2 : Nat := 201
-def VR_CALLPC_start_hout_red_2 : BitVec 64 := 0x1324#64
+def VR_CALLPC_start_hout_red_2 : BitVec 64 := 0x1318#64
 def VR_CALL_start_read_sig_node_4 : Nat := 214
-def VR_CALLPC_start_read_sig_node_4 : BitVec 64 := 0x1358#64
+def VR_CALLPC_start_read_sig_node_4 : BitVec 64 := 0x134c#64
 def VR_CALL_start_store_child : Nat := 221
-def VR_CALLPC_start_store_child : BitVec 64 := 0x1374#64
+def VR_CALLPC_start_store_child : BitVec 64 := 0x1368#64
 def VR_CALL_start_hout_red_3 : Nat := 258
-def VR_CALLPC_start_hout_red_3 : BitVec 64 := 0x1408#64
+def VR_CALLPC_start_hout_red_3 : BitVec 64 := 0x13f8#64
 def VR_CALL_start_decode_wots : Nat := 316
-def VR_CALLPC_start_decode_wots : BitVec 64 := 0x14f0#64
+def VR_CALLPC_start_decode_wots : BitVec 64 := 0x14dc#64
 def VR_CALL_start_ht_ver_tree : Nat := 324
-def VR_CALLPC_start_ht_ver_tree : BitVec 64 := 0x1510#64
+def VR_CALLPC_start_ht_ver_tree : BitVec 64 := 0x14fc#64
 def VR_CALL_ht_ver_tree_read_sig_node_1 : Nat := 875
-def VR_CALLPC_ht_ver_tree_read_sig_node_1 : BitVec 64 := 0x1dac#64
+def VR_CALLPC_ht_ver_tree_read_sig_node_1 : BitVec 64 := 0x1b64#64
 def VR_CALL_ht_ver_tree_run_chain : Nat := 887
-def VR_CALLPC_ht_ver_tree_run_chain : BitVec 64 := 0x1ddc#64
+def VR_CALLPC_ht_ver_tree_run_chain : BitVec 64 := 0x1b94#64
 def VR_CALL_ht_ver_tree_hout_red_1 : Nat := 932
-def VR_CALLPC_ht_ver_tree_hout_red_1 : BitVec 64 := 0x1e90#64
+def VR_CALLPC_ht_ver_tree_hout_red_1 : BitVec 64 := 0x1c48#64
 def VR_CALL_ht_ver_tree_read_sig_node_2 : Nat := 939
-def VR_CALLPC_ht_ver_tree_read_sig_node_2 : BitVec 64 := 0x1eac#64
+def VR_CALLPC_ht_ver_tree_read_sig_node_2 : BitVec 64 := 0x1c64#64
 def VR_CALL_ht_ver_tree_store_child : Nat := 945
-def VR_CALLPC_ht_ver_tree_store_child : BitVec 64 := 0x1ec4#64
+def VR_CALLPC_ht_ver_tree_store_child : BitVec 64 := 0x1c7c#64
 def VR_CALL_ht_ver_tree_hout_red_2 : Nat := 984
-def VR_CALLPC_ht_ver_tree_hout_red_2 : BitVec 64 := 0x1f60#64
+def VR_CALLPC_ht_ver_tree_hout_red_2 : BitVec 64 := 0x1d18#64
 def VR_CALL_unpack_sig_get_bits_1 : Nat := 1044
-def VR_CALLPC_unpack_sig_get_bits_1 : BitVec 64 := 0x2050#64
+def VR_CALLPC_unpack_sig_get_bits_1 : BitVec 64 := 0x1e08#64
 def VR_CALL_unpack_sig_get_bits_2 : Nat := 1058
-def VR_CALLPC_unpack_sig_get_bits_2 : BitVec 64 := 0x2088#64
+def VR_CALLPC_unpack_sig_get_bits_2 : BitVec 64 := 0x1e40#64
 def VR_CALL_unpack_sig_divmod_limbs_1 : Nat := 1064
-def VR_CALLPC_unpack_sig_divmod_limbs_1 : BitVec 64 := 0x20a0#64
+def VR_CALLPC_unpack_sig_divmod_limbs_1 : BitVec 64 := 0x1e58#64
 def VR_CALL_unpack_sig_divmod_limbs_2 : Nat := 1078
-def VR_CALLPC_unpack_sig_divmod_limbs_2 : BitVec 64 := 0x20d8#64
+def VR_CALLPC_unpack_sig_divmod_limbs_2 : BitVec 64 := 0x1e90#64
 def VR_CALL_unpack_sig_divmod_limbs_3 : Nat := 1090
-def VR_CALLPC_unpack_sig_divmod_limbs_3 : BitVec 64 := 0x2108#64
+def VR_CALLPC_unpack_sig_divmod_limbs_3 : BitVec 64 := 0x1ec0#64
 def VR_CALL_unpack_sig_divmod_limbs_4 : Nat := 1096
-def VR_CALLPC_unpack_sig_divmod_limbs_4 : BitVec 64 := 0x2120#64
+def VR_CALLPC_unpack_sig_divmod_limbs_4 : BitVec 64 := 0x1ed8#64
 def VR_CALL_unpack_sig_divmod_limbs_5 : Nat := 1108
-def VR_CALLPC_unpack_sig_divmod_limbs_5 : BitVec 64 := 0x2150#64
+def VR_CALLPC_unpack_sig_divmod_limbs_5 : BitVec 64 := 0x1f08#64
 def VR_CALL_unpack_sig_get_bits_3 : Nat := 1128
-def VR_CALLPC_unpack_sig_get_bits_3 : BitVec 64 := 0x21a0#64
+def VR_CALLPC_unpack_sig_get_bits_3 : BitVec 64 := 0x1f58#64
 def VR_CALL_unpack_sig_get_bits_4 : Nat := 1138
-def VR_CALLPC_unpack_sig_get_bits_4 : BitVec 64 := 0x21c8#64
+def VR_CALLPC_unpack_sig_get_bits_4 : BitVec 64 := 0x1f80#64
 def VR_CALL_unpack_sig_get_bits_5 : Nat := 1151
-def VR_CALLPC_unpack_sig_get_bits_5 : BitVec 64 := 0x21fc#64
+def VR_CALLPC_unpack_sig_get_bits_5 : BitVec 64 := 0x1fb4#64
 def VR_CALL_unpack_sig_write_sig_node : Nat := 1156
-def VR_CALLPC_unpack_sig_write_sig_node : BitVec 64 := 0x2210#64
+def VR_CALLPC_unpack_sig_write_sig_node : BitVec 64 := 0x1fc8#64
 
 theorem VR_PC_start_eq_images : VR_PC_start = Images.VR_PC_start := rfl
 theorem VR_PC_ver_bgs_layer_eq_images : VR_PC_ver_bgs_layer = Images.VR_PC_ver_bgs_layer := rfl

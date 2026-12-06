@@ -18,19 +18,14 @@ theorem layout_offsets : submission.layout =
   unfold submission
   exact ShrincsGolfCandidate.Bgs4.Machine.Images.layout_offsets
 
+set_option maxRecDepth 16000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 21168 := by
-  have hk := ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygen_bytes
-  have ⟨_, hs, hv⟩ := ShrincsGolfCandidate.Bgs4.Machine.Images.image_sizes
-  have h1 : submission.image .keygen = ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygenImage := rfl
-  have h2 : submission.image .sign = ShrincsGolfCandidate.Bgs4.Machine.Images.signImage := rfl
-  have h3 : submission.image .verify = ShrincsGolfCandidate.Bgs4.Machine.Images.verifyImage := rfl
-  rw [h1, h2, h3, hk, hs, hv]
+    (submission.image .verify).byteSize = 12230 := by
+  decide +kernel
 
-theorem certificate : ShrincsGolf.Certificate submission 576200 := by
-  unfold submission
-  exact ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
+theorem certificate : ShrincsGolf.Certificate submission 576200 :=
+  ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
     (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
       ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)
 

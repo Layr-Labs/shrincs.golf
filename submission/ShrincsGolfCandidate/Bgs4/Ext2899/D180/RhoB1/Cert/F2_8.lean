@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.F2Eval
+-- Serializes the memory-heavy kernel shards (peak ~10-15 GB each) so two never build at once.
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Cert.F2_7
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1

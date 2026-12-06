@@ -31,7 +31,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev VF_U2_BASE : Word := 0x22e0#64
+abbrev VF_U2_BASE : Word := 0x1f1c#64
 abbrev U2_SP_FRAME : Word := 0xfffc70#64  -- DATA_BASE - 64
 
 /-- The 1512-bit tail integer of a raw 2852-byte signature. -/
@@ -252,10 +252,10 @@ private theorem u2_tail_load_loop (raw : Bytes SIG_BYTES) :
       rw [hs1, SymState.toState_pc]; simp only [u2SymTLPre.res, E.eval]; decide
     have hregPre : RegsPreserved [.x10, .x11] s s1 := SymState.regsPreserved (by decide) s _
     have hmemPre : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil u2MemNilTLPre s _
-    have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 3236)))) := by
-      rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 16 0xb5cff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 2272)))) := by
+      rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 16 0xf20ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJal := Steps.of_jal_ra hfJal
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 3236))) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 2272))) with hs2
     have hs2_pc : s2.pc = 0x167c#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
     have hs2_ra : s2.getReg .x1 = VF_U2_BASE + BitVec.ofNat 64 (4 * 17) := by rw [hs2, jal_getReg_x1, hs1_pc]; decide
     obtain ⟨s3, hstLLB, hs3_pc, hs3_10, hregLLB, hmemLLB⟩ :=
@@ -520,10 +520,10 @@ private theorem u2_grp_loop (tailNat : Nat) (htail : tailNat < 2 ^ 1536) :
     have hregPre : RegsPreserved [.x10] s s1 := SymState.regsPreserved (by decide) s _
     have hmemPre : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil u2MemNilGPre s _
     -- [34]: `jal x1, divmod_u32`
-    have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 3452)))) := by
-      rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 34 0xa84ff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfJal : fetch verifyImage s1 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 2488)))) := by
+      rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 34 0xe48ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJal := Steps.of_jal_ra hfJal
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 3452))) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 2488))) with hs2
     have hs2_pc : s2.pc = 0x15ec#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
     have hs2_ra : s2.getReg .x1 = VF_U2_BASE + BitVec.ofNat 64 (4 * 35) := by rw [hs2, jal_getReg_x1, hs1_pc]; decide
     obtain ⟨s3, hstDM, hs3_pc, hs3_10, hs3_tl, hregDM, hmemDM⟩ :=
@@ -874,10 +874,10 @@ theorem u2_phase1_tail (s : MachineState) (hpc : s.pc = VF_U2_BASE)
     rw [hs2a, SymState.toState_pc]; simp only [u2SymTL36Pre.res, E.eval]; decide
   have hregT1 : RegsPreserved [.x10, .x11] s2 s2a := SymState.regsPreserved (by decide) s2 _
   have hmemT1 : ∀ a, s2a.getMem a = s2.getMem a := SymState.memEq_of_nil u2MemNilTL36Pre s2 _
-  have hfJ36 : fetch verifyImage s2a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 3268)))) := by
-    rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 24 0xb3cff0ef#32 rfl s2a hs2a_pc]; rfl
+  have hfJ36 : fetch verifyImage s2a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 2304)))) := by
+    rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 24 0xf00ff0ef#32 rfl s2a hs2a_pc]; rfl
   have hstJ36 := Steps.of_jal_ra hfJ36
-  set s2b := (s2a.setReg .x1 (s2a.pc + 4#64)).setPC (s2a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 3268))) with hs2b
+  set s2b := (s2a.setReg .x1 (s2a.pc + 4#64)).setPC (s2a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 2304))) with hs2b
   have hs2b_pc : s2b.pc = 0x167c#64 := by change s2a.pc + _ = _; rw [hs2a_pc]; decide
   have hs2b_ra : s2b.getReg .x1 = VF_U2_BASE + BitVec.ofNat 64 (4 * 25) := by rw [hs2b, jal_getReg_x1, hs2a_pc]; decide
   obtain ⟨s2c, hstL36, hs2c_pc, hs2c_10, hregL36, hmemL36⟩ :=
@@ -956,10 +956,10 @@ theorem u2_phase1_tail (s : MachineState) (hpc : s.pc = VF_U2_BASE)
     rw [hs4a, SymState.toState_pc]; simp only [u2SymFPre.res, E.eval]; decide
   have hregFP : RegsPreserved [.x10] s4 s4a := SymState.regsPreserved (by decide) s4 _
   have hmemFP : ∀ a, s4a.getMem a = s4.getMem a := SymState.memEq_of_nil u2MemNilFPre s4 _
-  have hfJF : fetch verifyImage s4a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 3508)))) := by
-    rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 48 0xa4cff0ef#32 rfl s4a hs4a_pc]; rfl
+  have hfJF : fetch verifyImage s4a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 2544)))) := by
+    rw [CodeAt.fetch_at codeAt_VF_unpack_sig2 48 0xe10ff0ef#32 rfl s4a hs4a_pc]; rfl
   have hstJF := Steps.of_jal_ra hfJF
-  set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 3508))) with hs4b
+  set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 2544))) with hs4b
   have hs4b_pc : s4b.pc = 0x15ec#64 := by change s4a.pc + _ = _; rw [hs4a_pc]; decide
   have hs4b_ra : s4b.getReg .x1 = VF_U2_BASE + BitVec.ofNat 64 (4 * 49) := by rw [hs4b, jal_getReg_x1, hs4a_pc]; decide
   obtain ⟨s5, hstDMF, hs5_pc, hs5_10, hs5_tl, hregDMF, hmemDMF⟩ :=

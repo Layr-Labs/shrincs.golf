@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.F5_2871.CarryFacts
 /-!
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
 
-Proves exact query-for-query bisimulation between `VF_CODE_ht_verify` (`0x1f20#64`, 225 insns)
+Proves exact query-for-query bisimulation between `VF_CODE_ht_verify` (`0x1b6c#64`, 225 insns)
 and `htVerifyIdeal pos pk claim sig`, establishing:
 - `evalWithAnswerFn_htVerifyIdeal`: under `CarryCleared sig`, matches the 4-layer
   `verifyHtLayer256F` × 3 + `verifyHtLayerTopF` + public-key equality check in `verifyStructF`
@@ -38,7 +38,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev VF_HV_BASE : Word := 0x1f20#64
+abbrev VF_HV_BASE : Word := 0x1b6c#64
 abbrev HV_SP_FRAME : Word := 0xfffc40#64
 
 def htVerifyClob : List Reg :=
@@ -750,7 +750,7 @@ private theorem ht_mem_preserves (s t : MachineState) (hm : MemEqOutside hvWorkR
       simp only [hvWorkRange, List.mem_cons, List.not_mem_nil, or_false] at hrng
       rcases hrng with rfl | rfl | rfl <;> (left; decide)), hpk8]⟩
 
-/-! ### Section 3: Symbolic Basic Blocks of `VF_CODE_ht_verify` (`0x1f20#64`, 225 insns) -/
+/-! ### Section 3: Symbolic Basic Blocks of `VF_CODE_ht_verify` (`0x1b6c#64`, 225 insns) -/
 
 private theorem hvSub (off len : Nat) (blk : List (BitVec 32))
     (hblk : blk = (VF_CODE_ht_verify.drop off).take len) (hlen : off + len ≤ VF_CODE_ht_verify.length) :
@@ -1010,10 +1010,10 @@ private theorem hv_wots_loop_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024) (ta :
       SymState.regsPreserved (by decide) s _
     have hmemP : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hvMemNilWotsPre s _
     have hwn := sigWots_narr s sig hsig l ⟨c, hc⟩
-    have hfj : fetch verifyImage s1 = some (.base (.JAL .x1 (-3904#21))) := by
-      rw [CodeAt.fetch_at codeAt_VF_ht_verify 112 0x8c0ff0ef#32 rfl s1 hs1_pc]; rfl
+    have hfj : fetch verifyImage s1 = some (.base (.JAL .x1 (-2956#21))) := by
+      rw [CodeAt.fetch_at codeAt_VF_ht_verify 112 0xc74ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ := Steps.of_jal_ra hfj
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-3904#21)) with hs2
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (-2956#21)) with hs2
     have hsteps_bv : (BitVec.ofNat 64 (htW l) + 0xffffffffffffffff#64) - BitVec.ofNat 64 d =
         BitVec.ofNat 64 (htW l - 1 - d) := by
       have h1 : BitVec.ofNat 64 (htW l) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (htW l - 1) := by
@@ -1405,10 +1405,10 @@ private theorem hv_xmss_loop_spec (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH l) 
       rw [hs5, SymState.toState_pc]; simp only [hvSymXHash.res, E.eval]; decide
     have hregH : RegsPreserved [.x5, .x6, .x7, .x10, .x11] s4 s5 := SymState.regsPreserved (by decide) s4 _
     have hmemH : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil hvMemNilXHash s4 _
-    have hfjM : fetch verifyImage s5 = some (.base (.JAL .x1 (-4244#21))) := by
-      rw [CodeAt.fetch_at codeAt_VF_ht_verify 177 0xf6dfe0ef#32 rfl s5 hs5_pc]; rfl
+    have hfjM : fetch verifyImage s5 = some (.base (.JAL .x1 (-3296#21))) := by
+      rw [CodeAt.fetch_at codeAt_VF_ht_verify 177 0xb20ff0ef#32 rfl s5 hs5_pc]; rfl
     have hstJM := Steps.of_jal_ra hfjM
-    set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (-4244#21)) with hs6
+    set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (-3296#21)) with hs6
     have hidx_shr : BitVec.ofNat 64 idx >>> 1 = BitVec.ofNat 64 (idx / 2) := by
       apply BitVec.eq_of_toNat_eq; rw [bv_shr_ofNat_toNat _ 1 (by omega), bv_ofNat_toNat_of_lt (by omega)]; rfl
     have hhm := hashMergeM_spec codeAt_VF_hash_merge_m s6 (by change s5.pc + _ = _; rw [hs5_pc]; decide)
@@ -1497,10 +1497,10 @@ private theorem hv_xmss_loop_spec (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH l) 
             rw [hs8, SymState.toState_pc]; simp only [hvSymXStep.res, E.eval, BinOp.eval, CmpOp.eval, hs7_21, hs7_22, hne_bv, Bool.false_eq_true, ↓reduceIte]; decide
           have hs8_21 : s8.getReg .x21 = BitVec.ofNat 64 (k + 1) := by
             rw [hs8, SymState.toState_getReg]; simp only [hvSymXStep.res, RegFile.get, E.eval, BinOp.eval, hs7_21, bv_ofNat_add]
-          have hfjH : fetch verifyImage s8 = some (.base (.JAL .x1 (-4376#21))) := by
-            rw [CodeAt.fetch_at codeAt_VF_ht_verify 180 0xee9fe0ef#32 rfl s8 hs8_pc]; rfl
+          have hfjH : fetch verifyImage s8 = some (.base (.JAL .x1 (-3428#21))) := by
+            rw [CodeAt.fetch_at codeAt_VF_ht_verify 180 0xa9cff0ef#32 rfl s8 hs8_pc]; rfl
           have hstJH := Steps.of_jal_ra hfjH
-          set s9 := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 (-4376#21)) with hs9
+          set s9 := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 (-3428#21)) with hs9
           obtain ⟨s10, hstHNM, hs10_pc, hs10_10, hs10_11, hs10_12, hregHNM, hmemHNM⟩ :=
             houtNodeM_spec codeAt_VF_hout_nodem s9 (by change s8.pc + _ = _; rw [hs8_pc]; decide) ans
               (by rw [hs9, jal_getMem, hmemS]; exact hm0) (by rw [hs9, jal_getMem, hmemS]; exact hm8)
@@ -1699,10 +1699,10 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
       rw [hs5, SymState.toState_pc]; simp only [hvSymWedPre.res, E.eval]; decide
     have hregWP : RegsPreserved [.x10, .x11, .x12] (writeHash s3 digAns) s5 := SymState.regsPreserved (by decide) _ _
     have hmemWP : ∀ a, s5.getMem a = (writeHash s3 digAns).getMem a := SymState.memEq_of_nil hvMemNilWedPre _ _
-    have hfjW : fetch verifyImage s5 = some (.base (.JAL .x1 (-2880#21))) := by
-      rw [CodeAt.fetch_at codeAt_VF_ht_verify 65 0xcc0ff0ef#32 rfl s5 hs5_pc]; rfl
+    have hfjW : fetch verifyImage s5 = some (.base (.JAL .x1 (-1932#21))) := by
+      rw [CodeAt.fetch_at codeAt_VF_ht_verify 65 0x875ff0ef#32 rfl s5 hs5_pc]; rfl
     have hstJW := Steps.of_jal_ra hfjW
-    set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (-2880#21)) with hs6
+    set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (-1932#21)) with hs6
     have hro6 : RodataAt s6 := hro.of_memEqOutside (fun a ha => by rw [hs6, jal_getMem, hmemWP, hmem04 a ha])
       (fun rng hrng => by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; decide)
     obtain ⟨stW, cycW, s7, hstW_le, hcycW_le, hstW, hs7_pc, hs7_10, hs7_11, hs7_dig, hregW, hmemW⟩ :=
@@ -1898,10 +1898,10 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
             obtain ⟨cComp', ⟨rfl, rfl⟩, _, rfl⟩ := hPC
             have hs14_pc : (writeHash s13 leafAns).pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 137) := by
               rw [writeHash_pc, hs13_pc]; decide
-            have hfjH : fetch verifyImage (writeHash s13 leafAns) = some (.base (.JAL .x1 (-4204#21))) := by
-              rw [CodeAt.fetch_at codeAt_VF_ht_verify 137 0xf95fe0ef#32 rfl _ hs14_pc]; rfl
+            have hfjH : fetch verifyImage (writeHash s13 leafAns) = some (.base (.JAL .x1 (-3256#21))) := by
+              rw [CodeAt.fetch_at codeAt_VF_ht_verify 137 0xb48ff0ef#32 rfl _ hs14_pc]; rfl
             have hstJH := Steps.of_jal_ra hfjH
-            set s15 := ((writeHash s13 leafAns).setReg .x1 ((writeHash s13 leafAns).pc + 4#64)).setPC ((writeHash s13 leafAns).pc + signExtend21 (-4204#21)) with hs15
+            set s15 := ((writeHash s13 leafAns).setReg .x1 ((writeHash s13 leafAns).pc + 4#64)).setPC ((writeHash s13 leafAns).pc + signExtend21 (-3256#21)) with hs15
             have hw14 := writeHash_getMem_words s13 leafAns; rw [hs13_12] at hw14
             obtain ⟨s16, hstHNM, hs16_pc, hs16_10, hs16_11, hs16_12, hregHNM, hmemHNM⟩ :=
               houtNodeM_spec codeAt_VF_hout_nodem s15 (by change (writeHash s13 leafAns).pc + _ = _; rw [hs14_pc]; decide) leafAns
@@ -2089,10 +2089,10 @@ private theorem hv_layers_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : Publi
               rw [hs2, SymState.toState_pc]; simp only [hvSymLBr.res, E.eval, CmpOp.eval, hs1_8]; decide
             have hregB : RegsPreserved [.x5] s1 s2 := SymState.regsPreserved (by decide) s1 _
             have hmemB : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil hvMemNilLBr s1 _
-            have hfjH : fetch verifyImage s2 = some (.base (.JAL .x1 (-4460#21))) := by
-              rw [CodeAt.fetch_at codeAt_VF_ht_verify 201 0xe95fe0ef#32 rfl s2 hs2_pc]; rfl
+            have hfjH : fetch verifyImage s2 = some (.base (.JAL .x1 (-3512#21))) := by
+              rw [CodeAt.fetch_at codeAt_VF_ht_verify 201 0xa48ff0ef#32 rfl s2 hs2_pc]; rfl
             have hstJH := Steps.of_jal_ra hfjH
-            set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 (-4460#21)) with hs3
+            set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 (-3512#21)) with hs3
             obtain ⟨s4, hstHNM, hs4_pc, hs4_10, hs4_11, hs4_12, hregHNM, hmemHNM⟩ :=
               houtNodeM_spec codeAt_VF_hout_nodem s3 (by change s2.pc + _ = _; rw [hs2_pc]; decide) root256
                 (by rw [hs3, jal_getMem, hmemB]; exact hm0) (by rw [hs3, jal_getMem, hmemB]; exact hm8)

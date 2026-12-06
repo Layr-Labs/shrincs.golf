@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.HtTreeSignProof
 # F5_2871 RV64IM `ht_sign` Full Refinement Proof (`HtSignProof.lean`)
 
 Composes `wotsLeafSign_spec`, `wotsEvalDigest_spec`, and `ht_tree_spec` across all 4 hypertree
-layers `l = 0..3` on `SG_CODE_ht_sign` (`0x23f4#64`, 196 insns), exporting:
+layers `l = 0..3` on `SG_CODE_ht_sign` (`0x2074#64`, 196 insns), exporting:
 - `htSignIdeal`: monadic oracle ideal returning `(totalBlocks, grindCalls, Option ((l : Fin 4) → HtLayerSig l))`
 - `evalWithAnswerFn_htSignIdeal`: exact semantic equivalence with the 4 `signHtLayerF` calls,
   exact compression upper bound `≤ HT_DET_BLOCKS + w0 + w1 + w2 + w3` (`HT_DET_BLOCKS = 2,880,252`),
@@ -797,10 +797,10 @@ theorem ht_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
         have hs3_pc : s3.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 79) := by rw [hs3, SymState.toState_pc]; simp only [hsSymGrWed.res, E.eval]; decide
         have hregWed : RegsPreserved [.x10, .x11, .x12] (writeHash s1 ans) s3 := SymState.regsPreserved (by decide) _ _
         have hmemWed : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := SymState.memEq_of_nil hsMemNilGrWed _ _
-        have hfjW : fetch signImage s3 = some (.base (.JAL .x1 (-4064#21))) := by
-          rw [CodeAt.fetch_at codeAt_SG_ht_sign 79 0x820ff0ef#32 rfl s3 hs3_pc]; rfl
+        have hfjW : fetch signImage s3 = some (.base (.JAL .x1 (-3168#21))) := by
+          rw [CodeAt.fetch_at codeAt_SG_ht_sign 79 0xba0ff0ef#32 rfl s3 hs3_pc]; rfl
         have hstJW := Steps.of_jal_ra hfjW
-        set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-4064#21)) with hs3a
+        set s3a := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 (-3168#21)) with hs3a
         have hro3a : RodataAt s3a :=
           hro.of_memEqOutside (ranges := [(0x1000, 0x1060)]) (fun a ha => by rw [hs3a, jal_getMem, hmemWed, hmem02 a ha])
             (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)

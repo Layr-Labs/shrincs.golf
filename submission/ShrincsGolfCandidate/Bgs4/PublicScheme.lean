@@ -2,10 +2,10 @@ import ShrincsGolfCandidate.Bgs4.Scheme
 import ShrincsGolfCandidate.Bgs4.PublicWire
 
 /-!
-# Programs on the transmitted format (`2,881 B`)
+# Programs on the transmitted format (`2,883 B`)
 
 `publicProgram` wraps `Scheme.idealProgram` with the identity wire transform of `PublicWire`
-(`PUB_BYTES = S_BYTES = 2,881`, `widen := id`, `compact := id`, `Normalized _ := True`).
+(`PUB_BYTES = S_BYTES = 2,883`, `widen := id`, `compact := id`, `Normalized _ := True`).
 Key generation, signing, and verification are unchanged and make the exact same hash calls.
 -/
 

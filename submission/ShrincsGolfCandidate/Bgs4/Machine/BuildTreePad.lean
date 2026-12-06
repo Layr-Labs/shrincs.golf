@@ -7,7 +7,7 @@ The layer-3 top tree has `htN 3 = 418` present leaves; leaves `418..511` are **s
 (`Scheme.padLeafM`): `ans ← PRF_HT(layer, tree, leaf, pair 0, skSeed)`, then the 2-endpoint WOTS leaf
 `wireWotsLeaf layer tree leaf [seedNode ans[0,128), seedNode ans[128,256)]`, consumed through `merkleNodeOf`.
 
-Machine (`asm_9l5.py`, `emit_pad_leaf`, appended after every existing routine): rel `15`
+Machine (`d180_asm.py`, `emit_pad_leaf`, appended after every existing routine so no existing PC moves): rel `15`
 of `ht_build_tree` is `bgeu s6, N, hbt_pad_leaf` (layout field `hPad`). The routine hashes the PRF block
 (`rel 0..21`), copies the 4 answer dwords into `EBUF[0..1]` and zeroes `EBUF[2..L-1]` (`rel 22..38`), sets
 `s9 = 0` (`rel 39`) and jumps to `hbt_wl` (`rel 40`, layout field), where the already-proved WOTS-leaf path
@@ -232,8 +232,8 @@ theorem hbtPadZeroLoop_spec {image : Image} {pb : Word} (hpcode : CodeAt image p
 
 /-! ### 4. The pad leaf: `rel 10` → `rel 152`, lockstep with `Scheme.padLeafM` -/
 
-theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word}
-    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase)
+theorem hbtPadLeaf_spec {image : Image} {base rcBase wsnBase hrBase : Word} {cs : Nat}
+    (lay : HtBuildTreeLayout image base rcBase wsnBase hrBase cs)
     (skSeed : BitVec 128) (layer tree leaf : Nat)
     (hl : layer < 16) (hlf : leaf < 4096) (hpad : ¬ leaf < htN layer)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))

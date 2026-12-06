@@ -148,7 +148,7 @@ theorem r0_scheme_law :
 
 /-- Acceptance bit of a uniform 256-bit `H_msg` answer. -/
 noncomputable def accHMsg : ProbComp Bool :=
-  (fun a : BitVec 256 => (decodeHMsg a).isSome) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+  (fun a : BitVec 256 => (decodeHMsg0 a).isSome) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))
 
 instance nonempty_goodDigest : Nonempty GoodDigest :=
   ⟨⟨0, ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, by decide⟩⟩
@@ -174,24 +174,27 @@ theorem probFailure_distGD : Pr[⊥ | distGD] = 0 := probFailure_uniformSample _
 
 /-- A uniform answer decodes to `o` with probability `#{a | decodeHMsg a = o} / 2^256`. -/
 theorem probOutput_decode (o : Option GoodDigest) :
-    Pr[= o | decodeHMsg <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      ((Finset.univ.filter (fun a : BitVec 256 => decodeHMsg a = o)).card : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
+    Pr[= o | decodeHMsg0 <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      ((Finset.univ.filter (fun a : BitVec 256 => decodeHMsg0 a = o)).card : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   rw [probOutput_map, probEvent_uniformSample, card_bitVec_any]
 
 theorem probOutput_accHMsg_true :
     Pr[= true | accHMsg] = ((cardGD * HMSG_FIBER : ℕ) : ℝ≥0∞) / ((2 ^ 256 : ℕ) : ℝ≥0∞) := by
   unfold accHMsg
   rw [probOutput_map]
-  rw [probEvent_uniformSample, card_bitVec_any, card_decodeHMsg_some_eq_fiber]
-  rfl
+  rw [probEvent_uniformSample, card_bitVec_any]
+  have hcard : (Finset.univ.filter fun a : BitVec 256 => (decodeHMsg0 a).isSome = true).card = cardGD * HMSG_FIBER :=
+    (card_decodeHMsgTarget_some_eq_fiber (fun _ => 0) (fun _ _ => hmsgCarryT_pos)).trans
+      (by unfold cardGD; ring)
+  rw [hcard]
 
 theorem probOutput_accHMsg_false :
-    Pr[= false | accHMsg] = Pr[= none | decodeHMsg <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+    Pr[= false | accHMsg] = Pr[= none | decodeHMsg0 <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   unfold accHMsg
   rw [probOutput_map, probOutput_map]
   congr 1
   funext a
-  cases decodeHMsg a <;> simp
+  cases decodeHMsg0 a <;> simp
 
 /-- The decoded content of one fresh `H_msg` answer in a `Prm`: rejected, or accepted with a `dist` digest. -/
 noncomputable def hmsgAns {G D : Type} (P : Prm G D) : ProbComp (Option D) :=
@@ -253,7 +256,7 @@ theorem P2899_r0Dist : P2899.r0Dist = $ᵗ G97 := rfl
 /-- **`H_msg` law.** In `P2899`, an acceptance bit followed by a uniform digest is exactly the decoded
     content of a uniform 256-bit `H_msg` answer. -/
 theorem hmsg_decode_law :
-    𝒮[decodeHMsg <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = 𝒮[hmsgAns P2899] := by
+    𝒮[decodeHMsg0 <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = 𝒮[hmsgAns P2899] := by
   apply evalSPMF_ext
   intro o
   cases o with
@@ -261,7 +264,10 @@ theorem hmsg_decode_law :
     rw [probOutput_hmsgAns_none]
     exact probOutput_accHMsg_false.symm
   | some gd =>
-    rw [probOutput_hmsgAns_some, probOutput_decode, card_decodeHMsg_fiber]
+    rw [probOutput_hmsgAns_some, probOutput_decode]
+    have hcard : (Finset.univ.filter fun a : BitVec 256 => decodeHMsg0 a = some gd).card = HMSG_FIBER :=
+      card_decodeHMsgTarget_fiber (fun _ => 0) (fun _ _ => hmsgCarryT_pos) gd
+    rw [hcard]
     change _ = Pr[= true | accHMsg] * Pr[= gd | distGD]
     rw [probOutput_accHMsg_true, probOutput_distGD, Nat.cast_mul]
     exact (ennreal_cancel _ _ _ (by exact_mod_cast cardGD_pos.ne') (ENNReal.natCast_ne_top _)).symm
@@ -296,13 +302,13 @@ theorem cov_P2899 (covered : List GoodDigest → GoodDigest → Prop) (t : List 
     `H_msg` answer decodes to a covered digest (EXT-9's `coverageDensity`, with `covered` free). -/
 theorem Ycov_P2899 (covered : List GoodDigest → GoodDigest → Prop) (C : List GoodDigest) :
     Ycov P2899 covered C =
-      Pr[(fun a : BitVec 256 => match decodeHMsg a with | none => False | some gd => covered C gd) |
+      Pr[(fun a : BitVec 256 => match decodeHMsg0 a with | none => False | some gd => covered C gd) |
         ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
   classical
   let q : Option GoodDigest → Prop := fun o => match o with | none => False | some gd => covered C gd
-  have h1 : Pr[(fun a : BitVec 256 => match decodeHMsg a with | none => False | some gd => covered C gd) |
+  have h1 : Pr[(fun a : BitVec 256 => match decodeHMsg0 a with | none => False | some gd => covered C gd) |
         ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      Pr[q | decodeHMsg <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+      Pr[q | decodeHMsg0 <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
     rw [probEvent_map]; rfl
   rw [h1, probEvent_eq_ev_ind, ev_congr_S hmsg_decode_law, ← probEvent_eq_ev_ind]
   unfold hmsgAns Ycov

@@ -20,6 +20,7 @@ open ShrincsGolfCandidate.Bgs4.Wire
 open ShrincsGolfCandidate.Bgs4.Codebook
 open ShrincsGolfCandidate.Bgs4.Scheme
 open ShrincsGolfCandidate.Bgs4.Security.FiniteTable
+open ShrincsGolfCandidate.Bgs4.Security.Circuit
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.BB2899
@@ -55,7 +56,7 @@ theorem plantedSig_isSome_eq (ω : Sec) (msg : Message) (j : Nat) (gd : GoodDige
 
 /-- One `H_msg` answer through the planted secrets: accepted digest, or `none` (decode or path rejection). -/
 noncomputable def decFam (ω : Sec) (a : BitVec 256) : Option GoodDigest :=
-  match decodeHMsg a with
+  match decodeHMsgTarget (l3CarryOf ω.v) a with
   | none => none
   | some gd => if accOK ω gd = true then some gd else none
 

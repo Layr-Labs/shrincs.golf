@@ -512,14 +512,14 @@ bias slack. -/
 
 /-- Locked `bgs9l5-2883` widths (`M_c = 138·2¹²¹`, `M_a = 138·2¹²⁰`, `M_1 = 150·2¹²¹`, hit `474/2¹³⁶`). -/
 def widths2883 : Widths where
-  Mc := 138 * 2 ^ 121
-  Ma := 138 * 2 ^ 120
+  Mc := 134 * 2 ^ 121
+  Ma := 134 * 2 ^ 120
   Ms := 2 ^ 128
-  M1 := 150 * 2 ^ 121
+  M1 := 141 * 2 ^ 121
   Mpk := 2 ^ 128
   Mroot := 2 ^ 256
   Mprf := 2 ^ 128
-  hitNum := 474
+  hitNum := 489
   hitDen := 2 ^ 136
 
 theorem widths2883_pos : widths2883.Pos := by
@@ -527,22 +527,22 @@ theorem widths2883_pos : widths2883.Pos := by
 
 /-- Every non-`H_msg` tag of `bgs9l5-2883` costs at most `c − 2⁻¹⁸² = (2⁶¹ + 483)/(69·2¹⁸²)`. -/
 theorem bgs9l5_table :
-    tableCheck widths2883 (2 ^ 61 + 483) (69 * 2 ^ 182) = true := by
+    tableCheck widths2883 (2 ^ 61 + 469) (67 * 2 ^ 182) = true := by
   decide
 
 theorem bgs9l5_slack_eq :
-    fr (2 ^ 61 + 483) (69 * 2 ^ 182) + fr 1 (2 ^ 182) = fr (2 ^ 58 + 69) (69 * 2 ^ 179) := by
+    fr (2 ^ 61 + 469) (67 * 2 ^ 182) + fr 1 (2 ^ 182) = fr (2 ^ 58 + 67) (67 * 2 ^ 179) := by
   rw [fr_add (by norm_num) (by norm_num)]
   unfold fr
   rw [ENNReal.div_eq_div_iff (by norm_num) (by simp) (by norm_num) (by simp)]
   norm_num
 
 theorem bgs9l5_stepCost (t : Tag) :
-    tagCost widths2883 t ≤ fr (2 ^ 61 + 483) (69 * 2 ^ 182) :=
+    tagCost widths2883 t ≤ fr (2 ^ 61 + 469) (67 * 2 ^ 182) :=
   tagCost_le widths2883_pos (by norm_num) bgs9l5_table t
 
 theorem bgs9l5_stepCost_biased (t : Tag) :
-    tagCost widths2883 t + fr 1 (2 ^ 182) ≤ fr (2 ^ 58 + 69) (69 * 2 ^ 179) := by
+    tagCost widths2883 t + fr 1 (2 ^ 182) ≤ fr (2 ^ 58 + 67) (67 * 2 ^ 179) := by
   rw [← bgs9l5_slack_eq]
   exact add_le_add (bgs9l5_stepCost t) le_rfl
 

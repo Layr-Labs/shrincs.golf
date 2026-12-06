@@ -2,11 +2,23 @@ import ShrincsGolf
 import Mathlib.Tactic.IrreducibleDef
 
 /-!
-# `S = 2,881 B` (`bgs9l5-2883` + gate carry, `HT_CANDS = 3`) Parameters and 129-bit Nodes
+# `S = 2,873 B` (`W10-2873`) Parameters and 129-bit Nodes
 
-Locked parameter set for `9L5` butterfly (`r=9, L=5, T=32, u=4, O0=16, Omid=128`),
-caps `[5,6,7,6,5,8]`, `E = 14`, `BGS_N = 6,804`, `BGS_NP = 2,300` (`kept_2300.json`),
-hypertree `(9,512,20,65,521), (9,512,20,65,521), (10,1024,22,43,402), (9,418,22,43,402)`.
+Locked parameter set for Wave 10 (`9L5` Butterfly FTS + Wave 9B Hypertree Carry):
+- `S = 2,873 B` (`22,984` bits = `SMALL 1,163 b` + `RAW 21,820 b` + `1` zero pad bit), `C_LIMIT = 574,600`;
+- `9L5` Butterfly FTS (`r=9, L=5, T=32, u=4, O0=16, Omid=128`, caps `[5,6,7,6,5,8]`, `E = 14`,
+  `BGS_N = 6,804`, `BGS_NP = 2,300`), `wireBgsLeaf` restored on Layer 8 (`gtRouteB = 0`,
+  `BGS_OWNER7_BLOCKS = 681`, `BGS_SIGN_BLOCKS = 708,254`, `BGS_VERIFY_BLOCKS = 444`);
+- hypertree `(h, n, L, w, V)` = `(9,512,20,65,522), (9,512,20,65,522), (10,1024,22,43,402), (9,418,22,43,402)`
+  (`inst = 112,206,020,608`), uniform `PR_BITS = 30`, PR counter radices
+  `[1151867, 1151867, 1101873, 1101873]`, `REJ_CAP = 15`,
+  Unranked WOTS+C B1 digest carry (`C = 1`, `WOTS_HIT_K = 489`, `T = [55393, 55393, 52989, 52989]`,
+  carried `auth[l][0]` raw widths `[109, 109, 109, 109]`, `sq = [5, 5, 6, 6]`);
+- Joint `X51` `H_msg` top-tree digest carry (`auth[3][8]`, Merkle slot `40`):
+  `T_GATE = 59,000,000`, `HMSG_CARRY_T = 91,306`, raw width `108`, `sq38 < 7`, `maxQ = 548,864`;
+- radices `M_c = 134·2^121 = 67·2^122`, `M_a = 134·2^120 = 67·2^121`, `M_1 = 141·2^121`;
+- `R` raw `97` bits (`R_i = (R_0 + i) mod 2^97`, `i < 2^26 = M_FTS`);
+- `KEYGEN_BLOCKS = 394,507 ≤ 395,263`, `VERIFY_MAX_BLOCKS = 2,355 ≤ ⌊4121·2873/5024⌋ = 2,356`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4
@@ -15,8 +27,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2881
-def C_LIMIT : Nat := 576200
+def S_BYTES : Nat := 2873
+def C_LIMIT : Nat := 574600
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -24,7 +36,7 @@ def LAYOUT_MSG : Nat := 48
 def LAYOUT_SIG : Nat := 80
 
 def bgs4Sizes : Sizes := ⟨S_BYTES⟩
-def PUB_BYTES : Nat := 2881
+def PUB_BYTES : Nat := 2873
 def pubSizes : Sizes := ⟨PUB_BYTES⟩
 def bgs4Layout : Layout :=
   { message := LAYOUT_MSG, secretKey := LAYOUT_SK, publicKey := LAYOUT_PK, signature := LAYOUT_SIG }
@@ -75,6 +87,12 @@ def htL : Nat → Nat
   | 2 => 22
   | _ => 22
 
+/-- Meet-in-the-Middle half length `H = L / 2` (`10` on layers `0, 1`, `11` on layers `2, 3`). -/
+def htHalfL (l : Nat) : Nat := htL l / 2
+
+theorem htL_eq_two_mul_half (l : Nat) : htL l = 2 * htHalfL l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htL, htHalfL]
+
 def htW : Nat → Nat
   | 0 => 65
   | 1 => 65
@@ -82,8 +100,8 @@ def htW : Nat → Nat
   | _ => 43
 
 def htV : Nat → Nat
-  | 0 => 521
-  | 1 => 521
+  | 0 => 522
+  | 1 => 522
   | 2 => 402
   | _ => 402
 
@@ -92,8 +110,46 @@ def htL1 (l : Nat) : Nat := htL l / 2
 def htW0 (l : Nat) : Nat := htW l ^ htL0 l
 def htW1 (l : Nat) : Nat := htW l ^ htL1 l
 
-def WOTS_HIT_K : Nat := 474
+/-- `H_wots` hit multiplicity `k = 489 = ⌊32768 / 67⌋` (`489 / 2^136 + 2^-256 ≤ c - 2^-182`):
+    Unranked WOTS+C B1 digest carry reads `X136 = ans[0..136) < WOTS_HIT_K * htCarryT l * N_HTX l`. -/
+def WOTS_HIT_K : Nat := 489
 def WOTS_HIT_E : Nat := 8
+
+/-- Unranked WOTS+C B1 digest carry radix `T_l = ⌊2^136 / (WOTS_HIT_K * N_HTX l)⌋`:
+    `[55393, 55393, 52989, 52989]`. -/
+def htCarryT : Nat → Nat
+  | 0 => 55393
+  | 1 => 55393
+  | 2 => 52989
+  | _ => 52989
+
+/-- Raw bit width of carried `auth[l][0]` (`[109, 109, 109, 109]`). -/
+def htCarryRawBits : Nat → Nat
+  | 0 => 109
+  | 1 => 109
+  | 2 => 109
+  | _ => 109
+
+/-- `SMALL` quotient radix `sq` of carried `auth[l][0]` (`[5, 5, 6, 6]`). -/
+def htCarrySqRadix : Nat → Nat
+  | 0 => 5
+  | 1 => 5
+  | 2 => 6
+  | _ => 6
+
+/-- Maximum canonical quotient `q = carry + T_l · sq` for `auth[l][0] < 67 · 2^121`
+    (`67 · 2^12 = 274,432` on all 4 layers). -/
+def htCarryMaxQ : Nat → Nat
+  | 0 => 274432
+  | 1 => 274432
+  | 2 => 274432
+  | _ => 274432
+
+theorem htCarryT_pos (l : Nat) : 0 < htCarryT l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarryT]
+
+theorem htCarrySqRadix_pos (l : Nat) : 0 < htCarrySqRadix l := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarrySqRadix]
 
 def htWotsLeafBlocks : Nat → Nat
   | 0 | 1 => 6
@@ -109,11 +165,15 @@ theorem htWotsLeafBlocks_words (l : Nat) : 2 + 2 * htL l ≤ 8 * htWotsLeafBlock
   | 0 | 1 | 2 => decide
   | _ + 3 => simp [htWotsLeafBlocks, htL]
 
+/-- Uniform per-layer PR rejection exponent (`30` on all 4 layers). -/
+def PR_BITS : Nat := 30
+def htPrBits (_l : Nat) : Nat := PR_BITS
+
 def htRadix : Nat → Nat
-  | 0 => 1208151
-  | 1 => 1208151
-  | 2 => 1136753
-  | _ => 1136753
+  | 0 => 1151867
+  | 1 => 1151867
+  | 2 => 1101873
+  | _ => 1101873
 
 def htMaxCtr (l : Nat) : Nat := htRadix l
 
@@ -127,29 +187,23 @@ theorem htMaxCtr_pos (l : Nat) : 0 < htMaxCtr l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htMaxCtr, htRadix]; decide
 
-def HT_CANDS : Nat := 3
-def htWireRadix (_l : Nat) : Nat := 402717
+def HT_CANDS : Nat := 1
+def htWireRadix (l : Nat) : Nat := htRadix l
 
-theorem htWireRadix_eq (l : Nat) : htWireRadix l = 402717 := rfl
-theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := by rw [htWireRadix_eq]; decide
-
-theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix]; decide
+theorem htWireRadix_eq_htMaxCtr (l : Nat) : htWireRadix l = htMaxCtr l := rfl
+theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := htMaxCtr_pos l
+theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := le_rfl
 
 theorem htMaxCtr_le_cands (l : Nat) : htMaxCtr l ≤ HT_CANDS * htWireRadix l := by
-  match l with
-  | 0 | 1 | 2 => decide
-  | _ + 3 => simp only [htWireRadix, htMaxCtr, htRadix, HT_CANDS]; decide
+  simp [HT_CANDS, htWireRadix, htMaxCtr]
 
 theorem htCand_lt (l : Nat) {c k : Nat} (hc : c < htWireRadix l) (hk : k < HT_CANDS) :
     c + k * htWireRadix l < 2 ^ 23 := by
-  have hr : htWireRadix l = 402717 := rfl
-  have hk' : k * htWireRadix l ≤ 2 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
+  have hk0 : k = 0 := by unfold HT_CANDS at hk; omega
+  subst hk0
+  have hle := htMaxCtr_le l
+  have hc' : c < htMaxCtr l := hc
   omega
-
-def PR_BITS : Nat := 30
 
 /-! ### BGS-CC few-time signature parameters (`9L5` butterfly) -/
 
@@ -173,15 +227,30 @@ def BGS_Q4     : Nat := 659186
 def BGS_Q64    : Nat := BGS_Q4
 def BGS_LIM5   : Nat := 18407940980000000000
 def BGS_LIM4   : Nat := 18446726942600000000
-def GATE_BITS  : Nat := 40
-def T_GATE     : Nat := 15460000
-def BGS_NK     : Nat := BGS_NP
-def BGS_GATE_B : Nat := GATE_BITS
-def BGS_GATE_T : Nat := T_GATE
 
-def FTS_CTR_BITS : Nat := 25
+/-- Joint `X51` `H_msg` top-tree digest carry parameters (`auth[3][8]`, Merkle slot `40`):
+    `W0 = pos_lo28 [0..28) | x51_lo36 [28..64)`,
+    `W1 = uIdx [0..4) | leaves [4..49) | x51_hi15 [49..64)`,
+    `X51 = x51_lo36 + 2^36 * x51_hi15 < N3 * HMSG_CARRY_T * T_GATE`. -/
+def GATE_BITS           : Nat := 40
+def T_GATE              : Nat := 59000000
+def HMSG_CARRY_T        : Nat := 91306
+def HMSG_CARRY_RAW_BITS : Nat := 108
+def HMSG_CARRY_SQ_RADIX : Nat := 7
+def HMSG_CARRY_MAX_Q    : Nat := 548864
+def HMSG_CARRY_SLOT     : Nat := 40
+def HMSG_X51_LIM        : Nat := htN 3 * HMSG_CARRY_T * T_GATE
+def BGS_NK              : Nat := BGS_NP
+def BGS_GATE_B          : Nat := GATE_BITS
+def BGS_GATE_T          : Nat := T_GATE
+
+theorem hmsgCarryT_pos : 0 < HMSG_CARRY_T := by decide
+theorem hmsgCarrySqRadix_pos : 0 < HMSG_CARRY_SQ_RADIX := by decide
+theorem hmsgX51Lim_lt : HMSG_X51_LIM < 2 ^ 51 := by decide
+
+def FTS_CTR_BITS : Nat := 26
 def CTR_FTS_BITS : Nat := FTS_CTR_BITS
-def M_FTS        : Nat := 33554432
+def M_FTS        : Nat := 67108864   -- 2 ^ 26
 def SKIP_TOP_LAYER : Nat := 3
 def R_BITS : Nat := 97
 
@@ -199,25 +268,27 @@ def FTS_NODES : Nat := 58
 def BGS_NODES : Nat := FTS_NODES
 def TOTAL_NODES : Nat := 179
 
-def FRAC_C        : Nat := 138
-def FRAC_1        : Nat := 150
+/-! ### Split signature layout (`S = 2,873 B = 22,984` bits, `1` zero pad bit) -/
+
+def FRAC_C        : Nat := 134
+def FRAC_1        : Nat := 141
 def FRAC_D        : Nat := FRAC_C
-def FRAC_HI       : Nat := 138
-def STEP1_HI      : Nat := 150
+def FRAC_HI       : Nat := 134
+def STEP1_HI      : Nat := 141
 def CHAIN_LO_BITS  : Nat := 121
 def MERKLE_LO_BITS : Nat := 120
 def STEP1_LO_BITS  : Nat := 121
 def M_CHAIN       : Nat := FRAC_C * 2 ^ CHAIN_LO_BITS
 def M_MERKLE      : Nat := FRAC_C * 2 ^ MERKLE_LO_BITS
 def M_SLOT        : Nat := FRAC_1 * 2 ^ CHAIN_LO_BITS
-def T_FTS         : Nat := 2 ^ 25
-def CHAIN_RADIX  : Nat := 138 * 2 ^ 121
-def MERKLE_RADIX : Nat := 138 * 2 ^ 120
-def STEP1_RADIX  : Nat := 150 * 2 ^ 121
+def T_FTS         : Nat := 2 ^ 26
+def CHAIN_RADIX  : Nat := 134 * 2 ^ 121
+def MERKLE_RADIX : Nat := 134 * 2 ^ 120
+def STEP1_RADIX  : Nat := 141 * 2 ^ 121
 
 theorem chainRadix_eq_mChain : CHAIN_RADIX = M_CHAIN := by decide
 
-def WIRE_HI        : Nat := 69
+def WIRE_HI        : Nat := 67
 def CHAIN_WIRE_LO  : Nat := 122
 def MERKLE_WIRE_LO : Nat := 121
 def STEP1_WIRE_LO  : Nat := 121
@@ -229,36 +300,70 @@ def STEP1_SLOTS  : Nat := 13
 def CHAIN_SLOTS  : Nat := 125
 def MERKLE_SLOTS : Nat := 41
 
-def SMALL_BITS          : Nat := 1183
-def BIT_STEP1           : Nat := 1183
-def BIT_R               : Nat := 2756
-def BIT_CHAIN_LO        : Nat := 2853
-def BIT_MERKLE_LO       : Nat := 18103
-def BIT_PAD             : Nat := 23048
+theorem htCarryMaxQ_mul (l : Nat) : htCarryMaxQ l * 2 ^ htCarryRawBits l = MERKLE_RADIX := by
+  match l with | 0 | 1 | 2 => decide | _ + 3 => simp [htCarryMaxQ, htCarryRawBits, MERKLE_RADIX]
+
+theorem htCarryMaxQ_le_prod (l : Nat) : htCarryMaxQ l ≤ htCarryT l * htCarrySqRadix l := by
+  match l with
+  | 0 | 1 | 2 => decide
+  | _ + 3 => simp [htCarryMaxQ, htCarryT, htCarrySqRadix]
+
+theorem hmsgCarryMaxQ_mul : HMSG_CARRY_MAX_Q * 2 ^ HMSG_CARRY_RAW_BITS = MERKLE_RADIX := by decide
+theorem hmsgCarryMaxQ_le_prod : HMSG_CARRY_MAX_Q ≤ HMSG_CARRY_T * HMSG_CARRY_SQ_RADIX := by decide
+
+/-- Bit offsets (`S = 2,873 B = 22,984` bits, `1` zero pad bit):
+    `SMALL` `[0, 1163)` (`37 × 32` limbs, top 11 bits; `4` counters + `4` carried HT `sq` + `1` carried `sq38`
+      + `13` base-`141` + `161` base-`67`),
+    slot `lo121` `[1163, 2736)`, `R` `97b` `[2736, 2833)`, chain `lo122` `[2833, 18083)`,
+    Merkle `RAW` `[18083, 22983)` (`36 × 121 + 4 × 109 + 108 = 4,900b`),
+    `1` zero pad bit at `[22983, 22984)`. -/
+def SMALL_BITS          : Nat := 1163
+def BIT_STEP1           : Nat := 1163
+def BIT_R               : Nat := 2736
+def BIT_CHAIN_LO        : Nat := 2833
+def BIT_MERKLE_LO       : Nat := 18083
+def BIT_PAD             : Nat := 22983
 def SMALL_DIGITS        : Nat := 183
 def SMALL_LIMBS         : Nat := 37
-def SMALL_TOP_LIMB_BITS : Nat := 31
+def SMALL_ACTIVE_LIMBS  : Nat := 37
+def SMALL_TOP_LIMB_BITS : Nat := 11
 def BIT_RAW             : Nat := SMALL_BITS
-def PAD_BITS            : Nat := 0
+def PAD_BITS            : Nat := 1
 def N_WIRE_NODES        : Nat := 180
 def N_WIRE_SLOT         : Nat := 13
 def N_WIRE_CHAIN        : Nat := 125
 def N_WIRE_MERKLE       : Nat := 41
 
-/-- Gate carry: the last Merkle slot `40` = `auth[3][8]` (the level-`8` sibling of the top tree) sends only
-    `node >> 16` (`< 69 · 2^105`); its low `GC_BITS = 16` bits are the `H_msg` gate bits `gate40 >> 24`. -/
-def GC_SLOT : Nat := 40
-def GC_BITS : Nat := 16
-def GC_LEVEL : Nat := 8
-def MERKLE_GC_LO : Nat := 105
+/-- Layer index if Merkle slot `k < 41` is a carried `auth[l][0]` (`4, 13, 22, 32`), else `none`. -/
+def merkleCarryLayer : Nat → Option Nat
+  | 4 => some 0
+  | 13 => some 1
+  | 22 => some 2
+  | 32 => some 3
+  | _ => none
+
+/-- True iff Merkle slot `k < 41` is the `H_msg`-carried top-tree auth node `auth[3][8]` (slot `40`). -/
+def merkleIsHMsgCarry (k : Nat) : Bool := decide (k = HMSG_CARRY_SLOT)
+
+/-- Raw bit width of Merkle slot `k < 41` (`109` for `auth[0..3][0]`, `108` for `auth[3][8]` = slot `40`,
+    `121` elsewhere). -/
+def merkleRawBits (k : Nat) : Nat :=
+  match merkleCarryLayer k with
+  | some l => htCarryRawBits l
+  | none => if k = HMSG_CARRY_SLOT then HMSG_CARRY_RAW_BITS else MERKLE_WIRE_LO
+
+/-- Bit offset in signature of Merkle slot `k ≤ 41`. -/
+def merkleBitOff (k : Nat) : Nat :=
+  BIT_MERKLE_LO + ((List.range k).map merkleRawBits).sum
 
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    121 * N_WIRE_MERKLE = BIT_PAD + GC_BITS ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    (36 * 121 + 4 * 109 + 108) = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
-    MERKLE_WIRE_LO * (MERKLE_SLOTS - 1) + MERKLE_GC_LO = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
+    ((List.range MERKLE_SLOTS).map merkleRawBits).sum = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
     BIT_STEP1 + STEP1_WIRE_LO * STEP1_SLOTS = BIT_R ∧ BIT_R + R_BITS = BIT_CHAIN_LO ∧
     BIT_CHAIN_LO + CHAIN_WIRE_LO * CHAIN_SLOTS = BIT_MERKLE_LO ∧
+    merkleBitOff MERKLE_SLOTS = BIT_PAD ∧
     32 * (SMALL_LIMBS - 1) + SMALL_TOP_LIMB_BITS = SMALL_BITS := by decide
 
 def bgsLayerSigBase (s : Nat) : Nat := (BGS_R - 1 - s) * (BGS_L + 1)
@@ -307,20 +412,21 @@ def KIND_BGS_LEAF   : Nat := 4
 def KIND_BGS_NODE   : Nat := 5
 def KIND_BGS_MERKLE : Nat := 6
 
+/-- Layer-8 `wireBgsLeaf` restored (`gtRouteB = 0`): all 9 layers use `681` blocks per owner tree. -/
 def BGS_OWNER_BLOCKS  : Nat := 681
-def BGS_OWNER7_BLOCKS : Nat := 649
+def BGS_OWNER7_BLOCKS : Nat := 681
 def BGS_GRAPH_BLOCKS  : Nat := 708255
-def BGS_SIGN_BLOCKS   : Nat := 704158
-def BGS_VERIFY_BLOCKS : Nat := 443
-def FTS_VERIFY_BLOCKS : Nat := 444
+def BGS_SIGN_BLOCKS   : Nat := 708254
+def BGS_VERIFY_BLOCKS : Nat := 444
+def FTS_VERIFY_BLOCKS : Nat := 445
 def KEYGEN_BLOCKS     : Nat := 394507
 def htTreeCost : Nat → Nat
   | 0 => 664062
   | 1 => 664062
   | 2 => 964606
-  | _ => 394507
-def SIGN_FIXED_BLOCKS : Nat := 3391396
-def VERIFY_MAX_BLOCKS : Nat := 2360
+  | _ => 0
+def SIGN_FIXED_BLOCKS : Nat := 3396025
+def VERIFY_MAX_BLOCKS : Nat := 2355
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :
@@ -437,11 +543,11 @@ theorem nodeHi_ansNode (a : BitVec 256) : nodeHi (ansNode a) = (a.extractLsb' 12
 
 irreducible_def node129Of (a : BitVec 256) : Node := a.extractLsb' 0 129
 irreducible_def chainNodeOf (a : BitVec 256) : Node :=
-  BitVec.ofNat 129 ((a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 121)
+  BitVec.ofNat 129 ((a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 121)
 irreducible_def merkleNodeOf (a : BitVec 256) : Node :=
-  BitVec.ofNat 129 ((a.extractLsb' 0 120).toNat + ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 120)
+  BitVec.ofNat 129 ((a.extractLsb' 0 120).toNat + ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 120)
 irreducible_def step1NodeOf (a : BitVec 256) : Node :=
-  BitVec.ofNat 129 ((a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 150) * 2 ^ 121)
+  BitVec.ofNat 129 ((a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 141) * 2 ^ 121)
 
 theorem node129Of_eq_ansNode (a : BitVec 256) : node129Of a = ansNode a := by
   rw [node129Of_def]; rfl
@@ -456,21 +562,21 @@ theorem seedNode_eq_setWidth (lo : BitVec 128) : seedNode lo = lo.setWidth 129 :
   rw [seedNode_toNat, BitVec.toNat_setWidth, Nat.mod_eq_of_lt (lt_trans lo.isLt (by decide))]
 
 theorem chainNodeOf_toNat (a : BitVec 256) :
-    (chainNodeOf a).toNat = (a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 121 := by
+    (chainNodeOf a).toNat = (a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 121 := by
   rw [chainNodeOf_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   have h1 := (a.extractLsb' 0 121).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 138 ≤ 137 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 121 ≤ 137 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
-  calc _ < 2 ^ 121 + 137 * 2 ^ 121 := by omega
+  have h2 : (a.extractLsb' 128 64).toNat % 134 ≤ 133 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 121 ≤ 133 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
+  calc _ < 2 ^ 121 + 133 * 2 ^ 121 := by omega
     _ ≤ 2 ^ 129 := by norm_num
 
 theorem merkleNodeOf_toNat (a : BitVec 256) :
-    (merkleNodeOf a).toNat = (a.extractLsb' 0 120).toNat + ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 120 := by
+    (merkleNodeOf a).toNat = (a.extractLsb' 0 120).toNat + ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 120 := by
   rw [merkleNodeOf_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   have h1 := (a.extractLsb' 0 120).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 138 ≤ 137 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 120 ≤ 137 * 2 ^ 120 := Nat.mul_le_mul_right _ h2
-  calc _ < 2 ^ 120 + 137 * 2 ^ 120 := by omega
+  have h2 : (a.extractLsb' 128 64).toNat % 134 ≤ 133 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 120 ≤ 133 * 2 ^ 120 := Nat.mul_le_mul_right _ h2
+  calc _ < 2 ^ 120 + 133 * 2 ^ 120 := by omega
     _ ≤ 2 ^ 129 := by norm_num
 
 def InChain (x : Node) : Prop := x.toNat < CHAIN_RADIX
@@ -480,16 +586,16 @@ theorem inChain_chainNodeOf (a : BitVec 256) : InChain (chainNodeOf a) := by
   unfold InChain CHAIN_RADIX
   rw [chainNodeOf_toNat]
   have h1 := (a.extractLsb' 0 121).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 138 ≤ 137 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 121 ≤ 137 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
+  have h2 : (a.extractLsb' 128 64).toNat % 134 ≤ 133 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 121 ≤ 133 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
   omega
 
 theorem inMerkle_merkleNodeOf (a : BitVec 256) : InMerkle (merkleNodeOf a) := by
   unfold InMerkle MERKLE_RADIX
   rw [merkleNodeOf_toNat]
   have h1 := (a.extractLsb' 0 120).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 138 ≤ 137 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 138) * 2 ^ 120 ≤ 137 * 2 ^ 120 := Nat.mul_le_mul_right _ h2
+  have h2 : (a.extractLsb' 128 64).toNat % 134 ≤ 133 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 134) * 2 ^ 120 ≤ 133 * 2 ^ 120 := Nat.mul_le_mul_right _ h2
   omega
 
 theorem inChain_seedNode (lo : BitVec 128) : InChain (seedNode lo) := by
@@ -498,12 +604,12 @@ theorem inChain_seedNode (lo : BitVec 128) : InChain (seedNode lo) := by
   exact lt_trans lo.isLt (by norm_num)
 
 theorem step1NodeOf_toNat (a : BitVec 256) :
-    (step1NodeOf a).toNat = (a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 150) * 2 ^ 121 := by
+    (step1NodeOf a).toNat = (a.extractLsb' 0 121).toNat + ((a.extractLsb' 128 64).toNat % 141) * 2 ^ 121 := by
   rw [step1NodeOf_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   have h1 := (a.extractLsb' 0 121).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 150 ≤ 149 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 150) * 2 ^ 121 ≤ 149 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
-  calc _ < 2 ^ 121 + 149 * 2 ^ 121 := by omega
+  have h2 : (a.extractLsb' 128 64).toNat % 141 ≤ 140 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 141) * 2 ^ 121 ≤ 140 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
+  calc _ < 2 ^ 121 + 140 * 2 ^ 121 := by omega
     _ ≤ 2 ^ 129 := by norm_num
 
 def InStep1 (x : Node) : Prop := x.toNat < STEP1_RADIX
@@ -512,8 +618,8 @@ theorem inStep1_step1NodeOf (a : BitVec 256) : InStep1 (step1NodeOf a) := by
   unfold InStep1 STEP1_RADIX
   rw [step1NodeOf_toNat]
   have h1 := (a.extractLsb' 0 121).isLt
-  have h2 : (a.extractLsb' 128 64).toNat % 150 ≤ 149 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
-  have : ((a.extractLsb' 128 64).toNat % 150) * 2 ^ 121 ≤ 149 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
+  have h2 : (a.extractLsb' 128 64).toNat % 141 ≤ 140 := Nat.le_pred_of_lt (Nat.mod_lt _ (by decide))
+  have : ((a.extractLsb' 128 64).toNat % 141) * 2 ^ 121 ≤ 140 * 2 ^ 121 := Nat.mul_le_mul_right _ h2
   omega
 
 theorem inStep1_of_inChain {x : Node} (h : InChain x) : InStep1 x := by

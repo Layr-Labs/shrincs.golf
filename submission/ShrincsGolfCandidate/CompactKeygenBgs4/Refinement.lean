@@ -1734,7 +1734,7 @@ theorem keygen_execSim (sk : SecretKey) :
         exec.exit = .success ∧
         exec.cycles < CYCLE_LIMIT ∧
         exec.compressions = blks ∧
-        out = some (readOutput pubSizes bgs4Layout .keygen exec.state))
+        out = some (readOutput bgs4Sizes bgs4Layout .keygen exec.state))
       (Riscv.execute Compact.keygenImage CYCLE_LIMIT (initialState Compact.submission .keygen sk))
       (keygenIdeal sk) := by
   let s := loaded sk
@@ -1792,7 +1792,7 @@ theorem keygen_output (h : Hash) (sk : SecretKey) :
   unfold Submission.run
   rw [show Compact.submission.image .keygen = Compact.keygenImage from rfl, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
   dsimp only
-  rw [if_pos hexit, show Compact.submission.sizes = pubSizes from rfl, show Compact.submission.layout = bgs4Layout from rfl,
+  rw [if_pos hexit, show Compact.submission.sizes = bgs4Sizes from rfl, show Compact.submission.layout = bgs4Layout from rfl,
     ← hout, show idealProgram .keygen sk = keygenIdeal sk from rfl]
 
 theorem keygen_termination (h : Hash) (sk : SecretKey) :

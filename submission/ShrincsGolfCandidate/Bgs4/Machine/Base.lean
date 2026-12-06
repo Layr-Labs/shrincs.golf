@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Bgs4.Wire
 /-!
 # `S = 2,883 B` (`9L5`) RV64IM verification framework and leaf subroutine library (`Base.lean`)
 
-Port onto the `9L5` (`S = 2,883 B`, `A = 21,464 B`) images. No dependency on
+Port onto the `9L5` (`S = 2,883 B`, `A = 14,118 B`) images. No dependency on
 `Codebook` or `Scheme`; it compiles on top of `Params` / `Wire` / `Images` / `AutoLayout`:
 1. `hashCalls`, `ExecCost`, `ExecSim`, `SimRun`: exact query-lockstep simulation (unchanged).
 2. PC-independent relocation (`Steps.relocate`, `symRun_reloc`, `pathRun_reloc`, `Steps.of_ret`,
@@ -703,16 +703,18 @@ def initTablesCode       : List (BitVec 32) := AutoLayout.SG_CODE_init_tables
 def bgsBuildDpCode       : List (BitVec 32) := AutoLayout.SG_CODE_bgs_build_dp
 def bgsUnrankCode        : List (BitVec 32) := AutoLayout.SG_CODE_bgs_unrank
 def bgsCheckHMsgCode     : List (BitVec 32) := AutoLayout.SG_CODE_bgs_check_hmsg
--- Only the relative call to the appended decoder differs between the images.
-def bgsExtractRanksCodeFor (call : BitVec 32) : List (BitVec 32) := [
-  0x000012b7#32, 0x33028313#32, 0x8fc28513#32, 0x2502b383#32, 0x00000e93#32, 0x00500f13#32,
+/-- The original `53`-insn `bgs_extract_ranks` (literal chains for `BGS_N5`/`BGS_N4`); no longer in any image (sign and
+    verify now carry the `43`-insn copy, `BerVerify.bgsExtractRanksCodeV`). Kept for `CodebookHelpers.bgsExtractRanks_spec`. -/
+def bgsExtractRanksCode  : List (BitVec 32) := [
+  0x000012b7#32, 0x24028293#32, 0x00001337#32, 0x33030313#32, 0x00001537#32, 0x8fc50513#32,
+  0x0102b383#32, 0x000e5e37#32, 0xaa3e0e13#32, 0x00ce1e13#32, 0x2d6e0e13#32, 0x00ce1e13#32,
+  0xad0e0e13#32, 0x00ce1e13#32, 0xc00e0e13#32, 0x03c3f3b3#32, 0x00000e93#32, 0x00500f13#32,
   0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32,
-  0xffeec4e3#32, 0x2582b383#32, 0x00900f13#32, 0x02a3ffb3#32, 0x001e9593#32, 0x00b305b3#32,
-  0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0xfffe8e93#32, 0x001e9593#32,
-  0x00b305b3#32, 0x0005df83#32, 0x008fd393#32, 0x00239393#32, 0x002383b3#32, 0x0023de03#32,
-  call, 0x00759023#32, 0xfc0e9ce3#32, 0x00008067#32
-]
-def bgsExtractRanksCode : List (BitVec 32) := bgsExtractRanksCodeFor 0x7c5002ef#32
+  0xffeec4e3#32, 0x0182b383#32, 0x00197e37#32, 0x38ee0e13#32, 0x00ce1e13#32, 0x570e0e13#32,
+  0x00ce1e13#32, 0x100e0e13#32, 0x03c3f3b3#32, 0x00900f13#32, 0x02a3ffb3#32, 0x001e9593#32,
+  0x00b305b3#32, 0x01f59023#32, 0x02a3d3b3#32, 0x001e8e93#32, 0xffeec4e3#32, 0x00fff6b7#32,
+  0x80068693#32, 0xfffe8e93#32, 0x001e9593#32, 0x00b305b3#32, 0x0005df83#32, 0x001f9f93#32,
+  0x00df8fb3#32, 0x000fdf83#32, 0x01f59023#32, 0xfe0e90e3#32, 0x00008067#32]
 def decodeWotsCode       : List (BitVec 32) := AutoLayout.SG_CODE_decode_wots
 def runChainCode         : List (BitVec 32) := AutoLayout.KG_CODE_run_chain
 def houtRedCode          : List (BitVec 32) := AutoLayout.KG_CODE_hout_red
@@ -749,22 +751,6 @@ theorem codeAt_bgsCheckHMsg_sign : CodeAt signImage AutoLayout.SG_PC_bgs_check_h
   AutoLayout.codeAt_SG_bgs_check_hmsg
 set_option maxRecDepth 100000 in
 theorem codeAt_bgsCheckHMsg_verify : CodeAt verifyImage AutoLayout.VR_PC_bgs_check_hmsg bgsCheckHMsgCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-set_option maxRecDepth 100000 in
-theorem codeAt_bgsExtractRanks_sign : CodeAt signImage AutoLayout.SG_PC_bgs_extract_ranks bgsExtractRanksCode :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-set_option maxRecDepth 100000 in
-theorem codeAt_bgsExtractRanks_verify :
-    CodeAt verifyImage AutoLayout.VR_PC_bgs_extract_ranks (bgsExtractRanksCodeFor 0x790002ef#32) :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_sign : CodeAt signImage 0x2800#64 (gammaSelectCode.drop 2) :=
-  CodeAt.of_take (by decide) (by decide) (by decide) rfl
-
-set_option maxRecDepth 100000 in
-theorem codeAt_gammaSelect_verify : CodeAt verifyImage 0x2078#64 (gammaSelectCode.drop 2) :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
 theorem codeAt_decodeWots_sign : CodeAt signImage AutoLayout.SG_PC_decode_wots decodeWotsCode :=
@@ -1694,42 +1680,34 @@ theorem MemEqOutside.getWord32 {ranges : List (Nat × Nat)} {s t : MachineState}
 
 /-! ### D180 select table frame (`SelTableAt`)
 
-`initialState` loads `d180GammaData` (`629` B, `d180Sel k` as LE `UInt16` at byte `2k`) at
-`dataBase = SEL_BASE = 0xfffd80` with `writeBytesAsWords`; no image stores into `[0xfffd80, 2^24)` (the
-stack grows down from `SEL_BASE`). `SelTableAt s` says the table bytes are intact in `s`. It is established by
-`SelTableAt.of_writeBytesAsWords`, survives the input loads below it (`SelTableAt.writeBytesAsWords_below`)
-and the `.x2` setup (`SelTableAt.setReg`), and is carried across any run whose memory frame lies below
-`0xfffd80` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`). -/
+`initialState` loads the `851`-B PCW keep mask `pcwMaskData` at `dataBase = 0xfffca0`. Word `0` of each
+`_start` calls `sel_expand` (`SelExpand.lean`), which rebuilds the `4,600`-B D180 select table (`d180Sel k` as an
+LE `UInt16` at byte `2k`) at `SEL_BASE = 0xffe800` and sets `sp = SEL_BASE`; no later code stores into
+`[0xffe800, 2^24)` (the stack grows down from `SEL_BASE`). `SelTableAt s` says the `2,300` table halfwords are
+intact in `s`. It is established by `SelExpand.selExpand_spec` and is carried across any run whose memory frame
+lies below `0xffe800` (`SelTableAt.of_getMem_eq`, `SelTableAt.of_memEqOutside`, `SelTableAt.setReg`). -/
 
-/-- First byte address of the D180 select table (`= SEL_BASE.toNat = dataBase signImage`). -/
-def SEL_LO : Nat := 0xfffd80
+/-- First byte address of the D180 select table (`= SEL_BASE.toNat`). -/
+def SEL_LO : Nat := 0xffe800
 
 theorem SEL_BASE_toNat : SEL_BASE.toNat = SEL_LO := rfl
 
-/-- The `629`-byte D180 select table is intact at `SEL_BASE`. -/
+/-- The `2,300` halfwords of the `9L5` select table are intact at `SEL_BASE`. -/
 def SelTableAt (s : MachineState) : Prop :=
-  ∀ i < 629, s.getByte (SEL_BASE + BitVec.ofNat 64 i) = d180GammaData.getD i 0#8
+  ∀ k < 2300, (s.getHalfword (SEL_BASE + BitVec.ofNat 64 (2 * k))).toNat = d180Sel k
 
-theorem sel_addr_toNat (i : Nat) (hi : i < 629) :
+theorem sel_addr_toNat (i : Nat) (hi : i < 4600) :
     (SEL_BASE + BitVec.ofNat 64 i).toNat = SEL_LO + i := by
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, SEL_BASE_toNat, SEL_LO]; omega
 
-theorem SelTableAt.of_writeBytesAsWords (s : MachineState) :
-    SelTableAt (s.writeBytesAsWords SEL_BASE d180GammaData) := by
-  intro i hi
-  have hlen := d180GammaData_length
-  rw [getByte_writeBytesAsWords_eq s SEL_BASE d180GammaData (by rw [SEL_BASE_toNat]; decide)
-    (by rw [SEL_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
-
-/-- Any state transformation that leaves every dword at `≥ 0xfffd80` alone preserves the table. -/
+/-- Any state transformation that leaves every dword at `≥ 0xffe800` alone preserves the table. -/
 theorem SelTableAt.of_getMem_eq {s t : MachineState} (h : SelTableAt s)
     (heq : ∀ a : Word, SEL_LO ≤ a.toNat → t.getMem a = s.getMem a) : SelTableAt t := by
-  intro i hi
-  rw [← h i hi]
-  unfold MachineState.getByte
+  intro k hk
+  rw [← h k hk]
+  unfold MachineState.getHalfword
   rw [heq]
-  rw [alignToDword_toNat, sel_addr_toNat i hi, SEL_LO]; omega
+  rw [alignToDword_toNat, sel_addr_toNat (2 * k) (by omega), SEL_LO]; omega
 
 theorem SelTableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (h : SelTableAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ SEL_LO) :
@@ -1744,7 +1722,7 @@ theorem SelTableAt.setPC {s : MachineState} (h : SelTableAt s) (p : Word) :
     SelTableAt (s.setPC p) :=
   h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-/-- Loading an input buffer that ends at or below `0xfffd80` keeps the table. -/
+/-- Loading an input buffer that ends at or below `SEL_LO` keeps the table. -/
 theorem SelTableAt.writeBytesAsWords_below {s : MachineState} (h : SelTableAt s)
     (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ SEL_LO) :
     SelTableAt (s.writeBytesAsWords base bs) := by
@@ -3095,28 +3073,28 @@ theorem runChain_cost_le (thr start n : Nat) :
 /-! ### 4.4 Inline `chain_idx` (`7` insns): HT chain `ci` → `NARR` index
 
 `a0 ← 9 + l` if `ci = step1Idx` (`CTRS[6]`), else `OB_l + ci − [ci > step1Idx]` (`s1 = l`, `s5 = OB_l`).
-Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x2220`), `x = s6` in `ht_ver_tree`
-(verify `0x1d90`). Both fall through to the `done` label at `base + 28`. -/
+Two instances: `x = s8` in `ht_build_tree` (keygen `0x1278`, sign `0x1f78`), `x = s6` in `ht_ver_tree`
+(verify `0x1ac0`). Both fall through to the `done` label at `base + 28`. -/
 
 /-- `NARR` index of HT chain `ci` of layer `l` (`ob = OB_l`, `s1 = step1Idx`). -/
 def chainIdxNat (l ob s1 ci : Nat) : Nat := if ci = s1 then 9 + l else ob + ci - (if s1 < ci then 1 else 0)
 
 def chainIdxBuildCode : List (BitVec 32) := (keygenCode.drop 158).take 7
 set_option maxRecDepth 100000 in
-def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 722).take 7
+def chainIdxVerCode : List (BitVec 32) := (verifyCode.drop 688).take 7
 
 theorem codeAt_chainIdxBuild_keygen : CodeAt keygenImage 0x1278#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x1fd4#64 chainIdxBuildCode :=
+theorem codeAt_chainIdxBuild_sign : CodeAt signImage 0x1f38#64 chainIdxBuildCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 set_option maxRecDepth 100000 in
-theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1b48#64 chainIdxVerCode :=
+theorem codeAt_chainIdxVer_verify : CodeAt verifyImage 0x1ac0#64 chainIdxVerCode :=
   CodeAt.of_take (by decide) (by decide) (by decide) rfl
 
 theorem chainIdx_pc_keygen : (0x1278#64 : Word) + 28#64 = AutoLayout.KG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_sign : (0x1fd4#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
-theorem chainIdx_pc_verify : (0x1b48#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_rsn_ok := rfl
+theorem chainIdx_pc_sign : (0x1f38#64 : Word) + 28#64 = AutoLayout.SG_PC_hbt_ci_done := rfl
+theorem chainIdx_pc_verify : (0x1ac0#64 : Word) + 28#64 = AutoLayout.VR_PC_hvt_rsn_ok := rfl
 
 private def cibBlk0 : List (BitVec 32) := (chainIdxBuildCode.drop 0).take 4
 private def cibBlk1 : List (BitVec 32) := (chainIdxBuildCode.drop 4).take 3
@@ -3144,10 +3122,15 @@ private theorem cibPres0 : regFilePreserved chainIdxClob cibSym0.res.st.regs = t
 private theorem cibPres1 : regFilePreserved chainIdxClob cibSym1.res.st.regs = true := rfl
 private theorem cibMem0 : cibSym0.res.st.mem = [] := rfl
 private theorem cibMem1 : cibSym1.res.st.mem = [] := rfl
+/-- Registers clobbered by the `ht_ver_tree` copy of `chain_idx` (`t0`, `t1`, `a0`, and `a3 = HBUF`). -/
+def chainIdxVerClob : List Reg := [.x5, .x6, .x10, .x13]
+
 set_option maxRecDepth 100000 in
-private theorem civPres0 : regFilePreserved chainIdxClob civSym0.res.st.regs = true := rfl
+private theorem civPres0 : regFilePreserved chainIdxVerClob civSym0.res.st.regs = true := rfl
 set_option maxRecDepth 100000 in
-private theorem civPres1 : regFilePreserved chainIdxClob civSym1.res.st.regs = true := rfl
+private theorem civPres1 : regFilePreserved chainIdxVerClob civSym1.res.st.regs = true := rfl
+set_option maxRecDepth 100000 in
+private theorem civPres1b : regFilePreserved chainIdxClob civSym1.res.st.regs = true := rfl
 set_option maxRecDepth 100000 in
 private theorem civMem0 : civSym0.res.st.mem = [] := rfl
 set_option maxRecDepth 100000 in
@@ -3222,7 +3205,7 @@ theorem chainIdxBuild_spec {image : Image} {base : Word}
       exact chainIdx_arith l ob s1 ci hl hob hs1 hci heq
 
 set_option maxRecDepth 100000 in
-/-- `chain_idx` (`x = s6`, `ht_ver_tree`): `a0 ← chainIdxNat l OB_l step1Idx ci`. -/
+/-- `chain_idx` (`x = s6`, `ht_ver_tree`): `a0 ← chainIdxNat l OB_l step1Idx ci`, `a3 ← HBUF = 0x1000`. -/
 theorem chainIdxVer_spec {image : Image} {base : Word}
     (hcode : CodeAt image base chainIdxVerCode) (s : MachineState) (hpc : s.pc = base)
     (l ob s1 ci : Nat) (hl : l < 2 ^ 32) (hob : ob < 2 ^ 32) (hs1 : s1 < 2 ^ 32) (hci : ci < 2 ^ 32)
@@ -3232,7 +3215,8 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
       Steps image s k k t ∧ k ≤ 7 ∧
       t.pc = base + 28#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (chainIdxNat l ob s1 ci) ∧
-      RegsPreserved chainIdxClob s t ∧
+      t.getReg .x13 = 0x1000#64 ∧
+      RegsPreserved chainIdxVerClob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub0 : CodeAt image base civBlk0 := by
     have := CodeAt.sub hcode 0 4 (by decide); simpa [civBlk0] using this
@@ -3240,17 +3224,18 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
   have hm' : s.getMem 4992#64 = BitVec.ofNat 64 s1 := hm
   have hst0 := symRun_reloc civSym0 civIndep0 hsub0 s hpc trivial
   set u := civSym0.res.st.toState s (civSym0.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hreg0 : RegsPreserved chainIdxClob s u := SymState.regsPreserved civPres0 s _
+  have hreg0 : RegsPreserved chainIdxVerClob s u := SymState.regsPreserved civPres0 s _
   have hmem0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil civMem0 s _
   have hu5 : u.getReg .x5 = BitVec.ofNat 64 s1 := by simp [hu, civSym0.res, RegFile.get, E.eval, hm']
   have hu10 : u.getReg .x10 = BitVec.ofNat 64 l + 9#64 := by
     simp [hu, civSym0.res, RegFile.get, E.eval, BinOp.eval, h9]
+  have hu13 : u.getReg .x13 = 0x1000#64 := by simp [hu, civSym0.res, RegFile.get, E.eval]
   by_cases heq : ci = s1
   · have hupc : u.pc = base + 28#64 := by
       simp only [hu, SymState.toState_pc, civSym0.res, E.eval, CmpOp.eval, hx, hm', heq, beq_self_eq_true,
         ↓reduceIte]
       exact bv_reloc_pc0 base 28#64
-    refine ⟨u, 4, hst0, by decide, hupc, ?_, hreg0, hmem0⟩
+    refine ⟨u, 4, hst0, by decide, hupc, ?_, hu13, hreg0, hmem0⟩
     rw [hu10]; unfold chainIdxNat; rw [if_pos heq]
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   · have hne : (BitVec.ofNat 64 ci == BitVec.ofNat 64 s1) = false := by
@@ -3263,8 +3248,9 @@ theorem chainIdxVer_spec {image : Image} {base : Word}
       exact bv_reloc_pc0 base 16#64
     have hst1 := symRun_reloc civSym1 civIndep1 hsub1 u hupc trivial
     set w := civSym1.res.st.toState u (civSym1.res.pc.eval u + (base + 16#64 - 0x1000#64)) with hw
-    have hreg1 : RegsPreserved chainIdxClob u w := SymState.regsPreserved civPres1 u _
-    refine ⟨w, 7, Steps.of_eq (hst0.trans hst1) rfl rfl, le_rfl, ?_, ?_, hreg0.trans hreg1 (fun _ h => h)
+    have hreg1 : RegsPreserved chainIdxVerClob u w := SymState.regsPreserved civPres1 u _
+    refine ⟨w, 7, Steps.of_eq (hst0.trans hst1) rfl rfl, le_rfl, ?_, ?_, by rw [SymState.regsPreserved civPres1b u _ .x13 (by decide), hu13],
+      hreg0.trans hreg1 (fun _ h => h)
       (fun _ h => h), fun a => (SymState.memEq_of_nil civMem1 u _ a).trans (hmem0 a)⟩
     · simp only [hw, SymState.toState_pc, civSym1.res, E.eval]; exact bv_reloc_pc base 16#64 12#64
     · simp only [hw, SymState.toState_getReg, civSym1.res, RegFile.get, E.eval, BinOp.eval]
@@ -3332,7 +3318,7 @@ theorem addModR_nat (lo0 hi : Nat) (hlo : lo0 < 2 ^ 64) (hhi : hi < 2 ^ 33) :
 
 set_option maxRecDepth 100000 in
 /-- The counter-increment code (`sign_hmsg_next`, first `5` insns). -/
-def addModRCode : List (BitVec 32) := (signCode.drop 55).take 5
+def addModRCode : List (BitVec 32) := (signCode.drop 57).take 5
 
 set_option maxRecDepth 100000 in
 theorem codeAt_addModR_sign : CodeAt signImage AutoLayout.SG_PC_sign_hmsg_next addModRCode :=

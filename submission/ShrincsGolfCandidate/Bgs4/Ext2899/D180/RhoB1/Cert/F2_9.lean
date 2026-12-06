@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.F2Eval
--- Serializes the memory-heavy kernel shards (peak ~10-15 GB each) so two never build at once.
+-- Chained after the previous shard so that the heavy F2 kernel checks are built one at a time
+-- (each needs about 10 GB; several at once exceed the validator's 24 GiB cap).
 import ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1.Cert.F2_8
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.D180.RhoB1

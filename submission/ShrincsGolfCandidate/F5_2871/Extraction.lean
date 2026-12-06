@@ -2,6 +2,8 @@ import ShrincsGolfCandidate.F5_2871.SecBlindGame
 import ShrincsGolfCandidate.F5_2871.CarryFacts
 import ShrincsGolfCandidate.F5_2871.BgsCover
 
+set_option Elab.async false
+
 /-!
 # F5_2871 Forgery Extraction and Exposure Audit
 
@@ -279,16 +281,16 @@ theorem findCtrAux_eq_some (p : Nat → Bool) (fuel start c : Nat)
       · have bad := kless c lo gt; rw [good] at bad; cases bad
     rw [eq]
 
-theorem hMsg_accepted_of_signed_counter (h : Hash) (tgt : Nat → Nat) (baseSalt : Salt) (m : Message)
-    (c : Nat) (found : findFtsCtrF h tgt baseSalt m = some c) :
-    hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true :=
+theorem hMsg_accepted_of_signed_counter (h : Hash) (baseSalt : Salt) (m : Message) (c : Nat)
+    (found : findFtsCtrF h baseSalt m = some c) :
+    hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true :=
   (findCtrAux_some _ _ _ _ found).2.2.1
 
-theorem hMsg_after_rejected_prefix (h : Hash) (tgt : Nat → Nat) (baseSalt : Salt) (m : Message)
-    (c : Nat) (bound : c < FTS_MAX_CTR + 1)
-    (good : hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true)
-    (earlier : ∀ j, j < c → hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt j) m)) = false) :
-    findFtsCtrF h tgt baseSalt m = some c :=
+theorem hMsg_after_rejected_prefix (h : Hash) (baseSalt : Salt) (m : Message) (c : Nat)
+    (bound : c < FTS_MAX_CTR + 1)
+    (good : hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true)
+    (earlier : ∀ j, j < c → hmsgAccept (h (reqHMsgFolded (foldSalt baseSalt j) m)) = false) :
+    findFtsCtrF h baseSalt m = some c :=
   findCtrAux_eq_some _ _ 0 c (Nat.zero_le c) (by omega) good (fun j _ lt => earlier j lt)
 
 /-! ### Ordered binary merge extraction -/
@@ -354,49 +356,49 @@ theorem merge_extractC (h : Hash) (header : BitVec 64) (tree : BitVec 64) (i : N
 private theorem div_pow_succ (n k : Nat) : n / 2 ^ (k + 1) = n / 2 ^ k / 2 := by
   rw [Nat.div_div_eq_div_mul, pow_succ]
 
-/-! ### Depth-5 BGS top-tree extraction (`reqBgsTopMerge5` + 4 `reqBgsTopMerge` levels) -/
+/-! ### Depth-6 BGS top-tree extraction (`reqBgsTopMerge5` + 5 `reqBgsTopMerge` levels) -/
 
-/-- Recursive Merkle climb above level 5 of the depth-5 BGS top tree. -/
+/-- Recursive Merkle climb above level 5 of the depth-6 BGS top tree. -/
 def bgsTopClimbM (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) : Nat → NodeM
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) : Nat → NodeM
   | 0 => loNodeM (h (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0)))
   | k + 1 =>
     let cur := bgsTopClimbM h tree u uPath0 uPath leaf0 k
-    if hk : k < 3 then
+    if hk : k < 4 then
       let idx := u / 2 ^ (k + 1)
-      loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k) (idx / 2)) tree
+      loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k) (idx / 2)) tree
         (ordered idx cur (uPath ⟨k, by omega⟩))))
     else cur
 
 theorem bgsVerifyTopClimbF_eq_topClimbM (h : Hash) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) :
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) :
     bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 =
       h (mergeRequestM (w0BgsTopMerge 0 0) tree
-        (ordered (u / 16) (bgsTopClimbM h tree u uPath0 uPath leaf0 3) (uPath ⟨3, by decide⟩))) := by
+        (ordered (u / 32) (bgsTopClimbM h tree u uPath0 uPath leaf0 4) (uPath ⟨4, by decide⟩))) := by
   unfold bgsVerifyTopClimbF
-  simp only [bgsTopClimbM, show (0 : Nat) < 3 by decide, show (1 : Nat) < 3 by decide,
-    show (2 : Nat) < 3 by decide, ↓reduceDIte]
+  simp only [bgsTopClimbM, show (0 : Nat) < 4 by decide, show (1 : Nat) < 4 by decide,
+    show (2 : Nat) < 4 by decide, show (3 : Nat) < 4 by decide, ↓reduceDIte]
   simp only [mergeRequestM, mergeRequestC, reqBgsTopMerge, reqBgsTopMerge5, ordered]
   rfl
 
 def topChecks (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) : List (Query × Query) :=
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) : List (Query × Query) :=
   let a := bgsTopClimbM h tree u uPath0 uPath leaf0
   let c0 := (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0),
     mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree
       (ordered u (bgsTopLeafC h sk tree u) (bgsTopLeafC h sk tree (u ^^^ 1))))
-  let mid := (List.finRange 3).map fun k =>
+  let mid := (List.finRange 4).map fun k =>
     let idx := u / 2 ^ (k.val + 1)
-    let req := mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+    let req := mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
     (req (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)),
      req (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1))))
-  let top := (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 16) (a 3) (uPath ⟨3, by decide⟩)),
+  let top := (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 32) (a 4) (uPath ⟨4, by decide⟩)),
     mergeRequestM (w0BgsTopMerge 0 0) tree
-      (ordered (u / 16) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1))))
+      (ordered (u / 32) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1))))
   c0 :: (top :: mid)
 
 theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM) (leaf0 : NodeC) (hu : u < 32)
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM) (leaf0 : NodeC) (hu : u < 64)
     (clear : Clear h (topChecks h sk tree u uPath0 uPath leaf0))
     (root : bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 = bgsRoot256F h sk tree) :
     leaf0 = bgsTopLeafC h sk tree u ∧
@@ -405,51 +407,52 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
   let a := bgsTopClimbM h tree u uPath0 uPath leaf0
   obtain ⟨hc0, hrest⟩ := Clear.cons clear
   obtain ⟨htop, hmid⟩ := Clear.cons hrest
-  have hdiv4 : u / 16 / 2 = 0 := by omega
+  have hdiv5 : u / 32 / 2 = 0 := by omega
   have hrootA : bgsVerifyTopClimbF h tree u uPath0 uPath leaf0 =
-      h (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 16) (a 3) (uPath ⟨3, by decide⟩))) :=
+      h (mergeRequestM (w0BgsTopMerge 0 0) tree (ordered (u / 32) (a 4) (uPath ⟨4, by decide⟩))) :=
     bgsVerifyTopClimbF_eq_topClimbM h tree u uPath0 uPath leaf0
   have hrootC : bgsRoot256F h sk tree =
       h (mergeRequestM (w0BgsTopMerge 0 0) tree
-        (ordered (u / 16) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1)))) := by
-    rw [ordered_nodes (u / 16) (bgsTopNodeM h sk tree 3), hdiv4]
+        (ordered (u / 32) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1)))) := by
+    rw [ordered_nodes (u / 32) (bgsTopNodeM h sk tree 4), hdiv5]
     rfl
-  obtain ⟨ha3, hu3⟩ := merge_extractM h (w0BgsTopMerge 0 0) tree (u / 16)
-    (a 3) (uPath ⟨3, by decide⟩) (bgsTopNodeM h sk tree 3 (u / 16)) (bgsTopNodeM h sk tree 3 ((u / 16) ^^^ 1))
+  obtain ⟨ha4, hu4⟩ := merge_extractM h (w0BgsTopMerge 0 0) tree (u / 32)
+    (a 4) (uPath ⟨4, by decide⟩) (bgsTopNodeM h sk tree 4 (u / 32)) (bgsTopNodeM h sk tree 4 ((u / 32) ^^^ 1))
     (fun p hp => (List.mem_singleton.mp hp) ▸ htop)
     (agree_of_eq _ (hrootA.symm.trans (root.trans hrootC)))
-  have pullMid (k : Fin 3)
+  have pullMid (k : Fin 4)
       (heq : a (k.val + 1) = bgsTopNodeM h sk tree (k.val + 1) (u / 2 ^ (k.val + 2))) :
       a k.val = bgsTopNodeM h sk tree k.val (u / 2 ^ (k.val + 1)) ∧
         uPath ⟨k.val, by omega⟩ = bgsSignUPathF h sk tree u ⟨k.val, by omega⟩ := by
     let idx := u / 2 ^ (k.val + 1)
     have hidx : u / 2 ^ (k.val + 2) = idx / 2 := div_pow_succ u (k.val + 1)
     have hstepA : a (k.val + 1) =
-        loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+        loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
           (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)))) := by
       simp [a, bgsTopClimbM, k.isLt, idx]
     have hstepC : bgsTopNodeM h sk tree (k.val + 1) (idx / 2) =
-        loNodeM (h (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+        loNodeM (h (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
           (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1))))) := by
-      rw [ordered_nodes idx (bgsTopNodeM h sk tree k.val), show 3 - k.val = 4 - (k.val + 1) by omega]
+      rw [ordered_nodes idx (bgsTopNodeM h sk tree k.val), show 4 - k.val = 5 - (k.val + 1) by omega]
       rfl
     rw [hstepA, hidx, hstepC] at heq
-    have hmem : (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+    have hmem : (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
           (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩)),
-        mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+        mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
           (ordered idx (bgsTopNodeM h sk tree k.val idx) (bgsTopNodeM h sk tree k.val (idx ^^^ 1)))) ∈
-        (List.finRange 3).map (fun j : Fin 3 =>
+        (List.finRange 4).map (fun j : Fin 4 =>
           let i := u / 2 ^ (j.val + 1)
-          let req := mergeRequestM (w0BgsTopMerge (3 - j.val) (i / 2)) tree
+          let req := mergeRequestM (w0BgsTopMerge (4 - j.val) (i / 2)) tree
           (req (ordered i (a j.val) (uPath ⟨j.val, by omega⟩)),
            req (ordered i (bgsTopNodeM h sk tree j.val i) (bgsTopNodeM h sk tree j.val (i ^^^ 1))))) :=
       List.mem_map.mpr ⟨k, List.mem_finRange k, rfl⟩
-    have hform : outputForm (mergeRequestM (w0BgsTopMerge (3 - k.val) (idx / 2)) tree
+    have hform : outputForm (mergeRequestM (w0BgsTopMerge (4 - k.val) (idx / 2)) tree
         (ordered idx (a k.val) (uPath ⟨k.val, by omega⟩))) = .merkle := by
       rw [form_top _ _ _ _ (by omega), if_neg (by omega)]
     exact merge_extractM h _ tree idx _ _ _ _
       (fun p hp => (List.mem_singleton.mp hp) ▸ hmid _ hmem) (agree_merkle hform heq)
-  obtain ⟨ha2, hu2⟩ := pullMid ⟨2, by decide⟩ (by simpa [show (2 ^ 4 : Nat) = 16 by decide] using ha3)
+  obtain ⟨ha3, hu3⟩ := pullMid ⟨3, by decide⟩ (by simpa [show (2 ^ 5 : Nat) = 32 by decide] using ha4)
+  obtain ⟨ha2, hu2⟩ := pullMid ⟨2, by decide⟩ ha3
   obtain ⟨ha1, hu1⟩ := pullMid ⟨1, by decide⟩ ha2
   obtain ⟨ha0, hu0⟩ := pullMid ⟨0, by decide⟩ ha1
   have hstep0A : a 0 = loNodeM (h (mergeRequestC (w0BgsTopMerge 5 (u / 2)) tree (ordered u leaf0 uPath0))) := rfl
@@ -468,7 +471,8 @@ theorem top_extract (h : Hash) (sk : Node) (tree : BitVec 64) (u : Nat)
   · exact hu0
   · exact hu1
   · exact hu2
-  · simpa [bgsSignUPathF, show (2 ^ (3 + 1) : Nat) = 16 by decide] using hu3
+  · exact hu3
+  · simpa [bgsSignUPathF, show (2 ^ (4 + 1) : Nat) = 32 by decide] using hu4
 
 /-! ### Pure power-of-2 XMSS extraction -/
 
@@ -1123,7 +1127,7 @@ def bgsVerifyState (h : Hash) (d : HMsgDecoded)
     else prev
 
 theorem bgsVerifyF_eq_state (h : Hash) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     bgsVerifyF h d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL =
@@ -1160,7 +1164,7 @@ def honestBgsL (h : Hash) (sk : Node) (d : HMsgDecoded) : BgsRoundG3Sig :=
   bgsSignRoundG3F h sk (bgsTree d) (bgsOwner d ⟨11, by decide⟩).addr d.edge11.val (rlDigit d.rkL)
 
 def bgsChecks (h : Hash) (sk : Node) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig) :
     List (Query × Query) :=
@@ -1193,7 +1197,7 @@ def bgsChecks (h : Hash) (sk : Node) (d : HMsgDecoded)
   cTop ++ c0 ++ cHi ++ c5 ++ cLo ++ cL
 
 theorem bgs_extract (h : Hash) (sk : Node) (d : HMsgDecoded)
-    (uPath0 : NodeC) (uPath : Fin 4 → NodeM)
+    (uPath0 : NodeC) (uPath : Fin 5 → NodeM)
     (bgs0 : Fin 4 → NodeC) (bgsHi : Fin 4 → Fin 4 → NodeC)
     (bgs5 : BgsRoundG4Sig) (bgsLo : Fin 5 → Fin 4 → NodeC) (bgsL : BgsRoundG3Sig)
     (clear : Clear h (bgsChecks h sk d uPath0 uPath bgs0 bgsHi bgs5 bgsLo bgsL))
@@ -1582,34 +1586,26 @@ def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2
   ∃ r3, verifyHtLayer256F h t 3 r2 (s.ht 3) = some r3 ∧
     loNodeM r3 = xmssNodeMF h (skSeedOf sk) ⟨3, by decide⟩ 0#64 8 0
 
-/-- The gate-carried value of the forgery's `H_MSG` answer. -/
-def gcCarry (h : Hash) (msg : Message) (sig : Sig) : Nat :=
-  hmsgC16 (h (reqHMsgFolded sig.salt msg))
-
-/-- The signature the verifier checks: `auth[3][7]` with the gate-carried bits spliced back. -/
-def effSig (h : Hash) (msg : Message) (sig : Sig) : Sig :=
-  gcSpliceSig sig (gcCarry h msg sig)
-
 theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accepted : verifyStructF h (keygenF h sk) msg s = true) :
     s.validTail = true ∧
-      hmsgAcceptLo (h (reqHMsgFolded s.salt msg)) = true ∧
-      ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) (effSig h msg s) r0 r1 r2 := by
+      hmsgAccept (h (reqHMsgFolded s.salt msg)) = true ∧
+      ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) s r0 r1 r2 := by
   have hv : s.validTail = true := by
     by_contra hn
     have hnf : s.validTail = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hnf] at accepted
   let ans := h (reqHMsgFolded s.salt msg)
-  have ha : hmsgAcceptLo ans = true := by
+  have ha : hmsgAccept ans = true := by
     by_contra hn
-    have hnf : hmsgAcceptLo ans = false := Bool.eq_false_of_not_eq_true hn
+    have hnf : hmsgAccept ans = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hv, ans, hnf] at accepted
   refine ⟨hv, ha, ?_⟩
   unfold verifyStructF at accepted
   simp only [hv, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
-  change (if !hmsgAcceptLo ans then false else _) = true at accepted
+  change (if !hmsgAccept ans then false else _) = true at accepted
   rw [ha] at accepted
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
   let d := decipher h msg s
@@ -1623,7 +1619,7 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
         match verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ b (s.ht ⟨2, by decide⟩) with
         | none => false
         | some c =>
-          match verifyHtLayerTopF h d.pos.val c (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 ans)) with
+          match verifyHtLayerTopF h d.pos.val c (s.ht ⟨3, by decide⟩) with
           | none => false
           | some pkNode => decide (packNode16 (packNodeM pkNode) = keygenF h sk)) = true at accepted
   cases h0 : verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
@@ -1639,8 +1635,7 @@ theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
       | some r2 =>
         rw [h2] at accepted; dsimp only at accepted
         rw [verifyHtLayerTopF_eq_map] at accepted
-        cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2
-            (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 ans)) with
+        cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2 (s.ht ⟨3, by decide⟩) with
         | none => rw [h3] at accepted; cases accepted
         | some r3 =>
           rw [h3] at accepted
@@ -1659,13 +1654,12 @@ structure VerificationAudit (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig
   bgs : Clear h (bgsChecks h (skSeedOf sk) (decipher h msg s)
     s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL)
   layers : let d := decipher h msg s
-    let e := effSig h msg s
-    ∀ a b c, VerifyPath h sk d e a b c →
-      LayerAudit h (skSeedOf sk) d 0 (e.ht 0)
+    ∀ a b c, VerifyPath h sk d s a b c →
+      LayerAudit h (skSeedOf sk) d 0 (s.ht 0)
         (bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) ∧
-      LayerAudit h (skSeedOf sk) d 1 (e.ht 1) a ∧
-      LayerAudit h (skSeedOf sk) d 2 (e.ht 2) b ∧
-      LayerAudit h (skSeedOf sk) d 3 (e.ht 3) c
+      LayerAudit h (skSeedOf sk) d 1 (s.ht 1) a ∧
+      LayerAudit h (skSeedOf sk) d 2 (s.ht 2) b ∧
+      LayerAudit h (skSeedOf sk) d 3 (s.ht 3) c
 
 theorem ht_top_tree (d : HMsgDecoded) : htTreeAddr d.pos.val (3 : Fin 4) = 0#64 :=
   htTreeAddr_top_zero d.pos.val d.pos.isLt
@@ -1683,10 +1677,9 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     s.bgsLo = honestBgsLo h (skSeedOf sk) d ∧
     s.bgsL = honestBgsL h (skSeedOf sk) d ∧
     ∀ l, signHtLayerF h (skSeedOf sk) d.pos.val l (htInput h (skSeedOf sk) d l) =
-      some ((effSig h msg s).ht l, htRoot h (skSeedOf sk) d l) := by
+      some (s.ht l, htRoot h (skSeedOf sk) d l) := by
   let d := decipher h msg s
   let ss := skSeedOf sk
-  let e := effSig h msg s
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let root := htRoot h ss d
   let input := htInput h ss d
@@ -1699,10 +1692,10 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     unfold root htRoot
     rw [ht_top_tree]
     rfl
-  have pull (l : Fin 4) (q : BitVec 256) (prec : LayerAudit h ss d l (e.ht l) q) (r : BitVec 256)
-      (step : verifyHtLayer256F h d.pos.val l q (e.ht l) = some r) (m : TopMatch l r (root l)) :
-      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (e.ht l, root l) :=
-    ht_layer_extract h ss d.pos.val l (e.ht l) q (input l) r step m
+  have pull (l : Fin 4) (q : BitVec 256) (prec : LayerAudit h ss d l (s.ht l) q) (r : BitVec 256)
+      (step : verifyHtLayer256F h d.pos.val l q (s.ht l) = some r) (m : TopMatch l r (root l)) :
+      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (s.ht l, root l) :=
+    ht_layer_extract h ss d.pos.val l (s.ht l) q (input l) r step m
       prec.clear prec.exposed prec.binding
   obtain ⟨ec, s3⟩ := pull 3 c a3 r3 top htop
   change c = root 2 at ec
@@ -1723,44 +1716,12 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
   · exact s2
   · exact s3
 
-/-- **Gate-carry binding.** On an audited accepting signature whose `auth[3][7]` is cleared, the carried
-bits equal the honest target, so the answer passes the signer's relabeled gate. -/
-theorem gc_carry_eq_target (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) :
-    gcCarry h msg s = gcTgtF h (skSeedOf sk) (decipher h msg s).pos.val := by
-  obtain ⟨_, _, _, _, _, _, _, _, layers⟩ := accepted_fields h sk msg s accept audit
-  have l3 : signHtLayerF h (skSeedOf sk) (decipher h msg s).pos.val ⟨3, by decide⟩
-      (htInput h (skSeedOf sk) (decipher h msg s) ⟨3, by decide⟩) =
-      some ((effSig h msg s).ht ⟨3, by decide⟩, htRoot h (skSeedOf sk) (decipher h msg s) ⟨3, by decide⟩) :=
-    layers ⟨3, by decide⟩
-  have hauth := signHtLayerF_auth h (skSeedOf sk) (decipher h msg s).pos.val ⟨3, by decide⟩ _ _ _ l3
-    gcIdx (by decide)
-  change gcSplice ((s.ht ⟨3, by decide⟩).auth gcIdx) (gcCarry h msg s) = _ at hauth
-  have hlt : gcCarry h msg s < 2 ^ GC_BITS := hmsgC16_lt _
-  have ht := gcTarget_gcSplice _ _ gc hlt
-  rw [hauth] at ht
-  rw [gcTgtF_eq_auth _ _ _ (decipher h msg s).pos.isLt]
-  exact ht.symm
-
-theorem gc_accepted_of_audit (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
-    (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) :
-    hmsgAcceptT (gcTgtF h (skSeedOf sk)) (h (reqHMsgFolded s.salt msg)) = true := by
-  rw [hmsgAcceptT_iff]
-  refine ⟨(verification_path h sk msg s accept).2.1, ?_⟩
-  have he := gc_carry_eq_target h sk msg s accept audit gc
-  unfold gcCarry at he
-  rw [he, Nat.mod_eq_of_lt (gcTgtF_lt _ _ _)]
-  rfl
-
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) (gc : GcCleared s)
+    (audit : VerificationAudit h sk msg s)
     (walkIdx : Nat)
     (saltEq : s.salt = foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) walkIdx)
-    (counter : findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg =
-      some walkIdx) :
+    (counter : findFtsCtrF h (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx) :
     signStructF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
@@ -1779,8 +1740,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   change signHtLayerF h ss d.pos.val 0 (input 0) = some (s.ht 0, root 0) at l0
   change signHtLayerF h ss d.pos.val 1 (root 0) = some (s.ht 1, root 1) at l1
   change signHtLayerF h ss d.pos.val 2 (root 1) = some (s.ht 2, root 2) at l2
-  change signHtLayerF h ss d.pos.val 3 (root 2) =
-    some (gcSpliceTop (s.ht 3) (gcCarry h msg s), root 3) at l3
+  change signHtLayerF h ss d.pos.val 3 (root 2) = some (s.ht 3, root 3) at l3
   change ((signHtLayerF h ss d.pos.val 0 (input 0)).bind fun p0 =>
     (signHtLayerF h ss d.pos.val 1 p0.2).bind fun p1 =>
       (signHtLayerF h ss d.pos.val 2 p1.2).bind fun p2 =>
@@ -1798,15 +1758,12 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
               | ⟨0, _⟩ => p0.1
               | ⟨1, _⟩ => p1.1
               | ⟨2, _⟩ => p2.1
-              | ⟨3, _⟩ => gcClearTop p3.1
+              | ⟨3, _⟩ => p3.1
             validTail := true } : Sig)) = some s
   rw [l0]; simp only [Option.bind]
   rw [l1]; simp only [Option.bind]
   rw [l2]; simp only [Option.bind]
   rw [l3]; simp only [Option.bind]
-  have hct : gcClearTop (gcSpliceTop (s.ht 3) (gcCarry h msg s)) = s.ht 3 :=
-    gcClearTop_gcSpliceTop _ _ gc
-  rw [hct]
   have htEq : (fun l : Fin 4 => match l with
     | ⟨0, _⟩ => s.ht 0
     | ⟨1, _⟩ => s.ht 1

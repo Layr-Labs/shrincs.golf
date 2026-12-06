@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.F5_2871.Machine.Rv
 
+set_option Elab.async false
+
 /-!
 # Checked symbolic paths through fixed-size loops
 

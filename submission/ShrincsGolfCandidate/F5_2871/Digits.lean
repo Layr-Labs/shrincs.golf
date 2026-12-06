@@ -13,20 +13,16 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
+set_option Elab.async false
+
 /-!
 # F5_2871 4-Layer Pure Power-of-2 Hypertree Parameters, WOTS+C Tuple Counts, and Fermat-5 Residue Counts
 
-Derived from submission ecf9306b's file of the same name (Apache 2.0). Changed for the dense layer labels
-(FF-GardenFn, submissions 8e750bc8 and c25fe452): this header. The layer digest is read as one number and
-ranked over all tuples of sum `S` (`DigitsCarry`), so every layer carries `P = 15` label bits; `htLLo` and `htLHi`
-remain as definitions. Changed for the layer parameters: `htW` (`w = 43` on layer 1, `w = 52` on layer 2),
-`htTargetSum`, `htVerifyChains_values` and `layerCount` (exact counts of the tuples, by inclusion-exclusion).
-
 4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters):
-- Layer 0: `N = 1024 (h = 10), l = 23, w = 36, V = 361, S = 444, P = 15, ctrBits = 23`
-- Layer 1: `N = 1024 (h = 10), l = 22, w = 43, V = 407, S = 517, P = 15, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21, w = 52, V = 461, S = 610, P = 15, ctrBits = 23`
-- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 509, S = 851, P = 15, ctrBits = 22`
+- Layer 0: `N = 1024 (h = 10), l = 23 (lLo = 11, lHiC = 11, derived 1), w = 36, V = 386, S = 419, P = 13, ctrBits = 23`
+- Layer 1: `N = 1024 (h = 10), l = 22 (lLo = 10, lHiC = 11, derived 1), w = 42, V = 408, S = 494, P = 14, ctrBits = 24`
+- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 11, lHiC =  9, derived 1), w = 52, V = 483, S = 588, P = 13, ctrBits = 23`
+- Layer 3: `N =  256 (h =  8), l = 20 (lLo =  9, lHiC = 10, derived 1), w = 69, V = 552, S = 808, P = 11, ctrBits = 21`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits
@@ -47,21 +43,21 @@ def htH : Fin 4 → Nat
 
 def htW : Fin 4 → Nat
   | ⟨0, _⟩ => 36
-  | ⟨1, _⟩ => 43
+  | ⟨1, _⟩ => 42
   | ⟨2, _⟩ => 52
   | ⟨3, _⟩ => 69
 
 def htLLo : Fin 4 → Nat
-  | ⟨0, _⟩ => 10
+  | ⟨0, _⟩ => 11
   | ⟨1, _⟩ => 10
-  | ⟨2, _⟩ => 10
+  | ⟨2, _⟩ => 11
   | ⟨3, _⟩ => 9
 
 /-- High digits including the derived last digit (`htLHiC = htLHi - 1`). -/
 def htLHi : Fin 4 → Nat
-  | ⟨0, _⟩ => 13
+  | ⟨0, _⟩ => 12
   | ⟨1, _⟩ => 12
-  | ⟨2, _⟩ => 11
+  | ⟨2, _⟩ => 10
   | ⟨3, _⟩ => 11
 
 def htL (layer : Fin 4) : Nat := htLLo layer + htLHi layer
@@ -69,25 +65,25 @@ def htL (layer : Fin 4) : Nat := htLLo layer + htLHi layer
 def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 
 def htTargetSum : Fin 4 → Nat
-  | ⟨0, _⟩ => 444
-  | ⟨1, _⟩ => 517
-  | ⟨2, _⟩ => 610
-  | ⟨3, _⟩ => 851
+  | ⟨0, _⟩ => 419
+  | ⟨1, _⟩ => 494
+  | ⟨2, _⟩ => 588
+  | ⟨3, _⟩ => 808
 
 def htVerifyChains (layer : Fin 4) : Nat := htL layer * (htW layer - 1) - htTargetSum layer
 
 def htCtrBits : Fin 4 → Nat
   | ⟨0, _⟩ => 23
-  | ⟨1, _⟩ => 23
+  | ⟨1, _⟩ => 24
   | ⟨2, _⟩ => 23
-  | ⟨3, _⟩ => 22
+  | ⟨3, _⟩ => 21
 
-/-- Exact per-layer WOTS counter search capacity (all 4 layers pure powers of 2). -/
+/-- Exact per-layer WOTS counter search capacity (`L2` uses `5 * 2^20` packed with a base-5 top digit). -/
 def htCtrCap : Fin 4 → Nat
   | ⟨0, _⟩ => 2 ^ 23
-  | ⟨1, _⟩ => 2 ^ 23
-  | ⟨2, _⟩ => 2 ^ 23
-  | ⟨3, _⟩ => 2 ^ 22
+  | ⟨1, _⟩ => 2 ^ 24
+  | ⟨2, _⟩ => 5 * 2 ^ 20
+  | ⟨3, _⟩ => 2 ^ 21
 
 theorem htCtrCap_pos (layer : Fin 4) : 0 < htCtrCap layer := by fin_cases layer <;> decide
 theorem htCtrCap_le_bits (layer : Fin 4) : htCtrCap layer ≤ 2 ^ htCtrBits layer := by fin_cases layer <;> decide
@@ -99,8 +95,8 @@ theorem htL_values :
     htL ⟨2, by decide⟩ = 21 ∧ htL ⟨3, by decide⟩ = 20 := by decide
 
 theorem htVerifyChains_values :
-    htVerifyChains ⟨0, by decide⟩ = 361 ∧ htVerifyChains ⟨1, by decide⟩ = 407 ∧
-    htVerifyChains ⟨2, by decide⟩ = 461 ∧ htVerifyChains ⟨3, by decide⟩ = 509 := by decide
+    htVerifyChains ⟨0, by decide⟩ = 386 ∧ htVerifyChains ⟨1, by decide⟩ = 408 ∧
+    htVerifyChains ⟨2, by decide⟩ = 483 ∧ htVerifyChains ⟨3, by decide⟩ = 552 := by decide
 
 theorem htL_le_23 (layer : Fin 4) : htL layer ≤ 23 := by
   fin_cases layer <;> decide
@@ -228,18 +224,18 @@ theorem wots_incomparable {k : Nat} {d₁ d₂ : Fin k → Nat}
 
 /-- Exact number of tuples in `(Fin w)^l` summing to `htTargetSum layer`. -/
 def layerCount : Fin 4 → Nat
-  | ⟨0, _⟩ => 3535134770306161933811723357283680
-  | ⟨1, _⟩ => 3800864655108282568197987214697380
-  | ⟨2, _⟩ => 3527723737377588651634916705773161
-  | ⟨3, _⟩ => 4305270769137141355009978598234700
+  | ⟨0, _⟩ => 4703193185809328547711958674802080
+  | ⟨1, _⟩ => 2713312013995216978874149322722690
+  | ⟨2, _⟩ => 4711279048476557693590832402508965
+  | ⟨3, _⟩ => 9668240798845033955458381343320305
 
-/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 35 + 16 * (w3 % 35)) % 35 = r` (`r < 11`). -/
-def QUINT_PAIR_0 : Nat := 2 ^ 128 / 35 + 1
+/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 5 + w3 % 5) % 5 = 0`. -/
+def QUINT_PAIR_0 : Nat := (2 ^ 128 - 1) / 5 + 1
 
-/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 35 + 16 * (w3 % 35)) % 35 = r` (`11 ≤ r < 35`). -/
-def QUINT_PAIR_NZ : Nat := 2 ^ 128 / 35
+/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 5 + w3 % 5) % 5 = r` (`r ∈ {1,2,3,4}`). -/
+def QUINT_PAIR_NZ : Nat := (2 ^ 128 - 1) / 5
 
-theorem quint_pair_spec : 35 * QUINT_PAIR_NZ + 11 = 2 ^ 128 := by decide
+theorem quint_pair_spec : 5 * QUINT_PAIR_NZ + 1 = 2 ^ 128 := by decide
 
 /-! ### Exact Inclusion–Exclusion Counting via Generating Polynomials -/
 
@@ -498,100 +494,107 @@ theorem card_tuples_sum_eq_layerCount (layer : Fin 4) :
 
 end InclExcl
 
-/-! ### Exact Radix-35 Modular Residue Counting (`2^128 = 35 * QUINT_PAIR_NZ + 11`) -/
+/-! ### Exact Fermat-5 Modular Residue Counting (`5 | 2^64 - 1`) -/
 
-/-- Count of `w : BitVec 128` with `w.toNat % 35 = r`. -/
-theorem card_bv128_mod35 (r : Nat) (hr : r < 35) :
-    (Finset.univ.filter (fun w : BitVec 128 => w.toNat % 35 = r)).card =
-      if r < 11 then QUINT_PAIR_0 else QUINT_PAIR_NZ := by
-  have hq : 2 ^ 128 = 35 * QUINT_PAIR_NZ + 11 := quint_pair_spec.symm
-  let N := if r < 11 then QUINT_PAIR_0 else QUINT_PAIR_NZ
+/-- Count of `w : BitVec 64` with `w.toNat % 5 = r`. -/
+theorem card_bv64_mod5 (r : Nat) (hr : r < 5) :
+    (Finset.univ.filter (fun w : BitVec 64 => w.toNat % 5 = r)).card =
+      if r = 0 then (2 ^ 64 - 1) / 5 + 1 else (2 ^ 64 - 1) / 5 := by
+  have hq : 2 ^ 64 = 5 * ((2 ^ 64 - 1) / 5) + 1 := by decide
+  let N := if r = 0 then (2 ^ 64 - 1) / 5 + 1 else (2 ^ 64 - 1) / 5
   change _ = N
   rw [show N = (Finset.univ : Finset (Fin N)).card by simp]
   refine Finset.card_bij
-    (fun w hw => ⟨w.toNat / 35, by
-      have hmod : w.toNat % 35 = r := (Finset.mem_filter.mp hw).2
-      have hlt : w.toNat < 2 ^ 128 := w.isLt
-      have hdm := Nat.div_add_mod w.toNat 35
-      dsimp only [N]; unfold QUINT_PAIR_0 QUINT_PAIR_NZ at *; split_ifs <;> omega⟩)
+    (fun w hw => ⟨w.toNat / 5, by
+      have hmod : w.toNat % 5 = r := (Finset.mem_filter.mp hw).2
+      have hlt : w.toNat < 2 ^ 64 := w.isLt
+      have hdm := Nat.div_add_mod w.toNat 5
+      dsimp only [N]; split_ifs <;> omega⟩)
     (fun _ _ => Finset.mem_univ _)
     (fun a ha b hb heq => by
-      have ha' : a.toNat % 35 = r := (Finset.mem_filter.mp ha).2
-      have hb' : b.toNat % 35 = r := (Finset.mem_filter.mp hb).2
-      have hd : a.toNat / 35 = b.toNat / 35 := congrArg Fin.val heq
+      have ha' : a.toNat % 5 = r := (Finset.mem_filter.mp ha).2
+      have hb' : b.toNat % 5 = r := (Finset.mem_filter.mp hb).2
+      have hd : a.toNat / 5 = b.toNat / 5 := congrArg Fin.val heq
       apply BitVec.eq_of_toNat_eq
-      have := Nat.div_add_mod a.toNat 35
-      have := Nat.div_add_mod b.toNat 35
+      have := Nat.div_add_mod a.toNat 5
+      have := Nat.div_add_mod b.toNat 5
       omega)
     (fun k _ => by
-      have hk : 35 * k.val + r < 2 ^ 128 := by
-        have := k.isLt; dsimp only [N] at this; unfold QUINT_PAIR_0 QUINT_PAIR_NZ at *; split_ifs at this <;> omega
-      refine ⟨BitVec.ofNat 128 (35 * k.val + r), ?_, ?_⟩
+      have hk : 5 * k.val + r < 2 ^ 64 := by
+        have := k.isLt; dsimp only [N] at this; split_ifs at this <;> omega
+      refine ⟨BitVec.ofNat 64 (5 * k.val + r), ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and, BitVec.toNat_ofNat,
           Nat.mod_eq_of_lt hk]
         omega
       · apply Fin.ext
         simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hk]; omega)
 
-private def pair64Equiv128 : BitVec 64 × BitVec 64 ≃ BitVec 128 where
-  toFun p := p.2 ++ p.1
-  invFun w := (w.extractLsb' 0 64, w.extractLsb' 64 64)
-  left_inv p := by
-    refine Prod.ext ?_ ?_
-    · apply BitVec.eq_of_getLsbD_eq; intro i hi
-      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add,
-        BitVec.getLsbD_append, ↓reduceIte]
-    · apply BitVec.eq_of_getLsbD_eq; intro i hi
-      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and,
-        BitVec.getLsbD_append, show ¬ (64 + i < 64) by omega, ↓reduceIte, Nat.add_sub_cancel_left]
-  right_inv w := by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    rw [BitVec.getLsbD_append]
-    by_cases h64 : i < 64
-    · rw [if_pos h64, BitVec.getLsbD_extractLsb']; simp [h64]
-    · rw [if_neg h64, BitVec.getLsbD_extractLsb']
-      have h1 : i - 64 < 64 := by omega
-      have h2 : 64 + (i - 64) = i := by omega
-      simp [h1, h2]
-
-private theorem pair64Equiv128_toNat (p : BitVec 64 × BitVec 64) :
-    (pair64Equiv128 p).toNat = p.1.toNat + 2 ^ 64 * p.2.toNat := by
-  have hlo : (pair64Equiv128 p).toNat % 2 ^ 64 = p.1.toNat := by
-    have h := congrArg (fun q : BitVec 64 × BitVec 64 => q.1.toNat) (pair64Equiv128.left_inv p)
-    simpa only [pair64Equiv128, Equiv.symm_mk, Equiv.coe_fn_mk, BitVec.extractLsb'_toNat,
-      Nat.shiftRight_zero] using h
-  have hhi : (pair64Equiv128 p).toNat / 2 ^ 64 = p.2.toNat := by
-    have h := congrArg (fun q : BitVec 64 × BitVec 64 => q.2.toNat) (pair64Equiv128.left_inv p)
-    have hlt : (p.2 ++ p.1).toNat / 2 ^ 64 < 2 ^ 64 := by
-      have := (p.2 ++ p.1).isLt; omega
-    simpa only [pair64Equiv128, Equiv.symm_mk, Equiv.coe_fn_mk, BitVec.extractLsb'_toNat,
-      Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hlt] using h
-  rw [← hlo, ← hhi]
-  exact (Nat.mod_add_div (pair64Equiv128 p).toNat (2 ^ 64)).symm
-
 set_option linter.constructorNameAsVariable false in
-/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 35 + 16 * (w3 % 35)) % 35 = t`. -/
-theorem card_bv64_pair_quint (t : Fin 35) :
+/-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 5 + w3 % 5) % 5 = t`. -/
+theorem card_bv64_pair_quint (t : Fin 5) :
     (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
-      (q.1.toNat % 35 + 16 * (q.2.toNat % 35)) % 35 = t.val)).card =
-      if t.val < 11 then QUINT_PAIR_0 else QUINT_PAIR_NZ := by
-  have hmod (q : BitVec 64 × BitVec 64) :
-      (pair64Equiv128 q).toNat % 35 = (q.1.toNat % 35 + 16 * (q.2.toNat % 35)) % 35 := by
-    rw [pair64Equiv128_toNat, Nat.add_mod, Nat.mul_mod, show (2 ^ 64 : Nat) % 35 = 16 by decide]
-    simp [Nat.add_mod, Nat.mul_mod]
-  have hbij :
+      (q.1.toNat % 5 + q.2.toNat % 5) % 5 = t.val)).card =
+      if t.val = 0 then QUINT_PAIR_0 else QUINT_PAIR_NZ := by
+  let S : Nat → Finset (BitVec 64) := fun r => Finset.univ.filter (fun w : BitVec 64 => w.toNat % 5 = r)
+  have hpart :
       (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
-        (q.1.toNat % 35 + 16 * (q.2.toNat % 35)) % 35 = t.val)).card =
-      (Finset.univ.filter (fun w : BitVec 128 => w.toNat % 35 = t.val)).card := by
-    refine Finset.card_bij (fun q _ => pair64Equiv128 q) ?_ ?_ ?_
-    · intro q hq
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq ⊢
-      rw [hmod]; exact hq
-    · intro _ _ _ _ h; exact pair64Equiv128.injective h
-    · intro w hw
-      refine ⟨pair64Equiv128.symm w, ?_, pair64Equiv128.apply_symm_apply w⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hw ⊢
-      rw [← hmod, pair64Equiv128.apply_symm_apply]; exact hw
-  rw [hbij, card_bv128_mod35 t.val t.isLt]
+        (q.1.toNat % 5 + q.2.toNat % 5) % 5 = t.val)) =
+      ((S 0 ×ˢ S (t.val % 5)) ∪ (S 1 ×ˢ S ((t.val + 4) % 5))) ∪
+      (((S 2 ×ˢ S ((t.val + 3) % 5)) ∪ (S 3 ×ˢ S ((t.val + 2) % 5))) ∪
+       (S 4 ×ˢ S ((t.val + 1) % 5))) := by
+    ext ⟨a, b⟩
+    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, Finset.mem_product]
+    have ha : a.toNat % 5 < 5 := Nat.mod_lt _ (by decide)
+    have hb : b.toNat % 5 < 5 := Nat.mod_lt _ (by decide)
+    have ht : t.val < 5 := t.isLt
+    omega
+  have hd01 : Disjoint (S 0 ×ˢ S (t.val % 5)) (S 1 ×ˢ S ((t.val + 4) % 5)) := by
+    rw [Finset.disjoint_left]; intro ⟨a, b⟩ h1 h2
+    simp only [S, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2; omega
+  have hd23 : Disjoint (S 2 ×ˢ S ((t.val + 3) % 5)) (S 3 ×ˢ S ((t.val + 2) % 5)) := by
+    rw [Finset.disjoint_left]; intro ⟨a, b⟩ h1 h2
+    simp only [S, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2; omega
+  have hd234 : Disjoint ((S 2 ×ˢ S ((t.val + 3) % 5)) ∪ (S 3 ×ˢ S ((t.val + 2) % 5)))
+      (S 4 ×ˢ S ((t.val + 1) % 5)) := by
+    rw [Finset.disjoint_left]; intro ⟨a, b⟩ h1 h2
+    simp only [S, Finset.mem_union, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    rcases h1 with h1 | h1 <;> omega
+  have hd_all : Disjoint ((S 0 ×ˢ S (t.val % 5)) ∪ (S 1 ×ˢ S ((t.val + 4) % 5)))
+      (((S 2 ×ˢ S ((t.val + 3) % 5)) ∪ (S 3 ×ˢ S ((t.val + 2) % 5))) ∪
+       (S 4 ×ˢ S ((t.val + 1) % 5))) := by
+    rw [Finset.disjoint_left]; intro ⟨a, b⟩ h1 h2
+    simp only [S, Finset.mem_union, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    rcases h1 with h1 | h1 <;> rcases h2 with (h2 | h2) | h2 <;> omega
+  rw [hpart, Finset.card_union_of_disjoint hd_all, Finset.card_union_of_disjoint hd01,
+    Finset.card_union_of_disjoint hd234, Finset.card_union_of_disjoint hd23,
+    Finset.card_product, Finset.card_product, Finset.card_product,
+    Finset.card_product, Finset.card_product]
+  have c0 : (S 0).card = (2 ^ 64 - 1) / 5 + 1 := by simpa [S] using card_bv64_mod5 0 (by decide)
+  have c1 : (S 1).card = (2 ^ 64 - 1) / 5 := by simpa [S] using card_bv64_mod5 1 (by decide)
+  have c2 : (S 2).card = (2 ^ 64 - 1) / 5 := by simpa [S] using card_bv64_mod5 2 (by decide)
+  have c3 : (S 3).card = (2 ^ 64 - 1) / 5 := by simpa [S] using card_bv64_mod5 3 (by decide)
+  have c4 : (S 4).card = (2 ^ 64 - 1) / 5 := by simpa [S] using card_bv64_mod5 4 (by decide)
+  unfold QUINT_PAIR_0 QUINT_PAIR_NZ
+  fin_cases t
+  · simp only [↓reduceIte,
+      show 0 % 5 = 0 by decide, show (0 + 4) % 5 = 4 by decide,
+      show (0 + 3) % 5 = 3 by decide, show (0 + 2) % 5 = 2 by decide,
+      show (0 + 1) % 5 = 1 by decide, c0, c1, c2, c3, c4]; norm_num
+  · simp only [one_ne_zero, ↓reduceIte,
+      show 1 % 5 = 1 by decide, show (1 + 4) % 5 = 0 by decide,
+      show (1 + 3) % 5 = 4 by decide, show (1 + 2) % 5 = 3 by decide,
+      show (1 + 1) % 5 = 2 by decide, c0, c1, c2, c3, c4]; norm_num
+  · simp only [OfNat.ofNat_ne_zero, ↓reduceIte,
+      show 2 % 5 = 2 by decide, show (2 + 4) % 5 = 1 by decide,
+      show (2 + 3) % 5 = 0 by decide, show (2 + 2) % 5 = 4 by decide,
+      show (2 + 1) % 5 = 3 by decide, c0, c1, c2, c3, c4]; norm_num
+  · simp only [OfNat.ofNat_ne_zero, ↓reduceIte,
+      show 3 % 5 = 3 by decide, show (3 + 4) % 5 = 2 by decide,
+      show (3 + 3) % 5 = 1 by decide, show (3 + 2) % 5 = 0 by decide,
+      show (3 + 1) % 5 = 4 by decide, c0, c1, c2, c3, c4]; norm_num
+  · simp only [OfNat.ofNat_ne_zero, ↓reduceIte,
+      show 4 % 5 = 4 by decide, show (4 + 4) % 5 = 3 by decide,
+      show (4 + 3) % 5 = 2 by decide, show (4 + 2) % 5 = 1 by decide,
+      show (4 + 1) % 5 = 0 by decide, c0, c1, c2, c3, c4]; norm_num
 
 end ShrincsGolfCandidate.F5_2871.Digits

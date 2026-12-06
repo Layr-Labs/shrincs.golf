@@ -1554,12 +1554,13 @@ theorem RodataAt.of_writeBytesAsWords_denseData (s : MachineState) :
   exact RodataAt.of_writeBytesAsWords_legacy s _ _ denseTables_length_eq
     (by rw [List.length_replicate]; decide)
 
-/-- The sign image's initial state, restated for the dense data (the original held `DATA_BASE` and
-`rodataBytes`). -/
+/-- The sign image's initial state: the sign image carries only the 1200 legacy bytes (its dense tables are built
+at run time by `dense_build`, `F5d.DenseBuild`), so the loader writes them at `DATA_BASE` and starts `sp` there, as in
+the original. -/
 theorem initialState_sign_eq (sk : SecretKey) (msg : Message) :
     initialState submission .sign (sk, msg) =
-      (((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
-        0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 IMAGE_DATA_BASE := by
+      (((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
+        0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := by
   have h : initialState submission .sign (sk, msg) =
       (((Riscv.initialMachine.writeBytesAsWords (BitVec.ofNat 64 (Riscv.dataBase (submission.image .sign)))
         (submission.image .sign).data).writeBytesAsWords 0#64 (bytes sk)).writeBytesAsWords 48#64
@@ -1589,9 +1590,9 @@ theorem initialState_keygen_eq (sk : SecretKey) :
         0#64 (bytes sk)).setReg .x2 (BitVec.ofNat 64 (Riscv.dataBase keygenImage)) := rfl
   rw [h, dataBase_keygen]
 
-/-- The loader's `sp` in the sign image is the image data base (the original's was `DATA_BASE`). -/
+/-- The loader's `sp` in the sign image is `DATA_BASE` (the sign image carries no tables). -/
 theorem initialState_sign_sp (sk : SecretKey) (msg : Message) :
-    (initialState submission .sign (sk, msg)).getReg .x2 = IMAGE_DATA_BASE := by
+    (initialState submission .sign (sk, msg)).getReg .x2 = DATA_BASE := by
   rw [initialState_sign_eq] <;> rfl
 
 /-- The loader's `sp` in the verify image is the image data base (the original's was `DATA_BASE`). -/
@@ -1608,10 +1609,10 @@ private theorem rodataAt_writeBytesAsWords_below' {s : MachineState} (hro : Roda
 theorem rodataAt_initialState_sign (sk : SecretKey) (msg : Message) :
     RodataAt (initialState submission .sign (sk, msg)) := by
   rw [initialState_sign_eq]
-  have h1 := RodataAt.of_writeBytesAsWords_denseData Riscv.initialMachine
+  have h1 := RodataAt.of_writeBytesAsWords Riscv.initialMachine
   have h2 := rodataAt_writeBytesAsWords_below' h1 0#64 (bytes sk) (by simp [bytes, RODATA_LO])
   have h3 := rodataAt_writeBytesAsWords_below' h2 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
-  exact h3.setReg .x2 IMAGE_DATA_BASE
+  exact h3.setReg .x2 DATA_BASE
 
 /-- `RodataAt` in the verify image's initial state (the original `CommonSub.rodataAt_initial_verify`,
 restated). -/

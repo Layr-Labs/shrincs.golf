@@ -698,8 +698,8 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
                   by rw [SymState.toState_getReg]; rfl, by rw [SymState.toState_getReg]; rfl⟩
               | some ps =>
                 obtain ⟨hu7pc, hu7sp, hu7ro, hu7pm⟩ := hpost
-                have hjalPS := sg_jal hc.sg 178 0x63d010ef#32 0x1e3c#21 rfl rfl u7 (by rw [hu7pc]; decide)
-                set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 0x1e3c#21)
+                have hjalPS := sg_jal hc.sg 178 0x5a9010ef#32 0x1da8#21 rfl rfl u7 (by rw [hu7pc]; decide)
+                set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 0x1da8#21)
                 have hu8m : ∀ a, u8.getMem a = u7.getMem a := fun a => by dsimp only [u8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
                 have hu8r : RegsPreserved [.x1] u7 u8 := fun r hr => by
                   dsimp only [u8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]

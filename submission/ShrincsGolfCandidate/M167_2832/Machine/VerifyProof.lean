@@ -180,11 +180,11 @@ private theorem vf_postBgs_spec (pk : PublicKey) (gd : GoodDigest) (carryMsg : N
   have hpk10 : s10.getMem 0x20#64 = pk.extractLsb' 0 64 ∧ s10.getMem 0x28#64 = pk.extractLsb' 64 64 :=
     ⟨(hmemDP 0x20#64 (by intro r hr; simp at hr; subst hr; left; decide)).trans hpk0,
      (hmemDP 0x28#64 (by intro r hr; simp at hr; subst hr; left; decide)).trans hpk8⟩
-  -- `[76]` JAL `ht_verify` (`0x2474`)
-  have hfjH : fetch verifyImage s10 = some (.base (.JAL .x1 4932#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 76 0x344010ef#32 rfl s10 hs10_pc]; rfl
+  -- `[76]` JAL `ht_verify` (`0x2448`)
+  have hfjH : fetch verifyImage s10 = some (.base (.JAL .x1 4888#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 76 0x318010ef#32 rfl s10 hs10_pc]; rfl
   have hstJH := Steps.of_jal_ra hfjH
-  set s10a := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 4932#21) with hs10a
+  set s10a := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 4888#21) with hs10a
   have hs10a_2 : s10a.getReg .x2 = DATA_BASE := by rw [hs10a, jal_getReg_ne _ _ _ (by decide), hs10_2]
   have hht := htVerify_spec codeAt_VF_ht_verify codeAt_VF_divmod_144_nhtx codeAt_VF_divmod_128_64
     codeAt_VF_unrank_wots_mitm codeAt_VF_run_chain codeAt_VF_hash_merge_m codeAt_VF_hout_nodem

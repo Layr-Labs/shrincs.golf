@@ -99,8 +99,7 @@ theorem hMsgSaltOf_reqHMsgFolded (s : Salt) (m : Message) :
   have ht : BitVec.ofNat 1 (((w0HMsgFolded (saltTop1 s)).toNat / 256) % 2) = s.extractLsb' 128 1 := by
     apply BitVec.eq_of_toNat_eq
     have hlt := saltTop1_lt s
-    have hbound : 3 + 2 ^ 8 * (saltTop1 s % 2) < 2 ^ 64 := by omega
-    simp only [w0HMsgFolded, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbound, saltTop1]
+    simp only [w0HMsgFolded, BitVec.toNat_ofNat, saltTop1]
     omega
   unfold hMsgSaltOf
   rw [h0, h2, h3, ht, mkSalt_parts]
@@ -147,7 +146,7 @@ theorem qBlock6_payload_injective (l : Nat) (hl : l ≤ 23) (w0 : BitVec 64) :
   simp only [qBlock6_slot] at hslot
   have hmask := congrArg (fun q => queryWord q 47) he
   simp only [qBlock6_overflow] at hmask
-  have hbit : (xs c).2.2.val / 4 = (ys c).2.2.val / 4 := by
+  have hbit : (xs c).2.2.val / 16 = (ys c).2.2.val / 16 := by
     rw [← wotsOverflowMask_bit hl xs c, ← wotsOverflowMask_bit hl ys c, hmask]
   exact wotsSlotWords_and_overflow_injective hslot hbit
 
@@ -236,9 +235,9 @@ abbrev decodeNode : BitVec 128 → Node := unpackNode16
 
 /-- Canonical integer encoding of `NodeC` (`< 5 * 2^126`). -/
 def encodeNodeCNat (x : NodeC) : Nat :=
-  x.1.toNat + 2 ^ 64 * (x.2.1.toNat + 2 ^ 62 * x.2.2.val)
+  x.1.toNat + 2 ^ 64 * (x.2.1.toNat + 2 ^ 60 * x.2.2.val)
 
-theorem encodeNodeCNat_lt (x : NodeC) : encodeNodeCNat x < 5 * 2 ^ 126 := by
+theorem encodeNodeCNat_lt (x : NodeC) : encodeNodeCNat x < 19 * 2 ^ 124 := by
   unfold encodeNodeCNat
   have h1 := x.1.isLt; have h2 := x.2.1.isLt; have h3 := x.2.2.isLt
   omega
@@ -254,9 +253,9 @@ theorem encodeNodeCNat_injective : Function.Injective encodeNodeCNat := by
 
 /-- Canonical integer encoding of `NodeM` (`< 5 * 2^125`). -/
 def encodeNodeMNat (x : NodeM) : Nat :=
-  x.1.toNat + 2 ^ 64 * (x.2.1.toNat + 2 ^ 61 * x.2.2.val)
+  x.1.toNat + 2 ^ 64 * (x.2.1.toNat + 2 ^ 59 * x.2.2.val)
 
-theorem encodeNodeMNat_lt (x : NodeM) : encodeNodeMNat x < 5 * 2 ^ 125 := by
+theorem encodeNodeMNat_lt (x : NodeM) : encodeNodeMNat x < 19 * 2 ^ 123 := by
   unfold encodeNodeMNat
   have h1 := x.1.isLt; have h2 := x.2.1.isLt; have h3 := x.2.2.isLt
   omega

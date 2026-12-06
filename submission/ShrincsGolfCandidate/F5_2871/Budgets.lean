@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.F5_2871.Completeness
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
-  `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches (`Total MGF ≈ 62,349 ≤ 65,536`,
+  `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches (`Total MGF ≈ 62,105 ≤ 65,536`,
   `+3,430` slack!).
 - `f5_completeness`: re-exported from `F5_2871.Completeness`.
 - Universal competition inequalities for `S = 2,871 B`:
@@ -42,23 +42,23 @@ theorem signature_bytes (layout : Layout) (image : Program → Riscv.Image) :
 /-- Keygen compression budget inequality: `355,071 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Maximum verification cycle ceiling permitted for `S = 2,869` (`2869 * 200 = 573,800`). -/
+/-- Maximum verification cycle ceiling permitted for `S = 2,871` (`2871 * 200 = 574,200`). -/
 abbrev VERIFY_MAX_CYCLES : Nat := SIG_BYTES * VERIFICATION_CYCLES_PER_BYTE
 
-/-- Verification cycle ceiling inequality for any claimed `C ≤ 573,800`. -/
+/-- Verification cycle ceiling inequality for any claimed `C ≤ 574,200`. -/
 theorem verification_cycle_limit (layout : Layout) (image : Program → Riscv.Image)
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES) :
     C ≤ (f5Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE := hC
 
-/-- Maximum verification compressions permitted for `S = 2,871` (`⌊4121 * 2869 / 5024⌋ = 2,353`). -/
-abbrev VERIFY_MAX_COMPS : Nat := 2353
+/-- Maximum verification compressions permitted for `S = 2,867` (`⌊4121 * 2867 / 5024⌋ = 2,351`). -/
+abbrev VERIFY_MAX_COMPS : Nat := 2351
 
-/-- Verification compression ceiling inequality for any count `n ≤ 2,354`. -/
+/-- Verification compression ceiling inequality for any count `n ≤ 2,351`. -/
 theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image)
     {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * (f5Sub layout image).sizes.signature := by
-  change 5024 * n ≤ 4121 * 2869
+  change 5024 * n ≤ 4121 * 2867
   unfold VERIFY_MAX_COMPS at hn
   omega
 
@@ -136,10 +136,10 @@ private def headTail (n : Nat) :
 private noncomputable def stepBase : ENNReal :=
   ENNReal.ofReal (100000296145 / 100000000000)
 
-/-- Tight MGF extra factors in units of `10^-4`: `[0.4007, 0.1547, 0.3025, 0.1545, 0.0697]`. -/
+/-- Tight MGF extra factors in units of `10^-4`: `[0.5676, 0.1588, 0.1451, 0.1455, 0.1179]`. -/
 private def momentExtra : Option (Fin 4) → Nat
-  | none => 4007
-  | some l => ![1547, 3025, 1545, 697] l
+  | none => 5676
+  | some l => ![1588, 1451, 1455, 1179] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
   ENNReal.ofReal ((momentExtra k : ℝ) / 10000)
@@ -256,15 +256,15 @@ private theorem sign_moment_pointwise (det steps count : Nat) (h : count ≤ det
         ENNReal.rpow_mul, ENNReal.rpow_natCast]
     _ ≤ _ := mul_le_mul_right (pow_le_pow_left' step_rpow_le _) _
 
-private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (14628 / 10000)) := by
-  have hsmall : Real.exp (38029 / 100000) ≤ 14628 / 10000 := by
-    refine (Real.exp_bound' (x := 38029 / 100000) (by norm_num) (by norm_num) (n := 7) (by decide)).trans ?_
+private theorem detMoment_bound : detMoment ≤ ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (14939 / 10000)) := by
+  have hsmall : Real.exp (40134 / 100000) ≤ 14939 / 10000 := by
+    refine (Real.exp_bound' (x := 40134 / 100000) (by norm_num) (by norm_num) (n := 7) (by decide)).trans ?_
     norm_num [Finset.sum_range_succ, Nat.factorial]
-  have hfrac : Real.log 2 * ((16 : ℝ) * 3405285 / 3744996 - 14) ≤ 38029 / 100000 := by
+  have hfrac : Real.log 2 * ((16 : ℝ) * 3412393 / 3744996 - 14) ≤ 40134 / 100000 := by
     refine (mul_le_mul_of_nonneg_right Real.log_two_lt_d9.le (by norm_num)).trans ?_
     norm_num
-  have he : (2 : ℝ) ^ ((16 : ℝ) * 3405285 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (14628 / 10000) := by
-    have hs : (16 : ℝ) * 3405285 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3405285 / 3744996 - 14) := by ring
+  have he : (2 : ℝ) ^ ((16 : ℝ) * 3412393 / 3744996) ≤ (2 : ℝ) ^ (14 : Nat) * (14939 / 10000) := by
+    have hs : (16 : ℝ) * 3412393 / 3744996 = (14 : ℝ) + ((16 : ℝ) * 3412393 / 3744996 - 14) := by ring
     rw [hs, Real.rpow_add (by norm_num : (0 : ℝ) < 2),
       show (2 : ℝ) ^ (14 : ℝ) = (2 : ℝ) ^ (14 : Nat) from Real.rpow_natCast _ _,
       Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
@@ -308,7 +308,7 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     (s.steps h + ∑ l : Fin 4, (wotsFor h sk l (layerIndex l (ftsPos s h))).steps h)
   unfold signCompBoundF
   dsimp only
-  rw [show findFtsCtrF h (skSeedOf sk) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
+  rw [show findFtsCtrF h (hmsgTargetF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = s.ctr h from rfl]
   cases hc : s.ctr h with
   | none =>
     change KEYGEN_COMPS + 1 + s.steps h ≤ _
@@ -336,7 +336,8 @@ private theorem signCompBound_le_searches (h : Hash) (sk : SecretKey) (msg : Mes
     have h3 : childRoot h (skSeedOf sk) ⟨3, by decide⟩ (layerIndex ⟨3, by decide⟩ t).val =
         xmssRoot256F h (skSeedOf sk) ⟨2, by decide⟩ (htTreeAddr t.val ⟨2, by decide⟩) := rfl
     have hs : s.steps h =
-        findCtrSteps (ftsAcceptG h (skSeedOf sk) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg)
+        findCtrSteps (fun i => hmsgAcceptFor (hmsgTargetF h (skSeedOf sk)) (h (reqHMsgFolded
+          (foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) i) msg)))
           (FTS_MAX_CTR + 1) 0 := rfl
     rw [h0, h1, h2, h3, hs]
     simp only [t, Nat.add_assoc]
@@ -416,14 +417,14 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 4007 / 10000 : ℝ) * ((1 + 1547 / 10000) * (1 + 3025 / 10000) *
-        (1 + 1545 / 10000) * (1 + 697 / 10000))) * (2 ^ (14 : Nat) * (14628 / 10000)) ≤ 2 ^ (16 : Nat) := by
+      ((1 + 5676 / 10000 : ℝ) * ((1 + 1588 / 10000) * (1 + 1451 / 10000) *
+        (1 + 1455 / 10000) * (1 + 1179 / 10000))) * (2 ^ (14 : Nat) * (14939 / 10000)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hcast :
       (momentCap none * (∏ l : Fin 4, momentCap (some l))) *
-        ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (14628 / 10000)) =
-      ENNReal.ofReal (((1 + 4007 / 10000 : ℝ) * ((1 + 1547 / 10000) * (1 + 3025 / 10000) *
-        (1 + 1545 / 10000) * (1 + 697 / 10000))) * (2 ^ (14 : Nat) * (14628 / 10000))) := by
+        ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (14939 / 10000)) =
+      ENNReal.ofReal (((1 + 5676 / 10000 : ℝ) * ((1 + 1588 / 10000) * (1 + 1451 / 10000) *
+        (1 + 1455 / 10000) * (1 + 1179 / 10000))) * (2 ^ (14 : Nat) * (14939 / 10000))) := by
     rw [Fin.prod_univ_four]
     simp only [momentCap, extraCap, momentExtra, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Nat.cast_ofNat]

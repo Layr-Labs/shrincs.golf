@@ -130,8 +130,8 @@ def outputForm (q : Query) : BlindCore.Form :=
 theorem outputForm_wide {q : Query} (wide : wideOutput q = true) : outputForm q = .chain := by
   simp [outputForm, wide]
 
-theorem Form.weight_le (f : BlindCore.Form) : f.weight ≤ 8 * 2 ^ 128 + 32 := by
-  cases f <;> simp only [BlindCore.Form.weight] <;> omega
+theorem Form.weight_le (f : BlindCore.Form) : f.weight ≤ Rates.merkleWeight := by
+  cases f <;> simp only [BlindCore.Form.weight] <;> decide
 
 private def outputTarget (q : Query) (d : D) : BlindCore.Target D :=
   .inl (d, outputForm q)
@@ -174,11 +174,11 @@ private theorem matching_probe (g : Table D) (seen : Record D) (f : Frame D) (wi
 
 private theorem bindingProbe_weight_wide (seen : Record D) (inputs : List (D × Label))
     (d : D) (x : Requests.NodeC) :
-    (bindingProbe true seen inputs d (.chain x)).weight = 4 * 2 ^ 128 + 16 := rfl
+    (bindingProbe true seen inputs d (.chain x)).weight = Rates.chainWeight := rfl
 
 private theorem bindingProbe_weight_pair (seen : Record D) (inputs : List (D × Label))
     (d : D) (x : Label) (pair : HiddenPair seen inputs) :
-    (bindingProbe false seen inputs d x).weight = 13 := by
+    (bindingProbe false seen inputs d x).weight = 3 := by
   simp [bindingProbe, pair, BlindCore.Test.weight]
 
 def BindingReady (q : Query) (seen : Record D) (f : Frame D) : Prop :=
@@ -407,7 +407,7 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : H
     (q : Query) (s : State D) (out : (BitVec 256 × State D) × Nat)
     (ready : ∀ f, decode q = some f → BindingReady q s.seen f)
     (run : out ∈ support (BlindCore.billed g (request decode hi q s))) :
-    out.2 ≤ if (decode q).isSome then 8 * 2 ^ 128 + 45 else 0 := by
+    out.2 ≤ if (decode q).isSome then Rates.rHiWeight else 0 := by
   cases hc : s.cache q with
   | some y =>
     simp only [request, hc, BlindCore.billed, construct_pure, mem_support_pure_iff] at run
@@ -430,7 +430,7 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : H
         simp only [request, hc, hf, hs, billed_residual, Option.map_some, Option.getD_some, support_map] at run
         obtain ⟨_, _, rfl⟩ := run
         simp only [outputTarget, BlindCore.Target.weight, Option.isSome_some, if_true]
-        exact (Form.weight_le (outputForm q)).trans (by omega)
+        exact (Form.weight_le (outputForm q)).trans (by decide)
       | guess d x =>
         have hg (p : OracleComp (Blind D) (BitVec 256 × State D)) :
             BlindCore.billed g (BlindCore.probe (bindingProbe (wideOutput q) s.seen f.inputs d x) >>= fun _ => p) =
@@ -445,17 +445,17 @@ theorem request_bill (decode : Query → Option (Frame D)) (g : Table D) (hi : H
           simp only [outputTarget, BlindCore.Target.weight, Option.isSome_some, if_true,
             bindingProbe_weight_pair _ _ _ _ h]
           have hwf := Form.weight_le (outputForm q)
-          omega
+          unfold Rates.rHiWeight Rates.pairWeight at *; omega
         · simp only [hw, if_true] at h
           obtain ⟨v, rfl⟩ := h
-          have w1 : (bindingProbe true s.seen f.inputs d (.chain v)).weight = 4 * 2 ^ 128 + 16 := rfl
-          have w2 : (outputTarget q f.site).weight = 4 * 2 ^ 128 + 16 := by
+          have w1 : (bindingProbe true s.seen f.inputs d (.chain v)).weight = Rates.chainWeight := rfl
+          have w2 : (outputTarget q f.site).weight = Rates.chainWeight := by
             unfold outputTarget
             rw [outputForm_wide hw]
             rfl
           simp only [Option.isSome_some, if_true]
           rw [w2, w1]
-          omega
+          unfold Rates.rHiWeight Rates.merkleWeight Rates.chainWeight Rates.pairWeight; omega
 
 theorem request_risk_rHi (decode : Query → Option (Frame D)) (g : Table D) (hi : HighTable D)
     (q : Query) (s : State D) (out : (BitVec 256 × State D) × Nat)
@@ -769,20 +769,20 @@ def queryTree (q : Query) : BitVec 64 :=
 private def readNodeM (q : Query) (i : Nat) : NodeM :=
   let lo := word q (2 + 2 * i)
   let hiw := word q (3 + 2 * i)
-  (lo, hiw.extractLsb' 0 61, ⟨(hiw.toNat / 2 ^ 61) % 5, Nat.mod_lt _ (by decide)⟩)
+  (lo, hiw.extractLsb' 0 59, ⟨(hiw.toNat / 2 ^ 59) % 19, Nat.mod_lt _ (by decide)⟩)
 
 private def readNodeC1 (q : Query) (i : Nat) : NodeC :=
   let lo := word q (2 + 2 * i)
   let hiw := word q (3 + 2 * i)
   let qw := word q (6 + i)
-  (lo, hiw.extractLsb' 0 62, ⟨qw.toNat % 5, Nat.mod_lt _ (by decide)⟩)
+  (lo, hiw.extractLsb' 0 60, ⟨qw.toNat % 19, Nat.mod_lt _ (by decide)⟩)
 
 private def readNodeC6 (q : Query) (i : Nat) : NodeC :=
   let lo := word q (1 + 2 * i)
   let hiw := word q (2 + 2 * i)
-  let qMod4 := hiw.toNat / 2 ^ 62
-  let qDiv4 := ((word q 47).toNat / 2 ^ i) % 2
-  (lo, hiw.extractLsb' 0 62, ⟨(qMod4 + 4 * qDiv4) % 5, Nat.mod_lt _ (by decide)⟩)
+  let qMod16 := hiw.toNat / 2 ^ 60
+  let qDiv16 := ((word q 47).toNat / 2 ^ i) % 2
+  (lo, hiw.extractLsb' 0 60, ⟨(qMod16 + 16 * qDiv16) % 19, Nat.mod_lt _ (by decide)⟩)
 
 private inductive Format where
   | merkle
@@ -1056,15 +1056,15 @@ private theorem readNodeM_left (h t : BitVec 64) (x y : NodeM) :
   have hp := packNodeM_snd_toNat x
   rcases x with ⟨x0, x1, xq⟩
   dsimp only at hp
-  have hx1 : x1.toNat < 2 ^ 61 := x1.isLt
-  have hxq : xq.val < 5 := xq.isLt
+  have hx1 : x1.toNat < 2 ^ 59 := x1.isLt
+  have hxq : xq.val < 19 := xq.isLt
   refine Prod.ext hw2 (Prod.ext ?_ (Fin.ext ?_))
-  · change (word q 3).extractLsb' 0 61 = x1
+  · change (word q 3).extractLsb' 0 59 = x1
     rw [hw3]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, hp]
     omega
-  · change ((word q 3).toNat / 2 ^ 61) % 5 = xq.val
+  · change ((word q 3).toNat / 2 ^ 59) % 19 = xq.val
     rw [hw3, hp]
     omega
 
@@ -1077,15 +1077,15 @@ private theorem readNodeM_right (h t : BitVec 64) (x y : NodeM) :
   have hp := packNodeM_snd_toNat y
   rcases y with ⟨y0, y1, yq⟩
   dsimp only at hp
-  have hy1 : y1.toNat < 2 ^ 61 := y1.isLt
-  have hyq : yq.val < 5 := yq.isLt
+  have hy1 : y1.toNat < 2 ^ 59 := y1.isLt
+  have hyq : yq.val < 19 := yq.isLt
   refine Prod.ext hw4 (Prod.ext ?_ (Fin.ext ?_))
-  · change (word q 5).extractLsb' 0 61 = y1
+  · change (word q 5).extractLsb' 0 59 = y1
     rw [hw5]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, hp]
     omega
-  · change ((word q 5).toNat / 2 ^ 61) % 5 = yq.val
+  · change ((word q 5).toNat / 2 ^ 59) % 19 = yq.val
     rw [hw5, hp]
     omega
 
@@ -1099,14 +1099,14 @@ private theorem readNodeC1_left (h t : BitVec 64) (x y : NodeC) :
   have hw6 : word q 6 = quint64 x.2.2 := word_qBlock1 _ _ _ _ _ _ _ _ ⟨6, by decide⟩
   rcases x with ⟨x0, x1, xq⟩
   refine Prod.ext hw2 (Prod.ext ?_ (Fin.ext ?_))
-  · change (word q 3).extractLsb' 0 62 = x1
+  · change (word q 3).extractLsb' 0 60 = x1
     rw [hw3]
     apply BitVec.eq_of_toNat_eq
     simp only [nodeCTo128, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, BitVec.zeroExtend,
       BitVec.toNat_setWidth]
     have hx1 := x1.isLt
-    rw [Nat.mod_eq_of_lt (lt_trans hx1 (by decide : 2 ^ 62 < 2 ^ 64)), Nat.mod_eq_of_lt hx1]
-  · change (word q 6).toNat % 5 = xq.val
+    rw [Nat.mod_eq_of_lt (lt_trans hx1 (by decide : 2 ^ 60 < 2 ^ 64)), Nat.mod_eq_of_lt hx1]
+  · change (word q 6).toNat % 19 = xq.val
     rw [hw6, quint64_toNat]
     exact Nat.mod_eq_of_lt xq.isLt
 
@@ -1120,44 +1120,44 @@ private theorem readNodeC1_right (h t : BitVec 64) (x y : NodeC) :
   have hw7 : word q 7 = quint64 y.2.2 := word_qBlock1 _ _ _ _ _ _ _ _ ⟨7, by decide⟩
   rcases y with ⟨y0, y1, yq⟩
   refine Prod.ext hw4 (Prod.ext ?_ (Fin.ext ?_))
-  · change (word q 5).extractLsb' 0 62 = y1
+  · change (word q 5).extractLsb' 0 60 = y1
     rw [hw5]
     apply BitVec.eq_of_toNat_eq
     simp only [nodeCTo128, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, BitVec.zeroExtend,
       BitVec.toNat_setWidth]
     have hy1 := y1.isLt
-    rw [Nat.mod_eq_of_lt (lt_trans hy1 (by decide : 2 ^ 62 < 2 ^ 64)), Nat.mod_eq_of_lt hy1]
-  · change (word q 7).toNat % 5 = yq.val
+    rw [Nat.mod_eq_of_lt (lt_trans hy1 (by decide : 2 ^ 60 < 2 ^ 64)), Nat.mod_eq_of_lt hy1]
+  · change (word q 7).toNat % 19 = yq.val
     rw [hw7, quint64_toNat]
     exact Nat.mod_eq_of_lt yq.isLt
 
 private theorem wotsSlotWords_snd_toNat (n : NodeC) :
-    (wotsSlotWords n).2.toNat = n.2.1.toNat + (n.2.2.val % 4) * 2 ^ 62 := by
-  have h1 : n.2.1.toNat < 2 ^ 62 := n.2.1.isLt
-  have hq : n.2.2.val % 4 < 4 := Nat.mod_lt _ (by decide)
-  have hsum : n.2.1.toNat + (n.2.2.val % 4) * 2 ^ 62 < 2 ^ 64 := by omega
-  have hbv : (wotsSlotWords n).2 = BitVec.ofNat 64 (n.2.1.toNat + (n.2.2.val % 4) * 2 ^ 62) := by
+    (wotsSlotWords n).2.toNat = n.2.1.toNat + (n.2.2.val % 16) * 2 ^ 60 := by
+  have h1 : n.2.1.toNat < 2 ^ 60 := n.2.1.isLt
+  have hq : n.2.2.val % 16 < 16 := Nat.mod_lt _ (by decide)
+  have hsum : n.2.1.toNat + (n.2.2.val % 16) * 2 ^ 60 < 2 ^ 64 := by omega
+  have hbv : (wotsSlotWords n).2 = BitVec.ofNat 64 (n.2.1.toNat + (n.2.2.val % 16) * 2 ^ 60) := by
     apply BitVec.eq_of_getLsbD_eq
     intro i hi
     simp only [wotsSlotWords, BitVec.getLsbD_or, BitVec.zeroExtend, BitVec.getLsbD_setWidth,
       BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and]
-    by_cases h62 : i < 62
-    · simp only [h62, decide_true, Bool.not_true, Bool.false_and, Bool.or_false]
+    by_cases h60 : i < 60
+    · simp only [h60, decide_true, Bool.not_true, Bool.false_and, Bool.or_false]
       rw [BitVec.getLsbD, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
-      have hpow : 2 ^ 62 = 2 ^ i * 2 ^ (62 - i) := by rw [← pow_add, Nat.add_sub_cancel' (by omega)]
-      have hrew : n.2.1.toNat + (n.2.2.val % 4) * 2 ^ 62 =
-          n.2.1.toNat + ((n.2.2.val % 4) * 2 ^ (62 - i)) * 2 ^ i := by rw [hpow]; ring
+      have hpow : 2 ^ 60 = 2 ^ i * 2 ^ (60 - i) := by rw [← pow_add, Nat.add_sub_cancel' (by omega)]
+      have hrew : n.2.1.toNat + (n.2.2.val % 16) * 2 ^ 60 =
+          n.2.1.toNat + ((n.2.2.val % 16) * 2 ^ (60 - i)) * 2 ^ i := by rw [hpow]; ring
       rw [hrew, Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide : 0 < 2))]
-      obtain ⟨k, hk⟩ : 2 ∣ 2 ^ (62 - i) := dvd_pow_self 2 (by omega)
-      rw [hk, show (n.2.2.val % 4) * (2 * k) = 2 * ((n.2.2.val % 4) * k) by ring, Nat.add_mul_mod_self_left]
-    · have hge : 62 ≤ i := by omega
-      have hsub : i - 62 < 64 := by omega
+      obtain ⟨k, hk⟩ : 2 ∣ 2 ^ (60 - i) := dvd_pow_self 2 (by omega)
+      rw [hk, show (n.2.2.val % 16) * (2 * k) = 2 * ((n.2.2.val % 16) * k) by ring, Nat.add_mul_mod_self_left]
+    · have hge : 60 ≤ i := by omega
+      have hsub : i - 60 < 64 := by omega
       have hn0 : n.2.1.getLsbD i = false := by
         rw [BitVec.getLsbD]
         exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by decide) hge))
-      simp only [h62, decide_false, Bool.not_false, Bool.true_and, hsub, decide_true, hn0, Bool.false_or]
+      simp only [h60, decide_false, Bool.not_false, Bool.true_and, hsub, decide_true, hn0, Bool.false_or]
       rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
-      have hpow : 2 ^ i = 2 ^ 62 * 2 ^ (i - 62) := by rw [← pow_add, Nat.add_sub_cancel' hge]
+      have hpow : 2 ^ i = 2 ^ 60 * 2 ^ (i - 60) := by rw [← pow_add, Nat.add_sub_cancel' hge]
       rw [hpow, ← Nat.div_div_eq_div_mul,
         Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide : 0 < 2)),
         Nat.div_eq_of_lt h1, Nat.zero_add]
@@ -1180,8 +1180,8 @@ private theorem readBlock6 (l : Nat) (hl : l ≤ 23) (hdr : BitVec 64)
   rcases he : ends c with ⟨e0, e1, eq⟩
   rw [he] at hlo hhi hbit hhiNat
   dsimp only at hbit hhiNat
-  have he1 : e1.toNat < 2 ^ 62 := e1.isLt
-  have heq : eq.val < 5 := eq.isLt
+  have he1 : e1.toNat < 2 ^ 60 := e1.isLt
+  have heq : eq.val < 19 := eq.isLt
   refine Prod.ext hlo (Prod.ext ?_ (Fin.ext ?_))
   · dsimp only [Format.read, readNodeC6]
     rw [hhi]
@@ -1287,7 +1287,7 @@ theorem decode_bgsLeaf (ri ow lf : Nat) (hri : ri < 12) (how : ow < 256) (hlf : 
                  else ownerAt 6 ((ow % 16) * 16 + lf) 0 0 tree,
         fun xs => reqBgsLeaf 5 ow lf tree (xs 0) (xs 1)⟩ := by
       simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsLeaf .., hkind, tree_word]
-      simp only [layoutAt, ne_eq, not_true_eq_false, if_false, sri, sow, slf, ↓reduceIte]
+      simp only [layoutAt, ne_eq, not_true_eq_false, sri, sow, slf, ↓reduceIte]
     have out := binary_result (fmt := .chainWords) (wire := reqBgsLeaf 5 ow lf tree)
       layout node_g node_c rfl header tree_word
     simpa only [leafInputs, Format.label, ↓reduceIte, show (0 : Fin 2).val = 0 from rfl,
@@ -1296,7 +1296,7 @@ theorem decode_bgsLeaf (ri ow lf : Nat) (hri : ri < 12) (how : ow < 256) (hlf : 
         fun _ => guardAt 11 ow lf (rowCap 11 3) tree,
         fun xs => reqBgsLeaf 11 ow lf tree (xs 0) zeroNodeC⟩ := by
       simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsLeaf .., hkind, tree_word]
-      simp only [layoutAt, ne_eq, not_true_eq_false, if_false, sri, sow, slf,
+      simp only [layoutAt, ne_eq, not_true_eq_false, sri, sow, slf,
         show (11 : Nat) ≠ 5 by decide, ↓reduceIte]
     have out := unary_result (fmt := .chainWords) (wire := fun z => reqBgsLeaf 11 ow lf tree z zeroNodeC)
       layout node_g rfl header tree_word
@@ -1306,7 +1306,7 @@ theorem decode_bgsLeaf (ri ow lf : Nat) (hri : ri < 12) (how : ow < 256) (hlf : 
         fun _ => ownerAt (ri + 1) ((ow % 16) * 16 + lf) 0 0 tree,
         fun xs => reqBgsLeaf ri ow lf tree zeroNodeC (xs 0)⟩ := by
       simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsLeaf .., hkind, tree_word]
-      simp only [layoutAt, ne_eq, not_true_eq_false, if_false, sri, sow, slf,
+      simp only [layoutAt, ne_eq, not_true_eq_false, sri, sow, slf,
         hne5, hne11, hlt11, ↓reduceIte]
     have node_r : Format.read .chainRight q 0 = c := node_c
     have out := unary_result (fmt := .chainRight) (wire := fun z => reqBgsLeaf ri ow lf tree zeroNodeC z)
@@ -1429,7 +1429,7 @@ theorem decode_bgsTopMerge5 (p : Nat) (hp : p < 32)
   have layout : publicLayout q = some ⟨2, .chainWords, fun i => topAt 6 (2 * p + i.val) tree,
       fun xs => reqBgsTopMerge5 p tree (xs 0) (xs 1)⟩ := by
     simp only [publicLayout, show tagOf q = 0 from tagOf_reqBgsTopMerge5 .., hkind, tree_word]
-    simp only [layoutAt, ne_eq, not_true_eq_false, if_false, slvl, sp, hp, and_self, ↓reduceIte]
+    simp only [layoutAt, ne_eq, not_true_eq_false, slvl, sp, hp, and_self, ↓reduceIte]
   exact binary_result layout node_x node_y rfl header tree_word
 
 theorem decode_wotsStep (l lf c st : Nat) (hl : l < 16) (hlf : lf < 4096)

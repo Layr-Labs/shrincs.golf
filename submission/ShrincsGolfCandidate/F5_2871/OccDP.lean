@@ -280,8 +280,11 @@ theorem f5_checked_grand_upper : grandUpper = 3056349124522665758351789660024840
   unfold grandUpper
   rw [f5_checked_f5Upper, f5_checked_buUpper, f5_checked_buLower, f5_checked_buBoth]
 
-/-- Exact Pure-Additive Fermat-5 pricing certificate (`coverageRisk = (2 * 2^128 - 45) * baseUnit`). -/
-theorem f5_priced : 5 * HMSG_ACCEPT_COUNT * grandUpper ≤ (2 * 2 ^ 128 - 45) * unit := by
+/-- Exact Radix-19 pure-additive coverage numerator (`2 * 2^128 - (32 * (Q64_19 + 1) * 2^64 + 3)`). -/
+abbrev rLoWeight19 : Nat := 2 * 2 ^ 128 - (32 * (970881267037344821 + 1) * 2 ^ 64 + 3)
+
+/-- Exact Pure-Additive Radix-19 pricing certificate (`coverageRisk = rLoWeight19 / 2^256`). -/
+theorem f5_priced : HMSG_ACCEPT_COUNT * grandUpper ≤ rLoWeight19 * unit := by
   rw [f5_checked_grand_upper]
   decide +kernel
 

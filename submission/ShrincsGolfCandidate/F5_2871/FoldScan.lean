@@ -106,20 +106,21 @@ theorem card_answer : Fintype.card (BitVec 256) = 2 ^ 256 := by simp
 
 
 
-theorem card_accept : Fintype.card {x : BitVec 256 // hmsgAccept x = true} = HMSG_ACCEPT_COUNT :=
-  (Fintype.card_subtype _).trans card_hmsgAccept
+theorem card_accept (tgt : HMsgTarget) : Fintype.card {x : BitVec 256 // hmsgAcceptFor tgt x = true} = HMSG_ACCEPT_COUNT :=
+  (Fintype.card_subtype _).trans (card_hmsgAcceptFor tgt)
 
-theorem card_reject : Fintype.card {x : BitVec 256 // hmsgAccept x = false} = REJECT := by
+theorem card_reject (tgt : HMsgTarget) : Fintype.card {x : BitVec 256 // hmsgAcceptFor tgt x = false} = REJECT := by
   have key : ∀ a b t g : Nat, a + b = t → b = g → t = 2 ^ 256 → a = 2 ^ 256 - g := by
     intro a b t g h1 h2 h3
     omega
-  exact key _ _ _ _ (card_split (β := BitVec 256) hmsgAccept) card_accept card_answer
+  exact key _ _ _ _ (card_split (β := BitVec 256) (hmsgAcceptFor tgt)) (card_accept tgt) card_answer
 
 theorem reject_add : REJECT + HMSG_ACCEPT_COUNT = 2 ^ 256 := by
   have key : ∀ a b t g r : Nat, a + b = t → b = g → t = 2 ^ 256 → a = r → r + g = 2 ^ 256 := by
     intro a b t g r h1 h2 h3 h4
     omega
-  exact key _ _ _ _ _ (card_split (β := BitVec 256) hmsgAccept) card_accept card_answer card_reject
+  let z : HMsgTarget := fun _ => ⟨0, by decide⟩
+  exact key _ _ _ _ _ (card_split (β := BitVec 256) (hmsgAcceptFor z)) (card_accept z) card_answer (card_reject z)
 
 /-- Probability that a uniform digest is rejected. -/
 noncomputable def rejectRate : ℝ≥0∞ := (REJECT : ℝ≥0∞) / ((2 ^ 256 : Nat) : ℝ≥0∞)
@@ -137,10 +138,10 @@ theorem rejectRate_le_one : rejectRate ≤ 1 := by
   exact le_self_add
 
 /-- A fixed set of cells of a fresh row is rejected with probability `rejectRate ^ card`. -/
-theorem all_reject (U : Finset Counter) :
-    Pr[fun a : Answers => ∀ c ∈ U, hmsgAccept (a c) = false | ($ᵗ Answers)] =
+theorem all_reject (tgt : HMsgTarget) (U : Finset Counter) :
+    Pr[fun a : Answers => ∀ c ∈ U, hmsgAcceptFor tgt (a c) = false | ($ᵗ Answers)] =
       rejectRate ^ U.card :=
-  all_false (ι := Counter) (β := BitVec 256) hmsgAccept U REJECT (2 ^ 256) card_reject card_answer
+  all_false (ι := Counter) (β := BitVec 256) (hmsgAcceptFor tgt) U REJECT (2 ^ 256) (card_reject tgt) card_answer
     (by positivity)
 
 /-! ### Walking a prefix of the row -/
@@ -275,20 +276,20 @@ end Prefix
 
 /-! ### The bad event of one row -/
 
-theorem first_before {base : Answers} {k : Counter} (hit : first base = some k) (c : Counter)
-    (lt : c.val < k.val) : hmsgAccept (base c) = false := by
+theorem first_before {tgt : HMsgTarget} {base : Answers} {k : Counter} (hit : first tgt base = some k) (c : Counter)
+    (lt : c.val < k.val) : hmsgAcceptFor tgt (base c) = false := by
   unfold first at hit
-  cases h : findCtrAux (fun c => hmsgAccept (base (Fin.ofNat _ c))) (2 ^ 25) 0 with
+  cases h : findCtrAux (fun c => hmsgAcceptFor tgt (base (Fin.ofNat _ c))) (2 ^ 26) 0 with
   | none => rw [h] at hit; contradiction
   | some x =>
     simp only [h, Option.map_some, Option.some.injEq] at hit
     have spec := findCtrAux_spec' _ _ _ _ h
-    have xlt : x < 2 ^ 25 := by simpa only [Nat.zero_add] using spec.2.2.1
+    have xlt : x < 2 ^ 26 := by simpa only [Nat.zero_add] using spec.2.2.1
     have kval : k.val = x := by
       rw [← hit]
       exact Nat.mod_eq_of_lt xlt
     have rej := spec.2.2.2 c.val (Nat.zero_le _) (by rw [← kval]; exact lt)
-    have ident : Fin.ofNat (2 ^ 25) c.val = c := by
+    have ident : Fin.ofNat (2 ^ 26) c.val = c := by
       apply Fin.ext
       exact Nat.mod_eq_of_lt c.isLt
     rw [ident] at rej
@@ -296,27 +297,27 @@ theorem first_before {base : Answers} {k : Counter} (hit : first base = some k) 
 
 /-- Charge of one memo cell: nothing if it is free, `gateRate` if it is memoised, and one more if
 the memoised answer is accepting. -/
-noncomputable def cellWeight : Option Answer → ℝ≥0∞
+noncomputable def cellWeight (tgt : HMsgTarget) : Option Answer → ℝ≥0∞
   | none => 0
-  | some v => gateRate + (if hmsgAccept v = true then 1 else 0)
+  | some v => gateRate + (if hmsgAcceptFor tgt v = true then 1 else 0)
 
 /-- Linear bound for the probability that a fresh row is predicted. -/
-noncomputable def scan (memo : Memo) : ℝ≥0∞ :=
-  ∑ c : Counter, rejectRate ^ c.val * cellWeight (memo c)
+noncomputable def scan (tgt : HMsgTarget) (memo : Memo) : ℝ≥0∞ :=
+  ∑ c : Counter, rejectRate ^ c.val * cellWeight tgt (memo c)
 
-theorem conflict_bound (memo : Memo) :
-    Pr[fun a : Answers => conflict memo a | ($ᵗ Answers)] ≤ scan memo := by
+theorem conflict_bound (tgt : HMsgTarget) (memo : Memo) :
+    Pr[fun a : Answers => conflict tgt memo a | ($ᵗ Answers)] ≤ scan tgt memo := by
   classical
-  by_cases anyHit : ∃ n : Nat, ∃ c : Counter, c.val = n ∧ ∃ v, memo c = some v ∧ hmsgAccept v = true
+  by_cases anyHit : ∃ n : Nat, ∃ c : Counter, c.val = n ∧ ∃ v, memo c = some v ∧ hmsgAcceptFor tgt v = true
   · obtain ⟨c0, c0val, v0, memo0, acc0⟩ := Nat.find_spec anyHit
-    have minimal : ∀ c : Counter, (∃ v, memo c = some v ∧ hmsgAccept v = true) →
+    have minimal : ∀ c : Counter, (∃ v, memo c = some v ∧ hmsgAcceptFor tgt v = true) →
         Nat.find anyHit ≤ c.val := fun c h => Nat.find_min' anyHit ⟨c, rfl, h⟩
-    have sub : ∀ a : Answers, conflict memo a →
-        ∀ c ∈ unseen memo (Nat.find anyHit), hmsgAccept (a c) = false := by
+    have sub : ∀ a : Answers, conflict tgt memo a →
+        ∀ c ∈ unseen memo (Nat.find anyHit), hmsgAcceptFor tgt (a c) = false := by
       rintro a ⟨k, firstK, seenK⟩ c hc
       obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp seenK
-      have good : hmsgAccept (overlay memo a k) = true := first_good firstK
-      have gv : hmsgAccept v = true := by
+      have good : hmsgAcceptFor tgt (overlay memo a k) = true := first_good firstK
+      have gv : hmsgAcceptFor tgt v = true := by
         have : overlay memo a k = v := by unfold overlay; rw [hv]; rfl
         rw [this] at good
         exact good
@@ -326,11 +327,11 @@ theorem conflict_bound (memo : Memo) :
       have : overlay memo a c = a c := by unfold overlay; rw [hc'.2]; rfl
       rw [this] at rej
       exact rej
-    have step1 : Pr[fun a : Answers => conflict memo a | ($ᵗ Answers)] ≤
+    have step1 : Pr[fun a : Answers => conflict tgt memo a | ($ᵗ Answers)] ≤
         rejectRate ^ (unseen memo (Nat.find anyHit)).card := by
-      rw [← all_reject]
+      rw [← all_reject tgt]
       exact probEvent_mono (fun a _ h => sub a h)
-    have bound : Nat.find anyHit ≤ 2 ^ 25 := by
+    have bound : Nat.find anyHit ≤ 2 ^ 26 := by
       rw [← c0val]
       exact Nat.le_of_lt c0.isLt
     refine step1.trans ((prefix_linear memo _ bound).trans ?_)
@@ -346,7 +347,7 @@ theorem conflict_bound (memo : Memo) :
       rw [if_pos rfl, if_neg (fun hh => absurd hh.1 (by rw [c0val]; exact Nat.lt_irrefl _)), add_zero,
         memo0]
       change rejectRate ^ c.val ≤
-        rejectRate ^ c.val * (gateRate + (if hmsgAccept v0 = true then 1 else 0))
+        rejectRate ^ c.val * (gateRate + (if hmsgAcceptFor tgt v0 = true then 1 else 0))
       rw [if_pos acc0]
       calc rejectRate ^ c.val = rejectRate ^ c.val * 1 := (mul_one _).symm
         _ ≤ rejectRate ^ c.val * (gateRate + 1) := mul_le_mul' le_rfl le_add_self
@@ -356,18 +357,18 @@ theorem conflict_bound (memo : Memo) :
         obtain ⟨v, hv⟩ := Option.ne_none_iff_exists'.mp used.2
         rw [hv]
         change rejectRate ^ c.val * gateRate ≤
-          rejectRate ^ c.val * (gateRate + (if hmsgAccept v = true then 1 else 0))
+          rejectRate ^ c.val * (gateRate + (if hmsgAcceptFor tgt v = true then 1 else 0))
         exact mul_le_mul' le_rfl le_self_add
       · rw [if_neg used]
         exact zero_le
-  · have never : ∀ a : Answers, ¬ conflict memo a := by
+  · have never : ∀ a : Answers, ¬ conflict tgt memo a := by
       rintro a ⟨k, firstK, seenK⟩
       obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp seenK
-      have good : hmsgAccept (overlay memo a k) = true := first_good firstK
+      have good : hmsgAcceptFor tgt (overlay memo a k) = true := first_good firstK
       have : overlay memo a k = v := by unfold overlay; rw [hv]; rfl
       rw [this] at good
       exact anyHit ⟨k.val, k, rfl, v, hv, good⟩
-    have zero : Pr[fun a : Answers => conflict memo a | ($ᵗ Answers)] = 0 := by
+    have zero : Pr[fun a : Answers => conflict tgt memo a | ($ᵗ Answers)] = 0 := by
       rw [probEvent_eq_zero_iff]
       intro a _
       exact never a

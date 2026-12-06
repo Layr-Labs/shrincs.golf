@@ -21,8 +21,8 @@ set_option backward.isDefEq.respectTransparency false
 
 export SaltCharge (saltRisk gateRate charge_fits)
 
-theorem gate_probability : Pr[fun a : BitVec 256 => hmsgAccept a = true | ($ᵗ BitVec 256)] = gateRate := by
-  rw [probEvent_uniformSample, card_hmsgAccept]
+theorem gate_probability (tgt : HMsgTarget) : Pr[fun a : BitVec 256 => hmsgAcceptFor tgt a = true | ($ᵗ BitVec 256)] = gateRate := by
+  rw [probEvent_uniformSample, card_hmsgAcceptFor tgt]
   norm_num [gateRate]
 
 /-- The 129 salt bits of a PRF reply (`saltOf x = x.extractLsb' 0 129`). -/
@@ -92,7 +92,7 @@ theorem geom_fin (N : Nat) : (∑ c : Fin N, rejectRate ^ c.val) * gateRate ≤ 
 
 /-- The position weights of one search sum to at most `1 / gateRate`. -/
 theorem geom_cells : (∑ c : Counter, rejectRate ^ c.val) ≤ gateRate⁻¹ :=
-  (ENNReal.le_inv_iff_mul_le).mpr (geom_fin (2 ^ 25))
+  (ENNReal.le_inv_iff_mul_le).mpr (geom_fin (2 ^ 26))
 
 /-! ### Expectations of finite sums -/
 
@@ -160,18 +160,18 @@ noncomputable def deposit (b : Bool) : ℝ≥0∞ := saltRisk * entryWeight b * 
 
 noncomputable def escrow (L : List Entry) : ℝ≥0∞ := (L.map (fun e => deposit e.2)).sum
 
-theorem cellWeight_some (v : Answer) : cellWeight (some v) = entryWeight (hmsgAccept v) := rfl
+theorem cellWeight_some (tgt : HMsgTarget) (v : Answer) : cellWeight tgt (some v) = entryWeight (hmsgAcceptFor tgt v) := rfl
 
 /-- The expected deposit of a fresh raw `H_MSG` query fits the advance fee. -/
-theorem raw_charge :
-    expectedValue ($ᵗ BitVec 256) (fun a => deposit (hmsgAccept a)) ≤ Rates.rHi := by
-  have shape : (fun a : BitVec 256 => deposit (hmsgAccept a)) =
-      fun a => (gateRate + (if hmsgAccept a = true then 1 else 0)) * (saltRisk * gateRate⁻¹) := by
+theorem raw_charge (tgt : HMsgTarget) :
+    expectedValue ($ᵗ BitVec 256) (fun a => deposit (hmsgAcceptFor tgt a)) ≤ Rates.rHi := by
+  have shape : (fun a : BitVec 256 => deposit (hmsgAcceptFor tgt a)) =
+      fun a => (gateRate + (if hmsgAcceptFor tgt a = true then 1 else 0)) * (saltRisk * gateRate⁻¹) := by
     funext a
     unfold deposit entryWeight
     ring
   rw [shape, expectedValue_mul_const, expectedValue_add, expectedValue_fixed, expectedValue_ite_one,
-    gate_probability]
+    gate_probability tgt]
   calc (gateRate + gateRate) * (saltRisk * gateRate⁻¹)
       = 2 * saltRisk * (gateRate * gateRate⁻¹) := by ring
     _ = 2 * saltRisk := by
@@ -180,26 +180,26 @@ theorem raw_charge :
 
 /-- First signing of `m`: the fresh row is predicted with probability at most the deposits of the
 cached queries that address `m`. -/
-theorem sign_charge (s : State) (m : Message) (L : List Entry)
-    (cov : ∀ q a, Addresses m q → s.cache q = some a → (q, hmsgAccept a) ∈ L) :
-    Pr[fun r : Row => advance s m r | draw] ≤ escrow L := by
+theorem sign_charge (tgt : HMsgTarget) (s : State) (m : Message) (L : List Entry)
+    (cov : ∀ q a, Addresses m q → s.cache q = some a → (q, hmsgAcceptFor tgt a) ∈ L) :
+    Pr[fun r : Row => advance tgt s m r | draw] ≤ escrow L := by
   classical
   have tape (x : BitVec 256) :
-      Pr[fun r : Row => advance s m r | ($ᵗ (Counter → BitVec 256)) >>= fun ds => pure (x, ds)] ≤
-        scan (cellMemo s m x) := by
+      Pr[fun r : Row => advance tgt s m r | ($ᵗ (Counter → BitVec 256)) >>= fun ds => pure (x, ds)] ≤
+        scan tgt (cellMemo s m x) := by
     rw [bind_pure_comp, probEvent_map]
-    exact conflict_bound (cellMemo s m x)
+    exact conflict_bound tgt (cellMemo s m x)
   have cell (x : BitVec 256) (c : Counter) :
-      cellWeight (cellMemo s m x c) ≤
+      cellWeight tgt (cellMemo s m x c) ≤
         (L.map (fun e : Entry => (if cellQuery m x c = e.1 then 1 else 0) * entryWeight e.2)).sum := by
     cases cached : cellMemo s m x c with
     | none => exact zero_le
     | some a =>
-      have member : (cellQuery m x c, hmsgAccept a) ∈ L := cov _ a ⟨_, rfl⟩ cached
+      have member : (cellQuery m x c, hmsgAcceptFor tgt a) ∈ L := cov _ a ⟨_, rfl⟩ cached
       have term := mem_le_sum L
         (fun e : Entry => (if cellQuery m x c = e.1 then 1 else 0) * entryWeight e.2) member
       simpa only [if_true, one_mul, cellWeight_some] using term
-  have pointwise (x : BitVec 256) : scan (cellMemo s m x) ≤
+  have pointwise (x : BitVec 256) : scan tgt (cellMemo s m x) ≤
       ∑ c : Counter, (L.map (fun e : Entry =>
         (if cellQuery m x c = e.1 then 1 else 0) * entryWeight e.2)).sum * rejectRate ^ c.val := by
     unfold scan
@@ -221,11 +221,11 @@ theorem sign_charge (s : State) (m : Message) (L : List Entry)
       expectedValue_list_sum ($ᵗ BitVec 256) L
         (fun e x => (if cellQuery m x c = e.1 then 1 else 0) * entryWeight e.2)]
     exact mul_le_mul' (sum_le_sum_list L _ _ (guess c)) le_rfl
-  calc Pr[fun r : Row => advance s m r | draw]
+  calc Pr[fun r : Row => advance tgt s m r | draw]
       = expectedValue ($ᵗ BitVec 256) (fun x =>
-          Pr[fun r : Row => advance s m r | ($ᵗ (Counter → BitVec 256)) >>= fun ds => pure (x, ds)]) := by
+          Pr[fun r : Row => advance tgt s m r | ($ᵗ (Counter → BitVec 256)) >>= fun ds => pure (x, ds)]) := by
         rw [draw, probEvent_bind_eq_expectedValue]
-    _ ≤ expectedValue ($ᵗ BitVec 256) (fun x => scan (cellMemo s m x)) := expectedValue_mono _ tape
+    _ ≤ expectedValue ($ᵗ BitVec 256) (fun x => scan tgt (cellMemo s m x)) := expectedValue_mono _ tape
     _ ≤ expectedValue ($ᵗ BitVec 256) (fun x => ∑ c : Counter, (L.map (fun e : Entry =>
           (if cellQuery m x c = e.1 then 1 else 0) * entryWeight e.2)).sum * rejectRate ^ c.val) :=
         expectedValue_mono _ pointwise

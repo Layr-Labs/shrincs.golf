@@ -6,9 +6,9 @@ import ShrincsGolfCandidate.F5_2871.Machine.SignProof
 import ShrincsGolfCandidate.F5_2871.Machine.VerifyProof
 
 /-!
-# F5_2871 Top-Level Competition Certificate (`S = 2,871 B`, `A = 13,192 B`, `C = 574,200`)
+# F5_2871 Top-Level Competition Certificate (`S = 2,867 B`, `M = 19`, `C = 573,400`)
 
-Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 573800` from:
+Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 573400` from:
 - `Images.admission` (admission of all three RV64IM images and layout),
 - `Budgets.f5_completeness` & `Budgets.f5_compressionBudgets`,
 - `VerifyProof.verify_cycles` & `VerifyProof.verify_compressions`,
@@ -53,7 +53,7 @@ private theorem keygen_cycles (h : Hash) (sk : SecretKey) :
   rw [himg] at h1
   exact h1 ▸ ((keygen_execSim sk).eval h).2.2.2.1
 
-theorem f5_verificationCycles : submission.VerificationCycles 573800 :=
+theorem f5_verificationCycles : submission.VerificationCycles 573400 :=
   fun h ⟨msg, pk, raw⟩ => verify_cycles h msg pk raw
 
 theorem f5_termination : submission.Termination := by
@@ -63,7 +63,7 @@ theorem f5_termination : submission.Termination := by
   | sign => exact sign_cycles h inp.1 inp.2
   | verify => exact verify_cycles_lt_limit le_rfl f5_verificationCycles h inp
 
-theorem certificate : ShrincsGolf.Certificate submission 573800 where
+theorem certificate : ShrincsGolf.Certificate submission 573400 where
   admission := Machine.Images.admission
   completeness := f5_completeness f5_outputRefines f5_queriesBounded
   compressionBudgets := f5_compressionBudgets f5_outputRefines f5_compressionBounds f5_queriesBounded

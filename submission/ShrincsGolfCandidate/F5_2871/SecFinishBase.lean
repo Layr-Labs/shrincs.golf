@@ -13,7 +13,7 @@ namespace ShrincsGolfCandidate.F5_2871.SecFinish
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Requests Spec Wire SecCodec BgsCode Digits
 open SecAdvance (Row Active digestQuery install_cache programmedAnswer)
-open SecPlantedTransfer Extraction BgsCover GateCarry
+open SecPlantedTransfer Extraction BgsCover
 open SecBlindGame (Address Frame address guardAt ownerAt edgeAt topAt chainAt xmssAt queryTree)
 open SecPlanting (Circuit Words structuredQueries)
 open scoped ENNReal
@@ -740,6 +740,26 @@ theorem keygen_planted (E : Finset Query) (all : structuredQueries ⊆ E)
   exact congrArg (fun n => packNode16 (packNodeM n))
     (xmss_planted E all sk seeds g base 3 (0#64) (by decide) 8 0 (by decide) (by decide))
 
+abbrev keygenTopL : Address := xmssAt 3 7 0 (0#64)
+abbrev keygenTopR : Address := xmssAt 3 7 1 (0#64)
+
+def hmsgTargetOfNodes (topL topR : NodeM) : HMsgTarget := fun b =>
+  let sib := if b.val = 0 then topR else topL
+  ⟨sib.1.toNat % HMSG_T_MSG, Nat.mod_lt _ hmsg_t_msg_pos⟩
+
+def hmsgTargetOfTable (g : BlindCore.Table Address) : HMsgTarget :=
+  hmsgTargetOfNodes (loNodeM (g keygenTopL)) (loNodeM (g keygenTopR))
+
+theorem hmsgTarget_planted (E : Finset Query) (all : structuredQueries ⊆ E)
+    (sk : SecretKey) (seeds g : Words Address) (base : Words E) :
+    hmsgTargetF (seededReference E all sk seeds g base) (skSeedOf sk) =
+      hmsgTargetOfTable (labels (lowHalf seeds) g) := by
+  funext b
+  unfold hmsgTargetF hmsgTargetOfTable hmsgTargetOfNodes
+  have hL := xmss_planted E all sk seeds g base 3 (0#64) (by decide) 7 0 (by decide) (by decide)
+  have hR := xmss_planted E all sk seeds g base 3 (0#64) (by decide) 7 1 (by decide) (by decide)
+  by_cases hb : b.val = 0 <;> simp [hb, hL, hR, keygenTopL, keygenTopR]
+
 theorem prfBgs_planted (E : Finset Query) (all : structuredQueries ⊆ E)
     (sk : SecretKey) (seeds g : Words Address) (base : Words E)
     (ri ow lf : Nat) (tree : BitVec 64) :
@@ -1233,33 +1253,33 @@ theorem ideal_event (h : Hash) (sk : SecretKey) (a : F5Adversary) (Q : Nat) :
 
 /-! ### Uniformity of accepted `H_MSG` fields and tape-coverage budget -/
 
-def acceptedFiber (d : HMsgDecoded) :=
-  {x : BitVec 256 // hmsgAccept x = true ∧ decodeHMsg x = d}
+def acceptedFiber (tgt : HMsgTarget) (d : HMsgDecoded) :=
+  {x : BitVec 256 // hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d}
 
-noncomputable instance (d : HMsgDecoded) : Fintype (acceptedFiber d) :=
-  inferInstanceAs (Fintype {x : BitVec 256 // hmsgAccept x = true ∧ decodeHMsg x = d})
+noncomputable instance (tgt : HMsgTarget) (d : HMsgDecoded) : Fintype (acceptedFiber tgt d) :=
+  inferInstanceAs (Fintype {x : BitVec 256 // hmsgAcceptFor tgt x = true ∧ decodeHMsg x = d})
 
-noncomputable def fiberEquiv (a b : HMsgDecoded) : acceptedFiber a ≃ acceptedFiber b := by
+noncomputable def fiberEquiv (tgt : HMsgTarget) (a b : HMsgDecoded) : acceptedFiber tgt a ≃ acceptedFiber tgt b := by
   apply Fintype.equivOfCardEq
-  simp only [acceptedFiber, Fintype.card_subtype, BgsCode.card_hmsgAccept_fiber]
+  simp only [acceptedFiber, Fintype.card_subtype, BgsCode.card_hmsgAcceptFor_fiber]
 
-noncomputable def swapAnswers (a b : HMsgDecoded) (ne : a ≠ b) : BitVec 256 ≃ BitVec 256 := by
+noncomputable def swapAnswers (tgt : HMsgTarget) (a b : HMsgDecoded) (ne : a ≠ b) : BitVec 256 ≃ BitVec 256 := by
   classical
-  let e := fiberEquiv a b
+  let e := fiberEquiv tgt a b
   let f (x : BitVec 256) : BitVec 256 :=
-    if ha : hmsgAccept x = true ∧ decodeHMsg x = a then (e ⟨x, ha⟩).val
-    else if hb : hmsgAccept x = true ∧ decodeHMsg x = b then (e.symm ⟨x, hb⟩).val
+    if ha : hmsgAcceptFor tgt x = true ∧ decodeHMsg x = a then (e ⟨x, ha⟩).val
+    else if hb : hmsgAcceptFor tgt x = true ∧ decodeHMsg x = b then (e.symm ⟨x, hb⟩).val
     else x
   have inv : Function.Involutive f := by
     intro x
-    by_cases ha : hmsgAccept x = true ∧ decodeHMsg x = a
+    by_cases ha : hmsgAcceptFor tgt x = true ∧ decodeHMsg x = a
     · let y := e ⟨x, ha⟩
-      have hn : ¬ (hmsgAccept y.val = true ∧ decodeHMsg y.val = a) := by
+      have hn : ¬ (hmsgAcceptFor tgt y.val = true ∧ decodeHMsg y.val = a) := by
         intro h; exact ne (h.2.symm.trans y.property.2)
       change f (f x) = x; simp only [f, dif_pos ha]
       change f y.val = x; simp only [f, dif_neg hn, dif_pos y.property]
       exact congrArg Subtype.val (e.symm_apply_apply ⟨x, ha⟩)
-    · by_cases hb : hmsgAccept x = true ∧ decodeHMsg x = b
+    · by_cases hb : hmsgAcceptFor tgt x = true ∧ decodeHMsg x = b
       · let y := e.symm ⟨x, hb⟩
         change f (f x) = x; simp only [f, dif_neg ha, dif_pos hb]
         change f y.val = x; simp only [f, dif_pos y.property]
@@ -1267,31 +1287,31 @@ noncomputable def swapAnswers (a b : HMsgDecoded) (ne : a ≠ b) : BitVec 256 �
       · simp only [f, dif_neg ha, dif_neg hb]
   exact ⟨f, f, inv, inv⟩
 
-theorem swapAnswers_accept (a b : HMsgDecoded) (ne : a ≠ b) (x : BitVec 256) :
-    hmsgAccept (swapAnswers a b ne x) = hmsgAccept x := by
+theorem swapAnswers_accept (tgt : HMsgTarget) (a b : HMsgDecoded) (ne : a ≠ b) (x : BitVec 256) :
+    hmsgAcceptFor tgt (swapAnswers tgt a b ne x) = hmsgAcceptFor tgt x := by
   classical
   unfold swapAnswers; dsimp only [Equiv.coe_fn_mk]
   split
-  next hx => exact ((fiberEquiv a b ⟨x, hx⟩).property.1).trans hx.1.symm
+  next hx => exact ((fiberEquiv tgt a b ⟨x, hx⟩).property.1).trans hx.1.symm
   next =>
     split
-    next hx => exact ((fiberEquiv a b).symm ⟨x, hx⟩).property.1.trans hx.1.symm
+    next hx => exact ((fiberEquiv tgt a b).symm ⟨x, hx⟩).property.1.trans hx.1.symm
     next => rfl
 
-theorem swapAnswers_decode (a b : HMsgDecoded) (ne : a ≠ b) (x : BitVec 256)
-    (ok : hmsgAccept x = true) :
-    decodeHMsg (swapAnswers a b ne x) = Equiv.swap a b (decodeHMsg x) := by
+theorem swapAnswers_decode (tgt : HMsgTarget) (a b : HMsgDecoded) (ne : a ≠ b) (x : BitVec 256)
+    (ok : hmsgAcceptFor tgt x = true) :
+    decodeHMsg (swapAnswers tgt a b ne x) = Equiv.swap a b (decodeHMsg x) := by
   classical
   unfold swapAnswers; dsimp only [Equiv.coe_fn_mk]
   split
-  next hx => rw [(fiberEquiv a b ⟨x, hx⟩).property.2, hx.2, Equiv.swap_apply_left]
+  next hx => rw [(fiberEquiv tgt a b ⟨x, hx⟩).property.2, hx.2, Equiv.swap_apply_left]
   next ha =>
     split
-    next hx => rw [((fiberEquiv a b).symm ⟨x, hx⟩).property.2, hx.2, Equiv.swap_apply_right]
+    next hx => rw [((fiberEquiv tgt a b).symm ⟨x, hx⟩).property.2, hx.2, Equiv.swap_apply_right]
     next hb => exact (Equiv.swap_apply_of_ne_of_ne (fun h => ha ⟨ok, h⟩) (fun h => hb ⟨ok, h⟩)).symm
 
-def completedField (r : Row) (fallback : HMsgDecoded) : HMsgDecoded :=
-  (SecAdvance.stop r).elim fallback (fun c => decodeHMsg (r.2 (Fin.ofNat _ c)))
+def completedField (tgt : HMsgTarget) (r : Row) (fallback : HMsgDecoded) : HMsgDecoded :=
+  (SecAdvance.stop tgt r).elim fallback (fun c => decodeHMsg (r.2 (Fin.ofNat _ c)))
 
 def transformRow (f : BitVec 256 ≃ BitVec 256) : Row ≃ Row where
   toFun r := (r.1, f ∘ r.2)
@@ -1299,38 +1319,38 @@ def transformRow (f : BitVec 256 ≃ BitVec 256) : Row ≃ Row where
   left_inv r := by simp [Function.comp_def]
   right_inv r := by simp [Function.comp_def]
 
-theorem swap_completedField (a b : HMsgDecoded) (ne : a ≠ b) (r : Row) (d : HMsgDecoded) :
-    completedField (transformRow (swapAnswers a b ne) r) (Equiv.swap a b d) =
-      Equiv.swap a b (completedField r d) := by
+theorem swap_completedField (tgt : HMsgTarget) (a b : HMsgDecoded) (ne : a ≠ b) (r : Row) (d : HMsgDecoded) :
+    completedField tgt (transformRow (swapAnswers tgt a b ne) r) (Equiv.swap a b d) =
+      Equiv.swap a b (completedField tgt r d) := by
   classical
-  have same : SecAdvance.stop (transformRow (swapAnswers a b ne) r) = SecAdvance.stop r := by
-    unfold SecAdvance.stop; congr 1; funext c; exact swapAnswers_accept a b ne _
+  have same : SecAdvance.stop tgt (transformRow (swapAnswers tgt a b ne) r) = SecAdvance.stop tgt r := by
+    unfold SecAdvance.stop; congr 1; funext c; exact swapAnswers_accept tgt a b ne _
   unfold completedField; rw [same]
-  cases hs : SecAdvance.stop r with
+  cases hs : SecAdvance.stop tgt r with
   | none => rfl
   | some c =>
     apply swapAnswers_decode
     exact (Extraction.findCtrAux_some _ _ _ _ hs).2.2.1
 
-theorem completedField_uniform :
-    𝒮[(fun p : Row × HMsgDecoded => completedField p.1 p.2) <$> ($ᵗ (Row × HMsgDecoded))] =
+theorem completedField_uniform (tgt : HMsgTarget) :
+    𝒮[(fun p : Row × HMsgDecoded => completedField tgt p.1 p.2) <$> ($ᵗ (Row × HMsgDecoded))] =
       𝒮[$ᵗ HMsgDecoded] := by
   classical
-  let sample := (fun p : Row × HMsgDecoded => completedField p.1 p.2) <$> ($ᵗ (Row × HMsgDecoded))
+  let sample := (fun p : Row × HMsgDecoded => completedField tgt p.1 p.2) <$> ($ᵗ (Row × HMsgDecoded))
   have constant (a b : HMsgDecoded) : Pr[= a | sample] = Pr[= b | sample] := by
     by_cases same : a = b
     · rw [same]
-    let e := Equiv.prodCongr (transformRow (swapAnswers a b same)) (Equiv.swap a b)
+    let e := Equiv.prodCongr (transformRow (swapAnswers tgt a b same)) (Equiv.swap a b)
     have uniform : 𝒮[e <$> ($ᵗ (Row × HMsgDecoded))] = 𝒮[$ᵗ (Row × HMsgDecoded)] :=
       evalSPMF_map_bijective_uniform_cross _ e e.bijective
-    rw [show Pr[= a | sample] = Pr[= a | (fun p : Row × HMsgDecoded => completedField p.1 p.2) <$>
+    rw [show Pr[= a | sample] = Pr[= a | (fun p : Row × HMsgDecoded => completedField tgt p.1 p.2) <$>
         (e <$> ($ᵗ (Row × HMsgDecoded)))] by
       simp only [sample, probOutput_def, evalSPMF_map, uniform]]
     unfold sample
     rw [probOutput_map, probOutput_map, probEvent_map]
     apply probEvent_ext; rintro ⟨r, d⟩ _
-    change completedField (transformRow (swapAnswers a b same) r) (Equiv.swap a b d) = a ↔
-      completedField r d = b
+    change completedField tgt (transformRow (swapAnswers tgt a b same) r) (Equiv.swap a b d) = a ↔
+      completedField tgt r d = b
     rw [swap_completedField]
     constructor
     · intro h; exact (Equiv.swap a b).injective (h.trans (Equiv.swap_apply_right a b).symm)
@@ -1395,25 +1415,25 @@ theorem uniformList {α : Type} [Fintype α] [SampleableType α] (n : Nat) :
     · rw [← evalSPMF_map, map_eq_pure_bind]; simp
     · simp [consEquiv, List.ofFn_succ]
 
-def acceptedField (r : Row) : Option HMsgDecoded :=
-  (SecAdvance.stop r).map (fun c => decodeHMsg (r.2 (Fin.ofNat _ c)))
+def acceptedField (tgt : HMsgTarget) (r : Row) : Option HMsgDecoded :=
+  (SecAdvance.stop tgt r).map (fun c => decodeHMsg (r.2 (Fin.ofNat _ c)))
 
-def signingHistory : List Row → List HMsgDecoded := List.filterMap acceptedField
+def signingHistory (tgt : HMsgTarget) : List Row → List HMsgDecoded := List.filterMap (acceptedField tgt)
 
-theorem history_subset (t : List (Row × HMsgDecoded)) :
-    signingHistory (t.map Prod.fst) ⊆ t.map (fun p => completedField p.1 p.2) := by
+theorem history_subset (tgt : HMsgTarget) (t : List (Row × HMsgDecoded)) :
+    signingHistory tgt (t.map Prod.fst) ⊆ t.map (fun p => completedField tgt p.1 p.2) := by
   intro d mem
   obtain ⟨r, hr, fields⟩ := List.mem_filterMap.mp mem
   obtain ⟨⟨r', fallback⟩, ht, eq⟩ := List.mem_map.mp hr
   change r' = r at eq; subst r'
   refine List.mem_map.mpr ⟨(r, fallback), ht, ?_⟩
-  cases hs : SecAdvance.stop r with
+  cases hs : SecAdvance.stop tgt r with
   | none => simp [acceptedField, hs] at fields
   | some c => simpa [completedField, acceptedField, hs] using fields
 
 open private expectedValue_map from ShrincsGolfCandidate.F5_2871.BlindCore in
-theorem tapeCoverage (cov : SecCoverage.CoverageBound) (n : Nat) (hn : n ≤ LIFETIME) :
-    expectedValue (SecAdvance.sample n) (SecCoverage.density ∘ signingHistory) ≤ Rates.rLo := by
+theorem tapeCoverage {tgt : HMsgTarget} (cov : SecCoverage.CoverageBound tgt) (n : Nat) (hn : n ≤ LIFETIME) :
+    expectedValue (SecAdvance.sample n) (SecCoverage.density tgt ∘ signingHistory tgt) ≤ Rates.rLo := by
   let tape := sampleList ($ᵗ (Row × HMsgDecoded)) n
   have rowLaw : 𝒮[(Prod.fst : Row × HMsgDecoded → Row) <$> ($ᵗ (Row × HMsgDecoded))] =
       𝒮[SecAdvance.draw] := by
@@ -1424,76 +1444,76 @@ theorem tapeCoverage (cov : SecCoverage.CoverageBound) (n : Nat) (hn : n ≤ LIF
       | zero => rfl
       | succ k ih => simp only [sampleList, SecAdvance.sample, ih]
     rw [← eq]; exact sampleList_map _ _ _ rowLaw n
-  have fields : 𝒮[List.map (fun p : Row × HMsgDecoded => completedField p.1 p.2) <$> tape] =
+  have fields : 𝒮[List.map (fun p : Row × HMsgDecoded => completedField tgt p.1 p.2) <$> tape] =
       𝒮[List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))] :=
-    (sampleList_map _ _ _ completedField_uniform n).trans (uniformList n)
+    (sampleList_map _ _ _ (completedField_uniform tgt) n).trans (uniformList n)
   have swapMean {α : Type} (p q : ProbComp α) (eq : 𝒮[p] = 𝒮[q]) (f : α → ENNReal) :
       expectedValue p f = expectedValue q f := by
     simp only [expectedValue, probOutput_def, eq]
   rw [← swapMean _ _ bare, expectedValue_map]
-  refine (expectedValue_mono _ (fun rows => SecCoverage.density_mono (history_subset rows))).trans ?_
+  refine (expectedValue_mono _ (fun rows => SecCoverage.density_mono tgt (history_subset tgt rows))).trans ?_
   rw [← expectedValue_map, swapMean _ _ fields]
   exact SecCoverage.mean_density cov n hn
 
-theorem tapeCoverage_budget (cov : SecCoverage.CoverageBound) {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
+theorem tapeCoverage_budget {tgt : HMsgTarget} (cov : SecCoverage.CoverageBound tgt) {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
     (run : List Row → ProbComp α) (covered : α → Prop)
     (charge : ∀ t, Pr[covered | run t] ≤
-      (Q : ENNReal) * SecCoverage.density (signingHistory t)) :
+      (Q : ENNReal) * SecCoverage.density tgt (signingHistory tgt t)) :
     Pr[covered | SecAdvance.sample n >>= run] ≤ (Q : ENNReal) * Rates.rLo := by
   rw [probEvent_bind_eq_expectedValue]
   refine (expectedValue_mono _ charge).trans ?_
   have factor :
       expectedValue (SecAdvance.sample n) (fun t => (Q : ENNReal) *
-        SecCoverage.density (signingHistory t)) =
+        SecCoverage.density tgt (signingHistory tgt t)) =
       (Q : ENNReal) *
-        expectedValue (SecAdvance.sample n) (fun t => SecCoverage.density (signingHistory t)) := by
+        expectedValue (SecAdvance.sample n) (fun t => SecCoverage.density tgt (signingHistory tgt t)) := by
     simp only [expectedValue, ← ENNReal.tsum_mul_left]
     exact tsum_congr fun t => mul_left_comm _ _ _
   rw [factor]
   exact mul_le_mul' le_rfl (tapeCoverage cov n hn)
 
-theorem adaptiveTapeCoverage (cov : SecCoverage.CoverageBound) {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
+theorem adaptiveTapeCoverage {tgt : HMsgTarget} (cov : SecCoverage.CoverageBound tgt) {α : Type} (n Q : Nat) (hn : n ≤ LIFETIME)
     (program : List Row → OracleComp SecAdvance.TapeSpec α)
-    (bounded : ∀ t z, z ∈ support (SecCoverage.observe (signingHistory t) (program t)
+    (bounded : ∀ t z, z ∈ support (SecCoverage.observe tgt (signingHistory tgt t) (program t)
       (SecAdvance.initial, t)) → z.calls.length ≤ Q) :
     Pr[fun z => z.hit = true | SecAdvance.sample n >>= fun t =>
-      SecCoverage.observe (signingHistory t) (program t) (SecAdvance.initial, t)] ≤
+      SecCoverage.observe tgt (signingHistory tgt t) (program t) (SecAdvance.initial, t)] ≤
       (Q : ENNReal) * Rates.rLo := by
   apply tapeCoverage_budget cov n Q hn
   intro t
-  let history := signingHistory t
+  let history := signingHistory tgt t
   have sum_le (qs : List Query) :
-      (qs.map (SecCoverage.rate history)).sum ≤ (qs.length : ENNReal) * SecCoverage.density history := by
+      (qs.map (SecCoverage.rate tgt history)).sum ≤ (qs.length : ENNReal) * SecCoverage.density tgt history := by
     induction qs with
     | nil => simp
     | cons q qs ih =>
-      have step : SecCoverage.rate history q ≤ SecCoverage.density history := by
+      have step : SecCoverage.rate tgt history q ≤ SecCoverage.density tgt history := by
         unfold SecCoverage.rate; split <;> simp
       simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.cast_succ, add_mul, one_mul]
-      rw [add_comm ((qs.length : ENNReal) * SecCoverage.density history)]
+      rw [add_comm ((qs.length : ENNReal) * SecCoverage.density tgt history)]
       exact add_le_add step ih
-  refine (SecCoverage.coverage_charge history (program t) _).trans ?_
+  refine (SecCoverage.coverage_charge tgt history (program t) _).trans ?_
   refine (expectedValue_mono_of_support (fun z hz => (sum_le z.calls).trans ?_)).trans_eq
     (SecCoverage.mean_const _ _)
   exact mul_le_mul' (by exact_mod_cast bounded t z hz) le_rfl
 
-def CoveredAnswer (history : List HMsgDecoded) (ans : BitVec 256) : Prop :=
-  hmsgAccept ans = true ∧ BgsCover.bgsCoveredList history (decodeHMsg ans)
+def CoveredAnswer (tgt : HMsgTarget) (history : List HMsgDecoded) (ans : BitVec 256) : Prop :=
+  hmsgAcceptFor tgt ans = true ∧ BgsCover.bgsCoveredList history (decodeHMsg ans)
 
-def CertifiedDigestCache (history : List HMsgDecoded) (s : SecAdvance.State) : Prop :=
-  ∀ q y, s.cache q = some y → CoveredAnswer history y →
-    ∃ m row, s.signed m = some row ∧ ∃ c, Active row c ∧ digestQuery m row c = q
+def CertifiedDigestCache (tgt : HMsgTarget) (history : List HMsgDecoded) (s : SecAdvance.State) : Prop :=
+  ∀ q y, s.cache q = some y → CoveredAnswer tgt history y →
+    ∃ m row, s.signed m = some row ∧ ∃ c, Active tgt row c ∧ digestQuery m row c = q
 
-theorem initial_certified (history : List HMsgDecoded) :
-    CertifiedDigestCache history SecAdvance.initial := by
+theorem initial_certified (tgt : HMsgTarget) (history : List HMsgDecoded) :
+    CertifiedDigestCache tgt history SecAdvance.initial := by
   intro q y cached _; simp [SecAdvance.initial] at cached
 
-theorem install_certified (history : List HMsgDecoded) (s : SecAdvance.State)
-    (ok : CertifiedDigestCache history s) (m : Message) (r : Row) (fresh : s.signed m = none) :
-    CertifiedDigestCache history (SecAdvance.install s m r) := by
+theorem install_certified (tgt : HMsgTarget) (history : List HMsgDecoded) (s : SecAdvance.State)
+    (ok : CertifiedDigestCache tgt history s) (m : Message) (r : Row) (fresh : s.signed m = none) :
+    CertifiedDigestCache tgt history (SecAdvance.install tgt s m r) := by
   intro q y cached covered
   rw [install_cache] at cached
-  cases h : programmedAnswer m r q with
+  cases h : programmedAnswer tgt m r q with
   | none =>
     rw [h, Option.none_or] at cached
     obtain ⟨msg, row, assigned, c, active, addr⟩ := ok q y cached covered
@@ -1508,10 +1528,10 @@ theorem install_certified (history : List HMsgDecoded) (s : SecAdvance.State)
       exact ⟨m, r, Function.update_self _ _ _, c, active, addr⟩
     next => cases h
 
-theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
-    (ok : CertifiedDigestCache history s) (q : Query) (out : BitVec 256 × SecAdvance.State)
+theorem raw_certified (tgt : HMsgTarget) (history : List HMsgDecoded) (s : SecAdvance.State)
+    (ok : CertifiedDigestCache tgt history s) (q : Query) (out : BitVec 256 × SecAdvance.State)
     (run : out ∈ support (SecAdvance.raw q s))
-    (clear : s.cache q = none → ¬ CoveredAnswer history out.1) : CertifiedDigestCache history out.2 := by
+    (clear : s.cache q = none → ¬ CoveredAnswer tgt history out.1) : CertifiedDigestCache tgt history out.2 := by
   rw [SecAdvance.raw, support_map] at run
   obtain ⟨⟨y, c⟩, hc, rfl⟩ := run
   rw [randomOracle.run_eq] at hc
@@ -1535,39 +1555,31 @@ theorem raw_certified (history : List HMsgDecoded) (s : SecAdvance.State)
 theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
     (wire : Bytes SIG_BYTES) (s : Sig) (rep : WireCodec.encodeSig s = wire) (log : GameLog)
     (state : SecAdvance.State) (history : List HMsgDecoded)
-    (coherent : SecAdvance.Coherent state) (certified : CertifiedDigestCache history state)
+    (coherent : SecAdvance.Coherent (hmsgTargetF (signedHash base sk state) (skSeedOf sk)) state)
+    (certified : CertifiedDigestCache (hmsgTargetF (signedHash base sk state) (skSeedOf sk)) history state)
     (accept : verifyStructF (signedHash base sk state) (keygenF (signedHash base sk state) sk) msg s = true)
-    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg
-      (Extraction.spliceSig s (Extraction.gateField (signedHash base sk state) msg s)))
+    (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg s)
     (exposure : let h := signedHash base sk state
       Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s) s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (signStructF (signedHash base sk state) sk e.1).map WireCodec.encodeSig)
     (attempt : ∀ m r, state.signed m = some r → ∃ e ∈ log, e.1 = m)
     (cached : let q := reqHMsgFolded s.salt msg
-      state.cache q = some (SecGate.relabel (baseTarget base sk) ((signedHash base sk state) q))) : False := by
+      state.cache q = some ((signedHash base sk state) q)) : False := by
+  let h := signedHash base sk state
   let q := reqHMsgFolded s.salt msg
-  let v := SecGate.relabel (baseTarget base sk) (signedHash base sk state q)
-  have strict : hmsgAcceptX (baseTarget base sk (decodeHMsg (signedHash base sk state q)).pos.val)
-      (signedHash base sk state q) = true := by
-    have := Extraction.forged_gate_accept (signedHash base sk state) sk msg s accept audit
-    rwa [gateTargetF_signedHash] at this
-  have covered : CoveredAnswer history v := by
-    refine ⟨?_, ?_⟩
-    · show hmsgAccept (SecGate.relabel (baseTarget base sk) (signedHash base sk state q)) = true
-      rw [SecGate.hmsgAccept_relabel]
-      exact strict
-    · show bgsCoveredList history (decodeHMsg (SecGate.relabel (baseTarget base sk) (signedHash base sk state q)))
-      rw [SecGate.decode_relabel]
-      exact Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure
-  obtain ⟨m, row, assigned, c, active, addr⟩ := certified q v cached covered
+  let tgt := hmsgTargetF h (skSeedOf sk)
+  have covered : CoveredAnswer tgt history (h q) :=
+    ⟨(Extraction.accepted_fields h sk msg s accept audit).2.1,
+      Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
+  obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed (signedHash base sk state) sk msg wire s rep log accept audit fresh logged
+  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit fresh logged
   refine ⟨e, mem, c.val, ?_⟩
-  rw [hm]
+  rw [hm]; dsimp only [h]
   rw [signedHash_prf base sk state m row assigned]
   refine ⟨⟨c.isLt, ?_⟩, addr⟩
-  rw [signedHash_stop base sk state coherent m row assigned]
+  rw [signedHash_stop tgt base sk state coherent m row assigned]
   exact active
 
 /-! ### Disjointness of digest region and seeded circuit; `plantedRun` law -/
@@ -1593,7 +1605,7 @@ theorem mix_overlay {D : Type} (sk : SecretKey) (E : Finset Query) (C : Circuit 
 theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
     (low : BlindCore.Table Address) (high : SecBlindGame.HighTable Address) (base digest : Words E) :
     SecBlindGame.reference decode low high (SecTransfer.extend E ∅ (mixTables sk E base digest)) =
-      rawDigestHash sk (SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base))
+      digestHash sk (SecBlindGame.reference decode low high (SecTransfer.extend E ∅ base))
         (SecTransfer.extend E ∅ digest) := by
   classical
   funext q
@@ -1607,7 +1619,7 @@ theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
       cases h : decode q with
       | none => rfl
       | some f => exact (tag (decoded_public h).1).elim
-    simp only [rawDigestHash, if_pos region, SecBlindGame.reference, no]
+    simp only [digestHash, if_pos region, SecBlindGame.reference, no]
     by_cases mem : q ∈ E
     · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
         mixTables, if_pos region]
@@ -1617,26 +1629,17 @@ theorem publicReference_mix (sk : SecretKey) (E : Finset Query)
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_pos mem,
           mixTables, if_neg region]
       · simp only [SecTransfer.extend, QueryCache.empty_apply, Option.getD_none, dif_neg mem]
-    simp only [rawDigestHash, if_neg region, SecBlindGame.reference, same]
+    simp only [digestHash, if_neg region, SecBlindGame.reference, same]
 
-theorem seededReference_mix_raw (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
+theorem seededReference_mix (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
     (seeds : Words Address) (g : Words Address) (base digest : Words E) :
     seededReference E all sk seeds g (mixTables sk E base digest) =
-      rawDigestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
+      digestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
   unfold seededReference
   rw [mix_overlay sk E (seedCircuit E all sk) seeds base digest, publicReference_mix]
   intro i q read
   have t := (seedCircuit_request E all sk seeds read).2
   apply outsideDigest_of_tag sk q.val <;> rw [t] <;> decide
-
-/-- Mixing in relabelled digest words gives the (relabelling) digest hash. -/
-theorem seededReference_mix (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
-    (seeds : Words Address) (g : Words Address) (base digest : Words E) :
-    seededReference E all sk seeds g
-        (mixTables sk E base (relabelWords (baseTarget (seededReference E all sk seeds g base) sk) E digest)) =
-      digestHash sk (seededReference E all sk seeds g base) (SecTransfer.extend E ∅ digest) := by
-  rw [seededReference_mix_raw, digestHash_eq_raw,
-    extend_relabelWords _ E (fun q site => site.mem all)]
 
 theorem mixed_keygen (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
     (seeds rows : Words Address) (ordinary digest : Words E) :
@@ -1645,6 +1648,14 @@ theorem mixed_keygen (sk : SecretKey) (E : Finset Query) (all : structuredQuerie
       packNode16 (merkleWords (labels (lowHalf seeds) rows keygenRoot)) := by
   rw [← seededReference_mix]
   exact keygen_planted E all sk seeds rows _
+
+theorem mixed_hmsgTarget (sk : SecretKey) (E : Finset Query) (all : structuredQueries ⊆ E)
+    (seeds rows : Words Address) (ordinary digest : Words E) :
+    hmsgTargetF (digestHash sk (seededReference E all sk seeds rows ordinary)
+      (SecTransfer.extend E ∅ digest)) (skSeedOf sk) =
+      hmsgTargetOfTable (labels (lowHalf seeds) rows) := by
+  rw [← seededReference_mix]
+  exact hmsgTarget_planted E all sk seeds rows _
 
 theorem seededReference_outside_seed (sk : SecretKey) (E : Finset Query)
     (all : structuredQueries ⊆ E) (seeds rows : Words Address) (base : Words E)
@@ -1680,12 +1691,8 @@ theorem seededMixed_law {α : Type} (E : Finset Query) (all : structuredQueries 
   apply evalSPMF_bind_congr' _; intro seeds
   apply evalSPMF_bind_congr' _; intro rows
   have law := (mixTables_uniform sk E (fun base => run (seededReference E all sk seeds rows base))).symm
-  refine law.trans ?_
-  apply evalSPMF_bind_congr' _; intro ordinary
-  have relabel := (relabelWords_uniform (baseTarget (seededReference E all sk seeds rows ordinary) sk) E
-    (fun digest => run (seededReference E all sk seeds rows (mixTables sk E ordinary digest)))).symm
-  refine relabel.trans ?_
-  simp only [seededReference_mix]
+  simp_rw [seededReference_mix] at law
+  exact law
 
 noncomputable def interactionFootprint {α : Type} (p : OracleComp GameSpec α) :
     Finset Query := by

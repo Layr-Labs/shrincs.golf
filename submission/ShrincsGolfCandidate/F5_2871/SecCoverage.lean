@@ -10,21 +10,21 @@ open scoped ENNReal
 /-- The R2a BGS occupancy certificate (the R2a counterpart of V3's
 `prob_hmsgAccept_and_bgsCoveredList_list_le`, at `rLo`). It is threaded through the security chain as a
 hypothesis until the R2a occupancy proof lands; it is not assumed anywhere as an axiom. -/
-def CoverageBound : Prop :=
+def CoverageBound (tgt : HMsgTarget) : Prop :=
   ∀ n, n ≤ 2 ^ 40 →
     Pr[fun p : List HMsgDecoded × BitVec 256 =>
-        hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
       do
         let hist ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
         let x ← $ᵗ BitVec 256
         pure (hist, x)] ≤ Rates.rLo
 
-noncomputable def density (history : List HMsgDecoded) : ENNReal :=
-  Pr[fun ans : BitVec 256 => hmsgAccept ans = true ∧ bgsCoveredList history (decodeHMsg ans) |
+noncomputable def density (tgt : HMsgTarget) (history : List HMsgDecoded) : ENNReal :=
+  Pr[fun ans : BitVec 256 => hmsgAcceptFor tgt ans = true ∧ bgsCoveredList history (decodeHMsg ans) |
     ($ᵗ BitVec 256)]
 
-theorem density_mono {a b : List HMsgDecoded} (sub : a ⊆ b) :
-    density a ≤ density b :=
+theorem density_mono (tgt : HMsgTarget) {a b : List HMsgDecoded} (sub : a ⊆ b) :
+    density tgt a ≤ density tgt b :=
   probEvent_mono (fun _ _ h => ⟨h.1, bgsCoveredList_mono sub h.2⟩)
 
 noncomputable def coverageRate (q : Query) : ENNReal :=
@@ -32,8 +32,8 @@ noncomputable def coverageRate (q : Query) : ENNReal :=
 
 /-- Under a fixed independent sampling schedule, the occupancy bound is the
     mean conditional density of the whole signing tape. -/
-theorem mean_density (cov : CoverageBound) (n : Nat) (hn : n ≤ LIFETIME) :
-    expectedValue (List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))) density ≤ Rates.rLo := by
+theorem mean_density {tgt : HMsgTarget} (cov : CoverageBound tgt) (n : Nat) (hn : n ≤ LIFETIME) :
+    expectedValue (List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))) (density tgt) ≤ Rates.rLo := by
   have ht := cov n hn
   rw [probEvent_bind_eq_expectedValue] at ht
   apply le_trans _ ht
@@ -72,9 +72,9 @@ theorem mean_sum {ι α : Type} (p : ProbComp α) (s : Finset ι) (f : ι → α
   | empty => simp only [Finset.sum_empty, mean_const]
   | insert i s hi ih => simp only [Finset.sum_insert hi, expectedValue_add, ih]
 
-theorem coverage_fixed_query (cov : CoverageBound) (n : Nat) (hn : n ≤ LIFETIME) (q : Query) :
+theorem coverage_fixed_query {tgt : HMsgTarget} (cov : CoverageBound tgt) (n : Nat) (hn : n ≤ LIFETIME) (q : Query) :
     Pr[fun p : List HMsgDecoded × BitVec 256 =>
-        tagOf q = 3 ∧ hmsgAccept p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
+        tagOf q = 3 ∧ hmsgAcceptFor tgt p.2 = true ∧ bgsCoveredList p.1 (decodeHMsg p.2) |
       do
         let history ← List.ofFn <$> ($ᵗ (Fin n → HMsgDecoded))
         let ans ← $ᵗ BitVec 256
@@ -89,26 +89,26 @@ open Requests
 
 abbrev TapeState := SecAdvance.State × List SecAdvance.Row
 
-noncomputable def rate (h : List HMsgDecoded) (q : Query) : ENNReal :=
-  if tagOf q = 3 then density h else 0
+noncomputable def rate (tgt : HMsgTarget) (h : List HMsgDecoded) (q : Query) : ENNReal :=
+  if tagOf q = 3 then density tgt h else 0
 
 def probes : SecAdvance.TapeSpec.Domain → List Query
   | .inl (.inr q) => [q]
   | _ => []
 
-noncomputable def step (q : SecAdvance.TapeSpec.Domain) (s : TapeState) :
+noncomputable def step (tgt : HMsgTarget) (q : SecAdvance.TapeSpec.Domain) (s : TapeState) :
     ProbComp (SecAdvance.TapeSpec.Range q × TapeState) :=
   match q with
   | .inl q => (fun z => (z.1, z.2, s.2)) <$> (SecAdvance.ordinary q).run s.1
-  | .inr m => SecAdvance.signFrom s.1 m s.2
+  | .inr m => SecAdvance.signFrom tgt s.1 m s.2
 
-def marked (h : List HMsgDecoded) (s : TapeState) :
+def marked (tgt : HMsgTarget) (h : List HMsgDecoded) (s : TapeState) :
     (q : SecAdvance.TapeSpec.Domain) → SecAdvance.TapeSpec.Range q → Prop
-  | .inl (.inr q), x => tagOf q = 3 ∧ s.1.cache q = none ∧ (hmsgAccept x = true ∧ bgsCoveredList h (decodeHMsg x))
+  | .inl (.inr q), x => tagOf q = 3 ∧ s.1.cache q = none ∧ (hmsgAcceptFor tgt x = true ∧ bgsCoveredList h (decodeHMsg x))
   | _, _ => False
 
-theorem raw_coverage_charge (h : List HMsgDecoded) (s : SecAdvance.State) (q : Query) :
-    Pr[fun x => s.cache q = none ∧ (hmsgAccept x.1 = true ∧ bgsCoveredList h (decodeHMsg x.1)) | SecAdvance.raw q s] ≤ density h := by
+theorem raw_coverage_charge (tgt : HMsgTarget) (h : List HMsgDecoded) (s : SecAdvance.State) (q : Query) :
+    Pr[fun x => s.cache q = none ∧ (hmsgAcceptFor tgt x.1 = true ∧ bgsCoveredList h (decodeHMsg x.1)) | SecAdvance.raw q s] ≤ density tgt h := by
   rw [SecAdvance.raw, probEvent_map, randomOracle.run_eq]
   cases hc : s.cache q with
   | some _ => simp
@@ -116,8 +116,8 @@ theorem raw_coverage_charge (h : List HMsgDecoded) (s : SecAdvance.State) (q : Q
     simp only [true_and, ← map_eq_pure_bind, probEvent_map, Function.comp_def]
     exact le_rfl
 
-theorem step_charge (h : List HMsgDecoded) (q : SecAdvance.TapeSpec.Domain) (s : TapeState) :
-    Pr[fun z => marked h s q z.1 | step q s] ≤ ((probes q).map (rate h)).sum := by
+theorem step_charge (tgt : HMsgTarget) (h : List HMsgDecoded) (q : SecAdvance.TapeSpec.Domain) (s : TapeState) :
+    Pr[fun z => marked tgt h s q z.1 | step tgt q s] ≤ ((probes q).map (rate tgt h)).sum := by
   cases q with
   | inr m => simp [marked, probes]
   | inl w =>
@@ -130,7 +130,7 @@ theorem step_charge (h : List HMsgDecoded) (q : SecAdvance.TapeSpec.Domain) (s :
       simp only [step, SecAdvance.ordinary, StateT.run,
         probEvent_map, marked, probes, rate, ht, true_and, List.map_cons, List.map_nil,
         List.sum_cons, List.sum_nil, add_zero, if_true, Function.comp_def]
-      exact raw_coverage_charge h s.1 q
+      exact raw_coverage_charge tgt h s.1 q
 
 structure Observed (α : Type) where
   value : α
@@ -138,29 +138,29 @@ structure Observed (α : Type) where
   calls : List Query
   hit : Bool
 
-noncomputable def record {α : Type} (h : List HMsgDecoded) (s : TapeState)
+noncomputable def record (tgt : HMsgTarget) {α : Type} (h : List HMsgDecoded) (s : TapeState)
     (q : SecAdvance.TapeSpec.Domain) (v : SecAdvance.TapeSpec.Range q) (z : Observed α) : Observed α := by
   classical
-  exact {z with calls := probes q ++ z.calls, hit := decide (marked h s q v) || z.hit}
+  exact {z with calls := probes q ++ z.calls, hit := decide (marked tgt h s q v) || z.hit}
 
 /-- The monitor records whether a fresh raw digest was covered, including a
     digest first read during the verifier. Its flags do not affect its choices. -/
-noncomputable def observe {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α) :
+noncomputable def observe (tgt : HMsgTarget) {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α) :
     TapeState → ProbComp (Observed α) :=
   OracleComp.construct (fun a s => pure ⟨a, s, [], false⟩) (fun q _ rec s => do
-    let (v, s') ← step q s
-    record h s q v <$> rec v s') p
+    let (v, s') ← step tgt q s
+    record tgt h s q v <$> rec v s') p
 
 /-- Forgetting the monitor restores the programmed experiment with the same
     tape and public cache. -/
-theorem observe_projection {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α)
+theorem observe_projection (tgt : HMsgTarget) {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α)
     (s : TapeState) :
-    (fun z => (z.value, z.state.1)) <$> observe h p s = SecAdvance.digestRun p s.1 s.2 := by
+    (fun z => (z.value, z.state.1)) <$> observe tgt h p s = SecAdvance.digestRun tgt p s.1 s.2 := by
   induction p using OracleComp.inductionOn generalizing s with
   | pure a => simp [observe, SecAdvance.digestRun, construct_pure]
   | query_bind q k ih =>
     simp only [observe, SecAdvance.digestRun, construct_query_bind, map_bind, Functor.map_map]
-    change (step q s >>= fun x => (fun z => (z.value, z.state.1)) <$> observe h (k x.1) x.2) = _
+    change (step tgt q s >>= fun x => (fun z => (z.value, z.state.1)) <$> observe tgt h (k x.1) x.2) = _
     simp only [ih]
     cases q with
     | inl w => simp only [step, bind_map_left]; rfl
@@ -176,32 +176,32 @@ theorem mean_indicator {α : Type} (p : ProbComp α) (e : α → Prop) [Decidabl
 
 /-- With the signing tape held fixed, the coverage loss is charged only to
     raw digest-domain queries actually made on the adaptive run. -/
-theorem coverage_charge {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α)
+theorem coverage_charge (tgt : HMsgTarget) {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAdvance.TapeSpec α)
     (s : TapeState) :
-    Pr[fun z => z.hit = true | observe h p s] ≤
-      expectedValue (observe h p s) (fun z => (z.calls.map (rate h)).sum) := by
+    Pr[fun z => z.hit = true | observe tgt h p s] ≤
+      expectedValue (observe tgt h p s) (fun z => (z.calls.map (rate tgt h)).sum) := by
   classical
   induction p using OracleComp.inductionOn generalizing s with
   | pure a => simp [observe, construct_pure]
   | query_bind q k ih =>
     simp only [observe, construct_query_bind]
-    change Pr[fun z : Observed α => z.hit = true | step q s >>= fun x =>
-      record h s q x.1 <$> observe h (k x.1) x.2] ≤
-        expectedValue (step q s >>= fun x => record h s q x.1 <$> observe h (k x.1) x.2)
-          (fun z => (z.calls.map (rate h)).sum)
+    change Pr[fun z : Observed α => z.hit = true | step tgt q s >>= fun x =>
+      record tgt h s q x.1 <$> observe tgt h (k x.1) x.2] ≤
+        expectedValue (step tgt q s >>= fun x => record tgt h s q x.1 <$> observe tgt h (k x.1) x.2)
+          (fun z => (z.calls.map (rate tgt h)).sum)
     rw [probEvent_bind_eq_expectedValue, mean_bind]
     have he (x : SecAdvance.TapeSpec.Range q × TapeState) :
-        expectedValue (record h s q x.1 <$> observe h (k x.1) x.2) (fun z => (z.calls.map (rate h)).sum) =
-          ((probes q).map (rate h)).sum + expectedValue (observe h (k x.1) x.2) (fun z => (z.calls.map (rate h)).sum) := by
+        expectedValue (record tgt h s q x.1 <$> observe tgt h (k x.1) x.2) (fun z => (z.calls.map (rate tgt h)).sum) =
+          ((probes q).map (rate tgt h)).sum + expectedValue (observe tgt h (k x.1) x.2) (fun z => (z.calls.map (rate tgt h)).sum) := by
       simp only [map_eq_pure_bind, mean_bind, mean_pure, record, List.map_append, List.sum_append,
         expectedValue_add, mean_const]
     simp only [he, expectedValue_add, mean_const]
-    refine le_trans ?_ (add_le_add (step_charge h q s) le_rfl)
+    refine le_trans ?_ (add_le_add (step_charge tgt h q s) le_rfl)
     rw [← mean_indicator, ← expectedValue_add]
     apply expectedValue_mono
     intro x
     rw [probEvent_map]
-    by_cases hx : marked h s q x.1
+    by_cases hx : marked tgt h s q x.1
     · simp only [hx, if_true]
       exact probEvent_le_one.trans le_self_add
     · simp only [Function.comp_def, record, hx, decide_false, Bool.false_or, if_false, zero_add]
@@ -210,6 +210,6 @@ theorem coverage_charge {α : Type} (h : List HMsgDecoded) (p : OracleComp SecAd
 end Monitor
 
 /-- Unconditional `F5_2871` coverage certificate (`≤ Rates.rLo`), proved in `BgsCover`. -/
-theorem f5_coverageBound : CoverageBound := BgsCover.f5_coverageBound
+theorem f5_coverageBound (tgt : HMsgTarget) : CoverageBound tgt := BgsCover.f5_coverageBoundFor tgt
 
 end ShrincsGolfCandidate.F5_2871.SecCoverage

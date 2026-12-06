@@ -14,51 +14,51 @@ set_option maxHeartbeats 1500000
 set_option maxRecDepth 8192
 
 private theorem overlay_index (s : SecAdvance.State) (m : Message) (x : BitVec 256)
-    (t : Selective.Answers) (i : Nat) (hi : i < 2 ^ 25) :
-    (s.cache (hmsgWire m x i)).getD (t (Fin.ofNat (2 ^ 25) i)) =
-      Selective.overlay (SecAdvance.cellMemo s m x) t (Fin.ofNat (2 ^ 25) i) := by
-  let c : SecAdvance.Counter := Fin.ofNat (2 ^ 25) i
+    (t : Selective.Answers) (i : Nat) (hi : i < 2 ^ 26) :
+    (s.cache (hmsgWire m x i)).getD (t (Fin.ofNat (2 ^ 26) i)) =
+      Selective.overlay (SecAdvance.cellMemo s m x) t (Fin.ofNat (2 ^ 26) i) := by
+  let c : SecAdvance.Counter := Fin.ofNat (2 ^ 26) i
   have eq : c.val = i := Nat.mod_eq_of_lt hi
   exact congrArg (fun j => (s.cache (hmsgWire m x j)).getD (t c)) eq.symm
 
 attribute [local irreducible] replayPrefix SecAdvance.stop SecAdvance.install in
-theorem openHMsgPrefix {α : Type} (E : Finset Query) (m : Message)
+theorem openHMsgPrefix (tgt : HMsgTarget) {α : Type} (E : Finset Query) (m : Message)
     (s : SecAdvance.State) (x : BitVec 256)
-    (inside : ∀ i < 2 ^ 25, hmsgWire m x i ∈ E)
+    (inside : ∀ i < 2 ^ 26, hmsgWire m x i ∈ E)
     (run : Option Nat → Hash → ProbComp α) :
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := SecTransfer.extend E s.cache words
-      run (vWalk h (saltOf x) m) h] =
+      run (findFtsCtrF h tgt (saltOf x) m) h] =
       𝒮[(do
         let tape ← $ᵗ (SecAdvance.Counter → BitVec 256)
         let row : Row := (x, Selective.overlay (SecAdvance.cellMemo s m x)
-          (Selective.transplant (SecAdvance.cellMemo s m x) tape))
+          (Selective.transplant tgt (SecAdvance.cellMemo s m x) tape))
         let words ← $ᵗ Words E
-        run (SecAdvance.stop row) (SecTransfer.extend E (SecAdvance.install s m row).cache words))] := by
+        run (SecAdvance.stop tgt row) (SecTransfer.extend E (SecAdvance.install tgt s m row).cache words))] := by
   classical
   let memo := SecAdvance.cellMemo s m x
   let cont (row : Row) : ProbComp α := do
     let words ← $ᵗ Words E
-    run (SecAdvance.stop row) (SecTransfer.extend E (SecAdvance.install s m row).cache words)
+    run (SecAdvance.stop tgt row) (SecTransfer.extend E (SecAdvance.install tgt s m row).cache words)
   have install (tape : Selective.Answers) :
-      replayPrefix (hmsgWire m x) hmsgAccept
-          (fun i => (s.cache (hmsgWire m x i)).getD (tape (Fin.ofNat _ i))) (2 ^ 25) 0 s.cache =
-        (SecAdvance.stop (x, Selective.overlay memo tape),
-          (SecAdvance.install s m (x, Selective.overlay memo tape)).cache) := by
-    refine Eq.trans ?_ (replayHMsg_install s m (x, Selective.overlay memo tape))
+      replayPrefix (hmsgWire m x) (hmsgAcceptFor tgt)
+          (fun i => (s.cache (hmsgWire m x i)).getD (tape (Fin.ofNat _ i))) (2 ^ 26) 0 s.cache =
+        (SecAdvance.stop tgt (x, Selective.overlay memo tape),
+          (SecAdvance.install tgt s m (x, Selective.overlay memo tape)).cache) := by
+    refine Eq.trans ?_ (replayHMsg_install tgt s m (x, Selective.overlay memo tape))
     apply replayPrefix_congr
     intro i _ hi
-    have less : i < 2 ^ 25 := by simpa only [Nat.zero_add] using hi
+    have less : i < 2 ^ 26 := by simpa only [Nat.zero_add] using hi
     exact overlay_index s m x tape i less
-  have law := openFreshHMsgPrefix E m x s.cache inside run
+  have law := openFreshHMsgPrefix tgt E m x s.cache inside run
   dsimp only at law
   have initial : 𝒮[($ᵗ Words E) >>= fun words =>
       let h := SecTransfer.extend E s.cache words
-      run (vWalk h (saltOf x) m) h] =
+      run (findFtsCtrF h tgt (saltOf x) m) h] =
       𝒮[($ᵗ Selective.Answers) >>= fun t => cont (x, Selective.overlay memo t)] := by
-    simpa only [install, vWalk_wire, cont] using law
+    simpa only [install, findFtsCtrF_wire, cont] using law
   refine initial.trans ?_
-  have exchange := Selective.transplant_law memo
+  have exchange := Selective.transplant_law tgt memo
   have eq := congrArg (fun dist : SPMF Selective.Answers => dist >>= fun a => 𝒮[cont (x, a)]) exchange.symm
   simpa only [← evalSPMF_bind, bind_map_left, Function.comp_def, memo, cont] using eq
 
@@ -118,23 +118,23 @@ theorem DigestMemo.withPrf_cellMemo {sk : SecretKey} {memo : QueryCache HashSpec
   funext c
   exact inv.withPrf_digest m x (SecAdvance.tagOf_cellQuery ..)
 
-theorem DigestMemo.withPrf_advance {sk : SecretKey} {memo : QueryCache HashSpec}
+theorem DigestMemo.withPrf_advance (tgt : HMsgTarget) {sk : SecretKey} {memo : QueryCache HashSpec}
     {state : SecAdvance.State} (inv : DigestMemo sk memo state)
     (m : Message) (r : Row) :
-    SecAdvance.advance (withPrfMemo sk memo state m r.1) m r ↔ SecAdvance.advance state m r := by
+    SecAdvance.advance tgt (withPrfMemo sk memo state m r.1) m r ↔ SecAdvance.advance tgt state m r := by
   unfold SecAdvance.advance
   rw [inv.withPrf_cellMemo m r.1]
 
-theorem DigestMemo.installed {sk : SecretKey} {memo : QueryCache HashSpec}
+theorem DigestMemo.installed (tgt : HMsgTarget) {sk : SecretKey} {memo : QueryCache HashSpec}
     {state : SecAdvance.State} (inv : DigestMemo sk memo state) (m : Message) (r : Row) :
-    DigestMemo sk (SecAdvance.install (withPrfMemo sk memo state m r.1) m r).cache
-      (SecAdvance.install state m r) := by
+    DigestMemo sk (SecAdvance.install tgt (withPrfMemo sk memo state m r.1) m r).cache
+      (SecAdvance.install tgt state m r) := by
   constructor
   · intro p tag
     simp only [install_cache, inv.withPrf_digest m r.1 tag]
   · intro n
-    have none : programmedAnswer m r (reqPrfMsg (skPrfOf sk) n) = none := by
-      cases h : programmedAnswer m r (reqPrfMsg (skPrfOf sk) n) with
+    have none : programmedAnswer tgt m r (reqPrfMsg (skPrfOf sk) n) = none := by
+      cases h : programmedAnswer tgt m r (reqPrfMsg (skPrfOf sk) n) with
       | none => rfl
       | some v =>
         obtain ⟨i, eq⟩ := SecAdvance.programmedAnswer_address h
@@ -164,28 +164,34 @@ theorem open_fresh_prf {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finse
   change 𝒮[($ᵗ Words E) >>= fun words =>
     let h := digestHash sk ordinary (SecTransfer.extend E memo words)
     run (h q) h] = _
-  have value (h : Hash) : digestHash sk ordinary h q = h q := by
-    have site : ¬ GateSite q := fun site => by
-      have := site.1; rw [tagOf_reqPrfMsg] at this; cases this
-    rw [digestHash_region sk ordinary h (Or.inr ⟨m, rfl⟩), gateAnswer, if_neg site]
+  have value (h : Hash) : digestHash sk ordinary h q = h q :=
+    if_pos (show DigestRegion sk q from Or.inr ⟨m, rfl⟩)
   simpa only [value, randomOracle.run_eq, fresh, bind_assoc, pure_bind] using
     SecTransfer.extend_sample_query E memo q inside (fun x h => run x (digestHash sk ordinary h))
 
-theorem open_fresh_prefix {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finset Query)
+theorem open_fresh_prefix (tgt : HMsgTarget) {α : Type} (sk : SecretKey) (ordinary : Hash) (E : Finset Query)
     (all : structuredQueries ⊆ E) (memo : QueryCache HashSpec)
     (state : SecAdvance.State) (inv : DigestMemo sk memo state) (m : Message) (x : BitVec 256)
     (run : Option Nat → Hash → ProbComp α) :
     𝒮[($ᵗ Words E) >>= fun words =>
       let h := digestHash sk ordinary (SecTransfer.extend E (withPrfMemo sk memo state m x).cache words)
-      run (findFtsCtrF h (skSeedOf sk) (saltOf x) m) h] =
+      run (findFtsCtrF h tgt (saltOf x) m) h] =
     𝒮[($ᵗ (SecAdvance.Counter → BitVec 256)) >>= fun tape => ($ᵗ Words E) >>= fun words =>
       let row : Row := (x, Selective.overlay (SecAdvance.cellMemo state m x)
-        (Selective.transplant (SecAdvance.cellMemo state m x) tape))
-      let next := SecAdvance.install (withPrfMemo sk memo state m x) m row
-      run (SecAdvance.stop row) (digestHash sk ordinary (SecTransfer.extend E next.cache words))] := by
-  simp only [findFtsCtrF_digestHash]
+        (Selective.transplant tgt (SecAdvance.cellMemo state m x) tape))
+      let next := SecAdvance.install tgt (withPrfMemo sk memo state m x) m row
+      run (SecAdvance.stop tgt row) (digestHash sk ordinary (SecTransfer.extend E next.cache words))] := by
+  have eq (h : Hash) :
+      findFtsCtrF (digestHash sk ordinary h) tgt (saltOf x) m =
+        findFtsCtrF h tgt (saltOf x) m := by
+    unfold findFtsCtrF
+    congr 1
+    funext c
+    rw [digestHash, if_pos (show DigestRegion sk (reqHMsgFolded (foldSalt (saltOf x) c) m) from
+      Or.inl (tagOf_reqHMsgFolded ..))]
+  simp only [eq]
   have addr := inv.withPrf_cellMemo m x
-  simpa only [addr] using openHMsgPrefix E m (withPrfMemo sk memo state m x) x
+  simpa only [addr] using openHMsgPrefix tgt E m (withPrfMemo sk memo state m x) x
     (fun i _ => all ((SecPlanting.mem_structuredQueries _).mpr (by change 0 < 7; decide)))
     (fun ctr h => run ctr (digestHash sk ordinary h))
 

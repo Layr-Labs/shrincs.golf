@@ -227,6 +227,7 @@ abbrev SG_PC_gc_tb : BitVec 64 := 0x2730#64
 abbrev SG_PC_gc_gx : BitVec 64 := 0x27f8#64
 abbrev SG_PC_gc_l3 : BitVec 64 := 0x282c#64
 abbrev SG_PC_dense_eval : BitVec 64 := 0x2a04#64
+abbrev SG_PC_dense_build : BitVec 64 := 0x2c10#64
 def SG_CODE_start : List (BitVec 32) := [
   0x564000ef#32, 0x00200313#32, 0x0062b023#32, 0x0002b423#32, 0x01003303#32, 0x01803383#32, 0x0062b823#32, 0x0072bc23#32,
   0x03003303#32, 0x0262b023#32, 0x03803303#32, 0x0262b423#32, 0x04003303#32, 0x0262b823#32, 0x04803303#32, 0x0262bc23#32,
@@ -308,7 +309,7 @@ theorem codeAt_SG_decode_hmsg : CodeAt signImage 0x1384#64 CODE_decode_hmsg := b
   have h : (signImage.code.drop 225).take 119 = CODE_decode_hmsg := by decide +kernel
   exact h ▸ List.take_prefix 119 (signImage.code.drop 225)
 def SG_CODE_wots_eval_digest : List (BitVec 32) := [
-  0x4a40106f#32, 0x01000137#32, 0xb5010113#32, 0x1c40106f#32, 0x006e9e93#32, 0x006ede93#32, 0x0102b303#32, 0x0182b383#32,
+  0x4a40106f#32, 0x01000137#32, 0xb5010113#32, 0x6a40106f#32, 0x006e9e93#32, 0x006ede93#32, 0x0102b303#32, 0x0182b383#32,
   0x02300f13#32, 0x03e37333#32, 0x03e3f3b3#32, 0x00439393#32, 0x00730333#32, 0x03e37333#32, 0x03a31313#32, 0x006eeeb3#32,
   0x010002b7#32, 0xb5028293#32, 0x00751313#32, 0x006282b3#32, 0x0302b303#32, 0x026e5f33#32, 0x026e7e33#32, 0x0402b383#32,
   0x0a7f7063#32, 0x0382b303#32, 0x026edfb3#32, 0x026efeb3#32, 0x0482b683#32, 0x08dff663#32, 0x03f38733#32, 0x01e70733#32,
@@ -323,7 +324,7 @@ theorem codeAt_SG_wots_eval_digest : CodeAt signImage 0x1560#64 SG_CODE_wots_eva
   have h : (signImage.code.drop 344).take 67 = SG_CODE_wots_eval_digest := by decide +kernel
   exact h ▸ List.take_prefix 67 (signImage.code.drop 344)
 def SG_CODE_sg_entry_shim : List (BitVec 32) := [
-  0x01000137#32, 0xb5010113#32, 0x1c40106f#32
+  0x01000137#32, 0xb5010113#32, 0x6a40106f#32
 ]
 theorem codeAt_SG_sg_entry_shim : CodeAt signImage 0x1564#64 SG_CODE_sg_entry_shim := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
@@ -881,4 +882,23 @@ theorem codeAt_VF_dense_eval : CodeAt verifyImage 0x22ec#64 CODE_dense_eval := b
   have h : (verifyImage.code.drop 1211).take 131 = CODE_dense_eval := by decide +kernel
   exact h ▸ List.take_prefix 131 (verifyImage.code.drop 1211)
 
+def SG_CODE_dense_build : List (BitVec 32) := [
+  0x00fc7537#32, 0x8f050513#32, 0x02400593#32, 0x00c00613#32, 0x1a400693#32, 0x00b00713#32, 0x1bc00793#32, 0x01800813#32,
+  0x18100893#32, 0x080000ef#32, 0x00fd3537#32, 0xa9850513#32, 0x02b00593#32, 0x00b00613#32, 0x1ce00693#32, 0x00b00713#32,
+  0x20500793#32, 0x03700813#32, 0x1ce00893#32, 0x058000ef#32, 0x00fdf537#32, 0x1b850513#32, 0x03400593#32, 0x00b00613#32,
+  0x23100693#32, 0x00a00713#32, 0x26200793#32, 0x03100813#32, 0x1fe00893#32, 0x030000ef#32, 0x00fee537#32, 0x15850513#32,
+  0x04500593#32, 0x00a00613#32, 0x2a800693#32, 0x00a00713#32, 0x35300793#32, 0x0ab00813#32, 0x2a800893#32, 0x008000ef#32,
+  0xa81ff06f#32, 0x00168913#32, 0x00391913#32, 0x00050293#32, 0x00000313#32, 0x00133393#32, 0x0072b023#32, 0x00828293#32,
+  0x00130313#32, 0xfe66f8e3#32, 0x00100e13#32, 0x00000313#32, 0x00130e93#32, 0x01d5b3b3#32, 0x40be8f33#32, 0x027f0f33#32,
+  0x41ee8eb3#32, 0x00000f13#32, 0x41228fb3#32, 0x000fb383#32, 0x007f0f33#32, 0xff8f8f93#32, 0xfffe8e93#32, 0xfe0e98e3#32,
+  0x01e2b023#32, 0x00828293#32, 0x00130313#32, 0xfc66f2e3#32, 0x001e0e13#32, 0xfbc67ce3#32, 0x02e909b3#32, 0x00a989b3#32,
+  0x00381393#32, 0x007989b3#32, 0x02c90a33#32, 0x00aa0a33#32, 0x410783b3#32, 0x00339393#32, 0x007a0a33#32, 0x00000f13#32,
+  0x00000f93#32, 0x00080313#32, 0x0009b383#32, 0x000a3e03#32, 0x03c3beb3#32, 0x03c383b3#32, 0x007f0f33#32, 0x007f33b3#32,
+  0x01df8fb3#32, 0x007f8fb3#32, 0x01e2b023#32, 0x01f2b423#32, 0x01028293#32, 0x00898993#32, 0xff8a0a13#32, 0x00130313#32,
+  0xfc68f4e3#32, 0x00008067#32
+]
+theorem codeAt_SG_dense_build : CodeAt signImage 0x2c10#64 SG_CODE_dense_build := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1796).take 98 = SG_CODE_dense_build := by decide +kernel
+  exact h ▸ List.take_prefix 98 (signImage.code.drop 1796)
 end ShrincsGolfCandidate.F5_2871.Machine.AutoLayout

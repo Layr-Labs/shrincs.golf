@@ -14,7 +14,8 @@ layout number is a generated name (`Machine.Base`: `DENSE_LO`, `DENSE_HI`, `DENS
 * `DenseAt s`: every count `cnt (htW l) i j` (`i ≤ denseB l`, `j ≤ denseU l`) and every split prefix
   `splitPrefix l u` (`splitLo l ≤ u ≤ splitHi l`, two words, low first) is in memory at the addresses of
   the generated layout (`denseCountBase`, `denseSplitBase`, defined in `Machine.Base`).
-* It holds in the initial state of the sign and verify images (`denseAt_initial_sign`, `denseAt_initial_verify`).
+* It holds in the verify image's initial state (`denseAt_initial_verify`) and, in the sign image, after the run-time
+  table builder (`F5d.DenseBuild.dense_build_spec`).
 * It is preserved by any change of memory outside the tables `[DENSE_LO, DENSE_HI)` (Base: the generated layout's
   first table byte and the first byte past the tables): `DenseAt.of_memEq` takes the original frame predicate
   `MemEqOutside ranges s t` and a check that each range lies below `DENSE_LO` or at or above `DENSE_HI`;
@@ -429,17 +430,6 @@ theorem denseAt_writeBytesAsWords_denseData (s : MachineState) :
       exact h0
     · exact hoff 8 (by decide) (by decide)
 
-/-- `DenseAt` in the sign image's initial state. -/
-theorem denseAt_initial_sign (sk : SecretKey) (msg : Message) :
-    DenseAt (initialState submission .sign (sk, msg)) := by
-  rw [initialState_sign_eq]
-  have h1 := denseAt_writeBytesAsWords_denseData Riscv.initialMachine
-  have h2 := h1.writeBytesAsWords_below 0#64 (bytes sk)
-    (by rw [show (bytes sk).length = 32 by simp [bytes]]; decide)
-  have h3 := h2.writeBytesAsWords_below 48#64 (bytes msg)
-    (by rw [show (bytes msg).length = 32 by simp [bytes]]; decide)
-  exact h3.setReg .x2 IMAGE_DATA_BASE
-
 /-- `DenseAt` in the verify image's initial state. -/
 theorem denseAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     DenseAt (initialState submission .verify (msg, pk, raw)) := by
@@ -503,11 +493,11 @@ private theorem getReg_addi_self (t : MachineState) (rd rs : Reg) (imm : BitVec 
   show ((t.setReg rd (t.getReg rs + signExtend12 imm)).setPC (t.pc + 4)).getReg rd = _
   rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq h]
 
-/-- The sign image's entry shim: from pc `0x1000`, four instructions (four cycles) reach `gc_tb` with
-`ra = 0x1004` and `sp = DATA_BASE`, the original state after its word 0 (`jal ra, gc_tb`); no other register and no
-memory word changes. -/
+/-- The sign image's entry shim: from pc `0x1000`, four instructions (four cycles) reach the table builder
+`dense_build` (`F5d.DenseBuild`, which ends with `jal zero, gc_tb`) with `ra = 0x1004` and `sp = DATA_BASE`; no other
+register and no memory word changes. -/
 theorem sign_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
-    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_gc_tb ∧ t.getReg .x1 = 0x1004#64 ∧
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_dense_build ∧ t.getReg .x1 = 0x1004#64 ∧
       t.getReg .x2 = DATA_BASE ∧ RegsPreserved [.x1, .x2] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hp1 : (execInstrBr s (.JAL .x1 1380#21)).pc = SG_PC_sg_entry_shim + BitVec.ofNat 64 (4 * 0) := by
     show s.pc + signExtend21 1380#21 = _; rw [hpc]; decide
@@ -523,10 +513,10 @@ theorem sign_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 0 _ rfl _ hp1]; rfl) rfl rfl
   have h3 := shim_step (image := signImage) (i := .ADDI .x2 .x2 0xb50#12) (by
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 1 _ rfl _ hp2]; rfl) rfl rfl
-  have h4 := shim_step (image := signImage) (i := .JAL .x0 4548#21) (by
+  have h4 := shim_step (image := signImage) (i := .JAL .x0 5796#21) (by
     rw [CodeAt.fetch_at codeAt_SG_sg_entry_shim 2 _ rfl _ hp3]; rfl) rfl rfl
   refine ⟨_, Steps.of_eq (h1.trans (h2.trans (h3.trans h4))) rfl rfl, ?_, ?_, ?_, ?_, fun _ => rfl⟩
-  · show s.pc + signExtend21 1380#21 + 4 + 4 + signExtend21 4548#21 = _; rw [hpc]; decide
+  · show s.pc + signExtend21 1380#21 + 4 + 4 + signExtend21 5796#21 = _; rw [hpc]; decide
   · rw [getReg_jal_x0, getReg_addi _ _ _ _ _ (by decide), getReg_lui _ _ _ _ (by decide),
       getReg_jal_self _ _ _ (by decide), hpc]
     decide
@@ -574,7 +564,6 @@ theorem verify_entry_shim (s : MachineState) (hpc : s.pc = 0x1000#64) :
 end ShrincsGolfCandidate.F5d
 
 #print axioms ShrincsGolfCandidate.F5d.denseAt_writeBytesAsWords_denseData
-#print axioms ShrincsGolfCandidate.F5d.denseAt_initial_sign
 #print axioms ShrincsGolfCandidate.F5d.denseAt_initial_verify
 #print axioms ShrincsGolfCandidate.F5d.DenseAt.of_memEq
 #print axioms ShrincsGolfCandidate.F5_2871.Machine.Base.rodataAt_initialState_sign

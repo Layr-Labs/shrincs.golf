@@ -261,7 +261,7 @@ def signCode : List (BitVec 32) := [
   0xdb5ff0ef#32, 0x00148493#32, 0xfd24ece3#32, 0x4c200393#32, 0x027475b3#32, 0x02745433#32, 0x00200513#32, 0x00001637#32,
   0x34060613#32, 0xd91ff0ef#32, 0x1fe00393#32, 0x027475b3#32, 0x00300513#32, 0x00001637#32, 0x4c060613#32, 0xd79ff0ef#32,
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x04010113#32, 0x00008067#32,
-  0x4a40106f#32, 0x01000137#32, 0xb5010113#32, 0x1c40106f#32, 0x006e9e93#32, 0x006ede93#32, 0x0102b303#32, 0x0182b383#32,
+  0x4a40106f#32, 0x01000137#32, 0xb5010113#32, 0x6a40106f#32, 0x006e9e93#32, 0x006ede93#32, 0x0102b303#32, 0x0182b383#32,
   0x02300f13#32, 0x03e37333#32, 0x03e3f3b3#32, 0x00439393#32, 0x00730333#32, 0x03e37333#32, 0x03a31313#32, 0x006eeeb3#32,
   0x010002b7#32, 0xb5028293#32, 0x00751313#32, 0x006282b3#32, 0x0302b303#32, 0x026e5f33#32, 0x026e7e33#32, 0x0402b383#32,
   0x0a7f7063#32, 0x0382b303#32, 0x026edfb3#32, 0x026efeb3#32, 0x0482b683#32, 0x08dff663#32, 0x03f38733#32, 0x01e70733#32,
@@ -442,7 +442,20 @@ def signCode : List (BitVec 32) := [
   0x01800e6f#32, 0x00100513#32, 0x00008067#32, 0x00000513#32, 0x00000593#32, 0x00008067#32, 0xfff78793#32, 0x02778333#32,
   0x00628333#32, 0x04078063#32, 0x00371e93#32, 0x01d30eb3#32, 0x00000f13#32, 0x000ebf83#32, 0x01f6ea63#32, 0x41f686b3#32,
   0x001f0f13#32, 0xff8e8e93#32, 0xfedff06f#32, 0x01e8b023#32, 0x00888893#32, 0x41e70733#32, 0x40730333#32, 0xfff78793#32,
-  0xfc5ff06f#32, 0x00e8b023#32, 0x00888893#32, 0x000e0067#32
+  0xfc5ff06f#32, 0x00e8b023#32, 0x00888893#32, 0x000e0067#32,
+  0x00fc7537#32, 0x8f050513#32, 0x02400593#32, 0x00c00613#32, 0x1a400693#32, 0x00b00713#32, 0x1bc00793#32, 0x01800813#32,
+  0x18100893#32, 0x080000ef#32, 0x00fd3537#32, 0xa9850513#32, 0x02b00593#32, 0x00b00613#32, 0x1ce00693#32, 0x00b00713#32,
+  0x20500793#32, 0x03700813#32, 0x1ce00893#32, 0x058000ef#32, 0x00fdf537#32, 0x1b850513#32, 0x03400593#32, 0x00b00613#32,
+  0x23100693#32, 0x00a00713#32, 0x26200793#32, 0x03100813#32, 0x1fe00893#32, 0x030000ef#32, 0x00fee537#32, 0x15850513#32,
+  0x04500593#32, 0x00a00613#32, 0x2a800693#32, 0x00a00713#32, 0x35300793#32, 0x0ab00813#32, 0x2a800893#32, 0x008000ef#32,
+  0xa81ff06f#32, 0x00168913#32, 0x00391913#32, 0x00050293#32, 0x00000313#32, 0x00133393#32, 0x0072b023#32, 0x00828293#32,
+  0x00130313#32, 0xfe66f8e3#32, 0x00100e13#32, 0x00000313#32, 0x00130e93#32, 0x01d5b3b3#32, 0x40be8f33#32, 0x027f0f33#32,
+  0x41ee8eb3#32, 0x00000f13#32, 0x41228fb3#32, 0x000fb383#32, 0x007f0f33#32, 0xff8f8f93#32, 0xfffe8e93#32, 0xfe0e98e3#32,
+  0x01e2b023#32, 0x00828293#32, 0x00130313#32, 0xfc66f2e3#32, 0x001e0e13#32, 0xfbc67ce3#32, 0x02e909b3#32, 0x00a989b3#32,
+  0x00381393#32, 0x007989b3#32, 0x02c90a33#32, 0x00aa0a33#32, 0x410783b3#32, 0x00339393#32, 0x007a0a33#32, 0x00000f13#32,
+  0x00000f93#32, 0x00080313#32, 0x0009b383#32, 0x000a3e03#32, 0x03c3beb3#32, 0x03c383b3#32, 0x007f0f33#32, 0x007f33b3#32,
+  0x01df8fb3#32, 0x007f8fb3#32, 0x01e2b023#32, 0x01f2b423#32, 0x01028293#32, 0x00898993#32, 0xff8a0a13#32, 0x00130313#32,
+  0xfc68f4e3#32, 0x00008067#32
 ]
 
 def verifyCode : List (BitVec 32) := [
@@ -617,14 +630,14 @@ def verifyCode : List (BitVec 32) := [
 ]
 
 theorem keygenCode_length : keygenCode.length = 211 := by decide +kernel
-theorem signCode_length : signCode.length = 1796 := by decide +kernel
+theorem signCode_length : signCode.length = 1894 := by decide +kernel
 theorem verifyCode_length : verifyCode.length = 1342 := by decide +kernel
 
 theorem denseData_length : denseData.length = 235280 := by
   simp only [denseData, List.length_append, List.length_replicate, denseTables_length, rodataBytes_length]
 
 def keygenImage : Image := ⟨keygenCode, []⟩
-def signImage : Image := ⟨signCode, denseData⟩
+def signImage : Image := ⟨signCode, rodataBytes⟩
 def verifyImage : Image := ⟨verifyCode, denseData⟩
 
 def f5Layout : Layout :=
@@ -654,23 +667,23 @@ theorem image_verify : submission.image .verify = verifyImage := rfl
 theorem keygenImage_code : keygenImage.code = keygenCode := rfl
 theorem keygenImage_data : keygenImage.data = [] := rfl
 theorem signImage_code : signImage.code = signCode := rfl
-theorem signImage_data : signImage.data = denseData := rfl
+theorem signImage_data : signImage.data = rodataBytes := rfl
 theorem verifyImage_code : verifyImage.code = verifyCode := rfl
 theorem verifyImage_data : verifyImage.data = denseData := rfl
 
 theorem keygenImage_byteSize : keygenImage.byteSize = 844 := by
   rw [Image.byteSize, keygenImage_code, keygenImage_data, keygenCode_length, List.length_nil]
 
-theorem signImage_byteSize : signImage.byteSize = 242464 := by
-  rw [Image.byteSize, signImage_code, signImage_data, signCode_length, denseData_length]
+theorem signImage_byteSize : signImage.byteSize = 8776 := by
+  rw [Image.byteSize, signImage_code, signImage_data, signCode_length, rodataBytes_length]
 
 theorem verifyImage_byteSize : verifyImage.byteSize = 240648 := by
   rw [Image.byteSize, verifyImage_code, verifyImage_data, verifyCode_length, denseData_length]
 
 theorem memoryBytes_eq : MEMORY_BYTES = 16777216 := rfl
 
-theorem dataBase_sign : Riscv.dataBase signImage = 0xfc68f0 := by
-  rw [Riscv.dataBase, signImage_data, denseData_length, memoryBytes_eq]
+theorem dataBase_sign : Riscv.dataBase signImage = 0xfffb50 := by
+  rw [Riscv.dataBase, signImage_data, rodataBytes_length, memoryBytes_eq]
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfc68f0 := by
   rw [Riscv.dataBase, verifyImage_data, denseData_length, memoryBytes_eq]
@@ -680,7 +693,7 @@ theorem dataBase_keygen : Riscv.dataBase keygenImage = 0x1000000 := by
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 483956 := by
+    (submission.image .verify).byteSize = 250268 := by
   rw [image_keygen, image_sign, image_verify, keygenImage_byteSize, signImage_byteSize, verifyImage_byteSize]
 
 -- `LayoutValid` mentions the image only through `Riscv.dataBase`: rewrite it with its value, then decide a

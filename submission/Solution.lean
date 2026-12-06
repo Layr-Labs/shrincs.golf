@@ -2,11 +2,12 @@ import ShrincsGolf
 import ShrincsGolfCandidate.Bgs4.Machine.Images
 import ShrincsGolfCandidate.Bgs4.Ext2899.IdealSecure2899Final
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjO2Main
+import ShrincsGolfCandidate.CompactKeygenBgs4.Certificate
 
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.Bgs4.Machine.Images.submission
+  ShrincsGolfCandidate.CompactKeygenBgs4.Compact.submission
 
 theorem signature_bytes : submission.sizes.signature = 2881 := by
   unfold submission
@@ -19,13 +20,18 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 22184 := by
-  unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Machine.Images.algorithm_bytes
+    (submission.image .verify).byteSize = 21168 := by
+  have hk := ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygen_bytes
+  have ⟨_, hs, hv⟩ := ShrincsGolfCandidate.Bgs4.Machine.Images.image_sizes
+  have h1 : submission.image .keygen = ShrincsGolfCandidate.CompactKeygenBgs4.Compact.keygenImage := rfl
+  have h2 : submission.image .sign = ShrincsGolfCandidate.Bgs4.Machine.Images.signImage := rfl
+  have h3 : submission.image .verify = ShrincsGolfCandidate.Bgs4.Machine.Images.verifyImage := rfl
+  rw [h1, h2, h3, hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 576200 := by
   unfold submission
-  exact ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
-    ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain
+  exact ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
+    (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
+      ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)
 
 end ShrincsGolf.Challenge

@@ -7,18 +7,26 @@ import ShrincsGolfCandidate.F5_2871.GateCarry
 import ShrincsGolfCandidate.F5_2871.Top39
 
 /-!
-# F5_2871 Functional Specification (`S = 2,852 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Carry + Folded Salt + Gate Carry)
+# F5_2871 Functional Specification (`S = 2,851 B`, Pure-Additive Fermat-5 `ALL11_1G_L3` + Dense Carry + Folded Salt + Gate Carry)
 
-Pure deterministic specification matching `f5_2871_ref.c` and `f5_2871_ref.py` bit-for-bit:
+Derived from submission 5e052658's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+signature is 2,851 bytes (`SIG_BYTES`); the four carried `auth[l][0]` slots omit 15 low bits each, so their middle
+fields are 9 bits and the middle region carries 472 of 475 middle bits (`MID_BYTES = 59`), the other 3 going to the
+tail's top field (`TOP_BITS = 204`); the carried widths are `htP = [15, 15, 15, 15]` and the layer digest is read by
+the ranking decoder of `DigitsCarry`; with the layer-1 target sum 508 (`Digits`), layer 1 verifies one chain step
+fewer: `VERIFY_COMPS = 2,338` and layer 1's call count 428 in `verifyCallsF`. The ideal signer and verifier, the
+gate carry, the radix-155 tail, `WireCodec` and every other statement keep their original shapes.
+
+Pure deterministic specification of the scheme with the dense digest decoder:
 - 129-bit folded salt-walk (`PR #301`, zero transmitted FTS counter, 1 `H_MSG` call in verify),
 - 12-round Guardless/1-Guard Sparse De Bruijn BGS-CC (`ALL11_1G_L3`, `u = 64`, `T = 2^37`),
-- 4-layer pure power-of-2 XMSS with PR #291 One-Pass WOTS+C Digest Carry (`P = [13, 13, 12, 11]`),
+- 4-layer pure power-of-2 XMSS with a one-pass WOTS+C digest carry on dense layer labels (`P = [15, 15, 15, 15]`),
 - gate carry: the 16 `H_MSG` answer bits `48..63`, forced to zero by the gate `w0 >>> 37 < 1390`, must
   equal the low 16 bits of the top-tree authentication node `auth[3][7]` (`gcTgtF`); the verifier
   reads them from the answer (`hmsgC16`) and splices them back (`gcSpliceTop`), so the signature omits
   them,
 - 8B-header 6-block `WOTS_COMPRESS` (`l ≤ 23`),
-- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,339`, `SIGN_DET_COMPS = 3,462,630`),
+- exact compression bounds (`KEYGEN_CALLS = 355,071`, `VERIFY_COMPS = 2,338`, `SIGN_DET_COMPS = 3,462,630`),
 - and deterministic correctness (`verify_sign_eq_true`).
 -/
 
@@ -33,18 +41,18 @@ open ShrincsGolfCandidate.F5_2871.Top39
 
 set_option exponentiation.threshold 1000
 
-abbrev SIG_BYTES : Nat := 2852
+abbrev SIG_BYTES : Nat := 2851
 abbrev N_CHAIN : Nat := 135
 abbrev N_MERKLE : Nat := 42
 abbrev N_NODES : Nat := 177
 
 abbrev CHAIN_LO_BYTES : Nat := 2025   -- 135 * 15
 abbrev MERKLE_LO_BYTES : Nat := 578   -- 37 * 14 + 5 * 12
-abbrev MID_BYTES : Nat := 60          -- 480 of the 486 mid bits (135 * 1 + 37 * 8 + 11 + 11 + 12 + 13 + 8)
+abbrev MID_BYTES : Nat := 59          -- 472 of the 475 mid bits (135 * 1 + 37 * 8 + 9 + 9 + 9 + 9 + 8)
 abbrev TAIL_BYTES : Nat := 189        -- 1,512 bits
 abbrev FTS_CTR_BITS : Nat := 25
 abbrev FTS_MAX_CTR : Nat := 2 ^ 25 - 1
-abbrev TOP_BITS : Nat := 207          -- 129 (salt) + 4 * 18 (counter low bits) + 6 (top mid bits)
+abbrev TOP_BITS : Nat := 204          -- 129 (salt) + 4 * 18 (counter low bits) + 3 (top mid bits)
 /-- Mixed radix of the four counter high digits: `22 * 22 * 17 * 13` (`ctr0 / 2^18 < 22`, `ctr1 / 2^18 < 22`,
 `ctr2 / 2^18 < 17`, `ctr3 / 2^18 < 13`). -/
 abbrev CTR_HI_RADIX : Nat := 106964
@@ -1688,8 +1696,9 @@ abbrev KEYGEN_COMPS : Nat := 355071
 /-- Exact Layer-3 keygen hash call count: `256 * (20 * 69 + 1) + 255 = 353,791`. -/
 abbrev KEYGEN_CALLS : Nat := 353791
 
-/-- Exact universal verification compression count: `1 + 445 + 434 + 434 + 484 + 541 = 2,339`. -/
-abbrev VERIFY_COMPS : Nat := 2339
+/-- Exact universal verification compression count: `1 + 445 + 434 + 433 + 484 + 541 = 2,338`
+    (target sums 507, 508, 624, 834). -/
+abbrev VERIFY_COMPS : Nat := 2338
 
 /-- Top-table compressions, built once before the salt walk: the 256 layer-3 leaves and their 255
 merges, `256 * (20 * 69 + 6) + 255 = 355,071`. -/
@@ -1795,7 +1804,7 @@ def verifyCallsF (h : Hash) (msg : Message) (s : Sig) : Nat :=
           429 + match verifyHtLayer256F h dec.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
           | none => if carryTarget ⟨1, by decide⟩ ((s.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
           | some r1 =>
-            429 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
+            428 + match verifyHtLayer256F h dec.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
             | none => if carryTarget ⟨2, by decide⟩ ((s.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
             | some r2 =>
               479 + match verifyHtLayerTopF h dec.pos.val r2 (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 hmsg)) with

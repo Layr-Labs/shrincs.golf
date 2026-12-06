@@ -6,15 +6,20 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,852 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,851 B`)
+
+Derived from submission 5e052658's file of the same name (Apache 2.0). Changed for the dense layer labels: with the
+target sum 508 of layer 1, its `minAccept` is 20381 (was 20650; it is
+`⌊10^9 · 8 · QUINT_PAIR_NZ · layerCount / 2^256⌋`) and its `failExponent` is 169 (was 171), with the figures below.
+Every statement is unchanged.
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
 (exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
 - 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
-- 4 hypertree layers (`ctrCap = [22 * 2^18, 22 * 2^18, 17 * 2^18, 13 * 2^18]`, `failExponent = [171, 171, 151, 141]`,
-  margins `[134, 144, 134, 133]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- 4 hypertree layers (`ctrCap = [22 * 2^18, 22 * 2^18, 17 * 2^18, 13 * 2^18]`, `failExponent = [171, 169, 151, 141]`,
+  margins `[134, 142, 134, 133]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
 - Exact Fermat-5 `merkleWords` lower bound (`layerCount l * (8 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
@@ -659,12 +664,12 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
   | none => 12449
-  | some l => ![20650, 20650, 23518, 28706] l
+  | some l => ![20650, 20381, 23518, 28706] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
   | none => 501
-  | some l => ![171, 171, 151, 141] l
+  | some l => ![171, 169, 151, 141] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT

@@ -1,19 +1,24 @@
 import ShrincsGolfCandidate.F5_2871.Completeness
 
 /-!
-# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,852 B`)
+# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,851 B`)
+
+Derived from submission 5e052658's file of the same name (Apache 2.0). Changed for the dense layer labels: at
+2,851 bytes `VERIFY_MAX_COMPS` is 2,338 (was 2,339) and `verify_comps_le_limit` reads `4121 * 2851`; with the target
+sum 508 of layer 1 (lower acceptance bound `minAccept = 20381`) its `momentExtra` is `0.1701` (was `0.1675`), in
+its definition and in `totalMoment_bound`; the figures in comments follow. Every statement is unchanged.
 
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
   moment bound `E[2^(16 * N_sign / 3,744,996)] ≤ 2^16` via independent domain splitting over
   `nonGrind`, `hmsgDomain`, and the four `wotsDomain l` searches. The top table is part of the
-  deterministic count (`SIGN_DET_COMPS = 3,462,630`), so `Total MGF ≈ 64,810 ≤ 65,536`; the gate-carry
+  deterministic count (`SIGN_DET_COMPS = 3,462,630`), so `Total MGF ≈ 64,954 ≤ 65,536`; the gate-carry
   walk target is fixed by the `nonGrind` table, and its acceptance count is unchanged.
 - `f5_completeness`: re-exported from `F5_2871.Completeness`.
-- Universal competition inequalities for `S = 2,852 B`:
+- Universal competition inequalities for `S = 2,851 B`:
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS = 355,071 ≤ 395,263 = BUDGET_KEYGEN`
-  - `VERIFY_MAX_COMPS = 2,339`: `5024 * n ≤ 4121 * 2852` for all `n ≤ 2,339` (actual `2,339`)
-  - `VERIFY_MAX_CYCLES = 570,400 = 2852 * 200`
+  - `VERIFY_MAX_COMPS = 2,338`: `5024 * n ≤ 4121 * 2851` for all `n ≤ 2,338` (actual `2,338`)
+  - `VERIFY_MAX_CYCLES = 570,200 = 2851 * 200`
   - `verification_compression_limit_of_bound` and `verify_cycles_lt_limit`
 -/
 
@@ -43,33 +48,33 @@ theorem signature_bytes (layout : Layout) (image : Program → Riscv.Image) :
 /-- Keygen compression budget inequality: `355,071 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Maximum verification cycle ceiling permitted for `S = 2,852` (`2852 * 200 = 570,400`). -/
+/-- Maximum verification cycle ceiling permitted for `S = 2,851` (`2851 * 200 = 570,200`). -/
 abbrev VERIFY_MAX_CYCLES : Nat := SIG_BYTES * VERIFICATION_CYCLES_PER_BYTE
 
-/-- Verification cycle ceiling inequality for any claimed `C ≤ 570,400`. -/
+/-- Verification cycle ceiling inequality for any claimed `C ≤ 570,200`. -/
 theorem verification_cycle_limit (layout : Layout) (image : Program → Riscv.Image)
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES) :
     C ≤ (f5Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE := hC
 
-/-- Maximum verification compressions permitted for `S = 2,852` (`⌊4121 * 2852 / 5024⌋ = 2,339`). -/
-abbrev VERIFY_MAX_COMPS : Nat := 2339
+/-- Maximum verification compressions permitted for `S = 2,851` (`⌊4121 * 2851 / 5024⌋ = 2,338`). -/
+abbrev VERIFY_MAX_COMPS : Nat := 2338
 
-/-- Verification compression ceiling inequality for any count `n ≤ 2,339`. -/
+/-- Verification compression ceiling inequality for any count `n ≤ 2,338`. -/
 theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image)
     {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * (f5Sub layout image).sizes.signature := by
-  change 5024 * n ≤ 4121 * 2852
+  change 5024 * n ≤ 4121 * 2851
   unfold VERIFY_MAX_COMPS at hn
   omega
 
-/-- Universal verification compression limit from a worst-case bound `≤ 2,339` compressions. -/
+/-- Universal verification compression limit from a worst-case bound `≤ 2,338` compressions. -/
 theorem verification_compression_limit_of_bound {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : ∀ h input, (evalWithAnswerFn h ((f5Sub layout image).run .verify input)).compressions ≤ VERIFY_MAX_COMPS) :
     (f5Sub layout image).VerificationCompressionLimit :=
   fun h input => verify_comps_le_limit layout image (hcomp h input)
 
-/-- Universal verification termination from `VerificationCycles C` with `C ≤ 570,400`. -/
+/-- Universal verification termination from `VerificationCycles C` with `C ≤ 570,200`. -/
 theorem verify_cycles_lt_limit {layout : Layout} {image : Program → Riscv.Image}
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES)
     (hcyc : (f5Sub layout image).VerificationCycles C) :
@@ -137,10 +142,10 @@ private def headTail (n : Nat) :
 private noncomputable def stepBase : ENNReal :=
   ENNReal.ofReal (100000296145 / 100000000000)
 
-/-- Tight MGF extra factors in units of `10^-4`: `[0.3122, 0.1675, 0.1675, 0.1441, 0.1151]`. -/
+/-- Tight MGF extra factors in units of `10^-4`: `[0.3122, 0.1675, 0.1701, 0.1441, 0.1151]`. -/
 private def momentExtra : Option (Fin 4) → Nat
   | none => 3122
-  | some l => ![1675, 1675, 1441, 1151] l
+  | some l => ![1675, 1701, 1441, 1151] l
 
 private noncomputable def extraCap (k : Option (Fin 4)) : ENNReal :=
   ENNReal.ofReal ((momentExtra k : ℝ) / 10000)
@@ -419,13 +424,13 @@ private theorem totalMoment_bound :
       (2 : ENNReal) ^ COMPRESSION_TAIL_PARAMETER := by
   refine (mul_le_mul_right detMoment_bound _).trans ?_
   have hreal :
-      ((1 + 3122 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1675 / 10000) *
+      ((1 + 3122 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1701 / 10000) *
         (1 + 1441 / 10000) * (1 + 1151 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000)) ≤ 2 ^ (16 : Nat) := by
     norm_num
   have hcast :
       (momentCap none * (∏ l : Fin 4, momentCap (some l))) *
         ENNReal.ofReal ((2 : ℝ) ^ (14 : Nat) * (17335 / 10000)) =
-      ENNReal.ofReal (((1 + 3122 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1675 / 10000) *
+      ENNReal.ofReal (((1 + 3122 / 10000 : ℝ) * ((1 + 1675 / 10000) * (1 + 1701 / 10000) *
         (1 + 1441 / 10000) * (1 + 1151 / 10000))) * (2 ^ (14 : Nat) * (17335 / 10000))) := by
     rw [Fin.prod_univ_four]
     simp only [momentCap, extraCap, momentExtra, Matrix.cons_val_zero, Matrix.cons_val_one,

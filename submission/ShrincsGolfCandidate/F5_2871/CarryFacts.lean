@@ -3,6 +3,11 @@ import ShrincsGolfCandidate.F5_2871.Wire
 /-!
 # F5_2871 WOTS+C Carry Facts & Parameterized Submission Constructor
 
+Derived from submission 5e052658's file of the same name (Apache 2.0). Changed for the dense layer labels:
+`wots_incomparableC` keeps its statement; its proof gets equality of every digit from the fixed digit sum and then
+applies the restated `acceptC_inj` (equality of all `extractDigitC` coordinates). `f5Sub` now has
+`sizes.signature = 2851`. Every other statement is unchanged.
+
 Provides:
 - `f5Sub`: parameterized `Submission` with `sizes := { signature := SIG_BYTES }`, so
   `Completeness`, `Budgets`, and `Security` compile independently of `Images.lean`;
@@ -19,7 +24,7 @@ open ShrincsGolfCandidate.F5_2871.Requests
 open ShrincsGolfCandidate.F5_2871.Digits
 open ShrincsGolfCandidate.F5_2871.BgsCode
 
-/-- Parameterized `F5_2871` submission (`sizes.signature = 2871` definitionally). -/
+/-- Parameterized `F5_2871` submission (`sizes.signature = 2851` definitionally). -/
 def f5Sub (layout : Layout) (image : Program → Riscv.Image) : Submission :=
   { sizes := { signature := SIG_BYTES }, layout := layout, image := image }
 
@@ -62,13 +67,7 @@ theorem wots_incomparableC (l : Fin 4) (t : Nat) {p q : Node}
     have hsum : ∑ c : Fin (htL l), extractDigitC l p.1 p.2 c =
         ∑ c : Fin (htL l), extractDigitC l q.1 q.2 c := by rw [sp, sq]
     exact fun c => (Finset.sum_eq_sum_iff_of_le (fun c _ => hle c)).mp hsum c (Finset.mem_univ c)
-  apply acceptC_inj l t hp hq
-  intro c hc
-  have hLe := htL_eq l
-  have hcL : c < htL l := by omega
-  have h := heq ⟨c, hcL⟩
-  simp only [extractDigitC, hc, if_true] at h
-  exact h
+  exact acceptC_inj l t hp hq heq
 
 /-- Constant WOTS+C verification step sum for any structurally valid carry digest. -/
 theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
@@ -83,3 +82,5 @@ theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l 
   omega
 
 end ShrincsGolfCandidate.F5_2871.Spec
+
+#print axioms ShrincsGolfCandidate.F5_2871.Spec.wots_incomparableC

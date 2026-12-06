@@ -16,11 +16,16 @@ import Mathlib.Tactic.Ring
 /-!
 # F5_2871 4-Layer Pure Power-of-2 Hypertree Parameters, WOTS+C Tuple Counts, and Fermat-5 Residue Counts
 
-4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters; GL-RETUNE point):
-- Layer 0: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
-- Layer 1: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 417, S = 507, P = 13, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 10, lHiC = 10, derived 1), w = 53, V = 468, S = 624, P = 12, ctrBits = 23`
-- Layer 3: `N =  256 (h =  8), l = 20 (lLo =  9, lHiC = 10, derived 1), w = 69, V = 526, S = 834, P = 11, ctrBits = 22`
+Derived from submission 5e052658's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+target sum of layer 1 is 508 (was 507), with its tuple count `layerCount` and verifier chain steps `V = 416` (were
+417). The layer digest is read as one number and ranked over all tuples of sum `S` (`DigitsCarry`), so every layer
+carries `P = 15` label bits; `htLLo` and `htLHi` remain as definitions.
+
+4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters; capacities in `htCtrCap`):
+- Layer 0: `N = 1024 (h = 10), l = 22, w = 43, V = 417, S = 507, P = 15, ctrBits = 23`
+- Layer 1: `N = 1024 (h = 10), l = 22, w = 43, V = 416, S = 508, P = 15, ctrBits = 23`
+- Layer 2: `N =  512 (h =  9), l = 21, w = 53, V = 468, S = 624, P = 15, ctrBits = 23`
+- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 526, S = 834, P = 15, ctrBits = 22`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits
@@ -64,7 +69,7 @@ def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 
 def htTargetSum : Fin 4 → Nat
   | ⟨0, _⟩ => 507
-  | ⟨1, _⟩ => 507
+  | ⟨1, _⟩ => 508
   | ⟨2, _⟩ => 624
   | ⟨3, _⟩ => 834
 
@@ -95,7 +100,7 @@ theorem htL_values :
     htL ⟨2, by decide⟩ = 21 ∧ htL ⟨3, by decide⟩ = 20 := by decide
 
 theorem htVerifyChains_values :
-    htVerifyChains ⟨0, by decide⟩ = 417 ∧ htVerifyChains ⟨1, by decide⟩ = 417 ∧
+    htVerifyChains ⟨0, by decide⟩ = 417 ∧ htVerifyChains ⟨1, by decide⟩ = 416 ∧
     htVerifyChains ⟨2, by decide⟩ = 468 ∧ htVerifyChains ⟨3, by decide⟩ = 526 := by decide
 
 theorem htL_le_23 (layer : Fin 4) : htL layer ≤ 23 := by
@@ -225,7 +230,7 @@ theorem wots_incomparable {k : Nat} {d₁ d₂ : Fin k → Nat}
 /-- Exact number of tuples in `(Fin w)^l` summing to `htTargetSum layer`. -/
 def layerCount : Fin 4 → Nat
   | ⟨0, _⟩ => 4391900675915921943754191796140348
-  | ⟨1, _⟩ => 4391900675915921943754191796140348
+  | ⟨1, _⟩ => 4334582276418487762772776163631932
   | ⟨2, _⟩ => 5001817157536097219516724728244780
   | ⟨3, _⟩ => 6105191974193743669589102714176290
 

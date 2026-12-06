@@ -1,13 +1,14 @@
 import ShrincsGolfCandidate.F5_2871.Machine.BgsSignProof
 import ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
 import ShrincsGolfCandidate.F5_2871.Machine.PackSigProof
+import ShrincsGolfCandidate.F5_2871.Machine.Rodec
 
 /-!
 # F5_2871 Top-Level `sign` RV64IM Refinement Proof (`SignProof.lean`)
 
 Composes `PRF_MSG`, the 129-bit folded salt-walk loop (`fts_walk_spec` + `checkHMsg_spec`),
 `decodeHMsg_spec`, `bgsSign_spec`, `htSign_spec`, and `packSig_spec` on `SG_CODE_start`
-(`0x1000#64`, 67 insns), exporting:
+(`0x1000#64`, 67 insns; word `0` runs the startup decoder `Rodec.sign_rodec`), exporting:
 - `sign_output`: `(evalWithAnswerFn h (submission.run .sign (sk, msg))).output = (signStructF h sk msg).map WireCodec.encodeSig`
 - `sign_compressions`: `(evalWithAnswerFn h (submission.run .sign (sk, msg))).compressions ≤ signCompBoundF h sk msg`
 - `sign_calls`: `signCallsF h sk msg ≤ Spec.hashCalls h (submission.run .sign (sk, msg))`
@@ -278,7 +279,7 @@ private theorem sgSub (off len : Nat) (blk : List (BitVec 32))
     CodeAt signImage (0x1000#64 + BitVec.ofNat 64 (4 * off)) blk := by
   rw [hblk]; exact CodeAt.sub codeAt_SG_start off len hlen
 
-private def sgBlkPrf : List (BitVec 32) := (SG_CODE_start.drop 0).take 21
+private def sgBlkPrf : List (BitVec 32) := (SG_CODE_start.drop 1).take 20
 private def sgBlkSaltInit : List (BitVec 32) := (SG_CODE_start.drop 22).take 14
 private def sgBlkFtsPre : List (BitVec 32) := (SG_CODE_start.drop 36).take 8
 private def sgBlkFtsBr : List (BitVec 32) := (SG_CODE_start.drop 46).take 1
@@ -289,7 +290,7 @@ private def sgBlkHtBr : List (BitVec 32) := (SG_CODE_start.drop 59).take 1
 private def sgBlkOk : List (BitVec 32) := (SG_CODE_start.drop 61).take 2
 private def sgBlkFail : List (BitVec 32) := (SG_CODE_start.drop 64).take 2
 
-shrincs_block sgSymPrf := symRun {} sgBlkPrf 0x1000#64 26
+shrincs_block sgSymPrf := symRun { noAlias := true } sgBlkPrf 0x1000#64 26
 shrincs_block sgSymSaltInit := symRun {} sgBlkSaltInit 0x1000#64 20
 shrincs_block sgSymFtsPre := symRun {} sgBlkFtsPre 0x1000#64 12
 shrincs_block sgSymFtsBr := symRun {} sgBlkFtsBr 0x1000#64 4
@@ -382,8 +383,8 @@ private theorem w0HMsgFolded_rv64 (salt : Salt) :
 private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     let s0 := initialState submission .sign (sk, msg)
     s0.pc = 0x1000#64 ∧
-    s0.getReg .x2 = DATA_BASE ∧
-    RodataAt s0 ∧
+    s0.getReg .x2 = 0xfffe70#64 ∧
+    Rodec.LebAt s0 ∧
     SkSeedInMem s0 (skSeedOf sk) ∧
     s0.getMem 0x10#64 = (skPrfOf sk).1 ∧
     s0.getMem 0x18#64 = (skPrfOf sk).2 ∧
@@ -392,12 +393,12 @@ private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     s0.getMem 0x40#64 = msg.extractLsb' 128 64 ∧
     s0.getMem 0x48#64 = msg.extractLsb' 192 64 := by
   set s0 := initialState submission .sign (sk, msg) with hs0
-  have hfold : s0 = (((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
-      0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
+  have hfold : s0 = (((Riscv.initialMachine.writeBytesAsWords 0xfffe70#64 lebBytes).writeBytesAsWords
+      0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 0xfffe70#64 := rfl
+  set sA := Riscv.initialMachine.writeBytesAsWords 0xfffe70#64 lebBytes
   set sB := sA.writeBytesAsWords 0#64 (bytes sk)
   set sC := sB.writeBytesAsWords 48#64 (bytes msg)
-  have hs0_eq : s0 = sC.setReg .x2 DATA_BASE := hfold
+  have hs0_eq : s0 = sC.setReg .x2 0xfffe70#64 := hfold
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hs0_eq]; change sC.pc = 0x1000#64; simp only [sC, sB, sA, pc_writeBytesAsWords]; rfl
   have hmemBC : ∀ a : Word, a.toNat < 48 → s0.getMem a = sB.getMem a := fun a ha => by
@@ -411,7 +412,7 @@ private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
     fun i hi => getByte_writeBytesAsWords_bytes sA 0#64 sk (by decide) (by decide) i hi
   have hmsg_b : ∀ i < 32, sC.getByte (48#64 + BitVec.ofNat 64 i) = msg.extractLsb' (8 * i) 8 :=
     fun i hi => getByte_writeBytesAsWords_bytes sB 48#64 msg (by decide) (by decide) i hi
-  refine ⟨hpc0, rfl, rodataAt_initial_sign sk msg,
+  refine ⟨hpc0, rfl, Rodec.lebAt_initial_sign sk msg,
     ⟨by rw [hmemBC 0x0#64 (by decide)]; simpa [skSeedOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 0 (by decide),
      by rw [hmemBC 0x8#64 (by decide)]; simpa [skSeedOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 1 (by decide)⟩,
     by rw [hmemBC 0x10#64 (by decide)]; simpa [skPrfOf] using getMem_of_getByte sB 0#64 sk (by decide) (by decide) hsk_b 2 (by decide),
@@ -773,8 +774,18 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         out.2.1 ≤ calls)
       (Riscv.execute signImage CYCLE_LIMIT (initialState submission .sign (sk, msg)))
       (signIdeal sk msg) := by
-  set s0 := initialState submission .sign (sk, msg) with hs0
-  obtain ⟨hs0_pc, hs0_2, hro0, hsk0, hprf0, hprf8, hm0, hm8, hm16, hm24⟩ := sign_init_mem sk msg
+  set s00 := initialState submission .sign (sk, msg) with hs00
+  obtain ⟨hs00_pc, hs00_2, hleb00, hsk00, hprf00, hprf800, hm00, hm800, hm1600, hm2400⟩ := sign_init_mem sk msg
+  -- `[0]` `jal ra, rodec`: the startup decoder builds `RodataAt` and returns to word `1` with `t0 = 0x1000`
+  obtain ⟨s0, hstR, hs0_pc, hs0_2, hs0_5, hro0, hlow0⟩ := Rodec.sign_rodec s00 hs00_pc hs00_2 hleb00
+  have hsk0 : SkSeedInMem s0 (skSeedOf sk) :=
+    ⟨(hlow0 _ (by decide)).trans hsk00.1, (hlow0 _ (by decide)).trans hsk00.2⟩
+  have hprf0 : s0.getMem 0x10#64 = (skPrfOf sk).1 := (hlow0 _ (by decide)).trans hprf00
+  have hprf8 : s0.getMem 0x18#64 = (skPrfOf sk).2 := (hlow0 _ (by decide)).trans hprf800
+  have hm0 : s0.getMem 0x30#64 = msg.extractLsb' 0 64 := (hlow0 _ (by decide)).trans hm00
+  have hm8 : s0.getMem 0x38#64 = msg.extractLsb' 64 64 := (hlow0 _ (by decide)).trans hm800
+  have hm16 : s0.getMem 0x40#64 = msg.extractLsb' 128 64 := (hlow0 _ (by decide)).trans hm1600
+  have hm24 : s0.getMem 0x48#64 = msg.extractLsb' 192 64 := (hlow0 _ (by decide)).trans hm2400
   -- Helper: `[64..66]` fail-halt (`t0 = 1, a0 = 1, ecall`)
   have hfailHalt : ∀ (u : MachineState), u.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 64) →
       ∃ v, Steps signImage u 2 2 v ∧
@@ -787,18 +798,21 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
       by rw [CodeAt.fetch_at codeAt_SG_start 66 0x00000073#32 rfl v hv_pc, decode_ecall],
       by rw [hv, SymState.toState_getReg]; simp [sgSymFail.res, RegFile.get, E.eval],
       by rw [hv, SymState.toState_getReg]; simp [sgSymFail.res, RegFile.get, E.eval]⟩
-  -- 1. `[0..20]` Prepare `PRF_MSG` + `[21]` ECALL
-  have hstPrf := symRun_reloc sgSymPrf sgIndepPrf (sgSub 0 21 sgBlkPrf rfl (by decide)) s0 hs0_pc
-    (by simp [Result.obligs, sgSymPrf.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-  set s1 := sgSymPrf.res.st.toState s0 (sgSymPrf.res.pc.eval s0 + (0x1000#64 - 0x1000#64)) with hs1
-  have hs1_pc : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 21) := by rw [hs1, SymState.toState_pc]; simp only [sgSymPrf.res, E.eval]; decide
+  -- 1. `[1..20]` Prepare `PRF_MSG` (`t0 = 0x1000` from `rodec`) + `[21]` ECALL
+  have hstPrf := symRun_reloc sgSymPrf sgIndepPrf (sgSub 1 20 sgBlkPrf rfl (by decide)) s0 hs0_pc
+    (by (simp only [Result.obligs, sgSymPrf.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs0_5, BitVec.reduceAdd]); decide)
+  set s1 := sgSymPrf.res.st.toState s0
+    (sgSymPrf.res.pc.eval s0 + ((0x1000#64 + BitVec.ofNat 64 (4 * 1)) - 0x1000#64)) with hs1
+  have hs1_pc : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 21) := by
+    rw [hs1, SymState.toState_pc]; simp only [sgSymPrf.res, E.eval]; decide
   have hregPrf : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s0 s1 := SymState.regsPreserved (by decide) s0 _
   have hmemPrf : MemEqOutside hashBufRange s0 s1 := by
     rw [hs1]; apply SymState.memEqOutside s0 _
     intro kv hkv a ha; have h0 := ha (0x1000, 0x1060) (by simp [hashBufRange])
     simp only [sgSymPrf.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (intro heq; simp only [Addr.eval, E.eval, BitVec.add_zero] at heq; have := congrArg BitVec.toNat heq; simp at h0 this; omega)
+      (intro heq; simp only [Addr.eval, E.eval, BitVec.add_zero, hs0_5, BitVec.reduceAdd] at heq
+       have := congrArg BitVec.toNat heq; simp at h0 this; omega)
   have hf_prf : fetch signImage s1 = some (.base .ECALL) := by
     rw [CodeAt.fetch_at codeAt_SG_start 21 0x00000073#32 rfl s1 hs1_pc, decode_ecall]
   have hs1_5 : s1.getReg .x5 = 0#64 := by rw [hs1, SymState.toState_getReg]; simp [sgSymPrf.res, RegFile.get, E.eval]
@@ -810,21 +824,21 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
   have hq_prf : hashInput s1 = reqPrfMsg (skPrfOf sk) msg := by
     unfold reqPrfMsg
     apply hashInput_eq_qBlock1 s1 ADDR_HBUF hs1_10 hs1_11 (by decide) (by decide)
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hprf0]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hprf8]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hm0]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hm8]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hm16]
-    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hm24]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hprf0]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hprf8]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hm0]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hm8]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hm16]
+    · rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hm24]
   have hs1_msg : s1.getMem (ADDR_HBUF + 32#64) = msg.extractLsb' 0 64 ∧
       s1.getMem (ADDR_HBUF + 40#64) = msg.extractLsb' 64 64 ∧
       s1.getMem (ADDR_HBUF + 48#64) = msg.extractLsb' 128 64 ∧
       s1.getMem (ADDR_HBUF + 56#64) = msg.extractLsb' 192 64 := by
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> (rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0, hm0, hm8, hm16, hm24])
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> (rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hs0_5, hm0, hm8, hm16, hm24])
   rw [signIdeal_eq]
-  have hsim : SimRun signImage s0
+  have hsim : SimRun signImage s00
       (qQuery (reqPrfMsg (skPrfOf sk) msg) >>= fun prfAns =>
       let baseSalt := saltOf prfAns
       ftsWalkIdeal baseSalt msg (FTS_MAX_CTR + 1) 0 0 >>= fun fts =>
@@ -849,7 +863,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         out.2.1 ≤ c.calls ∧
         c.steps ≤ 10000000000 ∧
         c.cycles ≤ 35000000000) := by
-    refine (SimRun.bind_flat (SimRun.steps_then hstPrf (SimRun.of_hash hf_prf hs1_5 hv_prf hq_prf))
+    refine (SimRun.bind_flat (SimRun.steps_then (hstR.trans hstPrf) (SimRun.of_hash hf_prf hs1_5 hv_prf hq_prf))
       (m₂ := 9900000000) (fun s2 prfAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1
         set baseSalt := saltOf prfAns
@@ -883,7 +897,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         have hro3 : RodataAt s3 := hro0.of_memEqOutside hmem03 (fun rng hrng => by simp [hashBufRange] at hrng; subst hrng; decide)
         -- 3. `[36..49]` FTS folded salt-walk loop
         have hfts := fts_walk_spec baseSalt msg (FTS_MAX_CTR + 1) 0 0 (by decide) (by omega) s3 hs3_pc
-          ((hregSI .x2 (by decide)).trans (by rw [writeHash_getReg, hregPrf .x2 (by decide), hs0, hs0_2]))
+          ((hregSI .x2 (by decide)).trans (by rw [writeHash_getReg, hregPrf .x2 (by decide), hs0_2]))
           (by rw [hs3, SymState.toState_getReg]; simp [sgSymSaltInit.res, RegFile.get, E.eval, Addr.eval, show (4160#64 : Word) = ADDR_HOUT from rfl, hw2.1, baseSalt, hspLo])
           (by rw [hs3, SymState.toState_getReg]; simp [sgSymSaltInit.res, RegFile.get, E.eval, Addr.eval, show (4168#64 : Word) = ADDR_HOUT + 8#64 from rfl, hw2.2.1, baseSalt, hspHi])
           (by rw [hs3, SymState.toState_getReg]; simp [sgSymSaltInit.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, show (4176#64 : Word) = ADDR_HOUT + 16#64 from rfl, hw2.2.2.1, baseSalt, hspTop])

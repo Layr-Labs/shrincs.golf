@@ -1474,10 +1474,10 @@ theorem IMAGE_DATA_BASE_toNat : IMAGE_DATA_BASE.toNat = DENSE_LO := dense_layout
 
 /-- The two table bounds as numerals of this layout (`simp only [dense_bounds_val]` before a `decide` on concrete
 ranges). Re-proved by `decide` from the generated names; only the two numerals here follow the layout. -/
-theorem dense_bounds_val : DENSE_LO = 0xfc70f0 ∧ DENSE_HI = 0xffeb50 := by decide
+theorem dense_bounds_val : DENSE_LO = 0xfc8000 ∧ DENSE_HI = 0xfffa60 := by decide
 
-theorem DENSE_LO_val : DENSE_LO = 0xfc70f0 := dense_bounds_val.1
-theorem DENSE_HI_val : DENSE_HI = 0xffeb50 := dense_bounds_val.2
+theorem DENSE_LO_val : DENSE_LO = 0xfc8000 := dense_bounds_val.1
+theorem DENSE_HI_val : DENSE_HI = 0xfffa60 := dense_bounds_val.2
 
 /-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
 `8 k .. 8 k + 7` of the list. -/

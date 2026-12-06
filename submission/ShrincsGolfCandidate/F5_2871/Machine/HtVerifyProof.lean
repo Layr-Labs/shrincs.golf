@@ -62,7 +62,7 @@ private def hvWorkRange : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1080, 0x10a0), (0x1500, 0x1780)]
 
 /-- The dense tables survive `ht_verify`: each range of `htVerifyMemRanges` lies below the tables
-`[0xfc70f0, 0xffeb50)` or above them (the stack frame `[0xfffae0, 0xfffb50)`). -/
+`[0xfc8000, 0xfffa60)` or above them (the stack frame `[0xfffae0, 0xfffb50)`). -/
 theorem htVerify_denseAt {s t : MachineState} (h : F5d.DenseAt s) (hm : MemEqOutside htVerifyMemRanges s t) :
     F5d.DenseAt t :=
   h.of_memEq hm (fun rng hrng => by

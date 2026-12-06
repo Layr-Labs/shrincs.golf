@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Bgs4.SchemeCodec
 import ShrincsGolfCandidate.Bgs4.Machine.Base
 
 /-!
-# Gate carry (`S = 2,881 B`): word-level facts for the `vgate` stub (`GcBits.lean`)
+# Gate carry (`S = 2,876 B`): word-level facts for the `vgate` stub (`GcBits.lean`)
 
 Port of ercument's `GcBits` (submission c681a42f) onto the `9L5` `H_msg` layout (gate bits `24..26`, `115..127`).
 
@@ -91,40 +91,40 @@ theorem gateC16_word (a : BitVec 256) :
       rw [hb]
       simp only [decide_eq_false h3, decide_eq_false h16, Bool.and_false, Bool.false_or, Bool.false_and]
 
-/-! ### The spliced gate-carry node (`gcSplice w c`, `InGC w`) word by word -/
+/-! ### The spliced carry node (`gcSplice w c`, `InGC w`) word by word -/
 
-theorem gcSplice0_toNat {w : Node} (hw : InGC w) : (gcSplice w 0).toNat = w.toNat * 2 ^ 16 := by
-  unfold gcSplice GC_BITS
+theorem gcSplice0_toNat {w : Node} (hw : InGC w) : (gcSplice w 0).toNat = w.toNat * 2 ^ 62 := by
+  unfold gcSplice CARRY_BITS
   unfold InGC WIRE_HI MERKLE_GC_LO at hw
   rw [BitVec.toNat_ofNat, Nat.add_zero, Nat.mod_eq_of_lt (by omega)]
 
-theorem gcSplice_toNat' {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
-    (gcSplice w c).toNat = w.toNat * 2 ^ 16 + c := by
-  unfold gcSplice GC_BITS
+theorem gcSplice_toNat' {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 62) :
+    (gcSplice w c).toNat = w.toNat * 2 ^ 62 + c := by
+  unfold gcSplice CARRY_BITS
   unfold InGC WIRE_HI MERKLE_GC_LO at hw
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
 
-/-- `vgate`'s splice: OR-ing the carried bits into the low word of `gcSplice w 0`. -/
+/-- `vgate`'s splice: OR-ing the carried gate bits into the low word of `gcSplice w 0`. -/
 theorem nodeLo0_gcSplice_or {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
     nodeLo0 (gcSplice w 0) ||| BitVec.ofNat 64 c = nodeLo0 (gcSplice w c) := by
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_or, nodeLo0_toNat, nodeLo0_toNat, gcSplice0_toNat hw, gcSplice_toNat' hw hc,
+  rw [BitVec.toNat_or, nodeLo0_toNat, nodeLo0_toNat, gcSplice0_toNat hw, gcSplice_toNat' hw (by omega),
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show c < 2 ^ 64 by omega)]
-  have hm : w.toNat * 2 ^ 16 % 2 ^ 64 = (w.toNat % 2 ^ 48) * 2 ^ 16 := by
-    rw [show (2 : Nat) ^ 64 = 2 ^ 48 * 2 ^ 16 by norm_num, Nat.mul_mod_mul_right]
+  have hm : w.toNat * 2 ^ 62 % 2 ^ 64 = (w.toNat % 2 ^ 2) * 2 ^ 62 := by
+    rw [show (2 : Nat) ^ 64 = 2 ^ 2 * 2 ^ 62 by norm_num, Nat.mul_mod_mul_right]
   rw [hm]
-  have hor := nat_lor_eq_add_of_shift (a := c) (b := w.toNat % 2 ^ 48) (k := 16) hc
+  have hor := nat_lor_eq_add_of_shift (a := c) (b := w.toNat % 2 ^ 2) (k := 62) (by omega)
   rw [Nat.shiftLeft_eq] at hor
   rw [Nat.or_comm, hor]
   omega
 
-theorem nodeLo1_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
+theorem nodeLo1_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 62) :
     nodeLo1 (gcSplice w c) = nodeLo1 (gcSplice w 0) := by
   apply BitVec.eq_of_toNat_eq
   rw [nodeLo1_toNat, nodeLo1_toNat, gcSplice_toNat' hw hc, gcSplice0_toNat hw]
   omega
 
-theorem nodeHiBit_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 16) :
+theorem nodeHiBit_gcSplice {w : Node} {c : Nat} (hw : InGC w) (hc : c < 2 ^ 62) :
     nodeHiBit (gcSplice w c) = nodeHiBit (gcSplice w 0) := by
   rw [nodeHiBit_eq_div, nodeHiBit_eq_div, gcSplice_toNat' hw hc, gcSplice0_toNat hw]
   omega

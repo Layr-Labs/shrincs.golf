@@ -31,7 +31,7 @@ open ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerBase (SkSeedAt)
 /-! ### The stub's code words (to be spliced into `Images.signCode` at words `30` and `1606..1682`) -/
 
 /-- Sign word `30` (pc `0x1078`): `jal ra, ttab` (`+0x18a0`). -/
-def ttCallWord : BitVec 32 := 0x658010ef#32
+def ttCallWord : BitVec 32 := 0x0a1010ef#32
 
 /-- `ttab` (sign words `1606..1673`, pc `0x2918`), literal. Word `59` is `jal ra, hout_red` (`0x1c4c`). -/
 def ttLit : List (BitVec 32) := [
@@ -43,7 +43,7 @@ def ttLit : List (BitVec 32) := [
   0x0072e2b3#32, 0x010c9393#32, 0x0072e2b3#32, 0x01c99393#32, 0x0072e2b3#32, 0x028f1f13#32, 0x01e2e2b3#32,
   0x02981f13#32, 0x01e2e2b3#32, 0x00533023#32, 0x01233423#32, 0x01c33823#32, 0x01d33c23#32, 0x02e33023#32,
   0x02f33423#32, 0x02033823#32, 0x02033c23#32, 0x00000293#32, 0x00001537#32, 0x04000593#32, 0x00001637#32,
-  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xa54ff0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
+  0x20060613#32, 0x00000073#32, 0x03800513#32, 0xa48ff0ef#32, 0x00198993#32, 0xf49ff06f#32, 0x001b8b93#32,
   0x20000293#32, 0xf25bc6e3#32, 0x000a8493#32, 0x00000a93#32, 0x000c0067#32]
 
 /-- `gleaft` (sign words `1674..1682`, pc `0x2a28`), literal. Word `8` is `j hbt_leaf_loop` (`0x2118`). -/
@@ -85,9 +85,9 @@ def ttabMem : List (Nat × Nat) :=
     (`pc = 0x107c`) with the table in `TBL`, `sp`, `s0`, `s1` unchanged and `s5 = 0`, writing only `ttabMem`, in at most
     `TS` steps / `TC` cycles. -/
 def TableBuildHyp (skSeed : BitVec 128) (TS TC : Nat) : Prop :=
-  ∀ s : MachineState, s.pc = 0x1074#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
+  ∀ s : MachineState, s.pc = 0x1078#64 → s.getReg .x2 = SEL_BASE → SkSeedAt s skSeed → HtParamsTableAt s →
     SimRun signImage s (topTableM skSeed) TS
-      (fun t tbl c => t.pc = 0x1078#64 ∧ TblAt t tbl ∧
+      (fun t tbl c => t.pc = 0x107c#64 ∧ TblAt t tbl ∧
         t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
         t.getReg .x21 = 0#64 ∧ MemEqOutside ttabMem s t ∧ c.steps ≤ TS ∧ c.cycles ≤ TC)
 

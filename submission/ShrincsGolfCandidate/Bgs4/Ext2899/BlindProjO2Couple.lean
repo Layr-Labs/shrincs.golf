@@ -68,15 +68,15 @@ noncomputable def badNowStep (ch : Check) (sk : SecretKey) (v : CircuitVals) : B
         | some (w, _, lt, rt) => decide (ch.2.1 w = none ∧ (lt, rt) = honestMsgPair v w)
         | none => false
 
-/-- `tag4Ans` entry produced by one non-`H_msg` check, if any. -/
-noncomputable def tag4Step (ch : Check) : Option (WotsLeaf × BitVec 256) :=
+/-- `tag4Ans` entry produced by one non-`H_msg` check, if any (WOTS carry: in plain-decoder coordinates under `v`). -/
+noncomputable def tag4Step (v : CircuitVals) (ch : Check) : Option (WotsLeaf × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
   | none =>
     if queryTag ch.2.2.1 = TAG_PRF ∨ queryTag ch.2.2.1 = TAG_PRF_MSG then none
     else
       match wotsFrame ch.2.2.1 with
-      | some (w, _, _, _) => some (w, ch.2.2.2)
+      | some (w, _, _, _) => some (w, ch.2.2.2 ^^^ wPat v w)
       | none => none
 
 /-- Exact `DetState` reconstructed from a `LazySt` and full secrets `(sk, v)`. -/
@@ -89,7 +89,7 @@ noncomputable def reconstructDet (ls : LazySt) (sk : SecretKey) (v : CircuitVals
     honestH := ls.honestH
     badNow := ls.checks.any (fun ch => badNowStep ch sk v)
     tag3 := ls.tag3
-    tag4Ans := ls.checks.filterMap tag4Step }
+    tag4Ans := ls.checks.filterMap (tag4Step v) }
 
 theorem reconstructDet_log (ls : LazySt) (sk : SecretKey) (v : CircuitVals) :
     (reconstructDet ls sk v).log = ls.log := rfl
@@ -406,6 +406,7 @@ private theorem recordBadDet_reconstructDet_nonHMsg {ls : LazySt} {q : Query} {y
           rcases wf with ⟨w, c, lt, rt⟩
           dsimp only
           rw [Bool.or_comm (List.any _ _)]
+          rfl
 
 private theorem recordBadDet_reconstructDet_hMsg {ls : LazySt} {q : Query} {r : RVal} {m : Message}
     {y : BitVec 256} (hnot : q ∉ ls.seenCase2) (hh : hMsgFrame q = some (r, m))

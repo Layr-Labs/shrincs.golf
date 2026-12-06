@@ -255,6 +255,20 @@ theorem disclosed_honestMsgChild_of_signed {sd : List GoodDigest}
           · exact Or.inr ⟨by omega, hs⟩
     exact hdis _ hprevTr.symm (htHeight prevL.val - 1) (Nat.sub_le _ _) rfl _
 
+/-- WOTS carry: the carry nodes (the two top-tree level-`8` nodes) are always disclosed, so circuit values agreeing on
+    the disclosed labels give the same carry pattern. -/
+theorem wPat_congr_vAgreeOn {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
+    {v₁ v₂ : CircuitVals} (h : vAgreeOn (Disclosed2899 sd sw) v₁ v₂) (w : WotsLeaf) : wPat v₁ w = wPat v₂ w := by
+  have key : v₁.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL (wotsSib w) (by decide) (wotsSib_lt w)) =
+      v₂.raw (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ GC_LEVEL (wotsSib w) (by decide) (wotsSib_lt w)) := by
+    unfold CircuitVals.raw zeroSite
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    apply h.2
+    simp only [htTreeLabel, GC_LEVEL, Disclosed2899]
+    left; right; constructor <;> first | rfl | trivial
+  unfold wPat wcWordW wcNodeW
+  rw [key]
+
 theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st : DetState}
     (hcons : SignedConsistent st.sd st.sw) (hw : ω₁.wotsRaw = ω₂.wotsRaw)
     (hv : vAgreeOn (Disclosed2899 st.sd st.sw) ω₁.v ω₂.v) (q : Query) :
@@ -282,7 +296,7 @@ theorem allowedAns_congr_disclosed {ω₁ ω₂ : FullSecrets M_FTS M_WOTS} {st 
           unfold honestMsgPair
           rw [labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 0),
               labelNode_congr_of_vAgreeOn hv (disclosed_honestMsgChild_of_signed hcons hsw 1)]
-        simp [hsw, hp, hw]
+        simp [hsw, hp, hw, wPat_congr_vAgreeOn hv w]
       · simp [hsw]
 
 private theorem bgsOpenOwner_eq_openOwner' (gd : GoodDigest) (s : Fin BGS_R) :

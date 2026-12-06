@@ -121,7 +121,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
                 (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
               change decodeHWots w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
                 (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rwa [hans]
+              rw [← hans, decodeHWotsX_wPat] at hdec; exact hdec
             have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots w.l.val) (htSearchCap M_WOTS w.l.val)
               (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
               hcond.2.2 hdec'
@@ -137,9 +137,11 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
               rw [queryTag_of_wotsFrame hwf]; simp [TAG_H_WOTS, TAG_H_MSG]))] at hfo
             change h q = base q at hfo
             rw [hfo] at hdec
+            have hdecP : decodeHWots w.l.val (tag4Val ω w (base q)) = some cw0 := by
+              rw [decodeHWotsX_eq_wPat] at hdec; exact hdec
             have hmem := hmem4 w c lt rt hwf
-            have hall := List.any_eq_false.mp htag4F (w, base q) hmem
-            simp only [hsw, hdec, decide_true] at hall; exact hall trivial
+            have hall := List.any_eq_false.mp htag4F (w, tag4Val ω w (base q)) hmem
+            simp only [hsw, hdecP, decide_true] at hall; exact hall trivial
         · -- hMsg
           intro q r m gd hQv hmf hdec hcov
           rcases hQv with hal | hseen

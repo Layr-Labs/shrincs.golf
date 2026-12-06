@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.Bgs4.Machine.BgsOwnerMerge
 /-!
 # `S = 2,883 B` verification of `bgs_build_owner` (`signImage`)
 
-Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1b04` the 235-instruction `bgs_build_owner`
+Exports `bgsBuildOwner_spec`: from `SG_PC_bgs_build_owner = 0x1d44` the 235-instruction `bgs_build_owner`
 lockstep-simulates `Scheme.bgsOwnerTreeM` (D180 caps `[5,6,7,6,5,8]`, bottom-leaf = guard-top on layer 8) and
 returns `merkleNodeOf root` (the raw `res.1` is the owner-tree answer) in `a4..a6`. With `targetLeaf = some tl`
 the 6 saved guard nodes land in `NARR` in wire order: depth `d < 5` at `narrEdge layer d = 14 + 5·layer + d`, the
@@ -394,7 +394,7 @@ private theorem leafW (pos layer owner leaf : Nat)
     (hl : layer < 9) (hlf : leaf < 32) (hsd : nodeHi sd = false)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x8030 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 49))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 50))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -404,7 +404,7 @@ private theorem leafW (pos layer owner leaf : Nat)
     (hcc : CCapAt s) (hrn : RnAt rNext rNextPtr s) (htg : TgtAt targetLeaf cw s) :
     SimRun signImage s (bgsLeafOneM pos layer owner leaf rNext targetLeaf cw sd) 344
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 106) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 108) ∧
         t.getReg .x14 = nodeLo0 res.1 ∧
         t.getReg .x15 = nodeLo1 res.1 ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -438,7 +438,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     (hl : layer < 9) (hh : h ≤ 4) (hbn : 2 * base + 1 < 32)
     (hsp_al : sp1.toNat % 8 = 0) (hsp_lo : 0x8030 ≤ sp1.toNat) (hsp_hi : sp1.toNat + 80 ≤ MEMORY_BYTES)
     (s : MachineState)
-    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 106))
+    (hpc : s.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 108))
     (hsp : s.getReg .x2 = sp1)
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 (bgsWord1 pos 0 owner))
@@ -453,7 +453,7 @@ private theorem mergeW (pos layer owner h base : Nat)
     SimRun signImage s (bgsMergeEdgeM pos layer owner h base targetLeaf cw left right svL svR)
       (bboMergeMaxSteps h)
       (fun t res cost =>
-        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 106) ∧
+        t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 108) ∧
         t.getReg .x14 = nodeLo0 (ownerRed h res.1) ∧
         t.getReg .x15 = nodeLo1 (ownerRed h res.1) ∧
         t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed h res.1)) ∧
@@ -510,7 +510,7 @@ private theorem mergeW (pos layer owner h base : Nat)
 /-- Post-condition of one height-`k` subtree run (`idx 10 → idx 108`). -/
 def SubPost (targetLeaf : Option Nat) (layer : Nat) (sp1 : Word) (lb k base : Nat)
     (s t : MachineState) (res : BitVec 256 × List Node) (cost : ExecCost) : Prop :=
-  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 106) ∧
+  t.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 108) ∧
   t.getReg .x14 = nodeLo0 (ownerRed k res.1) ∧
   t.getReg .x15 = nodeLo1 (ownerRed k res.1) ∧
   t.getReg .x16 = BitVec.ofNat 64 (nodeHiBit (ownerRed k res.1)) ∧
@@ -838,7 +838,7 @@ private theorem bboSubtree_spec (skSeed : BitVec 128) (pos layer owner : Nat)
     SECTION 4: Top-Level `bgsBuildOwner_spec`
     ============================================================================ -/
 
-/-- **`bgs_build_owner`** (`SG_PC_bgs_build_owner = 0x1d2c`, 235 insns of `signImage`) lockstep-simulates
+/-- **`bgs_build_owner`** (`SG_PC_bgs_build_owner = 0x1d44`, 235 insns of `signImage`) lockstep-simulates
     `Scheme.bgsOwnerTreeM skSeed pos layer owner rNext targetLeaf cw`. It returns `merkleNodeOf res.1` (the
     reduction the owner root is consumed with) in `(a4, a5, a6)`, preserves every non-clobbered register and
     every dword outside `ownerNarr layer ++ bgsBuildOwnerMem sp` (no `NARR` write at all when `targetLeaf = none`),

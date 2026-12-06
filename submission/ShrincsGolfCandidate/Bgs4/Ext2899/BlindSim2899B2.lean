@@ -165,7 +165,7 @@ def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop 
     fullOverlay base ω q = detAns ω q (base q) ∧
     (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
     (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ st.tag3) ∧
-    (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, base q) ∈ st.tag4Ans)
+    (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, tag4Val ω w (base q)) ∈ st.tag4Ans)
 
 theorem detInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : DetInv ω base initDetState :=
   ⟨signedConsistent_empty, fun _ _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
@@ -208,7 +208,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
           fullOverlay base ω q = detAns ω q (base q) ∧
           (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
           (∀ r m, hMsgFrame q = some (r, m) → (r, m, base q) ∈ t3) ∧
-          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, base q) ∈ t4)) →
+          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, tag4Val ω w (base q)) ∈ t4)) →
         let st' : DetState :=
           { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew, tag3 := t3, tag4Ans := t4 }
         (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = detAns ω q (base q)) ∧
@@ -324,7 +324,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
             | some p4 =>
               rcases p4 with ⟨w, c, lt, rt⟩
               dsimp only
-              apply hcases _ st.tag3 ((w, base q) :: st.tag4Ans) (fun _ h => h)
+              apply hcases _ st.tag3 ((w, tag4Val ω w (base q)) :: st.tag4Ans) (fun _ h => h)
                 (fun _ h => List.mem_cons_of_mem _ h)
               intro hnb
               have hndNot : ¬ (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w) := by

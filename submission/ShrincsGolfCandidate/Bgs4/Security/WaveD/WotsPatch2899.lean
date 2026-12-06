@@ -696,4 +696,64 @@ theorem pair_site_undisclosed_ne_one (sd : List GoodDigest) (sw : WotsLeaf → O
   · rw [List.filter_eq_self.mpr (fun u hu => by simpa using hnone u hu)]
     have := pair_site_parents_ge_two s hs; omega
 
+/-! ### 5. WOTS carry: the pattern on planted `H_wots` answers
+
+The signer of leaf `w` accepts an answer `a` iff `decodeHWots (a ^^^ wotsPat l x)` succeeds, `x` the low word of the
+circuit's `auth[3][8]` on `w`'s side (`wcWordW v w`). The blind game keeps its planted search vectors `wotsRaw` in
+plain-decoder coordinates and hands out `wotsRaw ^^^ wPat v w`: the signer's decode of that answer is the plain
+decode of `wotsRaw` (`decodeHWotsX_wPat`), and xoring a uniform vector by a fixed pattern keeps it uniform
+(`sampleVec_xor_law`). -/
+
+/-- The WOTS carry pattern of leaf `w` under circuit values `v`. -/
+def wPat (v : CircuitVals) (w : WotsLeaf) : BitVec 256 := WotsCarry.wotsPat w.l.val (wcWordW v w)
+
+theorem xor_xor_cancel256 (a p : BitVec 256) : a ^^^ p ^^^ p = a := by
+  rw [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero]
+
+theorem decodeHWotsX_xor_wotsPat (l : Nat) (x : BitVec 64) (a : BitVec 256) :
+    decodeHWotsX l x (a ^^^ WotsCarry.wotsPat l x) = decodeHWots l a := by
+  unfold decodeHWotsX; rw [xor_xor_cancel256]
+
+/-- The signer's decode of a pattern-xored planted answer is the plain decode of the planted value. -/
+theorem decodeHWotsX_wPat (v : CircuitVals) (w : WotsLeaf) (a : BitVec 256) :
+    decodeHWotsX w.l.val (wcWordW v w) (a ^^^ wPat v w) = decodeHWots w.l.val a :=
+  decodeHWotsX_xor_wotsPat _ _ a
+
+/-- The signer's decode of any answer is the plain decode of the answer xored by the pattern. -/
+theorem decodeHWotsX_eq_wPat (v : CircuitVals) (w : WotsLeaf) (a : BitVec 256) :
+    decodeHWotsX w.l.val (wcWordW v w) a = decodeHWots w.l.val (a ^^^ wPat v w) := rfl
+
+/-- Xoring a uniform answer by a fixed pattern keeps it uniform. -/
+theorem uniform_xor_law {α : Type} (p : BitVec 256) (k : BitVec 256 → ProbComp α) :
+    𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => k (y ^^^ p)] =
+      𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= k] := by
+  have hbij : Function.Bijective (fun y : BitVec 256 => y ^^^ p) :=
+    Function.Involutive.bijective (fun y => xor_xor_cancel256 y p)
+  have h1 : (($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => k (y ^^^ p)) =
+      ((fun y : BitVec 256 => y ^^^ p) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))) >>= k := by
+    simp [map_eq_bind_pure_comp, bind_assoc]
+  rw [h1]
+  exact evalSPMF_bind_left (evalSPMF_map_bijective_uniform_cross (α := BitVec 256) (β := BitVec 256)
+    (fun y : BitVec 256 => y ^^^ p) hbij) k
+
+/-- Xoring a uniform search vector entrywise by a fixed pattern keeps it uniform. -/
+theorem sampleVec_xor_law {α : Type} : ∀ (M : Nat) (p : Fin M → BitVec 256)
+    (k : (Fin M → BitVec 256) → ProbComp α),
+    𝒮[sampleVec M >>= fun raw => k (fun c => raw c ^^^ p c)] = 𝒮[sampleVec M >>= k]
+  | 0, p, k => by
+    have e : (fun c : Fin 0 => (Fin.elim0 c : BitVec 256) ^^^ p c) = Fin.elim0 := funext fun c => c.elim0
+    simp only [sampleVec, pure_bind, e]
+  | M + 1, p, k => by
+    have hcons : ∀ (y : BitVec 256) (tail : Fin M → BitVec 256),
+        (fun c => (Fin.cons y tail : Fin (M + 1) → BitVec 256) c ^^^ p c) =
+          Fin.cons (y ^^^ p 0) (fun i => tail i ^^^ p i.succ) := by
+      intro y tail; funext c
+      refine Fin.cases ?_ (fun i => ?_) c
+      · simp
+      · simp
+    simp only [sampleVec, bind_assoc, pure_bind, hcons]
+    rw [evalSPMF_bind_congr' _ (fun y => sampleVec_xor_law M (fun i => p i.succ)
+      (fun t => k (Fin.cons (y ^^^ p 0) t)))]
+    exact uniform_xor_law (p 0) (fun y => sampleVec M >>= fun t => k (Fin.cons y t))
+
 end ShrincsGolfCandidate.Bgs4.Security.WaveD.WotsPatch2899

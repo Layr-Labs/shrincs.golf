@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Bgs4.Params
 import ShrincsGolfCandidate.Bgs4.Wire
 import ShrincsGolfCandidate.Bgs4.Codebook
 import ShrincsGolfCandidate.Bgs4.SchemeCodec
+import ShrincsGolfCandidate.Bgs4.WotsCarry
 import ShrincsGolfCandidate.Bgs4.GateCarry
 
 /-!
@@ -537,6 +538,44 @@ def topTableM (skSeed : BitVec 128) : OracleComp HashSpec (Nat → Nat → BitVe
 def topAuthOf (tbl : Nat → Nat → BitVec 256) (tl : Nat) : List Node :=
   (List.range (htHeight 3)).map fun k => merkleNodeOf (tbl k ((tl / 2 ^ k) ^^^ 1))
 
+/-- WOTS-carry target word of position `pos`: the low word of `auth[3][8]` (the gate-carry node: the level-`8`
+    sibling of top leaf `pos >> 28`), read from the top table. Its bits `16..61` ride in the four `H_wots`
+    answers (`WotsCarry`). -/
+def wcTgt (tbl : Nat → Nat → BitVec 256) (pos : Nat) : BitVec 64 :=
+  nodeLo0 (merkleNodeOf (tbl GC_LEVEL ((pos / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1)))
+
+/-- Signer-side `H_wots` decode at layer `l` with carry target word `x`: an answer is accepted iff its carried bits
+    equal `x`'s layer-`l` field and the rest decodes. -/
+def decodeHWotsX (l : Nat) (x : BitVec 64) (a : BitVec 256) : Option WotsDigits :=
+  decodeHWots l (a ^^^ WotsCarry.wotsPat l x)
+
+/-- Verifier-side `H_wots` decode: the carried bits are read (`WotsCarry.wotsRest`), not tested. -/
+def decodeHWotsW (l : Nat) (a : BitVec 256) : Option WotsDigits :=
+  decodeHWots l (a &&& ~~~ WotsCarry.wotsMask l)
+
+/-- A signer-accepted `H_wots` answer is verifier-accepted, with the same digits. -/
+theorem decodeHWotsW_of_X {l : Nat} (hl : l < D_LAYERS) {x : BitVec 64} {a : BitVec 256} {v : WotsDigits}
+    (h : decodeHWotsX l x a = some v) : decodeHWotsW l a = some v :=
+  (WotsCarry.strict_weak hl h).2
+
+/-- The verifier reads the signer target's layer-`l` field off a signer-accepted answer. -/
+theorem wotsRest_of_decodeHWotsX {l : Nat} (hl : l < D_LAYERS) {x : BitVec 64} {a : BitVec 256}
+    {v : WotsDigits} (h : decodeHWotsX l x a = some v) : WotsCarry.wotsRest l a = x &&& WotsCarry.wSel l :=
+  WotsCarry.wotsRest_of_strict hl h
+
+/-- A verifier-accepted answer carrying `x`'s layer-`l` field is signer-accepted. -/
+theorem decodeHWotsX_of_W {l : Nat} {x : BitVec 64} {a : BitVec 256} {v : WotsDigits}
+    (h : decodeHWotsW l a = some v) (hr : WotsCarry.wotsRest l a = x &&& WotsCarry.wSel l) :
+    decodeHWotsX l x a = some v :=
+  WotsCarry.weak_strict h hr
+
+/-- Signer acceptance is verifier acceptance plus the right carried bits. -/
+theorem decodeHWotsX_eq_some_iff {l : Nat} (hl : l < D_LAYERS) {x : BitVec 64} {a : BitVec 256}
+    {v : WotsDigits} :
+    decodeHWotsX l x a = some v ↔
+      decodeHWotsW l a = some v ∧ WotsCarry.wotsRest l a = x &&& WotsCarry.wSel l :=
+  ⟨fun h => ⟨decodeHWotsW_of_X hl h, wotsRest_of_decodeHWotsX hl h⟩, fun h => decodeHWotsX_of_W h.1 h.2⟩
+
 /-- Signer side of HT layer `l` with the top table: merged layers as `htLayerSignM`; the top layer re-derives only
     the target leaf's revealed chain nodes (`leafSkipM`) and reads its auth path from the table. -/
 def htLayerSignG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (layer tree leaf : Nat) (vf : Nat → Nat) :
@@ -584,7 +623,7 @@ def keygenIdeal (sk : SecretKey) : OracleComp HashSpec (Option PublicKey) := do
 
 /-- Hypertree signing loop: accumulates the HT step-1 nodes, the non-step-1 chains, the auth nodes
     (layer order `0..3`) and the counters (reversed). `none` = some layer's PR counter range is exhausted. -/
-def signHtLoop (skSeed : BitVec 128) :
+def signHtLoop (skSeed : BitVec 128) (x : BitVec 64) :
     Nat → Nat → Node × Node → List Node → List Node → List Node → List Nat →
     OracleComp HashSpec (Option (List Node × List Node × List Node × List Nat))
   | 0, _, _, s1s, oths, auths, ctrs => pure (some (s1s, oths, auths, ctrs.reverse))
@@ -593,17 +632,17 @@ def signHtLoop (skSeed : BitVec 128) :
       let hl := htHeight l
       let leaf := remPos % 2 ^ hl
       let tree := remPos / 2 ^ hl
-      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l) (htMaxCtr l) 0
+      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWotsX l x) (htMaxCtr l) 0
       match found with
       | none => pure none
       | some (ctrL, vHt) => do
           let (next, authL, chainsL) ← htLayerSignM skSeed l tree leaf (htVf vHt)
           let i1 := step1Idx l vHt
-          signHtLoop skSeed rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
+          signHtLoop skSeed x rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
             (auths ++ authL) (ctrL :: ctrs)
 
 /-- `signHtLoop` with the top table (`htLayerSignG`). -/
-def signHtLoopG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
+def signHtLoopG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (x : BitVec 64) :
     Nat → Nat → Node × Node → List Node → List Node → List Node → List Nat →
     OracleComp HashSpec (Option (List Node × List Node × List Node × List Nat))
   | 0, _, _, s1s, oths, auths, ctrs => pure (some (s1s, oths, auths, ctrs.reverse))
@@ -612,13 +651,13 @@ def signHtLoopG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
       let hl := htHeight l
       let leaf := remPos % 2 ^ hl
       let tree := remPos / 2 ^ hl
-      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l) (htMaxCtr l) 0
+      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWotsX l x) (htMaxCtr l) 0
       match found with
       | none => pure none
       | some (ctrL, vHt) => do
           let (next, authL, chainsL) ← htLayerSignG skSeed tbl l tree leaf (htVf vHt)
           let i1 := step1Idx l vHt
-          signHtLoopG skSeed tbl rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
+          signHtLoopG skSeed tbl x rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
             (auths ++ authL) (ctrL :: ctrs)
 
 /-- Gate target of position `pos`: the low `16` bits of `auth[3][8]` (the level-`8` sibling of top leaf
@@ -645,7 +684,7 @@ def signTryLoop (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (r0 : R
       | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
       | some gd => do
           let (children, fts) ← bgsSignFtsM skSeed gd
-          let htRes ← signHtLoopG skSeed tbl D_LAYERS gd.pos.toNat children [] [] [] []
+          let htRes ← signHtLoopG skSeed tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children [] [] [] []
           match htRes with
           | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))
@@ -660,7 +699,7 @@ return the same value for every oracle, and `queryTrace_signTryLoopMemo_sublist`
 sublist of the frozen signer's. -/
 
 /-- `signHtLoop` that reports the failing layer: `Sum.inl l` iff layer `l`'s counter range is exhausted. -/
-def signHtLoopE (skSeed : BitVec 128) :
+def signHtLoopE (skSeed : BitVec 128) (x : BitVec 64) :
     Nat → Nat → Node × Node → List Node → List Node → List Node → List Nat →
     OracleComp HashSpec (Sum Nat (List Node × List Node × List Node × List Nat))
   | 0, _, _, s1s, oths, auths, ctrs => pure (Sum.inr (s1s, oths, auths, ctrs.reverse))
@@ -669,17 +708,17 @@ def signHtLoopE (skSeed : BitVec 128) :
       let hl := htHeight l
       let leaf := remPos % 2 ^ hl
       let tree := remPos / 2 ^ hl
-      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l) (htMaxCtr l) 0
+      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWotsX l x) (htMaxCtr l) 0
       match found with
       | none => pure (Sum.inl l)
       | some (ctrL, vHt) => do
           let (next, authL, chainsL) ← htLayerSignM skSeed l tree leaf (htVf vHt)
           let i1 := step1Idx l vHt
-          signHtLoopE skSeed rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
+          signHtLoopE skSeed x rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
             (auths ++ authL) (ctrL :: ctrs)
 
 /-- `signHtLoopE` with the top table. -/
-def signHtLoopEG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
+def signHtLoopEG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (x : BitVec 64) :
     Nat → Nat → Node × Node → List Node → List Node → List Node → List Nat →
     OracleComp HashSpec (Sum Nat (List Node × List Node × List Node × List Nat))
   | 0, _, _, s1s, oths, auths, ctrs => pure (Sum.inr (s1s, oths, auths, ctrs.reverse))
@@ -688,13 +727,13 @@ def signHtLoopEG (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
       let hl := htHeight l
       let leaf := remPos % 2 ^ hl
       let tree := remPos / 2 ^ hl
-      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l) (htMaxCtr l) 0
+      let found ← searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWotsX l x) (htMaxCtr l) 0
       match found with
       | none => pure (Sum.inl l)
       | some (ctrL, vHt) => do
           let (next, authL, chainsL) ← htLayerSignG skSeed tbl l tree leaf (htVf vHt)
           let i1 := step1Idx l vHt
-          signHtLoopEG skSeed tbl rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
+          signHtLoopEG skSeed tbl x rem tree next (s1s ++ [chainsL.getD i1 0]) (oths ++ removeAt i1 chainsL)
             (auths ++ authL) (ctrL :: ctrs)
 
 /-- Memo of failed path prefixes inside one sign call: `b2` = failed layer-`2` prefixes `pos >> 18`
@@ -738,7 +777,7 @@ def signTryLoopMemo (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (r0
           if memoSkip m gd.pos.toNat then signTryLoopMemo skSeed tbl r0 msg fuel (i + 1) m k
           else do
             let (children, fts) ← bgsSignFtsM skSeed gd
-            let htRes ← signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat children [] [] [] []
+            let htRes ← signHtLoopEG skSeed tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children [] [] [] []
             match htRes with
             | Sum.inl l =>
                 if k = REJ_CAP then pure none
@@ -770,22 +809,30 @@ def signIdealPlain (input : SecretKey × Message) : OracleComp HashSpec (Option 
       pure (some (encodeSig (gcStripSig (mkParsedSig r fts s1s oths auths ctrsHt))))
 
 /-- Counter resolution of one layer: try the candidates `c0 + k * htWireRadix l` for `k = k0, k0 + 1, …`
-    (`fuel` of them) and return the digits of the first whose `H_wots` answer decodes. -/
-def resolveHWots (l tree leaf c0 : Nat) (cur : Node × Node) : Nat → Nat → OracleComp HashSpec (Option WotsDigits)
+    (`fuel` of them; `HT_CANDS = 1`) and return the digits of the first whose `H_wots` answer decodes with the
+    carried bits cleared (`decodeHWotsW`), with the carried bits it read (`WotsCarry.wotsRest`). -/
+def resolveHWots (l tree leaf c0 : Nat) (cur : Node × Node) :
+    Nat → Nat → OracleComp HashSpec (Option (WotsDigits × BitVec 64))
   | 0, _ => pure none
   | fuel + 1, k =>
       if c0 + k * htWireRadix l < htMaxCtr l then do
         let wAns ← hQuery (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)
-        match decodeHWots l wAns with
-        | some vHt => pure (some vHt)
+        match decodeHWotsW l wAns with
+        | some vHt => pure (some (vHt, WotsCarry.wotsRest l wAns))
         | none => resolveHWots l tree leaf c0 cur fuel (k + 1)
       else pure none
 
+/-- Verifier: the carried WOTS bits `acc` (node-word bits `16..61`) are put back into the gate-carry slot `40`. -/
+def wcOrSig (p : ParsedSig) (acc : BitVec 64) : ParsedSig :=
+  { p with merkle := fun k => if k.val = GC_SLOT then WotsCarry.wcOr (p.merkle k) acc else p.merkle k }
+
 /-- Verifier hypertree loop: merged layers hand the root's children to the next `H_wots`; the top layer
-    returns its raw root answer. Each layer first resolves its counter among `HT_CANDS` candidates. -/
-def verifyHtLoop (p : ParsedSig) : Nat → Nat → Node × Node → OracleComp HashSpec (Option (BitVec 256))
-  | 0, _, _ => pure none
-  | rem + 1, remPos, cur => do
+    returns its raw root answer. Each layer resolves its counter, reads its carried bits into `acc`; the top layer
+    climbs with `auth[3][8]` restored (`wcOrSig`). -/
+def verifyHtLoop (p : ParsedSig) :
+    Nat → Nat → Node × Node → BitVec 64 → OracleComp HashSpec (Option (BitVec 256))
+  | 0, _, _, _ => pure none
+  | rem + 1, remPos, cur, acc => do
       let l := D_LAYERS - (rem + 1)
       let hl := htHeight l
       let leaf := remPos % 2 ^ hl
@@ -794,14 +841,16 @@ def verifyHtLoop (p : ParsedSig) : Nat → Nat → Node × Node → OracleComp H
       let res ← resolveHWots l tree leaf ctrL cur HT_CANDS 0
       match res with
       | none => pure none
-      | some vHt => do
+      | some (vHt, rest) => do
+          let acc' := acc ||| rest
           let chains := reconstructWotsChains l vHt (htStep1Of p l) (htOthersOf p l)
           let leafAns ← verifyLeafM l tree leaf (htVf vHt) chains
-          let auth := htAuthOf p l
           if htMerged l then do
+            let auth := htAuthOf p l
             let top ← authClimbM l tree 0 leaf (auth.take (hl - 1)) leafAns
-            verifyHtLoop p rem tree (mergedChildren (leaf / 2 ^ (hl - 1)) top (auth.getD (hl - 1) 0))
+            verifyHtLoop p rem tree (mergedChildren (leaf / 2 ^ (hl - 1)) top (auth.getD (hl - 1) 0)) acc'
           else do
+            let auth := htAuthOf (wcOrSig p acc') l
             let top ← authClimbM l tree 0 leaf auth leafAns
             pure (some top)
 
@@ -818,7 +867,7 @@ def verifyIdeal (input : Message × PublicKey × Bytes S_BYTES) : OracleComp Has
       | some gd => do
           let p := gcSpliceSig p0 (gateC16 hAns)
           let children ← bgsVerifyFtsM gd (bgsNodesOf p)
-          let topRes ← verifyHtLoop p D_LAYERS gd.pos.toNat children
+          let topRes ← verifyHtLoop p D_LAYERS gd.pos.toNat children 0
           match topRes with
           | none => pure none
           | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none
@@ -1271,13 +1320,14 @@ theorem htVf_le {l : Nat} {v : WotsDigits} (hv : wotsValid l v) (ci : Nat) (hci 
   omega
 
 /-- Cumulative verify blocks of the top `rem` HT layers
-    (`4 + htV l + htWotsLeafBlocks l + htHeight l - [l < 3]` per layer, top first: `421, 421, 539, 539`). -/
+    (`1 + htV l + htWotsLeafBlocks l + htHeight l - [l < 3]` per layer, top first: `418, 418, 536, 536`;
+    one counter candidate per layer, `HT_CANDS = 1`). -/
 def htVerBound : Nat → Nat
   | 0 => 0
-  | 1 => 420
-  | 2 => 840
-  | 3 => 1378
-  | _ => 1916
+  | 1 => 418
+  | 2 => 836
+  | 3 => 1372
+  | _ => 1908
 
 theorem length_htOthersOf (p : ParsedSig) (l : Nat) : (htOthersOf p l).length = htL l - 1 := by
   simp [htOthersOf]
@@ -1297,8 +1347,8 @@ theorem evalWithAnswerFn_resolveHWots_succ (h : Hash) (l tree leaf c0 : Nat) (cu
     (fuel k : Nat) :
     evalWithAnswerFn h (resolveHWots l tree leaf c0 cur (fuel + 1) k) =
       if c0 + k * htWireRadix l < htMaxCtr l then
-        match decodeHWots l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
-        | some vHt => some vHt
+        match decodeHWotsW l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
+        | some vHt => some (vHt, WotsCarry.wotsRest l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)))
         | none => evalWithAnswerFn h (resolveHWots l tree leaf c0 cur fuel (k + 1))
       else none := by
   simp only [resolveHWots]
@@ -1307,28 +1357,30 @@ theorem evalWithAnswerFn_resolveHWots_succ (h : Hash) (l tree leaf c0 : Nat) (cu
     split <;> simp_all
   · rfl
 
-/-- A resolved counter is one of the candidates, and its answer decodes to the returned digits. -/
+/-- A resolved counter is one of the candidates, its answer weakly decodes to the returned digits, and the
+    returned bits are the answer's carried bits. -/
 theorem evalWithAnswerFn_resolveHWots_some (h : Hash) (l tree leaf c0 : Nat) (cur : Node × Node) :
-    ∀ fuel k v, evalWithAnswerFn h (resolveHWots l tree leaf c0 cur fuel k) = some v →
-      ∃ j, k ≤ j ∧ j < k + fuel ∧
-        decodeHWots l (h (wireHWots l tree leaf (c0 + j * htWireRadix l) cur.1 cur.2)) = some v := by
+    ∀ fuel k v r, evalWithAnswerFn h (resolveHWots l tree leaf c0 cur fuel k) = some (v, r) →
+      ∃ j, k ≤ j ∧ j < k + fuel ∧ c0 + j * htWireRadix l < htMaxCtr l ∧
+        decodeHWotsW l (h (wireHWots l tree leaf (c0 + j * htWireRadix l) cur.1 cur.2)) = some v ∧
+        r = WotsCarry.wotsRest l (h (wireHWots l tree leaf (c0 + j * htWireRadix l) cur.1 cur.2)) := by
   intro fuel
   induction fuel with
-  | zero => intro k v heq; simp [resolveHWots] at heq
+  | zero => intro k v r heq; simp [resolveHWots] at heq
   | succ fuel ih =>
-    intro k v heq
+    intro k v r heq
     rw [evalWithAnswerFn_resolveHWots_succ] at heq
     split_ifs at heq with hc
-    · cases hd : decodeHWots l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
+    · cases hd : decodeHWotsW l (h (wireHWots l tree leaf (c0 + k * htWireRadix l) cur.1 cur.2)) with
       | some v0 =>
         rw [hd] at heq
-        simp only [Option.some.injEq] at heq
-        subst heq
-        exact ⟨k, le_rfl, by omega, hd⟩
+        simp only [Option.some.injEq, Prod.mk.injEq] at heq
+        obtain ⟨rfl, rfl⟩ := heq
+        exact ⟨k, le_rfl, by omega, hc, hd, rfl⟩
       | none =>
         rw [hd] at heq
-        obtain ⟨j, h1, h2, h3⟩ := ih (k + 1) v heq
-        exact ⟨j, by omega, by omega, h3⟩
+        obtain ⟨j, h1, h2, h3, h4, h5⟩ := ih (k + 1) v r heq
+        exact ⟨j, by omega, by omega, h3, h4, h5⟩
 
 theorem compBlocks_resolveHWots_le (h : Hash) (l tree leaf c0 : Nat) (cur : Node × Node) :
     ∀ fuel k, compBlocks h (resolveHWots l tree leaf c0 cur fuel k) ≤ fuel := by
@@ -1346,26 +1398,26 @@ theorem compBlocks_resolveHWots_le (h : Hash) (l tree leaf c0 : Nat) (cur : Node
     · simp only [compBlocks_pure]; omega
 
 theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
-    ∀ rem remPos cur, rem ≤ D_LAYERS →
-      compBlocks h (verifyHtLoop p rem remPos cur) ≤ htVerBound rem := by
+    ∀ rem remPos cur acc, rem ≤ D_LAYERS →
+      compBlocks h (verifyHtLoop p rem remPos cur acc) ≤ htVerBound rem := by
   intro rem
   induction rem with
-  | zero => intro _ _ _; simp [verifyHtLoop, htVerBound]
+  | zero => intro _ _ _ _; simp [verifyHtLoop, htVerBound]
   | succ rem ih =>
-    intro remPos cur hrem
+    intro remPos cur acc hrem
     have hcases : rem = 0 ∨ rem = 1 ∨ rem = 2 ∨ rem = 3 := by unfold D_LAYERS at hrem; omega
     simp only [verifyHtLoop]
     rw [compBlocks_bind]
     have hres := compBlocks_resolveHWots_le h (D_LAYERS - (rem + 1))
       (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
       (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0
-    have hc4 : HT_CANDS = 3 := rfl
+    have hc1 : HT_CANDS = 1 := rfl
     split
     · simp only [compBlocks_pure]
-      have : 3 ≤ htVerBound (rem + 1) := by rcases hcases with rfl | rfl | rfl | rfl <;> decide
+      have : 1 ≤ htVerBound (rem + 1) := by rcases hcases with rfl | rfl | rfl | rfl <;> decide
       omega
-    · rename_i vHt hw
-      obtain ⟨j, _, _, hw'⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ hw
+    · rename_i vHt rest hw
+      obtain ⟨j, _, _, _, hw', _⟩ := evalWithAnswerFn_resolveHWots_some h _ _ _ _ _ _ _ _ _ hw
       rw [compBlocks_bind, compBlocks_verifyLeafM,
         length_reconstructWotsChains _ _ _ (length_htOthersOf p _),
         htVf_sum (decodeHWots_valid hw')]
@@ -1373,19 +1425,19 @@ theorem compBlocks_verifyHtLoop_le (h : Hash) (p : ParsedSig) :
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, List.length_take, length_htAuthOf]
         have key : ∀ x, x ≤ htVerBound rem →
-            3 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+            1 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
               (min (htHeight (D_LAYERS - (rem + 1)) - 1) (htHeight (D_LAYERS - (rem + 1))) + x)) ≤
               htVerBound (rem + 1) := by
           intro x hx
           rcases hcases with rfl | rfl | rfl | rfl <;>
             simp_all [htMerged, D_LAYERS, htV, htWotsLeafBlocks, htHeight, htVerBound] <;> omega
-        have hres4 : compBlocks h (resolveHWots (D_LAYERS - (rem + 1))
+        have hres1 : compBlocks h (resolveHWots (D_LAYERS - (rem + 1))
             (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1)))
-            (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0) ≤ 3 := hres
-        exact le_trans (Nat.add_le_add_right hres4 _) (key _ (ih _ _ (by omega)))
+            (p.ctrsHt ⟨D_LAYERS - (rem + 1), by unfold D_LAYERS; omega⟩) cur HT_CANDS 0) ≤ 1 := hres
+        exact le_trans (Nat.add_le_add_right hres1 _) (key _ (ih _ _ _ (by omega)))
       · rename_i hm
         rw [compBlocks_bind, compBlocks_authClimbM, length_htAuthOf, compBlocks_pure]
-        have key2 : 3 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
+        have key2 : 1 + (htV (D_LAYERS - (rem + 1)) + htWotsLeafBlocks (D_LAYERS - (rem + 1)) +
             (htHeight (D_LAYERS - (rem + 1)) + 0)) ≤ htVerBound (rem + 1) := by
           rcases hcases with rfl | rfl | rfl | rfl <;> simp_all [htMerged, D_LAYERS] <;> decide
         omega
@@ -1407,7 +1459,7 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (input : Message × PublicKey × By
       set p := gcSpliceSig p0 (gateC16 (h (wireHMsg p0.r msg)))
       rw [compBlocks_bind, compBlocks_bgsVerifyFtsM, compBlocks_bind]
       have hht4 := compBlocks_verifyHtLoop_le h p D_LAYERS gd.pos.toNat
-        (evalWithAnswerFn h (bgsVerifyFtsM gd (bgsNodesOf p))) le_rfl
+        (evalWithAnswerFn h (bgsVerifyFtsM gd (bgsNodesOf p))) 0 le_rfl
       have hend : ∀ res : Option (BitVec 256), compBlocks h (match res with
           | none => pure none
           | some topRoot => if pkRootOf topRoot = pk then pure (some ()) else pure none) = 0 := by
@@ -1635,41 +1687,25 @@ theorem evalWithAnswerFn_searchLoop_first {β : Type} (h : Hash)
       · rw [hc]; exact hd
       · exact ih (ctr0 + 1) ctr v heq c (by omega) hhi
 
-/-- Resolution of the signer's counter: sent modulo the wire radix, the first candidate that decodes
-    is the signer's counter itself, because every smaller counter fails to decode. -/
+/-- Resolution of the signer's counter (sent in full, `HT_CANDS = 1`): its answer, accepted by the signer at target
+    word `x`, weakly decodes to the same digits, and the carried bits read are `x`'s layer field. -/
 theorem evalWithAnswerFn_resolveHWots_first (h : Hash) (l tree leaf : Nat) (cur : Node × Node)
-    (ctr : Nat) (v : WotsDigits) (hlt : ctr < htMaxCtr l)
-    (hdec : decodeHWots l (h (wireHWots l tree leaf ctr cur.1 cur.2)) = some v)
-    (hfirst : ∀ c, c < ctr → decodeHWots l (h (wireHWots l tree leaf c cur.1 cur.2)) = none) :
-    evalWithAnswerFn h (resolveHWots l tree leaf (ctr % htWireRadix l) cur HT_CANDS 0) = some v := by
-  have hr := htWireRadix_pos l
-  have hq : ctr / htWireRadix l < HT_CANDS := by
-    have hc := htMaxCtr_le_cands l
-    exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; omega)
-  have hsplit : ctr % htWireRadix l + ctr / htWireRadix l * htWireRadix l = ctr := Nat.mod_add_div' ctr _
-  have step : ∀ d k fuel, k + d = ctr / htWireRadix l → d < fuel →
-      evalWithAnswerFn h (resolveHWots l tree leaf (ctr % htWireRadix l) cur fuel k) = some v := by
-    intro d
-    induction d with
-    | zero =>
-      intro k fuel hk hf
-      obtain ⟨fuel', rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-      have hcand : ctr % htWireRadix l + k * htWireRadix l = ctr := by
-        rw [show k = ctr / htWireRadix l by omega]; exact hsplit
-      rw [evalWithAnswerFn_resolveHWots_succ, if_pos (by omega), hcand, hdec]
-    | succ d ih =>
-      intro k fuel hk hf
-      obtain ⟨fuel', rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-      have hcand : ctr % htWireRadix l + k * htWireRadix l < ctr := by
-        have hlt' : k < ctr / htWireRadix l := by omega
-        have hmul : (k + 1) * htWireRadix l ≤ ctr / htWireRadix l * htWireRadix l :=
-          Nat.mul_le_mul_right _ hlt'
-        have hmod := Nat.mod_lt ctr hr
-        rw [Nat.add_mul, Nat.one_mul] at hmul
-        omega
-      rw [evalWithAnswerFn_resolveHWots_succ, if_pos (by omega), hfirst _ hcand]
-      exact ih (k + 1) fuel' (by omega) (by omega)
-  exact step (ctr / htWireRadix l) 0 HT_CANDS (by omega) hq
+    (ctr : Nat) (v : WotsDigits) (x : BitVec 64) (hl : l < 4) (hlt : ctr < htMaxCtr l)
+    (hdec : decodeHWotsX l x (h (wireHWots l tree leaf ctr cur.1 cur.2)) = some v) :
+    evalWithAnswerFn h (resolveHWots l tree leaf (ctr % htWireRadix l) cur HT_CANDS 0) =
+      some (v, x &&& WotsCarry.wSel l) := by
+  have hr : ctr % htWireRadix l = ctr := Nat.mod_eq_of_lt (lt_of_lt_of_le hlt (htMaxCtr_le_wire l))
+  obtain ⟨a, ha⟩ : ∃ a : BitVec 256, h (wireHWots l tree leaf ctr cur.1 cur.2) = a := ⟨_, rfl⟩
+  rw [ha] at hdec
+  have hdec' : decodeHWots l (a ^^^ WotsCarry.wotsPat l x) = some v := hdec
+  have hw := (WotsCarry.strict_weak hl hdec').2
+  have hrest := WotsCarry.wotsRest_of_strict hl hdec'
+  rw [hr, show HT_CANDS = 0 + 1 from rfl, evalWithAnswerFn_resolveHWots_succ,
+    if_pos (by rw [Nat.zero_mul, Nat.add_zero]; exact hlt)]
+  have hc0 : ctr + 0 * htWireRadix l = ctr := by rw [Nat.zero_mul, Nat.add_zero]
+  rw [hc0, ha]
+  unfold decodeHWotsW
+  rw [hw, hrest]
 
 
 theorem sliceNodes_eq (nodes : Fin TOTAL_NODES → Node) (start len : Nat) (xs : List Node)
@@ -3433,6 +3469,222 @@ private def remPosBound : Nat → Nat
   | 3 => 418 * 2 ^ 19
   | _ => 418 * 2 ^ 28
 
+/-- The verifier's restoration is the identity on a signature whose carry slot already holds the bits. -/
+theorem wcOrSig_self {p : ParsedSig} {acc : BitVec 64}
+    (h : acc &&& ~~~ nodeLo0 (p.merkle ⟨GC_SLOT, by decide⟩) = 0) : wcOrSig p acc = p := by
+  refine ParsedSig.ext' rfl rfl rfl rfl ?_
+  funext k
+  simp only [wcOrSig]
+  by_cases hk : k.val = GC_SLOT
+  · rw [if_pos hk]
+    have hk' : k = ⟨GC_SLOT, by decide⟩ := Fin.ext hk
+    subst hk'
+    exact WotsCarry.wcOr_self h
+  · rw [if_neg hk]
+
+/-- `auth[3][8]` is the carry slot `40`. -/
+theorem htAuthOf_three_getD_eight (p : ParsedSig) :
+    (htAuthOf p 3).getD 8 0 = p.merkle ⟨GC_SLOT, by decide⟩ := by
+  simp [htAuthOf, htHeight, htAuthBase, GC_SLOT, MERKLE_SLOTS]
+
+/-- The restoration only touches slot `40`: the auth paths of the merged layers are unchanged. -/
+theorem htAuthOf_wcOrSig_of_lt (p : ParsedSig) (acc : BitVec 64) {l : Nat} (hl : l < 3) :
+    htAuthOf (wcOrSig p acc) l = htAuthOf p l := by
+  unfold htAuthOf
+  apply List.map_congr_left
+  intro i hi
+  rw [List.mem_range] at hi
+  have hb : htAuthBase l + i < 32 := by
+    have : l = 0 ∨ l = 1 ∨ l = 2 := by omega
+    rcases this with rfl | rfl | rfl <;> simp only [htAuthBase, htHeight] at hi ⊢ <;> omega
+  split_ifs with h1
+  · show (if htAuthBase l + i = GC_SLOT then _ else _) = _
+    rw [if_neg (by unfold GC_SLOT; omega)]
+  · rfl
+
+/-- The gate splice and the WOTS restoration together give the node back. -/
+theorem wcOr_gcSplice_strip (n : Node) (hn : InMerkle n) :
+    WotsCarry.wcOr (gcSplice (gcStrip n) (gcLow n)) (nodeLo0 n &&& WotsCarry.CSEL) = n := by
+  have hw : InGC (gcStrip n) := inGC_gcStrip hn
+  have hc : gcLow n < 2 ^ 62 := lt_trans (gcLow_lt n) (by decide)
+  have hval : (gcSplice (gcStrip n) (gcLow n)).toNat = 2 ^ 62 * (n.toNat / 2 ^ 62) + n.toNat % 2 ^ 16 := by
+    rw [gcSplice_toNat hw hc, gcStrip_toNat]; rfl
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  unfold WotsCarry.wcOr
+  rw [BitVec.getLsbD_or, BitVec.getLsbD_setWidth, decide_eq_true hi, Bool.true_and]
+  have hbit : (gcSplice (gcStrip n) (gcLow n)).getLsbD i =
+      (if i < 62 then (n.toNat % 2 ^ 16).testBit i else (n.toNat / 2 ^ 62).testBit (i - 62)) := by
+    rw [← BitVec.testBit_toNat, hval,
+      Nat.testBit_two_pow_mul_add _ (lt_trans (Nat.mod_lt _ (by positivity)) (by decide))]
+  rw [hbit, BitVec.getLsbD_and, WotsCarry.CSEL_getLsbD]
+  by_cases h16 : i < 16
+  · rw [if_pos (by omega), Nat.testBit_mod_two_pow, decide_eq_true h16, Bool.true_and,
+      decide_eq_false (by omega : ¬ (16 ≤ i ∧ i < 62)), Bool.and_false, Bool.or_false]
+    exact BitVec.testBit_toNat n
+  · by_cases h62 : i < 62
+    · rw [if_pos h62, Nat.testBit_mod_two_pow, decide_eq_false h16, Bool.false_and, Bool.false_or,
+        decide_eq_true (show 16 ≤ i ∧ i < 62 by omega), Bool.and_true]
+      simp [nodeLo0, show i < 64 by omega]
+    · rw [if_neg h62, Nat.testBit_div_two_pow, Nat.sub_add_cancel (by omega),
+        decide_eq_false (by omega : ¬ (16 ≤ i ∧ i < 62)), Bool.and_false, Bool.or_false]
+      exact BitVec.testBit_toNat n
+
+/-- The forest nodes do not involve the carry slot. -/
+theorem bgsNodesOf_gcSpliceSig_gcStripSig (p : ParsedSig) (c : Nat) :
+    bgsNodesOf (gcSpliceSig (gcStripSig p) c) = bgsNodesOf p := by
+  funext k
+  unfold bgsNodesOf
+  split_ifs with h1 h2 h3
+  · rfl
+  · rfl
+  · show (if k.val - 54 = GC_SLOT then _ else _) = _
+    rw [if_neg (by unfold GC_SLOT; omega)]
+    show (if k.val - 54 = GC_SLOT then _ else _) = _
+    rw [if_neg (by unfold GC_SLOT; omega)]
+  · rfl
+
+/-- The verifier's view of a signer's signature (gate bits spliced, WOTS bits restored) is the signer's full
+    signature. -/
+theorem wcOrSig_gcSpliceSig_strip (p : ParsedSig) (hp : InMerkle (p.merkle ⟨GC_SLOT, by decide⟩)) :
+    wcOrSig (gcSpliceSig (gcStripSig p) (gcTargetOf p))
+      (nodeLo0 (p.merkle ⟨GC_SLOT, by decide⟩) &&& WotsCarry.CSEL) = p := by
+  refine ParsedSig.ext' rfl rfl rfl rfl ?_
+  funext k
+  simp only [wcOrSig, gcSpliceSig, gcStripSig]
+  by_cases hk : k.val = GC_SLOT
+  · rw [if_pos hk, if_pos hk, if_pos hk]
+    have hk' : k = ⟨GC_SLOT, by decide⟩ := Fin.ext hk
+    subst hk'
+    exact wcOr_gcSplice_strip _ hp
+  · rw [if_neg hk, if_neg hk, if_neg hk]
+
+@[simp] theorem wcOrSig_r (p : ParsedSig) (acc : BitVec 64) : (wcOrSig p acc).r = p.r := rfl
+@[simp] theorem wcOrSig_ctrsHt (p : ParsedSig) (acc : BitVec 64) : (wcOrSig p acc).ctrsHt = p.ctrsHt := rfl
+@[simp] theorem wcOrSig_step1 (p : ParsedSig) (acc : BitVec 64) : (wcOrSig p acc).step1 = p.step1 := rfl
+@[simp] theorem wcOrSig_chains (p : ParsedSig) (acc : BitVec 64) : (wcOrSig p acc).chains = p.chains := rfl
+
+/-- The restored carry slot. -/
+theorem wcOrSig_merkle_gc (p : ParsedSig) (acc : BitVec 64) :
+    (wcOrSig p acc).merkle ⟨GC_SLOT, by decide⟩ = WotsCarry.wcOr (p.merkle ⟨GC_SLOT, by decide⟩) acc := by
+  simp [wcOrSig]
+
+/-- The restoration touches no other Merkle slot. -/
+theorem wcOrSig_merkle_ne (p : ParsedSig) (acc : BitVec 64) {k : Fin MERKLE_SLOTS} (hk : k.val ≠ GC_SLOT) :
+    (wcOrSig p acc).merkle k = p.merkle k := by
+  simp [wcOrSig, hk]
+
+/-- Step-1 nodes, other chains and forest nodes do not involve the carry slot. -/
+theorem htStep1Of_wcOrSig (p : ParsedSig) (acc : BitVec 64) (l : Nat) :
+    htStep1Of (wcOrSig p acc) l = htStep1Of p l := rfl
+
+theorem htOthersOf_wcOrSig (p : ParsedSig) (acc : BitVec 64) (l : Nat) :
+    htOthersOf (wcOrSig p acc) l = htOthersOf p l := rfl
+
+theorem bgsNodesOf_wcOrSig (p : ParsedSig) (acc : BitVec 64) : bgsNodesOf (wcOrSig p acc) = bgsNodesOf p := by
+  funext k
+  unfold bgsNodesOf
+  split_ifs with h1 h2 h3
+  · rfl
+  · rfl
+  · exact wcOrSig_merkle_ne p acc (by show k.val - 54 ≠ GC_SLOT; unfold GC_SLOT; omega)
+  · rfl
+
+/-- The restored top auth path: only `auth[3][8]` changes. -/
+theorem htAuthOf_wcOrSig_three_getD (p : ParsedSig) (acc : BitVec 64) (i : Nat) :
+    (htAuthOf (wcOrSig p acc) 3).getD i 0 =
+      if i = 8 then WotsCarry.wcOr (p.merkle ⟨GC_SLOT, by decide⟩) acc else (htAuthOf p 3).getD i 0 := by
+  by_cases h8 : i = 8
+  · subst h8
+    rw [if_pos rfl, htAuthOf_three_getD_eight, wcOrSig_merkle_gc]
+  · rw [if_neg h8]
+    unfold htAuthOf
+    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_map]
+    rcases Nat.lt_or_ge i (htHeight 3) with hi | hi
+    · rw [List.getElem?_range hi]
+      simp only [Option.map_some, Option.getD_some]
+      split_ifs with hb
+      · exact wcOrSig_merkle_ne p acc (by simp only [htAuthBase, htHeight, GC_SLOT] at hi ⊢; omega)
+      · rfl
+    · rw [List.getElem?_eq_none (by simpa using hi)]
+      rfl
+
+/-- Restoring nothing is the identity. -/
+theorem wcOrSig_zero (p : ParsedSig) : wcOrSig p 0 = p := wcOrSig_self (by simp)
+
+/-- Splicing the gate bits and or-ing the WOTS bits is one `62`-bit splice. -/
+theorem wcOr_gcSplice {w : Node} {c : Nat} {acc : BitVec 64} (hw : InGC w) (hc : c < 2 ^ 16)
+    (hacc : acc &&& ~~~ WotsCarry.CSEL = 0) :
+    WotsCarry.wcOr (gcSplice w c) acc = gcSplice w (c + acc.toNat) := by
+  have hbit : ∀ i, acc.getLsbD i = true → 16 ≤ i ∧ i < 62 := by
+    intro i hi
+    have hi64 : i < 64 := by
+      by_contra h
+      rw [BitVec.getLsbD_of_ge acc i (by omega)] at hi
+      exact Bool.false_ne_true hi
+    have e := congrArg (fun v : BitVec 64 => v.getLsbD i) hacc
+    simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, WotsCarry.CSEL_getLsbD, hi, decide_eq_true hi64,
+      Bool.true_and, show (0 : BitVec 64).getLsbD i = false by simp] at e
+    by_contra hne
+    rw [decide_eq_false hne] at e
+    exact absurd e (by decide)
+  have hz : ∀ i, ¬ (16 ≤ i ∧ i < 62) → acc.getLsbD i = false := fun i hi => by
+    by_contra h
+    exact hi (hbit i (by simpa using h))
+  have hacc62 : acc.toNat < 2 ^ 62 := by
+    apply Nat.lt_pow_two_of_testBit
+    intro i hi
+    rw [BitVec.testBit_toNat]
+    exact hz i (by omega)
+  have hmod : acc.toNat % 2 ^ 16 = 0 := by
+    apply Nat.eq_of_testBit_eq; intro i
+    rw [Nat.testBit_mod_two_pow, Nat.zero_testBit]
+    by_cases hi : i < 16
+    · rw [decide_eq_true hi, Bool.true_and, BitVec.testBit_toNat]
+      exact hz i (by omega)
+    · rw [decide_eq_false hi, Bool.false_and]
+  have hc62 : c < 2 ^ 62 := lt_trans hc (by decide)
+  have hsum : c + acc.toNat < 2 ^ 62 := by
+    have h1 : (2 : Nat) ^ 16 = 65536 := by norm_num
+    have h2 : (2 : Nat) ^ 62 = 4611686018427387904 := by norm_num
+    rw [h1] at hc hmod; rw [h2] at hacc62 ⊢; omega
+  have hca : ∀ i, (c + acc.toNat).testBit i = (c.testBit i || acc.getLsbD i) := by
+    intro i
+    have hsplit : c + acc.toNat = 2 ^ 16 * (acc.toNat / 2 ^ 16) + c := by
+      have := Nat.div_add_mod acc.toNat (2 ^ 16)
+      rw [hmod, Nat.add_zero] at this
+      omega
+    rw [hsplit, Nat.testBit_two_pow_mul_add _ hc]
+    by_cases h16 : i < 16
+    · rw [if_pos h16, hz i (by omega), Bool.or_false]
+    · rw [if_neg h16, Nat.testBit_div_two_pow, Nat.sub_add_cancel (by omega), BitVec.testBit_toNat,
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le hc (Nat.pow_le_pow_right (by decide) (by omega))),
+        Bool.false_or]
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have e1 : (gcSplice w c).getLsbD i = if i < 62 then c.testBit i else w.toNat.testBit (i - 62) := by
+    rw [← BitVec.testBit_toNat, gcSplice_toNat hw hc62, Nat.testBit_two_pow_mul_add _ hc62]
+  have e2 : (gcSplice w (c + acc.toNat)).getLsbD i =
+      if i < 62 then (c + acc.toNat).testBit i else w.toNat.testBit (i - 62) := by
+    rw [← BitVec.testBit_toNat, gcSplice_toNat hw hsum, Nat.testBit_two_pow_mul_add _ hsum]
+  unfold WotsCarry.wcOr
+  rw [BitVec.getLsbD_or, BitVec.getLsbD_setWidth, decide_eq_true hi, Bool.true_and, e1, e2]
+  split_ifs with h62
+  · rw [hca]
+  · rw [hz i (by omega), Bool.or_false]
+
+/-- The verifier's restored view of a wire signature is one `62`-bit splice of its carry slot. -/
+theorem wcOrSig_gcSpliceSig {p : ParsedSig} {c : Nat} {acc : BitVec 64} (hp : Encodable p) (hc : c < 2 ^ 16)
+    (hacc : acc &&& ~~~ WotsCarry.CSEL = 0) :
+    wcOrSig (gcSpliceSig p c) acc = gcSpliceSig p (c + acc.toNat) := by
+  refine ParsedSig.ext' rfl rfl rfl rfl ?_
+  funext k
+  simp only [wcOrSig, gcSpliceSig]
+  by_cases hk : k.val = GC_SLOT
+  · rw [if_pos hk, if_pos hk, if_pos hk]
+    have hk' : k = ⟨GC_SLOT, by decide⟩ := Fin.ext hk
+    subst hk'
+    exact wcOr_gcSplice (inGC_of_encodable hp) hc hacc
+  · rw [if_neg hk, if_neg hk, if_neg hk]
+
 /-- Layer-`l` agreement of a `ParsedSig` with the signer's accumulated HT lists
     (`res = (step-1 nodes, other chains, auth nodes, counters)`). -/
 def HtAgree (p : ParsedSig) (res : List Node × List Node × List Node × List Nat) (l : Nat) : Prop :=
@@ -3480,11 +3732,11 @@ private theorem top_layer_cond {rem remPos : Nat} (hr : rem + 1 ≤ D_LAYERS)
     sib_lt_htN hlt⟩
 
 /-- The table-based hypertree signer returns exactly what `signHtLoop` returns, on every oracle. -/
-theorem evalWithAnswerFn_signHtLoopG (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+theorem evalWithAnswerFn_signHtLoopG (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256)
     (htbl : TopCanon h skSeed tbl) :
     ∀ rem remPos cur s1s oths auths ctrs, rem ≤ D_LAYERS → remPos < remPosBound rem →
-      evalWithAnswerFn h (signHtLoopG skSeed tbl rem remPos cur s1s oths auths ctrs) =
-        evalWithAnswerFn h (signHtLoop skSeed rem remPos cur s1s oths auths ctrs) := by
+      evalWithAnswerFn h (signHtLoopG skSeed tbl x rem remPos cur s1s oths auths ctrs) =
+        evalWithAnswerFn h (signHtLoop skSeed x rem remPos cur s1s oths auths ctrs) := by
   intro rem
   induction rem with
   | zero => intro _ _ _ _ _ _ _ _; rfl
@@ -3504,11 +3756,11 @@ theorem evalWithAnswerFn_signHtLoopG (h : Hash) (skSeed : BitVec 128) (tbl : Nat
       exact ih _ _ _ _ _ _ (by omega) (remPos_step hr hp)
 
 /-- Same for the failing-layer variant. -/
-theorem evalWithAnswerFn_signHtLoopEG (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+theorem evalWithAnswerFn_signHtLoopEG (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256)
     (htbl : TopCanon h skSeed tbl) :
     ∀ rem remPos cur s1s oths auths ctrs, rem ≤ D_LAYERS → remPos < remPosBound rem →
-      evalWithAnswerFn h (signHtLoopEG skSeed tbl rem remPos cur s1s oths auths ctrs) =
-        evalWithAnswerFn h (signHtLoopE skSeed rem remPos cur s1s oths auths ctrs) := by
+      evalWithAnswerFn h (signHtLoopEG skSeed tbl x rem remPos cur s1s oths auths ctrs) =
+        evalWithAnswerFn h (signHtLoopE skSeed x rem remPos cur s1s oths auths ctrs) := by
   intro rem
   induction rem with
   | zero => intro _ _ _ _ _ _ _ _; rfl
@@ -3532,9 +3784,9 @@ def topLeafOf (rem remPos : Nat) : Nat :=
   remPos / 2 ^ (htBitOffset 3 - htBitOffset (D_LAYERS - rem)) % 2 ^ htHeight 3
 
 /-- The table-based signer ends its auth list with the stripped top-table auth path of the top leaf. -/
-theorem signHtLoopG_auth_top (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
+theorem signHtLoopG_auth_top (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256) :
     ∀ rem remPos cur s1s oths auths ctrs res, 1 ≤ rem → rem ≤ D_LAYERS →
-      evalWithAnswerFn h (signHtLoopG skSeed tbl rem remPos cur s1s oths auths ctrs) = some res →
+      evalWithAnswerFn h (signHtLoopG skSeed tbl x rem remPos cur s1s oths auths ctrs) = some res →
       ∃ pre : List Node, res.2.2.1 = pre ++ topAuthOf tbl (topLeafOf rem remPos) := by
   intro rem
   induction rem with
@@ -3570,7 +3822,7 @@ theorem signHtLoopG_auth_top (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat
 
 /-- Hypertree signing/verification invariant: prefix preservation, final lengths, FRAC ranges of the
     accumulated lists, counter ranges, and verification of every `ParsedSig` agreeing with the result. -/
-theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
+theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (x : BitVec 64) (topRoot : BitVec 256)
     (htop : topRoot = (evalWithAnswerFn h (treehashM seed 3 0 none none (htHeight 3) 0)).1) :
     ∀ rem remPos (cur : Node × Node) (as1 aoth aauth : List Node) (actr : List Nat) res,
       rem ≤ D_LAYERS → remPos < remPosBound rem →
@@ -3578,7 +3830,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
       aoth.length = htOthBase (D_LAYERS - rem) - 45 →
       aauth.length = htAuthBase (D_LAYERS - rem) - 4 →
       actr.length = D_LAYERS - rem →
-      evalWithAnswerFn h (signHtLoop seed rem remPos cur as1 aoth aauth actr) = some res →
+      evalWithAnswerFn h (signHtLoop seed x rem remPos cur as1 aoth aauth actr) = some res →
       (∀ i < as1.length, res.1.getD i 0 = as1.getD i 0) ∧
       (∀ i < aoth.length, res.2.1.getD i 0 = aoth.getD i 0) ∧
       (∀ i < aauth.length, res.2.2.1.getD i 0 = aauth.getD i 0) ∧
@@ -3590,8 +3842,11 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
       ((∀ i < aauth.length, InMerkle (aauth.getD i 0)) → ∀ i < 37, InMerkle (res.2.2.1.getD i 0)) ∧
       ((∀ i < actr.length, actr.reverse.getD i 0 < htMaxCtr i) →
         ∀ i < D_LAYERS, res.2.2.2.getD i 0 < htMaxCtr i) ∧
-      (∀ p : ParsedSig, (∀ l, D_LAYERS - rem ≤ l → l < D_LAYERS → HtAgree p res l) → 0 < rem →
-        evalWithAnswerFn h (verifyHtLoop p rem remPos cur) = some topRoot) := by
+      (∀ p : ParsedSig,
+        (∀ l, D_LAYERS - rem ≤ l → l < D_LAYERS → HtAgree (wcOrSig p (x &&& WotsCarry.CSEL)) res l) → 0 < rem →
+        ∀ acc : BitVec 64, acc &&& ~~~(x &&& WotsCarry.CSEL) = 0 →
+        (∀ l', l' < D_LAYERS - rem → (x &&& WotsCarry.wSel l') &&& ~~~acc = 0) →
+        evalWithAnswerFn h (verifyHtLoop p rem remPos cur acc) = some topRoot) := by
   intro rem
   induction rem with
   | zero =>
@@ -3629,7 +3884,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
         rcases hcases with rfl | rfl | rfl | rfl <;>
           (simp only [remPosBound, hl, l, D_LAYERS, htHeight]; norm_num)
       exact Nat.div_lt_of_lt_mul (lt_of_lt_of_le hposB hle)
-    cases hs : evalWithAnswerFn h (searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWots l)
+    cases hs : evalWithAnswerFn h (searchLoop (fun c => wireHWots l tree leaf c cur.1 cur.2) (decodeHWotsX l x)
         (htMaxCtr l) 0) with
     | none => rw [hs] at hEq; simp at hEq
     | some pW =>
@@ -3667,7 +3922,7 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
           (aauth ++ authL) (ctrL :: actr) res (by omega) htreeB hl1' hlo' hla' hlc' hEq
       refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, hL1, hLo, hLa, hLc,
         fun hacc => hR1 (fun i hi => ?_), fun hacc => hRo (fun i hi => ?_), fun hacc => hRa (fun i hi => ?_),
-        fun hacc => hRc (fun i hi => ?_), fun p hagree _ => ?_⟩
+        fun hacc => hRc (fun i hi => ?_), fun p hagree _ acc hacc hearly => ?_⟩
       · rw [hp1 i (by simp; omega), getD_append_left _ _ i 0 hi]
       · rw [hpo i (by simp only [List.length_append]; omega), getD_append_left _ _ i 0 hi]
       · rw [hpa i (by simp only [List.length_append]; omega), getD_append_left _ _ i 0 hi]
@@ -3707,45 +3962,62 @@ theorem signHtLoop_spec (h : Hash) (seed : BitVec 128) (topRoot : BitVec 256)
         rw [evalWithAnswerFn_bind]
         obtain ⟨hs1, hct, hoth, hau⟩ := hagree l (by omega) hlLt
         have hctrEq : p.ctrsHt ⟨l, hlLt⟩ = ctrL % htWireRadix l := by
-          rw [hct hlLt, hpc l (by simp; omega), List.reverse_cons,
+          rw [show p.ctrsHt ⟨l, hlLt⟩ = (wcOrSig p (x &&& WotsCarry.CSEL)).ctrsHt ⟨l, hlLt⟩ from rfl,
+            hct hlLt, hpc l (by simp; omega), List.reverse_cons,
             getD_append_right _ _ l 0 (by simp; omega)]
           simp [hlc, hldef]
-        have hfirstW := evalWithAnswerFn_searchLoop_first h _ _ (htMaxCtr l) 0 ctrL vHt hs
         have hdec' : evalWithAnswerFn h (resolveHWots l tree leaf (p.ctrsHt ⟨l, hlLt⟩) cur HT_CANDS 0) =
-            some vHt := by
+            some (vHt, x &&& WotsCarry.wSel l) := by
           rw [hctrEq]
-          exact evalWithAnswerFn_resolveHWots_first h l tree leaf cur ctrL vHt (by omega) hdecW
-            (fun c hc => hfirstW c (Nat.zero_le _) hc)
+          exact evalWithAnswerFn_resolveHWots_first h l tree leaf cur ctrL vHt x
+            (by unfold D_LAYERS at hlLt; omega) (by omega) hdecW
         rw [hdec']
         dsimp only
+        have hacc' : (acc ||| (x &&& WotsCarry.wSel l)) &&& ~~~(x &&& WotsCarry.CSEL) = 0 :=
+          WotsCarry.or_and_not_eq_zero hacc (WotsCarry.and_wSel_and_not l x)
         have hs1' : htStep1Of p l = chainsL.getD (step1Idx l vHt) 0 := by
+          change htStep1Of (wcOrSig p (x &&& WotsCarry.CSEL)) l = _
           rw [hs1, hp1 l (by simp; omega), getD_append_right _ _ l 0 (by omega),
             show l - as1.length = 0 by omega, List.getD_cons_zero]
         have hoth' : htOthersOf p l = removeAt (step1Idx l vHt) chainsL := by
+          change htOthersOf (wcOrSig p (x &&& WotsCarry.CSEL)) l = _
           rw [hoth]
           apply slice_eq (by rw [length_removeAt (by omega), hlenCh])
           intro i hi
           rw [hpo _ (by rw [List.length_append, length_removeAt (by omega)]; omega),
             getD_append_right _ _ _ 0 (by omega)]
           congr 1; omega
-        have hau' : htAuthOf p l = authL := by
+        have hau' : htAuthOf (wcOrSig p (x &&& WotsCarry.CSEL)) l = authL := by
           rw [hau]
           apply slice_eq hlenAuth
           intro i hi
           rw [hpa _ (by rw [List.length_append]; omega), getD_append_right _ _ _ 0 (by omega)]
           congr 1; omega
-        rw [hs1', hoth', reconstructWotsChains_split hlenCh, evalWithAnswerFn_bind, hau']
+        rw [hs1', hoth', reconstructWotsChains_split hlenCh, evalWithAnswerFn_bind]
         by_cases hm : htMerged l = true
         · rw [if_pos hm]
           simp only [evalWithAnswerFn_bind]
-          rw [hverM hm]
           have hlt3 : l < 3 := by unfold htMerged at hm; exact of_decide_eq_true hm
           have hrem0 : 0 < rem := by rw [hldef] at hlt3; unfold D_LAYERS at hlt3; omega
-          exact hver p (fun l' hl' hl'4 => hagree l' (by omega) hl'4) hrem0
+          rw [show htAuthOf p l = authL from (htAuthOf_wcOrSig_of_lt p _ hlt3).symm.trans hau', hverM hm]
+          have hearly' : ∀ l', l' < D_LAYERS - rem →
+              (x &&& WotsCarry.wSel l') &&& ~~~(acc ||| (x &&& WotsCarry.wSel l)) = 0 := by
+            intro l' hl'
+            by_cases hll : l' = l
+            · rw [hll]; exact WotsCarry.and_not_or_right _ _
+            · exact WotsCarry.and_not_or_left (hearly l' (by omega))
+          exact hver p (fun l' hl' hl'4 => hagree l' (by omega) hl'4) hrem0 _ hacc' hearly'
         · have hmf : htMerged l = false := by simpa using hm
           rw [if_neg (by rw [hmf]; decide)]
           simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-          rw [hverT hmf]
+          have hge3 : ¬ l < 3 := by unfold htMerged at hmf; exact of_decide_eq_false hmf
+          have hl3' : l = 3 := by rw [hldef] at hge3 ⊢; unfold D_LAYERS at hge3 ⊢; omega
+          have hacc3 : acc ||| (x &&& WotsCarry.wSel l) = x &&& WotsCarry.CSEL := by
+            have hle : D_LAYERS - (rem + 1) = 3 := by rw [← hldef]; exact hl3'
+            rw [hl3']
+            exact WotsCarry.acc_or_wSel_three hacc (hearly 0 (by omega)) (hearly 1 (by omega))
+              (hearly 2 (by omega))
+          rw [hacc3, hau', hverT hmf]
           have hge3 : ¬ l < 3 := by unfold htMerged at hmf; exact of_decide_eq_false hmf
           have hl3 : l = 3 := by rw [hldef] at hge3 ⊢; unfold D_LAYERS at hge3 ⊢; omega
           have hrem0 : rem = 0 := by rw [hldef] at hl3; unfold D_LAYERS at hl3; omega
@@ -3765,7 +4037,7 @@ theorem evalWithAnswerFn_signTryLoop_some (h : Hash) (skSeed : BitVec 128) (tbl 
     ∀ fuel i res, evalWithAnswerFn h (signTryLoop skSeed tbl r0 msg fuel i) = some res →
       ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsgT tbl (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
         res.2.1 = (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).2 ∧
-        evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
+        evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
           (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) = some res.2.2 := by
   intro fuel
   induction fuel with
@@ -3783,9 +4055,10 @@ theorem evalWithAnswerFn_signTryLoop_some (h : Hash) (skSeed : BitVec 128) (tbl 
       rw [hbgs] at heq
       dsimp only at heq
       simp only [evalWithAnswerFn_bind] at heq
-      rw [evalWithAnswerFn_signHtLoopG h skSeed tbl htbl D_LAYERS gd.pos.toNat _ [] [] [] [] le_rfl
-        (gd_pos_bound gd)] at heq
-      cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat children [] [] [] []) with
+      rw [evalWithAnswerFn_signHtLoopG h skSeed (wcTgt tbl gd.pos.toNat) tbl htbl D_LAYERS gd.pos.toNat _
+        [] [] [] [] le_rfl (gd_pos_bound gd)] at heq
+      cases hht : evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children
+          [] [] [] []) with
       | none => rw [hht] at heq; exact ih (i + 1) res heq
       | some r =>
         rw [hht] at heq
@@ -3804,10 +4077,10 @@ def sumRight {α β : Type} : Sum α β → Option β
 
 /-- `signHtLoop` is `signHtLoopE` with the failing layer forgotten (equality of programs, so every evaluation,
     block count and query trace transfers). -/
-theorem signHtLoopE_map (skSeed : BitVec 128) :
+theorem signHtLoopE_map (skSeed : BitVec 128) (x : BitVec 64) :
     ∀ rem remPos cur s1s oths auths ctrs,
-      sumRight <$> signHtLoopE skSeed rem remPos cur s1s oths auths ctrs =
-        signHtLoop skSeed rem remPos cur s1s oths auths ctrs := by
+      sumRight <$> signHtLoopE skSeed x rem remPos cur s1s oths auths ctrs =
+        signHtLoop skSeed x rem remPos cur s1s oths auths ctrs := by
   intro rem
   induction rem with
   | zero => intro _ _ _ _ _ _; simp [signHtLoopE, signHtLoop, sumRight]
@@ -3823,10 +4096,10 @@ theorem signHtLoopE_map (skSeed : BitVec 128) :
       rcases x with ⟨next, authL, chainsL⟩
       exact ih _ _ _ _ _ _
 
-theorem signHtLoopEG_map (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) :
+theorem signHtLoopEG_map (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256) :
     ∀ rem remPos cur s1s oths auths ctrs,
-      sumRight <$> signHtLoopEG skSeed tbl rem remPos cur s1s oths auths ctrs =
-        signHtLoopG skSeed tbl rem remPos cur s1s oths auths ctrs := by
+      sumRight <$> signHtLoopEG skSeed tbl x rem remPos cur s1s oths auths ctrs =
+        signHtLoopG skSeed tbl x rem remPos cur s1s oths auths ctrs := by
   intro rem
   induction rem with
   | zero => intro _ _ _ _ _ _; simp [signHtLoopEG, signHtLoopG, sumRight]
@@ -3848,11 +4121,15 @@ def canonCur (h : Hash) (skSeed : BitVec 128) (l pos : Nat) : Node × Node :=
   if l = 0 then canonForestChildren h skSeed pos
   else canonTreeChildren h skSeed (l - 1) (pos / 2 ^ htBitOffset l)
 
+/-- WOTS-carry target word of `pos` under `h`: the low word of the canonical `auth[3][8]`. -/
+def canonWcTgt (h : Hash) (skSeed : BitVec 128) (pos : Nat) : BitVec 64 :=
+  nodeLo0 (merkleNodeOf (canonTop h skSeed GC_LEVEL ((pos / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1)))
+
 /-- The honest layer-`l` counter search of position `pos`. -/
 def canonSearchM (h : Hash) (skSeed : BitVec 128) (l pos : Nat) :
     OracleComp HashSpec (Option (Nat × WotsDigits)) :=
   searchLoop (fun c => wireHWots l (htTree l pos) (htLeaf l pos) c (canonCur h skSeed l pos).1
-    (canonCur h skSeed l pos).2) (decodeHWots l) (htMaxCtr l) 0
+    (canonCur h skSeed l pos).2) (decodeHWotsX l (canonWcTgt h skSeed pos)) (htMaxCtr l) 0
 
 /-- Path rejection at layer `l` on the honest path of `pos`: layer `l`'s whole counter range misses. -/
 def layerFails (h : Hash) (skSeed : BitVec 128) (l pos : Nat) : Prop :=
@@ -3865,9 +4142,33 @@ theorem htBitOffset_succ {l : Nat} (hl : l < D_LAYERS) : htBitOffset (l + 1) = h
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl <;> rfl
 
+/-- The canonical carry target of `pos` depends only on `pos >> htBitOffset l` (`l < 4`: it reads `pos >> 36`). -/
+theorem canonWcTgt_congr {h : Hash} {skSeed : BitVec 128} {l pos pos' : Nat} (hl : l < D_LAYERS)
+    (hx : pos / 2 ^ htBitOffset l = pos' / 2 ^ htBitOffset l) :
+    canonWcTgt h skSeed pos = canonWcTgt h skSeed pos' := by
+  have hoff : htBitOffset l ≤ htBitOffset 3 := by
+    have : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+    rcases this with rfl | rfl | rfl | rfl <;> decide
+  have e : ∀ q, q / 2 ^ htBitOffset 3 = q / 2 ^ htBitOffset l / 2 ^ (htBitOffset 3 - htBitOffset l) := by
+    intro q; rw [Nat.div_div_eq_div_mul, ← pow_add, Nat.add_sub_cancel' hoff]
+  unfold canonWcTgt; rw [e pos, e pos', hx]
+
+/-- The table target is the canonical one. -/
+theorem wcTgt_eq_canon {h : Hash} {skSeed : BitVec 128} {tbl : Nat → Nat → BitVec 256}
+    (htbl : TopCanon h skSeed tbl) {pos : Nat} (hpos : pos < 2 ^ 37) :
+    wcTgt tbl pos = canonWcTgt h skSeed pos := by
+  unfold wcTgt canonWcTgt
+  have hb : pos / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL < 2 := by
+    rw [Nat.div_div_eq_div_mul, ← pow_add]
+    exact Nat.div_lt_of_lt_mul (by simp only [htBitOffset, GC_LEVEL]; omega)
+  have hj : (pos / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL) ^^^ 1 < 2 ^ (htHeight 3 - GC_LEVEL) := by
+    generalize pos / 2 ^ htBitOffset 3 / 2 ^ GC_LEVEL = b at hb ⊢
+    interval_cases b <;> decide
+  rw [htbl GC_LEVEL _ (by decide) hj]
+
 /-- **Determinism of a path rejection (EXT-11 soundness fact).** Whether layer `l`'s counter search fails on the
     honest path of `pos` depends on `(h, skSeed, l)` and the layer-`l` prefix `pos >> htBitOffset l` only. -/
-theorem layerFails_congr (h : Hash) (skSeed : BitVec 128) {l pos pos' : Nat}
+theorem layerFails_congr (h : Hash) (skSeed : BitVec 128) {l pos pos' : Nat} (hlD : l < D_LAYERS)
     (hx : pos / 2 ^ htBitOffset l = pos' / 2 ^ htBitOffset l) :
     layerFails h skSeed l pos ↔ layerFails h skSeed l pos' := by
   by_cases hl : l = 0
@@ -3878,7 +4179,8 @@ theorem layerFails_congr (h : Hash) (skSeed : BitVec 128) {l pos pos' : Nat}
     have h2 : htLeaf l pos = htLeaf l pos' := by unfold htLeaf; rw [hx]
     have h3 : canonCur h skSeed l pos = canonCur h skSeed l pos' := by
       unfold canonCur; simp only [hl, ↓reduceIte, hx]
-    unfold layerFails canonSearchM; rw [h1, h2, h3]
+    have h4 : canonWcTgt h skSeed pos = canonWcTgt h skSeed pos' := canonWcTgt_congr hlD hx
+    unfold layerFails canonSearchM; rw [h1, h2, h3, h4]
 
 /-- On a merged layer, the signer tree hands the canonical root children to the next layer. -/
 theorem evalWithAnswerFn_htLayerSignM_fst (h : Hash) (seed : BitVec 128) {l : Nat} (tree leaf : Nat)
@@ -3897,11 +4199,12 @@ theorem evalWithAnswerFn_htLayerSignM_fst (h : Hash) (seed : BitVec 128) {l : Na
 
 /-- The failing-layer signer, evaluated on the honest path of `pos`, rejects exactly at a canonically failing layer:
     `Sum.inl l` ⇒ layer `l` fails (`layerFails`); `Sum.inr` ⇒ no remaining layer fails. -/
-theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (pos : Nat) :
+theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (pos : Nat)
+    (hxc : x = canonWcTgt h skSeed pos) :
     ∀ rem remPos (cur : Node × Node) s1s oths auths ctrs, rem ≤ D_LAYERS →
       remPos = pos / 2 ^ htBitOffset (D_LAYERS - rem) →
       (0 < rem → cur = canonCur h skSeed (D_LAYERS - rem) pos) →
-      match evalWithAnswerFn h (signHtLoopE skSeed rem remPos cur s1s oths auths ctrs) with
+      match evalWithAnswerFn h (signHtLoopE skSeed x rem remPos cur s1s oths auths ctrs) with
       | Sum.inl l => D_LAYERS - rem ≤ l ∧ l < D_LAYERS ∧ layerFails h skSeed l pos
       | Sum.inr _ => ∀ l, D_LAYERS - rem ≤ l → l < D_LAYERS → ¬ layerFails h skSeed l pos := by
   intro rem
@@ -3920,9 +4223,9 @@ theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (pos
       rw [hpos]; rfl
     have hsrch : evalWithAnswerFn h (searchLoop (fun c => wireHWots (D_LAYERS - (rem + 1))
           (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) (remPos % 2 ^ htHeight (D_LAYERS - (rem + 1))) c
-          cur.1 cur.2) (decodeHWots (D_LAYERS - (rem + 1))) (htMaxCtr (D_LAYERS - (rem + 1))) 0) =
+          cur.1 cur.2) (decodeHWotsX (D_LAYERS - (rem + 1)) x) (htMaxCtr (D_LAYERS - (rem + 1))) 0) =
         evalWithAnswerFn h (canonSearchM h skSeed (D_LAYERS - (rem + 1)) pos) := by
-      rw [htree, hleaf, hcur']; rfl
+      rw [htree, hleaf, hcur', hxc]; rfl
     unfold signHtLoopE
     simp only [evalWithAnswerFn_bind]
     rw [hsrch]
@@ -3934,7 +4237,7 @@ theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (pos
       rcases p with ⟨ctrL, vHt⟩
       dsimp only
       simp only [evalWithAnswerFn_bind]
-      have hdec : decodeHWots (D_LAYERS - (rem + 1)) (h (wireHWots (D_LAYERS - (rem + 1))
+      have hdec : decodeHWotsX (D_LAYERS - (rem + 1)) (canonWcTgt h skSeed pos) (h (wireHWots (D_LAYERS - (rem + 1))
           (htTree (D_LAYERS - (rem + 1)) pos) (htLeaf (D_LAYERS - (rem + 1)) pos) ctrL
           (canonCur h skSeed (D_LAYERS - (rem + 1)) pos).1 (canonCur h skSeed (D_LAYERS - (rem + 1)) pos).2)) =
           some vHt :=
@@ -3962,7 +4265,7 @@ theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (pos
         (s1s ++ [chainsL.getD (step1Idx (D_LAYERS - (rem + 1)) vHt) 0])
         (oths ++ removeAt (step1Idx (D_LAYERS - (rem + 1)) vHt) chainsL) (auths ++ authL) (ctrL :: ctrs)
         (by omega) hnextPos hfst
-      cases hE : evalWithAnswerFn h (signHtLoopE skSeed rem (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) next
+      cases hE : evalWithAnswerFn h (signHtLoopE skSeed x rem (remPos / 2 ^ htHeight (D_LAYERS - (rem + 1))) next
           (s1s ++ [chainsL.getD (step1Idx (D_LAYERS - (rem + 1)) vHt) 0])
           (oths ++ removeAt (step1Idx (D_LAYERS - (rem + 1)) vHt) chainsL) (auths ++ authL) (ctrL :: ctrs)) with
       | inl l =>
@@ -3977,14 +4280,14 @@ theorem evalWithAnswerFn_signHtLoopE_canon (h : Hash) (skSeed : BitVec 128) (pos
 
 /-- Attempt-level form: from the forest's canonical children, `Sum.inl l` ⇒ `layerFails l`, `Sum.inr` ⇒ no layer
     fails. -/
-theorem signHtLoopE_root_canon (h : Hash) (skSeed : BitVec 128) (pos : Nat) (children : Node × Node)
-    (hch : children = canonForestChildren h skSeed pos) :
-    match evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS pos children [] [] [] []) with
+theorem signHtLoopE_root_canon (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (pos : Nat) (children : Node × Node)
+    (hch : children = canonForestChildren h skSeed pos) (hxc : x = canonWcTgt h skSeed pos) :
+    match evalWithAnswerFn h (signHtLoopE skSeed x D_LAYERS pos children [] [] [] []) with
     | Sum.inl l => l < D_LAYERS ∧ layerFails h skSeed l pos
     | Sum.inr _ => ∀ l, l < D_LAYERS → ¬ layerFails h skSeed l pos := by
-  have hc := evalWithAnswerFn_signHtLoopE_canon h skSeed pos D_LAYERS pos children [] [] [] [] le_rfl
+  have hc := evalWithAnswerFn_signHtLoopE_canon h skSeed x pos hxc D_LAYERS pos children [] [] [] [] le_rfl
     (by simp [htBitOffset]) (fun _ => by rw [hch]; simp [canonCur])
-  cases hE : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS pos children [] [] [] []) with
+  cases hE : evalWithAnswerFn h (signHtLoopE skSeed x D_LAYERS pos children [] [] [] []) with
   | inl l => rw [hE] at hc; exact ⟨hc.2.1, hc.2.2⟩
   | inr r => rw [hE] at hc; exact fun l hl => hc l (Nat.zero_le _) hl
 
@@ -4016,7 +4319,7 @@ theorem memoSound_add {h : Hash} {skSeed : BitVec 128} {m : MemoPR} (hm : MemoSo
   intro pos' hp
   rcases memoSkip_memoAdd hp with hp' | hx
   · exact hm pos' hp'
-  · exact ⟨l, hl, (layerFails_congr h skSeed hx).mpr hf⟩
+  · exact ⟨l, hl, (layerFails_congr h skSeed hl hx).mpr hf⟩
 
 /-- The frozen loop's body with `signHtLoop` replaced by `signHtLoopE` (program equality). -/
 private theorem signTryLoop_succ_eq (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256) (r0 : RVal)
@@ -4027,7 +4330,7 @@ private theorem signTryLoop_succ_eq (skSeed : BitVec 128) (tbl : Nat → Nat →
       | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
       | some gd => do
           let (children, fts) ← bgsSignFtsM skSeed gd
-          let htRes ← signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat children [] [] [] []
+          let htRes ← signHtLoopEG skSeed tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children [] [] [] []
           match sumRight htRes with
           | none => signTryLoop skSeed tbl r0 msg fuel (i + 1)
           | some res => pure (some (rAt r0 i, fts, res))) := by
@@ -4042,17 +4345,17 @@ private theorem signTryLoop_succ_eq (skSeed : BitVec 128) (tbl : Nat → Nat →
     dsimp only
     rw [← signHtLoopEG_map, bind_map_left]
 
-theorem evalWithAnswerFn_signHtLoopG_gd (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+theorem evalWithAnswerFn_signHtLoopG_gd (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256)
     (htbl : TopCanon h skSeed tbl) (gd : GoodDigest) (cur : Node × Node) :
-    evalWithAnswerFn h (signHtLoopG skSeed tbl D_LAYERS gd.pos.toNat cur [] [] [] []) =
-      evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat cur [] [] [] []) :=
-  evalWithAnswerFn_signHtLoopG h skSeed tbl htbl D_LAYERS gd.pos.toNat cur [] [] [] [] le_rfl (gd_pos_bound gd)
+    evalWithAnswerFn h (signHtLoopG skSeed tbl x D_LAYERS gd.pos.toNat cur [] [] [] []) =
+      evalWithAnswerFn h (signHtLoop skSeed x D_LAYERS gd.pos.toNat cur [] [] [] []) :=
+  evalWithAnswerFn_signHtLoopG h skSeed x tbl htbl D_LAYERS gd.pos.toNat cur [] [] [] [] le_rfl (gd_pos_bound gd)
 
-theorem evalWithAnswerFn_signHtLoopEG_gd (h : Hash) (skSeed : BitVec 128) (tbl : Nat → Nat → BitVec 256)
+theorem evalWithAnswerFn_signHtLoopEG_gd (h : Hash) (skSeed : BitVec 128) (x : BitVec 64) (tbl : Nat → Nat → BitVec 256)
     (htbl : TopCanon h skSeed tbl) (gd : GoodDigest) (cur : Node × Node) :
-    evalWithAnswerFn h (signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat cur [] [] [] []) =
-      evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat cur [] [] [] []) :=
-  evalWithAnswerFn_signHtLoopEG h skSeed tbl htbl D_LAYERS gd.pos.toNat cur [] [] [] [] le_rfl (gd_pos_bound gd)
+    evalWithAnswerFn h (signHtLoopEG skSeed tbl x D_LAYERS gd.pos.toNat cur [] [] [] []) =
+      evalWithAnswerFn h (signHtLoopE skSeed x D_LAYERS gd.pos.toNat cur [] [] [] []) :=
+  evalWithAnswerFn_signHtLoopEG h skSeed x tbl htbl D_LAYERS gd.pos.toNat cur [] [] [] [] le_rfl (gd_pos_bound gd)
 
 /-- **Equivalence up to the cap (SIGN-CAP).** For every oracle, key, message, sound memo and rejection count, the
     capped memoized loop either fails or returns exactly what the frozen (un-memoized) `signTryLoop` returns. -/
@@ -4074,8 +4377,9 @@ theorem evalWithAnswerFn_signTryLoopMemo_eq (h : Hash) (skSeed : BitVec 128) (tb
     | none => exact ih (i + 1) m k hm
     | some gd =>
       dsimp only
-      have hEG := fun children => evalWithAnswerFn_signHtLoopEG h skSeed tbl htbl D_LAYERS gd.pos.toNat
-        children [] [] [] [] le_rfl (gd_pos_bound gd)
+      have hEG := fun children => evalWithAnswerFn_signHtLoopEG h skSeed (wcTgt tbl gd.pos.toNat) tbl htbl
+        D_LAYERS gd.pos.toNat children [] [] [] [] le_rfl (gd_pos_bound gd)
+      have hxc : wcTgt tbl gd.pos.toNat = canonWcTgt h skSeed gd.pos.toNat := wcTgt_eq_canon htbl gd.pos.isLt
       have hch := (evalWithAnswerFn_bgsSignFtsM_spec h skSeed gd).1
       by_cases hs : memoSkip m gd.pos.toNat = true
       · rw [if_pos hs]
@@ -4089,8 +4393,9 @@ theorem evalWithAnswerFn_signTryLoopMemo_eq (h : Hash) (skSeed : BitVec 128) (tb
         rcases res with ⟨children, fts⟩
         dsimp only at hch ⊢
         rw [hEG children]
-        have hc := signHtLoopE_root_canon h skSeed gd.pos.toNat children hch
-        cases hE : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat children [] [] [] []) with
+        have hc := signHtLoopE_root_canon h skSeed _ gd.pos.toNat children hch hxc
+        cases hE : evalWithAnswerFn h (signHtLoopE skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children
+            [] [] [] []) with
         | inl l' => rfl
         | inr r => rw [hE] at hc; exact absurd hf (hc l hl)
       · rw [if_neg hs]
@@ -4099,8 +4404,9 @@ theorem evalWithAnswerFn_signTryLoopMemo_eq (h : Hash) (skSeed : BitVec 128) (tb
         rcases res with ⟨children, fts⟩
         dsimp only at hch ⊢
         rw [hEG children]
-        have hc := signHtLoopE_root_canon h skSeed gd.pos.toNat children hch
-        cases hE : evalWithAnswerFn h (signHtLoopE skSeed D_LAYERS gd.pos.toNat children [] [] [] []) with
+        have hc := signHtLoopE_root_canon h skSeed _ gd.pos.toNat children hch hxc
+        cases hE : evalWithAnswerFn h (signHtLoopE skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat children
+            [] [] [] []) with
         | inl l =>
           rw [hE] at hc
           by_cases hk : k = REJ_CAP
@@ -4178,22 +4484,23 @@ theorem queryTrace_signTryLoopMemo_sublist (h : Hash) (skSeed : BitVec 128) (tbl
     | some gd =>
       dsimp only
       have hch := (evalWithAnswerFn_bgsSignFtsM_spec h skSeed gd).1
-      have hc := signHtLoopE_root_canon h skSeed gd.pos.toNat _ hch
-      rw [← evalWithAnswerFn_signHtLoopEG h skSeed tbl htbl D_LAYERS gd.pos.toNat _ [] [] [] [] le_rfl
-        (gd_pos_bound gd)] at hc
+      have hc := signHtLoopE_root_canon h skSeed (wcTgt tbl gd.pos.toNat) gd.pos.toNat _ hch
+        (wcTgt_eq_canon htbl gd.pos.isLt)
+      rw [← evalWithAnswerFn_signHtLoopEG h skSeed (wcTgt tbl gd.pos.toNat) tbl htbl D_LAYERS gd.pos.toNat _
+        [] [] [] [] le_rfl (gd_pos_bound gd)] at hc
       by_cases hs : memoSkip m gd.pos.toNat = true
       · rw [if_pos hs]
         obtain ⟨l, hl, hf⟩ := hm _ hs
         refine List.Sublist.trans (ih (i + 1) m k hm) (queryTrace_sublist_bind_right h _ _ ?_)
         refine queryTrace_sublist_bind_right h _ _ ?_
-        cases hE : evalWithAnswerFn h (signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat
+        cases hE : evalWithAnswerFn h (signHtLoopEG skSeed tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
             (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) with
         | inl l' => exact List.Sublist.refl _
         | inr r => rw [hE] at hc; exact absurd hf (hc l hl)
       · rw [if_neg hs]
         refine queryTrace_bind_sublist h _ ?_
         refine queryTrace_bind_sublist h _ ?_
-        cases hE : evalWithAnswerFn h (signHtLoopEG skSeed tbl D_LAYERS gd.pos.toNat
+        cases hE : evalWithAnswerFn h (signHtLoopEG skSeed tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
             (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) with
         | inl l =>
           rw [hE] at hc
@@ -4219,7 +4526,7 @@ theorem evalWithAnswerFn_signTryLoopMemo_some (h : Hash) (skSeed : BitVec 128) (
     (heq : evalWithAnswerFn h (signTryLoopMemo skSeed tbl r0 msg fuel i m k) = some res) :
     ∃ j gd, res.1 = rAt r0 j ∧ decodeHMsgT tbl (h (wireHMsg (rAt r0 j) msg)) = some gd ∧
       res.2.1 = (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).2 ∧
-      evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
+      evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
         (evalWithAnswerFn h (bgsSignFtsM skSeed gd)).1 [] [] [] []) = some res.2.2 := by
   rcases evalWithAnswerFn_signTryLoopMemo_eq h skSeed tbl htbl r0 msg fuel i m k hm with h0 | he
   · rw [h0] at heq; cases heq
@@ -4293,7 +4600,8 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
       rw [hkg_th]
     have hposB4 : gd.pos.toNat < remPosBound D_LAYERS := gd_pos_bound gd
     obtain ⟨_, _, _, _, _, _, hlenA, _, hR1, hRo, hRa, hRc, hver⟩ :=
-      signHtLoop_spec h (skSeedOf sk) topRoot htopEq0 D_LAYERS gd.pos.toNat ftsRes.1 [] [] [] [] _ le_rfl
+      signHtLoop_spec h (skSeedOf sk) (wcTgt tbl gd.pos.toNat) topRoot htopEq0 D_LAYERS gd.pos.toNat ftsRes.1
+        [] [] [] [] _ le_rfl
         hposB4 (by simp [D_LAYERS]) (by simp [D_LAYERS, htOthBase]) (by simp [D_LAYERS, htAuthBase])
         (by simp [D_LAYERS]) hht
     have hfitsF : EncodableFull pSig := by
@@ -4324,12 +4632,13 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
         · exact hRa (fun i hi => absurd hi (by simp)) _ (by omega)
     have hfits : Encodable (gcStripSig pSig) := encodable_gcStripSig hfitsF
     -- the signer's slot-40 node is the top-table level-8 sibling of the top leaf
-    have hhtG : evalWithAnswerFn h (signHtLoopG (skSeedOf sk) tbl D_LAYERS gd.pos.toNat ftsRes.1 [] [] [] []) =
-        some (s1s, oths, auths, ctrsHt) := by
-      rw [evalWithAnswerFn_signHtLoopG h (skSeedOf sk) tbl htbl D_LAYERS gd.pos.toNat _ [] [] [] [] le_rfl hposB4]
+    have hhtG : evalWithAnswerFn h (signHtLoopG (skSeedOf sk) tbl (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
+        ftsRes.1 [] [] [] []) = some (s1s, oths, auths, ctrsHt) := by
+      rw [evalWithAnswerFn_signHtLoopG h (skSeedOf sk) (wcTgt tbl gd.pos.toNat) tbl htbl D_LAYERS gd.pos.toNat _
+        [] [] [] [] le_rfl hposB4]
       exact hht
-    obtain ⟨pre, hpre⟩ := signHtLoopG_auth_top h (skSeedOf sk) tbl D_LAYERS gd.pos.toNat _ [] [] [] [] _
-      (by decide) le_rfl hhtG
+    obtain ⟨pre, hpre⟩ := signHtLoopG_auth_top h (skSeedOf sk) (wcTgt tbl gd.pos.toNat) tbl D_LAYERS
+      gd.pos.toNat _ [] [] [] [] _ (by decide) le_rfl hhtG
     dsimp only at hpre
     have hlenTop : (topAuthOf tbl (topLeafOf D_LAYERS gd.pos.toNat)).length = 9 := by
       simp [topAuthOf, htHeight]
@@ -4366,20 +4675,29 @@ theorem honest_correct (h : Hash) (sk : SecretKey) (msg : Message)
     have hrS : (gcStripSig pSig).r = r := rfl
     rw [hrS, hgate.1]
     simp only [evalWithAnswerFn_bind]
-    rw [hgate.2, gcSpliceSig_strip]
+    rw [hgate.2]
+    set p1 := gcSpliceSig (gcStripSig pSig) (gcTargetOf pSig) with hp1
+    have hbgsEq : bgsNodesOf p1 = bgsNodesOf pSig := bgsNodesOf_gcSpliceSig_gcStripSig pSig _
+    rw [hbgsEq]
     have hftsNodes : ∀ k : Fin TOTAL_NODES, k.val < FTS_NODES → bgsNodesOf pSig k = ftsRes.2.getD k.val 0 :=
       fun k hk => by rw [← hfts]; exact bgsNodesOf_mk _ _ _ _ _ _ k (by unfold FTS_NODES at hk; exact hk)
     rw [hftsSpec.2.2.2.2.2 (bgsNodesOf pSig) hftsNodes]
+    have hx40 : wcTgt tbl gd.pos.toNat = nodeLo0 (pSig.merkle ⟨GC_SLOT, by decide⟩) := by
+      rw [h40, hleafTop]; rfl
+    have hrestore : wcOrSig p1 (wcTgt tbl gd.pos.toNat &&& WotsCarry.CSEL) = pSig := by
+      rw [hx40, hp1]; exact wcOrSig_gcSpliceSig_strip pSig (hfitsF.2.2.2 ⟨GC_SLOT, by decide⟩)
     have hagree : ∀ l, D_LAYERS - D_LAYERS ≤ l → l < D_LAYERS →
-        HtAgree pSig (s1s, oths, auths, ctrsHt) l := by
+        HtAgree (wcOrSig p1 (wcTgt tbl gd.pos.toNat &&& WotsCarry.CSEL)) (s1s, oths, auths, ctrsHt) l := by
       intro l _ hl
+      rw [hrestore]
       refine ⟨htStep1Of_mk _ _ _ _ _ _ hl, fun _ => rfl, ?_, ?_⟩
       · exact htOthersOf_mk _ _ _ _ _ _ hl (by simp) (fun i hi => by simp [hi])
       · exact htAuthOf_mk _ _ _ _ _ _ hl (by simp) (fun i hi => by simp [hi])
-    change evalWithAnswerFn h (match evalWithAnswerFn h (verifyHtLoop pSig D_LAYERS gd.pos.toNat ftsRes.1) with
+    change evalWithAnswerFn h (match evalWithAnswerFn h (verifyHtLoop p1 D_LAYERS gd.pos.toNat ftsRes.1 0) with
       | none => pure none
       | some tr => if pkRootOf tr = pk then pure (some ()) else pure none) = some ()
-    rw [hver pSig hagree (by decide)]
+    rw [hver p1 hagree (by decide) 0 (by simp) (fun l' hl' => absurd hl' (by simp))]
     simp only [evalWithAnswerFn_pure, hkg, ↓reduceIte]
+
 
 end ShrincsGolfCandidate.Bgs4.Scheme

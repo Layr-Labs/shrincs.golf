@@ -199,7 +199,8 @@ theorem signLoopFromSecrets_some {mFts mWots : Nat} (base : Hash) (ω : FullSecr
 
 /-! ### `fullOverlay` evaluation -/
 
-/-- Under `fullOverlay`, every honest merged-input `H_wots` search is the planted one. -/
+/-- Under `fullOverlay`, every honest merged-input `H_wots` search is the planted one (WOTS carry: the signer's
+    pattern decode of a planted answer `wotsRaw ^^^ wPat` is the plain decode of `wotsRaw`). -/
 theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS)
     (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) :
     honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l pos) = plantedWots ω l pos := by
@@ -207,18 +208,22 @@ theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecret
   let w := wotsLeafOfPos l pos
   let k := htSearchCap M_WOTS l.val
   have hkEq : htMaxCtr l.val = k := (htSearchCap_M_WOTS l.val l.isLt).symm
+  let raw : Fin k → BitVec 256 := vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w)
+  let rawX : Fin k → BitVec 256 := fun i => raw i ^^^ wPat ω.v w
+  have hdecX : ∀ i, decodeHWotsX w.l.val (wcWordW ω.v w) (rawX i) = decodeHWots w.l.val (raw i) :=
+    fun i => decodeHWotsX_wPat ω.v w (raw i)
   have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
     (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-    (decodeHWots w.l.val) k 0 (vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w))
+    (decodeHWotsX w.l.val (wcWordW ω.v w)) k 0 rawX
     (fun c hc => by
       rw [Nat.zero_add]
-      exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc)
+      exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c ((inSearchPrefix_congr hdecX c.val).mp hc))
   change evalWithAnswerFn (fullOverlay base ω) (searchLoop
       (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-      (decodeHWots w.l.val) (htMaxCtr l.val) 0) = _
+      (decodeHWotsX w.l.val (wcWordW ω.v w)) (htMaxCtr l.val) 0) = _
   have hmap0 : ∀ o : Option (Nat × WotsDigits), (fun p : Nat × WotsDigits => (0 + p.1, p.2)) <$> o = o := by
     intro o; cases o <;> simp
-  rw [hkEq, hev, hmap0]
+  rw [hkEq, hev, hmap0, firstSome_congr k hdecX]
   rfl
 
 /-- EXT-8's `TrialRejected` under `fullOverlay` is "the secret trial returns `none`". -/
@@ -253,12 +258,13 @@ theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : Circu
       simp only [evalWithAnswerFn_bind]
       rw [eval_bgsSignFtsM_honest hag gd]
       dsimp only
-      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd]
-      cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd.pos.toNat
+      rw [evalWithAnswerFn_signHtLoopG_gd h skSeed _ tbl htbl gd]
+      have hx := wcTgt_eq_V hag htbl ⟨gd.pos.toNat, gd.pos.isLt⟩
+      cases hht : evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd.pos.toNat) D_LAYERS gd.pos.toNat
           (forestChildren v ⟨gd.pos.toNat, gd.pos.isLt⟩) [] [] [] []) with
       | none =>
         exfalso
-        obtain ⟨l, hl⟩ := eval_signHtLoop_none_honest hag ⟨gd.pos.toNat, gd.pos.isLt⟩ gd.inRange [] [] [] hht
+        obtain ⟨l, hl⟩ := eval_signHtLoop_none_honest hag ⟨gd.pos.toNat, gd.pos.isLt⟩ gd.inRange hx [] [] [] hht
         have := haj l; rw [hl] at this; cases this
       | some htRes =>
         rcases htRes with ⟨s1s, oths, auths, ctrsHt⟩
@@ -272,15 +278,16 @@ theorem signTryLoop_isSome_of_accept {h : Hash} {skSeed : BitVec 128} {v : Circu
         simp only [evalWithAnswerFn_bind]
         rw [eval_bgsSignFtsM_honest hag gd0]
         dsimp only
-        rw [evalWithAnswerFn_signHtLoopG_gd h skSeed tbl htbl gd0]
-        cases hht : evalWithAnswerFn h (signHtLoop skSeed D_LAYERS gd0.pos.toNat
+        rw [evalWithAnswerFn_signHtLoopG_gd h skSeed _ tbl htbl gd0]
+        have hx := wcTgt_eq_V hag htbl ⟨gd0.pos.toNat, gd0.pos.isLt⟩
+        cases hht : evalWithAnswerFn h (signHtLoop skSeed (wcTgt tbl gd0.pos.toNat) D_LAYERS gd0.pos.toNat
             (forestChildren v ⟨gd0.pos.toNat, gd0.pos.isLt⟩) [] [] [] []) with
         | none => exact ihI
         | some htRes =>
           exfalso
           rcases htRes with ⟨s1s, oths, auths, ctrsHt⟩
           obtain ⟨ctrs, cws, hS, _⟩ :=
-            eval_signHtLoop_honest hag ⟨gd0.pos.toNat, gd0.pos.isLt⟩ gd0.inRange [] [] [] s1s oths auths ctrsHt hht
+            eval_signHtLoop_honest hag ⟨gd0.pos.toNat, gd0.pos.isLt⟩ gd0.inRange hx [] [] [] s1s oths auths ctrsHt hht
           obtain ⟨l, hl⟩ := hrejI gd0 hdec
           rw [hS l] at hl; cases hl
 

@@ -10,6 +10,10 @@ EXT-13 port of Wave D's `BlindGame.lean` §4c (domain extraction and the eager o
   the labels of `honestMsgChild w 0/1`), instead of Wave D's 256-bit root `ω.v.av (honestMsgSite w)`;
 * `domSite` contains both `honestMsgChild w b` for `w ∈ domWots D` (`mem_domSite_honestMsgChild`);
 * `hMsgFrame` carries the raw 97-bit `R : RVal`.
+
+WOTS carry (`S = 2,876 B`): `ω.wotsRaw` stays in plain-decoder coordinates (the planted search prefix is read with
+`decodeHWots`); the oracle answer of a planted query is `ω.wotsRaw w c ^^^ wPat ω.v w`, whose signer-side decode
+`decodeHWotsX w.l (wcWordW ω.v w)` is the plain decode of the planted value (`decodeHWotsX_wPat`).
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindGame2899
@@ -274,7 +278,8 @@ private theorem hMsgFrame_none_of_tag {q : Query} (h : queryTag q ≠ TAG_H_MSG)
 
 /-- Full overlay of `ω : FullSecrets mFts mWots` on top of an arbitrary base hash function `base`
     (`PRF_msg`, `H_wots` search prefixes, `PRF` seeds and canonical circuit sites; gate carry: `H_msg` is `base`
-    read in the circuit's gate-target coordinates, `gateRelabelV ω.v`). -/
+    read in the circuit's gate-target coordinates, `gateRelabelV ω.v`; WOTS carry: a planted `H_wots` answer is the
+    planted plain-decoder value xored by the leaf's carry pattern `wPat ω.v w`). -/
 noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) (q : Query) : BitVec 256 := by
   classical
   exact
@@ -289,7 +294,7 @@ noncomputable def fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets
           if h : (lt, rt) = honestMsgPair ω.v w ∧
               inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
                 (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩
+            ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.1 (htSearchCap_le mWots w.l.val)⟩ ^^^ wPat ω.v w
           else base q
       | none => circuitOverlay base (skSeedOf ω.sk) ω.v q
 
@@ -355,7 +360,7 @@ theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
       if hc : (lt, rt) = honestMsgPair ω.v w ∧
           inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
             (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-        ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩
+        ω.wotsRaw w ⟨c, lt_of_lt_of_le hc.2.1 (htSearchCap_le mWots w.l.val)⟩ ^^^ wPat ω.v w
       else base q := by
   have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame h
   have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
@@ -393,7 +398,7 @@ theorem fullOverlay_wireHWots {mFts mWots : Nat} (hmWots : mWots ≤ 2 ^ 24)
       (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c.val) :
     fullOverlay base ω (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
         (honestMsgPair ω.v w).2) =
-      ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩ := by
+      ω.wotsRaw w ⟨c.val, lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)⟩ ^^^ wPat ω.v w := by
   have hc24 : c.val < 2 ^ 24 := lt_of_lt_of_le (lt_of_lt_of_le c.isLt (htSearchCap_le mWots w.l.val)) hmWots
   have hf : wotsFrame (wireHWots w.l.val w.tree.val w.leaf.val c.val (honestMsgPair ω.v w).1
       (honestMsgPair ω.v w).2) = some (w, c.val, (honestMsgPair ω.v w).1, (honestMsgPair ω.v w).2) := by

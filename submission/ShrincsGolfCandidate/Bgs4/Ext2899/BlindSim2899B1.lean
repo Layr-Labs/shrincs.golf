@@ -24,6 +24,9 @@ program `sgn` (`BlindSim2899Sign.lean`).
   hit") is not bad by itself. There is no `honestH` skip in `recordBadDet` any more.
 * **`H_wots` is merged.** Planted answers and the unsigned-leaf event use the child pair `(lt, rt) = honestMsgPair`.
 * `Disclosed2899` (EXT-8) replaces Wave D's `Disclosed`.
+* **WOTS carry.** Planted `H_wots` answers are `wotsRaw ^^^ wPat ω.v w` (as `fullOverlay`), and a Case-2 `H_wots`
+  answer `y` is recorded as `tag4Val ω w y = y ^^^ wPat ω.v w`, so `finalBad`'s plain decode of the record is the
+  signer's decode of `y`.
 -/
 
 namespace ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899
@@ -395,7 +398,8 @@ def initDetState : DetState :=
     seenCase2 := [], honestH := [], badNow := false, tag3 := [], tag4Ans := [] }
 
 /-- Allowed (disclosed / signed) Case-1 answer: a canonical circuit query whose parents are all disclosed, or a merged
-    `H_wots` search-prefix query of a signed leaf on its honest child pair. `H_msg` is never planted. -/
+    `H_wots` search-prefix query of a signed leaf on its honest child pair (WOTS carry: the planted value xored by the
+    leaf's carry pattern, as `fullOverlay` answers). `H_msg` is never planted. -/
 noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState) (q : Query) :
     Option (BitVec 256) := by
   classical
@@ -411,7 +415,7 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
               inSearchPrefix (decodeHWots w.l.val) (htSearchCap mWots w.l.val)
                 (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c then
-            some (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩)
+            some (ω.wotsRaw w ⟨c, lt_of_lt_of_le h.2.2.1 (htSearchCap_le mWots w.l.val)⟩ ^^^ wPat ω.v w)
           else none
       | none => none
 
@@ -422,7 +426,14 @@ def UndisclosedParentsMatch (v : CircuitVals) (sd : List GoodDigest)
   (∃ u ∈ parents s, ¬ Disclosed2899 sd sw u) ∧
   ∀ (i : Nat) (u : Label), (parents s)[i]? = some u → ¬ Disclosed2899 sd sw u → xs[i]? = some (labelNode v u)
 
-/-- Record a Case-2 query `q` with answer `y` (first occurrence only). -/
+/-- WOTS carry: an `H_wots` answer `y` of leaf `w` in plain-decoder coordinates (the signer's decode of `y` is the plain
+    decode of this value, `decodeHWotsX_eq_wPat`). -/
+noncomputable def tag4Val {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (w : WotsLeaf) (y : BitVec 256) :
+    BitVec 256 :=
+  y ^^^ wPat ω.v w
+
+/-- Record a Case-2 query `q` with answer `y` (first occurrence only). WOTS carry: an `H_wots` answer is recorded in
+    plain-decoder coordinates `tag4Val ω w y`. -/
 noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
     (q : Query) (y : BitVec 256) : DetState := by
   classical
@@ -447,7 +458,7 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
             match wotsFrame q with
             | some (w, _, lt, rt) =>
                 let ndHit : Bool := decide (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w)
-                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, y) :: st.tag4Ans }
+                { st0 with badNow := st.badNow || ndHit, tag4Ans := (w, tag4Val ω w y) :: st.tag4Ans }
             | none => st0
 
 /-- Gate carry: the answer handed to the adversary for a Case-2 query. `H_msg` answers are read in the circuit's

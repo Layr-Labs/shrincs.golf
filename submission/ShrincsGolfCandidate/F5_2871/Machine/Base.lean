@@ -1380,6 +1380,56 @@ theorem getByte_writeBytesAsWords_eq (s : MachineState) (base : Word) (bs : List
         | zero => omega
         | succ i' => simp only [List.drop_succ_cons, List.getElem_drop, List.getElem_cons_succ]; congr 1; omega
 
+theorem getMem_writeBytesAsWords_chunk :
+    ∀ (k : Nat) (bs : List (BitVec 8)) (base : Word) (s : MachineState),
+      8 * k < bs.length → base.toNat + bs.length + 8 < 2 ^ 64 →
+      (s.writeBytesAsWords base bs).getMem (base + BitVec.ofNat 64 (8 * k)) =
+        bytesToWordLE ((bs.drop (8 * k)).take 8) := by
+  intro k
+  induction k with
+  | zero =>
+    intro bs base s hk hbound
+    cases bs with
+    | nil => simp at hk
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      rw [show BitVec.ofNat 64 (8 * 0) = 0#64 from rfl, BitVec.add_zero]
+      rw [getMem_writeBytesAsWords_ne]
+      · rw [MachineState.getMem_setMem_eq]; rfl
+      · intro k hk
+        simp only [List.length_drop, List.length_cons] at hk hbound
+        intro heq
+        have h1 := congrArg BitVec.toNat heq
+        have hklt : 8 + 8 * k < bs'.length + 1 + 8 := by omega
+        have hsum : base.toNat + 8 + 8 * k < 2 ^ 64 := by omega
+        rw [BitVec.add_assoc, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat,
+          show (8 : Word).toNat = 8 from rfl] at h1
+        have h8k : 8 * k < 2 ^ 64 := by omega
+        rw [Nat.mod_eq_of_lt h8k, Nat.mod_eq_of_lt (by omega : 8 + 8 * k < 2 ^ 64),
+          Nat.mod_eq_of_lt (by omega)] at h1
+        omega
+  | succ k ih =>
+    intro bs base s hk hbound
+    cases bs with
+    | nil => simp at hk
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      simp only [List.length_cons] at hk hbound
+      have hbase8 : (base + 8).toNat = base.toNat + 8 := by
+        rw [BitVec.toNat_add, show (8 : Word).toNat = 8 from rfl]; omega
+      have haddr : base + BitVec.ofNat 64 (8 * (k + 1)) = (base + 8) + BitVec.ofNat 64 (8 * k) := by
+        rw [BitVec.add_assoc]; congr 1
+        apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, show (8 : Word).toNat = 8 from rfl,
+          Nat.mod_eq_of_lt (by omega : 8 * (k + 1) < 2 ^ 64), Nat.mod_eq_of_lt (by omega : 8 * k < 2 ^ 64),
+          Nat.mod_eq_of_lt (by omega : 8 + 8 * k < 2 ^ 64)]
+        omega
+      have hdd : ((b :: bs').drop 8).drop (8 * k) = (b :: bs').drop (8 * (k + 1)) := by
+        rw [List.drop_drop]; congr 1; omega
+      rw [haddr, ih ((b :: bs').drop 8) (base + 8) _
+        (by simp only [List.length_drop, List.length_cons]; omega)
+        (by rw [hbase8]; simp only [List.length_drop, List.length_cons]; omega), hdd]
+
 theorem getByte_writeBytesAsWords_bytes {n : Nat} (s : MachineState) (base : Word) (v : Bytes n)
     (hal : base.toNat % 8 = 0) (hbound : base.toNat + n + 8 < 2 ^ 64)
     (i : Nat) (hi : i < n) :
@@ -1422,13 +1472,33 @@ theorem rodata_addr_toNat (i : Nat) (hi : i < 848) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
+theorem RodataAt.of_writeBytesAsWords (s : MachineState) (hz : ∀ a, s.getMem a = 0) :
     RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) := by
   intro i hi
   have hlen := rodataBytes_length
-  rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
-    (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  by_cases hil : i < 833
+  · rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
+      (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  · have hb8 : i % 8 < 8 := Nat.mod_lt _ (by decide)
+    have h1 := getByte_aligned_eq (s.writeBytesAsWords DATA_BASE rodataBytes) DATA_BASE
+      (by rw [DATA_BASE_toNat]; decide) (i / 8) (i % 8) hb8 (by rw [DATA_BASE_toNat]; unfold RODATA_LO; omega)
+    have haddr : BitVec.ofNat 64 (DATA_BASE.toNat + (8 * (i / 8) + i % 8)) = DATA_BASE + BitVec.ofNat 64 i := by
+      apply BitVec.eq_of_toNat_eq
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE_toNat, RODATA_LO]; omega
+    rw [haddr] at h1; rw [h1]
+    have hget : rodataBytes.getD i 0#8 = 0#8 := by
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
+    rw [hget]
+    by_cases hm : 8 * (i / 8) < 833
+    · rw [getMem_writeBytesAsWords_chunk (i / 8) rodataBytes DATA_BASE s (by omega)
+        (by rw [DATA_BASE_toNat, hlen]; decide), extractByte_bytesToWordLE _ _ hb8,
+        List.getElem?_take_of_lt hb8, List.getElem?_drop, List.getElem?_eq_none (by omega)]; rfl
+    · rw [getMem_writeBytesAsWords_ne s DATA_BASE rodataBytes _ (fun k hk heq => by
+          have := congrArg BitVec.toNat heq
+          simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE_toNat, RODATA_LO] at this
+          omega), hz]
+      simp [extractByte]
 
 theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by
@@ -1593,7 +1663,7 @@ theorem houtNodeM_spec {image : Image} {base : Word}
 
 /-! ### 5.3 `hash_merge_c` (16 insns: 14 setup + 1 `ecall` + 1 `ret`) -/
 
-private def hmcBlk : List (BitVec 32) := CODE_hash_merge_c.take 14
+private def hmcBlk : List (BitVec 32) := CODE_hash_merge_c.take 13
 shrincs_block hmcSym := symRun {} hmcBlk 0x1000#64 20
 private theorem hmcIndep : allPcIndep hmcBlk = true := rfl
 def hashMergeCClob : List Reg := [.x5, .x6, .x10, .x11, .x12]
@@ -1618,14 +1688,14 @@ theorem hashMergeC_spec {image : Image} {base : Word}
         t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
         RegsPreserved hashMergeCClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c = ⟨16, 15 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+        c = ⟨15, 14 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   intro q
   have hsub : CodeAt image base hmcBlk := by
-    simpa [hmcBlk] using CodeAt.sub hcode 0 14 (by decide)
+    simpa [hmcBlk] using CodeAt.sub hcode 0 13 (by decide)
   have hobl : hmcSym.res.obligs s := by simp [Result.obligs, hmcSym.res, Oblig.all]
   have hst1 := symRun_reloc hmcSym hmcIndep hsub s hpc hobl
   set u := hmcSym.res.st.toState s (hmcSym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 14) := by
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 13) := by
     simp only [hu, SymState.toState_pc, hmcSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hregs1 : RegsPreserved hashMergeCClob s u := SymState.regsPreserved hmcPres s _
   have hmem1 : MemEqOutside hashBufRange s u := by
@@ -1636,7 +1706,7 @@ theorem hashMergeC_spec {image : Image} {base : Word}
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
   have hf_ec : fetch image u = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hcode 14 0x00000073#32 rfl u hupc, decode_ecall]
+    rw [CodeAt.fetch_at hcode 13 0x00000073#32 rfl u hupc, decode_ecall]
   have hu5 : u.getReg .x5 = 0#64 := by simp [hu, hmcSym.res, RegFile.get, E.eval]
   have hu10 : u.getReg .x10 = ADDR_HBUF := by simp [hu, hmcSym.res, RegFile.get, E.eval, ADDR_HBUF]
   have hu11 : u.getReg .x11 = 64#64 := by simp [hu, hmcSym.res, RegFile.get, E.eval]
@@ -1651,9 +1721,9 @@ theorem hashMergeC_spec {image : Image} {base : Word}
   have hcomb := (SimRun.steps_then hst1 hhash).then_steps
     (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP _ => by
       obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP
-      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 15) := by
+      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 14) := by
         rw [writeHash_pc, hupc, BitVec.add_assoc]; rfl
-      exact Steps.of_ret hcode 15 rfl (writeHash u ans) hpc2)
+      exact Steps.of_ret hcode 14 rfl (writeHash u ans) hpc2)
   refine hcomb.conseq (by decide) ?_
   rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
   have hw := writeHash_getMem_words u ans
@@ -1676,7 +1746,7 @@ theorem hashMergeC_spec {image : Image} {base : Word}
 
 /-! ### 5.4 `hash_merge_m` (20 insns: 18 setup + 1 `ecall` + 1 `ret`) -/
 
-private def hmmBlk : List (BitVec 32) := CODE_hash_merge_m.take 18
+private def hmmBlk : List (BitVec 32) := CODE_hash_merge_m.take 17
 shrincs_block hmmSym := symRun {} hmmBlk 0x1000#64 24
 private theorem hmmIndep : allPcIndep hmmBlk = true := rfl
 def hashMergeMClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x28]
@@ -1700,14 +1770,14 @@ theorem hashMergeM_spec {image : Image} {base : Word}
         t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
         RegsPreserved hashMergeMClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c = ⟨20, 19 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+        c = ⟨19, 18 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   intro q
   have hsub : CodeAt image base hmmBlk := by
-    simpa [hmmBlk] using CodeAt.sub hcode 0 18 (by decide)
+    simpa [hmmBlk] using CodeAt.sub hcode 0 17 (by decide)
   have hobl : hmmSym.res.obligs s := by simp [Result.obligs, hmmSym.res, Oblig.all]
   have hst1 := symRun_reloc hmmSym hmmIndep hsub s hpc hobl
   set u := hmmSym.res.st.toState s (hmmSym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 18) := by
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 17) := by
     simp only [hu, SymState.toState_pc, hmmSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hregs1 : RegsPreserved hashMergeMClob s u := SymState.regsPreserved hmmPres s _
   have hmem1 : MemEqOutside hashBufRange s u := by
@@ -1718,7 +1788,7 @@ theorem hashMergeM_spec {image : Image} {base : Word}
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
   have hf_ec : fetch image u = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hcode 18 0x00000073#32 rfl u hupc, decode_ecall]
+    rw [CodeAt.fetch_at hcode 17 0x00000073#32 rfl u hupc, decode_ecall]
   have hu5 : u.getReg .x5 = 0#64 := by simp [hu, hmmSym.res, RegFile.get, E.eval]
   have hu10 : u.getReg .x10 = ADDR_HBUF := by simp [hu, hmmSym.res, RegFile.get, E.eval, ADDR_HBUF]
   have hu11 : u.getReg .x11 = 64#64 := by simp [hu, hmmSym.res, RegFile.get, E.eval]
@@ -1733,9 +1803,9 @@ theorem hashMergeM_spec {image : Image} {base : Word}
   have hcomb := (SimRun.steps_then hst1 hhash).then_steps
     (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP _ => by
       obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP
-      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 19) := by
+      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 18) := by
         rw [writeHash_pc, hupc, BitVec.add_assoc]; rfl
-      exact Steps.of_ret hcode 19 rfl (writeHash u ans) hpc2)
+      exact Steps.of_ret hcode 18 rfl (writeHash u ans) hpc2)
   refine hcomb.conseq (by decide) ?_
   rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
   have hw := writeHash_getMem_words u ans

@@ -34,6 +34,9 @@ set_option linter.constructorNameAsVariable false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 /-! ### Seen Monotonicity & `ReadAudit` -/
 
 theorem layer_seen_mono (d : HMsgDecoded) (l : Fin 4)
@@ -57,11 +60,11 @@ theorem layer_seen_mono (d : HMsgDecoded) (l : Fin 4)
     obtain ⟨record, exposed, rfl⟩ := rest
     exact (exposeSites_present _ _ record exposed a).2 (Or.inr kept)
 
-theorem sign_seen_mono (tgt : HMsgTarget) (row : Row) (s : SecBlindGame.State Address)
+theorem sign_seen_mono (row : Row) (s : SecBlindGame.State Address)
     (out : Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address)
-    (ran : out ∈ support (openSign tgt row s)) {a : Address} (seen : s.seen a ≠ none) :
+    (ran : out ∈ support ((openSign tgt) row s)) {a : Address} (seen : s.seen a ≠ none) :
     out.2.2.seen a ≠ none := by
-  cases stop : SecAdvance.stop tgt row with
+  cases stop : (SecAdvance.stop tgt) row with
   | none =>
     simp only [openSign, stop, mem_support_pure_iff] at ran
     subst out
@@ -105,7 +108,7 @@ def ReadAudit (t : Tables) (s : BlindGameState) : Prop :=
 theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     (valid : CircuitValid t s) (audit : ReadAudit t s.1)
     (out : Option (GameSpec.Range q) × MonitorState)
-    (ran : out ∈ support (executeStep t q s)) (clear : out.2.2.2.1.2 = false) :
+    (ran : out ∈ support ((executeStep tgt) t q s)) (clear : out.2.2.2.1.2 = false) :
     ReadAudit t out.2.1 := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
@@ -172,7 +175,7 @@ theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     · simp only [executeStep, cap, if_false, mem_support_bind_iff] at ran
       obtain ⟨row, _, step, opened, rest⟩ := ran
       have support := fixedRuns_support t.low t.residual _ _ step opened
-      have preservedCache := (openSign_no_new_wots t.tgt t.low t.residual row.1 s.circuit bad sound step opened).1
+      have preservedCache := (openSign_no_new_wots t.low t.residual row.1 s.circuit bad sound step opened).1
       have preserved : ∀ p ∈ s.trace, (tagOf p = 0 → kindOf p = 9 → step.1.2.2.cache p ≠ none) ∧
           ∀ f, decode p = some f →
             SecBlindGame.OutputHit t.low p f.site (SecBlindGame.reference decode t.low t.high t.residual p) →
@@ -180,7 +183,7 @@ theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
         intro p old
         obtain ⟨cached, exposed⟩ := audit p old
         refine ⟨fun zero nine empty => ?_, fun f decoded hit a member =>
-          sign_seen_mono t.tgt row.1 s.circuit step.1 support (exposed f decoded hit a member)⟩
+          sign_seen_mono row.1 s.circuit step.1 support (exposed f decoded hit a member)⟩
         cases eq : s.circuit.cache p with
         | none => exact cached zero nine eq
         | some y => exact Option.some_ne_none y ((preservedCache p y eq).symm.trans empty)
@@ -188,11 +191,11 @@ theorem fixedStep_reads (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
 
 open private coherent_reveal from ShrincsGolfCandidate.F5_2871.SecBlindGame in
 theorem fixedGame_reads (t : Tables) (a : F5Adversary) (Q : Nat)
-    (out : Option GameOutput × MonitorState) (ran : out ∈ support (executeGame t a Q))
+    (out : Option GameOutput × MonitorState) (ran : out ∈ support ((executeGame tgt) t a Q))
     (clear : ¬ MonitorHit t out.2) : ReadAudit t out.2.1 := by
   have traverse {α : Type} (p : OracleComp GameSpec α) (s : MonitorState)
       (valid : CircuitValid t s) (audit : ReadAudit t s.1)
-      (out : Option α × MonitorState) (ran : out ∈ support (executeRun t p s))
+      (out : Option α × MonitorState) (ran : out ∈ support ((executeRun tgt) t p s))
       (clear : ¬ MonitorHit t out.2) : ReadAudit t out.2.1 := by
     induction p using OracleComp.inductionOn generalizing s with
     | pure x =>
@@ -211,11 +214,8 @@ theorem fixedGame_reads (t : Tables) (a : F5Adversary) (Q : Nat)
           clear (executeRun_hit t (f x) next (Or.inr (Or.inr bad)) out tail)
         exact ih x next (fixedStep_circuit t q s valid _ step hb)
           (fixedStep_reads t q s valid audit _ step hb) tail
-  exact traverse _ _ ⟨rfl, coherent_reveal
-    (coherent_reveal
-      (coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot)
-      keygenTopL)
-    keygenTopR⟩
+  exact traverse _ _ ⟨rfl, coherent_reveal (coherent_reveal (coherent_reveal
+    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot) (topSite7 0)) (topSite7 1)⟩
     (by intro q mem; cases mem) out ran clear
 
 theorem matched_read {t : Tables} {s : BlindGameState}
@@ -1320,51 +1320,22 @@ theorem bgsAllowed_closed (hist : List HMsgDecoded) (q : Query) (f : Frame Addre
 
 /-! ### `TapeSites` Closure & Tape Observation Invariant -/
 
-def KeygenSite (a : Address) : Prop :=
-  a = keygenRoot ∨ a = keygenTopL ∨ a = keygenTopR
+variable (tgt) in
+def FromTape (tape : List Row) (r : Row) : Prop :=
+  ∀ d, (acceptedField tgt) r = some d → d ∈ (signingHistory tgt) tape
 
-theorem KeygenSite.header {a : Address} (h : KeygenSite a) : headerField a 0 8 = 32 := by
-  rcases h with rfl | rfl | rfl <;> decide
-
-theorem KeygenSite.not_bgsHeader {a : Address} (h : KeygenSite a) : ¬ IsBgsHeader a := by
-  have h32 := h.header
-  rintro (h1 | h4 | h8 | h12 | h16 | h20) <;> rw [h32] at * <;> omega
-
-theorem KeygenSite.closed {q : Query} {f : Frame Address} {p : Address × BlindCore.Label}
-    (decoded : decode q = some f) (mem : p ∈ f.inputs) (hk : KeygenSite p.1) :
-    KeygenSite f.site := by
-  rcases hk with h0 | htop
-  · exact (keygen_not_input decoded p mem h0).elim
-  · cases wide : SecBlindGame.wideOutput q
-    · exact Or.inl (topChildren_site_eq_root decoded wide p mem htop)
-    · exfalso
-      have precedes := (decode_iff.mp decoded).2.2 p mem
-      have hrank : labelRank p.1 = 6407 := by rcases htop with h | h <;> (rw [h]; decide)
-      have hlt := wide_site_below_keygenTop decoded wide
-      omega
-
-theorem initialSeen3_keygenSite (g gL gR : BitVec 256) {a : Address}
-    (seen : initialSeen3 g gL gR a ≠ none) : KeygenSite a := by
-  by_contra hnot
-  unfold KeygenSite at hnot
-  push Not at hnot
-  exact seen (by simp [initialSeen3, hnot.1, hnot.2.1, hnot.2.2])
-
-def FromTape (tgt : HMsgTarget) (tape : List Row) (r : Row) : Prop :=
-  ∀ d, acceptedField tgt r = some d → d ∈ signingHistory tgt tape
-
-theorem effective_fromTape (tgt : HMsgTarget) (s : SecAdvance.State) (m : Message) (tape : List Row) (r : Row)
-    (member : r ∈ tape) : FromTape tgt tape (SecAdvance.effective tgt s m r) := by
+theorem effective_fromTape (s : SecAdvance.State) (m : Message) (tape : List Row) (r : Row)
+    (member : r ∈ tape) : (FromTape tgt) tape ((SecAdvance.effective tgt) s m r) := by
   intro d used
-  cases found : SecAdvance.stop tgt (SecAdvance.effective tgt s m r) with
+  cases found : (SecAdvance.stop tgt) ((SecAdvance.effective tgt) s m r) with
   | none => simp only [acceptedField, found, Option.map_none] at used; cases used
   | some k =>
-    have win : Selective.first tgt (SecAdvance.effective tgt s m r).2 = some (Fin.ofNat _ k) := by
-      change (SecAdvance.stop tgt _).map (Fin.ofNat _) = _
+    have win : (Selective.first tgt) ((SecAdvance.effective tgt) s m r).2 = some (Fin.ofNat _ k) := by
+      change ((SecAdvance.stop tgt) _).map (Fin.ofNat _) = _
       rw [found]; rfl
-    obtain ⟨j, jwin, answerEq⟩ := SecAdvance.effective_covered tgt s m r _ win
-    change (SecAdvance.stop tgt r).map (Fin.ofNat _) = some j at jwin
-    cases orig : SecAdvance.stop tgt r with
+    obtain ⟨j, jwin, answerEq⟩ := SecAdvance.effective_covered s m r _ win
+    change ((SecAdvance.stop tgt) r).map (Fin.ofNat _) = some j at jwin
+    cases orig : (SecAdvance.stop tgt) r with
     | none => rw [orig] at jwin; cases jwin
     | some n =>
       simp only [orig, Option.map_some, Option.some.injEq] at jwin
@@ -1373,13 +1344,35 @@ theorem effective_fromTape (tgt : HMsgTarget) (s : SecAdvance.State) (m : Messag
       refine ⟨r, member, ?_⟩
       simpa only [acceptedField, found, orig, Option.map_some, answerEq] using used
 
-def TapeWithin (tgt : HMsgTarget) (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState) : Prop :=
-  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → FromTape tgt tape r) ∧
+variable (tgt) in
+def TapeWithin (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState) : Prop :=
+  ts.2 ⊆ tape ∧ (∀ m r, ts.1.signed m = some r → (FromTape tgt) tape r) ∧
   LIFETIME ≤ ts.2.length + s.log.length
 
-def TapeSites (tgt : HMsgTarget) (tape : List Row) (a : Address) : Prop :=
-  KeygenSite a ∨ (∃ d l, a = htInputSite d l) ∨ (∃ d l y, a ∈ layerOpens d l y) ∨
-    BgsAllowed (signingHistory tgt tape) a
+/-- The sites revealed before the adversary runs: the keygen root and the two level-7 top-tree sites
+that carry the gate target. -/
+def StartSite (a : Address) : Prop :=
+  a = keygenRoot ∨ a = topSite7 0 ∨ a = topSite7 1
+
+theorem startSite_of_seen {root n0 n1 : BitVec 256} {a : Address} (seen : startSeen root n0 n1 a ≠ none) :
+    StartSite a := by
+  by_contra absent
+  simp only [StartSite, not_or] at absent
+  obtain ⟨n1', n2', n3'⟩ := absent
+  exact seen (by simp only [startSeen, Function.update_of_ne n1', Function.update_of_ne n2',
+    Function.update_of_ne n3'])
+
+/-- A start-revealed site that is a frame input is a level-7 node, and its frame is the keygen root merge. -/
+theorem startSite_input {q : Query} {f : Frame Address} (decoded : decode q = some f)
+    (p : Address × BlindCore.Label) (mem : p ∈ f.inputs) (start : StartSite p.1) : f.site = keygenRoot := by
+  rcases start with root | top
+  · exact (keygen_not_input decoded p mem root).elim
+  · exact (t7_input_top decoded mem top).1
+
+variable (tgt) in
+def TapeSites (tape : List Row) (a : Address) : Prop :=
+  StartSite a ∨ (∃ d l, a = htInputSite d l) ∨ (∃ d l y, a ∈ layerOpens d l y) ∨
+    BgsAllowed ((signingHistory tgt) tape) a
 
 open private decodeFrame_some publicLayout layoutAt Layout.frame Layout.parent
   from ShrincsGolfCandidate.F5_2871.SecBlindGame in
@@ -1442,9 +1435,9 @@ private theorem bgsHeader_parent {q : Query} {f : Frame Address}
       · cases layout
   · exact (bgsInternal_parent decoded ⟨rfl, hbgs, htop0⟩ p mem).2.1
 
-theorem tapeSites_closed (tgt : HMsgTarget) (tape : List Row) (q : Query) (f : Frame Address)
+theorem tapeSites_closed (tape : List Row) (q : Query) (f : Frame Address)
     (decoded : decode q = some f) (needed : BoundedSite f.site)
-    (visible : ∀ p ∈ f.inputs, TapeSites tgt tape p.1) : TapeSites tgt tape f.site := by
+    (visible : ∀ p ∈ f.inputs, (TapeSites tgt) tape p.1) : (TapeSites tgt) tape f.site := by
   obtain ⟨p0, hmem0⟩ := frame_has_input decoded
   cases heq : f.inputs with
   | nil => rw [heq] at hmem0; cases hmem0
@@ -1452,12 +1445,16 @@ theorem tapeSites_closed (tgt : HMsgTarget) (tape : List Row) (q : Query) (f : F
     have head : f.inputs.head? = some a := by rw [heq]; rfl
     have ha : a ∈ f.inputs := head_mem head
     rcases visible a ha with keygen | ⟨d, l, input⟩ | ⟨d, l, y, layer⟩ | bgs
-    · exact Or.inl (keygen.closed decoded ha)
+    · exact Or.inl (Or.inl (startSite_input decoded a ha keygen))
     · exact (htInput_not_input d l q f a decoded ha input).elim
     · exact Or.inr (Or.inr (Or.inl ⟨d, l, y, layerOpens_wotsClosed_bound d l y q f a decoded head needed.2 layer⟩))
-    · refine Or.inr (Or.inr (Or.inr (bgsAllowed_closed (signingHistory tgt tape) q f decoded needed.1 fun p hp => ?_)))
+    · refine Or.inr (Or.inr (Or.inr (bgsAllowed_closed ((signingHistory tgt) tape) q f decoded needed.1 fun p hp => ?_)))
       rcases visible p hp with keygen | ⟨d, l, input⟩ | ⟨d, l, y, layer⟩ | bgs'
-      · exact (keygen.not_bgsHeader (bgsHeader_parent decoded (bgsHeader_closed decoded ha (bgsAllowed_isBgsHeader bgs)) p hp)).elim
+      · exfalso
+        have site := startSite_input decoded p hp keygen
+        have hsite : IsBgsHeader f.site := bgsHeader_closed decoded ha (bgsAllowed_isBgsHeader bgs)
+        rw [site] at hsite
+        exact xmssAt_not_bgs _ _ _ _ hsite
       · exact (htInput_not_input d l q f p decoded hp input).elim
       · exfalso
         have hp_bgs : IsBgsHeader p.1 := bgsHeader_parent decoded (bgsHeader_closed decoded ha (bgsAllowed_isBgsHeader bgs)) p hp
@@ -1466,28 +1463,28 @@ theorem tapeSites_closed (tgt : HMsgTarget) (tape : List Row) (q : Query) (f : F
         · rw [eq] at hp_bgs; exact xmssAt_not_bgs _ _ _ _ hp_bgs
       · exact bgs'
 
-theorem request_tapeSites (tgt : HMsgTarget) (tape : List Row) (hi : SecBlindGame.HighTable Address) (q : Query)
+theorem request_tapeSites (tape : List Row) (hi : SecBlindGame.HighTable Address) (q : Query)
     (s : SecBlindGame.State Address)
-    (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s)
+    (prior : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) s)
     (out : BitVec 256 × SecBlindGame.State Address)
     (ran : out ∈ support (SecBlindGame.request decode hi q s)) :
-    SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) out.2 := by
+    SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) out.2 := by
   refine SecBlindGame.request_within_from_seen decode hi q s _ prior ?_ out ran
   intro f decoded visible needed
-  exact tapeSites_closed tgt tape q f decoded needed fun p hp => by
+  exact tapeSites_closed tape q f decoded needed fun p hp => by
     obtain ⟨v, read, _⟩ := visible p hp
     have seen : s.seen p.1 ≠ none := by rw [read]; exact Option.some_ne_none _
     exact prior p.1 seen (BoundedSite.parent decoded needed hp)
 
-theorem layer_tapeSites (tgt : HMsgTarget) (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
+theorem layer_tapeSites (tape : List Row) (d : HMsgDecoded) (l : Fin 4)
     (s : SecBlindGame.State Address)
-    (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s)
+    (prior : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) s)
     (out : Option (HtLayerSig l) × Nat × SecBlindGame.State Address)
     (ran : out ∈ support (openLayer d l s)) :
-    SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) out.2.2 := by
+    SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) out.2.2 := by
   simp only [openLayer, mem_support_bind_iff] at ran
   obtain ⟨record0, pre, ⟨found, next⟩, step, rest⟩ := ran
-  have opened : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) next := by
+  have opened : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) next := by
     intro a seen needed
     have same := readWotsGrind_seen _ _ _ _ _ _ _ step
     rw [same] at seen
@@ -1506,56 +1503,56 @@ theorem layer_tapeSites (tgt : HMsgTarget) (tape : List Row) (d : HMsgDecoded) (
     · exact Or.inr (Or.inr (Or.inl ⟨d, l, hit.2, mem⟩))
     · exact opened a old needed
 
-theorem sign_tapeSites (tgt : HMsgTarget) (tape : List Row) (row : Row) (member : FromTape tgt tape row)
+theorem sign_tapeSites (tape : List Row) (row : Row) (member : (FromTape tgt) tape row)
     (s : SecBlindGame.State Address)
-    (prior : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s)
+    (prior : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) s)
     (out : Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address)
-    (ran : out ∈ support (openSign tgt row s)) :
-    SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) out.2.2 := by
-  cases stop : SecAdvance.stop tgt row with
+    (ran : out ∈ support ((openSign tgt) row s)) :
+    SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) out.2.2 := by
+  cases stop : (SecAdvance.stop tgt) row with
   | none =>
     simp only [openSign, stop, mem_support_pure_iff] at ran
     subst out; exact prior
   | some ctr =>
     let d := decodeHMsg (row.2 (Fin.ofNat _ ctr))
-    have history : d ∈ signingHistory tgt tape :=
+    have history : d ∈ (signingHistory tgt) tape :=
       member d (by simp only [acceptedField, stop, Option.map_some, d])
     simp only [openSign, stop, mem_support_bind_iff] at ran
     obtain ⟨⟨first, fee0, s0⟩, run0, rest⟩ := ran
-    have h0 := layer_tapeSites tgt tape d 0 s prior _ run0
+    have h0 := layer_tapeSites tape d 0 s prior _ run0
     cases first with
     | none => rw [mem_support_pure_iff] at rest; subst out; exact h0
     | some first =>
       rw [mem_support_bind_iff] at rest
       obtain ⟨⟨second, fee1, s1⟩, run1, rest⟩ := rest
-      have h1 := layer_tapeSites tgt tape d 1 s0 h0 _ run1
+      have h1 := layer_tapeSites tape d 1 s0 h0 _ run1
       cases second with
       | none => rw [mem_support_pure_iff] at rest; subst out; exact h1
       | some second =>
         rw [mem_support_bind_iff] at rest
         obtain ⟨⟨third, fee2, s2⟩, run2, rest⟩ := rest
-        have h2 := layer_tapeSites tgt tape d 2 s1 h1 _ run2
+        have h2 := layer_tapeSites tape d 2 s1 h1 _ run2
         cases third with
         | none => rw [mem_support_pure_iff] at rest; subst out; exact h2
         | some third =>
           rw [mem_support_bind_iff] at rest
           obtain ⟨⟨fourth, fee3, s3⟩, run3, rest⟩ := rest
-          have h3 := layer_tapeSites tgt tape d 3 s2 h2 _ run3
+          have h3 := layer_tapeSites tape d 3 s2 h2 _ run3
           cases fourth with
           | none => rw [mem_support_pure_iff] at rest; subst out; exact h3
           | some fourth =>
             simp only [mem_support_bind_iff, mem_support_pure_iff] at rest
-            obtain ⟨record, exposed, rfl⟩ := rest
+            obtain ⟨record, opened, rfl⟩ := rest
             intro a seen needed
-            rcases (exposeSites_present _ _ record exposed a).1 seen with mem | old
+            rcases (exposeSites_present _ _ record opened a).1 seen with mem | old
             · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, history, mem⟩))))
             · exact h3 a old needed
 
-theorem onTape_sign (tgt : HMsgTarget) (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
-    (prior : TapeWithin tgt tape s ts) (room : s.log.length < LIFETIME) (m : Message)
-    (step : Row × SecCoverage.TapeState) (ran : step ∈ support (SecAdvance.signFrom tgt ts.1 m ts.2)) :
-    FromTape tgt tape step.1 ∧ ∀ reply : Option (Bytes SIG_BYTES),
-      TapeWithin tgt tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
+theorem onTape_sign (tape : List Row) (s : BlindGameState) (ts : SecCoverage.TapeState)
+    (prior : (TapeWithin tgt) tape s ts) (room : s.log.length < LIFETIME) (m : Message)
+    (step : Row × SecCoverage.TapeState) (ran : step ∈ support ((SecAdvance.signFrom tgt) ts.1 m ts.2)) :
+    (FromTape tgt) tape step.1 ∧ ∀ reply : Option (Bytes SIG_BYTES),
+      (TapeWithin tgt) tape {s with log := ⟨m, reply⟩ :: s.log} step.2 := by
   obtain ⟨subset, signed, enough⟩ := prior
   cases known : ts.1.signed m with
   | some r =>
@@ -1569,10 +1566,10 @@ theorem onTape_sign (tgt : HMsgTarget) (tape : List Row) (s : BlindGameState) (t
       simp only [SecAdvance.signFrom, known, remaining, mem_support_pure_iff] at ran
       subst step
       have member : r ∈ tape := subset (by rw [remaining]; exact List.mem_cons_self ..)
-      have stored := effective_fromTape tgt ts.1 m tape r member
+      have stored := effective_fromTape (tgt := tgt) ts.1 m tape r member
       refine ⟨stored, fun reply => ⟨fun _ h => subset (by rw [remaining]; exact List.mem_cons_of_mem _ h), ?_, ?_⟩⟩
       · intro n row read
-        change Function.update ts.1.signed m (some (SecAdvance.effective tgt ts.1 m r)) n = some row at read
+        change Function.update ts.1.signed m (some ((SecAdvance.effective tgt) ts.1 m r)) n = some row at read
         by_cases eq : n = m
         · subst n
           rw [Function.update_self, Option.some.injEq] at read
@@ -1599,18 +1596,18 @@ private theorem monitor_runs_support {α : Type} (g : BlindCore.Table Address)
     exact ⟨y.1, by simp, ih y.1 y.2 tail⟩
 
 set_option backward.isDefEq.respectTransparency true in
-theorem observeStep_tapeSites (tgt : HMsgTarget) (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
+theorem observeStep_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
     (tape : List Row) (q : GameSpec.Domain) (s : BlindGameState) (seen : BindingState)
-    (ts : SecCoverage.TapeState) (prior : TapeWithin tgt tape s ts)
-    (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s.circuit)
+    (ts : SecCoverage.TapeState) (prior : (TapeWithin tgt) tape s ts)
+    (sites : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) s.circuit)
     (out : TapeObservation ((Option (GameSpec.Range q) × BlindGameState) × BindingState))
-    (ran : out ∈ support (tapeObserve tgt (signingHistory tgt tape) (tapeBlindRun g (blindStep tgt hi q s) seen) ts)) :
-    SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) out.coverage.value.1.2.circuit ∧
-    (out.coverage.value.1.1.isSome = true → TapeWithin tgt tape out.coverage.value.1.2 out.coverage.state) := by
-  let history := signingHistory tgt tape
+    (ran : out ∈ support ((tapeObserve tgt) ((signingHistory tgt) tape) (tapeBlindRun g ((blindStep tgt) hi q s) seen) ts)) :
+    SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) out.coverage.value.1.2.circuit ∧
+    (out.coverage.value.1.1.isSome = true → (TapeWithin tgt) tape out.coverage.value.1.2 out.coverage.state) := by
+  let history := (signingHistory tgt) tape
   rcases q with (⟨coin | q⟩ | msg)
   · let f := fun x : World.Range (.inl coin) => (some x, s)
-    obtain ⟨step, stepRan, value, state⟩ := observeLeft_support tgt g history seen ts (.inl (.inl coin)) f out
+    obtain ⟨step, stepRan, value, state⟩ := observeLeft_support g history seen ts (.inl (.inl coin)) f out
       (by rw [map_eq_pure_bind]; exact ran)
     change step ∈ support ((fun z => (z.1, z.2, ts.2)) <$>
       (SecAdvance.ordinary (.inl coin)).run ts.1) at stepRan
@@ -1626,7 +1623,7 @@ theorem observeStep_tapeSites (tgt : HMsgTarget) (g : BlindCore.Table Address) (
     let next : BlindGameState := {s with remaining := s.remaining - 1, trace := q :: s.trace}
     by_cases tag : tagOf q = 3
     · let f := fun x : BitVec 256 => (some x, next)
-      obtain ⟨step, stepRan, value, state⟩ := observeLeft_support tgt g history seen ts (.inl (.inr q)) f out
+      obtain ⟨step, stepRan, value, state⟩ := observeLeft_support g history seen ts (.inl (.inr q)) f out
         (by
           rw [map_eq_pure_bind]
           simp only [blindStep, room, if_false, tag, if_true] at ran
@@ -1639,14 +1636,14 @@ theorem observeStep_tapeSites (tgt : HMsgTarget) (g : BlindCore.Table Address) (
         prior.2.1 m r ((congrFun (raw_keeps_signed ts.1 q x xr) m).trans hr), prior.2.2⟩⟩
     · let f := fun x : BitVec 256 × SecBlindGame.State Address =>
         (some x.1, {next with circuit := x.2})
-      have support : out ∈ support (tapeObserve tgt history
+      have support : out ∈ support ((tapeObserve tgt) history
           (tapeBlindRun g (f <$> liftBlind (SecBlindGame.request decode hi q s.circuit)) seen) ts) := by
         simpa only [blindStep, room, tag, if_false, f, next, map_eq_pure_bind] using ran
       rw [tapeBlindRun_map, tapeBlindRun_liftBlind, tapeObserve_map_value, tapeObserve_coins,
         Functor.map_map, support_map] at support
       obtain ⟨x, xr, rfl⟩ := support
       have read := monitor_runs_support g (SecBlindGame.request decode hi q s.circuit) seen x xr
-      exact ⟨request_tapeSites tgt tape hi q s.circuit sites x.1 read, fun _ => prior⟩
+      exact ⟨request_tapeSites tape hi q s.circuit sites x.1 read, fun _ => prior⟩
   · by_cases cap : LIFETIME ≤ s.log.length
     · simp only [blindStep, cap, if_true, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at ran
       subst out; exact ⟨sites, fun _ => prior⟩
@@ -1656,26 +1653,26 @@ theorem observeStep_tapeSites (tgt : HMsgTarget) (g : BlindCore.Table Address) (
     have mapped : id <$> (liftM (BlindGameSpec.query (.inl (.inr msg))) :
         OracleComp BlindGameSpec Row) = liftM (BlindGameSpec.query (.inl (.inr msg))) := id_map' _
     obtain ⟨step, stepped, headValue, headState⟩ :=
-      observeLeft_support tgt g history seen ts (.inr msg) id head (by rw [mapped]; exact headRun)
-    obtain ⟨member, tapeStep⟩ := onTape_sign tgt tape s ts prior (Nat.lt_of_not_ge cap) msg step stepped
+      observeLeft_support g history seen ts (.inr msg) id head (by rw [mapped]; exact headRun)
+    obtain ⟨member, tapeStep⟩ := onTape_sign tape s ts prior (Nat.lt_of_not_ge cap) msg step stepped
     rw [support_map] at tailRun
     obtain ⟨tail, tailRun, rfl⟩ := tailRun
     let f : Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address →
         Option (GameSpec.Range (.inr msg)) × BlindGameState := fun x =>
       if x.2.1 > s.remaining then (none, {s with circuit := x.2.2})
       else (some x.1, {s with circuit := x.2.2, remaining := s.remaining - x.2.1, log := ⟨msg, x.1⟩ :: s.log})
-    have support : tail ∈ support (tapeObserve tgt history
-        (tapeBlindRun g (f <$> liftBlind (openSign tgt head.coverage.value.1 s.circuit))
+    have support : tail ∈ support ((tapeObserve tgt) history
+        (tapeBlindRun g (f <$> liftBlind ((openSign tgt) head.coverage.value.1 s.circuit))
           head.coverage.value.2) head.coverage.state) := by
       simp only [map_eq_pure_bind, tapeBlindRun_bind, f, apply_ite]
       simpa only [apply_ite, ite_apply, tapeBlindRun_pure] using tailRun
     rw [tapeBlindRun_map, tapeBlindRun_liftBlind, tapeObserve_map_value, tapeObserve_coins,
       Functor.map_map, support_map] at support
     obtain ⟨⟨⟨reply, cost, circuit⟩, flag⟩, xr, rfl⟩ := support
-    have read := monitor_runs_support g (openSign tgt head.coverage.value.1 s.circuit)
+    have read := monitor_runs_support g ((openSign tgt) head.coverage.value.1 s.circuit)
       head.coverage.value.2 ((reply, cost, circuit), flag) xr
     rw [headValue] at read
-    have exposed := sign_tapeSites tgt tape step.1 member s.circuit sites (reply, cost, circuit) read
+    have exposed := sign_tapeSites tape step.1 member s.circuit sites (reply, cost, circuit) read
     by_cases costly : cost > s.remaining
     · exact ⟨by simpa only [mergeTapeObservation, f, costly, if_true] using exposed, by simp [mergeTapeObservation, f, costly]⟩
     · constructor
@@ -1686,16 +1683,14 @@ theorem observeStep_tapeSites (tgt : HMsgTarget) (g : BlindCore.Table Address) (
 theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.HighTable Address)
     (a : F5Adversary) (Q : Nat) (tape : List Row) (length : tape.length = LIFETIME)
     (out : ObservedGame)
-    (ran : out ∈ support (tapeObserve (hmsgTargetOfTable g) (signingHistory (hmsgTargetOfTable g) tape)
-      (tapeBlindGame g hi a Q) (SecAdvance.initial, tape))) :
-    SecBlindGame.Within (fun a => BoundedSite a → TapeSites (hmsgTargetOfTable g) tape a) out.coverage.value.1.2.circuit := by
-  let tgt := hmsgTargetOfTable g
+    (ran : out ∈ support ((tapeObserve (tableTgt g)) ((signingHistory (tableTgt g)) tape) (tapeBlindGame g hi a Q) (SecAdvance.initial, tape))) :
+    SecBlindGame.Within (fun a => BoundedSite a → (TapeSites (tableTgt g)) tape a) out.coverage.value.1.2.circuit := by
   have traverse {α : Type} (p : OracleComp GameSpec α) (s : BlindGameState) (seen : BindingState)
-      (ts : SecCoverage.TapeState) (prior : TapeWithin tgt tape s ts)
-      (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s.circuit)
+      (ts : SecCoverage.TapeState) (prior : (TapeWithin (tableTgt g)) tape s ts)
+      (sites : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites (tableTgt g)) tape a) s.circuit)
       (out : TapeObservation ((Option α × BlindGameState) × BindingState))
-      (ran : out ∈ support (tapeObserve tgt (signingHistory tgt tape) (tapeBlindRun g (blindRun tgt hi p s) seen) ts)) :
-      SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) out.coverage.value.1.2.circuit := by
+      (ran : out ∈ support ((tapeObserve (tableTgt g)) ((signingHistory (tableTgt g)) tape) (tapeBlindRun g ((blindRun (tableTgt g)) hi p s) seen) ts)) :
+      SecBlindGame.Within (fun a => BoundedSite a → (TapeSites (tableTgt g)) tape a) out.coverage.value.1.2.circuit := by
     induction p using OracleComp.inductionOn generalizing s seen ts out with
     | pure x =>
       simp only [blindRun, construct_pure, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at ran
@@ -1706,7 +1701,7 @@ theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
       obtain ⟨step, stepRan, ran⟩ := ran
       rw [support_map] at ran
       obtain ⟨tail, tailRan, rfl⟩ := ran
-      obtain ⟨opened, next⟩ := observeStep_tapeSites tgt g hi tape q s seen ts prior sites step stepRan
+      obtain ⟨opened, next⟩ := observeStep_tapeSites g hi tape q s seen ts prior sites step stepRan
       cases answer : step.coverage.value.1.1 with
       | none =>
         simp only [answer, tapeBlindRun_pure, tapeObserve_pure, mem_support_pure_iff] at tailRan
@@ -1714,20 +1709,26 @@ theorem observeGame_tapeSites (g : BlindCore.Table Address) (hi : SecBlindGame.H
       | some x =>
         simp only [answer] at tailRan
         exact ih x _ _ _ (next (by rw [answer]; rfl)) opened tail tailRan
-  have rev (addr : Address) (b : BindingState) :
-      ((simulateQ (BlindCore.monitor g) (SecBlindGame.disclose addr)).run b) =
-        pure (g addr, Function.update b.1 addr (some (g addr)), b.2) := rfl
-  simp only [tapeBlindGame, blindGame, tapeBlindRun_bind, tapeBlindRun_liftBlind, rev, liftM_pure,
-    pure_bind] at ran
+  simp only [tapeBlindGame, blindGame, tapeBlindRun_bind] at ran
+  rw [tapeObserve_bind, mem_support_bind_iff] at ran
+  obtain ⟨head, headRan, tailRan⟩ := ran
+  rw [tapeBlindRun_liftBlind, tapeObserve_coins, support_map] at headRan
+  obtain ⟨v, revealed, rfl⟩ := headRan
+  rw [startReveals_monitor, mem_support_pure_iff] at revealed
+  subst revealed
+  rw [support_map] at tailRan
+  obtain ⟨tail, ran, rfl⟩ := tailRan
+  dsimp only at ran
+  rw [tgtOfNodes_table] at ran
   let start : BlindGameState :=
-    ⟨⟨initialSeen3 (g keygenRoot) (g keygenTopL) (g keygenTopR), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
-  apply traverse (queryGame a (packNode16 (merkleWords (g keygenRoot)))) start
-    (start.circuit.seen, false) (SecAdvance.initial, tape) _ _ out ran
+    ⟨⟨startSeen (g keygenRoot) (g (topSite7 0)) (g (topSite7 1)), ∅⟩, Q - KEYGEN_CALLS, [], []⟩
+  apply traverse (queryGame a (packNode16 (merkleWords (g keygenRoot)))) start _ (SecAdvance.initial, tape)
+    _ _ tail ran
   · refine ⟨fun _ h => h, ?_, ?_⟩
     · intro m r hr; cases hr
     · change LIFETIME ≤ tape.length + 0; rw [Nat.add_zero, length]
   · intro a seen _
-    exact Or.inl (initialSeen3_keygenSite _ _ _ seen)
+    exact Or.inl (startSite_of_seen seen)
 
 /-! ### From `TapeSites` to `Extraction` Guard/Edge Exposure Predicates -/
 
@@ -1757,6 +1758,9 @@ theorem input_header (d : HMsgDecoded) (l : Fin 4) :
 
 theorem keygen_header : headerField keygenRoot 0 8 = 32 := by decide
 
+theorem startSite_header {a : Address} (start : StartSite a) : headerField a 0 8 = 32 := by
+  rcases start with rfl | rfl | rfl <;> decide
+
 theorem guard_header (ri ow lf st : Nat) (tree : BitVec 64) :
     headerField (guardAt ri ow lf st tree) 0 8 ∈ ({1, 4} : Set Nat) := by
   unfold guardAt
@@ -1769,13 +1773,13 @@ theorem edge_header (ri ow dep idx st : Nat) (tree : BitVec 64) :
   split <;> (try split) <;> simp only [Set.mem_insert_iff, Set.mem_singleton_iff, field_at, w0BgsLeaf,
     w0BgsMerge, w0BgsEdge, BitVec.toNat_ofNat] <;> omega
 
-theorem tape_bgs_allowed (tgt : HMsgTarget) (tape : List Row) {s : SecBlindGame.State Address}
-    (sites : SecBlindGame.Within (fun a => BoundedSite a → TapeSites tgt tape a) s)
+theorem tape_bgs_allowed (tape : List Row) {s : SecBlindGame.State Address}
+    (sites : SecBlindGame.Within (fun a => BoundedSite a → (TapeSites tgt) tape a) s)
     {a : Address} (seen : s.seen a ≠ none) (bounded : BoundedSite a)
     (bgs : headerField a 0 8 ∈ ({1, 4, 8, 12, 16} : Set Nat)) :
-    BgsAllowed (signingHistory tgt tape) a := by
+    BgsAllowed ((signingHistory tgt) tape) a := by
   rcases sites a seen bounded with root | ⟨d, l, input⟩ | ⟨d, l, y, layer⟩ | allowed
-  · rw [root.header] at bgs
+  · rw [startSite_header root] at bgs
     exact (by decide : 32 ∉ ({1, 4, 8, 12, 16} : Set Nat)) bgs |>.elim
   · rw [input] at bgs
     have byte := input_header d l
@@ -1983,7 +1987,7 @@ theorem GrindPrefix.extend {t : Tables} {s next : SecBlindGame.State Address}
 
 /-- Lightweight site-origin invariant for WOTS chain extraction (`IsBgsHeader` replaces `bgsOpens`). -/
 def GrindSite (t : Tables) (s : SecBlindGame.State Address) (a : Address) : Prop :=
-  KeygenSite a ∨ (∃ d l, a = htInputSite d l) ∨ IsBgsHeader a ∨
+  StartSite a ∨ (∃ d l, a = htInputSite d l) ∨ IsBgsHeader a ∨
     (∃ d l c, wotsStop t.low t.residual d l = some c ∧ GrindPrefix t s d l c ∧
       a ∈ layerOpens d l (t.residual (wotsWire t.low d l c))) ∨
     ∃ d l, a ∈ preMerkleSites d l
@@ -2005,7 +2009,7 @@ theorem grindSite_closed (t : Tables) (s : SecBlindGame.State Address) (q : Quer
     (needed : BoundedSite f.site) (visible : GrindSite t s p.1) : GrindSite t s f.site := by
   have mem := head_mem head
   rcases visible with keygen | ⟨d, l, input⟩ | bgs | ⟨d, l, c, stop, known, opened⟩ | ⟨d, l, pre⟩
-  · exact Or.inl (keygen.closed decoded mem)
+  · exact Or.inl (Or.inl (startSite_input decoded p mem keygen))
   · exact (htInput_not_input d l q f p decoded mem input).elim
   · exact Or.inr (Or.inr (Or.inl (bgsHeader_closed decoded mem bgs)))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, l, c, stop, known,
@@ -2109,9 +2113,9 @@ theorem openLayer_grindSites (t : Tables) (d : HMsgDecoded) (l : Fin 4)
 theorem sign_grindSites (t : Tables) (row : Row) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode t.low t.residual s) (prior : GrindWithin t s)
     (out : (Option (Bytes SIG_BYTES) × Nat × SecBlindGame.State Address) × BindingState)
-    (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor t.low t.residual) (openSign t.tgt row s)).run (s.seen, bad))) :
+    (ran : out ∈ support ((simulateQ (BlindCore.fixedMonitor t.low t.residual) ((openSign tgt) row s)).run (s.seen, bad))) :
     GrindWithin t out.1.2.2 := by
-  cases stop : SecAdvance.stop t.tgt row with
+  cases stop : (SecAdvance.stop tgt) row with
   | none =>
     simp only [openSign, stop, simulateQ_pure, StateT.run_pure, mem_support_pure_iff] at ran
     subst out; exact prior
@@ -2157,7 +2161,7 @@ theorem sign_grindSites (t : Tables) (row : Row) (s : SecBlindGame.State Address
 
 theorem fixedStep_grindSites (t : Tables) (q : GameSpec.Domain) (s : MonitorState)
     (valid : CircuitValid t s) (sites : GrindWithin t s.1.circuit)
-    (out : Option (GameSpec.Range q) × MonitorState) (ran : out ∈ support (executeStep t q s)) :
+    (out : Option (GameSpec.Range q) × MonitorState) (ran : out ∈ support ((executeStep tgt) t q s)) :
     GrindWithin t out.2.1.circuit := by
   obtain ⟨s, d, b, advance⟩ := s
   obtain ⟨b, bad⟩ := b
@@ -2186,11 +2190,11 @@ theorem fixedStep_grindSites (t : Tables) (q : GameSpec.Domain) (s : MonitorStat
 
 open private coherent_reveal from ShrincsGolfCandidate.F5_2871.SecBlindGame in
 theorem fixedGame_grindSites (t : Tables) (a : F5Adversary) (Q : Nat)
-    (out : Option GameOutput × MonitorState) (ran : out ∈ support (executeGame t a Q))
+    (out : Option GameOutput × MonitorState) (ran : out ∈ support ((executeGame tgt) t a Q))
     (clear : ¬ MonitorHit t out.2) : GrindWithin t out.2.1.circuit := by
   have traverse {α : Type} (p : OracleComp GameSpec α) (s : MonitorState)
       (valid : CircuitValid t s) (sites : GrindWithin t s.1.circuit)
-      (out : Option α × MonitorState) (ran : out ∈ support (executeRun t p s))
+      (out : Option α × MonitorState) (ran : out ∈ support ((executeRun tgt) t p s))
       (clear : ¬ MonitorHit t out.2) : GrindWithin t out.2.1.circuit := by
     induction p using OracleComp.inductionOn generalizing s with
     | pure x =>
@@ -2206,13 +2210,10 @@ theorem fixedGame_grindSites (t : Tables) (a : F5Adversary) (Q : Nat)
         have hb : next.2.2.1.2 = false := Bool.eq_false_iff.mpr fun bad =>
           clear (executeRun_hit t (f x) next (Or.inr (Or.inr bad)) out tail)
         exact ih x next (fixedStep_circuit t q s valid _ step hb) preserved tail
-  refine traverse _ _ ⟨rfl, coherent_reveal
-    (coherent_reveal
-      (coherent_reveal (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot)
-      keygenTopL)
-    keygenTopR⟩ ?_ out ran clear
+  refine traverse _ _ ⟨rfl, coherent_reveal (coherent_reveal (coherent_reveal
+    (SecBlindGame.initial_coherent decode t.low t.residual) keygenRoot) (topSite7 0)) (topSite7 1)⟩ ?_ out ran clear
   intro a seen _
-  exact Or.inl (initialSeen3_keygenSite _ _ _ seen)
+  exact Or.inl (startSite_of_seen seen)
 
 theorem bounded_chain (d : HMsgDecoded) (l : Fin 4) (c : Fin (htL l)) (step : Nat)
     (bound : step < htW l) :
@@ -2248,7 +2249,7 @@ theorem wots_opened (t : Tables) (s : SecBlindGame.State Address) (d : HMsgDecod
   have header := chain_header l.val (htLeafIdx d.pos.val l) c.val step (htTreeAddr d.pos.val l)
   change headerField a 0 8 ∈ ({5, 24} : Set Nat) at header
   rcases opened with root | ⟨e, k, input⟩ | bgs | ⟨e, k, ctr, stop, known, pos⟩ | ⟨e, k, pre⟩
-  · rw [root.header] at header
+  · rw [startSite_header root] at header
     exact (by decide : 32 ∉ ({5, 24} : Set Nat)) header |>.elim
   · rw [input] at header
     have other := input_header e k

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.F5_2871.SaltLedger
 The monitor flags a first signing whose fresh row is predicted (`SecAdvance.advance`). The ledger
 keeps one entry per cached fresh raw `H_MSG` query, with the bit "its answer passed the gate". A
 fresh raw query deposits `Selective.deposit` for its entry (expected value at most `rHi`,
-`Selective.raw_charge tgt`); the first signing of a message spends the deposits of the entries that
+`Selective.raw_charge`); the first signing of a message spends the deposits of the entries that
 address it (`Selective.sign_charge`) and removes them. `advance_monitor_bound` is the resulting
 amortised bound over an adaptive run.
 -/
@@ -22,15 +22,19 @@ set_option maxHeartbeats 850000
 set_option maxRecDepth 8192
 set_option exponentiation.threshold 512
 
+-- gate target of the signer's walk (fixed by the key and the tree answers)
+variable {tgt : Nat → Nat}
+
 open private expectedValue_bind expectedValue_pure expectedValue_const from ShrincsGolfCandidate.F5_2871.BlindCore
 
 private def probes : TapeSpec.Domain → List Query
   | .inl (.inr q) => [q]
   | _ => []
 
-private def AdvanceMark (tgt : HMsgTarget) (s : SecAdvance.State) :
+variable (tgt) in
+private def AdvanceMark (s : SecAdvance.State) :
     (q : TapeSpec.Domain) → TapeSpec.Range q → Prop
-  | .inr m, r => s.signed m = none ∧ SecAdvance.advance tgt s m r
+  | .inr m, r => s.signed m = none ∧ (SecAdvance.advance tgt) s m r
   | _, _ => False
 
 /-! ### The ledger -/
@@ -63,30 +67,32 @@ private theorem owed_kept (m : Message) (L : List Entry) :
       have k : kept m (e :: L) = e :: kept m L := by simp [kept, h]
       rw [o, k, escrow_cons, escrow_cons, ← add_assoc, add_comm (escrow (owed m L)), add_assoc, ih]
 
+variable (tgt) in
 /-- Every cached `H_MSG` answer of a message that is not yet signed has a ledger entry. -/
-private def Covers (tgt : HMsgTarget) (s : State) (L : List Entry) : Prop :=
-  ∀ m, s.signed m = none → ∀ q a, Addresses m q → s.cache q = some a → (q, hmsgAcceptFor tgt a) ∈ L
+private def Covers (s : State) (L : List Entry) : Prop :=
+  ∀ m, s.signed m = none → ∀ q a, Addresses m q → s.cache q = some a → (q, (hmsgAcceptT tgt) a) ∈ L
 
-private theorem covers_initial (tgt : HMsgTarget) : Covers tgt initial [] := by
+private theorem covers_initial : (Covers tgt) initial [] := by
   intro m _ q a _ seen
   simp [initial] at seen
 
+variable (tgt) in
 /-- The ledger after one oracle call. -/
-private noncomputable def debt (tgt : HMsgTarget) (s : State) (L : List Entry) :
+private noncomputable def debt (s : State) (L : List Entry) :
     (q : TapeSpec.Domain) → TapeSpec.Range q → List Entry
-  | .inl (.inr q), a => if (s.cache q).isNone && (tagOf q == 3) then (q, hmsgAcceptFor tgt a) :: L else L
+  | .inl (.inr q), a => if (s.cache q).isNone && (tagOf q == 3) then (q, (hmsgAcceptT tgt) a) :: L else L
   | .inr m, _ => if (s.signed m).isNone then kept m L else L
   | _, _ => L
 
-private theorem install_covers {tgt : HMsgTarget} {s : State} {L : List Entry} (h : Covers tgt s L)
-    (m : Message) (r : Row) : Covers tgt (install tgt s m r) (kept m L) := by
+private theorem install_covers {s : State} {L : List Entry} (h : (Covers tgt) s L)
+    (m : Message) (r : Row) : (Covers tgt) ((install tgt) s m r) (kept m L) := by
   intro n fresh q a addr seen
   have ne : n ≠ m := by
     rintro rfl
     simp [install] at fresh
   have old : s.signed n = none := by simpa only [install, Function.update_of_ne ne] using fresh
-  have miss : programmedAnswer tgt m r q = none := by
-    cases eq : programmedAnswer tgt m r q with
+  have miss : (programmedAnswer tgt) m r q = none := by
+    cases eq : (programmedAnswer tgt) m r q with
     | none => rfl
     | some _ =>
       exact (ne (addresses_message addr (matches_addresses (programmedAnswer_address eq)))).elim
@@ -94,9 +100,9 @@ private theorem install_covers {tgt : HMsgTarget} {s : State} {L : List Entry} (
   simp only [kept, List.mem_filter, Bool.not_eq_true', decide_eq_false_iff_not]
   exact ⟨h _ old q a addr seen, fun other => ne (addresses_message addr other)⟩
 
-private theorem raw_covers {tgt : HMsgTarget} {s : State} {L : List Entry} (h : Covers tgt s L) (q : Query)
+private theorem raw_covers {s : State} {L : List Entry} (h : (Covers tgt) s L) (q : Query)
     (out : BitVec 256 × State) (run : out ∈ support (raw q s)) :
-    Covers tgt out.2 (debt tgt s L (.inl (.inr q)) out.1) := by
+    (Covers tgt) out.2 ((debt tgt) s L (.inl (.inr q)) out.1) := by
   rw [raw, support_map] at run
   obtain ⟨⟨v, c⟩, ran, rfl⟩ := run
   rw [randomOracle.run_eq] at ran
@@ -120,15 +126,15 @@ private theorem raw_covers {tgt : HMsgTarget} {s : State} {L : List Entry} (h : 
         change s.cache.cacheQuery q v qr = some a at seen
         rwa [QueryCache.cacheQuery_of_ne _ _ eq] at seen
       have member := h m unsigned qr a addr old
-      change (qr, hmsgAcceptFor tgt a) ∈
-        (if (s.cache q).isNone && (tagOf q == 3) then (q, hmsgAcceptFor tgt v) :: L else L)
+      change (qr, (hmsgAcceptT tgt) a) ∈
+        (if (s.cache q).isNone && (tagOf q == 3) then (q, (hmsgAcceptT tgt) v) :: L else L)
       split
       · exact List.mem_cons_of_mem _ member
       · exact member
 
-private theorem advance_covers (tgt : HMsgTarget) (s : State) (L : List Entry) (h : Covers tgt s L)
-    (q : TapeSpec.Domain) (out : TapeSpec.Range q × State) (run : out ∈ support ((programmed tgt q).run s)) :
-    Covers tgt out.2 (debt tgt s L q out.1) := by
+private theorem advance_covers (s : State) (L : List Entry) (h : (Covers tgt) s L)
+    (q : TapeSpec.Domain) (out : TapeSpec.Range q × State) (run : out ∈ support (((programmed tgt) q).run s)) :
+    (Covers tgt) out.2 ((debt tgt) s L q out.1) := by
   cases q with
   | inl w =>
     cases w with
@@ -146,7 +152,7 @@ private theorem advance_covers (tgt : HMsgTarget) (s : State) (L : List Entry) (
     | none =>
       simp only [programmed, StateT.run, signFrom, prev, Functor.map_map, support_map] at run
       obtain ⟨r, _, rfl⟩ := run
-      simpa [debt, prev, Function.comp_def] using install_covers h m (effective tgt s m r)
+      simpa [debt, prev, Function.comp_def] using install_covers h m ((effective tgt) s m r)
 
 private noncomputable def rate : TapeSpec.Domain → ENNReal
   | .inl (.inr q) => advanceRate q
@@ -154,9 +160,9 @@ private noncomputable def rate : TapeSpec.Domain → ENNReal
 
 /-- One step: the flag probability plus the expected ledger afterwards is paid by the fee of the
 call and the ledger before. -/
-private theorem balance (tgt : HMsgTarget) (s : State) (L : List Entry) (cov : Covers tgt s L) (q : TapeSpec.Domain) :
-    Pr[fun out => AdvanceMark tgt s q out.1 | (programmed tgt q).run s] +
-        expectedValue ((programmed tgt q).run s) (fun out => escrow (debt tgt s L q out.1)) ≤
+private theorem balance (s : State) (L : List Entry) (cov : (Covers tgt) s L) (q : TapeSpec.Domain) :
+    Pr[fun out => (AdvanceMark tgt) s q out.1 | ((programmed tgt) q).run s] +
+        expectedValue (((programmed tgt) q).run s) (fun out => escrow ((debt tgt) s L q out.1)) ≤
       rate q + escrow L := by
   classical
   cases q with
@@ -164,20 +170,20 @@ private theorem balance (tgt : HMsgTarget) (s : State) (L : List Entry) (cov : C
     cases w with
     | inl n => simp [AdvanceMark, debt, rate, expectedValue_const]
     | inr q =>
-      have noMark : Pr[fun out => AdvanceMark tgt s (.inl (.inr q)) out.1 |
-          (programmed tgt (.inl (.inr q))).run s] = 0 := by
+      have noMark : Pr[fun out => (AdvanceMark tgt) s (.inl (.inr q)) out.1 |
+          ((programmed tgt) (.inl (.inr q))).run s] = 0 := by
         simp [AdvanceMark]
       rw [noMark, zero_add]
       by_cases fresh : s.cache q = none
       · by_cases tag : tagOf q = 3
-        · have step : expectedValue ((programmed tgt (.inl (.inr q))).run s)
-              (fun out => escrow (debt tgt s L (.inl (.inr q)) out.1)) =
-              expectedValue ($ᵗ BitVec 256) (fun a => deposit (hmsgAcceptFor tgt a)) + escrow L := by
-            have shape (a : BitVec 256) : escrow (debt tgt s L (.inl (.inr q)) a) =
-                deposit (hmsgAcceptFor tgt a) + escrow L := by
+        · have step : expectedValue (((programmed tgt) (.inl (.inr q))).run s)
+              (fun out => escrow ((debt tgt) s L (.inl (.inr q)) out.1)) =
+              expectedValue ($ᵗ BitVec 256) (fun a => deposit ((hmsgAcceptT tgt) a)) + escrow L := by
+            have shape (a : BitVec 256) : escrow ((debt tgt) s L (.inl (.inr q)) a) =
+                deposit ((hmsgAcceptT tgt) a) + escrow L := by
               simp [debt, fresh, tag, escrow_cons]
             simp only [shape]
-            change expectedValue (raw q s) (fun out => deposit (hmsgAcceptFor tgt out.1) + escrow L) = _
+            change expectedValue (raw q s) (fun out => deposit ((hmsgAcceptT tgt) out.1) + escrow L) = _
             rw [raw, randomOracle.run_eq, fresh]
             simp only [map_eq_pure_bind, bind_assoc, pure_bind, expectedValue_bind, expectedValue_pure]
             rw [← expectedValue_const (p := ($ᵗ BitVec 256 : ProbComp (BitVec 256))) (escrow L)]
@@ -186,13 +192,13 @@ private theorem balance (tgt : HMsgTarget) (s : State) (L : List Entry) (cov : C
             simp only [expectedValue_const]
           rw [step]
           simp only [rate, advanceRate, tag, if_true]
-          exact add_le_add (Selective.raw_charge tgt) le_rfl
-        · have same (a : BitVec 256) : debt tgt s L (.inl (.inr q)) a = L := by
+          exact add_le_add Selective.raw_charge le_rfl
+        · have same (a : BitVec 256) : (debt tgt) s L (.inl (.inr q)) a = L := by
             have b : (tagOf q == 3) = false := by simp [tag]
             simp [debt, b]
           simp only [same, expectedValue_const]
           exact le_add_self
-      · have same (a : BitVec 256) : debt tgt s L (.inl (.inr q)) a = L := by
+      · have same (a : BitVec 256) : (debt tgt) s L (.inl (.inr q)) a = L := by
           have seen : (s.cache q).isNone = false := by
             cases h : s.cache q with
             | none => exact (fresh h).elim
@@ -205,19 +211,19 @@ private theorem balance (tgt : HMsgTarget) (s : State) (L : List Entry) (cov : C
     | some r =>
       simp [AdvanceMark, debt, rate, prev, expectedValue_const]
     | none =>
-      have mark : Pr[fun out => AdvanceMark tgt s (.inr m) out.1 | (programmed tgt (.inr m)).run s] =
-          Pr[fun r : Row => advance tgt s m r | draw] := by
+      have mark : Pr[fun out => (AdvanceMark tgt) s (.inr m) out.1 | ((programmed tgt) (.inr m)).run s] =
+          Pr[fun r : Row => (advance tgt) s m r | draw] := by
         simp only [programmed, StateT.run, signFrom, prev, Functor.map_map, probEvent_map,
           Function.comp_def, AdvanceMark, true_and, effective_advance]
-      have ledger (out : Row × State) : debt tgt s L (.inr m) out.1 = kept m L := by
+      have ledger (out : Row × State) : (debt tgt) s L (.inr m) out.1 = kept m L := by
         simp [debt, prev]
-      have owedCov : ∀ q a, Addresses m q → s.cache q = some a → (q, hmsgAcceptFor tgt a) ∈ owed m L := by
+      have owedCov : ∀ q a, Addresses m q → s.cache q = some a → (q, (hmsgAcceptT tgt) a) ∈ owed m L := by
         intro q a addr seen
         simp only [owed, List.mem_filter, decide_eq_true_eq]
         exact ⟨cov m prev q a addr seen, addr⟩
       rw [mark]
       simp only [ledger, expectedValue_const, rate, zero_add]
-      exact (add_le_add (Selective.sign_charge tgt s m (owed m L) owedCov) le_rfl).trans (owed_kept m L).le
+      exact (add_le_add (Selective.sign_charge s m (owed m L) owedCov) le_rfl).trans (owed_kept m L).le
 
 structure AdvanceObserved (α : Type) where
   output : α
@@ -225,27 +231,28 @@ structure AdvanceObserved (α : Type) where
   calls : List Query
   hit : Bool
 
-noncomputable def advanceObserved (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec α) :
+variable (tgt) in
+noncomputable def advanceObserved {α : Type} (p : OracleComp TapeSpec α) :
     SecAdvance.State → ProbComp (AdvanceObserved α) := by
   classical
   exact OracleComp.construct (fun a s => pure ⟨a, s, [], false⟩) (fun q _ rec s => do
-    let (v, s') ← (programmed tgt q).run s
+    let (v, s') ← ((programmed tgt) q).run s
     (fun z => {z with
       calls := probes q ++ z.calls
-      hit := decide (AdvanceMark tgt s q v) || z.hit}) <$> rec v s') p
+      hit := decide ((AdvanceMark tgt) s q v) || z.hit}) <$> rec v s') p
 
-private theorem advance_charge (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec α) (s : State) (L : List Entry)
-    (inv : Covers tgt s L) :
-    Pr[fun z => z.hit = true | advanceObserved tgt p s] ≤
-      expectedValue (advanceObserved tgt p s) (fun z => (z.calls.map advanceRate).sum) + escrow L := by
+private theorem advance_charge {α : Type} (p : OracleComp TapeSpec α) (s : State) (L : List Entry)
+    (inv : (Covers tgt) s L) :
+    Pr[fun z => z.hit = true | (advanceObserved tgt) p s] ≤
+      expectedValue ((advanceObserved tgt) p s) (fun z => (z.calls.map advanceRate).sum) + escrow L := by
   classical
   induction p using OracleComp.inductionOn generalizing s L with
   | pure a => simp [advanceObserved, construct_pure, expectedValue_pure]
   | query_bind q k ih =>
-    let next := (programmed tgt q).run s
-    let rest (x : TapeSpec.Range q × State) := advanceObserved tgt (k x.1) x.2
+    let next := ((programmed tgt) q).run s
+    let rest (x : TapeSpec.Range q × State) := (advanceObserved tgt) (k x.1) x.2
     let upd (x : TapeSpec.Range q × State) (z : AdvanceObserved α) := {z with
-      calls := probes q ++ z.calls, hit := decide (AdvanceMark tgt s q x.1) || z.hit}
+      calls := probes q ++ z.calls, hit := decide ((AdvanceMark tgt) s q x.1) || z.hit}
     let bill (z : AdvanceObserved α) := (z.calls.map advanceRate).sum
     have ident : (probes q |>.map advanceRate).sum = rate q := by
       cases q with
@@ -255,23 +262,23 @@ private theorem advance_charge (tgt : HMsgTarget) {α : Type} (p : OracleComp Ta
       expectedValue (next >>= fun x => upd x <$> rest x) bill + escrow L
     rw [probEvent_bind_eq_expectedValue, expectedValue_bind]
     calc
-      _ ≤ expectedValue next (fun x => expectedValue (rest x) bill + escrow (debt tgt s L q x.1) +
-              if AdvanceMark tgt s q x.1 then 1 else 0) := by
+      _ ≤ expectedValue next (fun x => expectedValue (rest x) bill + escrow ((debt tgt) s L q x.1) +
+              if (AdvanceMark tgt) s q x.1 then 1 else 0) := by
         apply expectedValue_mono_of_support
         intro x hx
         rw [probEvent_map]
-        by_cases hit : AdvanceMark tgt s q x.1
+        by_cases hit : (AdvanceMark tgt) s q x.1
         · simp only [hit, if_true]
           exact probEvent_le_one.trans le_add_self
         · simp only [hit, if_false, add_zero, upd, Function.comp_def, decide_false, Bool.false_or]
-          exact ih x.1 x.2 _ (advance_covers tgt s L inv q x hx)
+          exact ih x.1 x.2 _ (advance_covers s L inv q x hx)
       _ = expectedValue next (fun x => expectedValue (rest x) bill) +
-          (Pr[fun x => AdvanceMark tgt s q x.1 | next] +
-            expectedValue next (fun x => escrow (debt tgt s L q x.1))) := by
+          (Pr[fun x => (AdvanceMark tgt) s q x.1 | next] +
+            expectedValue next (fun x => escrow ((debt tgt) s L q x.1))) := by
         simp only [OracleComp.EvalDist.expectedValue_add, expectedValue_ite_one]
         ac_rfl
       _ ≤ expectedValue next (fun x => expectedValue (rest x) bill) + (rate q + escrow L) :=
-        add_le_add le_rfl (balance tgt s L inv q)
+        add_le_add le_rfl (balance s L inv q)
       _ = _ := by
         simp only [map_eq_pure_bind, expectedValue_bind, expectedValue_pure, upd, bill, List.map_append,
           List.sum_append, ident, OracleComp.EvalDist.expectedValue_add, expectedValue_const]
@@ -279,19 +286,19 @@ private theorem advance_charge (tgt : HMsgTarget) {α : Type} (p : OracleComp Ta
 
 /-- The prior-digest event is paid for by the raw-query transcript. The ledger discharges the
 entries of a message at the signer's first use of it. -/
-theorem advance_monitor_bound (tgt : HMsgTarget) {α : Type} (p : OracleComp TapeSpec α) :
-    Pr[fun z => z.hit = true | advanceObserved tgt p SecAdvance.initial] ≤
-      expectedValue (advanceObserved tgt p SecAdvance.initial) (fun z => (z.calls.map advanceRate).sum) := by
-  simpa [escrow] using advance_charge tgt p SecAdvance.initial [] (covers_initial tgt)
+theorem advance_monitor_bound {α : Type} (p : OracleComp TapeSpec α) :
+    Pr[fun z => z.hit = true | (advanceObserved tgt) p SecAdvance.initial] ≤
+      expectedValue ((advanceObserved tgt) p SecAdvance.initial) (fun z => (z.calls.map advanceRate).sum) := by
+  simpa [escrow] using advance_charge p SecAdvance.initial [] covers_initial
 
-private theorem advanceObserved_query (tgt : HMsgTarget) {α : Type} (q : TapeSpec.Domain)
+private theorem advanceObserved_query {α : Type} (q : TapeSpec.Domain)
     (k : TapeSpec.Range q → OracleComp TapeSpec α) (s : SecAdvance.State) :
-    advanceObserved tgt ((TapeSpec.query q : OracleComp TapeSpec _) >>= k) s =
-      ((programmed tgt q).run s >>= fun x =>
+    (advanceObserved tgt) ((TapeSpec.query q : OracleComp TapeSpec _) >>= k) s =
+      (((programmed tgt) q).run s >>= fun x =>
         (fun z => {z with
           calls := probes q ++ z.calls
-          hit := @decide (AdvanceMark tgt s q x.1) (Classical.propDecidable _) || z.hit}) <$>
-        advanceObserved tgt (k x.1) x.2) := by
+          hit := @decide ((AdvanceMark tgt) s q x.1) (Classical.propDecidable _) || z.hit}) <$>
+        (advanceObserved tgt) (k x.1) x.2) := by
   simp only [advanceObserved, construct_query_bind]
 
 

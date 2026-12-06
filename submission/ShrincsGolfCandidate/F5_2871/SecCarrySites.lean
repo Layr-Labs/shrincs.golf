@@ -69,10 +69,7 @@ def tableCarryTarget (g : BlindCore.Table Address) (d : HMsgDecoded) (l : Fin 4)
   carryTarget l (tableAuth g d l (authZero l))
 
 def storedAuth (g : BlindCore.Table Address) (d : HMsgDecoded) (l : Fin 4) : Fin (htH l) → NodeM :=
-  fun k =>
-    if k.val = 0 then carryClear l (tableAuth g d l k)
-    else if l.val = 3 ∧ k.val = 7 then hmsgCarryClear (tableAuth g d l k)
-    else tableAuth g d l k
+  fun k => if k.val = 0 then carryClear l (tableAuth g d l k) else tableAuth g d l k
 
 def layerReceipt (g : BlindCore.Table Address) (d : HMsgDecoded) (l : Fin 4)
     (ctr : Nat) (ans : BitVec 256) : HtLayerSig l :=

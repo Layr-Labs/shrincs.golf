@@ -1,18 +1,19 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.Requests
-import ShrincsGolfCandidate.F5_2871.Rates
+import ShrincsGolfCandidate.F5_2871.Digits
 
 /-!
-# W11A-M19-2867 Pure-Additive Blind-Oracle Core (`M = 19`)
+# F5_2871 Pure-Additive Blind-Oracle Core (`M = 5`)
 
-Radix-19 generalization of the blind-oracle monitor (`baseUnit = unitRisk = (2^256)⁻¹`):
-- `Label.low (BitVec 128)`: weight `2^128` (`2^-128`)
-- `Label.chain (NodeC)`: weight `Rates.chainWeight = 16 * (Q64_19 + 1) * 2^64`
-- `Label.merkle (NodeM)`: weight `Rates.merkleWeight = 32 * (Q64_19 + 1) * 2^64`
-- `Test.pair`: weight `3` (`merkleWeight^2 ≤ 3 * 2^256`)
-- `bindingRisk = Rates.rHi = (merkleWeight + 3) * baseUnit`
-- `coverageRisk = Rates.rLo = (2 * 2^128 - (merkleWeight + 3)) * baseUnit`
-- `wotsRisk = Rates.merkleMass = merkleWeight * baseUnit`
+Fermat-5 generalization of the blind-oracle monitor:
+- `baseUnit = (5 * 2^256)⁻¹`
+- `Label.narrow (BitVec 128)`: weight `5 * 2^128` (`2^-128`)
+- `Label.chain (NodeC)`: weight `4 * 2^128 + 16` (`4/5 * 2^-128`)
+- `Label.merkle (NodeM)`: weight `8 * 2^128 + 32` (`8/5 * 2^-128`)
+- `Test.pair`: weight `13` (`(8 * 2^128 + 32)^2 / (5 * 2^256) ≤ 13`)
+- `bindingRisk = (8 * 2^128 + 45) * baseUnit`
+- `coverageRisk = (2 * 2^128) * baseUnit`
+- `wotsRisk = (8 * 2^128 - 8) * baseUnit`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.BlindCore
@@ -63,24 +64,31 @@ theorem uniform_split_low (low high : Nat) :
 
 noncomputable abbrev risk : ENNReal := ((2 : ENNReal) ^ 128)⁻¹
 noncomputable abbrev unitRisk : ENNReal := ((2 : ENNReal) ^ 256)⁻¹
-noncomputable abbrev baseUnit : ENNReal := ((2 : ENNReal) ^ 256)⁻¹
+noncomputable abbrev baseUnit : ENNReal := (5 * (2 : ENNReal) ^ 256)⁻¹
 
-/-- Exact per-query binding budget `Rates.rHiWeight / 2^256` (`tag = 0`). -/
-noncomputable abbrev bindingRisk : ENNReal := (Rates.rHiWeight : ENNReal) * baseUnit
+/-- Exact per-query binding budget `(8 * 2^128 + 45) / (5 * 2^256)` (`tag = 0`). -/
+noncomputable abbrev bindingRisk : ENNReal := ((8 * 2 ^ 128 + 45 : Nat) : ENNReal) * baseUnit
 
-/-- Exact per-query BGS coverage budget `Rates.rLoWeight / 2^256` (`bindingRisk + coverageRisk = 2^-127`). -/
-noncomputable abbrev coverageRisk : ENNReal := (Rates.rLoWeight : ENNReal) * baseUnit
+/-- Exact per-query BGS coverage budget `(2 * 2^128 - 45) / (5 * 2^256)` (`bindingRisk + coverageRisk = 2^-127`). -/
+noncomputable abbrev coverageRisk : ENNReal := ((2 * 2 ^ 128 - 45 : Nat) : ENNReal) * baseUnit
 
-/-- Exact per-query WOTS-digest carry target collision bound `Rates.merkleWeight / 2^256`. -/
-noncomputable abbrev wotsRisk : ENNReal := (Rates.merkleWeight : ENNReal) * baseUnit
+/-- Exact per-query WOTS-digest carry target collision bound `(8 * 2^128 + 32) / (5 * 2^256)`. -/
+noncomputable abbrev wotsRisk : ENNReal := ((8 * 2 ^ 128 + 32 : Nat) : ENNReal) * baseUnit
 
 theorem baseUnit_ne_zero : baseUnit ≠ 0 := by
   rw [baseUnit, ne_eq, ENNReal.inv_eq_zero]
-  exact ENNReal.pow_ne_top (by norm_num)
+  exact ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num))
 
 theorem baseUnit_ne_top : baseUnit ≠ ⊤ := by
   rw [baseUnit, ne_eq, ENNReal.inv_eq_top]
-  exact pow_ne_zero _ (by norm_num)
+  exact mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num))
+
+theorem five_mul_baseUnit : (5 : ENNReal) * baseUnit = unitRisk := by
+  have h5 : (5 : ENNReal) ≠ 0 := by norm_num
+  have h5t : (5 : ENNReal) ≠ ⊤ := by norm_num
+  have hp : (2 : ENNReal) ^ 256 ≠ 0 := pow_ne_zero _ (by norm_num)
+  rw [baseUnit, unitRisk, ENNReal.mul_inv (Or.inl h5) (Or.inr hp), ← mul_assoc,
+    ENNReal.mul_inv_cancel h5 h5t, one_mul]
 
 theorem risk_mul_risk : risk * risk = unitRisk := by
   have hn : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
@@ -88,11 +96,48 @@ theorem risk_mul_risk : risk * risk = unitRisk := by
   rw [pow_add, ENNReal.mul_inv (Or.inl hn) (Or.inr hn)]
 
 theorem nat_mul_baseUnit_eq_div (n : Nat) :
-    (n : ENNReal) * baseUnit = (n : ENNReal) / ((2 : ENNReal) ^ 256) := by
+    (n : ENNReal) * baseUnit = (n : ENNReal) / (5 * (2 : ENNReal) ^ 256) := by
   rw [baseUnit, div_eq_mul_inv]
 
-theorem risk_eq_baseUnit : risk = ((2 ^ 128 : Nat) : ENNReal) * baseUnit :=
-  Rates.risk_eq
+theorem risk_eq_baseUnit : risk = ((5 * 2 ^ 128 : Nat) : ENNReal) * baseUnit := by
+  have h128 : (2 : ENNReal) ^ 128 ≠ 0 := pow_ne_zero _ (by norm_num)
+  have h128t : (2 : ENNReal) ^ 128 ≠ ⊤ := ENNReal.pow_ne_top (by norm_num)
+  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat, mul_assoc,
+    show (5 : ENNReal) * ((2 : ENNReal) ^ 128 * baseUnit) =
+      (2 : ENNReal) ^ 128 * ((5 : ENNReal) * baseUnit) by ring,
+    five_mul_baseUnit, ← risk_mul_risk, ← mul_assoc, ENNReal.mul_inv_cancel h128 h128t, one_mul]
+
+theorem risk_le_bindingRisk : risk ≤ bindingRisk := by
+  rw [risk_eq_baseUnit, bindingRisk]
+  exact mul_le_mul' (by exact_mod_cast (show 5 * 2 ^ 128 ≤ 8 * 2 ^ 128 + 45 by omega)) le_rfl
+
+theorem wotsRisk_le_bindingRisk : wotsRisk ≤ bindingRisk := by
+  rw [wotsRisk, bindingRisk]
+  exact mul_le_mul' (by exact_mod_cast (show 8 * 2 ^ 128 + 32 ≤ 8 * 2 ^ 128 + 45 by omega)) le_rfl
+
+theorem bindingRisk_add_coverageRisk :
+    bindingRisk + coverageRisk = ((2 : ENNReal) ^ 127)⁻¹ := by
+  unfold bindingRisk coverageRisk
+  rw [← add_mul, ← Nat.cast_add, show (8 * 2 ^ 128 + 45) + (2 * 2 ^ 128 - 45) = 10 * 2 ^ 128 by omega]
+  have h2 : (2 : ENNReal) ≠ 0 := by norm_num
+  have h2t : (2 : ENNReal) ≠ ⊤ := by norm_num
+  have h127 : (2 : ENNReal) ^ 127 ≠ 0 := pow_ne_zero _ h2
+  have h10 : ((10 * 2 ^ 128 : Nat) : ENNReal) = 2 * ((5 * 2 ^ 128 : Nat) : ENNReal) := by
+    push_cast; ring
+  rw [h10, mul_assoc, ← risk_eq_baseUnit, risk]
+  rw [show (128 : Nat) = 127 + 1 by decide, pow_succ, ENNReal.mul_inv (Or.inl h127) (Or.inr h2)]
+  rw [mul_left_comm, ENNReal.mul_inv_cancel h2 h2t, mul_one]
+
+theorem ten_pow128_baseUnit :
+    ((10 * 2 ^ 128 : Nat) : ENNReal) * baseUnit = ((2 : ENNReal) ^ 127)⁻¹ := by
+  have h2 : (2 : ENNReal) ≠ 0 := by norm_num
+  have h2t : (2 : ENNReal) ≠ ⊤ := by norm_num
+  have h127 : (2 : ENNReal) ^ 127 ≠ 0 := pow_ne_zero _ h2
+  have h10 : ((10 * 2 ^ 128 : Nat) : ENNReal) = 2 * ((5 * 2 ^ 128 : Nat) : ENNReal) := by
+    push_cast; ring
+  rw [h10, mul_assoc, ← risk_eq_baseUnit, risk]
+  rw [show (128 : Nat) = 127 + 1 by decide, pow_succ, ENNReal.mul_inv (Or.inl h127) (Or.inr h2)]
+  rw [mul_left_comm, ENNReal.mul_inv_cancel h2 h2t, mul_one]
 
 theorem uniform_low_answer (target : BitVec 128) :
     Pr[fun value : BitVec 256 => value.extractLsb' 0 128 = target |
@@ -121,19 +166,208 @@ theorem uniform_high_answer (target : BitVec 128) :
   change Pr[= target | ($ᵗ BitVec 128)] = risk
   norm_num [probOutput_uniformSample, risk]
 
+/-! ### Fermat-5 Chain (`NodeC = 5 * 2^126`) and Merkle (`NodeM = 5 * 2^125`) Projections -/
+
+private def splitChain256 :
+    BitVec 256 ≃ ((BitVec 64 × BitVec 62) × BitVec 2) × (BitVec 64 × BitVec 64) where
+  toFun y := (((y.extractLsb' 0 64, y.extractLsb' 64 62), y.extractLsb' 126 2),
+    (y.extractLsb' 128 64, y.extractLsb' 192 64))
+  invFun p := (p.2.2 ++ p.2.1) ++ ((p.1.2 ++ p.1.1.2) ++ p.1.1.1)
+  left_inv y := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_append]
+    by_cases h1 : i < 128
+    · rw [if_pos h1, BitVec.getLsbD_append]
+      by_cases h2 : i < 64
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']; simp [h2]
+      · rw [if_neg h2, BitVec.getLsbD_append]
+        by_cases h3 : i - 64 < 62
+        · rw [if_pos h3, BitVec.getLsbD_extractLsb']
+          have h4 : 64 + (i - 64) = i := by omega
+          simp [h3, h4]
+        · rw [if_neg h3, BitVec.getLsbD_extractLsb']
+          have h4 : i - 64 - 62 < 2 := by omega
+          have h5 : 126 + (i - 64 - 62) = i := by omega
+          simp [h4, h5]
+    · rw [if_neg h1, BitVec.getLsbD_append]
+      by_cases h2 : i - 128 < 64
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']
+        have h4 : 128 + (i - 128) = i := by omega
+        simp [h2, h4]
+      · rw [if_neg h2, BitVec.getLsbD_extractLsb']
+        have h3 : i - 128 - 64 < 64 := by omega
+        have h4 : 192 + (i - 128 - 64) = i := by omega
+        simp [h3, h4]
+  right_inv p := by
+    rcases p with ⟨⟨⟨a, b⟩, pad⟩, ⟨c, d⟩⟩
+    refine Prod.ext (Prod.ext (Prod.ext ?_ ?_) ?_) (Prod.ext ?_ ?_)
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add]
+      rw [BitVec.getLsbD_append, if_pos (by omega : i < 128), BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_pos (by omega : 64 + i < 128),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (64 + i < 64)),
+          Nat.add_sub_cancel_left, BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_pos (by omega : 126 + i < 128),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (126 + i < 64)),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (126 + i - 64 < 62))]
+      have : 126 + i - 64 - 62 = i := by omega
+      rw [this]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (128 + i < 128)),
+          Nat.add_sub_cancel_left, BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i < 128)),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i - 128 < 64))]
+      have : 192 + i - 128 - 64 = i := by omega
+      rw [this]
+
+private def splitMerkle256 :
+    BitVec 256 ≃ ((BitVec 64 × BitVec 61) × BitVec 3) × (BitVec 64 × BitVec 64) where
+  toFun y := (((y.extractLsb' 0 64, y.extractLsb' 64 61), y.extractLsb' 125 3),
+    (y.extractLsb' 128 64, y.extractLsb' 192 64))
+  invFun p := (p.2.2 ++ p.2.1) ++ ((p.1.2 ++ p.1.1.2) ++ p.1.1.1)
+  left_inv y := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_append]
+    by_cases h1 : i < 128
+    · rw [if_pos h1, BitVec.getLsbD_append]
+      by_cases h2 : i < 64
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']; simp [h2]
+      · rw [if_neg h2, BitVec.getLsbD_append]
+        by_cases h3 : i - 64 < 61
+        · rw [if_pos h3, BitVec.getLsbD_extractLsb']
+          have h4 : 64 + (i - 64) = i := by omega
+          simp [h3, h4]
+        · rw [if_neg h3, BitVec.getLsbD_extractLsb']
+          have h4 : i - 64 - 61 < 3 := by omega
+          have h5 : 125 + (i - 64 - 61) = i := by omega
+          simp [h4, h5]
+    · rw [if_neg h1, BitVec.getLsbD_append]
+      by_cases h2 : i - 128 < 64
+      · rw [if_pos h2, BitVec.getLsbD_extractLsb']
+        have h4 : 128 + (i - 128) = i := by omega
+        simp [h2, h4]
+      · rw [if_neg h2, BitVec.getLsbD_extractLsb']
+        have h3 : i - 128 - 64 < 64 := by omega
+        have h4 : 192 + (i - 128 - 64) = i := by omega
+        simp [h3, h4]
+  right_inv p := by
+    rcases p with ⟨⟨⟨a, b⟩, pad⟩, ⟨c, d⟩⟩
+    refine Prod.ext (Prod.ext (Prod.ext ?_ ?_) ?_) (Prod.ext ?_ ?_)
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and, Nat.zero_add]
+      rw [BitVec.getLsbD_append, if_pos (by omega : i < 128), BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_pos (by omega : 64 + i < 128),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (64 + i < 64)),
+          Nat.add_sub_cancel_left, BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_pos (by omega : 125 + i < 128),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (125 + i < 64)),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (125 + i - 64 < 61))]
+      have : 125 + i - 64 - 61 = i := by omega
+      rw [this]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (128 + i < 128)),
+          Nat.add_sub_cancel_left, BitVec.getLsbD_append, if_pos hi]
+    · apply BitVec.eq_of_getLsbD_eq; intro i hi
+      simp only [BitVec.getLsbD_extractLsb', hi, decide_true, Bool.true_and]
+      rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i < 128)),
+          BitVec.getLsbD_append, if_neg (by omega : ¬ (192 + i - 128 < 64))]
+      have : 192 + i - 128 - 64 = i := by omega
+      rw [this]
+
 private theorem card_bv (n : Nat) : Fintype.card (BitVec n) = 2 ^ n := by
   let e : BitVec n ≃ Fin (2 ^ n) := ⟨BitVec.toFin, BitVec.ofFin, fun _ => rfl, fun _ => rfl⟩
   rw [Fintype.card_congr e, Fintype.card_fin]
 
+theorem probEvent_uniform_bv256 (P : BitVec 256 → Prop) [DecidablePred P] :
+    Pr[P | ($ᵗ BitVec 256)] = ((Finset.univ.filter P).card : ENNReal) * unitRisk := by
+  rw [probEvent_uniformSample, card_bv 256, div_eq_mul_inv, unitRisk, Nat.cast_pow, Nat.cast_ofNat]
+
+private theorem card_mul_unitRisk_le_baseUnit (c n : Nat) (h : 5 * c ≤ n) :
+    (c : ENNReal) * unitRisk ≤ (n : ENNReal) * baseUnit := by
+  rw [← five_mul_baseUnit, ← mul_assoc, ← Nat.cast_ofNat (n := 5), ← Nat.cast_mul, mul_comm c 5]
+  exact mul_le_mul' (by exact_mod_cast h) le_rfl
+
 theorem uniform_loNodeC_le (target : NodeC) :
     Pr[fun y : BitVec 256 => loNodeC y = target | ($ᵗ BitVec 256)] ≤
-      (Rates.chainWeight : ENNReal) * baseUnit :=
-  Rates.uniform_loNodeC target
+      ((4 * 2 ^ 128 + 16 : Nat) : ENNReal) * baseUnit := by
+  rw [probEvent_uniform_bv256]
+  apply card_mul_unitRisk_le_baseUnit
+  have hbij :
+      (Finset.univ.filter (fun y : BitVec 256 => loNodeC y = target)).card =
+      ((Finset.univ.filter (fun p : (BitVec 64 × BitVec 62) × BitVec 2 => p.1 = (target.1, target.2.1))) ×ˢ
+       (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+         (q.1.toNat % 5 + q.2.toNat % 5) % 5 = target.2.2.val))).card := by
+    refine Finset.card_bij (fun y _ => splitChain256 y)
+      (fun y hy => by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+          loNodeC, quintOf, splitChain256, Prod.ext_iff, Fin.ext_iff] at hy ⊢
+        exact ⟨⟨hy.1, hy.2.1⟩, hy.2.2⟩)
+      (fun _ _ _ _ h => splitChain256.injective h)
+      (fun z hz => ⟨splitChain256.symm z, by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hz ⊢
+        have hs := splitChain256.apply_symm_apply z
+        have h1 : (splitChain256.symm z).extractLsb' 0 64 = z.1.1.1 := congrArg (fun u => u.1.1.1) hs
+        have h2 : (splitChain256.symm z).extractLsb' 64 62 = z.1.1.2 := congrArg (fun u => u.1.1.2) hs
+        have h3 : (splitChain256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
+        have h4 : (splitChain256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
+        simp only [loNodeC, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
+        exact ⟨hz.1.1, hz.1.2, hz.2⟩, splitChain256.apply_symm_apply z⟩)
+  rw [hbij, Finset.card_product, Digits.card_bv64_pair_quint target.2.2]
+  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 62) × BitVec 2 => p.1 = (target.1, target.2.1))).card = 4 := by
+    rw [show Finset.univ.filter (fun p : (BitVec 64 × BitVec 62) × BitVec 2 => p.1 = (target.1, target.2.1)) =
+        ({(target.1, target.2.1)} : Finset (BitVec 64 × BitVec 62)) ×ˢ (Finset.univ : Finset (BitVec 2)) by
+      ext ⟨a, b⟩; simp [eq_comm]]
+    rw [Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ, card_bv 2]; rfl
+  rw [hlow]
+  split_ifs <;> decide
 
 theorem uniform_loNodeM_le (target : NodeM) :
     Pr[fun y : BitVec 256 => loNodeM y = target | ($ᵗ BitVec 256)] ≤
-      (Rates.merkleWeight : ENNReal) * baseUnit :=
-  Rates.uniform_loNodeM target
+      ((8 * 2 ^ 128 + 32 : Nat) : ENNReal) * baseUnit := by
+  rw [probEvent_uniform_bv256]
+  apply card_mul_unitRisk_le_baseUnit
+  have hbij :
+      (Finset.univ.filter (fun y : BitVec 256 => loNodeM y = target)).card =
+      ((Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))) ×ˢ
+       (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
+         (q.1.toNat % 5 + q.2.toNat % 5) % 5 = target.2.2.val))).card := by
+    refine Finset.card_bij (fun y _ => splitMerkle256 y)
+      (fun y hy => by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
+          loNodeM, quintOf, splitMerkle256, Prod.ext_iff, Fin.ext_iff] at hy ⊢
+        exact ⟨⟨hy.1, hy.2.1⟩, hy.2.2⟩)
+      (fun _ _ _ _ h => splitMerkle256.injective h)
+      (fun z hz => ⟨splitMerkle256.symm z, by
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product] at hz ⊢
+        have hs := splitMerkle256.apply_symm_apply z
+        have h1 : (splitMerkle256.symm z).extractLsb' 0 64 = z.1.1.1 := congrArg (fun u => u.1.1.1) hs
+        have h2 : (splitMerkle256.symm z).extractLsb' 64 61 = z.1.1.2 := congrArg (fun u => u.1.1.2) hs
+        have h3 : (splitMerkle256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
+        have h4 : (splitMerkle256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
+        simp only [loNodeM, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
+        exact ⟨hz.1.1, hz.1.2, hz.2⟩, splitMerkle256.apply_symm_apply z⟩)
+  rw [hbij, Finset.card_product, Digits.card_bv64_pair_quint target.2.2]
+  have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))).card = 8 := by
+    rw [show Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1)) =
+        ({(target.1, target.2.1)} : Finset (BitVec 64 × BitVec 61)) ×ˢ (Finset.univ : Finset (BitVec 3)) by
+      ext ⟨a, b⟩; simp [eq_comm]]
+    rw [Finset.card_product, Finset.card_singleton, one_mul, Finset.card_univ, card_bv 3]; rfl
+  rw [hlow]
+  split_ifs <;> decide
 
 /-- Target labels for blind verification: Merkle (`NodeM`), chain (`NodeC`), full 256-bit (`raw`), or low 128-bit (`low`). -/
 inductive Label where
@@ -155,17 +389,17 @@ instance (x : Label) (v : BitVec 256) : Decidable (x.Matches v) := by
   cases x <;> unfold Label.Matches <;> infer_instance
 
 def Label.weight : Label → Nat
-  | .merkle _ => Rates.merkleWeight
-  | .chain _ => Rates.chainWeight
-  | .raw _ => 1
-  | .low _ => 2 ^ 128
+  | .merkle _ => 8 * 2 ^ 128 + 32
+  | .chain _ => 4 * 2 ^ 128 + 16
+  | .raw _ => 5
+  | .low _ => 5 * 2 ^ 128
 
 noncomputable def Label.hitRisk (x : Label) : ENNReal :=
   (x.weight : ENNReal) * baseUnit
 
 theorem Label.hitRisk_le_bindingRisk (x : Label) : x.hitRisk ≤ bindingRisk := by
   unfold Label.hitRisk bindingRisk
-  exact mul_le_mul' (by exact_mod_cast (by cases x <;> simp only [Label.weight] <;> decide : x.weight ≤ Rates.rHiWeight)) le_rfl
+  exact mul_le_mul' (by exact_mod_cast (by cases x <;> simp only [Label.weight] <;> omega : x.weight ≤ 8 * 2 ^ 128 + 45)) le_rfl
 
 theorem uniform_hit_le (x : Label) :
     Pr[x.Hit | ($ᵗ BitVec 256)] ≤ x.hitRisk := by
@@ -173,7 +407,7 @@ theorem uniform_hit_le (x : Label) :
   | merkle v => exact uniform_loNodeM_le v
   | chain v => exact uniform_loNodeC_le v
   | raw v =>
-    rw [Label.hitRisk, Label.weight, Nat.cast_one, one_mul]
+    rw [Label.hitRisk, Label.weight, Nat.cast_ofNat, five_mul_baseUnit]
     change Pr[fun value : BitVec 256 => value = v | ($ᵗ BitVec 256)] ≤ unitRisk
     rw [probEvent_eq_eq_probOutput, probOutput_uniformSample, card_bv 256]
     simp only [unitRisk, Nat.cast_pow, Nat.cast_ofNat, le_refl]
@@ -181,8 +415,8 @@ theorem uniform_hit_le (x : Label) :
     rw [Label.hitRisk, Label.weight, ← risk_eq_baseUnit]
     exact (uniform_low_answer v).le
 
-theorem Label.weight_le_merkle (x : Label) : x.weight ≤ Rates.merkleWeight := by
-  cases x <;> simp only [Label.weight] <;> decide
+theorem Label.weight_le_merkle (x : Label) : x.weight ≤ 8 * 2 ^ 128 + 32 := by
+  cases x <;> simp only [Label.weight] <;> omega
 
 /-- The form in which a site's planted answer is consumed. -/
 inductive Form where
@@ -196,37 +430,42 @@ def Form.label : Form → BitVec 256 → Label
   | .low, v => .low (v.extractLsb' 0 128)
 
 def Form.weight : Form → Nat
-  | .merkle => Rates.merkleWeight
-  | .chain => Rates.chainWeight
-  | .raw => 1
-  | .low => 2 ^ 128
+  | .merkle => 8 * 2 ^ 128 + 32
+  | .chain => 4 * 2 ^ 128 + 16
+  | .raw => 5
+  | .low => 5 * 2 ^ 128
 
 theorem Form.label_weight (f : Form) (v : BitVec 256) : (f.label v).weight = f.weight := by
   cases f <;> rfl
 
 private theorem pair_risk_le (x₁ x₂ : Label) :
-    x₁.hitRisk * x₂.hitRisk ≤ ((3 : Nat) : ENNReal) * baseUnit := by
+    x₁.hitRisk * x₂.hitRisk ≤ ((13 : Nat) : ENNReal) * baseUnit := by
   have hmul : x₁.hitRisk * x₂.hitRisk =
       ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit) := by
     simp only [Label.hitRisk, Nat.cast_mul]; ring
   rw [hmul]
   have h1 := x₁.weight_le_merkle
   have h2 := x₂.weight_le_merkle
-  have hnat : x₁.weight * x₂.weight ≤ 3 * 2 ^ 256 := by
-    have hprod : x₁.weight * x₂.weight ≤ Rates.merkleWeight * Rates.merkleWeight :=
+  have hnat : x₁.weight * x₂.weight ≤ 13 * (5 * 2 ^ 256) := by
+    have hprod : x₁.weight * x₂.weight ≤ (8 * 2 ^ 128 + 32) * (8 * 2 ^ 128 + 32) :=
       Nat.mul_le_mul h1 h2
-    have hconst : Rates.merkleWeight * Rates.merkleWeight ≤ 3 * 2 ^ 256 := by decide
+    have hconst : (8 * 2 ^ 128 + 32) * (8 * 2 ^ 128 + 32) ≤ 13 * (5 * 2 ^ 256) := by
+      have h256 : (2 : Nat) ^ 256 = 2 ^ 128 * 2 ^ 128 := by rw [← pow_add]
+      have hge : 1024 ≤ (2 : Nat) ^ 128 := by decide
+      nlinarith
     exact hprod.trans hconst
-  have hcancel : ((2 ^ 256 : Nat) : ENNReal) * baseUnit = 1 := by
-    rw [baseUnit, Nat.cast_pow, Nat.cast_ofNat]
-    exact ENNReal.mul_inv_cancel (pow_ne_zero _ (by norm_num)) (ENNReal.pow_ne_top (by norm_num))
+  have hcancel : ((5 * 2 ^ 256 : Nat) : ENNReal) * baseUnit = 1 := by
+    rw [baseUnit, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_ofNat]
+    exact ENNReal.mul_inv_cancel
+      (mul_ne_zero (by norm_num) (pow_ne_zero _ (by norm_num)))
+      (ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num)))
   calc
     ((x₁.weight * x₂.weight : Nat) : ENNReal) * (baseUnit * baseUnit)
-        ≤ ((3 * 2 ^ 256 : Nat) : ENNReal) * (baseUnit * baseUnit) :=
+        ≤ ((13 * (5 * 2 ^ 256) : Nat) : ENNReal) * (baseUnit * baseUnit) :=
       mul_le_mul' (by exact_mod_cast hnat) le_rfl
-    _ = ((3 : Nat) : ENNReal) * (((2 ^ 256 : Nat) : ENNReal) * baseUnit) * baseUnit := by
+    _ = ((13 : Nat) : ENNReal) * (((5 * 2 ^ 256 : Nat) : ENNReal) * baseUnit) * baseUnit := by
       rw [Nat.cast_mul]; ring
-    _ = ((3 : Nat) : ENNReal) * baseUnit := by rw [hcancel, mul_one]
+    _ = ((13 : Nat) : ENNReal) * baseUnit := by rw [hcancel, mul_one]
 
 variable (D : Type)
 abbrev Table := D → BitVec 256
@@ -246,7 +485,7 @@ def Test.Hit (t : Test D) (st : Record D) (g : Table D) : Prop :=
 
 def Test.weight : Test D → Nat
   | .single _ x => x.weight
-  | .pair .. => 3
+  | .pair .. => 13
 
 noncomputable def Test.rate (t : Test D) : ENNReal :=
   (t.weight : ENNReal) * baseUnit
@@ -324,7 +563,7 @@ theorem coordinate_pair_law (d₁ d₂ : D) (hne : d₁ ≠ d₂) :
 
 theorem coordinate_pair (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : Label) :
     Pr[fun g : Table D => x₁.Matches (g d₁) ∧ x₂.Matches (g d₂) | ($ᵗ Table D)] ≤
-      ((3 : Nat) : ENNReal) * baseUnit := by
+      ((13 : Nat) : ENNReal) * baseUnit := by
   classical
   let event := fun z : BitVec 256 × BitVec 256 => x₁.Hit z.1 ∧ x₂.Hit z.2
   change Pr[event ∘ (fun g : Table D => (g d₁, g d₂)) | ($ᵗ Table D)] ≤ _
@@ -348,7 +587,7 @@ theorem coordinate_pair (d₁ d₂ : D) (hne : d₁ ≠ d₂) (x₁ x₂ : Label
       · simp only [hv, if_true]
       · simp only [hv, if_false, mul_zero, zero_mul]
     _ ≤ x₁.hitRisk * x₂.hitRisk := mul_le_mul' (uniform_hit_le x₁) (uniform_hit_le x₂)
-    _ ≤ ((3 : Nat) : ENNReal) * baseUnit := pair_risk_le x₁ x₂
+    _ ≤ ((13 : Nat) : ENNReal) * baseUnit := pair_risk_le x₁ x₂
 
 theorem Test.charge (t : Test D) (st : Record D) :
     Pr[fun g : Table D => t.Hit st (table st g) | ($ᵗ Table D)] ≤ t.rate := by

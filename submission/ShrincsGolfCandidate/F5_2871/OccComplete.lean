@@ -2266,25 +2266,26 @@ theorem f5_physicalCoverage_le (pos : Position) :
     _ = interp grandUpper := by
         unfold grandUpper f5Upper interp; push_cast; ring
 
-/-- Main `W11A-M19-2867` Pure-Additive Radix-19 BGS coverage budget:
-    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ rLoWeight19 / 2^256`. -/
+/-- Main `F5_2871` Pure-Additive Fermat-5 BGS coverage budget:
+    `(HMSG_ACCEPT_COUNT / 2^256) * f5PhysicalCoverage pos ≤ (2 * 2^128 - 45) / (5 * 2^256)`. -/
 theorem f5_coverage_gate_le (pos : Position) :
     ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * f5PhysicalCoverage pos ≤
-      ((rLoWeight19 : Nat) : ℚ) / (2 ^ 256 : ℚ) := by
+      ((2 * 2 ^ 128 - 45 : Nat) : ℚ) / (5 * 2 ^ 256 : ℚ) := by
   calc
     _ ≤ ((HMSG_ACCEPT_COUNT : ℚ) / (2 ^ 256 : ℚ)) * interp grandUpper :=
       mul_le_mul_of_nonneg_left (f5_physicalCoverage_le pos) (by positivity)
     _ ≤ _ := by
       unfold interp
-      have hp : ((HMSG_ACCEPT_COUNT * grandUpper : Nat) : ℚ) ≤
-          ((rLoWeight19 * unit : Nat) : ℚ) := by
+      have hp : ((5 * HMSG_ACCEPT_COUNT * grandUpper : Nat) : ℚ) ≤
+          (((2 * 2 ^ 128 - 45) * unit : Nat) : ℚ) := by
         exact_mod_cast f5_priced
       have hu : (0 : ℚ) < unit := unit_pos
       have h256 : (0 : ℚ) < 2 ^ 256 := by positivity
-      rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos h256 hu) h256]
-      have hp' : (HMSG_ACCEPT_COUNT : ℚ) * (grandUpper : ℚ) ≤
-          ((rLoWeight19 : Nat) : ℚ) * (unit : ℚ) := by
-        simpa only [Nat.cast_mul] using hp
+      have h5 : (0 : ℚ) < 5 := by norm_num
+      rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos h256 hu) (mul_pos h5 h256)]
+      have hp' : (5 : ℚ) * (HMSG_ACCEPT_COUNT : ℚ) * (grandUpper : ℚ) ≤
+          ((2 * 2 ^ 128 - 45 : Nat) : ℚ) * (unit : ℚ) := by
+        simpa only [Nat.cast_mul, Nat.cast_ofNat] using hp
       nlinarith
 
 end ShrincsGolfCandidate.F5_2871.OccComplete

@@ -56,8 +56,8 @@ theorem wots_chain_fields_atWidth (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (
       ∀ c, s.wots c = chainNode h sk l lf tree c (extractDigitC l dig.1 dig.2 c) :=
   Extraction.wots_chain_fields h sk t l s child clear r ok top
 
-theorem ht_layer_extract_atWidth (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (hl : l.val ≠ 3)
-    (s : HtLayerSig l) (claim canonical : BitVec 256) (r : BitVec 256)
+theorem ht_layer_extract_atWidth (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
+    (claim canonical : BitVec 256) (r : BitVec 256)
     (ok : verifyHtLayer256F h t l claim s = some r)
     (top : TopMatch l r (xmssRoot256F h sk l (htTreeAddr t l)))
     (clear : ClearAtWidth h (htLayerChecks h sk t l s claim))
@@ -65,7 +65,7 @@ theorem ht_layer_extract_atWidth (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (h
     (binding : WotsDigestBinding h sk t l s claim canonical) :
     claim = canonical ∧
       signHtLayerF h sk t l canonical = some (s, xmssRoot256F h sk l (htTreeAddr t l)) :=
-  Extraction.ht_layer_extract h sk t l hl s claim canonical r ok top clear exposed binding
+  Extraction.ht_layer_extract h sk t l s claim canonical r ok top clear exposed binding
 
 abbrev LayerAuditAtWidth (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4)
     (s : HtLayerSig l) (claim : BitVec 256) : Prop := Extraction.LayerAudit h sk d l s claim

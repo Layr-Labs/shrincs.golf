@@ -279,15 +279,15 @@ theorem findCtrAux_eq_some (p : Nat → Bool) (fuel start c : Nat)
       · have bad := kless c lo gt; rw [good] at bad; cases bad
     rw [eq]
 
-theorem hMsg_accepted_of_signed_counter (h : Hash) (tgt : HMsgTarget) (baseSalt : Salt) (m : Message) (c : Nat)
-    (found : findFtsCtrF h tgt baseSalt m = some c) :
-    hmsgAcceptFor tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true :=
+theorem hMsg_accepted_of_signed_counter (h : Hash) (tgt : Nat → Nat) (baseSalt : Salt) (m : Message)
+    (c : Nat) (found : findFtsCtrF h tgt baseSalt m = some c) :
+    hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true :=
   (findCtrAux_some _ _ _ _ found).2.2.1
 
-theorem hMsg_after_rejected_prefix (h : Hash) (tgt : HMsgTarget) (baseSalt : Salt) (m : Message) (c : Nat)
-    (bound : c < FTS_MAX_CTR + 1)
-    (good : hmsgAcceptFor tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true)
-    (earlier : ∀ j, j < c → hmsgAcceptFor tgt (h (reqHMsgFolded (foldSalt baseSalt j) m)) = false) :
+theorem hMsg_after_rejected_prefix (h : Hash) (tgt : Nat → Nat) (baseSalt : Salt) (m : Message)
+    (c : Nat) (bound : c < FTS_MAX_CTR + 1)
+    (good : hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt c) m)) = true)
+    (earlier : ∀ j, j < c → hmsgAcceptT tgt (h (reqHMsgFolded (foldSalt baseSalt j) m)) = false) :
     findFtsCtrF h tgt baseSalt m = some c :=
   findCtrAux_eq_some _ _ 0 c (Nat.zero_le c) (by omega) good (fun j _ lt => earlier j lt)
 
@@ -1362,6 +1362,25 @@ theorem htLeafIdx_lt_pow (t : Nat) (l : Fin 4) : htLeafIdx t l < 2 ^ htH l := by
   unfold htLeafIdx
   exact Nat.mod_lt _ (by positivity)
 
+theorem verifyHtLayerTopF_eq_map (h : Hash) (pos : Nat) (child : BitVec 256)
+    (s : HtLayerSig ⟨3, by decide⟩) :
+    verifyHtLayerTopF h pos child s = (verifyHtLayer256F h pos ⟨3, by decide⟩ child s).map loNodeM := by
+  unfold verifyHtLayerTopF verifyHtLayer256F
+  dsimp only
+  split
+  · rfl
+  · split
+    · rfl
+    · simp only [Option.map_some]
+      unfold xmssClimbMF
+      dsimp only
+      have hdiv : htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7 / 2 = 0 := by
+        have hlt := htLeafIdx_lt_pow pos ⟨3, by decide⟩
+        have hH : htH ⟨3, by decide⟩ = 8 := rfl
+        rw [hH] at hlt
+        omega
+      rw [hdiv]; rfl
+
 theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (child : BitVec 256)
     (clear : Clear h (htLayerChecks h sk t l s child)) (r : BitVec 256)
@@ -1406,7 +1425,9 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
         unfold xmssClimb256F
         dsimp only
         rw [hdiv]
-        rfl
+        by_cases hp : lf / 2 ^ (htH l - 1) % 2 = 0
+        · simp only [ordered, hp, ↓reduceIte, mergeRequestM, reqXmssNode]; rfl
+        · simp only [ordered, hp, ↓reduceIte, mergeRequestM, reqXmssNode]; rfl
       have ta : Clear h (xmssChecks h sk l tree lf (loNodeM (h read))
           (splicedAuth l s (payloadC l dig.1 dig.2))) :=
         (Clear.cons clear).2.append.1
@@ -1453,104 +1474,9 @@ def WotsDigestBinding (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerS
     wotsDigestNode h l lf s.ctr.toNat tree claim = wotsDigestNode h l lf ctr tree canonical →
     reqWotsDigest l.val lf s.ctr.toNat tree claim = reqWotsDigest l.val lf ctr tree canonical
 
-/-- Replace `auth[3][7]` in a Layer-3 signature with its reconstructed `H_MSG`-carried value `n7`. -/
-def spliceTopSig (s : HtLayerSig ⟨3, by decide⟩) (n7 : NodeM) : HtLayerSig ⟨3, by decide⟩ :=
-  { s with auth := fun k => if k.val = 7 then n7 else s.auth k }
-
-/-- Splice `n7` into Layer 3 of a structured signature (`l = 0,1,2` unchanged). -/
-def spliceSigTop (s : Sig) (n7 : NodeM) : Sig :=
-  { s with ht := fun l => match l with
-    | ⟨3, _⟩ => spliceTopSig (s.ht ⟨3, by decide⟩) n7
-    | l => s.ht l }
-
-theorem verifyHtLayerTopF_eq_map (h : Hash) (pos : Nat) (childRoot : BitVec 256) (n7 : NodeM)
-    (ls : HtLayerSig ⟨3, by decide⟩) :
-    verifyHtLayerTopF h pos childRoot n7 ls =
-      (verifyHtLayer256F h pos ⟨3, by decide⟩ childRoot (spliceTopSig ls n7)).map loNodeM := by
-  unfold verifyHtLayerTopF verifyHtLayer256F spliceTopSig
-  dsimp only
-  simp only [authZero, show (0 : Nat) ≠ 7 by decide, ↓reduceIte]
-  split
-  · rfl
-  · split
-    · rfl
-    · simp only [Option.map_some]
-      have hspliced : splicedAuthTop ls (payloadC ⟨3, by decide⟩
-          (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ls.ctr.toNat (htTreeAddr pos ⟨3, by decide⟩) childRoot))).1
-          (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ls.ctr.toNat (htTreeAddr pos ⟨3, by decide⟩) childRoot))).2) n7 =
-        splicedAuth ⟨3, by decide⟩ { wots := ls.wots, auth := fun k => if k.val = 7 then n7 else ls.auth k, ctr := ls.ctr }
-          (payloadC ⟨3, by decide⟩
-            (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ls.ctr.toNat (htTreeAddr pos ⟨3, by decide⟩) childRoot))).1
-            (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ls.ctr.toNat (htTreeAddr pos ⟨3, by decide⟩) childRoot))).2) := by
-        funext k
-        unfold splicedAuthTop splicedAuth
-        by_cases hk0 : k.val = 0
-        · simp [hk0]
-        · by_cases hk7 : k.val = 7
-          · simp [hk7]
-          · simp [hk0, hk7]
-      rw [hspliced]
-      unfold xmssClimbMF
-      dsimp only
-      have hdiv : htLeafIdx pos ⟨3, by decide⟩ / 2 ^ 7 / 2 = 0 := by
-        have hlt := htLeafIdx_lt_pow pos ⟨3, by decide⟩
-        have hH : htH ⟨3, by decide⟩ = 8 := rfl
-        rw [hH] at hlt
-        omega
-      rw [hdiv]; rfl
-
-theorem ht_layer_claim_eq (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
-    (claim canonical : BitVec 256) (r : BitVec 256)
-    (ok : verifyHtLayer256F h t l claim s = some r)
-    (top : TopMatch l r (xmssRoot256F h sk l (htTreeAddr t l)))
-    (clear : Clear h (htLayerChecks h sk t l s claim))
-    (exposed : WotsExposed h sk t l s claim canonical)
-    (binding : WotsDigestBinding h sk t l s claim canonical) :
-    claim = canonical := by
-  let lf := htLeafIdx t l
-  let tree := htTreeAddr t l
-  let dig := wotsDigestNode h l lf s.ctr.toNat tree claim
-  let A := xmssAuthF h sk l tree lf
-  let target := htTargetF h sk t l
-  obtain ⟨cleared, valid, auth, _⟩ := wots_chain_fields h sk t l s claim clear r ok top
-  have splice0 : carrySplice l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
-    have h0 := congrFun auth (authZero l)
-    simpa only [splicedAuth, authZero, ↓reduceIte] using h0
-  have hpay : payloadC l dig.1 dig.2 = target := by
-    have h1 := congrArg (carryTarget l) splice0
-    have hlt := validC_payload_lt l dig.1 dig.2 valid
-    rw [carryTarget_carrySplice l _ _ cleared hlt] at h1
-    exact h1
-  have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
-    simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
-    exact valid
-  obtain ⟨c, hc⟩ := wots_pos_chainC l dig valid
-  obtain ⟨ctr, found, _⟩ := exposed c hc
-  let honest := wotsDigestNode h l lf ctr tree canonical
-  have fo := findCtrAux_some _ _ _ _ found
-  have accepted : wotsAcceptC l honest.1 honest.2 target = true := fo.2.2.1
-  have hvalid : wotsValidC l honest.1 honest.2 = true := by
-    simp only [wotsAcceptC, Bool.and_eq_true] at accepted; exact accepted.1
-  have hle (j : Fin (htL l)) :
-      extractDigitC l honest.1 honest.2 j ≤ extractDigitC l dig.1 dig.2 j := by
-    by_cases hj : extractDigitC l dig.1 dig.2 j < htW l - 1
-    · obtain ⟨ctr', found', h⟩ := exposed j hj
-      rw [found, Option.some.injEq] at found'
-      subst ctr'
-      exact h
-    · have := extractDigitC_lt l honest.1 honest.2 hvalid j
-      omega
-  have hw : honest = dig := wots_incomparableC l target accepted acceptDig hle
-  have hctr : ctr < 2 ^ 24 :=
-    Nat.lt_of_lt_of_le fo.2.1 (by fin_cases l <;> decide : 0 + (htGm l + 1) ≤ 2 ^ 24)
-  have shr : 2 ^ htCtrBits l ≤ 2 ^ 24 := by fin_cases l <;> decide
-  have hlf : lf < 4096 := (htLeafIdx_lt_pow t l).trans_le (by fin_cases l <;> decide : 2 ^ htH l ≤ 4096)
-  exact (reqWotsDigest_input_injective
-    (l.isLt.trans (by decide)) (l.isLt.trans (by decide)) hlf hlf
-    (s.ctr.isLt.trans_le shr) hctr (binding ctr found hw.symm)).2.2.2.2
-
-theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (hl : l.val ≠ 3)
-    (s : HtLayerSig l) (claim canonical : BitVec 256) (r : BitVec 256)
+theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
+    (claim canonical : BitVec 256)
+    (r : BitVec 256)
     (ok : verifyHtLayer256F h t l claim s = some r)
     (top : TopMatch l r (xmssRoot256F h sk l (htTreeAddr t l)))
     (clear : Clear h (htLayerChecks h sk t l s claim))
@@ -1600,10 +1526,7 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (hl : l.va
     (l.isLt.trans (by decide)) (l.isLt.trans (by decide)) hlf hlf
     (s.ctr.isLt.trans_le shr) hctr (binding ctr found hw.symm)
   refine ⟨hclaim, ?_⟩
-  have hauth : (fun k : Fin (htH l) =>
-      if k.val = 0 then carryClear l (A k)
-      else if l.val = 3 ∧ k.val = 7 then hmsgCarryClear (A k)
-      else A k) = s.auth := by
+  have hauth : (fun k : Fin (htH l) => if k.val = 0 then carryClear l (A k) else A k) = s.auth := by
     funext k
     by_cases hk : k.val = 0
     · have hkz : k = authZero l := Fin.ext hk
@@ -1618,7 +1541,7 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (hl : l.va
         apply BitVec.eq_of_getLsbD_eq; intro i hi64
         simp [carrySplice, carryClear, hi64]
       exact hself
-    · rw [if_neg hk, if_neg (by intro hc; exact hl hc.1)]
+    · rw [if_neg hk]
       have hk' := congrFun auth k
       simp only [splicedAuth, if_neg hk] at hk'
       exact hk'.symm
@@ -1634,147 +1557,7 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (hl : l.va
   have found' : findWotsCtrF h l lf tree canonical target = some ctr := found
   rw [found']
   change some ((⟨fun j => chainNode h sk l lf tree j (extractDigitC l honest.1 honest.2 j),
-    fun k => if k.val = 0 then carryClear l (A k)
-      else if l.val = 3 ∧ k.val = 7 then hmsgCarryClear (A k)
-      else A k,
-    BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l), xmssRoot256F h sk l tree) =
-    some (s, xmssRoot256F h sk l tree)
-  rw [hwots, hauth, hctrEq]
-
-theorem ht_layer_top_extract (h : Hash) (sk : Node) (t : Nat)
-    (s : HtLayerSig ⟨3, by decide⟩) (carryMsg : Nat) (hcarry : carryMsg < HMSG_T_MSG)
-    (n7 : NodeM) (hsplice : hmsgCarrySplice (s.auth authTop7) carryMsg = some n7)
-    (claim canonical : BitVec 256) (r : BitVec 256)
-    (ok : verifyHtLayer256F h t ⟨3, by decide⟩ claim (spliceTopSig s n7) = some r)
-    (top : TopMatch ⟨3, by decide⟩ r (xmssRoot256F h sk ⟨3, by decide⟩ (htTreeAddr t ⟨3, by decide⟩)))
-    (clear : Clear h (htLayerChecks h sk t ⟨3, by decide⟩ (spliceTopSig s n7) claim))
-    (exposed : WotsExposed h sk t ⟨3, by decide⟩ (spliceTopSig s n7) claim canonical)
-    (binding : WotsDigestBinding h sk t ⟨3, by decide⟩ (spliceTopSig s n7) claim canonical) :
-    claim = canonical ∧
-      carryMsg = (xmssAuthF h sk ⟨3, by decide⟩ (htTreeAddr t ⟨3, by decide⟩)
-        (htLeafIdx t ⟨3, by decide⟩) authTop7).1.toNat % HMSG_T_MSG ∧
-      signHtLayerF h sk t ⟨3, by decide⟩ canonical =
-        some (s, xmssRoot256F h sk ⟨3, by decide⟩ (htTreeAddr t ⟨3, by decide⟩)) := by
-  let l : Fin 4 := ⟨3, by decide⟩
-  let lf := htLeafIdx t l
-  let tree := htTreeAddr t l
-  let sp := spliceTopSig s n7
-  let dig := wotsDigestNode h l lf sp.ctr.toNat tree claim
-  let A := xmssAuthF h sk l tree lf
-  let target := htTargetF h sk t l
-  obtain ⟨cleared, valid, auth, chains⟩ := wots_chain_fields h sk t l sp claim clear r ok top
-  have splice0 : carrySplice l (sp.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
-    have h0 := congrFun auth (authZero l)
-    simpa only [splicedAuth, authZero, ↓reduceIte] using h0
-  have hn7_eq : n7 = A authTop7 := by
-    have h7 := congrFun auth authTop7
-    simpa only [splicedAuth, sp, spliceTopSig, authTop7, show (7 : Nat) ≠ 0 by decide,
-      ↓reduceIte] using h7
-  have hsp_parts :
-      (s.auth authTop7).1.toNat * HMSG_T_MSG + carryMsg < 2 ^ 64 ∧
-      (BitVec.ofNat 64 ((s.auth authTop7).1.toNat * HMSG_T_MSG + carryMsg),
-        (s.auth authTop7).2.1, (s.auth authTop7).2.2) = A authTop7 := by
-    unfold hmsgCarrySplice at hsplice
-    split at hsplice
-    next hlt =>
-      have eq := Option.some.inj hsplice
-      exact ⟨hlt, eq.trans hn7_eq⟩
-    next => cases hsplice
-  have hlo7 : (A authTop7).1.toNat = (s.auth authTop7).1.toNat * HMSG_T_MSG + carryMsg := by
-    have h1 := congrArg (fun x : NodeM => x.1.toNat) hsp_parts.2.symm
-    simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hsp_parts.1] using h1
-  have hcarryEq : carryMsg = (A authTop7).1.toNat % HMSG_T_MSG := by
-    rw [hlo7, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hcarry]
-  have hclear7 : hmsgCarryClear (A authTop7) = s.auth authTop7 := by
-    unfold hmsgCarryClear
-    have hdiv : (A authTop7).1.toNat / HMSG_T_MSG = (s.auth authTop7).1.toNat := by
-      rw [hlo7, Nat.mul_comm, Nat.mul_add_div hmsg_t_msg_pos, Nat.div_eq_of_lt hcarry, Nat.add_zero]
-    have h21 : (A authTop7).2.1 = (s.auth authTop7).2.1 :=
-      (congrArg (fun x : NodeM => x.2.1) hsp_parts.2).symm
-    have h22 : (A authTop7).2.2 = (s.auth authTop7).2.2 :=
-      (congrArg (fun x : NodeM => x.2.2) hsp_parts.2).symm
-    refine Prod.ext ?_ (Prod.ext h21 h22)
-    rw [hdiv]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (s.auth authTop7).1.isLt]
-  have hpay : payloadC l dig.1 dig.2 = target := by
-    have h1 := congrArg (carryTarget l) splice0
-    have hlt := validC_payload_lt l dig.1 dig.2 valid
-    rw [carryTarget_carrySplice l _ _ cleared hlt] at h1
-    exact h1
-  have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
-    simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
-    exact valid
-  obtain ⟨c, hc⟩ := wots_pos_chainC l dig valid
-  obtain ⟨ctr, found, _⟩ := exposed c hc
-  let honest := wotsDigestNode h l lf ctr tree canonical
-  have fo := findCtrAux_some _ _ _ _ found
-  have accepted : wotsAcceptC l honest.1 honest.2 target = true := fo.2.2.1
-  have hvalid : wotsValidC l honest.1 honest.2 = true := by
-    simp only [wotsAcceptC, Bool.and_eq_true] at accepted; exact accepted.1
-  have hle (j : Fin (htL l)) :
-      extractDigitC l honest.1 honest.2 j ≤ extractDigitC l dig.1 dig.2 j := by
-    by_cases hj : extractDigitC l dig.1 dig.2 j < htW l - 1
-    · obtain ⟨ctr', found', h⟩ := exposed j hj
-      rw [found, Option.some.injEq] at found'
-      subst ctr'
-      exact h
-    · have := extractDigitC_lt l honest.1 honest.2 hvalid j
-      omega
-  have hw : honest = dig := wots_incomparableC l target accepted acceptDig hle
-  have hctr : ctr < 2 ^ 24 :=
-    Nat.lt_of_lt_of_le fo.2.1 (by decide : 0 + (htGm l + 1) ≤ 2 ^ 24)
-  have shr : 2 ^ htCtrBits l ≤ 2 ^ 24 := by decide
-  have hlf : lf < 4096 := (htLeafIdx_lt_pow t l).trans_le (by decide : 2 ^ htH l ≤ 4096)
-  have ⟨_, _, hc', _, hclaim⟩ := reqWotsDigest_input_injective
-    (by decide) (by decide) hlf hlf
-    (sp.ctr.isLt.trans_le shr) hctr (binding ctr found hw.symm)
-  refine ⟨hclaim, hcarryEq, ?_⟩
-  have hauth : (fun k : Fin (htH l) =>
-      if k.val = 0 then carryClear l (A k)
-      else if l.val = 3 ∧ k.val = 7 then hmsgCarryClear (A k)
-      else A k) = s.auth := by
-    funext k
-    by_cases hk0 : k.val = 0
-    · have hkz : k = authZero l := Fin.ext hk0
-      subst hkz
-      have hsp0 : sp.auth (authZero l) = s.auth (authZero l) := by
-        simp [sp, spliceTopSig, authZero]
-      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice]
-      have hself : carryClear l (sp.auth (authZero l)) = sp.auth (authZero l) := by
-        have hsp' := carrySplice_carryClear l (sp.auth (authZero l))
-        rw [cleared] at hsp'
-        rw [← hsp']
-        rcases sp.auth (authZero l) with ⟨lo, hi, q⟩
-        refine Prod.ext ?_ rfl
-        apply BitVec.eq_of_getLsbD_eq; intro i hi64
-        simp [carrySplice, carryClear, hi64]
-      exact hself.trans hsp0
-    · by_cases hk7 : k.val = 7
-      · have hkt : k = authTop7 := Fin.ext hk7
-        subst hkt
-        rw [if_neg hk0, if_pos ⟨rfl, rfl⟩]
-        exact hclear7
-      · rw [if_neg hk0, if_neg (by intro hc; exact hk7 hc.2)]
-        have hk' := congrFun auth k
-        simp only [splicedAuth, sp, spliceTopSig, if_neg hk0, if_neg hk7] at hk'
-        exact hk'.symm
-  have hctrEq : BitVec.ofNat (htCtrBits l) ctr = s.ctr := by
-    have hspctr : sp.ctr = s.ctr := rfl
-    rw [← hspctr, ← hc']
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt sp.ctr.isLt]
-  have hwots : (fun j => chainNode h sk l lf tree j (extractDigitC l honest.1 honest.2 j)) = s.wots := by
-    rw [hw]
-    exact funext fun j => (chains j).symm
-  unfold signHtLayerF
-  dsimp only [Bind.bind, Option.bind, Pure.pure]
-  have found' : findWotsCtrF h l lf tree canonical target = some ctr := found
-  rw [found']
-  change some ((⟨fun j => chainNode h sk l lf tree j (extractDigitC l honest.1 honest.2 j),
-    fun k => if k.val = 0 then carryClear l (A k)
-      else if l.val = 3 ∧ k.val = 7 then hmsgCarryClear (A k)
-      else A k,
+    fun k => if k.val = 0 then carryClear l (A k) else A k,
     BitVec.ofNat (htCtrBits l) ctr⟩ : HtLayerSig l), xmssRoot256F h sk l tree) =
     some (s, xmssRoot256F h sk l tree)
   rw [hwots, hauth, hctrEq]
@@ -1791,81 +1574,82 @@ def htInput (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4) : BitVec 256 :=
   if _hl : l.val = 0 then bgsRoot256F h sk (bgsTree d)
   else htRoot h sk d ⟨l.val - 1, by omega⟩
 
-def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (n7 : NodeM) (s : Sig) (r0 r1 r2 : BitVec 256) :
+def VerifyPath (h : Hash) (sk : SecretKey) (d : HMsgDecoded) (s : Sig) (r0 r1 r2 : BitVec 256) :
     Prop :=
   let t := d.pos.val
   let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   verifyHtLayer256F h t 0 rb (s.ht 0) = some r0 ∧
   verifyHtLayer256F h t 1 r0 (s.ht 1) = some r1 ∧
   verifyHtLayer256F h t 2 r1 (s.ht 2) = some r2 ∧
-  ∃ r3, verifyHtLayer256F h t 3 r2 (spliceTopSig (s.ht 3) n7) = some r3 ∧
+  ∃ r3, verifyHtLayer256F h t 3 r2 (s.ht 3) = some r3 ∧
     loNodeM r3 = xmssNodeMF h (skSeedOf sk) ⟨3, by decide⟩ 0#64 8 0
+
+/-- The gate-carried value of the forgery's `H_MSG` answer. -/
+def gcCarry (h : Hash) (msg : Message) (sig : Sig) : Nat :=
+  hmsgC16 (h (reqHMsgFolded sig.salt msg))
+
+/-- The signature the verifier checks: `auth[3][7]` with the gate-carried bits spliced back. -/
+def effSig (h : Hash) (msg : Message) (sig : Sig) : Sig :=
+  gcSpliceSig sig (gcCarry h msg sig)
 
 theorem verification_path (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accepted : verifyStructF h (keygenF h sk) msg s = true) :
-    let ans := h (reqHMsgFolded s.salt msg)
     s.validTail = true ∧
-      hmsgAcceptVerify ans = true ∧
-      ∃ n7, hmsgCarrySplice ((s.ht 3).auth authTop7) (hmsgCarryPayload ans) = some n7 ∧
-        ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) n7 s r0 r1 r2 := by
+      hmsgAcceptLo (h (reqHMsgFolded s.salt msg)) = true ∧
+      ∃ r0 r1 r2, VerifyPath h sk (decipher h msg s) (effSig h msg s) r0 r1 r2 := by
   have hv : s.validTail = true := by
     by_contra hn
     have hnf : s.validTail = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hnf] at accepted
   let ans := h (reqHMsgFolded s.salt msg)
-  have ha : hmsgAcceptVerify ans = true := by
+  have ha : hmsgAcceptLo ans = true := by
     by_contra hn
-    have hnf : hmsgAcceptVerify ans = false := Bool.eq_false_of_not_eq_true hn
+    have hnf : hmsgAcceptLo ans = false := Bool.eq_false_of_not_eq_true hn
     unfold verifyStructF at accepted
     simp [hv, ans, hnf] at accepted
   refine ⟨hv, ha, ?_⟩
   unfold verifyStructF at accepted
   simp only [hv, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
-  change (if !hmsgAcceptVerify ans then false else _) = true at accepted
+  change (if !hmsgAcceptLo ans then false else _) = true at accepted
   rw [ha] at accepted
   simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at accepted
-  cases hsp : hmsgCarrySplice ((s.ht ⟨3, by decide⟩).auth authTop7) (hmsgCarryPayload ans) with
-  | none =>
-    rw [hsp] at accepted; cases accepted
-  | some n7 =>
-    rw [hsp] at accepted; dsimp only at accepted
-    refine ⟨n7, hsp, ?_⟩
-    let d := decipher h msg s
-    let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
-    change (match verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
+  let d := decipher h msg s
+  let rb := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
+  change (match verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
+    | none => false
+    | some a =>
+      match verifyHtLayer256F h d.pos.val ⟨1, by decide⟩ a (s.ht ⟨1, by decide⟩) with
       | none => false
-      | some a =>
-        match verifyHtLayer256F h d.pos.val ⟨1, by decide⟩ a (s.ht ⟨1, by decide⟩) with
+      | some b =>
+        match verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ b (s.ht ⟨2, by decide⟩) with
         | none => false
-        | some b =>
-          match verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ b (s.ht ⟨2, by decide⟩) with
+        | some c =>
+          match verifyHtLayerTopF h d.pos.val c (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 ans)) with
           | none => false
-          | some c =>
-            match verifyHtLayerTopF h d.pos.val c n7 (s.ht ⟨3, by decide⟩) with
-            | none => false
-            | some pkNode => decide (packNode16 (packNodeM pkNode) = keygenF h sk)) = true at accepted
-    cases h0 : verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
-    | none => rw [h0] at accepted; cases accepted
-    | some r0 =>
-      rw [h0] at accepted; dsimp only at accepted
-      cases h1 : verifyHtLayer256F h d.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
-      | none => rw [h1] at accepted; cases accepted
-      | some r1 =>
-        rw [h1] at accepted; dsimp only at accepted
-        cases h2 : verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
-        | none => rw [h2] at accepted; cases accepted
-        | some r2 =>
-          rw [h2] at accepted; dsimp only at accepted
-          rw [verifyHtLayerTopF_eq_map] at accepted
-          cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2 (spliceTopSig (s.ht ⟨3, by decide⟩) n7) with
-          | none => rw [h3] at accepted; cases accepted
-          | some r3 =>
-            rw [h3] at accepted
-            simp only [Option.map_some, decide_eq_true_eq] at accepted
-            have hpk : loNodeM r3 = xmssNodeMF h (skSeedOf sk) ⟨3, by decide⟩ 0#64 8 0 :=
-              packNodeM_injective (packNode16_injective accepted)
-            exact ⟨r0, r1, r2, h0, h1, h2, r3, h3, hpk⟩
+          | some pkNode => decide (packNode16 (packNodeM pkNode) = keygenF h sk)) = true at accepted
+  cases h0 : verifyHtLayer256F h d.pos.val ⟨0, by decide⟩ rb (s.ht ⟨0, by decide⟩) with
+  | none => rw [h0] at accepted; cases accepted
+  | some r0 =>
+    rw [h0] at accepted; dsimp only at accepted
+    cases h1 : verifyHtLayer256F h d.pos.val ⟨1, by decide⟩ r0 (s.ht ⟨1, by decide⟩) with
+    | none => rw [h1] at accepted; cases accepted
+    | some r1 =>
+      rw [h1] at accepted; dsimp only at accepted
+      cases h2 : verifyHtLayer256F h d.pos.val ⟨2, by decide⟩ r1 (s.ht ⟨2, by decide⟩) with
+      | none => rw [h2] at accepted; cases accepted
+      | some r2 =>
+        rw [h2] at accepted; dsimp only at accepted
+        rw [verifyHtLayerTopF_eq_map] at accepted
+        cases h3 : verifyHtLayer256F h d.pos.val ⟨3, by decide⟩ r2
+            (gcSpliceTop (s.ht ⟨3, by decide⟩) (hmsgC16 ans)) with
+        | none => rw [h3] at accepted; cases accepted
+        | some r3 =>
+          rw [h3] at accepted
+          simp only [Option.map_some, decide_eq_true_eq] at accepted
+          have hpk : loNodeM r3 = xmssNodeMF h (skSeedOf sk) ⟨3, by decide⟩ 0#64 8 0 :=
+            packNodeM_injective (packNode16_injective accepted)
+          exact ⟨r0, r1, r2, h0, h1, h2, r3, h3, hpk⟩
 
 structure LayerAudit (h : Hash) (sk : Node) (d : HMsgDecoded) (l : Fin 4)
     (s : HtLayerSig l) (claim : BitVec 256) : Prop where
@@ -1877,51 +1661,22 @@ structure VerificationAudit (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig
   bgs : Clear h (bgsChecks h (skSeedOf sk) (decipher h msg s)
     s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL)
   layers : let d := decipher h msg s
-    ∀ n7 a b c,
-      hmsgCarrySplice ((s.ht 3).auth authTop7) (hmsgCarryPayload (h (reqHMsgFolded s.salt msg))) = some n7 →
-      VerifyPath h sk d n7 s a b c →
-      LayerAudit h (skSeedOf sk) d 0 (s.ht 0)
+    let e := effSig h msg s
+    ∀ a b c, VerifyPath h sk d e a b c →
+      LayerAudit h (skSeedOf sk) d 0 (e.ht 0)
         (bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL) ∧
-      LayerAudit h (skSeedOf sk) d 1 (s.ht 1) a ∧
-      LayerAudit h (skSeedOf sk) d 2 (s.ht 2) b ∧
-      LayerAudit h (skSeedOf sk) d 3 (spliceTopSig (s.ht 3) n7) c
+      LayerAudit h (skSeedOf sk) d 1 (e.ht 1) a ∧
+      LayerAudit h (skSeedOf sk) d 2 (e.ht 2) b ∧
+      LayerAudit h (skSeedOf sk) d 3 (e.ht 3) c
 
 theorem ht_top_tree (d : HMsgDecoded) : htTreeAddr d.pos.val (3 : Fin 4) = 0#64 :=
   htTreeAddr_top_zero d.pos.val d.pos.isLt
-
-private theorem xmssAuthTop7_eq_target_sib (h : Hash) (ss : Node) (ans : BitVec 256) :
-    let d := decodeHMsg ans
-    xmssAuthF h ss ⟨3, by decide⟩ 0#64 (htLeafIdx d.pos.val ⟨3, by decide⟩) authTop7 =
-      if (hmsgTargetBit (ans.extractLsb' 0 64)).val = 0 then
-        xmssNodeMF h ss ⟨3, by decide⟩ 0#64 7 1
-      else
-        xmssNodeMF h ss ⟨3, by decide⟩ 0#64 7 0 := by
-  dsimp only [xmssAuthF, authTop7, htLeafIdx, htShift, decodeHMsg, decodeHMsgWords]
-  have hbit := hmsgTargetBit_eq_pos (ans.extractLsb' 0 64)
-  have hpos_lt : (ans.extractLsb' 0 64).toNat % BGS_POS < 2 ^ 37 := Nat.mod_lt _ (by decide)
-  have hq29 : (ans.extractLsb' 0 64).toNat % BGS_POS / 2 ^ 29 < 2 ^ htH ⟨3, by decide⟩ := by
-    rw [Nat.div_lt_iff_lt_mul (by decide)]
-    exact hpos_lt
-  have hdiv : ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 29 % 2 ^ htH ⟨3, by decide⟩ / 2 ^ 7 =
-      ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36 := by
-    rw [Nat.mod_eq_of_lt hq29, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 29 * 2 ^ 7 = 2 ^ 36 by decide]
-  rw [hdiv, hbit]
-  have hq : ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36 < 2 := by
-    rw [Nat.div_lt_iff_lt_mul (by decide)]; exact hpos_lt
-  have hmod : (((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36) % 2 =
-      ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36 := Nat.mod_eq_of_lt hq
-  rw [hmod]
-  by_cases h0 : ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36 = 0
-  · rw [if_pos h0, h0]; rfl
-  · have h1 : ((ans.extractLsb' 0 64).toNat % BGS_POS) / 2 ^ 36 = 1 := by omega
-    rw [if_neg h0, h1]; rfl
 
 theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
     (audit : VerificationAudit h sk msg s) :
     let d := decipher h msg s
     s.validTail = true ∧
-    hmsgAcceptFor (hmsgTargetF h (skSeedOf sk)) (h (reqHMsgFolded s.salt msg)) = true ∧
     s.uPath0 = bgsSignUPath0F h (skSeedOf sk) (bgsTree d) d.uInit.val ∧
     s.uPath = bgsSignUPathF h (skSeedOf sk) (bgsTree d) d.uInit.val ∧
     s.bgs0 = honestBgs0 h (skSeedOf sk) d ∧
@@ -1930,15 +1685,15 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     s.bgsLo = honestBgsLo h (skSeedOf sk) d ∧
     s.bgsL = honestBgsL h (skSeedOf sk) d ∧
     ∀ l, signHtLayerF h (skSeedOf sk) d.pos.val l (htInput h (skSeedOf sk) d l) =
-      some (s.ht l, htRoot h (skSeedOf sk) d l) := by
-  let ans := h (reqHMsgFolded s.salt msg)
+      some ((effSig h msg s).ht l, htRoot h (skSeedOf sk) d l) := by
   let d := decipher h msg s
   let ss := skSeedOf sk
+  let e := effSig h msg s
   let b := bgsVerifyF h d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5 s.bgsLo s.bgsL
   let root := htRoot h ss d
   let input := htInput h ss d
-  obtain ⟨hvt, hav, n7, hsp, a, x, c, path⟩ := verification_path h sk msg s accept
-  obtain ⟨a0, a1, a2, a3⟩ := audit.layers n7 a x c hsp path
+  obtain ⟨hvt, _, a, x, c, path⟩ := verification_path h sk msg s accept
+  obtain ⟨a0, a1, a2, a3⟩ := audit.layers a x c path
   obtain ⟨ha, hx, hc, r3, top, pk⟩ := path
   have htop : TopMatch 3 r3 (root 3) := by
     show loNodeM r3 = loNodeM (root 3)
@@ -1946,54 +1701,74 @@ theorem accepted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     unfold root htRoot
     rw [ht_top_tree]
     rfl
-  obtain ⟨ec, hcarryEq, s3⟩ := ht_layer_top_extract h ss d.pos.val (s.ht 3)
-    (hmsgCarryPayload ans) (hmsgCarryPayload_lt ans hav) n7 hsp c (input 3) r3 top htop
-    a3.clear a3.exposed a3.binding
-  have haccFor : hmsgAcceptFor (hmsgTargetF h ss) ans = true := by
-    simp only [hmsgAcceptVerify, hmsgAcceptVerifyWords, Bool.and_eq_true, decide_eq_true_eq] at hav
-    simp only [hmsgAcceptFor, hmsgAcceptForWords, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨⟨⟨hav.1.1, ?_⟩, hav.1.2⟩, hav.2⟩
-    change hmsgCarryPayload ans = (hmsgTargetF h ss (hmsgTargetBit (ans.extractLsb' 0 64))).val
-    rw [hcarryEq, htTreeAddr_top_zero d.pos.val d.pos.isLt]
-    unfold hmsgTargetF
-    dsimp only [d, decipher]
-    rw [xmssAuthTop7_eq_target_sib h ss ans]
-  have pull (l : Fin 4) (hl : l.val ≠ 3) (q : BitVec 256) (prec : LayerAudit h ss d l (s.ht l) q)
-      (r : BitVec 256) (step : verifyHtLayer256F h d.pos.val l q (s.ht l) = some r)
-      (m : TopMatch l r (root l)) :
-      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (s.ht l, root l) :=
-    ht_layer_extract h ss d.pos.val l hl (s.ht l) q (input l) r step m
+  have pull (l : Fin 4) (q : BitVec 256) (prec : LayerAudit h ss d l (e.ht l) q) (r : BitVec 256)
+      (step : verifyHtLayer256F h d.pos.val l q (e.ht l) = some r) (m : TopMatch l r (root l)) :
+      q = input l ∧ signHtLayerF h ss d.pos.val l (input l) = some (e.ht l, root l) :=
+    ht_layer_extract h ss d.pos.val l (e.ht l) q (input l) r step m
       prec.clear prec.exposed prec.binding
+  obtain ⟨ec, s3⟩ := pull 3 c a3 r3 top htop
   change c = root 2 at ec
   rw [ec] at hc
-  obtain ⟨ex, s2⟩ := pull 2 (by decide) x a2 (root 2) hc (TopMatch.of_eq _ rfl)
+  obtain ⟨ex, s2⟩ := pull 2 x a2 (root 2) hc (TopMatch.of_eq _ rfl)
   change x = root 1 at ex
   rw [ex] at hx
-  obtain ⟨ea, s1⟩ := pull 1 (by decide) a a1 (root 1) hx (TopMatch.of_eq _ rfl)
+  obtain ⟨ea, s1⟩ := pull 1 a a1 (root 1) hx (TopMatch.of_eq _ rfl)
   change a = root 0 at ea
   rw [ea] at ha
-  obtain ⟨eb, s0⟩ := pull 0 (by decide) b a0 (root 0) ha (TopMatch.of_eq _ rfl)
+  obtain ⟨eb, s0⟩ := pull 0 b a0 (root 0) ha (TopMatch.of_eq _ rfl)
   obtain ⟨u0, u, r0, rHi, r5, rLo, rL⟩ := bgs_extract h ss d s.uPath0 s.uPath s.bgs0 s.bgsHi s.bgs5
     s.bgsLo s.bgsL audit.bgs eb
-  refine ⟨hvt, haccFor, u0, u, r0, rHi, r5, rLo, rL, fun l => ?_⟩
+  refine ⟨hvt, u0, u, r0, rHi, r5, rLo, rL, fun l => ?_⟩
   fin_cases l
   · exact s0
   · exact s1
   · exact s2
   · exact s3
 
+/-- **Gate-carry binding.** On an audited accepting signature whose `auth[3][7]` is cleared, the carried
+bits equal the honest target, so the answer passes the signer's relabeled gate. -/
+theorem gc_carry_eq_target (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
+    (accept : verifyStructF h (keygenF h sk) msg s = true)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) :
+    gcCarry h msg s = gcTgtF h (skSeedOf sk) (decipher h msg s).pos.val := by
+  obtain ⟨_, _, _, _, _, _, _, _, layers⟩ := accepted_fields h sk msg s accept audit
+  have l3 : signHtLayerF h (skSeedOf sk) (decipher h msg s).pos.val ⟨3, by decide⟩
+      (htInput h (skSeedOf sk) (decipher h msg s) ⟨3, by decide⟩) =
+      some ((effSig h msg s).ht ⟨3, by decide⟩, htRoot h (skSeedOf sk) (decipher h msg s) ⟨3, by decide⟩) :=
+    layers ⟨3, by decide⟩
+  have hauth := signHtLayerF_auth h (skSeedOf sk) (decipher h msg s).pos.val ⟨3, by decide⟩ _ _ _ l3
+    gcIdx (by decide)
+  change gcSplice ((s.ht ⟨3, by decide⟩).auth gcIdx) (gcCarry h msg s) = _ at hauth
+  have hlt : gcCarry h msg s < 2 ^ GC_BITS := hmsgC16_lt _
+  have ht := gcTarget_gcSplice _ _ gc hlt
+  rw [hauth] at ht
+  rw [gcTgtF_eq_auth _ _ _ (decipher h msg s).pos.isLt]
+  exact ht.symm
+
+theorem gc_accepted_of_audit (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
+    (accept : verifyStructF h (keygenF h sk) msg s = true)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) :
+    hmsgAcceptT (gcTgtF h (skSeedOf sk)) (h (reqHMsgFolded s.salt msg)) = true := by
+  rw [hmsgAcceptT_iff]
+  refine ⟨(verification_path h sk msg s accept).2.1, ?_⟩
+  have he := gc_carry_eq_target h sk msg s accept audit gc
+  unfold gcCarry at he
+  rw [he, Nat.mod_eq_of_lt (gcTgtF_lt _ _ _)]
+  rfl
+
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s)
     (walkIdx : Nat)
     (saltEq : s.salt = foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) walkIdx)
-    (counter : findFtsCtrF h (hmsgTargetF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx) :
+    (counter : findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg =
+      some walkIdx) :
     signStructF h sk msg = some s := by
   let d := decipher h msg s
   let ss := skSeedOf sk
   let root := htRoot h ss d
   let input := htInput h ss d
-  obtain ⟨hvt, _, u0, u, r0, rHi, r5, rLo, rL, layers⟩ := accepted_fields h sk msg s accept audit
+  obtain ⟨hvt, u0, u, r0, rHi, r5, rLo, rL, layers⟩ := accepted_fields h sk msg s accept audit
   unfold signStructF
   dsimp only [Bind.bind, Option.bind, Pure.pure]
   rw [counter]
@@ -2003,26 +1778,46 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
   have l1 := layers 1
   have l2 := layers 2
   have l3 := layers 3
-  dsimp only [d, ss, input, root, decipher, htInput, htRoot, bgsTree] at l0 l1 l2 l3
-  have h0' : signHtLayerF h (skSeedOf sk) (decodeHMsg (h (reqHMsgFolded s.salt msg))).pos.val ⟨0, by decide⟩
-      (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 (decodeHMsg (h (reqHMsgFolded s.salt msg))).pos.val)) =
-      some (s.ht 0, htRoot h (skSeedOf sk) d 0) := l0
-  have h1' : signHtLayerF h (skSeedOf sk) (decodeHMsg (h (reqHMsgFolded s.salt msg))).pos.val ⟨1, by decide⟩
-      (htRoot h (skSeedOf sk) d 0) = some (s.ht 1, htRoot h (skSeedOf sk) d 1) := l1
-  have h2' : signHtLayerF h (skSeedOf sk) (decodeHMsg (h (reqHMsgFolded s.salt msg))).pos.val ⟨2, by decide⟩
-      (htRoot h (skSeedOf sk) d 1) = some (s.ht 2, htRoot h (skSeedOf sk) d 2) := l2
-  have h3' : signHtLayerF h (skSeedOf sk) (decodeHMsg (h (reqHMsgFolded s.salt msg))).pos.val ⟨3, by decide⟩
-      (htRoot h (skSeedOf sk) d 2) = some (s.ht 3, htRoot h (skSeedOf sk) d 3) := l3
-  rw [h0']; dsimp only
-  rw [h1']; dsimp only
-  rw [h2']; dsimp only
-  rw [h3']; dsimp only
-  congr 1
+  change signHtLayerF h ss d.pos.val 0 (input 0) = some (s.ht 0, root 0) at l0
+  change signHtLayerF h ss d.pos.val 1 (root 0) = some (s.ht 1, root 1) at l1
+  change signHtLayerF h ss d.pos.val 2 (root 1) = some (s.ht 2, root 2) at l2
+  change signHtLayerF h ss d.pos.val 3 (root 2) =
+    some (gcSpliceTop (s.ht 3) (gcCarry h msg s), root 3) at l3
+  change ((signHtLayerF h ss d.pos.val 0 (input 0)).bind fun p0 =>
+    (signHtLayerF h ss d.pos.val 1 p0.2).bind fun p1 =>
+      (signHtLayerF h ss d.pos.val 2 p1.2).bind fun p2 =>
+        (signHtLayerF h ss d.pos.val 3 p2.2).bind fun p3 =>
+          some ({
+            salt := s.salt
+            uPath0 := bgsSignUPath0F h ss (bgsTree d) d.uInit.val
+            uPath := bgsSignUPathF h ss (bgsTree d) d.uInit.val
+            bgs0 := honestBgs0 h ss d
+            bgsHi := honestBgsHi h ss d
+            bgs5 := honestBgs5 h ss d
+            bgsLo := honestBgsLo h ss d
+            bgsL := honestBgsL h ss d
+            ht := fun l => match l with
+              | ⟨0, _⟩ => p0.1
+              | ⟨1, _⟩ => p1.1
+              | ⟨2, _⟩ => p2.1
+              | ⟨3, _⟩ => gcClearTop p3.1
+            validTail := true } : Sig)) = some s
+  rw [l0]; simp only [Option.bind]
+  rw [l1]; simp only [Option.bind]
+  rw [l2]; simp only [Option.bind]
+  rw [l3]; simp only [Option.bind]
+  have hct : gcClearTop (gcSpliceTop (s.ht 3) (gcCarry h msg s)) = s.ht 3 :=
+    gcClearTop_gcSpliceTop _ _ gc
+  rw [hct]
+  have htEq : (fun l : Fin 4 => match l with
+    | ⟨0, _⟩ => s.ht 0
+    | ⟨1, _⟩ => s.ht 1
+    | ⟨2, _⟩ => s.ht 2
+    | ⟨3, _⟩ => s.ht 3) = s.ht := by
+    funext l; fin_cases l <;> rfl
   cases s
-  simp only [Sig.mk.injEq]
-  refine ⟨trivial, u0.symm, u.symm, r0.symm, rHi.symm, r5.symm, rLo.symm, rL.symm, ?_, hvt.symm⟩
-  funext l
-  fin_cases l <;> rfl
+  simp only [Sig.mk.injEq, Option.some.injEq] at hvt u0 u r0 rHi r5 rLo rL htEq ⊢
+  exact ⟨trivial, u0.symm, u.symm, r0.symm, rHi.symm, r5.symm, rLo.symm, rL.symm, htEq, hvt.symm⟩
 
 /-! ### Query-level exposure witnesses and bridge to `BgsCover.bgsCoveredList` -/
 

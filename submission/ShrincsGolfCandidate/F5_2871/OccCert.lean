@@ -1051,7 +1051,7 @@ theorem sum_svo_eq_GL (mask : Nat) (hmask : mask < 16) :
         (pairAD_GL shapeGL w.val (finsetOfMask mask)).1 ^ c.1 *
         (pairAD_GL shapeGL w.val (finsetOfMask mask)).2 ^ c.2) =
       sVoTable false mask c.1 c.2 := by
-  refine sum_svo_core rglCaps 9 BGS_NGL [4, 5, 6, 7] rglDigits rfl (fun i => by fin_cases i <;> rfl)
+  refine sum_svo_core rglCaps 9 BGS_NGL [5, 6, 6, 4] rglDigits rfl (fun i => by fin_cases i <;> rfl)
     rgl_enum_eq ((Fintype.card_congr rglWordEquiv.symm).trans (Fintype.card_fin BGS_NGL))
     small_shapeGL (by decide) false mask hmask ?_
   interval_cases mask

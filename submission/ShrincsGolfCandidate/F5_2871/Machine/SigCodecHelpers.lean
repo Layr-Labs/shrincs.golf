@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.F5_2871.Machine.CommonHelpers
 # F5_2871 Signature Wire Codec Helpers and Leaf Subroutines (`SigCodecHelpers.lean`)
 
 Proves the 6 pure-`Steps` leaf subroutines used by `unpack_sig` (verify) and `pack_sig` (sign):
-1. `divmodU32_spec` (`VF_CODE_divmod_u32`, 15 insns, 167 steps, 287 cycles)
-2. `muladdU32_spec` (`SG_CODE_muladd_u32`, 15 insns, 186 steps, 246 cycles)
+1. `divmodU32_spec` (`VF_CODE_divmod_u32`, 14 insns, 166 steps, 286 cycles)
+2. `muladdU32_spec` (`SG_CODE_muladd_u32`, 14 insns, 185 steps, 245 cycles)
 3. `bitGet_spec` (`VF_CODE_bit_get`, 21 insns, 21 steps/cycles)
 4. `bitPut_spec` (`SG_CODE_bit_put`, 22 insns, 22 steps/cycles)
 5. `loadLeBytes_spec` (`VF_CODE_load_le_bytes`, 12 insns, `5 + 7*n` steps/cycles)
@@ -128,9 +128,9 @@ theorem getMem_eq_of_getByte_range {s t : MachineState} {a : Word}
     SECTION 2: `divmod_u32` (`VF_CODE_divmod_u32`, 15 insns)
     ============================================================================ -/
 
-private def dmBlkSetup : List (BitVec 32) := VF_CODE_divmod_u32.take 5
-private def dmBlkLoop : List (BitVec 32) := (VF_CODE_divmod_u32.drop 5).take 8
-private def dmBlkEp : List (BitVec 32) := (VF_CODE_divmod_u32.drop 13).take 1
+private def dmBlkSetup : List (BitVec 32) := VF_CODE_divmod_u32.take 4
+private def dmBlkLoop : List (BitVec 32) := (VF_CODE_divmod_u32.drop 4).take 8
+private def dmBlkEp : List (BitVec 32) := (VF_CODE_divmod_u32.drop 12).take 1
 
 shrincs_block dmSymSetup := symRun {} dmBlkSetup 0x1000#64 8
 shrincs_block dmSymLoop := symRun {} dmBlkLoop 0x1000#64 12
@@ -178,7 +178,7 @@ private theorem divmod_loop {image : Image} {base : Word}
     (hcode : CodeAt image base VF_CODE_divmod_u32) (N D : Nat) (hN : N < 2 ^ 640)
     (hD0 : 0 < D) (hD : D < 2 ^ 32) :
     ∀ (cnt : Nat) (hcnt : 0 < cnt) (hle : cnt ≤ 20) (s : MachineState),
-      s.pc = base + BitVec.ofNat 64 (4 * 5) →
+      s.pc = base + BitVec.ofNat 64 (4 * 4) →
       s.getReg .x10 = BitVec.ofNat 64 D →
       s.getReg .x5 = ADDR_TAIL + BitVec.ofNat 64 (8 * (cnt - 1)) →
       s.getReg .x6 = ADDR_TAIL →
@@ -188,7 +188,7 @@ private theorem divmod_loop {image : Image} {base : Word}
           BitVec.ofNat 64 ((N / 2 ^ (32 * k.val)) % 2 ^ 32)) →
       ∃ t,
         Steps image s (8 * cnt) (14 * cnt) t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 13) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 12) ∧
         t.getReg .x7 = BitVec.ofNat 64 (N % D) ∧
         (∀ k : Fin 20, k.val < cnt →
           t.getMem (ADDR_TAIL + BitVec.ofNat 64 (8 * k.val)) =
@@ -200,14 +200,14 @@ private theorem divmod_loop {image : Image} {base : Word}
   | zero => intro h0; omega
   | succ m ih =>
     intro _ hle s hpc h10 h5 h6 h7 hmem
-    have hsubL : CodeAt image (base + BitVec.ofNat 64 (4 * 5)) dmBlkLoop := by
-      simpa [dmBlkLoop] using CodeAt.sub hcode 5 8 (by decide)
+    have hsubL : CodeAt image (base + BitVec.ofNat 64 (4 * 4)) dmBlkLoop := by
+      simpa [dmBlkLoop] using CodeAt.sub hcode 4 8 (by decide)
     have hoblL : dmSymLoop.res.obligs s := by
       simp only [Result.obligs, dmSymLoop.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5,
         BitVec.add_zero, and_true, true_and]
       apply accessValid_of_nat <;> (simp only [ADDR_TAIL, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
     have hstL := symRun_reloc dmSymLoop dmIndepLoop hsubL s hpc hoblL
-    set s1 := dmSymLoop.res.st.toState s (dmSymLoop.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 5)) - 0x1000#64)) with hs1
+    set s1 := dmSymLoop.res.st.toState s (dmSymLoop.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 4)) - 0x1000#64)) with hs1
     have hregL : RegsPreserved [.x5, .x7, .x28, .x29, .x30] s s1 := SymState.regsPreserved (by decide) s _
     have hmemL : MemEqOutside [(ADDR_TAIL.toNat + 8 * m, ADDR_TAIL.toNat + 8 * (m + 1))] s s1 := by
       rw [hs1]; apply SymState.memEqOutside s _
@@ -267,7 +267,7 @@ private theorem divmod_loop {image : Image} {base : Word}
       · simp [hm0]; omega
     cases m with
     | zero =>
-      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 13) := by
+      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 12) := by
         rw [hs1, SymState.toState_pc]; simp only [dmSymLoop.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, show 0 + 1 - 1 = 0 by omega, hcmp, show ¬ (0 < 0) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -277,7 +277,7 @@ private theorem divmod_loop {image : Image} {base : Word}
         simpa [hk0] using hs1_m
       · simpa using hmemL
     | succ m' =>
-      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 5) := by
+      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 4) := by
         rw [hs1, SymState.toState_pc]; simp only [dmSymLoop.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, show m' + 1 + 1 - 1 = m' + 1 by omega, hcmp, show 0 < m' + 1 by omega, decide_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -311,22 +311,22 @@ private theorem divmod_loop {image : Image} {base : Word}
 
 def divmodClob : List Reg := [.x5, .x6, .x7, .x10, .x28, .x29, .x30]
 
-/-- Full specification of `divmod_u32` (`VF_CODE_divmod_u32`, 15 insns, 167 steps, 287 cycles). -/
+/-- Full specification of `divmod_u32` (`VF_CODE_divmod_u32`, 14 insns, 166 steps, 286 cycles). -/
 theorem divmodU32_spec {image : Image} {base : Word}
     (hcode : CodeAt image base VF_CODE_divmod_u32) (s : MachineState) (hpc : s.pc = base)
     (N D : Nat) (hN : N < 2 ^ 640) (hD0 : 0 < D) (hD : D < 2 ^ 32)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 D) (htail : TailLimbsHold s N) :
     ∃ t,
-      Steps image s 167 287 t ∧
+      Steps image s 166 286 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧
       TailLimbsHold t (N / D) ∧
       RegsPreserved divmodClob s t ∧
       MemEqOutside [(ADDR_TAIL.toNat, ADDR_TAIL.toNat + 160)] s t := by
-  have hsubS : CodeAt image base dmBlkSetup := by simpa [dmBlkSetup] using CodeAt.sub hcode 0 5 (by decide)
+  have hsubS : CodeAt image base dmBlkSetup := by simpa [dmBlkSetup] using CodeAt.sub hcode 0 4 (by decide)
   have hstS := symRun_reloc dmSymSetup dmIndepSetup hsubS s hpc (by simp [Result.obligs, dmSymSetup.res, Oblig.all])
   set s1 := dmSymSetup.res.st.toState s (dmSymSetup.res.pc.eval s + (base - 0x1000#64)) with hs1
-  have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 5) := by
+  have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 4) := by
     rw [hs1, SymState.toState_pc]; simp only [dmSymSetup.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hregS : RegsPreserved [.x5, .x6, .x7] s s1 := SymState.regsPreserved (by decide) s _
   have hmemS : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil dmMemNilSetup s _
@@ -338,15 +338,15 @@ theorem divmodU32_spec {image : Image} {base : Word}
       (by rw [hs1, SymState.toState_getReg]; simp [dmSymSetup.res, RegFile.get, E.eval, ADDR_TAIL])
       (by rw [hdiv0]; rw [hs1, SymState.toState_getReg]; simp [dmSymSetup.res, RegFile.get, E.eval])
       (fun k _ => by rw [hmemS]; exact htail k)
-  have hsubE : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) dmBlkEp := by
-    simpa [dmBlkEp] using CodeAt.sub hcode 13 1 (by decide)
+  have hsubE : CodeAt image (base + BitVec.ofNat 64 (4 * 12)) dmBlkEp := by
+    simpa [dmBlkEp] using CodeAt.sub hcode 12 1 (by decide)
   have hstE := symRun_reloc dmSymEp dmIndepEp hsubE s2 hs2_pc (by simp [Result.obligs, dmSymEp.res, Oblig.all])
-  set s3 := dmSymEp.res.st.toState s2 (dmSymEp.res.pc.eval s2 + ((base + BitVec.ofNat 64 (4 * 13)) - 0x1000#64)) with hs3
-  have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 14) := by
+  set s3 := dmSymEp.res.st.toState s2 (dmSymEp.res.pc.eval s2 + ((base + BitVec.ofNat 64 (4 * 12)) - 0x1000#64)) with hs3
+  have hs3_pc : s3.pc = base + BitVec.ofNat 64 (4 * 13) := by
     rw [hs3, SymState.toState_pc]; simp only [dmSymEp.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregE : RegsPreserved [.x10] s2 s3 := SymState.regsPreserved (by decide) s2 _
   have hmemE : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil dmMemNilEp s2 _
-  have hret := Steps.of_ret hcode 14 rfl s3 hs3_pc
+  have hret := Steps.of_ret hcode 13 rfl s3 hs3_pc
   refine ⟨s3.setPC (s3.getReg .x1 &&& ~~~1#64),
     Steps.of_eq (((hstS.trans hstL).trans hstE).trans hret)
       (by simp [dmSymSetup.res, dmSymEp.res]) (by simp [dmSymSetup.res, dmSymEp.res]),
@@ -367,8 +367,8 @@ theorem divmodU32_spec {image : Image} {base : Word}
     SECTION 3: `muladd_u32` (`SG_CODE_muladd_u32`, 15 insns)
     ============================================================================ -/
 
-private def maBlkSetup : List (BitVec 32) := SG_CODE_muladd_u32.take 5
-private def maBlkLoop : List (BitVec 32) := (SG_CODE_muladd_u32.drop 5).take 9
+private def maBlkSetup : List (BitVec 32) := SG_CODE_muladd_u32.take 4
+private def maBlkLoop : List (BitVec 32) := (SG_CODE_muladd_u32.drop 4).take 9
 
 shrincs_block maSymSetup := symRun {} maBlkSetup 0x1000#64 8
 shrincs_block maSymLoop := symRun {} maBlkLoop 0x1000#64 12
@@ -421,7 +421,7 @@ private theorem muladd_loop {image : Image} {base : Word}
     (hcode : CodeAt image base SG_CODE_muladd_u32) (N D addend : Nat)
     (hD0 : 0 < D) (hD : D < 2 ^ 32) (hadd : addend < D) :
     ∀ (rem i : Nat) (hi : i + rem = 20) (hpos : 0 < rem) (s : MachineState),
-      s.pc = base + BitVec.ofNat 64 (4 * 5) →
+      s.pc = base + BitVec.ofNat 64 (4 * 4) →
       s.getReg .x10 = BitVec.ofNat 64 D →
       s.getReg .x5 = ADDR_TAIL + BitVec.ofNat 64 (8 * i) →
       s.getReg .x6 = ADDR_TAIL + 160#64 →
@@ -431,7 +431,7 @@ private theorem muladd_loop {image : Image} {base : Word}
           BitVec.ofNat 64 ((N / 2 ^ (32 * k.val)) % 2 ^ 32)) →
       ∃ t,
         Steps image s (9 * rem) (12 * rem) t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 14) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 13) ∧
         (∀ k : Fin 20, i ≤ k.val →
           t.getMem (ADDR_TAIL + BitVec.ofNat 64 (8 * k.val)) =
             BitVec.ofNat 64 (((N * D + addend) / 2 ^ (32 * k.val)) % 2 ^ 32)) ∧
@@ -443,14 +443,14 @@ private theorem muladd_loop {image : Image} {base : Word}
   | succ m ih =>
     intro i hi _ s hpc h10 h5 h6 h7 hmem
     have hi_lt : i < 20 := by omega
-    have hsubL : CodeAt image (base + BitVec.ofNat 64 (4 * 5)) maBlkLoop := by
-      simpa [maBlkLoop] using CodeAt.sub hcode 5 9 (by decide)
+    have hsubL : CodeAt image (base + BitVec.ofNat 64 (4 * 4)) maBlkLoop := by
+      simpa [maBlkLoop] using CodeAt.sub hcode 4 9 (by decide)
     have hoblL : maSymLoop.res.obligs s := by
       simp only [Result.obligs, maSymLoop.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5,
         BitVec.add_zero, and_true, true_and]
       apply accessValid_of_nat <;> (simp only [ADDR_TAIL, MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
     have hstL := symRun_reloc maSymLoop maIndepLoop hsubL s hpc hoblL
-    set s1 := maSymLoop.res.st.toState s (maSymLoop.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 5)) - 0x1000#64)) with hs1
+    set s1 := maSymLoop.res.st.toState s (maSymLoop.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 4)) - 0x1000#64)) with hs1
     have hregL : RegsPreserved [.x5, .x7, .x28, .x29, .x30] s s1 := SymState.regsPreserved (by decide) s _
     have hmemL : MemEqOutside [(ADDR_TAIL.toNat + 8 * i, ADDR_TAIL.toNat + 8 * (i + 1))] s s1 := by
       rw [hs1]; apply SymState.memEqOutside s _
@@ -512,7 +512,7 @@ private theorem muladd_loop {image : Image} {base : Word}
       by_cases hlt : i + 1 < 20 <;> (simp [hlt]; omega)
     cases m with
     | zero =>
-      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 14) := by
+      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 13) := by
         rw [hs1, SymState.toState_pc]; simp only [maSymLoop.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, hcmp, show ¬ (i + 1 < 20) by omega, decide_false, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -523,7 +523,7 @@ private theorem muladd_loop {image : Image} {base : Word}
           simp only [List.mem_singleton] at hrng; subst hrng
           have h0 := ha (ADDR_TAIL.toNat + 8 * i, ADDR_TAIL.toNat + 160) (by simp); omega)
     | succ m' =>
-      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 5) := by
+      have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 4) := by
         rw [hs1, SymState.toState_pc]; simp only [maSymLoop.res, E.eval, BinOp.eval, CmpOp.eval,
           h5, h6, hcmp, show i + 1 < 20 by omega, decide_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -555,7 +555,7 @@ private theorem muladd_loop {image : Image} {base : Word}
 
 def muladdClob : List Reg := [.x5, .x6, .x7, .x28, .x29, .x30]
 
-/-- Full specification of `muladd_u32` (`SG_CODE_muladd_u32`, 15 insns, 186 steps, 246 cycles). -/
+/-- Full specification of `muladd_u32` (`SG_CODE_muladd_u32`, 14 insns, 185 steps, 245 cycles). -/
 theorem muladdU32_spec {image : Image} {base : Word}
     (hcode : CodeAt image base SG_CODE_muladd_u32) (s : MachineState) (hpc : s.pc = base)
     (N D addend : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hadd : addend < D)
@@ -563,15 +563,15 @@ theorem muladdU32_spec {image : Image} {base : Word}
     (h11 : s.getReg .x11 = BitVec.ofNat 64 addend)
     (htail : TailLimbsHold s N) :
     ∃ t,
-      Steps image s 186 246 t ∧
+      Steps image s 185 245 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       TailLimbsHold t (N * D + addend) ∧
       RegsPreserved muladdClob s t ∧
       MemEqOutside [(ADDR_TAIL.toNat, ADDR_TAIL.toNat + 160)] s t := by
-  have hsubS : CodeAt image base maBlkSetup := by simpa [maBlkSetup] using CodeAt.sub hcode 0 5 (by decide)
+  have hsubS : CodeAt image base maBlkSetup := by simpa [maBlkSetup] using CodeAt.sub hcode 0 4 (by decide)
   have hstS := symRun_reloc maSymSetup maIndepSetup hsubS s hpc (by simp [Result.obligs, maSymSetup.res, Oblig.all])
   set s1 := maSymSetup.res.st.toState s (maSymSetup.res.pc.eval s + (base - 0x1000#64)) with hs1
-  have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 5) := by
+  have hs1_pc : s1.pc = base + BitVec.ofNat 64 (4 * 4) := by
     rw [hs1, SymState.toState_pc]; simp only [maSymSetup.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hregS : RegsPreserved [.x5, .x6, .x7] s s1 := SymState.regsPreserved (by decide) s _
   have hmemS : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil maMemNilSetup s _
@@ -582,7 +582,7 @@ theorem muladdU32_spec {image : Image} {base : Word}
       (by rw [hs1, SymState.toState_getReg]; simp [maSymSetup.res, RegFile.get, E.eval, ADDR_TAIL])
       (by rw [hs1, SymState.toState_getReg]; simp [maSymSetup.res, RegFile.get, E.eval, BinOp.eval, h11, Nat.mod_one])
       (fun k _ => by rw [hmemS]; exact htail k)
-  have hret := Steps.of_ret hcode 14 rfl s2 hs2_pc
+  have hret := Steps.of_ret hcode 13 rfl s2 hs2_pc
   refine ⟨s2.setPC (s2.getReg .x1 &&& ~~~1#64),
     Steps.of_eq ((hstS.trans hstL).trans hret)
       (by simp [maSymSetup.res]) (by simp [maSymSetup.res]),

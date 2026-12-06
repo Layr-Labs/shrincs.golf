@@ -172,7 +172,7 @@ theorem rodataAt_initial_sign (sk : SecretKey) (msg : Message) :
         0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 DATA_BASE := rfl
   rw [hfold]
   have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords Riscv.initialMachine
+    RodataAt.of_writeBytesAsWords Riscv.initialMachine (fun _ => rfl)
   have h2 := rodataAt_of_writeBytesAsWords_below h1 0#64 (bytes sk) (by decide) (by simp [bytes, RODATA_LO])
   have h3 := rodataAt_of_writeBytesAsWords_below h2 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
   exact h3.setReg .x2 DATA_BASE
@@ -185,7 +185,7 @@ theorem rodataAt_initial_verify (msg : Message) (pk : PublicKey) (raw : Bytes SI
         80#64 (bytes raw)).setReg .x2 DATA_BASE := rfl
   rw [hfold]
   have h1 : RodataAt (Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords Riscv.initialMachine
+    RodataAt.of_writeBytesAsWords Riscv.initialMachine (fun _ => rfl)
   have h2 := rodataAt_of_writeBytesAsWords_below h1 48#64 (bytes msg) (by decide) (by simp [bytes, RODATA_LO])
   have h3 := rodataAt_of_writeBytesAsWords_below h2 32#64 (bytes pk) (by decide) (by simp [bytes, RODATA_LO])
   have h4 := rodataAt_of_writeBytesAsWords_below h3 80#64 (bytes raw) (by decide) (by simp [bytes, RODATA_LO, SIG_BYTES])

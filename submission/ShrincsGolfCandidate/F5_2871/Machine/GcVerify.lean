@@ -42,10 +42,10 @@ private theorem gcMemNilHit41 : gcSymHit41.res.st.mem = [] := rfl
 
 private theorem gcSub (off len : Nat) (blk : List (BitVec 32))
     (hblk : blk = (VF_CODE_gc_cstub.drop off).take len) (hlen : off + len ≤ VF_CODE_gc_cstub.length) :
-    CodeAt verifyImage (0x22d0#64 + BitVec.ofNat 64 (4 * off)) blk := by
+    CodeAt verifyImage (0x2224#64 + BitVec.ofNat 64 (4 * off)) blk := by
   rw [hblk]; exact CodeAt.sub codeAt_VF_gc_cstub off len hlen
 
-private theorem gcHookCode : CodeAt verifyImage 0x22a4#64 gcBlkHook := codeAt_VF_gc_hook
+private theorem gcHookCode : CodeAt verifyImage 0x21f8#64 gcBlkHook := codeAt_VF_gc_hook
 
 /-- `(w <<< 16) >>> 16` keeps exactly the low 48 bits. -/
 theorem gc_clear_top16 (w : Word) : (w <<< 16) >>> 16 = w &&& BitVec.ofNat 64 (2 ^ 48 - 1) := by
@@ -61,16 +61,16 @@ theorem gc_clear_top16 (w : Word) : (w <<< 16) >>> 16 = w &&& BitVec.ofNat 64 (2
 
 /-- The gate-carry hook: `w0` bits `48..63` cleared in the digest buffer, `w0 >>> 48` OR-ed into Merkle
 slot 41 `lo64`, then a jump to `check_hmsg` with the caller's `ra` intact. -/
-theorem gcHook_spec (s : MachineState) (hpc : s.pc = 0x22a4#64) :
+theorem gcHook_spec (s : MachineState) (hpc : s.pc = 0x21f8#64) :
     ∃ t, Steps verifyImage s 11 11 t ∧
-      t.pc = 0x12c0#64 ∧
+      t.pc = 0x12ac#64 ∧
       t.getMem 0x1060#64 = s.getMem 0x1060#64 &&& BitVec.ofNat 64 (2 ^ 48 - 1) ∧
       t.getMem 0x3600#64 = s.getMem 0x3600#64 ||| (s.getMem 0x1060#64 >>> 48) ∧
       MemEqOutside [(0x1060, 0x1068), (0x3600, 0x3608)] s t ∧
       RegsPreserved [.x5, .x6, .x7, .x28] s t := by
   have hst := symRun_reloc gcSymHook gcIndepHook gcHookCode s hpc
     (by simp [Result.obligs, gcSymHook.res, Oblig.all])
-  set t := gcSymHook.res.st.toState s (gcSymHook.res.pc.eval s + (0x22a4#64 - 0x1000#64)) with ht
+  set t := gcSymHook.res.st.toState s (gcSymHook.res.pc.eval s + (0x21f8#64 - 0x1000#64)) with ht
   refine ⟨t, Steps.of_eq hst (by simp [gcSymHook.res]) (by simp [gcSymHook.res]), ?_, ?_, ?_, ?_,
     SymState.regsPreserved (by decide) s _⟩
   · rw [ht, SymState.toState_pc]; simp only [gcSymHook.res, E.eval]; decide
@@ -88,17 +88,17 @@ theorem gcHook_spec (s : MachineState) (hpc : s.pc = 0x22a4#64) :
        have := congrArg BitVec.toNat heq; simp at h0 h1 this; omega)
 
 /-- The slot-41 dispatch stub. -/
-theorem gcCstub_spec (j : Nat) (hj : j < 42) (s : MachineState) (hpc : s.pc = 0x22d0#64)
+theorem gcCstub_spec (j : Nat) (hj : j < 42) (s : MachineState) (hpc : s.pc = 0x2224#64)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 j) :
     ∃ st t, st ≤ 4 ∧ Steps verifyImage s st st t ∧
-      t.pc = (if j = 41 then 0x19ac#64 else 0x1968#64) ∧
+      t.pc = (if j = 41 then 0x1960#64 else 0x191c#64) ∧
       t.getReg .x21 = (if j = 41 then 16#64 else s.getReg .x21) ∧
       RegsPreserved [.x5, .x21] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hpc0 : s.pc = 0x22d0#64 + BitVec.ofNat 64 (4 * 0) := by rw [hpc]; decide
+  have hpc0 : s.pc = 0x2224#64 + BitVec.ofNat 64 (4 * 0) := by rw [hpc]; decide
   have hst1 := symRun_reloc gcSymChk41 gcIndepChk41 (gcSub 0 2 gcBlkChk41 rfl (by decide)) s hpc0
     (by simp [Result.obligs, gcSymChk41.res, Oblig.all])
-  set s1 := gcSymChk41.res.st.toState s (gcSymChk41.res.pc.eval s + ((0x22d0#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs1
+  set s1 := gcSymChk41.res.st.toState s (gcSymChk41.res.pc.eval s + ((0x2224#64 + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs1
   have hreg1 : RegsPreserved [.x5] s s1 := SymState.regsPreserved (by decide) s _
   have hmem1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil gcMemNilChk41 s _
   have hne41 : (BitVec.ofNat 64 j != 41#64) = decide (j ≠ 41) := by
@@ -109,18 +109,18 @@ theorem gcCstub_spec (j : Nat) (hj : j < 42) (s : MachineState) (hpc : s.pc = 0x
       simp [h, bne_iff_ne, hb]
   by_cases h41 : j = 41
   · subst h41
-    have hs1_pc : s1.pc = 0x22d0#64 + BitVec.ofNat 64 (4 * 2) := by
+    have hs1_pc : s1.pc = 0x2224#64 + BitVec.ofNat 64 (4 * 2) := by
       rw [hs1, SymState.toState_pc]; simp only [gcSymChk41.res, E.eval, CmpOp.eval, h18]; decide
     have hstH := symRun_reloc gcSymHit41 gcIndepHit41 (gcSub 2 2 gcBlkHit41 rfl (by decide)) s1 hs1_pc
       (by simp [Result.obligs, gcSymHit41.res, Oblig.all])
-    set s2 := gcSymHit41.res.st.toState s1 (gcSymHit41.res.pc.eval s1 + ((0x22d0#64 + BitVec.ofNat 64 (4 * 2)) - 0x1000#64)) with hs2
+    set s2 := gcSymHit41.res.st.toState s1 (gcSymHit41.res.pc.eval s1 + ((0x2224#64 + BitVec.ofNat 64 (4 * 2)) - 0x1000#64)) with hs2
     have hregH : RegsPreserved [.x21] s1 s2 := SymState.regsPreserved (by decide) s1 _
     refine ⟨_, s2, by simp [gcSymChk41.res, gcSymHit41.res], hst1.trans hstH, ?_, ?_,
       hreg1.trans hregH (fun r hr => reg_mem_of_subset rfl hr) (fun r hr => reg_mem_of_subset rfl hr),
       fun a => (SymState.memEq_of_nil gcMemNilHit41 s1 _ a).trans (hmem1 a)⟩
     · rw [hs2, SymState.toState_pc]; simp only [gcSymHit41.res, E.eval]; decide
     · rw [hs2, SymState.toState_getReg]; simp [gcSymHit41.res, RegFile.get, E.eval]
-  · have hs1_pc : s1.pc = 0x1968#64 := by
+  · have hs1_pc : s1.pc = 0x191c#64 := by
       rw [hs1, SymState.toState_pc]
       simp only [gcSymChk41.res, E.eval, CmpOp.eval, h18, hne41, decide_eq_true h41, ↓reduceIte]; decide
     refine ⟨_, s1, by simp [gcSymChk41.res], hst1, by simp [h41, hs1_pc], ?_,

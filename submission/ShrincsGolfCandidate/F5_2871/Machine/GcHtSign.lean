@@ -419,7 +419,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
       simp [hsSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, DATA_BASE, HS_SP_FRAME]
   -- Epilogue helper from `[181]` (`s_ep.getReg .x2 = HS_SP_FRAME`, `s_ep.getMem (HS_SP_FRAME + off) = s0.getMem ...`)
   have hepFrom : ∀ (u : MachineState),
-      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 181) →
+      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 170) →
       u.getReg .x2 = HS_SP_FRAME →
       (∀ off : Nat, off ≤ 96 → u.getMem (HS_SP_FRAME + BitVec.ofNat 64 off) = s0.getMem (HS_SP_FRAME + BitVec.ofNat 64 off)) →
       RegsPreserved (.x8 :: hsLayerClob) s0 u →
@@ -429,14 +429,14 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
         t.getReg .x10 = u.getReg .x10 ∧
         RegsPreserved htSignClob s t ∧
         (∀ a, t.getMem a = u.getMem a) := fun u hupc husp husav hureg => by
-    have hstEp := symRun_reloc hsSymEp hsIndepEp (hsSub 181 14 hsBlkEp rfl (by decide)) u hupc
+    have hstEp := symRun_reloc hsSymEp hsIndepEp (hsSub 170 14 hsBlkEp rfl (by decide)) u hupc
       (by simp only [Result.obligs, hsSymEp.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, husp, BitVec.add_zero]; decide)
-    set u1 := hsSymEp.res.st.toState u (hsSymEp.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 181)) - 0x1000#64)) with hu1
-    have hu1_pc : u1.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 195) := by rw [hu1, SymState.toState_pc]; simp only [hsSymEp.res, E.eval]; decide
+    set u1 := hsSymEp.res.st.toState u (hsSymEp.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 170)) - 0x1000#64)) with hu1
+    have hu1_pc : u1.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 184) := by rw [hu1, SymState.toState_pc]; simp only [hsSymEp.res, E.eval]; decide
     have hregEp : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] u u1 :=
       SymState.regsPreserved (by decide) u _
     have hmemEp : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil hsMemNilEp u _
-    have hstR := Steps.of_ret codeAt_SG_ht_sign 195 rfl u1 hu1_pc
+    have hstR := Steps.of_ret codeAt_SG_ht_sign 184 rfl u1 hu1_pc
     set t := u1.setPC (u1.getReg .x1 &&& ~~~1#64) with ht
     have hgetSav : ∀ (off : Nat) (reg : Reg), off ≤ 96 →
         ((off = 0 ∧ reg = .x1) ∨ (off = 8 ∧ reg = .x8) ∨ (off = 16 ∧ reg = .x9) ∨ (off = 24 ∧ reg = .x18) ∨
@@ -477,26 +477,26 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
       hregProl reg (fun hm => hnot (reg_mem_of_subset rfl hm))]
   -- Helper: `[177..179]` layer increment for `l < 2` -> `[15]` with `s0 = l + 1` (loop bound is 3 since gc-F5)
   have hnextLayer : ∀ (u : MachineState) (l : Fin 4), l.val < 2 →
-      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 177) → u.getReg .x8 = BitVec.ofNat 64 l.val →
+      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 166) → u.getReg .x8 = BitVec.ofNat 64 l.val →
       ∃ v, Steps signImage u 3 3 v ∧ v.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 15) ∧
         v.getReg .x8 = BitVec.ofNat 64 (l.val + 1) ∧ RegsPreserved [.x5, .x8] u v ∧ (∀ a, v.getMem a = u.getMem a) :=
     fun u l hlt hupc hu8 => by
-      have hst := symRun_reloc hsSymLNext hsIndepLNext (hsSub 177 3 hsBlkLNext rfl (by decide)) u hupc
+      have hst := symRun_reloc hsSymLNext hsIndepLNext (hsSub 166 3 hsBlkLNext rfl (by decide)) u hupc
         (by simp [Result.obligs, hsSymLNext.res, Oblig.all])
-      set v := hsSymLNext.res.st.toState u (hsSymLNext.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 177)) - 0x1000#64)) with hv
+      set v := hsSymLNext.res.st.toState u (hsSymLNext.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 166)) - 0x1000#64)) with hv
       refine ⟨v, Steps.of_eq hst (by simp [hsSymLNext.res]) (by simp [hsSymLNext.res]),
         by rw [hv, SymState.toState_pc]; simp only [hsSymLNext.res, E.eval, BinOp.eval, CmpOp.eval, hu8]; fin_cases l <;> (simp at hlt; try omega) <;> decide,
         by rw [hv, SymState.toState_getReg]; simp only [hsSymLNext.res, RegFile.get, E.eval, BinOp.eval, hu8]; rw [bv_ofNat_add],
         SymState.regsPreserved (by decide) u _, SymState.memEq_of_nil hsMemNilLNext u _⟩
   -- Helper: `[177..179]` loop exit after layer 2 (`s0 = 2 -> 3`, `bltu 3 3` false) -> `[180]`
   have hexitLoop : ∀ (u : MachineState),
-      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 177) → u.getReg .x8 = BitVec.ofNat 64 2 →
-      ∃ v, Steps signImage u 3 3 v ∧ v.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 180) ∧
+      u.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 166) → u.getReg .x8 = BitVec.ofNat 64 2 →
+      ∃ v, Steps signImage u 3 3 v ∧ v.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 169) ∧
         v.getReg .x8 = 3#64 ∧ RegsPreserved [.x5, .x8] u v ∧ (∀ a, v.getMem a = u.getMem a) :=
     fun u hupc hu8 => by
-      have hst := symRun_reloc hsSymLNext hsIndepLNext (hsSub 177 3 hsBlkLNext rfl (by decide)) u hupc
+      have hst := symRun_reloc hsSymLNext hsIndepLNext (hsSub 166 3 hsBlkLNext rfl (by decide)) u hupc
         (by simp [Result.obligs, hsSymLNext.res, Oblig.all])
-      set v := hsSymLNext.res.st.toState u (hsSymLNext.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 177)) - 0x1000#64)) with hv
+      set v := hsSymLNext.res.st.toState u (hsSymLNext.res.pc.eval u + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 166)) - 0x1000#64)) with hv
       refine ⟨v, Steps.of_eq hst (by simp [hsSymLNext.res]) (by simp [hsSymLNext.res]),
         by rw [hv, SymState.toState_pc]; simp only [hsSymLNext.res, E.eval, BinOp.eval, CmpOp.eval, hu8]; decide,
         by rw [hv, SymState.toState_getReg]; simp only [hsSymLNext.res, RegFile.get, E.eval, BinOp.eval, hu8]; decide,
@@ -657,7 +657,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                       -- `[177..179]` loop exit (bound 3) + `[180]` `jal ra, gc_l3`
                       obtain ⟨s3n, hstX, hs3n_pc, hs3n_8, hregX, hmemX⟩ := hexitLoop s3 hs3_pc hs3_8
                       have hfj : fetch signImage s3n = some (.base (.JAL .x1 316#21)) := by
-                        rw [CodeAt.fetch_at codeAt_SG_ht_sign 180 0x13c000ef#32 rfl _ hs3n_pc]; rfl
+                        rw [CodeAt.fetch_at codeAt_SG_ht_sign 169 0x13c000ef#32 rfl _ hs3n_pc]; rfl
                       have hstJ := Steps.of_jal_ra hfj
                       set s3j := (s3n.setReg .x1 (s3n.pc + 4#64)).setPC (s3n.pc + signExtend21 316#21) with hs3j
                       have hs3j_pc : s3j.pc = SG_PC_gc_l3 := by

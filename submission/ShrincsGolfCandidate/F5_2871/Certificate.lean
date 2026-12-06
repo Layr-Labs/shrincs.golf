@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.SignProof
 import ShrincsGolfCandidate.F5_2871.Machine.VerifyProof
 
 /-!
-# F5_2871 Top-Level Competition Certificate (`S = 2,871 B`, `A = 13,192 B`, `C = 574,200`)
+# F5_2871 Top-Level Competition Certificate (`S = 2,871 B`, `A = 13,120 B`, `C = 574,200`)
 
 Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 574200` from:
 - `Images.admission` (admission of all three RV64IM images and layout),

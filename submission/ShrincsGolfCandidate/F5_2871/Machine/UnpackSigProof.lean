@@ -365,7 +365,7 @@ private theorem us_chain_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
       rw [CodeAt.fetch_at codeAt_VF_unpack_sig 139 0xda5ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJ1 := Steps.of_jal_ra hfJ1
     set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 604))) with hs2
-    have hs2_pc : s2.pc = 0x167c#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
+    have hs2_pc : s2.pc = 0x15d4#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
     have hs2_ra : s2.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 140) := by rw [hs2, jal_getReg_x1, hs1_pc]; decide
     obtain ⟨s3, hstL1, hs3_pc, hs3_10, hregL1, hmemL1⟩ :=
       loadLeBytes_spec codeAt_VF_load_le_bytes s2 hs2_pc (BitVec.ofNat 64 (80 + 15 * i)) 8
@@ -414,7 +414,7 @@ private theorem us_chain_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
       rw [CodeAt.fetch_at codeAt_VF_unpack_sig 143 0xd95ff0ef#32 rfl s4 hs4_pc]; rfl
     have hstJ2 := Steps.of_jal_ra hfJ2
     set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 620))) with hs5
-    have hs5_pc : s5.pc = 0x167c#64 := by change s4.pc + _ = _; rw [hs4_pc]; decide
+    have hs5_pc : s5.pc = 0x15d4#64 := by change s4.pc + _ = _; rw [hs4_pc]; decide
     have hs5_ra : s5.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 144) := by rw [hs5, jal_getReg_x1, hs4_pc]; decide
     obtain ⟨s6, hstL2, hs6_pc, hs6_10, hregL2, hmemL2⟩ :=
       loadLeBytes_spec codeAt_VF_load_le_bytes s5 hs5_pc (BitVec.ofNat 64 (80 + 15 * i + 8)) 7
@@ -459,7 +459,7 @@ private theorem us_chain_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
       rw [CodeAt.fetch_at codeAt_VF_unpack_sig 147 0xd31ff0ef#32 rfl s7 hs7_pc]; rfl
     have hstJ3 := Steps.of_jal_ra hfJ3
     set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 720))) with hs8
-    have hs8_pc : s8.pc = 0x1628#64 := by change s7.pc + _ = _; rw [hs7_pc]; decide
+    have hs8_pc : s8.pc = 0x1580#64 := by change s7.pc + _ = _; rw [hs7_pc]; decide
     have hs8_ra : s8.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 148) := by rw [hs8, jal_getReg_x1, hs7_pc]; decide
     have hmid8 : MidBufHolds s8 (allMid.zeroExtend 1536) := fun k hk => by
       have h1 : s8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = s4.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
@@ -952,7 +952,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 177 0xd0dff0ef#32 rfl u1 hu1_pc]; rfl
         have hstJ1 := Steps.of_jal_ra hfJ1
         set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 756))) with hu2
-        have hu2_pc : u2.pc = 0x167c#64 := by change u1.pc + _ = _; rw [hu1_pc]; decide
+        have hu2_pc : u2.pc = 0x15d4#64 := by change u1.pc + _ = _; rw [hu1_pc]; decide
         have hu2_ra : u2.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 178) := by rw [hu2, jal_getReg_x1, hu1_pc]; decide
         obtain ⟨u3, hstL1, hu3_pc, hu3_10, hregL1, hmemL1⟩ :=
           loadLeBytes_spec codeAt_VF_load_le_bytes u2 hu2_pc (BitVec.ofNat 64 (80 + merkleByteOff j)) 8
@@ -997,7 +997,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 181 0xcfdff0ef#32 rfl u4 hu4_pc]; rfl
         have hstJ2 := Steps.of_jal_ra hfJ2
         set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 772))) with hu5
-        have hu5_pc : u5.pc = 0x167c#64 := by change u4.pc + _ = _; rw [hu4_pc]; decide
+        have hu5_pc : u5.pc = 0x15d4#64 := by change u4.pc + _ = _; rw [hu4_pc]; decide
         have hu5_ra : u5.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 182) := by rw [hu5, jal_getReg_x1, hu4_pc]; decide
         obtain ⟨u6, hstL2, hu6_pc, hu6_10, hregL2, hmemL2⟩ :=
           loadLeBytes_spec codeAt_VF_load_le_bytes u5 hu5_pc (BitVec.ofNat 64 (80 + merkleByteOff j + 8)) 6
@@ -1038,7 +1038,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 185 0xc99ff0ef#32 rfl u7 hu7_pc]; rfl
         have hstJ3 := Steps.of_jal_ra hfJ3
         set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 872))) with hu8
-        have hu8_pc : u8.pc = 0x1628#64 := by change u7.pc + _ = _; rw [hu7_pc]; decide
+        have hu8_pc : u8.pc = 0x1580#64 := by change u7.pc + _ = _; rw [hu7_pc]; decide
         have hu8_ra : u8.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 186) := by rw [hu8, jal_getReg_x1, hu7_pc]; decide
         have hmid8 : MidBufHolds u8 (allMid.zeroExtend 1536) := fun k hk => by
           have h1 : u8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = u4.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by
@@ -1143,7 +1143,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 194 0xcc9ff0ef#32 rfl c1 hc1_pc]; rfl
         have hstJ1 := Steps.of_jal_ra hfJ1
         set c2 := (c1.setReg .x1 (c1.pc + 4#64)).setPC (c1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 824))) with hc2
-        have hc2_pc : c2.pc = 0x167c#64 := by change c1.pc + _ = _; rw [hc1_pc]; decide
+        have hc2_pc : c2.pc = 0x15d4#64 := by change c1.pc + _ = _; rw [hc1_pc]; decide
         have hc2_ra : c2.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 195) := by rw [hc2, jal_getReg_x1, hc1_pc]; decide
         obtain ⟨c3, hstL1, hc3_pc, hc3_10, hregL1, hmemL1⟩ :=
           loadLeBytes_spec codeAt_VF_load_le_bytes c2 hc2_pc (BitVec.ofNat 64 (80 + merkleByteOff j)) 8
@@ -1187,7 +1187,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 198 0xcb9ff0ef#32 rfl c4 hc4_pc]; rfl
         have hstJ2 := Steps.of_jal_ra hfJ2
         set c5 := (c4.setReg .x1 (c4.pc + 4#64)).setPC (c4.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 840))) with hc5
-        have hc5_pc : c5.pc = 0x167c#64 := by change c4.pc + _ = _; rw [hc4_pc]; decide
+        have hc5_pc : c5.pc = 0x15d4#64 := by change c4.pc + _ = _; rw [hc4_pc]; decide
         have hc5_ra : c5.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 199) := by rw [hc5, jal_getReg_x1, hc4_pc]; decide
         obtain ⟨c6, hstL2, hc6_pc, hc6_10, hregL2, hmemL2⟩ :=
           loadLeBytes_spec codeAt_VF_load_le_bytes c5 hc5_pc (BitVec.ofNat 64 (80 + merkleByteOff j + 8)) 4
@@ -1246,7 +1246,7 @@ private theorem us_merkle_loop (raw : Bytes SIG_BYTES) (allMid : BitVec 1375)
           rw [CodeAt.fetch_at codeAt_VF_unpack_sig 204 0xc4dff0ef#32 rfl c7 hc7_pc]; rfl
         have hstJ3 := Steps.of_jal_ra hfJ3
         set c8 := (c7.setReg .x1 (c7.pc + 4#64)).setPC (c7.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 948))) with hc8
-        have hc8_pc : c8.pc = 0x1628#64 := by change c7.pc + _ = _; rw [hc7_pc]; decide
+        have hc8_pc : c8.pc = 0x1580#64 := by change c7.pc + _ = _; rw [hc7_pc]; decide
         have hc8_ra : c8.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 205) := by rw [hc8, jal_getReg_x1, hc7_pc]; decide
         have hmid8 : MidBufHolds c8 (allMid.zeroExtend 1536) := fun k hk => by
           have h1 : c8.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) = c7.getByte (ADDR_MIDBUF + BitVec.ofNat 64 k) := by

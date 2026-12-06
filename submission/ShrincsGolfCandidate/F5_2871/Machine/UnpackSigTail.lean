@@ -31,7 +31,7 @@ set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
-abbrev VF_US_BASE : Word := 0x16ac#64
+abbrev VF_US_BASE : Word := 0x1604#64
 abbrev US_SP_FRAME : Word := 0xfffc70#64  -- DATA_BASE - 64
 
 /-! ### Shared `unpack_sig` Symbolic Blocks (Phases 1–2 & Epilogue) -/
@@ -246,7 +246,7 @@ private theorem us_tail_load_loop (raw : Bytes SIG_BYTES) :
       rw [CodeAt.fetch_at codeAt_VF_unpack_sig 16 0xf91ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJal := Steps.of_jal_ra hfJal
     set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 112))) with hs2
-    have hs2_pc : s2.pc = 0x167c#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
+    have hs2_pc : s2.pc = 0x15d4#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
     have hs2_ra : s2.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 17) := by rw [hs2, jal_getReg_x1, hs1_pc]; decide
     obtain ⟨s3, hstLLB, hs3_pc, hs3_10, hregLLB, hmemLLB⟩ :=
       loadLeBytes_spec codeAt_VF_load_le_bytes s2 hs2_pc (BitVec.ofNat 64 (80 + 2791 + 4 * i)) 4
@@ -503,7 +503,7 @@ private theorem us_q13_grp_loop (tailNat : Nat) (htail : tailNat < 2 ^ 640) :
       rw [CodeAt.fetch_at codeAt_VF_unpack_sig 27 0xed5ff0ef#32 rfl s1 hs1_pc]; rfl
     have hstJal := Steps.of_jal_ra hfJal
     set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 300))) with hs2
-    have hs2_pc : s2.pc = 0x15ec#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
+    have hs2_pc : s2.pc = 0x1544#64 := by change s1.pc + _ = _; rw [hs1_pc]; decide
     have hs2_ra : s2.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 28) := by rw [hs2, jal_getReg_x1, hs1_pc]; decide
     obtain ⟨s3, hstDM, hs3_pc, hs3_10, hs3_tl, hregDM, hmemDM⟩ :=
       divmodU32_spec codeAt_VF_divmod_u32 s2 hs2_pc (tailNat / 5 ^ (13 * g)) (5 ^ 13)
@@ -857,7 +857,7 @@ theorem us_phase1_tail (s : MachineState) (hpc : s.pc = VF_US_BASE)
     rw [CodeAt.fetch_at codeAt_VF_unpack_sig 41 0xe9dff0ef#32 rfl s4a hs4a_pc]; rfl
   have hstJal10 := Steps.of_jal_ra hfJal10
   set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 356))) with hs4b
-  have hs4b_pc : s4b.pc = 0x15ec#64 := by change s4a.pc + _ = _; rw [hs4a_pc]; decide
+  have hs4b_pc : s4b.pc = 0x1544#64 := by change s4a.pc + _ = _; rw [hs4a_pc]; decide
   have hs4b_ra : s4b.getReg .x1 = VF_US_BASE + BitVec.ofNat 64 (4 * 42) := by rw [hs4b, jal_getReg_x1, hs4a_pc]; decide
   obtain ⟨s5, hstDM10, hs5_pc, hs5_10, hs5_tl, hregDM10, hmemDM10⟩ :=
     divmodU32_spec codeAt_VF_divmod_u32 s4b hs4b_pc (tailNat / 5 ^ 169) (5 ^ 10)

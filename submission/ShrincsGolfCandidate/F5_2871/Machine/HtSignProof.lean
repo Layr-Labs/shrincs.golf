@@ -5,14 +5,14 @@ import ShrincsGolfCandidate.F5d.DenseAt
 # F5_2871 RV64IM `ht_sign` Full Refinement Proof (`HtSignProof.lean`)
 
 Composes `wotsLeafSign_spec`, `wotsEvalDigest_spec`, and `ht_tree_spec` across all 4 hypertree
-layers `l = 0..3` on `SG_CODE_ht_sign` (`0x23f4#64`, 196 insns), exporting:
+layers `l = 0..3` on `SG_CODE_ht_sign` (`0x2420#64`, 196 insns), exporting:
 - `htSignIdeal`: monadic oracle ideal returning `(totalBlocks, grindCalls, Option ((l : Fin 4) → HtLayerSig l))`
 - `evalWithAnswerFn_htSignIdeal`: exact semantic equivalence with the 4 `signHtLayerF` calls,
   exact compression upper bound `≤ HT_DET_BLOCKS + w0 + w1 + w2 + w3` (`HT_DET_BLOCKS = 2,748,668`),
   and exact billed grind-call count matching `signCallsF`.
 - `htSignIdeal_bounded`: `AllQueriesBounded (htSignIdeal skSeed pos rBgs)`.
 - `htSign_spec`: `SimRun signImage` refinement with `c.blocks = res.1`, `res.2.1 ≤ c.calls`,
-  `c.steps ≤ 8_500_000_000`, `c.cycles ≤ 28_000_000_000`, exact `NARR` + `ADDR_CTRS` layout on
+  `c.steps ≤ 1_844_001_446`, `c.cycles ≤ 6_338_282_512`, exact `NARR` + `ADDR_CTRS` layout on
   success, and `a0 = 0 / 1` status code.
 
 Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
@@ -22,8 +22,10 @@ which reads the tables, so `ht_grind_spec` and `ht_layer_spec` take `F5d.DenseAt
 `F5d.DenseAt.of_memEq`: every write range is outside the tables, `hsLayerMemRanges_dense`, `htSignMemRanges_dense`);
 the decoder's cost depends on its result, so the grind charges every trial `60` steps and `200` cycles (before: `230`
 and `830`) and the winning trial the decoder's bound once (`denseEvalSteps l`, `denseEvalCycles l`), which restates
-`hsLayerMaxSteps` and `hsLayerMaxCycles`. The routine `ht_sign`, `HT_SIGN_MAX_STEPS`, `HT_SIGN_MAX_CYCLES`, the ideals
+`hsLayerMaxSteps` and `hsLayerMaxCycles`. The routine `ht_sign`, the ideals
 and every functional statement are unchanged.
+
+Changed from submission ecd2db1d: sum the four signing layer bounds with the folded decoder cost for each winning trial.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
@@ -962,13 +964,13 @@ def hsLayerMemRanges (l : Fin 4) : List (Nat × Nat) :=
    (WL_SP_FRAME.toNat, HS_SP_FRAME.toNat)]
 
 /-- Restated (before: `wotsLeafSteps l + 230 * htCtrCap l + htTreeSteps l + 100`): `60` steps a trial (`20`
-around the call and `denseRejectSteps = 37` in the decoder when it rejects) and the decoder's bound
+around the call and `denseRejectSteps = 38` in the decoder when it rejects) and the decoder's bound
 `denseEvalSteps l` once for the winner. -/
 def hsLayerMaxSteps (l : Fin 4) : Nat :=
   wotsLeafSteps l + 60 * htCtrCap l + denseEvalSteps l + htTreeSteps l + 100
 
 /-- Restated (before: `wotsLeafCycles l + 830 * htCtrCap l + htTreeCycles l + 100`): `200` cycles a trial
-(`150` around the call, of which `130` the hash, and `denseRejectCycles = 46` in the decoder when it rejects) and
+(`150` around the call, of which `130` the hash, and `denseRejectCycles = 47` in the decoder when it rejects) and
 the decoder's bound `denseEvalCycles l` once for the winner. -/
 def hsLayerMaxCycles (l : Fin 4) : Nat :=
   wotsLeafCycles l + 200 * htCtrCap l + denseEvalCycles l + htTreeCycles l + 100
@@ -1509,8 +1511,8 @@ def htSignMemRanges : List (Nat × Nat) :=
    (ADDR_MSTACK.toNat, ADDR_MSTACK.toNat + 32 * 10),
    (WL_SP_FRAME.toNat, DATA_BASE.toNat)]
 
-abbrev HT_SIGN_MAX_STEPS : Nat := 8500000000
-abbrev HT_SIGN_MAX_CYCLES : Nat := 28000000000
+abbrev HT_SIGN_MAX_STEPS : Nat := 1844001446
+abbrev HT_SIGN_MAX_CYCLES : Nat := 6338282512
 
 theorem ht_layers_steps_le :
     hsLayerMaxSteps (0 : Fin 4) + hsLayerMaxSteps (1 : Fin 4) +

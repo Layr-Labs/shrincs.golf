@@ -6,12 +6,11 @@ import ShrincsGolfCandidate.F5d.DenseEvalProof
 /-!
 # The layer digest decoder on the dense images (`wots_eval_digest` -> `dense_eval`)
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452, on the F5_2871 tree of
-23aece34), ported to the radix-35 tree of submission ecf9306b (the original there is kaankolcu's). Changed for the
-dense layer labels:
+Derived from submission ecd2db1d's file of the same name (Apache 2.0), which is FF-GardenFn's file (submissions
+8e750bc8 and c25fe452) ported to the tree of submission ecf9306b.
 
 * The old two-rectangle body is gone: the first word of the old routine is now `jal zero, dense_eval`, and
-  `dense_eval` (`CODE_dense_eval`, 131 words appended to both images) decodes the digest as one number
+  `dense_eval` (`CODE_dense_eval`, 157 words appended to both images) decodes the digest as one number
   `X = merkleWords` flattened, valid iff `1 ≤ X ≤ T·C`, label `(X - 1) mod T`, digits by unranking
   `(X - 1) / T` (`F5d.unrank`).
 * `WotsDigInMem` and `wotsEvalClob` keep the original text.
@@ -20,9 +19,10 @@ dense layer labels:
   images at the original entry addresses.
 * `wotsEvalDigest_spec` keeps the original interface and conclusions, adds the hypothesis `F5d.DenseAt s`
   (the tables), and replaces the original bound `st ≤ 210 ∧ cyc ≤ 680` by `denseEvalSteps l`,
-  `denseEvalCycles l` (3,711 / 3,987 / 4,539 / 6,093 steps; 3,729 / 4,005 / 4,557 / 6,111 cycles) with, as a
-  last conjunct, the reject bound (38 steps, 47 cycles) when the word is not accepted. Against the template every
-  bound is one step and one cycle larger: the radix-35 Merkle words of ecf9306b take one more word to read.
+  `denseEvalCycles l` (7,427 / 8,429 / 9,711 / 13,077 steps; 7,445 / 8,447 / 9,729 / 13,095 cycles) with, as a
+  last conjunct, the reject bound (38 steps, 47 cycles) when the word is not accepted.
+
+Changed from submission ecd2db1d: charge the folded reads in each layer's decoder bound, including the entry jump and return.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.CommonSub
@@ -44,7 +44,7 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 /-! ============================================================================
-    SECTION 5: `wots_eval_digest` (entry word) and `dense_eval` (`CODE_dense_eval`, 131 insns)
+    SECTION 5: `wots_eval_digest` (entry word) and `dense_eval` (`CODE_dense_eval`, 157 insns)
     ============================================================================ -/
 
 /-- Decoded WOTS+C digits for layer `l` stored in `ADDR_WOTS_DIG[0..htL l - 1]`. -/
@@ -57,15 +57,16 @@ def wotsEvalClob : List Reg :=
 
 /-! ### Costs (counted on the code of `CODE_dense_eval`)
 
-Accepted word: the entry jump, the 23 words of `merkleWords` and `X - 1`, at most 4 of the range check, at most
+Accepted word: the entry jump, the 23 words of `merkleWords` (radix-35 symbol) and `X - 1`, at most 4 of the range check, at most
 7 of the label, 11 of the shift and the search set-up, at most 12 a probe of the binary search over the `m`
 split prefixes (`denseSearchDepth l` probes, `m ≤ 2 ^ denseSearchDepth l`) and its exit, at most 9 of the
-subtraction, 15 of the split, 64 rounds of at most 9 of the division, 7 before the left half, 5 between the
-halves, 2 at the end; a half of length `n` costs `10 + 12 (n - 1) + 6 Σ` (cycles; `Σ` the digits except its
+subtraction, 23 of the split and folded divisor read, 64 rounds of at most 9 of the division, 7 before the left half, 5 between the
+halves, 2 at the end; a half of length `n` costs `10 + 20 (n - 1) + 14 Σ` (cycles; `Σ` the digits except its
 last). The `mul`/`remu` words cost 4 cycles: 18 cycles more than steps on an accepted word, 9 on a rejected
 one. -/
 
-/-- `⌈log₂ m⌉` for the `m = splitHi l + 1 - splitLo l` split prefixes of layer `l` (362, 408, 462, 510; layer 3 uses depth 10, an upper bound). -/
+/-- Search depth bounds for the 362, 408, 462 and 510 logical split prefixes.
+The last layer retains the bound of ten probes. -/
 def denseSearchDepth : Fin 4 → Nat
   | ⟨0, _⟩ => 9
   | ⟨1, _⟩ => 9
@@ -74,11 +75,11 @@ def denseSearchDepth : Fin 4 → Nat
 
 /-- Cycles of `wots_eval_digest` on an accepted word (entry jump and return included). -/
 def denseEvalCycles (l : Fin 4) : Nat :=
-  693 + 12 * denseSearchDepth l + 12 * (htL l - 2) + 6 * htTargetSum l
+  701 + 12 * denseSearchDepth l + 20 * (htL l - 2) + 14 * htTargetSum l
 
 /-- Steps of `wots_eval_digest` on an accepted word (entry jump and return included). -/
 def denseEvalSteps (l : Fin 4) : Nat :=
-  675 + 12 * denseSearchDepth l + 12 * (htL l - 2) + 6 * htTargetSum l
+  683 + 12 * denseSearchDepth l + 20 * (htL l - 2) + 14 * htTargetSum l
 
 /-- Cycles of `wots_eval_digest` on a word that is not accepted. -/
 def denseRejectCycles : Nat := 47
@@ -87,17 +88,17 @@ def denseRejectCycles : Nat := 47
 def denseRejectSteps : Nat := 38
 
 theorem denseEvalCycles_values :
-    denseEvalCycles 0 = 3717 ∧ denseEvalCycles 1 = 4143 ∧ denseEvalCycles 2 = 4689 ∧
-      denseEvalCycles 3 = 6135 := by decide
+    denseEvalCycles 0 = 7445 ∧ denseEvalCycles 1 = 8447 ∧ denseEvalCycles 2 = 9729 ∧
+      denseEvalCycles 3 = 13095 := by decide
 
 theorem denseEvalSteps_values :
-    denseEvalSteps 0 = 3699 ∧ denseEvalSteps 1 = 4125 ∧ denseEvalSteps 2 = 4671 ∧
-      denseEvalSteps 3 = 6117 := by decide
+    denseEvalSteps 0 = 7427 ∧ denseEvalSteps 1 = 8429 ∧ denseEvalSteps 2 = 9711 ∧
+      denseEvalSteps 3 = 13077 := by decide
 
-theorem denseEvalCycles_le (l : Fin 4) : denseEvalCycles l ≤ 6135 := by
+theorem denseEvalCycles_le (l : Fin 4) : denseEvalCycles l ≤ 13095 := by
   fin_cases l <;> decide
 
-theorem denseEvalSteps_le (l : Fin 4) : denseEvalSteps l ≤ 6117 := by
+theorem denseEvalSteps_le (l : Fin 4) : denseEvalSteps l ≤ 13077 := by
   fin_cases l <;> decide
 
 theorem denseReject_le (l : Fin 4) :
@@ -156,7 +157,7 @@ theorem wotsEvalCode_VF : WotsEvalCode verifyImage VF_PC_wots_eval_digest := by
 
 /-! ### `dense_eval` -/
 
-/-- Full specification of `dense_eval` (`CODE_dense_eval`, 131 insns), entered at its first word. The cost
+/-- Full specification of `dense_eval` (`CODE_dense_eval`, 157 insns), entered at its first word. The cost
 counts everything up to and including the return, not the entry jump. The proof is the routine's, block by block
 and loop by loop, in module `F5d.DenseEvalProof` (`F5d.DenseEval.dn_main`). -/
 theorem denseEval_spec {image : Image} {dbase : Word}

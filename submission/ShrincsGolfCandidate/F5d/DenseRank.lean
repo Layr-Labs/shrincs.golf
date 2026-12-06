@@ -3,11 +3,8 @@ import ShrincsGolfCandidate.F5_2871.Digits
 /-!
 # F5d · dense layer labels: ranking of fixed-sum digit tuples
 
-FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452), on the tree of submission
-ecf9306b (`F5_2871`). It imports `ShrincsGolfCandidate.F5_2871.Digits` and changes nothing in it. Changed from
-the template: only the literals of the layer constants (`denseA_values`, `denseB_values`, `splitHi_values` and
-the docstrings) follow the layer parameters of this tree; every definition and proof is unchanged. The bijection step of `cnt_eq_card` is
-the one of that module's `polyUnitZ_pow_coeff`, re-used here.
+Derived from submission ecd2db1d's file of the same name (Apache 2.0), which is FF-GardenFn's file (submissions
+8e750bc8 and c25fe452) ported to the tree of submission ecf9306b.
 
 For a layer `l` the valid digit tuples are the `d : Fin L → Nat` with every `d c < w` and `∑ d = s`
 (`L = htL l`, `w = htW l`, `s = htTargetSum l`); there are `layerCount l` of them
@@ -26,6 +23,8 @@ half and the right half in lexicographic order).
 
 Everything is proved generically in `(w, a, b, s)`; the four layers are instances. No tuple is enumerated
 and no table is evaluated by the kernel.
+
+Changed from submission ecd2db1d: prove count reflection by complementing each digit in the fixed-sum fiber.
 -/
 
 namespace ShrincsGolfCandidate.F5d
@@ -265,6 +264,42 @@ theorem cnt_eq_card (w : Nat) : ∀ (k s : Nat),
       rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
       intro f _
       omega
+
+/-- Reflecting every digit about the top digit reverses the sum within its support. -/
+theorem cnt_reflect (w i j : Nat) (hj : j ≤ i * (w - 1)) :
+    cnt w i j = cnt w i (i * (w - 1) - j) := by
+  let flip (f : Fin i → Fin w) (k : Fin i) : Fin w :=
+    ⟨w - 1 - (f k).val, by have := (f k).isLt; omega⟩
+  have inv (f : Fin i → Fin w) : flip (flip f) = f := by
+    funext k
+    apply Fin.ext
+    change w - 1 - (w - 1 - (f k).val) = (f k).val
+    have := (f k).isLt
+    omega
+  have total (f : Fin i → Fin w) :
+      (∑ k, (flip f k).val) + (∑ k, (f k).val) = i * (w - 1) := by
+    rw [← Finset.sum_add_distrib]
+    calc
+      _ = ∑ _k : Fin i, (w - 1) := by
+        apply Finset.sum_congr rfl
+        intro k _
+        change w - 1 - (f k).val + (f k).val = w - 1
+        have := (f k).isLt
+        omega
+      _ = _ := by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+  simp only [cnt_eq_card]
+  apply Finset.card_bij (fun f _ => flip f)
+  · intro f hf
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+    have := total f
+    omega
+  · intro f _ g _ he
+    exact (inv f).symm.trans ((congrArg flip he).trans (inv g))
+  · intro g hg
+    refine ⟨flip g, ?_, inv g⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+    have := total g
+    omega
 
 /-- Convolution: splitting a tuple into lengths `a` and `b`. -/
 theorem cnt_add (w a : Nat) : ∀ b s,

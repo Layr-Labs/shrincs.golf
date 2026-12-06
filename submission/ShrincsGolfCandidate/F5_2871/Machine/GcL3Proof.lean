@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.F5_2871.Machine.GcSignDefs
 /-!
 # gc-F5 sign: hypertree layer 3 from the precomputed top table (`GcL3Proof.lean`)
 
-`gc_l3` (sign words 1536..1653, `0x2800`) is entered by `jal ra, gc_l3` at ht_sign word 180 after layers
+`gc_l3` (sign words 1547..1664, `0x282c`) is entered by `jal ra, gc_l3` at ht_sign word 180 after layers
 0..2. It re-runs the ht_sign layer header (`[15..34]`), reads the sibling leaf `T0[lf ^^^ 1]` from the top
 table instead of calling `wots_leaf_sign`, grinds the WOTS digest counter exactly like ht_sign `[36..90]`,
 recomputes the target leaf with taps (`wots_leaf_sign(3, lf, 0, 1)`), copies the auth path from the table
@@ -18,6 +18,8 @@ grind calls the dense decoder (`wotsEvalDigest_spec`, entered through `wotsEvalC
 (before: `230` and `830`; a rejected trial costs the decoder at most `denseRejectSteps` / `denseRejectCycles`) and the
 winner the decoder's bound `denseEvalSteps l` / `denseEvalCycles l` once, which restates `L3_MAX_STEPS` and
 `L3_MAX_CYCLES`; `l3_carry` cites `htP_le_16` where it cited `htP_le_14`. The code of `gc_l3` is unchanged.
+
+Changed from submission ecd2db1d: charge at most 13,077 steps and 13,095 cycles for the winning top-layer decode.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.GcL3Proof
@@ -904,14 +906,12 @@ theorem l3_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
 
 /-! ### Section 5: `htSignL3_spec` -/
 
-/-- Restated (before: `964731000`, at least `wotsLeafSteps 3 + 230 * htCtrCap 3 + 500`): `wotsLeafSteps 3 = 39910`,
-`60 * htCtrCap 3 = 251658240`, `8000` for the decoder's winning call (`denseEvalSteps 3 ≤ 8000`, `l3_dense_le`), `500`. -/
-abbrev L3_MAX_STEPS : Nat := 251706650
-/-- Restated (before: `3481507000`, at least `wotsLeafCycles 3 + 830 * htCtrCap 3 + 800`): `232960 + 200 * 4194304 +
-8000 + 800`. -/
-abbrev L3_MAX_CYCLES : Nat := 839102560
+/-- Leaf, rejected trials, one winning decoder call, and the remaining layer overhead. -/
+abbrev L3_MAX_STEPS : Nat := 251711727
+/-- The same decomposition in cycles: 232960 + 200 · 4194304 + 13095 + 800. -/
+abbrev L3_MAX_CYCLES : Nat := 839107655
 
-theorem l3_dense_le : denseEvalSteps (3 : Fin 4) ≤ 8000 ∧ denseEvalCycles (3 : Fin 4) ≤ 8000 := by decide
+theorem l3_dense_le : denseEvalSteps (3 : Fin 4) ≤ 13077 ∧ denseEvalCycles (3 : Fin 4) ≤ 13095 := by decide
 
 theorem l3_max_steps_ge :
     wotsLeafSteps (3 : Fin 4) + 60 * htCtrCap (3 : Fin 4) + denseEvalSteps (3 : Fin 4) + 500 ≤ L3_MAX_STEPS := by decide
@@ -944,8 +944,8 @@ theorem l3_main (l : Fin 4) (hl : l = 3) (skSeed : Node) (tbl : Nat → Nat → 
   have hWLC : wotsLeafCycles l = 232960 := by subst hl; decide
   have hWLB : wotsLeafBlocks l = L3_SIGN_COMPS := by subst hl; decide
   have hCap : htCtrCap l = 4194304 := by subst hl; decide
-  have hDES : denseEvalSteps l ≤ 8000 := by subst hl; exact l3_dense_le.1
-  have hDEC : denseEvalCycles l ≤ 8000 := by subst hl; exact l3_dense_le.2
+  have hDES : denseEvalSteps l ≤ 13077 := by subst hl; exact l3_dense_le.1
+  have hDEC : denseEvalCycles l ≤ 13095 := by subst hl; exact l3_dense_le.2
   have hlf_pow : lf < 2 ^ htH l := Nat.mod_lt _ (by positivity)
   have hlf8 : lf < 2 ^ 8 := by rw [hH8] at hlf_pow; exact hlf_pow
   have hlf1024 : lf < 1024 := lt_of_lt_of_le hlf8 (by decide)

@@ -15,9 +15,8 @@ now links to an entry shim (`lui sp, 0x1000; addi sp, sp, -1200; jal zero, unpac
 with `ra = 0x1004` and `sp = DATA_BASE` as before (the loader's sp is now the image data base, below the decoder's
 tables; the steps are `F5d.verify_entry_shim`); the private `verify_init_mem` loses its `sp` conjunct and gains
 `DenseAt`; `DenseAt` (the decoder's tables) is carried beside `RodataAt`, across the gate-carry hook, to
-`htVerify_spec`; the cycle bound is `568800 = 2844 * 200` (was `569800`) and the internal step fuel is raised by the
-decoder's cost (`htVerify_spec` takes 80000 steps, was 60000). The exported statements are unchanged but for the
-cycle constant.
+`htVerify_spec`, which now takes 94958 steps. The exported verifier statements retain the cycle bound
+`568800 = 2844 * 200`.
 
 Composes `unpackSig_spec`, 97-bit counter-mode salt `H_MSG` hashing (`w0 = 3`), the gc-F5 gate-carry hook
 `gcHook_spec` (clears answer bits `48..63` in the digest buffer and ORs `hmsgC16` into Merkle slot 41),
@@ -29,6 +28,8 @@ the unchanged `checkHMsg_spec` (which then decides `hmsgAcceptLo`), `decodeHMsg_
 - `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS`
 - `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568800` (`= 2844 * 200`)
 - `verify_bounded`: `AllQueriesBounded (submission.run .verify (msg, pk, raw))`
+
+Changed from submission ecd2db1d: use the folded layer fuel and bound the full verifier by 523,195 cycles before its one-cycle halt.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.VerifyProof
@@ -271,7 +272,7 @@ private theorem SimRun.bind_flat {image : Image} {s : MachineState} {α β : Typ
   (h₁.bind h₂).conseq le_rfl (by rintro u b c ⟨_, _, _, _, _, _, hq, _, rfl⟩ _; exact hq)
 
 /-- A register write leaves every byte as it was (used instead of a `change` through `setReg`, which made the kernel
-evaluate the loader's writes of the 235,216 data bytes). -/
+evaluate the loader's table writes). -/
 private theorem getByte_setReg' (s : MachineState) (r : Reg) (v a : Word) :
     (s.setReg r v).getByte a = s.getByte a := by
   unfold MachineState.getByte; rw [MachineState.getMem_setReg]
@@ -295,11 +296,9 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
   have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
       80#64 (bytes raw)).setReg .x2 IMAGE_DATA_BASE := initialState_verify_eq msg pk raw
-  -- The pc by rewriting (no `simp only` unfolding the `set` names: that made the kernel run 130 s)
-  have hpc0 : s0.pc = 0x1000#64 := by
-    rw [hfold, MachineState.pc_setReg, pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords,
-      pc_writeBytesAsWords]
-    try rfl
+  have hpc0 : s0.pc = 0x1000#64 :=
+    (congrArg MachineState.pc hfold).trans (by
+      simp only [MachineState.pc_setReg, pc_writeBytesAsWords] <;> rfl)
   set sA := Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
@@ -380,7 +379,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       by rw [CodeAt.fetch_at codeAt_VF_start 39 0x00000073#32 rfl v hv_pc, decode_ecall],
       by rw [hv, SymState.toState_getReg]; simp [vfSymFail.res, RegFile.get, E.eval],
       by rw [hv, SymState.toState_getReg]; simp [vfSymFail.res, RegFile.get, E.eval]⟩
-  -- `[0]` `jal ra, vf_entry_shim`, then the shim `[314..316]` (`sp = DATA_BASE`) and `jal zero, unpack_sig`:
+  -- `[0]` `jal ra, vf_entry_shim`, then the shim `[318..320]` (`sp = DATA_BASE`) and `jal zero, unpack_sig`:
   -- `unpack_sig` is entered with `ra = 0x1004` and `sp = DATA_BASE`, as after the base's word 0
   obtain ⟨s0a, hstEnt, hs0a_pc, hs0a_1, hs0a_2, -, hmem0a⟩ := F5d.verify_entry_shim s0 hs0_pc
   have hraw0a : readBuffer s0a 80 SIG_BYTES = raw := by
@@ -399,14 +398,17 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
   set s2 := vfSymBr1.res.st.toState s1 (vfSymBr1.res.pc.eval s1 + ((0x1000#64 + BitVec.ofNat 64 (4 * 1)) - 0x1000#64)) with hs2
   have hregB1 : ∀ r, s2.getReg r = s1.getReg r := fun r => by rw [hs2, SymState.toState_getReg]; cases r <;> rfl
   have hmemB1 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil vfMemNilBr1 s1 _
-  have hsim : SimRun verifyImage s0 (verifyIdeal msg pk raw) 160010
+  -- Cycles through H_MSG: 4 + 51000 + 1 + 25 + 130 = 51160. Through BGS:
+  -- 1 + 11 + 16 + 1 + 1 + 7000 + 1 + 100000 = 107031 more.
+  -- Calling ht_verify, its 365000-cycle contract, three exit instructions and HALT add 365005.
+  have hsim : SimRun verifyImage s0 (verifyIdeal msg pk raw) 170524
       (fun t ok c =>
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 160010 ∧ c.cycles ≤ 568799 ∧ c.blocks ≤ VERIFY_COMPS) := by
+        c.steps ≤ 170524 ∧ c.cycles ≤ 523195 ∧ c.blocks ≤ VERIFY_COMPS) := by
     unfold verifyIdeal
-    change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 160010 _
+    change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 170524 _
     cases hvt : sig.validTail with
     | false =>
       simp only [Bool.not_false, ↓reduceIte]
@@ -485,7 +487,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         · rw [hs3, SymState.toState_getMem]; simp [vfSymHMsg.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hmem02_lo 0x48#64 (by decide), hs0, hm24_0]
       have hpreHash := SimRun.steps_then (((hstEnt.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine (SimRun.bind_flat hpreHash (m₂ := 115010) (fun s4 hmsg c1 hP1 _ => by
+      refine (SimRun.bind_flat hpreHash (m₂ := 127493) (fun s4 hmsg c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1
         have hs4_pc : (writeHash s3 hmsg).pc = 0x1000#64 + BitVec.ofNat 64 (4 * 28) := by
           rw [writeHash_pc, hs3_pc]; decide
@@ -612,7 +614,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
             (hd7.of_memEqOutside (ranges := []) (fun _ _ => rfl) (fun _ h => by cases h))
             (SigInMem.of_memEqOutside (ranges := []) hsig7 (fun _ _ => rfl) (fun _ h => by cases h))
           have hpreBgs := SimRun.steps_then ((((((hstJC.trans hstHk).trans hstC).trans hstB2).trans hstJD).trans hstD).trans hstJB) hbgs
-          refine (SimRun.bind_flat hpreBgs (m₂ := 80010) (fun s8 rBgs c2 hP2 _ => by
+          refine (SimRun.bind_flat hpreBgs (m₂ := 94962) (fun s8 rBgs c2 hP2 _ => by
             obtain ⟨c2', ⟨hs8_pc, hcl0, hcl8, hcl16, hcl24, hregB, hmemB, hc2_st, hc2_cyc, hc2_blk, _⟩, _, hc2_eq⟩ := hP2
             have hs8_pc' : s8.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 32) := by
               rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc']; decide
@@ -653,8 +655,8 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                 fetch verifyImage t = some (.base .ECALL) ∧
                 t.getReg .x5 = 1#64 ∧
                 t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-                (c1.add (c2.add c3)).steps ≤ 160010 ∧
-                (c1.add (c2.add c3)).cycles ≤ 568799 ∧
+                (c1.add (c2.add c3)).steps ≤ 170524 ∧
+                (c1.add (c2.add c3)).cycles ≤ 523195 ∧
                 (c1.add (c2.add c3)).blocks ≤ VERIFY_COMPS)
               (fun s9 ok c3 hP3 _ => by
                 obtain ⟨c3', ⟨hs9_pc, hs9_10, _, _, hc3_st, hc3_cyc, hc3_blk⟩, _, rfl⟩ := hP3
@@ -690,48 +692,44 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                     by rw [hc1_eq, hc2_eq]; simp only [ExecCost.add, hc2_blk, reqHMsgFolded, qBlock1, Query.blocks, VERIFY_COMPS] at hc3_blk ⊢; omega⟩)).conseq
               (by omega) (fun _ _ _ h _ => h))).conseq (by simp [vfSymBr2.res]; omega) (fun _ _ _ h _ => h))).conseq
         (by simp [vfSymBr1.res, vfSymHMsg.res]; omega) (fun _ _ _ h _ => h)
-  exact hsim.halt (by decide : 160010 + 1 ≤ CYCLE_LIMIT) (fun t ok c hP _ => by
+  exact hsim.halt (by decide : 170524 + 1 ≤ CYCLE_LIMIT) (fun t ok c hP _ => by
     obtain ⟨hf, ht5, ht10, _, hcyc, hblk⟩ := hP
-    refine ⟨hf, ht5, ?_, hblk, by dsimp only; omega, hblk, rfl⟩
+    have htotal : c.cycles + 1 ≤ 523196 := Nat.succ_le_succ hcyc
+    refine ⟨hf, ht5, ?_, hblk, htotal.trans (by decide : 523196 ≤ 568800), hblk, rfl⟩
     cases ok <;> simp [ht10])
 
 theorem verify_output (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).output =
       if verifyWireF h pk msg raw then some () else none := by
   have h1 := eval_run_output submission .verify (msg, pk, raw) h
-  have himg : submission.image .verify = verifyImage := rfl
-  rw [himg] at h1
+  simp only [image_verify] at h1
   obtain ⟨hexit, _, _, _, _⟩ := (verify_execSim msg pk raw).eval h
-  rw [h1]; dsimp only
+  rw [h1]; try dsimp only
   rw [hexit, evalWithAnswerFn_verifyIdeal h msg pk raw]
   cases verifyWireF h pk msg raw <;> rfl
 
 theorem verify_calls (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     Spec.hashCalls h (submission.run .verify (msg, pk, raw)) = verifyWireCallsF h msg raw := by
   have h1 := hashCalls_run submission .verify (msg, pk, raw) h
-  have himg : submission.image .verify = verifyImage := rfl
-  rw [himg] at h1
+  simp only [image_verify] at h1
   exact h1.trans (((verify_execSim msg pk raw).hashCalls_eq h).trans (hashCalls_verifyIdeal h msg pk raw))
 
 theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS := by
   have h1 := eval_run_compressions submission .verify (msg, pk, raw) h
-  have himg : submission.image .verify = verifyImage := rfl
-  rw [himg] at h1
+  simp only [image_verify] at h1
   exact h1 ▸ ((verify_execSim msg pk raw).eval h).2.1
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568800 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
-  have himg : submission.image .verify = verifyImage := rfl
-  rw [himg] at h1
+  simp only [image_verify] at h1
   exact h1 ▸ ((verify_execSim msg pk raw).eval h).2.2.1
 
 theorem verify_bounded (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     AllQueriesBounded (submission.run .verify (msg, pk, raw)) := by
   apply allQueriesBounded_run submission .verify (msg, pk, raw)
-  have himg : submission.image .verify = verifyImage := rfl
-  rw [himg]
+  simp only [image_verify]
   exact (verify_execSim msg pk raw).allQueriesBounded (verifyIdeal_bounded msg pk raw)
 
 end ShrincsGolfCandidate.F5_2871.Machine.VerifyProof

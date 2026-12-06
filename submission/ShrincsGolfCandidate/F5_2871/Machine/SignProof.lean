@@ -24,6 +24,8 @@ on `SG_CODE_start` (`0x1000#64`, 67 insns), exporting:
 - `sign_calls`: `signCallsF h sk msg ≤ Spec.hashCalls h (submission.run .sign (sk, msg))`
 - `sign_bounded`: `AllQueriesBounded (submission.run .sign (sk, msg))`
 - `sign_termination`: `(evalWithAnswerFn h (submission.run .sign (sk, msg))).cycles < CYCLE_LIMIT`
+
+Changed from submission ecd2db1d: compose the top-level fuel from the table build, 97-bit salt walk, hypertree and pack bounds.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.SignProof
@@ -426,10 +428,9 @@ private theorem sign_init_mem (sk : SecretKey) (msg : Message) :
   have hfold : s0 = (((Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData).writeBytesAsWords
       0#64 (bytes sk)).writeBytesAsWords 48#64 (bytes msg)).setReg .x2 IMAGE_DATA_BASE :=
     initialState_sign_eq sk msg
-  -- The pc by rewriting (no `simp only` unfolding the `set` names: that made the kernel evaluate the data)
-  have hpc0 : s0.pc = 0x1000#64 := by
-    rw [hfold, MachineState.pc_setReg, pc_writeBytesAsWords, pc_writeBytesAsWords, pc_writeBytesAsWords]
-    try rfl
+  have hpc0 : s0.pc = 0x1000#64 :=
+    (congrArg MachineState.pc hfold).trans (by
+      simp only [MachineState.pc_setReg, pc_writeBytesAsWords] <;> rfl)
   set sA := Riscv.initialMachine.writeBytesAsWords IMAGE_DATA_BASE denseData
   set sB := sA.writeBytesAsWords 0#64 (bytes sk)
   set sC := sB.writeBytesAsWords 48#64 (bytes msg)
@@ -843,8 +844,8 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
   obtain ⟨s0j, hstEnt, hs0j_pc, -, hs0j_2, -, hmemEnt⟩ := F5d.sign_entry_shim s0 hs0_pc
   have hTb := gcTb_spec (skSeedOf sk) s0j hs0j_pc hs0j_2
     ⟨(hmemEnt _).trans hsk0.1, (hmemEnt _).trans hsk0.2⟩ (rodataAt_of_memEq hro0 hmemEnt)
-  have hTBs : TB_MAX_STEPS ≤ 100000000 := by decide
-  have hTBc : TB_MAX_CYCLES ≤ 100000000 := by decide
+  have hTBs : TB_MAX_STEPS = 10240000 := by decide
+  have hTBc : TB_MAX_CYCLES = 59700000 := by decide
   rw [signIdeal_eq]
   have hsim : SimRun signImage s0
       (gcTbIdeal (skSeedOf sk) >>= fun tbl =>
@@ -862,7 +863,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         | none => pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
         | some htFn =>
           pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn)))
-      11000000000
+      3537898735
       (fun t out c =>
         fetch signImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
@@ -870,9 +871,9 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         (∀ sig, out.2.2 = some sig → readBuffer t 80 SIG_BYTES = encodeSig sig) ∧
         c.blocks = out.1 ∧
         out.2.1 ≤ c.calls ∧
-        c.steps ≤ 11000000000 ∧
-        c.cycles ≤ 37000000000) := by
-    refine (SimRun.bind_flat (SimRun.steps_then hstEnt hTb) (m₂ := 10900000000) (fun sT tbl cT hPT _ => by
+        c.steps ≤ 3537898735 ∧
+        c.cycles ≤ 12888492750) := by
+    refine (SimRun.bind_flat (SimRun.steps_then hstEnt hTb) (m₂ := 3527658731) (fun sT tbl cT hPT _ => by
       obtain ⟨cT', ⟨hsT_pc, hsT_2, hsT_5, htblT, hregT, hmemT, hcT_st, hcT_cyc, hcT_blk, hcT_cal⟩, _, hcT_eq⟩ := hPT
       have hsT_pc1 : sT.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by rw [hsT_pc]; decide
       have hmemT0 : ∀ a : Word, a.toNat < 0x1000 → sT.getMem a = s0.getMem a := fun a ha =>
@@ -930,7 +931,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
           s1.getMem (ADDR_HBUF + 56#64) = msg.extractLsb' 192 64 := by
         refine ⟨?_, ?_, ?_, ?_⟩ <;> (rw [hs1, SymState.toState_getMem]; simp [sgSymPrf.res, memEval, Addr.eval, E.eval, ADDR_HBUF, hsT_5, hmT0, hmT8, hmT16, hmT24])
       refine (SimRun.bind_flat (SimRun.steps_then hstPrf (SimRun.of_hash hf_prf hs1_5 hv_prf hq_prf))
-        (m₂ := 10300000000) (fun s2 prfAns c1 hP1 _ => by
+        (m₂ := 3527658710) (fun s2 prfAns c1 hP1 _ => by
           obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1
           set baseSalt := saltOf prfAns
           have hs2_pc : (writeHash s1 prfAns).pc = 0x1000#64 + BitVec.ofNat 64 (4 * 22) := by rw [writeHash_pc, hs1_pc]; decide
@@ -977,7 +978,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
             ((hmem13_msg (ADDR_HBUF + 48#64) (by decide) (by decide)).trans hs1_msg.2.2.1)
             ((hmem13_msg (ADDR_HBUF + 56#64) (by decide) (by decide)).trans hs1_msg.2.2.2)
             hro3 htbl3
-          refine (SimRun.bind_flat (SimRun.steps_then hstSI hfts) (m₂ := 8600000000) (fun s4 fts c2 hP2 _ => by
+          refine (SimRun.bind_flat (SimRun.steps_then hstSI hfts) (m₂ := 1917045958) (fun s4 fts c2 hP2 _ => by
             obtain ⟨c2', ⟨_, hfts_le, hc2_blk, hc2_cal, hc2_st, hc2_cyc, hs4_2, _, _, hmem34, hfts_m⟩, _, hc2_eq⟩ := hP2
             cases hfm : fts.2 with
             | none =>
@@ -1064,7 +1065,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                 (rodataAt_of_memEq hro6 fun _ => rfl)
                 (hdec6.of_memEqOutside (ranges := []) (fun _ _ => rfl) (fun _ h => by cases h))
               refine (SimRun.bind_flat (SimRun.steps_then ((((hstSS.trans hstJD).trans hstD).trans hstJB)) hbgs)
-                (m₂ := 8510000000) (fun s7 bgs c3 hP3 _ => by
+                (m₂ := 1844039451) (fun s7 bgs c3 hP3 _ => by
                   obtain ⟨c3', ⟨hs7_pc, hs7_2, hcl7, hu0_7, hup_7, hbgs_7, hregB, hmemB, hc3_st, hc3_cyc, hc3_blk⟩, _, hc3_eq⟩ := hP3
                   have hs7_pc' : s7.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 58) := by rw [hs7_pc, hs6a, jal_getReg_x1, hs6_pc']; decide
                   have hmem67 : MemEqOutside bgsSignMemRanges s6 s7 := fun a ha => by rw [hmemB a ha, hs6a, jal_getMem]
@@ -1112,7 +1113,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                      by rw [hs7a, jal_getMem]; exact hcl7.2.2.1, by rw [hs7a, jal_getMem]; exact hcl7.2.2.2⟩
                     (hsk7.of_memEqOutside (ranges := []) (fun _ _ => rfl) (fun _ h => by cases h))
                     (rodataAt_of_memEq hro7 fun _ => rfl) (hden7.of_getMem_eq fun _ _ _ => rfl) htbl7
-                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 50010) (fun s8 ht c4 hP4 _ => by
+                  refine (SimRun.bind_flat (SimRun.steps_then hstJH hht) (m₂ := 38004) (fun s8 ht c4 hP4 _ => by
                     obtain ⟨c4', ⟨hs8_pc, hs8_2, hs8_10, hc4_blk, hc4_cal, hc4_st, hc4_cyc, _, hmemH, hht_m⟩, _, hc4_eq⟩ := hP4
                     have hs8_pc' : s8.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 59) := by rw [hs8_pc, hs7a, jal_getReg_x1, hs7_pc']; decide
                     -- `[59]` `bne a0, zero, +20`
@@ -1214,7 +1215,7 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
             (by simp only [sgSymSaltInit.res, FTS_MAX_CTR]; omega) (fun _ _ _ h _ => h))).conseq
         (by simp only [sgSymPrf.res]; omega) (fun _ _ _ h _ => h)
     )).conseq (by decide) (fun _ _ _ h _ => h)
-  exact hsim.halt (by decide : 11000000000 + 1 ≤ CYCLE_LIMIT) (fun t out c hP _ => by
+  exact hsim.halt (by decide : 3537898735 + 1 ≤ CYCLE_LIMIT) (fun t out c hP _ => by
     obtain ⟨hf, ht5, ht10, hbuf, hblk, hcal, _, hcyc⟩ := hP
     refine ⟨hf, ht5, ?_, ?_, hblk, by dsimp only; unfold CYCLE_LIMIT; omega, hblk, hcal⟩
     · cases h : out.2.2 <;> simp [ht10, h]
@@ -1250,11 +1251,10 @@ theorem sign_output (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).output =
       (signStructF h sk msg).map WireCodec.encodeSig := by
   have h1 := eval_run_output submission .sign (sk, msg) h
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg] at h1
+  simp only [image_sign] at h1
   obtain ⟨hexit, hbuf, _, _, _, _⟩ := (sign_execSim sk msg).eval h
   obtain ⟨hsem, _, _⟩ := evalWithAnswerFn_signIdeal h sk msg
-  rw [h1]; dsimp only
+  rw [h1]; try dsimp only
   rw [hexit, ← hsem]
   cases hopt : (evalWithAnswerFn h (signIdeal sk msg)).2.2 with
   | none => simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Option.map_none]; rfl
@@ -1266,8 +1266,7 @@ theorem sign_compressions (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).compressions ≤
       signCompBoundF h sk msg := by
   have h1 := eval_run_compressions submission .sign (sk, msg) h
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg] at h1
+  simp only [image_sign] at h1
   have h2 := ((sign_execSim sk msg).eval h).2.2.1
   have h3 := (evalWithAnswerFn_signIdeal h sk msg).2.1
   omega
@@ -1275,8 +1274,7 @@ theorem sign_compressions (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem sign_calls (h : Hash) (sk : SecretKey) (msg : Message) :
     signCallsF h sk msg ≤ Spec.hashCalls h (submission.run .sign (sk, msg)) := by
   have h1 := hashCalls_run submission .sign (sk, msg) h
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg] at h1
+  simp only [image_sign] at h1
   have h2 := (sign_execSim sk msg).hashCalls_eq h
   have h3 := ((sign_execSim sk msg).eval h).2.2.2.2.2
   have h4 := (evalWithAnswerFn_signIdeal h sk msg).2.2
@@ -1285,15 +1283,13 @@ theorem sign_calls (h : Hash) (sk : SecretKey) (msg : Message) :
 theorem sign_cycles (h : Hash) (sk : SecretKey) (msg : Message) :
     (evalWithAnswerFn h (submission.run .sign (sk, msg))).cycles < CYCLE_LIMIT := by
   have h1 := eval_run_cycles submission .sign (sk, msg) h
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg] at h1
+  simp only [image_sign] at h1
   exact h1 ▸ ((sign_execSim sk msg).eval h).2.2.2.1
 
 theorem sign_bounded (sk : SecretKey) (msg : Message) :
     AllQueriesBounded (submission.run .sign (sk, msg)) := by
   apply allQueriesBounded_run submission .sign (sk, msg)
-  have himg : submission.image .sign = signImage := rfl
-  rw [himg]
+  simp only [image_sign]
   exact (sign_execSim sk msg).allQueriesBounded (signIdeal_bounded sk msg)
 
 end ShrincsGolfCandidate.F5_2871.Machine.SignProof

@@ -37,7 +37,7 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 def SG_PS_BASE : Word := 0x171c#64
-def PS_SP_FRAME : Word := 0xfffb10#64
+def PS_SP_FRAME : Word := 0xfffb30#64
 
 theorem psSub (off len : Nat) (blk : List (BitVec 32))
     (hblk : blk = (SG_CODE_pack_sig.drop off).take len) (hlen : off + len ≤ SG_CODE_pack_sig.length) :

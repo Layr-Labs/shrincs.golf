@@ -13,7 +13,7 @@ Provides:
    `Steps.of_ret`, `Steps.of_jal_ra`, direct sub-word steppers).
 3. Frame predicates (`RegsPreserved`, `MemEqOutside`), `writeHash` frame, `readBuffer` ↔ `Requests.packWords`
    ↔ `qBlock1`/`qBlock6`, and `writeBytesAsWords` ↔ `initialState` loading bridges.
-4. `RodataAt` invariant for the 848-byte read-only table at `DATA_BASE = 0xfffcb0` (`HT_PARAMS`,
+4. `RodataAt` invariant for the 1160-byte read-only table at `DATA_BASE = 0xfffb70` (`HT_PARAMS`,
    `BGS_CONSTS`, `SHAPE_META`, `SW_BASE`).
 5. Core shared leaf subroutine specifications (proved once via `CodeAt` and reused across
    `keygenImage`, `signImage`, and `verifyImage`):
@@ -1344,17 +1344,17 @@ theorem getMem_of_getByte {n : Nat} (s : MachineState) (base : Word) (v : Bytes 
   exact hbit.symm
 
 /-! ============================================================================
-    SECTION 4: `RodataAt` (1200-byte static data table at `DATA_BASE = 0xfffb50`)
+    SECTION 4: `RodataAt` (1160-byte static data table at `DATA_BASE = 0xfffb70`)
     ============================================================================ -/
 
-abbrev RODATA_LO : Nat := 0xfffb50
+abbrev RODATA_LO : Nat := 0xfffb70
 
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
 
 def RodataAt (s : MachineState) : Prop :=
-  ∀ i < 1200, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
+  ∀ i < 1160, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
 
-theorem rodata_addr_toNat (i : Nat) (hi : i < 1200) :
+theorem rodata_addr_toNat (i : Nat) (hi : i < 1160) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
@@ -1396,7 +1396,7 @@ theorem RodataAt.writeBytesAsWords_below {s : MachineState} (h : RodataAt s)
 def rodataWord (k : Nat) : Word :=
   bytesToWordLE ((rodataBytes.drop (8 * k)).take 8)
 
-theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 1200) :
+theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 1160) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   set b := j / 8; set r := j % 8
@@ -2239,7 +2239,7 @@ theorem rodataWord_htParam (l : Fin 4) (f : Fin 16) :
 theorem RodataAt.htParam {s : MachineState} (h : RodataAt s) (l : Fin 4) (f : Fin 16) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val)) =
       BitVec.ofNat 64 (htParamField l f) := by
-  have hk : 8 * (16 * l.val + f.val) + 8 ≤ 1200 := by have := l.isLt; have := f.isLt; omega
+  have hk : 8 * (16 * l.val + f.val) + 8 ≤ 1160 := by have := l.isLt; have := f.isLt; omega
   have h1 := h.getMem_word (16 * l.val + f.val) hk
   rw [rodataWord_htParam l f] at h1
   simpa only [show 8 * (16 * l.val + f.val) = 128 * l.val + 8 * f.val by omega] using h1
@@ -2258,8 +2258,9 @@ def shapeLen : Fin 4 → Nat
 def shapeSum : Fin 4 → Nat
   | ⟨0, _⟩ => 12 | ⟨1, _⟩ => 11 | ⟨2, _⟩ => 12 | ⟨3, _⟩ => 17
 
-def shapeSwRow : Fin 4 → Nat
-  | ⟨0, _⟩ => 0 | ⟨1, _⟩ => 4 | ⟨2, _⟩ => 8 | ⟨3, _⟩ => 13
+/-- Start of each suffix-count group, measured in four-byte units from offset 576. -/
+def shapeSwOffset : Fin 4 → Nat
+  | ⟨0, _⟩ => 0 | ⟨1, _⟩ => 34 | ⟨2, _⟩ => 67 | ⟨3, _⟩ => 110
 
 def shapeSwFn (sh : Fin 4) : Nat → Nat → Nat :=
   match sh.val with
@@ -2287,13 +2288,13 @@ private theorem checkShapeMeta :
     (List.finRange 4).all (fun sh =>
       (rodataBytes.getD (544 + 8 * sh.val + 5) 0#8 == BitVec.ofNat 8 (shapeLen sh)) &&
       (rodataBytes.getD (544 + 8 * sh.val + 6) 0#8 == BitVec.ofNat 8 (shapeSum sh)) &&
-      (rodataBytes.getD (544 + 8 * sh.val + 7) 0#8 == BitVec.ofNat 8 (9 * shapeSwRow sh))) = true := by
+      (rodataBytes.getD (544 + 8 * sh.val + 7) 0#8 == BitVec.ofNat 8 (shapeSwOffset sh))) = true := by
   decide +kernel
 
 theorem RodataAt.shapeMeta {s : MachineState} (h : RodataAt s) (sh : Fin 4) :
     s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * sh.val + 5)) = BitVec.ofNat 8 (shapeLen sh) ∧
     s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * sh.val + 6)) = BitVec.ofNat 8 (shapeSum sh) ∧
-    s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * sh.val + 7)) = BitVec.ofNat 8 (9 * shapeSwRow sh) := by
+    s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * sh.val + 7)) = BitVec.ofNat 8 (shapeSwOffset sh) := by
   have hm := List.all_eq_true.mp checkShapeMeta sh (List.mem_finRange sh)
   simp only [Bool.and_eq_true, beq_iff_eq] at hm
   refine ⟨?_, ?_, ?_⟩
@@ -2305,15 +2306,15 @@ private theorem checkSwHalfs :
     (List.finRange 4).all (fun sh =>
       (List.range (shapeLen sh)).all (fun k =>
         (List.range (shapeSum sh + 1)).all (fun rem =>
-          let hidx := 288 + 18 * (shapeSwRow sh + k) + rem
+          let hidx := 288 + 2 * shapeSwOffset sh + 18 * k + rem
           extractHalfword (rodataWord (hidx / 4)) (hidx % 4) ==
             BitVec.ofNat 16 (shapeSwFn sh (k + 1) rem)))) = true := by
   decide +kernel
 
-theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (hidx : Nat) (hh : 2 * hidx + 2 ≤ 1200) :
+theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (hidx : Nat) (hh : 2 * hidx + 2 ≤ 1160) :
     s.getHalfword (DATA_BASE + BitVec.ofNat 64 (2 * hidx)) =
       extractHalfword (rodataWord (hidx / 4)) (hidx % 4) := by
-  have hk : 8 * (hidx / 4) + 8 ≤ 1200 := by omega
+  have hk : 8 * (hidx / 4) + 8 ≤ 1160 := by omega
   have hw := h.getMem_word (hidx / 4) hk
   unfold MachineState.getHalfword
   have hal : alignToDword (DATA_BASE + BitVec.ofNat 64 (2 * hidx)) =
@@ -2328,12 +2329,12 @@ theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (hidx : Nat)
 
 theorem RodataAt.swHalf {s : MachineState} (h : RodataAt s) (sh : Fin 4)
     (k : Nat) (hk : k < shapeLen sh) (rem : Nat) (hrem : rem ≤ shapeSum sh) :
-    s.getHalfword (DATA_BASE + BitVec.ofNat 64 (576 + 36 * (shapeSwRow sh + k) + 2 * rem)) =
+    s.getHalfword (DATA_BASE + BitVec.ofNat 64 (576 + 4 * shapeSwOffset sh + 36 * k + 2 * rem)) =
       BitVec.ofNat 16 (shapeSwFn sh (k + 1) rem) := by
-  set hidx := 288 + 18 * (shapeSwRow sh + k) + rem
-  have h2 : 576 + 36 * (shapeSwRow sh + k) + 2 * rem = 2 * hidx := by omega
-  have hh : 2 * hidx + 2 ≤ 1200 := by
-    fin_cases sh <;> simp [hidx, shapeLen, shapeSum, shapeSwRow] at hk hrem ⊢ <;> omega
+  set hidx := 288 + 2 * shapeSwOffset sh + 18 * k + rem
+  have h2 : 576 + 4 * shapeSwOffset sh + 36 * k + 2 * rem = 2 * hidx := by omega
+  have hh : 2 * hidx + 2 ≤ 1160 := by
+    fin_cases sh <;> simp [hidx, shapeLen, shapeSum, shapeSwOffset] at hk hrem ⊢ <;> omega
   rw [h2, h.getHalfword_eq hidx hh]
   have h1 := List.all_eq_true.mp checkSwHalfs sh (List.mem_finRange sh)
   have h2' := List.all_eq_true.mp h1 k (List.mem_range.mpr hk)

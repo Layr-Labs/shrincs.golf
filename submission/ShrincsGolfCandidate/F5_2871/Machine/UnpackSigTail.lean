@@ -32,7 +32,7 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 abbrev VF_US_BASE : Word := 0x16c0#64
-abbrev US_SP_FRAME : Word := 0xfffb10#64  -- DATA_BASE - 64
+abbrev US_SP_FRAME : Word := 0xfffb30#64  -- DATA_BASE - 64
 
 /-! ### Shared `unpack_sig` Symbolic Blocks (Phases 1–2 & Epilogue) -/
 

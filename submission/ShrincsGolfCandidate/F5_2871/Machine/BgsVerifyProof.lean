@@ -36,7 +36,7 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 abbrev VF_BV_BASE : Word := 0x1a7c#64
-abbrev BV_SP_FRAME : Word := 0xfffae0#64
+abbrev BV_SP_FRAME : Word := 0xfffb00#64
 
 def bgsVerifyClob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
@@ -1179,9 +1179,9 @@ private theorem bv_climb_step_spec (d : HMsgDecoded) (sig : Sig) (ri : Fin 12) (
       conv_lhs => rw [show rowDepth ri.val = (rowDepth ri.val - 1) + 1 by omega]
       exact bv_succ_add_neg1 _
     rw [h1]; exact bv_ofNat_sub (by omega) (by omega)
-  have hcap_addr : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd70#64 + BitVec.ofNat 64 dj =
+  have hcap_addr : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd90#64 + BitVec.ofNat 64 dj =
       DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val + dj) := by
-    have h1 : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd70#64 = DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val) := by
+    have h1 : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd90#64 = DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val) := by
       fin_cases ri <;> decide
     rw [h1, BitVec.add_assoc, bv_ofNat_add]
   have hcap_byte : (s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val + dj))).zeroExtend 64 =
@@ -1204,7 +1204,7 @@ private theorem bv_climb_step_spec (d : HMsgDecoded) (sig : Sig) (ri : Fin 12) (
     rw [hs1a, SymState.toState_getReg]
     simp only [bvSymCMy1.res, RegFile.get, E.eval, BinOp.eval, h23, h24, h26, hdj_bv,
       show (3#64 : Word).toNat % 64 = 3 from rfl,
-      show (0x1000000#64 + 0xfffffffffffffd70#64 : Word) = 0xfffd70#64 from rfl]
+      show (0x1000000#64 + 0xfffffffffffffd90#64 : Word) = 0xfffd90#64 from rfl]
     exact hcap_addr
   have hs1a_27 : s1a.getReg .x27 = BitVec.ofNat 64 dj := by
     rw [hs1a, SymState.toState_getReg]
@@ -1321,7 +1321,7 @@ private theorem bv_climb_step_spec (d : HMsgDecoded) (sig : Sig) (ri : Fin 12) (
       rw [hs4a, SymState.toState_getReg]
       simp only [bvSymCSib1.res, RegFile.get, E.eval, BinOp.eval, hs3_24, hs3_27,
         show (3#64 : Word).toNat % 64 = 3 from rfl,
-        show (0x1000000#64 + 0xfffffffffffffd70#64 : Word) = 0xfffd70#64 from rfl]
+        show (0x1000000#64 + 0xfffffffffffffd90#64 : Word) = 0xfffd90#64 from rfl]
       exact hcap_addr
     have hs4a_9 : s4a.getReg .x9 = myEnd.1 := by rw [hs4a, SymState.toState_getReg]; simp [bvSymCSib1.res, RegFile.get, E.eval, hs3_10]
     have hs4a_18 : s4a.getReg .x18 = myEnd.2.1.zeroExtend 64 := by rw [hs4a, SymState.toState_getReg]; simp [bvSymCSib1.res, RegFile.get, E.eval, hs3_11]
@@ -1901,7 +1901,7 @@ private theorem bv_round_spec (d : HMsgDecoded) (sig : Sig) (ri : Fin 12) (cur :
         have hsub : BitVec.ofNat 64 (bgsEdgeBase ri) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (bgsEdgeBase ri - 1) := by
           rw [show bgsEdgeBase ri = (bgsEdgeBase ri - 1) + 1 by omega]; exact bv_succ_add_neg1 _
         rw [hsub]; simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
-      have hgcap_addr : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd70#64 + BitVec.ofNat 64 (rowDepth ri.val) =
+      have hgcap_addr : (BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd90#64 + BitVec.ofNat 64 (rowDepth ri.val) =
           DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val + rowDepth ri.val) := by
         fin_cases ri <;> decide
       have hgdig_addr : (BitVec.ofNat 64 ri.val <<< 6) + (BitVec.ofNat 64 (rowDepth ri.val) <<< 3) + 0x1200#64 =
@@ -1925,7 +1925,7 @@ private theorem bv_round_spec (d : HMsgDecoded) (sig : Sig) (ri : Fin 12) (cur :
         rw [hs3a, SymState.toState_getReg]
         simp only [bvSymGPre1.res, RegFile.get, E.eval, BinOp.eval, hregGB, hs2_23, hs2_24,
           show (3#64 : Word).toNat % 64 = 3 from rfl,
-          show (0x1000000#64 + 0xfffffffffffffd70#64 : Word) = 0xfffd70#64 from rfl]
+          show (0x1000000#64 + 0xfffffffffffffd90#64 : Word) = 0xfffd90#64 from rfl]
         exact hgcap_addr
       have hs3a_10 : s3a.getReg .x10 = (bgsRoundGuard sig ri).1 := by
         rw [hs3a, SymState.toState_getReg]

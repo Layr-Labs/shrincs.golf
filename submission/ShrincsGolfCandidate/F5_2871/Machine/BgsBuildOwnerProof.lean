@@ -40,8 +40,8 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 abbrev SG_BO_BASE : Word := 0x1ab4#64
-abbrev BS_SP_FRAME : Word := 0xfffb00#64
-abbrev BO_SP_FRAME : Word := 0xfffa70#64
+abbrev BS_SP_FRAME : Word := 0xfffb20#64
+abbrev BO_SP_FRAME : Word := 0xfffa90#64
 
 /-- Memory invariant for `skSeed` at `0x0000..0x0010` (`LAYOUT_SK`). -/
 def SkSeedInMem (s : MachineState) (skSeed : Node) : Prop :=
@@ -778,12 +778,12 @@ private theorem decodedInMem_edge (s : MachineState) (d : HMsgDecoded) (hd : Dec
     rw [dif_neg h11, heq]; exact hd.2.2.2.1
 
 private theorem bo_gcap_addr (ri : Fin 12) :
-    (((BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd70#64) + BitVec.ofNat 64 (rowDepth ri.val)) =
+    (((BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd90#64) + BitVec.ofNat 64 (rowDepth ri.val)) =
       DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val + rowDepth ri.val) := by
   fin_cases ri <;> decide
 
 private theorem bo_ecap_addr (ri : Fin 12) (d : Fin 4) :
-    (((BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd70#64) + BitVec.ofNat 64 d.val) =
+    (((BitVec.ofNat 64 (bgsShape ri).val <<< 3) + 0xfffd90#64) + BitVec.ofNat 64 d.val) =
       DATA_BASE + BitVec.ofNat 64 (544 + 8 * (bgsShape ri).val + d.val) := by
   fin_cases ri <;> fin_cases d <;> decide
 

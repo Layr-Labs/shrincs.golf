@@ -35,8 +35,8 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 abbrev SG_WL_BASE : Word := 0x21dc#64
-abbrev HS_SP_FRAME : Word := 0xfffad0#64
-abbrev WL_SP_FRAME : Word := 0xfffa60#64
+abbrev HS_SP_FRAME : Word := 0xfffaf0#64
+abbrev WL_SP_FRAME : Word := 0xfffa80#64
 
 def wotsLeafSignClob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
@@ -314,7 +314,7 @@ private theorem wl_narr_addr_fold (l : Fin 4) (c : Nat) (hc : c < htL l) (off : 
   simp only [ADDR_NARR, BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
 
 private theorem wl_htparam_addr (l : Fin 4) (f : Fin 16) :
-    (BitVec.ofNat 64 l.val <<< 7) + BitVec.ofNat 64 (0xfffb50 + 8 * f.val) =
+    (BitVec.ofNat 64 l.val <<< 7) + BitVec.ofNat 64 (0xfffb70 + 8 * f.val) =
       DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val) := by
   have hl := l.isLt; have hf := f.isLt
   apply BitVec.eq_of_toNat_eq
@@ -1214,9 +1214,9 @@ theorem wotsLeafSign_spec (skSeed : Node) (l : Fin 4) (lf : Nat) (hlf : lf < 102
   -- 2. `[12..27]` Prologue part 2 (move args -> s0..s3, load HT_PARAMS[l])
   have hsh7 : (7#64 : Word).toNat % 64 = 7 := rfl
   have hro1a : RodataAt s1a := hro.of_memEqOutside hmemP1 (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
-  have hf2 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb60#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 2) := by fin_cases l <;> decide
-  have hf3 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb68#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 3) := by fin_cases l <;> decide
-  have hf14 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbc0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 14) := by fin_cases l <;> decide
+  have hf2 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb80#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 2) := by fin_cases l <;> decide
+  have hf3 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb88#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 3) := by fin_cases l <;> decide
+  have hf14 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbe0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 14) := by fin_cases l <;> decide
   have hstP2 := symRun_reloc wlSymProl2 wlIndepProl2 (wlSub 12 16 wlBlkProl2 rfl (by decide)) s1a hs1a_pc
     (by simp only [Result.obligs, wlSymProl2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           (hregP1 .x10 (by decide)).trans ha0, hsh7, hf2, hf3, hf14, BitVec.add_zero]

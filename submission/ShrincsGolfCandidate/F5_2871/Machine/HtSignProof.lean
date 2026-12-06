@@ -987,11 +987,11 @@ theorem ht_layer_spec (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) (l : Fi
   have hwb_le : htWotsBase l + htL l ≤ 135 := by fin_cases l <;> decide
   have hab_ge : 140 ≤ htAuthBase l := by fin_cases l <;> decide
   have hab_le : htAuthBase l + htH l ≤ 178 := by fin_cases l <;> decide
-  have hhtBase : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb50#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+  have hhtBase : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb70#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
     fin_cases l <;> decide
-  have hhtBase' : 0xfffb50#64 + (BitVec.ofNat 64 l.val <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+  have hhtBase' : 0xfffb70#64 + (BitVec.ofNat 64 l.val <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
     rw [BitVec.add_comm]; exact hhtBase
-  have hht96 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbb0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 12) := by
+  have hht96 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbd0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 12) := by
     fin_cases l <;> decide
   have hht88 : DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 88#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 11) := by
     rw [BitVec.add_assoc, bv_ofNat_add]

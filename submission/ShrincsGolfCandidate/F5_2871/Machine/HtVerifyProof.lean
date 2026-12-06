@@ -39,7 +39,7 @@ set_option exponentiation.threshold 4096
 set_option linter.unusedSimpArgs false
 
 abbrev VF_HV_BASE : Word := 0x1f3c#64
-abbrev HV_SP_FRAME : Word := 0xfffae0#64
+abbrev HV_SP_FRAME : Word := 0xfffb00#64
 
 def htVerifyClob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
@@ -1577,9 +1577,9 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
         cost.cycles ≤ 5800 + (35 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains l ∧
         cost.blocks ≤ 7 + htVerifyChains l + htH l) := by
   have hl4 := l.isLt
-  have hht_addr : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb50#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+  have hht_addr : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb70#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
     fin_cases l <;> decide
-  have hht_addr96 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbb0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 96) := by
+  have hht_addr96 : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbd0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 96) := by
     fin_cases l <;> decide
   have hht_off : ∀ f : Fin 16,
       DATA_BASE + BitVec.ofNat 64 (128 * l.val) + BitVec.ofNat 64 (8 * f.val) =
@@ -1589,8 +1589,8 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
   have hoblLH : hvSymLHdr.res.obligs s := by
     simp only [Result.obligs, hvSymLHdr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h8,
       show (7#64 : Word).toNat % 64 = 7 from rfl,
-      show (0x1000000#64 + 0xfffffffffffffb50#64 : Word) = 0xfffb50#64 from rfl,
-      show (0xfffb50#64 + 96#64 : Word) = 0xfffbb0#64 from rfl,
+      show (0x1000000#64 + 0xfffffffffffffb70#64 : Word) = 0xfffb70#64 from rfl,
+      show (0xfffb70#64 + 96#64 : Word) = 0xfffbd0#64 from rfl,
       hht_addr, hht_addr96, BitVec.add_zero]
     fin_cases l <;> decide
   have hstLH := symRun_reloc hvSymLHdr hvIndepLHdr (hvSub 14 16 hvBlkLHdr rfl (by decide)) s hpc hoblLH
@@ -1603,7 +1603,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     rw [hs1, SymState.toState_getReg]
     simp only [hvSymLHdr.res, RegFile.get, E.eval, BinOp.eval, h8,
       show (7#64 : Word).toNat % 64 = 7 from rfl,
-      show (0x1000000#64 + 0xfffffffffffffb50#64 : Word) = 0xfffb50#64 from rfl, hht_addr]
+      show (0x1000000#64 + 0xfffffffffffffb70#64 : Word) = 0xfffb70#64 from rfl, hht_addr]
   have hsh_mem : s.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 96)) = BitVec.ofNat 64 (htShift l) := by
     exact hro.htParam l ⟨12, by decide⟩
   have hh_mem : s.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val)) = BitVec.ofNat 64 (htH l) := by
@@ -1615,7 +1615,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     rw [hs1, SymState.toState_getReg]
     simp only [hvSymLHdr.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, h8,
       show (7#64 : Word).toNat % 64 = 7 from rfl,
-      show (0x1000000#64 + 0xfffffffffffffb50#64 : Word) = 0xfffb50#64 from rfl,
+      show (0x1000000#64 + 0xfffffffffffffb70#64 : Word) = 0xfffb70#64 from rfl,
       hht_addr, hht_addr96, BitVec.add_zero, show (4352#64 : Word) = ADDR_POS from rfl, hpos, hsh_mem, hh_mem,
       show (BitVec.ofNat 64 (htShift l)).toNat % 64 = htShift l by rw [bv_ofNat_toNat_of_lt (by omega)]; omega,
       show (BitVec.ofNat 64 (htH l)).toNat % 64 = htH l by rw [bv_ofNat_toNat_of_lt (by omega)]; omega]
@@ -1624,7 +1624,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     rw [hs1, SymState.toState_getReg]
     simp only [hvSymLHdr.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, h8,
       show (7#64 : Word).toNat % 64 = 7 from rfl,
-      show (0x1000000#64 + 0xfffffffffffffb50#64 : Word) = 0xfffb50#64 from rfl,
+      show (0x1000000#64 + 0xfffffffffffffb70#64 : Word) = 0xfffb70#64 from rfl,
       hht_addr, hht_addr96, BitVec.add_zero, show (4352#64 : Word) = ADDR_POS from rfl, hpos, hsh_mem, hh_mem]
     rw [bv_ofNat_add, show (BitVec.ofNat 64 (htShift l + htH l)).toNat % 64 = htShift l + htH l by rw [bv_ofNat_toNat_of_lt (by omega)]; omega]
     exact ht_ta_rv64 pos hpos_lt l

@@ -812,12 +812,12 @@ private theorem decodeHMsg_phase1 {image : Image} {base : Word}
       bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
   have hs3_8 : s3.getReg .x8 = BitVec.ofNat 64 ((w2.toNat % BGS_M2) / BGS_N0) := by
     rw [hs3, SymState.toState_getReg]; simp only [decSymW2Calc.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
-      hs2a_5, hs2a_dig2, show (0xfffd58#64 : Word) = DATA_BASE + 520#64 from rfl, hs2a_m2, hw2_rem]
+      hs2a_5, hs2a_dig2, show (0xfffd78#64 : Word) = DATA_BASE + 520#64 from rfl, hs2a_m2, hw2_rem]
     exact rv64_divu_ofNat _ BGS_N0 hr2_lt (by decide) (by decide)
   have hs3_11 : s3.getReg .x11 = BitVec.ofNat 64 (decodeHMsg ans).rk0.val := by
     rw [decodeHMsg_rk0]
     rw [hs3, SymState.toState_getReg]; simp only [decSymW2Calc.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
-      hs2a_5, hs2a_dig2, show (0xfffd58#64 : Word) = DATA_BASE + 520#64 from rfl, hs2a_m2, hw2_rem]
+      hs2a_5, hs2a_dig2, show (0xfffd78#64 : Word) = DATA_BASE + 520#64 from rfl, hs2a_m2, hw2_rem]
     exact rv64_remu_ofNat _ BGS_N0 hr2_lt (by decide) (by decide)
   -- Call 1: `unrank_shape(0, rk0, ADDR_DIGS)` at `[51]`
   have hfJal0 : fetch image s3 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 0x19c)))) := by
@@ -982,7 +982,7 @@ private theorem decodeHMsg_phase2 {image : Image} {base : Word}
   have hs6a_8 : s6a.getReg .x8 = BitVec.ofNat 64 (w3.toNat % BGS_M3) := by
     rw [hs6a, SymState.toState_getReg]; simp only [decSymW3Init.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
       show (0x1078#64 : Word) = ADDR_DIG + 24#64 from rfl, hs6_dig3,
-      show (0xfffd68#64 : Word) = DATA_BASE + 536#64 from rfl, hs6_m3]
+      show (0xfffd88#64 : Word) = DATA_BASE + 536#64 from rfl, hs6_m3]
     apply BitVec.eq_of_toNat_eq
     rw [rv64_remu_toNat _ _ (by rw [bv_ofNat_toNat_of_lt hbm3_lt]; decide),
       bv_ofNat_toNat_of_lt hbm3_lt, bv_ofNat_toNat_of_lt hr3_lt]

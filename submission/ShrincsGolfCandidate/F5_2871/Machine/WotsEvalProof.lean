@@ -374,27 +374,27 @@ theorem wotsEvalDigest_spec {image : Image} {base : Word}
   have hL_le := htL_le_23 l
   have hL_eq := htL_eq l
   have hsh7 : (7#64 : Word).toNat % 64 = 7 := rfl
-  have hhtBase : 0xfffb50#64 + (BitVec.ofNat 64 l.val <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+  have hhtBase : 0xfffb70#64 + (BitVec.ofNat 64 l.val <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
     apply BitVec.eq_of_toNat_eq
     have := l.isLt
     rw [BitVec.toNat_add, BitVec.toNat_add, bv_shl_ofNat_toNat l.val 7 (by decide) (by omega)]
     simp only [DATA_BASE, BitVec.toNat_ofNat]; omega
-  have hhtBase' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb50#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+  have hhtBase' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb70#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
     rw [BitVec.add_comm]; exact hhtBase
   have hhtOff : ∀ (f : Fin 16),
       DATA_BASE + BitVec.ofNat 64 (128 * l.val) + BitVec.ofNat 64 (8 * f.val) =
         DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val) := fun f => by
     rw [BitVec.add_assoc, bv_ofNat_add]
   have hhtOff' : ∀ (f : Fin 16),
-      (BitVec.ofNat 64 l.val <<< 7) + BitVec.ofNat 64 (0xfffb50 + 8 * f.val) =
+      (BitVec.ofNat 64 l.val <<< 7) + BitVec.ofNat 64 (0xfffb70 + 8 * f.val) =
         DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val) := fun f => by
     apply BitVec.eq_of_toNat_eq
     have := l.isLt; have := f.isLt
     rw [BitVec.toNat_add, BitVec.toNat_add, bv_shl_ofNat_toNat l.val 7 (by decide) (by omega)]
     simp only [DATA_BASE, BitVec.toNat_ofNat]; omega
-  have hhtOff6' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb80#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 6) :=
+  have hhtOff6' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffba0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 6) :=
     hhtOff' ⟨6, by decide⟩
-  have hhtOff8' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb90#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 8) :=
+  have hhtOff8' : (BitVec.ofNat 64 l.val <<< 7) + 0xfffbb0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 8) :=
     hhtOff' ⟨8, by decide⟩
   have hhtOff3 : DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 24#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 3) :=
     hhtOff ⟨3, by decide⟩

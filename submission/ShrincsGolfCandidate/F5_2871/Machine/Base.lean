@@ -13,7 +13,7 @@ Provides:
    `Steps.of_ret`, `Steps.of_jal_ra`, direct sub-word steppers).
 3. Frame predicates (`RegsPreserved`, `MemEqOutside`), `writeHash` frame, `readBuffer` ↔ `Requests.packWords`
    ↔ `qBlock1`/`qBlock6`, and `writeBytesAsWords` ↔ `initialState` loading bridges.
-4. `RodataAt` invariant for the 848-byte read-only table at `DATA_BASE = 0xfffcb0` (`HT_PARAMS`,
+4. `RodataAt` / `RodataAtS` (verify / sign) invariants for the 848-byte read-only table at `DATA_BASE = 0xfffcb0` (`HT_PARAMS`,
    `BGS_CONSTS`, `SHAPE_META`, `SW_BASE`).
 5. Core shared leaf subroutine specifications (proved once via `CodeAt` and reused across
    `keygenImage`, `signImage`, and `verifyImage`):
@@ -630,6 +630,111 @@ theorem pathRun_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {p
   rw [hstart, hend] at hrel
   exact hrel
 
+/-! ### Global base register `gp` (`x3 = GP`)
+
+`rodec` sets `gp` once (`Rodec.sign_rodec` / `Rodec.verify_rodec`); no other instruction writes `x3`, and `x3`
+is in no clobber list, so `s.getReg .x3 = GP` flows through every `RegsPreserved` chain (`gp3` below).
+Blocks addressing through `gp` run from `SymState.initGp`, where `x3` is the constant `GP`, so
+`addi rd, gp, off` folds to the same constant `E` as the former `lui`/`addi` pair; at the end `x3` is put back
+to `.reg .x3` (`SymState.unGp`), so results look exactly like `symRun` results (`regFilePreserved` etc.). -/
+
+/-- Value of the global base register `gp` (`x3`). -/
+abbrev GP : Word := 0x17ff#64
+
+/-- Initial symbolic state with `x3` pinned to the constant `GP`. -/
+def SymState.initGp : SymState := ⟨RegFile.init.set .x3 (.c GP), [], []⟩
+
+/-- Put `x3 = .c GP` back to `.reg .x3` (sound given `s.getReg .x3 = GP`). -/
+def SymState.unGp (σ : SymState) : SymState :=
+  if E.beq (σ.regs.get .x3) (.c GP) then { σ with regs := σ.regs.set .x3 (.reg .x3) } else σ
+
+/-- `symRun` from `SymState.initGp`, with `x3` put back by `SymState.unGp`. -/
+def symRunGp (cfg : Config) (code : List (BitVec 32)) (pc : Word) (fuel : Nat) : Option Result :=
+  (symRunAux cfg code pc fuel SymState.initGp).map fun r => { r with st := SymState.unGp r.st }
+
+theorem SymState.initGp_toState (s : MachineState) (h3 : s.getReg .x3 = GP) :
+    SymState.initGp.toState s s.pc = s := by
+  apply MachineState.ext' <;> try rfl
+  funext r
+  cases r
+  case x3 => exact h3.symm
+  all_goals rfl
+
+theorem SymState.unGp_obl (σ : SymState) : (SymState.unGp σ).obl = σ.obl := by
+  unfold SymState.unGp; split <;> rfl
+
+theorem SymState.unGp_toState (σ : SymState) (s : MachineState) (pc : Word) (h3 : s.getReg .x3 = GP) :
+    (SymState.unGp σ).toState s pc = σ.toState s pc := by
+  unfold SymState.unGp
+  split
+  · rename_i hb
+    have hx3 : σ.regs.get .x3 = .c GP := E.beq_eq hb
+    apply MachineState.ext' <;> try rfl
+    funext r
+    by_cases hr : r = .x3
+    · subst hr
+      change (((σ.regs.set .x3 (.reg .x3)).get .x3).eval s) = (σ.regs.get .x3).eval s
+      rw [RegFile.get_set_self _ _ (by decide), hx3]; exact h3
+    · change (if r = .x0 then s.regs .x0 else ((σ.regs.set .x3 (.reg .x3)).get r).eval s) =
+        (if r = .x0 then s.regs .x0 else (σ.regs.get r).eval s)
+      rw [RegFile.get_set_ne _ _ hr]
+  · rfl
+
+private theorem reloc_start (s : MachineState) (pc : Word) (hpc : s.pc = pc) :
+    (s.setPC 0x1000#64).setPC ((s.setPC 0x1000#64).pc + (pc - 0x1000#64)) = s := by
+  change s.setPC (0x1000#64 + (pc - 0x1000#64)) = s
+  rw [show (0x1000#64 + (pc - 0x1000#64)) = pc by rw [BitVec.add_comm, BitVec.sub_add_cancel], ← hpc]
+  cases s; rfl
+
+private theorem reloc_end (r : Result) (s : MachineState) (pc : Word) :
+    (r.toState (s.setPC 0x1000#64)).setPC
+      ((r.toState (s.setPC 0x1000#64)).pc + (pc - 0x1000#64)) =
+      r.st.toState s (r.pc.eval s + (pc - 0x1000#64)) := by
+  simp only [Result.toState, SymState.toState_setPC, SymState.toState_pc, E.eval_setPC,
+    SymState.toState_setPC_base]
+
+/-- `symRun_reloc` for a block run by `symRunGp`, given `x3 = GP` at entry. -/
+theorem symRunGp_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc : Word}
+    {fuel : Nat} {r : Result}
+    (hrun : symRunGp cfg sub 0x1000#64 fuel = some r)
+    (hindep : allPcIndep sub = true)
+    (hcode : CodeAt image pc sub)
+    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligs s) (h3 : s.getReg .x3 = GP) :
+    Steps image s r.steps r.cycles (r.st.toState s (r.pc.eval s + (pc - 0x1000#64))) := by
+  unfold symRunGp at hrun
+  obtain ⟨r0, hrun0, rfl⟩ := Option.map_eq_some_iff.mp hrun
+  have hobl0 : Oblig.all s r0.st.obl := by rw [← SymState.unGp_obl]; exact hobl
+  have hbound : 0x1000 + 4 * sub.length < 2 ^ 64 := by
+    have := hcode.1; have := hcode.2.2.1; omega
+  have hsteps := (symRunAux_sound cfg ⟨sub, []⟩ (s.setPC 0x1000#64) sub 0x1000#64 fuel
+    SymState.initGp r0 hrun0 (CodeAt.self sub hbound)
+    ((Oblig.all_iff _ _).mp ((Oblig.all_setPC s 0x1000#64 r0.st.obl).mpr hobl0))).1
+  have hinit : SymState.initGp.toState (s.setPC 0x1000#64) 0x1000#64 = s.setPC 0x1000#64 :=
+    SymState.initGp_toState (s.setPC 0x1000#64) (by rw [MachineState.getReg_setPC]; exact h3)
+  rw [hinit] at hsteps
+  have hrel := Steps.relocate hcode hindep hsteps
+  rw [reloc_start s pc hpc, reloc_end r0 s pc] at hrel
+  change Steps image s r0.steps r0.cycles ((SymState.unGp r0.st).toState s (r0.pc.eval s + (pc - 0x1000#64)))
+  rw [SymState.unGp_toState _ _ _ h3]
+  exact hrel
+
+/-- `pathRun_reloc` for a path run from `SymState.initGp`, given `x3 = GP` at entry. -/
+theorem pathRunGp_reloc {cfg : Config} {image : Image} {sub : List (BitVec 32)} {pc stop : Word}
+    {fuel : Nat} {r : Result}
+    (hrun : pathRun cfg ⟨sub, []⟩ stop fuel 0x1000#64 SymState.initGp = some r)
+    (hindep : allPcIndep sub = true)
+    (hcode : CodeAt image pc sub)
+    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligs s) (h3 : s.getReg .x3 = GP) :
+    Steps image s r.steps r.cycles (r.st.toState s (r.pc.eval s + (pc - 0x1000#64))) := by
+  have hsteps := (pathRun_sound cfg ⟨sub, []⟩ stop (s.setPC 0x1000#64) fuel 0x1000#64
+    SymState.initGp r hrun ((Oblig.all_iff _ _).mp ((Oblig.all_setPC s 0x1000#64 r.st.obl).mpr hobl))).1
+  have hinit : SymState.initGp.toState (s.setPC 0x1000#64) 0x1000#64 = s.setPC 0x1000#64 :=
+    SymState.initGp_toState (s.setPC 0x1000#64) (by rw [MachineState.getReg_setPC]; exact h3)
+  rw [hinit] at hsteps
+  have hrel := Steps.relocate hcode hindep hsteps
+  rw [reloc_start s pc hpc, reloc_end r s pc] at hrel
+  exact hrel
+
 theorem decode_ret : decodeInstruction 0x00008067#32 = some (.base (.JALR .x0 .x1 0#12)) := rfl
 theorem decode_ecall : decodeInstruction 0x00000073#32 = some (.base .ECALL) := rfl
 
@@ -921,11 +1026,49 @@ theorem SymState.regsPreserved {clob : List Reg} {st : SymState}
     · exact absurd hin hr
     · rw [SymState.toState_getReg, E.beq_eq heq]; rfl
 
+/-- `x3 = GP` carried along `RegsPreserved` (no clobber list contains `x3`). -/
+theorem RegsPreserved.gp {clob : List Reg} {s t : MachineState} (h : RegsPreserved clob s t)
+    (h3 : s.getReg .x3 = GP) (hc : Reg.x3 ∉ clob := by decide) : t.getReg .x3 = GP :=
+  (h .x3 hc).trans h3
+
+/-! `gp3`: closes `t.getReg .x3 = GP` from the context by chaining `RegsPreserved` facts, `setPC`, `setReg`
+(of another register) and `writeHash` back to a hypothesis `s.getReg .x3 = GP`. -/
+theorem gp3_regs {clob : List Reg} {s t : MachineState} (h : RegsPreserved clob s t)
+    (hc : clob.contains .x3 = false) (h3 : s.getReg .x3 = GP) : t.getReg .x3 = GP :=
+  (h .x3 (fun hm => by simp at hc; exact hc hm)).trans h3
+theorem gp3_setPC {s : MachineState} {p : Word} (h3 : s.getReg .x3 = GP) :
+    (s.setPC p).getReg .x3 = GP := by rw [MachineState.getReg_setPC]; exact h3
+theorem gp3_setReg {s : MachineState} {rd : Reg} {v : Word} (hrd : (rd == .x3) = false)
+    (h3 : s.getReg .x3 = GP) : (s.setReg rd v).getReg .x3 = GP := by
+  rw [MachineState.getReg_setReg_ne s rd .x3 v (fun h => by simp [h] at hrd)]; exact h3
+
 theorem setPC_regsPreserved (clob : List Reg) (s : MachineState) (p : Word) :
     RegsPreserved clob s (s.setPC p) := fun _ _ => MachineState.getReg_setPC
 
 theorem writeHash_regsPreserved (clob : List Reg) (s : MachineState) (a : BitVec 256) :
     RegsPreserved clob s (writeHash s a) := fun r _ => by cases r <;> rfl
+
+theorem gp3_writeHash {s : MachineState} {a : BitVec 256} (h3 : s.getReg .x3 = GP) :
+    (writeHash s a).getReg .x3 = GP :=
+  (writeHash_regsPreserved [] s a .x3 (by simp)).trans h3
+
+theorem gp3_toState {σ : SymState} {s : MachineState} {pc : Word}
+    (hσ : E.beq (σ.regs.get .x3) (.reg .x3) = true) (h3 : s.getReg .x3 = GP) :
+    (σ.toState s pc).getReg .x3 = GP := by
+  rw [SymState.toState_getReg, E.beq_eq hσ]; exact h3
+
+/-- Close `t.getReg .x3 = GP`: a hypothesis; else step back along a `RegsPreserved _ u t` hypothesis
+(clobber list checked by `decide`); else peel `setPC`, `setReg` of another register, `writeHash`, or a
+`SymState.toState` leaving `x3` alone.  Matching is reducible-only, so no machine state gets unfolded. -/
+syntax "gp3" : tactic
+macro_rules
+  | `(tactic| gp3) => `(tactic| first
+      | with_reducible assumption
+      | with_reducible exact gp3_regs (by assumption) (by decide) (by gp3)
+      | with_reducible exact gp3_setPC (by gp3)
+      | with_reducible exact gp3_writeHash (by gp3)
+      | with_reducible exact gp3_setReg (by decide) (by gp3)
+      | with_reducible exact gp3_toState (by decide) (by gp3))
 
 theorem setReg_regsPreserved {clob : List Reg} {rd : Reg} (hrd : rd ∈ clob)
     (s : MachineState) (v : Word) : RegsPreserved clob s (s.setReg rd v) := fun r hr => by
@@ -1332,29 +1475,59 @@ theorem getMem_of_getByte {n : Nat} (s : MachineState) (base : Word) (v : Bytes 
 
 /-! ============================================================================
     SECTION 4: `RodataAt` (848-byte static data table at `DATA_BASE = 0xfffcb0`)
+
+    Sign's `rodec` expands `lebBytes`, the whole table (`RodataAtS`). Verify's expands its own shorter
+    stream `lebBytesV`, which carries the sign-only `HT_PARAMS` fields (`roSignOnlyField`) as `0`; every
+    routine outside the sign path sees only `RodataAt`, the table without those dwords.
     ============================================================================ -/
 
 abbrev RODATA_LO : Nat := 0xfffcb0
 
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
 
+/-- `HT_PARAMS` fields (of every layer) that only sign reads: `htN` (1), `htCtrCap` (13). -/
+def roSignOnlyField (f : Nat) : Bool := f == 1 || f == 13
+
+/-- Dword `k` of the table is a sign-only field `k % 16` of `HT_PARAMS[k / 16]`. -/
+def roSignOnly (k : Nat) : Bool := decide (k < 64) && roSignOnlyField (k % 16)
+
+theorem roSignOnly_of_ge {k : Nat} (hk : 64 ≤ k) : roSignOnly k = false := by
+  simp only [roSignOnly, Bool.and_eq_false_iff, decide_eq_false_iff_not]; omega
+
+/-- The table outside the sign-only dwords (both images, after `rodec`). -/
 def RodataAt (s : MachineState) : Prop :=
+  ∀ i < 848, roSignOnly (i / 8) = false → s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
+
+/-- The whole table (sign, after `rodec`). -/
+def RodataAtS (s : MachineState) : Prop :=
   ∀ i < 848, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
+
+theorem RodataAtS.weak {s : MachineState} (h : RodataAtS s) : RodataAt s := fun i hi _ => h i hi
 
 theorem rodata_addr_toNat (i : Nat) (hi : i < 848) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
-    RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) := by
+theorem RodataAtS.of_writeBytesAsWords (s : MachineState) :
+    RodataAtS (s.writeBytesAsWords DATA_BASE rodataBytes) := by
   intro i hi
   have hlen := rodataBytes_length
   rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
     (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
+theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
+    RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) :=
+  (RodataAtS.of_writeBytesAsWords s).weak
+
 theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by
+  intro i hi hk
+  rw [← h i hi hk]; unfold MachineState.getByte; rw [heq]
+  rw [alignToDword_toNat, rodata_addr_toNat i hi, RODATA_LO]; omega
+
+theorem RodataAtS.of_getMem_eq {s t : MachineState} (h : RodataAtS s)
+    (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAtS t := by
   intro i hi
   rw [← h i hi]; unfold MachineState.getByte; rw [heq]
   rw [alignToDword_toNat, rodata_addr_toNat i hi, RODATA_LO]; omega
@@ -1364,26 +1537,49 @@ theorem RodataAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
     RodataAt t :=
   h.of_getMem_eq fun a ha => hm a fun rng hrng => Or.inr (by have := hr rng hrng; omega)
 
+theorem RodataAtS.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
+    (h : RodataAtS s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ RODATA_LO) :
+    RodataAtS t :=
+  h.of_getMem_eq fun a ha => hm a fun rng hrng => Or.inr (by have := hr rng hrng; omega)
+
 theorem RodataAt.setReg {s : MachineState} (h : RodataAt s) (r : Reg) (v : Word) :
     RodataAt (s.setReg r v) := h.of_getMem_eq fun _ _ => MachineState.getMem_setReg
+
+theorem RodataAtS.setReg {s : MachineState} (h : RodataAtS s) (r : Reg) (v : Word) :
+    RodataAtS (s.setReg r v) := h.of_getMem_eq fun _ _ => MachineState.getMem_setReg
 
 theorem RodataAt.setPC {s : MachineState} (h : RodataAt s) (p : Word) :
     RodataAt (s.setPC p) := h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
 
-theorem RodataAt.writeBytesAsWords_below {s : MachineState} (h : RodataAt s)
-    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ RODATA_LO) :
-    RodataAt (s.writeBytesAsWords base bs) := by
-  refine h.of_getMem_eq fun a ha => getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
+theorem RodataAtS.setPC {s : MachineState} (h : RodataAtS s) (p : Word) :
+    RodataAtS (s.setPC p) := h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
+
+private theorem writeBytesAsWords_below_getMem {s : MachineState} (base : Word) (bs : List (BitVec 8))
+    (hb : base.toNat + bs.length ≤ RODATA_LO) (a : Word) (ha : RODATA_LO ≤ a.toNat) :
+    (s.writeBytesAsWords base bs).getMem a = s.getMem a := by
+  refine getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
   have h1 := congrArg BitVec.toNat heq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (by unfold RODATA_LO at hb; omega : 8 * k < 2 ^ 64),
     Nat.mod_eq_of_lt (by unfold RODATA_LO at hb; omega)] at h1; omega
 
+theorem RodataAt.writeBytesAsWords_below {s : MachineState} (h : RodataAt s)
+    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ RODATA_LO) :
+    RodataAt (s.writeBytesAsWords base bs) :=
+  h.of_getMem_eq (writeBytesAsWords_below_getMem base bs hb)
+
+theorem RodataAtS.writeBytesAsWords_below {s : MachineState} (h : RodataAtS s)
+    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ RODATA_LO) :
+    RodataAtS (s.writeBytesAsWords base bs) :=
+  h.of_getMem_eq (writeBytesAsWords_below_getMem base bs hb)
+
 /-- Helper: reconstruct an aligned 64-bit word from 8 consecutive bytes in `rodataBytes`. -/
 def rodataWord (k : Nat) : Word :=
   bytesToWordLE ((rodataBytes.drop (8 * k)).take 8)
 
-theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 848) :
+/-- Dword `k` from its 8 bytes. -/
+private theorem getMem_word_of_bytes {s : MachineState} (k : Nat) (hk : 8 * k + 8 ≤ 848)
+    (h : ∀ b < 8, s.getByte (DATA_BASE + BitVec.ofNat 64 (8 * k + b)) = rodataBytes.getD (8 * k + b) 0#8) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   set b := j / 8; set r := j % 8
@@ -1393,7 +1589,7 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
     (by rw [DATA_BASE_toNat]; unfold RODATA_LO; omega)
   have haddr : BitVec.ofNat 64 (DATA_BASE.toNat + (8 * k + b)) = DATA_BASE + BitVec.ofNat 64 (8 * k + b) := by
     apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
-  rw [haddr, h (8 * k + b) (by omega)] at h1
+  rw [haddr, h b hb] at h1
   have h2 := extractByte_bytesToWordLE ((rodataBytes.drop (8 * k)).take 8) b hb
   have hlen := rodataBytes_length
   have hget : ((rodataBytes.drop (8 * k)).take 8)[b]?.getD 0 = rodataBytes.getD (8 * k + b) 0#8 := by
@@ -1403,6 +1599,15 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
   rw [extractByte_getLsbD, extractByte_getLsbD] at hbit
   simp only [hr, decide_true, Bool.true_and, show b * 8 + r = j by omega] at hbit
   exact hbit
+
+theorem RodataAtS.getMem_word {s : MachineState} (h : RodataAtS s) (k : Nat) (hk : 8 * k + 8 ≤ 848) :
+    s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k :=
+  getMem_word_of_bytes k hk fun b hb => h (8 * k + b) (by omega)
+
+theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 848)
+    (hs : roSignOnly k = false := by decide) :
+    s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k :=
+  getMem_word_of_bytes k hk fun b hb => h (8 * k + b) (by omega) (by rw [show (8 * k + b) / 8 = k by omega]; exact hs)
 
 theorem RodataAt.bgsConsts {s : MachineState} (h : RodataAt s) :
     s.getMem (DATA_BASE + 512#64) = BitVec.ofNat 64 BGS_LIM2 ∧
@@ -1750,22 +1955,23 @@ theorem hashMergeM_spec {image : Image} {base : Word}
   · intro a ha; rw [hmem2 a ha, hmem1 a]
   · simp [ExecCost.add, hmmSym.res]; omega
 
-private def hmkBlk : List (BitVec 32) := KG_CODE_hash_merge_m.take 17
+private def hmkBlk : List (BitVec 32) := KG_CODE_hash_merge_m.take 16
 shrincs_block hmkSym := symRun {} hmkBlk 0x1000#64 20
 private theorem hmkIndep : allPcIndep hmkBlk = true := rfl
 def hashMergeMKClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x28]
 private theorem hmkPres : regFilePreserved hashMergeMKClob hmkSym.res.st.regs = true := rfl
 
+/-- Keygen's `hash_merge_m` (16 straight-line insns, `ecall`, `ret`): right node in `a0..a2`, left
+node in `a3..a5`, `w0` in `a6`, buffer base `s4 = 0x1000`; hashes `[w0, 0, l, r, 0, 0]`. -/
 theorem hashMergeMK_spec {image : Image} {base : Word}
     (hcode : CodeAt image base KG_CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
-    (w0 tree : Word) (l r : NodeM)
-    (ha0 : s.getReg .x10 = w0) (ha1 : s.getReg .x11 = tree)
-    (ha2 : s.getReg .x12 = l.1) (ha3 : s.getReg .x13 = l.2.1.zeroExtend 64)
-    (ha4 : s.getReg .x14 = quint64 l.2.2)
-    (ha5 : s.getReg .x15 = r.1) (ha6 : s.getReg .x16 = r.2.1.zeroExtend 64)
-    (ha7 : s.getReg .x17 = quint64 r.2.2) :
-    let q := qBlock1 w0 tree (packNodeM l).1 (packNodeM l).2 (packNodeM r).1 (packNodeM r).2 0#64 0#64
-    SimRun image s (qQuery q) 19
+    (w0 : Word) (l r : NodeM) (hs4 : s.getReg .x20 = 0x1000#64)
+    (ha0 : s.getReg .x10 = r.1) (ha1 : s.getReg .x11 = r.2.1.zeroExtend 64)
+    (ha2 : s.getReg .x12 = quint64 r.2.2)
+    (ha3 : s.getReg .x13 = l.1) (ha4 : s.getReg .x14 = l.2.1.zeroExtend 64)
+    (ha5 : s.getReg .x15 = quint64 l.2.2) (ha6 : s.getReg .x16 = w0) :
+    let q := qBlock1 w0 0#64 (packNodeM l).1 (packNodeM l).2 (packNodeM r).1 (packNodeM r).2 0#64 0#64
+    SimRun image s (qQuery q) 18
       (fun t ans c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧
@@ -1774,14 +1980,15 @@ theorem hashMergeMK_spec {image : Image} {base : Word}
         t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
         RegsPreserved hashMergeMKClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c = ⟨19, 18 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+        c = ⟨18, 17 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   intro q
   have hsub : CodeAt image base hmkBlk := by
-    simpa [hmkBlk] using CodeAt.sub hcode 0 17 (by decide)
-  have hobl : hmkSym.res.obligs s := by simp [Result.obligs, hmkSym.res, Oblig.all]
+    simpa [hmkBlk] using CodeAt.sub hcode 0 16 (by decide)
+  have hobl : hmkSym.res.obligs s := by
+    (simp only [Result.obligs, hmkSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs4, BitVec.reduceAdd]); decide
   have hst1 := symRun_reloc hmkSym hmkIndep hsub s hpc hobl
   set u := hmkSym.res.st.toState s (hmkSym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 17) := by
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 16) := by
     simp only [hu, SymState.toState_pc, hmkSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hregs1 : RegsPreserved hashMergeMKClob s u := SymState.regsPreserved hmkPres s _
   have hmem1 : MemEqOutside hashBufRange s u := by
@@ -1790,9 +1997,10 @@ theorem hashMergeMK_spec {image : Image} {base : Word}
     have h0 := ha (0x1000, 0x1060) (by simp [hashBufRange])
     simp only [hmkSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
+      (intro heq; simp only [Addr.eval, E.eval, BitVec.add_zero, hs4, BitVec.reduceAdd] at heq
+       have := congrArg BitVec.toNat heq; simp at h0 this; omega)
   have hf_ec : fetch image u = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hcode 17 0x00000073#32 rfl u hupc, decode_ecall]
+    rw [CodeAt.fetch_at hcode 16 0x00000073#32 rfl u hupc, decode_ecall]
   have hu5 : u.getReg .x5 = 0#64 := by simp [hu, hmkSym.res, RegFile.get, E.eval]
   have hu10 : u.getReg .x10 = ADDR_HBUF := by simp [hu, hmkSym.res, RegFile.get, E.eval, ADDR_HBUF]
   have hu11 : u.getReg .x11 = 64#64 := by simp [hu, hmkSym.res, RegFile.get, E.eval]
@@ -1803,14 +2011,14 @@ theorem hashMergeMK_spec {image : Image} {base : Word}
   have hq : hashInput u = q := by
     apply hashInput_eq_qBlock1 u ADDR_HBUF hu10 hu11 (by decide) (by decide) <;>
       simp [hu, SymState.toState_getMem, hmkSym.res, memEval, Addr.eval, E.eval, BinOp.eval, ADDR_HBUF,
-        ha0, ha1, ha2, ha3, ha4, ha5, ha6, ha7, packNodeM, quint64]
+        hs4, ha0, ha1, ha2, ha3, ha4, ha5, ha6, packNodeM, quint64]
   have hhash := SimRun.of_hash hf_ec hu5 hv hq
   have hcomb := (SimRun.steps_then hst1 hhash).then_steps
     (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP _ => by
       obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP
-      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 18) := by
+      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 17) := by
         rw [writeHash_pc, hupc, BitVec.add_assoc]; rfl
-      exact Steps.of_ret hcode 18 rfl (writeHash u ans) hpc2)
+      exact Steps.of_ret hcode 17 rfl (writeHash u ans) hpc2)
   refine hcomb.conseq (by decide) ?_
   rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
   have hw := writeHash_getMem_words u ans
@@ -1831,7 +2039,7 @@ theorem hashMergeMK_spec {image : Image} {base : Word}
   · simp [ExecCost.add, q, qBlock1, Query.blocks]; decide
 
 /-! ### 5.4b Shared `hash64` tail (6 insns: `li t0,0; lui a0,0x1; li a1,64; addi a2,a0,64; ecall; ret`)
-It ends `hash_merge_c` (word 9) and keygen's `hash_merge_m` (word 13); single-block hash sites
+It ends `hash_merge_c` (word 9) and keygen's `hash_merge_m` (word 12); single-block hash sites
 call it with `jal ra, hash64`. `hash64Pre s` is the caller state `s` (at the `jal`) with the
 `jal`/setup register writes applied; the call returns in `writeHash (hash64Pre s) ans`. -/
 
@@ -1845,9 +2053,9 @@ theorem hmc_hash64 {image : Image} {base : Word} (hcode : CodeAt image base CODE
   rwa [he] at h
 
 theorem hmk_hash64 {image : Image} {base : Word} (hcode : CodeAt image base KG_CODE_hash_merge_m) :
-    CodeAt image (base + BitVec.ofNat 64 (4 * 13)) HASH64_TAIL := by
-  have h := CodeAt.sub hcode 13 6 (by decide)
-  have he : (KG_CODE_hash_merge_m.drop 13).take 6 = HASH64_TAIL := rfl
+    CodeAt image (base + BitVec.ofNat 64 (4 * 12)) HASH64_TAIL := by
+  have h := CodeAt.sub hcode 12 6 (by decide)
+  have he : (KG_CODE_hash_merge_m.drop 12).take 6 = HASH64_TAIL := rfl
   rwa [he] at h
 
 def hash64Clob : List Reg := [.x1, .x5, .x10, .x11, .x12]
@@ -2404,19 +2612,20 @@ theorem runChainC_spec {image : Image} {base : Word}
       · simp [ExecCost.add])
     exact hrun.conseq (by simp only [rcSym0.res, rcSymSetup.res]; omega) (fun _ _ _ h _ => h)
 
-/-! ### 5.5b `copy_hout` (10 insns: `lui t0, 0x1`; 4 × `ld t2, 64+8k(t0)`, `sd t2, 128+8k(t0)`; `ret`)
-Copies the 32-byte digest at `ADDR_HOUT` to `ADDR_CLAIM`; clobbers `t0`, `t2`. -/
+/-! ### 5.5b `copy_hout` (9 insns: 4 × `ld t2, 0x1040+8k-GP(gp)`, `sd t2, 0x1080+8k-GP(gp)`; `ret`)
+Copies the 32-byte digest at `ADDR_HOUT` to `ADDR_CLAIM` (needs `gp = GP`); clobbers at most `t0`, `t2`. -/
 
-private def cphBlk : List (BitVec 32) := CODE_copy_hout.take 9
-shrincs_block cphSym := symRun {} cphBlk 0x1000#64 12
+private def cphBlk : List (BitVec 32) := CODE_copy_hout.take 8
+shrincs_block cphSym := symRunGp {} cphBlk 0x1000#64 12
 private theorem cphIndep : allPcIndep cphBlk = true := rfl
 def copyHoutClob : List Reg := [.x5, .x7]
 private theorem cphPres : regFilePreserved copyHoutClob cphSym.res.st.regs = true := rfl
 
 theorem copyHout_spec {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_copy_hout) (s : MachineState) (hpc : s.pc = base) :
+    (hcode : CodeAt image base CODE_copy_hout) (s : MachineState) (hpc : s.pc = base)
+    (h3 : s.getReg .x3 = GP) :
     ∃ t : MachineState,
-      Steps image s 10 10 t ∧
+      Steps image s 9 9 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getMem ADDR_CLAIM = s.getMem ADDR_HOUT ∧
       t.getMem (ADDR_CLAIM + 8#64) = s.getMem (ADDR_HOUT + 8#64) ∧
@@ -2425,14 +2634,14 @@ theorem copyHout_spec {image : Image} {base : Word}
       RegsPreserved copyHoutClob s t ∧
       MemEqOutside [(ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32)] s t := by
   have hsub : CodeAt image base cphBlk := by
-    simpa [cphBlk] using CodeAt.sub hcode 0 9 (by decide)
+    simpa [cphBlk] using CodeAt.sub hcode 0 8 (by decide)
   have hobl : cphSym.res.obligs s := by
     simp [Result.obligs, cphSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
-  have hst := symRun_reloc cphSym cphIndep hsub s hpc hobl
+  have hst := symRunGp_reloc cphSym cphIndep hsub s hpc hobl h3
   set u := cphSym.res.st.toState s (cphSym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 9) := by
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 8) := by
     simp only [hu, SymState.toState_pc, cphSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
-  have hret := Steps.of_ret hcode 9 rfl u hupc
+  have hret := Steps.of_ret hcode 8 rfl u hupc
   have hregs : RegsPreserved copyHoutClob s u := SymState.regsPreserved cphPres s _
   have hmem : MemEqOutside [(ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32)] s u := by
     apply SymState.memEqOutside s _
@@ -2454,13 +2663,14 @@ theorem copyHout_spec {image : Image} {base : Word}
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a ha; rw [MachineState.getMem_setPC]; exact hmem a ha
 
-/-- A call `jal ra, copy_hout` at `s` (11 steps): back at `s.pc + 4` with `ADDR_CLAIM[0..32)` holding
-`ADDR_HOUT[0..32)`, only `ra`, `t0`, `t2` and the claim slot written. -/
+/-- A call `jal ra, copy_hout` at `s` (10 steps, `gp = GP`): back at `s.pc + 4` with `ADDR_CLAIM[0..32)`
+holding `ADDR_HOUT[0..32)`, only `ra`, `t0`, `t2` and the claim slot written. -/
 theorem copyHout_call {image : Image} {cb : Word} (hcode : CodeAt image cb CODE_copy_hout)
     (s : MachineState) {off : BitVec 21}
-    (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = cb) :
+    (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = cb)
+    (h3 : s.getReg .x3 = GP) :
     ∃ t : MachineState,
-      Steps image s 11 11 t ∧
+      Steps image s 10 10 t ∧
       t.pc = (s.pc + 4#64) &&& ~~~1#64 ∧
       t.getMem ADDR_CLAIM = s.getMem ADDR_HOUT ∧
       t.getMem (ADDR_CLAIM + 8#64) = s.getMem (ADDR_HOUT + 8#64) ∧
@@ -2472,7 +2682,9 @@ theorem copyHout_call {image : Image} {cb : Word} (hcode : CodeAt image cb CODE_
   set u := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off) with hu
   have hum : ∀ a, u.getMem a = s.getMem a := fun a => by
     rw [hu, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  obtain ⟨t, hst, hpc, h0, h8, h16, h24, hreg, hmem⟩ := copyHout_spec hcode u htgt
+  have hu3 : u.getReg .x3 = GP := by
+    rw [hu, MachineState.getReg_setPC, MachineState.getReg_setReg_ne s .x1 .x3 _ (by decide)]; exact h3
+  obtain ⟨t, hst, hpc, h0, h8, h16, h24, hreg, hmem⟩ := copyHout_spec hcode u htgt hu3
   refine ⟨t, Steps.of_eq (hj.trans hst) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hpc, hu, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
   · rw [h0, hum]
@@ -2630,11 +2842,24 @@ theorem rodataWord_htParam (l : Fin 4) (f : Fin 16) :
   have h2 := List.all_eq_true.mp h1 f (List.mem_finRange f)
   exact eq_of_beq h2
 
-theorem RodataAt.htParam {s : MachineState} (h : RodataAt s) (l : Fin 4) (f : Fin 16) :
+theorem RodataAtS.htParam {s : MachineState} (h : RodataAtS s) (l : Fin 4) (f : Fin 16) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val)) =
       BitVec.ofNat 64 (htParamField l f) := by
   have hk : 8 * (16 * l.val + f.val) + 8 ≤ 848 := by have := l.isLt; have := f.isLt; omega
   have h1 := h.getMem_word (16 * l.val + f.val) hk
+  rw [rodataWord_htParam l f] at h1
+  simpa only [show 8 * (16 * l.val + f.val) = 128 * l.val + 8 * f.val by omega] using h1
+
+/-- Fields outside `roSignOnlyField` from the verify-visible table. -/
+theorem RodataAt.htParam {s : MachineState} (h : RodataAt s) (l : Fin 4) (f : Fin 16)
+    (hf : roSignOnlyField f.val = false := by decide) :
+    s.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * f.val)) =
+      BitVec.ofNat 64 (htParamField l f) := by
+  have hk : 8 * (16 * l.val + f.val) + 8 ≤ 848 := by have := l.isLt; have := f.isLt; omega
+  have hs : roSignOnly (16 * l.val + f.val) = false := by
+    have := l.isLt; have := f.isLt
+    simp only [roSignOnly, show (16 * l.val + f.val) % 16 = f.val by omega, hf, Bool.and_false]
+  have h1 := h.getMem_word (16 * l.val + f.val) hk hs
   rw [rodataWord_htParam l f] at h1
   simpa only [show 8 * (16 * l.val + f.val) = 128 * l.val + 8 * f.val by omega] using h1
 
@@ -2672,7 +2897,8 @@ private theorem checkShapeCaps :
 theorem RodataAt.shapeCap {s : MachineState} (h : RodataAt s) (sh : Fin 4) (j : Fin 5) :
     s.getByte (DATA_BASE + BitVec.ofNat 64 (544 + 8 * sh.val + j.val)) =
       BitVec.ofNat 8 (shapeCapByte sh j) := by
-  rw [h (544 + 8 * sh.val + j.val) (by have := sh.isLt; have := j.isLt; omega)]
+  rw [h (544 + 8 * sh.val + j.val) (by have := sh.isLt; have := j.isLt; omega)
+    (roSignOnly_of_ge (by have := sh.isLt; have := j.isLt; omega))]
   have h1 := List.all_eq_true.mp checkShapeCaps sh (List.mem_finRange sh)
   have h2 := List.all_eq_true.mp h1 j (List.mem_finRange j)
   exact eq_of_beq h2
@@ -2691,9 +2917,9 @@ theorem RodataAt.shapeMeta {s : MachineState} (h : RodataAt s) (sh : Fin 4) :
   have hm := List.all_eq_true.mp checkShapeMeta sh (List.mem_finRange sh)
   simp only [Bool.and_eq_true, beq_iff_eq] at hm
   refine ⟨?_, ?_, ?_⟩
-  · rw [h _ (by have := sh.isLt; omega)]; exact hm.1.1
-  · rw [h _ (by have := sh.isLt; omega)]; exact hm.1.2
-  · rw [h _ (by have := sh.isLt; omega)]; exact hm.2
+  · rw [h _ (by have := sh.isLt; omega) (roSignOnly_of_ge (by have := sh.isLt; omega))]; exact hm.1.1
+  · rw [h _ (by have := sh.isLt; omega) (roSignOnly_of_ge (by have := sh.isLt; omega))]; exact hm.1.2
+  · rw [h _ (by have := sh.isLt; omega) (roSignOnly_of_ge (by have := sh.isLt; omega))]; exact hm.2
 
 private theorem checkSwBytes :
     (List.finRange 4).all (fun sh =>
@@ -2709,7 +2935,7 @@ theorem RodataAt.swByte {s : MachineState} (h : RodataAt s) (sh : Fin 4)
       BitVec.ofNat 8 (shapeSwFn sh (k + 1) rem) := by
   have hlt : 576 + 16 * (shapeSwRow sh + k) + rem < 848 := by
     fin_cases sh <;> simp [shapeLen, shapeSum, shapeSwRow] at hk hrem ⊢ <;> omega
-  rw [h _ hlt]
+  rw [h _ hlt (roSignOnly_of_ge (by omega))]
   have h1 := List.all_eq_true.mp checkSwBytes sh (List.mem_finRange sh)
   have h2 := List.all_eq_true.mp h1 k (List.mem_range.mpr hk)
   have h3 := List.all_eq_true.mp h2 rem (List.mem_range.mpr (by omega))

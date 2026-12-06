@@ -155,6 +155,10 @@ theorem rodataAt_of_memEq {s t : MachineState} (hro : RodataAt s)
     (hm : ∀ a, t.getMem a = s.getMem a) : RodataAt t :=
   hro.of_getMem_eq fun a _ => hm a
 
+theorem rodataAtS_of_memEq {s t : MachineState} (hro : RodataAtS s)
+    (hm : ∀ a, t.getMem a = s.getMem a) : RodataAtS t :=
+  hro.of_getMem_eq fun a _ => hm a
+
 theorem rodataAt_of_writeBytesAsWords_below {s : MachineState} (hro : RodataAt s)
     (base : Word) (bs : List Byte) (_hal : base.toNat % 8 = 0)
     (hbelow : base.toNat + bs.length + 8 ≤ RODATA_LO) :

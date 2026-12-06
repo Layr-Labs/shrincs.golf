@@ -2,7 +2,7 @@ import ShrincsGolf
 import Mathlib.Tactic.IrreducibleDef
 
 /-!
-# `S = 2,883 B` (`bgs9l5-2883`) Parameters and 129-bit Nodes
+# `S = 2,881 B` (`bgs9l5-2883` + gate carry, `HT_CANDS = 3`) Parameters and 129-bit Nodes
 
 Locked parameter set for `9L5` butterfly (`r=9, L=5, T=32, u=4, O0=16, Omid=128`),
 caps `[5,6,7,6,5,8]`, `E = 14`, `BGS_N = 6,804`, `BGS_NP = 2,300` (`kept_2300.json`),
@@ -15,8 +15,8 @@ open ShrincsGolf
 
 /-! ### Competition objects & layout -/
 
-def S_BYTES : Nat := 2883
-def C_LIMIT : Nat := 576600
+def S_BYTES : Nat := 2881
+def C_LIMIT : Nat := 576200
 
 def LAYOUT_SK  : Nat := 0
 def LAYOUT_PK  : Nat := 32
@@ -24,7 +24,7 @@ def LAYOUT_MSG : Nat := 48
 def LAYOUT_SIG : Nat := 80
 
 def bgs4Sizes : Sizes := ⟨S_BYTES⟩
-def PUB_BYTES : Nat := 2883
+def PUB_BYTES : Nat := 2881
 def pubSizes : Sizes := ⟨PUB_BYTES⟩
 def bgs4Layout : Layout :=
   { message := LAYOUT_MSG, secretKey := LAYOUT_SK, publicKey := LAYOUT_PK, signature := LAYOUT_SIG }
@@ -127,10 +127,10 @@ theorem htMaxCtr_pos (l : Nat) : 0 < htMaxCtr l := by
   | 0 | 1 | 2 => decide
   | _ + 3 => simp only [htMaxCtr, htRadix]; decide
 
-def HT_CANDS : Nat := 4
-def htWireRadix (_l : Nat) : Nat := 303104
+def HT_CANDS : Nat := 3
+def htWireRadix (_l : Nat) : Nat := 402717
 
-theorem htWireRadix_eq (l : Nat) : htWireRadix l = 303104 := rfl
+theorem htWireRadix_eq (l : Nat) : htWireRadix l = 402717 := rfl
 theorem htWireRadix_pos (l : Nat) : 0 < htWireRadix l := by rw [htWireRadix_eq]; decide
 
 theorem htWireRadix_le (l : Nat) : htWireRadix l ≤ htMaxCtr l := by
@@ -145,8 +145,8 @@ theorem htMaxCtr_le_cands (l : Nat) : htMaxCtr l ≤ HT_CANDS * htWireRadix l :=
 
 theorem htCand_lt (l : Nat) {c k : Nat} (hc : c < htWireRadix l) (hk : k < HT_CANDS) :
     c + k * htWireRadix l < 2 ^ 23 := by
-  have hr : htWireRadix l = 303104 := rfl
-  have hk' : k * htWireRadix l ≤ 3 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
+  have hr : htWireRadix l = 402717 := rfl
+  have hk' : k * htWireRadix l ≤ 2 * htWireRadix l := Nat.mul_le_mul_right _ (by unfold HT_CANDS at hk; omega)
   omega
 
 def PR_BITS : Nat := 30
@@ -229,27 +229,34 @@ def STEP1_SLOTS  : Nat := 13
 def CHAIN_SLOTS  : Nat := 125
 def MERKLE_SLOTS : Nat := 41
 
-def SMALL_BITS          : Nat := 1181
-def BIT_STEP1           : Nat := 1181
-def BIT_R               : Nat := 2754
-def BIT_CHAIN_LO        : Nat := 2851
-def BIT_MERKLE_LO       : Nat := 18101
-def BIT_PAD             : Nat := 23062
+def SMALL_BITS          : Nat := 1183
+def BIT_STEP1           : Nat := 1183
+def BIT_R               : Nat := 2756
+def BIT_CHAIN_LO        : Nat := 2853
+def BIT_MERKLE_LO       : Nat := 18103
+def BIT_PAD             : Nat := 23048
 def SMALL_DIGITS        : Nat := 183
 def SMALL_LIMBS         : Nat := 37
-def SMALL_TOP_LIMB_BITS : Nat := 29
+def SMALL_TOP_LIMB_BITS : Nat := 31
 def BIT_RAW             : Nat := SMALL_BITS
-def PAD_BITS            : Nat := 2
+def PAD_BITS            : Nat := 0
 def N_WIRE_NODES        : Nat := 180
 def N_WIRE_SLOT         : Nat := 13
 def N_WIRE_CHAIN        : Nat := 125
 def N_WIRE_MERKLE       : Nat := 41
 
+/-- Gate carry: the last Merkle slot `40` = `auth[3][8]` (the level-`8` sibling of the top tree) sends only
+    `node >> 16` (`< 69 · 2^105`); its low `GC_BITS = 16` bits are the `H_msg` gate bits `gate40 >> 24`. -/
+def GC_SLOT : Nat := 40
+def GC_BITS : Nat := 16
+def GC_LEVEL : Nat := 8
+def MERKLE_GC_LO : Nat := 105
+
 theorem wire_bits : BIT_RAW + 121 * N_WIRE_SLOT + R_BITS + 122 * N_WIRE_CHAIN +
-    121 * N_WIRE_MERKLE = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
+    121 * N_WIRE_MERKLE = BIT_PAD + GC_BITS ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES := by decide
 
 theorem wire_bits_ext : BIT_RAW + STEP1_WIRE_LO * STEP1_SLOTS + R_BITS + CHAIN_WIRE_LO * CHAIN_SLOTS +
-    MERKLE_WIRE_LO * MERKLE_SLOTS = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
+    MERKLE_WIRE_LO * (MERKLE_SLOTS - 1) + MERKLE_GC_LO = BIT_PAD ∧ BIT_PAD + PAD_BITS = 8 * S_BYTES ∧
     BIT_STEP1 + STEP1_WIRE_LO * STEP1_SLOTS = BIT_R ∧ BIT_R + R_BITS = BIT_CHAIN_LO ∧
     BIT_CHAIN_LO + CHAIN_WIRE_LO * CHAIN_SLOTS = BIT_MERKLE_LO ∧
     32 * (SMALL_LIMBS - 1) + SMALL_TOP_LIMB_BITS = SMALL_BITS := by decide
@@ -313,7 +320,7 @@ def htTreeCost : Nat → Nat
   | 2 => 964606
   | _ => 394507
 def SIGN_FIXED_BLOCKS : Nat := 3391396
-def VERIFY_MAX_BLOCKS : Nat := 2364
+def VERIFY_MAX_BLOCKS : Nat := 2360
 
 theorem keygen_blocks_le : KEYGEN_BLOCKS ≤ BUDGET_KEYGEN := by decide
 theorem verify_blocks_le :

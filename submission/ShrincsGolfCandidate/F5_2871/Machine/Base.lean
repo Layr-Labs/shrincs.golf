@@ -1830,6 +1830,165 @@ theorem hashMergeMK_spec {image : Image} {base : Word}
     all_goals (rw [hu12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
   · simp [ExecCost.add, q, qBlock1, Query.blocks]; decide
 
+/-! ### 5.4b Shared `hash64` tail (6 insns: `li t0,0; lui a0,0x1; li a1,64; addi a2,a0,64; ecall; ret`)
+It ends `hash_merge_c` (word 9) and keygen's `hash_merge_m` (word 13); single-block hash sites
+call it with `jal ra, hash64`. `hash64Pre s` is the caller state `s` (at the `jal`) with the
+`jal`/setup register writes applied; the call returns in `writeHash (hash64Pre s) ans`. -/
+
+def HASH64_TAIL : List (BitVec 32) :=
+  [0x00000293#32, 0x00001537#32, 0x04000593#32, 0x04050613#32, 0x00000073#32, 0x00008067#32]
+
+theorem hmc_hash64 {image : Image} {base : Word} (hcode : CodeAt image base CODE_hash_merge_c) :
+    CodeAt image (base + BitVec.ofNat 64 (4 * 9)) HASH64_TAIL := by
+  have h := CodeAt.sub hcode 9 6 (by decide)
+  have he : (CODE_hash_merge_c.drop 9).take 6 = HASH64_TAIL := rfl
+  rwa [he] at h
+
+theorem hmk_hash64 {image : Image} {base : Word} (hcode : CodeAt image base KG_CODE_hash_merge_m) :
+    CodeAt image (base + BitVec.ofNat 64 (4 * 13)) HASH64_TAIL := by
+  have h := CodeAt.sub hcode 13 6 (by decide)
+  have he : (KG_CODE_hash_merge_m.drop 13).take 6 = HASH64_TAIL := rfl
+  rwa [he] at h
+
+def hash64Clob : List Reg := [.x1, .x5, .x10, .x11, .x12]
+
+def hash64Pre (s : MachineState) : MachineState :=
+  ((((s.setReg .x1 (s.pc + 4#64)).setReg .x5 0#64).setReg .x10 ADDR_HBUF).setReg .x11 64#64).setReg
+    .x12 ADDR_HOUT
+
+@[simp] theorem hash64Pre_pc (s : MachineState) : (hash64Pre s).pc = s.pc := rfl
+@[simp] theorem hash64Pre_getMem (s : MachineState) (a : Word) : (hash64Pre s).getMem a = s.getMem a := rfl
+@[simp] theorem hash64Pre_x1 (s : MachineState) : (hash64Pre s).getReg .x1 = s.pc + 4#64 := rfl
+@[simp] theorem hash64Pre_x5 (s : MachineState) : (hash64Pre s).getReg .x5 = 0#64 := rfl
+@[simp] theorem hash64Pre_x10 (s : MachineState) : (hash64Pre s).getReg .x10 = ADDR_HBUF := rfl
+@[simp] theorem hash64Pre_x11 (s : MachineState) : (hash64Pre s).getReg .x11 = 64#64 := rfl
+@[simp] theorem hash64Pre_x12 (s : MachineState) : (hash64Pre s).getReg .x12 = ADDR_HOUT := rfl
+
+theorem hash64Pre_regsPreserved (s : MachineState) : RegsPreserved hash64Clob s (hash64Pre s) := by
+  intro r hr
+  have h1 : r ≠ .x1 := fun h => hr (by subst h; simp [hash64Clob])
+  have h5 : r ≠ .x5 := fun h => hr (by subst h; simp [hash64Clob])
+  have h10 : r ≠ .x10 := fun h => hr (by subst h; simp [hash64Clob])
+  have h11 : r ≠ .x11 := fun h => hr (by subst h; simp [hash64Clob])
+  have h12 : r ≠ .x12 := fun h => hr (by subst h; simp [hash64Clob])
+  unfold hash64Pre
+  rw [MachineState.getReg_setReg_ne _ _ _ _ h12.symm, MachineState.getReg_setReg_ne _ _ _ _ h11.symm,
+    MachineState.getReg_setReg_ne _ _ _ _ h10.symm, MachineState.getReg_setReg_ne _ _ _ _ h5.symm,
+    MachineState.getReg_setReg_ne _ _ _ _ h1.symm]
+
+theorem hash64Pre_getReg (s : MachineState) {r : Reg} (hr : r ∉ hash64Clob) :
+    (hash64Pre s).getReg r = s.getReg r := hash64Pre_regsPreserved s r hr
+
+/-- `RegsPreserved` through a block and then `hash64Pre`: the clobber list must cover `hash64Clob`. -/
+theorem RegsPreserved.hash64Pre {c c' : List Reg} {s t : MachineState} (h : RegsPreserved c s t)
+    (hc : ∀ r ∈ c, r ∈ c') (hh : ∀ r ∈ hash64Clob, r ∈ c') :
+    RegsPreserved c' s (Base.hash64Pre t) :=
+  h.trans (hash64Pre_regsPreserved t) hc hh
+
+theorem MemEqOutside.hash64Pre {ranges : List (Nat × Nat)} {s t : MachineState}
+    (h : MemEqOutside ranges s t) : MemEqOutside ranges s (Base.hash64Pre t) := fun a ha =>
+  (hash64Pre_getMem t a).trans (h a ha)
+
+theorem hashInput_hash64Pre (s : MachineState) (w0 w1 w2 w3 w4 w5 w6 w7 : Word)
+    (m0 : s.getMem ADDR_HBUF = w0) (m1 : s.getMem (ADDR_HBUF + 8#64) = w1)
+    (m2 : s.getMem (ADDR_HBUF + 16#64) = w2) (m3 : s.getMem (ADDR_HBUF + 24#64) = w3)
+    (m4 : s.getMem (ADDR_HBUF + 32#64) = w4) (m5 : s.getMem (ADDR_HBUF + 40#64) = w5)
+    (m6 : s.getMem (ADDR_HBUF + 48#64) = w6) (m7 : s.getMem (ADDR_HBUF + 56#64) = w7) :
+    hashInput (hash64Pre s) = qBlock1 w0 w1 w2 w3 w4 w5 w6 w7 :=
+  hashInput_eq_qBlock1 (hash64Pre s) ADDR_HBUF rfl rfl (by decide) (by decide) w0 w1 w2 w3 w4 w5 w6 w7
+    m0 m1 m2 m3 m4 m5 m6 m7
+
+private theorem hashInput_setPC (s : MachineState) (p : Word) : hashInput (s.setPC p) = hashInput s := rfl
+
+private theorem Steps.of_addi' {image : Image} {s : MachineState} {rd rs1 : Reg} {imm : BitVec 12}
+    {v p : Word} (hf : fetch image s = some (.base (.ADDI rd rs1 imm)))
+    (hv : s.getReg rs1 + signExtend12 imm = v) (hp : s.pc + 4#64 = p) :
+    Steps image s 1 1 ((s.setReg rd v).setPC p) := by
+  have hs : ordinaryStep s (.base (.ADDI rd rs1 imm)) = some ((s.setReg rd v).setPC p) := by
+    subst hv hp; simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  exact Steps.step hf hs (Steps.refl _)
+
+private theorem Steps.of_lui' {image : Image} {s : MachineState} {rd : Reg} {imm : BitVec 20}
+    {v p : Word} (hf : fetch image s = some (.base (.LUI rd imm)))
+    (hv : ((imm.zeroExtend 32 : BitVec 32) <<< 12).signExtend 64 = v) (hp : s.pc + 4#64 = p) :
+    Steps image s 1 1 ((s.setReg rd v).setPC p) := by
+  have hs : ordinaryStep s (.base (.LUI rd imm)) = some ((s.setReg rd v).setPC p) := by
+    subst hv hp; simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  exact Steps.step hf hs (Steps.refl _)
+
+private def h64X1 (s : MachineState) (hb : Word) : MachineState :=
+  (s.setReg .x1 (s.pc + 4#64)).setPC hb
+private def h64X2 (s : MachineState) (hb : Word) : MachineState :=
+  ((h64X1 s hb).setReg .x5 0#64).setPC (hb + BitVec.ofNat 64 (4 * 1))
+private def h64X3 (s : MachineState) (hb : Word) : MachineState :=
+  ((h64X2 s hb).setReg .x10 ADDR_HBUF).setPC (hb + BitVec.ofNat 64 (4 * 2))
+private def h64X4 (s : MachineState) (hb : Word) : MachineState :=
+  ((h64X3 s hb).setReg .x11 64#64).setPC (hb + BitVec.ofNat 64 (4 * 3))
+private def h64X5 (s : MachineState) (hb : Word) : MachineState :=
+  ((h64X4 s hb).setReg .x12 ADDR_HOUT).setPC (hb + BitVec.ofNat 64 (4 * 4))
+
+private theorem h64X5_eq (s : MachineState) (hb : Word) :
+    h64X5 s hb = (hash64Pre s).setPC (hb + BitVec.ofNat 64 (4 * 4)) := rfl
+
+private theorem h64_pc_succ (hb : Word) (k : Nat) :
+    hb + BitVec.ofNat 64 (4 * k) + 4#64 = hb + BitVec.ofNat 64 (4 * (k + 1)) := by
+  rw [BitVec.add_assoc]; congr 1; apply BitVec.eq_of_toNat_eq; simp; omega
+
+/-- `jal ra, hash64` from `s`: one `HASH` query on the 64 bytes at `ADDR_HBUF`, returning to
+`s.pc + 4` in the state `writeHash (hash64Pre s) ans` (7 steps). -/
+theorem SimRun.of_hash64 {image : Image} {hb : Word} (hcode : CodeAt image hb HASH64_TAIL)
+    {s : MachineState} {off : BitVec 21} {q : Query}
+    (hf : fetch image s = some (.base (.JAL .x1 off)))
+    (ht : s.pc + signExtend21 off = hb)
+    (hP : (s.pc + 4#64) &&& ~~~1#64 = s.pc + 4#64)
+    (hq : hashInput (hash64Pre s) = q) :
+    SimRun image s (qQuery q) 7
+      (fun t a c => t = writeHash (hash64Pre s) a ∧
+        c = ⟨7, 6 + ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩) := by
+  have h0 : Steps image s 1 1 (h64X1 s hb) := by
+    have h := Steps.of_jal_ra hf; rw [ht] at h; exact h
+  have hp1 : (h64X1 s hb).pc = hb + BitVec.ofNat 64 (4 * 0) := (BitVec.add_zero hb).symm
+  have h1 : Steps image (h64X1 s hb) 1 1 (h64X2 s hb) :=
+    Steps.of_addi' (rd := .x5) (rs1 := .x0) (imm := 0#12) (by rw [CodeAt.fetch_at hcode 0 0x00000293#32 rfl _ hp1]; rfl)
+      (show (0#64 : Word) + signExtend12 0#12 = 0#64 by decide) (by rw [hp1]; exact h64_pc_succ hb 0)
+  have hp2 : (h64X2 s hb).pc = hb + BitVec.ofNat 64 (4 * 1) := rfl
+  have h2 : Steps image (h64X2 s hb) 1 1 (h64X3 s hb) :=
+    Steps.of_lui' (rd := .x10) (imm := 1#20) (by rw [CodeAt.fetch_at hcode 1 0x00001537#32 rfl _ hp2]; rfl)
+      (show (((1#20 : BitVec 20).zeroExtend 32 : BitVec 32) <<< 12).signExtend 64 = ADDR_HBUF by decide)
+      (by rw [hp2]; exact h64_pc_succ hb 1)
+  have hp3 : (h64X3 s hb).pc = hb + BitVec.ofNat 64 (4 * 2) := rfl
+  have h3 : Steps image (h64X3 s hb) 1 1 (h64X4 s hb) :=
+    Steps.of_addi' (rd := .x11) (rs1 := .x0) (imm := 64#12) (by rw [CodeAt.fetch_at hcode 2 0x04000593#32 rfl _ hp3]; rfl)
+      (show (0#64 : Word) + signExtend12 64#12 = 64#64 by decide) (by rw [hp3]; exact h64_pc_succ hb 2)
+  have hp4 : (h64X4 s hb).pc = hb + BitVec.ofNat 64 (4 * 3) := rfl
+  have h4 : Steps image (h64X4 s hb) 1 1 (h64X5 s hb) :=
+    Steps.of_addi' (rd := .x12) (rs1 := .x10) (imm := 64#12) (by rw [CodeAt.fetch_at hcode 3 0x04050613#32 rfl _ hp4]; rfl)
+      (show ADDR_HBUF + signExtend12 64#12 = ADDR_HOUT by decide) (by rw [hp4]; exact h64_pc_succ hb 3)
+  have hp5 : (h64X5 s hb).pc = hb + BitVec.ofNat 64 (4 * 4) := rfl
+  have hpre : Steps image s 5 5 (h64X5 s hb) := h0.trans (h1.trans (h2.trans (h3.trans h4)))
+  have hfE : fetch image (h64X5 s hb) = some (.base .ECALL) := by
+    rw [CodeAt.fetch_at hcode 4 0x00000073#32 rfl _ hp5, decode_ecall]
+  have ht0 : (h64X5 s hb).getReg .x5 = 0#64 := rfl
+  have hv : hashArgumentsValid (h64X5 s hb) = true :=
+    hashArgumentsValid_of (h64X5 s hb) ADDR_HBUF ADDR_HOUT 1 rfl rfl rfl le_rfl
+      (by decide) (by decide) (by decide) (by decide)
+  have hq5 : hashInput (h64X5 s hb) = q := by rw [h64X5_eq, hashInput_setPC]; exact hq
+  have hcomb := (SimRun.steps_then hpre (SimRun.of_hash hfE ht0 hv hq5)).then_steps
+    (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP' _ => by
+      obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP'
+      have hpc6 : (writeHash (h64X5 s hb) ans).pc = hb + BitVec.ofNat 64 (4 * 5) := by
+        rw [writeHash_pc, hp5]; exact h64_pc_succ hb 4
+      exact Steps.of_ret hcode 5 rfl (writeHash (h64X5 s hb) ans) hpc6)
+  refine hcomb.conseq (by decide) ?_
+  rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
+  refine ⟨?_, ?_⟩
+  · show (writeHash (h64X5 s hb) ans).setPC ((writeHash (h64X5 s hb) ans).getReg .x1 &&& ~~~1#64) =
+      writeHash (hash64Pre s) ans
+    have hx : (writeHash (h64X5 s hb) ans).getReg .x1 &&& ~~~1#64 = s.pc + 4#64 := hP
+    rw [hx]; rfl
+  · unfold ExecCost.add
+    congr 1 <;> simp only [] <;> omega
+
 /-! ### 5.5 `run_chain_c` (24 insns): unified Fermat-5 `NodeC` chain runner
 Each step hashes, then calls `hout_nodec` (`jal ra` at word 18, image-dependent offset); `ra` is
 parked in `t5` and the routine returns with `jr t5` (word 22). Word 23 is the `steps = 0` `ret`. -/
@@ -2244,6 +2403,87 @@ theorem runChainC_spec {image : Image} {base : Word}
       · simp [ExecCost.add]
       · simp [ExecCost.add])
     exact hrun.conseq (by simp only [rcSym0.res, rcSymSetup.res]; omega) (fun _ _ _ h _ => h)
+
+/-! ### 5.5b `copy_hout` (10 insns: `lui t0, 0x1`; 4 × `ld t2, 64+8k(t0)`, `sd t2, 128+8k(t0)`; `ret`)
+Copies the 32-byte digest at `ADDR_HOUT` to `ADDR_CLAIM`; clobbers `t0`, `t2`. -/
+
+private def cphBlk : List (BitVec 32) := CODE_copy_hout.take 9
+shrincs_block cphSym := symRun {} cphBlk 0x1000#64 12
+private theorem cphIndep : allPcIndep cphBlk = true := rfl
+def copyHoutClob : List Reg := [.x5, .x7]
+private theorem cphPres : regFilePreserved copyHoutClob cphSym.res.st.regs = true := rfl
+
+theorem copyHout_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_copy_hout) (s : MachineState) (hpc : s.pc = base) :
+    ∃ t : MachineState,
+      Steps image s 10 10 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getMem ADDR_CLAIM = s.getMem ADDR_HOUT ∧
+      t.getMem (ADDR_CLAIM + 8#64) = s.getMem (ADDR_HOUT + 8#64) ∧
+      t.getMem (ADDR_CLAIM + 16#64) = s.getMem (ADDR_HOUT + 16#64) ∧
+      t.getMem (ADDR_CLAIM + 24#64) = s.getMem (ADDR_HOUT + 24#64) ∧
+      RegsPreserved copyHoutClob s t ∧
+      MemEqOutside [(ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32)] s t := by
+  have hsub : CodeAt image base cphBlk := by
+    simpa [cphBlk] using CodeAt.sub hcode 0 9 (by decide)
+  have hobl : cphSym.res.obligs s := by
+    simp [Result.obligs, cphSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
+  have hst := symRun_reloc cphSym cphIndep hsub s hpc hobl
+  set u := cphSym.res.st.toState s (cphSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 9) := by
+    simp only [hu, SymState.toState_pc, cphSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hret := Steps.of_ret hcode 9 rfl u hupc
+  have hregs : RegsPreserved copyHoutClob s u := SymState.regsPreserved cphPres s _
+  have hmem : MemEqOutside [(ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32)] s u := by
+    apply SymState.memEqOutside s _
+    intro kv hkv a ha
+    have h0 := ha (ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32) (by simp)
+    simp only [cphSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl | rfl <;>
+      (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval, E.eval, ADDR_CLAIM] at this h0; omega)
+  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · rw [MachineState.getMem_setPC, hu, SymState.toState_getMem]
+    simp [cphSym.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, ADDR_HOUT]
+  · rw [MachineState.getMem_setPC, hu, SymState.toState_getMem]
+    simp [cphSym.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, ADDR_HOUT]
+  · rw [MachineState.getMem_setPC, hu, SymState.toState_getMem]
+    simp [cphSym.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, ADDR_HOUT]
+  · rw [MachineState.getMem_setPC, hu, SymState.toState_getMem]
+    simp [cphSym.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, ADDR_HOUT]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a ha; rw [MachineState.getMem_setPC]; exact hmem a ha
+
+/-- A call `jal ra, copy_hout` at `s` (11 steps): back at `s.pc + 4` with `ADDR_CLAIM[0..32)` holding
+`ADDR_HOUT[0..32)`, only `ra`, `t0`, `t2` and the claim slot written. -/
+theorem copyHout_call {image : Image} {cb : Word} (hcode : CodeAt image cb CODE_copy_hout)
+    (s : MachineState) {off : BitVec 21}
+    (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = cb) :
+    ∃ t : MachineState,
+      Steps image s 11 11 t ∧
+      t.pc = (s.pc + 4#64) &&& ~~~1#64 ∧
+      t.getMem ADDR_CLAIM = s.getMem ADDR_HOUT ∧
+      t.getMem (ADDR_CLAIM + 8#64) = s.getMem (ADDR_HOUT + 8#64) ∧
+      t.getMem (ADDR_CLAIM + 16#64) = s.getMem (ADDR_HOUT + 16#64) ∧
+      t.getMem (ADDR_CLAIM + 24#64) = s.getMem (ADDR_HOUT + 24#64) ∧
+      RegsPreserved [.x1, .x5, .x7] s t ∧
+      MemEqOutside [(ADDR_CLAIM.toNat, ADDR_CLAIM.toNat + 32)] s t := by
+  have hj := Steps.of_jal_ra hf
+  set u := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off) with hu
+  have hum : ∀ a, u.getMem a = s.getMem a := fun a => by
+    rw [hu, MachineState.getMem_setPC, MachineState.getMem_setReg]
+  obtain ⟨t, hst, hpc, h0, h8, h16, h24, hreg, hmem⟩ := copyHout_spec hcode u htgt
+  refine ⟨t, Steps.of_eq (hj.trans hst) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hpc, hu, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
+  · rw [h0, hum]
+  · rw [h8, hum]
+  · rw [h16, hum]
+  · rw [h24, hum]
+  · intro r hr
+    have h1 : r ≠ .x1 := fun h => hr (by simp [h])
+    rw [hreg r (fun hm => hr (by simp [copyHoutClob] at hm; rcases hm with rfl | rfl <;> simp)), hu,
+      MachineState.getReg_setPC, MachineState.getReg_setReg_ne s .x1 r _ (Ne.symm h1)]
+  · intro a ha; rw [hmem a ha, hum]
 
 /-! ### 5.6 Per-image placement facts for the shared helpers -/
 

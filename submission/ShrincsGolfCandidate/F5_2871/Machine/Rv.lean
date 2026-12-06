@@ -2,6 +2,8 @@ import ShrincsGolf
 import Mathlib.Data.BitVec
 import Lean
 
+set_option Elab.async false
+
 /-!
 # Symbolic execution for the current contest interpreter
 

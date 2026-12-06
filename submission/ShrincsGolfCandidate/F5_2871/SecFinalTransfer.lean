@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.F5_2871.Extraction
 Provides:
 - `fresh_of_distinct_labels`, `planting_law`, `referenceHash_eq_programmed`, `circuitOfDecoder`;
 - `verifyOracle` matching `verifyStructF` and proving exact `hashCalls` = `verifyCallsF` on
-  accepting signatures (`1 + 445 + 434 + 430 + 482 + 528 = 2,320` hash calls);
+  accepting signatures (`1 + 445 + 429 + 429 + 481 + 536 = 2,321` hash calls);
 - `worldMonitor`, `Tracks`, `FreshReads`, `monitorEager` bridging lazy and eager residual tables.
 -/
 

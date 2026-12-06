@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.F5_2871.BgsCode
 Defines the exact `2^224`-scaled integer DP (`f5Inside`, `f5InLower6`, `f5InUpper6`, `pBUHi`),
 rational DP soundness lemmas (`scoreTerm_le`, `scoreStepG_le`, `scoreStepGL_le`, `scoreInitial_le`),
 and the Pure-Additive Fermat-5 pricing theorem:
-`5 * HMSG_ACCEPT_COUNT * grandUpper ≤ (2 * 2^128 - 45) * unit`.
+`155 * HMSG_ACCEPT_COUNT * grandUpper ≤ (54 * 2^128 - 139 * 2^72 - 423) * unit`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.OccDP
@@ -280,8 +280,8 @@ theorem f5_checked_grand_upper : grandUpper = 2216269365689050359246863313666931
   unfold grandUpper
   rw [f5_checked_f5Upper, f5_checked_buUpper, f5_checked_buLower, f5_checked_buBoth]
 
-/-- Exact Pure-Additive Fermat-5 pricing certificate (`coverageRisk = (2 * 2^128 - 45) * baseUnit`). -/
-theorem f5_priced : 5 * HMSG_ACCEPT_COUNT * grandUpper ≤ (2 * 2 ^ 128 - 45) * unit := by
+/-- Exact Pure-Additive Fermat-5 pricing certificate (`coverageRisk = (54 * 2^128 - 139 * 2^72 - 423) * baseUnit`). -/
+theorem f5_priced : 155 * HMSG_ACCEPT_COUNT * grandUpper ≤ (54 * 2 ^ 128 - 139 * 2 ^ 72 - 423) * unit := by
   rw [f5_checked_grand_upper]
   decide +kernel
 

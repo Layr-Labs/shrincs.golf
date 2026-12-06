@@ -486,19 +486,19 @@ private def splitMerkle256 :
       have : 192 + i - 128 - 64 = i := by omega
       rw [this]
 
-/-- Exact fiber size of `loNodeM : BitVec 256 → NodeM` at `target`. -/
-theorem card_loNodeM_eq (target : NodeM) :
-    (Finset.univ.filter (fun x : BitVec 256 => loNodeM x = target)).card =
+/-- Exact fiber size of the WOTS digest parse `digestNodeM : BitVec 256 → NodeM` at `target`. -/
+theorem card_digestNodeM_eq (target : NodeM) :
+    (Finset.univ.filter (fun x : BitVec 256 => digestNodeM x = target)).card =
       8 * (if target.2.2.val = 0 then QUINT_PAIR_0 else QUINT_PAIR_NZ) := by
   have hbij :
-      (Finset.univ.filter (fun y : BitVec 256 => loNodeM y = target)).card =
+      (Finset.univ.filter (fun y : BitVec 256 => digestNodeM y = target)).card =
       ((Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))) ×ˢ
        (Finset.univ.filter (fun q : BitVec 64 × BitVec 64 =>
          (q.1.toNat % 5 + q.2.toNat % 5) % 5 = target.2.2.val))).card := by
     refine Finset.card_bij (fun y _ => splitMerkle256 y)
       (fun y hy => by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product,
-          loNodeM, quintOf, splitMerkle256, Prod.ext_iff, Fin.ext_iff] at hy ⊢
+          digestNodeM, quintOf, splitMerkle256, Prod.ext_iff, Fin.ext_iff] at hy ⊢
         exact ⟨⟨hy.1, hy.2.1⟩, hy.2.2⟩)
       (fun _ _ _ _ h => splitMerkle256.injective h)
       (fun z hz => ⟨splitMerkle256.symm z, by
@@ -508,7 +508,7 @@ theorem card_loNodeM_eq (target : NodeM) :
         have h2 : (splitMerkle256.symm z).extractLsb' 64 61 = z.1.1.2 := congrArg (fun u => u.1.1.2) hs
         have h3 : (splitMerkle256.symm z).extractLsb' 128 64 = z.2.1 := congrArg (fun u => u.2.1) hs
         have h4 : (splitMerkle256.symm z).extractLsb' 192 64 = z.2.2 := congrArg (fun u => u.2.2) hs
-        simp only [loNodeM, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
+        simp only [digestNodeM, quintOf, h1, h2, h3, h4, Prod.ext_iff, Fin.ext_iff] at hz ⊢
         exact ⟨hz.1.1, hz.1.2, hz.2⟩, splitMerkle256.apply_symm_apply z⟩)
   rw [hbij, Finset.card_product, card_bv64_pair_quint target.2.2]
   have hlow : (Finset.univ.filter (fun p : (BitVec 64 × BitVec 61) × BitVec 3 => p.1 = (target.1, target.2.1))).card = 8 := by
@@ -567,7 +567,7 @@ private theorem card_merkleWords_fiber (l : Fin 4) (p : Node) (hvalid : wotsVali
   let hlt5 := validC_hi_lt l p.1 p.2 hvalid
   let m : NodeM := unpackNodeM p hlt5
   have heq : (Finset.univ.filter (fun x : BitVec 256 => merkleWords x = p)) =
-      Finset.univ.filter (fun x : BitVec 256 => loNodeM x = m) := by
+      Finset.univ.filter (fun x : BitVec 256 => digestNodeM x = m) := by
     ext x
     rw [Finset.mem_filter, Finset.mem_filter]
     refine and_congr_right fun _ => ?_
@@ -575,7 +575,7 @@ private theorem card_merkleWords_fiber (l : Fin 4) (p : Node) (hvalid : wotsVali
     constructor
     · intro h; exact packNodeM_injective (h.trans (packNodeM_unpackNodeM p hlt5).symm)
     · intro h; rw [h]; exact packNodeM_unpackNodeM p hlt5
-  rw [heq, card_loNodeM_eq m]
+  rw [heq, card_digestNodeM_eq m]
   split_ifs <;> rfl
 
 set_option linter.constructorNameAsVariable false in

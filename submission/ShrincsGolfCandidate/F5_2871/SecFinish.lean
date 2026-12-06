@@ -1564,7 +1564,7 @@ private theorem plantedHash_of_run (layout : Layout) (image : Program → Riscv.
     (out : Option GameOutput × MonitorState) (run : out ∈ support ((executeGame tgt) t a Q))
     (clear : ¬ MonitorHit t out.2) :
     ∃ words : Words t.queries, plantedHash t words = signedHash t.base t.key out.2.2.1 := by
-  have covers : QueryCover t.queries (queryGame a (packNode16 (merkleWords (t.low keygenRoot)))) := by
+  have covers : QueryCover t.queries (queryGame a (packNode16 (rootWords (t.low keygenRoot)))) := by
     rw [table]
     exact game_in_common layout image a _ _
   have valid : CircuitValid t (startState t.low Q, SecAdvance.initial,

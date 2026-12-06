@@ -1,29 +1,33 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.F5_2871.Machine.Images
-import ShrincsGolfCandidate.F5_2871.Certificate
+import ShrincsGolfCandidate.Bgs4.Ext2899.IdealSecure2899Final
+import ShrincsGolfCandidate.Bgs4.Ext2899.BlindProjO2Main
+import ShrincsGolfCandidate.CompactKeygenBgs4.Certificate
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.F5_2871.Machine.Images.submission
+open ShrincsGolfCandidate.Bgs4
+open ShrincsGolfCandidate.CompactKeygenBgs4
 
-theorem signature_bytes : submission.sizes.signature = 2852 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.signature_bytes
+def submission : ShrincsGolf.Submission := Compact.submission
+
+theorem signature_bytes : submission.sizes.signature = 2889 := rfl
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.layout_offsets
+    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
+set_option maxRecDepth 100000 in
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 15968 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Machine.Images.algorithm_bytes
+      (submission.image .verify).byteSize = 34836 := by decide +kernel
 
-theorem certificate : ShrincsGolf.Certificate submission 570400 := by
-  unfold submission
-  exact ShrincsGolfCandidate.F5_2871.Certificate.certificate
+theorem certificate : ShrincsGolf.Certificate submission 577800 :=
+  ShrincsGolfCandidate.CompactKeygenBgs4.Certificate.certificate
+    (ShrincsGolfCandidate.Bgs4.Ext2899.FinalAssembly.certificate_of_O
+      ShrincsGolfCandidate.Bgs4.Ext2899.BlindSim2899.ProjO2.detached_finalBadO_le_plain)
 
 end ShrincsGolf.Challenge
+
+#print axioms ShrincsGolf.Challenge.signature_bytes
+#print axioms ShrincsGolf.Challenge.layout_offsets
+#print axioms ShrincsGolf.Challenge.algorithm_bytes
+#print axioms ShrincsGolf.Challenge.certificate

@@ -4,8 +4,21 @@ import ShrincsGolfCandidate.F5_2871.Machine.DecodeHMsgProof
 import ShrincsGolfCandidate.F5_2871.Machine.WotsEvalProof
 import ShrincsGolfCandidate.F5_2871.Machine.SigCodecHelpers
 import ShrincsGolfCandidate.F5_2871.CarryFacts
+import ShrincsGolfCandidate.F5d.DenseAt
 
 /-!
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+code of `ht_verify` is unchanged, word for word; the decoder it calls at word 65 (`jal` to the old
+`wots_eval_digest`, now a jump to `dense_eval`) has the new specification `wotsEvalDigest_spec` of `WotsEvalProof`
+(code `wotsEvalCode_VF`, the tables `F5d.DenseAt`, cost `denseEvalSteps l` / `denseEvalCycles l` in place of
+210 / 680). So `hv_layer_spec`, `hv_layers_spec` and `htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is
+`2290 + denseEvalSteps l` steps (was 2500) and `5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step
+fuel is 80000 (was 60000) and its cycle bound 365000 is unchanged. The target sums of layers 0 and 1 are 508 (were
+507): one chain step fewer each, so the hash-call counts of those layers are 428 (were 429) and the block bound is
+1893 (was 1895); the proofs compute these from `htVerifyChains` and `htH`. `htVerify_denseAt` carries
+`F5d.DenseAt` across the routine. The splice at height zero ORs labels of `htP l` = 15 bits (`carrySplice`); its
+proof is unchanged. Every other statement is unchanged.
+
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
 
 Proves exact query-for-query bisimulation between `VF_CODE_ht_verify` (`0x1f20#64`, 225 insns)
@@ -14,8 +27,8 @@ and `htVerifyIdeal pos pk claim sig`, establishing:
   `verifyHtLayer256F` × 3 + `verifyHtLayerTopF` + public-key equality check in `verifyStructF`
 - `hashCalls_htVerifyIdeal`: under `CarryCleared sig`, equals the `c0` term of `verifyCallsF`
 - `htVerifyIdeal_bounded`: `AllQueriesBounded (htVerifyIdeal pos pk claim sig)`
-- `htVerify_spec`: `SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 60000 ...` with
-  `cycles ≤ 365000`, `blocks ≤ 1894`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
+- `htVerify_spec`: `SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 80000 ...` with
+  `cycles ≤ 365000`, `blocks ≤ 1893`, `a0 = if ok then 0#64 else 1#64`, preserving callee-saved
   registers and memory outside `htVerifyMemRanges`.
 -/
 
@@ -49,6 +62,20 @@ def htVerifyMemRanges : List (Nat × Nat) :=
 
 private def hvWorkRange : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1080, 0x10a0), (0x1500, 0x1780)]
+
+/-- The dense tables survive `ht_verify`: each range of `htVerifyMemRanges` lies below the tables
+`[0xfc6930, 0xffeca8)` or above them (the stack frame `[0xfffc40, 0xfffcb0)`). -/
+theorem htVerify_denseAt {s t : MachineState} (h : F5d.DenseAt s) (hm : MemEqOutside htVerifyMemRanges s t) :
+    F5d.DenseAt t :=
+  h.of_memEq hm (fun rng hrng => by
+    simp only [htVerifyMemRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng
+    rcases hrng with rfl | rfl | rfl | rfl <;> decide)
+
+private theorem hvWork_denseAt {s t : MachineState} (h : F5d.DenseAt s) (hm : MemEqOutside hvWorkRange s t) :
+    F5d.DenseAt t :=
+  h.of_memEq hm (fun rng hrng => by
+    simp only [hvWorkRange, List.mem_cons, List.not_mem_nil, or_false] at hrng
+    rcases hrng with rfl | rfl | rfl <;> decide)
 
 /-! ### Section 1: Monadic Ideal `htVerifyIdeal` & Exact Semantic / Call-Count Proofs -/
 
@@ -357,15 +384,15 @@ theorem hashCalls_htVerifyIdeal (h : Hash) (pos : Nat) (pk : PublicKey)
       match verifyHtLayer256F h pos ⟨0, by decide⟩ claim (sig.ht ⟨0, by decide⟩) with
       | none => if carryTarget ⟨0, by decide⟩ ((sig.ht ⟨0, by decide⟩).auth (authZero ⟨0, by decide⟩)) ≠ 0 then 0 else 1
       | some r0 =>
-        434 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
+        428 + match verifyHtLayer256F h pos ⟨1, by decide⟩ r0 (sig.ht ⟨1, by decide⟩) with
         | none => if carryTarget ⟨1, by decide⟩ ((sig.ht ⟨1, by decide⟩).auth (authZero ⟨1, by decide⟩)) ≠ 0 then 0 else 1
         | some r1 =>
-          430 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
+          428 + match verifyHtLayer256F h pos ⟨2, by decide⟩ r1 (sig.ht ⟨2, by decide⟩) with
           | none => if carryTarget ⟨2, by decide⟩ ((sig.ht ⟨2, by decide⟩).auth (authZero ⟨2, by decide⟩)) ≠ 0 then 0 else 1
           | some r2 =>
-            482 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
+            481 + match verifyHtLayerTopF h pos r2 (sig.ht ⟨3, by decide⟩) with
             | none => if carryTarget ⟨3, by decide⟩ ((sig.ht ⟨3, by decide⟩).auth (authZero ⟨3, by decide⟩)) ≠ 0 then 0 else 1
-            | some _ => 528 := by
+            | some _ => 536 := by
   have hc0 := hcl ⟨0, by decide⟩; have hc1 := hcl ⟨1, by decide⟩
   have hc2 := hcl ⟨2, by decide⟩; have hc3 := hcl ⟨3, by decide⟩
   simp only [hc0, hc1, hc2, hc3, ne_eq, not_true_eq_false, ↓reduceIte]
@@ -1550,13 +1577,15 @@ private def hvLayerClob : List Reg :=
 private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     (claim : BitVec 256) (sig : Sig) (s : MachineState)
     (hpc : s.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 14))
-    (hro : RodataAt s) (hpos : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hsig : SigInMem s sig)
+    (hro : RodataAt s) (hdense : F5d.DenseAt s)
+    (hpos : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hsig : SigInMem s sig)
     (hcl0 : s.getMem ADDR_CLAIM = claim.extractLsb' 0 64)
     (hcl8 : s.getMem (ADDR_CLAIM + 8#64) = claim.extractLsb' 64 64)
     (hcl16 : s.getMem (ADDR_CLAIM + 16#64) = claim.extractLsb' 128 64)
     (hcl24 : s.getMem (ADDR_CLAIM + 24#64) = claim.extractLsb' 192 64)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 l.val) :
-    SimRun verifyImage s (htVerifyLayerIdeal pos l claim (sig.ht l)) (2500 + 26 * htVerifyChains l)
+    SimRun verifyImage s (htVerifyLayerIdeal pos l claim (sig.ht l))
+      (2290 + denseEvalSteps l + 26 * htVerifyChains l)
       (fun t res cost =>
         (match res with
          | none => t.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 210) ∧ cost.blocks ≤ 1
@@ -1569,8 +1598,8 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
            cost.blocks = 7 + htVerifyChains l + htH l) ∧
         RegsPreserved hvLayerClob s t ∧
         MemEqOutside hvWorkRange s t ∧
-        cost.steps ≤ 2500 + 26 * htVerifyChains l ∧
-        cost.cycles ≤ 5800 + (34 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains l ∧
+        cost.steps ≤ 2290 + denseEvalSteps l + 26 * htVerifyChains l ∧
+        cost.cycles ≤ 5120 + denseEvalCycles l + (34 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains l ∧
         cost.blocks ≤ 7 + htVerifyChains l + htH l) := by
   have hl4 := l.isLt
   have hht_addr : (BitVec.ofNat 64 l.val <<< 7) + 0xfffcb0#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
@@ -1680,7 +1709,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
         hcl0, hcl8, hcl16, hcl24]
   have hdigStep := SimRun.steps_then ((hstLH.trans hstD1).trans hstD2) (SimRun.of_hash hf_ec1 hs3_5 hv1 hq1)
   -- 2. Bind `digAns` -> `wots_eval_digest` -> branch valid/invalid
-  refine (SimRun.bind_flat hdigStep (m₂ := 2450 + 26 * htVerifyChains l) (fun s4 digAns c1 hP1 _ => by
+  refine (SimRun.bind_flat hdigStep (m₂ := 2240 + denseEvalSteps l + 26 * htVerifyChains l) (fun s4 digAns c1 hP1 _ => by
     obtain ⟨c1', ⟨rfl, rfl⟩, _, rfl⟩ := hP1
     have hs4_pc : (writeHash s3 digAns).pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 62) := by
       rw [writeHash_pc, hs3_pc]; decide
@@ -1705,8 +1734,11 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 (-2880#21)) with hs6
     have hro6 : RodataAt s6 := hro.of_memEqOutside (fun a ha => by rw [hs6, jal_getMem, hmemWP, hmem04 a ha])
       (fun rng hrng => by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; decide)
-    obtain ⟨stW, cycW, s7, hstW_le, hcycW_le, hstW, hs7_pc, hs7_10, hs7_11, hs7_dig, hregW, hmemW⟩ :=
-      wotsEvalDigest_spec codeAt_VF_wots_eval_digest s6 hro6 (by change s5.pc + _ = _; rw [hs5_pc]; decide)
+    have hdense6 : F5d.DenseAt s6 := hdense.of_memEq (ranges := hashBufRange)
+      (fun a ha => by rw [hs6, jal_getMem, hmemWP, hmem04 a ha])
+      (fun rng hrng => by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; decide)
+    obtain ⟨stW, cycW, s7, hstW_le, hcycW_le, hstW, hs7_pc, hs7_10, hs7_11, hs7_dig, hregW, hmemW, _⟩ :=
+      wotsEvalDigest_spec wotsEvalCode_VF s6 hro6 hdense6 (by change s5.pc + _ = _; rw [hs5_pc]; decide)
         l false 0 (by decide) digAns
         (by rw [hs6, jal_getReg_ne _ _ _ (by decide), hs5, SymState.toState_getReg]
             simp [hvSymWedPre.res, RegFile.get, E.eval, hreg04 .x8 (by decide), h8])
@@ -2000,20 +2032,24 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
 private def hvLayersSteps : Nat → Nat → Nat
   | 0, _ => 0
   | rem + 1, l =>
-    if hl : l < 4 then (2550 + 26 * htVerifyChains ⟨l, hl⟩) + hvLayersSteps rem (l + 1) else 0
+    if hl : l < 4 then (2340 + denseEvalSteps ⟨l, hl⟩ + 26 * htVerifyChains ⟨l, hl⟩) + hvLayersSteps rem (l + 1)
+    else 0
 
 private def hvLayersCycles : Nat → Nat → Nat
   | 0, _ => 0
   | rem + 1, l =>
-    if hl : l < 4 then (5850 + (34 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains ⟨l, hl⟩) + hvLayersCycles rem (l + 1) else 0
+    if hl : l < 4 then
+      (5170 + denseEvalCycles ⟨l, hl⟩ + (34 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains ⟨l, hl⟩) +
+        hvLayersCycles rem (l + 1)
+    else 0
 
 private def hvLayersBlocks : Nat → Nat → Nat
   | 0, _ => 0
   | rem + 1, l =>
     if hl : l < 4 then (7 + htVerifyChains ⟨l, hl⟩ + htH ⟨l, hl⟩) + hvLayersBlocks rem (l + 1) else 0
 
-private theorem hvLayersBlocks_4 : hvLayersBlocks 4 0 = 1894 := by decide
-private theorem hvLayersSteps_4 : hvLayersSteps 4 0 ≤ 58000 := by decide
+private theorem hvLayersBlocks_4 : hvLayersBlocks 4 0 = 1893 := by decide
+private theorem hvLayersSteps_4 : hvLayersSteps 4 0 ≤ 79000 := by decide
 private theorem hvLayersCycles_4 : hvLayersCycles 4 0 ≤ 360000 := by decide
 
 private def hvLayersClob : List Reg := .x8 :: hvLayerClob
@@ -2021,7 +2057,7 @@ private def hvLayersClob : List Reg := .x8 :: hvLayerClob
 private theorem hv_layers_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey) (sig : Sig) :
     ∀ (rem l : Nat) (_hlr : l + rem = 4) (_hpos : 0 < rem) (claim : BitVec 256) (s : MachineState),
       s.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 14) →
-      RodataAt s → s.getMem ADDR_POS = BitVec.ofNat 64 pos → SigInMem s sig →
+      RodataAt s → F5d.DenseAt s → s.getMem ADDR_POS = BitVec.ofNat 64 pos → SigInMem s sig →
       s.getMem 0x20#64 = (unpackNode16 pk).1 → s.getMem 0x28#64 = (unpackNode16 pk).2 →
       s.getMem ADDR_CLAIM = claim.extractLsb' 0 64 →
       s.getMem (ADDR_CLAIM + 8#64) = claim.extractLsb' 64 64 →
@@ -2041,9 +2077,9 @@ private theorem hv_layers_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : Publi
   induction rem with
   | zero => intro _ _ h0; omega
   | succ m ih =>
-    intro l hlr _ claim s hpc hro hpos hsig hpk0 hpk8 hcl0 hcl8 hcl16 hcl24 h8
+    intro l hlr _ claim s hpc hro hdense hpos hsig hpk0 hpk8 hcl0 hcl8 hcl16 hcl24 h8
     have hl4 : l < 4 := by omega
-    have hlayer := hv_layer_spec pos hpos_lt ⟨l, hl4⟩ claim sig s hpc hro hpos hsig hcl0 hcl8 hcl16 hcl24 h8
+    have hlayer := hv_layer_spec pos hpos_lt ⟨l, hl4⟩ claim sig s hpc hro hdense hpos hsig hcl0 hcl8 hcl16 hcl24 h8
     cases m with
     | zero =>
       have hl3 : l = 3 := by omega
@@ -2251,7 +2287,8 @@ private theorem hv_layers_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : Publi
               have h1 := ha (0x1080, 0x10a0) (by simp [hvWorkRange])
               rw [hmemCp a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; exact h1), hmemB, hmem1 a ha]
             obtain ⟨hro3, hpos3, hsig3, hpk0_3, hpk8_3⟩ := ht_mem_preserves s s3 hmem03 pos pk sig hro hpos hsig hpk0 hpk8
-            have htail := ih (l + 1) (by omega) (by omega) nextClaim s3 hs3_pc hro3 hpos3 hsig3 hpk0_3 hpk8_3
+            have htail := ih (l + 1) (by omega) (by omega) nextClaim s3 hs3_pc hro3 (hvWork_denseAt hdense hmem03)
+              hpos3 hsig3 hpk0_3 hpk8_3
               (by rw [hs3, SymState.toState_getMem]; simp [hvSymLCopy.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, hmemB, show (4160#64 : Word) = ADDR_HOUT from rfl, hm0])
               (by rw [hs3, SymState.toState_getMem]; simp [hvSymLCopy.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, hmemB, show (4168#64 : Word) = ADDR_HOUT + 8#64 from rfl, hm8])
               (by rw [hs3, SymState.toState_getMem]; simp [hvSymLCopy.res, memEval, Addr.eval, E.eval, ADDR_CLAIM, hmemB, show (4176#64 : Word) = ADDR_HOUT + 16#64 from rfl, hm16])
@@ -2270,21 +2307,22 @@ private theorem hv_layers_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : Publi
 theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
     (claim : BitVec 256) (sig : Sig) (s : MachineState)
     (hpc : s.pc = VF_HV_BASE) (hsp : s.getReg .x2 = DATA_BASE)
-    (hro : RodataAt s) (hpos : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hsig : SigInMem s sig)
+    (hro : RodataAt s) (hdense : F5d.DenseAt s)
+    (hpos : s.getMem ADDR_POS = BitVec.ofNat 64 pos) (hsig : SigInMem s sig)
     (hpk0 : s.getMem 0x20#64 = (unpackNode16 pk).1) (hpk8 : s.getMem 0x28#64 = (unpackNode16 pk).2)
     (hcl0 : s.getMem ADDR_CLAIM = claim.extractLsb' 0 64)
     (hcl8 : s.getMem (ADDR_CLAIM + 8#64) = claim.extractLsb' 64 64)
     (hcl16 : s.getMem (ADDR_CLAIM + 16#64) = claim.extractLsb' 128 64)
     (hcl24 : s.getMem (ADDR_CLAIM + 24#64) = claim.extractLsb' 192 64) :
-    SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 60000
+    SimRun verifyImage s (htVerifyIdeal pos pk claim sig) 80000
       (fun t ok cost =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
         RegsPreserved htVerifyClob s t ∧
         MemEqOutside htVerifyMemRanges s t ∧
-        cost.steps ≤ 60000 ∧
+        cost.steps ≤ 80000 ∧
         cost.cycles ≤ 365000 ∧
-        cost.blocks ≤ 1894) := by
+        cost.blocks ≤ 1893) := by
   have hoblP : hvSymProl.res.obligs s := by
     simp only [Result.obligs, hvSymProl.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp, BitVec.add_zero]; decide
   have hstP := symRun_reloc hvSymProl hvIndepProl (hvSub 0 14 hvBlkProl rfl (by decide)) s hpc hoblP
@@ -2310,10 +2348,12 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
     rcases hcase with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
       (rw [hs1, SymState.toState_getMem]; simp [hvSymProl.res, memEval, Addr.eval, E.eval, BinOp.eval, hsp, HV_SP_FRAME, DATA_BASE])
   have hro1 : RodataAt s1 := hro.of_memEqOutside hmemP (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
+  have hdense1 : F5d.DenseAt s1 := hdense.of_memEq hmemP (fun rng hrng => by
+    simp only [List.mem_singleton] at hrng; subst hrng; decide)
   have hsig1 : SigInMem s1 sig := SigInMem.of_memEqOutside hsig hmemP (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
   have hmemP_lo : ∀ a : Word, a.toNat < HV_SP_FRAME.toNat → s1.getMem a = s.getMem a := fun a ha =>
     hmemP a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; left; exact ha)
-  have hlayers := hv_layers_spec pos hpos_lt pk sig 4 0 (by decide) (by decide) claim s1 hs1_pc hro1
+  have hlayers := hv_layers_spec pos hpos_lt pk sig 4 0 (by decide) (by decide) claim s1 hs1_pc hro1 hdense1
     (by rw [hmemP_lo _ (by decide), hpos]) hsig1
     (by rw [hmemP_lo _ (by decide), hpk0]) (by rw [hmemP_lo _ (by decide), hpk8])
     (by rw [hmemP_lo _ (by decide), hcl0]) (by rw [hmemP_lo _ (by decide), hcl8])
@@ -2325,9 +2365,9 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
       t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
       RegsPreserved htVerifyClob s t ∧
       MemEqOutside htVerifyMemRanges s t ∧
-      cost.steps ≤ 60000 ∧
+      cost.steps ≤ 80000 ∧
       cost.cycles ≤ 365000 ∧
-      cost.blocks ≤ 1894)
+      cost.blocks ≤ 1893)
     (fun s2 ok c1 hP1 _ => by
       obtain ⟨c1', ⟨hs2_pc, hs2_10, hregL, hmemL, hc1_st, hc1_cyc, hc1_blk⟩, _, rfl⟩ := hP1
       have hs2_2 : s2.getReg .x2 = HV_SP_FRAME := (hregL .x2 (by decide)).trans hs1_2
@@ -2391,3 +2431,5 @@ theorem htVerify_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (pk : PublicKey)
   exact hrun.conseq (by have := hvLayersSteps_4; simp [hvSymProl.res]; omega) (fun _ _ _ h _ => h)
 
 end ShrincsGolfCandidate.F5_2871.Machine.HtVerifyProof
+
+#print axioms ShrincsGolfCandidate.F5_2871.Machine.HtVerifyProof.htVerify_spec

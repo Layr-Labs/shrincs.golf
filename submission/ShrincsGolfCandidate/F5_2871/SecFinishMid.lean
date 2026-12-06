@@ -4,6 +4,12 @@ import ShrincsGolfCandidate.F5_2871.SecCarrySites
 
 /-!
 # F5_2871 Blind-Game Machinery (`PairedExposed`, `bgsOpens`, `openSign`, `blindGame`, `tapeObserve`)
+
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: in the
+proof of `signLayer_at`, the `none` branch `rfl` becomes
+`exact (rfl : (none : Option (HtLayerSig l × BitVec 256)) = none)`, so the kernel reduces both `none >>= _` sides to
+`none` instead of first comparing the two continuations (with the ranking decoder that comparison reduces
+`extractDigitC` on an opaque hash and overflows the kernel's stack). No statement changed.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.SecFinish
@@ -622,7 +628,7 @@ theorem signLayer_at (E : Finset Query) (all : structuredQueries ⊆ E) (sk : Se
   change (findWotsCtrF h l lf ta child (htTargetF h (skSeedOf sk) d.pos.val l) >>= _) = _
   rw [target_eq, ctr]
   cases found : findWotsCtrF r l lf ta child target with
-  | none => rfl
+  | none => exact (rfl : (none : Option (HtLayerSig l × BitVec 256)) = none)
   | some c =>
     let ans := r (reqWotsDigest l.val lf c ta child)
     have good : receiptValid l ans = true :=

@@ -6,9 +6,13 @@ import ShrincsGolfCandidate.F5_2871.Machine.SignProof
 import ShrincsGolfCandidate.F5_2871.Machine.VerifyProof
 
 /-!
-# F5_2871 Top-Level Competition Certificate (`S = 2,853 B`, `C = 570,600`)
+# F5_2871 Top-Level Competition Certificate (`S = 2,852 B`, `C = 570,400`)
 
-Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 570600` from:
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+verification cycle constant is `570400` (was `570800`; `VERIFY_MAX_CYCLES = SIG_BYTES * 200` with
+`SIG_BYTES = 2852`) in `f5_verificationCycles` and `certificate`, and the header's sizes.
+
+Assembles all eight fields of `ShrincsGolf.Certificate Images.submission 570400` from:
 - `Images.admission` (admission of all three RV64IM images and layout),
 - `Budgets.f5_completeness` & `Budgets.f5_compressionBudgets`,
 - `VerifyProof.verify_cycles` & `VerifyProof.verify_compressions`,
@@ -53,7 +57,7 @@ private theorem keygen_cycles (h : Hash) (sk : SecretKey) :
   rw [himg] at h1
   exact h1 ▸ ((keygen_execSim sk).eval h).2.2.2.1
 
-theorem f5_verificationCycles : submission.VerificationCycles 570600 :=
+theorem f5_verificationCycles : submission.VerificationCycles 570400 :=
   fun h ⟨msg, pk, raw⟩ => verify_cycles h msg pk raw
 
 theorem f5_termination : submission.Termination := by
@@ -63,7 +67,7 @@ theorem f5_termination : submission.Termination := by
   | sign => exact sign_cycles h inp.1 inp.2
   | verify => exact verify_cycles_lt_limit le_rfl f5_verificationCycles h inp
 
-theorem certificate : ShrincsGolf.Certificate submission 570600 where
+theorem certificate : ShrincsGolf.Certificate submission 570400 where
   admission := Machine.Images.admission
   completeness := f5_completeness f5_outputRefines f5_queriesBounded
   compressionBudgets := f5_compressionBudgets f5_outputRefines f5_compressionBounds f5_queriesBounded

@@ -16,11 +16,16 @@ import Mathlib.Tactic.Ring
 /-!
 # F5_2871 4-Layer Pure Power-of-2 Hypertree Parameters, WOTS+C Tuple Counts, and Fermat-5 Residue Counts
 
-4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters; GL-RETUNE point):
-- Layer 0: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 422, S = 502, P = 13, ctrBits = 23`
-- Layer 1: `N = 1024 (h = 10), l = 22 (lLo = 11, lHiC = 10, derived 1), w = 43, V = 418, S = 506, P = 13, ctrBits = 23`
-- Layer 2: `N =  512 (h =  9), l = 21 (lLo = 10, lHiC = 10, derived 1), w = 53, V = 471, S = 621, P = 12, ctrBits = 23`
-- Layer 3: `N =  256 (h =  8), l = 20 (lLo =  9, lHiC = 10, derived 1), w = 69, V = 518, S = 842, P = 11, ctrBits = 22`
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: the
+target sums of layers 0 and 1 are 508 (were 507), with their tuple counts `layerCount` and verifier chain steps
+`V = 416` (were 417). The layer digest is read as one number and ranked over all tuples of sum `S` (`DigitsCarry`),
+so every layer carries `P = 15` label bits; `htLLo` and `htLHi` remain as definitions.
+
+4 hypertree layers (`T = 2^37`, `htGrpShift = 0`, full transmitted WOTS counters):
+- Layer 0: `N = 1024 (h = 10), l = 22, w = 43, V = 416, S = 508, P = 15, ctrBits = 23`
+- Layer 1: `N = 1024 (h = 10), l = 22, w = 43, V = 416, S = 508, P = 15, ctrBits = 23`
+- Layer 2: `N =  512 (h =  9), l = 21, w = 53, V = 470, S = 622, P = 15, ctrBits = 23`
+- Layer 3: `N =  256 (h =  8), l = 20, w = 69, V = 526, S = 834, P = 15, ctrBits = 22`
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Digits
@@ -63,10 +68,10 @@ def htL (layer : Fin 4) : Nat := htLLo layer + htLHi layer
 def htLimLo (layer : Fin 4) : Nat := (htW layer) ^ (htLLo layer)
 
 def htTargetSum : Fin 4 → Nat
-  | ⟨0, _⟩ => 502
-  | ⟨1, _⟩ => 506
-  | ⟨2, _⟩ => 621
-  | ⟨3, _⟩ => 842
+  | ⟨0, _⟩ => 508
+  | ⟨1, _⟩ => 508
+  | ⟨2, _⟩ => 622
+  | ⟨3, _⟩ => 834
 
 def htVerifyChains (layer : Fin 4) : Nat := htL layer * (htW layer - 1) - htTargetSum layer
 
@@ -76,12 +81,11 @@ def htCtrBits : Fin 4 → Nat
   | ⟨2, _⟩ => 23
   | ⟨3, _⟩ => 22
 
-/-- Exact per-layer WOTS counter search capacity (`L0`, `L1` use `5 * 2^20`: 20 low bits + a base-5 quint;
-`L2`, `L3` use plain 22-bit fields). -/
+/-- Exact per-layer WOTS counter search capacity (`L2` uses `5 * 2^20` packed with a base-5 top digit). -/
 def htCtrCap : Fin 4 → Nat
-  | ⟨0, _⟩ => 5 * 2 ^ 20
-  | ⟨1, _⟩ => 5 * 2 ^ 20
-  | ⟨2, _⟩ => 2 ^ 22
+  | ⟨0, _⟩ => 2 ^ 23
+  | ⟨1, _⟩ => 2 ^ 23
+  | ⟨2, _⟩ => 5 * 2 ^ 20
   | ⟨3, _⟩ => 2 ^ 22
 
 theorem htCtrCap_pos (layer : Fin 4) : 0 < htCtrCap layer := by fin_cases layer <;> decide
@@ -94,8 +98,8 @@ theorem htL_values :
     htL ⟨2, by decide⟩ = 21 ∧ htL ⟨3, by decide⟩ = 20 := by decide
 
 theorem htVerifyChains_values :
-    htVerifyChains ⟨0, by decide⟩ = 422 ∧ htVerifyChains ⟨1, by decide⟩ = 418 ∧
-    htVerifyChains ⟨2, by decide⟩ = 471 ∧ htVerifyChains ⟨3, by decide⟩ = 518 := by decide
+    htVerifyChains ⟨0, by decide⟩ = 416 ∧ htVerifyChains ⟨1, by decide⟩ = 416 ∧
+    htVerifyChains ⟨2, by decide⟩ = 470 ∧ htVerifyChains ⟨3, by decide⟩ = 526 := by decide
 
 theorem htL_le_23 (layer : Fin 4) : htL layer ≤ 23 := by
   fin_cases layer <;> decide
@@ -223,10 +227,10 @@ theorem wots_incomparable {k : Nat} {d₁ d₂ : Fin k → Nat}
 
 /-- Exact number of tuples in `(Fin w)^l` summing to `htTargetSum layer`. -/
 def layerCount : Fin 4 → Nat
-  | ⟨0, _⟩ => 4669602790608401895874821915900170
-  | ⟨1, _⟩ => 4448678916166708204395564553699192
-  | ⟨2, _⟩ => 5236671193972464354309507155159394
-  | ⟨3, _⟩ => 5205041277527915176641184653684660
+  | ⟨0, _⟩ => 4334582276418487762772776163631932
+  | ⟨1, _⟩ => 4334582276418487762772776163631932
+  | ⟨2, _⟩ => 5158240303396583336767197757345764
+  | ⟨3, _⟩ => 6105191974193743669589102714176290
 
 /-- Exact count of `(w2, w3) : BitVec 64 × BitVec 64` with `(w2 % 5 + w3 % 5) % 5 = 0`. -/
 def QUINT_PAIR_0 : Nat := (2 ^ 128 - 1) / 5 + 1

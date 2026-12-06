@@ -6,15 +6,20 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,871 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,852 B`)
+
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: with the
+target sums 508, 508 of layers 0 and 1, `minAccept` of those layers is 20381 (was 20650; it is
+`⌊10^9 · 8 · QUINT_PAIR_NZ · layerCount / 2^256⌋`) and `failExponent` is 246 (was 249), with the figures below.
+Every statement is unchanged.
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
-(exact failure union bound `≤ 0.75 * 2^-128`):
+(exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
 - 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
-- 4 hypertree layers (`ctrCap = [5 * 2^20, 5 * 2^20, 2^22, 2^22]`, `failExponent = [166, 158, 148, 148]`,
-  margins `[129, 131, 131, 140]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 23, 23, 22]`, `failExponent = [246, 246, 183, 173]`,
+  margins `[209, 219, 166, 165]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
 - Exact Fermat-5 `merkleWords` lower bound (`layerCount l * (8 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
@@ -658,12 +663,12 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
   | none => 14296
-  | some l => ![21956, 20917, 24622, 24473] l
+  | some l => ![20381, 20381, 24253, 28706] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
   | none => 501
-  | some l => ![166, 158, 148, 148] l
+  | some l => ![246, 246, 183, 173] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
@@ -795,8 +800,8 @@ private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
   let wots (l : Fin 4) : FinHash → Prop := fun g =>
     ∃ t, (wotsFor (extend ∅ f) sk l t).ctr (extend ∅ g) = none
   have he : (fun g => signingFailure (extend ∅ (merge nonGrind f g)) sk) =
-      fun g => (fts g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g ∨ wots ⟨3, by decide⟩ g) ∨
-        wots ⟨0, by decide⟩ g := by
+      fun g => (fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g) ∨
+        wots ⟨3, by decide⟩ g := by
     have hfin4 : ∀ (P : Fin 4 → Prop), (∃ l, P l) ↔
         P ⟨0, by decide⟩ ∨ P ⟨1, by decide⟩ ∨ P ⟨2, by decide⟩ ∨ P ⟨3, by decide⟩ := by
       intro P
@@ -810,21 +815,21 @@ private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
     constructor
     · rintro (h | h | h | h | h)
       · exact Or.inl (Or.inl h)
-      · exact Or.inr h
       · exact Or.inl (Or.inr (Or.inl h))
       · exact Or.inl (Or.inr (Or.inr (Or.inl h)))
       · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
+      · exact Or.inr h
     · rintro ((h | h | h | h) | h)
       · exact Or.inl h
+      · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr (Or.inl h))
       · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-      · exact Or.inr (Or.inl h)
   rw [he]
   have hfts : Pr[fts | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
     fixed_search_union (ftsFor (extend ∅ f) sk) 256 131 (card_bits 256).le (by decide)
-  have hw0 : Pr[wots ⟨0, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (129 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨0, by decide⟩) 37 129
+  have hw0 : Pr[wots ⟨0, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨0, by decide⟩) 37 131
       (by rw [Fintype.card_fin]; decide) (by decide)
   have hw1 : Pr[wots ⟨1, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
     fixed_search_union (wotsFor (extend ∅ f) sk ⟨1, by decide⟩) 27 131
@@ -832,23 +837,23 @@ private theorem conditional_failure (sk : SecretKey) (f : FinHash) :
   have hw2 : Pr[wots ⟨2, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
     fixed_search_union (wotsFor (extend ∅ f) sk ⟨2, by decide⟩) 17 131
       (by rw [Fintype.card_fin]; decide) (by decide)
-  have hw3 : Pr[wots ⟨3, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (131 : Nat) :=
-    fixed_search_union (wotsFor (extend ∅ f) sk ⟨3, by decide⟩) 8 131
+  have hw3 : Pr[wots ⟨3, by decide⟩ | drawTable] ≤ 1 / (2 : ENNReal) ^ (129 : Nat) :=
+    fixed_search_union (wotsFor (extend ∅ f) sk ⟨3, by decide⟩) 8 129
       (by rw [Fintype.card_fin]; decide) (by decide)
   have hfirst4 :
-      Pr[fun g => fts g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g ∨ wots ⟨3, by decide⟩ g | drawTable] ≤
+      Pr[fun g => fts g ∨ wots ⟨0, by decide⟩ g ∨ wots ⟨1, by decide⟩ g ∨ wots ⟨2, by decide⟩ g | drawTable] ≤
         1 / (2 : ENNReal) ^ (129 : Nat) := by
-    calc _ ≤ Pr[fts | drawTable] + (Pr[wots ⟨1, by decide⟩ | drawTable] +
-              (Pr[wots ⟨2, by decide⟩ | drawTable] + Pr[wots ⟨3, by decide⟩ | drawTable])) := by
+    calc _ ≤ Pr[fts | drawTable] + (Pr[wots ⟨0, by decide⟩ | drawTable] +
+              (Pr[wots ⟨1, by decide⟩ | drawTable] + Pr[wots ⟨2, by decide⟩ | drawTable])) := by
           refine (probEvent_or_le drawTable fts _).trans (add_le_add le_rfl ?_)
-          refine (probEvent_or_le drawTable (wots ⟨1, by decide⟩) _).trans (add_le_add le_rfl ?_)
-          exact probEvent_or_le drawTable (wots ⟨2, by decide⟩) (wots ⟨3, by decide⟩)
+          refine (probEvent_or_le drawTable (wots ⟨0, by decide⟩) _).trans (add_le_add le_rfl ?_)
+          exact probEvent_or_le drawTable (wots ⟨1, by decide⟩) (wots ⟨2, by decide⟩)
       _ ≤ 1 / (2 : ENNReal) ^ (131 : Nat) + (1 / (2 : ENNReal) ^ (131 : Nat) +
             (1 / (2 : ENNReal) ^ (131 : Nat) + 1 / (2 : ENNReal) ^ (131 : Nat))) :=
-          add_le_add hfts (add_le_add hw1 (add_le_add hw2 hw3))
+          add_le_add hfts (add_le_add hw0 (add_le_add hw1 hw2))
       _ = (2 : ENNReal) ^ (2 : Nat) * (1 / (2 : ENNReal) ^ (131 : Nat)) := by ring
       _ ≤ 1 / (2 : ENNReal) ^ (129 : Nat) := dyadic_union 2 131 129 (by decide)
-  refine (probEvent_or_le drawTable _ _).trans ((add_le_add hfirst4 hw0).trans ?_)
+  refine (probEvent_or_le drawTable _ _).trans ((add_le_add hfirst4 hw3).trans ?_)
   rw [← two_mul]
   simpa only [pow_one] using dyadic_union 1 129 128 (by decide)
 

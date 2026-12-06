@@ -41,11 +41,9 @@ set_option linter.unusedSimpArgs false
 def CarryCleared (sig : Sig) : Prop :=
   ∀ l : Fin 4, carryTarget l ((sig.ht l).auth ⟨0, by fin_cases l <;> decide⟩) = 0
 
-/-- Canonical counter bounds used by `pack_sig`: `ctr0, ctr1 < 5 * 2^20` (20 low bits + a base-5 quint),
-`ctr2 < 2^22` (plain 22-bit field). -/
+/-- Canonical L2 counter bound (`ctr2 < 5 * 2^20`). -/
 def CtrInBounds (sig : Sig) : Prop :=
-  (sig.ht ⟨0, by decide⟩).ctr.toNat < 5 * 2 ^ 20 ∧ (sig.ht ⟨1, by decide⟩).ctr.toNat < 5 * 2 ^ 20 ∧
-    (sig.ht ⟨2, by decide⟩).ctr.toNat < 2 ^ 22
+  (sig.ht ⟨2, by decide⟩).ctr.toNat < 5 * 2 ^ 20
 
 /-- `ADDR_TAIL[0..19]` holds the 20 base-`2^32` limbs of `N < 2^640`. -/
 def TailLimbsHold (s : MachineState) (N : Nat) : Prop :=

@@ -8,6 +8,11 @@ calls `gc_l3` (word 180: `jal ra, gc_l3`), which signs layer 3 from the pre-walk
 (`GcL3Proof.htSignL3_spec`) and exits through the unchanged epilogue. Exports:
 - `htSignIdealG` / `htSignIdealG_bounded` / `evalWithAnswerFn_htSignIdealG` (spec layer 3 is `gcClearTop ls3`);
 - `htSignG_spec`: `SimRun signImage` refinement (same frame and bounds as the old 4-layer `htSign_spec`).
+
+Derived from submission 23aece34's file of the same name (Apache 2.0). Changed for the dense layer labels: every
+layer's grind calls the dense decoder, which reads the tables, so `htSignG_spec` takes `F5d.DenseAt s` (after
+`RodataAt s`) and hands it to `ht_layer_spec` (layers 0..2) and `htSignL3_spec` (layer 3), kept between them by
+`F5d.DenseAt.of_memEq` (`hsLayerMemRanges_dense`). Statement and bounds otherwise unchanged.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.GcHtSign
@@ -374,7 +379,7 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
     (hpos_mem : s.getMem ADDR_POS = BitVec.ofNat 64 pos)
     (hclaim : ClaimInMem s rBgs)
     (hsk : SkSeedInMem s skSeed)
-    (hro : RodataAt s) (htbl : TblAt s tbl) :
+    (hro : RodataAt s) (hdense : F5d.DenseAt s) (htbl : TblAt s tbl) :
     SimRun signImage s
       (htSignIdealG skSeed tbl pos rBgs)
       HT_SIGN_MAX_STEPS
@@ -518,7 +523,9 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
      (hc 16 (by decide)).trans hclaim.2.2.1, (hc 24 (by decide)).trans hclaim.2.2.2⟩
   have hsk0 : SkSeedInMem s0 skSeed := hsk.of_memEqOutside hmemProl (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
   have hro0 : RodataAt s0 := hro.of_memEqOutside hmemProl (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; decide)
-  have hL0 := ht_layer_spec skSeed pos hpos (0 : Fin 4) rBgs s0 hs0_pc hs0_sp hs0_8 hpos0 hclaim0 hsk0 hro0
+  have hdense0 : F5d.DenseAt s0 := hdense.of_memEq hmemProl (fun rng hrng => by
+    simp only [List.mem_singleton] at hrng; subst hrng; decide)
+  have hL0 := ht_layer_spec skSeed pos hpos (0 : Fin 4) rBgs s0 hs0_pc hs0_sp hs0_8 hpos0 hclaim0 hsk0 hro0 hdense0
   have hsteps_lim := ht_layers_steps_le
   have hcycles_lim := ht_layers_cycles_le
   have hL3le : L3_MAX_STEPS ≤ hsLayerMaxSteps (3 : Fin 4) := by decide
@@ -591,8 +598,10 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
               (ranges := []) (fun a _ => hmemN0 a) (fun _ h => by cases h)
           have hro1 : RodataAt s1n :=
             (hro0.of_memEqOutside hmem01 (fun rng hrng => le_trans (hsLayerMemRanges_disj_base (0 : Fin 4) rng hrng).2.1 (by decide))).of_getMem_eq fun a _ => hmemN0 a
+          have hdense1 : F5d.DenseAt s1n :=
+            (hdense0.of_memEq hmem01 (hsLayerMemRanges_dense (0 : Fin 4))).of_getMem_eq fun a _ _ => hmemN0 a
           have hL1 := ht_layer_spec skSeed pos hpos (1 : Fin 4) r0 s1n hs1n_pc ((hregN0 .x2 (by decide)).trans hs1_sp) hs1n_8
-            hpos1 ⟨(hmemN0 _).trans hs1_cl.1, (hmemN0 _).trans hs1_cl.2.1, (hmemN0 _).trans hs1_cl.2.2.1, (hmemN0 _).trans hs1_cl.2.2.2⟩ hsk1 hro1
+            hpos1 ⟨(hmemN0 _).trans hs1_cl.1, (hmemN0 _).trans hs1_cl.2.1, (hmemN0 _).trans hs1_cl.2.2.1, (hmemN0 _).trans hs1_cl.2.2.2⟩ hsk1 hro1 hdense1
           exact SimRun.bind_flat (SimRun.steps_then hstN0 hL1)
             (m₂ := 3 + hsLayerMaxSteps (2 : Fin 4) + (4 + hsLayerMaxSteps (3 : Fin 4) + 25))
             (fun s2 o1 c1 hP1 _ => by
@@ -629,8 +638,10 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                     (ranges := []) (fun a _ => hmemN1 a) (fun _ h => by cases h)
                 have hro2 : RodataAt s2n :=
                   (hro1.of_memEqOutside hmem12 (fun rng hrng => le_trans (hsLayerMemRanges_disj_base (1 : Fin 4) rng hrng).2.1 (by decide))).of_getMem_eq fun a _ => hmemN1 a
+                have hdense2 : F5d.DenseAt s2n :=
+                  (hdense1.of_memEq hmem12 (hsLayerMemRanges_dense (1 : Fin 4))).of_getMem_eq fun a _ _ => hmemN1 a
                 have hL2 := ht_layer_spec skSeed pos hpos (2 : Fin 4) r1 s2n hs2n_pc ((hregN1 .x2 (by decide)).trans hs2_sp) hs2n_8
-                  hpos2 ⟨(hmemN1 _).trans hs2_cl.1, (hmemN1 _).trans hs2_cl.2.1, (hmemN1 _).trans hs2_cl.2.2.1, (hmemN1 _).trans hs2_cl.2.2.2⟩ hsk2 hro2
+                  hpos2 ⟨(hmemN1 _).trans hs2_cl.1, (hmemN1 _).trans hs2_cl.2.1, (hmemN1 _).trans hs2_cl.2.2.1, (hmemN1 _).trans hs2_cl.2.2.2⟩ hsk2 hro2 hdense2
                 exact SimRun.bind_flat (SimRun.steps_then hstN1 hL2)
                   (m₂ := 4 + hsLayerMaxSteps (3 : Fin 4) + 25)
                   (fun s3 o2 c2 hP2 _ => by
@@ -677,9 +688,11 @@ theorem htSignG_spec (skSeed : Node) (tbl : Nat → Nat → NodeM) (pos : Nat) (
                         rw [hs3j, jal_getReg_ne _ _ _ (by decide), hregX .x2 (by decide), hs3_sp]
                       have h83j : s3j.getReg .x8 = 3#64 := by
                         rw [hs3j, jal_getReg_ne _ _ _ (by decide), hs3n_8]
+                      have hdense3 : F5d.DenseAt s3j :=
+                        (hdense2.of_memEq hmem23 (hsLayerMemRanges_dense (2 : Fin 4))).of_getMem_eq fun a _ _ => hmem3j a
                       have hL3 := htSignL3_spec skSeed tbl pos hpos r2 s3j hs3j_pc hsp3j h83j hpos3
                         ⟨(hmem3j _).trans hs3_cl.1, (hmem3j _).trans hs3_cl.2.1, (hmem3j _).trans hs3_cl.2.2.1, (hmem3j _).trans hs3_cl.2.2.2⟩
-                        hsk3 hro3 htbl3
+                        hsk3 hro3 hdense3 htbl3
                       exact SimRun.bind_flat (SimRun.steps_then (hstX.trans hstJ) (hL3.conseq hL3le (fun _ _ _ h _ => h))) (m₂ := 25)
                         (fun s4 o3 c3 hP3 _ => by
                           obtain ⟨c3', ⟨hs4_pc, hs4_sp, hs4_8, hs4_10, hc3_blk, hc3_cal, hc3_st, hc3_cyc, hreg34, hmem34, h3m⟩, _, hc3_eq⟩ := hP3

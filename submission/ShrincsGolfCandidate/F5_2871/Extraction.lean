@@ -1454,6 +1454,22 @@ theorem wots_chain_fields (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLa
           (fun p hp => List.mem_flatMap.mpr ⟨c, List.mem_finRange c, hp⟩)
       exact chain_extract h _ tree (s.wots c) x d n (step_form l.val lf c.val tree) cb (eq.trans ep.symm)
 
+theorem splice_of_verify (h : Hash) (t : Nat) (l : Fin 4) (s : HtLayerSig l) (child r : BitVec 256)
+    (ok : verifyHtLayer256F h t l child s = some r) :
+    let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) child
+    spliceOK l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true := by
+  unfold verifyHtLayer256F at ok
+  dsimp only at ok
+  split at ok
+  · cases ok
+  next =>
+    split at ok
+    · cases ok
+    next hval =>
+      simp only [Bool.not_eq_true', Bool.and_eq_false_imp, Bool.not_eq_false, not_forall,
+        exists_prop] at hval
+      exact hval.2
+
 def WotsExposed (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim canonical : BitVec 256) : Prop :=
   let lf := htLeafIdx t l
@@ -1488,13 +1504,15 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
   let A := xmssAuthF h sk l tree lf
   let target := htTargetF h sk t l
   obtain ⟨cleared, valid, auth, chains⟩ := wots_chain_fields h sk t l s claim clear r ok top
+  have hfit : spliceOK l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true :=
+    splice_of_verify h t l s claim r ok
   have splice0 : carrySplice l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = A (authZero l) := by
     have h0 := congrFun auth (authZero l)
     simpa only [splicedAuth, authZero, ↓reduceIte] using h0
   have hpay : payloadC l dig.1 dig.2 = target := by
     have h1 := congrArg (carryTarget l) splice0
     have hlt := validC_payload_lt l dig.1 dig.2 valid
-    rw [carryTarget_carrySplice l _ _ cleared hlt] at h1
+    rw [carryTarget_carrySplice l _ _ cleared hlt hfit] at h1
     exact h1
   have acceptDig : wotsAcceptC l dig.1 dig.2 target = true := by
     simp only [wotsAcceptC, hpay, decide_true, Bool.and_true]
@@ -1529,16 +1547,8 @@ theorem ht_layer_extract (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLay
     by_cases hk : k.val = 0
     · have hkz : k = authZero l := Fin.ext hk
       subst hkz
-      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0, carryClear_carrySplice]
-      have hself : carryClear l (s.auth (authZero l)) = s.auth (authZero l) := by
-        have hsp := carrySplice_carryClear l (s.auth (authZero l))
-        rw [cleared] at hsp
-        rw [← hsp]
-        rcases s.auth (authZero l) with ⟨lo, hi, q⟩
-        refine Prod.ext ?_ rfl
-        apply BitVec.eq_of_getLsbD_eq; intro i hi64
-        simp [carrySplice, carryClear, hi64]
-      exact hself
+      rw [if_pos (show (authZero l).val = 0 from rfl), ← splice0,
+        carryClear_carrySplice l _ _ cleared (validC_payload_lt l dig.1 dig.2 valid) hfit]
     · rw [if_neg hk]
       have hk' := congrFun auth k
       simp only [splicedAuth, if_neg hk] at hk'
@@ -1756,7 +1766,7 @@ theorem gc_accepted_of_audit (h : Hash) (sk : SecretKey) (msg : Message) (s : Si
 
 theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) (s : Sig)
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) (gc : GcCleared s)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) (jc : CtrInBounds s)
     (walkIdx : Nat)
     (saltEq : s.salt = foldSalt (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) walkIdx)
     (counter : findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg =
@@ -1785,6 +1795,7 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
     (signHtLayerF h ss d.pos.val 1 p0.2).bind fun p1 =>
       (signHtLayerF h ss d.pos.val 2 p1.2).bind fun p2 =>
         (signHtLayerF h ss d.pos.val 3 p2.2).bind fun p3 =>
+          if JointOK p0.1.ctr.toNat p1.1.ctr.toNat p2.1.ctr.toNat p3.1.ctr.toNat then
           some ({
             salt := s.salt
             uPath0 := bgsSignUPath0F h ss (bgsTree d) d.uInit.val
@@ -1799,11 +1810,15 @@ theorem signing_of_extracted_fields (h : Hash) (sk : SecretKey) (msg : Message) 
               | ⟨1, _⟩ => p1.1
               | ⟨2, _⟩ => p2.1
               | ⟨3, _⟩ => gcClearTop p3.1
-            validTail := true } : Sig)) = some s
+            validTail := true } : Sig)
+          else none) = some s
   rw [l0]; simp only [Option.bind]
   rw [l1]; simp only [Option.bind]
   rw [l2]; simp only [Option.bind]
   rw [l3]; simp only [Option.bind]
+  have hJ : JointOK (s.ht 0).ctr.toNat (s.ht 1).ctr.toNat (s.ht 2).ctr.toNat
+      (gcSpliceTop (s.ht 3) (gcCarry h msg s)).ctr.toNat = true := jc.2
+  rw [if_pos hJ]
   have hct : gcClearTop (gcSpliceTop (s.ht 3) (gcCarry h msg s)) = s.ht 3 :=
     gcClearTop_gcSpliceTop _ _ gc
   rw [hct]

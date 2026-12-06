@@ -24,6 +24,9 @@ the decoder's cost depends on its result, so the grind charges every trial `60` 
 and `830`) and the winning trial the decoder's bound once (`denseEvalSteps l`, `denseEvalCycles l`), which restates
 `hsLayerMaxSteps` and `hsLayerMaxCycles`. The routine `ht_sign`, `HT_SIGN_MAX_STEPS`, `HT_SIGN_MAX_CYCLES`, the ideals
 and every functional statement are unchanged.
+S 2843: the target at `[41..49]` is the label `(w0 mod 2^26) mod T_l` (`slli 38; srli 38; remu` by field 11 =
+`denseT l`, `carryTarget_remu`); the dense decoder's reject path is longer (`denseRejectSteps = 55`,
+`denseRejectCycles = 88`), so a trial is charged `90` steps and `250` cycles; the tree's merge budget is `150`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.Machine.HtSignProof
@@ -641,17 +644,6 @@ theorem htTreeAddr_rv64 (pos : Nat) (hpos : pos < BGS_POS) (l : Fin 4) :
   unfold htTreeAddr
   rw [bv_ofNat_toNat_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _) hpos64)]
 
-theorem carryTarget_rv64 (l : Fin 4) (x : Word) :
-    x &&& ((1#64 <<< htP l) + 0xffffffffffffffff#64) = BitVec.ofNat 64 (carryTarget l (x, 0#58, ⟨0, by decide⟩)) := by
-  have hmask : (1#64 <<< htP l) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (2 ^ htP l - 1) := by
-    fin_cases l <;> decide
-  rw [hmask]; apply BitVec.eq_of_toNat_eq
-  have hplt : htP l < 64 := by fin_cases l <;> decide
-  rw [bv_and_mask_toNat x (htP l) hplt]
-  unfold carryTarget; dsimp only
-  have hlt : x.toNat % 2 ^ htP l < 2 ^ 64 := lt_trans (Nat.mod_lt _ (by positivity)) (by fin_cases l <;> decide)
-  rw [bv_ofNat_toNat_of_lt hlt]
-
 theorem w0WotsDigest_rv64 (l lf ctr : Nat) (hl : l < 4) (hlf : lf < 1024) (hctr : ctr < 2 ^ 24) :
     (((BitVec.ofNat 64 l <<< 8) ||| 36#64) ||| (BitVec.ofNat 64 lf <<< 12)) ||| (BitVec.ofNat 64 ctr <<< 24) =
       w0WotsDigest l lf ctr := by
@@ -709,13 +701,13 @@ theorem ht_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
       F5d.DenseAt s →
       SimRun signImage s
         (htGrindIdeal l lf ta claim target rem ctr acc)
-        (60 * rem + denseEvalSteps l)
+        (90 * rem + denseEvalSteps l)
         (fun t res c =>
           acc < res.1 ∧ res.1 - acc ≤ rem ∧
           c.blocks = res.1 - acc ∧
           c.calls = res.1 - acc ∧
-          c.steps ≤ 60 * (res.1 - acc) + denseEvalSteps l ∧
-          c.cycles ≤ 200 * (res.1 - acc) + denseEvalCycles l ∧
+          c.steps ≤ 90 * (res.1 - acc) + denseEvalSteps l ∧
+          c.cycles ≤ 250 * (res.1 - acc) + denseEvalCycles l ∧
           RegsPreserved hsGrindClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x1500, 0x1600)] s t ∧
           match res.2 with
@@ -768,13 +760,13 @@ theorem ht_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
         (qQuery (reqWotsDigest l.val lf ctr ta claim) >>= fun ans =>
           if wotsAcceptAns l ans target then pure (acc + 1, some (ctr, ans))
           else htGrindIdeal l lf ta claim target m (ctr + 1) (acc + 1))
-        ((hsSymGrPre.res.steps + 1) + (50 + 60 * m + denseEvalSteps l))
+        ((hsSymGrPre.res.steps + 1) + (70 + 90 * m + denseEvalSteps l))
         (fun t res c =>
           acc < res.1 ∧ res.1 - acc ≤ m + 1 ∧
           c.blocks = res.1 - acc ∧
           c.calls = res.1 - acc ∧
-          c.steps ≤ 60 * (res.1 - acc) + denseEvalSteps l ∧
-          c.cycles ≤ 200 * (res.1 - acc) + denseEvalCycles l ∧
+          c.steps ≤ 90 * (res.1 - acc) + denseEvalSteps l ∧
+          c.cycles ≤ 250 * (res.1 - acc) + denseEvalCycles l ∧
           RegsPreserved hsGrindClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x1500, 0x1600)] s t ∧
           match res.2 with
@@ -785,7 +777,7 @@ theorem ht_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
               cFound < htCtrCap l ∧
               wotsAcceptAns l ans target = true ∧
               WotsDigInMem t l (merkleWords ans).1 (merkleWords ans).2) :=
-      SimRun.bind_flat hsimQ (m₂ := 50 + 60 * m + denseEvalSteps l) (fun s2 ans c1 hP1 _ => by
+      SimRun.bind_flat hsimQ (m₂ := 70 + 90 * m + denseEvalSteps l) (fun s2 ans c1 hP1 _ => by
         obtain ⟨c1', ⟨hs2_eq, hc1'_eq⟩, _, hc1_eq⟩ := hP1
         subst hs2_eq hc1'_eq
         have hs2_pc : (writeHash s1 ans).pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 76) := by
@@ -936,7 +928,7 @@ theorem ht_grind_spec (l : Fin 4) (lf : Nat) (hlf : lf < 1024)
               ((hreg06 .x8 (by decide)).trans h8) hs6_20 ((hreg06 .x21 (by decide)).trans h21)
               ((hreg06 .x22 (by decide)).trans h22) ((hreg06 .x23 (by decide)).trans h23) hhbuf6 hro6 hdense6
             refine (SimRun.steps_then ((((hstWed.trans hstJW).trans hstW).trans hstBr).trans hstInc) hrec).conseq
-              (by simp only [hsSymGrWed.res, hsSymGrBr.res, hsSymGrInc.res]; omega) ?_
+              (by simp only [hsSymGrPre.res, hsSymGrWed.res, hsSymGrBr.res, hsSymGrInc.res]; omega) ?_
             rintro t' res' c2 ⟨c2', ⟨hacc_lt, hrem_le, hblk2, hcal2, hst2, hcyc2, hreg6t, hmem6t, hmatch⟩, _, hc2_eq⟩ _
             rw [hc1_eq, hc2_eq]
             simp only [ExecCost.add, reqWotsDigest, qBlock1, Query.blocks,
@@ -961,17 +953,17 @@ def hsLayerMemRanges (l : Fin 4) : List (Nat × Nat) :=
    (ADDR_MSTACK.toNat, ADDR_MSTACK.toNat + 32 * htH l),
    (WL_SP_FRAME.toNat, HS_SP_FRAME.toNat)]
 
-/-- Restated (before: `wotsLeafSteps l + 230 * htCtrCap l + htTreeSteps l + 100`): `60` steps a trial (`20`
-around the call and `denseRejectSteps = 37` in the decoder when it rejects) and the decoder's bound
+/-- Restated (before: `wotsLeafSteps l + 230 * htCtrCap l + htTreeSteps l + 100`): `90` steps a trial (`20`
+around the call and `denseRejectSteps = 55` in the decoder when it rejects) and the decoder's bound
 `denseEvalSteps l` once for the winner. -/
 def hsLayerMaxSteps (l : Fin 4) : Nat :=
-  wotsLeafSteps l + 60 * htCtrCap l + denseEvalSteps l + htTreeSteps l + 100
+  wotsLeafSteps l + 90 * htCtrCap l + denseEvalSteps l + htTreeSteps l + 100
 
-/-- Restated (before: `wotsLeafCycles l + 830 * htCtrCap l + htTreeCycles l + 100`): `200` cycles a trial
-(`150` around the call, of which `130` the hash, and `denseRejectCycles = 46` in the decoder when it rejects) and
+/-- Restated (before: `wotsLeafCycles l + 830 * htCtrCap l + htTreeCycles l + 100`): `250` cycles a trial
+(`150` around the call, of which `130` the hash, and `denseRejectCycles = 88` in the decoder when it rejects) and
 the decoder's bound `denseEvalCycles l` once for the winner. -/
 def hsLayerMaxCycles (l : Fin 4) : Nat :=
-  wotsLeafCycles l + 200 * htCtrCap l + denseEvalCycles l + htTreeCycles l + 100
+  wotsLeafCycles l + 250 * htCtrCap l + denseEvalCycles l + htTreeCycles l + 100
 
 theorem ht_layer_spec (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) (l : Fin 4)
     (claim : BitVec 256) (s : MachineState)
@@ -1097,7 +1089,7 @@ theorem ht_layer_spec (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) (l : Fi
           htTreeIdeal skSeed l lf ta auth0Res.1 (fun c => extractDigitC l (merkleWords ans).1 (merkleWords ans).2 c) >>= fun tr =>
           pure (htLayerDetBlocks l + gr.1, gr.1,
             some (({ wots := tr.1, auth := tr.2.1, ctr := BitVec.ofNat (htCtrBits l) ctr } : HtLayerSig l), tr.2.2)))
-      ((hsSymLHdr.res.steps + 1 + wotsLeafSteps l) + (30 + (60 * htCtrCap l + denseEvalSteps l) + (7 + htTreeSteps l)))
+      ((hsSymLHdr.res.steps + 1 + wotsLeafSteps l) + (30 + (90 * htCtrCap l + denseEvalSteps l) + (7 + htTreeSteps l)))
       (fun t out c =>
         t.getReg .x2 = HS_SP_FRAME ∧
         t.getReg .x8 = BitVec.ofNat 64 l.val ∧
@@ -1116,7 +1108,7 @@ theorem ht_layer_spec (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) (l : Fi
             t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 ls.ctr.toNat ∧
             ls.ctr.toNat < htCtrCap l ∧
             ClaimInMem t rt) :=
-    SimRun.bind_flat (SimRun.steps_then (hstHdr.trans hstJWL) hwl) (m₂ := 30 + (60 * htCtrCap l + denseEvalSteps l) + (7 + htTreeSteps l)) (fun s2 auth0Res c1 hP1 _ => by
+    SimRun.bind_flat (SimRun.steps_then (hstHdr.trans hstJWL) hwl) (m₂ := 30 + (90 * htCtrCap l + denseEvalSteps l) + (7 + htTreeSteps l)) (fun s2 auth0Res c1 hP1 _ => by
       obtain ⟨c1', ⟨hs2_pc, hs2_sp, hs2_10, hs2_11, hs2_12, _, hregWL, hmemWL, hc1_st, hc1_cyc, hc1_blk, hc1_cal⟩, _, hc1_eq⟩ := hP1
       set auth0 := auth0Res.1 with hauth0_def
       have hs2_pc' : s2.pc = SG_HS_BASE + BitVec.ofNat 64 (4 * 36) := by rw [hs2_pc, hs1a, jal_getReg_x1, hs1_pc]; decide
@@ -1172,13 +1164,12 @@ theorem ht_layer_spec (skSeed : Node) (pos : Nat) (hpos : pos < BGS_POS) (l : Fi
       have hs3b_6 : s3b.getReg .x6 = ADDR_CLAIM := by rw [hs3b, SymState.toState_getReg]; simp [hsSymTgt.res, RegFile.get, E.eval, ADDR_CLAIM]
       have hs3b_22 : s3b.getReg .x22 = BitVec.ofNat 64 (carryTarget l auth0) := by
         rw [hs3b, SymState.toState_getReg]
-        have hP_3a : s3a.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 11)) = BitVec.ofNat 64 (htP l) := by
+        have hP_3a : s3a.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * 11)) = BitVec.ofNat 64 (htT l) := by
           rw [hmemA0 _ (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; right; fin_cases l <;> decide)]
-          simpa [htParamField] using hro2.htParam l ⟨11, by decide⟩
-        have hsh_P : (BitVec.ofNat 64 (htP l)).toNat % 64 = htP l := by fin_cases l <;> decide
-        simp only [hsSymTgt.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs3a_9, hht88, hP_3a, hsh_P,
+          simpa [htParamField, htT] using hro2.htParam l ⟨11, by decide⟩
+        simp only [hsSymTgt.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hs3a_9, hht88, hP_3a,
           (hregA0 .x10 (by decide)).trans hs2_10]
-        simpa [carryTarget] using carryTarget_rv64 l auth0.1
+        exact carryTarget_remu l auth0
       have hstCp0 := symRun_reloc hsSymDigCp0 hsIndepDigCp0 (hsSub 50 2 hsBlkDigCp0 rfl (by decide)) s3b hs3b_pc
         (by simp [Result.obligs, hsSymDigCp0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs3b_5, hs3b_6]; decide)
       set s3c := hsSymDigCp0.res.st.toState s3b (hsSymDigCp0.res.pc.eval s3b + ((SG_HS_BASE + BitVec.ofNat 64 (4 * 50)) - 0x1000#64)) with hs3c

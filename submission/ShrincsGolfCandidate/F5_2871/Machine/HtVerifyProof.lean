@@ -12,10 +12,14 @@ Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-G
 for word; the decoder it calls at word 65 (`jal` to the old `wots_eval_digest`, now a jump to `dense_eval`) has the
 new specification `wotsEvalDigest_spec` of `WotsEvalProof` (code `wotsEvalCode_VF`, the tables `F5d.DenseAt`, cost
 `denseEvalSteps l` / `denseEvalCycles l` in place of 210 / 680). So `hv_layer_spec`, `hv_layers_spec` and
-`htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost is `2290 + denseEvalSteps l` steps (was 2500) and
+`htVerify_spec` take `F5d.DenseAt s`; a layer's fixed cost was `2290 + denseEvalSteps l` steps (was 2500) and
 `5120 + denseEvalCycles l` cycles (was 5800); `htVerify_spec`'s step fuel is 80000 (was 60000) and its cycle bound
-365000 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. The splice at height zero ORs
-labels of `htP l` = 15 bits (`carrySplice`); its proof is unchanged. Every other statement is unchanged.
+365000 is unchanged. `htVerify_denseAt` carries `F5d.DenseAt` across the routine. S 2843: the splice at height
+zero ADDs the payload (`add t2, t2, s4` at word 151, `carrySplice`), and word 67 jumps to the stub `hv43_fits`
+(`VF_CODE_s43` words 133..145, `hv_fits`) that rejects to `hv_fail` unless `spliceOK` (the 26-bit field of
+`auth[l][0]` plus the payload stays below `2^26`); the ideal's test is `wotsValidC && spliceOK`, as in
+`verifyHtLayer256F`. A layer's fixed cost is now `2304 + denseEvalSteps l` steps and `5160 + denseEvalCycles l`
+cycles. Every other statement is unchanged.
 
 # F5_2871 RV64IM `ht_verify` Refinement Proof (`HtVerifyProof.lean`)
 
@@ -44,6 +48,7 @@ open ShrincsGolfCandidate.F5_2871.Machine.AutoLayout
 open ShrincsGolfCandidate.F5_2871.Machine.Base
 open ShrincsGolfCandidate.F5_2871.Machine.CommonSub
 open ShrincsGolfCandidate.F5_2871.Machine.SigCodec
+open ShrincsGolfCandidate.F5d.DenseEval (bo_add bo_and bo_sll bo_srl E_eval_ite)
 
 set_option maxRecDepth 8000
 set_option exponentiation.threshold 4096
@@ -109,7 +114,8 @@ def htVerifyXmssLoopIdeal (l : Fin 4) (lf : Nat) (ta : Word) (auth : Fin (htH l)
 def htVerifyLayerIdeal (pos : Nat) (l : Fin 4) (claim : BitVec 256) (ls : HtLayerSig l) :
     OracleComp HashSpec (Option (BitVec 256)) :=
   qQuery (reqWotsDigest l.val (htLeafIdx pos l) ls.ctr.toNat (htTreeAddr pos l) claim) >>= fun digAns =>
-  if wotsValidC l (merkleWords digAns).1 (merkleWords digAns).2 then
+  if (wotsValidC l (merkleWords digAns).1 (merkleWords digAns).2 &&
+      spliceOK l (ls.auth (authZero l)) (payloadC l (merkleWords digAns).1 (merkleWords digAns).2)) = true then
     htVerifyWotsLoopIdeal l (htLeafIdx pos l) (htTreeAddr pos l)
       (merkleWords digAns).1 (merkleWords digAns).2 ls.wots (htL l) 0 (fun _ => zeroNodeC) >>= fun ends =>
     qQuery (reqWotsCompress (htL l) (htL_le_23 l) l.val (htLeafIdx pos l) (htTreeAddr pos l) ends) >>= fun leafAns =>
@@ -222,7 +228,11 @@ private theorem evalWithAnswerFn_htVerifyLayer (h : Hash) (pos : Nat) (l : Fin 4
   simp only [hcl, ne_eq, not_true_eq_false, ↓reduceIte, evalWithAnswerFn_bind, evalWithAnswerFn_qQuery]
   set w := merkleWords (h (reqWotsDigest l.val (htLeafIdx pos l) ls.ctr.toNat (htTreeAddr pos l) claim))
   by_cases hv : wotsValidC l w.1 w.2 = true
-  · simp only [hv, ↓reduceIte, Bool.not_true, Bool.false_eq_true, evalWithAnswerFn_bind,
+  · by_cases hsp : spliceOK l (ls.auth (authZero l)) (payloadC l w.1 w.2) = true
+    swap
+    · simp only [hv, Bool.eq_false_iff.mpr hsp, Bool.true_and, Bool.false_eq_true, ↓reduceIte, Bool.not_false,
+        evalWithAnswerFn_pure]
+    simp only [hv, hsp, Bool.true_and, ↓reduceIte, Bool.not_true, Bool.false_eq_true, evalWithAnswerFn_bind,
       evalWithAnswerFn_qQuery, evalWithAnswerFn_pure]
     have hends : evalWithAnswerFn h (htVerifyWotsLoopIdeal l (htLeafIdx pos l) (htTreeAddr pos l)
         w.1 w.2 ls.wots (htL l) 0 (fun _ => zeroNodeC)) =
@@ -242,7 +252,8 @@ private theorem evalWithAnswerFn_htVerifyLayer (h : Hash) (pos : Nat) (l : Fin 4
             (extractDigitC l w.1 w.2 c) (ls.wots c) (htW l - 1 - extractDigitC l w.1 w.2 c)))))
       (htH l) 0 (Nat.zero_add _) (htH_pos l) hlf
     exact congrArg some hx
-  · simp only [hv, ↓reduceIte, Bool.eq_false_iff.mpr hv, Bool.false_eq_true, Bool.not_false, evalWithAnswerFn_pure]
+  · simp only [hv, ↓reduceIte, Bool.eq_false_iff.mpr hv, Bool.false_and, Bool.false_eq_true, Bool.not_false,
+      evalWithAnswerFn_pure]
 
 private theorem loNodeM_verifyHtLayer256F_top (h : Hash) (pos : Nat) (claim : BitVec 256)
     (ls : HtLayerSig ⟨3, by decide⟩) :
@@ -367,14 +378,19 @@ private theorem hashCalls_htVerifyLayer (h : Hash) (pos : Nat) (l : Fin 4)
   rw [hashCalls_bind, hashCalls_qQuery, evalWithAnswerFn_qQuery]
   set w := merkleWords (h (reqWotsDigest l.val (htLeafIdx pos l) ls.ctr.toNat (htTreeAddr pos l) claim))
   by_cases hv : wotsValidC l w.1 w.2 = true
-  · simp only [hv, ↓reduceIte, Bool.not_true, Bool.false_eq_true]
+  · by_cases hsp : spliceOK l (ls.auth (authZero l)) (payloadC l w.1 w.2) = true
+    swap
+    · simp only [hv, Bool.eq_false_iff.mpr hsp, Bool.true_and, Bool.false_eq_true, ↓reduceIte, Bool.not_false,
+        hashCalls_pure]
+    simp only [hv, hsp, Bool.true_and, ↓reduceIte, Bool.not_true, Bool.false_eq_true]
     rw [hashCalls_bind, hashCalls_htVerifyWotsLoop h l _ _ w.1 w.2 ls.wots (htL l) 0 (Nat.zero_add _),
       hashCalls_bind, hashCalls_qQuery, hashCalls_bind,
       hashCalls_htVerifyXmssLoop h l _ _ _ (htH l) 0 (Nat.zero_add _) (htH_pos l), hashCalls_pure]
     have hsum : (∑ j : Fin (htL l), (htW l - 1 - extractDigitC l w.1 w.2 ⟨0 + j.val, by omega⟩)) = htVerifyChains l := by
       simpa only [Nat.zero_add] using verify_steps_sumC l w.1 w.2 hv
     rw [hsum]; ring
-  · simp only [hv, ↓reduceIte, Bool.eq_false_iff.mpr hv, Bool.false_eq_true, Bool.not_false, hashCalls_pure]
+  · simp only [hv, ↓reduceIte, Bool.eq_false_iff.mpr hv, Bool.false_and, Bool.false_eq_true, Bool.not_false,
+      hashCalls_pure]
 
 theorem hashCalls_htVerifyIdeal (h : Hash) (pos : Nat) (pk : PublicKey)
     (claim : BitVec 256) (sig : Sig) (hcl : Spec.CarryCleared sig) :
@@ -792,7 +808,10 @@ private def hvBlkDig1 : List (BitVec 32) := (VF_CODE_ht_verify.drop 30).take 11
 private def hvBlkDig2 : List (BitVec 32) := (VF_CODE_ht_verify.drop 41).take 20
 private def hvBlkWedPre : List (BitVec 32) := (VF_CODE_ht_verify.drop 62).take 3
 private def hvBlkWedBr : List (BitVec 32) := (VF_CODE_ht_verify.drop 66).take 1
-private def hvBlkWbufInit : List (BitVec 32) := (VF_CODE_ht_verify.drop 67).take 5
+private def hvBlkJFits : List (BitVec 32) := (VF_CODE_ht_verify.drop 67).take 1
+private def hvBlkWbufInit : List (BitVec 32) := (VF_CODE_ht_verify.drop 68).take 4
+private def hvBlkFits : List (BitVec 32) := (VF_CODE_s43.drop 133).take 12
+private def hvBlkFitsJ : List (BitVec 32) := (VF_CODE_s43.drop 145).take 1
 private def hvBlkWbufZero : List (BitVec 32) := (VF_CODE_ht_verify.drop 72).take 3
 private def hvBlkWotsInit1 : List (BitVec 32) := (VF_CODE_ht_verify.drop 75).take 9
 private def hvBlkWotsInit2 : List (BitVec 32) := (VF_CODE_ht_verify.drop 84).take 6
@@ -822,7 +841,10 @@ shrincs_block hvSymDig1 := symRun {} hvBlkDig1 0x1000#64 14
 shrincs_block hvSymDig2 := symRun {} hvBlkDig2 0x1000#64 24
 shrincs_block hvSymWedPre := symRun {} hvBlkWedPre 0x1000#64 6
 shrincs_block hvSymWedBr := symRun {} hvBlkWedBr 0x1000#64 4
+shrincs_block hvSymJFits := symRun {} hvBlkJFits 0x1000#64 4
 shrincs_block hvSymWbufInit := symRun {} hvBlkWbufInit 0x1000#64 8
+shrincs_block hvSymFits := symRun {} hvBlkFits 0x1000#64 16
+shrincs_block hvSymFitsJ := symRun {} hvBlkFitsJ 0x1000#64 4
 shrincs_block hvSymWbufZero := symRun {} hvBlkWbufZero 0x1000#64 6
 shrincs_block hvSymWotsInit1 := symRun {} hvBlkWotsInit1 0x1000#64 12
 shrincs_block hvSymWotsInit2 := symRun {} hvBlkWotsInit2 0x1000#64 8
@@ -853,6 +875,9 @@ private theorem hvIndepDig2 : allPcIndep hvBlkDig2 = true := rfl
 private theorem hvIndepWedPre : allPcIndep hvBlkWedPre = true := rfl
 private theorem hvIndepWedBr : allPcIndep hvBlkWedBr = true := rfl
 private theorem hvIndepWbufInit : allPcIndep hvBlkWbufInit = true := rfl
+private theorem hvIndepJFits : allPcIndep hvBlkJFits = true := rfl
+private theorem hvIndepFits : allPcIndep hvBlkFits = true := rfl
+private theorem hvIndepFitsJ : allPcIndep hvBlkFitsJ = true := rfl
 private theorem hvIndepWbufZero : allPcIndep hvBlkWbufZero = true := rfl
 private theorem hvIndepWotsInit1 : allPcIndep hvBlkWotsInit1 = true := rfl
 private theorem hvIndepWotsInit2 : allPcIndep hvBlkWotsInit2 = true := rfl
@@ -1256,7 +1281,7 @@ private def hvXmssClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x21, .x23, .x24, .x25, .x28, .x29, .x30, .x31]
 
 private theorem hv_xmss_loop_spec (l : Fin 4) (lf : Nat) (hlf : lf < 2 ^ htH l) (ta : Word)
-    (sig : Sig) (payload : Nat) (hpay : payload < 2 ^ htP l) :
+    (sig : Sig) (payload : Nat) (hpay : payload < htT l) :
     ∀ (rem k : Nat) (_hkr : k + rem = htH l) (_hpos : 0 < rem) (cur : NodeM) (s : MachineState),
       s.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 143) →
       SigInMem s sig →
@@ -1576,6 +1601,103 @@ private def hvLayerClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x28, .x29, .x30, .x31]
 
+abbrev VF_S43_BASE : Word := 0x256c#64
+
+private theorem hvS43Sub (off len : Nat) (blk : List (BitVec 32))
+    (hblk : blk = (VF_CODE_s43.drop off).take len) (hlen : off + len ≤ VF_CODE_s43.length) :
+    CodeAt verifyImage (VF_S43_BASE + BitVec.ofNat 64 (4 * off)) blk := by
+  rw [hblk]; exact CodeAt.sub codeAt_VF_s43 off len hlen
+
+/-- The S 2843 fit test: `((x mod 2^26) + t) >>> 26 ≠ 0` iff the splice leaves the 26-bit field. -/
+private theorem fits_bv (x : Word) (t : Nat) (ht : t < 2 ^ 26) :
+    ((((x &&& 0x3ffffff#64) + BitVec.ofNat 64 t) >>> 26) = 0#64) ↔ x.toNat % 2 ^ 26 + t < 2 ^ 26 := by
+  have hand : (x &&& 0x3ffffff#64).toNat = x.toNat % 2 ^ 26 := by
+    rw [BitVec.toNat_and, show (0x3ffffff#64 : Word).toNat = 2 ^ 26 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
+  have hm : x.toNat % 2 ^ 26 < 2 ^ 26 := Nat.mod_lt _ (by decide)
+  have hsum : ((x &&& 0x3ffffff#64) + BitVec.ofNat 64 t).toNat = x.toNat % 2 ^ 26 + t := by
+    rw [BitVec.toNat_add, hand, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : t < 2 ^ 64),
+      Nat.mod_eq_of_lt (by omega)]
+  constructor
+  · intro heq
+    have h := congrArg BitVec.toNat heq
+    rw [BitVec.toNat_ushiftRight, hsum, Nat.shiftRight_eq_div_pow] at h
+    simp only [BitVec.toNat_ofNat, Nat.zero_mod] at h
+    exact (Nat.div_eq_zero_iff_lt (by decide)).mp h
+  · intro hlt
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, hsum, Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt hlt]; rfl
+
+/-- S 2843 `hv43_fits` detour (word 67 `jal zero, hv43_fits`; stub words 133..145 of `VF_CODE_s43`):
+`s4 := a1`, then the 26-bit field of `auth[l][0]` plus the payload must stay below `2^26`, else `hv_fail`. -/
+private theorem hv_fits (l : Fin 4) (sig : Sig) (t : Nat) (ht : t < 2 ^ 26) (s : MachineState)
+    (hpc : s.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 67)) (hro : RodataAt s) (hsig : SigInMem s sig)
+    (h9 : s.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * l.val))
+    (h11 : s.getReg .x11 = BitVec.ofNat 64 t) :
+    ∃ n c u, n ≤ 14 ∧ c ≤ 40 ∧ Steps verifyImage s n c u ∧
+      u.pc = (if spliceOK l ((sig.ht l).auth (authZero l)) t = true then VF_HV_BASE + BitVec.ofNat 64 (4 * 68)
+              else VF_HV_BASE + BitVec.ofNat 64 (4 * 210)) ∧
+      u.getReg .x20 = BitVec.ofNat 64 t ∧
+      RegsPreserved [.x5, .x6, .x20] s u ∧ (∀ a, u.getMem a = s.getMem a) := by
+  have hJ := ShrincsGolfCandidate.F5d.DenseEval.steps_pc_only hvSymJFits hvIndepJFits
+    (hvSub 67 1 hvBlkJFits rfl (by decide)) s hpc rfl (VF_S43_BASE + BitVec.ofNat 64 (4 * 133))
+    (by simp only [hvSymJFits.res, E.eval]; decide)
+  set s1 := s.setPC (VF_S43_BASE + BitVec.ofNat 64 (4 * 133)) with hs1
+  have hs1_9 : s1.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+    rw [hs1, MachineState.getReg_setPC, h9]
+  have hs1_11 : s1.getReg .x11 = BitVec.ofNat 64 t := by rw [hs1, MachineState.getReg_setPC, h11]
+  have haddr1 : DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 120#64 =
+      DATA_BASE + BitVec.ofNat 64 (128 * l.val + 8 * (⟨15, by decide⟩ : Fin 16).val) := by
+    fin_cases l <;> decide
+  have hfld : s1.getMem (DATA_BASE + BitVec.ofNat 64 (128 * l.val) + 120#64) =
+      BitVec.ofNat 64 (htAuthBase l) := by
+    rw [hs1, MachineState.getMem_setPC, haddr1]; exact hro.htParam l ⟨15, by decide⟩
+  have haddr2 : BitVec.ofNat 64 (htAuthBase l) <<< ((5#64 : Word).toNat % 64) + 8192#64 =
+      ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + (authZero l).val)) := by
+    fin_cases l <;> decide
+  have hnode : s1.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * (htAuthBase l + (authZero l).val))) =
+      ((sig.ht l).auth (authZero l)).1 := by
+    rw [hs1, MachineState.getMem_setPC]; exact (sigAuth_narr s sig hsig l (authZero l)).1
+  have hobl : hvSymFits.res.obligs s1 := by
+    simp only [Result.obligs, hvSymFits.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+      hs1_9, hfld, haddr2, BitVec.add_zero]
+    refine ⟨?_, ?_⟩ <;> (fin_cases l <;> decide)
+  have hst := symRun_reloc hvSymFits hvIndepFits (hvS43Sub 133 12 hvBlkFits rfl (by decide)) s1 rfl hobl
+  set s2 := hvSymFits.res.st.toState s1 (hvSymFits.res.pc.eval s1 + ((VF_S43_BASE + BitVec.ofNat 64 (4 * 133)) - 0x1000#64)) with hs2
+  have hreg2 : RegsPreserved [.x5, .x6, .x20] s1 s2 := SymState.regsPreserved (by decide) s1 _
+  have hmem2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil rfl s1 _
+  have hs2_20 : s2.getReg .x20 = BitVec.ofNat 64 t := by
+    rw [hs2, SymState.toState_getReg]; simp [hvSymFits.res, RegFile.get, E.eval, hs1_11]
+  have hfit := fits_bv ((sig.ht l).auth (authZero l)).1 t ht
+  have hsh26 : (26#64 : Word).toNat % 64 = 26 := rfl
+  have hs2_pc : s2.pc = (if spliceOK l ((sig.ht l).auth (authZero l)) t = true
+      then VF_S43_BASE + BitVec.ofNat 64 (4 * 145) else VF_HV_BASE + BitVec.ofNat 64 (4 * 210)) := by
+    rw [hs2, SymState.toState_pc]
+    simp only [hvSymFits.res, E_eval_ite, E.eval, Addr.eval, BinOp.eval, bo_add, bo_and, bo_sll, bo_srl,
+      hs1_9, hfld, hs1_11, haddr2, hnode, BitVec.add_zero, CmpOp.eval, hsh26]
+    by_cases hok : spliceOK l ((sig.ht l).auth (authZero l)) t = true
+    · have h0 := hfit.mpr (by unfold spliceOK at hok; exact of_decide_eq_true hok)
+      rw [if_pos hok, h0]; decide
+    · have h0 : ¬ ((((sig.ht l).auth (authZero l)).1 &&& 0x3ffffff#64) + BitVec.ofNat 64 t) >>> 26 = 0#64 :=
+        fun h => hok (by unfold spliceOK; exact decide_eq_true (hfit.mp h))
+      rw [if_neg hok, if_pos (by simpa only [bne_iff_ne, ne_eq] using h0)]; decide
+  by_cases hok : spliceOK l ((sig.ht l).auth (authZero l)) t = true
+  · rw [if_pos hok] at hs2_pc
+    have hJ2 := ShrincsGolfCandidate.F5d.DenseEval.steps_pc_only hvSymFitsJ hvIndepFitsJ
+      (hvS43Sub 145 1 hvBlkFitsJ rfl (by decide)) s2 hs2_pc rfl (VF_HV_BASE + BitVec.ofNat 64 (4 * 68))
+      (by simp only [hvSymFitsJ.res, E.eval]; decide)
+    refine ⟨_, _, _, ?_, ?_, (hJ.trans hst).trans hJ2, by rw [if_pos hok]; rfl,
+      by rw [MachineState.getReg_setPC, hs2_20],
+      fun r hr => by rw [MachineState.getReg_setPC, hreg2 r hr, hs1, MachineState.getReg_setPC],
+      fun a => by rw [MachineState.getMem_setPC, hmem2, hs1, MachineState.getMem_setPC]⟩
+    · simp only [hvSymJFits.res, hvSymFits.res, hvSymFitsJ.res]; decide
+    · simp only [hvSymJFits.res, hvSymFits.res, hvSymFitsJ.res]; decide
+  · rw [if_neg hok] at hs2_pc
+    refine ⟨_, _, _, ?_, ?_, hJ.trans hst, by rw [if_neg hok]; exact hs2_pc, hs2_20,
+      fun r hr => by rw [hreg2 r hr, hs1, MachineState.getReg_setPC],
+      fun a => by rw [hmem2, hs1, MachineState.getMem_setPC]⟩
+    · simp only [hvSymJFits.res, hvSymFits.res]; decide
+    · simp only [hvSymJFits.res, hvSymFits.res]; decide
+
 private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     (claim : BitVec 256) (sig : Sig) (s : MachineState)
     (hpc : s.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 14))
@@ -1587,7 +1709,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
     (hcl24 : s.getMem (ADDR_CLAIM + 24#64) = claim.extractLsb' 192 64)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 l.val) :
     SimRun verifyImage s (htVerifyLayerIdeal pos l claim (sig.ht l))
-      (2290 + denseEvalSteps l + 27 * htVerifyChains l)
+      (2304 + denseEvalSteps l + 27 * htVerifyChains l)
       (fun t res cost =>
         (match res with
          | none => t.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 210) ∧ cost.blocks ≤ 1
@@ -1600,8 +1722,8 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
            cost.blocks = 7 + htVerifyChains l + htH l) ∧
         RegsPreserved hvLayerClob s t ∧
         MemEqOutside hvWorkRange s t ∧
-        cost.steps ≤ 2290 + denseEvalSteps l + 27 * htVerifyChains l ∧
-        cost.cycles ≤ 5120 + denseEvalCycles l + (35 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains l ∧
+        cost.steps ≤ 2304 + denseEvalSteps l + 27 * htVerifyChains l ∧
+        cost.cycles ≤ 5160 + denseEvalCycles l + (35 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains l ∧
         cost.blocks ≤ 7 + htVerifyChains l + htH l) := by
   have hl4 := l.isLt
   have hht_addr : (BitVec.ofNat 64 l.val <<< 7) + 0xfffb50#64 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
@@ -1711,7 +1833,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
         hcl0, hcl8, hcl16, hcl24]
   have hdigStep := SimRun.steps_then ((hstLH.trans hstD1).trans hstD2) (SimRun.of_hash hf_ec1 hs3_5 hv1 hq1)
   -- 2. Bind `digAns` -> `wots_eval_digest` -> branch valid/invalid
-  refine (SimRun.bind_flat hdigStep (m₂ := 2240 + denseEvalSteps l + 27 * htVerifyChains l) (fun s4 digAns c1 hP1 _ => by
+  refine (SimRun.bind_flat hdigStep (m₂ := 2254 + denseEvalSteps l + 27 * htVerifyChains l) (fun s4 digAns c1 hP1 _ => by
     obtain ⟨c1', ⟨rfl, rfl⟩, _, rfl⟩ := hP1
     have hs4_pc : (writeHash s3 digAns).pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 62) := by
       rw [writeHash_pc, hs3_pc]; decide
@@ -1766,17 +1888,51 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
         hs6, jal_getMem, hmemWP, hmem04 a (fun rng hrng => by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; exact h0)]
     set w := merkleWords digAns
     by_cases hval : wotsValidC l w.1 w.2 = true
-    · -- Valid WOTS+C digest!
-      simp only [hval, ↓reduceIte]
+    · -- Valid WOTS+C digest: the S 2843 splice check `hv43_fits` (word 67 -> stub -> word 68 or `hv_fail`)
       have hs8_pc : s8.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 67) := by
         rw [hs8, SymState.toState_pc]; simp only [hvSymWedBr.res, E.eval, CmpOp.eval, hs7_10, hval, Bool.false_eq_true, ↓reduceIte]; decide
-      have hstWI := symRun_reloc hvSymWbufInit hvIndepWbufInit (hvSub 67 5 hvBlkWbufInit rfl (by decide)) s8 hs8_pc
+      have hro8 : RodataAt s8 := hro.of_memEqOutside hmem08 (fun rng hrng => by
+        simp only [hvWorkRange, List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl | rfl <;> decide)
+      have hsig8 : SigInMem s8 sig := SigInMem.of_memEqOutside hsig hmem08 (fun rng hrng => by
+        simp only [hvWorkRange, List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl | rfl <;> decide)
+      have hs8_9 : s8.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * l.val) := by
+        rw [hregWB, hregW .x9 (by decide), hs6, jal_getReg_ne _ _ _ (by decide),
+          hregWP .x9 (by decide), writeHash_getReg, hregD2 .x9 (by decide), hregD1 .x9 (by decide), hs1_9]
+      have hs8_11 : s8.getReg .x11 = BitVec.ofNat 64 (payloadC l w.1 w.2) := by
+        rw [hregWB, hs7_11]; simp [hval]
+      have hpay26 : payloadC l w.1 w.2 < 2 ^ 26 :=
+        lt_of_lt_of_le (validC_payload_lt l w.1 w.2 hval) (le_trans (htT_le l) (by decide))
+      obtain ⟨nF, cF, s8f, hnF, hcF, hstF, hpcF, hF20, hregF, hmemF⟩ :=
+        hv_fits l sig (payloadC l w.1 w.2) hpay26 s8 hs8_pc hro8 hsig8 hs8_9 hs8_11
+      by_cases hsp : spliceOK l ((sig.ht l).auth (authZero l)) (payloadC l w.1 w.2) = true
+      swap
+      · -- the payload leaves the 26-bit field of `auth[l][0]` -> `hv_fail`
+        simp only [hval, Bool.true_and, Bool.eq_false_iff.mpr hsp, Bool.false_eq_true, ↓reduceIte]
+        rw [if_neg hsp] at hpcF
+        refine (SimRun.of_steps_val (none : Option (BitVec 256))
+          ((((hstWP.trans hstJW).trans hstW).trans hstWB).trans hstF)).conseq
+          (by simp only [hvSymWedPre.res, hvSymWedBr.res]; omega) ?_
+        rintro t res c2 ⟨rfl, rfl, rfl⟩ _
+        refine ⟨⟨hpcF, by simp [ExecCost.add, reqWotsDigest, qBlock1, Query.blocks]⟩,
+          hreg08.trans hregF (fun _ h => h) (fun _ hm => reg_mem_of_subset rfl hm),
+          fun a ha => (hmemF a).trans (hmem08 a ha),
+          by simp only [ExecCost.add, hvSymLHdr.res, hvSymDig1.res, hvSymDig2.res, hvSymWedPre.res, hvSymWedBr.res]; omega,
+          by simp only [ExecCost.add, hvSymLHdr.res, hvSymDig1.res, hvSymDig2.res, hvSymWedPre.res, hvSymWedBr.res,
+              reqWotsDigest, qBlock1, Query.blocks, ORACLE_QUERY_RISCV_CYCLES]; omega,
+          by simp only [ExecCost.add, reqWotsDigest, qBlock1, Query.blocks]; omega⟩
+      simp only [hval, hsp, Bool.true_and, ↓reduceIte]
+      rw [if_pos hsp] at hpcF
+      have hstWI0 := symRun_reloc hvSymWbufInit hvIndepWbufInit (hvSub 68 4 hvBlkWbufInit rfl (by decide)) s8f hpcF
         (by simp [Result.obligs, hvSymWbufInit.res, Oblig.all])
-      set s9 := hvSymWbufInit.res.st.toState s8 (hvSymWbufInit.res.pc.eval s8 + ((VF_HV_BASE + BitVec.ofNat 64 (4 * 67)) - 0x1000#64)) with hs9
+      set s9 := hvSymWbufInit.res.st.toState s8f (hvSymWbufInit.res.pc.eval s8f + ((VF_HV_BASE + BitVec.ofNat 64 (4 * 68)) - 0x1000#64)) with hs9
       have hs9_pc : s9.pc = VF_HV_BASE + BitVec.ofNat 64 (4 * 72) := by
         rw [hs9, SymState.toState_pc]; simp only [hvSymWbufInit.res, E.eval]; decide
-      have hregWI : RegsPreserved [.x5, .x6, .x20] s8 s9 := SymState.regsPreserved (by decide) s8 _
-      have hmemWI : ∀ a, s9.getMem a = s8.getMem a := SymState.memEq_of_nil hvMemNilWbufInit s8 _
+      have hstWI := hstF.trans hstWI0
+      have hregWI : RegsPreserved [.x5, .x6, .x20] s8 s9 :=
+        hregF.trans (SymState.regsPreserved (by decide) s8f _ : RegsPreserved [.x5, .x6] s8f s9) (fun _ h => h)
+          (fun _ hm => reg_mem_of_subset rfl hm)
+      have hmemWI : ∀ a, s9.getMem a = s8.getMem a := fun a =>
+        (SymState.memEq_of_nil hvMemNilWbufInit s8f _ a).trans (hmemF a)
       obtain ⟨s10, hstZero, hs10_pc, hs10_zero, hregZero, hmemZero⟩ :=
         hv_wbuf_zero_loop 48 0 rfl (by decide) s9 hs9_pc
           (by rw [hs9, SymState.toState_getReg]; simp [hvSymWbufInit.res, RegFile.get, E.eval, ADDR_WBUF])
@@ -1841,7 +1997,7 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
           hregWP .x19 (by decide), writeHash_getReg, hregD2 .x19 (by decide), hregD1 .x19 (by decide), hs1_19]
       have hs11_20 : s11.getReg .x20 = BitVec.ofNat 64 (payloadC l w.1 w.2) := by
         rw [hregWOI .x20 (by decide), hregZero .x20 (by decide), hs9, SymState.toState_getReg]
-        simp [hvSymWbufInit.res, RegFile.get, E.eval, hregWB, hs7_11, hval]
+        simp [hvSymWbufInit.res, RegFile.get, E.eval, hF20]
       have hwbuf11 : WbufInvL s11 l (htLeafIdx pos l) (htTreeAddr pos l) 0 (by omega) (fun _ => zeroNodeC) := by
         constructor
         · rw [hmemWOI2, hs10a, SymState.toState_getMem]
@@ -2034,14 +2190,14 @@ private theorem hv_layer_spec (pos : Nat) (hpos_lt : pos < BGS_POS) (l : Fin 4)
 private def hvLayersSteps : Nat → Nat → Nat
   | 0, _ => 0
   | rem + 1, l =>
-    if hl : l < 4 then (2340 + denseEvalSteps ⟨l, hl⟩ + 27 * htVerifyChains ⟨l, hl⟩) + hvLayersSteps rem (l + 1)
+    if hl : l < 4 then (2354 + denseEvalSteps ⟨l, hl⟩ + 27 * htVerifyChains ⟨l, hl⟩) + hvLayersSteps rem (l + 1)
     else 0
 
 private def hvLayersCycles : Nat → Nat → Nat
   | 0, _ => 0
   | rem + 1, l =>
     if hl : l < 4 then
-      (5170 + denseEvalCycles ⟨l, hl⟩ + (35 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains ⟨l, hl⟩) +
+      (5210 + denseEvalCycles ⟨l, hl⟩ + (35 + ORACLE_QUERY_RISCV_CYCLES) * htVerifyChains ⟨l, hl⟩) +
         hvLayersCycles rem (l + 1)
     else 0
 

@@ -36,13 +36,13 @@ theorem terminal97_of_parts (layout : Layout) (image : Program → Riscv.Image) 
   rw [same] at returned
   have replay := terminal_replay97 layout image a Q enough small z run noKey noFlag noBinding noWots noCoverage f
     returned fresh
-  obtain ⟨d, e, base, sk, s, hd, he, ran, htgt, rep, gc, read, attempt, checks⟩ := replay
+  obtain ⟨d, e, base, sk, s, hd, he, ran, htgt, rep, gc, jc, read, attempt, checks⟩ := replay
   have noOverflow : z.1.1.state.1.count ≤ Salt97.EARLY_CAP := by
     by_contra h
     exact noFlag (Or.inl (Nat.lt_of_not_le h))
   have noCoverF : ¬ coverFState z.1.1.state := fun h => noFlag (Or.inr h)
   exact observed_terminal_clear97 d e _ (digestOnly_blindGame _ _ a Q) hd he z.1.1 ran
-    (Bool.eq_false_iff.mpr noCoverage) noOverflow noCoverF base sk f.message f.signature htgt s rep _ gc read fresh
+    (Bool.eq_false_iff.mpr noCoverage) noOverflow noCoverF base sk f.message f.signature htgt s rep _ gc jc read fresh
     attempt checks
 
 #print axioms terminal97_of_parts

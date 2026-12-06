@@ -693,13 +693,20 @@ def makeReceipt (g : BlindCore.Table Address) (d : HMsgDecoded) (salt : Salt)
       | ⟨3, _⟩ => gcClearTop s3
     validTail := true }
 
+/-- The receipt after the signer's joint counter filter (`JointOK` at the end of `signStructF`). -/
+def receiptOpt (g : BlindCore.Table Address) (d : HMsgDecoded) (salt : Salt)
+    (s0 : HtLayerSig 0) (s1 : HtLayerSig 1) (s2 : HtLayerSig 2) (s3 : HtLayerSig 3) : Option Sig :=
+  if JointOK s0.ctr.toNat s1.ctr.toNat s2.ctr.toNat s3.ctr.toNat then
+    some (makeReceipt g d salt s0 s1 s2 s3)
+  else none
+
 def signatureReceipt (g : BlindCore.Table Address) (residual : Hash)
     (d : HMsgDecoded) (salt : Salt) : Option Sig :=
   (signLayerReceipt g residual d 0).bind fun s0 =>
     (signLayerReceipt g residual d 1).bind fun s1 =>
       (signLayerReceipt g residual d 2).bind fun s2 =>
         (signLayerReceipt g residual d 3).bind fun s3 =>
-          some (makeReceipt g d salt s0 s1 s2 s3)
+          receiptOpt g d salt s0 s1 s2 s3
 
 theorem compareLayers {α : Type}
     (f : (l : Fin 4) → BitVec 256 → Option (HtLayerSig l × BitVec 256))
@@ -710,11 +717,11 @@ theorem compareLayers {α : Type}
     (a1 : f 1 r0 = s1.map (fun x => (x, r1)))
     (a2 : f 2 r1 = s2.map (fun x => (x, r2)))
     (a3 : f 3 r2 = s3.map (fun x => (x, r3)))
-    (make : HtLayerSig 0 → HtLayerSig 1 → HtLayerSig 2 → HtLayerSig 3 → α) :
+    (make : HtLayerSig 0 → HtLayerSig 1 → HtLayerSig 2 → HtLayerSig 3 → Option α) :
     (f 0 start).bind (fun x0 => (f 1 x0.2).bind (fun x1 => (f 2 x1.2).bind
-      (fun x2 => (f 3 x2.2).bind (fun x3 => some (make x0.1 x1.1 x2.1 x3.1))))) =
+      (fun x2 => (f 3 x2.2).bind (fun x3 => make x0.1 x1.1 x2.1 x3.1)))) =
       s0.bind (fun x0 => s1.bind (fun x1 => s2.bind (fun x2 => s3.bind
-        (fun x3 => some (make x0 x1 x2 x3))))) := by
+        (fun x3 => make x0 x1 x2 x3)))) := by
   rw [a0]
   cases s0 with
   | none => rfl
@@ -762,7 +769,9 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
       (c l) (tableCarryTarget g d l) <;> rfl
   have init : bgsRoot256F h (skSeedOf sk) (bgsTree d) = c 0 :=
     (htInput_zero _ _ _).symm.trans (htInput_at E all sk seeds rows base d 0)
-  let build (x0 : HtLayerSig 0) (x1 : HtLayerSig 1) (x2 : HtLayerSig 2) (x3 : HtLayerSig 3) : Sig :=
+  let build (x0 : HtLayerSig 0) (x1 : HtLayerSig 1) (x2 : HtLayerSig 2) (x3 : HtLayerSig 3) :
+      Option Sig :=
+    if JointOK x0.ctr.toNat x1.ctr.toNat x2.ctr.toNat x3.ctr.toNat then some
     { salt := salt
       uPath0 := bgsSignUPath0F h (skSeedOf sk) (bgsTree d) d.uInit.val
       uPath := bgsSignUPathF h (skSeedOf sk) (bgsTree d) d.uInit.val
@@ -776,10 +785,10 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
         | ⟨1, _⟩ => x1
         | ⟨2, _⟩ => x2
         | ⟨3, _⟩ => gcClearTop x3
-      validTail := true }
-  have fields : build = makeReceipt g d salt := by
+      validTail := true } else none
+  have fields : build = receiptOpt g d salt := by
     funext x0 x1 x2 x3
-    unfold build makeReceipt
+    unfold build receiptOpt makeReceipt
     rw [bgsSignTop0_at E all sk seeds rows base d,
       bgsSignTop_at E all sk seeds rows base d,
       bgsSign0_at E all sk seeds rows base d,
@@ -789,7 +798,7 @@ theorem signature_at (E : Finset Query) (all : structuredQueries ⊆ E)
       bgsSignL_at E all sk seeds rows base d]
   change (f 0 (bgsRoot256F h (skSeedOf sk) (bgsTree d))).bind
     (fun x0 => (f 1 x0.2).bind (fun x1 => (f 2 x1.2).bind
-      (fun x2 => (f 3 x2.2).bind (fun x3 => some (build x0.1 x1.1 x2.1 x3.1))))) =
+      (fun x2 => (f 3 x2.2).bind (fun x3 => build x0.1 x1.1 x2.1 x3.1)))) =
       signatureReceipt g residual d salt
   unfold signatureReceipt
   rw [init, ← fields]
@@ -1116,6 +1125,14 @@ theorem makeReceipt_installed (g : BlindCore.Table Address) (d : HMsgDecoded)
     read (bgsEdgeSiteLo_mem d _ _),
     read (bgsGuardSite11_mem d), read (bgsEdgeSiteL_mem d _)]
 
+theorem receiptOpt_installed (g : BlindCore.Table Address) (d : HMsgDecoded)
+    (salt : Salt) (s0 : HtLayerSig 0) (s1 : HtLayerSig 1) (s2 : HtLayerSig 2) (s3 : HtLayerSig 3)
+    (seen : BlindCore.Record Address) :
+    receiptOpt (recordTable (installLabels g (bgsOpens d) seen)) d salt s0 s1 s2 s3 =
+      receiptOpt g d salt s0 s1 s2 s3 := by
+  unfold receiptOpt
+  rw [makeReceipt_installed]
+
 theorem openLayer_fixed (g : BlindCore.Table Address) (r : Hash)
     (d : HMsgDecoded) (l : Fin 4) (s : SecBlindGame.State Address) (bad : Bool)
     (valid : SecBlindGame.Coherent decode g r s) :
@@ -1147,8 +1164,8 @@ def openSign (r : Row) (s : SecBlindGame.State Address) :
     let charge := charge + count
     let some l3 := fourth | pure (none, charge, s')
     let seen ← exposeSites (bgsOpens d) s'.seen
-    let sig := makeReceipt (recordTable seen) d (foldSalt (saltOf r.1) ctr) l0 l1 l2 l3
-    pure (some (WireCodec.encodeSig sig), charge, {s' with seen := seen})
+    let sig := receiptOpt (recordTable seen) d (foldSalt (saltOf r.1) ctr) l0 l1 l2 l3
+    pure (sig.map WireCodec.encodeSig, charge, {s' with seen := seen})
 
 /-! ### Blind Game State Machine & Tape Observation -/
 

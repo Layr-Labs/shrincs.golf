@@ -262,7 +262,7 @@ theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : M
     (wire : Bytes SIG_BYTES) (s : Sig) (rep : WireCodec.encodeSig s = wire)
     (log : SigningLog { signature := SIG_BYTES })
     (accept : verifyStructF h (keygenF h sk) msg s = true)
-    (audit : VerificationAudit h sk msg s) (gc : GcCleared s)
+    (audit : VerificationAudit h sk msg s) (gc : GcCleared s) (jc : CtrInBounds s)
     (fresh : ¬ log.Contains msg wire)
     (logged : ∀ e ∈ log, e.2 = (signStructF h sk e.1).map WireCodec.encodeSig) :
     ¬ ∃ e ∈ log, ∃ ctr,
@@ -278,7 +278,7 @@ theorem fresh_hmsg_unprogrammed [WireCodec] (h : Hash) (sk : SecretKey) (msg : M
     rw [← hq] at path
     exact path
   have cr := accepted_prefix_counter h (saltOf x) e.1 ctr within acc
-  have hs := signing_of_extracted_fields h sk msg s accept audit gc ctr
+  have hs := signing_of_extracted_fields h sk msg s accept audit gc jc ctr
     (by rw [← hm]; exact hsalt.symm) (by rw [← hm]; exact cr)
   have entry := logged e he
   rw [hm, hs] at entry

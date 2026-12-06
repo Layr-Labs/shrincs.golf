@@ -10,12 +10,15 @@ import ShrincsGolfCandidate.F5_2871.GateCarry
 
 Derived from submission ecf9306b's file of the same name, with the dense layer labels of submissions 8e750bc8 and
 c25fe452 (as in 896d32f2) and a 97-bit counter-mode salt walk. Changed: the signature is 2,844 bytes (`SIG_BYTES`);
-the four carried `auth[l][0]` slots omit 15 low bits each (`htP = [15, 15, 15, 15]`, ranking decoder of
+the four carried `auth[l][0]` slots omit 15 low bits each (`P = [15, 15, 15, 15]`, ranking decoder of
 `DigitsCarry`), so the middle region carries 800 of 822 middle bits (`MID_BYTES = 100`, `REM_MID_BITS = 22`); the
 salt is 97 bits, so the tail's top field is 210 bits (`TOP_BITS`) and the tail is 140 bytes (`TAIL_BYTES`), with
 `tail_limit_lt` re-proved for it; the layer parameters are `w = [36, 43, 52, 69]` and `S = [444, 517, 610, 851]`
 (`Digits`), so `VERIFY_COMPS = 2,332` and `SIGN_DET_COMPS = 3,387,238`; the gate is `w0 >>> 37 < 1209`.
 Every other statement keeps its original shape.
+S 2843 (on ecd2db1d): 2,843 bytes; mixed-radix labels (`htT`, 26-bit carried field `q * T + t`, verify rejects a
+splice outside the field via `spliceOK`), joint counter code (`JointOK` filter at the end of `signStructF`, part of
+`CtrInBounds`), `MID_BYTES 96`, `TAIL_BYTES 143`, `REM_MID_BITS 10`, `TOP_BITS 179`, tail digits 35^177 x M x NA x 2^179.
 
 Pure deterministic specification matching the unified `S = 2,844 B` lane bit-for-bit:
 - base-35 node domains (`NodeC` = `35 * 2^123`, `NodeM` = `35 * 2^122`),
@@ -41,7 +44,7 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 
 set_option exponentiation.threshold 2048
 
-abbrev SIG_BYTES : Nat := 2844
+abbrev SIG_BYTES : Nat := 2843
 abbrev N_CHAIN : Nat := 136
 abbrev N_MERKLE : Nat := 41
 abbrev N_NODES : Nat := 177
@@ -49,24 +52,42 @@ abbrev N_QUINTS : Nat := 177
 
 abbrev CHAIN_LO_BYTES : Nat := 2040   -- 136 * 15
 abbrev MERKLE_LO_BYTES : Nat := 564   -- 36 * 14 + 5 * 12
-abbrev MID_BYTES : Nat := 100         -- 800 of 822 mid bits
-abbrev TAIL_BYTES : Nat := 140        -- 1,120 bits
-abbrev REM_MID_BITS : Nat := 22       -- 822 - 800
+abbrev MID_BYTES : Nat := 96          -- 768 of 778 mid bits
+abbrev TAIL_BYTES : Nat := 143        -- 1,144 bits
+abbrev REM_MID_BITS : Nat := 10       -- 778 - 768
 abbrev FTS_CTR_BITS : Nat := 25
 abbrev FTS_MAX_CTR : Nat := 2 ^ 25 - 1
-abbrev TOP_BITS : Nat := 210          -- 22 + 97 + 23 + 23 + 23 + 22
+abbrev TOP_BITS : Nat := 179          -- 10 + 97 + 18 + 18 + 18 + 18
 
-abbrev TAIL_LIMIT : Nat := 35 ^ N_QUINTS * 2 ^ TOP_BITS
+/-- S 2843 joint counter code: counters `c_l = k_l * 2^18 + r_l`; the low parts `r_l` go into the top field. -/
+abbrev JOINT_LOW_BITS : Nat := 18
+/-- Joint threshold: `(k0, k1, k2, k3)` is valid iff `Σ minAccept_l * k_l ≤ JOINT_THETA`. -/
+abbrev JOINT_THETA : Nat := 460124
+/-- Number of valid `(k0, k1, k2, k3)` (the joint radix). -/
+abbrev JOINT_NA : Nat := 15290
+
+/-- Radix of the label digit `q_l = F_l / T_l` of a WOTS-carried node: `M_l = ceil(2^26 / T_l)`. -/
+def labelRadix : Fin 4 → Nat
+  | ⟨0, _⟩ => 1275
+  | ⟨1, _⟩ => 1371
+  | ⟨2, _⟩ => 1273
+  | _ => 1553
+
+/-- Tail digits, low first: 177 radix-35 quints, `q0..q3` (radices `labelRadix`), the joint index (`JOINT_NA`), and
+the 179-bit top field. -/
+abbrev TAIL_LIMIT : Nat :=
+  35 ^ N_QUINTS * (1275 * 1371) * (1273 * 1553) * JOINT_NA * 2 ^ TOP_BITS
 
 theorem wire_bytes_sum :
     CHAIN_LO_BYTES + MERKLE_LO_BYTES + MID_BYTES + TAIL_BYTES = SIG_BYTES := by decide
 
 theorem tail_limit_lt : TAIL_LIMIT < 2 ^ (8 * TAIL_BYTES) := by
-  have h35 : 35 ^ 177 < 2 ^ 910 := by decide +kernel
-  have hmul : 35 ^ 177 * 2 ^ 210 < 2 ^ 910 * 2 ^ 210 :=
-    Nat.mul_lt_mul_of_pos_right h35 (by positivity)
-  have hpow : 2 ^ 910 * 2 ^ 210 = 2 ^ (8 * TAIL_BYTES) := by decide +kernel
-  exact hpow ▸ (by simpa only [TAIL_LIMIT, N_QUINTS, TOP_BITS] using hmul)
+  unfold TAIL_LIMIT N_QUINTS JOINT_NA TOP_BITS TAIL_BYTES
+  decide +kernel
+
+theorem labelRadix_mul (l : Fin 4) :
+    2 ^ 26 ≤ labelRadix l * htT l ∧ (labelRadix l - 1) * htT l < 2 ^ 26 := by
+  fin_cases l <;> decide
 
 /-! ### Key / Node 16-Byte Helpers and Hypertree Addressing -/
 
@@ -170,9 +191,17 @@ def CarryCleared (s : Sig) : Prop :=
 instance (s : Sig) : Decidable (CarryCleared s) := by
   unfold CarryCleared; infer_instance
 
-/-- Canonical per-layer counter bound (`ctr < htCtrCap l`, i.e., `ctr2 < 5 * 2^20`). -/
+/-- S 2843 joint counter condition on the four counters: with `k_l = c_l >>> 18`,
+`18996 k0 + 20424 k1 + 18956 k2 + 23135 k3 ≤ 460124` (the weights are `Completeness.minAccept`). -/
+def JointOK (c0 c1 c2 c3 : Nat) : Bool :=
+  decide (18996 * (c0 / 2 ^ JOINT_LOW_BITS) + 20424 * (c1 / 2 ^ JOINT_LOW_BITS) +
+    18956 * (c2 / 2 ^ JOINT_LOW_BITS) + 23135 * (c3 / 2 ^ JOINT_LOW_BITS) ≤ JOINT_THETA)
+
+/-- Canonical counter bound: per-layer `ctr < htCtrCap l` and the joint condition `JointOK`. -/
 def CtrInBounds (s : Sig) : Prop :=
-  ∀ l : Fin 4, (s.ht l).ctr.toNat < htCtrCap l
+  (∀ l : Fin 4, (s.ht l).ctr.toNat < htCtrCap l) ∧
+    JointOK (s.ht ⟨0, by decide⟩).ctr.toNat (s.ht ⟨1, by decide⟩).ctr.toNat
+      (s.ht ⟨2, by decide⟩).ctr.toNat (s.ht ⟨3, by decide⟩).ctr.toNat = true
 
 instance (s : Sig) : Decidable (CtrInBounds s) := by
   unfold CtrInBounds; infer_instance
@@ -607,12 +636,12 @@ def xmssAuthF (h : Hash) (skSeed : Node) (layer : Fin 4) (ta : BitVec 64) (lf : 
     Fin (htH layer) → NodeM :=
   fun k => xmssNodeMF h skSeed layer ta k.val ((lf / 2 ^ k.val) ^^^ 1)
 
-/-- Carried target payload for layer `l` at position `pos`: low `htP l` bits of `auth[l][0]`. -/
+/-- Carried target payload for layer `l` at position `pos`: the label `(F mod 2^26) mod T` of `auth[l][0]`. -/
 def htTargetF (h : Hash) (skSeed : Node) (pos : Nat) (layer : Fin 4) : Nat :=
   carryTarget layer (xmssAuthF h skSeed layer (htTreeAddr pos layer) (htLeafIdx pos layer) (authZero layer))
 
 theorem htTargetF_lt (h : Hash) (skSeed : Node) (pos : Nat) (layer : Fin 4) :
-    htTargetF h skSeed pos layer < 2 ^ htP layer :=
+    htTargetF h skSeed pos layer < htT layer :=
   carryTarget_lt layer _
 
 /-- Gate target at position `pos`: low 16 bits of the level-7 top-tree node on the other side of the
@@ -730,7 +759,8 @@ def verifyHtLayer256F (h : Hash) (pos : Nat) (layer : Fin 4) (childRoot : BitVec
   if carryTarget layer (ls.auth (authZero layer)) ≠ 0 then none
   else
     let w := merkleWords (h (reqWotsDigest layer.val lf ls.ctr.toNat ta childRoot))
-    if !wotsValidC layer w.1 w.2 then none
+    if !(wotsValidC layer w.1 w.2 &&
+        spliceOK layer (ls.auth (authZero layer)) (payloadC layer w.1 w.2)) then none
     else
       let auth := splicedAuth layer ls (payloadC layer w.1 w.2)
       let ends : Fin (htL layer) → NodeC := fun c =>
@@ -752,7 +782,7 @@ def verifyHtLayerTopF (h : Hash) (pos : Nat) (childRoot : BitVec 256)
   if carryTarget l (ls.auth (authZero l)) ≠ 0 then none
   else
     let w := merkleWords (h (reqWotsDigest 3 lf ls.ctr.toNat ta childRoot))
-    if !wotsValidC l w.1 w.2 then none
+    if !(wotsValidC l w.1 w.2 && spliceOK l (ls.auth (authZero l)) (payloadC l w.1 w.2)) then none
     else
       let auth := splicedAuth l ls (payloadC l w.1 w.2)
       let ends : Fin (htL l) → NodeC := fun c =>
@@ -806,8 +836,10 @@ def signStructF (h : Hash) (sk : SecretKey) (msg : Message) : Option Sig :=
       | ⟨1, _⟩ => ls1
       | ⟨2, _⟩ => ls2
       | ⟨3, _⟩ => gcClearTop ls3
-    pure { salt := salt, uPath0 := uPath0, uPath := uPath, bgs0 := bgs0, bgsHi := bgsHi,
-           bgs5 := bgs5, bgsLo := bgsLo, bgsL := bgsL, ht := htFn, validTail := true }
+    if JointOK ls0.ctr.toNat ls1.ctr.toNat ls2.ctr.toNat ls3.ctr.toNat then
+      pure { salt := salt, uPath0 := uPath0, uPath := uPath, bgs0 := bgs0, bgsHi := bgsHi,
+             bgs5 := bgs5, bgsLo := bgsLo, bgsL := bgsL, ht := htFn, validTail := true }
+    else none
 
 def verifyStructF (h : Hash) (pk : PublicKey) (msg : Message) (s : Sig) : Bool :=
   if !s.validTail then false
@@ -1160,7 +1192,15 @@ private theorem verifyHtLayer256F_sign (h : Hash) (skSeed : Node) (pos : Nat) (l
       have hz : (authZero layer).val = 0 := rfl
       rw [if_pos hz]; exact carryTarget_carryClear layer _
     rw [if_neg (by rw [hcl]; exact not_not.mpr rfl)]
-    rw [if_neg (by rw [hvalid]; decide)]
+    have hfit : spliceOK layer (if (authZero layer).val = 0 then carryClear layer
+        (xmssAuthF h skSeed layer (htTreeAddr pos layer) (htLeafIdx pos layer) (authZero layer))
+        else xmssAuthF h skSeed layer (htTreeAddr pos layer) (htLeafIdx pos layer) (authZero layer))
+        (payloadC layer
+          (merkleWords (h (reqWotsDigest layer.val (htLeafIdx pos layer) ctr (htTreeAddr pos layer) childRoot))).1
+          (merkleWords (h (reqWotsDigest layer.val (htLeafIdx pos layer) ctr (htTreeAddr pos layer) childRoot))).2) =
+        true := by
+      rw [if_pos (show (authZero layer).val = 0 from rfl), hpay]; exact spliceOK_carryClear layer _
+    rw [if_neg (by rw [hvalid, hfit]; decide)]
     have hauth : ∀ w c, splicedAuth layer
         { wots := w, auth := fun k => if k.val = 0 then carryClear layer (xmssAuthF h skSeed layer
             (htTreeAddr pos layer) (htLeafIdx pos layer) k) else xmssAuthF h skSeed layer
@@ -1267,7 +1307,15 @@ private theorem verifyHtLayerTopF_sign (h : Hash) (skSeed : Node) (pos : Nat) (h
       have hz : (authZero ⟨3, by decide⟩).val = 0 := rfl
       rw [if_pos hz]; exact carryTarget_carryClear ⟨3, by decide⟩ _
     rw [if_neg (by rw [hcl]; exact not_not.mpr rfl)]
-    rw [if_neg (by rw [hvalid]; decide)]
+    have hfit : spliceOK ⟨3, by decide⟩ (if (authZero ⟨3, by decide⟩).val = 0 then carryClear ⟨3, by decide⟩
+        (xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩) (htLeafIdx pos ⟨3, by decide⟩) (authZero ⟨3, by decide⟩))
+        else xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩) (htLeafIdx pos ⟨3, by decide⟩) (authZero ⟨3, by decide⟩))
+        (payloadC ⟨3, by decide⟩
+          (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ctr (htTreeAddr pos ⟨3, by decide⟩) childRoot))).1
+          (merkleWords (h (reqWotsDigest 3 (htLeafIdx pos ⟨3, by decide⟩) ctr (htTreeAddr pos ⟨3, by decide⟩) childRoot))).2) =
+        true := by
+      rw [if_pos (show (authZero ⟨3, by decide⟩).val = 0 from rfl), hpay]; exact spliceOK_carryClear ⟨3, by decide⟩ _
+    rw [if_neg (by rw [hvalid, hfit]; decide)]
     have hauth : ∀ w c, splicedAuth ⟨3, by decide⟩
         { wots := w, auth := fun k => if k.val = 0 then carryClear ⟨3, by decide⟩
             (xmssAuthF h skSeed ⟨3, by decide⟩ (htTreeAddr pos ⟨3, by decide⟩)
@@ -1352,8 +1400,11 @@ theorem signStructF_wellFormed (h : Hash) (sk : SecretKey) (msg : Message) (sig 
           | none => rw [h3] at hs; simp at hs
           | some p3 =>
             rcases p3 with ⟨ls3, r3⟩; rw [h3] at hs; dsimp only at hs
+            split at hs
+            case isFalse => simp at hs
+            rename_i hjoint
             injection hs with hsig; subst hsig
-            refine ⟨rfl, fun l => ?_, fun l => ?_, gcTarget_gcClear _⟩
+            refine ⟨rfl, fun l => ?_, ⟨fun l => ?_, hjoint⟩, gcTarget_gcClear _⟩
             · fin_cases l
               · exact (signHtLayerF_cleared _ _ _ ⟨0, by decide⟩ _ ls0 r0 h0).1
               · exact (signHtLayerF_cleared _ _ _ ⟨1, by decide⟩ _ ls1 r1 h1).1
@@ -1403,6 +1454,8 @@ theorem verify_sign_eq_true (h : Hash) (sk : SecretKey) (msg : Message) (sig : S
           | none => rw [h3] at hs; simp at hs
           | some p3 =>
             rcases p3 with ⟨ls3, r3⟩; rw [h3] at hs; dsimp only at hs
+            split at hs
+            case isFalse => simp at hs
             injection hs with hsig; subst hsig
             unfold verifyStructF
             dsimp only

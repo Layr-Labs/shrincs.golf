@@ -1538,7 +1538,7 @@ theorem terminal_probability_of_audit (layout : Layout) (image : Program → Ris
   exact audit_terminal_win a Q t.low t.high t.key tape z.1.1 online f returned fresh
     (Bool.eq_false_iff.mpr noCoverage) (Bool.eq_false_iff.mpr noAdvance) rfl t.base
     (gcTgtF_seededReference t.queries t.all t.key t.seeds t.rows t.ordinary).symm _
-    (WireCodec.decode_gc f.signature)
+    (WireCodec.decode_gc f.signature) (WireCodec.decode_ctr f.signature)
     (WireCodec.encode_decode f.signature hv)
     (reads (verifyOracle_hmsg_read _ _ _ _ hv)) ⟨accept, verification, exposure, logged⟩
 

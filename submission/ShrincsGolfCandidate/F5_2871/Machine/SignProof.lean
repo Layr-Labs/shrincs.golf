@@ -69,6 +69,11 @@ def sigFromBgsHt (salt : Salt) (bgs : BgsSignRes) (htFn : (l : Fin 4) → HtLaye
     ht := htFn
     validTail := true }
 
+/-- S 2843: the joint counter filter of `signStructF` (`pack_sig` tests it and jumps to `sg_fail` when it fails). -/
+def htJointOK (htFn : (l : Fin 4) → HtLayerSig l) : Bool :=
+  JointOK (htFn ⟨0, by decide⟩).ctr.toNat (htFn ⟨1, by decide⟩).ctr.toNat (htFn ⟨2, by decide⟩).ctr.toNat
+    (htFn ⟨3, by decide⟩).ctr.toNat
+
 def ftsWalkIdeal (tgt : Nat → Nat) (baseSalt : Salt) (msg : Message) :
     Nat → Nat → Nat → OracleComp HashSpec (Nat × Option (Nat × BitVec 256))
   | 0, _, acc => pure (acc, none)
@@ -95,7 +100,9 @@ def signIdeal (sk : SecretKey) (msg : Message) :
     match ht.2.2 with
     | none => pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
     | some htFn =>
-      pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))
+      if htJointOK htFn then
+        pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))
+      else pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
 
 attribute [irreducible] signIdeal
 
@@ -115,7 +122,9 @@ theorem signIdeal_eq (sk : SecretKey) (msg : Message) :
         match ht.2.2 with
         | none => pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
         | some htFn =>
-          pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))) := by
+          if htJointOK htFn then
+            pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))
+          else pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))) := by
   unfold signIdeal; rfl
 
 private theorem evalWithAnswerFn_ftsWalkIdeal (tgt : Nat → Nat) (h : Hash) (baseSalt : Salt) (msg : Message) :
@@ -160,7 +169,11 @@ theorem signIdeal_bounded (sk : SecretKey) (msg : Message) :
   | some p =>
     refine allQueriesBounded_bind (bgsSignIdeal_bounded ..) fun bgs => ?_
     refine allQueriesBounded_bind (htSignIdealG_bounded ..) fun ht => ?_
-    cases ht.2.2 <;> exact trivial
+    cases ht.2.2 with
+    | none => exact trivial
+    | some htFn =>
+      show AllQueriesBounded (if htJointOK htFn = true then _ else _)
+      split <;> exact trivial
 
 theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
     let out := evalWithAnswerFn h (signIdeal sk msg)
@@ -267,9 +280,9 @@ theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
               | some p3 => rw [hs3] at hh_res; cases hh_res
       exact ⟨hss_none.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
     | some htFn =>
-      simp only [evalWithAnswerFn_pure]
       rw [hht] at hh_res
-      have hss_some : signStructF h sk msg = some (sigFromBgsHt salt (evalWithAnswerFn h (bgsSignIdeal (skSeedOf sk) dec)) htFn) := by
+      have hss : signStructF h sk msg = if htJointOK htFn then
+          some (sigFromBgsHt salt (evalWithAnswerFn h (bgsSignIdeal (skSeedOf sk) dec)) htFn) else none := by
         unfold signStructF; dsimp only [Bind.bind, Option.bind, Pure.pure] at hh_res ⊢
         rw [hfc_def, hfc]
         dsimp only [baseSalt, salt, dec] at hh_res ⊢
@@ -290,11 +303,18 @@ theorem evalWithAnswerFn_signIdeal (h : Hash) (sk : SecretKey) (msg : Message) :
               | some p3 =>
                 rcases p3 with ⟨ls3, r3⟩; rw [hs3] at hh_res; dsimp only at hh_res ⊢
                 injection hh_res with hfn; subst hfn
-                congr 1
-                unfold sigFromBgsHt
-                rw [hb_u0, hb_up, hb_0, hb_hi, hb_5, hb_lo, hb_L]
-                congr 1
-      exact ⟨hss_some.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
+                split <;> split
+                all_goals first
+                  | (exfalso; rename_i ha hb; first | exact hb ha | exact ha hb)
+                  | (congr 1; unfold sigFromBgsHt; rw [hb_u0, hb_up, hb_0, hb_hi, hb_5, hb_lo, hb_L]; congr 1)
+                  | rfl
+      by_cases hJ : htJointOK htFn = true
+      · rw [if_pos hJ] at hss
+        simp only [hJ, ↓reduceIte, evalWithAnswerFn_pure]
+        exact ⟨hss.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
+      · rw [if_neg hJ] at hss
+        simp only [hJ, Bool.false_eq_true, ↓reduceIte, evalWithAnswerFn_pure]
+        exact ⟨hss.symm, by rw [hcomp_eq, hTBv, show SIGN_DET_COMPS = 3387238 from rfl, show BGS_SIGN_BLOCKS = 637183 from rfl]; omega, by rw [hcalls_eq]⟩
 
 /-! ### Section 2: `SG_CODE_start` Symbolic Basic Blocks & Helper Lemmas -/
 
@@ -861,7 +881,9 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
         match ht.2.2 with
         | none => pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
         | some htFn =>
-          pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn)))
+          if htJointOK htFn then
+            pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, some (sigFromBgsHt salt bgs htFn))
+          else pure (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig)))
       11000000000
       (fun t out c =>
         fetch signImage t = some (.base .ECALL) ∧
@@ -1168,20 +1190,42 @@ theorem sign_execSim (sk : SecretKey) (msg : Message) :
                           (fun l ch => ⟨(hmemHBr _).trans (hhtW l ch).1, (hmemHBr _).trans (hhtW l ch).2.1, (hmemHBr _).trans (hhtW l ch).2.2⟩)
                           (fun l j => ⟨(hmemHBr _).trans (hhtA l j).1, (hmemHBr _).trans (hhtA l j).2.1, (hmemHBr _).trans (hhtA l j).2.2⟩)
                           (fun l => (hmemHBr _).trans (hhtC l))
-                      have hctr9 : SigCodec.CtrInBounds (sigFromBgsHt salt bgs htFn) := by
-                        unfold SigCodec.CtrInBounds sigFromBgsHt; dsimp only
-                        have h2 := hhtLt ⟨2, by decide⟩; simp only [htCtrCap] at h2; omega
+                      have hro9 : RodataAt s9 := hro7.of_memEqOutside hmem79 (fun rng hrng => by
+                        unfold htSignMemRanges at hrng; simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
+                        rcases hrng with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+                      have hden9 : F5d.DenseAt s9 := hden7.of_memEq hmem79 (fun rng hrng => by
+                        unfold htSignMemRanges at hrng; simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
+                        rcases hrng with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
                       -- 8. `[60]` JAL `pack_sig`
                       have hfjP : fetch signImage s9 = some (.base (.JAL .x1 1580#21)) := by
                         rw [CodeAt.fetch_at codeAt_SG_start 60 0x62c000ef#32 rfl s9 hs9_pc]; rfl
                       have hstJP := Steps.of_jal_ra hfjP
                       set s9a := (s9.setReg .x1 (s9.pc + 4#64)).setPC (s9.pc + signExtend21 1580#21) with hs9a
+                      have hpcP : s9a.pc = SG_PS_BASE := by change s9.pc + _ = _; rw [hs9_pc]; decide
+                      have hspP : s9a.getReg .x2 = DATA_BASE := by rw [hs9a, jal_getReg_ne _ _ _ (by decide), hregHBr, hs8_2]
+                      have hsigP : SigInMem s9a (sigFromBgsHt salt bgs htFn) :=
+                        SigInMem.of_memEqOutside (ranges := []) hsig9 (fun _ _ => rfl) (fun _ h => by cases h)
+                      have hroP : RodataAt s9a := rodataAt_of_memEq hro9 fun _ => rfl
+                      have hjtP : F5d.JointAt s9a := (hden9.of_getMem_eq fun _ _ _ => rfl).2
+                      -- `pack_sig` tests the joint counter code and jumps to `sg_fail` (`[64]`) when it fails
+                      by_cases hJf : htJointOK htFn = false
+                      · obtain ⟨stP, cycP, s10, hstP_le, hcycP_le, hstP, hs10_pc⟩ :=
+                          packSig_fail (sigFromBgsHt salt bgs htFn) s9a hpcP hspP hsigP hhtLt hroP hjtP hJf
+                        obtain ⟨t, hstF, hft, ht5, ht10⟩ := hfailHalt s10 hs10_pc
+                        simp only [hJf, Bool.false_eq_true, ↓reduceIte]
+                        refine (SimRun.of_steps_val (TB_BLOCKS + (1 + fts.1 + BGS_SIGN_BLOCKS + ht.1), 1 + fts.1 + ht.2.1, (none : Option Sig))
+                          (((hstHBr.trans hstJP).trans hstP).trans hstF)).conseq (by simp only [sgSymHtBr.res]; omega) ?_
+                        rintro t' out' c5 ⟨rfl, rfl, rfl⟩ _
+                        rw [hcT_eq, hc1_eq, hc2_eq, hc3_eq, hc4_eq]
+                        simp only [ExecCost.add, sgSymPrf.res, sgSymSaltInit.res, sgSymSaltStore.res, sgSymHtBr.res,
+                          ORACLE_QUERY_RISCV_CYCLES, reqPrfMsg, qBlock1, Query.blocks,
+                          Option.isSome_none, Bool.false_eq_true, ↓reduceIte, Nat.sub_zero, FTS_MAX_CTR,
+                          HT_SIGN_MAX_STEPS, HT_SIGN_MAX_CYCLES] at hc2_blk hc2_cal hc2_st hc2_cyc hc3_st hc3_cyc hc3_blk hc4_blk hc4_cal hc4_st hc4_cyc hfts_le ⊢
+                        exact ⟨hft, ht5, ht10, (fun _ h => by cases h), by omega, by omega, by omega, by omega⟩
+                      have hJ : htJointOK htFn = true := by simpa using hJf
                       obtain ⟨stP, cycP, s10, hstP_le, hcycP_le, hstP, hs10_pc, hbuf10, _, _⟩ :=
-                        packSig_spec (sigFromBgsHt salt bgs htFn) s9a
-                          (by change s9.pc + _ = _; rw [hs9_pc]; decide)
-                          (by rw [hs9a, jal_getReg_ne _ _ _ (by decide), hregHBr, hs8_2])
-                          (SigInMem.of_memEqOutside (ranges := []) hsig9 (fun _ _ => rfl) (fun _ h => by cases h))
-                          hctr9
+                        packSig_spec (sigFromBgsHt salt bgs htFn) s9a hpcP hspP hsigP hhtLt hroP hjtP hJ
+                      simp only [hJ, ↓reduceIte]
                       have hs10_pc' : s10.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 61) := by rw [hs10_pc, hs9a, jal_getReg_x1, hs9_pc]; decide
                       -- 9. `[61..62]` `t0 = 1, a0 = 0` -> `[63]` ECALL
                       have hstOk := symRun_reloc sgSymOk sgIndepOk (sgSub 61 2 sgBlkOk rfl (by decide)) s10 hs10_pc'

@@ -10,20 +10,21 @@ import ShrincsGolfCandidate.F5d.DenseRank
 Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense layer labels
 (submissions 8e750bc8 and c25fe452, Apache 2.0). Changed for the dense layer labels: the rectangle decoder (`htR`,
 `htQ1`, `htLHiC`, `htLimHiC`, `carryDigit`, `carryPrefix` and their lemmas) is replaced by the ranking decoder of
-`F5d.DenseFiber` and `F5d.DenseRank`; `htP` widens from `[13, 13, 13, 11]` to `[15, 15, 15, 15]`
-(`= F5d.denseP`); `acceptC_inj` is restated over all `extractDigitC` coordinates; `htP_le_14` becomes
-`htP_le_16`. Every other public name keeps its type and, where still true, its statement. The 256-bit fiber part
+`F5d.DenseFiber` and `F5d.DenseRank`; `acceptC_inj` is restated over all `extractDigitC` coordinates.
+S 2843: the label count `htT l = F5d.denseT l` is mixed radix (not a power of two); `htP`, `htP_le_16` and the
+bit-mask carry are replaced by the 26-bit field `F = q * T + t` with subtract/add (`carryClear`, `carrySplice`)
+and the verify-side check `spliceOK`; bounds `< 2^htP l` become `< htT l`. Every other public name keeps its type and, where still true, its statement. The 256-bit fiber part
 (`card_loNodeM_eq` to `card_wotsAcceptAns_le`) is unchanged.
 
 The digest words `(lo, hi) = merkleWords ans` (`lo = w0`, `hi = (w1 & (2^58-1)) + quintOf(ans)*2^58`) are
-read as one number `X = F5d.flat (lo, hi) = lo + 2^64 * hi < 35 * 2^122`. With `T = 2^P` labels and
+read as one number `X = F5d.flat (lo, hi) = lo + 2^64 * hi < 35 * 2^122`. With `T = htT l` labels and
 `C = layerCount l` tuples (the arithmetic is `F5d.DenseFiber`'s, the ranking `F5d.DenseRank`'s):
 - valid iff `1 ≤ X ≤ T * C` (`F5d.denseValid`; `X = 0` is invalid on purpose: the all-zero answer stays invalid);
 - the carried payload (label) is `t = (X - 1) % T` (`F5d.denseLabel`), the rank `r = (X - 1) / T < C`
   (`F5d.denseRank`);
 - the digits are `F5d.unrank l r`, the `r`-th tuple of `(Fin w)^L` with sum `S` in the frozen rank order.
 
-For EVERY target `t < 2^P` the accepted `(lo, hi)` are exactly the `C` words `X = 1 + t + T * r`, `r < C`:
+For EVERY target `t < T` the accepted `(lo, hi)` are exactly the `C` words `X = 1 + t + T * r`, `r < C`:
 exact cardinality `layerCount l`, hence between `layerCount l * (64 * QUINT_PAIR_NZ)` and
 `layerCount l * (64 * QUINT_PAIR_0)` accepting 256-bit oracle answers (the two bounds of the original file).
 -/
@@ -35,20 +36,15 @@ open BigOperators Requests
 set_option maxRecDepth 8192
 set_option linter.constructorNameAsVariable false
 
-/-- Payload bits carried into `auth[l][0].lo`: `[15, 15, 15, 15]` (60 bits total), equal to `F5d.denseP`. -/
-def htP : Fin 4 → Nat
-  | ⟨0, _⟩ => 15
-  | ⟨1, _⟩ => 15
-  | ⟨2, _⟩ => 15
-  | _ => 15
+/-- S 2843: number of labels of layer `l` (`= F5d.denseT l`, mixed radix, not a power of two). -/
+def htT (l : Fin 4) : Nat := F5d.denseT l
 
-theorem htP_eq_denseP (l : Fin 4) : htP l = F5d.denseP l := by
-  fin_cases l <;> decide
+theorem htT_pos (l : Fin 4) : 0 < htT l := F5d.denseT_pos l
 
-theorem denseT_eq_pow (l : Fin 4) : F5d.denseT l = 2 ^ htP l := by
-  rw [htP_eq_denseP]; rfl
+theorem htT_le (l : Fin 4) : htT l ≤ 2 ^ 16 := F5d.denseT_le l
 
-theorem htP_le_16 (l : Fin 4) : htP l ≤ 16 := by fin_cases l <;> decide
+/-- S 2843: width of the carried field `F = v122 mod 2^26` of a WOTS-carried `auth[l][0]` (`F = q * T + t`). -/
+def CARRY_FIELD_BITS : Nat := 26
 
 /-! ### The ranking decoder (on `F5d.flat`, `F5d.denseValid`, `F5d.denseLabel`, `F5d.denseRank`) -/
 
@@ -95,13 +91,12 @@ theorem wotsAcceptC_eq_denseAccept (l : Fin 4) (lo hi : BitVec 64) (t : Nat) :
 theorem wotsValidC_zero (l : Fin 4) : wotsValidC l 0#64 0#64 = false :=
   F5d.denseValid_zero l
 
-theorem payloadC_lt (l : Fin 4) (lo hi : BitVec 64) : payloadC l lo hi < 2 ^ htP l := by
-  unfold payloadC
-  rw [← denseT_eq_pow]
+theorem payloadC_lt (l : Fin 4) (lo hi : BitVec 64) : payloadC l lo hi < htT l := by
+  unfold payloadC htT
   exact F5d.denseLabel_lt l (lo, hi)
 
 theorem validC_payload_lt (l : Fin 4) (lo hi : BitVec 64) (_valid : wotsValidC l lo hi = true) :
-    payloadC l lo hi < 2 ^ htP l :=
+    payloadC l lo hi < htT l :=
   payloadC_lt l lo hi
 
 theorem validC_rank_lt (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
@@ -125,113 +120,123 @@ theorem extractDigitC_of_invalid (l : Fin 4) (lo hi : BitVec 64) (invalid : wots
     (c : Fin (htL l)) : extractDigitC l lo hi c = 0 := by
   simp [extractDigitC, invalid]
 
-/-! ### Carried target, clear and splice (unchanged definitions; `htP ≤ 16`) -/
+/-! ### Carried target, clear and splice (S 2843: mixed radix on the 26-bit field `F = n.1 mod 2^26`)
 
-/-- Low `htP l` bits of a `NodeM` (the carried target extracted from `auth[l][0]`). -/
+The field `F = n.1.toNat % 2^26` of a carried node is `q * T + t` with label `t = F % T`. Clearing subtracts the
+label (`F` becomes `q * T`), splicing adds a payload back. Verify accepts a splice only if it stays inside the
+field (`spliceOK`: `F + t < 2^26`); with that check the splice gives back exactly the payload
+(`carryTarget_carrySplice`). -/
+
+/-- The carried label of a node: `(n.1 mod 2^26) mod T`. -/
 def carryTarget (l : Fin 4) (n : NodeM) : Nat :=
-  n.1.toNat % 2 ^ htP l
+  (n.1.toNat % 2 ^ 26) % htT l
 
-theorem carryTarget_lt (l : Fin 4) (n : NodeM) : carryTarget l n < 2 ^ htP l :=
-  Nat.mod_lt _ (Nat.pow_pos (by decide))
+theorem carryTarget_lt (l : Fin 4) (n : NodeM) : carryTarget l n < htT l :=
+  Nat.mod_lt _ (htT_pos l)
 
-/-- Clear the low `htP l` bits of a `NodeM` for canonical wire encoding. -/
+/-- Clear the label of a node (subtract it) for canonical wire encoding. -/
 def carryClear (l : Fin 4) (n : NodeM) : NodeM :=
-  (n.1 &&& ~~~(BitVec.ofNat 64 (2 ^ htP l - 1)), n.2.1, n.2.2)
+  (n.1 - BitVec.ofNat 64 (carryTarget l n), n.2.1, n.2.2)
 
-/-- Splice a `htP l`-bit payload `t` back into a cleared `NodeM`. -/
+/-- Splice a payload `t` into a cleared node (add it). -/
 def carrySplice (l : Fin 4) (n : NodeM) (t : Nat) : NodeM :=
-  (n.1 ||| BitVec.ofNat 64 (t % 2 ^ htP l), n.2.1, n.2.2)
+  (n.1 + BitVec.ofNat 64 t, n.2.1, n.2.2)
+
+/-- The verify-side splice check: the payload fits in the 26-bit field of the cleared node. -/
+def spliceOK (_l : Fin 4) (n : NodeM) (t : Nat) : Bool :=
+  decide (n.1.toNat % 2 ^ 26 + t < 2 ^ 26)
+
+private theorem carryTarget_le_field (l : Fin 4) (n : NodeM) :
+    carryTarget l n ≤ n.1.toNat % 2 ^ 26 := Nat.mod_le _ _
+
+private theorem carryClear_toNat (l : Fin 4) (n : NodeM) :
+    (carryClear l n).1.toNat = n.1.toNat - carryTarget l n := by
+  have h1 := carryTarget_le_field l n
+  have h2 : n.1.toNat % 2 ^ 26 ≤ n.1.toNat := Nat.mod_le _ _
+  have hlt : carryTarget l n < 2 ^ 64 := by have := n.1.isLt; omega
+  unfold carryClear
+  rw [BitVec.toNat_sub_of_le (by rw [BitVec.le_def, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]; omega),
+    BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt]
 
 theorem carryTarget_carryClear (l : Fin 4) (n : NodeM) :
     carryTarget l (carryClear l n) = 0 := by
-  have hP := htP_le_16 l
-  have hlt : 2 ^ htP l - 1 < 2 ^ 64 := by
-    have : 2 ^ htP l ≤ 2 ^ 16 := Nat.pow_le_pow_right (by decide) hP
-    omega
-  unfold carryTarget carryClear
-  have hzero : ∀ i < htP l, (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).getLsbD i = false := by
-    intro i hi
-    simp only [BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_ofNat,
-      show i < 64 by omega, decide_true, Bool.true_and, Nat.testBit_two_pow_sub_one, hi,
-      Bool.not_true, Bool.and_false]
-  have hdvd : 2 ^ htP l ∣ (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).toNat := by
-    rw [Nat.dvd_iff_mod_eq_zero]
-    by_contra hne
-    have hpos : 0 < (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).toNat % 2 ^ htP l :=
-      Nat.pos_of_ne_zero hne
-    have hlt2 : (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).toNat % 2 ^ htP l < 2 ^ htP l :=
-      Nat.mod_lt _ (Nat.pow_pos (by decide))
-    -- find a set bit < htP l
-    have hex : ∃ i < htP l, ((n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).toNat % 2 ^ htP l).testBit i = true := by
-      by_contra hall; push Not at hall
-      have h0 : (n.1 &&& ~~~BitVec.ofNat 64 (2 ^ htP l - 1)).toNat % 2 ^ htP l = 0 := by
-        apply Nat.eq_of_testBit_eq; intro i
-        simp only [Nat.zero_testBit]
-        by_cases hi : i < htP l
-        · exact Bool.eq_false_iff.mpr (hall i hi)
-        · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt2 (Nat.pow_le_pow_right (by decide) (by omega)))
-      omega
-    obtain ⟨i, hi, hbit⟩ := hex
-    rw [Nat.testBit_mod_two_pow, decide_eq_true hi, Bool.true_and] at hbit
-    have hz := hzero i hi
-    rw [BitVec.getLsbD] at hz
-    rw [hz] at hbit
-    exact Bool.false_ne_true hbit
-  exact Nat.mod_eq_zero_of_dvd hdvd
+  have h1 := carryTarget_le_field l n
+  have hT := htT_pos l
+  unfold carryTarget
+  rw [carryClear_toNat]
+  unfold carryTarget at h1 ⊢
+  generalize hx : n.1.toNat = x at h1 ⊢
+  have hdm := Nat.mod_add_div x (2 ^ 26)
+  have hmod : (x - (x % 2 ^ 26) % htT l) % 2 ^ 26 = x % 2 ^ 26 - (x % 2 ^ 26) % htT l := by
+    have he : x - (x % 2 ^ 26) % htT l = (x % 2 ^ 26 - (x % 2 ^ 26) % htT l) + 2 ^ 26 * (x / 2 ^ 26) := by omega
+    rw [he, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by have := Nat.mod_lt x (show 0 < 2 ^ 26 by decide); omega)]
+  rw [hmod]
+  exact Nat.sub_mod_eq_zero_of_mod_eq (Nat.mod_mod _ _).symm
 
 theorem carrySplice_carryClear (l : Fin 4) (n : NodeM) :
     carrySplice l (carryClear l n) (carryTarget l n) = n := by
-  have hP := htP_le_16 l
   rcases n with ⟨lo, hi, q⟩
-  refine Prod.ext ?_ rfl
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi64
-  simp only [carrySplice, carryClear, carryTarget, BitVec.getLsbD_or, BitVec.getLsbD_and,
-    BitVec.getLsbD_not, BitVec.getLsbD_ofNat, hi64, decide_true, Bool.true_and,
-    Nat.testBit_two_pow_sub_one, Nat.mod_mod]
-  by_cases hiP : i < htP l
-  · simp only [hiP, decide_true, Bool.not_true, Bool.and_false, Bool.false_or,
-      Nat.testBit_mod_two_pow, Bool.true_and]
-    rfl
-  · simp only [hiP, decide_false, Bool.not_false, Bool.and_true,
-      Nat.testBit_mod_two_pow, Bool.false_and, Bool.or_false]
+  unfold carrySplice carryClear
+  simp only [BitVec.sub_add_cancel]
 
-theorem carryClear_carrySplice (l : Fin 4) (n : NodeM) (t : Nat) :
-    carryClear l (carrySplice l n t) = carryClear l n := by
-  have hP := htP_le_16 l
-  rcases n with ⟨lo, hi, q⟩
-  refine Prod.ext ?_ rfl
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi64
-  simp only [carryClear, carrySplice, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_not,
-    BitVec.getLsbD_ofNat, hi64, decide_true, Bool.true_and, Nat.testBit_two_pow_sub_one]
-  by_cases hiP : i < htP l
-  · simp [hiP]
-  · simp [hiP, Nat.testBit_mod_two_pow]
+/-- Splicing an in-field payload into a cleared node adds it to the field. -/
+theorem carrySplice_toNat (l : Fin 4) (n : NodeM) (t : Nat)
+    (hfit : spliceOK l n t = true) : (carrySplice l n t).1.toNat = n.1.toNat + t := by
+  unfold spliceOK at hfit
+  have hf := of_decide_eq_true hfit
+  have hdm := Nat.mod_add_div n.1.toNat (2 ^ 26)
+  have hq : n.1.toNat / 2 ^ 26 < 2 ^ 38 := by
+    have := n.1.isLt
+    exact Nat.div_lt_of_lt_mul (by omega)
+  have hsum : n.1.toNat + t < 2 ^ 64 := by omega
+  unfold carrySplice
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show t < 2 ^ 64 by omega),
+    Nat.mod_eq_of_lt hsum]
 
 theorem carryTarget_carrySplice (l : Fin 4) (n : NodeM) (t : Nat)
-    (hclear : carryTarget l n = 0) (ht : t < 2 ^ htP l) :
+    (hclear : carryTarget l n = 0) (ht : t < htT l) (hfit : spliceOK l n t = true) :
     carryTarget l (carrySplice l n t) = t := by
-  have hP := htP_le_16 l
-  unfold carryTarget carrySplice
-  apply Nat.eq_of_testBit_eq; intro i
-  rw [Nat.testBit_mod_two_pow]
-  by_cases hiP : i < htP l
-  · simp only [hiP, decide_true, Bool.true_and]
-    have hi64 : i < 64 := by omega
-    have hbit : (n.1 ||| BitVec.ofNat 64 (t % 2 ^ htP l)).getLsbD i =
-        (n.1.getLsbD i || (BitVec.ofNat 64 (t % 2 ^ htP l)).getLsbD i) := BitVec.getLsbD_or
-    change (n.1 ||| BitVec.ofNat 64 (t % 2 ^ htP l)).getLsbD i = t.testBit i
-    rw [hbit, BitVec.getLsbD_ofNat]
-    simp only [hi64, decide_true, Bool.true_and, Nat.mod_eq_of_lt ht]
-    have h0 : n.1.getLsbD i = false := by
-      have := Nat.testBit_mod_two_pow n.1.toNat (htP l) i
-      rw [show n.1.toNat % 2 ^ htP l = 0 from hclear, Nat.zero_testBit,
-        decide_eq_true hiP, Bool.true_and] at this
-      exact this.symm
-    rw [h0, Bool.false_or]
-  · simp only [hiP, decide_false, Bool.false_and]
-    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le ht (Nat.pow_le_pow_right (by decide) (by omega)))).symm
+  have hs := carrySplice_toNat l n t hfit
+  unfold spliceOK at hfit
+  have hf := of_decide_eq_true hfit
+  unfold carryTarget at hclear ⊢
+  rw [hs]
+  have hmod : (n.1.toNat + t) % 2 ^ 26 = n.1.toNat % 2 ^ 26 + t := by
+    rw [Nat.add_mod, Nat.mod_eq_of_lt (show t < 2 ^ 26 by omega)]
+    exact Nat.mod_eq_of_lt hf
+  rw [hmod, Nat.add_mod, hclear, Nat.zero_add, Nat.mod_mod, Nat.mod_eq_of_lt ht]
+
+theorem carryClear_carrySplice (l : Fin 4) (n : NodeM) (t : Nat)
+    (hclear : carryTarget l n = 0) (ht : t < htT l) (hfit : spliceOK l n t = true) :
+    carryClear l (carrySplice l n t) = n := by
+  have htgt := carryTarget_carrySplice l n t hclear ht hfit
+  rcases n with ⟨lo, hi, q⟩
+  unfold carryClear
+  rw [htgt]
+  simp only [carrySplice, BitVec.add_sub_cancel]
+
+/-- A cleared node is its own clear. -/
+theorem carryClear_of_cleared (l : Fin 4) (n : NodeM) (hclear : carryTarget l n = 0) :
+    carryClear l n = n := by
+  rcases n with ⟨lo, hi, q⟩
+  unfold carryClear
+  rw [hclear]
+  simp
+
+/-- The honest node passes the splice check: its own label fits in its cleared field. -/
+theorem spliceOK_carryClear (l : Fin 4) (n : NodeM) :
+    spliceOK l (carryClear l n) (carryTarget l n) = true := by
+  have h1 := carryTarget_le_field l n
+  unfold spliceOK
+  apply decide_eq_true
+  rw [carryClear_toNat]
+  unfold carryTarget at h1 ⊢
+  have hdm := Nat.mod_add_div n.1.toNat (2 ^ 26)
+  have hlt := Nat.mod_lt n.1.toNat (show 0 < 2 ^ 26 by decide)
+  have he : n.1.toNat - (n.1.toNat % 2 ^ 26) % htT l =
+      (n.1.toNat % 2 ^ 26 - (n.1.toNat % 2 ^ 26) % htT l) + 2 ^ 26 * (n.1.toNat / 2 ^ 26) := by omega
+  rw [he, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+  omega
 
 /-! ### Digits on valid input -/
 
@@ -273,13 +278,12 @@ theorem acceptC_inj (l : Fin 4) (t : Nat) {p q : BitVec 64 × BitVec 64}
     F5d.dense_eq_of_label_rank (p := (p.1, p.2)) (q := (q.1, q.2)) vp vq (tp.trans tq.symm) hr
   exact Prod.ext (congrArg Prod.fst hpq) (congrArg Prod.snd hpq)
 
-/-- Exact acceptance count in `(BitVec 64 × BitVec 64)` for ANY target `t < 2^P`: `layerCount l`
+/-- Exact acceptance count in `(BitVec 64 × BitVec 64)` for ANY target `t < T`: `layerCount l`
     (the accepted words are `X = 1 + t + T * r`, `r < C`: `F5d.card_denseAccept_eq_layerCount`). -/
-theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
+theorem card_wotsAcceptC_eq_layerCount (l : Fin 4) (t : Nat) (ht : t < htT l) :
     (Finset.univ.filter (fun p : BitVec 64 × BitVec 64 => wotsAcceptC l p.1 p.2 t = true)).card =
       layerCount l := by
-  have htT : t < F5d.denseT l := by rw [denseT_eq_pow]; exact ht
-  exact F5d.card_denseAccept_eq_layerCount l t htT
+  exact F5d.card_denseAccept_eq_layerCount l t ht
 
 /-! ### Exact 256-Bit Fiber Bounds Over `merkleWords : BitVec 256 → Node` (unchanged) -/
 
@@ -435,9 +439,9 @@ private theorem card_merkleWords_fiber (l : Fin 4) (p : Node) (hvalid : wotsVali
   split_ifs <;> rfl
 
 set_option linter.constructorNameAsVariable false in
-/-- Lower bound on 256-bit oracle replies accepting for ANY target `t < 2^P`:
+/-- Lower bound on 256-bit oracle replies accepting for ANY target `t < T`:
     at least `layerCount l * (64 * QUINT_PAIR_NZ)` (within `2^-128` of `layerCount l / (35 * 2^122)`). -/
-theorem card_wotsAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
+theorem card_wotsAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < htT l) :
     layerCount l * (64 * QUINT_PAIR_NZ) ≤
       (Finset.univ.filter (fun x : BitVec 256 => wotsAcceptAns l x t = true)).card := by
   let S := Finset.univ.filter (fun p : Node => wotsAcceptC l p.1 p.2 t = true)
@@ -456,9 +460,9 @@ theorem card_wotsAcceptAns_ge (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
         · exact le_rfl
 
 set_option linter.constructorNameAsVariable false in
-/-- Upper bound on 256-bit oracle replies accepting for ANY target `t < 2^P`:
+/-- Upper bound on 256-bit oracle replies accepting for ANY target `t < T`:
     at most `layerCount l * (64 * QUINT_PAIR_0)`. -/
-theorem card_wotsAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < 2 ^ htP l) :
+theorem card_wotsAcceptAns_le (l : Fin 4) (t : Nat) (ht : t < htT l) :
     (Finset.univ.filter (fun x : BitVec 256 => wotsAcceptAns l x t = true)).card ≤
       layerCount l * (64 * QUINT_PAIR_0) := by
   let S := Finset.univ.filter (fun p : Node => wotsAcceptC l p.1 p.2 t = true)

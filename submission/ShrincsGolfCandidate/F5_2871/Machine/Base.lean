@@ -1440,7 +1440,8 @@ theorem RodataAt.bgsConsts {s : MachineState} (h : RodataAt s) :
 
 /-! ### Dense images: the loader
 
-The sign and verify images carry `denseData = denseTables ++ zero bytes ++ rodataBytes`, so the loader writes it at
+The sign and verify images carry `denseData = jointData ++ denseTables ++ zero bytes ++ rodataBytes` (S 2843: the
+joint counter tables first, `JOINT_DATA_BYTES` bytes; the dense tables then start at `DENSE_LO + JOINT_DATA_BYTES`), so the loader writes it at
 `IMAGE_DATA_BASE` (the first table byte) and starts `sp` there; the legacy 1200 bytes land at their old address
 `DATA_BASE = 0xfffb50`. The numbers of the layout are read off the generated names (`AutoLayout`): `DENSE_LO`,
 `DENSE_HI` (the tables' first byte and the first byte past them), `DENSE_TABLES_BYTES`, `DENSE_GAP_BYTES` (the pad
@@ -1467,16 +1468,24 @@ theorem dense_layout_facts :
       DENSE_LO % 8 = 0 ∧ DENSE_TABLES_BYTES % 8 = 0 ∧ DENSE_LO ≤ DENSE_HI ∧ DENSE_HI ≤ RODATA_LO := by
   decide
 
-theorem denseTables_length_eq : denseTables.length = DENSE_TABLES_BYTES := by
+/-- S 2843: the protected region `[DENSE_LO, DENSE_HI)` holds the joint counter tables (`jointData`, first) and then
+the dense tables. -/
+theorem jointDense_length_eq : (jointData ++ denseTables).length = DENSE_TABLES_BYTES := by
+  rw [List.length_append, jointData_length, denseTables_length]; decide
+
+theorem denseTables_length_eq : JOINT_DATA_BYTES + denseTables.length = DENSE_TABLES_BYTES := by
   rw [denseTables_length]; decide
+
+theorem jointData_length_eq : jointData.length = JOINT_DATA_BYTES := by
+  rw [jointData_length]
 
 theorem IMAGE_DATA_BASE_toNat : IMAGE_DATA_BASE.toNat = DENSE_LO := dense_layout_facts.1
 
 /-- The two table bounds as numerals of this layout (`simp only [dense_bounds_val]` before a `decide` on concrete
 ranges). Re-proved by `decide` from the generated names; only the two numerals here follow the layout. -/
-theorem dense_bounds_val : DENSE_LO = 0xfc68f0 ∧ DENSE_HI = 0xffeb50 := by decide
+theorem dense_bounds_val : DENSE_LO = 0xf97a00 ∧ DENSE_HI = 0xffeb50 := by decide
 
-theorem DENSE_LO_val : DENSE_LO = 0xfc68f0 := dense_bounds_val.1
+theorem DENSE_LO_val : DENSE_LO = 0xf97a00 := dense_bounds_val.1
 theorem DENSE_HI_val : DENSE_HI = 0xffeb50 := dense_bounds_val.2
 
 /-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
@@ -1551,7 +1560,7 @@ theorem RodataAt.of_writeBytesAsWords_legacy (s : MachineState) (T Z : List Byte
 theorem RodataAt.of_writeBytesAsWords_denseData (s : MachineState) :
     RodataAt (s.writeBytesAsWords IMAGE_DATA_BASE denseData) := by
   unfold denseData
-  exact RodataAt.of_writeBytesAsWords_legacy s _ _ denseTables_length_eq
+  exact RodataAt.of_writeBytesAsWords_legacy s _ _ jointDense_length_eq
     (by rw [List.length_replicate]; decide)
 
 /-- The sign image's initial state, restated for the dense data (the original held `DATA_BASE` and
@@ -2417,7 +2426,8 @@ def denseSplitBase : Fin 4 → Nat
 
 /-- All 16 u64 fields of `HT_PARAMS[l]` stored at `DATA_BASE + 128 * l`. Dense images: fields 4 to 9 hold
 `T * C` (low, high word), the count and split table addresses, the count row stride `8 (U + 1)` and
-`u0 | m << 32` (`m = u1 - u0 + 1`); field 11 is the new `htP`. -/
+`u0 | m << 32` (`m = u1 - u0 + 1`); field 11 is the label modulus `T` (S 2843: `F5d.denseT l`, not a power of
+two; `dense_eval` divides by it, the signers' carry clear subtracts `(w0 mod 2^26) mod T`). -/
 def htParamField (l : Fin 4) (f : Fin 16) : Nat :=
   match f.val with
   | 0 => htH l
@@ -2431,7 +2441,7 @@ def htParamField (l : Fin 4) (f : Fin 16) : Nat :=
   | 8 => 8 * (denseU l + 1)
   | 9 => F5d.splitLo l + 2 ^ 32 * (F5d.splitHi l + 1 - F5d.splitLo l)
   | 10 => htTargetSum l
-  | 11 => htP l
+  | 11 => F5d.denseT l
   | 12 => htShift l
   | 13 => htCtrCap l
   | 14 => htWotsBase l

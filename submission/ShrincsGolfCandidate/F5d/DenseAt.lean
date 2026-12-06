@@ -58,7 +58,7 @@ set_option maxRecDepth 8000
 `denseCountBase l + 8 * ((denseU l + 1) * i + j)` for `i ≤ denseB l`, `j ≤ denseU l`, and the split prefix
 `splitPrefix l u` (low word, then high word) at `denseSplitBase l + 16 * (u - splitLo l)` for
 `splitLo l ≤ u ≤ splitHi l`. -/
-def DenseAt (s : MachineState) : Prop :=
+def DenseTabAt (s : MachineState) : Prop :=
   ∀ l : Fin 4,
     (∀ i j : Nat, i ≤ denseB l → j ≤ denseU l →
       s.getMem (BitVec.ofNat 64 (denseCountBase l + 8 * ((denseU l + 1) * i + j))) =
@@ -69,10 +69,23 @@ def DenseAt (s : MachineState) : Prop :=
         s.getMem (BitVec.ofNat 64 (denseSplitBase l + 16 * (u - splitLo l) + 8)) =
           BitVec.ofNat 64 (splitPrefix l u / 2 ^ 64))
 
+/-- S 2843: the joint counter tables are in memory, byte `i` of `jointData` (JS, then JU, then 8 zero bytes) at
+`DENSE_LO + i`. -/
+def JointAt (s : MachineState) : Prop :=
+  ∀ i < JOINT_DATA_BYTES, s.getByte (BitVec.ofNat 64 (DENSE_LO + i)) = jointData.getD i 0#8
+
+/-- The protected region holds both: the dense tables (`DenseTabAt`) and the joint counter tables (`JointAt`).
+Every routine's frame keeps the whole region `[DENSE_LO, DENSE_HI)`, so one invariant carries both. -/
+def DenseAt (s : MachineState) : Prop := DenseTabAt s ∧ JointAt s
+
 /-! ### Layout constants (small kernel decisions on the layer constants only) -/
 
 /-- The layout's bounds are below `2^64` (one decision on the generated constants). -/
 theorem dense_bounds : DENSE_LO ≤ DENSE_HI ∧ DENSE_HI < 2 ^ 64 := by decide
+
+/-- The joint tables lie inside the region, 8-aligned (one decision on the generated constants). -/
+theorem dense_joint_le : DENSE_LO % 8 = 0 ∧ DENSE_LO + JOINT_DATA_BYTES + 8 ≤ DENSE_HI ∧ JOINT_DATA_BYTES % 8 = 0 := by
+  decide
 
 /-- The tables start at the image data base. -/
 theorem denseCountBase_ge (l : Fin 4) : DENSE_LO ≤ denseCountBase l := by
@@ -118,8 +131,13 @@ theorem DenseAt.of_getMem_eq {s t : MachineState} (h : DenseAt s)
     (heq : ∀ a : Word, DENSE_LO ≤ a.toNat → a.toNat < DENSE_HI → t.getMem a = s.getMem a) :
     DenseAt t := by
   have hB := dense_bounds
-  intro l
-  obtain ⟨hc, hs⟩ := h l
+  refine ⟨fun l => ?_, fun i hi => ?_⟩
+  swap
+  · have hJ := dense_joint_le
+    rw [← h.2 i hi]; unfold MachineState.getByte; rw [heq]
+    · rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+    · rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+  obtain ⟨hc, hs⟩ := h.1 l
   refine ⟨fun i j hi hj => ?_, fun u h1 h2 => ?_⟩
   · obtain ⟨b1, b2⟩ := countAddr_bounds l hi hj
     rw [heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
@@ -264,16 +282,16 @@ theorem bytesToWordLE_leBytes_window (k x r : Nat) (hr : r + 8 ≤ k) :
 /-! ### Where each layer's block sits in the tables -/
 
 /-- Byte offset of layer `l`'s block (counts, then splits) in `denseTables`, from the generated layout. -/
-def denseLayerOff (l : Fin 4) : Nat := denseCountBase l - DENSE_LO
+def denseLayerOff (l : Fin 4) : Nat := denseCountBase l - DENSE_LO - JOINT_DATA_BYTES
 
 theorem dense_fin4_cases : ∀ l : Fin 4, l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by decide
 
 /-- The table addresses of the generated layout against the offsets of the blocks (small numbers only). -/
 theorem denseLayer_facts : ∀ l : Fin 4,
-    denseCountBase l = DENSE_LO + denseLayerOff l ∧
-    denseSplitBase l = DENSE_LO + denseLayerOff l + 8 * ((denseB l + 1) * (denseU l + 1)) ∧
-    denseLayerOff l + (8 * ((denseB l + 1) * (denseU l + 1)) + 16 * (splitHi l + 1 - splitLo l)) ≤
-      DENSE_TABLES_BYTES ∧
+    denseCountBase l = DENSE_LO + JOINT_DATA_BYTES + denseLayerOff l ∧
+    denseSplitBase l = DENSE_LO + JOINT_DATA_BYTES + denseLayerOff l + 8 * ((denseB l + 1) * (denseU l + 1)) ∧
+    JOINT_DATA_BYTES + denseLayerOff l +
+      (8 * ((denseB l + 1) * (denseU l + 1)) + 16 * (splitHi l + 1 - splitLo l)) ≤ DENSE_TABLES_BYTES ∧
     denseLayerOff l % 8 = 0 := by
   decide
 
@@ -372,19 +390,55 @@ theorem loader_word (s : MachineState) (T Z : List Byte) (hT : T.length = DENSE_
   rw [hk, DenseList.take_drop_append_left _ _ (by rw [List.length_append, hT, hZ]; omega),
     DenseList.take_drop_append_left _ _ (by rw [hT]; omega)]
 
-/-- The word at table offset `off` (a multiple of 8) after the loader wrote the image data. -/
-theorem denseTables_word (s : MachineState) (off : Nat) (h8 : off % 8 = 0) (hoff : off + 8 ≤ DENSE_TABLES_BYTES) :
-    (s.writeBytesAsWords IMAGE_DATA_BASE denseData).getMem (BitVec.ofNat 64 (DENSE_LO + off)) =
+/-- The word at dense-table offset `off` (a multiple of 8) after the loader wrote the image data (the dense tables
+start `JOINT_DATA_BYTES` past `DENSE_LO`). -/
+theorem denseTables_word (s : MachineState) (off : Nat) (h8 : off % 8 = 0)
+    (hoff : JOINT_DATA_BYTES + off + 8 ≤ DENSE_TABLES_BYTES) :
+    (s.writeBytesAsWords IMAGE_DATA_BASE denseData).getMem (BitVec.ofNat 64 (DENSE_LO + (JOINT_DATA_BYTES + off))) =
       bytesToWordLE ((denseTables.drop off).take 8) := by
+  have hJ := dense_joint_le
   unfold denseData
-  exact loader_word s _ _ denseTables_length_eq (by rw [List.length_replicate]; decide) off h8 hoff
+  rw [loader_word s _ _ jointDense_length_eq (by rw [List.length_replicate]; decide) (JOINT_DATA_BYTES + off)
+    (by omega) (by omega)]
+  have e : JOINT_DATA_BYTES + off = jointData.length + off := by rw [jointData_length_eq]
+  rw [e, DenseList.take_drop_append_right _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+
+/-- A byte of the first block `A` after the loader wrote `A ++ B`. Stated over variable lists, as `loader_word`:
+the kernel never meets the closed table bytes in a comparison it could settle by evaluating them. -/
+theorem loader_byte (s : MachineState) (A B : List Byte) (hA : A.length = JOINT_DATA_BYTES)
+    (hlen : (A ++ B).length = DENSE_TABLES_BYTES + DENSE_GAP_BYTES + 1200) (i : Nat) (hi : i < JOINT_DATA_BYTES) :
+    (s.writeBytesAsWords IMAGE_DATA_BASE (A ++ B)).getByte (BitVec.ofNat 64 (DENSE_LO + i)) = A.getD i 0#8 := by
+  obtain ⟨hI, hTB, hGAP, hTOP, hLO8, -, hLH, hHR⟩ := dense_layout_facts
+  have hJ := dense_joint_le
+  have haddr : BitVec.ofNat 64 (DENSE_LO + i) = IMAGE_DATA_BASE + BitVec.ofNat 64 i := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_add, hI, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    omega
+  have hiA : i < A.length := by omega
+  rw [haddr, getByte_writeBytesAsWords_eq s IMAGE_DATA_BASE (A ++ B) (by rw [hI]; exact hLO8)
+    (by rw [hI, hlen]; omega) i (by rw [hlen]; omega), List.getElem_append_left hiA,
+    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hiA, Option.getD_some]
+
+/-- The loader's write of the image data puts the joint counter tables at `DENSE_LO`. -/
+theorem jointAt_writeBytesAsWords_denseData (s : MachineState) :
+    JointAt (s.writeBytesAsWords IMAGE_DATA_BASE denseData) := by
+  intro i hi
+  have hsplit : denseData = jointData ++ (denseTables ++ List.replicate 4096 0#8 ++ rodataBytes) := by
+    unfold denseData; simp only [List.append_assoc]
+  have hgap : DENSE_GAP_BYTES = 4096 := by decide
+  have hlen : (jointData ++ (denseTables ++ List.replicate 4096 0#8 ++ rodataBytes)).length =
+      DENSE_TABLES_BYTES + DENSE_GAP_BYTES + 1200 := by
+    rw [← List.append_assoc, ← List.append_assoc, List.length_append, List.length_append, jointDense_length_eq,
+      List.length_replicate, rodataBytes_length, hgap]
+  rw [hsplit]
+  exact loader_byte s _ _ jointData_length_eq hlen i hi
 
 /-! ### The loader writes the tables -/
 
 /-- The loader's write of the image data puts every table entry at its address. -/
 theorem denseAt_writeBytesAsWords_denseData (s : MachineState) :
     DenseAt (s.writeBytesAsWords IMAGE_DATA_BASE denseData) := by
-  intro l
+  refine ⟨fun l => ?_, jointAt_writeBytesAsWords_denseData s⟩
   obtain ⟨hcb, hsb, hend, hal⟩ := denseLayer_facts l
   have hcbl : (denseCountBlock l).length = 8 * ((denseB l + 1) * (denseU l + 1)) := by
     rw [denseCountBlock_length]; ring
@@ -399,7 +453,7 @@ theorem denseAt_writeBytesAsWords_denseData (s : MachineState) :
     have hBU : (denseB l + 1) * (denseU l + 1) = (denseU l + 1) * denseB l + (denseU l + 1) := by ring
     have hin : 8 * ((denseU l + 1) * i + j) + 8 ≤ (denseCountBlock l).length := by rw [hcbl]; omega
     have haddr : denseCountBase l + 8 * ((denseU l + 1) * i + j) =
-        DENSE_LO + (denseLayerOff l + 8 * ((denseU l + 1) * i + j)) := by omega
+        DENSE_LO + (JOINT_DATA_BYTES + (denseLayerOff l + 8 * ((denseU l + 1) * i + j))) := by omega
     have hw := denseTables_word s (denseLayerOff l + 8 * ((denseU l + 1) * i + j)) (by omega) (by omega)
     have hwin := denseTables_window l (8 * ((denseU l + 1) * i + j)) 8 (by rw [hlbl]; omega)
     rw [haddr, hw, hwin, denseLayerBlock, DenseList.take_drop_append_left _ _ hin,
@@ -413,7 +467,7 @@ theorem denseAt_writeBytesAsWords_denseData (s : MachineState) :
         BitVec.ofNat 64 (splitPrefix l u / 2 ^ (8 * r)) := by
       intro r hr8 hr
       have haddr : denseSplitBase l + 16 * (u - splitLo l) + r =
-          DENSE_LO + (denseLayerOff l + ((denseCountBlock l).length + (16 * (u - splitLo l) + r))) := by
+          DENSE_LO + (JOINT_DATA_BYTES + (denseLayerOff l + ((denseCountBlock l).length + (16 * (u - splitLo l) + r)))) := by
         rw [hcbl]; omega
       have hw := denseTables_word s (denseLayerOff l + ((denseCountBlock l).length + (16 * (u - splitLo l) + r)))
         (by rw [hcbl]; omega) (by rw [hcbl]; omega)

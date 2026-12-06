@@ -1551,6 +1551,7 @@ theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
     (certified : (CertifiedDigestCache (gcTgtF base (skSeedOf sk))) history state)
     (accept : verifyStructF (signedHash base sk state) (keygenF (signedHash base sk state) sk) msg s = true)
     (audit : Extraction.VerificationAudit (signedHash base sk state) sk msg s) (gc : GcCleared s)
+    (jc : CtrInBounds s)
     (exposure : let h := signedHash base sk state
       Extraction.BgsExposureAudit h (skSeedOf sk) history (Extraction.decipher h msg s) s)
     (fresh : ¬ log.Contains msg wire)
@@ -1568,7 +1569,7 @@ theorem terminal_clear (base : Hash) (sk : SecretKey) (msg : Message)
     ⟨keyed, Extraction.bgs_covered_of_exposures _ _ _ _ _ exposure⟩
   obtain ⟨m, row, assigned, c, active, addr⟩ := certified q (h q) cached covered
   obtain ⟨e, mem, hm⟩ := attempt m row assigned
-  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit gc fresh logged
+  apply fresh_hmsg_unprogrammed h sk msg wire s rep log accept audit gc jc fresh logged
   refine ⟨e, mem, c.val, ?_⟩
   rw [hm]; dsimp only [h]
   rw [signedHash_prf base sk state m row assigned, gcTgtF_signedHash base sk state]

@@ -1741,7 +1741,7 @@ theorem terminal_replay97 (layout : Layout) (image : Program → Riscv.Image) (a
       z.1.1 ∈ support ((observe97 (tableTgt z.1.2.1)) (capHistory d e) (tapeBlindGame z.1.2.1 z.1.2.2 a Q)
         (init97 d e, d)) ∧
       tableTgt z.1.2.1 = gcTgtF base (skSeedOf sk) ∧
-      WireCodec.encodeSig s = f.signature ∧ GcCleared s ∧
+      WireCodec.encodeSig s = f.signature ∧ GcCleared s ∧ CtrInBounds s ∧
       reqHMsgFolded s.salt f.message ∈ z.1.1.calls ∧
       (∀ m r, z.1.1.state.1.base.signed m = some r → ∃ e ∈ z.1.1.value.1.2.log, e.1 = m) ∧
       (let h := signedHash base sk z.1.1.state.1.base;
@@ -1807,7 +1807,7 @@ theorem terminal_replay97 (layout : Layout) (image : Program → Riscv.Image) (a
     noKey noBinding noWots noCoverage noFlagLoss accepted' reads' logged'
   refine ⟨d, e, t.base, t.key, sig, by rw [← low]; exact hd, by rw [← low]; exact he,
     by rw [← low, ← high]; exact online, by rw [← low]; exact htgt, WireCodec.encode_decode f.signature hv,
-    WireCodec.decode_gc f.signature, ?_, ?_, ⟨accepted', verification, exposure, logged'⟩⟩
+    WireCodec.decode_gc f.signature, WireCodec.decode_ctr f.signature, ?_, ?_, ⟨accepted', verification, exposure, logged'⟩⟩
   · have read := reads' (verifyOracle_hmsg_read _ _ _ _ hv)
     have trace := observe97_blindGame_trace (tgt := tableTgt z.1.2.1) z.1.2.1 z.1.2.2 (capHistory d e) a Q
       (init97 d e, d) z.1.1 rfl (by rw [← low, ← high]; exact online)

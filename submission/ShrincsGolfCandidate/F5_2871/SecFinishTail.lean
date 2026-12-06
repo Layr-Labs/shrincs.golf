@@ -104,7 +104,7 @@ theorem openSign_fixed (g : BlindCore.Table Address) (r : Hash)
             refine ⟨{s3 with seen := installLabels g (bgsOpens d) s3.seen},
               installLabels_coherent g r s3 valid3 _, ?_⟩
             simp only [Option.bind_some, Option.map_some, simulateQ_bind, StateT.run_bind,
-              exposeSites_fixed, pure_bind, makeReceipt_installed, simulateQ_pure, StateT.run_pure,
+              exposeSites_fixed, pure_bind, receiptOpt_installed, simulateQ_pure, StateT.run_pure,
               wotsFees, found0, found1, found2, found3]
             simp only [grindCalls, Option.map_some, Option.getD_some, Nat.succ_eq_add_one, Nat.add_assoc]
 
@@ -1701,7 +1701,7 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
     (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes SIG_BYTES)
     (htgt : tgt = gcTgtF base (skSeedOf sk))
-    (s : Sig) (rep : WireCodec.encodeSig s = wire) (log : GameLog) (gc : GcCleared s)
+    (s : Sig) (rep : WireCodec.encodeSig s = wire) (log : GameLog) (gc : GcCleared s) (jc : CtrInBounds s)
     (read : reqHMsgFolded s.salt msg ∈ out.coverage.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.coverage.state.1.signed m = some r → ∃ e ∈ log, e.1 = m)
@@ -1717,7 +1717,7 @@ theorem observed_terminal_clear {α : Type} (history : List HMsgDecoded)
   obtain ⟨value, readback⟩ := cached _ read
   obtain ⟨accepted, audit, exposure, logged⟩ := checks
   apply terminal_clear base sk msg wire s rep log out.coverage.state.1 history coherent certified
-    accepted audit gc exposure fresh logged attempt
+    accepted audit gc jc exposure fresh logged attempt
   let q := reqHMsgFolded s.salt msg
   change out.coverage.state.1.cache q = some ((signedHash base sk out.coverage.state.1) q)
   rw [signedHash_digest base sk out.coverage.state.1 q (tagOf_reqHMsgFolded ..) value readback]

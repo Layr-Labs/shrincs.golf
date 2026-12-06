@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.F5d.DenseRankSteps
 
 FF-GardenFn's file of the same name (Apache 2.0; submissions 8e750bc8 and c25fe452, on the F5_2871 tree of
 23aece34), ported to the radix-35 tree of submission ecf9306b. The routine is
-`CODE_dense_eval` (131 words, module `Machine.AutoLayout`): the decoder of the dense labels (flattened digest `X`,
+`CODE_dense_eval` (160 words since S 2843, module `Machine.AutoLayout`): the decoder of the dense labels (flattened digest `X`,
 valid iff `1 ≤ X ≤ T·C`, label `(X - 1) mod T`, digits by unranking `(X - 1) / T`).
 This file proves its pieces at a given base `D` (`CodeAt image D CODE_dense_eval`):
 
@@ -22,8 +22,8 @@ This file proves its pieces at a given base `D` (`CodeAt image D CODE_dense_eval
   `jal t3` and returning by `jalr zero, 0(t3)`), `dn_back` (word 34 on: the rank, the search, the subtraction of
   `H[k - 1]`; the bracket gives `unrankList_of_bracket`), and `dn_main` (the whole routine from its first word,
   conclusion `DnPost`: return, frame, and on an accepted word `a0 = 1`, `a1 = payloadC`, the digits
-  `extractDigitC` at `0x1500 + 8 c`, at most `674 + 12 k + 12 (L - 2) + 6 s` steps and `692 + …` cycles for a
-  search depth `k` with `splitM l ≤ 2 ^ k`; on a rejected word `a0 = a1 = 0`, at most 37 steps and 46 cycles).
+  `extractDigitC` at `0x1500 + 8 c`, at most `690 + 12 k + 12 (L - 2) + 6 s` steps and `732 + …` cycles for a
+  search depth `k` with `splitM l ≤ 2 ^ k`; on a rejected word `a0 = a1 = 0`, at most 54 steps and 87 cycles). S 2843: word 27 jumps to a stub (words 131 to 159) that divides `X - 1` by `T` (field 88) in 32-bit digits, checks the label in check mode and returns to word 41 with the rank in `t3`/`t4`.
 
 Changed from the template: the first 15 words read the radix-35 Merkle words of ecf9306b
 (`hi = (w1 mod 2^58) | (((w2 mod 35) + 16 (w3 mod 35)) mod 35) << 58`, one word more than the radix-5 parse),
@@ -118,16 +118,15 @@ theorem steps_pc_only {cfg : Config} {image : Image} {sub : List (BitVec 32)} {p
 def dnBlk (i n : Nat) : List (BitVec 32) := (CODE_dense_eval.drop i).take n
 
 theorem dnCode {image : Image} {D : Word} (hcode : CodeAt image D CODE_dense_eval) (i n : Nat)
-    (h : i + n ≤ 131) : CodeAt image (D + BitVec.ofNat 64 (4 * i)) (dnBlk i n) :=
-  CodeAt.sub hcode i n (by simpa [show CODE_dense_eval.length = 131 from rfl] using h)
+    (h : i + n ≤ 160) : CodeAt image (D + BitVec.ofNat 64 (4 * i)) (dnBlk i n) :=
+  CodeAt.sub hcode i n (by simpa [show CODE_dense_eval.length = 160 from rfl] using h)
 
 -- head (words 0 to 44)
 shrincs_block dnSymB0 := symRun {} (dnBlk 0 24) 0x1000#64 26
 shrincs_block dnSymB1 := symRun {} (dnBlk 24 1) 0x1000#64 3
 shrincs_block dnSymB2 := symRun {} (dnBlk 25 2) 0x1000#64 4
-shrincs_block dnSymB3 := symRun {} (dnBlk 27 6) 0x1000#64 8
-shrincs_block dnSymB4 := symRun {} (dnBlk 33 1) 0x1000#64 3
-shrincs_block dnSymB5 := symRun {} (dnBlk 34 11) 0x1000#64 13
+shrincs_block dnSymJ := symRun {} (dnBlk 27 1) 0x1000#64 3
+shrincs_block dnSymB5 := symRun {} (dnBlk 41 4) 0x1000#64 6
 -- binary search (45 to 58)
 shrincs_block dnSymS1 := symRun {} (dnBlk 45 1) 0x1000#64 3
 shrincs_block dnSymS2 := symRun {} (dnBlk 46 6) 0x1000#64 8
@@ -156,13 +155,16 @@ shrincs_block dnSymQ1 := symRun {} (dnBlk 116 2) 0x1000#64 4
 shrincs_block dnSymQ2 := symRun {} (dnBlk 118 4) 0x1000#64 6
 shrincs_block dnSymT := symRun {} (dnBlk 122 6) 0x1000#64 8
 shrincs_block dnSymL := symRun {} (dnBlk 128 2) 0x1000#64 4
+-- S 2843: label `(X - 1) mod T` and rank `(X - 1) div T` (131 to 159)
+shrincs_block dnSymV1 := symRun {} (dnBlk 131 22) 0x1000#64 24
+shrincs_block dnSymV3 := symRun {} (dnBlk 153 1) 0x1000#64 3
+shrincs_block dnSymV4 := symRun {} (dnBlk 154 6) 0x1000#64 8
 
 theorem dnIndepB0 : allPcIndep (dnBlk 0 24) = true := by decide
 theorem dnIndepB1 : allPcIndep (dnBlk 24 1) = true := by decide
 theorem dnIndepB2 : allPcIndep (dnBlk 25 2) = true := by decide
-theorem dnIndepB3 : allPcIndep (dnBlk 27 6) = true := by decide
-theorem dnIndepB4 : allPcIndep (dnBlk 33 1) = true := by decide
-theorem dnIndepB5 : allPcIndep (dnBlk 34 11) = true := by decide
+theorem dnIndepJ : allPcIndep (dnBlk 27 1) = true := by decide
+theorem dnIndepB5 : allPcIndep (dnBlk 41 4) = true := by decide
 theorem dnIndepS1 : allPcIndep (dnBlk 45 1) = true := by decide
 theorem dnIndepS2 : allPcIndep (dnBlk 46 6) = true := by decide
 theorem dnIndepS3 : allPcIndep (dnBlk 52 1) = true := by decide
@@ -186,6 +188,9 @@ theorem dnIndepQ1 : allPcIndep (dnBlk 116 2) = true := by decide
 theorem dnIndepQ2 : allPcIndep (dnBlk 118 4) = true := by decide
 theorem dnIndepT : allPcIndep (dnBlk 122 6) = true := by decide
 theorem dnIndepL : allPcIndep (dnBlk 128 2) = true := by decide
+theorem dnIndepV1 : allPcIndep (dnBlk 131 22) = true := by decide
+theorem dnIndepV3 : allPcIndep (dnBlk 153 1) = true := by decide
+theorem dnIndepV4 : allPcIndep (dnBlk 154 6) = true := by decide
 
 /-! ### Bit-level facts on `BitVec.ofNat` values -/
 
@@ -831,7 +836,7 @@ theorem dn_bs_loop (l : Fin 4) (r : Nat) (hr : r < 2 ^ 128) :
       have hpow : 2 ^ (j + 1) = 2 * 2 ^ j := by rw [pow_succ]; ring
       have hmid_lt : (lo + hi) / 2 < hi := by omega
       have hmid_ge : lo ≤ (lo + hi) / 2 := by omega
-      have hdm := (hd l).2 (splitLo l + (lo + hi) / 2) (by omega) (by unfold splitM at hhi; omega)
+      have hdm := (hd.1 l).2 (splitLo l + (lo + hi) / 2) (by omega) (by unfold splitM at hhi; omega)
       rw [show splitLo l + (lo + hi) / 2 - splitLo l = (lo + hi) / 2 by omega] at hdm
       obtain ⟨hHl_mem, hHh_mem⟩ := hdm
       have hH128 := splitPrefix_lt_pow128 l (splitLo l + (lo + hi) / 2)
@@ -1053,7 +1058,7 @@ theorem dn_probe_loop (l : Fin 4) (m t r0 : Nat) (hm : m + 1 ≤ denseB l) (ht :
     subst hdt
     obtain ⟨_, hdt'⟩ := digit_probe (htW l) m d d (r0 - psum (digitTerm (cnt (htW l)) m d) d) (by omega)
     have hdw := (digit_probe (htW l) m d d (r0 - psum (digitTerm (cnt (htW l)) m d) d) (by omega)).1
-    have hent := (hd l).1 m (d - d) (by omega) (by omega)
+    have hent := (hd.1 l).1 m (d - d) (by omega) (by omega)
     obtain ⟨ha1, ha2⟩ := countAddr_bounds l (i := m) (j := d - d) (by omega) (by omega)
     have hN := cnt_lt_pow64 l (i := m) (by omega) (d - d)
     obtain ⟨v, hstv, hpcv, h31v, hregv, hmemv⟩ :=
@@ -1074,7 +1079,7 @@ theorem dn_probe_loop (l : Fin 4) (m t r0 : Nat) (hm : m + 1 ≤ denseB l) (ht :
   | succ k ih =>
     intro d u hdk hpre hd hpc h13 h30 h29
     have hdw := (digit_probe (htW l) m t d (r0 - psum (digitTerm (cnt (htW l)) m t) d) (by omega)).1
-    have hent := (hd l).1 m (t - d) (by omega) (by omega)
+    have hent := (hd.1 l).1 m (t - d) (by omega) (by omega)
     obtain ⟨ha1, ha2⟩ := countAddr_bounds l (i := m) (j := t - d) (by omega) (by omega)
     have hN := cnt_lt_pow64 l (i := m) (by omega) (t - d)
     obtain ⟨v, hstv, hpcv, h31v, hregv, hmemv⟩ :=
@@ -1297,10 +1302,62 @@ theorem rowField {s : MachineState} (hro : RodataAt s) (l : Fin 4) (f : Fin 16) 
   exact h
 
 /-- The rank's two words from `X - 1`'s two words (`P` = 14, 15 or 16). -/
-theorem rank_words (P rl rh : Nat) (hP : P = 14 ∨ P = 15 ∨ P = 16) (hrl : rl < 2 ^ 64) (hrh : rh < 2 ^ 64) :
-    rl / 2 ^ P + rh % 2 ^ P * 2 ^ (64 - P) = (rh * 2 ^ 64 + rl) / 2 ^ P % 2 ^ 64 ∧
-      rh / 2 ^ P = (rh * 2 ^ 64 + rl) / 2 ^ P / 2 ^ 64 := by
-  rcases hP with rfl | rfl | rfl <;> constructor <;> omega
+theorem bo_divu (x y : Word) : BinOp.eval .divu x y = rv64_divu x y := rfl
+
+/-! ### S 2843: the long division by `T` in 32-bit digits (words 131 to 151) -/
+
+theorem lo32_of (n : Nat) (hn : n < 2 ^ 64) :
+    (BitVec.ofNat 64 n <<< 32) >>> 32 = BitVec.ofNat 64 (n % 2 ^ 32) := by
+  rw [bv_ofNat_shl_mod n 32 hn, bv_ofNat_shr _ 32 (Nat.mod_lt _ (by decide))]
+  congr 1; omega
+
+theorem or32_of (r d : Nat) (hr : r < 2 ^ 32) (hd : d < 2 ^ 32) :
+    (BitVec.ofNat 64 r <<< 32) ||| BitVec.ofNat 64 d = BitVec.ofNat 64 (r * 2 ^ 32 + d) := by
+  rw [BitVec.or_comm, bv_or_shift_eq_add hd (by decide) (by omega), Nat.add_comm]
+
+theorem stage_div {r d T : Nat} (hT0 : 0 < T) (hT : T < 2 ^ 32) (hr : r < T) (hd : d < 2 ^ 32) :
+    rv64_divu ((BitVec.ofNat 64 r <<< 32) ||| BitVec.ofNat 64 d) (BitVec.ofNat 64 T) =
+      BitVec.ofNat 64 ((r * 2 ^ 32 + d) / T) := by
+  rw [or32_of r d (by omega) hd, rv64_divu_ofNat _ _ (by omega) hT0 (by omega)]
+
+theorem stage_rem {r d T : Nat} (hT0 : 0 < T) (hT : T < 2 ^ 32) (hr : r < T) (hd : d < 2 ^ 32) :
+    rv64_remu ((BitVec.ofNat 64 r <<< 32) ||| BitVec.ofNat 64 d) (BitVec.ofNat 64 T) =
+      BitVec.ofNat 64 ((r * 2 ^ 32 + d) % T) := by
+  rw [or32_of r d (by omega) hd, rv64_remu_ofNat _ _ (by omega) hT0 (by omega)]
+
+theorem stage_lt {r d T : Nat} (hr : r < T) (hd : d < 2 ^ 32) : (r * 2 ^ 32 + d) / T < 2 ^ 32 := by
+  apply Nat.div_lt_of_lt_mul
+  have : (r + 1) * 2 ^ 32 ≤ T * 2 ^ 32 := Nat.mul_le_mul_right _ hr
+  omega
+
+/-- The dividends of the stub's last three rounds (`rh * 2^64 + rl` by `T`, 32-bit digits, top first). -/
+def ldT2 (T rh : Nat) : Nat := rh / 2 ^ 32 % T * 2 ^ 32 + rh % 2 ^ 32
+def ldT1 (T rh rl : Nat) : Nat := ldT2 T rh % T * 2 ^ 32 + rl / 2 ^ 32
+def ldT0 (T rh rl : Nat) : Nat := ldT1 T rh rl % T * 2 ^ 32 + rl % 2 ^ 32
+
+theorem chunk32 (X d T : Nat) (hT : 0 < T) :
+    (X * 2 ^ 32 + d) / T = X / T * 2 ^ 32 + (X % T * 2 ^ 32 + d) / T ∧
+      (X * 2 ^ 32 + d) % T = (X % T * 2 ^ 32 + d) % T := by
+  have e : X * 2 ^ 32 + d = (X % T * 2 ^ 32 + d) + T * (X / T * 2 ^ 32) := by
+    have h := Nat.mod_add_div X T
+    calc X * 2 ^ 32 + d = (X % T + T * (X / T)) * 2 ^ 32 + d := by rw [h]
+      _ = _ := by ring
+  constructor
+  · rw [e, Nat.add_mul_div_left _ _ hT]; ring
+  · rw [e, Nat.add_mul_mod_self_left]
+
+/-- The stub's quotient digits and remainder are those of `rh * 2^64 + rl` by `T`. -/
+theorem ld4_spec (T rh rl : Nat) (hT0 : 0 < T) (hrh : rh < 2 ^ 64) (hrl : rl < 2 ^ 64) :
+    (rh * 2 ^ 64 + rl) / T =
+        ((rh / 2 ^ 32 / T * 2 ^ 32 + ldT2 T rh / T) * 2 ^ 32 + ldT1 T rh rl / T) * 2 ^ 32 + ldT0 T rh rl / T ∧
+      (rh * 2 ^ 64 + rl) % T = ldT0 T rh rl % T := by
+  have hY : rh * 2 ^ 64 + rl =
+      ((rh / 2 ^ 32 * 2 ^ 32 + rh % 2 ^ 32) * 2 ^ 32 + rl / 2 ^ 32) * 2 ^ 32 + rl % 2 ^ 32 := by omega
+  obtain ⟨a1, b1⟩ := chunk32 (rh / 2 ^ 32) (rh % 2 ^ 32) T hT0
+  obtain ⟨a2, b2⟩ := chunk32 (rh / 2 ^ 32 * 2 ^ 32 + rh % 2 ^ 32) (rl / 2 ^ 32) T hT0
+  obtain ⟨a3, b3⟩ := chunk32 ((rh / 2 ^ 32 * 2 ^ 32 + rh % 2 ^ 32) * 2 ^ 32 + rl / 2 ^ 32) (rl % 2 ^ 32) T hT0
+  rw [hY, a3, b3, a2, b2, a1, b1]
+  exact ⟨rfl, rfl⟩
 
 theorem bv_shl_trunc (b k : Nat) (hk : k ≤ 64) :
     BitVec.ofNat 64 b <<< k = BitVec.ofNat 64 (b % 2 ^ (64 - k)) <<< k := by
@@ -1553,97 +1610,97 @@ theorem dn_B2 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 25)) (ro
     rw [h5, hm, h28, bv_ofNat_uge hrl hTCl, decide_eq_true_eq]
   · simp only [SymState.toState_getReg, dnSymB2.res, RegFile.get, E.eval, bo_add, h5, hm]
 
-/-- The label `(X - 1) mod 2^P`, `beq a1, zero, dn_rank` (words 27 to 32). -/
-theorem dn_B3 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 27)) (row rl P : Nat)
-    (ct : Bool) (hrow : row + 96 ≤ 2 ^ 24) (hal : row % 8 = 0) (hrl : rl < 2 ^ 64) (hP : 1 ≤ P) (hP64 : P < 64)
+/-- `jal zero, dn43_div` (word 27). -/
+theorem dn_J (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 27)) :
+    Steps image u 1 1 (u.setPC (D + BitVec.ofNat 64 (4 * 131))) := by
+  refine steps_pc_only dnSymJ dnIndepJ (dnCode hcode 27 1 (by decide)) u hpc rfl _ ?_
+  simp only [dnSymJ.res, E.eval]; exact bv_reloc_off D _ _ _ rfl
+
+/-- S 2843: `T` (field 88), the long division of `X - 1` by `T` in 32-bit digits, `beq a1, zero, dn43_ext`
+(words 131 to 152). -/
+theorem dn_V1 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 131)) (row rl rh T : Nat) (ct : Bool)
+    (hrow : row + 96 ≤ 2 ^ 24) (hal : row % 8 = 0) (hrl : rl < 2 ^ 64) (hrh : rh < 2 ^ 64)
+    (hT0 : 0 < T) (hT : T < 2 ^ 32)
     (h5 : u.getReg .x5 = BitVec.ofNat 64 row) (h28 : u.getReg .x28 = BitVec.ofNat 64 rl)
-    (h11 : u.getReg .x11 = if ct then 1#64 else 0#64)
-    (hm : u.getMem (BitVec.ofNat 64 row + 88#64) = BitVec.ofNat 64 P) :
-    ∃ v, Steps image u 6 6 v ∧
-      v.pc = (if ct = false then D + BitVec.ofNat 64 (4 * 34) else D + BitVec.ofNat 64 (4 * 33)) ∧
-      v.getReg .x30 = BitVec.ofNat 64 P ∧ v.getReg .x31 = BitVec.ofNat 64 (rl % 2 ^ P) ∧
-      RegsPreserved [.x30, .x31] u v ∧ (∀ a, v.getMem a = u.getMem a) := by
-  have hobl : dnSymB3.res.obligs u := by
-    simp only [Result.obligs, dnSymB3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]
+    (h29 : u.getReg .x29 = BitVec.ofNat 64 rh) (h11 : u.getReg .x11 = if ct then 1#64 else 0#64)
+    (hm : u.getMem (BitVec.ofNat 64 row + 88#64) = BitVec.ofNat 64 T) :
+    ∃ v, Steps image u 22 46 v ∧
+      v.pc = (if ct = false then D + BitVec.ofNat 64 (4 * 154) else D + BitVec.ofNat 64 (4 * 153)) ∧
+      v.getReg .x30 = BitVec.ofNat 64 T ∧ v.getReg .x31 = BitVec.ofNat 64 (ldT0 T rh rl % T) ∧
+      v.getReg .x13 = BitVec.ofNat 64 (rh / 2 ^ 32 / T) ∧ v.getReg .x14 = BitVec.ofNat 64 (ldT2 T rh / T) ∧
+      v.getReg .x15 = BitVec.ofNat 64 (ldT1 T rh rl / T) ∧ v.getReg .x16 = BitVec.ofNat 64 (ldT0 T rh rl / T) ∧
+      RegsPreserved [.x6, .x7, .x13, .x14, .x15, .x16, .x30, .x31] u v ∧ (∀ a, v.getMem a = u.getMem a) := by
+  have hobl : dnSymV1.res.obligs u := by
+    simp only [Result.obligs, dnSymV1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]
     apply accessValid_of_nat <;> simp only [MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat] <;> omega
-  have hst := symRun_reloc dnSymB3 dnIndepB3 (dnCode hcode 27 6 (by decide)) u hpc hobl
-  have hpow : 2 ^ P < 2 ^ 64 := Nat.pow_lt_pow_right (by decide) hP64
-  have hmask : BitVec.ofNat 64 1 <<< ((BitVec.ofNat 64 P).toNat % 64) + 0xffffffffffffffff#64 =
-      BitVec.ofNat 64 (2 ^ P - 1) := by
-    rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hP64, bv_ofNat_shl 1 P hP64 (by omega), Nat.one_mul]
-    have := bv_add_neg_one (n := 2 ^ P - 1) (by omega)
-    rwa [show 2 ^ P - 1 + 1 = 2 ^ P by have := Nat.one_le_two_pow (n := P); omega] at this
-  refine ⟨_, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, SymState.regsPreserved (by decide) u _,
+  have hst := symRun_reloc dnSymV1 dnIndepV1 (dnCode hcode 131 22 (by decide)) u hpc hobl
+  refine ⟨_, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved (by decide) u _,
     SymState.memEq_of_nil rfl u _⟩
-  · simp only [SymState.toState_pc, dnSymB3.res]
+  · simp only [SymState.toState_pc, dnSymV1.res]
     rw [E_eval_ite]
-    refine pc_branch D _ _ _ ?_ 27 34 33 _ _ rfl rfl
+    refine pc_branch D _ _ _ ?_ 131 154 153 _ _ rfl rfl
     simp only [CmpOp.eval, E.eval]
     rw [h11]
     cases ct <;> decide
-  · simp only [SymState.toState_getReg, dnSymB3.res, RegFile.get, E.eval, bo_add, h5, hm]
-  · simp only [SymState.toState_getReg, dnSymB3.res, RegFile.get, E.eval, bo_add, bo_and, bo_sll, h5, hm,
-      h28]
-    rw [hmask]
-    apply BitVec.eq_of_toNat_eq
-    rw [bv_and_mask_toNat _ P hP64, bv_ofNat_toNat_of_lt hrl,
-      bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by positivity)) hpow)]
+  all_goals
+    simp (disch := first | exact Nat.mod_lt _ hT0 | omega) only [SymState.toState_getReg, dnSymV1.res,
+      RegFile.get, E.eval, bo_add, bo_or, bo_sll, bo_srl, bo_divu, bo_remu, h5, hm, h28, h29, sh_32, lo32_of,
+      bv_ofNat_shr, rv64_divu_ofNat, rv64_remu_ofNat, stage_div, stage_rem, ldT0, ldT1, ldT2]
 
-/-- `bne t6, a2, dn_fail` (word 33). -/
-theorem dn_B4 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 33)) (lab tg : Nat)
+/-- `bne t6, a2, dn_fail` (word 153). -/
+theorem dn_V3 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 153)) (lab tg : Nat)
     (hlab : lab < 2 ^ 64) (htg : tg < 2 ^ 64)
     (h31 : u.getReg .x31 = BitVec.ofNat 64 lab) (h12 : u.getReg .x12 = BitVec.ofNat 64 tg) :
     Steps image u 1 1
-      (u.setPC (if lab = tg then D + BitVec.ofNat 64 (4 * 34) else D + BitVec.ofNat 64 (4 * 106))) := by
-  refine steps_pc_only dnSymB4 dnIndepB4 (dnCode hcode 33 1 (by decide)) u hpc rfl _ ?_
-  simp only [dnSymB4.res]
+      (u.setPC (if lab = tg then D + BitVec.ofNat 64 (4 * 154) else D + BitVec.ofNat 64 (4 * 106))) := by
+  refine steps_pc_only dnSymV3 dnIndepV3 (dnCode hcode 153 1 (by decide)) u hpc rfl _ ?_
+  simp only [dnSymV3.res]
   rw [E_eval_ite, pc_branch D _ _ (¬ lab = tg) (by simp [CmpOp.eval, E.eval, h31, h12, bv_ofNat_bne hlab htg])
-    33 106 34 _ _ rfl rfl, ite_not]
+    153 106 154 _ _ rfl rfl, ite_not]
 
-/-- The rank `(X - 1) >> P` on two words, the search's set-up (words 34 to 44). -/
-theorem dn_B5 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (row rl rh P lab SB u0 m : Nat)
-    (hrow : row + 80 ≤ 2 ^ 24) (hal : row % 8 = 0) (hrl : rl < 2 ^ 64) (hrh : rh < 2 ^ 64)
-    (hP : P = 14 ∨ P = 15 ∨ P = 16) (hlab : lab < 2 ^ 64) (hu0 : u0 < 2 ^ 32) (hm1 : 1 ≤ m) (hm32 : m < 2 ^ 32)
-    (h5 : u.getReg .x5 = BitVec.ofNat 64 row) (h28 : u.getReg .x28 = BitVec.ofNat 64 rl)
-    (h29 : u.getReg .x29 = BitVec.ofNat 64 rh) (h30 : u.getReg .x30 = BitVec.ofNat 64 P)
+/-- `a1 = t6` (the label), the rank's two words from the four quotient digits, `jal zero, dn_back`
+(words 154 to 159). -/
+theorem dn_V4 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 154)) (lab a3 a4 a5 a6 : Nat)
+    (h3 : a3 < 2 ^ 32) (h4 : a4 < 2 ^ 32) (h5 : a5 < 2 ^ 32) (h6 : a6 < 2 ^ 32)
     (h31 : u.getReg .x31 = BitVec.ofNat 64 lab)
+    (h13 : u.getReg .x13 = BitVec.ofNat 64 a3) (h14 : u.getReg .x14 = BitVec.ofNat 64 a4)
+    (h15 : u.getReg .x15 = BitVec.ofNat 64 a5) (h16 : u.getReg .x16 = BitVec.ofNat 64 a6) :
+    ∃ v, Steps image u 6 6 v ∧ v.pc = D + BitVec.ofNat 64 (4 * 41) ∧
+      v.getReg .x11 = BitVec.ofNat 64 lab ∧
+      v.getReg .x29 = BitVec.ofNat 64 (a3 * 2 ^ 32 + a4) ∧ v.getReg .x28 = BitVec.ofNat 64 (a5 * 2 ^ 32 + a6) ∧
+      RegsPreserved [.x11, .x28, .x29] u v ∧ (∀ a, v.getMem a = u.getMem a) := by
+  have hst := symRun_reloc dnSymV4 dnIndepV4 (dnCode hcode 154 6 (by decide)) u hpc
+    (by simp [Result.obligs, dnSymV4.res, Oblig.all])
+  refine ⟨_, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, ?_, SymState.regsPreserved (by decide) u _,
+    SymState.memEq_of_nil rfl u _⟩
+  · simp only [SymState.toState_pc, dnSymV4.res, E.eval]; exact bv_reloc_off D _ _ _ rfl
+  · simp only [SymState.toState_getReg, dnSymV4.res, RegFile.get, E.eval, h31]
+  · simp only [SymState.toState_getReg, dnSymV4.res, RegFile.get, E.eval, bo_or, bo_sll, sh_32, h13, h14]
+    exact or32_of a3 a4 h3 h4
+  · simp only [SymState.toState_getReg, dnSymV4.res, RegFile.get, E.eval, bo_or, bo_sll, sh_32, h15, h16]
+    exact or32_of a5 a6 h5 h6
+
+/-- The search's set-up (words 41 to 44). -/
+theorem dn_B5 (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 41)) (row SB u0 m : Nat)
+    (hrow : row + 80 ≤ 2 ^ 24) (hal : row % 8 = 0) (hu0 : u0 < 2 ^ 32) (hm1 : 1 ≤ m) (hm32 : m < 2 ^ 32)
+    (h5 : u.getReg .x5 = BitVec.ofNat 64 row)
     (hm7 : u.getMem (BitVec.ofNat 64 row + 56#64) = BitVec.ofNat 64 SB)
     (hm9 : u.getMem (BitVec.ofNat 64 row + 72#64) = BitVec.ofNat 64 (u0 + 2 ^ 32 * m)) :
-    ∃ v, Steps image u 11 11 v ∧ v.pc = D + BitVec.ofNat 64 (4 * 45) ∧
-      v.getReg .x11 = BitVec.ofNat 64 lab ∧
-      v.getReg .x28 = BitVec.ofNat 64 ((rh * 2 ^ 64 + rl) / 2 ^ P % 2 ^ 64) ∧
-      v.getReg .x29 = BitVec.ofNat 64 ((rh * 2 ^ 64 + rl) / 2 ^ P / 2 ^ 64) ∧
+    ∃ v, Steps image u 4 4 v ∧ v.pc = D + BitVec.ofNat 64 (4 * 45) ∧
       v.getReg .x13 = BitVec.ofNat 64 SB ∧ v.getReg .x14 = BitVec.ofNat 64 0 ∧
       v.getReg .x15 = BitVec.ofNat 64 (m - 1) ∧
-      RegsPreserved [.x6, .x7, .x11, .x13, .x14, .x15, .x28, .x29] u v ∧ (∀ a, v.getMem a = u.getMem a) := by
-  have hP64 : P < 64 := by omega
+      RegsPreserved [.x13, .x14, .x15] u v ∧ (∀ a, v.getMem a = u.getMem a) := by
   have hobl : dnSymB5.res.obligs u := by
     simp only [Result.obligs, dnSymB5.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]
     repeat' apply And.intro
     all_goals first
       | (apply accessValid_of_nat <;> simp only [MEMORY_BYTES, BitVec.toNat_add, BitVec.toNat_ofNat] <;> omega)
       | (simp only [BitVec.toNat_ofNat]; omega)
-  have hst := symRun_reloc dnSymB5 dnIndepB5 (dnCode hcode 34 11 (by decide)) u hpc hobl
-  obtain ⟨hlo, hhi⟩ := rank_words P rl rh hP hrl hrh
-  have hshP : (BitVec.ofNat 64 P).toNat % 64 = P := by rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hP64]
-  have hsh64 : (64#64 - BitVec.ofNat 64 P).toNat % 64 = 64 - P := by
-    rw [bv_ofNat_sub (by omega) (by decide), bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hpowP : 2 ^ P * 2 ^ (64 - P) = 2 ^ 64 := by rw [← pow_add]; congr 1; omega
-  have ha : rl / 2 ^ P < 2 ^ (64 - P) := by
-    rw [Nat.div_lt_iff_lt_mul (by positivity), Nat.mul_comm, hpowP]; exact hrl
-  have hb : rh % 2 ^ P * 2 ^ (64 - P) < 2 ^ 64 := by
-    rw [← hpowP]; exact Nat.mul_lt_mul_of_pos_right (Nat.mod_lt _ (by positivity)) (by positivity)
+  have hst := symRun_reloc dnSymB5 dnIndepB5 (dnCode hcode 41 4 (by decide)) u hpc hobl
   have hm9' : (u0 + 2 ^ 32 * m) / 2 ^ 32 % 2 ^ 32 = m - 1 + 1 := by omega
-  refine ⟨_, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved (by decide) u _,
+  refine ⟨_, Steps.of_eq hst rfl rfl, ?_, ?_, ?_, ?_, SymState.regsPreserved (by decide) u _,
     SymState.memEq_of_nil rfl u _⟩
   · simp only [SymState.toState_pc, dnSymB5.res, E.eval]; exact bv_reloc_off D _ _ _ rfl
-  · simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval, h31]
-  · simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval, bo_or, bo_srl, bo_sll, bo_sub,
-      h28, h29, h30]
-    rw [hshP, hsh64, bv_ofNat_shr rl P hrl, bv_shl_trunc rh (64 - P) (by omega),
-      show 64 - (64 - P) = P by omega, bv_or_shift_eq_add ha (by omega) hb, hlo]
-  · simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval, bo_srl, h29, h30]
-    rw [hshP, bv_ofNat_shr rh P hrh, hhi]
   · simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval, bo_add, h5, hm7]
   · (simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval]) <;> rfl
   · simp only [SymState.toState_getReg, dnSymB5.res, RegFile.get, E.eval, bo_add, uo_ldwu4, h5, hm9]
@@ -1912,7 +1969,7 @@ end blocks3
 /-! ### The routine: from word 68 (the two halves), from word 34 (the search), from its start -/
 
 theorem layer_facts (l : Fin 4) :
-    (htP l = 14 ∨ htP l = 15 ∨ htP l = 16) ∧ 1 ≤ denseA l ∧ denseA l + denseB l = htL l ∧
+    (0 < F5d.denseT l ∧ F5d.denseT l ≤ 2 ^ 16) ∧ 1 ≤ denseA l ∧ denseA l + denseB l = htL l ∧
       htL l ≤ 23 ∧ splitLo l ≤ splitHi l ∧ splitHi l ≤ denseU l ∧ htTargetSum l - splitLo l ≤ denseU l ∧
       splitHi l ≤ htTargetSum l ∧ htTargetSum l < 1024 ∧ splitLo l < 1024 := by
   fin_cases l <;> decide
@@ -1971,7 +2028,7 @@ theorem rowF_10 {s : MachineState} (hro : RodataAt s) (l : Fin 4) :
     s.getMem (BitVec.ofNat 64 (0xfffb50 + 128 * l.val) + 80#64) = BitVec.ofNat 64 (htTargetSum l) := by
   simpa [htParamField] using rowField hro l ⟨10, by decide⟩ 80 rfl
 theorem rowF_11 {s : MachineState} (hro : RodataAt s) (l : Fin 4) :
-    s.getMem (BitVec.ofNat 64 (0xfffb50 + 128 * l.val) + 88#64) = BitVec.ofNat 64 (htP l) := by
+    s.getMem (BitVec.ofNat 64 (0xfffb50 + 128 * l.val) + 88#64) = BitVec.ofNat 64 (F5d.denseT l) := by
   simpa [htParamField] using rowField hro l ⟨11, by decide⟩ 88 rfl
 
 theorem getD_append_left' {l l' : List Nat} {n : Nat} (h : n < l.length) :
@@ -1986,11 +2043,11 @@ section main
 variable {image : Image} {D : Word} (hcode : CodeAt image D CODE_dense_eval)
 include hcode
 
-theorem ret_align (j : Nat) (hj : j ≤ 131) :
+theorem ret_align (j : Nat) (hj : j ≤ 160) :
     (D + BitVec.ofNat 64 (4 * j)) &&& ~~~1#64 = D + BitVec.ofNat 64 (4 * j) := by
   have hbase_al := hcode.2.1
   have hbase_hi := hcode.2.2.1
-  have hlen : CODE_dense_eval.length = 131 := rfl
+  have hlen : CODE_dense_eval.length = 160 := rfl
   rw [hlen] at hbase_hi
   apply bv_and_not_one
   have h1 : 4 * j < 2 ^ 64 := by omega
@@ -2053,7 +2110,7 @@ theorem dn_mid (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 68)) (l
   rw [hbdef] at h1_17
   rw [hadef] at h1_15
   -- `n(b, s - u)` (words 81, 82)
-  have hent := (hd l).1 (denseB l) (htTargetSum l - uu) le_rfl (by omega)
+  have hent := (hd.1 l).1 (denseB l) (htTargetSum l - uu) le_rfl (by omega)
   obtain ⟨hc1, hc2⟩ := countAddr_bounds l (i := denseB l) (j := htTargetSum l - uu) le_rfl (by omega)
   have hA : denseCountBase l + (htL l - htL l / 2) * (8 * (denseU l + 1)) + 8 * (htTargetSum l - uu) =
       denseCountBase l + 8 * ((denseU l + 1) * denseB l + (htTargetSum l - uu)) := by
@@ -2158,35 +2215,36 @@ theorem dn_mid (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 68)) (l
       hmem6 a (fun rng hrng => by
         simp only [List.mem_singleton] at hrng; subst hrng; dsimp only at h0 ⊢; omega), hmem05]
 
-/-- From word 34: the rank, the search, the subtraction, then `dn_mid`. -/
-theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (l : Fin 4)
-    (k : Nat) (hk : splitM l ≤ 2 ^ k) (rl rh lab : Nat)
-    (hrl : rl < 2 ^ 64) (hrh : rh < 2 ^ 64) (hlab : lab < 2 ^ 64)
-    (hr : (rh * 2 ^ 64 + rl) / 2 ^ htP l < layerCount l)
+/-- From word 41 (S 2843: the rank `r` arrives in `t3`/`t4` and the label in `a1` from the stub): the search's
+set-up, the search, the subtraction, then `dn_mid`. -/
+theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 41)) (l : Fin 4)
+    (k : Nat) (hk : splitM l ≤ 2 ^ k) (r lab : Nat)
+    (hr : r < layerCount l)
     (hro : RodataAt u) (hd : DenseAt u)
     (h5 : u.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val))
-    (h28 : u.getReg .x28 = BitVec.ofNat 64 rl) (h29 : u.getReg .x29 = BitVec.ofNat 64 rh)
-    (h30 : u.getReg .x30 = BitVec.ofNat 64 (htP l)) (h31 : u.getReg .x31 = BitVec.ofNat 64 lab) :
+    (h28 : u.getReg .x28 = BitVec.ofNat 64 (r % 2 ^ 64)) (h29 : u.getReg .x29 = BitVec.ofNat 64 (r / 2 ^ 64))
+    (h11 : u.getReg .x11 = BitVec.ofNat 64 lab) :
     ∃ t st cyc, Steps image u st cyc t ∧
-      st ≤ 640 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
-      cyc ≤ 649 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+      st ≤ 633 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+      cyc ≤ 642 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
       t.pc = u.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 lab ∧
       (∀ c : Fin (htL l), t.getMem (BitVec.ofNat 64 (0x1500 + 8 * c.val)) =
-        BitVec.ofNat 64 (unrank l ((rh * 2 ^ 64 + rl) / 2 ^ htP l) c)) ∧
+        BitVec.ofNat 64 (unrank l r c)) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x13, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31] u t ∧
       MemEqOutside [(0x1500, 0x1600)] u t := by
   obtain ⟨hP, ha1, hab, hL23, hlohi, hhiU, hsU, hhiS, hS, hlo⟩ := layer_facts l
   have hl := l.isLt
   have hM := splitM_le l
   have hSB := denseSplitBase_props l
-  set r := (rh * 2 ^ 64 + rl) / 2 ^ htP l with hrdef
   have hr128 : r < 2 ^ 128 := lt_trans hr (layerCount_lt_pow128 l)
   have hm1 : 1 ≤ splitM l := by unfold splitM; omega
-  -- the rank (words 34 to 44)
-  obtain ⟨u1, hst1, hpc1, h1_11, h1_28, h1_29, h1_13, h1_14, h1_15, hreg1, hmem1⟩ :=
-    dn_B5 hcode u hpc (0xfffb50 + 128 * l.val) rl rh (htP l) lab (denseSplitBase l) (splitLo l) (splitM l)
-      (by omega) (by omega) hrl hrh hP hlab (by omega) hm1 (by omega) h5 h28 h29 h30 h31
-      (rowF_7 hro l) (rowF_9 hro l)
+  -- the search's set-up (words 41 to 44)
+  obtain ⟨u1, hst1, hpc1, h1_13, h1_14, h1_15, hreg1, hmem1⟩ :=
+    dn_B5 hcode u hpc (0xfffb50 + 128 * l.val) (denseSplitBase l) (splitLo l) (splitM l)
+      (by omega) (by omega) (by omega) hm1 (by omega) h5 (rowF_7 hro l) (rowF_9 hro l)
+  have h1_11 : u1.getReg .x11 = BitVec.ofNat 64 lab := by rw [hreg1 .x11 (by decide), h11]
+  have h1_28 : u1.getReg .x28 = BitVec.ofNat 64 (r % 2 ^ 64) := by rw [hreg1 .x28 (by decide), h28]
+  have h1_29 : u1.getReg .x29 = BitVec.ofNat 64 (r / 2 ^ 64) := by rw [hreg1 .x29 (by decide), h29]
   -- the search (words 45 to 58)
   have hhi : splitLo l + (splitM l - 1) = splitHi l := by unfold splitM; omega
   obtain ⟨u2, kk, st2, hst2, hst2le, hpc2, h2_14, hkk, hpre, hpost, hreg2, hmem2⟩ :=
@@ -2208,7 +2266,7 @@ theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (
   have hreg02 : RegsPreserved [.x6, .x7, .x11, .x13, .x14, .x15, .x28, .x29, .x30] u u2 :=
     hreg1.trans hreg2 (by decide) (by decide)
   -- the rest, from word 68
-  have hcont : ∀ (v : MachineState) (c : Nat), Steps image u c c v → c ≤ 21 + 12 * k →
+  have hcont : ∀ (v : MachineState) (c : Nat), Steps image u c c v → c ≤ 14 + 12 * k →
       v.pc = D + BitVec.ofNat 64 (4 * 68) →
       v.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val) → v.getReg .x14 = BitVec.ofNat 64 kk →
       v.getReg .x11 = BitVec.ofNat 64 lab →
@@ -2217,8 +2275,8 @@ theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (
       RegsPreserved [.x6, .x7, .x11, .x13, .x14, .x15, .x28, .x29, .x30, .x31] u v →
       (∀ a, v.getMem a = u.getMem a) →
       ∃ t st cyc, Steps image u st cyc t ∧
-        st ≤ 640 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
-        cyc ≤ 649 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+        st ≤ 633 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+        cyc ≤ 642 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
         t.pc = u.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 lab ∧
         (∀ c : Fin (htL l), t.getMem (BitVec.ofNat 64 (0x1500 + 8 * c.val)) =
           BitVec.ofNat 64 (unrank l r c)) ∧
@@ -2240,7 +2298,7 @@ theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (
   by_cases hk0 : kk = 0
   · rw [if_pos hk0] at hB6
     have hsb0 : splitBefore l (splitLo l + kk) = 0 := by rw [hk0, Nat.add_zero, splitBefore_lo]
-    exact hcont _ (11 + st2 + 1) ((hst1.trans hst2).trans hB6) (by omega) rfl
+    exact hcont _ (4 + st2 + 1) ((hst1.trans hst2).trans hB6) (by omega) rfl
       (by rw [MachineState.getReg_setPC, hreg02 .x5 (by decide), h5])
       (by rw [MachineState.getReg_setPC, h2_14])
       (by rw [MachineState.getReg_setPC, hreg2 .x11 (by decide), h1_11])
@@ -2250,7 +2308,7 @@ theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (
         (setPC_regsPreserved [] u2 _) (by decide) (by decide))
       (fun a => by rw [MachineState.getMem_setPC, hmem02])
   · rw [if_neg hk0] at hB6
-    have hent := (hd l).2 (splitLo l + kk - 1) (by omega) (by omega)
+    have hent := (hd.1 l).2 (splitLo l + kk - 1) (by omega) (by omega)
     rw [show splitLo l + kk - 1 - splitLo l = kk - 1 by omega] at hent
     obtain ⟨hHl, hHh⟩ := hent
     have hH128 := splitPrefix_lt_pow128 l (splitLo l + kk - 1)
@@ -2271,7 +2329,7 @@ theorem dn_back (u : MachineState) (hpc : u.pc = D + BitVec.ofNat 64 (4 * 34)) (
     have e1 : r / 2 ^ 64 * 2 ^ 64 + r % 2 ^ 64 = r := Nat.div_add_mod' r _
     have e2 : H / 2 ^ 64 * 2 ^ 64 + H % 2 ^ 64 = H := Nat.div_add_mod' H _
     rw [e1, e2] at h3_28 h3_29
-    exact hcont u3 (11 + st2 + 1 + 8) (((hst1.trans hst2).trans hB6).trans hst3) (by omega) hpc3
+    exact hcont u3 (4 + st2 + 1 + 8) (((hst1.trans hst2).trans hB6).trans hst3) (by omega) hpc3
       (by rw [hreg3 .x5 (by decide), MachineState.getReg_setPC, hreg02 .x5 (by decide), h5])
       (by rw [hreg3 .x14 (by decide), MachineState.getReg_setPC, h2_14])
       (by rw [hreg3 .x11 (by decide), MachineState.getReg_setPC, hreg2 .x11 (by decide), h1_11])
@@ -2301,15 +2359,15 @@ def DnPost (image : Image) (s : MachineState) (l : Fin 4) (checkTarget : Bool) (
     MemEqOutside [(0x1500, 0x1600)] s t ∧
     ((if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
         else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = true →
-      st ≤ 674 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
-      cyc ≤ 692 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+      st ≤ 690 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
+      cyc ≤ 732 + 12 * k + 12 * (htL l - 2) + 6 * htTargetSum l ∧
       t.getReg .x10 = 1#64 ∧
       t.getReg .x11 = BitVec.ofNat 64 (payloadC l (merkleWords ans).1 (merkleWords ans).2) ∧
       ∀ c : Fin (htL l), t.getMem (BitVec.ofNat 64 (0x1500 + 8 * c.val)) =
         BitVec.ofNat 64 (extractDigitC l (merkleWords ans).1 (merkleWords ans).2 c)) ∧
     ((if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
         else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = false →
-      st ≤ 37 ∧ cyc ≤ 46 ∧ t.getReg .x10 = 0#64 ∧ t.getReg .x11 = 0#64)
+      st ≤ 54 ∧ cyc ≤ 87 ∧ t.getReg .x10 = 0#64 ∧ t.getReg .x11 = 0#64)
 
 section main2
 variable {image : Image} {D : Word} (hcode : CodeAt image D CODE_dense_eval)
@@ -2331,7 +2389,8 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
   have hl := l.isLt
   have hX := F5d.flat_lt (merkleWords ans)
   have hTC := F5d.denseTC_lt_pow128 l
-  have hTpow : F5d.denseT l = 2 ^ htP l := denseT_eq_pow l
+  have hT0 : 0 < F5d.denseT l := F5d.denseT_pos l
+  have hT32 : F5d.denseT l < 2 ^ 32 := lt_of_le_of_lt (F5d.denseT_le l) (by decide)
   have hvalid : wotsValidC l (merkleWords ans).1 (merkleWords ans).2 = true ↔
       (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 < F5d.denseT l * layerCount l := by
     rw [wotsValidC_iff]
@@ -2339,23 +2398,20 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
     omega
   have hpay : wotsValidC l (merkleWords ans).1 (merkleWords ans).2 = true →
       payloadC l (merkleWords ans).1 (merkleWords ans).2 =
-        (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 % 2 ^ 64 % 2 ^ htP l := by
+        (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 % F5d.denseT l := by
     intro hv
     have h1 := ((wotsValidC_iff _ _ _).mp hv).1
     change 1 ≤ F5d.flat (merkleWords ans) at h1
     show (F5d.flat (merkleWords ans) - 1) % F5d.denseT l = _
-    rw [hTpow, Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega : htP l ≤ 64)),
-      show F5d.flat (merkleWords ans) - 1 = (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 by omega]
+    rw [show F5d.flat (merkleWords ans) - 1 = (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 by omega]
   have hrank : wotsValidC l (merkleWords ans).1 (merkleWords ans).2 = true →
       F5d.denseRank l ((merkleWords ans).1, (merkleWords ans).2) =
-        ((F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 / 2 ^ 64 * 2 ^ 64 +
-          (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 % 2 ^ 64) / 2 ^ htP l := by
+        (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 / F5d.denseT l := by
     intro hv
     have h1 := ((wotsValidC_iff _ _ _).mp hv).1
     change 1 ≤ F5d.flat (merkleWords ans) at h1
     show (F5d.flat (merkleWords ans) - 1) / F5d.denseT l = _
-    rw [hTpow, Nat.div_add_mod',
-      show F5d.flat (merkleWords ans) - 1 = (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 by omega]
+    rw [show F5d.flat (merkleWords ans) - 1 = (F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 by omega]
   have hinvalid : ¬ ((F5d.flat (merkleWords ans) + 2 ^ 128 - 1) % 2 ^ 128 < F5d.denseT l * layerCount l) →
       (if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
         else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = false := by
@@ -2371,9 +2427,10 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
   have hY128 : Y < 2 ^ 128 := by rw [← hYg]; exact Nat.mod_lt _ (by positivity)
   generalize hTCg : F5d.denseT l * layerCount l = TC at hvalid hinvalid hTC
   -- the failure exit (words 106 to 108)
-  have hFail : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 34 → c₂ ≤ 43 →
+  have hFail : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 51 → c₂ ≤ 84 →
       v.pc = D + BitVec.ofNat 64 (4 * 106) →
-      RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30, .x31] s v → (∀ a, v.getMem a = s.getMem a) →
+      RegsPreserved [.x5, .x6, .x7, .x11, .x13, .x14, .x15, .x16, .x28, .x29, .x30, .x31] s v →
+      (∀ a, v.getMem a = s.getMem a) →
       (if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
         else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = false →
       ∃ st cyc t, DnPost image s l checkTarget target ans k st cyc t := by
@@ -2384,35 +2441,36 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
       fun _ => ⟨by omega, by omega, ht10, ht11⟩⟩
     rw [hacc] at h
     exact absurd h (by decide)
-  -- the accepting continuation (from word 34)
-  have hAcc : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 34 → c₂ ≤ 43 →
-      v.pc = D + BitVec.ofNat 64 (4 * 34) →
+  -- the accepting continuation (from word 41)
+  have hAcc : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 57 → c₂ ≤ 90 →
+      v.pc = D + BitVec.ofNat 64 (4 * 41) →
       v.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val) →
-      v.getReg .x28 = BitVec.ofNat 64 (Y % 2 ^ 64) → v.getReg .x29 = BitVec.ofNat 64 (Y / 2 ^ 64) →
-      v.getReg .x30 = BitVec.ofNat 64 (htP l) → v.getReg .x31 = BitVec.ofNat 64 (Y % 2 ^ 64 % 2 ^ htP l) →
-      RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30, .x31] s v → (∀ a, v.getMem a = s.getMem a) →
+      v.getReg .x28 = BitVec.ofNat 64 (Y / F5d.denseT l % 2 ^ 64) →
+      v.getReg .x29 = BitVec.ofNat 64 (Y / F5d.denseT l / 2 ^ 64) →
+      v.getReg .x11 = BitVec.ofNat 64 (Y % F5d.denseT l) →
+      RegsPreserved [.x5, .x6, .x7, .x11, .x13, .x14, .x15, .x16, .x28, .x29, .x30, .x31] s v →
+      (∀ a, v.getMem a = s.getMem a) →
       (if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
         else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = true →
       ∃ st cyc t, DnPost image s l checkTarget target ans k st cyc t := by
-    intro v c₁ c₂ hv h1 h2 hvpc hv5 hv28 hv29 hv30 hv31 hvreg hvmem hacc
+    intro v c₁ c₂ hv h1 h2 hvpc hv5 hv28 hv29 hv11 hvreg hvmem hacc
     have hval : wotsValidC l (merkleWords ans).1 (merkleWords ans).2 = true := by
       cases checkTarget
       · rw [if_neg (by decide)] at hacc; exact hacc
       · rw [if_pos rfl] at hacc; exact ((wotsAcceptC_iff _ _ _ _).mp hacc).1
     have hYTC := hvalid.mp hval
-    have hr : (Y / 2 ^ 64 * 2 ^ 64 + Y % 2 ^ 64) / 2 ^ htP l < layerCount l := by
-      rw [Nat.div_add_mod', Nat.div_lt_iff_lt_mul (by positivity), ← hTpow, Nat.mul_comm]
+    have hr : Y / F5d.denseT l < layerCount l := by
+      rw [Nat.div_lt_iff_lt_mul hT0, Nat.mul_comm]
       rw [← hTCg] at hYTC; exact hYTC
     obtain ⟨t, st, cyc, hst, hstle, hcycle, htpc, ht10, ht11, htdig, htreg, htmem⟩ :=
-      dn_back hcode v hvpc l k hk (Y % 2 ^ 64) (Y / 2 ^ 64) (Y % 2 ^ 64 % 2 ^ htP l) (Nat.mod_lt _ (by decide))
-        (by omega) (lt_of_le_of_lt (Nat.mod_le _ _) (Nat.mod_lt _ (by decide))) hr (rodataAt_of_memEq hro hvmem) (hdense.of_getMem_eq fun a _ _ => hvmem a)
-        hv5 hv28 hv29 hv30 hv31
+      dn_back hcode v hvpc l k hk (Y / F5d.denseT l) (Y % F5d.denseT l) hr (rodataAt_of_memEq hro hvmem)
+        (hdense.of_getMem_eq fun a _ _ => hvmem a) hv5 hv28 hv29 hv11
     refine ⟨c₁ + st, c₂ + cyc, t, hv.trans hst, by rw [htpc, hvreg .x1 (by decide)],
       hvreg.trans htreg (by decide) (by decide), fun a ha => by rw [htmem a ha, hvmem],
       fun _ => ⟨by omega, by omega, ht10, by rw [ht11, hpay hval], fun c => ?_⟩, fun h => ?_⟩
     · rw [htdig c, extractDigitC_of_valid _ _ _ hval c, hrank hval]
     · rw [hacc] at h; exact absurd h (by decide)
-  -- the label (words 27 to 33), from an in-range word
+  -- the label and the rank (word 27, then the stub, words 131 to 159), from an in-range word
   have h27 : ∀ (v : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ v → c₁ ≤ 27 → c₂ ≤ 36 →
       v.pc = D + BitVec.ofNat 64 (4 * 27) →
       v.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val) →
@@ -2421,38 +2479,85 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
       ∃ st cyc t, DnPost image s l checkTarget target ans k st cyc t := by
     intro v c₁ c₂ hv h1 h2 hvpc hv5 hv28 hv29 hvreg hvmem hYTC
     have hval : wotsValidC l (merkleWords ans).1 (merkleWords ans).2 = true := hvalid.mpr hYTC
-    obtain ⟨v1, hst1, hpc1, hv1_30, hv1_31, hreg1, hmem1⟩ :=
-      dn_B3 hcode v hvpc (0xfffb50 + 128 * l.val) (Y % 2 ^ 64) (htP l) checkTarget (by omega) (by omega)
-        (Nat.mod_lt _ (by decide)) (by omega) (by omega) hv5 hv28 (by rw [hvreg .x11 (by decide), ha1])
-        (by rw [hvmem]; exact rowF_11 hro l)
-    have hv1reg : RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30, .x31] s v1 :=
-      hvreg.trans hreg1 (by decide) (by decide)
-    have hv1mem : ∀ a, v1.getMem a = s.getMem a := fun a => by rw [hmem1, hvmem]
+    have hJ := dn_J hcode v hvpc
+    obtain ⟨v1, hst1, hpc1, hv1_30, hv1_31, hv1_13, hv1_14, hv1_15, hv1_16, hreg1, hmem1⟩ :=
+      dn_V1 hcode (v.setPC (D + BitVec.ofNat 64 (4 * 131))) rfl (0xfffb50 + 128 * l.val) (Y % 2 ^ 64)
+        (Y / 2 ^ 64) (F5d.denseT l) checkTarget (by omega) (by omega) (Nat.mod_lt _ (by decide)) (by omega)
+        hT0 hT32 (by rw [MachineState.getReg_setPC, hv5]) (by rw [MachineState.getReg_setPC, hv28])
+        (by rw [MachineState.getReg_setPC, hv29])
+        (by rw [MachineState.getReg_setPC, hvreg .x11 (by decide), ha1])
+        (by rw [MachineState.getMem_setPC, hvmem]; exact rowF_11 hro l)
+    obtain ⟨hq, hrem⟩ := ld4_spec (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) hT0 (by omega)
+      (Nat.mod_lt _ (by decide))
+    rw [Nat.div_add_mod'] at hq hrem
+    -- quotient digits below `2^32`
+    have hA3 : Y / 2 ^ 64 / 2 ^ 32 / F5d.denseT l < 2 ^ 32 :=
+      lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+    have hA4 : ldT2 (F5d.denseT l) (Y / 2 ^ 64) / F5d.denseT l < 2 ^ 32 :=
+      stage_lt (Nat.mod_lt _ hT0) (Nat.mod_lt _ (by decide))
+    have hA5 : ldT1 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l < 2 ^ 32 :=
+      stage_lt (Nat.mod_lt _ hT0) (by omega)
+    have hA6 : ldT0 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l < 2 ^ 32 :=
+      stage_lt (Nat.mod_lt _ hT0) (Nat.mod_lt _ (by decide))
+    have hv1reg : RegsPreserved [.x5, .x6, .x7, .x11, .x13, .x14, .x15, .x16, .x28, .x29, .x30, .x31] s v1 :=
+      (RegsPreserved.trans (c := [.x5, .x6, .x7, .x28, .x29, .x30]) hvreg (setPC_regsPreserved [] v _)
+        (fun _ h => h) (by decide)).trans hreg1 (by decide) (by decide)
+    have hv1mem : ∀ a, v1.getMem a = s.getMem a := fun a => by rw [hmem1, MachineState.getMem_setPC, hvmem]
     have hv1_5 : v1.getReg .x5 = BitVec.ofNat 64 (0xfffb50 + 128 * l.val) := by
-      rw [hreg1 .x5 (by decide), hv5]
-    have hv1_28 : v1.getReg .x28 = BitVec.ofNat 64 (Y % 2 ^ 64) := by rw [hreg1 .x28 (by decide), hv28]
-    have hv1_29 : v1.getReg .x29 = BitVec.ofNat 64 (Y / 2 ^ 64) := by rw [hreg1 .x29 (by decide), hv29]
+      rw [hreg1 .x5 (by decide), MachineState.getReg_setPC, hv5]
+    -- from word 154: the rank's words, then `dn_back`
+    have h154 : ∀ (w : MachineState) (c₁ c₂ : Nat), Steps image s c₁ c₂ w → c₁ ≤ 51 → c₂ ≤ 84 →
+        w.pc = D + BitVec.ofNat 64 (4 * 154) →
+        RegsPreserved [] v1 w → (∀ a, w.getMem a = s.getMem a) →
+        (if checkTarget then wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target
+          else wotsValidC l (merkleWords ans).1 (merkleWords ans).2) = true →
+        ∃ st cyc t, DnPost image s l checkTarget target ans k st cyc t := by
+      intro w c₁ c₂ hw h1 h2 hwpc hwreg hwmem hacc
+      obtain ⟨w1, hstw, hpcw, hw11, hw29, hw28, hregw, hmemw⟩ :=
+        dn_V4 hcode w hwpc (ldT0 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) % F5d.denseT l) _ _ _ _ hA3 hA4 hA5 hA6
+          (by rw [hwreg .x31 (by decide), hv1_31])
+          (by rw [hwreg .x13 (by decide), hv1_13]) (by rw [hwreg .x14 (by decide), hv1_14])
+          (by rw [hwreg .x15 (by decide), hv1_15]) (by rw [hwreg .x16 (by decide), hv1_16])
+      have e28 : Y / F5d.denseT l % 2 ^ 64 = ldT1 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l * 2 ^ 32 +
+          ldT0 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l := by
+        rw [hq]
+        generalize Y / 2 ^ 64 / 2 ^ 32 / F5d.denseT l = m at hA3 ⊢
+        generalize ldT2 (F5d.denseT l) (Y / 2 ^ 64) / F5d.denseT l = n at hA4 ⊢
+        generalize ldT1 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l = o at hA5 ⊢
+        generalize ldT0 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l = p at hA6 ⊢
+        omega
+      have e29 : Y / F5d.denseT l / 2 ^ 64 = Y / 2 ^ 64 / 2 ^ 32 / F5d.denseT l * 2 ^ 32 +
+          ldT2 (F5d.denseT l) (Y / 2 ^ 64) / F5d.denseT l := by
+        rw [hq]
+        generalize Y / 2 ^ 64 / 2 ^ 32 / F5d.denseT l = m at hA3 ⊢
+        generalize ldT2 (F5d.denseT l) (Y / 2 ^ 64) / F5d.denseT l = n at hA4 ⊢
+        generalize ldT1 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l = o at hA5 ⊢
+        generalize ldT0 (F5d.denseT l) (Y / 2 ^ 64) (Y % 2 ^ 64) / F5d.denseT l = p at hA6 ⊢
+        omega
+      exact hAcc w1 (c₁ + 6) (c₂ + 6) (hw.trans hstw) (by omega) (by omega) hpcw
+        (by rw [hregw .x5 (by decide), hwreg .x5 (by decide), hv1_5]) (by rw [hw28, e28]) (by rw [hw29, e29])
+        (by rw [hw11, hrem])
+        ((hv1reg.trans hwreg (fun _ h => h) (by decide)).trans hregw (fun _ h => h) (by decide))
+        (fun a => by rw [hmemw, hwmem]) hacc
+    have hsv : Steps image s (c₁ + 1 + 22) (c₂ + 1 + 46) v1 := (hv.trans hJ).trans hst1
     cases checkTarget with
     | false =>
       rw [if_pos rfl] at hpc1
-      exact hAcc v1 (c₁ + 6) (c₂ + 6) (hv.trans hst1) (by omega) (by omega) hpc1 hv1_5 hv1_28 hv1_29 hv1_30
-        hv1_31 hv1reg hv1mem (by rw [if_neg (by decide)]; exact hval)
+      exact h154 v1 _ _ hsv (by omega) (by omega) hpc1 (RegsPreserved.refl [] v1) hv1mem
+        (by rw [if_neg (by decide)]; exact hval)
     | true =>
       rw [if_neg (by decide)] at hpc1
-      have hB4 := dn_B4 hcode v1 hpc1 (Y % 2 ^ 64 % 2 ^ htP l) target
-        (lt_of_le_of_lt (Nat.mod_le _ _) (Nat.mod_lt _ (by decide))) htgt hv1_31
-        (by rw [hreg1 .x12 (by decide), hvreg .x12 (by decide), ha2])
-      by_cases hlt : Y % 2 ^ 64 % 2 ^ htP l = target
+      have hB4 := dn_V3 hcode v1 hpc1 (Y % F5d.denseT l) target
+        (lt_of_lt_of_le (Nat.mod_lt _ hT0) (by omega)) htgt (by rw [hv1_31, hrem])
+        (by rw [hreg1 .x12 (by decide), MachineState.getReg_setPC, hvreg .x12 (by decide), ha2])
+      by_cases hlt : Y % F5d.denseT l = target
       · rw [if_pos hlt] at hB4
-        exact hAcc _ (c₁ + 6 + 1) (c₂ + 6 + 1) ((hv.trans hst1).trans hB4) (by omega) (by omega) rfl
-          (by rw [MachineState.getReg_setPC, hv1_5]) (by rw [MachineState.getReg_setPC, hv1_28])
-          (by rw [MachineState.getReg_setPC, hv1_29]) (by rw [MachineState.getReg_setPC, hv1_30])
-          (by rw [MachineState.getReg_setPC, hv1_31]) (rp_setPC hv1reg _)
-          (fun a => by rw [MachineState.getMem_setPC, hv1mem])
+        exact h154 _ _ _ (hsv.trans hB4) (by omega) (by omega) rfl
+          (setPC_regsPreserved [] v1 _) (fun a => by rw [MachineState.getMem_setPC, hv1mem])
           (by rw [if_pos rfl]; exact (wotsAcceptC_iff _ _ _ _).mpr ⟨hval, by rw [hpay hval]; exact hlt⟩)
       · rw [if_neg hlt] at hB4
-        exact hFail _ (c₁ + 6 + 1) (c₂ + 6 + 1) ((hv.trans hst1).trans hB4) (by omega) (by omega) rfl
-          (rp_setPC hv1reg _) (fun a => by rw [MachineState.getMem_setPC, hv1mem])
+        exact hFail _ _ _ (hsv.trans hB4) (by omega) (by omega) rfl
+          (rp_setPC (hv1reg.mono (by decide)) _) (fun a => by rw [MachineState.getMem_setPC, hv1mem])
           (by
             rw [if_pos rfl]
             cases hc : wotsAcceptC l (merkleWords ans).1 (merkleWords ans).2 target with
@@ -2479,7 +2584,7 @@ theorem dn_main (s : MachineState) (hro : RodataAt s) (hdense : DenseAt s)
           (TC % 2 ^ 64) (by omega) (by omega) (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))
           (by rw [MachineState.getReg_setPC, h1_5]) (by rw [MachineState.getReg_setPC, h1_28])
           (by rw [MachineState.getMem_setPC, hmem1, ← hTCg]; exact rowF_4 hro l)
-      have hr3 : RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30, .x31] s s3 :=
+      have hr3 : RegsPreserved [.x5, .x6, .x7, .x11, .x13, .x14, .x15, .x16, .x28, .x29, .x30, .x31] s s3 :=
         rp_then (rp_setPC (hreg1.mono (by decide)) _) hreg3 (by decide)
       have hm3' : ∀ a, s3.getMem a = s.getMem a := fun a => by rw [hmem3, MachineState.getMem_setPC, hmem1]
       by_cases hv3 : TC % 2 ^ 64 ≤ Y % 2 ^ 64

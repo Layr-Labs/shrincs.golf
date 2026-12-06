@@ -1776,7 +1776,7 @@ theorem audit_terminal_win (a : F5Adversary) (Q : Nat)
     (fresh : ¬ out.coverage.value.1.2.log.Contains f.message f.signature)
     (noCoverage : out.coverage.hit = false) (noAdvance : out.advanced = false)
     (htab : tgt = tableTgt g)
-    (base : Hash) (htgt : tgt = gcTgtF base (skSeedOf sk)) (sig : Sig) (gc : GcCleared sig)
+    (base : Hash) (htgt : tgt = gcTgtF base (skSeedOf sk)) (sig : Sig) (gc : GcCleared sig) (jc : CtrInBounds sig)
     (rep : WireCodec.encodeSig sig = f.signature)
     (read : reqHMsgFolded sig.salt f.message ∈ out.coverage.value.1.2.trace)
     (checks : let h := signedHash base sk out.coverage.state.1
@@ -1794,7 +1794,7 @@ theorem audit_terminal_win (a : F5Adversary) (Q : Nat)
   have logged := observed_blindGame_logged g hi ((signingHistory tgt) tape) a Q tape out htab ran
     (by rw [returned]; rfl)
   exact observed_terminal_clear _ _ (digestOnly_blindGame g hi a Q) tape out ran
-    noCoverage noAdvance base sk f.message f.signature htgt sig rep _ gc recorded fresh logged checks
+    noCoverage noAdvance base sk f.message f.signature htgt sig rep _ gc jc recorded fresh logged checks
 
 def observedWots (z : ObservedWorld × SecretKey) : Prop :=
   ∃ q ∈ observedTrace z, CachedWotsThreat z.1.2.1 z.1.1.coverage.value.1.2.circuit q

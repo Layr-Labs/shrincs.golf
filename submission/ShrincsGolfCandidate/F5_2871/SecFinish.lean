@@ -118,7 +118,8 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     (claim root : BitVec 256) (ok : verifyHtLayer256F h t l claim s = some root) :
     carryTarget l (s.auth (authZero l)) = 0 ∧
       let dig := wotsDigestNode h l (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim
-      wotsValidC l dig.1 dig.2 = true := by
+      wotsValidC l dig.1 dig.2 = true ∧
+        spliceOK l (s.auth (authZero l)) (payloadC l dig.1 dig.2) = true := by
   unfold verifyHtLayer256F at ok
   dsimp only at ok
   split at ok
@@ -129,11 +130,14 @@ private theorem wots_cleared_valid_of_path (h : Hash) (t : Nat) (l : Fin 4) (s :
     · cases ok
     next hval =>
       refine ⟨hclear, ?_⟩
-      change wotsValidC l _ _ = true
-      cases hv : wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
-          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 with
-      | true => exact hv
-      | false => exfalso; exact hval (by simp [hv])
+      change wotsValidC l _ _ = true ∧ spliceOK l _ _ = true
+      have hand : (wotsValidC l (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
+          (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2 &&
+          spliceOK l (s.auth (authZero l)) (payloadC l
+            (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).1
+            (merkleWords (h (reqWotsDigest l.val (htLeafIdx t l) s.ctr.toNat (htTreeAddr t l) claim))).2)) = true := by
+        simpa using hval
+      exact (Bool.and_eq_true _ _).mp hand
 
 private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : HtLayerSig l)
     (claim root : BitVec 256) (ok : verifyHtLayer256F h t l claim s = some root)
@@ -148,7 +152,7 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   let chains := fun c : Fin (htL l) =>
     chainOracle (chainRequest (w0WotsStep l.val lf c.val) tree) (s.wots c)
       (steps c) (htW l - 1 - steps c)
-  obtain ⟨hclear, hvalid⟩ := wots_cleared_valid_of_path h t l s claim root ok
+  obtain ⟨hclear, hvalid, hfit⟩ := wots_cleared_valid_of_path h t l s claim root ok
   have he : evalWithAnswerFn h (gather (htL l) chains) = ends := by
     rw [SecFinalTransfer.eval_gather]
     funext c
@@ -156,11 +160,12 @@ private theorem layer_reads (h : Hash) (sk : Node) (t : Nat) (l : Fin 4) (s : Ht
   rw [htLayerOracle, if_neg (by omega : ¬ carryTarget l (s.auth (authZero l)) ≠ 0)]
   rw [queryTrace_bind_final, SecFinalTransfer.eval_queryMerkleWords]
   apply List.mem_append_right
-  change p.1 ∈ queryTrace h (if !wotsValidC l dig.1 dig.2 then pure none else
+  change p.1 ∈ queryTrace h (if !(wotsValidC l dig.1 dig.2 &&
+      spliceOK l (s.auth (authZero l)) (payloadC l dig.1 dig.2)) then pure none else
     gather (htL l) chains >>= fun e => queryNodeM (req e) >>= fun leaf =>
       some <$> xmssRootOracle l tree lf leaf (splicedAuth l s (payloadC l dig.1 dig.2)))
-  rw [hvalid]
-  simp only [Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
+  rw [hvalid, hfit]
+  simp only [Bool.and_self, Bool.not_true, Bool.false_eq_true, if_false, queryTrace_bind_final, he,
     SecFinalTransfer.eval_queryNodeM, queryTrace_queryNodeM, queryTrace_map]
   rcases List.mem_cons.mp mem with rfl | tail
   · exact List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self _))
@@ -575,7 +580,7 @@ private theorem layer_pairs (t : Tables) (words : Words t.queries) (d : HMsgDeco
   have within : lf < 2 ^ htH l := htLeafIdx_lt_pow d.pos.val l
   have leaf : lf < 4096 := within.trans_le (by fin_cases l <;> decide)
   have valid : wotsValidC l dig.1 dig.2 = true :=
-    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2
+    (wots_cleared_valid_of_path h d.pos.val l s claim r ok).2.1
   rcases List.mem_cons.mp mem with rfl | rest
   · have dec := decodeCompress l lf leaf tree htree
     refine ⟨_, _, dec _, dec _, rfl, ?_⟩

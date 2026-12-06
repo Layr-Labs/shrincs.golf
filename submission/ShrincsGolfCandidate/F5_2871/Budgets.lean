@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.F5_2871.Completeness
 
 /-!
-# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,844 B`)
+# F5_2871 Compression Budgets and Universal Resource Bounds (`S = 2,843 B`)
 
 Proves:
 - `f5_compressionBudgets`: keygen deterministic bound (`355,071 ≤ 395,263`) and signing exponential
@@ -10,10 +10,10 @@ Proves:
   deterministic count (`SIGN_DET_COMPS = 3,387,238`), so `Total MGF ≈ 63,751 ≤ 65,536`; the gate-carry
   walk target is fixed by the `nonGrind` table, and its acceptance count is unchanged.
 - `f5_completeness`: re-exported from `F5_2871.Completeness`.
-- Universal competition inequalities for `S = 2,844 B`:
+- Universal competition inequalities for `S = 2,843 B`:
   - `keygen_comps_le_budget`: `Spec.KEYGEN_COMPS = 355,071 ≤ 395,263 = BUDGET_KEYGEN`
-  - `VERIFY_MAX_COMPS = 2,332`: `5024 * n ≤ 4121 * 2844` for all `n ≤ 2,332` (actual `2,332`)
-  - `VERIFY_MAX_CYCLES = 568,800 = 2844 * 200`
+  - `VERIFY_MAX_COMPS = 2,332`: `5024 * n ≤ 4121 * 2843` for all `n ≤ 2,332` (actual `2,332`)
+  - `VERIFY_MAX_CYCLES = 568,600 = 2843 * 200`
   - `verification_compression_limit_of_bound` and `verify_cycles_lt_limit`
 -/
 
@@ -43,15 +43,15 @@ theorem signature_bytes (layout : Layout) (image : Program → Riscv.Image) :
 /-- Keygen compression budget inequality: `355,071 ≤ 395,263`. -/
 theorem keygen_comps_le_budget : Spec.KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide
 
-/-- Maximum verification cycle ceiling permitted for `S = 2,844` (`2844 * 200 = 568,800`). -/
+/-- Maximum verification cycle ceiling permitted for `S = 2,843` (`2843 * 200 = 568,600`). -/
 abbrev VERIFY_MAX_CYCLES : Nat := SIG_BYTES * VERIFICATION_CYCLES_PER_BYTE
 
-/-- Verification cycle ceiling inequality for any claimed `C ≤ 568,800`. -/
+/-- Verification cycle ceiling inequality for any claimed `C ≤ 568,600`. -/
 theorem verification_cycle_limit (layout : Layout) (image : Program → Riscv.Image)
     {C : Nat} (hC : C ≤ VERIFY_MAX_CYCLES) :
     C ≤ (f5Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE := hC
 
-/-- Maximum verification compressions permitted for `S = 2,844` (`⌊4121 * 2844 / 5024⌋ = 2,332`). -/
+/-- Maximum verification compressions permitted for `S = 2,843` (`⌊4121 * 2843 / 5024⌋ = 2,332`). -/
 abbrev VERIFY_MAX_COMPS : Nat := 2332
 
 /-- Verification compression ceiling inequality for any count `n ≤ 2,332`. -/
@@ -59,7 +59,7 @@ theorem verify_comps_le_limit (layout : Layout) (image : Program → Riscv.Image
     {n : Nat} (hn : n ≤ VERIFY_MAX_COMPS) :
     VERIFICATION_COMPRESSIONS_PER_BYTE_DENOMINATOR * n ≤
       VERIFICATION_COMPRESSIONS_PER_BYTE_NUMERATOR * (f5Sub layout image).sizes.signature := by
-  change 5024 * n ≤ 4121 * 2844
+  change 5024 * n ≤ 4121 * 2843
   unfold VERIFY_MAX_COMPS at hn
   omega
 

@@ -15,7 +15,7 @@ now links to an entry shim (`lui sp, 0x1000; addi sp, sp, -1200; jal zero, unpac
 with `ra = 0x1004` and `sp = DATA_BASE` as before (the loader's sp is now the image data base, below the decoder's
 tables; the steps are `F5d.verify_entry_shim`); the private `verify_init_mem` loses its `sp` conjunct and gains
 `DenseAt`; `DenseAt` (the decoder's tables) is carried beside `RodataAt`, across the gate-carry hook, to
-`htVerify_spec`; the cycle bound is `568800 = 2844 * 200` (was `569800`) and the internal step fuel is raised by the
+`htVerify_spec`; the cycle bound is `568600 = 2843 * 200` (was `569800`) and the internal step fuel is raised by the
 decoder's cost (`htVerify_spec` takes 80000 steps, was 60000). The exported statements are unchanged but for the
 cycle constant.
 
@@ -27,7 +27,7 @@ the unchanged `checkHMsg_spec` (which then decides `hmsgAcceptLo`), `decodeHMsg_
 - `verify_output`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).output = if verifyWireF h pk msg raw then some () else none`
 - `verify_calls`: `Spec.hashCalls h (submission.run .verify (msg, pk, raw)) = verifyWireCallsF h msg raw`
 - `verify_compressions`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).compressions ≤ VERIFY_COMPS`
-- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568800` (`= 2844 * 200`)
+- `verify_cycles`: `(evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568600` (`= 2843 * 200`)
 - `verify_bounded`: `AllQueriesBounded (submission.run .verify (msg, pk, raw))`
 -/
 
@@ -75,6 +75,19 @@ theorem carryCleared_gcSig (sig : Sig) (c : Nat) (hcl : Spec.CarryCleared sig) :
   · exact hcl ⟨2, by decide⟩
   · exact hcl ⟨3, by decide⟩
 
+/-- `verifyIdeal` over a decoded signature: the lemmas below are proved for a variable `sig` (the kernel would
+otherwise unfold the 2843-byte decoder when comparing the two sides). -/
+def verifyIdealSig (msg : Message) (pk : PublicKey) (sig : Sig) : OracleComp HashSpec Bool :=
+  if !sig.validTail then pure false
+  else
+    qQuery (reqHMsgFolded sig.salt msg) >>= fun hmsg =>
+    if !hmsgAcceptLo hmsg then pure false
+    else
+      let d := decodeHMsg hmsg
+      let sig' := gcSig sig (hmsgC16 hmsg)
+      bgsVerifyIdeal d sig' >>= fun rBgs =>
+      htVerifyIdeal d.pos.val pk rBgs sig'
+
 def verifyIdeal (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     OracleComp HashSpec Bool :=
   let sig := Wire.decodeSig raw
@@ -88,39 +101,106 @@ def verifyIdeal (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
       bgsVerifyIdeal d sig' >>= fun rBgs =>
       htVerifyIdeal d.pos.val pk rBgs sig'
 
-theorem evalWithAnswerFn_verifyIdeal (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
-    evalWithAnswerFn h (verifyIdeal msg pk raw) = verifyWireF h pk msg raw := by
-  have hdec : WireCodec.decodeSig raw = Wire.decodeSig raw := rfl
-  unfold verifyIdeal verifyWireF verifyStructF
-  rw [hdec]; dsimp only
-  cases hvt : (Wire.decodeSig raw).validTail with
+theorem verifyIdeal_eq_sig (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    verifyIdeal msg pk raw = verifyIdealSig msg pk (Wire.decodeSig raw) := rfl
+
+/-- Projections of `gcSig`, stated one by one. -/
+theorem gcSig_uPath0 (sig : Sig) (c : Nat) : (gcSig sig c).uPath0 = sig.uPath0 := rfl
+theorem gcSig_uPath (sig : Sig) (c : Nat) : (gcSig sig c).uPath = sig.uPath := rfl
+theorem gcSig_bgs0 (sig : Sig) (c : Nat) : (gcSig sig c).bgs0 = sig.bgs0 := rfl
+theorem gcSig_bgsHi (sig : Sig) (c : Nat) : (gcSig sig c).bgsHi = sig.bgsHi := rfl
+theorem gcSig_bgs5 (sig : Sig) (c : Nat) : (gcSig sig c).bgs5 = sig.bgs5 := rfl
+theorem gcSig_bgsLo (sig : Sig) (c : Nat) : (gcSig sig c).bgsLo = sig.bgsLo := rfl
+theorem gcSig_bgsL (sig : Sig) (c : Nat) : (gcSig sig c).bgsL = sig.bgsL := rfl
+theorem gcSig_ht0 (sig : Sig) (c : Nat) (h : 0 < 4) : (gcSig sig c).ht ⟨0, h⟩ = sig.ht ⟨0, h⟩ := rfl
+theorem gcSig_ht1 (sig : Sig) (c : Nat) (h : 1 < 4) : (gcSig sig c).ht ⟨1, h⟩ = sig.ht ⟨1, h⟩ := rfl
+theorem gcSig_ht2 (sig : Sig) (c : Nat) (h : 2 < 4) : (gcSig sig c).ht ⟨2, h⟩ = sig.ht ⟨2, h⟩ := rfl
+theorem gcSig_ht3 (sig : Sig) (c : Nat) (h : 3 < 4) : (gcSig sig c).ht ⟨3, h⟩ = gcSpliceTop (sig.ht ⟨3, h⟩) c := rfl
+
+/-! `HtVerifyProof` and `Spec` use different `match` auxiliaries for the same case split. Matchers are abbreviations,
+so the kernel, asked to compare the two sides, unfolds both and evaluates the layer checks (out of memory). These
+congruence lemmas compare the discriminants and the branches instead. -/
+set_option linter.auxLemma false in
+theorem vf_match_ht_congr {o1 o2 : Option (BitVec 256)} (ho : o1 = o2) {g1 g2 : BitVec 256 → Bool}
+    (hg : ∀ r, g1 r = g2 r) :
+    htVerifyLayersIdeal.match_1 (fun _ => Bool) o1 (fun _ => false) g1 =
+      verifyStructF.match_3 (fun _ => Bool) o2 (fun _ => false) g2 := by
+  subst ho; cases o1 with
+  | none => rfl
+  | some r => exact hg r
+set_option linter.auxLemma false in
+theorem vf_match_top_congr {o1 o2 : Option NodeM} (ho : o1 = o2) {g1 g2 : NodeM → Bool} (hg : ∀ r, g1 r = g2 r) :
+    evalWithAnswerFn_htVerifyIdeal.match_1 (fun _ => Bool) o1 (fun _ => false) g1 =
+      verifyStructF.match_1 (fun _ => Bool) o2 (fun _ => false) g2 := by
+  subst ho; cases o1 with
+  | none => rfl
+  | some r => exact hg r
+
+set_option linter.auxLemma false in
+theorem vf_cmatch_ht_congr {o1 o2 : Option (BitVec 256)} (ho : o1 = o2) {f1 f2 : Unit → Nat} (hf : f1 () = f2 ())
+    {g1 g2 : BitVec 256 → Nat} (hg : ∀ r, g1 r = g2 r) :
+    htVerifyLayersIdeal.match_1 (fun _ => Nat) o1 f1 g1 = verifyStructF.match_3 (fun _ => Nat) o2 f2 g2 := by
+  subst ho; cases o1 with
+  | none => exact hf
+  | some r => exact hg r
+set_option linter.auxLemma false in
+theorem vf_cmatch_top_congr {o1 o2 : Option NodeM} (ho : o1 = o2) {f1 f2 : Unit → Nat} (hf : f1 () = f2 ())
+    {g1 g2 : NodeM → Nat} (hg : ∀ r, g1 r = g2 r) :
+    evalWithAnswerFn_htVerifyIdeal.match_1 (fun _ => Nat) o1 f1 g1 = verifyStructF.match_1 (fun _ => Nat) o2 f2 g2 := by
+  subst ho; cases o1 with
+  | none => exact hf
+  | some r => exact hg r
+
+theorem evalWithAnswerFn_verifyIdealSig (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig)
+    (hcl : Spec.CarryCleared sig) :
+    evalWithAnswerFn h (verifyIdealSig msg pk sig) = verifyStructF h pk msg sig := by
+  unfold verifyIdealSig verifyStructF
+  dsimp only
+  cases hvt : sig.validTail with
   | false => rfl
   | true =>
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, evalWithAnswerFn_bind, evalWithAnswerFn_qQuery]
-    cases hacc : hmsgAcceptLo (h (reqHMsgFolded (Wire.decodeSig raw).salt msg)) with
+    cases hacc : hmsgAcceptLo (h (reqHMsgFolded sig.salt msg)) with
     | false => rfl
     | true =>
       simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       rw [evalWithAnswerFn_bind, evalWithAnswerFn_bgsVerifyIdeal,
-        evalWithAnswerFn_htVerifyIdeal _ _ _ _ _ (carryCleared_gcSig _ _ (Wire.decode_cleared raw))]
-      rfl
+        evalWithAnswerFn_htVerifyIdeal _ _ _ _ _ (carryCleared_gcSig _ _ hcl)]
+      rw [gcSig_uPath0, gcSig_uPath, gcSig_bgs0, gcSig_bgsHi, gcSig_bgs5, gcSig_bgsLo, gcSig_bgsL, gcSig_ht0, gcSig_ht1,
+        gcSig_ht2, gcSig_ht3]
+      exact vf_match_ht_congr rfl fun r0 => vf_match_ht_congr rfl fun r1 => vf_match_ht_congr rfl fun r2 =>
+        vf_match_top_congr rfl fun _ => rfl
 
-theorem hashCalls_verifyIdeal (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
-    Spec.hashCalls h (verifyIdeal msg pk raw) = verifyWireCallsF h msg raw := by
-  have hdec : WireCodec.decodeSig raw = Wire.decodeSig raw := rfl
-  unfold verifyIdeal verifyWireCallsF verifyCallsF
-  rw [hdec]; dsimp only
-  cases hvt : (Wire.decodeSig raw).validTail with
+theorem evalWithAnswerFn_verifyIdeal (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    evalWithAnswerFn h (verifyIdeal msg pk raw) = verifyWireF h pk msg raw := by
+  rw [verifyIdeal_eq_sig, evalWithAnswerFn_verifyIdealSig h msg pk _ (Wire.decode_cleared raw)]
+  rfl
+
+theorem hashCalls_verifyIdealSig (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig)
+    (hcl : Spec.CarryCleared sig) :
+    Spec.hashCalls h (verifyIdealSig msg pk sig) = verifyCallsF h msg sig := by
+  unfold verifyIdealSig verifyCallsF
+  dsimp only
+  cases hvt : sig.validTail with
   | false => rfl
   | true =>
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte, hashCalls_bind, hashCalls_qQuery, evalWithAnswerFn_qQuery]
-    cases hacc : hmsgAcceptLo (h (reqHMsgFolded (Wire.decodeSig raw).salt msg)) with
+    cases hacc : hmsgAcceptLo (h (reqHMsgFolded sig.salt msg)) with
     | false => simp only [Bool.not_false, ↓reduceIte, hashCalls_pure, Nat.add_zero]
     | true =>
       simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
       rw [hashCalls_bind, hashCalls_bgsVerifyIdeal, evalWithAnswerFn_bgsVerifyIdeal,
-        hashCalls_htVerifyIdeal _ _ _ _ _ (carryCleared_gcSig _ _ (Wire.decode_cleared raw)), ← Nat.add_assoc]
-      rfl
+        hashCalls_htVerifyIdeal _ _ _ _ _ (carryCleared_gcSig _ _ hcl), ← Nat.add_assoc]
+      rw [gcSig_uPath0, gcSig_uPath, gcSig_bgs0, gcSig_bgsHi, gcSig_bgs5, gcSig_bgsLo, gcSig_bgsL, gcSig_ht0, gcSig_ht1,
+        gcSig_ht2, gcSig_ht3]
+      exact congrArg (529 + ·) (vf_cmatch_ht_congr rfl rfl fun r0 => congrArg (373 + ·) (vf_cmatch_ht_congr rfl rfl
+        fun r1 => congrArg (419 + ·) (vf_cmatch_ht_congr rfl rfl fun r2 => congrArg (472 + ·)
+          (vf_cmatch_top_congr rfl rfl fun _ => rfl))))
+
+theorem hashCalls_verifyIdeal (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
+    Spec.hashCalls h (verifyIdeal msg pk raw) = verifyWireCallsF h msg raw := by
+  rw [verifyIdeal_eq_sig, hashCalls_verifyIdealSig h msg pk _ (Wire.decode_cleared raw)]
+  rfl
 
 theorem verifyIdeal_bounded (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
     AllQueriesBounded (verifyIdeal msg pk raw) := by
@@ -284,7 +364,7 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
     RodataAt s0 ∧
     F5d.DenseAt s0 ∧
     readBuffer s0 80 SIG_BYTES = raw ∧
-    (∀ i : Nat, i < 4 → s0.getByte (BitVec.ofNat 64 (80 + SIG_BYTES + i)) = 0#8) ∧
+    s0.getByte (BitVec.ofNat 64 (80 + SIG_BYTES)) = 0#8 ∧
     s0.getMem 0x20#64 = (unpackNode16 pk).1 ∧
     s0.getMem 0x28#64 = (unpackNode16 pk).2 ∧
     s0.getMem 0x30#64 = msg.extractLsb' 0 64 ∧
@@ -315,12 +395,14 @@ private theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Bytes SI
         apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; unfold SIG_BYTES at hbit; omega] using this
     rw [hbyte, BitVec.getLsbD_extractLsb']
     simp only [show bit % 8 < 8 by omega, decide_true, Bool.true_and, show 8 * (bit / 8) + bit % 8 = bit by omega]
-  -- The 4 bytes after the 2844-byte signature (the zero padding of the last word written) are 0.
-  have hpad0 : ∀ i : Nat, i < 4 → s0.getByte (BitVec.ofNat 64 (80 + SIG_BYTES + i)) = 0#8 := fun i hi => by
+  -- The byte after the 2843-byte signature (zero padding of the last word written) is 0.
+  have hpad0 : s0.getByte (BitVec.ofNat 64 (80 + SIG_BYTES)) = 0#8 := by
     rw [hs0_eq, getByte_setReg']
-    have := getByte_writeBytesAsWords_bytes_pad2844 sC raw i hi
-    simpa only [show (80#64 : Word) + BitVec.ofNat 64 (2844 + i) = BitVec.ofNat 64 (80 + SIG_BYTES + i) by
-      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; unfold SIG_BYTES; omega] using this
+    have hlen : (bytes raw).length = 2843 := by simp [bytes, SIG_BYTES]
+    have := getByte_writeBytesAsWords_pad sC 80#64 (bytes raw) (by decide) (by rw [hlen]; decide) 2843
+      (by rw [hlen]) (by rw [hlen]; decide)
+    simpa only [show (80#64 : Word) + BitVec.ofNat 64 2843 = BitVec.ofNat 64 (80 + SIG_BYTES) by
+      unfold SIG_BYTES; decide] using this
   have hmemCD : ∀ a : Word, a.toNat < 80 → s0.getMem a = sC.getMem a := fun a ha => by
     rw [hs0_eq, MachineState.getMem_setReg]
     exact getMem_writeBytesAsWords_ne sC 80#64 (bytes raw) a fun k hk heq => by
@@ -359,7 +441,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
       (fun exec ok blks calls =>
         exec.exit = (if ok then .success else .failure) ∧
         exec.compressions ≤ VERIFY_COMPS ∧
-        exec.cycles ≤ 568800 ∧
+        exec.cycles ≤ 568600 ∧
         blks ≤ VERIFY_COMPS ∧
         calls = calls)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
@@ -387,10 +469,12 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
     rw [← hraw0]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit
     rw [readBuffer_getLsbD s0a 80 SIG_BYTES bit hbit, readBuffer_getLsbD s0 80 SIG_BYTES bit hbit]
     unfold MachineState.getByte; rw [hmem0a]
-  have hpad0a : ∀ i : Nat, i < 4 → s0a.getByte (BitVec.ofNat 64 (80 + SIG_BYTES + i)) = 0#8 := fun i hi => by
-    rw [← hpad0 i hi]; unfold MachineState.getByte; rw [hmem0a]
+  have hpad0a : s0a.getByte (BitVec.ofNat 64 (80 + SIG_BYTES)) = 0#8 := by
+    rw [← hpad0]; unfold MachineState.getByte; rw [hmem0a]
+  have hro0a : RodataAt s0a := hro0.of_memEqOutside (ranges := []) (fun a _ => hmem0a a) (fun _ h => by cases h)
+  have hjt0a : F5d.JointAt s0a := (hden0.of_memEq (ranges := []) (fun a _ => hmem0a a) (fun _ h => by cases h)).2
   obtain ⟨stU, cycU, s1, hstU_le, hcycU_le, hstU, hs1_pc, hs1_10, hs1_sig, hregU, hmemU⟩ :=
-    unpackSig_spec s0a hs0a_pc hs0a_2 raw hraw0a hpad0a
+    unpackSig_spec s0a hs0a_pc hs0a_2 raw hraw0a hpad0a hro0a hjt0a
   have hs1_pc' : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
     rw [hs1_pc, hs0a_1]; decide
   -- `[1]` `bnez a0, ver_fail`
@@ -404,7 +488,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 160010 ∧ c.cycles ≤ 568799 ∧ c.blocks ≤ VERIFY_COMPS) := by
+        c.steps ≤ 160010 ∧ c.cycles ≤ 568599 ∧ c.blocks ≤ VERIFY_COMPS) := by
     unfold verifyIdeal
     change SimRun verifyImage s0 (if !sig.validTail then pure false else _) 160010 _
     cases hvt : sig.validTail with
@@ -428,18 +512,18 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
         rw [hregB1, hregU .x2 (by decide), hs0a_2]
       have hmem02_lo : ∀ a : Word, a.toNat < 80 → s2.getMem a = s0.getMem a := fun a ha => by
         rw [hmemB1, hmemU a (fun rng hrng => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
-          rcases hrng with rfl | rfl | rfl | rfl | rfl <;> (left; simp only [ADDR_SALT, ADDR_MIDBUF, ADDR_TAIL, ADDR_NARR, US_SP_FRAME, BitVec.toNat_ofNat]; omega)),
+          simp only [usRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng
+          rcases hrng with rfl | rfl | rfl | rfl | rfl <;> (left; simp only [ADDR_SALT, ADDR_QT, ADDR_MIDBUF, ADDR_TAIL, ADDR_NARR, US_SP_FRAME, BitVec.toNat_ofNat]; omega)),
           hmem0a]
       have hro2 : RodataAt s2 := hro0.of_memEqOutside
         (fun a ha => by rw [hmemB1, hmemU a ha, hmem0a])
         (fun rng hrng => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
+          simp only [usRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng
           rcases hrng with rfl | rfl | rfl | rfl | rfl <;> decide)
       have hden2 : F5d.DenseAt s2 := hden0.of_memEq
         (fun a ha => by rw [hmemB1, hmemU a ha, hmem0a])
         (fun rng hrng => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
+          simp only [usRanges, List.mem_cons, List.not_mem_nil, or_false] at hrng
           rcases hrng with rfl | rfl | rfl | rfl | rfl <;> decide)
       -- `[2..26]` prepare `reqHMsgFolded sig.salt msg`
       have hstHM := symRun_reloc vfSymHMsg vfIndepHMsg (vfSub 2 25 vfBlkHMsg rfl (by decide)) s2 hs2_pc
@@ -654,7 +738,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) 
                 t.getReg .x5 = 1#64 ∧
                 t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
                 (c1.add (c2.add c3)).steps ≤ 160010 ∧
-                (c1.add (c2.add c3)).cycles ≤ 568799 ∧
+                (c1.add (c2.add c3)).cycles ≤ 568599 ∧
                 (c1.add (c2.add c3)).blocks ≤ VERIFY_COMPS)
               (fun s9 ok c3 hP3 _ => by
                 obtain ⟨c3', ⟨hs9_pc, hs9_10, _, _, hc3_st, hc3_cyc, hc3_blk⟩, _, rfl⟩ := hP3
@@ -721,7 +805,7 @@ theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : B
   exact h1 ▸ ((verify_execSim msg pk raw).eval h).2.1
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Bytes SIG_BYTES) :
-    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568800 := by
+    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 568600 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at h1

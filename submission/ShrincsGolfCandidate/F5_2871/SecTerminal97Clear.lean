@@ -834,7 +834,7 @@ theorem observed_terminal_clear97 {α : Type} (d e : List (BitVec 256)) (p : Ora
     (noCoverF : ¬ coverFState out.state)
     (base : Hash) (sk : SecretKey) (msg : Message) (wire : Bytes SIG_BYTES)
     (htgt : tgt = gcTgtF base (skSeedOf sk))
-    (s : Sig) (rep : WireCodec.encodeSig s = wire) (log : GameLog) (gc : GcCleared s)
+    (s : Sig) (rep : WireCodec.encodeSig s = wire) (log : GameLog) (gc : GcCleared s) (jc : CtrInBounds s)
     (read : reqHMsgFolded s.salt msg ∈ out.calls)
     (fresh : ¬ log.Contains msg wire)
     (attempt : ∀ m r, out.state.1.base.signed m = some r → ∃ e ∈ log, e.1 = m)
@@ -869,7 +869,7 @@ theorem observed_terminal_clear97 {α : Type} (d e : List (BitVec 256)) (p : Ora
   rcases inv.certified q (h q) (tagOf_reqHMsgFolded ..) cachedQ capCov with
     ⟨m, row, assigned, c, active, addr⟩ | ⟨m, x, unsigned, flagged, _⟩
   · obtain ⟨ent, mem, hm⟩ := attempt m row assigned
-    apply fresh_hmsg_unprogrammed h sk msg wire s rep log accepted audit gc fresh logged
+    apply fresh_hmsg_unprogrammed h sk msg wire s rep log accepted audit gc jc fresh logged
     refine ⟨ent, mem, c.val, ?_⟩
     rw [hm]
     dsimp only [h]

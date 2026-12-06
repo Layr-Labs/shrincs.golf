@@ -9,6 +9,8 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
+set_option Elab.async false
+
 /-!
 # F5_2871 Self-Contained 2^224-Scaled Numeric DP & 832-Bit Lane Replay Engine
 
@@ -963,8 +965,8 @@ def rootRaw (q : Nat) (p a out : Vec) : Nat :=
 
 theorem root_correct {q : Nat} (p a out : Vec)
     (hp : ∀ z ≤ q, WeightOK 16 z (p.getD z 0) = true)
-    (ha : ∀ z ≤ q, WeightOK 2 z (a.getD z 0) = true) :
-    initial q (bins 16 q) (bins 2 q) (matrix q out) = rootRaw q p a out := by
+    (ha : ∀ z ≤ q, WeightOK 4 z (a.getD z 0) = true) :
+    initial q (bins 16 q) (bins 4 q) (matrix q out) = rootRaw q p a out := by
   unfold initial rootRaw; congr 1
   rw [dot_numeric]
   apply list_sum_congr; intro z hz

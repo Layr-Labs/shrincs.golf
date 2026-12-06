@@ -1,20 +1,23 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.F5_2871.CarryFacts
+import ShrincsGolfCandidate.F5_2871.SecCodec
 import ShrincsGolfCandidate.F5_2871.Rates
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 
+set_option Elab.async false
+
 /-!
-# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,844 B`)
+# F5_2871 Completeness and Eager-Oracle Grinding Infrastructure (`S = 2,871 B`)
 
 Proves `f5_completeness`: for every secret key, every one of the `2^256` messages signs and
 verifies simultaneously under a single random oracle `H` with probability at least `1 - 2^-128`
 (exact failure union bound `≤ 0.50 * 2^-128`):
 - 6-block query bound (`q.1 < 6`, since `l ≤ 23` fits in 8B-header `qBlock6`),
-- 97-bit counter-mode salt walk (`2^25` trials, `failExponent = 435`, margin `179` bits over `2^256` msgs),
-- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 23, 23, 22]`, `failExponent = [229, 247, 229, 139]`,
-  margins `[185, 149, 163, 144]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
-- Exact Radix-35 `merkleWords` lower bound (`layerCount l * (64 * QUINT_PAIR_NZ)`).
+- 129-bit folded salt-walk (`2^25` trials, `failExponent = 501`, margin `245` bits over `2^256` msgs),
+- 4 pure power-of-2 hypertree layers (`ctrBits = [23, 24, 23, 21]`, `failExponent = [267, 308, 268, 137]`,
+  margins `[230, 281, 251, 129]` bits over `[2^37, 2^27, 2^17, 2^8]` layer positions),
+- Exact Fermat-5 `merkleWords` lower bound (`layerCount l * (8 * QUINT_PAIR_NZ)`).
 
 Exposes the eager-oracle, domain-split, and geometric-search helpers for `F5_2871.Budgets`.
 -/
@@ -341,7 +344,7 @@ theorem wotsDomain_req (l : Fin 4) (lf ctr : Nat) (ta : BitVec 64) (cur : BitVec
 theorem hmsg_pos_injective (s : Salt) (msg : Message) :
     Function.Injective (fun i : Fin (FTS_MAX_CTR + 1) => reqHMsgFolded (foldSalt s i.val) msg) := by
   intro i j he
-  have hs : foldSalt s i.val = foldSalt s j.val := reqHMsgFolded_salt_injective he
+  have hs : foldSalt s i.val = foldSalt s j.val := (SecCodec.hMsg_input_injective he).1
   have hi : i.val < 2 ^ 64 := lt_of_lt_of_le i.isLt (by decide)
   have hj : j.val < 2 ^ 64 := lt_of_lt_of_le j.isLt (by decide)
   exact Fin.ext (foldSalt_injective_step s hi hj hs)
@@ -533,11 +536,11 @@ def trialCount : Option (Fin 4) → Nat
   | some l => htGm l + 1
 
 def Target : Option (Fin 4) → Type
-  | none => Nat → Nat
+  | none => Unit
   | some l => Fin (2 ^ htP l)
 
 def accepts : (k : Option (Fin 4)) → Target k → BitVec 256 → Bool
-  | none, tgt => hmsgAcceptT tgt
+  | none, _ => hmsgAccept
   | some l, t => fun a => wotsAcceptAns l a t.val
 
 def grindDomain : Option (Fin 4) → Query → Prop
@@ -557,8 +560,8 @@ structure Search (k : Option (Fin 4)) where
   injective : Function.Injective (fun i : Fin (trialCount k) => query i.val)
   domain : ∀ i, grindDomain k (query i)
 
-def ftsSearch (tgt : Nat → Nat) (s : Salt) (msg : Message) : Search none where
-  target := tgt
+def ftsSearch (s : Salt) (msg : Message) : Search none where
+  target := ()
   query i := reqHMsgFolded (foldSalt s i) msg
   bounded _ := by change 0 < 6; decide
   injective := hmsg_pos_injective s msg
@@ -573,7 +576,7 @@ def wotsSearch (l : Fin 4) (lf : Nat) (ta : BitVec 64) (cur : BitVec 256) (t : F
   domain i := wotsDomain_req l lf i ta cur
 
 def ftsFor (h : Hash) (sk : SecretKey) (msg : Message) : Search none :=
-  ftsSearch (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
+  ftsSearch (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg
 
 def wotsFor (h : Hash) (sk : SecretKey) (l : Fin 4) (t : Fin (layerPositions l)) :
     Search (some l) :=
@@ -616,11 +619,6 @@ theorem ftsFor_merge (f g : FinHash) (sk : SecretKey) (msg : Message) :
     ftsFor (extend ∅ (merge nonGrind f g)) sk msg = ftsFor (extend ∅ f) sk msg := by
   unfold ftsFor
   rw [salt_congr (agrees_merge _ _) sk msg]
-  have htgt : gcTgtF (extend ∅ (merge nonGrind f g)) (skSeedOf sk) = gcTgtF (extend ∅ f) (skSeedOf sk) := by
-    funext pos
-    unfold gcTgtF
-    rw [xmssNodeM_congr (agrees_merge _ _)]
-  rw [htgt]
 
 theorem wotsFor_merge (f g : FinHash) (sk : SecretKey) (l : Fin 4)
     (t : Fin (layerPositions l)) :
@@ -656,17 +654,17 @@ theorem Search.ctr_none {k : Option (Fin 4)} (s : Search k) (f : FinHash) :
 
 /-- Conservative lower bounds on acceptance probabilities in units of `10^-9`. -/
 def minAccept : Option (Fin 4) → Nat
-  | none => 9006
-  | some l => ![18996, 20424, 18956, 23135] l
+  | none => 10355
+  | some l => ![22114, 12757, 22152, 45459] l
 
 /-- Conservative failure exponents `log2(1 / (1 - p)^trials)`. -/
 def failExponent : Option (Fin 4) → Nat
-  | none => 435
-  | some l => ![229, 247, 229, 139] l
+  | none => 501
+  | some l => ![267, 308, 167, 137] l
 
 def acceptCountLow : Option (Fin 4) → Nat
   | none => HMSG_ACCEPT_COUNT
-  | some l => layerCount l * (64 * QUINT_PAIR_NZ)
+  | some l => layerCount l * (8 * QUINT_PAIR_NZ)
 
 noncomputable def badRate (k : Option (Fin 4)) : ℝ := ((10 ^ 9 - minAccept k : Nat) : ℝ) / 10 ^ 9
 
@@ -678,7 +676,7 @@ theorem card_accepts_ge (k : Option (Fin 4)) (t : Target k) :
   cases k with
   | none =>
     simp only [acceptCountLow, accepts]
-    exact le_of_eq ((card_hmsgAcceptT_eq t).trans card_hmsgAccept).symm
+    exact le_of_eq card_hmsgAccept.symm
   | some l =>
     simp only [acceptCountLow, accepts]
     exact card_wotsAcceptAns_ge l t.val t.isLt
@@ -880,8 +878,8 @@ private theorem sign_layer_succeeds (h : Hash) (sk : SecretKey) (t : Position) (
 theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
     (ok : ¬signingFailure h sk) : ∃ s, signStructF h sk msg = some s := by
   let baseSalt := saltOf (h (reqPrfMsg (skPrfOf sk) msg))
-  have hfts : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
-  cases hc : findFtsCtrF h (gcTgtF h (skSeedOf sk)) baseSalt msg with
+  have hfts : findFtsCtrF h baseSalt msg ≠ none := fun hn => ok (Or.inl ⟨msg, hn⟩)
+  cases hc : findFtsCtrF h baseSalt msg with
   | none => exact (hfts hc).elim
   | some walkIdx =>
     let d := decodeHMsg (h (reqHMsgFolded (foldSalt baseSalt walkIdx) msg))
@@ -922,7 +920,7 @@ theorem sign_succeeds (h : Hash) (sk : SecretKey) (msg : Message)
         some (s3, xmssRoot256F h (skSeedOf sk) ⟨3, by decide⟩ (htTreeAddr t.val ⟨3, by decide⟩))) hcr3) h3
     unfold signStructF
     dsimp only [Bind.bind, Option.bind, Pure.pure]
-    rw [show findFtsCtrF h (gcTgtF h (skSeedOf sk)) (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
+    rw [show findFtsCtrF h (saltOf (h (reqPrfMsg (skPrfOf sk) msg))) msg = some walkIdx from hc]
     dsimp only
     rw [show signHtLayerF h (skSeedOf sk) t.val ⟨0, by decide⟩ (bgsRoot256F h (skSeedOf sk) (BitVec.ofNat 64 t.val)) =
       some (s0, xmssRoot256F h (skSeedOf sk) ⟨0, by decide⟩ (htTreeAddr t.val ⟨0, by decide⟩)) from h0']

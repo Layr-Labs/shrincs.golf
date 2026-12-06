@@ -1,5 +1,7 @@
 import ShrincsGolf
 
+set_option Elab.async false
+
 namespace ShrincsGolfCandidate.F5_2871.SecTransfer
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 set_option backward.isDefEq.respectTransparency false

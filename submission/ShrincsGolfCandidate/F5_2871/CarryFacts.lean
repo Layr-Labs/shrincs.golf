@@ -1,13 +1,9 @@
 import ShrincsGolfCandidate.F5_2871.Wire
 
+set_option Elab.async false
+
 /-!
 # F5_2871 WOTS+C Carry Facts & Parameterized Submission Constructor
-
-Derived from submission ecf9306b's file of the same name (Apache 2.0), with FF-GardenFn's dense-label change
-(submissions 8e750bc8 and c25fe452). Changed for the dense layer labels: `wots_incomparableC` keeps its statement;
-its proof gets equality of every digit from the fixed digit sum and then applies the restated `acceptC_inj`
-(equality of all `extractDigitC` coordinates). `f5Sub` now has `sizes.signature = 2844`. Every other statement is
-unchanged.
 
 Provides:
 - `f5Sub`: parameterized `Submission` with `sizes := { signature := SIG_BYTES }`, so
@@ -25,7 +21,7 @@ open ShrincsGolfCandidate.F5_2871.Requests
 open ShrincsGolfCandidate.F5_2871.Digits
 open ShrincsGolfCandidate.F5_2871.BgsCode
 
-/-- Parameterized `F5_2871` submission (`sizes.signature = 2844` definitionally). -/
+/-- Parameterized `F5_2871` submission (`sizes.signature = 2871` definitionally). -/
 def f5Sub (layout : Layout) (image : Program → Riscv.Image) : Submission :=
   { sizes := { signature := SIG_BYTES }, layout := layout, image := image }
 
@@ -68,7 +64,13 @@ theorem wots_incomparableC (l : Fin 4) (t : Nat) {p q : Node}
     have hsum : ∑ c : Fin (htL l), extractDigitC l p.1 p.2 c =
         ∑ c : Fin (htL l), extractDigitC l q.1 q.2 c := by rw [sp, sq]
     exact fun c => (Finset.sum_eq_sum_iff_of_le (fun c _ => hle c)).mp hsum c (Finset.mem_univ c)
-  exact acceptC_inj l t hp hq heq
+  apply acceptC_inj l t hp hq
+  intro c hc
+  have hLe := htL_eq l
+  have hcL : c < htL l := by omega
+  have h := heq ⟨c, hcL⟩
+  simp only [extractDigitC, hc, if_true] at h
+  exact h
 
 /-- Constant WOTS+C verification step sum for any structurally valid carry digest. -/
 theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l lo hi = true) :
@@ -83,4 +85,3 @@ theorem verify_steps_sumC (l : Fin 4) (lo hi : BitVec 64) (valid : wotsValidC l 
   omega
 
 end ShrincsGolfCandidate.F5_2871.Spec
-

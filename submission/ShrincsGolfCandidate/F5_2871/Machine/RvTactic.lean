@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.F5_2871.Machine.RvPath
 
+set_option Elab.async false
+
 /-!
 # Kernel-checked symbolic execution witnesses
 

@@ -2,12 +2,14 @@ import ShrincsGolf
 import Mathlib.Data.BitVec
 import Mathlib.Tactic
 
+set_option Elab.async false
+
 /-!
 # F5_2871 64-byte Random Oracle Request Framing, Fermat-5 Nodes (`M = 5`), and Domain Separation
 
 Every oracle query in `F5_2871` (`S = 2,871 B`, Tier A Master-Ready Pure-Additive Fermat-5:
 12-round Guardless/1-Guard Sparse De Bruijn `ALL11_1G_L3` + 8B-header 6-block `WOTS_COMPRESS`
-+ PR #291 One-Pass WOTS+C Digest Carry + 97-bit counter-mode salt walk) is either a
++ PR #291 One-Pass WOTS+C Digest Carry + PR #301 129-bit Folded Salt-Walk) is either a
 1-block (64 B, `n = 0`) or 6-block (384 B, `n = 5`) query.
 -/
 
@@ -18,198 +20,171 @@ open ShrincsGolf BigOperators
 /-- A 16-byte (128-bit) node represented as two 64-bit little-endian words `(lo, hi)`. -/
 abbrev Node := BitVec 64 × BitVec 64
 
-/-- Radix-35 chain node (`M = 35 * 2^123`): `(lo64, hi59, dig35)`. -/
-abbrev NodeC := BitVec 64 × BitVec 59 × Fin 35
+/-- Fermat-5 chain node (`M = 5 * 2^126`): `(lo64, hi62, quint)`. -/
+abbrev NodeC := BitVec 64 × BitVec 62 × Fin 5
 
-/-- Radix-35 Merkle node (`M = 35 * 2^122`): `(lo64, hi58, dig35)`. -/
-abbrev NodeM := BitVec 64 × BitVec 58 × Fin 35
+/-- Fermat-5 Merkle node (`M = 5 * 2^125`): `(lo64, hi61, quint)`. -/
+abbrev NodeM := BitVec 64 × BitVec 61 × Fin 5
 
-/-- 97-bit counter-mode salt (`lo64` in bits `0..63`, `hi33` in bits `64..96`). -/
-abbrev Salt := BitVec 97
+/-- 129-bit folded salt (`lo64` in bits `0..63`, `hi64` in bits `64..127`, `top1` in bit `128`). -/
+abbrev Salt := BitVec 129
 
-/-- Zero Radix-35 chain node (used as `guard` on guardless BGS rounds and `childRoot` at `ri = 11`). -/
-def zeroNodeC : NodeC := (0#64, 0#59, ⟨0, by decide⟩)
+/-- Zero Fermat-5 chain node (used as `guard` on guardless BGS rounds and `childRoot` at `ri = 11`). -/
+def zeroNodeC : NodeC := (0#64, 0#62, ⟨0, by decide⟩)
 
-/-- Zero Radix-35 Merkle node. -/
-def zeroNodeM : NodeM := (0#64, 0#58, ⟨0, by decide⟩)
+/-- Zero Fermat-5 Merkle node. -/
+def zeroNodeM : NodeM := (0#64, 0#61, ⟨0, by decide⟩)
 
-/-- Extract the Radix-35 digit `((w2 % 35) + 16 * (w3 % 35)) % 35 = (w2 + 2^64 * w3) % 35`
-    from the upper 128 bits of a 256-bit oracle answer (since `2^64 % 35 = 16`). -/
-def quintOf (x : BitVec 256) : Fin 35 :=
-  ⟨((x.extractLsb' 128 64).toNat % 35 + 16 * ((x.extractLsb' 192 64).toNat % 35)) % 35,
-   Nat.mod_lt _ (by decide)⟩
-
-theorem quintOf_eq_hi128_mod (x : BitVec 256) :
-    (quintOf x).val = (x.extractLsb' 128 128).toNat % 35 := by
-  unfold quintOf; dsimp only
-  have h128 : (x.extractLsb' 128 128).toNat =
-      (x.extractLsb' 128 64).toNat + 2 ^ 64 * (x.extractLsb' 192 64).toNat := by
-    simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-    have hdiv : x.toNat / 2 ^ 192 = (x.toNat / 2 ^ 128) / 2 ^ 64 := by
-      rw [Nat.div_div_eq_div_mul]; rfl
-    have hmod : ((x.toNat / 2 ^ 128) % 2 ^ 128) =
-        (x.toNat / 2 ^ 128) % 2 ^ 64 + 2 ^ 64 * (((x.toNat / 2 ^ 128) / 2 ^ 64) % 2 ^ 64) := by
-      set v := x.toNat / 2 ^ 128
-      have h1 : v = v % 2 ^ 64 + 2 ^ 64 * (v / 2 ^ 64) := (Nat.mod_add_div v (2 ^ 64)).symm
-      have h2 : v / 2 ^ 64 = (v / 2 ^ 64) % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) / 2 ^ 64) :=
-        (Nat.mod_add_div (v / 2 ^ 64) (2 ^ 64)).symm
-      have hlt : v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64) < 2 ^ 128 := by
-        have ha := Nat.mod_lt v (by decide : 0 < 2 ^ 64)
-        have hb := Nat.mod_lt (v / 2 ^ 64) (by decide : 0 < 2 ^ 64)
-        omega
-      calc v % 2 ^ 128
-          = (v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64) +
-              2 ^ 128 * ((v / 2 ^ 64) / 2 ^ 64)) % 2 ^ 128 := by
-            congr 1
-            calc v = v % 2 ^ 64 + 2 ^ 64 * (v / 2 ^ 64) := h1
-              _ = v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) / 2 ^ 64)) := by
-                conv_lhs => rw [h2]
-              _ = v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64) +
-                  2 ^ 128 * ((v / 2 ^ 64) / 2 ^ 64) := by ring
-        _ = (v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64)) % 2 ^ 128 :=
-            Nat.add_mul_mod_self_left _ _ _
-        _ = v % 2 ^ 64 + 2 ^ 64 * ((v / 2 ^ 64) % 2 ^ 64) := Nat.mod_eq_of_lt hlt
-    rw [hdiv, ← hmod]
-  rw [h128]
-  have h16 : (2 ^ 64 : Nat) % 35 = 16 := by decide
-  conv_rhs => rw [Nat.add_mod, Nat.mul_mod, h16]
-  simp [Nat.add_mod, Nat.mul_mod]
+/-- Extract the Fermat-5 digit `((w2 % 5) + (w3 % 5)) % 5` from a 256-bit oracle answer. -/
+def quintOf (x : BitVec 256) : Fin 5 :=
+  ⟨((x.extractLsb' 128 64).toNat % 5 + (x.extractLsb' 192 64).toNat % 5) % 5, by omega⟩
 
 /-- Extract a 128-bit `Node` from the low 128 bits of a 256-bit oracle answer. -/
 def loNode (x : BitVec 256) : Node :=
   (x.extractLsb' 0 64, x.extractLsb' 64 64)
 
-/-- Extract a Radix-35 chain node `NodeC` from a 256-bit oracle answer. -/
+/-- Extract a Fermat-5 chain node `NodeC` from a 256-bit oracle answer. -/
 def loNodeC (x : BitVec 256) : NodeC :=
-  (x.extractLsb' 0 64, x.extractLsb' 64 59, quintOf x)
+  (x.extractLsb' 0 64, x.extractLsb' 64 62, quintOf x)
 
-/-- Extract a Radix-35 Merkle node `NodeM` from a 256-bit oracle answer. -/
+/-- Extract a Fermat-5 Merkle node `NodeM` from a 256-bit oracle answer. -/
 def loNodeM (x : BitVec 256) : NodeM :=
-  (x.extractLsb' 0 64, x.extractLsb' 64 58, quintOf x)
+  (x.extractLsb' 0 64, x.extractLsb' 64 61, quintOf x)
 
-/-- Extract a 97-bit `Salt` from the low 97 bits of a 256-bit oracle answer. -/
+/-- Extract a 129-bit `Salt` from the low 129 bits of a 256-bit oracle answer. -/
 def saltOf (x : BitVec 256) : Salt :=
-  x.extractLsb' 0 97
+  x.extractLsb' 0 129
 
-/-- Low 64 bits of a 97-bit salt (`w2` of `H_MSG`). -/
+/-- Low 64 bits of a 129-bit salt (`w2` of `H_MSG`). -/
 def saltLo (s : Salt) : BitVec 64 := s.extractLsb' 0 64
 
-/-- High 33 bits of a 97-bit salt, zero-extended to 64 bits (`w3` of `H_MSG`). -/
+/-- Middle 64 bits of a 129-bit salt (`w3` of `H_MSG`). -/
 def saltHi (s : Salt) : BitVec 64 := s.extractLsb' 64 64
 
-/-- Reassemble a 97-bit salt from `(lo, hi)` (only the low 33 bits of `hi` are used). -/
-def mkSalt (lo hi : BitVec 64) : Salt :=
-  hi.extractLsb' 0 33 ++ lo
+/-- Top 1 bit of a 129-bit salt (bit 8 of `w0` of `H_MSG`). -/
+def saltTop1 (s : Salt) : Nat := (s.extractLsb' 128 1).toNat
 
-/-- Counter-mode salt walk: the `i`-th salt of the walk from `s` is `s + i (mod 2^97)`. -/
+/-- Reassemble a 129-bit salt from `(lo, hi, top1)`. -/
+def mkSalt (lo hi : BitVec 64) (top1 : BitVec 1) : Salt :=
+  top1 ++ (hi ++ lo)
+
+/-- PR #301 folded salt-walk: XOR the low 64 bits of `s` with `i < 2^64`. -/
 def foldSalt (s : Salt) (i : Nat) : Salt :=
-  s + BitVec.ofNat 97 i
+  mkSalt (saltLo s ^^^ BitVec.ofNat 64 i) (saltHi s) (s.extractLsb' 128 1)
 
-theorem saltHi_lt (s : Salt) : (saltHi s).toNat < 2 ^ 33 := by
-  unfold saltHi
-  rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-  have hs : s.toNat < 2 ^ 97 := s.isLt
-  have hd : s.toNat / 2 ^ 64 < 2 ^ 33 := by
-    rw [Nat.div_lt_iff_lt_mul (by positivity)]
-    calc s.toNat < 2 ^ 97 := hs
-      _ = 2 ^ 33 * 2 ^ 64 := by norm_num
-  exact lt_of_le_of_lt (Nat.mod_le _ _) hd
+theorem saltTop1_lt (s : Salt) : saltTop1 s < 2 := (s.extractLsb' 128 1).isLt
 
-theorem mkSalt_parts (s : Salt) : mkSalt (saltLo s) (saltHi s) = s := by
+theorem mkSalt_parts (s : Salt) : mkSalt (saltLo s) (saltHi s) (s.extractLsb' 128 1) = s := by
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
   unfold mkSalt saltLo saltHi
-  rw [BitVec.getLsbD_append]
-  by_cases h64 : i < 64
-  · rw [if_pos h64, BitVec.getLsbD_extractLsb']; simp [h64]
-  · rw [if_neg h64, BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
-    have h1 : i - 64 < 33 := by omega
-    have h2 : i - 64 < 64 := by omega
-    have h3 : 64 + (i - 64) = i := by omega
-    simp [h1, h2, h3]
+  by_cases h128 : i < 128
+  · rw [BitVec.getLsbD_append, if_pos h128, BitVec.getLsbD_append]
+    by_cases h64 : i < 64
+    · rw [if_pos h64, BitVec.getLsbD_extractLsb']; simp [h64]
+    · rw [if_neg h64, BitVec.getLsbD_extractLsb']
+      have h1 : i - 64 < 64 := by omega
+      have h2 : 64 + (i - 64) = i := by omega
+      simp [h1, h2]
+  · rw [BitVec.getLsbD_append, if_neg h128, BitVec.getLsbD_extractLsb']
+    have h1 : i - 128 < 1 := by omega
+    have h2 : 128 + (i - 128) = i := by omega
+    simp [h1, h2]
 
-theorem saltLo_mkSalt (lo hi : BitVec 64) : saltLo (mkSalt lo hi) = lo := by
+theorem saltLo_mkSalt (lo hi : BitVec 64) (t : BitVec 1) : saltLo (mkSalt lo hi t) = lo := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi'
   simp only [saltLo, mkSalt, BitVec.getLsbD_extractLsb', hi', decide_true, Bool.true_and, Nat.zero_add]
-  rw [BitVec.getLsbD_append, if_pos hi']
+  rw [BitVec.getLsbD_append, if_pos (by omega : i < 128), BitVec.getLsbD_append, if_pos hi']
 
-theorem saltHi_mkSalt (lo hi : BitVec 64) (hhi : hi.toNat < 2 ^ 33) : saltHi (mkSalt lo hi) = hi := by
+theorem saltHi_mkSalt (lo hi : BitVec 64) (t : BitVec 1) : saltHi (mkSalt lo hi t) = hi := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi'
   simp only [saltHi, mkSalt, BitVec.getLsbD_extractLsb', hi', decide_true, Bool.true_and]
-  rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (64 + i < 64)), Nat.add_sub_cancel_left,
-    BitVec.getLsbD_extractLsb', Nat.zero_add]
-  by_cases h33 : i < 33
-  · simp [h33]
-  · have hz : hi.getLsbD i = false := by
-      rw [← BitVec.testBit_toNat]
-      exact Nat.testBit_lt_two_pow (lt_of_lt_of_le hhi (Nat.pow_le_pow_right (by decide) (by omega)))
-    simp [h33, hz]
+  rw [BitVec.getLsbD_append, if_pos (by omega : 64 + i < 128),
+    BitVec.getLsbD_append, if_neg (by omega : ¬ (64 + i < 64)), Nat.add_sub_cancel_left]
+
+theorem saltTop1_mkSalt (lo hi : BitVec 64) (t : BitVec 1) :
+    (mkSalt lo hi t).extractLsb' 128 1 = t := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi'
+  simp only [mkSalt, BitVec.getLsbD_extractLsb', hi', decide_true, Bool.true_and]
+  rw [BitVec.getLsbD_append, if_neg (by omega : ¬ (128 + i < 128)), Nat.add_sub_cancel_left]
 
 theorem salt_eq_of_parts {a b : Salt}
-    (hlo : saltLo a = saltLo b) (hhi : saltHi a = saltHi b) : a = b := by
-  rw [← mkSalt_parts a, ← mkSalt_parts b, hlo, hhi]
+    (hlo : saltLo a = saltLo b) (hhi : saltHi a = saltHi b) (ht : saltTop1 a = saltTop1 b) :
+    a = b := by
+  have ht' : a.extractLsb' 128 1 = b.extractLsb' 128 1 := BitVec.eq_of_toNat_eq ht
+  rw [← mkSalt_parts a, ← mkSalt_parts b, hlo, hhi, ht']
 
 theorem foldSalt_injective_salt (i : Nat) : Function.Injective (fun s : Salt => foldSalt s i) := by
   intro a b h
-  have h' : a + BitVec.ofNat 97 i = b + BitVec.ofNat 97 i := h
-  have := congrArg (fun z => z - BitVec.ofNat 97 i) h'
-  simpa only [BitVec.add_sub_cancel] using this
+  have hlo : saltLo a ^^^ BitVec.ofNat 64 i = saltLo b ^^^ BitVec.ofNat 64 i := by
+    have := congrArg saltLo h
+    simpa only [foldSalt, saltLo_mkSalt] using this
+  have hlo' : saltLo a = saltLo b := by
+    have := congrArg (fun z => z ^^^ BitVec.ofNat 64 i) hlo
+    simpa only [BitVec.xor_assoc, BitVec.xor_self, BitVec.xor_zero] using this
+  have hhi : saltHi a = saltHi b := by
+    have := congrArg saltHi h
+    simpa only [foldSalt, saltHi_mkSalt] using this
+  have ht : a.extractLsb' 128 1 = b.extractLsb' 128 1 := by
+    have := congrArg (fun x : Salt => x.extractLsb' 128 1) h
+    simpa only [foldSalt, saltTop1_mkSalt] using this
+  exact salt_eq_of_parts hlo' hhi (congrArg BitVec.toNat ht)
 
 theorem foldSalt_injective_step (s : Salt) {i j : Nat} (hi : i < 2 ^ 64) (hj : j < 2 ^ 64)
     (h : foldSalt s i = foldSalt s j) : i = j := by
-  have h' : s + BitVec.ofNat 97 i = s + BitVec.ofNat 97 j := h
-  have hbv : BitVec.ofNat 97 i = BitVec.ofNat 97 j := by
-    have := congrArg (fun z => z - s) h'
-    simpa only [BitVec.add_comm s, BitVec.add_sub_cancel] using this
+  have hlo : saltLo s ^^^ BitVec.ofNat 64 i = saltLo s ^^^ BitVec.ofNat 64 j := by
+    have := congrArg saltLo h
+    simpa only [foldSalt, saltLo_mkSalt] using this
+  have hbv : BitVec.ofNat 64 i = BitVec.ofNat 64 j := by
+    have := congrArg (fun z => saltLo s ^^^ z) hlo
+    simpa only [← BitVec.xor_assoc, BitVec.xor_self, BitVec.zero_xor] using this
   have hn := congrArg BitVec.toNat hbv
-  have hi' : i < 2 ^ 97 := lt_trans hi (by norm_num)
-  have hj' : j < 2 ^ 97 := lt_trans hj (by norm_num)
-  simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi', Nat.mod_eq_of_lt hj'] using hn
+  simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hi, Nat.mod_eq_of_lt hj] using hn
 
-/-- Lossless 2-word (128-bit) packing of a Radix-35 Merkle node `NodeM`:
-    `w0 = lo64`, `w1 = hi58.zeroExtend 64 ||| (dig35.val <<< 58)`. -/
+/-- Lossless 2-word (128-bit) packing of a Fermat-5 Merkle node `NodeM`:
+    `w0 = lo64`, `w1 = hi61.zeroExtend 64 ||| (quint.val <<< 61)`. -/
 def packNodeM (n : NodeM) : Node :=
-  (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 n.2.2.val <<< 58))
+  (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 n.2.2.val <<< 61))
 
-/-- Radix-35 Merkle-form 2-word projection of a 256-bit oracle answer (`lo = w0`,
-    `hi = (w1 & (2^58-1)) + quintOf(x) * 2^58`). -/
+/-- Radix-5 Merkle-form 2-word projection of a 256-bit oracle answer (`lo = w0`,
+    `hi = (w1 & (2^61-1)) + quintOf(x) * 2^61`). -/
 def merkleWords (x : BitVec 256) : Node :=
   packNodeM (loNodeM x)
 
 theorem packNodeM_snd_toNat (n : NodeM) :
-    (packNodeM n).2.toNat = n.2.1.toNat + n.2.2.val * 2 ^ 58 := by
-  have h1 : n.2.1.toNat < 2 ^ 58 := n.2.1.isLt
-  have hq : n.2.2.val < 35 := n.2.2.isLt
-  have hsum : n.2.1.toNat + n.2.2.val * 2 ^ 58 < 2 ^ 64 := by omega
-  have hbv : (packNodeM n).2 = BitVec.ofNat 64 (n.2.1.toNat + n.2.2.val * 2 ^ 58) := by
+    (packNodeM n).2.toNat = n.2.1.toNat + n.2.2.val * 2 ^ 61 := by
+  have h1 : n.2.1.toNat < 2 ^ 61 := n.2.1.isLt
+  have hq : n.2.2.val < 5 := n.2.2.isLt
+  have hsum : n.2.1.toNat + n.2.2.val * 2 ^ 61 < 2 ^ 64 := by omega
+  have hbv : (packNodeM n).2 = BitVec.ofNat 64 (n.2.1.toNat + n.2.2.val * 2 ^ 61) := by
     apply BitVec.eq_of_getLsbD_eq
     intro i hi
     simp only [packNodeM, BitVec.getLsbD_or, BitVec.zeroExtend, BitVec.getLsbD_setWidth,
       BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and]
-    by_cases h58 : i < 58
-    · simp only [h58, decide_true, Bool.not_true, Bool.false_and, Bool.or_false]
+    by_cases h61 : i < 61
+    · simp only [h61, decide_true, Bool.not_true, Bool.false_and, Bool.or_false]
       rw [BitVec.getLsbD, Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
-      have hpow : 2 ^ 58 = 2 ^ i * 2 ^ (58 - i) := by rw [← pow_add, Nat.add_sub_cancel' (by omega)]
-      have hrew : n.2.1.toNat + n.2.2.val * 2 ^ 58 =
-          n.2.1.toNat + (n.2.2.val * 2 ^ (58 - i)) * 2 ^ i := by rw [hpow]; ring
+      have hpow : 2 ^ 61 = 2 ^ i * 2 ^ (61 - i) := by rw [← pow_add, Nat.add_sub_cancel' (by omega)]
+      have hrew : n.2.1.toNat + n.2.2.val * 2 ^ 61 =
+          n.2.1.toNat + (n.2.2.val * 2 ^ (61 - i)) * 2 ^ i := by rw [hpow]; ring
       rw [hrew, Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide : 0 < 2))]
-      obtain ⟨k, hk⟩ : 2 ∣ 2 ^ (58 - i) := dvd_pow_self 2 (by omega)
+      obtain ⟨k, hk⟩ : 2 ∣ 2 ^ (61 - i) := dvd_pow_self 2 (by omega)
       rw [hk, show n.2.2.val * (2 * k) = 2 * (n.2.2.val * k) by ring, Nat.add_mul_mod_self_left]
-    · have hge : 58 ≤ i := by omega
-      have hsub : i - 58 < 64 := by omega
+    · have hge : 61 ≤ i := by omega
+      have hsub : i - 61 < 64 := by omega
       have hn0 : n.2.1.getLsbD i = false := by
         rw [BitVec.getLsbD]
         exact Nat.testBit_lt_two_pow (lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by decide) hge))
-      simp only [h58, decide_false, Bool.not_false, Bool.true_and, hsub, decide_true, hn0, Bool.false_or]
+      simp only [h61, decide_false, Bool.not_false, Bool.true_and, hsub, decide_true, hn0, Bool.false_or]
       rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
-      have hpow : 2 ^ i = 2 ^ 58 * 2 ^ (i - 58) := by rw [← pow_add, Nat.add_sub_cancel' hge]
+      have hpow : 2 ^ i = 2 ^ 61 * 2 ^ (i - 61) := by rw [← pow_add, Nat.add_sub_cancel' hge]
       rw [hpow, ← Nat.div_div_eq_div_mul,
         Nat.add_mul_div_right _ _ (Nat.pow_pos (by decide : 0 < 2)),
         Nat.div_eq_of_lt h1, Nat.zero_add]
   have h2 := congrArg BitVec.toNat hbv
   simpa only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hsum] using h2
 
-theorem packNodeM_snd_lt (n : NodeM) : (packNodeM n).2.toNat < 35 * 2 ^ 58 := by
+theorem packNodeM_snd_lt (n : NodeM) : (packNodeM n).2.toNat < 5 * 2 ^ 61 := by
   rw [packNodeM_snd_toNat]
   have h1 := n.2.1.isLt
   have h2 := n.2.2.isLt
@@ -228,10 +203,10 @@ theorem packNodeM_injective : Function.Injective packNodeM := by
   have heqq : aq = bq := Fin.ext (by omega)
   subst h0; subst heq1; subst heqq; rfl
 
-/-- Embed a base-35 digit as a 64-bit word (`0..34`). -/
-def quint64 (q : Fin 35) : BitVec 64 := BitVec.ofNat 64 q.val
+/-- Embed a base-5 digit as a 64-bit word (`0..4`). -/
+def quint64 (q : Fin 5) : BitVec 64 := BitVec.ofNat 64 q.val
 
-theorem quint64_toNat (q : Fin 35) : (quint64 q).toNat = q.val := by
+theorem quint64_toNat (q : Fin 5) : (quint64 q).toNat = q.val := by
   simp only [quint64, BitVec.toNat_ofNat]
   have := q.isLt; omega
 
@@ -240,7 +215,7 @@ theorem quint64_injective : Function.Injective quint64 := by
   have := congrArg BitVec.toNat h
   simpa only [quint64_toNat] using this
 
-/-- Zero-extended low 123 bits of a chain node `NodeC` as two 64-bit words `(lo64, hi59.zeroExtend 64)`. -/
+/-- Zero-extended low 126 bits of a chain node `NodeC` as two 64-bit words `(lo64, hi62.zeroExtend 64)`. -/
 def nodeCTo128 (n : NodeC) : Node := (n.1, n.2.1.zeroExtend 64)
 
 theorem nodeCTo128_quint_injective {a b : NodeC}
@@ -255,13 +230,13 @@ theorem nodeCTo128_quint_injective {a b : NodeC}
   have hq : aq = bq := quint64_injective h2
   subst h0; subst ha1; subst hq; rfl
 
-/-- Pack a chain node `NodeC` for `WOTS_COMPRESS` into two 64-bit words `(lo64, hi59 ||| ((q % 32) <<< 59))`. -/
+/-- Pack a chain node `NodeC` for `WOTS_COMPRESS` into two 64-bit words `(lo64, hi62 ||| ((q % 4) <<< 62))`. -/
 def wotsSlotWords (n : NodeC) : Node :=
-  (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 (n.2.2.val % 32) <<< 59))
+  (n.1, n.2.1.zeroExtend 64 ||| (BitVec.ofNat 64 (n.2.2.val % 4) <<< 62))
 
-/-- Pack `l ≤ 23` overflow bits `(q_c / 32)` into `w47` of 8B-header `WOTS_COMPRESS` (`< 2^23 < 2^64`). -/
+/-- Pack `l ≤ 23` overflow bits `(q_c / 4)` into `w47` of 8B-header `WOTS_COMPRESS` (`< 2^23 < 2^64`). -/
 def wotsOverflowMask {l : Nat} (ends : Fin l → NodeC) : BitVec 64 :=
-  BitVec.ofNat 64 (∑ c : Fin l, ((ends c).2.2.val / 32) * 2 ^ c.val)
+  BitVec.ofNat 64 (∑ c : Fin l, ((ends c).2.2.val / 4) * 2 ^ c.val)
 
 private theorem sum_bits_lt (k : Nat) (f : Fin k → Nat) (hf : ∀ i, f i < 2) :
     (∑ i : Fin k, f i * 2 ^ i.val) < 2 ^ k := by
@@ -278,16 +253,16 @@ private theorem sum_bits_lt (k : Nat) (f : Fin k → Nat) (hf : ∀ i, f i < 2) 
     omega
 
 theorem wotsOverflowMask_bit {l : Nat} (hl : l ≤ 23) (ends : Fin l → NodeC) (c : Fin l) :
-    ((wotsOverflowMask ends).toNat / 2 ^ c.val) % 2 = (ends c).2.2.val / 32 := by
-  have hlt : (∑ i : Fin l, ((ends i).2.2.val / 32) * 2 ^ i.val) < 2 ^ l :=
-    sum_bits_lt l (fun i => (ends i).2.2.val / 32) (fun i => by have := (ends i).2.2.isLt; omega)
-  have hlt64 : (∑ i : Fin l, ((ends i).2.2.val / 32) * 2 ^ i.val) < 2 ^ 64 :=
+    ((wotsOverflowMask ends).toNat / 2 ^ c.val) % 2 = (ends c).2.2.val / 4 := by
+  have hlt : (∑ i : Fin l, ((ends i).2.2.val / 4) * 2 ^ i.val) < 2 ^ l :=
+    sum_bits_lt l (fun i => (ends i).2.2.val / 4) (fun i => by have := (ends i).2.2.isLt; omega)
+  have hlt64 : (∑ i : Fin l, ((ends i).2.2.val / 4) * 2 ^ i.val) < 2 ^ 64 :=
     lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega))
   have hsplit :
-      (∑ i : Fin l, ((ends i).2.2.val / 32) * 2 ^ i.val) =
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), ((ends i).2.2.val / 32) * 2 ^ i.val) +
-      ((ends c).2.2.val / 32) * 2 ^ c.val +
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), ((ends i).2.2.val / 32) * 2 ^ i.val) := by
+      (∑ i : Fin l, ((ends i).2.2.val / 4) * 2 ^ i.val) =
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val), ((ends i).2.2.val / 4) * 2 ^ i.val) +
+      ((ends c).2.2.val / 4) * 2 ^ c.val +
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), ((ends i).2.2.val / 4) * 2 ^ i.val) := by
     have hd1 : Disjoint (Finset.univ.filter (fun i : Fin l => i.val < c.val)) {c} := by
       simp [Finset.disjoint_singleton_right]
     have hd2 : Disjoint ((Finset.univ.filter (fun i : Fin l => i.val < c.val)) ∪ {c})
@@ -306,20 +281,20 @@ theorem wotsOverflowMask_bit {l : Nat} (hl : l ≤ 23) (ends : Fin l → NodeC) 
     conv_lhs => rw [← hu]
     rw [Finset.sum_union hd2, Finset.sum_union hd1, Finset.sum_singleton]
   have hlow : (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val),
-      ((ends i).2.2.val / 32) * 2 ^ i.val) < 2 ^ c.val := by
+      ((ends i).2.2.val / 4) * 2 ^ i.val) < 2 ^ c.val := by
     have hbij : (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val),
-        ((ends i).2.2.val / 32) * 2 ^ i.val) =
-        ∑ i : Fin c.val, ((ends ⟨i.val, by omega⟩).2.2.val / 32) * 2 ^ i.val := by
+        ((ends i).2.2.val / 4) * 2 ^ i.val) =
+        ∑ i : Fin c.val, ((ends ⟨i.val, by omega⟩).2.2.val / 4) * 2 ^ i.val := by
       refine Finset.sum_bij (fun i hi => ⟨i.val, (Finset.mem_filter.mp hi).2⟩) ?_ ?_ ?_ ?_
       · intro _ _; exact Finset.mem_univ _
       · intro a _ b _ h; exact Fin.ext (congrArg (fun x : Fin c.val => x.val) h)
       · intro i _; exact ⟨⟨i.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩
       · intro _ _; rfl
     rw [hbij]
-    exact sum_bits_lt c.val (fun i => (ends ⟨i.val, by omega⟩).2.2.val / 32)
+    exact sum_bits_lt c.val (fun i => (ends ⟨i.val, by omega⟩).2.2.val / 4)
       (fun i => by have := (ends ⟨i.val, by omega⟩).2.2.isLt; omega)
   have hhi_dvd : (2 ^ (c.val + 1)) ∣
-      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), ((ends i).2.2.val / 32) * 2 ^ i.val) := by
+      (∑ i ∈ Finset.univ.filter (fun i : Fin l => c.val < i.val), ((ends i).2.2.val / 4) * 2 ^ i.val) := by
     refine Finset.dvd_sum fun i hi => ?_
     have hgt : c.val + 1 ≤ i.val := (Finset.mem_filter.mp hi).2
     exact dvd_mul_of_dvd_right (Nat.pow_dvd_pow 2 hgt) _
@@ -328,41 +303,41 @@ theorem wotsOverflowMask_bit {l : Nat} (hl : l ≤ 23) (ends : Fin l → NodeC) 
   have hpos : 0 < 2 ^ c.val := Nat.pow_pos (by decide)
   have hpow : 2 ^ (c.val + 1) = 2 * 2 ^ c.val := by rw [pow_succ, mul_comm]
   rw [hpow, show (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val),
-        ((ends i).2.2.val / 32) * 2 ^ i.val) + ((ends c).2.2.val / 32) * 2 ^ c.val +
+        ((ends i).2.2.val / 4) * 2 ^ i.val) + ((ends c).2.2.val / 4) * 2 ^ c.val +
         2 * 2 ^ c.val * qhi =
       (∑ i ∈ Finset.univ.filter (fun i : Fin l => i.val < c.val),
-        ((ends i).2.2.val / 32) * 2 ^ i.val) + (((ends c).2.2.val / 32) + 2 * qhi) * 2 ^ c.val by ring]
+        ((ends i).2.2.val / 4) * 2 ^ i.val) + (((ends c).2.2.val / 4) + 2 * qhi) * 2 ^ c.val by ring]
   rw [Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hlow, Nat.zero_add, Nat.add_mul_mod_self_left]
-  have hq : (ends c).2.2.val < 35 := (ends c).2.2.isLt
+  have hq : (ends c).2.2.val < 5 := (ends c).2.2.isLt
   exact Nat.mod_eq_of_lt (by omega)
 
 theorem wotsSlotWords_and_overflow_injective {a b : NodeC}
-    (h1 : wotsSlotWords a = wotsSlotWords b) (h2 : a.2.2.val / 32 = b.2.2.val / 32) : a = b := by
+    (h1 : wotsSlotWords a = wotsSlotWords b) (h2 : a.2.2.val / 4 = b.2.2.val / 4) : a = b := by
   rcases a with ⟨a0, a1, aq⟩; rcases b with ⟨b0, b1, bq⟩
   have h0 : a0 = b0 := congrArg Prod.fst h1
-  have hhi : (a1.zeroExtend 64 ||| (BitVec.ofNat 64 (aq.val % 32) <<< 59)) =
-             (b1.zeroExtend 64 ||| (BitVec.ofNat 64 (bq.val % 32) <<< 59)) := congrArg Prod.snd h1
+  have hhi : (a1.zeroExtend 64 ||| (BitVec.ofNat 64 (aq.val % 4) <<< 62)) =
+             (b1.zeroExtend 64 ||| (BitVec.ofNat 64 (bq.val % 4) <<< 62)) := congrArg Prod.snd h1
   subst h0
   have ha1 : a1 = b1 := by
     apply BitVec.eq_of_getLsbD_eq; intro i hi
     have := congrArg (fun v : BitVec 64 => v.getLsbD i) hhi
     have h64 : i < 64 := by omega
-    have hlt59 : ¬ (59 ≤ i) := by omega
+    have hlt62 : ¬ (62 ≤ i) := by omega
     simpa [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend,
-      BitVec.getLsbD_setWidth, hi, h64, hlt59] using this
+      BitVec.getLsbD_setWidth, hi, h64, hlt62] using this
   subst ha1
-  have hmod : aq.val % 32 = bq.val % 32 := by
-    have hbv : BitVec.ofNat 5 (aq.val % 32) = BitVec.ofNat 5 (bq.val % 32) := by
+  have hmod : aq.val % 4 = bq.val % 4 := by
+    have hbv : BitVec.ofNat 2 (aq.val % 4) = BitVec.ofNat 2 (bq.val % 4) := by
       apply BitVec.eq_of_getLsbD_eq
       intro i hi
-      have hbit := congrArg (fun v : BitVec 64 => v.getLsbD (59 + i)) hhi
-      have h64 : 59 + i < 64 := by omega
-      have hnot59 : ¬ (59 + i < 59) := by omega
-      have hsub : 59 + i - 59 = i := by omega
+      have hbit := congrArg (fun v : BitVec 64 => v.getLsbD (62 + i)) hhi
+      have h64 : 62 + i < 64 := by omega
+      have hnot62 : ¬ (62 + i < 62) := by omega
+      have hsub : 62 + i - 62 = i := by omega
       simp only [BitVec.getLsbD_or, BitVec.zeroExtend, BitVec.getLsbD_setWidth,
-        BitVec.getLsbD_shiftLeft, h64, decide_true, Bool.true_and, hnot59, decide_false,
+        BitVec.getLsbD_shiftLeft, h64, decide_true, Bool.true_and, hnot62, decide_false,
         Bool.not_false, hsub] at hbit
-      have ha1f : a1.getLsbD (59 + i) = false := by
+      have ha1f : a1.getLsbD (62 + i) = false := by
         rw [BitVec.getLsbD]
         exact Nat.testBit_lt_two_pow (lt_of_lt_of_le a1.isLt (Nat.pow_le_pow_right (by decide) (by omega)))
       rw [ha1f, Bool.false_or, Bool.false_or] at hbit
@@ -548,9 +523,9 @@ def w0PrfBgs (ri ow lf : Nat) : BitVec 64 :=
 def w0PrfWots (layer lf ch : Nat) : BitVec 64 :=
   BitVec.ofNat 64 (5 + 2 ^ 8 * (layer % 16) + 2 ^ 12 * (lf % 4096) + 2 ^ 24 * (ch % 256))
 
-/-- `H_MSG` word 0: the tag `3` (the 97-bit salt is carried in words `2` and `3`). -/
-def w0HMsgFolded : BitVec 64 :=
-  BitVec.ofNat 64 3
+/-- Folded 129-bit salt `H_MSG` word 0 (`3 | (top1 << 8)`). -/
+def w0HMsgFolded (top1 : Nat) : BitVec 64 :=
+  BitVec.ofNat 64 (3 + 2 ^ 8 * (top1 % 2))
 
 def reqBgsGuard (ri ow lf st : Nat) (treeIdx : BitVec 64) (node : NodeC) : Query :=
   let n := nodeCTo128 node
@@ -610,10 +585,9 @@ def reqPrfMsg (skPrf : Node) (msg : Message) : Query :=
     (msg.extractLsb' 0 64) (msg.extractLsb' 64 64)
     (msg.extractLsb' 128 64) (msg.extractLsb' 192 64)
 
-/-- `H_MSG` request on a 97-bit counter-mode salt (zero transmitted counter):
-`w0 = 3`, `w2 = salt[0..63]`, `w3 = salt[64..96]` (zero-extended), `w4..w7 = msg`. -/
+/-- PR #301 folded 129-bit salt `H_MSG` request (zero transmitted counter). -/
 def reqHMsgFolded (salt : Salt) (msg : Message) : Query :=
-  qBlock1 w0HMsgFolded 0#64 (saltLo salt) (saltHi salt)
+  qBlock1 (w0HMsgFolded (saltTop1 salt)) 0#64 (saltLo salt) (saltHi salt)
     (msg.extractLsb' 0 64) (msg.extractLsb' 64 64)
     (msg.extractLsb' 128 64) (msg.extractLsb' 192 64)
 
@@ -673,7 +647,7 @@ theorem tagOf_reqPrfMsg (sp : Node) (m : Message) :
 
 theorem tagOf_reqHMsgFolded (s : Salt) (m : Message) :
     tagOf (reqHMsgFolded s m) = 3 := by
-  simp only [tagOf, reqHMsgFolded, word0Of_qBlock1, w0HMsgFolded, BitVec.toNat_ofNat] <;> omega
+  simp only [tagOf, reqHMsgFolded, word0Of_qBlock1, w0HMsgFolded, BitVec.toNat_ofNat]; omega
 
 theorem kindOf_reqBgsGuard (ri ow lf st : Nat) (ta : BitVec 64) (n : NodeC) :
     kindOf (reqBgsGuard ri ow lf st ta n) = 1 := by
@@ -722,21 +696,5 @@ theorem kindOf_reqPrfBgs (ri ow lf : Nat) (ta : BitVec 64) (s : Node) :
 theorem kindOf_reqPrfWots (ly lf ch : Nat) (ta : BitVec 64) (s : Node) :
     kindOf (reqPrfWots ly lf ch ta s) = 1 := by
   simp only [kindOf, reqPrfWots, word0Of_qBlock1, w0PrfWots, BitVec.toNat_ofNat]; omega
-
-theorem reqHMsgFolded_salt_injective {s s' : Salt} {m m' : Message}
-    (h : reqHMsgFolded s m = reqHMsgFolded s' m') : s = s' := by
-  unfold reqHMsgFolded qBlock1 at h
-  have hval := eq_of_heq (Sigma.mk.inj h).2
-  have heq : ∀ j : Fin 8,
-      unpackWord (packWords 8 ![w0HMsgFolded, 0#64, saltLo s, saltHi s,
-        m.extractLsb' 0 64, m.extractLsb' 64 64, m.extractLsb' 128 64, m.extractLsb' 192 64]) j =
-      unpackWord (packWords 8 ![w0HMsgFolded, 0#64, saltLo s', saltHi s',
-        m'.extractLsb' 0 64, m'.extractLsb' 64 64, m'.extractLsb' 128 64, m'.extractLsb' 192 64]) j :=
-    fun j => congrArg (fun b => unpackWord b j) hval
-  have hw2 : saltLo s = saltLo s' := by
-    have := heq 2; simpa [unpackWord_packWords] using this
-  have hw3 : saltHi s = saltHi s' := by
-    have := heq 3; simpa [unpackWord_packWords] using this
-  exact salt_eq_of_parts hw2 hw3
 
 end ShrincsGolfCandidate.F5_2871.Requests

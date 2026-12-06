@@ -9,6 +9,8 @@ import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Card
 
+set_option Elab.async false
+
 /-!
 # F5_2871 Exact Guarded (`shapeG`, `shapeL`) & Guardless Model E (`shape0`, `shapeGL`) Local IE
 
@@ -1150,30 +1152,5 @@ def locGLNum (is0 : Bool) (v o u : Nat) : Int :=
 
 def locGLDen (is0 : Bool) (v o u : Nat) : Nat :=
   (if is0 then BGS_N0 else BGS_NGL) ^ (v + o + 1) * 15 ^ (o + u)
-
-/-- Checked by `decide +kernel`: every cell `(v, o, u)` (`v + o ≤ 6, u ≤ 18`) satisfies
-    `locGLNum / locGLDen ≤ f5LocalGLHi / unit`. -/
-theorem locGLHi_cert_all :
-    ([true, false] : List Bool).all (fun is0 =>
-      schedGL.all (fun (v, o) =>
-        (List.range 19).all (fun u =>
-          decide (locGLNum is0 v o u * (unit : Int) ≤
-            (f5LocalGLHi is0 v o u : Int) * (locGLDen is0 v o u : Int))))) = true := by
-  decide +kernel
-
-theorem locGLHi_spec (is0 : Bool) {v o u : Nat} (hm : v + o ≤ 6) (hu : u ≤ 18) :
-    (locGLNum is0 v o u : ℚ) / (locGLDen is0 v o u : ℚ) ≤ interp (f5LocalGLHi is0 v o u) := by
-  have hv : v ≤ 6 := by omega
-  have ho : o ≤ 6 := by omega
-  have hmem : (v, o) ∈ schedGL := by
-    interval_cases v <;> interval_cases o <;> first | omega | decide
-  have h1 := List.all_eq_true.mp locGLHi_cert_all is0 (by cases is0 <;> simp)
-  have h2 := List.all_eq_true.mp h1 (v, o) hmem
-  have h3 := of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
-  have hden : (0 : ℚ) < (locGLDen is0 v o u : ℚ) := by
-    unfold locGLDen; cases is0 <;> positivity
-  unfold interp
-  rw [div_le_div_iff₀ hden unit_pos]
-  exact_mod_cast h3
 
 end ShrincsGolfCandidate.F5_2871.OccLocal

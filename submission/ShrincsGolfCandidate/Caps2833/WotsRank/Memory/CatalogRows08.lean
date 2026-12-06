@@ -1,0 +1,112 @@
+import ShrincsGolfCandidate.Caps2833.WotsRank.Memory.Cell
+import ShrincsGolfCandidate.Caps2833.WotsRank.Rows.R024
+import ShrincsGolfCandidate.Caps2833.WotsRank.Rows.R024
+import ShrincsGolfCandidate.Caps2833.WotsRank.Rows.R024
+
+set_option Elab.async false
+namespace ShrincsGolfCandidate.Caps2833.WotsRank.Memory
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 8192
+private theorem c24_0_4 : NatSpan (Cell row024 57724 1) 0 4 := by decide +kernel
+private theorem c24_4_5 : NatSpan (Cell row024 57724 1) 4 5 := by decide +kernel
+private theorem c24_0_9 : NatSpan (Cell row024 57724 1) 0 9 := @natSpan_join (Cell row024 57724 1) 0 4 5 c24_0_4 c24_4_5
+private theorem c24_9_5 : NatSpan (Cell row024 57724 1) 9 5 := by decide +kernel
+private theorem c24_14_5 : NatSpan (Cell row024 57724 1) 14 5 := by decide +kernel
+private theorem c24_9_10 : NatSpan (Cell row024 57724 1) 9 10 := @natSpan_join (Cell row024 57724 1) 9 5 5 c24_9_5 c24_14_5
+private theorem c24_0_19 : NatSpan (Cell row024 57724 1) 0 19 := @natSpan_join (Cell row024 57724 1) 0 9 10 c24_0_9 c24_9_10
+private theorem c24_19_5 : NatSpan (Cell row024 57724 1) 19 5 := by decide +kernel
+private theorem c24_24_5 : NatSpan (Cell row024 57724 1) 24 5 := by decide +kernel
+private theorem c24_19_10 : NatSpan (Cell row024 57724 1) 19 10 := @natSpan_join (Cell row024 57724 1) 19 5 5 c24_19_5 c24_24_5
+private theorem c24_29_5 : NatSpan (Cell row024 57724 1) 29 5 := by decide +kernel
+private theorem c24_34_5 : NatSpan (Cell row024 57724 1) 34 5 := by decide +kernel
+private theorem c24_29_10 : NatSpan (Cell row024 57724 1) 29 10 := @natSpan_join (Cell row024 57724 1) 29 5 5 c24_29_5 c24_34_5
+private theorem c24_19_20 : NatSpan (Cell row024 57724 1) 19 20 := @natSpan_join (Cell row024 57724 1) 19 10 10 c24_19_10 c24_29_10
+private theorem c24_0_39 : NatSpan (Cell row024 57724 1) 0 39 := @natSpan_join (Cell row024 57724 1) 0 19 20 c24_0_19 c24_19_20
+private theorem c24_39_5 : NatSpan (Cell row024 57724 1) 39 5 := by decide +kernel
+private theorem c24_44_5 : NatSpan (Cell row024 57724 1) 44 5 := by decide +kernel
+private theorem c24_39_10 : NatSpan (Cell row024 57724 1) 39 10 := @natSpan_join (Cell row024 57724 1) 39 5 5 c24_39_5 c24_44_5
+private theorem c24_49_5 : NatSpan (Cell row024 57724 1) 49 5 := by decide +kernel
+private theorem c24_54_5 : NatSpan (Cell row024 57724 1) 54 5 := by decide +kernel
+private theorem c24_49_10 : NatSpan (Cell row024 57724 1) 49 10 := @natSpan_join (Cell row024 57724 1) 49 5 5 c24_49_5 c24_54_5
+private theorem c24_39_20 : NatSpan (Cell row024 57724 1) 39 20 := @natSpan_join (Cell row024 57724 1) 39 10 10 c24_39_10 c24_49_10
+private theorem c24_59_5 : NatSpan (Cell row024 57724 1) 59 5 := by decide +kernel
+private theorem c24_64_5 : NatSpan (Cell row024 57724 1) 64 5 := by decide +kernel
+private theorem c24_59_10 : NatSpan (Cell row024 57724 1) 59 10 := @natSpan_join (Cell row024 57724 1) 59 5 5 c24_59_5 c24_64_5
+private theorem c24_69_5 : NatSpan (Cell row024 57724 1) 69 5 := by decide +kernel
+private theorem c24_74_5 : NatSpan (Cell row024 57724 1) 74 5 := by decide +kernel
+private theorem c24_69_10 : NatSpan (Cell row024 57724 1) 69 10 := @natSpan_join (Cell row024 57724 1) 69 5 5 c24_69_5 c24_74_5
+private theorem c24_59_20 : NatSpan (Cell row024 57724 1) 59 20 := @natSpan_join (Cell row024 57724 1) 59 10 10 c24_59_10 c24_69_10
+private theorem c24_39_40 : NatSpan (Cell row024 57724 1) 39 40 := @natSpan_join (Cell row024 57724 1) 39 20 20 c24_39_20 c24_59_20
+private theorem c24_0_79 : NatSpan (Cell row024 57724 1) 0 79 := @natSpan_join (Cell row024 57724 1) 0 39 40 c24_0_39 c24_39_40
+theorem romRow024 : ∀ j : Fin 79, Cell row024 57724 1 j.val := natSpan_zero c24_0_79
+private theorem c25_0_6 : NatSpan (Cell row025 58040 1) 0 6 := by decide +kernel
+private theorem c25_6_7 : NatSpan (Cell row025 58040 1) 6 7 := by decide +kernel
+private theorem c25_0_13 : NatSpan (Cell row025 58040 1) 0 13 := @natSpan_join (Cell row025 58040 1) 0 6 7 c25_0_6 c25_6_7
+private theorem c25_13_6 : NatSpan (Cell row025 58040 1) 13 6 := by decide +kernel
+private theorem c25_19_7 : NatSpan (Cell row025 58040 1) 19 7 := by decide +kernel
+private theorem c25_13_13 : NatSpan (Cell row025 58040 1) 13 13 := @natSpan_join (Cell row025 58040 1) 13 6 7 c25_13_6 c25_19_7
+private theorem c25_0_26 : NatSpan (Cell row025 58040 1) 0 26 := @natSpan_join (Cell row025 58040 1) 0 13 13 c25_0_13 c25_13_13
+private theorem c25_26_6 : NatSpan (Cell row025 58040 1) 26 6 := by decide +kernel
+private theorem c25_32_7 : NatSpan (Cell row025 58040 1) 32 7 := by decide +kernel
+private theorem c25_26_13 : NatSpan (Cell row025 58040 1) 26 13 := @natSpan_join (Cell row025 58040 1) 26 6 7 c25_26_6 c25_32_7
+private theorem c25_39_6 : NatSpan (Cell row025 58040 1) 39 6 := by decide +kernel
+private theorem c25_45_7 : NatSpan (Cell row025 58040 1) 45 7 := by decide +kernel
+private theorem c25_39_13 : NatSpan (Cell row025 58040 1) 39 13 := @natSpan_join (Cell row025 58040 1) 39 6 7 c25_39_6 c25_45_7
+private theorem c25_26_26 : NatSpan (Cell row025 58040 1) 26 26 := @natSpan_join (Cell row025 58040 1) 26 13 13 c25_26_13 c25_39_13
+private theorem c25_0_52 : NatSpan (Cell row025 58040 1) 0 52 := @natSpan_join (Cell row025 58040 1) 0 26 26 c25_0_26 c25_26_26
+private theorem c25_52_6 : NatSpan (Cell row025 58040 1) 52 6 := by decide +kernel
+private theorem c25_58_7 : NatSpan (Cell row025 58040 1) 58 7 := by decide +kernel
+private theorem c25_52_13 : NatSpan (Cell row025 58040 1) 52 13 := @natSpan_join (Cell row025 58040 1) 52 6 7 c25_52_6 c25_58_7
+private theorem c25_65_6 : NatSpan (Cell row025 58040 1) 65 6 := by decide +kernel
+private theorem c25_71_7 : NatSpan (Cell row025 58040 1) 71 7 := by decide +kernel
+private theorem c25_65_13 : NatSpan (Cell row025 58040 1) 65 13 := @natSpan_join (Cell row025 58040 1) 65 6 7 c25_65_6 c25_71_7
+private theorem c25_52_26 : NatSpan (Cell row025 58040 1) 52 26 := @natSpan_join (Cell row025 58040 1) 52 13 13 c25_52_13 c25_65_13
+private theorem c25_78_6 : NatSpan (Cell row025 58040 1) 78 6 := by decide +kernel
+private theorem c25_84_7 : NatSpan (Cell row025 58040 1) 84 7 := by decide +kernel
+private theorem c25_78_13 : NatSpan (Cell row025 58040 1) 78 13 := @natSpan_join (Cell row025 58040 1) 78 6 7 c25_78_6 c25_84_7
+private theorem c25_91_7 : NatSpan (Cell row025 58040 1) 91 7 := by decide +kernel
+private theorem c25_98_7 : NatSpan (Cell row025 58040 1) 98 7 := by decide +kernel
+private theorem c25_91_14 : NatSpan (Cell row025 58040 1) 91 14 := @natSpan_join (Cell row025 58040 1) 91 7 7 c25_91_7 c25_98_7
+private theorem c25_78_27 : NatSpan (Cell row025 58040 1) 78 27 := @natSpan_join (Cell row025 58040 1) 78 13 14 c25_78_13 c25_91_14
+private theorem c25_52_53 : NatSpan (Cell row025 58040 1) 52 53 := @natSpan_join (Cell row025 58040 1) 52 26 27 c25_52_26 c25_78_27
+private theorem c25_0_105 : NatSpan (Cell row025 58040 1) 0 105 := @natSpan_join (Cell row025 58040 1) 0 52 53 c25_0_52 c25_52_53
+theorem romRow025 : ∀ j : Fin 105, Cell row025 58040 1 j.val := natSpan_zero c25_0_105
+private theorem c26_0_8 : NatSpan (Cell row026 58460 1) 0 8 := by decide +kernel
+private theorem c26_8_8 : NatSpan (Cell row026 58460 1) 8 8 := by decide +kernel
+private theorem c26_0_16 : NatSpan (Cell row026 58460 1) 0 16 := @natSpan_join (Cell row026 58460 1) 0 8 8 c26_0_8 c26_8_8
+private theorem c26_16_8 : NatSpan (Cell row026 58460 1) 16 8 := by decide +kernel
+private theorem c26_24_8 : NatSpan (Cell row026 58460 1) 24 8 := by decide +kernel
+private theorem c26_16_16 : NatSpan (Cell row026 58460 1) 16 16 := @natSpan_join (Cell row026 58460 1) 16 8 8 c26_16_8 c26_24_8
+private theorem c26_0_32 : NatSpan (Cell row026 58460 1) 0 32 := @natSpan_join (Cell row026 58460 1) 0 16 16 c26_0_16 c26_16_16
+private theorem c26_32_8 : NatSpan (Cell row026 58460 1) 32 8 := by decide +kernel
+private theorem c26_40_8 : NatSpan (Cell row026 58460 1) 40 8 := by decide +kernel
+private theorem c26_32_16 : NatSpan (Cell row026 58460 1) 32 16 := @natSpan_join (Cell row026 58460 1) 32 8 8 c26_32_8 c26_40_8
+private theorem c26_48_8 : NatSpan (Cell row026 58460 1) 48 8 := by decide +kernel
+private theorem c26_56_4 : NatSpan (Cell row026 58460 1) 56 4 := by decide +kernel
+private theorem c26_60_5 : NatSpan (Cell row026 58460 1) 60 5 := by decide +kernel
+private theorem c26_56_9 : NatSpan (Cell row026 58460 1) 56 9 := @natSpan_join (Cell row026 58460 1) 56 4 5 c26_56_4 c26_60_5
+private theorem c26_48_17 : NatSpan (Cell row026 58460 1) 48 17 := @natSpan_join (Cell row026 58460 1) 48 8 9 c26_48_8 c26_56_9
+private theorem c26_32_33 : NatSpan (Cell row026 58460 1) 32 33 := @natSpan_join (Cell row026 58460 1) 32 16 17 c26_32_16 c26_48_17
+private theorem c26_0_65 : NatSpan (Cell row026 58460 1) 0 65 := @natSpan_join (Cell row026 58460 1) 0 32 33 c26_0_32 c26_32_33
+private theorem c26_65_8 : NatSpan (Cell row026 58460 1) 65 8 := by decide +kernel
+private theorem c26_73_8 : NatSpan (Cell row026 58460 1) 73 8 := by decide +kernel
+private theorem c26_65_16 : NatSpan (Cell row026 58460 1) 65 16 := @natSpan_join (Cell row026 58460 1) 65 8 8 c26_65_8 c26_73_8
+private theorem c26_81_8 : NatSpan (Cell row026 58460 1) 81 8 := by decide +kernel
+private theorem c26_89_4 : NatSpan (Cell row026 58460 1) 89 4 := by decide +kernel
+private theorem c26_93_5 : NatSpan (Cell row026 58460 1) 93 5 := by decide +kernel
+private theorem c26_89_9 : NatSpan (Cell row026 58460 1) 89 9 := @natSpan_join (Cell row026 58460 1) 89 4 5 c26_89_4 c26_93_5
+private theorem c26_81_17 : NatSpan (Cell row026 58460 1) 81 17 := @natSpan_join (Cell row026 58460 1) 81 8 9 c26_81_8 c26_89_9
+private theorem c26_65_33 : NatSpan (Cell row026 58460 1) 65 33 := @natSpan_join (Cell row026 58460 1) 65 16 17 c26_65_16 c26_81_17
+private theorem c26_98_8 : NatSpan (Cell row026 58460 1) 98 8 := by decide +kernel
+private theorem c26_106_8 : NatSpan (Cell row026 58460 1) 106 8 := by decide +kernel
+private theorem c26_98_16 : NatSpan (Cell row026 58460 1) 98 16 := @natSpan_join (Cell row026 58460 1) 98 8 8 c26_98_8 c26_106_8
+private theorem c26_114_8 : NatSpan (Cell row026 58460 1) 114 8 := by decide +kernel
+private theorem c26_122_4 : NatSpan (Cell row026 58460 1) 122 4 := by decide +kernel
+private theorem c26_126_5 : NatSpan (Cell row026 58460 1) 126 5 := by decide +kernel
+private theorem c26_122_9 : NatSpan (Cell row026 58460 1) 122 9 := @natSpan_join (Cell row026 58460 1) 122 4 5 c26_122_4 c26_126_5
+private theorem c26_114_17 : NatSpan (Cell row026 58460 1) 114 17 := @natSpan_join (Cell row026 58460 1) 114 8 9 c26_114_8 c26_122_9
+private theorem c26_98_33 : NatSpan (Cell row026 58460 1) 98 33 := @natSpan_join (Cell row026 58460 1) 98 16 17 c26_98_16 c26_114_17
+private theorem c26_65_66 : NatSpan (Cell row026 58460 1) 65 66 := @natSpan_join (Cell row026 58460 1) 65 33 33 c26_65_33 c26_98_33
+private theorem c26_0_131 : NatSpan (Cell row026 58460 1) 0 131 := @natSpan_join (Cell row026 58460 1) 0 65 66 c26_0_65 c26_65_66
+theorem romRow026 : ∀ j : Fin 131, Cell row026 58460 1 j.val := natSpan_zero c26_0_131
+end ShrincsGolfCandidate.Caps2833.WotsRank.Memory

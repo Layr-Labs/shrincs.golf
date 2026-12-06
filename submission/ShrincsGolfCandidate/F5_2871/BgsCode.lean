@@ -10,21 +10,23 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
+set_option Elab.async false
+
 /-!
 # F5_2871 12-Round Guardless/1-Guard Sparse De Bruijn BGS-CC Codebook and `H_MSG` Decoder
 
-Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1919`):
+Exact 12-round Sparse De Bruijn (`ALL11_1G_L3`, `U = 64`, `T = 2^37`, `BGS_GATE_LIM = 1390`):
 - Round `0` (`L = 4`, guardless, 64 owners):         `caps = [5, 6, 8, 10]`,   `sum = 11`, `N0 = 262`
-- Rounds `1..4, 6..10` (`L = 4`, guardless, 256 ow): `caps = [5, 6, 6, 4]`,    `sum =  9`, `NGL = 145`
+- Rounds `1..4, 6..10` (`L = 4`, guardless, 256 ow): `caps = [4, 5, 6, 7]`,    `sum =  9`, `NGL = 151`
 - Round `5` (`L = 4`, guarded firewall, 256 owners): `caps = [5, 5, 6, 7, 9]`, `sum = 11`, `NG = 1003`
 - Round `11` (`L = 3`, guarded terminal, 256 ow):    `caps = [6, 7, 9, 11]`,   `sum = 14`, `NL = 431`
 
 Exact 4-word `H_MSG` decoding (zero cross-word gluing, constant fiber size):
-- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1919`.
+- `w0`: `pos = w0[0..36]` (37 bits), accept iff `w0 >>> 37 < 1390`.
 - `w1`: `edges11[0..10] = w1[0..43]` (44 bits), `edge11 = w1[44..46]` (3 bits),
         `uInit = w1[47..52]` (6 bits), `w1[53..63]` free (11 bits).
-- `w2`: accept iff `w2 < 7575 * BGS_M2`, `w2 % BGS_M2` encodes `(rk0 : Fin 262, rkGL[0..5] : Fin 145)`.
-- `w3`: accept iff `w3 < 13997082 * BGS_M3`, `w3 % BGS_M3` encodes `(rkGL[6..8] : Fin 145, rkG5 : Fin 1003, rkL : Fin 431)`.
+- `w2`: accept iff `w2 < 5939 * BGS_M2`, `w2 % BGS_M2` encodes `(rk0 : Fin 262, rkGL[0..5] : Fin 151)`.
+- `w3`: accept iff `w3 < 12393976 * BGS_M3`, `w3 % BGS_M3` encodes `(rkGL[6..8] : Fin 151, rkG5 : Fin 1003, rkL : Fin 431)`.
 -/
 
 namespace ShrincsGolfCandidate.F5_2871.BgsCode
@@ -33,37 +35,37 @@ open ShrincsGolfCandidate.F5_2871.OccOwner
 open scoped BigOperators
 
 abbrev BGS_ROUNDS : Nat := 12
-abbrev BGS_U_BITS : Nat := 5
-abbrev BGS_U : Nat := 32
+abbrev BGS_U_BITS : Nat := 6
+abbrev BGS_U : Nat := 64
 abbrev BGS_POS_BITS : Nat := 37
 abbrev BGS_POS : Nat := 2 ^ 37
 abbrev BGS_MAX_CTR : Nat := 2 ^ 25 - 1
 
 abbrev BGS_GATE_SHIFT : Nat := 37
-abbrev BGS_GATE_LIM : Nat := 1209
+abbrev BGS_GATE_LIM : Nat := 1390
 
-abbrev BGS_N0 : Nat := 375
-abbrev BGS_NGL : Nat := 240
-abbrev BGS_NG : Nat := 1218
-abbrev BGS_NL : Nat := 510
+abbrev BGS_N0 : Nat := 262
+abbrev BGS_NGL : Nat := 151
+abbrev BGS_NG : Nat := 1003
+abbrev BGS_NL : Nat := 431
 
-abbrev BGS_M2 : Nat := BGS_N0 * BGS_NGL ^ 5
-abbrev BGS_K2 : Nat := 61777
+abbrev BGS_M2 : Nat := BGS_N0 * BGS_NGL ^ 6
+abbrev BGS_K2 : Nat := 5939
 abbrev BGS_LIM2 : Nat := BGS_K2 * BGS_M2
 
-abbrev BGS_M3 : Nat := BGS_NGL ^ 4 * BGS_NG * BGS_NL
-abbrev BGS_K3 : Nat := 8950
+abbrev BGS_M3 : Nat := BGS_NGL ^ 3 * BGS_NG * BGS_NL
+abbrev BGS_K3 : Nat := 12393976
 abbrev BGS_LIM3 : Nat := BGS_K3 * BGS_M3
 
-theorem bgs_lim2_eq : BGS_LIM2 = 18446513356800000000 := by decide
-theorem bgs_lim3_eq : BGS_LIM3 = 18445289103360000000 := by decide
+theorem bgs_lim2_eq : BGS_LIM2 = 18444899801960547218 := by decide
+theorem bgs_lim3_eq : BGS_LIM3 = 18446742943946542568 := by decide
 theorem bgs_lim2_lt : BGS_LIM2 < 2 ^ 64 := by decide
 theorem bgs_lim3_lt : BGS_LIM3 < 2 ^ 64 := by decide
 theorem bgs_m2_pos : 0 < BGS_M2 := by decide
 theorem bgs_m3_pos : 0 < BGS_M3 := by decide
 
 /-- Constant fiber size of `decodeHMsg` over accepted 256-bit oracle outputs. -/
-abbrev HMSG_FIBER_SIZE : Nat := BGS_GATE_LIM * 2 ^ 12 * BGS_K2 * BGS_K3
+abbrev HMSG_FIBER_SIZE : Nat := BGS_GATE_LIM * 2 ^ 11 * BGS_K2 * BGS_K3
 
 /-- Exact number of decoded BGS tuples. -/
 abbrev HMSG_SPACE_SIZE : Nat := BGS_POS * BGS_U * 16 ^ 11 * 8 * BGS_M2 * BGS_M3
@@ -76,61 +78,61 @@ theorem hmsg_accept_eq_mul : HMSG_ACCEPT_COUNT = HMSG_FIBER_SIZE * HMSG_SPACE_SI
 /-! ### Four BGS-CC Shapes (`shape0`, `shapeGL`, `shapeG`, `shapeL`) -/
 
 def r0Caps : Fin 4 → Nat
-  | ⟨0, _⟩ => 6 | ⟨1, _⟩ => 9 | ⟨2, _⟩ => 10 | ⟨3, _⟩ => 9
+  | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 6 | ⟨2, _⟩ => 8 | ⟨3, _⟩ => 10
 
 def rglCaps : Fin 4 → Nat
-  | ⟨0, _⟩ => 7 | ⟨1, _⟩ => 8 | ⟨2, _⟩ => 8 | ⟨3, _⟩ => 4
+  | ⟨0, _⟩ => 4 | ⟨1, _⟩ => 5 | ⟨2, _⟩ => 6 | ⟨3, _⟩ => 7
 
 def rgCaps : Fin 5 → Nat
-  | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 6 | ⟨2, _⟩ => 7 | ⟨3, _⟩ => 6 | ⟨4, _⟩ => 7
+  | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 5 | ⟨2, _⟩ => 6 | ⟨3, _⟩ => 7 | ⟨4, _⟩ => 9
 
 def rlCaps : Fin 4 → Nat
-  | ⟨0, _⟩ => 5 | ⟨1, _⟩ => 7 | ⟨2, _⟩ => 11 | ⟨3, _⟩ => 14
+  | ⟨0, _⟩ => 6 | ⟨1, _⟩ => 7 | ⟨2, _⟩ => 9 | ⟨3, _⟩ => 11
 
-def shape0 : GuardlessShape := ⟨4, r0Caps, 12⟩
-def shapeGL : GuardlessShape := ⟨4, rglCaps, 11⟩
-def shapeG : GuardShape := ⟨4, rgCaps, 12⟩
-def shapeL : GuardShape := ⟨3, rlCaps, 17⟩
+def shape0 : GuardlessShape := ⟨4, r0Caps, 11⟩
+def shapeGL : GuardlessShape := ⟨4, rglCaps, 9⟩
+def shapeG : GuardShape := ⟨4, rgCaps, 11⟩
+def shapeL : GuardShape := ⟨3, rlCaps, 14⟩
 
-/-! ### Exact DP Unrankers (`SW0`, `SWGL`, `SWG`, `SWL`) -/
+/-! ### Exact DP Unrankers Matching `f5_2871_ref.c` (`SW0`, `SWGL`, `SWG`, `SWL`) -/
 
 def suffixWays0 : Nat → Nat → Nat
-  | 0, t => ([1, 4, 10, 20, 35, 56, 84, 119, 161, 210, 264, 320, 375] : List Nat).getD t 0
-  | 1, t => ([1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 64, 71, 76] : List Nat).getD t 0
-  | 2, t => ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 9, 8] : List Nat).getD t 0
-  | 3, t => ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0] : List Nat).getD t 0
+  | 0, t => ([1, 4, 10, 20, 35, 56, 83, 115, 151, 189, 227, 262] : List Nat).getD t 0
+  | 1, t => ([1, 3,  6, 10, 15, 21, 28,  35,  42,  48,  53,  56] : List Nat).getD t 0
+  | 2, t => ([1, 2,  3,  4,  5,  6,  7,   8,   9,   9,   9,   8] : List Nat).getD t 0
+  | 3, t => ([1, 1,  1,  1,  1,  1,  1,   1,   1,   1,   1,   0] : List Nat).getD t 0
   | 4, t => if t = 0 then 1 else 0
   | _, _ => 0
 
 def suffixWaysGL : Nat → Nat → Nat
-  | 0, t => ([1, 4, 10, 20, 35, 55, 80, 110, 144, 179, 212, 240] : List Nat).getD t 0
-  | 1, t => ([1, 3, 6, 10, 15, 20, 25, 30, 35, 38, 39, 38] : List Nat).getD t 0
-  | 2, t => ([1, 2, 3, 4, 5, 5, 5, 5, 5, 4, 3, 2] : List Nat).getD t 0
-  | 3, t => ([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0] : List Nat).getD t 0
+  | 0, t => ([1, 4, 10, 20, 35, 55, 79, 105, 130, 151] : List Nat).getD t 0
+  | 1, t => ([1, 3,  6, 10, 15, 21, 27,  32,  35,  36] : List Nat).getD t 0
+  | 2, t => ([1, 2,  3,  4,  5,  6,  7,   7,   6,   5] : List Nat).getD t 0
+  | 3, t => ([1, 1,  1,  1,  1,  1,  1,   1,   0,   0] : List Nat).getD t 0
   | 4, t => if t = 0 then 1 else 0
   | _, _ => 0
 
 def suffixWaysG : Nat → Nat → Nat
-  | 0, t => ([1, 5, 15, 35, 70, 126, 209, 323, 468, 640, 831, 1029, 1218] : List Nat).getD t 0
-  | 1, t => ([1, 4, 10, 20, 35, 56, 84, 118, 155, 192, 226, 254, 273] : List Nat).getD t 0
-  | 2, t => ([1, 3, 6, 10, 15, 21, 28, 35, 40, 43, 44, 43, 40] : List Nat).getD t 0
-  | 3, t => ([1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2] : List Nat).getD t 0
-  | 4, t => ([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0] : List Nat).getD t 0
+  | 0, t => ([1, 5, 15, 35, 70, 126, 208, 319, 459, 625, 810, 1003] : List Nat).getD t 0
+  | 1, t => ([1, 4, 10, 20, 35,  56,  83, 115, 150, 186, 220,  249] : List Nat).getD t 0
+  | 2, t => ([1, 3,  6, 10, 15,  21,  28,  35,  41,  46,  49,   50] : List Nat).getD t 0
+  | 3, t => ([1, 2,  3,  4,  5,   6,   7,   8,   8,   8,   7,    6] : List Nat).getD t 0
+  | 4, t => ([1, 1,  1,  1,  1,   1,   1,   1,   1,   1,   0,    0] : List Nat).getD t 0
   | 5, t => if t = 0 then 1 else 0
   | _, _ => 0
 
 def suffixWaysL : Nat → Nat → Nat
-  | 0, t => ([1, 4, 10, 20, 35, 56, 83, 116, 154, 196, 241, 288, 335, 380, 422, 459, 489, 510] : List Nat).getD t 0
-  | 1, t => ([1, 3, 6, 10, 15, 21, 28, 36, 44, 52, 60, 68, 75, 81, 86, 89, 90, 89] : List Nat).getD t 0
-  | 2, t => ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12, 12, 11, 10, 9] : List Nat).getD t 0
-  | 3, t => ([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0] : List Nat).getD t 0
+  | 0, t => ([1, 4, 10, 20, 35, 56, 84, 119, 160, 206, 255, 305, 353, 396, 431] : List Nat).getD t 0
+  | 1, t => ([1, 3,  6, 10, 15, 21, 28,  36,  44,  52,  59,  65,  69,  71,  71] : List Nat).getD t 0
+  | 2, t => ([1, 2,  3,  4,  5,  6,  7,   8,   9,  10,  10,  10,   9,   8,   7] : List Nat).getD t 0
+  | 3, t => ([1, 1,  1,  1,  1,  1,  1,   1,   1,   1,   1,   1,   0,   0,   0] : List Nat).getD t 0
   | 4, t => if t = 0 then 1 else 0
   | _, _ => 0
 
-def capList0 : Nat → Nat | 0 => 6 | 1 => 9 | 2 => 10 | 3 => 9  | _ => 0
-def capListGL : Nat → Nat | 0 => 7 | 1 => 8 | 2 => 8 | 3 => 4  | _ => 0
-def capListG : Nat → Nat | 0 => 5 | 1 => 6 | 2 => 7 | 3 => 6  | 4 => 7 | _ => 0
-def capListL : Nat → Nat | 0 => 5 | 1 => 7 | 2 => 11 | 3 => 14 | _ => 0
+def capList0 : Nat → Nat | 0 => 5 | 1 => 6 | 2 => 8 | 3 => 10 | _ => 0
+def capListGL : Nat → Nat | 0 => 4 | 1 => 5 | 2 => 6 | 3 => 7  | _ => 0
+def capListG : Nat → Nat | 0 => 5 | 1 => 5 | 2 => 6 | 3 => 7  | 4 => 9 | _ => 0
+def capListL : Nat → Nat | 0 => 6 | 1 => 7 | 2 => 9 | 3 => 11 | _ => 0
 
 def rowCap (ri d : Nat) : Nat :=
   if ri = 0 then capList0 d
@@ -144,66 +146,66 @@ def unrankWith (ways : Nat → Nat → Nat) (cap : Nat → Nat) (k sum rank : Na
     let res := RankedWords.pick (ways (k + 1)) (cap k) sum rank
     res.1 :: unrankWith ways cap (k + 1) (sum - res.1) res.2 n
 
-def r0Digits (rank : Nat) : List Nat := unrankWith suffixWays0 capList0 0 12 rank 4
-def rglDigits (rank : Nat) : List Nat := unrankWith suffixWaysGL capListGL 0 11 rank 4
-def rgDigits (rank : Nat) : List Nat := unrankWith suffixWaysG capListG 0 12 rank 5
-def rlDigits (rank : Nat) : List Nat := unrankWith suffixWaysL capListL 0 17 rank 4
+def r0Digits (rank : Nat) : List Nat := unrankWith suffixWays0 capList0 0 11 rank 4
+def rglDigits (rank : Nat) : List Nat := unrankWith suffixWaysGL capListGL 0 9 rank 4
+def rgDigits (rank : Nat) : List Nat := unrankWith suffixWaysG capListG 0 11 rank 5
+def rlDigits (rank : Nat) : List Nat := unrankWith suffixWaysL capListL 0 14 rank 4
 
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 30000 in
 theorem r0_enum_eq :
-    (RankedWords.enumerate r0Caps 12).map List.ofFn = (List.range BGS_N0).map r0Digits := by
+    (RankedWords.enumerate r0Caps 11).map List.ofFn = (List.range BGS_N0).map r0Digits := by
   decide +kernel
 
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 30000 in
 theorem rgl_enum_eq :
-    (RankedWords.enumerate rglCaps 11).map List.ofFn = (List.range BGS_NGL).map rglDigits := by
+    (RankedWords.enumerate rglCaps 9).map List.ofFn = (List.range BGS_NGL).map rglDigits := by
   decide +kernel
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 40000 in
 theorem rg_enum_eq :
-    (RankedWords.enumerate rgCaps 12).map List.ofFn = (List.range BGS_NG).map rgDigits := by
+    (RankedWords.enumerate rgCaps 11).map List.ofFn = (List.range BGS_NG).map rgDigits := by
   decide +kernel
 
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 30000 in
 theorem rl_enum_eq :
-    (RankedWords.enumerate rlCaps 17).map List.ofFn = (List.range BGS_NL).map rlDigits := by
+    (RankedWords.enumerate rlCaps 14).map List.ofFn = (List.range BGS_NL).map rlDigits := by
   decide +kernel
 
-theorem r0Count : (RankedWords.enumerate r0Caps 12).length = BGS_N0 := by
+theorem r0Count : (RankedWords.enumerate r0Caps 11).length = BGS_N0 := by
   have h := congrArg List.length r0_enum_eq
   simpa only [List.length_map, List.length_range] using h
 
-theorem rglCount : (RankedWords.enumerate rglCaps 11).length = BGS_NGL := by
+theorem rglCount : (RankedWords.enumerate rglCaps 9).length = BGS_NGL := by
   have h := congrArg List.length rgl_enum_eq
   simpa only [List.length_map, List.length_range] using h
 
-theorem rgCount : (RankedWords.enumerate rgCaps 12).length = BGS_NG := by
+theorem rgCount : (RankedWords.enumerate rgCaps 11).length = BGS_NG := by
   have h := congrArg List.length rg_enum_eq
   simpa only [List.length_map, List.length_range] using h
 
-theorem rlCount : (RankedWords.enumerate rlCaps 17).length = BGS_NL := by
+theorem rlCount : (RankedWords.enumerate rlCaps 14).length = BGS_NL := by
   have h := congrArg List.length rl_enum_eq
   simpa only [List.length_map, List.length_range] using h
 
-noncomputable def r0WordEquiv : Fin BGS_N0 ≃ RankedWords.Word r0Caps 12 :=
-  RankedWords.rank r0Caps 12 r0Count
+noncomputable def r0WordEquiv : Fin BGS_N0 ≃ RankedWords.Word r0Caps 11 :=
+  RankedWords.rank r0Caps 11 r0Count
 
-noncomputable def rglWordEquiv : Fin BGS_NGL ≃ RankedWords.Word rglCaps 11 :=
-  RankedWords.rank rglCaps 11 rglCount
+noncomputable def rglWordEquiv : Fin BGS_NGL ≃ RankedWords.Word rglCaps 9 :=
+  RankedWords.rank rglCaps 9 rglCount
 
-noncomputable def rgWordEquiv : Fin BGS_NG ≃ RankedWords.Word rgCaps 12 :=
-  RankedWords.rank rgCaps 12 rgCount
+noncomputable def rgWordEquiv : Fin BGS_NG ≃ RankedWords.Word rgCaps 11 :=
+  RankedWords.rank rgCaps 11 rgCount
 
-noncomputable def rlWordEquiv : Fin BGS_NL ≃ RankedWords.Word rlCaps 17 :=
-  RankedWords.rank rlCaps 17 rlCount
+noncomputable def rlWordEquiv : Fin BGS_NL ≃ RankedWords.Word rlCaps 14 :=
+  RankedWords.rank rlCaps 14 rlCount
 
 theorem r0Digits_eq_ofFn (r : Fin BGS_N0) : r0Digits r.val = List.ofFn (r0WordEquiv r).val := by
   have l : r.val < (List.range BGS_N0).length := by simp [r.isLt]
-  have k : r.val < (RankedWords.enumerate r0Caps 12).length := by rw [r0Count]; exact r.isLt
+  have k : r.val < (RankedWords.enumerate r0Caps 11).length := by rw [r0Count]; exact r.isLt
   have h := congrArg (fun xs : List (List Nat) => xs[r.val]?) r0_enum_eq.symm
   simp only [List.getElem?_map, List.getElem?_eq_getElem l, List.getElem?_eq_getElem k,
     List.getElem_range, Option.map_some, Option.some.injEq] at h
@@ -211,7 +213,7 @@ theorem r0Digits_eq_ofFn (r : Fin BGS_N0) : r0Digits r.val = List.ofFn (r0WordEq
 
 theorem rglDigits_eq_ofFn (r : Fin BGS_NGL) : rglDigits r.val = List.ofFn (rglWordEquiv r).val := by
   have l : r.val < (List.range BGS_NGL).length := by simp [r.isLt]
-  have k : r.val < (RankedWords.enumerate rglCaps 11).length := by rw [rglCount]; exact r.isLt
+  have k : r.val < (RankedWords.enumerate rglCaps 9).length := by rw [rglCount]; exact r.isLt
   have h := congrArg (fun xs : List (List Nat) => xs[r.val]?) rgl_enum_eq.symm
   simp only [List.getElem?_map, List.getElem?_eq_getElem l, List.getElem?_eq_getElem k,
     List.getElem_range, Option.map_some, Option.some.injEq] at h
@@ -219,7 +221,7 @@ theorem rglDigits_eq_ofFn (r : Fin BGS_NGL) : rglDigits r.val = List.ofFn (rglWo
 
 theorem rgDigits_eq_ofFn (r : Fin BGS_NG) : rgDigits r.val = List.ofFn (rgWordEquiv r).val := by
   have l : r.val < (List.range BGS_NG).length := by simp [r.isLt]
-  have k : r.val < (RankedWords.enumerate rgCaps 12).length := by rw [rgCount]; exact r.isLt
+  have k : r.val < (RankedWords.enumerate rgCaps 11).length := by rw [rgCount]; exact r.isLt
   have h := congrArg (fun xs : List (List Nat) => xs[r.val]?) rg_enum_eq.symm
   simp only [List.getElem?_map, List.getElem?_eq_getElem l, List.getElem?_eq_getElem k,
     List.getElem_range, Option.map_some, Option.some.injEq] at h
@@ -227,7 +229,7 @@ theorem rgDigits_eq_ofFn (r : Fin BGS_NG) : rgDigits r.val = List.ofFn (rgWordEq
 
 theorem rlDigits_eq_ofFn (r : Fin BGS_NL) : rlDigits r.val = List.ofFn (rlWordEquiv r).val := by
   have l : r.val < (List.range BGS_NL).length := by simp [r.isLt]
-  have k : r.val < (RankedWords.enumerate rlCaps 17).length := by rw [rlCount]; exact r.isLt
+  have k : r.val < (RankedWords.enumerate rlCaps 14).length := by rw [rlCount]; exact r.isLt
   have h := congrArg (fun xs : List (List Nat) => xs[r.val]?) rl_enum_eq.symm
   simp only [List.getElem?_map, List.getElem?_eq_getElem l, List.getElem?_eq_getElem k,
     List.getElem_range, Option.map_some, Option.some.injEq] at h
@@ -262,16 +264,16 @@ theorem rgDigit_le (r : Fin BGS_NG) (j : Fin 5) : rgDigit r j ≤ rgCaps j := by
 theorem rlDigit_le (r : Fin BGS_NL) (j : Fin 4) : rlDigit r j ≤ rlCaps j := by
   rw [rlDigit_eq]; exact (rlWordEquiv r).property.1 j
 
-theorem r0Digit_sum (r : Fin BGS_N0) : (∑ j : Fin 4, r0Digit r j) = 12 := by
+theorem r0Digit_sum (r : Fin BGS_N0) : (∑ j : Fin 4, r0Digit r j) = 11 := by
   simp_rw [r0Digit_eq]; exact (r0WordEquiv r).property.2
 
-theorem rglDigit_sum (r : Fin BGS_NGL) : (∑ j : Fin 4, rglDigit r j) = 11 := by
+theorem rglDigit_sum (r : Fin BGS_NGL) : (∑ j : Fin 4, rglDigit r j) = 9 := by
   simp_rw [rglDigit_eq]; exact (rglWordEquiv r).property.2
 
-theorem rgDigit_sum (r : Fin BGS_NG) : (∑ j : Fin 5, rgDigit r j) = 12 := by
+theorem rgDigit_sum (r : Fin BGS_NG) : (∑ j : Fin 5, rgDigit r j) = 11 := by
   simp_rw [rgDigit_eq]; exact (rgWordEquiv r).property.2
 
-theorem rlDigit_sum (r : Fin BGS_NL) : (∑ j : Fin 4, rlDigit r j) = 17 := by
+theorem rlDigit_sum (r : Fin BGS_NL) : (∑ j : Fin 4, rlDigit r j) = 14 := by
   simp_rw [rlDigit_eq]; exact (rlWordEquiv r).property.2
 
 /-! ### Decoded `H_MSG` Structure and Exact Uniformity -/
@@ -291,11 +293,11 @@ structure HMsgDecoded where
 def hmsgDecodedEquiv :
     HMsgDecoded ≃
       ((Fin BGS_POS × Fin BGS_U) × ((Fin 11 → Fin 16) × Fin 8)) ×
-      ((Fin BGS_N0 × (Fin 5 → Fin BGS_NGL)) × (((Fin 4 → Fin BGS_NGL) × Fin BGS_NG) × Fin BGS_NL)) where
+      ((Fin BGS_N0 × (Fin 6 → Fin BGS_NGL)) × (((Fin 3 → Fin BGS_NGL) × Fin BGS_NG) × Fin BGS_NL)) where
   toFun d :=
     (((d.pos, d.uInit), (d.edges11, d.edge11)),
      ((d.rk0, fun i => d.rkGL ⟨i.val, by omega⟩),
-      ((fun i => d.rkGL ⟨5 + i.val, by omega⟩, d.rkG5), d.rkL)))
+      ((fun i => d.rkGL ⟨6 + i.val, by omega⟩, d.rkG5), d.rkL)))
   invFun p :=
     { pos := p.1.1.1
       uInit := p.1.1.2
@@ -303,8 +305,8 @@ def hmsgDecodedEquiv :
       edge11 := p.1.2.2
       rk0 := p.2.1.1
       rkGL := fun i =>
-        if h : i.val < 5 then p.2.1.2 ⟨i.val, h⟩
-        else p.2.2.1.1 ⟨i.val - 5, by omega⟩
+        if h : i.val < 6 then p.2.1.2 ⟨i.val, h⟩
+        else p.2.2.1.1 ⟨i.val - 6, by omega⟩
       rkG5 := p.2.2.1.2
       rkL := p.2.2.2 }
   left_inv d := by
@@ -312,7 +314,7 @@ def hmsgDecodedEquiv :
     | mk pos u e11 eL r0 rGL rG rL =>
       simp only [HMsgDecoded.mk.injEq, true_and, and_true]
       funext i
-      by_cases h : i.val < 5
+      by_cases h : i.val < 6
       · simp [h]
       · simp only [h, ↓reduceDIte]
         congr 1; apply Fin.ext; dsimp; omega
@@ -321,7 +323,7 @@ def hmsgDecodedEquiv :
     refine Prod.ext rfl (Prod.ext (Prod.ext rfl ?_) (Prod.ext (Prod.ext ?_ rfl) rfl))
     · funext i; simp [i.isLt]
     · funext i
-      have h : ¬ (5 + i.val < 5) := by omega
+      have h : ¬ (6 + i.val < 6) := by omega
       simp only [h, ↓reduceDIte]
       congr 1; apply Fin.ext; dsimp; omega
 
@@ -372,22 +374,22 @@ def hmsgAccept (x : BitVec 256) : Bool :=
   hmsgAcceptWords (x.extractLsb' 0 64) (x.extractLsb' 64 64)
     (x.extractLsb' 128 64) (x.extractLsb' 192 64)
 
-/-- Unpack `r2 < BGS_M2` into `(rk0 : Fin 375, rkGL[0..4] : Fin 240)`. -/
-def unpackW2 (r2 : Nat) : Fin BGS_N0 × (Fin 5 → Fin BGS_NGL) :=
+/-- Unpack `r2 < BGS_M2` into `(rk0 : Fin 262, rkGL[0..5] : Fin 151)`. -/
+def unpackW2 (r2 : Nat) : Fin BGS_N0 × (Fin 6 → Fin BGS_NGL) :=
   (⟨r2 % BGS_N0, Nat.mod_lt _ (by decide)⟩,
    fun i => ⟨((r2 / BGS_N0) / BGS_NGL ^ i.val) % BGS_NGL, Nat.mod_lt _ (by decide)⟩)
 
-def packW2 (r0 : Fin BGS_N0) (rGL : Fin 5 → Fin BGS_NGL) : Nat :=
-  r0.val + BGS_N0 * (∑ i : Fin 5, (rGL i).val * BGS_NGL ^ i.val)
+def packW2 (r0 : Fin BGS_N0) (rGL : Fin 6 → Fin BGS_NGL) : Nat :=
+  r0.val + BGS_N0 * (∑ i : Fin 6, (rGL i).val * BGS_NGL ^ i.val)
 
-/-- Unpack `r3 < BGS_M3` into `((rkGL[5..8] : Fin 240, rkG5 : Fin 1218), rkL : Fin 510)`. -/
-def unpackW3 (r3 : Nat) : ((Fin 4 → Fin BGS_NGL) × Fin BGS_NG) × Fin BGS_NL :=
+/-- Unpack `r3 < BGS_M3` into `((rkGL[6..8] : Fin 151, rkG5 : Fin 1003), rkL : Fin 431)`. -/
+def unpackW3 (r3 : Nat) : ((Fin 3 → Fin BGS_NGL) × Fin BGS_NG) × Fin BGS_NL :=
   ((fun i => ⟨(r3 / BGS_NGL ^ i.val) % BGS_NGL, Nat.mod_lt _ (by decide)⟩,
-    ⟨(r3 / BGS_NGL ^ 4) % BGS_NG, Nat.mod_lt _ (by decide)⟩),
-   ⟨(r3 / (BGS_NGL ^ 4 * BGS_NG)) % BGS_NL, Nat.mod_lt _ (by decide)⟩)
+    ⟨(r3 / BGS_NGL ^ 3) % BGS_NG, Nat.mod_lt _ (by decide)⟩),
+   ⟨(r3 / (BGS_NGL ^ 3 * BGS_NG)) % BGS_NL, Nat.mod_lt _ (by decide)⟩)
 
-def packW3 (rGL : Fin 4 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) : Nat :=
-  (∑ i : Fin 4, (rGL i).val * BGS_NGL ^ i.val) + BGS_NGL ^ 4 * (rG.val + BGS_NG * rL.val)
+def packW3 (rGL : Fin 3 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) : Nat :=
+  (∑ i : Fin 3, (rGL i).val * BGS_NGL ^ i.val) + BGS_NGL ^ 3 * (rG.val + BGS_NG * rL.val)
 
 private theorem sum_base_lt (B k : Nat) (f : Fin k → Fin B) :
     (∑ i : Fin k, (f i).val * B ^ i.val) < B ^ k := by
@@ -442,18 +444,18 @@ private theorem pack_base_unpack (B k : Nat) (_hB : 0 < B) (x : Nat) (hx : x < B
       rw [pow_succ', ← Nat.div_div_eq_div_mul]; ring
     rw [htail, ih (x / B) hdiv, add_comm, Nat.div_add_mod]
 
-theorem packW2_lt (r0 : Fin BGS_N0) (rGL : Fin 5 → Fin BGS_NGL) :
+theorem packW2_lt (r0 : Fin BGS_N0) (rGL : Fin 6 → Fin BGS_NGL) :
     packW2 r0 rGL < BGS_M2 := by
   unfold packW2 BGS_M2
-  have h1 : (∑ i : Fin 5, (rGL i).val * BGS_NGL ^ i.val) + 1 ≤ BGS_NGL ^ 5 :=
-    sum_base_lt BGS_NGL 5 rGL
+  have h1 : (∑ i : Fin 6, (rGL i).val * BGS_NGL ^ i.val) + 1 ≤ BGS_NGL ^ 6 :=
+    sum_base_lt BGS_NGL 6 rGL
   have h0 : r0.val < BGS_N0 := r0.isLt
-  have hmul : BGS_N0 * ((∑ i : Fin 5, (rGL i).val * BGS_NGL ^ i.val) + 1) ≤ BGS_N0 * BGS_NGL ^ 5 :=
+  have hmul : BGS_N0 * ((∑ i : Fin 6, (rGL i).val * BGS_NGL ^ i.val) + 1) ≤ BGS_N0 * BGS_NGL ^ 6 :=
     Nat.mul_le_mul_left _ h1
   rw [Nat.mul_add, mul_one] at hmul
   omega
 
-theorem unpackW2_packW2 (r0 : Fin BGS_N0) (rGL : Fin 5 → Fin BGS_NGL) :
+theorem unpackW2_packW2 (r0 : Fin BGS_N0) (rGL : Fin 6 → Fin BGS_NGL) :
     unpackW2 (packW2 r0 rGL) = (r0, rGL) := by
   unfold unpackW2 packW2
   apply Prod.ext
@@ -462,44 +464,44 @@ theorem unpackW2_packW2 (r0 : Fin BGS_N0) (rGL : Fin 5 → Fin BGS_NGL) :
   · funext i; apply Fin.ext; dsimp only
     rw [Nat.add_mul_div_left _ _ (by decide : 0 < BGS_N0),
       Nat.div_eq_of_lt r0.isLt, Nat.zero_add]
-    exact sum_base_digit BGS_NGL 5 (by decide) rGL i
+    exact sum_base_digit BGS_NGL 6 (by decide) rGL i
 
 theorem packW2_unpackW2 (r2 : Nat) (hr : r2 < BGS_M2) :
     packW2 (unpackW2 r2).1 (unpackW2 r2).2 = r2 := by
   unfold packW2 unpackW2
-  have hdiv : r2 / BGS_N0 < BGS_NGL ^ 5 := Nat.div_lt_of_lt_mul hr
+  have hdiv : r2 / BGS_N0 < BGS_NGL ^ 6 := Nat.div_lt_of_lt_mul hr
   dsimp only
-  rw [pack_base_unpack BGS_NGL 5 (by decide) (r2 / BGS_N0) hdiv, add_comm, Nat.div_add_mod]
+  rw [pack_base_unpack BGS_NGL 6 (by decide) (r2 / BGS_N0) hdiv, add_comm, Nat.div_add_mod]
 
-theorem packW3_lt (rGL : Fin 4 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) :
+theorem packW3_lt (rGL : Fin 3 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) :
     packW3 rGL rG rL < BGS_M3 := by
   unfold packW3 BGS_M3
-  have hlo : (∑ i : Fin 4, (rGL i).val * BGS_NGL ^ i.val) < BGS_NGL ^ 4 := sum_base_lt BGS_NGL 4 rGL
+  have hlo : (∑ i : Fin 3, (rGL i).val * BGS_NGL ^ i.val) < BGS_NGL ^ 3 := sum_base_lt BGS_NGL 3 rGL
   have hG : rG.val < BGS_NG := rG.isLt
   have hL : rL.val < BGS_NL := rL.isLt
   have hGL : rG.val + BGS_NG * rL.val + 1 ≤ BGS_NG * BGS_NL := by
     have h1 : rL.val + 1 ≤ BGS_NL := hL
     have h2 : BGS_NG * (rL.val + 1) ≤ BGS_NG * BGS_NL := Nat.mul_le_mul_left _ h1
     rw [Nat.mul_add, mul_one] at h2; omega
-  have hmul : BGS_NGL ^ 4 * (rG.val + BGS_NG * rL.val + 1) ≤ BGS_NGL ^ 4 * (BGS_NG * BGS_NL) :=
+  have hmul : BGS_NGL ^ 3 * (rG.val + BGS_NG * rL.val + 1) ≤ BGS_NGL ^ 3 * (BGS_NG * BGS_NL) :=
     Nat.mul_le_mul_left _ hGL
   rw [Nat.mul_add, mul_one, ← mul_assoc] at hmul
   omega
 
-theorem unpackW3_packW3 (rGL : Fin 4 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) :
+theorem unpackW3_packW3 (rGL : Fin 3 → Fin BGS_NGL) (rG : Fin BGS_NG) (rL : Fin BGS_NL) :
     unpackW3 (packW3 rGL rG rL) = ((rGL, rG), rL) := by
   unfold unpackW3 packW3
-  have hlo : (∑ i : Fin 4, (rGL i).val * BGS_NGL ^ i.val) < BGS_NGL ^ 4 := sum_base_lt BGS_NGL 4 rGL
+  have hlo : (∑ i : Fin 3, (rGL i).val * BGS_NGL ^ i.val) < BGS_NGL ^ 3 := sum_base_lt BGS_NGL 3 rGL
   refine Prod.ext (Prod.ext ?_ ?_) ?_
   · funext i; apply Fin.ext; dsimp only
-    have hpow : BGS_NGL ^ 4 = BGS_NGL ^ i.val * BGS_NGL ^ (4 - i.val) := by
+    have hpow : BGS_NGL ^ 3 = BGS_NGL ^ i.val * BGS_NGL ^ (3 - i.val) := by
       rw [← pow_add, Nat.add_sub_cancel' (by omega)]
-    have hrem : 1 ≤ 4 - i.val := by omega
-    have hpow2 : BGS_NGL ^ (4 - i.val) = BGS_NGL * BGS_NGL ^ (4 - i.val - 1) := by
+    have hrem : 1 ≤ 3 - i.val := by omega
+    have hpow2 : BGS_NGL ^ (3 - i.val) = BGS_NGL * BGS_NGL ^ (3 - i.val - 1) := by
       rw [← pow_succ', Nat.sub_add_cancel hrem]
     rw [hpow, mul_assoc, Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),
       hpow2, mul_assoc, Nat.add_mul_mod_self_left]
-    exact sum_base_digit BGS_NGL 4 (by decide) rGL i
+    exact sum_base_digit BGS_NGL 3 (by decide) rGL i
   · apply Fin.ext; dsimp only
     rw [Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)),
       Nat.div_eq_of_lt hlo, Nat.zero_add, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt rG.isLt]
@@ -512,22 +514,22 @@ theorem packW3_unpackW3 (r3 : Nat) (hr : r3 < BGS_M3) :
     packW3 (unpackW3 r3).1.1 (unpackW3 r3).1.2 (unpackW3 r3).2 = r3 := by
   unfold packW3 unpackW3
   dsimp only
-  have hdiv : r3 / (BGS_NGL ^ 4 * BGS_NG) < BGS_NL := Nat.div_lt_of_lt_mul hr
+  have hdiv : r3 / (BGS_NGL ^ 3 * BGS_NG) < BGS_NL := Nat.div_lt_of_lt_mul hr
   rw [Nat.mod_eq_of_lt hdiv]
-  have hsum : (∑ i : Fin 4, ((r3 / BGS_NGL ^ i.val) % BGS_NGL) * BGS_NGL ^ i.val) = r3 % BGS_NGL ^ 4 := by
-    have hmod_lt : r3 % BGS_NGL ^ 4 < BGS_NGL ^ 4 := Nat.mod_lt _ (Nat.pow_pos (by decide))
-    rw [← pack_base_unpack BGS_NGL 4 (by decide) (r3 % BGS_NGL ^ 4) hmod_lt]
+  have hsum : (∑ i : Fin 3, ((r3 / BGS_NGL ^ i.val) % BGS_NGL) * BGS_NGL ^ i.val) = r3 % BGS_NGL ^ 3 := by
+    have hmod_lt : r3 % BGS_NGL ^ 3 < BGS_NGL ^ 3 := Nat.mod_lt _ (Nat.pow_pos (by decide))
+    rw [← pack_base_unpack BGS_NGL 3 (by decide) (r3 % BGS_NGL ^ 3) hmod_lt]
     refine Finset.sum_congr rfl fun i _ => ?_
     congr 1
-    have hdm := Nat.div_add_mod r3 (BGS_NGL ^ 4)
-    have hpow : BGS_NGL ^ 4 = BGS_NGL ^ i.val * (BGS_NGL * BGS_NGL ^ (4 - i.val - 1)) := by
-      rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ 4 - i.val),
+    have hdm := Nat.div_add_mod r3 (BGS_NGL ^ 3)
+    have hpow : BGS_NGL ^ 3 = BGS_NGL ^ i.val * (BGS_NGL * BGS_NGL ^ (3 - i.val - 1)) := by
+      rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ 3 - i.val),
         ← pow_add, Nat.add_sub_cancel' (by omega)]
     conv_lhs => rw [← hdm, add_comm, hpow, mul_assoc, mul_assoc]
     rw [Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)), Nat.add_mul_mod_self_left, ← hpow]
-  have hmid : (r3 / BGS_NGL ^ 4) % BGS_NG + BGS_NG * (r3 / (BGS_NGL ^ 4 * BGS_NG)) = r3 / BGS_NGL ^ 4 := by
+  have hmid : (r3 / BGS_NGL ^ 3) % BGS_NG + BGS_NG * (r3 / (BGS_NGL ^ 3 * BGS_NG)) = r3 / BGS_NGL ^ 3 := by
     rw [← Nat.div_div_eq_div_mul, add_comm]
-    exact Nat.div_add_mod (r3 / BGS_NGL ^ 4) BGS_NG
+    exact Nat.div_add_mod (r3 / BGS_NGL ^ 3) BGS_NG
   rw [hsum, hmid, add_comm, Nat.div_add_mod]
 
 def decodeHMsgWords (w0 w1 w2 w3 : BitVec 64) : HMsgDecoded :=
@@ -539,7 +541,7 @@ def decodeHMsgWords (w0 w1 w2 w3 : BitVec 64) : HMsgDecoded :=
     edge11 := ⟨(w1.toNat / 2 ^ 44) % 8, Nat.mod_lt _ (by decide)⟩
     rk0 := u2.1
     rkGL := fun i =>
-      if h : i.val < 5 then u2.2 ⟨i.val, h⟩ else u3.1.1 ⟨i.val - 5, by omega⟩
+      if h : i.val < 6 then u2.2 ⟨i.val, h⟩ else u3.1.1 ⟨i.val - 6, by omega⟩
     rkG5 := u3.1.2
     rkL := u3.2 }
 
@@ -641,7 +643,7 @@ private def packW1Low (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fin 8) : N
   (∑ i : Fin 11, (e11 i).val * 16 ^ i.val) + 2 ^ 44 * eL.val + 2 ^ 47 * u.val
 
 private theorem packW1Low_lt (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fin 8) :
-    packW1Low u e11 eL < 2 ^ 52 := by
+    packW1Low u e11 eL < 2 ^ 53 := by
   unfold packW1Low
   have h1 : (∑ i : Fin 11, (e11 i).val * 16 ^ i.val) < 16 ^ 11 := sum_base_lt 16 11 e11
   have h1' : (16 : Nat) ^ 11 = 2 ^ 44 := by decide
@@ -652,13 +654,13 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
     (Finset.univ.filter (fun w1 : BitVec 64 =>
       (w1.toNat / 2 ^ 47) % BGS_U = u.val ∧
       (∀ i : Fin 11, (w1.toNat / 2 ^ (4 * i.val)) % 16 = (e11 i).val) ∧
-      (w1.toNat / 2 ^ 44) % 8 = eL.val)).card = 2 ^ 12 := by
+      (w1.toNat / 2 ^ 44) % 8 = eL.val)).card = 2 ^ 11 := by
   let lo := packW1Low u e11 eL
-  have hlo : lo < 2 ^ 52 := packW1Low_lt u e11 eL
+  have hlo : lo < 2 ^ 53 := packW1Low_lt u e11 eL
   have hiff (w1 : BitVec 64) :
       ((w1.toNat / 2 ^ 47) % BGS_U = u.val ∧
        (∀ i : Fin 11, (w1.toNat / 2 ^ (4 * i.val)) % 16 = (e11 i).val) ∧
-       (w1.toNat / 2 ^ 44) % 8 = eL.val) ↔ w1.toNat % 2 ^ 52 = lo := by
+       (w1.toNat / 2 ^ 44) % 8 = eL.val) ↔ w1.toNat % 2 ^ 53 = lo := by
     constructor
     · rintro ⟨hu, he11, heL⟩
       have hsum : (∑ i : Fin 11, (e11 i).val * 16 ^ i.val) = w1.toNat % 2 ^ 44 := by
@@ -677,33 +679,33 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
           rw [show (16 : Nat) = 2 ^ 4 by decide, ← pow_add, ← pow_add, ← Nat.add_assoc, this]
         conv_lhs => rw [← hdm, add_comm, hpow, mul_assoc, mul_assoc]
         rw [Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)), Nat.add_mul_mod_self_left, ← hpow]
-      have hd1 : (w1.toNat % 2 ^ 52) / 2 ^ 44 = eL.val + 8 * u.val := by
-        have h1 : (w1.toNat % 2 ^ 52) / 2 ^ 44 = (w1.toNat / 2 ^ 44) % 2 ^ 8 := by
-          rw [show (2 : Nat) ^ 52 = 2 ^ 44 * 2 ^ 8 by decide]
-          exact Nat.mod_mul_right_div_self w1.toNat (2 ^ 44) (2 ^ 8)
+      have hd1 : (w1.toNat % 2 ^ 53) / 2 ^ 44 = eL.val + 8 * u.val := by
+        have h1 : (w1.toNat % 2 ^ 53) / 2 ^ 44 = (w1.toNat / 2 ^ 44) % 2 ^ 9 := by
+          rw [show (2 : Nat) ^ 53 = 2 ^ 44 * 2 ^ 9 by decide]
+          exact Nat.mod_mul_right_div_self w1.toNat (2 ^ 44) (2 ^ 9)
         rw [h1]
-        have h2 : ((w1.toNat / 2 ^ 44) % 2 ^ 8) / 8 = u.val := by
-          rw [show (2 : Nat) ^ 8 = 8 * 32 by decide, Nat.mod_mul_right_div_self,
+        have h2 : ((w1.toNat / 2 ^ 44) % 2 ^ 9) / 8 = u.val := by
+          rw [show (2 : Nat) ^ 9 = 8 * 64 by decide, Nat.mod_mul_right_div_self,
             Nat.div_div_eq_div_mul, show (2 : Nat) ^ 44 * 8 = 2 ^ 47 by decide]
           exact hu
-        have h3 : ((w1.toNat / 2 ^ 44) % 2 ^ 8) % 8 = eL.val := by
-          rw [show (2 : Nat) ^ 8 = 8 * 32 by decide, Nat.mod_mul_right_mod]; exact heL
-        have hdm := Nat.div_add_mod ((w1.toNat / 2 ^ 44) % 2 ^ 8) 8
+        have h3 : ((w1.toNat / 2 ^ 44) % 2 ^ 9) % 8 = eL.val := by
+          rw [show (2 : Nat) ^ 9 = 8 * 64 by decide, Nat.mod_mul_right_mod]; exact heL
+        have hdm := Nat.div_add_mod ((w1.toNat / 2 ^ 44) % 2 ^ 9) 8
         omega
-      have hm1 : (w1.toNat % 2 ^ 52) % 2 ^ 44 = w1.toNat % 2 ^ 44 := by
-        rw [show (2 : Nat) ^ 52 = 2 ^ 44 * 2 ^ 8 by decide, Nat.mod_mul_right_mod]
-      have hdm := Nat.div_add_mod (w1.toNat % 2 ^ 52) (2 ^ 44)
+      have hm1 : (w1.toNat % 2 ^ 53) % 2 ^ 44 = w1.toNat % 2 ^ 44 := by
+        rw [show (2 : Nat) ^ 53 = 2 ^ 44 * 2 ^ 9 by decide, Nat.mod_mul_right_mod]
+      have hdm := Nat.div_add_mod (w1.toNat % 2 ^ 53) (2 ^ 44)
       have hlo_eq : lo = 2 ^ 44 * (eL.val + 8 * u.val) + w1.toNat % 2 ^ 44 := by
         dsimp only [lo, packW1Low]; rw [hsum]; ring
       rw [hlo_eq, ← hd1, ← hm1, hdm]
     · intro hmod
-      have hdm := Nat.div_add_mod w1.toNat (2 ^ 52)
+      have hdm := Nat.div_add_mod w1.toNat (2 ^ 53)
       have h1 : (∑ i : Fin 11, (e11 i).val * 16 ^ i.val) < 2 ^ 44 := by
         rw [show (2 : Nat) ^ 44 = 16 ^ 11 by decide]; exact sum_base_lt 16 11 e11
       have h2 : (∑ i : Fin 11, (e11 i).val * 16 ^ i.val) + 2 ^ 44 * eL.val < 2 ^ 47 := by
         have := eL.isLt; omega
       refine ⟨?_, ?_, ?_⟩
-      · rw [← hdm, hmod, show (2 : Nat) ^ 52 = 2 ^ 47 * BGS_U by decide, mul_assoc,
+      · rw [← hdm, hmod, show (2 : Nat) ^ 53 = 2 ^ 47 * BGS_U by decide, mul_assoc,
           Nat.mul_add_div (by decide), Nat.mul_add_mod_self_left]
         dsimp only [lo, packW1Low]
         rw [add_comm, Nat.mul_add_div (by decide), Nat.div_eq_of_lt h2, Nat.add_zero,
@@ -711,8 +713,8 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
       · intro i
         have hpow16 : (2 : Nat) ^ (4 * i.val) = 16 ^ i.val := by
           rw [show (16 : Nat) = 2 ^ 4 by decide, ← pow_mul]
-        have hpow52 : (2 : Nat) ^ 52 = 2 ^ (4 * i.val) * (16 * 2 ^ (52 - 4 * i.val - 4)) := by
-          have : 4 * i.val + 4 + (52 - 4 * i.val - 4) = 52 := by omega
+        have hpow53 : (2 : Nat) ^ 53 = 2 ^ (4 * i.val) * (16 * 2 ^ (53 - 4 * i.val - 4)) := by
+          have : 4 * i.val + 4 + (53 - 4 * i.val - 4) = 53 := by omega
           rw [show (16 : Nat) = 2 ^ 4 by decide, ← pow_add, ← pow_add, ← Nat.add_assoc, this]
         have hpow44 : (2 : Nat) ^ 44 = 2 ^ (4 * i.val) * (16 * 2 ^ (44 - 4 * i.val - 4)) := by
           have : 4 * i.val + 4 + (44 - 4 * i.val - 4) = 44 := by omega
@@ -722,7 +724,7 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
           rw [show (16 : Nat) = 2 ^ 4 by decide, ← pow_add, ← pow_add, ← Nat.add_assoc, this]
         rw [← hdm, hmod]
         dsimp only [lo, packW1Low]
-        rw [hpow52, mul_assoc, Nat.mul_add_div (Nat.pow_pos (by decide)), mul_assoc,
+        rw [hpow53, mul_assoc, Nat.mul_add_div (Nat.pow_pos (by decide)), mul_assoc,
           Nat.mul_add_mod_self_left]
         have htail : 2 ^ 44 * eL.val + 2 ^ 47 * u.val =
             2 ^ (4 * i.val) * (16 * (2 ^ (44 - 4 * i.val - 4) * eL.val + 2 ^ (47 - 4 * i.val - 4) * u.val)) := by
@@ -730,7 +732,7 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
         rw [add_assoc, htail, Nat.add_mul_div_left _ _ (Nat.pow_pos (by decide)), Nat.add_mul_mod_self_left,
           hpow16]
         exact sum_base_digit 16 11 (by decide) e11 i
-      · rw [← hdm, hmod, show (2 : Nat) ^ 52 = 2 ^ 44 * (8 * 32) by decide, mul_assoc,
+      · rw [← hdm, hmod, show (2 : Nat) ^ 53 = 2 ^ 44 * (8 * 64) by decide, mul_assoc,
           Nat.mul_add_div (by decide), mul_assoc, Nat.mul_add_mod_self_left]
         dsimp only [lo, packW1Low]
         rw [add_assoc, show 2 ^ 44 * eL.val + 2 ^ 47 * u.val = 2 ^ 44 * (eL.val + 8 * u.val) by ring,
@@ -740,22 +742,22 @@ private theorem card_w1_fiber (u : Fin BGS_U) (e11 : Fin 11 → Fin 16) (eL : Fi
       (w1.toNat / 2 ^ 47) % BGS_U = u.val ∧
       (∀ i : Fin 11, (w1.toNat / 2 ^ (4 * i.val)) % 16 = (e11 i).val) ∧
       (w1.toNat / 2 ^ 44) % 8 = eL.val) =
-      Finset.univ.filter (fun w1 : BitVec 64 => w1.toNat % 2 ^ 52 = lo) := by
+      Finset.univ.filter (fun w1 : BitVec 64 => w1.toNat % 2 ^ 53 = lo) := by
     ext w1; simp only [Finset.mem_filter, Finset.mem_univ, true_and, hiff]
   rw [heq]
-  conv_rhs => rw [show (2 ^ 12 : Nat) = (Finset.univ : Finset (Fin (2 ^ 12))).card by simp]
+  conv_rhs => rw [show (2 ^ 11 : Nat) = (Finset.univ : Finset (Fin (2 ^ 11))).card by simp]
   refine Finset.card_bij
-    (fun w1 _ => ⟨w1.toNat / 2 ^ 52, by have := w1.isLt; omega⟩)
+    (fun w1 _ => ⟨w1.toNat / 2 ^ 53, by have := w1.isLt; omega⟩)
     (fun _ _ => Finset.mem_univ _)
     (fun a ha b hb heq => by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
-      have hd : a.toNat / 2 ^ 52 = b.toNat / 2 ^ 52 := congrArg Fin.val heq
+      have hd : a.toNat / 2 ^ 53 = b.toNat / 2 ^ 53 := congrArg Fin.val heq
       apply BitVec.eq_of_toNat_eq
-      have d1 := Nat.div_add_mod a.toNat (2 ^ 52)
-      have d2 := Nat.div_add_mod b.toNat (2 ^ 52)
+      have d1 := Nat.div_add_mod a.toNat (2 ^ 53)
+      have d2 := Nat.div_add_mod b.toNat (2 ^ 53)
       omega)
     (fun q _ => by
-      let n := q.val * 2 ^ 52 + lo
+      let n := q.val * 2 ^ 53 + lo
       have hn : n < 2 ^ 64 := by have := q.isLt; dsimp only [n]; omega
       refine ⟨BitVec.ofNat 64 n, ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and, BitVec.toNat_ofNat,
@@ -802,7 +804,7 @@ theorem card_hmsgAccept_fiber (d : HMsgDecoded) :
     (Finset.univ.filter (fun x : BitVec 256 => hmsgAccept x = true ∧ decodeHMsg x = d)).card =
       HMSG_FIBER_SIZE := by
   let r2 := packW2 d.rk0 (fun i => d.rkGL ⟨i.val, by omega⟩)
-  let r3 := packW3 (fun i => d.rkGL ⟨5 + i.val, by omega⟩) d.rkG5 d.rkL
+  let r3 := packW3 (fun i => d.rkGL ⟨6 + i.val, by omega⟩) d.rkG5 d.rkL
   have hr2 : r2 < BGS_M2 := packW2_lt _ _
   have hr3 : r3 < BGS_M3 := packW3_lt _ _ _
   let S0 := Finset.univ.filter (fun w0 : BitVec 64 =>
@@ -830,14 +832,14 @@ theorem card_hmsgAccept_fiber (d : HMsgDecoded) :
         congrArg (fun z : HMsgDecoded => z.edge11.val) hdec
       have hr0' : (unpackW2 (w2.toNat % BGS_M2)).1 = d.rk0 :=
         congrArg (fun z : HMsgDecoded => z.rk0) hdec
-      have hrGL1' : (unpackW2 (w2.toNat % BGS_M2)).2 = fun i : Fin 5 => d.rkGL ⟨i.val, by omega⟩ := by
+      have hrGL1' : (unpackW2 (w2.toNat % BGS_M2)).2 = fun i : Fin 6 => d.rkGL ⟨i.val, by omega⟩ := by
         funext i
         have := congrArg (fun z : HMsgDecoded => z.rkGL ⟨i.val, by omega⟩) hdec
         simpa only [decodeHMsgWords, i.isLt, ↓reduceDIte] using this
-      have hrGL2' : (unpackW3 (w3.toNat % BGS_M3)).1.1 = fun i : Fin 4 => d.rkGL ⟨5 + i.val, by omega⟩ := by
+      have hrGL2' : (unpackW3 (w3.toNat % BGS_M3)).1.1 = fun i : Fin 3 => d.rkGL ⟨6 + i.val, by omega⟩ := by
         funext i
-        have := congrArg (fun z : HMsgDecoded => z.rkGL ⟨5 + i.val, by omega⟩) hdec
-        have hnot : ¬ (5 + i.val < 5) := by omega
+        have := congrArg (fun z : HMsgDecoded => z.rkGL ⟨6 + i.val, by omega⟩) hdec
+        have hnot : ¬ (6 + i.val < 6) := by omega
         simp only [decodeHMsgWords, hnot, ↓reduceDIte] at this
         simpa [Nat.add_sub_cancel_left] using this
       have hrG5' : (unpackW3 (w3.toNat % BGS_M3)).1.2 = d.rkG5 :=
@@ -863,7 +865,7 @@ theorem card_hmsgAccept_fiber (d : HMsgDecoded) :
         · funext i; exact Fin.ext (he11 i)
         · exact Fin.ext heL
         · funext i
-          by_cases hi : i.val < 5
+          by_cases hi : i.val < 6
           · simp [hi]
           · simp only [hi, ↓reduceDIte]
             congr 1; apply Fin.ext; dsimp; omega

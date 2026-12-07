@@ -269,7 +269,7 @@ private theorem ps_r0c_loop {image : Image} (hc : PackSigCode image) (p : Parsed
     have hs1pr : RegsPreserved [.x10, .x11, .x12] s s1 := regsPreserved_of_sym psPresR0cArg1 s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemR0cArg1 s _
     obtain ⟨s2, hstS1, hs2pc, hs2pr1, hs2m1, hs2b1, hs2bo1⟩ :=
-      ps_call_store_le_bytes hc 46 0x9dcff0ef#32 0x1ff1dc#21 rfl rfl (by decide) s1 hs1pc
+      ps_call_store_le_bytes hc 46 0x9fcff0ef#32 0x1ff1fc#21 rfl rfl (by decide) s1 hs1pc
         (0x50#64 + BitVec.ofNat 64 (15 * i)) (nodeLo0 nd) 8 (by decide) (by decide) (by rw [hptrN]; omega) (by rw [hptrN]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psR0cArg1Sym.res, RegFile.get, E.eval, BinOp.eval]; exact h8)
         (by rw [SymState.toState_getReg]; dsimp only [psR0cArg1Sym.res, RegFile.get, E.eval, Addr.eval]; rw [h20]; exact hndAt.1)
@@ -293,7 +293,7 @@ private theorem ps_r0c_loop {image : Image} (hc : PackSigCode image) (p : Parsed
     have hptr8N : (0x50#64 + BitVec.ofNat 64 (15 * i + 8)).toNat = 0x50 + 15 * i + 8 := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     obtain ⟨s4, hstS2, hs4pc, hs4pr3, hs4m3, hs4b2, hs4bo2⟩ :=
-      ps_call_store_le_bytes hc 50 0x9ccff0ef#32 0x1ff1cc#21 rfl rfl (by decide) s3 hs3pc
+      ps_call_store_le_bytes hc 50 0x9ecff0ef#32 0x1ff1ec#21 rfl rfl (by decide) s3 hs3pc
         (0x50#64 + BitVec.ofNat 64 (15 * i + 8)) (nodeLo1 nd) 7 (by decide) (by decide) (by rw [hptr8N]; omega) (by rw [hptr8N]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psR0cArg2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [(hs2pr .x8 (by decide)).trans h8, hptr8])
         (by rw [SymState.toState_getReg]; dsimp only [psR0cArg2Sym.res, RegFile.get, E.eval, Addr.eval]; rw [(hs2pr .x20 (by decide)).trans h20]; exact (hs2pm.2.2.2.2.1 ⟨i, by unfold N_CHAIN_LIKE; omega⟩).2.1)
@@ -565,7 +565,7 @@ private theorem ps_r0m_loop {image : Image} (hc : PackSigCode image) (p : Parsed
     have hs1pr : RegsPreserved [.x10, .x11, .x12] s s1 := regsPreserved_of_sym psPresR0mArg1 s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemR0mArg1 s _
     obtain ⟨s2, hstS1, hs2pc, hs2pr1, hs2m1, hs2b1, hs2bo1⟩ :=
-      ps_call_store_le_bytes hc 85 0x940ff0ef#32 0x1ff140#21 rfl rfl (by decide) s1 hs1pc
+      ps_call_store_le_bytes hc 85 0x960ff0ef#32 0x1ff160#21 rfl rfl (by decide) s1 hs1pc
         (0x50#64 + BitVec.ofNat 64 (2010 + 15 * j)) (nodeLo0 nd) 8 (by decide) (by decide) (by rw [hptrN]; omega) (by rw [hptrN]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psR0mArg1Sym.res, RegFile.get, E.eval, BinOp.eval]; exact h8)
         (by rw [SymState.toState_getReg]; dsimp only [psR0mArg1Sym.res, RegFile.get, E.eval, Addr.eval]; rw [h20]; exact hndAt.1)
@@ -588,7 +588,7 @@ private theorem ps_r0m_loop {image : Image} (hc : PackSigCode image) (p : Parsed
     have hptr8N : (0x50#64 + BitVec.ofNat 64 (2010 + 15 * j + 8)).toNat = 0x50 + 2010 + 15 * j + 8 := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     obtain ⟨s4, hstS2, hs4pc, hs4pr3, hs4m3, hs4b2, hs4bo2⟩ :=
-      ps_call_store_le_bytes hc 89 0x930ff0ef#32 0x1ff130#21 rfl rfl (by decide) s3 hs3pc
+      ps_call_store_le_bytes hc 89 0x950ff0ef#32 0x1ff150#21 rfl rfl (by decide) s3 hs3pc
         (0x50#64 + BitVec.ofNat 64 (2010 + 15 * j + 8)) (nodeLo1 nd) 7 (by decide) (by decide) (by rw [hptr8N]; omega) (by rw [hptr8N]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psR0mArg2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [(hs2pr .x8 (by decide)).trans h8, hptr8])
         (by rw [SymState.toState_getReg]; dsimp only [psR0mArg2Sym.res, RegFile.get, E.eval, Addr.eval]; rw [(hs2pr .x20 (by decide)).trans h20]; exact (hs2pm.2.2.2.2.2 ⟨j, by unfold N_MERKLE_UNCARRY; omega⟩).2.1)

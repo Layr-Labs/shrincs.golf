@@ -398,8 +398,8 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       exact bv_reloc_off base 0x8c#64 0x101c#64 0xa8#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresMidPre s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMidPre s _
-    have hjal := bs_jal hc.bgsSign 42 0x3c9000ef#32 0xbc8#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xbc8#21)
+    have hjal := bs_jal hc.bgsSign 42 0x3a9000ef#32 0xba8#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xba8#21)
     have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
     have hs2_ra : s2.getReg .x1 = base + 0xac#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

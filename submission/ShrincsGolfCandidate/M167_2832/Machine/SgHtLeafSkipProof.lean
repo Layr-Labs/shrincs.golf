@@ -63,9 +63,10 @@ theorem sg_writeHash_memEqOutside (s : MachineState) (ans : BitVec 256) (h12 : s
 structure HtLeafSkipCode (image : Image) : Prop where
   rc  : CodeAt image SG_PC_run_chain CODE_run_chain
   hls : CodeAt image SG_PC_ht_leaf_skip CODE_ht_leaf_skip
+  bl3 : CodeAt image SG_PC_build_l3_heap CODE_build_l3_heap
 
 theorem htLeafSkipCode_SG : HtLeafSkipCode signImage :=
-  ⟨codeAt_SG_run_chain, codeAt_SG_ht_leaf_skip⟩
+  ⟨codeAt_SG_run_chain, codeAt_SG_ht_leaf_skip, codeAt_SG_build_l3_heap⟩
 
 private def hlsProA  : List (BitVec 32) := CODE_ht_leaf_skip.take 5
 private def hlsProB  : List (BitVec 32) := (CODE_ht_leaf_skip.drop 5).take 8
@@ -75,7 +76,8 @@ private def hlsCb    : List (BitVec 32) := (CODE_ht_leaf_skip.drop 37).take 12
 private def hlsC0St  : List (BitVec 32) := (CODE_ht_leaf_skip.drop 50).take 6
 private def hlsMid   : List (BitVec 32) := (CODE_ht_leaf_skip.drop 56).take 5
 private def hlsTl    : List (BitVec 32) := (CODE_ht_leaf_skip.drop 61).take 2
-private def hlsEp    : List (BitVec 32) := (CODE_ht_leaf_skip.drop 63).take 8
+/-- The epilogue is shared: `ht_leaf_skip` ends with `j bl3_done`, the identical 7-load epilogue of `build_l3_heap`. -/
+private def hlsEp    : List (BitVec 32) := (CODE_build_l3_heap.drop 78).take 8
 
 shrincs_block hlsProASym  := symRun {} hlsProA  0x1000#64 8
 shrincs_block hlsProBSym  := symRun {} hlsProB  0x1000#64 12
@@ -899,7 +901,7 @@ private theorem hls_epilogue {image : Image} (hc : HtLeafSkipCode image)
     (hfr40 : s3.getMem (sp + 0xffffffffffffffc0#64 + 40#64) = s0.getReg .x20)
     (hfr48 : s3.getMem (sp + 0xffffffffffffffc0#64 + 48#64) = s0.getReg .x21) :
     ∃ t : MachineState,
-      Steps image s3 9 9 t ∧
+      Steps image s3 10 10 t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s0 t ∧
       (∀ a, t.getMem a = s3.getMem a) := by
@@ -914,8 +916,30 @@ private theorem hls_epilogue {image : Image} (hc : HtLeafSkipCode image)
   have hsp'_back : sp' + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp'_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hsubEp : CodeAt image (base + 0xfc#64) hlsEp := by simpa [hlsEp] using CodeAt.sub hc.hls 63 8 (by decide)
-  have hblkEp := symRun_reloc hlsEpSym hlsIndepEp hsubEp s3 hpc
+  -- `j bl3_done` (`63`)
+  have hfJ : fetch image s3 = some (.base (.JAL .x0 0x1fee20#21)) := by
+    rw [CodeAt.fetch_at hc.hls 63 0xe21fe06f#32 rfl s3 hpc]; rfl
+  have hstJ := Steps.of_j hfJ
+  set s3j := s3.setPC (s3.pc + signExtend21 0x1fee20#21) with hs3j
+  set ebase := SG_PC_build_l3_heap
+  have hs3jpc : s3j.pc = ebase + 0x138#64 := by
+    change s3.pc + signExtend21 0x1fee20#21 = _
+    rw [hpc]; decide
+  have hs3j_2 : s3j.getReg .x2 = sp' := by rw [hs3j, MachineState.getReg_setPC, hsp3]
+  have hs3jm : ∀ a, s3j.getMem a = s3.getMem a := fun a => by rw [hs3j, MachineState.getMem_setPC]
+  have hs3jr : ∀ r, s3j.getReg r = s3.getReg r := fun r => by rw [hs3j, MachineState.getReg_setPC]
+  have hsubEp : CodeAt image (ebase + 0x138#64) hlsEp := by simpa [hlsEp] using CodeAt.sub hc.bl3 78 8 (by decide)
+  have hsp3 : s3j.getReg .x2 = sp + 0xffffffffffffffc0#64 := by rw [hs3jr]; exact hsp3
+  have hfr0 : s3j.getMem (sp + 0xffffffffffffffc0#64) = s0.getReg .x1 := by rw [hs3jm]; exact hfr0
+  have hfr8 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 8#64) = s0.getReg .x8 := by rw [hs3jm]; exact hfr8
+  have hfr16 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 16#64) = s0.getReg .x9 := by rw [hs3jm]; exact hfr16
+  have hfr24 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 24#64) = s0.getReg .x18 := by rw [hs3jm]; exact hfr24
+  have hfr32 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 32#64) = s0.getReg .x19 := by rw [hs3jm]; exact hfr32
+  have hfr40 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 40#64) = s0.getReg .x20 := by rw [hs3jm]; exact hfr40
+  have hfr48 : s3j.getMem (sp + 0xffffffffffffffc0#64 + 48#64) = s0.getReg .x21 := by rw [hs3jm]; exact hfr48
+  have hpr : RegsPreserved (.x2 :: .x8 :: .x9 :: .x18 :: .x19 :: .x20 :: .x21 :: callerClob) s0 s3j :=
+    fun r hr => (hs3jr r).trans (hpr r hr)
+  have hblkEp := symRun_reloc hlsEpSym hlsIndepEp hsubEp s3j hs3jpc
     (by dsimp only [Result.obligs, Oblig.all, hlsEpSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hsp3]
         refine ⟨bgsAccessValid8 (by rw [hsp'_off 48 (by omega)]; omega) (by rw [hsp'_off 48 (by omega)]; omega),
@@ -925,16 +949,16 @@ private theorem hls_epilogue {image : Image} (hc : HtLeafSkipCode image)
                 bgsAccessValid8 (by rw [hsp'_off 16 (by omega)]; omega) (by rw [hsp'_off 16 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp'_off 8 (by omega)]; omega) (by rw [hsp'_off 8 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp'_off 0 (by omega)]; omega) (by rw [hsp'_off 0 (by omega)]; omega)⟩)
-  set s4 := hlsEpSym.res.st.toState s3 (hlsEpSym.res.pc.eval s3 + ((base + 0xfc#64) - 0x1000#64))
-  have hs4pc : s4.pc = base + 0x11c#64 := by
+  set s4 := hlsEpSym.res.st.toState s3j (hlsEpSym.res.pc.eval s3j + ((ebase + 0x138#64) - 0x1000#64))
+  have hs4pc : s4.pc = ebase + 0x158#64 := by
     rw [SymState.toState_pc]; dsimp only [hlsEpSym.res, E.eval]
-    exact bv_reloc_off base 0xfc#64 0x1020#64 0x11c#64 (by decide)
-  have hret := Steps.of_ret hc.hls 71 rfl s4 (by rw [hs4pc])
-  have hs4pr3 : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21] s3 s4 :=
-    regsPreserved_of_sym hlsPresEp s3 _
-  have hs4m3 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil hlsMemEp s3 _
+    exact bv_reloc_off ebase 0x138#64 0x1020#64 0x158#64 (by decide)
+  have hret := Steps.of_ret hc.bl3 86 rfl s4 (by rw [hs4pc])
+  have hs4pr3 : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21] s3j s4 :=
+    regsPreserved_of_sym hlsPresEp s3j _
+  have hs4m3 : ∀ a, s4.getMem a = s3.getMem a := fun a => (SymState.memEq_of_nil hlsMemEp s3j _ a).trans (hs3jm a)
   refine ⟨s4.setPC (s4.getReg .x1 &&& ~~~1#64),
-    Steps.of_eq (hblkEp.trans hret) (by dsimp only [hlsEpSym.res]) (by dsimp only [hlsEpSym.res]), ?_, ?_,
+    Steps.of_eq (hstJ.trans (hblkEp.trans hret)) (by dsimp only [hlsEpSym.res]) (by dsimp only [hlsEpSym.res]), ?_, ?_,
     fun a => (MachineState.getMem_setPC ..).trans (hs4m3 a)⟩
   · change s4.getReg .x1 &&& ~~~1#64 = s0.getReg .x1 &&& ~~~1#64
     exact congrArg (· &&& ~~~1#64) (by
@@ -987,7 +1011,7 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
     (hdigs.of_memEqOutside hs2m (fun c hc' r hr => by
       simp at hr; subst hr; left; rw [bv_wotsDigs_toNat c hc']; omega))
     (fun j hj => by simp at hj) hs2_8 hs2_9 hs2_18
-  have hcomb := SimRun.then_exists_steps (SimRun.steps_then hstPro hloop) (k := 9)
+  have hcomb := SimRun.then_exists_steps (SimRun.steps_then hstPro hloop) (k := 10)
     (Q := fun t res c =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       res.length = 22 ∧
@@ -1009,7 +1033,7 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
         (hfr3_0.trans hfr0) ((hfr3 8 (by omega)).trans hfr8) ((hfr3 16 (by omega)).trans hfr16)
         ((hfr3 24 (by omega)).trans hfr24) ((hfr3 32 (by omega)).trans hfr32)
         ((hfr3 40 (by omega)).trans hfr40) ((hfr3 48 (by omega)).trans hfr48)
-      refine ⟨t, 9, 9, le_rfl, hstEp, htpc, hresLen, ?_, htpr, ?_,
+      refine ⟨t, 10, 10, le_rfl, hstEp, htpc, hresLen, ?_, htpr, ?_,
         by dsimp only [ExecCost.add] at *; omega, by dsimp only [ExecCost.add] at *; omega⟩
       · intro j hj; have hnd := hs3ch j hj
         exact ⟨(htm3 _).trans hnd.1, (htm3 _).trans hnd.2.1, (htm3 _).trans hnd.2.2⟩

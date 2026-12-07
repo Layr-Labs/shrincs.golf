@@ -40,12 +40,8 @@ inc:      lbu  a4, 0(sp)
           add  a2, a2, a5
           srli a4, a4, 3
           add  a6, a6, a4
-          srli a5, a2, 8
-          srli a4, a6, 8
-          sb   a2, -426(a1)
-          sb   a5, -425(a1)
-          sb   a6, 0(a1)
-          sb   a4, 1(a1)
+          sh   a2, -426(a1)
+          sh   a6, 0(a1)
           addi a1, a1, 2
           bltu a1, sp, inc
           addi sp, a3, -1040     # sp = DATA_BASE
@@ -57,8 +53,8 @@ table's running value at `0xfffcda + 2 * k`, 426 bytes ahead. For `k < 190` that
 zero inside the long table, 213 entries ahead of where the long table is being written, and the
 long table overwrites it later; from `k = 190` on it is entry `k - 190` of the short table. Both
 write pointers stay at or below the byte just read, and `a1` passes the read pointer exactly after
-the last byte, which is the exit test. Cost: `2 + 4 * 130 + 6 * 461 + 3 + 14 * 403 + 1 = 8934` steps
-and cycles, plus the call and the tail jump (`8936`).
+the last byte, which is the exit test. Cost: `2 + 4 * 130 + 6 * 461 + 3 + 10 * 403 + 1 = 7322` steps
+and cycles, plus the call and the tail jump (`7324`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Rodec
@@ -222,37 +218,80 @@ theorem Steps.of_lb {image : Image} {s : MachineState} {rd rs1 : Reg} {off : Bit
     simp [Micro.exec, hv, LoadKind.read, LoadKind.width]
   exact Steps.step hf hs (Steps.refl _)
 
-/-- `sb rs2, off(rs1)` with the address and the stored value known. -/
-private theorem sb_step {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
+private theorem replaceHalfword_as_bytes (word value : Word) (pos : Nat) (hpos : pos < 4) :
+    replaceHalfword word pos (value.truncate 16) =
+      replaceByte (replaceByte word (2 * pos) (value.truncate 8))
+        (2 * pos + 1) ((value >>> 8).truncate 8) := by
+  interval_cases pos <;>
+    apply BitVec.eq_of_getLsbD_eq <;>
+    intro i hi <;>
+    rw [replaceByte_getLsbD _ _ _ (by decide) i hi,
+      replaceByte_getLsbD _ _ _ (by decide) i hi] <;>
+    interval_cases i <;>
+    simp [replaceHalfword, BitVec.truncate_eq_setWidth]
+
+/-- An aligned halfword store changes exactly the same memory as its two little-endian byte stores. -/
+private theorem sh_step {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
     {A : Nat} {v : Word}
-    (hf : fetch image s = some (.base (.SB rs1 rs2 off)))
-    (hA : s.getReg rs1 + signExtend12 off = BitVec.ofNat 64 A) (hlt : A < 0x1000000)
-    (hv : s.getReg rs2 = v) :
+    (hf : fetch image s = some (.base (.SH rs1 rs2 off)))
+    (hA : s.getReg rs1 + signExtend12 off = BitVec.ofNat 64 A)
+    (hlt : A + 2 ≤ 0x1000000) (halign : A % 2 = 0) (hv : s.getReg rs2 = v) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = s.pc + 4#64 ∧ (∀ r, t.getReg r = s.getReg r) ∧
       t.getByte (BitVec.ofNat 64 A) = v.truncate 8 ∧
-      (∀ a, a ≠ BitVec.ofNat 64 A → t.getByte a = s.getByte a) ∧
+      t.getByte (BitVec.ofNat 64 (A + 1)) = (v >>> 8).truncate 8 ∧
+      (∀ a, a ≠ BitVec.ofNat 64 A → a ≠ BitVec.ofNat 64 (A + 1) →
+        t.getByte a = s.getByte a) ∧
       (∀ wa : Word, wa ≠ alignToDword (BitVec.ofNat 64 A) → t.getMem wa = s.getMem wa) := by
-  have hv' : accessValid (s.getReg rs1 + signExtend12 off) 1 = true := by
-    rw [hA]
-    apply accessValid_of_nat
-    · rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega
-    · exact Nat.mod_one _
-  have hst := Steps.of_sb hf hv'
-  rw [hA, hv] at hst
-  refine ⟨_, hst, rfl, fun r => ?_, ?_, fun a ha => ?_, fun wa hwa => ?_⟩
-  · rw [MachineState.getReg_setPC]; cases r <;> rfl
-  · rw [getByte_of_memEq (fun a => MachineState.getMem_setPC)]; exact getByte_setByte_eq _ _ _
-  · rw [getByte_of_memEq (fun a => MachineState.getMem_setPC)]; exact getByte_setByte_ne _ _ _ _ ha
-  · rw [MachineState.getMem_setPC]; exact getMem_setByte_ne _ _ _ _ hwa
+  let a : Word := BitVec.ofNat 64 A
+  let b : Word := BitVec.ofNat 64 (A + 1)
+  have ha : a.toNat = A := bv_ofNat_toNat_of_lt (by omega)
+  have hb : b.toNat = A + 1 := bv_ofNat_toNat_of_lt (by omega)
+  have hbase : alignToDword b = alignToDword a := by
+    apply BitVec.eq_of_toNat_eq
+    rw [alignToDword_toNat, alignToDword_toNat, ha, hb]
+    omega
+  have hbo : byteOffset b = byteOffset a + 1 := by
+    rw [byteOffset_eq, byteOffset_eq, ha, hb]
+    omega
+  have hboEven : 2 * (byteOffset a / 2) = byteOffset a := by
+    rw [byteOffset_eq, ha]
+    omega
+  have hpos : byteOffset a / 2 < 4 := by have := byteOffset_lt_8 a; omega
+  have hab : a ≠ b := by intro h; rw [h, hb] at ha; omega
+  have valid : accessValid (BitVec.ofNat 64 A) 2 = true :=
+    accessValid_of_nat a 2 (by rw [ha]; exact hlt) (by rw [ha]; exact halign)
+  let t := (s.setHalfword a (v.truncate 16)).setPC (s.pc + 4#64)
+  have hs : ordinaryStep s (.base (.SH rs1 rs2 off)) = some t := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, valid, execInstrBr, t, a, hA, hv]
+  have heq : ∀ x, t.getMem x =
+      ((s.setByte a (v.truncate 8)).setByte b ((v >>> 8).truncate 8)).getMem x := by
+    intro x
+    simp only [t, MachineState.getMem_setPC, MachineState.setHalfword, MachineState.setByte]
+    rw [hbase, MachineState.getMem_setMem_eq,
+      replaceHalfword_as_bytes _ _ _ hpos, hboEven, hbo]
+    by_cases hx : x = alignToDword a
+    · rw [hx, MachineState.getMem_setMem_eq, MachineState.getMem_setMem_eq]
+    · rw [MachineState.getMem_setMem_ne hx, MachineState.getMem_setMem_ne hx,
+        MachineState.getMem_setMem_ne hx]
+  refine ⟨t, Steps.step hf hs (Steps.refl _), rfl, fun r => ?_, ?_, ?_, ?_, ?_⟩
+  · rw [show t = (s.setHalfword a (v.truncate 16)).setPC (s.pc + 4#64) from rfl,
+      MachineState.getReg_setPC]
+    cases r <;> rfl
+  · rw [getByte_of_memEq heq, getByte_setByte_ne _ _ _ _ hab, getByte_setByte_eq]
+  · rw [getByte_of_memEq heq, getByte_setByte_eq]
+  · intro x h0 h1
+    rw [getByte_of_memEq heq, getByte_setByte_ne _ _ _ _ h1, getByte_setByte_ne _ _ _ _ h0]
+  · intro x h
+    rw [heq, getMem_setByte_ne _ _ _ _ (by rwa [hbase]), getMem_setByte_ne _ _ _ _ h]
 
-/-! ### The `30` decoder words and their blocks -/
+/-! ### The `26` decoder words and their blocks -/
 
 def rodecCode : List (BitVec 32) := [
   0xa8010593#32, 0xe9010693#32, 0x00000613#32, 0x00010703#32, 0x00110113#32, 0x07f77793#32,
   0x00761613#32, 0x00f66633#32, 0xfe0746e3#32, 0x00c5b023#32, 0x00858593#32, 0xfcd5eee3#32,
   0x00000613#32, 0x00000813#32, 0x1aa58593#32, 0x00014703#32, 0x00110113#32, 0x00777793#32,
-  0x00f60633#32, 0x00375713#32, 0x00e80833#32, 0x00865793#32, 0x00885713#32, 0xe4c58b23#32,
-  0xe4f58ba3#32, 0x01058023#32, 0x00e580a3#32, 0x00258593#32, 0xfc25e6e3#32, 0xbf068113#32
+  0x00f60633#32, 0x00375713#32, 0x00e80833#32, 0xe4c59b23#32, 0x01059023#32,
+  0x00258593#32, 0xfc25eee3#32, 0xbf068113#32
 ]
 
 private def rdBlkP : List (BitVec 32) := (rodecCode.drop 0).take 2
@@ -260,16 +299,16 @@ private def rdBlkD : List (BitVec 32) := (rodecCode.drop 2).take 1
 private def rdBlkB : List (BitVec 32) := (rodecCode.drop 4).take 5
 private def rdBlkT : List (BitVec 32) := (rodecCode.drop 9).take 3
 private def rdBlkQ : List (BitVec 32) := (rodecCode.drop 12).take 3
-private def rdBlkA : List (BitVec 32) := (rodecCode.drop 16).take 7
-private def rdBlkC : List (BitVec 32) := (rodecCode.drop 27).take 2
-private def rdBlkX : List (BitVec 32) := (rodecCode.drop 29).take 1
+private def rdBlkA : List (BitVec 32) := (rodecCode.drop 16).take 5
+private def rdBlkC : List (BitVec 32) := (rodecCode.drop 23).take 2
+private def rdBlkX : List (BitVec 32) := (rodecCode.drop 25).take 1
 
 shrincs_block rdSymP := symRun {} rdBlkP 0x1000#64 3
 shrincs_block rdSymD := symRun {} rdBlkD 0x1000#64 2
 shrincs_block rdSymB := symRun {} rdBlkB 0x1000#64 6
 shrincs_block rdSymT := symRun {} rdBlkT 0x1000#64 4
 shrincs_block rdSymQ := symRun {} rdBlkQ 0x1000#64 4
-shrincs_block rdSymA := symRun {} rdBlkA 0x1000#64 8
+shrincs_block rdSymA := symRun {} rdBlkA 0x1000#64 6
 shrincs_block rdSymC := symRun {} rdBlkC 0x1000#64 3
 shrincs_block rdSymX := symRun {} rdBlkX 0x1000#64 2
 
@@ -524,15 +563,15 @@ private theorem rd_loop {image : Image} {R : Word} (hcode : CodeAt image R rodec
 
 /-! ### Stage 2: the increments -/
 
-/-- One increment byte: `lbu a4, 0(sp)`, `[addi sp, andi, add, srli, add, srli, srli]`, the four
-`sb`, and `[addi a1, bltu]` (`14` steps). -/
+/-- One increment byte: `lbu a4, 0(sp)`, `[addi sp, andi, add, srli, add]`, the two aligned
+`sh`, and `[addi a1, bltu]` (`10` steps). -/
 private theorem inc_entry {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
     (s : MachineState) (k : Nat) (hk : k < 403) (b : Byte) (hpc : s.pc = R + 60#64)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + k))
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * k))
     (hb : s.getByte (BitVec.ofNat 64 (0xfffe6d + k)) = b) :
-    ∃ t, Steps image s 14 14 t ∧
-      t.pc = (if k + 1 < 403 then R + 60#64 else R + 116#64) ∧
+    ∃ t, Steps image s 10 10 t ∧
+      t.pc = (if k + 1 < 403 then R + 60#64 else R + 100#64) ∧
       t.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + (k + 1)) ∧
       t.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * (k + 1)) ∧
       t.getReg .x12 = incStep0 (s.getReg .x12) b ∧
@@ -567,13 +606,13 @@ private theorem inc_entry {image : Image} {R : Word} (hcode : CodeAt image R rod
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
   have hs1_mem : ∀ a, s1.getMem a = s.getMem a := fun a => by
     rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  -- `[addi sp, sp, 1; andi a5, a4, 7; add a2, a2, a5; srli a4, a4, 3; add a6, a6, a4; srli a5, a2, 8; srli a4, a6, 8]`
-  have hstA := symRun_reloc rdSymA rdIndepA (CodeAt.sub hcode 16 7 (by decide)) s1 hs1pc
+  -- `[addi sp, sp, 1; andi a5, a4, 7; add a2, a2, a5; srli a4, a4, 3; add a6, a6, a4]`
+  have hstA := symRun_reloc rdSymA rdIndepA (CodeAt.sub hcode 16 5 (by decide)) s1 hs1pc
     (by simp [Result.obligs, rdSymA.res, Oblig.all])
   set s2 := rdSymA.res.st.toState s1 (rdSymA.res.pc.eval s1 + ((R + BitVec.ofNat 64 (4 * 16)) - 0x1000#64)) with hs2
   have hregA : RegsPreserved [.x2, .x12, .x14, .x15, .x16] s1 s2 := SymState.regsPreserved rdPresA s1 _
   have hmemA : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil rdMemNilA s1 _
-  have hs2pc : s2.pc = R + 92#64 := by
+  have hs2pc : s2.pc = R + 84#64 := by
     rw [hs2, SymState.toState_pc]; simp only [rdSymA.res, E.eval]; bv_omega
   have hs2_2 : s2.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + (k + 1)) := by
     rw [hs2, SymState.toState_getReg]
@@ -586,54 +625,29 @@ private theorem inc_entry {image : Image} {R : Word} (hcode : CodeAt image R rod
     rw [hs2, SymState.toState_getReg]
     simp only [rdSymA.res, RegFile.get, E.eval, BinOp.eval, hs1_ne .x16 (by decide), hs1_14]
     rfl
-  have hs2_15 : s2.getReg .x15 = incStep0 (s.getReg .x12) b >>> 8 := by
-    rw [hs2, SymState.toState_getReg]
-    simp only [rdSymA.res, RegFile.get, E.eval, BinOp.eval, hs1_ne .x12 (by decide), hs1_14]
-    rfl
-  have hs2_14 : s2.getReg .x14 = incStepM (s.getReg .x16) b >>> 8 := by
-    rw [hs2, SymState.toState_getReg]
-    simp only [rdSymA.res, RegFile.get, E.eval, BinOp.eval, hs1_ne .x16 (by decide), hs1_14]
-    rfl
   have hs2_11 : s2.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * k) := by
     rw [hregA .x11 (by decide), hs1_ne .x11 (by decide), ha1]
-  -- `sb a2, -426(a1)`
-  obtain ⟨s3, hst3, hs3pc, hs3r, hs3b, hs3o, hs3m⟩ :=
-    sb_step (A := 0xfffb30 + 2 * k) (v := incStep0 (s.getReg .x12) b)
-      (show fetch image s2 = some (.base (.SB .x11 .x12 0xe56#12)) by
-        rw [CodeAt.fetch_at hcode 23 0xe4c58b23#32 rfl s2 (by rw [hs2pc])]; rfl)
-      (by rw [hs2_11, show signExtend12 0xe56#12 = 18446744073709551190#64 from rfl]; bv_omega) (by omega) hs2_12
-  -- `sb a5, -425(a1)`
-  obtain ⟨s4, hst4, hs4pc, hs4r, hs4b, hs4o, hs4m⟩ :=
-    sb_step (A := 0xfffb30 + 2 * k + 1) (v := incStep0 (s.getReg .x12) b >>> 8)
-      (show fetch image s3 = some (.base (.SB .x11 .x15 0xe57#12)) by
-        rw [CodeAt.fetch_at hcode 24 0xe4f58ba3#32 rfl s3 (by rw [hs3pc, hs2pc]; bv_omega)]; rfl)
-      (by rw [hs3r, hs2_11, show signExtend12 0xe57#12 = 18446744073709551191#64 from rfl]; bv_omega) (by omega)
-      (by rw [hs3r, hs2_15])
-  -- `sb a6, 0(a1)`
-  obtain ⟨s5, hst5, hs5pc, hs5r, hs5b, hs5o, hs5m⟩ :=
-    sb_step (A := 0xfffcda + 2 * k) (v := incStepM (s.getReg .x16) b)
-      (show fetch image s4 = some (.base (.SB .x11 .x16 0#12)) by
-        rw [CodeAt.fetch_at hcode 25 0x01058023#32 rfl s4 (by rw [hs4pc, hs3pc, hs2pc]; bv_omega)]; rfl)
-      (by rw [hs4r, hs3r, hs2_11, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]) (by omega)
-      (by rw [hs4r, hs3r, hs2_16])
-  -- `sb a4, 1(a1)`
-  obtain ⟨s6, hst6, hs6pc, hs6r, hs6b, hs6o, hs6m⟩ :=
-    sb_step (A := 0xfffcda + 2 * k + 1) (v := incStepM (s.getReg .x16) b >>> 8)
-      (show fetch image s5 = some (.base (.SB .x11 .x14 1#12)) by
-        rw [CodeAt.fetch_at hcode 26 0x00e580a3#32 rfl s5 (by rw [hs5pc, hs4pc, hs3pc, hs2pc]; bv_omega)]; rfl)
-      (by rw [hs5r, hs4r, hs3r, hs2_11, show signExtend12 1#12 = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]) (by omega)
-      (by rw [hs5r, hs4r, hs3r, hs2_14])
+  obtain ⟨s3, hst3, hs3pc, hs3r, hs3lo, hs3hi, hs3o, hs3m⟩ :=
+    sh_step (A := 0xfffb30 + 2 * k) (v := incStep0 (s.getReg .x12) b)
+      (show fetch image s2 = some (.base (.SH .x11 .x12 0xe56#12)) by
+        rw [CodeAt.fetch_at hcode 21 0xe4c59b23#32 rfl s2 (by rw [hs2pc])]; rfl)
+      (by rw [hs2_11, show signExtend12 0xe56#12 = 18446744073709551190#64 from rfl]; bv_omega)
+      (by omega) (by omega) hs2_12
+  obtain ⟨s6, hst6, hs6pc, hs6r, hs6lo, hs6hi, hs6o, hs6m⟩ :=
+    sh_step (A := 0xfffcda + 2 * k) (v := incStepM (s.getReg .x16) b)
+      (show fetch image s3 = some (.base (.SH .x11 .x16 0#12)) by
+        rw [CodeAt.fetch_at hcode 22 0x01059023#32 rfl s3 (by rw [hs3pc, hs2pc]; bv_omega)]; rfl)
+      (by rw [hs3r, hs2_11, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero])
+      (by omega) (by omega) (by rw [hs3r, hs2_16])
   -- `[addi a1, a1, 2; bltu a1, sp, inc]`
-  have hs6pc' : s6.pc = R + BitVec.ofNat 64 (4 * 27) := by rw [hs6pc, hs5pc, hs4pc, hs3pc, hs2pc]; bv_omega
-  have hstC := symRun_reloc rdSymC rdIndepC (CodeAt.sub hcode 27 2 (by decide)) s6 hs6pc'
+  have hs6pc' : s6.pc = R + BitVec.ofNat 64 (4 * 23) := by rw [hs6pc, hs3pc, hs2pc]; bv_omega
+  have hstC := symRun_reloc rdSymC rdIndepC (CodeAt.sub hcode 23 2 (by decide)) s6 hs6pc'
     (by simp [Result.obligs, rdSymC.res, Oblig.all])
-  set t := rdSymC.res.st.toState s6 (rdSymC.res.pc.eval s6 + ((R + BitVec.ofNat 64 (4 * 27)) - 0x1000#64)) with ht
+  set t := rdSymC.res.st.toState s6 (rdSymC.res.pc.eval s6 + ((R + BitVec.ofNat 64 (4 * 23)) - 0x1000#64)) with ht
   have hregC : RegsPreserved [.x11] s6 t := SymState.regsPreserved rdPresC s6 _
   have hmemC : ∀ a, t.getMem a = s6.getMem a := SymState.memEq_of_nil rdMemNilC s6 _
-  have hs6_11 : s6.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * k) := by rw [hs6r, hs5r, hs4r, hs3r, hs2_11]
-  have hs6_2 : s6.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + (k + 1)) := by rw [hs6r, hs5r, hs4r, hs3r, hs2_2]
-  have hne01 : BitVec.ofNat 64 (0xfffb30 + 2 * k) ≠ BitVec.ofNat 64 (0xfffb30 + 2 * k + 1) :=
-    ofNat_ne (by omega) (by omega) (by omega)
+  have hs6_11 : s6.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * k) := by rw [hs6r, hs3r, hs2_11]
+  have hs6_2 : s6.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + (k + 1)) := by rw [hs6r, hs3r, hs2_2]
   have hne02 : BitVec.ofNat 64 (0xfffb30 + 2 * k) ≠ BitVec.ofNat 64 (0xfffcda + 2 * k) :=
     ofNat_ne (by omega) (by omega) (by omega)
   have hne03 : BitVec.ofNat 64 (0xfffb30 + 2 * k) ≠ BitVec.ofNat 64 (0xfffcda + 2 * k + 1) :=
@@ -642,9 +656,7 @@ private theorem inc_entry {image : Image} {R : Word} (hcode : CodeAt image R rod
     ofNat_ne (by omega) (by omega) (by omega)
   have hne13 : BitVec.ofNat 64 (0xfffb30 + 2 * k + 1) ≠ BitVec.ofNat 64 (0xfffcda + 2 * k + 1) :=
     ofNat_ne (by omega) (by omega) (by omega)
-  have hne23 : BitVec.ofNat 64 (0xfffcda + 2 * k) ≠ BitVec.ofNat 64 (0xfffcda + 2 * k + 1) :=
-    ofNat_ne (by omega) (by omega) (by omega)
-  refine ⟨t, Steps.of_eq ((((((hlb.trans hstA).trans hst3).trans hst4).trans hst5).trans hst6).trans hstC)
+  refine ⟨t, Steps.of_eq ((((hlb.trans hstA).trans hst3).trans hst6).trans hstC)
     (by simp [rdSymA.res, rdSymC.res]) (by simp [rdSymA.res, rdSymC.res]), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [ht, SymState.toState_pc]
     simp only [rdSymC.res, E.eval, CmpOp.eval, BinOp.eval, hs6_11, hs6_2, bv_ofNat_add]
@@ -660,24 +672,22 @@ private theorem inc_entry {image : Image} {R : Word} (hcode : CodeAt image R rod
   · rw [ht, SymState.toState_getReg]
     simp only [rdSymC.res, RegFile.get, E.eval, BinOp.eval, hs6_11, bv_ofNat_add]
     congr 1
-  · rw [hregC .x12 (by decide), hs6r, hs5r, hs4r, hs3r, hs2_12]
-  · rw [hregC .x16 (by decide), hs6r, hs5r, hs4r, hs3r, hs2_16]
-  · rw [getByte_of_memEq hmemC, hs6o _ hne03, hs5o _ hne02, hs4o _ hne01, hs3b]
-  · rw [getByte_of_memEq hmemC, hs6o _ hne13, hs5o _ hne12, hs4b]
-  · rw [getByte_of_memEq hmemC, hs6o _ hne23, hs5b]
-  · rw [getByte_of_memEq hmemC, hs6b]
+  · rw [hregC .x12 (by decide), hs6r, hs3r, hs2_12]
+  · rw [hregC .x16 (by decide), hs6r, hs3r, hs2_16]
+  · rw [getByte_of_memEq hmemC, hs6o _ hne02 hne03, hs3lo]
+  · rw [getByte_of_memEq hmemC, hs6o _ hne12 hne13, hs3hi]
+  · rw [getByte_of_memEq hmemC, hs6lo]
+  · rw [getByte_of_memEq hmemC, hs6hi]
   · intro a h0 h1 h2 h3
-    rw [getByte_of_memEq hmemC, hs6o a h3, hs5o a h2, hs4o a h1, hs3o a h0, getByte_of_memEq hmemA,
+    rw [getByte_of_memEq hmemC, hs6o a h2 h3, hs3o a h0 h1, getByte_of_memEq hmemA,
       getByte_of_memEq hs1_mem]
   · intro a ha
     rw [hmemC, hs6m a (fun h => by rw [h, alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at ha; omega),
-      hs5m a (fun h => by rw [h, alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at ha; omega),
-      hs4m a (fun h => by rw [h, alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at ha; omega),
       hs3m a (fun h => by rw [h, alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at ha; omega),
       hmemA, hs1_mem]
   · intro r hr
     rw [hregC r (fun h => hr (by simp only [List.mem_cons, List.not_mem_nil, or_false] at h ⊢; tauto)),
-      hs6r, hs5r, hs4r, hs3r,
+      hs6r, hs3r,
       hregA r (fun h => hr (by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at h
         rcases h with h | h | h | h | h <;> subst h <;> decide)),
@@ -692,7 +702,7 @@ private theorem inc_loop {image : Image} {R : Word} (hcode : CodeAt image R rode
       s.getReg .x2 = BitVec.ofNat 64 (0xfffe6d + k) →
       s.getReg .x11 = BitVec.ofNat 64 (0xfffcda + 2 * k) →
       (∀ i < l.length, s.getByte (BitVec.ofNat 64 (0xfffe6d + k + i)) = l.getD i 0#8) →
-      ∃ t, Steps image s (14 * l.length) (14 * l.length) t ∧ t.pc = R + 116#64 ∧
+      ∃ t, Steps image s (10 * l.length) (10 * l.length) t ∧ t.pc = R + 100#64 ∧
         (∀ j < 2 * l.length, t.getByte (BitVec.ofNat 64 (0xfffb30 + 2 * k + j)) =
           (incOut0 (s.getReg .x12) l).getD j 0#8) ∧
         (∀ j < 2 * l.length, 380 ≤ 2 * k + j → t.getByte (BitVec.ofNat 64 (0xfffcda + 2 * k + j)) =
@@ -771,11 +781,11 @@ private theorem inc_loop {image : Image} {R : Word} (hcode : CodeAt image R rode
 
 /-! ### The whole decoder -/
 
-/-- `rodec` from its entry `R` to `R + 120` (`8934` steps): `sp = DATA_BASE`, `RodataAt`, memory
+/-- `rodec` from its entry `R` to `R + 104` (`7322` steps): `sp = DATA_BASE`, `RodataAt`, memory
 below `DATA_BASE` unchanged, only `sp`, `a1`, `a2`, `a3`, `a4`, `a5`, `a6` written. -/
 theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
     (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffca0#64) (hleb : LebAt s) :
-    ∃ t, Steps image s 8934 8934 t ∧ t.pc = R + 120#64 ∧ t.getReg .x2 = DATA_BASE ∧ RodataAt t ∧
+    ∃ t, Steps image s 7322 7322 t ∧ t.pc = R + 104#64 ∧ t.getReg .x2 = DATA_BASE ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfff720 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x2, .x11, .x12, .x13, .x14, .x15, .x16] s t := by
   -- `addi a1, sp, -1408; addi a3, sp, -368`
@@ -821,9 +831,9 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
   have hs3_13 : s3.getReg .x13 = BitVec.ofNat 64 0xfffb30 := by
     rw [hregI .x13 (by decide), hregQ .x13 (by decide), hregL .x13 (by decide), hs1_13]
   -- `addi sp, a3, -1040`
-  have hstX := symRun_reloc rdSymX rdIndepX (CodeAt.sub hcode 29 1 (by decide)) s3
+  have hstX := symRun_reloc rdSymX rdIndepX (CodeAt.sub hcode 25 1 (by decide)) s3
     (by rw [hs3pc]) (by simp [Result.obligs, rdSymX.res, Oblig.all])
-  set t := rdSymX.res.st.toState s3 (rdSymX.res.pc.eval s3 + ((R + BitVec.ofNat 64 (4 * 29)) - 0x1000#64)) with ht
+  set t := rdSymX.res.st.toState s3 (rdSymX.res.pc.eval s3 + ((R + BitVec.ofNat 64 (4 * 25)) - 0x1000#64)) with ht
   have hregX : RegsPreserved [.x2] s3 t := SymState.regsPreserved rdPresX s3 _
   have hmemX : ∀ a, t.getMem a = s3.getMem a := SymState.memEq_of_nil rdMemNilX s3 _
   refine ⟨t, Steps.of_eq ((((hstP.trans hstL).trans hstQ).trans hstI).trans hstX)
@@ -854,16 +864,16 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
           hregQ (by decide) (by decide))
         hregI (by decide) (by decide)) hregX (by decide) (by decide)
 
-/-- The entry `jal ra, rodec`, the decoder, and its tail `j callee` (`8936` steps): the state the
+/-- The entry `jal ra, rodec`, the decoder, and its tail `j callee` (`7324` steps): the state the
 original entry call would reach from a machine holding the table, with `ra`, `sp = DATA_BASE`,
 `RodataAt`, and memory below `DATA_BASE` unchanged. -/
 theorem rd_call {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
     (s : MachineState) (offC offT : BitVec 21)
     (hfC : fetch image s = some (.base (.JAL .x1 offC)))
     (hR : s.pc + signExtend21 offC = R)
-    (hfT : ∀ t : MachineState, t.pc = R + 120#64 → fetch image t = some (.base (.JAL .x0 offT)))
+    (hfT : ∀ t : MachineState, t.pc = R + 104#64 → fetch image t = some (.base (.JAL .x0 offT)))
     (hsp : s.getReg .x2 = 0xfffca0#64) (hleb : LebAt s) :
-    ∃ t, Steps image s 8936 8936 t ∧ t.pc = R + 120#64 + signExtend21 offT ∧
+    ∃ t, Steps image s 7324 7324 t ∧ t.pc = R + 104#64 + signExtend21 offT ∧
       t.getReg .x1 = s.pc + 4#64 ∧ t.getReg .x2 = DATA_BASE ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < 0xfff720 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x11, .x12, .x13, .x14, .x15, .x16] s t := by
@@ -890,28 +900,28 @@ theorem rd_call {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 
 /-! ### The decoder in the sign image -/
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x3210#64 rodecCode := by
+theorem codeAt_SG_rodec : CodeAt signImage 0x31f0#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2180).take 30 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 30 (signImage.code.drop 2180)
+  have h : (signImage.code.drop 2172).take 26 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 26 (signImage.code.drop 2172)
 
 /-- `j build_l3_heap` (`0x1700`). -/
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x3288#64 [0xc78fe06f#32] := by
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x3258#64 [0xca8fe06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2210).take 1 = [0xc78fe06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 2210)
+  have h : (signImage.code.drop 2198).take 1 = [0xca8fe06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 2198)
 
 /-! ### The decoder in the verify image -/
 
 theorem codeAt_VF_rodec : CodeAt verifyImage 0x27a0#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1512).take 30 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 30 (verifyImage.code.drop 1512)
+  have h : (verifyImage.code.drop 1512).take 26 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 26 (verifyImage.code.drop 1512)
 
 /-- `j unpack_sig` (`0x1bfc`). -/
-theorem codeAt_VF_rodecTail : CodeAt verifyImage 0x2818#64 [0xbe4ff06f#32] := by
+theorem codeAt_VF_rodecTail : CodeAt verifyImage 0x2808#64 [0xbf4ff06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1542).take 1 = [0xbe4ff06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1542)
+  have h : (verifyImage.code.drop 1538).take 1 = [0xbf4ff06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1538)
 
 end ShrincsGolfCandidate.M167_2832.Machine.Rodec

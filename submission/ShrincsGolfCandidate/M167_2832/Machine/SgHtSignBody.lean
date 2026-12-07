@@ -131,8 +131,8 @@ private theorem hs_l012_pre_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
   have hs0pc : s0.pc = base + 0x218#64 := by
     rw [SymState.toState_pc]; dsimp only [hsL012PreSym.res, E.eval]
     exact bv_reloc_off base 0x200#64 0x1018#64 0x218#64 (by decide)
-  have hjal := sg_jal hc 134 0xb71ff0ef#32 0x1ffb70#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb70#21)
+  have hjal := sg_jal hc 134 0xb91ff0ef#32 0x1ffb90#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb90#21)
   have hs0pr := regsPreserved_of_sym hsPresL012Pre s (hsL012PreSym.res.pc.eval s + ((base + 0x200#64) - 0x1000#64))
   have hmeta0 := (hro.htMeta ly (by omega)).1
   refine ⟨s1, Steps.of_eq (hst.trans hjal) (by dsimp only [hsL012PreSym.res]) (by dsimp only [hsL012PreSym.res]),
@@ -185,8 +185,8 @@ private theorem hs_l012_mid_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
   have hs0pc : s0.pc = base + 0x230#64 := by
     rw [SymState.toState_pc]; dsimp only [hsL012MidSym.res, E.eval]
     exact bv_reloc_off base 0x21c#64 0x1014#64 0x230#64 (by decide)
-  have hjal := sg_jal hc 140 0xb59ff0ef#32 0x1ffb58#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb58#21)
+  have hjal := sg_jal hc 140 0xb79ff0ef#32 0x1ffb78#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb78#21)
   have hs0pr := regsPreserved_of_sym hsPresL012Mid s (hsL012MidSym.res.pc.eval s + ((base + 0x21c#64) - 0x1000#64))
   have hne := sg_bv_add_ne sp192
   have hs0m : MemEqOutside [(sp192.toNat + 104, sp192.toNat + 128)] s s0 := by
@@ -762,14 +762,14 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     exact bv_reloc_off base 0x2c0#64 0x1004#64 0x2c4#64 (by decide)
   have hs0pr : RegsPreserved [.x10] s s0 := regsPreserved_of_sym hsPresDoL3Arg s _
   have hs0m : ∀ a, s0.getMem a = s.getMem a := SymState.memEq_of_nil hsMemDoL3Arg s _
-  have hjal := sg_jal hc.hs 177 0xc1dff0ef#32 0x1ffc1c#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffc1c#21)
+  have hjal := sg_jal hc.hs 177 0xc3dff0ef#32 0x1ffc3c#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffc3c#21)
   have hs1pc : s1.pc = SG_PC_ht_leaf_skip := by dsimp only [s1, MachineState.setPC]; rw [hs0pc]; decide
   have hs1_ra : s1.getReg .x1 = base + 0x2c8#64 := by
     dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs0pc]; decide
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     dsimp only [s1]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs0m a]
-  have hhlsC : HtLeafSkipCode image := ⟨by simpa [SG_PC_hout_nodem, SG_PC_run_chain] using hc.htl.rc, hc.hls⟩
+  have hhlsC : HtLeafSkipCode image := ⟨by simpa [SG_PC_hout_nodem, SG_PC_run_chain] using hc.htl.rc, hc.hls, by simpa [SG_PC_hout_nodem, SG_PC_build_l3_heap] using hc.htl.bl3⟩
   have hhls := htLeafSkip_spec hhlsC skSeed lf wdigs hlf hdigB sp192 hsp8 (by omega) (by omega) s1 hs1pc
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs0pr .x2 (by simp), hsp])
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), SymState.toState_getReg]

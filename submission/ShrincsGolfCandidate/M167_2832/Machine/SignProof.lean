@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgTrialLoop
 /-!
 # `M167_2832` RV64IM Sign Bisimulation Proof (`SignProof.lean`)
 
-Proves exact RV64IM refinement of `signImage` (`10,440 B`) to `M167_2832.Scheme.signIdeal`:
+Proves exact RV64IM refinement of `signImage` (`10,077 B`) to `M167_2832.Scheme.signIdeal`:
 - `sign_execSim` (exact lockstep `ExecSim` with `< CYCLE_LIMIT` cycles on EVERY oracle)
 - `sign_output`, `sign_compBlocks`, `sign_cycles`, `sign_bounded`, `sign_termination`.
 -/
@@ -672,7 +672,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
           have hmf : M_FTS - 1 + 1 = M_FTS := by decide
           rw [hmf] at hloop
           have hrunL := SimRun.steps_then (hst6.trans hstPH) hloop
-          -- Bind loop output -> terminal halt prep (`175..176` for `none`; `178..180` + `pack_sig` for `some ps`)
+          -- Bind loop output -> terminal halt prep (failure at words 170–172; packing and the success block for `some ps`)
           have hfin := hrunL.bind
             (ideal₂ := fun opt => pure opt)
             (m₂ := 45005)
@@ -698,19 +698,20 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
                   by rw [SymState.toState_getReg]; rfl, by rw [SymState.toState_getReg]; rfl⟩
               | some ps =>
                 obtain ⟨hu7pc, hu7sp, hu7ro, hu7pm⟩ := hpost
-                have hjalPS := sg_jal hc.sg 173 0x55d010ef#32 0x1d5c#21 rfl rfl u7 (by rw [hu7pc]; decide)
-                set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 0x1d5c#21)
-                have hu8m : ∀ a, u8.getMem a = u7.getMem a := fun a => by dsimp only [u8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
-                have hu8r : RegsPreserved [.x1] u7 u8 := fun r hr => by
-                  dsimp only [u8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-                obtain ⟨stP, cycP, u9, hstP, hstPLe, hcycPLe, hu9pc, _, _, hu9buf⟩ :=
-                  packSig_spec_cond hc.ps ps 0xfffbf0#64 (by decide) (by decide) (by decide)
-                    u8 (by dsimp only [u8, MachineState.setPC]; rw [hu7pc]; decide)
-                    ((hu8r .x2 (by simp)).trans hu7sp)
-                    (hu7ro.of_memEqOutside (ranges := []) (fun a _ => hu8m a) (by simp))
-                    (hu7pm.of_memEqOutside (rs := []) (fun a _ => hu8m a) (by simp) (by simp) (by simp) (by simp))
+                have hentry := Steps.of_j (by
+                  rw [CodeAt.fetch_at hc.sg 173 0x55d0106f#32 rfl u7 (by rw [hu7pc]; decide)] <;>
+                    rfl : fetch signImage u7 = some (.base (.JAL .x0 0x1d5c#21)))
+                set u8 := u7.setPC (u7.pc + signExtend21 0x1d5c#21)
+                obtain ⟨stP, cycP, last, hstP, hstPLe, hcycPLe, hlastpc, _, _, hu9buf⟩ :=
+                  packSig_spec_cond hc.ps ps u8 (by dsimp only [u8, MachineState.setPC]; rw [hu7pc]; decide)
+                    (hu7ro.setPC _) (hu7pm.of_memEqOutside (rs := []) (fun _ _ => MachineState.getMem_setPC ..)
+                      (by simp) (by simp) (by simp) (by simp))
+                have hexit := Steps.of_j (by
+                  rw [CodeAt.fetch_at hc.ps.ps 208 0xf69fd06f#32 rfl last (by rw [hlastpc]; decide)] <;>
+                    rfl : fetch signImage last = some (.base (.JAL .x0 0x1fdf68#21)))
+                set u9 := last.setPC (last.pc + signExtend21 0x1fdf68#21)
                 have hu9pc' : u9.pc = 0x12b8#64 := by
-                  rw [hu9pc]; dsimp only [u8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu7pc]; decide
+                  dsimp only [u9, MachineState.setPC]; rw [hlastpc]; decide
                 have hstS := symRun_reloc sgSuccSym sgIndepSucc (CodeAt.sub hc.sg 174 2 (by decide)) u9 (by rw [hu9pc']; decide) (by trivial)
                 set t := sgSuccSym.res.st.toState u9 (sgSuccSym.res.pc.eval u9 + ((0x1000#64 + BitVec.ofNat 64 (4 * 174)) - 0x1000#64))
                 have htpc : t.pc = 0x12c0#64 := by rw [SymState.toState_pc]; dsimp only [sgSuccSym.res, E.eval]; decide
@@ -723,7 +724,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
                     apply Finset.sum_congr rfl; intro i _
                     unfold MachineState.getByte; rw [htm]
                   exact hrb.trans (hu9buf henc)
-                refine (SimRun.of_steps_val (some ps) ((hjalPS.trans hstP).trans hstS)).conseq
+                refine (SimRun.of_steps_val (some ps) (((hentry.trans hstP).trans hexit).trans hstS)).conseq
                   (by dsimp only [sgSuccSym.res]; omega) ?_
                 rintro _ _ _ ⟨rfl, rfl, rfl⟩ _
                 exact ⟨rfl, by dsimp only [sgSuccSym.res]; omega, by dsimp only [sgSuccSym.res]; omega, hft,

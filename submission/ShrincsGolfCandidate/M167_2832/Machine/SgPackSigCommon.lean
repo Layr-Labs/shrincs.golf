@@ -477,7 +477,7 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt128 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
-    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)
+    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2240`, 15 insns)
     ============================================================================ -/
 
 private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 5
@@ -717,15 +717,15 @@ theorem muladdLimbs32_steps_any {image : Image} (hc : CodeAt image SG_PC_muladd_
     fun a ha => by dsimp only [t]; rw [MachineState.getMem_setPC, hs2m a ha, hs1m a]⟩
 
 /-! ============================================================================
-    SECTION 2: `ps_init_digs_spec` (`pack_sig` insns `10..38`)
+    SECTION 2: `ps_init_digs_spec` (`pack_sig` insns `0..25`)
     ============================================================================ -/
 
-private def psInitA : List (BitVec 32) := (CODE_pack_sig.drop 10).take 11
-private def psInitB0 : List (BitVec 32) := (CODE_pack_sig.drop 21).take 3
-private def psInitB1 : List (BitVec 32) := (CODE_pack_sig.drop 24).take 3
-private def psInitB2 : List (BitVec 32) := (CODE_pack_sig.drop 27).take 3
-private def psInitB3 : List (BitVec 32) := (CODE_pack_sig.drop 30).take 3
-private def psInitB4 : List (BitVec 32) := (CODE_pack_sig.drop 33).take 3
+private def psInitA : List (BitVec 32) := (CODE_pack_sig.drop 0).take 11
+private def psInitB0 : List (BitVec 32) := (CODE_pack_sig.drop 11).take 3
+private def psInitB1 : List (BitVec 32) := (CODE_pack_sig.drop 14).take 3
+private def psInitB2 : List (BitVec 32) := (CODE_pack_sig.drop 17).take 3
+private def psInitB3 : List (BitVec 32) := (CODE_pack_sig.drop 20).take 3
+private def psInitB4 : List (BitVec 32) := (CODE_pack_sig.drop 23).take 3
 
 shrincs_block psInitASym  := symRun {} psInitA  0x1000#64 16
 shrincs_block psInitB0Sym := symRun {} psInitB0 0x1000#64 6
@@ -750,21 +750,21 @@ private theorem psPresInitB4 : regFilePreserved [.x6] psInitB4Sym.res.st.regs = 
 
 theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE_pack_sig)
     (p : ParsedSig)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + 0x28#64)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + 0x0#64)
     (hpm : ParsedSigInMem s p) :
     ∃ t : MachineState,
       Steps image s 26 26 t ∧
-      t.pc = SG_PC_pack_sig + 0x90#64 ∧
+      t.pc = SG_PC_pack_sig + 0x68#64 ∧
       t.getReg .x19 = ADDR_SMALL_DIGS ∧
       RegsPreserved [.x5, .x6, .x19] s t ∧
       MemEqOutside [(0x1a00, 0x1a48)] s t ∧
       (Encodable p → ∀ k < 9, t.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)) = BitVec.ofNat 64 ((smallDigitsOf p).getD k 0)) := by
   set base := SG_PC_pack_sig
   -- A (`10..21`): digs[0..3]
-  have hstA := symRun_reloc psInitASym psIndepInitA (CodeAt.sub hc 10 11 (by decide)) s hpc (by trivial)
-  set s1 := psInitASym.res.st.toState s (psInitASym.res.pc.eval s + ((base + 0x28#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0x54#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitASym.res, E.eval]; exact bv_reloc_off base 0x28#64 0x102c#64 0x54#64 (by decide)
+  have hstA := symRun_reloc psInitASym psIndepInitA (CodeAt.sub hc 0 11 (by decide)) s hpc (by trivial)
+  set s1 := psInitASym.res.st.toState s (psInitASym.res.pc.eval s + ((base + 0x0#64) - 0x1000#64))
+  have hs1pc : s1.pc = base + 0x2c#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitASym.res, E.eval]; exact bv_reloc_off base 0x0#64 0x102c#64 0x2c#64 (by decide)
   have hs1_19 : s1.getReg .x19 = ADDR_SMALL_DIGS := by rw [SymState.toState_getReg]; rfl
   have hs1_5 : s1.getReg .x5 = 0x1000#64 := by rw [SymState.toState_getReg]; rfl
   have hs1pr : RegsPreserved [.x5, .x6, .x19] s s1 := regsPreserved_of_sym psPresInitA s _
@@ -775,11 +775,11 @@ theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE
       dsimp only [Addr.eval, E.eval]; intro heq; subst heq
       rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp at h))
   -- B0 (`22..26`): digs[4]
-  have hstB0 := symRun_reloc psInitB0Sym psIndepInitB0 (CodeAt.sub hc 21 3 (by decide)) s1 hs1pc
+  have hstB0 := symRun_reloc psInitB0Sym psIndepInitB0 (CodeAt.sub hc 11 3 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, psInitB0Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs1_5, hs1_19]; decide)
-  set s2 := psInitB0Sym.res.st.toState s1 (psInitB0Sym.res.pc.eval s1 + ((base + 0x54#64) - 0x1000#64))
-  have hs2pc : s2.pc = base + 0x60#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitB0Sym.res, E.eval]; exact bv_reloc_off base 0x54#64 0x100c#64 0x60#64 (by decide)
+  set s2 := psInitB0Sym.res.st.toState s1 (psInitB0Sym.res.pc.eval s1 + ((base + 0x2c#64) - 0x1000#64))
+  have hs2pc : s2.pc = base + 0x38#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitB0Sym.res, E.eval]; exact bv_reloc_off base 0x2c#64 0x100c#64 0x38#64 (by decide)
   have hs2pr : RegsPreserved [.x6] s1 s2 := regsPreserved_of_sym psPresInitB0 s1 _
   have hs2_5 : s2.getReg .x5 = 0x1000#64 := (hs2pr .x5 (by simp)).trans hs1_5
   have hs2_19 : s2.getReg .x19 = ADDR_SMALL_DIGS := (hs2pr .x19 (by simp)).trans hs1_19
@@ -789,11 +789,11 @@ theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE
     dsimp only [Addr.eval, E.eval]; rw [hs1_19]; intro heq; subst heq
     rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp [ADDR_SMALL_DIGS] at h)
   -- B1 (`27..29`): digs[5]
-  have hstB1 := symRun_reloc psInitB1Sym psIndepInitB1 (CodeAt.sub hc 24 3 (by decide)) s2 hs2pc
+  have hstB1 := symRun_reloc psInitB1Sym psIndepInitB1 (CodeAt.sub hc 14 3 (by decide)) s2 hs2pc
     (by dsimp only [Result.obligs, Oblig.all, psInitB1Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs2_5, hs2_19]; decide)
-  set s3 := psInitB1Sym.res.st.toState s2 (psInitB1Sym.res.pc.eval s2 + ((base + 0x60#64) - 0x1000#64))
-  have hs3pc : s3.pc = base + 0x6c#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitB1Sym.res, E.eval]; exact bv_reloc_off base 0x60#64 0x100c#64 0x6c#64 (by decide)
+  set s3 := psInitB1Sym.res.st.toState s2 (psInitB1Sym.res.pc.eval s2 + ((base + 0x38#64) - 0x1000#64))
+  have hs3pc : s3.pc = base + 0x44#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitB1Sym.res, E.eval]; exact bv_reloc_off base 0x38#64 0x100c#64 0x44#64 (by decide)
   have hs3pr : RegsPreserved [.x6] s2 s3 := regsPreserved_of_sym psPresInitB1 s2 _
   have hs3_5 : s3.getReg .x5 = 0x1000#64 := (hs3pr .x5 (by simp)).trans hs2_5
   have hs3_19 : s3.getReg .x19 = ADDR_SMALL_DIGS := (hs3pr .x19 (by simp)).trans hs2_19
@@ -803,11 +803,11 @@ theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE
     dsimp only [Addr.eval, E.eval]; rw [hs2_19]; intro heq; subst heq
     rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp [ADDR_SMALL_DIGS] at h)
   -- B2 (`30..32`): digs[6]
-  have hstB2 := symRun_reloc psInitB2Sym psIndepInitB2 (CodeAt.sub hc 27 3 (by decide)) s3 hs3pc
+  have hstB2 := symRun_reloc psInitB2Sym psIndepInitB2 (CodeAt.sub hc 17 3 (by decide)) s3 hs3pc
     (by dsimp only [Result.obligs, Oblig.all, psInitB2Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs3_5, hs3_19]; decide)
-  set s4 := psInitB2Sym.res.st.toState s3 (psInitB2Sym.res.pc.eval s3 + ((base + 0x6c#64) - 0x1000#64))
-  have hs4pc : s4.pc = base + 0x78#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitB2Sym.res, E.eval]; exact bv_reloc_off base 0x6c#64 0x100c#64 0x78#64 (by decide)
+  set s4 := psInitB2Sym.res.st.toState s3 (psInitB2Sym.res.pc.eval s3 + ((base + 0x44#64) - 0x1000#64))
+  have hs4pc : s4.pc = base + 0x50#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitB2Sym.res, E.eval]; exact bv_reloc_off base 0x44#64 0x100c#64 0x50#64 (by decide)
   have hs4pr : RegsPreserved [.x6] s3 s4 := regsPreserved_of_sym psPresInitB2 s3 _
   have hs4_5 : s4.getReg .x5 = 0x1000#64 := (hs4pr .x5 (by simp)).trans hs3_5
   have hs4_19 : s4.getReg .x19 = ADDR_SMALL_DIGS := (hs4pr .x19 (by simp)).trans hs3_19
@@ -817,11 +817,11 @@ theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE
     dsimp only [Addr.eval, E.eval]; rw [hs3_19]; intro heq; subst heq
     rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp [ADDR_SMALL_DIGS] at h)
   -- B3 (`33..35`): digs[7]
-  have hstB3 := symRun_reloc psInitB3Sym psIndepInitB3 (CodeAt.sub hc 30 3 (by decide)) s4 hs4pc
+  have hstB3 := symRun_reloc psInitB3Sym psIndepInitB3 (CodeAt.sub hc 20 3 (by decide)) s4 hs4pc
     (by dsimp only [Result.obligs, Oblig.all, psInitB3Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs4_5, hs4_19]; decide)
-  set s5 := psInitB3Sym.res.st.toState s4 (psInitB3Sym.res.pc.eval s4 + ((base + 0x78#64) - 0x1000#64))
-  have hs5pc : s5.pc = base + 0x84#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitB3Sym.res, E.eval]; exact bv_reloc_off base 0x78#64 0x100c#64 0x84#64 (by decide)
+  set s5 := psInitB3Sym.res.st.toState s4 (psInitB3Sym.res.pc.eval s4 + ((base + 0x50#64) - 0x1000#64))
+  have hs5pc : s5.pc = base + 0x5c#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitB3Sym.res, E.eval]; exact bv_reloc_off base 0x50#64 0x100c#64 0x5c#64 (by decide)
   have hs5pr : RegsPreserved [.x6] s4 s5 := regsPreserved_of_sym psPresInitB3 s4 _
   have hs5_5 : s5.getReg .x5 = 0x1000#64 := (hs5pr .x5 (by simp)).trans hs4_5
   have hs5_19 : s5.getReg .x19 = ADDR_SMALL_DIGS := (hs5pr .x19 (by simp)).trans hs4_19
@@ -831,11 +831,11 @@ theorem ps_init_digs_spec {image : Image} (hc : CodeAt image SG_PC_pack_sig CODE
     dsimp only [Addr.eval, E.eval]; rw [hs4_19]; intro heq; subst heq
     rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp [ADDR_SMALL_DIGS] at h)
   -- B4 (`36..38`): digs[8]
-  have hstB4 := symRun_reloc psInitB4Sym psIndepInitB4 (CodeAt.sub hc 33 3 (by decide)) s5 hs5pc
+  have hstB4 := symRun_reloc psInitB4Sym psIndepInitB4 (CodeAt.sub hc 23 3 (by decide)) s5 hs5pc
     (by dsimp only [Result.obligs, Oblig.all, psInitB4Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs5_5, hs5_19]; decide)
-  set t := psInitB4Sym.res.st.toState s5 (psInitB4Sym.res.pc.eval s5 + ((base + 0x84#64) - 0x1000#64))
-  have htpc : t.pc = base + 0x90#64 := by
-    rw [SymState.toState_pc]; dsimp only [psInitB4Sym.res, E.eval]; exact bv_reloc_off base 0x84#64 0x100c#64 0x90#64 (by decide)
+  set t := psInitB4Sym.res.st.toState s5 (psInitB4Sym.res.pc.eval s5 + ((base + 0x5c#64) - 0x1000#64))
+  have htpc : t.pc = base + 0x68#64 := by
+    rw [SymState.toState_pc]; dsimp only [psInitB4Sym.res, E.eval]; exact bv_reloc_off base 0x5c#64 0x100c#64 0x68#64 (by decide)
   have htpr : RegsPreserved [.x6] s5 t := regsPreserved_of_sym psPresInitB4 s5 _
   have htm : MemEqOutside [(0x1a40, 0x1a48)] s5 t := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [psInitB4Sym.res] at hkv

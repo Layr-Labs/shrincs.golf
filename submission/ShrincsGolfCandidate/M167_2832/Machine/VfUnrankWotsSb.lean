@@ -32,15 +32,15 @@ private abbrev sliceCode (code : List (BitVec 32)) (start len : Nat) : List (Bit
 def uwmSbClob : List Reg :=
   [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x23, .x24, .x28, .x29]
 
-private def uwmSbA0   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 82 9
-private def uwmSbA1   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 91 1
-private def uwmSbA2   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 92 1
-private def uwmSbB0   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 93 10
-private def uwmSbB1   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 103 1
-private def uwmSbB2   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 104 1
-private def uwmSbNext : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 105 10
-private def uwmSbHit0 : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 115 5
-private def uwmSbHit1 : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 120 4
+private def uwmSbA0   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 80 9
+private def uwmSbA1   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 89 1
+private def uwmSbA2   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 90 1
+private def uwmSbB0   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 91 10
+private def uwmSbB1   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 101 1
+private def uwmSbB2   : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 102 1
+private def uwmSbNext : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 103 10
+private def uwmSbHit0 : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 113 5
+private def uwmSbHit1 : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 118 4
 
 shrincs_block uwmSymSbA0   := symRun {} uwmSbA0   0x1000#64 12
 shrincs_block uwmSymSbA1   := symRun {} uwmSbA1   0x1000#64 4
@@ -155,7 +155,7 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     {s0 r : Nat} (hs0 : s0 ≤ 470) (hr128 : r < 2 ^ 128)
     (s : MachineState) (hdp : Dp0InMem s ADDR_DP0_B 11 53 470)
-    (hpc  : s.pc = base + BitVec.ofNat 64 (4 * 82))
+    (hpc  : s.pc = base + BitVec.ofNat 64 (4 * 80))
     (hx23 : s.getReg .x23 = BitVec.ofNat 64 s0)
     (hx5  : s.getReg .x5  = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * s0))
     (hx6  : s.getReg .x6  = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 9  + 512 + 8 * s0) - BitVec.ofNat 64 (8 * 51))
@@ -169,7 +169,7 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
     ∃ t : MachineState, ∃ st cyc : Nat,
       (if hit then st ≤ 27 ∧ cyc ≤ 45 else st ≤ 33 ∧ cyc ≤ 51) ∧
       Steps image s st cyc t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (if hit then 124 else 82)) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * (if hit then 122 else 80)) ∧
       (hit →
         let c0 := if r < cnt0 then 0 else 1
         let rem'' := if r < cnt0 then r else r - cnt0
@@ -235,8 +235,8 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
   have hcnt0_eq : dpCnt 53 51 10 0 s0 * dpAtMost 53 51 11 1 (470 - s0) = cnt0 := rfl
   rw [hcnt0_eq] at hmul0
   -- `[82..90]` uwmSbA0
-  have hsubA0 : CodeAt image (base + BitVec.ofNat 64 (4 * 82)) uwmSbA0 := by
-    simpa [uwmSbA0] using CodeAt.sub hcode 82 9 (by decide)
+  have hsubA0 : CodeAt image (base + BitVec.ofNat 64 (4 * 80)) uwmSbA0 := by
+    simpa [uwmSbA0] using CodeAt.sub hcode 80 9 (by decide)
   have hoblA0 : uwmSymSbA0.res.obligs s := by
     simp only [Result.obligs, uwmSymSbA0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       hx5, hx7, hx28, BitVec.add_zero, and_true]
@@ -268,15 +268,15 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
     simp only [hu1, SymState.toState_getReg, uwmSymSbA0.res, RegFile.get, E.eval, BinOp.eval,
       hx5, hx7, hx28, BitVec.add_zero, hdp_l0, hdp_r0, hdp_r1, hr1_mul, hrAtMost, hmul0.2.1]
   have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 *
-      (if (BitVec.ofNat 64 (r / 2 ^ 64)).ult (BitVec.ofNat 64 (cnt0 / 2 ^ 64)) then 115 else 91)) := by
+      (if (BitVec.ofNat 64 (r / 2 ^ 64)).ult (BitVec.ofNat 64 (cnt0 / 2 ^ 64)) then 113 else 89)) := by
     simp only [hu1, SymState.toState_pc, uwmSymSbA0.res, E.eval, BinOp.eval, CmpOp.eval,
       hx5, hx7, hx12, hx28, BitVec.add_zero, hdp_l0, hdp_r0, hdp_r1, hr1_mul, hrAtMost, hmul0.2.1]
     split_ifs <;> exact bv_reloc_off base _ _ _ rfl
   obtain ⟨u2, scA, hscA, hstCA, hu2pc, hu2_regs, hu2_mem⟩ :=
-    u128_branch3_spec (base := base) (idxB0 := 90) (idxHit := 115) (idxFall := 93)
+    u128_branch3_spec (base := base) (idxB0 := 88) (idxHit := 113) (idxFall := 91)
       uwmSymSbA1 uwmIndepSbA1 uwmMemSbA1 uwmSymSbA2 uwmIndepSbA2 uwmMemSbA2
-      (by simpa [uwmSbA1] using CodeAt.sub hcode 91 1 (by decide))
-      (by simpa [uwmSbA2] using CodeAt.sub hcode 92 1 (by decide))
+      (by simpa [uwmSbA1] using CodeAt.sub hcode 89 1 (by decide))
+      (by simpa [uwmSbA2] using CodeAt.sub hcode 90 1 (by decide))
       (fun u => ⟨by simp [Result.obligs, uwmSymSbA1.res, Oblig.all],
         by simp only [SymState.toState_pc, uwmSymSbA1.res, E.eval, CmpOp.eval]
            by_cases hc : (u.getReg .x12 != u.getReg .x17) = true <;>
@@ -292,8 +292,8 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
   by_cases hlt0 : r < cnt0
   · have hhit : hit := by dsimp only [hit, cnt, cnt0]; unfold mitmCnt; omega
     rw [if_pos hlt0] at hu2pc
-    have hsubH0 : CodeAt image (base + BitVec.ofNat 64 (4 * 115)) uwmSbHit0 := by
-      simpa [uwmSbHit0] using CodeAt.sub hcode 115 5 (by decide)
+    have hsubH0 : CodeAt image (base + BitVec.ofNat 64 (4 * 113)) uwmSbHit0 := by
+      simpa [uwmSbHit0] using CodeAt.sub hcode 113 5 (by decide)
     have hstH0 := symRun_reloc uwmSymSbHit0 uwmIndepSbHit0 hsubH0 u2 hu2pc
       (by simp [Result.obligs, uwmSymSbHit0.res, Oblig.all])
     set t := uwmSymSbHit0.res.st.toState u2 _ with ht
@@ -329,8 +329,8 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
     have hcnt1_eq : dpCnt 53 51 10 1 s0 * dpCnt 53 51 11 0 (470 - s0) = mitmCnt1 53 51 10 11 470 s0 := by
       unfold mitmCnt1 dpAtMost; rfl
     rw [hcnt1_eq] at hmul1
-    have hsubB0 : CodeAt image (base + BitVec.ofNat 64 (4 * 93)) uwmSbB0 := by
-      simpa [uwmSbB0] using CodeAt.sub hcode 93 10 (by decide)
+    have hsubB0 : CodeAt image (base + BitVec.ofNat 64 (4 * 91)) uwmSbB0 := by
+      simpa [uwmSbB0] using CodeAt.sub hcode 91 10 (by decide)
     have hoblB0 : uwmSymSbB0.res.obligs u2 := by
       simp only [Result.obligs, uwmSymSbB0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
         hu2_regs, hregA0 .x6 (by decide), hx6, BitVec.add_zero, and_true]
@@ -354,17 +354,17 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
         hu2_regs, hregA0 .x6 (by decide), hx6, hu1_14, BitVec.add_zero, hu2_mem, hmemA0, hdp_l1, hl1_mul, hmul1.2.1]
     have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 *
         (if (BitVec.ofNat 64 (r1 / 2 ^ 64)).ult (BitVec.ofNat 64 (mitmCnt1 53 51 10 11 470 s0 / 2 ^ 64))
-         then 120 else 103)) := by
+         then 118 else 101)) := by
       simp only [hu3, SymState.toState_pc, uwmSymSbB0.res, E.eval, BinOp.eval, CmpOp.eval,
         hu2_regs, hregA0 .x6 (by decide), hregA0 .x11 (by decide), hregA0 .x12 (by decide),
         hx6, hx11, hx12, hu1_14, hu1_16, hu1_17, BitVec.add_zero, hu2_mem, hmemA0, hdp_l1, hl1_mul,
         hsub0.2, hmul1.2.1]
       split_ifs <;> exact bv_reloc_off base _ _ _ rfl
     obtain ⟨u4, scB, hscB, hstCB, hu4pc, hu4_regs, hu4_mem⟩ :=
-      u128_branch3_spec (base := base) (idxB0 := 102) (idxHit := 120) (idxFall := 105)
+      u128_branch3_spec (base := base) (idxB0 := 100) (idxHit := 118) (idxFall := 103)
         uwmSymSbB1 uwmIndepSbB1 uwmMemSbB1 uwmSymSbB2 uwmIndepSbB2 uwmMemSbB2
-        (by simpa [uwmSbB1] using CodeAt.sub hcode 103 1 (by decide))
-        (by simpa [uwmSbB2] using CodeAt.sub hcode 104 1 (by decide))
+        (by simpa [uwmSbB1] using CodeAt.sub hcode 101 1 (by decide))
+        (by simpa [uwmSbB2] using CodeAt.sub hcode 102 1 (by decide))
         (fun u => ⟨by simp [Result.obligs, uwmSymSbB1.res, Oblig.all],
           by simp only [SymState.toState_pc, uwmSymSbB1.res, E.eval, CmpOp.eval]
              by_cases hc : (u.getReg .x12 != u.getReg .x17) = true <;>
@@ -381,8 +381,8 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
     by_cases hlt1 : r1 < mitmCnt1 53 51 10 11 470 s0
     · have hhit : hit := by dsimp only [hit, cnt, cnt0]; unfold mitmCnt; omega
       rw [if_pos hlt1] at hu4pc
-      have hsubH1 : CodeAt image (base + BitVec.ofNat 64 (4 * 120)) uwmSbHit1 := by
-        simpa [uwmSbHit1] using CodeAt.sub hcode 120 4 (by decide)
+      have hsubH1 : CodeAt image (base + BitVec.ofNat 64 (4 * 118)) uwmSbHit1 := by
+        simpa [uwmSbHit1] using CodeAt.sub hcode 118 4 (by decide)
       have hstH1 := symRun_reloc uwmSymSbHit1 uwmIndepSbHit1 hsubH1 u4 hu4pc
         (by simp [Result.obligs, uwmSymSbHit1.res, Oblig.all])
       set t := uwmSymSbHit1.res.st.toState u4 _ with ht
@@ -414,8 +414,8 @@ private theorem uwm_sb_iter_spec {image : Image} {base : Word}
       have hr2_eq : r1 - mitmCnt1 53 51 10 11 470 s0 = r - cnt := by dsimp only [r1, cnt, cnt0]; unfold mitmCnt; omega
       have hsub1 := u128_sub_eq (A := r1) (B := mitmCnt1 53 51 10 11 470 s0) (by omega) (by omega)
       rw [hr2_eq] at hsub1
-      have hsubN : CodeAt image (base + BitVec.ofNat 64 (4 * 105)) uwmSbNext := by
-        simpa [uwmSbNext] using CodeAt.sub hcode 105 10 (by decide)
+      have hsubN : CodeAt image (base + BitVec.ofNat 64 (4 * 103)) uwmSbNext := by
+        simpa [uwmSbNext] using CodeAt.sub hcode 103 10 (by decide)
       have hstN := symRun_reloc uwmSymSbNext uwmIndepSbNext hsubN u4 hu4pc
         (by simp [Result.obligs, uwmSymSbNext.res, Oblig.all])
       set t := uwmSymSbNext.res.st.toState u4 _ with ht
@@ -460,7 +460,7 @@ theorem uwm_sb_loop_spec {image : Image} {base : Word}
     ∀ (rem s0 r : Nat) (_hs0 : s0 + rem = 470)
       (_hr : mitmPref 53 51 10 11 470 s0 + r < N_HTX 2) (s : MachineState),
       Dp0InMem s ADDR_DP0_B 11 53 470 →
-      s.pc = base + BitVec.ofNat 64 (4 * 82) →
+      s.pc = base + BitVec.ofNat 64 (4 * 80) →
       s.getReg .x23 = BitVec.ofNat 64 s0 →
       s.getReg .x5  = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * s0) →
       s.getReg .x6  = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 9  + 512 + 8 * s0) - BitVec.ofNat 64 (8 * 51) →
@@ -478,7 +478,7 @@ theorem uwm_sb_loop_spec {image : Image} {base : Word}
       ∃ t : MachineState, ∃ st cyc : Nat,
         st ≤ 33 * rem + 27 ∧ cyc ≤ 51 * rem + 45 ∧
         Steps image s st cyc t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 124) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 122) ∧
         s0' ≤ 470 ∧ rem' < mitmCnt 53 51 10 11 470 s0' ∧ rem'' < 2 ^ 128 ∧ 0 < rCnt' ∧
         t.getReg .x23 = BitVec.ofNat 64 s0' ∧
         t.getReg .x24 = BitVec.ofNat 64 c0' ∧

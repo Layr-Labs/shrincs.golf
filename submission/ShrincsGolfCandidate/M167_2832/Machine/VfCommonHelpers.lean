@@ -460,13 +460,13 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
   have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = DATA_BASE := by
     change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = DATA_BASE
     rw [dataBase_verify]
-  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
+  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataData).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
       80#64 (bytes raw)).setReg .x2 DATA_BASE := by
-    rw [← load_imageData Riscv.initialMachine DATA_BASE] <;>
-      (unfold s0 initialState
-       simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl] <;> rfl)
-  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
+    unfold s0 initialState
+    simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl]
+    rfl
+  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataData
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
@@ -476,7 +476,7 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     simp only [sD, sC, sB, sA, pc_writeBytesAsWords]; rfl
   have hro0 : RodataAt s0 := by
     rw [hs0_eq]
-    have h1 : RodataAt sA := RodataAt.of_writeBytesAsWords Riscv.initialMachine
+    have h1 : RodataAt sA := RodataAt.of_writeBytesAsWords Riscv.initialMachine (fun _ => rfl)
     have h2 : RodataAt sB := h1.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
     have h3 : RodataAt sC := h2.writeBytesAsWords_below 32#64 (bytes pk) (by simp [bytes, RODATA_LO])
     have h4 : RodataAt sD := h3.writeBytesAsWords_below 80#64 (bytes raw) (by simp [bytes, RODATA_LO, S_BYTES])
@@ -525,8 +525,8 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
       have := congrArg BitVec.toNat heq; simp only [bytes, List.length_map, List.length_range] at hk
       rw [BitVec.toNat_add, show (48#64 : Word).toNat = 48 from rfl,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
-    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataBytes a (fun k hk heq => by
-      have := congrArg BitVec.toNat heq; rw [rodataBytes_length] at hk
+    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataData a (fun k hk heq => by
+      have := congrArg BitVec.toNat heq; rw [rodataData_length] at hk
       rw [BitVec.toNat_add, DATA_BASE_toNat, RODATA_LO,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
     rfl

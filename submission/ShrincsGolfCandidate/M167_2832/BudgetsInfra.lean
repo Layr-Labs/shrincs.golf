@@ -388,8 +388,8 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
 
 /-- Reduced exact numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^174`:
     `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`
-    (weighted codeword law: `BGS_N0` / `BGS_NM` are the rank radices, i.e. the digest card factors). -/
-abbrev HMSG_PASS_174 : Nat := 185851269977997312000000000000000000000000000000
+    (weighted codeword law: `BGS_N0 = 512`, `BGS_NM = 2000`, `HMSG_T_MSG = 148,000`). -/
+abbrev HMSG_PASS_174 : Nat := 161532444311027712000000000000000000000000000000
 abbrev HMSG_DEN_174 : Nat := 2 ^ 174
 
 theorem hmsg_pass_factor :
@@ -885,5 +885,67 @@ theorem zSign_pow_le (n ip fa : Nat) (sn sd : Nat) (hsd : 0 < sd)
         rw [Real.rpow_add (by norm_num), Real.rpow_natCast]
     _ ≤ (2 : ℝ) ^ ip * ((sn : ℝ) / (sd : ℝ)) := mul_le_mul_of_nonneg_left hfrac (by positivity)
     _ = ((sn : ℝ) / (sd : ℝ)) * 2 ^ ip := mul_comm _ _
+
+theorem zSign_pow_le_small (n sn sd : Nat) (hsd : 0 < sd)
+    (ht100 : 16 * n * 693147181 * 100 ≤ BUDGET_SIGN * 1000000000)
+    (hbound :
+      (BUDGET_SIGN * 1000000000 * (BUDGET_SIGN * 1000000000) +
+        16 * n * 693147181 * (BUDGET_SIGN * 1000000000) +
+        16 * n * 693147181 * (16 * n * 693147181)) * sd ≤
+      sn * (BUDGET_SIGN * 1000000000) * (BUDGET_SIGN * 1000000000)) :
+    zSign ^ n ≤ ENNReal.ofReal ((sn : ℝ) / (sd : ℝ)) := by
+  have h1 : zSign ^ n = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n)) := by
+    rw [zSign_eq_ofReal, ← ENNReal.ofReal_pow (by positivity), ← Real.rpow_natCast,
+      ← Real.rpow_mul (by norm_num)]
+  rw [h1]
+  apply ENNReal.ofReal_le_ofReal
+  have hlog : Real.log 2 < 693147181 / 1000000000 :=
+    lt_trans Real.log_two_lt_d9 (by norm_num)
+  set x : ℝ := (16 : ℝ) / BUDGET_SIGN * n * Real.log 2
+  set t : ℝ := (16 * n * 693147181 : ℝ) / (BUDGET_SIGN * 1000000000 : ℝ)
+  have hx0 : 0 ≤ x := by positivity
+  have hxt : x ≤ t := by
+    have hmul : (16 : ℝ) / BUDGET_SIGN * n * Real.log 2 ≤
+        (16 : ℝ) / BUDGET_SIGN * n * (693147181 / 1000000000) :=
+      mul_le_mul_of_nonneg_left hlog.le (by positivity)
+    convert hmul using 1; ring
+  have ht_small : t ≤ 1 / 100 := by
+    have ht100R : ((16 * n * 693147181 * 100 : Nat) : ℝ) ≤ ((BUDGET_SIGN * 1000000000 : Nat) : ℝ) := by
+      exact_mod_cast ht100
+    push_cast at ht100R
+    have hD : (0 : ℝ) < (BUDGET_SIGN : ℝ) * 1000000000 := by unfold BUDGET_SIGN; norm_num
+    rw [show t = (16 * (n : ℝ) * 693147181) / ((BUDGET_SIGN : ℝ) * 1000000000) from rfl,
+      div_le_div_iff₀ hD (by norm_num)]
+    linarith
+  have hx_small : x ≤ 1 / 100 := hxt.trans ht_small
+  have hpow : (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) = Real.exp x := by
+    rw [Real.rpow_def_of_pos (by norm_num), mul_comm]
+  rw [hpow]
+  have hexp : Real.exp x ≤ 1 + x + x ^ 2 := by
+    have h3 := Real.exp_bound' hx0 (hx_small.trans (by norm_num)) (n := 3) (by decide)
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial, pow_zero, pow_one,
+      Nat.cast_one, div_one, zero_add] at h3
+    norm_num at h3
+    nlinarith [sq_nonneg x, mul_le_mul_of_nonneg_right hx_small (sq_nonneg x)]
+  have hmono : 1 + x + x ^ 2 ≤ 1 + t + t ^ 2 := by nlinarith
+  have hw : 1 + t + t ^ 2 ≤ (sn : ℝ) / (sd : ℝ) := by
+    have hD : (0 : ℝ) < (BUDGET_SIGN : ℝ) * 1000000000 := by unfold BUDGET_SIGN; norm_num
+    have hsdR : (0 : ℝ) < (sd : ℝ) := by exact_mod_cast hsd
+    have hbR : (((BUDGET_SIGN * 1000000000 * (BUDGET_SIGN * 1000000000) +
+        16 * n * 693147181 * (BUDGET_SIGN * 1000000000) +
+        16 * n * 693147181 * (16 * n * 693147181)) * sd : Nat) : ℝ) ≤
+        ((sn * (BUDGET_SIGN * 1000000000) * (BUDGET_SIGN * 1000000000) : Nat) : ℝ) := by
+      exact_mod_cast hbound
+    push_cast at hbR
+    have hrewrite : 1 + t + t ^ 2 =
+        (((BUDGET_SIGN : ℝ) * 1000000000) * ((BUDGET_SIGN : ℝ) * 1000000000) +
+          (16 * (n : ℝ) * 693147181) * ((BUDGET_SIGN : ℝ) * 1000000000) +
+          (16 * (n : ℝ) * 693147181) * (16 * (n : ℝ) * 693147181)) /
+        (((BUDGET_SIGN : ℝ) * 1000000000) * ((BUDGET_SIGN : ℝ) * 1000000000)) := by
+      have hBne : (BUDGET_SIGN : ℝ) ≠ 0 := by unfold BUDGET_SIGN; norm_num
+      dsimp only [t]; field_simp [hBne]
+    rw [hrewrite, div_le_div_iff₀ (mul_pos hD hD) hsdR]
+    linarith
+  exact hexp.trans (hmono.trans hw)
 
 end ShrincsGolfCandidate.M167_2832.Budgets

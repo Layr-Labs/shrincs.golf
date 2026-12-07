@@ -32,7 +32,7 @@ def CODE_cw_wsearch_body : List (BitVec 32) := [
 /-- Registers the search may write (a subset of `unrankCwClob`). -/
 def wsClob : List Reg := [.x5, .x6, .x7, .x11, .x28, .x29, .x30, .x31]
 
-/-- Table base for shape `sh < 2`: `DATA_BASE + 0x410` (r0, 403 entries) or `+ 0x736` (middle, 212 stored entries). -/
+/-- Table base for shape `sh < 2`: `DATA_BASE + 0x410` (r0, 403 entries) or `+ 0x736` (middle, 213). -/
 def wsTab (sh : Nat) : Word := if sh = 0 then 0xfffb30#64 else 0xfffe56#64
 
 /-- Number of table intervals (`N`): 402 for shape 0, 212 for shape 1. -/
@@ -119,7 +119,7 @@ theorem ws_loop_spec {image : Image} {base : Word}
     (hcum16 : ∀ k ≤ N, cum k < 2 ^ 16) :
     ∀ (kf lo hi : Nat) (s : MachineState),
       lo < hi → hi ≤ N → hi - lo ≤ 2 ^ kf → cum lo ≤ r → r < cum hi →
-      (∀ k < N, (s.getHalfword (tab + BitVec.ofNat 64 (2 * k))).toNat = cum k) →
+      (∀ k ≤ N, (s.getHalfword (tab + BitVec.ofNat 64 (2 * k))).toNat = cum k) →
       s.pc = base + BitVec.ofNat 64 (4 * 10) →
       s.getReg .x6 = tab → s.getReg .x7 = BitVec.ofNat 64 lo → s.getReg .x28 = BitVec.ofNat 64 hi →
       s.getReg .x31 = 1#64 → s.getReg .x11 = BitVec.ofNat 64 r →
@@ -215,7 +215,7 @@ theorem ws_loop_spec {image : Image} {base : Word}
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_setWidth, BitVec.toNat_ofNat]
         have hh : (u1.getHalfword (tab + BitVec.ofNat 64 (2 * mid))).toNat = cum mid := by
-          rw [← htab mid (by omega)]; simp only [MachineState.getHalfword, hm1]
+          rw [← htab mid hmid_le]; simp only [MachineState.getHalfword, hm1]
         rw [hh]
       have hu2_11 : u2.getReg .x11 = BitVec.ofNat 64 r := by
         rw [hp2 .x11 (by decide), hp1 .x11 (by decide), hp0 .x11 (by decide), h11]
@@ -329,7 +329,7 @@ theorem cwWSearch_spec {image : Image} {base : Word}
     (sh r : Nat) (hsh : sh < 3) (hr64 : r < 2 ^ 64)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 sh)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 r)
-    (htab : sh < 2 → ∀ k < wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = cum sh k)
+    (htab : sh < 2 → ∀ k ≤ wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = cum sh k)
     (hcum16 : sh < 2 → ∀ k ≤ wsN sh, cum sh k < 2 ^ 16)
     (hcum0 : sh < 2 → cum sh 0 = 0)
     (hrW : sh < 2 → r < cum sh (wsN sh)) :

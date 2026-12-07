@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.M167_2832.Machine.Base
 import ShrincsGolfCandidate.M167_2832.Machine.Rodata
 import ShrincsGolfCandidate.M167_2832.Machine.MemPreds
-import ShrincsGolfCandidate.M167_2832.Machine.Rodec
 import ShrincsGolfCandidate.M167_2832.SchemeCounts
 
 /-!
@@ -316,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 132#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 131#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -353,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 132#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (132#64 : Word).toNat = 132 from rfl,
+  have hcmp : (hi >>> 56).ult 131#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (131#64 : Word).toNat = 131 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -447,8 +446,8 @@ theorem rodataAt_of_memEq {s t : MachineState} (hro : RodataAt s)
 theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     let s0 := initialState submission .verify (msg, pk, raw)
     s0.pc = 0x1000#64 ∧
-    s0.getReg .x2 = 0xfffd00#64 ∧
-    Rodec.LebAt s0 ∧
+    s0.getReg .x2 = DATA_BASE ∧
+    RodataAt s0 ∧
     readBuffer s0 80 S_BYTES = raw ∧
     s0.getMem 0x20#64 = pk.extractLsb' 0 64 ∧
     s0.getMem 0x28#64 = pk.extractLsb' 64 64 ∧
@@ -458,30 +457,30 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     s0.getMem 0x48#64 = msg.extractLsb' 192 64 ∧
     (∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s0.getMem a = 0#64) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
-  have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = 0xfffd00#64 := by
-    change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = 0xfffd00#64
+  have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = DATA_BASE := by
+    change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = DATA_BASE
     rw [dataBase_verify]
-  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords 0xfffd00#64 lebBytes).writeBytesAsWords
+  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
-      80#64 (bytes raw)).setReg .x2 0xfffd00#64 := by
+      80#64 (bytes raw)).setReg .x2 DATA_BASE := by
     unfold s0 initialState
     simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl]
     rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords 0xfffd00#64 lebBytes
+  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
-  have hs0_eq : s0 = sD.setReg .x2 0xfffd00#64 := hfold
+  have hs0_eq : s0 = sD.setReg .x2 DATA_BASE := hfold
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hs0_eq]; change sD.pc = 0x1000#64
     simp only [sD, sC, sB, sA, pc_writeBytesAsWords]; rfl
-  have hleb0 : Rodec.LebAt s0 := by
+  have hro0 : RodataAt s0 := by
     rw [hs0_eq]
-    have h1 : Rodec.LebAt sA := Rodec.LebAt.of_writeBytesAsWords Riscv.initialMachine
-    have h2 : Rodec.LebAt sB := h1.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes])
-    have h3 : Rodec.LebAt sC := h2.writeBytesAsWords_below 32#64 (bytes pk) (by simp [bytes])
-    have h4 : Rodec.LebAt sD := h3.writeBytesAsWords_below 80#64 (bytes raw) (by simp [bytes, S_BYTES])
-    exact h4.setReg .x2 _
+    have h1 : RodataAt sA := RodataAt.of_writeBytesAsWords Riscv.initialMachine
+    have h2 : RodataAt sB := h1.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
+    have h3 : RodataAt sC := h2.writeBytesAsWords_below 32#64 (bytes pk) (by simp [bytes, RODATA_LO])
+    have h4 : RodataAt sD := h3.writeBytesAsWords_below 80#64 (bytes raw) (by simp [bytes, RODATA_LO, S_BYTES])
+    exact h4.setReg .x2 DATA_BASE
   have hraw0 : readBuffer s0 80 S_BYTES = raw := by
     apply BitVec.eq_of_getLsbD_eq; intro bit hbit
     rw [readBuffer_getLsbD s0 80 S_BYTES bit hbit]
@@ -526,12 +525,12 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
       have := congrArg BitVec.toNat heq; simp only [bytes, List.length_map, List.length_range] at hk
       rw [BitVec.toNat_add, show (48#64 : Word).toNat = 48 from rfl,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
-    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine 0xfffd00#64 lebBytes a (fun k hk heq => by
-      have := congrArg BitVec.toNat heq; rw [Rodec.lebBytes_length] at hk
-      rw [BitVec.toNat_add, show (0xfffd00#64 : Word).toNat = 0xfffd00 from rfl,
+    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataBytes a (fun k hk heq => by
+      have := congrArg BitVec.toNat heq; rw [rodataBytes_length] at hk
+      rw [BitVec.toNat_add, DATA_BASE_toNat, RODATA_LO,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
     rfl
-  refine ⟨hpc0, by rw [hs0_eq]; rfl, hleb0, hraw0,
+  refine ⟨hpc0, by rw [hs0_eq]; rfl, hro0, hraw0,
     by rw [hmemCD 0x20#64 (by decide)]; simpa using getMem_of_getByte sC 32#64 pk (by decide) (by decide) hpk_b 0 (by decide),
     by rw [hmemCD 0x28#64 (by decide)]; simpa using getMem_of_getByte sC 32#64 pk (by decide) (by decide) hpk_b 1 (by decide),
     by rw [hmemCD 0x30#64 (by decide), hmemBC 0x30#64 (by decide) (by decide)]

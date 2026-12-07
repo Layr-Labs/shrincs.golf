@@ -14,7 +14,7 @@ open ShrincsGolfCandidate.M167_2832.PairDPKernel
 open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
 open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 
-theorem pairDPVal_15 : pairDPVal 15 = 628688055125829658250315 := by
+theorem pairDPVal_15 : pairDPVal 15 = 347480909266861536867781 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 1 + 9 by rfl, iterMidOpt_add, PairDPReplay2_1.step_15_0_1]

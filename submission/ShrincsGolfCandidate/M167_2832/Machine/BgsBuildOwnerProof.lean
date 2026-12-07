@@ -65,13 +65,13 @@ private theorem sp_neg_off_toNat (sp c : Word) (k : Nat) (hspLo : 0xf0100 ≤ sp
 
 private def bboProl0aBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 0).take 8
 private def bboProl0bBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 8).take 11
-private def bboProl1Blk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 19).take 7
-private def bboSh0Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 26).take 2
-private def bboChk11Blk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 28).take 2
-private def bboSh2Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 30).take 2
-private def bboShOkBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 32).take 3
-private def bboOutStBlk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 249).take 8
-private def bboEpilBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 257).take 14
+private def bboProl1Blk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 19).take 8
+private def bboSh0Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 27).take 2
+private def bboChk11Blk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 29).take 2
+private def bboSh2Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 31).take 2
+private def bboShOkBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 33).take 3
+private def bboOutStBlk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 265).take 9
+private def bboEpilBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 274).take 14
 
 shrincs_block bboProl0aSym := symRun {} bboProl0aBlk 0x1000#64 12
 shrincs_block bboProl0bSym := symRun {} bboProl0bBlk 0x1000#64 16
@@ -160,7 +160,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
     let sp' := sp + 0xffffffffffffff70#64
     ∃ st cyc s_end,
       Steps image s st cyc s_end ∧ st ≤ 35 ∧ cyc ≤ 35 ∧
-      s_end.pc = SG_PC_bgs_build_owner + (if ri = 11 then 0x8c#64 else 0x1d4#64) ∧
+      s_end.pc = SG_PC_bgs_build_owner + (if ri = 11 then 0x90#64 else 0x1e8#64) ∧
       s_end.getReg .x2  = sp' ∧
       s_end.getReg .x3  = s.getReg .x3 ∧
       s_end.getReg .x4  = s.getReg .x4 ∧
@@ -201,7 +201,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
   set s0a := bboProl0aSym.res.st.toState s (bboProl0aSym.res.pc.eval s + ((base + 0#64) - 0x1000#64))
   have hs0apc : s0a.pc = base + 0x20#64 := by
     rw [SymState.toState_pc]; dsimp only [bboProl0aSym.res, E.eval]
-    exact bv_reloc_off base 0x0#64 0x1020#64 0x20#64 (by decide)
+    exact bv_reloc_off base 0#64 0x1020#64 0x20#64 (by decide)
   have hs0apr : RegsPreserved [.x2] s s0a := regsPreserved_of_sym bboPresProl0a s _
   have hs0a_sp : s0a.getReg .x2 = sp' := by
     rw [SymState.toState_getReg]; dsimp only [bboProl0aSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hsp]
@@ -354,7 +354,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
   have hs1_19 : s1.getReg .x19 = optActiveWord activeLeaf := by rw [SymState.toState_getReg]; dsimp only [bboProl0bSym.res, RegFile.get, E.eval]; exact (hs0apr .x13 (by simp)).trans ha3
   have hblk0 := hblk0a.trans hblk0b
   -- 2. bboProl1 (`19..26`)
-  have hblk1 := symRun_reloc bboProl1Sym bboIndepProl1 (CodeAt.sub hc.bbo 19 7 (by decide)) s1 hs1pc
+  have hblk1 := symRun_reloc bboProl1Sym bboIndepProl1 (CodeAt.sub hc.bbo 19 8 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, bboProl1Sym.res, Oblig.holds, Addr.eval, E.eval])
   set s2 := bboProl1Sym.res.st.toState s1 (bboProl1Sym.res.pc.eval s1 + ((base + 0x4c#64) - 0x1000#64))
   have hs2pr1 : RegsPreserved [.x5, .x6, .x7, .x20, .x21] s1 s2 := regsPreserved_of_sym bboPresProl1 s1 _
@@ -369,42 +369,42 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
   -- 3. Shape & L dispatch (`27..32`) -> reach `33` (`+0x84`)
   obtain ⟨stSh, cycSh, s3, hstSh, hstSh_le, hcycSh_le, hs3pc, hs3pr2, hs3m2, hs3_5, hs3_21⟩ :
       ∃ stSh cycSh s3, Steps image s2 stSh cycSh s3 ∧ stSh ≤ 4 ∧ cycSh ≤ 4 ∧
-        s3.pc = base + 0x80#64 ∧ RegsPreserved [.x5, .x6, .x21] s2 s3 ∧ MemEqOutside [] s2 s3 ∧
+        s3.pc = base + 0x84#64 ∧ RegsPreserved [.x5, .x6, .x21] s2 s3 ∧ MemEqOutside [] s2 s3 ∧
         s3.getReg .x5 = BitVec.ofNat 64 (bgsShapeIdx ri) ∧ s3.getReg .x21 = BitVec.ofNat 64 (bgsRoundL ri) := by
     by_cases hri0 : ri = 0
     · subst hri0
-      have hs2pc : s2.pc = base + 0x68#64 := by
+      have hs2pc : s2.pc = base + 0x6c#64 := by
         rw [SymState.toState_pc]; dsimp only [bboProl1Sym.res]
         rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs1_8]; rfl)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x4c#64 0x101c#64 0x68#64 (by decide)
-      have hblkS0 := symRun_reloc bboSh0Sym bboIndepSh0 (CodeAt.sub hc.bbo 26 2 (by decide)) s2 hs2pc (by trivial)
-      set s3 := bboSh0Sym.res.st.toState s2 (bboSh0Sym.res.pc.eval s2 + ((base + 0x68#64) - 0x1000#64))
+        dsimp only [E.eval]; exact bv_reloc_off base 0x4c#64 0x1020#64 0x6c#64 (by decide)
+      have hblkS0 := symRun_reloc bboSh0Sym bboIndepSh0 (CodeAt.sub hc.bbo 27 2 (by decide)) s2 hs2pc (by trivial)
+      set s3 := bboSh0Sym.res.st.toState s2 (bboSh0Sym.res.pc.eval s2 + ((base + 0x6c#64) - 0x1000#64))
       have hs3pr : RegsPreserved [.x5] s2 s3 := regsPreserved_of_sym bboPresSh0 s2 _
       refine ⟨_, _, s3, hblkS0, by dsimp only [bboSh0Sym.res]; decide, by dsimp only [bboSh0Sym.res]; decide,
-        by rw [SymState.toState_pc]; dsimp only [bboSh0Sym.res, E.eval]; exact bv_reloc_off base 0x68#64 0x1018#64 0x80#64 (by decide),
+        by rw [SymState.toState_pc]; dsimp only [bboSh0Sym.res, E.eval]; exact bv_reloc_off base 0x6c#64 0x1018#64 0x84#64 (by decide),
         hs3pr.sgWeaken (by decide), memEqOutside_of_sym_empty bboMemSh0 s2 _,
         by rw [SymState.toState_getReg]; rfl, (hs3pr .x21 (by simp)).trans hs2_21⟩
     · have hne0 : BitVec.ofNat 64 ri ≠ 0#64 := fun h => hri0 (by have := congrArg BitVec.toNat h; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simpa using this)
-      have hs2pc : s2.pc = base + 0x70#64 := by
+      have hs2pc : s2.pc = base + 0x74#64 := by
         rw [SymState.toState_pc]; dsimp only [bboProl1Sym.res]
         rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs1_8]; simp [hne0])]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x4c#64 0x1024#64 0x70#64 (by decide)
-      have hblkC11 := symRun_reloc bboChk11Sym bboIndepChk11 (CodeAt.sub hc.bbo 28 2 (by decide)) s2 hs2pc (by trivial)
-      set s2a := bboChk11Sym.res.st.toState s2 (bboChk11Sym.res.pc.eval s2 + ((base + 0x70#64) - 0x1000#64))
+        dsimp only [E.eval]; exact bv_reloc_off base 0x4c#64 0x1028#64 0x74#64 (by decide)
+      have hblkC11 := symRun_reloc bboChk11Sym bboIndepChk11 (CodeAt.sub hc.bbo 29 2 (by decide)) s2 hs2pc (by trivial)
+      set s2a := bboChk11Sym.res.st.toState s2 (bboChk11Sym.res.pc.eval s2 + ((base + 0x74#64) - 0x1000#64))
       have hs2apr : RegsPreserved [.x6] s2 s2a := regsPreserved_of_sym bboPresChk11 s2 _
       have hs2am : MemEqOutside [] s2 s2a := memEqOutside_of_sym_empty bboMemChk11 s2 _
       by_cases hri11 : ri = 11
       · subst hri11
-        have hs2apc : s2a.pc = base + 0x78#64 := by
+        have hs2apc : s2a.pc = base + 0x7c#64 := by
           rw [SymState.toState_pc]; dsimp only [bboChk11Sym.res]
           rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_8]; rfl)]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x70#64 0x1008#64 0x78#64 (by decide)
-        have hblkS2 := symRun_reloc bboSh2Sym bboIndepSh2 (CodeAt.sub hc.bbo 30 2 (by decide)) s2a hs2apc (by trivial)
-        set s3 := bboSh2Sym.res.st.toState s2a (bboSh2Sym.res.pc.eval s2a + ((base + 0x78#64) - 0x1000#64))
+          dsimp only [E.eval]; exact bv_reloc_off base 0x74#64 0x1008#64 0x7c#64 (by decide)
+        have hblkS2 := symRun_reloc bboSh2Sym bboIndepSh2 (CodeAt.sub hc.bbo 31 2 (by decide)) s2a hs2apc (by trivial)
+        set s3 := bboSh2Sym.res.st.toState s2a (bboSh2Sym.res.pc.eval s2a + ((base + 0x7c#64) - 0x1000#64))
         have hs3pr : RegsPreserved [.x5, .x21] s2a s3 := regsPreserved_of_sym bboPresSh2 s2a _
         refine ⟨_, _, s3, hblkC11.trans hblkS2, by dsimp only [bboChk11Sym.res, bboSh2Sym.res]; decide,
           by dsimp only [bboChk11Sym.res, bboSh2Sym.res]; decide,
-          by rw [SymState.toState_pc]; dsimp only [bboSh2Sym.res, E.eval]; exact bv_reloc_off base 0x78#64 0x1008#64 0x80#64 (by decide),
+          by rw [SymState.toState_pc]; dsimp only [bboSh2Sym.res, E.eval]; exact bv_reloc_off base 0x7c#64 0x1008#64 0x84#64 (by decide),
           (hs2apr.sgWeaken (by decide)).sgComp (hs3pr.sgWeaken (by decide)),
           hs2am.trans (memEqOutside_of_sym_empty bboMemSh2 s2a _),
           by rw [SymState.toState_getReg]; rfl, by rw [SymState.toState_getReg]; rfl⟩
@@ -412,7 +412,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
         refine ⟨_, _, s2a, hblkC11, by dsimp only [bboChk11Sym.res]; decide, by dsimp only [bboChk11Sym.res]; decide,
           by rw [SymState.toState_pc]; dsimp only [bboChk11Sym.res]
              rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_8]; simp [hne11])]
-             dsimp only [E.eval]; exact bv_reloc_off base 0x70#64 0x1010#64 0x80#64 (by decide),
+             dsimp only [E.eval]; exact bv_reloc_off base 0x74#64 0x1010#64 0x84#64 (by decide),
           hs2apr.sgWeaken (by decide), hs2am,
           (hs2apr .x5 (by simp)).trans (by rw [hs2_5]; simp [bgsShapeIdx, hri0, hri11]),
           (hs2apr .x21 (by simp)).trans (by rw [hs2_21]; simp [bgsRoundL, hri11])⟩
@@ -421,24 +421,24 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
   have hs3_8  : s3.getReg .x8 = BitVec.ofNat 64 ri := (hs3pr2 .x8 (by simp)).trans hs2_8
   have hsp112_n : (sp' + 112#64).toNat = sp'.toNat + 112 := by
     rw [BitVec.toNat_add, show (112#64 : Word).toNat = 112 from rfl, Nat.mod_eq_of_lt (by omega)]
-  have hblkOk := symRun_reloc bboShOkSym bboIndepShOk (CodeAt.sub hc.bbo 32 3 (by decide)) s3 hs3pc
+  have hblkOk := symRun_reloc bboShOkSym bboIndepShOk (CodeAt.sub hc.bbo 33 3 (by decide)) s3 hs3pc
     (by dsimp only [Result.obligs, Oblig.all, bboShOkSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs3_sp]; exact bgsAccessValid8 (by rw [hsp112_n]; omega) (by rw [hsp112_n]; omega))
-  set s4 := bboShOkSym.res.st.toState s3 (bboShOkSym.res.pc.eval s3 + ((base + 0x80#64) - 0x1000#64))
+  set s4 := bboShOkSym.res.st.toState s3 (bboShOkSym.res.pc.eval s3 + ((base + 0x84#64) - 0x1000#64))
   have hs4pr3 : RegsPreserved [.x6] s3 s4 := regsPreserved_of_sym bboPresShOk s3 _
   have hs4m3 : MemEqOutside [(sp.toNat - 144, sp.toNat)] s3 s4 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bboShOkSym.res] at hkv
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv; subst hkv
     dsimp only [Addr.eval, E.eval]; rw [hs3_sp]; intro heq; subst heq
     rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; rw [hsp112_n] at h; omega)
-  have hs4pc : s4.pc = base + (if ri = 11 then 0x8c#64 else 0x1d4#64) := by
+  have hs4pc : s4.pc = base + (if ri = 11 then 0x90#64 else 0x1e8#64) := by
     rw [SymState.toState_pc]; dsimp only [bboShOkSym.res]
     by_cases h11 : ri = 11
     · rw [if_pos h11, sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs3_8, h11]; rfl)]
-      dsimp only [E.eval]; exact bv_reloc_off base 0x80#64 0x100c#64 0x8c#64 (by decide)
+      dsimp only [E.eval]; exact bv_reloc_off base 0x84#64 0x100c#64 0x90#64 (by decide)
     · have hne11 : BitVec.ofNat 64 ri ≠ 11#64 := fun h => h11 (by have := congrArg BitVec.toNat h; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simpa using this)
       rw [if_neg h11, sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs3_8]; simp [hne11])]
-      dsimp only [E.eval]; exact bv_reloc_off base 0x80#64 0x1154#64 0x1d4#64 (by decide)
+      dsimp only [E.eval]; exact bv_reloc_off base 0x84#64 0x1164#64 0x1e8#64 (by decide)
   have hs4_112 : s4.getMem (sp' + 112#64) = BitVec.ofNat 64 (bgsShapeIdx ri) := by
     rw [SymState.toState_getMem]; dsimp only [bboShOkSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs3_sp])]; exact hs3_5
@@ -472,13 +472,13 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     (hsp0 : s0.getReg .x2 = sp)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0xf0100 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
     (hout8 : outPtr.toNat % 8 = 0) (houtLo : 0x58000 ≤ outPtr.toNat) (houtHi : outPtr.toNat + 24 ≤ 0x5c200)
-    (hpc : s.pc = SG_PC_bgs_build_owner + 0x3e4#64)
+    (hpc : s.pc = SG_PC_bgs_build_owner + 0x424#64)
     (hsp_s : s.getReg .x2 = sp')
     (h3 : s.getReg .x3 = s0.getReg .x3) (h4 : s.getReg .x4 = s0.getReg .x4)
     (hcur0 : NodeAt s ADDR_BGS_CUR rt)
     (hframe : bboFrameSaved s0 s sp' outPtr) :
     ∃ t : MachineState,
-      Steps image s 23 23 t ∧
+      Steps image s 24 24 t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s0 t ∧
       t.getReg .x2 = sp ∧
@@ -494,17 +494,17 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   have hout_off : ∀ off : Nat, off ≤ 16 → (outPtr + BitVec.ofNat 64 off).toNat = outPtr.toNat + off := fun off hoff => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hblkO := symRun_reloc bboOutStSym bboIndepOutSt (CodeAt.sub hc.bbo 249 8 (by decide)) s hpc
+  have hblkO := symRun_reloc bboOutStSym bboIndepOutSt (CodeAt.sub hc.bbo 265 9 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, bboOutStSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [hsp_s, hframe.2.2.2.2.2.2.2.2.2.2.2.2.2, BitVec.add_zero]
         exact ⟨bgsAccessValid8 (by rw [hout_off 16 (by omega)]; omega) (by rw [hout_off 16 (by omega)]; omega),
                bgsAccessValid8 (by rw [hout_off 8 (by omega)]; omega) (by rw [hout_off 8 (by omega)]; omega),
                bgsAccessValid8 (by omega) (by omega),
                bgsAccessValid8 (by rw [hsp'_off 104 (by omega)]; omega) (by rw [hsp'_off 104 (by omega)]; omega)⟩)
-  set s1 := bboOutStSym.res.st.toState s (bboOutStSym.res.pc.eval s + ((base + 0x3e4#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0x404#64 := by
+  set s1 := bboOutStSym.res.st.toState s (bboOutStSym.res.pc.eval s + ((base + 0x424#64) - 0x1000#64))
+  have hs1pc : s1.pc = base + 0x448#64 := by
     rw [SymState.toState_pc]; dsimp only [bboOutStSym.res, E.eval]
-    exact bv_reloc_off base 0x3e4#64 0x1020#64 0x404#64 (by decide)
+    exact bv_reloc_off base 0x424#64 0x1024#64 0x448#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x7, .x28, .x29] s s1 := regsPreserved_of_sym bboPresOutSt s _
   have hs1m : MemEqOutside [(outPtr.toNat, outPtr.toNat + 24)] s s1 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bboOutStSym.res] at hkv
@@ -535,7 +535,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     (fun r hr => by simp at hr; subst hr; left; omega)
   have hval_e : ∀ c : Nat, c ≤ 96 → c % 8 = 0 → accessValid (sp' + BitVec.ofNat 64 c) 8 = true := fun c hc hc8 =>
     bgsAccessValid8 (by rw [hsp'_off c (by omega)]; omega) (by rw [hsp'_off c (by omega)]; omega)
-  have hblkE := symRun_reloc bboEpilSym bboIndepEpil (CodeAt.sub hc.bbo 257 14 (by decide)) s1 hs1pc
+  have hblkE := symRun_reloc bboEpilSym bboIndepEpil (CodeAt.sub hc.bbo 274 14 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, bboEpilSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs1_sp, BitVec.add_zero]
         exact ⟨hval_e 96 (by decide) rfl, hval_e 88 (by decide) rfl, hval_e 80 (by decide) rfl,
@@ -543,14 +543,14 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
                hval_e 48 (by decide) rfl, hval_e 40 (by decide) rfl, hval_e 32 (by decide) rfl,
                hval_e 24 (by decide) rfl, hval_e 16 (by decide) rfl, hval_e 8 (by decide) rfl,
                bgsAccessValid8 (by omega) (by omega)⟩)
-  set s2 := bboEpilSym.res.st.toState s1 (bboEpilSym.res.pc.eval s1 + ((base + 0x404#64) - 0x1000#64))
-  have hs2pc : s2.pc = base + 0x43c#64 := by
+  set s2 := bboEpilSym.res.st.toState s1 (bboEpilSym.res.pc.eval s1 + ((base + 0x448#64) - 0x1000#64))
+  have hs2pc : s2.pc = base + 0x480#64 := by
     rw [SymState.toState_pc]; dsimp only [bboEpilSym.res, E.eval]
-    exact bv_reloc_off base 0x404#64 0x1038#64 0x43c#64 (by decide)
+    exact bv_reloc_off base 0x448#64 0x1038#64 0x480#64 (by decide)
   have hs2m : MemEqOutside [] s1 s2 := memEqOutside_of_sym_empty bboMemEpil s1 _
   have hs2pr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s1 s2 :=
     regsPreserved_of_sym bboPresEpil s1 _
-  have hret := Steps.of_ret hc.bbo 271 rfl s2 hs2pc
+  have hret := Steps.of_ret hc.bbo 288 rfl s2 hs2pc
   set t := s2.setPC (s2.getReg .x1 &&& ~~~1#64)
   have hs2_1 : s2.getReg .x1 = s0.getReg .x1 := by
     rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]
@@ -650,7 +650,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
          else do let leaves ← bgsRoundGLLeavesM pos ri owner nextRoots 16 []; pure (leaves, none))
         (if ri = 11 then 2270 else 965)
         (fun s2 rL c1 =>
-          s2.pc = SG_PC_bgs_build_owner + 0x24c#64 ∧
+          s2.pc = SG_PC_bgs_build_owner + 0x268#64 ∧
           s2.getReg .x22 = BitVec.ofNat 64 (2 ^ bgsRoundL ri) ∧
           RegsPreserved bboLeafClob s1 s2 ∧
           MemEqOutside (if ri = 11 then bboR11Range sp' activeLeaf.isSome else [(0x1000, 0x1060), (0x5c200, 0x5c400)]) s1 s2 ∧
@@ -857,7 +857,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
                 simp at hr; subst hr; right
                 have hL4 : bgsRoundL ri ≤ 4 := by unfold bgsRoundL; split_ifs <;> decide
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR]; omega)
-          refine ⟨23, 23, t, (by omega), hstE, htpc, htpr, htsp, htm_all, htout, ht_g, ht_edges, ?_, ?_⟩
+          refine ⟨24, 24, t, le_rfl, hstE, htpc, htpr, htsp, htm_all, htout, ht_g, ht_edges, ?_, ?_⟩
           · dsimp only [ExecCost.add] at *; omega
           · dsimp only [ExecCost.add] at *; omega)
       rw [bind_pure_eq_map]; exact hfin)

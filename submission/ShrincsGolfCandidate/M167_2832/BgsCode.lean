@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.Params
+import ShrincsGolfCandidate.M167_2832.FtsParams
 import ShrincsGolfCandidate.M167_2832.OccLocalWCut0
 import ShrincsGolfCandidate.M167_2832.OccLocalWCutM
 import Mathlib.Data.Fintype.Card

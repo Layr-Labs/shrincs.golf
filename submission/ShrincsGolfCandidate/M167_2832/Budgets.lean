@@ -7,9 +7,9 @@ Exports the three competition budget & completeness statements parameterized ove
 `(layout : Layout) (image : Program → Riscv.Image)` satisfying `OutputRefines` and `CompRefines`:
 - `submission_completeness`: `(m167Sub layout image).Completeness` (`≥ 1 - 2^-128`)
 - `submission_compressionBudgets`: `(m167Sub layout image).CompressionBudgets`
-  (keygen `392,639 ≤ 395,263`; sign `E[2^(16 N / 3,744,996)] ≤ 2^16`)
+  (keygen `388,895 ≤ 395,263`; sign `E[2^(16 N / 3,744,996)] ≤ 2^16`)
 - `submission_verificationCompressionLimit`: `(m167Sub layout image).VerificationCompressionLimit`
-  (verify `≤ 2,316`, `5024 · 2316 = 11,635,584 ≤ 11,637,704 = 4121 · 2824`)
+  (verify `≤ 2,315`, `5024 · 2315 = 11,630,560 ≤ 11,633,583 = 4121 · 2823`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -161,8 +161,8 @@ theorem submission_compressionBudgets {layout : Layout} {image : Program → Ris
     rw [expectedValue_countBlocks_eq_V zSign (signIdeal sk msg)]
     exact V_signIdeal_le sk msg
 
-/-- **Verification compression limit**: every verify run spends `≤ 2,317` blocks and
-    `5024 · 2316 ≤ 4121 · 2824`. -/
+/-- **Verification compression limit**: every verify run spends `≤ 2,315` blocks and
+    `5024 · 2315 ≤ 4121 · 2823`. -/
 theorem submission_verificationCompressionLimit {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefines layout image) :
     (m167Sub layout image).VerificationCompressionLimit := by

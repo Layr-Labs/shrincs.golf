@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 /-- Halfword read at RODATA offset `off`. -/
 theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (off : Nat) (hoff : off + 2 ≤ RODATA_SIZE) :
     s.getHalfword (DATA_BASE + BitVec.ofNat 64 off) = extractHalfword (rodataWord (off / 8)) ((off % 8) / 2) := by
-  have hsz : RODATA_SIZE = 2270 := rfl
+  have hsz : RODATA_SIZE = 2272 := rfl
   have hlo : RODATA_LO % 8 = 0 := by decide
   have hal : alignToDword (DATA_BASE + BitVec.ofNat 64 off) = DATA_BASE + BitVec.ofNat 64 (8 * (off / 8)) := by
     apply BitVec.eq_of_toNat_eq
@@ -31,12 +31,7 @@ theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (off : Nat) 
   have hbo : byteOffset (DATA_BASE + BitVec.ofNat 64 off) = off % 8 := by
     rw [byteOffset_eq, rodata_addr_toNat_full off (by omega)]; omega
   unfold MachineState.getHalfword
-  rw [hal, hbo]
-  apply BitVec.eq_of_getLsbD_eq
-  intro j hj
-  simp only [extractHalfword, BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth,
-    BitVec.getLsbD_ushiftRight, hj, decide_true, Bool.true_and]
-  apply h.getMem_word_bit <;> omega
+  rw [hal, hbo, h.getMem_word (off / 8) (by omega)]
 
 /-- A `u16` table of `N + 1` entries at RODATA offset `toff` with entry `k = cum k`. -/
 def CumTableAt (toff N : Nat) (cum : Nat → Nat) : Prop :=

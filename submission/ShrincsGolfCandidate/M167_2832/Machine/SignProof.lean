@@ -564,7 +564,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
   have hu1m : ∀ a, u1.getMem a = s0.getMem a := fun a => by dsimp only [u1]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hu0m]
   have hu1r : RegsPreserved [.x1] u0 u1 := fun r hr => by
     dsimp only [u1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-  have hbl3 := buildL3Heap_spec hc.htl bl3Full_SG (skSeedOf sk) false 0xfffbf0#64 (by decide) (by decide) (by decide)
+  have hbl3 := buildL3Heap_spec hc.htl (skSeedOf sk) false 0xfffbf0#64 (by decide) (by decide) (by decide)
     u1 (by dsimp only [u1, MachineState.setPC]; rw [hu0pc]; decide)
     (by rw [hu1r .x2 (by simp), hu0pr .x2 (by simp), hs0_sp])
     (by rw [hu1r .x10 (by simp), SymState.toState_getReg]; rfl)

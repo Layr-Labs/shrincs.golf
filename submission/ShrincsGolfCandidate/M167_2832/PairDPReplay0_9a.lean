@@ -6,15 +6,15 @@ open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def checkStep : Bool :=
+def checkStep0 : Bool :=
   let r := stepCkpt 9 (iterMidOpt 9 4 (initPairStateFast 9))
   (r.vs == ck9_5.vs) && (r.v1Up == ck9_5.v1Up) && (r.v2Up == ck9_5.v2Up)
 
-theorem check_ok : checkStep = true := by decide +kernel
+theorem check_ok0 : checkStep0 = true := by decide +kernel
 
 theorem step_9_0_5 :
     iterMidOpt 9 5 (initPairStateFast 9) = unpackCkpt 9 ck9_5 := by
-  have h := check_ok; unfold checkStep at h; dsimp only at h
+  have h := check_ok0; unfold checkStep0 at h; dsimp only at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
   have hck : stepCkpt 9 (iterMidOpt 9 4 (initPairStateFast 9)) = ck9_5 := by
     cases h1 : stepCkpt 9 (iterMidOpt 9 4 (initPairStateFast 9))

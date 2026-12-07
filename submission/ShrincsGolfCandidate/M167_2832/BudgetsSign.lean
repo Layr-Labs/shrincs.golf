@@ -8,9 +8,9 @@ Proves `V_signIdeal_le : ∀ sk msg, V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16`,
 with `REJ_CAP = 19`).
 
 Because `REJ_CAP = 19` terminates the loop after at most 20 rejections (`Ujt 20 = 1`),
-the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 20,484`, ..., `Ujt 19 = 21,809`,
+the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 20,341`, ..., `Ujt 19 = 21,649`,
 `Ujt 20 = 1`) closes all 20 levels by a single `decide +kernel` check with ZERO growing regime,
-giving `zSign^(392638 + 1) · Ujt 0 ≤ 65,534 < 65,536 = 2^16`.
+giving `zSign^(394506 + 1) · Ujt 0 ≤ 65,430 < 65,536 = 2^16`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -25,8 +25,8 @@ open ShrincsGolfCandidate.M167_2832.BudgetWitnesses
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 1200000
--- the 1/1024-bit `zSign_pow_le` witnesses carry exponents up to 1024 (Nat literal folding during unification)
-set_option exponentiation.threshold 2048
+set_option exponentiation.threshold 8192
+set_option maxRecDepth 8192
 set_option linter.constructorNameAsVariable false
 
 /-! ### 1. Numeric Rational Upper Bounds from `BudgetWitnesses` -/
@@ -34,7 +34,7 @@ set_option linter.constructorNameAsVariable false
 noncomputable def zL3r : ℝ := ((zL3Pre_SN : ℝ) / zL3Pre_SD * 2 ^ zL3Pre_IP) * zrR
 noncomputable def zFr : ℝ := (zFr_SN : ℝ) / zFr_SD * 2 ^ zFr_IP
 
-noncomputable def zSibR (l : Nat) : ℝ := if l < 3 then (5017 : ℝ) / 5000 else 1
+noncomputable def zSibR (l : Nat) : ℝ := if l < 3 then (1006 : ℝ) / 1000 else 1
 
 noncomputable def zTr : Nat → ℝ
   | 0 => (zTr0_SN : ℝ) / zTr0_SD * 2 ^ zTr0_IP
@@ -61,7 +61,7 @@ theorem zTr_nonneg (l : Nat) : 0 ≤ zTr l := by rcases l with _ | _ | _ | k <;>
 theorem zRr_nonneg (l : Nat) : 0 ≤ zRr l := by rcases l with _ | _ | _ | k <;> simp only [zRr] <;> positivity
 theorem Sr_nonneg (l : Nat) : 0 ≤ Sr l := by rcases l with _ | _ | _ | k <;> simp only [Sr] <;> positivity
 
-theorem zL3_le : zSign ^ (392638 + 1) ≤ ENNReal.ofReal zL3r := by
+theorem zL3_le : zSign ^ (394506 + 1) ≤ ENNReal.ofReal zL3r := by
   rw [pow_succ, zL3r, ENNReal.ofReal_mul (by positivity)]
   exact mul_le_mul' (zSign_pow_le zL3Pre_N zL3Pre_IP zL3Pre_FA zL3Pre_SN zL3Pre_SD (by decide)
     zL3Pre_pow_ok.1 zL3Pre_pow_ok.2) zSign_le_zr
@@ -73,16 +73,15 @@ theorem zF_le : zSign ^ BGS_SIGN_BLOCKS ≤ ENNReal.ofReal zFr := by
     zFr_pow_ok.1 zFr_pow_ok.2)
 
 theorem zSib_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htSibCost l ≤ ENNReal.ofReal (zSibR l) := by
-  have h1109 : 16 * 1109 * 1024 ≤ (1024 * 0 + 5) * BUDGET_SIGN ∧ 2 ^ 5 * 5000 ^ 1024 ≤ 5017 ^ 1024 := by
+  have h1130 : 16 * 1109 * 4096 ≤ (4096 * 0 + 32) * BUDGET_SIGN ∧ 2 ^ 32 * 1000 ^ 4096 ≤ 1006 ^ 4096 := by
     decide +kernel
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
   · have hle : zSign ^ htSibCost 0 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
+    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 32 1006 1000 (by decide) h1130.1 h1130.2)
   · have hle : zSign ^ htSibCost 1 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
-  · have hle : zSign ^ htSibCost 2 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
+    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 32 1006 1000 (by decide) h1130.1 h1130.2)
+  · simpa [htSibCost, zSibR] using zSign_pow_le 1109 0 32 1006 1000 (by decide) h1130.1 h1130.2
   · simp [htSibCost, zSibR]
 
 theorem zSibTree_le {l : Nat} (hl : l < D_LAYERS) :
@@ -171,10 +170,10 @@ theorem Fl_le {l : Nat} (hl : l < D_LAYERS) :
 
 /-! ### 2. Affine Attempt Bounds (`HB0`, `HB2`) & 21-Entry Contracting Potential `Ujt` -/
 
-noncomputable def a0R : ℝ := (2573021077 : ℝ) / 1000000
-noncomputable def b0R : ℝ := (125193 : ℝ) / 4000000000
-noncomputable def a2R : ℝ := 234095
-noncomputable def b2R : ℝ := 2034
+noncomputable def a0R : ℝ := (2476624312 : ℝ) / 1000000
+noncomputable def b0R : ℝ := (194570 : ℝ) / 4000000000
+noncomputable def a2R : ℝ := (691185329744000 : ℝ) / 4000000000
+noncomputable def b2R : ℝ := (6126655645332 : ℝ) / 4000000000
 
 noncomputable def fmMsgR : ℝ := ((HMSG_DEN_174 - HMSG_PASS_174 : Nat) : ℝ) / (HMSG_DEN_174 : ℝ)
 noncomputable def pAccR : ℝ := (HMSG_PASS_174 : ℝ) / (HMSG_DEN_174 : ℝ)
@@ -264,26 +263,26 @@ theorem hb4_2_le {X : ℝ} (hX : 0 ≤ X) : hb4 2 X ≤ a2R + b2R * X := by
 
 /-- Contracting integer potential `Ujt j` (`j = 0..20`), capped at `REJ_CAP = 19` (`Ujt 20 = 1`). -/
 def Ujt : Nat → Nat
-  | 0 => 20484
-  | 1 => 20552
-  | 2 => 20620
-  | 3 => 20688
-  | 4 => 20757
-  | 5 => 20826
-  | 6 => 20896
-  | 7 => 20966
-  | 8 => 21037
-  | 9 => 21108
-  | 10 => 21180
-  | 11 => 21252
-  | 12 => 21325
-  | 13 => 21398
-  | 14 => 21472
-  | 15 => 21546
-  | 16 => 21621
-  | 17 => 21696
-  | 18 => 21772
-  | 19 => 21809
+  | 0 => 20341
+  | 1 => 20407
+  | 2 => 20474
+  | 3 => 20542
+  | 4 => 20610
+  | 5 => 20678
+  | 6 => 20747
+  | 7 => 20816
+  | 8 => 20886
+  | 9 => 20956
+  | 10 => 21026
+  | 11 => 21097
+  | 12 => 21169
+  | 13 => 21241
+  | 14 => 21314
+  | 15 => 21387
+  | 16 => 21460
+  | 17 => 21534
+  | 18 => 21609
+  | 19 => 21649
   | _ => 1
 
 theorem one_le_Ujt (j : Nat) : 1 ≤ Ujt j := by
@@ -291,18 +290,18 @@ theorem one_le_Ujt (j : Nat) : 1 ≤ Ujt j := by
     simp [Ujt]
 
 /-- Exact cross-multiplied `Nat` check for all `j < 20`:
-    `zrR · (fmMsgR · U_j + pAccR · (j/416 · U_j + zFr · (a0R + b0R · U_{j+1}) + j/(416·512·992) · zFr · (a2R + b2R · U_{j+1}))) ≤ U_j`. -/
+    `zrR · (fmMsgR · U_j + pAccR · (j/418 · U_j + zFr · (a0R + b0R · U_{j+1}) + j/(418·512·992) · zFr · (a2R + b2R · U_{j+1}))) ≤ U_j`. -/
 def levelCheckNat (j : Nat) : Bool :=
   let uj := Ujt j
   let ujn := Ujt (j + 1)
-  -- Common denominator: D = ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000
-  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2573021077 * 4000) / 4000000000, b0R = 125193 / 4000000000
-  let M_L1 := 416 * 512 * 992
+  -- Common denominator: D = ZR_DEN * HMSG_DEN_174 * (418 * 512 * 992) * zFr_SD * 4000000000
+  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2476624312 * 4000) / 4000000000, b0R = 194570 / 4000000000
+  let M_L1 := 418 * 512 * 992
   let ZFN := zFr_SN * 4
   let ZFD := zFr_SD
   let B0D := 4000000000
-  let hb0N := 2573021077 * 4000 + 125193 * ujn
-  let hb2N := (234095 + 2034 * ujn) * B0D
+  let hb0N := 2476624312 * 4000 + 194570 * ujn
+  let hb2N := 691185329744000 + 6126655645332 * ujn
   let lhs := ZR_NUM * (
     (HMSG_DEN_174 - HMSG_PASS_174) * uj * M_L1 * ZFD * B0D +
     HMSG_PASS_174 * (
@@ -316,42 +315,42 @@ theorem levelCheckNat_all : ((List.range 20).all levelCheckNat) = true := by dec
 
 theorem levelOK_real {j : Nat} (hj : j < 20) :
     zrR * (fmMsgR * (Ujt j : ℝ) + pAccR * (
-      ((j : ℝ) / 416) * (Ujt j : ℝ) +
+      ((j : ℝ) / 418) * (Ujt j : ℝ) +
       zFr * (a0R + b0R * (Ujt (j + 1) : ℝ)) +
-      ((j : ℝ) / (416 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (j + 1) : ℝ))))) ≤ (Ujt j : ℝ) := by
+      ((j : ℝ) / (418 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (j + 1) : ℝ))))) ≤ (Ujt j : ℝ) := by
   have hchk : levelCheckNat j = true :=
     List.all_eq_true.mp levelCheckNat_all j (List.mem_range.mpr hj)
   unfold levelCheckNat at hchk
   have hnat := of_decide_eq_true hchk
   have hR : ((ZR_NUM * (
-      (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
+      (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (418 * 512 * 992) * zFr_SD * 4000000000 +
       HMSG_PASS_174 * (
         j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-        (416 * 512 * 992) * (zFr_SN * 4) * (2573021077 * 4000 + 125193 * Ujt (j + 1)) +
-        j * (zFr_SN * 4) * ((234095 + 2034 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) ≤
-      ((ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
+        (418 * 512 * 992) * (zFr_SN * 4) * (2476624312 * 4000 + 194570 * Ujt (j + 1)) +
+        j * (zFr_SN * 4) * (691185329744000 + 6126655645332 * Ujt (j + 1)))) : Nat) : ℝ) ≤
+      ((ZR_DEN * HMSG_DEN_174 * (418 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
     exact_mod_cast hnat
-  set D : ℝ := (ZR_DEN : ℝ) * (HMSG_DEN_174 : ℝ) * (416 * 512 * 992 : ℝ) * (zFr_SD : ℝ) * (4000000000 : ℝ)
+  set D : ℝ := (ZR_DEN : ℝ) * (HMSG_DEN_174 : ℝ) * (418 * 512 * 992 : ℝ) * (zFr_SD : ℝ) * (4000000000 : ℝ)
   have hDpos : 0 < D := by unfold D ZR_DEN HMSG_DEN_174 zFr_SD; positivity
   rw [← mul_le_mul_iff_left₀ hDpos]
   have hident :
       zrR * (fmMsgR * (Ujt j : ℝ) + pAccR * (
-        ((j : ℝ) / 416) * (Ujt j : ℝ) +
+        ((j : ℝ) / 418) * (Ujt j : ℝ) +
         zFr * (a0R + b0R * (Ujt (j + 1) : ℝ)) +
-        ((j : ℝ) / (416 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (j + 1) : ℝ))))) * D =
+        ((j : ℝ) / (418 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (j + 1) : ℝ))))) * D =
       ((ZR_NUM * (
-        (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
+        (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (418 * 512 * 992) * zFr_SD * 4000000000 +
         HMSG_PASS_174 * (
           j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-          (416 * 512 * 992) * (zFr_SN * 4) * (2573021077 * 4000 + 125193 * Ujt (j + 1)) +
-          j * (zFr_SN * 4) * ((234095 + 2034 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) := by
+          (418 * 512 * 992) * (zFr_SN * 4) * (2476624312 * 4000 + 194570 * Ujt (j + 1)) +
+          j * (zFr_SN * 4) * (691185329744000 + 6126655645332 * Ujt (j + 1)))) : Nat) : ℝ) := by
     unfold D zrR fmMsgR pAccR zFr a0R b0R a2R b2R zFr_IP
     have h1 : (ZR_DEN : ℝ) ≠ 0 := by unfold ZR_DEN; positivity
     have h2 : (HMSG_DEN_174 : ℝ) ≠ 0 := by unfold HMSG_DEN_174; positivity
     have h3 : (zFr_SD : ℝ) ≠ 0 := by unfold zFr_SD; positivity
     push_cast; field_simp; ring
   have hrhs : (Ujt j : ℝ) * D =
-      ((ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
+      ((ZR_DEN * HMSG_DEN_174 * (418 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
     unfold D; push_cast; ring
   rw [hident, hrhs]
   exact hR
@@ -740,8 +739,8 @@ theorem V_signAttemptM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (r : RVal) (
 
 /-- Exact fraction counting over `GoodDigest` (`HTPos × BgsChoice`). -/
 private theorem sum_goodDigest_indicator_lf3 (x : Nat) :
-    ((Finset.univ.filter fun gd : GoodDigest => gd.lf3.val = x).card : Nat) * 416 ≤ Fintype.card GoodDigest := by
-  by_cases hx : x < 416
+    ((Finset.univ.filter fun gd : GoodDigest => gd.lf3.val = x).card : Nat) * 418 ≤ Fintype.card GoodDigest := by
+  by_cases hx : x < 418
   · let e : {gd : GoodDigest // gd.lf3.val = x} ≃
         Fin (htN 0) × Fin (htN 1) × Fin (htN 2) × BgsChoice := {
       toFun := fun ⟨gd, _⟩ => (gd.lf0, gd.lf1, gd.lf2, gd.bgs)
@@ -765,8 +764,8 @@ private theorem sum_goodDigest_indicator_lf3 (x : Nat) :
 
 private theorem sum_goodDigest_indicator_lf321 (x y z : Nat) :
     ((Finset.univ.filter fun gd : GoodDigest => gd.lf3.val = x ∧ gd.lf2.val = y ∧ gd.lf1.val = z).card : Nat) *
-        (416 * 512 * 992) ≤ Fintype.card GoodDigest := by
-  by_cases hxyz : x < 416 ∧ y < 512 ∧ z < 992
+        (418 * 512 * 992) ≤ Fintype.card GoodDigest := by
+  by_cases hxyz : x < 418 ∧ y < 512 ∧ z < 992
   · obtain ⟨hx, hy, hz⟩ := hxyz
     let e : {gd : GoodDigest // gd.lf3.val = x ∧ gd.lf2.val = y ∧ gd.lf1.val = z} ≃
         Fin (htN 0) × BgsChoice := {
@@ -831,33 +830,33 @@ private theorem card_filter_or_le {α : Type} [Fintype α] [DecidableEq α]
 
 private theorem card_skip_le (badL3 : List Nat) (badL2 : List (Nat × Nat)) :
     (Finset.univ.filter fun gd : GoodDigest =>
-        badL3.contains gd.lf3.val || badL2.contains (gd.lf3.val, gd.lf2.val)).card * 416 ≤
+        badL3.contains gd.lf3.val || badL2.contains (gd.lf3.val, gd.lf2.val)).card * 418 ≤
       (badL3.length + badL2.length) * Fintype.card GoodDigest := by
   have hcu := card_filter_or_le
     (fun gd : GoodDigest => badL3.contains gd.lf3.val)
     (fun gd : GoodDigest => badL2.contains (gd.lf3.val, gd.lf2.val))
-  have h1 := card_filter_contains_le (fun gd : GoodDigest => gd.lf3.val) 416 (Fintype.card GoodDigest)
-    (fun x => (Nat.mul_le_mul_right 416
+  have h1 := card_filter_contains_le (fun gd : GoodDigest => gd.lf3.val) 418 (Fintype.card GoodDigest)
+    (fun x => (Nat.mul_le_mul_right 418
         (card_filter_mono (fun gd : GoodDigest => (gd.lf3.val == x) = true)
           (fun gd : GoodDigest => gd.lf3.val = x) (fun _ h => beq_iff_eq.mp h))).trans
       (sum_goodDigest_indicator_lf3 x)) badL3
-  have h2 := card_filter_contains_le (fun gd : GoodDigest => (gd.lf3.val, gd.lf2.val)) 416 (Fintype.card GoodDigest)
-    (fun p => (Nat.mul_le_mul_right 416
+  have h2 := card_filter_contains_le (fun gd : GoodDigest => (gd.lf3.val, gd.lf2.val)) 418 (Fintype.card GoodDigest)
+    (fun p => (Nat.mul_le_mul_right 418
         (card_filter_mono (fun gd : GoodDigest => ((gd.lf3.val, gd.lf2.val) == p) = true)
           (fun gd : GoodDigest => gd.lf3.val = p.1) (fun _ h => congrArg Prod.fst (beq_iff_eq.mp h)))).trans
       (sum_goodDigest_indicator_lf3 p.1)) badL2
-  have hm := Nat.mul_le_mul_right 416 hcu
+  have hm := Nat.mul_le_mul_right 418 hcu
   rw [Nat.add_mul] at hm
   rw [Nat.add_mul]
   exact Nat.le_trans hm (Nat.add_le_add h1 h2)
 
 private theorem card_danger_le (dangerL1 : List (Nat × Nat × Nat)) :
     (Finset.univ.filter fun gd : GoodDigest =>
-        dangerL1.contains (gd.lf3.val, gd.lf2.val, gd.lf1.val)).card * (416 * 512 * 992) ≤
+        dangerL1.contains (gd.lf3.val, gd.lf2.val, gd.lf1.val)).card * (418 * 512 * 992) ≤
       dangerL1.length * Fintype.card GoodDigest :=
   card_filter_contains_le (fun gd : GoodDigest => (gd.lf3.val, gd.lf2.val, gd.lf1.val))
-    (416 * 512 * 992) (Fintype.card GoodDigest)
-    (fun p => (Nat.mul_le_mul_right (416 * 512 * 992)
+    (418 * 512 * 992) (Fintype.card GoodDigest)
+    (fun p => (Nat.mul_le_mul_right (418 * 512 * 992)
         (card_filter_mono (fun gd : GoodDigest => ((gd.lf3.val, gd.lf2.val, gd.lf1.val) == p) = true)
           (fun gd : GoodDigest => gd.lf3.val = p.1 ∧ gd.lf2.val = p.2.1 ∧ gd.lf1.val = p.2.2)
           (fun _ h => by
@@ -1162,7 +1161,7 @@ theorem V_signTryLoopMemo_le (skSeed : BitVec 128) (msg : Message) (l3Heap : L3H
             HMSG_MULT • ∑ gd : GoodDigest, gdBnd gd from sum_decodeHMsgTarget_eq targetFn htf gdBnd,
           nsmul_eq_mul, div_eq_mul_inv, mul_comm ((2 : ENNReal) ^ 256)⁻¹, mul_assoc]
         ring_nf; exact le_rfl
-    -- Bound `∑ gd : GoodDigest, gdBnd gd` by `(card_skip / 416) * U_j + |GD| * HB0 + (card_danger / (416*512*992)) * HB2`!
+    -- Bound `∑ gd : GoodDigest, gdBnd gd` by `(card_skip / 418) * U_j + |GD| * HB0 + (card_danger / (418*512*992)) * HB2`!
     let A0 : ENNReal := ENNReal.ofReal (zFr * (a0R + b0R * (Ujt (rejCnt + 1) : ℝ)))
     let A2 : ENNReal := ENNReal.ofReal (zFr * (a2R + b2R * (Ujt (rejCnt + 1) : ℝ)))
     have hsumGd : ∑ gd : GoodDigest, gdBnd gd ≤
@@ -1199,11 +1198,11 @@ theorem V_signTryLoopMemo_le (skSeed : BitVec 128) (msg : Message) (l3Heap : L3H
     have hskipReal : ((HMSG_MULT : ENNReal) / 2 ^ 256) *
         ((Finset.univ.filter fun gd : GoodDigest =>
             badL3.contains gd.lf3.val || badL2.contains (gd.lf3.val, gd.lf2.val)).card : ENNReal) ≤
-        ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / 416)) := by
+        ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / 418)) := by
       have hc := (card_skip_le badL3 badL2).trans (Nat.mul_le_mul_right _ hinv.hSkipLen)
       have hcE : ((Finset.univ.filter fun gd : GoodDigest =>
             badL3.contains gd.lf3.val || badL2.contains (gd.lf3.val, gd.lf2.val)).card : ENNReal) ≤
-          ((rejCnt : ENNReal) / 416) * (Fintype.card GoodDigest : ENNReal) := by
+          ((rejCnt : ENNReal) / 418) * (Fintype.card GoodDigest : ENNReal) := by
         rw [div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
         rw [ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (by norm_num))]
         exact_mod_cast hc
@@ -1213,18 +1212,18 @@ theorem V_signTryLoopMemo_le (skSeed : BitVec 128) (msg : Message) (l3Heap : L3H
     have hdangReal : ((HMSG_MULT : ENNReal) / 2 ^ 256) *
         ((Finset.univ.filter fun gd : GoodDigest =>
             dL1.contains (gd.lf3.val, gd.lf2.val, gd.lf1.val)).card : ENNReal) ≤
-        ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / (416 * 512 * 992))) := by
+        ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / (418 * 512 * 992))) := by
       have hc := (card_danger_le dL1).trans (Nat.mul_le_mul_right _ hdLen)
       have hcE : ((Finset.univ.filter fun gd : GoodDigest =>
             dL1.contains (gd.lf3.val, gd.lf2.val, gd.lf1.val)).card : ENNReal) ≤
-          ((rejCnt : ENNReal) / (416 * 512 * 992)) * (Fintype.card GoodDigest : ENNReal) := by
+          ((rejCnt : ENNReal) / (418 * 512 * 992)) * (Fintype.card GoodDigest : ENNReal) := by
         rw [div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv]
         rw [ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (by norm_num))]
         exact_mod_cast hc
       refine (mul_le_mul' le_rfl hcE).trans ?_
       rw [mul_left_comm, hgdCard, ENNReal.ofReal_mul pAccR_nonneg,
         ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_natCast,
-        show ENNReal.ofReal (416 * 512 * 992 : ℝ) = (416 * 512 * 992 : ENNReal) by norm_num, mul_comm]
+        show ENNReal.ofReal (418 * 512 * 992 : ℝ) = (418 * 512 * 992 : ENNReal) by norm_num, mul_comm]
     have hfmMsg : failMass (decodeHMsgTarget targetFn) = ENNReal.ofReal fmMsgR := by
       rw [failMass_decodeHMsgTarget targetFn htf, fmMsgR,
         ENNReal.ofReal_div_of_pos (by unfold HMSG_DEN_174; positivity)]
@@ -1234,18 +1233,18 @@ theorem V_signTryLoopMemo_le (skSeed : BitVec 128) (msg : Message) (l3Heap : L3H
             ((HMSG_MULT : ENNReal) / 2 ^ 256) * ∑ gd : GoodDigest, gdBnd gd) :=
           mul_le_mul' zSign_le_zr hev
       _ ≤ ENNReal.ofReal zrR * (ENNReal.ofReal fmMsgR * ENNReal.ofReal (Ujt rejCnt : ℝ) +
-            (ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / 416)) * ENNReal.ofReal (Ujt rejCnt : ℝ) +
+            (ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / 418)) * ENNReal.ofReal (Ujt rejCnt : ℝ) +
              ENNReal.ofReal pAccR * A0 +
-             ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / (416 * 512 * 992))) * A2)) := by
+             ENNReal.ofReal (pAccR * ((rejCnt : ℝ) / (418 * 512 * 992))) * A2)) := by
           refine mul_le_mul' le_rfl (add_le_add ?_ ?_)
           · rw [hfmMsg, ENNReal.ofReal_natCast]
           · refine (mul_le_mul' le_rfl hsumGd).trans ?_
             rw [mul_add, mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, hgdCard, ENNReal.ofReal_natCast]
             exact add_le_add (add_le_add (mul_le_mul' hskipReal le_rfl) le_rfl) (mul_le_mul' hdangReal le_rfl)
       _ = ENNReal.ofReal (zrR * (fmMsgR * (Ujt rejCnt : ℝ) + pAccR * (
-            ((rejCnt : ℝ) / 416) * (Ujt rejCnt : ℝ) +
+            ((rejCnt : ℝ) / 418) * (Ujt rejCnt : ℝ) +
             zFr * (a0R + b0R * (Ujt (rejCnt + 1) : ℝ)) +
-            ((rejCnt : ℝ) / (416 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (rejCnt + 1) : ℝ)))))) := by
+            ((rejCnt : ℝ) / (418 * 512 * 992)) * (zFr * (a2R + b2R * (Ujt (rejCnt + 1) : ℝ)))))) := by
           dsimp only [A0, A2]
           have hA0nn : 0 ≤ zFr * (a0R + b0R * (Ujt (rejCnt + 1) : ℝ)) := by
             have := zFr_nonneg; have := a0R_nonneg; have := b0R_nonneg; positivity
@@ -1275,7 +1274,7 @@ theorem V_signIdealWithFuel_le (fuel : Nat) (hf : fuel ≤ M_FTS) (sk : SecretKe
     refine onlyQueries_bind (onlyQueries_mono (fun q hq => by omega) (onlyQueries_buildL3HeapM _ _)) fun _ =>
       onlyQueries_bind ?_ fun _ => onlyQueries_pure _ _
     rw [onlyQueries_hQuery, queryTag_wirePrfMsg]; decide
-  have hpreCB : ∀ h : Hash, compBlocks h preM ≤ 392638 + 1 := by
+  have hpreCB : ∀ h : Hash, compBlocks h preM ≤ 394506 + 1 := by
     intro h
     dsimp only [preM]
     rw [compBlocks_bind, compBlocks_buildL3HeapM_false, compBlocks_bind, compBlocks_hQuery,
@@ -1294,7 +1293,7 @@ theorem V_signIdealWithFuel_le (fuel : Nat) (hf : fuel ≤ M_FTS) (sk : SecretKe
     apply congrArg; funext _; rw [pure_bind]
   rw [hrewrite]
   have hVpre : V zSign preM ∅ ≤ ENNReal.ofReal zL3r :=
-    (V_of_compBlocks_le zSign one_le_zSign preM (392638 + 1) hpreCB ∅).trans zL3_le
+    (V_of_compBlocks_le zSign one_le_zSign preM (394506 + 1) hpreCB ∅).trans zL3_le
   refine (V_bind_le zSign preM (fun p => signTryLoopMemo (skSeedOf sk) msg p.1 p.2 fuel 0 0 [] []) ∅
     (Ujt 0 : ENNReal) fun x hx => ?_).trans ?_
   · have hfr : ∀ q, queryTag q ≥ 3 → x.2 q = none := fun q hq =>

@@ -1,13 +1,9 @@
 import ShrincsGolfCandidate.M167_2832.Params
 import ShrincsGolfCandidate.M167_2832.OccReplay0
 import ShrincsGolfCandidate.M167_2832.OccReplay1
-import ShrincsGolfCandidate.M167_2832.OccReplay1b
 import ShrincsGolfCandidate.M167_2832.OccReplay2
-import ShrincsGolfCandidate.M167_2832.OccReplay2b
 import ShrincsGolfCandidate.M167_2832.OccReplay3
-import ShrincsGolfCandidate.M167_2832.OccReplay3b
 import ShrincsGolfCandidate.M167_2832.OccReplay4
-import ShrincsGolfCandidate.M167_2832.OccReplay4b
 import ShrincsGolfCandidate.Fable.T1.NegAssoc
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Field
@@ -16,15 +12,15 @@ import Mathlib.Data.Fintype.Powerset
 /-!
 # `M167_2832` Certified `2^160` Occupancy Summary & Second-Moment Witnesses (`OccSummary160.lean`)
 
-Combines the 9 kernel-verified DP replay shards (`OccReplay0`, `OccReplay1`/`1b` .. `OccReplay4`/`4b`) with:
+Combines the 5 kernel-verified DP replay shards (`OccReplay0..4`) with:
 1. Exact inclusion-exclusion `p16Ub` (`Pr[∃ o, all 16 leaves of owner o hit]`),
 2. Exact cascade bound `pCascUb` (via `OccDP.binom16Q_tail_le_b16Tail`),
 3. Disjoint per-`r_max` break-up bound `buRow` (`r_max = 1..10`),
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
-   (`LOAD_R97 = 2^40 + 2^32 + 2^21`, `M_PR = 209,076,912,225`) + first-order stochastic dominance
+   (`LOAD_R97 = 2^40 + 2^31 + 2^20`, `M_PR = 209,076,912,225`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
-5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-113.460`), deterministic 6-pair
-   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-170.238`).
+5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-112.753`), deterministic 6-pair
+   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-169.857`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccSummary160
@@ -34,42 +30,30 @@ open ShrincsGolfCandidate.M167_2832.OccLocalData0 (UNIT UNIT_BITS ZC)
 open ShrincsGolfCandidate.M167_2832.OccDP
 open ShrincsGolfCandidate.M167_2832.OccReplay0
 open ShrincsGolfCandidate.M167_2832.OccReplay1
-open ShrincsGolfCandidate.M167_2832.OccReplay1b
 open ShrincsGolfCandidate.M167_2832.OccReplay2
-open ShrincsGolfCandidate.M167_2832.OccReplay2b
 open ShrincsGolfCandidate.M167_2832.OccReplay3
-open ShrincsGolfCandidate.M167_2832.OccReplay3b
 open ShrincsGolfCandidate.M167_2832.OccReplay4
-open ShrincsGolfCandidate.M167_2832.OccReplay4b
 open ShrincsGolfCandidate.Fable.T1.NegAssoc (avg avg_mono_fn avg_le_avg_shift monotone_shift)
 open scoped BigOperators
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 4000000
 
-/-! ### 1. Unified Lookup Tables from `OccReplay0`, `OccReplay1`/`1b` .. `OccReplay4`/`4b` -/
+/-! ### 1. Unified Lookup Tables from `OccReplay0..4` -/
 
 def mainRowAt (q : Nat) : List Nat :=
   if q < 25 then listGetListNat mainRows0 q
-  else if q < 31 then listGetListNat mainRows1 (q - 25)
-  else if q < 37 then listGetListNat mainRows1b (q - 31)
-  else if q < 42 then listGetListNat mainRows2 (q - 37)
-  else if q < 47 then listGetListNat mainRows2b (q - 42)
-  else if q < 52 then listGetListNat mainRows3 (q - 47)
-  else if q < 56 then listGetListNat mainRows3b (q - 52)
-  else if q < 61 then listGetListNat mainRows4 (q - 56)
-  else listGetListNat mainRows4b (q - 61)
+  else if q < 37 then listGetListNat mainRows1 (q - 25)
+  else if q < 47 then listGetListNat mainRows2 (q - 37)
+  else if q < 56 then listGetListNat mainRows3 (q - 47)
+  else listGetListNat mainRows4 (q - 56)
 
 def prefRowAt (q : Nat) : List Nat :=
   if q < 25 then listGetListNat prefRows0 q
-  else if q < 31 then listGetListNat prefRows1 (q - 25)
-  else if q < 37 then listGetListNat prefRows1b (q - 31)
-  else if q < 42 then listGetListNat prefRows2 (q - 37)
-  else if q < 47 then listGetListNat prefRows2b (q - 42)
-  else if q < 52 then listGetListNat prefRows3 (q - 47)
-  else if q < 56 then listGetListNat prefRows3b (q - 52)
-  else if q < 61 then listGetListNat prefRows4 (q - 56)
-  else listGetListNat prefRows4b (q - 61)
+  else if q < 37 then listGetListNat prefRows1 (q - 25)
+  else if q < 47 then listGetListNat prefRows2 (q - 37)
+  else if q < 56 then listGetListNat prefRows3 (q - 47)
+  else listGetListNat prefRows4 (q - 56)
 
 theorem mainRowAt_eq {q : Nat} (hq : q ≤ Q_CUT) :
     mainRowAt q =
@@ -80,43 +64,23 @@ theorem mainRowAt_eq {q : Nat} (hq : q ≤ Q_CUT) :
   · rw [if_pos h0]
     simpa [OccReplay0.qStart] using (main_eq_0 (i := q) (by unfold OccReplay0.qCount; omega)).symm
   · rw [if_neg h0]
-    by_cases h1 : q < 31
+    by_cases h1 : q < 37
     · rw [if_pos h1]
       have h := (main_eq_1 (i := q - 25) (by unfold OccReplay1.qCount; omega)).symm
       simpa [OccReplay1.qStart, show 25 + (q - 25) = q by omega] using h
     · rw [if_neg h1]
-      by_cases h2 : q < 37
+      by_cases h2 : q < 47
       · rw [if_pos h2]
-        have h := (main_eq_1b (i := q - 31) (by unfold OccReplay1b.qCount; omega)).symm
-        simpa [OccReplay1b.qStart, show 31 + (q - 31) = q by omega] using h
+        have h := (main_eq_2 (i := q - 37) (by unfold OccReplay2.qCount; omega)).symm
+        simpa [OccReplay2.qStart, show 37 + (q - 37) = q by omega] using h
       · rw [if_neg h2]
-        by_cases h3 : q < 42
+        by_cases h3 : q < 56
         · rw [if_pos h3]
-          have h := (main_eq_2 (i := q - 37) (by unfold OccReplay2.qCount; omega)).symm
-          simpa [OccReplay2.qStart, show 37 + (q - 37) = q by omega] using h
+          have h := (main_eq_3 (i := q - 47) (by unfold OccReplay3.qCount; omega)).symm
+          simpa [OccReplay3.qStart, show 47 + (q - 47) = q by omega] using h
         · rw [if_neg h3]
-          by_cases h4 : q < 47
-          · rw [if_pos h4]
-            have h := (main_eq_2b (i := q - 42) (by unfold OccReplay2b.qCount; omega)).symm
-            simpa [OccReplay2b.qStart, show 42 + (q - 42) = q by omega] using h
-          · rw [if_neg h4]
-            by_cases h5 : q < 52
-            · rw [if_pos h5]
-              have h := (main_eq_3 (i := q - 47) (by unfold OccReplay3.qCount; omega)).symm
-              simpa [OccReplay3.qStart, show 47 + (q - 47) = q by omega] using h
-            · rw [if_neg h5]
-              by_cases h6 : q < 56
-              · rw [if_pos h6]
-                have h := (main_eq_3b (i := q - 52) (by unfold OccReplay3b.qCount; omega)).symm
-                simpa [OccReplay3b.qStart, show 52 + (q - 52) = q by omega] using h
-              · rw [if_neg h6]
-                by_cases h7 : q < 61
-                · rw [if_pos h7]
-                  have h := (main_eq_4 (i := q - 56) (by unfold OccReplay4.qCount; omega)).symm
-                  simpa [OccReplay4.qStart, show 56 + (q - 56) = q by omega] using h
-                · rw [if_neg h7]
-                  have h := (main_eq_4b (i := q - 61) (by unfold OccReplay4b.qCount Q_CUT at *; omega)).symm
-                  simpa [OccReplay4b.qStart, show 61 + (q - 61) = q by omega] using h
+          have h := (main_eq_4 (i := q - 56) (by unfold OccReplay4.qCount Q_CUT at *; omega)).symm
+          simpa [OccReplay4.qStart, show 56 + (q - 56) = q by omega] using h
 
 theorem prefRowAt_eq {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT) :
     prefRowAt q =
@@ -126,43 +90,23 @@ theorem prefRowAt_eq {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT) :
   · rw [if_pos h0]
     simpa [OccReplay0.qStart] using (pref_eq_0 (i := q) (by unfold OccReplay0.qCount; omega) (by unfold OccReplay0.qStart; omega)).symm
   · rw [if_neg h0]
-    by_cases h1 : q < 31
+    by_cases h1 : q < 37
     · rw [if_pos h1]
       have h := (pref_eq_1 (i := q - 25) (by unfold OccReplay1.qCount; omega)).symm
       simpa [OccReplay1.qStart, show 25 + (q - 25) = q by omega] using h
     · rw [if_neg h1]
-      by_cases h2 : q < 37
+      by_cases h2 : q < 47
       · rw [if_pos h2]
-        have h := (pref_eq_1b (i := q - 31) (by unfold OccReplay1b.qCount; omega)).symm
-        simpa [OccReplay1b.qStart, show 31 + (q - 31) = q by omega] using h
+        have h := (pref_eq_2 (i := q - 37) (by unfold OccReplay2.qCount; omega)).symm
+        simpa [OccReplay2.qStart, show 37 + (q - 37) = q by omega] using h
       · rw [if_neg h2]
-        by_cases h3 : q < 42
+        by_cases h3 : q < 56
         · rw [if_pos h3]
-          have h := (pref_eq_2 (i := q - 37) (by unfold OccReplay2.qCount; omega)).symm
-          simpa [OccReplay2.qStart, show 37 + (q - 37) = q by omega] using h
+          have h := (pref_eq_3 (i := q - 47) (by unfold OccReplay3.qCount; omega)).symm
+          simpa [OccReplay3.qStart, show 47 + (q - 47) = q by omega] using h
         · rw [if_neg h3]
-          by_cases h4 : q < 47
-          · rw [if_pos h4]
-            have h := (pref_eq_2b (i := q - 42) (by unfold OccReplay2b.qCount; omega)).symm
-            simpa [OccReplay2b.qStart, show 42 + (q - 42) = q by omega] using h
-          · rw [if_neg h4]
-            by_cases h5 : q < 52
-            · rw [if_pos h5]
-              have h := (pref_eq_3 (i := q - 47) (by unfold OccReplay3.qCount; omega)).symm
-              simpa [OccReplay3.qStart, show 47 + (q - 47) = q by omega] using h
-            · rw [if_neg h5]
-              by_cases h6 : q < 56
-              · rw [if_pos h6]
-                have h := (pref_eq_3b (i := q - 52) (by unfold OccReplay3b.qCount; omega)).symm
-                simpa [OccReplay3b.qStart, show 52 + (q - 52) = q by omega] using h
-              · rw [if_neg h6]
-                by_cases h7 : q < 61
-                · rw [if_pos h7]
-                  have h := (pref_eq_4 (i := q - 56) (by unfold OccReplay4.qCount; omega)).symm
-                  simpa [OccReplay4.qStart, show 56 + (q - 56) = q by omega] using h
-                · rw [if_neg h7]
-                  have h := (pref_eq_4b (i := q - 61) (by unfold OccReplay4b.qCount Q_CUT at *; omega)).symm
-                  simpa [OccReplay4b.qStart, show 61 + (q - 61) = q by omega] using h
+          have h := (pref_eq_4 (i := q - 56) (by unfold OccReplay4.qCount Q_CUT at *; omega)).symm
+          simpa [OccReplay4.qStart, show 56 + (q - 56) = q by omega] using h
 
 private def listGetN : List Nat → Nat → Nat
   | [], _ => 0
@@ -570,11 +514,11 @@ def yPowI (inst : Nat) : Nat → Nat
   | 0 => cdiv ((inst - 1) * UNIT) inst
   | k + 1 => let y := yPowI inst k; cdiv (y * y) UNIT
 
-/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^32 + 2^21) · 2^160`. -/
+/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^31 + 2^20) · 2^160`. -/
 def yLoad : Nat :=
-  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 32) UNIT * yPowI M_PR 21) UNIT
+  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 31) UNIT * yPowI M_PR 20) UNIT
 
-abbrev yLoadVal : Nat := 7446776404568222181034023416492257647270738461
+abbrev yLoadVal : Nat := 7813691579922221419901633631887820477225681495
 
 theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 
@@ -582,12 +526,12 @@ theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
-abbrev tail65_160 : Nat := 16470
-abbrev MU_MAIN_160 : Nat := 102318343401276
-abbrev MU_BU_160 : Nat := 126470474
-abbrev MU_TOT_160 : Nat := 102318469888220
-abbrev EP2_160 : Nat := 173140950
-abbrev M2_B6_256 : Nat := 65610493184019071002540508
+abbrev tail65_160 : Nat := 9085
+abbrev MU_MAIN_160 : Nat := 98671657635314
+abbrev MU_BU_160 : Nat := 111549899
+abbrev MU_TOT_160 : Nat := 98671769194298
+abbrev EP2_160 : Nat := 157382880
+abbrev M2_B6_256 : Nat := 59211021827914500261420732
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
@@ -812,15 +756,15 @@ theorem yLoad_spec :
   have hmpos : (0 : ℝ) < (M_PR : ℝ) := by exact_mod_cast hm1
   have hbase : 0 ≤ 1 - (1 : ℝ) / (M_PR : ℝ) := by rw [sub_nonneg, div_le_one hmpos]; exact_mod_cast hm1
   have h40 := yPowI_spec M_PR hm1 40
-  have h32 := yPowI_spec M_PR hm1 32
-  have h21 := yPowI_spec M_PR hm1 21
-  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 32 + 2 ^ 21 := rfl
+  have h31 := yPowI_spec M_PR hm1 31
+  have h20 := yPowI_spec M_PR hm1 20
+  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 31 + 2 ^ 20 := rfl
   rw [hexp, pow_add, pow_add]
-  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 32) ≤
-      (cdiv (yPowI M_PR 40 * yPowI M_PR 32) UNIT : ℝ) / (UNIT : ℝ) :=
-    (mul_le_mul h40 h32 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 31) ≤
+      (cdiv (yPowI M_PR 40 * yPowI M_PR 31) UNIT : ℝ) / (UNIT : ℝ) :=
+    (mul_le_mul h40 h31 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
       (mul_div_unit_le _ _)
-  exact (mul_le_mul h12 h21 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  exact (mul_le_mul h12 h20 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
     (mul_div_unit_le _ _)
 
 theorem binomPmfR_le_pLoad {q : Nat} (hq : q ≤ LOAD_R97) :

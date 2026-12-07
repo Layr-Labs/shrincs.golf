@@ -61,19 +61,19 @@ theorem accessValid_rodata (off : Nat) (hoff : off < 1040) :
 theorem bv_and_not1_of_mod4 {w : Word} (hw : w.toNat % 4 = 0) : w &&& ~~~1#64 = w :=
   bv_and_not_one_of_even (by omega)
 
-theorem bv_insn_38 : CODE_bgs_verify[36]? = some 0xac4ff0ef#32 := by decide
-theorem bv_insn_67 : CODE_bgs_verify[60]? = some 0x908ff0ef#32 := by decide
-theorem bv_insn_84 : CODE_bgs_verify[77]? = some 0x87cff0ef#32 := by decide
-theorem bv_insn_86 : CODE_bgs_verify[79]? = some 0x810ff0ef#32 := by decide
-theorem bv_insn_99 : CODE_bgs_verify[91]? = some 0xe302cd83#32 := by decide
-theorem bv_insn_114 : CODE_bgs_verify[106]? = some 0x850ff0ef#32 := by decide
-theorem bv_insn_143 : CODE_bgs_verify[133]? = some 0xfe5fe0ef#32 := by decide
-theorem bv_insn_168 : CODE_bgs_verify[158]? = some 0xf39fe0ef#32 := by decide
-theorem bv_insn_171 : CODE_bgs_verify[161]? = some 0xef9fe0ef#32 := by decide
-theorem bv_insn_174 : CODE_bgs_verify[164]? = some 0xebdfe0ef#32 := by decide
-theorem bv_insn_213 : CODE_bgs_verify[202]? = some 0xe89fe0ef#32 := by decide
-theorem bv_insn_214 : CODE_bgs_verify[203]? = some 0xe51fe0ef#32 := by decide
-theorem bv_insn_252 : CODE_bgs_verify[241]? = some 0x00008067#32 := by decide
+theorem bv_insn_38 : CODE_bgs_verify[38]? = some 0xa6cff0ef#32 := by decide
+theorem bv_insn_67 : CODE_bgs_verify[67]? = some 0x898ff0ef#32 := by decide
+theorem bv_insn_84 : CODE_bgs_verify[84]? = some 0x804ff0ef#32 := by decide
+theorem bv_insn_86 : CODE_bgs_verify[86]? = some 0xf99fe0ef#32 := by decide
+theorem bv_insn_99 : CODE_bgs_verify[99]? = some 0x0002cd83#32 := by decide
+theorem bv_insn_114 : CODE_bgs_verify[114]? = some 0xfddfe0ef#32 := by decide
+theorem bv_insn_143 : CODE_bgs_verify[143]? = some 0xf69fe0ef#32 := by decide
+theorem bv_insn_168 : CODE_bgs_verify[168]? = some 0xeb5fe0ef#32 := by decide
+theorem bv_insn_171 : CODE_bgs_verify[171]? = some 0xe75fe0ef#32 := by decide
+theorem bv_insn_174 : CODE_bgs_verify[174]? = some 0xe39fe0ef#32 := by decide
+theorem bv_insn_213 : CODE_bgs_verify[213]? = some 0xe01fe0ef#32 := by decide
+theorem bv_insn_214 : CODE_bgs_verify[214]? = some 0xdc9fe0ef#32 := by decide
+theorem bv_insn_252 : CODE_bgs_verify[252]? = some 0x00008067#32 := by decide
 
 /-! ### BGS Shape, Digit, Header, and Chain Equivalence Helpers -/
 
@@ -311,7 +311,7 @@ theorem bgs_round_blocks_11 (gd : GoodDigest) :
 
 theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) :
     1 + ∑ j ∈ Finset.range (bgsRoundL ri),
-      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1) = 46 := by
+      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1) = 45 := by
   have hr0 : ri ≠ 0 := by omega
   have hr11 : ri ≠ 11 := by omega
   have hsub : ri - 1 < 10 := by omega
@@ -321,32 +321,32 @@ theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 :
     unfold GoodDigest.roundDigits; simp [hr0, hr11, hsub]
   simp only [bgsRoundL, hr11, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
     Nat.reduceSub, bgsRoundCap, hr0, capM, BGS_EM, hds] at hsum ⊢
-  change 1 + (4 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
-    (9 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
-    (9 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
-    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 46
+  change 1 + (5 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
+    (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
+    (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
+    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 45
   change (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 +
     (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 = 12 at hsum
   omega
 
 theorem bgs_round_blocks_0 (gd : GoodDigest) :
     1 + ∑ j ∈ Finset.range (bgsRoundL 0),
-      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 48 := by
+      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 44 := by
   have hsum := BgsCode.r0Digit_sum gd.rk0
   rw [Fin.sum_univ_four] at hsum
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
   simp only [bgsRoundL, show (0 : Nat) ≠ 11 by decide, ↓reduceIte, Finset.sum_range_succ,
     Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub, bgsRoundCap, cap0, BGS_E0, hds] at hsum ⊢
-  change 1 + (9 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
-    (9 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
+  change 1 + (8 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
+    (8 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
     (8 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
-    (6 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 48
+    (5 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 44
   change (unrank0 gd.rk0.val).getD 0 0 + (unrank0 gd.rk0.val).getD 1 0 +
-    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 11 at hsum
+    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 10 at hsum
   omega
 
 def bgsRoundBlocks (ri : Nat) : Nat :=
-  if ri = 0 then 48 else if ri = 11 then 47 else 46
+  if ri = 0 then 44 else if ri = 11 then 47 else 45
 
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers

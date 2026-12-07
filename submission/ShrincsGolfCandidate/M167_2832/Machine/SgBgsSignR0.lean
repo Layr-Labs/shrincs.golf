@@ -341,8 +341,8 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
     exact bv_reloc_off base 0x108#64 0x1010#64 0x118#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresR0Pre s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemR0Pre s _
-  have hjal := bs_jal hc.bgsSign 70 0xa4cff0ef#32 0x1ff24c#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff24c#21)
+  have hjal := bs_jal hc.bgsSign 70 0xa50ff0ef#32 0x1ff250#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff250#21)
   have hs2pc : s2.pc = SG_PC_unrank_cw := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x11c#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

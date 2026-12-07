@@ -165,7 +165,7 @@ abbrev SG_PC_ps_r1_loop : BitVec 64 := 0x32b0#64
 abbrev SG_PC_ps_zlimbs : BitVec 64 := 0x3354#64
 abbrev SG_PC_ps_167_loop : BitVec 64 := 0x338c#64
 abbrev SG_PC_ps_head_loop : BitVec 64 := 0x3430#64
-abbrev SG_PC_ps_store_limbs : BitVec 64 := 0x3460#64
+abbrev SG_PC_ps_store_limbs : BitVec 64 := 0x345c#64
 
 def CODE_sg_start : List (BitVec 32) := [
   0x00000513#32, 0x025000ef#32, 0x00050437#32, 0x010004b7#32, 0xdf048493#32, 0x0304b903#32, 0x000019b7#32, 0x38098993#32,
@@ -448,14 +448,22 @@ def CODE_pack_sig : List (BitVec 32) := [
   0x0689b303#32, 0x006585b3#32, 0x00008537#32, 0xd2950513#32, 0xe95fe0ef#32, 0x0b300293#32, 0x0609b583#32, 0x025585b3#32,
   0x0589b303#32, 0x006585b3#32, 0x025585b3#32, 0x0509b303#32, 0x006585b3#32, 0x00578537#32, 0x3ab50513#32, 0xe69fe0ef#32,
   0x00900493#32, 0x01000937#32, 0xfb090913#32, 0x00349293#32, 0x00590333#32, 0x00033503#32, 0x00598333#32, 0x00033583#32,
-  0xe45fe0ef#32, 0xfff48493#32, 0xfe04d2e3#32, 0x000024b7#32, 0x80048493#32, 0x00002937#32, 0x95090913#32, 0x00040513#32,
-  0x0004b583#32, 0x00400613#32, 0xe05fe0ef#32, 0x00440413#32, 0x00848493#32, 0xff24e4e3#32, 0x00040513#32, 0x0004b583#32,
-  0x00200613#32, 0xde9fe0ef#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32,
-  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x05010113#32, 0x00008067#32
+  0xe45fe0ef#32, 0xfff48493#32, 0xfe04d2e3#32, 0x000024b7#32, 0x80048493#32, 0x15048913#32, 0x00040513#32,
+  0x0004b583#32, 0x00400613#32, 0xe09fe0ef#32, 0x00440413#32, 0x00848493#32, 0xff24e4e3#32, 0x00040513#32, 0x0004b583#32,
+  0x00200613#32, 0xdedfe0ef#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32,
+  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0xd5cff06f#32
 ]
 theorem codeAt_SG_pack_sig : CodeAt signImage 0x3104#64 CODE_pack_sig := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2113).take 237 = CODE_pack_sig := by decide +kernel
-  exact h ▸ List.take_prefix 237 (signImage.code.drop 2113)
+  have h : (signImage.code.drop 2113).take 235 = CODE_pack_sig := by decide +kernel
+  exact h ▸ List.take_prefix 235 (signImage.code.drop 2113)
+
+/-- Shared two-word epilogue tail `addi sp, sp, 80 ; ret` at the end of `bgs_sign`; `pack_sig` tail-jumps here. -/
+abbrev SG_PC_ps_tail : BitVec 64 := 0x2a08#64
+def CODE_ps_tail : List (BitVec 32) := [0x05010113#32, 0x00008067#32]
+theorem codeAt_SG_ps_tail : CodeAt signImage 0x2a08#64 CODE_ps_tail := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1666).take 2 = CODE_ps_tail := by decide +kernel
+  exact h ▸ List.take_prefix 2 (signImage.code.drop 1666)
 
 end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

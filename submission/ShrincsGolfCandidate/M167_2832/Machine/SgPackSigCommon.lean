@@ -37,9 +37,10 @@ structure PackSigCode (image : Image) : Prop where
   slb : CodeAt image SG_PC_store_le_bytes CODE_store_le_bytes
   mal : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32
   ps  : CodeAt image SG_PC_pack_sig CODE_pack_sig
+  tl  : CodeAt image SG_PC_ps_tail CODE_ps_tail
 
 theorem PackSigCode.signImage : PackSigCode Images.signImage :=
-  ⟨codeAt_SG_store_le_bytes, codeAt_SG_muladd_limbs32, codeAt_SG_pack_sig⟩
+  ⟨codeAt_SG_store_le_bytes, codeAt_SG_muladd_limbs32, codeAt_SG_pack_sig, codeAt_SG_ps_tail⟩
 
 /-- Input memory invariant before `pack_sig`: all fields of `p : ParsedSig` live in scratch memory. -/
 def ParsedSigInMem (s : MachineState) (p : ParsedSig) : Prop :=

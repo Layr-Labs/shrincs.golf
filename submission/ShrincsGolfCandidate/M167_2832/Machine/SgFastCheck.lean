@@ -134,7 +134,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
             t.getReg .x13 = BitVec.ofNat 64 gd.lf2.val) := by
   intro targetFn
   -- 1. Prep rAt + ecall arguments (`77..88`, 12 steps)
-  have hstH := symRun_reloc sgTrialHSym sgIndepTrialH (CodeAt.sub hc.sg 77 12 (by decide)) s
+  have hstH := symRun_reloc sgTrialHSym sgIndepTrialH (sgSub hc.sg 77 12 (by decide) (by decide)) s
     (by rw [hpc]; decide) (by trivial)
   set s1 := sgTrialHSym.res.st.toState s (sgTrialHSym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 77)) - 0x1000#64))
   have hs1pc : s1.pc = 0x1164#64 := by rw [SymState.toState_pc]; dsimp only [sgTrialHSym.res, E.eval]; decide
@@ -160,7 +160,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
      (hs1m 0x1030#64 (fun r hr => by simp at hr; subst hr; right; decide)).trans hbuf.2.2.2.2.1,
      (hs1m 0x1038#64 (fun r hr => by simp at hr; subst hr; right; decide)).trans hbuf.2.2.2.2.2⟩
   have hf_ecall : fetch image s1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hc.sg 89 0x00000073#32 rfl s1 (by rw [hs1pc]; decide), decode_ecall]
+    rw [sgFetch hc.sg 89 0x00000073#32 (by decide) (by decide) rfl s1 (by rw [hs1pc]; decide), decode_ecall]
   have hs1_5 : s1.getReg .x5 = 0#64 := by rw [SymState.toState_getReg]; rfl
   have hs1_10 : s1.getReg .x10 = 0x1000#64 := by rw [SymState.toState_getReg]; rfl
   have hs1_11 : s1.getReg .x11 = 64#64 := by rw [SymState.toState_getReg]; rfl
@@ -215,7 +215,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
     rw [hs1_12] at hw
     exact ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `jal ra, check_hmsg` (`90`)
-  have hjal := sg_jal hc.sg 90 0x159000ef#32 0x958#21 rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
+  have hjal := sg_jal_mid hc.sg 90 0x159000ef#32 0x958#21 (by decide) (by decide) rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
   set s3 := ((writeHash s1 ans).setReg .x1 ((writeHash s1 ans).pc + 4#64)).setPC ((writeHash s1 ans).pc + signExtend21 0x958#21)
   have hs3pc : s3.pc = SG_PC_check_hmsg := by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide
   have hs3m : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := fun a => by dsimp only [s3]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
@@ -240,7 +240,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
   have hs4_out : HOutAt s4 ans :=
     ⟨(hs4m _).trans hs2_out.1, (hs4m _).trans hs2_out.2.1, (hs4m _).trans hs2_out.2.2.1, (hs4m _).trans hs2_out.2.2.2⟩
   -- 4. `beq a0, x0, 173` (`91`)
-  have hstZ := symRun_reloc sgChkZeroSym sgIndepChkZero (CodeAt.sub hc.sg 91 1 (by decide)) s4 (by rw [hs4pc']; decide) (by trivial)
+  have hstZ := symRun_reloc sgChkZeroSym sgIndepChkZero (sgSub hc.sg 91 1 (by decide) (by decide)) s4 (by rw [hs4pc']; decide) (by trivial)
   set s5 := sgChkZeroSym.res.st.toState s4 (sgChkZeroSym.res.pc.eval s4 + ((0x1000#64 + BitVec.ofNat 64 (4 * 91)) - 0x1000#64))
   have hs5m : ∀ a, s5.getMem a = s4.getMem a := SymState.memEq_of_nil sgMemChkZero s4 _
   have hs5pr : RegsPreserved [] s4 s5 := regsPreserved_of_sym sgPresChkZero s4 _
@@ -260,7 +260,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
       rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [ha10]; decide)]
       dsimp only [E.eval]; decide
     -- 5. Target carry check (`92..96`)
-    have hstT := symRun_reloc sgChkTgtSym sgIndepChkTgt (CodeAt.sub hc.sg 92 2 (by decide)) s5 (by rw [hs5pc]; decide) (by trivial)
+    have hstT := symRun_reloc sgChkTgtSym sgIndepChkTgt (sgSub hc.sg 92 2 (by decide) (by decide)) s5 (by rw [hs5pc]; decide) (by trivial)
     set s6 := sgChkTgtSym.res.st.toState s5 (sgChkTgtSym.res.pc.eval s5 + ((0x1000#64 + BitVec.ofNat 64 (4 * 92)) - 0x1000#64))
     have hs6m : ∀ a, s6.getMem a = s5.getMem a := SymState.memEq_of_nil sgMemChkTgt s5 _
     have hs6pr : RegsPreserved [.x5] s5 s6 := regsPreserved_of_sym sgPresChkTgt s5 _
@@ -290,7 +290,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
           rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs5pr .x12 (by simp), ha12, hshr8, hhi]; decide)]
           dsimp only [E.eval]; decide
         have htf : targetFn gd.lf3.val = (authTopStrip l3Heap.topRight).2 := by dsimp only [targetFn]; unfold L3Heap.topSib; rw [if_pos hhi]
-        have hst0 := symRun_reloc sgChkT0Sym sgIndepChkT0 (CodeAt.sub hc.sg 94 1 (by decide)) s6 (by rw [hs6pc]; decide) (by trivial)
+        have hst0 := symRun_reloc sgChkT0Sym sgIndepChkT0 (sgSub hc.sg 94 1 (by decide) (by decide)) s6 (by rw [hs6pc]; decide) (by trivial)
         set u0 := sgChkT0Sym.res.st.toState s6 (sgChkT0Sym.res.pc.eval s6 + ((0x1000#64 + BitVec.ofNat 64 (4 * 94)) - 0x1000#64))
         have hu0m : ∀ a, u0.getMem a = s6.getMem a := SymState.memEq_of_nil sgMemChkT0 s6 _
         have hu0pr : RegsPreserved [] s6 u0 := regsPreserved_of_sym sgPresChkT0 s6 _
@@ -300,7 +300,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
             rw [SymState.toState_pc]; dsimp only [sgChkT0Sym.res]
             rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs6_11, hs6_env.s7, hcm, htf]; simp)]
             dsimp only [E.eval]; decide
-          have hstJ := symRun_reloc sgChkT0JSym sgIndepChkT0J (CodeAt.sub hc.sg 95 1 (by decide)) u0 (by rw [hu0pc]; decide) (by trivial)
+          have hstJ := symRun_reloc sgChkT0JSym sgIndepChkT0J (sgSub hc.sg 95 1 (by decide) (by decide)) u0 (by rw [hu0pc]; decide) (by trivial)
           set u1 := sgChkT0JSym.res.st.toState u0 (sgChkT0JSym.res.pc.eval u0 + ((0x1000#64 + BitVec.ofNat 64 (4 * 95)) - 0x1000#64))
           exact ⟨_, u1, hst0.trans hstJ, by dsimp only [sgChkT0Sym.res, sgChkT0JSym.res]; decide,
             by rw [SymState.toState_pc]; dsimp only [sgChkT0JSym.res, E.eval]; decide,
@@ -325,7 +325,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
           rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs5pr .x12 (by simp), ha12, hshr8, hne0])]
           dsimp only [E.eval]; decide
         have htf : targetFn gd.lf3.val = (authTopStrip l3Heap.topLeft).2 := by dsimp only [targetFn]; unfold L3Heap.topSib; rw [if_neg hhi]
-        have hst1 := symRun_reloc sgChkT1Sym sgIndepChkT1 (CodeAt.sub hc.sg 96 1 (by decide)) s6 (by rw [hs6pc]; decide) (by trivial)
+        have hst1 := symRun_reloc sgChkT1Sym sgIndepChkT1 (sgSub hc.sg 96 1 (by decide) (by decide)) s6 (by rw [hs6pc]; decide) (by trivial)
         set u0 := sgChkT1Sym.res.st.toState s6 (sgChkT1Sym.res.pc.eval s6 + ((0x1000#64 + BitVec.ofNat 64 (4 * 96)) - 0x1000#64))
         have hu0m : ∀ a, u0.getMem a = s6.getMem a := SymState.memEq_of_nil sgMemChkT1 s6 _
         have hu0pr : RegsPreserved [] s6 u0 := regsPreserved_of_sym sgPresChkT1 s6 _
@@ -366,7 +366,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
         simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]; omega
       have hbl3N : (0x60000#64 + BitVec.ofNat 64 (8 * (gd.lf3.val / 64))).toNat = 0x60000 + 8 * (gd.lf3.val / 64) := by
         simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-      have hstL3 := symRun_reloc sgChkBL3Sym sgIndepChkBL3 (CodeAt.sub hc.sg 97 8 (by decide)) s7 (by rw [hs7pc]; decide)
+      have hstL3 := symRun_reloc sgChkBL3Sym sgIndepChkBL3 (sgSub hc.sg 97 8 (by decide) (by decide)) s7 (by rw [hs7pc]; decide)
         (by dsimp only [Result.obligs, Oblig.all, sgChkBL3Sym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
             rw [hs7_12, hbl3Addr]; exact bgsAccessValid8 (by rw [hbl3N]; unfold MEMORY_BYTES; omega) (by rw [hbl3N]; omega))
       set s8 := sgChkBL3Sym.res.st.toState s7 (sgChkBL3Sym.res.pc.eval s7 + ((0x1000#64 + BitVec.ofNat 64 (4 * 97)) - 0x1000#64))
@@ -409,7 +409,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
           simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
         have hs8_12 : s8.getReg .x12 = BitVec.ofNat 64 gd.lf3.val := (hs8pr .x12 (by simp)).trans hs7_12
         have hs8_13 : s8.getReg .x13 = BitVec.ofNat 64 gd.lf2.val := (hs8pr .x13 (by simp)).trans hs7_13
-        have hstL2 := symRun_reloc sgChkBL2Sym sgIndepChkBL2 (CodeAt.sub hc.sg 105 10 (by decide)) s8 (by rw [hs8pc]; decide)
+        have hstL2 := symRun_reloc sgChkBL2Sym sgIndepChkBL2 (sgSub hc.sg 105 10 (by decide) (by decide)) s8 (by rw [hs8pc]; decide)
           (by dsimp only [Result.obligs, Oblig.all, sgChkBL2Sym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
               rw [hs8_12, hs8_13, hidx2_eq, hbl2Addr]
               exact bgsAccessValid8 (by rw [hbl2N]; unfold MEMORY_BYTES; omega) (by rw [hbl2N]; omega))

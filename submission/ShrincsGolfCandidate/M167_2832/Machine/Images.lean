@@ -19,8 +19,11 @@ def m167Layout : Layout :=
   { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 
 def keygenImage : Image := ⟨keygenCode, []⟩
-def verifyImage : Image := ⟨verifyCode, rodataBytes⟩
-def signImage   : Image := ⟨signCode, rodataBytes⟩
+/-- RODATA with its 15 trailing unused bytes dropped and SMALL_HEAD relocated to 0x3b8 (the loader zero-fills memory). -/
+def rodataData : List Byte := rodataBytes.take 1025
+
+def verifyImage : Image := ⟨verifyCode, rodataData⟩
+def signImage   : Image := ⟨signCode, rodataData⟩
 
 def m167Images : Program → Image
   | .keygen => keygenImage
@@ -35,15 +38,15 @@ theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem keygen_byteSize : keygenImage.byteSize = 1768 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 7360 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 10440 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 7345 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 10425 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 19568 := by
+    (submission.image .verify).byteSize = 19538 := by
   have h1 : (submission.image .keygen).byteSize = 1768 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 10440 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 7360 := verify_byteSize
+  have h2 : (submission.image .sign).byteSize   = 10425 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 7345 := verify_byteSize
   omega
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffbf0 := by decide +kernel

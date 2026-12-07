@@ -256,10 +256,10 @@ theorem unpackSig_spec {image : Image} {base : Word}
     set p := mkDecodedSig raw digs
     have hp_enc : Encodable p := decodeSig_encodable hdec
     have hmid7_lt : digs.getD 9 0 < 64 := smallDig_lt hok 9 (by decide)
-    have hr0c_lt : ∀ i < 134, digs.getD (10 + i) 0 < 256 := fun i hi =>
-      lt_trans (smallDig_lt hok (10 + i) (by omega)) (smallRadList_getD_lt_256 (10 + i) (by omega) (by omega))
-    have hr0m_lt : ∀ j < 37, digs.getD (144 + j) 0 < 256 := fun j hj =>
-      lt_trans (smallDig_lt hok (144 + j) (by omega)) (smallRadList_getD_lt_256 (144 + j) (by omega) (by omega))
+    have hr0c_lt : ∀ i < 134, digs.getD (11 + i) 0 < 256 := fun i hi =>
+      lt_trans (smallDig_lt hok (11 + i) (by omega)) (smallRadList_getD_lt_256 (11 + i) (by omega) (by omega))
+    have hr0m_lt : ∀ j < 37, digs.getD (145 + j) 0 < 256 := fun j hj =>
+      lt_trans (smallDig_lt hok (145 + j) (by omega)) (smallRadList_getD_lt_256 (145 + j) (by omega) (by omega))
     have hr1_lt : ∀ c < 5, digs.getD (4 + c) 0 < 2 ^ 24 := fun c hc =>
       lt_trans (smallDig_lt hok (4 + c) (by omega)) (smallRadList_getD_carry c hc)
     have hraw2 : readBuffer u2 80 S_BYTES = raw :=
@@ -271,7 +271,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
         (by simpa [hok] using hu2pc) hraw2 hdigs2 hu2_19
     have hraw3 : readBuffer u3 80 S_BYTES = raw :=
       readBuffer_of_memEqOutside hraw2 hmemR2 (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
-    have hdigs3 : SmallDigsInMem u3 digs 181 := fun k hk => by
+    have hdigs3 : SmallDigsInMem u3 digs 182 := fun k hk => by
       have ha : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)).toNat = 0x1a00 + 8 * k := by
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR2 _ (by intro r hr; simp at hr; subst hr; omega)]; exact hdigs2 k hk
@@ -281,7 +281,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
         hu3_8 hu3_9 hu3_18 hu3_19 (by simpa using hu3_20) hu3_21 hu3_22 hu3_23 (fun k hk => by omega)
     have hraw4 : readBuffer u4 80 S_BYTES = raw :=
       readBuffer_of_memEqOutside hraw3 hmemR0c (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
-    have hdigs4 : SmallDigsInMem u4 digs 181 := fun k hk => by
+    have hdigs4 : SmallDigsInMem u4 digs 182 := fun k hk => by
       have ha : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)).toNat = 0x1a00 + 8 * k := by
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR0c _ (by intro r hr; simp at hr; subst hr; omega)]; exact hdigs3 k hk
@@ -306,7 +306,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     have hraw5 : readBuffer u5 80 S_BYTES = raw :=
       readBuffer_of_memEqOutside (ranges := [(0x2000 + 32 * (134 + 0), 0x3560)]) hraw4 (fun a ha => by rw [hmemR0m a ha, hmem0mI])
         (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
-    have hdigs5 : SmallDigsInMem u5 digs 181 := fun k hk => by
+    have hdigs5 : SmallDigsInMem u5 digs 182 := fun k hk => by
       have ha : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)).toNat = 0x1a00 + 8 * k := by
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR0m _ (by intro r hr; simp at hr; subst hr; omega), hmem0mI]; exact hdigs4 k hk
@@ -418,8 +418,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
                  (hmem_t5 _ (by omega) (by omega)).trans (hmerkle5 j.val hj).2.2⟩⟩
     have hstTot := hstSave.trans (hstSm.trans (hstR2.trans (hstR0c.trans (hst0mI.trans (hstR0m.trans
       (hst1I.trans (hstR1.trans (hstOk.trans hstRes))))))))
-    refine ⟨t, 10 + stSm + 224 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
-      10 + cycSm + 224 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
+    refine ⟨t, 10 + stSm + 218 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
+      10 + cycSm + 218 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
       by clear * - hstSm_le hstR0c_le; omega, by clear * - hcycSm_le hstR0c_le; omega,
       Steps.of_eq hstTot
         (by rw [show usSymSave.res.steps = 10 from rfl, show usSymR0mInit.res.steps = 2 from rfl,

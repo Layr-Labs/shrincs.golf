@@ -153,7 +153,7 @@ theorem bs_prologue {image : Image} (hc : BgsSignCode image) (sp : Word)
       bsFrameSaved s s1 sp' ∧
       MemEqOutside [(sp.toNat - 80, sp.toNat)] s s1 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_bgs_sign
   set sp' := sp + 0xffffffffffffffb0#64
   have hsp'_n : sp'.toNat = sp.toNat - 80 := by
@@ -812,7 +812,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
       NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 137)) topSib ∧
       MemEqOutside [(0x2000 + 32 * 137, 0x2000 + 32 * 137 + 24)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_bgs_sign
   set sibIdx := (uInit / 8) ^^^ 1
   have hsib_lt : sibIdx < 2 := by

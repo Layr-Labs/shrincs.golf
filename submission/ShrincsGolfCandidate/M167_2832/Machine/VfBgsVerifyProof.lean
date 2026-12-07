@@ -39,13 +39,13 @@ set_option linter.unusedSimpArgs false
 
 private def bgsRoundsOv : Nat → Nat
   | 0 => 0
-  | r + 1 => (if r = 11 then 690 else if r = 0 then 928 else 914) + bgsRoundsOv r
+  | r + 1 => (if r = 11 then 800 else if r = 0 then 930 else 916) + bgsRoundsOv r
 
 private def bgsRoundsBlks : Nat → Nat
   | 0 => 0
   | r + 1 => bgsRoundBlocks r + bgsRoundsBlks r
 
-private theorem bgsRoundsOv_12 : bgsRoundsOv 12 = 10758 := by decide
+private theorem bgsRoundsOv_12 : bgsRoundsOv 12 = 10890 := by decide
 private theorem bgsRoundsBlks_12 : bgsRoundsBlks 12 = 522 := by decide
 
 /-- Full `bv_round_loop` (`[21..181]`) for `rem` remaining rounds (`ri = rem - 1` down to `0`). -/
@@ -53,7 +53,7 @@ theorem bv_rounds_loop_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
     (hucw : CodeAt image (base - 0xc40#64) CODE_unrank_cw)
     (hws : CodeAt image (base + 0x7ac#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x7ac#64) + BitVec.ofNat 64 (4 * 23) → Steps image u 1 1 (u.setPC (base - 0xc40#64)))
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x7ac#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xc40#64)))
     (hrc : CodeAt image (base - 0xd9c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xde4#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xe48#64) CODE_hout_node_c1)
@@ -116,13 +116,13 @@ theorem bv_rounds_loop_spec {image : Image} {base sp : Word}
         refine htail.conseq le_rfl ?_
         rintro t res c2 ⟨htpc, h18, h19, h20, hreg2, hmem2, hst2, hcyc2, hblk2, hcal2⟩ _
         have hov : bgsRoundsOv (rem + 1 + 1) =
-            (if rem + 1 = 11 then 690 else if rem + 1 = 0 then 928 else 914) + bgsRoundsOv (rem + 1) := rfl
+            (if rem + 1 = 11 then 800 else if rem + 1 = 0 then 930 else 916) + bgsRoundsOv (rem + 1) := rfl
         have hbl : bgsRoundsBlks (rem + 1 + 1) = bgsRoundBlocks (rem + 1) + bgsRoundsBlks (rem + 1) := rfl
         refine ⟨htpc, h18, h19, h20, hreg1.trans hreg2 (fun _ h => h) (fun _ h => h),
           hmem1.trans hmem2, ?_, ?_, ?_, ?_⟩
         all_goals (simp only [ExecCost.add]; clear * - hov hbl hst1 hst2 hcyc1 hcyc2 hblk1 hblk2 hcal1 hcal2; omega))
       (by have hov : bgsRoundsOv (rem + 1 + 1) =
-            (if rem + 1 = 11 then 690 else if rem + 1 = 0 then 928 else 914) + bgsRoundsOv (rem + 1) := rfl
+            (if rem + 1 = 11 then 800 else if rem + 1 = 0 then 930 else 916) + bgsRoundsOv (rem + 1) := rfl
           have hbl : bgsRoundsBlks (rem + 1 + 1) = bgsRoundBlocks (rem + 1) + bgsRoundsBlks (rem + 1) := rfl
           omega)
 
@@ -639,7 +639,7 @@ theorem bgsVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
     (hucw : CodeAt image (base - 0xc40#64) CODE_unrank_cw)
     (hws : CodeAt image (base + 0x7ac#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x7ac#64) + BitVec.ofNat 64 (4 * 23) → Steps image u 1 1 (u.setPC (base - 0xc40#64)))
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x7ac#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xc40#64)))
     (hrc : CodeAt image (base - 0xd9c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xde4#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xe48#64) CODE_hout_node_c1)
@@ -652,7 +652,7 @@ theorem bgsVerify_spec {image : Image} {base : Word}
     (hspLo : 0x50000 ≤ (s.getReg .x2).toNat)
     (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     let sp := s.getReg .x2
-    SimRun image s (bgsVerifyFtsM gd p) 21000
+    SimRun image s (bgsVerifyFtsM gd p) 21200
       (fun t res c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getReg .x10 = nodeLo0 res.1 ∧ t.getReg .x11 = nodeLo1 res.1 ∧
@@ -661,7 +661,7 @@ theorem bgsVerify_spec {image : Image} {base : Word}
         t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.2) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (sp.toNat - 144, sp.toNat)] s t ∧
-        c.steps ≤ 21000 ∧ c.cycles ≤ 90300 ∧ c.blocks = 525 ∧ c.calls = 525) := by
+        c.steps ≤ 21200 ∧ c.cycles ≤ 90500 ∧ c.blocks = 525 ∧ c.calls = 525) := by
   intro sp
   change sp.toNat % 8 = 0 at hsp8
   change 0x50000 ≤ sp.toNat at hspLo
@@ -915,11 +915,11 @@ theorem bgsVerify_spec {image : Image} {base : Word}
                 hregInit r (by intro h; simp at h; rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact hr (by decide) | exact hrs (by decide)),
                 hu1_regs r hr2]
       · intro a ha; rw [ht, MachineState.getMem_setPC, SymState.memEq_of_nil bvMemRestore, hmemT, hmem5_s a ha]
-      · have hov12 : bgsRoundsOv (11 + 1) = 10758 := bgsRoundsOv_12
+      · have hov12 : bgsRoundsOv (11 + 1) = 10890 := bgsRoundsOv_12
         have hbl12 : bgsRoundsBlks (11 + 1) = 522 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hov12, hbl12] at hstR ⊢
         clear * - hstR hstM hstT_le; omega
-      · have hov12 : bgsRoundsOv (11 + 1) = 10758 := bgsRoundsOv_12
+      · have hov12 : bgsRoundsOv (11 + 1) = 10890 := bgsRoundsOv_12
         have hbl12 : bgsRoundsBlks (11 + 1) = 522 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hov12, hbl12] at hcycR ⊢
         clear * - hcycR hcycM hstT_le; omega
@@ -928,7 +928,7 @@ theorem bgsVerify_spec {image : Image} {base : Word}
       · have hbl12 : bgsRoundsBlks (11 + 1) = 522 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hcalR, hcalM, hbl12])
       (by omega))
-    (by show 20 + (bgsRoundsOv 12 + 19 * bgsRoundsBlks 12) + 210 ≤ 21000
+    (by show 20 + (bgsRoundsOv 12 + 19 * bgsRoundsBlks 12) + 210 ≤ 21200
         simp only [bgsRoundsOv_12, bgsRoundsBlks_12]; decide)
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyProof

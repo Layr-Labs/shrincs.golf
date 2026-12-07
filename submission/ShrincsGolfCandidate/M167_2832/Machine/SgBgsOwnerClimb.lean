@@ -154,7 +154,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
   | succ r' ih =>
     intro k cur edges hkrem _ hedlen s hpc hro hcur hdigs hnarr hsp h8 h19 h20 h21 h22 h23 hsp112
     have hms : MEMORY_BYTES = 0x1000000 := rfl
-    have hroLo : RODATA_LO = 0xfff720 := rfl
+    have hroLo : RODATA_LO = 0xfff5c0 := rfl
     set base := SG_PC_bgs_build_owner
     have hL4 : L = 2 ∨ L = 4 := by
       show bgsRoundL ri = 2 ∨ bgsRoundL ri = 4; unfold bgsRoundL; split_ifs <;> simp
@@ -204,21 +204,21 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
           16777216#64 + (BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k + 0xffffffffffffffff#64)) := by abel
       rw [hre, hsh8, hsub_d]
       exact congrArg (16777216#64 + ·) (bv_ofNat_add _ _)
-    have hx5ro : s1.getReg .x5 + signExtend12 0x960#12 = DATA_BASE + RO_BGS_META + BitVec.ofNat 64 (8 * bgsShapeIdx ri + r') := by
+    have hx5ro : s1.getReg .x5 + signExtend12 0x800#12 = DATA_BASE + RO_BGS_META + BitVec.ofNat 64 (8 * bgsShapeIdx ri + r') := by
       rw [hs1_5, BitVec.add_comm 16777216#64, BitVec.add_assoc,
-        show (16777216#64 : Word) + signExtend12 0x960#12 = DATA_BASE + RO_BGS_META by decide,
+        show (16777216#64 : Word) + signExtend12 0x800#12 = DATA_BASE + RO_BGS_META by decide,
         BitVec.add_comm (BitVec.ofNat 64 (8 * bgsShapeIdx ri + r'))]
     -- insn 163: lbu s9, 0(t0)
-    have hf163 : fetch image s1 = some (.base (.LBU .x25 .x5 0x960#12)) := by
-      rw [CodeAt.fetch_at hc.bbo 155 0x9602cc83#32 rfl s1 hs1pc]; rfl
-    have hv163 : accessValid (s1.getReg .x5 + signExtend12 0x960#12) 1 = true := by
-      have ha : (s1.getReg .x5 + signExtend12 0x960#12).toNat = 0xfff960 + 8 * bgsShapeIdx ri + r' := by
+    have hf163 : fetch image s1 = some (.base (.LBU .x25 .x5 0x800#12)) := by
+      rw [CodeAt.fetch_at hc.bbo 155 0x8002cc83#32 rfl s1 hs1pc]; rfl
+    have hv163 : accessValid (s1.getReg .x5 + signExtend12 0x800#12) 1 = true := by
+      have ha : (s1.getReg .x5 + signExtend12 0x800#12).toNat = 0xfff800 + 8 * bgsShapeIdx ri + r' := by
         rw [hx5ro,
-          show DATA_BASE + RO_BGS_META = (0xfff960#64 : Word) from rfl, BitVec.toNat_add,
+          show DATA_BASE + RO_BGS_META = (0xfff800#64 : Word) from rfl, BitVec.toNat_add,
           bv_ofNat_toNat_of_lt (by omega)]; simp; omega
       exact accessValid_of_nat _ 1 (by rw [ha]; omega) (Nat.mod_one _)
     have hstep163 := Steps.of_lbu hf163 hv163
-    set s2 := (s1.setReg .x25 ((s1.getByte (s1.getReg .x5 + signExtend12 0x960#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
+    set s2 := (s1.setReg .x25 ((s1.getByte (s1.getReg .x5 + signExtend12 0x800#12)).zeroExtend 64)).setPC (s1.pc + 4#64)
     have hs2pc : s2.pc = base + 0x270#64 := by change s1.pc + 4#64 = _; rw [hs1pc]; decide
     have hs2m : MemEqOutside [] s s2 := hs1m.trans (fun a _ => by
       dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg])
@@ -517,7 +517,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
                 ((hs4m_cl.trans (sgMemEq_nil_weaken hs5m4)).trans (hs6m5.sgWeaken hweak_p)).trans (sgMemEq_nil_weaken hs7m6)
               have hdisj_cl : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
                   ∀ rng ∈ bboClimbRange sp' ri L activeLeaf.isSome, a < rng.1 ∨ rng.2 ≤ a := by
-                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfff720 := rfl
+                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfff5c0 := rfl
                 split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                 · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                 · rcases hrng with rfl | rfl <;> omega
@@ -531,7 +531,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               have hrec := ih (k + 1) nxt (p1.2.getD 0 :: edges) (by omega) (by omega) (by simp [hedlen])
                 s7 hs7pc
                 (hro.of_memEqOutside hs7m (fun rng hrng => by
-                  have : RODATA_LO = 0xfff720 := rfl; unfold bboClimbRange at hrng
+                  have : RODATA_LO = 0xfff5c0 := rfl; unfold bboClimbRange at hrng
                   split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                   · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                   · rcases hrng with rfl | rfl <;> omega))

@@ -4,11 +4,11 @@ import ShrincsGolfCandidate.M167_2832.VarDecomp
 /-!
 # `M167_2832` Path-Rejection Surviving-Count Tail (`PRTail.lean`)
 
-Proves `Pr_key[|survivors| < M_PR] ≤ 2^-160` (`M_PR = 209,076,912,225`) directly from
+Proves `Pr_key[|survivors| < M_PR] ≤ 2^-160` (`M_PR = 207,049,955,297`) directly from
 `BudgetsCapCore` (`nL`, `bwL`, `posPref`, `layerFails`, `ratio_count_ge_dep`),
 `BudgetsCompleteness` (`Q_ht`, `QB`, `badSet`, `Dlo`, `Dm`, `Dw`, `hOf`),
 and `BudgetWitnesses.{mpr_loss_ok, prTailRatio_0, prTailRatio_1, prTailNat_2, prTailNat_3}`:
-- `prT = [80000, 200, 18, 2]` (`htPrBits = [23, 23, 30, 92]`)
+- `prT = [4952064, 4992, 20, 6]` (`htPrBits = [17, 17, 23, 38]`)
 - Layers 0 & 1 via factorial-free Stirling ratio lemma `tail_stirling_ratio` (`≤ 2^-164` each)
 - Layers 2 & 3 via direct exact `tail_num` (`≤ 2^-164`, `≤ 2^-161`)
 - Total failure probability `≤ 3 · 2^-164 + 2^-161 ≤ 2^-160 = epsPR`!
@@ -43,10 +43,10 @@ private theorem probEvent_eq_ev_ind' {α : Type} (mx : ProbComp α) (P : α → 
 
 /-- Per-layer failure thresholds certifying `HT_INST - ∑ bwL l * (prT l - 1) ≥ M_PR`. -/
 def prT : Fin 4 → Nat
-  | 0 => 80000
-  | 1 => 200
-  | 2 => 18
-  | 3 => 2
+  | 0 => 4952064
+  | 1 => 4992
+  | 2 => 20
+  | 3 => 6
 
 /-- Path-rejection key-failure budget `2^-160`. -/
 noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 160)⁻¹
@@ -116,7 +116,7 @@ theorem lt_mpr_implies_layer_ge (h : Hash) (skSeed : BitVec 128)
     show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hl h0 h1 h2 h3
   have hok := mpr_loss_ok
   have hH : HT_INST = 209597759488 := rfl
-  have hM : M_PR = 209076912225 := rfl
+  have hM : M_PR = 207049955297 := rfl
   omega
 
 /-! ### 2. Stirling-Ratio & Direct Numeric Layer Tails -/
@@ -233,18 +233,18 @@ private theorem pr_layer_num (l : Fin 4) :
     rwa [one_div, inv_pow] at h
   refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (pow_nonneg hfm0 _) hR (prT l)) (Nat.cast_nonneg _)).trans ?_
   fin_cases l
-  · change ((209597759488 : Nat).choose 80000 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 80000 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_stirling_ratio (n := 209597759488) (k := 80000) (b := 23) (a := 15) (d := 16) (m := 11) (E := 164)
+  · change ((209597759488 : Nat).choose 4952064 : ℝ) * (((2 : ℝ) ^ 17)⁻¹) ^ 4952064 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_stirling_ratio (n := 209597759488) (k := 4952064) (b := 17) (a := 31) (d := 32) (m := 22) (E := 164)
       (by decide) (by decide) (by decide)
       prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-  · change ((211288064 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 200 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_stirling_ratio (n := 211288064) (k := 200) (b := 23) (a := 1) (d := 2) (m := 1) (E := 164)
+  · change ((211288064 : Nat).choose 4992 : ℝ) * (((2 : ℝ) ^ 17)⁻¹) ^ 4992 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_stirling_ratio (n := 211288064) (k := 4992) (b := 17) (a := 31) (d := 32) (m := 22) (E := 164)
       (by decide) (by decide) (by decide)
       prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-  · change ((212992 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ 18 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_num (n := 212992) (k := 18) (b := 30) (E := 164) prTailNat_2
-  · change ((416 : Nat).choose 2 : ℝ) * (((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ ((2 : ℝ) ^ 161)⁻¹
-    exact tail_num (n := 416) (k := 2) (b := 92) (E := 161) prTailNat_3
+  · change ((212992 : Nat).choose 20 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 20 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_num (n := 212992) (k := 20) (b := 23) (E := 164) prTailNat_2
+  · change ((416 : Nat).choose 6 : ℝ) * (((2 : ℝ) ^ 38)⁻¹) ^ 6 ≤ ((2 : ℝ) ^ 161)⁻¹
+    exact tail_num (n := 416) (k := 6) (b := 38) (E := 161) prTailNat_3
 
 /-! ### 3. Key-Oracle Surviving-Count Tail (`Pr[|survivors| < M_PR] ≤ 2^-160`) -/
 

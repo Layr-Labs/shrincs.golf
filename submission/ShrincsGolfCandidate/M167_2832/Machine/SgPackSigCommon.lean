@@ -96,7 +96,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
       (fun r hr => by rcases hnar r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, N_CHAIN_LIKE]; omega))
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2824) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2823) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb60 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -110,7 +110,7 @@ theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat
 
 theorem SmallDigsAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs : List (Nat × Nat)}
     (h : SmallDigsAt s p) (hm : MemEqOutside rs s t)
-    (hdisj : ∀ r ∈ rs, 0x1fa8 ≤ r.1 ∨ r.2 ≤ 0x1a00) : SmallDigsAt t p := by
+    (hdisj : ∀ r ∈ rs, 0x1fb0 ≤ r.1 ∨ r.2 ≤ 0x1a00) : SmallDigsAt t p := by
   intro k hk
   unfold SMALL_DIGITS at hk
   rw [hm _ (fun r hr => by rcases hdisj r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SMALL_DIGS]; omega))]
@@ -122,7 +122,7 @@ theorem ps_carryRem_lt {p : ParsedSig} (hp : Encodable p) (c : Nat) (hc : c < 5)
   · have h := hp.2.1; change p.authTopRem < _; unfold AUTH_TOP_HI_RADIX at h; omega
   · have h := hp.2.2.1 0; change p.auth0Rem 0 < 212 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
   · have h := hp.2.2.1 1; change p.auth0Rem 1 < 212 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
-  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 249 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
+  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 246 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
   · have h := hp.2.2.1 3; change p.auth0Rem 3 < 212 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
   · omega
 
@@ -357,10 +357,10 @@ theorem encodeSig_byte_r2_rlo (p : ParsedSig) (b : Nat) (hb : b < 8) :
     Nat.testBit_mod_two_pow]
   simp only [show 8 * b + bit < 64 by omega, decide_true, Bool.true_and]
 
-theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 4) :
+theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 3) :
     (encodeSig p).extractLsb' (8 * (2638 + b)) 8 =
       (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64)).extractLsb' (8 * b) 8 := by
-  have hrlt : p.r.toNat < 2 ^ 96 := p.r.isLt
+  have hrlt : p.r.toNat < 2 ^ 93 := p.r.isLt
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
   simp only [encodeSig, getLsbD_bitVecOfFn,
@@ -377,24 +377,24 @@ theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 4) :
 theorem encodeSig_byte_r2_mid (p : ParsedSig) (w : Word) (half b : Nat)
     (hhalf : half = 0 ∨ half = 1) (hb : b < 8)
     (hw : ∀ (bit : Nat) (hbit : bit < 64), w.getLsbD bit = (p.chainLike ⟨64 * half + bit, by unfold N_CHAIN_LIKE; omega⟩).getLsbD 120) :
-    (encodeSig p).extractLsb' (8 * (2642 + 8 * half + b)) 8 = w.extractLsb' (8 * b) 8 := by
+    (encodeSig p).extractLsb' (8 * (2641 + 8 * half + b)) 8 = w.extractLsb' (8 * b) 8 := by
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
   simp only [encodeSig, getLsbD_bitVecOfFn,
-    show 8 * (2642 + 8 * half + b) + bit < 8 * S_BYTES by unfold S_BYTES; omega,
-    show ¬ (8 * (2642 + 8 * half + b) + bit < BIT_OFF_R1) by unfold BIT_OFF_R1 REGION0_BYTES; omega,
-    show ¬ (8 * (2642 + 8 * half + b) + bit < BIT_OFF_R2) by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
-    show ¬ (8 * (2642 + 8 * half + b) + bit < BIT_OFF_MID) by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
-    show 8 * (2642 + 8 * half + b) + bit < BIT_OFF_SMALL by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega,
-    show 8 * (2642 + 8 * half + b) + bit - BIT_OFF_MID = 64 * half + (8 * b + bit) by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
+    show 8 * (2641 + 8 * half + b) + bit < 8 * S_BYTES by unfold S_BYTES; omega,
+    show ¬ (8 * (2641 + 8 * half + b) + bit < BIT_OFF_R1) by unfold BIT_OFF_R1 REGION0_BYTES; omega,
+    show ¬ (8 * (2641 + 8 * half + b) + bit < BIT_OFF_R2) by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
+    show ¬ (8 * (2641 + 8 * half + b) + bit < BIT_OFF_MID) by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
+    show 8 * (2641 + 8 * half + b) + bit < BIT_OFF_SMALL by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega,
+    show 8 * (2641 + 8 * half + b) + bit - BIT_OFF_MID = 64 * half + (8 * b + bit) by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
     hbit, ↓reduceDIte, decide_true, Bool.true_and]
   exact (hw (8 * b + bit) (by omega)).symm
 
 theorem smallDigitsOf_getD_eq (p : ParsedSig) :
     (∀ (l : Nat) (hl : l < 4), (smallDigitsOf p).getD l 0 = p.rHt ⟨l, hl⟩) ∧
     (∀ (c : Nat) (hc : c < 5), (smallDigitsOf p).getD (4 + c) 0 = p.carryRem ⟨c, hc⟩ / 2 ^ 104) ∧
-    (∀ (i : Nat) (hi : i < 134), (smallDigitsOf p).getD (10 + i) 0 = (p.chainLike ⟨i, hi⟩).toNat / 2 ^ 121) ∧
-    (∀ (j : Nat) (hj : j < 37), (smallDigitsOf p).getD (144 + j) 0 = (p.merkle ⟨j, hj⟩).toNat / 2 ^ 120) := by
+    (∀ (i : Nat) (hi : i < 134), (smallDigitsOf p).getD (11 + i) 0 = (p.chainLike ⟨i, hi⟩).toNat / 2 ^ 121) ∧
+    (∀ (j : Nat) (hj : j < 37), (smallDigitsOf p).getD (145 + j) 0 = (p.merkle ⟨j, hj⟩).toNat / 2 ^ 120) := by
   have hget : ∀ (l1 l2 : List Nat) (k : Nat),
       (l1 ++ l2).getD k 0 = if k < l1.length then l1.getD k 0 else l2.getD (k - l1.length) 0 := by
     intro l1 l2 k; simp only [List.getD_eq_getElem?_getD, List.getElem?_append]
@@ -403,8 +403,8 @@ theorem smallDigitsOf_getD_eq (p : ParsedSig) :
   · intro l hl; unfold smallDigitsOf; rcases l with _ | _ | _ | _ | k <;> (try rfl); omega
   · intro c hc; unfold smallDigitsOf; rcases c with _ | _ | _ | _ | _ | k <;> (try rfl); omega
   · intro i hi; unfold smallDigitsOf
-    rw [hget _ _ (10 + i)]; simp only [List.length_cons, List.length_nil]
-    rw [if_neg (by omega), show (10 + i) - 10 = i by omega]
+    rw [hget _ _ (11 + i)]; simp only [List.length_cons, List.length_nil]
+    rw [if_neg (by omega), show (11 + i) - 11 = i by omega]
     by_cases hi5 : i < 5
     · rw [hget _ _ i, if_pos (by simp [N_STEP1]; exact hi5)]
       simp [List.getD_eq_getElem?_getD, List.getElem?_map, N_STEP1, hi5, ParsedSig.chainLike]
@@ -412,23 +412,29 @@ theorem smallDigitsOf_getD_eq (p : ParsedSig) :
       rw [hget _ _ (i - 5), if_pos (by simp [N_CHAINS]; omega)]
       simp [List.getD_eq_getElem?_getD, List.getElem?_map, N_STEP1, N_CHAINS, hi5, show i - 5 < 129 by omega, ParsedSig.chainLike]
   · intro j hj; unfold smallDigitsOf
-    rw [hget _ _ (144 + j)]; simp only [List.length_cons, List.length_nil]
-    rw [if_neg (by omega), show (144 + j) - 10 = 134 + j by omega]
+    rw [hget _ _ (145 + j)]; simp only [List.length_cons, List.length_nil]
+    rw [if_neg (by omega), show (145 + j) - 11 = 134 + j by omega]
     rw [hget _ _ (134 + j), if_neg (by simp [N_STEP1]; omega), show (List.map _ (List.finRange N_STEP1)).length = 5 by simp [N_STEP1]]
     rw [hget _ _ (134 + j - 5), if_neg (by simp [N_CHAINS]; omega), show (List.map _ (List.finRange N_CHAINS)).length = 129 by simp [N_CHAINS]]
     simp [List.getD_eq_getElem?_getD, List.getElem?_map, N_MERKLE_UNCARRY, show 134 + j - 5 - 129 = j by omega, hj]
 
+theorem rHi_word_eq (p : ParsedSig) :
+    (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (24 : Nat)) &&& 31#64 =
+      BitVec.ofNat 64 ((smallDigitsOf p).getD 10 0) := by
+  have hrlt : p.r.toNat < 2 ^ 93 := p.r.isLt
+  have h10 : (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 5).toNat := rfl
+  rw [h10, BitVec.extractLsb'_toNat]
+  apply BitVec.eq_of_toNat_eq
+  rw [show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
+    bv_and_mask_toNat _ 5 (by decide), BitVec.toNat_ushiftRight,
+    bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64),
+    Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
+    show 2 ^ 64 * 2 ^ 24 = 2 ^ 88 by decide, Nat.shiftRight_eq_div_pow,
+    bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < 2 ^ 5)) (by decide))]
+
 theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     (hs5 : ∀ k < 64, s5.getLsbD k = if hk : k < 6 then (p.chainLike ⟨128 + k, by unfold N_CHAIN_LIKE; omega⟩).getLsbD 120 else false) :
-    s5 ||| (((BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (32 : Nat)) &&& 1#64) <<< (6 : Nat)) =
-      BitVec.ofNat 64 ((smallDigitsOf p).getD 9 0) := by
-  have hrlt : p.r.toNat < 2 ^ 96 := p.r.isLt
-  have hrshr : BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (32 : Nat) = 0#64 := by
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64),
-      Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 32)]
-    rfl
-  rw [hrshr, show (((0#64 : Word) &&& 1#64) <<< (6 : Nat)) = 0#64 from rfl, BitVec.or_zero]
+    s5 = BitVec.ofNat 64 ((smallDigitsOf p).getD 9 0) := by
   have hsum : (∑ k ∈ Finset.range 6,
         if hk : k < 6 then if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0 else 0) =
       (if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +

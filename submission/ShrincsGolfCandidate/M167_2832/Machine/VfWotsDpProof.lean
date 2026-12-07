@@ -585,8 +585,8 @@ def dp0RowsCost (c0 w V : Nat) : Nat → Nat → Nat
 
 theorem dp0RowsCost_A_st  : 7 + dp0RowsCost 16 43 419 10 1 ≤ 22300 := by decide
 theorem dp0RowsCost_A_cyc : 7 + dp0RowsCost 19 43 419 10 1 ≤ 22300 := by decide
-theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 53 470 10 1 ≤ 26800 := by decide
-theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 53 470 10 1 ≤ 26800 := by decide
+theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 53 469 10 1 ≤ 26800 := by decide
+theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 53 469 10 1 ≤ 26800 := by decide
 
 /-- Single outer `k`-iteration (`[6..53]`) computing row `k` from row `k - 1`. -/
 private theorem dp0_k_iter_spec {image : Image} {base tblBase : Word}

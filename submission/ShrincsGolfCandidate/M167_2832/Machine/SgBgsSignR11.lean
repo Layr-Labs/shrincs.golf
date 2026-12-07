@@ -35,7 +35,7 @@ structure BgsSignCode (image : Image) extends BgsOwnerCode image where
   unrankCw : CodeAt image SG_PC_unrank_cw CODE_unrank_cw
   bgsSign  : CodeAt image SG_PC_bgs_sign  CODE_bgs_sign
   ws       : CodeAt image SG_PC_cw_wsearch CODE_cw_wsearch_body
-  wsj      : ∀ u : MachineState, u.pc = SG_PC_cw_wsearch + BitVec.ofNat 64 (4 * 23) →
+  wsj      : ∀ u : MachineState, u.pc = SG_PC_cw_wsearch + BitVec.ofNat 64 (4 * 25) →
                Steps image u 1 1 (u.setPC SG_PC_unrank_cw)
 
 theorem bgsSignCode_SG : BgsSignCode signImage :=
@@ -60,7 +60,7 @@ theorem bs_jal {image : Image} (hc : CodeAt image SG_PC_bgs_sign CODE_bgs_sign)
 def wRadix (sh : Nat) : Nat := if sh = 0 then BGS_WT0 else if sh = 1 then BGS_WTM else BGS_NL
 
 /-- Codebook index of rank `rk` of shape `sh` (cumulative-table lookup for the weighted shapes). -/
-def wIdx (sh rk : Nat) : Nat := if sh = 0 then BgsCode.idx0 rk else if sh = 1 then BgsCode.idxM rk else rk
+def wIdx (sh rk : Nat) : Nat := if sh = 0 then BgsCode.idx0 rk else if sh = 1 then BgsCode.idxM rk else BgsCode.idxL rk
 
 theorem gd_rank_lt (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
     gd.rank ri < wRadix (bgsShapeIdx ri) := by
@@ -98,29 +98,29 @@ theorem wUnrankCw_spec_SG {image : Image} {outPtr : Word} (hc : BgsSignCode imag
       MemEqOutside [(outPtr.toNat, outPtr.toNat + 8 * (bgsShapeOf sh).m)] s t ∧
       ∀ i < (bgsShapeOf sh).m, t.getMem (outPtr + BitVec.ofNat 64 (8 * i)) =
         BitVec.ofNat 64 ((BgsCode.unrankRec (bgsShapeOf sh) 0 (bgsShapeOf sh).E (wIdx sh rk)).getD i 0) := by
-  have hrW : sh < 2 → rk < wsCum sh (wsN sh) := fun h => by
-    rw [wsCum_top sh h]; rcases (show sh = 0 ∨ sh = 1 by omega) with rfl | rfl <;> simpa [wRadix] using hrk
-  have hr2 : sh = 2 → rk < (bgsShapeOf sh).N := fun h => by subst h; simpa [wRadix, bgsShapeOf, shapeL] using hrk
-  obtain ⟨t, k, i, hk, hst, htpc, hi01, hi2, hdig, hpres, hmem⟩ :=
+  have hrW : rk < wsCum sh (wsN sh) := by
+    rw [wsCum_top sh hsh]; rcases (show sh = 0 ∨ sh = 1 ∨ sh = 2 by omega) with rfl | rfl | rfl <;> simpa [wRadix] using hrk
+  obtain ⟨t, k, i, hk, hst, htpc, hi, hdig, hpres, hmem⟩ :=
     W2826Unrank.wUnrankCw_spec hc.ws hc.wsj hc.unrankCw wsCum s (hro.of_memEqOutside (ranges := []) (fun _ _ => rfl) (by simp))
-      hpc sh rk hsh hr2 outPtr hout8 houtHi ha0 ha1 ha2
-      (fun h => rodata_wsTab hro sh h) (fun h => wsCum_lt sh h) (fun _ => wsCum_zero sh) hrW
+      hpc sh rk hsh outPtr hout8 houtHi ha0 ha1 ha2
+      (rodata_wsTab hro sh hsh) (wsCum_lt sh hsh) (wsCum_zero sh) hrW
   have hidx : wIdx sh rk = i := by
-    by_cases h2 : sh < 2
-    · obtain ⟨_, hc1, hc2⟩ := hi01 h2
-      rcases (show sh = 0 ∨ sh = 1 by omega) with rfl | rfl
-      · have hsum : BgsCode.BGS_W0_LEX.sum = BGS_WT0 := by decide
-        have hr0 : rk < BgsCode.BGS_W0_LEX.sum := by rw [hsum]; simpa [wRadix] using hrk
-        have h := (BgsCode.cumIdx_eq_iff BgsCode.BGS_W0_LEX hr0 i).2 ⟨by simpa [wsCum] using hc1, by simpa [wsCum] using hc2⟩
-        simpa [wIdx, BgsCode.idx0] using h
-      · have hsum : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
-        have hr1 : rk < BgsCode.BGS_WM_LEX.sum := by rw [hsum]; simpa [wRadix] using hrk
-        have h := (BgsCode.cumIdx_eq_iff BgsCode.BGS_WM_LEX hr1 i).2 ⟨by simpa [wsCum] using hc1, by simpa [wsCum] using hc2⟩
-        simpa [wIdx, BgsCode.idxM] using h
-    · have hsh2 : sh = 2 := by omega
-      rw [hi2 hsh2]; simp [wIdx, hsh2]
+    obtain ⟨_, hc1, hc2⟩ := hi
+    rcases (show sh = 0 ∨ sh = 1 ∨ sh = 2 by omega) with rfl | rfl | rfl
+    · have hsum : BgsCode.BGS_W0_LEX.sum = BGS_WT0 := by decide
+      have hr0 : rk < BgsCode.BGS_W0_LEX.sum := by rw [hsum]; simpa [wRadix] using hrk
+      have h := (BgsCode.cumIdx_eq_iff BgsCode.BGS_W0_LEX hr0 i).2 ⟨by simpa [wsCum] using hc1, by simpa [wsCum] using hc2⟩
+      simpa [wIdx, BgsCode.idx0] using h
+    · have hsum : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
+      have hr1 : rk < BgsCode.BGS_WM_LEX.sum := by rw [hsum]; simpa [wRadix] using hrk
+      have h := (BgsCode.cumIdx_eq_iff BgsCode.BGS_WM_LEX hr1 i).2 ⟨by simpa [wsCum] using hc1, by simpa [wsCum] using hc2⟩
+      simpa [wIdx, BgsCode.idxM] using h
+    · have hsum : BgsCode.BGS_WL_LEX.sum = BGS_NL := by decide
+      have hr2 : rk < BgsCode.BGS_WL_LEX.sum := by rw [hsum]; simpa [wRadix] using hrk
+      have h := (BgsCode.cumIdx_eq_iff BgsCode.BGS_WL_LEX hr2 i).2 ⟨by simpa [wsCum] using hc1, by simpa [wsCum] using hc2⟩
+      simpa [wIdx, BgsCode.idxL] using h
   have hk700 : k ≤ 700 := by
-    have hb : 104 + (11 + 18 * (bgsShapeOf sh).m + 7 * (bgsShapeOf sh).E) ≤ 700 := by
+    have hb : 106 + (11 + 18 * (bgsShapeOf sh).m + 7 * (bgsShapeOf sh).E) ≤ 700 := by
       rcases (show sh = 0 ∨ sh = 1 ∨ sh = 2 by omega) with rfl | rfl | rfl <;> decide
     omega
   refine ⟨k, k, t, hst, hk700, htpc, ?_, hmem, fun j hj => by rw [hdig j hj, hidx]⟩
@@ -139,7 +139,7 @@ theorem gd_roundDigits_le (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
     · subst h11; intro d hd
       have h := rLDigit_le gd.rk11 ⟨d, hd⟩
       change (unrankL gd.rk11.val).getD d 0 ≤ capL d
-      simpa [rLDigit, unrankCW, unrankL, shapeL, Fin.cast] using h
+      rw [unrankL_getD gd.rk11 ⟨d, hd⟩]; exact h
     · have hsub : ri - 1 < 10 := by omega
       have hsh1 : bgsShapeIdx ri = 1 := by simp [bgsShapeIdx, h0, h11]
       intro d hd
@@ -356,7 +356,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 res.2.2 ∧
           c.steps ≤ rem * 4912 ∧
           c.cycles ≤ rem * 27012) := by
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have how_op : gd.owner 11 < 256 := gd_owner_lt gd 11
   have hlf_op : gd.leaf 11 < 4 := by simpa [bgsRoundL] using gd_leaf_lt gd 11 (by decide)
@@ -609,16 +609,16 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
     exact bv_reloc_off base 0x34#64 0x1010#64 0x44#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresR11Pre s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemR11Pre s _
-  have hjal := bs_jal hc.bgsSign 17 0xb84ff0ef#32 0x1ff384#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff384#21)
-  have hs2pc : s2.pc = SG_PC_unrank_cw := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
+  have hjal := bs_jal hc.bgsSign 17 0x42d000ef#32 0x000c2c#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x000c2c#21)
+  have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x48#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
   have hs2m : MemEqOutside [] s s2 :=
     hs1m.trans (fun _ _ => by dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg])
   obtain ⟨stU, cycU, s3, hstU, hcycU, hs3pc, hs3pr2, hs3m2, hs3digs⟩ :=
-    unrankCw_spec (outPtr := ADDR_BGS_DIGS) hc.unrankCw 2 (gd.rank 11) (by decide)
-      (by simpa [wRadix, bgsShapeIdx, bgsShapeOf, shapeL] using gd_rank_lt gd 11 (by decide))
+    wUnrankCw_spec_SG (outPtr := ADDR_BGS_DIGS) hc 2 (gd.rank 11) (by decide)
+      (by simpa [bgsShapeIdx] using gd_rank_lt gd 11 (by decide))
       (by decide) (by decide) s2 hs2pc (hro.of_memEqOutside hs2m (by simp))
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; rfl)
@@ -649,11 +649,11 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hnot1.1.symm]
     exact hs1pr r (by simp [hnot1])
   have hs4digs : BgsDigsInMem s4 (gd.roundDigits 11) 3 := by
-    refine ⟨by change (unrankRec shapeL 0 BGS_EL gd.rk11.val).length = 3
+    refine ⟨by change (unrankRec shapeL 0 BGS_EL (BgsCode.idxL gd.rk11.val)).length = 3
                unfold unrankRec; simp [shapeL]; unfold unrankRec; simp [shapeL]
                unfold unrankRec; simp [shapeL]; unfold unrankRec; simp [shapeL],
             fun d hd => by rw [hs4m3 _ (by simp)]; have h := hs3digs d hd
-                           have heq : unrankRec (bgsShapeOf 2) 0 (bgsShapeOf 2).E (gd.rank 11) = gd.roundDigits 11 :=
+                           have heq : unrankRec (bgsShapeOf 2) 0 (bgsShapeOf 2).E (wIdx 2 (gd.rank 11)) = gd.roundDigits 11 :=
                              gd_roundDigits_eq gd 11 (by decide)
                            rwa [heq] at h⟩
   have hloop := bs_r11_loop_spec hc skSeed gd carry sp' hsp8 hspLo hspHi 256 [] none [] le_rfl rfl s4 hs4pc

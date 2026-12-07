@@ -92,22 +92,22 @@ theorem readBuffer_of_memEq {s t : MachineState} {raw : Sig}
     readBuffer t 80 S_BYTES = raw :=
   readBuffer_of_memEqOutside (ranges := []) hraw (fun a _ => hm a) (by simp)
 
-theorem smallDig_lt {v : Nat} (hv : v < smallRadList.prod) (k : Nat) (hk : k < 181) :
+theorem smallDig_lt {v : Nat} (hv : v < smallRadList.prod) (k : Nat) (hk : k < 182) :
     (FracCodec.decode smallRadList v).getD k 0 < smallRadList.getD k 0 := by
   have hval := FracCodec.valid_decode hv
   have hiff := (FracCodec.valid_iff_getD smallRadList (FracCodec.decode smallRadList v)).mp hval
   exact hiff.2 k (by rw [hiff.1, smallRadList_length]; exact hk)
 
-theorem smallRadList_getD_lt_256 (k : Nat) (hk1 : 10 ≤ k) (hk2 : k < 181) :
+theorem smallRadList_getD_lt_256 (k : Nat) (hk1 : 11 ≤ k) (hk2 : k < 182) :
     smallRadList.getD k 0 < 256 := by
   rw [smallRadList_eq_split, List.append_assoc]
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by rw [smallHeadList_len]; omega), smallHeadList_len]
-  by_cases h5 : k - 10 < 5
+  by_cases h5 : k - 11 < 5
   · rw [List.getElem?_append_left (by simp; omega), List.getElem?_replicate]
     simp [h5]
   · rw [List.getElem?_append_right (by simp; omega), List.length_replicate, List.getElem?_replicate]
-    simp [show k - 10 - 5 < 166 by omega]
+    simp [show k - 11 - 5 < 166 by omega]
 
 theorem smallRadList_getD_carry (c : Nat) (hc : c < 5) :
     smallRadList.getD (4 + c) 0 < 2 ^ 24 := by
@@ -120,51 +120,45 @@ private theorem rLo_eq_of_readBuffer {s : MachineState} {raw : Sig} {digs : List
   rw [show (0xa96 : Nat) = 80 + 2630 by decide, hsub]
   apply BitVec.eq_of_getLsbD_eq; intro b hb
   unfold mkDecodedSig; dsimp only
-  rw [BitVec.getLsbD_ofNat, BitVec.getLsbD_extractLsb', BitVec.testBit_toNat,
-    BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
-  simp only [hb, show b < 8 * 8 by omega, show b < 96 by omega, show b < R_BITS by unfold R_BITS; omega,
-    decide_true, Bool.true_and, Nat.zero_add]
+  rw [BitVec.getLsbD_ofNat, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
+  simp only [hb, Nat.zero_add, show b < 88 by omega, ↓reduceIte, decide_true, Bool.true_and]
+  rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
+  simp only [show b < 8 * 8 by omega, show b < 88 by omega, decide_true, Bool.true_and]
   exact congrArg raw.getLsbD (by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega)
 
 private theorem rHi_eq_of_readBuffer {s : MachineState} {raw : Sig} {digs : List Nat}
-    (hraw : readBuffer s 80 S_BYTES = raw) (hmid6 : digs.getD 9 0 < 64) :
-    BitVec.ofNat 64 (readBuffer s 0xa9e 4).toNat |||
-      (((BitVec.ofNat 64 (digs.getD 9 0) >>> 6) &&& 1#64) <<< 32) =
+    (hraw : readBuffer s 80 S_BYTES = raw) :
+    BitVec.ofNat 64 (readBuffer s 0xa9e 3).toNat |||
+      ((BitVec.ofNat 64 (digs.getD 10 0) &&& 31#64) <<< 24) =
       ((mkDecodedSig raw digs).r.extractLsb' 64 32).setWidth 64 := by
-  have hsub := readBuffer_sub_raw hraw 2638 4 (by unfold S_BYTES; decide)
+  have hsub := readBuffer_sub_raw hraw 2638 3 (by unfold S_BYTES; decide)
   rw [show (0xa9e : Nat) = 80 + 2638 by decide, hsub]
   apply BitVec.eq_of_getLsbD_eq; intro b hb
   unfold mkDecodedSig; dsimp only
-  rw [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight,
+  rw [BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and,
     BitVec.getLsbD_ofNat, BitVec.getLsbD_ofNat, BitVec.getLsbD_ofNat, BitVec.getLsbD_setWidth,
-    BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
-  by_cases hb32 : b < 32
-  · have hlt96 : 64 + b < 96 := by omega
-    simp only [hb, hb32, show 64 + b < R_BITS by unfold R_BITS; omega,
-      decide_true, Bool.not_true, Bool.true_and, Bool.false_and, Bool.or_false,
-      BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', show b < 8 * 4 by omega]
+    BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
+  by_cases hb24 : b < 24
+  · simp only [hb, hb24, show b < 32 by omega, show 64 + b < 88 by omega, ↓reduceIte,
+      decide_true, Bool.not_true, Bool.true_and, Bool.false_and, Bool.or_false]
+    rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
+    simp only [show b < 8 * 3 by omega, show 64 + b < 88 by omega, decide_true, Bool.true_and]
     exact congrArg raw.getLsbD (by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega)
-  · by_cases hb32eq : b = 32
-    · subst hb32eq
-      have hlo0 : (raw.extractLsb' (8 * 2638) (8 * 4)).toNat.testBit 32 = false :=
-        Nat.testBit_lt_two_pow (raw.extractLsb' (8 * 2638) (8 * 4)).isLt
-      have hd6 : (digs.getD 9 0).testBit 6 = false :=
-        Nat.testBit_lt_two_pow (show digs.getD 9 0 < 2 ^ 6 by exact hmid6)
-      simp only [show (32 : Nat) < 64 by decide, show ¬((32 : Nat) < 32) by decide,
-        show (32 - 32 : Nat) = 0 from rfl, show 6 + 0 = 6 from rfl, show (6 : Nat) < 64 by decide,
-        show (0 : Nat) < 64 by decide, hlo0, hd6,
-        decide_true, decide_false, Bool.not_false, Bool.true_and, Bool.false_and, Bool.false_or]
-    · have hlo0 : (raw.extractLsb' (8 * 2638) (8 * 4)).toNat.testBit b = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le (raw.extractLsb' (8 * 2638) (8 * 4)).isLt
-          (Nat.pow_le_pow_right (by decide) (by omega)))
-      have h1_0 : (1#64 : Word).getLsbD (b - 32) = false := by
-        rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, BitVec.getLsbD_ofNat]
-        simp only [show b - 32 < 64 by omega, decide_true, Bool.true_and]
-        exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 1 < 2 ^ 1) (Nat.pow_le_pow_right (by decide) (by omega)))
-      have h1_0n : Nat.testBit 1 (b - 32) = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 1 < 2 ^ 1) (Nat.pow_le_pow_right (by decide) (by omega)))
-      simp only [hb, hlo0, h1_0, h1_0n, show ¬(b < 32) by omega, decide_true, decide_false,
-        Bool.true_and, Bool.false_and, Bool.and_false, Bool.or_false]
+  · have hlo0 : (raw.extractLsb' (8 * 2638) (8 * 3)).toNat.testBit b = false :=
+      Nat.testBit_lt_two_pow (lt_of_lt_of_le (raw.extractLsb' (8 * 2638) (8 * 3)).isLt
+        (Nat.pow_le_pow_right (by decide) (by omega)))
+    rw [if_neg (by omega : ¬(64 + b < 88)), BitVec.getLsbD_ofNat]
+    by_cases hb29 : b < 29
+    · have h31 : (31 : Nat).testBit (b - 24) = true := by
+        have hlt5 : b - 24 < 5 := by omega
+        rw [show (31 : Nat) = 2 ^ 5 - 1 by decide, Nat.testBit_two_pow_sub_one]; exact decide_eq_true hlt5
+      simp only [hb, hb24, show b < 32 by omega, show b - 24 < 5 by omega,
+        show b - 24 < 64 by omega, show 64 + b - 88 = b - 24 by omega, hlo0, h31,
+        decide_true, decide_false, Bool.not_false, Bool.true_and, Bool.and_true, Bool.false_or]
+    · have h31 : (31 : Nat).testBit (b - 24) = false :=
+        Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 31 < 2 ^ 5) (Nat.pow_le_pow_right (by decide) (by omega)))
+      simp only [hb, hb24, show ¬(64 + b - 88 < 5) by omega, hlo0, h31,
+        decide_true, decide_false, Bool.not_false, Bool.true_and, Bool.false_and, Bool.and_false, Bool.false_or]
 
 theorem mkChainNode_parts (lo120 : BitVec 120) (b120 : Bool) (hiDig : Nat) (hhi : hiDig < 256) :
     let nd := mkChainNode lo120 b120 hiDig
@@ -390,14 +384,14 @@ theorem us_region2_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
     (hllb : CodeAt image (base - 0xac#64) CODE_load_le_bytes)
     (hbase4 : base.toNat % 4 = 0)
-    (raw : Sig) (digs : List Nat) (hmid7 : digs.getD 9 0 < 64)
+    (raw : Sig) (digs : List Nat) (_hmid7 : digs.getD 9 0 < 64)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 109))
     (hraw : readBuffer s 80 S_BYTES = raw)
-    (hdigs : SmallDigsInMem s digs 181)
+    (hdigs : SmallDigsInMem s digs 182)
     (hx19 : s.getReg .x19 = ADDR_SMALL_DIGS) :
     let p := mkDecodedSig raw digs
     ∃ t : MachineState,
-      Steps image s 224 224 t ∧
+      Steps image s 218 218 t ∧
       t.pc = base + BitVec.ofNat 64 (4 * 145) ∧
       t.getReg .x8 = 80#64 ∧
       t.getReg .x9 = 0#64 ∧
@@ -564,7 +558,7 @@ theorem us_region2_spec {image : Image} {base : Word}
     rw [hregL1 .x21 (by decide), hu4j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hu4_21]
   have hmem5_3 : ∀ a, u5.getMem a = u3.getMem a := fun a => by
     rw [hmemL1, hu4j, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP1]
-  -- `[127..132]` store `rLo64` at `ADDR_R97`, call `load_le_bytes(0xa9e, 4)`
+  -- `[127..132]` store `rLo64` at `ADDR_R97`, call `load_le_bytes(0xa9e, 3)`
   have hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 123)) usR2Mid1 := by
     simpa [usR2Mid1] using CodeAt.sub hcode 123 4 (by decide)
   have hstM1 := symRun_reloc usSymR2Mid1 usIndepR2Mid1 hsubM1 u5 hu5pc'
@@ -596,7 +590,7 @@ theorem us_region2_spec {image : Image} {base : Word}
           hmem5_3, hmem_s3 a (by intro r hr; simp at hr; subst hr; omega)])
       (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
   obtain ⟨u7, hstL2, hu7pc, hu7_10, hregL2, hmemL2⟩ :=
-    loadLeBytes_spec hllb u6j hu6j_pc 0xa9e#64 4 (by decide) (by decide) (by decide)
+    loadLeBytes_spec hllb u6j hu6j_pc 0xa9e#64 3 (by decide) (by decide) (by decide)
       (by rw [hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp only [hu6, SymState.toState_getReg, usSymR2Mid1.res, RegFile.get, E.eval, BinOp.eval, hu5_8]; rfl)
       (by rw [hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
@@ -607,16 +601,25 @@ theorem us_region2_spec {image : Image} {base : Word}
   have hu7_8 : u7.getReg .x8 = 0xa96#64 := by
     rw [hregL2 .x8 (by decide), hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregM1 .x8 (by decide), hu5_8]
+  have hu7_19 : u7.getReg .x19 = ADDR_SMALL_DIGS := by
+    rw [hregL2 .x19 (by decide), hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
+      hregM1 .x19 (by decide), hregL1 .x19 (by decide), hu4j, MachineState.getReg_setPC,
+      MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregP1 .x19 (by decide), hu3_19]
   have hu7_21 : u7.getReg .x21 = BitVec.ofNat 64 (digs.getD 9 0) := by
     rw [hregL2 .x21 (by decide), hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregM1 .x21 (by decide), hu5_21]
   have hmem7_6 : ∀ a, u7.getMem a = u6.getMem a := fun a => by
     rw [hmemL2, hu6j, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  -- `[133..142]` combine bit 96, store at `ADDR_R97 + 8`, call `load_le_bytes(0xaa2, 8)`
+  have hu7_d10 : u7.getMem (ADDR_SMALL_DIGS + 80#64) = BitVec.ofNat 64 (digs.getD 10 0) := by
+    rw [hmem7_6, hmemM1 _ (by intro r hr; simp at hr; subst hr; decide), hmem5_3,
+        hmem_s3 _ (by intro r hr; simp at hr; subst hr; decide)]
+    simpa using hdigs 10 (by decide)
+  -- `[133..142]` combine `r_hi` (5 bits from `digs[10]`), store at `ADDR_R97 + 8`, call `load_le_bytes(0xaa1, 8)`
   have hsubM2 : CodeAt image (base + BitVec.ofNat 64 (4 * 128)) usR2Mid2 := by
     simpa [usR2Mid2] using CodeAt.sub hcode 128 8 (by decide)
   have hstM2 := symRun_reloc usSymR2Mid2 usIndepR2Mid2 hsubM2 u7 hu7pc'
-    (by simp only [Result.obligs, usSymR2Mid2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, and_true])
+    (by simp only [Result.obligs, usSymR2Mid2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+          hu7_19, and_true]; decide)
   set u8 := usSymR2Mid2.res.st.toState u7 _ with hu8
   have hregM2 : RegsPreserved [.x5, .x6, .x10, .x11] u7 u8 := SymState.regsPreserved (by decide) u7 _
   have hmemM2 : MemEqOutside [(0x1068, 0x1070)] u7 u8 := by
@@ -645,7 +648,7 @@ theorem us_region2_spec {image : Image} {base : Word}
       rw [hu8j, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem_s8 a ha])
       (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
   obtain ⟨u9, hstL3, hu9pc, hu9_10, hregL3, hmemL3⟩ :=
-    loadLeBytes_spec hllb u8j hu8j_pc 0xaa2#64 8 (by decide) (by decide) (by decide)
+    loadLeBytes_spec hllb u8j hu8j_pc 0xaa1#64 8 (by decide) (by decide) (by decide)
       (by rw [hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp only [hu8, SymState.toState_getReg, usSymR2Mid2.res, RegFile.get, E.eval, BinOp.eval, hu7_8]; rfl)
       (by rw [hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
@@ -659,7 +662,7 @@ theorem us_region2_spec {image : Image} {base : Word}
   have hu9_8 : u9.getReg .x8 = 0xa96#64 := by
     rw [hregL3 .x8 (by decide), hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregM2 .x8 (by decide), hu7_8]
-  -- `[143..146]` save `s6`, call `load_le_bytes(0xaaa, 8)`
+  -- `[143..146]` save `s6`, call `load_le_bytes(0xaa9, 8)`
   have hsubM3 : CodeAt image (base + BitVec.ofNat 64 (4 * 137)) usR2Mid3 := by
     simpa [usR2Mid3] using CodeAt.sub hcode 137 2 (by decide)
   have hstM3 := symRun_reloc usSymR2Mid3 usIndepR2Mid3 hsubM3 u9 hu9pc'
@@ -684,7 +687,7 @@ theorem us_region2_spec {image : Image} {base : Word}
     readBuffer_of_memEqOutside (ranges := [(0x1060, 0x1090)]) hraw (fun a ha => by rw [hmem10j_8, hmem_s8 a ha])
       (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
   obtain ⟨u11, hstL4, hu11pc, hu11_10, hregL4, hmemL4⟩ :=
-    loadLeBytes_spec hllb u10j hu10j_pc 0xaaa#64 8 (by decide) (by decide) (by decide)
+    loadLeBytes_spec hllb u10j hu10j_pc 0xaa9#64 8 (by decide) (by decide) (by decide)
       (by rw [hu10j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp only [hu10, SymState.toState_getReg, usSymR2Mid3.res, RegFile.get, E.eval, BinOp.eval, hu9_8]; rfl)
       (by rw [hu10j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
@@ -701,14 +704,14 @@ theorem us_region2_spec {image : Image} {base : Word}
   have hregE : RegsPreserved [.x8, .x9, .x18, .x20, .x23] u11 t := SymState.regsPreserved (by decide) u11 _
   have hmem_t8 : ∀ a, t.getMem a = u8.getMem a := fun a => by
     rw [SymState.memEq_of_nil usMemR2End, hmemL4, hmem10j_8]
-  have hmid_lo : BitVec.ofNat 64 (readBuffer u8j 0xaa2 8).toNat = raw.extractLsb' BIT_OFF_MID 64 := by
-    have hsub := readBuffer_sub_raw hraw8j 2642 8 (by unfold S_BYTES; decide)
-    rw [show (0xaa2 : Nat) = 80 + 2642 by decide, hsub]
+  have hmid_lo : BitVec.ofNat 64 (readBuffer u8j 0xaa1 8).toNat = raw.extractLsb' BIT_OFF_MID 64 := by
+    have hsub := readBuffer_sub_raw hraw8j 2641 8 (by unfold S_BYTES; decide)
+    rw [show (0xaa1 : Nat) = 80 + 2641 by decide, hsub]
     apply BitVec.eq_of_toNat_eq; rw [bv_ofNat_toNat_of_lt (BitVec.isLt _)]
     exact congrArg BitVec.toNat (by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; rfl)
-  have hmid_hi : BitVec.ofNat 64 (readBuffer u10j 0xaaa 8).toNat = raw.extractLsb' (BIT_OFF_MID + 64) 64 := by
-    have hsub := readBuffer_sub_raw hraw10j 2650 8 (by unfold S_BYTES; decide)
-    rw [show (0xaaa : Nat) = 80 + 2650 by decide, hsub]
+  have hmid_hi : BitVec.ofNat 64 (readBuffer u10j 0xaa9 8).toNat = raw.extractLsb' (BIT_OFF_MID + 64) 64 := by
+    have hsub := readBuffer_sub_raw hraw10j 2649 8 (by unfold S_BYTES; decide)
+    rw [show (0xaa9 : Nat) = 80 + 2649 by decide, hsub]
     apply BitVec.eq_of_toNat_eq; rw [bv_ofNat_toNat_of_lt (BitVec.isLt _)]
     exact congrArg BitVec.toNat (by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; rfl)
   have hstTot := hst0.trans (hst1.trans (hst2.trans (hst3.trans (hstP1.trans (hj126.trans (hstL1.trans
@@ -743,18 +746,18 @@ theorem us_region2_spec {image : Image} {base : Word}
     by rw [hregE .x22 (by decide), hregL4 .x22 (by decide), hu10j, MachineState.getReg_setPC,
          MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
        simp only [hu10, SymState.toState_getReg, usSymR2Mid3.res, RegFile.get, E.eval, BinOp.eval,
-         hu9_10, BitVec.add_zero, show (0xaa2#64 : Word).toNat = 0xaa2 from rfl, hmid_lo],
+         hu9_10, BitVec.add_zero, show (0xaa1#64 : Word).toNat = 0xaa1 from rfl, hmid_lo],
     by simp only [ht, SymState.toState_getReg, usSymR2End.res, RegFile.get, E.eval, BinOp.eval,
-         hu11_10, BitVec.add_zero, show (0xaaa#64 : Word).toNat = 0xaaa from rfl, hmid_hi],
+         hu11_10, BitVec.add_zero, show (0xaa9#64 : Word).toNat = 0xaa9 from rfl, hmid_hi],
     by rw [hmem_t8, hmemM2 _ (by intro r hr; simp at hr; subst hr; decide), hmem7_6]
        simp only [hu6, SymState.toState_getMem, usSymR2Mid1.res, memEval, Addr.eval, E.eval, BinOp.eval,
          hu5_10', BitVec.add_zero]
        rw [if_pos (by decide)],
     by rw [hmem_t8]
        simp only [hu8, SymState.toState_getMem, usSymR2Mid2.res, memEval, Addr.eval, E.eval, BinOp.eval,
-         hu7_10, hu7_21, show (6#64 : Word).toNat % 64 = 6 from rfl, show (32#64 : Word).toNat % 64 = 32 from rfl]
+         hu7_10, hu7_19, hu7_d10, show (24#64 : Word).toNat % 64 = 24 from rfl]
        rw [if_pos (by decide), show (0xa9e#64 : Word).toNat = 0xa9e from rfl]
-       exact rHi_eq_of_readBuffer hraw6j hmid7,
+       exact rHi_eq_of_readBuffer hraw6j,
     fun l => by
       have ha : (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)).toNat = 0x1070 + 8 * l.val := by
         rw [BitVec.toNat_add, show ADDR_CTRS.toNat = 0x1070 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega

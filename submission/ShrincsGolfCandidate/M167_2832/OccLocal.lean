@@ -16,7 +16,7 @@ Provides:
 3. Generic 2-population (`jointGames_card`, for round `r = 11` guarded + `lgt`) and 3-population
    (`jointGames3_card`, for rounds `r = 0..10` guardless Model E) inclusion-exclusion theorems.
 4. Bitmask bijection `sum_powerset_eq_range_mask` (`n ∈ {3, 4}`) and exact `enumCW` enumeration
-   for `shape0` (`239`), `shapeM` (`296`), and `shapeL` (`154`).
+   for `shape0` (`311`), `shapeM` (`280`), and `shapeL` (`154`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccLocal
@@ -1013,7 +1013,7 @@ end GenericIE
 
 end ClassicalLocal
 
-/-! ### 6. Direct `ValidCW` Enumeration for Fast Kernel Summation (`N0=239`, `Nm=296`, `Nl=154`) -/
+/-! ### 6. Direct `ValidCW` Enumeration for Fast Kernel Summation (`N0=311`, `Nm=280`, `Nl=154`) -/
 
 def enumCW4 (c0 c1 c2 c3 E : Nat) : List (List Nat) :=
   (List.range (min c0 E + 1)).flatMap fun d0 =>
@@ -1028,8 +1028,8 @@ def enumCW3 (c0 c1 c2 E : Nat) : List (List Nat) :=
       let d2 := E - d0 - d1
       if d2 ≤ c2 then [[d0, d1, d2]] else []
 
-def enumCW0 : List (List Nat) := enumCW4 5 8 8 8 10
-def enumCWM : List (List Nat) := enumCW4 7 8 8 5 12
+def enumCW0 : List (List Nat) := enumCW4 6 8 9 9 11
+def enumCWM : List (List Nat) := enumCW4 7 9 9 4 12
 def enumCWL : List (List Nat) := enumCW3 9 15 21 21
 
 theorem mem_enumCW4_iff (c0 c1 c2 c3 E : Nat) (l : List Nat) :
@@ -1105,8 +1105,8 @@ theorem enumCW3_nodup (c0 c1 c2 E : Nat) : (enumCW3 c0 c1 c2 E).Nodup := by
     obtain ⟨_, _, ha⟩ := hla; obtain ⟨_, _, hb⟩ := hlb
     split_ifs at ha <;> split_ifs at hb <;> simp_all
 
-theorem enumCW0_nodup : enumCW0.Nodup := enumCW4_nodup 5 8 8 8 10
-theorem enumCWM_nodup : enumCWM.Nodup := enumCW4_nodup 7 8 8 5 12
+theorem enumCW0_nodup : enumCW0.Nodup := enumCW4_nodup 6 8 9 9 11
+theorem enumCWM_nodup : enumCWM.Nodup := enumCW4_nodup 7 9 9 4 12
 theorem enumCWL_nodup : enumCWL.Nodup := enumCW3_nodup 9 15 21 21
 
 private abbrev f40 : Fin 4 := ⟨0, by decide⟩
@@ -1126,7 +1126,7 @@ theorem sum_validCW0_eq_enum {M : Type*} [AddCommMonoid M] (f : List Nat → M) 
   · intro w _
     rw [List.mem_toFinset, enumCW0, mem_enumCW4_iff]
     have hc := w.property.1
-    have hs : ∑ j : Fin 4, (w.val j).val = 10 := w.property.2
+    have hs : ∑ j : Fin 4, (w.val j).val = 11 := w.property.2
     rw [Fin.sum_univ_four] at hs
     exact ⟨_, _, _, _, rfl, hc f40, hc f41, hc f42, hc f43, hs⟩
   · intro w₁ _ w₂ _ h
@@ -1143,12 +1143,12 @@ theorem sum_validCW0_eq_enum {M : Type*} [AddCommMonoid M] (f : List Nat → M) 
     rw [List.mem_toFinset, enumCW0, mem_enumCW4_iff] at hl
     obtain ⟨d0, d1, d2, d3, rfl, h0, h1, h2, h3, hs⟩ := hl
     let w : ValidCW shape0 :=
-      ⟨![⟨d0, by show d0 < 11; omega⟩, ⟨d1, by show d1 < 11; omega⟩,
-         ⟨d2, by show d2 < 11; omega⟩, ⟨d3, by show d3 < 11; omega⟩],
+      ⟨![⟨d0, by show d0 < 12; omega⟩, ⟨d1, by show d1 < 12; omega⟩,
+         ⟨d2, by show d2 < 12; omega⟩, ⟨d3, by show d3 < 12; omega⟩],
        ⟨fun i => by
           rcases i with ⟨iv, hiv⟩; change iv < 4 at hiv
           interval_cases iv <;> simp [shape0, cap0] <;> omega,
-        by show ∑ i : Fin 4, _ = 10; rw [Fin.sum_univ_four]; exact hs⟩⟩
+        by show ∑ i : Fin 4, _ = 11; rw [Fin.sum_univ_four]; exact hs⟩⟩
     exact ⟨w, Finset.mem_univ _, rfl⟩
   · intro _ _; rfl
 

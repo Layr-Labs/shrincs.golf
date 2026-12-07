@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.M167_2832.Codec
 /-!
 # `M167_2832` Ideal Functional Specification (`Scheme.lean`)
 
-Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,829 B`),
+Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,832 B`),
 matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
 - Keygen (`392,639` comps): builds L3 512-leaf Merkle tree (`416` WOTS+C leaves + `96` pad leaves),
   returns `pkRootOf` (low 128 bits of top 256-bit root).
@@ -17,7 +17,7 @@ matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
   `baseChild = (ow % 16) * 16 + lf`), `r = 0` root `merkleNodeOf`, 4-level binary Merkle tree with merged root.
 - Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [992, 992, 512, 416]`): upfront L3 heap (`392,638` comps),
   `H_msg` top-tree gate carry (`T_msg = 83,531`), full-capacity `C = 1` unranked WOTS+C carry
-  (`T_l = [48221, 48221, 41450, 48221]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
+  (`T_l = [52410, 52410, 39270, 52410]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
   `HMSG_MAX_TRIALS = 2^26`, and exact `2,322`-compression verifier (`verifyIdeal`).
 -/
 
@@ -330,7 +330,7 @@ def bgsVerifyMerkleM (pos : Nat) :
       let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
       bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
 
-/-- Full BGS-CC FTS verification (`541` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
   let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)

@@ -202,7 +202,7 @@ def locGLNum (is0 : Bool) (v o u : Nat) : Int :=
     acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : Int) * (sVoVal is0 mask v o : Int))) 0
 
 def locGLDen (is0 : Bool) (v o u : Nat) : Nat :=
-  (if is0 then 239 else 296) ^ (v + o + 1) * 15 ^ (o + u)
+  (if is0 then 311 else 280) ^ (v + o + 1) * 15 ^ (o + u)
 
 /-- Exact cross-multiplied soundness of `loc0Arr160` (`728` cells). -/
 theorem locGL160_cert_0 :

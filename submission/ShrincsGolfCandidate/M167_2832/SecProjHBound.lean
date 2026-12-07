@@ -342,8 +342,8 @@ theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ
     (hgood : M_PR ≤ (survivingPos E.e).card) :
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q := by
   obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hgood
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 97)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
     intro r
     change Pr[= r | r0Dist] = _
     rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
@@ -536,8 +536,8 @@ theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : N
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
       ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) := by
   classical
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 97)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
     intro r; change Pr[= r | r0Dist] = _; rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
   obtain ⟨hFM, hqt, _, hQq⟩ := detFMHyp_r97 (Pfam E.e) hline hr0 (Aof E adv Q) Q (2 ^ 40) hQ
   have htail := tail_cap_le_r97 hFM hqt hQq
@@ -786,7 +786,7 @@ private theorem wotsLeafOfPos_eq_wLeafOf (l : Fin 4) (p : HTPos) :
     wotsLeafOfPos ⟨l.val, l.isLt⟩ (htPosToFin p) = wLeafOf l (posPref l.val p) := by
   rcases p with ⟨l0, l1, l2, l3⟩
   have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 992 := l1.isLt
-  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 418 := l3.isLt
+  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 416 := l3.isLt
   unfold wLeafOf wotsLeafOfPos htPosToFin
   congr 1
   · apply Fin.ext; dsimp only
@@ -865,8 +865,8 @@ private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos 
   simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two,
     show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hlost h0 h1 h2 h3
   have hok := mpr_loss_ok
-  have hH : HT_INST = 210605441024 := rfl
-  have hM : M_PR = 210588434529 := rfl
+  have hH : HT_INST = 209597759488 := rfl
+  have hM : M_PR = 209076912225 := rfl
   omega
 
 private def prExp' : Fin 4 → Nat
@@ -990,16 +990,16 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     fin_cases l
-    · change ((210605441024 : Nat).choose 80000 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 80000 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_stirling_ratio (n := 210605441024) (k := 80000) (b := 23) (a := 31) (d := 32) (m := 22) (E := 164)
+    · change ((209597759488 : Nat).choose 80000 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 80000 ≤ ((2 : ℝ) ^ 164)⁻¹
+      exact tail_stirling_ratio (n := 209597759488) (k := 80000) (b := 23) (a := 15) (d := 16) (m := 11) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-    · change ((212303872 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 200 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_stirling_ratio (n := 212303872) (k := 200) (b := 23) (a := 1) (d := 2) (m := 1) (E := 164)
+    · change ((211288064 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 200 ≤ ((2 : ℝ) ^ 164)⁻¹
+      exact tail_stirling_ratio (n := 211288064) (k := 200) (b := 23) (a := 1) (d := 2) (m := 1) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-    · change ((214016 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 27)⁻¹) ^ 18 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_num (n := 214016) (k := 18) (b := 27) (E := 164) prTailNat_2
-    · change ((418 : Nat).choose 1 : ℝ) * (((2 : ℝ) ^ 170)⁻¹) ^ 1 ≤ ((2 : ℝ) ^ 161)⁻¹
-      exact tail_num (n := 418) (k := 1) (b := 170) (E := 161) prTailNat_3
+    · change ((212992 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ 18 ≤ ((2 : ℝ) ^ 164)⁻¹
+      exact tail_num (n := 212992) (k := 18) (b := 30) (E := 164) prTailNat_2
+    · change ((416 : Nat).choose 2 : ℝ) * (((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ ((2 : ℝ) ^ 161)⁻¹
+      exact tail_num (n := 416) (k := 2) (b := 92) (E := 161) prTailNat_3
   refine hstep1.trans ((Finset.sum_le_sum fun l _ => hlayer l).trans ?_)
   simp only [Fin.sum_univ_four, prExp']
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),

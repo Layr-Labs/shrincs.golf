@@ -281,8 +281,8 @@ theorem termL_round_bound {I : Type*} [Fintype I] [DecidableEq I]
       simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
         Fintype.card_fin, card_validCW_shapeL]
       congr 1
-      have h159 : (BGS_NL : ℚ) = 154 := by unfold BGS_NL; norm_num
-      rw [h159]; push_cast; ring
+      have h154 : (BGS_NL : ℚ) = 154 := by unfold BGS_NL; norm_num
+      rw [h154]; push_cast; ring
     rw [heq, hM_card]
     have hb := lgtLocalBound l M
     have hU : OccLocalDataL.UNIT = UNIT := by unfold OccLocalDataL.UNIT UNIT; rfl
@@ -308,7 +308,7 @@ theorem guardless_local_umean (is0 : Bool) (l : Nibble)
       then (1 : ℚ) else 0) ≤
     (locGL160 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (UNIT : ℚ) := by
   intro sh hm
-  let N : Nat := if is0 then 239 else 296
+  let N : Nat := if is0 then 311 else 280
   have hcard_sh : Fintype.card (ValidCW sh) = N := by
     cases is0
     · exact card_validCW_shapeM

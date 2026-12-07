@@ -8,7 +8,7 @@ Zero dependency on `Bgs4.Scheme`. Provides:
 1. `sampleFnOnto` laws (`sampleFnOnto_append`, `sampleFnOnto_perm`, `sampleFnOnto_split_filter`,
    `sampleFnOnto_eval_one`, `sampleFnOnto_eval_two`).
 2. `M167_2832` point-mass constants (`mS`, `m1`, `mC`, `mA`, `mW`) and `siteRedBound`, all bounded
-   against `cMax = (2^59 + 148) / (148 · 2^179)`.
+   against `cMax = (2^59 + HI_A) / (HI_A · 2^179)`.
 3. `sampleRem` and `queryBadOSafe` (guarded by `¬ BadHalfCasc sd` on the non-`tag4` branch),
    with the static one-query cost bound **`queryBadOSafe_prob_le ≤ cMax`**.
 -/
@@ -178,27 +178,31 @@ theorem cMax_eq_fr : cMax = fr cNumM167 cDenM167 := by
   rw [ENNReal.ofReal_div_of_pos (by unfold cDenM167; positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def m1 : ℝ≥0∞ := fr 1 (176 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mC : ℝ≥0∞ := fr 1 (148 * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (148 * 2 ^ 120) + fr 1 (2 ^ 184)
+noncomputable def m1 : ℝ≥0∞ := fr 1 (HI_1 * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mC : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 121) + fr 1 (2 ^ 185)
+noncomputable def mA : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 184)
 noncomputable def mW : ℝ≥0∞ := fr K_HIT_144 (2 ^ 144)
 
 theorem m1_le_mC : m1 ≤ mC := by
   unfold m1 mC
+  simp only [HI_A, HI_1]
   exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
 
 theorem mC_le_mA : mC ≤ mA := by
   unfold mC mA
+  simp only [HI_A]
   exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
     (fr_le_fr (by positivity) (by positivity) (by norm_num))
 
 theorem mS_le_mA : mS ≤ mA := by
   unfold mS mA
+  simp only [HI_A]
   refine le_trans ?_ le_self_add
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
 private theorem mA_le_inv2_127 : mA ≤ fr 1 (2 ^ 127) := by
   unfold mA
+  simp only [HI_A]
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
@@ -211,20 +215,22 @@ private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
 
 theorem mC_add_mC_le_cMax : mC + mC ≤ cMax := by
   rw [cMax_eq_fr]; unfold mC cNumM167 cDenM167
-  rw [show fr 1 (148 * 2 ^ 121) + fr 1 (2 ^ 185) + (fr 1 (148 * 2 ^ 121) + fr 1 (2 ^ 185)) =
-      (fr 1 (148 * 2 ^ 121) + fr 1 (148 * 2 ^ 121)) + (fr 1 (2 ^ 185) + fr 1 (2 ^ 185)) by ring]
+  simp only [HI_A]
+  rw [add_add_add_comm]
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity),
     fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
 theorem mS_add_m1_le_cMax : mS + m1 ≤ cMax := by
   rw [cMax_eq_fr]; unfold mS m1 cNumM167 cDenM167
+  try simp only [HI_A, HI_1]
   rw [← add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
 theorem mA_add_mA_sq_le_cMax : mA + mA * mA ≤ cMax := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
   rw [cMax_eq_fr]; unfold mA cNumM167 cDenM167
+  try simp only [HI_A, HI_1]
   rw [add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
@@ -234,6 +240,7 @@ theorem mS_le_cMax : mS ≤ cMax := mS_le_mA.trans mA_le_cMax
 theorem mW_add_mA_sq_le_cMax : mW + mA * mA ≤ cMax := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
   rw [cMax_eq_fr]; unfold mW K_HIT_144 cNumM167 cDenM167
+  try simp only [HI_A, HI_1]
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
@@ -320,7 +327,7 @@ theorem signedConsistent_leaf_lt_htN {sd : List GoodDigest}
   rw [hlv]
   rcases gd.htPos with ⟨l0, l1, l2, l3⟩
   have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 992 := l1.isLt
-  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 418 := l3.isLt
+  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 416 := l3.isLt
   rcases w with ⟨⟨l, hl⟩, _, _⟩
   have hlCases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hlCases with rfl | rfl | rfl | rfl <;>

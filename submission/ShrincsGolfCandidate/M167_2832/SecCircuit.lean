@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 /-! ### 1. Basic Parameter Bounds & Bit-Layout Arithmetic -/
 
 /-- WOTS+C search vector length (`2^22`, strictly above max `htMaxCtr 3 = 3,342,171`). -/
-def M_WOTS : Nat := 2 ^ 23
+def M_WOTS : Nat := 2 ^ 22
 
 def htSearchCap (mWots l : Nat) : Nat := min mWots (htMaxCtr l)
 
@@ -204,9 +204,9 @@ theorem htPosToFin_inj {p q : HTPos} (h : htPosToFin p = htPosToFin q) : p = q :
   have hv := congrArg Fin.val h
   rcases p with ⟨a0, a1, a2, a3⟩; rcases q with ⟨b0, b1, b2, b3⟩
   have ha0 : a0.val < 992 := a0.isLt; have ha1 : a1.val < 992 := a1.isLt
-  have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 418 := a3.isLt
+  have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 416 := a3.isLt
   have hb0 : b0.val < 992 := b0.isLt; have hb1 : b1.val < 992 := b1.isLt
-  have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 418 := b3.isLt
+  have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 416 := b3.isLt
   simp only [htPosToFin, htPosToNat] at hv
   refine Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Fin.ext ?_))) <;>
     (dsimp only; omega)
@@ -405,8 +405,8 @@ def labelDepth : Label → Nat
   | .inl (.ht _ _ _ _) => 0
   | .inr (.bgsLeaf11 _ _ _ step) => 1 + step.val
   | .inr (.bgsLeafGL _ layer _ _) => (11 - layer.val) * 100
-  | .inr (.bgsEdge _ layer _ depth _ step) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 16 + step.val
-  | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 16 + 15
+  | .inr (.bgsEdge _ layer _ depth _ step) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + step.val
+  | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + 16
   | .inr (.bgsMerkle _ h _) => 1300 + h.val
   | .inr (.htF _ _ _ _ step) => 1 + step.val
   | .inr (.htLeaf _ _ _) => 60

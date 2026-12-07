@@ -131,27 +131,27 @@ private theorem buildL3LevelsM_blocks (h : Hash) :
     omega
 
 private theorem sum_l3_leaves_blocks :
-    (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 941 else 7) = 393996 := by
+    (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 941 else 7) = 392128 := by
   have hrew : (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 941 else 7) =
-      ∑ j ∈ Finset.range 512, if j < 418 then 941 else 7 := by
+      ∑ j ∈ Finset.range 512, if j < 416 then 941 else 7 := by
     apply Finset.sum_congr rfl; intro j hj
     have hjlt : j < 512 := Finset.mem_range.mp hj
     rw [show 512 - (512 - j) = j by omega]; rfl
   rw [hrew, Finset.sum_ite, Finset.sum_const, Finset.sum_const]
-  have h1 : (Finset.range 512).filter (fun j => j < 418) = Finset.range 418 := by
+  have h1 : (Finset.range 512).filter (fun j => j < 416) = Finset.range 416 := by
     ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
-  have h2 : ((Finset.range 512).filter (fun j => ¬ j < 418)).card = 94 := by
-    have hdisj : Disjoint ((Finset.range 512).filter (fun j => j < 418))
-        ((Finset.range 512).filter (fun j => ¬ j < 418)) :=
+  have h2 : ((Finset.range 512).filter (fun j => ¬ j < 416)).card = 96 := by
+    have hdisj : Disjoint ((Finset.range 512).filter (fun j => j < 416))
+        ((Finset.range 512).filter (fun j => ¬ j < 416)) :=
       Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1)
-    have hunion := Finset.filter_union_filter_not_eq (p := fun j => j < 418) (Finset.range 512)
+    have hunion := Finset.filter_union_filter_not_eq (p := fun j => j < 416) (Finset.range 512)
     have hcard := congrArg Finset.card hunion
     rw [Finset.card_union_of_disjoint hdisj, h1, Finset.card_range, Finset.card_range] at hcard
     omega
   rw [h1, Finset.card_range, h2]; decide
 
 theorem compBlocks_buildL3HeapM_false (h : Hash) (skSeed : BitVec 128) :
-    compBlocks h (buildL3HeapM skSeed false) = 394506 := by
+    compBlocks h (buildL3HeapM skSeed false) = 392638 := by
   unfold buildL3HeapM
   have hl := buildL3LeavesM_blocks_len h skSeed 512 []
   have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed 512 [])).length = 2 ^ (8 + 1) := by
@@ -230,7 +230,7 @@ theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSi
 
 theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedSig)
     {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 45 := by
+    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 46 := by
   unfold bgsVerifyRoundM
   have hr11 : ri ≠ 11 := by omega
   have hr0 : ri ≠ 0 := by omega
@@ -245,7 +245,7 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   omega
 
 theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 44 := by
+    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 48 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
@@ -266,12 +266,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 544 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 558 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 541 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 541
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 555 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 555
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 44 + 45 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 48 + 46 * rem := by
       intro rem
       induction rem with
       | zero =>

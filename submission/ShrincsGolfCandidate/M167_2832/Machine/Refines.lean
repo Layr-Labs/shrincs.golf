@@ -105,7 +105,7 @@ theorem termination : submission.Termination := by
     rcases input with ⟨msg, pk, raw⟩
     exact Nat.lt_of_le_of_lt (verify_cycles h msg pk raw) (by unfold CYCLE_LIMIT; decide)
 
-/-- Full competition certificate for `M167_2832` (`S = 2,829 B`, `A = 19,568 B`, `C = 565,800`). -/
+/-- Full competition certificate for `M167_2832` (`S = 2,828 B`, `A = 19,568 B`, `C = 565,600`). -/
 theorem certificate : ShrincsGolf.Certificate submission 565600 :=
   m167_certificate_of_machine
     (layout := m167Layout) (image := m167Images) (C := 565600)

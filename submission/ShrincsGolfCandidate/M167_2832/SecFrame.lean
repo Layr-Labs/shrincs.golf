@@ -842,16 +842,16 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   rw [wirePrfMsg_of_prfMsgFrame hf]
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 33 ++ w1)
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 32 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
-    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 33).setWidth 64) = r := by
+    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 32).setWidth 64) = r := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   unfold R_BITS at hi
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · simp [hlt, show i - 64 < 33 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · simp [hlt, show i - 64 < 32 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
 
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
   let r := rOfWords (unpackWord q.2 1) (unpackWord q.2 2)
@@ -864,7 +864,7 @@ theorem hMsgFrame_wireHMsg (r : RVal) (msg : Message) :
   have hw : ∀ j, j < 8 → unpackWord (wireHMsg r msg).2 j =
       (if j = 0 then BitVec.ofNat 64 TAG_H_MSG
       else if j = 1 then r.extractLsb' 0 64
-      else if j = 2 then (r.extractLsb' 64 33).setWidth 64
+      else if j = 2 then (r.extractLsb' 64 32).setWidth 64
       else if j = 3 then msg.extractLsb' 0 64
       else if j = 4 then msg.extractLsb' 64 64
       else if j = 5 then msg.extractLsb' 128 64

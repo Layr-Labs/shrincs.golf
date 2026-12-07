@@ -40,15 +40,6 @@ def buildW1Same (sqLoc : List (List (List Nat))) : List (List (List (List Nat)))
           (List.range (z + 1)).map fun j => w1SameEntry sqLoc z m1 m2 j
         else []
 
-def buildSqS0Diag (k20Diag : List (List Nat)) : List (List (List Nat)) :=
-  (List.range (Q_PAIR + 1)).map fun z =>
-    let m16z := listGet [] m16ExactTbl z
-    let k2zm := listGet [] k20Diag z
-    (List.range (z + 1)).map fun a =>
-      let ka := listGetN k2zm a
-      (List.range (z - a + 1)).map fun b =>
-        min PUNIT (ceilSqrt512 (capPigeonFast m16z z a b ka * PUNIT))
-
 def buildWVsDiffRow (z : Nat) (sqSzm : List (List Nat)) : List (List Nat) :=
   (List.range (z + 1)).map fun a =>
     let sqA := listGet [] sqSzm a
@@ -61,7 +52,7 @@ def buildWVsDiff0Diag (sqS0D : List (List (List Nat))) : List (List (List Nat)) 
 def checkCert2 : Bool :=
   (sqLocLit == buildSqLocM2Tbl) &&
   (w1SameLit == buildW1Same sqLocLit) &&
-  (sqS0DiagLit == buildSqS0Diag k20DiagLit) &&
+  (sqS0DiagLit == buildSqS0Diag (buildK2ABDiag true)) &&
   (wVsDiff0DiagLit == buildWVsDiff0Diag sqS0DiagLit)
 
 theorem checkCert2_ok : checkCert2 = true := by decide +kernel
@@ -69,7 +60,7 @@ theorem checkCert2_ok : checkCert2 = true := by decide +kernel
 private theorem cert2_conj :
     sqLocLit = buildSqLocM2Tbl ∧
     w1SameLit = buildW1Same sqLocLit ∧
-    sqS0DiagLit = buildSqS0Diag k20DiagLit ∧
+    sqS0DiagLit = buildSqS0Diag (buildK2ABDiag true) ∧
     wVsDiff0DiagLit = buildWVsDiff0Diag sqS0DiagLit := by
   have h := checkCert2_ok
   unfold checkCert2 at h
@@ -78,7 +69,7 @@ private theorem cert2_conj :
 
 theorem sqLocLit_eq : sqLocLit = buildSqLocM2Tbl := cert2_conj.1
 theorem w1SameLit_eq : w1SameLit = buildW1Same sqLocLit := cert2_conj.2.1
-theorem sqS0DiagLit_eq : sqS0DiagLit = buildSqS0Diag k20DiagLit := cert2_conj.2.2.1
+theorem sqS0DiagLit_eq : sqS0DiagLit = buildSqS0Diag (buildK2ABDiag true) := cert2_conj.2.2.1
 theorem wVsDiff0DiagLit_eq : wVsDiff0DiagLit = buildWVsDiff0Diag sqS0DiagLit := cert2_conj.2.2.2
 
 end ShrincsGolfCandidate.M167_2832.PairDPTableCert2

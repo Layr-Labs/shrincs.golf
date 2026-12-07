@@ -29,7 +29,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 
-set_option maxRecDepth 40000
+set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-! ============================================================================

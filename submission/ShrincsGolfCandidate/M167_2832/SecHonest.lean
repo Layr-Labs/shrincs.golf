@@ -481,20 +481,14 @@ theorem bgsTopPair_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
 
 /-! ### 4. HT Agreement Under `AgreesOnCircuit` -/
 
+/-- PIS-2: the start of chain `ci` of a non-pad leaf is the cubic in the two PRF answers (`prfHtPis`). -/
 theorem htSeedVal_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
-    (lf : Fin (2 ^ htHeight l.val)) (ci : Fin (htL l.val)) :
+    (lf : Fin (2 ^ htHeight l.val)) (hlf : lf.val < htN l.val) (ci : Fin (htL l.val)) :
     htSeedVal h skSeed l.val tr.val lf.val ci.val = labelNode v (.inl (.ht l tr lf ci)) := by
   unfold htSeedVal
-  have hp : ci.val / 2 < (htL l.val + 1) / 2 := by have := ci.isLt; omega
-  by_cases h0 : ci.val % 2 = 0
-  · rw [if_pos h0, hag.prfHtLo l tr lf ⟨ci.val / 2, hp⟩]
-    simp only [labelNode_inl]
-    congr 2; exact congrArg (Seed.ht l tr lf) (Fin.ext (by dsimp; omega))
-  · have h1 : 2 * (ci.val / 2) + 1 < htL l.val := by have := ci.isLt; omega
-    rw [if_neg h0, hag.prfHtHi l tr lf ⟨ci.val / 2, hp⟩ h1]
-    simp only [labelNode_inl]
-    congr 2; exact congrArg (Seed.ht l tr lf) (Fin.ext (by dsimp; omega))
+  simp only [labelNode_inl]
+  rw [hag.prfHtPis l tr lf hlf ci]
 
 theorem htChainVal_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
@@ -525,19 +519,19 @@ theorem htChainVal_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
 
 theorem htLeafEnd_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
-    (lf : Fin (2 ^ htHeight l.val)) (ci : Fin (htL l.val)) :
+    (lf : Fin (2 ^ htHeight l.val)) (hlf : lf.val < htN l.val) (ci : Fin (htL l.val)) :
     htLeafEnd h skSeed l.val tr.val lf.val ci.val =
       labelNode v (htChainLabel l tr lf ci (htW l.val - 1) le_rfl) := by
   unfold htLeafEnd
-  rw [htSeedVal_agrees hag l tr lf ci, htChainVal_agrees hag l tr lf ci (htW l.val - 1) le_rfl]
+  rw [htSeedVal_agrees hag l tr lf hlf ci, htChainVal_agrees hag l tr lf ci (htW l.val - 1) le_rfl]
 
 theorem htLeafMid_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
-    (lf : Fin (2 ^ htHeight l.val)) (ci : Fin (htL l.val)) (w : WotsDigits) :
+    (lf : Fin (2 ^ htHeight l.val)) (hlf : lf.val < htN l.val) (ci : Fin (htL l.val)) (w : WotsDigits) :
     htLeafMid h skSeed l.val tr.val lf.val ci.val w =
       labelNode v (htChainLabel l tr lf ci ((htW l.val - 1) - wotsNat w ci.val) (Nat.sub_le _ _)) := by
   unfold htLeafMid
-  rw [htSeedVal_agrees hag l tr lf ci, htChainVal_agrees hag l tr lf ci _ (Nat.sub_le _ _)]
+  rw [htSeedVal_agrees hag l tr lf hlf ci, htChainVal_agrees hag l tr lf ci _ (Nat.sub_le _ _)]
 
 theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) :
@@ -559,7 +553,7 @@ theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
         intro i hi1 hi2
         simp only [List.length_map, List.length_range] at hi1
         simp only [List.getElem_map, List.getElem_range, List.getElem_finRange, Function.comp_def]
-        exact htLeafEnd_agrees hag l tr lf ⟨i, hi1⟩
+        exact htLeafEnd_agrees hag l tr lf hN ⟨i, hi1⟩
       unfold htLeafRaw
       rw [hlist]
       have hq : wireWotsLeaf l.val tr.val idx ((parents (.htLeaf l tr lf)).map (labelNode v)) =
@@ -569,7 +563,8 @@ theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     · rw [if_neg hN]
       unfold htPadLeafRaw; dsimp only
       have hp0 : (0 : Nat) < (htL l.val + 1) / 2 := by have := one_lt_htL l.val; omega
-      rw [hag.prfHtLo l tr lf ⟨0, hp0⟩, hag.prfHtHi l tr lf ⟨0, hp0⟩ (one_lt_htL l.val)]
+      rw [hag.prfHtLo l tr lf ⟨0, hp0⟩ (Nat.le_of_not_lt hN),
+        hag.prfHtHi l tr lf ⟨0, hp0⟩ (one_lt_htL l.val) (Nat.le_of_not_lt hN)]
       simp only [Nat.mul_zero]
       have hq : wireWotsLeaf l.val tr.val idx
           [seedNode (v.sv (.ht l tr lf ⟨0, htL_pos l.val⟩)),
@@ -664,12 +659,13 @@ theorem htCanonCur_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
 
 /-! ### 5. Honest WOTS Search, `TrialRejected`, and `canonicalParsedSig` -/
 
-/-- Signer's `H_wots` counter search at WOTS leaf `w` on its honest merged input pair. -/
+/-- Signer's `H_wots` counter search at WOTS leaf `w` on its honest merged input pair (PIS-2 skip
+rule B: `searchLoopSkip` with the filed target decoder, `skipOK` and budget `SKIP_K`). -/
 def honestWotsSearch (h : Hash) (v : CircuitVals) (w : WotsLeaf) : Option (Nat × WotsDigits) :=
-  evalWithAnswerFn h (searchLoop
+  evalWithAnswerFn h (WotsSkip.searchLoopSkip
     (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair v w).1 (honestMsgPair v w).2)
-    (decodeHWotsTarget w.l.val (auth0CarryOf v w))
-    (htMaxCtr w.l.val) 0)
+    (decodeHWotsTarget w.l.val (auth0CarryOf v w)) (WotsSkip.skipOK w.l.val)
+    (htMaxCtr w.l.val) 0 WotsSkip.SKIP_K)
 
 /-- Trial `i` is rejected under `(h, v)`: `H_msg` fails to decode or some HT layer WOTS search fails. -/
 def TrialRejected (h : Hash) (v : CircuitVals) (r0 : RVal) (msg : Message) (i : Nat) : Prop :=
@@ -981,10 +977,10 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
       unfold htCanonAuth0 htTreeNode; rw [if_pos hsibN]
   unfold signHtLayerM; dsimp only
   rw [hauth0Step, evalWithAnswerFn_bind]
-  have hsearchEq : evalWithAnswerFn h (searchLoop
+  have hsearchEq : evalWithAnswerFn h (WotsSkip.searchLoopSkip
         (fun ctr => wireHWots l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) ctr (honestMsgPair v wl).1 (honestMsgPair v wl).2)
         (decodeHWotsTarget l.val (auth0Strip l.val (labelNode v (.inr (auth0Site wl)))).2)
-        (htMaxCtr l.val) 0) = honestWotsSearch h v wl := by
+        (WotsSkip.skipOK l.val) (htMaxCtr l.val) 0 WotsSkip.SKIP_K) = honestWotsSearch h v wl := by
     unfold honestWotsSearch auth0CarryOf wl wotsLeafOfPos
     dsimp only; rw [hlfEq]; rfl
   rw [hsearchEq]
@@ -993,7 +989,7 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
   | some pW =>
     rcases pW with ⟨ctr, wdigs⟩
     dsimp only
-    obtain ⟨_, _, hdecTgt⟩ := evalWithAnswerFn_searchLoop_some h _ _ _ 0 (ctr, wdigs) hf
+    obtain ⟨_, _, hdecTgt, _⟩ := evalWithAnswerFn_searchLoopSkip_some h _ _ _ _ 0 _ (ctr, wdigs) hf
     have hdecCarry := (decodeHWotsTarget_some_iff l.val (auth0CarryOf v wl) _ wdigs).mp hdecTgt
     have hv : wotsValidX l.val wdigs := ((decodeHWotsCarry_some_iff l.val _ _ _).mp hdecCarry).1
     have hchList : ((List.range (htL l.val)).map fun c => htLeafMid h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) c wdigs) =
@@ -1003,7 +999,10 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
       simp only [List.length_map, List.length_range] at hc1
       simp only [canonicalHtChainsAll, List.getElem_map, List.getElem_range, List.getElem_finRange]
       rw [hlfEq]
-      exact htLeafMid_agrees hag l wl.tree wl.leaf ⟨c, hc1⟩ wdigs
+      have hwlN : wl.leaf.val < htN l.val := by
+        have h1 : wl.leaf.val = gd.htLeafAt l.val := by rw [hlfEq]; rfl
+        rw [h1]; exact hlfN
+      exact htLeafMid_agrees hag l wl.tree wl.leaf hwlN ⟨c, hc1⟩ wdigs
     by_cases hl3 : l.val < 3
     · rw [if_pos hl3, dif_pos hl3, dif_pos hl3]
       set hh := htHeight l.val

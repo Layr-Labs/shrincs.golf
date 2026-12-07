@@ -183,7 +183,7 @@ theorem smallHeadRad_bounds (k : Nat) (hk : k < 10) :
 
 theorem smallHead_prod_val :
     smallHeadList.prod =
-      652615 * 652615 * 723022 * 2610459 * 68 * 212 * 212 * 249 * 212 * 64 := by
+      652720 * 652720 * 723039 * 2610879 * 58 * 212 * 212 * 249 * 212 * 64 := by
   decide +kernel
 
 theorem shrink_10 : 2 ^ 1328 ≤ smallHeadList.prod * 2 ^ (32 * 40) := by

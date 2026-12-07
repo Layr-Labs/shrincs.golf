@@ -6,8 +6,7 @@ import ShrincsGolfCandidate.M167_2832.PairDPTableCert4
 Uses the precomputed, kernel-certified literal tables from `PairDPTableDataA/B` + `PairDPTableCert0..4`:
 - Precomputed `k1M`, `k2M`, `k10Diag`, `k20Diag`, `sqSM`, `wVsDiffM`, `wVsDiff0Diag`
 - Precomputed `w1Same` (eliminates triple loop in `stepV1`)
-- Precomputed `capK1M`, `minK1M`, `capK10Diag`, `minK10Diag` + sparse `deltaCapK1M`
-  (`m16 - delta` factorization for `s2TII`, >2× speedup and >2× lower kernel memory!)
+- Precomputed exact 14-leaf `capK1M` (`k1AB` mid), `capK10Diag` (`k1AB` round 0), plus `minK1M`, `minK10Diag`
 - Compact upper-triangle checkpoint representation `PairCkpt` (`vs`, `v1Up`, `v2Up`)
   with exact round-by-round and slice-split soundness theorems into `PairDPKernel.pairDPVal`.
 -/
@@ -38,11 +37,6 @@ def dot2Nat : List (List Nat) → List (List Nat) → Nat
   | _, [] => 0
   | r1 :: rs1, r2 :: rs2 => dotNat r1 r2 + dot2Nat rs1 rs2
 
-def subNatList : List Nat → List Nat → List Nat
-  | [], _ => []
-  | a :: as, [] => a :: as
-  | a :: as, b :: bs => (a - b) :: subNatList as bs
-
 def axpyK1Dense (dj2 : Nat) : List Nat → List (List Nat) → List Nat → List Nat
   | [], _, acc => acc
   | _, [], acc => acc
@@ -50,35 +44,13 @@ def axpyK1Dense (dj2 : Nat) : List Nat → List (List Nat) → List Nat → List
     let acc' := if w = 0 then acc else axpyNat w acc (row.drop dj2)
     axpyK1Dense dj2 ws rows acc'
 
-def axpyK1Sparse (dj2 : Nat) (tri : List (List Nat)) (dj1 : Nat) :
-    List (Nat × Nat) → List Nat → List Nat
-  | [], acc => acc
-  | (k1, d) :: rest, acc =>
-    axpyK1Sparse dj2 tri dj1 rest (axpyNat d acc ((listGet [] tri (dj1 + k1)).drop dj2))
-
-/-- Base `m16` `T_II` sums shared across ALL `m2` for a fixed `(z1, z2)`. -/
-def computeS2BaseM16 (z1 z2 : Nat) (e2r : List (List (List (List Nat)))) : List (List Nat) :=
-  let m16_2 := listGet [] m16ExactTbl z2
-  (List.range (z1 + 1)).map fun j1 =>
-    let j1c := min j1 MCAP
-    let dj1 := j1 - j1c
-    let lenK2 := z1 - j1 + 1
-    let e2_j1 := listGet [] e2r j1c
-    let init := List.replicate lenK2 0
-    (List.range (z2 + 1)).foldl (fun aII j2 =>
-      let j2c := min j2 MCAP
-      let dj2 := j2 - j2c
-      let tri := listGet [] e2_j1 j2c
-      let m16j := (listGet [] m16_2 j2).drop 1
-      axpyK1Dense dj2 m16j (tri.drop (dj1 + 1)) aII) init
-
-/-- Mid-round (`is0 = false`) shared `(ts1, tI, tII)` using precomputed `baseII` and sparse `deltaCapK1MLit`. -/
-def computeS2OptMid (z1 z2 m2 : Nat) (baseII : List (List Nat))
+/-- Mid-round (`is0 = false`) shared `(ts1, tI, tII)` using precomputed `capK1MLit` (`k1AB`) and `minK1MLit`. -/
+def computeS2OptMid (z1 z2 m2 : Nat)
     (e1r : List (List (List Nat))) (e2r : List (List (List (List Nat)))) :
     List Nat × List (List Nat) × List (List Nat) :=
   let k1_2 := listGet [] (listGet [] k1MLit z2) m2
   let cap2 := listGet [] (listGet [] capK1MLit z2) m2
-  let del2 := listGet [] (listGet [] deltaCapK1MLit z2) m2
+  let min2 := listGet [] (listGet [] minK1MLit z2) m2
   let ts1 := (List.range (z1 + 1)).map fun j1 =>
     let j1c := min j1 MCAP
     let s := (List.range (z2 + 1)).foldl (fun acc j2 =>
@@ -92,23 +64,15 @@ def computeS2OptMid (z1 z2 m2 : Nat) (baseII : List (List Nat))
     let lenK2 := z1 - j1 + 1
     let e2_j1 := listGet [] e2r j1c
     let init := List.replicate lenK2 0
-    let accI := (List.range (z2 + 1)).foldl (fun aI j2 =>
-      let m20 := listGetN (listGet [] cap2 j2) 0
-      if m20 = 0 then aI
-      else
-        let j2c := min j2 MCAP
-        let dj2 := j2 - j2c
-        let tri := listGet [] e2_j1 j2c
-        axpyNat m20 aI ((listGet [] tri dj1).drop dj2)) init
-    let deltaII := (List.range (z2 + 1)).foldl (fun aD j2 =>
-      match listGet [] del2 j2 with
-      | [] => aD
-      | sp =>
-        let j2c := min j2 MCAP
-        let dj2 := j2 - j2c
-        let tri := listGet [] e2_j1 j2c
-        axpyK1Sparse dj2 tri dj1 sp aD) init
-    let accII := subNatList (listGet [] baseII j1) deltaII
+    let (accI, accII) := (List.range (z2 + 1)).foldl (fun (aI, aII) j2 =>
+      let j2c := min j2 MCAP
+      let dj2 := j2 - j2c
+      let tri := listGet [] e2_j1 j2c
+      let m20 := listGetN (listGet [] min2 j2) 0
+      let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+      let cap2j := listGet [] cap2 j2
+      let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
+      (aI', aII')) (init, init)
     (accI.map pRnd1, accII.map pRnd1)
   (ts1, pairs.map Prod.fst, pairs.map Prod.snd)
 
@@ -127,6 +91,7 @@ def computeS2Opt0 (z1 z2 : Nat)
     List Nat × List (List Nat) × List (List Nat) :=
   let k1_2 := listGet [] k10DiagLit z2
   let cap2 := listGet [] capK10DiagLit z2
+  let min2 := listGet [] minK10DiagLit z2
   let ts1 := (List.range (z1 + 1)).map fun j1 =>
     let j1c := min j1 MCAP
     let s := (List.range (z2 + 1)).foldl (fun acc j2 =>
@@ -144,9 +109,9 @@ def computeS2Opt0 (z1 z2 : Nat)
       let j2c := min j2 MCAP
       let dj2 := j2 - j2c
       let tri := listGet [] e2_j1 j2c
-      let cap2j := listGet [] cap2 j2
-      let m20 := listGetN cap2j 0
+      let m20 := listGetN (listGet [] min2 j2) 0
       let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+      let cap2j := listGet [] cap2 j2
       let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
       (aI', aII')) (init, init)
     (accI.map pRnd1, accII.map pRnd1)
@@ -233,9 +198,8 @@ def stepV2SliceOpt (q : Nat) (e1L : List (List (List (List Nat))))
       let rem := q - z1 - z2
       let e1r := listGet [] e1L rem
       let e2r := listGet [] e2L rem
-      let baseII := computeS2BaseM16 z1 z2 e2r
       (List.range (min z2 MCAP + 1)).map fun m2 =>
-        let (ts1, tI, tII) := computeS2OptMid z1 z2 m2 baseII e1r e2r
+        let (ts1, tI, tII) := computeS2OptMid z1 z2 m2 e1r e2r
         let m1Max := if z1 = z2 then m2 else min z1 MCAP
         (List.range (m1Max + 1)).map fun m1 =>
           evalS2OptMid z1 m1 ts1 tI tII
@@ -502,20 +466,6 @@ private theorem listGetN_axpyNat (w : Nat) (acc row : List Nat) {k : Nat}
     | nil => simp at h2
     | cons e es => cases k with | zero => rfl | succ k' => exact ih es (Nat.lt_of_succ_lt_succ h1) (Nat.lt_of_succ_lt_succ h2)
 
-private theorem subNatList_length (as bs : List Nat) : (subNatList as bs).length = as.length := by
-  induction as generalizing bs with
-  | nil => rfl
-  | cons a as ih => cases bs with | nil => rfl | cons b bs => simp [subNatList, ih bs]
-
-private theorem listGetN_subNatList (as bs : List Nat) {k : Nat} (ha : k < as.length) (hb : k < bs.length) :
-    listGetN (subNatList as bs) k = listGetN as k - listGetN bs k := by
-  induction as generalizing bs k with
-  | nil => simp at ha
-  | cons a as ih =>
-    cases bs with
-    | nil => simp at hb
-    | cons b bs => cases k with | zero => rfl | succ k' => exact ih bs (Nat.lt_of_succ_lt_succ ha) (Nat.lt_of_succ_lt_succ hb)
-
 private def splitRows18Opt : Nat → List Nat → List (List Nat)
   | 0, _ => []
   | r + 1, xs => xs.take (Q_PAIR + 1) :: splitRows18Opt r (xs.drop (Q_PAIR + 1))
@@ -620,11 +570,6 @@ private theorem m16ExactTbl_get {n a b : Nat} (hn : n ≤ Q_PAIR) (hab : a + b �
       choose17Tbl_get hn (by omega), choose17Tbl_get (by omega) (by omega), pow14Tbl_get (by omega)]
   unfold pow2ShiftTbl
   rw [listGetN_map_range (Q_PAIR + 1) _ (by omega)]
-
-private theorem capPigeonFast_eq {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) (val : Nat) :
-    capPigeonFast (listGet [] m16ExactTbl z) z a b val = capPigeon z a b val := by
-  unfold capPigeonFast capPigeon
-  rw [m16ExactTbl_get hz hab]
 
 private theorem glCellIdx_lt_28 {v o : Nat} (hvo : v + o ≤ 6) : glCellIdx v o < 28 := by
   unfold glCellIdx
@@ -810,21 +755,45 @@ private theorem k20DiagLit_len {z : Nat} (hz : z ≤ Q_PAIR) :
   · rw [if_pos hmc]; unfold b16ExactTbl; rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), List.length_map, List.length_range]
   · rw [if_neg hmc, List.length_map, List.length_range]
 
+private theorem buildKAB_zm_len_opt (locTbl : List (List (List (List (List Nat)))))
+    {z m : Nat} (hz : z ≤ Q_PAIR) :
+    (buildKAB_zm locTbl z m).length = z + 1 ∧
+    ∀ a ≤ z, (listGet [] (buildKAB_zm locTbl z m) a).length = z - a + 1 := by
+  unfold buildKAB_zm; dsimp only
+  by_cases hmc : MCAP ≤ m
+  · rw [if_pos hmc]
+    unfold m16ExactTbl
+    rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+    refine ⟨by simp, fun a ha => ?_⟩
+    rw [listGet_map_range [] (z + 1) _ (by omega)]; simp
+  · rw [if_neg hmc]
+    refine ⟨by simp, fun a ha => ?_⟩
+    rw [listGet_map_range [] (z + 1) _ (by omega)]; simp
+
+private theorem capK1MLit_len {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) :
+    (listGet [] (listGet [] capK1MLit z) m).length = z + 1 ∧
+    ∀ j ≤ z, (listGet [] (listGet [] (listGet [] capK1MLit z) m) j).length = z - j + 1 := by
+  rw [capK1MLit_eq]; unfold buildK1ABTbl buildK1AB_z
+  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
+      listGet_map_range [] (min z MCAP + 1) _ (by omega)]
+  exact buildKAB_zm_len_opt _ hz
+
+private theorem capK10DiagLit_len {z : Nat} (hz : z ≤ Q_PAIR) :
+    (listGet [] capK10DiagLit z).length = z + 1 ∧
+    ∀ j ≤ z, (listGet [] (listGet [] capK10DiagLit z) j).length = z - j + 1 := by
+  rw [capK10DiagLit_eq]; unfold buildK1ABDiag
+  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+  exact buildKAB_zm_len_opt _ hz
+
 private theorem sqSMLit_get {z m a b : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] sqSMLit z) m) a) b = sqSEntry false z m a b := by
-  rw [sqSMLit_get_eq hz]; unfold buildSqSM_z sqSEntry
-  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - a + 1) _ (by omega),
-      k2MLit_get hz hm (by omega), capPigeonFast_eq hz hab]
+  rw [sqSMLit_eq]
+  exact buildSqSTbl_get false hz hm hab
 
 private theorem sqS0DiagLit_get {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) :
     listGetN (listGet [] (listGet [] sqS0DiagLit z) a) b = sqSEntry true z (min z MCAP) a b := by
-  rw [sqS0DiagLit_eq]; unfold buildSqS0Diag sqSEntry
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - a + 1) _ (by omega),
-      k20DiagLit_get hz (by omega), capPigeonFast_eq hz hab]
+  rw [sqS0DiagLit_eq]
+  exact buildSqS0Diag_get true hz hab
 
 private theorem wVsDiffMLit_get {z m a b : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] wVsDiffMLit z) m) a) b =
@@ -847,13 +816,9 @@ private theorem wVsDiff0DiagLit_get {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a +
 
 private theorem capK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] capK1MLit z) m) j) k =
-      capPigeon z j k (k1Entry false z m j) := by
-  rw [capK1MLit_eq]; unfold buildCapK1
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (min z MCAP + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - j + 1) _ (by omega),
-      k1MLit_get hz hm (by omega), capPigeonFast_eq hz hjk]
+      k1ABEntry false z m j k := by
+  rw [capK1MLit_eq]
+  exact buildK1ABTbl_get false hz hm hjk
 
 private theorem minK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] minK1MLit z) m) j) k =
@@ -867,12 +832,9 @@ private theorem minK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ mi
 
 private theorem capK10DiagLit_get {z j k : Nat} (hz : z ≤ Q_PAIR) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] capK10DiagLit z) j) k =
-      capPigeon z j k (k1Entry true z (min z MCAP) j) := by
-  rw [capK10DiagLit_eq]; unfold buildCapK1Diag
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - j + 1) _ (by omega),
-      k10DiagLit_get hz (by omega), capPigeonFast_eq hz hjk]
+      k1ABEntry true z (min z MCAP) j k := by
+  rw [capK10DiagLit_eq]
+  exact buildK1ABDiag_get true hz hjk
 
 private theorem minK10DiagLit_get {z j k : Nat} (hz : z ≤ Q_PAIR) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] minK10DiagLit z) j) k =
@@ -1409,7 +1371,7 @@ private theorem stepV1UpOpt_get {q : Nat} (hq : q ≤ Q_PAIR) {st : PairState} {
     rw [hSame, pow16Tbl_get (by omega), hDiff]
   · rw [if_neg hsum, if_neg hsum]
 
-/-! #### Sparse `base - delta` Equivalence for `axpyK1Dense` & `axpyK1Sparse` -/
+/-! #### Dense `axpyK1Dense` Equivalence for `computeS2OptMid` & `computeS2Opt0` -/
 
 private theorem axpyK1Dense_spec (dj2 : Nat) :
     ∀ (ws : List Nat) (rows : List (List Nat)) (acc : List Nat),
@@ -1448,104 +1410,13 @@ private theorem axpyK1Dense_spec (dj2 : Nat) :
             listGetN_drop]
         simp only [List.length_cons, Finset.sum_range_succ', listGetN, listGet]; omega
 
-private theorem axpyK1Sparse_spec (dj2 : Nat) (tri : List (List Nat)) (dj1 L : Nat) :
-    ∀ (sp : List (Nat × Nat)) (acc : List Nat),
-      (∀ p ∈ sp, 1 ≤ p.1 ∧ p.1 ≤ L) →
-      (∀ k1, 1 ≤ k1 → k1 ≤ L → dj2 + acc.length ≤ (listGet [] tri (dj1 + k1)).length) →
-      (axpyK1Sparse dj2 tri dj1 sp acc).length = acc.length ∧
-      ∀ k2 < acc.length,
-        listGetN (axpyK1Sparse dj2 tri dj1 sp acc) k2 =
-          listGetN acc k2 + (sp.map fun p => p.2 * listGetN (listGet [] tri (dj1 + p.1)) (dj2 + k2)).sum := by
-  intro sp; induction sp with
-  | nil => intro acc _ _; simp [axpyK1Sparse]
-  | cons p rest ih =>
-    intro acc hsp htri
-    rcases p with ⟨k1, d⟩
-    simp only [axpyK1Sparse]
-    have hp : 1 ≤ k1 ∧ k1 ≤ L := hsp (k1, d) (by simp)
-    have hrest : ∀ p' ∈ rest, 1 ≤ p'.1 ∧ p'.1 ≤ L := fun p' hp' => hsp p' (by simp [hp'])
-    have haxlen : (axpyNat d acc ((listGet [] tri (dj1 + k1)).drop dj2)).length = acc.length := axpyNat_length d acc _
-    have htri' : ∀ k1', 1 ≤ k1' → k1' ≤ L →
-        dj2 + (axpyNat d acc ((listGet [] tri (dj1 + k1)).drop dj2)).length ≤ (listGet [] tri (dj1 + k1')).length := by
-      simpa [haxlen] using htri
-    have ⟨hl, hv⟩ := ih (axpyNat d acc ((listGet [] tri (dj1 + k1)).drop dj2)) hrest htri'
-    refine ⟨hl.trans haxlen, fun k2 hk2 => ?_⟩
-    rw [hv k2 (by omega),
-        listGetN_axpyNat d acc _ hk2 (by rw [List.length_drop]; have := htri k1 hp.1 hp.2; omega),
-        listGetN_drop]
-    simp only [List.map_cons, List.sum_cons]
-    omega
-
-private theorem addAt_length (i d : Nat) (xs : List Nat) : (addAt i d xs).length = xs.length := by
-  induction i generalizing xs with
-  | zero => cases xs <;> simp [addAt]
-  | succ i ih => cases xs with | nil => simp [addAt] | cons x xs => simp [addAt, ih xs]
-
-private theorem listGetN_addAt (i d : Nat) (xs : List Nat) {r : Nat} (hr : r < xs.length) :
-    listGetN (addAt i d xs) r = if r = i then listGetN xs r + d else listGetN xs r := by
-  induction i generalizing xs r with
-  | zero =>
-    cases xs with
-    | nil => simp at hr
-    | cons x xs => cases r <;> simp [addAt, listGetN]
-  | succ i ih =>
-    cases xs with
-    | nil => simp at hr
-    | cons x xs =>
-      cases r with
-      | zero => simp [addAt, listGetN]
-      | succ r' =>
-        simp only [addAt, listGetN, Nat.succ.injEq]
-        exact ih xs (Nat.lt_of_succ_lt_succ hr)
-
-private theorem sum_addAt (i d : Nat) (xs : List Nat) (hi : i < xs.length) (g : Nat → Nat) :
-    ∑ r ∈ Finset.range xs.length, listGetN (addAt i d xs) r * g r =
-      (∑ r ∈ Finset.range xs.length, listGetN xs r * g r) + d * g i := by
-  have hterm : ∀ r ∈ Finset.range xs.length,
-      listGetN (addAt i d xs) r * g r =
-        listGetN xs r * g r + (if r = i then d * g i else 0) := by
-    intro r hr
-    rw [listGetN_addAt i d xs (Finset.mem_range.mp hr)]
-    split_ifs with hri
-    · subst hri; ring
-    · omega
-  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_ite_eq']
-  rw [if_pos (Finset.mem_range.mpr hi)]
-
-private theorem addSparseDelta_length (xs : List Nat) (sp : List (Nat × Nat)) :
-    (addSparseDelta xs sp).length = xs.length := by
-  induction sp generalizing xs with
-  | nil => rfl
-  | cons p rest ih =>
-    rcases p with ⟨k1, d⟩
-    simp only [addSparseDelta, ih, addAt_length]
-
-private theorem sum_addSparseDelta (sp : List (Nat × Nat)) (xs : List Nat) (g : Nat → Nat)
-    (hsp : ∀ p ∈ sp, 1 ≤ p.1 ∧ p.1 ≤ xs.length) :
-    ∑ r ∈ Finset.range xs.length, listGetN (addSparseDelta xs sp) r * g r =
-      (∑ r ∈ Finset.range xs.length, listGetN xs r * g r) +
-        (sp.map fun p => p.2 * g (p.1 - 1)).sum := by
-  induction sp generalizing xs with
-  | nil => simp [addSparseDelta]
-  | cons p rest ih =>
-    rcases p with ⟨k1, d⟩
-    have hp : 1 ≤ k1 ∧ k1 ≤ xs.length := hsp (k1, d) (by simp)
-    have hrest : ∀ p' ∈ rest, 1 ≤ p'.1 ∧ p'.1 ≤ (addAt (k1 - 1) d xs).length := by
-      intro p' hp'; rw [addAt_length]; exact hsp p' (by simp [hp'])
-    simp only [addSparseDelta, List.map_cons, List.sum_cons]
-    have hih := ih (addAt (k1 - 1) d xs) hrest
-    rw [addAt_length] at hih
-    rw [hih, sum_addAt (k1 - 1) d xs (by omega) g]
-    omega
-
 private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
     {st : PairState} {stF : PairStateFast} (hrel : StateRel q st stF)
     {z1 z2 m2 : Nat} (hz12 : z1 + z2 ≤ q) (hm2 : m2 ≤ min z2 MCAP) :
     let rem := q - z1 - z2
     let e1r := listGet [] (buildE1Layers stF.v1 q) rem
     let e2r := listGet [] (buildE2Layers stF.v2 q) rem
-    let baseII := computeS2BaseM16 z1 z2 e2r
-    let res := computeS2OptMid z1 z2 m2 baseII e1r e2r
+    let res := computeS2OptMid z1 z2 m2 e1r e2r
     res.1.length = z1 + 1 ∧
     (∀ j1 ≤ z1, listGetN res.1 j1 = s2Ts1 q false st z1 z2 m2 j1) ∧
     res.2.1.length = z1 + 1 ∧
@@ -1554,14 +1425,12 @@ private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
     res.2.2.length = z1 + 1 ∧
     (∀ j1 ≤ z1, (listGet [] res.2.2 j1).length = z1 - j1 + 1) ∧
     (∀ j1 ≤ z1, ∀ k2 ≤ z1 - j1, listGetN (listGet [] res.2.2 j1) k2 = s2TII q false st z1 z2 m2 j1 k2) := by
-  intro rem e1r e2r baseII res
+  intro rem e1r e2r res
   have hz2q : z2 ≤ Q_PAIR := by omega
-  have hts1_len : res.1.length = z1 + 1 := by simp [res, computeS2OptMid]
   have hts1_val : ∀ j1 ≤ z1, listGetN res.1 j1 = s2Ts1 q false st z1 z2 m2 j1 := by
     intro j1 hj1
     simp only [res, computeS2OptMid, s2Ts1]
-    rw [listGetN_map_range (z1 + 1) _ (by omega)]
-    congr 1
+    rw [listGetN_map_range (z1 + 1) _ (by omega)]; congr 1
     have hfold : ∀ (n : Nat) (f : Nat → Nat) (g : Nat → Nat),
         (List.range n).foldl (fun acc i => if f i = 0 then acc else acc + f i * g i) 0 =
           ∑ i ∈ Finset.range n, f i * g i := by
@@ -1575,92 +1444,27 @@ private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
     rw [k1MLit_get hz2q hm2 hj2',
         buildE1Layers_get hrel (rem := rem) (z := j1 + j2) (m1 := min j1 MCAP) (m2 := min j2 MCAP)
           (by omega) (by omega) (by omega) (by omega)]
-  -- Helper for foldl over j2 of `accI`, `baseII`, `deltaII` for a fixed `j1 ≤ z1`
-  have hbase_spec : ∀ j1 ≤ z1,
-      (listGet [] baseII j1).length = z1 - j1 + 1 ∧
-      ∀ k2 ≤ z1 - j1,
-        listGetN (listGet [] baseII j1) k2 =
-          ∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            m16Exact z2 j2 k1 * e2Step st.v2 rem (j1 + k1) (min j1 MCAP) (j2 + k2) (min j2 MCAP) := by
-    intro j1 hj1
-    unfold baseII computeS2BaseM16
-    rw [listGet_map_range [] (z1 + 1) _ (by omega)]
-    set j1c := min j1 MCAP
-    set dj1 := j1 - j1c
-    set lenK2 := z1 - j1 + 1
-    have hinv : ∀ n ≤ z2 + 1,
-        let acc := (List.range n).foldl (fun aII j2 =>
-          axpyK1Dense (j2 - min j2 MCAP)
-            ((listGet [] (listGet [] m16ExactTbl z2) j2).drop 1)
-            ((listGet [] (listGet [] e2r j1c) (min j2 MCAP)).drop (dj1 + 1)) aII) (List.replicate lenK2 0)
-        acc.length = lenK2 ∧
-        ∀ k2 < lenK2, listGetN acc k2 =
-          ∑ j2 ∈ Finset.range n, ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            m16Exact z2 j2 k1 * e2Step st.v2 rem (j1 + k1) j1c (j2 + k2) (min j2 MCAP) := by
-      intro n; induction n with
-      | zero => intro _; exact ⟨by simp, fun k2 hk2 => by simp [listGetN_replicate _ _ _ hk2]⟩
-      | succ n ih =>
-        intro hn
-        rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-        have ⟨hlen_prev, hval_prev⟩ := ih (by omega)
-        set accP := (List.range n).foldl (fun aII j2 =>
-          axpyK1Dense (j2 - min j2 MCAP)
-            ((listGet [] (listGet [] m16ExactTbl z2) j2).drop 1)
-            ((listGet [] (listGet [] e2r j1c) (min j2 MCAP)).drop (dj1 + 1)) aII) (List.replicate lenK2 0)
-        have hm16_len : ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1).length = z2 - n := by
-          unfold m16ExactTbl
-          rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-              listGet_map_range [] (z2 + 1) _ (by omega),
-              List.length_drop, List.length_map, List.length_range]; omega
-        have hall := buildE2Layers_all hrel (rem := rem) (m1 := j1c) (m2 := min n MCAP)
-          (by omega) (by omega) (by omega) (by omega)
-        have hrows_len : ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1).length ≤
-            ((listGet [] (listGet [] e2r j1c) (min n MCAP)).drop (dj1 + 1)).length := by
-          rw [hm16_len, List.length_drop, hall.1]; omega
-        have hrows_each : ∀ r < ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1).length,
-            (n - min n MCAP) + accP.length ≤
-              (listGet [] ((listGet [] (listGet [] e2r j1c) (min n MCAP)).drop (dj1 + 1)) r).length := by
-          intro r hr; rw [hm16_len] at hr
-          rw [listGet_drop, hall.2.1 (dj1 + 1 + r) (by omega), hlen_prev]; omega
-        have ⟨hl, hv⟩ := axpyK1Dense_spec (n - min n MCAP) _ _ accP hrows_len hrows_each
-        refine ⟨hl.trans hlen_prev, fun k2 hk2 => ?_⟩
-        rw [hv k2 (by omega), hval_prev k2 hk2, hm16_len, Finset.sum_range_succ]
-        congr 1
-        refine Finset.sum_bij (fun r _ => r + 1) ?_ ?_ ?_ ?_
-        · intro r hr; simp only [Finset.mem_range] at hr; exact Finset.mem_Icc.mpr (by omega)
-        · intro a _ b _ h; omega
-        · intro k1 hk1; simp only [Finset.mem_Icc] at hk1; exact ⟨k1 - 1, Finset.mem_range.mpr (by omega), by omega⟩
-        · intro r hr
-          have hr' : r < z2 - n := Finset.mem_range.mp hr
-          rw [listGetN_drop, m16ExactTbl_get hz2q (by omega), listGet_drop]
-          have he := hall.2.2 (dj1 + 1 + r) (by omega) (n - min n MCAP + k2) (by omega)
-          rw [show j1c + (dj1 + 1 + r) = j1 + (r + 1) by omega,
-              show min n MCAP + (n - min n MCAP + k2) = n + k2 by omega] at he
-          rw [he, show 1 + r = r + 1 by omega]
-    have ⟨hl, hv⟩ := hinv (z2 + 1) le_rfl
-    exact ⟨hl, fun k2 hk2 => hv k2 (by omega)⟩
-  -- Now prove `accI` and `deltaII` specs for fixed `j1 ≤ z1`
-  have hpairs_spec : ∀ j1 ≤ z1,
+  have hpairs : ∀ j1 ≤ z1,
       let j1c := min j1 MCAP
       let dj1 := j1 - j1c
       let lenK2 := z1 - j1 + 1
       let e2_j1 := listGet [] e2r j1c
       let init := List.replicate lenK2 0
       let cap2 := listGet [] (listGet [] capK1MLit z2) m2
-      let del2 := listGet [] (listGet [] deltaCapK1MLit z2) m2
-      let accI := (List.range (z2 + 1)).foldl (fun aI j2 =>
-        let m20 := listGetN (listGet [] cap2 j2) 0
-        if m20 = 0 then aI
-        else axpyNat m20 aI ((listGet [] (listGet [] e2_j1 (min j2 MCAP)) dj1).drop (j2 - min j2 MCAP))) init
-      let deltaII := (List.range (z2 + 1)).foldl (fun aD j2 =>
-        match listGet [] del2 j2 with
-        | [] => aD
-        | sp => axpyK1Sparse (j2 - min j2 MCAP) (listGet [] e2_j1 (min j2 MCAP)) dj1 sp aD) init
-      accI.length = lenK2 ∧
-      (∀ k2 ≤ z1 - j1, pRnd1 (listGetN accI k2) = s2TI q false st z1 z2 m2 j1 k2) ∧
-      deltaII.length = lenK2 ∧
-      (∀ k2 ≤ z1 - j1, pRnd1 (listGetN (subNatList (listGet [] baseII j1) deltaII) k2) =
-        s2TII q false st z1 z2 m2 j1 k2) := by
+      let min2 := listGet [] (listGet [] minK1MLit z2) m2
+      let p := (List.range (z2 + 1)).foldl (fun (aI, aII) j2 =>
+        let j2c := min j2 MCAP
+        let dj2 := j2 - j2c
+        let tri := listGet [] e2_j1 j2c
+        let m20 := listGetN (listGet [] min2 j2) 0
+        let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+        let cap2j := listGet [] cap2 j2
+        let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
+        (aI', aII')) (init, init)
+      p.1.length = lenK2 ∧
+      (∀ k2 ≤ z1 - j1, pRnd1 (listGetN p.1 k2) = s2TI q false st z1 z2 m2 j1 k2) ∧
+      p.2.length = lenK2 ∧
+      (∀ k2 ≤ z1 - j1, pRnd1 (listGetN p.2 k2) = s2TII q false st z1 z2 m2 j1 k2) := by
     intro j1 hj1
     set j1c := min j1 MCAP
     set dj1 := j1 - j1c
@@ -1668,191 +1472,98 @@ private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
     set e2_j1 := listGet [] e2r j1c
     set init := List.replicate lenK2 0
     set cap2 := listGet [] (listGet [] capK1MLit z2) m2
-    set del2 := listGet [] (listGet [] deltaCapK1MLit z2) m2
-    have hI : ∀ n ≤ z2 + 1,
-        let accI := (List.range n).foldl (fun aI j2 =>
-          let m20 := listGetN (listGet [] cap2 j2) 0
-          if m20 = 0 then aI
-          else axpyNat m20 aI ((listGet [] (listGet [] e2_j1 (min j2 MCAP)) dj1).drop (j2 - min j2 MCAP))) init
-        accI.length = lenK2 ∧
-        ∀ k2 < lenK2, listGetN accI k2 =
+    set min2 := listGet [] (listGet [] minK1MLit z2) m2
+    have hinv : ∀ n ≤ z2 + 1,
+        let p := (List.range n).foldl (fun (aI, aII) j2 =>
+          let j2c := min j2 MCAP
+          let dj2 := j2 - j2c
+          let tri := listGet [] e2_j1 j2c
+          let m20 := listGetN (listGet [] min2 j2) 0
+          let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+          let cap2j := listGet [] cap2 j2
+          let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
+          (aI', aII')) (init, init)
+        p.1.length = lenK2 ∧
+        (∀ k2 < lenK2, listGetN p.1 k2 =
           ∑ j2 ∈ Finset.range n, min (m16Exact z2 j2 0) (k1Entry false z2 m2 j2) *
-            e2Step st.v2 rem j1 j1c (j2 + k2) (min j2 MCAP) := by
+            e2Step st.v2 rem j1 j1c (j2 + k2) (min j2 MCAP)) ∧
+        p.2.length = lenK2 ∧
+        (∀ k2 < lenK2, listGetN p.2 k2 =
+          ∑ j2 ∈ Finset.range n, ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
+            k1ABEntry false z2 m2 j2 k1 *
+              e2Step st.v2 rem (j1 + k1) j1c (j2 + k2) (min j2 MCAP)) := by
       intro n; induction n with
-      | zero => intro _; exact ⟨by simp [init], fun k2 hk2 => by simp [init, listGetN_replicate _ _ _ hk2]⟩
+      | zero => intro _; exact ⟨by simp [init], fun k2 hk2 => by simp [init, listGetN_replicate _ _ _ hk2],
+          by simp [init], fun k2 hk2 => by simp [init, listGetN_replicate _ _ _ hk2]⟩
       | succ n ih =>
         intro hn
         rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-        have ⟨hlp, hvp⟩ := ih (by omega)
-        set m20 := listGetN (listGet [] cap2 n) 0
-        have hm20 : m20 = min (m16Exact z2 n 0) (k1Entry false z2 m2 n) := by
-          have hc := capK1MLit_get hz2q hm2 (j := n) (k := 0) (by omega)
-          simpa [m20, cap2, capPigeon] using hc
-        by_cases h0 : m20 = 0
-        · rw [if_pos h0]
-          refine ⟨hlp, fun k2 hk2 => ?_⟩
-          rw [hvp k2 hk2, Finset.sum_range_succ, ← hm20, h0, Nat.zero_mul, Nat.add_zero]
-        · rw [if_neg h0]
-          have hall := buildE2Layers_all hrel (rem := rem) (m1 := j1c) (m2 := min n MCAP)
-            (by omega) (by omega) (by omega) (by omega)
-          refine ⟨(axpyNat_length _ _ _).trans hlp, fun k2 hk2 => ?_⟩
-          rw [listGetN_axpyNat _ _ _ (by omega) (by rw [List.length_drop, hall.2.1 dj1 (by omega)]; omega),
-              hvp k2 hk2, listGetN_drop, Finset.sum_range_succ, hm20]
-          have he := hall.2.2 dj1 (by omega) (n - min n MCAP + k2) (by omega)
-          rw [show j1c + dj1 = j1 by omega, show min n MCAP + (n - min n MCAP + k2) = n + k2 by omega] at he
-          rw [he]
-    have hD : ∀ n ≤ z2 + 1,
-        let deltaII := (List.range n).foldl (fun aD j2 =>
-          match listGet [] del2 j2 with
-          | [] => aD
-          | sp => axpyK1Sparse (j2 - min j2 MCAP) (listGet [] e2_j1 (min j2 MCAP)) dj1 sp aD) init
-        deltaII.length = lenK2 ∧
-        ∀ k2 < lenK2, listGetN deltaII k2 +
-          ∑ j2 ∈ Finset.range n, ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            capPigeon z2 j2 k1 (k1Entry false z2 m2 j2) *
-              e2Step st.v2 rem (j1 + k1) j1c (j2 + k2) (min j2 MCAP) =
-          ∑ j2 ∈ Finset.range n, ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            m16Exact z2 j2 k1 * e2Step st.v2 rem (j1 + k1) j1c (j2 + k2) (min j2 MCAP) := by
-      intro n; induction n with
-      | zero => intro _; exact ⟨by simp [init], fun k2 hk2 => by simp [init, listGetN_replicate _ _ _ hk2]⟩
-      | succ n ih =>
-        intro hn
-        rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-        have ⟨hlp, hvp⟩ := ih (by omega)
-        set aDp := (List.range n).foldl (fun aD j2 =>
-          match listGet [] del2 j2 with
-          | [] => aD
-          | sp => axpyK1Sparse (j2 - min j2 MCAP) (listGet [] e2_j1 (min j2 MCAP)) dj1 sp aD) init
-        set sp := listGet [] del2 n
-        have hchk : checkDeltaRow (z2 - n) ((listGet [] cap2 n).drop 1)
-            ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1) sp = true := by
-          have h1 := List.all_eq_true.mp deltaCapK1M_ok z2 (List.mem_range.mpr (by omega))
-          have h2 := List.all_eq_true.mp h1 m2 (List.mem_range.mpr (by omega))
-          exact List.all_eq_true.mp h2 n (List.mem_range.mpr (by omega))
-        unfold checkDeltaRow at hchk
-        simp only [Bool.and_eq_true, beq_iff_eq] at hchk
-        have hsp_bnd : ∀ p ∈ sp, 1 ≤ p.1 ∧ p.1 ≤ z2 - n := fun p hp =>
-          of_decide_eq_true (List.all_eq_true.mp hchk.1 p hp)
-        have hcap_len : ((listGet [] cap2 n).drop 1).length = z2 - n := by
-          simp only [cap2, capK1MLit_eq]; unfold buildCapK1
-          rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-              listGet_map_range [] (min z2 MCAP + 1) _ (by omega),
-              listGet_map_range [] (z2 + 1) _ (by omega),
-              List.length_drop, List.length_map, List.length_range]; omega
+        have ⟨hl1, hv1, hl2, hv2⟩ := ih (by omega)
+        set pPrev := (List.range n).foldl (fun (aI, aII) j2 =>
+          let j2c := min j2 MCAP
+          let dj2 := j2 - j2c
+          let tri := listGet [] e2_j1 j2c
+          let m20 := listGetN (listGet [] min2 j2) 0
+          let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+          let cap2j := listGet [] cap2 j2
+          let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
+          (aI', aII')) (init, init)
         have hall := buildE2Layers_all hrel (rem := rem) (m1 := j1c) (m2 := min n MCAP)
           (by omega) (by omega) (by omega) (by omega)
-        have htri_len : ∀ k1, 1 ≤ k1 → k1 ≤ z2 - n →
-            (n - min n MCAP) + aDp.length ≤ (listGet [] (listGet [] e2_j1 (min n MCAP)) (dj1 + k1)).length := by
-          intro k1 hk1a hk1b
-          rw [hall.2.1 (dj1 + k1) (by omega), hlp]; omega
-        have hsp_eq : ∀ s : List (Nat × Nat), (match s with
-            | [] => aDp
-            | t => axpyK1Sparse (n - min n MCAP) (listGet [] e2_j1 (min n MCAP)) dj1 t aDp) =
-            axpyK1Sparse (n - min n MCAP) (listGet [] e2_j1 (min n MCAP)) dj1 s aDp :=
-          fun s => by cases s <;> rfl
-        rw [hsp_eq sp]
-        have ⟨hl, hv⟩ := axpyK1Sparse_spec (n - min n MCAP) (listGet [] e2_j1 (min n MCAP)) dj1 (z2 - n)
-          sp aDp hsp_bnd htri_len
-        refine ⟨hl.trans hlp, fun k2 hk2 => ?_⟩
-        rw [hv k2 (by omega), Finset.sum_range_succ, Finset.sum_range_succ]
-        have hrow_id : (sp.map fun p => p.2 * listGetN (listGet [] (listGet [] e2_j1 (min n MCAP)) (dj1 + p.1))
-              ((n - min n MCAP) + k2)).sum +
-            ∑ k1 ∈ Finset.Icc 1 (z2 - n),
-              capPigeon z2 n k1 (k1Entry false z2 m2 n) *
-                e2Step st.v2 rem (j1 + k1) j1c (n + k2) (min n MCAP) =
-            ∑ k1 ∈ Finset.Icc 1 (z2 - n),
-              m16Exact z2 n k1 * e2Step st.v2 rem (j1 + k1) j1c (n + k2) (min n MCAP) := by
-          have hsd := sum_addSparseDelta sp ((listGet [] cap2 n).drop 1)
-            (fun r => e2Step st.v2 rem (j1 + (r + 1)) j1c (n + k2) (min n MCAP))
-            (by rw [hcap_len]; exact hsp_bnd)
-          rw [hchk.2, hcap_len] at hsd
-          have hbij : ∀ (f : Nat → Nat),
-              ∑ r ∈ Finset.range (z2 - n), f (r + 1) = ∑ k1 ∈ Finset.Icc 1 (z2 - n), f k1 := by
-            intro f
-            refine Finset.sum_bij (fun r _ => r + 1) ?_ ?_ ?_ ?_
-            · intro r hr; exact Finset.mem_Icc.mpr (by have := Finset.mem_range.mp hr; omega)
-            · intro a _ b _ h; omega
-            · intro k1 hk1; simp only [Finset.mem_Icc] at hk1; exact ⟨k1 - 1, Finset.mem_range.mpr (by omega), by omega⟩
-            · intro _ _; rfl
-          have hL : ∑ r ∈ Finset.range (z2 - n),
-              listGetN ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1) r *
-                e2Step st.v2 rem (j1 + (r + 1)) j1c (n + k2) (min n MCAP) =
-              ∑ k1 ∈ Finset.Icc 1 (z2 - n),
-                m16Exact z2 n k1 * e2Step st.v2 rem (j1 + k1) j1c (n + k2) (min n MCAP) := by
-            rw [← hbij]
-            refine Finset.sum_congr rfl fun r hr => ?_
+        set cap2n := listGet [] cap2 n
+        set m20 := listGetN (listGet [] min2 n) 0
+        have hm20 : m20 = min (m16Exact z2 n 0) (k1Entry false z2 m2 n) :=
+          minK1MLit_get hz2q hm2 (j := n) (k := 0) (by omega)
+        have hcapn_len : (cap2n.drop 1).length = z2 - n := by
+          rw [List.length_drop, (capK1MLit_len hz2q hm2).2 n (by omega)]; omega
+        have ⟨hlA, hvA⟩ := axpyK1Dense_spec (n - min n MCAP) (cap2n.drop 1)
+          ((listGet [] e2_j1 (min n MCAP)).drop (dj1 + 1)) pPrev.2
+          (by rw [hcapn_len, List.length_drop, hall.1]; omega)
+          (fun r hr => by
+            rw [hcapn_len] at hr; rw [listGet_drop, hall.2.1 (dj1 + 1 + r) (by omega), hl2]; omega)
+        refine ⟨?_, ?_, hlA.trans hl2, fun k2 hk2 => ?_⟩
+        · dsimp only; split_ifs; exact hl1; exact (axpyNat_length _ _ _).trans hl1
+        · intro k2 hk2; dsimp only
+          by_cases h0 : m20 = 0
+          · rw [if_pos h0, hv1 k2 hk2, Finset.sum_range_succ, ← hm20, h0, Nat.zero_mul, Nat.add_zero]
+          · rw [if_neg h0,
+                listGetN_axpyNat _ _ _ (by omega) (by rw [List.length_drop, hall.2.1 dj1 (by omega)]; omega),
+                hv1 k2 hk2, listGetN_drop, Finset.sum_range_succ]
+            have he := hall.2.2 dj1 (by omega) (n - min n MCAP + k2) (by omega)
+            rw [show j1c + dj1 = j1 by omega, show min n MCAP + (n - min n MCAP + k2) = n + k2 by omega] at he
+            rw [he, hm20]
+        · dsimp only
+          rw [hvA k2 (by omega), hv2 k2 hk2, hcapn_len, Finset.sum_range_succ]
+          congr 1
+          refine Finset.sum_bij (fun r _ => r + 1) ?_ ?_ ?_ ?_
+          · intro r hr; exact Finset.mem_Icc.mpr (by have := Finset.mem_range.mp hr; omega)
+          · intro a _ b _ h; omega
+          · intro k1 hk1; simp only [Finset.mem_Icc] at hk1; exact ⟨k1 - 1, Finset.mem_range.mpr (by omega), by omega⟩
+          · intro r hr
             have hr' : r < z2 - n := Finset.mem_range.mp hr
-            rw [listGetN_drop, m16ExactTbl_get hz2q (by omega), show 1 + r = r + 1 by omega]
-          have hC : ∑ r ∈ Finset.range (z2 - n),
-              listGetN ((listGet [] cap2 n).drop 1) r *
-                e2Step st.v2 rem (j1 + (r + 1)) j1c (n + k2) (min n MCAP) =
-              ∑ k1 ∈ Finset.Icc 1 (z2 - n),
-                capPigeon z2 n k1 (k1Entry false z2 m2 n) *
-                  e2Step st.v2 rem (j1 + k1) j1c (n + k2) (min n MCAP) := by
-            rw [← hbij]
-            refine Finset.sum_congr rfl fun r hr => ?_
-            have hr' : r < z2 - n := Finset.mem_range.mp hr
-            rw [listGetN_drop, show 1 + r = r + 1 by omega, capK1MLit_get hz2q hm2 (by omega)]
-          have hS : (sp.map fun p => p.2 * listGetN (listGet [] (listGet [] e2_j1 (min n MCAP)) (dj1 + p.1))
-                ((n - min n MCAP) + k2)).sum =
-              (sp.map fun p => p.2 * e2Step st.v2 rem (j1 + (p.1 - 1 + 1)) j1c (n + k2) (min n MCAP)).sum := by
-            congr 1
-            refine List.map_congr_left fun p hp => ?_
-            have hb := hsp_bnd p hp
-            have he := hall.2.2 (dj1 + p.1) (by omega) ((n - min n MCAP) + k2) (by omega)
-            rw [show j1c + (dj1 + p.1) = j1 + (p.1 - 1 + 1) by omega,
+            rw [listGetN_drop, show 1 + r = r + 1 by omega, capK1MLit_get hz2q hm2 (by omega), listGet_drop]
+            have he := hall.2.2 (dj1 + 1 + r) (by omega) (n - min n MCAP + k2) (by omega)
+            rw [show j1c + (dj1 + 1 + r) = j1 + (r + 1) by omega,
                 show min n MCAP + (n - min n MCAP + k2) = n + k2 by omega] at he
             rw [he]
-          rw [hL, hC, ← hS] at hsd
-          omega
-        have hprev := hvp k2 hk2
-        omega
-    have ⟨hlI, hvI⟩ := hI (z2 + 1) le_rfl
-    have ⟨hlD, hvD⟩ := hD (z2 + 1) le_rfl
-    have ⟨hlB, hvB⟩ := hbase_spec j1 hj1
-    refine ⟨hlI, fun k2 hk2 => ?_, hlD, fun k2 hk2 => ?_⟩
-    · rw [hvI k2 (by omega)]; rfl
-    · have hlenB : (listGet [] baseII j1).length = z1 - j1 + 1 := hlB
-      have hlenD : ((List.range (z2 + 1)).foldl (fun aD j2 =>
-            match listGet [] del2 j2 with
-            | [] => aD
-            | sp => axpyK1Sparse (j2 - min j2 MCAP) (listGet [] e2_j1 (min j2 MCAP)) dj1 sp aD) init).length =
-            z1 - j1 + 1 := hlD
-      rw [listGetN_subNatList _ _ (by rw [hlenB]; omega) (by rw [hlenD]; omega)]
-      have hsub := hvD k2 (by omega)
-      have hsub' : listGetN (listGet [] baseII j1) k2 -
-          listGetN ((List.range (z2 + 1)).foldl (fun aD j2 =>
-            match listGet [] del2 j2 with
-            | [] => aD
-            | sp => axpyK1Sparse (j2 - min j2 MCAP) (listGet [] e2_j1 (min j2 MCAP)) dj1 sp aD) init) k2 =
-          ∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            capPigeon z2 j2 k1 (k1Entry false z2 m2 j2) *
-              e2Step st.v2 rem (j1 + k1) (min j1 MCAP) (j2 + k2) (min j2 MCAP) := by
-        dsimp only [j1c] at hsub
-        rw [hvB k2 hk2]; omega
-      rw [hsub']; rfl
-  refine ⟨hts1_len, hts1_val, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp [res, computeS2OptMid]
-  · intro j1 hj1
-    simp only [res, computeS2OptMid]
+    have ⟨hl1, hv1, hl2, hv2⟩ := hinv (z2 + 1) le_rfl
+    exact ⟨hl1, fun k2 hk2 => by rw [hv1 k2 (by omega)]; rfl, hl2, fun k2 hk2 => by rw [hv2 k2 (by omega)]; rfl⟩
+  refine ⟨by simp [res, computeS2OptMid], hts1_val, by simp [res, computeS2OptMid], ?_, ?_,
+    by simp [res, computeS2OptMid], ?_, ?_⟩
+  · intro j1 hj1; simp only [res, computeS2OptMid]
     rw [listGet_map ([], []) [] Prod.fst _ (by simp; omega), listGet_map_range ([], []) (z1 + 1) _ (by omega), List.length_map]
-    exact (hpairs_spec j1 hj1).1
-  · intro j1 hj1 k2 hk2
-    simp only [res, computeS2OptMid]
+    exact (hpairs j1 hj1).1
+  · intro j1 hj1 k2 hk2; simp only [res, computeS2OptMid]
     rw [listGet_map ([], []) [] Prod.fst _ (by simp; omega), listGet_map_range ([], []) (z1 + 1) _ (by omega),
-        listGetN_map _ _ (by rw [(hpairs_spec j1 hj1).1]; omega)]
-    exact (hpairs_spec j1 hj1).2.1 k2 hk2
-  · simp [res, computeS2OptMid]
-  · intro j1 hj1
-    simp only [res, computeS2OptMid]
+        listGetN_map _ _ (by rw [(hpairs j1 hj1).1]; omega)]
+    exact (hpairs j1 hj1).2.1 k2 hk2
+  · intro j1 hj1; simp only [res, computeS2OptMid]
+    rw [listGet_map ([], []) [] Prod.snd _ (by simp; omega), listGet_map_range ([], []) (z1 + 1) _ (by omega), List.length_map]
+    exact (hpairs j1 hj1).2.2.1
+  · intro j1 hj1 k2 hk2; simp only [res, computeS2OptMid]
     rw [listGet_map ([], []) [] Prod.snd _ (by simp; omega), listGet_map_range ([], []) (z1 + 1) _ (by omega),
-        List.length_map, subNatList_length]
-    exact (hbase_spec j1 hj1).1
-  · intro j1 hj1 k2 hk2
-    simp only [res, computeS2OptMid]
-    rw [listGet_map ([], []) [] Prod.snd _ (by simp; omega), listGet_map_range ([], []) (z1 + 1) _ (by omega),
-        listGetN_map _ _ (by rw [subNatList_length, (hbase_spec j1 hj1).1]; omega)]
-    exact (hpairs_spec j1 hj1).2.2.2 k2 hk2
+        listGetN_map _ _ (by rw [(hpairs j1 hj1).2.2.1]; omega)]
+    exact (hpairs j1 hj1).2.2.2 k2 hk2
 
 private theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
     {st : PairState} {stF : PairStateFast} (hrel : StateRel q st stF)
@@ -1860,10 +1571,9 @@ private theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
     let rem := q - z1 - z2
     let e1r := listGet [] (buildE1Layers stF.v1 q) rem
     let e2r := listGet [] (buildE2Layers stF.v2 q) rem
-    let baseII := computeS2BaseM16 z1 z2 e2r
-    let sh := computeS2OptMid z1 z2 m2 baseII e1r e2r
+    let sh := computeS2OptMid z1 z2 m2 e1r e2r
     evalS2OptMid z1 m1 sh.1 sh.2.1 sh.2.2 = stepV2Raw q false st z1 m1 z2 m2 := by
-  intro rem e1r e2r baseII sh
+  intro rem e1r e2r sh
   have hsh := computeS2OptMid_spec hq hrel hz12 hm2
   dsimp only at hsh
   unfold evalS2OptMid stepV2Raw
@@ -1875,21 +1585,15 @@ private theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
     rw [k1MLit_get (by omega) hm1 hj1', hsh.2.1 j1 hj1']
   have hI : dot2Nat (listGet [] (listGet [] capK1MLit z1) m1) sh.2.1 =
       ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
-        capPigeon z1 j1 k2 (k1Entry false z1 m1 j1) * s2TI q false st z1 z2 m2 j1 k2 := by
+        k1ABEntry false z1 m1 j1 k2 * s2TI q false st z1 z2 m2 j1 k2 := by
     rw [dot2Nat_eq_sum _ _ (z1 + 1) (fun j1 => z1 - j1 + 1)]
     · refine Finset.sum_congr rfl fun j1 hj1 => Finset.sum_congr rfl fun k2 hk2 => ?_
       have hj1' : j1 ≤ z1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
       have hk2' : k2 ≤ z1 - j1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk2)
       rw [capK1MLit_get (by omega) hm1 (by omega), hsh.2.2.2.2.1 j1 hj1' k2 hk2']
-    · rw [capK1MLit_eq]; unfold buildCapK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega), List.length_map, List.length_range]
+    · exact (capK1MLit_len (by omega) hm1).1
     · exact hsh.2.2.1
-    · intro j1 hj1
-      rw [capK1MLit_eq]; unfold buildCapK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega),
-          listGet_map_range [] (z1 + 1) _ hj1, List.length_map, List.length_range]
+    · intro j1 hj1; exact (capK1MLit_len (by omega) hm1).2 j1 (Nat.lt_succ_iff.mp hj1)
     · intro j1 hj1; exact hsh.2.2.2.1 j1 (Nat.lt_succ_iff.mp hj1)
   have hII : dot2Nat (listGet [] (listGet [] minK1MLit z1) m1) sh.2.2 =
       ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
@@ -2030,13 +1734,14 @@ private theorem computeS2Opt0_spec {q : Nat} (hq : q ≤ Q_PAIR)
       let e2_j1 := listGet [] e2r j1c
       let init := List.replicate lenK2 0
       let cap2 := listGet [] capK10DiagLit z2
+      let min2 := listGet [] minK10DiagLit z2
       let p := (List.range (z2 + 1)).foldl (fun (aI, aII) j2 =>
         let j2c := min j2 MCAP
         let dj2 := j2 - j2c
         let tri := listGet [] e2_j1 j2c
-        let cap2j := listGet [] cap2 j2
-        let m20 := listGetN cap2j 0
+        let m20 := listGetN (listGet [] min2 j2) 0
         let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+        let cap2j := listGet [] cap2 j2
         let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
         (aI', aII')) (init, init)
       p.1.length = lenK2 ∧
@@ -2050,14 +1755,15 @@ private theorem computeS2Opt0_spec {q : Nat} (hq : q ≤ Q_PAIR)
     set e2_j1 := listGet [] e2r j1c
     set init := List.replicate lenK2 0
     set cap2 := listGet [] capK10DiagLit z2
+    set min2 := listGet [] minK10DiagLit z2
     have hinv : ∀ n ≤ z2 + 1,
         let p := (List.range n).foldl (fun (aI, aII) j2 =>
           let j2c := min j2 MCAP
           let dj2 := j2 - j2c
           let tri := listGet [] e2_j1 j2c
-          let cap2j := listGet [] cap2 j2
-          let m20 := listGetN cap2j 0
+          let m20 := listGetN (listGet [] min2 j2) 0
           let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+          let cap2j := listGet [] cap2 j2
           let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
           (aI', aII')) (init, init)
         p.1.length = lenK2 ∧
@@ -2067,7 +1773,7 @@ private theorem computeS2Opt0_spec {q : Nat} (hq : q ≤ Q_PAIR)
         p.2.length = lenK2 ∧
         (∀ k2 < lenK2, listGetN p.2 k2 =
           ∑ j2 ∈ Finset.range n, ∑ k1 ∈ Finset.Icc 1 (z2 - j2),
-            capPigeon z2 j2 k1 (k1Entry true z2 (min z2 MCAP) j2) *
+            k1ABEntry true z2 (min z2 MCAP) j2 k1 *
               e2Step st.v2 rem (j1 + k1) j1c (j2 + k2) (min j2 MCAP)) := by
       intro n; induction n with
       | zero => intro _; exact ⟨by simp [init], fun k2 hk2 => by simp [init, listGetN_replicate _ _ _ hk2],
@@ -2080,23 +1786,19 @@ private theorem computeS2Opt0_spec {q : Nat} (hq : q ≤ Q_PAIR)
           let j2c := min j2 MCAP
           let dj2 := j2 - j2c
           let tri := listGet [] e2_j1 j2c
-          let cap2j := listGet [] cap2 j2
-          let m20 := listGetN cap2j 0
+          let m20 := listGetN (listGet [] min2 j2) 0
           let aI' := if m20 = 0 then aI else axpyNat m20 aI ((listGet [] tri dj1).drop dj2)
+          let cap2j := listGet [] cap2 j2
           let aII' := axpyK1Dense dj2 (cap2j.drop 1) (tri.drop (dj1 + 1)) aII
           (aI', aII')) (init, init)
         have hall := buildE2Layers_all hrel (rem := rem) (m1 := j1c) (m2 := min n MCAP)
           (by omega) (by omega) (by omega) (by omega)
         set cap2n := listGet [] cap2 n
-        set m20 := listGetN cap2n 0
-        have hm20 : m20 = min (m16Exact z2 n 0) (k1Entry true z2 (min z2 MCAP) n) := by
-          have hc := capK10DiagLit_get hz2q (j := n) (k := 0) (by omega)
-          simpa [m20, cap2n, cap2, capPigeon] using hc
+        set m20 := listGetN (listGet [] min2 n) 0
+        have hm20 : m20 = min (m16Exact z2 n 0) (k1Entry true z2 (min z2 MCAP) n) :=
+          minK10DiagLit_get hz2q (j := n) (k := 0) (by omega)
         have hcapn_len : (cap2n.drop 1).length = z2 - n := by
-          simp only [cap2n, cap2, capK10DiagLit_eq]; unfold buildCapK1Diag
-          rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-              listGet_map_range [] (z2 + 1) _ (by omega),
-              List.length_drop, List.length_map, List.length_range]; omega
+          rw [List.length_drop, (capK10DiagLit_len hz2q).2 n (by omega)]; omega
         have ⟨hlA, hvA⟩ := axpyK1Dense_spec (n - min n MCAP) (cap2n.drop 1)
           ((listGet [] e2_j1 (min n MCAP)).drop (dj1 + 1)) pPrev.2
           (by rw [hcapn_len, List.length_drop, hall.1]; omega)
@@ -2112,7 +1814,7 @@ private theorem computeS2Opt0_spec {q : Nat} (hq : q ≤ Q_PAIR)
                 hv1 k2 hk2, listGetN_drop, Finset.sum_range_succ]
             have he := hall.2.2 dj1 (by omega) (n - min n MCAP + k2) (by omega)
             rw [show j1c + dj1 = j1 by omega, show min n MCAP + (n - min n MCAP + k2) = n + k2 by omega] at he
-            rw [he, show listGetN (listGet [] cap2 n) 0 = min (m16Exact z2 n 0) (k1Entry true z2 (min z2 MCAP) n) from hm20]
+            rw [he, hm20]
         · dsimp only
           rw [hvA k2 (by omega), hv2 k2 hk2, hcapn_len, Finset.sum_range_succ]
           congr 1
@@ -2166,19 +1868,15 @@ private theorem evalS2Opt0_eq {q : Nat} (hq : q ≤ Q_PAIR)
     rw [k10DiagLit_get (by omega) hj1', hsh.2.1 j1 hj1']
   have hI : dot2Nat (listGet [] capK10DiagLit z1) sh.2.1 =
       ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
-        capPigeon z1 j1 k2 (k1Entry true z1 (min z1 MCAP) j1) * s2TI q true st z1 z2 (min z2 MCAP) j1 k2 := by
+        k1ABEntry true z1 (min z1 MCAP) j1 k2 * s2TI q true st z1 z2 (min z2 MCAP) j1 k2 := by
     rw [dot2Nat_eq_sum _ _ (z1 + 1) (fun j1 => z1 - j1 + 1)]
     · refine Finset.sum_congr rfl fun j1 hj1 => Finset.sum_congr rfl fun k2 hk2 => ?_
       have hj1' : j1 ≤ z1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
       have hk2' : k2 ≤ z1 - j1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk2)
       rw [capK10DiagLit_get (by omega) (by omega), hsh.2.2.2.2.1 j1 hj1' k2 hk2']
-    · rw [capK10DiagLit_eq]; unfold buildCapK1Diag
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), List.length_map, List.length_range]
+    · exact (capK10DiagLit_len (by omega)).1
     · exact hsh.2.2.1
-    · intro j1 hj1
-      rw [capK10DiagLit_eq]; unfold buildCapK1Diag
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), listGet_map_range [] (z1 + 1) _ hj1,
-          List.length_map, List.length_range]
+    · intro j1 hj1; exact (capK10DiagLit_len (by omega)).2 j1 (Nat.lt_succ_iff.mp hj1)
     · intro j1 hj1; exact hsh.2.2.2.1 j1 (Nat.lt_succ_iff.mp hj1)
   have hII : dot2Nat (listGet [] minK10DiagLit z1) sh.2.2 =
       ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),

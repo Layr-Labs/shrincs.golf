@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 /-!
 # `M167_2832` Truncated Quadratic `R = 96` MaxForm, Early-Hit Tail, & `O5` Closure (`MaxFormClosure.lean`)
 
-Path B (`S = 2,824 B`, `R = 96`, `HI_A = 132`, `Q_SPLIT = 17`; weighted codeword law `Wt0 = 512` / `WtM = 2000`) security closure:
+Path B (`S = 2,824 B`, `R = 96`, `HI_A = 132`, `Q_SPLIT = 17`, PIS-2) security closure:
 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`, `detGame_badH_le_avg`)
    — 100% polymorphic over `{G Msg D}` with zero `Bgs4.Scheme` dependency.
 2. `R = 96` Chernoff early-hit tail at cap `N = 2^32 + 2^21` (`w = 1/2048`, `Q·q ≤ 2^32`):
@@ -776,14 +776,14 @@ noncomputable def aAccR : ℝ :=
 noncomputable def muTotR : ℝ := (OccSummary160.MU_TOT_160 : ℝ) / (UNIT : ℝ)
 noncomputable def muHiR : ℝ := (OccSummary160.MU_HI_160 : ℝ) / (UNIT : ℝ)
 
-/-- Certified clean-head (`q ≤ 17`) second-moment cap `M2_LO_CAP_256 / 2^256` (`ρ ≤ 5.5312`,
-    a round-up of the weighted pair table's comb certificate, closing `O5_m167_full ≤ 0.9992469 · 2^-127`). -/
-abbrev M2_LO_CAP_256 : Nat := 6275995000
+/-- Certified clean-head (`q ≤ 17`) second-moment cap `M2_LO_CAP_256 / 2^256`
+    (matching `PairDPSummary.pairLoHyp_m167`, closing `O5_m167_full ≤ 0.99980 · 2^-127`). -/
+abbrev M2_LO_CAP_256 : Nat := 8390000000
 
 noncomputable def m2LoCapR : ℝ := (M2_LO_CAP_256 : ℝ) / (2 : ℝ) ^ 256
 
 /-- Truncated `λ = 0` Pure-Quadratic combined per-query bound:
-    `B = c_max + (a_acc² / (4 · c_max)) · m2LoCap + a_acc · μ_hi = 0.9992469 · 2^-127`. -/
+    `B = c_max + (a_acc² / (4 · c_max)) · m2LoCap + a_acc · μ_hi = 0.999417 · 2^-127`. -/
 noncomputable def B_m167R : ℝ := cMaxR + aAccR ^ 2 / (4 * cMaxR) * m2LoCapR + aAccR * muHiR
 
 /-- Deterministic `B6` full second-moment bound `M2_B6_256 / 2^256` (for `Cov2Hyp`). -/
@@ -1148,7 +1148,7 @@ theorem avg_cover1_bgsCovLo_le {m : Nat} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST
           umean_congr fun H => umean_congr fun t => if_congr (hiff H t) rfl rfl
         rw [hcongr]
         have hq_cut : q ≤ Q_CUT := le_trans hq (by decide)
-        have h0 := umean_forgeDirectFrom_0_le OccDPBridge.glLocal0 OccDPBridge.glLocalM q
+        have h0 := umean_forgeDirectFrom_0_le q
         rw [← diagTbl_eq_diagVal hq_cut (Or.inl rfl)] at h0
         have hle : ((umean (Fin q → BgsChoice) fun H =>
               umean BgsChoice fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0 : ℚ) : ℝ) ≤
@@ -1257,7 +1257,7 @@ theorem pairLoHyp_of_pairCoverDirect {pairBound : Nat → ℝ} {ep2LoR m2LoR : �
 
 end ProbRatBridge
 
-/-- **Truncated `λ = 0` Pure-Quadratic `MaxFormHyp` (`M167_2832`, `S = 2,824 B`):**
+/-- **Truncated `λ = 0` Pure-Quadratic `MaxFormHyp` (`M167_2832`, `S = 2,825 B`):**
     `E[max cMax (aAcc · cov)] ≤ cMax + (aAcc² / (4 · cMax)) · m2LoCap + aAcc · μ_hi = B_m167R`. -/
 theorem maxFormHyp_m167 {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
     (P : Prm G (Pos × BgsChoice)) (posD : ProbComp Pos)
@@ -1315,8 +1315,8 @@ noncomputable def betaM167 (Q : Nat) : ℝ≥0∞ :=
     (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹) ^ 2) +
       (thetaM167 Q)⁻¹ * ENNReal.ofReal m2R)
 
-/-- Minimum query count threshold (`65,440 ≤ KEYGEN_CALLS`). -/
-abbrev Q_MIN_M167 : Nat := 65440
+/-- Minimum query count threshold (`64,816 ≤ KEYGEN_CALLS` for PIS-2 keygen `388,895` blocks). -/
+abbrev Q_MIN_M167 : Nat := 64816
 
 /-- **`O5_m167` Final Arithmetic Closure:**
     For every `65,440 ≤ Q ≤ 2^127`,
@@ -1371,7 +1371,7 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
       ← ENNReal.ofReal_add hnnB (add_nonneg hnnTh hnnM2),
       ← ENNReal.ofReal_add (add_nonneg hnnB (add_nonneg hnnTh hnnM2)) (by unfold epsPR; positivity)]
     apply ENNReal.ofReal_le_ofReal
-    have hQloR : (65440 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQlo
+    have hQloR : (64816 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQlo
     have hQ95R : (Q : ℝ) ≤ (2 : ℝ) ^ 95 := by exact_mod_cast hQ95
     have hsq : ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2 ≤ (Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ := by
       have hle1 : (Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ ≤ 1 := by
@@ -1381,7 +1381,7 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
         ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
         (Q : ℝ) / (2 : ℝ) ^ 127 := by
       have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 95)⁻¹) +
-          ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65440 ≤
+          ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 64816 ≤
           ((2 : ℝ) ^ 127)⁻¹ := by
         unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
         unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
@@ -1389,10 +1389,10 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
           OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
         push_cast; norm_num
       have hdiv : ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
-          (Q : ℝ) * (((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65440) := by
+          (Q : ℝ) * (((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 64816) := by
         have hnn : 0 ≤ (2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145) := by
           have := m2R_nonneg; unfold epsPR; positivity
-        rw [mul_div_assoc', le_div_iff₀ (by norm_num : (0 : ℝ) < 65440)]
+        rw [mul_div_assoc', le_div_iff₀ (by norm_num : (0 : ℝ) < 64816)]
         nlinarith
       rw [div_eq_mul_inv]
       nlinarith

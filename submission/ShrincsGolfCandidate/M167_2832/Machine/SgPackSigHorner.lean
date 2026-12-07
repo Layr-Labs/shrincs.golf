@@ -43,7 +43,7 @@ private def tailVal (p : ParsedSig) (k : Nat) : Nat :=
   FracCodec.encode (smallRadList.drop k) ((smallDigitsOf p).drop k)
 
 private theorem smallRadList_getD_val :
-    (∀ k < 10, smallRadList.getD k 0 = smallHeadRad k ∧ smallHeadRad k ≤ 2610459) ∧
+    (∀ k < 10, smallRadList.getD k 0 = smallHeadRad k ∧ smallHeadRad k ≤ 2610879) ∧
     (∀ k, 10 ≤ k → k < 15 → smallRadList.getD k 0 = 137) ∧
     (∀ k, 15 ≤ k → k < 181 → smallRadList.getD k 0 = 132) := by
   have hget : ∀ (l1 l2 : List Nat) (k : Nat),
@@ -448,7 +448,7 @@ private theorem ps_hhead_loop {image : Image} (hc : PackSigCode image) (p : Pars
       apply BitVec.eq_of_toNat_eq
       rw [show (3#64 : Word).toNat % 64 = 3 from rfl]
       simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
-    have hroN : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0xfffae0 + 8 * (k' + 1) := by
+    have hroN : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0xffffb0 + 8 * (k' + 1) := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RO_SMALL_HEAD]; omega
     have hdgN : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0x1a00 + 8 * (k' + 1) := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SMALL_DIGS]; omega
@@ -810,7 +810,7 @@ private theorem ps_hhead_loop_any {image : Image} (hc : PackSigCode image) :
     set base := SG_PC_pack_sig
     have hsh8 : BitVec.ofNat 64 (k' + 1) <<< ((3#64 : Word).toNat % 64) = BitVec.ofNat 64 (8 * (k' + 1)) := by
       apply BitVec.eq_of_toNat_eq; rw [show (3#64 : Word).toNat % 64 = 3 from rfl]; simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]; omega
-    have hroN : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0xfffae0 + 8 * (k' + 1) := by
+    have hroN : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0xffffb0 + 8 * (k' + 1) := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RO_SMALL_HEAD]; omega
     have hdgN : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (k' + 1))).toNat = 0x1a00 + 8 * (k' + 1) := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SMALL_DIGS]; omega

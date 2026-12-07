@@ -1195,7 +1195,7 @@ theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
   have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
   rw [← hEq, rankWots_unrankWots r.isLt]
 
-/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 127,100`) & `carryShift` -/
+/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 123,361`) & `carryShift` -/
 
 def hWotsX144 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 

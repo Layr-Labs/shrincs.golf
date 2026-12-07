@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfUnrankWotsBs
 # `M167_2832` WOTS+C MitM Unranking: Shape-B Linear Split Search (`VfUnrankWotsSb.lean`)
 
 Proves `uwm_sb_loop_spec` (`CODE_unrank_wots_mitm[82..123]`):
-scans `s0 = 0..470` over `Dp0InMem s ADDR_DP0_B 11 53 470` in `≤ 51 * (470 - s0) + 45` cycles
+scans `s0 = 0..469` over `Dp0InMem s ADDR_DP0_B 11 53 470` in `≤ 51 * (470 - s0) + 45` cycles
 with zero memory writes, computing `(s0*, rem*) = mitmFindS0 53 51 10 11 470 r s0` and
 selecting `c0 ∈ {0, 1}`, `rem''`, and `rCnt = dpAtMost 53 51 11 (1 - c0) (470 - s0*)`.
 -/

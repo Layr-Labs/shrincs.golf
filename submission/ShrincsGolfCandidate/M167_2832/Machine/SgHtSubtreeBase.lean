@@ -134,11 +134,10 @@ theorem htsMemREp     : htsREpSym.res.st.mem = [] := rfl
 
 /-! ### Ranges, Bounds & Arithmetic Helpers -/
 
-def htsLeafSteps (maxStep : Nat) : Nat := 250 + 11 * (260 + 38 * maxStep)
+def htsLeafSteps (maxStep : Nat) : Nat := 284 + 22 * (379 + 19 * maxStep)
 
 def htsLeafCycles (maxStep : Nat) : Nat :=
-  250 + 11 * (260 + (42 + 2 * ORACLE_QUERY_RISCV_CYCLES) * maxStep + ORACLE_QUERY_RISCV_CYCLES) +
-    6 * ORACLE_QUERY_RISCV_CYCLES
+  285 + 22 * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * maxStep) + 8 * ORACLE_QUERY_RISCV_CYCLES
 
 def htsStepBound (maxStep h : Nat) : Nat :=
   2 ^ h * (htsLeafSteps maxStep + 100) - 100
@@ -629,6 +628,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
               have h5 : r ≠ .x13 := fun h => hr (h ▸ by decide)
               rw [hs6pr5 r h6, hs5pr3 r (by simp [h5]), hs3pr2 r (by simp [hr2]), hs2r]
           · intro a ha; rw [MachineState.getMem_setPC, hs10m9, hs8m_s a ha])
+      have hLs := Nat.mul_le_mul_right (379 + 19 * (htW layer - 1)) (htL_le_22 layer)
+      have hLc := Nat.mul_le_mul_right (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW layer - 1)) (htL_le_22 layer)
       refine hbind.conseq (m₂ := htsLeafSteps (htW layer - 1))
         (by dsimp only [htsEntrySym.res, htsPreChkSym.res, htsBProSym.res, htsBSelSym.res,
               htsBLfArgSym.res, htsLeafSteps]; omega) ?_

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.PairDPLocalCert
+import ShrincsGolfCandidate.M167_2832.PairDPLocalABCert
 import ShrincsGolfCandidate.M167_2832.PairDPBridge
 import ShrincsGolfCandidate.M167_2832.PairDPReplay0
 import ShrincsGolfCandidate.M167_2832.PairDPReplay1
@@ -11,7 +12,7 @@ import ShrincsGolfCandidate.M167_2832.MaxFormClosure
 # `M167_2832` (`B_7884_E10`, `S = 2,825 B`) Certified 3-State PairDP Summary (`PairDPSummary.lean`)
 
 Combines:
-1. Certified 1-target & 2-target `2^256` local bounds (`PairDPLocalCert`)
+1. Certified 1-target & 2-target `2^256` local bounds (`PairDPLocalCert`, `PairDPLocalABCert`)
 2. 3-State 2D PairDP backward-induction soundness bridge (`PairDPBridge`)
 3. Kernel-verified replay values for `q = 1..17` (`PairDPReplay0..4`)
 4. Exact `pLoad` binomial PMF upper bounds (`OccSummary160`) and clean-head second-moment bridge
@@ -19,7 +20,7 @@ Combines:
 
 to prove the final clean-head second-moment contract:
 `pairLoHyp_m167 : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR`
-(`E[covLo²] ≤ 12,800,000,000 / 2^256`, actual certified LHS `≈ 12,723,441,719.47 / 2^256`).
+(`E[covLo²] ≤ 8,390,000,000 / 2^256`, actual certified LHS `≈ 8,389,471,269.39 / 2^256`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPSummary
@@ -33,6 +34,7 @@ open ShrincsGolfCandidate.M167_2832.OccSummary160
 open ShrincsGolfCandidate.M167_2832.PairDPLocalData (PUNIT Q_PAIR)
 open ShrincsGolfCandidate.M167_2832.PairDPKernel (pairDPVal)
 open ShrincsGolfCandidate.M167_2832.PairDPLocalCert
+open ShrincsGolfCandidate.M167_2832.PairDPLocalABCert
 open ShrincsGolfCandidate.M167_2832.PairDPBridge
 open ShrincsGolfCandidate.M167_2832.PairDPReplay0
 open ShrincsGolfCandidate.M167_2832.PairDPReplay1
@@ -51,22 +53,22 @@ set_option maxHeartbeats 2000000
 /-- Exact kernel-verified `2^256`-scaled 3-State PairDP upper bounds for `q = 1..17`. -/
 def pairTbl : Nat → Nat
   | 1  => 1
-  | 2  => 529344072557568
-  | 3  => 10804316259144273
-  | 4  => 119273966293311603
-  | 5  => 935946962526426389
-  | 6  => 5827635923655938300
-  | 7  => 30562933225860856650
-  | 8  => 140159770370780881572
-  | 9  => 576636065761644827435
-  | 10 => 2168144535694927833306
-  | 11 => 7555487416861877029229
-  | 12 => 24669141700277984675123
-  | 13 => 76125517500439762054411
-  | 14 => 223588675893352261711937
-  | 15 => 628688055125829658250315
-  | 16 => 1700570080226356780023239
-  | 17 => 4443340634973197908574687
+  | 2  => 1194083322479544
+  | 3  => 23769068820156846
+  | 4  => 254702977193927754
+  | 5  => 1928019806673102022
+  | 6  => 11514901018777187048
+  | 7  => 57654027622794396167
+  | 8  => 251469837367951427771
+  | 9  => 981026891805799676898
+  | 10 => 3489180275367790175473
+  | 11 => 11478334089960958444149
+  | 12 => 35319216604365120501696
+  | 13 => 102561082727773176365054
+  | 14 => 283085747989487244173469
+  | 15 => 747108754289559400761665
+  | 16 => 1894592649711681371772414
+  | 17 => 4635659277822418277103548
   | _  => PUNIT
 
 theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq17 : q ≤ Q_SPLIT) :
@@ -94,7 +96,7 @@ theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq17 : q ≤ Q_SPLIT) :
 /-! ### 2. Kernel-Checked Clean-Head `EP2_LO_256` & `M2_LO_CAP_256` Arithmetic Certificates -/
 
 /-- Certified `2^256`-scaled upper bound on the `M`-monotone clean-head (`q = 1..17`) diagonal pair sum. -/
-abbrev EP2_LO_256 : Nat := 1068244454248945883117
+abbrev EP2_LO_256 : Nat := 1381154590812230196156
 
 private def ep2SumNat : Nat :=
   ((List.range Q_SPLIT).map fun i =>
@@ -116,7 +118,7 @@ private theorem ep2SumNat_eq_sum :
 theorem ep2_lo_cert : ep2SumNat ≤ EP2_LO_256 * (1000 * UNIT) := by
   decide +kernel
 
-/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256`:
+/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 8,390,000,000`:
     `(1000001/1000000) * ((1014/1000) * (MU_LO_160 / 2^160))^2 + (1 / M_PR) * (EP2_LO_256 / 2^256)
       ≤ M2_LO_CAP_256 / 2^256`. -/
 theorem m2_lo_comb_cert :
@@ -126,23 +128,13 @@ theorem m2_lo_comb_cert :
 
 /-! ### 3. Final Clean-Head Second-Moment Contract (`pairLoHyp_m167`) -/
 
-/-- The weighted local fields at the rank tapes (`rkWord0` / `rkWordM`, fibers `card_rkWord0_fiber` /
-    `card_rkWordM_fiber`, row multiplicities `bgsW0` / `bgsWM` listed by `BgsWOrder.bgsW0_hW` / `bgsWM_hW`). -/
-private theorem pairLocalCertHypR :
-    PairDPBridge.PairLocalCertHypR OccFirewall.BgsRank0 OccFirewall.BgsRankM
-      OccDPBridge.rkWord0 OccDPBridge.rkWordM PairDPLocalData.loc1GL256 PairDPLocalData.loc2GL256 :=
-  ⟨fun l H O U _ _ _ => guardlessLocal1Bound256W0 bgsW0 BgsWOrder.bgsW0_hW l OccDPBridge.rkWord0
-      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWord0_fiber a) H O U,
-   fun l H O U _ _ _ => guardlessLocal1Bound256WM bgsWM BgsWOrder.bgsWM_hW l OccDPBridge.rkWordM
-      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWordM_fiber a) H O U,
-   fun l H O U _ _ _ => guardlessLocal2Bound256W0 bgsW0 BgsWOrder.bgsW0_hW l OccDPBridge.rkWord0
-      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWord0_fiber a) H O U,
-   fun l H O U _ _ _ => guardlessLocal2Bound256WM bgsWM BgsWOrder.bgsWM_hW l OccDPBridge.rkWordM
-      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWordM_fiber a) H O U⟩
-
-/-- The terminal (uniform `shapeL`) local fields, as filed. -/
-private theorem pairTermCertHyp : PairDPBridge.PairTermCertHyp :=
-  ⟨lgtLocal1Bound256, lgtLocal2Bound256⟩
+private theorem pairLocalCertHyp : PairLocalCertHyp :=
+  ⟨guardlessLocal1Bound256,
+   guardlessLocal2Bound256,
+   lgtLocal1Bound256,
+   lgtLocal2Bound256,
+   guardlessLocal1ABBound256,
+   guardlessLocal2ABBound256⟩
 
 private theorem pUnit_pos_r : (0 : ℝ) < (PUNIT : ℝ) := by
   change (0 : ℝ) < ((2 ^ 256 : Nat) : ℝ)
@@ -163,8 +155,7 @@ theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
     (ep2LoR := (EP2_LO_256 : ℝ) / (PUNIT : ℝ))
     (m2LoR := m2LoCapR) ?_ ?_ ?_
   · intro q hq1 hq17
-    have hdp := umean_forgeDirect0_sq_le_pairDPVal pairLocalCertHypR pairTermCertHyp hq1
-      (show q ≤ Q_PAIR from hq17)
+    have hdp := umean_forgeDirect0_sq_le_pairDPVal pairLocalCertHyp hq1 (show q ≤ Q_PAIR from hq17)
     have htbl : (pairDPVal q : ℝ) = (pairTbl q : ℝ) := by exact_mod_cast pairDPVal_eq_pairTbl hq1 hq17
     rw [htbl] at hdp
     exact hdp

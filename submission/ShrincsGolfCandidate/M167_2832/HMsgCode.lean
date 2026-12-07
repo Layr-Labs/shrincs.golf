@@ -4,6 +4,7 @@ import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.Ring
+import ShrincsGolfCandidate.M167_2832.FtsOwner
 
 /-!
 # 4-Word `H_msg` Top-Tree Gate Carry Decoder & Exact Bijection (`M167_2832`)
@@ -16,13 +17,9 @@ Bit-exact match to `wave3_ref.c` lines 429–479 (`decode_hmsg`):
   - `w2 < HMSG_M2_LIM` (`= HMSG_Q2 * HMSG_NM5`)
   - `w3 < HMSG_M2_LIM`
   - `G = (rem54 / HMSG_M1_BASE) * HMSG_Q2 + (w2 / HMSG_NM5) < HMSG_GATE_LIM` (`= HMSG_K_MSG * HMSG_T_MSG`)
-- `carry_msg = G % HMSG_T_MSG` (`< 128,634`).
+- `carry_msg = G % HMSG_T_MSG` (`< 83,531`).
 - Exact uniform fiber `HMsgFiber = Fin HMSG_K_MSG × Fin HMSG_Q2` of size `HMSG_MULT = HMSG_K_MSG * HMSG_Q2`
   for every `(gd, carry_msg)` and for any target carry function `targetFn : Nat → Nat`.
-- Weighted codeword law: the rank fields are `rk0 : Fin BGS_N0`, `rkM k : Fin BGS_NM` (rank radices,
-  `BgsCode.r0Word` / `rMWord` map them to codewords through the cumulative tables) and `rk11 : Fin BGS_NL`;
-  `card_goodDigest = HT_INST * (2^50 * BGS_N0 * BGS_NM^10 * BGS_NL)`, and the decoder fiber
-  (`decodeHMsgTargetEquiv`, `card_decodeHMsgTarget_fiber`) is exact at these radices.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
@@ -150,17 +147,18 @@ theorem unpackRank5_packRank5 (q : Fin HMSG_Q2) (d : Fin 5 → Fin BGS_NM) (j : 
   apply Fin.ext
   change (((packRank5 q d).toNat % HMSG_NM5) / BGS_NM ^ j.val) % BGS_NM = (d j).val
   rw [packRank5_mod]
-  have h0 : (d 0).val < BGS_NM := (d 0).isLt
-  have h1 : (d 1).val < BGS_NM := (d 1).isLt
-  have h2 : (d 2).val < BGS_NM := (d 2).isLt
-  have h3 : (d 3).val < BGS_NM := (d 3).isLt
-  have h4 : (d 4).val < BGS_NM := (d 4).isLt
+  have h0 : (d 0).val < 212 := (d 0).isLt
+  have h1 : (d 1).val < 212 := (d 1).isLt
+  have h2 : (d 2).val < 212 := (d 2).isLt
+  have h3 : (d 3).val < 212 := (d 3).isLt
+  have h4 : (d 4).val < 212 := (d 4).isLt
+  unfold BGS_NM
   fin_cases j
-  · change (_ / BGS_NM ^ 0) % BGS_NM = (d 0).val; unfold BGS_NM at *; omega
-  · change (_ / BGS_NM ^ 1) % BGS_NM = (d 1).val; unfold BGS_NM at *; omega
-  · change (_ / BGS_NM ^ 2) % BGS_NM = (d 2).val; unfold BGS_NM at *; omega
-  · change (_ / BGS_NM ^ 3) % BGS_NM = (d 3).val; unfold BGS_NM at *; omega
-  · change (_ / BGS_NM ^ 4) % BGS_NM = (d 4).val; unfold BGS_NM at *; omega
+  · change (_ / 212 ^ 0) % 212 = (d 0).val; omega
+  · change (_ / 212 ^ 1) % 212 = (d 1).val; omega
+  · change (_ / 212 ^ 2) % 212 = (d 2).val; omega
+  · change (_ / 212 ^ 3) % 212 = (d 3).val; omega
+  · change (_ / 212 ^ 4) % 212 = (d 4).val; omega
 
 theorem packRank5_unpackRank5 {w : BitVec 64} (hw : w.toNat < HMSG_M2_LIM) :
     packRank5 ⟨w.toNat / HMSG_NM5, by
@@ -237,77 +235,6 @@ theorem htPosToNat_inj {p q : HTPos} (h : htPosToNat p = htPosToNat q) : p = q :
 
 theorem card_htPos : Fintype.card HTPos = HT_INST := by
   simp only [Fintype.card_prod, Fintype.card_fin, htN, HT_INST]
-
-/-- BGS-CC FTS choice independent of HT position. -/
-structure BgsChoice where
-  uInit   : Fin BGS_U
-  leaves0 : Fin 11 → Fin BGS_U
-  leaf11  : Fin 4
-  rk0     : Fin BGS_N0
-  rkM     : Fin 10 → Fin BGS_NM
-  rk11    : Fin BGS_NL
-  deriving DecidableEq
-
-def bgsChoiceEquiv :
-    BgsChoice ≃ (Fin BGS_U × (Fin 11 → Fin BGS_U) × Fin 4 × Fin BGS_N0 × (Fin 10 → Fin BGS_NM) × Fin BGS_NL) where
-  toFun b := (b.uInit, b.leaves0, b.leaf11, b.rk0, b.rkM, b.rk11)
-  invFun t := ⟨t.1, t.2.1, t.2.2.1, t.2.2.2.1, t.2.2.2.2.1, t.2.2.2.2.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-instance : Fintype BgsChoice := Fintype.ofEquiv _ bgsChoiceEquiv.symm
-
-theorem card_bgsChoice :
-    Fintype.card BgsChoice = 2 ^ 50 * BGS_N0 * BGS_NM ^ 10 * BGS_NL := by
-  rw [Fintype.card_congr bgsChoiceEquiv]
-  simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Finset.prod_const, Finset.card_univ]
-  unfold BGS_U BGS_N0 BGS_NM BGS_NL
-  norm_num
-
-/-- Sparse De Bruijn owner recurrence: `owners[0] = uInit`, `owners[r+1] = ((owners[r] % 16) << 4) | leaves[r]`. -/
-def bgsOwnerOf (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) : Nat → Nat
-  | 0 => uInit.val
-  | r + 1 =>
-    if h : r < 11 then
-      (bgsOwnerOf uInit leaves0 r % 16) * 16 + (leaves0 ⟨r, h⟩).val
-    else 0
-
-theorem bgsOwnerOf_zero (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) :
-    bgsOwnerOf uInit leaves0 0 = uInit.val := rfl
-
-theorem bgsOwnerOf_mod16 (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) {r : Nat} (hr : r < 11) :
-    bgsOwnerOf uInit leaves0 (r + 1) % 16 = (leaves0 ⟨r, hr⟩).val := by
-  unfold bgsOwnerOf
-  rw [dif_pos hr]
-  have hlt : (leaves0 ⟨r, hr⟩).val < 16 := (leaves0 ⟨r, hr⟩).isLt
-  omega
-
-theorem bgsOwnerOf_one (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) :
-    bgsOwnerOf uInit leaves0 1 = uInit.val * 16 + (leaves0 ⟨0, by decide⟩).val := by
-  change (if h : 0 < 11 then (bgsOwnerOf uInit leaves0 0 % 16) * 16 + (leaves0 ⟨0, h⟩).val else 0) = _
-  rw [dif_pos (by decide)]
-  have hu : uInit.val < 16 := uInit.isLt
-  rw [bgsOwnerOf_zero, Nat.mod_eq_of_lt hu]
-
-theorem bgsOwnerOf_succ_succ (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) {r : Nat} (hr : r < 10) :
-    bgsOwnerOf uInit leaves0 (r + 2) =
-      (leaves0 ⟨r, by omega⟩).val * 16 + (leaves0 ⟨r + 1, by omega⟩).val := by
-  change bgsOwnerOf uInit leaves0 ((r + 1) + 1) = _
-  unfold bgsOwnerOf
-  rw [dif_pos (by omega), bgsOwnerOf_mod16 uInit leaves0 (by omega)]
-
-theorem bgsOwnerOf_lt_256 (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) (r : Nat) :
-    bgsOwnerOf uInit leaves0 r < 256 := by
-  cases r with
-  | zero => have := uInit.isLt; unfold BGS_U at this; simp [bgsOwnerOf]; omega
-  | succ k =>
-    unfold bgsOwnerOf
-    split
-    · rename_i hk
-      have h1 : bgsOwnerOf uInit leaves0 k % 16 < 16 := Nat.mod_lt _ (by decide)
-      have h2 : (leaves0 ⟨k, hk⟩).val < 16 := (leaves0 ⟨k, hk⟩).isLt
-      omega
-    · omega
 
 /-- Full decoded `H_msg` digest (HT position + BGS-CC FTS choice). -/
 structure GoodDigest where
@@ -597,8 +524,8 @@ private theorem encode_v1_lt (gd : GoodDigest) :
     ((gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
       HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val) < HMSG_M1_BASE := by
   have hp := encode_posHi_lt gd
-  have hr0 : gd.rk0.val < BGS_N0 := gd.rk0.isLt
-  have hr11 : gd.rk11.val < BGS_NL := gd.rk11.isLt
+  have hr0 : gd.rk0.val < 402 := gd.rk0.isLt
+  have hr11 : gd.rk11.val < 171 := gd.rk11.isLt
   unfold HMSG_M1_BASE HMSG_POS_ODD BGS_N0 BGS_NL at *; omega
 
 private theorem encode_gate_lt {c : Nat} (hc : c < HMSG_T_MSG) (fb : HMsgFiber) :
@@ -752,8 +679,8 @@ private theorem mkGoodDigestOfAns_eq_of_words (a : BitVec 256) (gd : GoodDigest)
   have hl9 : (gd.leaves0 ⟨9, by decide⟩).val < 16 := (gd.leaves0 ⟨9, by decide⟩).isLt
   have hl10 : (gd.leaves0 ⟨10, by decide⟩).val < 16 := (gd.leaves0 ⟨10, by decide⟩).isLt
   have hl11 : gd.leaf11.val < 4 := gd.leaf11.isLt
-  have hr0Lt : gd.rk0.val < BGS_N0 := gd.rk0.isLt
-  have hr11Lt : gd.rk11.val < BGS_NL := gd.rk11.isLt
+  have hr0Lt : gd.rk0.val < 402 := gd.rk0.isLt
+  have hr11Lt : gd.rk11.val < 171 := gd.rk11.isLt
   have hrem' : (hMsgW1 a).toNat / 2 ^ 10 = rem54 := hremEq
   have hmk : ∀ (g1 g2 : GoodDigest),
       g1.lf0 = g2.lf0 → g1.lf1 = g2.lf1 → g1.lf2 = g2.lf2 → g1.lf3 = g2.lf3 →
@@ -916,9 +843,9 @@ private theorem encodeGoodHMsgCarry_of_decode {a : BitVec 256} {gd : GoodDigest}
       set v1 := ((hMsgW1 a).toNat / 2 ^ 10) % HMSG_M1_BASE
       have hv1Lt : v1 < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
       have hposLt : v1 % HMSG_POS_ODD < 12493 := Nat.mod_lt _ (by decide)
-      have hrksLt : v1 / HMSG_POS_ODD < BGS_N0 * BGS_NL := by
+      have hrksLt : v1 / HMSG_POS_ODD < 402 * 171 := by
         unfold HMSG_M1_BASE HMSG_POS_ODD BGS_N0 BGS_NL at hv1Lt
-        unfold HMSG_POS_ODD BGS_N0 BGS_NL; omega
+        unfold HMSG_POS_ODD; omega
       unfold HMSG_POS_ODD BGS_N0 BGS_NL at *
       omega
     have hremRec :

@@ -292,8 +292,8 @@ theorem us_head_loop {image : Image} {base : Word}
     intro k hk s hro hlimbs hdigs hpc hx8 hx9 hx18 hx19
     have hk8 : BitVec.ofNat 64 k <<< 3 = BitVec.ofNat 64 (8 * k) := by
       rw [bv_shl_ofNat_eq k 3 (by decide) (by omega), show k * 2 ^ 3 = 8 * k by omega]
-    have hro_addr_toNat : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * k)).toNat = 0xfffae0 + 8 * k := by
-      rw [BitVec.toNat_add, show (DATA_BASE + RO_SMALL_HEAD).toNat = 0xfffae0 from rfl,
+    have hro_addr_toNat : (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * k)).toNat = 0xffffb0 + 8 * k := by
+      rw [BitVec.toNat_add, show (DATA_BASE + RO_SMALL_HEAD).toNat = 0xffffb0 from rfl,
         bv_ofNat_toNat_of_lt (by omega)]; omega
     have hsubP : CodeAt image (base + BitVec.ofNat 64 (4 * 33)) usHeadPre := by
       simpa [usHeadPre, sliceCode] using CodeAt.sub hcode 33 4 (by decide)

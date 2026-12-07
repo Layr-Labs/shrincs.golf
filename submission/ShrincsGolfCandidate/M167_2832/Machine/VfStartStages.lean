@@ -199,13 +199,13 @@ theorem verifyIdeal_bounded (pk : PublicKey) (msg : Message) (raw : Sig) :
 theorem authTopRem_fit {rem carry : Nat}
     (hrem : rem < AUTH_TOP_HI_RADIX * 2 ^ 104) (hcarry : carry < HMSG_T_MSG) :
     rem * HMSG_T_MSG + carry < 2 ^ 128 := by
-  have hrem1 : rem + 1 ≤ 68 * 2 ^ 104 := hrem
-  have hmul : (rem + 1) * 128634 ≤ 68 * 2 ^ 104 * 128634 := Nat.mul_le_mul_right 128634 hrem1
-  have h1 : rem * 128634 + carry < (rem + 1) * 128634 := by
+  have hrem1 : rem + 1 ≤ 58 * 2 ^ 104 := hrem
+  have hmul : (rem + 1) * 150000 ≤ 58 * 2 ^ 104 * 150000 := Nat.mul_le_mul_right 150000 hrem1
+  have h1 : rem * 150000 + carry < (rem + 1) * 150000 := by
     rw [Nat.add_mul, Nat.one_mul]; unfold HMSG_T_MSG at hcarry; omega
-  have hcoef : 68 * 128634 ≤ 2 ^ 24 := by decide
-  have h2 : 68 * 2 ^ 104 * 128634 ≤ 2 ^ 24 * 2 ^ 104 := by
-    rw [show 68 * 2 ^ 104 * 128634 = (68 * 128634) * 2 ^ 104 by ring]
+  have hcoef : 58 * 150000 ≤ 2 ^ 24 := by decide
+  have h2 : 58 * 2 ^ 104 * 150000 ≤ 2 ^ 24 * 2 ^ 104 := by
+    rw [show 58 * 2 ^ 104 * 150000 = (58 * 150000) * 2 ^ 104 by ring]
     exact Nat.mul_le_mul_right _ hcoef
   have h128 : 2 ^ 24 * 2 ^ 104 = 2 ^ 128 := by rw [← pow_add]
   unfold HMSG_T_MSG; omega
@@ -357,7 +357,7 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   have hmem1 : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil vfMemNilAuthTop s _
   have hremLo : s.getMem 4240#64 = BitVec.ofNat 64 (p.authTopRem % 2 ^ 64) := hsig.topRemLo
   have hremHi : s.getMem 4248#64 = BitVec.ofNat 64 (p.authTopRem / 2 ^ 64) := hsig.topRemHi
-  have hTmsg : s.getMem 16775504#64 = BitVec.ofNat 64 HMSG_T_MSG := hro.hmsgConsts.2.2.2.2.2.2.1
+  have hTmsg : s.getMem 16776736#64 = BitVec.ofNat 64 HMSG_T_MSG := hro.hmsgConsts.2.2.2.2.2.2.1
   have hfit := authTopRem_fit hsig.enc.2.1 hcarry
   have hm := u128_mul_add_merkle (rem := p.authTopRem) (T := HMSG_T_MSG) (carry := carryMsg)
     (by decide) (by unfold HMSG_T_MSG at hcarry; omega) hfit

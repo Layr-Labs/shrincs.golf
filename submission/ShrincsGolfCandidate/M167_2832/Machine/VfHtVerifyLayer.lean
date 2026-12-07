@@ -99,8 +99,8 @@ private theorem rodata_valid8 (ly off : Nat) (hly : ly < 4) (h8 : off % 8 = 0) (
     accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := by
   have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off =
       DATA_BASE + BitVec.ofNat 64 (128 * ly + off) := by rw [BitVec.add_assoc, bv_ofNat_add]
-  have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774944 + (128 * ly + off) := by
-    rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+  have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16776176 + (128 * ly + off) := by
+    rw [BitVec.toNat_add, show DATA_BASE.toNat = 16776176 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
   rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
 
 private theorem rodata_valid8_zero (ly : Nat) (hly : ly < 4) :
@@ -145,13 +145,13 @@ private theorem hv_hwots_ecall_spec {image : Image} {base sp : Word}
   have hspV : ∀ off, off % 8 = 0 → off < 152 → accessValid (sp + BitVec.ofNat 64 off) 8 = true := fun off h8 hlt =>
     accessValid_of_nat _ 8 (by rw [hspOff off (by omega)]; unfold RODATA_LO MEMORY_BYTES at *; omega)
       (by rw [hspOff off (by omega)]; omega)
-  have hdb_eq : (16773120#64 : Word) + 1824#64 = DATA_BASE := by decide
+  have hdb_eq : (16777216#64 : Word) + 18446744073709550576#64 = DATA_BASE := by decide
   have hs1Addr : DATA_BASE + (BitVec.ofNat 64 ly <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
     rw [bv_shl_ofNat_eq ly 7 (by decide) (by omega)]; exact congrArg (DATA_BASE + BitVec.ofNat 64 ·) (by omega)
-  have hs1Addr' : (BitVec.ofNat 64 ly <<< 7) + 16774944#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
+  have hs1Addr' : (BitVec.ofNat 64 ly <<< 7) + 16776176#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
     rw [BitVec.add_comm]; exact hs1Addr
-  have hs1Addr16' : (BitVec.ofNat 64 ly <<< 7) + 16774960#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
-    rw [show (16774960#64 : Word) = 16774944#64 + 16#64 from rfl, ← BitVec.add_assoc, hs1Addr']
+  have hs1Addr16' : (BitVec.ofNat 64 ly <<< 7) + 16776192#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
+    rw [show (16776192#64 : Word) = 16776176#64 + 16#64 from rfl, ← BitVec.add_assoc, hs1Addr']
   have hlfAddr : (4320#64 : Word) + (BitVec.ofNat 64 ly <<< 3) + 8#64 = ADDR_POS + BitVec.ofNat 64 (8 * (ly + 1)) := by
     rw [bv_shl_ofNat_eq ly 3 (by decide) (by omega), show (4320#64 : Word) = ADDR_POS from rfl,
       BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]

@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.M167_2832.Machine.W2826Images
 import ShrincsGolfCandidate.M167_2832.Machine.VfStartStages
 
 /-!
@@ -9,7 +8,7 @@ Composes `unpackSig_spec`, `wireHMsg` hashing, `checkHMsg_spec`, `decodeHMsgFiel
 `htVerify_spec`, and root comparison on `CODE_vf_start` (`0x1000#64`, 92 insns).
 
 Exports the exact `.verify` refinement, compression (`≤ VERIFY_COMPS = 2,316`), cycle
-(`≤ 564,800`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
+(`≤ 565,000`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
 and `BudgetsInfra`'s `OutputRefines` / `CompRefines` contract:
 - `verify_execSim`
 - `verify_output`
@@ -244,12 +243,12 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
     (hw1 : s4.getMem (ADDR_HOUT + 8#64) = hMsgW1 hAns)
     (hw2 : s4.getMem (ADDR_HOUT + 16#64) = hMsgW2 hAns)
     (hw3 : s4.getMem (ADDR_HOUT + 24#64) = hMsgW3 hAns) :
-    SimRun verifyImage s4 (postHMsgIdeal pk p hAns) 170300
+    SimRun verifyImage s4 (postHMsgIdeal pk p hAns) 169000
       (fun t ok c =>
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 170300 ∧ c.cycles ≤ 497000) := by
+        c.steps ≤ 169000 ∧ c.cycles ≤ 495700) := by
   -- `[25]` JAL `check_hmsg` (`0x1404`)
   have hfjC : fetch verifyImage s4 = some (.base (.JAL .x1 928#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 25 0x3a0000ef#32 rfl s4 hpc]; rfl
@@ -369,7 +368,7 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
       have hstJB := Steps.of_jal_ra hfjB
       set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 4016#21) with hs8a
       have hs8a_2 : s8a.getReg .x2 = DATA_BASE := by rw [hs8a, jal_getReg_ne _ _ _ (by decide), hs8_2]
-      have hbgs := bgsVerify_spec codeAt_VF_bgs_verify codeAt_VF_unrank_cw W2826Images.vf_ws_body W2826Images.vf_ws_jmp codeAt_VF_run_chain
+      have hbgs := bgsVerify_spec codeAt_VF_bgs_verify codeAt_VF_unrank_cw codeAt_VF_run_chain
         codeAt_VF_hash_merge_m codeAt_VF_hout_node_c1 codeAt_VF_hout_nodem (by decide)
         gd carryMsg p s8a (rodataAt_of_memEq hro8 fun _ => rfl)
         (hsig8.of_memEqOutside (ranges := []) (fun _ _ => rfl) (by intro _ h; cases h) (by intro _ h; cases h))
@@ -380,7 +379,7 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
         (by rw [hs8a_2, DATA_BASE_toNat])
       have hpreBgs := SimRun.steps_then
         (((((((hstJC.trans hstC).trans hstB2).trans hstPD).trans hstJD).trans hstD).trans hstAT).trans hstJB) hbgs
-      refine SimRun.conseq (m₁ := (1 + stC + 1 + 2 + 1 + 269 + stAT + 1 + 21000) + 148900) ?_
+      refine SimRun.conseq (m₁ := (1 + stC + 1 + 2 + 1 + 269 + stAT + 1 + 19700) + 148900) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreBgs (m₂ := 148900) (fun s9 bgs c2 hP2 _ => by
         obtain ⟨c2', ⟨hs9_pc, hs9_10, hs9_11, hs9_12, hs9_13, hs9_14, hs9_15, hregB, hmemB, hstB_le, hcycB_le, _, _⟩, _, hc2_eq⟩ := hP2
@@ -578,9 +577,9 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (1 + stU + 1 + 22 + 1) + 170300) ?_
+      refine SimRun.conseq (m₁ := (1 + stU + 1 + 22 + 1) + 169000) ?_
         (by omega) (fun _ _ _ h _ => h)
-      exact SimRun.bind_flat hpreHash (m₂ := 170300) (fun s4 hAns c1 hP1 _ => by
+      exact SimRun.bind_flat hpreHash (m₂ := 169000) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1
         have hs4_pc : (writeHash s3 hAns).pc = 0x1000#64 + BitVec.ofNat 64 (4 * 25) := by
           rw [writeHash_pc, hs3_pc]; decide

@@ -109,12 +109,12 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf3.val)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf2.val) :
     let gd := mkGoodDigestOfAns ans
-    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 392000000
+    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 405000000
       (fun t res c =>
-        c.steps ≤ 392000000 ∧ c.cycles ≤ 1680000000 ∧
+        c.steps ≤ 405000000 ∧ c.cycles ≤ 1700000000 ∧
         match res with
         | Sum.inr ps =>
-          t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff720#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+          t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
         | Sum.inl fl =>
           let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
           let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -268,7 +268,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
   have hs6m : ∀ a, s6.getMem a = s5.getMem a := fun a => by dsimp only [s6]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs6r : RegsPreserved [.x1] s5 s6 := fun r hr => by
     dsimp only [s6]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-  have hbgs := bgsSign_spec hc.bgs skSeed gd carryW 0xfff720#64 (by decide) (by decide) (by decide) s6 hs6pc
+  have hbgs := bgsSign_spec hc.bgs skSeed gd carryW 0xfffbf0#64 (by decide) (by decide) (by decide) s6 hs6pc
     (hs5_env.ro.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp))
     (hs5_env.sk.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp) (by simp))
     (hs5dm.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp))
@@ -284,12 +284,12 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
         pure (Sum.inr (mkParsedSig (rAt r0 trial) rHts authTopRem a0Rems
           (bgsRes.2.1 :: s1s) (bgsRes.2.2.1 ++ htChs) (bgsRes.2.2.2 ++ htMks))))
-    (m₂ := 365000045)
+    (m₂ := 375000045)
     (P₂ := fun _ _ _ t res c2 =>
-      c2.steps ≤ 365000045 ∧ c2.cycles ≤ 1560000045 ∧
+      c2.steps ≤ 375000045 ∧ c2.cycles ≤ 1560000045 ∧
       match res with
       | Sum.inr ps =>
-        t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff720#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+        t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
       | Sum.inl fl =>
         let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
         let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -304,7 +304,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
         hs7_s1G, hs7_bE, hs7_bM, hs7m6, _, _⟩, _, rfl⟩ := hP7
       have hs7pc' : s7.pc = 0x1230#64 := by
         rw [hs7pc]; dsimp only [s6]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs5pc']; decide
-      have hs7m5 : MemEqOutside (bgsSignRange 0xfff720#64) s5 s7 := fun a ha => (hs7m6 a ha).trans (hs6m a)
+      have hs7m5 : MemEqOutside (bgsSignRange 0xfffbf0#64) s5 s7 := fun a ha => (hs7m6 a ha).trans (hs6m a)
       have hs7pr5 : RegsPreserved callerClob s5 s7 := (hs6r.sgWeaken (by decide)).sgComp hs7pr6
       have hs7_env : SgLoopEnv s7 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
         hs5_env.preserve hs7pr5 (by decide) hs7m5
@@ -332,7 +332,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       have hs8m : ∀ a, s8.getMem a = s7.getMem a := fun a => by dsimp only [s8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
       have hs8r : RegsPreserved [.x1] s7 s8 := fun r hr => by
         dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-      have hht := htSign_spec hc.hts skSeed l3Heap gd carryW bgsRes.1.1 bgsRes.1.2 0xfff720#64
+      have hht := htSign_spec hc.hts skSeed l3Heap gd carryW bgsRes.1.1 bgsRes.1.2 0xfffbf0#64
         hl3M.level0_lt128 (by decide) (by decide) (by decide) s8 hs8pc
         (hs7_env.ro.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp))
         (hs7_env.sk.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp) (by simp))
@@ -357,7 +357,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
         (P₂ := fun _ _ _ t res c3 =>
           c3.steps ≤ 40 ∧ c3.cycles ≤ 40 ∧
           match res with
-          | Sum.inr ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff720#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+          | Sum.inr ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
           | Sum.inl fl =>
             let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
             let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -371,7 +371,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
           obtain ⟨c9', ⟨hs9pc, hs9pr8, hs9m8, hs9res, _, _⟩, _, rfl⟩ := hP9
           have hs9pc' : s9.pc = 0x1234#64 := by
             rw [hs9pc]; dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs7pc']; decide
-          have hs9m7 : MemEqOutside (htSignRange 0xfff720#64) s7 s9 := fun a ha => (hs9m8 a ha).trans (hs8m a)
+          have hs9m7 : MemEqOutside (htSignRange 0xfffbf0#64) s7 s9 := fun a ha => (hs9m8 a ha).trans (hs8m a)
           have hs9pr7 : RegsPreserved callerClob s7 s9 := (hs8r.sgWeaken (by decide)).sgComp hs9pr8
           have hs9_env : SgLoopEnv s9 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
             hs7_env.preserve hs9pr7 (by decide) hs9m7

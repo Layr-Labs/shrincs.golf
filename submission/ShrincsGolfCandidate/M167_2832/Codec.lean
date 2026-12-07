@@ -175,12 +175,12 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      652615 * 652615 * 723022 * 2610459 * 68 * 212 * 212 * 249 * 212 * 64 *
+      652720 * 652720 * 723039 * 2610879 * 58 * 212 * 212 * 249 * 212 * 64 *
       137 ^ 5 * 132 ^ 166 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (652615 * (652615 * (723022 * (2610459 * (68 * (212 * (212 * (249 * (212 * (64 * 1)))))))))) *
+  change (652720 * (652720 * (723039 * (2610879 * (58 * (212 * (212 * (249 * (212 * (64 * 1)))))))))) *
       (137 ^ 5 * (132 ^ 129 * 132 ^ 37)) = _
   ring
 
@@ -308,7 +308,7 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
   unfold smallRadList smallDigitsOf
   exact valid_append hHead (valid_append hS1 (valid_append hCh hMk))
 
-/-- Pack a `ParsedSig` into the canonical 2,824-byte (`22,592`-bit) wire signature. -/
+/-- Pack a `ParsedSig` into the canonical 2,825-byte (`22,600`-bit) wire signature. -/
 def encodeSig (p : ParsedSig) : Sig :=
   let smallVal := FracCodec.encode smallRadList (smallDigitsOf p)
   bitVecOfFn (8 * S_BYTES) fun k =>
@@ -338,7 +338,7 @@ def mkChainNode (lo120 : BitVec 120) (bit120 : Bool) (hiDig : Nat) : Node :=
 def mkMerkleNode (lo120 : BitVec 120) (hiDig : Nat) : Node :=
   BitVec.ofNat 129 (lo120.toNat + hiDig * 2 ^ 120)
 
-/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL166` digits. -/
+/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL167` digits. -/
 def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
   let d (k : Nat) : Nat := digs.getD k 0
   let mid7 := d 9
@@ -361,7 +361,7 @@ def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
     chains := fun i => chainAt (N_STEP1 + i.val)
     merkle := fun j => merkleAt j.val }
 
-/-- Unpack and canonically validate a 2,824-byte wire signature. -/
+/-- Unpack and canonically validate a 2,825-byte wire signature. -/
 def decodeSig (raw : Sig) : Option ParsedSig :=
   let smallVal := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat
   match FracCodec.decodeChecked smallRadList smallVal with

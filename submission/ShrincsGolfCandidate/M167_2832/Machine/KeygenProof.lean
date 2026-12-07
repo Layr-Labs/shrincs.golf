@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 # `M167_2832` RV64IM Keygen Bisimulation Proof (`KeygenProof.lean`)
 
 Proves exact RV64IM refinement of `keygenImage` (`1,768 B`) to `M167_2832.Scheme.keygenIdeal`:
-- `keygen_execSim` (exact lockstep `ExecSim`, `392,639` blocks = `KEYGEN_COMPS`, `390,079` calls, `< CYCLE_LIMIT`)
+- `keygen_execSim` (exact lockstep `ExecSim`, `388,895` blocks = `KEYGEN_COMPS`, `386,335` calls, `< CYCLE_LIMIT`)
 - `keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_bounded`, `keygen_termination`.
 -/
 
@@ -27,7 +27,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-def KEYGEN_CALLS : Nat := 390079
+def KEYGEN_CALLS : Nat := 386335
 
 /-! ### Basic Blocks of `CODE_kg_start` (11 insns at `0x1000#64`) -/
 
@@ -113,31 +113,31 @@ private theorem allQueriesBounded_htLeafOneChainM (layer tree lf ch : Nat) (digs
     exact allQueriesBounded_bind' (allQueriesBounded_htChainM _ _ _ _ _ _ _)
       (fun _ => allQueriesBounded_bind' (allQueriesBounded_htChainM _ _ _ _ _ _ _) (fun _ => trivial))
 
-private theorem allQueriesBounded_htLeafPairsM (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
+private theorem allQueriesBounded_htLeafChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
     (digs : Option WotsDigits) :
-    ∀ rem endsAcc midsAcc, AllQueriesBounded (htLeafPairsM skSeed layer tree lf nPairs digs rem endsAcc midsAcc) := by
+    ∀ rem c endsAcc midsAcc, AllQueriesBounded (htLeafChainsM layer tree lf a0 a1 a2 a3 digs rem c endsAcc midsAcc) := by
   intro rem
   induction rem with
-  | zero => intro _ _; trivial
+  | zero => intro _ _ _; trivial
   | succ rem ih =>
-    intro endsAcc midsAcc
-    rw [htLeafPairsM]
-    refine allQueriesBounded_bind'
-      (allQueriesBounded_hQuery _ (by rw [blocks_wirePrfHt]; decide)) (fun prf => ?_)
-    dsimp only
-    by_cases h0 : 2 * (nPairs - (rem + 1)) < htL layer <;>
-      by_cases h1 : 2 * (nPairs - (rem + 1)) + 1 < htL layer <;>
-      simp only [h0, h1, ↓reduceIte, pure_bind]
-    · exact allQueriesBounded_bind' (allQueriesBounded_htLeafOneChainM _ _ _ _ _ _)
-        (fun _ => allQueriesBounded_bind' (allQueriesBounded_htLeafOneChainM _ _ _ _ _ _) (fun _ => ih _ _))
-    · exact allQueriesBounded_bind' (allQueriesBounded_htLeafOneChainM _ _ _ _ _ _) (fun _ => ih _ _)
-    · exact allQueriesBounded_bind' (allQueriesBounded_htLeafOneChainM _ _ _ _ _ _) (fun _ => ih _ _)
-    · exact ih _ _
+    intro c endsAcc midsAcc
+    rw [htLeafChainsM]
+    exact allQueriesBounded_bind' (allQueriesBounded_htLeafOneChainM _ _ _ _ _ _) (fun _ => ih _ _ _)
+
+private theorem allQueriesBounded_htLeafPairsM (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digs : Option WotsDigits) :
+    AllQueriesBounded (htLeafPairsM skSeed layer tree lf digs) := by
+  unfold htLeafPairsM
+  refine allQueriesBounded_bind'
+    (allQueriesBounded_hQuery _ (by rw [blocks_wirePrfHt]; decide)) (fun _ => ?_)
+  refine allQueriesBounded_bind'
+    (allQueriesBounded_hQuery _ (by rw [blocks_wirePrfHt]; decide)) (fun _ => ?_)
+  exact allQueriesBounded_htLeafChainsM _ _ _ _ _ _ _ _ _ _ _ _
 
 theorem allQueriesBounded_htLeafM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits) :
     AllQueriesBounded (htLeafM skSeed layer tree lf digs) := by
   unfold htLeafM
-  exact allQueriesBounded_bind' (allQueriesBounded_htLeafPairsM _ _ _ _ _ _ _ _ _)
+  exact allQueriesBounded_bind' (allQueriesBounded_htLeafPairsM _ _ _ _ _)
     (fun _ => allQueriesBounded_bind'
       (allQueriesBounded_hQuery _ (by rw [blocks_wireWotsLeaf]; decide)) (fun _ => trivial))
 

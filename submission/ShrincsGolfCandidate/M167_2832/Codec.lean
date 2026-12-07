@@ -6,19 +6,17 @@ import Mathlib.Tactic.NormNum
 /-!
 # Canonical 4-Region 2,823-Byte Signature Codec (`M167_2832`)
 
-Bit-exact 4-region wire format (`S_BYTES = 2,823 B`, `22,584` bits):
+Bit-exact match to `/tmp/frozen_2823_contract.json` (`S = 2,823 B`, `R_BITS = 93`, `SMALL166`):
 - **Region 0** (`0..2,565 B`, bits `0..20,520`):
   - `134` chain-like nodes (`5` step1 + `129` regular chains) × 15 B (`lo120`),
   - `37` uncarried Merkle nodes (`4` BGS top + `9+9+8+7` HT auth) × 15 B (`lo120`).
 - **Region 1** (`2,565..2,630 B`, bits `20,520..21,040`):
   - `5` carried Merkle remainders (`auth_top_rem`, `auth0_rem[0..3]`) × 13 B (`lo104`).
-- **Region 2** (`2,630..2,658 B`, bits `21,040..21,264`):
-  - Bytes `2,630..2,641` (12 B = 96 bits): `r` (93 bits, bits `0..92`) + low 3 bits of `midOverflow`
-    (`chainLike[128..130].bit120` = `chains[123..125].bit120`, bits `93..95`),
-  - Bytes `2,642..2,657` (16 B = 128 bits): `mid128` (bit 120 of `chainLike[0..127]`).
-- **Region 3** (`2,658..2,823 B`, bits `21,264..22,584`):
-  - `SMALL165` (165 B = 1,320 bits), mixed-radix encoding of `181` small digits (`smallRadList`,
-    with digit 9 = radix-8 `midOverflow / 8` carrying `chains[126..128].bit120`).
+- **Region 2** (`2,630..2,657 B`, bits `21,040..21,256`):
+  - `r_lo88` (`r[0..88)`, 11 B) + `mid128` (16 B, bit 120 of `chainLike[0..127]`).
+- **Region 3** (`2,657..2,823 B`, bits `21,256..22,584`):
+  - `SMALL166` (166 B = 1,328 bits), mixed-radix encoding of `181` small digits (`smallRadList`,
+    including `mid5` mod 64 at index 9 and `r_hi5 = r[88..93)` mod 32 at index 10).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
@@ -131,10 +129,10 @@ theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
     (auth0Strip l nd).1 < htAuth0HiRadix l * 2 ^ 104 := by
   unfold auth0Strip InMerkle MERKLE_RADIX HI_A LO_A at *
   rcases l with _ | _ | _ | _ | k
-  · change nd.toNat / 40626 < 212 * 2 ^ 104; omega
-  · change nd.toNat / 40626 < 212 * 2 ^ 104; omega
-  · change nd.toNat / 35029 < 246 * 2 ^ 104; omega
-  · change nd.toNat / 40626 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
+  · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
+  · change nd.toNat / 59316 < 170 * 2 ^ 104; omega
+  · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
   · omega
 
 theorem auth0Strip_carry_lt (l : Nat) (nd : Node) : (auth0Strip l nd).2 < htCarryT l :=
@@ -160,13 +158,13 @@ theorem auth0Reconstruct_inMerkle {l rem carry : Nat} {nd : Node}
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans merkleRadix_lt (by decide)))]
   exact hlt
 
-/-! ### `SMALL165` 181-Digit Mixed-Radix Table -/
+/-! ### `SMALL166` 181-Digit Mixed-Radix Table -/
 
 def smallRadList : List Nat :=
   [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3,
    AUTH_TOP_HI_RADIX,
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3,
-   8]
+   32, 65536]
   ++ (List.replicate N_STEP1 HI_1
   ++ (List.replicate N_CHAINS HI_A
   ++ List.replicate N_MERKLE_UNCARRY HI_A))
@@ -178,29 +176,28 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      535120 * 535120 * 509895 * 957582 * 59 * 212 * 212 * 246 * 212 * 8 *
-      135 ^ 5 * 131 ^ 166 := by
+      1090291 * 1090291 * 1315673 * 2012845 * 107 * 166 * 166 * 170 * 166 * 32 * 65536 *
+      191 ^ 5 * 153 ^ 165 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (535120 * (535120 * (509895 * (957582 * (59 * (212 * (212 * (246 * (212 * (8 * 1)))))))))) *
-      (135 ^ 5 * (131 ^ 129 * 131 ^ 37)) = _
+  change (1090291 * (1090291 * (1315673 * (2012845 * (107 * (166 * (166 * (170 * (166 * (32 * (65536 * 1))))))))))) *
+      (191 ^ 5 * (153 ^ 128 * 153 ^ 37)) = _
   ring
 
 theorem smallRadList_prod_lt : smallRadList.prod < 2 ^ (8 * SMALL_BYTES) := by
   rw [smallRadList_prod_eq]
   unfold SMALL_BYTES
-  -- 131^166 * 135^5 * head < 2^1320 (1,319.8291 bits): exact check via `decide +kernel`
+  -- 131^166 * 135^5 * head < 2^1416 (+0.0611 bits slack): fast exact check via `decide +kernel`
   decide +kernel
 
-/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22584`) -/
+/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22552`) -/
 
-abbrev BIT_OFF_R1     : Nat := 8 * REGION0_BYTES                         -- 20520
-abbrev BIT_OFF_R2     : Nat := 8 * (REGION0_BYTES + REGION1_BYTES)       -- 21040
-abbrev BIT_OFF_MID_LO : Nat := BIT_OFF_R2 + R_BITS                       -- 21133
-abbrev BIT_OFF_MID    : Nat := BIT_OFF_R2 + 96                           -- 21136
-abbrev BIT_OFF_SMALL  : Nat := BIT_OFF_R2 + 8 * REGION2_BYTES            -- 21264
-abbrev SMALL_BITS     : Nat := 8 * SMALL_BYTES                           -- 1320
+abbrev BIT_OFF_R1    : Nat := 8 * REGION0_BYTES                         -- 20400
+abbrev BIT_OFF_R2    : Nat := 8 * (REGION0_BYTES + REGION1_BYTES)       -- 20920
+abbrev BIT_OFF_MID   : Nat := BIT_OFF_R2 + 88                           -- 21008
+abbrev BIT_OFF_SMALL : Nat := BIT_OFF_R2 + 8 * REGION2_BYTES            -- 21136
+abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1416
 
 theorem bit_offsets_total : BIT_OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
 
@@ -244,16 +241,17 @@ private theorem valid_getD_lt {rs xs : List Nat} (h : FracCodec.valid rs xs = tr
 
 /-- Extract the 181 mixed-radix small digits from a `ParsedSig`. -/
 def smallDigitsOf (p : ParsedSig) : List Nat :=
-  let midHi3 : Nat :=
-    ∑ k ∈ Finset.range 3,
-      if hk : k < 3 then
-        if (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
+  let mid5 : Nat :=
+    ∑ k ∈ Finset.range 5,
+      if hk : k < 5 then
+        if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
       else 0
+  let rHi16 : Nat := (p.r.extractLsb' 88 16).toNat
   let dHead : List Nat :=
     [p.rHt 0, p.rHt 1, p.rHt 2, p.rHt 3,
      p.authTopRem / 2 ^ 104,
      p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-     midHi3]
+     mid5, rHi16]
   let dStep1  := (List.finRange N_STEP1).map (fun i => (p.step1 i).toNat / 2 ^ 121)
   let dChains := (List.finRange N_CHAINS).map (fun i => (p.chains i).toNat / 2 ^ 121)
   let dMerkle := (List.finRange N_MERKLE_UNCARRY).map (fun j => (p.merkle j).toNat / 2 ^ 120)
@@ -262,31 +260,33 @@ def smallDigitsOf (p : ParsedSig) : List Nat :=
 theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
     FracCodec.valid smallRadList (smallDigitsOf p) = true := by
   obtain ⟨hrHt, hTop, hAuth0, hStep1, hChains, hMerkle⟩ := hp
-  have hmid3 :
-      (∑ k ∈ Finset.range 3,
-        if hk : k < 3 then
-          if (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
-        else 0) < 8 := by
-    have hsum : (∑ k ∈ Finset.range 3,
-        if hk : k < 3 then
-          if (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
+  have hmid7 :
+      (∑ k ∈ Finset.range 5,
+        if hk : k < 5 then
+          if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
+        else 0) < 32 := by
+    have hsum : (∑ k ∈ Finset.range 5,
+        if hk : k < 5 then
+          if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
         else 0) ≤
-        ∑ k ∈ Finset.range 3, 2 ^ k := by
+        ∑ k ∈ Finset.range 5, 2 ^ k := by
       apply Finset.sum_le_sum; intro k _; split_ifs
       · exact le_rfl
       · exact Nat.zero_le _
       · exact Nat.zero_le _
-    have h7 : ∑ k ∈ Finset.range 3, 2 ^ k = 7 := by decide
+    have h31 : ∑ k ∈ Finset.range 5, 2 ^ k = 31 := by decide
     omega
+  have hrHi16 : (p.r.extractLsb' 88 16).toNat < 65536 := (p.r.extractLsb' 88 16).isLt
   have hHead : FracCodec.valid
       [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, AUTH_TOP_HI_RADIX,
-       htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 8]
+       htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 32, 65536]
       [p.rHt 0, p.rHt 1, p.rHt 2, p.rHt 3, p.authTopRem / 2 ^ 104,
        p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-       ∑ k ∈ Finset.range 3,
-         if hk : k < 3 then
-           if (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
-         else 0] = true := by
+       ∑ k ∈ Finset.range 5,
+         if hk : k < 5 then
+           if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
+         else 0,
+       (p.r.extractLsb' 88 16).toNat] = true := by
     refine FracCodec.valid_cons.mpr ⟨hrHt 0,
       FracCodec.valid_cons.mpr ⟨hrHt 1,
       FracCodec.valid_cons.mpr ⟨hrHt 2,
@@ -296,7 +296,8 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
       FracCodec.valid_cons.mpr ⟨(Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 104)).mpr (hAuth0 1),
       FracCodec.valid_cons.mpr ⟨(Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 104)).mpr (hAuth0 2),
       FracCodec.valid_cons.mpr ⟨(Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 104)).mpr (hAuth0 3),
-      FracCodec.valid_cons.mpr ⟨hmid3, rfl⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+      FracCodec.valid_cons.mpr ⟨hmid7,
+      FracCodec.valid_cons.mpr ⟨hrHi16, rfl⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
   have hS1 := valid_replicate_finRange (n := N_STEP1) (rad := HI_1)
     (f := fun i => (p.step1 i).toNat / 2 ^ 121) (fun i => by
       have h := hStep1 i; unfold InStep1 STEP1_RADIX LO_C at h
@@ -312,7 +313,7 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
   unfold smallRadList smallDigitsOf
   exact valid_append hHead (valid_append hS1 (valid_append hCh hMk))
 
-/-- Pack a `ParsedSig` into the canonical 2,823-byte (`22,584`-bit) wire signature. -/
+/-- Pack a `ParsedSig` into the canonical 2,824-byte (`22,592`-bit) wire signature. -/
 def encodeSig (p : ParsedSig) : Sig :=
   let smallVal := FracCodec.encode smallRadList (smallDigitsOf p)
   bitVecOfFn (8 * S_BYTES) fun k =>
@@ -327,10 +328,8 @@ def encodeSig (p : ParsedSig) : Sig :=
       let c   := (k - BIT_OFF_R1) / 104
       let bit := (k - BIT_OFF_R1) % 104
       (p.carryRem ⟨c, by dsimp only [c]; unfold BIT_OFF_R1 BIT_OFF_R2 REGION0_BYTES REGION1_BYTES N_CARRY_TOTAL at *; omega⟩).testBit bit
-    else if h2r : k < BIT_OFF_MID_LO then
+    else if h2 : k < BIT_OFF_MID then
       p.r.getLsbD (k - BIT_OFF_R2)
-    else if h2m : k < BIT_OFF_MID then
-      (p.chains ⟨123 + (k - BIT_OFF_MID_LO), by unfold BIT_OFF_MID_LO BIT_OFF_MID BIT_OFF_R2 R_BITS N_CHAINS at *; omega⟩).getLsbD 120
     else if h3 : k < BIT_OFF_SMALL then
       (p.chainLike ⟨k - BIT_OFF_MID, by unfold BIT_OFF_MID BIT_OFF_SMALL REGION2_BYTES N_CHAIN_LIKE at *; omega⟩).getLsbD 120
     else
@@ -344,21 +343,18 @@ def mkChainNode (lo120 : BitVec 120) (bit120 : Bool) (hiDig : Nat) : Node :=
 def mkMerkleNode (lo120 : BitVec 120) (hiDig : Nat) : Node :=
   BitVec.ofNat 129 (lo120.toNat + hiDig * 2 ^ 120)
 
-/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL165` digits. -/
+/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL166` digits. -/
 def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
   let d (k : Nat) : Nat := digs.getD k 0
-  let midHi3 := d 9
-  let r : RVal := raw.extractLsb' BIT_OFF_R2 R_BITS
+  let mid7 := d 9
+  let r : RVal := BitVec.cast (by decide) (BitVec.ofNat 16 (d 10) ++ raw.extractLsb' BIT_OFF_R2 88)
   let rHt : Fin 4 → Nat := fun l => d l.val
   let carryAt (c : Nat) : Nat :=
     (raw.extractLsb' (BIT_OFF_R1 + 104 * c) 104).toNat + d (4 + c) * 2 ^ 104
   let chainAt (i : Nat) : Node :=
     let lo120 := raw.extractLsb' (120 * i) 120
-    let b120  :=
-      if i < 128 then raw.getLsbD (BIT_OFF_MID + i)
-      else if i < 131 then raw.getLsbD (BIT_OFF_MID_LO + (i - 128))
-      else midHi3.testBit (i - 131)
-    mkChainNode lo120 b120 (d (10 + i))
+    let b120  := if i < 128 then raw.getLsbD (BIT_OFF_MID + i) else mid7.testBit (i - 128)
+    mkChainNode lo120 b120 (d (11 + i))
   let merkleAt (j : Nat) : Node :=
     let lo120 := raw.extractLsb' (120 * (N_CHAIN_LIKE + j)) 120
     mkMerkleNode lo120 (d (144 + j))
@@ -379,19 +375,21 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
 
 /-! ### Exact Invertibility Proofs (`decodeSig_encodeSig` and `encodeSig_decodeSig`) -/
 
-private theorem testBit_mid3_sum (b : Fin 3 → Bool) (k : Nat) (hk : k < 3) :
-    (∑ j ∈ Finset.range 3, if h : j < 3 then if b ⟨j, h⟩ then 2 ^ j else 0 else 0).testBit k =
+private theorem testBit_mid5_sum (b : Fin 5 → Bool) (k : Nat) (hk : k < 5) :
+    (∑ j ∈ Finset.range 5, if h : j < 5 then if b ⟨j, h⟩ then 2 ^ j else 0 else 0).testBit k =
     b ⟨k, hk⟩ := by
-  have hsum : (∑ j ∈ Finset.range 3, if h : j < 3 then if b ⟨j, h⟩ then 2 ^ j else 0 else 0) =
-      (if b 0 then 1 else 0) + (if b 1 then 2 else 0) + (if b 2 then 4 else 0) := by
+  have hsum : (∑ j ∈ Finset.range 5, if h : j < 5 then if b ⟨j, h⟩ then 2 ^ j else 0 else 0) =
+      (if b 0 then 1 else 0) + (if b 1 then 2 else 0) + (if b 2 then 4 else 0) +
+      (if b 3 then 8 else 0) + (if b 4 then 16 else 0) := by
     simp [Finset.sum_range_succ]
   rw [hsum]
-  have hcases : ∀ (c0 c1 c2 : Bool) (k : Fin 3),
-      ((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0)).testBit k.val =
+  have hcases : ∀ (c0 c1 c2 c3 c4 : Bool) (k : Fin 5),
+      ((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0) +
+       (if c3 then 8 else 0) + (if c4 then 16 else 0)).testBit k.val =
       match k.val with
-      | 0 => c0 | 1 => c1 | _ => c2 := by
+      | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3 | 4 => c4 | _ => false := by
     decide
-  have hk' := hcases (b 0) (b 1) (b 2) ⟨k, hk⟩
+  have hk' := hcases (b 0) (b 1) (b 2) (b 3) (b 4) ⟨k, hk⟩
   rw [hk']
   interval_cases k <;> rfl
 
@@ -449,26 +447,28 @@ private theorem smallDigitsOf_getD_7 (p : ParsedSig) : (smallDigitsOf p).getD 7 
 private theorem smallDigitsOf_getD_8 (p : ParsedSig) : (smallDigitsOf p).getD 8 0 = p.auth0Rem 3 / 2 ^ 104 := rfl
 private theorem smallDigitsOf_getD_9 (p : ParsedSig) :
     (smallDigitsOf p).getD 9 0 =
-      ∑ k ∈ Finset.range 3,
-        if hk : k < 3 then
-          if (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
+      ∑ k ∈ Finset.range 5,
+        if hk : k < 5 then
+          if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0
         else 0 := rfl
+private theorem smallDigitsOf_getD_10 (p : ParsedSig) :
+    (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 16).toNat := rfl
 
 private theorem smallDigitsOf_getD_step1 (p : ParsedSig) (i : Fin N_STEP1) :
-    (smallDigitsOf p).getD (10 + i.val) 0 = (p.step1 i).toNat / 2 ^ 121 := by
+    (smallDigitsOf p).getD (11 + i.val) 0 = (p.step1 i).toNat / 2 ^ 121 := by
   unfold smallDigitsOf
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp)]
-  simp only [List.length_cons, List.length_nil, show 10 + i.val - 10 = i.val by omega]
+  simp only [List.length_cons, List.length_nil, show 11 + i.val - 11 = i.val by omega]
   rw [List.getElem?_append_left (by simp [i.isLt]), List.getElem?_eq_getElem (by simp [i.isLt])]
   simp
 
 private theorem smallDigitsOf_getD_chains (p : ParsedSig) (i : Fin N_CHAINS) :
-    (smallDigitsOf p).getD (15 + i.val) 0 = (p.chains i).toNat / 2 ^ 121 := by
+    (smallDigitsOf p).getD (16 + i.val) 0 = (p.chains i).toNat / 2 ^ 121 := by
   unfold smallDigitsOf
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp; omega)]
-  simp only [List.length_cons, List.length_nil, show 15 + i.val - 10 = 5 + i.val by omega]
+  simp only [List.length_cons, List.length_nil, show 16 + i.val - 11 = 5 + i.val by omega]
   rw [List.getElem?_append_right (by simp [N_STEP1])]
   simp only [List.length_map, List.length_finRange, N_STEP1, show 5 + i.val - 5 = i.val by omega]
   rw [List.getElem?_append_left (by simp [i.isLt]), List.getElem?_eq_getElem (by simp [i.isLt])]
@@ -479,11 +479,11 @@ private theorem smallDigitsOf_getD_merkle (p : ParsedSig) (j : Fin N_MERKLE_UNCA
   unfold smallDigitsOf
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp; omega)]
-  simp only [List.length_cons, List.length_nil, show 144 + j.val - 10 = 134 + j.val by omega]
+  simp only [List.length_cons, List.length_nil, show 144 + j.val - 11 = 133 + j.val by omega]
   rw [List.getElem?_append_right (by simp [N_STEP1]; omega)]
-  simp only [List.length_map, List.length_finRange, N_STEP1, show 134 + j.val - 5 = 129 + j.val by omega]
+  simp only [List.length_map, List.length_finRange, N_STEP1, show 133 + j.val - 5 = 128 + j.val by omega]
   rw [List.getElem?_append_right (by simp [N_CHAINS])]
-  simp only [List.length_map, List.length_finRange, N_CHAINS, show 129 + j.val - 129 = j.val by omega]
+  simp only [List.length_map, List.length_finRange, N_CHAINS, show 128 + j.val - 128 = j.val by omega]
   rw [List.getElem?_eq_getElem (by simp [j.isLt])]
   simp
 
@@ -501,14 +501,13 @@ private theorem testBit_add_mul_two_pow (a b m k : Nat) (hk : k < m) :
 private theorem decodeSig_of_parts (raw : Sig) (p : ParsedSig)
     (hsmallExt : (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat = FracCodec.encode smallRadList (smallDigitsOf p))
     (hdec : FracCodec.decodeChecked smallRadList (FracCodec.encode smallRadList (smallDigitsOf p)) = some (smallDigitsOf p))
-    (hrEq : raw.extractLsb' BIT_OFF_R2 R_BITS = p.r)
+    (hrLoEq : raw.extractLsb' BIT_OFF_R2 88 = p.r.extractLsb' 0 88)
     (hcarryExt : ∀ c : Fin N_CARRY_TOTAL, (raw.extractLsb' (BIT_OFF_R1 + 104 * c.val) 104).toNat = p.carryRem c % 2 ^ 104)
     (hchainLo : ∀ i : Fin N_CHAIN_LIKE, raw.extractLsb' (120 * i.val) 120 = (p.chainLike i).extractLsb' 0 120)
     (hmerkleLo : ∀ j : Fin N_MERKLE_UNCARRY, raw.extractLsb' (120 * (N_CHAIN_LIKE + j.val)) 120 = (p.merkle j).extractLsb' 0 120)
     (hchainB120 : ∀ i : Fin N_CHAIN_LIKE,
       (if i.val < 128 then raw.getLsbD (BIT_OFF_MID + i.val)
-       else if i.val < 131 then raw.getLsbD (BIT_OFF_MID_LO + (i.val - 128))
-       else ((smallDigitsOf p).getD 9 0).testBit (i.val - 131)) = (p.chainLike i).getLsbD 120) :
+       else ((smallDigitsOf p).getD 9 0).testBit (i.val - 128)) = (p.chainLike i).getLsbD 120) :
     decodeSig raw = some p := by
   unfold decodeSig
   dsimp only
@@ -521,7 +520,15 @@ private theorem decodeSig_of_parts (raw : Sig) (p : ParsedSig)
       p1.step1 = p2.step1 → p1.chains = p2.chains → p1.merkle = p2.merkle → p1 = p2 := by
     rintro ⟨_,_,_,_,_,_,_⟩ ⟨_,_,_,_,_,_,_⟩ rfl rfl rfl rfl rfl rfl rfl; rfl
   apply hmk
-  · exact hrEq
+  · dsimp only
+    rw [smallDigitsOf_getD_10, hrLoEq]
+    apply BitVec.eq_of_getLsbD_eq; intro k hk
+    unfold R_BITS at hk
+    simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append]
+    by_cases h88 : k < 88
+    · simp [h88]
+    · simp only [h88, ↓reduceIte, BitVec.getLsbD_ofNat, show k - 88 < 16 by omega, decide_true, Bool.true_and,
+        BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', show 88 + (k - 88) = k by omega]
   · funext l; dsimp only; fin_cases l <;> simp [smallDigitsOf]
   · dsimp only
     have hc0 := hcarryExt ⟨0, by decide⟩
@@ -548,7 +555,7 @@ private theorem decodeSig_of_parts (raw : Sig) (p : ParsedSig)
     have hb  := hchainB120 ⟨N_STEP1 + i.val, by have := i.isLt; unfold N_STEP1 N_CHAINS N_CHAIN_LIKE at *; omega⟩
     simp only [ParsedSig.chainLike, show ¬ (N_STEP1 + i.val < N_STEP1) by omega, ↓reduceDIte,
       Nat.add_sub_cancel_left] at hlo hb
-    rw [hlo, hb, show 10 + (N_STEP1 + i.val) = 15 + i.val by unfold N_STEP1; omega,
+    rw [hlo, hb, show 11 + (N_STEP1 + i.val) = 16 + i.val by unfold N_STEP1; omega,
       smallDigitsOf_getD_chains]
     exact node_reconstruct_chain (p.chains i).isLt
   · funext j; dsimp only
@@ -570,27 +577,26 @@ theorem decodeSig_encodeSig {p : ParsedSig} (hp : Encodable p) :
     rw [getLsbD_bitVecOfFn _ _ _ (by unfold BIT_OFF_SMALL SMALL_BITS S_BYTES BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES SMALL_BYTES at *; omega)]
     have h0 : ¬ (BIT_OFF_SMALL + k < BIT_OFF_R1) := by unfold BIT_OFF_SMALL BIT_OFF_R1 BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega
     have h1 : ¬ (BIT_OFF_SMALL + k < BIT_OFF_R2) := by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega
-    have h2r : ¬ (BIT_OFF_SMALL + k < BIT_OFF_MID_LO) := by unfold BIT_OFF_SMALL BIT_OFF_MID_LO BIT_OFF_R2 R_BITS REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega
-    have h2m : ¬ (BIT_OFF_SMALL + k < BIT_OFF_MID) := by unfold BIT_OFF_SMALL BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega
+    have h2 : ¬ (BIT_OFF_SMALL + k < BIT_OFF_MID) := by unfold BIT_OFF_SMALL BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega
     have h3 : ¬ (BIT_OFF_SMALL + k < BIT_OFF_SMALL) := by omega
-    simp [h0, h1, h2r, h2m, h3]
+    simp [h0, h1, h2, h3]
   have hdec := FracCodec.decodeChecked_encode hval
-  have hmid3Bit : ∀ (k : Nat) (hk : k < 3),
+  have hmid5Bit : ∀ (k : Nat) (hk : k < 5),
       ((smallDigitsOf p).getD 9 0).testBit k =
-      (p.chains ⟨126 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 := by
+      (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 := by
     intro k hk
     have hget9 : (smallDigitsOf p).getD 9 0 =
-        ∑ j ∈ Finset.range 3, if h : j < 3 then if (p.chains ⟨126 + j, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ j else 0 else 0 := rfl
+        ∑ j ∈ Finset.range 5, if h : j < 5 then if (p.chains ⟨123 + j, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ j else 0 else 0 := rfl
     rw [hget9]
-    exact testBit_mid3_sum (fun j => (p.chains ⟨126 + j.val, by have := j.isLt; unfold N_CHAINS; omega⟩).getLsbD 120) k hk
-  have hrEq : (encodeSig p).extractLsb' BIT_OFF_R2 R_BITS = p.r := by
+    exact testBit_mid5_sum (fun j => (p.chains ⟨123 + j.val, by have := j.isLt; unfold N_CHAINS; omega⟩).getLsbD 120) k hk
+  have hrLoEq : (encodeSig p).extractLsb' BIT_OFF_R2 88 = p.r.extractLsb' 0 88 := by
     apply BitVec.eq_of_getLsbD_eq; intro k hk
-    simp only [BitVec.getLsbD_extractLsb', hk, decide_true, Bool.true_and, encodeSig]
-    rw [getLsbD_bitVecOfFn _ _ _ (by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES S_BYTES R_BITS at *; omega)]
+    simp only [BitVec.getLsbD_extractLsb', hk, decide_true, Bool.true_and, Nat.zero_add, encodeSig]
+    rw [getLsbD_bitVecOfFn _ _ _ (by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES S_BYTES; omega)]
     have h0 : ¬ (BIT_OFF_R2 + k < BIT_OFF_R1) := by unfold BIT_OFF_R2 BIT_OFF_R1 REGION0_BYTES REGION1_BYTES; omega
     have h1 : ¬ (BIT_OFF_R2 + k < BIT_OFF_R2) := by omega
-    have h2r : BIT_OFF_R2 + k < BIT_OFF_MID_LO := by unfold BIT_OFF_MID_LO; omega
-    simp [h0, h1, h2r]
+    have h2 : BIT_OFF_R2 + k < BIT_OFF_MID := by unfold BIT_OFF_MID; omega
+    simp [h0, h1, h2]
   have hcarryExt : ∀ c : Fin N_CARRY_TOTAL,
       ((encodeSig p).extractLsb' (BIT_OFF_R1 + 104 * c.val) 104).toNat = p.carryRem c % 2 ^ 104 := by
     intro c
@@ -628,60 +634,43 @@ theorem decodeSig_encodeSig {p : ParsedSig} (hp : Encodable p) :
     simp only [h0, ↓reduceDIte, hdiv, hmod, hns, Nat.add_sub_cancel_left]
   have hchainB120 : ∀ i : Fin N_CHAIN_LIKE,
       (if i.val < 128 then (encodeSig p).getLsbD (BIT_OFF_MID + i.val)
-       else if i.val < 131 then (encodeSig p).getLsbD (BIT_OFF_MID_LO + (i.val - 128))
-       else ((smallDigitsOf p).getD 9 0).testBit (i.val - 131)) = (p.chainLike i).getLsbD 120 := by
+       else ((smallDigitsOf p).getD 9 0).testBit (i.val - 128)) = (p.chainLike i).getLsbD 120 := by
     intro i
-    by_cases hi128 : i.val < 128
-    · rw [if_pos hi128]; unfold encodeSig
+    by_cases hi : i.val < 128
+    · rw [if_pos hi]; unfold encodeSig
       have h3 : BIT_OFF_MID + i.val < BIT_OFF_SMALL := by
         unfold BIT_OFF_MID BIT_OFF_SMALL BIT_OFF_R2 REGION2_BYTES; omega
       rw [getLsbD_bitVecOfFn _ _ _ (by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES S_BYTES at *; omega)]
       have h0 : ¬ (BIT_OFF_MID + i.val < BIT_OFF_R1) := by unfold BIT_OFF_MID BIT_OFF_R2 BIT_OFF_R1 REGION0_BYTES REGION1_BYTES; omega
       have h1 : ¬ (BIT_OFF_MID + i.val < BIT_OFF_R2) := by unfold BIT_OFF_MID; omega
-      have h2r : ¬ (BIT_OFF_MID + i.val < BIT_OFF_MID_LO) := by unfold BIT_OFF_MID BIT_OFF_MID_LO R_BITS; omega
-      have h2m : ¬ (BIT_OFF_MID + i.val < BIT_OFF_MID) := by omega
-      simp only [h0, h1, h2r, h2m, h3, ↓reduceDIte, Nat.add_sub_cancel_left]
-    · by_cases hi131 : i.val < 131
-      · rw [if_neg hi128, if_pos hi131]; unfold encodeSig
-        have h2m : BIT_OFF_MID_LO + (i.val - 128) < BIT_OFF_MID := by
-          unfold BIT_OFF_MID_LO BIT_OFF_MID R_BITS; omega
-        rw [getLsbD_bitVecOfFn _ _ _ (by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES S_BYTES at *; omega)]
-        have h0 : ¬ (BIT_OFF_MID_LO + (i.val - 128) < BIT_OFF_R1) := by
-          unfold BIT_OFF_MID_LO BIT_OFF_R2 BIT_OFF_R1 REGION0_BYTES REGION1_BYTES R_BITS; omega
-        have h1 : ¬ (BIT_OFF_MID_LO + (i.val - 128) < BIT_OFF_R2) := by
-          unfold BIT_OFF_MID_LO R_BITS; omega
-        have h2r : ¬ (BIT_OFF_MID_LO + (i.val - 128) < BIT_OFF_MID_LO) := by omega
-        simp only [h0, h1, h2r, h2m, ↓reduceDIte, Nat.add_sub_cancel_left]
-        unfold ParsedSig.chainLike
-        rw [dif_neg (by unfold N_STEP1; omega)]
-        apply congrArg (fun idx => (p.chains idx).getLsbD 120)
-        apply Fin.ext; dsimp only; unfold N_STEP1; omega
-      · rw [if_neg hi128, if_neg hi131]
-        have hlt3 : i.val - 131 < 3 := by have := i.isLt; unfold N_CHAIN_LIKE at *; omega
-        rw [hmid3Bit (i.val - 131) hlt3]
-        unfold ParsedSig.chainLike
-        rw [dif_neg (by unfold N_STEP1; omega)]
-        apply congrArg (fun idx => (p.chains idx).getLsbD 120)
-        apply Fin.ext; dsimp only; unfold N_STEP1; omega
-  exact decodeSig_of_parts (encodeSig p) p hsmallExt hdec hrEq hcarryExt hchainLo hmerkleLo hchainB120
+      have h2 : ¬ (BIT_OFF_MID + i.val < BIT_OFF_MID) := by omega
+      simp only [h0, h1, h2, h3, ↓reduceDIte, Nat.add_sub_cancel_left]
+    · rw [if_neg hi]
+      have hlt5 : i.val - 128 < 5 := by have := i.isLt; unfold N_CHAIN_LIKE at *; omega
+      rw [hmid5Bit (i.val - 128) hlt5]
+      unfold ParsedSig.chainLike
+      rw [dif_neg (by unfold N_STEP1; omega)]
+      apply congrArg (fun idx => (p.chains idx).getLsbD 120)
+      apply Fin.ext; dsimp only; unfold N_STEP1; omega
+  exact decodeSig_of_parts (encodeSig p) p hsmallExt hdec hrLoEq hcarryExt hchainLo hmerkleLo hchainB120
 
 private theorem smallRadList_getD_step1 (i : Fin N_STEP1) :
-    smallRadList.getD (10 + i.val) 0 = HI_1 := by
+    smallRadList.getD (11 + i.val) 0 = HI_1 := by
   unfold smallRadList
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp)]
-  simp only [List.length_cons, List.length_nil, show 10 + i.val - 10 = i.val by omega]
+  simp only [List.length_cons, List.length_nil, show 11 + i.val - 11 = i.val by omega]
   rw [List.getElem?_append_left (by simp [i.isLt]), List.getElem?_replicate]
   simp [i.isLt]
 
 private theorem smallRadList_getD_chains (i : Fin N_CHAINS) :
-    smallRadList.getD (10 + (N_STEP1 + i.val)) 0 = HI_A := by
+    smallRadList.getD (11 + (N_STEP1 + i.val)) 0 = HI_A := by
   unfold smallRadList
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp)]
   simp only [List.length_cons, List.length_nil]
   rw [List.getElem?_append_right (by simp [N_STEP1])]
-  simp only [List.length_replicate, N_STEP1, show 10 + (5 + i.val) - 10 - 5 = i.val by omega]
+  simp only [List.length_replicate, N_STEP1, show 11 + (5 + i.val) - 11 - 5 = i.val by omega]
   rw [List.getElem?_append_left (by simp [i.isLt]), List.getElem?_replicate]
   simp [i.isLt]
 
@@ -694,7 +683,7 @@ private theorem smallRadList_getD_merkle (j : Fin N_MERKLE_UNCARRY) :
   rw [List.getElem?_append_right (by simp [N_STEP1]; omega)]
   simp only [List.length_replicate, N_STEP1]
   rw [List.getElem?_append_right (by simp [N_CHAINS]; omega)]
-  simp only [List.length_replicate, N_CHAINS, show 144 + j.val - 10 - 5 - 129 = j.val by omega]
+  simp only [List.length_replicate, N_CHAINS, show 144 + j.val - 11 - 5 - 128 = j.val by omega]
   rw [List.getElem?_replicate]
   simp [j.isLt]
 
@@ -727,38 +716,38 @@ theorem decodeSig_encodable {raw : Sig} {p : ParsedSig}
         rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hdl
       linarith
     · intro i
-      have hdi : digs.getD (10 + i.val) 0 < HI_1 := by
-        have hlt := hltAt (10 + i.val) (by have := i.isLt; unfold N_STEP1 SMALL_DIGITS at *; omega)
+      have hdi : digs.getD (11 + i.val) 0 < HI_1 := by
+        have hlt := hltAt (11 + i.val) (by have := i.isLt; unfold N_STEP1 SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_step1 i] at hlt
       unfold InStep1 mkChainNode STEP1_RADIX LO_C
       rw [BitVec.toNat_ofNat]
       have hlo : (raw.extractLsb' (120 * i.val) 120).toNat < 2 ^ 120 := (raw.extractLsb' _ 120).isLt
-      have h1 : digs.getD (10 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ HI_1 * 2 ^ 121 := by
+      have h1 : digs.getD (11 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ HI_1 * 2 ^ 121 := by
         rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hdi
       have h2 : HI_1 * 2 ^ 121 < 2 ^ 129 := step1Radix_lt
-      have hb : (if (if i.val < 128 then raw.getLsbD (BIT_OFF_MID + i.val) else if i.val < 131 then raw.getLsbD (BIT_OFF_MID_LO + (i.val - 128)) else (digs.getD 9 0).testBit (i.val - 131)) then 2 ^ 120 else 0) ≤ 2 ^ 120 := by
+      have hb : (if (if i.val < 128 then raw.getLsbD (BIT_OFF_MID + i.val) else (digs.getD 9 0).testBit (i.val - 128)) then 2 ^ 120 else 0) ≤ 2 ^ 120 := by
         split_ifs <;> simp
       have hpow : (2 ^ 120 : Nat) + 2 ^ 120 = 2 ^ 121 := by ring
       have hbound : (raw.extractLsb' (120 * i.val) 120).toNat +
-          (if (if i.val < 128 then raw.getLsbD (BIT_OFF_MID + i.val) else if i.val < 131 then raw.getLsbD (BIT_OFF_MID_LO + (i.val - 128)) else (digs.getD 9 0).testBit (i.val - 131)) then 2 ^ 120 else 0) +
-          digs.getD (10 + i.val) 0 * 2 ^ 121 < HI_1 * 2 ^ 121 := by linarith
+          (if (if i.val < 128 then raw.getLsbD (BIT_OFF_MID + i.val) else (digs.getD 9 0).testBit (i.val - 128)) then 2 ^ 120 else 0) +
+          digs.getD (11 + i.val) 0 * 2 ^ 121 < HI_1 * 2 ^ 121 := by linarith
       rw [Nat.mod_eq_of_lt (lt_trans hbound h2)]; exact hbound
     · intro i
-      have hdi : digs.getD (10 + (N_STEP1 + i.val)) 0 < HI_A := by
-        have hlt := hltAt (10 + (N_STEP1 + i.val)) (by have := i.isLt; unfold N_STEP1 N_CHAINS SMALL_DIGITS at *; omega)
+      have hdi : digs.getD (11 + (N_STEP1 + i.val)) 0 < HI_A := by
+        have hlt := hltAt (11 + (N_STEP1 + i.val)) (by have := i.isLt; unfold N_STEP1 N_CHAINS SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_chains i] at hlt
       unfold InChain mkChainNode CHAIN_RADIX LO_C
       rw [BitVec.toNat_ofNat]
       have hlo : (raw.extractLsb' (120 * (N_STEP1 + i.val)) 120).toNat < 2 ^ 120 := (raw.extractLsb' _ 120).isLt
-      have h1 : digs.getD (10 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ HI_A * 2 ^ 121 := by
+      have h1 : digs.getD (11 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ HI_A * 2 ^ 121 := by
         rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ hdi
       have h2 : HI_A * 2 ^ 121 < 2 ^ 129 := chainRadix_lt
-      have hb : (if (if N_STEP1 + i.val < 128 then raw.getLsbD (BIT_OFF_MID + (N_STEP1 + i.val)) else if N_STEP1 + i.val < 131 then raw.getLsbD (BIT_OFF_MID_LO + (N_STEP1 + i.val - 128)) else (digs.getD 9 0).testBit (N_STEP1 + i.val - 131)) then 2 ^ 120 else 0) ≤ 2 ^ 120 := by
+      have hb : (if (if N_STEP1 + i.val < 128 then raw.getLsbD (BIT_OFF_MID + (N_STEP1 + i.val)) else (digs.getD 9 0).testBit (N_STEP1 + i.val - 128)) then 2 ^ 120 else 0) ≤ 2 ^ 120 := by
         split_ifs <;> simp
       have hpow : (2 ^ 120 : Nat) + 2 ^ 120 = 2 ^ 121 := by ring
       have hbound : (raw.extractLsb' (120 * (N_STEP1 + i.val)) 120).toNat +
-          (if (if N_STEP1 + i.val < 128 then raw.getLsbD (BIT_OFF_MID + (N_STEP1 + i.val)) else if N_STEP1 + i.val < 131 then raw.getLsbD (BIT_OFF_MID_LO + (N_STEP1 + i.val - 128)) else (digs.getD 9 0).testBit (N_STEP1 + i.val - 131)) then 2 ^ 120 else 0) +
-          digs.getD (10 + (N_STEP1 + i.val)) 0 * 2 ^ 121 < HI_A * 2 ^ 121 := by linarith
+          (if (if N_STEP1 + i.val < 128 then raw.getLsbD (BIT_OFF_MID + (N_STEP1 + i.val)) else (digs.getD 9 0).testBit (N_STEP1 + i.val - 128)) then 2 ^ 120 else 0) +
+          digs.getD (11 + (N_STEP1 + i.val)) 0 * 2 ^ 121 < HI_A * 2 ^ 121 := by linarith
       rw [Nat.mod_eq_of_lt (lt_trans hbound h2)]; exact hbound
     · intro j
       have hdj : digs.getD (144 + j.val) 0 < HI_A := by
@@ -815,9 +804,10 @@ private theorem mkMerkleNode_toNat_div (lo : BitVec 120) (hi : Nat)
 
 private theorem smallDigitsOf_mkDecodedSig (raw : Sig) (digs : List Nat)
     (hlen : digs.length = SMALL_DIGITS)
-    (hmid3Lt : digs.getD 9 0 < 8)
-    (hhiS1 : ∀ i : Fin N_STEP1, digs.getD (10 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129)
-    (hhiCh : ∀ i : Fin N_CHAINS, digs.getD (10 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129)
+    (hmid7Lt : digs.getD 9 0 < 32)
+    (hrHi16Lt : digs.getD 10 0 < 65536)
+    (hhiS1 : ∀ i : Fin N_STEP1, digs.getD (11 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129)
+    (hhiCh : ∀ i : Fin N_CHAINS, digs.getD (11 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129)
     (hhiMk : ∀ j : Fin N_MERKLE_UNCARRY, digs.getD (144 + j.val) 0 * 2 ^ 120 + 2 ^ 120 ≤ 2 ^ 129) :
     smallDigitsOf (mkDecodedSig raw digs) = digs := by
   have hlen1 : (smallDigitsOf (mkDecodedSig raw digs)).length = SMALL_DIGITS := by
@@ -831,7 +821,7 @@ private theorem smallDigitsOf_mkDecodedSig (raw : Sig) (digs : List Nat)
   have hgetR : digs[k] = digs.getD k 0 :=
     (by rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk2]; rfl : digs.getD k 0 = _).symm
   refine hgetL.trans (Eq.trans ?_ hgetR.symm)
-  by_cases h10 : k < 10
+  by_cases h11 : k < 11
   · interval_cases k
     · rw [smallDigitsOf_getD_0]; rfl
     · rw [smallDigitsOf_getD_1]; rfl
@@ -849,42 +839,46 @@ private theorem smallDigitsOf_mkDecodedSig (raw : Sig) (digs : List Nat)
     · rw [smallDigitsOf_getD_8]; unfold mkDecodedSig; dsimp only
       rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt (raw.extractLsb' _ 104).isLt, Nat.zero_add]; rfl
     · have hget9 : (smallDigitsOf (mkDecodedSig raw digs)).getD 9 0 =
-          ∑ j ∈ Finset.range 3, if h : j < 3 then if (digs.getD 9 0).testBit j then 2 ^ j else 0 else 0 := by
+          ∑ j ∈ Finset.range 5, if h : j < 5 then if (digs.getD 9 0).testBit j then 2 ^ j else 0 else 0 := by
         rw [smallDigitsOf_getD_9]
         apply Finset.sum_congr rfl; intro j hj
-        have hj3 : j < 3 := Finset.mem_range.mp hj
-        rw [dif_pos hj3, dif_pos hj3]
-        have hge128 : ¬ (N_STEP1 + (126 + j) < 128) := by unfold N_STEP1; omega
-        have hge131 : ¬ (N_STEP1 + (126 + j) < 131) := by unfold N_STEP1; omega
-        have hb : ((mkDecodedSig raw digs).chains ⟨126 + j, by unfold N_CHAINS; omega⟩).getLsbD 120 =
+        have hj5 : j < 5 := Finset.mem_range.mp hj
+        rw [dif_pos hj5, dif_pos hj5]
+        have hge : ¬ (N_STEP1 + (123 + j) < 128) := by unfold N_STEP1; omega
+        have hb : ((mkDecodedSig raw digs).chains ⟨123 + j, by unfold N_CHAINS; omega⟩).getLsbD 120 =
             (digs.getD 9 0).testBit j := by
           unfold mkDecodedSig; dsimp only
-          rw [mkChainNode_getLsbD_120, if_neg hge128, if_neg hge131,
-            show N_STEP1 + (126 + j) - 131 = j by unfold N_STEP1; omega]
+          rw [mkChainNode_getLsbD_120, if_neg hge, show N_STEP1 + (123 + j) - 128 = j by unfold N_STEP1; omega]
         rw [hb]
       rw [hget9]
-      apply nat_eq_of_testBit_lt (n := 3) _ hmid3Lt
+      apply nat_eq_of_testBit_lt (n := 5) _ hmid7Lt
       · intro b hb
-        exact testBit_mid3_sum (fun j => (digs.getD 9 0).testBit j.val) b hb
-      · have hsum : (∑ j ∈ Finset.range 3, if h : j < 3 then if (digs.getD 9 0).testBit j then 2 ^ j else 0 else 0) ≤
-            ∑ j ∈ Finset.range 3, 2 ^ j := by
+        exact testBit_mid5_sum (fun j => (digs.getD 9 0).testBit j.val) b hb
+      · have hsum : (∑ j ∈ Finset.range 5, if h : j < 5 then if (digs.getD 9 0).testBit j then 2 ^ j else 0 else 0) ≤
+            ∑ j ∈ Finset.range 5, 2 ^ j := by
           apply Finset.sum_le_sum; intro j _; split_ifs
           · exact le_rfl
           · exact Nat.zero_le _
           · exact Nat.zero_le _
-        have h7 : ∑ j ∈ Finset.range 3, 2 ^ j = 7 := by decide
-        exact Nat.lt_of_le_of_lt (hsum.trans_eq h7) (by decide)
-  · by_cases h15 : k < 15
-    · have hi : k - 10 < N_STEP1 := by unfold N_STEP1; omega
-      rw [show k = 10 + (k - 10) by omega, smallDigitsOf_getD_step1 _ ⟨k - 10, hi⟩]
+        have h31 : ∑ j ∈ Finset.range 5, 2 ^ j = 31 := by decide
+        exact Nat.lt_of_le_of_lt (hsum.trans_eq h31) (by decide)
+    · rw [smallDigitsOf_getD_10]; unfold mkDecodedSig; dsimp only
+      apply nat_eq_of_testBit_lt (n := 16) (BitVec.isLt _) hrHi16Lt
+      intro b hb
+      rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', BitVec.getLsbD_cast, BitVec.getLsbD_append]
+      simp only [hb, decide_true, Bool.true_and, show ¬ (88 + b < 88) by omega, ↓reduceIte,
+        Nat.add_sub_cancel_left, BitVec.getLsbD_ofNat]
+  · by_cases h16 : k < 16
+    · have hi : k - 11 < N_STEP1 := by unfold N_STEP1; omega
+      rw [show k = 11 + (k - 11) by omega, smallDigitsOf_getD_step1 _ ⟨k - 11, hi⟩]
       unfold mkDecodedSig; dsimp only
-      exact mkChainNode_toNat_div _ _ _ (hhiS1 ⟨k - 10, hi⟩)
+      exact mkChainNode_toNat_div _ _ _ (hhiS1 ⟨k - 11, hi⟩)
     · by_cases h144 : k < 144
-      · have hi : k - 15 < N_CHAINS := by unfold N_CHAINS; omega
-        rw [show k = 15 + (k - 15) by omega, smallDigitsOf_getD_chains _ ⟨k - 15, hi⟩]
+      · have hi : k - 16 < N_CHAINS := by unfold N_CHAINS; omega
+        rw [show k = 16 + (k - 16) by omega, smallDigitsOf_getD_chains _ ⟨k - 16, hi⟩]
         unfold mkDecodedSig; dsimp only
-        exact (mkChainNode_toNat_div _ _ _ (hhiCh ⟨k - 15, hi⟩)).trans
-          (congrArg (fun idx => digs.getD idx 0) (by change 10 + (5 + (k - 15)) = 15 + (k - 15); omega))
+        exact (mkChainNode_toNat_div _ _ _ (hhiCh ⟨k - 16, hi⟩)).trans
+          (congrArg (fun idx => digs.getD idx 0) (by change 11 + (5 + (k - 16)) = 16 + (k - 16); omega))
       · have hj : k - 144 < N_MERKLE_UNCARRY := by
           have hk' : k < 181 := by unfold SMALL_DIGITS at hlen; omega
           change k - 144 < 37; omega
@@ -919,7 +913,7 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         exact congrArg raw.getLsbD (by change 120 * (N_STEP1 + (slot - N_STEP1)) + bit = k; rw [hadd]; exact hkRec)
     · rw [dif_neg hs]; unfold mkDecodedSig; dsimp only
       have hadd : N_CHAIN_LIKE + (slot - N_CHAIN_LIKE) = slot := by
-        have hs' : ¬ (slot < 134) := hs; change 134 + (slot - 134) = slot; omega
+        have hs' : ¬ (slot < 133) := hs; change 133 + (slot - 133) = slot; omega
       rw [mkMerkleNode_getLsbD_lo _ _ bit hbit, BitVec.getLsbD_extractLsb']
       simp only [hbit, decide_true, Bool.true_and]
       exact congrArg raw.getLsbD (by change 120 * (N_CHAIN_LIKE + (slot - N_CHAIN_LIKE)) + bit = k; rw [hadd]; exact hkRec)
@@ -942,42 +936,34 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         rw [hsub, htest, BitVec.getLsbD_extractLsb']
         simp only [hbit, decide_true, Bool.true_and]; exact congrArg raw.getLsbD hkc
     · rw [dif_neg h1]
-      by_cases h2r : k < BIT_OFF_MID_LO
-      · rw [dif_pos h2r]; unfold mkDecodedSig; dsimp only
-        have hbit : k - BIT_OFF_R2 < R_BITS := by
-          dsimp only [BIT_OFF_MID_LO, BIT_OFF_R2, R_BITS, REGION0_BYTES, REGION1_BYTES] at *; omega
-        rw [BitVec.getLsbD_extractLsb']
+      by_cases h2 : k < BIT_OFF_MID
+      · rw [dif_pos h2]; unfold mkDecodedSig; dsimp only
+        have hbit : k - BIT_OFF_R2 < 88 := by
+          have h1' : ¬ (k < 20920) := h1; have h2' : k < 21008 := h2; change k - 20920 < 88; omega
+        rw [BitVec.getLsbD_cast, BitVec.getLsbD_append, if_pos hbit, BitVec.getLsbD_extractLsb']
         simp only [hbit, decide_true, Bool.true_and]
-        exact congrArg raw.getLsbD (by dsimp only [BIT_OFF_R2, REGION0_BYTES, REGION1_BYTES] at *; omega)
-      · rw [dif_neg h2r]
-        by_cases h2m : k < BIT_OFF_MID
-        · rw [dif_pos h2m]; unfold mkDecodedSig; dsimp only
-          have hge128 : ¬ (N_STEP1 + (123 + (k - BIT_OFF_MID_LO)) < 128) := by unfold N_STEP1; omega
-          have hlt131 : N_STEP1 + (123 + (k - BIT_OFF_MID_LO)) < 131 := by
-            dsimp only [N_STEP1, BIT_OFF_MID_LO, BIT_OFF_MID, BIT_OFF_R2, R_BITS] at *; omega
-          rw [mkChainNode_getLsbD_120, if_neg hge128, if_pos hlt131]
-          exact congrArg raw.getLsbD (by dsimp only [N_STEP1, BIT_OFF_MID_LO, BIT_OFF_MID, BIT_OFF_R2, R_BITS] at *; omega)
-        · rw [dif_neg h2m]
-          by_cases h3 : k < BIT_OFF_SMALL
-          · rw [dif_pos h3]
-            have hidx128 : k - BIT_OFF_MID < 128 := by
-              dsimp only [BIT_OFF_MID, BIT_OFF_SMALL, BIT_OFF_R2, REGION2_BYTES] at *; omega
-            unfold ParsedSig.chainLike
-            by_cases h5 : k - BIT_OFF_MID < N_STEP1
-            · rw [dif_pos h5]; unfold mkDecodedSig; dsimp only
-              rw [mkChainNode_getLsbD_120, if_pos hidx128]
-              exact congrArg raw.getLsbD (Nat.add_sub_of_le (Nat.le_of_not_lt h2m))
-            · rw [dif_neg h5]; unfold mkDecodedSig; dsimp only
-              have hadd : N_STEP1 + (k - BIT_OFF_MID - N_STEP1) = k - BIT_OFF_MID :=
-                Nat.add_sub_of_le (Nat.le_of_not_lt h5)
-              rw [mkChainNode_getLsbD_120, hadd, if_pos hidx128]
-              exact congrArg raw.getLsbD (Nat.add_sub_of_le (Nat.le_of_not_lt h2m))
-          · rw [dif_neg h3, hdigsEq, hencEq]
-            rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-            have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
-              unfold BIT_OFF_SMALL SMALL_BITS BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES SMALL_BYTES S_BYTES at *; omega
-            simp only [hbit, decide_true, Bool.true_and]
-            exact congrArg raw.getLsbD (by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES at *; omega)
+        exact congrArg raw.getLsbD (by have h1' : ¬ (k < 20920) := h1; change 20920 + (k - 20920) = k; omega)
+      · rw [dif_neg h2]
+        by_cases h3 : k < BIT_OFF_SMALL
+        · rw [dif_pos h3]
+          have hidx128 : k - BIT_OFF_MID < 128 := by
+            have h2' : ¬ (k < 21008) := h2; have h3' : k < 21136 := h3; change k - 21008 < 128; omega
+          unfold ParsedSig.chainLike
+          by_cases h5 : k - BIT_OFF_MID < N_STEP1
+          · rw [dif_pos h5]; unfold mkDecodedSig; dsimp only
+            rw [mkChainNode_getLsbD_120, if_pos hidx128]
+            exact congrArg raw.getLsbD (Nat.add_sub_of_le (Nat.le_of_not_lt h2))
+          · rw [dif_neg h5]; unfold mkDecodedSig; dsimp only
+            have hadd : N_STEP1 + (k - BIT_OFF_MID - N_STEP1) = k - BIT_OFF_MID :=
+              Nat.add_sub_of_le (Nat.le_of_not_lt h5)
+            rw [mkChainNode_getLsbD_120, hadd, if_pos hidx128]
+            exact congrArg raw.getLsbD (Nat.add_sub_of_le (Nat.le_of_not_lt h2))
+        · rw [dif_neg h3, hdigsEq, hencEq]
+          rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
+          have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
+            have hk' : k < 22552 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1416; omega
+          simp only [hbit, decide_true, Bool.true_and]
+          exact congrArg raw.getLsbD (by have h3' : ¬ (k < 21136) := h3; change 21136 + (k - 21136) = k; omega)
 
 theorem encodeSig_decodeSig {raw : Sig} {p : ParsedSig}
     (h : decodeSig raw = some p) : encodeSig p = raw := by
@@ -990,20 +976,21 @@ theorem encodeSig_decodeSig {raw : Sig} {p : ParsedSig}
     have hlen : digs.length = SMALL_DIGITS := by rw [FracCodec.valid_length hval, smallRadList_length]
     have hltAt : ∀ (k : Nat), k < SMALL_DIGITS → digs.getD k 0 < smallRadList.getD k 0 :=
       fun k hk => valid_getD_lt hval k (by rw [smallRadList_length]; exact hk)
-    have hmid3Lt : digs.getD 9 0 < 8 := hltAt 9 (by decide)
-    have hhiS1 : ∀ i : Fin N_STEP1, digs.getD (10 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129 := by
+    have hmid7Lt : digs.getD 9 0 < 32 := hltAt 9 (by decide)
+    have hrHi16Lt : digs.getD 10 0 < 65536 := hltAt 10 (by decide)
+    have hhiS1 : ∀ i : Fin N_STEP1, digs.getD (11 + i.val) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129 := by
       intro i
-      have hdi : digs.getD (10 + i.val) 0 < HI_1 := by
-        have hlt := hltAt (10 + i.val) (by have := i.isLt; unfold N_STEP1 SMALL_DIGITS at *; omega)
+      have hdi : digs.getD (11 + i.val) 0 < HI_1 := by
+        have hlt := hltAt (11 + i.val) (by have := i.isLt; unfold N_STEP1 SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_step1 i] at hlt
-      have h1 : (digs.getD (10 + i.val) 0 + 1) * 2 ^ 121 ≤ HI_1 * 2 ^ 121 := Nat.mul_le_mul_right _ hdi
+      have h1 : (digs.getD (11 + i.val) 0 + 1) * 2 ^ 121 ≤ HI_1 * 2 ^ 121 := Nat.mul_le_mul_right _ hdi
       have h2 := step1Radix_lt; unfold STEP1_RADIX LO_C at h2; omega
-    have hhiCh : ∀ i : Fin N_CHAINS, digs.getD (10 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129 := by
+    have hhiCh : ∀ i : Fin N_CHAINS, digs.getD (11 + (N_STEP1 + i.val)) 0 * 2 ^ 121 + 2 ^ 121 ≤ 2 ^ 129 := by
       intro i
-      have hdi : digs.getD (10 + (N_STEP1 + i.val)) 0 < HI_A := by
-        have hlt := hltAt (10 + (N_STEP1 + i.val)) (by have := i.isLt; unfold N_STEP1 N_CHAINS SMALL_DIGITS at *; omega)
+      have hdi : digs.getD (11 + (N_STEP1 + i.val)) 0 < HI_A := by
+        have hlt := hltAt (11 + (N_STEP1 + i.val)) (by have := i.isLt; unfold N_STEP1 N_CHAINS SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_chains i] at hlt
-      have h1 : (digs.getD (10 + (N_STEP1 + i.val)) 0 + 1) * 2 ^ 121 ≤ HI_A * 2 ^ 121 := Nat.mul_le_mul_right _ hdi
+      have h1 : (digs.getD (11 + (N_STEP1 + i.val)) 0 + 1) * 2 ^ 121 ≤ HI_A * 2 ^ 121 := Nat.mul_le_mul_right _ hdi
       have h2 := chainRadix_lt; unfold CHAIN_RADIX LO_C at h2; omega
     have hhiMk : ∀ j : Fin N_MERKLE_UNCARRY, digs.getD (144 + j.val) 0 * 2 ^ 120 + 2 ^ 120 ≤ 2 ^ 129 := by
       intro j
@@ -1013,6 +1000,6 @@ theorem encodeSig_decodeSig {raw : Sig} {p : ParsedSig}
       have h1 : (digs.getD (144 + j.val) 0 + 1) * 2 ^ 120 ≤ HI_A * 2 ^ 120 := Nat.mul_le_mul_right _ hdj
       have h2 := merkleRadix_lt; unfold MERKLE_RADIX LO_A at h2; omega
     exact encodeSig_mkDecodedSig raw digs hencEq
-      (smallDigitsOf_mkDecodedSig raw digs hlen hmid3Lt hhiS1 hhiCh hhiMk)
+      (smallDigitsOf_mkDecodedSig raw digs hlen hmid7Lt hrHi16Lt hhiS1 hhiCh hhiMk)
 
 end ShrincsGolfCandidate.M167_2832

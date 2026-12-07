@@ -63,11 +63,11 @@ def hsLayerRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
 /-- Per-layer step bound: `auth0` prep `30,000` + grind `2 + R·52 + 7·HS_HIT` + body. Holds at the
 2828 row and at every 2827 / 2826 candidate row (largest counters `789700 / 880034 / 3158797`). -/
 def hsLayerStepBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 69500000 | 2 => 63500000 | _ => 171000000
+  match ly with | 0 | 1 => 85000000 | 2 => 88000000 | _ => 106000000
 
-/-- Per-layer cycle bound: `auth0` prep `186,000` + grind `2 + R·(68 + ORACLE) + 7·HS_HIT` + body. -/
+/-- Per-layer cycle bound: `auth0` prep `210,000` + grind `2 + R·(68 + ORACLE) + 7·HS_HIT` + body. -/
 def hsLayerCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 316000000 | 2 => 272000000 | _ => 652000000
+  match ly with | 0 | 1 => 371000000 | 2 => 378000000 | _ => 400000000
 
 private theorem hsl_m0  (ly : Nat) (sp192 : Word) : (0x1000, 0x1060) ∈ hsLayerRange ly sp192 := List.mem_cons_self ..
 private theorem hsl_m1  (ly : Nat) (sp192 : Word) : (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8) ∈ hsLayerRange ly sp192 := List.mem_cons_of_mem _ (List.mem_cons_self ..)
@@ -127,7 +127,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x54#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0)) (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 (htV 2))
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0)) (hdpB : Dp0TableAt s ADDR_DP0_B 10 66 (htV 2))
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = BitVec.ofNat 64 ly)
     (hcur : hsCurPair s sp192 curL curR) :
@@ -150,18 +150,18 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ hsLayerStepBound ly ∧
         c.cycles ≤ hsLayerCycBound ly) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   set lf := gd.htLeafAt ly
   have hlfLt : lf < htN ly := gd_htLeafAt_lt gd hly
-  have hN_le : htN ly ≤ 992 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
+  have hN_le : htN ly ≤ 1024 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hlf1024 : lf < 1024 := by omega
   have hmaxPos : 0 < htMaxCtr ly := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hlyBnd :
-      30000 + (2 + htMaxCtr ly * 52 + (WotsSkip.SKIP_K + 1) * HS_HIT + (2 + hsBodyStepBound ly)) ≤
+      35000 + (2 + htMaxCtr ly * 52 + (WotsSkip.SKIP_K + 1) * HS_HIT + (2 + hsBodyStepBound ly)) ≤
         hsLayerStepBound ly ∧
-      186000 + (2 + htMaxCtr ly * (68 + ORACLE_QUERY_RISCV_CYCLES) + (WotsSkip.SKIP_K + 1) * HS_HIT +
+      210000 + (2 + htMaxCtr ly * (68 + ORACLE_QUERY_RISCV_CYCLES) + (WotsSkip.SKIP_K + 1) * HS_HIT +
         (2 + hsBodyCycBound ly)) ≤ hsLayerCycBound ly := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hw_prep := hw_prep_layer ly sp192
@@ -241,9 +241,9 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
       have hdisjL : ∀ a : Nat, (a < 0x1000 ∨ (0x10e0 ≤ a ∧ a < 0x1260) ∨ (0x10000 ≤ a ∧ a < 0x5c600) ∨
           (sp192.toNat ≤ a ∧ a < sp192.toNat + 104) ∨ RODATA_LO ≤ a) →
           ∀ r ∈ hsLayerRange ly sp192, a < r.1 ∨ r.2 ≤ a := fun a ha r hr => by
-        have hch : 51 ≤ htChainNarrOff ly ∧ htChainNarrOff ly + htL ly - 1 ≤ 134 := by
+        have hch : 51 ≤ htChainNarrOff ly ∧ htChainNarrOff ly + htL ly - 1 ≤ 133 := by
           rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-        have hmk : 138 ≤ htMerkleNarrOff ly ∧ htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 171 := by
+        have hmk : 137 ≤ htMerkleNarrOff ly ∧ htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 170 := by
           rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
         simp only [hsLayerRange, List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
@@ -254,7 +254,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
         (by simp [ADDR_DP0_A, MEMORY_BYTES]) (fun r hr => by
           simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_A]; try omega))
-      have hs1dpB : Dp0TableAt s1 ADDR_DP0_B 11 53 (htV 2) := hdpB.of_memEqOutside hs1m (by decide) (by decide)
+      have hs1dpB : Dp0TableAt s1 ADDR_DP0_B 10 66 (htV 2) := hdpB.of_memEqOutside hs1m (by decide) (by decide)
         (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
           simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_B]; try omega))
@@ -333,9 +333,9 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
             have hs4m_s : MemEqOutside (hsLayerRange ly sp192) s s4 := fun a ha => (hs4m2 a).trans (hs2m_s a ha)
             have hs4ro : RodataAt s4 := hro.of_memEqOutside hs4m_s (fun r hr => by
               simp only [hsLayerRange, List.mem_cons, List.not_mem_nil, or_false] at hr
-              have hch : htChainNarrOff ly + htL ly - 1 ≤ 134 := by
+              have hch : htChainNarrOff ly + htL ly - 1 ≤ 133 := by
                 rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-              have hmk : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 171 := by
+              have hmk : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 170 := by
                 rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
             have hs4sk : SkSeedInMem s4 skSeed :=

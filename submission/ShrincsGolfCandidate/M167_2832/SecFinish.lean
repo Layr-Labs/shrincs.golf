@@ -3,13 +3,16 @@ import ShrincsGolfCandidate.M167_2832.Pis2Bridge
 import ShrincsGolfCandidate.M167_2832.Pis2Family
 
 /-!
-# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, `S = 2,823 B`, `R = 93`, PIS-2)
+# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, PIS-2 port, S 2827, row b5)
 
-Zero dependency on `Machine/`. Assembles (PIS-2 + `R = 93` + Truncated Quadratic `PairDP`):
-1. `O5_m167_full` lives in `SecO5Full` (same namespace; imported by `Pis2Hop`).
-2. `ideal_secure_of_pis`: `IdealSecure (sizes := M167Sizes) idealProgram` from a 4-wise PIS family `F`,
-   the skip rule `Pis2.SkipRuleW`, `PairLoHyp m2LoCapR`, and the transfer `Pis2.PisTransfer F`.
-3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 564,600`).
+Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad WOTS+C leaf are a cubic over
+`GF(2^128)` in two PRF answers; skip rule B, K = 6):
+1. `O5_m167_full` lives in `SecO5Full` (same namespace; moved so that `Pis2Hop` can use it).
+2. `ideal_secure_of_pis`: `IdealSecure (sizes := M167Sizes) idealProgram` from three inputs:
+   a 4-wise PIS family `F` (WP1; concrete `Pis2.pisFamily` in `Pis2Family`), the skip rule at the signer's
+   target `Pis2.SkipRuleW` (WP3) and the transfer `Pis2.PisTransfer F` (T1, WP4); the bill is
+   `Pis2.pis_closure` (D1-D6, P2) with the unchanged `O5_m167_full`.
+3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 565,400`), unchanged signatures.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -40,24 +43,26 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEv
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
+set_option Elab.async false
 set_option maxHeartbeats 1200000
 set_option maxRecDepth 65536
 set_option exponentiation.threshold 1000
 set_option autoImplicit false
 attribute [local irreducible] M_WOTS sampleFullSecrets allDomain
 
-/-! ### 2. PIS-2 closure: `IdealSecure` from the family, the skip rule, `PairLoHyp`, and the transfer -/
+/-! ### 2. PIS-2 closure: `IdealSecure` from the family, the skip rule and the transfer -/
 
-/-- **Ideal security of the PIS-2 scheme**, from a 4-wise family, the skip rule, `PairLoHyp`, and T1. -/
-theorem ideal_secure_of_pis (F : PisFamily) (hskip : SkipRuleW) (hPair : PairLoHyp m2LoCapR)
-    (hT1 : PisTransfer F) :
+/-- **Ideal security of the PIS-2 scheme**, from a 4-wise family, the skip rule and T1. The bill is
+`Pis2.pis_closure` (D1-D6) with the unchanged `betaM167` / `O5_m167_full`: PIS-2 adds no term. -/
+theorem ideal_secure_of_pis (F : PisFamily) (hskip : SkipRuleW) (hT1 : PisTransfer F)
+    (hPair : PairLoHyp m2LoCapR) :
     IdealSecure (sizes := M167Sizes) idealProgram := by
   intro adv Q hQ1
   by_cases hQlo : Q < Q_MIN_M167
   · rw [security_below_keygen adv Q hQlo]; exact bot_le
   · have hQge : Q_MIN_M167 ≤ Q := Nat.le_of_not_lt hQlo
     by_cases hQhi : Q ≤ 2 ^ 127
-    · exact Pis2.pis_closure F hskip hPair adv hQge hQhi _ (hT1 adv Q)
+    · exact Pis2.pis_closure F hskip adv hQge hQhi hPair _ (hT1 adv Q)
     · have hge : (2 ^ 127 : ℕ) ≤ Q := Nat.le_of_not_le hQhi
       have hge' : (2 : ℝ≥0∞) ^ 127 ≤ (Q : ℝ≥0∞) := by exact_mod_cast hge
       have h1 : (1 : ℝ≥0∞) ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
@@ -66,22 +71,29 @@ theorem ideal_secure_of_pis (F : PisFamily) (hskip : SkipRuleW) (hPair : PairLoH
         exact hge'
       exact probEvent_le_one.trans h1
 
-/-- The capped signer target discloses at most 3 starts (`SecProjO2.wotsTarget_seedDigits_le`). -/
+/-! ### 2b. The three inputs (owners: WP1 / WP3 / WP4). Until they land these are the ONLY open items of
+the final assembly; each is a named declaration so that the integrator swaps in the proved one.
+`Pis2.pisFamily` (with WP1's `fourWise`) and `Pis2.PisTransfer` live in `Pis2Family` (below T1's file). -/
+
+/-- WP3 (VAST3): the capped signer target discloses at most 3 starts
+(`SecProjO2.wotsTarget_seedDigits_le`, from WP3's capped `wotsTarget := firstSomeSkip ...`). -/
 theorem skipRuleW_holds : SkipRuleW := fun _ _ _ _ h => wotsTarget_seedDigits_le h
 
-/-- T1 for the concrete PIS-2 cubic family. -/
+/-- T1 for the concrete family: the per-table transfer on PIS-2 secrets (`SecDetached.real_le_detached_plus_cap`,
+T1 part 3, P1; D7 `SecOverlay.fullOverlay_law_pis`, P2) transported to `sampleFullSecretsPIS pisFamily` by P2's
+sampler bridge `Pis2.pisTransfer_of_concrete`. -/
 theorem pisTransfer_holds : PisTransfer pisFamily :=
   Pis2.pisTransfer_of_concrete pisFamily (fun _ _ => rfl) real_le_detached_plus_cap
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,823 B`, `R = 93`, PIS-2, Truncated Quadratic Max-Form).** -/
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,827 B`, PIS-2, 100% Pure-Additive).** -/
 theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) :
     IdealSecure (sizes := M167Sizes) idealProgram :=
-  ideal_secure_of_pis pisFamily skipRuleW_holds hPair pisTransfer_holds
+  ideal_secure_of_pis pisFamily skipRuleW_holds pisTransfer_holds hPair
 
 /-! ### 3. Parameterized `ShrincsGolf.Certificate` Assembly -/
 
 /-- Complete `M167_2832` certificate parameterized over any RV64IM `(layout, image)` satisfying
-    machine refinement, termination, and verification-cycle bounds (`C ≤ 564,600`). -/
+    machine refinement, termination, and verification-cycle bounds. -/
 theorem m167_certificate_of_machine
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
     (hPair : PairLoHyp m2LoCapR)
@@ -90,7 +102,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 564600)
+    (hclim : C ≤ 563800)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

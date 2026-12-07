@@ -67,11 +67,11 @@ private theorem hmsg_gate_no_ovf {rem54 w2 : Nat}
   rw [Nat.add_mul, Nat.one_mul] at hmul
   omega
 
-private theorem hmsg_posHi_div961 (v1 : Nat) :
-    (v1 % HMSG_POS_ODD) / 961 = ((v1 % HMSG_POS_ODD) / (31 * 31)) % 13 := by
+private theorem hmsg_posHi_div841 (v1 : Nat) :
+    (v1 % HMSG_POS_ODD) / 841 = ((v1 % HMSG_POS_ODD) / (29 * 29)) % 13 := by
   set p := v1 % HMSG_POS_ODD
-  have hlt : p < 12493 := Nat.mod_lt _ (by decide)
-  rw [show 31 * 31 = 961 from rfl, Nat.mod_eq_of_lt (by omega)]
+  have hlt : p < 10933 := Nat.mod_lt _ (by decide)
+  rw [show 29 * 29 = 841 from rfl, Nat.mod_eq_of_lt (by omega)]
 
 /-! ### Symbolic Blocks for `CODE_check_hmsg` (`0x1404`, 40 insns) -/
 
@@ -177,7 +177,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
   have hmem1 : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil chmMem0 s _
   have hreg1 : RegsPreserved [.x5, .x6, .x7, .x14] s u1 := SymState.regsPreserved (by decide) s _
   have h4168 : s.getMem 4168#64 = hMsgW1 hAns := hw1
-  have hro0_lit : s.getMem 16775456#64 = BitVec.ofNat 64 HMSG_M1_LIM := hro_c0
+  have hro0_lit : s.getMem 16775104#64 = BitVec.ofNat 64 HMSG_M1_LIM := hro_c0
   have hu1_5 : u1.getReg .x5 = ADDR_HOUT := by
     simp only [hu1, SymState.toState_getReg, chmSym0.res, RegFile.get, E.eval, BinOp.eval]
   have hu1_6 : u1.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by
@@ -216,196 +216,155 @@ theorem checkHMsg_spec {image : Image} {base : Word}
     have hu2_28 : u2.getReg .x28 = BitVec.ofNat 64 HMSG_M2_LIM := by
       simp only [hu2, SymState.toState_getReg, chmSym1.res, RegFile.get, E.eval, BinOp.eval,
         hu1_6, show signExtend12 8#12 = 8#64 from rfl, hmem1, hro_c1]
-    have hc2_cmp : (!(hMsgW2 hAns).ult (BitVec.ofNat 64 HMSG_M2_LIM)) =
-        decide (HMSG_M2_LIM ≤ (hMsgW2 hAns).toNat) := by
-      rw [bv_uge_eq, bv_ofNat_toNat_of_lt (by decide)]
-    by_cases h2 : (hMsgW2 hAns).toNat < HMSG_M2_LIM
-    · -- Condition 2 holds: `[11..12]` chmB2
-      have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 11) := by
-        simp only [hu2, SymState.toState_pc, chmSym1.res, E.eval, BinOp.eval, CmpOp.eval,
-          hu1_5, hu1_6, show signExtend12 16#12 = 16#64 from rfl,
-          show signExtend12 8#12 = 8#64 from rfl, hmem1, hw2, hro_c1, hc2_cmp,
-          decide_eq_false (by omega : ¬ HMSG_M2_LIM ≤ (hMsgW2 hAns).toNat), Bool.false_eq_true, ↓reduceIte]
+    have h2 : (hMsgW2 hAns).toNat < HMSG_M2_LIM := (hMsgW2 hAns).isLt
+    -- Condition 2 always holds (`HMSG_M2_LIM = 2^64`, `[10]` is `nop`): `[11..12]` chmB2
+    have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 11) := by
+      simp only [hu2, SymState.toState_pc, chmSym1.res, E.eval]
+      exact bv_reloc_off base _ _ _ rfl
+    have hsub2 : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) chmB2 := by
+      simpa [chmB2] using CodeAt.sub hcode 11 2 (by decide)
+    have hobl2 : chmSym2.res.obligs u2 := by
+      simp only [Result.obligs, chmSym2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+        hu2_5, and_true]
+      exact accessValid_hout 24 (by simp)
+    have hst2 := symRun_reloc chmSym2 chmIndep2 hsub2 u2 hu2pc hobl2
+    set u3 := chmSym2.res.st.toState u2 _ with hu3
+    have hmem3 : ∀ a, u3.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem2, hmem2]
+    have hreg3 : RegsPreserved [.x16] u2 u3 := SymState.regsPreserved (by decide) u2 _
+    have hreg_s3 : RegsPreserved [.x5, .x6, .x7, .x14, .x15, .x16, .x28] s u3 :=
+      (hreg_s2.mono (by decide)).trans (hreg3.mono (by decide)) (fun _ h => h) (fun _ h => h)
+    have hu3_5 : u3.getReg .x5 = ADDR_HOUT := by rw [hreg3 .x5 (by decide), hu2_5]
+    have hu3_6 : u3.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by rw [hreg3 .x6 (by decide), hu2_6]
+    have hu3_14 : u3.getReg .x14 = BitVec.ofNat 64 (hMsgRem54 hAns) := by rw [hreg3 .x14 (by decide), hu2_14]
+    have hu3_15 : u3.getReg .x15 = hMsgW2 hAns := by rw [hreg3 .x15 (by decide), hu2_15]
+    have h3 : (hMsgW3 hAns).toNat < HMSG_M2_LIM := (hMsgW3 hAns).isLt
+    -- Condition 3 always holds (`HMSG_M2_LIM = 2^64`, `[12]` is `nop`): `[13..21]` chmB3
+    have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 13) := by
+      simp only [hu3, SymState.toState_pc, chmSym2.res, E.eval]
+      exact bv_reloc_off base _ _ _ rfl
+    have hsub3 : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) chmB3 := by
+      simpa [chmB3] using CodeAt.sub hcode 13 9 (by decide)
+    have hobl3 : chmSym3.res.obligs u3 := by
+      simp only [Result.obligs, chmSym3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+        hu3_6, and_true]
+      exact ⟨accessValid_hmsg_ro 16 (by simp), accessValid_hmsg_ro 24 (by simp),
+        accessValid_hmsg_ro 32 (by simp), accessValid_hmsg_ro 40 (by simp)⟩
+    have hst3 := symRun_reloc chmSym3 chmIndep3 hsub3 u3 hu3pc hobl3
+    set u4 := chmSym3.res.st.toState u3 _ with hu4
+    have hmem4 : ∀ a, u4.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem3, hmem3]
+    have hreg4 : RegsPreserved [.x7, .x17, .x28, .x29, .x30, .x31] u3 u4 := SymState.regsPreserved (by decide) u3 _
+    have hreg_s4 : RegsPreserved hmsgClob s u4 :=
+      (hreg_s3.mono (by decide)).trans (hreg4.mono (by decide)) (fun _ h => h) (fun _ h => h)
+    have hgate_ovf := hmsg_gate_no_ovf h1 h2
+    have hdiv1 : rv64_divu (BitVec.ofNat 64 (hMsgRem54 hAns)) (BitVec.ofNat 64 HMSG_M1_BASE) =
+        BitVec.ofNat 64 (hMsgRem54 hAns / HMSG_M1_BASE) :=
+      rv64_divu_ofNat _ _ hrem54_lt64 (by decide) (by decide)
+    have hdiv2 : rv64_divu (hMsgW2 hAns) (BitVec.ofNat 64 HMSG_NM5) =
+        BitVec.ofNat 64 ((hMsgW2 hAns).toNat / HMSG_NM5) := by
+      have h := rv64_divu_ofNat (hMsgW2 hAns).toNat HMSG_NM5 (hMsgW2 hAns).isLt (by decide) (by decide)
+      simpa [BitVec.ofNat_toNat] using h
+    have hG_eq : rv64_divu (BitVec.ofNat 64 (hMsgRem54 hAns)) (BitVec.ofNat 64 HMSG_M1_BASE) *
+        BitVec.ofNat 64 HMSG_Q2 + rv64_divu (hMsgW2 hAns) (BitVec.ofNat 64 HMSG_NM5) =
+        BitVec.ofNat 64 (hMsgGateVal hAns) := by
+      rw [hdiv1, hdiv2, bv_ofNat_mul, bv_ofNat_add]; rfl
+    have hu4_30 : u4.getReg .x30 = BitVec.ofNat 64 (hMsgGateVal hAns) := by
+      simp only [hu4, SymState.toState_getReg, chmSym3.res, RegFile.get, E.eval, BinOp.eval,
+        hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
+        show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
+        hmem3, hro_c2, hro_c3, hro_c4, hG_eq]
+    have hu4_5 : u4.getReg .x5 = ADDR_HOUT := by rw [hreg4 .x5 (by decide), hu3_5]
+    have hu4_6 : u4.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by rw [hreg4 .x6 (by decide), hu3_6]
+    have hu4_14 : u4.getReg .x14 = BitVec.ofNat 64 (hMsgRem54 hAns) := by rw [hreg4 .x14 (by decide), hu3_14]
+    have hu4_29 : u4.getReg .x29 = BitVec.ofNat 64 HMSG_M1_BASE := by
+      simp only [hu4, SymState.toState_getReg, chmSym3.res, RegFile.get, E.eval, BinOp.eval,
+        hu3_6, show signExtend12 16#12 = 16#64 from rfl, hmem3, hro_c2]
+    have hc4_cmp : (!(BitVec.ofNat 64 (hMsgGateVal hAns)).ult (BitVec.ofNat 64 HMSG_GATE_LIM)) =
+        decide (HMSG_GATE_LIM ≤ hMsgGateVal hAns) := by
+      rw [bv_uge_eq, bv_ofNat_toNat_of_lt (by decide),
+        bv_ofNat_toNat_of_lt (show hMsgGateVal hAns < 2 ^ 64 from hgate_ovf.2)]
+    by_cases h4 : hMsgGateVal hAns < HMSG_GATE_LIM
+    · -- All 4 conditions hold: `[22..36]` chmB4 + `[37]` ret
+      have hcond : hMsgCond hAns := ⟨h1, h2, h3, h4⟩
+      have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 22) := by
+        simp only [hu4, SymState.toState_pc, chmSym3.res, E.eval, BinOp.eval, CmpOp.eval,
+          hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
+          show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
+          show signExtend12 40#12 = 40#64 from rfl, hmem3, hro_c2, hro_c3, hro_c4, hro_c5,
+          hG_eq, hc4_cmp, decide_eq_false (by omega : ¬ HMSG_GATE_LIM ≤ hMsgGateVal hAns),
+          Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
-      have hsub2 : CodeAt image (base + BitVec.ofNat 64 (4 * 11)) chmB2 := by
-        simpa [chmB2] using CodeAt.sub hcode 11 2 (by decide)
-      have hobl2 : chmSym2.res.obligs u2 := by
-        simp only [Result.obligs, chmSym2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-          hu2_5, and_true]
-        exact accessValid_hout 24 (by simp)
-      have hst2 := symRun_reloc chmSym2 chmIndep2 hsub2 u2 hu2pc hobl2
-      set u3 := chmSym2.res.st.toState u2 _ with hu3
-      have hmem3 : ∀ a, u3.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem2, hmem2]
-      have hreg3 : RegsPreserved [.x16] u2 u3 := SymState.regsPreserved (by decide) u2 _
-      have hreg_s3 : RegsPreserved [.x5, .x6, .x7, .x14, .x15, .x16, .x28] s u3 :=
-        (hreg_s2.mono (by decide)).trans (hreg3.mono (by decide)) (fun _ h => h) (fun _ h => h)
-      have hu3_5 : u3.getReg .x5 = ADDR_HOUT := by rw [hreg3 .x5 (by decide), hu2_5]
-      have hu3_6 : u3.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by rw [hreg3 .x6 (by decide), hu2_6]
-      have hu3_14 : u3.getReg .x14 = BitVec.ofNat 64 (hMsgRem54 hAns) := by rw [hreg3 .x14 (by decide), hu2_14]
-      have hu3_15 : u3.getReg .x15 = hMsgW2 hAns := by rw [hreg3 .x15 (by decide), hu2_15]
-      have hc3_cmp : (!(hMsgW3 hAns).ult (BitVec.ofNat 64 HMSG_M2_LIM)) =
-          decide (HMSG_M2_LIM ≤ (hMsgW3 hAns).toNat) := by
-        rw [bv_uge_eq, bv_ofNat_toNat_of_lt (by decide)]
-      by_cases h3 : (hMsgW3 hAns).toNat < HMSG_M2_LIM
-      · -- Condition 3 holds: `[13..21]` chmB3
-        have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 13) := by
-          simp only [hu3, SymState.toState_pc, chmSym2.res, E.eval, BinOp.eval, CmpOp.eval,
-            hu2_5, hu2_28, show signExtend12 24#12 = 24#64 from rfl, hmem2, hw3, hc3_cmp,
-            decide_eq_false (by omega : ¬ HMSG_M2_LIM ≤ (hMsgW3 hAns).toNat), Bool.false_eq_true, ↓reduceIte]
-          exact bv_reloc_off base _ _ _ rfl
-        have hsub3 : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) chmB3 := by
-          simpa [chmB3] using CodeAt.sub hcode 13 9 (by decide)
-        have hobl3 : chmSym3.res.obligs u3 := by
-          simp only [Result.obligs, chmSym3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-            hu3_6, and_true]
-          exact ⟨accessValid_hmsg_ro 16 (by simp), accessValid_hmsg_ro 24 (by simp),
-            accessValid_hmsg_ro 32 (by simp), accessValid_hmsg_ro 40 (by simp)⟩
-        have hst3 := symRun_reloc chmSym3 chmIndep3 hsub3 u3 hu3pc hobl3
-        set u4 := chmSym3.res.st.toState u3 _ with hu4
-        have hmem4 : ∀ a, u4.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem3, hmem3]
-        have hreg4 : RegsPreserved [.x7, .x17, .x28, .x29, .x30, .x31] u3 u4 := SymState.regsPreserved (by decide) u3 _
-        have hreg_s4 : RegsPreserved hmsgClob s u4 :=
-          (hreg_s3.mono (by decide)).trans (hreg4.mono (by decide)) (fun _ h => h) (fun _ h => h)
-        have hgate_ovf := hmsg_gate_no_ovf h1 h2
-        have hdiv1 : rv64_divu (BitVec.ofNat 64 (hMsgRem54 hAns)) (BitVec.ofNat 64 HMSG_M1_BASE) =
-            BitVec.ofNat 64 (hMsgRem54 hAns / HMSG_M1_BASE) :=
-          rv64_divu_ofNat _ _ hrem54_lt64 (by decide) (by decide)
-        have hdiv2 : rv64_divu (hMsgW2 hAns) (BitVec.ofNat 64 HMSG_NM5) =
-            BitVec.ofNat 64 ((hMsgW2 hAns).toNat / HMSG_NM5) := by
-          have h := rv64_divu_ofNat (hMsgW2 hAns).toNat HMSG_NM5 (hMsgW2 hAns).isLt (by decide) (by decide)
-          simpa [BitVec.ofNat_toNat] using h
-        have hG_eq : rv64_divu (BitVec.ofNat 64 (hMsgRem54 hAns)) (BitVec.ofNat 64 HMSG_M1_BASE) *
-            BitVec.ofNat 64 HMSG_Q2 + rv64_divu (hMsgW2 hAns) (BitVec.ofNat 64 HMSG_NM5) =
-            BitVec.ofNat 64 (hMsgGateVal hAns) := by
-          rw [hdiv1, hdiv2, bv_ofNat_mul, bv_ofNat_add]; rfl
-        have hu4_30 : u4.getReg .x30 = BitVec.ofNat 64 (hMsgGateVal hAns) := by
-          simp only [hu4, SymState.toState_getReg, chmSym3.res, RegFile.get, E.eval, BinOp.eval,
-            hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
-            show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
-            hmem3, hro_c2, hro_c3, hro_c4, hG_eq]
-        have hu4_5 : u4.getReg .x5 = ADDR_HOUT := by rw [hreg4 .x5 (by decide), hu3_5]
-        have hu4_6 : u4.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by rw [hreg4 .x6 (by decide), hu3_6]
-        have hu4_14 : u4.getReg .x14 = BitVec.ofNat 64 (hMsgRem54 hAns) := by rw [hreg4 .x14 (by decide), hu3_14]
-        have hu4_29 : u4.getReg .x29 = BitVec.ofNat 64 HMSG_M1_BASE := by
-          simp only [hu4, SymState.toState_getReg, chmSym3.res, RegFile.get, E.eval, BinOp.eval,
-            hu3_6, show signExtend12 16#12 = 16#64 from rfl, hmem3, hro_c2]
-        have hc4_cmp : (!(BitVec.ofNat 64 (hMsgGateVal hAns)).ult (BitVec.ofNat 64 HMSG_GATE_LIM)) =
-            decide (HMSG_GATE_LIM ≤ hMsgGateVal hAns) := by
-          rw [bv_uge_eq, bv_ofNat_toNat_of_lt (by decide),
-            bv_ofNat_toNat_of_lt (show hMsgGateVal hAns < 2 ^ 64 from hgate_ovf.2)]
-        by_cases h4 : hMsgGateVal hAns < HMSG_GATE_LIM
-        · -- All 4 conditions hold: `[22..36]` chmB4 + `[37]` ret
-          have hcond : hMsgCond hAns := ⟨h1, h2, h3, h4⟩
-          have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 22) := by
-            simp only [hu4, SymState.toState_pc, chmSym3.res, E.eval, BinOp.eval, CmpOp.eval,
-              hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
-              show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
-              show signExtend12 40#12 = 40#64 from rfl, hmem3, hro_c2, hro_c3, hro_c4, hro_c5,
-              hG_eq, hc4_cmp, decide_eq_false (by omega : ¬ HMSG_GATE_LIM ≤ hMsgGateVal hAns),
-              Bool.false_eq_true, ↓reduceIte]
-            exact bv_reloc_off base _ _ _ rfl
-          have hsub4 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) chmB4 := by
-            simpa [chmB4] using CodeAt.sub hcode 22 15 (by decide)
-          have hobl4 : chmSym4.res.obligs u4 := by
-            simp only [Result.obligs, chmSym4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-              hu4_5, hu4_6, and_true]
-            exact ⟨accessValid_hmsg_ro 48 (by simp), accessValid_hmsg_ro 56 (by simp),
-              accessValid_hout 0 (by simp)⟩
-          have hst4 := symRun_reloc chmSym4 chmIndep4 hsub4 u4 hu4pc hobl4
-          set u5 := chmSym4.res.st.toState u4 _ with hu5
-          have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 37) := by
-            simp only [hu5, SymState.toState_pc, chmSym4.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-          have hmem5 : ∀ a, u5.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem4, hmem4]
-          have hreg5 : RegsPreserved hmsgClob u4 u5 := SymState.regsPreserved (by decide) u4 _
-          have hregAll : RegsPreserved hmsgClob s u5 := hreg_s4.trans hreg5 (fun _ h => h) (fun _ h => h)
-          have hret := Steps.of_ret hcode 37 rfl u5 hu5pc
-          have hu5_11 : u5.getReg .x11 = BitVec.ofNat 64 (hMsgGateVal hAns % HMSG_T_MSG) := by
-            simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
-              hu4_6, hu4_30, show signExtend12 48#12 = 48#64 from rfl, hmem4, hro_c6]
-            exact rv64_remu_ofNat _ _ hgate_ovf.2 (by decide) (by decide)
-          have hu5_12 : u5.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns hAns).lf3.val := by
-            simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
-              hu4_5, hu4_6, hu4_14, hu4_29, show signExtend12 56#12 = 56#64 from rfl,
-              show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hro_c7, hw0,
-              show (961#64 : Word) = BitVec.ofNat 64 961 from rfl,
-              show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
-              show (19#64 : Word).toNat % 64 = 19 from rfl,
-              show (5#64 : Word).toNat % 64 = 5 from rfl]
-            rw [rv64_remu_ofNat _ _ hrem54_lt64 (by decide) (by decide),
-              rv64_remu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_M1_BASE)) (by decide : HMSG_M1_BASE < 2 ^ 64)) (by decide) (by decide),
-              rv64_divu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_POS_ODD)) (by decide : HMSG_POS_ODD < 2 ^ 64)) (by decide) (by decide),
-              bv_shr_and_mask_eq (hMsgW0 hAns) 19 5 (by decide) (by decide)]
-            have hhi_lt : ((hMsgRem54 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 961 < 13 := by
-              have hlt := Nat.mod_lt (hMsgRem54 hAns % HMSG_M1_BASE) (by decide : 0 < HMSG_POS_ODD)
-              have hpo : HMSG_POS_ODD = 12493 := rfl
-              omega
-            rw [bv_or_shift_eq_add_nat (Nat.mod_lt _ (by decide)) (by decide) (by omega)]
-            congr 1; unfold mkGoodDigestOfAns hMsgRem54; dsimp only; rw [← hmsg_posHi_div961]; rfl
-          have hu5_13 : u5.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns hAns).lf2.val := by
-            simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
-              hu4_5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hw0,
-              show (511#64 : Word) = BitVec.ofNat 64 (2 ^ 9 - 1) from rfl,
-              show (10#64 : Word).toNat % 64 = 10 from rfl]
-            rw [bv_shr_and_mask_eq (hMsgW0 hAns) 10 9 (by decide) (by decide)]; rfl
-          refine ⟨u5.setPC (u5.getReg .x1 &&& ~~~1#64), 38, 59, by omega, by omega,
-            Steps.of_eq (hst0.trans (hst1.trans (hst2.trans (hst3.trans (hst4.trans hret)))))
-              (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res, chmSym4.res])
-              (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res, chmSym4.res]),
-            by change u5.getReg .x1 &&& ~~~1#64 = _; rw [hregAll .x1 (by decide)],
-            by rw [if_pos hcond]; refine ⟨?_, ?_, ?_, ?_⟩
-               · rw [MachineState.getReg_setPC]; simp [hu5, chmSym4.res, RegFile.get, E.eval]
-               · rw [MachineState.getReg_setPC]; exact hu5_11
-               · rw [MachineState.getReg_setPC]; exact hu5_12
-               · rw [MachineState.getReg_setPC]; exact hu5_13,
-            fun r hr => by rw [MachineState.getReg_setPC]; exact hregAll r hr,
-            fun a => by rw [MachineState.getMem_setPC]; exact hmem5 a⟩
-        · have hnot : ¬ hMsgCond hAns := fun hc => h4 hc.2.2.2
-          have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 38) := by
-            simp only [hu4, SymState.toState_pc, chmSym3.res, E.eval, BinOp.eval, CmpOp.eval,
-              hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
-              show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
-              show signExtend12 40#12 = 40#64 from rfl, hmem3, hro_c2, hro_c3, hro_c4, hro_c5,
-              hG_eq, hc4_cmp, decide_eq_true (by omega : HMSG_GATE_LIM ≤ hMsgGateVal hAns), ↓reduceIte]
-            exact bv_reloc_off base _ _ _ rfl
-          obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := chmFail_spec hcode u4 hu4pc
-          refine ⟨t, 24, 33, by omega, by omega,
-            Steps.of_eq (hst0.trans (hst1.trans (hst2.trans (hst3.trans hstF))))
-              (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res])
-              (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res]),
-            by rw [htpc, hreg_s4 .x1 (by decide)],
-            by rw [if_neg hnot]; exact ht10,
-            hreg_s4.trans (hregF.mono (by decide)) (fun _ h => h) (fun _ h => h),
-            fun a => (hmemF a).trans (hmem4 a)⟩
-      · have hnot : ¬ hMsgCond hAns := fun hc => h3 hc.2.2.1
-        have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 38) := by
-          simp only [hu3, SymState.toState_pc, chmSym2.res, E.eval, BinOp.eval, CmpOp.eval,
-            hu2_5, hu2_28, show signExtend12 24#12 = 24#64 from rfl, hmem2, hw3, hc3_cmp,
-            decide_eq_true (by omega : HMSG_M2_LIM ≤ (hMsgW3 hAns).toNat), ↓reduceIte]
-          exact bv_reloc_off base _ _ _ rfl
-        obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := chmFail_spec hcode u3 hu3pc
-        refine ⟨t, 15, 15, by omega, by omega,
-          Steps.of_eq (hst0.trans (hst1.trans (hst2.trans hstF)))
-            (by simp [chmSym0.res, chmSym1.res, chmSym2.res])
-            (by simp [chmSym0.res, chmSym1.res, chmSym2.res]),
-          by rw [htpc, hreg_s3 .x1 (by decide)],
-          by rw [if_neg hnot]; exact ht10,
-          (hreg_s3.mono (by decide)).trans (hregF.mono (by decide)) (fun _ h => h) (fun _ h => h),
-          fun a => (hmemF a).trans (hmem3 a)⟩
-    · have hnot : ¬ hMsgCond hAns := fun hc => h2 hc.2.1
-      have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 38) := by
-        simp only [hu2, SymState.toState_pc, chmSym1.res, E.eval, BinOp.eval, CmpOp.eval,
-          hu1_5, hu1_6, show signExtend12 16#12 = 16#64 from rfl,
-          show signExtend12 8#12 = 8#64 from rfl, hmem1, hw2, hro_c1, hc2_cmp,
-          decide_eq_true (by omega : HMSG_M2_LIM ≤ (hMsgW2 hAns).toNat), ↓reduceIte]
+      have hsub4 : CodeAt image (base + BitVec.ofNat 64 (4 * 22)) chmB4 := by
+        simpa [chmB4] using CodeAt.sub hcode 22 15 (by decide)
+      have hobl4 : chmSym4.res.obligs u4 := by
+        simp only [Result.obligs, chmSym4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+          hu4_5, hu4_6, and_true]
+        exact ⟨accessValid_hmsg_ro 48 (by simp), accessValid_hmsg_ro 56 (by simp),
+          accessValid_hout 0 (by simp)⟩
+      have hst4 := symRun_reloc chmSym4 chmIndep4 hsub4 u4 hu4pc hobl4
+      set u5 := chmSym4.res.st.toState u4 _ with hu5
+      have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 37) := by
+        simp only [hu5, SymState.toState_pc, chmSym4.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
+      have hmem5 : ∀ a, u5.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil chmMem4, hmem4]
+      have hreg5 : RegsPreserved hmsgClob u4 u5 := SymState.regsPreserved (by decide) u4 _
+      have hregAll : RegsPreserved hmsgClob s u5 := hreg_s4.trans hreg5 (fun _ h => h) (fun _ h => h)
+      have hret := Steps.of_ret hcode 37 rfl u5 hu5pc
+      have hu5_11 : u5.getReg .x11 = BitVec.ofNat 64 (hMsgGateVal hAns % HMSG_T_MSG) := by
+        simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
+          hu4_6, hu4_30, show signExtend12 48#12 = 48#64 from rfl, hmem4, hro_c6]
+        exact rv64_remu_ofNat _ _ hgate_ovf.2 (by decide) (by decide)
+      have hu5_12 : u5.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns hAns).lf3.val := by
+        simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
+          hu4_5, hu4_6, hu4_14, hu4_29, show signExtend12 56#12 = 56#64 from rfl,
+          show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hro_c7, hw0,
+          show (841#64 : Word) = BitVec.ofNat 64 841 from rfl,
+          show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
+          show (19#64 : Word).toNat % 64 = 19 from rfl,
+          show (5#64 : Word).toNat % 64 = 5 from rfl]
+        rw [rv64_remu_ofNat _ _ hrem54_lt64 (by decide) (by decide),
+          rv64_remu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_M1_BASE)) (by decide : HMSG_M1_BASE < 2 ^ 64)) (by decide) (by decide),
+          rv64_divu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_POS_ODD)) (by decide : HMSG_POS_ODD < 2 ^ 64)) (by decide) (by decide),
+          bv_shr_and_mask_eq (hMsgW0 hAns) 19 5 (by decide) (by decide)]
+        have hhi_lt : ((hMsgRem54 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 841 < 13 := by
+          have hlt := Nat.mod_lt (hMsgRem54 hAns % HMSG_M1_BASE) (by decide : 0 < HMSG_POS_ODD)
+          have hpo : HMSG_POS_ODD = 10933 := rfl
+          omega
+        rw [bv_or_shift_eq_add_nat (Nat.mod_lt _ (by decide)) (by decide) (by omega)]
+        congr 1; unfold mkGoodDigestOfAns hMsgRem54; dsimp only; rw [← hmsg_posHi_div841]; rfl
+      have hu5_13 : u5.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns hAns).lf2.val := by
+        simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
+          hu4_5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hw0,
+          show (511#64 : Word) = BitVec.ofNat 64 (2 ^ 9 - 1) from rfl,
+          show (10#64 : Word).toNat % 64 = 10 from rfl]
+        rw [bv_shr_and_mask_eq (hMsgW0 hAns) 10 9 (by decide) (by decide)]; rfl
+      refine ⟨u5.setPC (u5.getReg .x1 &&& ~~~1#64), 38, 59, by omega, by omega,
+        Steps.of_eq (hst0.trans (hst1.trans (hst2.trans (hst3.trans (hst4.trans hret)))))
+          (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res, chmSym4.res])
+          (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res, chmSym4.res]),
+        by change u5.getReg .x1 &&& ~~~1#64 = _; rw [hregAll .x1 (by decide)],
+        by rw [if_pos hcond]; refine ⟨?_, ?_, ?_, ?_⟩
+           · rw [MachineState.getReg_setPC]; simp [hu5, chmSym4.res, RegFile.get, E.eval]
+           · rw [MachineState.getReg_setPC]; exact hu5_11
+           · rw [MachineState.getReg_setPC]; exact hu5_12
+           · rw [MachineState.getReg_setPC]; exact hu5_13,
+        fun r hr => by rw [MachineState.getReg_setPC]; exact hregAll r hr,
+        fun a => by rw [MachineState.getMem_setPC]; exact hmem5 a⟩
+    · have hnot : ¬ hMsgCond hAns := fun hc => h4 hc.2.2.2
+      have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 38) := by
+        simp only [hu4, SymState.toState_pc, chmSym3.res, E.eval, BinOp.eval, CmpOp.eval,
+          hu3_6, hu3_14, hu3_15, show signExtend12 16#12 = 16#64 from rfl,
+          show signExtend12 24#12 = 24#64 from rfl, show signExtend12 32#12 = 32#64 from rfl,
+          show signExtend12 40#12 = 40#64 from rfl, hmem3, hro_c2, hro_c3, hro_c4, hro_c5,
+          hG_eq, hc4_cmp, decide_eq_true (by omega : HMSG_GATE_LIM ≤ hMsgGateVal hAns), ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
-      obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := chmFail_spec hcode u2 hu2pc
-      refine ⟨t, 13, 13, by omega, by omega,
-        Steps.of_eq (hst0.trans (hst1.trans hstF))
-          (by simp [chmSym0.res, chmSym1.res]) (by simp [chmSym0.res, chmSym1.res]),
-        by rw [htpc, hreg_s2 .x1 (by decide)],
+      obtain ⟨t, hstF, htpc, ht10, hregF, hmemF⟩ := chmFail_spec hcode u4 hu4pc
+      refine ⟨t, 24, 33, by omega, by omega,
+        Steps.of_eq (hst0.trans (hst1.trans (hst2.trans (hst3.trans hstF))))
+          (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res])
+          (by simp [chmSym0.res, chmSym1.res, chmSym2.res, chmSym3.res]),
+        by rw [htpc, hreg_s4 .x1 (by decide)],
         by rw [if_neg hnot]; exact ht10,
-        (hreg_s2.mono (by decide)).trans (hregF.mono (by decide)) (fun _ h => h) (fun _ h => h),
-        fun a => (hmemF a).trans (hmem2 a)⟩
+        hreg_s4.trans (hregF.mono (by decide)) (fun _ h => h) (fun _ h => h),
+        fun a => (hmemF a).trans (hmem4 a)⟩
   · have hnot : ¬ hMsgCond hAns := fun hc => h1 hc.1
     have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 38) := by
       simp only [hu1, SymState.toState_pc, chmSym0.res, E.eval, BinOp.eval, CmpOp.eval,

@@ -142,9 +142,9 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
         c.calls = 2 + htL layer * (htW layer - 1) + 1) := by
   set base := baseHnm + 0x138#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
-  have hL_vals : htL layer = 21 ∨ htL layer = 22 := by
+  have hL_vals : htL layer = 20 ∨ htL layer = 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> simp
-  have hW_lt : htW layer - 1 < 64 := by
+  have hW_lt : htW layer - 1 < 128 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hsp128 : sp + 0xffffffffffffff80#64 = BitVec.ofNat 64 (sp.toNat - 128) :=
     bv_add_neg_const sp _ 128 hspHi (by omega) (by decide)

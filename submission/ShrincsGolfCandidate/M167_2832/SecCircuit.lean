@@ -85,7 +85,7 @@ theorem one_lt_htL (l : Nat) : 1 < htL l := by
 theorem htL_le_22 (l : Nat) : htL l ≤ 22 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htL]
 
-theorem htW_sub_one_le_53 (l : Nat) : htW l - 1 ≤ 53 := by
+theorem htW_sub_one_le_65 (l : Nat) : htW l - 1 ≤ 65 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htW]
 
 theorem htTreeBits_le_28 (l : Nat) : htTreeBits l ≤ 28 := by
@@ -203,9 +203,9 @@ def htPosToFin (p : HTPos) : Fin (2 ^ H_TOTAL) :=
 theorem htPosToFin_inj {p q : HTPos} (h : htPosToFin p = htPosToFin q) : p = q := by
   have hv := congrArg Fin.val h
   rcases p with ⟨a0, a1, a2, a3⟩; rcases q with ⟨b0, b1, b2, b3⟩
-  have ha0 : a0.val < 992 := a0.isLt; have ha1 : a1.val < 992 := a1.isLt
+  have ha0 : a0.val < 928 := a0.isLt; have ha1 : a1.val < 928 := a1.isLt
   have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 416 := a3.isLt
-  have hb0 : b0.val < 992 := b0.isLt; have hb1 : b1.val < 992 := b1.isLt
+  have hb0 : b0.val < 928 := b0.isLt; have hb1 : b1.val < 928 := b1.isLt
   have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 416 := b3.isLt
   simp only [htPosToFin, htPosToNat] at hv
   refine Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Fin.ext ?_))) <;>
@@ -409,8 +409,8 @@ def labelDepth : Label → Nat
   | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + 16
   | .inr (.bgsMerkle _ h _) => 1300 + h.val
   | .inr (.htF _ _ _ _ step) => 1 + step.val
-  | .inr (.htLeaf _ _ _) => 60
-  | .inr (.htH _ _ h _) => 61 + h.val
+  | .inr (.htLeaf _ _ _) => 70
+  | .inr (.htH _ _ h _) => 71 + h.val
 
 private theorem labelDepth_htChainLabel_le (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
     (lf : Fin (2 ^ htHeight l.val)) (ci : Fin (htL l.val)) (st : Nat) (hst : st ≤ htW l.val - 1) :
@@ -465,9 +465,9 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     simp only [parents] at hu
     split_ifs at hu with hlt
     · obtain ⟨c, _, rfl⟩ := List.mem_map.mp hu
-      have hw := htW_sub_one_le_53 l.val
+      have hw := htW_sub_one_le_65 l.val
       have hle := labelDepth_htChainLabel_le l tr lf c (htW l.val - 1) le_rfl
-      change labelDepth (htChainLabel l tr lf c (htW l.val - 1) le_rfl) < 60
+      change labelDepth (htChainLabel l tr lf c (htW l.val - 1) le_rfl) < 70
       omega
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
       rcases hu with rfl | rfl <;> simp [labelDepth]
@@ -648,7 +648,7 @@ private theorem lt_1024_of_lt_pow {a k : Nat} (ha : a < 2 ^ k) (hk : k ≤ 10) :
   lt_of_lt_of_le ha (le_trans (Nat.pow_le_pow_right (by decide) hk) (by decide))
 
 theorem finite_site : Finite Site := by
-  let enc : Site → Fin 8 × Fin BGS_ROUNDS × Fin (2 ^ H_TOTAL) × Fin 1024 × Fin 1024 × Fin 32 × Fin 64 := fun s =>
+  let enc : Site → Fin 8 × Fin BGS_ROUNDS × Fin (2 ^ H_TOTAL) × Fin 1024 × Fin 1024 × Fin 32 × Fin 128 := fun s =>
     match s with
     | .bgsLeaf11 pos ow lf st =>
         (0, ⟨0, by decide⟩, pos, ⟨ow.val, lt_trans ow.isLt (by decide)⟩,
@@ -676,7 +676,7 @@ theorem finite_site : Finite Site := by
          ⟨tr.val, lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))⟩,
          ⟨lf.val, lt_1024_of_lt_pow lf.isLt (htHeight_le_ten l.val)⟩,
          ⟨ci.val, lt_of_lt_of_le ci.isLt (le_trans (htL_le_22 l.val) (by decide))⟩,
-         0, ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))⟩)
+         0, ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_65 l.val) (by decide))⟩)
     | .htLeaf l tr lf =>
         (6, ⟨l.val, lt_trans l.isLt (by decide)⟩,
          ⟨tr.val, lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))⟩,

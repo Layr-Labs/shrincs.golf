@@ -99,7 +99,7 @@ theorem finite_site : Finite Site := by
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_ten l.val))
         have hci : ci.val < 1024 := lt_trans (lt_of_lt_of_le ci.isLt (WotsCode.htL_le_22 l.val)) (by decide)
-        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))
+        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_65 l.val) (by decide))
         (5, ⟨l.val, hl⟩, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩, 0, ⟨step.val, hst⟩)
     | .htLeaf l tr lf =>
         have hl : l.val < BGS_ROUNDS := lt_trans l.isLt (by decide)

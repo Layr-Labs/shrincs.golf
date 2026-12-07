@@ -22,7 +22,7 @@ matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
   (`T_l = [52410, 52410, 39270, 52410]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
   `HMSG_MAX_TRIALS = 2^26`, and exact `2,322`-compression verifier (`verifyIdeal`).
 
-PIS-2 port (`S = 2,823 B`, `R = 93`, `V = [419, 419, 469, 419]`):
+PIS-2 port (S 2827, row b5):
 - A non-pad WOTS+C leaf makes 2 PRF calls (`wirePrfHt` pairs `0`, `1`); chain `c` starts at
   `seedNode (pisStart a0 a1 a2 a3 c)` (`Pis2Seed`: cubic over `GF(2^128)`, Horner), chains
   `c = 0 .. L - 1` in order. Leaf blocks `932 / 932 / 1100 / 932`; pad leaves unchanged (7).
@@ -707,7 +707,7 @@ def htChainOff : Nat → Nat
   | 0 => 46
   | 1 => 67
   | 2 => 88
-  | _ => 108
+  | _ => 107
 
 /-- Starting offset in `p.merkle` for HT layer `ly`'s uncarried auth nodes (`4 + ...`). -/
 def htMerkleOff : Nat → Nat

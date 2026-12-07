@@ -11,7 +11,7 @@ which is `WotsSkip.seedDigits ly digs` (`seedDigits_eq_ucCnt`), and leaves throu
 - accept (`skipOK`, count `≤ 3`): `ret` to `ra`;
 - fail (`¬ skipOK`, budget `mem[sp+168] = 0`): jump to `ra - 36`;
 - skip (`¬ skipOK`, budget `k > 0`): store `k - 1` at `sp+168`, jump to `ra - 44`.
-Bound: `UC_CYCLES = 50148` steps and cycles on every exit.
+Bound: `UC_CYCLES = 60200` steps and cycles on every exit.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.UnrankChkSpec
@@ -313,7 +313,7 @@ theorem uc_bv_dec (k : Nat) (hk0 : 0 < k) (hk : k < 2 ^ 64) :
 /-! ### 5. `unrank_chk` specification (3 exits) -/
 
 /-- Steps / cycles of one `unrank_chk` call on any exit: `2 + 1 + 50000 + 6 + 6 * 22 + 2 + 2 + 2 + 1`. -/
-abbrev UC_CYCLES : Nat := 50148
+abbrev UC_CYCLES : Nat := 60200
 
 /-- Memory written by `unrank_chk` (all exits): stack frame down to `sp - 128`, the digit buffer, and
 the skip budget slot `sp + 168` of the `ht_sign` frame. -/
@@ -330,7 +330,7 @@ theorem unrank_chk_spec {image : Image}
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_chk)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 (htV 2))
+    (hdpB : Dp0TableAt s ADDR_DP0_B 10 66 (htV 2))
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 ly)
@@ -357,7 +357,7 @@ theorem unrank_chk_spec {image : Image}
         t.getMem (sp + 168#64) = BitVec.ofNat 64 (k - 1)) := by
   intro digs
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_unrank_chk with hbase
   have hspLt := sp.isLt
   have hsp16 : sp + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (sp.toNat - 16) :=
@@ -404,7 +404,7 @@ theorem unrank_chk_spec {image : Image}
   have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 (htV 0) :=
     hdpA.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_A]; omega)
-  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 53 (htV 2) :=
+  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 10 66 (htV 2) :=
     hdpB.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_B]; omega)
   have hcum2 : CumATableAt s2 := hcum.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
@@ -482,7 +482,7 @@ theorem unrank_chk_spec {image : Image}
   have hL22 := htL_le_22 ly
   have hLpos : 0 < htL ly := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hthr : htW ly - 1 < 2 ^ 64 := by have := htW_le_64 ly; omega
+  have hthr : htW ly - 1 < 2 ^ 64 := by have := htW_le_128 ly; omega
   obtain ⟨stL, cycL, sv, hstL, hstLle, hcycLle, hsvpc, hsv7, hsvpr, hsvm⟩ :=
     uc_loop huc (wotsNat digs) (htW ly - 1) (htL ly) hL22 hthr (wotsNat_lt64 digs)
       (htL ly) 0 (by omega) hLpos u hupc hu_5 hu_6 hu_7 hu_25 hu_26 hu_digs

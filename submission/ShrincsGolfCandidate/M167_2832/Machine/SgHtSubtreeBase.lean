@@ -321,7 +321,7 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
         c.cycles ≤ htsCycBound (htW layer - 1) 0) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set pcBase := SG_PC_ht_subtree
-  have hN_le : htN layer ≤ 992 := by
+  have hN_le : htN layer ≤ 1024 := by
     unfold htN; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 by omega) with rfl | rfl | rfl <;> decide
   have hW_ge : 41 ≤ htW layer - 1 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 by omega) with rfl | rfl | rfl <;> decide

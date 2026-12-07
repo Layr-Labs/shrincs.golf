@@ -7,10 +7,10 @@ Proves:
 - `OnlyQueries (fun q => queryTag q < 2)` for `buildL3HeapM`, `bgsSignFtsM`, `htLeafM`, `htLeafSkipM`,
   `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
-  - `compBlocks_bgsSignFtsM`: `= 573,214` (`BGS_SIGN_BLOCKS`)
+  - `compBlocks_bgsSignFtsM`: `= 623,422` (`BGS_SIGN_BLOCKS`)
   - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[932, 932, 1100, 932]`; PIS-2 leaf: 2 PRF calls)
   - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[924858, 924858, 562610]`)
-  - `compBlocks_htLeafSkipM_3`: `= 507` (`htTreeCost 3`)
+  - `compBlocks_htLeafSkipM_3`: `= 515` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
 
@@ -375,20 +375,20 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
 abbrev BGS_SIGN_BLOCKS : Nat := 573214
 
 def htLeafBlocks : Nat → Nat
-  | 2 => 1100
+  | 2 => 1308
   | _ => 932
 
 def htSibCost : Nat → Nat
   | 0 => 932
   | 1 => 932
-  | 2 => 1100
+  | 2 => 1308
   | _ => 0
 
 def htTreeCost : Nat → Nat
-  | 0 => 924858
-  | 1 => 924858
-  | 2 => 562610
-  | _ => 507
+  | 0 => 865658
+  | 1 => 865658
+  | 2 => 668898
+  | _ => 524
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
     (saveE : Option Nat) (nd : Node) (hs : ∀ v, saveE = some v → v ≤ cap) :
@@ -709,7 +709,7 @@ theorem compBlocks_htLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat
   unfold htLeafM
   rw [compBlocks_bind, compBlocks_htLeafPairsM h skSeed layer tree lf digs hv',
     compBlocks_bind, compBlocks_hQuery, blocks_wireWotsLeaf, compBlocks_pure, Nat.add_zero]
-  rcases layer with _ | _ | _ | k <;> simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS] <;> decide
+  rcases layer with _ | _ | _ | k <;> simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS]
 
 theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat)
     (digs : WotsDigits) (hv : wotsValidX 3 digs) :
@@ -735,7 +735,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
     have hlt' := hv.1.1 ⟨c, hc⟩
     have hnat : wotsNat digs c = (digs ⟨c, hc⟩).val := by simp [wotsNat, hc]
     rw [hnat]; simp [htW] at hlt'; omega
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 419 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 402 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum
@@ -753,7 +753,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
       have h0 := hlt n (by omega)
       have hi := ih (by omega)
       omega
-  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 505 := by
+  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 522 := by
     have h22 := haux 22 le_rfl
     omega
   unfold htLeafSkipM htLeafSkipPairsM

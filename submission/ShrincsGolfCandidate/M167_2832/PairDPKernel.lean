@@ -1,30 +1,29 @@
 import ShrincsGolfCandidate.M167_2832.PairDPLocalData
-import ShrincsGolfCandidate.M167_2832.PairDPLocalABData
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitData
 import ShrincsGolfCandidate.M167_2832.OccDP
 
 /-!
 # `M167_2832` (`B_7884_E10`) Factored 3-State 2D PairDP Kernel & Cached Evaluator (`PairDPKernel.lean`)
 
-Implements the `2^256`-scaled 3-state 2D PairDP for `q = 1..19` (`MCAP = 7`, `k2AB`-only exact
-14-leaf `sqSEntry` + sparse `capPigeon` `S2`):
+Implements the `2^256`-scaled 3-state 2D PairDP for `q = 1..22` (`MCAP = 7`):
 1. Exact `2^256` rounding (`pRnd1`), structural `ceilSqrt512` (`le_ceilSqrt512_sq`), pure-`ℚ`
-   Cauchy-Schwarz rounding lemma (`rat_cs_pair_le`), exact `b16Exact`/`m16Exact` (`16^19 | 2^256`),
+   Cauchy-Schwarz rounding lemma (`rat_cs_pair_le`), exact `b16Exact`/`m16Exact` (`16^22 | 2^256`),
    and integer-floor Pigeonhole cap `capPigeon`.
-2. Local 1-target & 2-target transition kernels `k1Entry`, `k2Entry`, exact 14-leaf `k2ABEntry`,
-   `sqLocM2`, `sqSEntry`.
+2. Local 1-target & 2-target transition kernels `k1Entry`, `k2Entry`, `kSplitEntry`, `sqLocM2`, `sqSEntry`.
 3. Clean functional 3-state DP specification `PairState` (`vs`, `v1`, `v2`), 1-step binomial/trinomial
    expectation layers (`esStep`, `e1Step`, `e2Step`), `stepPairDef`, `stepPair0Def`, `rootProjPairDef`,
    and `pairDPVal q`.
 4. Fast structural-list cached evaluator `runPairCached` (precomputed closed tables, contiguous
    `stepTri` / `axpy` `E2` sweeps, shared `ts1`/`T_I`/`T_II` across `m1`) plus exact equivalence proof
-   `runPairCached_eq : ∀ q ≤ Q_PAIR, runPairCached q pairTables = pairDPVal q`.
+   `runPairCached_eq : ∀ q ≤ Q_PAIR, runPairCached q buildPairTables = pairDPVal q`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPKernel
 
 open ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.M167_2832.PairDPLocalData
-open ShrincsGolfCandidate.M167_2832.PairDPLocalABData
+open ShrincsGolfCandidate.M167_2832.PairDPKSplitData (ksRowIdx locSplitRows0 locSplitRowsM
+  locSplitGL256 locSplitGL256_symm locSplitGL256_le_unit)
 open ShrincsGolfCandidate.M167_2832.OccDP (cdiv cdiv_le_rat binom16Q binom16Q_nonneg
   sum_binom16Q_eq_one binom16Q_vandermonde)
 open scoped BigOperators
@@ -140,7 +139,7 @@ theorem rat_cs_pair_le {E : ℚ} {A B : Nat} (hE0 : 0 ≤ E) (hA : A ≤ PUNIT) 
     nlinarith
   exact (le_min h1 h2).trans (min_one_le_pRnd1 (sA * sB))
 
-/-- Exact `2^256`-scaled `Bin(n, 1/16)` PMF (zero rounding error for `n ≤ 17` since `16^17 | 2^256`). -/
+/-- Exact `2^256`-scaled `Bin(n, 1/16)` PMF (zero rounding error for `n ≤ 22` since `16^22 | 2^256`). -/
 def b16Exact (n k : Nat) : Nat :=
   n.choose k * 15 ^ (n - k) * 2 ^ (PBITS - 4 * n)
 
@@ -148,7 +147,7 @@ def b16Exact (n k : Nat) : Nat :=
 def multinom16Q (n a b : Nat) : ℚ :=
   ((n.choose a * (n - a).choose b * 14 ^ (n - a - b) : Nat) : ℚ) / (16 : ℚ) ^ n
 
-/-- Exact `2^256`-scaled trinomial `(1/16, 1/16, 14/16)` PMF (zero rounding error for `n ≤ 17`). -/
+/-- Exact `2^256`-scaled trinomial `(1/16, 1/16, 14/16)` PMF (zero rounding error for `n ≤ 22`). -/
 def m16Exact (n a b : Nat) : Nat :=
   n.choose a * (n - a).choose b * 14 ^ (n - a - b) * 2 ^ (PBITS - 4 * n)
 
@@ -239,83 +238,6 @@ theorem m16Exact_le_unit {n : Nat} (hn : n ≤ Q_PAIR) (a b : Nat) : m16Exact n 
       · rw [Nat.choose_eq_zero_of_lt (show n < a by omega)]; simp
   have hle : (m16Exact n a b : ℚ) ≤ (PUNIT : ℚ) := (div_le_one pUnit_pos_q).mp hq
   exact_mod_cast hle
-
-theorem multinom16Q_vandermonde (n1 n2 a b : Nat) (hab : a + b ≤ n1 + n2) :
-    ∑ v ∈ Finset.range (min n1 a + 1), ∑ bo ∈ Finset.range (min (n1 - v) b + 1),
-      multinom16Q n1 v bo * multinom16Q n2 (a - v) (b - bo) =
-    multinom16Q (n1 + n2) a b := by
-  have h16 : (16 : ℚ) ^ n1 * (16 : ℚ) ^ n2 = (16 : ℚ) ^ (n1 + n2) := (pow_add _ _ _).symm
-  have hterm (v bo : Nat) (hv : v ≤ min n1 a) (hbo : bo ≤ min (n1 - v) b) :
-      multinom16Q n1 v bo * multinom16Q n2 (a - v) (b - bo) =
-        ((n1.choose v * (n1 - v).choose bo * n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) *
-          14 ^ (n1 + n2 - a - b) : Nat) : ℚ) / (16 : ℚ) ^ (n1 + n2) := by
-    unfold multinom16Q
-    rw [div_mul_div_comm, h16]
-    by_cases hle : (a - v) + (b - bo) ≤ n2
-    · congr 1
-      have hexp : (n1 - v - bo) + (n2 - (a - v) - (b - bo)) = n1 + n2 - a - b := by omega
-      push_cast; rw [← hexp, pow_add]; ring
-    · have hz : n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) = 0 := by
-        by_cases ha : a - v ≤ n2
-        · rw [Nat.choose_eq_zero_of_lt (show n2 - (a - v) < b - bo by omega), mul_zero]
-        · rw [Nat.choose_eq_zero_of_lt (show n2 < a - v by omega), zero_mul]
-      have hL : n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) * 14 ^ (n2 - (a - v) - (b - bo)) = 0 := by
-        rw [hz, zero_mul]
-      have hR : n1.choose v * (n1 - v).choose bo * n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) *
-          14 ^ (n1 + n2 - a - b) = 0 := by
-        calc _ = n1.choose v * (n1 - v).choose bo *
-              (n2.choose (a - v) * (n2 - (a - v)).choose (b - bo)) * 14 ^ (n1 + n2 - a - b) := by ring
-          _ = 0 := by rw [hz]; ring
-      rw [hL, hR]; simp
-  rw [Finset.sum_congr rfl fun v hv => Finset.sum_congr rfl fun bo hbo =>
-        hterm v bo (Nat.lt_succ_iff.mp (Finset.mem_range.mp hv)) (Nat.lt_succ_iff.mp (Finset.mem_range.mp hbo))]
-  simp_rw [← Finset.sum_div, ← Nat.cast_sum]
-  unfold multinom16Q
-  congr 1; norm_cast
-  have hsum_nat :
-      ∑ v ∈ Finset.range (min n1 a + 1), ∑ bo ∈ Finset.range (min (n1 - v) b + 1),
-        n1.choose v * (n1 - v).choose bo * n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) =
-      (n1 + n2).choose a * (n1 + n2 - a).choose b := by
-    have hinner (v : Nat) (hv : v ≤ min n1 a) :
-        ∑ bo ∈ Finset.range (min (n1 - v) b + 1),
-          n1.choose v * (n1 - v).choose bo * n2.choose (a - v) * (n2 - (a - v)).choose (b - bo) =
-        n1.choose v * n2.choose (a - v) * (n1 + n2 - a).choose b := by
-      by_cases hau : a - v ≤ n2
-      · have hsub : ∑ bo ∈ Finset.range (min (n1 - v) b + 1),
-            (n1 - v).choose bo * (n2 - (a - v)).choose (b - bo) =
-          ∑ bo ∈ Finset.range (b + 1), (n1 - v).choose bo * (n2 - (a - v)).choose (b - bo) := by
-          refine Finset.sum_subset (Finset.range_mono (by omega)) fun bo hbo hni => ?_
-          have hgt : n1 - v < bo := by
-            have := Finset.mem_range.mp hbo
-            have : ¬ bo < min (n1 - v) b + 1 := fun h => hni (Finset.mem_range.mpr h)
-            omega
-          rw [Nat.choose_eq_zero_of_lt hgt, zero_mul]
-        have hvand : ∑ bo ∈ Finset.range (b + 1), (n1 - v).choose bo * (n2 - (a - v)).choose (b - bo) =
-            (n1 + n2 - a).choose b := by
-          rw [show n1 + n2 - a = (n1 - v) + (n2 - (a - v)) by omega, Nat.add_choose_eq,
-              Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => (n1 - v).choose x * (n2 - (a - v)).choose y)]
-        calc ∑ bo ∈ Finset.range (min (n1 - v) b + 1),
-              n1.choose v * (n1 - v).choose bo * n2.choose (a - v) * (n2 - (a - v)).choose (b - bo)
-            = n1.choose v * n2.choose (a - v) *
-                ∑ bo ∈ Finset.range (min (n1 - v) b + 1), (n1 - v).choose bo * (n2 - (a - v)).choose (b - bo) := by
-              rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun bo _ => by ring
-          _ = n1.choose v * n2.choose (a - v) * (n1 + n2 - a).choose b := by rw [hsub, hvand]
-      · rw [Nat.choose_eq_zero_of_lt (show n2 < a - v by omega)]
-        simp
-    rw [Finset.sum_congr rfl fun v hv => hinner v (Nat.lt_succ_iff.mp (Finset.mem_range.mp hv))]
-    rw [← Finset.sum_mul]
-    congr 1
-    have hsub : ∑ v ∈ Finset.range (min n1 a + 1), n1.choose v * n2.choose (a - v) =
-        ∑ v ∈ Finset.range (a + 1), n1.choose v * n2.choose (a - v) := by
-      refine Finset.sum_subset (Finset.range_mono (by omega)) fun v hv hni => ?_
-      have hgt : n1 < v := by
-        have := Finset.mem_range.mp hv
-        have : ¬ v < min n1 a + 1 := fun h => hni (Finset.mem_range.mpr h)
-        omega
-      rw [Nat.choose_eq_zero_of_lt hgt, zero_mul]
-    rw [hsub, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => n1.choose x * n2.choose y)]
-  simp_rw [← Finset.sum_mul]
-  rw [hsum_nat]
 
 /-- Integer-floor Pigeonhole cap for off-diagonal `(l₁ ≠ l₂)` transition weight. -/
 def capPigeon (z a b val : Nat) : Nat :=
@@ -454,115 +376,206 @@ theorem k2Entry_sound (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (hmz : m �
     (k2Entry is0 z m j : ℚ) / (PUNIT : ℚ) :=
   ker_sum_sound (loc2GL256_le_unit is0) hz hmz hj
 
-/-- Exact 14-leaf `NePair`-averaged 2-target transition kernel `k2ABEntry`. -/
-def k2ABEntry (is0 : Bool) (z m a b : Nat) : Nat :=
-  if MCAP ≤ m then m16Exact z a b
+/-- Exact split-leaf (`Vs sne`) transition kernel `kSplitEntry`. -/
+def kSplitEntry (is0 : Bool) (z m a b : Nat) : Nat :=
+  if MCAP ≤ m ∨ z < m ∨ z < a + b then m16Exact z a b
   else
     let zm := z - m
-    let s := ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-      if (a - v) + (b - bo) ≤ zm then
-        m.choose v * (m - v).choose bo * zm.choose (a - v) * (zm - (a - v)).choose (b - bo) *
-          14 ^ (z - a - b) *
-          loc2AB256 is0 v bo (m - v - bo) (if bo < b then 1 else 0) (zm - (a - v) - (b - bo))
-      else 0
+    let s := ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        if a - v1 + (b - v2) ≤ zm then
+          let a1 := a - v1
+          let a2 := b - v2
+          let o := m - v1 - v2
+          let u := zm - a1 - a2
+          m.choose v1 * (m - v1).choose v2 *
+            zm.choose a1 * (zm - a1).choose a2 *
+            14 ^ (z - a - b) *
+            locSplitGL256 is0 v1 v2 o (decide (0 < a1)) (decide (0 < a2)) u
+        else 0
     min (m16Exact z a b) (cdiv s (16 ^ z))
 
-theorem k2ABEntry_le_m16 (is0 : Bool) (z m a b : Nat) : k2ABEntry is0 z m a b ≤ m16Exact z a b := by
-  unfold k2ABEntry; split_ifs; exact le_rfl; exact Nat.min_le_left _ _
+theorem kSplitEntry_le_m16 (is0 : Bool) (z m a b : Nat) : kSplitEntry is0 z m a b ≤ m16Exact z a b := by
+  unfold kSplitEntry; split_ifs; exact le_rfl; exact Nat.min_le_left _ _
 
-theorem k2ABEntry_le_unit (is0 : Bool) {z : Nat} (hz : z ≤ Q_PAIR) (m a b : Nat) :
-    k2ABEntry is0 z m a b ≤ PUNIT := (k2ABEntry_le_m16 is0 z m a b).trans (m16Exact_le_unit hz a b)
+theorem kSplitEntry_le_unit (is0 : Bool) {z : Nat} (hz : z ≤ Q_PAIR) (m a b : Nat) :
+    kSplitEntry is0 z m a b ≤ PUNIT := (kSplitEntry_le_m16 is0 z m a b).trans (m16Exact_le_unit hz a b)
 
-theorem k2ABEntry_min_mcap (is0 : Bool) (z m a b : Nat) :
-    k2ABEntry is0 z (min m MCAP) a b = k2ABEntry is0 z m a b := by
-  unfold k2ABEntry
+theorem kSplitEntry_min_mcap (is0 : Bool) (z m a b : Nat) :
+    kSplitEntry is0 z (min m MCAP) a b = kSplitEntry is0 z m a b := by
+  unfold kSplitEntry
   by_cases hm : MCAP ≤ m
-  · rw [Nat.min_eq_right hm, if_pos le_rfl, if_pos hm]
-  · rw [Nat.min_eq_left (Nat.le_of_not_ge hm), if_neg hm]
+  · rw [Nat.min_eq_right hm, if_pos (Or.inl le_rfl), if_pos (Or.inl hm)]
+  · rw [Nat.min_eq_left (Nat.le_of_not_ge hm)]
 
-private theorem kerAB_sum_sound {loc : Nat → Nat → Nat → Nat → Nat → Nat}
-    (hloc : ∀ v bo op buPos up, loc v bo op buPos up ≤ PUNIT)
-    {z m a b : Nat} (hz : z ≤ Q_PAIR) (hmz : m ≤ z) (hab : a + b ≤ z) :
-    ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-      multinom16Q m v bo * multinom16Q (z - m) (a - v) (b - bo) *
-        ((loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo)) : ℚ) / (PUNIT : ℚ)) ≤
-    ((if MCAP ≤ m then m16Exact z a b
-      else min (m16Exact z a b)
-        (cdiv (∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-          if (a - v) + (b - bo) ≤ z - m then
-            m.choose v * (m - v).choose bo * (z - m).choose (a - v) * ((z - m) - (a - v)).choose (b - bo) *
-              14 ^ (z - a - b) *
-              loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo))
-          else 0) (16 ^ z)) : Nat) : ℚ) /
-      (PUNIT : ℚ) := by
-  have hle_m16 : ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-      multinom16Q m v bo * multinom16Q (z - m) (a - v) (b - bo) *
-        ((loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo)) : ℚ) / (PUNIT : ℚ)) ≤
+private theorem nat_vandermonde (m n k : Nat) :
+    ∑ i ∈ Finset.range (k + 1), m.choose i * n.choose (k - i) = (m + n).choose k := by
+  rw [Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => m.choose i * n.choose j) k]
+
+private theorem sum_trinom_vandermonde_nat {z m a b : Nat} (hmz : m ≤ z) (hab : a + b ≤ z) :
+    ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        (if a - v1 + (b - v2) ≤ z - m then
+          m.choose v1 * (m - v1).choose v2 * (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2)
+        else 0) =
+    z.choose a * (z - a).choose b := by
+  have hinner (v1 : Nat) (hv1 : v1 ∈ Finset.range (min m a + 1)) :
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        (if a - v1 + (b - v2) ≤ z - m then
+          m.choose v1 * (m - v1).choose v2 * (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2)
+        else 0) =
+      m.choose v1 * (z - m).choose (a - v1) * (z - a).choose b := by
+    have hv1le : v1 ≤ min m a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv1)
+    by_cases ha1 : a - v1 ≤ z - m
+    · have hterm (v2 : Nat) (_hv2 : v2 ∈ Finset.range (min (m - v1) b + 1)) :
+          (if a - v1 + (b - v2) ≤ z - m then
+            m.choose v1 * (m - v1).choose v2 * (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2)
+          else 0) =
+          m.choose v1 * (z - m).choose (a - v1) * ((m - v1).choose v2 * ((z - m) - (a - v1)).choose (b - v2)) := by
+        by_cases hc : a - v1 + (b - v2) ≤ z - m
+        · rw [if_pos hc]; ring
+        · rw [if_neg hc, Nat.choose_eq_zero_of_lt (show (z - m) - (a - v1) < b - v2 by omega)]
+          simp
+      rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
+      congr 1
+      have hext : ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+            (m - v1).choose v2 * ((z - m) - (a - v1)).choose (b - v2) =
+          ∑ v2 ∈ Finset.range (b + 1),
+            (m - v1).choose v2 * ((z - m) - (a - v1)).choose (b - v2) := by
+        refine Finset.sum_subset (Finset.range_mono (by omega)) fun v2 hv2 hnot => ?_
+        have hlt : m - v1 < v2 := by
+          simp only [Finset.mem_range] at hv2 hnot; omega
+        rw [Nat.choose_eq_zero_of_lt hlt, zero_mul]
+      rw [hext, nat_vandermonde, show (m - v1) + ((z - m) - (a - v1)) = z - a by omega]
+    · have hzero : ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+          (if a - v1 + (b - v2) ≤ z - m then
+            m.choose v1 * (m - v1).choose v2 * (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2)
+          else 0) = 0 :=
+        Finset.sum_eq_zero fun v2 _ => if_neg (by omega)
+      rw [hzero, Nat.choose_eq_zero_of_lt (show z - m < a - v1 by omega)]
+      simp
+  rw [Finset.sum_congr rfl hinner, ← Finset.sum_mul]
+  congr 1
+  have hext : ∑ v1 ∈ Finset.range (min m a + 1), m.choose v1 * (z - m).choose (a - v1) =
+      ∑ v1 ∈ Finset.range (a + 1), m.choose v1 * (z - m).choose (a - v1) := by
+    refine Finset.sum_subset (Finset.range_mono (by omega)) fun v1 hv1 hnot => ?_
+    have hlt : m < v1 := by
+      simp only [Finset.mem_range] at hv1 hnot; omega
+    rw [Nat.choose_eq_zero_of_lt hlt, zero_mul]
+  rw [hext, nat_vandermonde, show m + (z - m) = z by omega]
+
+theorem multinom16Q_vandermonde {z m a b : Nat} (hmz : m ≤ z) (hab : a + b ≤ z) :
+    ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        (if a - v1 + (b - v2) ≤ z - m then
+          multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2)
+        else 0) =
+    multinom16Q z a b := by
+  have hterm (v1 : Nat) (hv1 : v1 ∈ Finset.range (min m a + 1))
+      (v2 : Nat) (hv2 : v2 ∈ Finset.range (min (m - v1) b + 1)) :
+      (if a - v1 + (b - v2) ≤ z - m then
+        multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2)
+      else 0) =
+      (((if a - v1 + (b - v2) ≤ z - m then
+          m.choose v1 * (m - v1).choose v2 * (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2)
+        else 0) : Nat) : ℚ) * ((14 : ℚ) ^ (z - a - b) / (16 : ℚ) ^ z) := by
+    have hv1' : v1 ≤ min m a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv1)
+    have hv2' : v2 ≤ min (m - v1) b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv2)
+    by_cases hc : a - v1 + (b - v2) ≤ z - m
+    · rw [if_pos hc, if_pos hc]
+      have hexp : (m - v1 - v2) + ((z - m) - (a - v1) - (b - v2)) = z - a - b := by omega
+      have h16 : (16 : ℚ) ^ m * (16 : ℚ) ^ (z - m) = (16 : ℚ) ^ z := by
+        rw [← pow_add, show m + (z - m) = z by omega]
+      unfold multinom16Q
+      rw [div_mul_div_comm, h16, mul_div_assoc']
+      congr 1; push_cast; rw [← hexp, pow_add]; ring
+    · rw [if_neg hc, if_neg hc]; simp
+  rw [Finset.sum_congr rfl fun v1 hv1 => Finset.sum_congr rfl fun v2 hv2 => hterm v1 hv1 v2 hv2]
+  simp_rw [← Finset.sum_mul, ← Nat.cast_sum]
+  rw [sum_trinom_vandermonde_nat hmz hab]
+  unfold multinom16Q; push_cast; ring
+
+theorem kSplitEntry_sound (is0 : Bool) {z m a b : Nat}
+    (hz : z ≤ Q_PAIR) (hmz : m ≤ z) (hab : a + b ≤ z) :
+    ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        (if a - v1 + (b - v2) ≤ z - m then
+          multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+            ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+              (decide (0 < a - v1)) (decide (0 < b - v2))
+              ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+        else 0) ≤
+    (kSplitEntry is0 z m a b : ℚ) / (PUNIT : ℚ) := by
+  have hle_m16 : ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        (if a - v1 + (b - v2) ≤ z - m then
+          multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+            ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+              (decide (0 < a - v1)) (decide (0 < b - v2))
+              ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+        else 0) ≤
       (m16Exact z a b : ℚ) / (PUNIT : ℚ) := by
-    rw [m16Exact_eq hz]
-    calc _ ≤ ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-              multinom16Q m v bo * multinom16Q (z - m) (a - v) (b - bo) * 1 := by
-          refine Finset.sum_le_sum fun v _ => Finset.sum_le_sum fun bo _ => mul_le_mul_of_nonneg_left ?_
-            (mul_nonneg (multinom16Q_nonneg _ _ _) (multinom16Q_nonneg _ _ _))
-          rw [div_le_one pUnit_pos_q]; exact_mod_cast hloc _ _ _ _ _
-      _ = multinom16Q z a b := by
-          simp only [mul_one]
-          simpa [show m + (z - m) = z by omega] using multinom16Q_vandermonde m (z - m) a b (by omega)
-  split_ifs with hm
-  · exact hle_m16
-  · rcases le_total (m16Exact z a b)
-      (cdiv (∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-        if (a - v) + (b - bo) ≤ z - m then
-          m.choose v * (m - v).choose bo * (z - m).choose (a - v) * ((z - m) - (a - v)).choose (b - bo) *
+    rw [m16Exact_eq hz, ← multinom16Q_vandermonde hmz hab]
+    refine Finset.sum_le_sum fun v1 _ => Finset.sum_le_sum fun v2 _ => ?_
+    split_ifs
+    · refine mul_le_of_le_one_right (mul_nonneg (multinom16Q_nonneg _ _ _) (multinom16Q_nonneg _ _ _)) ?_
+      rw [div_le_one pUnit_pos_q]; exact_mod_cast locSplitGL256_le_unit is0 _ _ _ _ _ _
+    · exact le_rfl
+  unfold kSplitEntry
+  have hnotz1 : ¬ (z < m) := by omega
+  have hnotz2 : ¬ (z < a + b) := by omega
+  by_cases hm : MCAP ≤ m
+  · rw [if_pos (Or.inl hm)]; exact hle_m16
+  · rw [if_neg (by tauto)]
+    dsimp only
+    set s := ∑ v1 ∈ Finset.range (min m a + 1),
+      ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+        if a - v1 + (b - v2) ≤ z - m then
+          m.choose v1 * (m - v1).choose v2 *
+            (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2) *
             14 ^ (z - a - b) *
-            loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo))
-        else 0) (16 ^ z)) with h | h
+            locSplitGL256 is0 v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))
+              ((z - m) - (a - v1) - (b - v2))
+        else 0
+    rcases le_total (m16Exact z a b) (cdiv s (16 ^ z)) with h | h
     · rw [min_eq_left h]; exact hle_m16
     · rw [min_eq_right h]
-      have hterm : ∀ v ∈ Finset.range (min m a + 1), ∀ bo ∈ Finset.range (min (m - v) b + 1),
-          multinom16Q m v bo * multinom16Q (z - m) (a - v) (b - bo) *
-            ((loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo)) : ℚ) / (PUNIT : ℚ)) =
-          ((if (a - v) + (b - bo) ≤ z - m then
-              m.choose v * (m - v).choose bo * (z - m).choose (a - v) * ((z - m) - (a - v)).choose (b - bo) *
+      have hterm : ∀ v1 ∈ Finset.range (min m a + 1), ∀ v2 ∈ Finset.range (min (m - v1) b + 1),
+          (if a - v1 + (b - v2) ≤ z - m then
+            multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+              ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                (decide (0 < a - v1)) (decide (0 < b - v2))
+                ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+          else 0) =
+          (((if a - v1 + (b - v2) ≤ z - m then
+              m.choose v1 * (m - v1).choose v2 *
+                (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2) *
                 14 ^ (z - a - b) *
-                loc v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo))
-            else 0 : Nat) : ℚ) / ((16 : ℚ) ^ z * (PUNIT : ℚ)) := by
-        intro v hv bo hbo
-        have hv' : v ≤ min m a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv)
-        have hbo' : bo ≤ min (m - v) b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hbo)
-        have h16 : (16 : ℚ) ^ m * (16 : ℚ) ^ (z - m) = (16 : ℚ) ^ z := by
-          rw [← pow_add, show m + (z - m) = z by omega]
-        unfold multinom16Q
-        rw [div_mul_div_comm, div_mul_div_comm, h16]
-        by_cases hle : (a - v) + (b - bo) ≤ z - m
-        · rw [if_pos hle]; congr 1
-          have hexp : (m - v - bo) + ((z - m) - (a - v) - (b - bo)) = z - a - b := by omega
-          push_cast; rw [← hexp, pow_add]; ring
-        · rw [if_neg hle]
-          have hz0 : (z - m).choose (a - v) * ((z - m) - (a - v)).choose (b - bo) = 0 := by
-            by_cases ha : a - v ≤ z - m
-            · rw [Nat.choose_eq_zero_of_lt (show (z - m) - (a - v) < b - bo by omega), mul_zero]
-            · rw [Nat.choose_eq_zero_of_lt (show z - m < a - v by omega), zero_mul]
-          have hL : (z - m).choose (a - v) * ((z - m) - (a - v)).choose (b - bo) *
-              14 ^ ((z - m) - (a - v) - (b - bo)) = 0 := by rw [hz0, zero_mul]
-          rw [hL]; simp
-      rw [Finset.sum_congr rfl fun v hv => Finset.sum_congr rfl fun bo hbo => hterm v hv bo hbo]
+                locSplitGL256 is0 v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))
+                  ((z - m) - (a - v1) - (b - v2))
+            else 0) : Nat) : ℚ) / ((16 : ℚ) ^ z * (PUNIT : ℚ)) := by
+        intro v1 hv1 v2 hv2
+        have hv1' : v1 ≤ min m a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv1)
+        have hv2' : v2 ≤ min (m - v1) b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv2)
+        by_cases hc : a - v1 + (b - v2) ≤ z - m
+        · rw [if_pos hc, if_pos hc]
+          have hexp : (m - v1 - v2) + ((z - m) - (a - v1) - (b - v2)) = z - a - b := by omega
+          have h16 : (16 : ℚ) ^ m * (16 : ℚ) ^ (z - m) = (16 : ℚ) ^ z := by
+            rw [← pow_add, show m + (z - m) = z by omega]
+          unfold multinom16Q
+          rw [div_mul_div_comm, div_mul_div_comm, h16]
+          congr 1; push_cast; rw [← hexp, pow_add]; ring
+        · rw [if_neg hc, if_neg hc]; simp
+      rw [Finset.sum_congr rfl fun v1 hv1 => Finset.sum_congr rfl fun v2 hv2 => hterm v1 hv1 v2 hv2]
       simp_rw [← Finset.sum_div, ← Nat.cast_sum]
       rw [← div_div, show ((16 : ℚ) ^ z) = ((16 ^ z : Nat) : ℚ) by push_cast; rfl]
-      exact div_le_div_of_nonneg_right (cdiv_le_rat _ (16 ^ z) (by positivity)) pUnit_pos_q.le
-
-theorem k2ABEntry_sound (is0 : Bool) {z m a b : Nat} (hz : z ≤ Q_PAIR) (hmz : m ≤ z) (hab : a + b ≤ z) :
-    ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-      multinom16Q m v bo * multinom16Q (z - m) (a - v) (b - bo) *
-        ((loc2AB256 is0 v bo (m - v - bo) (if bo < b then 1 else 0) ((z - m) - (a - v) - (b - bo)) : ℚ) / (PUNIT : ℚ)) ≤
-    (k2ABEntry is0 z m a b : ℚ) / (PUNIT : ℚ) :=
-  kerAB_sum_sound (loc2AB256_le_unit is0) hz hmz hab
+      exact div_le_div_of_nonneg_right (cdiv_le_rat s (16 ^ z) (by positivity)) pUnit_pos_q.le
 
 def sqLocM2 (v o u : Nat) : Nat :=
   min PUNIT (ceilSqrt512 (loc2GL256 false v o u * PUNIT))
 
 def sqSEntry (is0 : Bool) (z m a b : Nat) : Nat :=
-  min PUNIT (ceilSqrt512 (k2ABEntry is0 z m a b * PUNIT))
+  min PUNIT (ceilSqrt512 (capPigeon z a b (k2Entry is0 z m a) * PUNIT))
 
 theorem sqLocM2_le_unit (v o u : Nat) : sqLocM2 v o u ≤ PUNIT := Nat.min_le_left _ _
 theorem sqSEntry_le_unit (is0 : Bool) (z m a b : Nat) : sqSEntry is0 z m a b ≤ PUNIT := Nat.min_le_left _ _
@@ -646,14 +659,14 @@ theorem e2Step_symm {v2 : Nat → Nat → Nat → Nat → Nat}
         e2Step_symm hs rem z1 m1 z2 m2]
       congr 1; omega
 
-/-- `S0` (`t₁ = t₂`) transition specification. -/
+/-- `S0` (`t₁ = t₂`) transition specification (exact `kSplitEntry` on `l₁ ≠ l₂`). -/
 def stepVsDef (q : Nat) (is0 : Bool) (st : PairState) (z m : Nat) : Nat :=
   let mc := min m MCAP
   let rem := q - z
   let sSame := ∑ j ∈ Finset.range (z + 1),
     k2Entry is0 z mc j * esStep st.vs rem j (min j MCAP)
   let sDiff := ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-    pRnd1 (sqSEntry is0 z mc a b * sqSEntry is0 z mc b a) *
+    kSplitEntry is0 z mc a b *
       e2Step st.v2 rem a (min a MCAP) b (min b MCAP)
   min PUNIT (cdiv (sSame + 15 * sDiff) (16 * PUNIT))
 
@@ -823,12 +836,12 @@ def m16ExactTbl : List (List (List Nat)) :=
       (List.range (n - a + 1)).map fun b =>
         ca * listGetN chna b * listGetN pow14Tbl (n - a - b) * sh
 
-private def splitRows18 : Nat → List Nat → List (List Nat)
+private def splitRowsQ : Nat → List Nat → List (List Nat)
   | 0, _ => []
-  | r + 1, xs => xs.take (Q_PAIR + 1) :: splitRows18 r (xs.drop (Q_PAIR + 1))
+  | r + 1, xs => xs.take (Q_PAIR + 1) :: splitRowsQ r (xs.drop (Q_PAIR + 1))
 
 def buildK1Tbl (is0 : Bool) : List (List (List Nat)) :=
-  let locRows := splitRows18 28 (if is0 then loc1Arr0.toList else loc1ArrM.toList)
+  let locRows := splitRowsQ 28 (if is0 then loc1Arr0.toList else loc1ArrM.toList)
   (List.range (Q_PAIR + 1)).map fun z =>
     let b16z := listGet [] b16ExactTbl z
     let p16z := listGetN pow16Tbl z
@@ -850,7 +863,7 @@ def buildK1Tbl (is0 : Bool) : List (List (List Nat)) :=
           min (listGetN b16z j) (cdiv s p16z)
 
 def buildK2Tbl (is0 : Bool) : List (List (List Nat)) :=
-  let locRows := splitRows18 28 (if is0 then loc2Arr0.toList else loc2ArrM.toList)
+  let locRows := splitRowsQ 28 (if is0 then loc2Arr0.toList else loc2ArrM.toList)
   (List.range (Q_PAIR + 1)).map fun z =>
     let b16z := listGet [] b16ExactTbl z
     let p16z := listGetN pow16Tbl z
@@ -871,49 +884,6 @@ def buildK2Tbl (is0 : Bool) : List (List (List Nat)) :=
             acc + listGetN chm v * listGetN chzm (j - v) * p15 * listGetN lrow u) 0
           min (listGetN b16z j) (cdiv s p16z)
 
-def buildKAB_zm (locTbl : List (List (List (List (List Nat))))) (z m : Nat) : List (List Nat) :=
-  let m16z := listGet [] m16ExactTbl z
-  if MCAP ≤ m then m16z
-  else
-    let zm := z - m
-    let chm := listGet [] choose17Tbl m
-    let chzm := listGet [] choose17Tbl zm
-    let p16z := listGetN pow16Tbl z
-    (List.range (z + 1)).map fun a =>
-      let m16za := listGet [] m16z a
-      (List.range (z - a + 1)).map fun b =>
-        let p14 := listGetN pow14Tbl (z - a - b)
-        let s := (List.range (min m a + 1)).foldl (fun acc1 v =>
-          let au := a - v
-          if zm < au then acc1
-          else
-            let cv := listGetN chm v
-            let chmv := listGet [] choose17Tbl (m - v)
-            let c_au := listGetN chzm au
-            let chzm_au := listGet [] choose17Tbl (zm - au)
-            let locV := listGetAB [] locTbl v
-            (List.range (min (m - v) b + 1)).foldl (fun acc2 bo =>
-              let bu := b - bo
-              if zm < au + bu then acc2
-              else
-                let op := m - v - bo
-                let up := zm - au - bu
-                let buPos := if bo < b then 1 else 0
-                let lv := listGetABN (listGetAB [] (listGetAB [] (listGetAB [] locV bo) op) buPos) up
-                acc2 + cv * listGetN chmv bo * c_au * listGetN chzm_au bu * p14 * lv) acc1) 0
-        min (listGetN m16za b) (cdiv s p16z)
-
-def buildK2AB_z (is0 : Bool) (z : Nat) : List (List (List Nat)) :=
-  let locTbl := if is0 then loc2AB0Tbl else loc2ABMTbl
-  (List.range (min z MCAP + 1)).map fun m => buildKAB_zm locTbl z m
-
-def buildK2ABTbl (is0 : Bool) : List (List (List (List Nat))) :=
-  (List.range (Q_PAIR + 1)).map (buildK2AB_z is0)
-
-def buildK2ABDiag (is0 : Bool) : List (List (List Nat)) :=
-  let locTbl := if is0 then loc2AB0Tbl else loc2ABMTbl
-  (List.range (Q_PAIR + 1)).map fun z => buildKAB_zm locTbl z (min z MCAP)
-
 def capPigeonFast (m16z : List (List Nat)) (z a b val : Nat) : Nat :=
   let pm := listGetN (listGet [] m16z a) b
   if b = 0 then min pm val
@@ -923,20 +893,59 @@ def capPigeonFast (m16z : List (List Nat)) (z a b val : Nat) : Nat :=
     else min pm (cdiv (t * val) 15)
 
 def buildSqLocM2Tbl : List (List (List Nat)) :=
-  let locRows := splitRows18 28 loc2ArrM.toList
+  let locRows := splitRowsQ 28 loc2ArrM.toList
   (List.range 7).map fun v =>
     (List.range (7 - v)).map fun o =>
       let lrow := listGet [] locRows (glCellIdx v o)
       lrow.map fun x => min PUNIT (ceilSqrt512 (x * PUNIT))
 
-def buildSqSTbl_z (k2ABz : List (List (List Nat))) : List (List (List Nat)) :=
-  k2ABz.map fun r1 => r1.map fun r2 => r2.map fun x => min PUNIT (ceilSqrt512 (x * PUNIT))
+def buildSqSTbl (k2Tbl : List (List (List Nat))) : List (List (List (List Nat))) :=
+  (List.range (Q_PAIR + 1)).map fun z =>
+    let m16z := listGet [] m16ExactTbl z
+    let k2z := listGet [] k2Tbl z
+    (List.range (min z MCAP + 1)).map fun m =>
+      let k2zm := listGet [] k2z m
+      (List.range (z + 1)).map fun a =>
+        let ka := listGetN k2zm a
+        (List.range (z - a + 1)).map fun b =>
+          min PUNIT (ceilSqrt512 (capPigeonFast m16z z a b ka * PUNIT))
 
-def buildSqSTbl (k2ABTbl : List (List (List (List Nat)))) : List (List (List (List Nat))) :=
-  k2ABTbl.map buildSqSTbl_z
+def buildKSplit_z (is0 : Bool) (z : Nat) : List (List (List Nat)) :=
+  let locRows := if is0 then locSplitRows0 else locSplitRowsM
+  let m16z := listGet [] m16ExactTbl z
+  let p16z := listGetN pow16Tbl z
+  (List.range (min z MCAP + 1)).map fun m =>
+    if MCAP ≤ m then m16z
+    else
+      let zm := z - m
+      let chm := listGet [] choose17Tbl m
+      let chzm := listGet [] choose17Tbl zm
+      (List.range (z + 1)).map fun a =>
+        let m16za := listGet [] m16z a
+        (List.range (z - a + 1)).map fun b =>
+          let p14 := listGetN pow14Tbl (z - a - b)
+          let s := (List.range (min m a + 1)).foldl (fun acc1 v1 =>
+            let c1 := listGetN chm v1
+            let a1 := a - v1
+            if a1 ≤ zm then
+              let chmv1 := listGet [] choose17Tbl (m - v1)
+              let ca1 := listGetN chzm a1
+              let chzma1 := listGet [] choose17Tbl (zm - a1)
+              let a1z := decide (0 < a1)
+              (List.range (min (m - v1) b + 1)).foldl (fun acc2 v2 =>
+                let a2 := b - v2
+                if a1 + a2 ≤ zm then
+                  let o := m - v1 - v2
+                  let u := zm - a1 - a2
+                  let a2z := decide (0 < a2)
+                  let lval := listGetN (listGet [] locRows (ksRowIdx v1 v2 o a1z a2z)) u
+                  acc2 + c1 * listGetN chmv1 v2 * ca1 * listGetN chzma1 a2 * p14 * lval
+                else acc2) acc1
+            else acc1) 0
+          min (listGetN m16za b) (cdiv s p16z)
 
-def buildSqS0Diag (k2ABDiag : List (List (List Nat))) : List (List (List Nat)) :=
-  k2ABDiag.map fun r1 => r1.map fun r2 => r2.map fun x => min PUNIT (ceilSqrt512 (x * PUNIT))
+def buildKSplitTbl (is0 : Bool) : List (List (List (List Nat))) :=
+  (List.range (Q_PAIR + 1)).map (buildKSplit_z is0)
 
 structure PairTables where
   k10 : List (List (List Nat))
@@ -944,7 +953,8 @@ structure PairTables where
   k20 : List (List (List Nat))
   k2M : List (List (List Nat))
   sqLoc : List (List (List Nat))
-  sqS0 : List (List (List (List Nat)))
+  ks0 : List (List (List (List Nat)))
+  ksM : List (List (List (List Nat)))
   sqSM : List (List (List (List Nat)))
   b16 : List (List Nat)
   m16 : List (List (List Nat))
@@ -953,13 +963,16 @@ structure PairTables where
   p16 : List Nat
 
 def buildPairTables : PairTables :=
+  let k20 := buildK2Tbl true
+  let k2M := buildK2Tbl false
   { k10 := buildK1Tbl true
     k1M := buildK1Tbl false
-    k20 := buildK2Tbl true
-    k2M := buildK2Tbl false
+    k20 := k20
+    k2M := k2M
     sqLoc := buildSqLocM2Tbl
-    sqS0 := buildSqSTbl (buildK2ABTbl true)
-    sqSM := buildSqSTbl (buildK2ABTbl false)
+    ks0 := buildKSplitTbl true
+    ksM := buildKSplitTbl false
+    sqSM := buildSqSTbl k2M
     b16 := b16ExactTbl
     m16 := m16ExactTbl
     ch := choose17Tbl
@@ -1038,17 +1051,17 @@ def buildE2Layers (cur : List (List (List (List Nat)))) : Nat → List (List (Li
 def getE2Fast (e2r : List (List (List (List Nat)))) (z1 m1 z2 m2 : Nat) : Nat :=
   listGetN (listGet [] (listGet [] (listGet [] e2r m1) m2) (z1 - m1)) (z2 - m2)
 
-/-- Fast `S0` step for `(z, m)` using precomputed `esr`, `e2r`, `k2zm`, `sqSzm`. -/
-def stepVsCellFast (z : Nat) (k2zm : List Nat) (sqSzm : List (List Nat))
+/-- Fast `S0` step for `(z, m)` using precomputed `esr`, `e2r`, `k2zm`, `kszm`. -/
+def stepVsCellFast (z : Nat) (k2zm : List Nat) (kszm : List (List Nat))
     (esr : List (List Nat)) (e2r : List (List (List (List Nat)))) : Nat :=
   let sSame := (List.range (z + 1)).foldl (fun acc j =>
     acc + listGetN k2zm j * listGetN (listGet [] esr j) (min j MCAP)) 0
   let sDiff := (List.range (z + 1)).foldl (fun acc1 a =>
-    let sqA := listGet [] sqSzm a
+    let ksA := listGet [] kszm a
     let ac := min a MCAP
     let e2a := listGet [] e2r ac
     (List.range (z - a + 1)).foldl (fun acc2 b =>
-      let w := pRnd1 (listGetN sqA b * listGetN (listGet [] sqSzm b) a)
+      let w := listGetN ksA b
       let bc := min b MCAP
       acc2 + w * listGetN (listGet [] (listGet [] e2a bc) (a - ac)) (b - bc)) acc1) 0
   min PUNIT (cdiv (sSame + 15 * sDiff) (16 * PUNIT))
@@ -1171,9 +1184,9 @@ def stepPairMidCached (q : Nat) (tbl : PairTables) (st : PairStateFast) : PairSt
     let esr := listGet [] esL rem
     let e2r := listGet [] e2L rem
     let k2z := listGet [] tbl.k2M z
-    let sqSz := listGet [] tbl.sqSM z
+    let ksz := listGet [] tbl.ksM z
     (List.range (min z MCAP + 1)).map fun m =>
-      stepVsCellFast z (listGet [] k2z m) (listGet [] sqSz m) esr e2r
+      stepVsCellFast z (listGet [] k2z m) (listGet [] ksz m) esr e2r
   -- Upper triangle for V1 (`m1 ≤ m2`), then symmetrize
   let nV1 := (List.range (q + 1)).map fun z =>
     let rem := q - z
@@ -1228,8 +1241,8 @@ def step0AndRootCached (q : Nat) (tbl : PairTables) (st : PairStateFast) : Nat :
     let esr := listGet [] esL rem
     let e2r := listGet [] e2L rem
     let k2zm := listGet [] (listGet [] tbl.k20 z) mc
-    let sqSzm := listGet [] (listGet [] tbl.sqS0 z) mc
-    let vsVal := stepVsCellFast z k2zm sqSzm esr e2r
+    let kszm := listGet [] (listGet [] tbl.ks0 z) mc
+    let vsVal := stepVsCellFast z k2zm kszm esr e2r
     acc + listGetN b16q z * vsVal) 0
   -- Distinct initial nibbles (weight 15/16): only need V2[z1][min z1 MCAP][z2][min z2 MCAP], exploit symmetry!
   let sDiff := (List.range (q / 2 + 1)).foldl (fun acc1 z1 =>
@@ -1333,17 +1346,17 @@ private theorem listGetN_replicate (n v i : Nat) (hi : i < n) :
   | zero => omega
   | succ n ih => cases i with | zero => rfl | succ i' => exact ih i' (Nat.lt_of_succ_lt_succ hi)
 
-private theorem listGetN_splitRows18 (r k u : Nat) (xs : List Nat) (hk : k < r) (hu : u ≤ Q_PAIR) :
-    listGetN (listGet [] (splitRows18 r xs) k) u = listGetN xs (k * (Q_PAIR + 1) + u) := by
+private theorem listGetN_splitRowsQ (r k u : Nat) (xs : List Nat) (hk : k < r) (hu : u ≤ Q_PAIR) :
+    listGetN (listGet [] (splitRowsQ r xs) k) u = listGetN xs (k * (Q_PAIR + 1) + u) := by
   induction r generalizing k xs with
   | zero => omega
   | succ r ih =>
     cases k with
     | zero =>
-      simp only [splitRows18, listGet, Nat.zero_mul, Nat.zero_add]
+      simp only [splitRowsQ, listGet, Nat.zero_mul, Nat.zero_add]
       exact listGetN_take (Q_PAIR + 1) u xs (by omega)
     | succ k' =>
-      simp only [splitRows18, listGet]
+      simp only [splitRowsQ, listGet]
       rw [ih k' (xs.drop (Q_PAIR + 1)) (Nat.lt_of_succ_lt_succ hk), listGetN_drop]
       congr 1; ring
 
@@ -1476,165 +1489,6 @@ private theorem capPigeonFast_eq {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b 
   unfold capPigeonFast capPigeon
   rw [m16ExactTbl_get hz hab]
 
-private theorem listGet_map {α β : Type} (d1 : α) (d2 : β) (f : α → β) (l : List α) {i : Nat}
-    (hi : i < l.length) : listGet d2 (l.map f) i = f (listGet d1 l i) := by
-  induction l generalizing i with
-  | nil => simp at hi
-  | cons a as ih => cases i with | zero => rfl | succ i' => exact ih (Nat.lt_of_succ_lt_succ hi)
-
-private theorem m16ExactTbl_len {n : Nat} (hn : n ≤ Q_PAIR) :
-    (listGet [] m16ExactTbl n).length = n + 1 ∧
-    ∀ a ≤ n, (listGet [] (listGet [] m16ExactTbl n) a).length = n - a + 1 := by
-  unfold m16ExactTbl
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
-  refine ⟨by simp, fun a ha => ?_⟩
-  rw [listGet_map_range [] (n + 1) _ (by omega)]; simp
-
-private theorem buildKAB_zm_len (locTbl : List (List (List (List (List Nat)))))
-    {z m : Nat} (hz : z ≤ Q_PAIR) :
-    (buildKAB_zm locTbl z m).length = z + 1 ∧
-    ∀ a ≤ z, (listGet [] (buildKAB_zm locTbl z m) a).length = z - a + 1 := by
-  unfold buildKAB_zm; dsimp only
-  by_cases hmc : MCAP ≤ m
-  · rw [if_pos hmc]; exact m16ExactTbl_len hz
-  · rw [if_neg hmc]
-    refine ⟨by simp, fun a ha => ?_⟩
-    rw [listGet_map_range [] (z + 1) _ (by omega)]; simp
-
-private theorem buildKAB_zm_get (locTbl : List (List (List (List (List Nat)))))
-    (locFn : Nat → Nat → Nat → Nat → Nat → Nat)
-    (hloc : ∀ v bo op buPos up, v + bo + op ≤ 6 → buPos < 2 → up ≤ Q_PAIR →
-      listGetABN (listGetAB [] (listGetAB [] (listGetAB [] (listGetAB [] locTbl v) bo) op) buPos) up =
-        locFn v bo op buPos up)
-    {z m a b : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
-    listGetN (listGet [] (buildKAB_zm locTbl z m) a) b =
-      if MCAP ≤ m then m16Exact z a b
-      else
-        let zm := z - m
-        let s := ∑ v ∈ Finset.range (min m a + 1), ∑ bo ∈ Finset.range (min (m - v) b + 1),
-          if (a - v) + (b - bo) ≤ zm then
-            m.choose v * (m - v).choose bo * zm.choose (a - v) * (zm - (a - v)).choose (b - bo) *
-              14 ^ (z - a - b) *
-              locFn v bo (m - v - bo) (if bo < b then 1 else 0) (zm - (a - v) - (b - bo))
-          else 0
-        min (m16Exact z a b) (cdiv s (16 ^ z)) := by
-  unfold buildKAB_zm; dsimp only
-  by_cases hmc : MCAP ≤ m
-  · rw [if_pos hmc, if_pos hmc]; exact m16ExactTbl_get hz hab
-  · rw [if_neg hmc, if_neg hmc]
-    rw [listGet_map_range [] (z + 1) _ (by omega),
-        listGetN_map_range (z - a + 1) _ (by omega),
-        m16ExactTbl_get hz hab, pow16Tbl_get hz]
-    congr 2
-    have hm6 : m ≤ 6 := by unfold MCAP at hmc; omega
-    have hmz : m ≤ z := hm.trans (min_le_left _ _)
-    have houter : ∀ (n : Nat), n ≤ min m a + 1 →
-        (List.range n).foldl (fun acc1 v =>
-          let au := a - v
-          if z - m < au then acc1
-          else
-            let cv := listGetN (listGet [] choose17Tbl m) v
-            let chmv := listGet [] choose17Tbl (m - v)
-            let c_au := listGetN (listGet [] choose17Tbl (z - m)) au
-            let chzm_au := listGet [] choose17Tbl (z - m - au)
-            let locV := listGetAB [] locTbl v
-            (List.range (min (m - v) b + 1)).foldl (fun acc2 bo =>
-              let bu := b - bo
-              if z - m < au + bu then acc2
-              else
-                let op := m - v - bo
-                let up := z - m - au - bu
-                let buPos := if bo < b then 1 else 0
-                let lv := listGetABN (listGetAB [] (listGetAB [] (listGetAB [] locV bo) op) buPos) up
-                acc2 + cv * listGetN chmv bo * c_au * listGetN chzm_au bu * listGetN pow14Tbl (z - a - b) * lv) acc1) 0 =
-        ∑ v ∈ Finset.range n, ∑ bo ∈ Finset.range (min (m - v) b + 1),
-          if (a - v) + (b - bo) ≤ z - m then
-            m.choose v * (m - v).choose bo * (z - m).choose (a - v) * (z - m - (a - v)).choose (b - bo) *
-              14 ^ (z - a - b) *
-              locFn v bo (m - v - bo) (if bo < b then 1 else 0) (z - m - (a - v) - (b - bo))
-          else 0 := by
-      intro n; induction n with
-      | zero => intro _; simp
-      | succ n ih =>
-        intro hn
-        rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ih (by omega), Finset.sum_range_succ]
-        dsimp only
-        by_cases hau : z - m < a - n
-        · rw [if_pos hau]
-          have h0 : ∑ bo ∈ Finset.range (min (m - n) b + 1),
-              (if (a - n) + (b - bo) ≤ z - m then
-                m.choose n * (m - n).choose bo * (z - m).choose (a - n) * (z - m - (a - n)).choose (b - bo) *
-                  14 ^ (z - a - b) *
-                  locFn n bo (m - n - bo) (if bo < b then 1 else 0) (z - m - (a - n) - (b - bo))
-               else 0) = 0 := Finset.sum_eq_zero fun bo _ => by rw [if_neg (by omega)]
-          rw [h0, Nat.add_zero]
-        · rw [if_neg hau]
-          have hinner : ∀ (k : Nat), k ≤ min (m - n) b + 1 → ∀ (acc : Nat),
-              (List.range k).foldl (fun acc2 bo =>
-                if z - m < a - n + (b - bo) then acc2
-                else
-                  acc2 + listGetN (listGet [] choose17Tbl m) n *
-                    listGetN (listGet [] choose17Tbl (m - n)) bo *
-                    listGetN (listGet [] choose17Tbl (z - m)) (a - n) *
-                    listGetN (listGet [] choose17Tbl (z - m - (a - n))) (b - bo) *
-                    listGetN pow14Tbl (z - a - b) *
-                    listGetABN (listGetAB [] (listGetAB [] (listGetAB [] (listGetAB [] locTbl n) bo)
-                      (m - n - bo)) (if bo < b then 1 else 0)) (z - m - (a - n) - (b - bo))) acc =
-              acc + ∑ bo ∈ Finset.range k,
-                if (a - n) + (b - bo) ≤ z - m then
-                  m.choose n * (m - n).choose bo * (z - m).choose (a - n) * (z - m - (a - n)).choose (b - bo) *
-                    14 ^ (z - a - b) *
-                    locFn n bo (m - n - bo) (if bo < b then 1 else 0) (z - m - (a - n) - (b - bo))
-                else 0 := by
-            intro k; induction k with
-            | zero => intro _ acc; simp
-            | succ k ihk =>
-              intro hk acc
-              rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ihk (by omega) acc,
-                  Finset.sum_range_succ]
-              by_cases hbu : z - m < a - n + (b - k)
-              · rw [if_pos hbu, if_neg (show ¬((a - n) + (b - k) ≤ z - m) by omega), Nat.add_zero]
-              · rw [if_neg hbu, if_pos (show (a - n) + (b - k) ≤ z - m by omega)]
-                rw [choose17Tbl_get (by omega) (by omega),
-                    choose17Tbl_get (by omega) (by omega),
-                    choose17Tbl_get (by omega) (by omega),
-                    choose17Tbl_get (by omega) (by omega),
-                    pow14Tbl_get (by omega),
-                    hloc n k (m - n - k) (if k < b then 1 else 0) (z - m - (a - n) - (b - k))
-                      (by omega) (by split_ifs <;> omega) (by omega)]
-                omega
-          exact hinner (min (m - n) b + 1) le_rfl _
-    exact houter (min m a + 1) le_rfl
-
-theorem buildK2AB_z_get (is0 : Bool) {z m a b : Nat}
-    (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] (buildK2AB_z is0 z) m) a) b = k2ABEntry is0 z m a b := by
-  unfold buildK2AB_z k2ABEntry
-  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega)]
-  exact buildKAB_zm_get _ (loc2AB256 is0) (fun v bo op buPos up h1 h2 h3 => by
-    cases is0 <;> (unfold loc2AB256; simp only [h1, h2, h3, and_self, ↓reduceIte])) hz hm hab
-
-theorem buildK2ABTbl_get (is0 : Bool) {z m a b : Nat}
-    (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] (listGet [] (buildK2ABTbl is0) z) m) a) b = k2ABEntry is0 z m a b := by
-  unfold buildK2ABTbl
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
-  exact buildK2AB_z_get is0 hz hm hab
-
-theorem buildK2ABDiag_get (is0 : Bool) {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] (buildK2ABDiag is0) z) a) b = k2ABEntry is0 z (min z MCAP) a b := by
-  unfold buildK2ABDiag k2ABEntry
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
-  exact buildKAB_zm_get _ (loc2AB256 is0) (fun v bo op buPos up h1 h2 h3 => by
-    cases is0 <;> (unfold loc2AB256; simp only [h1, h2, h3, and_self, ↓reduceIte])) hz le_rfl hab
-
-private theorem buildK2AB_z_len (is0 : Bool) {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) :
-    (listGet [] (buildK2AB_z is0 z) m).length = z + 1 ∧
-    ∀ a ≤ z, (listGet [] (listGet [] (buildK2AB_z is0 z) m) a).length = z - a + 1 := by
-  unfold buildK2AB_z
-  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega)]
-  exact buildKAB_zm_len _ hz
-
 private theorem glCellIdx_lt_28 {v o : Nat} (hvo : v + o ≤ 6) : glCellIdx v o < 28 := by
   unfold glCellIdx
   have hv : v ≤ 6 := by omega
@@ -1665,7 +1519,7 @@ private theorem buildK1Tbl_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
     congr 1
     have hvo : v + (m - v) ≤ 6 := by omega
     have hu : (z - m) - (j - v) ≤ Q_PAIR := by omega
-    rw [listGetN_splitRows18 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
+    rw [listGetN_splitRowsQ 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
     unfold loc1GL256
     cases is0
     · simp only [Bool.false_eq_true, ↓reduceIte, hvo, hu, and_self, listGetN_toList_eq_getD]
@@ -1695,7 +1549,7 @@ private theorem buildK2Tbl_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
     congr 1
     have hvo : v + (m - v) ≤ 6 := by omega
     have hu : (z - m) - (j - v) ≤ Q_PAIR := by omega
-    rw [listGetN_splitRows18 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
+    rw [listGetN_splitRowsQ 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
     unfold loc2GL256
     cases is0
     · simp only [Bool.false_eq_true, ↓reduceIte, hvo, hu, and_self, listGetN_toList_eq_getD]
@@ -1706,9 +1560,9 @@ private theorem buildSqLocM2Tbl_get {v o u : Nat} (hvo : v + o ≤ 6) (hu : u �
   unfold buildSqLocM2Tbl sqLocM2
   rw [listGet_map_range [] 7 _ (by omega), listGet_map_range [] (7 - v) _ (by omega)]
   have hlen_arr : loc2ArrM.toList.length = 28 * (Q_PAIR + 1) := by decide
-  have hlen_row : (listGet [] (splitRows18 28 loc2ArrM.toList) (glCellIdx v o)).length = Q_PAIR + 1 := by
+  have hlen_row : (listGet [] (splitRowsQ 28 loc2ArrM.toList) (glCellIdx v o)).length = Q_PAIR + 1 := by
     have hgen : ∀ (r k : Nat) (xs : List Nat), k < r → r * (Q_PAIR + 1) ≤ xs.length →
-        (listGet [] (splitRows18 r xs) k).length = Q_PAIR + 1 := by
+        (listGet [] (splitRowsQ r xs) k).length = Q_PAIR + 1 := by
       intro r; induction r with
       | zero => intro _ _ hk; omega
       | succ r ih =>
@@ -1716,47 +1570,180 @@ private theorem buildSqLocM2Tbl_get {v o u : Nat} (hvo : v + o ≤ 6) (hu : u �
         rw [Nat.succ_mul] at hlen
         cases k with
         | zero =>
-          simp only [splitRows18, listGet, List.length_take]
+          simp only [splitRowsQ, listGet, List.length_take]
           exact Nat.min_eq_left (by omega)
         | succ k' =>
-          simp only [splitRows18, listGet]
+          simp only [splitRowsQ, listGet]
           exact ih k' (xs.drop (Q_PAIR + 1)) (Nat.lt_of_succ_lt_succ hk) (by rw [List.length_drop]; omega)
     exact hgen 28 (glCellIdx v o) loc2ArrM.toList (glCellIdx_lt_28 hvo) (by omega)
-  rw [listGetN_map _ _ (by omega), listGetN_splitRows18 28 _ _ _ (glCellIdx_lt_28 hvo) hu,
+  rw [listGetN_map _ _ (by omega), listGetN_splitRowsQ 28 _ _ _ (glCellIdx_lt_28 hvo) hu,
     listGetN_toList_eq_getD]
   unfold loc2GL256
   rw [if_pos ⟨hvo, hu⟩]; rfl
 
-theorem buildSqSTbl_get (is0 : Bool) {z m a b : Nat}
+private theorem buildSqSTbl_get (is0 : Bool) {z m a b : Nat}
     (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] (listGet [] (buildSqSTbl (buildK2ABTbl is0)) z) m) a) b =
+    listGetN (listGet [] (listGet [] (listGet [] (buildSqSTbl (buildK2Tbl is0)) z) m) a) b =
       sqSEntry is0 z m a b := by
-  have hlenZ : (buildK2ABTbl is0).length = Q_PAIR + 1 := by simp [buildK2ABTbl]
-  have hgetZ : listGet [] (buildK2ABTbl is0) z = buildK2AB_z is0 z := by
-    unfold buildK2ABTbl; rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
-  have hlenM : (buildK2AB_z is0 z).length = min z MCAP + 1 := by simp [buildK2AB_z]
-  have ⟨hlenA, hlenB⟩ := buildK2AB_z_len is0 hz hm
-  unfold buildSqSTbl buildSqSTbl_z sqSEntry
-  rw [listGet_map [] [] _ (buildK2ABTbl is0) (by rw [hlenZ]; omega), hgetZ,
-      listGet_map [] [] _ (buildK2AB_z is0 z) (by rw [hlenM]; omega),
-      listGet_map [] [] _ _ (by rw [hlenA]; omega),
-      listGetN_map _ _ (by rw [hlenB a (by omega)]; omega)]
-  rw [buildK2AB_z_get is0 hz hm hab]
+  unfold buildSqSTbl sqSEntry
+  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
+      listGet_map_range [] (min z MCAP + 1) _ (by omega),
+      listGet_map_range [] (z + 1) _ (by omega),
+      listGetN_map_range (z - a + 1) _ (by omega)]
+  rw [buildK2Tbl_get is0 hz hm (by omega), capPigeonFast_eq hz hab]
 
-theorem buildSqS0Diag_get (is0 : Bool) {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] (buildSqS0Diag (buildK2ABDiag is0)) z) a) b =
-      sqSEntry is0 z (min z MCAP) a b := by
-  have hlenZ : (buildK2ABDiag is0).length = Q_PAIR + 1 := by simp [buildK2ABDiag]
-  have hgetZ : listGet [] (buildK2ABDiag is0) z = buildKAB_zm (if is0 then loc2AB0Tbl else loc2ABMTbl) z (min z MCAP) := by
-    unfold buildK2ABDiag; rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
-  have ⟨hlenA, hlenB⟩ := buildKAB_zm_len (if is0 then loc2AB0Tbl else loc2ABMTbl) (m := min z MCAP) hz
-  unfold buildSqS0Diag sqSEntry
-  rw [listGet_map [] [] _ (buildK2ABDiag is0) (by rw [hlenZ]; omega), hgetZ,
-      listGet_map [] [] _ _ (by rw [hlenA]; omega),
-      listGetN_map _ _ (by rw [hlenB a (by omega)]; omega)]
-  have h := buildK2ABDiag_get is0 hz hab
-  rw [hgetZ] at h
-  rw [h]
+private theorem ksListGet_eq {α : Type} (d : α) (xs : List α) (n : Nat) :
+    PairDPKSplitData.listGet d xs n = listGet d xs n := by
+  induction xs generalizing n with
+  | nil => rfl
+  | cons a as ih => cases n with | zero => rfl | succ n => exact ih n
+
+private theorem ksListGetN_eq (xs : List Nat) (n : Nat) :
+    PairDPKSplitData.listGetN xs n = listGetN xs n := by
+  induction xs generalizing n with
+  | nil => rfl
+  | cons a as ih => cases n with | zero => rfl | succ n => exact ih n
+
+theorem buildKSplit_z_get (is0 : Bool) {z m a b : Nat}
+    (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
+    listGetN (listGet [] (listGet [] (buildKSplit_z is0 z) m) a) b =
+      kSplitEntry is0 z m a b := by
+  have hmz : m ≤ z := hm.trans (min_le_left _ _)
+  unfold buildKSplit_z kSplitEntry
+  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega)]
+  dsimp only
+  by_cases hmc : MCAP ≤ m
+  · rw [if_pos hmc, if_pos (Or.inl hmc)]
+    exact m16ExactTbl_get hz hab
+  · have hnot : ¬ (MCAP ≤ m ∨ z < m ∨ z < a + b) := by omega
+    rw [if_neg hmc, if_neg hnot]
+    rw [listGet_map_range [] (z + 1) _ (by omega),
+        listGetN_map_range (z - a + 1) _ (by omega),
+        m16ExactTbl_get hz hab, pow16Tbl_get hz]
+    congr 2
+    have hstep1 (acc1 v1 : Nat) (hv1 : v1 < min m a + 1) :
+        (let c1 := listGetN (listGet [] choose17Tbl m) v1
+         let a1 := a - v1
+         if a1 ≤ z - m then
+           let chmv1 := listGet [] choose17Tbl (m - v1)
+           let ca1 := listGetN (listGet [] choose17Tbl (z - m)) a1
+           let chzma1 := listGet [] choose17Tbl (z - m - a1)
+           let a1z := decide (0 < a1)
+           (List.range (min (m - v1) b + 1)).foldl (fun acc2 v2 =>
+             let a2 := b - v2
+             if a1 + a2 ≤ z - m then
+               let o := m - v1 - v2
+               let u := z - m - a1 - a2
+               let a2z := decide (0 < a2)
+               let lval := listGetN (listGet [] (if is0 then locSplitRows0 else locSplitRowsM) (ksRowIdx v1 v2 o a1z a2z)) u
+               acc2 + c1 * listGetN chmv1 v2 * ca1 * listGetN chzma1 a2 * listGetN pow14Tbl (z - a - b) * lval
+             else acc2) acc1
+         else acc1) =
+        acc1 + ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+          if a - v1 + (b - v2) ≤ z - m then
+            m.choose v1 * (m - v1).choose v2 *
+              (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2) *
+              14 ^ (z - a - b) *
+              locSplitGL256 is0 v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))
+                ((z - m) - (a - v1) - (b - v2))
+          else 0 := by
+      dsimp only
+      by_cases ha1 : a - v1 ≤ z - m
+      · rw [if_pos ha1]
+        have hstep2 (acc2 v2 : Nat) :
+            (if a - v1 + (b - v2) ≤ z - m then
+              acc2 + listGetN (listGet [] choose17Tbl m) v1 *
+                listGetN (listGet [] choose17Tbl (m - v1)) v2 *
+                listGetN (listGet [] choose17Tbl (z - m)) (a - v1) *
+                listGetN (listGet [] choose17Tbl (z - m - (a - v1))) (b - v2) *
+                listGetN pow14Tbl (z - a - b) *
+                listGetN (listGet [] (if is0 then locSplitRows0 else locSplitRowsM)
+                  (ksRowIdx v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))))
+                  (z - m - (a - v1) - (b - v2))
+            else acc2) =
+            acc2 + (if a - v1 + (b - v2) ≤ z - m then
+              listGetN (listGet [] choose17Tbl m) v1 *
+                listGetN (listGet [] choose17Tbl (m - v1)) v2 *
+                listGetN (listGet [] choose17Tbl (z - m)) (a - v1) *
+                listGetN (listGet [] choose17Tbl (z - m - (a - v1))) (b - v2) *
+                listGetN pow14Tbl (z - a - b) *
+                listGetN (listGet [] (if is0 then locSplitRows0 else locSplitRowsM)
+                  (ksRowIdx v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))))
+                  (z - m - (a - v1) - (b - v2))
+            else 0) := by
+          split_ifs <;> omega
+        simp_rw [hstep2]
+        rw [foldl_add_range]
+        congr 1
+        refine Finset.sum_congr rfl fun v2 hv2 => ?_
+        have hv2' : v2 ≤ min (m - v1) b := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv2)
+        have hv1' : v1 ≤ min m a := by omega
+        by_cases hc : a - v1 + (b - v2) ≤ z - m
+        · rw [if_pos hc, if_pos hc]
+          have hm6 : m ≤ 6 := by unfold MCAP at hmc; omega
+          rw [choose17Tbl_get (by omega) (by omega),
+              choose17Tbl_get (by omega) (by omega),
+              choose17Tbl_get (by omega) (by omega),
+              choose17Tbl_get (by omega) (by omega),
+              pow14Tbl_get (by omega)]
+          congr 1
+          unfold locSplitGL256
+          have hcond : v1 + v2 + (m - v1 - v2) ≤ 6 ∧ z - m - (a - v1) - (b - v2) ≤ Q_PAIR := by omega
+          rw [if_pos hcond, ksListGetN_eq, ksListGet_eq]
+        · rw [if_neg hc, if_neg hc]
+      · rw [if_neg ha1]
+        have hzero : ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+            (if a - v1 + (b - v2) ≤ z - m then
+              m.choose v1 * (m - v1).choose v2 *
+                (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2) *
+                14 ^ (z - a - b) *
+                locSplitGL256 is0 v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))
+                  ((z - m) - (a - v1) - (b - v2))
+            else 0) = 0 :=
+          Finset.sum_eq_zero fun v2 _ => if_neg (by omega)
+        rw [hzero, Nat.add_zero]
+    have hfold_eq : ∀ (n : Nat), n ≤ min m a + 1 →
+        (List.range n).foldl (fun acc1 v1 =>
+          let c1 := listGetN (listGet [] choose17Tbl m) v1
+          let a1 := a - v1
+          if a1 ≤ z - m then
+            let chmv1 := listGet [] choose17Tbl (m - v1)
+            let ca1 := listGetN (listGet [] choose17Tbl (z - m)) a1
+            let chzma1 := listGet [] choose17Tbl (z - m - a1)
+            let a1z := decide (0 < a1)
+            (List.range (min (m - v1) b + 1)).foldl (fun acc2 v2 =>
+              let a2 := b - v2
+              if a1 + a2 ≤ z - m then
+                let o := m - v1 - v2
+                let u := z - m - a1 - a2
+                let a2z := decide (0 < a2)
+                let lval := listGetN (listGet [] (if is0 then locSplitRows0 else locSplitRowsM) (ksRowIdx v1 v2 o a1z a2z)) u
+                acc2 + c1 * listGetN chmv1 v2 * ca1 * listGetN chzma1 a2 * listGetN pow14Tbl (z - a - b) * lval
+              else acc2) acc1
+          else acc1) 0 =
+        ∑ v1 ∈ Finset.range n, ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+          if a - v1 + (b - v2) ≤ z - m then
+            m.choose v1 * (m - v1).choose v2 *
+              (z - m).choose (a - v1) * ((z - m) - (a - v1)).choose (b - v2) *
+              14 ^ (z - a - b) *
+              locSplitGL256 is0 v1 v2 (m - v1 - v2) (decide (0 < a - v1)) (decide (0 < b - v2))
+                ((z - m) - (a - v1) - (b - v2))
+          else 0 := by
+      intro n; induction n with
+      | zero => intro _; simp
+      | succ n ih =>
+        intro hn
+        rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ih (by omega),
+            hstep1 _ n (by omega), Finset.sum_range_succ (n := n)]
+    exact hfold_eq (min m a + 1) le_rfl
+
+theorem buildKSplitTbl_get (is0 : Bool) {z m a b : Nat}
+    (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
+    listGetN (listGet [] (listGet [] (listGet [] (buildKSplitTbl is0) z) m) a) b =
+      kSplitEntry is0 z m a b := by
+  unfold buildKSplitTbl
+  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+  exact buildKSplit_z_get is0 hz hm hab
 
 private theorem bpt_b16 : buildPairTables.b16 = b16ExactTbl := rfl
 private theorem bpt_m16 : buildPairTables.m16 = m16ExactTbl := rfl
@@ -1768,8 +1755,9 @@ private theorem bpt_k1M : buildPairTables.k1M = buildK1Tbl false := rfl
 private theorem bpt_k20 : buildPairTables.k20 = buildK2Tbl true := rfl
 private theorem bpt_k2M : buildPairTables.k2M = buildK2Tbl false := rfl
 private theorem bpt_sqLoc : buildPairTables.sqLoc = buildSqLocM2Tbl := rfl
-private theorem bpt_sqS0 : buildPairTables.sqS0 = buildSqSTbl (buildK2ABTbl true) := rfl
-private theorem bpt_sqSM : buildPairTables.sqSM = buildSqSTbl (buildK2ABTbl false) := rfl
+private theorem bpt_ks0 : buildPairTables.ks0 = buildKSplitTbl true := rfl
+private theorem bpt_ksM : buildPairTables.ksM = buildKSplitTbl false := rfl
+private theorem bpt_sqSM : buildPairTables.sqSM = buildSqSTbl (buildK2Tbl false) := rfl
 
 /-! #### Invariant `StateRel q st stF` & Layer Equivalence Proofs -/
 
@@ -2089,6 +2077,12 @@ private theorem listGet_stepTri (tri : List (List Nat)) {i : Nat} (hi : i + 1 < 
       | zero => rfl
       | succ i' => exact ih (Nat.lt_of_succ_lt_succ hi)
 
+private theorem listGet_map {α β : Type} (d1 : α) (d2 : β) (f : α → β) (l : List α) {i : Nat}
+    (hi : i < l.length) : listGet d2 (l.map f) i = f (listGet d1 l i) := by
+  induction l generalizing i with
+  | nil => simp at hi
+  | cons a as ih => cases i with | zero => rfl | succ i' => exact ih (Nat.lt_of_succ_lt_succ hi)
+
 private theorem buildE2Layers_spec (v2 : Nat → Nat → Nat → Nat → Nat) (q : Nat) :
     ∀ (rem : Nat) (cur : List (List (List (List Nat)))) (n : Nat), rem ≤ n → n ≤ q →
       cur.length = min q MCAP + 1 →
@@ -2207,7 +2201,7 @@ private theorem stepVsCellFast_eq {q : Nat} (hq : q ≤ Q_PAIR) (is0 : Bool)
     {z m : Nat} (hz : z ≤ q) (hm : m ≤ min z MCAP) :
     stepVsCellFast z
       (listGet [] (listGet [] (if is0 then buildPairTables.k20 else buildPairTables.k2M) z) m)
-      (listGet [] (listGet [] (if is0 then buildPairTables.sqS0 else buildPairTables.sqSM) z) m)
+      (listGet [] (listGet [] (if is0 then buildPairTables.ks0 else buildPairTables.ksM) z) m)
       (listGet [] (buildEsLayers stF.vs q) (q - z))
       (listGet [] (buildE2Layers stF.v2 q) (q - z)) =
     stepVsDef q is0 st z m := by
@@ -2235,23 +2229,20 @@ private theorem stepVsCellFast_eq {q : Nat} (hq : q ≤ Q_PAIR) (is0 : Bool)
     simpa using foldl_add_range n (fun a => ∑ b ∈ Finset.range (g a), f a b) 0
   rw [hdiff_fold]
   have hdiff : ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-      pRnd1 (listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.sqS0 else buildPairTables.sqSM) z) m) a) b *
-        listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.sqS0 else buildPairTables.sqSM) z) m) b) a) *
+      listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.ks0 else buildPairTables.ksM) z) m) a) b *
         listGetN (listGet [] (listGet [] (listGet [] (listGet [] (buildE2Layers stF.v2 q) (q - z)) (min a MCAP)) (min b MCAP)) (a - min a MCAP)) (b - min b MCAP) =
       ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-        pRnd1 (sqSEntry is0 z m a b * sqSEntry is0 z m b a) *
+        kSplitEntry is0 z m a b *
           e2Step st.v2 (q - z) a (min a MCAP) b (min b MCAP) := by
     refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => ?_
     have haz : a ≤ z := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
     have hbz : b ≤ z - a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
-    have hs1 : listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.sqS0 else buildPairTables.sqSM) z) m) a) b =
-        sqSEntry is0 z m a b := by cases is0 <;> exact buildSqSTbl_get _ (by omega) hm (by omega)
-    have hs2 : listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.sqS0 else buildPairTables.sqSM) z) m) b) a =
-        sqSEntry is0 z m b a := by cases is0 <;> exact buildSqSTbl_get _ (by omega) hm (by omega)
+    have hks : listGetN (listGet [] (listGet [] (listGet [] (if is0 then buildPairTables.ks0 else buildPairTables.ksM) z) m) a) b =
+        kSplitEntry is0 z m a b := by cases is0 <;> exact buildKSplitTbl_get _ (by omega) hm (by omega)
     have he2 := (buildE2Layers_all hrel (rem := q - z) (m1 := min a MCAP) (m2 := min b MCAP)
       (by omega) (by omega) (by omega) (by omega)).2.2 (a - min a MCAP) (by omega) (b - min b MCAP) (by omega)
     rw [show min a MCAP + (a - min a MCAP) = a by omega, show min b MCAP + (b - min b MCAP) = b by omega] at he2
-    rw [hs1, hs2, he2]
+    rw [hks, he2]
   rw [hsame, hdiff]
 
 private theorem stepV1CellFast_eq {q : Nat} (hq : q ≤ Q_PAIR)
@@ -2766,7 +2757,7 @@ private theorem step0AndRootCached_eq {q : Nat} (hq : q ≤ Q_PAIR)
       listGetN (listGet [] buildPairTables.b16 q) z *
         stepVsCellFast z
           (listGet [] (listGet [] buildPairTables.k20 z) (min z MCAP))
-          (listGet [] (listGet [] buildPairTables.sqS0 z) (min z MCAP))
+          (listGet [] (listGet [] buildPairTables.ks0 z) (min z MCAP))
           (listGet [] (buildEsLayers stF.vs q) (q - z))
           (listGet [] (buildE2Layers stF.v2 q) (q - z)) =
       ∑ z ∈ Finset.range (q + 1), b16Exact q z * stepVsDef q true st z (min z MCAP) := by

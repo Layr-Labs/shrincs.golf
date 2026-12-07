@@ -1205,14 +1205,14 @@ private theorem sliceChains_append_eq {a b c d e : List Node} :
   simpa only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk2, Option.getD_some] using hg
 
 private theorem getD_append5 {a b c d e : List Node}
-    (ha : a.length = 46) (hb : b.length = 21) (hc : c.length = 21) (hd : d.length = 20) (he : e.length = 21) :
+    (ha : a.length = 46) (hb : b.length = 21) (hc : c.length = 21) (hd : d.length = 19) (he : e.length = 21) :
     let all := a ++ b ++ c ++ d ++ e
     all.length = N_CHAINS ∧
     (∀ k < 46, all.getD (0 + k) 0 = a.getD k 0) ∧
     (∀ k < 21, all.getD (46 + k) 0 = b.getD k 0) ∧
     (∀ k < 21, all.getD (67 + k) 0 = c.getD k 0) ∧
-    (∀ k < 20, all.getD (88 + k) 0 = d.getD k 0) ∧
-    (∀ k < 21, all.getD (108 + k) 0 = e.getD k 0) := by
+    (∀ k < 19, all.getD (88 + k) 0 = d.getD k 0) ∧
+    (∀ k < 21, all.getD (107 + k) 0 = e.getD k 0) := by
   refine ⟨by simp [ha, hb, hc, hd, he, N_CHAINS], ?_, ?_, ?_, ?_, ?_⟩
   · intro k hk
     simp only [Nat.zero_add, List.append_assoc, List.getD_eq_getElem?_getD]
@@ -1234,9 +1234,9 @@ private theorem getD_append5 {a b c d e : List Node}
       List.getElem?_append_left (by omega)]
   · intro k hk
     simp only [List.append_assoc, List.getD_eq_getElem?_getD]
-    rw [List.getElem?_append_right (by omega), ha, show 108 + k - 46 = 62 + k by omega,
-      List.getElem?_append_right (by omega), hb, show 62 + k - 21 = 41 + k by omega,
-      List.getElem?_append_right (by omega), hc, show 41 + k - 21 = 20 + k by omega,
+    rw [List.getElem?_append_right (by omega), ha, show 107 + k - 46 = 61 + k by omega,
+      List.getElem?_append_right (by omega), hb, show 61 + k - 21 = 40 + k by omega,
+      List.getElem?_append_right (by omega), hc, show 40 + k - 21 = 19 + k by omega,
       List.getElem?_append_right (by omega), hd, Nat.add_sub_cancel_left]
 
 private theorem getD_append5_mk {a b c d e : List Node}
@@ -1446,10 +1446,10 @@ theorem eval_signAttemptM_spec (h : Hash) (skSeed : BitVec 128) (msg : Message) 
             (hsc 67 21 c1 (by decide) hc1Len hch5.2.2.2.1)
             (hsm 13 9 m1 (by decide) hm1L hmk5.2.2.2.1)
           have hv2 := hv2Fn ps rfl rfl rfl
-            (hsc 88 20 c2 (by decide) hc2Len hch5.2.2.2.2.1)
+            (hsc 88 19 c2 (by decide) hc2Len hch5.2.2.2.2.1)
             (hsm 22 8 m2 (by decide) hm2L hmk5.2.2.2.2.1)
           have hv3 := hv3Fn ps rfl rfl rfl
-            (hsc 108 21 c3 (by decide) hc3Len hch5.2.2.2.2.2)
+            (hsc 107 21 c3 (by decide) hc3Len hch5.2.2.2.2.2)
             (hsm 30 7 m3 (by decide) hm3L hmk5.2.2.2.2.2)
           simp only [show (0 : Nat) < 3 by decide, show (1 : Nat) < 3 by decide,
             show (2 : Nat) < 3 by decide, show ¬ ((3 : Nat) < 3) by decide, ↓reduceIte] at hv0 hv1 hv2 hv3

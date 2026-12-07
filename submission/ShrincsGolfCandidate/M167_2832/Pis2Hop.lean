@@ -41,6 +41,7 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEv
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
+set_option Elab.async false
 set_option maxHeartbeats 1200000
 set_option maxRecDepth 65536
 set_option autoImplicit false
@@ -266,7 +267,7 @@ theorem pis_hdet (hskip : SkipRuleW) (adv : Adversary M167Sizes) (Q : Nat) :
 /-- **D5.** Key-failure mass under `sampleEnvPIS` (depends on `wotsRaw` only, whose law is unchanged). -/
 theorem prob_bad_key_sampleEnvPIS_le (Q : Nat) (adv : Adversary M167Sizes) :
     Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnvPIS F (allDomain Q adv) adv] ≤
-      ENNReal.ofReal (2 * PRTail.epsPR) := by
+      ENNReal.ofReal PRTail.epsPR := by
   set D := allDomain Q adv
   let mk : (WotsLeaf → Fin M_WOTS → BitVec 256) → Sec := fun wr =>
     { sk := 0, v := ⟨fun _ => 0, fun _ => 0⟩, prfMsg := fun _ => 0, wotsRaw := wr }
@@ -283,14 +284,14 @@ theorem prob_bad_key_sampleEnvPIS_le (Q : Nat) (adv : Adversary M167Sizes) :
           (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
         probEvent_congr_S (sampleEnvPIS_wotsRaw_law F D adv) _
     _ = Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv D adv] := h2.symm
-    _ ≤ ENNReal.ofReal (2 * PRTail.epsPR) := prob_bad_key_sampleEnv_le Q adv
+    _ ≤ ENNReal.ofReal PRTail.epsPR := prob_bad_key_sampleEnv_le Q adv
 
 /-- **D6 (closure).** If the real experiment of the PIS scheme is within `2^-145` of the PIS
 detached game (the PIS analog of `real_le_detached_plus_cap`), the filed bound `Q / 2^127`
 follows with the unchanged `O5_m167_full`: the seed hop adds no term to the bill. Proved from
 D1-D5 by the `ideal_secure_m167` argument. -/
-theorem pis_closure (hskip : SkipRuleW) (hPair : PairLoHyp m2LoCapR) (adv : Adversary M167Sizes) {Q : Nat}
-    (hQge : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (p : ℝ≥0∞)
+theorem pis_closure (hskip : SkipRuleW) (adv : Adversary M167Sizes) {Q : Nat}
+    (hQge : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (hPair : PairLoHyp m2LoCapR) (p : ℝ≥0∞)
     (hreal : p ≤ Pr[= true | sampleFullSecretsPIS F (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :
     p ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
@@ -299,7 +300,7 @@ theorem pis_closure (hskip : SkipRuleW) (hPair : PairLoHyp m2LoCapR) (adv : Adve
   have hpt : ∀ E : Env,
       r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
         Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
+      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
         (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR) := by
     intro E
     by_cases hgood : M_PR ≤ (survivingPos E.e).card
@@ -307,7 +308,7 @@ theorem pis_closure (hskip : SkipRuleW) (hPair : PairLoHyp m2LoCapR) (adv : Adve
       have h2 := prob_badHalfCasc_detGame_le E adv hQhi hgood
       have hadd : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
           Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-          betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) := by
+          betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹) := by
         rw [add_assoc]; exact add_le_add h1 h2
       exact hadd.trans le_self_add
     · have hlt : (survivingPos E.e).card < M_PR := Nat.lt_of_not_le hgood
@@ -323,28 +324,28 @@ theorem pis_closure (hskip : SkipRuleW) (hPair : PairLoHyp m2LoCapR) (adv : Adve
   have havg : expectedValue (sampleEnvPIS F D adv) (fun E =>
         r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
           Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)]) ≤
-      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-        (3 : ℝ≥0∞) * ENNReal.ofReal (2 * epsPR) := by
+      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
+        (3 : ℝ≥0∞) * ENNReal.ofReal epsPR := by
     calc expectedValue (sampleEnvPIS F D adv) (fun E =>
           r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
             Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)])
         ≤ expectedValue (sampleEnvPIS F D adv) (fun E =>
-            (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
+            (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
               (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR)) := expectedValue_mono _ hpt
-      _ = (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
+      _ = (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
             (3 : ℝ≥0∞) * Pr[fun E => (survivingPos E.e).card < M_PR | sampleEnvPIS F D adv] := by
           rw [expectedValue_add, ev_const, expectedValue_const_mul', probEvent_eq_ev_ind]
-      _ ≤ (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-            (3 : ℝ≥0∞) * ENNReal.ofReal (2 * epsPR) :=
+      _ ≤ (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
+            (3 : ℝ≥0∞) * ENNReal.ofReal epsPR :=
           add_le_add le_rfl (mul_le_mul' le_rfl (prob_bad_key_sampleEnvPIS_le F Q adv))
   calc p ≤ Pr[= true | sampleFullSecretsPIS F D >>= fun ω =>
           (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := hreal
-    _ ≤ ((betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-          (3 : ℝ≥0∞) * ENNReal.ofReal (2 * epsPR)) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
+    _ ≤ ((betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) +
+          (3 : ℝ≥0∞) * ENNReal.ofReal epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
         add_le_add (hdet.trans havg) le_rfl
     _ = betaM167 Q +
-          ((3 : ℝ≥0∞) * ENNReal.ofReal (2 * epsPR) + ENNReal.ofReal (Real.exp (-255)) +
-           ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by ring
+          ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
+           ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 124)⁻¹)) := by ring
     _ ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := O5_m167_full hQge hQhi
 
 /-! ### D7. Real-to-planted transfer with coefficient-valued PRF answers -/

@@ -26,10 +26,10 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgIdealInv
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def bl3LeafBranch : List (BitVec 32) := (CODE_build_l3_heap.drop 13).take 1
-private def bl3LeafPrep   : List (BitVec 32) := (CODE_build_l3_heap.drop 14).take 6
-private def bl3PadPrep    : List (BitVec 32) := (CODE_build_l3_heap.drop 22).take 3
-private def bl3StoreLeaf  : List (BitVec 32) := (CODE_build_l3_heap.drop 26).take 8
+private def bl3LeafBranch : List (BitVec 32) := (CODE_bl3_pre.drop 13).take 1
+private def bl3LeafPrep   : List (BitVec 32) := (CODE_bl3_pre.drop 14).take 6
+private def bl3PadPrep    : List (BitVec 32) := (CODE_bl3_pre.drop 22).take 3
+private def bl3StoreLeaf  : List (BitVec 32) := (CODE_bl3_pre.drop 26).take 8
 
 shrincs_block bl3LeafBranchSym := symRun {} bl3LeafBranch 0x1000#64 5
 shrincs_block bl3LeafPrepSym   := symRun {} bl3LeafPrep   0x1000#64 10
@@ -170,7 +170,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = l3LeafBlocks (rem + 1) ∧
           c.calls = l3LeafCalls (rem + 1)) := by
   set base := baseHnm + 0x41c#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base CODE_bl3_pre := hc.bl3
   have hsubBr : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bl3LeafBranch := by
     simpa [bl3LeafBranch] using CodeAt.sub hcode 13 1 (by decide)
   have hsubLP : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bl3LeafPrep := by

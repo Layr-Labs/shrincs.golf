@@ -95,10 +95,10 @@ def hsBodyRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
 def hsBodyClob : List Reg := .x8 :: .x9 :: .x18 :: callerClob
 
 def hsBodyStepBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 22000000 | 2 => 14000000 | _ => 20000
+  match ly with | 0 | 1 => 27000000 | 2 => 16000000 | _ => 26000
 
 def hsBodyCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 150000000 | 2 => 94000000 | _ => 150000
+  match ly with | 0 | 1 => 154000000 | 2 => 94000000 | _ => 150000
 
 /-! ### Pure-`Steps` Helpers for `ly < 3` Subtree Dispatch & Top Auth (`134..164`) -/
 
@@ -763,7 +763,8 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs0pc]; decide
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     dsimp only [s1]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs0m a]
-  have hhlsC : HtLeafSkipCode image := ⟨by simpa [SG_PC_hout_nodem, SG_PC_run_chain] using hc.htl.rc, hc.hls⟩
+  have hhlsC : HtLeafSkipCode image := ⟨by simpa [SG_PC_hout_nodem, SG_PC_run_chain] using hc.htl.rc, hc.hls,
+    by simpa [SG_PC_hout_nodem, SG_PC_pis_starts] using hc.htl.ps⟩
   have hhls := htLeafSkip_spec hhlsC skSeed lf wdigs hlf hdigB sp192 hsp8 (by omega) (by omega) s1 hs1pc
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs0pr .x2 (by simp), hsp])
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), SymState.toState_getReg]
@@ -845,11 +846,11 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
       have h2' : r ∉ [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29] := by revert hr; cases r <;> decide
       have hcc : r ∉ callerClob := by revert hr; cases r <;> decide
       rw [htpr3 r h3', hs3pr2 r h2', hs2_r r hcc])
-  apply hbind.conseq (by change (hsDoL3ArgSym.res.steps + 1 + 19400) + 400 ≤ 20000; dsimp only [hsDoL3ArgSym.res]; omega)
+  apply hbind.conseq (by change (hsDoL3ArgSym.res.steps + 1 + 24800) + 400 ≤ 26000; dsimp only [hsDoL3ArgSym.res]; omega)
   rintro t res c ⟨_, layerChs, c1, c2, ⟨c1', ⟨_, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
     ⟨htpc, htpr, htm, htS1, htChs, htMk, hst2, hcyc2⟩, _, rfl⟩ _
   exact ⟨htpc, htpr, htm, htS1, htChs, htMk,
-    by change _ ≤ 20000; dsimp only [ExecCost.add, hsDoL3ArgSym.res] at *; omega,
+    by change _ ≤ 26000; dsimp only [ExecCost.add, hsDoL3ArgSym.res] at *; omega,
     by change _ ≤ 150000; dsimp only [ExecCost.add, hsDoL3ArgSym.res, ORACLE_QUERY_RISCV_CYCLES] at *; omega⟩
 
 end ShrincsGolfCandidate.M167_2832.Machine.SgHtSignBody

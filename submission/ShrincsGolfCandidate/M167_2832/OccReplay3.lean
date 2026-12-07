@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.OccDP
+import ShrincsGolfCandidate.M167_2832.OccKFastLit
 import ShrincsGolfCandidate.M167_2832.OccReplay2b
 
 /-! # `M167_2832` 2^160 DP Replay Certificate Shard 3 (`q = 47..51`) -/
@@ -6,9 +7,11 @@ import ShrincsGolfCandidate.M167_2832.OccReplay2b
 namespace ShrincsGolfCandidate.M167_2832.OccReplay3
 
 open ShrincsGolfCandidate.M167_2832.OccDP
+open ShrincsGolfCandidate.M167_2832.OccKFastLit
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 8000000
+set_option Elab.async false
 
 def qStart : Nat := 47
 def qCount : Nat := 5
@@ -29,35 +32,45 @@ def prefRows3 : List (List Nat) := [
   [15090637346010524098488447841392195615446906, 111842358903571700087358269360027497982831, 829743492906807720336669513832534254140, 6156444123788170062861973019231536144, 45684234490640048594925004191010132] -- q=51
 ]
 
-def checkShard3 : Bool :=
-  let b16P := b16PmfTbl
-  let b16T := b16TailTbl
-  let k0 := buildKFast true b16P
-  let km := buildKFast false b16P
-  (List.range qCount).all fun i =>
-    let q := qStart + i
-    (runMainCached q k0 km b16P b16T == listGetListNat mainRows3 i) &&
-    (runPrefCached q k0 km b16P b16T == listGetListNat prefRows3 i)
+private def checkItem3 (i : Nat) : Bool :=
+  let q := qStart + i
+  (runMainCached q k0Lit kmLit b16PmfLit b16TailLit == listGetListNat mainRows3 i) &&
+  (runPrefCached q k0Lit kmLit b16PmfLit b16TailLit == listGetListNat prefRows3 i)
 
-theorem checkShard3_ok : checkShard3 = true := by decide +kernel
+def checkShard3 : Bool :=
+  (List.range qCount).all checkItem3
+
+private theorem checkShard3_c0 : ([0] : List Nat).all checkItem3 = true := by decide +kernel
+private theorem checkShard3_c1 : ([1] : List Nat).all checkItem3 = true := by decide +kernel
+private theorem checkShard3_c2 : ([2] : List Nat).all checkItem3 = true := by decide +kernel
+private theorem checkShard3_c3 : ([3] : List Nat).all checkItem3 = true := by decide +kernel
+private theorem checkShard3_c4 : ([4] : List Nat).all checkItem3 = true := by decide +kernel
+
+theorem checkShard3_ok : checkShard3 = true := by
+  unfold checkShard3
+  have hcat : List.range qCount = [0] ++ ([1] ++ ([2] ++ ([3] ++ ([4])))) := by decide
+  rw [hcat, List.all_append, List.all_append, List.all_append, List.all_append, checkShard3_c0, checkShard3_c1, checkShard3_c2, checkShard3_c3, checkShard3_c4]
+  rfl
 
 theorem main_eq_3 {i : Nat} (hi : i < qCount) :
     [diagVal (qStart + i) 0, diagVal (qStart + i) 4, diagVal (qStart + i) 5,
      diagVal (qStart + i) 6, diagVal (qStart + i) 7, diagVal (qStart + i) 8,
      diagVal (qStart + i) 9, diagVal (qStart + i) 10] = listGetListNat mainRows3 i := by
   have h := List.all_eq_true.mp checkShard3_ok i (List.mem_range.mpr hi)
-  have hm : runMainCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat mainRows3 i := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1
-  rw [← runMainCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hm : runMainCached (qStart + i) k0Lit kmLit b16PmfLit b16TailLit = listGetListNat mainRows3 i :=
+    beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1
+  rw [← runMainCached_eq (by unfold qStart qCount Q_CUT at *; omega),
+      buildKFast_true_eq_lit, buildKFast_false_eq_lit, b16PmfTbl_eq_lit, b16TailTbl_eq_lit]
   exact hm
 
 theorem pref_eq_3 {i : Nat} (hi : i < qCount) :
     [prefVal (qStart + i) 2, prefVal (qStart + i) 3, prefVal (qStart + i) 4,
      prefVal (qStart + i) 5, prefVal (qStart + i) 6] = listGetListNat prefRows3 i := by
   have h := List.all_eq_true.mp checkShard3_ok i (List.mem_range.mpr hi)
-  have hp : runPrefCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat prefRows3 i := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).2
-  rw [← runPrefCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hp : runPrefCached (qStart + i) k0Lit kmLit b16PmfLit b16TailLit = listGetListNat prefRows3 i :=
+    beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).2
+  rw [← runPrefCached_eq (by unfold qStart qCount Q_CUT at *; omega),
+      buildKFast_true_eq_lit, buildKFast_false_eq_lit, b16PmfTbl_eq_lit, b16TailTbl_eq_lit]
   exact hp
 
 end ShrincsGolfCandidate.M167_2832.OccReplay3

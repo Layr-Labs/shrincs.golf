@@ -203,9 +203,9 @@ def htPosToFin (p : HTPos) : Fin (2 ^ H_TOTAL) :=
 theorem htPosToFin_inj {p q : HTPos} (h : htPosToFin p = htPosToFin q) : p = q := by
   have hv := congrArg Fin.val h
   rcases p with ⟨a0, a1, a2, a3⟩; rcases q with ⟨b0, b1, b2, b3⟩
-  have ha0 : a0.val < 992 := a0.isLt; have ha1 : a1.val < 992 := a1.isLt
+  have ha0 : a0.val < 1024 := a0.isLt; have ha1 : a1.val < 1024 := a1.isLt
   have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 416 := a3.isLt
-  have hb0 : b0.val < 992 := b0.isLt; have hb1 : b1.val < 992 := b1.isLt
+  have hb0 : b0.val < 1024 := b0.isLt; have hb1 : b1.val < 1024 := b1.isLt
   have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 416 := b3.isLt
   simp only [htPosToFin, htPosToNat] at hv
   refine Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Fin.ext ?_))) <;>

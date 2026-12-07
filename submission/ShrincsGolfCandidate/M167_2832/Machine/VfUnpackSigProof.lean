@@ -255,7 +255,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
       unfold decodeSig; dsimp only; unfold FracCodec.decodeChecked; rw [if_pos hok]
     set p := mkDecodedSig raw digs
     have hp_enc : Encodable p := decodeSig_encodable hdec
-    have hmid7_lt : digs.getD 9 0 < 64 := smallDig_lt hok 9 (by decide)
+    have hmid7_lt : digs.getD 9 0 < 32 := smallDig_lt hok 9 (by decide)
     have hr0c_lt : ∀ i < 134, digs.getD (10 + i) 0 < 256 := fun i hi =>
       lt_trans (smallDig_lt hok (10 + i) (by omega)) (smallRadList_getD_lt_256 (10 + i) (by omega) (by omega))
     have hr0m_lt : ∀ j < 37, digs.getD (144 + j) 0 < 256 := fun j hj =>

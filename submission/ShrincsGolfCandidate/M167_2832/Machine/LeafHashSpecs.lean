@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.Base
 # `M167_2832` Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)
 
 Proved once via `CodeAt` and reused across `keygenImage`, `verifyImage`, and `signImage`:
-1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (`136`) & `step1NodeOf` (`146`).
+1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (`134`) & `step1NodeOf` (`141`).
 2. `houtNodeM_spec` — `hout_nodem` (13 insns, 16 cyc): `merkleNodeOf`.
 3. `hashMergeM_spec` — `hash_merge_m` (20 insns, 19 + 128 cyc): `wireCircuit 1 ... [left, right]`.
 4. `runChain_spec` — `run_chain` (45 insns): unified lockstep spec for `htChainM` and `bgsGuardChainM`.
@@ -182,7 +182,7 @@ theorem houtNodeC1_spec {image : Image} {base : Word}
 
 theorem houtNodeChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
-    (ans : BitVec 256) (ha3 : s.getReg .x13 = 136#64)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 134#64)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
@@ -234,7 +234,7 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
       E.eval, BinOp.eval]
     change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
-      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 136#64) <<< 56)) = _
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64) <<< 56)) = _
     rw [hm8, hm16, hp1]
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr

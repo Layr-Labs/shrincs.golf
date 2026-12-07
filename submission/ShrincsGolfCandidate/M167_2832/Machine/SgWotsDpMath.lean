@@ -329,9 +329,9 @@ theorem u128_add_mul {acc x y : Nat}
 
 def dp0Range (dpBase : Word) : Nat × Nat := (dpBase.toNat, dpBase.toNat + 0x18000)
 
-def cumARange : Nat × Nat := (0x40000, 0x43490)
+def cumARange : Nat × Nat := (0x40000, 0x43470)
 
-/-- Rounded row length `((V + 4) / 4) * 4` (`420` for Shape A, `472` for Shape B). -/
+/-- Rounded row length `((V + 4) / 4) * 4` (`420` for Shape A, `474` for Shape B). -/
 abbrev dp0RowLen (V : Nat) : Nat := ((V + 4) / 4) * 4
 
 /-- Zero-initialized 96 KiB region `[dpBase, dpBase + 0x18000)` before `build_dp0_only`. -/
@@ -386,16 +386,16 @@ theorem Dp0TableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSt
     rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
     exact (hd k hk).2 u hu
 
-/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 840]`. -/
+/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 838]`. -/
 def cumAVal (idx : Nat) : Nat :=
-  if idx % 2 = 0 then mitmPref 43 41 11 11 419 (idx / 2)
-  else mitmPref 43 41 11 11 419 (idx / 2) + mitmCnt0 43 41 11 11 419 (idx / 2)
+  if idx % 2 = 0 then mitmPref 43 41 11 11 418 (idx / 2)
+  else mitmPref 43 41 11 11 418 (idx / 2) + mitmCnt0 43 41 11 11 418 (idx / 2)
 
-theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 419 s0 := by
+theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 418 s0 := by
   unfold cumAVal; simp
 
 theorem cumAVal_odd (s0 : Nat) :
-    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 419 s0 + mitmCnt0 43 41 11 11 419 s0 := by
+    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 418 s0 + mitmCnt0 43 41 11 11 418 s0 := by
   unfold cumAVal; simp [show (2 * s0 + 1) % 2 = 1 by omega, show (2 * s0 + 1) / 2 = s0 by omega]
 
 theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
@@ -408,22 +408,22 @@ theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
     · rw [if_pos hm, if_neg (by omega), show (m + 1) / 2 = m / 2 by omega]; omega
     · rw [if_neg hm, if_pos (by omega), show (m + 1) / 2 = m / 2 + 1 by omega, mitmPref, mitmCnt]; omega
 
-theorem cumAVal_838 : cumAVal 840 = N_HTX 0 := by
-  rw [show (840 : Nat) = 2 * 420 from rfl, cumAVal_even]
+theorem cumAVal_838 : cumAVal 838 = N_HTX 0 := by
+  rw [show (838 : Nat) = 2 * 419 from rfl, cumAVal_even]
   exact mitmPref_total 0
 
-theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 840) : cumAVal idx < 2 ^ 128 :=
+theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 838) : cumAVal idx < 2 ^ 128 :=
   lt_of_le_of_lt (le_trans (cumAVal_mono hidx) (le_of_eq cumAVal_838)) (nhtx_lt_pow128 0)
 
-/-- Cumulative 128-bit prefix table `CUM_A[0..840]` at `ADDR_CUM_A = 0x40000`. -/
+/-- Cumulative 128-bit prefix table `CUM_A[0..838]` at `ADDR_CUM_A = 0x40000`. -/
 def CumATableAt (s : MachineState) : Prop :=
-  ∀ idx ≤ 840,
+  ∀ idx ≤ 838,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 
 theorem CumATableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (hm : MemEqOutside ranges s t) (hc : CumATableAt s)
-    (hdisj : ∀ r ∈ ranges, 0x43490 ≤ r.1 ∨ r.2 ≤ 0x40000) :
+    (hdisj : ∀ r ∈ ranges, 0x43470 ≤ r.1 ∨ r.2 ≤ 0x40000) :
     CumATableAt t := by
   intro idx hidx
   have h0 : (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)).toNat = 0x40000 + 16 * idx := by

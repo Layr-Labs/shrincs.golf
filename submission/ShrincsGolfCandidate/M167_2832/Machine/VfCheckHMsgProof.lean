@@ -67,11 +67,11 @@ private theorem hmsg_gate_no_ovf {rem54 w2 : Nat}
   rw [Nat.add_mul, Nat.one_mul] at hmul
   omega
 
-private theorem hmsg_posHi_div961 (v1 : Nat) :
-    (v1 % HMSG_POS_ODD) / 961 = ((v1 % HMSG_POS_ODD) / (31 * 31)) % 13 := by
+private theorem hmsg_posHi_div1024 (v1 : Nat) :
+    (v1 % HMSG_POS_ODD) / 1024 = ((v1 % HMSG_POS_ODD) / (32 * 32)) % 13 := by
   set p := v1 % HMSG_POS_ODD
-  have hlt : p < 12493 := Nat.mod_lt _ (by decide)
-  rw [show 31 * 31 = 961 from rfl, Nat.mod_eq_of_lt (by omega)]
+  have hlt : p < 13312 := Nat.mod_lt _ (by decide)
+  rw [show 32 * 32 = 1024 from rfl, Nat.mod_eq_of_lt (by omega)]
 
 /-! ### Symbolic Blocks for `CODE_check_hmsg` (`0x1404`, 40 insns) -/
 
@@ -327,7 +327,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
             simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
               hu4_5, hu4_6, hu4_14, hu4_29, show signExtend12 56#12 = 56#64 from rfl,
               show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hro_c7, hw0,
-              show (961#64 : Word) = BitVec.ofNat 64 961 from rfl,
+              show (1024#64 : Word) = BitVec.ofNat 64 1024 from rfl,
               show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
               show (19#64 : Word).toNat % 64 = 19 from rfl,
               show (5#64 : Word).toNat % 64 = 5 from rfl]
@@ -335,12 +335,12 @@ theorem checkHMsg_spec {image : Image} {base : Word}
               rv64_remu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_M1_BASE)) (by decide : HMSG_M1_BASE < 2 ^ 64)) (by decide) (by decide),
               rv64_divu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_POS_ODD)) (by decide : HMSG_POS_ODD < 2 ^ 64)) (by decide) (by decide),
               bv_shr_and_mask_eq (hMsgW0 hAns) 19 5 (by decide) (by decide)]
-            have hhi_lt : ((hMsgRem54 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 961 < 13 := by
+            have hhi_lt : ((hMsgRem54 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 1024 < 13 := by
               have hlt := Nat.mod_lt (hMsgRem54 hAns % HMSG_M1_BASE) (by decide : 0 < HMSG_POS_ODD)
-              have hpo : HMSG_POS_ODD = 12493 := rfl
+              have hpo : HMSG_POS_ODD = 13312 := rfl
               omega
             rw [bv_or_shift_eq_add_nat (Nat.mod_lt _ (by decide)) (by decide) (by omega)]
-            congr 1; unfold mkGoodDigestOfAns hMsgRem54; dsimp only; rw [← hmsg_posHi_div961]; rfl
+            congr 1; unfold mkGoodDigestOfAns hMsgRem54; dsimp only; rw [← hmsg_posHi_div1024]; rfl
           have hu5_13 : u5.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns hAns).lf2.val := by
             simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
               hu4_5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hw0,

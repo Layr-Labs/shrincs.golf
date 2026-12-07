@@ -1,0 +1,94 @@
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL2
+
+namespace ShrincsGolfCandidate.M167_2832.PairDPLocalGrids
+
+open ShrincsGolfCandidate.M167_2832
+open ShrincsGolfCandidate.M167_2832.PairDPLocalData
+
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+set_option Elab.async false
+
+private theorem tvL2_l1_m0_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 0) ([0, 0, 0, 0, 0, 0] : List Int) = ([4041072, 7452352368, 6821478216054, 5328036501340212, 3912046949793560742, 2788086104569091356668] : List Int) := by decide +kernel
+private theorem tvL2_l1_m0_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 0) ([4041072, 7452352368, 6821478216054, 5328036501340212, 3912046949793560742, 2788086104569091356668] : List Int) = ([29412, 1187384328, 1952901609408, 2018515306954968, 1768927847919940872, 1428395666934468413808] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk0 :
+    tvL2L1Step p1TblL ([0, 0, 0, 0, 0, 0] : List Int) 0 = ([29412, 1187384328, 1952901609408, 2018515306954968, 1768927847919940872, 1428395666934468413808] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m0_a, tvL2_l1_m0_b]
+private theorem tvL2_l1_m1_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 1) ([29412, 1187384328, 1952901609408, 2018515306954968, 1768927847919940872, 1428395666934468413808] : List Int) = ([-1233538, 705858716, 1805006088236, 1974853095028088, 1756084746682449452, 1424597571803203871696] : List Int) := by decide +kernel
+private theorem tvL2_l1_m1_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 1) ([-1233538, 705858716, 1805006088236, 1974853095028088, 1756084746682449452, 1424597571803203871696] : List Int) = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk1 :
+    tvL2L1Step p1TblL ([29412, 1187384328, 1952901609408, 2018515306954968, 1768927847919940872, 1428395666934468413808] : List Int) 1 = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m1_a, tvL2_l1_m1_b]
+private theorem tvL2_l1_m2_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 2) ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) = ([-1332437, -778488417, 758952462307, 1384469077399383, 1448924978984324803, 1271000201916859503783] : List Int) := by decide +kernel
+private theorem tvL2_l1_m2_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 2) ([-1332437, -778488417, 758952462307, 1384469077399383, 1448924978984324803, 1271000201916859503783] : List Int) = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk2 :
+    tvL2L1Step p1TblL ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) 2 = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m2_a, tvL2_l1_m2_b]
+private theorem tvL2_l1_m3_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 3) ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) = ([356405, 1048686639, 1880096815577, 1992219747303591, 1760283621498982625, 1425648954298044896319] : List Int) := by decide +kernel
+private theorem tvL2_l1_m3_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 3) ([356405, 1048686639, 1880096815577, 1992219747303591, 1760283621498982625, 1425648954298044896319] : List Int) = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk3 :
+    tvL2L1Step p1TblL ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) 3 = ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m3_a, tvL2_l1_m3_b]
+private theorem tvL2_l1_m4_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 4) ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) = ([-2757966, -3609208742, -1982333477256, -767859362229434, -98662108443067416, 208644695722811981038] : List Int) := by decide +kernel
+private theorem tvL2_l1_m4_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 4) ([-2757966, -3609208742, -1982333477256, -767859362229434, -98662108443067416, 208644695722811981038] : List Int) = ([-13303, 107452103, 641248905149, 866579531297471, 872328204501493397, 773849225756257085063] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk4 :
+    tvL2L1Step p1TblL ([16067, 1020719977, 1877751668309, 1992014816565253, 1760265079923846797, 1425647230015176108037] : List Int) 4 = ([-13303, 107452103, 641248905149, 866579531297471, 872328204501493397, 773849225756257085063] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m4_a, tvL2_l1_m4_b]
+private theorem tvL2_l1_m5_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 5) ([-13303, 107452103, 641248905149, 866579531297471, 872328204501493397, 773849225756257085063] : List Int) = ([700870, 297149538, 682101785704, 875086545575310, 874106780658714640, 774226357477515421758] : List Int) := by decide +kernel
+private theorem tvL2_l1_m5_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 5) ([700870, 297149538, 682101785704, 875086545575310, 874106780658714640, 774226357477515421758] : List Int) = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk5 :
+    tvL2L1Step p1TblL ([-13303, 107452103, 641248905149, 866579531297471, 872328204501493397, 773849225756257085063] : List Int) 5 = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m5_a, tvL2_l1_m5_b]
+private theorem tvL2_l1_m6_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 6) ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) = ([305973, 451204817, 805983581643, 938896312826597, 903208568629437843, 786779696703995209157] : List Int) := by decide +kernel
+private theorem tvL2_l1_m6_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 6) ([305973, 451204817, 805983581643, 938896312826597, 903208568629437843, 786779696703995209157] : List Int) = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk6 :
+    tvL2L1Step p1TblL ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) 6 = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m6_a, tvL2_l1_m6_b]
+private theorem tvL2_l1_m7_a :
+    ([0, 1, 2, 3] : List Nat).foldl (tvL2L1SubStep p1TblL 7) ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by decide +kernel
+private theorem tvL2_l1_m7_b :
+    ([4, 5, 6, 7] : List Nat).foldl (tvL2L1SubStep p1TblL 7) ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by decide +kernel
+private theorem tvL2_l1_mk7 :
+    tvL2L1Step p1TblL ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) 7 = ([2, 189838580, 666128284472, 872547812730296, 873677165687581232, 774149769740092309400] : List Int) := by
+  rw [tvL2L1Step_eq_foldl]
+  have hcat : List.range 8 = [0, 1, 2, 3] ++ [4, 5, 6, 7] := by decide
+  rw [hcat, List.foldl_append, tvL2_l1_m7_a, tvL2_l1_m7_b]
+
+theorem tvL2_l1_ok :
+    tvL2L1Fast p1TblL =
+      (List.range 6).map (fun i => (tvL2NumL1.getD (i + 1) 0 : Int)) := by
+  rw [tvL2L1Fast_eq_foldl]
+  rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+  simp only [List.foldl_cons, List.foldl_nil, tvL2_l1_mk0, tvL2_l1_mk1, tvL2_l1_mk2, tvL2_l1_mk3,
+    tvL2_l1_mk4, tvL2_l1_mk5, tvL2_l1_mk6, tvL2_l1_mk7]
+  decide
+
+end ShrincsGolfCandidate.M167_2832.PairDPLocalGrids

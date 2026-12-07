@@ -109,9 +109,9 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf3.val)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf2.val) :
     let gd := mkGoodDigestOfAns ans
-    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 392000000
+    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 405000000
       (fun t res c =>
-        c.steps ≤ 392000000 ∧ c.cycles ≤ 1680000000 ∧
+        c.steps ≤ 405000000 ∧ c.cycles ≤ 1700000000 ∧
         match res with
         | Sum.inr ps =>
           t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
@@ -284,9 +284,9 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
         pure (Sum.inr (mkParsedSig (rAt r0 trial) rHts authTopRem a0Rems
           (bgsRes.2.1 :: s1s) (bgsRes.2.2.1 ++ htChs) (bgsRes.2.2.2 ++ htMks))))
-    (m₂ := 365000045)
+    (m₂ := 375000045)
     (P₂ := fun _ _ _ t res c2 =>
-      c2.steps ≤ 365000045 ∧ c2.cycles ≤ 1560000045 ∧
+      c2.steps ≤ 375000045 ∧ c2.cycles ≤ 1560000045 ∧
       match res with
       | Sum.inr ps =>
         t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
@@ -616,9 +616,9 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
             have hs12_20 : s12.getReg .x20 = BitVec.ofNat 64 (rejCnt + 1) := by
               rw [SymState.toState_getReg]; dsimp only [sgRejIncSym.res, RegFile.get, E.eval, BinOp.eval]
               rw [hs11_env.s4, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-            have hult19 : (19#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
+            have hult19 : (29#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
               rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add, BitVec.ult,
-                show (19#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
+                show (29#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
             by_cases hcap : rejCnt + 1 > REJ_CAP
             · have hs12pc : s12.pc = 0x12bc#64 := by
                 rw [SymState.toState_pc]; dsimp only [sgRejIncSym.res]

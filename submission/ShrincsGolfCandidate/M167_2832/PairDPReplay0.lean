@@ -1,45 +1,39 @@
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_1_5
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_6
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_7
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_8
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_9a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_9b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_10a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_10b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_11a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_11b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay0_11c
+import ShrincsGolfCandidate.M167_2832.PairDPCheckpoint
+
+/-! `M167_2832` 3-State PairDP Replay Shard 0 (`q = 1..6`) -/
+
 namespace ShrincsGolfCandidate.M167_2832.PairDPReplay0
+
 open ShrincsGolfCandidate.M167_2832.PairDPKernel
-open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
-open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
+open ShrincsGolfCandidate.M167_2832.PairDPTablesLit (pairTablesLit)
+open ShrincsGolfCandidate.M167_2832.PairDPCheckpoint
 
-theorem pairDPVal_1 : pairDPVal 1 = 1 := PairDPReplay0_1_5.pairDPVal_1
-theorem pairDPVal_2 : pairDPVal 2 = 1194083322479544 := PairDPReplay0_1_5.pairDPVal_2
-theorem pairDPVal_3 : pairDPVal 3 = 24096685070152627 := PairDPReplay0_1_5.pairDPVal_3
-theorem pairDPVal_4 : pairDPVal 4 = 265146693848783935 := PairDPReplay0_1_5.pairDPVal_4
-theorem pairDPVal_5 : pairDPVal 5 = 2079253010804487440 := PairDPReplay0_1_5.pairDPVal_5
-theorem pairDPVal_6 : pairDPVal 6 = 12941980109484590039 := PairDPReplay0_6.pairDPVal_6
-theorem pairDPVal_7 : pairDPVal 7 = 67806036766076516101 := PairDPReplay0_7.pairDPVal_7
-theorem pairDPVal_8 : pairDPVal 8 = 310319825961472991297 := PairDPReplay0_8.pairDPVal_8
+set_option Elab.async false
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
 
-theorem pairDPVal_9 : pairDPVal 9 = 1272637315287969936707 := by
-  refine (runPairOpt_eq (by decide)).symm.trans ?_
-  unfold runPairOpt
-  rw [show (10 : Nat) = 5 + 5 by rfl, iterMidOpt_add, PairDPReplay0_9a.step_9_0_5]
-  exact PairDPReplay0_9b.root_9
+private theorem chk_q1 : (runPairCached 1 pairTablesLit == 1) = true := by decide +kernel
+theorem pairDPVal_1 : pairDPVal 1 = 1 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q1)
 
-theorem pairDPVal_10 : pairDPVal 10 = 4764576851988339718933 := by
-  refine (runPairOpt_eq (by decide)).symm.trans ?_
-  unfold runPairOpt
-  rw [show (10 : Nat) = 5 + 5 by rfl, iterMidOpt_add, PairDPReplay0_10a.step_10_0_5]
-  exact PairDPReplay0_10b.root_10
+private theorem chk_q2 : (runPairCached 2 pairTablesLit == 1194083322479544) = true := by decide +kernel
+theorem pairDPVal_2 : pairDPVal 2 = 1194083322479544 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q2)
 
-theorem pairDPVal_11 : pairDPVal 11 = 16515289612883438962444 := by
-  refine (runPairOpt_eq (by decide)).symm.trans ?_
-  unfold runPairOpt
-  rw [show (10 : Nat) = 4 + (4 + 2) by rfl, iterMidOpt_add, PairDPReplay0_11a.step_11_0_4,
-      iterMidOpt_add, PairDPReplay0_11b.step_11_4_8]
-  exact PairDPReplay0_11c.root_11
+private theorem chk_q3 : (runPairCached 3 pairTablesLit == 24096685070152627) = true := by decide +kernel
+theorem pairDPVal_3 : pairDPVal 3 = 24096685070152627 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q3)
+
+private theorem chk_q4 : (runPairCached 4 pairTablesLit == 265146693848783935) = true := by decide +kernel
+theorem pairDPVal_4 : pairDPVal 4 = 265146693848783935 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q4)
+
+private theorem chk_q5 : (runPairCached 5 pairTablesLit == 2079253010804487440) = true := by decide +kernel
+theorem pairDPVal_5 : pairDPVal 5 = 2079253010804487440 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q5)
+
+private theorem chk_q6 : (runPairCached 6 pairTablesLit == 12941980109484590039) = true := by decide +kernel
+theorem pairDPVal_6 : pairDPVal 6 = 12941980109484590039 :=
+  pairDPVal_of_runLit (by decide) (beq_iff_eq.mp chk_q6)
 
 end ShrincsGolfCandidate.M167_2832.PairDPReplay0

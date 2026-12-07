@@ -4,6 +4,8 @@ import ShrincsGolfCandidate.M167_2832.BgsCode
 import ShrincsGolfCandidate.M167_2832.HMsgCode
 import ShrincsGolfCandidate.M167_2832.WotsCode
 import ShrincsGolfCandidate.M167_2832.Codec
+import ShrincsGolfCandidate.M167_2832.Pis2Seed
+import ShrincsGolfCandidate.M167_2832.WotsSkip
 
 /-!
 # `M167_2832` Ideal Functional Specification (`Scheme.lean`)
@@ -19,6 +21,14 @@ matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
   `H_msg` top-tree gate carry (`T_msg = 83,531`), full-capacity `C = 1` unranked WOTS+C carry
   (`T_l = [52410, 52410, 39270, 52410]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
   `HMSG_MAX_TRIALS = 2^26`, and exact `2,322`-compression verifier (`verifyIdeal`).
+
+PIS-2 port (S 2827, row b5):
+- A non-pad WOTS+C leaf makes 2 PRF calls (`wirePrfHt` pairs `0`, `1`); chain `c` starts at
+  `seedNode (pisStart a0 a1 a2 a3 c)` (`Pis2Seed`: cubic over `GF(2^128)`, Horner), chains
+  `c = 0 .. L - 1` in order. Leaf blocks `932 / 932 / 1100 / 932`; pad leaves unchanged (7).
+- Skip rule (SKIP SEMANTICS = B, K = 6): the layer search is `WotsSkip.searchLoopSkip` with the
+  filed target decoder and `WotsSkip.skipOK` (at most 3 disclosed starts); a bad hit is skipped
+  while the budget `SKIP_K` lasts, the next bad hit fails the layer.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Scheme
@@ -330,7 +340,7 @@ def bgsVerifyMerkleM (pos : Nat) :
       let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
       bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
 
-/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`558` blocks): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
   let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)
@@ -394,64 +404,53 @@ def htLeafOneChainM (layer tree lf ch : Nat) (digs : Option WotsDigits) (sd : No
       let e ← htChainM layer tree lf ch pre d mid
       pure (e, some mid)
 
-/-- Compute all chain pairs `pair = 0 .. nPairs - 1` of a WOTS+C leaf. -/
-def htLeafPairsM (skSeed : BitVec 128) (layer tree lf nPairs : Nat) (digs : Option WotsDigits) :
-    Nat → List Node → List Node → OracleComp HashSpec (List Node × List Node)
-  | 0, endsAcc, midsAcc => pure (endsAcc.reverse, midsAcc.reverse)
-  | rem + 1, endsAcc, midsAcc => do
-      let pair := nPairs - (rem + 1)
-      let prf ← hQuery (wirePrfHt layer tree lf pair skSeed)
-      let s0 := seedNode (prf.extractLsb' 0 128)
-      let s1 := seedNode (prf.extractLsb' 128 128)
-      let c0 := 2 * pair
-      let c1 := 2 * pair + 1
-      let (e0, m0) ←
-        if c0 < htL layer then htLeafOneChainM layer tree lf c0 digs s0 else pure (0, none)
-      let ends1 := if c0 < htL layer then e0 :: endsAcc else endsAcc
-      let mids1 := if c0 < htL layer then (match m0 with | some m => m :: midsAcc | none => midsAcc) else midsAcc
-      let (e1, m1) ←
-        if c1 < htL layer then htLeafOneChainM layer tree lf c1 digs s1 else pure (0, none)
-      let ends2 := if c1 < htL layer then e1 :: ends1 else ends1
-      let mids2 := if c1 < htL layer then (match m1 with | some m => m :: mids1 | none => mids1) else mids1
-      htLeafPairsM skSeed layer tree lf nPairs digs rem ends2 mids2
+/-- PIS-2: chains `c, c + 1, ..., c + rem - 1` of a non-pad WOTS+C leaf with coefficients
+    `a0 .. a3`; chain `c` starts at `seedNode (pisStart a0 a1 a2 a3 c)`. -/
+def htLeafChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128) (digs : Option WotsDigits) :
+    Nat → Nat → List Node → List Node → OracleComp HashSpec (List Node × List Node)
+  | 0, _, endsAcc, midsAcc => pure (endsAcc.reverse, midsAcc.reverse)
+  | rem + 1, c, endsAcc, midsAcc => do
+      let (e, m) ← htLeafOneChainM layer tree lf c digs (seedNode (pisStart a0 a1 a2 a3 c))
+      let mids1 := match m with | some x => x :: midsAcc | none => midsAcc
+      htLeafChainsM layer tree lf a0 a1 a2 a3 digs rem (c + 1) (e :: endsAcc) mids1
+
+/-- PIS-2 WOTS+C leaf chains: 2 PRF calls (pairs `0`, `1`), then chains `0 .. L - 1` in order. -/
+def htLeafPairsM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits) :
+    OracleComp HashSpec (List Node × List Node) := do
+  let prf0 ← hQuery (wirePrfHt layer tree lf 0 skSeed)
+  let prf1 ← hQuery (wirePrfHt layer tree lf 1 skSeed)
+  htLeafChainsM layer tree lf (prf0.extractLsb' 0 128) (prf0.extractLsb' 128 128)
+    (prf1.extractLsb' 0 128) (prf1.extractLsb' 128 128) digs (htL layer) 0 [] []
 
 /-- Full WOTS+C leaf (`ht_leaf`): returns `(rawLeafHash, mids)`. -/
 def htLeafM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits) :
     OracleComp HashSpec (BitVec 256 × List Node) := do
-  let nPairs := (htL layer + 1) / 2
-  let (ends, mids) ← htLeafPairsM skSeed layer tree lf nPairs digs nPairs [] []
+  let (ends, mids) ← htLeafPairsM skSeed layer tree lf digs
   let raw ← hQuery (wireWotsLeaf layer tree lf ends)
   pure (raw, mids)
 
-/-- L3 signing shortcut (`ht_leaf_skip`): computes only the `pre = (W - 1) - digs[c]` chain prefixes
-    for the target leaf (no remaining steps, no `wireWotsLeaf`). -/
-def htLeafSkipPairsM (skSeed : BitVec 128) (layer tree lf nPairs : Nat) (digs : WotsDigits) :
-    Nat → List Node → OracleComp HashSpec (List Node)
-  | 0, midsAcc => pure midsAcc.reverse
-  | rem + 1, midsAcc => do
-      let pair := nPairs - (rem + 1)
-      let prf ← hQuery (wirePrfHt layer tree lf pair skSeed)
-      let s0 := seedNode (prf.extractLsb' 0 128)
-      let s1 := seedNode (prf.extractLsb' 128 128)
-      let c0 := 2 * pair
-      let c1 := 2 * pair + 1
+/-- PIS-2 L3 signing shortcut: the chain prefixes `pre = (W - 1) - digs[c]` of chains
+    `c, c + 1, ..., c + rem - 1` (no remaining steps, no `wireWotsLeaf`). -/
+def htLeafSkipChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128) (digs : WotsDigits) :
+    Nat → Nat → List Node → OracleComp HashSpec (List Node)
+  | 0, _, midsAcc => pure midsAcc.reverse
+  | rem + 1, c, midsAcc => do
       let maxStep := htW layer - 1
-      let mids1 ←
-        if c0 < htL layer then do
-          let m0 ← htChainM layer tree lf c0 0 (maxStep - wotsNat digs c0) s0
-          pure (m0 :: midsAcc)
-        else pure midsAcc
-      let mids2 ←
-        if c1 < htL layer then do
-          let m1 ← htChainM layer tree lf c1 0 (maxStep - wotsNat digs c1) s1
-          pure (m1 :: mids1)
-        else pure mids1
-      htLeafSkipPairsM skSeed layer tree lf nPairs digs rem mids2
+      let m ← htChainM layer tree lf c 0 (maxStep - wotsNat digs c) (seedNode (pisStart a0 a1 a2 a3 c))
+      htLeafSkipChainsM layer tree lf a0 a1 a2 a3 digs rem (c + 1) (m :: midsAcc)
+
+/-- L3 signing shortcut (`ht_leaf_skip`): 2 PRF calls (pairs `0`, `1`), then the prefixes of chains
+    `0 .. L - 1` in order. -/
+def htLeafSkipPairsM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : WotsDigits) :
+    OracleComp HashSpec (List Node) := do
+  let prf0 ← hQuery (wirePrfHt layer tree lf 0 skSeed)
+  let prf1 ← hQuery (wirePrfHt layer tree lf 1 skSeed)
+  htLeafSkipChainsM layer tree lf (prf0.extractLsb' 0 128) (prf0.extractLsb' 128 128)
+    (prf1.extractLsb' 0 128) (prf1.extractLsb' 128 128) digs (htL layer) 0 []
 
 def htLeafSkipM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : WotsDigits) :
     OracleComp HashSpec (List Node) :=
-  let nPairs := (htL layer + 1) / 2
-  htLeafSkipPairsM skSeed layer tree lf nPairs digs nPairs []
+  htLeafSkipPairsM skSeed layer tree lf digs
 
 /-- Secret-pad leaf (`ht_pad_leaf`, for `lf ≥ htN layer`): 1 PRF call → 2-endpoint `wireWotsLeaf`. -/
 def htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) : OracleComp HashSpec (BitVec 256) := do
@@ -562,7 +561,8 @@ def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : Node × 
 
 /-! ### Ideal Signing (`signIdeal` with `MemoPR` + `REJ_CAP = 19` and `signIdealPlain`) -/
 
-/-- Sign one HT layer `ly ∈ 0..3`, returning either `none` (layer failed within `htMaxCtr ly`) or
+/-- Sign one HT layer `ly ∈ 0..3` (PIS-2 skip rule: `searchLoopSkip`, budget `SKIP_K`), returning
+    either `none` (layer failed: counter cap `htMaxCtr ly` or skip budget exhausted) or
     `some (rCtr, auth0Rem, step1Nd, restChains, midAuth, nextLeft, nextRight)`. -/
 def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly : Nat)
     (curLeft curRight : Node) :
@@ -576,10 +576,11 @@ def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly :
       let (raw, _) ← htLeafM skSeed ly tree sib none
       pure (merkleNodeOf raw)
   let (a0Rem, targetT) := auth0Strip ly auth0
-  let found ← searchLoop
+  let found ← WotsSkip.searchLoopSkip
     (fun ctr => wireHWots ly tree lf ctr curLeft curRight)
     (decodeHWotsTarget ly targetT)
-    (htMaxCtr ly) 0
+    (WotsSkip.skipOK ly)
+    (htMaxCtr ly) 0 WotsSkip.SKIP_K
   match found with
   | none => pure none
   | some (ctr, wdigs) => do

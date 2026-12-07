@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
 # `M167_2832` `build_dp0_only` Specification (`SgWotsDpProof.lean`)
 
 Proves `buildDp0Only_spec` (`CODE_build_dp0_only`, 55 insns) building `Dp0TableAt` at
-`ADDR_DP0_A` (`11, 43, 419`) or `ADDR_DP0_B` (`11, 53, 471`).
+`ADDR_DP0_A` (`11, 43, 411`) or `ADDR_DP0_B` (`11, 53, 463`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpProof

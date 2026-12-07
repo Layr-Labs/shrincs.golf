@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigHorner
 
 Proves `packSig_spec` (`SG_PC_pack_sig = 0x3104`, 237 insns, deterministic `Steps`, `cyc ≤ 55,000`):
 given `ParsedSigInMem s p` and `Encodable p`, `pack_sig` writes the exact 2,825-byte canonical
-signature `Codec.encodeSig p` into `[0x50, 0xb60)` (`readBuffer t 0x50 2825 = encodeSig p`).
+signature `Codec.encodeSig p` into `[0x50, 0xb60)` (`readBuffer t 0x50 2824 = encodeSig p`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.PackSigProof
@@ -75,7 +75,7 @@ private theorem ofLimbs_testBit (ls : List Nat) (hok : FracCodec.LimbsOK ls) :
 
 private theorem encodeSig_byte_r3 (p : ParsedSig) (ls : List Nat) (hlen : ls.length = 44)
     (hok : FracCodec.LimbsOK ls) (hval : FracCodec.ofLimbs ls = FracCodec.encode smallRadList (smallDigitsOf p))
-    (b : Nat) (hb : b < 167) :
+    (b : Nat) (hb : b < 166) :
     (encodeSig p).extractLsb' (8 * (2658 + b)) 8 =
       (BitVec.ofNat 64 (ls.getD (b / 4) 0)).extractLsb' (8 * (b % 4)) 8 := by
   have hl_lt : ls.getD (b / 4) 0 < 2 ^ 32 := by
@@ -88,6 +88,7 @@ private theorem encodeSig_byte_r3 (p : ParsedSig) (ls : List Nat) (hlen : ls.len
     show 8 * (2658 + b) + bit < 8 * S_BYTES by unfold S_BYTES; omega,
     show ¬ (8 * (2658 + b) + bit < BIT_OFF_R1) by unfold BIT_OFF_R1 REGION0_BYTES; omega,
     show ¬ (8 * (2658 + b) + bit < BIT_OFF_R2) by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
+    show ¬ (8 * (2658 + b) + bit < BIT_OFF_R2 + 95) by unfold BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
     show ¬ (8 * (2658 + b) + bit < BIT_OFF_MID) by unfold BIT_OFF_MID BIT_OFF_R2 REGION0_BYTES REGION1_BYTES; omega,
     show ¬ (8 * (2658 + b) + bit < BIT_OFF_SMALL) by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega,
     show 8 * (2658 + b) + bit - BIT_OFF_SMALL = 32 * (b / 4) + (8 * (b % 4) + bit) by unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega,
@@ -490,7 +491,7 @@ private theorem ps_store_limbs_spec {image : Image} (hc : PackSigCode image) (p 
       t.pc = SG_PC_pack_sig + 0x388#64 ∧
       RegsPreserved (.x8 :: .x9 :: .x18 :: callerClob) s t ∧
       MemEqOutside [(0x50, 0xb60)] s t ∧
-      SigBytesAt t p 2825 := by
+      SigBytesAt t p 2824 := by
   set base := SG_PC_pack_sig
   have hstI := symRun_reloc psStInitSym psIndepStInit (CodeAt.sub hc.ps 211 4 (by decide)) s hpc (by trivial)
   set s1 := psStInitSym.res.st.toState s (psStInitSym.res.pc.eval s + ((base + 0x34c#64) - 0x1000#64))
@@ -518,7 +519,7 @@ private theorem ps_store_limbs_spec {image : Image} (hc : PackSigCode image) (p 
   have hs3m2 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil psMemStLast s2 _
   obtain ⟨t, hstS, htpc, htpr3, htm3, htb, htbo⟩ :=
     ps_call_store_le_bytes hc 225 0xde9fe0ef#32 0x1fede8#21 rfl rfl (by decide) s3 hs3pc
-      (0x50#64 + BitVec.ofNat 64 2822) (BitVec.ofNat 64 (ls.getD 41 0)) 3 (by decide) (by decide) (by decide) (by decide)
+      (0x50#64 + BitVec.ofNat 64 2822) (BitVec.ofNat 64 (ls.getD 41 0)) 2 (by decide) (by decide) (by decide) (by decide)
       (by rw [SymState.toState_getReg]; dsimp only [psStLastSym.res, RegFile.get, E.eval, BinOp.eval]; exact hs2_8)
       (by rw [SymState.toState_getReg]; dsimp only [psStLastSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs2_9]; exact hs2ls41)
       (by rw [SymState.toState_getReg]; rfl)
@@ -536,10 +537,10 @@ private theorem ps_store_limbs_spec {image : Image} (hc : PackSigCode image) (p 
       encodeSig_byte_r3 p ls hls.1 hls.2.1 hval (164 + r) (by omega),
       show (164 + r) / 4 = 41 by omega, show (164 + r) % 4 = r by omega]
 
-theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2825) :
-    readBuffer t 0x50 2825 = encodeSig p := by
+theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2824) :
+    readBuffer t 0x50 2824 = encodeSig p := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [readBuffer_getLsbD t 0x50 2825 i hi]
+  rw [readBuffer_getLsbD t 0x50 2824 i hi]
   have haddr : BitVec.ofNat 64 (0x50 + i / 8) = 0x50#64 + BitVec.ofNat 64 (i / 8) := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   rw [haddr, hsig (i / 8) (by omega), BitVec.getLsbD_extractLsb']
@@ -557,7 +558,7 @@ theorem packSig_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig) (h
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside (packSigRange sp) s t ∧
-      readBuffer t 0x50 2825 = encodeSig p := by
+      readBuffer t 0x50 2824 = encodeSig p := by
   have hroLo : RODATA_LO = 0xfffbf0 := rfl
   -- 1. Prologue (`0..9`)
   obtain ⟨s1, hst1, hs1pc, hs1_2, hs1pr, hs1m, hs1fr⟩ := ps_prologue hc.ps sp hsp8 hspLo hspHi s hpc hsp
@@ -715,7 +716,7 @@ private theorem ps_store_limbs_any {image : Image} (hc : PackSigCode image)
   have hs3m2 : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil psMemStLast s2 _
   obtain ⟨t, hstS, htpc, htpr3, htm3, _, _⟩ :=
     ps_call_store_le_bytes hc 225 0xde9fe0ef#32 0x1fede8#21 rfl rfl (by decide) s3 hs3pc
-      (0x50#64 + BitVec.ofNat 64 2822) (s3.getReg .x11) 3 (by decide) (by decide) (by decide) (by decide)
+      (0x50#64 + BitVec.ofNat 64 2822) (s3.getReg .x11) 2 (by decide) (by decide) (by decide) (by decide)
       (by rw [SymState.toState_getReg]; dsimp only [psStLastSym.res, RegFile.get, E.eval, BinOp.eval]; exact hs2_8) rfl
       (by rw [SymState.toState_getReg]; rfl)
   exact ⟨_, t, ((hstI.trans hstL).trans hstA).trans hstS, by dsimp only [psStInitSym.res, psStLastSym.res]; omega,
@@ -732,7 +733,7 @@ theorem packSig_spec_cond {image : Image} (hc : PackSigCode image) (p : ParsedSi
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside (packSigRange sp) s t ∧
-      (Encodable p → readBuffer t 0x50 2825 = encodeSig p) := by
+      (Encodable p → readBuffer t 0x50 2824 = encodeSig p) := by
   by_cases hp : Encodable p
   · obtain ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, hbuf⟩ := packSig_spec hc p hp sp hsp8 hspLo hspHi s hpc hsp hro hpm
     exact ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, fun _ => hbuf⟩

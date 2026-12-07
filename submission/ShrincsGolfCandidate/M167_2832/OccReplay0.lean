@@ -1,14 +1,16 @@
 import ShrincsGolfCandidate.M167_2832.OccDP
-import ShrincsGolfCandidate.M167_2832.OccLocalCert
+import ShrincsGolfCandidate.M167_2832.OccKFastLit
 
 /-! # `M167_2832` 2^160 DP Replay Certificate Shard 0 (`q = 0..24`) -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccReplay0
 
 open ShrincsGolfCandidate.M167_2832.OccDP
+open ShrincsGolfCandidate.M167_2832.OccKFastLit
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 8000000
+set_option Elab.async false
 
 def qStart : Nat := 0
 def qCount : Nat := 25
@@ -69,26 +71,37 @@ def prefRows0 : List (List Nat) := [
   [791290827393391782831442296143475833960788, 2435829722581354879300999353714382068323, 7499463238738819191225540608809661556, 23090244553445054601039492412037939, 71093252844464333985087901817966] -- q=24
 ]
 
-def checkShard0 : Bool :=
-  let b16P := b16PmfTbl
-  let b16T := b16TailTbl
-  let k0 := buildKFast true b16P
-  let km := buildKFast false b16P
-  (List.range qCount).all fun i =>
-    let q := qStart + i
-    (runMainCached q k0 km b16P b16T == listGetListNat mainRows0 i) &&
-    (if q < 16 then true else runPrefCached q k0 km b16P b16T == listGetListNat prefRows0 i)
+private def checkItem0 (i : Nat) : Bool :=
+  let q := qStart + i
+  (runMainCached q k0Lit kmLit b16PmfLit b16TailLit == listGetListNat mainRows0 i) &&
+  (if q < 16 then true else runPrefCached q k0Lit kmLit b16PmfLit b16TailLit == listGetListNat prefRows0 i)
 
-theorem checkShard0_ok : checkShard0 = true := by decide +kernel
+def checkShard0 : Bool :=
+  (List.range qCount).all checkItem0
+
+private theorem checkShard0_c0 : ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c1 : ([10, 11, 12, 13, 14, 15] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c2 : ([16, 17] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c3 : ([18, 19] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c4 : ([20, 21] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c5 : ([22, 23] : List Nat).all checkItem0 = true := by decide +kernel
+private theorem checkShard0_c6 : ([24] : List Nat).all checkItem0 = true := by decide +kernel
+
+theorem checkShard0_ok : checkShard0 = true := by
+  unfold checkShard0
+  have hcat : List.range qCount = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] ++ ([10, 11, 12, 13, 14, 15] ++ ([16, 17] ++ ([18, 19] ++ ([20, 21] ++ ([22, 23] ++ ([24])))))) := by decide
+  rw [hcat, List.all_append, List.all_append, List.all_append, List.all_append, List.all_append, List.all_append, checkShard0_c0, checkShard0_c1, checkShard0_c2, checkShard0_c3, checkShard0_c4, checkShard0_c5, checkShard0_c6]
+  rfl
 
 theorem main_eq_0 {i : Nat} (hi : i < qCount) :
     [diagVal (qStart + i) 0, diagVal (qStart + i) 4, diagVal (qStart + i) 5,
      diagVal (qStart + i) 6, diagVal (qStart + i) 7, diagVal (qStart + i) 8,
      diagVal (qStart + i) 9, diagVal (qStart + i) 10] = listGetListNat mainRows0 i := by
   have h := List.all_eq_true.mp checkShard0_ok i (List.mem_range.mpr hi)
-  have hm : runMainCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat mainRows0 i := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1
-  rw [← runMainCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hm : runMainCached (qStart + i) k0Lit kmLit b16PmfLit b16TailLit = listGetListNat mainRows0 i :=
+    beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1
+  rw [← runMainCached_eq (by unfold qStart qCount Q_CUT at *; omega),
+      buildKFast_true_eq_lit, buildKFast_false_eq_lit, b16PmfTbl_eq_lit, b16TailTbl_eq_lit]
   exact hm
 
 theorem pref_eq_0 {i : Nat} (hi : i < qCount) (hq16 : 16 ≤ qStart + i) :
@@ -98,9 +111,10 @@ theorem pref_eq_0 {i : Nat} (hi : i < qCount) (hq16 : 16 ≤ qStart + i) :
   have h2 := (Bool.and_eq_true_iff.mp h).2
   have hnot : ¬ (qStart + i < 16) := by omega
   simp only [hnot, ↓reduceIte] at h2
-  have hp : runPrefCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat prefRows0 i := beq_iff_eq.mp h2
-  rw [← runPrefCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hp : runPrefCached (qStart + i) k0Lit kmLit b16PmfLit b16TailLit = listGetListNat prefRows0 i :=
+    beq_iff_eq.mp h2
+  rw [← runPrefCached_eq (by unfold qStart qCount Q_CUT at *; omega),
+      buildKFast_true_eq_lit, buildKFast_false_eq_lit, b16PmfTbl_eq_lit, b16TailTbl_eq_lit]
   exact hp
 
 end ShrincsGolfCandidate.M167_2832.OccReplay0

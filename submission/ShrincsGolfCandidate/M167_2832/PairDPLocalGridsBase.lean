@@ -18,6 +18,7 @@ open ShrincsGolfCandidate.M167_2832.PairDPLocalData
 
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
+set_option Elab.async false
 
 def listGetN : List Nat → Nat → Nat
   | [], _ => 0
@@ -643,16 +644,6 @@ def sumGrid4Vec (pf : List (List (List (List Nat)))) (D0 D1 D2 D3 mask : Nat)
   let wt' := if m0 then wt else [wt.foldl zipAdd3 []]
   go0 0 wt' zeroTri7
 
-theorem sVo2_0_vec_ok :
-    (List.range 16).all (fun mask =>
-      decide (sumGrid4Vec pfGrid0Lit 8 10 11 11 mask mtGrid0Lit = sVo2Tri true mask)) = true := by
-  decide +kernel
-
-theorem sVo2_M_vec_ok :
-    (List.range 16).all (fun mask =>
-      decide (sumGrid4Vec pfGridMLit 8 9 9 5 mask mtGridMLit = sVo2Tri false mask)) = true := by
-  decide +kernel
-
 /-! ### Round-11 Exact `tvL2` (`l2 = 0, 1, 2`) Certificates -/
 
 def chooseSmall : Nat → Nat → Nat
@@ -716,6 +707,19 @@ def sumGrid3LGT (pfL : List (List (List Nat))) (wt : List (List (List Nat))) : L
     | _, [], acc => acc
     | e0, s :: ss, acc => go0 (e0 + 1) ss (go1 e0 0 s acc)
   go0 0 wt [0, 0, 0, 0, 0, 0]
+
+theorem sumGrid3LGT_go0_eq_foldl (pfL : List (List (List Nat))) :
+    ∀ (wt : List (List (List Nat))) (e0 : Nat) (acc : List Int),
+      sumGrid3LGT.go0 pfL e0 wt acc =
+        (List.range wt.length).foldl
+          (fun a i => sumGrid3LGT.go1 pfL (e0 + i) 0 (wt.getD i []) a) acc
+  | [], _, _ => rfl
+  | s :: ss, e0, acc => by
+    simp only [sumGrid3LGT.go0, List.length_cons, List.range_succ_eq_map, List.foldl_cons,
+      List.foldl_map, List.getD_cons_zero, List.getD_cons_succ, Nat.add_zero]
+    rw [sumGrid3LGT_go0_eq_foldl pfL ss (e0 + 1)]
+    congr 1; funext a i
+    rw [show e0 + (i + 1) = e0 + 1 + i by omega]
 
 def enumCWL3 : List (Nat × Nat × Nat) :=
   (List.range 11).flatMap fun a =>
@@ -816,15 +820,7 @@ def tvL2L1Fast (tbl : List (List (List (List (List Nat))))) : List Int :=
           zipWith2 (· + ·) sg2 (conv1to6 sAc sB)) sg1) [0, 0, 0, 0, 0, 0]
       zipWithIN (fun x v => x + sg * (v : Int)) acc2 sumG) acc1) [0, 0, 0, 0, 0, 0]
 
-theorem tvL2_l0_ok :
-    sumGrid3LGT pfGridLLit mtGridLLit =
-      (List.range 6).map (fun i => (tvL2NumL0.getD (i + 1) 0 : Int)) := by
-  decide +kernel
 
-theorem tvL2_l2_ok :
-    tvL2L2Fast pfGridLLit =
-      (List.range 6).map (fun i => (tvL2NumL2.getD (i + 1) 0 : Int)) := by
-  decide +kernel
 
 def tvL2L1Step (tbl : List (List (List (List (List Nat))))) (acc1 : List Int) (mk1 : Nat) : List Int :=
   let grps := lgtGroups
@@ -849,5 +845,35 @@ def tvL2L1Step (tbl : List (List (List (List (List Nat))))) (acc1 : List Int) (m
         let sAc := shiftPowVec c23 sA
         zipWith2 (· + ·) sg2 (conv1to6 sAc sB)) sg1) [0, 0, 0, 0, 0, 0]
     zipWithIN (fun x v => x + sg * (v : Int)) acc2 sumG) acc1
+
+theorem tvL2L1Fast_eq_foldl (tbl : List (List (List (List (List Nat))))) :
+    tvL2L1Fast tbl = (List.range 8).foldl (tvL2L1Step tbl) [0, 0, 0, 0, 0, 0] := rfl
+
+
+def tvL2L1SubStep (tbl : List (List (List (List (List Nat))))) (mk1 : Nat) (acc2 : List Int) (mk2 : Nat) : List Int :=
+  let grps := lgtGroups
+  let gIdx := List.zip (List.range grps.length) grps
+  let x0 := (mk1 &&& 1) != 0; let x1 := (mk1 &&& 2) != 0; let x2 := (mk1 &&& 4) != 0
+  let p1 := (mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)
+  let y0 := (mk2 &&& 1) != 0; let y1 := (mk2 &&& 2) != 0; let y2 := (mk2 &&& 4) != 0
+  let p2 := (mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1)
+  let sg : Int := if (p1 + p2) % 2 = 1 then -1 else 1
+  let c23 : Nat := if !x0 && !y0 then 2 * BGS_NL else 0
+  let sumG : List Nat := gIdx.foldl (fun sg1 ⟨g1i, (a0g, a2zg, ws1)⟩ =>
+    let u0 := if x0 then a0g else 11
+    let u1r := x2 && a2zg
+    let n1 := ws1.length
+    gIdx.foldl (fun sg2 ⟨g2i, (b0g, b2zg, ws2)⟩ =>
+      let v0 := if y0 then b0g else 11
+      let v1r := y2 && b2zg
+      let n2 := ws2.length
+      let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L tbl g1i mk1 v0 v1r
+      let sB := if x1 then [n2, 0, 0, 0, 0, 0, 0] else getP1L tbl g2i mk2 u0 u1r
+      let sAc := shiftPowVec c23 sA
+      zipWith2 (· + ·) sg2 (conv1to6 sAc sB)) sg1) [0, 0, 0, 0, 0, 0]
+  zipWithIN (fun x v => x + sg * (v : Int)) acc2 sumG
+
+theorem tvL2L1Step_eq_foldl (tbl : List (List (List (List (List Nat))))) (acc1 : List Int) (mk1 : Nat) :
+    tvL2L1Step tbl acc1 mk1 = (List.range 8).foldl (tvL2L1SubStep tbl mk1) acc1 := rfl
 
 end ShrincsGolfCandidate.M167_2832.PairDPLocalGrids

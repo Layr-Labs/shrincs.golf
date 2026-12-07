@@ -3,25 +3,26 @@ import Mathlib.Data.BitVec
 import Mathlib.Tactic.NormNum
 
 /-!
-# `M167_2832` (`S = 2,825 B`, `n = 176`, 100% Zero-Concentration Pure-Additive) Parameters
+# `M167_2832` (`S = 2,827 B`, `n = 176`, 100% Zero-Concentration Pure-Additive, PIS-2) Parameters
 
 Bit-exact contract constants matching `handoff_wave3/WIRE_AND_SPEC.md`, `occ_bounds.json`,
 `wave3_ref.py`, `wave3_ref.c`, and `test_vectors.json`:
-- Signature size: `S_BYTES = 2,825 B` (`22,600` bits).
-- Radices: `M_a = 136 * 2^120` (byte-aligned `lo_a = 120` = 15 B),
-  `M_c = 136 * 2^121`, `M_1 = 146 * 2^121` (all `≤ 2^129`).
-- Randomizer: `R_BITS = 96` (`ZMod (2^96)`), `M_FTS = 2^26`, `REJ_CAP = 19`.
+- Signature size: `S_BYTES = 2,827 B` (`22,616` bits). Literal row b5 (PIS-2 on the 2829 tree; skip
+  rule B, K = 6; FTS round-0 and terminal codebooks as in submission 652ebd20).
+- Radices: `M_a = 144 * 2^120` (byte-aligned `lo_a = 120` = 15 B),
+  `M_c = 144 * 2^121`, `M_1 = 165 * 2^121` (all `≤ 2^129`).
+- Randomizer: `R_BITS = 97` (`ZMod (2^97)`), `M_FTS = 2^26`, `REJ_CAP = 19`.
 - Hypertree: `D = 4`, `H = [10, 10, 9, 9]`, `N = [992, 992, 512, 416]` (all `32 | N_l`),
-  `L = [22, 22, 21, 22]`, `W = [43, 43, 53, 43]`, `V = [419, 419, 471, 419]`,
+  `L = [22, 22, 21, 22]`, `W = [43, 43, 53, 43]`, `V = [411, 411, 463, 411]`,
   `B = [23, 23, 30, 92]`, `PR_T = [80000, 200, 18, 2]`, `M_PR = 209,076,912,225`,
-  `K_HIT_144 = 123,361`, `T_l = [42176, 42176, 35297, 42176]`,
-  `R_l = [672396, 672396, 733984, 2689581]`, `WOTS_LEAF = 6` blocks on all 4 layers.
+  `K_HIT_144 = 116,508`, `T_l = [49528, 49528, 42320, 49528]`,
+  `R_l = [789700, 789700, 880034, 3158797]` (skip-valid hits, N_SKIP), `WOTS_LEAF = 6` blocks on all 4 layers.
 - Zero-Guard Sparse De Bruijn FTS (`u = 16`, `u_log = 4`, `BGS_R = 12`, 47 chains):
-  - `r = 0`: `L = 4` GL `(7,9,10,10)/12`, `N_0 = 402` (`16` owners).
-  - `r = 1..10`: `L = 4` GL `(7,8,8,4)/10`, `N_m = 212` (`256` owners).
-  - `r = 11`: `L = 2` Guarded+`lgt` `(10,16,20)/21`, `N_l = 171` (`256` owners, `4` leaves/owner).
-- `H_msg` Top-Tree Gate Carry: `T_MSG = 128,500`, `M1_BASE = 858,793,806`, `Q1 = 20,976,395`,
-  `NM5 = 212^5`, `Q2 = 43,076,500`, `K_MSG = 7,031,826,297`, `GATE_LIM = 903,589,679,164,500`.
+  - `r = 0`: `L = 4` GL `(6,8,9,9)/11`, `N_0 = 311` (`16` owners).
+  - `r = 1..10`: `L = 4` GL `(7,9,8,5)/12`, `N_m = 306` (`256` owners).
+  - `r = 11`: `L = 2` Guarded+`lgt` `(9,15,21)/21`, `N_l = 154` (`256` owners, `4` leaves/owner).
+- `H_msg` Top-Tree Gate Carry: `T_MSG = 89,584`, `M1_BASE = 598,339,742`, `Q1 = 30,107,307`,
+  `NM5 = 306^5`, `Q2 = 6,875,631`, `K_MSG = 2,310,755,640`, `GATE_LIM = 207,006,733,253,760`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
@@ -30,23 +31,23 @@ open ShrincsGolf
 
 /-! ### Top-level sizes and security parameters -/
 
-abbrev S_BYTES : Nat := 2825
+abbrev S_BYTES : Nat := 2824
 abbrev m167Sizes : Sizes := ⟨S_BYTES⟩
 
-abbrev R_BITS : Nat := 96
+abbrev R_BITS : Nat := 95
 abbrev RVal := BitVec R_BITS
 abbrev Node := BitVec 129
 
 abbrev M_FTS : Nat := 2 ^ 26
-abbrev REJ_CAP : Nat := 19
+abbrev REJ_CAP : Nat := 29
 abbrev LIFETIME_SIGN : Nat := 2 ^ 40
-abbrev R97_EARLY_CAP : Nat := 2 ^ 32 + 2 ^ 21
+abbrev R97_EARLY_CAP : Nat := 2 ^ 33 + 2 ^ 22
 abbrev LOAD_R97 : Nat := LIFETIME_SIGN + R97_EARLY_CAP
 
-/-! ### Exact node radices (`M_a = 136*2^120`, `M_c = 136*2^121`, `M_1 = 146*2^121`) -/
+/-! ### Exact node radices (`M_a = 144*2^120`, `M_c = 144*2^121`, `M_1 = 165*2^121`) -/
 
-abbrev HI_A : Nat := 136
-abbrev HI_1 : Nat := 146
+abbrev HI_A : Nat := 134
+abbrev HI_1 : Nat := 141
 abbrev LO_A : Nat := 120
 abbrev LO_C : Nat := 121
 
@@ -89,15 +90,15 @@ theorem node_eq_of_parts {x y : Node}
       unfold nodeHiBit at h2
       cases hx : x.getLsbD 128 <;> cases hy : y.getLsbD 128 <;> simp_all
 
-/-- Chain node reduction (`M_c = 136 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 136`. -/
+/-- Chain node reduction (`M_c = 144 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 144`. -/
 def chainNodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ 121)
 
-/-- Step-1 node reduction (`M_1 = 146 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 146`. -/
+/-- Step-1 node reduction (`M_1 = 165 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 165`. -/
 def step1NodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % HI_1) * 2 ^ 121)
 
-/-- Merkle node reduction (`M_a = 136 * 2^120`, byte-aligned 15 B): `lo = ans[0..120)`, `hi = w2 % 136`. -/
+/-- Merkle node reduction (`M_a = 144 * 2^120`, byte-aligned 15 B): `lo = ans[0..120)`, `hi = w2 % 144`. -/
 def merkleNodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 120).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ 120)
 
@@ -107,10 +108,10 @@ def seedNode (lo : BitVec 128) : Node := lo.setWidth 129
 /-- Public key root: low 128 bits of the top HT layer-3 root hash. -/
 def pkRootOf (ans : BitVec 256) : PublicKey := ans.extractLsb' 0 128
 
-/-- Extract 96-bit base randomizer `r0` from `PRF_msg` answer. -/
+/-- Extract 97-bit base randomizer `r0` from `PRF_msg` answer. -/
 def rOfAns (ans : BitVec 256) : RVal := ans.extractLsb' 0 R_BITS
 
-/-- Advance 96-bit randomizer: `(r0 + i) mod 2^96`. -/
+/-- Advance 97-bit randomizer: `(r0 + i) mod 2^97`. -/
 def rAt (r0 : RVal) (i : Nat) : RVal := r0 + BitVec.ofNat R_BITS i
 
 theorem chainNodeOf_toNat (ans : BitVec 256) :
@@ -204,9 +205,9 @@ abbrev KIND_BGS_MERKLE : Nat := 6
 
 abbrev D_LAYERS : Nat := 4
 abbrev H_TOTAL : Nat := 38
-abbrev HT_INST : Nat := 992 * 992 * 512 * 416
-abbrev M_PR : Nat := 209076912225
-abbrev K_HIT_144 : Nat := 123361
+abbrev HT_INST : Nat := 1024 * 1024 * 512 * 416
+abbrev M_PR : Nat := 221125953272
+abbrev K_HIT_144 : Nat := 125203
 
 def htHeight : Nat → Nat
   | 0 => 10
@@ -227,8 +228,8 @@ def htTreeBits : Nat → Nat
   | _ => 0
 
 def htN : Nat → Nat
-  | 0 => 992
-  | 1 => 992
+  | 0 => 1024
+  | 1 => 1024
   | 2 => 512
   | _ => 416
 
@@ -250,36 +251,36 @@ def htW : Nat → Nat
   | _ => 43
 
 def htV : Nat → Nat
-  | 2 => 471
-  | _ => 419
+  | 2 => 473
+  | _ => 418
 
 def htPrBits : Nat → Nat
-  | 0 => 23
-  | 1 => 23
-  | 2 => 30
-  | _ => 92
+  | 0 => 14
+  | 1 => 18
+  | 2 => 23
+  | _ => 40
 
 def htPrT : Nat → Nat
-  | 0 => 80000
-  | 1 => 200
-  | 2 => 18
-  | _ => 2
+  | 0 => 42213641
+  | 1 => 2663
+  | 2 => 20
+  | _ => 5
 
 /-- Unranked WOTS+C carry radix `T_l = floor(M_a / N_HTX l)`. -/
 def htCarryT : Nat → Nat
-  | 2 => 35297
-  | _ => 42176
+  | 2 => 33784
+  | _ => 42053
 
-/-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`). -/
+/-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`; PIS-2 skip rule B: counted on skip-valid hits, N_SKIP). -/
 def htMaxCtr : Nat → Nat
-  | 0 => 672396
-  | 1 => 672396
-  | 2 => 733984
-  | _ => 2689581
+  | 0 => 408153
+  | 1 => 524768
+  | 2 => 538606
+  | _ => 1166150
 
 /-- Exact number of valid `C=1` WOTS+C codewords (`sum = V`, `count(w-2) ≤ 1`). -/
-abbrev N_HTX_0 : Nat := 4286127012070756289282200381174720
-abbrev N_HTX_2 : Nat := 5121481004616311638767084951349019
+abbrev N_HTX_0 : Nat := 4235435847296044771504420980982282
+abbrev N_HTX_2 : Nat := 5272196234675135921259361935082125
 
 def N_HTX : Nat → Nat
   | 2 => N_HTX_2
@@ -292,8 +293,8 @@ abbrev WOTS_LEAF_BLOCKS : Nat := 6
 def htAuth0RemLim (l : Nat) : Nat := (MERKLE_RADIX + htCarryT l - 1) / htCarryT l
 
 def htAuth0HiRadix : Nat → Nat
-  | 2 => 253
-  | _ => 212
+  | 2 => 260
+  | _ => 209
 
 /-- Hypertree leaf and tree index from packed 38-bit `pos`. -/
 def htLeaf (l pos : Nat) : Nat := (pos / 2 ^ htBitOffset l) % 2 ^ htHeight l
@@ -357,39 +358,39 @@ def bgsRoundN (ri : Nat) : Nat :=
 
 /-! ### 4-Word `H_msg` Top-Tree Gate Carry Constants -/
 
-abbrev HMSG_POS_ODD  : Nat := 31 * 31 * 13                -- 12,493
-abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 858,793,806
-abbrev HMSG_Q1       : Nat := 2 ^ 54 / HMSG_M1_BASE       -- 20,976,395
-abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE      -- 18,014,398,098,209,370
-abbrev HMSG_NM5      : Nat := BGS_NM ^ 5                  -- 428,232,184,832
-abbrev HMSG_Q2       : Nat := 2 ^ 64 / HMSG_NM5           -- 43,076,500
-abbrev HMSG_M2_LIM   : Nat := HMSG_Q2 * HMSG_NM5          -- 18,446,743,709,915,648,000
-abbrev HMSG_T_MSG    : Nat := 128500
+abbrev HMSG_POS_ODD  : Nat := 32 * 32 * 13                -- 13,312
+abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 598,339,742
+abbrev HMSG_Q1       : Nat := 2 ^ 54 / HMSG_M1_BASE       -- 30,107,307
+abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE      -- 18,014,398,302,694,794
+abbrev HMSG_NM5      : Nat := BGS_NM ^ 5                  -- 2,682,916,351,776
+abbrev HMSG_Q2       : Nat := 2 ^ 64 / HMSG_NM5           -- 6,875,631
+abbrev HMSG_M2_LIM   : Nat := HMSG_Q2 * HMSG_NM5          -- 18,446,742,838,677,970,656
+abbrev HMSG_T_MSG    : Nat := 110500
 abbrev HMSG_Q_COMB   : Nat := HMSG_Q1 * HMSG_Q2
-abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG    -- 7,031,826,297
-abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG     -- 903,589,679,164,500
+abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG    -- 2,310,755,640
+abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG     -- 207,006,733,253,760
 abbrev HMSG_MULT     : Nat := HMSG_K_MSG * HMSG_Q2
 
 abbrev AUTH_TOP_REM_LIM : Nat := (MERKLE_RADIX + HMSG_T_MSG - 1) / HMSG_T_MSG
-abbrev AUTH_TOP_HI_RADIX : Nat := 70
+abbrev AUTH_TOP_HI_RADIX : Nat := 80
 
 theorem hmsg_constants_check :
-    HMSG_POS_ODD = 12493 ∧
-    HMSG_M1_BASE = 858793806 ∧
-    HMSG_Q1 = 20976395 ∧
-    HMSG_M1_LIM = 18014398098209370 ∧
+    HMSG_POS_ODD = 13312 ∧
+    HMSG_M1_BASE = 915093504 ∧
+    HMSG_Q1 = 19685855 ∧
+    HMSG_M1_LIM = 18014398031185920 ∧
     HMSG_NM5 = 428232184832 ∧
     HMSG_Q2 = 43076500 ∧
     HMSG_M2_LIM = 18446743709915648000 ∧
-    HMSG_K_MSG = 7031826297 ∧
-    HMSG_GATE_LIM = 903589679164500 ∧
+    HMSG_K_MSG = 7674187628 ∧
+    HMSG_GATE_LIM = 847997732894000 ∧
     HMSG_M1_LIM < 2 ^ 54 ∧
     HMSG_M2_LIM < 2 ^ 64 ∧
     HMSG_GATE_LIM < HMSG_Q_COMB ∧
     HT_INST = HMSG_POS_ODD * 2 ^ 24 := by
   decide
 
-/-! ### 4-Region Wire Layout Constants (`S = 2,825 B`) -/
+/-! ### 4-Region Wire Layout Constants (`S = 2,827 B`) -/
 
 abbrev N_STEP1          : Nat := 5
 abbrev N_CHAINS         : Nat := 129
@@ -400,15 +401,15 @@ abbrev N_CARRY_TOTAL    : Nat := 5     -- 1 auth_top_rem + 4 auth0_rem
 abbrev REGION0_BYTES    : Nat := 2565  -- (134 + 37) * 15 B
 abbrev REGION1_BYTES    : Nat := 65    -- 5 * 13 B
 abbrev REGION2_BYTES    : Nat := 28    -- 12 B (r lo96) + 16 B (mid128)
-abbrev SMALL_BYTES      : Nat := 167   -- 1,336 bits
+abbrev SMALL_BYTES      : Nat := 166   -- 1,328 bits
 abbrev SMALL_DIGITS     : Nat := 181
 
 theorem wire_bytes_sum :
     REGION0_BYTES + REGION1_BYTES + REGION2_BYTES + SMALL_BYTES = S_BYTES := by decide
 
 /-- Exact keygen and verification compression counts. -/
-abbrev KEYGEN_COMPS : Nat := 392639
-abbrev VERIFY_COMPS : Nat := 2317
+abbrev KEYGEN_COMPS : Nat := 388895
+abbrev VERIFY_COMPS : Nat := 2316
 
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide

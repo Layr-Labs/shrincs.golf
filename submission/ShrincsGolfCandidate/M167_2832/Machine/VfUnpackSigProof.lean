@@ -165,7 +165,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     let sp := s.getReg .x2
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ 41000 ∧ cyc ≤ 55300 ∧
+      st ≤ 51000 ∧ cyc ≤ 54400 ∧
       Steps image s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (match decodeSig raw with
@@ -418,8 +418,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
                  (hmem_t5 _ (by omega) (by omega)).trans (hmerkle5 j.val hj).2.2⟩⟩
     have hstTot := hstSave.trans (hstSm.trans (hstR2.trans (hstR0c.trans (hst0mI.trans (hstR0m.trans
       (hst1I.trans (hstR1.trans (hstOk.trans hstRes))))))))
-    refine ⟨t, 10 + stSm + 224 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
-      10 + cycSm + 224 + stR0c + 2 + 99 * 37 + 4 + 106 * 5 + 2 + 11,
+    refine ⟨t, 10 + stSm + 224 + stR0c + 2 + 158 * 37 + 4 + 106 * 5 + 2 + 11,
+      10 + cycSm + 224 + stR0c + 2 + 158 * 37 + 4 + 106 * 5 + 2 + 11,
       by clear * - hstSm_le hstR0c_le; omega, by clear * - hcycSm_le hstR0c_le; omega,
       Steps.of_eq hstTot
         (by rw [show usSymSave.res.steps = 10 from rfl, show usSymR0mInit.res.steps = 2 from rfl,

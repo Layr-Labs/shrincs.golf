@@ -452,6 +452,13 @@ theorem us_head_loop {image : Image} {base : Word}
 def nl167 (k : Nat) : Nat :=
   if k < 10 then 39 else if k < 20 then 30 else if k < 30 then 20 else if k < 40 then 11 else 2
 
+/-- Cycle bound for iterations `k .. k + rem` of `us_167_loop`: `55 + 14 * nl167 j` each. -/
+def us167Cyc : Nat → Nat → Nat
+  | 0, k => 55 + 14 * nl167 k
+  | rem + 1, k => 55 + 14 * nl167 k + us167Cyc rem (k + 1)
+
+theorem us167Cyc_all : us167Cyc 40 0 = 16283 := by decide
+
 /-- Branch cascade `[69..82]` setting `a1 = nl167 k` and `a0 = 132^4`. -/
 private theorem us167_select_nl {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig) (k : Nat) (hk : k < 41) (s : MachineState)
@@ -619,7 +626,7 @@ theorem us_167_loop {image : Image} {base : Word}
       s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (15 + 4 * k)) →
       s.getReg .x20 = BitVec.ofNat 64 (132 ^ 4) →
       ∃ t : MachineState, ∃ st cyc : Nat,
-        st ≤ 350 * (rem + 1) ∧ cyc ≤ 620 * (rem + 1) ∧
+        st ≤ 350 * (rem + 1) ∧ cyc ≤ us167Cyc rem k ∧
         Steps image s st cyc t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 97) ∧
         LimbsInMem t 1 (v0 / (smallHeadList.prod * 137 ^ 5 * 132 ^ 164)) ∧
@@ -654,7 +661,7 @@ theorem us_167_loop {image : Image} {base : Word}
       (hx18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (15 + 4 * k)))
       (hx20 : s.getReg .x20 = BitVec.ofNat 64 (132 ^ 4)),
       ∃ u : MachineState, ∃ st1 cyc1 : Nat,
-        st1 ≤ 350 ∧ cyc1 ≤ 620 ∧
+        st1 ≤ 350 ∧ cyc1 ≤ 55 + 14 * nl167 k ∧
         Steps image s st1 cyc1 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if k + 1 < 41 then 68 else 97)) ∧
         u.getReg .x8 = BitVec.ofNat 64 (k + 1) ∧
@@ -868,7 +875,7 @@ theorem us_167_loop {image : Image} {base : Word}
       hstep1 40 (by decide) s hlimbs hdigs hpc hx8 hx9 hx18 hx20
     have hlimbs1 : LimbsInMem u 1 (v0 / (smallHeadList.prod * 137 ^ 5 * 132 ^ 164)) :=
       hlimbsU.shrink (by decide) (div_lt_of_lt_mul_le hv0 (by rw [smallHead_prod_val]; positivity) shrink_167_41)
-    exact ⟨u, st1, cyc1, by omega, by omega, hst1, by simpa using hupc, hlimbs1, hdigsU, hregU, hmemU⟩
+    exact ⟨u, st1, cyc1, by omega, hcyc1_le, hst1, by simpa using hupc, hlimbs1, hdigsU, hregU, hmemU⟩
   | succ rem ih =>
     intro k hkr s hlimbs hdigs hpc hx8 hx9 hx18 hx20
     obtain ⟨u, st1, cyc1, hst1_le, hcyc1_le, hst1, hupc, hu8, hu18, hlimbsU, hdigsU, hregU, hmemU⟩ :=
@@ -879,7 +886,7 @@ theorem us_167_loop {image : Image} {base : Word}
     obtain ⟨t, stT, cycT, hstT_le, hcycT_le, hstT, htpc, htLimbs, htDigs, hregT, hmemT⟩ :=
       ih (k + 1) (by omega) u hlimbsN hdigsU (by simpa [show k + 1 < 41 by omega] using hupc)
         hu8 (by rw [hregU .x9 (by decide), hx9]) hu18 (by rw [hregU .x20 (by decide), hx20])
-    exact ⟨t, st1 + stT, cyc1 + cycT, by omega, by omega, hst1.trans hstT, htpc, htLimbs, htDigs,
+    exact ⟨t, st1 + stT, cyc1 + cycT, by omega, Nat.add_le_add hcyc1_le hcycT_le, hst1.trans hstT, htpc, htLimbs, htDigs,
       hregU.trans hregT (fun _ h => h) (fun _ h => h),
       fun a ha => by
         have h0 := ha _ List.mem_cons_self

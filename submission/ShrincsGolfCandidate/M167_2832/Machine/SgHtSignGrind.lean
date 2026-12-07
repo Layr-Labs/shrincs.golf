@@ -300,7 +300,7 @@ theorem hsGrind_env {ly : Nat} {sp192 : Word} (hly : ly < 4)
     (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 (htV 2)) (hcum : CumATableAt s) :
     RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 11 53 (htV 2) ∧
       CumATableAt t := by
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   have hA : ADDR_DP0_A.toNat = 0x10000 := rfl
   have hB : ADDR_DP0_B.toNat = 0x28000 := rfl
   refine ⟨hro.of_memEqOutside hm ?_,
@@ -401,7 +401,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             c.steps ≤ 2 + rem * 52 + (k + 1) * HS_HIT ∧
             c.cycles ≤ 2 + rem * (68 + ORACLE_QUERY_RISCV_CYCLES) + (k + 1) * HS_HIT) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   have hUC : UC_CYCLES = 50148 := rfl
   set base := SG_PC_ht_sign
   have hmaxLt : htMaxCtr ly < 2 ^ 24 := hWots_maxCtr_lt ly hly

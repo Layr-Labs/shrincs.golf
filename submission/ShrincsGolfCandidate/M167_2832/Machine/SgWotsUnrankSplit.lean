@@ -611,12 +611,12 @@ theorem uwm_split_spec {image : Image} {base : Word}
       t.getReg .x12 = BitVec.ofNat 64 sp.2.2.2 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have hm := hro.htMeta ly hly
-  have hbase_ht : (0xfffbf0#64 : Word) = DATA_BASE := by decide
+  have hbase_ht : (0xfff710#64 : Word) = DATA_BASE := by decide
   have hly128 : BitVec.ofNat 64 ly <<< 7 = BitVec.ofNat 64 (128 * ly) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
       Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega)]; ring
-  have hdb : DATA_BASE.toNat = 0xfffbf0 := by decide
+  have hdb : DATA_BASE.toNat = 0xfff710 := by decide
   have hmeta_eq : ∀ (c : Word) (off : Nat), c = DATA_BASE + BitVec.ofNat 64 off →
       BitVec.ofNat 64 ly <<< 7 + c = DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off := by
     intro c off hc; rw [hly128, hc]; abel
@@ -624,7 +624,7 @@ theorem uwm_split_spec {image : Image} {base : Word}
       accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := by
     intro off hoff h8
     have hnat : (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off).toNat =
-        0xfffbf0 + (128 * ly + off) := by
+        0xfff710 + (128 * ly + off) := by
       rw [BitVec.add_assoc, bv_ofNat_add, BitVec.toNat_add, hdb, bv_ofNat_toNat_of_lt (by omega),
         Nat.mod_eq_of_lt (by omega)]
     exact accessValid_of_align8 (by rw [hnat]; omega) (by rw [hnat]; omega)
@@ -632,9 +632,9 @@ theorem uwm_split_spec {image : Image} {base : Word}
   have hblkM := symRun_reloc uwmMetaSym uwmIndepMeta (CodeAt.sub hcode 14 13 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, uwmMetaSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [sh_7, ha0,
-          hmeta_eq 16776280#64 104 (by decide), hmeta_eq 16776272#64 96 (by decide),
-          hmeta_eq 16776216#64 40 (by decide), hmeta_eq 16776208#64 32 (by decide),
-          hmeta_eq 16776200#64 24 (by decide)]
+          hmeta_eq 16775032#64 104 (by decide), hmeta_eq 16775024#64 96 (by decide),
+          hmeta_eq 16774968#64 40 (by decide), hmeta_eq 16774960#64 32 (by decide),
+          hmeta_eq 16774952#64 24 (by decide)]
         exact ⟨hmeta_valid 104 (by decide) (by decide), hmeta_valid 96 (by decide) (by decide),
                hmeta_valid 40 (by decide) (by decide), hmeta_valid 32 (by decide) (by decide),
                hmeta_valid 24 (by decide) (by decide)⟩)
@@ -643,29 +643,29 @@ theorem uwm_split_spec {image : Image} {base : Word}
   have hs1_pres : RegsPreserved uwmMetaClob s s1 := regsPreserved_of_sym uwmPresMeta s _
   have hs1_8 : s1.getReg .x8 = BitVec.ofNat 64 (htL ly) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776200#64 24 (by decide)]; exact hm.2.2.2.1
+    rw [sh_7, ha0, hmeta_eq 16774952#64 24 (by decide)]; exact hm.2.2.2.1
   have hs1_9 : s1.getReg .x9 = BitVec.ofNat 64 (htW ly) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776208#64 32 (by decide)]; exact hm.2.2.2.2.1
+    rw [sh_7, ha0, hmeta_eq 16774960#64 32 (by decide)]; exact hm.2.2.2.2.1
   have hs1_18 : s1.getReg .x18 = BitVec.ofNat 64 (htV ly) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776216#64 40 (by decide)]; exact hm.2.2.2.2.2.1
+    rw [sh_7, ha0, hmeta_eq 16774968#64 40 (by decide)]; exact hm.2.2.2.2.2.1
   have hs1_19 : s1.getReg .x19 = htDp0Base ly := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776272#64 96 (by decide)]; exact hm.2.2.2.2.2.2.2.2.2.2.2.2.1
+    rw [sh_7, ha0, hmeta_eq 16775024#64 96 (by decide)]; exact hm.2.2.2.2.2.2.2.2.2.2.2.2.1
   have hs1_20 : s1.getReg .x20 = BitVec.ofNat 64 (htHalfL0 ly) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776280#64 104 (by decide)]; exact hm.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    rw [sh_7, ha0, hmeta_eq 16775032#64 104 (by decide)]; exact hm.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have hs1_21 : s1.getReg .x21 = BitVec.ofNat 64 (htHalfL1 ly) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776200#64 24 (by decide), hmeta_eq 16776280#64 104 (by decide),
+    rw [sh_7, ha0, hmeta_eq 16774952#64 24 (by decide), hmeta_eq 16775032#64 104 (by decide),
       hm.2.2.2.1, hm.2.2.2.2.2.2.2.2.2.2.2.2.2.1]
     rw [bv_ofNat_sub (by rcases ly with _ | _ | _ | _ | k <;> simp_all [htL, htHalfL0])
       (by rcases ly with _ | _ | _ | _ | k <;> simp_all [htL])]
     congr 1; rcases ly with _ | _ | _ | _ | k <;> simp_all [htL, htHalfL0, htHalfL1]
   have hs1_22 : s1.getReg .x22 = BitVec.ofNat 64 (htW ly - 2) := by
     rw [SymState.toState_getReg]; dsimp only [uwmMetaSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [sh_7, ha0, hmeta_eq 16776208#64 32 (by decide), hm.2.2.2.2.1,
+    rw [sh_7, ha0, hmeta_eq 16774960#64 32 (by decide), hm.2.2.2.2.1,
       show (0xfffffffffffffffe#64 : Word) = -BitVec.ofNat 64 2 from rfl, ← BitVec.sub_eq_add_neg,
       bv_ofNat_sub (htW_ge_2 ly) (lt_of_le_of_lt (htW_le_64 ly) (by decide))]
   have hs1_11 : s1.getReg .x11 = BitVec.ofNat 64 rank := (hs1_pres .x11 (by simp [uwmMetaClob])).trans ha1

@@ -96,7 +96,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
       (fun r hr => by rcases hnar r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, N_CHAIN_LIKE]; omega))
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2827) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2826) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb60 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -360,7 +360,7 @@ theorem encodeSig_byte_r2_rlo (p : ParsedSig) (b : Nat) (hb : b < 8) :
 theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 4) :
     (encodeSig p).extractLsb' (8 * (2638 + b)) 8 =
       (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64)).extractLsb' (8 * b) 8 := by
-  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
+  have hrlt : p.r.toNat < 2 ^ 96 := p.r.isLt
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
   simp only [encodeSig, getLsbD_bitVecOfFn,
@@ -422,7 +422,13 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     (hs5 : ∀ k < 64, s5.getLsbD k = if hk : k < 6 then (p.chainLike ⟨128 + k, by unfold N_CHAIN_LIKE; omega⟩).getLsbD 120 else false) :
     s5 ||| (((BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (32 : Nat)) &&& 1#64) <<< (6 : Nat)) =
       BitVec.ofNat 64 ((smallDigitsOf p).getD 9 0) := by
-  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
+  have hrlt : p.r.toNat < 2 ^ 96 := p.r.isLt
+  have hrshr : BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (32 : Nat) = 0#64 := by
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64),
+      Nat.shiftRight_eq_div_pow, Nat.div_eq_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 32)]
+    rfl
+  rw [hrshr, show (((0#64 : Word) &&& 1#64) <<< (6 : Nat)) = 0#64 from rfl, BitVec.or_zero]
   have hsum : (∑ k ∈ Finset.range 6,
         if hk : k < 6 then if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0 else 0) =
       (if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +
@@ -432,49 +438,37 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
       (if (p.chainLike ⟨132, by decide⟩).getLsbD 120 then 16 else 0) +
       (if (p.chainLike ⟨133, by decide⟩).getLsbD 120 then 32 else 0) := by
     simp [Finset.sum_range_succ, ParsedSig.chainLike, N_STEP1]
-  have hmid9 : (smallDigitsOf p).getD 9 0 < 128 := by
-    unfold smallDigitsOf; change _ + _ < 128; rw [hsum]
+  have h9 : (smallDigitsOf p).getD 9 0 =
+      ∑ k ∈ Finset.range 6,
+        if hk : k < 6 then if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0 else 0 := rfl
+  have hmid9 : (smallDigitsOf p).getD 9 0 < 64 := by
+    rw [h9, hsum]
     repeat (first | split_ifs | omega)
-  have htb : ∀ (c0 c1 c2 c3 c4 c5 c6 : Bool) (k : Fin 7),
-      (((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0) +
-        (if c3 then 8 else 0) + (if c4 then 16 else 0) + (if c5 then 32 else 0)) +
-        if c6 then 64 else 0).testBit k.val =
-      match k.val with | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3 | 4 => c4 | 5 => c5 | _ => c6 := by decide
+  have htb : ∀ (c0 c1 c2 c3 c4 c5 : Bool) (k : Fin 6),
+      ((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0) +
+        (if c3 then 8 else 0) + (if c4 then 16 else 0) + (if c5 then 32 else 0)).testBit k.val =
+      match k.val with | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3 | 4 => c4 | _ => c5 := by decide
   apply BitVec.eq_of_getLsbD_eq; intro k hk
-  rw [BitVec.getLsbD_or, hs5 k hk, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_and, BitVec.getLsbD_ushiftRight]
+  rw [hs5 k hk]
   have hrhs : (BitVec.ofNat 64 ((smallDigitsOf p).getD 9 0)).getLsbD k = ((smallDigitsOf p).getD 9 0).testBit k := by
     rw [← BitVec.testBit_toNat, bv_ofNat_toNat_of_lt (by omega : (smallDigitsOf p).getD 9 0 < 2 ^ 64)]
-  rw [hrhs]
-  change _ = ((_ + _) : Nat).testBit k
-  rw [hsum]
-  by_cases hk7 : k < 7
+  rw [hrhs, h9, hsum]
+  by_cases hk6 : k < 6
   · have htbk := htb ((p.chainLike ⟨128, by decide⟩).getLsbD 120) ((p.chainLike ⟨129, by decide⟩).getLsbD 120)
       ((p.chainLike ⟨130, by decide⟩).getLsbD 120) ((p.chainLike ⟨131, by decide⟩).getLsbD 120)
       ((p.chainLike ⟨132, by decide⟩).getLsbD 120) ((p.chainLike ⟨133, by decide⟩).getLsbD 120)
-      (p.r.getLsbD 96) ⟨k, hk7⟩
+      ⟨k, hk6⟩
     rw [htbk]
-    interval_cases k
-    all_goals simp only [show (0 : Nat) < 6 by decide, show (1 : Nat) < 6 by decide, show (2 : Nat) < 6 by decide,
-      show (3 : Nat) < 6 by decide, show (4 : Nat) < 6 by decide, show (5 : Nat) < 6 by decide,
-      show ¬ ((6 : Nat) < 6) by decide, ↓reduceDIte, decide_true, decide_false, Bool.false_and, Bool.and_false,
-      Bool.or_false, Bool.false_or, Nat.sub_self, Bool.true_and, Bool.not_false, Bool.not_true]
-    rw [show (1#64 : Word).getLsbD 0 = true from rfl, Bool.and_true, ← BitVec.testBit_toNat,
-      bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64), Nat.testBit_div_two_pow]
-    simp [BitVec.getElem_eq_testBit_toNat]
-  · have hge : ¬ (k < 6) := by omega
-    have h1 : (1#64 : Word).getLsbD (k - 6) = false := by
-      have : k - 6 = (k - 7) + 1 := by omega
-      rw [this, ← BitVec.testBit_toNat, show (1#64 : Word).toNat = 1 from rfl, Nat.testBit_succ]; simp
-    have hlt128 : ((if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +
+    interval_cases k <;> rfl
+  · have hlt64 : ((if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +
         (if (p.chainLike ⟨129, by decide⟩).getLsbD 120 then 2 else 0) +
         (if (p.chainLike ⟨130, by decide⟩).getLsbD 120 then 4 else 0) +
         (if (p.chainLike ⟨131, by decide⟩).getLsbD 120 then 8 else 0) +
         (if (p.chainLike ⟨132, by decide⟩).getLsbD 120 then 16 else 0) +
-        (if (p.chainLike ⟨133, by decide⟩).getLsbD 120 then 32 else 0) +
-        if p.r.getLsbD 96 then 64 else 0) < 2 ^ 7 := by
+        (if (p.chainLike ⟨133, by decide⟩).getLsbD 120 then 32 else 0)) < 2 ^ 6 := by
       repeat (first | split_ifs | omega)
-    simp only [hge, ↓reduceDIte, Bool.false_or, h1, Bool.and_false]
-    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt128 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
+    simp only [hk6, ↓reduceDIte]
+    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt64 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
     SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)

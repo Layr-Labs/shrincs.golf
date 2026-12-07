@@ -357,7 +357,7 @@ theorem unrank_chk_spec {image : Image}
         t.getMem (sp + 168#64) = BitVec.ofNat 64 (k - 1)) := by
   intro digs
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_unrank_chk with hbase
   have hspLt := sp.isLt
   have hsp16 : sp + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (sp.toNat - 16) :=

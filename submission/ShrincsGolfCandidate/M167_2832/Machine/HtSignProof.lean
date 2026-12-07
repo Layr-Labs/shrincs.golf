@@ -197,7 +197,7 @@ private theorem hsEnv_of_layer {s0 s t : MachineState} {skSeed : BitVec 128} {l3
     (hm : MemEqOutside (hsLayerRange ly sp192) s t) :
     HsEnv s0 t skSeed l3Heap gd carry sp192 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   have hch : 51 ≤ htChainNarrOff ly ∧ htChainNarrOff ly + htL ly - 1 ≤ 134 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hmk : 138 ≤ htMerkleNarrOff ly ∧ htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 171 := by
@@ -287,7 +287,7 @@ private theorem hs_layerRange_sub {ly : Nat} {sp : Word} (hly : ly < 4)
     (hspLo : 0x100400 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO) :
     let sp192 := sp + 0xffffffffffffff40#64
     ∀ r ∈ hsLayerRange ly sp192, ∃ r' ∈ htSignRange sp, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   have hsp192_n : (sp + 0xffffffffffffff40#64).toNat = sp.toNat - 192 := by
     have h := hts_sp_off sp 192 0xffffffffffffff40#64 (by omega) (by omega) (by decide) 0 (by omega)
     rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h; exact h
@@ -332,7 +332,7 @@ private theorem hs_prologue {image : Image} (hc : CodeAt image SG_PC_ht_sign COD
       hsFrameSaved s s1 sp192 ∧
       hsCurPair s1 sp192 bgsL bgsR := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set sp192 := sp + 0xffffffffffffff40#64
   have hoffN : ∀ off : Nat, off ≤ 192 → (sp192 + BitVec.ofNat 64 off).toNat = sp.toNat - 192 + off :=
@@ -525,7 +525,7 @@ private theorem hs_epilogue {image : Image} (hc : CodeAt image SG_PC_ht_sign COD
       RegsPreserved callerClob s0 t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set sp192 := sp + 0xffffffffffffff40#64
   have hoffN : ∀ off : Nat, off ≤ 96 → (sp192 + BitVec.ofNat 64 off).toNat = sp.toNat - 192 + off :=
@@ -693,7 +693,7 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ 375000000 ∧
         c.cycles ≤ 1560000000) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set sp192 := sp + 0xffffffffffffff40#64
   have hsp192_n : sp192.toNat = sp.toNat - 192 := by

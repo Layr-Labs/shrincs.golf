@@ -37,7 +37,7 @@ def SG_LOOP_MAX_CYCLES (fuel rejCnt : Nat) : Nat :=
 private def sgLoopPost (t : MachineState) (opt : Option ParsedSig) : Prop :=
   match opt with
   | none => t.pc = 0x12bc#64
-  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff710#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
 
 private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
     (skSeed : BitVec 128) (msg : Message) (l3Heap : L3Heap) (hl3M : L3HeapInMerkle l3Heap)
@@ -223,7 +223,7 @@ theorem sg_trial_loop_spec {image : Image} (hc : SignCode image)
           c.cycles ≤ SG_LOOP_MAX_CYCLES (rem + 1) rejCnt ∧
           match opt with
           | none => t.pc = 0x12bc#64
-          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
+          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff710#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
   induction rem with
   | zero =>
     intro trial rejCnt badL3 badL2 s hsum hrej hpc env hbuf

@@ -29,7 +29,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 
-set_option maxRecDepth 8000
+set_option maxRecDepth 40000
 set_option linter.unusedSimpArgs false
 
 /-! ============================================================================
@@ -315,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 144#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -352,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 144#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (144#64 : Word).toNat = 144 from rfl,
+  have hcmp : (hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (140#64 : Word).toNat = 140 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -551,7 +551,7 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   enc       : Encodable p
   rLo       : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
-  rHi       : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 33).setWidth 64
+  rHi       : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 32).setWidth 64
   rHt       : ∀ l : Fin 4, s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 (p.rHt l)
   topRemLo  : s.getMem ADDR_CARRY_REM = BitVec.ofNat 64 (p.authTopRem % 2 ^ 64)
   topRemHi  : s.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (p.authTopRem / 2 ^ 64)

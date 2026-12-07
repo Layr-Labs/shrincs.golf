@@ -267,7 +267,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSignCode image)
       t.getMem (sp192 + 152#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT ly) ∧
       t.getMem (sp192 + 168#64) = BitVec.ofNat 64 WotsSkip.SKIP_K := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   have hspOff : ∀ off : Nat, off ≤ 168 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -564,11 +564,11 @@ def hsAuth0Clob : List Reg :=
   .x8 :: .x9 :: .x18 :: .x19 :: .x21 :: .x22 :: .x23 :: .x24 :: .x25 :: .x26 :: .x27 :: callerClob
 
 private theorem hs_metaAddr (ly : Nat) (hly : ly < 4) :
-    (BitVec.ofNat 64 ly <<< 7) + 0xfffbf0#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
+    (BitVec.ofNat 64 ly <<< 7) + 0xfff710#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_meta16 (ly : Nat) (hly : ly < 4) :
-    (BitVec.ofNat 64 ly <<< 7) + 0xfffc00#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
+    (BitVec.ofNat 64 ly <<< 7) + 0xfff720#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_metaN (ly : Nat) (hly : ly < 4) (off : Nat) (ho : off ≤ 120) :
@@ -605,7 +605,7 @@ private theorem hs_prep0A_spec {image : Image} (hc : HtSignCode image)
       RegsPreserved [.x5, .x6, .x7, .x21, .x27, .x28] s s1a ∧
       (∀ a, s1a.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   have hposLt : gd.posNat < 2 ^ 38 := gd_posNat_lt gd
@@ -658,7 +658,7 @@ private theorem hs_prep0_spec {image : Image} (hc : HtSignCode image)
       RegsPreserved [.x5, .x6, .x7, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28] s s1 ∧
       (∀ a, s1.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set lf := gd.htLeafAt ly
   have hlfLt : lf < htN ly := gd_htLeafAt_lt gd hly
@@ -842,7 +842,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ 30000 ∧
         c.cycles ≤ 186000) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   set lf := gd.htLeafAt ly

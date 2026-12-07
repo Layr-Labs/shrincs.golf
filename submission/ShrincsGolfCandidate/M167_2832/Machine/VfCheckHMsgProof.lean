@@ -177,7 +177,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
   have hmem1 : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil chmMem0 s _
   have hreg1 : RegsPreserved [.x5, .x6, .x7, .x14] s u1 := SymState.regsPreserved (by decide) s _
   have h4168 : s.getMem 4168#64 = hMsgW1 hAns := hw1
-  have hro0_lit : s.getMem 16776688#64 = BitVec.ofNat 64 HMSG_M1_LIM := hro_c0
+  have hro0_lit : s.getMem 16775440#64 = BitVec.ofNat 64 HMSG_M1_LIM := hro_c0
   have hu1_5 : u1.getReg .x5 = ADDR_HOUT := by
     simp only [hu1, SymState.toState_getReg, chmSym0.res, RegFile.get, E.eval, BinOp.eval]
   have hu1_6 : u1.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by

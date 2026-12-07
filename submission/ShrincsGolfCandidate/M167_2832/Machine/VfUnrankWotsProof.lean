@@ -678,11 +678,11 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hmeta_fold : ∀ (c off : Word), c = DATA_BASE + off →
       BitVec.ofNat 64 (128 * ly) + c = DATA_BASE + BitVec.ofNat 64 (128 * ly) + off := fun c off hc => by
     rw [hc]; abel
-  have hmf24  := hmeta_fold 16776200#64 24#64 rfl
-  have hmf32  := hmeta_fold 16776208#64 32#64 rfl
-  have hmf40  := hmeta_fold 16776216#64 40#64 rfl
-  have hmf96  := hmeta_fold 16776272#64 96#64 rfl
-  have hmf104 := hmeta_fold 16776280#64 104#64 rfl
+  have hmf24  := hmeta_fold 16774952#64 24#64 rfl
+  have hmf32  := hmeta_fold 16774960#64 32#64 rfl
+  have hmf40  := hmeta_fold 16774968#64 40#64 rfl
+  have hmf96  := hmeta_fold 16775024#64 96#64 rfl
+  have hmf104 := hmeta_fold 16775032#64 104#64 rfl
   have hmeta_valid : ∀ off, off % 8 = 0 → off < 128 →
       accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := fun off h8 hlt => by
     have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off =

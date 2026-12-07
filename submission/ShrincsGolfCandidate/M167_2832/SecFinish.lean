@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Pis2Bridge
 import ShrincsGolfCandidate.M167_2832.Pis2Family
 
 /-!
-# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, PIS-2 port, S 2827, row b5)
+# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, PIS-2 port, S 2826, row b5W_R96)
 
 Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad WOTS+C leaf are a cubic over
 `GF(2^128)` in two PRF answers; skip rule B, K = 6):
@@ -12,7 +12,7 @@ Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad W
    a 4-wise PIS family `F` (WP1; concrete `Pis2.pisFamily` in `Pis2Family`), the skip rule at the signer's
    target `Pis2.SkipRuleW` (WP3) and the transfer `Pis2.PisTransfer F` (T1, WP4); the bill is
    `Pis2.pis_closure` (D1-D6, P2) with the unchanged `O5_m167_full`.
-3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 565,400`), unchanged signatures.
+3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 565,200`), unchanged signatures.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -83,7 +83,7 @@ sampler bridge `Pis2.pisTransfer_of_concrete`. -/
 theorem pisTransfer_holds : PisTransfer pisFamily :=
   Pis2.pisTransfer_of_concrete pisFamily (fun _ _ => rfl) real_le_detached_plus_cap
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,827 B`, PIS-2, 100% Pure-Additive).** -/
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,826 B`, PIS-2, 100% Pure-Additive).** -/
 theorem ideal_secure_m167 : IdealSecure (sizes := M167Sizes) idealProgram :=
   ideal_secure_of_pis pisFamily skipRuleW_holds pisTransfer_holds
 
@@ -98,7 +98,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 565400)
+    (hclim : C ≤ 565200)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

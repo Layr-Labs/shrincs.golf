@@ -174,7 +174,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
       bboFrameSaved s s_end sp' outPtr ∧
       MemEqOutside [(sp.toNat - 144, sp.toNat)] s s_end := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_bgs_build_owner
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
@@ -485,7 +485,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
       MemEqOutside [(outPtr.toNat, outPtr.toNat + 24)] s t ∧
       NodeAt t outPtr rt := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_bgs_build_owner
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [hsp', show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg,
@@ -629,7 +629,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
         c.steps ≤ bboMaxSteps ri ∧
         c.cycles ≤ bboMaxCycles ri) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [show sp' = sp - 144#64 from by dsimp only [sp']; rw [show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg],
@@ -714,15 +714,15 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       have hdisj_l : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
           ∀ rng ∈ (if ri = 11 then bboR11Range sp' activeLeaf.isSome else [(0x1000, 0x1060), (0x5c200, 0x5c400)]),
             a < rng.1 ∨ rng.2 ≤ a := by
-        intro a ha rng hrng; have : RODATA_LO = 0xfffbf0 := rfl
+        intro a ha rng hrng; have : RODATA_LO = 0xfff710 := rfl
         split_ifs at hrng
         · unfold bboR11Range at hrng; split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           · rcases hrng with rfl | rfl | rfl | rfl <;> omega
           · rcases hrng with rfl | rfl | rfl <;> omega
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> omega
       have hs2ro : RodataAt s2 :=
-        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfffbf0 := rfl; omega)).of_memEqOutside hs2m1
-          (fun r hr => by have : RODATA_LO = 0xfffbf0 := rfl; split_ifs at hr
+        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfff710 := rfl; omega)).of_memEqOutside hs2m1
+          (fun r hr => by have : RODATA_LO = 0xfff710 := rfl; split_ifs at hr
                           · unfold bboR11Range at hr; split_ifs at hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                             · rcases hr with rfl | rfl | rfl | rfl <;> omega
                             · rcases hr with rfl | rfl | rfl <;> omega

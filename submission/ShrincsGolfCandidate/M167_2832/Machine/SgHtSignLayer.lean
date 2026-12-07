@@ -150,7 +150,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ hsLayerStepBound ly ∧
         c.cycles ≤ hsLayerCycBound ly) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff710 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   set lf := gd.htLeafAt ly

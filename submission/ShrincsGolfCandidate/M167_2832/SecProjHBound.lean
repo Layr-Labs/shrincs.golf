@@ -243,7 +243,8 @@ theorem evalSPMF_sampleList_map {α β : Type} (d : ProbComp α) (f : α → β)
     simpa only [bind_assoc, pure_bind, Function.comp_apply, List.map_cons] using
       R97ProbBase.evalSPMF_bind_left ih (fun ys => pure (f x :: ys))
 
-theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) :
+theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card)
+    (hPair : PairLoHyp m2LoCapR) :
     MaxFormHyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP cMax (ENNReal.ofReal B_m167R) ∧
     Cov2Hyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP (ENNReal.ofReal m2R) := by
   classical
@@ -258,6 +259,8 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
   let posD : ProbComp Pos := $ᵗ Pos
   have hpos : ∀ p : Pos, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹ := fun p => probOutput_uniformSample Pos p
   have hN : M_PR ≤ Fintype.card Pos := by rwa [hPosCard]
+  have hN_le : Fintype.card Pos ≤ HT_INST := by
+    rw [hPosCard, ← card_htPos]; exact Finset.card_le_univ _
   let embed : Pos × BgsChoice → GoodDigest := fun x => goodDigestEquiv.symm (x.1.1, x.2)
   have hembed_inj : Function.Injective embed := by
     rintro ⟨⟨ap, ha⟩, ab⟩ ⟨⟨bp, hb⟩, bb⟩ hab
@@ -322,7 +325,7 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
   have hYcov_eq : ∀ t : List (Pos × BgsChoice), Ycov (Pfam ω) covBgs (t.map embed) = Ycov Ppair covPair t := by
     intro t
     rw [Ycov_eq_accProb_mul_cov, Ycov_eq_accProb_mul_cov, hcov_eq t]; rfl
-  have hMFpair := maxFormHyp_m167 Ppair posD rfl hpos hN (Pfam_accProb_le ω)
+  have hMFpair := maxFormHyp_m167 Ppair posD rfl hpos hN hN_le (Pfam_accProb_le ω) hPair
   have hC2pair := cov2Hyp_m167 Ppair posD rfl hpos hN
   refine ⟨?_, ?_⟩
   · unfold MaxFormHyp at hMFpair ⊢
@@ -339,9 +342,9 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
     exact hC2pair
 
 theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
-    (hgood : M_PR ≤ (survivingPos E.e).card) :
+    (hgood : M_PR ≤ (survivingPos E.e).card) (hPair : PairLoHyp m2LoCapR) :
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q := by
-  obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hgood
+  obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hgood hPair
   have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
   have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
     intro r

@@ -341,7 +341,7 @@ private theorem idealInv_bgsGuardChainM_chain_end (pos ri ow depth nodeIdx : Nat
 private theorem idealInv_bgsGuardWithSave_r11 (pos ow lf : Nat) (saveE : Option Nat) (sd : BitVec 128) :
     IdealInv (fun res => InChain res.1 ∧ ∀ g, res.2 = some g → InStep1 g)
       (bgsGuardWithSave pos 11 ow 2 lf (capL 2) saveE (seedNode sd)) := by
-  have hc2 : capL 2 = 21 := rfl
+  have hc2 : capL 2 = 20 := rfl
   unfold bgsGuardWithSave
   cases saveE with
   | none =>

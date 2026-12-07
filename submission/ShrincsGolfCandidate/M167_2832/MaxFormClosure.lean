@@ -1,18 +1,22 @@
 import ShrincsGolfCandidate.M167_2832.OccComplete
 import ShrincsGolfCandidate.M167_2832.PRTail
+import ShrincsGolfCandidate.M167_2832.TruncMaxForm
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMBridge2899
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 
 /-!
-# `M167_2832` Pure-Additive `R = 96` MaxForm, Early-Hit Tail, & `O5` Closure (`MaxFormClosure.lean`)
+# `M167_2832` Truncated Quadratic `R = 96` MaxForm, Early-Hit Tail, & `O5` Closure (`MaxFormClosure.lean`)
 
-Zero-Concentration Pure-Additive security closure for `M167_2832` (`S = 2,828 B`, `R = 96`):
+Path B (`S = 2,825 B`, `R = 96`, `HI_A = 136`, `Q_SPLIT = 17`) security closure:
 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`, `detGame_badH_le_avg`)
    — 100% polymorphic over `{G Msg D}` with zero `Bgs4.Scheme` dependency.
 2. `R = 96` Chernoff early-hit tail at cap `N = 2^32 + 2^21` (`w = 1/2048`, `Q·q ≤ 2^32`):
    `Pr[2^32 + 2^21 < K] ≤ e^-255 ≤ 2^-367`, plus `detFMHyp_r97` for `G = ZMod (2^96)`.
-3. Pure-Additive `MaxFormHyp` (`max cMax (Ycov t) ≤ cMax + Ycov t` → `B_m167R = 0.9997577 · 2^-127`)
-   and `Cov2Hyp` (`M2_B6_256 / 2^256`) from `OccComplete.{occ_mean_le, occ_cov2_le}`.
+3. Truncated `λ = 0` Pure-Quadratic `MaxFormHyp`:
+   `max cMax (aAcc · (covLo + covHi)) ≤ cMax + (aAcc² / (4·cMax)) · covLo² + aAcc · covHi`,
+   with `E[covHi] ≤ MU_HI_160 / 2^160` proved directly from `OccSummary160.avg_occ_mean_hi_le`,
+   and `E[covLo²] ≤ M2_LO_CAP_256 / 2^256` cleanly parameterized via `PairLoHyp` (plus the
+   ready-made `PairDPSummary` bridge `pairLoHyp_of_pairCoverDirect`!).
 4. 2-piece constant `θ` (`θ₁ = 2^-46` for `65,440 ≤ Q ≤ 2^95`; `θ₂ = 2^-78` for `2^95 < Q ≤ 2^127`)
    closing `O5_m167`:
    `betaM167 Q + 2 · epsPR + 2^-145 ≤ Q / 2^127`.
@@ -24,10 +28,21 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.M167_2832.BgsCode
 open ShrincsGolfCandidate.M167_2832.OccLocalData0 (UNIT)
-open ShrincsGolfCandidate.M167_2832.OccSummary160 (MU_TOT_160 M2_B6_256)
+open ShrincsGolfCandidate.M167_2832.OccSummary160
+  (Q_SPLIT MU_LO_160 MU_HI_160 MU_TOT_160 M2_B6_256 diagTbl buRow
+   diagTbl_eq_diagVal binomPmfR avg_eq_sum_binom sum_binom_lo_le avg_occ_mean_hi_le)
+open ShrincsGolfCandidate.M167_2832.OccFirewall
+  (ForgeDirectFrom BU PS bgsCovered bgsCovered_partition_disjoint
+   umean umean_nonneg umean_congr umean_equiv umean_prod umean_const)
+open ShrincsGolfCandidate.M167_2832.OccDP (Q_CUT)
+open ShrincsGolfCandidate.M167_2832.OccDPBridge (umean_forgeDirectFrom_0_le)
 open ShrincsGolfCandidate.M167_2832.OccComplete
 open ShrincsGolfCandidate.M167_2832.PRTail (epsPR)
-open ShrincsGolfCandidate.M167_2832.VarDecomp (digestD covDen)
+open ShrincsGolfCandidate.M167_2832.VarDecomp
+  (digestD covDen cfun cover1 cover1R pairCover pairCoverR
+   cover1R_nonneg cover1R_le_one cover1R_zero pairCoverR_nonneg
+   mean_covDen_eq ev_sampleList_zero ev_sampleList_succ)
+open ShrincsGolfCandidate.M167_2832.TruncMaxForm
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
@@ -742,12 +757,12 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 96)) D)
     (fun r => by rw [hr0 r, hcard]) adv Q L
   rwa [hcard] at hFM
 
-/-! ### 3. Pure-Additive `M167_2832` Constants, `MaxFormHyp`, `Cov2Hyp`, & `O5_m167` -/
+/-! ### 3. Truncated `λ = 0` Pure-Quadratic `M167_2832` Constants, `MaxFormHyp`, `Cov2Hyp`, & `O5_m167` -/
 
-/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 149) / (149 · 2^179)`,
-    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.8590604 · 2^-127`). -/
-abbrev cNumM167 : Nat := 2 ^ 59 + 149
-abbrev cDenM167 : Nat := 149 * 2 ^ 179
+/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 136) / (136 · 2^179)`,
+    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.9411765 · 2^-127`). -/
+abbrev cNumM167 : Nat := 2 ^ 59 + 136
+abbrev cDenM167 : Nat := 136 * 2 ^ 179
 
 noncomputable def cMaxR : ℝ := (cNumM167 : ℝ) / (cDenM167 : ℝ)
 
@@ -757,19 +772,36 @@ noncomputable def cMax : ℝ≥0∞ := ENNReal.ofReal cMaxR
 noncomputable def aAccR : ℝ :=
   ((HT_INST * (2 ^ 50 * BGS_N0 * BGS_NM ^ 10 * BGS_NL) * HMSG_MULT : Nat) : ℝ) / (2 : ℝ) ^ 256
 
-/-- Pure-Additive first-moment occupancy bound `MU_TOT_160 / 2^160`. -/
+/-- Total occupancy mean `MU_TOT_160 / 2^160` and high/BU/tail mean `MU_HI_160 / 2^160`. -/
 noncomputable def muTotR : ℝ := (OccSummary160.MU_TOT_160 : ℝ) / (UNIT : ℝ)
+noncomputable def muHiR : ℝ := (OccSummary160.MU_HI_160 : ℝ) / (UNIT : ℝ)
 
-/-- Pure-Additive combined per-query bound `B = c_max + a_acc · μ_tot = 0.9993025 · 2^-127`. -/
-noncomputable def B_m167R : ℝ := cMaxR + aAccR * muTotR
+/-- Certified clean-head (`q ≤ 17`) second-moment cap `M2_LO_CAP_256 / 2^256` (`ρ ≤ 7.379`,
+    +17% headroom above `PairDP` `ρ_Lean ≈ 6.31` while closing `O5_m167_full ≤ 0.9997 · 2^-127`). -/
+abbrev M2_LO_CAP_256 : Nat := 12800000000
 
-/-- Deterministic `B6` second-moment bound `M2_B6_256 / 2^256`. -/
+noncomputable def m2LoCapR : ℝ := (M2_LO_CAP_256 : ℝ) / (2 : ℝ) ^ 256
+
+/-- Truncated `λ = 0` Pure-Quadratic combined per-query bound:
+    `B = c_max + (a_acc² / (4 · c_max)) · m2LoCap + a_acc · μ_hi = 0.999417 · 2^-127`. -/
+noncomputable def B_m167R : ℝ := cMaxR + aAccR ^ 2 / (4 * cMaxR) * m2LoCapR + aAccR * muHiR
+
+/-- Deterministic `B6` full second-moment bound `M2_B6_256 / 2^256` (for `Cov2Hyp`). -/
 noncomputable def m2R : ℝ := (OccSummary160.M2_B6_256 : ℝ) / (2 : ℝ) ^ 256
 
-theorem cMaxR_nonneg : 0 ≤ cMaxR := by unfold cMaxR; positivity
+theorem cMaxR_pos : 0 < cMaxR := by unfold cMaxR cNumM167 cDenM167; positivity
+theorem cMaxR_nonneg : 0 ≤ cMaxR := cMaxR_pos.le
 theorem aAccR_nonneg : 0 ≤ aAccR := by unfold aAccR; positivity
 theorem muTotR_nonneg : 0 ≤ muTotR := by unfold muTotR; positivity
-theorem B_m167R_nonneg : 0 ≤ B_m167R := by unfold B_m167R; exact add_nonneg cMaxR_nonneg (mul_nonneg aAccR_nonneg muTotR_nonneg)
+theorem muHiR_nonneg : 0 ≤ muHiR := by unfold muHiR; positivity
+theorem m2LoCapR_nonneg : 0 ≤ m2LoCapR := by unfold m2LoCapR; positivity
+theorem B_m167R_nonneg : 0 ≤ B_m167R := by
+  unfold B_m167R
+  have hc := cMaxR_pos
+  have ha := aAccR_nonneg
+  have hm := m2LoCapR_nonneg
+  have hhi := muHiR_nonneg
+  positivity
 theorem m2R_nonneg : 0 ≤ m2R := by unfold m2R; positivity
 
 theorem cMax_mul_le_one {Q : Nat} (hQ : Q ≤ 2 ^ 127) : cMax * (Q : ℝ≥0∞) ≤ 1 := by
@@ -821,38 +853,436 @@ theorem Ycov_eq_accProb_mul_cov {G D : Type} (P : Prm G D) (covered : List D →
   rw [expectedValue_def, tsum_fintype, Fintype.sum_bool]
   simp
 
-/-- **Pure-Additive `MaxFormHyp` (`M167_2832`):** zero concentration needed (`max cc Y ≤ cc + Y`)! -/
+/-! ### 3a. Clean-Head (`q ≤ 17`, Direct) vs High/BU Firewall Split -/
+
+/-- List-indexed direct coverage (`ForgeDirectFrom` on `hist[i]`). -/
+def ForgeDirectList (hist : List BgsChoice) (t : BgsChoice) : Prop :=
+  ForgeDirectFrom (fun i : Fin hist.length => hist[i]) t 0
+
+/-- List-indexed break-up event (`BU` on `hist[i]`). -/
+def BUList (hist : List BgsChoice) : Prop :=
+  BU (fun i : Fin hist.length => hist[i])
+
+/-- Clean-head coverage (`q ≤ Q_SPLIT = 17` and direct coverage). -/
+def bgsCovLo (hist : List BgsChoice) (t : BgsChoice) : Prop :=
+  hist.length ≤ Q_SPLIT ∧ ForgeDirectList hist t
+
+/-- High-load (`q > Q_SPLIT`) or break-up (`BU`) coverage. -/
+def bgsCovHi (hist : List BgsChoice) (t : BgsChoice) : Prop :=
+  (Q_SPLIT < hist.length ∧ bgsCoveredList hist t) ∨ (BUList hist ∧ bgsCoveredList hist t)
+
+private theorem forgeDirectFrom_iff_of_bij {I J : Type*} (e : I ≃ J)
+    {H₁ : I → BgsChoice} {H₂ : J → BgsChoice} (heq : ∀ i, H₁ i = H₂ (e i)) (t : BgsChoice) :
+    ForgeDirectFrom H₁ t 0 ↔ ForgeDirectFrom H₂ t 0 := by
+  unfold ForgeDirectFrom OccFirewall.coveredGLDirect OccFirewall.covered11
+  refine and_congr (forall_congr' fun r => imp_congr_right fun _ => forall_congr' fun d => or_congr ?_ ?_)
+    (forall_congr' fun j => ?_)
+  · exact ⟨fun ⟨i, h1, h2⟩ => ⟨e i, heq i ▸ h1, heq i ▸ h2⟩,
+           fun ⟨j, h1, h2⟩ => ⟨e.symm j, by simpa [heq] using h1, by simpa [heq] using h2⟩⟩
+  · exact forall_congr' fun x => imp_congr_right fun _ =>
+      ⟨fun ⟨i, h1⟩ => ⟨e i, heq i ▸ h1⟩, fun ⟨j, h1⟩ => ⟨e.symm j, by simpa [heq] using h1⟩⟩
+  · exact ⟨fun ⟨i, h1, h2⟩ => ⟨e i, heq i ▸ h1, heq i ▸ h2⟩,
+           fun ⟨j, h1, h2⟩ => ⟨e.symm j, by simpa [heq] using h1, by simpa [heq] using h2⟩⟩
+
+private theorem bu_iff_of_bij {I J : Type*} (e : I ≃ J)
+    {H₁ : I → BgsChoice} {H₂ : J → BgsChoice} (heq : ∀ i, H₁ i = H₂ (e i)) :
+    BU H₁ ↔ BU H₂ := by
+  unfold BU PS OccFirewall.PairSurj
+  refine exists_congr fun s => exists_congr fun x => forall_congr' fun y => ?_
+  exact ⟨fun ⟨i, h1, h2⟩ => ⟨e i, by simpa [heq] using h1, by simpa [heq] using h2⟩,
+         fun ⟨j, h1, h2⟩ => ⟨e.symm j, by simpa [heq] using h1, by simpa [heq] using h2⟩⟩
+
+theorem forgeDirectList_ofFn_iff {q : Nat} (H : Fin q → BgsChoice) (t : BgsChoice) :
+    ForgeDirectList (List.ofFn H) t ↔ ForgeDirectFrom H t 0 := by
+  unfold ForgeDirectList
+  let e : Fin (List.ofFn H).length ≃ Fin q := finCongr (List.length_ofFn (f := H))
+  exact forgeDirectFrom_iff_of_bij e (fun i => by simp [e]; rfl) t
+
+theorem buList_ofFn_iff {q : Nat} (H : Fin q → BgsChoice) :
+    BUList (List.ofFn H) ↔ BU H := by
+  unfold BUList
+  let e : Fin (List.ofFn H).length ≃ Fin q := finCongr (List.length_ofFn (f := H))
+  exact bu_iff_of_bij e (fun i => by simp [e]; rfl)
+
+theorem buList_cons {x : BgsChoice} {l : List BgsChoice} (h : BUList l) : BUList (x :: l) := by
+  rcases h with ⟨s, a, ha⟩
+  refine ⟨s, a, fun y => ?_⟩
+  obtain ⟨i, h1, h2⟩ := ha y
+  exact ⟨i.succ, h1, h2⟩
+
+theorem bgsCovHi_cons (x : BgsChoice) (l : List BgsChoice) (t : BgsChoice) (h : bgsCovHi l t) :
+    bgsCovHi (x :: l) t := by
+  have hcov : bgsCoveredList l t → bgsCoveredList (x :: l) t :=
+    bgsCoveredList_mono l (x :: l) t fun _ hy => List.mem_cons_of_mem x hy
+  rcases h with ⟨hlen, hc⟩ | ⟨hbu, hc⟩
+  · exact Or.inl ⟨by simp; omega, hcov hc⟩
+  · exact Or.inr ⟨buList_cons hbu, hcov hc⟩
+
+theorem bgsCovHi_nil (t : BgsChoice) : ¬ bgsCovHi [] t := by
+  rintro (⟨_, hc⟩ | ⟨_, hc⟩) <;> exact bgsCoveredList_nil t hc
+
+theorem bgsCovLo_nil (t : BgsChoice) : ¬ bgsCovLo [] t := by
+  rintro ⟨_, _, h11⟩
+  obtain ⟨i, _⟩ := h11 ⟨0, by decide⟩
+  exact i.elim0
+
+theorem bgsCoveredList_split (hist : List BgsChoice) (t : BgsChoice) (hcov : bgsCoveredList hist t) :
+    bgsCovLo hist t ∨ bgsCovHi hist t := by
+  by_cases hlen : hist.length ≤ Q_SPLIT
+  · let H : Fin hist.length → BgsChoice := fun i => hist[i]
+    have hof : List.ofFn H = hist := List.ofFn_getElem
+    have hcovH : bgsCovered H t := (bgsCoveredList_ofFn_iff H t).mp (hof.symm ▸ hcov)
+    rcases bgsCovered_partition_disjoint H t hcovH with ⟨_, hdir⟩ | ⟨s, hps, _⟩
+    · exact Or.inl ⟨hlen, hdir⟩
+    · exact Or.inr (Or.inr ⟨⟨s, hps⟩, hcov⟩)
+  · exact Or.inr (Or.inl ⟨Nat.lt_of_not_ge hlen, hcov⟩)
+
+section ProbRatBridge
+attribute [local instance 10] Classical.propDecidable
+
+private theorem ev_sampleBgsChoice_ofRat' {f : BgsChoice → ℚ} (hf : ∀ b, 0 ≤ f b) :
+    expectedValue sampleBgsChoice (fun b => ENNReal.ofReal (f b : ℝ)) =
+      ENNReal.ofReal ((umean BgsChoice f : ℚ) : ℝ) := by
+  rw [expectedValue_def]
+  simp_rw [probOutput_sampleBgsChoice, tsum_fintype]
+  rw [← Finset.mul_sum, ← ENNReal.ofReal_sum_of_nonneg (fun b _ => by exact_mod_cast hf b)]
+  have hcard : (0 : ℝ) < (Fintype.card BgsChoice : ℝ) := by
+    have : 0 < Fintype.card BgsChoice := Fintype.card_pos
+    exact_mod_cast this
+  rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_inv_of_pos hcard,
+    ← ENNReal.ofReal_mul (inv_nonneg.mpr hcard.le)]
+  congr 1
+  unfold umean
+  rw [Rat.cast_div, Rat.cast_sum, Rat.cast_natCast, inv_mul_eq_div]
+
+private theorem ev_sampleList_bgs_ofRat' :
+    ∀ (q : Nat) {g : List BgsChoice → ℚ}, (∀ l, 0 ≤ g l) →
+      expectedValue (VarDecomp.sampleList sampleBgsChoice q) (fun l => ENNReal.ofReal (g l : ℝ)) =
+        ENNReal.ofReal ((umean (Fin q → BgsChoice) (fun H => g (List.ofFn H)) : ℚ) : ℝ)
+  | 0, g, _ => by
+    rw [ev_sampleList_zero]
+    have huniq : umean (Fin 0 → BgsChoice) (fun H => g (List.ofFn H)) = g [] := by
+      have hc : umean (Fin 0 → BgsChoice) (fun _ => g []) = g [] := umean_const _ _
+      refine (umean_congr fun H => ?_).trans hc
+      rw [List.ofFn_zero]
+    rw [huniq]
+  | q + 1, g, hg => by
+    rw [ev_sampleList_succ]
+    have hinner : ∀ x : BgsChoice,
+        expectedValue (VarDecomp.sampleList sampleBgsChoice q) (fun xs => ENNReal.ofReal (g (x :: xs) : ℝ)) =
+        ENNReal.ofReal ((umean (Fin q → BgsChoice) (fun Hs => g (x :: List.ofFn Hs)) : ℚ) : ℝ) :=
+      fun x => ev_sampleList_bgs_ofRat' q (fun xs => hg (x :: xs))
+    simp_rw [hinner]
+    rw [ev_sampleBgsChoice_ofRat' (fun x => umean_nonneg fun Hs => hg _)]
+    refine congrArg ENNReal.ofReal (congrArg Rat.cast ?_)
+    let eCons : (Fin (q + 1) → BgsChoice) ≃ BgsChoice × (Fin q → BgsChoice) :=
+      { toFun := fun H => (H 0, fun i => H i.succ)
+        invFun := fun p => Fin.cons p.1 p.2
+        left_inv := fun H => by funext i; refine Fin.cases rfl (fun _ => rfl) i
+        right_inv := fun ⟨x, xs⟩ => Prod.ext rfl (by funext i; rfl) }
+    rw [← umean_equiv eCons.symm, umean_prod]
+    exact umean_congr fun x => umean_congr fun xs => by
+      change g (x :: List.ofFn xs) = g (List.ofFn (Fin.cons x xs))
+      rw [List.ofFn_succ]; rfl
+
+private theorem cfun_eq_umean_gen (covP : List BgsChoice → BgsChoice → Prop) (l : List BgsChoice) :
+    cfun sampleBgsChoice covP l =
+      ENNReal.ofReal ((umean BgsChoice (fun t => if covP l t then (1 : ℚ) else 0) : ℚ) : ℝ) := by
+  unfold cfun
+  have hpt : (fun b => VarDecomp.ind (covP l b)) =
+      fun b => ENNReal.ofReal (((if covP l b then (1 : ℚ) else 0) : ℚ) : ℝ) := by
+    funext b; unfold VarDecomp.ind
+    by_cases h : covP l b
+    · rw [if_pos h, if_pos h]; simp
+    · rw [if_neg h, if_neg h]; simp
+  rw [hpt]
+  exact ev_sampleBgsChoice_ofRat' (fun _ => by split_ifs <;> norm_num)
+
+theorem cover1R_eq_umean_gen (covP : List BgsChoice → BgsChoice → Prop) (q : Nat) :
+    cover1R sampleBgsChoice covP q =
+      ((umean (Fin q → BgsChoice) fun H =>
+        umean BgsChoice fun t => if covP (List.ofFn H) t then (1 : ℚ) else 0) : ℝ) := by
+  unfold cover1R cover1
+  rw [show cfun sampleBgsChoice covP =
+      fun l => ENNReal.ofReal ((umean BgsChoice (fun t => if covP l t then (1 : ℚ) else 0) : ℚ) : ℝ)
+      from funext (cfun_eq_umean_gen covP)]
+  rw [ev_sampleList_bgs_ofRat' q (fun _ => umean_nonneg fun _ => by split_ifs <;> norm_num)]
+  rw [ENNReal.toReal_ofReal (by exact_mod_cast umean_nonneg fun _ => umean_nonneg fun _ => by split_ifs <;> norm_num)]
+
+theorem pairCoverR_eq_umean_gen (covP : List BgsChoice → BgsChoice → Prop) (q : Nat) :
+    pairCoverR sampleBgsChoice covP q =
+      ((umean (Fin q → BgsChoice) fun H =>
+        (umean BgsChoice fun t => if covP (List.ofFn H) t then (1 : ℚ) else 0) ^ 2) : ℝ) := by
+  unfold pairCoverR pairCover
+  have hsq : ∀ l : List BgsChoice,
+      cfun sampleBgsChoice covP l ^ 2 =
+      ENNReal.ofReal (((umean BgsChoice (fun t => if covP l t then (1 : ℚ) else 0) ^ 2 : ℚ) : ℝ)) := fun l => by
+    rw [cfun_eq_umean_gen, ← ENNReal.ofReal_pow (by exact_mod_cast umean_nonneg fun _ => by split_ifs <;> norm_num)]
+    congr 1; push_cast; rfl
+  simp_rw [hsq]
+  rw [ev_sampleList_bgs_ofRat' q (fun _ => sq_nonneg _)]
+  rw [ENNReal.toReal_ofReal (by exact_mod_cast umean_nonneg fun _ => sq_nonneg _)]
+
+/-- **Certified High/BU/Tail Mean (`OccSummary160.MU_HI_160`):**
+    For any uniform surviving-position distribution `posD` with `|Pos| ≥ M_PR`,
+    `E[covDen posD sampleBgsChoice bgsCovHi] ≤ MU_HI_160 / 2^160`. -/
+theorem occ_mean_hi_le {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : ProbComp Pos)
+    (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
+    (hN : M_PR ≤ Fintype.card Pos) :
+    expectedValue (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
+        (covDen posD sampleBgsChoice bgsCovHi) ≤
+      ENNReal.ofReal muHiR := by
+  have h1 : 1 ≤ Fintype.card Pos := le_trans (by unfold M_PR; decide) hN
+  rw [mean_covDen_eq posD sampleBgsChoice bgsCovHi hpos h1 LOAD_R97]
+  apply ENNReal.ofReal_le_ofReal
+  refine avg_occ_mean_hi_le hN
+    (cover1R_mono_of_cons sampleBgsChoice bgsCovHi_cons)
+    (cover1R_zero sampleBgsChoice bgsCovHi_nil)
+    (cover1R_nonneg sampleBgsChoice)
+    (cover1R_le_one sampleBgsChoice) ?_ ?_
+  · intro q _ hq
+    rw [cover1R_eq_umean_gen bgsCovHi q]
+    have hiff : ∀ (H : Fin q → BgsChoice) (t : BgsChoice),
+        bgsCovHi (List.ofFn H) t ↔ BU H ∧ bgsCovered H t := fun H t => by
+      unfold bgsCovHi
+      rw [List.length_ofFn, buList_ofFn_iff, bgsCoveredList_ofFn_iff]
+      have hnot : ¬ (Q_SPLIT < q) := by omega
+      simp [hnot]
+    have hcongr : umean (Fin q → BgsChoice) (fun H =>
+          umean BgsChoice fun t => if bgsCovHi (List.ofFn H) t then (1 : ℚ) else 0) =
+        umean (Fin q → BgsChoice) (fun H =>
+          umean BgsChoice fun t => if BU H ∧ bgsCovered H t then (1 : ℚ) else 0) :=
+      umean_congr fun H => umean_congr fun t => if_congr (hiff H t) rfl rfl
+    rw [hcongr]
+    have hq_cut : q ≤ Q_CUT := le_trans hq (by decide)
+    have hle : ((umean (Fin q → BgsChoice) fun H =>
+          umean BgsChoice fun t => if BU H ∧ bgsCovered H t then (1 : ℚ) else 0 : ℚ) : ℝ) ≤
+        (((buRow q : ℚ) / (UNIT : ℚ) : ℚ) : ℝ) := by exact_mod_cast umean_bu_cov_le hq_cut
+    simpa only [Rat.cast_div, Rat.cast_natCast] using hle
+  · intro q hq_gt hq_cut
+    rw [cover1R_eq_umean_gen bgsCovHi q]
+    have hiff : ∀ (H : Fin q → BgsChoice) (t : BgsChoice),
+        bgsCovHi (List.ofFn H) t ↔ bgsCovered H t := fun H t => by
+      unfold bgsCovHi
+      rw [List.length_ofFn, buList_ofFn_iff, bgsCoveredList_ofFn_iff]
+      constructor
+      · rintro (⟨_, hc⟩ | ⟨_, hc⟩) <;> exact hc
+      · intro hc; exact Or.inl ⟨hq_gt, hc⟩
+    have hcongr : umean (Fin q → BgsChoice) (fun H =>
+          umean BgsChoice fun t => if bgsCovHi (List.ofFn H) t then (1 : ℚ) else 0) =
+        umean (Fin q → BgsChoice) (fun H =>
+          umean BgsChoice fun t => if bgsCovered H t then (1 : ℚ) else 0) :=
+      umean_congr fun H => umean_congr fun t => if_congr (hiff H t) rfl rfl
+    rw [hcongr]
+    have hle : ((umean (Fin q → BgsChoice) fun H =>
+          umean BgsChoice fun t => if bgsCovered H t then (1 : ℚ) else 0 : ℚ) : ℝ) ≤
+        ((((diagTbl q 0 : ℚ) + (buRow q : ℚ)) / (UNIT : ℚ) : ℚ) : ℝ) := by
+      exact_mod_cast umean_bgsCovered_le hq_cut
+    simpa only [Rat.cast_div, Rat.cast_add, Rat.cast_natCast] using hle
+
+/-- Clean-head mean bound for ANY `M_PR ≤ m ≤ HT_INST` (`≤ 1.014 · MU_LO_160 / UNIT`). -/
+theorem avg_cover1_bgsCovLo_le {m : Nat} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) :
+    ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (m : ℝ)) LOAD_R97
+        (cover1R sampleBgsChoice bgsCovLo) ≤
+      ((1014 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ)) := by
+  rw [avg_eq_sum_binom]
+  have hQ_le : Q_SPLIT + 1 ≤ LOAD_R97 + 1 := by decide
+  have htrunc : ∑ k ∈ Finset.range (LOAD_R97 + 1),
+        binomPmfR (1 / (m : ℝ)) LOAD_R97 k * cover1R sampleBgsChoice bgsCovLo k =
+      ∑ i ∈ Finset.range Q_SPLIT,
+        binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1) := by
+    rw [← Finset.sum_subset (Finset.range_mono hQ_le)]
+    · rw [Finset.sum_range_succ', cover1R_zero sampleBgsChoice bgsCovLo_nil, mul_zero, add_zero]
+    · intro k _ hnk
+      have hgt : Q_SPLIT < k := by rw [Finset.mem_range] at hnk; omega
+      have hzero : cover1R sampleBgsChoice bgsCovLo k = 0 :=
+        cover1R_eq_zero_of_gt sampleBgsChoice (fun _ _ hlt h => (not_lt.mpr h.1) hlt) hgt
+      rw [hzero, mul_zero]
+  rw [htrunc]
+  have hterm : ∀ i ∈ Finset.range Q_SPLIT,
+      binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1) ≤
+      ((1014 : ℝ) / 1000) *
+        (binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1)) := by
+    intro i hi
+    have hiq : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
+    have hkL : i + 1 ≤ LOAD_R97 := le_trans hiq (by decide)
+    have hbm := binom_load_m_le hlo hhi hkL
+    have hfac_le : (if 6 ≤ i + 1 then (1 : ℝ) else (1014 : ℝ) / 1000) ≤ (1014 : ℝ) / 1000 := by
+      split_ifs <;> norm_num
+    have hpmf : binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) ≤
+        ((1014 : ℝ) / 1000) * binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) := by
+      unfold binomPmfR
+      have hbase_nn : 0 ≤ (1 / (M_PR : ℝ)) ^ (i + 1) * (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - (i + 1)) := by
+        have h1mp : 0 ≤ 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
+        exact mul_nonneg (pow_nonneg (by unfold M_PR; positivity) _) (pow_nonneg h1mp _)
+      have h1 : (1 / (m : ℝ)) ^ (i + 1) * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - (i + 1)) ≤
+          ((1014 : ℝ) / 1000) * ((1 / (M_PR : ℝ)) ^ (i + 1) * (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - (i + 1))) :=
+        hbm.trans (mul_le_mul_of_nonneg_right hfac_le hbase_nn)
+      have hc_nn : (0 : ℝ) ≤ (LOAD_R97.choose (i + 1) : ℝ) := Nat.cast_nonneg _
+      have h2 := mul_le_mul_of_nonneg_left h1 hc_nn
+      linarith
+    have hcov_nn : 0 ≤ cover1R sampleBgsChoice bgsCovLo (i + 1) := cover1R_nonneg _ _
+    have h3 := mul_le_mul_of_nonneg_right hpmf hcov_nn
+    linarith
+  calc ∑ i ∈ Finset.range Q_SPLIT,
+        binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1)
+      ≤ ∑ i ∈ Finset.range Q_SPLIT, ((1014 : ℝ) / 1000) *
+          (binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1)) :=
+        Finset.sum_le_sum hterm
+    _ = ((1014 : ℝ) / 1000) * ∑ i ∈ Finset.range Q_SPLIT,
+          binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1) := by
+        rw [Finset.mul_sum]
+    _ ≤ ((1014 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ)) := by
+        refine mul_le_mul_of_nonneg_left (sum_binom_lo_le (cover1R_nonneg sampleBgsChoice) ?_) (by norm_num)
+        intro q _ hq
+        rw [cover1R_eq_umean_gen bgsCovLo q]
+        have hiff : ∀ (H : Fin q → BgsChoice) (t : BgsChoice),
+            bgsCovLo (List.ofFn H) t ↔ ForgeDirectFrom H t 0 := fun H t => by
+          unfold bgsCovLo
+          rw [List.length_ofFn, forgeDirectList_ofFn_iff]
+          simp [hq]
+        have hcongr : umean (Fin q → BgsChoice) (fun H =>
+              umean BgsChoice fun t => if bgsCovLo (List.ofFn H) t then (1 : ℚ) else 0) =
+            umean (Fin q → BgsChoice) (fun H =>
+              umean BgsChoice fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0) :=
+          umean_congr fun H => umean_congr fun t => if_congr (hiff H t) rfl rfl
+        rw [hcongr]
+        have hq_cut : q ≤ Q_CUT := le_trans hq (by decide)
+        have h0 := umean_forgeDirectFrom_0_le q
+        rw [← diagTbl_eq_diagVal hq_cut (Or.inl rfl)] at h0
+        have hle : ((umean (Fin q → BgsChoice) fun H =>
+              umean BgsChoice fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0 : ℚ) : ℝ) ≤
+            (((diagTbl q 0 : ℚ) / (UNIT : ℚ) : ℚ) : ℝ) := by exact_mod_cast h0
+        simpa only [Rat.cast_div, Rat.cast_natCast] using hle
+
+/-- **Clean-Head Pair-DP Second-Moment Contract (`PairLoHyp`):**
+    Satisfied directly by `PairDPSummary` via `pairLoHyp_of_pairCoverDirect` below! -/
+def PairLoHyp (m2LoR : ℝ) : Prop :=
+  ∀ {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : ProbComp Pos),
+    (∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹) →
+    M_PR ≤ Fintype.card Pos → Fintype.card Pos ≤ HT_INST →
+    expectedValue (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
+      (fun t => covDen posD sampleBgsChoice bgsCovLo t ^ 2) ≤ ENNReal.ofReal m2LoR
+
+/-- Ready-made bridge from `PairDPSummary`'s `q = 1..17` per-`q` `pairCoverDirect` bound
+    directly to `PairLoHyp m2LoR` (zero `ProbComp` work needed in `PairDPSummary`!). -/
+theorem pairLoHyp_of_pairCoverDirect {pairBound : Nat → ℝ} {ep2LoR m2LoR : ℝ}
+    (hpair_le : ∀ q, 1 ≤ q → q ≤ Q_SPLIT →
+      ((umean (Fin q → BgsChoice) fun H =>
+        (umean BgsChoice fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0) ^ 2 : ℚ) : ℝ) ≤
+        pairBound q)
+    (hsum : ∑ i ∈ Finset.range Q_SPLIT,
+      (if 6 ≤ i + 1 then (1 : ℝ) else (1014 : ℝ) / 1000) *
+        binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * pairBound (i + 1) ≤ ep2LoR)
+    (hcomb : ((1000001 : ℝ) / 1000000) * (((1014 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ))) ^ 2 +
+      (1 / (M_PR : ℝ)) * ep2LoR ≤ m2LoR) :
+    PairLoHyp m2LoR := by
+  intro Pos _ _ posD hpos hN hN_le
+  set N := Fintype.card Pos
+  have hN2 : 2 ≤ N := le_trans (by unfold M_PR; decide) hN
+  have hQ1 : 1 ≤ Q_SPLIT := by decide
+  have hK : ∀ l b, Q_SPLIT < l.length → ¬ bgsCovLo l b := fun _ _ hlt h => (not_lt.mpr h.1) hlt
+  refine (secondMoment_covDen_trunc_le posD sampleBgsChoice bgsCovLo hpos hN2 hQ1 hK LOAD_R97).trans ?_
+  apply ENNReal.ofReal_le_ofReal
+  have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
+  have hp0 : 0 ≤ 1 / (N : ℝ) := by positivity
+  have hp1 : 1 / (N : ℝ) ≤ 1 := by rw [div_le_one hNpos]; exact_mod_cast (show 1 ≤ N by omega)
+  have havg1_nn : 0 ≤ ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+      (cover1R sampleBgsChoice bgsCovLo) := VarDecomp.avg_nonneg' hp0 hp1 LOAD_R97 (cover1R_nonneg sampleBgsChoice)
+  have havg1_le := avg_cover1_bgsCovLo_le hN hN_le
+  have havg1_sq : ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+      (cover1R sampleBgsChoice bgsCovLo) ^ 2 ≤
+      (((1014 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ))) ^ 2 :=
+    pow_le_pow_left₀ havg1_nn havg1_le 2
+  have hpow33 : ((1 - 1 / (N : ℝ))⁻¹) ^ (2 * Q_SPLIT - 1) ≤ (1000001 : ℝ) / 1000000 :=
+    inv_one_sub_pow33_le hN
+  have hterm1 : ((1 - 1 / (N : ℝ))⁻¹) ^ (2 * Q_SPLIT - 1) *
+      ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+        (cover1R sampleBgsChoice bgsCovLo) ^ 2 ≤
+      ((1000001 : ℝ) / 1000000) * (((1014 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ))) ^ 2 :=
+    mul_le_mul hpow33 havg1_sq (sq_nonneg _) (by positivity)
+  have havg2_nn : 0 ≤ ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+      (pairCoverR sampleBgsChoice bgsCovLo) := VarDecomp.avg_nonneg' hp0 hp1 LOAD_R97 (pairCoverR_nonneg sampleBgsChoice)
+  have havg2_le : ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+      (pairCoverR sampleBgsChoice bgsCovLo) ≤ ep2LoR := by
+    rw [avg_eq_sum_binom]
+    have hQ_le : Q_SPLIT + 1 ≤ LOAD_R97 + 1 := by decide
+    have htrunc : ∑ k ∈ Finset.range (LOAD_R97 + 1),
+          binomPmfR (1 / (N : ℝ)) LOAD_R97 k * pairCoverR sampleBgsChoice bgsCovLo k =
+        ∑ i ∈ Finset.range Q_SPLIT,
+          binomPmfR (1 / (N : ℝ)) LOAD_R97 (i + 1) * pairCoverR sampleBgsChoice bgsCovLo (i + 1) := by
+      rw [← Finset.sum_subset (Finset.range_mono hQ_le)]
+      · rw [Finset.sum_range_succ', VarDecomp.pairCoverR_zero sampleBgsChoice bgsCovLo_nil, mul_zero, add_zero]
+      · intro k _ hnk
+        have hgt : Q_SPLIT < k := by rw [Finset.mem_range] at hnk; omega
+        rw [pairCoverR_eq_zero_of_gt sampleBgsChoice hK hgt, mul_zero]
+    rw [htrunc]
+    refine (Finset.sum_le_sum fun i hi => ?_).trans hsum
+    have hiq : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
+    have hkL : i + 1 ≤ LOAD_R97 := le_trans hiq (by decide)
+    have hpmf : binomPmfR (1 / (N : ℝ)) LOAD_R97 (i + 1) ≤
+        (if 6 ≤ i + 1 then (1 : ℝ) else (1014 : ℝ) / 1000) * binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) := by
+      unfold binomPmfR
+      have h1 := binom_load_m_le hN hN_le hkL
+      have hc_nn : (0 : ℝ) ≤ (LOAD_R97.choose (i + 1) : ℝ) := Nat.cast_nonneg _
+      have h2 := mul_le_mul_of_nonneg_left h1 hc_nn
+      linarith
+    have hpc : pairCoverR sampleBgsChoice bgsCovLo (i + 1) ≤ pairBound (i + 1) := by
+      rw [pairCoverR_eq_umean_gen bgsCovLo (i + 1)]
+      have hiff : ∀ (H : Fin (i + 1) → BgsChoice) (t : BgsChoice),
+          bgsCovLo (List.ofFn H) t ↔ ForgeDirectFrom H t 0 := fun H t => by
+        unfold bgsCovLo; rw [List.length_ofFn, forgeDirectList_ofFn_iff]; simp [hiq]
+      have hcongr : umean (Fin (i + 1) → BgsChoice) (fun H =>
+            (umean BgsChoice fun t => if bgsCovLo (List.ofFn H) t then (1 : ℚ) else 0) ^ 2) =
+          umean (Fin (i + 1) → BgsChoice) (fun H =>
+            (umean BgsChoice fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0) ^ 2) :=
+        umean_congr fun H => by rw [umean_congr fun t => if_congr (hiff H t) rfl rfl]
+      rw [hcongr]
+      exact hpair_le (i + 1) (by omega) hiq
+    have hpmf_rhs_nn : 0 ≤ (if 6 ≤ i + 1 then (1 : ℝ) else (1014 : ℝ) / 1000) *
+        binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) := by
+      have h1mp : 0 ≤ 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
+      have hfac_nn : 0 ≤ (if 6 ≤ i + 1 then (1 : ℝ) else (1014 : ℝ) / 1000) := by split_ifs <;> norm_num
+      unfold binomPmfR
+      exact mul_nonneg hfac_nn (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (by unfold M_PR; positivity) _))
+        (pow_nonneg h1mp _))
+    exact mul_le_mul hpmf hpc (pairCoverR_nonneg _ _) hpmf_rhs_nn
+  have hinv_le : (1 : ℝ) / (N : ℝ) ≤ 1 / (M_PR : ℝ) :=
+    one_div_le_one_div_of_le hmpr_pos (by exact_mod_cast hN)
+  have hterm2 : (1 / (N : ℝ)) * ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (N : ℝ)) LOAD_R97
+      (pairCoverR sampleBgsChoice bgsCovLo) ≤ (1 / (M_PR : ℝ)) * ep2LoR :=
+    mul_le_mul hinv_le havg2_le havg2_nn (by positivity)
+  linarith
+
+end ProbRatBridge
+
+/-- **Truncated `λ = 0` Pure-Quadratic `MaxFormHyp` (`M167_2832`, `S = 2,825 B`):**
+    `E[max cMax (aAcc · cov)] ≤ cMax + (aAcc² / (4 · cMax)) · m2LoCap + aAcc · μ_hi = B_m167R`. -/
 theorem maxFormHyp_m167 {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
     (P : Prm G (Pos × BgsChoice)) (posD : ProbComp Pos)
     (hdist : P.dist = digestD posD sampleBgsChoice)
     (hpos : ∀ p, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹)
-    (hN : M_PR ≤ Fintype.card Pos)
-    (hacc : P.accProb ≤ ENNReal.ofReal aAccR) :
+    (hN : M_PR ≤ Fintype.card Pos) (hN_le : Fintype.card Pos ≤ HT_INST)
+    (hacc : P.accProb ≤ ENNReal.ofReal aAccR)
+    (hPair : PairLoHyp m2LoCapR) :
     MaxFormHyp P covPair (2 ^ 40) R97_EARLY_CAP cMax (ENNReal.ofReal B_m167R) := by
   unfold MaxFormHyp
   rw [load_r97_eq, hdist, sampleList_r97_eq_varDecomp]
-  have hpt : ∀ t, max cMax (Ycov P covPair t) ≤
-      cMax + ENNReal.ofReal aAccR * covDen posD sampleBgsChoice bgsCoveredList t := fun t => by
-    calc max cMax (Ycov P covPair t)
-        ≤ cMax + Ycov P covPair t := max_le le_self_add le_add_self
-      _ = cMax + P.accProb * covDen posD sampleBgsChoice bgsCoveredList t := by
-          rw [Ycov_eq_accProb_mul_cov, cov_eq_covDen P posD hdist t]
-      _ ≤ cMax + ENNReal.ofReal aAccR * covDen posD sampleBgsChoice bgsCoveredList t :=
-          add_le_add le_rfl (mul_le_mul' hacc le_rfl)
-  calc expectedValue (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
-        (fun t => max cMax (Ycov P covPair t))
-      ≤ expectedValue (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
-          (fun t => cMax + ENNReal.ofReal aAccR * covDen posD sampleBgsChoice bgsCoveredList t) :=
-        expectedValue_mono _ hpt
-    _ = cMax + ENNReal.ofReal aAccR *
-          expectedValue (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
-            (covDen posD sampleBgsChoice bgsCoveredList) := by
-        rw [expectedValue_add, ev_const, ev_const_mul]
-    _ ≤ cMax + ENNReal.ofReal aAccR * ENNReal.ofReal muTotR :=
-        add_le_add le_rfl (mul_le_mul' le_rfl (occ_mean_le posD hpos hN))
-    _ = ENNReal.ofReal B_m167R := by
-        unfold cMax B_m167R
-        rw [← ENNReal.ofReal_mul aAccR_nonneg, ← ENNReal.ofReal_add cMaxR_nonneg (mul_nonneg aAccR_nonneg muTotR_nonneg)]
+  have hmono : ∀ t, max cMax (Ycov P covPair t) ≤
+      max (ENNReal.ofReal cMaxR) (ENNReal.ofReal aAccR * covDen posD sampleBgsChoice bgsCoveredList t) := fun t => by
+    rw [Ycov_eq_accProb_mul_cov, cov_eq_covDen P posD hdist t]
+    exact max_le_max_left _ (mul_le_mul' hacc le_rfl)
+  refine (expectedValue_mono _ hmono).trans ?_
+  exact ev_max_le_quad_ofReal
+    (VarDecomp.sampleList (digestD posD sampleBgsChoice) LOAD_R97)
+    cMaxR_pos aAccR_nonneg m2LoCapR_nonneg muHiR_nonneg
+    (covDen posD sampleBgsChoice bgsCoveredList)
+    (covDen posD sampleBgsChoice bgsCovLo)
+    (covDen posD sampleBgsChoice bgsCovHi)
+    (fun t => covDen_le_add posD sampleBgsChoice bgsCoveredList bgsCovLo bgsCovHi bgsCoveredList_split t)
+    (hPair posD hpos hN hN_le)
+    (occ_mean_hi_le posD hpos hN)
 
 /-- **Pure-Additive `Cov2Hyp` (`M167_2832`):** directly from `OccComplete.occ_cov2_le`. -/
 theorem cov2Hyp_m167 {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
@@ -953,10 +1383,10 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
       have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 95)⁻¹) +
           ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65440 ≤
           ((2 : ℝ) ^ 127)⁻¹ := by
-        unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muTotR m2R epsPR
+        unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
         unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
           HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
-          OccSummary160.MU_TOT_160 OccSummary160.M2_B6_256 UNIT
+          OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
         push_cast; norm_num
       have hdiv : ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
           (Q : ℝ) * (((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65440) := by
@@ -1008,10 +1438,10 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
     have hcoef : B_m167R + ((2 : ℝ) ^ 78)⁻¹ * (((2 : ℝ) ^ 95)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 95)⁻¹ ^ 2) +
         ((2 : ℝ) ^ 78 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 95 ≤
         ((2 : ℝ) ^ 127)⁻¹ := by
-      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muTotR m2R epsPR
+      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
       unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
         HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
-        OccSummary160.MU_TOT_160 OccSummary160.M2_B6_256 UNIT
+        OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
       push_cast; norm_num
     have hdiv : ((2 : ℝ) ^ 78 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
         (Q : ℝ) * (((2 : ℝ) ^ 78 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 95) := by

@@ -12,7 +12,7 @@ Zero dependency on `Bgs4.Scheme` or `Machine/`. Assembles:
    `IdealSecure (sizes := M167Sizes) idealProgram`.
 3. `m167_certificate_of_machine`: parameterized `ShrincsGolf.Certificate (m167Sub layout image) C`
    for any admitted RV64IM `(layout, image)` satisfying `OutputRefines`, `CompRefines`,
-   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 565,600`).
+   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 565,000`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -123,10 +123,10 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
     have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 95)⁻¹) +
         ((2 : ℝ) ^ 46 * m2R + slackR) / 65440 ≤ ((2 : ℝ) ^ 127)⁻¹ := by
       dsimp only [slackR]
-      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muTotR m2R epsPR
+      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
       unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
         HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
-        OccSummary160.MU_TOT_160 OccSummary160.M2_B6_256 UNIT
+        OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
       push_cast; norm_num
     have hdiv : ((2 : ℝ) ^ 46 * m2R + slackR) ≤ (Q : ℝ) * (((2 : ℝ) ^ 46 * m2R + slackR) / 65440) := by
       have hnn : 0 ≤ (2 : ℝ) ^ 46 * m2R + slackR := add_nonneg hnnM2 hslack_nn
@@ -165,10 +165,10 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
     have hcoef : B_m167R + ((2 : ℝ) ^ 78)⁻¹ * (((2 : ℝ) ^ 95)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 95)⁻¹ ^ 2) +
         ((2 : ℝ) ^ 78 * m2R + slackR) / (2 : ℝ) ^ 95 ≤ ((2 : ℝ) ^ 127)⁻¹ := by
       dsimp only [slackR]
-      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muTotR m2R epsPR
+      unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
       unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
         HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
-        OccSummary160.MU_TOT_160 OccSummary160.M2_B6_256 UNIT
+        OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
       push_cast; norm_num
     have hdiv : ((2 : ℝ) ^ 78 * m2R + slackR) ≤ (Q : ℝ) * (((2 : ℝ) ^ 78 * m2R + slackR) / (2 : ℝ) ^ 95) := by
       have hnn : 0 ≤ (2 : ℝ) ^ 78 * m2R + slackR := add_nonneg hnnM2 hslack_nn
@@ -185,8 +185,8 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
 
 private theorem otherCountO_eq_otherCount (st : DetState) : otherCountO st = otherCount st := rfl
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,828 B`, 100% Pure-Additive).** -/
-theorem ideal_secure_m167 : IdealSecure (sizes := M167Sizes) idealProgram := by
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,825 B`, Truncated Quadratic Max-Form).** -/
+theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M167Sizes) idealProgram := by
   intro adv Q hQ1
   by_cases hQlo : Q < Q_MIN_M167
   · rw [security_below_keygen adv Q hQlo]; exact bot_le
@@ -228,7 +228,7 @@ theorem ideal_secure_m167 : IdealSecure (sizes := M167Sizes) idealProgram := by
             (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR) := by
         intro E
         by_cases hgood : M_PR ≤ (survivingPos E.e).card
-        · have h1 := r97Cost_Pfam_le_beta E adv hQhi hgood
+        · have h1 := r97Cost_Pfam_le_beta E adv hQhi hgood hPair
           have h2 := prob_badHalfCasc_detGame_le E adv hQhi hgood
           have hadd : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
               Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
@@ -287,12 +287,13 @@ theorem ideal_secure_m167 : IdealSecure (sizes := M167Sizes) idealProgram := by
     machine refinement, termination, and verification-cycle bounds. -/
 theorem m167_certificate_of_machine
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
+    (hPair : PairLoHyp m2LoCapR)
     (hadm : (m167Sub layout image).Admission)
     (href : OutputRefines layout image)
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 565600)
+    (hclim : C ≤ 565000)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm
@@ -301,7 +302,7 @@ theorem m167_certificate_of_machine
   verificationCycles := hcyc
   verificationCycleLimit := hclim
   verificationCompressionLimit := submission_verificationCompressionLimit hcomp
-  security := submission_security_of_ideal layout image ideal_secure_m167 href hcalls
+  security := submission_security_of_ideal layout image (ideal_secure_m167 hPair) href hcalls
   termination := hterm
 
 end ShrincsGolfCandidate.M167_2832.SecFinish

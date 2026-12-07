@@ -99,7 +99,7 @@ theorem finite_site : Finite Site := by
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_ten l.val))
         have hci : ci.val < 1024 := lt_trans (lt_of_lt_of_le ci.isLt (WotsCode.htL_le_22 l.val)) (by decide)
-        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))
+        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_65 l.val) (by decide))
         (5, ⟨l.val, hl⟩, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩, 0, ⟨step.val, hst⟩)
     | .htLeaf l tr lf =>
         have hl : l.val < BGS_ROUNDS := lt_trans l.isLt (by decide)
@@ -380,11 +380,20 @@ theorem sampleFullSecretsForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (sk :
   rcases hω with ⟨_, _, _, _, _, _, _, _, rfl⟩
   rfl
 
-/-- Replace the shared lazy random oracle of the trimmed plain game by eager
-    `ω ← sampleFullSecrets M_FTS M_WOTS (allDomain Q adv)` and `g ← tableDraw (allDomain Q adv)`. -/
+theorem sampleFullSecretsPisForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (sk : SecretKey)
+    {ω : FullSecrets mFts mWots} (hω : ω ∈ support (Pis2.sampleFullSecretsPisForSk mFts mWots D sk)) :
+    ω.sk = sk := by
+  unfold Pis2.sampleFullSecretsPisForSk at hω
+  simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hω
+  rcases hω with ⟨_, _, _, _, _, _, _, _, _, _, rfl⟩
+  rfl
+
+/-- Replace the shared lazy random oracle of the trimmed plain game by eager PIS-2 secrets
+    `ω ← Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv)` (coefficient table; P2's D7
+    `fullOverlay_law_pis`) and `g ← tableDraw (allDomain Q adv)`. -/
 theorem trimmed_plain_eq_realOnSecrets (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] =
-      Pr[= true | sampleFullSecrets M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
+      Pr[= true | Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
         tableDraw (allDomain Q adv) >>= fun g =>
         simulateQ (fixed (fullOverlay (extend (allDomain Q adv) ∅ g) ω))
           (gameTrimmedWithSk (progWith signPlain) Q adv ω.sk)] := by
@@ -406,15 +415,16 @@ theorem trimmed_plain_eq_realOnSecrets (adv : Adversary M167Sizes) (Q : Nat) :
   have hStep2 :
       𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => tableDraw D >>= fun g =>
         simulateQ (fixed (extend D ∅ g)) (gameTrimmedWithSk (progWith signPlain) Q adv sk)] =
-      𝒮[sampleFullSecrets M_FTS M_WOTS D >>= fun ω => tableDraw D >>= fun g =>
+      𝒮[Pis2.sampleFullSecretsPis M_FTS M_WOTS D >>= fun ω => tableDraw D >>= fun g =>
         simulateQ (fixed (fullOverlay (extend D ∅ g) ω)) (gameTrimmedWithSk (progWith signPlain) Q adv ω.sk)] := by
-    unfold sampleFullSecrets
+    unfold Pis2.sampleFullSecretsPis
     simp only [bind_assoc]
     apply evalSPMF_bind_congr' _; intro sk
-    rw [← fullOverlay_law M_WOTS_le_pow24 D sk
+    have hSeed : ∀ s : Seed, s ∈ domSeed D := fun s => (mem_listSeed D s).mp (mem_listSeed_allDomain Q adv s)
+    rw [← fullOverlay_law_pis M_WOTS_le_pow24 D hSeed sk
       (fun t => simulateQ (fixed (extend D ∅ t)) (gameTrimmedWithSk (progWith signPlain) Q adv sk))]
     apply evalSPMF_bind_congr_support; intro ω hω
-    have hskEq : ω.sk = sk := sampleFullSecretsForSk_sk_eq D sk hω
+    have hskEq : ω.sk = sk := sampleFullSecretsPisForSk_sk_eq D sk hω
     rw [hskEq]
     apply evalSPMF_bind_congr' _; intro g
     have hfpSub : footprint (gameTrimmedWithSk (progWith signPlain) Q adv sk) ⊆ D := by
@@ -440,7 +450,7 @@ theorem trimmed_plain_eq_realOnSecrets (adv : Adversary M167Sizes) (Q : Nat) :
 /-- Trimming + CapReduce (`+ 2^-145`) + Eager Secrets: real experiment bounded by eager plain game. -/
 theorem real_le_realOnSecrets_plus_cap (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      Pr[= true | sampleFullSecrets M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
+      Pr[= true | Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
         tableDraw (allDomain Q adv) >>= fun g =>
         simulateQ (fixed (fullOverlay (extend (allDomain Q adv) ∅ g) ω))
           (gameTrimmedWithSk (progWith signPlain) Q adv ω.sk)] +

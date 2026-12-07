@@ -30,69 +30,69 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Symbolic Blocks for `[182..227]` -/
 
-private def hvSibChk0 : List (BitVec 32) := sliceCode CODE_ht_verify 167 1
+private def hvSibChk0 : List (BitVec 32) := sliceCode CODE_ht_verify 182 1
 shrincs_block hvSymSibChk0 := symRun {} hvSibChk0 0x1000#64 4
 private theorem hvIndepSibChk0 : allPcIndep hvSibChk0 = true := rfl
 private theorem hvMemSibChk0   : hvSymSibChk0.res.st.mem = [] := rfl
 private theorem hvPresSibChk0  : regFilePreserved [] hvSymSibChk0.res.st.regs = true := rfl
 
-private def hvSibChkLy : List (BitVec 32) := sliceCode CODE_ht_verify 168 2
+private def hvSibChkLy : List (BitVec 32) := sliceCode CODE_ht_verify 183 2
 shrincs_block hvSymSibChkLy := symRun {} hvSibChkLy 0x1000#64 6
 private theorem hvIndepSibChkLy : allPcIndep hvSibChkLy = true := rfl
 private theorem hvMemSibChkLy   : hvSymSibChkLy.res.st.mem = [] := rfl
 private theorem hvPresSibChkLy  : regFilePreserved [.x5] hvSymSibChkLy.res.st.regs = true := rfl
 
-private def hvSibChk8 : List (BitVec 32) := sliceCode CODE_ht_verify 170 2
+private def hvSibChk8 : List (BitVec 32) := sliceCode CODE_ht_verify 185 2
 shrincs_block hvSymSibChk8 := symRun {} hvSibChk8 0x1000#64 6
 private theorem hvIndepSibChk8 : allPcIndep hvSibChk8 = true := rfl
 private theorem hvMemSibChk8   : hvSymSibChk8.res.st.mem = [] := rfl
 private theorem hvPresSibChk8  : regFilePreserved [.x5] hvSymSibChk8.res.st.regs = true := rfl
 
-private def hvSibTop : List (BitVec 32) := sliceCode CODE_ht_verify 172 3
+private def hvSibTop : List (BitVec 32) := sliceCode CODE_ht_verify 187 3
 shrincs_block hvSymSibTop := symRun {} hvSibTop 0x1000#64 6
 private theorem hvIndepSibTop : allPcIndep hvSibTop = true := rfl
 private theorem hvMemSibTop   : hvSymSibTop.res.st.mem = [] := rfl
 private theorem hvPresSibTop  : regFilePreserved [.x5] hvSymSibTop.res.st.regs = true := rfl
 
-private def hvSibAuth0 : List (BitVec 32) := sliceCode CODE_ht_verify 175 3
+private def hvSibAuth0 : List (BitVec 32) := sliceCode CODE_ht_verify 190 3
 shrincs_block hvSymSibAuth0 := symRun {} hvSibAuth0 0x1000#64 6
 private theorem hvIndepSibAuth0 : allPcIndep hvSibAuth0 = true := rfl
 private theorem hvMemSibAuth0   : hvSymSibAuth0.res.st.mem = [] := rfl
 private theorem hvPresSibAuth0  : regFilePreserved [.x5] hvSymSibAuth0.res.st.regs = true := rfl
 
-private def hvSibNarr : List (BitVec 32) := sliceCode CODE_ht_verify 178 4
+private def hvSibNarr : List (BitVec 32) := sliceCode CODE_ht_verify 193 4
 shrincs_block hvSymSibNarr := symRun {} hvSibNarr 0x1000#64 8
 private theorem hvIndepSibNarr : allPcIndep hvSibNarr = true := rfl
 private theorem hvMemSibNarr   : hvSymSibNarr.res.st.mem = [] := rfl
 private theorem hvPresSibNarr  : regFilePreserved [.x5, .x6, .x24] hvSymSibNarr.res.st.regs = true := rfl
 
-private def hvMkOrdChk : List (BitVec 32) := sliceCode CODE_ht_verify 182 2
+private def hvMkOrdChk : List (BitVec 32) := sliceCode CODE_ht_verify 197 2
 shrincs_block hvSymMkOrdChk := symRun {} hvMkOrdChk 0x1000#64 6
 private theorem hvIndepMkOrdChk : allPcIndep hvMkOrdChk = true := rfl
 private theorem hvMemMkOrdChk   : hvSymMkOrdChk.res.st.mem = [] := rfl
 private theorem hvPresMkOrdChk  : regFilePreserved [.x6] hvSymMkOrdChk.res.st.regs = true := rfl
 
-private def hvMkOrdEven : List (BitVec 32) := sliceCode CODE_ht_verify 184 7
+private def hvMkOrdEven : List (BitVec 32) := sliceCode CODE_ht_verify 199 7
 shrincs_block hvSymMkOrdEven := symRun {} hvMkOrdEven 0x1000#64 12
 private theorem hvIndepMkOrdEven : allPcIndep hvMkOrdEven = true := rfl
 private theorem hvMemMkOrdEven   : hvSymMkOrdEven.res.st.mem = [] := rfl
 private theorem hvPresMkOrdEven  :
     regFilePreserved [.x12, .x13, .x14, .x15, .x16, .x17] hvSymMkOrdEven.res.st.regs = true := rfl
 
-private def hvMkOrdOdd : List (BitVec 32) := sliceCode CODE_ht_verify 191 6
+private def hvMkOrdOdd : List (BitVec 32) := sliceCode CODE_ht_verify 206 6
 shrincs_block hvSymMkOrdOdd := symRun {} hvMkOrdOdd 0x1000#64 10
 private theorem hvIndepMkOrdOdd : allPcIndep hvMkOrdOdd = true := rfl
 private theorem hvMemMkOrdOdd   : hvSymMkOrdOdd.res.st.mem = [] := rfl
 private theorem hvPresMkOrdOdd  :
     regFilePreserved [.x12, .x13, .x14, .x15, .x16, .x17] hvSymMkOrdOdd.res.st.regs = true := rfl
 
-private def hvMkHash : List (BitVec 32) := sliceCode CODE_ht_verify 197 8
+private def hvMkHash : List (BitVec 32) := sliceCode CODE_ht_verify 212 9
 shrincs_block hvSymMkHash := symRun {} hvMkHash 0x1000#64 14
 private theorem hvIndepMkHash : allPcIndep hvMkHash = true := rfl
 private theorem hvMemMkHash   : hvSymMkHash.res.st.mem = [] := rfl
 private theorem hvPresMkHash  : regFilePreserved [.x5, .x10, .x11, .x25] hvSymMkHash.res.st.regs = true := rfl
 
-private def hvMkEnd : List (BitVec 32) := sliceCode CODE_ht_verify 207 5
+private def hvMkEnd : List (BitVec 32) := sliceCode CODE_ht_verify 223 5
 shrincs_block hvSymMkEnd := symRun {} hvMkEnd 0x1000#64 10
 private theorem hvIndepMkEnd : allPcIndep hvMkEnd = true := rfl
 private theorem hvMemMkEnd   : hvSymMkEnd.res.st.mem = [] := rfl
@@ -106,13 +106,13 @@ def hvMkIterClob : List Reg :=
 
 private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x1198#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
     (ly tree k idx : Nat) (p : ParsedSig) (auth0 authTop cur : Node)
     (hly : ly < 4) (hk : k < htClimbN ly) (hidx : idx < 1024)
     (s : MachineState) (hsig : SigInMem s p)
     (ha0 : NodeAt s ADDR_AUTH0 auth0) (haT : NodeAt s ADDR_AUTH_TOP authTop)
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 167))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 182))
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx18 : s.getReg .x18 = BitVec.ofNat 64 tree)
     (hx20 : s.getReg .x20 = nodeLo0 cur)
@@ -130,7 +130,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
       (do let hv ← hQuery (wireH ly tree (idx / 2) k left right)
           pure (merkleNodeOf hv, hv)) 67
       (fun t res c =>
-        t.pc = (if k + 1 < htClimbN ly then base + BitVec.ofNat 64 (4 * 167) else base + BitVec.ofNat 64 (4 * 212)) ∧
+        t.pc = (if k + 1 < htClimbN ly then base + BitVec.ofNat 64 (4 * 182) else base + BitVec.ofNat 64 (4 * 228)) ∧
         t.getReg .x20 = nodeLo0 res.1 ∧ t.getReg .x21 = nodeLo1 res.1 ∧
         t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
         t.getReg .x24 = BitVec.ofNat 64 s8' ∧
@@ -146,32 +146,32 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
   intro sib left right s8'
   have hcl9 : htClimbN ly ≤ 9 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hsubC0 : CodeAt image (base + BitVec.ofNat 64 (4 * 167)) hvSibChk0 := by
-    simpa [hvSibChk0, sliceCode] using CodeAt.sub hcode 167 1 (by decide)
-  have hsubCL : CodeAt image (base + BitVec.ofNat 64 (4 * 168)) hvSibChkLy := by
-    simpa [hvSibChkLy, sliceCode] using CodeAt.sub hcode 168 2 (by decide)
-  have hsubC8 : CodeAt image (base + BitVec.ofNat 64 (4 * 170)) hvSibChk8 := by
-    simpa [hvSibChk8, sliceCode] using CodeAt.sub hcode 170 2 (by decide)
-  have hsubST : CodeAt image (base + BitVec.ofNat 64 (4 * 172)) hvSibTop := by
-    simpa [hvSibTop, sliceCode] using CodeAt.sub hcode 172 3 (by decide)
-  have hsubSA : CodeAt image (base + BitVec.ofNat 64 (4 * 175)) hvSibAuth0 := by
-    simpa [hvSibAuth0, sliceCode] using CodeAt.sub hcode 175 3 (by decide)
-  have hsubSN : CodeAt image (base + BitVec.ofNat 64 (4 * 178)) hvSibNarr := by
-    simpa [hvSibNarr, sliceCode] using CodeAt.sub hcode 178 4 (by decide)
-  have hsubOC : CodeAt image (base + BitVec.ofNat 64 (4 * 182)) hvMkOrdChk := by
-    simpa [hvMkOrdChk, sliceCode] using CodeAt.sub hcode 182 2 (by decide)
-  have hsubOE : CodeAt image (base + BitVec.ofNat 64 (4 * 184)) hvMkOrdEven := by
-    simpa [hvMkOrdEven, sliceCode] using CodeAt.sub hcode 184 7 (by decide)
-  have hsubOO : CodeAt image (base + BitVec.ofNat 64 (4 * 191)) hvMkOrdOdd := by
-    simpa [hvMkOrdOdd, sliceCode] using CodeAt.sub hcode 191 6 (by decide)
-  have hsubMH : CodeAt image (base + BitVec.ofNat 64 (4 * 197)) hvMkHash := by
-    simpa [hvMkHash, sliceCode] using CodeAt.sub hcode 197 8 (by decide)
-  have hsubME : CodeAt image (base + BitVec.ofNat 64 (4 * 207)) hvMkEnd := by
-    simpa [hvMkEnd, sliceCode] using CodeAt.sub hcode 207 5 (by decide)
+  have hsubC0 : CodeAt image (base + BitVec.ofNat 64 (4 * 182)) hvSibChk0 := by
+    simpa [hvSibChk0, sliceCode] using CodeAt.sub hcode 182 1 (by decide)
+  have hsubCL : CodeAt image (base + BitVec.ofNat 64 (4 * 183)) hvSibChkLy := by
+    simpa [hvSibChkLy, sliceCode] using CodeAt.sub hcode 183 2 (by decide)
+  have hsubC8 : CodeAt image (base + BitVec.ofNat 64 (4 * 185)) hvSibChk8 := by
+    simpa [hvSibChk8, sliceCode] using CodeAt.sub hcode 185 2 (by decide)
+  have hsubST : CodeAt image (base + BitVec.ofNat 64 (4 * 187)) hvSibTop := by
+    simpa [hvSibTop, sliceCode] using CodeAt.sub hcode 187 3 (by decide)
+  have hsubSA : CodeAt image (base + BitVec.ofNat 64 (4 * 190)) hvSibAuth0 := by
+    simpa [hvSibAuth0, sliceCode] using CodeAt.sub hcode 190 3 (by decide)
+  have hsubSN : CodeAt image (base + BitVec.ofNat 64 (4 * 193)) hvSibNarr := by
+    simpa [hvSibNarr, sliceCode] using CodeAt.sub hcode 193 4 (by decide)
+  have hsubOC : CodeAt image (base + BitVec.ofNat 64 (4 * 197)) hvMkOrdChk := by
+    simpa [hvMkOrdChk, sliceCode] using CodeAt.sub hcode 197 2 (by decide)
+  have hsubOE : CodeAt image (base + BitVec.ofNat 64 (4 * 199)) hvMkOrdEven := by
+    simpa [hvMkOrdEven, sliceCode] using CodeAt.sub hcode 199 7 (by decide)
+  have hsubOO : CodeAt image (base + BitVec.ofNat 64 (4 * 206)) hvMkOrdOdd := by
+    simpa [hvMkOrdOdd, sliceCode] using CodeAt.sub hcode 206 6 (by decide)
+  have hsubMH : CodeAt image (base + BitVec.ofNat 64 (4 * 212)) hvMkHash := by
+    simpa [hvMkHash, sliceCode] using CodeAt.sub hcode 212 9 (by decide)
+  have hsubME : CodeAt image (base + BitVec.ofNat 64 (4 * 223)) hvMkEnd := by
+    simpa [hvMkEnd, sliceCode] using CodeAt.sub hcode 223 5 (by decide)
   -- Step 1: `[182..196]` resolve sibling pointer `sibAddr` in `x5` and update `x24`
   have hsibSel : ∃ u1 : MachineState, ∃ stS : Nat, ∃ sibAddr : Word,
       stS ≤ 9 ∧ Steps image s stS stS u1 ∧
-      u1.pc = base + BitVec.ofNat 64 (4 * 182) ∧
+      u1.pc = base + BitVec.ofNat 64 (4 * 197) ∧
       u1.getReg .x5 = sibAddr ∧
       u1.getReg .x24 = BitVec.ofNat 64 s8' ∧
       NodeAt s sibAddr sib ∧
@@ -184,7 +184,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     have hmemC0 : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil hvMemSibChk0 s _
     by_cases hk0 : k = 0
     · subst hk0
-      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 175) := by
+      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 190) := by
         simp only [hu0, SymState.toState_pc, hvSymSibChk0.res, E.eval, CmpOp.eval, hx26,
           show BitVec.ofNat 64 0 = 0#64 from rfl, beq_self_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -204,7 +204,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     · have hk_ne0 : (BitVec.ofNat 64 k == 0#64) = false := by
         rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; exact hk0 this
-      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 168) := by
+      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 183) := by
         simp only [hu0, SymState.toState_pc, hvSymSibChk0.res, E.eval, CmpOp.eval, hx26,
           hk_ne0, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -214,10 +214,10 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
       have hregCL : RegsPreserved [.x5] u0 u0a := SymState.regsPreserved hvPresSibChkLy u0 _
       have hmemCL : ∀ a, u0a.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemSibChkLy, hmemC0]
       have hnarrCase : ∀ (uN : MachineState) (stPre : Nat), stPre ≤ 5 →
-          Steps image s stPre stPre uN → uN.pc = base + BitVec.ofNat 64 (4 * 178) →
+          Steps image s stPre stPre uN → uN.pc = base + BitVec.ofNat 64 (4 * 193) →
           ¬(ly = 3 ∧ k = 8) → RegsPreserved [.x5] s uN → (∀ a, uN.getMem a = s.getMem a) →
           ∃ u1 : MachineState, ∃ stS : Nat, ∃ sibAddr : Word,
-            stS ≤ 9 ∧ Steps image s stS stS u1 ∧ u1.pc = base + BitVec.ofNat 64 (4 * 182) ∧
+            stS ≤ 9 ∧ Steps image s stS stS u1 ∧ u1.pc = base + BitVec.ofNat 64 (4 * 197) ∧
             u1.getReg .x5 = sibAddr ∧ u1.getReg .x24 = BitVec.ofNat 64 s8' ∧ NodeAt s sibAddr sib ∧
             accessValid sibAddr 8 = true ∧ accessValid (sibAddr + 8#64) 8 = true ∧ accessValid (sibAddr + 16#64) 8 = true ∧
             RegsPreserved [.x5, .x6, .x24] s u1 ∧ (∀ a, u1.getMem a = s.getMem a) := by
@@ -227,7 +227,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         set u1 := hvSymSibNarr.res.st.toState uN _ with hu1
         have hregSN : RegsPreserved [.x5, .x6, .x24] uN u1 := SymState.regsPreserved hvPresSibNarr uN _
         set slot := htMerkleNarrOff ly + (k - 1)
-        have hslot_eq : slot = 134 + (htMerkleOff ly + (k - 1)) := by
+        have hslot_eq : slot = 133 + (htMerkleOff ly + (k - 1)) := by
           dsimp only [slot]; rw [htMerkleNarrOff_eq ly hly]; omega
         have hidx_lt : htMerkleOff ly + (k - 1) < N_MERKLE_UNCARRY := by
           rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
@@ -260,7 +260,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
           fun a => by rw [SymState.memEq_of_nil hvMemSibNarr, hmemN]⟩
       by_cases hly3 : ly = 3
       · subst hly3
-        have hu0apc : u0a.pc = base + BitVec.ofNat 64 (4 * 170) := by
+        have hu0apc : u0a.pc = base + BitVec.ofNat 64 (4 * 185) := by
           simp only [hu0a, SymState.toState_pc, hvSymSibChkLy.res, E.eval, CmpOp.eval, bne,
             hregC0, hx8, show BitVec.ofNat 64 3 = 3#64 from rfl, beq_self_eq_true, Bool.not_true,
             Bool.false_eq_true, ↓reduceIte]
@@ -272,7 +272,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         have hmemC8 : ∀ a, u0b.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemSibChk8, hmemCL]
         by_cases hk8 : k = 8
         · subst hk8
-          have hu0bpc : u0b.pc = base + BitVec.ofNat 64 (4 * 172) := by
+          have hu0bpc : u0b.pc = base + BitVec.ofNat 64 (4 * 187) := by
             simp only [hu0b, SymState.toState_pc, hvSymSibChk8.res, E.eval, CmpOp.eval, bne,
               hregCL .x26 (by decide), hregC0, hx26, show BitVec.ofNat 64 8 = 8#64 from rfl,
               beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -299,7 +299,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         · have hk_ne8 : (BitVec.ofNat 64 k == 8#64) = false := by
             rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
             rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; exact hk8 this
-          have hu0bpc : u0b.pc = base + BitVec.ofNat 64 (4 * 178) := by
+          have hu0bpc : u0b.pc = base + BitVec.ofNat 64 (4 * 193) := by
             simp only [hu0b, SymState.toState_pc, hvSymSibChk8.res, E.eval, CmpOp.eval, bne,
               hregCL .x26 (by decide), hregC0, hx26, hk_ne8, Bool.not_false, ↓reduceIte]
             exact bv_reloc_off base _ _ _ rfl
@@ -312,7 +312,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
       · have hly_ne3 : (BitVec.ofNat 64 ly == 3#64) = false := by
           rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
           rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; exact hly3 this
-        have hu0apc : u0a.pc = base + BitVec.ofNat 64 (4 * 178) := by
+        have hu0apc : u0a.pc = base + BitVec.ofNat 64 (4 * 193) := by
           simp only [hu0a, SymState.toState_pc, hvSymSibChkLy.res, E.eval, CmpOp.eval, bne,
             hregC0, hx8, hly_ne3, Bool.not_false, ↓reduceIte]
           exact bv_reloc_off base _ _ _ rfl
@@ -330,12 +330,12 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
   have hregOC : RegsPreserved [.x6] u1 u1c := SymState.regsPreserved hvPresMkOrdChk u1 _
   have hmemOC : ∀ a, u1c.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemMkOrdChk, hmem1]
   have hord : ∃ u2 : MachineState, ∃ stO : Nat, stO ≤ 9 ∧
-      Steps image u1 stO stO u2 ∧ u2.pc = base + BitVec.ofNat 64 (4 * 197) ∧
+      Steps image u1 stO stO u2 ∧ u2.pc = base + BitVec.ofNat 64 (4 * 212) ∧
       u2.getReg .x12 = nodeLo0 left ∧ u2.getReg .x13 = nodeLo1 left ∧ u2.getReg .x14 = BitVec.ofNat 64 (nodeHiBit left) ∧
       u2.getReg .x15 = nodeLo0 right ∧ u2.getReg .x16 = nodeLo1 right ∧ u2.getReg .x17 = BitVec.ofNat 64 (nodeHiBit right) ∧
       RegsPreserved [.x6, .x12, .x13, .x14, .x15, .x16, .x17] u1 u2 ∧ (∀ a, u2.getMem a = s.getMem a) := by
     by_cases hev : idx % 2 = 0
-    · have hu1cpc : u1c.pc = base + BitVec.ofNat 64 (4 * 184) := by
+    · have hu1cpc : u1c.pc = base + BitVec.ofNat 64 (4 * 199) := by
         simp only [hu1c, SymState.toState_pc, hvSymMkOrdChk.res, E.eval, BinOp.eval, CmpOp.eval, bne,
           hreg1 .x25 (by decide), hx25, bv_ofNat_and1_eq0 idx (by omega), hev, decide_true,
           Bool.not_true, Bool.false_eq_true, ↓reduceIte]
@@ -355,7 +355,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         by simp [hu2, hvSymMkOrdEven.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hmemOC, hregOC .x5 (by decide), hu1_5, hsibNode.2.2, right, hev],
         (hregOC.mono (by decide)).trans ((SymState.regsPreserved hvPresMkOrdEven u1c _).mono (by decide)) (fun _ h => h) (fun _ h => h),
         fun a => by rw [SymState.memEq_of_nil hvMemMkOrdEven, hmemOC]⟩
-    · have hu1cpc : u1c.pc = base + BitVec.ofNat 64 (4 * 191) := by
+    · have hu1cpc : u1c.pc = base + BitVec.ofNat 64 (4 * 206) := by
         simp only [hu1c, SymState.toState_pc, hvSymMkOrdChk.res, E.eval, BinOp.eval, CmpOp.eval, bne,
           hreg1 .x25 (by decide), hx25, bv_ofNat_and1_eq0 idx (by omega), hev, decide_false, Bool.not_false, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -379,7 +379,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
   have hstMH := symRun_reloc hvSymMkHash hvIndepMkHash hsubMH u2 hu2pc
     (by simp [Result.obligs, hvSymMkHash.res, Oblig.all])
   set u3 := hvSymMkHash.res.st.toState u2 _ with hu3
-  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 205) := by
+  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 221) := by
     simp only [hu3, SymState.toState_pc, hvSymMkHash.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregMH : RegsPreserved [.x5, .x10, .x11, .x25] u2 u3 := SymState.regsPreserved hvPresMkHash u2 _
   have hmem3 : ∀ a, u3.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemMkHash, hmemO]
@@ -387,18 +387,18 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
       hregO .x25 (by decide), hreg1 .x25 (by decide), hx25, show (1#64 : Word).toNat % 64 = 1 from rfl]
     exact bv_shr_ofNat_eq idx 1 (by omega)
-  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5324#21))) := by
-    rw [CodeAt.fetch_at hcode 205 0xb35fe0ef#32 hv_insn_221 u3 hu3pc]; rfl
+  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5652#21))) := by
+    rw [CodeAt.fetch_at hcode 221 0x9edfe0ef#32 hv_insn_221 u3 hu3pc]; rfl
   have hj221 := Steps.of_jal_ra hf221
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5324#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0x1198#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-5324#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 205) + signExtend21 (-5324#21) = -0x1198#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5652#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0x12a0#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-5652#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 221) + signExtend21 (-5652#21) = -0x12a0#64 by decide,
       BitVec.sub_eq_add_neg]
-  have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 206) := by
+  have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 222) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
-      show BitVec.ofNat 64 (4 * 205) + 4#64 = BitVec.ofNat 64 (4 * 206) from rfl]
-    exact bv_ret_align hcode 206
+      show BitVec.ofNat 64 (4 * 221) + 4#64 = BitVec.ofNat 64 (4 * 222) from rfl]
+    exact bv_ret_align hcode 222
   have hhmm_sim := hashMergeM_spec hhmm u3j hu3jpc KIND_H_HT ly tree (idx / 2) k left right
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide)]
         simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
@@ -407,7 +407,6 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
           hx8, hx25, hx26, show (1#64 : Word).toNat % 64 = 1 from rfl,
           show (12#64 : Word).toNat % 64 = 12 from rfl, show (16#64 : Word).toNat % 64 = 16 from rfl,
           show (28#64 : Word).toNat % 64 = 28 from rfl, bv_shr_ofNat_eq idx 1 (by omega)]
-        rw [BitVec.or_comm (BitVec.ofNat 64 ly <<< 12) (512#64 : Word)]
         exact packHdr0_hHt_rv64 ly (idx / 2) k (by omega) (by omega) (by omega))
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide)]
         simp [hu3, hvSymMkHash.res, RegFile.get, E.eval, hregO .x18 (by decide), hreg1 .x18 (by decide), hx18])
@@ -417,7 +416,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide), hregMH .x15 (by decide), hu2_15])
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide), hregMH .x16 (by decide), hu2_16])
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide), hregMH .x17 (by decide), hu2_17])
-  have hstPre : Steps image s (stS + stO + 9) (stS + stO + 9) u3j :=
+  have hstPre : Steps image s (stS + stO + 10) (stS + stO + 10) u3j :=
     Steps.of_eq (hstS.trans (hstO.trans (hstMH.trans hj221)))
       (by simp [hvSymMkHash.res]; omega) (by simp [hvSymMkHash.res]; omega)
   have hregJ3 : RegsPreserved [.x1] u3 u3j := fun r hr => by rw [hu3j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
@@ -430,18 +429,18 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         (hregMH.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregJ3.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregHM.mono (by decide)) (fun _ h => h) (fun _ h => h)
-    have hf222 : fetch image u4 = some (.base (.JAL .x1 (-5380#21))) := by
-      rw [CodeAt.fetch_at hcode 206 0xafdfe0ef#32 hv_insn_222 u4 hu4pc]; rfl
+    have hf222 : fetch image u4 = some (.base (.JAL .x1 (-5708#21))) := by
+      rw [CodeAt.fetch_at hcode 222 0x9b5fe0ef#32 hv_insn_222 u4 hu4pc]; rfl
     have hj222 := Steps.of_jal_ra hf222
-    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5380#21)) with hu4j
-    have hu4jpc : u4j.pc = base - 0x11cc#64 := by
-      rw [hu4j]; change u4.pc + signExtend21 (-5380#21) = _
-      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 206) + signExtend21 (-5380#21) = -0x11cc#64 by decide,
+    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5708#21)) with hu4j
+    have hu4jpc : u4j.pc = base - 0x12d4#64 := by
+      rw [hu4j]; change u4.pc + signExtend21 (-5708#21) = _
+      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 222) + signExtend21 (-5708#21) = -0x12d4#64 by decide,
         BitVec.sub_eq_add_neg]
-    have hu4j_ra : u4j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 207) := by
+    have hu4j_ra : u4j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 223) := by
       rw [hu4j, jal_getReg_x1, hu4pc, BitVec.add_assoc,
-        show BitVec.ofNat 64 (4 * 206) + 4#64 = BitVec.ofNat 64 (4 * 207) from rfl]
-      exact bv_ret_align hcode 207
+        show BitVec.ofNat 64 (4 * 222) + 4#64 = BitVec.ofNat 64 (4 * 223) from rfl]
+      exact bv_ret_align hcode 223
     obtain ⟨u5, hstHnm, hu5pc, hu5_10, hu5_11, hu5_12, hregHnm, hmemHnm⟩ :=
       houtNodeM_spec hhnm u4j hu4jpc hv
         (by rw [hu4j, jal_getMem, hm0]) (by rw [hu4j, jal_getMem, hm8]) (by rw [hu4j, jal_getMem, hm16])
@@ -499,13 +498,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
 
 theorem hv_mk_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x1198#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
     (ly tree : Nat) (p : ParsedSig) (auth0 authTop : Node) (hly : ly < 4) :
     ∀ rem k idx (cur : Node) (lastRaw : BitVec 256),
       k + (rem + 1) = htClimbN ly → idx < 1024 →
       ∀ s : MachineState, SigInMem s p → NodeAt s ADDR_AUTH0 auth0 → NodeAt s ADDR_AUTH_TOP authTop →
-        s.pc = base + BitVec.ofNat 64 (4 * 167) →
+        s.pc = base + BitVec.ofNat 64 (4 * 182) →
         s.getReg .x8 = BitVec.ofNat 64 ly →
         s.getReg .x18 = BitVec.ofNat 64 tree →
         s.getReg .x20 = nodeLo0 cur →
@@ -518,7 +517,7 @@ theorem hv_mk_loop_spec {image : Image} {base : Word}
         SimRun image s (htVerifyClimbM ly tree (htAuthList p auth0 authTop ly) (rem + 1) k idx cur lastRaw)
           (67 * (rem + 1))
           (fun t res c =>
-            t.pc = base + BitVec.ofNat 64 (4 * 212) ∧
+            t.pc = base + BitVec.ofNat 64 (4 * 228) ∧
             t.getReg .x20 = nodeLo0 res.1 ∧ t.getReg .x21 = nodeLo1 res.1 ∧
             t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
             t.getReg .x24 = BitVec.ofNat 64 (htMerkleNarrOff ly + (if ly = 3 then 7 else htHeight ly - 2)) ∧

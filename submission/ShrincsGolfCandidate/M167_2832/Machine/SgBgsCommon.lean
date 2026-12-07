@@ -498,10 +498,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
       rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
       rw [hs3m _ (by simp), hd2_4688, show (20#64 : Word) = BitVec.ofNat 64 20 from rfl, bv_ofNat_sub hd2 (by decide)]
     -- jal ra, run_chain (`89`)
-    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 85 0xfa9fe0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1fefa8#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fefa8#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fefa8#21 = _; rw [hs4pc]; decide
+    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 85 0xfc5fe0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1fefc4#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fefc4#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fefc4#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x158#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -572,10 +572,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
           · rw [SymState.toState_getMem]; dsimp only [bboR11Act1Sym.res]
             rw [sgMemEval_cons_eq (by dsimp only [Addr.eval]; decide)]; exact hs6_12
         -- jal ra, run_chain (`99`)
-        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 95 0xf81fe0ef#32 rfl s7 hs7pc]; rfl :
-          fetch image s7 = some (.base (.JAL .x1 0x1fef80#21)))
-        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fef80#21)
-        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1fef80#21 = _; rw [hs7pc]; decide
+        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 95 0xf9dfe0ef#32 rfl s7 hs7pc]; rfl :
+          fetch image s7 = some (.base (.JAL .x1 0x1fef9c#21)))
+        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fef9c#21)
+        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1fef9c#21 = _; rw [hs7pc]; decide
         have hs8_ra : s8.getReg .x1 = base + 0x180#64 := by change s7.pc + 4#64 = _; rw [hs7pc]; decide
         have hs8_r : ∀ r : Reg, r ≠ .x1 → s8.getReg r = s7.getReg r := fun r hr => by
           change ((s7.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -680,10 +680,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs4m : MemEqOutside [] s s4 := hs3m.trans (memEqOutside_of_sym_empty bboMemR11Full s3 _)
     have hs4pr3 : RegsPreserved [.x13, .x14, .x15, .x16, .x17] s3 s4 := regsPreserved_of_sym bboPresR11Full s3 _
     have hs4pr : RegsPreserved bboR11JClob s s4 := (hs3pr.sgWeaken (by decide)).sgComp (hs4pr3.sgWeaken (by decide))
-    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 102 0xf65fe0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1fef64#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef64#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef64#21 = _; rw [hs4pc]; decide
+    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 102 0xf81fe0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1fef80#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef80#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef80#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x19c#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]

@@ -409,12 +409,12 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
 /-- Full lockstep specification of `CODE_ht_verify` (`0x2474`, 271 insns). -/
 theorem htVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x1128#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xc40#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xc40#64) CODE_unrank_wots_mitm)
-    (hrc : CodeAt image (base - 0x11dc#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0x122c#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x1260#64) CODE_hout_nodem)
+    (hdm144 : CodeAt image (base - 0x111c#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xc34#64) - 0x484#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xc34#64) CODE_unrank_wots_mitm)
+    (hrc : CodeAt image (base - 0x11cc#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0x1214#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x1248#64) CODE_hout_nodem)
     (hbase4 : base.toNat % 4 = 0)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (authTop bgsL bgsR : Node)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)

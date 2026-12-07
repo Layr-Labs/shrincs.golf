@@ -313,8 +313,8 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSignCode image)
   have hs1m : MemEqOutside [(0x1360, 0x1378)] s s1 := fun a ha => (hs1m2 a).trans (hs1am a ha)
   have hs1_auth0 : NodeAt s1 ADDR_AUTH0 auth0 :=
     ⟨(hs1m2 _).trans hs1a_auth0.1, (hs1m2 _).trans hs1a_auth0.2.1, (hs1m2 _).trans hs1a_auth0.2.2⟩
-  have hjal := sg_jal hc.hs 61 0xcc5fe0ef#32 0x1fecc4#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fecc4#21)
+  have hjal := sg_jal hc.hs 61 0xcc9fe0ef#32 0x1fecc8#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fecc8#21)
   have hs2pc : s2.pc = SG_PC_divmod_128_64 := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xf8#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -759,7 +759,7 @@ private theorem hs_auth0_l3_step {image : Image} (hc : HtSignCode image)
 private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSignCode image)
     (s1 : MachineState) (hpc : s1.pc = SG_PC_ht_sign + 0xc4#64) :
     ∃ s3, Steps image s1 7 7 s3 ∧
-      s3.pc = SG_PC_hout_nodem + 0x138#64 ∧
+      s3.pc = SG_PC_hout_nodem + 0x12c#64 ∧
       s3.getReg .x1 = SG_PC_ht_sign + 0xe0#64 ∧
       s3.getReg .x10 = s1.getReg .x20 ∧ s3.getReg .x11 = s1.getReg .x21 ∧
       s3.getReg .x12 = s1.getReg .x23 ∧ s3.getReg .x13 = 0#64 ∧
@@ -772,8 +772,8 @@ private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSignCode image)
   have hs2pc : s2.pc = base + 0xdc#64 := by
     rw [SymState.toState_pc]; dsimp only [hsAuthLeafSym.res, E.eval]
     exact bv_reloc_off base 0xc4#64 0x1018#64 0xdc#64 (by decide)
-  have hjal := sg_jal hc.hs 55 0xf24fe0ef#32 0x1fe724#21 rfl rfl s2 hs2pc
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fe724#21)
+  have hjal := sg_jal hc.hs 55 0xf3cfe0ef#32 0x1fe73c#21 rfl rfl s2 hs2pc
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fe73c#21)
   have hs2pr := regsPreserved_of_sym hsPresAuthLeaf s1 (hsAuthLeafSym.res.pc.eval s1 + ((base + 0xc4#64) - 0x1000#64))
   refine ⟨s3, hstArg.trans hjal,
     by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide,

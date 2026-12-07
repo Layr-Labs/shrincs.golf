@@ -359,8 +359,8 @@ private theorem hls_loop_spec {image : Image} (hc : HtLeafSkipCode image)
         have hs3pr2 : RegsPreserved (.x19 :: .x20 :: .x21 :: callerClob) (writeHash s1 prf) s3 :=
           regsPreserved_of_sym hlsPresC0Pre (writeHash s1 prf) _
         have hs3m2 : MemEqOutside [] (writeHash s1 prf) s3 := memEqOutside_of_sym_empty hlsMemC0Pre _ _
-        have hjal0 := sg_jal hc.hls 53 0xff8fe0ef#32 0x1fe7f8#21 rfl rfl s3 hs3pc
-        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1fe7f8#21)
+        have hjal0 := sg_jal hc.hls 53 0x815fe0ef#32 0x1fe814#21 rfl rfl s3 hs3pc
+        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1fe814#21)
         have hs4pc : s4.pc = SG_PC_run_chain := by dsimp only [s4, MachineState.setPC]; rw [hs3pc]; decide
         have hs4_ra : s4.getReg .x1 = base + 0xd8#64 := by
           dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc]; decide
@@ -515,8 +515,8 @@ private theorem hls_loop_spec {image : Image} (hc : HtLeafSkipCode image)
               exact bv_reloc_off base 0xf0#64 0x1048#64 0x138#64 (by decide)
             have hs7pr6 : RegsPreserved (.x21 :: callerClob) s6 s7 := regsPreserved_of_sym hlsPresC1Pre s6 _
             have hs7m6 : MemEqOutside [] s6 s7 := memEqOutside_of_sym_empty hlsMemC1Pre s6 _
-            have hjal1 := sg_jal hc.hls 78 0xf94fe0ef#32 0x1fe794#21 rfl rfl s7 hs7pc
-            set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fe794#21)
+            have hjal1 := sg_jal hc.hls 78 0xfb0fe0ef#32 0x1fe7b0#21 rfl rfl s7 hs7pc
+            set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fe7b0#21)
             have hs8pc : s8.pc = SG_PC_run_chain := by dsimp only [s8, MachineState.setPC]; rw [hs7pc]; decide
             have hs8_ra : s8.getReg .x1 = base + 0x13c#64 := by
               dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs7pc]; decide

@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProofKg
+import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 
 /-!
 # `M167_2832` RV64IM Keygen Bisimulation Proof (`KeygenProof.lean`)
@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.HtLeafChain
 open ShrincsGolfCandidate.M167_2832.Machine.L3HeapLeaves
-open ShrincsGolfCandidate.M167_2832.Machine.L3HeapProofKg
+open ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -236,15 +236,15 @@ theorem keygen_execSim (sk : SecretKey) :
     rw [hu0, SymState.toState_pc]; dsimp only [kgPreSym.res, E.eval]; decide
   have hregPre : RegsPreserved [.x10] s0 u0 := SymState.regsPreserved kgPresPre s0 _
   have hmemPre : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemPre s0 _
-  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000544#21)) := by
-    rw [CodeAt.fetch_at hcode 1 0x544000ef#32 rfl u0 hu0pc]; rfl
+  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000524#21)) := by
+    rw [CodeAt.fetch_at hcode 1 0x524000ef#32 rfl u0 hu0pc]; rfl
   have hcall := Steps.of_jal_ra hf_call
-  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000544#21) with hu1
-  have hu1pc : u1.pc = 0x1028#64 + 0x520#64 := by
-    change u0.pc + signExtend21 0x000544#21 = 0x1028#64 + 0x520#64
+  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000524#21) with hu1
+  have hu1pc : u1.pc = 0x1028#64 + 0x500#64 := by
+    change u0.pc + signExtend21 0x000524#21 = 0x1028#64 + 0x500#64
     rw [hu0pc]; decide
   -- 2. `build_l3_heap(computeRoot = true)`
-  have hbl3 := buildL3Heap_spec_kg htLeafCode_KG bl3Full_KG (skSeedOf sk) true 0x1000000#64
+  have hbl3 := buildL3Heap_spec htLeafCode_KG (skSeedOf sk) true 0x1000000#64
     (by decide) (by decide) (by decide) u1 hu1pc
     (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
         hregPre .x2 (by decide), hs0_sp])

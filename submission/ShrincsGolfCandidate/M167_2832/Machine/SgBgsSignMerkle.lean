@@ -348,8 +348,8 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s s1 :=
       regsPreserved_of_sym bsPresMkPPre s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMkPPre s _
-    have hjal1 := bs_jal hc.bgsSign 122 0xa79fe0ef#32 0x1fea78#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fea78#21)
+    have hjal1 := bs_jal hc.bgsSign 122 0xa9dfe0ef#32 0x1fea9c#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fea9c#21)
     have hs2pc : s2.pc = SG_PC_hash_merge_m := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
     have hs2_ra : s2.getReg .x1 = base + 0x1ec#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -399,8 +399,8 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
       (fun s3 ans _ hP3 _ => by
         obtain ⟨c3', ⟨hs3pc, hm0, hm8, hm16, _, hs3pr2, hs3m2, _⟩, _, rfl⟩ := hP3
         have hs3pc' : s3.pc = base + 0x1ec#64 := by rw [hs3pc, hs2_ra]; decide
-        have hjal2 := bs_jal hc.bgsSign 123 0xa41fe0ef#32 0x1fea40#21 rfl rfl s3 hs3pc'
-        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1fea40#21)
+        have hjal2 := bs_jal hc.bgsSign 123 0xa65fe0ef#32 0x1fea64#21 rfl rfl s3 hs3pc'
+        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1fea64#21)
         have hs4pc : s4.pc = SG_PC_hout_nodem := by dsimp only [s4, MachineState.setPC]; rw [hs3pc']; decide
         have hs4_ra : s4.getReg .x1 = base + 0x1f0#64 := by
           dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc']; decide

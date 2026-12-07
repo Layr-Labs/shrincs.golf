@@ -425,8 +425,8 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         have hs3pr2 : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] (writeHash s1 ans) s3 :=
           regsPreserved_of_sym hsPresGrindLd _ _
         have hs3m2 : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := SymState.memEq_of_nil hsMemGrindLd _ _
-        have hjal := sg_jal hc.hs 111 0xb99fe0ef#32 0x1feb98#21 rfl rfl s3 hs3pc
-        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1feb98#21)
+        have hjal := sg_jal hc.hs 111 0xb9dfe0ef#32 0x1feb9c#21 rfl rfl s3 hs3pc
+        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1feb9c#21)
         have hs4pc : s4.pc = SG_PC_divmod_144_nhtx := by dsimp only [s4, MachineState.setPC]; rw [hs3pc]; decide
         have hs4_ra : s4.getReg .x1 = base + 0x1c0#64 := by
           dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc]; decide
@@ -708,8 +708,8 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
   have hs1_ctr : s1.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 foundCtr := by
     rw [SymState.toState_getMem]; dsimp only [hsHitPreSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sg_sh_3, h20, hctrs_eq])]; exact h18
-  have hjal := sg_jal hc.hs 126 0x844ff0ef#32 0x1ff044#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff044#21)
+  have hjal := sg_jal hc.hs 126 0x848ff0ef#32 0x1ff048#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff048#21)
   have hs2pc : s2.pc = SG_PC_unrank_wots_mitm := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x1fc#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

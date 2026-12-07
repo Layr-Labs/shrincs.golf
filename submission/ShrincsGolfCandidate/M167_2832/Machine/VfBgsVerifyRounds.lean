@@ -124,11 +124,11 @@ def bvRoundClob : List Reg :=
 /-- Single round of `bv_round_loop` (`[21..181]`) matching `Scheme.bgsVerifyRoundM gd p ri childRoot`. -/
 theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
-    (hucw : CodeAt image (base - 0xcb4#64) CODE_unrank_cw)
-    (hrc : CodeAt image (base - 0xe14#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0xe64#64) CODE_hash_merge_m)
-    (hhnc1 : CodeAt image (base - 0xec8#64) CODE_hout_node_c1)
-    (hhnm : CodeAt image (base - 0xe98#64) CODE_hout_nodem)
+    (hucw : CodeAt image (base - 0xca8#64) CODE_unrank_cw)
+    (hrc : CodeAt image (base - 0xe04#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0xe4c#64) CODE_hash_merge_m)
+    (hhnc1 : CodeAt image (base - 0xeb0#64) CODE_hout_node_c1)
+    (hhnm : CodeAt image (base - 0xe80#64) CODE_hout_nodem)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 144 ≤ sp.toNat) (hspHi : sp.toNat + 144 ≤ RODATA_LO)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (ri : Nat) (childRoot : Node)
@@ -280,13 +280,13 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     simp only [hu3, SymState.toState_pc, bvSymRUnrankPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregUP : RegsPreserved [.x5, .x6, .x11, .x12] u2 u3 := SymState.regsPreserved bvPresRUnrankPre u2 _
   have hmem3 : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil bvMemRUnrankPre u2 _
-  have hf38 : fetch image u3 = some (.base (.JAL .x1 (-3396#21))) := by
-    rw [CodeAt.fetch_at hcode 36 0xabcff0ef#32 bv_insn_38 u3 hu3pc]; rfl
+  have hf38 : fetch image u3 = some (.base (.JAL .x1 (-3384#21))) := by
+    rw [CodeAt.fetch_at hcode 36 0xac8ff0ef#32 bv_insn_38 u3 hu3pc]; rfl
   have hj38 := Steps.of_jal_ra hf38
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-3396#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0xcb4#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-3396#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 36) + signExtend21 (-3396#21) = -0xcb4#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-3384#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0xca8#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-3384#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 36) + signExtend21 (-3384#21) = -0xca8#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 37) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
@@ -410,13 +410,13 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
       have hregL11 : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u5 u5a :=
         SymState.regsPreserved bvPresRLeaf11Pre u5 _
       have hmem5a : ∀ a, u5a.getMem a = u5.getMem a := SymState.memEq_of_nil bvMemRLeaf11Pre u5 _
-      have hf67 : fetch image u5a = some (.base (.JAL .x1 (-3844#21))) := by
-        rw [CodeAt.fetch_at hcode 60 0x8fcff0ef#32 bv_insn_67 u5a hu5apc]; rfl
+      have hf67 : fetch image u5a = some (.base (.JAL .x1 (-3828#21))) := by
+        rw [CodeAt.fetch_at hcode 60 0x90cff0ef#32 bv_insn_67 u5a hu5apc]; rfl
       have hj67 := Steps.of_jal_ra hf67
-      set u5j := (u5a.setReg .x1 (u5a.pc + 4#64)).setPC (u5a.pc + signExtend21 (-3844#21)) with hu5j
-      have hu5jpc : u5j.pc = base - 0xe14#64 := by
-        rw [hu5j]; change u5a.pc + signExtend21 (-3844#21) = _
-        rw [hu5apc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 60) + signExtend21 (-3844#21) = -0xe14#64 by decide,
+      set u5j := (u5a.setReg .x1 (u5a.pc + 4#64)).setPC (u5a.pc + signExtend21 (-3828#21)) with hu5j
+      have hu5jpc : u5j.pc = base - 0xe04#64 := by
+        rw [hu5j]; change u5a.pc + signExtend21 (-3828#21) = _
+        rw [hu5apc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 60) + signExtend21 (-3828#21) = -0xe04#64 by decide,
           BitVec.sub_eq_add_neg]
       have hu5j_ra : u5j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 61) := by
         rw [hu5j, jal_getReg_x1, hu5apc, BitVec.add_assoc,
@@ -500,13 +500,13 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
       have hregGL : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u5 u5a :=
         SymState.regsPreserved bvPresRLeafGLPre u5 _
       have hmem5a : ∀ a, u5a.getMem a = u5.getMem a := SymState.memEq_of_nil bvMemRLeafGLPre u5 _
-      have hf84 : fetch image u5a = some (.base (.JAL .x1 (-3992#21))) := by
-        rw [CodeAt.fetch_at hcode 77 0x868ff0ef#32 bv_insn_84 u5a hu5apc]; rfl
+      have hf84 : fetch image u5a = some (.base (.JAL .x1 (-3968#21))) := by
+        rw [CodeAt.fetch_at hcode 77 0x880ff0ef#32 bv_insn_84 u5a hu5apc]; rfl
       have hj84 := Steps.of_jal_ra hf84
-      set u5j := (u5a.setReg .x1 (u5a.pc + 4#64)).setPC (u5a.pc + signExtend21 (-3992#21)) with hu5j
-      have hu5jpc : u5j.pc = base - 0xe64#64 := by
-        rw [hu5j]; change u5a.pc + signExtend21 (-3992#21) = _
-        rw [hu5apc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 77) + signExtend21 (-3992#21) = -0xe64#64 by decide,
+      set u5j := (u5a.setReg .x1 (u5a.pc + 4#64)).setPC (u5a.pc + signExtend21 (-3968#21)) with hu5j
+      have hu5jpc : u5j.pc = base - 0xe4c#64 := by
+        rw [hu5j]; change u5a.pc + signExtend21 (-3968#21) = _
+        rw [hu5apc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 77) + signExtend21 (-3968#21) = -0xe4c#64 by decide,
           BitVec.sub_eq_add_neg]
       have hu5j_ra : u5j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 78) := by
         rw [hu5j, jal_getReg_x1, hu5apc, BitVec.add_assoc,
@@ -548,13 +548,13 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
           simp only [hu5c, SymState.toState_pc, bvSymRLeafGLMid.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
         have hregMid : RegsPreserved [.x13] u5b u5c := SymState.regsPreserved bvPresRLeafGLMid u5b _
         have hmem5c : ∀ a, u5c.getMem a = u5b.getMem a := SymState.memEq_of_nil bvMemRLeafGLMid u5b _
-        have hf86 : fetch image u5c = some (.base (.JAL .x1 (-4100#21))) := by
-          rw [CodeAt.fetch_at hcode 79 0xffdfe0ef#32 bv_insn_86 u5c hu5cpc]; rfl
+        have hf86 : fetch image u5c = some (.base (.JAL .x1 (-4076#21))) := by
+          rw [CodeAt.fetch_at hcode 79 0x814ff0ef#32 bv_insn_86 u5c hu5cpc]; rfl
         have hj86 := Steps.of_jal_ra hf86
-        set u5cj := (u5c.setReg .x1 (u5c.pc + 4#64)).setPC (u5c.pc + signExtend21 (-4100#21)) with hu5cj
-        have hu5cjpc : u5cj.pc = base - 0xec8#64 := by
-          rw [hu5cj]; change u5c.pc + signExtend21 (-4100#21) = _
-          rw [hu5cpc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 79) + signExtend21 (-4100#21) = -0xec8#64 by decide,
+        set u5cj := (u5c.setReg .x1 (u5c.pc + 4#64)).setPC (u5c.pc + signExtend21 (-4076#21)) with hu5cj
+        have hu5cjpc : u5cj.pc = base - 0xeb0#64 := by
+          rw [hu5cj]; change u5c.pc + signExtend21 (-4076#21) = _
+          rw [hu5cpc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 79) + signExtend21 (-4076#21) = -0xeb0#64 by decide,
             BitVec.sub_eq_add_neg]
         have hu5cj_ra : u5cj.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 80) := by
           rw [hu5cj, jal_getReg_x1, hu5cpc, BitVec.add_assoc,

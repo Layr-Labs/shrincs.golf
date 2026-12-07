@@ -39,6 +39,7 @@ open ShrincsGolfCandidate.M167_2832.OccDP (cdiv cdiv_le_rat binom16Q binom16Q_no
 open ShrincsGolfCandidate.M167_2832.OccFirewall
 open ShrincsGolfCandidate.M167_2832.OccDPBridge
 open ShrincsGolfCandidate.M167_2832.PairDPLocalData
+open ShrincsGolfCandidate.M167_2832.PairDPKSplitData (locSplitGL256 locSplitGL256_symm locSplitGL256_le_unit)
 open ShrincsGolfCandidate.M167_2832.PairDPKernel
 open scoped BigOperators
 
@@ -75,14 +76,35 @@ noncomputable def loc2NumR {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Typ
         (∃ o', otherMeetsGL hm l (word rp.2) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
         crossCoversBlock l q.2 d))).card
 
-/-- **Rank-form local certificate hypothesis** (loc1 / loc2; the WPAIR gate's `PairLocalCertHypR`,
-    fields verbatim): rank populations `R0` / `RM` read through `word0` / `wordM` (B's `rkWord0` /
-    `rkWordM` on the rank tapes), tables `T1` / `T2` (`loc1GL256` / `loc2GL256` at the row's weights).
-    Denominators are the rank-population sizes `card R0` / `card RM`. Consumed by the final theorems
-    at `BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256`. -/
+/-- Rank-form numerator of the split-leaf (`Vs sne`, `l₁ ≠ l₂`) guardless local table,
+    matching `PairDPKSplitCert.locSplitNumR` verbatim. -/
+noncomputable def locSplitNumR {sh : BgsShape} (hm : sh.m = 4) {R : Type*} [Fintype R]
+    (word : R → ValidCW sh) (V1 V2 O U : Type*) [Fintype V1] [Fintype V2] [Fintype O] [Fintype U]
+    (a1z a2z : Bool) : Nat :=
+  ∑ lp : {p : Fin 16 × Fin 16 // p.1 ≠ p.2},
+    ∑ rp : R × R,
+      (Finset.univ.filter (fun q : ((V1 → R) × (V2 → R)) ×
+          ((O → {x : Fin 16 // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × R) ×
+           (U → {x : Fin 16 // x ≠ lp.val.1 ∧ x ≠ lp.val.2})) =>
+        (∀ d : Fin 4,
+          (∃ h : V1, hitMeetsGL hm (word rp.1) (word (q.1.1 h)) d) ∨
+          (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word rp.1).val ⟨i.val, by omega⟩).val)
+            lp.val.2 (fun i => ((word (q.1.2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word rp.1).val ⟨i.val, by omega⟩).val)
+            (q.2.1 o').1.val (fun i => ((word (q.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Fin 16, inSibBlock d lp.val.1 x → (a2z = true ∧ x = lp.val.2) ∨ ∃ i : U, (q.2.2 i).val = x)) ∧
+        (∀ d : Fin 4,
+          (∃ h : V2, hitMeetsGL hm (word rp.2) (word (q.1.2 h)) d) ∨
+          (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word rp.2).val ⟨i.val, by omega⟩).val)
+            lp.val.1 (fun i => ((word (q.1.1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word rp.2).val ⟨i.val, by omega⟩).val)
+            (q.2.1 o').1.val (fun i => ((word (q.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Fin 16, inSibBlock d lp.val.2 x → (a1z = true ∧ x = lp.val.1) ∨ ∃ i : U, (q.2.2 i).val = x)))).card
+
 structure PairLocalCertHypR (R0 RM : Type) [Fintype R0] [Fintype RM]
     (word0 : R0 → ValidCW shape0) (wordM : RM → ValidCW shapeM)
-    (T1 T2 : Bool → ℕ → ℕ → ℕ → ℕ) : Prop where
+    (T1 T2 : Bool → ℕ → ℕ → ℕ → ℕ)
+    (TS : Bool → ℕ → ℕ → ℕ → Bool → Bool → ℕ → ℕ) : Prop where
   loc1_0 : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
     (locNumR hm0 l word0 H O U : ℚ) /
         ((Fintype.card R0 : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
@@ -103,25 +125,35 @@ structure PairLocalCertHypR (R0 RM : Type) [Fintype R0] [Fintype RM]
         ((Fintype.card RM : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
           (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
       (T2 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  locSplit_0 : ∀ (V1 V2 O U : Type) [Fintype V1] [Fintype V2] [Fintype O] [Fintype U] (a1z a2z : Bool),
+    (locSplitNumR hm0 word0 V1 V2 O U a1z a2z : ℚ) /
+        ((240 : ℚ) * (Fintype.card R0 : ℚ) ^ (Fintype.card V1 + Fintype.card V2 + Fintype.card O + 2) *
+          (14 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (TS true (Fintype.card V1) (Fintype.card V2) (Fintype.card O) a1z a2z (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  locSplit_M : ∀ (V1 V2 O U : Type) [Fintype V1] [Fintype V2] [Fintype O] [Fintype U] (a1z a2z : Bool),
+    (locSplitNumR hmM wordM V1 V2 O U a1z a2z : ℚ) /
+        ((240 : ℚ) * (Fintype.card RM : ℚ) ^ (Fintype.card V1 + Fintype.card V2 + Fintype.card O + 2) *
+          (14 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (TS false (Fintype.card V1) (Fintype.card V2) (Fintype.card O) a1z a2z (Fintype.card U) : ℚ) / (PUNIT : ℚ)
 
-/-- Terminal (round-11 Mode 3 `L = 2` guarded + `lgt`, uniform `ValidCW shapeL`) local bounds, as filed
-    (`lgtLocal1Bound256` / `lgtLocal2Bound256`). -/
-structure PairTermCertHyp : Prop where
+/-- Rank-form terminal (round-11 Mode 3 `L = 2` guarded + `lgt`) local bounds, matching
+    `PairDPLocalCert.lgtLocal1Bound256W` / `lgtLocal2Bound256W` verbatim. -/
+structure PairTermCertHypR (RL : Type) [Fintype RL] (wordL : RL → ValidCW shapeL) : Prop where
   tvL1 : ∀ (l : Fin 4) (I : Type) [Fintype I],
-    ((∑ w : ValidCW shapeL,
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+    ((∑ r : RL,
+        (Finset.univ.filter (fun p : I → Fin 4 × RL =>
           ∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) ≤
+            priorMeetsLGT l (fun k => ((wordL r).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j)).card : ℚ) /
+      ((4 * Fintype.card RL : ℚ) ^ Fintype.card I * (Fintype.card RL : ℚ))) ≤
       (tvL1_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ)
   tvL2 : ∀ (I : Type) [Fintype I],
-    ((∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+    ((∑ x : (Fin 4 × RL) × (Fin 4 × RL),
+        (Finset.univ.filter (fun p : I → Fin 4 × RL =>
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
+            priorMeetsLGT x.1.1 (fun k => ((wordL x.1.2).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j) ∧
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ (Fintype.card I + 2))) ≤
+            priorMeetsLGT x.2.1 (fun k => ((wordL x.2.2).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j))).card : ℚ) /
+      ((4 * Fintype.card RL : ℚ) ^ (Fintype.card I + 2))) ≤
       (tvL2_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ)
 
 end ClassicalPairLocalHyp
@@ -285,6 +317,187 @@ theorem card_ne_nibble (l : Nibble) : Fintype.card {x : Nibble // x ≠ l} = 15 
 theorem card_nePair : Fintype.card NePair = 240 := by
   rw [Fintype.card_congr nePairEquiv, Fintype.card_sigma]
   simp
+
+theorem card_ne_pair_nibble {l₁ l₂ : Nibble} (hne : l₁ ≠ l₂) :
+    Fintype.card {x : Nibble // x ≠ l₁ ∧ x ≠ l₂} = 14 := by
+  let e : {x : Nibble // x ≠ l₁ ∧ x ≠ l₂} ≃ {x : {y : Nibble // y ≠ l₁} // x ≠ ⟨l₂, hne.symm⟩} :=
+    { toFun := fun x => ⟨⟨x.val, x.property.1⟩, fun h => x.property.2 (congrArg Subtype.val h)⟩
+      invFun := fun x => ⟨x.val.val, ⟨x.val.property, fun h => x.property (Subtype.ext h)⟩⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [Fintype.card_congr e, Fintype.card_subtype_compl, card_ne_nibble, Fintype.card_unique]
+
+private theorem card_subtype_not_mem_disj {α : Type*} [Fintype α] [DecidableEq α]
+    {H₁ H₂ : Finset α} (hdisj : Disjoint H₁ H₂) :
+    Fintype.card {i : α // i ∉ H₁ ∧ i ∉ H₂} = Fintype.card α - H₁.card - H₂.card := by
+  let e : {i : α // i ∉ H₁ ∧ i ∉ H₂} ≃ {i : α // i ∉ H₁ ∪ H₂} :=
+    { toFun := fun x => ⟨x.val, by simp [x.property.1, x.property.2]⟩
+      invFun := fun x => ⟨x.val, by have h := x.property; simp only [Finset.mem_union, not_or] at h; exact h⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [Fintype.card_congr e, Fintype.card_subtype_compl, Fintype.card_coe,
+      Finset.card_union_of_disjoint hdisj]
+  omega
+
+theorem umean_hit_fiber2_16 {α : Type*} [Fintype α] [DecidableEq α]
+    {l₁ l₂ : Nibble} (hne : l₁ ≠ l₂) (f : (α → Nibble) → ℚ) :
+    umean (α → Nibble) f =
+      ∑ H₁ ∈ (Finset.univ : Finset α).powerset,
+        ∑ H₂ ∈ (Finset.univ \ H₁).powerset,
+          ((14 : ℚ) ^ (Fintype.card α - H₁.card - H₂.card) / (16 : ℚ) ^ Fintype.card α) *
+          umean ({i : α // i ∉ H₁ ∧ i ∉ H₂} → {x : Nibble // x ≠ l₁ ∧ x ≠ l₂}) (fun g =>
+            f (fun i =>
+              if h1 : i ∈ H₁ then l₁
+              else if h2 : i ∈ H₂ then l₂
+              else (g ⟨i, ⟨h1, h2⟩⟩).val)) := by
+  classical
+  let hit₁ (r : α → Nibble) : Finset α := Finset.univ.filter fun i => r i = l₁
+  let hit₂ (r : α → Nibble) : Finset α := Finset.univ.filter fun i => r i = l₂
+  let pairs : Finset (Σ _ : Finset α, Finset α) :=
+    (Finset.univ : Finset α).powerset.sigma fun H₁ => (Finset.univ \ H₁).powerset
+  have huniv : (Finset.univ : Finset (α → Nibble)) =
+      pairs.biUnion (fun p => Finset.univ.filter fun r => hit₁ r = p.1 ∧ hit₂ r = p.2) := by
+    ext r
+    simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_filter, true_and, true_iff]
+    refine ⟨⟨hit₁ r, hit₂ r⟩, ?_, rfl, rfl⟩
+    simp only [pairs, Finset.mem_sigma, Finset.mem_powerset]
+    refine ⟨Finset.subset_univ _, fun i hi => Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    intro h1
+    exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp hi).2)
+  have hpart : (∑ r : α → Nibble, f r) =
+      ∑ H₁ ∈ (Finset.univ : Finset α).powerset,
+        ∑ H₂ ∈ (Finset.univ \ H₁).powerset,
+          ∑ r ∈ Finset.univ.filter (fun r : α → Nibble => hit₁ r = H₁ ∧ hit₂ r = H₂), f r := by
+    conv_lhs => rw [huniv]
+    rw [Finset.sum_biUnion]
+    · simp only [pairs, Finset.sum_sigma]
+    · intro p₁ _ p₂ _ hneP
+      change Disjoint _ _; rw [Finset.disjoint_left]; intro r h1 h2
+      have h1' := (Finset.mem_filter.mp h1).2
+      have h2' := (Finset.mem_filter.mp h2).2
+      exact hneP (Sigma.ext (h1'.1.symm.trans h2'.1) (heq_of_eq (h1'.2.symm.trans h2'.2)))
+  have hfib (H₁ : Finset α) (H₂ : Finset α) (hH₂ : H₂ ∈ (Finset.univ \ H₁).powerset) :
+      (∑ r ∈ Finset.univ.filter (fun r : α → Nibble => hit₁ r = H₁ ∧ hit₂ r = H₂), f r) =
+      (14 : ℚ) ^ (Fintype.card α - H₁.card - H₂.card) *
+        umean ({i : α // i ∉ H₁ ∧ i ∉ H₂} → {x : Nibble // x ≠ l₁ ∧ x ≠ l₂}) (fun g =>
+          f (fun i =>
+            if h1 : i ∈ H₁ then l₁
+            else if h2 : i ∈ H₂ then l₂
+            else (g ⟨i, ⟨h1, h2⟩⟩).val)) := by
+    have hdisj : Disjoint H₁ H₂ := by
+      rw [Finset.disjoint_right]; intro i hi
+      exact (Finset.mem_sdiff.mp (Finset.mem_powerset.mp hH₂ hi)).2
+    have hbij : (∑ r ∈ Finset.univ.filter (fun r : α → Nibble => hit₁ r = H₁ ∧ hit₂ r = H₂), f r) =
+        ∑ g : {i : α // i ∉ H₁ ∧ i ∉ H₂} → {x : Nibble // x ≠ l₁ ∧ x ≠ l₂},
+          f (fun i =>
+            if h1 : i ∈ H₁ then l₁
+            else if h2 : i ∈ H₂ then l₂
+            else (g ⟨i, ⟨h1, h2⟩⟩).val) := by
+      refine Finset.sum_bij (fun r hr => fun i : {i : α // i ∉ H₁ ∧ i ∉ H₂} => ⟨r i.val, ⟨by
+          intro heq
+          have hm : i.val ∈ hit₁ r := Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩
+          exact i.property.1 ((Finset.mem_filter.mp hr).2.1 ▸ hm), by
+          intro heq
+          have hm : i.val ∈ hit₂ r := Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩
+          exact i.property.2 ((Finset.mem_filter.mp hr).2.2 ▸ hm)⟩⟩) ?_ ?_ ?_ ?_
+      · intro _ _; exact Finset.mem_univ _
+      · intro r₁ hr₁ r₂ hr₂ hfun
+        funext i
+        have h1' := (Finset.mem_filter.mp hr₁).2
+        have h2' := (Finset.mem_filter.mp hr₂).2
+        by_cases h1 : i ∈ H₁
+        · have m1 : i ∈ hit₁ r₁ := h1'.1.symm ▸ h1
+          have m2 : i ∈ hit₁ r₂ := h2'.1.symm ▸ h1
+          exact (Finset.mem_filter.mp m1).2.trans (Finset.mem_filter.mp m2).2.symm
+        · by_cases h2 : i ∈ H₂
+          · have m1 : i ∈ hit₂ r₁ := h1'.2.symm ▸ h2
+            have m2 : i ∈ hit₂ r₂ := h2'.2.symm ▸ h2
+            exact (Finset.mem_filter.mp m1).2.trans (Finset.mem_filter.mp m2).2.symm
+          · exact congrArg Subtype.val (congrFun hfun ⟨i, ⟨h1, h2⟩⟩)
+      · intro g _
+        refine ⟨fun i => if h1 : i ∈ H₁ then l₁ else if h2 : i ∈ H₂ then l₂ else (g ⟨i, ⟨h1, h2⟩⟩).val, ?_, ?_⟩
+        · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩
+          · ext i; simp only [hit₁, Finset.mem_filter, Finset.mem_univ, true_and]
+            by_cases h1 : i ∈ H₁
+            · simp [h1]
+            · by_cases h2 : i ∈ H₂
+              · simp [h1, h2, hne.symm]
+              · simp [h1, h2, (g ⟨i, ⟨h1, h2⟩⟩).property.1]
+          · ext i; simp only [hit₂, Finset.mem_filter, Finset.mem_univ, true_and]
+            by_cases h1 : i ∈ H₁
+            · have hn2 : i ∉ H₂ := Finset.disjoint_left.mp hdisj h1
+              simp [h1, hn2, hne]
+            · by_cases h2 : i ∈ H₂
+              · simp [h1, h2]
+              · simp [h1, h2, (g ⟨i, ⟨h1, h2⟩⟩).property.2]
+        · funext ⟨i, ⟨h1, h2⟩⟩; apply Subtype.ext; simp [h1, h2]
+      · intro r hr
+        have h' := (Finset.mem_filter.mp hr).2
+        congr 1; funext i
+        by_cases h1 : i ∈ H₁
+        · have m1 : i ∈ hit₁ r := h'.1.symm ▸ h1
+          simp [h1, (Finset.mem_filter.mp m1).2]
+        · by_cases h2 : i ∈ H₂
+          · have m2 : i ∈ hit₂ r := h'.2.symm ▸ h2
+            simp [h1, h2, (Finset.mem_filter.mp m2).2]
+          · simp [h1, h2]
+    rw [hbij]
+    unfold umean
+    rw [Fintype.card_fun, card_ne_pair_nibble hne, card_subtype_not_mem_disj hdisj]
+    have h14 : ((14 ^ (Fintype.card α - H₁.card - H₂.card) : Nat) : ℚ) ≠ 0 := by positivity
+    push_cast; field_simp [h14]
+  conv_lhs =>
+    unfold umean
+    rw [hpart, Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat]
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun H₁ _ => ?_
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun H₂ hH₂ => ?_
+  rw [hfib H₁ H₂ hH₂]
+  ring
+
+private theorem sum_powerset_disj_card {α : Type*} [Fintype α] [DecidableEq α]
+    {n : Nat} (hn : Fintype.card α = n) (G : Nat → Nat → ℚ) :
+    ∑ H₁ ∈ (Finset.univ : Finset α).powerset,
+      ∑ H₂ ∈ (Finset.univ \ H₁).powerset,
+        ((14 : ℚ) ^ (Fintype.card α - H₁.card - H₂.card) / (16 : ℚ) ^ Fintype.card α) * G H₁.card H₂.card =
+    ∑ k₁ ∈ Finset.range (n + 1), ∑ k₂ ∈ Finset.range (n - k₁ + 1),
+      multinom16Q n k₁ k₂ * G k₁ k₂ := by
+  have hinner (H₁ : Finset α) :
+      ∑ H₂ ∈ (Finset.univ \ H₁).powerset,
+        ((14 : ℚ) ^ (Fintype.card α - H₁.card - H₂.card) / (16 : ℚ) ^ Fintype.card α) * G H₁.card H₂.card =
+      ∑ k₂ ∈ Finset.range (n - H₁.card + 1),
+        ((n - H₁.card).choose k₂ : ℚ) *
+          ((14 : ℚ) ^ (n - H₁.card - k₂) / (16 : ℚ) ^ n) * G H₁.card k₂ := by
+    have hcard_sdiff : (Finset.univ \ H₁).card = n - H₁.card := by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hn]
+    rw [← Finset.sum_fiberwise_of_maps_to (g := Finset.card) (t := Finset.range (n - H₁.card + 1))
+      (fun H₂ hH₂ => Finset.mem_range.mpr (Nat.lt_succ_of_le (by
+        rw [← hcard_sdiff]; exact Finset.card_le_card (Finset.mem_powerset.mp hH₂))))]
+    refine Finset.sum_congr rfl fun k₂ _ => ?_
+    rw [← Finset.powersetCard_eq_filter]
+    have hc : ∑ H₂ ∈ (Finset.univ \ H₁).powersetCard k₂,
+        ((14 : ℚ) ^ (Fintype.card α - H₁.card - H₂.card) / (16 : ℚ) ^ Fintype.card α) * G H₁.card H₂.card =
+        ((Finset.univ \ H₁).powersetCard k₂).card •
+          (((14 : ℚ) ^ (n - H₁.card - k₂) / (16 : ℚ) ^ n) * G H₁.card k₂) := by
+      rw [Finset.sum_congr rfl (fun H₂ hH₂ => by rw [(Finset.mem_powersetCard.mp hH₂).2, hn]), Finset.sum_const]
+    rw [hc, Finset.card_powersetCard, hcard_sdiff, nsmul_eq_mul]; ring
+  simp_rw [hinner]
+  rw [← Finset.sum_fiberwise_of_maps_to (g := Finset.card) (t := Finset.range (n + 1))
+    (fun H₁ _ => Finset.mem_range.mpr (Nat.lt_succ_of_le (by rw [← hn]; exact Finset.card_le_univ H₁)))]
+  refine Finset.sum_congr rfl fun k₁ _ => ?_
+  rw [← Finset.powersetCard_eq_filter]
+  have hc : ∑ H₁ ∈ (Finset.univ : Finset α).powersetCard k₁,
+      ∑ k₂ ∈ Finset.range (n - H₁.card + 1),
+        ((n - H₁.card).choose k₂ : ℚ) * ((14 : ℚ) ^ (n - H₁.card - k₂) / (16 : ℚ) ^ n) * G H₁.card k₂ =
+      ((Finset.univ : Finset α).powersetCard k₁).card •
+        ∑ k₂ ∈ Finset.range (n - k₁ + 1),
+          ((n - k₁).choose k₂ : ℚ) * ((14 : ℚ) ^ (n - k₁ - k₂) / (16 : ℚ) ^ n) * G k₁ k₂ := by
+    rw [Finset.sum_congr rfl (fun H₁ hH₁ => by rw [(Finset.mem_powersetCard.mp hH₁).2]), Finset.sum_const]
+  rw [hc, Finset.card_powersetCard, Finset.card_univ, hn, nsmul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k₂ _ => ?_
+  unfold multinom16Q; push_cast; ring
+
 
 theorem umean_nePair_eq (f : Nibble → Nibble → ℚ) :
     umean NePair (fun p => f p.val.1 p.val.2) =
@@ -784,20 +997,29 @@ structure PairLocal (is0 : Bool) {R : Type} [Fintype R]
         ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
           (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
       (loc2GL256 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  locSplit : ∀ (V1 V2 O U : Type) [Fintype V1] [Fintype V2] [Fintype O] [Fintype U] (a1z a2z : Bool),
+    (locSplitNumR (hmOf is0) word V1 V2 O U a1z a2z : ℚ) /
+        ((240 : ℚ) * (Fintype.card R : ℚ) ^ (Fintype.card V1 + Fintype.card V2 + Fintype.card O + 2) *
+          (14 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (locSplitGL256 is0 (Fintype.card V1) (Fintype.card V2) (Fintype.card O) a1z a2z (Fintype.card U) : ℚ) / (PUNIT : ℚ)
 
 /-- Round 0: the `shape0` fields of `PairLocalCertHypR` (at the filed tables) as `PairLocal true`. -/
 theorem pairLocal0_of_hypR {R0 RM : Type} [Fintype R0] [Fintype RM]
     {word0 : R0 → ValidCW shape0} {wordM : RM → ValidCW shapeM}
-    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256) :
+    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256 locSplitGL256) :
     PairLocal true (R := R0) word0 :=
-  ⟨fun l H O U _ _ _ => h.loc1_0 l H O U, fun l H O U _ _ _ => h.loc2_0 l H O U⟩
+  ⟨fun l H O U _ _ _ => h.loc1_0 l H O U,
+   fun l H O U _ _ _ => h.loc2_0 l H O U,
+   fun V1 V2 O U _ _ _ _ a1z a2z => h.locSplit_0 V1 V2 O U a1z a2z⟩
 
 /-- Rounds `1..10`: the `shapeM` fields of `PairLocalCertHypR` (at the filed tables) as `PairLocal false`. -/
 theorem pairLocalM_of_hypR {R0 RM : Type} [Fintype R0] [Fintype RM]
     {word0 : R0 → ValidCW shape0} {wordM : RM → ValidCW shapeM}
-    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256) :
+    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256 locSplitGL256) :
     PairLocal false (R := RM) wordM :=
-  ⟨fun l H O U _ _ _ => h.loc1_M l H O U, fun l H O U _ _ _ => h.loc2_M l H O U⟩
+  ⟨fun l H O U _ _ _ => h.loc1_M l H O U,
+   fun l H O U _ _ _ => h.loc2_M l H O U,
+   fun V1 V2 O U _ _ _ _ a1z a2z => h.locSplit_M V1 V2 O U a1z a2z⟩
 
 /-- 1-target local `umean` bound over the rank population (`umean` = rank-form numerator over
     `card R ^ (v+o+1) · 15^(o+u)`, the WLAW gate's `guardless_local_umeanR` step). -/
@@ -851,68 +1073,153 @@ theorem guardless_local2_umean256 (is0 : Bool) {Rk : Type} [Fintype Rk]
       Nat.cast_ofNat]
     rw [mul_pow, pow_add]; ring
 
-theorem lgt_local1_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
-    umean (Fin 4 × ValidCW shapeL) (fun x =>
-      umean (I → Fin 4 × ValidCW shapeL) fun h =>
+/-- Split-leaf (`Vs sne`, `l₁ ≠ l₂`) 2-target local `umean` bound over a rank population `Rk`. -/
+theorem guardless_locSplit_umean256 (is0 : Bool) {Rk : Type} [Fintype Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
+    (V1 V2 O U : Type) [Fintype V1] [Fintype V2] [Fintype O] [Fintype U]
+    (a1z a2z : Bool) :
+    let hm := hmOf is0
+    umean NePair (fun lp =>
+      umean ((Rk × Rk) ×
+        (((V1 → Rk) × (V2 → Rk)) ×
+         ((O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) ×
+          (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})))) fun p =>
+        if (∀ d : Fin 4,
+              (∃ h : V1, hitMeetsGL hm (word p.1.1) (word (p.2.1.1 h)) d) ∨
+              (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                lp.val.2 (fun i => ((word (p.2.1.2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Nibble, inSibBlock d lp.val.1 x → (a2z = true ∧ x = lp.val.2) ∨ ∃ i : U, (p.2.2.2 i).val = x)) ∧
+           (∀ d : Fin 4,
+              (∃ h : V2, hitMeetsGL hm (word p.1.2) (word (p.2.1.2 h)) d) ∨
+              (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                lp.val.1 (fun i => ((word (p.2.1.1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Nibble, inSibBlock d lp.val.2 x → (a1z = true ∧ x = lp.val.1) ∨ ∃ i : U, (p.2.2.2 i).val = x))
+        then (1 : ℚ) else 0) ≤
+    (locSplitGL256 is0 (Fintype.card V1) (Fintype.card V2) (Fintype.card O) a1z a2z (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
+  intro hm
+  refine le_trans (le_of_eq ?_) (hloc.locSplit V1 V2 O U a1z a2z)
+  have hinner (lp : NePair) :
+      umean ((Rk × Rk) ×
+        (((V1 → Rk) × (V2 → Rk)) ×
+         ((O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) ×
+          (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})))) (fun p =>
+        if (∀ d : Fin 4,
+              (∃ h : V1, hitMeetsGL hm (word p.1.1) (word (p.2.1.1 h)) d) ∨
+              (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                lp.val.2 (fun i => ((word (p.2.1.2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Nibble, inSibBlock d lp.val.1 x → (a2z = true ∧ x = lp.val.2) ∨ ∃ i : U, (p.2.2.2 i).val = x)) ∧
+           (∀ d : Fin 4,
+              (∃ h : V2, hitMeetsGL hm (word p.1.2) (word (p.2.1.2 h)) d) ∨
+              (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                lp.val.1 (fun i => ((word (p.2.1.1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Nibble, inSibBlock d lp.val.2 x → (a1z = true ∧ x = lp.val.1) ∨ ∃ i : U, (p.2.2.2 i).val = x))
+        then (1 : ℚ) else 0) =
+      ((∑ rp : Rk × Rk,
+          (Finset.univ.filter (fun q : ((V1 → Rk) × (V2 → Rk)) ×
+              ((O → {x : Fin 16 // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) ×
+               (U → {x : Fin 16 // x ≠ lp.val.1 ∧ x ≠ lp.val.2})) =>
+            (∀ d : Fin 4,
+              (∃ h : V1, hitMeetsGL hm (word rp.1) (word (q.1.1 h)) d) ∨
+              (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word rp.1).val ⟨i.val, by omega⟩).val)
+                lp.val.2 (fun i => ((word (q.1.2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word rp.1).val ⟨i.val, by omega⟩).val)
+                (q.2.1 o').1.val (fun i => ((word (q.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Fin 16, inSibBlock d lp.val.1 x → (a2z = true ∧ x = lp.val.2) ∨ ∃ i : U, (q.2.2 i).val = x)) ∧
+            (∀ d : Fin 4,
+              (∃ h : V2, hitMeetsGL hm (word rp.2) (word (q.1.2 h)) d) ∨
+              (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word rp.2).val ⟨i.val, by omega⟩).val)
+                lp.val.1 (fun i => ((word (q.1.1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+              (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word rp.2).val ⟨i.val, by omega⟩).val)
+                (q.2.1 o').1.val (fun i => ((word (q.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+              (∀ x : Fin 16, inSibBlock d lp.val.2 x → (a1z = true ∧ x = lp.val.1) ∨ ∃ i : U, (q.2.2 i).val = x)))).card : ℚ) /
+        ((Fintype.card Rk : ℚ) ^ (Fintype.card V1 + Fintype.card V2 + Fintype.card O + 2) *
+          (14 : ℚ) ^ (Fintype.card O + Fintype.card U))) := by
+    unfold umean
+    rw [Fintype.sum_prod_type]
+    congr 1
+    · apply Finset.sum_congr rfl; intro rp _
+      rw [Finset.sum_boole]
+    · simp only [Fintype.card_prod, Fintype.card_fun, card_ne_pair_nibble lp.property,
+        Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+      rw [mul_pow, pow_add, pow_add, pow_add, pow_add]; ring
+  rw [umean_congr hinner]
+  unfold umean locSplitNumR
+  rw [card_nePair, ← Finset.sum_div, div_div]
+  simp_rw [Nat.cast_sum]
+  congr 1; push_cast; ring
+
+theorem lgt_local1_umean256 {RL : Type} [Fintype RL] (wordL : RL → ValidCW shapeL)
+    (hTerm : PairTermCertHypR RL wordL) (I : Type) [Fintype I] :
+    umean (Fin 4 × RL) (fun x =>
+      umean (I → Fin 4 × RL) fun h =>
         if (∀ j : Fin 3, ∃ i : I,
-          priorMeetsLGT x.1 (fun k => (x.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+          priorMeetsLGT x.1 (fun k => ((wordL x.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j)
         then (1 : ℚ) else 0) ≤
     (tvL1_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
   rw [umean_prod]
   refine (umean_mono fun l => ?_).trans_eq (umean_const _ _)
-  have heq : umean (ValidCW shapeL) (fun w =>
-        umean (I → Fin 4 × ValidCW shapeL) fun h =>
+  have heq : umean RL (fun r =>
+        umean (I → Fin 4 × RL) fun h =>
           if (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+            priorMeetsLGT l (fun k => ((wordL r).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j)
           then (1 : ℚ) else 0) =
-      ((∑ w : ValidCW shapeL,
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      ((∑ r : RL,
+          (Finset.univ.filter (fun p : I → Fin 4 × RL =>
             ∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : ℚ) /
-        ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) := by
+              priorMeetsLGT l (fun k => ((wordL r).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j)).card : ℚ) /
+        ((4 * Fintype.card RL : ℚ) ^ Fintype.card I * (Fintype.card RL : ℚ))) := by
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
+      Fintype.card_fin]
     congr 1
     push_cast; ring
   rw [heq]
   exact hTerm.tvL1 l I
 
-theorem lgt_local2_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
-    umean (Fin 4 × ValidCW shapeL) (fun x₁ =>
-      umean (Fin 4 × ValidCW shapeL) fun x₂ =>
-        umean (I → Fin 4 × ValidCW shapeL) fun h =>
+theorem lgt_local2_umean256 {RL : Type} [Fintype RL] (wordL : RL → ValidCW shapeL)
+    (hTerm : PairTermCertHypR RL wordL) (I : Type) [Fintype I] :
+    umean (Fin 4 × RL) (fun x₁ =>
+      umean (Fin 4 × RL) fun x₂ =>
+        umean (I → Fin 4 × RL) fun h =>
           if (∀ j : Fin 3, ∃ i : I,
-                priorMeetsLGT x₁.1 (fun k => (x₁.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+                priorMeetsLGT x₁.1 (fun k => ((wordL x₁.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j) ∧
              (∀ j : Fin 3, ∃ i : I,
-                priorMeetsLGT x₂.1 (fun k => (x₂.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+                priorMeetsLGT x₂.1 (fun k => ((wordL x₂.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤
     (tvL2_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
-  have heq : umean (Fin 4 × ValidCW shapeL) (fun x₁ =>
-        umean (Fin 4 × ValidCW shapeL) fun x₂ =>
-          umean (I → Fin 4 × ValidCW shapeL) fun h =>
+  have heq : umean (Fin 4 × RL) (fun x₁ =>
+        umean (Fin 4 × RL) fun x₂ =>
+          umean (I → Fin 4 × RL) fun h =>
             if (∀ j : Fin 3, ∃ i : I,
-                  priorMeetsLGT x₁.1 (fun k => (x₁.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+                  priorMeetsLGT x₁.1 (fun k => ((wordL x₁.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j) ∧
                (∀ j : Fin 3, ∃ i : I,
-                  priorMeetsLGT x₂.1 (fun k => (x₂.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+                  priorMeetsLGT x₂.1 (fun k => ((wordL x₂.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j)
             then (1 : ℚ) else 0) =
-      ((∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      ((∑ x : (Fin 4 × RL) × (Fin 4 × RL),
+          (Finset.univ.filter (fun p : I → Fin 4 × RL =>
             (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
+              priorMeetsLGT x.1.1 (fun k => ((wordL x.1.2).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j) ∧
             (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card : ℚ) /
-        ((4 * BGS_NL : ℚ) ^ (Fintype.card I + 2))) := by
-    rw [← umean_prod (f := fun x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL) =>
-      umean (I → Fin 4 × ValidCW shapeL) fun h =>
+              priorMeetsLGT x.2.1 (fun k => ((wordL x.2.2).val k).val) (p i).1 (fun k => ((wordL (p i).2).val k).val) j))).card : ℚ) /
+        ((4 * Fintype.card RL : ℚ) ^ (Fintype.card I + 2))) := by
+    rw [← umean_prod (f := fun x : (Fin 4 × RL) × (Fin 4 × RL) =>
+      umean (I → Fin 4 × RL) fun h =>
         if (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+              priorMeetsLGT x.1.1 (fun k => ((wordL x.1.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j) ∧
            (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+              priorMeetsLGT x.2.1 (fun k => ((wordL x.2.2).val k).val) (h i).1 (fun k => ((wordL (h i).2).val k).val) j)
         then (1 : ℚ) else 0)]
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
+      Fintype.card_fin]
     congr 1
     rw [pow_add]; push_cast; ring
   rw [heq]
@@ -1438,6 +1745,592 @@ theorem k2_hit_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
         rw [k2Entry_min_mcap]
         exact k2Entry_sound is0 hz hm_le hj
 
+private theorem covLocalZ_split_fiber_iff {Z : Type} [Fintype Z] [DecidableEq Z]
+    {sh : BgsShape} (hm : sh.m = 4) (M : Finset Z) (lp : NePair)
+    (V1 V2 : Finset M) (hdisjV : Disjoint V1 V2)
+    (A1 A2 : Finset {i : Z // i ∉ M}) (hdisjA : Disjoint A1 A2)
+    (gO : {i : M // i ∉ V1 ∧ i ∉ V2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+    (gU : {i : {j : Z // j ∉ M} // i ∉ A1 ∧ i ∉ A2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+    (w1 w2 : ValidCW sh)
+    (wV1 : V1 → ValidCW sh) (wV2 : V2 → ValidCW sh)
+    (wO : {i : M // i ∉ V1 ∧ i ∉ V2} → ValidCW sh) :
+    let ZM := {i : Z // i ∉ M}
+    let O := {i : M // i ∉ V1 ∧ i ∉ V2}
+    let U := {i : ZM // i ∉ A1 ∧ i ∉ A2}
+    let rZ : Z → Nibble := fun i =>
+      if hM : i ∈ M then
+        if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+        else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+        else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+      else
+        if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+        else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+        else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+    let wi : M → ValidCW sh := (funSplit3Equiv V1 V2 hdisjV).symm (wV1, wV2, wO)
+    (covLocalZ hm M lp.val.1 rZ w1 wi ∧ covLocalZ hm M lp.val.2 rZ w2 wi) ↔
+      ((∀ d : Fin 4,
+          (∃ h : V1, hitMeetsGL hm w1 (wV1 h) d) ∨
+          (∃ h : V2, priorMeetsGL lp.val.1 (fun i => (w1.val ⟨i.val, by omega⟩).val)
+            lp.val.2 (fun i => ((wV2 h).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.1 (fun i => (w1.val ⟨i.val, by omega⟩).val)
+            (gO o').val (fun i => ((wO o').val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Nibble, inSibBlock d lp.val.1 x →
+            (decide (0 < A2.card) = true ∧ x = lp.val.2) ∨ ∃ i : U, (gU i).val = x)) ∧
+       (∀ d : Fin 4,
+          (∃ h : V2, hitMeetsGL hm w2 (wV2 h) d) ∨
+          (∃ h : V1, priorMeetsGL lp.val.2 (fun i => (w2.val ⟨i.val, by omega⟩).val)
+            lp.val.1 (fun i => ((wV1 h).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.2 (fun i => (w2.val ⟨i.val, by omega⟩).val)
+            (gO o').val (fun i => ((wO o').val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Nibble, inSibBlock d lp.val.2 x →
+            (decide (0 < A1.card) = true ∧ x = lp.val.1) ∨ ∃ i : U, (gU i).val = x))) := by
+  intro ZM O U rZ wi
+  apply and_congr
+  · apply forall_congr'; intro d; constructor
+    · rintro (⟨i, hi⟩ | hcr)
+      · by_cases h1 : i ∈ V1
+        · left; refine ⟨⟨i, h1⟩, ?_⟩
+          simp only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, ↓reduceDIte, priorMeetsGL] at hi
+          rcases hi with hbad | ⟨_, hle⟩
+          · exact absurd rfl (ne_of_inSibBlock d lp.val.1 lp.val.1 hbad)
+          · exact hle
+        · by_cases h2 : i ∈ V2
+          · right; left; refine ⟨⟨i, h2⟩, ?_⟩
+            simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using hi
+          · right; right; left; refine ⟨⟨i, ⟨h1, h2⟩⟩, ?_⟩
+            simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using hi
+      · right; right; right; intro x hx
+        obtain ⟨i, hM, hri⟩ := hcr x hx
+        simp only [rZ, hM, ↓reduceDIte] at hri
+        by_cases h1 : (⟨i, hM⟩ : ZM) ∈ A1
+        · simp only [h1, ↓reduceDIte] at hri
+          exact absurd hri.symm (ne_of_inSibBlock d lp.val.1 x hx)
+        · by_cases h2 : (⟨i, hM⟩ : ZM) ∈ A2
+          · simp only [h1, h2, ↓reduceDIte] at hri
+            left; exact ⟨decide_eq_true (Finset.card_pos.mpr ⟨⟨i, hM⟩, h2⟩), hri.symm⟩
+          · simp only [h1, h2, ↓reduceDIte] at hri
+            right; exact ⟨⟨⟨i, hM⟩, ⟨h1, h2⟩⟩, hri⟩
+    · rintro (⟨⟨i, h1⟩, hh⟩ | ⟨⟨i, h2⟩, hp⟩ | ⟨⟨i, ⟨h1, h2⟩⟩, ho⟩ | hcr)
+      · left; refine ⟨i, ?_⟩
+        simp only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, ↓reduceDIte, priorMeetsGL]
+        exact Or.inr ⟨rfl, hh⟩
+      · have h1 : i ∉ V1 := Finset.disjoint_right.mp hdisjV h2
+        left; refine ⟨i, ?_⟩
+        simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using hp
+      · left; refine ⟨i, ?_⟩
+        simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using ho
+      · right; intro x hx
+        rcases hcr x hx with ⟨hpos, rfl⟩ | ⟨⟨⟨i, hM⟩, ⟨h1, h2⟩⟩, hgu⟩
+        · obtain ⟨⟨i, hM⟩, h2⟩ := Finset.card_pos.mp (of_decide_eq_true hpos)
+          have h1 : (⟨i, hM⟩ : ZM) ∉ A1 := Finset.disjoint_right.mp hdisjA h2
+          exact ⟨i, hM, by simp [rZ, hM, h1, h2]⟩
+        · exact ⟨i, hM, by simp [rZ, hM, h1, h2, hgu]⟩
+  · apply forall_congr'; intro d; constructor
+    · rintro (⟨i, hi⟩ | hcr)
+      · by_cases h1 : i ∈ V1
+        · right; left; refine ⟨⟨i, h1⟩, ?_⟩
+          simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, ↓reduceDIte] using hi
+        · by_cases h2 : i ∈ V2
+          · left; refine ⟨⟨i, h2⟩, ?_⟩
+            simp only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte, priorMeetsGL] at hi
+            rcases hi with hbad | ⟨_, hle⟩
+            · exact absurd rfl (ne_of_inSibBlock d lp.val.2 lp.val.2 hbad)
+            · exact hle
+          · right; right; left; refine ⟨⟨i, ⟨h1, h2⟩⟩, ?_⟩
+            simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using hi
+      · right; right; right; intro x hx
+        obtain ⟨i, hM, hri⟩ := hcr x hx
+        simp only [rZ, hM, ↓reduceDIte] at hri
+        by_cases h1 : (⟨i, hM⟩ : ZM) ∈ A1
+        · simp only [h1, ↓reduceDIte] at hri
+          left; exact ⟨decide_eq_true (Finset.card_pos.mpr ⟨⟨i, hM⟩, h1⟩), hri.symm⟩
+        · by_cases h2 : (⟨i, hM⟩ : ZM) ∈ A2
+          · simp only [h1, h2, ↓reduceDIte] at hri
+            exact absurd hri.symm (ne_of_inSibBlock d lp.val.2 x hx)
+          · simp only [h1, h2, ↓reduceDIte] at hri
+            right; exact ⟨⟨⟨i, hM⟩, ⟨h1, h2⟩⟩, hri⟩
+    · rintro (⟨⟨i, h2⟩, hh⟩ | ⟨⟨i, h1⟩, hp⟩ | ⟨⟨i, ⟨h1, h2⟩⟩, ho⟩ | hcr)
+      · have h1 : i ∉ V1 := Finset.disjoint_right.mp hdisjV h2
+        left; refine ⟨i, ?_⟩
+        simp only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte, priorMeetsGL]
+        exact Or.inr ⟨rfl, hh⟩
+      · left; refine ⟨i, ?_⟩
+        simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, ↓reduceDIte] using hp
+      · left; refine ⟨i, ?_⟩
+        simpa only [rZ, wi, funSplit3Equiv, Equiv.coe_fn_symm_mk, i.property, h1, h2, ↓reduceDIte] using ho
+      · right; intro x hx
+        rcases hcr x hx with ⟨hpos, rfl⟩ | ⟨⟨⟨i, hM⟩, ⟨h1, h2⟩⟩, hgu⟩
+        · obtain ⟨⟨i, hM⟩, h1⟩ := Finset.card_pos.mp (of_decide_eq_true hpos)
+          exact ⟨i, hM, by simp [rZ, hM, h1]⟩
+        · exact ⟨i, hM, by simp [rZ, hM, h1, h2, hgu]⟩
+
+
+private theorem covLocalZ_split_fiber_iffR {Z : Type} [Fintype Z] [DecidableEq Z]
+    {sh : BgsShape} (hm : sh.m = 4) {Rk : Type} (word : Rk → ValidCW sh) (M : Finset Z) (lp : NePair)
+    (V1 V2 : Finset M) (hdisjV : Disjoint V1 V2)
+    (A1 A2 : Finset {i : Z // i ∉ M}) (hdisjA : Disjoint A1 A2)
+    (gO : {i : M // i ∉ V1 ∧ i ∉ V2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+    (gU : {i : {j : Z // j ∉ M} // i ∉ A1 ∧ i ∉ A2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+    (w1 w2 : Rk)
+    (wV1 : V1 → Rk) (wV2 : V2 → Rk)
+    (wO : {i : M // i ∉ V1 ∧ i ∉ V2} → Rk) :
+    let ZM := {i : Z // i ∉ M}
+    let O := {i : M // i ∉ V1 ∧ i ∉ V2}
+    let U := {i : ZM // i ∉ A1 ∧ i ∉ A2}
+    let rZ : Z → Nibble := fun i =>
+      if hM : i ∈ M then
+        if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+        else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+        else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+      else
+        if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+        else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+        else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+    let wi : M → Rk := (funSplit3Equiv V1 V2 hdisjV).symm (wV1, wV2, wO)
+    (covLocalZ hm M lp.val.1 rZ (word w1) (fun i => word (wi i)) ∧
+     covLocalZ hm M lp.val.2 rZ (word w2) (fun i => word (wi i))) ↔
+      ((∀ d : Fin 4,
+          (∃ h : V1, hitMeetsGL hm (word w1) (word (wV1 h)) d) ∨
+          (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word w1).val ⟨i.val, by omega⟩).val)
+            lp.val.2 (fun i => ((word (wV2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word w1).val ⟨i.val, by omega⟩).val)
+            (gO o').val (fun i => ((word (wO o')).val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Nibble, inSibBlock d lp.val.1 x →
+            (decide (0 < A2.card) = true ∧ x = lp.val.2) ∨ ∃ i : U, (gU i).val = x)) ∧
+       (∀ d : Fin 4,
+          (∃ h : V2, hitMeetsGL hm (word w2) (word (wV2 h)) d) ∨
+          (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word w2).val ⟨i.val, by omega⟩).val)
+            lp.val.1 (fun i => ((word (wV1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+          (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word w2).val ⟨i.val, by omega⟩).val)
+            (gO o').val (fun i => ((word (wO o')).val ⟨i.val, by omega⟩).val) d) ∨
+          (∀ x : Nibble, inSibBlock d lp.val.2 x →
+            (decide (0 < A1.card) = true ∧ x = lp.val.1) ∨ ∃ i : U, (gU i).val = x))) := by
+  intro ZM O U rZ wi
+  have hwi : (fun i : M => word (wi i)) =
+      (funSplit3Equiv V1 V2 hdisjV).symm (fun h => word (wV1 h), fun h => word (wV2 h), fun o => word (wO o)) := by
+    funext i; simp only [wi, funSplit3Equiv, Equiv.coe_fn_symm_mk]
+    split_ifs <;> rfl
+  rw [hwi]
+  exact covLocalZ_split_fiber_iff hm M lp V1 V2 hdisjV A1 A2 hdisjA gO gU
+    (word w1) (word w2) (fun h => word (wV1 h)) (fun h => word (wV2 h)) (fun o => word (wO o))
+
+/-- Workhorse lemma: exact split-leaf (`Vs sne`) hit-count bound on `(Z, M)` averaged over `NePair`. -/
+theorem kSplit_hit_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
+    {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z)
+    {a b : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (hab : a + b ≤ Fintype.card Z) :
+    let z := Fintype.card Z
+    let m := M.card
+    umean NePair (fun lp =>
+      umean (Z → Nibble) fun rZ => umean (M → Rk) fun wi =>
+        (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+            (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+          (covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) ≤
+      (kSplitEntry is0 z (min m MCAP) a b : ℚ) / (PUNIT : ℚ) := by
+  intro z m
+  let sh := if is0 then shape0 else shapeM
+  let hm := hmOf is0
+  let ZM := {i : Z // i ∉ M}
+  have hm_le : m ≤ z := Finset.card_le_univ M
+  have hMcard : Fintype.card M = m := Fintype.card_coe M
+  have hZMcard : Fintype.card ZM = z - m := by rw [Fintype.card_subtype_compl, Fintype.card_coe]
+  have hsplit_lp (lp : NePair) :
+      umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
+        (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+            (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+          (covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) =
+      ∑ V1 ∈ (Finset.univ : Finset M).powerset,
+        ∑ V2 ∈ (Finset.univ \ V1).powerset,
+          ((14 : ℚ) ^ (Fintype.card M - V1.card - V2.card) / (16 : ℚ) ^ Fintype.card M) *
+          ∑ A1 ∈ (Finset.univ : Finset ZM).powerset,
+            ∑ A2 ∈ (Finset.univ \ A1).powerset,
+              ((14 : ℚ) ^ (Fintype.card ZM - A1.card - A2.card) / (16 : ℚ) ^ Fintype.card ZM) *
+              umean ({i : M // i ∉ V1 ∧ i ∉ V2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) (fun gO =>
+                umean ({i : ZM // i ∉ A1 ∧ i ∉ A2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gU =>
+                  let rZ : Z → Nibble := fun i =>
+                    if hM : i ∈ M then
+                      if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+                      else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+                      else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+                    else
+                      if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+                      else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+                      else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+                  (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                      (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+                    umean (M → Rk) (fun wi =>
+                      covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) := by
+    rw [umean_split_finset M]
+    rw [umean_hit_fiber2_16 (α := M) lp.property]
+    refine Finset.sum_congr rfl fun V1 _ => Finset.sum_congr rfl fun V2 _ => ?_
+    congr 1
+    simp_rw [umean_hit_fiber2_16 (α := {i : Z // i ∉ M}) lp.property, umean_sum, umean_mul_left]
+    rfl
+  rw [umean_congr hsplit_lp]
+  simp_rw [umean_sum, umean_mul_left, umean_sum, umean_mul_left]
+  -- Bound each fixed `(V1, V2, A1, A2)` fiber averaged over `lp : NePair` using `guardless_locSplit_umean256`!
+  have hfib (V1 : Finset M) (V2 : Finset M) (hV2 : V2 ∈ (Finset.univ \ V1).powerset)
+      (A1 : Finset ZM) (A2 : Finset ZM) (hA2 : A2 ∈ (Finset.univ \ A1).powerset) :
+      umean NePair (fun lp =>
+        umean ({i : M // i ∉ V1 ∧ i ∉ V2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gO =>
+          umean ({i : ZM // i ∉ A1 ∧ i ∉ A2} → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gU =>
+            let rZ : Z → Nibble := fun i =>
+              if hM : i ∈ M then
+                if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+                else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+                else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+              else
+                if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+                else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+                else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+            (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+              umean (M → Rk) (fun wi =>
+                covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) ≤
+      (if V1.card + A1.card = a ∧ V2.card + A2.card = b then (1 : ℚ) else 0) *
+        ((locSplitGL256 is0 V1.card V2.card (m - V1.card - V2.card)
+          (decide (0 < A1.card)) (decide (0 < A2.card)) (z - m - A1.card - A2.card) : ℚ) / (PUNIT : ℚ)) := by
+    have hdisjV : Disjoint V1 V2 := by
+      rw [Finset.disjoint_right]; intro i hi
+      exact (Finset.mem_sdiff.mp (Finset.mem_powerset.mp hV2 hi)).2
+    have hdisjA : Disjoint A1 A2 := by
+      rw [Finset.disjoint_right]; intro i hi
+      exact (Finset.mem_sdiff.mp (Finset.mem_powerset.mp hA2 hi)).2
+    let O := {i : M // i ∉ V1 ∧ i ∉ V2}
+    let U := {i : ZM // i ∉ A1 ∧ i ∉ A2}
+    have hcnt (lp : NePair) (gO : O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+        (gU : U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) :
+        let rZ : Z → Nibble := fun i =>
+          if hM : i ∈ M then
+            if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+            else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+            else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+          else
+            if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+            else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+            else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+        (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = V1.card + A1.card ∧
+        (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = V2.card + A2.card := by
+      intro rZ
+      constructor
+      · have hd : Disjoint (V1.map ⟨Subtype.val, Subtype.val_injective⟩)
+            (A1.map ⟨Subtype.val, Subtype.val_injective⟩) := by
+          rw [Finset.disjoint_left]; intro i h1 h2
+          rcases Finset.mem_map.mp h1 with ⟨⟨_, hM⟩, _, rfl⟩
+          rcases Finset.mem_map.mp h2 with ⟨⟨_, hnM⟩, _, heq⟩
+          dsimp at heq; subst heq; exact hnM hM
+        have heq : (Finset.univ.filter fun i : Z => rZ i = lp.val.1) =
+            V1.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ A1.map ⟨Subtype.val, Subtype.val_injective⟩ := by
+          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
+            Finset.mem_map, Function.Embedding.coeFn_mk]
+          by_cases hM : i ∈ M
+          · simp only [rZ, hM, ↓reduceDIte]
+            by_cases h1 : (⟨i, hM⟩ : M) ∈ V1
+            · simp only [h1, ↓reduceDIte, true_iff]; exact Or.inl ⟨⟨i, hM⟩, h1, rfl⟩
+            · by_cases h2 : (⟨i, hM⟩ : M) ∈ V2
+              · simp only [h1, h2, ↓reduceDIte, lp.property.symm, false_iff]
+                rintro (⟨⟨j, hj⟩, hj1, rfl⟩ | ⟨⟨j, hj⟩, _, rfl⟩)
+                · exact h1 hj1
+                · exact hj hM
+              · simp only [h1, h2, ↓reduceDIte, (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).property.1, false_iff]
+                rintro (⟨⟨j, hj⟩, hj1, rfl⟩ | ⟨⟨j, hj⟩, _, rfl⟩)
+                · exact h1 hj1
+                · exact hj hM
+          · simp only [rZ, hM, ↓reduceDIte]
+            by_cases h1 : (⟨i, hM⟩ : ZM) ∈ A1
+            · simp only [h1, ↓reduceDIte, true_iff]; exact Or.inr ⟨⟨i, hM⟩, h1, rfl⟩
+            · by_cases h2 : (⟨i, hM⟩ : ZM) ∈ A2
+              · simp only [h1, h2, ↓reduceDIte, lp.property.symm, false_iff]
+                rintro (⟨⟨j, hj⟩, _, rfl⟩ | ⟨⟨j, hj⟩, hj1, rfl⟩)
+                · exact hM hj
+                · exact h1 hj1
+              · simp only [h1, h2, ↓reduceDIte, (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).property.1, false_iff]
+                rintro (⟨⟨j, hj⟩, _, rfl⟩ | ⟨⟨j, hj⟩, hj1, rfl⟩)
+                · exact hM hj
+                · exact h1 hj1
+        rw [heq, Finset.card_union_of_disjoint hd, Finset.card_map, Finset.card_map]
+      · have hd : Disjoint (V2.map ⟨Subtype.val, Subtype.val_injective⟩)
+            (A2.map ⟨Subtype.val, Subtype.val_injective⟩) := by
+          rw [Finset.disjoint_left]; intro i h1 h2
+          rcases Finset.mem_map.mp h1 with ⟨⟨_, hM⟩, _, rfl⟩
+          rcases Finset.mem_map.mp h2 with ⟨⟨_, hnM⟩, _, heq⟩
+          dsimp at heq; subst heq; exact hnM hM
+        have heq : (Finset.univ.filter fun i : Z => rZ i = lp.val.2) =
+            V2.map ⟨Subtype.val, Subtype.val_injective⟩ ∪ A2.map ⟨Subtype.val, Subtype.val_injective⟩ := by
+          ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
+            Finset.mem_map, Function.Embedding.coeFn_mk]
+          by_cases hM : i ∈ M
+          · simp only [rZ, hM, ↓reduceDIte]
+            by_cases h1 : (⟨i, hM⟩ : M) ∈ V1
+            · have hn2 : (⟨i, hM⟩ : M) ∉ V2 := Finset.disjoint_left.mp hdisjV h1
+              simp only [h1, ↓reduceDIte, lp.property, false_iff]
+              rintro (⟨⟨j, hj⟩, hj2, rfl⟩ | ⟨⟨j, hj⟩, _, rfl⟩)
+              · exact hn2 hj2
+              · exact hj hM
+            · by_cases h2 : (⟨i, hM⟩ : M) ∈ V2
+              · simp only [h1, h2, ↓reduceDIte, true_iff]; exact Or.inl ⟨⟨i, hM⟩, h2, rfl⟩
+              · simp only [h1, h2, ↓reduceDIte, (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).property.2, false_iff]
+                rintro (⟨⟨j, hj⟩, hj2, rfl⟩ | ⟨⟨j, hj⟩, _, rfl⟩)
+                · exact h2 hj2
+                · exact hj hM
+          · simp only [rZ, hM, ↓reduceDIte]
+            by_cases h1 : (⟨i, hM⟩ : ZM) ∈ A1
+            · have hn2 : (⟨i, hM⟩ : ZM) ∉ A2 := Finset.disjoint_left.mp hdisjA h1
+              simp only [h1, ↓reduceDIte, lp.property, false_iff]
+              rintro (⟨⟨j, hj⟩, _, rfl⟩ | ⟨⟨j, hj⟩, hj2, rfl⟩)
+              · exact hM hj
+              · exact hn2 hj2
+            · by_cases h2 : (⟨i, hM⟩ : ZM) ∈ A2
+              · simp only [h1, h2, ↓reduceDIte, true_iff]; exact Or.inr ⟨⟨i, hM⟩, h2, rfl⟩
+              · simp only [h1, h2, ↓reduceDIte, (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).property.2, false_iff]
+                rintro (⟨⟨j, hj⟩, _, rfl⟩ | ⟨⟨j, hj⟩, hj2, rfl⟩)
+                · exact hM hj
+                · exact h2 hj2
+        rw [heq, Finset.card_union_of_disjoint hd, Finset.card_map, Finset.card_map]
+    have hrew_cnt : ∀ lp : NePair,
+        umean (O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) (fun gO =>
+          umean (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gU =>
+            let rZ : Z → Nibble := fun i =>
+              if hM : i ∈ M then
+                if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+                else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+                else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+              else
+                if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+                else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+                else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+            (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+              umean (M → Rk) (fun wi =>
+                covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) =
+        (if V1.card + A1.card = a ∧ V2.card + A2.card = b then (1 : ℚ) else 0) *
+          umean (O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) (fun gO =>
+            umean (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gU =>
+              let rZ : Z → Nibble := fun i =>
+                if hM : i ∈ M then
+                  if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+                  else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+                  else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+                else
+                  if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+                  else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+                  else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+              umean (M → Rk) (fun wi =>
+                covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) := fun lp => by
+      have h1 : ∀ (gO : O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})
+            (gU : U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}),
+          (if (Finset.univ.filter fun i : Z =>
+            (if hM : i ∈ M then
+              if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+              else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+              else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+            else
+              if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+              else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+              else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val) = lp.val.1).card = a ∧
+            (Finset.univ.filter fun i : Z =>
+            (if hM : i ∈ M then
+              if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+              else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+              else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+            else
+              if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+              else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+              else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val) = lp.val.2).card = b then (1 : ℚ) else 0) =
+          (if V1.card + A1.card = a ∧ V2.card + A2.card = b then (1 : ℚ) else 0) := fun gO gU => by
+        rw [(hcnt lp gO gU).1, (hcnt lp gO gU).2]
+      simp_rw [h1, umean_mul_left]
+    rw [umean_congr hrew_cnt, umean_mul_left]
+    by_cases habeq : V1.card + A1.card = a ∧ V2.card + A2.card = b
+    · rw [if_pos habeq, one_mul, one_mul]
+      have hreord_lp (lp : NePair) :
+          umean (O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) (fun gO =>
+            umean (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) fun gU =>
+              let rZ : Z → Nibble := fun i =>
+                if hM : i ∈ M then
+                  if h1 : (⟨i, hM⟩ : M) ∈ V1 then lp.val.1
+                  else if h2 : (⟨i, hM⟩ : M) ∈ V2 then lp.val.2
+                  else (gO ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+                else
+                  if h1 : (⟨i, hM⟩ : ZM) ∈ A1 then lp.val.1
+                  else if h2 : (⟨i, hM⟩ : ZM) ∈ A2 then lp.val.2
+                  else (gU ⟨⟨i, hM⟩, ⟨h1, h2⟩⟩).val
+              umean (M → Rk) (fun wi =>
+                covProbZ is0 word M lp.val.1 rZ wi * covProbZ is0 word M lp.val.2 rZ wi)) =
+          umean ((Rk × Rk) ×
+            (((V1 → Rk) × (V2 → Rk)) ×
+             ((O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) ×
+              (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})))) (fun p =>
+            if (∀ d : Fin 4,
+                  (∃ h : V1, hitMeetsGL hm (word p.1.1) (word (p.2.1.1 h)) d) ∨
+                  (∃ h : V2, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                    lp.val.2 (fun i => ((word (p.2.1.2 h)).val ⟨i.val, by omega⟩).val) d) ∨
+                  (∃ o' : O, priorMeetsGL lp.val.1 (fun i => ((word p.1.1).val ⟨i.val, by omega⟩).val)
+                    (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+                  (∀ x : Nibble, inSibBlock d lp.val.1 x →
+                    (decide (0 < A2.card) = true ∧ x = lp.val.2) ∨ ∃ i : U, (p.2.2.2 i).val = x)) ∧
+               (∀ d : Fin 4,
+                  (∃ h : V2, hitMeetsGL hm (word p.1.2) (word (p.2.1.2 h)) d) ∨
+                  (∃ h : V1, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                    lp.val.1 (fun i => ((word (p.2.1.1 h)).val ⟨i.val, by omega⟩).val) d) ∨
+                  (∃ o' : O, priorMeetsGL lp.val.2 (fun i => ((word p.1.2).val ⟨i.val, by omega⟩).val)
+                    (p.2.2.1 o').1.val (fun i => ((word (p.2.2.1 o').2).val ⟨i.val, by omega⟩).val) d) ∨
+                  (∀ x : Nibble, inSibBlock d lp.val.2 x →
+                    (decide (0 < A1.card) = true ∧ x = lp.val.1) ∨ ∃ i : U, (p.2.2.2 i).val = x))
+            then (1 : ℚ) else 0) := by
+        let eO : (O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) × (O → Rk) ≃
+            (O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) :=
+          (funProdEquiv O {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} (Rk)).symm
+        let eAll : ((O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) ×
+              (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2}) ×
+              (V1 → Rk) × (V2 → Rk) × (O → Rk) ×
+              Rk × Rk) ≃
+            ((Rk × Rk) ×
+              (((V1 → Rk) × (V2 → Rk)) ×
+               ((O → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2} × Rk) ×
+                (U → {x : Nibble // x ≠ lp.val.1 ∧ x ≠ lp.val.2})))) :=
+          { toFun := fun ⟨gO, gU, wV1, wV2, wO, w1, w2⟩ => ((w1, w2), ((wV1, wV2), (eO (gO, wO), gU)))
+            invFun := fun ⟨(w1, w2), ((wV1, wV2), (go, gU))⟩ =>
+              ((eO.symm go).1, gU, wV1, wV2, (eO.symm go).2, w1, w2)
+            left_inv := fun ⟨_, _, _, _, _, _, _⟩ => rfl
+            right_inv := fun ⟨(_, _), ((_, _), (_, _))⟩ => rfl }
+        rw [← umean_equiv eAll]
+        simp_rw [covProbZ, ← umean_prod_mul, umean_split3_finset V1 V2 hdisjV (A := Rk), umean_prod]
+        refine umean_congr fun gO => umean_congr fun gU => umean_congr fun wV1 =>
+          umean_congr fun wV2 => umean_congr fun wO => umean_congr fun w1 => umean_congr fun w2 => ?_
+        have hiff := covLocalZ_split_fiber_iffR hm word M lp V1 V2 hdisjV A1 A2 hdisjA gO gU w1 w2 wV1 wV2 wO
+        dsimp only [eAll, eO, funProdEquiv, Equiv.coe_fn_symm_mk]
+        exact (ind_mul_ind_iff Iff.rfl Iff.rfl).trans (if_congr hiff rfl rfl)
+      rw [umean_congr hreord_lp]
+      have hloc' := guardless_locSplit_umean256 is0 word hloc V1 V2 O U (decide (0 < A1.card)) (decide (0 < A2.card))
+      have hV1c : Fintype.card V1 = V1.card := Fintype.card_coe V1
+      have hV2c : Fintype.card V2 = V2.card := Fintype.card_coe V2
+      have hOc : Fintype.card O = m - V1.card - V2.card := by
+        rw [card_subtype_not_mem_disj hdisjV, hMcard]
+      have hUc : Fintype.card U = z - m - A1.card - A2.card := by
+        rw [card_subtype_not_mem_disj hdisjA, hZMcard]
+      rw [hV1c, hV2c, hOc, hUc] at hloc'
+      refine le_trans (le_of_eq ?_) hloc'
+      refine umean_fintype_congr_fun _ _ fun lp => umean_fintype_congr_fun _ _ fun p => ?_
+      exact if_congr Iff.rfl rfl rfl
+    · rw [if_neg habeq, zero_mul, zero_mul]
+  calc _ ≤ ∑ V1 ∈ (Finset.univ : Finset M).powerset,
+          ∑ V2 ∈ (Finset.univ \ V1).powerset,
+            ((14 : ℚ) ^ (Fintype.card M - V1.card - V2.card) / (16 : ℚ) ^ Fintype.card M) *
+            ∑ A1 ∈ (Finset.univ : Finset ZM).powerset,
+              ∑ A2 ∈ (Finset.univ \ A1).powerset,
+                ((14 : ℚ) ^ (Fintype.card ZM - A1.card - A2.card) / (16 : ℚ) ^ Fintype.card ZM) *
+                ((if V1.card + A1.card = a ∧ V2.card + A2.card = b then (1 : ℚ) else 0) *
+                  ((locSplitGL256 is0 V1.card V2.card (m - V1.card - V2.card)
+                    (decide (0 < A1.card)) (decide (0 < A2.card)) (z - m - A1.card - A2.card) : ℚ) / (PUNIT : ℚ))) := by
+        refine Finset.sum_le_sum fun V1 _ => Finset.sum_le_sum fun V2 hV2 =>
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun A1 _ => Finset.sum_le_sum fun A2 hA2 =>
+            mul_le_mul_of_nonneg_left (hfib V1 V2 hV2 A1 A2 hA2) (by positivity)) (by positivity)
+    _ = ∑ v1 ∈ Finset.range (m + 1), ∑ v2 ∈ Finset.range (m - v1 + 1),
+          ∑ a1 ∈ Finset.range (z - m + 1), ∑ a2 ∈ Finset.range (z - m - a1 + 1),
+            multinom16Q m v1 v2 * multinom16Q (z - m) a1 a2 *
+              ((if v1 + a1 = a ∧ v2 + a2 = b then (1 : ℚ) else 0) *
+                ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                  (decide (0 < a1)) (decide (0 < a2)) (z - m - a1 - a2) : ℚ) / (PUNIT : ℚ))) := by
+        have hA (v1 v2 : Nat) := sum_powerset_disj_card (α := ZM) hZMcard (fun a1 a2 =>
+          (if v1 + a1 = a ∧ v2 + a2 = b then (1 : ℚ) else 0) *
+            ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+              (decide (0 < a1)) (decide (0 < a2)) (z - m - a1 - a2) : ℚ) / (PUNIT : ℚ)))
+        simp_rw [hA]
+        rw [sum_powerset_disj_card (α := M) hMcard (fun v1 v2 =>
+          ∑ a1 ∈ Finset.range (z - m + 1), ∑ a2 ∈ Finset.range (z - m - a1 + 1),
+            multinom16Q (z - m) a1 a2 *
+              ((if v1 + a1 = a ∧ v2 + a2 = b then (1 : ℚ) else 0) *
+                ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                  (decide (0 < a1)) (decide (0 < a2)) (z - m - a1 - a2) : ℚ) / (PUNIT : ℚ))))]
+        refine Finset.sum_congr rfl fun v1 _ => Finset.sum_congr rfl fun v2 _ => ?_
+        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a1 _ => ?_
+        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a2 _ => by ring
+    _ = ∑ v1 ∈ Finset.range (min m a + 1),
+          ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+            (if a - v1 + (b - v2) ≤ z - m then
+              multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                  (decide (0 < a - v1)) (decide (0 < b - v2))
+                  ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+            else 0) := by
+        have hcollapse (v1 v2 : Nat) :
+            ∑ a1 ∈ Finset.range (z - m + 1), ∑ a2 ∈ Finset.range (z - m - a1 + 1),
+              multinom16Q m v1 v2 * multinom16Q (z - m) a1 a2 *
+                ((if v1 + a1 = a ∧ v2 + a2 = b then (1 : ℚ) else 0) *
+                  ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                    (decide (0 < a1)) (decide (0 < a2)) (z - m - a1 - a2) : ℚ) / (PUNIT : ℚ))) =
+            if v1 ≤ a ∧ v2 ≤ b ∧ a - v1 + (b - v2) ≤ z - m then
+              multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                  (decide (0 < a - v1)) (decide (0 < b - v2))
+                  ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+            else 0 := by
+          by_cases hc : v1 ≤ a ∧ v2 ≤ b ∧ a - v1 + (b - v2) ≤ z - m
+          · rw [if_pos hc]
+            rw [Finset.sum_eq_single (a - v1)]
+            · rw [Finset.sum_eq_single (b - v2)]
+              · rw [if_pos ⟨by omega, by omega⟩, one_mul]
+              · intro a2 _ hne2; rw [if_neg (by omega), zero_mul, mul_zero]
+              · intro hnot2; exact absurd (Finset.mem_range.mpr (by omega)) hnot2
+            · intro a1 _ hne1
+              exact Finset.sum_eq_zero fun a2 _ => by rw [if_neg (by omega), zero_mul, mul_zero]
+            · intro hnot1; exact absurd (Finset.mem_range.mpr (by omega)) hnot1
+          · rw [if_neg hc]
+            refine Finset.sum_eq_zero fun a1 ha1 => Finset.sum_eq_zero fun a2 ha2 => ?_
+            have ha1' := Finset.mem_range.mp ha1
+            have ha2' := Finset.mem_range.mp ha2
+            rw [if_neg (by omega), zero_mul, mul_zero]
+        simp_rw [hcollapse]
+        calc ∑ v1 ∈ Finset.range (m + 1), ∑ v2 ∈ Finset.range (m - v1 + 1),
+              (if v1 ≤ a ∧ v2 ≤ b ∧ a - v1 + (b - v2) ≤ z - m then
+                multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                  ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                    (decide (0 < a - v1)) (decide (0 < b - v2))
+                    ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+              else 0)
+            = ∑ v1 ∈ Finset.range (min m a + 1), ∑ v2 ∈ Finset.range (m - v1 + 1),
+              (if v1 ≤ a ∧ v2 ≤ b ∧ a - v1 + (b - v2) ≤ z - m then
+                multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                  ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                    (decide (0 < a - v1)) (decide (0 < b - v2))
+                    ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+              else 0) := by
+                symm
+                refine Finset.sum_subset (Finset.range_mono (by omega)) fun v1 hv1 hnot => ?_
+                have hv1gt : a < v1 := by simp only [Finset.mem_range] at hv1 hnot; omega
+                exact Finset.sum_eq_zero fun v2 _ => if_neg (by omega)
+          _ = ∑ v1 ∈ Finset.range (min m a + 1), ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+              (if a - v1 + (b - v2) ≤ z - m then
+                multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                  ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                    (decide (0 < a - v1)) (decide (0 < b - v2))
+                    ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+              else 0) := by
+                refine Finset.sum_congr rfl fun v1 hv1 => ?_
+                have hv1le : v1 ≤ a := by have := Finset.mem_range.mp hv1; omega
+                calc _ = ∑ v2 ∈ Finset.range (min (m - v1) b + 1),
+                          (if v1 ≤ a ∧ v2 ≤ b ∧ a - v1 + (b - v2) ≤ z - m then
+                            multinom16Q m v1 v2 * multinom16Q (z - m) (a - v1) (b - v2) *
+                              ((locSplitGL256 is0 v1 v2 (m - v1 - v2)
+                                (decide (0 < a - v1)) (decide (0 < b - v2))
+                                ((z - m) - (a - v1) - (b - v2)) : ℚ) / (PUNIT : ℚ))
+                          else 0) := by
+                            symm
+                            refine Finset.sum_subset (Finset.range_mono (by omega)) fun v2 hv2 hnot => ?_
+                            have hv2gt : b < v2 := by simp only [Finset.mem_range] at hv2 hnot; omega
+                            exact if_neg (by omega)
+                  _ = _ := by
+                        refine Finset.sum_congr rfl fun v2 hv2 => ?_
+                        have hv2le : v2 ≤ b := by have := Finset.mem_range.mp hv2; omega
+                        by_cases hzm : a - v1 + (b - v2) ≤ z - m
+                        · rw [if_pos ⟨hv1le, hv2le, hzm⟩, if_pos hzm]
+                        · rw [if_neg (by tauto), if_neg hzm]
+    _ ≤ (kSplitEntry is0 z (min m MCAP) a b : ℚ) / (PUNIT : ℚ) := by
+        rw [kSplitEntry_min_mcap]
+        exact kSplitEntry_sound is0 hz hm_le hab
+
+
 /-- Generic Pigeonhole + `capPigeon` bound averaged over `NePair` (`lp.1 ≠ lp.2`). -/
 theorem pigeon_generic_bound {Z W : Type} [Fintype Z] [DecidableEq Z] [Fintype W] [Nonempty W]
     {a b val : Nat} (hz : Fintype.card Z ≤ Q_PAIR)
@@ -1638,22 +2531,23 @@ theorem pairSufF_symm {I : Type} [Fintype I] [DecidableEq I] (k : Nat)
   exact if_congr and_comm rfl rfl
 
 private theorem nonempty_sufTape : ∀ k, Nonempty (SufTape k)
-  | 0 => ⟨(⟨0, by decide⟩, rLWordEquiv ⟨0, by decide⟩)⟩
+  | 0 => ⟨(⟨0, by decide⟩, (⟨0, by decide⟩ : BgsRankL))⟩
   | k + 1 => ⟨((⟨0, by decide⟩, Classical.arbitrary BgsRankM), (nonempty_sufTape k).some)⟩
 
 private theorem covL_iff_sameOwner {I : Type} [Fintype I] [DecidableEq I]
-    (p : I → Owner) (t : Owner) (x : Fin 4 × ValidCW shapeL) (h : I → Fin 4 × ValidCW shapeL) :
-    covL p t x.1 (fun i => (h i).1) x.2 (fun i => (h i).2) ↔
+    (p : I → Owner) (t : Owner) (x : Fin 4 × BgsRankL) (h : I → Fin 4 × BgsRankL) :
+    covL p t x.1 (fun i => (h i).1) (rkWordL x.2) (fun i => rkWordL (h i).2) ↔
       ∀ j : Fin 3, ∃ i : sameOwner p t,
-        priorMeetsLGT x.1 (fun k => (x.2.val k).val) (h i.val).1 (fun k => ((h i.val).2.val k).val) j := by
+        priorMeetsLGT x.1 (fun k => ((rkWordL x.2).val k).val) (h i.val).1 (fun k => ((rkWordL (h i.val).2).val k).val) j := by
   apply forall_congr'; intro j; constructor
   · rintro ⟨i, hi, hme⟩; exact ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩, hme⟩
   · rintro ⟨⟨i, hi⟩, hme⟩; exact ⟨i, (Finset.mem_filter.mp hi).2, hme⟩
 
 /-- Round-11 base case (`k = 0`): `pairSufF 0` satisfies `PairStateBound initPairState`. -/
-theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : PairTermCertHyp) :
+theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I]
+    (hTerm : PairTermCertHypR BgsRankL rkWordL) :
     PairStateBound initPairState (pairSufF (I := I) 0) := by
-  have hne0 : Nonempty (Fin 4 × ValidCW shapeL) := nonempty_sufTape 0
+  have hne0 : Nonempty (Fin 4 × BgsRankL) := nonempty_sufTape 0
   have hbounds : ∀ p t1 t2, 0 ≤ pairSufF (I := I) 0 p t1 t2 ∧ pairSufF (I := I) 0 p t1 t2 ≤ 1 := by
     intro p t1 t2
     refine ⟨umean_nonneg fun _ => umean_nonneg fun _ => umean_nonneg fun _ => by split_ifs <;> norm_num, ?_⟩
@@ -1672,46 +2566,46 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
       rw [Finset.disjoint_left]; intro i h1 h2
       exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
     have hfac : pairSufF (I := I) 0 p t1 t2 =
-        (umean (Fin 4 × ValidCW shapeL) fun x1 => umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+        (umean (Fin 4 × BgsRankL) fun x1 => umean (M1 → Fin 4 × BgsRankL) fun h1 =>
           if (∀ j : Fin 3, ∃ i : M1,
-            priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+            priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1 (fun k => ((rkWordL (h1 i).2).val k).val) j)
           then (1 : ℚ) else 0) *
-        (umean (Fin 4 × ValidCW shapeL) fun x2 => umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+        (umean (Fin 4 × BgsRankL) fun x2 => umean (M2 → Fin 4 × BgsRankL) fun h2 =>
           if (∀ j : Fin 3, ∃ i : M2,
-            priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+            priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1 (fun k => ((rkWordL (h2 i).2).val k).val) j)
           then (1 : ℚ) else 0) := by
       unfold pairSufF
-      have hinner (x1 x2 : Fin 4 × ValidCW shapeL) :
-          umean (I → Fin 4 × ValidCW shapeL) (fun h =>
+      have hinner (x1 x2 : Fin 4 × BgsRankL) :
+          umean (I → Fin 4 × BgsRankL) (fun h =>
             if passSuf 0 p t1 x1 h ∧ passSuf 0 p t2 x2 h then (1 : ℚ) else 0) =
-          (umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+          (umean (M1 → Fin 4 × BgsRankL) fun h1 =>
             if (∀ j : Fin 3, ∃ i : M1,
-              priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+              priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1 (fun k => ((rkWordL (h1 i).2).val k).val) j)
             then (1 : ℚ) else 0) *
-          (umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+          (umean (M2 → Fin 4 × BgsRankL) fun h2 =>
             if (∀ j : Fin 3, ∃ i : M2,
-              priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+              priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1 (fun k => ((rkWordL (h2 i).2).val k).val) j)
             then (1 : ℚ) else 0) := by
         rw [umean_split3_finset M1 M2 hdisj]
-        have hstep (h1 : M1 → Fin 4 × ValidCW shapeL) (h2 : M2 → Fin 4 × ValidCW shapeL)
-            (h3 : {i : I // i ∉ M1 ∧ i ∉ M2} → Fin 4 × ValidCW shapeL) :
+        have hstep (h1 : M1 → Fin 4 × BgsRankL) (h2 : M2 → Fin 4 × BgsRankL)
+            (h3 : {i : I // i ∉ M1 ∧ i ∉ M2} → Fin 4 × BgsRankL) :
             (if passSuf 0 p t1 x1 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ∧
                 passSuf 0 p t2 x2 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) then (1 : ℚ) else 0) =
             (if (∀ j : Fin 3, ∃ i : M1,
-              priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+              priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1 (fun k => ((rkWordL (h1 i).2).val k).val) j)
              then (1 : ℚ) else 0) *
             (if (∀ j : Fin 3, ∃ i : M2,
-              priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+              priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1 (fun k => ((rkWordL (h2 i).2).val k).val) j)
              then (1 : ℚ) else 0) := by
           have e1 : passSuf 0 p t1 x1 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ↔
               ∀ j : Fin 3, ∃ i : M1,
-                priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j := by
+                priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1 (fun k => ((rkWordL (h1 i).2).val k).val) j := by
             rw [passSuf, covL_iff_sameOwner]
             refine forall_congr' fun j => exists_congr fun i => ?_
             simp [funSplit3Equiv]
           have e2 : passSuf 0 p t2 x2 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ↔
               ∀ j : Fin 3, ∃ i : M2,
-                priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j := by
+                priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1 (fun k => ((rkWordL (h2 i).2).val k).val) j := by
             rw [passSuf, covL_iff_sameOwner]
             refine forall_congr' fun j => exists_congr fun i => ?_
             have hn1 : i.val ∉ M1 := Finset.disjoint_right.mp hdisj i.property
@@ -1719,20 +2613,20 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
           exact (ind_mul_ind_iff e1.symm e2.symm).symm
         simp_rw [hstep, umean_const, umean_mul_left, umean_mul_right]
       simp_rw [hinner, umean_mul_left, umean_mul_right]
-    have hb1 : umean (Fin 4 × ValidCW shapeL) (fun x1 => umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+    have hb1 : umean (Fin 4 × BgsRankL) (fun x1 => umean (M1 → Fin 4 × BgsRankL) fun h1 =>
           if (∀ j : Fin 3, ∃ i : M1,
-            priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+            priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1 (fun k => ((rkWordL (h1 i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M1.card : ℚ) / (PUNIT : ℚ) := by
-      have h := lgt_local1_umean256 hTerm M1
+      have h := lgt_local1_umean256 rkWordL hTerm M1
       rw [Fintype.card_coe] at h
       refine le_trans (le_of_eq ?_) h
       refine umean_fintype_congr_fun _ _ fun x1 => umean_fintype_congr_fun _ _ fun h1 => ?_
       exact if_congr Iff.rfl rfl rfl
-    have hb2 : umean (Fin 4 × ValidCW shapeL) (fun x2 => umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+    have hb2 : umean (Fin 4 × BgsRankL) (fun x2 => umean (M2 → Fin 4 × BgsRankL) fun h2 =>
           if (∀ j : Fin 3, ∃ i : M2,
-            priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+            priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1 (fun k => ((rkWordL (h2 i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M2.card : ℚ) / (PUNIT : ℚ) := by
-      have h := lgt_local1_umean256 hTerm M2
+      have h := lgt_local1_umean256 rkWordL hTerm M2
       rw [Fintype.card_coe] at h
       refine le_trans (le_of_eq ?_) h
       refine umean_fintype_congr_fun _ _ fun x2 => umean_fintype_congr_fun _ _ fun h2 => ?_
@@ -1749,21 +2643,21 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
   intro p t
   let M := sameOwner p t
   have hrest : pairSufF (I := I) 0 p t t =
-      umean (Fin 4 × ValidCW shapeL) (fun x1 => umean (Fin 4 × ValidCW shapeL) fun x2 =>
-        umean (M → Fin 4 × ValidCW shapeL) fun hM =>
+      umean (Fin 4 × BgsRankL) (fun x1 => umean (Fin 4 × BgsRankL) fun x2 =>
+        umean (M → Fin 4 × BgsRankL) fun hM =>
           if (∀ j : Fin 3, ∃ i : M,
-                priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j) ∧
+                priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (hM i).1 (fun k => ((rkWordL (hM i).2).val k).val) j) ∧
              (∀ j : Fin 3, ∃ i : M,
-                priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j)
+                priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (hM i).1 (fun k => ((rkWordL (hM i).2).val k).val) j)
           then (1 : ℚ) else 0) := by
     unfold pairSufF
     refine umean_congr fun x1 => umean_congr fun x2 => ?_
-    rw [← umean_restrict_finset M (A := Fin 4 × ValidCW shapeL)]
+    rw [← umean_restrict_finset M (A := Fin 4 × BgsRankL)]
     refine umean_congr fun h => ?_
     exact if_congr (and_congr (covL_iff_sameOwner p t x1 h) (covL_iff_sameOwner p t x2 h)) rfl rfl
   dsimp only [initPairState]
   rw [hrest, tvL2_256_min_mcap]
-  have h := lgt_local2_umean256 hTerm M
+  have h := lgt_local2_umean256 rkWordL hTerm M
   rw [Fintype.card_coe] at h
   refine le_trans (le_of_eq ?_) h
   refine umean_fintype_congr_fun _ _ fun x1 => umean_fintype_congr_fun _ _ fun x2 =>
@@ -2300,6 +3194,187 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         push_cast
         simp_rw [div_mul_div_comm, ← Finset.sum_div]
 
+/-- Exact split-leaf (`Vs sne`) off-diagonal (`l₁ ≠ l₂`) bound for `t₁ = t₂` using `kSplit_hit_bound`. -/
+private theorem step_sDiff_sameOwner_bound {I : Type} [Fintype I] [DecidableEq I]
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
+    (hst_mcap : pairStateMinMcapInv st)
+    (hq : Fintype.card I ≤ Q_PAIR)
+    {F : (I → Owner) → Owner → Owner → ℚ}
+    (hF : PairStateBound st F)
+    (p : I → Owner) (t : Owner) :
+    let sh := if is0 then shape0 else shapeM
+    let hm : sh.m = 4 := by cases is0 <;> rfl
+    let q := Fintype.card I
+    let z := (sameRecent p t).card
+    let mc := min (sameOwner p t).card MCAP
+    let rem := q - z
+    umean NePair (fun lp =>
+      umean (I → Nibble) fun r =>
+        umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
+              F (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2)) ≤
+      ((∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
+          kSplitEntry is0 z mc a b *
+            e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : Nat) : ℚ) / ((PUNIT : ℚ) * (PUNIT : ℚ)) := by
+  intro sh hm q z mc rem
+  let Z := sameRecent p t
+  have hz_card : Fintype.card Z = z := Fintype.card_coe Z
+  have hz_le : Fintype.card Z ≤ Q_PAIR := by rw [hz_card]; exact (Finset.card_le_univ Z).trans hq
+  have hrem_card : Fintype.card {i : I // i ∉ Z} = rem := by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe]
+  let MZ : Finset Z := Finset.univ.filter fun i : Z => p i.val = t
+  have hMZc : MZ.card = (sameOwner p t).card := card_MZ_eq_sameOwner p t
+  have hper_lp (lp : NePair) :
+      umean (I → Nibble) (fun r =>
+        umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
+              F (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2)) ≤
+      ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
+        (umean (Z → Nibble) fun rZ => umean (MZ → Rk) fun wi =>
+          (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+              (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+            (covProbZ is0 word MZ lp.val.1 rZ wi * covProbZ is0 word MZ lp.val.2 rZ wi)) *
+          ((e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : ℚ) / (PUNIT : ℚ)) := by
+    have hFstep (r : I → Nibble) :
+        umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+          (if covGL hm p t lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
+            F (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2)) ≤
+        (umean (MZ → Rk) fun wi =>
+          covProbZ is0 word MZ lp.val.1 (fun i : Z => r i.val) wi *
+          covProbZ is0 word MZ lp.val.2 (fun i : Z => r i.val) wi) *
+        ((st.v2 (hitSet r lp.val.1).card (min (Z ∩ hitSet r lp.val.1).card MCAP)
+                (hitSet r lp.val.2).card (min (Z ∩ hitSet r lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
+      simp_rw [umean_mul_right]
+      have hF' : F (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2) ≤
+          (st.v2 (hitSet r lp.val.1).card (min (Z ∩ hitSet r lp.val.1).card MCAP)
+                 (hitSet r lp.val.2).card (min (Z ∩ hitSet r lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ) := by
+        have h1 := hF.2.2.2 (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2) lp.property
+        simp only [recent_shift, owner_shift] at h1
+        rwa [← hst_mcap.2.2] at h1
+      have hcov : umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            if covGL hm p t lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) =
+          umean (MZ → Rk) (fun wi =>
+            covProbZ is0 word MZ lp.val.1 (fun i : Z => r i.val) wi *
+            covProbZ is0 word MZ lp.val.2 (fun i : Z => r i.val) wi) := by
+        conv_lhs => enter [2, w1]; rw [umean_comm]
+        rw [umean_comm]
+        let MI : Finset I := sameOwner p t
+        let eW : (MI → Rk) ≃ (MZ → Rk) :=
+          { toFun := fun f i => f ⟨i.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
+            invFun := fun f i => f ⟨⟨i.val, sameOwner_subset p t i.property⟩,
+              Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
+            left_inv := fun f => funext fun ⟨_, _⟩ => rfl
+            right_inv := fun f => funext fun ⟨⟨_, _⟩, _⟩ => rfl }
+        rw [← umean_equiv eW, ← umean_restrict_finset MI (A := Rk)]
+        refine umean_congr fun wi => ?_
+        unfold covProbZ; dsimp only [eW]
+        rw [← umean_mul_right]
+        refine umean_congr fun w1 => ?_
+        rw [← umean_mul_left]
+        refine umean_congr fun w2 => ?_
+        have e1 := covGL_iff_covLocalZR hm word p t lp.val.1 r w1 wi
+        have e2 := covGL_iff_covLocalZR hm word p t lp.val.2 r w2 wi
+        exact (ind_mul_ind_iff e1.symm e2.symm).symm
+      rw [hcov]
+      exact mul_le_mul_of_nonneg_left hF' (umean_nonneg fun wi =>
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
+    refine (umean_mono hFstep).trans ?_
+    rw [umean_split_finset Z]
+    have hIZ (rZ : Z → Nibble) :
+        umean ({i : I // i ∉ Z} → Nibble) (fun rIZ =>
+          (umean (MZ → Rk) fun wi =>
+            covProbZ is0 word MZ lp.val.1 (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩) wi *
+            covProbZ is0 word MZ lp.val.2 (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩) wi) *
+          ((st.v2 (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card
+                  (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card MCAP)
+                  (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card
+                  (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card MCAP) : ℚ) /
+            (PUNIT : ℚ))) ≤
+        (umean (MZ → Rk) fun wi =>
+          covProbZ is0 word MZ lp.val.1 rZ wi * covProbZ is0 word MZ lp.val.2 rZ wi) *
+        ((e2Step st.v2 rem (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card
+            (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
+            (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card
+            (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
+      have harg : ∀ (rIZ : {i : I // i ∉ Z} → Nibble),
+          (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩) = rZ := fun _ => by
+        funext ⟨i, hi⟩; simp [hi]
+      simp_rw [harg, umean_mul_left]
+      refine mul_le_mul_of_nonneg_left ?_ (umean_nonneg fun wi =>
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
+      have hc : ∀ rIZ : {i : I // i ∉ Z} → Nibble,
+          (st.v2 (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card
+                 (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card MCAP)
+                 (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card
+                 (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card MCAP) : ℚ) /
+            (PUNIT : ℚ) =
+          (st.v2 ((Finset.univ.filter fun i : Z => rZ i = lp.val.1).card +
+                  (Finset.univ.filter fun i : {i : I // i ∉ Z} => rIZ i = lp.val.1).card)
+                 (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
+                 ((Finset.univ.filter fun i : Z => rZ i = lp.val.2).card +
+                  (Finset.univ.filter fun i : {i : I // i ∉ Z} => rIZ i = lp.val.2).card)
+                 (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP) : ℚ) /
+            (PUNIT : ℚ) := fun rIZ => by
+        have h1 := hit_split_card Z rZ rIZ lp.val.1
+        have h2 := hit_split_card Z rZ rIZ lp.val.2
+        rw [h1.1, h1.2, h2.1, h2.2]
+      rw [umean_congr hc]
+      simpa only [hrem_card] using e2Step_sound (R := {i : I // i ∉ Z}) st.v2 lp.property
+        (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card
+        (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
+        (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card
+        (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP)
+    refine (umean_mono hIZ).trans_eq ?_
+    have hpart (rZ : Z → Nibble) :
+        (umean (MZ → Rk) fun wi =>
+          covProbZ is0 word MZ lp.val.1 rZ wi * covProbZ is0 word MZ lp.val.2 rZ wi) *
+        ((e2Step st.v2 rem (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card
+            (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
+            (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card
+            (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) =
+        ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
+          (umean (MZ → Rk) fun wi =>
+            (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
+            (covProbZ is0 word MZ lp.val.1 rZ wi * covProbZ is0 word MZ lp.val.2 rZ wi)) *
+          ((e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : ℚ) / (PUNIT : ℚ)) := by
+      have h1 := sum_hit_pair_ind_eq_one lp.property rZ
+      rw [hz_card] at h1
+      calc _ = 1 * _ := (one_mul _).symm
+        _ = (∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
+              (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                  (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0)) * _ := by
+            rw [h1]
+        _ = ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1), _ := by
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun a _ => ?_
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun b _ => ?_
+            by_cases hab : (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
+                           (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b
+            · rw [if_pos hab, one_mul, hab.1, hab.2]; simp only [one_mul]
+            · rw [if_neg hab, zero_mul, umean_mul_left, zero_mul, zero_mul]
+    simp_rw [hpart, umean_sum, umean_mul_right]
+  refine (umean_mono hper_lp).trans ?_
+  simp_rw [umean_sum, umean_mul_right]
+  calc ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1), _ * _
+      ≤ ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
+          ((kSplitEntry is0 z mc a b : ℚ) / (PUNIT : ℚ)) *
+            ((e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : ℚ) / (PUNIT : ℚ)) := by
+        refine Finset.sum_le_sum fun a ha => Finset.sum_le_sum fun b hb =>
+          mul_le_mul_of_nonneg_right ?_ (by positivity)
+        have haz : a ≤ z := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
+        have hbz : b ≤ z - a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
+        have hab : a + b ≤ Fintype.card Z := by rw [hz_card]; omega
+        simpa only [hz_card, hMZc] using kSplit_hit_bound is0 word hloc MZ (a := a) (b := b) hz_le hab
+    _ = _ := by
+        push_cast
+        simp_rw [div_mul_div_comm, ← Finset.sum_div]
+
+
 /-- Step S0 (`t₁ = t₂`): `roundStepF is0 word F p t t ≤ stepVsDef q is0 st z m / PUNIT`. -/
 theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
     (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
@@ -2445,7 +3520,7 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
           have hjle : j ≤ Fintype.card Z := by rw [hz_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
           simpa only [hz_card, hMZc] using k2_hit_bound is0 word hloc MZ l hz_le hjle
       _ = _ := by push_cast; simp_rw [div_mul_div_comm, ← Finset.sum_div]
-  have hDiff := step_sDiff_sameRecent_bound is0 word hloc st hst_mcap hq hF p t t rfl
+  have hDiff := step_sDiff_sameOwner_bound is0 word hloc st hst_mcap hq hF p t
   unfold stepVsDef; dsimp only
   refine min_one_le_cdiv_16PUNIT h1 ?_
   rw [hsplit]
@@ -2454,12 +3529,12 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
         ((PUNIT : ℚ) * (PUNIT : ℚ))) +
       (15 / 16 : ℚ) *
       (((∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-          pRnd1 (sqSEntry is0 z mc a b * sqSEntry is0 z mc b a) *
+          kSplitEntry is0 z mc a b *
             e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : Nat) : ℚ) /
         ((PUNIT : ℚ) * (PUNIT : ℚ))) =
       (((∑ j ∈ Finset.range (z + 1), k2Entry is0 z mc j * esStep st.vs rem j (min j MCAP)) +
         15 * ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-          pRnd1 (sqSEntry is0 z mc a b * sqSEntry is0 z mc b a) *
+          kSplitEntry is0 z mc a b *
             e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : Nat) : ℚ) /
         (16 * (PUNIT : ℚ) * (PUNIT : ℚ)) := by
     push_cast; ring
@@ -3837,7 +4912,7 @@ private theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Backward induction through rounds `11` down to `1`: `pairSufF k` satisfies `PairStateBound (pairStateRev q k)`. -/
 theorem passSuf_pair_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hlocM : PairLocal false (R := BgsRankM) rkWordM) (hTerm : PairTermCertHyp)
+    (hlocM : PairLocal false (R := BgsRankM) rkWordM) (hTerm : PairTermCertHypR BgsRankL rkWordL)
     (hq : Fintype.card I ≤ Q_PAIR) :
     ∀ (k : Nat), k ≤ 10 → PairStateBound (pairStateRev (Fintype.card I) k) (pairSufF (I := I) k)
   | 0, _ => initPairState_bound hTerm
@@ -3935,7 +5010,7 @@ theorem rootProjPair_round_bound {I : Type} [Fintype I] [DecidableEq I]
 /-- Full 12-round 2-target tape bound `≤ pairDPVal |I| / PUNIT`. -/
 theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
     (hloc0 : PairLocal true (R := BgsRank0) rkWord0) (hlocM : PairLocal false (R := BgsRankM) rkWordM)
-    (hTerm : PairTermCertHyp) (hq : Fintype.card I ≤ Q_PAIR) :
+    (hTerm : PairTermCertHypR BgsRankL rkWordL) (hq : Fintype.card I ≤ Q_PAIR) :
     umean FullTape (fun x1 => umean FullTape fun x2 => umean (I → FullTape) fun h =>
       if (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x1.1)
             x1.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x1.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
@@ -4068,8 +5143,8 @@ theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
 /-- **Pure-`ℚ` 3-State PairDP Soundness Theorem:**
     Exact physical 2-target squared direct-forgery coverage expectation `≤ pairDPVal q / PUNIT`. -/
 theorem umean_forgeDirect0_sq_le_pairDPVal_q
-    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256)
-    (hTerm : PairTermCertHyp) {q : Nat} (hq : q ≤ Q_PAIR) :
+    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256 locSplitGL256)
+    (hTerm : PairTermCertHypR BgsRankL rkWordL) {q : Nat} (hq : q ≤ Q_PAIR) :
     umean (Fin q → BgsChoice)
       (fun H => (umean BgsChoice (fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0)) ^ 2) ≤
     (pairDPVal q : ℚ) / (PUNIT : ℚ) := by
@@ -4127,8 +5202,8 @@ theorem umean_forgeDirect0_sq_le_pairDPVal_q
 
 /-- **Main `ℝ`-Cast 3-State PairDP Soundness Theorem** (plugs directly into `MaxFormClosure.pairLoHyp_of_pairCoverDirect`!). -/
 theorem umean_forgeDirect0_sq_le_pairDPVal
-    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256)
-    (hTerm : PairTermCertHyp) {q : Nat} (_hq1 : 1 ≤ q) (hq : q ≤ Q_PAIR) :
+    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256 locSplitGL256)
+    (hTerm : PairTermCertHypR BgsRankL rkWordL) {q : Nat} (_hq1 : 1 ≤ q) (hq : q ≤ Q_PAIR) :
     ((umean (Fin q → BgsChoice)
       (fun H => (umean BgsChoice (fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0)) ^ 2) : ℚ) : ℝ) ≤
     (pairDPVal q : ℝ) / (PUNIT : ℝ) := by

@@ -38,16 +38,16 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
-theorem hv_insn_69  : CODE_ht_verify[62]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[69]?  = some 0xe4dfe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[94]? = some 0xad0ff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[132]? = some 0xca1fe0ef#32 := by decide
-theorem hv_insn_170 : CODE_ht_verify[155]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[156]? = some 0xbc5fe0ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[205]? = some 0xb35fe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[206]? = some 0xafdfe0ef#32 := by decide
-theorem hv_insn_270 : CODE_ht_verify[253]? = some 0x00008067#32 := by decide
-theorem hv_zloop_eq : (CODE_ht_verify.drop 98).take 3 = CODE_zeroLoop := by decide
+theorem hv_insn_69  : CODE_ht_verify[69]?  = some 0x00000073#32 := by decide
+theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd35fe0ef#32 := by decide
+theorem hv_insn_103 : CODE_ht_verify[103]? = some 0x9dcff0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb71fe0ef#32 := by decide
+theorem hv_insn_170 : CODE_ht_verify[170]? = some 0x00000073#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[171]? = some 0xa81fe0ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9edfe0ef#32 := by decide
+theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x9b5fe0ef#32 := by decide
+theorem hv_insn_270 : CODE_ht_verify[270]? = some 0x00008067#32 := by decide
+theorem hv_zloop_eq : (CODE_ht_verify.drop 108).take 3 = CODE_zeroLoop := by decide
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -290,7 +290,7 @@ theorem wotsBuf_hashInput_eq_wireWotsLeaf (s : MachineState) (ly tree lf : Nat) 
 theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 5 + htChainOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 134 + htMerkleOff ly := by
+theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 133 + htMerkleOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 theorem htVerifyChainsM_acc (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :

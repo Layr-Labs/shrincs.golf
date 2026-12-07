@@ -257,7 +257,7 @@ theorem cap_diff_link (D : Finset Query) (sk : SecretKey) (glo : Dlo D → BitVe
               intro p hp hpeq
               have hpR := hm.2 p hp
               have hg2 : gd.lf2.val < 512 := gd.lf2.isLt
-              have hg3 : gd.lf3.val < 416 := gd.lf3.isLt
+              have hg3 : gd.lf3.val < 422 := gd.lf3.isLt
               simp only [GoodDigest.htPos, posPref] at hpeq
               have heq : p = (gd.lf3.val, gd.lf2.val) := Prod.ext (by omega) (by omega)
               exact hs.2 (heq ▸ hp)

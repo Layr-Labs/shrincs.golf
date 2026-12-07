@@ -26,7 +26,7 @@ set_option maxHeartbeats 1200000
 /-! ### 1. Basic Parameter Bounds & Bit-Layout Arithmetic -/
 
 /-- WOTS+C search vector length (`2^22`, strictly above max `htMaxCtr 3 = 3,342,171`). -/
-def M_WOTS : Nat := 2 ^ 22
+def M_WOTS : Nat := 2 ^ 23
 
 def htSearchCap (mWots l : Nat) : Nat := min mWots (htMaxCtr l)
 
@@ -85,7 +85,7 @@ theorem one_lt_htL (l : Nat) : 1 < htL l := by
 theorem htL_le_22 (l : Nat) : htL l ≤ 22 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htL]
 
-theorem htW_sub_one_le_53 (l : Nat) : htW l - 1 ≤ 53 := by
+theorem htW_sub_one_le_53 (l : Nat) : htW l - 1 ≤ 63 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htW]
 
 theorem htTreeBits_le_28 (l : Nat) : htTreeBits l ≤ 28 := by
@@ -204,9 +204,9 @@ theorem htPosToFin_inj {p q : HTPos} (h : htPosToFin p = htPosToFin q) : p = q :
   have hv := congrArg Fin.val h
   rcases p with ⟨a0, a1, a2, a3⟩; rcases q with ⟨b0, b1, b2, b3⟩
   have ha0 : a0.val < 992 := a0.isLt; have ha1 : a1.val < 992 := a1.isLt
-  have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 416 := a3.isLt
+  have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 422 := a3.isLt
   have hb0 : b0.val < 992 := b0.isLt; have hb1 : b1.val < 992 := b1.isLt
-  have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 416 := b3.isLt
+  have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 422 := b3.isLt
   simp only [htPosToFin, htPosToNat] at hv
   refine Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Fin.ext ?_))) <;>
     (dsimp only; omega)
@@ -409,8 +409,8 @@ def labelDepth : Label → Nat
   | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + 16
   | .inr (.bgsMerkle _ h _) => 1300 + h.val
   | .inr (.htF _ _ _ _ step) => 1 + step.val
-  | .inr (.htLeaf _ _ _) => 60
-  | .inr (.htH _ _ h _) => 61 + h.val
+  | .inr (.htLeaf _ _ _) => 70
+  | .inr (.htH _ _ h _) => 71 + h.val
 
 private theorem labelDepth_htChainLabel_le (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
     (lf : Fin (2 ^ htHeight l.val)) (ci : Fin (htL l.val)) (st : Nat) (hst : st ≤ htW l.val - 1) :
@@ -467,7 +467,7 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     · obtain ⟨c, _, rfl⟩ := List.mem_map.mp hu
       have hw := htW_sub_one_le_53 l.val
       have hle := labelDepth_htChainLabel_le l tr lf c (htW l.val - 1) le_rfl
-      change labelDepth (htChainLabel l tr lf c (htW l.val - 1) le_rfl) < 60
+      change labelDepth (htChainLabel l tr lf c (htW l.val - 1) le_rfl) < 70
       omega
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
       rcases hu with rfl | rfl <;> simp [labelDepth]

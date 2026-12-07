@@ -1,15 +1,16 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableCert4
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert4e
 
 /-!
 # Low-RAM Factored 3-State PairDP Fast Evaluator & Checkpoint Soundness (`PairDPFastReplay.lean`)
 
-Uses the precomputed, kernel-certified literal tables from `PairDPTableDataA/B` + `PairDPTableCert0..4`:
-- Precomputed `k1M`, `k2M`, `k10Diag`, `k20Diag`, `sqSM`, `wVsDiffM`, `wVsDiff0Diag`
+Uses the precomputed, kernel-certified literal tables from `PairDPTableDataA/B/C` + `PairDPTableCert0..4e`:
+- Precomputed `k1M`, `k2M`, `k10Diag`, `k20Diag`, `sqSM`, `wVsDiffM` (`K_split`), `wVsDiff0Diag` (`K_split` diag)
 - Precomputed `w1Same` (eliminates triple loop in `stepV1`)
 - Precomputed `capK1M`, `minK1M`, `capK10Diag`, `minK10Diag` + sparse `deltaCapK1M`
   (`m16 - delta` factorization for `s2TII`, >2× speedup and >2× lower kernel memory!)
 - Compact upper-triangle checkpoint representation `PairCkpt` (`vs`, `v1Up`, `v2Up`)
-  with exact round-by-round and slice-split soundness theorems into `PairDPKernel.pairDPVal`.
+  with exact round-by-round, multi-slice (`2..6` slices), and split-root soundness theorems
+  into `PairDPKernel.pairDPVal` (`Q_PAIR = 22`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPFastReplay
@@ -21,11 +22,16 @@ open ShrincsGolfCandidate.M167_2832.OccDP (cdiv)
 open ShrincsGolfCandidate.M167_2832.PairDPKernel
 open ShrincsGolfCandidate.M167_2832.PairDPTableDataA
 open ShrincsGolfCandidate.M167_2832.PairDPTableDataB
+open ShrincsGolfCandidate.M167_2832.PairDPTableDataC
 open ShrincsGolfCandidate.M167_2832.PairDPTableCert0
-open ShrincsGolfCandidate.M167_2832.PairDPTableCert1
-open ShrincsGolfCandidate.M167_2832.PairDPTableCert2
-open ShrincsGolfCandidate.M167_2832.PairDPTableCert3
-open ShrincsGolfCandidate.M167_2832.PairDPTableCert4
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert1a
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert1b
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert2a
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert2b
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert3a
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert3e
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert4a
+open ShrincsGolfCandidate.M167_2832.PairDPTableCert4e
 open scoped BigOperators
 
 set_option maxRecDepth 16384
@@ -308,6 +314,35 @@ def step0AndRootOpt (q : Nat) (st : PairStateFast) : Nat :=
 def runPairOpt (q : Nat) : Nat :=
   step0AndRootOpt q (iterMidOpt q 10 (initPairStateFast q))
 
+def step0SameOpt (q : Nat) (st : PairStateFast) : Nat :=
+  let esL := buildEsLayers st.vs q
+  let e2L := buildE2Layers st.v2 q
+  let dEs := diagEsOf q esL
+  let dE2 := diagE2Of q e2L
+  let b16q := listGet [] b16ExactTbl q
+  (List.range (q + 1)).foldl (fun acc z =>
+    let sS := dotNat (listGet [] k20DiagLit z) (listGet [] dEs z)
+    let sD := dot2Nat (listGet [] wVsDiff0DiagLit z) (listGet [] dE2 z)
+    let vsVal := min PUNIT (cdiv (sS + 15 * sD) (16 * PUNIT))
+    acc + listGetN b16q z * vsVal) 0
+
+def step0DiffSliceOpt (q : Nat) (st : PairStateFast) (z1Lo len : Nat) : Nat :=
+  let e1L := buildE1Layers st.v1 q
+  let e2L := buildE2Layers st.v2 q
+  let m16q := listGet [] m16ExactTbl q
+  (List.range' z1Lo len).foldl (fun acc1 z1 =>
+    let m16z1 := listGet [] m16q z1
+    (List.range (q - 2 * z1 + 1)).foldl (fun acc2 dz =>
+      let z2 := z1 + dz
+      let rem := q - z1 - z2
+      let e1r := listGet [] e1L rem
+      let e2r := listGet [] e2L rem
+      let (ts1, tI, tII) := computeS2Opt0 z1 z2 e1r e2r
+      let v2Val := evalS2Opt0 z1 ts1 tI tII
+      let pm := listGetN m16z1 z2
+      let mult := if z1 = z2 then 1 else 2
+      acc2 + mult * pm * v2Val) acc1) 0
+
 /-! ### 2. Checkpoint Composition & Split Helpers -/
 
 theorem iterMidOpt_add (q a b : Nat) (st : PairStateFast) :
@@ -324,6 +359,27 @@ theorem stepPairOpt_of_ckpt {q : Nat} {st : PairStateFast} {c : PairCkpt}
     (h : stepCkpt q st = c) : stepPairOpt q st = unpackCkpt q c := by
   unfold stepPairOpt; rw [h]
 
+private theorem list_drop_drop {α : Type} (xs : List α) (a b : Nat) :
+    (xs.drop a).drop b = xs.drop (a + b) := by
+  induction a generalizing xs with
+  | zero => simp
+  | succ a ih => cases xs with | nil => simp | cons _ xs => simp [Nat.succ_add, ih xs]
+
+private theorem list_drop_take_append {α : Type} (xs : List α) {a b : Nat} (hab : a ≤ b) :
+    (xs.drop a).take (b - a) ++ xs.drop b = xs.drop a := by
+  have h := List.take_append_drop (b - a) (xs.drop a)
+  rw [list_drop_drop, show a + (b - a) = b by omega] at h
+  exact h
+
+theorem stepV2SliceOpt_append (q : Nat) (e1L : List (List (List (List Nat))))
+    (e2L : List (List (List (List (List Nat))))) (lo len1 len2 : Nat) :
+    stepV2SliceOpt q e1L e2L lo (len1 + len2) =
+      stepV2SliceOpt q e1L e2L lo len1 ++ stepV2SliceOpt q e1L e2L (lo + len1) len2 := by
+  unfold stepV2SliceOpt
+  have h := List.range'_append (s := lo) (m := len1) (n := len2) (step := 1)
+  simp only [Nat.one_mul] at h
+  rw [← h, List.map_append]
+
 theorem stepCkpt_of_parts {q : Nat} {st : PairStateFast} {c : PairCkpt} {zMid : Nat}
     (hMid : zMid ≤ q / 2 + 1)
     (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
@@ -335,12 +391,183 @@ theorem stepCkpt_of_parts {q : Nat} {st : PairStateFast} {c : PairCkpt} {zMid : 
   | mk cvs cv1 cv2 =>
     simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b ⊢
     refine ⟨hvs, hv1, ?_⟩
-    have hrange : List.range' 0 (q / 2 + 1) = List.range' 0 zMid ++ List.range' zMid (q / 2 + 1 - zMid) := by
-      have h := List.range'_append (s := 0) (m := zMid) (n := q / 2 + 1 - zMid) (step := 1)
-      simp only [Nat.one_mul, Nat.zero_add, show zMid + (q / 2 + 1 - zMid) = q / 2 + 1 by omega] at h
-      exact h.symm
-    unfold stepV2SliceOpt at hv2a hv2b ⊢
-    rw [hrange, List.map_append, hv2a, hv2b, List.take_append_drop]
+    rw [show q / 2 + 1 = zMid + (q / 2 + 1 - zMid) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, hv2a, hv2b, List.take_append_drop]
+
+theorem stepCkpt_of_parts3 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 : Nat}
+    (h12 : z1 ≤ z2) (h2n : z2 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (q / 2 + 1 - z2) = c.v2Up.drop z2) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + (q / 2 + 1 - z2)) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega,
+        hv2a, hv2b, hv2c, list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts4 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h3n : z3 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (q / 2 + 1 - z3) = c.v2Up.drop z3) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + (q / 2 + 1 - z3))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega,
+        hv2a, hv2b, hv2c, hv2d,
+        list_drop_take_append cv2 h23, list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts7 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 z4 z5 z6 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h34 : z3 ≤ z4) (h45 : z4 ≤ z5) (h56 : z5 ≤ z6) (h6n : z6 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (z4 - z3) = (c.v2Up.drop z3).take (z4 - z3))
+    (hv2e : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z4 (z5 - z4) = (c.v2Up.drop z4).take (z5 - z4))
+    (hv2f : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z5 (z6 - z5) = (c.v2Up.drop z5).take (z6 - z5))
+    (hv2g : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z6 (q / 2 + 1 - z6) = c.v2Up.drop z6) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d hv2e hv2f hv2g ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + ((z4 - z3) + ((z5 - z4) + ((z6 - z5) + (q / 2 + 1 - z6)))))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega, stepV2SliceOpt_append,
+        show z3 + (z4 - z3) = z4 by omega, stepV2SliceOpt_append,
+        show z4 + (z5 - z4) = z5 by omega, stepV2SliceOpt_append,
+        show z5 + (z6 - z5) = z6 by omega,
+        hv2a, hv2b, hv2c, hv2d, hv2e, hv2f, hv2g,
+        list_drop_take_append cv2 h56, list_drop_take_append cv2 h45,
+        list_drop_take_append cv2 h34, list_drop_take_append cv2 h23,
+        list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts8 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 z4 z5 z6 z7 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h34 : z3 ≤ z4) (h45 : z4 ≤ z5) (h56 : z5 ≤ z6) (h67 : z6 ≤ z7) (h7n : z7 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (z4 - z3) = (c.v2Up.drop z3).take (z4 - z3))
+    (hv2e : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z4 (z5 - z4) = (c.v2Up.drop z4).take (z5 - z4))
+    (hv2f : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z5 (z6 - z5) = (c.v2Up.drop z5).take (z6 - z5))
+    (hv2g : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z6 (z7 - z6) = (c.v2Up.drop z6).take (z7 - z6))
+    (hv2h : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z7 (q / 2 + 1 - z7) = c.v2Up.drop z7) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d hv2e hv2f hv2g hv2h ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + ((z4 - z3) + ((z5 - z4) + ((z6 - z5) + ((z7 - z6) + (q / 2 + 1 - z7))))))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega, stepV2SliceOpt_append,
+        show z3 + (z4 - z3) = z4 by omega, stepV2SliceOpt_append,
+        show z4 + (z5 - z4) = z5 by omega, stepV2SliceOpt_append,
+        show z5 + (z6 - z5) = z6 by omega, stepV2SliceOpt_append,
+        show z6 + (z7 - z6) = z7 by omega,
+        hv2a, hv2b, hv2c, hv2d, hv2e, hv2f, hv2g, hv2h,
+        list_drop_take_append cv2 h67, list_drop_take_append cv2 h56, list_drop_take_append cv2 h45,
+        list_drop_take_append cv2 h34, list_drop_take_append cv2 h23,
+        list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts9 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 z4 z5 z6 z7 z8 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h34 : z3 ≤ z4) (h45 : z4 ≤ z5) (h56 : z5 ≤ z6) (h67 : z6 ≤ z7) (h78 : z7 ≤ z8) (h8n : z8 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (z4 - z3) = (c.v2Up.drop z3).take (z4 - z3))
+    (hv2e : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z4 (z5 - z4) = (c.v2Up.drop z4).take (z5 - z4))
+    (hv2f : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z5 (z6 - z5) = (c.v2Up.drop z5).take (z6 - z5))
+    (hv2g : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z6 (z7 - z6) = (c.v2Up.drop z6).take (z7 - z6))
+    (hv2h : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z7 (z8 - z7) = (c.v2Up.drop z7).take (z8 - z7))
+    (hv2i : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z8 (q / 2 + 1 - z8) = c.v2Up.drop z8) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d hv2e hv2f hv2g hv2h hv2i ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + ((z4 - z3) + ((z5 - z4) + ((z6 - z5) + ((z7 - z6) + ((z8 - z7) + (q / 2 + 1 - z8)))))))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega, stepV2SliceOpt_append,
+        show z3 + (z4 - z3) = z4 by omega, stepV2SliceOpt_append,
+        show z4 + (z5 - z4) = z5 by omega, stepV2SliceOpt_append,
+        show z5 + (z6 - z5) = z6 by omega, stepV2SliceOpt_append,
+        show z6 + (z7 - z6) = z7 by omega, stepV2SliceOpt_append,
+        show z7 + (z8 - z7) = z8 by omega,
+        hv2a, hv2b, hv2c, hv2d, hv2e, hv2f, hv2g, hv2h, hv2i,
+        list_drop_take_append cv2 h78, list_drop_take_append cv2 h67, list_drop_take_append cv2 h56,
+        list_drop_take_append cv2 h45, list_drop_take_append cv2 h34, list_drop_take_append cv2 h23,
+        list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts5 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 z4 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h34 : z3 ≤ z4) (h4n : z4 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (z4 - z3) = (c.v2Up.drop z3).take (z4 - z3))
+    (hv2e : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z4 (q / 2 + 1 - z4) = c.v2Up.drop z4) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d hv2e ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + ((z4 - z3) + (q / 2 + 1 - z4)))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega, stepV2SliceOpt_append,
+        show z3 + (z4 - z3) = z4 by omega,
+        hv2a, hv2b, hv2c, hv2d, hv2e,
+        list_drop_take_append cv2 h34, list_drop_take_append cv2 h23,
+        list_drop_take_append cv2 h12, List.take_append_drop]
+
+theorem stepCkpt_of_parts6 {q : Nat} {st : PairStateFast} {c : PairCkpt} {z1 z2 z3 z4 z5 : Nat}
+    (h12 : z1 ≤ z2) (h23 : z2 ≤ z3) (h34 : z3 ≤ z4) (h45 : z4 ≤ z5) (h5n : z5 ≤ q / 2 + 1)
+    (hvs : stepVsOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.vs)
+    (hv1 : stepV1UpOpt q (buildEsLayers st.vs q) (buildE2Layers st.v2 q) = c.v1Up)
+    (hv2a : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) 0 z1 = c.v2Up.take z1)
+    (hv2b : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z1 (z2 - z1) = (c.v2Up.drop z1).take (z2 - z1))
+    (hv2c : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z2 (z3 - z2) = (c.v2Up.drop z2).take (z3 - z2))
+    (hv2d : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z3 (z4 - z3) = (c.v2Up.drop z3).take (z4 - z3))
+    (hv2e : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z4 (z5 - z4) = (c.v2Up.drop z4).take (z5 - z4))
+    (hv2f : stepV2SliceOpt q (buildE1Layers st.v1 q) (buildE2Layers st.v2 q) z5 (q / 2 + 1 - z5) = c.v2Up.drop z5) :
+    stepCkpt q st = c := by
+  cases c with
+  | mk cvs cv1 cv2 =>
+    simp only [stepCkpt, PairCkpt.mk.injEq] at hvs hv1 hv2a hv2b hv2c hv2d hv2e hv2f ⊢
+    refine ⟨hvs, hv1, ?_⟩
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + ((z3 - z2) + ((z4 - z3) + ((z5 - z4) + (q / 2 + 1 - z5))))) by omega,
+        stepV2SliceOpt_append, Nat.zero_add, stepV2SliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, stepV2SliceOpt_append,
+        show z2 + (z3 - z2) = z3 by omega, stepV2SliceOpt_append,
+        show z3 + (z4 - z3) = z4 by omega, stepV2SliceOpt_append,
+        show z4 + (z5 - z4) = z5 by omega,
+        hv2a, hv2b, hv2c, hv2d, hv2e, hv2f,
+        list_drop_take_append cv2 h45, list_drop_take_append cv2 h34,
+        list_drop_take_append cv2 h23, list_drop_take_append cv2 h12, List.take_append_drop]
 
 /-! ### 3. List, Arithmetic & Table Lookup Equivalences -/
 
@@ -434,6 +661,77 @@ private theorem foldl_add_range (n : Nat) (f : Nat → Nat) :
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ih, Finset.sum_range_succ]
     omega
 
+private theorem range_eq_range'_zero (n : Nat) : List.range n = List.range' 0 n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, ih]
+    have h := List.range'_append (s := 0) (m := n) (n := 1) (step := 1)
+    simp only [Nat.one_mul, Nat.zero_add] at h
+    exact h
+
+private theorem foldl_nested_add (f : Nat → Nat → Nat) (g : Nat → Nat) :
+    ∀ (xs : List Nat) (init : Nat),
+      xs.foldl (fun acc1 a => (List.range (g a)).foldl (fun acc2 b => acc2 + f a b) acc1) init =
+        init + xs.foldl (fun acc1 a => (List.range (g a)).foldl (fun acc2 b => acc2 + f a b) acc1) 0 := by
+  intro xs; induction xs with
+  | nil => intro init; simp
+  | cons x xs ih =>
+    intro init
+    simp only [List.foldl_cons]
+    have h1 := foldl_add_range (g x) (f x) init
+    have h0 := foldl_add_range (g x) (f x) 0
+    rw [h1, h0, Nat.zero_add, ih, ih (∑ i ∈ Finset.range (g x), f x i)]
+    omega
+
+private theorem foldl_nested_append (f : Nat → Nat → Nat) (g : Nat → Nat) (xs ys : List Nat) :
+    (xs ++ ys).foldl (fun acc1 a => (List.range (g a)).foldl (fun acc2 b => acc2 + f a b) acc1) 0 =
+      xs.foldl (fun acc1 a => (List.range (g a)).foldl (fun acc2 b => acc2 + f a b) acc1) 0 +
+      ys.foldl (fun acc1 a => (List.range (g a)).foldl (fun acc2 b => acc2 + f a b) acc1) 0 := by
+  rw [List.foldl_append, foldl_nested_add]
+
+theorem step0DiffSliceOpt_append (q : Nat) (st : PairStateFast) (lo len1 len2 : Nat) :
+    step0DiffSliceOpt q st lo (len1 + len2) =
+      step0DiffSliceOpt q st lo len1 + step0DiffSliceOpt q st (lo + len1) len2 := by
+  unfold step0DiffSliceOpt
+  have h := List.range'_append (s := lo) (m := len1) (n := len2) (step := 1)
+  simp only [Nat.one_mul] at h
+  rw [← h]
+  exact foldl_nested_append _ _ _ _
+
+theorem step0AndRootOpt_of_parts2 {q : Nat} {st : PairStateFast} {zMid sSame sDiffA sDiffB : Nat}
+    (hMid : zMid ≤ q / 2 + 1)
+    (hSame : step0SameOpt q st = sSame)
+    (hA : step0DiffSliceOpt q st 0 zMid = sDiffA)
+    (hB : step0DiffSliceOpt q st zMid (q / 2 + 1 - zMid) = sDiffB) :
+    step0AndRootOpt q st = min PUNIT (cdiv (sSame + 15 * (sDiffA + sDiffB)) (16 * PUNIT)) := by
+  have hDiff : step0DiffSliceOpt q st 0 (q / 2 + 1) = sDiffA + sDiffB := by
+    rw [show q / 2 + 1 = zMid + (q / 2 + 1 - zMid) by omega, step0DiffSliceOpt_append, Nat.zero_add, hA, hB]
+  unfold step0AndRootOpt
+  dsimp only
+  change min PUNIT (cdiv (step0SameOpt q st + 15 * _) (16 * PUNIT)) = _
+  rw [hSame, ← hDiff]
+  unfold step0DiffSliceOpt
+  rw [range_eq_range'_zero]
+
+theorem step0AndRootOpt_of_parts3 {q : Nat} {st : PairStateFast} {z1 z2 sSame sDiffA sDiffB sDiffC : Nat}
+    (h12 : z1 ≤ z2) (h2n : z2 ≤ q / 2 + 1)
+    (hSame : step0SameOpt q st = sSame)
+    (hA : step0DiffSliceOpt q st 0 z1 = sDiffA)
+    (hB : step0DiffSliceOpt q st z1 (z2 - z1) = sDiffB)
+    (hC : step0DiffSliceOpt q st z2 (q / 2 + 1 - z2) = sDiffC) :
+    step0AndRootOpt q st = min PUNIT (cdiv (sSame + 15 * (sDiffA + (sDiffB + sDiffC))) (16 * PUNIT)) := by
+  have hDiff : step0DiffSliceOpt q st 0 (q / 2 + 1) = sDiffA + (sDiffB + sDiffC) := by
+    rw [show q / 2 + 1 = z1 + ((z2 - z1) + (q / 2 + 1 - z2)) by omega,
+        step0DiffSliceOpt_append, Nat.zero_add, step0DiffSliceOpt_append,
+        show z1 + (z2 - z1) = z2 by omega, hA, hB, hC]
+  unfold step0AndRootOpt
+  dsimp only
+  change min PUNIT (cdiv (step0SameOpt q st + 15 * _) (16 * PUNIT)) = _
+  rw [hSame, ← hDiff]
+  unfold step0DiffSliceOpt
+  rw [range_eq_range'_zero]
+
 private theorem foldl_add_range' (lo len : Nat) (f : Nat → Nat) :
     ∀ init, (List.range' lo len).foldl (fun acc v => acc + f v) init =
       init + ∑ v ∈ Finset.Ico lo (lo + len), f v := by
@@ -516,93 +814,6 @@ private theorem listGetN_subNatList (as bs : List Nat) {k : Nat} (ha : k < as.le
     | nil => simp at hb
     | cons b bs => cases k with | zero => rfl | succ k' => exact ih bs (Nat.lt_of_succ_lt_succ ha) (Nat.lt_of_succ_lt_succ hb)
 
-private def splitRows18Opt : Nat → List Nat → List (List Nat)
-  | 0, _ => []
-  | r + 1, xs => xs.take (Q_PAIR + 1) :: splitRows18Opt r (xs.drop (Q_PAIR + 1))
-
-private def buildK1Opt (is0 : Bool) : List (List (List Nat)) :=
-  let locRows := splitRows18Opt 28 (if is0 then loc1Arr0.toList else loc1ArrM.toList)
-  (List.range (Q_PAIR + 1)).map fun z =>
-    let b16z := listGet [] b16ExactTbl z
-    let p16z := listGetN pow16Tbl z
-    (List.range (min z MCAP + 1)).map fun m =>
-      if MCAP ≤ m then b16z
-      else
-        let zm := z - m
-        let chm := listGet [] choose17Tbl m
-        let chzm := listGet [] choose17Tbl zm
-        (List.range (z + 1)).map fun j =>
-          let lo := j - zm
-          let hi := min m j
-          let p15 := listGetN pow15Tbl (z - j)
-          let s := (List.range' lo (hi + 1 - lo)).foldl (fun acc v =>
-            let o := m - v
-            let u := zm - (j - v)
-            let lrow := listGet [] locRows (glCellIdx v o)
-            acc + listGetN chm v * listGetN chzm (j - v) * p15 * listGetN lrow u) 0
-          min (listGetN b16z j) (cdiv s p16z)
-
-private def buildK2Opt (is0 : Bool) : List (List (List Nat)) :=
-  let locRows := splitRows18Opt 28 (if is0 then loc2Arr0.toList else loc2ArrM.toList)
-  (List.range (Q_PAIR + 1)).map fun z =>
-    let b16z := listGet [] b16ExactTbl z
-    let p16z := listGetN pow16Tbl z
-    (List.range (min z MCAP + 1)).map fun m =>
-      if MCAP ≤ m then b16z
-      else
-        let zm := z - m
-        let chm := listGet [] choose17Tbl m
-        let chzm := listGet [] choose17Tbl zm
-        (List.range (z + 1)).map fun j =>
-          let lo := j - zm
-          let hi := min m j
-          let p15 := listGetN pow15Tbl (z - j)
-          let s := (List.range' lo (hi + 1 - lo)).foldl (fun acc v =>
-            let o := m - v
-            let u := zm - (j - v)
-            let lrow := listGet [] locRows (glCellIdx v o)
-            acc + listGetN chm v * listGetN chzm (j - v) * p15 * listGetN lrow u) 0
-          min (listGetN b16z j) (cdiv s p16z)
-
-private def buildSqLocOpt : List (List (List Nat)) :=
-  let locRows := splitRows18Opt 28 loc2ArrM.toList
-  (List.range 7).map fun v =>
-    (List.range (7 - v)).map fun o =>
-      let lrow := listGet [] locRows (glCellIdx v o)
-      lrow.map fun x => min PUNIT (ceilSqrt512 (x * PUNIT))
-
-private def checkBaseSpecs : Bool :=
-  ((List.range (Q_PAIR + 1)).all fun n =>
-    (List.range (n + 1)).all fun k => decide (listGetN (listGet [] choose17Tbl n) k = n.choose k)) &&
-  ((List.range (Q_PAIR + 1)).all fun k => decide (listGetN pow15Tbl k = 15 ^ k)) &&
-  ((List.range (Q_PAIR + 1)).all fun k => decide (listGetN pow14Tbl k = 14 ^ k)) &&
-  ((List.range (Q_PAIR + 1)).all fun k => decide (listGetN pow16Tbl k = 16 ^ k)) &&
-  (k1MLit == buildK1Opt false) &&
-  (k2MLit == buildK2Opt false) &&
-  (k10DiagLit == diagOfK (buildK1Opt true)) &&
-  (k20DiagLit == diagOfK (buildK2Opt true)) &&
-  (sqLocLit == buildSqLocOpt)
-
-private theorem checkBaseSpecs_ok : checkBaseSpecs = true := by decide +kernel
-
-private theorem choose17Tbl_get {n k : Nat} (hn : n ≤ Q_PAIR) (hk : k ≤ n) :
-    listGetN (listGet [] choose17Tbl n) k = n.choose k := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true] at h
-  have h1 := List.all_eq_true.mp h.1.1.1.1.1.1.1.1 n (List.mem_range.mpr (by omega))
-  exact of_decide_eq_true (List.all_eq_true.mp h1 k (List.mem_range.mpr (by omega)))
-
-private theorem pow15Tbl_get {k : Nat} (hk : k ≤ Q_PAIR) : listGetN pow15Tbl k = 15 ^ k := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true] at h
-  exact of_decide_eq_true (List.all_eq_true.mp h.1.1.1.1.1.1.1.2 k (List.mem_range.mpr (by omega)))
-
-private theorem pow14Tbl_get {k : Nat} (hk : k ≤ Q_PAIR) : listGetN pow14Tbl k = 14 ^ k := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true] at h
-  exact of_decide_eq_true (List.all_eq_true.mp h.1.1.1.1.1.1.2 k (List.mem_range.mpr (by omega)))
-
-private theorem pow16Tbl_get {k : Nat} (hk : k ≤ Q_PAIR) : listGetN pow16Tbl k = 16 ^ k := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true] at h
-  exact of_decide_eq_true (List.all_eq_true.mp h.1.1.1.1.1.2 k (List.mem_range.mpr (by omega)))
-
 private theorem b16ExactTbl_get {n k : Nat} (hn : n ≤ Q_PAIR) (hk : k ≤ n) :
     listGetN (listGet [] b16ExactTbl n) k = b16Exact n k := by
   unfold b16ExactTbl b16Exact
@@ -632,17 +843,17 @@ private theorem glCellIdx_lt_28 {v o : Nat} (hvo : v + o ≤ 6) : glCellIdx v o 
   have ho : o ≤ 6 := by omega
   interval_cases v <;> omega
 
-private theorem listGetN_splitRows18Opt (r k u : Nat) (xs : List Nat) (hk : k < r) (hu : u ≤ Q_PAIR) :
-    listGetN (listGet [] (splitRows18Opt r xs) k) u = listGetN xs (k * (Q_PAIR + 1) + u) := by
+private theorem listGetN_splitRowsQOpt (r k u : Nat) (xs : List Nat) (hk : k < r) (hu : u ≤ Q_PAIR) :
+    listGetN (listGet [] (splitRowsQOpt r xs) k) u = listGetN xs (k * (Q_PAIR + 1) + u) := by
   induction r generalizing k xs with
   | zero => omega
   | succ r ih =>
     cases k with
     | zero =>
-      simp only [splitRows18Opt, listGet, Nat.zero_mul, Nat.zero_add]
+      simp only [splitRowsQOpt, listGet, Nat.zero_mul, Nat.zero_add]
       exact listGetN_take (Q_PAIR + 1) u xs (by omega)
     | succ k' =>
-      simp only [splitRows18Opt, listGet]
+      simp only [splitRowsQOpt, listGet]
       rw [ih k' (xs.drop (Q_PAIR + 1)) (Nat.lt_of_succ_lt_succ hk), listGetN_drop]
       congr 1; ring
 
@@ -683,7 +894,7 @@ private theorem buildK1Opt_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
     congr 1
     have hvo : v + (m - v) ≤ 6 := by omega
     have hu : (z - m) - (j - v) ≤ Q_PAIR := by omega
-    rw [listGetN_splitRows18Opt 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
+    rw [listGetN_splitRowsQOpt 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
     unfold loc1GL256
     cases is0
     · simp only [Bool.false_eq_true, ↓reduceIte, hvo, hu, and_self, listGetN_toList_eq_getD]
@@ -713,7 +924,7 @@ private theorem buildK2Opt_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
     congr 1
     have hvo : v + (m - v) ≤ 6 := by omega
     have hu : (z - m) - (j - v) ≤ Q_PAIR := by omega
-    rw [listGetN_splitRows18Opt 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
+    rw [listGetN_splitRowsQOpt 28 _ _ _ (glCellIdx_lt_28 hvo) hu]
     unfold loc2GL256
     cases is0
     · simp only [Bool.false_eq_true, ↓reduceIte, hvo, hu, and_self, listGetN_toList_eq_getD]
@@ -721,56 +932,51 @@ private theorem buildK2Opt_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
 
 private theorem k1MLit_get {z m j : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hj : j ≤ z) :
     listGetN (listGet [] (listGet [] k1MLit z) m) j = k1Entry false z m j := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [h.1.1.1.1.2]; exact buildK1Opt_get false hz hm hj
+  rw [k1MLit_eq]; exact buildK1Opt_get false hz hm hj
 
 private theorem k2MLit_get {z m j : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hj : j ≤ z) :
     listGetN (listGet [] (listGet [] k2MLit z) m) j = k2Entry false z m j := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [h.1.1.1.2]; exact buildK2Opt_get false hz hm hj
+  rw [k2MLit_eq]; exact buildK2Opt_get false hz hm hj
 
 private theorem k10DiagLit_get {z j : Nat} (hz : z ≤ Q_PAIR) (hj : j ≤ z) :
     listGetN (listGet [] k10DiagLit z) j = k1Entry true z (min z MCAP) j := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [h.1.1.2]; unfold diagOfK
+  rw [k10DiagLit_eq]; unfold diagOfK
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
   exact buildK1Opt_get true hz le_rfl hj
 
 private theorem k20DiagLit_get {z j : Nat} (hz : z ≤ Q_PAIR) (hj : j ≤ z) :
     listGetN (listGet [] k20DiagLit z) j = k2Entry true z (min z MCAP) j := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [h.1.2]; unfold diagOfK
+  rw [k20DiagLit_eq]; unfold diagOfK
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
   exact buildK2Opt_get true hz le_rfl hj
 
 private theorem sqLocLit_get {v o u : Nat} (hvo : v + o ≤ 6) (hu : u ≤ Q_PAIR) :
     listGetN (listGet [] (listGet [] sqLocLit v) o) u = sqLocM2 v o u := by
-  have h := checkBaseSpecs_ok; unfold checkBaseSpecs at h; simp only [Bool.and_eq_true, beq_iff_eq] at h
-  rw [h.2]; unfold buildSqLocOpt sqLocM2
+  rw [sqLocLit_eq]; unfold buildSqLocOpt sqLocM2
   rw [listGet_map_range [] 7 _ (by omega), listGet_map_range [] (7 - v) _ (by omega)]
   have hlen_arr : loc2ArrM.toList.length = 28 * (Q_PAIR + 1) := by decide
-  have hlen_row : (listGet [] (splitRows18Opt 28 loc2ArrM.toList) (glCellIdx v o)).length = Q_PAIR + 1 := by
+  have hlen_row : (listGet [] (splitRowsQOpt 28 loc2ArrM.toList) (glCellIdx v o)).length = Q_PAIR + 1 := by
     have hgen : ∀ (r k : Nat) (xs : List Nat), k < r → r * (Q_PAIR + 1) ≤ xs.length →
-        (listGet [] (splitRows18Opt r xs) k).length = Q_PAIR + 1 := by
+        (listGet [] (splitRowsQOpt r xs) k).length = Q_PAIR + 1 := by
       intro r; induction r with
       | zero => intro _ _ hk; omega
       | succ r ih =>
         intro k xs hk hlen
         rw [Nat.succ_mul] at hlen
         cases k with
-        | zero => simp only [splitRows18Opt, listGet, List.length_take]; exact Nat.min_eq_left (by omega)
+        | zero => simp only [splitRowsQOpt, listGet, List.length_take]; exact Nat.min_eq_left (by omega)
         | succ k' =>
-          simp only [splitRows18Opt, listGet]
+          simp only [splitRowsQOpt, listGet]
           exact ih k' (xs.drop (Q_PAIR + 1)) (Nat.lt_of_succ_lt_succ hk) (by rw [List.length_drop]; omega)
     exact hgen 28 (glCellIdx v o) loc2ArrM.toList (glCellIdx_lt_28 hvo) (by omega)
-  rw [listGetN_map _ _ (by omega), listGetN_splitRows18Opt 28 _ _ _ (glCellIdx_lt_28 hvo) hu,
+  rw [listGetN_map _ _ (by omega), listGetN_splitRowsQOpt 28 _ _ _ (glCellIdx_lt_28 hvo) hu,
       listGetN_toList_eq_getD]
   unfold loc2GL256
   rw [if_pos ⟨hvo, hu⟩]; rfl
 
 private theorem k1MLit_len {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) :
     (listGet [] (listGet [] k1MLit z) m).length = z + 1 := by
-  rw [k1MLit_eq]; unfold buildK1Tbl
+  rw [k1MLit_eq]; unfold buildK1Opt
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (min z MCAP + 1) _ (by omega)]
   dsimp only
@@ -780,7 +986,7 @@ private theorem k1MLit_len {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCA
 
 private theorem k2MLit_len {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) :
     (listGet [] (listGet [] k2MLit z) m).length = z + 1 := by
-  rw [k2MLit_eq]; unfold buildK2Tbl
+  rw [k2MLit_eq]; unfold buildK2Opt
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (min z MCAP + 1) _ (by omega)]
   dsimp only
@@ -790,7 +996,7 @@ private theorem k2MLit_len {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCA
 
 private theorem k10DiagLit_len {z : Nat} (hz : z ≤ Q_PAIR) :
     (listGet [] k10DiagLit z).length = z + 1 := by
-  rw [k10DiagLit_eq]; unfold diagOfK buildK1Tbl
+  rw [k10DiagLit_eq]; unfold diagOfK buildK1Opt
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (min z MCAP + 1) _ (by omega)]
@@ -801,7 +1007,7 @@ private theorem k10DiagLit_len {z : Nat} (hz : z ≤ Q_PAIR) :
 
 private theorem k20DiagLit_len {z : Nat} (hz : z ≤ Q_PAIR) :
     (listGet [] k20DiagLit z).length = z + 1 := by
-  rw [k20DiagLit_eq]; unfold diagOfK buildK2Tbl
+  rw [k20DiagLit_eq]; unfold diagOfK buildK2Opt
   rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (Q_PAIR + 1) _ (by omega),
       listGet_map_range [] (min z MCAP + 1) _ (by omega)]
@@ -818,39 +1024,46 @@ private theorem sqSMLit_get {z m a b : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min 
       listGetN_map_range (z - a + 1) _ (by omega),
       k2MLit_get hz hm (by omega), capPigeonFast_eq hz hab]
 
-private theorem sqS0DiagLit_get {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) :
-    listGetN (listGet [] (listGet [] sqS0DiagLit z) a) b = sqSEntry true z (min z MCAP) a b := by
-  rw [sqS0DiagLit_eq]; unfold buildSqS0Diag sqSEntry
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - a + 1) _ (by omega),
-      k20DiagLit_get hz (by omega), capPigeonFast_eq hz hab]
+private theorem buildKSplit_z_len {is0 : Bool} {z m : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) :
+    (listGet [] (buildKSplit_z is0 z) m).length = z + 1 := by
+  unfold buildKSplit_z
+  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega)]
+  dsimp only
+  by_cases hmc : MCAP ≤ m
+  · rw [if_pos hmc]; unfold m16ExactTbl
+    rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), List.length_map, List.length_range]
+  · rw [if_neg hmc, List.length_map, List.length_range]
+
+private theorem buildKSplit_z_row_len {is0 : Bool} {z m a : Nat}
+    (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (ha : a ≤ z) :
+    (listGet [] (listGet [] (buildKSplit_z is0 z) m) a).length = z - a + 1 := by
+  unfold buildKSplit_z
+  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega)]
+  dsimp only
+  by_cases hmc : MCAP ≤ m
+  · rw [if_pos hmc]; unfold m16ExactTbl
+    rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
+        listGet_map_range [] (z + 1) _ (by omega), List.length_map, List.length_range]
+  · rw [if_neg hmc, listGet_map_range [] (z + 1) _ (by omega), List.length_map, List.length_range]
 
 private theorem wVsDiffMLit_get {z m a b : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hab : a + b ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] wVsDiffMLit z) m) a) b =
-      pRnd1 (sqSEntry false z m a b * sqSEntry false z m b a) := by
-  rw [wVsDiffMLit_eq]; unfold buildWVsDiffM buildWVsDiffRow
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (min z MCAP + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - a + 1) _ (by omega),
-      sqSMLit_get hz hm hab, sqSMLit_get hz hm (by omega)]
+      kSplitEntry false z m a b := by
+  rw [wVsDiffMLit_get_eq hz]
+  exact buildKSplit_z_get false hz hm hab
 
 private theorem wVsDiff0DiagLit_get {z a b : Nat} (hz : z ≤ Q_PAIR) (hab : a + b ≤ z) :
     listGetN (listGet [] (listGet [] wVsDiff0DiagLit z) a) b =
-      pRnd1 (sqSEntry true z (min z MCAP) a b * sqSEntry true z (min z MCAP) b a) := by
-  rw [wVsDiff0DiagLit_eq]; unfold buildWVsDiff0Diag buildWVsDiffRow
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (z + 1) _ (by omega),
-      listGetN_map_range (z - a + 1) _ (by omega),
-      sqS0DiagLit_get hz hab, sqS0DiagLit_get hz (by omega)]
+      kSplitEntry true z (min z MCAP) a b := by
+  rw [wVsDiff0DiagLit_eq]; unfold buildKSplit0Diag
+  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+  exact buildKSplit_z_get true hz le_rfl hab
 
 private theorem capK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] capK1MLit z) m) j) k =
       capPigeon z j k (k1Entry false z m j) := by
-  rw [capK1MLit_eq]; unfold buildCapK1
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (min z MCAP + 1) _ (by omega),
+  rw [capK1MLit_get_eq hz]; unfold buildCapK1_z
+  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega),
       listGet_map_range [] (z + 1) _ (by omega),
       listGetN_map_range (z - j + 1) _ (by omega),
       k1MLit_get hz hm (by omega), capPigeonFast_eq hz hjk]
@@ -858,9 +1071,8 @@ private theorem capK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ mi
 private theorem minK1MLit_get {z m j k : Nat} (hz : z ≤ Q_PAIR) (hm : m ≤ min z MCAP) (hjk : j + k ≤ z) :
     listGetN (listGet [] (listGet [] (listGet [] minK1MLit z) m) j) k =
       min (m16Exact z j k) (k1Entry false z m j) := by
-  rw [minK1MLit_eq]; unfold buildMinK1
-  rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-      listGet_map_range [] (min z MCAP + 1) _ (by omega),
+  rw [minK1MLit_get_eq hz]; unfold buildMinK1_z
+  rw [listGet_map_range [] (min z MCAP + 1) _ (by omega),
       listGet_map_range [] (z + 1) _ (by omega),
       listGetN_map_range (z - j + 1) _ (by omega),
       k1MLit_get hz hm (by omega), m16ExactTbl_get hz hjk]
@@ -1250,22 +1462,19 @@ private theorem stepVsOpt_get {q : Nat} (hq : q ≤ Q_PAIR) {st : PairState} {st
     rw [k2MLit_get (by omega) hm hj', diagEsOf_get hrel hz hj']
   have hD : dot2Nat (listGet [] (listGet [] wVsDiffMLit z) m) (listGet [] (diagE2Of q (buildE2Layers stF.v2 q)) z) =
       ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-        pRnd1 (sqSEntry false z m a b * sqSEntry false z m b a) *
+        kSplitEntry false z m a b *
           e2Step st.v2 (q - z) a (min a MCAP) b (min b MCAP) := by
     rw [dot2Nat_eq_sum _ _ (z + 1) (fun a => z - a + 1)]
     · refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => ?_
       have ha' : a ≤ z := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
       have hb' : b ≤ z - a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
       rw [wVsDiffMLit_get (by omega) hm (by omega), diagE2Of_get hrel hz (by omega)]
-    · rw [wVsDiffMLit_eq]; unfold buildWVsDiffM buildWVsDiffRow
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z MCAP + 1) _ (by omega), List.length_map, List.length_range]
+    · rw [wVsDiffMLit_get_eq (by omega)]
+      exact buildKSplit_z_len (by omega) hm
     · unfold diagE2Of; rw [listGet_map_range [] (q + 1) _ (by omega), List.length_map, List.length_range]
     · intro a ha
-      rw [wVsDiffMLit_eq]; unfold buildWVsDiffM buildWVsDiffRow
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z MCAP + 1) _ (by omega),
-          listGet_map_range [] (z + 1) _ ha, List.length_map, List.length_range]
+      rw [wVsDiffMLit_get_eq (by omega)]
+      exact buildKSplit_z_row_len (by omega) hm (Nat.lt_succ_iff.mp ha)
     · intro a ha
       unfold diagE2Of
       rw [listGet_map_range [] (q + 1) _ (by omega),
@@ -1328,9 +1537,8 @@ private theorem stepV1UpOpt_get {q : Nat} (hq : q ≤ Q_PAIR) {st : PairState} {
             pRnd1 ((if m1 = MCAP then PUNIT else sqLocM2 v1 (m1 - v1) (m2 - v2 + (z - m1 - m2 - jc))) *
                    (if m2 = MCAP then PUNIT else sqLocM2 v2 (m2 - v2) (m1 - v1 + (z - m1 - m2 - jc)))) *
             esStep st.vs (q - z) (v1 + v2 + jc) (min (v1 + v2 + jc) MCAP) := by
-      rw [w1SameLit_eq]; unfold buildW1Same
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z MCAP + 1) _ (by omega),
+      rw [w1SameLit_get_eq (by omega)]; unfold buildW1Same_z
+      rw [listGet_map_range [] (min z MCAP + 1) _ (by omega),
           listGet_map_range [] (min z MCAP + 1 - m1) _ (by omega),
           if_pos hsum]
       rw [dotNat_eq_sum _ _ (z + 1) (by rw [List.length_map, List.length_range]) (by
@@ -1727,6 +1935,7 @@ private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
         have hchk : checkDeltaRow (z2 - n) ((listGet [] cap2 n).drop 1)
             ((listGet [] (listGet [] m16ExactTbl z2) n).drop 1) sp = true := by
           have h1 := List.all_eq_true.mp deltaCapK1M_ok z2 (List.mem_range.mpr (by omega))
+          unfold checkDeltaCapK1M_z at h1
           have h2 := List.all_eq_true.mp h1 m2 (List.mem_range.mpr (by omega))
           exact List.all_eq_true.mp h2 n (List.mem_range.mpr (by omega))
         unfold checkDeltaRow at hchk
@@ -1734,9 +1943,8 @@ private theorem computeS2OptMid_spec {q : Nat} (hq : q ≤ Q_PAIR)
         have hsp_bnd : ∀ p ∈ sp, 1 ≤ p.1 ∧ p.1 ≤ z2 - n := fun p hp =>
           of_decide_eq_true (List.all_eq_true.mp hchk.1 p hp)
         have hcap_len : ((listGet [] cap2 n).drop 1).length = z2 - n := by
-          simp only [cap2, capK1MLit_eq]; unfold buildCapK1
-          rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-              listGet_map_range [] (min z2 MCAP + 1) _ (by omega),
+          simp only [cap2, capK1MLit_get_eq hz2q]; unfold buildCapK1_z
+          rw [listGet_map_range [] (min z2 MCAP + 1) _ (by omega),
               listGet_map_range [] (z2 + 1) _ (by omega),
               List.length_drop, List.length_map, List.length_range]; omega
         have hall := buildE2Layers_all hrel (rem := rem) (m1 := j1c) (m2 := min n MCAP)
@@ -1881,14 +2089,12 @@ private theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
       have hj1' : j1 ≤ z1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
       have hk2' : k2 ≤ z1 - j1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk2)
       rw [capK1MLit_get (by omega) hm1 (by omega), hsh.2.2.2.2.1 j1 hj1' k2 hk2']
-    · rw [capK1MLit_eq]; unfold buildCapK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega), List.length_map, List.length_range]
+    · rw [capK1MLit_get_eq (by omega)]; unfold buildCapK1_z
+      rw [listGet_map_range [] (min z1 MCAP + 1) _ (by omega), List.length_map, List.length_range]
     · exact hsh.2.2.1
     · intro j1 hj1
-      rw [capK1MLit_eq]; unfold buildCapK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega),
+      rw [capK1MLit_get_eq (by omega)]; unfold buildCapK1_z
+      rw [listGet_map_range [] (min z1 MCAP + 1) _ (by omega),
           listGet_map_range [] (z1 + 1) _ hj1, List.length_map, List.length_range]
     · intro j1 hj1; exact hsh.2.2.2.1 j1 (Nat.lt_succ_iff.mp hj1)
   have hII : dot2Nat (listGet [] (listGet [] minK1MLit z1) m1) sh.2.2 =
@@ -1899,14 +2105,12 @@ private theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
       have hj1' : j1 ≤ z1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
       have hk2' : k2 ≤ z1 - j1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk2)
       rw [minK1MLit_get (by omega) hm1 (by omega), hsh.2.2.2.2.2.2.2 j1 hj1' k2 hk2']
-    · rw [minK1MLit_eq]; unfold buildMinK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega), List.length_map, List.length_range]
+    · rw [minK1MLit_get_eq (by omega)]; unfold buildMinK1_z
+      rw [listGet_map_range [] (min z1 MCAP + 1) _ (by omega), List.length_map, List.length_range]
     · exact hsh.2.2.2.2.2.1
     · intro j1 hj1
-      rw [minK1MLit_eq]; unfold buildMinK1
-      rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega),
-          listGet_map_range [] (min z1 MCAP + 1) _ (by omega),
+      rw [minK1MLit_get_eq (by omega)]; unfold buildMinK1_z
+      rw [listGet_map_range [] (min z1 MCAP + 1) _ (by omega),
           listGet_map_range [] (z1 + 1) _ hj1, List.length_map, List.length_range]
     · intro j1 hj1; exact hsh.2.2.2.2.2.2.1 j1 (Nat.lt_succ_iff.mp hj1)
   dsimp only
@@ -2224,20 +2428,21 @@ theorem step0AndRootOpt_eq {q : Nat} (hq : q ≤ Q_PAIR)
       rw [k20DiagLit_get (by omega) hj', diagEsOf_get hrel hzq hj']
     have hD : dot2Nat (listGet [] wVsDiff0DiagLit z) (listGet [] (diagE2Of q (buildE2Layers stF.v2 q)) z) =
         ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-          pRnd1 (sqSEntry true z (min z MCAP) a b * sqSEntry true z (min z MCAP) b a) *
+          kSplitEntry true z (min z MCAP) a b *
             e2Step st.v2 (q - z) a (min a MCAP) b (min b MCAP) := by
       rw [dot2Nat_eq_sum _ _ (z + 1) (fun a => z - a + 1)]
       · refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => ?_
         have ha' : a ≤ z := Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
         have hb' : b ≤ z - a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb)
         rw [wVsDiff0DiagLit_get (by omega) (by omega), diagE2Of_get hrel hzq (by omega)]
-      · rw [wVsDiff0DiagLit_eq]; unfold buildWVsDiff0Diag buildWVsDiffRow
-        rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), List.length_map, List.length_range]
+      · rw [wVsDiff0DiagLit_eq]; unfold buildKSplit0Diag
+        rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+        exact buildKSplit_z_len (by omega) le_rfl
       · unfold diagE2Of; rw [listGet_map_range [] (q + 1) _ (by omega), List.length_map, List.length_range]
       · intro a ha
-        rw [wVsDiff0DiagLit_eq]; unfold buildWVsDiff0Diag buildWVsDiffRow
-        rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega), listGet_map_range [] (z + 1) _ ha,
-            List.length_map, List.length_range]
+        rw [wVsDiff0DiagLit_eq]; unfold buildKSplit0Diag
+        rw [listGet_map_range [] (Q_PAIR + 1) _ (by omega)]
+        exact buildKSplit_z_row_len (by omega) le_rfl (Nat.lt_succ_iff.mp ha)
       · intro a ha
         unfold diagE2Of; rw [listGet_map_range [] (q + 1) _ (by omega), listGet_map_range [] (z + 1) _ ha,
             List.length_map, List.length_range]

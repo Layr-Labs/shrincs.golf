@@ -61,19 +61,19 @@ theorem accessValid_rodata (off : Nat) (hoff : off < 1040) :
 theorem bv_and_not1_of_mod4 {w : Word} (hw : w.toNat % 4 = 0) : w &&& ~~~1#64 = w :=
   bv_and_not_one_of_even (by omega)
 
-theorem bv_insn_38 : CODE_bgs_verify[36]? = some 0x71c000ef#32 := by decide
-theorem bv_insn_67 : CODE_bgs_verify[60]? = some 0x974ff0ef#32 := by decide
-theorem bv_insn_84 : CODE_bgs_verify[76]? = some 0x8ecff0ef#32 := by decide
-theorem bv_insn_86 : CODE_bgs_verify[78]? = some 0x880ff0ef#32 := by decide
-theorem bv_insn_99 : CODE_bgs_verify[90]? = some 0x9602cd83#32 := by decide
-theorem bv_insn_114 : CODE_bgs_verify[104]? = some 0x8c4ff0ef#32 := by decide
-theorem bv_insn_143 : CODE_bgs_verify[130]? = some 0x85cff0ef#32 := by decide
-theorem bv_insn_168 : CODE_bgs_verify[154]? = some 0xfb5fe0ef#32 := by decide
-theorem bv_insn_171 : CODE_bgs_verify[157]? = some 0xf75fe0ef#32 := by decide
-theorem bv_insn_174 : CODE_bgs_verify[160]? = some 0xf39fe0ef#32 := by decide
-theorem bv_insn_213 : CODE_bgs_verify[197]? = some 0xf09fe0ef#32 := by decide
-theorem bv_insn_214 : CODE_bgs_verify[198]? = some 0xed1fe0ef#32 := by decide
-theorem bv_insn_252 : CODE_bgs_verify[236]? = some 0x00008067#32 := by decide
+theorem bv_insn_38 : CODE_bgs_verify[38]? = some 0x798000ef#32 := by decide
+theorem bv_insn_67 : CODE_bgs_verify[67]? = some 0x898ff0ef#32 := by decide
+theorem bv_insn_84 : CODE_bgs_verify[84]? = some 0x804ff0ef#32 := by decide
+theorem bv_insn_86 : CODE_bgs_verify[86]? = some 0xf99fe0ef#32 := by decide
+theorem bv_insn_99 : CODE_bgs_verify[99]? = some 0x0002cd83#32 := by decide
+theorem bv_insn_114 : CODE_bgs_verify[114]? = some 0xfddfe0ef#32 := by decide
+theorem bv_insn_143 : CODE_bgs_verify[143]? = some 0xf69fe0ef#32 := by decide
+theorem bv_insn_168 : CODE_bgs_verify[168]? = some 0xeb5fe0ef#32 := by decide
+theorem bv_insn_171 : CODE_bgs_verify[171]? = some 0xe75fe0ef#32 := by decide
+theorem bv_insn_174 : CODE_bgs_verify[174]? = some 0xe39fe0ef#32 := by decide
+theorem bv_insn_213 : CODE_bgs_verify[213]? = some 0xe01fe0ef#32 := by decide
+theorem bv_insn_214 : CODE_bgs_verify[214]? = some 0xdc9fe0ef#32 := by decide
+theorem bv_insn_252 : CODE_bgs_verify[252]? = some 0x00008067#32 := by decide
 
 /-! ### BGS Shape, Digit, Header, and Chain Equivalence Helpers -/
 
@@ -113,10 +113,10 @@ theorem bgsRoundCap_le_16 (ri d : Nat) (hd : d < bgsRoundL ri) : bgsRoundCap ri 
       simp only [bgsRoundCap, h0, h11, ↓reduceIte]
       rcases (show d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-/-- Codebook index of round `ri`: rounds `0..10` map their rank through the cumulative weight table
-    (`BgsCode.idx0` / `BgsCode.idxM`); the terminal round is uniform. -/
+/-- Codebook index of round `ri`: all 12 rounds map their rank through the cumulative weight table
+    (`BgsCode.idx0` / `BgsCode.idxM` / `BgsCode.idxL`). -/
 def bgsRankIdx (gd : GoodDigest) (ri : Nat) : Nat :=
-  if ri = 0 then BgsCode.idx0 (gd.rank ri) else if ri = 11 then gd.rank ri else BgsCode.idxM (gd.rank ri)
+  if ri = 0 then BgsCode.idx0 (gd.rank ri) else if ri = 11 then BgsCode.idxL (gd.rank ri) else BgsCode.idxM (gd.rank ri)
 
 theorem bgsRoundDigits_eq_unrank (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
     gd.roundDigits ri = unrankRec (bgsShapeOf (bgsSh ri)) 0 (bgsShapeOf (bgsSh ri)).E (bgsRankIdx gd ri) := by
@@ -142,9 +142,9 @@ theorem gd_rank_lt (gd : GoodDigest) (ri : Nat) (hri : ri < 12) : gd.rank ri < b
       exact (gd.rkM ⟨ri - 1, hsub⟩).isLt
 
 /-- The weighted-search result is the codebook index (`BgsCode.cumIdx_eq_iff`). -/
-theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (h11 : ri ≠ 11) (i : Nat)
-    (h1 : ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take i).sum ≤ gd.rank ri)
-    (h2 : gd.rank ri < ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take (i + 1)).sum) :
+theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (i : Nat)
+    (h1 : ((if ri = 0 then BgsCode.BGS_W0_LEX else if ri = 11 then BgsCode.BGS_WL_LEX else BgsCode.BGS_WM_LEX).take i).sum ≤ gd.rank ri)
+    (h2 : gd.rank ri < ((if ri = 0 then BgsCode.BGS_W0_LEX else if ri = 11 then BgsCode.BGS_WL_LEX else BgsCode.BGS_WM_LEX).take (i + 1)).sum) :
     bgsRankIdx gd ri = i := by
   have hlt := gd_rank_lt gd ri hri
   unfold bgsRankIdx bgsRankRadix at *
@@ -152,9 +152,12 @@ theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (h11 : ri
   · simp only [h0, ↓reduceIte] at h1 h2 hlt ⊢
     exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_W0_LEX.sum = BGS_WT0 := by decide
                                        omega) i).2 ⟨h1, h2⟩
-  · simp only [h0, h11, ↓reduceIte] at h1 h2 hlt ⊢
-    exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
-                                       omega) i).2 ⟨h1, h2⟩
+  · by_cases h11 : ri = 11
+    · subst h11; simp only [h0, ↓reduceIte] at h1 h2 hlt ⊢
+      exact (BgsCode.cumIdx_eq_iff _ (by rw [show BgsCode.BGS_WL_LEX.sum = BGS_NL by decide]; exact hlt) i).2 ⟨h1, h2⟩
+    · simp only [h0, h11, ↓reduceIte] at h1 h2 hlt ⊢
+      exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
+                                         omega) i).2 ⟨h1, h2⟩
 
 theorem gd_pos_lt (gd : GoodDigest) : gd.posNat < 2 ^ 40 :=
   lt_trans (htPosToNat_lt gd.htPos) (by decide)
@@ -221,49 +224,29 @@ theorem packHdr0_bgsGuard11_rv64 (lf : Nat) (hlf : lf < 4096) :
     rw [BitVec.or_assoc, BitVec.or_comm (BitVec.ofNat 64 lf <<< 16), ← BitVec.or_assoc]
   rw [h1]; rfl
 
-theorem packHdr0_bgsLeafGL_rv64_o (ri lf : Nat) (hri : ri < 16) (hlf : lf < 4096) :
+theorem packHdr0_bgsLeafGL_rv64 (ri lf : Nat) (hri : ri < 16) (hlf : lf < 4096) :
     ((0x400#64 : Word) ||| (BitVec.ofNat 64 ri <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16) =
       packHdr0 0 KIND_BGS_LEAF ri lf 0 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_LEAF ri lf 0 0 (by decide) (by decide) hri hlf (by decide) (by decide)
   simpa [KIND_BGS_LEAF, show (4#64 <<< 8 : Word) = 0x400#64 from rfl] using h
 
-theorem packHdr0_bgsLeafGL_rv64 (ri lf : Nat) (hri : ri < 16) (hlf : lf < 4096)  :
-    ((BitVec.ofNat 64 ri <<< 12) ||| (0x400#64 : Word)) ||| (BitVec.ofNat 64 lf <<< 16) =
-      packHdr0 0 KIND_BGS_LEAF ri lf 0 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 12) (0x400#64 : Word)]; exact packHdr0_bgsLeafGL_rv64_o ri lf hri hlf
-
-theorem packHdr0_bgsGuard_rv64_o (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32) :
+theorem packHdr0_bgsGuard_rv64 (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32) :
     (((0x300#64 : Word) ||| (BitVec.ofNat 64 ri <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) |||
       (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD ri idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_GUARD ri idx d 0 (by decide) (by decide) hri hidx hd (by decide)
   simpa [KIND_BGS_GUARD, show (3#64 <<< 8 : Word) = 0x300#64 from rfl] using h
 
-theorem packHdr0_bgsGuard_rv64 (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32)  :
-    (((BitVec.ofNat 64 ri <<< 12) ||| (0x300#64 : Word)) ||| (BitVec.ofNat 64 idx <<< 16)) |||
-      (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD ri idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 12) (0x300#64 : Word)]; exact packHdr0_bgsGuard_rv64_o ri idx d hri hidx hd
-
-theorem packHdr0_bgsNode_rv64_o (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32) :
+theorem packHdr0_bgsNode_rv64 (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32) :
     (((0x500#64 : Word) ||| (BitVec.ofNat 64 ri <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) |||
       (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE ri idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_NODE ri idx d 0 (by decide) (by decide) hri hidx hd (by decide)
   simpa [KIND_BGS_NODE, show (5#64 <<< 8 : Word) = 0x500#64 from rfl] using h
 
-theorem packHdr0_bgsNode_rv64 (ri idx d : Nat) (hri : ri < 16) (hidx : idx < 4096) (hd : d < 32)  :
-    (((BitVec.ofNat 64 ri <<< 12) ||| (0x500#64 : Word)) ||| (BitVec.ofNat 64 idx <<< 16)) |||
-      (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE ri idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 ri <<< 12) (0x500#64 : Word)]; exact packHdr0_bgsNode_rv64_o ri idx d hri hidx hd
-
-theorem packHdr0_bgsMerkle_rv64_o (idx k : Nat) (hidx : idx < 4096) (hk : k < 32) :
+theorem packHdr0_bgsMerkle_rv64 (idx k : Nat) (hidx : idx < 4096) (hk : k < 32) :
     ((0x600#64 : Word) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 k <<< 28) =
       packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_MERKLE 0 idx k 0 (by decide) (by decide) (by decide) hidx hk (by decide)
   simpa [KIND_BGS_MERKLE, show (6#64 <<< 8 : Word) = 0x600#64 from rfl] using h
-
-theorem packHdr0_bgsMerkle_rv64 (idx k : Nat) (hidx : idx < 4096) (hk : k < 32)  :
-    ((BitVec.ofNat 64 idx <<< 16) ||| (0x600#64 : Word)) ||| (BitVec.ofNat 64 k <<< 28) =
-      packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16) (0x600#64 : Word)]; exact packHdr0_bgsMerkle_rv64_o idx k hidx hk
 
 theorem chainIdeal_eq_bgsGuardChainM_11 (pos ow lf : Nat) :
     ∀ steps start nd,

@@ -104,24 +104,27 @@ structure PairLocalCertHypR (R0 RM : Type) [Fintype R0] [Fintype RM]
           (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
       (T2 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
 
-/-- Terminal (round-11 Mode 3 `L = 2` guarded + `lgt`, uniform `ValidCW shapeL`) local bounds, as filed
-    (`lgtLocal1Bound256` / `lgtLocal2Bound256`). -/
+/-- Terminal (round-11 Mode 3 `L = 2` guarded + `lgt`, weighted `BgsRankL` through `rkWordL`) local bounds
+    (`lgtLocal1Bound256W` / `lgtLocal2Bound256W`). -/
 structure PairTermCertHyp : Prop where
   tvL1 : ∀ (l : Fin 4) (I : Type) [Fintype I],
-    ((∑ w : ValidCW shapeL,
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+    ((∑ r : BgsRankL,
+        (Finset.univ.filter (fun p : I → Fin 4 × BgsRankL =>
           ∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) ≤
+            priorMeetsLGT l (fun k => ((rkWordL r).val k).val) (p i).1
+              (fun k => ((rkWordL (p i).2).val k).val) j)).card : ℚ) /
+      ((4 * Fintype.card BgsRankL : ℚ) ^ Fintype.card I * (Fintype.card BgsRankL : ℚ))) ≤
       (tvL1_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ)
   tvL2 : ∀ (I : Type) [Fintype I],
-    ((∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+    ((∑ x : (Fin 4 × BgsRankL) × (Fin 4 × BgsRankL),
+        (Finset.univ.filter (fun p : I → Fin 4 × BgsRankL =>
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
+            priorMeetsLGT x.1.1 (fun k => ((rkWordL x.1.2).val k).val) (p i).1
+              (fun k => ((rkWordL (p i).2).val k).val) j) ∧
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ (Fintype.card I + 2))) ≤
+            priorMeetsLGT x.2.1 (fun k => ((rkWordL x.2.2).val k).val) (p i).1
+              (fun k => ((rkWordL (p i).2).val k).val) j))).card : ℚ) /
+      ((4 * Fintype.card BgsRankL : ℚ) ^ (Fintype.card I + 2))) ≤
       (tvL2_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ)
 
 end ClassicalPairLocalHyp
@@ -852,67 +855,78 @@ theorem guardless_local2_umean256 (is0 : Bool) {Rk : Type} [Fintype Rk]
     rw [mul_pow, pow_add]; ring
 
 theorem lgt_local1_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
-    umean (Fin 4 × ValidCW shapeL) (fun x =>
-      umean (I → Fin 4 × ValidCW shapeL) fun h =>
+    umean (Fin 4 × BgsRankL) (fun x =>
+      umean (I → Fin 4 × BgsRankL) fun h =>
         if (∀ j : Fin 3, ∃ i : I,
-          priorMeetsLGT x.1 (fun k => (x.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+          priorMeetsLGT x.1 (fun k => ((rkWordL x.2).val k).val) (h i).1
+            (fun k => ((rkWordL (h i).2).val k).val) j)
         then (1 : ℚ) else 0) ≤
     (tvL1_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
   rw [umean_prod]
   refine (umean_mono fun l => ?_).trans_eq (umean_const _ _)
-  have heq : umean (ValidCW shapeL) (fun w =>
-        umean (I → Fin 4 × ValidCW shapeL) fun h =>
+  have heq : umean BgsRankL (fun rk =>
+        umean (I → Fin 4 × BgsRankL) fun h =>
           if (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+            priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (h i).1
+              (fun k => ((rkWordL (h i).2).val k).val) j)
           then (1 : ℚ) else 0) =
-      ((∑ w : ValidCW shapeL,
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      ((∑ rk : BgsRankL,
+          (Finset.univ.filter (fun p : I → Fin 4 × BgsRankL =>
             ∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : ℚ) /
-        ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) := by
+              priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (p i).1
+                (fun k => ((rkWordL (p i).2).val k).val) j)).card : ℚ) /
+        ((4 * Fintype.card BgsRankL : ℚ) ^ Fintype.card I * (Fintype.card BgsRankL : ℚ))) := by
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
+      Fintype.card_fin]
     congr 1
     push_cast; ring
   rw [heq]
   exact hTerm.tvL1 l I
 
 theorem lgt_local2_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
-    umean (Fin 4 × ValidCW shapeL) (fun x₁ =>
-      umean (Fin 4 × ValidCW shapeL) fun x₂ =>
-        umean (I → Fin 4 × ValidCW shapeL) fun h =>
+    umean (Fin 4 × BgsRankL) (fun x₁ =>
+      umean (Fin 4 × BgsRankL) fun x₂ =>
+        umean (I → Fin 4 × BgsRankL) fun h =>
           if (∀ j : Fin 3, ∃ i : I,
-                priorMeetsLGT x₁.1 (fun k => (x₁.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+                priorMeetsLGT x₁.1 (fun k => ((rkWordL x₁.2).val k).val) (h i).1
+                  (fun k => ((rkWordL (h i).2).val k).val) j) ∧
              (∀ j : Fin 3, ∃ i : I,
-                priorMeetsLGT x₂.1 (fun k => (x₂.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+                priorMeetsLGT x₂.1 (fun k => ((rkWordL x₂.2).val k).val) (h i).1
+                  (fun k => ((rkWordL (h i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤
     (tvL2_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
-  have heq : umean (Fin 4 × ValidCW shapeL) (fun x₁ =>
-        umean (Fin 4 × ValidCW shapeL) fun x₂ =>
-          umean (I → Fin 4 × ValidCW shapeL) fun h =>
+  have heq : umean (Fin 4 × BgsRankL) (fun x₁ =>
+        umean (Fin 4 × BgsRankL) fun x₂ =>
+          umean (I → Fin 4 × BgsRankL) fun h =>
             if (∀ j : Fin 3, ∃ i : I,
-                  priorMeetsLGT x₁.1 (fun k => (x₁.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+                  priorMeetsLGT x₁.1 (fun k => ((rkWordL x₁.2).val k).val) (h i).1
+                    (fun k => ((rkWordL (h i).2).val k).val) j) ∧
                (∀ j : Fin 3, ∃ i : I,
-                  priorMeetsLGT x₂.1 (fun k => (x₂.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+                  priorMeetsLGT x₂.1 (fun k => ((rkWordL x₂.2).val k).val) (h i).1
+                    (fun k => ((rkWordL (h i).2).val k).val) j)
             then (1 : ℚ) else 0) =
-      ((∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      ((∑ x : (Fin 4 × BgsRankL) × (Fin 4 × BgsRankL),
+          (Finset.univ.filter (fun p : I → Fin 4 × BgsRankL =>
             (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
+              priorMeetsLGT x.1.1 (fun k => ((rkWordL x.1.2).val k).val) (p i).1
+                (fun k => ((rkWordL (p i).2).val k).val) j) ∧
             (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card : ℚ) /
-        ((4 * BGS_NL : ℚ) ^ (Fintype.card I + 2))) := by
-    rw [← umean_prod (f := fun x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL) =>
-      umean (I → Fin 4 × ValidCW shapeL) fun h =>
+              priorMeetsLGT x.2.1 (fun k => ((rkWordL x.2.2).val k).val) (p i).1
+                (fun k => ((rkWordL (p i).2).val k).val) j))).card : ℚ) /
+        ((4 * Fintype.card BgsRankL : ℚ) ^ (Fintype.card I + 2))) := by
+    rw [← umean_prod (f := fun x : (Fin 4 × BgsRankL) × (Fin 4 × BgsRankL) =>
+      umean (I → Fin 4 × BgsRankL) fun h =>
         if (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j) ∧
+              priorMeetsLGT x.1.1 (fun k => ((rkWordL x.1.2).val k).val) (h i).1
+                (fun k => ((rkWordL (h i).2).val k).val) j) ∧
            (∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (h i).1 (fun k => ((h i).2.val k).val) j)
+              priorMeetsLGT x.2.1 (fun k => ((rkWordL x.2.2).val k).val) (h i).1
+                (fun k => ((rkWordL (h i).2).val k).val) j)
         then (1 : ℚ) else 0)]
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
+      Fintype.card_fin]
     congr 1
     rw [pow_add]; push_cast; ring
   rw [heq]
@@ -1638,14 +1652,15 @@ theorem pairSufF_symm {I : Type} [Fintype I] [DecidableEq I] (k : Nat)
   exact if_congr and_comm rfl rfl
 
 private theorem nonempty_sufTape : ∀ k, Nonempty (SufTape k)
-  | 0 => ⟨(⟨0, by decide⟩, rLWordEquiv ⟨0, by decide⟩)⟩
+  | 0 => ⟨(⟨0, by decide⟩, ⟨0, by decide⟩)⟩
   | k + 1 => ⟨((⟨0, by decide⟩, Classical.arbitrary BgsRankM), (nonempty_sufTape k).some)⟩
 
 private theorem covL_iff_sameOwner {I : Type} [Fintype I] [DecidableEq I]
-    (p : I → Owner) (t : Owner) (x : Fin 4 × ValidCW shapeL) (h : I → Fin 4 × ValidCW shapeL) :
-    covL p t x.1 (fun i => (h i).1) x.2 (fun i => (h i).2) ↔
+    (p : I → Owner) (t : Owner) (x : Fin 4 × BgsRankL) (h : I → Fin 4 × BgsRankL) :
+    covL p t x.1 (fun i => (h i).1) (rkWordL x.2) (fun i => rkWordL (h i).2) ↔
       ∀ j : Fin 3, ∃ i : sameOwner p t,
-        priorMeetsLGT x.1 (fun k => (x.2.val k).val) (h i.val).1 (fun k => ((h i.val).2.val k).val) j := by
+        priorMeetsLGT x.1 (fun k => ((rkWordL x.2).val k).val) (h i.val).1
+          (fun k => ((rkWordL (h i.val).2).val k).val) j := by
   apply forall_congr'; intro j; constructor
   · rintro ⟨i, hi, hme⟩; exact ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩, hme⟩
   · rintro ⟨⟨i, hi⟩, hme⟩; exact ⟨i, (Finset.mem_filter.mp hi).2, hme⟩
@@ -1653,7 +1668,7 @@ private theorem covL_iff_sameOwner {I : Type} [Fintype I] [DecidableEq I]
 /-- Round-11 base case (`k = 0`): `pairSufF 0` satisfies `PairStateBound initPairState`. -/
 theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : PairTermCertHyp) :
     PairStateBound initPairState (pairSufF (I := I) 0) := by
-  have hne0 : Nonempty (Fin 4 × ValidCW shapeL) := nonempty_sufTape 0
+  have hne0 : Nonempty (Fin 4 × BgsRankL) := nonempty_sufTape 0
   have hbounds : ∀ p t1 t2, 0 ≤ pairSufF (I := I) 0 p t1 t2 ∧ pairSufF (I := I) 0 p t1 t2 ≤ 1 := by
     intro p t1 t2
     refine ⟨umean_nonneg fun _ => umean_nonneg fun _ => umean_nonneg fun _ => by split_ifs <;> norm_num, ?_⟩
@@ -1672,46 +1687,54 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
       rw [Finset.disjoint_left]; intro i h1 h2
       exact hne ((Finset.mem_filter.mp h1).2.symm.trans (Finset.mem_filter.mp h2).2)
     have hfac : pairSufF (I := I) 0 p t1 t2 =
-        (umean (Fin 4 × ValidCW shapeL) fun x1 => umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+        (umean (Fin 4 × BgsRankL) fun x1 => umean (M1 → Fin 4 × BgsRankL) fun h1 =>
           if (∀ j : Fin 3, ∃ i : M1,
-            priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+            priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1
+              (fun k => ((rkWordL (h1 i).2).val k).val) j)
           then (1 : ℚ) else 0) *
-        (umean (Fin 4 × ValidCW shapeL) fun x2 => umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+        (umean (Fin 4 × BgsRankL) fun x2 => umean (M2 → Fin 4 × BgsRankL) fun h2 =>
           if (∀ j : Fin 3, ∃ i : M2,
-            priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+            priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1
+              (fun k => ((rkWordL (h2 i).2).val k).val) j)
           then (1 : ℚ) else 0) := by
       unfold pairSufF
-      have hinner (x1 x2 : Fin 4 × ValidCW shapeL) :
-          umean (I → Fin 4 × ValidCW shapeL) (fun h =>
+      have hinner (x1 x2 : Fin 4 × BgsRankL) :
+          umean (I → Fin 4 × BgsRankL) (fun h =>
             if passSuf 0 p t1 x1 h ∧ passSuf 0 p t2 x2 h then (1 : ℚ) else 0) =
-          (umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+          (umean (M1 → Fin 4 × BgsRankL) fun h1 =>
             if (∀ j : Fin 3, ∃ i : M1,
-              priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+              priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1
+                (fun k => ((rkWordL (h1 i).2).val k).val) j)
             then (1 : ℚ) else 0) *
-          (umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+          (umean (M2 → Fin 4 × BgsRankL) fun h2 =>
             if (∀ j : Fin 3, ∃ i : M2,
-              priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+              priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1
+                (fun k => ((rkWordL (h2 i).2).val k).val) j)
             then (1 : ℚ) else 0) := by
         rw [umean_split3_finset M1 M2 hdisj]
-        have hstep (h1 : M1 → Fin 4 × ValidCW shapeL) (h2 : M2 → Fin 4 × ValidCW shapeL)
-            (h3 : {i : I // i ∉ M1 ∧ i ∉ M2} → Fin 4 × ValidCW shapeL) :
+        have hstep (h1 : M1 → Fin 4 × BgsRankL) (h2 : M2 → Fin 4 × BgsRankL)
+            (h3 : {i : I // i ∉ M1 ∧ i ∉ M2} → Fin 4 × BgsRankL) :
             (if passSuf 0 p t1 x1 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ∧
                 passSuf 0 p t2 x2 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) then (1 : ℚ) else 0) =
             (if (∀ j : Fin 3, ∃ i : M1,
-              priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+              priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1
+                (fun k => ((rkWordL (h1 i).2).val k).val) j)
              then (1 : ℚ) else 0) *
             (if (∀ j : Fin 3, ∃ i : M2,
-              priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+              priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1
+                (fun k => ((rkWordL (h2 i).2).val k).val) j)
              then (1 : ℚ) else 0) := by
           have e1 : passSuf 0 p t1 x1 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ↔
               ∀ j : Fin 3, ∃ i : M1,
-                priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j := by
+                priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1
+                  (fun k => ((rkWordL (h1 i).2).val k).val) j := by
             rw [passSuf, covL_iff_sameOwner]
             refine forall_congr' fun j => exists_congr fun i => ?_
             simp [funSplit3Equiv]
           have e2 : passSuf 0 p t2 x2 ((funSplit3Equiv M1 M2 hdisj).symm (h1, h2, h3)) ↔
               ∀ j : Fin 3, ∃ i : M2,
-                priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j := by
+                priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1
+                  (fun k => ((rkWordL (h2 i).2).val k).val) j := by
             rw [passSuf, covL_iff_sameOwner]
             refine forall_congr' fun j => exists_congr fun i => ?_
             have hn1 : i.val ∉ M1 := Finset.disjoint_right.mp hdisj i.property
@@ -1719,18 +1742,20 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
           exact (ind_mul_ind_iff e1.symm e2.symm).symm
         simp_rw [hstep, umean_const, umean_mul_left, umean_mul_right]
       simp_rw [hinner, umean_mul_left, umean_mul_right]
-    have hb1 : umean (Fin 4 × ValidCW shapeL) (fun x1 => umean (M1 → Fin 4 × ValidCW shapeL) fun h1 =>
+    have hb1 : umean (Fin 4 × BgsRankL) (fun x1 => umean (M1 → Fin 4 × BgsRankL) fun h1 =>
           if (∀ j : Fin 3, ∃ i : M1,
-            priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
+            priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (h1 i).1
+              (fun k => ((rkWordL (h1 i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M1.card : ℚ) / (PUNIT : ℚ) := by
       have h := lgt_local1_umean256 hTerm M1
       rw [Fintype.card_coe] at h
       refine le_trans (le_of_eq ?_) h
       refine umean_fintype_congr_fun _ _ fun x1 => umean_fintype_congr_fun _ _ fun h1 => ?_
       exact if_congr Iff.rfl rfl rfl
-    have hb2 : umean (Fin 4 × ValidCW shapeL) (fun x2 => umean (M2 → Fin 4 × ValidCW shapeL) fun h2 =>
+    have hb2 : umean (Fin 4 × BgsRankL) (fun x2 => umean (M2 → Fin 4 × BgsRankL) fun h2 =>
           if (∀ j : Fin 3, ∃ i : M2,
-            priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
+            priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (h2 i).1
+              (fun k => ((rkWordL (h2 i).2).val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M2.card : ℚ) / (PUNIT : ℚ) := by
       have h := lgt_local1_umean256 hTerm M2
       rw [Fintype.card_coe] at h
@@ -1749,16 +1774,18 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : Pair
   intro p t
   let M := sameOwner p t
   have hrest : pairSufF (I := I) 0 p t t =
-      umean (Fin 4 × ValidCW shapeL) (fun x1 => umean (Fin 4 × ValidCW shapeL) fun x2 =>
-        umean (M → Fin 4 × ValidCW shapeL) fun hM =>
+      umean (Fin 4 × BgsRankL) (fun x1 => umean (Fin 4 × BgsRankL) fun x2 =>
+        umean (M → Fin 4 × BgsRankL) fun hM =>
           if (∀ j : Fin 3, ∃ i : M,
-                priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j) ∧
+                priorMeetsLGT x1.1 (fun k => ((rkWordL x1.2).val k).val) (hM i).1
+                  (fun k => ((rkWordL (hM i).2).val k).val) j) ∧
              (∀ j : Fin 3, ∃ i : M,
-                priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j)
+                priorMeetsLGT x2.1 (fun k => ((rkWordL x2.2).val k).val) (hM i).1
+                  (fun k => ((rkWordL (hM i).2).val k).val) j)
           then (1 : ℚ) else 0) := by
     unfold pairSufF
     refine umean_congr fun x1 => umean_congr fun x2 => ?_
-    rw [← umean_restrict_finset M (A := Fin 4 × ValidCW shapeL)]
+    rw [← umean_restrict_finset M (A := Fin 4 × BgsRankL)]
     refine umean_congr fun h => ?_
     exact if_congr (and_congr (covL_iff_sameOwner p t x1 h) (covL_iff_sameOwner p t x2 h)) rfl rfl
   dsimp only [initPairState]

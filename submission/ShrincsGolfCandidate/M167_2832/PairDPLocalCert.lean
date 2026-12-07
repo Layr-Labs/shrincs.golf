@@ -589,6 +589,24 @@ private theorem getGrid3_indGrid3 {c0 c1 c2 E i0 i1 i2 : Nat}
       listGet_map_range [] (c1 + 1) _ (by omega),
       listGetN_map_range (c2 + 1) _ (by omega)]
 
+private theorem reg3_wGrid3 (c0 c1 c2 E : Nat) (Wd : Nat → Nat → Nat → Nat) :
+    reg3 (c0 + 1) (c1 + 1) (c2 + 1) (wGrid3 c0 c1 c2 E Wd) = true := by
+  unfold wGrid3
+  rw [reg3_iff]; refine ⟨by simp, fun y hy => ?_⟩
+  rcases List.mem_map.mp hy with ⟨a, _, rfl⟩
+  rw [reg2_iff]; refine ⟨by simp, fun z hz => ?_⟩
+  rcases List.mem_map.mp hz with ⟨b, _, rfl⟩
+  rw [reg1_iff]; simp
+
+private theorem getGrid3_wGrid3 {c0 c1 c2 E i0 i1 i2 : Nat} (Wd : Nat → Nat → Nat → Nat)
+    (h0 : i0 ≤ c0) (h1 : i1 ≤ c1) (h2 : i2 ≤ c2) :
+    getGrid3 (wGrid3 c0 c1 c2 E Wd) i0 i1 i2 =
+      if i0 + i1 + i2 = E then Wd i0 i1 i2 else 0 := by
+  unfold getGrid3 wGrid3
+  rw [listGet_map_range [] (c0 + 1) _ (by omega),
+      listGet_map_range [] (c1 + 1) _ (by omega),
+      listGetN_map_range (c2 + 1) _ (by omega)]
+
 private theorem getGrid4_sqGrid4 {d0 d1 d2 d3 : Nat} {p : List (List (List (List Nat)))}
     (hp : reg4 d0 d1 d2 d3 p = true) {r0 r1 r2 r3 : Nat}
     (h0 : r0 < d0) (h1 : r1 < d1) (h2 : r2 < d2) (h3 : r3 < d3) :
@@ -1256,6 +1274,24 @@ private theorem wtM_eq_grid (w : ValidCW shapeM) :
   split_ifs at hw with hc
   exact hc
 
+/-- Terminal Round 11: on every word of `enumCWL`, the listed weight is the weight grid entry at its digits. -/
+private theorem wtL_grid_chk :
+    (enumCWL.map (fun e => if OccLocalWCutL.wtL.getD (enumCWL.idxOf e) 0 =
+      getGrid3 wGridLWLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) then 0 else 1)).sum = 0 := by
+  decide +kernel
+
+/-- Terminal Round-11 weight link. -/
+private theorem wtL_eq_grid (w : ValidCW shapeL) :
+    OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0 =
+      getGrid3 wGridLWLit (w.val ⟨0, by decide⟩).val (w.val ⟨1, by decide⟩).val
+        (w.val ⟨2, by decide⟩).val := by
+  have h := rowL_enum (fun e => if OccLocalWCutL.wtL.getD (enumCWL.idxOf e) 0 =
+      getGrid3 wGridLWLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) then 0 else 1)
+  rw [wtL_grid_chk] at h
+  have hw := (Finset.sum_eq_zero_iff.mp h) w (Finset.mem_univ w)
+  split_ifs at hw with hc
+  exact hc
+
 /-! ### 4. Classical Local Coverage Proofs (`1-Target` & `2-Target`, Guardless & Round-11) -/
 
 section ClassicalPairLocal
@@ -1417,20 +1453,22 @@ private theorem wsum_boundedCW_eq_pfGrid4W {sh : BgsShape} (hm : sh.m = 4)
   · intro w _
     exact hW w
 
-private theorem card_boundedCW_eq_pfGrid3L {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (hr1 : r1 ≤ 17) (hr2 : r2 ≤ 21) :
-    (boundedCW shapeL (fun i : Fin 3 => match i.val with | 0 => r0 | 1 => r1 | _ => r2)).card =
+private theorem wsum_boundedCW_eq_pfGrid3L (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (hr1 : r1 ≤ 17) (hr2 : r2 ≤ 21) :
+    ∑ a ∈ boundedCW shapeL (fun i : Fin 3 => match i.val with | 0 => r0 | 1 => r1 | _ => r2), W a =
     getGrid3 pfGridLLit r0 r1 r2 := by
-  rw [← pfGridL_ok, getGrid3_pref3N (reg3_indGrid3 10 16 20 21) hr0 hr1 hr2]
+  rw [← pfGridL_ok, getGrid3_pref3N (reg3_wGrid3 10 16 20 21 (getGrid3 wGridLWLit)) hr0 hr1 hr2]
   have hsum : ∑ i0 ∈ Finset.range r0, ∑ i1 ∈ Finset.range r1, ∑ i2 ∈ Finset.range r2,
-      getGrid3 (indGrid3 10 16 20 21) i0 i1 i2 =
-      ((Finset.range r0 ×ˢ Finset.range r1 ×ˢ Finset.range r2).filter
-        fun t => t.1 + t.2.1 + t.2.2 = 21).card := by
-    rw [Finset.card_filter]; simp_rw [Finset.sum_product]
+      getGrid3 (wGrid3 10 16 20 21 (getGrid3 wGridLWLit)) i0 i1 i2 =
+      ∑ t ∈ (Finset.range r0 ×ˢ Finset.range r1 ×ˢ Finset.range r2).filter
+        (fun t => t.1 + t.2.1 + t.2.2 = 21), getGrid3 wGridLWLit t.1 t.2.1 t.2.2 := by
+    rw [Finset.sum_filter]; simp_rw [Finset.sum_product]
     refine Finset.sum_congr rfl fun i0 h0 => Finset.sum_congr rfl fun i1 h1 => Finset.sum_congr rfl fun i2 h2 => ?_
     simp only [Finset.mem_range] at h0 h1 h2
-    exact getGrid3_indGrid3 (by omega) (by omega) (by omega)
+    exact getGrid3_wGrid3 (getGrid3 wGridLWLit) (by omega) (by omega) (by omega)
   rw [hsum]
-  refine Finset.card_bij (fun w _ => ((w.val f30).val, (w.val f31).val, (w.val f32).val)) ?_ ?_ ?_
+  refine Finset.sum_bij (fun w _ => ((w.val f30).val, (w.val f31).val, (w.val f32).val)) ?_ ?_ ?_ ?_
   · intro w hw
     have hbd := (Finset.mem_filter.mp hw).2
     have hE : (w.val f30).val + (w.val f31).val + (w.val f32).val = 21 := by
@@ -1457,6 +1495,7 @@ private theorem card_boundedCW_eq_pfGrid3L {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (h
       · exact h0
       · exact h1
       · exact h2⟩, rfl⟩
+  · intro w _; exact hW w
 
 /-- `W`-weighted count of target pairs with componentwise max `e` (two independent targets; the
     uniform `maxCount4` at `W ≡ 1`). -/
@@ -1468,11 +1507,11 @@ private noncomputable def wMaxCount4 {sh : BgsShape} (hm : sh.m = 4) (W : ValidC
     max (p.1.val ⟨2, by omega⟩).val (p.2.val ⟨2, by omega⟩).val = e2 ∧
     max (p.1.val ⟨3, by omega⟩).val (p.2.val ⟨3, by omega⟩).val = e3), W p.1 * W p.2
 
-private def maxCount3L (e0 e1 e2 : Nat) : Nat :=
-  (Finset.univ.filter fun p : ValidCW shapeL × ValidCW shapeL =>
+private noncomputable def wMaxCount3L (W : ValidCW shapeL → ℕ) (e0 e1 e2 : Nat) : Nat :=
+  ∑ p ∈ Finset.univ.filter (fun p : ValidCW shapeL × ValidCW shapeL =>
     max (p.1.val f30).val (p.2.val f30).val = e0 ∧
     max (p.1.val f31).val (p.2.val f31).val = e1 ∧
-    max (p.1.val f32).val (p.2.val f32).val = e2).card
+    max (p.1.val f32).val (p.2.val f32).val = e2), W p.1 * W p.2
 
 /-- **Weighted `getGrid4_mtGrid_eq`**: the literal identity `pref4N mt = sqGrid4 pf` on the weighted
     prefix grid pins the weighted pair multiplicity grid (two independent targets). -/
@@ -1529,16 +1568,20 @@ private theorem getGrid4_mtGrid_eqW {sh : BgsShape} (hm : sh.m = 4)
       rcases i with ⟨iv, hiv⟩; have : iv < 4 := by omega
       interval_cases iv <;> simp only [] <;> omega)
 
-private theorem getGrid3_mtGridL_eq {e0 e1 e2 : Nat} (h0 : e0 ≤ 10) (h1 : e1 ≤ 16) (h2 : e2 ≤ 20) :
-    getGrid3 mtGridLLit e0 e1 e2 = maxCount3L e0 e1 e2 := by
+private theorem getGrid3_mtGridL_eqW (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    {e0 e1 e2 : Nat} (h0 : e0 ≤ 10) (h1 : e1 ≤ 16) (h2 : e2 ≤ 20) :
+    getGrid3 mtGridLLit e0 e1 e2 = wMaxCount3L W e0 e1 e2 := by
   refine eq_of_sum3_eq (d0 := 11) (d1 := 17) (d2 := 21)
     (fun r0 hr0 r1 hr1 r2 hr2 => ?_) e0 (by omega) e1 (by omega) e2 (by omega)
   rw [← getGrid3_pref3N reg3_mtGridL hr0 hr1 hr2, mtGridL_ok,
       getGrid3_sqGrid3 reg3_pfGridL (by omega) (by omega) (by omega)]
-  rw [← card_boundedCW_eq_pfGrid3L hr0 hr1 hr2]
+  rw [← wsum_boundedCW_eq_pfGrid3L W hW hr0 hr1 hr2]
   let B := boundedCW shapeL (fun i : Fin 3 => match i.val with | 0 => r0 | 1 => r1 | _ => r2)
-  change B.card * B.card = _
-  rw [← Finset.card_product]
+  change (∑ a ∈ B, W a) * (∑ a ∈ B, W a) = _
+  have hsq : (∑ a ∈ B, W a) * (∑ a ∈ B, W a) = ∑ p ∈ B ×ˢ B, W p.1 * W p.2 := by
+    rw [Finset.sum_product, Finset.sum_mul_sum]
+  rw [hsq]
   let key (p : ValidCW shapeL × ValidCW shapeL) : Nat × Nat × Nat :=
     (max (p.1.val f30).val (p.2.val f30).val,
      max (p.1.val f31).val (p.2.val f31).val,
@@ -1552,10 +1595,12 @@ private theorem getGrid3_mtGridL_eq {e0 e1 e2 : Nat} (h0 : e0 ≤ 10) (h1 : e1 �
     exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (max_lt (by simpa using b1 f30) (by simpa using b2 f30)),
       Finset.mem_product.mpr ⟨Finset.mem_range.mpr (max_lt (by simpa using b1 f31) (by simpa using b2 f31)),
       Finset.mem_range.mpr (max_lt (by simpa using b1 f32) (by simpa using b2 f32))⟩⟩
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
   refine Finset.sum_congr rfl fun i0 hi0 => Finset.sum_congr rfl fun i1 hi1 => Finset.sum_congr rfl fun i2 hi2 => ?_
   simp only [Finset.mem_range] at hi0 hi1 hi2
-  congr 1; ext ⟨w1, w2⟩
+  unfold wMaxCount3L
+  refine Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext ⟨w1, w2⟩
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and, key, Prod.mk.injEq, B, boundedCW]
   constructor
   · rintro ⟨_, h⟩; exact h
@@ -1714,48 +1759,62 @@ theorem guardlessLocal1Bound256WM (W : ValidCW shapeM → ℕ)
     rowM_len rowM_enum W hW rowM_small placeBaseGL rowM_radix (sVoVal false) rowM_chk rowM_svo_lt
     (loc1GL256 false) (loc1GL256_T false) loc1GL256_rowM word hword H O U
 
-/-- 1-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage upper bound at `2^256` precision. -/
-theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
-    ((∑ w : ValidCW shapeL,
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+/-- Weighted 1-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage upper bound at `2^256` precision. -/
+theorem lgtLocal1Bound256W (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w, W w = OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0)
+    (l : Fin 4) {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shapeL)
+    (hword : ∀ a, mult word a = W a) (I : Type*) [Fintype I] :
+    ((∑ r : R,
+        (Finset.univ.filter (fun p : I → Fin 4 × R =>
           ∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) ≤
+            priorMeetsLGT l (fun k => ((word r).val k).val) (p i).1
+              (fun k => ((word (p i).2).val k).val) j)).card : ℚ) /
+      ((4 * Fintype.card R : ℚ) ^ Fintype.card I * (Fintype.card R : ℚ))) ≤
       (tvL1_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
   let m := Fintype.card I
-  have hden_pos : (0 : ℚ) < (4 * BGS_NL : ℚ) ^ m * (BGS_NL : ℚ) := by unfold BGS_NL; positivity
+  have hR : Fintype.card R = 512 := by
+    rw [card_eq_sum_mult word]
+    simp_rw [hword]
+    exact wsum_totalL W hW
+  have hRpos : (0 : ℚ) < (Fintype.card R : ℚ) := by rw [hR]; positivity
+  have hden_pos : (0 : ℚ) < (4 * Fintype.card R : ℚ) ^ m * (Fintype.card R : ℚ) := by positivity
   by_cases hm0 : m = 0
   · have hEmpty : IsEmpty I := Fintype.card_eq_zero_iff.mp hm0
-    have hzero : ∀ w : ValidCW shapeL,
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+    have hzero : ∀ r : R,
+        (Finset.univ.filter (fun p : I → Fin 4 × R =>
           ∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card = 0 := by
-      intro w; rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+            priorMeetsLGT l (fun k => ((word r).val k).val) (p i).1
+              (fun k => ((word (p i).2).val k).val) j)).card = 0 := by
+      intro r; rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro p hp; obtain ⟨i, _⟩ := (Finset.mem_filter.mp hp).2 f30; exact hEmpty.elim i
     simp only [hzero, Finset.sum_const_zero, Nat.cast_zero, zero_div]
     exact div_nonneg (Nat.cast_nonneg _) pUnit_pos_q.le
   · by_cases hm6 : m ≤ 6
     · have hsc : l.val / 2 ≠ (l.val / 2) ^^^ 1 ∧ l.val ≠ l.val ^^^ 1 := by
         fin_cases l <;> decide
-      let covSet (w : ValidCW shapeL) :=
-        Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      let covSet (r : R) :=
+        Finset.univ.filter (fun p : I → Fin 4 × R =>
           ∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)
-      let hitOf (p : I → Fin 4 × ValidCW shapeL) : Finset I := Finset.univ.filter fun i => (p i).1 = l
-      have hfib_w (w : ValidCW shapeL) :
-          (covSet w).card = ∑ S : Finset I,
+            priorMeetsLGT l (fun k => ((word r).val k).val) (p i).1
+              (fun k => ((word (p i).2).val k).val) j)
+      let hitOf (p : I → Fin 4 × R) : Finset I := Finset.univ.filter fun i => (p i).1 = l
+      have hfib_r (r : R) :
+          (covSet r).card = ∑ S : Finset I,
             (jointGames {i : I // i ∈ S} {i : I // i ∉ S}
-              (ValidCW shapeL) ({x : Fin 4 // x ≠ l} × ValidCW shapeL)
-              (hitMeetsLGT w) (otherMeetsLGT l w)).card := by
+              R ({x : Fin 4 // x ≠ l} × R)
+              (fun a j => hitMeetsLGT (word r) (word a) j)
+              (fun q j => otherMeetsLGT l (word r) (q.1, word q.2) j)).card := by
         rw [Finset.card_eq_sum_card_fiberwise (f := hitOf) (t := Finset.univ)
           (fun _ _ => Finset.mem_coe.mpr (Finset.mem_univ _))]
         refine Finset.sum_congr rfl fun S _ => ?_
-        let ofPair (q : ({i : I // i ∈ S} → ValidCW shapeL) ×
-            ({i : I // i ∉ S} → {x : Fin 4 // x ≠ l} × ValidCW shapeL)) : I → Fin 4 × ValidCW shapeL :=
+        let ofPair (q : ({i : I // i ∈ S} → R) ×
+            ({i : I // i ∉ S} → {x : Fin 4 // x ≠ l} × R)) : I → Fin 4 × R :=
           fun i => if hi : i ∈ S then (l, q.1 ⟨i, hi⟩) else ((q.2 ⟨i, hi⟩).1.val, (q.2 ⟨i, hi⟩).2)
         refine Finset.card_bij (fun q _ => ofPair q) ?_ ?_ ?_ |>.symm
         · intro q hq
-          have hcov : ∀ j : Fin 3, (∃ h, hitMeetsLGT w (q.1 h) j) ∨ (∃ o, otherMeetsLGT l w (q.2 o) j) := by
+          have hcov : ∀ j : Fin 3,
+              (∃ h, hitMeetsLGT (word r) (word (q.1 h)) j) ∨
+              (∃ o, otherMeetsLGT l (word r) ((q.2 o).1, word (q.2 o).2) j) := by
             simpa [jointGames] using hq
           have hhit : hitOf (ofPair q) = S := by
             ext i; simp only [hitOf, ofPair, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -1779,7 +1838,7 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
         · intro p hp
           have hcov := (Finset.mem_filter.mp (Finset.mem_filter.mp hp).1).2
           have hhit : hitOf p = S := (Finset.mem_filter.mp hp).2
-          let toPair : ({i : I // i ∈ S} → ValidCW shapeL) × ({i : I // i ∉ S} → {x : Fin 4 // x ≠ l} × ValidCW shapeL) :=
+          let toPair : ({i : I // i ∈ S} → R) × ({i : I // i ∉ S} → {x : Fin 4 // x ≠ l} × R) :=
             (fun i => (p i.val).2,
              fun i => (⟨(p i.val).1, fun heq => by
                have hmem : i.val ∈ hitOf p := Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩
@@ -1801,11 +1860,11 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
           · have hpi : (p i).1 = l := (Finset.mem_filter.mp (show i ∈ hitOf p from hhit.symm ▸ his)).2
             simp [ofPair, toPair, dif_pos his, ← hpi]
           · simp [ofPair, toPair, dif_neg his]
-      have hsum_split : (∑ w : ValidCW shapeL, (covSet w).card : ℚ) / ((4 * BGS_NL : ℚ) ^ m * (BGS_NL : ℚ)) =
+      have hsum_split : (∑ r : R, (covSet r).card : ℚ) / ((4 * Fintype.card R : ℚ) ^ m * (Fintype.card R : ℚ)) =
           ∑ v ∈ Finset.range (m + 1),
             ((m.choose v * 3 ^ (m - v) * (OccLocalTablesL.localFractionLGT m v).1 : Nat) : ℚ) /
             ((4 ^ m * (OccLocalTablesL.localFractionLGT m v).2 : Nat) : ℚ) := by
-        simp_rw [hfib_w]; rw [← Nat.cast_sum, Finset.sum_comm]
+        simp_rw [hfib_r]; rw [← Nat.cast_sum, Finset.sum_comm]
         have hpartI : (Finset.univ : Finset (Finset I)) =
             (Finset.range (m + 1)).biUnion (fun v => (Finset.univ : Finset I).powersetCard v) := by
           ext S; simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_range, Finset.mem_powersetCard, Finset.subset_univ, true_and, true_iff]
@@ -1814,9 +1873,11 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
         · refine Finset.sum_congr rfl fun v hv => ?_
           have hvm : v ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hv)
           have hconst : ∀ S ∈ (Finset.univ : Finset I).powersetCard v,
-              ((∑ w : ValidCW shapeL,
-                (jointGames {i : I // i ∈ S} {i : I // i ∉ S} (ValidCW shapeL) ({x : Fin 4 // x ≠ l} × ValidCW shapeL)
-                  (hitMeetsLGT w) (otherMeetsLGT l w)).card : ℚ) / ((4 * BGS_NL : ℚ) ^ m * (BGS_NL : ℚ))) =
+              ((∑ r : R,
+                (jointGames {i : I // i ∈ S} {i : I // i ∉ S} R ({x : Fin 4 // x ≠ l} × R)
+                  (fun a j => hitMeetsLGT (word r) (word a) j)
+                  (fun q j => otherMeetsLGT l (word r) (q.1, word q.2) j)).card : ℚ) /
+                ((4 * Fintype.card R : ℚ) ^ m * (Fintype.card R : ℚ))) =
               ((3 ^ (m - v) * (OccLocalTablesL.localFractionLGT m v).1 : Nat) : ℚ) /
               ((4 ^ m * (OccLocalTablesL.localFractionLGT m v).2 : Nat) : ℚ) := by
             intro S hS
@@ -1824,16 +1885,19 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
             have hcH : Fintype.card {i : I // i ∈ S} = v := by rw [Fintype.card_coe, hSc]
             have hcO : Fintype.card {i : I // i ∉ S} = m - v := by rw [Fintype.card_subtype_compl, Fintype.card_coe, hSc]
             have hHO : Fintype.card {i : I // i ∈ S} + Fintype.card {i : I // i ∉ S} = m := by rw [hcH, hcO]; omega
-            have hloc := lgtLocalEq l {i : I // i ∈ S} {i : I // i ∉ S} (by rw [hHO]; omega) (by rw [hHO]; exact hm6)
+            have hloc := lgtLocalEqW W hW l word hword {i : I // i ∈ S} {i : I // i ∉ S}
+              (by rw [hHO]; omega) (by rw [hHO]; exact hm6)
             dsimp only at hloc; rw [hHO, hcH, hcO] at hloc
-            have hnum_eq : (∑ w : ValidCW shapeL,
-                (jointGames {i : I // i ∈ S} {i : I // i ∉ S} (ValidCW shapeL) ({x : Fin 4 // x ≠ l} × ValidCW shapeL)
-                  (hitMeetsLGT w) (otherMeetsLGT l w)).card : ℚ) =
+            have hnum_eq : (∑ r : R,
+                (jointGames {i : I // i ∈ S} {i : I // i ∉ S} R ({x : Fin 4 // x ≠ l} × R)
+                  (fun a j => hitMeetsLGT (word r) (word a) j)
+                  (fun q j => otherMeetsLGT l (word r) (q.1, word q.2) j)).card : ℚ) =
                 ((OccLocalTablesL.localFractionLGT m v).1 : ℚ) / ((OccLocalTablesL.localFractionLGT m v).2 : ℚ) *
-                ((BGS_NL : ℚ) ^ (m + 1) * (3 : ℚ) ^ (m - v)) :=
-              (div_eq_iff (by unfold BGS_NL; positivity)).mp hloc
-            rw [hnum_eq, show ((4 * BGS_NL : ℚ) ^ m * (BGS_NL : ℚ)) = (4 : ℚ) ^ m * (BGS_NL : ℚ) ^ (m + 1) by rw [mul_pow, pow_succ]; ring]
-            have hbpos : (BGS_NL : ℚ) ^ (m + 1) ≠ 0 := by unfold BGS_NL; positivity
+                ((Fintype.card R : ℚ) ^ (m + 1) * (3 : ℚ) ^ (m - v)) :=
+              (div_eq_iff (by positivity)).mp hloc
+            rw [hnum_eq, show ((4 * Fintype.card R : ℚ) ^ m * (Fintype.card R : ℚ)) =
+                (4 : ℚ) ^ m * (Fintype.card R : ℚ) ^ (m + 1) by rw [mul_pow, pow_succ]; ring]
+            have hbpos : (Fintype.card R : ℚ) ^ (m + 1) ≠ 0 := by positivity
             have h4pos : (4 : ℚ) ^ m ≠ 0 := by positivity
             have hdpos : ((OccLocalTablesL.localFractionLGT m v).2 : ℚ) ≠ 0 := by
               have h1 := List.all_eq_true.mp localFractionLGT_den_pos_range' (m - 1) (List.mem_range.mpr (by omega))
@@ -1846,7 +1910,7 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
           change (m.choose v : ℚ) * _ = _; push_cast; ring
         · intro i _ j _ hij; change Disjoint _ _; rw [Finset.disjoint_left]; intro S hSi hSj
           exact hij ((Finset.mem_powersetCard.mp hSi).2.symm.trans (Finset.mem_powersetCard.mp hSj).2)
-      change (∑ w : ValidCW shapeL, (covSet w).card : ℚ) / _ ≤ _
+      change (∑ r : R, (covSet r).card : ℚ) / _ ≤ _
       rw [hsum_split]
       let pairs := (List.range (m + 1)).map fun v =>
         let f := OccLocalTablesL.localFractionLGT m v
@@ -1877,16 +1941,17 @@ theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
       rw [div_le_div_iff₀ hdpq pUnit_pos_q]; exact_mod_cast hineq
     · have htv : tvL1_256 m = PUNIT := by unfold tvL1_256; rw [if_neg (by omega)]
       rw [htv, div_self pUnit_pos_q.ne', div_le_one hden_pos]
-      have hle : (∑ w : ValidCW shapeL,
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+      have hle : (∑ r : R,
+          (Finset.univ.filter (fun p : I → Fin 4 × R =>
             ∀ j : Fin 3, ∃ i : I,
-              priorMeetsLGT l (fun k => (w.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card) ≤
-          (4 * BGS_NL) ^ m * BGS_NL := by
-        calc _ ≤ ∑ _w : ValidCW shapeL, Fintype.card (I → Fin 4 × ValidCW shapeL) :=
-              Finset.sum_le_sum fun w _ => (Finset.card_le_univ _).trans_eq Finset.card_univ
-          _ = (4 * BGS_NL) ^ m * BGS_NL := by
+              priorMeetsLGT l (fun k => ((word r).val k).val) (p i).1
+                (fun k => ((word (p i).2).val k).val) j)).card) ≤
+          (4 * Fintype.card R) ^ m * Fintype.card R := by
+        calc _ ≤ ∑ _r : R, Fintype.card (I → Fin 4 × R) :=
+              Finset.sum_le_sum fun _ _ => (Finset.card_le_univ _).trans_eq Finset.card_univ
+          _ = (4 * Fintype.card R) ^ m * Fintype.card R := by
               simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_fun,
-                Fintype.card_prod, Fintype.card_fin, card_validCW_shapeL, BGS_NL]; ring
+                Fintype.card_prod, Fintype.card_fin]; ring
       exact_mod_cast hle
 
 /-! #### 4c. 2-Target Guardless Bound (`guardlessLocal2Bound256`) -/
@@ -2626,12 +2691,13 @@ private theorem mem_inf_iff' {α β : Type*} [Fintype β] [DecidableEq β]
 
 /-- Generic inclusion-exclusion for `m`-tuple coverage of a finite set of events `K`. -/
 private theorem card_allEvents_eq_ie {K I A : Type*} [Fintype K] [DecidableEq K] [Fintype I] [Fintype A]
-    (meets : A → K → Prop) :
-    ((Finset.univ.filter fun p : I → A => ∀ k : K, ∃ i : I, meets (p i) k).card : Int) =
+    (meets : A → K → Prop)
+    [d : DecidablePred (fun p : I → A => ∀ k : K, ∃ i : I, meets (p i) k)] :
+    ((@Finset.filter _ (fun p : I → A => ∀ k : K, ∃ i : I, meets (p i) k) d Finset.univ).card : Int) =
       ∑ S ∈ (Finset.univ : Finset K).powerset,
         (-1 : Int) ^ S.card * (((allMiss meets S).card ^ Fintype.card I : Nat) : Int) := by
   let bad (k : K) : Finset (I → A) := Finset.univ.filter fun p => ∀ i : I, ¬ meets (p i) k
-  have hcov : (Finset.univ.filter fun p : I → A => ∀ k : K, ∃ i : I, meets (p i) k) =
+  have hcov : (@Finset.filter _ (fun p : I → A => ∀ k : K, ∃ i : I, meets (p i) k) d Finset.univ) =
       Finset.univ.inf fun k => (bad k)ᶜ := by
     ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_inf_iff', Finset.mem_compl, bad, true_imp_iff]
     simp only [not_forall, not_not]
@@ -2701,11 +2767,65 @@ private theorem listGetN_pows0to6 (c : Nat) {k : Nat} (h : k < 7) :
     listGetN (pows0to6 c) k = c ^ k := by
   interval_cases k <;> simp [pows0to6, listGetN] <;> ring
 
-private theorem card_allMiss_lgt0Vec (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (he1 : e f31 ≤ 16) (he2 : e f32 ≤ 20)
+private theorem card_filter_prod_word {R : Type*} [Fintype R]
+    (word : R → ValidCW shapeL) (W : ValidCW shapeL → ℕ) (hword : ∀ a, mult word a = W a)
+    {α : Type*} [Fintype α] (P : α × ValidCW shapeL → Prop)
+    [d1 : DecidablePred (fun q : α × R => P (q.1, word q.2))] [d2 : DecidablePred P] :
+    (@Finset.filter _ (fun q : α × R => P (q.1, word q.2)) d1 Finset.univ).card =
+      ∑ q ∈ @Finset.filter _ P d2 Finset.univ, W q.2 := by
+  rw [Finset.card_filter, Fintype.sum_prod_type, Finset.sum_filter, Fintype.sum_prod_type]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  have h1 : (∑ r : R, @ite ℕ (P (a, word r)) (d1 (a, r)) 1 0) =
+      ∑ r : R, (if P (a, word r) then 1 else 0) :=
+    Finset.sum_congr rfl fun r _ => by by_cases h : P (a, word r) <;> simp [h]
+  rw [h1, sum_comp_mult word (fun w => if P (a, w) then 1 else 0)]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [hword w]; by_cases h : P (a, w) <;> simp [h]
+
+private theorem sum_filter_fin4_split {α : Type*} [Fintype α] (W : α → ℕ)
+    (P : Fin 4 × α → Prop) [d0 : DecidablePred P]
+    [d1 : DecidablePred (fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × α => P (q.1.val, q.2))]
+    [d2 : DecidablePred (fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × α => P (q.1.val, q.2))] :
+    ∑ q ∈ @Finset.filter _ P d0 Finset.univ, W q.2 =
+      (∑ q ∈ @Finset.filter _ (fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × α => P (q.1.val, q.2)) d1 Finset.univ, W q.2) +
+      (∑ q ∈ @Finset.filter _ (fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × α => P (q.1.val, q.2)) d2 Finset.univ, W q.2) := by
+  have h0 : ∑ q ∈ @Finset.filter _ P d0 Finset.univ, W q.2 =
+      ∑ r : Fin 4, ∑ a : α, if P (r, a) then W a else 0 := by
+    rw [Finset.sum_filter, Fintype.sum_prod_type]
+  have h1 : ∑ q ∈ @Finset.filter _ (fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × α => P (q.1.val, q.2)) d1 Finset.univ, W q.2 =
+      ∑ r : {r : Fin 4 // r.val = 0 ∨ r.val = 1}, ∑ a : α, if P (r.val, a) then W a else 0 := by
+    rw [Finset.sum_filter, Fintype.sum_prod_type]
+    exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun a _ => by by_cases h : P (r.val, a) <;> simp [h]
+  have h2 : ∑ q ∈ @Finset.filter _ (fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × α => P (q.1.val, q.2)) d2 Finset.univ, W q.2 =
+      ∑ r : {r : Fin 4 // r.val = 2 ∨ r.val = 3}, ∑ a : α, if P (r.val, a) then W a else 0 := by
+    rw [Finset.sum_filter, Fintype.sum_prod_type]
+    exact Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun a _ => by by_cases h : P (r.val, a) <;> simp [h]
+  rw [h0, h1, h2]
+  let f (r : Fin 4) : ℕ := ∑ a : α, if P (r, a) then W a else 0
+  change ∑ r : Fin 4, f r = (∑ r : {r : Fin 4 // r.val = 0 ∨ r.val = 1}, f r.val) + (∑ r : {r : Fin 4 // r.val = 2 ∨ r.val = 3}, f r.val)
+  rw [Fin.sum_univ_four]
+  have hs1 : (∑ r : {r : Fin 4 // r.val = 0 ∨ r.val = 1}, f r.val) = f 0 + f 1 := by
+    have hu : (Finset.univ : Finset {r : Fin 4 // r.val = 0 ∨ r.val = 1}) =
+        {⟨0, Or.inl rfl⟩, ⟨1, Or.inr rfl⟩} := by
+      ext ⟨r, hr⟩; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq, true_iff]
+      fin_cases r <;> simp at hr ⊢
+    rw [hu, Finset.sum_pair (by decide)]
+  have hs2 : (∑ r : {r : Fin 4 // r.val = 2 ∨ r.val = 3}, f r.val) = f 2 + f 3 := by
+    have hu : (Finset.univ : Finset {r : Fin 4 // r.val = 2 ∨ r.val = 3}) =
+        {⟨2, Or.inl rfl⟩, ⟨3, Or.inr rfl⟩} := by
+      ext ⟨r, hr⟩; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq, true_iff]
+      fin_cases r <;> simp at hr ⊢
+    rw [hu, Finset.sum_pair (by decide)]
+  rw [hs1, hs2]; omega
+
+private theorem wsum_allMiss_lgt0Vec (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    (hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL)
+    (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (he1 : e f31 ≤ 16) (he2 : e f32 ≤ 20)
     (mask : Nat) :
-    (allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
+    ∑ p ∈ allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
         priorMeetsLGT ⟨0, by decide⟩ e p.1 (fun k => (p.2.val k).val) j)
-      (finsetOfMask mask)).card =
+      (finsetOfMask mask), W p.2 =
     cntLGT1 pfGridLLit mask (e f30) (e f31) (e f32) := by
   let S := finsetOfMask (n := 3) mask
   let m0 := (mask &&& 1) != 0; let m1 := (mask &&& 2) != 0; let m2 := (mask &&& 4) != 0
@@ -2714,19 +2834,19 @@ private theorem card_allMiss_lgt0Vec (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (h
   have hb2 : f32 ∈ S ↔ m2 = true := mem_finsetOfMask mask f32
   let P (p : Fin 4 × ValidCW shapeL) : Prop :=
     ∀ j ∈ S, ¬ priorMeetsLGT ⟨0, by decide⟩ e p.1 (fun k => (p.2.val k).val) j
-  have hpart : (Finset.univ.filter P).card =
-      ∑ r : Fin 4, (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)).card := by
-    rw [Finset.card_filter, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun r _ => (Finset.card_filter _ _).symm
-  have hall_eq : (allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
-      priorMeetsLGT ⟨0, by decide⟩ e p.1 (fun k => (p.2.val k).val) j) (finsetOfMask mask)).card =
-      (Finset.univ.filter P).card :=
-    congrArg Finset.card (by ext p; simp [mem_allMiss, P, S])
+  have hpart : ∑ p ∈ Finset.univ.filter P, W p.2 =
+      ∑ r : Fin 4, ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (r, a)), W a := by
+    rw [Finset.sum_filter, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun r _ => (Finset.sum_filter _ _).symm
+  have hall_eq : allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
+      priorMeetsLGT ⟨0, by decide⟩ e p.1 (fun k => (p.2.val k).val) j) (finsetOfMask mask) =
+      Finset.univ.filter P := by
+    ext p; simp [mem_allMiss, P, S]
   rw [hall_eq, hpart, Fin.sum_univ_four]
-  have h0 : (Finset.univ.filter fun a : ValidCW shapeL => P (0, a)).card =
+  have h0 : ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (0, a)), W a =
       getGrid3 pfGridLLit (if m0 then e f30 else 11) (if m1 then e f31 else 17) (if m2 then e f32 else 21) := by
-    rw [← card_boundedCW_eq_pfGrid3L (by split_ifs <;> omega) (by split_ifs <;> omega) (by split_ifs <;> omega)]
-    congr 1; ext a
+    rw [← wsum_boundedCW_eq_pfGrid3L W hW (by split_ifs <;> omega) (by split_ifs <;> omega) (by split_ifs <;> omega)]
+    refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
     simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, P, priorMeetsLGT]
     constructor
     · intro h j; fin_cases j
@@ -2750,13 +2870,15 @@ private theorem card_allMiss_lgt0Vec (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (h
       · have hlt := h f32; change (a.val f32).val < (if m2 then e f32 else 21) at hlt; rw [if_pos (hb2.mp hj)] at hlt
         simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
         rintro (⟨_, hle⟩ | ⟨_, hbad, _⟩); exact not_le_of_gt hlt hle; exact absurd hbad (by decide)
-  have h1 : (Finset.univ.filter fun a : ValidCW shapeL => P (1, a)).card =
+  have h1 : ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (1, a)), W a =
       if m1 then 0 else getGrid3 pfGridLLit (if m0 then e f30 else 11) (if m2 && (e f32 == 0) then 16 else 17) 21 := by
     by_cases hm1 : m1 = true
-    · rw [if_pos hm1, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-      intro a ha; exact (Finset.mem_filter.mp ha).2 f31 (hb1.mpr hm1) (Or.inl (show (1 : Fin 4).val = (⟨0, by decide⟩ : Fin 4).val ^^^ 1 by decide))
-    · rw [if_neg hm1, ← card_boundedCW_eq_pfGrid3L (by split_ifs <;> omega) (by split_ifs <;> omega) le_rfl]
-      congr 1; ext a
+    · rw [if_pos hm1]
+      refine Finset.sum_eq_zero fun a ha => ?_
+      exfalso
+      exact (Finset.mem_filter.mp ha).2 f31 (hb1.mpr hm1) (Or.inl (show (1 : Fin 4).val = (⟨0, by decide⟩ : Fin 4).val ^^^ 1 by decide))
+    · rw [if_neg hm1, ← wsum_boundedCW_eq_pfGrid3L W hW (by split_ifs <;> omega) (by split_ifs <;> omega) le_rfl]
+      refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
       simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, P, priorMeetsLGT]
       constructor
       · intro h j; fin_cases j
@@ -2784,13 +2906,14 @@ private theorem card_allMiss_lgt0Vec (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (h
             have ha16' : (a.val f31).val = 16 := ha16
             omega
   have h23 (r : Fin 4) (hr : r.val = 2 ∨ r.val = 3) :
-      (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)).card = if m0 then 0 else BGS_NL := by
+      ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (r, a)), W a = if m0 then 0 else BGS_NL := by
     have hr_opp : r.val / 2 = 1 := by omega
     have hr_ne0 : r.val ≠ 0 := by omega
     have hr_ne1 : r.val ≠ 1 := by omega
     by_cases hm0 : m0 = true
-    · rw [if_pos hm0, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-      intro a ha; exact (Finset.mem_filter.mp ha).2 f30 (hb0.mpr hm0) (Or.inl hr_opp)
+    · rw [if_pos hm0]
+      refine Finset.sum_eq_zero fun a ha => ?_
+      exfalso; exact (Finset.mem_filter.mp ha).2 f30 (hb0.mpr hm0) (Or.inl hr_opp)
     · rw [if_neg hm0]
       have hall : (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)) = Finset.univ := by
         ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true, P, priorMeetsLGT]
@@ -2799,41 +2922,44 @@ private theorem card_allMiss_lgt0Vec (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (h
         · simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩); exact hr_ne1 h1; exact hr_ne0 h2
         · simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
           rintro (⟨h1, _⟩ | ⟨_, h2, _⟩); exact hr_ne0 h1; exact hr_ne1 h2
-      rw [hall, Finset.card_univ, card_validCW_shapeL]
+      rw [hall, hWtot]
   rw [h0, h1, h23 2 (Or.inl rfl), h23 3 (Or.inr rfl)]
   unfold cntLGT1 getGrid3; dsimp only [m0, m1, m2]
   by_cases hm0 : ((mask &&& 1) != 0) = true <;> simp only [hm0, ↓reduceIte, Bool.false_eq_true] <;> try ring
 
-private theorem card_allMiss_lgt0Half (w : ValidCW shapeL) (mask : Nat) :
-    (Finset.univ.filter fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL =>
+private theorem wsum_allMiss_lgt0Half (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    (hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL)
+    (w : ValidCW shapeL) (mask : Nat) :
+    ∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL =>
       ∀ j ∈ finsetOfMask (n := 3) mask,
-        ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (w.val k).val) p.1.val (fun k => (p.2.val k).val) j).card =
+        ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (w.val k).val) p.1.val (fun k => (p.2.val k).val) j), W p.2 =
     cntLGT1_half pfGridLLit mask (w.val f30).val (w.val f31).val (w.val f32).val := by
   let P (p : Fin 4 × ValidCW shapeL) : Prop :=
     ∀ j ∈ finsetOfMask (n := 3) mask,
       ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (w.val k).val) p.1 (fun k => (p.2.val k).val) j
-  have htot := card_allMiss_lgt0Vec (fun k => (w.val k).val) (w.property.1 f30) (w.property.1 f31) (w.property.1 f32) mask
-  have hall_eq : (allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
-      priorMeetsLGT ⟨0, by decide⟩ (fun k => (w.val k).val) p.1 (fun k => (p.2.val k).val) j) (finsetOfMask mask)).card =
-      (Finset.univ.filter P).card :=
-    congrArg Finset.card (by ext p; simp [mem_allMiss, P])
+  have htot := wsum_allMiss_lgt0Vec W hW hWtot (fun k => (w.val k).val) (w.property.1 f30) (w.property.1 f31) (w.property.1 f32) mask
+  have hall_eq : allMiss (fun (p : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
+      priorMeetsLGT ⟨0, by decide⟩ (fun k => (w.val k).val) p.1 (fun k => (p.2.val k).val) j) (finsetOfMask mask) =
+      Finset.univ.filter P := by
+    ext p; simp [mem_allMiss, P]
   rw [hall_eq] at htot
-  have hpart : (Finset.univ.filter P).card =
-      (Finset.univ.filter fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (p.1.val, p.2)).card +
-      (Finset.univ.filter fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)).card := by
-    rw [Finset.card_filter, Fintype.sum_prod_type, Fin.sum_univ_four]
-    have hlo : (Finset.univ.filter fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (p.1.val, p.2)).card =
-        (∑ a : ValidCW shapeL, if P (0, a) then 1 else 0) + (∑ a : ValidCW shapeL, if P (1, a) then 1 else 0) := by
-      rw [Finset.card_filter, Fintype.sum_prod_type]
+  have hpart : ∑ p ∈ Finset.univ.filter P, W p.2 =
+      (∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (p.1.val, p.2)), W p.2) +
+      (∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)), W p.2) := by
+    rw [Finset.sum_filter, Fintype.sum_prod_type, Fin.sum_univ_four]
+    have hlo : (∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (p.1.val, p.2)), W p.2) =
+        (∑ a : ValidCW shapeL, if P (0, a) then W a else 0) + (∑ a : ValidCW shapeL, if P (1, a) then W a else 0) := by
+      rw [Finset.sum_filter, Fintype.sum_prod_type]
       let e : Fin 2 ≃ {r : Fin 4 // r.val = 0 ∨ r.val = 1} :=
         { toFun := fun i => if i.val = 0 then ⟨0, Or.inl rfl⟩ else ⟨1, Or.inr rfl⟩
           invFun := fun r => ⟨r.val.val, by rcases r.property with h | h <;> omega⟩
           left_inv := fun i => by fin_cases i <;> rfl
           right_inv := fun ⟨r, hr⟩ => by rcases hr with h | h <;> apply Subtype.ext <;> apply Fin.ext <;> simp [h] }
       rw [← Fintype.sum_equiv e _ _ (fun _ => rfl), Fin.sum_univ_two]; rfl
-    have hhi : (Finset.univ.filter fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)).card =
-        (∑ a : ValidCW shapeL, if P (2, a) then 1 else 0) + (∑ a : ValidCW shapeL, if P (3, a) then 1 else 0) := by
-      rw [Finset.card_filter, Fintype.sum_prod_type]
+    have hhi : (∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)), W p.2) =
+        (∑ a : ValidCW shapeL, if P (2, a) then W a else 0) + (∑ a : ValidCW shapeL, if P (3, a) then W a else 0) := by
+      rw [Finset.sum_filter, Fintype.sum_prod_type]
       let e : Fin 2 ≃ {r : Fin 4 // r.val = 2 ∨ r.val = 3} :=
         { toFun := fun i => if i.val = 0 then ⟨2, Or.inl rfl⟩ else ⟨3, Or.inr rfl⟩
           invFun := fun r => ⟨r.val.val - 2, by rcases r.property with h | h <;> omega⟩
@@ -2841,12 +2967,13 @@ private theorem card_allMiss_lgt0Half (w : ValidCW shapeL) (mask : Nat) :
           right_inv := fun ⟨r, hr⟩ => by rcases hr with h | h <;> apply Subtype.ext <;> apply Fin.ext <;> simp [h] }
       rw [← Fintype.sum_equiv e _ _ (fun _ => rfl), Fin.sum_univ_two]; rfl
     rw [hlo, hhi]; ring
-  have hhi_val : (Finset.univ.filter fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)).card =
+  have hhi_val : (∑ p ∈ Finset.univ.filter (fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)), W p.2) =
       if ((mask &&& 1) != 0) then 0 else 2 * BGS_NL := by
     have hcardR : Fintype.card {r : Fin 4 // r.val = 2 ∨ r.val = 3} = 2 := by decide
     by_cases hm0 : ((mask &&& 1) != 0) = true
-    · rw [if_pos hm0, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-      intro ⟨⟨r, hr⟩, a⟩ ha
+    · rw [if_pos hm0]
+      refine Finset.sum_eq_zero fun ⟨⟨r, hr⟩, a⟩ ha => ?_
+      exfalso
       exact (Finset.mem_filter.mp ha).2 f30 ((mem_finsetOfMask mask f30).mpr hm0) (Or.inl (show r.val / 2 = 1 by omega))
     · rw [if_neg hm0]
       have hall : (Finset.univ.filter fun p : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (p.1.val, p.2)) = Finset.univ := by
@@ -2860,7 +2987,8 @@ private theorem card_allMiss_lgt0Half (w : ValidCW shapeL) (mask : Nat) :
           rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
           · omega
           · change r.val = 1 at h2; omega
-      rw [hall, Finset.card_univ, Fintype.card_prod, hcardR, card_validCW_shapeL]
+      rw [hall, Fintype.sum_prod_type]
+      simp only [hWtot, Finset.sum_const, Finset.card_univ, hcardR, smul_eq_mul]
   have hrel : cntLGT1 pfGridLLit mask (w.val f30).val (w.val f31).val (w.val f32).val =
       cntLGT1_half pfGridLLit mask (w.val f30).val (w.val f31).val (w.val f32).val +
       (if ((mask &&& 1) != 0) then 0 else 2 * BGS_NL) := by
@@ -3045,17 +3173,19 @@ private theorem card_split_sum3 (S : Finset (Fin 3 ⊕ Fin 3)) :
   conv_lhs => rw [hpart]
   rw [Finset.card_union_of_disjoint hdisj, hL, hR]
 
-/-- Pair coverage numerator for fixed `(l1, l2)` at `m = Fintype.card I`. -/
-private noncomputable def lgtPairNum (I : Type*) [Fintype I] (l1 l2 : Fin 4) : Nat :=
-  ∑ wp : ValidCW shapeL × ValidCW shapeL,
-    (Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-      (∀ j : Fin 3, ∃ i : I, priorMeetsLGT l1 (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-      (∀ j : Fin 3, ∃ i : I, priorMeetsLGT l2 (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card
+/-- Weighted rank-form pair coverage numerator for fixed `(l1, l2)` at `m = Fintype.card I`. -/
+private noncomputable def lgtPairNumR {R : Type*} [Fintype R]
+    (word : R → ValidCW shapeL) (I : Type*) [Fintype I] (l1 l2 : Fin 4) : Nat :=
+  ∑ rp : R × R,
+    (Finset.univ.filter fun p : I → Fin 4 × R =>
+      (∀ j : Fin 3, ∃ i : I, priorMeetsLGT l1 (fun k => ((word rp.1).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+      (∀ j : Fin 3, ∃ i : I, priorMeetsLGT l2 (fun k => ((word rp.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card
 
-private theorem lgtPairNum_xor (I : Type*) [Fintype I] (a l1 l2 : Fin 4) :
-    lgtPairNum I (l1 ^^^ a) (l2 ^^^ a) = lgtPairNum I l1 l2 := by
-  unfold lgtPairNum
-  refine Finset.sum_congr rfl fun wp _ => ?_
+private theorem lgtPairNumR_xor {R : Type*} [Fintype R] (word : R → ValidCW shapeL)
+    (I : Type*) [Fintype I] (a l1 l2 : Fin 4) :
+    lgtPairNumR word I (l1 ^^^ a) (l2 ^^^ a) = lgtPairNumR word I l1 l2 := by
+  unfold lgtPairNumR
+  refine Finset.sum_congr rfl fun rp _ => ?_
   refine Finset.card_bij (fun p _ i => ((p i).1 ^^^ a, (p i).2)) ?_ ?_ ?_
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -3073,10 +3203,11 @@ private theorem lgtPairNum_xor (I : Type*) [Fintype I] (a l1 l2 : Fin 4) :
     · intro j; obtain ⟨i, hi⟩ := hq.2 j; exact ⟨i, (priorMeetsLGT_xor a l2 (q i).1 _ _ j).mpr hi⟩
     · funext i; exact Prod.ext (fin4_xor_cancel a _) rfl
 
-private theorem lgtPairNum_03_eq_02 (I : Type*) [Fintype I] :
-    lgtPairNum I ⟨0, by decide⟩ ⟨3, by decide⟩ = lgtPairNum I ⟨0, by decide⟩ ⟨2, by decide⟩ := by
-  unfold lgtPairNum
-  refine Finset.sum_congr rfl fun wp _ => ?_
+private theorem lgtPairNumR_03_eq_02 {R : Type*} [Fintype R] (word : R → ValidCW shapeL)
+    (I : Type*) [Fintype I] :
+    lgtPairNumR word I ⟨0, by decide⟩ ⟨3, by decide⟩ = lgtPairNumR word I ⟨0, by decide⟩ ⟨2, by decide⟩ := by
+  unfold lgtPairNumR
+  refine Finset.sum_congr rfl fun rp _ => ?_
   refine Finset.card_bij (fun p _ i => (swap23Fin4 (p i).1, (p i).2)) ?_ ?_ ?_
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
@@ -3100,25 +3231,35 @@ private theorem lgtPairNum_03_eq_02 (I : Type*) [Fintype I] :
       exact ⟨i, (priorMeetsLGT_swap23 ⟨2, by decide⟩ (q i).1 (Or.inr rfl) _ _ j).mpr hi⟩
     · funext i; exact Prod.ext (swap23Fin4_invol _) rfl
 
-private theorem lgtPairNum_00_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
-    lgtPairNum I ⟨0, by decide⟩ ⟨0, by decide⟩ = tvL2NumL0.getD (Fintype.card I) 0 := by
+private theorem lgtPairNumR_00_eq (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    (hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL)
+    {R : Type*} [Fintype R] (word : R → ValidCW shapeL) (hword : ∀ a, mult word a = W a)
+    {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
+    lgtPairNumR word I ⟨0, by decide⟩ ⟨0, by decide⟩ = tvL2NumL0.getD (Fintype.card I) 0 := by
   let m := Fintype.card I
   let eMax (wp : ValidCW shapeL × ValidCW shapeL) : Fin 3 → Nat :=
     fun k => max (wp.1.val k).val (wp.2.val k).val
-  have hcast : (lgtPairNum I ⟨0, by decide⟩ ⟨0, by decide⟩ : Int) = (tvL2NumL0.getD m 0 : Int) := by
-    unfold lgtPairNum; rw [Nat.cast_sum]
+  have hcast : (lgtPairNumR word I ⟨0, by decide⟩ ⟨0, by decide⟩ : Int) = (tvL2NumL0.getD m 0 : Int) := by
+    unfold lgtPairNumR
+    rw [sum_pair_comp_mult word (fun w1 w2 =>
+      (Finset.univ.filter fun p : I → Fin 4 × R =>
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (w2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card)]
+    simp_rw [hword, smul_eq_mul]
+    rw [Nat.cast_sum]
     have hterm (wp : ValidCW shapeL × ValidCW shapeL) :
-        ((Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : Int) =
+        ((Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card : Int) =
         ∑ mk ∈ Finset.range 8,
           (if (((mk &&& 1) + ((mk >>> 1) &&& 1) + ((mk >>> 2) &&& 1)) % 2 = 1) then (-1 : Int) else 1) *
           (((cntLGT1 pfGridLLit mk (eMax wp f30) (eMax wp f31) (eMax wp f32) ^ m : Nat) : Int)) := by
-      have hset : (Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)) =
-        Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          ∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (eMax wp) (p i).1 (fun k => ((p i).2.val k).val) j := by
+      have hset : (Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)) =
+        Finset.univ.filter fun p : I → Fin 4 × R =>
+          ∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (eMax wp) (p i).1 (fun k => ((word (p i).2).val k).val) j := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← forall_and]
         refine forall_congr' fun j => ?_
         rcases le_total (wp.1.val j).val (wp.2.val j).val with h12 | h21
@@ -3135,23 +3276,38 @@ private theorem lgtPairNum_00_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
             have h1' := priorMeetsLGT_anti _ _ (fun k => (wp.1.val k).val) (eMax wp) _ j (le_of_eq he.symm) hi
             exact ⟨⟨i, h1'⟩, ⟨i, priorMeetsLGT_anti _ _ _ _ _ j h21 h1'⟩⟩
       rw [hset]
-      have hie : ((Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          ∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (eMax wp) (p i).1 (fun k => ((p i).2.val k).val) j).card : Int) =
+      have hie : ((Finset.univ.filter fun p : I → Fin 4 × R =>
+          ∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (eMax wp) (p i).1 (fun k => ((word (p i).2).val k).val) j).card : Int) =
           ∑ S ∈ (Finset.univ : Finset (Fin 3)).powerset,
-            (-1 : Int) ^ S.card * (((allMiss (fun (q : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
-              priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => (q.2.val k).val) j) S).card ^ m : Nat) : Int) := by
-        convert card_allEvents_eq_ie (I := I) (meets := fun (q : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
-          priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => (q.2.val k).val) j) using 2
-        congr 1; ext p; simp
+            (-1 : Int) ^ S.card * (((allMiss (fun (q : Fin 4 × R) (j : Fin 3) =>
+              priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => ((word q.2).val k).val) j) S).card ^ m : Nat) : Int) :=
+        card_allEvents_eq_ie (I := I) (meets := fun (q : Fin 4 × R) (j : Fin 3) =>
+          priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => ((word q.2).val k).val) j)
       rw [hie, sum_powerset_eq_range_mask 3 (Or.inl rfl)]
       refine Finset.sum_congr rfl fun mk hmk => ?_
       have hmlt : mk < 8 := Finset.mem_range.mp hmk
       rw [finsetOfMask_card_eq_pop 3 (Or.inl rfl) mk hmlt, ← pop3_eq_foldl, ← neg_one_pow_eq_if]
-      rw [card_allMiss_lgt0Vec (eMax wp)
-        (max_le (wp.1.property.1 f30) (wp.2.property.1 f30))
-        (max_le (wp.1.property.1 f31) (wp.2.property.1 f31))
-        (max_le (wp.1.property.1 f32) (wp.2.property.1 f32)) mk]
-    simp_rw [hterm]
+      have hmiss : (allMiss (fun (q : Fin 4 × R) (j : Fin 3) =>
+          priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => ((word q.2).val k).val) j) (finsetOfMask mk)).card =
+          cntLGT1 pfGridLLit mk (eMax wp f30) (eMax wp f31) (eMax wp f32) := by
+        let P0 (q : Fin 4 × ValidCW shapeL) : Prop :=
+          ∀ j ∈ finsetOfMask (n := 3) mk, ¬ priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => (q.2.val k).val) j
+        have h1' : allMiss (fun (q : Fin 4 × R) (j : Fin 3) =>
+            priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => ((word q.2).val k).val) j) (finsetOfMask mk) =
+          Finset.univ.filter (fun q : Fin 4 × R => P0 (q.1, word q.2)) := by
+          ext q; simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, P0]
+        have h2' : Finset.univ.filter P0 =
+          allMiss (fun (q : Fin 4 × ValidCW shapeL) (j : Fin 3) =>
+            priorMeetsLGT ⟨0, by decide⟩ (eMax wp) q.1 (fun k => (q.2.val k).val) j) (finsetOfMask mk) := by
+          ext q; simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, P0]
+        exact (congrArg Finset.card h1').trans ((card_filter_prod_word word W hword P0).trans
+          ((congrArg (fun s : Finset (Fin 4 × ValidCW shapeL) => ∑ q ∈ s, W q.2) h2').trans
+            (wsum_allMiss_lgt0Vec W hW hWtot (eMax wp)
+              (max_le (wp.1.property.1 f30) (wp.2.property.1 f30))
+              (max_le (wp.1.property.1 f31) (wp.2.property.1 f31))
+              (max_le (wp.1.property.1 f32) (wp.2.property.1 f32)) mk)))
+      rw [hmiss]
+    simp_rw [Nat.cast_mul, hterm]
     let key (wp : ValidCW shapeL × ValidCW shapeL) : Nat × Nat × Nat := (eMax wp f30, eMax wp f31, eMax wp f32)
     let box := Finset.range 11 ×ˢ Finset.range 17 ×ˢ Finset.range 21
     have hmaps : ∀ wp ∈ (Finset.univ : Finset (ValidCW shapeL × ValidCW shapeL)), key wp ∈ box := fun wp _ =>
@@ -3161,6 +3317,7 @@ private theorem lgtPairNum_00_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
     rw [← Finset.sum_fiberwise_of_maps_to hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
     have hfib : ∀ e0 ∈ Finset.range 11, ∀ e1 ∈ Finset.range 17, ∀ e2 ∈ Finset.range 21,
         (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2)),
+          ((W wp.1 : Int) * (W wp.2 : Int)) *
           ∑ mk ∈ Finset.range 8,
             (if (((mk &&& 1) + ((mk >>> 1) &&& 1) + ((mk >>> 2) &&& 1)) % 2 = 1) then (-1 : Int) else 1) *
             (((cntLGT1 pfGridLLit mk (key wp).1 (key wp).2.1 (key wp).2.2 ^ m : Nat) : Int))) =
@@ -3169,173 +3326,191 @@ private theorem lgtPairNum_00_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (((getGrid3 mtGridLLit e0 e1 e2 * (cntLGT1 pfGridLLit mk e0 e1 e2) ^ m : Nat) : Int)) := by
       intro e0 h0 e1 h1 e2 h2
       simp only [Finset.mem_range] at h0 h1 h2
-      rw [Finset.sum_congr rfl (fun wp hwp => by rw [(Finset.mem_filter.mp hwp).2]), Finset.sum_const, nsmul_eq_mul, Finset.mul_sum]
+      rw [Finset.sum_congr rfl (fun wp hwp => by rw [(Finset.mem_filter.mp hwp).2]), ← Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun mk _ => ?_
-      have hmc : (Finset.univ.filter fun p => key p = (e0, e1, e2)).card = getGrid3 mtGridLLit e0 e1 e2 := by
-        rw [getGrid3_mtGridL_eq (by omega) (by omega) (by omega)]
-        unfold maxCount3L; congr 1; ext wp; simp [key, eMax]
-      rw [hmc]; push_cast; ring
+      have hmc : (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2)), W wp.1 * W wp.2) =
+          getGrid3 mtGridLLit e0 e1 e2 := by
+        rw [getGrid3_mtGridL_eqW W hW (by omega) (by omega) (by omega)]
+        unfold wMaxCount3L; refine Finset.sum_congr ?_ (fun _ _ => rfl); ext wp; simp [key, eMax]
+      have hmcZ : (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2)), (W wp.1 : Int) * (W wp.2 : Int)) =
+          (getGrid3 mtGridLLit e0 e1 e2 : Int) := by
+        rw [← hmc, Nat.cast_sum]; exact Finset.sum_congr rfl fun _ _ => by push_cast; rfl
+      rw [hmcZ]; push_cast; ring
     rw [Finset.sum_congr rfl fun e0 h0 => Finset.sum_congr rfl fun e1 h1 => Finset.sum_congr rfl fun e2 h2 => hfib e0 h0 e1 h1 e2 h2]
     have hspec := sumGrid3LGT_spec pfGridLLit mtGridLLit 11 17 21 reg3_mtGridL (idx := m - 1) (by omega)
     rw [show m - 1 + 1 = m by omega] at hspec
     rw [← hspec, tvL2_l0_ok, listGet_map_range (0 : Int) 6 _ (by omega), show m - 1 + 1 = m by omega]
   exact_mod_cast hcast
 
-private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
-    lgtPairNum I ⟨0, by decide⟩ ⟨2, by decide⟩ = tvL2NumL2.getD (Fintype.card I) 0 := by
+private theorem lgtPairNumR_02_eq (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    (hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL)
+    {R : Type*} [Fintype R] (word : R → ValidCW shapeL) (hword : ∀ a, mult word a = W a)
+    {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
+    lgtPairNumR word I ⟨0, by decide⟩ ⟨2, by decide⟩ = tvL2NumL2.getD (Fintype.card I) 0 := by
   let m := Fintype.card I
-  have hcast : (lgtPairNum I ⟨0, by decide⟩ ⟨2, by decide⟩ : Int) = (tvL2NumL2.getD m 0 : Int) := by
-    unfold lgtPairNum; rw [Nat.cast_sum]
+  have hcast : (lgtPairNumR word I ⟨0, by decide⟩ ⟨2, by decide⟩ : Int) = (tvL2NumL2.getD m 0 : Int) := by
+    unfold lgtPairNumR
+    rw [sum_pair_comp_mult word (fun w1 w2 =>
+      (Finset.univ.filter fun p : I → Fin 4 × R =>
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨2, by decide⟩ (fun k => (w2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card)]
+    simp_rw [hword, smul_eq_mul]
+    rw [Nat.cast_sum]
     -- 6-event IE per `(w1, w2)`
     have hterm (wp : ValidCW shapeL × ValidCW shapeL) :
-        ((Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : Int) =
+        ((Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card : Int) =
         ∑ mk1 ∈ Finset.range 8, ∑ mk2 ∈ Finset.range 8,
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((((if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val) +
              (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val)) ^ m : Nat) : Int) := by
-      let meets6 (q : Fin 4 × ValidCW shapeL) : Fin 3 ⊕ Fin 3 → Prop
-        | Sum.inl j => priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j
-        | Sum.inr j => priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j
-      have hset : (Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)) =
-        Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL => ∀ k : Fin 3 ⊕ Fin 3, ∃ i : I, meets6 (p i) k := by
+      let meets6 (q : Fin 4 × R) : Fin 3 ⊕ Fin 3 → Prop
+        | Sum.inl j => priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j
+        | Sum.inr j => priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j
+      have hset : (Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)) =
+        Finset.univ.filter fun p : I → Fin 4 × R => ∀ k : Fin 3 ⊕ Fin 3, ∃ i : I, meets6 (p i) k := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
       rw [hset, card_allEvents_eq_ie]
       have hrew : ∀ S ∈ (Finset.univ : Finset (Fin 3 ⊕ Fin 3)).powerset,
           (-1 : Int) ^ S.card * (((allMiss meets6 S).card ^ m : Nat) : Int) =
           (-1 : Int) ^ ((Finset.univ.filter fun j => Sum.inl j ∈ S).card + (Finset.univ.filter fun j => Sum.inr j ∈ S).card) *
-          (((Finset.univ.filter fun q : Fin 4 × ValidCW shapeL =>
-              (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-              (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)).card ^ m : Nat) : Int) := by
-        intro S _; rw [← card_split_sum3 S]; congr 2; congr 1; congr 1; ext q
-        simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
+          (((Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card ^ m : Nat) : Int) := by
+        intro S _; rw [← card_split_sum3 S]
+        have hset' : allMiss meets6 S = Finset.univ.filter fun q : Fin 4 × R =>
+            (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+            (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j) := by
+          ext q; simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
+        rw [hset']
       rw [Finset.sum_congr rfl hrew,
         sum_powerset_sum3 (f := fun S1 S2 =>
           (-1 : Int) ^ (S1.card + S2.card) *
-            (((Finset.univ.filter fun q : Fin 4 × ValidCW shapeL =>
-              (∀ j ∈ S1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-              (∀ j ∈ S2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)).card ^ m : Nat) : Int))]
+            (((Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ S1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ S2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card ^ m : Nat) : Int))]
       refine Finset.sum_congr rfl fun mk1 hmk1 => Finset.sum_congr rfl fun mk2 hmk2 => ?_
       have h1lt : mk1 < 8 := Finset.mem_range.mp hmk1
       have h2lt : mk2 < 8 := Finset.mem_range.mp hmk2
       rw [finsetOfMask_card_eq_pop 3 (Or.inl rfl) mk1 h1lt, finsetOfMask_card_eq_pop 3 (Or.inl rfl) mk2 h2lt,
           ← pop3_eq_foldl, ← pop3_eq_foldl, ← neg_one_pow_eq_if]
-      congr 2; congr 1
-      -- Split `Fin 4` into `{0, 1}` and `{2, 3}`
-      let P (q : Fin 4 × ValidCW shapeL) : Prop :=
-        (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-        (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)
-      have hsplit : (Finset.univ.filter P).card =
-          (Finset.univ.filter fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (q.1.val, q.2)).card +
-          (Finset.univ.filter fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (q.1.val, q.2)).card := by
-        have hpart : (Finset.univ.filter P) =
-            (Finset.univ.filter fun q : Fin 4 × ValidCW shapeL => P q ∧ (q.1.val = 0 ∨ q.1.val = 1)) ∪
-            (Finset.univ.filter fun q : Fin 4 × ValidCW shapeL => P q ∧ (q.1.val = 2 ∨ q.1.val = 3)) := by
-          ext ⟨r, a⟩; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-          have := (fin4_l0_cases r).1; tauto
-        have hdisj : Disjoint
-            (Finset.univ.filter fun q : Fin 4 × ValidCW shapeL => P q ∧ (q.1.val = 0 ∨ q.1.val = 1))
-            (Finset.univ.filter fun q : Fin 4 × ValidCW shapeL => P q ∧ (q.1.val = 2 ∨ q.1.val = 3)) := by
-          rw [Finset.disjoint_left]; intro ⟨r, a⟩ h1 h2
-          simp only [Finset.mem_filter] at h1 h2; omega
-        rw [hpart, Finset.card_union_of_disjoint hdisj]
-        congr 1
-        · exact Finset.card_bij (fun q _ => (q.1.val, q.2))
-            (fun q hq => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2, q.1.property⟩)
-            (fun q1 _ q2 _ h => by cases q1; cases q2; simp only [Prod.mk.injEq] at h; exact Prod.ext (Subtype.ext h.1) h.2)
-            (fun q hq => ⟨(⟨q.1, (Finset.mem_filter.mp hq).2.2⟩, q.2), Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2.1⟩, rfl⟩) |>.symm
-        · exact Finset.card_bij (fun q _ => (q.1.val, q.2))
-            (fun q hq => Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2, q.1.property⟩)
-            (fun q1 _ q2 _ h => by cases q1; cases q2; simp only [Prod.mk.injEq] at h; exact Prod.ext (Subtype.ext h.1) h.2)
-            (fun q hq => ⟨(⟨q.1, (Finset.mem_filter.mp hq).2.2⟩, q.2), Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hq).2.1⟩, rfl⟩) |>.symm
-      rw [hsplit]
-      have hlo : (Finset.univ.filter fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (q.1.val, q.2)).card =
-          if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val := by
-        by_cases hy0 : ((mk2 &&& 1) != 0) = true
-        · rw [if_pos hy0, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-          intro ⟨⟨r, hr⟩, a⟩ hq
-          exact (Finset.mem_filter.mp hq).2.2 f30 ((mem_finsetOfMask mk2 f30).mpr hy0) (Or.inl (show r.val / 2 = 0 by omega))
-        · rw [if_neg hy0, ← card_allMiss_lgt0Half wp.1 mk1]
-          congr 1; ext ⟨⟨r, hr⟩, a⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
-          constructor
-          · exact And.left
-          · intro h1; refine ⟨h1, fun j hj => ?_⟩
-            fin_cases j
-            · exact absurd ((mem_finsetOfMask mk2 f30).mp hj) hy0
-            · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1' | ⟨h2, _⟩)
-              · change r.val = 3 at h1'; omega
-              · omega
-            · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
-              rintro (⟨h1', _⟩ | ⟨_, h2, _⟩)
-              · omega
-              · change r.val = 3 at h2; omega
-      have hhi : (Finset.univ.filter fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (q.1.val, q.2)).card =
-          if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val := by
-        by_cases hx0 : ((mk1 &&& 1) != 0) = true
-        · rw [if_pos hx0, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-          intro ⟨⟨r, hr⟩, a⟩ hq
-          exact (Finset.mem_filter.mp hq).2.1 f30 ((mem_finsetOfMask mk1 f30).mpr hx0) (Or.inl (show r.val / 2 = 1 by omega))
-        · rw [if_neg hx0, ← card_allMiss_lgt0Half wp.2 mk2]
-          refine Finset.card_bij (fun q _ => (⟨q.1.val ^^^ ⟨2, by decide⟩, fin4_xor2_lo q.1.val q.1.property⟩, q.2)) ?_ ?_ ?_
-          · intro ⟨⟨r, hr⟩, a⟩ hq
-            have hp := (Finset.mem_filter.mp hq).2.2
-            refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j hj hmeet => hp j hj ?_⟩
-            have := (priorMeetsLGT_xor ⟨2, by decide⟩ ⟨2, by decide⟩ r (fun k => (wp.2.val k).val) (fun k => (a.val k).val) j).mp
-            exact this hmeet
-          · intro ⟨⟨r1, _⟩, a1⟩ _ ⟨⟨r2, _⟩, a2⟩ _ h
-            simp only [Prod.mk.injEq, Subtype.mk.injEq] at h
-            have hr : r1 = r2 := by rw [← fin4_xor_cancel ⟨2, by decide⟩ r1, ← fin4_xor_cancel ⟨2, by decide⟩ r2, h.1]
-            exact Prod.ext (Subtype.ext hr) h.2
-          · intro ⟨⟨r, hr⟩, a⟩ hq
-            have hp := (Finset.mem_filter.mp hq).2
-            have hr2 := fin4_xor2_hi r hr
-            refine ⟨(⟨r ^^^ ⟨2, by decide⟩, hr2⟩, a), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩,
-              Prod.ext (Subtype.ext (fin4_xor_cancel ⟨2, by decide⟩ r)) rfl⟩
-            · intro j hj; fin_cases j
-              · exact absurd ((mem_finsetOfMask mk1 f30).mp hj) hx0
-              · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
-                · change (r ^^^ ⟨2, by decide⟩).val = 1 at h1; omega
+      have hcard_eq : (Finset.univ.filter fun q : Fin 4 × R =>
+            (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+            (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card =
+          (if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val) +
+          (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val) := by
+        let P (q : Fin 4 × ValidCW shapeL) : Prop :=
+          (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
+          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)
+        have hfeq : (Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨2, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)) =
+            Finset.univ.filter (fun q : Fin 4 × R => P (q.1, word q.2)) := by
+          ext q; simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
+        refine (congrArg Finset.card hfeq).trans ((card_filter_prod_word word W hword P).trans ?_)
+        -- Split `Fin 4` into `{0, 1}` and `{2, 3}`
+        rw [sum_filter_fin4_split W P]
+        have hlo : (∑ q ∈ Finset.univ.filter (fun q : {r : Fin 4 // r.val = 0 ∨ r.val = 1} × ValidCW shapeL => P (q.1.val, q.2)), W q.2) =
+            if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val := by
+          by_cases hy0 : ((mk2 &&& 1) != 0) = true
+          · rw [if_pos hy0]
+            refine Finset.sum_eq_zero fun ⟨⟨r, hr⟩, a⟩ hq => ?_
+            exfalso; exact (Finset.mem_filter.mp hq).2.2 f30 ((mem_finsetOfMask mk2 f30).mpr hy0) (Or.inl (show r.val / 2 = 0 by omega))
+          · rw [if_neg hy0, ← wsum_allMiss_lgt0Half W hW hWtot wp.1 mk1]
+            refine Finset.sum_congr ?_ (fun _ _ => rfl); ext ⟨⟨r, hr⟩, a⟩
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
+            constructor
+            · exact And.left
+            · intro h1; refine ⟨h1, fun j hj => ?_⟩
+              fin_cases j
+              · exact absurd ((mem_finsetOfMask mk2 f30).mp hj) hy0
+              · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1' | ⟨h2, _⟩)
+                · change r.val = 3 at h1'; omega
                 · omega
               · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
-                rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
+                rintro (⟨h1', _⟩ | ⟨_, h2, _⟩)
                 · omega
-                · change (r ^^^ ⟨2, by decide⟩).val = 1 at h2; omega
-            · intro j hj hmeet; refine hp j hj ?_
-              have := (priorMeetsLGT_xor ⟨2, by decide⟩ ⟨2, by decide⟩ (r ^^^ ⟨2, by decide⟩) (fun k => (wp.2.val k).val) (fun k => (a.val k).val) j).mpr hmeet
-              simpa [fin4_xor_cancel] using this
-      rw [hlo, hhi]
-    simp_rw [hterm]
+                · change r.val = 3 at h2; omega
+        have hhi : (∑ q ∈ Finset.univ.filter (fun q : {r : Fin 4 // r.val = 2 ∨ r.val = 3} × ValidCW shapeL => P (q.1.val, q.2)), W q.2) =
+            if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val := by
+          by_cases hx0 : ((mk1 &&& 1) != 0) = true
+          · rw [if_pos hx0]
+            refine Finset.sum_eq_zero fun ⟨⟨r, hr⟩, a⟩ hq => ?_
+            exfalso; exact (Finset.mem_filter.mp hq).2.1 f30 ((mem_finsetOfMask mk1 f30).mpr hx0) (Or.inl (show r.val / 2 = 1 by omega))
+          · rw [if_neg hx0, ← wsum_allMiss_lgt0Half W hW hWtot wp.2 mk2]
+            refine Finset.sum_bij (fun q _ => (⟨q.1.val ^^^ ⟨2, by decide⟩, fin4_xor2_lo q.1.val q.1.property⟩, q.2)) ?_ ?_ ?_ (fun _ _ => rfl)
+            · intro ⟨⟨r, hr⟩, a⟩ hq
+              have hp := (Finset.mem_filter.mp hq).2.2
+              refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j hj hmeet => hp j hj ?_⟩
+              have := (priorMeetsLGT_xor ⟨2, by decide⟩ ⟨2, by decide⟩ r (fun k => (wp.2.val k).val) (fun k => (a.val k).val) j).mp
+              exact this hmeet
+            · intro ⟨⟨r1, _⟩, a1⟩ _ ⟨⟨r2, _⟩, a2⟩ _ h
+              simp only [Prod.mk.injEq, Subtype.mk.injEq] at h
+              have hr : r1 = r2 := by rw [← fin4_xor_cancel ⟨2, by decide⟩ r1, ← fin4_xor_cancel ⟨2, by decide⟩ r2, h.1]
+              exact Prod.ext (Subtype.ext hr) h.2
+            · intro ⟨⟨r, hr⟩, a⟩ hq
+              have hp := (Finset.mem_filter.mp hq).2
+              have hr2 := fin4_xor2_hi r hr
+              refine ⟨(⟨r ^^^ ⟨2, by decide⟩, hr2⟩, a), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩,
+                Prod.ext (Subtype.ext (fin4_xor_cancel ⟨2, by decide⟩ r)) rfl⟩
+              · intro j hj; fin_cases j
+                · exact absurd ((mem_finsetOfMask mk1 f30).mp hj) hx0
+                · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
+                  · change (r ^^^ ⟨2, by decide⟩).val = 1 at h1; omega
+                  · omega
+                · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
+                  rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
+                  · omega
+                  · change (r ^^^ ⟨2, by decide⟩).val = 1 at h2; omega
+              · intro j hj hmeet; refine hp j hj ?_
+                have := (priorMeetsLGT_xor ⟨2, by decide⟩ ⟨2, by decide⟩ (r ^^^ ⟨2, by decide⟩) (fun k => (wp.2.val k).val) (fun k => (a.val k).val) j).mpr hmeet
+                simpa [fin4_xor_cancel] using this
+        rw [hlo, hhi]
+      rw [hcard_eq]
+    simp_rw [Nat.cast_mul, hterm, Finset.mul_sum]
     rw [Finset.sum_comm]; simp_rw [Finset.sum_comm (s := Finset.univ)]
-    -- Now match `tvL2L2Fast pfGridLLit` at index `m - 1`
+    -- Now match weighted `tvL2L2Fast pfGridLLit` at index `m - 1`
     let sA : List (List Nat) := (List.range 8).map fun mk =>
       enumCWL3.foldl (fun acc w =>
-        zipWith2 (· + ·) acc (pows0to6 (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2))) [0, 0, 0, 0, 0, 0, 0]
+        let ww := wtL3 w
+        if ww = 0 then acc
+        else addScaled7 ww (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) acc) [0, 0, 0, 0, 0, 0, 0]
     have hsA_spec (mk : Nat) (hmk : mk < 8) (k : Nat) (hk : k < 7) :
         listGetN (listGet [] sA mk) k =
-          ∑ w : ValidCW shapeL, (cntLGT1_half pfGridLLit mk (w.val f30).val (w.val f31).val (w.val f32).val) ^ k := by
-      rw [sum_validCWL_eq_enumCWL3 (fun w => (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) ^ k)]
+          ∑ w : ValidCW shapeL, W w * (cntLGT1_half pfGridLLit mk (w.val f30).val (w.val f31).val (w.val f32).val) ^ k := by
+      have hW3 : ∀ w : ValidCW shapeL, W w = wtL3 ((w.val f30).val, (w.val f31).val, (w.val f32).val) := hW
+      simp_rw [hW3]
+      rw [sum_validCWL_eq_enumCWL3 (fun w => wtL3 w * (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) ^ k)]
       dsimp only [sA]; rw [listGet_map_range [] 8 _ hmk]
       have hfold : ∀ (ws : List (Nat × Nat × Nat)) (acc : List Nat), acc.length = 7 →
-          (ws.foldl (fun a w => zipWith2 (· + ·) a (pows0to6 (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2))) acc).length = 7 ∧
-          listGetN (ws.foldl (fun a w => zipWith2 (· + ·) a (pows0to6 (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2))) acc) k =
-            listGetN acc k + (ws.map fun w => (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) ^ k).sum := by
+          (ws.foldl (fun a w =>
+            let ww := wtL3 w
+            if ww = 0 then a
+            else addScaled7 ww (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) a) acc).length = 7 ∧
+          listGetN (ws.foldl (fun a w =>
+            let ww := wtL3 w
+            if ww = 0 then a
+            else addScaled7 ww (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) a) acc) k =
+            listGetN acc k + (ws.map fun w => wtL3 w * (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) ^ k).sum := by
         intro ws; induction ws with
         | nil => intro acc hacc; simp [hacc]
         | cons w ws ih =>
           intro acc hacc
-          have hstepL : (zipWith2 (· + ·) acc (pows0to6 (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2))).length = 7 := by
-            rw [zipWith2_length, hacc]; rfl
-          have hih := ih _ hstepL
-          refine ⟨hih.1, ?_⟩
-          simp only [List.foldl_cons, List.map_cons, List.sum_cons, hih.2]
-          rw [listGetN_eq_listGet, listGet_zipWith2 0 (· + ·) _ _ (by omega) (by simp [pows0to6]; omega),
-              ← listGetN_eq_listGet, ← listGetN_eq_listGet, listGetN_pows0to6 _ hk]
-          omega
+          by_cases hww : wtL3 w = 0
+          · have hih := ih acc hacc
+            refine ⟨by simp only [List.foldl_cons, hww, ↓reduceIte]; exact hih.1, ?_⟩
+            simp only [List.foldl_cons, List.map_cons, List.sum_cons, hww, ↓reduceIte, zero_mul, Nat.zero_add]
+            exact hih.2
+          · have hsc := addScaled7_spec (wtL3 w) (cntLGT1_half pfGridLLit mk w.1 w.2.1 w.2.2) acc hacc
+            have hih := ih _ hsc.1
+            refine ⟨by simp only [List.foldl_cons, if_neg hww]; exact hih.1, ?_⟩
+            simp only [List.foldl_cons, List.map_cons, List.sum_cons, if_neg hww, hih.2, hsc.2 k hk]
+            omega
       have hr := (hfold enumCWL3 [0, 0, 0, 0, 0, 0, 0] rfl).2
       have hz0 : listGetN [0, 0, 0, 0, 0, 0, 0] k = 0 := by interval_cases k <;> rfl
       rw [hr, hz0, Nat.zero_add]
@@ -3344,6 +3519,7 @@ private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((∑ wp : ValidCW shapeL × ValidCW shapeL,
+            W wp.1 * W wp.2 *
             ((if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val) +
              (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val)) ^ m : Nat) : Int) := by
       let cellVal (tbl : List (List Nat)) (mk1 mk2 idx : Nat) : Nat :=
@@ -3402,7 +3578,9 @@ private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           tvL2L2Fast pfL =
             (List.range 8).foldl (fun a1 mk1 => (List.range 8).foldl (step2
               ((List.range 8).map fun mk => enumCWL3.foldl (fun acc w =>
-                zipWith2 (· + ·) acc (pows0to6 (cntLGT1_half pfL mk w.1 w.2.1 w.2.2))) [0, 0, 0, 0, 0, 0, 0]) mk1) a1)
+                let ww := wtL3 w
+                if ww = 0 then acc
+                else addScaled7 ww (cntLGT1_half pfL mk w.1 w.2.1 w.2.2) acc) [0, 0, 0, 0, 0, 0, 0]) mk1) a1)
               [0, 0, 0, 0, 0, 0] := fun _ => rfl
       rw [htv_eq_gen pfGridLLit]
       change listGet (0 : Int) ((List.range 8).foldl (fun a1 mk1 => (List.range 8).foldl (step2 sA mk1) a1) [0, 0, 0, 0, 0, 0]) (m - 1) = _
@@ -3416,15 +3594,17 @@ private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
       dsimp only [cellVal]
       rw [show m - 1 + 1 = m by omega, Fintype.sum_prod_type]
       by_cases hx0 : ((mk1 &&& 1) != 0) = true <;> by_cases hy0 : ((mk2 &&& 1) != 0) = true
-      · simp only [hx0, hy0, Bool.and_self, ↓reduceIte, Nat.add_zero, zero_pow (by omega : m ≠ 0), Finset.sum_const_zero]
+      · simp only [hx0, hy0, Bool.and_self, ↓reduceIte, Nat.add_zero, zero_pow (by omega : m ≠ 0), mul_zero, Finset.sum_const_zero]
       · simp only [hx0, hy0, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
-        rw [hsA_spec mk1 h1lt m (by omega)]
-        simp only [Finset.sum_const, Finset.card_univ, card_validCW_shapeL, smul_eq_mul, BGS_NL]
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl fun _ _ => Nat.mul_comm _ _
+        rw [hsA_spec mk1 h1lt m (by omega), ← hWtot, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun w1 _ => ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun w2 _ => by ring
       · simp only [hx0, hy0, Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
-        rw [hsA_spec mk2 h2lt m (by omega)]
-        simp only [Finset.sum_const, Finset.card_univ, card_validCW_shapeL, smul_eq_mul, BGS_NL]
+        rw [hsA_spec mk2 h2lt m (by omega), ← hWtot, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun w1 _ => ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun w2 _ => by ring
       · simp only [hx0, hy0, Bool.and_self, Bool.false_eq_true, ↓reduceIte]
         have hlist : ((List.range (m + 1)).map fun k => chooseSmall m k * listGetN (listGet [] sA mk1) k * listGetN (listGet [] sA mk2) (m - k)).sum =
             ∑ k ∈ Finset.range (m + 1), m.choose k * listGetN (listGet [] sA mk1) k * listGetN (listGet [] sA mk2) (m - k) := by
@@ -3435,26 +3615,26 @@ private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           rw [chooseSmall_eq m k h6 (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
         rw [hlist]
         have hterm_pow : ∀ (w1 w2 : ValidCW shapeL),
-            (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val +
+            W w1 * W w2 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val +
              cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ m =
             ∑ k ∈ Finset.range (m + 1),
-              m.choose k * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k *
-                (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k) := by
-          intro w1 w2; rw [add_pow]
+              m.choose k * (W w1 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k) *
+                (W w2 * (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k)) := by
+          intro w1 w2; rw [add_pow, Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by simp only [Nat.cast_id]; ring
         have hrhs : (∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL,
-            (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val +
+            W w1 * W w2 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val +
              cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ m) =
             ∑ k ∈ Finset.range (m + 1), ∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL,
-              m.choose k * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k *
-                (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k) := by
+              m.choose k * (W w1 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k) *
+                (W w2 * (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k)) := by
           calc _ = ∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL, ∑ k ∈ Finset.range (m + 1),
-                m.choose k * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k *
-                  (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k) :=
+                m.choose k * (W w1 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k) *
+                  (W w2 * (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k)) :=
                 Finset.sum_congr rfl fun w1 _ => Finset.sum_congr rfl fun w2 _ => hterm_pow w1 w2
             _ = ∑ w1 : ValidCW shapeL, ∑ k ∈ Finset.range (m + 1), ∑ w2 : ValidCW shapeL,
-                m.choose k * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k *
-                  (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k) :=
+                m.choose k * (W w1 * (cntLGT1_half pfGridLLit mk1 (w1.val f30).val (w1.val f31).val (w1.val f32).val) ^ k) *
+                  (W w2 * (cntLGT1_half pfGridLLit mk2 (w2.val f30).val (w2.val f31).val (w2.val f32).val) ^ (m - k)) :=
                 Finset.sum_congr rfl fun w1 _ => Finset.sum_comm
             _ = _ := Finset.sum_comm
         rw [hrhs]
@@ -3469,24 +3649,37 @@ private theorem lgtPairNum_02_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((∑ wp : ValidCW shapeL × ValidCW shapeL,
+            W wp.1 * W wp.2 *
             ((if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val) +
              (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val)) ^ m : Nat) : Int) =
         ∑ mk1 ∈ Finset.range 8, ∑ mk2 ∈ Finset.range 8, ∑ wp : ValidCW shapeL × ValidCW shapeL,
-          (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
+          ((W wp.1 : Int) * (W wp.2 : Int)) *
+          ((if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((((if ((mk2 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk1 (wp.1.val f30).val (wp.1.val f31).val (wp.1.val f32).val) +
-             (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val)) ^ m : Nat) : Int) := by
+             (if ((mk1 &&& 1) != 0) then 0 else cntLGT1_half pfGridLLit mk2 (wp.2.val f30).val (wp.2.val f31).val (wp.2.val f32).val)) ^ m : Nat) : Int)) := by
       refine Finset.sum_congr rfl fun mk1 _ => Finset.sum_congr rfl fun mk2 _ => ?_
       rw [Nat.cast_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun wp _ => by push_cast; ring
     rw [← hsum_comm_eq, ← hfast, tvL2_l2_ok, listGet_map_range (0 : Int) 6 _ (by omega), show m - 1 + 1 = m by omega]
   exact_mod_cast hcast
 
-private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
-    lgtPairNum I ⟨0, by decide⟩ ⟨1, by decide⟩ = tvL2NumL1.getD (Fintype.card I) 0 := by
+private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w : ValidCW shapeL, W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val)
+    (hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL)
+    {R : Type*} [Fintype R] (word : R → ValidCW shapeL) (hword : ∀ a, mult word a = W a)
+    {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.card I) (h6 : Fintype.card I ≤ 6) :
+    lgtPairNumR word I ⟨0, by decide⟩ ⟨1, by decide⟩ = tvL2NumL1.getD (Fintype.card I) 0 := by
   let m := Fintype.card I
-  have hcast : (lgtPairNum I ⟨0, by decide⟩ ⟨1, by decide⟩ : Int) = (tvL2NumL1.getD m 0 : Int) := by
-    unfold lgtPairNum; rw [Nat.cast_sum]
-    -- Helper: single-prior count at `r = 0` and `r = 1` for `(0, w1)` and `(1, w2)`
+  have hcast : (lgtPairNumR word I ⟨0, by decide⟩ ⟨1, by decide⟩ : Int) = (tvL2NumL1.getD m 0 : Int) := by
+    unfold lgtPairNumR
+    rw [sum_pair_comp_mult word (fun w1 w2 =>
+      (Finset.univ.filter fun p : I → Fin 4 × R =>
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+        (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨1, by decide⟩ (fun k => (w2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card)]
+    simp_rw [hword, smul_eq_mul]
+    rw [Nat.cast_sum]
+    -- Helper: weighted single-prior count at `r = 0` and `r = 1` for `(0, w1)` and `(1, w2)`
     let cSingle (mkA mkB : Nat) (wA wB : ValidCW shapeL) : Nat :=
       let x0 := (mkA &&& 1) != 0; let x1 := (mkA &&& 2) != 0; let x2 := (mkA &&& 4) != 0
       let y0 := (mkB &&& 1) != 0; let y1 := (mkB &&& 2) != 0; let y2 := (mkB &&& 4) != 0
@@ -3496,10 +3689,10 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
         let r1 := min (if x1 then (wA.val f31).val else 17) (if y2 && ((wB.val f32).val == 0) then 16 else 17)
         let r2 := if x2 then (wA.val f32).val else 21
         getGrid3 pfGridLLit r0 r1 r2
-    have hcard_r0 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
-        (Finset.univ.filter fun a : ValidCW shapeL =>
+    have hwsum_r0 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
+        ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL =>
           (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) ⟨0, by decide⟩ (fun k => (a.val k).val) j) ∧
-          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (w2.val k).val) ⟨0, by decide⟩ (fun k => (a.val k).val) j)).card =
+          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (w2.val k).val) ⟨0, by decide⟩ (fun k => (a.val k).val) j)), W a =
         cSingle mk1 mk2 w1 w2 := by
       dsimp only [cSingle]
       set x0 := (mk1 &&& 1) != 0; set x1 := (mk1 &&& 2) != 0; set x2 := (mk1 &&& 4) != 0
@@ -3511,16 +3704,16 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
       have hy1 : f31 ∈ finsetOfMask (n := 3) mk2 ↔ y1 = true := mem_finsetOfMask mk2 f31
       have hy2 : f32 ∈ finsetOfMask (n := 3) mk2 ↔ y2 = true := mem_finsetOfMask mk2 f32
       by_cases h_y1 : y1 = true
-      · rw [if_pos h_y1, Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-        intro a ha; exact (Finset.mem_filter.mp ha).2.2 f31 (hy1.mpr h_y1) (Or.inl (by decide))
+      · rw [if_pos h_y1]
+        refine Finset.sum_eq_zero fun a ha => ?_
+        exfalso; exact (Finset.mem_filter.mp ha).2.2 f31 (hy1.mpr h_y1) (Or.inl (by decide))
       · rw [if_neg h_y1]
         have hw10 := w1.property.1 f30; have hw11 := w1.property.1 f31; have hw12 := w1.property.1 f32
-        have hw20 := w2.property.1 f30
-        rw [← card_boundedCW_eq_pfGrid3L
+        rw [← wsum_boundedCW_eq_pfGrid3L W hW
           (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 11 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw10)
           (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 17 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw11)
           (by split_ifs <;> change _ ≤ 21 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw12)]
-        congr 1; ext a
+        refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
         simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, priorMeetsLGT]
         constructor
         · rintro ⟨h1a, h2a⟩ j; fin_cases j
@@ -3569,13 +3762,13 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
                 have hlt16 := h1'.2; rw [if_pos (by simp [hy2.mp hj, hw0'])] at hlt16
                 have ha16' : (a.val f31).val = 16 := ha16
                 omega
-    have hcard_r1 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
-        (Finset.univ.filter fun a : ValidCW shapeL =>
+    have hwsum_r1 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
+        ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL =>
           (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) ⟨1, by decide⟩ (fun k => (a.val k).val) j) ∧
-          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (w2.val k).val) ⟨1, by decide⟩ (fun k => (a.val k).val) j)).card =
+          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (w2.val k).val) ⟨1, by decide⟩ (fun k => (a.val k).val) j)), W a =
         cSingle mk2 mk1 w2 w1 := by
-      rw [← hcard_r0 mk2 mk1 w2 w1]
-      congr 1; ext a
+      rw [← hwsum_r0 mk2 mk1 w2 w1]
+      refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       have hxor0 (j : Fin 3) :
           priorMeetsLGT ⟨0, by decide⟩ (fun k => (w1.val k).val) ⟨1, by decide⟩ (fun k => (a.val k).val) j ↔
@@ -3587,124 +3780,151 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
         (priorMeetsLGT_xor ⟨1, by decide⟩ ⟨1, by decide⟩ ⟨1, by decide⟩ _ _ j).symm
       simp_rw [hxor0, hxor1]; exact and_comm
     have hterm (wp : ValidCW shapeL × ValidCW shapeL) :
-        ((Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)).card : Int) =
+        ((Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)).card : Int) =
         ∑ mk1 ∈ Finset.range 8, ∑ mk2 ∈ Finset.range 8,
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((((cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
              cSingle mk2 mk1 wp.2 wp.1) ^ m : Nat) : Int) := by
-      let meets6 (q : Fin 4 × ValidCW shapeL) : Fin 3 ⊕ Fin 3 → Prop
-        | Sum.inl j => priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j
-        | Sum.inr j => priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j
-      have hset : (Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j)) =
-        Finset.univ.filter fun p : I → Fin 4 × ValidCW shapeL => ∀ k : Fin 3 ⊕ Fin 3, ∃ i : I, meets6 (p i) k := by
+      let meets6 (q : Fin 4 × R) : Fin 3 ⊕ Fin 3 → Prop
+        | Sum.inl j => priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j
+        | Sum.inr j => priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j
+      have hset : (Finset.univ.filter fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j)) =
+        Finset.univ.filter fun p : I → Fin 4 × R => ∀ k : Fin 3 ⊕ Fin 3, ∃ i : I, meets6 (p i) k := by
         ext p; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
       rw [hset, card_allEvents_eq_ie]
       have hrew : ∀ S ∈ (Finset.univ : Finset (Fin 3 ⊕ Fin 3)).powerset,
           (-1 : Int) ^ S.card * (((allMiss meets6 S).card ^ m : Nat) : Int) =
           (-1 : Int) ^ ((Finset.univ.filter fun j => Sum.inl j ∈ S).card + (Finset.univ.filter fun j => Sum.inr j ∈ S).card) *
-          (((Finset.univ.filter fun q : Fin 4 × ValidCW shapeL =>
-              (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-              (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)).card ^ m : Nat) : Int) := by
-        intro S _; rw [← card_split_sum3 S]; congr 2; congr 1; congr 1; ext q
-        simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
+          (((Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card ^ m : Nat) : Int) := by
+        intro S _; rw [← card_split_sum3 S]
+        have hset' : allMiss meets6 S = Finset.univ.filter fun q : Fin 4 × R =>
+            (∀ j ∈ (Finset.univ.filter fun j => Sum.inl j ∈ S), ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+            (∀ j ∈ (Finset.univ.filter fun j => Sum.inr j ∈ S), ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j) := by
+          ext q; simp only [mem_allMiss, Finset.mem_filter, Finset.mem_univ, true_and, Sum.forall, meets6]
+        rw [hset']
       rw [Finset.sum_congr rfl hrew,
         sum_powerset_sum3 (f := fun S1 S2 =>
           (-1 : Int) ^ (S1.card + S2.card) *
-            (((Finset.univ.filter fun q : Fin 4 × ValidCW shapeL =>
-              (∀ j ∈ S1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-              (∀ j ∈ S2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)).card ^ m : Nat) : Int))]
+            (((Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ S1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ S2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card ^ m : Nat) : Int))]
       refine Finset.sum_congr rfl fun mk1 hmk1 => Finset.sum_congr rfl fun mk2 hmk2 => ?_
       have h1lt : mk1 < 8 := Finset.mem_range.mp hmk1
       have h2lt : mk2 < 8 := Finset.mem_range.mp hmk2
       rw [finsetOfMask_card_eq_pop 3 (Or.inl rfl) mk1 h1lt, finsetOfMask_card_eq_pop 3 (Or.inl rfl) mk2 h2lt,
           ← pop3_eq_foldl, ← pop3_eq_foldl, ← neg_one_pow_eq_if]
-      congr 2; congr 1
-      let P (q : Fin 4 × ValidCW shapeL) : Prop :=
-        (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
-        (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)
-      have hpart4 : (Finset.univ.filter P).card =
-          ∑ r : Fin 4, (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)).card := by
-        rw [Finset.card_filter, Fintype.sum_prod_type]
-        exact Finset.sum_congr rfl fun r _ => (Finset.card_filter _ _).symm
-      rw [hpart4, Fin.sum_univ_four]
-      have h0e : (Finset.univ.filter fun a : ValidCW shapeL => P (0, a)).card = cSingle mk1 mk2 wp.1 wp.2 :=
-        hcard_r0 mk1 mk2 wp.1 wp.2
-      have h1e : (Finset.univ.filter fun a : ValidCW shapeL => P (1, a)).card = cSingle mk2 mk1 wp.2 wp.1 :=
-        hcard_r1 mk1 mk2 wp.1 wp.2
-      rw [h0e, h1e]
-      have h23 (r : Fin 4) (hr : r.val = 2 ∨ r.val = 3) :
-          (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)).card =
-          if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then BGS_NL else 0 := by
-        by_cases hx0 : ((mk1 &&& 1) != 0) = true
-        · simp only [hx0, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
-          rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-          intro a ha; exact (Finset.mem_filter.mp ha).2.1 f30 ((mem_finsetOfMask mk1 f30).mpr hx0) (Or.inl (show r.val / 2 = 1 by omega))
-        · by_cases hy0 : ((mk2 &&& 1) != 0) = true
-          · simp only [hy0, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
-            rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
-            intro a ha; exact (Finset.mem_filter.mp ha).2.2 f30 ((mem_finsetOfMask mk2 f30).mpr hy0) (Or.inl (show r.val / 2 = 1 by omega))
-          · have hcond : (!((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0)) = true := by
-              cases h1b : ((mk1 &&& 1) != 0) <;> cases h2b : ((mk2 &&& 1) != 0) <;> simp_all
-            rw [if_pos hcond]
-            have hall : (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)) = Finset.univ := by
-              ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true, P]
-              refine ⟨fun j hj => ?_, fun j hj => ?_⟩
-              · fin_cases j
-                · exact absurd ((mem_finsetOfMask mk1 f30).mp hj) hx0
-                · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
-                  · change r.val = 1 at h1; omega
-                  · omega
-                · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
-                  rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
-                  · omega
-                  · change r.val = 1 at h2; omega
-              · fin_cases j
-                · exact absurd ((mem_finsetOfMask mk2 f30).mp hj) hy0
-                · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
-                  · change r.val = 0 at h1; omega
-                  · omega
-                · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
-                  rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
-                  · omega
-                  · change r.val = 0 at h2; omega
-            rw [hall, Finset.card_univ, card_validCW_shapeL]
-      rw [h23 2 (Or.inl rfl), h23 3 (Or.inr rfl)]
-      split_ifs <;> ring
-    simp_rw [hterm]
+      have hcard_eq : (Finset.univ.filter fun q : Fin 4 × R =>
+            (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+            (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)).card =
+          (cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
+          cSingle mk2 mk1 wp.2 wp.1 := by
+        let P (q : Fin 4 × ValidCW shapeL) : Prop :=
+          (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => (q.2.val k).val) j) ∧
+          (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => (q.2.val k).val) j)
+        have hfeq : (Finset.univ.filter fun q : Fin 4 × R =>
+              (∀ j ∈ finsetOfMask (n := 3) mk1, ¬ priorMeetsLGT ⟨0, by decide⟩ (fun k => (wp.1.val k).val) q.1 (fun k => ((word q.2).val k).val) j) ∧
+              (∀ j ∈ finsetOfMask (n := 3) mk2, ¬ priorMeetsLGT ⟨1, by decide⟩ (fun k => (wp.2.val k).val) q.1 (fun k => ((word q.2).val k).val) j)) =
+            Finset.univ.filter (fun q : Fin 4 × R => P (q.1, word q.2)) := by
+          ext q; simp only [Finset.mem_filter, Finset.mem_univ, true_and, P]
+        refine (congrArg Finset.card hfeq).trans ((card_filter_prod_word word W hword P).trans ?_)
+        have hpart4 : ∑ q ∈ Finset.univ.filter P, W q.2 =
+            ∑ r : Fin 4, ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (r, a)), W a := by
+          rw [Finset.sum_filter, Fintype.sum_prod_type]
+          exact Finset.sum_congr rfl fun r _ => (Finset.sum_filter _ _).symm
+        rw [hpart4, Fin.sum_univ_four]
+        have h0e : ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (0, a)), W a = cSingle mk1 mk2 wp.1 wp.2 :=
+          hwsum_r0 mk1 mk2 wp.1 wp.2
+        have h1e : ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (1, a)), W a = cSingle mk2 mk1 wp.2 wp.1 :=
+          hwsum_r1 mk1 mk2 wp.1 wp.2
+        rw [h0e, h1e]
+        have h23 (r : Fin 4) (hr : r.val = 2 ∨ r.val = 3) :
+            ∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P (r, a)), W a =
+            if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then BGS_NL else 0 := by
+          by_cases hx0 : ((mk1 &&& 1) != 0) = true
+          · simp only [hx0, Bool.not_true, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+            refine Finset.sum_eq_zero fun a ha => ?_
+            exfalso; exact (Finset.mem_filter.mp ha).2.1 f30 ((mem_finsetOfMask mk1 f30).mpr hx0) (Or.inl (show r.val / 2 = 1 by omega))
+          · by_cases hy0 : ((mk2 &&& 1) != 0) = true
+            · simp only [hy0, Bool.not_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+              refine Finset.sum_eq_zero fun a ha => ?_
+              exfalso; exact (Finset.mem_filter.mp ha).2.2 f30 ((mem_finsetOfMask mk2 f30).mpr hy0) (Or.inl (show r.val / 2 = 1 by omega))
+            · have hcond : (!((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0)) = true := by
+                cases h1b : ((mk1 &&& 1) != 0) <;> cases h2b : ((mk2 &&& 1) != 0) <;> simp_all
+              rw [if_pos hcond]
+              have hall : (Finset.univ.filter fun a : ValidCW shapeL => P (r, a)) = Finset.univ := by
+                ext a; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true, P]
+                refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+                · fin_cases j
+                  · exact absurd ((mem_finsetOfMask mk1 f30).mp hj) hx0
+                  · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
+                    · change r.val = 1 at h1; omega
+                    · omega
+                  · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
+                    rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
+                    · omega
+                    · change r.val = 1 at h2; omega
+                · fin_cases j
+                  · exact absurd ((mem_finsetOfMask mk2 f30).mp hj) hy0
+                  · unfold priorMeetsLGT; simp only [↓reduceIte]; rintro (h1 | ⟨h2, _⟩)
+                    · change r.val = 0 at h1; omega
+                    · omega
+                  · unfold priorMeetsLGT; simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
+                    rintro (⟨h1, _⟩ | ⟨_, h2, _⟩)
+                    · omega
+                    · change r.val = 0 at h2; omega
+              rw [hall, hWtot]
+        rw [h23 2 (Or.inl rfl), h23 3 (Or.inr rfl)]
+        split_ifs <;> ring
+      rw [hcard_eq]
+    simp_rw [Nat.cast_mul, hterm, Finset.mul_sum]
     rw [Finset.sum_comm]; simp_rw [Finset.sum_comm (s := Finset.univ)]
-    -- Match `tvL2L1Fast p1TblL` at index `m - 1`
+    -- Match weighted `tvL2L1Fast p1TblL` at index `m - 1`
     have hgroupPowSum_spec (x0 x1 x2 : Bool) (v0 : Nat) (v1r : Bool) (ws : List (Nat × Nat × Nat)) :
         (groupPowSum pfGridLLit x0 x1 x2 v0 v1r ws).length = 7 ∧
         ∀ k < 7, listGetN (groupPowSum pfGridLLit x0 x1 x2 v0 v1r ws) k =
-          (ws.map fun w => (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
+          (ws.map fun w => wtL3 w * (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
             (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) ^ k).sum := by
       have hfold : ∀ (l : List (Nat × Nat × Nat)) (acc : List Nat), acc.length = 7 →
           (l.foldl (fun a w =>
-            let r0 := min (if x0 then w.1 else 11) v0
-            let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
-            let r2 := if x2 then w.2.2 else 21
-            addScaled7 1 (getGrid3 pfGridLLit r0 r1 r2) a) acc).length = 7 ∧
+            let ww := wtL3 w
+            if ww = 0 then a
+            else
+              let r0 := min (if x0 then w.1 else 11) v0
+              let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
+              let r2 := if x2 then w.2.2 else 21
+              addScaled7 ww (getGrid3 pfGridLLit r0 r1 r2) a) acc).length = 7 ∧
           ∀ k < 7, listGetN (l.foldl (fun a w =>
-            let r0 := min (if x0 then w.1 else 11) v0
-            let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
-            let r2 := if x2 then w.2.2 else 21
-            addScaled7 1 (getGrid3 pfGridLLit r0 r1 r2) a) acc) k =
-            listGetN acc k + (l.map fun w => (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
+            let ww := wtL3 w
+            if ww = 0 then a
+            else
+              let r0 := min (if x0 then w.1 else 11) v0
+              let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
+              let r2 := if x2 then w.2.2 else 21
+              addScaled7 ww (getGrid3 pfGridLLit r0 r1 r2) a) acc) k =
+            listGetN acc k + (l.map fun w => wtL3 w * (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
               (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) ^ k).sum := by
         intro l; induction l with
         | nil => intro acc hacc; simp [hacc]
         | cons w ws ih =>
           intro acc hacc
-          have hsc := addScaled7_spec 1 (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
-            (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) acc hacc
-          have hih := ih _ hsc.1
-          refine ⟨hih.1, fun k hk => ?_⟩
-          simp only [List.foldl_cons, List.map_cons, List.sum_cons, hih.2 k hk, hsc.2 k hk, one_mul]; omega
+          by_cases hww : wtL3 w = 0
+          · have hih := ih acc hacc
+            refine ⟨by simp only [List.foldl_cons, hww, ↓reduceIte]; exact hih.1, fun k hk => ?_⟩
+            simp only [List.foldl_cons, List.map_cons, List.sum_cons, hww, ↓reduceIte, zero_mul, Nat.zero_add]
+            exact hih.2 k hk
+          · have hsc := addScaled7_spec (wtL3 w) (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
+              (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) acc hacc
+            have hih := ih _ hsc.1
+            refine ⟨by simp only [List.foldl_cons, if_neg hww]; exact hih.1, fun k hk => ?_⟩
+            simp only [List.foldl_cons, List.map_cons, List.sum_cons, if_neg hww, hih.2 k hk, hsc.2 k hk]
+            omega
       have hr := hfold ws [0, 0, 0, 0, 0, 0, 0] rfl
       refine ⟨hr.1, fun k hk => ?_⟩
       unfold groupPowSum; dsimp only; rw [hr.2 k hk]
@@ -3752,6 +3972,7 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((∑ wp : ValidCW shapeL × ValidCW shapeL,
+            W wp.1 * W wp.2 *
             ((cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
              cSingle mk2 mk1 wp.2 wp.1) ^ m : Nat) : Int) := by
       let gIdx := List.zip (List.range lgtGroups.length) lgtGroups
@@ -3774,11 +3995,11 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
         gIdx.foldl (fun sg1 ⟨g1i, (a0g, a2zg, ws1)⟩ =>
           let u0 := if x0 then a0g else 11
           let u1r := x2 && a2zg
-          let n1 := ws1.length
+          let n1 := (ws1.map wtL3).sum
           gIdx.foldl (fun sg2 ⟨g2i, (b0g, b2zg, ws2)⟩ =>
             let v0 := if y0 then b0g else 11
             let v1r := y2 && b2zg
-            let n2 := ws2.length
+            let n2 := (ws2.map wtL3).sum
             let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1i mk1 v0 v1r
             let sB := if x1 then [n2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2i mk2 u0 u1r
             let sAc := shiftPowVec c23 sA
@@ -3787,14 +4008,15 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (innerSum mk1 mk2).length = 6 ∧
           listGetN (innerSum mk1 mk2) (m - 1) =
             ∑ wp : ValidCW shapeL × ValidCW shapeL,
+              W wp.1 * W wp.2 *
               ((cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
                cSingle mk2 mk1 wp.2 wp.1) ^ m := by
         let x0 := (mk1 &&& 1) != 0; let x1 := (mk1 &&& 2) != 0; let x2 := (mk1 &&& 4) != 0
         let y0 := (mk2 &&& 1) != 0; let y1 := (mk2 &&& 2) != 0; let y2 := (mk2 &&& 4) != 0
         let c23 : Nat := if !x0 && !y0 then 2 * BGS_NL else 0
         let pairTerm (g1 g2 : Nat × (Nat × Bool × List (Nat × Nat × Nat))) : List Nat :=
-          let u0 := if x0 then g1.2.1 else 11; let u1r := x2 && g1.2.2.1; let n1 := g1.2.2.2.length
-          let v0 := if y0 then g2.2.1 else 11; let v1r := y2 && g2.2.2.1; let n2 := g2.2.2.2.length
+          let u0 := if x0 then g1.2.1 else 11; let u1r := x2 && g1.2.2.1; let n1 := (g1.2.2.2.map wtL3).sum
+          let v0 := if y0 then g2.2.1 else 11; let v1r := y2 && g2.2.2.1; let n2 := (g2.2.2.2.map wtL3).sum
           let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 v0 v1r
           let sB := if x1 then [n2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 u0 u1r
           conv1to6 (shiftPowVec c23 sA) sB
@@ -3820,11 +4042,11 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
             rw [heq, hge]; exact ⟨hi', rfl⟩
           have hg1le : g1.2.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg1'.2 ▸ listGet_mem _ lgtGroups hg1'.1))
           have hg2le : g2.2.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg2'.2 ▸ listGet_mem _ lgtGroups hg2'.1))
-          have hsA : (if y1 then [g1.2.2.2.length, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 (if y0 then g2.2.1 else 11) (y2 && g2.2.2.1)).length = 7 := by
+          have hsA : (if y1 then [(g1.2.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 (if y0 then g2.2.1 else 11) (y2 && g2.2.2.1)).length = 7 := by
             by_cases hy1 : y1 = true
             · rw [if_pos hy1]; rfl
             · rw [if_neg hy1, hgetP1L _ _ _ _ hg1'.1 h1lt (by split_ifs <;> omega)]; exact (hgroupPowSum_spec _ _ _ _ _ _).1
-          have hsB : (if x1 then [g2.2.2.2.length, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 (if x0 then g1.2.1 else 11) (x2 && g1.2.2.1)).length = 7 := by
+          have hsB : (if x1 then [(g2.2.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 (if x0 then g1.2.1 else 11) (x2 && g1.2.2.1)).length = 7 := by
             by_cases hx1 : x1 = true
             · rw [if_pos hx1]; rfl
             · rw [if_neg hx1, hgetP1L _ _ _ _ hg2'.1 h2lt (by split_ifs <;> omega)]; exact (hgroupPowSum_spec _ _ _ _ _ _).1
@@ -3876,29 +4098,32 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
                  (min (if a1 then wA.2.1 else 17) (if b2 && (wB.2.2 == 0) then 16 else 17)) (if a2 then wA.2.2 else 21)
         rw [Fintype.sum_prod_type]
         have hsum_enum : (∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL,
-            ((cSingle mk1 mk2 w1 w2 + c23) + cSingle mk2 mk1 w2 w1) ^ m) =
+            W w1 * W w2 * ((cSingle mk1 mk2 w1 w2 + c23) + cSingle mk2 mk1 w2 w1) ^ m) =
             (lgtGroups.map fun g1 => (lgtGroups.map fun g2 =>
-              (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum).sum := by
+              (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum).sum := by
           have hc_eq (mkA mkB : Nat) (wA wB : ValidCW shapeL) :
               cSingle mkA mkB wA wB = cS3 mkA mkB ((wA.val f30).val, (wA.val f31).val, (wA.val f32).val)
                 ((wB.val f30).val, (wB.val f31).val, (wB.val f32).val) := rfl
+          have hW3 : ∀ w : ValidCW shapeL, W w = wtL3 ((w.val f30).val, (w.val f31).val, (w.val f32).val) := hW
           have hstep1 : (∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL,
-              ((cSingle mk1 mk2 w1 w2 + c23) + cSingle mk2 mk1 w2 w1) ^ m) =
+              W w1 * W w2 * ((cSingle mk1 mk2 w1 w2 + c23) + cSingle mk2 mk1 w2 w1) ^ m) =
               ∑ w1 : ValidCW shapeL, (enumCWL3.map fun w2 =>
+                wtL3 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val) * wtL3 w2 *
                 ((cS3 mk1 mk2 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val) w2 + c23) +
                  cS3 mk2 mk1 w2 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val)) ^ m).sum :=
             Finset.sum_congr rfl fun w1 _ => by
-              refine (Finset.sum_congr rfl fun w2 _ => by rw [hc_eq, hc_eq]).trans ?_
+              refine (Finset.sum_congr rfl fun w2 _ => by rw [hc_eq, hc_eq, hW3 w1, hW3 w2]).trans ?_
               exact sum_validCWL_eq_enumCWL3 (fun w2 =>
+                wtL3 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val) * wtL3 w2 *
                 ((cS3 mk1 mk2 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val) w2 + c23) +
                  cS3 mk2 mk1 w2 ((w1.val f30).val, (w1.val f31).val, (w1.val f32).val)) ^ m)
           rw [hstep1]
-          rw [sum_validCWL_eq_enumCWL3 (fun w1 => (enumCWL3.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum)]
+          rw [sum_validCWL_eq_enumCWL3 (fun w1 => (enumCWL3.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum)]
           rw [sum_enumCWL3_eq_groups]
           refine congrArg List.sum (List.map_congr_left fun g1 _ => ?_)
           have hswap : ∀ (l : List (Nat × Nat × Nat)),
-              (l.map fun w1 => (lgtGroups.map fun g2 => (g2.2.2.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum =
-              (lgtGroups.map fun g2 => (l.map fun w1 => (g2.2.2.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum := by
+              (l.map fun w1 => (lgtGroups.map fun g2 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum =
+              (lgtGroups.map fun g2 => (l.map fun w1 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum).sum := by
             intro l; induction l with
             | nil => simp
             | cons w1 ws ih =>
@@ -3908,8 +4133,8 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
                 intro α ls f1 f2; induction ls with | nil => simp | cons _ _ ihl => simp only [List.map_cons, List.sum_cons]; omega
               exact hadd_map lgtGroups _ _
           have hinner_g (w1 : Nat × Nat × Nat) :
-              (enumCWL3.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum =
-              (lgtGroups.map fun g2 => (g2.2.2.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum :=
+              (enumCWL3.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum =
+              (lgtGroups.map fun g2 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum :=
             sum_enumCWL3_eq_groups _
           rw [List.map_congr_left (fun w1 _ => hinner_g w1), hswap]
         rw [hsum_enum]
@@ -3936,16 +4161,16 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
         have hg2tags : ∀ w2 ∈ g2.2.2, w2.1 = g2.1 ∧ (w2.2.2 == 0) = g2.2.1 := fun w2 hw2 => by
           have h := List.all_eq_true.mp (List.all_eq_true.mp lgtGroups_tags_ok g2 (listGet_mem _ lgtGroups hi2')) w2 hw2
           simp only [Bool.and_eq_true, beq_iff_eq] at h; exact h
-        -- Compute `sA` and `sB` values for `k < 7`
-        let sA := if y1 then [g1.2.2.length, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i1 mk1 (if y0 then g2.1 else 11) (y2 && g2.2.1)
-        let sB := if x1 then [g2.2.2.length, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i2 mk2 (if x0 then g1.1 else 11) (x2 && g1.2.1)
+        -- Compute weighted `sA` and `sB` values for `k < 7`
+        let sA := if y1 then [(g1.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i1 mk1 (if y0 then g2.1 else 11) (y2 && g2.2.1)
+        let sB := if x1 then [(g2.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i2 mk2 (if x0 then g1.1 else 11) (x2 && g1.2.1)
         let cA (w1 : Nat × Nat × Nat) : Nat :=
           if y1 then 0 else getGrid3 pfGridLLit (min (if x0 then w1.1 else 11) (if y0 then g2.1 else 11))
             (min (if x1 then w1.2.1 else 17) (if y2 && g2.2.1 then 16 else 17)) (if x2 then w1.2.2 else 21)
         let cB (w2 : Nat × Nat × Nat) : Nat :=
           if x1 then 0 else getGrid3 pfGridLLit (min (if y0 then w2.1 else 11) (if x0 then g1.1 else 11))
             (min (if y1 then w2.2.1 else 17) (if x2 && g1.2.1 then 16 else 17)) (if y2 then w2.2.2 else 21)
-        have hsA_val : sA.length = 7 ∧ ∀ k < 7, listGetN sA k = (g1.2.2.map fun w1 => (cA w1) ^ k).sum := by
+        have hsA_val : sA.length = 7 ∧ ∀ k < 7, listGetN sA k = (g1.2.2.map fun w1 => wtL3 w1 * (cA w1) ^ k).sum := by
           dsimp only [sA, cA]; cases hy1 : y1
           · simp only [Bool.false_eq_true, ↓reduceIte]
             rw [hgetP1L i1 mk1 _ _ hi1' h1lt (by split_ifs <;> omega)]
@@ -3954,11 +4179,11 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
             intro k hk; cases k with
             | zero => simp [listGetN]
             | succ k' =>
-              have h0 : listGetN [g1.2.2.length, 0, 0, 0, 0, 0, 0] (k' + 1) = 0 := by
+              have h0 : listGetN [(g1.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] (k' + 1) = 0 := by
                 have hk' : k' < 6 := by omega
                 interval_cases k' <;> rfl
               rw [h0, zero_pow (Nat.succ_ne_zero k')]; simp
-        have hsB_val : sB.length = 7 ∧ ∀ k < 7, listGetN sB k = (g2.2.2.map fun w2 => (cB w2) ^ k).sum := by
+        have hsB_val : sB.length = 7 ∧ ∀ k < 7, listGetN sB k = (g2.2.2.map fun w2 => wtL3 w2 * (cB w2) ^ k).sum := by
           dsimp only [sB, cB]; cases hx1 : x1
           · simp only [Bool.false_eq_true, ↓reduceIte]
             rw [hgetP1L i2 mk2 _ _ hi2' h2lt (by split_ifs <;> omega)]
@@ -3967,7 +4192,7 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
             intro k hk; cases k with
             | zero => simp [listGetN]
             | succ k' =>
-              have h0 : listGetN [g2.2.2.length, 0, 0, 0, 0, 0, 0] (k' + 1) = 0 := by
+              have h0 : listGetN [(g2.2.2.map wtL3).sum, 0, 0, 0, 0, 0, 0] (k' + 1) = 0 := by
                 have hk' : k' < 6 := by omega
                 interval_cases k' <;> rfl
               rw [h0, zero_pow (Nat.succ_ne_zero k')]; simp
@@ -3975,9 +4200,9 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
         have hconv := (hconv_spec (shiftPowVec c23 sA) sB hsAc_val.1 hsB_val.1).2 (m - 1) (by omega)
         change listGetN (conv1to6 (shiftPowVec c23 sA) sB) (m - 1) = _
         rw [hconv, show m - 1 + 2 = m + 1 by omega, show m - 1 + 1 = m by omega]
-        -- Expand `((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1)^m` via `add_pow` twice!
-        have hcongr_rhs : (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum =
-            (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => ((cA w1 + c23) + cB w2) ^ m).sum).sum := by
+        -- Expand `wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1)^m` via `add_pow` twice!
+        have hcongr_rhs : (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cS3 mk1 mk2 w1 w2 + c23) + cS3 mk2 mk1 w2 w1) ^ m).sum).sum =
+            (g1.2.2.map fun w1 => (g2.2.2.map fun w2 => wtL3 w1 * wtL3 w2 * ((cA w1 + c23) + cB w2) ^ m).sum).sum := by
           refine congrArg List.sum (List.map_congr_left fun w1 hw1 => congrArg List.sum (List.map_congr_left fun w2 hw2 => ?_))
           obtain ⟨hw10, hw12⟩ := hg1tags w1 hw1
           obtain ⟨hw20, hw22⟩ := hg2tags w2 hw2
@@ -3991,9 +4216,9 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           | nil => simp
           | cons a as ih => simp only [List.map_cons, List.sum_cons, ih, ← Finset.sum_add_distrib]
         have hexp (w1 w2 : Nat × Nat × Nat) :
-            ((cA w1 + c23) + cB w2) ^ m =
-            ∑ k ∈ Finset.range (m + 1), m.choose k * (cA w1 + c23) ^ k * (cB w2) ^ (m - k) := by
-          rw [add_pow]; refine Finset.sum_congr rfl fun k _ => by simp only [Nat.cast_id]; ring
+            wtL3 w1 * wtL3 w2 * ((cA w1 + c23) + cB w2) ^ m =
+            ∑ k ∈ Finset.range (m + 1), m.choose k * (wtL3 w1 * (cA w1 + c23) ^ k) * (wtL3 w2 * (cB w2) ^ (m - k)) := by
+          rw [add_pow, Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by simp only [Nat.cast_id]; ring
         simp_rw [hexp, hlist_sum_add]
         refine Finset.sum_congr rfl fun k hk => ?_
         have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
@@ -4002,17 +4227,17 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
             c * (ls.map f).sum = (ls.map fun a => c * f a).sum := by
           intro α c ls f; induction ls with | nil => simp | cons _ _ ih => simp [Nat.mul_add, ih]
         have hpow_cA : ∑ j ∈ Finset.range (k + 1), k.choose j * listGetN sA j * c23 ^ (k - j) =
-            (g1.2.2.map fun w1 => (cA w1 + c23) ^ k).sum := by
+            (g1.2.2.map fun w1 => wtL3 w1 * (cA w1 + c23) ^ k).sum := by
           have h1 : ∀ j ∈ Finset.range (k + 1),
               k.choose j * listGetN sA j * c23 ^ (k - j) =
-              (g1.2.2.map fun w1 => k.choose j * (cA w1) ^ j * c23 ^ (k - j)).sum := by
+              (g1.2.2.map fun w1 => wtL3 w1 * (k.choose j * (cA w1) ^ j * c23 ^ (k - j))).sum := by
             intro j hj
             rw [hsA_val.2 j (by have := Finset.mem_range.mp hj; omega)]
             rw [Nat.mul_right_comm, hmul_list]
             refine congrArg List.sum (List.map_congr_left fun w1 _ => by ring)
           rw [Finset.sum_congr rfl h1, ← hlist_sum_add]
           refine congrArg List.sum (List.map_congr_left fun w1 _ => ?_)
-          rw [add_pow]; refine Finset.sum_congr rfl fun j _ => by simp only [Nat.cast_id]; ring
+          rw [add_pow, Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ => by simp only [Nat.cast_id]; ring
         rw [hpow_cA]
         have hmulR : ∀ {α : Type} (ls : List α) (f : α → Nat) (c : Nat),
             (ls.map f).sum * c = (ls.map fun a => f a * c).sum := by
@@ -4076,11 +4301,11 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
               gIdx.foldl (fun sg1 ⟨g1i, (a0g, a2zg, ws1)⟩ =>
                 let u0 := if x0 then a0g else 11
                 let u1r := x2 && a2zg
-                let n1 := ws1.length
+                let n1 := (ws1.map wtL3).sum
                 gIdx.foldl (fun sg2 ⟨g2i, (b0g, b2zg, ws2)⟩ =>
                   let v0 := if y0 then b0g else 11
                   let v1r := y2 && b2zg
-                  let n2 := ws2.length
+                  let n2 := (ws2.map wtL3).sum
                   let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L tbl g1i mk1 v0 v1r
                   let sB := if x1 then [n2, 0, 0, 0, 0, 0, 0] else getP1L tbl g2i mk2 u0 u1r
                   let sAc := shiftPowVec c23 sA
@@ -4096,80 +4321,98 @@ private theorem lgtPairNum_01_eq {I : Type*} [Fintype I] (h1 : 1 ≤ Fintype.car
           (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((∑ wp : ValidCW shapeL × ValidCW shapeL,
+            W wp.1 * W wp.2 *
             ((cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
              cSingle mk2 mk1 wp.2 wp.1) ^ m : Nat) : Int) =
         ∑ mk1 ∈ Finset.range 8, ∑ mk2 ∈ Finset.range 8, ∑ wp : ValidCW shapeL × ValidCW shapeL,
-          (if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
+          ((W wp.1 : Int) * (W wp.2 : Int)) *
+          ((if ((((mk1 &&& 1) + ((mk1 >>> 1) &&& 1) + ((mk1 >>> 2) &&& 1)) +
                 ((mk2 &&& 1) + ((mk2 >>> 1) &&& 1) + ((mk2 >>> 2) &&& 1))) % 2 = 1) then (-1 : Int) else 1) *
           ((((cSingle mk1 mk2 wp.1 wp.2 + (if !((mk1 &&& 1) != 0) && !((mk2 &&& 1) != 0) then 2 * BGS_NL else 0)) +
-             cSingle mk2 mk1 wp.2 wp.1) ^ m : Nat) : Int) := by
+             cSingle mk2 mk1 wp.2 wp.1) ^ m : Nat) : Int)) := by
       refine Finset.sum_congr rfl fun mk1 _ => Finset.sum_congr rfl fun mk2 _ => ?_
       rw [Nat.cast_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun wp _ => by push_cast; ring
     rw [← hsum_comm_eq, ← hfast, tvL2_l1_ok, listGet_map_range (0 : Int) 6 _ (by omega), show m - 1 + 1 = m by omega]
   exact_mod_cast hcast
 
-/-- Exact 2-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage upper bound
+/-- Exact weighted 2-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage upper bound
     at `2^256` precision, valid for ALL `m = Fintype.card I`. -/
-theorem lgtLocal2Bound256 (I : Type*) [Fintype I] :
-    ((∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
+theorem lgtLocal2Bound256W (W : ValidCW shapeL → ℕ)
+    (hW : ∀ w, W w = OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0)
+    {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shapeL)
+    (hword : ∀ a, mult word a = W a) (I : Type*) [Fintype I] :
+    ((∑ x : (Fin 4 × R) × (Fin 4 × R),
+        (Finset.univ.filter (fun p : I → Fin 4 × R =>
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
+            priorMeetsLGT x.1.1 (fun k => ((word x.1.2).val k).val) (p i).1
+              (fun k => ((word (p i).2).val k).val) j) ∧
           (∀ j : Fin 3, ∃ i : I,
-            priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card : ℚ) /
-      ((4 * BGS_NL : ℚ) ^ (Fintype.card I + 2))) ≤
+            priorMeetsLGT x.2.1 (fun k => ((word x.2.2).val k).val) (p i).1
+              (fun k => ((word (p i).2).val k).val) j))).card : ℚ) /
+      ((4 * Fintype.card R : ℚ) ^ (Fintype.card I + 2))) ≤
       (tvL2_256 (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
   let m := Fintype.card I
-  have hden_pos : (0 : ℚ) < (4 * BGS_NL : ℚ) ^ (m + 2) := by unfold BGS_NL; positivity
+  have hWgrid : ∀ w : ValidCW shapeL,
+      W w = getGrid3 wGridLWLit (w.val f30).val (w.val f31).val (w.val f32).val :=
+    fun w => (hW w).trans (wtL_eq_grid w)
+  have hWtot : ∑ w : ValidCW shapeL, W w = BGS_NL := by
+    unfold BGS_NL; exact wsum_totalL W hW
+  have hR : Fintype.card R = BGS_NL := by
+    rw [card_eq_sum_mult word]
+    simp_rw [hword]
+    exact hWtot
+  have hden_pos : (0 : ℚ) < (4 * Fintype.card R : ℚ) ^ (m + 2) := by rw [hR]; unfold BGS_NL; positivity
   by_cases hm0 : m = 0
   · have hEmpty : IsEmpty I := Fintype.card_eq_zero_iff.mp hm0
-    have hzero : ∀ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-        (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card = 0 := by
+    have hzero : ∀ x : (Fin 4 × R) × (Fin 4 × R),
+        (Finset.univ.filter (fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => ((word x.1.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => ((word x.2.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j))).card = 0 := by
       intro x; rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
       intro p hp; obtain ⟨i, _⟩ := (Finset.mem_filter.mp hp).2.1 f30; exact hEmpty.elim i
     simp only [hzero, Finset.sum_const_zero, Nat.cast_zero, zero_div]
     exact div_nonneg (Nat.cast_nonneg _) pUnit_pos_q.le
   · by_cases hm6 : m ≤ 6
-    · have hreidx : (∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
-            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card) =
-          ∑ l1 : Fin 4, ∑ l2 : Fin 4, lgtPairNum I l1 l2 := by
-        let e : ((Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL)) ≃
-            (Fin 4 × Fin 4) × (ValidCW shapeL × ValidCW shapeL) :=
+    · have hreidx : (∑ x : (Fin 4 × R) × (Fin 4 × R),
+          (Finset.univ.filter (fun p : I → Fin 4 × R =>
+            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => ((word x.1.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => ((word x.2.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j))).card) =
+          ∑ l1 : Fin 4, ∑ l2 : Fin 4, lgtPairNumR word I l1 l2 := by
+        let e : ((Fin 4 × R) × (Fin 4 × R)) ≃ (Fin 4 × Fin 4) × (R × R) :=
           { toFun := fun x => ((x.1.1, x.2.1), (x.1.2, x.2.2))
             invFun := fun y => ((y.1.1, y.2.1), (y.1.2, y.2.2))
             left_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ => rfl
             right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ => rfl }
-        refine (Fintype.sum_equiv e _ (fun y => (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT y.1.1 (fun k => (y.2.1.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT y.1.2 (fun k => (y.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card) (fun _ => rfl)).trans ?_
+        refine (Fintype.sum_equiv e _ (fun y => (Finset.univ.filter (fun p : I → Fin 4 × R =>
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT y.1.1 (fun k => ((word y.2.1).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+          (∀ j : Fin 3, ∃ i : I, priorMeetsLGT y.1.2 (fun k => ((word y.2.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j))).card) (fun _ => rfl)).trans ?_
         rw [Fintype.sum_prod_type, Fintype.sum_prod_type]; rfl
-      have hsym : ∑ l1 : Fin 4, ∑ l2 : Fin 4, lgtPairNum I l1 l2 =
+      have hsym : ∑ l1 : Fin 4, ∑ l2 : Fin 4, lgtPairNumR word I l1 l2 =
           4 * (tvL2NumL0.getD m 0 + tvL2NumL1.getD m 0 + 2 * tvL2NumL2.getD m 0) := by
-        have hper (l1 : Fin 4) : ∑ l2 : Fin 4, lgtPairNum I l1 l2 =
+        have hper (l1 : Fin 4) : ∑ l2 : Fin 4, lgtPairNumR word I l1 l2 =
             tvL2NumL0.getD m 0 + tvL2NumL1.getD m 0 + 2 * tvL2NumL2.getD m 0 := by
           let ex : Fin 4 ≃ Fin 4 :=
             { toFun := fun x => x ^^^ l1, invFun := fun x => x ^^^ l1,
               left_inv := fin4_xor_cancel l1, right_inv := fin4_xor_cancel l1 }
-          rw [Fintype.sum_equiv ex _ (fun l2 => lgtPairNum I ⟨0, by decide⟩ l2) (fun l2 => by
-            have h := lgtPairNum_xor I l1 l1 l2
+          rw [Fintype.sum_equiv ex _ (fun l2 => lgtPairNumR word I ⟨0, by decide⟩ l2) (fun l2 => by
+            have h := lgtPairNumR_xor word I l1 l1 l2
             rw [fin4_xor_self l1] at h; exact h.symm)]
           rw [Fin.sum_univ_four]
-          change lgtPairNum I ⟨0, by decide⟩ ⟨0, by decide⟩ + lgtPairNum I ⟨0, by decide⟩ ⟨1, by decide⟩ +
-            lgtPairNum I ⟨0, by decide⟩ ⟨2, by decide⟩ + lgtPairNum I ⟨0, by decide⟩ ⟨3, by decide⟩ = _
-          rw [lgtPairNum_03_eq_02,
-              lgtPairNum_00_eq (by omega) hm6, lgtPairNum_01_eq (by omega) hm6, lgtPairNum_02_eq (by omega) hm6]
+          change lgtPairNumR word I ⟨0, by decide⟩ ⟨0, by decide⟩ + lgtPairNumR word I ⟨0, by decide⟩ ⟨1, by decide⟩ +
+            lgtPairNumR word I ⟨0, by decide⟩ ⟨2, by decide⟩ + lgtPairNumR word I ⟨0, by decide⟩ ⟨3, by decide⟩ = _
+          rw [lgtPairNumR_03_eq_02,
+              lgtPairNumR_00_eq W hWgrid hWtot word hword (by omega) hm6,
+              lgtPairNumR_01_eq W hWgrid hWtot word hword (by omega) hm6,
+              lgtPairNumR_02_eq W hWgrid hWtot word hword (by omega) hm6]
           ring
         simp_rw [hper, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
       rw [← Nat.cast_sum, hreidx, hsym]
       have hcert := of_decide_eq_true (List.all_eq_true.mp tvL2_256_cert (m - 1) (List.mem_range.mpr (by omega)))
       rw [show m - 1 + 1 = m by omega] at hcert
       rw [div_le_div_iff₀ hden_pos pUnit_pos_q]
-      have hden_eq : (4 * BGS_NL : ℚ) ^ (m + 2) = 4 * ((4 ^ (m + 1) * BGS_NL ^ (m + 2) : Nat) : ℚ) := by
-        push_cast; rw [mul_pow, show (4 : ℚ) ^ (m + 2) = 4 * (4 : ℚ) ^ (m + 1) by rw [pow_succ]; ring]; ring
+      have hden_eq : (4 * Fintype.card R : ℚ) ^ (m + 2) = 4 * ((4 ^ (m + 1) * BGS_NL ^ (m + 2) : Nat) : ℚ) := by
+        rw [hR]; push_cast; rw [mul_pow, show (4 : ℚ) ^ (m + 2) = 4 * (4 : ℚ) ^ (m + 1) by rw [pow_succ]; ring]; ring
       rw [hden_eq]
       have hcert_q : ((tvL2NumL0.getD m 0 + tvL2NumL1.getD m 0 + 2 * tvL2NumL2.getD m 0 : Nat) : ℚ) * (PUNIT : ℚ) ≤
           (tvL2_256 m : ℚ) * ((4 ^ (m + 1) * BGS_NL ^ (m + 2) : Nat) : ℚ) := by exact_mod_cast hcert
@@ -4178,16 +4421,16 @@ theorem lgtLocal2Bound256 (I : Type*) [Fintype I] :
       push_cast at hcert_q ⊢; linarith
     · have htv : tvL2_256 m = PUNIT := by unfold tvL2_256; rw [if_neg (by omega)]
       rw [htv, div_self pUnit_pos_q.ne', div_le_one hden_pos]
-      have hle : (∑ x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL),
-          (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
-            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => (x.1.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j) ∧
-            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => (x.2.2.val k).val) (p i).1 (fun k => ((p i).2.val k).val) j))).card) ≤
-          (4 * BGS_NL) ^ (m + 2) := by
-        calc _ ≤ ∑ _x : (Fin 4 × ValidCW shapeL) × (Fin 4 × ValidCW shapeL), Fintype.card (I → Fin 4 × ValidCW shapeL) :=
+      have hle : (∑ x : (Fin 4 × R) × (Fin 4 × R),
+          (Finset.univ.filter (fun p : I → Fin 4 × R =>
+            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.1.1 (fun k => ((word x.1.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j) ∧
+            (∀ j : Fin 3, ∃ i : I, priorMeetsLGT x.2.1 (fun k => ((word x.2.2).val k).val) (p i).1 (fun k => ((word (p i).2).val k).val) j))).card) ≤
+          (4 * Fintype.card R) ^ (m + 2) := by
+        calc _ ≤ ∑ _x : (Fin 4 × R) × (Fin 4 × R), Fintype.card (I → Fin 4 × R) :=
               Finset.sum_le_sum fun _ _ => (Finset.card_le_univ _).trans_eq Finset.card_univ
-          _ = (4 * BGS_NL) ^ (m + 2) := by
+          _ = (4 * Fintype.card R) ^ (m + 2) := by
               simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_prod,
-                Fintype.card_fun, Fintype.card_fin, card_validCW_shapeL, BGS_NL]; ring
+                Fintype.card_fun, Fintype.card_fin]; ring
       exact_mod_cast hle
 
 end ClassicalPairLocal

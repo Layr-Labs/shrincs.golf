@@ -183,7 +183,7 @@ theorem packRank5_unpackRank5 {w : BitVec 64} (hw : w.toNat < HMSG_M2_LIM) :
 
 /-! ### `HTPos`, `BgsChoice`, `GoodDigest`, and Sparse De Bruijn Owners -/
 
-/-- Hypertree leaf coordinates `(lf0, lf1, lf2, lf3) ∈ 992 × 992 × 512 × 416`. -/
+/-- Hypertree leaf coordinates `(lf0, lf1, lf2, lf3) ∈ 1024 × 992 × 512 × 416`. -/
 abbrev HTPos := Fin (htN 0) × Fin (htN 1) × Fin (htN 2) × Fin (htN 3)
 
 /-- Packed 38-bit integer representation `lf0 | (lf1 << 10) | (lf2 << 20) | (lf3 << 29)`. -/
@@ -193,7 +193,7 @@ def htPosToNat (p : HTPos) : Nat :=
 def htPosToBV (p : HTPos) : BitVec 38 := BitVec.ofNat 38 (htPosToNat p)
 
 theorem htPosToNat_lt (p : HTPos) : htPosToNat p < 2 ^ 38 := by
-  have h0 : p.1.val < 992 := p.1.isLt
+  have h0 : p.1.val < 1024 := p.1.isLt
   have h1 : p.2.1.val < 992 := p.2.1.isLt
   have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
   have h3 : p.2.2.2.val < 416 := p.2.2.2.isLt
@@ -203,25 +203,25 @@ theorem htPosToBV_toNat (p : HTPos) : (htPosToBV p).toNat = htPosToNat p := by
   unfold htPosToBV; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (htPosToNat_lt p)]
 
 theorem htLeaf_htPosToNat_0 (p : HTPos) : htLeaf 0 (htPosToNat p) = p.1.val := by
-  have h0 : p.1.val < 992 := p.1.isLt
+  have h0 : p.1.val < 1024 := p.1.isLt
   change (htPosToNat p / 2 ^ 0) % 2 ^ 10 = p.1.val
   unfold htPosToNat; omega
 
 theorem htLeaf_htPosToNat_1 (p : HTPos) : htLeaf 1 (htPosToNat p) = p.2.1.val := by
-  have h0 : p.1.val < 992 := p.1.isLt
+  have h0 : p.1.val < 1024 := p.1.isLt
   have h1 : p.2.1.val < 992 := p.2.1.isLt
   change (htPosToNat p / 2 ^ 10) % 2 ^ 10 = p.2.1.val
   unfold htPosToNat; omega
 
 theorem htLeaf_htPosToNat_2 (p : HTPos) : htLeaf 2 (htPosToNat p) = p.2.2.1.val := by
-  have h0 : p.1.val < 992 := p.1.isLt
+  have h0 : p.1.val < 1024 := p.1.isLt
   have h1 : p.2.1.val < 992 := p.2.1.isLt
   have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
   change (htPosToNat p / 2 ^ 20) % 2 ^ 9 = p.2.2.1.val
   unfold htPosToNat; omega
 
 theorem htLeaf_htPosToNat_3 (p : HTPos) : htLeaf 3 (htPosToNat p) = p.2.2.2.val := by
-  have h0 : p.1.val < 992 := p.1.isLt
+  have h0 : p.1.val < 1024 := p.1.isLt
   have h1 : p.2.1.val < 992 := p.2.1.isLt
   have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
   have h3 : p.2.2.2.val < 416 := p.2.2.2.isLt
@@ -406,9 +406,9 @@ def mkGoodDigestOfAns (a : BitVec 256) : GoodDigest :=
   let lf1Lo := (w0 / 32) % 32
   let lf2Val := (w0 / 2 ^ 10) % 512
   let lf3Lo := (w0 / 2 ^ 19) % 32
-  let lf0Hi := posHi % 31
-  let lf1Hi := (posHi / 31) % 31
-  let lf3Hi := (posHi / (31 * 31)) % 13
+  let lf0Hi := posHi % 32
+  let lf1Hi := (posHi / 32) % 31
+  let lf3Hi := (posHi / (32 * 31)) % 13
   let lf0Val := lf0Hi * 32 + lf0Lo
   let lf1Val := lf1Hi * 32 + lf1Lo
   let lf3Val := lf3Hi * 32 + lf3Lo
@@ -429,9 +429,9 @@ def mkGoodDigestOfAns (a : BitVec 256) : GoodDigest :=
     else
       unpackRank5 (hMsgW3 a) ⟨i.val - 5, by omega⟩
   { lf0 := ⟨lf0Val, by
-      have h1 : lf0Hi < 31 := Nat.mod_lt _ (by decide)
+      have h1 : lf0Hi < 32 := Nat.mod_lt _ (by decide)
       have h2 : lf0Lo < 32 := Nat.mod_lt _ (by decide)
-      show lf0Hi * 32 + lf0Lo < 992; omega⟩
+      show lf0Hi * 32 + lf0Lo < 1024; omega⟩
     lf1 := ⟨lf1Val, by
       have h1 : lf1Hi < 31 := Nat.mod_lt _ (by decide)
       have h2 : lf1Lo < 32 := Nat.mod_lt _ (by decide)
@@ -530,7 +530,7 @@ def encodeGoodHMsgCarry (gd : GoodDigest) (c : Nat) (fb : HMsgFiber) : BitVec 25
   let G := fb.1.val * HMSG_T_MSG + c
   let w1Q := G / HMSG_Q2
   let w2Q : Fin HMSG_Q2 := ⟨G % HMSG_Q2, Nat.mod_lt _ (by decide)⟩
-  let posHi := (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
+  let posHi := (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
   let v1 := posHi + HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val)
   let rem54 := v1 + HMSG_M1_BASE * w1Q
   let w0 := packHMsgW0 gd
@@ -587,14 +587,14 @@ private theorem packHMsgW1_toNat (gd : GoodDigest) {rem54 : Nat} (hrem : rem54 <
   omega
 
 private theorem encode_posHi_lt (gd : GoodDigest) :
-    (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32)) < HMSG_POS_ODD := by
-  have h0 : gd.lf0.val < 992 := gd.lf0.isLt
+    (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32)) < HMSG_POS_ODD := by
+  have h0 : gd.lf0.val < 1024 := gd.lf0.isLt
   have h1 : gd.lf1.val < 992 := gd.lf1.isLt
   have h3 : gd.lf3.val < 416 := gd.lf3.isLt
   unfold HMSG_POS_ODD; omega
 
 private theorem encode_v1_lt (gd : GoodDigest) :
-    ((gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
+    ((gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
       HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val) < HMSG_M1_BASE := by
   have hp := encode_posHi_lt gd
   have hr0 : gd.rk0.val < BGS_N0 := gd.rk0.isLt
@@ -609,7 +609,7 @@ private theorem encode_gate_lt {c : Nat} (hc : c < HMSG_T_MSG) (fb : HMsgFiber) 
 
 private theorem encode_rem54_lt (gd : GoodDigest) {c : Nat} (hc : c < HMSG_T_MSG) (fb : HMsgFiber) :
     let G := fb.1.val * HMSG_T_MSG + c
-    let posHi := (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
+    let posHi := (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
     let v1 := posHi + HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val)
     v1 + HMSG_M1_BASE * (G / HMSG_Q2) < HMSG_M1_LIM := by
   dsimp only
@@ -726,14 +726,14 @@ private theorem mkGoodDigestOfAns_eq_of_words (a : BitVec 256) (gd : GoodDigest)
     (hrem54Lt : rem54 < 2 ^ 54)
     (hremEq : hMsgRem54 a = rem54)
     (hremMod : rem54 % HMSG_M1_BASE =
-      ((gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
+      ((gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
         HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val))
     (hw0 : hMsgW0 a = packHMsgW0 gd)
     (hw1 : hMsgW1 a = packHMsgW1 gd rem54)
     (hw2 : hMsgW2 a = packRank5 w2Q (fun j => gd.rkM ⟨j.val, by omega⟩))
     (hw3 : hMsgW3 a = packRank5 q3 (fun j => gd.rkM ⟨j.val + 5, by omega⟩)) :
     mkGoodDigestOfAns a = gd := by
-  set posHi := (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
+  set posHi := (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
   set v1 := posHi + HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val)
   have hpLt : posHi < HMSG_POS_ODD := encode_posHi_lt gd
   have hv1Mod : v1 % HMSG_POS_ODD = posHi := by
@@ -746,7 +746,7 @@ private theorem mkGoodDigestOfAns_eq_of_words (a : BitVec 256) (gd : GoodDigest)
   obtain ⟨hw0_0, hw0_1, hw0_2, hw0_3, hw0_u⟩ := packHMsgW0_field_lo gd
   have h1Nat : (hMsgW1 a).toNat = (packHMsgW1 gd rem54).toNat := by rw [hw1]
   rw [packHMsgW1_toNat gd hrem54Lt] at h1Nat
-  have hlf0Lt : gd.lf0.val < 992 := gd.lf0.isLt
+  have hlf0Lt : gd.lf0.val < 1024 := gd.lf0.isLt
   have hlf1Lt : gd.lf1.val < 992 := gd.lf1.isLt
   have hlf3Lt : gd.lf3.val < 416 := gd.lf3.isLt
   have hl9 : (gd.leaves0 ⟨9, by decide⟩).val < 16 := (gd.leaves0 ⟨9, by decide⟩).isLt
@@ -768,8 +768,8 @@ private theorem mkGoodDigestOfAns_eq_of_words (a : BitVec 256) (gd : GoodDigest)
   · apply Fin.ext; dsimp only [mkGoodDigestOfAns]; rw [hw0]; exact hw0_2
   · apply Fin.ext; dsimp only [mkGoodDigestOfAns]
     rw [hrem', hremMod, hv1Mod, hw0, hw0_3]
-    have hdiv : posHi / (31 * 31) = gd.lf3.val / 32 := by
-      have : 31 * 31 = 961 := by decide
+    have hdiv : posHi / (32 * 31) = gd.lf3.val / 32 := by
+      have : 32 * 31 = 992 := by decide
       rw [this]; dsimp only [posHi]; omega
     rw [hdiv]; omega
   · apply Fin.ext; dsimp only [mkGoodDigestOfAns]; rw [hw0]; exact hw0_u
@@ -807,7 +807,7 @@ theorem decodeHMsgCarry_encodeGoodHMsgCarry (gd : GoodDigest) {c : Nat} (hc : c 
   let G := fb.1.val * HMSG_T_MSG + c
   let w1Q := G / HMSG_Q2
   let w2Q : Fin HMSG_Q2 := ⟨G % HMSG_Q2, Nat.mod_lt _ (by decide)⟩
-  let posHi := (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
+  let posHi := (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
   let v1 := posHi + HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val)
   let rem54 := v1 + HMSG_M1_BASE * w1Q
   let a := encodeGoodHMsgCarry gd c fb
@@ -909,13 +909,13 @@ private theorem encodeGoodHMsgCarry_of_decode {a : BitVec 256} {gd : GoodDigest}
     rw [hGateRec, hGDiv]
     have hv1Rec :
         (((mkGoodDigestOfAns a).lf0.val / 32) +
-          31 * (((mkGoodDigestOfAns a).lf1.val / 32) + 31 * ((mkGoodDigestOfAns a).lf3.val / 32))) +
+          32 * (((mkGoodDigestOfAns a).lf1.val / 32) + 31 * ((mkGoodDigestOfAns a).lf3.val / 32))) +
         HMSG_POS_ODD * ((mkGoodDigestOfAns a).rk0.val + BGS_N0 * (mkGoodDigestOfAns a).rk11.val) =
         hMsgRem54 a % HMSG_M1_BASE := by
       dsimp only [mkGoodDigestOfAns, hMsgRem54]
       set v1 := ((hMsgW1 a).toNat / 2 ^ 10) % HMSG_M1_BASE
       have hv1Lt : v1 < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
-      have hposLt : v1 % HMSG_POS_ODD < 12493 := Nat.mod_lt _ (by decide)
+      have hposLt : v1 % HMSG_POS_ODD < 12896 := Nat.mod_lt _ (by decide)
       have hrksLt : v1 / HMSG_POS_ODD < BGS_N0 * BGS_NL := by
         unfold HMSG_M1_BASE HMSG_POS_ODD BGS_N0 BGS_NL at hv1Lt
         unfold HMSG_POS_ODD BGS_N0 BGS_NL; omega
@@ -923,7 +923,7 @@ private theorem encodeGoodHMsgCarry_of_decode {a : BitVec 256} {gd : GoodDigest}
       omega
     have hremRec :
         (((mkGoodDigestOfAns a).lf0.val / 32) +
-          31 * (((mkGoodDigestOfAns a).lf1.val / 32) + 31 * ((mkGoodDigestOfAns a).lf3.val / 32))) +
+          32 * (((mkGoodDigestOfAns a).lf1.val / 32) + 31 * ((mkGoodDigestOfAns a).lf3.val / 32))) +
         HMSG_POS_ODD * ((mkGoodDigestOfAns a).rk0.val + BGS_N0 * (mkGoodDigestOfAns a).rk11.val) +
         HMSG_M1_BASE * (hMsgRem54 a / HMSG_M1_BASE) = hMsgRem54 a := by
       rw [hv1Rec, Nat.add_comm, Nat.div_add_mod]
@@ -963,7 +963,7 @@ private theorem extractHMsgCarryFiber_encode (gd : GoodDigest) {c : Nat} (hc : c
   let G := gateQ.val * HMSG_T_MSG + c
   let w1Q := G / HMSG_Q2
   let w2Q : Fin HMSG_Q2 := ⟨G % HMSG_Q2, Nat.mod_lt _ (by decide)⟩
-  let posHi := (gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
+  let posHi := (gd.lf0.val / 32) + 32 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))
   let v1 := posHi + HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val)
   let rem54 := v1 + HMSG_M1_BASE * w1Q
   let a := encodeGoodHMsgCarry gd c (gateQ, q3)

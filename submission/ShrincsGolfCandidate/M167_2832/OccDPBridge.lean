@@ -196,6 +196,18 @@ attribute [local instance] Classical.propDecidable
 theorem shape0_m : shape0.m = 4 := rfl
 theorem shapeM_m : shapeM.m = 4 := rfl
 
+abbrev BgsRankL : Type := Fin BGS_NL
+
+/-- Terminal round-11 codeword of a rank, read through `BgsCode.rLWord`. -/
+noncomputable def rkWordL (rk : BgsRankL) : ValidCW shapeL := rLWord rk
+
+instance : Nonempty BgsRankL := ⟨⟨0, by decide⟩⟩
+
+/-- Rank fiber of a terminal round-11 codeword = its row multiplicity `bgsWL`. -/
+theorem card_rkWordL_fiber (w : ValidCW shapeL) :
+    (Finset.univ.filter (fun rk : BgsRankL => rkWordL rk = w)).card = bgsWL w :=
+  card_rLWord_fiber w
+
 /-- Round-11 Mode 3 `L = 2` guarded + `lgt` local round predicate. -/
 def covL {I : Type*} (p : I → Owner) (t : Owner)
     (l : Fin 4) (r : I → Fin 4) (w : ValidCW shapeL) (wi : I → ValidCW shapeL) : Prop :=
@@ -240,68 +252,72 @@ theorem covGL_iff_full {I : Type*} {sh : BgsShape} (hm : sh.m = 4) (p : I → Ow
         refine ⟨i, hi.1, ?_, hi.2⟩
         intro hpi; exact hhit ⟨x, hx, i, hpi, hi.2⟩
 
-/-- Round-11 terminal bound: averaging `covL` over `(Fin 4 × ValidCW shapeL)` and
-    `(I → Fin 4 × ValidCW shapeL)` is bounded by `scoreOf (initLMat |I|) z m`. -/
+/-- Round-11 terminal bound (weighted rank form): averaging `covL` over `(Fin 4 × BgsRankL)` and
+    `(I → Fin 4 × BgsRankL)` through `rkWordL` is bounded by `scoreOf (initLMat |I|) z m`. -/
 theorem termL_round_bound {I : Type*} [Fintype I] [DecidableEq I]
     (p : I → Owner) (t : Owner) :
     let q := Fintype.card I
     let z := (sameRecent p t).card
     let m := (sameOwner p t).card
-    umean (Fin 4 × ValidCW shapeL) (fun x =>
-      umean (I → Fin 4 × ValidCW shapeL) fun h =>
-        if covL p t x.1 (fun i => (h i).1) x.2 (fun i => (h i).2) then (1 : ℚ) else 0) ≤
+    umean (Fin 4 × BgsRankL) (fun x =>
+      umean (I → Fin 4 × BgsRankL) fun h =>
+        if covL p t x.1 (fun i => (h i).1) (rkWordL x.2) (fun i => rkWordL (h i).2) then (1 : ℚ) else 0) ≤
       scoreOf (initLMat q) z m := by
   intro q z m
-  have : Nonempty (ValidCW shapeL) := ⟨rLWordEquiv ⟨0, by decide⟩⟩
   let M := sameOwner p t
   have hM_card : Fintype.card M = m := Fintype.card_coe M
   rw [umean_prod]
   have hper : ∀ l : Fin 4,
-      umean (ValidCW shapeL) (fun w =>
-        umean (I → Fin 4 × ValidCW shapeL) fun h =>
-          if covL p t l (fun i => (h i).1) w (fun i => (h i).2) then (1 : ℚ) else 0) ≤
+      umean BgsRankL (fun rk =>
+        umean (I → Fin 4 × BgsRankL) fun h =>
+          if covL p t l (fun i => (h i).1) (rkWordL rk) (fun i => rkWordL (h i).2) then (1 : ℚ) else 0) ≤
       (tvL160 m : ℚ) / (UNIT : ℚ) := by
     intro l
-    have hrest : ∀ w : ValidCW shapeL,
-        umean (I → Fin 4 × ValidCW shapeL) (fun h =>
-          if covL p t l (fun i => (h i).1) w (fun i => (h i).2) then (1 : ℚ) else 0) =
-        umean (M → Fin 4 × ValidCW shapeL) (fun hM =>
+    have hrest : ∀ rk : BgsRankL,
+        umean (I → Fin 4 × BgsRankL) (fun h =>
+          if covL p t l (fun i => (h i).1) (rkWordL rk) (fun i => rkWordL (h i).2) then (1 : ℚ) else 0) =
+        umean (M → Fin 4 × BgsRankL) (fun hM =>
           if (∀ j : Fin 3, ∃ i : M,
-            priorMeetsLGT l (fun k => (w.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j)
+            priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (hM i).1
+              (fun k => ((rkWordL (hM i).2).val k).val) j)
           then (1 : ℚ) else 0) := by
-      intro w
-      rw [← umean_restrict_finset M (A := Fin 4 × ValidCW shapeL)]
+      intro rk
+      rw [← umean_restrict_finset M (A := Fin 4 × BgsRankL)]
       refine umean_congr fun h => ?_
-      have hiff : covL p t l (fun i => (h i).1) w (fun i => (h i).2) ↔
+      have hiff : covL p t l (fun i => (h i).1) (rkWordL rk) (fun i => rkWordL (h i).2) ↔
           ∀ j : Fin 3, ∃ i : M,
-            priorMeetsLGT l (fun k => (w.val k).val) (h i.val).1 (fun k => ((h i.val).2.val k).val) j := by
+            priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (h i.val).1
+              (fun k => ((rkWordL (h i.val).2).val k).val) j := by
         apply forall_congr'; intro j; constructor
         · rintro ⟨i, hi, hm⟩; exact ⟨⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩, hm⟩
         · rintro ⟨⟨i, hi⟩, hm⟩; exact ⟨i, (Finset.mem_filter.mp hi).2, hm⟩
       exact if_congr hiff rfl rfl
     simp_rw [hrest]
-    have heq : umean (ValidCW shapeL) (fun w =>
-          umean (M → Fin 4 × ValidCW shapeL) fun hM =>
+    have heq : umean BgsRankL (fun rk =>
+          umean (M → Fin 4 × BgsRankL) fun hM =>
             if (∀ j : Fin 3, ∃ i : M,
-              priorMeetsLGT l (fun k => (w.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j)
+              priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (hM i).1
+                (fun k => ((rkWordL (hM i).2).val k).val) j)
             then (1 : ℚ) else 0) =
-        ((∑ w : ValidCW shapeL,
-            (Finset.univ.filter (fun hM : M → Fin 4 × ValidCW shapeL =>
+        ((∑ rk : BgsRankL,
+            (Finset.univ.filter (fun hM : M → Fin 4 × BgsRankL =>
               ∀ j : Fin 3, ∃ i : M,
-                priorMeetsLGT l (fun k => (w.val k).val) (hM i).1 (fun k => ((hM i).2.val k).val) j)).card : ℚ) /
-          ((4 * BGS_NL : ℚ) ^ Fintype.card M * (BGS_NL : ℚ))) := by
+                priorMeetsLGT l (fun k => ((rkWordL rk).val k).val) (hM i).1
+                  (fun k => ((rkWordL (hM i).2).val k).val) j)).card : ℚ) /
+          ((4 * Fintype.card BgsRankL : ℚ) ^ Fintype.card M * (Fintype.card BgsRankL : ℚ))) := by
       unfold umean
       simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-        Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
+        Fintype.card_fin]
       congr 1
       push_cast; ring
     rw [heq, hM_card]
-    have hb := lgtLocalBound l M
+    have hb := lgtLocalBoundW bgsWL BgsWOrder.bgsWL_hW l rkWordL
+      (fun a => by unfold OccLocalCert.mult; convert card_rkWordL_fiber a) M
     have hU : OccLocalDataL.UNIT = UNIT := by unfold OccLocalDataL.UNIT UNIT; rfl
     rw [hM_card, hU] at hb
     refine le_trans (le_of_eq ?_) hb
-    refine congrArg (· / ((4 * BGS_NL : ℚ) ^ m * (BGS_NL : ℚ))) ?_
-    refine Finset.sum_congr (by ext w; simp) fun w _ => ?_
+    refine congrArg (· / ((4 * Fintype.card BgsRankL : ℚ) ^ m * (Fintype.card BgsRankL : ℚ))) ?_
+    refine Finset.sum_congr (by ext r; simp) fun r _ => ?_
     exact congrArg Nat.cast (congrArg Finset.card (by ext p; simp))
   exact ((umean_mono hper).trans_eq (umean_const _ _)).trans (tvL160_le_scoreOf_initL q z m)
 
@@ -811,18 +827,18 @@ instance : Nonempty BgsRank0 := ⟨⟨0, by decide⟩⟩
 instance : Nonempty BgsRankM := ⟨⟨0, by decide⟩⟩
 
 /-- Suffix rank tape of `k` guardless `shapeM` rounds (entries `Nibble × BgsRankM`) followed by
-    round-11 `(Fin 4 × ValidCW shapeL)` (the terminal round stays uniform). -/
+    round-11 `(Fin 4 × BgsRankL)`. -/
 abbrev SufTape : Nat → Type
-  | 0 => Fin 4 × ValidCW shapeL
+  | 0 => Fin 4 × BgsRankL
   | k + 1 => (Nibble × BgsRankM) × SufTape k
 
 noncomputable instance (priority := low) instFintypeSufTape : ∀ k, Fintype (SufTape k)
   | 0 => inferInstance
   | k + 1 => @instFintypeProd _ _ inferInstance (instFintypeSufTape k)
 
-/-- Recursive direct coverage on `SufTape k` (codewords read through `rkWordM`). -/
+/-- Recursive direct coverage on `SufTape k` (codewords read through `rkWordM` / `rkWordL`). -/
 def passSuf {I : Type*} : (k : Nat) → (I → Owner) → Owner → SufTape k → (I → SufTape k) → Prop
-  | 0, p, t, x, h => covL p t x.1 (fun i => (h i).1) x.2 (fun i => (h i).2)
+  | 0, p, t, x, h => covL p t x.1 (fun i => (h i).1) (rkWordL x.2) (fun i => rkWordL (h i).2)
   | k + 1, p, t, x, h =>
     covGL (sh := shapeM) shapeM_m p t x.1.1 (fun i => (h i).1.1) (rkWordM x.1.2) (fun i => rkWordM (h i).1.2) ∧
       passSuf k (fun i => (p i).shift (h i).1.1) (t.shift x.1.1) x.2 (fun i => (h i).2)
@@ -1138,7 +1154,7 @@ noncomputable def bgsToFullTape (b : BgsChoice) : FullTape :=
           ((b.leaves0 ⟨8, by decide⟩, b.rkM ⟨7, by decide⟩),
            ((b.leaves0 ⟨9, by decide⟩, b.rkM ⟨8, by decide⟩),
             ((b.leaves0 ⟨10, by decide⟩, b.rkM ⟨9, by decide⟩),
-             (b.leaf11, rLWordEquiv b.rk11))))))))))))
+             (b.leaf11, b.rk11))))))))))))
 
 noncomputable def fullTapeToBgs (x : FullTape) : BgsChoice :=
   let (u, (l0, w0),
@@ -1155,7 +1171,7 @@ noncomputable def fullTapeToBgs (x : FullTape) : BgsChoice :=
       match k.val with
       | 0 => w1 | 1 => w2 | 2 => w3 | 3 => w4 | 4 => w5 | 5 => w6
       | 6 => w7 | 7 => w8 | 8 => w9 | _ => w10
-    rk11 := rLWordEquiv.symm w11 }
+    rk11 := w11 }
 
 noncomputable def bgsFullEquiv : BgsChoice ≃ FullTape where
   toFun := bgsToFullTape
@@ -1163,14 +1179,14 @@ noncomputable def bgsFullEquiv : BgsChoice ≃ FullTape where
   left_inv b := by
     cases b with
     | mk u l0 l11 r0 rM r11 =>
-      simp only [bgsToFullTape, fullTapeToBgs, Equiv.symm_apply_apply, BgsChoice.mk.injEq, true_and, and_true]
+      simp only [bgsToFullTape, fullTapeToBgs, BgsChoice.mk.injEq, true_and, and_true]
       constructor
       · funext k; fin_cases k <;> rfl
       · funext k; fin_cases k <;> rfl
   right_inv x := by
     rcases x with ⟨u, ⟨l0, w0⟩, ⟨⟨l1, w1⟩, ⟨⟨l2, w2⟩, ⟨⟨l3, w3⟩, ⟨⟨l4, w4⟩, ⟨⟨l5, w5⟩,
       ⟨⟨l6, w6⟩, ⟨⟨l7, w7⟩, ⟨⟨l8, w8⟩, ⟨⟨l9, w9⟩, ⟨⟨l10, w10⟩, ⟨l11, w11⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
-    simp only [bgsToFullTape, fullTapeToBgs, Equiv.apply_symm_apply]
+    rfl
 
 theorem r0Digit_eq_word (rk : BgsRank0) (k : Fin 4) :
     r0Digit rk k = ((rkWord0 rk).val k).val := rfl
@@ -1178,8 +1194,8 @@ theorem r0Digit_eq_word (rk : BgsRank0) (k : Fin 4) :
 theorem rMDigit_eq_word (rk : BgsRankM) (k : Fin 4) :
     rMDigit rk k = ((rkWordM rk).val k).val := rfl
 
-theorem rLDigit_eq_word (rk : Fin BGS_NL) (k : Fin 3) :
-    rLDigit rk k = ((rLWordEquiv rk).val k).val := rfl
+theorem rLDigit_eq_word (rk : BgsRankL) (k : Fin 3) :
+    rLDigit rk k = ((rkWordL rk).val k).val := rfl
 
 /-- Helper: `coveredGLDirect H t r` implies `covGL` at round `r` with `bgsOwner`. -/
 theorem coveredGLDirect_implies_covGL0 {I : Type*} (H : I → BgsChoice) (t : BgsChoice)

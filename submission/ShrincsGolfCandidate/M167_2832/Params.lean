@@ -3,27 +3,25 @@ import Mathlib.Data.BitVec
 import Mathlib.Tactic.NormNum
 
 /-!
-# `M167_2832` (`S = 2,824 B`, `n = 176`, 100% Zero-Concentration Pure-Additive) Parameters
+# `M167_2832` (`S = 2,823 B`, `n = 176`, PIS-2 + 3-Round 2D-Opt Weighted BGS + R=94 + Asymmetric B) Parameters
 
-Bit-exact contract constants matching `handoff_wave3/WIRE_AND_SPEC.md`, `occ_bounds.json`,
-`wave3_ref.py`, `wave3_ref.c`, and `test_vectors.json`:
-- Signature size: `S_BYTES = 2,824 B` (`22,592` bits).
-- Weighted codeword law on rounds `0..10`: rank radices `BGS_N0` / `BGS_NM` (codeword counts
-  `BGS_CW0` / `BGS_CWM`), multiplicities `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` (canonical lists, read by `BgsCode`).
-- Radices: `M_a = 132 * 2^120` (byte-aligned `lo_a = 120` = 15 B),
-  `M_c = 132 * 2^121`, `M_1 = 137 * 2^121` (all `≤ 2^129`).
-- Randomizer: `R_BITS = 96` (`ZMod (2^96)`), `M_FTS = 2^26`, `REJ_CAP = 19`.
-- Hypertree: `D = 4`, `H = [10, 10, 9, 9]`, `N = [992, 992, 512, 416]` (all `32 | N_l`),
-  `L = [22, 22, 21, 22]`, `W = [43, 43, 53, 43]`, `V = [419, 419, 470, 419]`,
-  `B = [23, 23, 30, 92]`, `PR_T = [80000, 200, 18, 2]`, `M_PR = 209,076,912,225`,
-  `K_HIT_144 = 127,100`, `T_l = [40936, 40936, 34770, 40936]`,
-  `R_l = [652615, 652615, 723022, 2610459]`, `WOTS_LEAF = 6` blocks on all 4 layers.
+- Signature size: `S_BYTES = 2,823 B` (`22,584` bits).
+- Weighted codeword law on ALL 12 rounds (`0..11`): rank radices `BGS_N0 = 512`, `BGS_NM = 2000`, `BGS_NL = 512`,
+  codeword counts `BGS_CW0 = 402`, `BGS_CWM = 212`, `BGS_CWL = 171`, multiplicities in `OccLocalWCut0/M/L`.
+- Radices: `M_a = 131 * 2^120` (byte-aligned `lo_a = 120` = 15 B),
+  `M_c = 131 * 2^121`, `M_1 = 135 * 2^121` (all `≤ 2^129`).
+- Randomizer: `R_BITS = 94` (`ZMod (2^94)`, `REGION2 = 27 B`, top 6 bits in `SMALL` digit 9), `M_FTS = 2^26`, `REJ_CAP = 34`.
+- Hypertree: `D = 4`, `H = [10, 10, 9, 9]`, `N = [1024, 992, 512, 416]` (all `32 | N_l`),
+  `L = [22, 22, 21, 22]`, `W = [43, 43, 53, 43]`, `V = [419, 419, 469, 419]`,
+  `B = [12, 16, 21, 30]`, `PR_T = [165000000, 10000, 25, 7]`, `M_PR = 213,038,796,993`,
+  `K_HIT_144 = 128,070`, `T_l = [40626, 40626, 35029, 40626]`,
+  `R_l = [337970, 450627, 509895, 844925]` (PIS-2 skip rule B, `SKIP_K = 6`), `WOTS_LEAF = 6` blocks.
 - Zero-Guard Sparse De Bruijn FTS (`u = 16`, `u_log = 4`, `BGS_R = 12`, 47 chains):
-  - `r = 0`: `L = 4` GL `(7,9,10,10)/12`, `BGS_CW0 = 402` codewords (`16` owners); rank radix `BGS_N0 = 512` (weighted law, 138 words of weight 0).
-  - `r = 1..10`: `L = 4` GL `(7,8,8,4)/10`, `BGS_CWM = 212` codewords (`256` owners); rank radix `BGS_NM = 2000` (weighted law).
-  - `r = 11`: `L = 2` Guarded+`lgt` `(10,16,20)/21`, `N_l = 171` (`256` owners, `4` leaves/owner; uniform).
-- `H_msg` Top-Tree Gate Carry: `T_MSG = 128,634`, `M1_BASE = 1,093,787,136`, `Q1 = 16,469,748`,
-  `NM5 = 2000^5`, `Q2 = 576`, `K_MSG = 73,748`, `GATE_LIM = 9,486,500,232`.
+  - `r = 0`: `L = 4` GL `(7,9,10,10)/12`, `BGS_CW0 = 402`, `BGS_N0 = 512`.
+  - `r = 1..10`: `L = 4` GL `(7,8,8,4)/10`, `BGS_CWM = 212`, `BGS_NM = 2000`.
+  - `r = 11`: `L = 2` Guarded+`lgt` `(10,16,20)/21`, `BGS_CWL = 171`, `BGS_NL = 512`.
+- `H_msg` Top-Tree Gate Carry: `T_MSG = 127,549`, `M1_BASE = 3,380,609,024`, `Q1 = 5,328,743`,
+  `NM5 = 2000^5`, `Q2 = 576`, `K_MSG = 24,064`, `GATE_LIM = 3,069,339,136`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
@@ -32,23 +30,23 @@ open ShrincsGolf
 
 /-! ### Top-level sizes and security parameters -/
 
-abbrev S_BYTES : Nat := 2824
+abbrev S_BYTES : Nat := 2823
 abbrev m167Sizes : Sizes := ⟨S_BYTES⟩
 
-abbrev R_BITS : Nat := 96
+abbrev R_BITS : Nat := 94
 abbrev RVal := BitVec R_BITS
 abbrev Node := BitVec 129
 
 abbrev M_FTS : Nat := 2 ^ 26
-abbrev REJ_CAP : Nat := 19
+abbrev REJ_CAP : Nat := 34
 abbrev LIFETIME_SIGN : Nat := 2 ^ 40
-abbrev R97_EARLY_CAP : Nat := 2 ^ 32 + 2 ^ 21
+abbrev R97_EARLY_CAP : Nat := 2 ^ 34 + 2 ^ 22
 abbrev LOAD_R97 : Nat := LIFETIME_SIGN + R97_EARLY_CAP
 
-/-! ### Exact node radices (`M_a = 132*2^120`, `M_c = 132*2^121`, `M_1 = 137*2^121`) -/
+/-! ### Exact node radices (`M_a = 131*2^120`, `M_c = 131*2^121`, `M_1 = 135*2^121`) -/
 
-abbrev HI_A : Nat := 132
-abbrev HI_1 : Nat := 137
+abbrev HI_A : Nat := 131
+abbrev HI_1 : Nat := 135
 abbrev LO_A : Nat := 120
 abbrev LO_C : Nat := 121
 
@@ -91,15 +89,15 @@ theorem node_eq_of_parts {x y : Node}
       unfold nodeHiBit at h2
       cases hx : x.getLsbD 128 <;> cases hy : y.getLsbD 128 <;> simp_all
 
-/-- Chain node reduction (`M_c = 132 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 132`. -/
+/-- Chain node reduction (`M_c = 140 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 140`. -/
 def chainNodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ 121)
 
-/-- Step-1 node reduction (`M_1 = 137 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 137`. -/
+/-- Step-1 node reduction (`M_1 = 155 * 2^121`): `lo = ans[0..121)`, `hi = w2 % 155`. -/
 def step1NodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % HI_1) * 2 ^ 121)
 
-/-- Merkle node reduction (`M_a = 132 * 2^120`, byte-aligned 15 B): `lo = ans[0..120)`, `hi = w2 % 132`. -/
+/-- Merkle node reduction (`M_a = 140 * 2^120`, byte-aligned 15 B): `lo = ans[0..120)`, `hi = w2 % 140`. -/
 def merkleNodeOf (ans : BitVec 256) : Node :=
   BitVec.ofNat 129 ((ans.extractLsb' 0 120).toNat + ((ans.extractLsb' 128 64).toNat % HI_A) * 2 ^ 120)
 
@@ -202,13 +200,13 @@ abbrev KIND_BGS_LEAF   : Nat := 4
 abbrev KIND_BGS_NODE   : Nat := 5
 abbrev KIND_BGS_MERKLE : Nat := 6
 
-/-! ### Hypertree parameters (`D = 4`, `H = [10,10,9,9]`, `N = [992,992,512,416]`) -/
+/-! ### Hypertree parameters (`D = 4`, `H = [10,10,9,9]`, `N = [1024,992,512,416]`) -/
 
 abbrev D_LAYERS : Nat := 4
 abbrev H_TOTAL : Nat := 38
-abbrev HT_INST : Nat := 992 * 992 * 512 * 416
-abbrev M_PR : Nat := 209076912225
-abbrev K_HIT_144 : Nat := 127100
+abbrev HT_INST : Nat := 1024 * 992 * 512 * 416
+abbrev M_PR : Nat := 213038796993
+abbrev K_HIT_144 : Nat := 128070
 
 def htHeight : Nat → Nat
   | 0 => 10
@@ -229,7 +227,7 @@ def htTreeBits : Nat → Nat
   | _ => 0
 
 def htN : Nat → Nat
-  | 0 => 992
+  | 0 => 1024
   | 1 => 992
   | 2 => 512
   | _ => 416
@@ -252,36 +250,36 @@ def htW : Nat → Nat
   | _ => 43
 
 def htV : Nat → Nat
-  | 2 => 470
+  | 2 => 469
   | _ => 419
 
 def htPrBits : Nat → Nat
-  | 0 => 23
-  | 1 => 23
-  | 2 => 30
-  | _ => 92
+  | 0 => 12
+  | 1 => 16
+  | 2 => 21
+  | _ => 30
 
 def htPrT : Nat → Nat
-  | 0 => 80000
-  | 1 => 200
-  | 2 => 18
-  | _ => 2
+  | 0 => 143585240
+  | 1 => 8877
+  | 2 => 25
+  | _ => 7
 
 /-- Unranked WOTS+C carry radix `T_l = floor(M_a / N_HTX l)`. -/
 def htCarryT : Nat → Nat
-  | 2 => 34770
-  | _ => 40936
+  | 2 => 35029
+  | _ => 40626
 
-/-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`). -/
+/-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`; PIS-2 skip rule B: counted on skip-valid hits, N_SKIP). -/
 def htMaxCtr : Nat → Nat
-  | 0 => 652615
-  | 1 => 652615
-  | 2 => 723022
-  | _ => 2610459
+  | 0 => 337970
+  | 1 => 450627
+  | 2 => 509895
+  | _ => 844925
 
 /-- Exact number of valid `C=1` WOTS+C codewords (`sum = V`, `count(w-2) ≤ 1`). -/
 abbrev N_HTX_0 : Nat := 4286127012070756289282200381174720
-abbrev N_HTX_2 : Nat := 5046182090992630561397905801875009
+abbrev N_HTX_2 : Nat := 4970961630065450510088359987129775
 
 def N_HTX : Nat → Nat
   | 2 => N_HTX_2
@@ -294,7 +292,7 @@ abbrev WOTS_LEAF_BLOCKS : Nat := 6
 def htAuth0RemLim (l : Nat) : Nat := (MERKLE_RADIX + htCarryT l - 1) / htCarryT l
 
 def htAuth0HiRadix : Nat → Nat
-  | 2 => 249
+  | 2 => 246
   | _ => 212
 
 /-- Hypertree leaf and tree index from packed 38-bit `pos`. -/
@@ -330,20 +328,21 @@ abbrev BGS_EM : Nat := 10
 abbrev BGS_EL : Nat := 21
 
 /-- Rank radices of the `H_msg` digest fields (`rk0 : Fin BGS_N0`, `rkM k : Fin BGS_NM`, `rk11 : Fin BGS_NL`).
-    Weighted codeword law (rounds `0..10`): a rank maps to a codeword through the cumulative table of
-    `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` (`BgsCode.cumIdx`, `BgsCode.wordOfRank`). The terminal round
-    stays uniform, so `BGS_NL` is both its rank radix and its codeword count. -/
+    Weighted codeword law on ALL 12 rounds (`0..11`): a rank maps to a codeword through the cumulative table of
+    `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` / `OccLocalWCutL.wtL` (`BgsCode.cumIdx`, `BgsCode.wordOfRank`). -/
 abbrev BGS_N0 : Nat := 512
 abbrev BGS_NM : Nat := 2000
-abbrev BGS_NL : Nat := 171
+abbrev BGS_NL : Nat := 512
 
-/-- Codeword counts of round `0` and of the middle rounds (`sw shape0 0 E0`, `sw shapeM 0 EM`). -/
+/-- Codeword counts of round `0`, middle rounds, and terminal round `11`. -/
 abbrev BGS_CW0 : Nat := 402
 abbrev BGS_CWM : Nat := 212
+abbrev BGS_CWL : Nat := 171
 
-/-- Aliases of the rank radices (prefer `BGS_N0` / `BGS_NM`). -/
+/-- Aliases of the rank radices. -/
 abbrev BGS_WT0 : Nat := BGS_N0
 abbrev BGS_WTM : Nat := BGS_NM
+abbrev BGS_WTL : Nat := BGS_NL
 
 def cap0 : Nat → Nat
   | 0 => 7 | 1 => 9 | 2 => 10 | 3 => 10 | _ => 0
@@ -367,43 +366,43 @@ def bgsRoundE (ri : Nat) : Nat :=
 
 /-- Round `ri ∈ 0..11` codebook size (codeword count; the rank radices are `BGS_N0` / `BGS_NM` / `BGS_NL`). -/
 def bgsRoundN (ri : Nat) : Nat :=
-  if ri = 0 then BGS_CW0 else if ri = 11 then BGS_NL else BGS_CWM
+  if ri = 0 then BGS_CW0 else if ri = 11 then BGS_CWL else BGS_CWM
 
 /-! ### 4-Word `H_msg` Top-Tree Gate Carry Constants -/
 
-abbrev HMSG_POS_ODD  : Nat := 31 * 31 * 13                -- 12,493
-abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 1,093,787,136
-abbrev HMSG_Q1       : Nat := 2 ^ 54 / HMSG_M1_BASE       -- 16,469,748
-abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE      -- 18,014,398,495,561,728
+abbrev HMSG_POS_ODD  : Nat := 32 * 31 * 13                -- 12,896
+abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 3,380,609,024
+abbrev HMSG_Q1       : Nat := 2 ^ 54 / HMSG_M1_BASE       -- 5,328,743
+abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE      -- 18,014,396,672,376,832
 abbrev HMSG_NM5      : Nat := BGS_NM ^ 5                  -- 32,000,000,000,000,000
 abbrev HMSG_Q2       : Nat := 2 ^ 64 / HMSG_NM5           -- 576
 abbrev HMSG_M2_LIM   : Nat := HMSG_Q2 * HMSG_NM5          -- 18,432,000,000,000,000,000
-abbrev HMSG_T_MSG    : Nat := 128634
+abbrev HMSG_T_MSG    : Nat := 127549
 abbrev HMSG_Q_COMB   : Nat := HMSG_Q1 * HMSG_Q2
-abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG    -- 73,748
-abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG     -- 9,486,500,232
+abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG    -- 24,064
+abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG     -- 3,069,339,136
 abbrev HMSG_MULT     : Nat := HMSG_K_MSG * HMSG_Q2
 
 abbrev AUTH_TOP_REM_LIM : Nat := (MERKLE_RADIX + HMSG_T_MSG - 1) / HMSG_T_MSG
 abbrev AUTH_TOP_HI_RADIX : Nat := 68
 
 theorem hmsg_constants_check :
-    HMSG_POS_ODD = 12493 ∧
-    HMSG_M1_BASE = 1093787136 ∧
-    HMSG_Q1 = 16469748 ∧
-    HMSG_M1_LIM = 18014398495561728 ∧
+    HMSG_POS_ODD = 12896 ∧
+    HMSG_M1_BASE = 3380609024 ∧
+    HMSG_Q1 = 5328743 ∧
+    HMSG_M1_LIM = 18014396672376832 ∧
     HMSG_NM5 = 32000000000000000 ∧
     HMSG_Q2 = 576 ∧
     HMSG_M2_LIM = 18432000000000000000 ∧
-    HMSG_K_MSG = 73748 ∧
-    HMSG_GATE_LIM = 9486500232 ∧
+    HMSG_K_MSG = 24064 ∧
+    HMSG_GATE_LIM = 3069339136 ∧
     HMSG_M1_LIM < 2 ^ 54 ∧
     HMSG_M2_LIM < 2 ^ 64 ∧
     HMSG_GATE_LIM < HMSG_Q_COMB ∧
     HT_INST = HMSG_POS_ODD * 2 ^ 24 := by
   decide
 
-/-! ### 4-Region Wire Layout Constants (`S = 2,824 B`) -/
+/-! ### 4-Region Wire Layout Constants (`S = 2,823 B`) -/
 
 abbrev N_STEP1          : Nat := 5
 abbrev N_CHAINS         : Nat := 129
@@ -413,7 +412,7 @@ abbrev N_CARRY_TOTAL    : Nat := 5     -- 1 auth_top_rem + 4 auth0_rem
 
 abbrev REGION0_BYTES    : Nat := 2565  -- (134 + 37) * 15 B
 abbrev REGION1_BYTES    : Nat := 65    -- 5 * 13 B
-abbrev REGION2_BYTES    : Nat := 28    -- 12 B (r lo96) + 16 B (mid128)
+abbrev REGION2_BYTES    : Nat := 27    -- 11 B (r lo88) + 16 B (mid128); r[88..94) in SMALL digit 9
 abbrev SMALL_BYTES      : Nat := 166   -- 1,328 bits
 abbrev SMALL_DIGITS     : Nat := 181
 
@@ -421,8 +420,8 @@ theorem wire_bytes_sum :
     REGION0_BYTES + REGION1_BYTES + REGION2_BYTES + SMALL_BYTES = S_BYTES := by decide
 
 /-- Exact keygen and verification compression counts. -/
-abbrev KEYGEN_COMPS : Nat := 392639
-abbrev VERIFY_COMPS : Nat := 2316
+abbrev KEYGEN_COMPS : Nat := 388895
+abbrev VERIFY_COMPS : Nat := 2315
 
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide

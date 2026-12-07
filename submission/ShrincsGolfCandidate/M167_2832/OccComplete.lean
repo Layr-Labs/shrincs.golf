@@ -161,22 +161,22 @@ section ClassicalComplete
 attribute [local instance 10] Classical.propDecidable
 
 /-- Exact recursive bijection between suffix coordinates `(leaves0 (11 - d)..10, rkM (10 - d)..9, leaf11, rk11)`
-    and the rank tape `SufTape d` for `d ≤ 10` (middle ranks copied; terminal rank through `rLWordEquiv`). -/
+    and the rank tape `SufTape d` for `d ≤ 10` (pure rearrangement of rank fields). -/
 noncomputable def sufTapeEquiv :
     ∀ (d : Nat) (_hd : d ≤ 10),
       (({i : Fin 11 // 11 - d ≤ i.val} → Nibble) ×
        ({i : Fin 10 // 10 - d ≤ i.val} → BgsRankM) × Fin 4 × Fin BGS_NL) ≃ SufTape d
   | 0, _ =>
-    { toFun := fun ⟨_, _, l11, r11⟩ => (l11, rLWordEquiv r11)
-      invFun := fun ⟨l11, w11⟩ =>
+    { toFun := fun ⟨_, _, l11, r11⟩ => (l11, r11)
+      invFun := fun ⟨l11, r11⟩ =>
         (fun i => absurd i.property (by have := i.val.isLt; omega),
          fun i => absurd i.property (by have := i.val.isLt; omega),
-         l11, rLWordEquiv.symm w11)
+         l11, r11)
       left_inv := fun ⟨lf, rk, l11, r11⟩ => by
         refine Prod.ext (funext fun i => absurd i.property (by have := i.val.isLt; omega))
           (Prod.ext (funext fun i => absurd i.property (by have := i.val.isLt; omega))
-            (Prod.ext rfl (Equiv.symm_apply_apply _ _)))
-      right_inv := fun ⟨l11, w11⟩ => Prod.ext rfl (Equiv.apply_symm_apply _ _) }
+            (Prod.ext rfl rfl))
+      right_inv := fun ⟨l11, r11⟩ => rfl }
   | d + 1, hd =>
     let ih := sufTapeEquiv d (by omega)
     { toFun := fun ⟨lf, rk, l11, r11⟩ =>

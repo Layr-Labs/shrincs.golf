@@ -485,16 +485,18 @@ theorem simulateQ_fixed_signStepDet {mFts mWots : Nat} (ω : FullSecrets mFts mW
   unfold signStepDet signStepDetFixed
   rw [simulateQ_bind, simulateQ_fixed_honestRunHash, pure_bind, simulateQ_pure]
 
-theorem signStepDetFixed_fst (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) (msg : Message) :
+theorem signStepDetFixed_fst (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) (msg : Message)
+    (hv : PisConsistent ω.v) :
     (signStepDetFixed ω base st msg).1 = evalWithAnswerFn (fullOverlay base ω) (signPlain (ω.sk, msg)) := by
   unfold signStepDetFixed
   rw [signFromFound_fst, ← signLoopFromSecrets_eq_prSearch base ω msg M_FTS 0]
-  exact (eval_signIdealPlain_fullOverlay base ω msg).symm
+  exact (eval_signIdealPlain_fullOverlay base ω msg hv).symm
 
-theorem signStepDetFixed_log (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) (msg : Message) :
+theorem signStepDetFixed_log (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) (msg : Message)
+    (hv : PisConsistent ω.v) :
     (signStepDetFixed ω base st msg).2.log =
       st.log ++ [⟨msg, evalWithAnswerFn (fullOverlay base ω) (signPlain (ω.sk, msg))⟩] := by
-  rw [← signStepDetFixed_fst ω base st msg]
+  rw [← signStepDetFixed_fst ω base st msg hv]
   exact signFromFound_log ω _ msg _
 
 /-! ### 4. Queries, interaction, detached game, and footprint -/
@@ -872,7 +874,7 @@ private theorem undisclosedParentsMatch_of_canonical {v : CircuitVals} {sd : Lis
 structure DetInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop where
   hcons : SignedConsistent st.sd st.sw
   hswRaw : ∀ w ctr0 cw0, st.sw w = some (ctr0, cw0) →
-    firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
+    firstSomeSkip w.l.val (htSearchCap M_WOTS w.l.val)
       (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) = some (ctr0, cw0)
   hsig : ∀ m r, st.sigPt m = some r →
     ∃ sig', st.log.Contains m sig' ∧ signFromSecrets base ω m = some sig' ∧
@@ -1214,16 +1216,14 @@ theorem detInv_signStepDetFixed (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (s
       intro l p hp
       have h1 := hdi0.hswRaw _ p.1 p.2 hp
       have h2 := hFirst4 l; unfold plantedWots at h2
-      change firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+      change firstSomeSkip l.val (htSearchCap M_WOTS l.val)
         (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (ω.wotsRaw (wotsLeafOfPos l pos))) =
           some (p.1, p.2) at h1
       rw [h2] at h1; have h3 := Option.some.inj h1
       exact Prod.ext (Prod.mk.inj h3).1.symm (Prod.mk.inj h3).2.symm
     have hval : ∀ l : Fin D_LAYERS, wotsValidX l.val (cws l) := by
       intro l
-      have h2 := hFirst4 l; unfold plantedWots at h2
-      obtain ⟨_, hdec, _, _⟩ := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ (ctrs l) (cws l) h2
-      exact decodeHWots0_validX hdec
+      exact (plantedWots_skip_valid (hFirst4 l)).2
     have htrialj : trialFromSecrets base ω msg j = some sig := trialFromSecrets_of_accept hdj hFirst4
     have hsigS : signFromSecrets base ω msg = some sig :=
       signLoopFromSecrets_of_first base ω msg htrialj M_FTS 0 (Nat.zero_le _) (by omega) hrej

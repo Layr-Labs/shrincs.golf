@@ -242,8 +242,8 @@ private theorem hls_chain_spec {image : Image} (hc : HtLeafSkipCode image)
     exact bv_reloc_off base 0x94#64 0x1030#64 0xc4#64 (by decide)
   have hs1pr : RegsPreserved callerClob s s1 := regsPreserved_of_sym hlsPresCb s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty hlsMemCb s _
-  have hjal := sg_jal hc.hls 49 0x989fe0ef#32 0x1fe988#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fe988#21)
+  have hjal := sg_jal hc.hls 49 0x9b9fe0ef#32 0x1fe9b8#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fe9b8#21)
   have hs2pc : s2.pc = SG_PC_run_chain := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xc8#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

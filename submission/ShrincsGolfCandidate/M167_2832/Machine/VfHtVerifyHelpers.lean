@@ -39,14 +39,14 @@ set_option linter.unusedSimpArgs false
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
 theorem hv_insn_69  : CODE_ht_verify[62]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[69]?  = some 0xe4dfe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[94]? = some 0xad0ff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[132]? = some 0xca1fe0ef#32 := by decide
+theorem hv_insn_76  : CODE_ht_verify[69]?  = some 0xf19fe0ef#32 := by decide
+theorem hv_insn_103 : CODE_ht_verify[94]? = some 0xb9cff0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[132]? = some 0xd6dfe0ef#32 := by decide
 theorem hv_insn_170 : CODE_ht_verify[155]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[156]? = some 0xbc5fe0ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[205]? = some 0xb35fe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[206]? = some 0xafdfe0ef#32 := by decide
-theorem hv_insn_270 : CODE_ht_verify[253]? = some 0x00008067#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[156]? = some 0xc91fe0ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[205]? = some 0xc01fe0ef#32 := by decide
+theorem hv_insn_222 : CODE_ht_verify[206]? = some 0xbc9fe0ef#32 := by decide
+theorem hv_insn_270 : CODE_ht_verify[242]? = some 0x00008067#32 := by decide
 theorem hv_zloop_eq : (CODE_ht_verify.drop 98).take 3 = CODE_zeroLoop := by decide
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/

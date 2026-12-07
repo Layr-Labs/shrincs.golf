@@ -71,15 +71,15 @@ private theorem usMem241bPre     : usSym241bPre.res.st.mem     = [] := rfl
 private theorem usMem167TailPre  : usSym167TailPre.res.st.mem  = [] := rfl
 private theorem usMem167TailChk  : usSym167TailChk.res.st.mem  = [] := rfl
 
-private theorem us_jal_25  : CODE_unpack_sig[24]?  = some 0xef5ff0ef#32 := by decide
-private theorem us_jal_46  : CODE_unpack_sig[45]?  = some 0xf0dff0ef#32 := by decide
-private theorem us_jal_58  : CODE_unpack_sig[57]?  = some 0xeddff0ef#32 := by decide
-private theorem us_jal_101 : CODE_unpack_sig[100]? = some 0xe31ff0ef#32 := by decide
+private theorem us_jal_25  : CODE_unpack_sig[24]?  = some 0xf15ff0ef#32 := by decide
+private theorem us_jal_46  : CODE_unpack_sig[45]?  = some 0xf2dff0ef#32 := by decide
+private theorem us_jal_58  : CODE_unpack_sig[57]?  = some 0xefdff0ef#32 := by decide
+private theorem us_jal_101 : CODE_unpack_sig[100]? = some 0xe51ff0ef#32 := by decide
 
-private theorem dec_jal_25  : decodeInstruction 0xef5ff0ef#32 = some (.base (.JAL .x1 0x1ffef4#21)) := rfl
-private theorem dec_jal_46  : decodeInstruction 0xf0dff0ef#32 = some (.base (.JAL .x1 0x1fff0c#21)) := rfl
-private theorem dec_jal_58  : decodeInstruction 0xeddff0ef#32 = some (.base (.JAL .x1 0x1ffedc#21)) := rfl
-private theorem dec_jal_101 : decodeInstruction 0xe31ff0ef#32 = some (.base (.JAL .x1 0x1ffe30#21)) := rfl
+private theorem dec_jal_25  : decodeInstruction 0xf15ff0ef#32 = some (.base (.JAL .x1 0x1fff14#21)) := rfl
+private theorem dec_jal_46  : decodeInstruction 0xf2dff0ef#32 = some (.base (.JAL .x1 0x1fff2c#21)) := rfl
+private theorem dec_jal_58  : decodeInstruction 0xefdff0ef#32 = some (.base (.JAL .x1 0x1ffefc#21)) := rfl
+private theorem dec_jal_101 : decodeInstruction 0xe51ff0ef#32 = some (.base (.JAL .x1 0x1ffe50#21)) := rfl
 
 def usSmallClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x18, .x19, .x20, .x28, .x29]
@@ -88,8 +88,8 @@ def usSmallClob : List Reg :=
     decode + canonical range check `limbs[0] == 0 ↔ smallVal < smallRadList.prod`). -/
 theorem unpackSig_small_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hllb : CodeAt image (base - 0xac#64) CODE_load_le_bytes)
-    (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hllb : CodeAt image (base - 0x8c#64) CODE_load_le_bytes)
+    (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (raw : Sig)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 10))
     (hro : RodataAt s) (hraw : readBuffer s 80 S_BYTES = raw) :
@@ -133,13 +133,13 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hmemLP : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil usMemLoadLastPre u2 _
   have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 24) := by
     simp only [hu3, SymState.toState_pc, usSymLoadLastPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal25 : fetch image u3 = some (.base (.JAL .x1 0x1ffef4#21)) := by
+  have hf_jal25 : fetch image u3 = some (.base (.JAL .x1 0x1fff14#21)) := by
     rw [CodeAt.fetch_at hcode 24 _ us_jal_25 u3 hu3pc, dec_jal_25]
   have hjal25 := Steps.of_jal_ra hf_jal25
-  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ffef4#21) with hu4
-  have hu4pc : u4.pc = base - 0xac#64 := by
-    change u3.pc + signExtend21 0x1ffef4#21 = base - 0xac#64
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 24) + signExtend21 0x1ffef4#21 = -0xac#64 by decide,
+  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1fff14#21) with hu4
+  have hu4pc : u4.pc = base - 0x8c#64 := by
+    change u3.pc + signExtend21 0x1fff14#21 = base - 0x8c#64
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 24) + signExtend21 0x1fff14#21 = -0x8c#64 by decide,
       ← sub_eq_add_neg]
   obtain ⟨u5, hstL2, hu5pc, hu5_10, hregL2, hmemL2⟩ :=
     loadLeBytes_spec hllb u4 hu4pc (BitVec.ofNat 64 0xb56) 2 (by decide) (by decide) (by decide)
@@ -219,13 +219,13 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hmem3aP : ∀ a, u8.getMem a = u7.getMem a := SymState.memEq_of_nil usMem241aPre u7 _
   have hu8pc : u8.pc = base + BitVec.ofNat 64 (4 * 45) := by
     simp only [hu8, SymState.toState_pc, usSym241aPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal46 : fetch image u8 = some (.base (.JAL .x1 0x1fff0c#21)) := by
+  have hf_jal46 : fetch image u8 = some (.base (.JAL .x1 0x1fff2c#21)) := by
     rw [CodeAt.fetch_at hcode 45 _ us_jal_46 u8 hu8pc, dec_jal_46]
   have hjal46 := Steps.of_jal_ra hf_jal46
-  set u9 := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1fff0c#21) with hu9
-  have hu9pc : u9.pc = base - 0x40#64 := by
-    change u8.pc + signExtend21 0x1fff0c#21 = base - 0x40#64
-    rw [hu8pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 45) + signExtend21 0x1fff0c#21 = -0x40#64 by decide,
+  set u9 := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1fff2c#21) with hu9
+  have hu9pc : u9.pc = base - 0x20#64 := by
+    change u8.pc + signExtend21 0x1fff2c#21 = base - 0x20#64
+    rw [hu8pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 45) + signExtend21 0x1fff2c#21 = -0x20#64 by decide,
       ← sub_eq_add_neg]
   set v10 := smallVal / smallHeadList.prod
   obtain ⟨u10, hstD3a, hu10pc, hu10_10, hlimbs10, hregD3a, hmemD3a⟩ :=
@@ -318,13 +318,13 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hmem3bP : ∀ a, u12.getMem a = u11.getMem a := SymState.memEq_of_nil usMem241bPre u11 _
   have hu12pc : u12.pc = base + BitVec.ofNat 64 (4 * 57) := by
     simp only [hu12, SymState.toState_pc, usSym241bPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal58 : fetch image u12 = some (.base (.JAL .x1 0x1ffedc#21)) := by
+  have hf_jal58 : fetch image u12 = some (.base (.JAL .x1 0x1ffefc#21)) := by
     rw [CodeAt.fetch_at hcode 57 _ us_jal_58 u12 hu12pc, dec_jal_58]
   have hjal58 := Steps.of_jal_ra hf_jal58
-  set u13 := (u12.setReg .x1 (u12.pc + 4#64)).setPC (u12.pc + signExtend21 0x1ffedc#21) with hu13
-  have hu13pc : u13.pc = base - 0x40#64 := by
-    change u12.pc + signExtend21 0x1ffedc#21 = base - 0x40#64
-    rw [hu12pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 57) + signExtend21 0x1ffedc#21 = -0x40#64 by decide,
+  set u13 := (u12.setReg .x1 (u12.pc + 4#64)).setPC (u12.pc + signExtend21 0x1ffefc#21) with hu13
+  have hu13pc : u13.pc = base - 0x20#64 := by
+    change u12.pc + signExtend21 0x1ffefc#21 = base - 0x20#64
+    rw [hu12pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 57) + signExtend21 0x1ffefc#21 = -0x20#64 by decide,
       ← sub_eq_add_neg]
   set v13 := v10 / 137 ^ 3
   obtain ⟨u14, hstD3b, hu14pc, hu14_10, hlimbs14, hregD3b, hmemD3b⟩ :=
@@ -425,13 +425,13 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hmemTP : ∀ a, u17.getMem a = u16.getMem a := SymState.memEq_of_nil usMem167TailPre u16 _
   have hu17pc : u17.pc = base + BitVec.ofNat 64 (4 * 100) := by
     simp only [hu17, SymState.toState_pc, usSym167TailPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal101 : fetch image u17 = some (.base (.JAL .x1 0x1ffe30#21)) := by
+  have hf_jal101 : fetch image u17 = some (.base (.JAL .x1 0x1ffe50#21)) := by
     rw [CodeAt.fetch_at hcode 100 _ us_jal_101 u17 hu17pc, dec_jal_101]
   have hjal101 := Steps.of_jal_ra hf_jal101
-  set u18 := (u17.setReg .x1 (u17.pc + 4#64)).setPC (u17.pc + signExtend21 0x1ffe30#21) with hu18
-  have hu18pc : u18.pc = base - 0x40#64 := by
-    change u17.pc + signExtend21 0x1ffe30#21 = base - 0x40#64
-    rw [hu17pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 100) + signExtend21 0x1ffe30#21 = -0x40#64 by decide,
+  set u18 := (u17.setReg .x1 (u17.pc + 4#64)).setPC (u17.pc + signExtend21 0x1ffe50#21) with hu18
+  have hu18pc : u18.pc = base - 0x20#64 := by
+    change u17.pc + signExtend21 0x1ffe50#21 = base - 0x20#64
+    rw [hu17pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 100) + signExtend21 0x1ffe50#21 = -0x20#64 by decide,
       ← sub_eq_add_neg]
   set v179 := smallVal / (smallHeadList.prod * 137 ^ 5 * 132 ^ 164)
   obtain ⟨u19, hstDT, hu19pc, hu19_10, hlimbs19, hregDT, hmemDT⟩ :=

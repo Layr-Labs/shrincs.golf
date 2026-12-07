@@ -102,7 +102,7 @@ private def hvChIterClob : List Reg :=
 
 private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1150#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x1084#64) CODE_run_chain)
     (ly tree lf s1i c off : Nat) (wdigs : WotsDigits) (p : ParsedSig) (endsAcc : List Node)
     (hly : ly < 4) (hlf : lf < 4096) (hc : c < htL ly)
     (hlen : endsAcc.length = c) (hv : wotsValid ly wdigs)
@@ -256,13 +256,13 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
   have hregLoad : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u1 u2 :=
     SymState.regsPreserved hvPresChLoad u1 _
   have hmem2 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemChLoad, hmem1]
-  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-4960#21))) := by
-    rw [CodeAt.fetch_at hcode 132 0xca1fe0ef#32 hv_insn_144 u2 hu2pc]; rfl
+  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-4756#21))) := by
+    rw [CodeAt.fetch_at hcode 132 0xd6dfe0ef#32 hv_insn_144 u2 hu2pc]; rfl
   have hj144 := Steps.of_jal_ra hf144
-  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-4960#21)) with hu2j
-  have hu2jpc : u2j.pc = base - 0x1150#64 := by
-    rw [hu2j]; change u2.pc + signExtend21 (-4960#21) = _
-    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 132) + signExtend21 (-4960#21) = -0x1150#64 by decide,
+  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-4756#21)) with hu2j
+  have hu2jpc : u2j.pc = base - 0x1084#64 := by
+    rw [hu2j]; change u2.pc + signExtend21 (-4756#21) = _
+    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 132) + signExtend21 (-4756#21) = -0x1084#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu2j_ra : u2j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 133) := by
     rw [hu2j, jal_getReg_x1, hu2pc, BitVec.add_assoc,
@@ -426,7 +426,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
 
 private theorem hv_chain_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1150#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x1084#64) CODE_run_chain)
     (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (hs1i : s1i < htL ly) (hchOff : chainOff = htChainOff ly) :
@@ -546,8 +546,8 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
 
 theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1150#64) CODE_run_chain)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hrc : CodeAt image (base - 0x1084#64) CODE_run_chain)
+    (hhnm : CodeAt image (base - 0x1100#64) CODE_hout_nodem)
     (ly tree lf : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p)
@@ -736,13 +736,13 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm0 : u6s.getMem ADDR_HOUT = leafRaw.extractLsb' 0 64 := hho.1
       have hm8 : u6s.getMem (ADDR_HOUT + 8#64) = leafRaw.extractLsb' 64 64 := hho.2.1
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
-      have hf171 : fetch image u6s = some (.base (.JAL .x1 (-5180#21))) := by
-        rw [CodeAt.fetch_at hcode 156 0xbc5fe0ef#32 hv_insn_171 u6s hu6pc]; rfl
+      have hf171 : fetch image u6s = some (.base (.JAL .x1 (-4976#21))) := by
+        rw [CodeAt.fetch_at hcode 156 0xc91fe0ef#32 hv_insn_171 u6s hu6pc]; rfl
       have hj171 := Steps.of_jal_ra hf171
-      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 (-5180#21)) with hu6j
-      have hu6jpc : u6j.pc = base - 0x11cc#64 := by
-        rw [hu6j]; change u6s.pc + signExtend21 (-5180#21) = _
-        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 156) + signExtend21 (-5180#21) = -0x11cc#64 by decide,
+      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 (-4976#21)) with hu6j
+      have hu6jpc : u6j.pc = base - 0x1100#64 := by
+        rw [hu6j]; change u6s.pc + signExtend21 (-4976#21) = _
+        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 156) + signExtend21 (-4976#21) = -0x1100#64 by decide,
           BitVec.sub_eq_add_neg]
       have hu6j_ra : u6j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 157) := by
         rw [hu6j, jal_getReg_x1, hu6pc, BitVec.add_assoc,

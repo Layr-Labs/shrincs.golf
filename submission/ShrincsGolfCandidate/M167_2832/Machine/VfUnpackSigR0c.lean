@@ -59,8 +59,8 @@ private theorem usMemR0cB1Chk  : usSymR0cB1Chk.res.st.mem  = [] := rfl
 private theorem usMemR0cB1Body : usSymR0cB1Body.res.st.mem = [] := rfl
 private theorem usMemR0cB2Body : usSymR0cB2Body.res.st.mem = [] := rfl
 
-private theorem us_jal_153  : CODE_unpack_sig[146]? = some 0xd39ff0ef#32 := by decide
-private theorem dec_jal_142 : decodeInstruction 0xd39ff0ef#32 = some (.base (.JAL .x1 0x1ffd38#21)) := rfl
+private theorem us_jal_153  : CODE_unpack_sig[146]? = some 0xd59ff0ef#32 := by decide
+private theorem dec_jal_142 : decodeInstruction 0xd59ff0ef#32 = some (.base (.JAL .x1 0x1ffd58#21)) := rfl
 
 /-! ### Region 0c Loop (`[152..182]`): Unpack 134 Chain-Like Nodes into `ADDR_NARR[0..133]` -/
 
@@ -69,7 +69,7 @@ def usR0cClob : List Reg :=
 
 theorem us_r0c_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hll15 : CodeAt image (base - 0x80#64) CODE_load_le_15)
+    (hll15 : CodeAt image (base - 0x60#64) CODE_load_le_15)
     (hbase4 : base.toNat % 4 = 0)
     (raw : Sig) (digs : List Nat) (hdig_lt : ∀ i < 134, digs.getD (10 + i) 0 < 256) :
     let p := mkDecodedSig raw digs
@@ -135,13 +135,13 @@ theorem us_r0c_loop {image : Image} {base : Word}
     have hmemP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil usMemR0cPre s _
     have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 146) := by
       simp only [hu1, SymState.toState_pc, usSymR0cPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-    have hf153 : fetch image u1 = some (.base (.JAL .x1 0x1ffd38#21)) := by
+    have hf153 : fetch image u1 = some (.base (.JAL .x1 0x1ffd58#21)) := by
       rw [CodeAt.fetch_at hcode 146 _ us_jal_153 u1 hu1pc, dec_jal_142]
     have hj153 := Steps.of_jal_ra hf153
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffd38#21) with hu2
-    have hu2pc : u2.pc = base - 0x80#64 := by
-      change u1.pc + signExtend21 0x1ffd38#21 = base - 0x80#64
-      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 146) + signExtend21 0x1ffd38#21 = -0x80#64 by decide,
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffd58#21) with hu2
+    have hu2pc : u2.pc = base - 0x60#64 := by
+      change u1.pc + signExtend21 0x1ffd58#21 = base - 0x60#64
+      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 146) + signExtend21 0x1ffd58#21 = -0x60#64 by decide,
         ← sub_eq_add_neg]
     have hptr_toNat : (BitVec.ofNat 64 (80 + 15 * i)).toNat = 80 + 15 * i := bv_ofNat_toNat_of_lt (by omega)
     obtain ⟨u3, hstL, hu3pc, hu3_10, hu3_11, hregL, hmemL⟩ :=

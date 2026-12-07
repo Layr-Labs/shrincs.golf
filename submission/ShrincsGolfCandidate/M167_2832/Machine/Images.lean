@@ -4,12 +4,12 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 /-!
 # `M167_2832` RV64IM Program Images (`S = 2824 B`)
 
-- `keygenImage`: 358 instructions (1432 B), `data = []` (0 B). A proof object only: the submitted
+- `keygenImage`: 346 instructions (1384 B), `data = []` (0 B). A proof object only: the submitted
   key generator is the 107-instruction program of `SmallKeygen/`.
-- `verifyImage`: 1543 instructions (6172 B) + 864 B data (7036 B).
-- `signImage`:   2211 instructions (8844 B) + 864 B data (9708 B).
-- Both carry the 2272-byte table as `lebBytes`, a stream and paired increment bytes, rebuilt at start-up
-  into `rodataBytes` at `DATA_BASE = 0xfff720` (`Rodec.lean`). `dataBase` is `0xfffca0` for both.
+- `verifyImage`: 1486 instructions (5944 B) + 686 B data (6630 B).
+- `signImage`:   2188 instructions (8752 B) + 686 B data (9438 B).
+- Both carry the 2272-byte table as `lebBytes`, a stream and escape-coded increment fields, rebuilt at start-up
+  into `rodataBytes` at `DATA_BASE = 0xfff720` (`Rodec.lean`). `dataBase` is `0xfffd50` for both.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Images
@@ -35,20 +35,20 @@ theorem signature_bytes : submission.sizes.signature = 2824 := rfl
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
-theorem keygen_byteSize : keygenImage.byteSize = 1432 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 7036 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 9708 := by decide +kernel
+theorem keygen_byteSize : keygenImage.byteSize = 1384 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6630 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 9438 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18176 := by
-  have h1 : (submission.image .keygen).byteSize = 1432 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 9708 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 7036 := verify_byteSize
+    (submission.image .verify).byteSize = 17452 := by
+  have h1 : (submission.image .keygen).byteSize = 1384 := keygen_byteSize
+  have h2 : (submission.image .sign).byteSize   = 9438 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 6630 := verify_byteSize
   omega
 
-theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffca0 := by decide +kernel
-theorem dataBase_sign   : Riscv.dataBase signImage   = 0xfffca0 := by decide +kernel
+theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffd50 := by decide +kernel
+theorem dataBase_sign   : Riscv.dataBase signImage   = 0xfffd50 := by decide +kernel
 
 set_option maxRecDepth 8000 in
 theorem admission : submission.Admission := by decide +kernel

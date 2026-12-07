@@ -362,9 +362,9 @@ private theorem hv_hwots_ecall_spec {image : Image} {base sp : Word}
 
 private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x10a0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xbb8#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xbb8#64) CODE_unrank_wots_mitm)
+    (hdm144 : CodeAt image (base - 0xfd4#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xaec#64) - 0x484#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xaec#64) CODE_unrank_wots_mitm)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
     (p : ParsedSig) (ly : Nat) (hly : ly < 4) (wa : BitVec 256)
@@ -424,13 +424,13 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
   have hregDP : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] s u1 := SymState.regsPreserved hvPresDmPrep s _
   have hmemDP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil hvMemDmPrep s _
   -- `[76]` jal divmod_144_nhtx
-  have hf76 : fetch image u1 = some (.base (.JAL .x1 (-4532#21))) := by
-    rw [CodeAt.fetch_at hcode 69 0xe4dfe0ef#32 hv_insn_76 u1 hu1pc]; rfl
+  have hf76 : fetch image u1 = some (.base (.JAL .x1 (-4328#21))) := by
+    rw [CodeAt.fetch_at hcode 69 0xf19fe0ef#32 hv_insn_76 u1 hu1pc]; rfl
   have hj76 := Steps.of_jal_ra hf76
-  set u1j := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-4532#21)) with hu1j
-  have hu1jpc : u1j.pc = base - 0x10a0#64 := by
-    rw [hu1j]; change u1.pc + signExtend21 (-4532#21) = _
-    rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 69) + signExtend21 (-4532#21) = -0x10a0#64 by decide,
+  set u1j := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-4328#21)) with hu1j
+  have hu1jpc : u1j.pc = base - 0xfd4#64 := by
+    rw [hu1j]; change u1.pc + signExtend21 (-4328#21) = _
+    rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 69) + signExtend21 (-4328#21) = -0xfd4#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu1j_ra : u1j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 70) := by
     rw [hu1j, jal_getReg_x1, hu1pc, BitVec.add_assoc,
@@ -589,20 +589,20 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
             simp only [hu5, SymState.toState_getMem, hvSymAuth0St.res, memEval, Addr.eval, E.eval,
               BitVec.reduceEq, ↓reduceIte, hnd2]⟩
       -- `[103]` jal unrank_wots_mitm
-      have hf103 : fetch image u5 = some (.base (.JAL .x1 (-3376#21))) := by
-        rw [CodeAt.fetch_at hcode 94 0xad0ff0ef#32 hv_insn_103 u5 hu5pc]; rfl
+      have hf103 : fetch image u5 = some (.base (.JAL .x1 (-3172#21))) := by
+        rw [CodeAt.fetch_at hcode 94 0xb9cff0ef#32 hv_insn_103 u5 hu5pc]; rfl
       have hj103 := Steps.of_jal_ra hf103
-      set u5j := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 (-3376#21)) with hu5j
-      have hu5jpc : u5j.pc = base - 0xbb8#64 := by
-        rw [hu5j]; change u5.pc + signExtend21 (-3376#21) = _
-        rw [hu5pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 94) + signExtend21 (-3376#21) = -0xbb8#64 by decide,
+      set u5j := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 (-3172#21)) with hu5j
+      have hu5jpc : u5j.pc = base - 0xaec#64 := by
+        rw [hu5j]; change u5.pc + signExtend21 (-3172#21) = _
+        rw [hu5pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 94) + signExtend21 (-3172#21) = -0xaec#64 by decide,
           BitVec.sub_eq_add_neg]
       have hu5j_ra : u5j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 95) := by
         rw [hu5j, jal_getReg_x1, hu5pc, BitVec.add_assoc,
           show BitVec.ofNat 64 (4 * 94) + 4#64 = BitVec.ofNat 64 (4 * 95) from rfl]
         exact bv_ret_align hcode 95
-      have hbaseU4 : (base - 0xbb8#64).toNat % 4 = 0 := by
-        rw [BitVec.toNat_sub, show (0xbb8#64 : Word).toNat = 0xbb8 from rfl]; omega
+      have hbaseU4 : (base - 0xaec#64).toNat % 4 = 0 := by
+        rw [BitVec.toNat_sub, show (0xaec#64 : Word).toNat = 0xaec from rfl]; omega
       have hmem5_s : MemEqOutside [(0x1360, 0x1378)] s u5j := fun a ha => by
         rw [hu5j, jal_getMem, hmemSt a ha, hmem4]
       have hro5 : RodataAt u5j := hro.of_memEqOutside hmem5_s (by intro r hr; simp at hr; subst hr; unfold RODATA_LO; decide)
@@ -690,12 +690,12 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     matching `Scheme.verifyHtLayerM gd p authTop ly hly curLeft curRight`. -/
 theorem hv_layer_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x10a0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xbb8#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xbb8#64) CODE_unrank_wots_mitm)
-    (hrc : CodeAt image (base - 0x1150#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0x1198#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hdm144 : CodeAt image (base - 0xfd4#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xaec#64) - 0x484#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xaec#64) CODE_unrank_wots_mitm)
+    (hrc : CodeAt image (base - 0x1084#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0x10cc#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x1100#64) CODE_hout_nodem)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (authTop : Node)

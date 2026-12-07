@@ -106,8 +106,8 @@ def hvMkIterClob : List Reg :=
 
 private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x1198#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hhmm : CodeAt image (base - 0x10cc#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x1100#64) CODE_hout_nodem)
     (ly tree k idx : Nat) (p : ParsedSig) (auth0 authTop cur : Node)
     (hly : ly < 4) (hk : k < htClimbN ly) (hidx : idx < 1024)
     (s : MachineState) (hsig : SigInMem s p)
@@ -387,13 +387,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
       hregO .x25 (by decide), hreg1 .x25 (by decide), hx25, show (1#64 : Word).toNat % 64 = 1 from rfl]
     exact bv_shr_ofNat_eq idx 1 (by omega)
-  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5324#21))) := by
-    rw [CodeAt.fetch_at hcode 205 0xb35fe0ef#32 hv_insn_221 u3 hu3pc]; rfl
+  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5120#21))) := by
+    rw [CodeAt.fetch_at hcode 205 0xc01fe0ef#32 hv_insn_221 u3 hu3pc]; rfl
   have hj221 := Steps.of_jal_ra hf221
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5324#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0x1198#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-5324#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 205) + signExtend21 (-5324#21) = -0x1198#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5120#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0x10cc#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-5120#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 205) + signExtend21 (-5120#21) = -0x10cc#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 206) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
@@ -430,13 +430,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         (hregMH.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregJ3.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregHM.mono (by decide)) (fun _ h => h) (fun _ h => h)
-    have hf222 : fetch image u4 = some (.base (.JAL .x1 (-5380#21))) := by
-      rw [CodeAt.fetch_at hcode 206 0xafdfe0ef#32 hv_insn_222 u4 hu4pc]; rfl
+    have hf222 : fetch image u4 = some (.base (.JAL .x1 (-5176#21))) := by
+      rw [CodeAt.fetch_at hcode 206 0xbc9fe0ef#32 hv_insn_222 u4 hu4pc]; rfl
     have hj222 := Steps.of_jal_ra hf222
-    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5380#21)) with hu4j
-    have hu4jpc : u4j.pc = base - 0x11cc#64 := by
-      rw [hu4j]; change u4.pc + signExtend21 (-5380#21) = _
-      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 206) + signExtend21 (-5380#21) = -0x11cc#64 by decide,
+    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5176#21)) with hu4j
+    have hu4jpc : u4j.pc = base - 0x1100#64 := by
+      rw [hu4j]; change u4.pc + signExtend21 (-5176#21) = _
+      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 206) + signExtend21 (-5176#21) = -0x1100#64 by decide,
         BitVec.sub_eq_add_neg]
     have hu4j_ra : u4j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 207) := by
       rw [hu4j, jal_getReg_x1, hu4pc, BitVec.add_assoc,
@@ -499,8 +499,8 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
 
 theorem hv_mk_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x1198#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x11cc#64) CODE_hout_nodem)
+    (hhmm : CodeAt image (base - 0x10cc#64) CODE_hash_merge_m)
+    (hhnm : CodeAt image (base - 0x1100#64) CODE_hout_nodem)
     (ly tree : Nat) (p : ParsedSig) (auth0 authTop : Node) (hly : ly < 4) :
     ∀ rem k idx (cur : Node) (lastRaw : BitVec 256),
       k + (rem + 1) = htClimbN ly → idx < 1024 →

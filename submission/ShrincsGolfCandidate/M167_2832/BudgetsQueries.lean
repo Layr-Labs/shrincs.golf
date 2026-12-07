@@ -7,9 +7,9 @@ Proves:
 - `OnlyQueries (fun q => queryTag q < 2)` for `buildL3HeapM`, `bgsSignFtsM`, `htLeafM`, `htLeafSkipM`,
   `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
-  - `compBlocks_bgsSignFtsM`: `= 573,214` (`BGS_SIGN_BLOCKS`)
-  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[941, 941, 1109, 941]`)
-  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[933777, 933777, 567209]`)
+  - `compBlocks_bgsSignFtsM`: `= 533,310` (`BGS_SIGN_BLOCKS`)
+  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[932, 932, 1268, 932]`; PIS-2 leaf: 2 PRF calls)
+  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[924858, 924858, 648458]`)
   - `compBlocks_htLeafSkipM_3`: `= 516` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
@@ -221,72 +221,70 @@ theorem onlyQueries_htLeafOneChainM (layer tree lf ch : Nat) (digs : Option Wots
     exact onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ =>
       onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
-theorem onlyQueries_htLeafPairsM (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
+theorem onlyQueries_htLeafChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
     (digs : Option WotsDigits) :
-    ∀ rem endsAcc midsAcc,
+    ∀ rem c endsAcc midsAcc,
       OnlyQueries (fun q => queryTag q < 2)
-        (htLeafPairsM skSeed layer tree lf nPairs digs rem endsAcc midsAcc) := by
+        (htLeafChainsM layer tree lf a0 a1 a2 a3 digs rem c endsAcc midsAcc) := by
   intro rem
   induction rem with
-  | zero => intro _ _; simp [htLeafPairsM]
+  | zero => intro _ _ _; simp [htLeafChainsM]
   | succ rem ih =>
-    intro endsAcc midsAcc
-    unfold htLeafPairsM
+    intro c endsAcc midsAcc
+    unfold htLeafChainsM
+    apply onlyQueries_bind (onlyQueries_htLeafOneChainM _ _ _ _ _ _)
+    intro x
+    rcases x with ⟨e, m⟩
+    exact ih _ _ _
+
+theorem onlyQueries_htLeafPairsM (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digs : Option WotsDigits) :
+    OnlyQueries (fun q => queryTag q < 2) (htLeafPairsM skSeed layer tree lf digs) := by
+  unfold htLeafPairsM
+  apply onlyQueries_bind
+  · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
+  · intro _
     apply onlyQueries_bind
     · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
-    · intro _
-      dsimp only
-      split_ifs
-      · exact onlyQueries_bind (onlyQueries_htLeafOneChainM _ _ _ _ _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_htLeafOneChainM _ _ _ _ _ _) fun _ => ih _ _
-      · exact onlyQueries_bind (onlyQueries_htLeafOneChainM _ _ _ _ _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _ _
-      · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_htLeafOneChainM _ _ _ _ _ _) fun _ => ih _ _
-      · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _ _
+    · intro _; exact onlyQueries_htLeafChainsM _ _ _ _ _ _ _ _ _ _ _ _
 
 theorem onlyQueries_htLeafM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits) :
     OnlyQueries (fun q => queryTag q < 2) (htLeafM skSeed layer tree lf digs) := by
   unfold htLeafM
-  apply onlyQueries_bind (onlyQueries_htLeafPairsM _ _ _ _ _ _ _ _ _)
+  apply onlyQueries_bind (onlyQueries_htLeafPairsM _ _ _ _ _)
   intro _
   apply onlyQueries_bind
   · rw [onlyQueries_hQuery, wireWotsLeaf, queryTag_wireCircuit]; decide
   · intro _; exact onlyQueries_pure _ _
 
-theorem onlyQueries_htLeafSkipPairsM (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
+theorem onlyQueries_htLeafSkipChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
     (digs : WotsDigits) :
-    ∀ rem midsAcc,
+    ∀ rem c midsAcc,
       OnlyQueries (fun q => queryTag q < 2)
-        (htLeafSkipPairsM skSeed layer tree lf nPairs digs rem midsAcc) := by
+        (htLeafSkipChainsM layer tree lf a0 a1 a2 a3 digs rem c midsAcc) := by
   intro rem
   induction rem with
-  | zero => intro _; simp [htLeafSkipPairsM]
+  | zero => intro _ _; simp [htLeafSkipChainsM]
   | succ rem ih =>
-    intro midsAcc
-    unfold htLeafSkipPairsM
+    intro c midsAcc
+    unfold htLeafSkipChainsM
+    dsimp only
+    exact onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ => ih _ _
+
+theorem onlyQueries_htLeafSkipPairsM (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digs : WotsDigits) :
+    OnlyQueries (fun q => queryTag q < 2) (htLeafSkipPairsM skSeed layer tree lf digs) := by
+  unfold htLeafSkipPairsM
+  apply onlyQueries_bind
+  · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
+  · intro _
     apply onlyQueries_bind
     · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
-    · intro _
-      dsimp only
-      split_ifs
-      · exact onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-            onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ =>
-              onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
-      · exact onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-            onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
-      · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_htChainM _ _ _ _ _ _ _) fun _ =>
-            onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
-      · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ =>
-          onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
+    · intro _; exact onlyQueries_htLeafSkipChainsM _ _ _ _ _ _ _ _ _ _ _
 
 theorem onlyQueries_htLeafSkipM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : WotsDigits) :
     OnlyQueries (fun q => queryTag q < 2) (htLeafSkipM skSeed layer tree lf digs) :=
-  onlyQueries_htLeafSkipPairsM skSeed layer tree lf ((htL layer + 1) / 2) digs _ []
+  onlyQueries_htLeafSkipPairsM skSeed layer tree lf digs
 
 theorem onlyQueries_htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) :
     OnlyQueries (fun q => queryTag q < 2) (htPadLeafM skSeed layer tree lf) := by
@@ -374,22 +372,22 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
 
 /-! ### 2. Exact Block Counts for `bgsSignFtsM` and `signHtLayerM` -/
 
-abbrev BGS_SIGN_BLOCKS : Nat := 573214
+abbrev BGS_SIGN_BLOCKS : Nat := 533310
 
 def htLeafBlocks : Nat → Nat
-  | 2 => 1109
-  | _ => 941
+  | 2 => 1268
+  | _ => 932
 
 def htSibCost : Nat → Nat
-  | 0 => 941
-  | 1 => 941
-  | 2 => 1109
+  | 0 => 932
+  | 1 => 932
+  | 2 => 1268
   | _ => 0
 
 def htTreeCost : Nat → Nat
-  | 0 => 933777
-  | 1 => 933777
-  | 2 => 567209
+  | 0 => 924858
+  | 1 => 924858
+  | 2 => 648458
   | _ => 516
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
@@ -406,7 +404,7 @@ private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeI
 private theorem compBlocks_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (pos owner : Nat)
     (activeLeaf : Option Nat) {d2 : Nat} (hd2 : d2 ≤ capL 2) :
     ∀ rem acc sv,
-      compBlocks h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv) = 41 * rem ∧
+      compBlocks h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv) = 39 * rem ∧
       (evalWithAnswerFn h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv)).1.length =
         acc.length + 2 * rem := by
   intro rem
@@ -428,7 +426,7 @@ private theorem compBlocks_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (p
     · rw [bgsRound11LeavesM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsPrf,
         compBlocks_bind, compBlocks_bgsGuardWithSave _ _ _ _ _ _ _ _ _ hs0,
         compBlocks_bind, compBlocks_bgsGuardWithSave _ _ _ _ _ _ _ _ _ hs1, (ih _ _).1]
-      change 1 + (20 + (20 + 41 * rem)) = 41 * (rem + 1); omega
+      change 1 + (19 + (19 + 39 * rem)) = 39 * (rem + 1); omega
     · rw [bgsRound11LeavesM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
         (ih _ _).2, List.length_cons, List.length_cons]; omega
 
@@ -513,7 +511,7 @@ private theorem compBlocks_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
     omega
 
 private def bgsOwnerBlocks (ri : Nat) : Nat :=
-  if ri = 11 then 169 else if ri = 0 then 321 else 205
+  if ri = 11 then 155 else if ri = 0 then 291 else 191
 
 private theorem gd_roundDigits_le' (gd : GoodDigest) (ri : Nat) :
     ∀ d < bgsRoundL ri, (gd.roundDigits ri).getD d 0 ≤ bgsRoundCap ri d := by
@@ -587,7 +585,7 @@ private theorem compBlocks_bgsBuildRoundOwnersM (h : Hash) (skSeed : BitVec 128)
 
 private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     ∀ rem nextRoots edgesAcc, rem ≤ 10 →
-      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 205) := by
+      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 191) := by
   intro rem
   induction rem with
   | zero => intro _ _ _; simp [bgsBuildMiddleRoundsM]
@@ -596,7 +594,7 @@ private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128
     have hri : rem + 1 < 12 := by omega
     have hcb := (compBlocks_bgsBuildRoundOwnersM h skSeed gd.posNat (rem + 1) 256 (gd.owner (rem + 1))
       (gd.leaf (rem + 1)) nextRoots gd hri 256 [] none []).1
-    have hob : bgsOwnerBlocks (rem + 1) = 205 := by
+    have hob : bgsOwnerBlocks (rem + 1) = 191 := by
       unfold bgsOwnerBlocks; rw [if_neg (by omega), if_neg (by omega)]
     rw [bgsBuildMiddleRoundsM, compBlocks_bind, hcb, hob, ih _ _ (by omega), Nat.add_mul, Nat.one_mul]
     omega
@@ -674,35 +672,30 @@ private theorem compBlocks_htLeafOneChainM (h : Hash) (layer tree lf ch : Nat)
     rw [compBlocks_bind, compBlocks_htChainM, compBlocks_bind, compBlocks_htChainM,
       compBlocks_pure, Nat.add_zero]; omega
 
-private theorem compBlocks_htLeafPairsM (h : Hash) (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
+private theorem compBlocks_htLeafChainsM (h : Hash) (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
     (digs : Option WotsDigits) (hv : ∀ v, digs = some v → ∀ c < htL layer, wotsNat v c ≤ htW layer - 1) :
-    ∀ rem endsAcc midsAcc,
-      compBlocks h (htLeafPairsM skSeed layer tree lf nPairs digs rem endsAcc midsAcc) =
-        ∑ j ∈ Finset.range rem,
-          let pair := nPairs - (rem - j)
-          1 + (if 2 * pair < htL layer then htW layer - 1 else 0) +
-              (if 2 * pair + 1 < htL layer then htW layer - 1 else 0) := by
+    ∀ rem c endsAcc midsAcc, c + rem ≤ htL layer →
+      compBlocks h (htLeafChainsM layer tree lf a0 a1 a2 a3 digs rem c endsAcc midsAcc) =
+        rem * (htW layer - 1) := by
   intro rem
   induction rem with
-  | zero => intro _ _; simp [htLeafPairsM]
+  | zero => intro _ _ _ _; simp [htLeafChainsM]
   | succ rem ih =>
-    intro endsAcc midsAcc
-    rw [htLeafPairsM, compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt]
+    intro c endsAcc midsAcc hrem
+    rw [htLeafChainsM, compBlocks_bind,
+      compBlocks_htLeafOneChainM h layer tree lf c digs _ (fun v hv' => hv v hv' c (by omega))]
+    rcases evalWithAnswerFn h (htLeafOneChainM layer tree lf c digs (seedNode (pisStart a0 a1 a2 a3 c)))
+      with ⟨e, m⟩
     dsimp only
-    by_cases hc0 : 2 * (nPairs - (rem + 1)) < htL layer <;>
-    by_cases hc1 : 2 * (nPairs - (rem + 1)) + 1 < htL layer
-    · simp only [hc0, hc1, ↓reduceIte, compBlocks_bind,
-        compBlocks_htLeafOneChainM h layer tree lf _ digs _ (fun v hv' => hv v hv' _ hc0),
-        compBlocks_htLeafOneChainM h layer tree lf _ digs _ (fun v hv' => hv v hv' _ hc1),
-        ih, Finset.sum_range_succ', Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; omega
-    · simp only [hc0, hc1, ↓reduceIte, compBlocks_bind,
-        compBlocks_htLeafOneChainM h layer tree lf _ digs _ (fun v hv' => hv v hv' _ hc0),
-        compBlocks_pure, ih, Finset.sum_range_succ', Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; omega
-    · simp only [hc0, hc1, ↓reduceIte, compBlocks_bind,
-        compBlocks_htLeafOneChainM h layer tree lf _ digs _ (fun v hv' => hv v hv' _ hc1),
-        compBlocks_pure, ih, Finset.sum_range_succ', Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; omega
-    · simp only [hc0, hc1, ↓reduceIte, compBlocks_bind, compBlocks_pure, ih,
-        Finset.sum_range_succ', Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; omega
+    rw [ih _ _ _ (by omega), Nat.succ_mul, Nat.add_comm]
+
+private theorem compBlocks_htLeafPairsM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digs : Option WotsDigits) (hv : ∀ v, digs = some v → ∀ c < htL layer, wotsNat v c ≤ htW layer - 1) :
+    compBlocks h (htLeafPairsM skSeed layer tree lf digs) = 2 + htL layer * (htW layer - 1) := by
+  unfold htLeafPairsM
+  rw [compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt, compBlocks_bind, compBlocks_hQuery,
+    blocks_wirePrfHt, compBlocks_htLeafChainsM h layer tree lf _ _ _ _ digs hv _ _ _ _ (by omega)]
+  omega
 
 theorem compBlocks_htLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
     (digs : Option WotsDigits) (hv : ∀ v, digs = some v → wotsValidX layer v) :
@@ -714,83 +707,60 @@ theorem compBlocks_htLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat
     have hnat : wotsNat v c = (v ⟨c, hc22⟩).val := by simp [wotsNat, hc22]
     rw [hnat]; omega
   unfold htLeafM
-  rw [compBlocks_bind, compBlocks_htLeafPairsM h skSeed layer tree lf _ digs hv',
+  rw [compBlocks_bind, compBlocks_htLeafPairsM h skSeed layer tree lf digs hv',
     compBlocks_bind, compBlocks_hQuery, blocks_wireWotsLeaf, compBlocks_pure, Nat.add_zero]
   rcases layer with _ | _ | _ | k <;> simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS] <;> decide
 
 theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat)
     (digs : WotsDigits) (hv : wotsValidX 3 digs) :
     compBlocks h (htLeafSkipM skSeed 3 tree lf digs) = htTreeCost 3 := by
-  have hgo : ∀ rem midsAcc, rem ≤ 11 →
-      compBlocks h (htLeafSkipPairsM skSeed 3 tree lf 11 digs rem midsAcc) =
-        ∑ j ∈ Finset.range rem,
-          let pair := 11 - (rem - j)
-          1 + (42 - wotsNat digs (2 * pair)) + (42 - wotsNat digs (2 * pair + 1)) := by
+  have hgo : ∀ rem c midsAcc (a0 a1 a2 a3 : BitVec 128),
+      compBlocks h (htLeafSkipChainsM 3 tree lf a0 a1 a2 a3 digs rem c midsAcc) =
+        ∑ j ∈ Finset.range rem, (42 - wotsNat digs (c + j)) := by
     intro rem
     induction rem with
-    | zero => intro _ _; simp [htLeafSkipPairsM]
+    | zero => intro _ _ _ _ _ _; simp [htLeafSkipChainsM]
     | succ rem ih =>
-      intro midsAcc hrem
-      have hc0 : 2 * (11 - (rem + 1)) < htL 3 := by simp [htL]; omega
-      have hc1 : 2 * (11 - (rem + 1)) + 1 < htL 3 := by simp [htL]; omega
-      rw [htLeafSkipPairsM, compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt]
-      dsimp only
-      rw [if_pos hc0, compBlocks_bind, compBlocks_htChainM, compBlocks_bind, compBlocks_pure,
-        Nat.zero_add, evalWithAnswerFn_pure, if_pos hc1, compBlocks_bind, compBlocks_htChainM,
-        compBlocks_bind, compBlocks_pure, Nat.zero_add, evalWithAnswerFn_pure,
-        ih _ (by omega), Finset.sum_range_succ']
-      simp only [Nat.sub_zero, Nat.succ_sub_succ_eq_sub, htW]
+      intro c midsAcc a0 a1 a2 a3
+      rw [htLeafSkipChainsM]
+      try dsimp only
+      rw [compBlocks_bind, compBlocks_htChainM, ih, Finset.sum_range_succ']
+      have hs : ∑ j ∈ Finset.range rem, (42 - wotsNat digs (c + 1 + j)) =
+          ∑ j ∈ Finset.range rem, (42 - wotsNat digs (c + (j + 1))) := by
+        apply Finset.sum_congr rfl; intro j _; congr 2; omega
+      rw [hs]
+      simp only [htW, Nat.add_zero]
       omega
-  unfold htLeafSkipM
-  rw [show (htL 3 + 1) / 2 = 11 by decide, hgo 11 [] le_rfl]
   have hlt : ∀ c < 22, wotsNat digs c ≤ 42 := fun c hc => by
     have hlt' := hv.1.1 ⟨c, hc⟩
     have hnat : wotsNat digs c = (digs ⟨c, hc⟩).val := by simp [wotsNat, hc]
     rw [hnat]; simp [htW] at hlt'; omega
-  have hsplit : (∑ j ∈ Finset.range 11,
-      (1 + (42 - wotsNat digs (2 * (11 - (11 - j)))) + (42 - wotsNat digs (2 * (11 - (11 - j)) + 1)))) =
-      11 + 22 * 42 - ∑ c ∈ Finset.range 22, wotsNat digs c := by
-    have hsum2 : ∑ c ∈ Finset.range 22, wotsNat digs c =
-        ∑ j ∈ Finset.range 11, (wotsNat digs (2 * j) + wotsNat digs (2 * j + 1)) := by
-      have aux : ∀ n, ∑ c ∈ Finset.range (2 * n), wotsNat digs c =
-          ∑ j ∈ Finset.range n, (wotsNat digs (2 * j) + wotsNat digs (2 * j + 1)) := by
-        intro n; induction n with
-        | zero => simp
-        | succ n ih =>
-          rw [show 2 * (n + 1) = 2 * n + 1 + 1 by omega, Finset.sum_range_succ, Finset.sum_range_succ,
-            Finset.sum_range_succ, ih]; omega
-      exact aux 11
-    rw [hsum2]
-    have haux : ∀ n ≤ 11, (∑ j ∈ Finset.range n, (1 + (42 - wotsNat digs (2 * j)) + (42 - wotsNat digs (2 * j + 1)))) +
-        (∑ j ∈ Finset.range n, (wotsNat digs (2 * j) + wotsNat digs (2 * j + 1))) = 85 * n := by
-      intro n
-      induction n with
-      | zero => intro _; simp
-      | succ n ih =>
-        intro hn
-        rw [Finset.sum_range_succ, Finset.sum_range_succ]
-        have h0 := hlt (2 * n) (by omega)
-        have h1 := hlt (2 * n + 1) (by omega)
-        have hi := ih (by omega)
-        omega
-    have hrew : (∑ j ∈ Finset.range 11,
-        (1 + (42 - wotsNat digs (2 * (11 - (11 - j)))) + (42 - wotsNat digs (2 * (11 - (11 - j)) + 1)))) =
-        ∑ j ∈ Finset.range 11, (1 + (42 - wotsNat digs (2 * j)) + (42 - wotsNat digs (2 * j + 1))) := by
-      apply Finset.sum_congr rfl; intro j hj
-      have hj11 : j < 11 := Finset.mem_range.mp hj
-      rw [show 11 - (11 - j) = j by omega]
-    rw [hrew]
-    have h11 := haux 11 le_rfl
-    omega
-  rw [hsplit]
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 419 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 410 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum
       apply Finset.sum_congr rfl; intro i _
       simp [wotsNat, i.isLt]
     rw [heq]; exact hv.1.2.2
-  rw [hV]; decide
+  have haux : ∀ n ≤ 22, (∑ j ∈ Finset.range n, (42 - wotsNat digs j)) +
+      (∑ j ∈ Finset.range n, wotsNat digs j) = 42 * n := by
+    intro n
+    induction n with
+    | zero => intro _; simp
+    | succ n ih =>
+      intro hn
+      rw [Finset.sum_range_succ, Finset.sum_range_succ]
+      have h0 := hlt n (by omega)
+      have hi := ih (by omega)
+      omega
+  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 514 := by
+    have h22 := haux 22 le_rfl
+    omega
+  unfold htLeafSkipM htLeafSkipPairsM
+  rw [compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt, compBlocks_bind, compBlocks_hQuery,
+    blocks_wirePrfHt, hgo]
+  simp only [Nat.zero_add, show htL 3 = 22 from rfl, hsum]
+  decide
 
 private theorem compBlocks_htSubtreeM (h : Hash) (skSeed : BitVec 128) (layer tree targetLf : Nat)
     (digs : WotsDigits) (hv : wotsValidX layer digs) (precompSib : Nat) (precompNode : Node) :

@@ -287,10 +287,16 @@ theorem fullOverlay_of_queryTag_lt_two {mFts mWots : Nat} (base : Hash) (ω : Fu
     | some r => have := queryTag_of_wotsFrame h; simp [TAG_H_WOTS] at this; omega
   unfold fullOverlay; rw [h2, h4]
 
-theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) :
+/-- PIS-2: the full overlay agrees on the circuit for PIS-consistent circuit values. -/
+theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (hv : PisConsistent ω.v) :
     AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := by
-  have hag := circuitOverlay_agrees base (skSeedOf ω.sk) ω.v
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  have hag := circuitOverlay_agrees base (skSeedOf ω.sk) ω.v hv
+  have hprf : ∀ (l tr lf p : Nat),
+      fullOverlay base ω (wirePrfHt l tr lf p (skSeedOf ω.sk)) =
+        circuitOverlay base (skSeedOf ω.sk) ω.v (wirePrfHt l tr lf p (skSeedOf ω.sk)) := fun l tr lf p =>
+    fullOverlay_of_queryTag_lt_two base ω (by rw [wirePrfHt, queryTag_wirePrf]; decide)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     have htag : queryTag (canonicalQuery ω.v s) = TAG_CIRCUIT :=
       queryTag_eq_zero_of_frame (frame_siteQuery s _ (List.length_map _))
@@ -302,12 +308,15 @@ theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mF
   · intro pos owner pair
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [wireBgsPrf, queryTag_wirePrf]; decide)]
     exact hag.prfBgsHi pos owner pair
-  · intro l tree leaf pair
-    rw [fullOverlay_of_queryTag_lt_two base ω (by rw [wirePrfHt, queryTag_wirePrf]; decide)]
-    exact hag.prfHtLo l tree leaf pair
-  · intro l tree leaf pair h1
-    rw [fullOverlay_of_queryTag_lt_two base ω (by rw [wirePrfHt, queryTag_wirePrf]; decide)]
-    exact hag.prfHtHi l tree leaf pair h1
+  · intro l tree leaf pair hpad
+    rw [hprf]
+    exact hag.prfHtLo l tree leaf pair hpad
+  · intro l tree leaf pair h1 hpad
+    rw [hprf]
+    exact hag.prfHtHi l tree leaf pair h1 hpad
+  · intro l tr lf hlf ci
+    rw [hprf, hprf]
+    exact hag.prfHtPis l tr lf hlf ci
 
 theorem fullOverlay_of_prfMsgFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     {q : Query} {msg : Message} (h : prfMsgFrame (skPrfOf ω.sk) q = some msg) :

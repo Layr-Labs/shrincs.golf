@@ -8,7 +8,7 @@ Zero dependency on `Bgs4.Scheme`. Proves on every good key (`M_PR ≤ (surviving
 1. `Pfam_accProb_le`: `(Pfam e).accProb ≤ ENNReal.ofReal aAccR`.
 2. `r97Cost_Pfam_le_beta`: `r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2^40) ≤ betaM167 Q`.
 3. `prob_badHalfCasc_detGame_le`:
-   `Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2^40)] ≤ exp(-255) + 2^-136`.
+   `Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2^40)] ≤ exp(-255) + 2^-133`.
 4. `prob_bad_key_sampleEnv_le`:
    `Pr[fun E => (survivingPos E.e).card < M_PR | sampleEnv (allDomain Q adv) adv] ≤ epsPR = 2^-160`.
 -/
@@ -25,7 +25,9 @@ open ShrincsGolfCandidate.M167_2832.OccComplete
 open ShrincsGolfCandidate.M167_2832.VarDecomp (digestD bodiesAt)
 open ShrincsGolfCandidate.M167_2832.Budgets
   (M167Sizes tableDraw extend idealProgram nL bwL posPref repPos posPref_lt posPref_repPos card_posPref_le
-   failMass failMass_eq_probEvent failMass_decodeHWotsTarget_zero_ofReal ht_range_fail)
+   failMass failMass_eq_probEvent failMass_decodeHWotsTarget_zero_ofReal ht_range_fail
+   probEvent_not_uniform card_decode_none_add_some failMass_eq_card_subtype
+   pow_one_sub_le_inv_two_pow_quad card_bitVec_any)
 open ShrincsGolfCandidate.M167_2832.BudgetWitnesses
   (mpr_loss_ok prTailRatio_0 prTailRatio_1 prTailNat_2 prTailNat_3)
 open ShrincsGolfCandidate.M167_2832.PRTail (prT tail_stirling_ratio tail_num)
@@ -35,6 +37,7 @@ open ShrincsGolfCandidate.M167_2832.SecFrame
 open ShrincsGolfCandidate.M167_2832.SecHonest
 open ShrincsGolfCandidate.M167_2832.SecDisclosed
 open ShrincsGolfCandidate.M167_2832.SecPatch
+open ShrincsGolfCandidate.M167_2832.WotsSkip (SKIP_K)
 open ShrincsGolfCandidate.M167_2832.SecOverlay
 open ShrincsGolfCandidate.M167_2832.SecSignSecrets
 open ShrincsGolfCandidate.M167_2832.SecDetached
@@ -345,8 +348,8 @@ theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ
     (hgood : M_PR ≤ (survivingPos E.e).card) (hPair : PairLoHyp m2LoCapR) :
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q := by
   obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hgood hPair
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 97)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
     intro r
     change Pr[= r | r0Dist] = _
     rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
@@ -357,7 +360,7 @@ theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ
   unfold betaM167
   gcongr
 
-/-! ### 3. `BadHalfCasc` tail on `detGame (Pfam E.e)` (`≤ exp(-255) + 2^-136`) -/
+/-! ### 3. `BadHalfCasc` tail on `detGame (Pfam E.e)` (`≤ exp(-255) + 2^-133`) -/
 
 private theorem knownRevList_mono {H₁ H₂ : List BgsChoice} (hsub : ∀ b ∈ H₁, b ∈ H₂) :
     ∀ k ow, KnownRevList H₁ k ow → KnownRevList H₂ k ow
@@ -411,36 +414,36 @@ private theorem ev_pow_filter_sampleList {D : Type} (d : ProbComp D) (P : D → 
 private theorem prob_filter_ge_72_sampleList {D : Type} (d : ProbComp D) (P : D → Bool)
     {p : ℝ} (hp0 : 0 ≤ p) (hp : Pr[fun x => P x = true | d] ≤ ENNReal.ofReal p) (M : Nat) :
     Pr[fun t => 72 ≤ (t.filter P).length | sampleList d M] ≤
-      ENNReal.ofReal (Real.exp (13 * (M : ℝ) * p) / (14 : ℝ) ^ 72) := by
-  have hmarkov : ((14 : ℝ≥0∞) ^ 72) * Pr[fun t => 72 ≤ (t.filter P).length | sampleList d M] ≤
-      expectedValue (sampleList d M) (fun t => (1 + 13 : ℝ≥0∞) ^ (t.filter P).length) := by
+      ENNReal.ofReal (Real.exp (12 * (M : ℝ) * p) / (13 : ℝ) ^ 72) := by
+  have hmarkov : ((13 : ℝ≥0∞) ^ 72) * Pr[fun t => 72 ≤ (t.filter P).length | sampleList d M] ≤
+      expectedValue (sampleList d M) (fun t => (1 + 12 : ℝ≥0∞) ^ (t.filter P).length) := by
     rw [probEvent_eq_ev_ind, ← R97.ev_const_mul]
     refine expectedValue_mono _ fun t => ?_
     by_cases h : 72 ≤ (t.filter P).length
-    · rw [ind_of h, mul_one, show (1 + 13 : ℝ≥0∞) = 14 by norm_num]
+    · rw [ind_of h, mul_one, show (1 + 12 : ℝ≥0∞) = 13 by norm_num]
       exact pow_le_pow_right₀ (by norm_num) h
     · rw [ind_of_not h, mul_zero]; exact bot_le
   rw [ev_pow_filter_sampleList] at hmarkov
-  have h14_0 : ((14 : ℝ≥0∞) ^ 72) ≠ 0 := by positivity
-  have h14_t : ((14 : ℝ≥0∞) ^ 72) ≠ ⊤ := by simp
+  have h13_0 : ((13 : ℝ≥0∞) ^ 72) ≠ 0 := by positivity
+  have h13_t : ((13 : ℝ≥0∞) ^ 72) ≠ ⊤ := by simp
   have hdiv : Pr[fun t => 72 ≤ (t.filter P).length | sampleList d M] ≤
-      (1 + 13 * ENNReal.ofReal p) ^ M / ((14 : ℝ≥0∞) ^ 72) := by
-    rw [ENNReal.le_div_iff_mul_le (Or.inl h14_0) (Or.inl h14_t), mul_comm]
+      (1 + 12 * ENNReal.ofReal p) ^ M / ((13 : ℝ≥0∞) ^ 72) := by
+    rw [ENNReal.le_div_iff_mul_le (Or.inl h13_0) (Or.inl h13_t), mul_comm]
     exact hmarkov.trans (pow_le_pow_left' (add_le_add le_rfl (mul_le_mul' le_rfl hp)) M)
   refine hdiv.trans ?_
-  have hnum : (1 + 13 * ENNReal.ofReal p) ^ M = ENNReal.ofReal ((1 + 13 * p) ^ M) := by
-    rw [← ENNReal.ofReal_ofNat 13, ← ENNReal.ofReal_mul (by norm_num),
+  have hnum : (1 + 12 * ENNReal.ofReal p) ^ M = ENNReal.ofReal ((1 + 12 * p) ^ M) := by
+    rw [← ENNReal.ofReal_ofNat 12, ← ENNReal.ofReal_mul (by norm_num),
       ← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by norm_num) (by positivity),
       ← ENNReal.ofReal_pow (by positivity)]
-  have hden : ((14 : ℝ≥0∞) ^ 72) = ENNReal.ofReal ((14 : ℝ) ^ 72) := by
-    rw [← ENNReal.ofReal_ofNat 14, ← ENNReal.ofReal_pow (by norm_num)]
+  have hden : ((13 : ℝ≥0∞) ^ 72) = ENNReal.ofReal ((13 : ℝ) ^ 72) := by
+    rw [← ENNReal.ofReal_ofNat 13, ← ENNReal.ofReal_pow (by norm_num)]
   rw [hnum, hden, ← ENNReal.ofReal_div_of_pos (by positivity)]
   apply ENNReal.ofReal_le_ofReal
   refine div_le_div_of_nonneg_right ?_ (by positivity)
-  calc (1 + 13 * p) ^ M
-      ≤ (Real.exp (13 * p)) ^ M := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (13 * p)]) M
-    _ = Real.exp ((M : ℝ) * (13 * p)) := by rw [← Real.exp_nat_mul]
-    _ = Real.exp (13 * (M : ℝ) * p) := by ring_nf
+  calc (1 + 12 * p) ^ M
+      ≤ (Real.exp (12 * p)) ^ M := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (12 * p)]) M
+    _ = Real.exp ((M : ℝ) * (12 * p)) := by rw [← Real.exp_nat_mul]
+    _ = Real.exp (12 * (M : ℝ) * p) := by ring_nf
 
 private theorem prob_htPos_distF_le (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) (pos : HTPos) :
     Pr[fun gd => decide (gd.htPos = pos) = true | distF ω] ≤ ENNReal.ofReal ((M_PR : ℝ)⁻¹) := by
@@ -478,21 +481,21 @@ private theorem prob_htPos_distF_le (ω : Sec) (hgood : M_PR ≤ (survivingPos �
   exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hgood)
 
 private theorem badHalfCasc_numeric_bound :
-    (HT_INST : ℝ) * (Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (14 : ℝ) ^ 72) ≤ ((2 : ℝ) ^ 136)⁻¹ := by
-  have h13 : 13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 69 := by
-    unfold LOAD_R97 M_PR; push_cast; norm_num
-  have hexp69 : Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ ((272 : ℝ) / 100) ^ 69 := by
-    calc Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹)
-        ≤ Real.exp 69 := Real.exp_le_exp.mpr h13
-      _ = (Real.exp 1) ^ 69 := by rw [← Real.exp_nat_mul]; norm_num
-      _ ≤ ((272 : ℝ) / 100) ^ 69 :=
-          pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt (lt_trans Real.exp_one_lt_d9 (by norm_num))) 69
-  calc (HT_INST : ℝ) * (Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (14 : ℝ) ^ 72)
-      ≤ (HT_INST : ℝ) * (((272 : ℝ) / 100) ^ 69 / (14 : ℝ) ^ 72) := by gcongr
-    _ ≤ ((2 : ℝ) ^ 136)⁻¹ := by unfold HT_INST; push_cast; norm_num
+    (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ ((2 : ℝ) ^ 133)⁻¹ := by
+  have h12 : 12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 66 := by
+    unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_PR; push_cast; norm_num
+  have hexp66 : Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ ((272 : ℝ) / 100) ^ 66 := by
+    calc Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹)
+        ≤ Real.exp 66 := Real.exp_le_exp.mpr h12
+      _ = (Real.exp 1) ^ 66 := by rw [← Real.exp_nat_mul]; norm_num
+      _ ≤ ((272 : ℝ) / 100) ^ 66 :=
+          pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt (lt_trans Real.exp_one_lt_d9 (by norm_num))) 66
+  calc (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72)
+      ≤ (HT_INST : ℝ) * (((272 : ℝ) / 100) ^ 66 / (13 : ℝ) ^ 72) := by gcongr
+    _ ≤ ((2 : ℝ) ^ 133)⁻¹ := by unfold HT_INST; push_cast; norm_num
 
 theorem prob_badHalfCasc_sampleList_le (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) :
-    Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤ ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) := by
+    Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤ ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) := by
   classical
   have hsub : Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤
       ∑ pos : HTPos, Pr[fun t => 72 ≤ (t.filter fun gd => decide (gd.htPos = pos)).length |
@@ -524,23 +527,23 @@ theorem prob_badHalfCasc_sampleList_le (ω : Sec) (hgood : M_PR ≤ (survivingPo
   refine hsub.trans ?_
   calc ∑ pos : HTPos, Pr[fun t => 72 ≤ (t.filter fun gd => decide (gd.htPos = pos)).length |
           sampleList (distF ω) LOAD_R97]
-      ≤ ∑ _pos : HTPos, ENNReal.ofReal (Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (14 : ℝ) ^ 72) :=
+      ≤ ∑ _pos : HTPos, ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) :=
         Finset.sum_le_sum fun pos _ =>
           prob_filter_ge_72_sampleList (distF ω) (fun gd => decide (gd.htPos = pos))
             (by unfold M_PR; positivity) (prob_htPos_distF_le ω hgood pos) LOAD_R97
-    _ = (HT_INST : ℝ≥0∞) * ENNReal.ofReal (Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (14 : ℝ) ^ 72) := by
+    _ = (HT_INST : ℝ≥0∞) * ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) := by
         rw [Finset.sum_const, Finset.card_univ, card_htPos, nsmul_eq_mul]
-    _ = ENNReal.ofReal ((HT_INST : ℝ) * (Real.exp (13 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (14 : ℝ) ^ 72)) := by
+    _ = ENNReal.ofReal ((HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72)) := by
         rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
-    _ ≤ ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) := ENNReal.ofReal_le_ofReal badHalfCasc_numeric_bound
+    _ ≤ ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) := ENNReal.ofReal_le_ofReal badHalfCasc_numeric_bound
 
 theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_PR ≤ (survivingPos E.e).card) :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) := by
+      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) := by
   classical
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 97)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 97)⁻¹ := by
     intro r; change Pr[= r | r0Dist] = _; rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
   obtain ⟨hFM, hqt, _, hQq⟩ := detFMHyp_r97 (Pfam E.e) hline hr0 (Aof E adv Q) Q (2 ^ 40) hQ
   have htail := tail_cap_le_r97 hFM hqt hQq
@@ -626,7 +629,7 @@ theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : N
         congr 1
         rw [probEvent_eq_ev_ind, ← ev_congr_S happ, ev_bind]
         congr 1; funext b; rw [ev_bind]; congr 1; funext e; rw [expectedValue_pure]
-    _ ≤ ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) :=
+    _ ≤ ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) :=
         add_le_add htail (prob_badHalfCasc_sampleList_le E.e hgood)
 
 /-! ### 4. Key-failure tail on `sampleEnv`: `Pr[|survivingPos| < M_PR] ≤ epsPR = 2^-160` -/
@@ -789,7 +792,7 @@ private theorem wotsLeafOfPos_eq_wLeafOf (l : Fin 4) (p : HTPos) :
     wotsLeafOfPos ⟨l.val, l.isLt⟩ (htPosToFin p) = wLeafOf l (posPref l.val p) := by
   rcases p with ⟨l0, l1, l2, l3⟩
   have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 992 := l1.isLt
-  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 416 := l3.isLt
+  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 422 := l3.isLt
   unfold wLeafOf wotsLeafOfPos htPosToFin
   congr 1
   · apply Fin.ext; dsimp only
@@ -805,8 +808,367 @@ private theorem wLeafOf_inj (l : Fin 4) {x y : Nat} (hx : x < nL l.val) (hy : y 
     (simp only [wLeafOf, wotsLeafOfPos, htPosToFin, htTree, htLeaf, htPosToNat, repPos, htBitOffset, htHeight, nL, HT_INST]
        at hx hy ht hl; omega)
 
+/-! ### 4b. PIS-2 skip rule B: the capped planted search fails with probability `≤ fmS^R + q^7` -/
+
+/-- Failure of the capped planted search (filed carry-`0` decoder, `skipOK`, budget `k`), recursive form. -/
+private def capFails (l : Nat) : (M : Nat) → (Fin M → BitVec 256) → Nat → Prop
+  | 0, _, _ => True
+  | M + 1, raw, k =>
+      match decodeHWotsTarget l 0 (raw 0) with
+      | none => capFails l M (fun i => raw i.succ) k
+      | some v =>
+          if WotsSkip.skipOK l v = true then False
+          else
+            match k with
+            | 0 => True
+            | k' + 1 => capFails l M (fun i => raw i.succ) k'
+
+private theorem searchSkipVal_shift_none {β : Type} (dec : BitVec 256 → Option β) (ok : β → Bool) :
+    ∀ (M s k : Nat) (ans : Nat → BitVec 256),
+      WotsSkip.searchSkipVal ans dec ok M (s + 1) k = none ↔
+        WotsSkip.searchSkipVal (fun c => ans (c + 1)) dec ok M s k = none := by
+  intro M
+  induction M with
+  | zero => intro s k ans; simp [WotsSkip.searchSkipVal]
+  | succ M ih =>
+    intro s k ans
+    simp only [WotsSkip.searchSkipVal]
+    cases dec (ans (s + 1)) with
+    | none => exact ih (s + 1) k ans
+    | some v =>
+      dsimp only
+      cases ok v with
+      | true => simp
+      | false =>
+        cases k with
+        | zero => simp
+        | succ k' => exact ih (s + 1) k' ans
+
+private theorem searchSkipVal_none_iff_capFails (l : Nat) :
+    ∀ (M : Nat) (raw : Fin M → BitVec 256) (k : Nat),
+      WotsSkip.searchSkipVal (vecAns raw) (decodeHWotsTarget l 0) (WotsSkip.skipOK l) M 0 k = none ↔
+        capFails l M raw k := by
+  intro M
+  induction M with
+  | zero => intro raw k; simp [WotsSkip.searchSkipVal, capFails]
+  | succ M ih =>
+    intro raw k
+    have h0 : vecAns raw 0 = raw 0 := by simp [vecAns]
+    have hsh : (fun c => vecAns raw (c + 1)) = vecAns (fun i : Fin M => raw i.succ) := by
+      funext c; unfold vecAns
+      by_cases hc : c < M
+      · rw [dif_pos (by omega), dif_pos hc]; rfl
+      · rw [dif_neg (by omega), dif_neg hc]
+    simp only [WotsSkip.searchSkipVal, capFails, h0]
+    cases decodeHWotsTarget l 0 (raw 0) with
+    | none =>
+      dsimp only
+      rw [searchSkipVal_shift_none, hsh]; exact ih _ k
+    | some v =>
+      dsimp only
+      cases WotsSkip.skipOK l v with
+      | true => simp
+      | false =>
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        cases k with
+        | zero => simp
+        | succ k' =>
+          dsimp only
+          rw [searchSkipVal_shift_none, hsh]; exact ih _ k'
+
+private theorem firstSomeSkip_eq_none_iff_capFails (l M : Nat) (raw : Fin M → BitVec 256) :
+    firstSomeSkip l M raw = none ↔ capFails l M raw SKIP_K := by
+  rw [firstSomeSkip_eq_searchSkipVal]; exact searchSkipVal_none_iff_capFails l M raw SKIP_K
+
+private theorem tsum_uniform_le2 (N B : BitVec 256 → Prop) [DecidablePred N] [DecidablePred B]
+    (X Y : ℝ≥0∞) (g : BitVec 256 → ℝ≥0∞)
+    (hg : ∀ y, g y ≤ (if N y then X else 0) + (if B y then Y else 0)) :
+    ∑' y : BitVec 256, Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * g y ≤
+      Pr[N | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * X +
+        Pr[B | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * Y := by
+  calc ∑' y : BitVec 256, Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * g y
+      ≤ ∑' y : BitVec 256, ((if N y then Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] else 0) * X +
+          (if B y then Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] else 0) * Y) :=
+        ENNReal.tsum_le_tsum fun y => by
+          refine (mul_le_mul' le_rfl (hg y)).trans (le_of_eq ?_)
+          split_ifs <;> ring
+    _ = (∑' y : BitVec 256, if N y then Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] else 0) * X +
+          (∑' y : BitVec 256, if B y then Pr[= y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] else 0) * Y := by
+        rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_right]
+    _ = _ := by rw [probEvent_eq_tsum_ite, probEvent_eq_tsum_ite]
+
+/-- `Pr[A ∨ B] = Pr[A] + Pr[B]` for disjoint events under the uniform draw. -/
+private theorem probEvent_or_disjoint (A B : BitVec 256 → Prop) [DecidablePred A] [DecidablePred B]
+    (hAB : ∀ u, A u → ¬ B u) :
+    Pr[fun u => A u ∨ B u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      Pr[A | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] + Pr[B | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+  classical
+  rw [probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
+  refine tsum_congr fun u => ?_
+  by_cases ha : A u
+  · have hb := hAB u ha; simp [ha, hb]
+  · by_cases hb : B u <;> simp [ha, hb]
+
+/-- **Capped search failure** (pure): with masses `mN = Pr[no hit]`, `mB = Pr[skipped hit]`,
+`mH = Pr[hit]` and `mB ≤ q · mH`, a capped search with budget `k` over `M` fresh answers fails with
+probability `≤ (mN + mB)^M + q^(k+1)`; `mN + mB = Pr[decodeHWots0 = none]`. -/
+private theorem prob_capFails_le (l : Nat) (q : ℝ≥0∞)
+    (hq : Pr[fun u => ∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false |
+        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+      q * Pr[fun u => (decodeHWotsTarget l 0 u).isSome = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))]) :
+    ∀ (M k : Nat), Pr[fun raw => capFails l M raw k | sampleVec M] ≤
+      Pr[fun u => decodeHWots0 l u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ^ M + q ^ (k + 1) := by
+  classical
+  set mN := Pr[fun u => decodeHWotsTarget l 0 u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmN
+  set mB := Pr[fun u => ∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false |
+    ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmB
+  set mH := Pr[fun u => (decodeHWotsTarget l 0 u).isSome = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmH
+  set fmS := Pr[fun u => decodeHWots0 l u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hfmS
+  have hNH : mN + mH = 1 := by
+    have h := probEvent_not_uniform (fun u => (decodeHWotsTarget l 0 u).isSome = true)
+    have heq : (fun u => ¬ (decodeHWotsTarget l 0 u).isSome = true) = (fun u => decodeHWotsTarget l 0 u = none) := by
+      funext u; simp
+    rw [heq] at h
+    rw [hmN, h, hmH]
+    exact tsub_add_cancel_of_le probEvent_le_one
+  have hfm : fmS = mN + mB := by
+    have heq : (fun u => decodeHWots0 l u = none) =
+        (fun u => decodeHWotsTarget l 0 u = none ∨
+          ∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false) := by
+      funext u; apply propext
+      rw [decodeHWots0_eq_filterOk, WotsSkip.filterOk_eq_none_iff]
+      constructor
+      · intro h
+        cases hd : decodeHWotsTarget l 0 u with
+        | none => exact Or.inl rfl
+        | some v => exact Or.inr ⟨v, rfl, h v hd⟩
+      · rintro (h | ⟨v, hv, hok⟩) v' hv'
+        · rw [h] at hv'; cases hv'
+        · rw [hv] at hv'; cases hv'; exact hok
+    rw [hfmS, heq, probEvent_or_disjoint]
+    rintro u hu ⟨v, hv, _⟩; rw [hu] at hv; cases hv
+  have hqN : mN * q + mB ≤ q :=
+    calc mN * q + mB ≤ mN * q + q * mH := add_le_add le_rfl hq
+      _ = q * (mN + mH) := by ring
+      _ = q := by rw [hNH, mul_one]
+  intro M
+  induction M with
+  | zero =>
+    intro k
+    have h1 : (fun raw : Fin 0 → BitVec 256 => capFails l 0 raw k) = fun _ => True := by
+      funext raw; simp [capFails]
+    rw [h1, probEvent_true_pc, pow_zero]
+    exact le_self_add
+  | succ M ih =>
+    intro k
+    have hstep : sampleVec (M + 1) = (($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
+        sampleVec M >>= fun tail => pure (Fin.cons (α := fun _ => BitVec 256) y tail)) := by
+      conv_lhs => unfold sampleVec
+    rw [hstep, probEvent_bind_eq_tsum]
+    have hinner : ∀ y : BitVec 256,
+        Pr[fun raw => capFails l (M + 1) raw k |
+          sampleVec M >>= fun tail => pure (Fin.cons (α := fun _ => BitVec 256) y tail)] =
+        Pr[fun tail => capFails l (M + 1) (Fin.cons (α := fun _ => BitVec 256) y tail) k | sampleVec M] := by
+      intro y; rw [bind_pure_comp, probEvent_map]; rfl
+    simp_rw [hinner]
+    let Y : ℝ≥0∞ := match k with
+      | 0 => 1
+      | k' + 1 => fmS ^ M + q ^ (k' + 1)
+    refine (tsum_uniform_le2 (fun y => decodeHWotsTarget l 0 y = none)
+      (fun y => ∃ v, decodeHWotsTarget l 0 y = some v ∧ WotsSkip.skipOK l v = false)
+      (fmS ^ M + q ^ (k + 1)) Y _ fun y => ?_).trans ?_
+    · cases hd : decodeHWotsTarget l 0 y with
+      | none =>
+        have hev : (fun tail : Fin M → BitVec 256 =>
+            capFails l (M + 1) (Fin.cons (α := fun _ => BitVec 256) y tail) k) = fun tail => capFails l M tail k := by
+          funext tail; simp only [capFails, Fin.cons_zero, Fin.cons_succ, hd]
+        rw [hev, if_pos rfl]
+        exact (ih k).trans le_self_add
+      | some v =>
+        have hN : ¬ (some v = (none : Option WotsDigits)) := by simp
+        rw [if_neg hN, zero_add]
+        cases hok : WotsSkip.skipOK l v with
+        | true =>
+          have hev : (fun tail : Fin M → BitVec 256 =>
+              capFails l (M + 1) (Fin.cons (α := fun _ => BitVec 256) y tail) k) = fun _ => False := by
+            funext tail; simp only [capFails, Fin.cons_zero, hd, hok, ↓reduceIte]
+          rw [hev, probEvent_false_pc]; exact bot_le
+        | false =>
+          have hB : ∃ v', some v = some v' ∧ WotsSkip.skipOK l v' = false := ⟨v, rfl, hok⟩
+          rw [if_pos hB]
+          cases k with
+          | zero =>
+            have hev : (fun tail : Fin M → BitVec 256 =>
+                capFails l (M + 1) (Fin.cons (α := fun _ => BitVec 256) y tail) 0) = fun _ => True := by
+              funext tail; simp only [capFails, Fin.cons_zero, hd, hok, Bool.false_eq_true, ↓reduceIte]
+            rw [hev, probEvent_true_pc]
+          | succ k' =>
+            have hev : (fun tail : Fin M → BitVec 256 =>
+                capFails l (M + 1) (Fin.cons (α := fun _ => BitVec 256) y tail) (k' + 1)) =
+                fun tail => capFails l M tail k' := by
+              funext tail; simp only [capFails, Fin.cons_zero, Fin.cons_succ, hd, hok, Bool.false_eq_true, ↓reduceIte]
+            rw [hev]; exact ih k'
+    · -- algebra: `mN * X + mB * Y ≤ fmS^(M+1) + q^(k+1)`
+      change mN * (fmS ^ M + q ^ (k + 1)) + mB * Y ≤ fmS ^ (M + 1) + q ^ (k + 1)
+      cases k with
+      | zero =>
+        change mN * (fmS ^ M + q ^ (0 + 1)) + mB * 1 ≤ fmS ^ (M + 1) + q ^ (0 + 1)
+        calc mN * (fmS ^ M + q ^ (0 + 1)) + mB * 1 = mN * fmS ^ M + (mN * q + mB) := by ring
+          _ ≤ mN * fmS ^ M + q := add_le_add le_rfl hqN
+          _ ≤ (mN + mB) * fmS ^ M + q := add_le_add (mul_le_mul' le_self_add le_rfl) le_rfl
+          _ = fmS ^ (M + 1) + q ^ (0 + 1) := by rw [hfm]; ring
+      | succ k' =>
+        change mN * (fmS ^ M + q ^ (k' + 1 + 1)) + mB * (fmS ^ M + q ^ (k' + 1)) ≤
+          fmS ^ (M + 1) + q ^ (k' + 1 + 1)
+        calc mN * (fmS ^ M + q ^ (k' + 1 + 1)) + mB * (fmS ^ M + q ^ (k' + 1))
+            = (mN + mB) * fmS ^ M + q ^ (k' + 1) * (mN * q + mB) := by ring
+          _ ≤ (mN + mB) * fmS ^ M + q ^ (k' + 1) * q := add_le_add le_rfl (mul_le_mul' le_rfl hqN)
+          _ = fmS ^ (M + 1) + q ^ (k' + 1 + 1) := by rw [hfm]; ring
+
+/-- Signer-accept count of layer `l` out of `2^144` (skip-filtered codewords). -/
+private def nAccS (l : Nat) : Nat := K_HIT_144 * WotsSkip.N_SKIP l
+
+private theorem nAccS_le (l : Nat) : nAccS l ≤ 2 ^ 144 := by
+  have h1 : K_HIT_144 * WotsSkip.N_SKIP l ≤ K_HIT_144 * N_HTX l :=
+    Nat.mul_le_mul_left _ (WotsSkip.nSkip_le_nHtx l)
+  have h2 : K_HIT_144 * N_HTX l ≤ K_HIT_144 * htCarryT l * N_HTX l := by
+    rw [Nat.mul_assoc, Nat.mul_comm (htCarryT l), ← Nat.mul_assoc]
+    exact Nat.le_mul_of_pos_right _ (htCarryT_pos l)
+  have h3 := wots_x144_cap l
+  unfold nAccS; omega
+
+/-- Exact no-accept mass of the signer decoder at carry `0`. -/
+private theorem probEvent_decodeHWots0_none (l : Nat) :
+    Pr[fun u => decodeHWots0 l u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      ((2 ^ 144 - nAccS l : Nat) : ℝ≥0∞) / 2 ^ 144 := by
+  have hcard : Fintype.card {u : BitVec 256 // decodeHWots0 l u = none} = (2 ^ 144 - nAccS l) * 2 ^ 112 := by
+    have hadd := card_decode_none_add_some (decodeHWots0 l)
+    have hsome : Fintype.card {u : BitVec 256 // (decodeHWots0 l u).isSome = true} = nAccS l * 2 ^ 112 := by
+      have h0 := WotsSkip.card_decodeHWotsTargetS_some l 0 (htCarryT_pos l)
+      rw [← Fintype.card_subtype] at h0
+      exact (Fintype.card_congr (Equiv.refl _)).trans h0
+    rw [hsome] at hadd
+    have hle : nAccS l ≤ 2 ^ 144 := nAccS_le l
+    have hmul : (2 ^ 144 - nAccS l) * 2 ^ 112 + nAccS l * 2 ^ 112 = 2 ^ 256 := by
+      rw [← Nat.add_mul, Nat.sub_add_cancel hle, ← pow_add]
+    exact Nat.add_right_cancel (hadd.trans hmul.symm)
+  rw [← failMass_eq_probEvent, failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  have h2 : (2 : ℝ≥0∞) ^ 256 = (2 : ℝ≥0∞) ^ 144 * (2 : ℝ≥0∞) ^ 112 := by rw [← pow_add]
+  rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
+    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
+
+private theorem probEvent_decodeHWots0_none_ofReal (l : Nat) :
+    Pr[fun u => decodeHWots0 l u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      ENNReal.ofReal (((2 ^ 144 - nAccS l : Nat) : ℝ) / 2 ^ 144) := by
+  rw [probEvent_decodeHWots0_none, ENNReal.ofReal_div_of_pos (by positivity)]
+  simp
+
+/-- **Row numerics (S 2823 row; `htMaxCtr` counts skip-valid hits)**: `fmS^R ≤ 2^-B`. -/
+private theorem fmS_pow_le (l : Nat) (hl : l < D_LAYERS) :
+    (((2 ^ 144 - nAccS l : Nat) : ℝ) / 2 ^ 144) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ htPrBits l := by
+  have hle := nAccS_le l
+  have hA : (0 : ℝ) < 2 ^ 144 := by positivity
+  have hcast : ((2 ^ 144 - nAccS l : Nat) : ℝ) = (2 : ℝ) ^ 144 - (nAccS l : ℝ) := by
+    rw [Nat.cast_sub hle]; push_cast; ring
+  rw [hcast]
+  apply pow_one_sub_le_inv_two_pow_quad (by positivity) (by exact_mod_cast hle) hA
+  have hnat : 2 * htPrBits l * 6931471808 * (2 ^ 144) ^ 2 ≤
+      (2 * nAccS l * 2 ^ 144 + nAccS l ^ 2) * htMaxCtr l * 10000000000 := by
+    have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+    rcases hcases with rfl | rfl | rfl | rfl <;> decide +kernel
+  have hR : ((2 * htPrBits l * 6931471808 * (2 ^ 144) ^ 2 : Nat) : ℝ) ≤
+      (((2 * nAccS l * 2 ^ 144 + nAccS l ^ 2) * htMaxCtr l * 10000000000 : Nat) : ℝ) := by
+    exact_mod_cast hnat
+  push_cast at hR
+  linarith
+
+/-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
+private def qNum : Nat → Nat
+  | 2 => 23
+  | _ => 1609
+
+private def qDen : Nat → Nat
+  | 2 => 1000000
+  | _ => 10000000
+
+private theorem qDen_pos (l : Nat) : 0 < qDen l := by
+  rcases l with _ | _ | _ | k <;> simp [qDen]
+
+/-- Skipped hits are a `q_l` fraction of the hits (row-generic: both rows satisfy it). -/
+private theorem skipRatio_le (l : Nat) (hl : l < D_LAYERS) :
+    (N_HTX l - WotsSkip.N_SKIP l) * qDen l ≤ qNum l * N_HTX l := by
+  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+  rcases hcases with rfl | rfl | rfl | rfl <;> decide +kernel
+
+private theorem prob_bad_le (l : Nat) (hl : l < D_LAYERS) :
+    Pr[fun u => ∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false |
+        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+      ((qNum l : ℝ≥0∞) / qDen l) *
+        Pr[fun u => (decodeHWotsTarget l 0 u).isSome = true | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+  classical
+  have hbad_iff : ∀ u, (∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false) ↔
+      ((decodeHWotsTarget l 0 u).isSome = true ∧ ¬ (decodeHWots0 l u).isSome = true) := by
+    intro u
+    constructor
+    · rintro ⟨v, hv, hok⟩
+      refine ⟨by rw [hv]; rfl, fun hs => ?_⟩
+      obtain ⟨v', hv'⟩ := Option.isSome_iff_exists.mp hs
+      have h1 := (decodeHWots0_some_iff' l u v').mp hv'
+      rw [hv] at h1
+      obtain ⟨rfl, h2⟩ := And.intro (Option.some.inj h1.1) h1.2
+      rw [hok] at h2; exact Bool.false_ne_true h2
+    · rintro ⟨hs, hn⟩
+      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp hs
+      refine ⟨v, hv, ?_⟩
+      cases hok : WotsSkip.skipOK l v with
+      | false => rfl
+      | true =>
+        exfalso; apply hn
+        rw [(decodeHWots0_some_iff' l u v).mpr ⟨hv, hok⟩]; rfl
+  have hcH : (Finset.univ.filter fun u : BitVec 256 => (decodeHWotsTarget l 0 u).isSome = true).card =
+      K_HIT_144 * N_HTX l * 2 ^ 112 := card_decodeHWotsTarget_some l 0 (htCarryT_pos l)
+  have hcG : (Finset.univ.filter fun u : BitVec 256 => (decodeHWots0 l u).isSome = true).card =
+      K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 := WotsSkip.card_decodeHWotsTargetS_some l 0 (htCarryT_pos l)
+  have hsub : (Finset.univ.filter fun u : BitVec 256 => (decodeHWots0 l u).isSome = true) ⊆
+      (Finset.univ.filter fun u : BitVec 256 => (decodeHWotsTarget l 0 u).isSome = true) := by
+    intro u hu
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
+    exact WotsSkip.decodeHWotsTargetS_isSome_le hu
+  have hcB : (Finset.univ.filter fun u : BitVec 256 =>
+        ∃ v, decodeHWotsTarget l 0 u = some v ∧ WotsSkip.skipOK l v = false).card =
+      K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 := by
+    rw [← hcH, ← hcG, ← Finset.card_sdiff_of_subset hsub]
+    refine congrArg Finset.card ?_
+    ext u
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, hbad_iff]
+  have hN := skipRatio_le l hl
+  have hnat : (K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112) * qDen l ≤
+      qNum l * (K_HIT_144 * N_HTX l * 2 ^ 112) := by
+    have e : K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 =
+        (N_HTX l - WotsSkip.N_SKIP l) * (K_HIT_144 * 2 ^ 112) := by
+      rw [Nat.sub_mul]; ring_nf
+    rw [e]
+    calc (N_HTX l - WotsSkip.N_SKIP l) * (K_HIT_144 * 2 ^ 112) * qDen l
+        = ((N_HTX l - WotsSkip.N_SKIP l) * qDen l) * (K_HIT_144 * 2 ^ 112) := by ring
+      _ ≤ (qNum l * N_HTX l) * (K_HIT_144 * 2 ^ 112) := Nat.mul_le_mul_right _ hN
+      _ = qNum l * (K_HIT_144 * N_HTX l * 2 ^ 112) := by ring
+  rw [probEvent_uniformSample, probEvent_uniformSample, hcB, hcH]
+  set cB : Nat := K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112
+  set cH : Nat := K_HIT_144 * N_HTX l * 2 ^ 112
+  set T : ℝ≥0∞ := (Fintype.card (BitVec 256) : ℝ≥0∞)
+  have hden : (qDen l : ℝ≥0∞) ≠ 0 := by exact_mod_cast (qDen_pos l).ne'
+  have hden' : (qDen l : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  -- `cB / T ≤ (a / b) * (cH / T)` from `cB * b ≤ a * cH`
+  have hkey : (cB : ℝ≥0∞) ≤ ((qNum l : ℝ≥0∞) / qDen l) * (cH : ℝ≥0∞) := by
+    have e : ((qNum l : ℝ≥0∞) / qDen l) * (cH : ℝ≥0∞) = ((qNum l : ℝ≥0∞) * cH) / qDen l := by
+      rw [div_eq_mul_inv, div_eq_mul_inv, mul_right_comm]
+    rw [e, ENNReal.le_div_iff_mul_le (Or.inl hden) (Or.inl hden')]
+    exact_mod_cast hnat
+  calc (cB : ℝ≥0∞) / T ≤ (((qNum l : ℝ≥0∞) / qDen l) * (cH : ℝ≥0∞)) / T := ENNReal.div_le_div_right hkey _
+    _ = ((qNum l : ℝ≥0∞) / qDen l) * ((cH : ℝ≥0∞) / T) := by rw [mul_div_assoc]
+
 private def wotsFail (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin 4) (x : Nat) : Bool :=
-  (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+  (firstSomeSkip l.val (htSearchCap M_WOTS l.val)
     (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) (wotsRaw (wLeafOf l x)))).isNone
 
 private def wotsFailCount (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin 4) : Nat :=
@@ -823,12 +1185,12 @@ private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos 
       have hl := h ⟨l.val, l.isLt⟩
       unfold wotsFail; rw [← wotsLeafOfPos_eq_wLeafOf l p]
       unfold plantedWots at hl
-      cases hfs : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ <;> simp [hfs] at hl ⊢
+      cases hfs : firstSomeSkip l.val (htSearchCap M_WOTS l.val) _ <;> simp [hfs] at hl ⊢
     · intro h l
       have hl := h ⟨l.val, l.isLt⟩
       unfold wotsFail at hl; rw [← wotsLeafOfPos_eq_wLeafOf ⟨l.val, l.isLt⟩ p] at hl
       unfold plantedWots
-      cases hfs : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ <;> simp [hfs] at hl ⊢
+      cases hfs : firstSomeSkip l.val (htSearchCap M_WOTS l.val) _ <;> simp [hfs] at hl ⊢
   have hcard_layer : ∀ l : Fin 4,
       (Finset.univ.filter fun p : HTPos => wotsFail ω.wotsRaw l (posPref l.val p) = true).card ≤
         bwL l.val * wotsFailCount ω.wotsRaw l := fun l => by
@@ -868,45 +1230,90 @@ private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos 
   simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two,
     show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hlost h0 h1 h2 h3
   have hok := mpr_loss_ok
-  have hH : HT_INST = 209597759488 := rfl
-  have hM : M_PR = 209076912225 := rfl
+  have hH : HT_INST = 212620804096 := rfl
+  have hM : M_PR = 212603796401 := rfl
   omega
 
-private def prExp' : Fin 4 → Nat
-  | 0 => 164
-  | 1 => 164
-  | 2 => 164
-  | 3 => 161
+/-- Per-leaf failure bound of the capped planted search: `p_l = 2^-B_l + (q_l)^(SKIP_K + 1)`. -/
+private noncomputable def pLeafR (l : Nat) : ℝ :=
+  ((2 : ℝ) ^ htPrBits l)⁻¹ + ((qNum l : ℝ) / qDen l) ^ (SKIP_K + 1)
+
+private theorem pLeafR_nonneg (l : Nat) : 0 ≤ pLeafR l := by unfold pLeafR; positivity
+
+/-- Per-layer tail bound: `2 · 2^-164` on layers `0, 1, 2` and `2^-161` on layer `3`. -/
+private noncomputable def bndR : Fin 4 → ℝ
+  | 0 => 2 * ((2 : ℝ) ^ 164)⁻¹
+  | 1 => 2 * ((2 : ℝ) ^ 164)⁻¹
+  | 2 => 2 * ((2 : ℝ) ^ 164)⁻¹
+  | 3 => ((2 : ℝ) ^ 161)⁻¹
 
 private theorem prob_wotsLeaf_fail (l : Fin 4) :
     Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+        (firstSomeSkip l.val (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
-        sampleVec M_WOTS] ≤ ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) := by
+        sampleVec M_WOTS] ≤ ENNReal.ofReal (pLeafR l.val) := by
   classical
-  have hRM : htMaxCtr l.val ≤ M_WOTS := by
-    rw [← htSearchCap_eq_htMaxCtr l]; exact htSearchCap_le M_WOTS l.val
-  have hle : Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
-          (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true |
-        sampleVec M_WOTS] ≤
-      Pr[fun v : Fin M_WOTS → BitVec 256 =>
-        ∀ i : Fin (htMaxCtr l.val), decodeHWots0 l.val (v ⟨i.val, lt_of_lt_of_le i.isLt hRM⟩) = none |
-        sampleVec M_WOTS] := by
-    refine probEvent_mono fun v _ hv i => ?_
-    have hnone : firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
-        (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v) = none :=
-      Option.isNone_iff_eq_none.mp hv
-    have hspec := (firstSome_none_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ hnone).1
-    exact hspec i.val (by rw [htSearchCap_eq_htMaxCtr l]; exact i.isLt)
-  refine hle.trans ?_
-  rw [probEvent_sampleVec_prefix (fun a => decodeHWots0 l.val a = none) (htMaxCtr l.val) M_WOTS hRM]
-  have hfm : Pr[fun a => decodeHWots0 l.val a = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      failMass (decodeHWotsTarget l.val 0) := (failMass_eq_probEvent (decodeHWotsTarget l.val 0)).symm
-  rw [hfm, failMass_decodeHWotsTarget_zero_ofReal, ← ENNReal.ofReal_pow (by positivity)]
+  have hR : htSearchCap M_WOTS l.val ≤ M_WOTS := htSearchCap_le M_WOTS l.val
+  have hev : (fun v : Fin M_WOTS → BitVec 256 =>
+      (firstSomeSkip l.val (htSearchCap M_WOTS l.val) (vecPrefix (htSearchCap M_WOTS l.val) hR v)).isNone = true) =
+      (fun v => capFails l.val (htSearchCap M_WOTS l.val) (vecPrefix (htSearchCap M_WOTS l.val) hR v) SKIP_K) := by
+    funext v; apply propext
+    rw [Option.isNone_iff_eq_none, firstSomeSkip_eq_none_iff_capFails]
+  rw [hev]
+  have hpre : Pr[fun v : Fin M_WOTS → BitVec 256 =>
+        capFails l.val (htSearchCap M_WOTS l.val) (vecPrefix (htSearchCap M_WOTS l.val) hR v) SKIP_K |
+        sampleVec M_WOTS] =
+      Pr[fun a => capFails l.val (htSearchCap M_WOTS l.val) a SKIP_K | sampleVec (htSearchCap M_WOTS l.val)] := by
+    have h := sampleVec_prefix_map (htSearchCap M_WOTS l.val) hR
+      (fun a => (pure a : ProbComp (Fin (htSearchCap M_WOTS l.val) → BitVec 256)))
+    rw [bind_pure] at h
+    have h2 := probEvent_congr_S h (fun a => capFails l.val (htSearchCap M_WOTS l.val) a SKIP_K)
+    rw [← h2, show (sampleVec M_WOTS >>= fun raw =>
+        (pure (vecPrefix (htSearchCap M_WOTS l.val) hR raw) : ProbComp (Fin (htSearchCap M_WOTS l.val) → BitVec 256))) =
+        (vecPrefix (htSearchCap M_WOTS l.val) hR) <$> sampleVec M_WOTS by rw [map_eq_bind_pure_comp]; rfl,
+      probEvent_map]
+    rfl
+  rw [hpre]
+  refine (prob_capFails_le l.val ((qNum l.val : ℝ≥0∞) / qDen l.val) (prob_bad_le l.val l.isLt)
+    (htSearchCap M_WOTS l.val) SKIP_K).trans ?_
+  rw [probEvent_decodeHWots0_none_ofReal, ← ENNReal.ofReal_pow (by positivity), htSearchCap_eq_htMaxCtr l]
+  have hq : ((qNum l.val : ℝ≥0∞) / qDen l.val) ^ (SKIP_K + 1) =
+      ENNReal.ofReal (((qNum l.val : ℝ) / qDen l.val) ^ (SKIP_K + 1)) := by
+    rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by exact_mod_cast qDen_pos l.val),
+      ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+  rw [hq, ← ENNReal.ofReal_add (by positivity) (by positivity)]
   apply ENNReal.ofReal_le_ofReal
-  have h := ht_range_fail l.val l.isLt
+  unfold pLeafR
+  refine add_le_add ?_ le_rfl
+  have h := fmS_pow_le l.val l.isLt
   rwa [one_div, inv_pow] at h
+
+private theorem one_add_pow_le_two {x : ℝ} (hx : 0 ≤ x) {k : Nat} (hk : (k : ℝ) * x ≤ 1 / 2) :
+    (1 + x) ^ k ≤ 2 := by
+  have h1 : (1 + x) ^ k ≤ Real.exp x ^ k :=
+    pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp x]) k
+  have h2 : Real.exp x ^ k = Real.exp (k * x) := by rw [← Real.exp_nat_mul]
+  have h3 : Real.exp (k * x) ≤ Real.exp (Real.log 2) :=
+    Real.exp_le_exp.mpr (hk.trans (by have := Real.log_two_gt_d9; linarith))
+  rw [Real.exp_log (by norm_num)] at h3
+  calc (1 + x) ^ k ≤ Real.exp x ^ k := h1
+    _ = Real.exp (k * x) := h2
+    _ ≤ 2 := h3
+
+/-- Layers `0, 1, 2`: the cap term costs at most a factor `2` on the filed tail bound. -/
+private theorem tail_with_cap {n k B : Nat} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
+    (htail : ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹) ^ k ≤ ((2 : ℝ) ^ 164)⁻¹)
+    (hsmall : (k : ℝ) * ((2 : ℝ) ^ B * (a / b) ^ (SKIP_K + 1)) ≤ 1 / 2) :
+    ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹ + (a / b) ^ (SKIP_K + 1)) ^ k ≤ 2 * ((2 : ℝ) ^ 164)⁻¹ := by
+  set x : ℝ := (2 : ℝ) ^ B * (a / b) ^ (SKIP_K + 1) with hxdef
+  have hx0 : 0 ≤ x := by positivity
+  have hsplit : ((2 : ℝ) ^ B)⁻¹ + (a / b) ^ (SKIP_K + 1) = ((2 : ℝ) ^ B)⁻¹ * (1 + x) := by
+    rw [hxdef, mul_add, mul_one, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+  rw [hsplit, mul_pow, ← mul_assoc]
+  have hpow := one_add_pow_le_two hx0 hsmall
+  calc ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹) ^ k * (1 + x) ^ k
+      ≤ ((2 : ℝ) ^ 164)⁻¹ * 2 := mul_le_mul htail hpow (by positivity) (by positivity)
+    _ = 2 * ((2 : ℝ) ^ 164)⁻¹ := by ring
 
 theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
     Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv (allDomain Q adv) adv] ≤
@@ -929,7 +1336,7 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
     · rw [ind_of_not hlt]; exact bot_le
   have hlayer : ∀ l : Fin 4,
       Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] ≤
-        ENNReal.ofReal (((2 : ℝ) ^ prExp' l)⁻¹) := by
+        ENNReal.ofReal (bndR l) := by
     intro l
     have hlaw : Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] =
         Pr[fun wotsRaw => prT l ≤ wotsFailCount wotsRaw l |
@@ -964,7 +1371,7 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
     refine hunion.trans ?_
     have hSterm : ∀ S ∈ (Finset.range (nL l.val)).powersetCard (prT l),
         Pr[fun wotsRaw => ∀ x ∈ S, wotsFail wotsRaw l x = true | μ] ≤
-          (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ (prT l) := by
+          (ENNReal.ofReal (pLeafR l.val)) ^ (prT l) := by
       intro S hSm
       obtain ⟨hSsub, hScard⟩ := Finset.mem_powersetCard.mp hSm
       let T : Finset WotsLeaf := S.image (wLeafOf l)
@@ -972,7 +1379,7 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
         rw [Finset.card_image_of_injOn (fun a ha b hb hab =>
           wLeafOf_inj l (Finset.mem_range.mp (hSsub ha)) (Finset.mem_range.mp (hSsub hb)) hab), hScard]
       let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
-        (firstSome (decodeHWots0 l.val) (htSearchCap M_WOTS l.val)
+        (firstSomeSkip l.val (htSearchCap M_WOTS l.val)
           (vecPrefix (htSearchCap M_WOTS l.val) (htSearchCap_le M_WOTS l.val) v)).isNone = true
       have hev : (fun wotsRaw => ∀ x ∈ S, wotsFail wotsRaw l x = true) =
           (fun wotsRaw => ∀ w ∈ T, Pfail w (wotsRaw w)) := by
@@ -985,26 +1392,34 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
       rw [hev, probEvent_sampleFn_forall (fun _ => 0) (sampleVec M_WOTS) Pfail (listWots D)
         (listWots_nodup D) T (fun w _ => mem_listWots_allDomain Q adv w)]
       calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
-          ≤ ∏ _w ∈ T, ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹) :=
+          ≤ ∏ _w ∈ T, ENNReal.ofReal (pLeafR l.val) :=
             Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
-        _ = (ENNReal.ofReal (((2 : ℝ) ^ htPrBits l.val)⁻¹)) ^ prT l := by rw [Finset.prod_const, hTcard]
+        _ = (ENNReal.ofReal (pLeafR l.val)) ^ prT l := by rw [Finset.prod_const, hTcard]
     refine (Finset.sum_le_sum hSterm).trans ?_
     rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul,
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (pLeafR_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     fin_cases l
-    · change ((209597759488 : Nat).choose 80000 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 80000 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_stirling_ratio (n := 209597759488) (k := 80000) (b := 23) (a := 15) (d := 16) (m := 11) (E := 164)
+    · change ((212620804096 : Nat).choose 81200 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 81200 ≤
+        2 * ((2 : ℝ) ^ 164)⁻¹
+      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
+      exact tail_stirling_ratio (n := 212620804096) (k := 81200) (b := 28) (a := 31) (d := 32) (m := 22) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-    · change ((211288064 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 200 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_stirling_ratio (n := 211288064) (k := 200) (b := 23) (a := 1) (d := 2) (m := 1) (E := 164)
+    · change ((214335488 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 200 ≤
+        2 * ((2 : ℝ) ^ 164)⁻¹
+      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
+      exact tail_stirling_ratio (n := 214335488) (k := 200) (b := 28) (a := 1) (d := 2) (m := 1) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-    · change ((212992 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ 18 ≤ ((2 : ℝ) ^ 164)⁻¹
-      exact tail_num (n := 212992) (k := 18) (b := 30) (E := 164) prTailNat_2
-    · change ((416 : Nat).choose 2 : ℝ) * (((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ ((2 : ℝ) ^ 161)⁻¹
-      exact tail_num (n := 416) (k := 2) (b := 92) (E := 161) prTailNat_3
+    · change ((216064 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹ + (((23 : ℕ) : ℝ) / ((1000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 18 ≤
+        2 * ((2 : ℝ) ^ 164)⁻¹
+      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
+      exact tail_num (n := 216064) (k := 18) (b := 30) (E := 164) prTailNat_2
+    · change ((422 : Nat).choose 1 : ℝ) * (((2 : ℝ) ^ 170)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 1 ≤
+        ((2 : ℝ) ^ 161)⁻¹
+      -- layer 3 (`prT_3 = 1`): `422 · (2^-170 + q^(SKIP_K+1)) ≤ 2^-161` directly
+      norm_num [SKIP_K, Nat.choose_one_right]
   refine hstep1.trans ((Finset.sum_le_sum fun l _ => hlayer l).trans ?_)
-  simp only [Fin.sum_univ_four, prExp']
+  simp only [Fin.sum_univ_four, bndR]
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),
       ← ENNReal.ofReal_add (by positivity) (by positivity),
       ← ENNReal.ofReal_add (by positivity) (by positivity)]

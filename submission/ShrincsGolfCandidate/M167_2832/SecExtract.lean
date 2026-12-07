@@ -936,11 +936,11 @@ private theorem parsedSig_eq_canonical {v : CircuitVals} {gd : GoodDigest}
         canonicalHtRestChains v pos ⟨2, by decide⟩ (cws ⟨2, by decide⟩) ++
         canonicalHtRestChains v pos ⟨3, by decide⟩ (cws ⟨3, by decide⟩) := by
       rw [← hbgs46, ← hHtCh ⟨0, by decide⟩, ← hHtCh ⟨1, by decide⟩, ← hHtCh ⟨2, by decide⟩, ← hHtCh ⟨3, by decide⟩]
-      change sliceChains p 0 129 =
+      change sliceChains p 0 128 =
         sliceChains p 0 46 ++ sliceChains p 46 21 ++ sliceChains p 67 21 ++
-        sliceChains p 88 20 ++ sliceChains p 108 21
+        sliceChains p 88 19 ++ sliceChains p 107 21
       rw [sliceChains_join p 0 46 21, sliceChains_join p 0 67 21,
-          sliceChains_join p 0 88 20, sliceChains_join p 0 108 21]
+          sliceChains_join p 0 88 19, sliceChains_join p 0 107 21]
     have hget := congrArg (fun xs => xs.getD i.val 0) hchAll
     rw [sliceChains_getD p 0 N_CHAINS i.val i.isLt (by simp)] at hget
     have hfi : (⟨0 + i.val, by have := i.isLt; omega⟩ : Fin N_CHAINS) = i := Fin.ext (Nat.zero_add i.val)
@@ -1315,7 +1315,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
         have hRes := hWots q w (ctr % 2 ^ 24) lt rt ctr0 cw0 hq (wotsFrame_wireHWots w ctr lt rt) hsw hdec
         have hsr := hswReal w ctr0 cw0 hsw
         unfold honestWotsSearch at hsr
-        obtain ⟨_, hctr0Lt, _⟩ := evalWithAnswerFn_searchLoop_some h_real _ _ (htMaxCtr w.l.val) 0 (ctr0, cw0) hsr
+        obtain ⟨_, hctr0Lt, _, _⟩ := evalWithAnswerFn_searchLoopSkip_some h_real _ _ _ (htMaxCtr w.l.val) 0 _ (ctr0, cw0) hsr
         have hc24 : ctr0 < 2 ^ 24 := by
           rw [Nat.zero_add] at hctr0Lt
           exact lt_trans hctr0Lt (htMaxCtr_lt_pow24 w.l.val)

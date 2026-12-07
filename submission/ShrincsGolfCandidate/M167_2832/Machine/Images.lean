@@ -39,13 +39,13 @@ theorem layout_offsets : submission.layout =
 
 theorem keygen_byteSize : keygenImage.byteSize = 1432 := by decide +kernel
 theorem verify_byteSize : verifyImage.byteSize = 6985 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 9657 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 9653 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18074 := by
+    (submission.image .verify).byteSize = 18070 := by
   have h1 : (submission.image .keygen).byteSize = 1432 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 9657 := sign_byteSize
+  have h2 : (submission.image .sign).byteSize   = 9653 := sign_byteSize
   have h3 : (submission.image .verify).byteSize = 6985 := verify_byteSize
   omega
 

@@ -30,6 +30,35 @@ abbrev RODATA_SIZE : Nat := 1040
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
 theorem rodataBytes_length : rodataBytes.length = 1040 := by decide +kernel
 
+/-- The sequence of writes issued by the loader, including a partial final word. -/
+private def loaderWords : (bs : List (BitVec 8)) → List Word
+  | [] => []
+  | b :: bs => bytesToWordLE ((b :: bs).take 8) :: loaderWords ((b :: bs).drop 8)
+termination_by bs => bs.length
+decreasing_by simp <;> omega
+
+private def writeWords (s : MachineState) (base : Word) : List Word → MachineState
+  | [] => s
+  | w :: ws => writeWords (s.setMem base w) (base + 8) ws
+
+private theorem load_eq_writeWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) :
+    s.writeBytesAsWords base bs = writeWords s base (loaderWords bs) := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
+  | h bs ih =>
+    cases bs with
+    | nil => rw [MachineState.writeBytesAsWords, loaderWords, writeWords]
+    | cons b bs =>
+      rw [MachineState.writeBytesAsWords, loaderWords, writeWords]
+      have hlen : ((b :: bs).drop 8).length < (b :: bs).length := by simp <;> omega
+      exact ih _ hlen _ _
+
+set_option maxRecDepth 8000 in
+/-- Both serializations issue the same stores, even over nonzero initial memory. -/
+theorem load_imageData (s : MachineState) (base : Word) :
+    s.writeBytesAsWords base imageData = s.writeBytesAsWords base rodataBytes := by
+  rw [load_eq_writeWords, load_eq_writeWords]
+  exact congrArg (writeWords s base) (by decide +kernel : loaderWords imageData = loaderWords rodataBytes)
+
 /-- The 1,040-byte read-only data segment is intact at `DATA_BASE = 0xfffbf0`. -/
 def RodataAt (s : MachineState) : Prop :=
   ∀ i < 1040, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8

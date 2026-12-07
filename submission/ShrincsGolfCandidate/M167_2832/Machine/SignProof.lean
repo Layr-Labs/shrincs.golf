@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgTrialLoop
 /-!
 # `M167_2832` RV64IM Sign Bisimulation Proof (`SignProof.lean`)
 
-Proves exact RV64IM refinement of `signImage` (`10,440 B`) to `M167_2832.Scheme.signIdeal`:
+Proves exact RV64IM refinement of `signImage` (`10,433 B`) to `M167_2832.Scheme.signIdeal`:
 - `sign_execSim` (exact lockstep `ExecSim` with `< CYCLE_LIMIT` cycles on EVERY oracle)
 - `sign_output`, `sign_compBlocks`, `sign_cycles`, `sign_bounded`, `sign_termination`.
 -/
@@ -141,8 +141,9 @@ private theorem initialState_sign_rodata (sk : SecretKey) (msg : Message) :
   unfold initialState inputBuffers
   dsimp only [submission, m167Layout, m167Images, List.foldl]
   rw [dataBase_sign]
-  have h1 : RodataAt (initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords initialMachine
+  have h1 : RodataAt (initialMachine.writeBytesAsWords DATA_BASE imageData) := by
+    rw [load_imageData]
+    exact RodataAt.of_writeBytesAsWords initialMachine
   have h2 := h1.writeBytesAsWords_below (BitVec.ofNat 64 0) (bytes sk) (by simp [bytes, RODATA_LO])
   have h3 := h2.writeBytesAsWords_below (BitVec.ofNat 64 48) (bytes msg) (by simp [bytes, RODATA_LO])
   exact h3.setReg .x2 _
@@ -208,7 +209,7 @@ private theorem initialState_sign_zero (sk : SecretKey) (msg : Message)
   unfold initialState inputBuffers
   dsimp only [submission, m167Layout, m167Images, List.foldl]
   rw [dataBase_sign, MachineState.getMem_setReg]
-  have hroL : signImage.data.length = 1040 := rodataBytes_length
+  have hroL : signImage.data.length = 1033 := by decide +kernel
   have hskL : (bytes sk).length = 32 := by simp [bytes]
   have hmsgL : (bytes msg).length = 32 := by simp [bytes]
   rw [getMem_writeBytesAsWords_ne _ _ _ a (fun k hk heq => by

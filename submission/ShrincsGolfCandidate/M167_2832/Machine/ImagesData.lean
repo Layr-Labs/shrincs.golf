@@ -98,6 +98,10 @@ private def rodataBytes_4 : List Byte := [
 
 def rodataBytes : List Byte := rodataBytes_0 ++ rodataBytes_1 ++ rodataBytes_2 ++ rodataBytes_3 ++ rodataBytes_4
 
+/-- The high seven bytes of the last radix are supplied by the word loader. -/
+def imageData : List Byte :=
+  rodataBytes_0 ++ rodataBytes_1 ++ rodataBytes_2 ++ rodataBytes_3 ++ rodataBytes_4.take 9
+
 private def keygenCode_0 : List (BitVec 32) := [
   0x00100513#32, 0x578000ef#32, 0x000012b7#32, 0x04028293#32, 0x0002b303#32, 0x0082b383#32, 0x02603023#32, 0x02703423#32,
   0x00100293#32, 0x00000513#32, 0x00000073#32, 0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32, 0x0102b303#32,

@@ -463,9 +463,9 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
   have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
       80#64 (bytes raw)).setReg .x2 DATA_BASE := by
-    unfold s0 initialState
-    simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl]
-    rfl
+    rw [← load_imageData Riscv.initialMachine DATA_BASE] <;>
+      (unfold s0 initialState
+       simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl] <;> rfl)
   set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)

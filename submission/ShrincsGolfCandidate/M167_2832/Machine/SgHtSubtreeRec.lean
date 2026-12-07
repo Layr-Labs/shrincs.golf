@@ -572,8 +572,8 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
   have hsp64_back : sp64 + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp64_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hjalH := sg_jal hc.hts 79 0x9edfe0ef#32 0x1fe9ec#21 rfl rfl s12 hpc
-  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0x1fe9ec#21)
+  have hjalH := sg_jal hc.hts 79 0xb01fe0ef#32 0x1feb00#21 rfl rfl s12 hpc
+  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0x1feb00#21)
   have hs13pc : s13.pc = SG_PC_hout_nodem := by dsimp only [s13, MachineState.setPC]; rw [hpc]; decide
   have hs13_ra : s13.getReg .x1 = pcBase + 0x140#64 := by
     dsimp only [s13]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide

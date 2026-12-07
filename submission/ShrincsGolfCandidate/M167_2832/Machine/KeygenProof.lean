@@ -1,9 +1,9 @@
-import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
+import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProofKg
 
 /-!
 # `M167_2832` RV64IM Keygen Bisimulation Proof (`KeygenProof.lean`)
 
-Proves exact RV64IM refinement of `keygenImage` (`1,768 B`) to `M167_2832.Scheme.keygenIdeal`:
+Proves exact RV64IM refinement of `keygenImage` (`1,716 B`) to `M167_2832.Scheme.keygenIdeal`:
 - `keygen_execSim` (exact lockstep `ExecSim`, `392,639` blocks = `KEYGEN_COMPS`, `390,079` calls, `< CYCLE_LIMIT`)
 - `keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_bounded`, `keygen_termination`.
 -/
@@ -22,26 +22,21 @@ open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.HtLeafChain
 open ShrincsGolfCandidate.M167_2832.Machine.L3HeapLeaves
-open ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
+open ShrincsGolfCandidate.M167_2832.Machine.L3HeapProofKg
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 def KEYGEN_CALLS : Nat := 390079
 
-/-! ### Basic Blocks of `CODE_kg_start` (11 insns at `0x1000#64`) -/
+/-! ### Basic Blocks of `CODE_kg_start` (10 insns at `0x1000#64`) -/
 
-private def kgPre : List (BitVec 32) := CODE_kg_start.take 1
-private def kgEp  : List (BitVec 32) := (CODE_kg_start.drop 2).take 8
+private def kgEp  : List (BitVec 32) := (CODE_kg_start.drop 1).take 8
 
-shrincs_block kgPreSym := symRun {} kgPre 0x1000#64 5
 shrincs_block kgEpSym  := symRun {} kgEp  0x1000#64 15
 
-private theorem kgIndepPre : allPcIndep kgPre = true := rfl
 private theorem kgIndepEp  : allPcIndep kgEp  = true := rfl
 
-private theorem kgPresPre : regFilePreserved [.x10] kgPreSym.res.st.regs = true := rfl
-private theorem kgMemPre  : kgPreSym.res.st.mem = [] := rfl
 
 /-! ### `initialState` Loading & `AllQueriesBounded` for `keygenIdeal` -/
 
@@ -226,54 +221,42 @@ theorem keygen_execSim (sk : SecretKey) :
     dsimp only [submission, m167Images]
     rw [hdb, MachineState.getReg_setReg_eq (by decide)]
   have hsk : SkSeedInMem s0 (skSeedOf sk) := initialState_keygen_skSeed sk
-  -- 1. `kgPre` (`0`, `li a0, 1`) + `jal ra, build_l3_heap` (`1`)
-  have hsubPre : CodeAt keygenImage 0x1000#64 kgPre := by
-    simpa [kgPre] using CodeAt.sub hcode 0 1 (by decide)
-  have hstPre := symRun_reloc kgPreSym kgIndepPre hsubPre s0 hs0_pc
-    (by dsimp only [Result.obligs, kgPreSym.res, Oblig.all])
-  set u0 := kgPreSym.res.st.toState s0 (kgPreSym.res.pc.eval s0 + (0x1000#64 - 0x1000#64)) with hu0
-  have hu0pc : u0.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
-    rw [hu0, SymState.toState_pc]; dsimp only [kgPreSym.res, E.eval]; decide
-  have hregPre : RegsPreserved [.x10] s0 u0 := SymState.regsPreserved kgPresPre s0 _
-  have hmemPre : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemPre s0 _
-  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000578#21)) := by
-    rw [CodeAt.fetch_at hcode 1 0x578000ef#32 rfl u0 hu0pc]; rfl
+  -- 1. `jal ra, build_l3_heap` (`0`)
+  have hf_call : fetch keygenImage s0 = some (.base (.JAL .x1 0x000548#21)) := by
+    rw [CodeAt.fetch_at hcode 0 0x548000ef#32 rfl s0 (by rw [hs0_pc]; decide)]; rfl
   have hcall := Steps.of_jal_ra hf_call
-  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000578#21) with hu1
-  have hu1pc : u1.pc = 0x105c#64 + 0x520#64 := by
-    change u0.pc + signExtend21 0x000578#21 = 0x105c#64 + 0x520#64
-    rw [hu0pc]; decide
+  set u1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x000548#21) with hu1
+  have hu1pc : u1.pc = 0x1028#64 + 0x520#64 := by
+    change s0.pc + signExtend21 0x000548#21 = 0x1028#64 + 0x520#64
+    rw [hs0_pc]; decide
   -- 2. `build_l3_heap(computeRoot = true)`
-  have hbl3 := buildL3Heap_spec htLeafCode_KG (skSeedOf sk) true 0x1000000#64
+  have hbl3 := buildL3Heap_spec_kg htLeafCode_KG bl3Full_KG (skSeedOf sk) true rfl 0x1000000#64
     (by decide) (by decide) (by decide) u1 hu1pc
-    (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-        hregPre .x2 (by decide), hs0_sp])
-    (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-        hu0, SymState.toState_getReg]; rfl)
-    ⟨by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemPre]; exact hsk.1,
-     by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemPre]; exact hsk.2⟩
-  have hrun1 := SimRun.steps_then (hstPre.trans hcall) hbl3
-  -- 3. Bind `(hp, pkOpt)` -> `kgEp` (`2..9`, copy 16B `HOUT` to `0x20..0x2f`, set `t0=1, a0=0`)
+    (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs0_sp])
+    ⟨by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hsk.1,
+     by rw [hu1, MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hsk.2⟩
+  have hrun1 := SimRun.steps_then hcall hbl3
+  -- 3. Bind `(hp, pkOpt)` -> `kgEp` (`2..8`, copy 16B `HOUT` to `0x20..0x2f`, set `t0=1, a0=0`)
   unfold keygenIdeal
-  have hsubEp : CodeAt keygenImage (0x1000#64 + BitVec.ofNat 64 (4 * 2)) kgEp := by
-    simpa [kgEp] using CodeAt.sub hcode 2 8 (by decide)
+  have hsubEp : CodeAt keygenImage (0x1000#64 + BitVec.ofNat 64 (4 * 1)) kgEp := by
+    simpa [kgEp] using CodeAt.sub hcode 1 8 (by decide)
   have hrun2 := hrun1.bind
     (ideal₂ := fun res => pure (pkRootOf (res.2.getD 0)))
     (m₂ := 8)
     (P₂ := fun _ res _ t pk c2 =>
-      t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 10) ∧
+      t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 9) ∧
       t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       readOutput submission.sizes submission.layout .keygen t = pk ∧
       c2 = ⟨8, 8, 0, 0⟩)
     (fun u2 res _ hP1 _ => by
       obtain ⟨c1', ⟨hu2pc, _, hout, _, _, _, _, _, _⟩, _, rfl⟩ := hP1
-      have hu2pc' : u2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 2) := by
-        rw [hu2pc, hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu0pc]; decide
+      have hu2pc' : u2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
+        rw [hu2pc, hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs0_pc]; decide
       have hstEp := symRun_reloc kgEpSym kgIndepEp hsubEp u2 hu2pc'
         (by dsimp only [Result.obligs, kgEpSym.res, Oblig.all])
-      set t := kgEpSym.res.st.toState u2 (kgEpSym.res.pc.eval u2 + ((0x1000#64 + BitVec.ofNat 64 (4 * 2)) - 0x1000#64)) with ht
-      have htpc : t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 10) := by
+      set t := kgEpSym.res.st.toState u2 (kgEpSym.res.pc.eval u2 + ((0x1000#64 + BitVec.ofNat 64 (4 * 1)) - 0x1000#64)) with ht
+      have htpc : t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 9) := by
         rw [ht, SymState.toState_pc]; dsimp only [kgEpSym.res, E.eval]; decide
       have ht5 : t.getReg .x5 = 1#64 := by rw [ht, SymState.toState_getReg]; rfl
       have ht10 : t.getReg .x10 = 0#64 := by rw [ht, SymState.toState_getReg]; rfl
@@ -306,18 +289,18 @@ theorem keygen_execSim (sk : SecretKey) :
       refine (SimRun.of_steps_val (pkRootOf (res.2.getD 0)) (Steps.of_eq hstEp rfl rfl)).conseq le_rfl ?_
       rintro v out c2 ⟨rfl, rfl, rfl⟩ _
       exact ⟨htpc, ht5, ht10, hread, rfl⟩)
-  -- 4. Halt at `0x1028` (`ecall` with `t0 = 1, a0 = 0`)
+  -- 4. Halt at `0x1024` (`ecall` with `t0 = 1, a0 = 0`)
   exact hrun2.halt
-    (by dsimp only [kgPreSym.res, BL3_MAX_STEPS, BL3_LEAF_STEPS, CYCLE_LIMIT]; omega)
+    (by dsimp only [BL3_MAX_STEPS, BL3_LEAF_STEPS, CYCLE_LIMIT]; omega)
     (by
       rintro t pk c ⟨u2, res, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
         ⟨htpc, ht5, ht10, hread, rfl⟩, _, rfl⟩ _
       have hf : fetch keygenImage t = some (.base .ECALL) := by
-        rw [CodeAt.fetch_at hcode 10 0x00000073#32 rfl t htpc, decode_ecall]
+        rw [CodeAt.fetch_at hcode 9 0x00000073#32 rfl t htpc, decode_ecall]
       refine ⟨hf, ht5, ?_, hread, ?_, ?_, ?_, ?_⟩
       · simp [ht10]
       · simp [ExecCost.add, hblk1, KEYGEN_COMPS]
-      · dsimp only [ExecCost.add, kgPreSym.res, BL3_MAX_CYCLES, BL3_LEAF_CYCLES,
+      · dsimp only [ExecCost.add, BL3_MAX_CYCLES, BL3_LEAF_CYCLES,
           ORACLE_QUERY_RISCV_CYCLES, CYCLE_LIMIT] at hcyc1 ⊢
         omega
       · simp [ExecCost.add, hblk1, KEYGEN_COMPS]

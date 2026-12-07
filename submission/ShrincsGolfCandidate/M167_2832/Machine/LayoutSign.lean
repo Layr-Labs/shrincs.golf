@@ -225,6 +225,10 @@ theorem codeAt_SG_build_l3_heap : CodeAt signImage 0x1828#64 CODE_build_l3_heap 
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (signImage.code.drop 522).take 91 = CODE_build_l3_heap := by decide +kernel
   exact h ▸ List.take_prefix 91 (signImage.code.drop 522)
+theorem codeAt_SG_bl3_pre : CodeAt signImage 0x1828#64 CODE_bl3_pre := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 522).take 66 = CODE_bl3_pre := by decide +kernel
+  exact h ▸ List.take_prefix 66 (signImage.code.drop 522)
 theorem codeAt_SG_divmod_144_nhtx : CodeAt signImage 0x1994#64 CODE_divmod_144_nhtx := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (signImage.code.drop 613).take 25 = CODE_divmod_144_nhtx := by decide +kernel

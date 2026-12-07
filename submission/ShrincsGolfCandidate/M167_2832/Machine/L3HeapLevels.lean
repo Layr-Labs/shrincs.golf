@@ -26,10 +26,10 @@ set_option linter.unusedSimpArgs false
 open ShrincsGolfCandidate.M167_2832.Machine.L3HeapLeaves
 open ShrincsGolfCandidate.M167_2832.Machine.SgIdealInv
 
-private def bl3Zero36     : List (BitVec 32) := (CODE_build_l3_heap.drop 36).take 1
-private def bl3IdxPrep    : List (BitVec 32) := (CODE_build_l3_heap.drop 37).take 16
-private def bl3IdxStore   : List (BitVec 32) := (CODE_build_l3_heap.drop 55).take 7
-private def bl3LvlNext    : List (BitVec 32) := (CODE_build_l3_heap.drop 62).take 4
+private def bl3Zero36     : List (BitVec 32) := (CODE_bl3_pre.drop 36).take 1
+private def bl3IdxPrep    : List (BitVec 32) := (CODE_bl3_pre.drop 37).take 16
+private def bl3IdxStore   : List (BitVec 32) := (CODE_bl3_pre.drop 55).take 7
+private def bl3LvlNext    : List (BitVec 32) := (CODE_bl3_pre.drop 62).take 4
 
 shrincs_block bl3Zero36Sym     := symRun {} bl3Zero36     0x1000#64 5
 shrincs_block bl3IdxPrepSym    := symRun {} bl3IdxPrep    0x1000#64 20
@@ -84,7 +84,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = rem + 1 ∧
           c.calls = rem + 1) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base CODE_bl3_pre := hc.bl3
   have hsubIP : CodeAt image (base + BitVec.ofNat 64 (4 * 37)) bl3IdxPrep := by
     simpa [bl3IdxPrep] using CodeAt.sub hcode 37 16 (by decide)
   have hsubIS : CodeAt image (base + BitVec.ofNat 64 (4 * 55)) bl3IdxStore := by
@@ -447,7 +447,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = 2 ^ (rem + 2) - 2 ∧
           c.calls = 2 ^ (rem + 2) - 2) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
+  have hcode : CodeAt image base CODE_bl3_pre := hc.bl3
   have hsubZ36 : CodeAt image (base + BitVec.ofNat 64 (4 * 36)) bl3Zero36 := by
     simpa [bl3Zero36] using CodeAt.sub hcode 36 1 (by decide)
   have hsubLN : CodeAt image (base + BitVec.ofNat 64 (4 * 62)) bl3LvlNext := by

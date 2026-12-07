@@ -163,7 +163,7 @@ def smallHeadList : List Nat :=
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 64]
 
 theorem smallRadList_eq_split :
-    smallRadList = smallHeadList ++ List.replicate 5 137 ++ List.replicate 166 132 := by
+    smallRadList = smallHeadList ++ List.replicate 5 139 ++ List.replicate 166 133 := by
   unfold smallRadList smallHeadList
   rw [List.append_assoc, ← List.replicate_add]
   rfl
@@ -183,28 +183,28 @@ theorem smallHeadRad_bounds (k : Nat) (hk : k < 10) :
 
 theorem smallHead_prod_val :
     smallHeadList.prod =
-      652615 * 652615 * 723022 * 2610459 * 68 * 212 * 212 * 249 * 212 * 64 := by
+      571792 * 571792 * 622086 * 1388725 * 67 * 212 * 212 * 253 * 209 * 64 := by
   decide +kernel
 
 theorem shrink_10 : 2 ^ 1328 ≤ smallHeadList.prod * 2 ^ (32 * 40) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_15 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5) * 2 ^ (32 * 39) := by
+theorem shrink_15 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5) * 2 ^ (32 * 39) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_10 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5 * 132 ^ 40) * 2 ^ (32 * 30) := by
+theorem shrink_167_10 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5 * 133 ^ 40) * 2 ^ (32 * 30) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_20 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5 * 132 ^ 80) * 2 ^ (32 * 20) := by
+theorem shrink_167_20 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5 * 133 ^ 80) * 2 ^ (32 * 20) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_30 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5 * 132 ^ 120) * 2 ^ (32 * 11) := by
+theorem shrink_167_30 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5 * 133 ^ 120) * 2 ^ (32 * 11) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_40 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5 * 132 ^ 160) * 2 ^ (32 * 2) := by
+theorem shrink_167_40 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5 * 133 ^ 160) * 2 ^ (32 * 2) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_41 : 2 ^ 1328 ≤ (smallHeadList.prod * 137 ^ 5 * 132 ^ 164) * 2 ^ (32 * 1) := by
+theorem shrink_167_41 : 2 ^ 1328 ≤ (smallHeadList.prod * 139 ^ 5 * 133 ^ 164) * 2 ^ (32 * 1) := by
   rw [smallHead_prod_val]; decide +kernel
 
 theorem shrink_final : 2 ^ 1328 ≤ smallRadList.prod * 2 ^ 32 := by

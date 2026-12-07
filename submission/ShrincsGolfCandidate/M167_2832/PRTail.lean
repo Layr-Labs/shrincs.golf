@@ -43,10 +43,10 @@ private theorem probEvent_eq_ev_ind' {α : Type} (mx : ProbComp α) (P : α → 
 
 /-- Per-layer failure thresholds certifying `HT_INST - ∑ bwL l * (prT l - 1) ≥ M_PR`. -/
 def prT : Fin 4 → Nat
-  | 0 => 80000
-  | 1 => 200
-  | 2 => 18
-  | 3 => 2
+  | 0 => 619008
+  | 1 => 806
+  | 2 => 15
+  | 3 => 4
 
 /-- Path-rejection key-failure budget `2^-160`. -/
 noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 160)⁻¹
@@ -116,7 +116,7 @@ theorem lt_mpr_implies_layer_ge (h : Hash) (skSeed : BitVec 128)
     show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hl h0 h1 h2 h3
   have hok := mpr_loss_ok
   have hH : HT_INST = 209597759488 := rfl
-  have hM : M_PR = 209076912225 := rfl
+  have hM : M_PR = 208071042721 := rfl
   omega
 
 /-! ### 2. Stirling-Ratio & Direct Numeric Layer Tails -/
@@ -233,18 +233,18 @@ private theorem pr_layer_num (l : Fin 4) :
     rwa [one_div, inv_pow] at h
   refine (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (pow_nonneg hfm0 _) hR (prT l)) (Nat.cast_nonneg _)).trans ?_
   fin_cases l
-  · change ((209597759488 : Nat).choose 80000 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 80000 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_stirling_ratio (n := 209597759488) (k := 80000) (b := 23) (a := 15) (d := 16) (m := 11) (E := 164)
+  · change ((209597759488 : Nat).choose 619008 : ℝ) * (((2 : ℝ) ^ 20)⁻¹) ^ 619008 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_stirling_ratio (n := 209597759488) (k := 619008) (b := 20) (a := 31) (d := 32) (m := 22) (E := 164)
       (by decide) (by decide) (by decide)
       prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-  · change ((211288064 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 23)⁻¹) ^ 200 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_stirling_ratio (n := 211288064) (k := 200) (b := 23) (a := 1) (d := 2) (m := 1) (E := 164)
+  · change ((211288064 : Nat).choose 806 : ℝ) * (((2 : ℝ) ^ 20)⁻¹) ^ 806 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_stirling_ratio (n := 211288064) (k := 806) (b := 20) (a := 3) (d := 4) (m := 3) (E := 164)
       (by decide) (by decide) (by decide)
       prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-  · change ((212992 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹) ^ 18 ≤ ((2 : ℝ) ^ 164)⁻¹
-    exact tail_num (n := 212992) (k := 18) (b := 30) (E := 164) prTailNat_2
-  · change ((416 : Nat).choose 2 : ℝ) * (((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ ((2 : ℝ) ^ 161)⁻¹
-    exact tail_num (n := 416) (k := 2) (b := 92) (E := 161) prTailNat_3
+  · change ((212992 : Nat).choose 15 : ℝ) * (((2 : ℝ) ^ 26)⁻¹) ^ 15 ≤ ((2 : ℝ) ^ 164)⁻¹
+    exact tail_num (n := 212992) (k := 15) (b := 26) (E := 164) prTailNat_2
+  · change ((416 : Nat).choose 4 : ℝ) * (((2 : ℝ) ^ 48)⁻¹) ^ 4 ≤ ((2 : ℝ) ^ 161)⁻¹
+    exact tail_num (n := 416) (k := 4) (b := 48) (E := 161) prTailNat_3
 
 /-! ### 3. Key-Oracle Surviving-Count Tail (`Pr[|survivors| < M_PR] ≤ 2^-160`) -/
 

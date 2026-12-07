@@ -3,8 +3,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
 /-!
 # `M167_2832` `build_dp0_only` Specification (`SgWotsDpProof.lean`)
 
-Proves `buildDp0Only_spec` (`CODE_build_dp0_only_sg`, 55 insns) building `Dp0TableAt` at
-`ADDR_DP0_A` (`11, 43, 419`) or `ADDR_DP0_B` (`11, 53, 470`).
+Proves `buildDp0Only_spec` (`CODE_build_dp0_only`, 55 insns) building `Dp0TableAt` at
+`ADDR_DP0_A` (`11, 43, 419`) or `ADDR_DP0_B` (`11, 53, 471`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpProof
@@ -24,19 +24,25 @@ open scoped BigOperators
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def dp0Pro   : List (BitVec 32) := CODE_build_dp0_only_sg.take 6
-private def dp0KHd   : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 6).take 4
-private def dp0Mv    : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 10).take 1
-private def dp0SInit : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 11).take 8
-private def dp0U0    : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 19).take 7
-private def dp0STail : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 26).take 4
-private def dp0KTail : List (BitVec 32) := (CODE_build_dp0_only_sg.drop 30).take 3
+private def dp0Pro   : List (BitVec 32) := CODE_build_dp0_only.take 6
+private def dp0KHd   : List (BitVec 32) := (CODE_build_dp0_only.drop 6).take 4
+private def dp0Mv    : List (BitVec 32) := (CODE_build_dp0_only.drop 10).take 1
+private def dp0SInit : List (BitVec 32) := (CODE_build_dp0_only.drop 11).take 8
+private def dp0U0    : List (BitVec 32) := (CODE_build_dp0_only.drop 19).take 7
+private def dp0U1    : List (BitVec 32) := (CODE_build_dp0_only.drop 26).take 7
+private def dp0U2    : List (BitVec 32) := (CODE_build_dp0_only.drop 33).take 7
+private def dp0U3    : List (BitVec 32) := (CODE_build_dp0_only.drop 40).take 7
+private def dp0STail : List (BitVec 32) := (CODE_build_dp0_only.drop 47).take 4
+private def dp0KTail : List (BitVec 32) := (CODE_build_dp0_only.drop 51).take 3
 
 shrincs_block dp0ProSym   := symRun {} dp0Pro   0x1000#64 10
 shrincs_block dp0KHdSym   := symRun {} dp0KHd   0x1000#64 8
 shrincs_block dp0MvSym    := symRun {} dp0Mv    0x1000#64 4
 shrincs_block dp0SInitSym := symRun {} dp0SInit 0x1000#64 12
 shrincs_block dp0U0Sym    := symRun {} dp0U0    0x1000#64 10
+shrincs_block dp0U1Sym    := symRun {} dp0U1    0x1000#64 10
+shrincs_block dp0U2Sym    := symRun {} dp0U2    0x1000#64 10
+shrincs_block dp0U3Sym    := symRun {} dp0U3    0x1000#64 10
 shrincs_block dp0STailSym := symRun {} dp0STail 0x1000#64 8
 shrincs_block dp0KTailSym := symRun {} dp0KTail 0x1000#64 6
 
@@ -45,6 +51,9 @@ private theorem dp0IndepKHd   : allPcIndep dp0KHd   = true := rfl
 private theorem dp0IndepMv    : allPcIndep dp0Mv    = true := rfl
 private theorem dp0IndepSInit : allPcIndep dp0SInit = true := rfl
 private theorem dp0IndepU0    : allPcIndep dp0U0    = true := rfl
+private theorem dp0IndepU1    : allPcIndep dp0U1    = true := rfl
+private theorem dp0IndepU2    : allPcIndep dp0U2    = true := rfl
+private theorem dp0IndepU3    : allPcIndep dp0U3    = true := rfl
 private theorem dp0IndepSTail : allPcIndep dp0STail = true := rfl
 private theorem dp0IndepKTail : allPcIndep dp0KTail = true := rfl
 
@@ -64,6 +73,9 @@ private theorem dp0PresKHd   : regFilePreserved dp0KHdClob   dp0KHdSym.res.st.re
 private theorem dp0PresMv    : regFilePreserved dp0MvClob    dp0MvSym.res.st.regs    = true := rfl
 private theorem dp0PresSInit : regFilePreserved dp0SInitClob dp0SInitSym.res.st.regs = true := rfl
 private theorem dp0PresU0    : regFilePreserved dp0SClob     dp0U0Sym.res.st.regs    = true := rfl
+private theorem dp0PresU1    : regFilePreserved dp0SClob     dp0U1Sym.res.st.regs    = true := rfl
+private theorem dp0PresU2    : regFilePreserved dp0SClob     dp0U2Sym.res.st.regs    = true := rfl
+private theorem dp0PresU3    : regFilePreserved dp0SClob     dp0U3Sym.res.st.regs    = true := rfl
 private theorem dp0PresSTail : regFilePreserved dp0SClob     dp0STailSym.res.st.regs = true := rfl
 private theorem dp0PresKTail : regFilePreserved dp0KTailClob dp0KTailSym.res.st.regs = true := rfl
 
@@ -143,190 +155,355 @@ private theorem dp0_u_step_arith {w k s : Nat} (hw2 : 2 ≤ w) :
     (d := dpCnt w (w - 2) (k + 1) 0 s) (by have := dpWin_sub_b w k s hw2; omega)
   simpa using hcur
 
-/-- Inner sliding-window loop `dp0_s_loop` (indices `19..29`, one element per iteration) filling row `k + 1`
-up to `4 * tot` elements. -/
+/-- Inner 4-unrolled sliding-window loop `dp0_s_loop` (indices `19..50`) filling row `k + 1` up to `4 * tot`. -/
 private theorem dp0_s_loop {image : Image} {base dpBase : Word}
-    (hcode : CodeAt image base CODE_build_dp0_only_sg)
+    (hcode : CodeAt image base CODE_build_dp0_only)
     (w V k : Nat) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500) (hk : k < 11)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (tot : Nat) (htot : 4 * tot ≤ dp0RowLen V) :
-    ∀ (rem q : Nat), q + rem = 4 * tot → 0 < rem →
+    ∀ (rem q : Nat), q + rem = tot → 0 < rem →
     ∀ (s : MachineState),
       s.pc = base + 0x4c#64 →
       Dp0RowAt s dpBase w V k →
-      s.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * q) →
-      s.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * q) - BitVec.ofNat 64 (8 * w) →
-      s.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * q) →
+      s.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * q) →
+      s.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * q) - BitVec.ofNat 64 (8 * w) →
+      s.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 32 * q) →
       s.getReg .x31 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * tot) →
-      s.getReg .x7  = BitVec.ofNat 64 (dpWin w k q) →
+      s.getReg .x7  = BitVec.ofNat 64 (dpWin w k (4 * q)) →
       ∃ t : MachineState,
-        Steps image s (11 * rem) (11 * rem) t ∧
-        t.pc = base + 0x78#64 ∧
+        Steps image s (32 * rem) (32 * rem) t ∧
+        t.pc = base + 0xcc#64 ∧
         RegsPreserved dp0SClob s t ∧
-        MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
+        MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
                        dpBase.toNat + 8192 * (k + 1) + 512 + 32 * tot)] s t ∧
-        ∀ j < rem,
-          t.getMem (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (q + j))) =
-            BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (q + j)) := by
+        ∀ j < 4 * rem,
+          t.getMem (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (4 * q + j))) =
+            BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + j)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have htot504 : 4 * tot ≤ 504 := by unfold dp0RowLen at htot; omega
   intro rem; induction rem with
   | zero => intro _ _ h; omega
   | succ r' ih =>
     intro q hqr _ s hpc hrow h28 h30 h10 h31 h7
-    have hq_lt : q < dp0RowLen V := by omega
-    have hadd_nat : (s.getReg .x28).toNat = dpBase.toNat + (8192 * k + 512 + 8 * q) := by
-      rw [h28, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hsub_eq : s.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * q - 8 * w) := by
-      rw [h30]
-      have hsum : BitVec.ofNat 64 (8192 * k + 512 + 8 * q - 8 * w) + BitVec.ofNat 64 (8 * w) =
-          BitVec.ofNat 64 (8192 * k + 512 + 8 * q) := by rw [bv_ofNat_add]; congr 1; omega
-      rw [← hsum, ← BitVec.add_assoc, BitVec.add_sub_cancel]
-    have hsub_nat : (s.getReg .x30).toNat = dpBase.toNat + (8192 * k + 512 + 8 * q - 8 * w) := by
-      rw [hsub_eq, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hsub16_eq : s.getReg .x30 + 16#64 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * q - 8 * (w - 2)) := by
-      rw [hsub_eq, BitVec.add_assoc, show (16#64 : Word) = BitVec.ofNat 64 16 from rfl, bv_ofNat_add]
-      congr 2; omega
-    have hsub16_nat : (s.getReg .x30 + 16#64).toNat = dpBase.toNat + (8192 * k + 512 + 8 * q - 8 * (w - 2)) := by
-      rw [hsub16_eq, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hcur_nat : (s.getReg .x10).toNat = dpBase.toNat + (8192 * (k + 1) + 512 + 8 * q) := by
-      rw [h10, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hr_add : s.getMem (s.getReg .x28) = BitVec.ofNat 64 (dpCnt w (w - 2) k 0 q) := by
-      rw [h28]; exact hrow.2 q (by omega)
-    have hr_sub : s.getMem (s.getReg .x30) =
-        (if w ≤ q then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (q - w)) else 0#64) := by
-      rw [h30]; exact hrow.read_sub (by omega) hw64
-    have hr_sub16 : s.getMem (s.getReg .x30 + 16#64) =
-        (if w - 2 ≤ q then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (q - (w - 2))) else 0#64) := by
-      have ha : s.getReg .x30 + 16#64 =
-          dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * q) - BitVec.ofNat 64 (8 * (w - 2)) := by
-        rw [hsub16_eq]
-        have h2 : BitVec.ofNat 64 (8192 * k + 512 + 8 * q - 8 * (w - 2)) + BitVec.ofNat 64 (8 * (w - 2)) =
-            BitVec.ofNat 64 (8192 * k + 512 + 8 * q) := by rw [bv_ofNat_add]; congr 1; omega
-        rw [← h2, ← BitVec.add_assoc, BitVec.add_sub_cancel]
-      rw [ha]; exact hrow.read_sub (by omega) (by omega)
+    have hq_lt : 4 * q + 3 < dp0RowLen V := by omega
+    have hadd_nat : ∀ u < 4,
+        (s.getReg .x28 + BitVec.ofNat 64 (8 * u)).toNat = dpBase.toNat + (8192 * k + 512 + 32 * q + 8 * u) := by
+      intro u hu; rw [h28, BitVec.add_assoc, bv_ofNat_add, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
+        Nat.mod_eq_of_lt (by omega)]
+    have hsub_nat : ∀ u < 4,
+        (s.getReg .x30 + BitVec.ofNat 64 (8 * u)).toNat = dpBase.toNat + (8192 * k + 512 + 32 * q + 8 * u - 8 * w) := by
+      intro u hu
+      have heq : s.getReg .x30 + BitVec.ofNat 64 (8 * u) =
+          dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * q + 8 * u - 8 * w) := by
+        rw [h30, sub_add_eq_add_sub, BitVec.add_assoc, bv_ofNat_add, add_sub_assoc]
+        congr 1
+        have hsum : BitVec.ofNat 64 (8192 * k + 512 + 32 * q + 8 * u - 8 * w) + BitVec.ofNat 64 (8 * w) =
+            BitVec.ofNat 64 (8192 * k + 512 + 32 * q + 8 * u) := by rw [bv_ofNat_add]; congr 1; omega
+        rw [← hsum]; abel
+      rw [heq, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    have hsub16_nat : ∀ u < 4,
+        (s.getReg .x30 + BitVec.ofNat 64 (8 * u + 16)).toNat =
+          dpBase.toNat + (8192 * k + 512 + 32 * q + 8 * u - 8 * (w - 2)) := by
+      intro u hu
+      have heq : s.getReg .x30 + BitVec.ofNat 64 (8 * u + 16) =
+          dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * q + 8 * u - 8 * (w - 2)) := by
+        rw [h30, sub_add_eq_add_sub, BitVec.add_assoc, bv_ofNat_add, add_sub_assoc]
+        congr 1
+        have hsum : BitVec.ofNat 64 (8192 * k + 512 + 32 * q + 8 * u - 8 * (w - 2)) + BitVec.ofNat 64 (8 * w) =
+            BitVec.ofNat 64 (8192 * k + 512 + 32 * q + (8 * u + 16)) := by rw [bv_ofNat_add]; congr 1; omega
+        rw [← hsum]; abel
+      rw [heq, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
+    have hcur_nat : ∀ u < 4,
+        (s.getReg .x10 + BitVec.ofNat 64 (8 * u)).toNat = dpBase.toNat + (8192 * (k + 1) + 512 + 32 * q + 8 * u) := by
+      intro u hu; rw [h10, BitVec.add_assoc, bv_ofNat_add, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega),
+        Nat.mod_eq_of_lt (by omega)]
+    have hread : ∀ (st : MachineState),
+        MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                       dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s st →
+        ∀ u < 4,
+          st.getMem (s.getReg .x28 + BitVec.ofNat 64 (8 * u)) = BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (4 * q + u)) ∧
+          st.getMem (s.getReg .x30 + BitVec.ofNat 64 (8 * u)) =
+            (if w ≤ 4 * q + u then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (4 * q + u - w)) else 0#64) ∧
+          st.getMem (s.getReg .x30 + BitVec.ofNat 64 (8 * u + 16)) =
+            (if w - 2 ≤ 4 * q + u then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (4 * q + u - (w - 2))) else 0#64) := by
+      intro st hmem u hu
+      have hdisj1 : ∀ a : Word, a.toNat < dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q → st.getMem a = s.getMem a :=
+        fun a ha => hmem a (fun rng hrng => by simp only [List.mem_singleton] at hrng; subst hrng; left; exact ha)
+      refine ⟨?_, ?_, ?_⟩
+      · rw [hdisj1 _ (by rw [hadd_nat u hu]; omega), h28, BitVec.add_assoc, bv_ofNat_add,
+          show 8192 * k + 512 + 32 * q + 8 * u = 8192 * k + 512 + 8 * (4 * q + u) by omega]
+        exact hrow.2 (4 * q + u) (by omega)
+      · rw [hdisj1 _ (by rw [hsub_nat u hu]; omega), h30, sub_add_eq_add_sub, BitVec.add_assoc, bv_ofNat_add,
+          show 8192 * k + 512 + 32 * q + 8 * u = 8192 * k + 512 + 8 * (4 * q + u) by omega]
+        exact hrow.read_sub (by omega) hw64
+      · rw [hdisj1 _ (by rw [hsub16_nat u hu]; omega)]
+        have ha : s.getReg .x30 + BitVec.ofNat 64 (8 * u + 16) =
+            dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * (4 * q + u)) - BitVec.ofNat 64 (8 * (w - 2)) := by
+          rw [h30, sub_add_eq_add_sub, BitVec.add_assoc, bv_ofNat_add, add_sub_assoc, add_sub_assoc]
+          congr 1
+          have h1 : BitVec.ofNat 64 (8192 * k + 512 + 8 * (4 * q + u) - 8 * (w - 2)) + BitVec.ofNat 64 (8 * w) =
+              BitVec.ofNat 64 (8192 * k + 512 + 32 * q + (8 * u + 16)) := by rw [bv_ofNat_add]; congr 1; omega
+          have h2 : BitVec.ofNat 64 (8192 * k + 512 + 8 * (4 * q + u) - 8 * (w - 2)) + BitVec.ofNat 64 (8 * (w - 2)) =
+              BitVec.ofNat 64 (8192 * k + 512 + 8 * (4 * q + u)) := by rw [bv_ofNat_add]; congr 1; omega
+          rw [← h1, ← h2]; abel
+        rw [ha]; exact hrow.read_sub (by omega) (by omega)
+    have hadd_v : ∀ u < 4, accessValid (s.getReg .x28 + BitVec.ofNat 64 (8 * u)) 8 = true := fun u hu =>
+      accessValid_of_align8 (by rw [hadd_nat u hu]; omega) (by rw [hadd_nat u hu]; omega)
+    have hsub_v : ∀ u < 4, accessValid (s.getReg .x30 + BitVec.ofNat 64 (8 * u)) 8 = true := fun u hu =>
+      accessValid_of_align8 (by rw [hsub_nat u hu]; omega) (by rw [hsub_nat u hu]; omega)
+    have hsub16_v : ∀ u < 4, accessValid (s.getReg .x30 + BitVec.ofNat 64 (8 * u + 16)) 8 = true := fun u hu =>
+      accessValid_of_align8 (by rw [hsub16_nat u hu]; omega) (by rw [hsub16_nat u hu]; omega)
+    have hcur_v : ∀ u < 4, accessValid (s.getReg .x10 + BitVec.ofNat 64 (8 * u)) 8 = true := fun u hu =>
+      accessValid_of_align8 (by rw [hcur_nat u hu]; omega) (by rw [hcur_nat u hu]; omega)
+    have hcur0_nat : (s.getReg .x10).toNat = dpBase.toNat + (8192 * (k + 1) + 512 + 32 * q) := by
+      have h := hcur_nat 0 (by decide)
+      rwa [show 8 * 0 = 0 from rfl, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, Nat.add_zero] at h
+    have hcur1_nat : (s.getReg .x10 + 8#64).toNat = dpBase.toNat + (8192 * (k + 1) + 512 + 32 * q + 8) :=
+      hcur_nat 1 (by decide)
+    have hcur2_nat : (s.getReg .x10 + 16#64).toNat = dpBase.toNat + (8192 * (k + 1) + 512 + 32 * q + 16) :=
+      hcur_nat 2 (by decide)
     -- U0: 19..25 (LIFO obligs: x10, x30+16, x30, x28)
     have hblk0 := symRun_reloc dp0U0Sym dp0IndepU0 (CodeAt.sub hcode 19 7 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, dp0U0Sym.res, Oblig.holds, Addr.eval, E.eval]
           refine ⟨?_, ?_, ?_, ?_⟩
-          · rw [BitVec.add_zero]; exact accessValid_of_align8 (by rw [hcur_nat]; omega) (by rw [hcur_nat]; omega)
-          · exact accessValid_of_align8 (by rw [hsub16_nat]; omega) (by rw [hsub16_nat]; omega)
-          · rw [BitVec.add_zero]; exact accessValid_of_align8 (by rw [hsub_nat]; omega) (by rw [hsub_nat]; omega)
-          · rw [BitVec.add_zero]; exact accessValid_of_align8 (by rw [hadd_nat]; omega) (by rw [hadd_nat]; omega))
+          · exact hcur_v 0 (by decide)
+          · exact hsub16_v 0 (by decide)
+          · exact hsub_v 0 (by decide)
+          · exact hadd_v 0 (by decide))
     set s1 := dp0U0Sym.res.st.toState s (dp0U0Sym.res.pc.eval s + ((base + 0x4c#64) - 0x1000#64))
     have hs1_pc : s1.pc = base + 0x68#64 := by
       rw [SymState.toState_pc]; dsimp only [dp0U0Sym.res, E.eval]
       exact bv_reloc_off base 0x4c#64 0x101c#64 0x68#64 (by decide)
-    have hs1_mem0 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
-                                   dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q + 8)] s s1 := by
+    have hs1_mem0 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 8)] s s1 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [dp0U0Sym.res] at hkv
       simp only [List.mem_singleton] at hkv; subst hkv; dsimp only [Addr.eval, E.eval]; rw [BitVec.add_zero]
-      intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> (rw [hcur_nat] at h; omega)
-    have ha0 := dp0_u_step_arith (w := w) (k := k) (s := q) hw2
-    have hs1_7 : s1.getReg .x7 = BitVec.ofNat 64 (dpWin w k (q + 1)) := by
+      intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> (rw [hcur0_nat] at h; omega)
+    have hs1_mem32 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                    dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s s1 :=
+      hs1_mem0.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                            exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩)
+    have hr0 := hread s (fun _ _ => rfl) 0 (by decide)
+    have ha0 := dp0_u_step_arith (w := w) (k := k) (s := 4 * q + 0) hw2
+    have hs1_7 : s1.getReg .x7 = BitVec.ofNat 64 (dpWin w k (4 * q + 1)) := by
       rw [SymState.toState_getReg]; dsimp only [dp0U0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-      rw [h7]; try simp only [BitVec.add_zero]
-      rw [hr_add, hr_sub]; exact ha0.1
-    have hs1_get0 : s1.getMem (s.getReg .x10) = BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 q) := by
+      rw [h7]
+      have h1 := hr0.1; have h2 := hr0.2.1; simp only [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h1 h2
+      rw [h1, h2]; exact ha0.1
+    have hs1_get0 : s1.getMem (s.getReg .x10) = BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + 0)) := by
       rw [SymState.toState_getMem]; dsimp only [dp0U0Sym.res]
       rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [BitVec.add_zero])]
-      dsimp only [E.eval, BinOp.eval, Addr.eval]; rw [h7]; try simp only [BitVec.add_zero]
-      rw [hr_add, hr_sub, hr_sub16]; exact ha0.2
+      dsimp only [E.eval, BinOp.eval, Addr.eval]; rw [h7]
+      have h1 := hr0.1; have h2 := hr0.2.1; have h3 := hr0.2.2
+      simp only [Nat.mul_zero, Nat.zero_add, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h1 h2 h3
+      rw [h1, h2, h3]; exact ha0.2
     have hs1_28 : s1.getReg .x28 = s.getReg .x28 := rfl
     have hs1_30 : s1.getReg .x30 = s.getReg .x30 := rfl
     have hs1_10 : s1.getReg .x10 = s.getReg .x10 := rfl
     have hs1_31 : s1.getReg .x31 = s.getReg .x31 := rfl
-    -- STail: 26..29
-    have hblkT := symRun_reloc dp0STailSym dp0IndepSTail (CodeAt.sub hcode 26 4 (by decide)) s1 hs1_pc (by trivial)
-    set s5 := dp0STailSym.res.st.toState s1 (dp0STailSym.res.pc.eval s1 + ((base + 0x68#64) - 0x1000#64))
-    have hs5_mem4 : MemEqOutside [] s1 s5 := memEqOutside_of_sym_empty dp0MemSTail s1 _
-    have hs5_mem8 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
-                                   dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q + 8)] s s5 :=
-      hs1_mem0.trans (sgMemEq_nil_weaken hs5_mem4)
+    -- U1: 26..32 (LIFO obligs: x10+8, x30+24, x30+8, x28+8)
+    have hblk1 := symRun_reloc dp0U1Sym dp0IndepU1 (CodeAt.sub hcode 26 7 (by decide)) s1 hs1_pc
+      (by dsimp only [Result.obligs, Oblig.all, dp0U1Sym.res, Oblig.holds, Addr.eval, E.eval]
+          rw [hs1_28, hs1_30, hs1_10]
+          exact ⟨hcur_v 1 (by decide), hsub16_v 1 (by decide), hsub_v 1 (by decide), hadd_v 1 (by decide)⟩)
+    set s2 := dp0U1Sym.res.st.toState s1 (dp0U1Sym.res.pc.eval s1 + ((base + 0x68#64) - 0x1000#64))
+    have hs2_pc : s2.pc = base + 0x84#64 := by
+      rw [SymState.toState_pc]; dsimp only [dp0U1Sym.res, E.eval]
+      exact bv_reloc_off base 0x68#64 0x101c#64 0x84#64 (by decide)
+    have hs2_mem1 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 8,
+                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 16)] s1 s2 := by
+      apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [dp0U1Sym.res] at hkv
+      simp only [List.mem_singleton] at hkv; subst hkv; dsimp only [Addr.eval, E.eval]; rw [hs1_10]
+      intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> (rw [hcur1_nat] at h; omega)
+    have hs2_mem32 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                    dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s s2 :=
+      hs1_mem32.trans (hs2_mem1.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                                             exact ⟨_, List.mem_cons_self .., by omega, by omega⟩))
+    have hr1 := hread s1 hs1_mem32 1 (by decide)
+    have ha1 := dp0_u_step_arith (w := w) (k := k) (s := 4 * q + 1) hw2
+    have hs2_7 : s2.getReg .x7 = BitVec.ofNat 64 (dpWin w k (4 * q + 2)) := by
+      rw [SymState.toState_getReg]; dsimp only [dp0U1Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
+      rw [hs1_28, hs1_30, hs1_7, hr1.1, hr1.2.1]; exact ha1.1
+    have hs2_get1 : s2.getMem (s.getReg .x10 + 8#64) = BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + 1)) := by
+      rw [SymState.toState_getMem]; dsimp only [dp0U1Sym.res]
+      rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs1_10])]
+      dsimp only [E.eval, BinOp.eval, Addr.eval]; rw [hs1_28, hs1_30, hs1_7, hr1.1, hr1.2.1, hr1.2.2]; exact ha1.2
+    have hs2_28 : s2.getReg .x28 = s.getReg .x28 := hs1_28
+    have hs2_30 : s2.getReg .x30 = s.getReg .x30 := hs1_30
+    have hs2_10 : s2.getReg .x10 = s.getReg .x10 := hs1_10
+    have hs2_31 : s2.getReg .x31 = s.getReg .x31 := hs1_31
+    -- U2: 33..39 (LIFO obligs: x10+16, x30+32, x30+16, x28+16)
+    have hblk2 := symRun_reloc dp0U2Sym dp0IndepU2 (CodeAt.sub hcode 33 7 (by decide)) s2 hs2_pc
+      (by dsimp only [Result.obligs, Oblig.all, dp0U2Sym.res, Oblig.holds, Addr.eval, E.eval]
+          rw [hs2_28, hs2_30, hs2_10]
+          exact ⟨hcur_v 2 (by decide), hsub16_v 2 (by decide), hsub_v 2 (by decide), hadd_v 2 (by decide)⟩)
+    set s3 := dp0U2Sym.res.st.toState s2 (dp0U2Sym.res.pc.eval s2 + ((base + 0x84#64) - 0x1000#64))
+    have hs3_pc : s3.pc = base + 0xa0#64 := by
+      rw [SymState.toState_pc]; dsimp only [dp0U2Sym.res, E.eval]
+      exact bv_reloc_off base 0x84#64 0x101c#64 0xa0#64 (by decide)
+    have hs3_mem2 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 16,
+                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 24)] s2 s3 := by
+      apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [dp0U2Sym.res] at hkv
+      simp only [List.mem_singleton] at hkv; subst hkv; dsimp only [Addr.eval, E.eval]; rw [hs2_10]
+      intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> (rw [hcur2_nat] at h; omega)
+    have hs3_mem32 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                    dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s s3 :=
+      hs2_mem32.trans (hs3_mem2.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                                             exact ⟨_, List.mem_cons_self .., by omega, by omega⟩))
+    have hr2 := hread s2 hs2_mem32 2 (by decide)
+    have ha2 := dp0_u_step_arith (w := w) (k := k) (s := 4 * q + 2) hw2
+    have hs3_7 : s3.getReg .x7 = BitVec.ofNat 64 (dpWin w k (4 * q + 3)) := by
+      rw [SymState.toState_getReg]; dsimp only [dp0U2Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
+      rw [hs2_28, hs2_30, hs2_7, hr2.1, hr2.2.1]; exact ha2.1
+    have hs3_get2 : s3.getMem (s.getReg .x10 + 16#64) = BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + 2)) := by
+      rw [SymState.toState_getMem]; dsimp only [dp0U2Sym.res]
+      rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs2_10])]
+      dsimp only [E.eval, BinOp.eval, Addr.eval]; rw [hs2_28, hs2_30, hs2_7, hr2.1, hr2.2.1, hr2.2.2]; exact ha2.2
+    have hs3_28 : s3.getReg .x28 = s.getReg .x28 := hs2_28
+    have hs3_30 : s3.getReg .x30 = s.getReg .x30 := hs2_30
+    have hs3_10 : s3.getReg .x10 = s.getReg .x10 := hs2_10
+    have hs3_31 : s3.getReg .x31 = s.getReg .x31 := hs2_31
+    -- U3: 40..46 (LIFO obligs: x10+24, x30+40, x30+24, x28+24)
+    have hblk3 := symRun_reloc dp0U3Sym dp0IndepU3 (CodeAt.sub hcode 40 7 (by decide)) s3 hs3_pc
+      (by dsimp only [Result.obligs, Oblig.all, dp0U3Sym.res, Oblig.holds, Addr.eval, E.eval]
+          rw [hs3_28, hs3_30, hs3_10]
+          exact ⟨hcur_v 3 (by decide), hsub16_v 3 (by decide), hsub_v 3 (by decide), hadd_v 3 (by decide)⟩)
+    set s4 := dp0U3Sym.res.st.toState s3 (dp0U3Sym.res.pc.eval s3 + ((base + 0xa0#64) - 0x1000#64))
+    have hs4_pc : s4.pc = base + 0xbc#64 := by
+      rw [SymState.toState_pc]; dsimp only [dp0U3Sym.res, E.eval]
+      exact bv_reloc_off base 0xa0#64 0x101c#64 0xbc#64 (by decide)
+    have hs4_mem3 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 24,
+                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s3 s4 := by
+      apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [dp0U3Sym.res] at hkv
+      simp only [List.mem_singleton] at hkv; subst hkv; dsimp only [Addr.eval, E.eval]; rw [hs3_10]
+      intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;>
+        (have := hcur_nat 3 (by decide); change (s.getReg .x10 + 24#64).toNat = _ at this; omega)
+    have hs4_mem32 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                    dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s s4 :=
+      hs3_mem32.trans (hs4_mem3.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                                             exact ⟨_, List.mem_cons_self .., by omega, by omega⟩))
+    have hr3 := hread s3 hs3_mem32 3 (by decide)
+    have ha3 := dp0_u_step_arith (w := w) (k := k) (s := 4 * q + 3) hw2
+    have hs4_7 : s4.getReg .x7 = BitVec.ofNat 64 (dpWin w k (4 * (q + 1))) := by
+      rw [SymState.toState_getReg]; dsimp only [dp0U3Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
+      rw [hs3_28, hs3_30, hs3_7, hr3.1, hr3.2.1]; exact ha3.1
+    have hs4_get3 : s4.getMem (s.getReg .x10 + 24#64) = BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + 3)) := by
+      rw [SymState.toState_getMem]; dsimp only [dp0U3Sym.res]
+      rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs3_10])]
+      dsimp only [E.eval, BinOp.eval, Addr.eval]; rw [hs3_28, hs3_30, hs3_7, hr3.1, hr3.2.1, hr3.2.2]; exact ha3.2
+    have hs4_28 : s4.getReg .x28 = s.getReg .x28 := hs3_28
+    have hs4_30 : s4.getReg .x30 = s.getReg .x30 := hs3_30
+    have hs4_10 : s4.getReg .x10 = s.getReg .x10 := hs3_10
+    have hs4_31 : s4.getReg .x31 = s.getReg .x31 := hs3_31
+    -- STail: 47..50
+    have hblkT := symRun_reloc dp0STailSym dp0IndepSTail (CodeAt.sub hcode 47 4 (by decide)) s4 hs4_pc (by trivial)
+    set s5 := dp0STailSym.res.st.toState s4 (dp0STailSym.res.pc.eval s4 + ((base + 0xbc#64) - 0x1000#64))
+    have hs5_mem4 : MemEqOutside [] s4 s5 := memEqOutside_of_sym_empty dp0MemSTail s4 _
+    have hs5_mem32 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
+                                    dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q + 32)] s s5 :=
+      hs4_mem32.trans (sgMemEq_nil_weaken hs5_mem4)
     have hs5_pres : RegsPreserved dp0SClob s s5 :=
-      (regsPreserved_of_sym dp0PresU0 s _).sgComp (regsPreserved_of_sym dp0PresSTail s1 _)
-    have hs5_get : s5.getMem (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (q + 0))) =
-        BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (q + 0)) := by
-      rw [show q + 0 = q from rfl, ← h10, hs5_mem4 _ (by simp)]; exact hs1_get0
-    have hsteps_one : Steps image s 11 11 s5 := hblk0.trans hblkT
-    have hult_iff : BitVec.ult (s1.getReg .x28 + 8#64) (s1.getReg .x31) = true ↔ q + 1 < 4 * tot := by
-      rw [bv_ult_iff, hs1_28, hs1_31, h28, h31, BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl,
+      ((((regsPreserved_of_sym dp0PresU0 s _).sgComp (regsPreserved_of_sym dp0PresU1 s1 _)).sgComp
+        (regsPreserved_of_sym dp0PresU2 s2 _)).sgComp (regsPreserved_of_sym dp0PresU3 s3 _)).sgComp
+        (regsPreserved_of_sym dp0PresSTail s4 _)
+    have hs5_get4 : ∀ u < 4,
+        s5.getMem (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (4 * q + u))) =
+          BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + u)) := by
+      intro u hu
+      have ha_eq : dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (4 * q + u)) =
+          s.getReg .x10 + BitVec.ofNat 64 (8 * u) := by
+        rw [h10, BitVec.add_assoc, bv_ofNat_add]; apply congrArg (dpBase + ·); apply congrArg (BitVec.ofNat 64); omega
+      rw [ha_eq, hs5_mem4 _ (by simp)]
+      rcases u with _ | _ | _ | _ | u'
+      · simp only [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero]
+        rw [hs4_mem3 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hcur0_nat]; omega)]
+        rw [hs3_mem2 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hcur0_nat]; omega)]
+        rw [hs2_mem1 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hcur0_nat]; omega)]
+        exact hs1_get0
+      · rw [hs4_mem3 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [show BitVec.ofNat 64 (8 * 1) = 8#64 from rfl, hcur1_nat]; omega)]
+        rw [hs3_mem2 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [show BitVec.ofNat 64 (8 * 1) = 8#64 from rfl, hcur1_nat]; omega)]
+        exact hs2_get1
+      · rw [hs4_mem3 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [show BitVec.ofNat 64 (8 * 2) = 16#64 from rfl, hcur2_nat]; omega)]
+        exact hs3_get2
+      · exact hs4_get3
+      · omega
+    have hsteps_one : Steps image s 32 32 s5 :=
+      (((hblk0.trans hblk1).trans hblk2).trans hblk3).trans hblkT
+    have hult_iff : BitVec.ult (s4.getReg .x28 + 32#64) (s4.getReg .x31) = true ↔ q + 1 < tot := by
+      rw [bv_ult_iff, hs4_28, hs4_31, h28, h31, BitVec.add_assoc, show (32#64 : Word) = BitVec.ofNat 64 32 from rfl,
         bv_ofNat_add, BitVec.toNat_add, BitVec.toNat_add,
         bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
         Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
       omega
     cases r' with
     | zero =>
-      have hs5_pc : s5.pc = base + 0x78#64 := by
+      have hs5_pc : s5.pc = base + 0xcc#64 := by
         rw [SymState.toState_pc]; dsimp only [dp0STailSym.res]
         rw [sgEval_ite_false (Bool.eq_false_iff.mpr (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact mt hult_iff.mp (by omega)))]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x68#64 0x1010#64 0x78#64 (by decide)
-      refine ⟨s5, hsteps_one, hs5_pc, hs5_pres, ?_, ?_⟩
-      · exact hs5_mem8.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
-                                    exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩)
-      · intro j hj; have hj0 : j = 0 := by omega
-        subst hj0; exact hs5_get
+        dsimp only [E.eval]; exact bv_reloc_off base 0xbc#64 0x1010#64 0xcc#64 (by decide)
+      refine ⟨s5, hsteps_one, hs5_pc, hs5_pres, ?_, hs5_get4⟩
+      exact hs5_mem32.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                                   exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩)
     | succ r'' =>
       have hs5_pc : s5.pc = base + 0x4c#64 := by
         rw [SymState.toState_pc]; dsimp only [dp0STailSym.res]
         rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact hult_iff.mpr (by omega))]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x68#64 0xfe4#64 0x4c#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0xbc#64 0xf90#64 0x4c#64 (by decide)
       have hs5_row : Dp0RowAt s5 dpBase w V k := by
         refine ⟨fun i hi => ?_, fun u hu => ?_⟩
         · have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 8 * i)).toNat = dpBase.toNat + (8192 * k + 8 * i) := by
             rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hs5_mem8 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
+          rw [hs5_mem32 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
           exact hrow.1 i hi
         · unfold dp0RowLen at hu
           have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * u)).toNat = dpBase.toNat + (8192 * k + 512 + 8 * u) := by
             rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hs5_mem8 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
+          rw [hs5_mem32 _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
           exact hrow.2 u hu
-      have hs5_28 : s5.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * (q + 1)) := by
+      have hs5_28 : s5.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * (q + 1)) := by
         rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval, BinOp.eval]
-        rw [hs1_28, h28, BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
+        rw [hs4_28, h28, BitVec.add_assoc, show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, bv_ofNat_add]
         apply congrArg (dpBase + ·); apply congrArg (BitVec.ofNat 64); omega
-      have hs5_30 : s5.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * (q + 1)) - BitVec.ofNat 64 (8 * w) := by
+      have hs5_30 : s5.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * (q + 1)) - BitVec.ofNat 64 (8 * w) := by
         rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval, BinOp.eval]
-        rw [hs1_30, h30, sub_add_eq_add_sub, BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
+        rw [hs4_30, h30, sub_add_eq_add_sub, BitVec.add_assoc, show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, bv_ofNat_add]
         apply congrArg (· - BitVec.ofNat 64 (8 * w)); apply congrArg (dpBase + ·); apply congrArg (BitVec.ofNat 64); omega
-      have hs5_10 : s5.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (q + 1)) := by
+      have hs5_10 : s5.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 32 * (q + 1)) := by
         rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval, BinOp.eval]
-        rw [hs1_10, h10, BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
+        rw [hs4_10, h10, BitVec.add_assoc, show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, bv_ofNat_add]
         apply congrArg (dpBase + ·); apply congrArg (BitVec.ofNat 64); omega
       have hs5_31 : s5.getReg .x31 = dpBase + BitVec.ofNat 64 (8192 * k + 512 + 32 * tot) := by
-        rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval]; rw [hs1_31, h31]
-      have hs5_7 : s5.getReg .x7 = BitVec.ofNat 64 (dpWin w k (q + 1)) := by
-        rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval]; exact hs1_7
+        rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval]; rw [hs4_31, h31]
+      have hs5_7 : s5.getReg .x7 = BitVec.ofNat 64 (dpWin w k (4 * (q + 1))) := by
+        rw [SymState.toState_getReg]; dsimp only [dp0STailSym.res, RegFile.get, E.eval]; exact hs4_7
       obtain ⟨t, hstepsR, htpc, htpres, htmem, htget⟩ :=
         ih (q + 1) (by omega) (by omega) s5 hs5_pc hs5_row hs5_28 hs5_30 hs5_10 hs5_31 hs5_7
-      have hmem_all : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
+      have hmem_all : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
                                      dpBase.toNat + 8192 * (k + 1) + 512 + 32 * tot)] s t := by
-        have hm1 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
+        have hm1 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * tot)] s s5 :=
-          hs5_mem8.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
-                                exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩)
-        have hm2 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 8 * q,
+          hs5_mem32.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
+                                 exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩)
+        have hm2 : MemEqOutside [(dpBase.toNat + 8192 * (k + 1) + 512 + 32 * q,
                                   dpBase.toNat + 8192 * (k + 1) + 512 + 32 * tot)] s5 t :=
           htmem.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
                              exact ⟨_, List.mem_cons_self .., by omega, le_rfl⟩)
         exact hm1.trans hm2
-      refine ⟨t, by simpa [show 11 + 11 * (r'' + 1) = 11 * (r'' + 1 + 1) by omega] using hsteps_one.trans hstepsR,
+      refine ⟨t, by simpa [show 32 + 32 * (r'' + 1) = 32 * (r'' + 1 + 1) by omega] using hsteps_one.trans hstepsR,
         htpc, hs5_pres.sgComp htpres, hmem_all, ?_⟩
       intro j hj
-      by_cases hj0 : j = 0
-      · subst hj0
-        have hnat : (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (q + 0))).toNat =
-            dpBase.toNat + (8192 * (k + 1) + 512 + 8 * q) := by
-          rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; rfl
+      by_cases hj4 : j < 4
+      · have hnat : (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (4 * q + j))).toNat =
+            dpBase.toNat + (8192 * (k + 1) + 512 + 8 * (4 * q + j)) := by
+          rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
         rw [htmem _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
-        exact hs5_get
-      · have h := htget (j - 1) (by omega)
-        rwa [show q + 1 + (j - 1) = q + j by omega] at h
+        exact hs5_get4 j hj4
+      · have h := htget (j - 4) (by omega)
+        rwa [show 4 * (q + 1) + (j - 4) = 4 * q + j by omega] at h
 
 /-- Outer row loop `dp0_k_loop` (indices `6..53`) filling rows `k .. nh`. -/
 private theorem dp0_k_loop {image : Image} {base dpBase : Word}
-    (hcode : CodeAt image base CODE_build_dp0_only_sg)
+    (hcode : CodeAt image base CODE_build_dp0_only)
     (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES) :
     ∀ (rem k : Nat), k + rem = nh + 1 → 1 ≤ k → 0 < rem →
@@ -342,8 +519,8 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
       s.getReg .x17 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512) →
       ∃ st cyc t,
         Steps image s st cyc t ∧
-        cyc ≤ 6000 * rem ∧
-        t.pc = base + 0x84#64 ∧
+        cyc ≤ 4500 * rem ∧
+        t.pc = base + 0xd8#64 ∧
         RegsPreserved buildDp0Clob s t ∧
         MemEqOutside [(dpBase.toNat + 8192 * k, dpBase.toNat + 8192 * (nh + 1))] s t ∧
         Dp0TableAt t dpBase nh w V := by
@@ -426,24 +603,24 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
           bv_ofNat_toNat_of_lt (by unfold dp0RowLen at htot_le; omega),
           Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by unfold dp0RowLen at htot_le; omega)]; ring
       rw [hsh, BitVec.add_assoc, bv_ofNat_add]
-    have hs3_28 : s3.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 8 * 0) := by
+    have hs3_28 : s3.getReg .x28 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 32 * 0) := by
       rw [SymState.toState_getReg]; dsimp only [dp0SInitSym.res, RegFile.get, E.eval]; simpa using hs2_17
-    have hs3_30 : s3.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 8 * 0) - BitVec.ofNat 64 (8 * w) := by
+    have hs3_30 : s3.getReg .x30 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 32 * 0) - BitVec.ofNat 64 (8 * w) := by
       rw [SymState.toState_getReg]; dsimp only [dp0SInitSym.res, RegFile.get, E.eval, BinOp.eval]
       simpa [hs2_15] using congrArg (· - BitVec.ofNat 64 (8 * w)) hs2_17
-    have hs3_10 : s3.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k - 1 + 1) + 512 + 8 * 0) := by
+    have hs3_10 : s3.getReg .x10 = dpBase + BitVec.ofNat 64 (8192 * (k - 1 + 1) + 512 + 32 * 0) := by
       rw [SymState.toState_getReg]; dsimp only [dp0SInitSym.res, RegFile.get, E.eval]
       rw [hs2_29]; apply congrArg (dpBase + ·); apply congrArg (BitVec.ofNat 64); omega
-    have hs3_7 : s3.getReg .x7 = BitVec.ofNat 64 (dpWin w (k - 1) 0) := rfl
+    have hs3_7 : s3.getReg .x7 = BitVec.ofNat 64 (dpWin w (k - 1) (4 * 0)) := rfl
     -- Inner s loop: 19..50
     obtain ⟨s4, hstepsS, hs4_pc, hs4_presS, hs4_mem3, hs4_get⟩ :=
-      dp0_s_loop hcode w V (k - 1) hw2 hw64 hV (by omega) hdp8 hdpHi tot htot_le (4 * tot) 0 (by omega) (by omega)
+      dp0_s_loop hcode w V (k - 1) hw2 hw64 hV (by omega) hdp8 hdpHi tot htot_le tot 0 (by omega) htot_pos
         s3 hs3_pc hs3_row hs3_28 hs3_30 hs3_10 hs3_31 hs3_7
     have hs4_mem3_k : MemEqOutside [(dpBase.toNat + 8192 * k + 512, dpBase.toNat + 8192 * k + 512 + 32 * tot)] s3 s4 := by
       simpa [show k - 1 + 1 = k by omega] using hs4_mem3
     -- KTail: 51..53
-    have hblkKT := symRun_reloc dp0KTailSym dp0IndepKTail (CodeAt.sub hcode 30 3 (by decide)) s4 hs4_pc (by trivial)
-    set s5 := dp0KTailSym.res.st.toState s4 (dp0KTailSym.res.pc.eval s4 + ((base + 0x78#64) - 0x1000#64))
+    have hblkKT := symRun_reloc dp0KTailSym dp0IndepKTail (CodeAt.sub hcode 51 3 (by decide)) s4 hs4_pc (by trivial)
+    set s5 := dp0KTailSym.res.st.toState s4 (dp0KTailSym.res.pc.eval s4 + ((base + 0xcc#64) - 0x1000#64))
     have hs5_mem4 : MemEqOutside [] s4 s5 := memEqOutside_of_sym_empty dp0MemKTail s4 _
     have hs5_mem_k : MemEqOutside [(dpBase.toNat + 8192 * k + 512, dpBase.toNat + 8192 * k + 512 + 32 * tot)] s s5 :=
       ((sgMemEq_nil_weaken hs3_mem0).trans hs4_mem3_k).trans (sgMemEq_nil_weaken hs5_mem4)
@@ -498,17 +675,17 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
           rw [hs5_mem_k _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
           exact (hprev r (by omega)).2 u hu
     have hsteps_iter := (((hblkH.trans hstepsM).trans hblkSI).trans hstepsS).trans hblkKT
-    have hcyc_iter : dp0KHdSym.res.cycles + cycM + dp0SInitSym.res.cycles + 11 * (4 * tot) + dp0KTailSym.res.cycles ≤ 6000 := by
+    have hcyc_iter : dp0KHdSym.res.cycles + cycM + dp0SInitSym.res.cycles + 32 * tot + dp0KTailSym.res.cycles ≤ 4500 := by
       dsimp only [dp0KHdSym.res, dp0SInitSym.res, dp0KTailSym.res]; unfold dp0RowLen at htot_le; omega
     have hbge_iff : (!BitVec.ult (s4.getReg .x11) (s4.getReg .x16 + 1#64)) = true ↔ k + 1 ≤ nh := by
       rw [bv_not_ult_iff, hs4_11, hs4_16, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add,
         bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
     cases r' with
     | zero =>
-      have hs5_pc : s5.pc = base + 0x84#64 := by
+      have hs5_pc : s5.pc = base + 0xd8#64 := by
         rw [SymState.toState_pc]; dsimp only [dp0KTailSym.res]
         rw [sgEval_ite_false (Bool.eq_false_iff.mpr (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact mt hbge_iff.mp (by omega)))]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x78#64 0x100c#64 0x84#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0xcc#64 0x100c#64 0xd8#64 (by decide)
       refine ⟨_, _, s5, hsteps_iter, by omega, hs5_pc, hs5_pres, ?_, fun r hr => hs5_prev r (by omega)⟩
       exact hs5_mem_k.sgWeaken (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng
                                    unfold dp0RowLen at htot_le; exact ⟨_, List.mem_cons_self .., by omega, by omega⟩)
@@ -516,7 +693,7 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
       have hs5_pc : s5.pc = base + 0x18#64 := by
         rw [SymState.toState_pc]; dsimp only [dp0KTailSym.res]
         rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact hbge_iff.mpr (by omega))]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x78#64 0xfa0#64 0x18#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0xcc#64 0xf4c#64 0x18#64 (by decide)
       have hs5_zero : ∀ r, k + 1 ≤ r → r ≤ nh → ∀ off < 1024,
           s5.getMem (dpBase + BitVec.ofNat 64 (8192 * r + 8 * off)) = 0#64 := by
         intro r hr1 hr2 off hoff
@@ -543,9 +720,9 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
                            exact ⟨_, List.mem_cons_self .., by omega, le_rfl⟩)
       exact hm1.trans hm2
 
-/-- Full specification of `build_dp0_only` (`CODE_build_dp0_only_sg`, 55 insns). -/
+/-- Full specification of `build_dp0_only` (`CODE_build_dp0_only`, 55 insns). -/
 theorem buildDp0Only_spec {image : Image} {base dpBase : Word}
-    (hcode : CodeAt image base CODE_build_dp0_only_sg)
+    (hcode : CodeAt image base CODE_build_dp0_only)
     (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (s : MachineState) (hpc : s.pc = base) (hzero : Dp0Zeroed s dpBase)
@@ -554,7 +731,7 @@ theorem buildDp0Only_spec {image : Image} {base dpBase : Word}
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 w)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 V) :
     ∃ st cyc t, Steps image s st cyc t ∧
-      cyc ≤ 70000 ∧
+      cyc ≤ 50000 ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved buildDp0Clob s t ∧
       MemEqOutside [dp0Range dpBase] s t ∧
@@ -621,7 +798,7 @@ theorem buildDp0Only_spec {image : Image} {base dpBase : Word}
       ((hs1_pres .x11 (by simp [buildDp0Clob])).trans ha1)
       ((hs1_pres .x13 (by simp [buildDp0Clob])).trans ha3)
       hs1_14 hs1_15 rfl hs1_17
-  have hret := Steps.of_ret hcode 33 rfl s2 hs2_pc
+  have hret := Steps.of_ret hcode 54 rfl s2 hs2_pc
   set t := s2.setPC (s2.getReg .x1 &&& ~~~1#64)
   have hpres_all : RegsPreserved buildDp0Clob s t := (hs1_pres.sgComp hs2_pres).sgComp (fun _ _ => rfl)
   have hmem_all : MemEqOutside [dp0Range dpBase] s t := by

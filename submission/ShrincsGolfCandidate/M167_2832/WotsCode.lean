@@ -10,11 +10,11 @@ import Mathlib.Tactic.Linarith
 
 Bit-exact match to `wave3_ref.c` §5 (`unrank_wots_mitm`, `decode_hwots_c1`, `decode_hwots_c1_match`):
 - Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=419`)
-  and `(10, 11)` (`L=21, W=53, V=470`).
+  and `(10, 11)` (`L=21, W=53, V=471`).
 - Lexicographic unranking of left half (exact `c0 ∈ {0, 1}` step-1 digits) and right half
   (at most `1 - c0` step-1 digits) matching `wave3_ref.c` bit-for-bit.
 - Exact bijection `unrankWotsEquiv : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`.
-- 144-bit window `K_HIT_144 = 127,100` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
+- 144-bit window `K_HIT_144 = 123,361` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
   counts `card_decodeHWotsTarget_some`, and measure-preserving `carryShift`.
 -/
 
@@ -567,7 +567,8 @@ private theorem dpHalfEval_spec (w b l0 l1 V : Nat) (hw : 0 < w) (hb : b < w) :
   ring
 
 private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 419 = N_HTX_0 := by decide +kernel
-private theorem dpHalfEval_2 : dpHalfEval 53 51 10 11 470 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_2 : dpHalfEval 53 51 10 11 471 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_3 : dpHalfEval 43 41 11 11 418 = N_HTX_3 := by decide +kernel
 
 theorem dpCnt_total_eq (l : Nat) :
     dpCnt (htW l) (htW l - 2) (htL l) 0 (htV l) +
@@ -577,8 +578,8 @@ theorem dpCnt_total_eq (l : Nat) :
   · exact dpHalfEval_0
   · exact dpHalfEval_0
   · exact dpHalfEval_2
-  · exact dpHalfEval_0
-  · exact dpHalfEval_0
+  · exact dpHalfEval_3
+  · exact dpHalfEval_3
 
 set_option linter.constructorNameAsVariable false in
 theorem card_validWotsX (l : Nat) :
@@ -1195,17 +1196,17 @@ theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
   have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
   rw [← hEq, rankWots_unrankWots r.isLt]
 
-/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 127,100`) & `carryShift` -/
+/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 123,361`) & `carryShift` -/
 
 def hWotsX144 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 
 theorem hWotsX144_lt (ans : BitVec 256) : hWotsX144 ans < 2 ^ 144 := (ans.extractLsb' 0 144).isLt
 
 theorem wots_x144_cap (l : Nat) : K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1 := by
-  rcases l with _ | _ | _ | _ | k <;> simp only [K_HIT_144, htCarryT, N_HTX, N_HTX_0, N_HTX_2] <;> norm_num
+  rcases l with _ | _ | _ | _ | k <;> simp only [K_HIT_144, htCarryT, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3] <;> norm_num
 
 theorem htCarryT_mul_nHtx_le_merkle (l : Nat) : htCarryT l * N_HTX l ≤ MERKLE_RADIX := by
-  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, MERKLE_RADIX, HI_A, LO_A] <;> norm_num
+  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, N_HTX_3, MERKLE_RADIX, HI_A, LO_A] <;> norm_num
 
 def hwBuild144 (hi : BitVec 112) (x : Nat) : BitVec 256 := hi ++ BitVec.ofNat 144 x
 

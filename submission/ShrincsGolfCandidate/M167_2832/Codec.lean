@@ -4,7 +4,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
 /-!
-# Canonical 4-Region 2,824-Byte Signature Codec (`M167_2832`)
+# Canonical 4-Region 2,825-Byte Signature Codec (`M167_2832`)
 
 Bit-exact match to `wave3_ref.c` lines 734–910 (`encode_sig` / `decode_sig`):
 - **Region 0** (`0..2,565 B`, bits `0..20,520`):
@@ -14,15 +14,15 @@ Bit-exact match to `wave3_ref.c` lines 734–910 (`encode_sig` / `decode_sig`):
   - `5` carried Merkle remainders (`auth_top_rem`, `auth0_rem[0..3]`) × 13 B (`lo104`).
 - **Region 2** (`2,630..2,658 B`, bits `21,040..21,264`):
   - `r` full 96 bits (12 B) + `mid128` (16 B, bit 120 of `chainLike[0..127]`).
-- **Region 3** (`2,658..2,824 B`, bits `21,264..22,592`):
-  - `SMALL166` (166 B = 1,328 bits), mixed-radix encoding of `181` small digits (`smallRadList`).
+- **Region 3** (`2,658..2,825 B`, bits `21,264..22,600`):
+  - `SMALL167` (167 B = 1,336 bits), mixed-radix encoding of `181` small digits (`smallRadList`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
 
 open ShrincsGolf
 
-/-- Wire signature type (`2,824` bytes = `22,592` bits). -/
+/-- Wire signature type (`2,825` bytes = `22,600` bits). -/
 abbrev Sig := Bytes S_BYTES
 
 /-! ### Bit-level `BitVec` constructor helper -/
@@ -128,10 +128,10 @@ theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
     (auth0Strip l nd).1 < htAuth0HiRadix l * 2 ^ 104 := by
   unfold auth0Strip InMerkle MERKLE_RADIX HI_A LO_A at *
   rcases l with _ | _ | _ | _ | k
-  · change nd.toNat / 40936 < 212 * 2 ^ 104; omega
-  · change nd.toNat / 40936 < 212 * 2 ^ 104; omega
-  · change nd.toNat / 34770 < 249 * 2 ^ 104; omega
-  · change nd.toNat / 40936 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 41246 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 41246 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 34518 < 253 * 2 ^ 104; omega
+  · change nd.toNat / 41740 < 209 * 2 ^ 104; omega
   · omega
 
 theorem auth0Strip_carry_lt (l : Nat) (nd : Node) : (auth0Strip l nd).2 < htCarryT l :=
@@ -175,19 +175,19 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      652615 * 652615 * 723022 * 2610459 * 68 * 212 * 212 * 249 * 212 * 64 *
-      137 ^ 5 * 132 ^ 166 := by
+      571792 * 571792 * 622086 * 1388725 * 67 * 212 * 212 * 253 * 209 * 64 *
+      139 ^ 5 * 133 ^ 166 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (652615 * (652615 * (723022 * (2610459 * (68 * (212 * (212 * (249 * (212 * (64 * 1)))))))))) *
-      (137 ^ 5 * (132 ^ 129 * 132 ^ 37)) = _
+  change (571792 * (571792 * (622086 * (1388725 * (67 * (212 * (212 * (253 * (209 * (64 * 1)))))))))) *
+      (139 ^ 5 * (133 ^ 129 * 133 ^ 37)) = _
   ring
 
 theorem smallRadList_prod_lt : smallRadList.prod < 2 ^ (8 * SMALL_BYTES) := by
   rw [smallRadList_prod_eq]
   unfold SMALL_BYTES
-  -- 132^166 * 137^5 * head < 2^1328: fast exact check via `decide +kernel`
+  -- 133^166 * 139^5 * head < 2^1328: fast exact check via `decide +kernel`
   decide +kernel
 
 /-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22592`) -/
@@ -308,7 +308,7 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
   unfold smallRadList smallDigitsOf
   exact valid_append hHead (valid_append hS1 (valid_append hCh hMk))
 
-/-- Pack a `ParsedSig` into the canonical 2,824-byte (`22,592`-bit) wire signature. -/
+/-- Pack a `ParsedSig` into the canonical 2,825-byte (`22,600`-bit) wire signature. -/
 def encodeSig (p : ParsedSig) : Sig :=
   let smallVal := FracCodec.encode smallRadList (smallDigitsOf p)
   bitVecOfFn (8 * S_BYTES) fun k =>
@@ -338,7 +338,7 @@ def mkChainNode (lo120 : BitVec 120) (bit120 : Bool) (hiDig : Nat) : Node :=
 def mkMerkleNode (lo120 : BitVec 120) (hiDig : Nat) : Node :=
   BitVec.ofNat 129 (lo120.toNat + hiDig * 2 ^ 120)
 
-/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL166` digits. -/
+/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL167` digits. -/
 def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
   let d (k : Nat) : Nat := digs.getD k 0
   let mid7 := d 9
@@ -361,7 +361,7 @@ def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
     chains := fun i => chainAt (N_STEP1 + i.val)
     merkle := fun j => merkleAt j.val }
 
-/-- Unpack and canonically validate a 2,824-byte wire signature. -/
+/-- Unpack and canonically validate a 2,825-byte wire signature. -/
 def decodeSig (raw : Sig) : Option ParsedSig :=
   let smallVal := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat
   match FracCodec.decodeChecked smallRadList smallVal with

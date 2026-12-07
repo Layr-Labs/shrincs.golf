@@ -97,7 +97,7 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
           c.steps ≤ rem * 11212 ∧
           c.cycles ≤ rem * 54012) := by
-  have hroLo : RODATA_LO = 0xfffbf0 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have hu_lt : gd.uInit.val < 16 := gd.uInit.isLt
   have hlf0 : gd.leaf 0 < 16 := by simpa [bgsRoundL] using gd_leaf_lt gd 0 (by decide)
@@ -341,15 +341,15 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
     exact bv_reloc_off base 0x130#64 0x1018#64 0x148#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresR0Pre s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemR0Pre s _
-  have hjal := bs_jal hc.bgsSign 82 0x9b0ff0ef#32 0x1ff1b0#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff1b0#21)
-  have hs2pc : s2.pc = SG_PC_unrank_cw := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
+  have hjal := bs_jal hc.bgsSign 82 0x429000ef#32 0xc28#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xc28#21)
+  have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x14c#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
   have hs2m : MemEqOutside [] s s2 :=
     hs1m.trans (fun _ _ => by dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg])
   obtain ⟨stU, cycU, s3, hstU, hcycU, hs3pc, hs3pr2, hs3m2, hs3digs⟩ :=
-    unrankCw_spec (outPtr := ADDR_BGS_DIGS) hc.unrankCw 0 (gd.rank 0) (by decide) (gd_rank_lt gd 0 (by decide))
+    wUnrankCw_spec_SG (outPtr := ADDR_BGS_DIGS) hc 0 (gd.rank 0) (by decide) (by simpa [bgsShapeIdx] using gd_rank_lt gd 0 (by decide))
       (by decide) (by decide) s2 hs2pc (hro.of_memEqOutside hs2m (by simp))
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; rfl)
@@ -380,12 +380,12 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hnot1.1.symm]
     exact hs1pr r (by simp [hnot1])
   have hs4digs : BgsDigsInMem s4 (gd.roundDigits 0) 4 := by
-    refine ⟨by change (unrankRec shape0 0 BGS_E0 gd.rk0.val).length = 4
+    refine ⟨by change (unrankRec shape0 0 BGS_E0 (BgsCode.idx0 gd.rk0.val)).length = 4
                unfold unrankRec; simp [shape0]; unfold unrankRec; simp [shape0]
                unfold unrankRec; simp [shape0]; unfold unrankRec; simp [shape0]
                unfold unrankRec; simp [shape0],
             fun d hd => by rw [hs4m3 _ (by simp)]; have h := hs3digs d hd
-                           have heq : unrankRec (bgsShapeOf 0) 0 (bgsShapeOf 0).E (gd.rank 0) = gd.roundDigits 0 :=
+                           have heq : unrankRec (bgsShapeOf 0) 0 (bgsShapeOf 0).E (wIdx 0 (gd.rank 0)) = gd.roundDigits 0 :=
                              gd_roundDigits_eq gd 0 (by decide)
                            rwa [heq] at h⟩
   have hs4_18 : s4.getReg .x18 = BitVec.ofNat 64 gd.uInit.val := by

@@ -12,7 +12,7 @@ Zero dependency on `Bgs4.Scheme` or `Machine/`. Assembles:
    `IdealSecure (sizes := M167Sizes) idealProgram`.
 3. `m167_certificate_of_machine`: parameterized `ShrincsGolf.Certificate (m167Sub layout image) C`
    for any admitted RV64IM `(layout, image)` satisfying `OutputRefines`, `CompRefines`,
-   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 565,000`).
+   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 564,800`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -185,7 +185,7 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
 
 private theorem otherCountO_eq_otherCount (st : DetState) : otherCountO st = otherCount st := rfl
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,825 B`, Truncated Quadratic Max-Form).** -/
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,824 B`, Truncated Quadratic Max-Form).** -/
 theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M167Sizes) idealProgram := by
   intro adv Q hQ1
   by_cases hQlo : Q < Q_MIN_M167
@@ -293,7 +293,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 565000)
+    (hclim : C ≤ 564800)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

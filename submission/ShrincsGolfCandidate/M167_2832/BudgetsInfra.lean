@@ -387,8 +387,9 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
   exact hcard.symm
 
 /-- Reduced exact numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^174`:
-    `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`. -/
-abbrev HMSG_PASS_174 : Nat := 186344290532972713410935843688803092197076992000
+    `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`
+    (weighted codeword law: `BGS_N0` / `BGS_NM` are the rank radices, i.e. the digest card factors). -/
+abbrev HMSG_PASS_174 : Nat := 185851269977997312000000000000000000000000000000
 abbrev HMSG_DEN_174 : Nat := 2 ^ 174
 
 theorem hmsg_pass_factor :

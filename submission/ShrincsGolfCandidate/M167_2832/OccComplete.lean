@@ -6,16 +6,19 @@ import ShrincsGolfCandidate.M167_2832.VarDecomp
 
 Combines:
 1. Generic 4-way coordinate split `bgsSplitEquiv s` on `BgsChoice` (`Mid × Pre s × Suf s × Gap s`),
-2. Exact suffix/prefix tape bijections (`sufTapeEquiv`, `preTapeEquivFrom`) feeding
+2. Exact suffix/prefix rank-tape bijections (`sufTapeEquiv`, `preTapeEquivFrom`; pure rearrangements
+   of the rank fields, the only codeword equivalence left being the uniform terminal `rLWordEquiv`) feeding
    `OccDPBridge.{passSufRoot_bound, passPreRoot_bound, umean_forgeDirectFrom_0_le}`,
 3. 100%-disjoint per-`r_max` break-up bound `umean_bu_cov_le ≤ buRow q / UNIT`,
 4. First-moment (`umean_bgsCovered_le`) and deterministic `B6` pair-cover (`umean_bgsCovered_sq_le`) bounds,
 5. `ProbComp` bridge (`sampleBgsChoice`, `bgsCoveredList`) + `VarDecomp` + `OccSummary160`,
 
-exporting the two Zero-Concentration Pure-Additive moment theorems at `LOAD_R97 = 2^40 + 2^31 + 2^20`
+exporting the two Zero-Concentration Pure-Additive moment theorems at `LOAD_R97 = 2^40 + 2^32 + 2^21`
 for any surviving position count `m ≥ M_PR = 209,076,912,225`:
-- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)` (`≤ 2^-112.753`)
-- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)` (`≤ 2^-169.856`)
+- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)` (`≤ 2^-112.904` at the row)
+- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)` (`≤ 2^-169.913` at the row)
+
+The guardless local-table bounds enter only through `OccDPBridge.glLocal0` / `glLocalM`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccComplete
@@ -71,16 +74,16 @@ abbrev MidBgs : Type := Nibble × Nibble
 
 abbrev PreBgs (s : Fin 10) : Type :=
   Nibble × ({i : Fin 11 // i.val < s.val} → Nibble) ×
-  Fin BGS_N0 × ({i : Fin 10 // i.val < s.val} → Fin BGS_NM)
+  BgsRank0 × ({i : Fin 10 // i.val < s.val} → BgsRankM)
 
 abbrev SufBgs (s : Fin 10) : Type :=
   ({i : Fin 11 // s.val + 3 ≤ i.val} → Nibble) ×
-  ({i : Fin 10 // s.val + 3 ≤ i.val} → Fin BGS_NM) ×
+  ({i : Fin 10 // s.val + 3 ≤ i.val} → BgsRankM) ×
   Fin 4 × Fin BGS_NL
 
 abbrev GapBgs (s : Fin 10) : Type :=
   ({i : Fin 11 // i.val = s.val + 2} → Nibble) ×
-  ({i : Fin 10 // s.val ≤ i.val ∧ i.val < s.val + 3} → Fin BGS_NM)
+  ({i : Fin 10 // s.val ≤ i.val ∧ i.val < s.val + 3} → BgsRankM)
 
 instance : Nonempty BgsChoice :=
   ⟨⟨⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, ⟨0, by decide⟩⟩⟩
@@ -158,11 +161,11 @@ section ClassicalComplete
 attribute [local instance 10] Classical.propDecidable
 
 /-- Exact recursive bijection between suffix coordinates `(leaves0 (11 - d)..10, rkM (10 - d)..9, leaf11, rk11)`
-    and `SufTape d` for `d ≤ 10`. -/
+    and the rank tape `SufTape d` for `d ≤ 10` (middle ranks copied; terminal rank through `rLWordEquiv`). -/
 noncomputable def sufTapeEquiv :
     ∀ (d : Nat) (_hd : d ≤ 10),
       (({i : Fin 11 // 11 - d ≤ i.val} → Nibble) ×
-       ({i : Fin 10 // 10 - d ≤ i.val} → Fin BGS_NM) × Fin 4 × Fin BGS_NL) ≃ SufTape d
+       ({i : Fin 10 // 10 - d ≤ i.val} → BgsRankM) × Fin 4 × Fin BGS_NL) ≃ SufTape d
   | 0, _ =>
     { toFun := fun ⟨_, _, l11, r11⟩ => (l11, rLWordEquiv r11)
       invFun := fun ⟨l11, w11⟩ =>
@@ -178,13 +181,13 @@ noncomputable def sufTapeEquiv :
     let ih := sufTapeEquiv d (by omega)
     { toFun := fun ⟨lf, rk, l11, r11⟩ =>
         ((lf ⟨⟨10 - d, by omega⟩, by dsimp; omega⟩,
-          rMWordEquiv (rk ⟨⟨9 - d, by omega⟩, by dsimp; omega⟩)),
+          rk ⟨⟨9 - d, by omega⟩, by dsimp; omega⟩),
          ih (fun i => lf ⟨i.val, by have := i.property; omega⟩,
              fun i => rk ⟨i.val, by have := i.property; omega⟩, l11, r11))
       invFun := fun ⟨⟨l0, w0⟩, tail⟩ =>
         let (lf', rk', l11, r11) := ih.symm tail
         (fun i => if h : i.val.val = 10 - d then l0 else lf' ⟨i.val, by have := i.property; omega⟩,
-         fun i => if h : i.val.val = 9 - d then rMWordEquiv.symm w0 else rk' ⟨i.val, by have := i.property; omega⟩,
+         fun i => if h : i.val.val = 9 - d then w0 else rk' ⟨i.val, by have := i.property; omega⟩,
          l11, r11)
       left_inv := fun ⟨lf, rk, l11, r11⟩ => by
         have hih := ih.left_inv (fun i => lf ⟨i.val, by have := i.property; omega⟩,
@@ -202,7 +205,7 @@ noncomputable def sufTapeEquiv :
           · rw [dif_neg heq, h1]
         · dsimp only
           by_cases heq : i.val = 9 - d
-          · rw [dif_pos heq, Equiv.symm_apply_apply]; congr 1; exact Subtype.ext (Fin.ext heq.symm)
+          · rw [dif_pos heq]; congr 1; exact Subtype.ext (Fin.ext heq.symm)
           · rw [dif_neg heq, h2]
       right_inv := fun ⟨⟨l0, w0⟩, tail⟩ => by
         refine Prod.ext (Prod.ext (by simp) (by simp)) ?_
@@ -210,7 +213,7 @@ noncomputable def sufTapeEquiv :
               if h : i.val.val = 10 - d then l0 else (ih.symm tail).1 ⟨i.val, by have := i.property; omega⟩) =
             (ih.symm tail).1 := funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega)]
         have heq2 : (fun i : {i : Fin 10 // 10 - d ≤ i.val} =>
-              if h : i.val.val = 9 - d then rMWordEquiv.symm w0 else (ih.symm tail).2.1 ⟨i.val, by have := i.property; omega⟩) =
+              if h : i.val.val = 9 - d then w0 else (ih.symm tail).2.1 ⟨i.val, by have := i.property; omega⟩) =
             (ih.symm tail).2.1 := funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega)]
         simp only [heq, heq2, Prod.mk.eta, Equiv.apply_symm_apply] }
 
@@ -220,7 +223,7 @@ noncomputable def sufBgsEquiv (s : Fin 10) (hs7 : s.val < 7) :
   let d := 11 - (s.val + 4)
   let e1 : SufBgs s ≃ Nibble ×
       (({i : Fin 11 // 11 - d ≤ i.val} → Nibble) ×
-       ({i : Fin 10 // 10 - d ≤ i.val} → Fin BGS_NM) × Fin 4 × Fin BGS_NL) :=
+       ({i : Fin 10 // 10 - d ≤ i.val} → BgsRankM) × Fin 4 × Fin BGS_NL) :=
     { toFun := fun ⟨lf, rk, l11, r11⟩ =>
         (lf ⟨⟨s.val + 3, by omega⟩, le_rfl⟩,
          (fun i => lf ⟨i.val, by have := i.property; omega⟩,
@@ -244,7 +247,7 @@ noncomputable def sufBgsEquiv (s : Fin 10) (hs7 : s.val < 7) :
 noncomputable def preTapeEquivFrom :
     ∀ (len start : Nat) (_hlen : start + len ≤ 10),
       (({i : Fin 11 // start + 1 ≤ i.val ∧ i.val ≤ start + len} → Nibble) ×
-       ({i : Fin 10 // start ≤ i.val ∧ i.val < start + len} → Fin BGS_NM)) ≃ PreTape len
+       ({i : Fin 10 // start ≤ i.val ∧ i.val < start + len} → BgsRankM)) ≃ PreTape len
   | 0, _, _ =>
     { toFun := fun _ => ()
       invFun := fun _ =>
@@ -257,12 +260,12 @@ noncomputable def preTapeEquivFrom :
     let ih := preTapeEquivFrom len (start + 1) (by omega)
     { toFun := fun ⟨lf, rk⟩ =>
         ((lf ⟨⟨start + 1, by omega⟩, by dsimp; omega⟩,
-          rMWordEquiv (rk ⟨⟨start, by omega⟩, by dsimp; omega⟩)),
+          rk ⟨⟨start, by omega⟩, by dsimp; omega⟩),
          ih (fun i => lf ⟨i.val, by have := i.property; omega⟩,
              fun i => rk ⟨i.val, by have := i.property; omega⟩))
       invFun := fun ⟨⟨l0, w0⟩, tail⟩ =>
         (fun i => if h : i.val.val = start + 1 then l0 else (ih.symm tail).1 ⟨i.val, by have := i.property; omega⟩,
-         fun i => if h : i.val.val = start then rMWordEquiv.symm w0 else (ih.symm tail).2 ⟨i.val, by have := i.property; omega⟩)
+         fun i => if h : i.val.val = start then w0 else (ih.symm tail).2 ⟨i.val, by have := i.property; omega⟩)
       left_inv := fun ⟨lf, rk⟩ => by
         have hih := ih.left_inv (fun i => lf ⟨i.val, by have := i.property; omega⟩,
           fun i => rk ⟨i.val, by have := i.property; omega⟩)
@@ -279,7 +282,7 @@ noncomputable def preTapeEquivFrom :
           · rw [dif_neg heq, h1]
         · dsimp only
           by_cases heq : i.val = start
-          · rw [dif_pos heq, Equiv.symm_apply_apply]; congr 1; exact Subtype.ext (Fin.ext heq.symm)
+          · rw [dif_pos heq]; congr 1; exact Subtype.ext (Fin.ext heq.symm)
           · rw [dif_neg heq, h2]
       right_inv := fun ⟨⟨l0, w0⟩, tail⟩ => by
         refine Prod.ext (Prod.ext (by simp) (by simp)) ?_
@@ -287,25 +290,25 @@ noncomputable def preTapeEquivFrom :
               if h : i.val.val = start + 1 then l0 else (ih.symm tail).1 ⟨i.val, by have := i.property; omega⟩) =
             (ih.symm tail).1 := funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega)]
         have heq2 : (fun i : {i : Fin 10 // start + 1 ≤ i.val ∧ i.val < start + 1 + len} =>
-              if h : i.val.val = start then rMWordEquiv.symm w0 else (ih.symm tail).2 ⟨i.val, by have := i.property; omega⟩) =
+              if h : i.val.val = start then w0 else (ih.symm tail).2 ⟨i.val, by have := i.property; omega⟩) =
             (ih.symm tail).2 := funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega)]
         dsimp only
         rw [heq1, heq2, Prod.mk.eta, Equiv.apply_symm_apply] }
 
 abbrev PreRest (s : Fin 10) (k : Nat) : Type :=
   ({i : Fin 11 // k < i.val ∧ i.val < s.val} → Nibble) ×
-  ({i : Fin 10 // k ≤ i.val ∧ i.val < s.val} → Fin BGS_NM)
+  ({i : Fin 10 // k ≤ i.val ∧ i.val < s.val} → BgsRankM)
 
 instance (s : Fin 10) (k : Nat) : Nonempty (PreRest s k) :=
   ⟨(fun _ => ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩)⟩
 
-/-- Exact bijection `PreBgs s ≃ (Nibble × (Nibble × ValidCW shape0) × PreTape k) × PreRest s k`
-    for `k < s.val`. -/
+/-- Exact bijection `PreBgs s ≃ (Nibble × (Nibble × BgsRank0) × PreTape k) × PreRest s k`
+    for `k < s.val` (a rearrangement of the rank fields). -/
 noncomputable def preBgsEquiv (s : Fin 10) (k : Nat) (hk : k < s.val) :
-    PreBgs s ≃ (Nibble × (Nibble × ValidCW shape0) × PreTape k) × PreRest s k :=
+    PreBgs s ≃ (Nibble × (Nibble × BgsRank0) × PreTape k) × PreRest s k :=
   let eL := preTapeEquivFrom k 0 (by omega)
   { toFun := fun ⟨u, lf, r0, rk⟩ =>
-      ((u, (lf ⟨⟨0, by decide⟩, by dsimp; omega⟩, r0WordEquiv r0),
+      ((u, (lf ⟨⟨0, by decide⟩, by dsimp; omega⟩, r0),
         eL (fun i => lf ⟨i.val, by have := i.property; omega⟩,
             fun i => rk ⟨i.val, by have := i.property; omega⟩)),
        (fun i => lf ⟨i.val, i.property.2⟩, fun i => rk ⟨i.val, i.property.2⟩))
@@ -315,7 +318,7 @@ noncomputable def preBgsEquiv (s : Fin 10) (k : Nat) (hk : k < s.val) :
        fun i => if h0 : i.val.val = 0 then l0
                 else if hk' : i.val.val ≤ k then lfP ⟨i.val, ⟨by omega, by omega⟩⟩
                 else lfR ⟨i.val, ⟨by omega, i.property⟩⟩,
-       r0WordEquiv.symm w0,
+       w0,
        fun i => if hk' : i.val.val < k then rkP ⟨i.val, ⟨Nat.zero_le _, by omega⟩⟩
                 else rkR ⟨i.val, ⟨by omega, i.property⟩⟩)
     left_inv := fun ⟨u, lf, r0, rk⟩ => by
@@ -324,7 +327,7 @@ noncomputable def preBgsEquiv (s : Fin 10) (k : Nat) (hk : k < s.val) :
       have h1 : (eL.symm (eL _)).1 = fun i => lf ⟨i.val, by have := i.property; omega⟩ := congrArg Prod.fst hih
       have h2 : (eL.symm (eL _)).2 = fun i => rk ⟨i.val, by have := i.property; omega⟩ := congrArg Prod.snd hih
       refine Prod.ext rfl (Prod.ext (funext fun ⟨i, hi⟩ => ?_)
-        (Prod.ext (Equiv.symm_apply_apply _ _) (funext fun ⟨i, hi⟩ => ?_)))
+        (Prod.ext rfl (funext fun ⟨i, hi⟩ => ?_)))
       · dsimp only
         by_cases h0 : i.val = 0
         · rw [dif_pos h0]; congr 1; exact Subtype.ext (Fin.ext h0.symm)
@@ -337,7 +340,7 @@ noncomputable def preBgsEquiv (s : Fin 10) (k : Nat) (hk : k < s.val) :
         · rw [dif_pos hk', h2]
         · rw [dif_neg hk']
     right_inv := fun ⟨⟨u, ⟨l0, w0⟩, pt⟩, ⟨lfR, rkR⟩⟩ => by
-      refine Prod.ext (Prod.ext rfl (Prod.ext (Prod.ext (by simp) (Equiv.apply_symm_apply _ _)) ?_))
+      refine Prod.ext (Prod.ext rfl (Prod.ext (Prod.ext (by simp) rfl) ?_))
         (Prod.ext (funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega), dif_neg (by omega)])
           (funext fun ⟨i, hi⟩ => by dsimp only; rw [dif_neg (by omega)]))
       have heq1 : (fun i : {i : Fin 11 // 0 + 1 ≤ i.val ∧ i.val ≤ 0 + k} =>
@@ -395,7 +398,7 @@ private theorem forgeDirectFrom_implies_passSuf {q : Nat} (s : Fin 10) (hs7 : s.
       rw [hidx10, hidx10R] at hcov_r
       have hfirst : covGL (sh := shapeM) shapeM_m p ow
           (t.leaves0 ⟨10 - d, by omega⟩) (fun i => (H i).leaves0 ⟨10 - d, by omega⟩)
-          (rMWordEquiv (t.rkM ⟨9 - d, by omega⟩)) (fun i => rMWordEquiv ((H i).rkM ⟨9 - d, by omega⟩)) := by
+          (rkWordM (t.rkM ⟨9 - d, by omega⟩)) (fun i => rkWordM ((H i).rkM ⟨9 - d, by omega⟩)) := by
         rw [covGL_iff_full] at hcov_r ⊢
         intro dep
         rcases hcov_r dep with ⟨i, ho, hm⟩ | hcr
@@ -475,7 +478,7 @@ private theorem forgePrefixDirect_implies_passPre {q : Nat} (s : Fin 10) (k : Na
     covGL (sh := shape0) shape0_m
       (fun i => Owner.initial (pp (H i)).1) (Owner.initial (pp t).1)
       (pp t).2.1.1 (fun i => (pp (H i)).2.1.1)
-      (pp t).2.1.2 (fun i => (pp (H i)).2.1.2) ∧
+      (rkWord0 (pp t).2.1.2) (fun i => rkWord0 (pp (H i)).2.1.2) ∧
     passPre k
       (fun i => (Owner.initial (pp (H i)).1).shift (pp (H i)).2.1.1)
       ((Owner.initial (pp t).1).shift (pp t).2.1.1)
@@ -532,7 +535,7 @@ private theorem umean_suf_forge_le {q : Nat} (s : Fin 10) (hs7 : s.val < 7) :
   change umean (SufBgs s) (fun ts => umean (Fin q → SufBgs s) fun Hs => G (eS ts) (eH Hs)) ≤ _
   rw [umean_equiv eS (fun x => umean (Fin q → SufBgs s) fun Hs => G x (eH Hs))]
   rw [umean_congr fun x => umean_equiv eH (G x)]
-  simpa only [Fintype.card_fin] using passSufRoot_bound (I := Fin q) (r0 := s.val + 4) (by omega) (by omega)
+  simpa only [Fintype.card_fin] using passSufRoot_bound (I := Fin q) glLocalM (r0 := s.val + 4) (by omega) (by omega)
 
 /-- Prefix marginal bound for `ForgePrefixDirect` over `PreBgs s` for `k < s.val`. -/
 private theorem umean_pre_forge_le {q : Nat} (s : Fin 10) (k : Nat) (hk : k < s.val) :
@@ -542,7 +545,7 @@ private theorem umean_pre_forge_le {q : Nat} (s : Fin 10) (k : Nat) (hk : k < s.
         if covGL (sh := shape0) shape0_m
              (fun i => Owner.initial (eP (Hp i)).1.1) (Owner.initial (eP tp).1.1)
              (eP tp).1.2.1.1 (fun i => (eP (Hp i)).1.2.1.1)
-             (eP tp).1.2.1.2 (fun i => (eP (Hp i)).1.2.1.2) ∧
+             (rkWord0 (eP tp).1.2.1.2) (fun i => rkWord0 (eP (Hp i)).1.2.1.2) ∧
            passPre k
              (fun i => (Owner.initial (eP (Hp i)).1.1).shift (eP (Hp i)).1.2.1.1)
              ((Owner.initial (eP tp).1.1).shift (eP tp).1.2.1.1)
@@ -550,12 +553,12 @@ private theorem umean_pre_forge_le {q : Nat} (s : Fin 10) (k : Nat) (hk : k < s.
         then (1 : ℚ) else 0) ≤
       (prefVal q k : ℚ) / (UNIT : ℚ) := by
   intro eP
-  let A := Nibble × (Nibble × ValidCW shape0) × PreTape k
+  let A := Nibble × (Nibble × BgsRank0) × PreTape k
   let eH : (Fin q → PreBgs s) ≃ (Fin q → A) × (Fin q → PreRest s k) :=
     (Equiv.arrowCongr (Equiv.refl (Fin q)) eP).trans (funProdEquiv (Fin q) A (PreRest s k))
   let G : A → (Fin q → A) → ℚ := fun x h =>
     if covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x.1)
-         x.2.1.1 (fun i => (h i).2.1.1) x.2.1.2 (fun i => (h i).2.1.2) ∧
+         x.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
        passPre k (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
          ((Owner.initial x.1).shift x.2.1.1) x.2.2 (fun i => (h i).2.2)
     then (1 : ℚ) else 0
@@ -566,7 +569,7 @@ private theorem umean_pre_forge_le {q : Nat} (s : Fin 10) (k : Nat) (hk : k < s.
   have hinner : ∀ x : A, umean (Fin q → PreBgs s) (fun Hp => G x (eH Hp).1) = umean (Fin q → A) (G x) := fun x => by
     rw [umean_equiv eH (fun p => G x p.1), umean_prod_fst]
   simp_rw [hinner]
-  simpa only [Fintype.card_fin] using passPreRoot_bound (I := Fin q) k
+  simpa only [Fintype.card_fin] using passPreRoot_bound (I := Fin q) glLocal0 glLocalM k
 
 /-- Prefix marginal bound for `CascAt` over `PreBgs s` given fixed `m : Fin q → MidBgs` with `PairSurj`. -/
 private theorem umean_pre_casc_le {q : Nat} (hq : q ≤ Q_CUT) (s : Fin 10) (hs : 1 ≤ s.val)
@@ -586,7 +589,7 @@ private theorem umean_pre_casc_le {q : Nat} (hq : q ≤ Q_CUT) (s : Fin 10) (hs 
       invFun := fun ⟨v, r⟩ j => if h : j = idx then v else r ⟨j, h⟩
       left_inv := fun f => by funext j; by_cases h : j = idx <;> simp [h]
       right_inv := fun ⟨v, r⟩ => Prod.ext (by simp) (by funext ⟨j, hj⟩; simp [hj]) }
-  let eOne : PreBgs s ≃ Nibble × (Nibble × RestL × Fin BGS_N0 × ({i : Fin 10 // i.val < s.val} → Fin BGS_NM)) :=
+  let eOne : PreBgs s ≃ Nibble × (Nibble × RestL × BgsRank0 × ({i : Fin 10 // i.val < s.val} → BgsRankM)) :=
     { toFun := fun ⟨u, lf, r0, rk⟩ => ((eL lf).1, (u, (eL lf).2, r0, rk))
       invFun := fun ⟨v, u, rL, r0, rk⟩ => (u, eL.symm (v, rL), r0, rk)
       left_inv := fun ⟨u, lf, r0, rk⟩ => by simp
@@ -595,7 +598,7 @@ private theorem umean_pre_casc_le {q : Nat} (hq : q ≤ Q_CUT) (s : Fin 10) (hs 
   let F : (Fin q → Nibble) → ℚ := fun v =>
     if ∃ x : Nibble, 16 - (satSetPair a b).card ≤ ((remSetPair a b).filter fun i => v i = x).card
     then (1 : ℚ) else 0
-  have : Nonempty (Fin q → Nibble × RestL × Fin BGS_N0 × ({i : Fin 10 // i.val < s.val} → Fin BGS_NM)) :=
+  have : Nonempty (Fin q → Nibble × RestL × BgsRank0 × ({i : Fin 10 // i.val < s.val} → BgsRankM)) :=
     ⟨fun _ => (⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩)⟩
   change umean (Fin q → PreBgs s) (fun Hp => F (eH Hp).1) ≤ _
   rw [umean_equiv eH (fun p => F p.1), umean_prod_fst]
@@ -625,7 +628,7 @@ private theorem umean_pre_ps_le {q : Nat} (s : Fin 10) (j : Fin 10) (hj : j.val 
           · rw [dif_neg h0, dif_neg h1]
       right_inv := fun ⟨⟨a, b⟩, r⟩ => Prod.ext (Prod.ext (by simp) (by simp [hne.symm]))
         (by funext ⟨x, h0, h1⟩; simp [h0, h1]) }
-  let eOne : PreBgs s ≃ (Nibble × Nibble) × (Nibble × RestL × Fin BGS_N0 × ({i : Fin 10 // i.val < s.val} → Fin BGS_NM)) :=
+  let eOne : PreBgs s ≃ (Nibble × Nibble) × (Nibble × RestL × BgsRank0 × ({i : Fin 10 // i.val < s.val} → BgsRankM)) :=
     { toFun := fun ⟨u, lf, r0, rk⟩ => ((eL lf).1, (u, (eL lf).2, r0, rk))
       invFun := fun ⟨ab, u, rL, r0, rk⟩ => (u, eL.symm (ab, rL), r0, rk)
       left_inv := fun ⟨u, lf, r0, rk⟩ => by simp
@@ -634,7 +637,7 @@ private theorem umean_pre_ps_le {q : Nat} (s : Fin 10) (j : Fin 10) (hj : j.val 
     ((funProdEquiv (Fin q) _ _).trans
       (Equiv.prodCongr (funProdEquiv (Fin q) Nibble Nibble) (Equiv.refl _)))
   let F : ((Fin q → Nibble) × (Fin q → Nibble)) → ℚ := fun p => if PairSurj p.1 p.2 then (1 : ℚ) else 0
-  have : Nonempty (Fin q → Nibble × RestL × Fin BGS_N0 × ({i : Fin 10 // i.val < s.val} → Fin BGS_NM)) :=
+  have : Nonempty (Fin q → Nibble × RestL × BgsRank0 × ({i : Fin 10 // i.val < s.val} → BgsRankM)) :=
     ⟨fun _ => (⟨0, by decide⟩, fun _ => ⟨0, by decide⟩, ⟨0, by decide⟩, fun _ => ⟨0, by decide⟩)⟩
   change umean (Fin q → PreBgs s) (fun Hp => F (eH Hp).1) ≤ _
   rw [umean_equiv eH (fun p => F p.1), umean_prod_fst]
@@ -661,7 +664,7 @@ private theorem umean_pre_union_le {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT
          (covGL (sh := shape0) shape0_m
             (fun i => Owner.initial (eP (Hp i)).1.1) (Owner.initial (eP tp).1.1)
             (eP tp).1.2.1.1 (fun i => (eP (Hp i)).1.2.1.1)
-            (eP tp).1.2.1.2 (fun i => (eP (Hp i)).1.2.1.2) ∧
+            (rkWord0 (eP tp).1.2.1.2) (fun i => rkWord0 (eP (Hp i)).1.2.1.2) ∧
           passPre k
             (fun i => (Owner.initial (eP (Hp i)).1.1).shift (eP (Hp i)).1.2.1.1)
             ((Owner.initial (eP tp).1.1).shift (eP tp).1.2.1.1)
@@ -676,7 +679,7 @@ private theorem umean_pre_union_le {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT
     covGL (sh := shape0) shape0_m
       (fun i => Owner.initial (eP (Hp i)).1.1) (Owner.initial (eP tp).1.1)
       (eP tp).1.2.1.1 (fun i => (eP (Hp i)).1.2.1.1)
-      (eP tp).1.2.1.2 (fun i => (eP (Hp i)).1.2.1.2) ∧
+      (rkWord0 (eP tp).1.2.1.2) (fun i => rkWord0 (eP (Hp i)).1.2.1.2) ∧
     passPre k
       (fun i => (Owner.initial (eP (Hp i)).1.1).shift (eP (Hp i)).1.2.1.1)
       ((Owner.initial (eP tp).1.1).shift (eP tp).1.2.1.1)
@@ -882,7 +885,7 @@ private theorem umean_buBranch_le {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT)
         (covGL (sh := shape0) shape0_m
           (fun i => Owner.initial (eP (hp i)).1.1) (Owner.initial (eP tp).1.1)
           (eP tp).1.2.1.1 (fun i => (eP (hp i)).1.2.1.1)
-          (eP tp).1.2.1.2 (fun i => (eP (hp i)).1.2.1.2) ∧
+          (rkWord0 (eP tp).1.2.1.2) (fun i => rkWord0 (eP (hp i)).1.2.1.2) ∧
          passPre k
           (fun i => (Owner.initial (eP (hp i)).1.1).shift (eP (hp i)).1.2.1.1)
           ((Owner.initial (eP tp).1.1).shift (eP tp).1.2.1.1)
@@ -992,7 +995,7 @@ private theorem umean_buBranch_le {q : Nat} (hq16 : 16 ≤ q) (hq : q ≤ Q_CUT)
         (covGL (sh := shape0) shape0_m
           (fun i => Owner.initial (eP (hp i)).1.1) (Owner.initial (eP tp).1.1)
           (eP tp).1.2.1.1 (fun i => (eP (hp i)).1.2.1.1)
-          (eP tp).1.2.1.2 (fun i => (eP (hp i)).1.2.1.2) ∧
+          (rkWord0 (eP tp).1.2.1.2) (fun i => rkWord0 (eP (hp i)).1.2.1.2) ∧
          passPre 6
           (fun i => (Owner.initial (eP (hp i)).1.1).shift (eP (hp i)).1.2.1.1)
           ((Owner.initial (eP tp).1.1).shift (eP tp).1.2.1.1)
@@ -1136,7 +1139,7 @@ theorem umean_bgsCovered_le {q : Nat} (hq : q ≤ Q_CUT) :
   refine (umean_mono fun H => umean_mono fun t => hpt H t).trans ?_
   simp_rw [umean_add]
   rw [add_div]
-  have h0 := umean_forgeDirectFrom_0_le q
+  have h0 := umean_forgeDirectFrom_0_le glLocal0 glLocalM q
   rw [← diagTbl_eq_diagVal hq (Or.inl rfl)] at h0
   exact add_le_add h0 (umean_bu_cov_le hq)
 
@@ -1180,7 +1183,7 @@ theorem umean_bgsCovered_sq_le {q : Nat} (hq : q ≤ Q_CUT) :
       linarith
   refine (umean_mono hper).trans ?_
   rw [umean_add, umean_mul_left]
-  have h0 := umean_forgeDirectFrom_0_le q
+  have h0 := umean_forgeDirectFrom_0_le glLocal0 glLocalM q
   rw [← diagTbl_eq_diagVal hq (Or.inl rfl)] at h0
   exact add_le_add (mul_le_mul_of_nonneg_left h0 hB6_nn) (umean_bu_cov_le hq)
 
@@ -1263,7 +1266,7 @@ theorem bgsCoveredList_ofFn_iff {q : Nat} (H : Fin q → BgsChoice) (t : BgsChoi
 
 /-! ### Uniform `ProbComp BgsChoice` Sampler & `umean` ↔ `ProbComp` Bridge -/
 
-instance : NeZero (Fintype.card BgsChoice) := ⟨by rw [card_bgsChoice]; unfold BGS_N0 BGS_NM BGS_NL; decide⟩
+instance : NeZero (Fintype.card BgsChoice) := ⟨Fintype.card_ne_zero⟩
 
 /-- Exact uniform `ProbComp` distribution on `BgsChoice`. -/
 noncomputable def sampleBgsChoice : ProbComp BgsChoice :=

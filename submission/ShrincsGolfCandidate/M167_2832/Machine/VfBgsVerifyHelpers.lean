@@ -61,7 +61,7 @@ theorem accessValid_rodata (off : Nat) (hoff : off < 1040) :
 theorem bv_and_not1_of_mod4 {w : Word} (hw : w.toNat % 4 = 0) : w &&& ~~~1#64 = w :=
   bv_and_not_one_of_even (by omega)
 
-theorem bv_insn_38 : CODE_bgs_verify[38]? = some 0xa6cff0ef#32 := by decide
+theorem bv_insn_38 : CODE_bgs_verify[38]? = some 0x798000ef#32 := by decide
 theorem bv_insn_67 : CODE_bgs_verify[67]? = some 0x898ff0ef#32 := by decide
 theorem bv_insn_84 : CODE_bgs_verify[84]? = some 0x804ff0ef#32 := by decide
 theorem bv_insn_86 : CODE_bgs_verify[86]? = some 0xf99fe0ef#32 := by decide
@@ -113,26 +113,48 @@ theorem bgsRoundCap_le_16 (ri d : Nat) (hd : d < bgsRoundL ri) : bgsRoundCap ri 
       simp only [bgsRoundCap, h0, h11, ↓reduceIte]
       rcases (show d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
+/-- Codebook index of round `ri`: rounds `0..10` map their rank through the cumulative weight table
+    (`BgsCode.idx0` / `BgsCode.idxM`); the terminal round is uniform. -/
+def bgsRankIdx (gd : GoodDigest) (ri : Nat) : Nat :=
+  if ri = 0 then BgsCode.idx0 (gd.rank ri) else if ri = 11 then gd.rank ri else BgsCode.idxM (gd.rank ri)
+
 theorem bgsRoundDigits_eq_unrank (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
-    gd.roundDigits ri = unrankRec (bgsShapeOf (bgsSh ri)) 0 (bgsShapeOf (bgsSh ri)).E (gd.rank ri) := by
-  unfold GoodDigest.roundDigits GoodDigest.rank bgsSh
+    gd.roundDigits ri = unrankRec (bgsShapeOf (bgsSh ri)) 0 (bgsShapeOf (bgsSh ri)).E (bgsRankIdx gd ri) := by
+  unfold GoodDigest.roundDigits bgsSh bgsRankIdx
   by_cases h0 : ri = 0
   · subst h0; rfl
   · by_cases h11 : ri = 11
     · subst h11; rfl
     · have hsub : ri - 1 < 10 := by omega
-      simp [h0, h11, hsub, bgsShapeOf, shapeM, unrankM]
+      simp [h0, h11, hsub, bgsShapeOf, shapeM, unrankM, GoodDigest.rank]
 
-theorem gd_rank_lt (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
-    gd.rank ri < (bgsShapeOf (bgsSh ri)).N := by
-  unfold GoodDigest.rank bgsSh
+/-- Rank radix of round `ri` (`BGS_WT0`, `BGS_WTM`, `BGS_NL`). -/
+def bgsRankRadix (ri : Nat) : Nat := if ri = 0 then BGS_WT0 else if ri = 11 then BGS_NL else BGS_WTM
+
+theorem gd_rank_lt (gd : GoodDigest) (ri : Nat) (hri : ri < 12) : gd.rank ri < bgsRankRadix ri := by
+  unfold GoodDigest.rank bgsRankRadix
   by_cases h0 : ri = 0
   · subst h0; exact gd.rk0.isLt
   · by_cases h11 : ri = 11
     · subst h11; exact gd.rk11.isLt
     · have hsub : ri - 1 < 10 := by omega
-      simp only [h0, h11, hsub, ↓reduceIte, ↓reduceDIte, bgsShapeOf, shapeM]
+      simp only [h0, h11, hsub, ↓reduceIte, ↓reduceDIte]
       exact (gd.rkM ⟨ri - 1, hsub⟩).isLt
+
+/-- The weighted-search result is the codebook index (`BgsCode.cumIdx_eq_iff`). -/
+theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (h11 : ri ≠ 11) (i : Nat)
+    (h1 : ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take i).sum ≤ gd.rank ri)
+    (h2 : gd.rank ri < ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take (i + 1)).sum) :
+    bgsRankIdx gd ri = i := by
+  have hlt := gd_rank_lt gd ri hri
+  unfold bgsRankIdx bgsRankRadix at *
+  by_cases h0 : ri = 0
+  · simp only [h0, ↓reduceIte] at h1 h2 hlt ⊢
+    exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_W0_LEX.sum = BGS_WT0 := by decide
+                                       omega) i).2 ⟨h1, h2⟩
+  · simp only [h0, h11, ↓reduceIte] at h1 h2 hlt ⊢
+    exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
+                                       omega) i).2 ⟨h1, h2⟩
 
 theorem gd_pos_lt (gd : GoodDigest) : gd.posNat < 2 ^ 40 :=
   lt_trans (htPosToNat_lt gd.htPos) (by decide)

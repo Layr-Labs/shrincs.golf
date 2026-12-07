@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Codec
 /-!
 # `M167_2832` Static RODATA Table Specification (`Rodata.lean`)
 
-Proves `RodataAt s` for the 1,040-byte read-only table at `DATA_BASE = 0xfffbf0`
+Proves `RodataAt s` for the 2,272-byte (1,040 base + 1,232 cumulative-table) read-only table at `DATA_BASE = 0xfff720`
 and gives typed word/byte accessors for:
 - `HT_META[0..3]` (`+0x000..+0x1ff`)
 - `HMSG_CONSTS` (`+0x200..+0x23f`)
@@ -24,17 +24,21 @@ open ShrincsGolfCandidate.M167_2832.Machine.Images
 open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 
-abbrev RODATA_LO   : Nat := 0xfffbf0
-abbrev RODATA_SIZE : Nat := 1040
+abbrev RODATA_LO   : Nat := 0xfff720
+abbrev RODATA_SIZE : Nat := 2272
 
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
-theorem rodataBytes_length : rodataBytes.length = 1040 := by decide +kernel
+theorem rodataBytes_length : rodataBytes.length = 2272 := by decide +kernel
 
-/-- The 1,040-byte read-only data segment is intact at `DATA_BASE = 0xfffbf0`. -/
+/-- The 2,272-byte (1,040 base + 1,232 cumulative-table) read-only data segment is intact at `DATA_BASE = 0xfff720`. -/
 def RodataAt (s : MachineState) : Prop :=
-  ∀ i < 1040, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
+  ∀ i < 2272, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
 
 theorem rodata_addr_toNat (i : Nat) (hi : i < 1040) :
+    (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
+  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
+
+theorem rodata_addr_toNat_full (i : Nat) (hi : i < 2272) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
@@ -50,7 +54,7 @@ theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by
   intro i hi
   rw [← h i hi]; unfold MachineState.getByte; rw [heq]
-  rw [alignToDword_toNat, rodata_addr_toNat i hi, RODATA_LO]; omega
+  rw [alignToDword_toNat, rodata_addr_toNat_full i hi, RODATA_LO]; omega
 
 theorem RodataAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (h : RodataAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ RODATA_LO) :
@@ -76,7 +80,7 @@ theorem RodataAt.writeBytesAsWords_below {s : MachineState} (h : RodataAt s)
 def rodataWord (k : Nat) : Word :=
   bytesToWordLE ((rodataBytes.drop (8 * k)).take 8)
 
-theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 1040) :
+theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 2272) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   set b := j / 8; set r := j % 8
@@ -99,7 +103,7 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
 /-! ### Barrett Reciprocals & HT Metadata (`+0x000..+0x1ff`) -/
 
 abbrev BARRETT_M0 : Nat := 0x9b0fc9626c0915aa
-abbrev BARRETT_M2 : Nat := 0x81c51724c3b189c6
+abbrev BARRETT_M2 : Nat := 0x83b4d068a56c7467
 
 def htBarrettM : Nat → Nat
   | 2 => BARRETT_M2
@@ -289,7 +293,7 @@ theorem RodataAt.swByte {s : MachineState} (h : RodataAt s)
     rw [BitVec.add_assoc]; congr 1
     change BitVec.ofNat 64 0x260 + BitVec.ofNat 64 (32 * (bgsSwRowOf sh + i) + rem) = _
     rw [bv_ofNat_add]; congr 1; omega
-  rw [heq, h _ hbounds.2.2]
+  rw [heq, h _ (lt_of_lt_of_le hbounds.2.2 (by decide))]
   have hchk : ∀ (si : Fin 3) (ii : Fin 4) (rr : Fin 22),
       ii.val < (bgsShapeOf si.val).m → rr.val ≤ (bgsShapeOf si.val).E →
       rodataBytes.getD (0x260 + 32 * (bgsSwRowOf si.val + ii.val) + rr.val) 0#8 =

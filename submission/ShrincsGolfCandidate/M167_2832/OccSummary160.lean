@@ -23,8 +23,8 @@ Combines the 9 kernel-verified DP replay shards (`OccReplay0`, `OccReplay1`/`1b`
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
    (`LOAD_R97 = 2^40 + 2^32 + 2^21`, `M_PR = 209,076,912,225`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
-5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-112.595`), deterministic 6-pair
-   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-169.680`).
+5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-112.904`), deterministic 6-pair
+   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-169.913`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccSummary160
@@ -584,14 +584,14 @@ def pLoad (q : Nat) : Nat :=
 
 abbrev Q_SPLIT : Nat := 17
 abbrev tail65_160 : Nat := 16470
-abbrev MU_MAIN_160 : Nat := 186344477737450
-abbrev MU_LO_160 : Nat := 178878897868544
-abbrev MU_HI_MAIN_160 : Nat := 7465579868906
-abbrev MU_BU_160 : Nat := 166622742
-abbrev MU_HI_160 : Nat := 7465746508118
-abbrev MU_TOT_160 : Nat := 186344644376662
-abbrev EP2_160 : Nat := 254966621
-abbrev M2_B6_256 : Nat := 96617731098696604785280187
+abbrev MU_MAIN_160 : Nat := 150409460428065
+abbrev MU_LO_160 : Nat := 144674564003173
+abbrev MU_HI_MAIN_160 : Nat := 5734896424892
+abbrev MU_BU_160 : Nat := 148213265
+abbrev MU_HI_160 : Nat := 5735044654627
+abbrev MU_TOT_160 : Nat := 150409608657800
+abbrev EP2_160 : Nat := 216845584
+abbrev M2_B6_256 : Nat := 82172043707838238198166519
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0

@@ -51,22 +51,22 @@ set_option maxHeartbeats 2000000
 /-- Exact kernel-verified `2^256`-scaled 3-State PairDP upper bounds for `q = 1..17`. -/
 def pairTbl : Nat → Nat
   | 1  => 1
-  | 2  => 1194083322479544
-  | 3  => 24096685070152627
-  | 4  => 265146693848783935
-  | 5  => 2079253010804487440
-  | 6  => 12941980109484590039
-  | 7  => 67806036766076516101
-  | 8  => 310319825961472991297
-  | 9  => 1272637315287969936707
-  | 10 => 4764576851988339718933
-  | 11 => 16515289612883438962444
-  | 12 => 53587932243063123471317
-  | 13 => 164203793834745086543535
-  | 14 => 478564543191282822318292
-  | 15 => 1334458332385354990174595
-  | 16 => 3577865910804451205489712
-  | 17 => 9262209224698133311700992
+  | 2  => 529344072557568
+  | 3  => 10804316259144273
+  | 4  => 119273966293311603
+  | 5  => 935946962526426389
+  | 6  => 5827635923655938300
+  | 7  => 30562933225860856650
+  | 8  => 140159770370780881572
+  | 9  => 576636065761644827435
+  | 10 => 2168144535694927833306
+  | 11 => 7555487416861877029229
+  | 12 => 24669141700277984675123
+  | 13 => 76125517500439762054411
+  | 14 => 223588675893352261711937
+  | 15 => 628688055125829658250315
+  | 16 => 1700570080226356780023239
+  | 17 => 4443340634973197908574687
   | _  => PUNIT
 
 theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq17 : q ≤ Q_SPLIT) :
@@ -94,7 +94,7 @@ theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq17 : q ≤ Q_SPLIT) :
 /-! ### 2. Kernel-Checked Clean-Head `EP2_LO_256` & `M2_LO_CAP_256` Arithmetic Certificates -/
 
 /-- Certified `2^256`-scaled upper bound on the `M`-monotone clean-head (`q = 1..17`) diagonal pair sum. -/
-abbrev EP2_LO_256 : Nat := 2287287750187702734953
+abbrev EP2_LO_256 : Nat := 1068244454248945883117
 
 private def ep2SumNat : Nat :=
   ((List.range Q_SPLIT).map fun i =>
@@ -116,7 +116,7 @@ private theorem ep2SumNat_eq_sum :
 theorem ep2_lo_cert : ep2SumNat ≤ EP2_LO_256 * (1000 * UNIT) := by
   decide +kernel
 
-/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 12,800,000,000`:
+/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256`:
     `(1000001/1000000) * ((1014/1000) * (MU_LO_160 / 2^160))^2 + (1 / M_PR) * (EP2_LO_256 / 2^256)
       ≤ M2_LO_CAP_256 / 2^256`. -/
 theorem m2_lo_comb_cert :
@@ -126,11 +126,23 @@ theorem m2_lo_comb_cert :
 
 /-! ### 3. Final Clean-Head Second-Moment Contract (`pairLoHyp_m167`) -/
 
-private theorem pairLocalCertHyp : PairLocalCertHyp :=
-  ⟨guardlessLocal1Bound256,
-   guardlessLocal2Bound256,
-   lgtLocal1Bound256,
-   lgtLocal2Bound256⟩
+/-- The weighted local fields at the rank tapes (`rkWord0` / `rkWordM`, fibers `card_rkWord0_fiber` /
+    `card_rkWordM_fiber`, row multiplicities `bgsW0` / `bgsWM` listed by `BgsWOrder.bgsW0_hW` / `bgsWM_hW`). -/
+private theorem pairLocalCertHypR :
+    PairDPBridge.PairLocalCertHypR OccFirewall.BgsRank0 OccFirewall.BgsRankM
+      OccDPBridge.rkWord0 OccDPBridge.rkWordM PairDPLocalData.loc1GL256 PairDPLocalData.loc2GL256 :=
+  ⟨fun l H O U _ _ _ => guardlessLocal1Bound256W0 bgsW0 BgsWOrder.bgsW0_hW l OccDPBridge.rkWord0
+      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWord0_fiber a) H O U,
+   fun l H O U _ _ _ => guardlessLocal1Bound256WM bgsWM BgsWOrder.bgsWM_hW l OccDPBridge.rkWordM
+      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWordM_fiber a) H O U,
+   fun l H O U _ _ _ => guardlessLocal2Bound256W0 bgsW0 BgsWOrder.bgsW0_hW l OccDPBridge.rkWord0
+      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWord0_fiber a) H O U,
+   fun l H O U _ _ _ => guardlessLocal2Bound256WM bgsWM BgsWOrder.bgsWM_hW l OccDPBridge.rkWordM
+      (fun a => by unfold OccLocalCert.mult; convert OccDPBridge.card_rkWordM_fiber a) H O U⟩
+
+/-- The terminal (uniform `shapeL`) local fields, as filed. -/
+private theorem pairTermCertHyp : PairDPBridge.PairTermCertHyp :=
+  ⟨lgtLocal1Bound256, lgtLocal2Bound256⟩
 
 private theorem pUnit_pos_r : (0 : ℝ) < (PUNIT : ℝ) := by
   change (0 : ℝ) < ((2 ^ 256 : Nat) : ℝ)
@@ -151,7 +163,8 @@ theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
     (ep2LoR := (EP2_LO_256 : ℝ) / (PUNIT : ℝ))
     (m2LoR := m2LoCapR) ?_ ?_ ?_
   · intro q hq1 hq17
-    have hdp := umean_forgeDirect0_sq_le_pairDPVal pairLocalCertHyp hq1 (show q ≤ Q_PAIR from hq17)
+    have hdp := umean_forgeDirect0_sq_le_pairDPVal pairLocalCertHypR pairTermCertHyp hq1
+      (show q ≤ Q_PAIR from hq17)
     have htbl : (pairDPVal q : ℝ) = (pairTbl q : ℝ) := by exact_mod_cast pairDPVal_eq_pairTbl hq1 hq17
     rw [htbl] at hdp
     exact hdp

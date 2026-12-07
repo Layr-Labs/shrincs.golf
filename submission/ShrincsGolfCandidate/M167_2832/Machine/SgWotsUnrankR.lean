@@ -104,7 +104,7 @@ private theorem uwmMemRDnext  : uwmRDnextSym.res.st.mem  = [] := rfl
 
 private theorem uwm_R_d_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V k max_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 471)
+    (w V k max_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 470)
     (hk10 : k ≤ 10) (hc1 : max_c ≤ 1) (hsV : rem_s ≤ V)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem_d d r : Nat), d + rem_d = w → r < dpAtMostSeg w (w - 2) k max_c rem_s d w →
@@ -446,7 +446,7 @@ private theorem uwm_R_d_loop {image : Image} {base dpBase : Word}
     into `ADDR_WOTS_DIGS[l0 .. l0 + l1 - 1]` matching `WotsCode.unrankAtMost`. -/
 theorem uwm_R_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V l0 l1 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 471) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ 11)
+    (w V l0 l1 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 470) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ 11)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem i rem_s max_c r : Nat), i + rem = l1 → 0 < rem → rem_s ≤ V → max_c ≤ 1 →
     r < dpAtMost w (w - 2) rem max_c rem_s →

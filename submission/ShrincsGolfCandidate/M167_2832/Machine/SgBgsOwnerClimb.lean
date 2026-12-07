@@ -154,7 +154,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
   | succ r' ih =>
     intro k cur edges hkrem _ hedlen s hpc hro hcur hdigs hnarr hsp h8 h19 h20 h21 h22 h23 hsp112
     have hms : MEMORY_BYTES = 0x1000000 := rfl
-    have hroLo : RODATA_LO = 0xfffbf0 := rfl
+    have hroLo : RODATA_LO = 0xfff720 := rfl
     set base := SG_PC_bgs_build_owner
     have hL4 : L = 2 ∨ L = 4 := by
       show bgsRoundL ri = 2 ∨ bgsRoundL ri = 4; unfold bgsRoundL; split_ifs <;> simp
@@ -200,17 +200,17 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
           Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega)]; ring
-      have hre : BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + 16776752#64 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k) + 0xffffffffffffffff#64 =
-          16776752#64 + (BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k + 0xffffffffffffffff#64)) := by abel
-      rw [hre, hsh8, hsub_d, show (16776752#64 : Word) = DATA_BASE + RO_BGS_META from rfl]
+      have hre : BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + 16775520#64 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k) + 0xffffffffffffffff#64 =
+          16775520#64 + (BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k + 0xffffffffffffffff#64)) := by abel
+      rw [hre, hsh8, hsub_d, show (16775520#64 : Word) = DATA_BASE + RO_BGS_META from rfl]
       exact congrArg (DATA_BASE + RO_BGS_META + ·) (bv_ofNat_add _ _)
     -- insn 163: lbu s9, 0(t0)
     have hf163 : fetch image s1 = some (.base (.LBU .x25 .x5 0#12)) := by
       rw [CodeAt.fetch_at hc.bbo 163 0x0002cc83#32 rfl s1 hs1pc]; rfl
     have hv163 : accessValid (s1.getReg .x5 + signExtend12 0#12) 1 = true := by
-      have ha : (s1.getReg .x5 + signExtend12 0#12).toNat = 0xfffe30 + 8 * bgsShapeIdx ri + r' := by
+      have ha : (s1.getReg .x5 + signExtend12 0#12).toNat = 0xfff960 + 8 * bgsShapeIdx ri + r' := by
         rw [hs1_5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero,
-          show DATA_BASE + RO_BGS_META = (0xfffe30#64 : Word) from rfl, BitVec.toNat_add,
+          show DATA_BASE + RO_BGS_META = (0xfff960#64 : Word) from rfl, BitVec.toNat_add,
           bv_ofNat_toNat_of_lt (by omega)]; simp; omega
       exact accessValid_of_nat _ 1 (by rw [ha]; omega) (Nat.mod_one _)
     have hstep163 := Steps.of_lbu hf163 hv163
@@ -513,7 +513,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
                 ((hs4m_cl.trans (sgMemEq_nil_weaken hs5m4)).trans (hs6m5.sgWeaken hweak_p)).trans (sgMemEq_nil_weaken hs7m6)
               have hdisj_cl : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
                   ∀ rng ∈ bboClimbRange sp' ri L activeLeaf.isSome, a < rng.1 ∨ rng.2 ≤ a := by
-                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfffbf0 := rfl
+                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfff720 := rfl
                 split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                 · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                 · rcases hrng with rfl | rfl <;> omega
@@ -527,7 +527,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               have hrec := ih (k + 1) nxt (p1.2.getD 0 :: edges) (by omega) (by omega) (by simp [hedlen])
                 s7 hs7pc
                 (hro.of_memEqOutside hs7m (fun rng hrng => by
-                  have : RODATA_LO = 0xfffbf0 := rfl; unfold bboClimbRange at hrng
+                  have : RODATA_LO = 0xfff720 := rfl; unfold bboClimbRange at hrng
                   split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                   · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                   · rcases hrng with rfl | rfl <;> omega))

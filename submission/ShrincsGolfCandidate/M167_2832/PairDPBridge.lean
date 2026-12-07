@@ -8,9 +8,13 @@ import Mathlib.Data.Real.Basic
 Proves the 3-state backward-induction soundness theorem linking `PairDPKernel.pairDPVal q`
 (`pairStateRev q 11`) to the exact physical 2-target squared coverage expectation on
 `OccFirewall.ForgeDirectFrom H t 0`:
-1. `PairLocalCertHyp`: clean rational local 1-target & 2-target certificate hypothesis
-   matching `PairDPLocalCert` (`guardlessLocal1Bound256`, `guardlessLocal2Bound256`,
-   `lgtLocal1Bound256`, `lgtLocal2Bound256`) verbatim.
+1. `PairLocalCertHypR`: rank-form local 1-target & 2-target certificate hypothesis (the WPAIR gate's
+   interface: numerators `OccLocalCert.locNumR` / `loc2NumR` over rank populations read through
+   `word0` / `wordM`, denominators `card R`), and `PairTermCertHyp` (terminal `tvL1` / `tvL2`, uniform,
+   as filed: `lgtLocal1Bound256`, `lgtLocal2Bound256`).
+   **Rank tapes:** the guardless tape entries are the `BgsChoice` ranks (`BgsRank0`, `BgsRankM`) and every
+   coverage predicate reads its codeword through `rkWord0` / `rkWordM` (OccDPBridge); no step uses an
+   inverse of the rank map, so the steps are generic in the population `Rk` and the map `word`.
 2. `umean` probability infrastructure: Cauchy-Schwarz (`umean_cauchy_schwarz`), ordered distinct
    nibble pairs (`NePair`), Pigeonhole bound (`pigeonhole_ne_nibble`), exact trinomial counts
    (`umean_hit_count2_16`), and 1-step expectation layer bounds (`esStep_sound`, `e1Step_sound`,
@@ -44,41 +48,65 @@ set_option synthInstance.maxSize 1024
 set_option synthInstance.maxHeartbeats 100000
 set_option linter.unusedSectionVars false
 
-/-! ### 1. Exact Local Certificate Hypothesis (`PairLocalCertHyp`) -/
+/-! ### 1. Rank-Form Local Certificate Hypothesis (`PairLocalCertHypR`) & Terminal Hypothesis (`PairTermCertHyp`)
+
+The guardless rounds read every target and prior codeword through a rank map `word : R → ValidCW sh`
+(B's `rkWord0` / `rkWordM` on the rank tapes); under the weighted codeword law this map is not a
+bijection, so the local tables are stated over the rank populations (denominators `card R`, the rank
+radix) with the rank-form numerators `OccLocalCert.locNumR` (1 target) and `loc2NumR` (2 targets).
+The terminal round stays uniform (`ValidCW shapeL`). -/
 
 section ClassicalPairLocalHyp
 attribute [local instance] Classical.decEq Classical.propDecidable
 
-/-- Rational local 1-target & 2-target `2^256` bounds provided directly by `PairDPLocalCert`. -/
-structure PairLocalCertHyp : Prop where
-  loc1 : ∀ (is0 : Bool) (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 402 else 212
-    let v := Fintype.card H
-    let o := Fintype.card O
-    let u := Fintype.card U
-    ((∑ w : ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : ℚ) /
-      ((N : ℚ) ^ (v + o + 1) * (15 : ℚ) ^ (o + u))) ≤
-      (loc1GL256 is0 v o u : ℚ) / (PUNIT : ℚ)
-  loc2 : ∀ (is0 : Bool) (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 402 else 212
-    let v := Fintype.card H
-    let o := Fintype.card O
-    let u := Fintype.card U
-    ((∑ wp : ValidCW sh × ValidCW sh,
-        (Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) ×
-            (U → {x : Fin 16 // x ≠ l}) =>
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d))).card : ℚ) /
-      ((N : ℚ) ^ (v + o + 2) * (15 : ℚ) ^ (o + u))) ≤
-      (loc2GL256 is0 v o u : ℚ) / (PUNIT : ℚ)
+/-- Rank-form numerator of the 2-target same-leaf guardless local table (body verbatim from the WPAIR
+    gate's `M1WPair.loc2NumR`): target rank PAIR, `H` prior ranks, `O` other-leaf (leaf, rank) pairs,
+    `U` cross leaves; codewords read through `word`. At `R = ValidCW sh`, `word = id` it is the filed
+    uniform numerator verbatim. -/
+noncomputable def loc2NumR {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*} [Fintype R]
+    (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] : ℕ :=
+  ∑ rp : R × R,
+    (Finset.univ.filter (fun q : ((H → R) × (O → {x : Fin 16 // x ≠ l} × R)) ×
+        (U → {x : Fin 16 // x ≠ l}) =>
+      (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.1) (word (q.1.1 h)) d) ∨
+        (∃ o', otherMeetsGL hm l (word rp.1) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+        crossCoversBlock l q.2 d) ∧
+      (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.2) (word (q.1.1 h)) d) ∨
+        (∃ o', otherMeetsGL hm l (word rp.2) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+        crossCoversBlock l q.2 d))).card
+
+/-- **Rank-form local certificate hypothesis** (loc1 / loc2; the WPAIR gate's `PairLocalCertHypR`,
+    fields verbatim): rank populations `R0` / `RM` read through `word0` / `wordM` (B's `rkWord0` /
+    `rkWordM` on the rank tapes), tables `T1` / `T2` (`loc1GL256` / `loc2GL256` at the row's weights).
+    Denominators are the rank-population sizes `card R0` / `card RM`. Consumed by the final theorems
+    at `BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256`. -/
+structure PairLocalCertHypR (R0 RM : Type) [Fintype R0] [Fintype RM]
+    (word0 : R0 → ValidCW shape0) (wordM : RM → ValidCW shapeM)
+    (T1 T2 : Bool → ℕ → ℕ → ℕ → ℕ) : Prop where
+  loc1_0 : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (locNumR hm0 l word0 H O U : ℚ) /
+        ((Fintype.card R0 : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T1 true (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  loc1_M : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (locNumR hmM l wordM H O U : ℚ) /
+        ((Fintype.card RM : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T1 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  loc2_0 : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (loc2NumR hm0 l word0 H O U : ℚ) /
+        ((Fintype.card R0 : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T2 true (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  loc2_M : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (loc2NumR hmM l wordM H O U : ℚ) /
+        ((Fintype.card RM : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T2 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+
+/-- Terminal (round-11 Mode 3 `L = 2` guarded + `lgt`, uniform `ValidCW shapeL`) local bounds, as filed
+    (`lgtLocal1Bound256` / `lgtLocal2Bound256`). -/
+structure PairTermCertHyp : Prop where
   tvL1 : ∀ (l : Fin 4) (I : Type) [Fintype I],
     ((∑ w : ValidCW shapeL,
         (Finset.univ.filter (fun p : I → Fin 4 × ValidCW shapeL =>
@@ -740,128 +768,90 @@ theorem e2Step_sound {R : Type*} [Fintype R] [DecidableEq R]
 section ClassicalPairBridge
 attribute [local instance] Classical.decEq Classical.propDecidable
 
-theorem guardless_local1_umean256 (hCert : PairLocalCertHyp) (is0 : Bool) (l : Nibble)
+/-- **Rank-form local bounds for one guardless shape** (`is0`): the card-form 1-target and 2-target local
+    tables over a rank population `R` read through `word` (denominators `card R ^ (v+o+1|2) · 15^(o+u)`),
+    what the step lemmas consume. Supplied per shape by `PairLocalCertHypR` (`pairLocal0_of_hypR`,
+    `pairLocalM_of_hypR`); `word` need not be injective or surjective. -/
+structure PairLocal (is0 : Bool) {R : Type} [Fintype R]
+    (word : R → ValidCW (if is0 then shape0 else shapeM)) : Prop where
+  loc1 : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (locNumR (hmOf is0) l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc1GL256 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+  loc2 : ∀ (l : Fin 16) (H O U : Type) [Fintype H] [Fintype O] [Fintype U],
+    (loc2NumR (hmOf is0) l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc2GL256 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ)
+
+/-- Round 0: the `shape0` fields of `PairLocalCertHypR` (at the filed tables) as `PairLocal true`. -/
+theorem pairLocal0_of_hypR {R0 RM : Type} [Fintype R0] [Fintype RM]
+    {word0 : R0 → ValidCW shape0} {wordM : RM → ValidCW shapeM}
+    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256) :
+    PairLocal true (R := R0) word0 :=
+  ⟨fun l H O U _ _ _ => h.loc1_0 l H O U, fun l H O U _ _ _ => h.loc2_0 l H O U⟩
+
+/-- Rounds `1..10`: the `shapeM` fields of `PairLocalCertHypR` (at the filed tables) as `PairLocal false`. -/
+theorem pairLocalM_of_hypR {R0 RM : Type} [Fintype R0] [Fintype RM]
+    {word0 : R0 → ValidCW shape0} {wordM : RM → ValidCW shapeM}
+    (h : PairLocalCertHypR R0 RM word0 wordM loc1GL256 loc2GL256) :
+    PairLocal false (R := RM) wordM :=
+  ⟨fun l H O U _ _ _ => h.loc1_M l H O U, fun l H O U _ _ _ => h.loc2_M l H O U⟩
+
+/-- 1-target local `umean` bound over the rank population (`umean` = rank-form numerator over
+    `card R ^ (v+o+1) · 15^(o+u)`, the WLAW gate's `guardless_local_umeanR` step). -/
+theorem guardless_local1_umean256 (is0 : Bool) {Rk : Type} [Fintype Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (l : Nibble)
     (H O U : Type) [Fintype H] [Fintype O] [Fintype U] :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    umean (ValidCW sh ×
-      (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+    umean (Rk ×
+      (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
        (U → {x : Nibble // x ≠ l}))) (fun p =>
       if (∀ d : Fin 4,
-        (∃ h : H, hitMeetsGL hm p.1 (p.2.1.1 h) d) ∨
-        (∃ o : O, otherMeetsGL hm l p.1 (p.2.1.2 o) d) ∨
+        (∃ h : H, hitMeetsGL (hmOf is0) (word p.1) (word (p.2.1.1 h)) d) ∨
+        (∃ o : O, otherMeetsGL (hmOf is0) l (word p.1) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
         crossCoversBlock l p.2.2 d)
       then (1 : ℚ) else 0) ≤
     (loc1GL256 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
-  intro sh hm
-  let N : Nat := if is0 then 402 else 212
-  have hcard_sh : Fintype.card (ValidCW sh) = N := by
-    cases is0; exact card_validCW_shapeM; exact card_validCW_shape0
-  have heq : umean (ValidCW sh ×
-        (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-         (U → {x : Nibble // x ≠ l}))) (fun p =>
-        if (∀ d : Fin 4,
-          (∃ h : H, hitMeetsGL hm p.1 (p.2.1.1 h) d) ∨
-          (∃ o : O, otherMeetsGL hm l p.1 (p.2.1.2 o) d) ∨
-          crossCoversBlock l p.2.2 d)
-        then (1 : ℚ) else 0) =
-      ((∑ w : ValidCW sh,
-          (jointGames3 H O U (ValidCW sh) ({x : Nibble // x ≠ l} × ValidCW sh) {x : Nibble // x ≠ l}
-            (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : ℚ) /
-        ((N : ℚ) ^ (Fintype.card H + Fintype.card O + 1) * (15 : ℚ) ^ (Fintype.card O + Fintype.card U))) := by
-    unfold umean
-    rw [Fintype.sum_prod_type]
-    have hnum : (∑ w : ValidCW sh,
-        ∑ q : (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-          (U → {x : Nibble // x ≠ l})),
-        if (∀ d : Fin 4,
-          (∃ h : H, hitMeetsGL hm w (q.1.1 h) d) ∨
-          (∃ o : O, otherMeetsGL hm l w (q.1.2 o) d) ∨
-          crossCoversBlock l q.2 d)
-        then (1 : ℚ) else 0) =
-        ∑ w : ValidCW sh,
-          ((jointGames3 H O U (ValidCW sh) ({x : Nibble // x ≠ l} × ValidCW sh) {x : Nibble // x ≠ l}
-            (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : ℚ) := by
-      apply Finset.sum_congr rfl; intro w _
-      rw [Finset.sum_boole]; congr 1; congr 1
-      unfold jointGames3; ext q; simp
-    rw [hnum]
-    congr 1
-    simp only [Fintype.card_prod, Fintype.card_fun, hcard_sh, card_ne_nibble,
-      Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  refine le_trans (le_of_eq ?_) (hloc.loc1 l H O U)
+  unfold umean locNumR
+  rw [Fintype.sum_prod_type, Nat.cast_sum]
+  congr 1
+  · apply Finset.sum_congr rfl; intro r _
+    rw [Finset.sum_boole]; congr 1; congr 1
+    unfold jointGames3; ext q; simp
+  · simp only [Fintype.card_prod, Fintype.card_fun, card_ne_nibble, Nat.cast_mul, Nat.cast_pow,
+      Nat.cast_ofNat]
     rw [mul_pow, pow_add]; ring
-  rw [heq]
-  exact hCert.loc1 is0 l H O U
 
-theorem guardless_local2_umean256 (hCert : PairLocalCertHyp) (is0 : Bool) (l : Nibble)
+/-- 2-target same-leaf local `umean` bound over the rank population (targets `R × R`). -/
+theorem guardless_local2_umean256 (is0 : Bool) {Rk : Type} [Fintype Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (l : Nibble)
     (H O U : Type) [Fintype H] [Fintype O] [Fintype U] :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    umean ((ValidCW sh × ValidCW sh) ×
-      (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+    umean ((Rk × Rk) ×
+      (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
        (U → {x : Nibble // x ≠ l}))) (fun p =>
       if (∀ d : Fin 4,
-            (∃ h : H, hitMeetsGL hm p.1.1 (p.2.1.1 h) d) ∨
-            (∃ o : O, otherMeetsGL hm l p.1.1 (p.2.1.2 o) d) ∨
+            (∃ h : H, hitMeetsGL (hmOf is0) (word p.1.1) (word (p.2.1.1 h)) d) ∨
+            (∃ o : O, otherMeetsGL (hmOf is0) l (word p.1.1) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
             crossCoversBlock l p.2.2 d) ∧
          (∀ d : Fin 4,
-            (∃ h : H, hitMeetsGL hm p.1.2 (p.2.1.1 h) d) ∨
-            (∃ o : O, otherMeetsGL hm l p.1.2 (p.2.1.2 o) d) ∨
+            (∃ h : H, hitMeetsGL (hmOf is0) (word p.1.2) (word (p.2.1.1 h)) d) ∨
+            (∃ o : O, otherMeetsGL (hmOf is0) l (word p.1.2) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
             crossCoversBlock l p.2.2 d)
       then (1 : ℚ) else 0) ≤
     (loc2GL256 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
-  intro sh hm
-  let N : Nat := if is0 then 402 else 212
-  have hcard_sh : Fintype.card (ValidCW sh) = N := by
-    cases is0; exact card_validCW_shapeM; exact card_validCW_shape0
-  have heq : umean ((ValidCW sh × ValidCW sh) ×
-        (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-         (U → {x : Nibble // x ≠ l}))) (fun p =>
-        if (∀ d : Fin 4,
-              (∃ h : H, hitMeetsGL hm p.1.1 (p.2.1.1 h) d) ∨
-              (∃ o : O, otherMeetsGL hm l p.1.1 (p.2.1.2 o) d) ∨
-              crossCoversBlock l p.2.2 d) ∧
-           (∀ d : Fin 4,
-              (∃ h : H, hitMeetsGL hm p.1.2 (p.2.1.1 h) d) ∨
-              (∃ o : O, otherMeetsGL hm l p.1.2 (p.2.1.2 o) d) ∨
-              crossCoversBlock l p.2.2 d)
-        then (1 : ℚ) else 0) =
-      ((∑ wp : ValidCW sh × ValidCW sh,
-          (Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-              (U → {x : Nibble // x ≠ l}) =>
-            (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                          (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-            (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                          (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d))).card : ℚ) /
-        ((N : ℚ) ^ (Fintype.card H + Fintype.card O + 2) * (15 : ℚ) ^ (Fintype.card O + Fintype.card U))) := by
-    unfold umean
-    rw [Fintype.sum_prod_type]
-    have hnum : (∑ wp : ValidCW sh × ValidCW sh,
-        ∑ q : (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-          (U → {x : Nibble // x ≠ l})),
-        if (∀ d : Fin 4, (∃ h : H, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-              (∃ o : O, otherMeetsGL hm l wp.1 (q.1.2 o) d) ∨ crossCoversBlock l q.2 d) ∧
-           (∀ d : Fin 4, (∃ h : H, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-              (∃ o : O, otherMeetsGL hm l wp.2 (q.1.2 o) d) ∨ crossCoversBlock l q.2 d)
-        then (1 : ℚ) else 0) =
-        ∑ wp : ValidCW sh × ValidCW sh,
-          ((Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
-              (U → {x : Nibble // x ≠ l}) =>
-            (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                          (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-            (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                          (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d))).card : ℚ) := by
-      apply Finset.sum_congr rfl; intro wp _
-      rw [Finset.sum_boole]
-    rw [hnum]
-    congr 1
-    simp only [Fintype.card_prod, Fintype.card_fun, hcard_sh, card_ne_nibble,
-      Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
+  refine le_trans (le_of_eq ?_) (hloc.loc2 l H O U)
+  unfold umean loc2NumR
+  rw [Fintype.sum_prod_type, Nat.cast_sum]
+  congr 1
+  · apply Finset.sum_congr rfl; intro rp _
+    rw [Finset.sum_boole]
+  · simp only [Fintype.card_prod, Fintype.card_fun, card_ne_nibble, Nat.cast_mul, Nat.cast_pow,
+      Nat.cast_ofNat]
     rw [mul_pow, pow_add]; ring
-  rw [heq]
-  exact hCert.loc2 is0 l H O U
 
-theorem lgt_local1_umean256 (hCert : PairLocalCertHyp) (I : Type) [Fintype I] :
+theorem lgt_local1_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
     umean (Fin 4 × ValidCW shapeL) (fun x =>
       umean (I → Fin 4 × ValidCW shapeL) fun h =>
         if (∀ j : Fin 3, ∃ i : I,
@@ -882,14 +872,13 @@ theorem lgt_local1_umean256 (hCert : PairLocalCertHyp) (I : Type) [Fintype I] :
         ((4 * BGS_NL : ℚ) ^ Fintype.card I * (BGS_NL : ℚ))) := by
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, card_validCW_shapeL]
+      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
     congr 1
-    have h171 : (BGS_NL : ℚ) = 171 := by unfold BGS_NL; norm_num
-    rw [h171]; push_cast; ring
+    push_cast; ring
   rw [heq]
-  exact hCert.tvL1 l I
+  exact hTerm.tvL1 l I
 
-theorem lgt_local2_umean256 (hCert : PairLocalCertHyp) (I : Type) [Fintype I] :
+theorem lgt_local2_umean256 (hTerm : PairTermCertHyp) (I : Type) [Fintype I] :
     umean (Fin 4 × ValidCW shapeL) (fun x₁ =>
       umean (Fin 4 × ValidCW shapeL) fun x₂ =>
         umean (I → Fin 4 × ValidCW shapeL) fun h =>
@@ -923,12 +912,11 @@ theorem lgt_local2_umean256 (hCert : PairLocalCertHyp) (I : Type) [Fintype I] :
         then (1 : ℚ) else 0)]
     unfold umean
     simp only [Finset.sum_boole, ← Finset.sum_div, div_div, Fintype.card_fun, Fintype.card_prod,
-      Fintype.card_fin, card_validCW_shapeL]
+      Fintype.card_fin, (card_validCW shapeL).trans sw_shapeL]
     congr 1
-    have h171 : (BGS_NL : ℚ) = 171 := by unfold BGS_NL; norm_num
-    rw [h171, pow_add]; push_cast; ring
+    rw [pow_add]; push_cast; ring
   rw [heq]
-  exact hCert.tvL2 I
+  exact hTerm.tvL2 I
 
 /-- Local Model E guardless predicate restricted to a same-recent population `Z` with same-owner
     subset `M ⊆ Z`. -/
@@ -939,30 +927,29 @@ def covLocalZ {Z : Type} [Fintype Z] [DecidableEq Z] {sh : BgsShape} (hm : sh.m 
       (rZ i.val) (fun k => ((wi i).val ⟨k.val, by omega⟩).val) d) ∨
     (∀ x : Nibble, inSibBlock d l x → ∃ i : Z, i ∉ M ∧ rZ i = x)
 
-/-- Conditional local coverage probability averaged over the target codeword `w : ValidCW sh`. -/
+/-- Conditional local coverage probability averaged over the target rank `w : Rk` (codewords read
+    through `word`), with prior ranks `wi : M → Rk`. -/
 noncomputable def covProbZ {Z : Type} [Fintype Z] [DecidableEq Z] (is0 : Bool)
-    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble)
-    (wi : M → ValidCW (if is0 then shape0 else shapeM)) : ℚ :=
+    {Rk : Type} [Fintype Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
+    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble) (wi : M → Rk) : ℚ :=
   let sh := if is0 then shape0 else shapeM
   let hm : sh.m = 4 := by cases is0 <;> rfl
-  umean (ValidCW sh) fun w => if covLocalZ hm M l rZ w wi then (1 : ℚ) else 0
+  umean Rk fun w => if covLocalZ hm M l rZ (word w) (fun i => word (wi i)) then (1 : ℚ) else 0
 
 theorem covProbZ_nonneg {Z : Type} [Fintype Z] [DecidableEq Z] (is0 : Bool)
-    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble)
-    (wi : M → ValidCW (if is0 then shape0 else shapeM)) :
-    0 ≤ covProbZ is0 M l rZ wi := by
+    {Rk : Type} [Fintype Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
+    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble) (wi : M → Rk) :
+    0 ≤ covProbZ is0 word M l rZ wi := by
   unfold covProbZ; dsimp only
   exact umean_nonneg fun w => by
-    by_cases h : covLocalZ (by cases is0 <;> rfl) M l rZ w wi
+    by_cases h : covLocalZ (by cases is0 <;> rfl) M l rZ (word w) (fun i => word (wi i))
     · rw [if_pos h]; norm_num
     · rw [if_neg h]
 
 theorem covProbZ_le_one {Z : Type} [Fintype Z] [DecidableEq Z] (is0 : Bool)
-    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble)
-    (wi : M → ValidCW (if is0 then shape0 else shapeM)) :
-    covProbZ is0 M l rZ wi ≤ 1 := by
-  have : Nonempty (ValidCW (if is0 then shape0 else shapeM)) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
+    {Rk : Type} [Fintype Rk] [Nonempty Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
+    (M : Finset Z) (l : Nibble) (rZ : Z → Nibble) (wi : M → Rk) :
+    covProbZ is0 word M l rZ wi ≤ 1 := by
   exact umean_le_one_of_ind _
 
 private theorem covLocalZ_fiber_iff {Z : Type} [Fintype Z] [DecidableEq Z]
@@ -1015,15 +1002,41 @@ private theorem covLocalZ_fiber_iff {Z : Type} [Fintype Z] [DecidableEq Z]
       obtain ⟨⟨⟨i, hM⟩, hA⟩, hi⟩ := hcr x hx
       exact ⟨i, hM, by simp [rZ, hM, hA, hi]⟩
 
+/-- Rank form of `covLocalZ_fiber_iff`: target and prior ranks read through `word` (splitting the prior
+    ranks `M → Rk` along `H` leaves `word` outside the `dite`). -/
+private theorem covLocalZ_fiber_iffR {Z : Type} [Fintype Z] [DecidableEq Z]
+    {sh : BgsShape} (hm : sh.m = 4) {Rk : Type} (word : Rk → ValidCW sh) (M : Finset Z) (l : Nibble)
+    (H : Finset M) (A : Finset {i : Z // i ∉ M})
+    (gO : {i : M // i ∉ H} → {x : Nibble // x ≠ l})
+    (gU : {i : {j : Z // j ∉ M} // i ∉ A} → {x : Nibble // x ≠ l})
+    (w : Rk) (wH : H → Rk) (wO : {i : M // i ∉ H} → Rk) :
+    let rZ : Z → Nibble := fun i =>
+      if hM : i ∈ M then
+        if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val
+      else
+        if hA : (⟨i, hM⟩ : {j : Z // j ∉ M}) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val
+    covLocalZ hm M l rZ (word w) (fun i => word (if hH : i ∈ H then wH ⟨i, hH⟩ else wO ⟨i, hH⟩)) ↔
+      ∀ d : Fin 4,
+        (∃ h : H, hitMeetsGL hm (word w) (word (wH h)) d) ∨
+        (∃ o : {i : M // i ∉ H}, otherMeetsGL hm l (word w) (gO o, word (wO o)) d) ∨
+        crossCoversBlock l gU d := by
+  intro rZ
+  have hwi : (fun i : M => word (if hH : i ∈ H then wH ⟨i, hH⟩ else wO ⟨i, hH⟩)) =
+      (fun i : M => if hH : i ∈ H then word (wH ⟨i, hH⟩) else word (wO ⟨i, hH⟩)) := by
+    funext i; split_ifs <;> rfl
+  rw [hwi]
+  exact covLocalZ_fiber_iff hm M l H A gO gU (word w) (fun h => word (wH h)) (fun o => word (wO o))
+
 /-- Workhorse lemma: 1-target `k1Entry` hit-count bound on `(Z, M)`. -/
-theorem k1_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
+theorem k1_hit_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Nibble)
     {j : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (hj : j ≤ Fintype.card Z) :
     let z := Fintype.card Z
     let m := M.card
-    umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+    umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
       (if (Finset.univ.filter fun i : Z => rZ i = l).card = j then (1 : ℚ) else 0) *
-        covProbZ is0 M l rZ wi) ≤
+        covProbZ is0 word M l rZ wi) ≤
       (k1Entry is0 z (min m MCAP) j : ℚ) / (PUNIT : ℚ) := by
   intro z m
   let sh := if is0 then shape0 else shapeM
@@ -1042,8 +1055,8 @@ theorem k1_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
             (if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
              else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) = l).card = j
           then (1 : ℚ) else 0) *
-          umean (M → ValidCW sh) (fun wi =>
-            covProbZ is0 M l
+          umean (M → Rk) (fun wi =>
+            covProbZ is0 word M l
               (fun i => if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
                         else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) wi)) ≤
       (if H.card + A.card = j then (1 : ℚ) else 0) *
@@ -1087,11 +1100,11 @@ theorem k1_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
     · rw [if_pos hjeq, one_mul, one_mul]
       let O := {i : M // i ∉ H}
       let U := {i : ZM // i ∉ A}
-      let eO : (O → {x : Nibble // x ≠ l}) × (O → ValidCW sh) ≃ (O → {x : Nibble // x ≠ l} × ValidCW sh) :=
-        (funProdEquiv O {x : Nibble // x ≠ l} (ValidCW sh)).symm
+      let eO : (O → {x : Nibble // x ≠ l}) × (O → Rk) ≃ (O → {x : Nibble // x ≠ l} × Rk) :=
+        (funProdEquiv O {x : Nibble // x ≠ l} (Rk)).symm
       let eAll : ((O → {x : Nibble // x ≠ l}) × (U → {x : Nibble // x ≠ l}) ×
-            (H → ValidCW sh) × (O → ValidCW sh) × ValidCW sh) ≃
-          (ValidCW sh × (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+            (H → Rk) × (O → Rk) × Rk) ≃
+          (Rk × (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
             (U → {x : Nibble // x ≠ l}))) :=
         { toFun := fun ⟨gO, gU, wH, wO, w⟩ => (w, ((wH, eO (gO, wO)), gU))
           invFun := fun ⟨w, ((wH, go), gU)⟩ => ((eO.symm go).1, gU, wH, (eO.symm go).2, w)
@@ -1099,23 +1112,23 @@ theorem k1_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
           right_inv := fun ⟨w, ((wH, go), gU)⟩ => by rfl }
       have hreord : umean (O → {x : Nibble // x ≠ l}) (fun gO =>
             umean (U → {x : Nibble // x ≠ l}) fun gU =>
-              umean (M → ValidCW sh) fun wi =>
-                covProbZ is0 M l
+              umean (M → Rk) fun wi =>
+                covProbZ is0 word M l
                   (fun i => if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
                             else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) wi) =
-          umean (ValidCW sh × (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+          umean (Rk × (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
             (U → {x : Nibble // x ≠ l}))) (fun p =>
             if (∀ d : Fin 4,
-              (∃ h : H, hitMeetsGL hm p.1 (p.2.1.1 h) d) ∨
-              (∃ o : O, otherMeetsGL hm l p.1 (p.2.1.2 o) d) ∨
+              (∃ h : H, hitMeetsGL hm (word p.1) (word (p.2.1.1 h)) d) ∨
+              (∃ o : O, otherMeetsGL hm l (word p.1) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
               crossCoversBlock l p.2.2 d) then (1 : ℚ) else 0) := by
         rw [← umean_equiv eAll]
-        simp_rw [covProbZ, umean_split_finset H (A := ValidCW sh), umean_prod]
+        simp_rw [covProbZ, umean_split_finset H (A := Rk), umean_prod]
         refine umean_congr fun gO => umean_congr fun gU => umean_congr fun wH =>
           umean_congr fun wO => umean_congr fun w => ?_
-        exact if_congr (covLocalZ_fiber_iff hm M l H A gO gU w wH wO) rfl rfl
+        exact if_congr (covLocalZ_fiber_iffR hm word M l H A gO gU w wH wO) rfl rfl
       rw [hreord]
-      have hloc := guardless_local1_umean256 hCert is0 l H O U
+      have hloc := guardless_local1_umean256 is0 word hloc l H O U
       have hHcard : Fintype.card H = H.card := Fintype.card_coe H
       have hOcard : Fintype.card O = m - H.card := by
         rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_coe]
@@ -1216,14 +1229,15 @@ theorem k1_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
         exact k1Entry_sound is0 hz hm_le hj
 
 /-- Workhorse lemma: 2-target same-leaf `k2Entry` hit-count bound on `(Z, M)`. -/
-theorem k2_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
+theorem k2_hit_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : Nibble)
     {j : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (hj : j ≤ Fintype.card Z) :
     let z := Fintype.card Z
     let m := M.card
-    umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+    umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
       (if (Finset.univ.filter fun i : Z => rZ i = l).card = j then (1 : ℚ) else 0) *
-        (covProbZ is0 M l rZ wi) ^ 2) ≤
+        (covProbZ is0 word M l rZ wi) ^ 2) ≤
       (k2Entry is0 z (min m MCAP) j : ℚ) / (PUNIT : ℚ) := by
   intro z m
   let sh := if is0 then shape0 else shapeM
@@ -1242,8 +1256,8 @@ theorem k2_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
             (if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
              else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) = l).card = j
           then (1 : ℚ) else 0) *
-          umean (M → ValidCW sh) (fun wi =>
-            (covProbZ is0 M l
+          umean (M → Rk) (fun wi =>
+            (covProbZ is0 word M l
               (fun i => if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
                         else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) wi) ^ 2)) ≤
       (if H.card + A.card = j then (1 : ℚ) else 0) *
@@ -1287,12 +1301,12 @@ theorem k2_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
     · rw [if_pos hjeq, one_mul, one_mul]
       let O := {i : M // i ∉ H}
       let U := {i : ZM // i ∉ A}
-      let eO : (O → {x : Nibble // x ≠ l}) × (O → ValidCW sh) ≃ (O → {x : Nibble // x ≠ l} × ValidCW sh) :=
-        (funProdEquiv O {x : Nibble // x ≠ l} (ValidCW sh)).symm
+      let eO : (O → {x : Nibble // x ≠ l}) × (O → Rk) ≃ (O → {x : Nibble // x ≠ l} × Rk) :=
+        (funProdEquiv O {x : Nibble // x ≠ l} (Rk)).symm
       let eAll : ((O → {x : Nibble // x ≠ l}) × (U → {x : Nibble // x ≠ l}) ×
-            (H → ValidCW sh) × (O → ValidCW sh) × ValidCW sh × ValidCW sh) ≃
-          ((ValidCW sh × ValidCW sh) ×
-            (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+            (H → Rk) × (O → Rk) × Rk × Rk) ≃
+          ((Rk × Rk) ×
+            (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
               (U → {x : Nibble // x ≠ l}))) :=
         { toFun := fun ⟨gO, gU, wH, wO, w1, w2⟩ => ((w1, w2), ((wH, eO (gO, wO)), gU))
           invFun := fun ⟨(w1, w2), ((wH, go), gU)⟩ => ((eO.symm go).1, gU, wH, (eO.symm go).2, w1, w2)
@@ -1300,31 +1314,31 @@ theorem k2_hit_bound (hCert : PairLocalCertHyp) (is0 : Bool)
           right_inv := fun ⟨(w1, w2), ((wH, go), gU)⟩ => by rfl }
       have hreord : umean (O → {x : Nibble // x ≠ l}) (fun gO =>
             umean (U → {x : Nibble // x ≠ l}) fun gU =>
-              umean (M → ValidCW sh) fun wi =>
-                (covProbZ is0 M l
+              umean (M → Rk) fun wi =>
+                (covProbZ is0 word M l
                   (fun i => if hM : i ∈ M then (if hH : (⟨i, hM⟩ : M) ∈ H then l else (gO ⟨⟨i, hM⟩, hH⟩).val)
                             else (if hA : (⟨i, hM⟩ : ZM) ∈ A then l else (gU ⟨⟨i, hM⟩, hA⟩).val)) wi) ^ 2) =
-          umean ((ValidCW sh × ValidCW sh) ×
-            (((H → ValidCW sh) × (O → {x : Nibble // x ≠ l} × ValidCW sh)) ×
+          umean ((Rk × Rk) ×
+            (((H → Rk) × (O → {x : Nibble // x ≠ l} × Rk)) ×
               (U → {x : Nibble // x ≠ l}))) (fun p =>
             if (∀ d : Fin 4,
-                  (∃ h : H, hitMeetsGL hm p.1.1 (p.2.1.1 h) d) ∨
-                  (∃ o : O, otherMeetsGL hm l p.1.1 (p.2.1.2 o) d) ∨
+                  (∃ h : H, hitMeetsGL hm (word p.1.1) (word (p.2.1.1 h)) d) ∨
+                  (∃ o : O, otherMeetsGL hm l (word p.1.1) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
                   crossCoversBlock l p.2.2 d) ∧
                (∀ d : Fin 4,
-                  (∃ h : H, hitMeetsGL hm p.1.2 (p.2.1.1 h) d) ∨
-                  (∃ o : O, otherMeetsGL hm l p.1.2 (p.2.1.2 o) d) ∨
+                  (∃ h : H, hitMeetsGL hm (word p.1.2) (word (p.2.1.1 h)) d) ∨
+                  (∃ o : O, otherMeetsGL hm l (word p.1.2) ((p.2.1.2 o).1, word (p.2.1.2 o).2) d) ∨
                   crossCoversBlock l p.2.2 d)
             then (1 : ℚ) else 0) := by
         rw [← umean_equiv eAll]
-        simp_rw [covProbZ, umean_sq_eq, umean_split_finset H (A := ValidCW sh), umean_prod]
+        simp_rw [covProbZ, umean_sq_eq, umean_split_finset H (A := Rk), umean_prod]
         refine umean_congr fun gO => umean_congr fun gU => umean_congr fun wH =>
           umean_congr fun wO => umean_congr fun w1 => umean_congr fun w2 => ?_
-        have h1 := covLocalZ_fiber_iff hm M l H A gO gU w1 wH wO
-        have h2 := covLocalZ_fiber_iff hm M l H A gO gU w2 wH wO
+        have h1 := covLocalZ_fiber_iffR hm word M l H A gO gU w1 wH wO
+        have h2 := covLocalZ_fiber_iffR hm word M l H A gO gU w2 wH wO
         exact ind_mul_ind_iff h1 h2
       rw [hreord]
-      have hloc := guardless_local2_umean256 hCert is0 l H O U
+      have hloc := guardless_local2_umean256 is0 word hloc l H O U
       have hHcard : Fintype.card H = H.card := Fintype.card_coe H
       have hOcard : Fintype.card O = m - H.card := by
         rw [Fintype.card_subtype_compl, Fintype.card_coe, Fintype.card_coe]
@@ -1523,76 +1537,73 @@ theorem pigeon_generic_bound {Z W : Type} [Fintype Z] [DecidableEq Z] [Fintype W
             mul_le_mul_of_nonneg_left (hval l₁) (by positivity)
     exact (umean_mono hper).trans_eq (umean_const _ _)
 
-theorem pigeon_k1_bound (hCert : PairLocalCertHyp) (is0 : Bool)
+theorem pigeon_k1_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z)
     {a b : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (ha : a ≤ Fintype.card Z) :
     umean NePair (fun lp =>
-      umean (Z → Nibble) fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+      umean (Z → Nibble) fun rZ => umean (M → Rk) fun wi =>
         (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
             (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-          covProbZ is0 M lp.val.1 rZ wi) ≤
+          covProbZ is0 word M lp.val.1 rZ wi) ≤
       (capPigeon (Fintype.card Z) a b (k1Entry is0 (Fintype.card Z) (min M.card MCAP) a) : ℚ) / (PUNIT : ℚ) := by
-  have : Nonempty (ValidCW (if is0 then shape0 else shapeM)) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
-  exact pigeon_generic_bound hz (covProbZ is0 M)
-    (covProbZ_nonneg is0 M) (covProbZ_le_one is0 M)
-    (fun l => k1_hit_bound hCert is0 M l hz ha)
+  exact pigeon_generic_bound hz (covProbZ is0 word M)
+    (covProbZ_nonneg is0 word M) (covProbZ_le_one is0 word M)
+    (fun l => k1_hit_bound is0 word hloc M l hz ha)
 
-theorem pigeon_k2_bound (hCert : PairLocalCertHyp) (is0 : Bool)
+theorem pigeon_k2_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z)
     {a b : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (ha : a ≤ Fintype.card Z) :
     umean NePair (fun lp =>
-      umean (Z → Nibble) fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+      umean (Z → Nibble) fun rZ => umean (M → Rk) fun wi =>
         (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
             (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-          (covProbZ is0 M lp.val.1 rZ wi) ^ 2) ≤
+          (covProbZ is0 word M lp.val.1 rZ wi) ^ 2) ≤
       (capPigeon (Fintype.card Z) a b (k2Entry is0 (Fintype.card Z) (min M.card MCAP) a) : ℚ) / (PUNIT : ℚ) := by
-  have : Nonempty (ValidCW (if is0 then shape0 else shapeM)) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
-  exact pigeon_generic_bound hz (fun l rZ wi => (covProbZ is0 M l rZ wi) ^ 2)
+  exact pigeon_generic_bound hz (fun l rZ wi => (covProbZ is0 word M l rZ wi) ^ 2)
     (fun l rZ wi => sq_nonneg _)
     (fun l rZ wi => by
-      have h0 := covProbZ_nonneg is0 M l rZ wi
-      have h1 := covProbZ_le_one is0 M l rZ wi
+      have h0 := covProbZ_nonneg is0 word M l rZ wi
+      have h1 := covProbZ_le_one is0 word M l rZ wi
       nlinarith)
-    (fun l => k2_hit_bound hCert is0 M l hz ha)
+    (fun l => k2_hit_bound is0 word hloc M l hz ha)
 
-theorem pointwise_k1_bound (hCert : PairLocalCertHyp) (is0 : Bool)
+theorem pointwise_k1_bound (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z)
     {l₁ l₂ : Nibble} (hne : l₁ ≠ l₂)
     {a b : Nat} (hz : Fintype.card Z ≤ Q_PAIR) (ha : a ≤ Fintype.card Z) :
-    umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+    umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
       (if (Finset.univ.filter fun i : Z => rZ i = l₁).card = a ∧
           (Finset.univ.filter fun i : Z => rZ i = l₂).card = b then (1 : ℚ) else 0) *
-        covProbZ is0 M l₁ rZ wi) ≤
+        covProbZ is0 word M l₁ rZ wi) ≤
       (min (m16Exact (Fintype.card Z) a b) (k1Entry is0 (Fintype.card Z) (min M.card MCAP) a) : ℚ) /
         (PUNIT : ℚ) := by
-  have : Nonempty (ValidCW (if is0 then shape0 else shapeM)) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
-  have h1 : umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+  have h1 : umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
         (if (Finset.univ.filter fun i : Z => rZ i = l₁).card = a ∧
             (Finset.univ.filter fun i : Z => rZ i = l₂).card = b then (1 : ℚ) else 0) *
-          covProbZ is0 M l₁ rZ wi) ≤
+          covProbZ is0 word M l₁ rZ wi) ≤
       (m16Exact (Fintype.card Z) a b : ℚ) / (PUNIT : ℚ) := by
     rw [m16Exact_eq hz, ← umean_hit_pair_ind (α := Z) hne a b]
-    calc _ ≤ umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun _ =>
+    calc _ ≤ umean (Z → Nibble) (fun rZ => umean (M → Rk) fun _ =>
             if (Finset.univ.filter fun i : Z => rZ i = l₁).card = a ∧
                (Finset.univ.filter fun i : Z => rZ i = l₂).card = b then (1 : ℚ) else 0) := by
           refine umean_mono fun rZ => umean_mono fun wi => ?_
           split_ifs
-          · simpa using covProbZ_le_one is0 M l₁ rZ wi
+          · simpa using covProbZ_le_one is0 word M l₁ rZ wi
           · simp
       _ = _ := umean_congr fun _ => umean_const _ _
-  have h2 : umean (Z → Nibble) (fun rZ => umean (M → ValidCW (if is0 then shape0 else shapeM)) fun wi =>
+  have h2 : umean (Z → Nibble) (fun rZ => umean (M → Rk) fun wi =>
         (if (Finset.univ.filter fun i : Z => rZ i = l₁).card = a ∧
             (Finset.univ.filter fun i : Z => rZ i = l₂).card = b then (1 : ℚ) else 0) *
-          covProbZ is0 M l₁ rZ wi) ≤
+          covProbZ is0 word M l₁ rZ wi) ≤
       (k1Entry is0 (Fintype.card Z) (min M.card MCAP) a : ℚ) / (PUNIT : ℚ) := by
-    refine (umean_mono fun rZ => umean_mono fun wi => ?_).trans (k1_hit_bound hCert is0 M l₁ hz ha)
+    refine (umean_mono fun rZ => umean_mono fun wi => ?_).trans (k1_hit_bound is0 word hloc M l₁ hz ha)
     by_cases hha : (Finset.univ.filter fun i : Z => rZ i = l₁).card = a
     · by_cases hhb : (Finset.univ.filter fun i : Z => rZ i = l₂).card = b
       · simp [hha, hhb]
-      · simp [hha, hhb, covProbZ_nonneg is0 M l₁ rZ wi]
+      · simp [hha, hhb, covProbZ_nonneg is0 word M l₁ rZ wi]
     · simp [hha]
   rcases le_total (m16Exact (Fintype.card Z) a b) (k1Entry is0 (Fintype.card Z) (min M.card MCAP) a) with h | h
   · rw [min_eq_left (by exact_mod_cast h)]; exact h1
@@ -1628,7 +1639,7 @@ theorem pairSufF_symm {I : Type} [Fintype I] [DecidableEq I] (k : Nat)
 
 private theorem nonempty_sufTape : ∀ k, Nonempty (SufTape k)
   | 0 => ⟨(⟨0, by decide⟩, rLWordEquiv ⟨0, by decide⟩)⟩
-  | k + 1 => ⟨((⟨0, by decide⟩, rMWordEquiv ⟨0, by decide⟩), (nonempty_sufTape k).some)⟩
+  | k + 1 => ⟨((⟨0, by decide⟩, Classical.arbitrary BgsRankM), (nonempty_sufTape k).some)⟩
 
 private theorem covL_iff_sameOwner {I : Type} [Fintype I] [DecidableEq I]
     (p : I → Owner) (t : Owner) (x : Fin 4 × ValidCW shapeL) (h : I → Fin 4 × ValidCW shapeL) :
@@ -1640,7 +1651,7 @@ private theorem covL_iff_sameOwner {I : Type} [Fintype I] [DecidableEq I]
   · rintro ⟨⟨i, hi⟩, hme⟩; exact ⟨i, (Finset.mem_filter.mp hi).2, hme⟩
 
 /-- Round-11 base case (`k = 0`): `pairSufF 0` satisfies `PairStateBound initPairState`. -/
-theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hCert : PairLocalCertHyp) :
+theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hTerm : PairTermCertHyp) :
     PairStateBound initPairState (pairSufF (I := I) 0) := by
   have hne0 : Nonempty (Fin 4 × ValidCW shapeL) := nonempty_sufTape 0
   have hbounds : ∀ p t1 t2, 0 ≤ pairSufF (I := I) 0 p t1 t2 ∧ pairSufF (I := I) 0 p t1 t2 ≤ 1 := by
@@ -1712,7 +1723,7 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hCert : Pair
           if (∀ j : Fin 3, ∃ i : M1,
             priorMeetsLGT x1.1 (fun k => (x1.2.val k).val) (h1 i).1 (fun k => ((h1 i).2.val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M1.card : ℚ) / (PUNIT : ℚ) := by
-      have h := lgt_local1_umean256 hCert M1
+      have h := lgt_local1_umean256 hTerm M1
       rw [Fintype.card_coe] at h
       refine le_trans (le_of_eq ?_) h
       refine umean_fintype_congr_fun _ _ fun x1 => umean_fintype_congr_fun _ _ fun h1 => ?_
@@ -1721,7 +1732,7 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hCert : Pair
           if (∀ j : Fin 3, ∃ i : M2,
             priorMeetsLGT x2.1 (fun k => (x2.2.val k).val) (h2 i).1 (fun k => ((h2 i).2.val k).val) j)
           then (1 : ℚ) else 0) ≤ (tvL1_256 M2.card : ℚ) / (PUNIT : ℚ) := by
-      have h := lgt_local1_umean256 hCert M2
+      have h := lgt_local1_umean256 hTerm M2
       rw [Fintype.card_coe] at h
       refine le_trans (le_of_eq ?_) h
       refine umean_fintype_congr_fun _ _ fun x2 => umean_fintype_congr_fun _ _ fun h2 => ?_
@@ -1752,54 +1763,58 @@ theorem initPairState_bound {I : Type} [Fintype I] [DecidableEq I] (hCert : Pair
     exact if_congr (and_congr (covL_iff_sameOwner p t x1 h) (covL_iff_sameOwner p t x2 h)) rfl rfl
   dsimp only [initPairState]
   rw [hrest, tvL2_256_min_mcap]
-  have h := lgt_local2_umean256 hCert M
+  have h := lgt_local2_umean256 hTerm M
   rw [Fintype.card_coe] at h
   refine le_trans (le_of_eq ?_) h
   refine umean_fintype_congr_fun _ _ fun x1 => umean_fintype_congr_fun _ _ fun x2 =>
     umean_fintype_congr_fun _ _ fun hM => ?_
   exact if_congr Iff.rfl rfl rfl
 
-/-- One guardless round (`shape0` if `is0`, `shapeM` otherwise) 2-target expectation operator. -/
+/-- One guardless round (`shape0` if `is0`, `shapeM` otherwise) 2-target expectation operator over a rank
+    population `Rk` read through `word` (`rkWord0` / `rkWordM` on the rank tapes). -/
 noncomputable def roundStepF {I : Type} [Fintype I] [DecidableEq I]
-    (is0 : Bool) (F : (I → Owner) → Owner → Owner → ℚ)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
+    (F : (I → Owner) → Owner → Owner → ℚ)
     (p : I → Owner) (t1 t2 : Owner) : ℚ :=
   let sh := if is0 then shape0 else shapeM
   let hm : sh.m = 4 := by cases is0 <;> rfl
   umean Nibble fun l1 => umean Nibble fun l2 =>
     umean (I → Nibble) fun r =>
-      umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-        umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t1 l1 r w1 wi ∧ covGL hm p t2 l2 r w2 wi then (1 : ℚ) else 0) *
+      umean Rk fun w1 => umean Rk fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL hm p t1 l1 r (word w1) (fun i => word (wi i)) ∧
+              covGL hm p t2 l2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift l1) (t2.shift l2)
 
 theorem roundStepF_bounds {I : Type} [Fintype I] [DecidableEq I] (is0 : Bool)
+    {Rk : Type} [Fintype Rk] [Nonempty Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : ∀ p t1 t2, 0 ≤ F p t1 t2 ∧ F p t1 t2 ≤ 1)
     (p : I → Owner) (t1 t2 : Owner) :
-    0 ≤ roundStepF is0 F p t1 t2 ∧ roundStepF is0 F p t1 t2 ≤ 1 := by
+    0 ≤ roundStepF is0 word F p t1 t2 ∧ roundStepF is0 word F p t1 t2 ≤ 1 := by
   let sh := if is0 then shape0 else shapeM
   let hm : sh.m = 4 := by cases is0 <;> rfl
-  have : Nonempty (ValidCW sh) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
   unfold roundStepF; dsimp only
   refine ⟨umean_nonneg fun l1 => umean_nonneg fun l2 => umean_nonneg fun r =>
       umean_nonneg fun w1 => umean_nonneg fun w2 => umean_nonneg fun wi =>
-        mul_nonneg (by by_cases hc : covGL hm p t1 l1 r w1 wi ∧ covGL hm p t2 l2 r w2 wi <;> simp [hc])
+        mul_nonneg (by by_cases hc : covGL hm p t1 l1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l2 r (word w2) (fun i => word (wi i)) <;> simp [hc])
           (hF _ _ _).1, ?_⟩
   calc _ ≤ umean Nibble (fun _ => umean Nibble fun _ => umean (I → Nibble) fun _ =>
-            umean (ValidCW sh) fun _ => umean (ValidCW sh) fun _ => umean (I → ValidCW sh) fun _ => (1 : ℚ)) :=
+            umean Rk fun _ => umean Rk fun _ => umean (I → Rk) fun _ => (1 : ℚ)) :=
         umean_mono fun l1 => umean_mono fun l2 => umean_mono fun r =>
           umean_mono fun w1 => umean_mono fun w2 => umean_mono fun wi => by
-            by_cases hc : covGL hm p t1 l1 r w1 wi ∧ covGL hm p t2 l2 r w2 wi
+            by_cases hc : covGL hm p t1 l1 r (word w1) (fun i => word (wi i)) ∧
+                covGL hm p t2 l2 r (word w2) (fun i => word (wi i))
             · rw [if_pos hc, one_mul]; exact (hF _ _ _).2
             · rw [if_neg hc, zero_mul]; norm_num
     _ = 1 := by simp [umean_const]
 
 theorem roundStepF_symm {I : Type} [Fintype I] [DecidableEq I] (is0 : Bool)
+    {Rk : Type} [Fintype Rk] (word : Rk → ValidCW (if is0 then shape0 else shapeM))
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hsym : ∀ p t1 t2, F p t1 t2 = F p t2 t1)
     (p : I → Owner) (t1 t2 : Owner) :
-    roundStepF is0 F p t1 t2 = roundStepF is0 F p t2 t1 := by
+    roundStepF is0 word F p t1 t2 = roundStepF is0 word F p t2 t1 := by
   unfold roundStepF; dsimp only
   rw [umean_comm]
   refine umean_congr fun l2 => umean_congr fun l1 => umean_congr fun r => ?_
@@ -1835,6 +1850,15 @@ private theorem covGL_iff_covLocalZ {I : Type} [Fintype I] [DecidableEq I]
       refine ⟨i, (Finset.mem_filter.mp hiz).2, ?_, hri⟩
       intro heq; exact hnM (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩)
 
+/-- Rank form of `covGL_iff_covLocalZ`: target and prior ranks read through `word`. -/
+private theorem covGL_iff_covLocalZR {I : Type} [Fintype I] [DecidableEq I]
+    {sh : BgsShape} (hm : sh.m = 4) {Rk : Type} (word : Rk → ValidCW sh) (p : I → Owner) (t : Owner)
+    (l : Nibble) (r : I → Nibble) (w : Rk) (wi : I → Rk) :
+    covGL hm p t l r (word w) (fun i => word (wi i)) ↔
+      covLocalZ hm (Finset.univ.filter fun i : sameRecent p t => p i.val = t) l
+        (fun i : sameRecent p t => r i.val) (word w)
+        (fun i : (Finset.univ.filter fun j : sameRecent p t => p j.val = t) => word (wi i.val.val)) :=
+  covGL_iff_covLocalZ hm p t l r (word w) (fun i => word (wi i))
 private theorem card_MZ_eq_sameOwner {I : Type} [Fintype I] [DecidableEq I]
     (p : I → Owner) (t : Owner) :
     (Finset.univ.filter fun i : sameRecent p t => p i.val = t).card = (sameOwner p t).card := by
@@ -1986,7 +2010,8 @@ private theorem hit_split3_card {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Shared off-diagonal (`l₁ ≠ l₂`) Cauchy-Schwarz + Pigeonhole bound used by both `S0` and `S1`. -/
 private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (is0 : Bool) (st : PairState)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
@@ -2001,16 +2026,14 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
     let rem := q - z
     umean NePair (fun lp =>
       umean (I → Nibble) fun r =>
-        umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
       ((∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
           pRnd1 (sqSEntry is0 z m1c a b * sqSEntry is0 z m2c b a) *
             e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : Nat) : ℚ) / ((PUNIT : ℚ) * (PUNIT : ℚ)) := by
   intro sh hm q z m1c m2c rem
-  have hne_sh : Nonempty (ValidCW sh) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
   let Z := sameRecent p t1
   have hZ2 : sameRecent p t2 = Z := by ext i; simp [Z, sameRecent, hrec]
   have hz_card : Fintype.card Z = z := Fintype.card_coe Z
@@ -2029,24 +2052,24 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
   -- For each `lp : NePair`, first average over `rIZ` using `e2Step_sound` and over `(w1, w2)` into `covProbZ`!
   have hper_lp (lp : NePair) :
       umean (I → Nibble) (fun r =>
-        umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
       ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-        (umean (Z → Nibble) fun rZ => umean (I → ValidCW sh) fun wi =>
+        (umean (Z → Nibble) fun rZ => umean (I → Rk) fun wi =>
           (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
               (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-            (covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-             covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) *
+            (covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+             covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) *
           ((e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : ℚ) / (PUNIT : ℚ)) := by
     have hFstep (r : I → Nibble) :
-        umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+          (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
-        (umean (I → ValidCW sh) fun wi =>
-          covProbZ is0 M1Z lp.val.1 (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
-          covProbZ is0 M2Z lp.val.2 (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) *
+        (umean (I → Rk) fun wi =>
+          covProbZ is0 word M1Z lp.val.1 (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
+          covProbZ is0 word M2Z lp.val.2 (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) *
         ((st.v2 (hitSet r lp.val.1).card (min (Z ∩ hitSet r lp.val.1).card MCAP)
                 (hitSet r lp.val.2).card (min (Z ∩ hitSet r lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       simp_rw [umean_mul_right]
@@ -2056,11 +2079,11 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         have h1 := hF.2.2.2 (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2) lp.property
         simp only [recent_shift, owner_shift, hZ2] at h1
         rwa [← hst_mcap.2.2] at h1
-      have hcov : umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-            if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) =
-          umean (I → ValidCW sh) (fun wi =>
-            covProbZ is0 M1Z lp.val.1 (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
-            covProbZ is0 M2Z lp.val.2 (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) := by
+      have hcov : umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) =
+          umean (I → Rk) (fun wi =>
+            covProbZ is0 word M1Z lp.val.1 (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
+            covProbZ is0 word M2Z lp.val.2 (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) := by
         conv_lhs => enter [2, w1]; rw [umean_comm]
         rw [umean_comm]
         refine umean_congr fun wi => ?_
@@ -2069,10 +2092,10 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         refine umean_congr fun w1 => ?_
         rw [← umean_mul_left]
         refine umean_congr fun w2 => ?_
-        have e1 := covGL_iff_covLocalZ hm p t1 lp.val.1 r w1 wi
-        have e2 : covGL hm p t2 lp.val.2 r w2 wi ↔
-            covLocalZ hm M2Z lp.val.2 (fun i : Z => r i.val) w2 (fun i : M2Z => wi i.val.val) := by
-          rw [covGL_iff_covLocalZ hm p t2 lp.val.2 r w2 wi]
+        have e1 := covGL_iff_covLocalZR hm word p t1 lp.val.1 r w1 wi
+        have e2 : covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) ↔
+            covLocalZ hm M2Z lp.val.2 (fun i : Z => r i.val) (word w2) (fun i : M2Z => word (wi i.val.val)) := by
+          rw [covGL_iff_covLocalZR hm word p t2 lp.val.2 r w2 wi]
           apply forall_congr'; intro d; apply or_congr
           · constructor
             · rintro ⟨⟨⟨i, hi⟩, hiM⟩, hme⟩
@@ -2088,24 +2111,24 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         exact (ind_mul_ind_iff e1.symm e2.symm).symm
       rw [hcov]
       exact mul_le_mul_of_nonneg_left hF' (umean_nonneg fun wi =>
-        mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _))
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
     refine (umean_mono hFstep).trans ?_
     rw [umean_split_finset Z]
     have hIZ (rZ : Z → Nibble) :
         umean ({i : I // i ∉ Z} → Nibble) (fun rIZ =>
-          (umean (I → ValidCW sh) fun wi =>
-            covProbZ is0 M1Z lp.val.1 (fun i : Z => (if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩))
+          (umean (I → Rk) fun wi =>
+            covProbZ is0 word M1Z lp.val.1 (fun i : Z => (if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩))
               (fun i : M1Z => wi i.val.val) *
-            covProbZ is0 M2Z lp.val.2 (fun i : Z => (if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩))
+            covProbZ is0 word M2Z lp.val.2 (fun i : Z => (if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩))
               (fun i : M2Z => wi i.val.val)) *
           ((st.v2 (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card
                   (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card MCAP)
                   (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card
                   (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.2).card MCAP) : ℚ) /
             (PUNIT : ℚ))) ≤
-        (umean (I → ValidCW sh) fun wi =>
-          covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-          covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val)) *
+        (umean (I → Rk) fun wi =>
+          covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+          covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val)) *
         ((e2Step st.v2 rem (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card
             (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
             (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card
@@ -2115,7 +2138,7 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         funext ⟨i, hi⟩; simp [hi]
       simp_rw [harg, umean_mul_left]
       refine mul_le_mul_of_nonneg_left ?_ (umean_nonneg fun wi =>
-        mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _))
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
       have hc : ∀ rIZ : {i : I // i ∉ Z} → Nibble,
           (st.v2 (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card
                  (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) lp.val.1).card MCAP)
@@ -2140,19 +2163,19 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP)
     refine (umean_mono hIZ).trans_eq ?_
     have hpart (rZ : Z → Nibble) :
-        (umean (I → ValidCW sh) fun wi =>
-          covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-          covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val)) *
+        (umean (I → Rk) fun wi =>
+          covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+          covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val)) *
         ((e2Step st.v2 rem (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card
             (min (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card MCAP)
             (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card
             (min (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) =
         ∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
-          (umean (I → ValidCW sh) fun wi =>
+          (umean (I → Rk) fun wi =>
             (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
                 (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-            (covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-             covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) *
+            (covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+             covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) *
           ((e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : ℚ) / (PUNIT : ℚ)) := by
       have h1 := sum_hit_pair_ind_eq_one lp.property rZ
       rw [hz_card] at h1
@@ -2176,31 +2199,31 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
   refine (umean_mono hper_lp).trans ?_
   simp_rw [umean_sum, umean_mul_right]
   have hterm (a : Nat) (ha : a ∈ Finset.range (z + 1)) (b : Nat) (hb : b ∈ Finset.range (z - a + 1)) :
-      umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (I → ValidCW sh) fun wi =>
+      umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (I → Rk) fun wi =>
         (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
             (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-          (covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-           covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) ≤
+          (covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+           covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))) ≤
       (pRnd1 (sqSEntry is0 z m1c a b * sqSEntry is0 z m2c b a) : ℚ) / (PUNIT : ℚ) := by
     have hale : a ≤ Fintype.card Z := by rw [hz_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp ha)
     have hble : b ≤ Fintype.card Z := by
       have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hb); rw [hz_card]; omega
-    let E : ℚ := umean NePair fun lp => umean (Z → Nibble) fun rZ => umean (I → ValidCW sh) fun wi =>
+    let E : ℚ := umean NePair fun lp => umean (Z → Nibble) fun rZ => umean (I → Rk) fun wi =>
       (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
           (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-        (covProbZ is0 M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
-         covProbZ is0 M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))
+        (covProbZ is0 word M1Z lp.val.1 rZ (fun i : M1Z => wi i.val.val) *
+         covProbZ is0 word M2Z lp.val.2 rZ (fun i : M2Z => wi i.val.val))
     have hE0 : 0 ≤ E := umean_nonneg fun _ => umean_nonneg fun _ => umean_nonneg fun _ =>
-      mul_nonneg (by split_ifs <;> norm_num) (mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _))
-    let f : (NePair × (Z → Nibble) × (I → ValidCW sh)) → ℚ := fun x =>
+      mul_nonneg (by split_ifs <;> norm_num) (mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
+    let f : (NePair × (Z → Nibble) × (I → Rk)) → ℚ := fun x =>
       (if (Finset.univ.filter fun i : Z => x.2.1 i = x.1.val.1).card = a ∧
           (Finset.univ.filter fun i : Z => x.2.1 i = x.1.val.2).card = b then (1 : ℚ) else 0) *
-        covProbZ is0 M1Z x.1.val.1 x.2.1 (fun i : M1Z => x.2.2 i.val.val)
-    let g : (NePair × (Z → Nibble) × (I → ValidCW sh)) → ℚ := fun x =>
+        covProbZ is0 word M1Z x.1.val.1 x.2.1 (fun i : M1Z => x.2.2 i.val.val)
+    let g : (NePair × (Z → Nibble) × (I → Rk)) → ℚ := fun x =>
       (if (Finset.univ.filter fun i : Z => x.2.1 i = x.1.val.1).card = a ∧
           (Finset.univ.filter fun i : Z => x.2.1 i = x.1.val.2).card = b then (1 : ℚ) else 0) *
-        covProbZ is0 M2Z x.1.val.2 x.2.1 (fun i : M2Z => x.2.2 i.val.val)
-    have hEeq : E = umean (NePair × (Z → Nibble) × (I → ValidCW sh)) (fun x => f x * g x) := by
+        covProbZ is0 word M2Z x.1.val.2 x.2.1 (fun i : M2Z => x.2.2 i.val.val)
+    have hEeq : E = umean (NePair × (Z → Nibble) × (I → Rk)) (fun x => f x * g x) := by
       rw [umean_prod]; refine umean_congr fun lp => ?_
       rw [umean_prod]; refine umean_congr fun rZ => umean_congr fun wi => ?_
       dsimp only [f, g]
@@ -2208,13 +2231,13 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
     have hcs := umean_cauchy_schwarz f g
     rw [← hEeq] at hcs
     -- Bound `umean (f^2)` via `pigeon_k2_bound` on `(Z, M1Z)`
-    have hf2 : umean (NePair × (Z → Nibble) × (I → ValidCW sh)) (fun x => f x ^ 2) ≤
+    have hf2 : umean (NePair × (Z → Nibble) × (I → Rk)) (fun x => f x ^ 2) ≤
         (capPigeon z a b (k2Entry is0 z m1c a) : ℚ) / (PUNIT : ℚ) := by
-      have hrew : umean (NePair × (Z → Nibble) × (I → ValidCW sh)) (fun x => f x ^ 2) =
-          umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (M1Z → ValidCW sh) fun wi =>
+      have hrew : umean (NePair × (Z → Nibble) × (I → Rk)) (fun x => f x ^ 2) =
+          umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (M1Z → Rk) fun wi =>
             (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = a ∧
                 (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = b then (1 : ℚ) else 0) *
-              (covProbZ is0 M1Z lp.val.1 rZ wi) ^ 2) := by
+              (covProbZ is0 word M1Z lp.val.1 rZ wi) ^ 2) := by
         rw [umean_prod]; refine umean_congr fun lp => ?_
         rw [umean_prod]; refine umean_congr fun rZ => ?_
         let M1I : Finset I := sameOwner p t1
@@ -2224,27 +2247,27 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
             left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
             right_inv := fun ⟨_, _⟩ => rfl }
-        let eW : (M1I → ValidCW sh) ≃ (M1Z → ValidCW sh) := Equiv.arrowCongr heqM.symm (Equiv.refl _)
-        rw [← umean_equiv eW, ← umean_restrict_finset M1I (A := ValidCW sh)]
+        let eW : (M1I → Rk) ≃ (M1Z → Rk) := Equiv.arrowCongr heqM.symm (Equiv.refl _)
+        rw [← umean_equiv eW, ← umean_restrict_finset M1I (A := Rk)]
         refine umean_congr fun wi => ?_
         dsimp only [f, eW, heqM, Equiv.arrowCongr_apply]
         exact ind_sq_eq _
       rw [hrew]
-      simpa only [hz_card, hM1c] using pigeon_k2_bound hCert is0 M1Z (a := a) (b := b) hz_le hale
+      simpa only [hz_card, hM1c] using pigeon_k2_bound is0 word hloc M1Z (a := a) (b := b) hz_le hale
     -- Bound `umean (g^2)` via `umean_nePair_swap` + `pigeon_k2_bound` on `(Z, M2Z)`
-    have hg2 : umean (NePair × (Z → Nibble) × (I → ValidCW sh)) (fun x => g x ^ 2) ≤
+    have hg2 : umean (NePair × (Z → Nibble) × (I → Rk)) (fun x => g x ^ 2) ≤
         (capPigeon z b a (k2Entry is0 z m2c b) : ℚ) / (PUNIT : ℚ) := by
-      have hrew : umean (NePair × (Z → Nibble) × (I → ValidCW sh)) (fun x => g x ^ 2) =
-          umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (M2Z → ValidCW sh) fun wi =>
+      have hrew : umean (NePair × (Z → Nibble) × (I → Rk)) (fun x => g x ^ 2) =
+          umean NePair (fun lp => umean (Z → Nibble) fun rZ => umean (M2Z → Rk) fun wi =>
             (if (Finset.univ.filter fun i : Z => rZ i = lp.val.1).card = b ∧
                 (Finset.univ.filter fun i : Z => rZ i = lp.val.2).card = a then (1 : ℚ) else 0) *
-              (covProbZ is0 M2Z lp.val.1 rZ wi) ^ 2) := by
+              (covProbZ is0 word M2Z lp.val.1 rZ wi) ^ 2) := by
         rw [umean_prod]
         rw [← umean_nePair_swap (fun l1 l2 =>
-          umean (Z → Nibble) fun rZ => umean (M2Z → ValidCW sh) fun wi =>
+          umean (Z → Nibble) fun rZ => umean (M2Z → Rk) fun wi =>
             (if (Finset.univ.filter fun i : Z => rZ i = l1).card = b ∧
                 (Finset.univ.filter fun i : Z => rZ i = l2).card = a then (1 : ℚ) else 0) *
-              (covProbZ is0 M2Z l1 rZ wi) ^ 2)]
+              (covProbZ is0 word M2Z l1 rZ wi) ^ 2)]
         refine umean_congr fun lp => ?_
         rw [umean_prod]; refine umean_congr fun rZ => ?_
         let M2I : Finset I := sameOwner p t2
@@ -2254,14 +2277,14 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
             left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
             right_inv := fun ⟨_, _⟩ => rfl }
-        let eW : (M2I → ValidCW sh) ≃ (M2Z → ValidCW sh) := Equiv.arrowCongr heqM.symm (Equiv.refl _)
-        rw [← umean_equiv eW, ← umean_restrict_finset M2I (A := ValidCW sh)]
+        let eW : (M2I → Rk) ≃ (M2Z → Rk) := Equiv.arrowCongr heqM.symm (Equiv.refl _)
+        rw [← umean_equiv eW, ← umean_restrict_finset M2I (A := Rk)]
         refine umean_congr fun wi => ?_
         dsimp only [g, eW, heqM, Equiv.arrowCongr_apply]
         rw [ind_sq_eq]
         exact congrArg (· * _) (if_congr and_comm rfl rfl)
       rw [hrew]
-      simpa only [hz_card, hM2c] using pigeon_k2_bound hCert is0 M2Z (a := b) (b := a) hz_le hble
+      simpa only [hz_card, hM2c] using pigeon_k2_bound is0 word hloc M2Z (a := b) (b := a) hz_le hble
     have hsq : E ^ 2 ≤ ((capPigeon z a b (k2Entry is0 z m1c a) : ℚ) / (PUNIT : ℚ)) *
         ((capPigeon z b a (k2Entry is0 z m2c b) : ℚ) / (PUNIT : ℚ)) :=
       hcs.trans (mul_le_mul hf2 hg2 (umean_nonneg fun _ => sq_nonneg _) (by positivity))
@@ -2277,15 +2300,16 @@ private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq 
         push_cast
         simp_rw [div_mul_div_comm, ← Finset.sum_div]
 
-/-- Step S0 (`t₁ = t₂`): `roundStepF is0 F p t t ≤ stepVsDef q is0 st z m / PUNIT`. -/
+/-- Step S0 (`t₁ = t₂`): `roundStepF is0 word F p t t ≤ stepVsDef q is0 st z m / PUNIT`. -/
 theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (is0 : Bool) (st : PairState)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (p : I → Owner) (t : Owner) :
-    roundStepF is0 F p t t ≤
+    roundStepF is0 word F p t t ≤
       (stepVsDef (Fintype.card I) is0 st (sameRecent p t).card (sameOwner p t).card : ℚ) / (PUNIT : ℚ) := by
   let sh := if is0 then shape0 else shapeM
   let hm : sh.m = 4 := by cases is0 <;> rfl
@@ -2299,38 +2323,36 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
   have hz_le : Fintype.card Z ≤ Q_PAIR := by rw [hz_card]; exact (Finset.card_le_univ Z).trans hq
   have hrem_card : Fintype.card {i : I // i ∉ Z} = rem := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
-  have hne_sh : Nonempty (ValidCW sh) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
   let MZ : Finset Z := Finset.univ.filter fun i : Z => p i.val = t
   have hMZc : MZ.card = m := card_MZ_eq_sameOwner p t
-  have h1 : roundStepF is0 F p t t ≤ 1 := (roundStepF_bounds is0 hF.1 p t t).2
+  have h1 : roundStepF is0 word F p t t ≤ 1 := (roundStepF_bounds is0 word hF.1 p t t).2
   -- Split `(l1, l2)` into `l1 = l2` and `NePair`.
-  have hsplit : roundStepF is0 F p t t =
+  have hsplit : roundStepF is0 word F p t t =
       (1 / 16 : ℚ) * umean Nibble (fun l =>
-        umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t l r w1 wi ∧ covGL hm p t l r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t.shift l) (t.shift l)) +
       (15 / 16 : ℚ) * umean NePair (fun lp =>
-        umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t lp.val.1 r w1 wi ∧ covGL hm p t lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t.shift lp.val.1) (t.shift lp.val.2)) :=
     umean_nibble_pair_split _
   -- Bound the `l1 = l2` part by `sSame / PUNIT^2`.
   have hSame : umean Nibble (fun l =>
-      umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-        umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t l r w1 wi ∧ covGL hm p t l r w2 wi then (1 : ℚ) else 0) *
+      umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL hm p t l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t.shift l) (t.shift l)) ≤
       ((∑ j ∈ Finset.range (z + 1), k2Entry is0 z mc j * esStep st.vs rem j (min j MCAP) : Nat) : ℚ) /
         ((PUNIT : ℚ) * (PUNIT : ℚ)) := by
     refine (umean_mono fun l => ?_).trans_eq (umean_const _ _)
     have hFstep (r : I → Nibble) :
-        umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t l r w1 wi ∧ covGL hm p t l r w2 wi then (1 : ℚ) else 0) *
+        umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+          (if covGL hm p t l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t.shift l) (t.shift l)) ≤
-        (umean (MZ → ValidCW sh) fun wi => (covProbZ is0 MZ l (fun i : Z => r i.val) wi) ^ 2) *
+        (umean (MZ → Rk) fun wi => (covProbZ is0 word MZ l (fun i : Z => r i.val) wi) ^ 2) *
         ((st.v2 0 0 0 0 : ℚ) * 0 +
          (st.vs (hitSet r l).card (min (Z ∩ hitSet r l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       simp only [mul_zero, zero_add]
@@ -2340,25 +2362,25 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
         have h := hF.2.1 (fun i => (p i).shift (r i)) (t.shift l)
         simp only [recent_shift, owner_shift] at h
         rwa [← hst_mcap.1] at h
-      have hcov : umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-            if covGL hm p t l r w1 wi ∧ covGL hm p t l r w2 wi then (1 : ℚ) else 0) =
-          umean (MZ → ValidCW sh) (fun wi => (covProbZ is0 MZ l (fun i : Z => r i.val) wi) ^ 2) := by
+      have hcov : umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            if covGL hm p t l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) =
+          umean (MZ → Rk) (fun wi => (covProbZ is0 word MZ l (fun i : Z => r i.val) wi) ^ 2) := by
         conv_lhs => enter [2, w1]; rw [umean_comm]
         rw [umean_comm]
         let MI : Finset I := sameOwner p t
-        let eW : (MI → ValidCW sh) ≃ (MZ → ValidCW sh) :=
+        let eW : (MI → Rk) ≃ (MZ → Rk) :=
           { toFun := fun f i => f ⟨i.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
             invFun := fun f i => f ⟨⟨i.val, sameOwner_subset p t i.property⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
             left_inv := fun f => funext fun ⟨_, _⟩ => rfl
             right_inv := fun f => funext fun ⟨⟨_, _⟩, _⟩ => rfl }
-        rw [← umean_equiv eW, ← umean_restrict_finset MI (A := ValidCW sh)]
+        rw [← umean_equiv eW, ← umean_restrict_finset MI (A := Rk)]
         refine umean_congr fun wi => ?_
         unfold covProbZ; dsimp only [eW]
         rw [umean_sq_eq]
         refine umean_congr fun w1 => umean_congr fun w2 => ?_
-        have e1 := covGL_iff_covLocalZ hm p t l r w1 wi
-        have e2 := covGL_iff_covLocalZ hm p t l r w2 wi
+        have e1 := covGL_iff_covLocalZR hm word p t l r w1 wi
+        have e2 := covGL_iff_covLocalZR hm word p t l r w2 wi
         exact (ind_mul_ind_iff e1.symm e2.symm).symm
       rw [hcov]
       exact mul_le_mul_of_nonneg_left hF' (umean_nonneg fun _ => sq_nonneg _)
@@ -2367,12 +2389,12 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
     rw [umean_split_finset Z]
     have hIZ (rZ : Z → Nibble) :
         umean ({i : I // i ∉ Z} → Nibble) (fun rIZ =>
-          (umean (MZ → ValidCW sh) fun wi =>
-            (covProbZ is0 MZ l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩) wi) ^ 2) *
+          (umean (MZ → Rk) fun wi =>
+            (covProbZ is0 word MZ l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩) wi) ^ 2) *
           ((st.vs (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card
                   (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card MCAP) : ℚ) /
             (PUNIT : ℚ))) ≤
-        (umean (MZ → ValidCW sh) fun wi => (covProbZ is0 MZ l rZ wi) ^ 2) *
+        (umean (MZ → Rk) fun wi => (covProbZ is0 word MZ l rZ wi) ^ 2) *
         ((esStep st.vs rem (Finset.univ.filter fun i : Z => rZ i = l).card
             (min (Finset.univ.filter fun i : Z => rZ i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       have harg : ∀ (rIZ : {i : I // i ∉ Z} → Nibble),
@@ -2396,13 +2418,13 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
         (min (Finset.univ.filter fun i : Z => rZ i = l).card MCAP)
     refine (umean_mono hIZ).trans ?_
     have hpart (rZ : Z → Nibble) :
-        (umean (MZ → ValidCW sh) fun wi => (covProbZ is0 MZ l rZ wi) ^ 2) *
+        (umean (MZ → Rk) fun wi => (covProbZ is0 word MZ l rZ wi) ^ 2) *
         ((esStep st.vs rem (Finset.univ.filter fun i : Z => rZ i = l).card
             (min (Finset.univ.filter fun i : Z => rZ i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) =
         ∑ j ∈ Finset.range (z + 1),
-          (umean (MZ → ValidCW sh) fun wi =>
+          (umean (MZ → Rk) fun wi =>
             (if (Finset.univ.filter fun i : Z => rZ i = l).card = j then (1 : ℚ) else 0) *
-              (covProbZ is0 MZ l rZ wi) ^ 2) *
+              (covProbZ is0 word MZ l rZ wi) ^ 2) *
           ((esStep st.vs rem j (min j MCAP) : ℚ) / (PUNIT : ℚ)) := by
       have hs := sum_hit_single_ind_eq_one l rZ
       rw [hz_card] at hs
@@ -2421,9 +2443,9 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
             ((k2Entry is0 z mc j : ℚ) / (PUNIT : ℚ)) * ((esStep st.vs rem j (min j MCAP) : ℚ) / (PUNIT : ℚ)) := by
           refine Finset.sum_le_sum fun j hj => mul_le_mul_of_nonneg_right ?_ (by positivity)
           have hjle : j ≤ Fintype.card Z := by rw [hz_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-          simpa only [hz_card, hMZc] using k2_hit_bound hCert is0 MZ l hz_le hjle
+          simpa only [hz_card, hMZc] using k2_hit_bound is0 word hloc MZ l hz_le hjle
       _ = _ := by push_cast; simp_rw [div_mul_div_comm, ← Finset.sum_div]
-  have hDiff := step_sDiff_sameRecent_bound hCert is0 st hst_mcap hq hF p t t rfl
+  have hDiff := step_sDiff_sameRecent_bound is0 word hloc st hst_mcap hq hF p t t rfl
   unfold stepVsDef; dsimp only
   refine min_one_le_cdiv_16PUNIT h1 ?_
   rw [hsplit]
@@ -2446,13 +2468,14 @@ theorem stepVs_round_bound {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Step S1 raw (`t₁ ≠ t₂`, `t₁.recent = t₂.recent`, `is0 = false`, arbitrary `(m1c, m2c)`). -/
 private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (st : PairState)
+    {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW shapeM) (hloc : PairLocal false word) (st : PairState)
     (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (p : I → Owner) (t1 t2 : Owner) (hne : t1 ≠ t2) (hrec : t1.recent = t2.recent) :
-    roundStepF false F p t1 t2 ≤
+    roundStepF false word F p t1 t2 ≤
       (stepV1Raw (Fintype.card I) st (sameRecent p t1).card
         (min (sameOwner p t1).card MCAP) (min (sameOwner p t2).card MCAP) : ℚ) / (PUNIT : ℚ) := by
   let q := Fintype.card I
@@ -2467,7 +2490,6 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
   have hz_card : Fintype.card Z = z := Fintype.card_coe Z
   have hrem_card : Fintype.card {i : I // i ∉ Z} = rem := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe]
-  have hne_sh : Nonempty (ValidCW shapeM) := ⟨rMWordEquiv ⟨0, by decide⟩⟩
   let M1Z : Finset Z := Finset.univ.filter fun i : Z => p i.val = t1
   let M2Z : Finset Z := Finset.univ.filter fun i : Z => p i.val = t2
   have hM1c : M1Z.card = m1 := card_MZ_eq_sameOwner p t1
@@ -2485,27 +2507,27 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
     exact Finset.card_le_univ _
   have hm12c_le_z : m1c + m2c ≤ z := by omega
   let c := z - m1c - m2c
-  have h1 : roundStepF false F p t1 t2 ≤ 1 := (roundStepF_bounds false hF.1 p t1 t2).2
-  have hsplit : roundStepF false F p t1 t2 =
+  have h1 : roundStepF false word F p t1 t2 ≤ 1 := (roundStepF_bounds false word hF.1 p t1 t2).2
+  have hsplit : roundStepF false word F p t1 t2 =
       (1 / 16 : ℚ) * umean Nibble (fun l =>
-        umean (I → Nibble) fun r => umean (ValidCW shapeM) fun w1 => umean (ValidCW shapeM) fun w2 =>
-          umean (I → ValidCW shapeM) fun wi =>
-            (if covGL (sh := shapeM) shapeM_m p t1 l r w1 wi ∧
-                covGL (sh := shapeM) shapeM_m p t2 l r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL (sh := shapeM) shapeM_m p t1 l r (word w1) (fun i => word (wi i)) ∧
+                covGL (sh := shapeM) shapeM_m p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) +
       (15 / 16 : ℚ) * umean NePair (fun lp =>
-        umean (I → Nibble) fun r => umean (ValidCW shapeM) fun w1 => umean (ValidCW shapeM) fun w2 =>
-          umean (I → ValidCW shapeM) fun wi =>
-            (if covGL (sh := shapeM) shapeM_m p t1 lp.val.1 r w1 wi ∧
-                covGL (sh := shapeM) shapeM_m p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL (sh := shapeM) shapeM_m p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧
+                covGL (sh := shapeM) shapeM_m p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) :=
     umean_nibble_pair_split _
   -- Bound the `l1 = l2` part via subset partition `M1' ⊔ M2' ⊔ C' = Z` + fiberwise Cauchy-Schwarz!
   have hSame : umean Nibble (fun l =>
-      umean (I → Nibble) fun r => umean (ValidCW shapeM) fun w1 => umean (ValidCW shapeM) fun w2 =>
-        umean (I → ValidCW shapeM) fun wi =>
-          (if covGL (sh := shapeM) shapeM_m p t1 l r w1 wi ∧
-              covGL (sh := shapeM) shapeM_m p t2 l r w2 wi then (1 : ℚ) else 0) *
+      umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL (sh := shapeM) shapeM_m p t1 l r (word w1) (fun i => word (wi i)) ∧
+              covGL (sh := shapeM) shapeM_m p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤
       ((cdiv (∑ v1 ∈ Finset.range (m1c + 1), ∑ v2 ∈ Finset.range (m2c + 1), ∑ jc ∈ Finset.range (c + 1),
           let j := v1 + v2 + jc
@@ -2532,13 +2554,13 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
     refine (umean_mono fun l => ?_).trans_eq (umean_const _ _)
     have ht_eq : t1.shift l = t2.shift l := Owner.shift_eq.mpr ⟨hrec, rfl⟩
     have hFstep (r : I → Nibble) :
-        umean (ValidCW shapeM) (fun w1 => umean (ValidCW shapeM) fun w2 => umean (I → ValidCW shapeM) fun wi =>
-          (if covGL (sh := shapeM) shapeM_m p t1 l r w1 wi ∧
-              covGL (sh := shapeM) shapeM_m p t2 l r w2 wi then (1 : ℚ) else 0) *
+        umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+          (if covGL (sh := shapeM) shapeM_m p t1 l r (word w1) (fun i => word (wi i)) ∧
+              covGL (sh := shapeM) shapeM_m p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤
-        (umean (I → ValidCW shapeM) fun wi =>
-          covProbZ false M1Z l (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
-          covProbZ false M2Z l (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) *
+        (umean (I → Rk) fun wi =>
+          covProbZ false word M1Z l (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
+          covProbZ false word M2Z l (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) *
         ((st.vs (hitSet r l).card (min (Z ∩ hitSet r l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       simp_rw [umean_mul_right]
       have hF' : F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l) ≤
@@ -2547,12 +2569,12 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         have h := hF.2.1 (fun i => (p i).shift (r i)) (t1.shift l)
         simp only [recent_shift, owner_shift] at h
         rwa [← hst_mcap.1] at h
-      have hcov : umean (ValidCW shapeM) (fun w1 => umean (ValidCW shapeM) fun w2 => umean (I → ValidCW shapeM) fun wi =>
-            if covGL (sh := shapeM) shapeM_m p t1 l r w1 wi ∧
-               covGL (sh := shapeM) shapeM_m p t2 l r w2 wi then (1 : ℚ) else 0) =
-          umean (I → ValidCW shapeM) (fun wi =>
-            covProbZ false M1Z l (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
-            covProbZ false M2Z l (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) := by
+      have hcov : umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            if covGL (sh := shapeM) shapeM_m p t1 l r (word w1) (fun i => word (wi i)) ∧
+               covGL (sh := shapeM) shapeM_m p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) =
+          umean (I → Rk) (fun wi =>
+            covProbZ false word M1Z l (fun i : Z => r i.val) (fun i : M1Z => wi i.val.val) *
+            covProbZ false word M2Z l (fun i : Z => r i.val) (fun i : M2Z => wi i.val.val)) := by
         conv_lhs => enter [2, w1]; rw [umean_comm]
         rw [umean_comm]
         refine umean_congr fun wi => ?_
@@ -2561,10 +2583,10 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         refine umean_congr fun w1 => ?_
         rw [← umean_mul_left]
         refine umean_congr fun w2 => ?_
-        have e1 := covGL_iff_covLocalZ (sh := shapeM) shapeM_m p t1 l r w1 wi
-        have e2 : covGL (sh := shapeM) shapeM_m p t2 l r w2 wi ↔
-            covLocalZ (sh := shapeM) shapeM_m M2Z l (fun i : Z => r i.val) w2 (fun i : M2Z => wi i.val.val) := by
-          rw [covGL_iff_covLocalZ (sh := shapeM) shapeM_m p t2 l r w2 wi]
+        have e1 := covGL_iff_covLocalZR (sh := shapeM) shapeM_m word p t1 l r w1 wi
+        have e2 : covGL (sh := shapeM) shapeM_m p t2 l r (word w2) (fun i => word (wi i)) ↔
+            covLocalZ (sh := shapeM) shapeM_m M2Z l (fun i : Z => r i.val) (word w2) (fun i : M2Z => word (wi i.val.val)) := by
+          rw [covGL_iff_covLocalZR (sh := shapeM) shapeM_m word p t2 l r w2 wi]
           apply forall_congr'; intro d; apply or_congr
           · constructor
             · rintro ⟨⟨⟨i, hi⟩, hiM⟩, hme⟩
@@ -2580,23 +2602,23 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         exact (ind_mul_ind_iff e1.symm e2.symm).symm
       rw [hcov]
       exact mul_le_mul_of_nonneg_left hF' (umean_nonneg fun wi =>
-        mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _))
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
     refine (umean_mono hFstep).trans ?_
     rw [umean_split_finset Z]
     -- Average over `rIZ` via `esStep_sound`
     have hIZ (rZ : Z → Nibble) :
         umean ({i : I // i ∉ Z} → Nibble) (fun rIZ =>
-          (umean (I → ValidCW shapeM) fun wi =>
-            covProbZ false M1Z l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩)
+          (umean (I → Rk) fun wi =>
+            covProbZ false word M1Z l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩)
               (fun i : M1Z => wi i.val.val) *
-            covProbZ false M2Z l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩)
+            covProbZ false word M2Z l (fun i : Z => if hi : i.val ∈ Z then rZ ⟨i.val, hi⟩ else rIZ ⟨i.val, hi⟩)
               (fun i : M2Z => wi i.val.val)) *
           ((st.vs (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card
                   (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card MCAP) : ℚ) /
             (PUNIT : ℚ))) ≤
-        (umean (I → ValidCW shapeM) fun wi =>
-          covProbZ false M1Z l rZ (fun i : M1Z => wi i.val.val) *
-          covProbZ false M2Z l rZ (fun i : M2Z => wi i.val.val)) *
+        (umean (I → Rk) fun wi =>
+          covProbZ false word M1Z l rZ (fun i : M1Z => wi i.val.val) *
+          covProbZ false word M2Z l rZ (fun i : M2Z => wi i.val.val)) *
         ((esStep st.vs rem (Finset.univ.filter fun i : Z => rZ i = l).card
             (min (Finset.univ.filter fun i : Z => rZ i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       have harg : ∀ (rIZ : {i : I // i ∉ Z} → Nibble),
@@ -2604,7 +2626,7 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         funext ⟨i, hi⟩; simp [hi]
       simp_rw [harg, umean_mul_left]
       refine mul_le_mul_of_nonneg_left ?_ (umean_nonneg fun wi =>
-        mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _))
+        mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _))
       have hc : ∀ rIZ : {i : I // i ∉ Z} → Nibble,
           (st.vs (hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card
                  (min (Z ∩ hitSet (fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩) l).card MCAP) : ℚ) /
@@ -2638,9 +2660,9 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 (fun i => if h : i ∈ H1 then l else (g1 ⟨i, h⟩).val,
                  fun i => if h : i ∈ H2 then l else (g2 ⟨i, h⟩).val,
                  fun i => if h : i ∈ HC then l else (gC ⟨i, h⟩).val)
-              (umean (I → ValidCW shapeM) fun wi =>
-                covProbZ false M1Z l rZ (fun i : M1Z => wi i.val.val) *
-                covProbZ false M2Z l rZ (fun i : M2Z => wi i.val.val)) *
+              (umean (I → Rk) fun wi =>
+                covProbZ false word M1Z l rZ (fun i : M1Z => wi i.val.val) *
+                covProbZ false word M2Z l rZ (fun i : M2Z => wi i.val.val)) *
               ((esStep st.vs rem (Finset.univ.filter fun i : Z => rZ i = l).card
                   (min (Finset.univ.filter fun i : Z => rZ i = l).card MCAP) : ℚ) / (PUNIT : ℚ))) ≤
         ((pRnd1 (sq1 * sq2) : ℚ) / (PUNIT : ℚ)) *
@@ -2682,24 +2704,24 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
       dsimp only [mkR] at hcnt
       simp_rw [hcnt, umean_mul_right]
       refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-      -- Apply Cauchy-Schwarz over `(O1 → _) × (O2 → _) × (OC → _) × (I → ValidCW shapeM)`!
+      -- Apply Cauchy-Schwarz over `(O1 → _) × (O2 → _) × (OC → _) × (I → Rk)`!
       let Ω := (O1 → {x : Nibble // x ≠ l}) × (O2 → {x : Nibble // x ≠ l}) ×
-               (OC → {x : Nibble // x ≠ l}) × (I → ValidCW shapeM)
-      let f1 : Ω → ℚ := fun x => covProbZ false M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
-      let f2 : Ω → ℚ := fun x => covProbZ false M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
+               (OC → {x : Nibble // x ≠ l}) × (I → Rk)
+      let f1 : Ω → ℚ := fun x => covProbZ false word M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
+      let f2 : Ω → ℚ := fun x => covProbZ false word M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
       have hrewE : umean (O1 → {x : Nibble // x ≠ l}) (fun g1 =>
             umean (O2 → {x : Nibble // x ≠ l}) fun g2 =>
               umean (OC → {x : Nibble // x ≠ l}) fun gC =>
-                umean (I → ValidCW shapeM) fun wi =>
-                  covProbZ false M1Z l (mkR g1 g2 gC) (fun i : M1Z => wi i.val.val) *
-                  covProbZ false M2Z l (mkR g1 g2 gC) (fun i : M2Z => wi i.val.val)) =
+                umean (I → Rk) fun wi =>
+                  covProbZ false word M1Z l (mkR g1 g2 gC) (fun i : M1Z => wi i.val.val) *
+                  covProbZ false word M2Z l (mkR g1 g2 gC) (fun i : M2Z => wi i.val.val)) =
           umean Ω (fun x => f1 x * f2 x) := by
         rw [umean_prod]; refine umean_congr fun g1 => ?_
         rw [umean_prod]; refine umean_congr fun g2 => ?_
         rw [umean_prod]
       rw [hrewE]
       have hE0 : 0 ≤ umean Ω (fun x => f1 x * f2 x) :=
-        umean_nonneg fun x => mul_nonneg (covProbZ_nonneg _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _)
+        umean_nonneg fun x => mul_nonneg (covProbZ_nonneg _ _ _ _ _ _) (covProbZ_nonneg _ _ _ _ _ _)
       have hcs := umean_cauchy_schwarz f1 f2
       let A1 : Nat := if m1c = MCAP then PUNIT else loc2GL256 false v1 (m1c - v1) ((m2c - v2) + (c - jc))
       let A2 : Nat := if m2c = MCAP then PUNIT else loc2GL256 false v2 (m2c - v2) ((m1c - v1) + (c - jc))
@@ -2724,8 +2746,8 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               have := congrArg Fin.val h; dsimp at this; split_ifs at this <;> omega⟩⟩
           calc umean Ω (fun x => f1 x ^ 2) ≤ umean Ω (fun _ => (1 : ℚ)) :=
                 umean_mono fun x => by
-                  have h0 := covProbZ_nonneg false M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
-                  have h1' := covProbZ_le_one false M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
+                  have h0 := covProbZ_nonneg false word M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
+                  have h1' := covProbZ_le_one false word M1Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M1Z => x.2.2.2 i.val.val)
                   dsimp only [f1]; nlinarith
             _ = 1 := umean_const _ _
         · simp only [A1, if_neg hcap]
@@ -2749,17 +2771,17 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 rw [hm1_eq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
               left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
               right_inv := fun ⟨_, _⟩ => rfl }
-          let eO : (O1 → {x : Nibble // x ≠ l}) × (O1 → ValidCW shapeM) ≃
-              (O1 → {x : Nibble // x ≠ l} × ValidCW shapeM) :=
-            (funProdEquiv O1 {x : Nibble // x ≠ l} (ValidCW shapeM)).symm
+          let eO : (O1 → {x : Nibble // x ≠ l}) × (O1 → Rk) ≃
+              (O1 → {x : Nibble // x ≠ l} × Rk) :=
+            (funProdEquiv O1 {x : Nibble // x ≠ l} (Rk)).symm
           let eU : (O2 → {x : Nibble // x ≠ l}) × (OC → {x : Nibble // x ≠ l}) ≃
               (U1 → {x : Nibble // x ≠ l}) :=
             (Equiv.sumArrowEquivProdArrow O2 OC {x : Nibble // x ≠ l}).symm
           let eAll : ((O1 → {x : Nibble // x ≠ l}) × (O2 → {x : Nibble // x ≠ l}) ×
-                (OC → {x : Nibble // x ≠ l}) × (H1 → ValidCW shapeM) × (O1 → ValidCW shapeM) ×
-                ValidCW shapeM × ValidCW shapeM) ≃
-              ((ValidCW shapeM × ValidCW shapeM) ×
-                (((H1 → ValidCW shapeM) × (O1 → {x : Nibble // x ≠ l} × ValidCW shapeM)) ×
+                (OC → {x : Nibble // x ≠ l}) × (H1 → Rk) × (O1 → Rk) ×
+                Rk × Rk) ≃
+              ((Rk × Rk) ×
+                (((H1 → Rk) × (O1 → {x : Nibble // x ≠ l} × Rk)) ×
                   (U1 → {x : Nibble // x ≠ l}))) :=
             { toFun := fun ⟨g1, g2, gC, wH, wO, w1, w2⟩ => ((w1, w2), ((wH, eO (g1, wO)), eU (g2, gC)))
               invFun := fun ⟨(w1, w2), ((wH, go), gU)⟩ =>
@@ -2770,38 +2792,38 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 refine Prod.ext rfl (Prod.ext (Prod.ext rfl rfl) ?_)
                 funext u; cases u <;> rfl }
           have hreord : umean Ω (fun x => f1 x ^ 2) =
-              umean ((ValidCW shapeM × ValidCW shapeM) ×
-                (((H1 → ValidCW shapeM) × (O1 → {x : Nibble // x ≠ l} × ValidCW shapeM)) ×
+              umean ((Rk × Rk) ×
+                (((H1 → Rk) × (O1 → {x : Nibble // x ≠ l} × Rk)) ×
                   (U1 → {x : Nibble // x ≠ l}))) (fun q =>
-                if (∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m q.1.1 (q.2.1.1 h) d) ∨
-                      (∃ o : O1, otherMeetsGL shapeM_m l q.1.1 (q.2.1.2 o) d) ∨
+                if (∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m (word q.1.1) (word (q.2.1.1 h)) d) ∨
+                      (∃ o : O1, otherMeetsGL shapeM_m l (word q.1.1) ((q.2.1.2 o).1, word (q.2.1.2 o).2) d) ∨
                       crossCoversBlock l q.2.2 d) ∧
-                   (∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m q.1.2 (q.2.1.1 h) d) ∨
-                      (∃ o : O1, otherMeetsGL shapeM_m l q.1.2 (q.2.1.2 o) d) ∨
+                   (∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m (word q.1.2) (word (q.2.1.1 h)) d) ∨
+                      (∃ o : O1, otherMeetsGL shapeM_m l (word q.1.2) ((q.2.1.2 o).1, word (q.2.1.2 o).2) d) ∨
                       crossCoversBlock l q.2.2 d)
                 then (1 : ℚ) else 0) := by
             rw [← umean_equiv eAll]
             rw [umean_prod, umean_prod]; refine umean_congr fun g1 => ?_
             rw [umean_prod, umean_prod]; refine umean_congr fun g2 => ?_
             rw [umean_prod, umean_prod]; refine umean_congr fun gC => ?_
-            let eW : (M1I → ValidCW shapeM) ≃ (M1' → ValidCW shapeM) := Equiv.arrowCongr heqM1.symm (Equiv.refl _)
-            have hstepW : umean (I → ValidCW shapeM) (fun wi => f1 (g1, g2, gC, wi) ^ 2) =
-                umean (M1' → ValidCW shapeM) (fun wi =>
-                  (covProbZ false M1' l (mkR g1 g2 gC) wi) ^ 2) := by
-              rw [← umean_equiv eW, ← umean_restrict_finset M1I (A := ValidCW shapeM)]
+            let eW : (M1I → Rk) ≃ (M1' → Rk) := Equiv.arrowCongr heqM1.symm (Equiv.refl _)
+            have hstepW : umean (I → Rk) (fun wi => f1 (g1, g2, gC, wi) ^ 2) =
+                umean (M1' → Rk) (fun wi =>
+                  (covProbZ false word M1' l (mkR g1 g2 gC) wi) ^ 2) := by
+              rw [← umean_equiv eW, ← umean_restrict_finset M1I (A := Rk)]
               refine umean_congr fun wi => ?_
               dsimp only [f1, eW, heqM1, Equiv.arrowCongr_apply]
               congr 1; unfold covProbZ; dsimp only
               refine umean_congr fun w => if_congr ?_ rfl rfl
               subst hm1_eq; rfl
-            rw [hstepW, umean_split_finset H1 (A := ValidCW shapeM)]
+            rw [hstepW, umean_split_finset H1 (A := Rk)]
             simp_rw [covProbZ, umean_sq_eq, umean_prod]
             refine umean_congr fun wH => umean_congr fun wO => umean_congr fun w1 => umean_congr fun w2 => ?_
-            have hiff (w : ValidCW shapeM) :
-                covLocalZ (sh := shapeM) shapeM_m M1' l (mkR g1 g2 gC) w
-                  (fun i => if h : i ∈ H1 then wH ⟨i, h⟩ else wO ⟨i, h⟩) ↔
-                ∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m w (wH h) d) ∨
-                  (∃ o : O1, otherMeetsGL shapeM_m l w (g1 o, wO o) d) ∨
+            have hiff (w : Rk) :
+                covLocalZ (sh := shapeM) shapeM_m M1' l (mkR g1 g2 gC) (word w)
+                  (fun i => word (if h : i ∈ H1 then wH ⟨i, h⟩ else wO ⟨i, h⟩)) ↔
+                ∀ d : Fin 4, (∃ h : H1, hitMeetsGL shapeM_m (word w) (word (wH h)) d) ∨
+                  (∃ o : O1, otherMeetsGL shapeM_m l (word w) (g1 o, word (wO o)) d) ∨
                   crossCoversBlock l (eU (g2, gC)) d := by
               apply forall_congr'; intro d; constructor
               · rintro (⟨i, hi⟩ | hcr)
@@ -2843,7 +2865,7 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                   · exact ⟨i, hn1, by simp only [mkR, funSplit3Equiv, Equiv.coe_fn_symm_mk, hn1, h2, hHC, ↓reduceDIte]; exact hi⟩
             exact ind_mul_ind_iff (hiff w1) (hiff w2)
           rw [hreord]
-          have hloc := guardless_local2_umean256 hCert false l H1 O1 U1
+          have hloc := guardless_local2_umean256 false word hloc l H1 O1 U1
           rw [hH1c, hO1c, hU1c] at hloc
           exact (umean_fintype_congr _ _ _).trans_le hloc
       -- Bound `umean (f2^2) ≤ A2 / PUNIT` (symmetric!)
@@ -2855,8 +2877,8 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               have := congrArg Fin.val h; dsimp at this; split_ifs at this <;> omega⟩⟩
           calc umean Ω (fun x => f2 x ^ 2) ≤ umean Ω (fun _ => (1 : ℚ)) :=
                 umean_mono fun x => by
-                  have h0 := covProbZ_nonneg false M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
-                  have h1' := covProbZ_le_one false M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
+                  have h0 := covProbZ_nonneg false word M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
+                  have h1' := covProbZ_le_one false word M2Z l (mkR x.1 x.2.1 x.2.2.1) (fun i : M2Z => x.2.2.2 i.val.val)
                   dsimp only [f2]; nlinarith
             _ = 1 := umean_const _ _
         · simp only [A2, if_neg hcap]
@@ -2879,17 +2901,17 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 rw [hm2_eq]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp i.property).2⟩⟩
               left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
               right_inv := fun ⟨_, _⟩ => rfl }
-          let eO : (O2 → {x : Nibble // x ≠ l}) × (O2 → ValidCW shapeM) ≃
-              (O2 → {x : Nibble // x ≠ l} × ValidCW shapeM) :=
-            (funProdEquiv O2 {x : Nibble // x ≠ l} (ValidCW shapeM)).symm
+          let eO : (O2 → {x : Nibble // x ≠ l}) × (O2 → Rk) ≃
+              (O2 → {x : Nibble // x ≠ l} × Rk) :=
+            (funProdEquiv O2 {x : Nibble // x ≠ l} (Rk)).symm
           let eU : (O1 → {x : Nibble // x ≠ l}) × (OC → {x : Nibble // x ≠ l}) ≃
               (U2 → {x : Nibble // x ≠ l}) :=
             (Equiv.sumArrowEquivProdArrow O1 OC {x : Nibble // x ≠ l}).symm
           let eAll : ((O1 → {x : Nibble // x ≠ l}) × (O2 → {x : Nibble // x ≠ l}) ×
-                (OC → {x : Nibble // x ≠ l}) × (H2 → ValidCW shapeM) × (O2 → ValidCW shapeM) ×
-                ValidCW shapeM × ValidCW shapeM) ≃
-              ((ValidCW shapeM × ValidCW shapeM) ×
-                (((H2 → ValidCW shapeM) × (O2 → {x : Nibble // x ≠ l} × ValidCW shapeM)) ×
+                (OC → {x : Nibble // x ≠ l}) × (H2 → Rk) × (O2 → Rk) ×
+                Rk × Rk) ≃
+              ((Rk × Rk) ×
+                (((H2 → Rk) × (O2 → {x : Nibble // x ≠ l} × Rk)) ×
                   (U2 → {x : Nibble // x ≠ l}))) :=
             { toFun := fun ⟨g1, g2, gC, wH, wO, w1, w2⟩ => ((w1, w2), ((wH, eO (g2, wO)), eU (g1, gC)))
               invFun := fun ⟨(w1, w2), ((wH, go), gU)⟩ =>
@@ -2900,38 +2922,38 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 refine Prod.ext rfl (Prod.ext (Prod.ext rfl rfl) ?_)
                 funext u; cases u <;> rfl }
           have hreord : umean Ω (fun x => f2 x ^ 2) =
-              umean ((ValidCW shapeM × ValidCW shapeM) ×
-                (((H2 → ValidCW shapeM) × (O2 → {x : Nibble // x ≠ l} × ValidCW shapeM)) ×
+              umean ((Rk × Rk) ×
+                (((H2 → Rk) × (O2 → {x : Nibble // x ≠ l} × Rk)) ×
                   (U2 → {x : Nibble // x ≠ l}))) (fun q =>
-                if (∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m q.1.1 (q.2.1.1 h) d) ∨
-                      (∃ o : O2, otherMeetsGL shapeM_m l q.1.1 (q.2.1.2 o) d) ∨
+                if (∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m (word q.1.1) (word (q.2.1.1 h)) d) ∨
+                      (∃ o : O2, otherMeetsGL shapeM_m l (word q.1.1) ((q.2.1.2 o).1, word (q.2.1.2 o).2) d) ∨
                       crossCoversBlock l q.2.2 d) ∧
-                   (∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m q.1.2 (q.2.1.1 h) d) ∨
-                      (∃ o : O2, otherMeetsGL shapeM_m l q.1.2 (q.2.1.2 o) d) ∨
+                   (∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m (word q.1.2) (word (q.2.1.1 h)) d) ∨
+                      (∃ o : O2, otherMeetsGL shapeM_m l (word q.1.2) ((q.2.1.2 o).1, word (q.2.1.2 o).2) d) ∨
                       crossCoversBlock l q.2.2 d)
                 then (1 : ℚ) else 0) := by
             rw [← umean_equiv eAll]
             rw [umean_prod, umean_prod]; refine umean_congr fun g1 => ?_
             rw [umean_prod, umean_prod]; refine umean_congr fun g2 => ?_
             rw [umean_prod, umean_prod]; refine umean_congr fun gC => ?_
-            let eW : (M2I → ValidCW shapeM) ≃ (M2' → ValidCW shapeM) := Equiv.arrowCongr heqM2.symm (Equiv.refl _)
-            have hstepW : umean (I → ValidCW shapeM) (fun wi => f2 (g1, g2, gC, wi) ^ 2) =
-                umean (M2' → ValidCW shapeM) (fun wi =>
-                  (covProbZ false M2' l (mkR g1 g2 gC) wi) ^ 2) := by
-              rw [← umean_equiv eW, ← umean_restrict_finset M2I (A := ValidCW shapeM)]
+            let eW : (M2I → Rk) ≃ (M2' → Rk) := Equiv.arrowCongr heqM2.symm (Equiv.refl _)
+            have hstepW : umean (I → Rk) (fun wi => f2 (g1, g2, gC, wi) ^ 2) =
+                umean (M2' → Rk) (fun wi =>
+                  (covProbZ false word M2' l (mkR g1 g2 gC) wi) ^ 2) := by
+              rw [← umean_equiv eW, ← umean_restrict_finset M2I (A := Rk)]
               refine umean_congr fun wi => ?_
               dsimp only [f2, eW, heqM2, Equiv.arrowCongr_apply]
               congr 1; unfold covProbZ; dsimp only
               refine umean_congr fun w => if_congr ?_ rfl rfl
               subst hm2_eq; rfl
-            rw [hstepW, umean_split_finset H2 (A := ValidCW shapeM)]
+            rw [hstepW, umean_split_finset H2 (A := Rk)]
             simp_rw [covProbZ, umean_sq_eq, umean_prod]
             refine umean_congr fun wH => umean_congr fun wO => umean_congr fun w1 => umean_congr fun w2 => ?_
-            have hiff (w : ValidCW shapeM) :
-                covLocalZ (sh := shapeM) shapeM_m M2' l (mkR g1 g2 gC) w
-                  (fun i => if h : i ∈ H2 then wH ⟨i, h⟩ else wO ⟨i, h⟩) ↔
-                ∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m w (wH h) d) ∨
-                  (∃ o : O2, otherMeetsGL shapeM_m l w (g2 o, wO o) d) ∨
+            have hiff (w : Rk) :
+                covLocalZ (sh := shapeM) shapeM_m M2' l (mkR g1 g2 gC) (word w)
+                  (fun i => word (if h : i ∈ H2 then wH ⟨i, h⟩ else wO ⟨i, h⟩)) ↔
+                ∀ d : Fin 4, (∃ h : H2, hitMeetsGL shapeM_m (word w) (word (wH h)) d) ∨
+                  (∃ o : O2, otherMeetsGL shapeM_m l (word w) (g2 o, word (wO o)) d) ∨
                   crossCoversBlock l (eU (g1, gC)) d := by
               apply forall_congr'; intro d; constructor
               · rintro (⟨i, hi⟩ | hcr)
@@ -2976,7 +2998,7 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                   · exact ⟨i, hn2, by simp only [mkR, funSplit3Equiv, Equiv.coe_fn_symm_mk, hn1, hn2, hHC, ↓reduceDIte]; exact hi⟩
             exact ind_mul_ind_iff (hiff w1) (hiff w2)
           rw [hreord]
-          have hloc := guardless_local2_umean256 hCert false l H2 O2 U2
+          have hloc := guardless_local2_umean256 false word hloc l H2 O2 U2
           rw [hH2c, hO2c, hU2c] at hloc
           exact (umean_fintype_congr _ _ _).trans_le hloc
       have hsq := hcs.trans (mul_le_mul hf1_le hf2_le (umean_nonneg fun _ => sq_nonneg _) (by positivity))
@@ -3054,15 +3076,15 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
           rw [← div_div]
           exact div_le_div_of_nonneg_right (cdiv_le_rat _ (16 ^ z) (by positivity)) (by positivity)
   have hDiff : umean NePair (fun lp =>
-      umean (I → Nibble) fun r => umean (ValidCW shapeM) fun w1 => umean (ValidCW shapeM) fun w2 =>
-        umean (I → ValidCW shapeM) fun wi =>
-          (if covGL (sh := shapeM) shapeM_m p t1 lp.val.1 r w1 wi ∧
-              covGL (sh := shapeM) shapeM_m p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+      umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL (sh := shapeM) shapeM_m p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧
+              covGL (sh := shapeM) shapeM_m p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
       ((∑ a ∈ Finset.range (z + 1), ∑ b ∈ Finset.range (z - a + 1),
           pRnd1 (sqSEntry false z m1c a b * sqSEntry false z m2c b a) *
             e2Step st.v2 rem a (min a MCAP) b (min b MCAP) : Nat) : ℚ) / ((PUNIT : ℚ) * (PUNIT : ℚ)) :=
-    step_sDiff_sameRecent_bound hCert false st hst_mcap hq hF p t1 t2 hrec
+    step_sDiff_sameRecent_bound false word hloc st hst_mcap hq hF p t1 t2 hrec
   unfold stepV1Raw; rw [if_pos hm12c_le_z]; dsimp only
   refine min_one_le_cdiv_16PUNIT h1 ?_
   rw [hsplit]
@@ -3084,34 +3106,36 @@ private theorem stepV1Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Step S1 (`t₁ ≠ t₂`, `t₁.recent = t₂.recent`, `is0 = false`): `stepV1Def` bound. -/
 theorem stepV1_round_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (st : PairState)
+    {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW shapeM) (hloc : PairLocal false word) (st : PairState)
     (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (hF_symm : ∀ p t1 t2, F p t1 t2 = F p t2 t1)
     (p : I → Owner) (t1 t2 : Owner) (hne : t1 ≠ t2) (hrec : t1.recent = t2.recent) :
-    roundStepF false F p t1 t2 ≤
+    roundStepF false word F p t1 t2 ≤
       (stepV1Def (Fintype.card I) st (sameRecent p t1).card
         (sameOwner p t1).card (sameOwner p t2).card : ℚ) / (PUNIT : ℚ) := by
   unfold stepV1Def; dsimp only
   by_cases hle : min (sameOwner p t1).card MCAP ≤ min (sameOwner p t2).card MCAP
   · rw [if_pos hle]
-    exact stepV1Raw_round_bound hCert st hst_mcap hq hF p t1 t2 hne hrec
-  · rw [if_neg hle, roundStepF_symm false hF_symm p t1 t2]
+    exact stepV1Raw_round_bound word hloc st hst_mcap hq hF p t1 t2 hne hrec
+  · rw [if_neg hle, roundStepF_symm false word hF_symm p t1 t2]
     have hZeq : sameRecent p t2 = sameRecent p t1 := by ext i; simp [sameRecent, hrec]
     rw [← hZeq]
-    exact stepV1Raw_round_bound hCert st hst_mcap hq hF p t2 t1 hne.symm hrec.symm
+    exact stepV1Raw_round_bound word hloc st hst_mcap hq hF p t2 t1 hne.symm hrec.symm
 
 /-- Step S2 raw (`t₁.recent ≠ t₂.recent`, both `is0 = true` and `is0 = false`). -/
 private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (is0 : Bool) (st : PairState)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_unit : st.leUnit) (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (p : I → Owner) (t1 t2 : Owner) (hrec : t1.recent ≠ t2.recent) :
-    roundStepF is0 F p t1 t2 ≤
+    roundStepF is0 word F p t1 t2 ≤
       (stepV2Raw (Fintype.card I) is0 st (sameRecent p t1).card (min (sameOwner p t1).card MCAP)
         (sameRecent p t2).card (min (sameOwner p t2).card MCAP) : ℚ) / (PUNIT : ℚ) := by
   let sh := if is0 then shape0 else shapeM
@@ -3141,47 +3165,45 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
     rw [Fintype.card_congr heq, Fintype.card_subtype_compl, Fintype.card_coe,
         Finset.card_union_of_disjoint hdisjZ]
     omega
-  have : Nonempty (ValidCW sh) := by
-    cases is0; exact ⟨rMWordEquiv ⟨0, by decide⟩⟩; exact ⟨r0WordEquiv ⟨0, by decide⟩⟩
   let M1Z : Finset Z1 := Finset.univ.filter fun i : Z1 => p i.val = t1
   let M2Z : Finset Z2 := Finset.univ.filter fun i : Z2 => p i.val = t2
   have hM1c : M1Z.card = (sameOwner p t1).card := card_MZ_eq_sameOwner p t1
   have hM2c : M2Z.card = (sameOwner p t2).card := card_MZ_eq_sameOwner p t2
-  have h1 : roundStepF is0 F p t1 t2 ≤ 1 := (roundStepF_bounds is0 hF.1 p t1 t2).2
-  have hsplit : roundStepF is0 F p t1 t2 =
+  have h1 : roundStepF is0 word F p t1 t2 ≤ 1 := (roundStepF_bounds is0 word hF.1 p t1 t2).2
+  have hsplit : roundStepF is0 word F p t1 t2 =
       (1 / 16 : ℚ) * umean Nibble (fun l =>
-        umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) +
       (15 / 16 : ℚ) * umean NePair (fun lp =>
-        umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) :=
     umean_nibble_pair_split _
   -- Factorization helper for `(w1, w2, wi)` on disjoint `Z1, Z2`!
   have hcov_fac (l1 l2 : Nibble) (r1 : Z1 → Nibble) (r2 : Z2 → Nibble) (rR : R → Nibble) :
-      umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-        if covGL hm p t1 l1 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)) w1 wi ∧
-           covGL hm p t2 l2 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)) w2 wi then (1 : ℚ) else 0) =
-      (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l1 r1 wi1) *
-      (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l2 r2 wi2) := by
+      umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+        if covGL hm p t1 l1 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)) (word w1) (fun i => word (wi i)) ∧
+           covGL hm p t2 l2 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)) (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) =
+      (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l1 r1 wi1) *
+      (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l2 r2 wi2) := by
     let r := (funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)
-    change umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-        if covGL hm p t1 l1 r w1 wi ∧ covGL hm p t2 l2 r w2 wi then (1 : ℚ) else 0) = _
+    change umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+        if covGL hm p t1 l1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) = _
     conv_lhs => enter [2, w1]; rw [umean_comm]
     rw [umean_comm]
     rw [umean_split3_finset Z1 Z2 hdisjZ]
-    have hstep (wi1 : Z1 → ValidCW sh) (wi2 : Z2 → ValidCW sh) (wiR : R → ValidCW sh) :
-        umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 =>
-          if covGL hm p t1 l1 r w1 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (wi1, wi2, wiR)) ∧
-             covGL hm p t2 l2 r w2 ((funSplit3Equiv Z1 Z2 hdisjZ).symm (wi1, wi2, wiR)) then (1 : ℚ) else 0) =
-        covProbZ is0 M1Z l1 r1 (fun i : M1Z => wi1 i.val) *
-        covProbZ is0 M2Z l2 r2 (fun i : M2Z => wi2 i.val) := by
+    have hstep (wi1 : Z1 → Rk) (wi2 : Z2 → Rk) (wiR : R → Rk) :
+        umean (Rk) (fun w1 => umean (Rk) fun w2 =>
+          if covGL hm p t1 l1 r (word w1) (fun i => word (((funSplit3Equiv Z1 Z2 hdisjZ).symm (wi1, wi2, wiR)) i)) ∧
+             covGL hm p t2 l2 r (word w2) (fun i => word (((funSplit3Equiv Z1 Z2 hdisjZ).symm (wi1, wi2, wiR)) i)) then (1 : ℚ) else 0) =
+        covProbZ is0 word M1Z l1 r1 (fun i : M1Z => wi1 i.val) *
+        covProbZ is0 word M2Z l2 r2 (fun i : M2Z => wi2 i.val) := by
       let wi := (funSplit3Equiv Z1 Z2 hdisjZ).symm (wi1, wi2, wiR)
-      change umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 =>
-          if covGL hm p t1 l1 r w1 wi ∧ covGL hm p t2 l2 r w2 wi then (1 : ℚ) else 0) = _
+      change umean (Rk) (fun w1 => umean (Rk) fun w2 =>
+          if covGL hm p t1 l1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) = _
       unfold covProbZ; dsimp only
       rw [← umean_mul_right]; refine umean_congr fun w1 => ?_
       rw [← umean_mul_left]; refine umean_congr fun w2 => ?_
@@ -3189,38 +3211,38 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
       have hr2 : (fun i : Z2 => r i.val) = r2 := funext fun ⟨i, hi⟩ => by
         have hn1 : i ∉ Z1 := Finset.disjoint_right.mp hdisjZ hi
         simp [r, funSplit3Equiv, hn1, hi]
-      have hwi1 : (fun i : M1Z => wi i.val.val) = (fun i : M1Z => wi1 i.val) :=
+      have hwi1 : (fun i : M1Z => word (wi i.val.val)) = (fun i : M1Z => word (wi1 i.val)) :=
         funext fun ⟨⟨i, hi⟩, _⟩ => by simp [wi, funSplit3Equiv, hi]
-      have hwi2 : (fun i : M2Z => wi i.val.val) = (fun i : M2Z => wi2 i.val) :=
+      have hwi2 : (fun i : M2Z => word (wi i.val.val)) = (fun i : M2Z => word (wi2 i.val)) :=
         funext fun ⟨⟨i, hi⟩, _⟩ => by
           have hn1 : i ∉ Z1 := Finset.disjoint_right.mp hdisjZ hi
           simp [wi, funSplit3Equiv, hn1, hi]
-      have e1 := covGL_iff_covLocalZ hm p t1 l1 r w1 wi
-      have e2 := covGL_iff_covLocalZ hm p t2 l2 r w2 wi
+      have e1 := covGL_iff_covLocalZR hm word p t1 l1 r w1 wi
+      have e2 := covGL_iff_covLocalZR hm word p t2 l2 r w2 wi
       rw [hr1, hwi1] at e1
       rw [hr2, hwi2] at e2
       exact (ind_mul_ind_iff e1.symm e2.symm).symm
     simp_rw [hstep, umean_const, umean_mul_left, umean_mul_right]
     congr 1
-    · exact umean_restrict_finset M1Z (A := ValidCW sh) _
-    · exact umean_restrict_finset M2Z (A := ValidCW sh) _
+    · exact umean_restrict_finset M1Z (A := Rk) _
+    · exact umean_restrict_finset M2Z (A := Rk) _
   -- Subcase 1: `l₁ = l₂ = l` (`sSameR`)
   have hSame : umean Nibble (fun l =>
-      umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-        umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) *
+      umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤
       (pRnd1 (∑ j1 ∈ Finset.range (z1 + 1), k1Entry is0 z1 m1c j1 * s2Ts1 q is0 st z1 z2 m2c j1) : ℚ) /
         (PUNIT : ℚ) := by
     refine (umean_mono fun l => ?_).trans_eq (umean_const _ _)
-    have hE1 : umean (I → Nibble) (fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) *
+    have hE1 : umean (I → Nibble) (fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤ 1 := by
-      calc _ ≤ umean (I → Nibble) (fun _ => umean (ValidCW sh) fun _ => umean (ValidCW sh) fun _ =>
-              umean (I → ValidCW sh) fun _ => (1 : ℚ)) :=
+      calc _ ≤ umean (I → Nibble) (fun _ => umean (Rk) fun _ => umean (Rk) fun _ =>
+              umean (I → Rk) fun _ => (1 : ℚ)) :=
             umean_mono fun r => umean_mono fun w1 => umean_mono fun w2 => umean_mono fun wi => by
-              by_cases hc : covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi
+              by_cases hc : covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i))
               · rw [if_pos hc, one_mul]; exact (hF.1 _ _ _).2
               · rw [if_neg hc, zero_mul]; norm_num
         _ = 1 := by simp [umean_const]
@@ -3230,11 +3252,11 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
     have hperR (r1 : Z1 → Nibble) (r2 : Z2 → Nibble) :
         umean (R → Nibble) (fun rR =>
           let r := (funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)
-          umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) *
+          umean (Rk) fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            (if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤
-        (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
-        (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+        (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
+        (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
         ((e1Step st.v1 rem
             ((Finset.univ.filter fun i : Z1 => r1 i = l).card +
              (Finset.univ.filter fun i : Z2 => r2 i = l).card)
@@ -3242,11 +3264,11 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
             (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
       have hpt (rR : R → Nibble) :
           let r := (funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)
-          umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) *
+          umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+            (if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l)) ≤
-          ((umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
-           (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2)) *
+          ((umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
+           (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2)) *
           ((st.v1 ((Finset.univ.filter fun i : Z1 => r1 i = l).card +
                    (Finset.univ.filter fun i : Z2 => r2 i = l).card +
                    (Finset.univ.filter fun i : R => rR i = l).card)
@@ -3254,11 +3276,11 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                   (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
         intro r
         simp_rw [umean_mul_right]
-        rw [show (umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-              if covGL hm p t1 l r w1 wi ∧ covGL hm p t2 l r w2 wi then (1 : ℚ) else 0) = _
+        rw [show (umean (Rk) fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+              if covGL hm p t1 l r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 l r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) = _
             from hcov_fac l l r1 r2 rR]
-        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _)
-          (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _))
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _)
+          (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _))
         have h := hF.2.2.1 (fun i => (p i).shift (r i)) (t1.shift l) (t2.shift l) ht_ne rfl
         simp only [recent_shift, owner_shift] at h
         rw [← hst_mcap.2.1] at h
@@ -3271,8 +3293,8 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         exact h
       refine (umean_mono hpt).trans ?_
       rw [umean_mul_left]
-      refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _)
-        (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _))
+      refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _)
+        (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _))
       simpa only [hR_card] using e1Step_sound (R := R) st.v1 l
         ((Finset.univ.filter fun i : Z1 => r1 i = l).card +
          (Finset.univ.filter fun i : Z2 => r2 i = l).card)
@@ -3282,8 +3304,8 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
     -- Partition `r1` by `j1` and `r2` by `j2`!
     have hsplit1 (r1 : Z1 → Nibble) :
         umean (Z2 → Nibble) (fun r2 =>
-          (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
-          (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+          (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
+          (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
           ((e1Step st.v1 rem
               ((Finset.univ.filter fun i : Z1 => r1 i = l).card +
                (Finset.univ.filter fun i : Z2 => r2 i = l).card)
@@ -3291,12 +3313,12 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ))) ≤
         ∑ j1 ∈ Finset.range (z1 + 1),
           (if (Finset.univ.filter fun i : Z1 => r1 i = l).card = j1 then (1 : ℚ) else 0) *
-          (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
+          (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
           ((s2Ts1 q is0 st z1 z2 m2c j1 : ℚ) / (PUNIT : ℚ)) := by
       have hs1 := sum_hit_single_ind_eq_one l r1; rw [hz1_card] at hs1
       have hrew1 : ∀ r2 : Z2 → Nibble,
-          (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
-          (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+          (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
+          (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
           ((e1Step st.v1 rem
               ((Finset.univ.filter fun i : Z1 => r1 i = l).card +
                (Finset.univ.filter fun i : Z2 => r2 i = l).card)
@@ -3304,8 +3326,8 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) =
           ∑ j1 ∈ Finset.range (z1 + 1),
             (if (Finset.univ.filter fun i : Z1 => r1 i = l).card = j1 then (1 : ℚ) else 0) *
-            (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) *
-            ((umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+            (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) *
+            ((umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
              ((e1Step st.v1 rem (j1 + (Finset.univ.filter fun i : Z2 => r2 i = l).card)
                  (min j1 MCAP) (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ))) := by
         intro r2
@@ -3319,30 +3341,30 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               · rw [if_neg hj1, zero_mul, zero_mul, zero_mul]
       simp_rw [hrew1, umean_sum, umean_mul_left]
       refine Finset.sum_le_sum fun j1 _ => mul_le_mul_of_nonneg_left ?_
-        (mul_nonneg (by split_ifs <;> norm_num) (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _))
+        (mul_nonneg (by split_ifs <;> norm_num) (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _))
       -- Bound the inner `r2` average by `s2Ts1 / PUNIT`!
       have hinner_le1 : umean (Z2 → Nibble) (fun r2 =>
-            (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+            (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
             ((e1Step st.v1 rem (j1 + (Finset.univ.filter fun i : Z2 => r2 i = l).card)
                 (min j1 MCAP) (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ))) ≤ 1 := by
         calc _ ≤ umean (Z2 → Nibble) (fun _ => (1 : ℚ)) := umean_mono fun r2 => by
-              have h1' : umean (M2Z → ValidCW sh) (fun wi2 => covProbZ is0 M2Z l r2 wi2) ≤ 1 :=
-                (umean_mono fun wi2 => covProbZ_le_one is0 M2Z l r2 wi2).trans_eq (umean_const _ _)
+              have h1' : umean (M2Z → Rk) (fun wi2 => covProbZ is0 word M2Z l r2 wi2) ≤ 1 :=
+                (umean_mono fun wi2 => covProbZ_le_one is0 word M2Z l r2 wi2).trans_eq (umean_const _ _)
               have h2' : (e1Step st.v1 rem (j1 + (Finset.univ.filter fun i : Z2 => r2 i = l).card)
                   (min j1 MCAP) (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ) ≤ 1 := by
                 rw [div_le_one pUnit_pos_q]; exact_mod_cast e1Step_le_unit hst_unit.2.1 _ _ _ _
-              nlinarith [umean_nonneg fun wi2 => covProbZ_nonneg is0 M2Z l r2 wi2]
+              nlinarith [umean_nonneg fun wi2 => covProbZ_nonneg is0 word M2Z l r2 wi2]
           _ = 1 := umean_const _ _
       unfold s2Ts1; dsimp only
       refine (le_min hinner_le1 ?_).trans (min_one_le_pRnd1 _)
       have hrew2 (r2 : Z2 → Nibble) :
-          (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z l r2 wi2) *
+          (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z l r2 wi2) *
           ((e1Step st.v1 rem (j1 + (Finset.univ.filter fun i : Z2 => r2 i = l).card)
               (min j1 MCAP) (min (Finset.univ.filter fun i : Z2 => r2 i = l).card MCAP) : ℚ) / (PUNIT : ℚ)) =
           ∑ j2 ∈ Finset.range (z2 + 1),
-            (umean (M2Z → ValidCW sh) fun wi2 =>
+            (umean (M2Z → Rk) fun wi2 =>
               (if (Finset.univ.filter fun i : Z2 => r2 i = l).card = j2 then (1 : ℚ) else 0) *
-                covProbZ is0 M2Z l r2 wi2) *
+                covProbZ is0 word M2Z l r2 wi2) *
             ((e1Step st.v1 rem (j1 + j2) (min j1 MCAP) (min j2 MCAP) : ℚ) / (PUNIT : ℚ)) := by
         have hs2 := sum_hit_single_ind_eq_one l r2; rw [hz2_card] at hs2
         calc _ = 1 * _ := (one_mul _).symm
@@ -3360,7 +3382,7 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 ((e1Step st.v1 rem (j1 + j2) (min j1 MCAP) (min j2 MCAP) : ℚ) / (PUNIT : ℚ)) := by
             refine Finset.sum_le_sum fun j2 hj2 => mul_le_mul_of_nonneg_right ?_ (by positivity)
             have hj2le : j2 ≤ Fintype.card Z2 := by rw [hz2_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj2)
-            simpa only [hz2_card, hM2c] using k1_hit_bound hCert is0 M2Z l hz2_le hj2le
+            simpa only [hz2_card, hM2c] using k1_hit_bound is0 word hloc M2Z l hz2_le hj2le
         _ = _ := by simp_rw [div_mul_div_comm, ← Finset.sum_div, ← Nat.cast_mul, ← Nat.cast_sum]; rfl
     refine (umean_mono hsplit1).trans ?_
     simp_rw [umean_sum, umean_mul_right]
@@ -3371,13 +3393,13 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
           have hj1le : j1 ≤ Fintype.card Z1 := by rw [hz1_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
           have hrew : umean (Z1 → Nibble) (fun r1 =>
                 (if (Finset.univ.filter fun i : Z1 => r1 i = l).card = j1 then (1 : ℚ) else 0) *
-                umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z l r1 wi1) =
-              umean (Z1 → Nibble) (fun r1 => umean (M1Z → ValidCW sh) fun wi1 =>
+                umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z l r1 wi1) =
+              umean (Z1 → Nibble) (fun r1 => umean (M1Z → Rk) fun wi1 =>
                 (if (Finset.univ.filter fun i : Z1 => r1 i = l).card = j1 then (1 : ℚ) else 0) *
-                covProbZ is0 M1Z l r1 wi1) :=
+                covProbZ is0 word M1Z l r1 wi1) :=
             umean_congr fun r1 => (umean_mul_left _ _).symm
           rw [hrew]
-          simpa only [hz1_card, hM1c] using k1_hit_bound hCert is0 M1Z l hz1_le hj1le
+          simpa only [hz1_card, hM1c] using k1_hit_bound is0 word hloc M1Z l hz1_le hj1le
       _ = _ := by push_cast; simp_rw [div_mul_div_comm, ← Finset.sum_div]
   -- Subcase 2: `l₁ ≠ l₂` (`sDiff = pRnd1 (sI + sII)`) via `T_I / T_II` `L¹–L∞` split!
   let sI := ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
@@ -3385,42 +3407,42 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
   let sII := ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
     min (m16Exact z1 j1 k2) (k1Entry is0 z1 m1c j1) * s2TII q is0 st z1 z2 m2c j1 k2
   have hDiff : umean NePair (fun lp =>
-      umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-        umean (I → ValidCW sh) fun wi =>
-          (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+      umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+        umean (I → Rk) fun wi =>
+          (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
             F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
       (pRnd1 (sI + sII) : ℚ) / (PUNIT : ℚ) := by
     have hD1 : umean NePair (fun lp =>
-          umean (I → Nibble) fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-            umean (I → ValidCW sh) fun wi =>
-              (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+          umean (I → Nibble) fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+            umean (I → Rk) fun wi =>
+              (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
                 F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤ 1 := by
       have : Nonempty NePair := ⟨⟨(⟨0, by decide⟩, ⟨1, by decide⟩), by decide⟩⟩
-      calc _ ≤ umean NePair (fun _ => umean (I → Nibble) fun _ => umean (ValidCW sh) fun _ =>
-              umean (ValidCW sh) fun _ => umean (I → ValidCW sh) fun _ => (1 : ℚ)) :=
+      calc _ ≤ umean NePair (fun _ => umean (I → Nibble) fun _ => umean (Rk) fun _ =>
+              umean (Rk) fun _ => umean (I → Rk) fun _ => (1 : ℚ)) :=
             umean_mono fun lp => umean_mono fun r => umean_mono fun w1 => umean_mono fun w2 => umean_mono fun wi => by
-              by_cases hc : covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi
+              by_cases hc : covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i))
               · rw [if_pos hc, one_mul]; exact (hF.1 _ _ _).2
               · rw [if_neg hc, zero_mul]; norm_num
         _ = 1 := by simp [umean_const]
     refine (le_min hD1 ?_).trans (min_one_le_pRnd1 _)
     -- Define the two independent event probabilities `p1` and `p2` at fixed `lp : NePair`!
     let p1 (lp : NePair) (j1 k2 : Nat) : ℚ :=
-      umean (Z1 → Nibble) fun r1 => umean (M1Z → ValidCW sh) fun wi1 =>
+      umean (Z1 → Nibble) fun r1 => umean (M1Z → Rk) fun wi1 =>
         (if (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card = j1 ∧
             (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card = k2 then (1 : ℚ) else 0) *
-          covProbZ is0 M1Z lp.val.1 r1 wi1
+          covProbZ is0 word M1Z lp.val.1 r1 wi1
     let p2 (lp : NePair) (j2 k1 : Nat) : ℚ :=
-      umean (Z2 → Nibble) fun r2 => umean (M2Z → ValidCW sh) fun wi2 =>
+      umean (Z2 → Nibble) fun r2 => umean (M2Z → Rk) fun wi2 =>
         (if (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card = j2 ∧
             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card = k1 then (1 : ℚ) else 0) *
-          covProbZ is0 M2Z lp.val.2 r2 wi2
+          covProbZ is0 word M2Z lp.val.2 r2 wi2
     let W (j1 k1 j2 k2 : Nat) : ℚ :=
       (e2Step st.v2 rem (j1 + k1) (min j1 MCAP) (j2 + k2) (min j2 MCAP) : ℚ) / (PUNIT : ℚ)
     have hp1_nn (lp : NePair) (j1 k2 : Nat) : 0 ≤ p1 lp j1 k2 :=
-      umean_nonneg fun _ => umean_nonneg fun _ => mul_nonneg (by split_ifs <;> norm_num) (covProbZ_nonneg _ _ _ _ _)
+      umean_nonneg fun _ => umean_nonneg fun _ => mul_nonneg (by split_ifs <;> norm_num) (covProbZ_nonneg _ _ _ _ _ _)
     have hp2_nn (lp : NePair) (j2 k1 : Nat) : 0 ≤ p2 lp j2 k1 :=
-      umean_nonneg fun _ => umean_nonneg fun _ => mul_nonneg (by split_ifs <;> norm_num) (covProbZ_nonneg _ _ _ _ _)
+      umean_nonneg fun _ => umean_nonneg fun _ => mul_nonneg (by split_ifs <;> norm_num) (covProbZ_nonneg _ _ _ _ _ _)
     have hW_nn (j1 k1 j2 k2 : Nat) : 0 ≤ W j1 k1 j2 k2 := by dsimp only [W]; positivity
     have hW_le1 (j1 k1 j2 k2 : Nat) : W j1 k1 j2 k2 ≤ 1 := by
       dsimp only [W]; rw [div_le_one pUnit_pos_q]; exact_mod_cast e2Step_le_unit hst_unit.2.2 _ _ _ _ _
@@ -3428,14 +3450,14 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
         ∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.range (z2 - j2 + 1), p2 lp j2 k1 ≤ 1 := by
       dsimp only [p2]
       simp_rw [← umean_sum]
-      calc _ ≤ umean (Z2 → Nibble) (fun r2 => umean (M2Z → ValidCW sh) fun _ =>
+      calc _ ≤ umean (Z2 → Nibble) (fun r2 => umean (M2Z → Rk) fun _ =>
               ∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.range (z2 - j2 + 1),
                 (if (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card = j2 ∧
                     (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card = k1 then (1 : ℚ) else 0)) :=
             umean_mono fun r2 => umean_mono fun wi2 => Finset.sum_le_sum fun j2 _ => Finset.sum_le_sum fun k1 _ => by
               by_cases hc : (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card = j2 ∧
                             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card = k1
-              · rw [if_pos hc, one_mul]; exact covProbZ_le_one is0 M2Z lp.val.2 r2 wi2
+              · rw [if_pos hc, one_mul]; exact covProbZ_le_one is0 word M2Z lp.val.2 r2 wi2
               · rw [if_neg hc, zero_mul]
         _ = 1 := by
             have h1' : ∀ r2 : Z2 → Nibble,
@@ -3446,9 +3468,9 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
             simp_rw [h1', umean_const]
     -- Expand per-`lp` expectation into `T_I` (`k1 = 0`) + `T_II` (`1 ≤ k1 ≤ z2 - j2`)!
     have hper_lp (lp : NePair) :
-        umean (I → Nibble) (fun r => umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 =>
-          umean (I → ValidCW sh) fun wi =>
-            (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) (fun r => umean (Rk) fun w1 => umean (Rk) fun w2 =>
+          umean (I → Rk) fun wi =>
+            (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
               F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
         (∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
           p1 lp j1 k2 * ∑ j2 ∈ Finset.range (z2 + 1), p2 lp j2 0 * W j1 0 j2 k2) +
@@ -3458,22 +3480,22 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
       have hperR (r1 : Z1 → Nibble) (r2 : Z2 → Nibble) :
           umean (R → Nibble) (fun rR =>
             let r := (funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)
-            umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-              (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+            umean (Rk) fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+              (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
                 F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
-          (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z lp.val.1 r1 wi1) *
-          (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z lp.val.2 r2 wi2) *
+          (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z lp.val.1 r1 wi1) *
+          (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z lp.val.2 r2 wi2) *
           W (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card
             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card
             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card
             (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card := by
         have hpt (rR : R → Nibble) :
             let r := (funSplit3Equiv Z1 Z2 hdisjZ).symm (r1, r2, rR)
-            umean (ValidCW sh) (fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-              (if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) *
+            umean (Rk) (fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+              (if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) *
                 F (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2)) ≤
-            ((umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z lp.val.1 r1 wi1) *
-             (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z lp.val.2 r2 wi2)) *
+            ((umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z lp.val.1 r1 wi1) *
+             (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z lp.val.2 r2 wi2)) *
             ((st.v2 ((Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card +
                      (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card +
                      (Finset.univ.filter fun i : R => rR i = lp.val.1).card)
@@ -3484,11 +3506,11 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                     (min (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card MCAP) : ℚ) / (PUNIT : ℚ)) := by
           intro r
           simp_rw [umean_mul_right]
-          rw [show (umean (ValidCW sh) fun w1 => umean (ValidCW sh) fun w2 => umean (I → ValidCW sh) fun wi =>
-                if covGL hm p t1 lp.val.1 r w1 wi ∧ covGL hm p t2 lp.val.2 r w2 wi then (1 : ℚ) else 0) = _
+          rw [show (umean (Rk) fun w1 => umean (Rk) fun w2 => umean (I → Rk) fun wi =>
+                if covGL hm p t1 lp.val.1 r (word w1) (fun i => word (wi i)) ∧ covGL hm p t2 lp.val.2 r (word w2) (fun i => word (wi i)) then (1 : ℚ) else 0) = _
               from hcov_fac lp.val.1 lp.val.2 r1 r2 rR]
-          refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _)
-            (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _))
+          refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _)
+            (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _))
           have h := hF.2.2.2 (fun i => (p i).shift (r i)) (t1.shift lp.val.1) (t2.shift lp.val.2) lp.property
           simp only [recent_shift, owner_shift] at h
           rw [← hst_mcap.2.2] at h
@@ -3499,8 +3521,8 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
           congr 2; rw [Nat.add_comm (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card]
         refine (umean_mono hpt).trans ?_
         rw [umean_mul_left]
-        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _)
-          (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _))
+        refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _)
+          (umean_nonneg fun _ => covProbZ_nonneg _ _ _ _ _ _))
         simpa only [hR_card] using e2Step_sound (R := R) st.v2 lp.property
           ((Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card +
            (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card)
@@ -3510,27 +3532,27 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
           (min (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card MCAP)
       refine (umean_mono fun r1 => umean_mono fun r2 => hperR r1 r2).trans_eq ?_
       have hpart (r1 : Z1 → Nibble) (r2 : Z2 → Nibble) :
-          (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z lp.val.1 r1 wi1) *
-          (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z lp.val.2 r2 wi2) *
+          (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z lp.val.1 r1 wi1) *
+          (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z lp.val.2 r2 wi2) *
           W (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card
             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card
             (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card
             (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card =
           ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
-            ((umean (M1Z → ValidCW sh) fun wi1 =>
+            ((umean (M1Z → Rk) fun wi1 =>
                 (if (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card = j1 ∧
                     (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card = k2 then (1 : ℚ) else 0) *
-                  covProbZ is0 M1Z lp.val.1 r1 wi1) *
+                  covProbZ is0 word M1Z lp.val.1 r1 wi1) *
              (∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.range (z2 - j2 + 1),
-                (umean (M2Z → ValidCW sh) fun wi2 =>
+                (umean (M2Z → Rk) fun wi2 =>
                   (if (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card = j2 ∧
                       (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card = k1 then (1 : ℚ) else 0) *
-                    covProbZ is0 M2Z lp.val.2 r2 wi2) *
+                    covProbZ is0 word M2Z lp.val.2 r2 wi2) *
                 W j1 k1 j2 k2)) := by
         have hs1 := sum_hit_pair_ind_eq_one lp.property r1; rw [hz1_card] at hs1
         have hs2 := sum_hit_pair_ind_eq_one lp.property.symm r2; rw [hz2_card] at hs2
-        calc _ = 1 * (1 * ((umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z lp.val.1 r1 wi1) *
-                  (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z lp.val.2 r2 wi2) *
+        calc _ = 1 * (1 * ((umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z lp.val.1 r1 wi1) *
+                  (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z lp.val.2 r2 wi2) *
                   W (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card
                     (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card
                     (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card
@@ -3558,17 +3580,17 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
               · rw [if_neg h12, zero_mul, umean_mul_left, zero_mul, zero_mul]
       have hinner_r1 (r1 : Z1 → Nibble) :
           umean (Z2 → Nibble) (fun r2 =>
-            (umean (M1Z → ValidCW sh) fun wi1 => covProbZ is0 M1Z lp.val.1 r1 wi1) *
-            (umean (M2Z → ValidCW sh) fun wi2 => covProbZ is0 M2Z lp.val.2 r2 wi2) *
+            (umean (M1Z → Rk) fun wi1 => covProbZ is0 word M1Z lp.val.1 r1 wi1) *
+            (umean (M2Z → Rk) fun wi2 => covProbZ is0 word M2Z lp.val.2 r2 wi2) *
             W (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card
               (Finset.univ.filter fun i : Z2 => r2 i = lp.val.1).card
               (Finset.univ.filter fun i : Z2 => r2 i = lp.val.2).card
               (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card) =
           ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
-            ((umean (M1Z → ValidCW sh) fun wi1 =>
+            ((umean (M1Z → Rk) fun wi1 =>
                 (if (Finset.univ.filter fun i : Z1 => r1 i = lp.val.1).card = j1 ∧
                     (Finset.univ.filter fun i : Z1 => r1 i = lp.val.2).card = k2 then (1 : ℚ) else 0) *
-                  covProbZ is0 M1Z lp.val.1 r1 wi1) *
+                  covProbZ is0 word M1Z lp.val.1 r1 wi1) *
              (∑ j2 ∈ Finset.range (z2 + 1), ∑ k1 ∈ Finset.range (z2 - j2 + 1),
                 p2 lp j2 k1 * W j1 k1 j2 k2)) := by
         simp_rw [hpart]
@@ -3614,7 +3636,7 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                 (((min (m16Exact z2 j2 0) (k1Entry is0 z2 m2c j2) : Nat) : ℚ) / (PUNIT : ℚ)) * W j1 0 j2 k2 := by
               refine Finset.sum_le_sum fun j2 hj2 => mul_le_mul_of_nonneg_right ?_ (hW_nn _ _ _ _)
               have hj2le : j2 ≤ Fintype.card Z2 := by rw [hz2_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj2)
-              simpa only [hz2_card, hM2c, ← Nat.cast_min] using pointwise_k1_bound hCert is0 M2Z lp.property.symm hz2_le hj2le (b := 0)
+              simpa only [hz2_card, hM2c, ← Nat.cast_min] using pointwise_k1_bound is0 word hloc M2Z lp.property.symm hz2_le hj2le (b := 0)
           _ = _ := by
               dsimp only [W]
               simp_rw [div_mul_div_comm, ← Finset.sum_div, ← Nat.cast_mul, ← Nat.cast_sum, Nat.add_zero]
@@ -3634,7 +3656,7 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
             refine Finset.sum_le_sum fun j1 hj1 => Finset.sum_le_sum fun k2 _ =>
               mul_le_mul_of_nonneg_right ?_ (by positivity)
             have hj1le : j1 ≤ Fintype.card Z1 := by rw [hz1_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj1)
-            simpa only [hz1_card, hM1c] using pigeon_k1_bound hCert is0 M1Z (a := j1) (b := k2) hz1_le hj1le
+            simpa only [hz1_card, hM1c] using pigeon_k1_bound is0 word hloc M1Z (a := j1) (b := k2) hz1_le hj1le
         _ = (sI : ℚ) / ((PUNIT : ℚ) * (PUNIT : ℚ)) := by
             dsimp only [sI]; push_cast; simp_rw [div_mul_div_comm, ← Finset.sum_div]
     -- Bound Term II (`1 ≤ k1 ≤ z2 - j2`) by `sII / PUNIT^2`!
@@ -3655,7 +3677,7 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
             rw [← umean_mul_left]
             refine umean_mono fun lp => mul_le_mul_of_nonneg_right ?_
               (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => mul_nonneg (hp2_nn _ _ _) (hW_nn _ _ _ _))
-            simpa only [hz1_card, hM1c, ← Nat.cast_min] using pointwise_k1_bound hCert is0 M1Z lp.property hz1_le hj1le (b := k2)
+            simpa only [hz1_card, hM1c, ← Nat.cast_min] using pointwise_k1_bound is0 word hloc M1Z lp.property hz1_le hj1le (b := k2)
         _ ≤ ∑ j1 ∈ Finset.range (z1 + 1), ∑ k2 ∈ Finset.range (z1 - j1 + 1),
               (((min (m16Exact z1 j1 k2) (k1Entry is0 z1 m1c j1) : Nat) : ℚ) / (PUNIT : ℚ)) *
               ((s2TII q is0 st z1 z2 m2c j1 k2 : ℚ) / (PUNIT : ℚ)) := by
@@ -3685,13 +3707,13 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
                     mul_le_mul_of_nonneg_right ?_ (hW_nn _ _ _ _)
                   have hj2le : j2 ≤ Fintype.card Z2 := by rw [hz2_card]; exact Nat.lt_succ_iff.mp (Finset.mem_range.mp hj2)
                   have hsw := umean_nePair_swap (fun l1 l2 =>
-                    umean (Z2 → Nibble) fun r2 => umean (M2Z → ValidCW sh) fun wi2 =>
+                    umean (Z2 → Nibble) fun r2 => umean (M2Z → Rk) fun wi2 =>
                       (if (Finset.univ.filter fun i : Z2 => r2 i = l1).card = j2 ∧
                           (Finset.univ.filter fun i : Z2 => r2 i = l2).card = k1 then (1 : ℚ) else 0) *
-                        covProbZ is0 M2Z l1 r2 wi2)
+                        covProbZ is0 word M2Z l1 r2 wi2)
                   dsimp only [p2]
                   rw [hsw]
-                  simpa only [hz2_card, hM2c] using pigeon_k1_bound hCert is0 M2Z (a := j2) (b := k1) hz2_le hj2le
+                  simpa only [hz2_card, hM2c] using pigeon_k1_bound is0 word hloc M2Z (a := j2) (b := k1) hz2_le hj2le
               _ = _ := by
                   dsimp only [W]
                   simp_rw [div_mul_div_comm, ← Finset.sum_div, ← Nat.cast_mul, ← Nat.cast_sum]
@@ -3714,14 +3736,15 @@ private theorem stepV2Raw_round_bound {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Step S2 (`t₁.recent ≠ t₂.recent`, both `is0 = true` and `is0 = false`): `stepV2Def` bound. -/
 theorem stepV2_round_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (is0 : Bool) (st : PairState)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_unit : st.leUnit) (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (hF_symm : ∀ p t1 t2, F p t1 t2 = F p t2 t1)
     (p : I → Owner) (t1 t2 : Owner) (hrec : t1.recent ≠ t2.recent) :
-    roundStepF is0 F p t1 t2 ≤
+    roundStepF is0 word F p t1 t2 ≤
       (stepV2Def (Fintype.card I) is0 st (sameRecent p t1).card (sameOwner p t1).card
         (sameRecent p t2).card (sameOwner p t2).card : ℚ) / (PUNIT : ℚ) := by
   unfold stepV2Def; dsimp only
@@ -3729,59 +3752,60 @@ theorem stepV2_round_bound {I : Type} [Fintype I] [DecidableEq I]
       ((sameRecent p t1).card = (sameRecent p t2).card ∧
         min (sameOwner p t1).card MCAP ≤ min (sameOwner p t2).card MCAP)
   · rw [if_pos hord]
-    exact stepV2Raw_round_bound hCert is0 st hst_unit hst_mcap hq hF p t1 t2 hrec
-  · rw [if_neg hord, roundStepF_symm is0 hF_symm p t1 t2]
-    exact stepV2Raw_round_bound hCert is0 st hst_unit hst_mcap hq hF p t2 t1 hrec.symm
+    exact stepV2Raw_round_bound is0 word hloc st hst_unit hst_mcap hq hF p t1 t2 hrec
+  · rw [if_neg hord, roundStepF_symm is0 word hF_symm p t1 t2]
+    exact stepV2Raw_round_bound is0 word hloc st hst_unit hst_mcap hq hF p t2 t1 hrec.symm
 
 /-- Complete 1-round preservation of the 3-state invariant `PairStateBound`. -/
 theorem stepPairDef_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (is0 : Bool) (st : PairState)
+    (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
+    (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_unit : st.leUnit) (hst_mcap : pairStateMinMcapInv st)
     (hq : Fintype.card I ≤ Q_PAIR)
     {F : (I → Owner) → Owner → Owner → ℚ}
     (hF : PairStateBound st F)
     (hF_symm : ∀ p t1 t2, F p t1 t2 = F p t2 t1) :
-    PairStateBound (stepPairDef (Fintype.card I) is0 st) (roundStepF is0 F) := by
-  refine ⟨roundStepF_bounds is0 hF.1,
-    stepVs_round_bound hCert is0 st hst_mcap hq hF,
+    PairStateBound (stepPairDef (Fintype.card I) is0 st) (roundStepF is0 word F) := by
+  refine ⟨roundStepF_bounds is0 word hF.1,
+    stepVs_round_bound is0 word hloc st hst_mcap hq hF,
     fun p t1 t2 hne hrec => ?_,
-    stepV2_round_bound hCert is0 st hst_unit hst_mcap hq hF hF_symm⟩
+    stepV2_round_bound is0 word hloc st hst_unit hst_mcap hq hF hF_symm⟩
   dsimp only [stepPairDef]
   cases is0
-  · exact stepV1_round_bound hCert st hst_mcap hq hF hF_symm p t1 t2 hne hrec
+  · exact stepV1_round_bound word hloc st hst_mcap hq hF hF_symm p t1 t2 hne hrec
   · rw [if_pos rfl, div_self pUnit_pos_q.ne']
-    exact (roundStepF_bounds true hF.1 p t1 t2).2
+    exact (roundStepF_bounds true word hF.1 p t1 t2).2
 
 /-! ### 8. Backward Induction (`passSuf_pair_bound`), Root Projection, & Main Theorem -/
 
 private theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
     (k : Nat) (p : I → Owner) (t1 t2 : Owner) :
-    pairSufF (k + 1) p t1 t2 = roundStepF false (pairSufF k) p t1 t2 := by
-  let eH1 : (I → SufTape (k + 1)) ≃ (I → Nibble × ValidCW shapeM) × (I → SufTape k) :=
-    funProdEquiv I (Nibble × ValidCW shapeM) (SufTape k)
-  let eH0 : (I → Nibble × ValidCW shapeM) ≃ (I → Nibble) × (I → ValidCW shapeM) :=
-    funProdEquiv I Nibble (ValidCW shapeM)
+    pairSufF (k + 1) p t1 t2 = roundStepF false rkWordM (pairSufF k) p t1 t2 := by
+  let eH1 : (I → SufTape (k + 1)) ≃ (I → Nibble × BgsRankM) × (I → SufTape k) :=
+    funProdEquiv I (Nibble × BgsRankM) (SufTape k)
+  let eH0 : (I → Nibble × BgsRankM) ≃ (I → Nibble) × (I → BgsRankM) :=
+    funProdEquiv I Nibble BgsRankM
   unfold pairSufF roundStepF; dsimp only [Bool.false_eq_true, ↓reduceIte]
   rw [umean_prod, umean_prod]
   refine umean_congr fun l1 => ?_
-  have hrew1 (w1 : ValidCW shapeM) :
+  have hrew1 (w1 : BgsRankM) :
       umean (SufTape k) (fun x1' => umean (SufTape (k + 1)) fun x2 => umean (I → SufTape (k + 1)) fun h =>
         if passSuf (k + 1) p t1 ((l1, w1), x1') h ∧ passSuf (k + 1) p t2 x2 h then (1 : ℚ) else 0) =
-      umean Nibble (fun l2 => umean (I → Nibble) fun r => umean (ValidCW shapeM) fun w2 =>
-        umean (I → ValidCW shapeM) fun wi =>
-          (if covGL (sh := shapeM) shapeM_m p t1 l1 r w1 wi ∧
-              covGL (sh := shapeM) shapeM_m p t2 l2 r w2 wi then (1 : ℚ) else 0) *
+      umean Nibble (fun l2 => umean (I → Nibble) fun r => umean (BgsRankM) fun w2 =>
+        umean (I → BgsRankM) fun wi =>
+          (if covGL (sh := shapeM) shapeM_m p t1 l1 r (rkWordM w1) (fun i => rkWordM (wi i)) ∧
+              covGL (sh := shapeM) shapeM_m p t2 l2 r (rkWordM w2) (fun i => rkWordM (wi i)) then (1 : ℚ) else 0) *
           umean (SufTape k) (fun x1' => umean (SufTape k) fun x2' => umean (I → SufTape k) fun h' =>
             if passSuf k (fun i => (p i).shift (r i)) (t1.shift l1) x1' h' ∧
                passSuf k (fun i => (p i).shift (r i)) (t2.shift l2) x2' h' then (1 : ℚ) else 0)) := by
     rw [umean_comm]; rw [umean_prod, umean_prod]
     refine umean_congr fun l2 => ?_
-    have hrew2 (w2 : ValidCW shapeM) :
+    have hrew2 (w2 : BgsRankM) :
         umean (SufTape k) (fun x2' => umean (SufTape k) fun x1' => umean (I → SufTape (k + 1)) fun h =>
           if passSuf (k + 1) p t1 ((l1, w1), x1') h ∧ passSuf (k + 1) p t2 ((l2, w2), x2') h then (1 : ℚ) else 0) =
-        umean (I → Nibble) (fun r => umean (I → ValidCW shapeM) fun wi =>
-          (if covGL (sh := shapeM) shapeM_m p t1 l1 r w1 wi ∧
-              covGL (sh := shapeM) shapeM_m p t2 l2 r w2 wi then (1 : ℚ) else 0) *
+        umean (I → Nibble) (fun r => umean (I → BgsRankM) fun wi =>
+          (if covGL (sh := shapeM) shapeM_m p t1 l1 r (rkWordM w1) (fun i => rkWordM (wi i)) ∧
+              covGL (sh := shapeM) shapeM_m p t2 l2 r (rkWordM w2) (fun i => rkWordM (wi i)) then (1 : ℚ) else 0) *
           umean (SufTape k) (fun x1' => umean (SufTape k) fun x2' => umean (I → SufTape k) fun h' =>
             if passSuf k (fun i => (p i).shift (r i)) (t1.shift l1) x1' h' ∧
                passSuf k (fun i => (p i).shift (r i)) (t2.shift l2) x2' h' then (1 : ℚ) else 0)) := by
@@ -3796,8 +3820,8 @@ private theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
       rw [← umean_mul_left]; refine umean_congr fun x1' => ?_
       rw [← umean_mul_left]; refine umean_congr fun x2' => ?_
       rw [← umean_mul_left]; refine umean_congr fun h' => ?_
-      by_cases hc : covGL (sh := shapeM) shapeM_m p t1 l1 r w1 wi ∧
-                    covGL (sh := shapeM) shapeM_m p t2 l2 r w2 wi
+      by_cases hc : covGL (sh := shapeM) shapeM_m p t1 l1 r (rkWordM w1) (fun i => rkWordM (wi i)) ∧
+                    covGL (sh := shapeM) shapeM_m p t2 l2 r (rkWordM w2) (fun i => rkWordM (wi i))
       · simp only [passSuf, eH1, eH0, funProdEquiv, Equiv.coe_fn_symm_mk, hc,
           ↓reduceIte, true_and, one_mul]
       · have hnot : ¬ (passSuf (k + 1) p t1 ((l1, w1), x1') (fun i => ((r i, wi i), h' i)) ∧
@@ -3810,13 +3834,13 @@ private theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
   rw [umean_comm]
   refine umean_congr fun l2 => ?_
   rw [umean_comm]
-  rfl
 
 /-- Backward induction through rounds `11` down to `1`: `pairSufF k` satisfies `PairStateBound (pairStateRev q k)`. -/
 theorem passSuf_pair_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (hq : Fintype.card I ≤ Q_PAIR) :
+    (hlocM : PairLocal false (R := BgsRankM) rkWordM) (hTerm : PairTermCertHyp)
+    (hq : Fintype.card I ≤ Q_PAIR) :
     ∀ (k : Nat), k ≤ 10 → PairStateBound (pairStateRev (Fintype.card I) k) (pairSufF (I := I) k)
-  | 0, _ => initPairState_bound hCert
+  | 0, _ => initPairState_bound hTerm
   | k + 1, hk => by
     have hneq10 : (k == 10) = false := by
       have : k ≠ 10 := by omega
@@ -3825,12 +3849,12 @@ theorem passSuf_pair_bound {I : Type} [Fintype I] [DecidableEq I]
         stepPairDef (Fintype.card I) false (pairStateRev (Fintype.card I) k) := by
       simp [pairStateRev, hneq10]
     rw [hstep]
-    have hfn : pairSufF (I := I) (k + 1) = roundStepF false (pairSufF (I := I) k) := by
+    have hfn : pairSufF (I := I) (k + 1) = roundStepF false rkWordM (pairSufF (I := I) k) := by
       funext p t1 t2; exact pairSufF_succ k p t1 t2
     rw [hfn]
-    exact stepPairDef_bound hCert false (pairStateRev (Fintype.card I) k)
+    exact stepPairDef_bound false rkWordM hlocM (pairStateRev (Fintype.card I) k)
       (pairStateRev_leUnit _ k) (pairStateRev_minMcapInv _ k) hq
-      (passSuf_pair_bound hCert hq k (by omega)) (pairSufF_symm k)
+      (passSuf_pair_bound hlocM hTerm hq k (by omega)) (pairSufF_symm k)
 
 /-- Root projection bound starting from `Owner.initial (u₁, u₂ : Nibble)`. -/
 theorem rootProjPair_round_bound {I : Type} [Fintype I] [DecidableEq I]
@@ -3910,59 +3934,60 @@ theorem rootProjPair_round_bound {I : Type} [Fintype I] [DecidableEq I]
 
 /-- Full 12-round 2-target tape bound `≤ pairDPVal |I| / PUNIT`. -/
 theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
-    (hCert : PairLocalCertHyp) (hq : Fintype.card I ≤ Q_PAIR) :
+    (hloc0 : PairLocal true (R := BgsRank0) rkWord0) (hlocM : PairLocal false (R := BgsRankM) rkWordM)
+    (hTerm : PairTermCertHyp) (hq : Fintype.card I ≤ Q_PAIR) :
     umean FullTape (fun x1 => umean FullTape fun x2 => umean (I → FullTape) fun h =>
       if (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x1.1)
-            x1.2.1.1 (fun i => (h i).2.1.1) x1.2.1.2 (fun i => (h i).2.1.2) ∧
+            x1.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x1.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
           passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
             ((Owner.initial x1.1).shift x1.2.1.1) x1.2.2 (fun i => (h i).2.2)) ∧
          (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x2.1)
-            x2.2.1.1 (fun i => (h i).2.1.1) x2.2.1.2 (fun i => (h i).2.1.2) ∧
+            x2.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x2.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
           passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
             ((Owner.initial x2.1).shift x2.2.1.1) x2.2.2 (fun i => (h i).2.2))
       then (1 : ℚ) else 0) ≤
       (pairDPVal (Fintype.card I) : ℚ) / (PUNIT : ℚ) := by
-  let eU : (I → FullTape) ≃ (I → Nibble) × (I → (Nibble × ValidCW shape0) × SufTape 10) :=
-    funProdEquiv I Nibble ((Nibble × ValidCW shape0) × SufTape 10)
-  let e1 : (I → (Nibble × ValidCW shape0) × SufTape 10) ≃ (I → Nibble × ValidCW shape0) × (I → SufTape 10) :=
-    funProdEquiv I (Nibble × ValidCW shape0) (SufTape 10)
-  let e0 : (I → Nibble × ValidCW shape0) ≃ (I → Nibble) × (I → ValidCW shape0) :=
-    funProdEquiv I Nibble (ValidCW shape0)
+  let eU : (I → FullTape) ≃ (I → Nibble) × (I → (Nibble × BgsRank0) × SufTape 10) :=
+    funProdEquiv I Nibble ((Nibble × BgsRank0) × SufTape 10)
+  let e1 : (I → (Nibble × BgsRank0) × SufTape 10) ≃ (I → Nibble × BgsRank0) × (I → SufTape 10) :=
+    funProdEquiv I (Nibble × BgsRank0) (SufTape 10)
+  let e0 : (I → Nibble × BgsRank0) ≃ (I → Nibble) × (I → BgsRank0) :=
+    funProdEquiv I Nibble BgsRank0
   have hrew : umean FullTape (fun x1 => umean FullTape fun x2 => umean (I → FullTape) fun h =>
         if (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x1.1)
-              x1.2.1.1 (fun i => (h i).2.1.1) x1.2.1.2 (fun i => (h i).2.1.2) ∧
+              x1.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x1.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
             passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
               ((Owner.initial x1.1).shift x1.2.1.1) x1.2.2 (fun i => (h i).2.2)) ∧
            (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x2.1)
-              x2.2.1.1 (fun i => (h i).2.1.1) x2.2.1.2 (fun i => (h i).2.1.2) ∧
+              x2.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x2.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
             passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
               ((Owner.initial x2.1).shift x2.2.1.1) x2.2.2 (fun i => (h i).2.2))
         then (1 : ℚ) else 0) =
       umean Nibble (fun u1 => umean Nibble fun u2 => umean (I → Nibble) fun ui =>
-        roundStepF true (pairSufF (I := I) 10) (fun i => Owner.initial (ui i))
+        roundStepF true rkWord0 (pairSufF (I := I) 10) (fun i => Owner.initial (ui i))
           (Owner.initial u1) (Owner.initial u2)) := by
     rw [umean_prod]; refine umean_congr fun u1 => ?_
     conv_lhs => enter [2, y1]; rw [umean_prod]
     rw [umean_comm]; refine umean_congr fun u2 => ?_
     -- Split `h : I → FullTape` into `(ui : I → Nibble, hy)` and commute `ui` out!
-    have hsplit_u (y1 y2 : (Nibble × ValidCW shape0) × SufTape 10) :
+    have hsplit_u (y1 y2 : (Nibble × BgsRank0) × SufTape 10) :
         umean (I → FullTape) (fun h =>
           if (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial u1)
-                y1.1.1 (fun i => (h i).2.1.1) y1.1.2 (fun i => (h i).2.1.2) ∧
+                y1.1.1 (fun i => (h i).2.1.1) (rkWord0 y1.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
               passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
                 ((Owner.initial u1).shift y1.1.1) y1.2 (fun i => (h i).2.2)) ∧
              (covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial u2)
-                y2.1.1 (fun i => (h i).2.1.1) y2.1.2 (fun i => (h i).2.1.2) ∧
+                y2.1.1 (fun i => (h i).2.1.1) (rkWord0 y2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
               passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
                 ((Owner.initial u2).shift y2.1.1) y2.2 (fun i => (h i).2.2))
           then (1 : ℚ) else 0) =
-        umean (I → Nibble) (fun ui => umean (I → (Nibble × ValidCW shape0) × SufTape 10) fun hy =>
+        umean (I → Nibble) (fun ui => umean (I → (Nibble × BgsRank0) × SufTape 10) fun hy =>
           if (covGL (sh := shape0) shape0_m (fun i => Owner.initial (ui i)) (Owner.initial u1)
-                y1.1.1 (fun i => (hy i).1.1) y1.1.2 (fun i => (hy i).1.2) ∧
+                y1.1.1 (fun i => (hy i).1.1) (rkWord0 y1.1.2) (fun i => rkWord0 (hy i).1.2) ∧
               passSuf 10 (fun i => (Owner.initial (ui i)).shift (hy i).1.1)
                 ((Owner.initial u1).shift y1.1.1) y1.2 (fun i => (hy i).2)) ∧
              (covGL (sh := shape0) shape0_m (fun i => Owner.initial (ui i)) (Owner.initial u2)
-                y2.1.1 (fun i => (hy i).1.1) y2.1.2 (fun i => (hy i).1.2) ∧
+                y2.1.1 (fun i => (hy i).1.1) (rkWord0 y2.1.2) (fun i => rkWord0 (hy i).1.2) ∧
               passSuf 10 (fun i => (Owner.initial (ui i)).shift (hy i).1.1)
                 ((Owner.initial u2).shift y2.1.1) y2.2 (fun i => (hy i).2))
           then (1 : ℚ) else 0) := by
@@ -3976,33 +4001,33 @@ theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
     unfold roundStepF pairSufF; dsimp only [↓reduceIte]
     rw [umean_prod, umean_prod]; refine umean_congr fun l1 => ?_
     dsimp only
-    have hrew1 (w1 : ValidCW shape0) :
-        umean (SufTape 10) (fun x1' => umean ((Nibble × ValidCW shape0) × SufTape 10) fun y2 =>
-          umean (I → (Nibble × ValidCW shape0) × SufTape 10) fun hy =>
-            if (covGL (sh := shape0) shape0_m p t1 l1 (fun i => (hy i).1.1) w1 (fun i => (hy i).1.2) ∧
+    have hrew1 (w1 : BgsRank0) :
+        umean (SufTape 10) (fun x1' => umean ((Nibble × BgsRank0) × SufTape 10) fun y2 =>
+          umean (I → (Nibble × BgsRank0) × SufTape 10) fun hy =>
+            if (covGL (sh := shape0) shape0_m p t1 l1 (fun i => (hy i).1.1) (rkWord0 w1) (fun i => rkWord0 (hy i).1.2) ∧
                 passSuf 10 (fun i => (p i).shift (hy i).1.1) (t1.shift l1) x1' (fun i => (hy i).2)) ∧
-               (covGL (sh := shape0) shape0_m p t2 y2.1.1 (fun i => (hy i).1.1) y2.1.2 (fun i => (hy i).1.2) ∧
+               (covGL (sh := shape0) shape0_m p t2 y2.1.1 (fun i => (hy i).1.1) (rkWord0 y2.1.2) (fun i => rkWord0 (hy i).1.2) ∧
                 passSuf 10 (fun i => (p i).shift (hy i).1.1) (t2.shift y2.1.1) y2.2 (fun i => (hy i).2))
             then (1 : ℚ) else 0) =
-        umean Nibble (fun l2 => umean (I → Nibble) fun r => umean (ValidCW shape0) fun w2 =>
-          umean (I → ValidCW shape0) fun wi =>
-            (if covGL (sh := shape0) shape0_m p t1 l1 r w1 wi ∧
-                covGL (sh := shape0) shape0_m p t2 l2 r w2 wi then (1 : ℚ) else 0) *
+        umean Nibble (fun l2 => umean (I → Nibble) fun r => umean (BgsRank0) fun w2 =>
+          umean (I → BgsRank0) fun wi =>
+            (if covGL (sh := shape0) shape0_m p t1 l1 r (rkWord0 w1) (fun i => rkWord0 (wi i)) ∧
+                covGL (sh := shape0) shape0_m p t2 l2 r (rkWord0 w2) (fun i => rkWord0 (wi i)) then (1 : ℚ) else 0) *
             umean (SufTape 10) (fun x1' => umean (SufTape 10) fun x2' => umean (I → SufTape 10) fun h' =>
               if passSuf 10 (fun i => (p i).shift (r i)) (t1.shift l1) x1' h' ∧
                  passSuf 10 (fun i => (p i).shift (r i)) (t2.shift l2) x2' h' then (1 : ℚ) else 0)) := by
       rw [umean_comm, umean_prod, umean_prod]; refine umean_congr fun l2 => ?_
-      have hrew2 (w2 : ValidCW shape0) :
+      have hrew2 (w2 : BgsRank0) :
           umean (SufTape 10) (fun x2' => umean (SufTape 10) fun x1' =>
-            umean (I → (Nibble × ValidCW shape0) × SufTape 10) fun hy =>
-              if (covGL (sh := shape0) shape0_m p t1 l1 (fun i => (hy i).1.1) w1 (fun i => (hy i).1.2) ∧
+            umean (I → (Nibble × BgsRank0) × SufTape 10) fun hy =>
+              if (covGL (sh := shape0) shape0_m p t1 l1 (fun i => (hy i).1.1) (rkWord0 w1) (fun i => rkWord0 (hy i).1.2) ∧
                   passSuf 10 (fun i => (p i).shift (hy i).1.1) (t1.shift l1) x1' (fun i => (hy i).2)) ∧
-                 (covGL (sh := shape0) shape0_m p t2 l2 (fun i => (hy i).1.1) w2 (fun i => (hy i).1.2) ∧
+                 (covGL (sh := shape0) shape0_m p t2 l2 (fun i => (hy i).1.1) (rkWord0 w2) (fun i => rkWord0 (hy i).1.2) ∧
                   passSuf 10 (fun i => (p i).shift (hy i).1.1) (t2.shift l2) x2' (fun i => (hy i).2))
               then (1 : ℚ) else 0) =
-          umean (I → Nibble) (fun r => umean (I → ValidCW shape0) fun wi =>
-            (if covGL (sh := shape0) shape0_m p t1 l1 r w1 wi ∧
-                covGL (sh := shape0) shape0_m p t2 l2 r w2 wi then (1 : ℚ) else 0) *
+          umean (I → Nibble) (fun r => umean (I → BgsRank0) fun wi =>
+            (if covGL (sh := shape0) shape0_m p t1 l1 r (rkWord0 w1) (fun i => rkWord0 (wi i)) ∧
+                covGL (sh := shape0) shape0_m p t2 l2 r (rkWord0 w2) (fun i => rkWord0 (wi i)) then (1 : ℚ) else 0) *
             umean (SufTape 10) (fun x1' => umean (SufTape 10) fun x2' => umean (I → SufTape 10) fun h' =>
               if passSuf 10 (fun i => (p i).shift (r i)) (t1.shift l1) x1' h' ∧
                  passSuf 10 (fun i => (p i).shift (r i)) (t2.shift l2) x2' h' then (1 : ℚ) else 0)) := by
@@ -4015,12 +4040,12 @@ theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
         rw [← umean_mul_left]; refine umean_congr fun x1' => ?_
         rw [← umean_mul_left]; refine umean_congr fun x2' => ?_
         rw [← umean_mul_left]; refine umean_congr fun h' => ?_
-        by_cases hc : covGL (sh := shape0) shape0_m p t1 l1 r w1 wi ∧
-                      covGL (sh := shape0) shape0_m p t2 l2 r w2 wi
+        by_cases hc : covGL (sh := shape0) shape0_m p t1 l1 r (rkWord0 w1) (fun i => rkWord0 (wi i)) ∧
+                      covGL (sh := shape0) shape0_m p t2 l2 r (rkWord0 w2) (fun i => rkWord0 (wi i))
         · simp only [e1, e0, funProdEquiv, Equiv.coe_fn_symm_mk, hc, ↓reduceIte, true_and, one_mul]
-        · have hnot : ¬ ((covGL (sh := shape0) shape0_m p t1 l1 r w1 wi ∧
+        · have hnot : ¬ ((covGL (sh := shape0) shape0_m p t1 l1 r (rkWord0 w1) (fun i => rkWord0 (wi i)) ∧
               passSuf 10 (fun i => (p i).shift (r i)) (t1.shift l1) x1' h') ∧
-              (covGL (sh := shape0) shape0_m p t2 l2 r w2 wi ∧
+              (covGL (sh := shape0) shape0_m p t2 l2 r (rkWord0 w2) (fun i => rkWord0 (wi i)) ∧
               passSuf 10 (fun i => (p i).shift (r i)) (t2.shift l2) x2' h')) := by
             rintro ⟨⟨h1, _⟩, ⟨h2, _⟩⟩; exact hc ⟨h1, h2⟩
           simp only [e1, e0, funProdEquiv, Equiv.coe_fn_symm_mk, hc, hnot, ↓reduceIte, zero_mul]
@@ -4029,14 +4054,13 @@ theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
     rw [umean_congr hrew1]
     rw [umean_comm]; refine umean_congr fun l2 => ?_
     rw [umean_comm]
-    rfl
   rw [hrew]
-  have h10 := passSuf_pair_bound (I := I) hCert hq 10 le_rfl
-  have h11 : PairStateBound (pairStateRev (Fintype.card I) 11) (roundStepF true (pairSufF (I := I) 10)) := by
+  have h10 := passSuf_pair_bound (I := I) hlocM hTerm hq 10 le_rfl
+  have h11 : PairStateBound (pairStateRev (Fintype.card I) 11) (roundStepF true rkWord0 (pairSufF (I := I) 10)) := by
     have hstep : pairStateRev (Fintype.card I) 11 =
         stepPairDef (Fintype.card I) true (pairStateRev (Fintype.card I) 10) := rfl
     rw [hstep]
-    exact stepPairDef_bound hCert true (pairStateRev (Fintype.card I) 10)
+    exact stepPairDef_bound true rkWord0 hloc0 (pairStateRev (Fintype.card I) 10)
       (pairStateRev_leUnit _ 10) (pairStateRev_minMcapInv _ 10) hq h10 (pairSufF_symm 10)
   exact rootProjPair_round_bound (pairStateRev (Fintype.card I) 11)
     (pairStateRev_minMcapInv _ 11) hq _ h11
@@ -4044,7 +4068,8 @@ theorem passFull_pair_bound {I : Type} [Fintype I] [DecidableEq I]
 /-- **Pure-`ℚ` 3-State PairDP Soundness Theorem:**
     Exact physical 2-target squared direct-forgery coverage expectation `≤ pairDPVal q / PUNIT`. -/
 theorem umean_forgeDirect0_sq_le_pairDPVal_q
-    (hCert : PairLocalCertHyp) {q : Nat} (hq : q ≤ Q_PAIR) :
+    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256)
+    (hTerm : PairTermCertHyp) {q : Nat} (hq : q ≤ Q_PAIR) :
     umean (Fin q → BgsChoice)
       (fun H => (umean BgsChoice (fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0)) ^ 2) ≤
     (pairDPVal q : ℚ) / (PUNIT : ℚ) := by
@@ -4053,7 +4078,7 @@ theorem umean_forgeDirect0_sq_le_pairDPVal_q
       covGL (sh := shape0) shape0_m (fun i => Owner.initial (bgsToFullTape (H i)).1)
         (Owner.initial (bgsToFullTape t).1)
         (bgsToFullTape t).2.1.1 (fun i => (bgsToFullTape (H i)).2.1.1)
-        (bgsToFullTape t).2.1.2 (fun i => (bgsToFullTape (H i)).2.1.2) ∧
+        (rkWord0 (bgsToFullTape t).2.1.2) (fun i => rkWord0 (bgsToFullTape (H i)).2.1.2) ∧
       passSuf 10
         (fun i => (Owner.initial (bgsToFullTape (H i)).1).shift (bgsToFullTape (H i)).2.1.1)
         ((Owner.initial (bgsToFullTape t).1).shift (bgsToFullTape t).2.1.1)
@@ -4066,7 +4091,7 @@ theorem umean_forgeDirect0_sq_le_pairDPVal_q
     Equiv.arrowCongr (Equiv.refl (Fin q)) bgsFullEquiv
   let Pfull (x : FullTape) (h : Fin q → FullTape) : Prop :=
     covGL (sh := shape0) shape0_m (fun i => Owner.initial (h i).1) (Owner.initial x.1)
-      x.2.1.1 (fun i => (h i).2.1.1) x.2.1.2 (fun i => (h i).2.1.2) ∧
+      x.2.1.1 (fun i => (h i).2.1.1) (rkWord0 x.2.1.2) (fun i => rkWord0 (h i).2.1.2) ∧
     passSuf 10 (fun i => (Owner.initial (h i).1).shift (h i).2.1.1)
       ((Owner.initial x.1).shift x.2.1.1) x.2.2 (fun i => (h i).2.2)
   calc umean (Fin q → BgsChoice)
@@ -4097,15 +4122,17 @@ theorem umean_forgeDirect0_sq_le_pairDPVal_q
         rw [umean_equiv bgsFullEquiv (fun x2 => umean (Fin q → BgsChoice) fun H => G x1 x2 (eH H))]
         exact umean_congr fun x2 => umean_equiv eH (G x1 x2)
     _ ≤ (pairDPVal q : ℚ) / (PUNIT : ℚ) := by
-        simpa only [Fintype.card_fin] using passFull_pair_bound (I := Fin q) hCert (by simpa using hq)
+        simpa only [Fintype.card_fin] using passFull_pair_bound (I := Fin q) (pairLocal0_of_hypR hCert) (pairLocalM_of_hypR hCert) hTerm
+          (by simpa using hq)
 
 /-- **Main `ℝ`-Cast 3-State PairDP Soundness Theorem** (plugs directly into `MaxFormClosure.pairLoHyp_of_pairCoverDirect`!). -/
 theorem umean_forgeDirect0_sq_le_pairDPVal
-    (hCert : PairLocalCertHyp) {q : Nat} (_hq1 : 1 ≤ q) (hq : q ≤ Q_PAIR) :
+    (hCert : PairLocalCertHypR BgsRank0 BgsRankM rkWord0 rkWordM loc1GL256 loc2GL256)
+    (hTerm : PairTermCertHyp) {q : Nat} (_hq1 : 1 ≤ q) (hq : q ≤ Q_PAIR) :
     ((umean (Fin q → BgsChoice)
       (fun H => (umean BgsChoice (fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0)) ^ 2) : ℚ) : ℝ) ≤
     (pairDPVal q : ℝ) / (PUNIT : ℝ) := by
-  have hq' := umean_forgeDirect0_sq_le_pairDPVal_q hCert hq
+  have hq' := umean_forgeDirect0_sq_le_pairDPVal_q hCert hTerm hq
   have hcast : ((umean (Fin q → BgsChoice)
       (fun H => (umean BgsChoice (fun t => if ForgeDirectFrom H t 0 then (1 : ℚ) else 0)) ^ 2) : ℚ) : ℝ) ≤
       (((pairDPVal q : ℚ) / (PUNIT : ℚ) : ℚ) : ℝ) := by exact_mod_cast hq'

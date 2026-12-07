@@ -4,12 +4,27 @@ import ShrincsGolfCandidate.M167_2832.PairDPLocalGrids
 /-!
 # `M167_2832` (`B_7884_E10`) Certified 1-Target & 2-Target `2^256` Local Bounds (`PairDPLocalCert.lean`)
 
-Connects the exact prefix-sum grids, max-multiplicity grids, row-hoisted `sVo2` vector certs,
-and Round-11 `tvL2` (`l2 = 0, 1, 2`) certs in `PairDPLocalGrids` + `PairDPLocalData` to:
-1. `guardlessLocal1Bound256`: 1-target Model E guardless local coverage `≤ loc1GL256 is0 v o u / PUNIT`.
+**Weighted codeword law.** Round 0 (`shape0`, `(7,9,10,10)/12`) and the middle rounds (`shapeM`,
+`(7,8,8,4)/10`) read target and prior codewords through a rank map `word : R → ValidCW sh` whose fibers
+carry the row multiplicities `W` (listed by `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` in `enumCW4` order,
+`Wt0 = 512`, `WtM = 2000`); ranks are uniform, so the denominators are `card R ^ (v+o+1)` /
+`card R ^ (v+o+2)` with `card R = Wt`. The terminal round (`shapeL`, `(10,16,20)/21`) keeps the uniform law.
+
+Connects the weighted prefix-sum grids (`pfGrid0_ok` / `pfGridM_ok` over `wGrid4 … (getGrid4 wGrid*WLit)`),
+the weighted max-multiplicity grids, the row-hoisted `sVo2` vector certs, the weighted 1-target path of
+`OccLocalCert` (`sVo_identity`, `wLocNum_eq_locNumOf`, radix `placeBaseGL = 2^104`) and the Round-11 `tvL2`
+(`l2 = 0, 1, 2`) certs in `PairDPLocalGrids` + `PairDPLocalData` to:
+1. `guardlessLocal1Bound256W0` / `guardlessLocal1Bound256WM`: 1-target Model E guardless local coverage
+   (rank form, `OccLocalCert.locNumR`) `≤ loc1GL256 is0 v o u / PUNIT`.
 2. `lgtLocal1Bound256`: 1-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage `≤ tvL1_256 m / PUNIT`.
-3. `guardlessLocal2Bound256`: 2-target same-leaf Model E guardless local coverage `≤ loc2GL256 is0 v o u / PUNIT`.
+3. `guardlessLocal2Bound256W0` / `guardlessLocal2Bound256WM`: 2-target same-leaf Model E guardless local
+   coverage (rank form, `loc2NumR`) `≤ loc2GL256 is0 v o u / PUNIT`.
 4. `lgtLocal2Bound256`: 2-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage `≤ tvL2_256 m / PUNIT`.
+
+Items 1 and 3 are the four fields of `PairDPBridge.PairLocalCertHypR` at any rank map with the row
+multiplicities (on the rank tapes: `OccDPBridge.rkWord0` / `rkWordM`, fibers `card_rkWord0_fiber` /
+`card_rkWordM_fiber`, weights `bgsW0` / `bgsWM` with `BgsWOrder.bgsW0_hW` / `bgsWM_hW`); items 2 and 4 are
+the fields of `PairDPBridge.PairTermCertHyp`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPLocalCert
@@ -34,19 +49,6 @@ set_option linter.constructorNameAsVariable false
 
 private theorem pUnit_pos_q : (0 : ℚ) < (PUNIT : ℚ) := by unfold PUNIT PBITS; positivity
 
-private theorem schedGL_bounds' :
-    schedGL.all (fun c => decide (c.1 + c.2 ≤ 6)) = true := by decide
-
-private theorem svo_lt_base' (is0 : Bool) :
-    (List.range 16).all (fun m => schedGL.all (fun c => decide (sVoVal is0 m c.1 c.2 < placeBaseGL))) = true := by
-  cases is0 <;> decide +kernel
-
-private theorem mem_schedGL_of' {v o : Nat} (hvo : v + o ≤ 6) : (v, o) ∈ schedGL := by
-  have hv : v ≤ 6 := by omega
-  have ho : o ≤ 6 := by omega
-  interval_cases v <;> interval_cases o <;> first | omega | decide
-
-private theorem gl_bound_lt_placeBaseGL' : 402 * (402 ^ 6 * 15 ^ 6) < placeBaseGL := by decide
 private theorem maskOfFinset_finsetOfMask_4_cert' :
     ∀ m : Fin 16, maskOfFinset (finsetOfMask (n := 4) m.val) = m.val := by decide
 private theorem localFractionLGT_den_pos_range' :
@@ -551,6 +553,29 @@ private theorem getGrid4_indGrid4 {c0 c1 c2 c3 E i0 i1 i2 i3 : Nat}
     (h0 : i0 ≤ c0) (h1 : i1 ≤ c1) (h2 : i2 ≤ c2) (h3 : i3 ≤ c3) :
     getGrid4 (indGrid4 c0 c1 c2 c3 E) i0 i1 i2 i3 = if i0 + i1 + i2 + i3 = E then 1 else 0 := by
   unfold getGrid4 getGrid3 indGrid4
+  rw [listGet_map_range [] (c0 + 1) _ (by omega),
+      listGet_map_range [] (c1 + 1) _ (by omega),
+      listGet_map_range [] (c2 + 1) _ (by omega),
+      listGetN_map_range (c3 + 1) _ (by omega)]
+
+/-- Weighted codeword law: the weight grid `wGrid4 … Wd` (`PairDPLocalGridsBase`, entry `Wd a b c d` on
+    the simplex, `0` off it) is regular (the `indGrid4` lemma with digit weights `Wd`). -/
+private theorem reg4_wGrid4 (c0 c1 c2 c3 E : Nat) (Wd : Nat → Nat → Nat → Nat → Nat) :
+    reg4 (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 E Wd) = true := by
+  unfold wGrid4
+  rw [reg4_iff]; refine ⟨by simp, fun x hx => ?_⟩
+  rcases List.mem_map.mp hx with ⟨a, _, rfl⟩
+  rw [reg3_iff]; refine ⟨by simp, fun y hy => ?_⟩
+  rcases List.mem_map.mp hy with ⟨b, _, rfl⟩
+  rw [reg2_iff]; refine ⟨by simp, fun z hz => ?_⟩
+  rcases List.mem_map.mp hz with ⟨c, _, rfl⟩
+  rw [reg1_iff]; simp
+
+private theorem getGrid4_wGrid4 {c0 c1 c2 c3 E i0 i1 i2 i3 : Nat} (Wd : Nat → Nat → Nat → Nat → Nat)
+    (h0 : i0 ≤ c0) (h1 : i1 ≤ c1) (h2 : i2 ≤ c2) (h3 : i3 ≤ c3) :
+    getGrid4 (wGrid4 c0 c1 c2 c3 E Wd) i0 i1 i2 i3 =
+      if i0 + i1 + i2 + i3 = E then Wd i0 i1 i2 i3 else 0 := by
+  unfold getGrid4 getGrid3 wGrid4
   rw [listGet_map_range [] (c0 + 1) _ (by omega),
       listGet_map_range [] (c1 + 1) _ (by omega),
       listGet_map_range [] (c2 + 1) _ (by omega),
@@ -1189,6 +1214,48 @@ private theorem sumGrid4Vec_spec (pf : List (List (List (List Nat)))) (D0 D1 D2 
     simp only [getGrid4, getGrid3, listGet, listGetN, Nat.zero_add, Finset.sum_mul, d0, m0, m1, m2, m3, hm0, Bool.false_eq_true, ↓reduceIte]
   · simp only [wt', hm0, ↓reduceIte, hwt'.1, Nat.zero_add, d0, m0, m1, m2, m3]
 
+/-! #### Weight link: row weight listings = digit weight grids (kernel checks, before `Classical`)
+
+The rank multiplicities are listed by `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` in `enumCW0` / `enumCWM`
+order (the form of `OccLocalCert.guardlessLocalBoundW0` / `WM` and `BgsWOrder.bgsW0_hW` / `bgsWM_hW`);
+the 2-target grids read them as digit weights `getGrid4 wGrid0WLit` / `getGrid4 wGridMWLit`. -/
+
+/-- Round 0: on every word of `enumCW0`, the listed weight is the weight grid entry at its digits. -/
+private theorem wt0_grid_chk :
+    (enumCW0.map (fun e => if OccLocalWCut0.wt0.getD (enumCW0.idxOf e) 0 =
+      getGrid4 wGrid0WLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) (e.getD 3 0) then 0 else 1)).sum = 0 := by
+  decide +kernel
+
+/-- Middle rounds: the same check over `enumCWM` against `wGridMWLit`. -/
+private theorem wtM_grid_chk :
+    (enumCWM.map (fun e => if OccLocalWCutM.wtM.getD (enumCWM.idxOf e) 0 =
+      getGrid4 wGridMWLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) (e.getD 3 0) then 0 else 1)).sum = 0 := by
+  decide +kernel
+
+/-- Round-0 weight link: a codeword's listed weight is the weight grid entry at its digits. -/
+private theorem wt0_eq_grid (w : ValidCW shape0) :
+    OccLocalWCut0.wt0.getD (enumCW0.idxOf (digOf hm0 w)) 0 =
+      getGrid4 wGrid0WLit (w.val ⟨0, by decide⟩).val (w.val ⟨1, by decide⟩).val
+        (w.val ⟨2, by decide⟩).val (w.val ⟨3, by decide⟩).val := by
+  have h := row0_enum (fun e => if OccLocalWCut0.wt0.getD (enumCW0.idxOf e) 0 =
+      getGrid4 wGrid0WLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) (e.getD 3 0) then 0 else 1)
+  rw [wt0_grid_chk] at h
+  have hw := (Finset.sum_eq_zero_iff.mp h) w (Finset.mem_univ w)
+  split_ifs at hw with hc
+  exact hc
+
+/-- Middle-round weight link. -/
+private theorem wtM_eq_grid (w : ValidCW shapeM) :
+    OccLocalWCutM.wtM.getD (enumCWM.idxOf (digOf hmM w)) 0 =
+      getGrid4 wGridMWLit (w.val ⟨0, by decide⟩).val (w.val ⟨1, by decide⟩).val
+        (w.val ⟨2, by decide⟩).val (w.val ⟨3, by decide⟩).val := by
+  have h := rowM_enum (fun e => if OccLocalWCutM.wtM.getD (enumCWM.idxOf e) 0 =
+      getGrid4 wGridMWLit (e.getD 0 0) (e.getD 1 0) (e.getD 2 0) (e.getD 3 0) then 0 else 1)
+  rw [wtM_grid_chk] at h
+  have hw := (Finset.sum_eq_zero_iff.mp h) w (Finset.mem_univ w)
+  split_ifs at hw with hc
+  exact hc
+
 /-! ### 4. Classical Local Coverage Proofs (`1-Target` & `2-Target`, Guardless & Round-11) -/
 
 section ClassicalPairLocal
@@ -1264,30 +1331,41 @@ private theorem list_rat_sum_check (pairs : List (Nat × Nat))
   simp only [Nat.cast_zero, zero_div, zero_add] at hres
   exact hres.symm
 
-/-! #### 4a. Exact `pfGrid` and `mtGrid` Cardinality Characterizations -/
+/-! #### 4a. Exact weighted `pfGrid` and `mtGrid` characterizations
 
-private theorem card_boundedCW_eq_pfGrid4 {sh : BgsShape} (hm : sh.m = 4)
-    (c0 c1 c2 c3 : Nat) (pf : List (List (List (List Nat))))
+Weighted codeword law: every count over round-0 / middle codewords becomes a `W`-sum (`W` = rank
+multiplicity). The prefix grids are taken over the weight grids `wGrid4 … Wd` (`Wd` = weight at a digit
+tuple); the list machinery above (`pref4N`, `getGrid4_pref4N`, `eq_of_sum4_eq`, `getGrid4_sqGrid4`,
+`sumGrid4Vec_spec`, `glVecA`, `glVecD`) is generic over `Nat` grids and is used unchanged. The terminal
+grids stay uniform (`card_boundedCW_eq_pfGrid3L`, `getGrid3_mtGridL_eq`). -/
+
+/-- **Weighted `card_boundedCW_eq_pfGrid4`**: the `W`-sum over a digit box is a prefix sum of the
+    weight grid. `hW` ties `W` to the grid's digit function. -/
+private theorem wsum_boundedCW_eq_pfGrid4W {sh : BgsShape} (hm : sh.m = 4)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf : List (List (List (List ℕ))))
     (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
     (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
-    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (indGrid4 c0 c1 c2 c3 sh.E) = pf)
-    {r0 r1 r2 r3 : Nat} (hr0 : r0 ≤ c0 + 1) (hr1 : r1 ≤ c1 + 1) (hr2 : r2 ≤ c2 + 1) (hr3 : r3 ≤ c3 + 1) :
-    (boundedCW sh (fun i =>
-      match i.val with | 0 => r0 | 1 => r1 | 2 => r2 | _ => r3)).card =
-    getGrid4 pf r0 r1 r2 r3 := by
-  rw [← hpf, getGrid4_pref4N (reg4_indGrid4 c0 c1 c2 c3 sh.E) hr0 hr1 hr2 hr3]
-  have hsum : ∑ i0 ∈ Finset.range r0, ∑ i1 ∈ Finset.range r1, ∑ i2 ∈ Finset.range r2, ∑ i3 ∈ Finset.range r3,
-      getGrid4 (indGrid4 c0 c1 c2 c3 sh.E) i0 i1 i2 i3 =
-      ((Finset.range r0 ×ˢ Finset.range r1 ×ˢ Finset.range r2 ×ˢ Finset.range r3).filter
-        fun t => t.1 + t.2.1 + t.2.2.1 + t.2.2.2 = sh.E).card := by
-    rw [Finset.card_filter]; simp_rw [Finset.sum_product]
+    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
+    {r0 r1 r2 r3 : ℕ} (hr0 : r0 ≤ c0 + 1) (hr1 : r1 ≤ c1 + 1) (hr2 : r2 ≤ c2 + 1) (hr3 : r3 ≤ c3 + 1) :
+    ∑ a ∈ boundedCW sh (fun i => match i.val with | 0 => r0 | 1 => r1 | 2 => r2 | _ => r3), W a =
+      getGrid4 pf r0 r1 r2 r3 := by
+  rw [← hpf, getGrid4_pref4N (reg4_wGrid4 c0 c1 c2 c3 sh.E Wd) hr0 hr1 hr2 hr3]
+  have hsum : ∑ i0 ∈ Finset.range r0, ∑ i1 ∈ Finset.range r1, ∑ i2 ∈ Finset.range r2,
+      ∑ i3 ∈ Finset.range r3, getGrid4 (wGrid4 c0 c1 c2 c3 sh.E Wd) i0 i1 i2 i3 =
+      ∑ t ∈ (Finset.range r0 ×ˢ Finset.range r1 ×ˢ Finset.range r2 ×ˢ Finset.range r3).filter
+        (fun t => t.1 + t.2.1 + t.2.2.1 + t.2.2.2 = sh.E), Wd t.1 t.2.1 t.2.2.1 t.2.2.2 := by
+    rw [Finset.sum_filter]; simp_rw [Finset.sum_product]
     refine Finset.sum_congr rfl fun i0 h0 => Finset.sum_congr rfl fun i1 h1 =>
       Finset.sum_congr rfl fun i2 h2 => Finset.sum_congr rfl fun i3 h3 => ?_
     simp only [Finset.mem_range] at h0 h1 h2 h3
-    exact getGrid4_indGrid4 (by omega) (by omega) (by omega) (by omega)
+    exact getGrid4_wGrid4 Wd (by omega) (by omega) (by omega) (by omega)
   rw [hsum]
-  refine Finset.card_bij (fun w _ =>
-    ((w.val ⟨0, by omega⟩).val, (w.val ⟨1, by omega⟩).val, (w.val ⟨2, by omega⟩).val, (w.val ⟨3, by omega⟩).val)) ?_ ?_ ?_
+  refine Finset.sum_bij (fun w _ =>
+    ((w.val ⟨0, by omega⟩).val, (w.val ⟨1, by omega⟩).val, (w.val ⟨2, by omega⟩).val,
+      (w.val ⟨3, by omega⟩).val)) ?_ ?_ ?_ ?_
   · intro w hw
     have hbd := (Finset.mem_filter.mp hw).2
     have hE : ∑ i : Fin sh.m, (w.val i).val = sh.E := w.property.2
@@ -1336,6 +1414,8 @@ private theorem card_boundedCW_eq_pfGrid4 {sh : BgsShape} (hm : sh.m = 4)
           rw [heq, Fin.sum_univ_four]; exact hE⟩⟩
     exact ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i => by
       rcases i with ⟨iv, hiv⟩; have hiv4 : iv < 4 := (by omega); interval_cases iv <;> (dsimp only [w]; omega)⟩, rfl⟩
+  · intro w _
+    exact hW w
 
 private theorem card_boundedCW_eq_pfGrid3L {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (hr1 : r1 ≤ 17) (hr2 : r2 ≤ 21) :
     (boundedCW shapeL (fun i : Fin 3 => match i.val with | 0 => r0 | 1 => r1 | _ => r2)).card =
@@ -1378,12 +1458,15 @@ private theorem card_boundedCW_eq_pfGrid3L {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (h
       · exact h1
       · exact h2⟩, rfl⟩
 
-private def maxCount4 {sh : BgsShape} (hm : sh.m = 4) (e0 e1 e2 e3 : Nat) : Nat :=
-  (Finset.univ.filter fun p : ValidCW sh × ValidCW sh =>
+/-- `W`-weighted count of target pairs with componentwise max `e` (two independent targets; the
+    uniform `maxCount4` at `W ≡ 1`). -/
+private noncomputable def wMaxCount4 {sh : BgsShape} (hm : sh.m = 4) (W : ValidCW sh → ℕ)
+    (e0 e1 e2 e3 : ℕ) : ℕ :=
+  ∑ p ∈ Finset.univ.filter (fun p : ValidCW sh × ValidCW sh =>
     max (p.1.val ⟨0, by omega⟩).val (p.2.val ⟨0, by omega⟩).val = e0 ∧
     max (p.1.val ⟨1, by omega⟩).val (p.2.val ⟨1, by omega⟩).val = e1 ∧
     max (p.1.val ⟨2, by omega⟩).val (p.2.val ⟨2, by omega⟩).val = e2 ∧
-    max (p.1.val ⟨3, by omega⟩).val (p.2.val ⟨3, by omega⟩).val = e3).card
+    max (p.1.val ⟨3, by omega⟩).val (p.2.val ⟨3, by omega⟩).val = e3), W p.1 * W p.2
 
 private def maxCount3L (e0 e1 e2 : Nat) : Nat :=
   (Finset.univ.filter fun p : ValidCW shapeL × ValidCW shapeL =>
@@ -1391,25 +1474,32 @@ private def maxCount3L (e0 e1 e2 : Nat) : Nat :=
     max (p.1.val f31).val (p.2.val f31).val = e1 ∧
     max (p.1.val f32).val (p.2.val f32).val = e2).card
 
-private theorem getGrid4_mtGrid_eq {sh : BgsShape} (hm : sh.m = 4)
-    (c0 c1 c2 c3 : Nat) (pf mt : List (List (List (List Nat))))
+/-- **Weighted `getGrid4_mtGrid_eq`**: the literal identity `pref4N mt = sqGrid4 pf` on the weighted
+    prefix grid pins the weighted pair multiplicity grid (two independent targets). -/
+private theorem getGrid4_mtGrid_eqW {sh : BgsShape} (hm : sh.m = 4)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf mt : List (List (List (List ℕ))))
     (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
     (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
-    (hpf_eq : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (indGrid4 c0 c1 c2 c3 sh.E) = pf)
+    (hpf_eq : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
     (hpf_reg : reg4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) pf = true)
     (hmt_reg : reg4 (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mt = true)
     (hmt_ok : pref4N (c1 + 1) (c2 + 1) (c3 + 1) mt = sqGrid4 pf)
-    {e0 e1 e2 e3 : Nat} (h0 : e0 ≤ c0) (h1 : e1 ≤ c1) (h2 : e2 ≤ c2) (h3 : e3 ≤ c3) :
-    getGrid4 mt e0 e1 e2 e3 = maxCount4 hm e0 e1 e2 e3 := by
+    {e0 e1 e2 e3 : ℕ} (h0 : e0 ≤ c0) (h1 : e1 ≤ c1) (h2 : e2 ≤ c2) (h3 : e3 ≤ c3) :
+    getGrid4 mt e0 e1 e2 e3 = wMaxCount4 hm W e0 e1 e2 e3 := by
   refine eq_of_sum4_eq (d0 := c0 + 1) (d1 := c1 + 1) (d2 := c2 + 1) (d3 := c3 + 1)
     (fun r0 hr0 r1 hr1 r2 hr2 r3 hr3 => ?_) e0 (by omega) e1 (by omega) e2 (by omega) e3 (by omega)
   rw [← getGrid4_pref4N hmt_reg hr0 hr1 hr2 hr3, hmt_ok,
       getGrid4_sqGrid4 hpf_reg (by omega) (by omega) (by omega) (by omega)]
-  rw [← card_boundedCW_eq_pfGrid4 hm c0 c1 c2 c3 pf hc0 hc1 hc2 hc3 hpf_eq hr0 hr1 hr2 hr3]
+  rw [← wsum_boundedCW_eq_pfGrid4W hm c0 c1 c2 c3 Wd W hW pf hc0 hc1 hc2 hc3 hpf_eq hr0 hr1 hr2 hr3]
   let B := boundedCW sh (fun i => match i.val with | 0 => r0 | 1 => r1 | 2 => r2 | _ => r3)
-  change B.card * B.card = _
-  rw [← Finset.card_product]
-  let key (p : ValidCW sh × ValidCW sh) : Nat × Nat × Nat × Nat :=
+  change (∑ a ∈ B, W a) * (∑ a ∈ B, W a) = _
+  have hsq : (∑ a ∈ B, W a) * (∑ a ∈ B, W a) = ∑ p ∈ B ×ˢ B, W p.1 * W p.2 := by
+    rw [Finset.sum_product, Finset.sum_mul_sum]
+  rw [hsq]
+  let key (p : ValidCW sh × ValidCW sh) : ℕ × ℕ × ℕ × ℕ :=
     (max (p.1.val ⟨0, by omega⟩).val (p.2.val ⟨0, by omega⟩).val,
      max (p.1.val ⟨1, by omega⟩).val (p.2.val ⟨1, by omega⟩).val,
      max (p.1.val ⟨2, by omega⟩).val (p.2.val ⟨2, by omega⟩).val,
@@ -1424,11 +1514,13 @@ private theorem getGrid4_mtGrid_eq {sh : BgsShape} (hm : sh.m = 4)
       Finset.mem_product.mpr ⟨Finset.mem_range.mpr (max_lt (by simpa using b1 ⟨1, by omega⟩) (by simpa using b2 ⟨1, by omega⟩)),
       Finset.mem_product.mpr ⟨Finset.mem_range.mpr (max_lt (by simpa using b1 ⟨2, by omega⟩) (by simpa using b2 ⟨2, by omega⟩)),
       Finset.mem_range.mpr (max_lt (by simpa using b1 ⟨3, by omega⟩) (by simpa using b2 ⟨3, by omega⟩))⟩⟩⟩
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
   refine Finset.sum_congr rfl fun i0 hi0 => Finset.sum_congr rfl fun i1 hi1 =>
     Finset.sum_congr rfl fun i2 hi2 => Finset.sum_congr rfl fun i3 hi3 => ?_
   simp only [Finset.mem_range] at hi0 hi1 hi2 hi3
-  congr 1; ext ⟨w1, w2⟩
+  unfold wMaxCount4
+  refine Finset.sum_congr ?_ (fun _ _ => rfl)
+  ext ⟨w1, w2⟩
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and, key, Prod.mk.injEq, B, boundedCW]
   constructor
   · rintro ⟨_, h⟩; exact h
@@ -1479,232 +1571,148 @@ private theorem getGrid3_mtGridL_eq {e0 e1 e2 : Nat} (h0 : e0 ≤ 10) (h1 : e1 �
       · exact lt_of_le_of_lt (le_max_right (w1.val f31).val (w2.val f31).val) (show max (w1.val f31).val (w2.val f31).val < r1 by rw [h1]; exact hi1)
       · exact lt_of_le_of_lt (le_max_right (w1.val f32).val (w2.val f32).val) (show max (w1.val f32).val (w2.val f32).val < r2 by rw [h2]; exact hi2)
 
-/-! #### 4b. 1-Target `2^256` Bounds (`guardlessLocal1Bound256` & `lgtLocal1Bound256`) -/
+/-! #### 4b. 1-Target `2^256` Bounds (weighted `guardlessLocal1Bound256W0` / `WM` & uniform terminal `lgtLocal1Bound256`)
 
-private theorem shapeMissGL4_eq' {sh : BgsShape} (hm : sh.m = 4)
-    (c0 c1 c2 c3 : Nat) (h0 : sh.caps ⟨0, by omega⟩ = c0) (h1 : sh.caps ⟨1, by omega⟩ = c1)
-    (h2 : sh.caps ⟨2, by omega⟩ = c2) (h3 : sh.caps ⟨3, by omega⟩ = c3)
-    (w : ValidCW sh) (mask dCut : Nat) :
-    shapeMissGL4 c0 c1 c2 c3 sh.E
-      (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
-      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val mask dCut =
-    shapeMissGL hm w (finsetOfMask mask) dCut := by
-  unfold shapeMissGL4 shapeMissGL
-  have hcond : (dCut < 4 && ((mask &&& (1 <<< dCut)) != 0)) = true ↔
-      ∃ j ∈ finsetOfMask (n := 4) mask, j.val = dCut := by
-    rw [Bool.and_eq_true, decide_eq_true_eq]
-    constructor
-    · rintro ⟨hlt, hbit⟩; exact ⟨⟨dCut, hlt⟩, (mem_finsetOfMask mask _).mpr hbit, rfl⟩
-    · rintro ⟨j, hj, rfl⟩; exact ⟨j.isLt, (mem_finsetOfMask mask j).mp hj⟩
-  by_cases hc : ∃ j ∈ finsetOfMask (n := 4) mask, j.val = dCut
-  · rw [if_pos (hcond.mpr hc), dif_pos hc]
-  · rw [if_neg (mt hcond.mp hc), dif_neg hc]
-    congr 1
-    have hprod : (∏ i : Fin sh.m,
-        Coeff.geom (if (⟨i.val, by omega⟩ : Fin 4) ∈ finsetOfMask mask ∧ i.val < dCut
-                    then (w.val i).val else sh.caps i + 1)) =
-      (∏ i : Fin 4,
-        Coeff.geom (if i ∈ finsetOfMask mask ∧ i.val < dCut
-                    then (w.val ⟨i.val, by omega⟩).val else sh.caps ⟨i.val, by omega⟩ + 1)) :=
-      Fintype.prod_equiv (finCongr hm) _ _ fun _ => rfl
-    rw [hprod, Fin.prod_univ_four]
-    have hc0' : sh.caps ⟨(0 : Fin 4).val, by omega⟩ = c0 := h0
-    have hc1' : sh.caps ⟨(1 : Fin 4).val, by omega⟩ = c1 := h1
-    have hc2' : sh.caps ⟨(2 : Fin 4).val, by omega⟩ = c2 := h2
-    have hc3' : sh.caps ⟨(3 : Fin 4).val, by omega⟩ = c3 := h3
-    rw [hc0', hc1', hc2', hc3']
-    have hbit (k : Fin 4) (val c : Nat) :
-        (if ((mask &&& (1 <<< k.val)) != 0) && k.val < dCut then val else c + 1) =
-        (if k ∈ finsetOfMask (n := 4) mask ∧ k.val < dCut then val else c + 1) := by
-      have hm' : ((mask &&& (1 <<< k.val)) != 0) = true ↔ k ∈ finsetOfMask (n := 4) mask :=
-        (mem_finsetOfMask mask k).symm
-      by_cases b : k ∈ finsetOfMask (n := 4) mask ∧ k.val < dCut
-      · rw [if_pos (Bool.and_eq_true_iff.mpr ⟨hm'.mpr b.1, decide_eq_true b.2⟩), if_pos b]
-      · rw [if_neg (fun h => b ⟨hm'.mp (Bool.and_eq_true_iff.mp h).1, of_decide_eq_true (Bool.and_eq_true_iff.mp h).2⟩), if_neg b]
-    have hb0 := hbit 0 (w.val ⟨0, by omega⟩).val c0
-    have hb1 := hbit 1 (w.val ⟨1, by omega⟩).val c1
-    have hb2 := hbit 2 (w.val ⟨2, by omega⟩).val c2
-    have hb3 := hbit 3 (w.val ⟨3, by omega⟩).val c3
-    change (if ((mask &&& 1) != 0) && 0 < dCut then _ else _) = _ at hb0
-    change (if ((mask &&& 2) != 0) && 1 < dCut then _ else _) = _ at hb1
-    change (if ((mask &&& 4) != 0) && 2 < dCut then _ else _) = _ at hb2
-    change (if ((mask &&& 8) != 0) && 3 < dCut then _ else _) = _ at hb3
-    dsimp only
-    rw [hb0, hb1, hb2, hb3]; rfl
+Weighted codeword law (round 0 and middle rounds): the numerator is the occupancy local table
+`OccLocalCert.locNumR` over a rank map `word`, pulled back by `OccLocalCert.locNumR_expand` to the
+weighted inclusion-exclusion numerator `wLocNum`; A's path in `OccLocalCert` (`sVo_identity` from the
+packed Horner equalities `row0_chk` / `rowM_chk` at radix `placeBaseGL = 2^104 > Wt^7 15^6`, then
+`wLocNum_eq_locNumOf`) turns it into `locGLNum`, and the `2^256` certificates `loc1GL256_cert_0` /
+`loc1GL256_cert_M` (denominator `Wt^(v+o+1) 15^(o+u)`, `Wt = 512 / 2000`) close each cell. -/
 
-private theorem sVoVal_eq_sum' (is0 : Bool) (mask : Nat) (hmask : mask < 16)
-    {v o : Nat} (hvo : v + o ≤ 6) :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    (∑ w : ValidCW sh,
-      (pairAD_GL hm w (finsetOfMask mask)).1 ^ v * (pairAD_GL hm w (finsetOfMask mask)).2 ^ o) =
-      sVoVal is0 mask v o := by
-  intro sh hm
-  let f (c : Cell) : Nat :=
-    ∑ w : ValidCW sh,
-      (pairAD_GL hm w (finsetOfMask mask)).1 ^ c.1 * (pairAD_GL hm w (finsetOfMask mask)).2 ^ c.2
-  have hplace : placeGL schedGL f = placeGL schedGL (fun c => sVoVal is0 mask c.1 c.2) := by
-    cases is0
-    · have hpair (w : ValidCW shapeM) :
-          pairAD_GL4 7 8 8 4 10 mask [(w.val f40).val, (w.val f41).val, (w.val f42).val, (w.val f43).val] =
-          pairAD_GL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) := by
-        unfold pairAD_GL4 pairAD_GL
-        have hm' dCut : shapeMissGL4 7 8 8 4 10
-            (w.val f40).val (w.val f41).val
-            (w.val f42).val (w.val f43).val mask dCut =
-            shapeMissGL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) dCut :=
-          shapeMissGL4_eq' (sh := shapeM) rfl 7 8 8 4 rfl rfl rfl rfl w mask dCut
-        rw [Fin.sum_univ_four, Prod.mk.injEq]; exact ⟨hm' 4, by rw [hm' 0, hm' 1, hm' 2, hm' 3]; rfl⟩
-      have hf_eq (c : Cell) : f c = (enumCWM.map fun e =>
-          glMonomial (pairAD_GL4 7 8 8 4 10 mask e).1 (pairAD_GL4 7 8 8 4 10 mask e).2 c).sum := by
-        rw [← sum_validCWM_eq_enum]; exact Finset.sum_congr rfl fun w _ => by rw [hpair]; rfl
-      rw [congrArg (placeGL schedGL) (funext hf_eq), placeGL_list_sum]
-      have hmap : (enumCWM.map fun a => placeGL schedGL (glMonomial (pairAD_GL4 7 8 8 4 10 mask a).1 (pairAD_GL4 7 8 8 4 10 mask a).2)) =
-          enumCWM.map (fastTermGL4 7 8 8 4 10 mask) :=
-        List.map_congr_left fun e _ => glBand_horner _ _ [0, 1, 2, 3, 4, 5, 6]
-      rw [hmap]
-      exact of_decide_eq_true (List.all_eq_true.mp sVoM_horner_ok mask (List.mem_range.mpr hmask))
-    · have hpair (w : ValidCW shape0) :
-          pairAD_GL4 7 9 10 10 12 mask [(w.val f40).val, (w.val f41).val, (w.val f42).val, (w.val f43).val] =
-          pairAD_GL (show shape0.m = 4 from rfl) w (finsetOfMask mask) := by
-        unfold pairAD_GL4 pairAD_GL
-        have hm' dCut : shapeMissGL4 7 9 10 10 12
-            (w.val f40).val (w.val f41).val
-            (w.val f42).val (w.val f43).val mask dCut =
-            shapeMissGL (show shape0.m = 4 from rfl) w (finsetOfMask mask) dCut :=
-          shapeMissGL4_eq' (sh := shape0) rfl 7 9 10 10 rfl rfl rfl rfl w mask dCut
-        rw [Fin.sum_univ_four, Prod.mk.injEq]; exact ⟨hm' 4, by rw [hm' 0, hm' 1, hm' 2, hm' 3]; rfl⟩
-      have hf_eq (c : Cell) : f c = (enumCW0.map fun e =>
-          glMonomial (pairAD_GL4 7 9 10 10 12 mask e).1 (pairAD_GL4 7 9 10 10 12 mask e).2 c).sum := by
-        rw [← sum_validCW0_eq_enum]; exact Finset.sum_congr rfl fun w _ => by rw [hpair]; rfl
-      rw [congrArg (placeGL schedGL) (funext hf_eq), placeGL_list_sum]
-      have hmap : (enumCW0.map fun a => placeGL schedGL (glMonomial (pairAD_GL4 7 9 10 10 12 mask a).1 (pairAD_GL4 7 9 10 10 12 mask a).2)) =
-          enumCW0.map (fastTermGL4 7 9 10 10 12 mask) :=
-        List.map_congr_left fun e _ => glBand_horner _ _ [0, 1, 2, 3, 4, 5, 6]
-      rw [hmap]
-      exact of_decide_eq_true (List.all_eq_true.mp sVo0_horner_ok mask (List.mem_range.mpr hmask))
-  have hcard_sh : Fintype.card (ValidCW sh) = if is0 then 402 else 212 := by
-    cases is0; exact card_validCW_shapeM; exact card_validCW_shape0
-  have hsmall_sh : (∏ i : Fin sh.m, (sh.caps i + 1)) < Coeff.base := by
-    cases is0; exact shapeM_small; exact shape0_small
-  have hf_lt : ∀ c ∈ schedGL, f c < placeBaseGL := by
-    intro c hc
-    have hcb : c.1 + c.2 ≤ 6 := of_decide_eq_true (List.all_eq_true.mp schedGL_bounds' c hc)
-    let l0 : Fin 16 := ⟨0, by omega⟩
-    have hterm_le (w : ValidCW sh) :
-        (pairAD_GL hm w (finsetOfMask mask)).1 ^ c.1 * (pairAD_GL hm w (finsetOfMask mask)).2 ^ c.2 ≤
-          402 ^ (c.1 + c.2) * 15 ^ c.2 := by
-      have ha : (pairAD_GL hm w (finsetOfMask mask)).1 ≤ 402 := by
-        change shapeMissGL hm w (finsetOfMask mask) 4 ≤ 402
-        rw [← card_allMiss_hitMeetsGL hm hsmall_sh w (finsetOfMask mask)]
-        exact (Finset.card_le_univ _).trans (by rw [hcard_sh]; cases is0 <;> norm_num)
-      have hd : (pairAD_GL hm w (finsetOfMask mask)).2 ≤ 15 * 402 := by
-        rw [← card_allMiss_otherMeetsGL hm hsmall_sh l0 w (finsetOfMask mask)]
-        have hco : Fintype.card ({x : Fin 16 // x ≠ l0}) = 15 := by
-          rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
-        exact (Finset.card_le_univ _).trans (by rw [Fintype.card_prod, hco, hcard_sh]; cases is0 <;> norm_num)
-      calc _ ≤ 402 ^ c.1 * (15 * 402) ^ c.2 := Nat.mul_le_mul (Nat.pow_le_pow_left ha _) (Nat.pow_le_pow_left hd _)
-        _ = 402 ^ (c.1 + c.2) * 15 ^ c.2 := by rw [mul_pow, pow_add]; ring
-    calc f c ≤ ∑ _w : ValidCW sh, (402 ^ (c.1 + c.2) * 15 ^ c.2) := Finset.sum_le_sum fun w _ => hterm_le w
-      _ = Fintype.card (ValidCW sh) * (402 ^ (c.1 + c.2) * 15 ^ c.2) := by simp
-      _ ≤ 402 * (402 ^ 6 * 15 ^ 6) := Nat.mul_le_mul (by rw [hcard_sh]; cases is0 <;> norm_num)
-            (Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hcb) (Nat.pow_le_pow_right (by norm_num) (by omega)))
-      _ < placeBaseGL := gl_bound_lt_placeBaseGL'
-  have hg_lt : ∀ c ∈ schedGL, sVoVal is0 mask c.1 c.2 < placeBaseGL := fun c hc =>
-    of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp (svo_lt_base' is0) mask (List.mem_range.mpr hmask)) c hc)
-  exact placeGL_injective hf_lt hg_lt hplace (v, o) (mem_schedGL_of' hvo)
+private theorem punit_pos : 0 < PUNIT := by unfold PUNIT PBITS; positivity
 
-/-- 1-target Model E guardless local coverage upper bound at `2^256` precision. -/
-theorem guardlessLocal1Bound256 (is0 : Bool) (l : Fin 16)
+/-- `OccLocalCert.guardlessLocalBoundR` with the precision unit `PU` a parameter (`PUNIT = 2^256` here). -/
+private theorem guardlessLocalBoundR_at {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*}
+    [Fintype R] [Nonempty R] (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O]
+    [Fintype U] (PU T : ℕ) (hPU : 0 < PU)
+    (hcert : wLocNum hm l (mult word) (Fintype.card H) (Fintype.card O) U * (PU : ℤ) ≤
+      (T : ℤ) * ((Fintype.card R ^ (Fintype.card H + Fintype.card O + 1) *
+        15 ^ (Fintype.card O + Fintype.card U) : ℕ) : ℤ)) :
+    (locNumR hm l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T : ℚ) / (PU : ℚ) := by
+  have hR : (0 : ℚ) < (Fintype.card R : ℚ) := by exact_mod_cast Fintype.card_pos
+  have hden : (0 : ℚ) < (Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+      (15 : ℚ) ^ (Fintype.card O + Fintype.card U) := by positivity
+  have hU : (0 : ℚ) < (PU : ℚ) := by exact_mod_cast hPU
+  rw [div_le_div_iff₀ hden hU]
+  have hq : ((wLocNum hm l (mult word) (Fintype.card H) (Fintype.card O) U : ℤ) : ℚ) * (PU : ℚ) ≤
+      (T : ℚ) * (((Fintype.card R ^ (Fintype.card H + Fintype.card O + 1) *
+        15 ^ (Fintype.card O + Fintype.card U) : ℕ) : ℤ) : ℚ) := by
+    exact_mod_cast hcert
+  rw [← locNumR_expand hm l word H O U] at hq
+  push_cast at hq
+  exact hq
+
+/-- **Weighted 1-target guardless local bound at `2^256`, row-generic** (`OccLocalCert.guardlessLocalBoundW_gen`
+    at the precision unit `PUNIT`). All hypotheses are row data checked by `decide +kernel` (caps,
+    enumeration, weight list, radix, the packed `sVo` equality `hchk`, the cell bounds `hsvB`) and the
+    cross-multiplied `2^256` table check `hcert` (denominator `Wt^(v+o+1) 15^(o+u)`, `Wt = V.sum`);
+    `hW` / `hword` link the weights to the rank map. -/
+private theorem guardlessLocal1Bound256W_gen {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16)
+    (c0 c1 c2 c3 : ℕ)
+    (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
+    (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
+    (L : List (List ℕ)) (hL : L.Nodup) (V : List ℕ) (hlen : L.length = V.length)
+    (henum : ∀ f : List ℕ → ℕ, ∑ w : ValidCW sh, f (digOf hm w) = (L.map f).sum)
+    (W : ValidCW sh → ℕ) (hW : ∀ w, W w = V.getD (L.idxOf (digOf hm w)) 0)
+    (hsmall : V.sum * ((c0 + 1) * (c1 + 1) * ((c2 + 1) * (c3 + 1))) < Coeff.base)
+    (B : ℕ) (hB : V.sum ^ 7 * 15 ^ 6 < B) (sv : ℕ → ℕ → ℕ → ℕ)
+    (hchk : ((L.zip V).map (fun p => p.2 *
+        allMasksB B (fun m j => cutK c0 c1 c2 c3 (PGL c0 c1 c2 c3 (L.zip V)) m j p.1))).sum =
+      (List.range 16).foldr (fun m acc => placeB B schedGL (fun c => sv m c.1 c.2) + B ^ 28 * acc) 0)
+    (hsvB : ∀ x ∈ schedAll, sv x.1 x.2.1 x.2.2 < B)
+    (T : ℕ → ℕ → ℕ → ℕ) (hT : ∀ v o u, ¬ (v + o ≤ 6 ∧ u ≤ Q_PAIR) → T v o u = PUNIT)
+    (hcert : ∀ v o u, v + o ≤ 6 → u ≤ Q_PAIR →
+      locNumOf sv v o u * (PUNIT : ℤ) ≤ (T v o u : ℤ) * ((V.sum ^ (v + o + 1) * 15 ^ (o + u) : ℕ) : ℤ))
+    {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW sh) (hword : ∀ a, mult word a = W a)
     (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 402 else 212
-    let v := Fintype.card H
-    let o := Fintype.card O
-    let u := Fintype.card U
-    ((∑ w : ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : ℚ) /
-      ((N : ℚ) ^ (v + o + 1) * (15 : ℚ) ^ (o + u))) ≤
-      (loc1GL256 is0 v o u : ℚ) / (PUNIT : ℚ) := by
-  intro sh hm N v o u
-  have hcard_sh : Fintype.card (ValidCW sh) = N := by cases is0; exact card_validCW_shapeM; exact card_validCW_shape0
-  have hcard_other : Fintype.card ({x : Fin 16 // x ≠ l}) = 15 := by
-    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
-  have hden_pos : (0 : ℚ) < (N : ℚ) ^ (v + o + 1) * (15 : ℚ) ^ (o + u) := by
-    cases is0 <;> dsimp only [N] <;> positivity
-  have hnat_bound : (∑ w : ValidCW sh,
-      (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-        (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card) ≤
-      N ^ (v + o + 1) * 15 ^ (o + u) := by
-    calc _ ≤ ∑ _w : ValidCW sh,
-              Fintype.card (((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) × (U → {x : Fin 16 // x ≠ l})) :=
-          Finset.sum_le_sum fun w _ => (Finset.card_le_univ _).trans_eq Finset.card_univ
-      _ = N ^ (v + o + 1) * 15 ^ (o + u) := by
-          simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_prod, Fintype.card_fun, hcard_sh, hcard_other]
-          rw [mul_pow]; ring
-  by_cases hrange : v + o ≤ 6 ∧ u ≤ Q_PAIR
-  · rcases hrange with ⟨hvo, hu⟩
-    have huZC : u ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
-    have hsmall_sh : (∏ i : Fin sh.m, (sh.caps i + 1)) < Coeff.base := by
-      cases is0; exact shapeM_small; exact shape0_small
-    have hsum_int : ((∑ w : ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : Nat) : Int) =
-        locGLNum is0 v o u := by
-      rw [Nat.cast_sum]
-      have hterm (w : ValidCW sh) :
-          ((jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-            (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : Int) =
-          ∑ mask ∈ Finset.range 16,
-            (if ((List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0) % 2 = 1 then (-1 : Int) else 1) *
-            ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : Int) *
-              (((pairAD_GL hm w (finsetOfMask mask)).1 ^ v *
-                (pairAD_GL hm w (finsetOfMask mask)).2 ^ o : Nat) : Int)) := by
-        rw [jointGames3_card, sum_powerset_eq_range_mask 4 (Or.inr rfl)]
-        refine Finset.sum_congr rfl fun mask hmask => ?_
-        have hmlt : mask < 16 := Finset.mem_range.mp hmask
-        rw [finsetOfMask_card_eq_pop 4 (Or.inr rfl) mask hmlt, ← neg_one_pow_eq_if]
-        rw [card_allMiss_hitMeetsGL hm hsmall_sh w (finsetOfMask mask),
-            card_allMiss_otherMeetsGL hm hsmall_sh l w (finsetOfMask mask)]
-        have hcard_dec : ∀ (d1 d2 : DecidablePred (fun f : U → {x : Fin 16 // x ≠ l} =>
-            ∀ i ∈ finsetOfMask (n := 4) mask, ¬ crossCoversBlock l f i)),
-            (@Finset.filter _ _ d1 Finset.univ).card = (@Finset.filter _ _ d2 Finset.univ).card :=
-          fun _ _ => congrArg Finset.card (by ext f; simp)
-        rw [hcard_dec _ _, card_nonSurj_L4 l (finsetOfMask mask) ZC huZC]
-        rw [maskOfFinset_finsetOfMask_4_cert' ⟨mask, hmlt⟩, pcL4Arr25_spec mask u hmlt huZC]
-        change _ = _ * (_ * (((shapeMissGL hm w (finsetOfMask mask) 4) ^ v *
-          (pairAD_GL hm w (finsetOfMask mask)).2 ^ o : Nat) : Int))
-        push_cast; ring
-      simp_rw [hterm]
-      rw [Finset.sum_comm]; unfold locGLNum; rw [foldl_add_range_int]
-      refine Finset.sum_congr rfl fun mask hmask => ?_
-      rw [← Finset.mul_sum, ← Finset.mul_sum, ← Nat.cast_sum, sVoVal_eq_sum' is0 mask (Finset.mem_range.mp hmask) hvo]
-    have hcert : locGLNum is0 v o u * (PUNIT : Int) ≤ (loc1GL256 is0 v o u : Int) * (locGLDen is0 v o u : Int) := by
-      cases is0
-      · have h1 := List.all_eq_true.mp loc1GL256_cert_M v (List.mem_range.mpr (by omega))
-        have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
-        exact of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
-      · have h1 := List.all_eq_true.mp loc1GL256_cert_0 v (List.mem_range.mpr (by omega))
-        have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
-        exact of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
-    have hnum_q : (∑ w : ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : ℚ) =
-        (locGLNum is0 v o u : ℚ) := by
-      have : (((∑ w : ValidCW sh,
-          (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-            (hitMeetsGL hm w) (otherMeetsGL hm l w) (crossCoversBlock l)).card : Nat) : Int) : ℚ) =
-          (locGLNum is0 v o u : ℚ) := by exact_mod_cast hsum_int
-      simpa using this
-    rw [hnum_q, div_le_div_iff₀ hden_pos pUnit_pos_q]
-    have hden_eq : (locGLDen is0 v o u : ℚ) = (N : ℚ) ^ (v + o + 1) * (15 : ℚ) ^ (o + u) := by
-      unfold locGLDen; cases is0 <;> push_cast <;> rfl
-    rw [← hden_eq]; exact_mod_cast hcert
-  · have hunit : loc1GL256 is0 v o u = PUNIT := by unfold loc1GL256; rw [if_neg hrange]
-    rw [hunit, div_self pUnit_pos_q.ne', div_le_one hden_pos]
-    exact_mod_cast hnat_bound
+    (locNumR hm l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
+  have hmult : mult word = W := funext hword
+  have hR : Fintype.card R = V.sum := by
+    rw [card_eq_sum_mult word, hmult, wsum_total hm L hL V hlen henum W hW]
+  by_cases hrange : Fintype.card H + Fintype.card O ≤ 6 ∧ Fintype.card U ≤ Q_PAIR
+  · obtain ⟨hvo, hu⟩ := hrange
+    have huZC : Fintype.card U ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
+    refine guardlessLocalBoundR_at hm l word H O U PUNIT _ punit_pos ?_
+    rw [hmult, hR, wLocNum_eq_locNumOf hm l W sv _ _ ?_ U huZC]
+    · exact hcert _ _ _ hvo hu
+    · intro mask hmask
+      exact sVo_identity hm l c0 c1 c2 c3 hc0 hc1 hc2 hc3 L hL V hlen henum W hW hsmall B hB sv hchk hsvB
+        mask hmask _ _ hvo
+  · rw [hT _ _ _ hrange]
+    have hR0 : (0 : ℚ) < (Fintype.card R : ℚ) := by exact_mod_cast Fintype.card_pos
+    have hden : (0 : ℚ) < (Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+        (15 : ℚ) ^ (Fintype.card O + Fintype.card U) := by positivity
+    rw [div_self pUnit_pos_q.ne', div_le_one hden]
+    exact_mod_cast locNumR_le_total hm l word H O U
+
+private theorem loc1GL256_T (is0 : Bool) :
+    ∀ v o u, ¬ (v + o ≤ 6 ∧ u ≤ Q_PAIR) → loc1GL256 is0 v o u = PUNIT := by
+  intro v o u h; unfold loc1GL256; rw [if_neg h]
+
+/-- Round-0 cells of `loc1GL256_cert_0` in the form of the row-generic bound (`Wt0 = wt0.sum = 512`). -/
+private theorem loc1GL256_row0 : ∀ v o u, v + o ≤ 6 → u ≤ Q_PAIR →
+    locNumOf (sVoVal true) v o u * (PUNIT : ℤ) ≤
+      (loc1GL256 true v o u : ℤ) * ((OccLocalWCut0.wt0.sum ^ (v + o + 1) * 15 ^ (o + u) : ℕ) : ℤ) := by
+  intro v o u hvo hu
+  have h1 := List.all_eq_true.mp loc1GL256_cert_0 v (List.mem_range.mpr (by omega))
+  have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
+  have h3 := of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
+  rw [← locGLNum_eq_locNumOf, row0_sum]
+  have hden : (locGLDen true v o u : ℤ) = ((512 ^ (v + o + 1) * 15 ^ (o + u) : ℕ) : ℤ) := by
+    unfold locGLDen; simp
+  rw [hden] at h3
+  exact h3
+
+/-- Middle-round cells of `loc1GL256_cert_M` (`WtM = wtM.sum = 2000`). -/
+private theorem loc1GL256_rowM : ∀ v o u, v + o ≤ 6 → u ≤ Q_PAIR →
+    locNumOf (sVoVal false) v o u * (PUNIT : ℤ) ≤
+      (loc1GL256 false v o u : ℤ) * ((OccLocalWCutM.wtM.sum ^ (v + o + 1) * 15 ^ (o + u) : ℕ) : ℤ) := by
+  intro v o u hvo hu
+  have h1 := List.all_eq_true.mp loc1GL256_cert_M v (List.mem_range.mpr (by omega))
+  have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
+  have h3 := of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
+  rw [← locGLNum_eq_locNumOf, rowM_sum]
+  have hden : (locGLDen false v o u : ℤ) = ((2000 ^ (v + o + 1) * 15 ^ (o + u) : ℕ) : ℤ) := by
+    unfold locGLDen; simp
+  rw [hden] at h3
+  exact h3
+
+/-- **Round 0: weighted 1-target guardless local bound at `2^256`** (the `loc1_0` field of
+    `PairDPBridge.PairLocalCertHypR`): for any rank map `word` whose fibers carry the round-0
+    multiplicities `W` (listed by `OccLocalWCut0.wt0` in `enumCW0` order, `Wt0 = 512`), the Model E
+    guardless local coverage fraction over the rank population is `≤ loc1GL256 true v o u / PUNIT`. -/
+theorem guardlessLocal1Bound256W0 (W : ValidCW shape0 → ℕ)
+    (hW : ∀ w, W w = OccLocalWCut0.wt0.getD (enumCW0.idxOf (digOf hm0 w)) 0)
+    (l : Fin 16) {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shape0)
+    (hword : ∀ a, mult word a = W a) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    (locNumR hm0 l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc1GL256 true (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) :=
+  guardlessLocal1Bound256W_gen hm0 l 7 9 10 10 rfl rfl rfl rfl enumCW0 enumCW0_nodup OccLocalWCut0.wt0
+    row0_len row0_enum W hW row0_small placeBaseGL row0_radix (sVoVal true) row0_chk row0_svo_lt
+    (loc1GL256 true) (loc1GL256_T true) loc1GL256_row0 word hword H O U
+
+/-- **Middle rounds: weighted 1-target guardless local bound at `2^256`** (the `loc1_M` field of
+    `PairDPBridge.PairLocalCertHypR`; multiplicities listed by `OccLocalWCutM.wtM`, `WtM = 2000`). -/
+theorem guardlessLocal1Bound256WM (W : ValidCW shapeM → ℕ)
+    (hW : ∀ w, W w = OccLocalWCutM.wtM.getD (enumCWM.idxOf (digOf hmM w)) 0)
+    (l : Fin 16) {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shapeM)
+    (hword : ∀ a, mult word a = W a) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    (locNumR hmM l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc1GL256 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) :=
+  guardlessLocal1Bound256W_gen hmM l 7 8 8 4 rfl rfl rfl rfl enumCWM enumCWM_nodup OccLocalWCutM.wtM
+    rowM_len rowM_enum W hW rowM_small placeBaseGL rowM_radix (sVoVal false) rowM_chk rowM_svo_lt
+    (loc1GL256 false) (loc1GL256_T false) loc1GL256_rowM word hword H O U
 
 /-- 1-target Round-11 Mode 3 `L = 2` guarded + `lgt` local coverage upper bound at `2^256` precision. -/
 theorem lgtLocal1Bound256 (l : Fin 4) (I : Type*) [Fintype I] :
@@ -1900,20 +1908,246 @@ private theorem mem_allMiss {α ι : Type*} [Fintype α] [Fintype ι] [Decidable
     a ∈ allMiss P S ↔ ∀ j ∈ S, ¬ P a j := by
   unfold allMiss; simp
 
-private theorem card_allMiss_hitMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
-    (c0 c1 c2 c3 : Nat) (pf : List (List (List (List Nat))))
+/-! Weighted codeword law (round 0 and middle rounds): the 2-target numerator `loc2NumR` over target
+rank PAIRS is pulled back (`loc2NumR_expand`) to the product-weighted inclusion-exclusion numerator
+`wLoc2Num`; its hit / other-leaf miss sums are `glVecA` / `glVecD` of the weighted prefix grid and the
+pair multiplicity is the weighted `mtGrid` (`wLoc2Num_eq_grid`), so the row-hoisted vector checks
+`sVo2_0_vec_ok` / `sVo2_M_vec_ok` and the certificates `loc2GL256_cert_0` / `loc2GL256_cert_M`
+(denominator `Wt^(v+o+2) 15^(o+u)`) close each cell. -/
+
+/-- Componentwise max of two target words (the 2-target max reduction). -/
+private def eMax {sh : BgsShape} (hm : sh.m = 4) (w1 w2 : ValidCW sh) : Fin 4 → ℕ :=
+  fun k => max (w1.val ⟨k.val, by omega⟩).val (w2.val ⟨k.val, by omega⟩).val
+
+/-- Rank-form numerator of the 2-target same-leaf guardless local table: target rank PAIR, `H` prior
+    ranks, `O` other-leaf (leaf, rank) pairs, `U` cross leaves; codewords read through `word`. Body
+    verbatim from the WPAIR gate (`PairDPBridge.loc2NumR` has the same body). -/
+noncomputable def loc2NumR {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*} [Fintype R]
+    (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] : ℕ :=
+  ∑ rp : R × R,
+    (Finset.univ.filter (fun q : ((H → R) × (O → {x : Fin 16 // x ≠ l} × R)) ×
+        (U → {x : Fin 16 // x ≠ l}) =>
+      (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.1) (word (q.1.1 h)) d) ∨
+        (∃ o', otherMeetsGL hm l (word rp.1) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+        crossCoversBlock l q.2 d) ∧
+      (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.2) (word (q.1.1 h)) d) ∨
+        (∃ o', otherMeetsGL hm l (word rp.2) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+        crossCoversBlock l q.2 d))).card
+
+/-- **Max reduction** (generic in the prior families): two targets in one leaf are both covered iff
+    the componentwise max `eMax` is covered. Pointwise logic, law-independent. -/
+private theorem cover2_iff_eMax {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {H O : Type*}
+    (w1 w2 : ValidCW sh) (a : H → ValidCW sh) (p : O → {x : Fin 16 // x ≠ l} × ValidCW sh)
+    (C : Fin 4 → Prop) :
+    ((∀ d : Fin 4, (∃ h, hitMeetsGL hm w1 (a h) d) ∨ (∃ o', otherMeetsGL hm l w1 (p o') d) ∨ C d) ∧
+     (∀ d : Fin 4, (∃ h, hitMeetsGL hm w2 (a h) d) ∨ (∃ o', otherMeetsGL hm l w2 (p o') d) ∨ C d)) ↔
+    ∀ d : Fin 4, (∃ h, hitMeetsGLVec hm (eMax hm w1 w2) (a h) d) ∨
+      (∃ o', otherMeetsGLVec hm l (eMax hm w1 w2) (p o') d) ∨ C d := by
+  rw [← forall_and]
+  refine forall_congr' fun d => ?_
+  rcases le_total (w1.val ⟨d.val, by omega⟩).val (w2.val ⟨d.val, by omega⟩).val with h12 | h21
+  · have he : eMax hm w1 w2 d = (w2.val ⟨d.val, by omega⟩).val := max_eq_right h12
+    constructor
+    · rintro ⟨_, h2⟩
+      rcases h2 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+      · left; exact ⟨h, by unfold hitMeetsGLVec; rw [he]; exact hh⟩
+      · right; left
+        exact ⟨o', by unfold otherMeetsGLVec; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he) ho⟩
+      · right; right; exact hc
+    · intro h
+      have h2 : (∃ h, hitMeetsGL hm w2 (a h) d) ∨ (∃ o', otherMeetsGL hm l w2 (p o') d) ∨ C d := by
+        rcases h with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+        · left; exact ⟨h, by unfold hitMeetsGLVec at hh; rw [he] at hh; exact hh⟩
+        · right; left
+          exact ⟨o', by unfold otherMeetsGL; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he.symm) ho⟩
+        · right; right; exact hc
+      refine ⟨?_, h2⟩
+      rcases h2 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+      · left; exact ⟨h, h12.trans hh⟩
+      · right; left; exact ⟨o', priorMeetsGL_anti l _ _ _ _ d h12 ho⟩
+      · right; right; exact hc
+  · have he : eMax hm w1 w2 d = (w1.val ⟨d.val, by omega⟩).val := max_eq_left h21
+    constructor
+    · rintro ⟨h1, _⟩
+      rcases h1 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+      · left; exact ⟨h, by unfold hitMeetsGLVec; rw [he]; exact hh⟩
+      · right; left
+        exact ⟨o', by unfold otherMeetsGLVec; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he) ho⟩
+      · right; right; exact hc
+    · intro h
+      have h1 : (∃ h, hitMeetsGL hm w1 (a h) d) ∨ (∃ o', otherMeetsGL hm l w1 (p o') d) ∨ C d := by
+        rcases h with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+        · left; exact ⟨h, by unfold hitMeetsGLVec at hh; rw [he] at hh; exact hh⟩
+        · right; left
+          exact ⟨o', by unfold otherMeetsGL; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he.symm) ho⟩
+        · right; right; exact hc
+      refine ⟨h1, ?_⟩
+      rcases h1 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
+      · left; exact ⟨h, h21.trans hh⟩
+      · right; left; exact ⟨o', priorMeetsGL_anti l _ _ _ _ d h21 ho⟩
+      · right; right; exact hc
+
+/-- Weighted hit-miss sum at threshold vector `e` (the uniform `card_allMiss_hitMeetsGLVec` at `M ≡ 1`). -/
+private noncomputable def wHitV {sh : BgsShape} (hm : sh.m = 4) (M : ValidCW sh → ℕ) (e : Fin 4 → ℕ)
+    (S : Finset (Fin 4)) : ℕ :=
+  ∑ a ∈ allMiss (hitMeetsGLVec hm e) S, M a
+
+/-- Weighted other-leaf miss sum at threshold vector `e` (leaf uniform over 15, codeword weighted). -/
+private noncomputable def wOtherV {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) (M : ValidCW sh → ℕ)
+    (e : Fin 4 → ℕ) (S : Finset (Fin 4)) : ℕ :=
+  ∑ p ∈ allMiss (otherMeetsGLVec hm l e) S, M p.2
+
+/-- Weighted 2-target inclusion-exclusion numerator (weighted `loc2GLNum` before table packing). -/
+private noncomputable def wLoc2Num {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) (M : ValidCW sh → ℕ)
+    (v o : ℕ) (U : Type*) [Fintype U] : ℤ :=
+  ∑ S ∈ (Finset.univ : Finset (Fin 4)).powerset, (-1 : ℤ) ^ S.card *
+    ((∑ wp : ValidCW sh × ValidCW sh, (M wp.1 : ℤ) * (M wp.2 : ℤ) *
+        (wHitV hm M (eMax hm wp.1 wp.2) S : ℤ) ^ v * (wOtherV hm l M (eMax hm wp.1 wp.2) S : ℤ) ^ o) *
+      (crossCnt l U S : ℤ))
+
+/-- Sum over rank pairs through `word` = product-multiplicity-weighted sum over word pairs. -/
+private theorem sum_pair_comp_mult {sh : BgsShape} {R M : Type*} [Fintype R] [AddCommMonoid M]
+    (word : R → ValidCW sh) (g : ValidCW sh → ValidCW sh → M) :
+    ∑ rp : R × R, g (word rp.1) (word rp.2) =
+      ∑ wp : ValidCW sh × ValidCW sh, (mult word wp.1 * mult word wp.2) • g wp.1 wp.2 := by
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
+  rw [sum_comp_mult word (fun w1 => ∑ r2, g w1 (word r2))]
+  refine Finset.sum_congr rfl fun w1 _ => ?_
+  rw [sum_comp_mult word (fun w2 => g w1 w2), Finset.smul_sum]
+  refine Finset.sum_congr rfl fun w2 _ => ?_
+  rw [mul_smul]
+
+/-- **Weighted 2-target inclusion-exclusion expansion** (pull-back along the rank map). -/
+private theorem loc2NumR_expand {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*} [Fintype R]
+    (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    (loc2NumR hm l word H O U : ℤ) =
+      wLoc2Num hm l (mult word) (Fintype.card H) (Fintype.card O) U := by
+  have hset : ∀ rp : R × R,
+      (Finset.univ.filter (fun q : ((H → R) × (O → {x : Fin 16 // x ≠ l} × R)) ×
+          (U → {x : Fin 16 // x ≠ l}) =>
+        (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.1) (word (q.1.1 h)) d) ∨
+          (∃ o', otherMeetsGL hm l (word rp.1) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+          crossCoversBlock l q.2 d) ∧
+        (∀ d : Fin 4, (∃ h, hitMeetsGL hm (word rp.2) (word (q.1.1 h)) d) ∨
+          (∃ o', otherMeetsGL hm l (word rp.2) ((q.1.2 o').1, word (q.1.2 o').2) d) ∨
+          crossCoversBlock l q.2 d))) =
+      jointGames3 H O U R ({x : Fin 16 // x ≠ l} × R) {x : Fin 16 // x ≠ l}
+        (fun a d => hitMeetsGLVec hm (eMax hm (word rp.1) (word rp.2)) (word a) d)
+        (fun p d => otherMeetsGLVec hm l (eMax hm (word rp.1) (word rp.2)) (p.1, word p.2) d)
+        (crossCoversBlock l) := by
+    intro rp
+    ext q
+    simp only [jointGames3, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact cover2_iff_eMax hm l (word rp.1) (word rp.2) (fun h => word (q.1.1 h))
+      (fun o' => ((q.1.2 o').1, word (q.1.2 o').2)) (fun d => crossCoversBlock l q.2 d)
+  have hh : ∀ (e : Fin 4 → ℕ) (S : Finset (Fin 4)),
+      (allMiss (fun a d => hitMeetsGLVec hm e (word a) d) S).card = wHitV hm (mult word) e S := by
+    intro e S
+    unfold wHitV mult
+    convert card_allMiss_comp word (hitMeetsGLVec hm e) S using 3
+    all_goals (ext r'; simp)
+  have ho : ∀ (e : Fin 4 → ℕ) (S : Finset (Fin 4)),
+      (allMiss (fun (p : {x : Fin 16 // x ≠ l} × R) d => otherMeetsGLVec hm l e (p.1, word p.2) d)
+        S).card = wOtherV hm l (mult word) e S := by
+    intro e S
+    unfold wOtherV
+    rw [card_allMiss_comp (fun q : {x : Fin 16 // x ≠ l} × R => (q.1, word q.2))
+      (otherMeetsGLVec hm l e) S]
+    refine Finset.sum_congr rfl fun p _ => ?_
+    convert card_fiber_prodMap word p using 3
+  unfold loc2NumR wLoc2Num
+  rw [Nat.cast_sum]
+  simp_rw [hset, jointGames3_card, hh, ho]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun S _ => ?_
+  rw [← Finset.mul_sum, ← Finset.sum_mul]
+  congr 2
+  · rw [sum_pair_comp_mult word (fun w1 w2 =>
+      ((wHitV hm (mult word) (eMax hm w1 w2) S : ℕ) : ℤ) ^ Fintype.card H *
+        ((wOtherV hm l (mult word) (eMax hm w1 w2) S : ℕ) : ℤ) ^ Fintype.card O)]
+    refine Finset.sum_congr rfl fun wp _ => ?_
+    rw [nsmul_eq_mul]
+    push_cast
+    ring
+  · unfold crossCnt
+    congr 2; ext f; simp
+
+/-- **Weighted 2-target local-table lemma** (rank form), given the cell certificate `hcert`
+    (denominator `card R ^ (v+o+2) * 15^(o+u)`). -/
+private theorem guardlessLocal2BoundR {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*}
+    [Fintype R] [Nonempty R] (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O]
+    [Fintype U] (PU T : ℕ) (hPU : 0 < PU)
+    (hcert : wLoc2Num hm l (mult word) (Fintype.card H) (Fintype.card O) U * (PU : ℤ) ≤
+      (T : ℤ) * ((Fintype.card R ^ (Fintype.card H + Fintype.card O + 2) *
+        15 ^ (Fintype.card O + Fintype.card U) : ℕ) : ℤ)) :
+    (loc2NumR hm l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (T : ℚ) / (PU : ℚ) := by
+  have hR : (0 : ℚ) < (Fintype.card R : ℚ) := by exact_mod_cast Fintype.card_pos
+  have hden : (0 : ℚ) < (Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+      (15 : ℚ) ^ (Fintype.card O + Fintype.card U) := by positivity
+  have hU : (0 : ℚ) < (PU : ℚ) := by exact_mod_cast hPU
+  rw [div_le_div_iff₀ hden hU]
+  have hq : ((wLoc2Num hm l (mult word) (Fintype.card H) (Fintype.card O) U : ℤ) : ℚ) * (PU : ℚ) ≤
+      (T : ℚ) * (((Fintype.card R ^ (Fintype.card H + Fintype.card O + 2) *
+        15 ^ (Fintype.card O + Fintype.card U) : ℕ) : ℤ) : ℚ) := by
+    exact_mod_cast hcert
+  rw [← loc2NumR_expand hm l word H O U] at hq
+  push_cast at hq
+  exact hq
+
+/-- Trivial numerator bound: the rank-form 2-target numerator never exceeds the denominator. -/
+private theorem loc2NumR_le_total {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*} [Fintype R]
+    (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    loc2NumR hm l word H O U ≤
+      Fintype.card R ^ (Fintype.card H + Fintype.card O + 2) * 15 ^ (Fintype.card O + Fintype.card U) := by
+  have hcard_other : Fintype.card {x : Fin 16 // x ≠ l} = 15 := by
+    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
+  unfold loc2NumR
+  calc _ ≤ ∑ _rp : R × R, Fintype.card (((H → R) × (O → {x : Fin 16 // x ≠ l} × R)) ×
+            (U → {x : Fin 16 // x ≠ l})) := by
+        apply Finset.sum_le_sum; intro rp _; exact Finset.card_le_univ _
+    _ = _ := by
+        simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_prod,
+          Fintype.card_fun, hcard_other]
+        rw [mul_pow]; ring
+
+/-- Out-of-range cells: the weighted 2-target bound with `T = PU` holds unconditionally. -/
+private theorem guardlessLocal2BoundR_unit {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16) {R : Type*}
+    [Fintype R] [Nonempty R] (word : R → ValidCW sh) (H O U : Type*) [Fintype H] [Fintype O]
+    [Fintype U] (PU : ℕ) (hPU : 0 < PU) :
+    (loc2NumR hm l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (PU : ℚ) / (PU : ℚ) := by
+  have hR : (0 : ℚ) < (Fintype.card R : ℚ) := by exact_mod_cast Fintype.card_pos
+  have hden : (0 : ℚ) < (Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+      (15 : ℚ) ^ (Fintype.card O + Fintype.card U) := by positivity
+  have hU : (0 : ℚ) < (PU : ℚ) := by exact_mod_cast hPU
+  rw [div_self (ne_of_gt hU), div_le_one hden]
+  exact_mod_cast loc2NumR_le_total hm l word H O U
+
+/-- **Weighted `card_allMiss_hitMeetsGLVec`**: the weighted hit-miss sum is `glVecA` of the
+    weighted prefix grid. -/
+private theorem wsum_allMiss_hitMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf : List (List (List (List ℕ))))
     (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
     (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
-    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (indGrid4 c0 c1 c2 c3 sh.E) = pf)
-    (e : Fin 4 → Nat) (he : ∀ k : Fin 4, e k ≤ sh.caps ⟨k.val, by omega⟩) (mask : Nat) :
-    (allMiss (hitMeetsGLVec hm e) (finsetOfMask mask)).card =
-      glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (e f40) (e f41) (e f42) (e f43) := by
+    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
+    (e : Fin 4 → ℕ) (he : ∀ k : Fin 4, e k ≤ sh.caps ⟨k.val, by omega⟩) (mask : ℕ) :
+    wHitV hm W e (finsetOfMask mask) =
+      glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask
+        (e ⟨0, by decide⟩) (e ⟨1, by decide⟩) (e ⟨2, by decide⟩) (e ⟨3, by decide⟩) := by
   let m0 := (mask &&& 1) != 0; let m1 := (mask &&& 2) != 0
   let m2 := (mask &&& 4) != 0; let m3 := (mask &&& 8) != 0
-  let r0 := if m0 then e f40 else c0 + 1
-  let r1 := if m1 then e f41 else c1 + 1
-  let r2 := if m2 then e f42 else c2 + 1
-  let r3 := if m3 then e f43 else c3 + 1
+  let r0 := if m0 then e ⟨0, by decide⟩ else c0 + 1
+  let r1 := if m1 then e ⟨1, by decide⟩ else c1 + 1
+  let r2 := if m2 then e ⟨2, by decide⟩ else c2 + 1
+  let r3 := if m3 then e ⟨3, by decide⟩ else c3 + 1
   have hf : allMiss (hitMeetsGLVec hm e) (finsetOfMask mask) =
       boundedCW sh (fun i => match i.val with | 0 => r0 | 1 => r1 | 2 => r2 | _ => r3) := by
     ext a
@@ -1925,45 +2159,58 @@ private theorem card_allMiss_hitMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
         mem_finsetOfMask mask k
       interval_cases iv
       · dsimp only [r0, m0]; split_ifs with hb
-        · exact lt_of_not_ge (h f40 ((hbit f40).mpr hb))
+        · exact lt_of_not_ge (h ⟨0, by decide⟩ ((hbit ⟨0, by decide⟩).mpr hb))
         · exact Nat.lt_succ_of_le (by simpa [hc0] using a.property.1 ⟨0, hiv⟩)
       · dsimp only [r1, m1]; split_ifs with hb
-        · exact lt_of_not_ge (h f41 ((hbit f41).mpr hb))
+        · exact lt_of_not_ge (h ⟨1, by decide⟩ ((hbit ⟨1, by decide⟩).mpr hb))
         · exact Nat.lt_succ_of_le (by simpa [hc1] using a.property.1 ⟨1, hiv⟩)
       · dsimp only [r2, m2]; split_ifs with hb
-        · exact lt_of_not_ge (h f42 ((hbit f42).mpr hb))
+        · exact lt_of_not_ge (h ⟨2, by decide⟩ ((hbit ⟨2, by decide⟩).mpr hb))
         · exact Nat.lt_succ_of_le (by simpa [hc2] using a.property.1 ⟨2, hiv⟩)
       · dsimp only [r3, m3]; split_ifs with hb
-        · exact lt_of_not_ge (h f43 ((hbit f43).mpr hb))
+        · exact lt_of_not_ge (h ⟨3, by decide⟩ ((hbit ⟨3, by decide⟩).mpr hb))
         · exact Nat.lt_succ_of_le (by simpa [hc3] using a.property.1 ⟨3, hiv⟩)
     · intro h j hj
       have hjm := (mem_finsetOfMask mask j).mp hj
       fin_cases j
       · have hjm' : m0 = true := hjm
-        have hlt := h ⟨0, by omega⟩; dsimp only [r0] at hlt; rw [if_pos hjm'] at hlt; exact not_le_of_gt hlt
+        have hlt := h ⟨0, by omega⟩; dsimp only [r0] at hlt; rw [if_pos hjm'] at hlt
+        exact not_le_of_gt hlt
       · have hjm' : m1 = true := hjm
-        have hlt := h ⟨1, by omega⟩; dsimp only [r1] at hlt; rw [if_pos hjm'] at hlt; exact not_le_of_gt hlt
+        have hlt := h ⟨1, by omega⟩; dsimp only [r1] at hlt; rw [if_pos hjm'] at hlt
+        exact not_le_of_gt hlt
       · have hjm' : m2 = true := hjm
-        have hlt := h ⟨2, by omega⟩; dsimp only [r2] at hlt; rw [if_pos hjm'] at hlt; exact not_le_of_gt hlt
+        have hlt := h ⟨2, by omega⟩; dsimp only [r2] at hlt; rw [if_pos hjm'] at hlt
+        exact not_le_of_gt hlt
       · have hjm' : m3 = true := hjm
-        have hlt := h ⟨3, by omega⟩; dsimp only [r3] at hlt; rw [if_pos hjm'] at hlt; exact not_le_of_gt hlt
+        have hlt := h ⟨3, by omega⟩; dsimp only [r3] at hlt; rw [if_pos hjm'] at hlt
+        exact not_le_of_gt hlt
+  unfold wHitV
   rw [hf]
-  have he0 : e f40 ≤ c0 := by simpa [hc0] using he f40
-  have he1 : e f41 ≤ c1 := by simpa [hc1] using he f41
-  have he2 : e f42 ≤ c2 := by simpa [hc2] using he f42
-  have he3 : e f43 ≤ c3 := by simpa [hc3] using he f43
-  exact card_boundedCW_eq_pfGrid4 hm c0 c1 c2 c3 pf hc0 hc1 hc2 hc3 hpf
+  have he0 : e ⟨0, by decide⟩ ≤ c0 := by simpa [hc0] using he ⟨0, by decide⟩
+  have he1 : e ⟨1, by decide⟩ ≤ c1 := by simpa [hc1] using he ⟨1, by decide⟩
+  have he2 : e ⟨2, by decide⟩ ≤ c2 := by simpa [hc2] using he ⟨2, by decide⟩
+  have he3 : e ⟨3, by decide⟩ ≤ c3 := by simpa [hc3] using he ⟨3, by decide⟩
+  exact wsum_boundedCW_eq_pfGrid4W hm c0 c1 c2 c3 Wd W hW pf hc0 hc1 hc2 hc3 hpf
     (by dsimp only [r0, m0]; split_ifs <;> omega) (by dsimp only [r1, m1]; split_ifs <;> omega)
     (by dsimp only [r2, m2]; split_ifs <;> omega) (by dsimp only [r3, m3]; split_ifs <;> omega)
 
-private theorem card_allMiss_otherMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
-    (c0 c1 c2 c3 : Nat) (pf : List (List (List (List Nat))))
+/-- **Weighted `card_allMiss_otherMeetsGLVec`**: the weighted other-leaf miss sum is `glVecD` of the
+    weighted prefix grid (same sibling-block partition; each block contributes `2^(3-d)` leaves times a
+    box `W`-sum). -/
+private theorem wsum_allMiss_otherMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf : List (List (List (List ℕ))))
     (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
     (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
-    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (indGrid4 c0 c1 c2 c3 sh.E) = pf)
-    (l : Fin 16) (e : Fin 4 → Nat) (he : ∀ k : Fin 4, e k ≤ sh.caps ⟨k.val, by omega⟩) (mask : Nat) :
-    (allMiss (otherMeetsGLVec hm l e) (finsetOfMask mask)).card =
-      glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (e f40) (e f41) (e f42) := by
+    (hpf : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
+    (l : Fin 16) (e : Fin 4 → ℕ) (he : ∀ k : Fin 4, e k ≤ sh.caps ⟨k.val, by omega⟩) (mask : ℕ) :
+    wOtherV hm l W e (finsetOfMask mask) =
+      glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask
+        (e ⟨0, by decide⟩) (e ⟨1, by decide⟩) (e ⟨2, by decide⟩) := by
+  unfold wOtherV
   let S := finsetOfMask (n := 4) mask
   let divD (x : {y : Fin 16 // y ≠ l}) : Fin 4 :=
     Classical.choose (inSibBlock_exists_of_ne l x.val x.property)
@@ -2003,9 +2250,10 @@ private theorem card_allMiss_otherMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
         rcases hmeet with hsib | ⟨hsame, _⟩
         · exact hafter.1 hsib
         · exact hafter.2 hsame
-  rw [hpart, Finset.card_biUnion]
+  rw [hpart, Finset.sum_biUnion]
   · rw [Fin.sum_univ_four]
-    have hcardX (d : Fin 4) : (Finset.univ.filter fun x : {y : Fin 16 // y ≠ l} => divD x = d).card = 2 ^ (3 - d.val) := by
+    have hcardX (d : Fin 4) :
+        (Finset.univ.filter fun x : {y : Fin 16 // y ≠ l} => divD x = d).card = 2 ^ (3 - d.val) := by
       rw [← sibBlock_card l d]
       refine Finset.card_bij (fun x _ => x.val) ?_ ?_ ?_
       · intro x hx; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2 ▸ hdivD x⟩
@@ -2014,55 +2262,62 @@ private theorem card_allMiss_otherMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
         have hsy := (Finset.mem_filter.mp hy).2
         exact ⟨⟨y, ne_of_inSibBlock d l y hsy⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdivD_uniq _ d hsy⟩, rfl⟩
     have hbit (k : Fin 4) : k ∈ S ↔ ((mask &&& (1 <<< k.val)) != 0) = true := mem_finsetOfMask mask k
-    have he0 : e f40 ≤ c0 := by simpa [hc0] using he f40
-    have he1 : e f41 ≤ c1 := by simpa [hc1] using he f41
-    have he2 : e f42 ≤ c2 := by simpa [hc2] using he f42
+    have he0 : e ⟨0, by decide⟩ ≤ c0 := by simpa [hc0] using he ⟨0, by decide⟩
+    have he1 : e ⟨1, by decide⟩ ≤ c1 := by simpa [hc1] using he ⟨1, by decide⟩
+    have he2 : e ⟨2, by decide⟩ ≤ c2 := by simpa [hc2] using he ⟨2, by decide⟩
     have hterm (d : Fin 4) :
-        ((Finset.univ.filter fun x : {y : Fin 16 // y ≠ l} => divD x = d) ×ˢ
-         (Finset.univ.filter fun a : ValidCW sh =>
-           (d ∉ S) ∧ ∀ i : Fin sh.m, (a.val i).val <
-             (if (⟨i.val, by omega⟩ : Fin 4) ∈ S ∧ i.val < d.val then e ⟨i.val, by omega⟩ else sh.caps i + 1))).card =
+        ∑ p ∈ (Finset.univ.filter fun x : {y : Fin 16 // y ≠ l} => divD x = d) ×ˢ
+          (Finset.univ.filter fun a : ValidCW sh =>
+            (d ∉ S) ∧ ∀ i : Fin sh.m, (a.val i).val <
+              (if (⟨i.val, by omega⟩ : Fin 4) ∈ S ∧ i.val < d.val then e ⟨i.val, by omega⟩
+                else sh.caps i + 1)), W p.2 =
         if ((mask &&& (1 <<< d.val)) != 0) = true then 0
         else 2 ^ (3 - d.val) *
           getGrid4 pf
-            (if ((mask &&& 1) != 0) && 0 < d.val then e f40 else c0 + 1)
-            (if ((mask &&& 2) != 0) && 1 < d.val then e f41 else c1 + 1)
-            (if ((mask &&& 4) != 0) && 2 < d.val then e f42 else c2 + 1)
+            (if ((mask &&& 1) != 0) && 0 < d.val then e ⟨0, by decide⟩ else c0 + 1)
+            (if ((mask &&& 2) != 0) && 1 < d.val then e ⟨1, by decide⟩ else c1 + 1)
+            (if ((mask &&& 4) != 0) && 2 < d.val then e ⟨2, by decide⟩ else c2 + 1)
             (c3 + 1) := by
-      rw [Finset.card_product, hcardX d]
+      rw [Finset.sum_product]
+      simp only [Finset.sum_const, smul_eq_mul]
+      rw [hcardX d]
       by_cases hd : d ∈ S
       · rw [if_pos ((hbit d).mp hd)]
-        rw [Finset.filter_eq_empty_iff.mpr (fun _ _ h => h.1 hd), Finset.card_empty, mul_zero]
+        rw [Finset.filter_eq_empty_iff.mpr (fun _ _ h => h.1 hd), Finset.sum_empty, mul_zero]
       · rw [if_neg (mt (hbit d).mpr hd)]; congr 1
-        rw [← card_boundedCW_eq_pfGrid4 hm c0 c1 c2 c3 pf hc0 hc1 hc2 hc3 hpf
+        rw [← wsum_boundedCW_eq_pfGrid4W hm c0 c1 c2 c3 Wd W hW pf hc0 hc1 hc2 hc3 hpf
           (by split_ifs <;> omega) (by split_ifs <;> omega) (by split_ifs <;> omega) le_rfl]
-        congr 1; ext a
+        refine Finset.sum_congr ?_ (fun _ _ => rfl)
+        ext a
         simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, hd, not_false_eq_true]
         refine forall_congr' fun i => ?_
         rcases i with ⟨iv, hiv⟩; have hiv4 : iv < 4 := by omega
-        have hbit0 : f40 ∈ S ↔ ((mask &&& 1) != 0) = true := hbit f40
-        have hbit1 : f41 ∈ S ↔ ((mask &&& 2) != 0) = true := hbit f41
-        have hbit2 : f42 ∈ S ↔ ((mask &&& 4) != 0) = true := hbit f42
+        have hbit0 : (⟨0, by decide⟩ : Fin 4) ∈ S ↔ ((mask &&& 1) != 0) = true := hbit ⟨0, by decide⟩
+        have hbit1 : (⟨1, by decide⟩ : Fin 4) ∈ S ↔ ((mask &&& 2) != 0) = true := hbit ⟨1, by decide⟩
+        have hbit2 : (⟨2, by decide⟩ : Fin 4) ∈ S ↔ ((mask &&& 4) != 0) = true := hbit ⟨2, by decide⟩
         interval_cases iv
-        · have hb : (f40 ∈ S ∧ 0 < d.val) ↔ (((mask &&& 1) != 0) && decide (0 < d.val)) = true := by
-            rw [Bool.and_eq_true, decide_eq_true_eq, ← hbit0]
-          dsimp only; by_cases h : f40 ∈ S ∧ 0 < d.val
+        · have hb : ((⟨0, by decide⟩ : Fin 4) ∈ S ∧ 0 < d.val) ↔
+              (((mask &&& 1) != 0) && decide (0 < d.val)) = true := by
+            rw [Bool.and_eq_true, ← hbit0]; simp only [decide_eq_true_eq]
+          dsimp only; by_cases h : (⟨0, by decide⟩ : Fin 4) ∈ S ∧ 0 < d.val
           · rw [if_pos h, if_pos (hb.mp h)]; rfl
           · rw [if_neg h, if_neg (mt hb.mpr h), hc0]; rfl
-        · have hb : (f41 ∈ S ∧ 1 < d.val) ↔ (((mask &&& 2) != 0) && decide (1 < d.val)) = true := by
-            rw [Bool.and_eq_true, decide_eq_true_eq, ← hbit1]
-          dsimp only; by_cases h : f41 ∈ S ∧ 1 < d.val
+        · have hb : ((⟨1, by decide⟩ : Fin 4) ∈ S ∧ 1 < d.val) ↔
+              (((mask &&& 2) != 0) && decide (1 < d.val)) = true := by
+            rw [Bool.and_eq_true, ← hbit1]; simp only [decide_eq_true_eq]
+          dsimp only; by_cases h : (⟨1, by decide⟩ : Fin 4) ∈ S ∧ 1 < d.val
           · rw [if_pos h, if_pos (hb.mp h)]; rfl
           · rw [if_neg h, if_neg (mt hb.mpr h), hc1]; rfl
-        · have hb : (f42 ∈ S ∧ 2 < d.val) ↔ (((mask &&& 4) != 0) && decide (2 < d.val)) = true := by
-            rw [Bool.and_eq_true, decide_eq_true_eq, ← hbit2]
-          dsimp only; by_cases h : f42 ∈ S ∧ 2 < d.val
+        · have hb : ((⟨2, by decide⟩ : Fin 4) ∈ S ∧ 2 < d.val) ↔
+              (((mask &&& 4) != 0) && decide (2 < d.val)) = true := by
+            rw [Bool.and_eq_true, ← hbit2]; simp only [decide_eq_true_eq]
+          dsimp only; by_cases h : (⟨2, by decide⟩ : Fin 4) ∈ S ∧ 2 < d.val
           · rw [if_pos h, if_pos (hb.mp h)]; rfl
           · rw [if_neg h, if_neg (mt hb.mpr h), hc2]; rfl
-        · have hno : ¬ (f43 ∈ S ∧ 3 < d.val) := by omega
+        · have hno : ¬ ((⟨3, by decide⟩ : Fin 4) ∈ S ∧ 3 < d.val) := by omega
           dsimp only; rw [if_neg hno, hc3]; rfl
     rw [hterm 0, hterm 1, hterm 2, hterm 3]
-    unfold glVecD; dsimp only
+    delta glVecD; dsimp only
     simp only [Fin.val_zero, Fin.val_one, show (2 : Fin 4).val = 2 from rfl, show (3 : Fin 4).val = 3 from rfl,
       show (1 <<< 0 : Nat) = 1 from rfl, show (1 <<< 1 : Nat) = 2 from rfl,
       show (1 <<< 2 : Nat) = 4 from rfl, show (1 <<< 3 : Nat) = 8 from rfl,
@@ -2077,251 +2332,262 @@ private theorem card_allMiss_otherMeetsGLVec {sh : BgsShape} (hm : sh.m = 4)
     exact hne ((Finset.mem_filter.mp (Finset.mem_product.mp hp1).1).2.symm.trans
       (Finset.mem_filter.mp (Finset.mem_product.mp hp2).1).2)
 
-private theorem sVo2Val_eq_sum (is0 : Bool) (mask : Nat) (hmask : mask < 16)
-    {v o : Nat} (hvo : v + o ≤ 6) :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    let c0 := if is0 then 7 else 7
-    let c1 := if is0 then 9 else 8
-    let c2 := if is0 then 10 else 8
-    let c3 := if is0 then 10 else 4
-    let pf := if is0 then pfGrid0Lit else pfGridMLit
-    (∑ wp : ValidCW sh × ValidCW sh,
-      let e0 := max (wp.1.val ⟨0, by omega⟩).val (wp.2.val ⟨0, by omega⟩).val
-      let e1 := max (wp.1.val ⟨1, by omega⟩).val (wp.2.val ⟨1, by omega⟩).val
-      let e2 := max (wp.1.val ⟨2, by omega⟩).val (wp.2.val ⟨2, by omega⟩).val
-      let e3 := max (wp.1.val ⟨3, by omega⟩).val (wp.2.val ⟨3, by omega⟩).val
-      (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2 e3) ^ v *
-      (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2) ^ o) =
-      sVo2Val is0 mask v o := by
-  intro sh hm c0 c1 c2 c3 pf
-  let mt := if is0 then mtGrid0Lit else mtGridMLit
-  let key (wp : ValidCW sh × ValidCW sh) : Nat × Nat × Nat × Nat :=
-    (max (wp.1.val ⟨0, by omega⟩).val (wp.2.val ⟨0, by omega⟩).val,
-     max (wp.1.val ⟨1, by omega⟩).val (wp.2.val ⟨1, by omega⟩).val,
-     max (wp.1.val ⟨2, by omega⟩).val (wp.2.val ⟨2, by omega⟩).val,
-     max (wp.1.val ⟨3, by omega⟩).val (wp.2.val ⟨3, by omega⟩).val)
-  let box := Finset.range (c0 + 1) ×ˢ Finset.range (c1 + 1) ×ˢ Finset.range (c2 + 1) ×ˢ Finset.range (c3 + 1)
+/-- **Weighted 2-target vector identity**: the product-weighted pair sum of `glVecA^v * glVecD^o` at the
+    max vector equals the `(v, o)` slot of the row-hoisted `sumGrid4Vec` on the WEIGHTED grids.
+    At the row this slot is pinned by the kernel checks `sVo2_0_vec_ok` / `sVo2_M_vec_ok`. -/
+private theorem sVo2W_eq_sum {sh : BgsShape} (hm : sh.m = 4)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf mt : List (List (List (List ℕ))))
+    (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
+    (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
+    (hpf_eq : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
+    (hpf_reg : reg4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) pf = true)
+    (hmt_reg : reg4 (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mt = true)
+    (hmt_ok : pref4N (c1 + 1) (c2 + 1) (c3 + 1) mt = sqGrid4 pf)
+    (mask : ℕ) {v o : ℕ} (hvo : v + o ≤ 6) :
+    (∑ wp : ValidCW sh × ValidCW sh, W wp.1 * W wp.2 *
+      (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax hm wp.1 wp.2 ⟨0, by decide⟩)
+        (eMax hm wp.1 wp.2 ⟨1, by decide⟩) (eMax hm wp.1 wp.2 ⟨2, by decide⟩)
+        (eMax hm wp.1 wp.2 ⟨3, by decide⟩)) ^ v *
+      (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax hm wp.1 wp.2 ⟨0, by decide⟩)
+        (eMax hm wp.1 wp.2 ⟨1, by decide⟩) (eMax hm wp.1 wp.2 ⟨2, by decide⟩)) ^ o) =
+      listGetN (listGet [] (sumGrid4Vec pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask mt) v) o := by
+  rw [sumGrid4Vec_spec pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask mt hpf_reg hmt_reg
+    (by omega) (by omega) hvo]
+  let key (wp : ValidCW sh × ValidCW sh) : ℕ × ℕ × ℕ × ℕ :=
+    (eMax hm wp.1 wp.2 ⟨0, by decide⟩, eMax hm wp.1 wp.2 ⟨1, by decide⟩,
+     eMax hm wp.1 wp.2 ⟨2, by decide⟩, eMax hm wp.1 wp.2 ⟨3, by decide⟩)
+  let box := Finset.range (c0 + 1) ×ˢ Finset.range (c1 + 1) ×ˢ Finset.range (c2 + 1) ×ˢ
+    Finset.range (c3 + 1)
   have hmaps : ∀ wp ∈ (Finset.univ : Finset (ValidCW sh × ValidCW sh)), key wp ∈ box := by
     intro ⟨w1, w2⟩ _
-    have hbd (k : Fin 4) (c : Nat) (hc : sh.caps ⟨k.val, by omega⟩ = c) :
-        max (w1.val ⟨k.val, by omega⟩).val (w2.val ⟨k.val, by omega⟩).val < c + 1 :=
+    have hbd (k : Fin 4) (c : ℕ) (hc : sh.caps ⟨k.val, by omega⟩ = c) :
+        eMax hm w1 w2 k < c + 1 :=
       Nat.lt_succ_of_le (max_le (hc ▸ w1.property.1 _) (hc ▸ w2.property.1 _))
-    cases is0 <;> exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd f40 _ rfl),
-      Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd f41 _ rfl),
-      Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd f42 _ rfl),
-      Finset.mem_range.mpr (hbd f43 _ rfl)⟩⟩⟩
+    exact Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd ⟨0, by decide⟩ _ hc0),
+      Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd ⟨1, by decide⟩ _ hc1),
+      Finset.mem_product.mpr ⟨Finset.mem_range.mpr (hbd ⟨2, by decide⟩ _ hc2),
+      Finset.mem_range.mpr (hbd ⟨3, by decide⟩ _ hc3)⟩⟩⟩
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
-  have hrew : ∀ e0 ∈ Finset.range (c0 + 1), ∀ e1 ∈ Finset.range (c1 + 1),
-      ∀ e2 ∈ Finset.range (c2 + 1), ∀ e3 ∈ Finset.range (c3 + 1),
-      (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2, e3)),
-        (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (key wp).1 (key wp).2.1 (key wp).2.2.1 (key wp).2.2.2) ^ v *
-        (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (key wp).1 (key wp).2.1 (key wp).2.2.1) ^ o) =
-      getGrid4 mt e0 e1 e2 e3 *
-        (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2 e3) ^ v *
-        (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2) ^ o := by
-    intro e0 h0 e1 h1 e2 h2 e3 h3
-    simp only [Finset.mem_range] at h0 h1 h2 h3
-    have hconst : ∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2, e3)),
-        (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (key wp).1 (key wp).2.1 (key wp).2.2.1 (key wp).2.2.2) ^ v *
-        (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (key wp).1 (key wp).2.1 (key wp).2.2.1) ^ o =
-        (Finset.univ.filter (fun p => key p = (e0, e1, e2, e3))).card *
-          ((glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2 e3) ^ v *
-           (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2) ^ o) := by
-      rw [Finset.sum_congr rfl (fun wp hwp => by rw [(Finset.mem_filter.mp hwp).2]), Finset.sum_const, smul_eq_mul]
-    rw [hconst, ← Nat.mul_assoc]; congr 1
-    have hmc : (Finset.univ.filter (fun p => key p = (e0, e1, e2, e3))).card = maxCount4 hm e0 e1 e2 e3 := by
-      unfold maxCount4; congr 1; ext wp; simp [key]
-    rw [hmc]
-    congr 1
-    cases is0
-    · simp only [c0, c1, c2, c3, mt, Bool.false_eq_true, ↓reduceIte] at h0 h1 h2 h3 ⊢
-      exact (getGrid4_mtGrid_eq (sh := shapeM) rfl 7 8 8 4 pfGridMLit mtGridMLit rfl rfl rfl rfl
-        pfGridM_ok reg4_pfGridM reg4_mtGridM mtGridM_ok (e0 := e0) (e1 := e1) (e2 := e2) (e3 := e3)
-        (by omega) (by omega) (by omega) (by omega)).symm
-    · simp only [c0, c1, c2, c3, mt, ↓reduceIte] at h0 h1 h2 h3 ⊢
-      exact (getGrid4_mtGrid_eq (sh := shape0) rfl 7 9 10 10 pfGrid0Lit mtGrid0Lit rfl rfl rfl rfl
-        pfGrid0_ok reg4_pfGrid0 reg4_mtGrid0 mtGrid0_ok (e0 := e0) (e1 := e1) (e2 := e2) (e3 := e3)
-        (by omega) (by omega) (by omega) (by omega)).symm
-  rw [Finset.sum_congr rfl fun e0 h0 => Finset.sum_congr rfl fun e1 h1 =>
-        Finset.sum_congr rfl fun e2 h2 => Finset.sum_congr rfl fun e3 h3 => hrew e0 h0 e1 h1 e2 h2 e3 h3]
-  cases is0
-  · simp only [c0, c1, c2, c3, pf, mt, Bool.false_eq_true, ↓reduceIte]
-    rw [← sumGrid4Vec_spec pfGridMLit 8 9 9 5 mask mtGridMLit reg4_pfGridM reg4_mtGridM (by decide) (by decide) hvo]
-    have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_M_vec_ok mask (List.mem_range.mpr hmask))
-    rw [hok]; unfold sVo2Tri
-    rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
-  · simp only [c0, c1, c2, c3, pf, mt, ↓reduceIte]
-    rw [← sumGrid4Vec_spec pfGrid0Lit 8 10 11 11 mask mtGrid0Lit reg4_pfGrid0 reg4_mtGrid0 (by decide) (by decide) hvo]
-    have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_0_vec_ok mask (List.mem_range.mpr hmask))
-    rw [hok]; unfold sVo2Tri
-    rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
+  refine Finset.sum_congr rfl fun e0 h0 => Finset.sum_congr rfl fun e1 h1 =>
+    Finset.sum_congr rfl fun e2 h2 => Finset.sum_congr rfl fun e3 h3 => ?_
+  simp only [Finset.mem_range] at h0 h1 h2 h3
+  have hconst : ∀ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2, e3)),
+      W wp.1 * W wp.2 *
+        (glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax hm wp.1 wp.2 ⟨0, by decide⟩)
+          (eMax hm wp.1 wp.2 ⟨1, by decide⟩) (eMax hm wp.1 wp.2 ⟨2, by decide⟩)
+          (eMax hm wp.1 wp.2 ⟨3, by decide⟩)) ^ v *
+        (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax hm wp.1 wp.2 ⟨0, by decide⟩)
+          (eMax hm wp.1 wp.2 ⟨1, by decide⟩) (eMax hm wp.1 wp.2 ⟨2, by decide⟩)) ^ o =
+      W wp.1 * W wp.2 * ((glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2 e3) ^ v *
+        (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask e0 e1 e2) ^ o) := by
+    intro wp hwp
+    have hk := (Finset.mem_filter.mp hwp).2
+    simp only [key, Prod.mk.injEq] at hk
+    rw [hk.1, hk.2.1, hk.2.2.1, hk.2.2.2]; ring
+  rw [Finset.sum_congr rfl hconst, ← Finset.sum_mul]
+  have hmc : (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2, e3)), W wp.1 * W wp.2) =
+      wMaxCount4 hm W e0 e1 e2 e3 := by
+    unfold wMaxCount4
+    refine Finset.sum_congr ?_ (fun _ _ => rfl)
+    ext wp; simp [key, eMax]
+  rw [hmc, ← getGrid4_mtGrid_eqW hm c0 c1 c2 c3 Wd W hW pf mt hc0 hc1 hc2 hc3 hpf_eq hpf_reg hmt_reg
+    hmt_ok (by omega) (by omega) (by omega) (by omega)]
+  ring
 
-/-- 2-target same-leaf Model E guardless local coverage upper bound at `2^256` precision. -/
-theorem guardlessLocal2Bound256 (is0 : Bool) (l : Fin 16)
-    (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
-    let sh := if is0 then shape0 else shapeM
-    let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 402 else 212
-    let v := Fintype.card H
-    let o := Fintype.card O
-    let u := Fintype.card U
-    ((∑ wp : ValidCW sh × ValidCW sh,
-        (Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) ×
-            (U → {x : Fin 16 // x ≠ l}) =>
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d))).card : ℚ) /
-      ((N : ℚ) ^ (v + o + 2) * (15 : ℚ) ^ (o + u))) ≤
-      (loc2GL256 is0 v o u : ℚ) / (PUNIT : ℚ) := by
-  intro sh hm N v o u
-  have hcard_sh : Fintype.card (ValidCW sh) = N := by cases is0; exact card_validCW_shapeM; exact card_validCW_shape0
-  have hcard_other : Fintype.card ({x : Fin 16 // x ≠ l}) = 15 := by
-    rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
-  have hden_pos : (0 : ℚ) < (N : ℚ) ^ (v + o + 2) * (15 : ℚ) ^ (o + u) := by
-    cases is0 <;> dsimp only [N] <;> positivity
-  have hnat_bound : (∑ wp : ValidCW sh × ValidCW sh,
-      (Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) ×
-          (U → {x : Fin 16 // x ≠ l}) =>
-        (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                      (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-        (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                      (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d))).card) ≤
-      N ^ (v + o + 2) * 15 ^ (o + u) := by
-    calc _ ≤ ∑ _wp : ValidCW sh × ValidCW sh,
-              Fintype.card (((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) × (U → {x : Fin 16 // x ≠ l})) :=
-          Finset.sum_le_sum fun _ _ => (Finset.card_le_univ _).trans_eq Finset.card_univ
-      _ = N ^ (v + o + 2) * 15 ^ (o + u) := by
-          simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_prod, Fintype.card_fun, hcard_sh, hcard_other]
-          rw [mul_pow]; ring
-  by_cases hrange : v + o ≤ 6 ∧ u ≤ Q_PAIR
-  · rcases hrange with ⟨hvo, hu⟩
-    have huZC : u ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
-    let eMax (wp : ValidCW sh × ValidCW sh) : Fin 4 → Nat :=
-      fun k => max (wp.1.val ⟨k.val, by omega⟩).val (wp.2.val ⟨k.val, by omega⟩).val
-    have hset_eq (wp : ValidCW sh × ValidCW sh) :
-        Finset.univ.filter (fun q : ((H → ValidCW sh) × (O → {x : Fin 16 // x ≠ l} × ValidCW sh)) ×
-            (U → {x : Fin 16 // x ≠ l}) =>
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d) ∧
-          (∀ d : Fin 4, (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨
-                        (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d)) =
-        jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGLVec hm (eMax wp)) (otherMeetsGLVec hm l (eMax wp)) (crossCoversBlock l) := by
-      ext q; simp only [jointGames3, Finset.mem_filter, Finset.mem_univ, true_and, ← forall_and]
-      refine forall_congr' fun d => ?_
-      rcases le_total (wp.1.val ⟨d.val, by omega⟩).val (wp.2.val ⟨d.val, by omega⟩).val with h12 | h21
-      · have he : eMax wp d = (wp.2.val ⟨d.val, by omega⟩).val := max_eq_right h12
-        constructor
-        · rintro ⟨_, h2⟩
-          rcases h2 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-          · left; exact ⟨h, by unfold hitMeetsGLVec; rw [he]; exact hh⟩
-          · right; left; exact ⟨o', by unfold otherMeetsGLVec; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he) ho⟩
-          · right; right; exact hc
-        · intro h
-          have h2 : (∃ h, hitMeetsGL hm wp.2 (q.1.1 h) d) ∨ (∃ o', otherMeetsGL hm l wp.2 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d := by
-            rcases h with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-            · left; exact ⟨h, by unfold hitMeetsGLVec at hh; rw [he] at hh; exact hh⟩
-            · right; left; exact ⟨o', by unfold otherMeetsGL; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he.symm) ho⟩
-            · right; right; exact hc
-          refine ⟨?_, h2⟩
-          rcases h2 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-          · left; exact ⟨h, h12.trans hh⟩
-          · right; left; exact ⟨o', priorMeetsGL_anti l _ _ _ _ d h12 ho⟩
-          · right; right; exact hc
-      · have he : eMax wp d = (wp.1.val ⟨d.val, by omega⟩).val := max_eq_left h21
-        constructor
-        · rintro ⟨h1, _⟩
-          rcases h1 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-          · left; exact ⟨h, by unfold hitMeetsGLVec; rw [he]; exact hh⟩
-          · right; left; exact ⟨o', by unfold otherMeetsGLVec; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he) ho⟩
-          · right; right; exact hc
-        · intro h
-          have h1 : (∃ h, hitMeetsGL hm wp.1 (q.1.1 h) d) ∨ (∃ o', otherMeetsGL hm l wp.1 (q.1.2 o') d) ∨ crossCoversBlock l q.2 d := by
-            rcases h with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-            · left; exact ⟨h, by unfold hitMeetsGLVec at hh; rw [he] at hh; exact hh⟩
-            · right; left; exact ⟨o', by unfold otherMeetsGL; exact priorMeetsGL_anti l _ _ _ _ d (le_of_eq he.symm) ho⟩
-            · right; right; exact hc
-          refine ⟨h1, ?_⟩
-          rcases h1 with ⟨h, hh⟩ | ⟨o', ho⟩ | hc
-          · left; exact ⟨h, h21.trans hh⟩
-          · right; left; exact ⟨o', priorMeetsGL_anti l _ _ _ _ d h21 ho⟩
-          · right; right; exact hc
-    simp_rw [hset_eq]
-    have hsum_int : ((∑ wp : ValidCW sh × ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGLVec hm (eMax wp)) (otherMeetsGLVec hm l (eMax wp)) (crossCoversBlock l)).card : Nat) : Int) =
-        loc2GLNum is0 v o u := by
-      rw [Nat.cast_sum]
-      let c0 := if is0 then 7 else 7
-      let c1 := if is0 then 9 else 8
-      let c2 := if is0 then 10 else 8
-      let c3 := if is0 then 10 else 4
-      let pf := if is0 then pfGrid0Lit else pfGridMLit
-      have hterm (wp : ValidCW sh × ValidCW sh) :
-          ((jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-            (hitMeetsGLVec hm (eMax wp)) (otherMeetsGLVec hm l (eMax wp)) (crossCoversBlock l)).card : Int) =
-          ∑ mask ∈ Finset.range 16,
-            (if ((List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0) % 2 = 1 then (-1 : Int) else 1) *
-            ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : Int) *
-              (((glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax wp f40) (eMax wp f41) (eMax wp f42) (eMax wp f43)) ^ v *
-                (glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax wp f40) (eMax wp f41) (eMax wp f42)) ^ o : Nat) : Int)) := by
-        rw [jointGames3_card, sum_powerset_eq_range_mask 4 (Or.inr rfl)]
-        refine Finset.sum_congr rfl fun mask hmask => ?_
-        have hmlt : mask < 16 := Finset.mem_range.mp hmask
-        rw [finsetOfMask_card_eq_pop 4 (Or.inr rfl) mask hmlt, ← neg_one_pow_eq_if]
-        have he_le : ∀ k : Fin 4, eMax wp k ≤ sh.caps ⟨k.val, by omega⟩ := fun k =>
-          max_le (wp.1.property.1 _) (wp.2.property.1 _)
-        have hhit : (allMiss (hitMeetsGLVec hm (eMax wp)) (finsetOfMask mask)).card =
-            glVecA pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax wp f40) (eMax wp f41) (eMax wp f42) (eMax wp f43) := by
-          cases is0
-          · exact card_allMiss_hitMeetsGLVec (sh := shapeM) rfl 7 8 8 4 pfGridMLit rfl rfl rfl rfl pfGridM_ok (eMax wp) he_le mask
-          · exact card_allMiss_hitMeetsGLVec (sh := shape0) rfl 7 9 10 10 pfGrid0Lit rfl rfl rfl rfl pfGrid0_ok (eMax wp) he_le mask
-        have hoth : (allMiss (otherMeetsGLVec hm l (eMax wp)) (finsetOfMask mask)).card =
-            glVecD pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask (eMax wp f40) (eMax wp f41) (eMax wp f42) := by
-          cases is0
-          · exact card_allMiss_otherMeetsGLVec (sh := shapeM) rfl 7 8 8 4 pfGridMLit rfl rfl rfl rfl pfGridM_ok l (eMax wp) he_le mask
-          · exact card_allMiss_otherMeetsGLVec (sh := shape0) rfl 7 9 10 10 pfGrid0Lit rfl rfl rfl rfl pfGrid0_ok l (eMax wp) he_le mask
-        have hcard_dec : ∀ (d1 d2 : DecidablePred (fun f : U → {x : Fin 16 // x ≠ l} =>
-            ∀ i ∈ finsetOfMask (n := 4) mask, ¬ crossCoversBlock l f i)),
-            (@Finset.filter _ _ d1 Finset.univ).card = (@Finset.filter _ _ d2 Finset.univ).card :=
-          fun _ _ => congrArg Finset.card (by ext f; simp)
-        rw [hhit, hoth, hcard_dec _ _, card_nonSurj_L4 l (finsetOfMask mask) ZC huZC]
-        rw [maskOfFinset_finsetOfMask_4_cert' ⟨mask, hmlt⟩, pcL4Arr25_spec mask u hmlt huZC]
-        push_cast; ring
-      simp_rw [hterm]
-      rw [Finset.sum_comm]; unfold loc2GLNum; rw [foldl_add_range_int]
-      refine Finset.sum_congr rfl fun mask hmask => ?_
-      rw [← Finset.mul_sum, ← Finset.mul_sum, ← Nat.cast_sum]
-      have hs := sVo2Val_eq_sum is0 mask (Finset.mem_range.mp hmask) hvo
-      dsimp only at hs
-      change _ = _ * (_ * ((sVo2Val is0 mask v o : Nat) : Int))
-      congr 2; exact_mod_cast hs
-    have hcert : loc2GLNum is0 v o u * (PUNIT : Int) ≤ (loc2GL256 is0 v o u : Int) * (loc2GLDen is0 v o u : Int) := by
-      cases is0
-      · have h1 := List.all_eq_true.mp loc2GL256_cert_M v (List.mem_range.mpr (by omega))
-        have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
-        exact of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
-      · have h1 := List.all_eq_true.mp loc2GL256_cert_0 v (List.mem_range.mpr (by omega))
-        have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
-        exact of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
-    have hnum_q : (∑ wp : ValidCW sh × ValidCW sh,
-        (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-          (hitMeetsGLVec hm (eMax wp)) (otherMeetsGLVec hm l (eMax wp)) (crossCoversBlock l)).card : ℚ) =
-        (loc2GLNum is0 v o u : ℚ) := by
-      have : (((∑ wp : ValidCW sh × ValidCW sh,
-          (jointGames3 H O U (ValidCW sh) ({x : Fin 16 // x ≠ l} × ValidCW sh) {x : Fin 16 // x ≠ l}
-            (hitMeetsGLVec hm (eMax wp)) (otherMeetsGLVec hm l (eMax wp)) (crossCoversBlock l)).card : Nat) : Int) : ℚ) =
-          (loc2GLNum is0 v o u : ℚ) := by exact_mod_cast hsum_int
-      simpa using this
-    rw [hnum_q, div_le_div_iff₀ hden_pos pUnit_pos_q]
-    have hden_eq : (loc2GLDen is0 v o u : ℚ) = (N : ℚ) ^ (v + o + 2) * (15 : ℚ) ^ (o + u) := by
-      unfold loc2GLDen; cases is0 <;> push_cast <;> rfl
-    rw [← hden_eq]; exact_mod_cast hcert
-  · have hunit : loc2GL256 is0 v o u = PUNIT := by unfold loc2GL256; rw [if_neg hrange]
-    rw [hunit, div_self pUnit_pos_q.ne', div_le_one hden_pos]
-    exact_mod_cast hnat_bound
+/-- **Glue (weighted `hsum_int`)**: the weighted 2-target numerator equals the `loc2GLNum` fold over
+    the `(v, o)` slots of `sumGrid4Vec` on the weighted grids. At the row, the slots are the
+    weighted `sVo2Arr0` / `sVo2ArrM` literals by the vector kernel checks, so the cell certificate is
+    `loc2GL256_cert_0` / `loc2GL256_cert_M` with denominator `Wt^(v+o+2) 15^(o+u)`. -/
+private theorem wLoc2Num_eq_grid {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16)
+    (c0 c1 c2 c3 : ℕ) (Wd : ℕ → ℕ → ℕ → ℕ → ℕ) (W : ValidCW sh → ℕ)
+    (hW : ∀ w : ValidCW sh, W w = Wd (w.val ⟨0, by omega⟩).val (w.val ⟨1, by omega⟩).val
+      (w.val ⟨2, by omega⟩).val (w.val ⟨3, by omega⟩).val)
+    (pf mt : List (List (List (List ℕ))))
+    (hc0 : sh.caps ⟨0, by omega⟩ = c0) (hc1 : sh.caps ⟨1, by omega⟩ = c1)
+    (hc2 : sh.caps ⟨2, by omega⟩ = c2) (hc3 : sh.caps ⟨3, by omega⟩ = c3)
+    (hpf_eq : pref4N (c1 + 1) (c2 + 1) (c3 + 1) (wGrid4 c0 c1 c2 c3 sh.E Wd) = pf)
+    (hpf_reg : reg4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) pf = true)
+    (hmt_reg : reg4 (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mt = true)
+    (hmt_ok : pref4N (c1 + 1) (c2 + 1) (c3 + 1) mt = sqGrid4 pf)
+    {v o : ℕ} (hvo : v + o ≤ 6) (U : Type*) [Fintype U] (huZC : Fintype.card U ≤ ZC) :
+    wLoc2Num hm l W v o U =
+      (List.range 16).foldl (fun acc mask =>
+        let pop := (List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0
+        let sg : ℤ := if pop % 2 = 1 then -1 else 1
+        acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + Fintype.card U) 0 : ℤ) *
+          (listGetN (listGet [] (sumGrid4Vec pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask mt) v) o : ℤ))) 0 := by
+  rw [foldl_add_range_int]
+  unfold wLoc2Num
+  rw [sum_powerset_eq_range_mask 4 (Or.inr rfl)]
+  refine Finset.sum_congr rfl fun mask hmask => ?_
+  have hmlt : mask < 16 := Finset.mem_range.mp hmask
+  rw [finsetOfMask_card_eq_pop 4 (Or.inr rfl) mask hmlt, ← neg_one_pow_eq_if]
+  have hwp : (∑ wp : ValidCW sh × ValidCW sh, (W wp.1 : ℤ) * (W wp.2 : ℤ) *
+        (wHitV hm W (eMax hm wp.1 wp.2) (finsetOfMask mask) : ℤ) ^ v *
+        (wOtherV hm l W (eMax hm wp.1 wp.2) (finsetOfMask mask) : ℤ) ^ o) =
+      (listGetN (listGet [] (sumGrid4Vec pf (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) mask mt) v) o : ℤ) := by
+    rw [← sVo2W_eq_sum hm c0 c1 c2 c3 Wd W hW pf mt hc0 hc1 hc2 hc3 hpf_eq hpf_reg hmt_reg hmt_ok mask hvo]
+    push_cast
+    refine Finset.sum_congr rfl fun wp _ => ?_
+    have he_le : ∀ k : Fin 4, eMax hm wp.1 wp.2 k ≤ sh.caps ⟨k.val, by omega⟩ := fun k =>
+      max_le (wp.1.property.1 _) (wp.2.property.1 _)
+    rw [wsum_allMiss_hitMeetsGLVec hm c0 c1 c2 c3 Wd W hW pf hc0 hc1 hc2 hc3 hpf_eq
+        (eMax hm wp.1 wp.2) he_le mask,
+      wsum_allMiss_otherMeetsGLVec hm c0 c1 c2 c3 Wd W hW pf hc0 hc1 hc2 hc3 hpf_eq l
+        (eMax hm wp.1 wp.2) he_le mask]
+    rfl
+  have hcross : (crossCnt l U (finsetOfMask mask) : ℤ) =
+      (pcL4Arr25.getD (mask * (ZC + 1) + Fintype.card U) 0 : ℤ) := by
+    unfold crossCnt
+    have hcard_dec : ∀ (d1 d2 : DecidablePred (fun f : U → {x : Fin 16 // x ≠ l} =>
+        ∀ i ∈ finsetOfMask (n := 4) mask, ¬ crossCoversBlock l f i)),
+        (@Finset.filter _ _ d1 Finset.univ).card = (@Finset.filter _ _ d2 Finset.univ).card :=
+      fun _ _ => congrArg Finset.card (by ext f; simp)
+    rw [hcard_dec _ _, card_nonSurj_L4 l (finsetOfMask mask) ZC huZC,
+      maskOfFinset_finsetOfMask_4_cert' ⟨mask, hmlt⟩, pcL4Arr25_spec mask (Fintype.card U) hmlt huZC]
+  rw [hwp, hcross]
+  ring
+
+/-- Round-0 slots of the row-hoisted vector on the weighted grids are the weighted `sVo2Val true`
+    cells (`sVo2_0_vec_ok`). -/
+private theorem sVo2_slot_0 (mask : ℕ) (hmask : mask < 16) {v o : ℕ} (hvo : v + o ≤ 6) :
+    listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask mtGrid0Lit) v) o =
+      sVo2Val true mask v o := by
+  have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_0_vec_ok mask (List.mem_range.mpr hmask))
+  rw [show sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask mtGrid0Lit =
+    sVo2Tri true mask from hok]
+  unfold sVo2Tri
+  rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
+
+/-- Middle-round slots (`sVo2_M_vec_ok`). -/
+private theorem sVo2_slot_M (mask : ℕ) (hmask : mask < 16) {v o : ℕ} (hvo : v + o ≤ 6) :
+    listGetN (listGet [] (sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask mtGridMLit) v) o =
+      sVo2Val false mask v o := by
+  have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_M_vec_ok mask (List.mem_range.mpr hmask))
+  rw [show sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask mtGridMLit =
+    sVo2Tri false mask from hok]
+  unfold sVo2Tri
+  rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
+
+/-- The grid fold of `wLoc2Num_eq_grid` at the round-0 literals is `loc2GLNum true`. -/
+private theorem loc2GLNum_eq_fold0 (v o : ℕ) (hvo : v + o ≤ 6) (u : ℕ) :
+    (List.range 16).foldl (fun acc mask =>
+        let pop := (List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0
+        let sg : ℤ := if pop % 2 = 1 then -1 else 1
+        acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : ℤ) *
+          (listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask
+            mtGrid0Lit) v) o : ℤ))) 0 =
+      loc2GLNum true v o u := by
+  unfold loc2GLNum
+  rw [foldl_add_range_int, foldl_add_range_int]
+  refine Finset.sum_congr rfl fun mask hmask => ?_
+  rw [sVo2_slot_0 mask (Finset.mem_range.mp hmask) hvo]
+
+/-- The grid fold of `wLoc2Num_eq_grid` at the middle-round literals is `loc2GLNum false`. -/
+private theorem loc2GLNum_eq_foldM (v o : ℕ) (hvo : v + o ≤ 6) (u : ℕ) :
+    (List.range 16).foldl (fun acc mask =>
+        let pop := (List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0
+        let sg : ℤ := if pop % 2 = 1 then -1 else 1
+        acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : ℤ) *
+          (listGetN (listGet [] (sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask
+            mtGridMLit) v) o : ℤ))) 0 =
+      loc2GLNum false v o u := by
+  unfold loc2GLNum
+  rw [foldl_add_range_int, foldl_add_range_int]
+  refine Finset.sum_congr rfl fun mask hmask => ?_
+  rw [sVo2_slot_M mask (Finset.mem_range.mp hmask) hvo]
+
+private theorem loc2GL256_T (is0 : Bool) :
+    ∀ v o u, ¬ (v + o ≤ 6 ∧ u ≤ Q_PAIR) → loc2GL256 is0 v o u = PUNIT := by
+  intro v o u h; unfold loc2GL256; rw [if_neg h]
+
+/-- Round-0 cells of `loc2GL256_cert_0` (`loc2GLDen true = 512^(v+o+2) 15^(o+u)`). -/
+private theorem loc2GL256_row0 : ∀ v o u, v + o ≤ 6 → u ≤ Q_PAIR →
+    loc2GLNum true v o u * (PUNIT : ℤ) ≤
+      (loc2GL256 true v o u : ℤ) * ((512 ^ (v + o + 2) * 15 ^ (o + u) : ℕ) : ℤ) := by
+  intro v o u hvo hu
+  have h1 := List.all_eq_true.mp loc2GL256_cert_0 v (List.mem_range.mpr (by omega))
+  have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
+  have h3 := of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
+  have hden : (loc2GLDen true v o u : ℤ) = ((512 ^ (v + o + 2) * 15 ^ (o + u) : ℕ) : ℤ) := by
+    unfold loc2GLDen; simp
+  rw [hden] at h3
+  exact h3
+
+/-- Middle-round cells of `loc2GL256_cert_M` (`loc2GLDen false = 2000^(v+o+2) 15^(o+u)`). -/
+private theorem loc2GL256_rowM : ∀ v o u, v + o ≤ 6 → u ≤ Q_PAIR →
+    loc2GLNum false v o u * (PUNIT : ℤ) ≤
+      (loc2GL256 false v o u : ℤ) * ((2000 ^ (v + o + 2) * 15 ^ (o + u) : ℕ) : ℤ) := by
+  intro v o u hvo hu
+  have h1 := List.all_eq_true.mp loc2GL256_cert_M v (List.mem_range.mpr (by omega))
+  have h2 := List.all_eq_true.mp h1 o (List.mem_range.mpr (by omega))
+  have h3 := of_decide_eq_true (List.all_eq_true.mp h2 u (List.mem_range.mpr (by omega)))
+  have hden : (loc2GLDen false v o u : ℤ) = ((2000 ^ (v + o + 2) * 15 ^ (o + u) : ℕ) : ℤ) := by
+    unfold loc2GLDen; simp
+  rw [hden] at h3
+  exact h3
+
+/-- **Round 0: weighted 2-target same-leaf guardless local bound at `2^256`** (the `loc2_0` field of
+    `PairDPBridge.PairLocalCertHypR`): for any rank map `word` whose fibers carry the round-0
+    multiplicities `W` (listed by `OccLocalWCut0.wt0` in `enumCW0` order, `Wt0 = 512`), the 2-target
+    coverage fraction over target rank pairs is `≤ loc2GL256 true v o u / PUNIT`. -/
+theorem guardlessLocal2Bound256W0 (W : ValidCW shape0 → ℕ)
+    (hW : ∀ w, W w = OccLocalWCut0.wt0.getD (enumCW0.idxOf (digOf hm0 w)) 0)
+    (l : Fin 16) {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shape0)
+    (hword : ∀ a, mult word a = W a) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    (loc2NumR hm0 l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc2GL256 true (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
+  have hmult : mult word = W := funext hword
+  have hR : Fintype.card R = 512 := by
+    rw [card_eq_sum_mult word, hmult,
+      wsum_total hm0 enumCW0 enumCW0_nodup OccLocalWCut0.wt0 row0_len row0_enum W hW, row0_sum]
+  have hWd : ∀ w : ValidCW shape0, W w = getGrid4 wGrid0WLit (w.val ⟨0, by decide⟩).val
+      (w.val ⟨1, by decide⟩).val (w.val ⟨2, by decide⟩).val (w.val ⟨3, by decide⟩).val :=
+    fun w => (hW w).trans (wt0_eq_grid w)
+  by_cases hrange : Fintype.card H + Fintype.card O ≤ 6 ∧ Fintype.card U ≤ Q_PAIR
+  · obtain ⟨hvo, hu⟩ := hrange
+    have huZC : Fintype.card U ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
+    refine guardlessLocal2BoundR hm0 l word H O U PUNIT _ punit_pos ?_
+    rw [hmult, hR, wLoc2Num_eq_grid hm0 l 7 9 10 10 (getGrid4 wGrid0WLit) W hWd pfGrid0Lit mtGrid0Lit
+      rfl rfl rfl rfl pfGrid0_ok reg4_pfGrid0 reg4_mtGrid0 mtGrid0_ok hvo U huZC,
+      loc2GLNum_eq_fold0 _ _ hvo]
+    exact loc2GL256_row0 _ _ _ hvo hu
+  · rw [loc2GL256_T true _ _ _ hrange]
+    exact guardlessLocal2BoundR_unit hm0 l word H O U PUNIT punit_pos
+
+/-- **Middle rounds: weighted 2-target same-leaf guardless local bound at `2^256`** (the `loc2_M`
+    field of `PairDPBridge.PairLocalCertHypR`; multiplicities listed by `OccLocalWCutM.wtM`,
+    `WtM = 2000`). -/
+theorem guardlessLocal2Bound256WM (W : ValidCW shapeM → ℕ)
+    (hW : ∀ w, W w = OccLocalWCutM.wtM.getD (enumCWM.idxOf (digOf hmM w)) 0)
+    (l : Fin 16) {R : Type*} [Fintype R] [Nonempty R] (word : R → ValidCW shapeM)
+    (hword : ∀ a, mult word a = W a) (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
+    (loc2NumR hmM l word H O U : ℚ) /
+        ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 2) *
+          (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
+      (loc2GL256 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) := by
+  have hmult : mult word = W := funext hword
+  have hR : Fintype.card R = 2000 := by
+    rw [card_eq_sum_mult word, hmult,
+      wsum_total hmM enumCWM enumCWM_nodup OccLocalWCutM.wtM rowM_len rowM_enum W hW, rowM_sum]
+  have hWd : ∀ w : ValidCW shapeM, W w = getGrid4 wGridMWLit (w.val ⟨0, by decide⟩).val
+      (w.val ⟨1, by decide⟩).val (w.val ⟨2, by decide⟩).val (w.val ⟨3, by decide⟩).val :=
+    fun w => (hW w).trans (wtM_eq_grid w)
+  by_cases hrange : Fintype.card H + Fintype.card O ≤ 6 ∧ Fintype.card U ≤ Q_PAIR
+  · obtain ⟨hvo, hu⟩ := hrange
+    have huZC : Fintype.card U ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
+    refine guardlessLocal2BoundR hmM l word H O U PUNIT _ punit_pos ?_
+    rw [hmult, hR, wLoc2Num_eq_grid hmM l 7 8 8 4 (getGrid4 wGridMWLit) W hWd pfGridMLit mtGridMLit
+      rfl rfl rfl rfl pfGridM_ok reg4_pfGridM reg4_mtGridM mtGridM_ok hvo U huZC,
+      loc2GLNum_eq_foldM _ _ hvo]
+    exact loc2GL256_rowM _ _ _ hvo hu
+  · rw [loc2GL256_T false _ _ _ hrange]
+    exact guardlessLocal2BoundR_unit hmM l word H O U PUNIT punit_pos
 
 /-! #### 4d. 2-Target Round-11 Exact Bound (`lgtLocal2Bound256`) -/
 

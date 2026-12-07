@@ -85,23 +85,23 @@ theorem mitmSplit_from_cumA {ly rank lo : Nat} (hly : ly < 4) (hne2 : ly ≠ 2)
     simp only [Nat.sub_self, show rank - mitmPref 43 41 11 11 419 s0 - mitmCnt0 43 41 11 11 419 s0 =
       rank - (mitmPref 43 41 11 11 419 s0 + mitmCnt0 43 41 11 11 419 s0) by omega]
 
-theorem mitmSplit_from_sb {rank s0 c0 rem : Nat} (hs0 : s0 ≤ 471) (hc0 : c0 ≤ 1)
-    (hrem_eq : mitmPref 53 51 10 11 471 s0 + (if c0 = 0 then 0 else mitmCnt0 53 51 10 11 471 s0) + rem = rank)
-    (hrem_lt : rem < if c0 = 0 then mitmCnt0 53 51 10 11 471 s0 else mitmCnt1 53 51 10 11 471 s0) :
-    mitmSplit 2 rank = (s0, c0, rem, dpAtMost 53 51 11 (1 - c0) (471 - s0)) := by
+theorem mitmSplit_from_sb {rank s0 c0 rem : Nat} (hs0 : s0 ≤ 470) (hc0 : c0 ≤ 1)
+    (hrem_eq : mitmPref 53 51 10 11 470 s0 + (if c0 = 0 then 0 else mitmCnt0 53 51 10 11 470 s0) + rem = rank)
+    (hrem_lt : rem < if c0 = 0 then mitmCnt0 53 51 10 11 470 s0 else mitmCnt1 53 51 10 11 470 s0) :
+    mitmSplit 2 rank = (s0, c0, rem, dpAtMost 53 51 11 (1 - c0) (470 - s0)) := by
   unfold mitmSplit; simp only [htW, htHalfL0, htHalfL1, htV, show 53 - 2 = 51 from rfl]
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc0 with rfl | rfl
   · simp only [↓reduceIte, Nat.add_zero] at hrem_eq hrem_lt
-    have hhi : rank < mitmPref 53 51 10 11 471 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
-    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 471 rank s0 hs0 (by omega) hhi
+    have hhi : rank < mitmPref 53 51 10 11 470 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
+    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 470 rank s0 hs0 (by omega) hhi
     rw [hfind]; dsimp only
-    rw [if_pos (by omega)]; simp [show rank - mitmPref 53 51 10 11 471 s0 = rem by omega]
+    rw [if_pos (by omega)]; simp [show rank - mitmPref 53 51 10 11 470 s0 = rem by omega]
   · simp only [Nat.one_ne_zero, ↓reduceIte] at hrem_eq hrem_lt
-    have hhi : rank < mitmPref 53 51 10 11 471 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
-    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 471 rank s0 hs0 (by omega) hhi
+    have hhi : rank < mitmPref 53 51 10 11 470 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
+    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 470 rank s0 hs0 (by omega) hhi
     rw [hfind]; dsimp only
     rw [if_neg (by omega)]
-    simp only [Nat.sub_self, show rank - mitmPref 53 51 10 11 471 s0 - mitmCnt0 53 51 10 11 471 s0 = rem by omega]
+    simp only [Nat.sub_self, show rank - mitmPref 53 51 10 11 470 s0 - mitmCnt0 53 51 10 11 470 s0 = rem by omega]
 
 theorem mitmSplit_props (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly) :
     let sp := mitmSplit ly rank

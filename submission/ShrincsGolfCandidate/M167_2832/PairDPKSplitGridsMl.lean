@@ -1,0 +1,21 @@
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMk
+
+namespace ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids
+
+open ShrincsGolfCandidate.M167_2832.PairDPLocalGrids
+
+set_option maxRecDepth 16384
+set_option maxHeartbeats 8000000
+
+theorem chk_M_05_aux :
+    checkFromT false 0 5
+      (evalDs0Nat pfGridMLit 8 9 9 5 2048 cwsMLit 0 5 1)
+      (evalDs1Nat pfGridMLit 8 9 9 5 2048 cwsMByE0Lit 0 5 1)
+      t2_M_05_lit t3_M_05_lit = true := by decide +kernel
+
+theorem check_M_05 : checkV1V2Nat false 0 5 = true := by
+  unfold checkV1V2Nat; simp only [↓reduceIte, Bool.false_eq_true, Nat.reduceSub]
+  rw [(Prod.mk.inj t23_M_05_ok).1, (Prod.mk.inj t23_M_05_ok).2]
+  exact chk_M_05_aux
+
+end ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids

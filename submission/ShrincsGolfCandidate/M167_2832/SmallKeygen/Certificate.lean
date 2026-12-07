@@ -75,9 +75,9 @@ private theorem termination : compactSubmission.Termination := by
   | sign => exact Machine.Refines.termination h .sign input
   | verify => exact Machine.Refines.termination h .verify input
 
-theorem certificate : ShrincsGolf.Certificate compactSubmission 564800 :=
+theorem certificate : ShrincsGolf.Certificate compactSubmission 564600 :=
   SecFinish.m167_certificate_of_machine
-    (layout := m167Layout) (image := compactImages) (C := 564800)
+    (layout := m167Layout) (image := compactImages) (C := 564600)
     PairDPSummary.pairLoHyp_m167
     (by decide +kernel) outputs blocks calls
     (fun h inp => Machine.Refines.verification_cycles h inp) le_rfl termination

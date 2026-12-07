@@ -116,6 +116,9 @@ abbrev BgsRank0 : Type := fieldTy BgsChoice.rk0
 /-- Type of a middle-round rank field `BgsChoice.rkM k` (`k : Fin 10`). -/
 abbrev BgsRankM : Type := fieldTy fun b : BgsChoice => b.rkM 0
 
+/-- Type of the terminal round-11 rank field `BgsChoice.rk11`. -/
+abbrev BgsRankL : Type := fieldTy BgsChoice.rk11
+
 /-! ### 2. Backward-Inductive Owner Knowledge `Known` & Physical Coverage `bgsCovered` -/
 
 /-- Backward-inductive owner knowledge from round `11` down to round `0`. -/

@@ -88,7 +88,7 @@ structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hpl : CodeAt image (baseHnm + 0x344#64) CODE_ht_pad_leaf
   bl3 : CodeAt image (baseHnm + 0x41c#64) CODE_bl3_pre
 
-theorem htLeafCode_KG : HtLeafCode keygenImage 0x1028#64 :=
+theorem htLeafCode_KG : HtLeafCode keygenImage 0x1024#64 :=
   ⟨codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m, codeAt_KG_run_chain,
    codeAt_KG_ht_leaf, codeAt_KG_ht_pad_leaf, codeAt_KG_bl3_pre⟩
 
@@ -96,7 +96,7 @@ theorem htLeafCode_SG : HtLeafCode signImage 0x12ec#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
    codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_bl3_pre⟩
 
-theorem bl3Full_KG : CodeAt keygenImage (0x1028#64 + 0x41c#64) CODE_build_l3_heap_kg := by
+theorem bl3Full_KG : CodeAt keygenImage (0x1024#64 + 0x41c#64) CODE_build_l3_heap_kg := by
   simpa using codeAt_KG_build_l3_heap
 
 theorem bl3Full_SG : CodeAt signImage (0x12ec#64 + 0x41c#64) CODE_build_l3_heap := by

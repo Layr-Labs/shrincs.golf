@@ -236,12 +236,12 @@ theorem keygen_execSim (sk : SecretKey) :
     rw [hu0, SymState.toState_pc]; dsimp only [kgPreSym.res, E.eval]; decide
   have hregPre : RegsPreserved [.x10] s0 u0 := SymState.regsPreserved kgPresPre s0 _
   have hmemPre : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil kgMemPre s0 _
-  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000544#21)) := by
-    rw [CodeAt.fetch_at hcode 1 0x544000ef#32 rfl u0 hu0pc]; rfl
+  have hf_call : fetch keygenImage u0 = some (.base (.JAL .x1 0x000530#21)) := by
+    rw [CodeAt.fetch_at hcode 1 0x530000ef#32 rfl u0 hu0pc]; rfl
   have hcall := Steps.of_jal_ra hf_call
-  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000544#21) with hu1
-  have hu1pc : u1.pc = 0x1028#64 + 0x520#64 := by
-    change u0.pc + signExtend21 0x000544#21 = 0x1028#64 + 0x520#64
+  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x000530#21) with hu1
+  have hu1pc : u1.pc = 0x1028#64 + 0x50c#64 := by
+    change u0.pc + signExtend21 0x000530#21 = 0x1028#64 + 0x50c#64
     rw [hu0pc]; decide
   -- 2. `build_l3_heap(computeRoot = true)`
   have hbl3 := buildL3Heap_spec htLeafCode_KG (skSeedOf sk) true 0x1000000#64

@@ -61,19 +61,19 @@ theorem accessValid_rodata (off : Nat) (hoff : off < 1040) :
 theorem bv_and_not1_of_mod4 {w : Word} (hw : w.toNat % 4 = 0) : w &&& ~~~1#64 = w :=
   bv_and_not_one_of_even (by omega)
 
-theorem bv_insn_38 : CODE_bgs_verify[38]? = some 0xa6cff0ef#32 := by decide
-theorem bv_insn_67 : CODE_bgs_verify[67]? = some 0x898ff0ef#32 := by decide
-theorem bv_insn_84 : CODE_bgs_verify[84]? = some 0x804ff0ef#32 := by decide
-theorem bv_insn_86 : CODE_bgs_verify[86]? = some 0xf99fe0ef#32 := by decide
-theorem bv_insn_99 : CODE_bgs_verify[99]? = some 0x0002cd83#32 := by decide
-theorem bv_insn_114 : CODE_bgs_verify[114]? = some 0xfddfe0ef#32 := by decide
-theorem bv_insn_143 : CODE_bgs_verify[143]? = some 0xf69fe0ef#32 := by decide
-theorem bv_insn_168 : CODE_bgs_verify[168]? = some 0xeb5fe0ef#32 := by decide
-theorem bv_insn_171 : CODE_bgs_verify[171]? = some 0xe75fe0ef#32 := by decide
-theorem bv_insn_174 : CODE_bgs_verify[174]? = some 0xe39fe0ef#32 := by decide
-theorem bv_insn_213 : CODE_bgs_verify[213]? = some 0xe01fe0ef#32 := by decide
-theorem bv_insn_214 : CODE_bgs_verify[214]? = some 0xdc9fe0ef#32 := by decide
-theorem bv_insn_252 : CODE_bgs_verify[252]? = some 0x00008067#32 := by decide
+theorem bv_insn_38 : CODE_bgs_verify[36]? = some 0xaacff0ef#32 := by decide
+theorem bv_insn_67 : CODE_bgs_verify[60]? = some 0x8ecff0ef#32 := by decide
+theorem bv_insn_84 : CODE_bgs_verify[77]? = some 0x858ff0ef#32 := by decide
+theorem bv_insn_86 : CODE_bgs_verify[79]? = some 0xfedfe0ef#32 := by decide
+theorem bv_insn_99 : CODE_bgs_verify[91]? = some 0xe302cd83#32 := by decide
+theorem bv_insn_114 : CODE_bgs_verify[106]? = some 0x834ff0ef#32 := by decide
+theorem bv_insn_143 : CODE_bgs_verify[133]? = some 0xfc9fe0ef#32 := by decide
+theorem bv_insn_168 : CODE_bgs_verify[158]? = some 0xf15fe0ef#32 := by decide
+theorem bv_insn_171 : CODE_bgs_verify[161]? = some 0xed5fe0ef#32 := by decide
+theorem bv_insn_174 : CODE_bgs_verify[164]? = some 0xe99fe0ef#32 := by decide
+theorem bv_insn_213 : CODE_bgs_verify[202]? = some 0xe65fe0ef#32 := by decide
+theorem bv_insn_214 : CODE_bgs_verify[203]? = some 0xe2dfe0ef#32 := by decide
+theorem bv_insn_252 : CODE_bgs_verify[241]? = some 0x00008067#32 := by decide
 
 /-! ### BGS Shape, Digit, Header, and Chain Equivalence Helpers -/
 

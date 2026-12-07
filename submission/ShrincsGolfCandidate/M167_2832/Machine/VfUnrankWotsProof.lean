@@ -80,8 +80,8 @@ private theorem uwmMemMidL     : uwmSymMidL.res.st.mem     = [] := rfl
 private theorem uwmMemMidR     : uwmSymMidR.res.st.mem     = [] := rfl
 private theorem uwmMemRestore  : uwmSymRestore.res.st.mem  = [] := rfl
 
-private theorem uwm_jal_dm128 : CODE_unrank_wots_mitm[124]? = some (0x961ff0ef#32) := by decide
-private theorem decode_jal_dm128 : decodeInstruction (0x961ff0ef#32) = some (.base (.JAL .x1 0x1ff960#21)) := rfl
+private theorem uwm_jal_dm128 : CODE_unrank_wots_mitm[124]? = some (0x985ff0ef#32) := by decide
+private theorem decode_jal_dm128 : decodeInstruction (0x985ff0ef#32) = some (.base (.JAL .x1 0x1ff984#21)) := rfl
 private theorem uwm_ret_insn  : CODE_unrank_wots_mitm[241]? = some (0x00008067#32) := by decide
 
 private theorem wotsNat_listToWotsDigits {u : List Nat} (hlen : u.length ≤ 22) (hlt : ∀ x ∈ u, x < 64)
@@ -519,7 +519,7 @@ set_option maxHeartbeats 400000 in
 /-- Complete specification of `CODE_unrank_wots_mitm` (`0x17ec`, 242 insns). -/
 theorem unrankWotsMitm_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (hdm : CodeAt image (base - 0x4b0#64) CODE_divmod_128_64)
+    (hdm : CodeAt image (base - 0x48c#64) CODE_divmod_128_64)
     (hbase4 : base.toNat % 4 = 0)
     (ly rk : Nat) (hly : ly < 4) (hrk : rk < N_HTX ly)
     (s : MachineState) (hpc : s.pc = base)
@@ -765,13 +765,13 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hreg_u1u3 : RegsPreserved (uwmSplitClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22]) u1 u3 :=
     (hregMeta.mono (by decide)).trans (hregS.mono (by decide)) (fun _ h => h) (fun _ h => h)
   -- Step 4: `[124]` `jal divmod_128_64`
-  have hf_jal : fetch image u3 = some (.base (.JAL .x1 0x1ff960#21)) := by
+  have hf_jal : fetch image u3 = some (.base (.JAL .x1 0x1ff984#21)) := by
     rw [CodeAt.fetch_at hcode 124 _ uwm_jal_dm128 u3 hu3pc, decode_jal_dm128]
   have hjal := Steps.of_jal_ra hf_jal
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ff960#21) with hu3j
-  have hu3j_pc : u3j.pc = base - 0x4b0#64 := by
-    change u3.pc + signExtend21 0x1ff960#21 = base - 0x4b0#64
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 124) + signExtend21 0x1ff960#21 = -0x4b0#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ff984#21) with hu3j
+  have hu3j_pc : u3j.pc = base - 0x48c#64 := by
+    change u3.pc + signExtend21 0x1ff984#21 = base - 0x48c#64
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 124) + signExtend21 0x1ff984#21 = -0x48c#64 by decide,
       ← sub_eq_add_neg]
   have hrCnt63 : rCnt < 2 ^ 63 := dpAtMost_lt_2p63 (htW ly) (htHalfL1 ly) (1 - c0) (htV ly - s0)
     hW2 hW54 hL1_le

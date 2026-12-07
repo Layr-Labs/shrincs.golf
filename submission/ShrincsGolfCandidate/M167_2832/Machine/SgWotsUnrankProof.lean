@@ -292,12 +292,12 @@ private theorem uwm_body_spec {image : Image}
   dsimp only [spM, s0, c0, rem, rCnt] at hprops
   obtain ⟨hs0V, hc01, hrem128, hrPos, hr63, hrkL_lt, hrkR_lt, hunrank_eq⟩ := hprops
   -- 2. Call `divmod_128_64` (`124`)
-  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff960#21)) := by
-    rw [CodeAt.fetch_at hcode 124 0x961ff0ef#32 rfl s2 hs2pc]; rfl
+  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff984#21)) := by
+    rw [CodeAt.fetch_at hcode 124 0x985ff0ef#32 rfl s2 hs2pc]; rfl
   have hstCall := Steps.of_jal_ra hf_call
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff960#21)
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff984#21)
   have hs3pc : s3.pc = SG_PC_divmod_128_64 := by
-    change s2.pc + signExtend21 0x1ff960#21 = SG_PC_divmod_128_64
+    change s2.pc + signExtend21 0x1ff984#21 = SG_PC_divmod_128_64
     rw [hs2pc]; decide
   have hs3_x1 : s3.getReg .x1 = base + 0x1f4#64 := by
     change s2.pc + 4#64 = base + 0x1f4#64; rw [hs2pc]; decide

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeBase
 /-!
 # `M167_2832` Recursive HT Subtree Sign Proof (`HtTreeSignProof.lean`)
 
-Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x2a10`),
+Proves `htSubtree_spec` (`CODE_ht_subtree`, 87 insns at `SG_PC_ht_subtree = 0x2a10`),
 matching `Scheme.htSubtreeM` for HT layers `0..2` (`h ≤ 9`).
 Factored into 5 small pure-`Steps` helpers (`hts_rec_pro`, `hts_rec_mid`, `hts_rec_auth`,
 `hts_rec_hdr`, `hts_rec_ep`) so `htSubtree_spec` has zero nested `SymState.toState` chains.
@@ -62,7 +62,7 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
     let sp64 := sp + 0xffffffffffffffc0#64
     ∃ s2 : MachineState,
       Steps image s 12 12 s2 ∧
-      s2.pc = SG_PC_ht_subtree + 0x9c#64 ∧
+      s2.pc = SG_PC_ht_subtree + 0x98#64 ∧
       s2.getReg .x2 = sp64 ∧
       s2.getReg .x8 = BitVec.ofNat 64 (h' + 1) ∧
       s2.getReg .x9 = BitVec.ofNat 64 baseIdx ∧
@@ -91,23 +91,23 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
   have hne0 : BitVec.ofNat 64 (h' + 1) ≠ 0#64 := by
     intro h; have := congrArg BitVec.toNat h
     rw [bv_ofNat_toNat_of_lt (by omega), show (0#64 : Word).toNat = 0 from rfl] at this; omega
-  have hs1pc : s1.pc = pcBase + 0x70#64 := by
+  have hs1pc : s1.pc = pcBase + 0x6c#64 := by
     rw [SymState.toState_pc]; dsimp only [htsEntrySym.res]
     rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [ha0]; simp [hne0])]
-    dsimp only [E.eval]; exact bv_reloc_eq pcBase 0x1070#64 0x70#64 (by decide)
+    dsimp only [E.eval]; exact bv_reloc_eq pcBase 0x106c#64 0x6c#64 (by decide)
   have hs1r : ∀ r, s1.getReg r = s.getReg r := fun r => regsPreserved_of_sym htsPresEntry s _ r (by simp)
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil htsMemEntry s _
-  have hstRP := symRun_reloc htsRProSym htsIndepRPro (CodeAt.sub hc.hts 28 11 (by decide)) s1 hs1pc
+  have hstRP := symRun_reloc htsRProSym htsIndepRPro (CodeAt.sub hc.hts 27 11 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, htsRProSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [hs1r, hsp, hsp_m40, hsp_m48, hsp_m56, hsp_m64]
         refine ⟨bgsAccessValid8 (by rw [hsp64_off 24 (by omega)]; omega) (by rw [hsp64_off 24 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 16 (by omega)]; omega) (by rw [hsp64_off 16 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 8 (by omega)]; omega) (by rw [hsp64_off 8 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_n]; omega) (by rw [hsp64_n]; omega)⟩)
-  set s2 := htsRProSym.res.st.toState s1 (htsRProSym.res.pc.eval s1 + ((pcBase + 0x70#64) - 0x1000#64))
-  have hs2pc : s2.pc = pcBase + 0x9c#64 := by
+  set s2 := htsRProSym.res.st.toState s1 (htsRProSym.res.pc.eval s1 + ((pcBase + 0x6c#64) - 0x1000#64))
+  have hs2pc : s2.pc = pcBase + 0x98#64 := by
     rw [SymState.toState_pc]; dsimp only [htsRProSym.res, E.eval]
-    exact bv_reloc_off pcBase 0x70#64 0x102c#64 0x9c#64 (by decide)
+    exact bv_reloc_off pcBase 0x6c#64 0x102c#64 0x98#64 (by decide)
   have hs2pr1 : RegsPreserved [.x2, .x5, .x8, .x9, .x10, .x11, .x18] s1 s2 := regsPreserved_of_sym htsPresRPro s1 _
   have hs2m1 : MemEqOutside [(sp.toNat - 64, sp.toNat)] s1 s2 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [htsRProSym.res] at hkv
@@ -157,7 +157,7 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
 theorem hts_rec_mid {image : Image} (hc : HtSubtreeCode image)
     (h' baseIdx : Nat) (lNd : Node) (sp : Word) (s4 : MachineState)
     (hh : h' < 9) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
-    (hpc : s4.pc = SG_PC_ht_subtree + 0xa0#64)
+    (hpc : s4.pc = SG_PC_ht_subtree + 0x9c#64)
     (h2 : s4.getReg .x2 = sp + 0xffffffffffffffc0#64)
     (h8 : s4.getReg .x8 = BitVec.ofNat 64 (h' + 1))
     (h9 : s4.getReg .x9 = BitVec.ofNat 64 baseIdx)
@@ -167,7 +167,7 @@ theorem hts_rec_mid {image : Image} (hc : HtSubtreeCode image)
     let sp64 := sp + 0xffffffffffffffc0#64
     ∃ s5 : MachineState,
       Steps image s4 5 5 s5 ∧
-      s5.pc = SG_PC_ht_subtree + 0xb4#64 ∧
+      s5.pc = SG_PC_ht_subtree + 0xb0#64 ∧
       s5.getReg .x10 = BitVec.ofNat 64 h' ∧
       s5.getReg .x11 = BitVec.ofNat 64 (baseIdx + 2 ^ h') ∧
       RegsPreserved [.x10, .x11] s4 s5 ∧
@@ -180,16 +180,16 @@ theorem hts_rec_mid {image : Image} (hc : HtSubtreeCode image)
   set sp64 := sp + 0xffffffffffffffc0#64
   have hsp64_off : ∀ off : Nat, off ≤ 56 → (sp64 + BitVec.ofNat 64 off).toNat = sp.toNat - 64 + off :=
     fun off ho => hts_sp_off sp 64 0xffffffffffffffc0#64 (by omega) hspHi (by decide) off (by omega)
-  have hstMid := symRun_reloc htsRMidSym htsIndepRMid (CodeAt.sub hc.hts 40 5 (by decide)) s4 hpc
+  have hstMid := symRun_reloc htsRMidSym htsIndepRMid (CodeAt.sub hc.hts 39 5 (by decide)) s4 hpc
     (by dsimp only [Result.obligs, Oblig.all, htsRMidSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [h2]
         refine ⟨bgsAccessValid8 (by rw [hsp64_off 48 (by omega)]; omega) (by rw [hsp64_off 48 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 40 (by omega)]; omega) (by rw [hsp64_off 40 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 32 (by omega)]; omega) (by rw [hsp64_off 32 (by omega)]; omega)⟩)
-  set s5 := htsRMidSym.res.st.toState s4 (htsRMidSym.res.pc.eval s4 + ((pcBase + 0xa0#64) - 0x1000#64))
-  have hs5pc : s5.pc = pcBase + 0xb4#64 := by
+  set s5 := htsRMidSym.res.st.toState s4 (htsRMidSym.res.pc.eval s4 + ((pcBase + 0x9c#64) - 0x1000#64))
+  have hs5pc : s5.pc = pcBase + 0xb0#64 := by
     rw [SymState.toState_pc]; dsimp only [htsRMidSym.res, E.eval]
-    exact bv_reloc_off pcBase 0xa0#64 0x1014#64 0xb4#64 (by decide)
+    exact bv_reloc_off pcBase 0x9c#64 0x1014#64 0xb0#64 (by decide)
   have hs5pr4 : RegsPreserved [.x10, .x11] s4 s5 := regsPreserved_of_sym htsPresRMid s4 _
   have hs5m4 : MemEqOutside [(sp.toNat - 32, sp.toNat)] s4 s5 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [htsRMidSym.res] at hkv
@@ -224,7 +224,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
     (sp : Word) (s7 : MachineState)
     (hly : layer < 3) (hh : h' < 9) (hbase : baseIdx + 2 ^ (h' + 1) ≤ 1024) (htgt : targetLf < 1024)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 + 64 * (h' + 1) + 16 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
-    (hpc : s7.pc = SG_PC_ht_subtree + 0xb8#64)
+    (hpc : s7.pc = SG_PC_ht_subtree + 0xb4#64)
     (h2 : s7.getReg .x2 = sp + 0xffffffffffffffc0#64)
     (h8 : s7.getReg .x8 = BitVec.ofNat 64 (h' + 1))
     (h9 : s7.getReg .x9 = BitVec.ofNat 64 baseIdx)
@@ -241,7 +241,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
             NodeArrayAt s7 ADDR_SG_AUTH h' rAuth ∧ HasHtsChains s7 layer rCh) :
     ∃ s9 : MachineState, ∃ k9 : Nat, k9 ≤ 21 ∧
       Steps image s7 k9 k9 s9 ∧
-      s9.pc = SG_PC_ht_subtree + 0x118#64 ∧
+      s9.pc = SG_PC_ht_subtree + 0x114#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17] s7 s9 ∧
       s9.getReg .x12 = nodeLo0 lNd ∧ s9.getReg .x13 = nodeLo1 lNd ∧
       s9.getReg .x14 = BitVec.ofNat 64 (nodeHiBit lNd) ∧
@@ -264,13 +264,13 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
   have hbase_lt : baseIdx < 1024 := by rw [Nat.pow_succ] at hbase; omega
   have hsp64_off : ∀ off : Nat, off ≤ 56 → (sp64 + BitVec.ofNat 64 off).toNat = sp.toNat - 64 + off :=
     fun off ho => hts_sp_off sp 64 0xffffffffffffffc0#64 (by omega) hspHi (by decide) off (by omega)
-  have hstPost := symRun_reloc htsRPostSym htsIndepRPost (CodeAt.sub hc.hts 46 7 (by decide)) s7 hpc
+  have hstPost := symRun_reloc htsRPostSym htsIndepRPost (CodeAt.sub hc.hts 45 7 (by decide)) s7 hpc
     (by dsimp only [Result.obligs, Oblig.all, htsRPostSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [h2]
         refine ⟨bgsAccessValid8 (by rw [hsp64_off 48 (by omega)]; omega) (by rw [hsp64_off 48 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 40 (by omega)]; omega) (by rw [hsp64_off 40 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 32 (by omega)]; omega) (by rw [hsp64_off 32 (by omega)]; omega)⟩)
-  set s8 := htsRPostSym.res.st.toState s7 (htsRPostSym.res.pc.eval s7 + ((pcBase + 0xb8#64) - 0x1000#64))
+  set s8 := htsRPostSym.res.st.toState s7 (htsRPostSym.res.pc.eval s7 + ((pcBase + 0xb4#64) - 0x1000#64))
   have hs8pr7 : RegsPreserved [.x12, .x13, .x14, .x15, .x16, .x17] s7 s8 := regsPreserved_of_sym htsPresRPost s7 _
   have hs8m7 : ∀ a, s8.getMem a = s7.getMem a := SymState.memEq_of_nil htsMemRPost s7 _
   have hs8_nodes : s8.getReg .x12 = nodeLo0 lNd ∧ s8.getReg .x13 = nodeLo1 lNd ∧
@@ -285,26 +285,26 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
     · rw [SymState.toState_getReg]; dsimp only [htsRPostSym.res, RegFile.get, E.eval]; exact hr1
     · rw [SymState.toState_getReg]; dsimp only [htsRPostSym.res, RegFile.get, E.eval]; exact hr2
   by_cases hltLo : targetLf < baseIdx
-  · have hs8pc : s8.pc = pcBase + 0x118#64 := by
+  · have hs8pc : s8.pc = pcBase + 0x114#64 := by
       rw [SymState.toState_pc]; dsimp only [htsRPostSym.res]
       rw [sgEval_ite_true (by
         dsimp only [CmpOp.eval, E.eval]; rw [h22, h9]
         simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
           bv_ofNat_toNat_of_lt (by omega : baseIdx < 2 ^ 64)]; omega)]
-      dsimp only [E.eval]; exact bv_reloc_off pcBase 0xb8#64 0x1060#64 0x118#64 (by decide)
+      dsimp only [E.eval]; exact bv_reloc_off pcBase 0xb4#64 0x1060#64 0x114#64 (by decide)
     exact ⟨s8, 7, by omega, Steps.of_eq hstPost (by dsimp only [htsRPostSym.res]) (by dsimp only [htsRPostSym.res]),
       hs8pc, hs8pr7.sgWeaken (by decide), hs8_nodes.1, hs8_nodes.2.1, hs8_nodes.2.2.1,
       hs8_nodes.2.2.2.1, hs8_nodes.2.2.2.2.1, hs8_nodes.2.2.2.2.2,
       fun h => absurd h (by omega), fun _ => hs8m7⟩
-  · have hs8pc : s8.pc = pcBase + 0xd4#64 := by
+  · have hs8pc : s8.pc = pcBase + 0xd0#64 := by
       rw [SymState.toState_pc]; dsimp only [htsRPostSym.res]
       rw [sgEval_ite_false (by
         dsimp only [CmpOp.eval, E.eval]; rw [h22, h9]
         simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
           bv_ofNat_toNat_of_lt (by omega : baseIdx < 2 ^ 64)]; omega)]
-      dsimp only [E.eval]; exact bv_reloc_off pcBase 0xb8#64 0x101c#64 0xd4#64 (by decide)
-    have hstHi := symRun_reloc htsRHiChkSym htsIndepRHiChk (CodeAt.sub hc.hts 53 3 (by decide)) s8 hs8pc (by trivial)
-    set s8a := htsRHiChkSym.res.st.toState s8 (htsRHiChkSym.res.pc.eval s8 + ((pcBase + 0xd4#64) - 0x1000#64))
+      dsimp only [E.eval]; exact bv_reloc_off pcBase 0xb4#64 0x101c#64 0xd0#64 (by decide)
+    have hstHi := symRun_reloc htsRHiChkSym htsIndepRHiChk (CodeAt.sub hc.hts 52 3 (by decide)) s8 hs8pc (by trivial)
+    set s8a := htsRHiChkSym.res.st.toState s8 (htsRHiChkSym.res.pc.eval s8 + ((pcBase + 0xd0#64) - 0x1000#64))
     have hs8apr : RegsPreserved [.x5] s8 s8a := regsPreserved_of_sym htsPresRHiChk s8 _
     have hs8am : ∀ a, s8a.getMem a = s7.getMem a := fun a => (SymState.memEq_of_nil htsMemRHiChk s8 _ a).trans (hs8m7 a)
     have h2half_bv : BitVec.ofNat 64 baseIdx + (BitVec.ofNat 64 (2 ^ h') <<< 1) =
@@ -316,7 +316,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
         Nat.mod_eq_of_lt (by omega : baseIdx + 2 ^ h' * 2 ^ 1 < 2 ^ 64),
         bv_ofNat_toNat_of_lt (by omega : baseIdx + 2 ^ h' * 2 < 2 ^ 64)]; ring
     by_cases hgeHi : baseIdx + 2 ^ (h' + 1) ≤ targetLf
-    · have hs8apc : s8a.pc = pcBase + 0x118#64 := by
+    · have hs8apc : s8a.pc = pcBase + 0x114#64 := by
         rw [SymState.toState_pc]; dsimp only [htsRHiChkSym.res]
         rw [sgEval_ite_true (by
           dsimp only [CmpOp.eval, E.eval, BinOp.eval]
@@ -324,7 +324,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
             hs8pr7 .x18 (by simp), h18, h2half_bv]
           simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
             bv_ofNat_toNat_of_lt (by omega : baseIdx + 2 ^ (h' + 1) < 2 ^ 64)]; omega)]
-        dsimp only [E.eval]; exact bv_reloc_off pcBase 0xd4#64 0x1044#64 0x118#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off pcBase 0xd0#64 0x1044#64 0x114#64 (by decide)
       exact ⟨s8a, 10, by omega, Steps.of_eq (hstPost.trans hstHi)
           (by dsimp only [htsRPostSym.res, htsRHiChkSym.res]) (by dsimp only [htsRPostSym.res, htsRHiChkSym.res]),
         hs8apc, (hs8pr7.sgWeaken (by decide)).sgComp (hs8apr.sgWeaken (by decide)),
@@ -333,7 +333,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
         (hs8apr .x16 (by simp)).trans hs8_nodes.2.2.2.2.1, (hs8apr .x17 (by simp)).trans hs8_nodes.2.2.2.2.2,
         fun h => absurd h (by omega), fun _ => hs8am⟩
     · have hIn : baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1) := by omega
-      have hs8apc : s8a.pc = pcBase + 0xe0#64 := by
+      have hs8apc : s8a.pc = pcBase + 0xdc#64 := by
         rw [SymState.toState_pc]; dsimp only [htsRHiChkSym.res]
         rw [sgEval_ite_false (by
           dsimp only [CmpOp.eval, E.eval, BinOp.eval]
@@ -341,9 +341,9 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
             hs8pr7 .x18 (by simp), h18, h2half_bv]
           simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
             bv_ofNat_toNat_of_lt (by omega : baseIdx + 2 ^ (h' + 1) < 2 ^ 64)]; omega)]
-        dsimp only [E.eval]; exact bv_reloc_off pcBase 0xd4#64 0x100c#64 0xe0#64 (by decide)
-      have hstAC := symRun_reloc htsRAuthCSym htsIndepRAuthC (CodeAt.sub hc.hts 56 7 (by decide)) s8a hs8apc (by trivial)
-      set s8b := htsRAuthCSym.res.st.toState s8a (htsRAuthCSym.res.pc.eval s8a + ((pcBase + 0xe0#64) - 0x1000#64))
+        dsimp only [E.eval]; exact bv_reloc_off pcBase 0xd0#64 0x100c#64 0xdc#64 (by decide)
+      have hstAC := symRun_reloc htsRAuthCSym htsIndepRAuthC (CodeAt.sub hc.hts 55 7 (by decide)) s8a hs8apc (by trivial)
+      set s8b := htsRAuthCSym.res.st.toState s8a (htsRAuthCSym.res.pc.eval s8a + ((pcBase + 0xdc#64) - 0x1000#64))
       have hs8bpr : RegsPreserved [.x5, .x6, .x7] s8a s8b := regsPreserved_of_sym htsPresRAuthC s8a _
       have hs8bm : ∀ a, s8b.getMem a = s7.getMem a := fun a => (SymState.memEq_of_nil htsMemRAuthC s8a _ a).trans (hs8am a)
       have hs8b_6 : s8b.getReg .x6 = ADDR_SG_AUTH + BitVec.ofNat 64 (32 * h') := by
@@ -354,7 +354,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
       have hbaseHalf : BitVec.ofNat 64 baseIdx + BitVec.ofNat 64 (2 ^ h') =
           BitVec.ofNat 64 (baseIdx + 2 ^ h') := bv_ofNat_add _ _
       by_cases hLeft : targetLf < baseIdx + 2 ^ h'
-      · have hs8bpc : s8b.pc = pcBase + 0xfc#64 := by
+      · have hs8bpc : s8b.pc = pcBase + 0xf8#64 := by
           rw [SymState.toState_pc]; dsimp only [htsRAuthCSym.res]
           rw [sgEval_ite_false (by
             dsimp only [CmpOp.eval, E.eval, BinOp.eval]
@@ -363,8 +363,8 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
               hs8apr .x18 (by simp), hs8pr7 .x18 (by simp), h18, hbaseHalf]
             simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
               bv_ofNat_toNat_of_lt (by omega : baseIdx + 2 ^ h' < 2 ^ 64)]; omega)]
-          dsimp only [E.eval]; exact bv_reloc_off pcBase 0xe0#64 0x101c#64 0xfc#64 (by decide)
-        have hstSt := symRun_reloc htsRStRSym htsIndepRStR (CodeAt.sub hc.hts 63 3 (by decide)) s8b hs8bpc
+          dsimp only [E.eval]; exact bv_reloc_off pcBase 0xdc#64 0x101c#64 0xf8#64 (by decide)
+        have hstSt := symRun_reloc htsRStRSym htsIndepRStR (CodeAt.sub hc.hts 62 3 (by decide)) s8b hs8bpc
           (by dsimp only [Result.obligs, Oblig.all, htsRStRSym.res, Oblig.holds, Addr.eval, E.eval]
               rw [hs8b_6]
               refine ⟨bgsAccessValid8 (by rw [hts_auth_toNat h' 16 (by omega) (by omega)]; omega)
@@ -373,13 +373,13 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
                                       (by rw [hts_auth_toNat h' 8 (by omega) (by omega)]; omega),
                       bgsAccessValid8 (by rw [hts_auth_toNat h' 0 (by omega) (by omega)]; omega)
                                       (by rw [hts_auth_toNat h' 0 (by omega) (by omega)]; omega)⟩)
-        set s8c := htsRStRSym.res.st.toState s8b (htsRStRSym.res.pc.eval s8b + ((pcBase + 0xfc#64) - 0x1000#64))
-        have hs8cpc : s8c.pc = pcBase + 0x108#64 := by
+        set s8c := htsRStRSym.res.st.toState s8b (htsRStRSym.res.pc.eval s8b + ((pcBase + 0xf8#64) - 0x1000#64))
+        have hs8cpc : s8c.pc = pcBase + 0x104#64 := by
           rw [SymState.toState_pc]; dsimp only [htsRStRSym.res, E.eval]
-          exact bv_reloc_off pcBase 0xfc#64 0x100c#64 0x108#64 (by decide)
-        have hj := hts_j hc.hts 66 0x0100006f#32 0x10#21 rfl rfl s8c hs8cpc
+          exact bv_reloc_off pcBase 0xf8#64 0x100c#64 0x104#64 (by decide)
+        have hj := hts_j hc.hts 65 0x0100006f#32 0x10#21 rfl rfl s8c hs8cpc
         set s9 := s8c.setPC (s8c.pc + signExtend21 0x10#21)
-        have hs9pc : s9.pc = pcBase + 0x118#64 := by dsimp only [s9, MachineState.setPC]; rw [hs8cpc]; decide
+        have hs9pc : s9.pc = pcBase + 0x114#64 := by dsimp only [s9, MachineState.setPC]; rw [hs8cpc]; decide
         have hs9m7 : MemEqOutside [(0x5c600 + 32 * h', 0x5c600 + 32 * h' + 24)] s7 s9 := by
           have hm : MemEqOutside [(0x5c600 + 32 * h', 0x5c600 + 32 * h' + 24)] s8b s8c := by
             apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [htsRStRSym.res] at hkv
@@ -430,7 +430,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
           (hs9pr8 .x16 (by simp)).trans hs8_nodes.2.2.2.2.1, (hs9pr8 .x17 (by simp)).trans hs8_nodes.2.2.2.2.2,
           fun _ => ⟨hs9m7, by rw [if_pos hLeft]; exact hauth9, ⟨chs, by rw [if_pos hLeft]; exact hlChEq, hchsLen, hch9⟩⟩,
           fun h => absurd hIn h⟩
-      · have hs8bpc : s8b.pc = pcBase + 0x10c#64 := by
+      · have hs8bpc : s8b.pc = pcBase + 0x108#64 := by
           rw [SymState.toState_pc]; dsimp only [htsRAuthCSym.res]
           rw [sgEval_ite_true (by
             dsimp only [CmpOp.eval, E.eval, BinOp.eval]
@@ -439,8 +439,8 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
               hs8apr .x18 (by simp), hs8pr7 .x18 (by simp), h18, hbaseHalf]
             simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : targetLf < 2 ^ 64),
               bv_ofNat_toNat_of_lt (by omega : baseIdx + 2 ^ h' < 2 ^ 64)]; omega)]
-          dsimp only [E.eval]; exact bv_reloc_off pcBase 0xe0#64 0x102c#64 0x10c#64 (by decide)
-        have hstSt := symRun_reloc htsRStLSym htsIndepRStL (CodeAt.sub hc.hts 67 3 (by decide)) s8b hs8bpc
+          dsimp only [E.eval]; exact bv_reloc_off pcBase 0xdc#64 0x102c#64 0x108#64 (by decide)
+        have hstSt := symRun_reloc htsRStLSym htsIndepRStL (CodeAt.sub hc.hts 66 3 (by decide)) s8b hs8bpc
           (by dsimp only [Result.obligs, Oblig.all, htsRStLSym.res, Oblig.holds, Addr.eval, E.eval]
               rw [hs8b_6]
               refine ⟨bgsAccessValid8 (by rw [hts_auth_toNat h' 16 (by omega) (by omega)]; omega)
@@ -449,10 +449,10 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
                                       (by rw [hts_auth_toNat h' 8 (by omega) (by omega)]; omega),
                       bgsAccessValid8 (by rw [hts_auth_toNat h' 0 (by omega) (by omega)]; omega)
                                       (by rw [hts_auth_toNat h' 0 (by omega) (by omega)]; omega)⟩)
-        set s9 := htsRStLSym.res.st.toState s8b (htsRStLSym.res.pc.eval s8b + ((pcBase + 0x10c#64) - 0x1000#64))
-        have hs9pc : s9.pc = pcBase + 0x118#64 := by
+        set s9 := htsRStLSym.res.st.toState s8b (htsRStLSym.res.pc.eval s8b + ((pcBase + 0x108#64) - 0x1000#64))
+        have hs9pc : s9.pc = pcBase + 0x114#64 := by
           rw [SymState.toState_pc]; dsimp only [htsRStLSym.res, E.eval]
-          exact bv_reloc_off pcBase 0x10c#64 0x100c#64 0x118#64 (by decide)
+          exact bv_reloc_off pcBase 0x108#64 0x100c#64 0x114#64 (by decide)
         have hs9m7 : MemEqOutside [(0x5c600 + 32 * h', 0x5c600 + 32 * h' + 24)] s7 s9 := by
           have hm : MemEqOutside [(0x5c600 + 32 * h', 0x5c600 + 32 * h' + 24)] s8b s9 := by
             apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [htsRStLSym.res] at hkv
@@ -508,24 +508,24 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
 theorem hts_rec_hdr {image : Image} (hc : HtSubtreeCode image)
     (layer tree h' baseIdx : Nat) (s9 : MachineState)
     (hly : layer < 3) (hh : h' < 9) (hbase : baseIdx < 1024)
-    (hpc : s9.pc = SG_PC_ht_subtree + 0x118#64)
+    (hpc : s9.pc = SG_PC_ht_subtree + 0x114#64)
     (h8 : s9.getReg .x8 = BitVec.ofNat 64 (h' + 1))
     (h9 : s9.getReg .x9 = BitVec.ofNat 64 baseIdx)
     (h20 : s9.getReg .x20 = BitVec.ofNat 64 layer)
     (h21 : s9.getReg .x21 = BitVec.ofNat 64 tree) :
     ∃ s10 : MachineState,
       Steps image s9 10 10 s10 ∧
-      s10.pc = SG_PC_ht_subtree + 0x140#64 ∧
+      s10.pc = SG_PC_ht_subtree + 0x13c#64 ∧
       s10.getReg .x10 = packHdr0 0 KIND_H_HT layer (baseIdx / 2 ^ (h' + 1)) h' 0 0 ∧
       s10.getReg .x11 = BitVec.ofNat 64 tree ∧
       RegsPreserved [.x5, .x10, .x11] s9 s10 ∧
       (∀ a, s10.getMem a = s9.getMem a) := by
   set pcBase := SG_PC_ht_subtree
-  have hstHdr := symRun_reloc htsRHdrSym htsIndepRHdr (CodeAt.sub hc.hts 70 10 (by decide)) s9 hpc (by trivial)
-  set s10 := htsRHdrSym.res.st.toState s9 (htsRHdrSym.res.pc.eval s9 + ((pcBase + 0x118#64) - 0x1000#64))
-  have hs10pc : s10.pc = pcBase + 0x140#64 := by
+  have hstHdr := symRun_reloc htsRHdrSym htsIndepRHdr (CodeAt.sub hc.hts 69 10 (by decide)) s9 hpc (by trivial)
+  set s10 := htsRHdrSym.res.st.toState s9 (htsRHdrSym.res.pc.eval s9 + ((pcBase + 0x114#64) - 0x1000#64))
+  have hs10pc : s10.pc = pcBase + 0x13c#64 := by
     rw [SymState.toState_pc]; dsimp only [htsRHdrSym.res, E.eval]
-    exact bv_reloc_off pcBase 0x118#64 0x1028#64 0x140#64 (by decide)
+    exact bv_reloc_off pcBase 0x114#64 0x1028#64 0x13c#64 (by decide)
   have hidx_lt : baseIdx / 2 ^ (h' + 1) < 1024 := Nat.lt_of_le_of_lt (Nat.div_le_self _ _) hbase
   have hsrl_eq : BitVec.ofNat 64 baseIdx >>> ((BitVec.ofNat 64 (h' + 1)).toNat % 64) =
       BitVec.ofNat 64 (baseIdx / 2 ^ (h' + 1)) := by
@@ -544,7 +544,7 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
     (raw : BitVec 256) (sp : Word) (s0 s12 : MachineState)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (hsp0 : s0.getReg .x2 = sp)
-    (hpc : s12.pc = SG_PC_ht_subtree + 0x144#64)
+    (hpc : s12.pc = SG_PC_ht_subtree + 0x140#64)
     (h2 : s12.getReg .x2 = sp + 0xffffffffffffffc0#64)
     (hpr : RegsPreserved (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) s0 s12)
     (hm0 : s12.getMem ADDR_HOUT = raw.extractLsb' 0 64)
@@ -571,34 +571,34 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
   have hsp64_back : sp64 + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp64_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hjalH := sg_jal hc.hts 81 0xfb4fe0ef#32 0x1fe7b4#21 rfl rfl s12 hpc
-  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0x1fe7b4#21)
+  have hjalH := sg_jal hc.hts 80 0x855fe0ef#32 0x1fe854#21 rfl rfl s12 hpc
+  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0x1fe854#21)
   have hs13pc : s13.pc = SG_PC_hout_nodem := by dsimp only [s13, MachineState.setPC]; rw [hpc]; decide
-  have hs13_ra : s13.getReg .x1 = pcBase + 0x148#64 := by
+  have hs13_ra : s13.getReg .x1 = pcBase + 0x144#64 := by
     dsimp only [s13]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
   obtain ⟨s14, hstH, hs14pc, h10, h11, h12, hs14pr13, hs14m13⟩ :=
     houtNodeM_spec hc.htl.hnm s13 hs13pc raw
       (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm0)
       (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm8)
       (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm16)
-  have hs14pc' : s14.pc = pcBase + 0x148#64 := by rw [hs14pc, hs13_ra]; decide
+  have hs14pc' : s14.pc = pcBase + 0x144#64 := by rw [hs14pc, hs13_ra]; decide
   have hs14_2 : s14.getReg .x2 = sp64 := by
     rw [hs14pr13 .x2 (by decide)]; dsimp only [s13]
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), h2]
   have hs14m12 : ∀ a, s14.getMem a = s12.getMem a := fun a => by
     rw [hs14m13 a]; dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
-  have hstEp := symRun_reloc htsREpSym htsIndepREp (CodeAt.sub hc.hts 82 5 (by decide)) s14 hs14pc'
+  have hstEp := symRun_reloc htsREpSym htsIndepREp (CodeAt.sub hc.hts 81 5 (by decide)) s14 hs14pc'
     (by dsimp only [Result.obligs, Oblig.all, htsREpSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs14_2]
         refine ⟨bgsAccessValid8 (by rw [hsp64_off 24 (by omega)]; omega) (by rw [hsp64_off 24 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 16 (by omega)]; omega) (by rw [hsp64_off 16 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 8 (by omega)]; omega) (by rw [hsp64_off 8 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 0 (by omega)]; omega) (by rw [hsp64_off 0 (by omega)]; omega)⟩)
-  set s15 := htsREpSym.res.st.toState s14 (htsREpSym.res.pc.eval s14 + ((pcBase + 0x148#64) - 0x1000#64))
-  have hs15pc : s15.pc = pcBase + 0x15c#64 := by
+  set s15 := htsREpSym.res.st.toState s14 (htsREpSym.res.pc.eval s14 + ((pcBase + 0x144#64) - 0x1000#64))
+  have hs15pc : s15.pc = pcBase + 0x158#64 := by
     rw [SymState.toState_pc]; dsimp only [htsREpSym.res, E.eval]
-    exact bv_reloc_off pcBase 0x148#64 0x1014#64 0x15c#64 (by decide)
-  have hret := Steps.of_ret hc.hts 87 rfl s15 (by rw [hs15pc])
+    exact bv_reloc_off pcBase 0x144#64 0x1014#64 0x158#64 (by decide)
+  have hret := Steps.of_ret hc.hts 86 rfl s15 (by rw [hs15pc])
   have hs15pr14 : RegsPreserved [.x1, .x2, .x8, .x9, .x18] s14 s15 := regsPreserved_of_sym htsPresREp s14 _
   have hs15m12 : ∀ a, s15.getMem a = s12.getMem a := fun a => (SymState.memEq_of_nil htsMemREp s14 _ a).trans (hs14m12 a)
   refine ⟨s15.setPC (s15.getReg .x1 &&& ~~~1#64),

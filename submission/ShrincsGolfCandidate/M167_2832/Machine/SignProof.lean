@@ -562,11 +562,11 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
   have hu0m : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil sgMemSet0 s0 _
   have hu0pr : RegsPreserved [.x10] s0 u0 := regsPreserved_of_sym sgPresSet0 s0 _
   -- `jal rodec` (`1`), the rodata decoder, and its tail jump to `build_l3_heap`
-  have hfjR : fetch signImage u0 = some (.base (.JAL .x1 0x220c#21)) := by
-    rw [CodeAt.fetch_at hc.sg 1 0x20c020ef#32 rfl u0 (by rw [hu0pc]; decide)]; rfl
+  have hfjR : fetch signImage u0 = some (.base (.JAL .x1 0x2208#21)) := by
+    rw [CodeAt.fetch_at hc.sg 1 0x208020ef#32 rfl u0 (by rw [hu0pc]; decide)]; rfl
   obtain ⟨u1, hjalL3, hu1pc, hu1_1, hu1sp, hs0_ro, hu1mI, hu1rI⟩ :=
-    rd_call codeAt_SG_rodec u0 0x220c#21 0x1fe478#21 hfjR (by rw [hu0pc]; decide)
-      (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodecTail 0 0xc78fe06f#32 rfl t (by rw [ht]; decide)]; rfl)
+    rd_call codeAt_SG_rodec u0 0x2208#21 0x1fe47c#21 hfjR (by rw [hu0pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodecTail 0 0xc7cfe06f#32 rfl t (by rw [ht]; decide)]; rfl)
       (by rw [hu0pr .x2 (by simp), hs0_sp]) (hs0_leb.of_getMem_eq fun a _ => hu0m a)
   have hmI : MemEqOutside [(0xfff720, 2 ^ 64)] s0 u1 := fun a ha => by
     rcases ha (0xfff720, 2 ^ 64) (by simp) with h | h

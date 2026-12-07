@@ -50,7 +50,7 @@ theorem wUnrankCw_spec {image : Image} {baseW baseU : Word}
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 sh)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 r)
     (ha2 : s.getReg .x12 = outPtr)
-    (htab : sh < 2 → ∀ k ≤ wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = cum sh k)
+    (htab : sh < 2 → ∀ k < wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = cum sh k)
     (hcum16 : sh < 2 → ∀ k ≤ wsN sh, cum sh k < 2 ^ 16)
     (hcum0 : sh < 2 → cum sh 0 = 0)
     (hrW : sh < 2 → r < cum sh (wsN sh)) :

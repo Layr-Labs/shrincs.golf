@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.M167_2832.OccLocalWCutM
 # `M167_2832` Weighted-Rank Search: Row Tables and Image Facts (`W2826Images.lean`)
 
 The cumulative tables in RODATA (`DATA_BASE + 0x410`, 403 entries over `OccLocalWCut0.wt0`;
-`DATA_BASE + 0x736`, 213 entries over `OccLocalWCutM.wtM`), and the per-image code facts of the
+`DATA_BASE + 0x736`, 212 searchable entries over `OccLocalWCutM.wtM`), and the per-image code facts of the
 search wrapper: body at `0x2740` (verify) / `0x31b0` (sign) and its tail jump to `unrank_cw`.
 -/
 
@@ -33,7 +33,7 @@ def wsCum (sh k : Nat) : Nat :=
 theorem cum_table_0 : CumTableAt 0x410 402 (wsCum 0) := by
   unfold CumTableAt; decide +kernel
 
-theorem cum_table_M : CumTableAt 0x736 212 (wsCum 1) := by
+theorem cum_table_M : CumTableAt 0x736 211 (wsCum 1) := by
   unfold CumTableAt; decide +kernel
 
 theorem wsTab_eq (sh : Nat) (hsh : sh < 2) :
@@ -42,12 +42,12 @@ theorem wsTab_eq (sh : Nat) (hsh : sh < 2) :
 
 /-- The table facts consumed by `cwWSearch_spec` / `wUnrankCw_spec`. -/
 theorem rodata_wsTab {s : MachineState} (h : RodataAt s) (sh : Nat) (hsh : sh < 2) :
-    ∀ k ≤ wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = wsCum sh k := by
+    ∀ k < wsN sh, (s.getHalfword (wsTab sh + BitVec.ofNat 64 (2 * k))).toNat = wsCum sh k := by
   intro k hk
   rw [wsTab_eq sh hsh, BitVec.add_assoc, bv_ofNat_add]
   rcases (show sh = 0 ∨ sh = 1 by omega) with rfl | rfl
-  · exact RodataAt.cum h cum_table_0 (by decide) k hk
-  · exact RodataAt.cum h cum_table_M (by decide) k hk
+  · exact RodataAt.cum h cum_table_0 (by decide) k (Nat.le_of_lt hk)
+  · exact RodataAt.cum h cum_table_M (by decide) k (Nat.le_of_lt_succ hk)
 
 theorem wsCum_lt (sh : Nat) (hsh : sh < 2) : ∀ k ≤ wsN sh, wsCum sh k < 2 ^ 16 := by
   rcases (show sh = 0 ∨ sh = 1 by omega) with rfl | rfl <;> decide

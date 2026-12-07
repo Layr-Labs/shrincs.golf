@@ -38,13 +38,79 @@ theorem rodata_addr_toNat (i : Nat) (hi : i < 1040) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem RodataAt.of_writeBytesAsWords (s : MachineState) :
-    RodataAt (s.writeBytesAsWords DATA_BASE rodataBytes) := by
+theorem rodataData_length : rodataData.length = 1033 := by
+  unfold rodataData; rw [List.length_take, rodataBytes_length]; rfl
+
+/-- The aligned word at `base + 8 k` of a byte list written by the loader is the little-endian word of bytes
+`8 k .. 8 k + 7` of the list. -/
+theorem getMem_writeBytesAsWords_word (s : MachineState) (base : Word) (bs : List (BitVec 8))
+    (hbound : base.toNat + bs.length + 8 < 2 ^ 64) (k : Nat) (hk : 8 * k < bs.length) :
+    (s.writeBytesAsWords base bs).getMem (base + BitVec.ofNat 64 (8 * k)) =
+      bytesToWordLE ((bs.drop (8 * k)).take 8) := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base k with
+  | h bs ih =>
+    cases bs with
+    | nil => simp at hk
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      simp only [List.length_cons] at hk hbound
+      cases k with
+      | zero =>
+        have h0 : base + BitVec.ofNat 64 (8 * 0) = base := by simp
+        rw [h0, Nat.mul_zero, List.drop_zero]
+        rw [getMem_writeBytesAsWords_ne]
+        · exact MachineState.getMem_setMem_eq
+        · intro k' hk' heq
+          simp only [List.length_drop, List.length_cons] at hk'
+          have h1 := congrArg BitVec.toNat heq
+          rw [BitVec.add_assoc, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_ofNat,
+            show (8 : Word).toNat = 8 from rfl,
+            Nat.mod_eq_of_lt (by omega : 8 * k' < 2 ^ 64),
+            Nat.mod_eq_of_lt (by omega : 8 + 8 * k' < 2 ^ 64),
+            Nat.mod_eq_of_lt (by omega)] at h1
+          omega
+      | succ k' =>
+        have hbase8 : (base + 8).toNat = base.toNat + 8 := by
+          rw [BitVec.toNat_add, show (8 : Word).toNat = 8 from rfl]; omega
+        have haddr : base + BitVec.ofNat 64 (8 * (k' + 1)) = (base + 8) + BitVec.ofNat 64 (8 * k') := by
+          apply BitVec.eq_of_toNat_eq
+          rw [BitVec.toNat_add, BitVec.toNat_add, hbase8, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+            Nat.mod_eq_of_lt (by omega : 8 * (k' + 1) < 2 ^ 64), Nat.mod_eq_of_lt (by omega : 8 * k' < 2 ^ 64)]
+          congr 1; omega
+        have hd : (b :: bs').drop (8 * (k' + 1)) = ((b :: bs').drop 8).drop (8 * k') := by
+          rw [List.drop_drop]; congr 1; omega
+        have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp
+        rw [haddr, hd]
+        exact ih _ hlen _ (base + 8)
+          (by rw [hbase8]; simp only [List.length_drop, List.length_cons]; omega) k'
+          (by simp only [List.length_drop, List.length_cons]; omega)
+
+/-- Loading the trimmed `rodataData` (1,033 bytes) into zeroed memory yields the full 1,040-byte table:
+bytes `1033..1039` of `rodataBytes` are zero. -/
+theorem RodataAt.of_writeBytesAsWords (s : MachineState) (hs : ∀ a, s.getMem a = 0) :
+    RodataAt (s.writeBytesAsWords DATA_BASE rodataData) := by
   intro i hi
-  have hlen := rodataBytes_length
-  rw [getByte_writeBytesAsWords_eq s DATA_BASE rodataBytes (by rw [DATA_BASE_toNat]; decide)
-    (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
+  have hlen := rodataData_length
+  by_cases h1 : i < 1033
+  · rw [getByte_writeBytesAsWords_eq s DATA_BASE _ (by rw [DATA_BASE_toNat]; decide)
+      (by rw [DATA_BASE_toNat, hlen]; decide) i (by omega)]
+    unfold rodataData
+    rw [List.getElem_take, List.getD_eq_getElem?_getD,
+      List.getElem?_eq_getElem (by rw [rodataBytes_length]; omega), Option.getD_some]
+  · have hz : rodataBytes.getD i 0#8 = 0#8 := by interval_cases i <;> decide +kernel
+    rw [hz]
+    have haddr : DATA_BASE + BitVec.ofNat 64 i = BitVec.ofNat 64 (DATA_BASE.toNat + (8 * (i / 8) + i % 8)) := by
+      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE_toNat, RODATA_LO]; omega
+    rw [haddr, getByte_aligned_eq _ DATA_BASE (by rw [DATA_BASE_toNat]; decide) (i / 8) (i % 8)
+      (by omega) (by rw [DATA_BASE_toNat]; unfold RODATA_LO; omega)]
+    have h2 : i / 8 = 129 := by omega
+    have hb : i % 8 < 8 := by omega
+    have hb1 : 1 ≤ i % 8 := by omega
+    rw [h2, getMem_writeBytesAsWords_word s DATA_BASE _ (by rw [DATA_BASE_toNat, hlen]; decide) 129
+      (by rw [hlen]; decide), extractByte_bytesToWordLE _ _ hb]
+    have hl : ((rodataData.drop (8 * 129)).take 8).length = 1 := by
+      simp only [List.length_take, List.length_drop, hlen]; rfl
+    rw [List.getElem?_eq_none (by rw [hl]; omega)]; rfl
 
 theorem RodataAt.of_getMem_eq {s t : MachineState} (h : RodataAt s)
     (heq : ∀ a : Word, RODATA_LO ≤ a.toNat → t.getMem a = s.getMem a) : RodataAt t := by

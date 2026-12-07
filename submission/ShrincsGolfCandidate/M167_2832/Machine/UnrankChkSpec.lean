@@ -9,8 +9,8 @@ from `ht_sign` idx 131. It runs `unrank_wots_mitm` on the rank in `a1/a2` (16-by
 use reaches `sp - 128`), counts the chains `c < htL ly` (`s9`) whose digit is `≥ htW ly - 1` (`s10`),
 which is `WotsSkip.seedDigits ly digs` (`seedDigits_eq_ucCnt`), and leaves through one of 3 exits:
 - accept (`skipOK`, count `≤ 3`): `ret` to `ra`;
-- fail (`¬ skipOK`, budget `mem[sp+168] = 0`): jump to `ra - 36`;
-- skip (`¬ skipOK`, budget `k > 0`): store `k - 1` at `sp+168`, jump to `ra - 44`.
+- fail (`¬ skipOK`, budget `mem[sp+168] = 0`): jump to `ra - 32`;
+- skip (`¬ skipOK`, budget `k > 0`): store `k - 1` at `sp+168`, jump to `ra - 40`.
 Bound: `UC_CYCLES = 50148` steps and cycles on every exit.
 -/
 
@@ -322,8 +322,10 @@ def ucRange (sp : Word) : List (Nat × Nat) :=
 
 theorem unrank_chk_spec {image : Image}
     (huc : CodeAt image SG_PC_unrank_chk CODE_unrank_chk)
-    (huwm : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm)
+    (huwm : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_sg)
     (hdm : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64)
+    (hmsv : CodeAt image SG_PC_msave_sg Millicode.CODE_msave)
+    (hmrs : CodeAt image SG_PC_mrest_sg Millicode.CODE_mrest)
     (ly rank k : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly) (hk : k < 2 ^ 64)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 + 128 ≤ sp.toNat)
     (hspHi : sp.toNat + 176 ≤ RODATA_LO)
@@ -350,10 +352,10 @@ theorem unrank_chk_spec {image : Image}
       (WotsSkip.skipOK ly digs = true →
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getMem (sp + 168#64) = BitVec.ofNat 64 k) ∧
       (WotsSkip.skipOK ly digs = false → k = 0 →
-        t.pc = (s.getReg .x1 + 0xffffffffffffffdc#64) &&& ~~~1#64 ∧
+        t.pc = (s.getReg .x1 + 0xffffffffffffffe0#64) &&& ~~~1#64 ∧
         t.getMem (sp + 168#64) = BitVec.ofNat 64 k) ∧
       (WotsSkip.skipOK ly digs = false → 0 < k →
-        t.pc = (s.getReg .x1 + 0xffffffffffffffd4#64) &&& ~~~1#64 ∧
+        t.pc = (s.getReg .x1 + 0xffffffffffffffd8#64) &&& ~~~1#64 ∧
         t.getMem (sp + 168#64) = BitVec.ofNat 64 (k - 1)) := by
   intro digs
   have hms : MEMORY_BYTES = 0x1000000 := rfl
@@ -387,8 +389,8 @@ theorem unrank_chk_spec {image : Image}
     rw [SymState.toState_getMem]; dsimp only [ucPreSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hsp, hsp16])]; rfl
   -- 2. `jal ra, unrank_wots_mitm` (`2`)
-  have hjal := uc_jal huc 2 0x9fcff0ef#32 0x1ff1fc#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff1fc#21)
+  have hjal := uc_jal huc 2 0xcb5fe0ef#32 0x1fecb4#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fecb4#21)
   have hs2pc : s2.pc = SG_PC_unrank_wots_mitm := by
     dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xc#64 := by
@@ -410,7 +412,7 @@ theorem unrank_chk_spec {image : Image}
   have hcum2 : CumATableAt s2 := hcum.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
   -- 3. `unrank_wots_mitm`
   obtain ⟨stU, cycU, t, hstU, hcycU, htpc, htpr2, htm2, htdigs, _, hts1i⟩ :=
-    unrankWotsMitM_spec huwm hdm ly rank hly hrk s2 hs2pc hro2 hdpA2 hdpB2 hcum2
+    unrankWotsMitM_spec huwm hdm hmsv hmrs ly rank hly hrk s2 hs2pc hro2 hdpA2 hdpB2 hcum2
       (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega)
       (by rw [hs2r .x10 (by decide) (by decide), ha0])
       (by rw [hs2r .x11 (by decide) (by decide), ha1])
@@ -561,16 +563,16 @@ theorem unrank_chk_spec {image : Image}
       rw [SymState.toState_getReg]; dsimp only [ucBudSym.res, RegFile.get, E.eval, BinOp.eval]
       exact hsw_bud
     by_cases hk0 : k = 0
-    · -- FAIL: `jalr x0,-36(ra)` (`22`)
+    · -- FAIL: `jalr x0,-32(ra)` (`22`)
       have hsxpc : sx.pc = base + 0x58#64 := by
         rw [SymState.toState_pc]; dsimp only [ucBudSym.res]
         rw [sgEval_ite_true (by
           dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hsw_bud, hk0]; decide)]
         dsimp only [E.eval]; exact bv_reloc_off base 0x44#64 0x1014#64 0x58#64 (by decide)
-      have hjr := uc_jalr0 huc 22 0xfdc08067#32 0xfdc#12 rfl rfl sx hsxpc
-      have hse : signExtend12 0xfdc#12 = 0xffffffffffffffdc#64 := by decide
+      have hjr := uc_jalr0 huc 22 0xfe008067#32 0xfe0#12 rfl rfl sx hsxpc
+      have hse : signExtend12 0xfe0#12 = 0xffffffffffffffe0#64 := by decide
       obtain ⟨hcs, hcc⟩ := hcost 3 (by omega)
-      refine ⟨_, _, sx.setPC ((sx.getReg .x1 + signExtend12 0xfdc#12) &&& ~~~1#64),
+      refine ⟨_, _, sx.setPC ((sx.getReg .x1 + signExtend12 0xfe0#12) &&& ~~~1#64),
         hst1.trans (hjal.trans (hstU.trans (hst2.trans (hstL.trans (hst4.trans (hst5.trans hjr)))))),
         by dsimp only [ucBudSym.res] at hcs ⊢; omega, by dsimp only [ucBudSym.res] at hcc ⊢; omega,
         fun r hr => by rw [MachineState.getReg_setPC]; exact hsx_r r hr,
@@ -578,10 +580,10 @@ theorem unrank_chk_spec {image : Image}
         fun c hc => by rw [MachineState.getMem_setPC, hsxm]; exact hu_digs c hc,
         by rw [MachineState.getMem_setPC, hsxm]; exact hu_s1i,
         fun h => absurd (hskip.symm.trans h) (by decide),
-        fun _ _ => ⟨by show (sx.getReg .x1 + signExtend12 0xfdc#12) &&& ~~~1#64 = _; rw [hsx_1, hse],
+        fun _ _ => ⟨by show (sx.getReg .x1 + signExtend12 0xfe0#12) &&& ~~~1#64 = _; rw [hsx_1, hse],
                     by rw [MachineState.getMem_setPC, hsxm]; exact hu_bud⟩,
         fun _ h => absurd hk0 (by omega)⟩
-    · -- SKIP: `addi t4,t4,-1 ; sd t4,168(sp)` (`19..20`), `jalr x0,-44(ra)` (`21`)
+    · -- SKIP: `addi t4,t4,-1 ; sd t4,168(sp)` (`19..20`), `jalr x0,-40(ra)` (`21`)
       have hsxpc : sx.pc = base + 0x4c#64 := by
         rw [SymState.toState_pc]; dsimp only [ucBudSym.res]
         rw [sgEval_ite_false (by
@@ -616,15 +618,15 @@ theorem unrank_chk_spec {image : Image}
         have h29 : r ≠ .x29 := fun h => hr (h ▸ by decide)
         rw [hsypr r (by simp [h29])]; exact hsx_r r hr
       have hsy_1 : sy.getReg .x1 = s.getReg .x1 := (hsypr .x1 (by decide)).trans hsx_1
-      have hjr := uc_jalr0 huc 21 0xfd408067#32 0xfd4#12 rfl rfl sy hsypc
-      have hse : signExtend12 0xfd4#12 = 0xffffffffffffffd4#64 := by decide
+      have hjr := uc_jalr0 huc 21 0xfd808067#32 0xfd8#12 rfl rfl sy hsypc
+      have hse : signExtend12 0xfd8#12 = 0xffffffffffffffd8#64 := by decide
       have hdigsOut : ∀ c < htL ly, ∀ r ∈ [(sp.toNat + 168, sp.toNat + 176)],
           (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * c)).toNat < r.1 ∨
           r.2 ≤ (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * c)).toNat := fun c hc r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
         left; dsimp only; rw [uc_digs_toNat c (by omega)]; omega
       obtain ⟨hcs, hcc⟩ := hcost 5 (by omega)
-      refine ⟨_, _, sy.setPC ((sy.getReg .x1 + signExtend12 0xfd4#12) &&& ~~~1#64),
+      refine ⟨_, _, sy.setPC ((sy.getReg .x1 + signExtend12 0xfd8#12) &&& ~~~1#64),
         hst1.trans (hjal.trans (hstU.trans (hst2.trans (hstL.trans (hst4.trans
           (hst5.trans (hst6.trans hjr))))))),
         by dsimp only [ucBudSym.res, ucDecSym.res] at hcs ⊢; omega,
@@ -644,7 +646,7 @@ theorem unrank_chk_spec {image : Image}
           exact hu_s1i,
         fun h => absurd (hskip.symm.trans h) (by decide),
         fun _ h => absurd h hk0,
-        fun _ _ => ⟨by show (sy.getReg .x1 + signExtend12 0xfd4#12) &&& ~~~1#64 = _; rw [hsy_1, hse],
+        fun _ _ => ⟨by show (sy.getReg .x1 + signExtend12 0xfd8#12) &&& ~~~1#64 = _; rw [hsy_1, hse],
                     by rw [MachineState.getMem_setPC]; exact hsy_bud⟩⟩
 
 end ShrincsGolfCandidate.M167_2832.Machine.UnrankChkSpec

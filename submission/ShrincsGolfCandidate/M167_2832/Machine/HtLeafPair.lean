@@ -81,7 +81,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
     (_hnoneMids : digs = none → midsAcc = [])
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 33))
+    (hpc : s.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * 33))
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128))
     (hs0 : s.getReg .x8 = BitVec.ofNat 64 layer)
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 tree)
@@ -97,7 +97,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
     SimRun image s (htLeafOneChainM layer tree lf c digs (seedNode (pisStartOf p0 p1 c)))
       (115 + 19 * (htW layer - 1))
       (fun t r c' =>
-        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (if c + 1 < htL layer then 33 else 88)) ∧
+        t.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * (if c + 1 < htL layer then 33 else 88)) ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (r.1 :: endsAcc).reverse) ∧
         t.getReg .x27 = BitVec.ofNat 64 (c + 1) ∧
         WbufPisInv t (r.1 :: endsAcc).reverse p0 p1 (htL layer) ∧
@@ -109,7 +109,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
         c'.cycles ≤ 115 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW layer - 1) ∧
         c'.blocks = htW layer - 1 ∧
         c'.calls = htW layer - 1) := by
-  set base := baseHnm + 0x138#64 with hbase
+  set base := baseHnm + 0x12c#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
@@ -163,8 +163,8 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
       show (28#64 : Word).toNat % 64 = 28 from by decide]
     exact packHdr0_fHt layer lf c (by omega) hlf (by omega)
   -- 2. Chain `c` (`off = 46`)
-  have hch := htlOneChain_spec hc 46 0xe65ff0ef#32 0xe31ff0ef#32 0xe19ff0ef#32
-    0x1ffe64#21 0x1ffe30#21 0x1ffe18#21 rfl rfl rfl rfl rfl rfl
+  have hch := htlOneChain_spec hc 46 0xe69ff0ef#32 0xe35ff0ef#32 0xe1dff0ef#32
+    0x1ffe68#21 0x1ffe34#21 0x1ffe1c#21 rfl rfl rfl rfl rfl rfl
     ⟨rfl, rfl, by decide⟩ ⟨rfl, rfl, by decide⟩ ⟨rfl, rfl, by decide⟩ rfl (by decide)
     layer tree lf c digs (seedNode (pisStartOf p0 p1 c)) endsAcc.reverse
     hly hlf hc_lt hrevLen sp hsp8 hspLo hspHi u1
@@ -315,7 +315,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
       endsAcc.length = htL layer - (rem + 1) →
       (digs.isSome → midsAcc.length = htL layer - (rem + 1)) →
       (digs = none → midsAcc = []) →
-      s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 33) →
+      s.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * 33) →
       s.getReg .x2  = BitVec.ofNat 64 (sp.toNat - 128) →
       s.getReg .x8  = BitVec.ofNat 64 layer →
       s.getReg .x9  = BitVec.ofNat 64 tree →
@@ -333,7 +333,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
           (p1.extractLsb' 0 128) (p1.extractLsb' 128 128) digs (rem + 1) (htL layer - (rem + 1)) endsAcc midsAcc)
         ((rem + 1) * (115 + 19 * (htW layer - 1)))
         (fun t res c =>
-          t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 88) ∧
+          t.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * 88) ∧
           res.1.length = htL layer ∧
           t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf res.1) ∧
           WbufEndsInv t res.1 ∧
@@ -396,7 +396,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
           (r.1 :: endsAcc) (match r.2 with | some x => x :: midsAcc | none => midsAcc))
       (m₂ := (rem' + 1) * (115 + 19 * (htW layer - 1)))
       (P₂ := fun u _ _ t res c2 =>
-        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 88) ∧
+        t.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * 88) ∧
         res.1.length = htL layer ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf res.1) ∧
         WbufEndsInv t res.1 ∧

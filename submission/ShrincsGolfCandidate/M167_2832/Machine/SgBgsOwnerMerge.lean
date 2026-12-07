@@ -43,11 +43,11 @@ theorem packHdr0_bgsNode (ri p d : Nat) (hri : ri < 12) (hp : p < 16) (hd : d < 
 private theorem nat_or_zero_fin :
     ∀ (ri : Fin 12) (d : Fin 4), (ri.val ||| d.val = 0) → ri.val = 0 ∧ d.val = 0 := by decide
 
-private def bboP0Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 218).take 17
-private def bboPDispBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 236).take 2
-private def bboPJmpBlk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 239).take 1
-private def bboPC1Blk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 240).take 1
-private def bboPStBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 242).take 8
+private def bboP0Blk    : List (BitVec 32) := (CODE_bgs_build_owner.drop 229).take 18
+private def bboPDispBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 248).take 2
+private def bboPJmpBlk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 251).take 1
+private def bboPC1Blk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 252).take 1
+private def bboPStBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 254).take 9
 
 shrincs_block bboP0Sym    := symRun {} bboP0Blk    0x1000#64 24
 shrincs_block bboPDispSym := symRun {} bboPDispBlk 0x1000#64 6
@@ -75,7 +75,7 @@ private theorem bboMemPC1   : bboPC1Sym.res.st.mem   = [] := rfl
 private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
     (pos ri owner d p nextN : Nat) (l r : Node)
     (hri : ri < 12) (hd : d < 4) (hp : p < nextN) (hnextN : nextN ≤ 8)
-    (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0x368#64)
+    (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0x394#64)
     (hl : NodeAt s (ADDR_BGS_EDGE + BitVec.ofNat 64 (32 * (2 * p))) l)
     (hr : NodeAt s (ADDR_BGS_EDGE + BitVec.ofNat 64 (32 * (2 * p + 1))) r)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 ri)
@@ -88,7 +88,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
           pure (if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh))
       75
       (fun t nd c =>
-        t.pc = SG_PC_bgs_build_owner + (if p + 1 < nextN then 0x368#64 else 0x3e8#64) ∧
+        t.pc = SG_PC_bgs_build_owner + (if p + 1 < nextN then 0x394#64 else 0x41c#64) ∧
         t.getReg .x27 = BitVec.ofNat 64 (p + 1) ∧
         RegsPreserved bboJClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x5c200 + 32 * p, 0x5c200 + 32 * p + 24)] s t ∧
@@ -112,7 +112,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_BGS_EDGE]; omega
   have he_off : ∀ off : Nat, off ≤ 48 → (ADDR_BGS_EDGE + BitVec.ofNat 64 (64 * p) + BitVec.ofNat 64 off).toNat = 0x5c400 + 64 * p + off :=
     fun off hoff => by rw [BitVec.toNat_add, he0, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hblk0 := symRun_reloc bboP0Sym bboIndepP0 (CodeAt.sub hc.bbo 218 17 (by decide)) s hpc
+  have hblk0 := symRun_reloc bboP0Sym bboIndepP0 (CodeAt.sub hc.bbo 229 18 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, bboP0Sym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [sh_6, h27, hp64, bv_edge_add0, bv_edge_add8, bv_edge_add16, bv_edge_add32, bv_edge_add40, bv_edge_add48]
         exact ⟨bgsAccessValid8 (by rw [he_off 48 (by omega)]; omega) (by rw [he_off 48 (by omega)]; omega),
@@ -121,18 +121,18 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
                bgsAccessValid8 (by rw [he_off 16 (by omega)]; omega) (by rw [he_off 16 (by omega)]; omega),
                bgsAccessValid8 (by rw [he_off 8 (by omega)]; omega) (by rw [he_off 8 (by omega)]; omega),
                bgsAccessValid8 (by rw [he0]; omega) (by rw [he0]; omega)⟩)
-  set s1 := bboP0Sym.res.st.toState s (bboP0Sym.res.pc.eval s + ((base + 0x368#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0x3ac#64 := by
+  set s1 := bboP0Sym.res.st.toState s (bboP0Sym.res.pc.eval s + ((base + 0x394#64) - 0x1000#64))
+  have hs1pc : s1.pc = base + 0x3dc#64 := by
     rw [SymState.toState_pc]; dsimp only [bboP0Sym.res, E.eval]
-    exact bv_reloc_off base 0x368#64 0x1044#64 0x3ac#64 (by decide)
+    exact bv_reloc_off base 0x394#64 0x1048#64 0x3dc#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s s1 :=
     regsPreserved_of_sym bboPresP0 s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bboMemP0 s _
-  have hcallM := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 235 0xd01fe0ef#32 rfl s1 hs1pc]; rfl :
-    fetch image s1 = some (.base (.JAL .x1 0x1fed00#21)))
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fed00#21)
-  have hs2pc : s2.pc = SG_PC_hash_merge_m := by change s1.pc + signExtend21 0x1fed00#21 = _; rw [hs1pc]; decide
-  have hs2_ra : s2.getReg .x1 = base + 0x3b0#64 := by change s1.pc + 4#64 = _; rw [hs1pc]; decide
+  have hcallM := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 247 0xc9dfe0ef#32 rfl s1 hs1pc]; rfl :
+    fetch image s1 = some (.base (.JAL .x1 0x1fec9c#21)))
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fec9c#21)
+  have hs2pc : s2.pc = SG_PC_hash_merge_m := by change s1.pc + signExtend21 0x1fec9c#21 = _; rw [hs1pc]; decide
+  have hs2_ra : s2.getReg .x1 = base + 0x3e0#64 := by change s1.pc + 4#64 = _; rw [hs1pc]; decide
   have hs2_r : ∀ r : Reg, r ≠ .x1 → s2.getReg r = s1.getReg r := fun r hr => by
     change ((s1.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
   have hhm := hashMergeM_spec hc.hmm s2 hs2pc KIND_BGS_NODE ri (bgsWord1 pos 0 owner) p d l r
@@ -165,7 +165,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
     (fun mh => if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh)
   have hfin := hrun.then_steps_var (M := 26)
     (Q := fun t nd c =>
-      t.pc = base + (if p + 1 < nextN then 0x368#64 else 0x3e8#64) ∧
+      t.pc = base + (if p + 1 < nextN then 0x394#64 else 0x41c#64) ∧
       t.getReg .x27 = BitVec.ofNat 64 (p + 1) ∧
       RegsPreserved bboJClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x5c200 + 32 * p, 0x5c200 + 32 * p + 24)] s t ∧
@@ -174,7 +174,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
       c.cycles ≤ 75 + ORACLE_QUERY_RISCV_CYCLES)
     (fun s3 nd c3 hP3 _ => by
       obtain ⟨mh, ⟨c3', ⟨hs3pc', hm0, hm8, hm16, _, hs3pr2, hs3m2, hst3, hcyc3, _, _⟩, _, rfl⟩, rfl⟩ := hP3
-      have hs3pc : s3.pc = base + 0x3b0#64 := by rw [hs3pc', hs2_ra]; decide
+      have hs3pc : s3.pc = base + 0x3e0#64 := by rw [hs3pc', hs2_ra]; decide
       have hs3pr : RegsPreserved callerClob s s3 :=
         (hs1pr.sgWeaken (by decide)).sgComp (fun r hr =>
           (hs3pr2 r (by intro hm; exact hr (by simp [hashMergeMClob] at hm; rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide))).trans
@@ -183,8 +183,8 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
       have hs3_22 : s3.getReg .x22 = BitVec.ofNat 64 nextN := (hs3pr .x22 (by decide)).trans h22
       have hs3_24 : s3.getReg .x24 = BitVec.ofNat 64 d     := (hs3pr .x24 (by decide)).trans h24
       have hs3_27 : s3.getReg .x27 = BitVec.ofNat 64 p     := (hs3pr .x27 (by decide)).trans h27
-      have hblkD := symRun_reloc bboPDispSym bboIndepPDisp (CodeAt.sub hc.bbo 236 2 (by decide)) s3 hs3pc (by trivial)
-      set s4 := bboPDispSym.res.st.toState s3 (bboPDispSym.res.pc.eval s3 + ((base + 0x3b0#64) - 0x1000#64))
+      have hblkD := symRun_reloc bboPDispSym bboIndepPDisp (CodeAt.sub hc.bbo 248 2 (by decide)) s3 hs3pc (by trivial)
+      set s4 := bboPDispSym.res.st.toState s3 (bboPDispSym.res.pc.eval s3 + ((base + 0x3e0#64) - 0x1000#64))
       have hs4pr3 : RegsPreserved [.x5] s3 s4 := regsPreserved_of_sym bboPresPDisp s3 _
       have hs4m3 : MemEqOutside [] s3 s4 := memEqOutside_of_sym_empty bboMemPDisp s3 _
       have h_or0 : (BitVec.ofNat 64 ri ||| BitVec.ofNat 64 d = 0#64) ↔ (ri = 0 ∧ d = 0) := by
@@ -196,7 +196,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
         · rintro ⟨rfl, rfl⟩; rfl
       obtain ⟨stR, cycR, s5, hstR, hstR_le, hcycR_le, hs5pc, hs5_10, hs5_11, hs5_12, hs5pr3, hs5m3⟩ :
           ∃ stR cycR s5, Steps image s3 stR cycR s5 ∧ stR ≤ 17 ∧ cycR ≤ 20 ∧
-            s5.pc = base + 0x3c8#64 ∧
+            s5.pc = base + 0x3f8#64 ∧
             s5.getReg .x10 = nodeLo0 (if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh) ∧
             s5.getReg .x11 = nodeLo1 (if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh) ∧
             s5.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh)) ∧
@@ -204,30 +204,30 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
             MemEqOutside [] s3 s5 := by
         by_cases h0 : ri = 0 ∧ d = 0
         · rw [if_pos h0]
-          have hs4pc : s4.pc = base + 0x3b8#64 := by
+          have hs4pc : s4.pc = base + 0x3e8#64 := by
             rw [SymState.toState_pc]; dsimp only [bboPDispSym.res]
             rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs3_8, hs3_24, h0.1, h0.2]; rfl)]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x3b0#64 0x1008#64 0x3b8#64 (by decide)
-          have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 238 0xcc1fe0ef#32 rfl s4 hs4pc]; rfl :
-            fetch image s4 = some (.base (.JAL .x1 0x1fecc0#21)))
-          set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fecc0#21)
-          have hs4apc : s4a.pc = SG_PC_hout_nodem := by change s4.pc + signExtend21 0x1fecc0#21 = _; rw [hs4pc]; decide
-          have hs4a_ra : s4a.getReg .x1 = base + 0x3bc#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
+            dsimp only [E.eval]; exact bv_reloc_off base 0x3e0#64 0x1008#64 0x3e8#64 (by decide)
+          have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 250 0xc5dfe0ef#32 rfl s4 hs4pc]; rfl :
+            fetch image s4 = some (.base (.JAL .x1 0x1fec5c#21)))
+          set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fec5c#21)
+          have hs4apc : s4a.pc = SG_PC_hout_nodem := by change s4.pc + signExtend21 0x1fec5c#21 = _; rw [hs4pc]; decide
+          have hs4a_ra : s4a.getReg .x1 = base + 0x3ec#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
           have hs4a_r : ∀ r : Reg, r ≠ .x1 → s4a.getReg r = s4.getReg r := fun r hr => by
             change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
           have hs4a_m : ∀ a, s4a.getMem a = s3.getMem a := fun a => by
             change ((s4.setReg .x1 _).setPC _).getMem a = _; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hs4m3 a (by simp)
           obtain ⟨s4b, hstH, hs4bpc', hs4b_10, hs4b_11, hs4b_12, hs4bpr, hs4bm⟩ :=
             houtNodeM_spec hc.hnm s4a hs4apc mh ((hs4a_m _).trans hm0) ((hs4a_m _).trans hm8) ((hs4a_m _).trans hm16)
-          have hs4bpc : s4b.pc = base + 0x3bc#64 := by rw [hs4bpc', hs4a_ra]; decide
-          have hblkJ := symRun_reloc bboPJmpSym bboIndepPJmp (CodeAt.sub hc.bbo 239 1 (by decide)) s4b hs4bpc (by trivial)
-          set s5 := bboPJmpSym.res.st.toState s4b (bboPJmpSym.res.pc.eval s4b + ((base + 0x3bc#64) - 0x1000#64))
+          have hs4bpc : s4b.pc = base + 0x3ec#64 := by rw [hs4bpc', hs4a_ra]; decide
+          have hblkJ := symRun_reloc bboPJmpSym bboIndepPJmp (CodeAt.sub hc.bbo 251 1 (by decide)) s4b hs4bpc (by trivial)
+          set s5 := bboPJmpSym.res.st.toState s4b (bboPJmpSym.res.pc.eval s4b + ((base + 0x3ec#64) - 0x1000#64))
           have hs5pr4b : RegsPreserved [] s4b s5 := regsPreserved_of_sym bboPresPJmp s4b _
           have hs5m4b : MemEqOutside [] s4b s5 := memEqOutside_of_sym_empty bboMemPJmp s4b _
           refine ⟨_, _, s5, ((hblkD.trans hcallR).trans hstH).trans hblkJ,
             by dsimp only [bboPDispSym.res, bboPJmpSym.res]; decide,
             by dsimp only [bboPDispSym.res, bboPJmpSym.res]; decide,
-            by rw [SymState.toState_pc]; dsimp only [bboPJmpSym.res, E.eval]; exact bv_reloc_off base 0x3bc#64 0x100c#64 0x3c8#64 (by decide),
+            by rw [SymState.toState_pc]; dsimp only [bboPJmpSym.res, E.eval]; exact bv_reloc_off base 0x3ec#64 0x100c#64 0x3f8#64 (by decide),
             (hs5pr4b .x10 (by simp)).trans hs4b_10, (hs5pr4b .x11 (by simp)).trans hs4b_11, (hs5pr4b .x12 (by simp)).trans hs4b_12,
             ((hs4pr3.sgWeaken (by decide)).sgComp (fun r hr =>
               (hs4bpr r (by intro hm; exact hr (by simp [houtNodeC1Clob] at hm; rcases hm with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide))).trans
@@ -235,22 +235,22 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
             fun a _ => (hs5m4b a (by simp)).trans ((hs4bm a).trans (hs4a_m a))⟩
         · rw [if_neg h0]
           have hne0 : BitVec.ofNat 64 ri ||| BitVec.ofNat 64 d ≠ 0#64 := mt h_or0.mp h0
-          have hs4pc : s4.pc = base + 0x3c0#64 := by
+          have hs4pc : s4.pc = base + 0x3f0#64 := by
             rw [SymState.toState_pc]; dsimp only [bboPDispSym.res]
             rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs3_8, hs3_24]; simp [hne0])]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x3b0#64 0x1010#64 0x3c0#64 (by decide)
-          have hblkC1 := symRun_reloc bboPC1Sym bboIndepPC1 (CodeAt.sub hc.bbo 240 1 (by decide)) s4 hs4pc (by trivial)
-          set s4a := bboPC1Sym.res.st.toState s4 (bboPC1Sym.res.pc.eval s4 + ((base + 0x3c0#64) - 0x1000#64))
-          have hs4apc : s4a.pc = base + 0x3c4#64 := by
+            dsimp only [E.eval]; exact bv_reloc_off base 0x3e0#64 0x1010#64 0x3f0#64 (by decide)
+          have hblkC1 := symRun_reloc bboPC1Sym bboIndepPC1 (CodeAt.sub hc.bbo 252 1 (by decide)) s4 hs4pc (by trivial)
+          set s4a := bboPC1Sym.res.st.toState s4 (bboPC1Sym.res.pc.eval s4 + ((base + 0x3f0#64) - 0x1000#64))
+          have hs4apc : s4a.pc = base + 0x3f4#64 := by
             rw [SymState.toState_pc]; dsimp only [bboPC1Sym.res, E.eval]
-            exact bv_reloc_off base 0x3c0#64 0x1004#64 0x3c4#64 (by decide)
+            exact bv_reloc_off base 0x3f0#64 0x1004#64 0x3f4#64 (by decide)
           have hs4apr : RegsPreserved [.x13] s4 s4a := regsPreserved_of_sym bboPresPC1 s4 _
           have hs4am : MemEqOutside [] s4 s4a := memEqOutside_of_sym_empty bboMemPC1 s4 _
-          have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 241 0xc85fe0ef#32 rfl s4a hs4apc]; rfl :
-            fetch image s4a = some (.base (.JAL .x1 0x1fec84#21)))
-          set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 0x1fec84#21)
-          have hs4bpc : s4b.pc = SG_PC_hout_node_c1 := by change s4a.pc + signExtend21 0x1fec84#21 = _; rw [hs4apc]; decide
-          have hs4b_ra : s4b.getReg .x1 = base + 0x3c8#64 := by change s4a.pc + 4#64 = _; rw [hs4apc]; decide
+          have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 253 0xc21fe0ef#32 rfl s4a hs4apc]; rfl :
+            fetch image s4a = some (.base (.JAL .x1 0x1fec20#21)))
+          set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 0x1fec20#21)
+          have hs4bpc : s4b.pc = SG_PC_hout_node_c1 := by change s4a.pc + signExtend21 0x1fec20#21 = _; rw [hs4apc]; decide
+          have hs4b_ra : s4b.getReg .x1 = base + 0x3f8#64 := by change s4a.pc + 4#64 = _; rw [hs4apc]; decide
           have hs4b_r : ∀ r : Reg, r ≠ .x1 → s4b.getReg r = s4a.getReg r := fun r hr => by
             change ((s4a.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
           have hs4b_m : ∀ a, s4b.getMem a = s3.getMem a := fun a => by
@@ -276,24 +276,24 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
         rw [BitVec.toNat_add, hc0]; simp; omega
       have hc16 : (ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p) + 16#64).toNat = 0x5c200 + 32 * p + 16 := by
         rw [BitVec.toNat_add, hc0]; simp; omega
-      have hblkSt := symRun_reloc bboPStSym bboIndepPSt (CodeAt.sub hc.bbo 242 8 (by decide)) s5 hs5pc
+      have hblkSt := symRun_reloc bboPStSym bboIndepPSt (CodeAt.sub hc.bbo 254 9 (by decide)) s5 hs5pc
         (by dsimp only [Result.obligs, Oblig.all, bboPStSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
             rw [sh_5, hs5_27, hp32, bv_cur_add0, bv_cur_add8, bv_cur_add16]
             exact ⟨bgsAccessValid8 (by rw [hc16]; omega) (by rw [hc16]; omega),
                    bgsAccessValid8 (by rw [hc8]; omega) (by rw [hc8]; omega),
                    bgsAccessValid8 (by rw [hc0]; omega) (by rw [hc0]; omega)⟩)
-      set t := bboPStSym.res.st.toState s5 (bboPStSym.res.pc.eval s5 + ((base + 0x3c8#64) - 0x1000#64))
+      set t := bboPStSym.res.st.toState s5 (bboPStSym.res.pc.eval s5 + ((base + 0x3f8#64) - 0x1000#64))
       have hp1 : s5.getReg .x27 + 1#64 = BitVec.ofNat 64 (p + 1) := by
         rw [hs5_27, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-      have htpc : t.pc = base + (if p + 1 < nextN then 0x368#64 else 0x3e8#64) := by
+      have htpc : t.pc = base + (if p + 1 < nextN then 0x394#64 else 0x41c#64) := by
         rw [SymState.toState_pc]; dsimp only [bboPStSym.res]
         have hult : BitVec.ult (s5.getReg .x27 + 1#64) (s5.getReg .x22) = true ↔ p + 1 < nextN := by
           rw [hp1, hs5_22, BitVec.ult_iff_toNat_lt, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
         by_cases hlt : p + 1 < nextN
         · rw [if_pos hlt, sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact hult.mpr hlt)]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x3c8#64 0x0fa0#64 0x368#64 (by decide)
+          dsimp only [E.eval]; exact bv_reloc_off base 0x3f8#64 0xf9c#64 0x394#64 (by decide)
         · rw [if_neg hlt, sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact Bool.eq_false_iff.mpr (mt hult.mp hlt))]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x3c8#64 0x1020#64 0x3e8#64 (by decide)
+          dsimp only [E.eval]; exact bv_reloc_off base 0x3f8#64 0x1024#64 0x41c#64 (by decide)
       have htm5 : MemEqOutside [(0x5c200 + 32 * p, 0x5c200 + 32 * p + 24)] s5 t := by
         apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bboPStSym.res] at hkv
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
@@ -352,7 +352,7 @@ theorem bbo_p_loop_spec {image : Image} (hc : BgsOwnerCode image)
       0 < remPairs →
       (∀ i < 2 * remPairs, remList.getD i 0 = allEdge.getD (2 * p + i) 0) →
       ∀ (s : MachineState),
-        s.pc = SG_PC_bgs_build_owner + 0x368#64 →
+        s.pc = SG_PC_bgs_build_owner + 0x394#64 →
         NodeArrayAt s ADDR_BGS_EDGE (2 * nextN) allEdge →
         NodeArrayAt s ADDR_BGS_CUR p acc.reverse →
         s.getReg .x8 = BitVec.ofNat 64 ri →
@@ -363,7 +363,7 @@ theorem bbo_p_loop_spec {image : Image} (hc : BgsOwnerCode image)
         SimRun image s (bgsNodeMergeListM pos ri owner d p remList acc)
           (75 * remPairs)
           (fun t res c =>
-            t.pc = SG_PC_bgs_build_owner + 0x3e8#64 ∧
+            t.pc = SG_PC_bgs_build_owner + 0x41c#64 ∧
             RegsPreserved bboJClob s t ∧
             MemEqOutside [(0x1000, 0x1060), (0x5c200 + 32 * p, 0x5c200 + 32 * nextN)] s t ∧
             NodeArrayAt t ADDR_BGS_CUR nextN res ∧
@@ -434,7 +434,7 @@ theorem bbo_p_loop_spec {image : Image} (hc : BgsOwnerCode image)
           (ideal₂ := fun nd => pure (nd :: acc).reverse)
           (m₂ := 0)
           (P₂ := fun _ _ _ t res c2 =>
-            t.pc = SG_PC_bgs_build_owner + 0x3e8#64 ∧
+            t.pc = SG_PC_bgs_build_owner + 0x41c#64 ∧
             RegsPreserved bboJClob s t ∧
             MemEqOutside [(0x1000, 0x1060), (0x5c200 + 32 * p, 0x5c200 + 32 * nextN)] s t ∧
             NodeArrayAt t ADDR_BGS_CUR nextN res ∧
@@ -456,7 +456,7 @@ theorem bbo_p_loop_spec {image : Image} (hc : BgsOwnerCode image)
         (ideal₂ := fun nd => bgsNodeMergeListM pos ri owner d (p + 1) rest (nd :: acc))
         (m₂ := 75 * (r'' + 1))
         (P₂ := fun _ _ _ t res c2 =>
-          t.pc = SG_PC_bgs_build_owner + 0x3e8#64 ∧
+          t.pc = SG_PC_bgs_build_owner + 0x41c#64 ∧
           RegsPreserved bboJClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x5c200 + 32 * p, 0x5c200 + 32 * nextN)] s t ∧
           NodeArrayAt t ADDR_BGS_CUR nextN res ∧

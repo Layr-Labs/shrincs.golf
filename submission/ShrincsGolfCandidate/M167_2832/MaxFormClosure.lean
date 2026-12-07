@@ -6,12 +6,12 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 /-!
 # `M167_2832` Pure-Additive `R = 97` MaxForm, Early-Hit Tail, & `O5` Closure (`MaxFormClosure.lean`)
 
-Zero-Concentration Pure-Additive security closure for `M167_2832` (`S = 2,832 B`, `R = 97`):
+Zero-Concentration Pure-Additive security closure for `M167_2832` (`S = 2,829 B`, `R = 97`):
 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`, `detGame_badH_le_avg`)
    — 100% polymorphic over `{G Msg D}` with zero `Bgs4.Scheme` dependency.
 2. `R = 97` Chernoff early-hit tail at cap `N = 2^31 + 2^20` (`w = 1/2048`, `Q·q ≤ 2^31`):
    `Pr[2^31 + 2^20 < K] ≤ e^-255 ≤ 2^-367`, plus `detFMHyp_r97` for `G = ZMod (2^97)`.
-3. Pure-Additive `MaxFormHyp` (`max cMax (Ycov t) ≤ cMax + Ycov t` → `B_m167R = 0.9993025 · 2^-127`)
+3. Pure-Additive `MaxFormHyp` (`max cMax (Ycov t) ≤ cMax + Ycov t` → `B_m167R = 0.9992283 · 2^-127`)
    and `Cov2Hyp` (`M2_B6_256 / 2^256 = 2^-169.8566`) from `OccComplete.{occ_mean_le, occ_cov2_le}`.
 4. 2-piece constant `θ` (`θ₁ = 2^-45` for `65,440 ≤ Q ≤ 2^96`; `θ₂ = 2^-76` for `2^96 < Q ≤ 2^127`)
    closing `O5_m167`:
@@ -744,10 +744,10 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
 
 /-! ### 3. Pure-Additive `M167_2832` Constants, `MaxFormHyp`, `Cov2Hyp`, & `O5_m167` -/
 
-/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 152) / (152 · 2^179)`,
-    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.8421053 · 2^-127`). -/
-abbrev cNumM167 : Nat := 2 ^ 59 + 152
-abbrev cDenM167 : Nat := 152 * 2 ^ 179
+/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 148) / (148 · 2^179)`,
+    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.7664671 · 2^-127`). -/
+abbrev cNumM167 : Nat := 2 ^ 59 + 148
+abbrev cDenM167 : Nat := 148 * 2 ^ 179
 
 noncomputable def cMaxR : ℝ := (cNumM167 : ℝ) / (cDenM167 : ℝ)
 
@@ -760,7 +760,7 @@ noncomputable def aAccR : ℝ :=
 /-- Pure-Additive first-moment occupancy bound `MU_TOT_160 / 2^160`. -/
 noncomputable def muTotR : ℝ := (OccSummary160.MU_TOT_160 : ℝ) / (UNIT : ℝ)
 
-/-- Pure-Additive combined per-query bound `B = c_max + a_acc · μ_tot = 0.9993025 · 2^-127`. -/
+/-- Pure-Additive combined per-query bound `B = c_max + a_acc · μ_tot = 0.9992283 · 2^-127`. -/
 noncomputable def B_m167R : ℝ := cMaxR + aAccR * muTotR
 
 /-- Deterministic `B6` second-moment bound `M2_B6_256 / 2^256`. -/

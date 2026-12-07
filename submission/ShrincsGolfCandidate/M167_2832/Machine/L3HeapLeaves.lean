@@ -26,10 +26,10 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgIdealInv
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def bl3LeafBranch : List (BitVec 32) := (CODE_bl3_pre.drop 13).take 1
-private def bl3LeafPrep   : List (BitVec 32) := (CODE_bl3_pre.drop 14).take 6
-private def bl3PadPrep    : List (BitVec 32) := (CODE_bl3_pre.drop 22).take 3
-private def bl3StoreLeaf  : List (BitVec 32) := (CODE_bl3_pre.drop 26).take 8
+private def bl3LeafBranch : List (BitVec 32) := (CODE_build_l3_heap.drop 13).take 1
+private def bl3LeafPrep   : List (BitVec 32) := (CODE_build_l3_heap.drop 14).take 6
+private def bl3PadPrep    : List (BitVec 32) := (CODE_build_l3_heap.drop 22).take 3
+private def bl3StoreLeaf  : List (BitVec 32) := (CODE_build_l3_heap.drop 26).take 8
 
 shrincs_block bl3LeafBranchSym := symRun {} bl3LeafBranch 0x1000#64 5
 shrincs_block bl3LeafPrepSym   := symRun {} bl3LeafPrep   0x1000#64 10
@@ -65,8 +65,8 @@ def l3LeafCalls : Nat → Nat
   | 0 => 0
   | rem + 1 => (if 512 - (rem + 1) < htN 3 then 936 else 2) + l3LeafCalls rem
 
-theorem l3LeafBlocks_512 : l3LeafBlocks 512 = 392128 := by decide
-theorem l3LeafCalls_512  : l3LeafCalls  512 = 389568 := by decide
+theorem l3LeafBlocks_512 : l3LeafBlocks 512 = 393996 := by decide
+theorem l3LeafCalls_512  : l3LeafCalls  512 = 391436 := by decide
 
 /-- Per-leaf cycle upper bound (`ht_leaf` at layer 3 dominates `ht_pad_leaf`). -/
 def BL3_LEAF_STEPS  : Nat := 20680
@@ -151,7 +151,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
       s.getReg .x2  = BitVec.ofNat 64 (sp.toNat - 64) →
       s.getReg .x9  = BitVec.ofNat 64 (512 - (rem + 1)) →
       s.getReg .x18 = 512#64 →
-      s.getReg .x19 = 416#64 →
+      s.getReg .x19 = 418#64 →
       s.getReg .x20 = ADDR_L3_HEAP →
       SkSeedInMem s skSeed →
       (∀ j < 512 - (rem + 1), NodeAt s (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) (acc.reverse.getD j 0) ∧
@@ -170,7 +170,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           c.blocks = l3LeafBlocks (rem + 1) ∧
           c.calls = l3LeafCalls (rem + 1)) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_bl3_pre := hc.bl3
+  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   have hsubBr : CodeAt image (base + BitVec.ofNat 64 (4 * 13)) bl3LeafBranch := by
     simpa [bl3LeafBranch] using CodeAt.sub hcode 13 1 (by decide)
   have hsubLP : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) bl3LeafPrep := by
@@ -246,18 +246,18 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
   intro rem
   induction rem with
   | zero =>
-    -- Last leaf `i = 511` (`≥ 416 = htN 3`, so pad leaf)
+    -- Last leaf `i = 511` (`≥ 418 = htN 3`, so pad leaf)
     intro acc s _ hlen hpc hsp hs1 hs2 hs3 hs4 hsk hnodes
     have hi_eq : 512 - (0 + 1) = 511 := rfl
     rw [hi_eq] at hlen hs1 hnodes ⊢
     rw [buildL3LeavesM]; dsimp only; rw [if_neg (by decide : ¬511 < htN 3)]
-    -- Branch at `13` -> `22` (`511 ≥ 416`)
+    -- Branch at `13` -> `22` (`511 ≥ 418`)
     have hstBr := symRun_reloc bl3LeafBranchSym bl3IndepLeafBranch hsubBr s hpc
       (by dsimp only [Result.obligs, bl3LeafBranchSym.res, Oblig.all])
     set u0 := bl3LeafBranchSym.res.st.toState s (bl3LeafBranchSym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 13)) - 0x1000#64)) with hu0
     have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 22) := by
       rw [hu0, SymState.toState_pc]; dsimp only [bl3LeafBranchSym.res, E.eval, CmpOp.eval]
-      simp only [hs1, hs3, show (!((511#64 : Word).ult 416#64)) = true from by decide, ↓reduceIte]
+      simp only [hs1, hs3, show (!((511#64 : Word).ult 418#64)) = true from by decide, ↓reduceIte]
       exact bv_reloc_off base _ _ _ rfl
     have hregBr : RegsPreserved [] s u0 := SymState.regsPreserved bl3PresLeafBranch s _
     have hmemBr : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemLeafBranch s _
@@ -390,7 +390,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
             buildL3LeavesM skSeed (rem' + 1) (merkleNodeOf raw :: acc)) := by
       rw [buildL3LeavesM]; by_cases h : i < htN 3 <;> simp [← hi_def, h, bind_assoc, pure_bind]
     rw [hBuild]
-    -- Compute one leaf (`i < 416` -> `htLeafM`, else `htPadLeafM`), store at `512 + i`, loop back to `13`
+    -- Compute one leaf (`i < 418` -> `htLeafM`, else `htPadLeafM`), store at `512 + i`, loop back to `13`
     have hOneLeaf : SimRun image s
         (if i < htN 3 then do let (r, _) ← htLeafM skSeed 3 0 i none; pure r else htPadLeafM skSeed 3 0 i)
         BL3_LEAF_STEPS
@@ -413,12 +413,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
       have hmemBr : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemLeafBranch s _
       by_cases hiN : i < htN 3
       · rw [if_pos hiN]
-        have hi416 : i < 416 := by simpa [htN] using hiN
+        have hi416 : i < 418 := by simpa [htN] using hiN
         have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 14) := by
           rw [hu0, SymState.toState_pc]; dsimp only [bl3LeafBranchSym.res, E.eval, CmpOp.eval]
           simp only [hs1, hs3]
-          have hge : (!((BitVec.ofNat 64 i).ult 416#64)) = false := by
-            rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (416#64 : Word).toNat = 416 from rfl,
+          have hge : (!((BitVec.ofNat 64 i).ult 418#64)) = false := by
+            rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (418#64 : Word).toNat = 418 from rfl,
               decide_eq_true hi416]; rfl
           simp only [hge, Bool.false_eq_true, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
         have hstLP := symRun_reloc bl3LeafPrepSym bl3IndepLeafPrep hsubLP u0 hu0pc
@@ -534,12 +534,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           (by dsimp only [ExecCost.add, ExecCost.zero]; rw [if_pos hiN]; exact hblk),
           (by dsimp only [ExecCost.add, ExecCost.zero]; rw [if_pos hiN]; exact hcal)⟩
       · rw [if_neg hiN]
-        have hi416 : 416 ≤ i := by simpa [htN] using hiN
+        have hi416 : 418 ≤ i := by simpa [htN] using hiN
         have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 22) := by
           rw [hu0, SymState.toState_pc]; dsimp only [bl3LeafBranchSym.res, E.eval, CmpOp.eval]
           simp only [hs1, hs3]
-          have hge : (!((BitVec.ofNat 64 i).ult 416#64)) = true := by
-            rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (416#64 : Word).toNat = 416 from rfl,
+          have hge : (!((BitVec.ofNat 64 i).ult 418#64)) = true := by
+            rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (418#64 : Word).toNat = 418 from rfl,
               decide_eq_false (by omega)]; rfl
           simp only [hge, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
         have hstPP := symRun_reloc bl3PadPrepSym bl3IndepPadPrep hsubPP u0 hu0pc

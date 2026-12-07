@@ -63,7 +63,6 @@ private theorem bl3MemEp       : bl3EpSym.res.st.mem       = [] := rfl
 
 theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     (hc : HtLeafCode image baseHnm)
-    (hfull : CodeAt image (baseHnm + 0x520#64) CODE_build_l3_heap)
     (skSeed : BitVec 128) (computeRoot : Bool)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100100 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
@@ -84,10 +83,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         MemEqOutside (bl3Range sp) s t ∧
         c.steps ≤ BL3_MAX_STEPS ∧
         c.cycles ≤ BL3_MAX_CYCLES ∧
-        c.blocks = (if computeRoot then 392639 else 392638) ∧
-        c.calls = (if computeRoot then 390079 else 390078)) := by
+        c.blocks = (if computeRoot then 394507 else 394506) ∧
+        c.calls = (if computeRoot then 391947 else 391946)) := by
   set base := baseHnm + 0x520#64 with hbase
-  have hcode : CodeAt image base CODE_build_l3_heap := hfull
+  have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)
   have hsp64 : sp + 0xffffffffffffffc0#64 = BitVec.ofNat 64 (sp.toNat - 64) :=
     bv_add_neg_const sp _ 64 hspHi (by omega) (by decide)

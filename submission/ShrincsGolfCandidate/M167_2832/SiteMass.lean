@@ -5,14 +5,14 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
 # `M167_2832` Per-Site Reduction Point Masses & Tag Cost Table (`SiteMass.lean`)
 
 Exact point-mass upper bounds for every `M167_2832` reduction of a uniform `x ← $ᵗ BitVec 256`:
-- `step1NodeOf x = g` (`M_1 = HI_1 · 2^121`, `w2 % HI_1`): `≤ 1 / M_1 + 2^-185`
-- `chainNodeOf x = g` (`M_c = HI_A · 2^121`, `w2 % HI_A`): `≤ 1 / M_c + 2^-185`
-- `merkleNodeOf x = g` (`M_a = HI_A · 2^120`, `w2 % HI_A`): `≤ 1 / M_a + 2^-184`
+- `step1NodeOf x = g` (`M_1 = 176 · 2^121`, `w2 % 176`): `≤ 1 / M_1 + 2^-185`
+- `chainNodeOf x = g` (`M_c = 148 · 2^121`, `w2 % 148`): `≤ 1 / M_c + 2^-185`
+- `merkleNodeOf x = g` (`M_a = 148 · 2^120`, `w2 % 148`): `≤ 1 / M_a + 2^-184`
 - `pkRootOf x = g` (`2^128`): `≤ 2^-128`
 - `x = g`: `≤ 2^-256`
-- `decodeHWotsTarget l c x = some v` (`K_HIT_144` in 144 bits): `≤ K_HIT_144 / 2^144`
+- `decodeHWotsTarget l c x = some v` (`K_HIT_144 = 109,655` in 144 bits): `≤ 113359 / 2^144`
 
-And exact `WaveDKernel.tableCheck` witness at `cMax = (2^59 + HI_A) / (HI_A · 2^179) = 1 / M_a + 2^-179`:
+And exact `WaveDKernel.tableCheck` witness at `cMax = (2^59 + 148) / (148 · 2^179) = 1 / M_a + 2^-179`:
 every non-`H_msg` tag satisfies `tagCost widthsM167 t + 2^-182 ≤ cMax` (absorbing all `3 · 2^-184 < 2^-182` FRAC biases).
 -/
 
@@ -205,29 +205,29 @@ theorem frac_red_fields (A k : Nat) (x : BitVec 256) (g : Node)
   · rw [Nat.add_mul_mod_self_right, Nat.mod_mod]
   · rw [Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add]
 
-/-- **Step-1 slot** (`M_1 = HI_1 · 2^121`): `≤ 1 / M_1 + 2^-185`. -/
+/-- **Step-1 slot** (`M_1 = 176 · 2^121`): `≤ 1 / M_1 + 2^-185`. -/
 theorem probEvent_uniform_step1NodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => step1NodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (HI_1 * 2 ^ 121) + fr 1 (2 ^ 185) := by
-  apply frac_mass_le HI_1 (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
-  intro x hx; subst hx; exact frac_red_fields HI_1 121 x _ (step1NodeOf_toNat x)
+      fr 1 (176 * 2 ^ 121) + fr 1 (2 ^ 185) := by
+  apply frac_mass_le 176 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
+  intro x hx; subst hx; exact frac_red_fields 176 121 x _ (step1NodeOf_toNat x)
 
-/-- **Chain node** (`M_c = HI_A · 2^121`): `≤ 1 / M_c + 2^-185`. -/
+/-- **Chain node** (`M_c = 148 · 2^121`): `≤ 1 / M_c + 2^-185`. -/
 theorem probEvent_uniform_chainNodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (HI_A * 2 ^ 121) + fr 1 (2 ^ 185) := by
-  apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
-  intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
+      fr 1 (148 * 2 ^ 121) + fr 1 (2 ^ 185) := by
+  apply frac_mass_le 148 (by norm_num) (by norm_num) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
+  intro x hx; subst hx; exact frac_red_fields 148 121 x _ (chainNodeOf_toNat x)
 
-/-- **Merkle node** (`M_a = HI_A · 2^120`): `≤ 1 / M_a + 2^-184`. -/
+/-- **Merkle node** (`M_a = 148 · 2^120`): `≤ 1 / M_a + 2^-184`. -/
 theorem probEvent_uniform_merkleNodeOf_le (g : Node) :
     Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 184) := by
-  apply frac_mass_le HI_A (by decide) (by decide) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
-  intro x hx; subst hx; exact frac_red_fields HI_A 120 x _ (merkleNodeOf_toNat x)
+      fr 1 (148 * 2 ^ 120) + fr 1 (2 ^ 184) := by
+  apply frac_mass_le 148 (by norm_num) (by norm_num) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
+  intro x hx; subst hx; exact frac_red_fields 148 120 x _ (merkleNodeOf_toNat x)
 
-/-- **`H_wots` hit** (`K_HIT_144 / 2^144`, `C = 1` Unranked Carry):
-    `decodeHWotsTarget l c x = some v` w.p. `≤ K_HIT_144 / 2^144`. -/
+/-- **`H_wots` hit** (`K_HIT_144 / 2^144 = 113359 / 2^144`, `C = 1` Unranked Carry):
+    `decodeHWotsTarget l c x = some v` w.p. `≤ 113359 / 2^144`. -/
 theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
     Pr[fun x : BitVec 256 => decodeHWotsTarget l c x = some v | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
       fr K_HIT_144 (2 ^ 144) := by
@@ -297,10 +297,10 @@ theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
 /-! ### 3. `M167_2832` `WaveDKernel` Per-Tag Table (`tagCost + 2^-182 ≤ cMax`) -/
 
 def widthsM167 : Widths where
-  Mc := HI_A * 2 ^ 121
-  Ma := HI_A * 2 ^ 120
+  Mc := 148 * 2 ^ 121
+  Ma := 148 * 2 ^ 120
   Ms := 2 ^ 128
-  M1 := HI_1 * 2 ^ 121
+  M1 := 176 * 2 ^ 121
   Mpk := 2 ^ 128
   Mroot := 2 ^ 256
   Mprf := 2 ^ 128
@@ -308,22 +308,21 @@ def widthsM167 : Widths where
   hitDen := 2 ^ 144
 
 theorem widthsM167_pos : widthsM167.Pos := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [widthsM167, K_HIT_144, HI_A, HI_1]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp [widthsM167, K_HIT_144]
 
 /-- Exact `cMax` equality between `WaveDKernel.fr` and `MaxFormClosure.cMax`. -/
 theorem fr_cMax_eq : fr cNumM167 cDenM167 = cMax := by
   unfold fr cMax cMaxR
   rw [ENNReal.ofReal_div_of_pos (by unfold cDenM167; positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
-/-- One kernel `decide`: every non-`H_msg` tag costs `≤ cMax - 2^-182 = (2^62 + 7 * HI_A) / (HI_A * 2^182)`. -/
-theorem tableM167 : tableCheck widthsM167 (2 ^ 62 + 7 * HI_A) (HI_A * 2 ^ 182) = true := by decide
+/-- One kernel `decide`: every non-`H_msg` tag costs `≤ cMax - 2^-182 = (2^62 + 7 * 148) / (148 * 2^182)`. -/
+theorem tableM167 : tableCheck widthsM167 (2 ^ 62 + 7 * 148) (148 * 2 ^ 182) = true := by decide
 
-theorem slack_eq_m167 : fr (2 ^ 62 + 7 * HI_A) (HI_A * 2 ^ 182) + fr 1 (2 ^ 182) = cMax := by
-  rw [← fr_cMax_eq, fr_add (by norm_num [HI_A]) (by norm_num)]
+theorem slack_eq_m167 : fr (2 ^ 62 + 7 * 148) (148 * 2 ^ 182) + fr 1 (2 ^ 182) = cMax := by
+  rw [← fr_cMax_eq, fr_add (by norm_num) (by norm_num)]
   unfold fr cNumM167 cDenM167
-  rw [ENNReal.div_eq_div_iff (by norm_num [HI_A]) (ENNReal.natCast_ne_top _) (by norm_num [HI_A])
-    (ENNReal.natCast_ne_top _)]
-  norm_num [HI_A]
+  rw [ENNReal.div_eq_div_iff (by norm_num) (by simp) (by norm_num) (by simp)]
+  norm_num
 
 /-- Every non-`H_msg` tag satisfies `tagCost widthsM167 t + 2^-182 ≤ cMax`. -/
 theorem stepCostM167_biased (t : Tag) : tagCost widthsM167 t + fr 1 (2 ^ 182) ≤ cMax := by

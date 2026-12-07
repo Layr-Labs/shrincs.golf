@@ -415,7 +415,7 @@ theorem cumAVal_838 : cumAVal 832 = N_HTX 0 := by
 theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 832) : cumAVal idx < 2 ^ 128 :=
   lt_of_le_of_lt (le_trans (cumAVal_mono hidx) (le_of_eq cumAVal_838)) (nhtx_lt_pow128 0)
 
-/-- Cumulative 128-bit prefix table `CUM_A[0..838]` at `ADDR_CUM_A = 0x40000`. -/
+/-- Cumulative 128-bit prefix table `CUM_A[0..832]` at `ADDR_CUM_A = 0x40000`. -/
 def CumATableAt (s : MachineState) : Prop :=
   ∀ idx ≤ 832,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx) ∧

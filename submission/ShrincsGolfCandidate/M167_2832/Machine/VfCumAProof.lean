@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfWotsMath
 /-!
 # `M167_2832` Shape-A Cumulative Split Table Proof (`VfCumAProof.lean`)
 
-Proves `buildCumA_spec` (`CODE_build_cum_a`, 46 insns, `12,496` steps / `19,984` cycles,
+Proves `buildCumA_spec` (`CODE_build_cum_a`, 46 insns, `12,586` steps / `20,128` cycles,
 writes only `[(0x40000, 0x43470)]`): establishes `CumAInMem t` from `Dp0InMem s ADDR_DP0_A 11 43 415`.
 -/
 

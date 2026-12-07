@@ -315,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 152#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 148#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -352,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 152#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (152#64 : Word).toNat = 152 from rfl,
+  have hcmp : (hi >>> 56).ult 148#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (148#64 : Word).toNat = 148 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -460,13 +460,13 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
   have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = DATA_BASE := by
     change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = DATA_BASE
     rw [dataBase_verify]
-  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataData).writeBytesAsWords
+  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
       80#64 (bytes raw)).setReg .x2 DATA_BASE := by
     unfold s0 initialState
     simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl]
     rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataData
+  set sA := Riscv.initialMachine.writeBytesAsWords DATA_BASE rodataBytes
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
@@ -476,7 +476,7 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     simp only [sD, sC, sB, sA, pc_writeBytesAsWords]; rfl
   have hro0 : RodataAt s0 := by
     rw [hs0_eq]
-    have h1 : RodataAt sA := RodataAt.of_writeBytesAsWords Riscv.initialMachine (fun _ => rfl)
+    have h1 : RodataAt sA := RodataAt.of_writeBytesAsWords Riscv.initialMachine
     have h2 : RodataAt sB := h1.writeBytesAsWords_below 48#64 (bytes msg) (by simp [bytes, RODATA_LO])
     have h3 : RodataAt sC := h2.writeBytesAsWords_below 32#64 (bytes pk) (by simp [bytes, RODATA_LO])
     have h4 : RodataAt sD := h3.writeBytesAsWords_below 80#64 (bytes raw) (by simp [bytes, RODATA_LO, S_BYTES])
@@ -525,8 +525,8 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
       have := congrArg BitVec.toNat heq; simp only [bytes, List.length_map, List.length_range] at hk
       rw [BitVec.toNat_add, show (48#64 : Word).toNat = 48 from rfl,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
-    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataData a (fun k hk heq => by
-      have := congrArg BitVec.toNat heq; rw [rodataData_length] at hk
+    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine DATA_BASE rodataBytes a (fun k hk heq => by
+      have := congrArg BitVec.toNat heq; rw [rodataBytes_length] at hk
       rw [BitVec.toNat_add, DATA_BASE_toNat, RODATA_LO,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
     rfl
@@ -663,11 +663,11 @@ theorem Dp0InMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
   refine ⟨fun j hj => (heq _ (by omega)).trans ((hdp k hk).1 j hj),
           fun sv hsv => (heq _ (by omega)).trans ((hdp k hk).2 sv hsv)⟩
 
-/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..838`) for Shape A. -/
+/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..832`) for Shape A. -/
 def cumAVal (idx : Nat) : Nat :=
   mitmPref 43 41 11 11 415 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 415 (idx / 2)
 
-/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`833 × 16 B = 13,328 B`). -/
+/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`833 × 16 B = 13,424 B`). -/
 def CumAInMem (s : MachineState) : Prop :=
   ∀ idx ≤ 832,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx % 2 ^ 64) ∧

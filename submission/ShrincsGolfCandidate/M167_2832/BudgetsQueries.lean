@@ -7,7 +7,7 @@ Proves:
 - `OnlyQueries (fun q => queryTag q < 2)` for `buildL3HeapM`, `bgsSignFtsM`, `htLeafM`, `htLeafSkipM`,
   `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
-  - `compBlocks_bgsSignFtsM`: `= 573,470` (`BGS_SIGN_BLOCKS`)
+  - `compBlocks_bgsSignFtsM`: `= 612,766` (`BGS_SIGN_BLOCKS`)
   - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[941, 941, 1109, 941]`)
   - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[933777, 933777, 567209]`)
   - `compBlocks_htLeafSkipM_3`: `= 520` (`htTreeCost 3`)
@@ -374,7 +374,7 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
 
 /-! ### 2. Exact Block Counts for `bgsSignFtsM` and `signHtLayerM` -/
 
-abbrev BGS_SIGN_BLOCKS : Nat := 610238
+abbrev BGS_SIGN_BLOCKS : Nat := 612766
 
 def htLeafBlocks : Nat → Nat
   | 2 => 1109
@@ -406,7 +406,7 @@ private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeI
 private theorem compBlocks_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (pos owner : Nat)
     (activeLeaf : Option Nat) {d2 : Nat} (hd2 : d2 ≤ capL 2) :
     ∀ rem acc sv,
-      compBlocks h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv) = 41 * rem ∧
+      compBlocks h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv) = 43 * rem ∧
       (evalWithAnswerFn h (bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem acc sv)).1.length =
         acc.length + 2 * rem := by
   intro rem
@@ -428,7 +428,7 @@ private theorem compBlocks_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (p
     · rw [bgsRound11LeavesM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsPrf,
         compBlocks_bind, compBlocks_bgsGuardWithSave _ _ _ _ _ _ _ _ _ hs0,
         compBlocks_bind, compBlocks_bgsGuardWithSave _ _ _ _ _ _ _ _ _ hs1, (ih _ _).1]
-      change 1 + (20 + (20 + 41 * rem)) = 41 * (rem + 1); omega
+      change 1 + (21 + (21 + 43 * rem)) = 43 * (rem + 1); omega
     · rw [bgsRound11LeavesM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
         (ih _ _).2, List.length_cons, List.length_cons]; omega
 
@@ -513,7 +513,7 @@ private theorem compBlocks_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
     omega
 
 private def bgsOwnerBlocks (ri : Nat) : Nat :=
-  if ri = 11 then 157 else if ri = 0 then 267 else 221
+  if ri = 11 then 167 else if ri = 0 then 265 else 221
 
 private theorem gd_roundDigits_le' (gd : GoodDigest) (ri : Nat) :
     ∀ d < bgsRoundL ri, (gd.roundDigits ri).getD d 0 ≤ bgsRoundCap ri d := by

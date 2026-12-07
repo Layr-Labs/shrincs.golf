@@ -271,7 +271,7 @@ private theorem ucwMem7 : ucwDBrSym.res.st.mem = [] := rfl
 private theorem ucwMem8 : ucwDNextSym.res.st.mem = [] := rfl
 
 private theorem bgsShape_bounds (sh : Nat) (hsh : sh < 3) :
-    (bgsShapeOf sh).m ≤ 4 ∧ (bgsShapeOf sh).E ≤ 20 ∧ bgsSwRowOf sh ≤ 8 ∧
+    (bgsShapeOf sh).m ≤ 4 ∧ (bgsShapeOf sh).E ≤ 21 ∧ bgsSwRowOf sh ≤ 8 ∧
     (bgsShapeOf sh).N = BgsCode.sw (bgsShapeOf sh) 0 (bgsShapeOf sh).E ∧
     (bgsShapeOf sh).N < 297 := by
   rcases sh with _ | _ | _ | k

@@ -37,10 +37,10 @@ private def usHeadInit     : List (BitVec 32) := sliceCode CODE_unpack_sig 26 7
 private def us241aPre      : List (BitVec 32) := sliceCode CODE_unpack_sig 43 3
 private def us241aPost     : List (BitVec 32) := sliceCode CODE_unpack_sig 47 8
 private def us241bPre      : List (BitVec 32) := sliceCode CODE_unpack_sig 55 3
-private def us241bPost     : List (BitVec 32) := sliceCode CODE_unpack_sig 59 10
-private def us167TailPre   : List (BitVec 32) := sliceCode CODE_unpack_sig 98 3
-private def us167TailStore : List (BitVec 32) := sliceCode CODE_unpack_sig 102 5
-private def us167TailChk   : List (BitVec 32) := sliceCode CODE_unpack_sig 107 4
+private def us241bPost     : List (BitVec 32) := sliceCode CODE_unpack_sig 59 9
+private def us167TailPre   : List (BitVec 32) := sliceCode CODE_unpack_sig 97 3
+private def us167TailStore : List (BitVec 32) := sliceCode CODE_unpack_sig 101 5
+private def us167TailChk   : List (BitVec 32) := sliceCode CODE_unpack_sig 106 3
 
 shrincs_block usSymLoadInit     := symRun {} usLoadInit     0x1000#64 10
 shrincs_block usSymLoadLastPre  := symRun {} usLoadLastPre  0x1000#64 4
@@ -74,12 +74,12 @@ private theorem usMem167TailChk  : usSym167TailChk.res.st.mem  = [] := rfl
 private theorem us_jal_25  : CODE_unpack_sig[25]?  = some 0xe85ff0ef#32 := by decide
 private theorem us_jal_46  : CODE_unpack_sig[46]?  = some 0xf09ff0ef#32 := by decide
 private theorem us_jal_58  : CODE_unpack_sig[58]?  = some 0xed9ff0ef#32 := by decide
-private theorem us_jal_101 : CODE_unpack_sig[101]? = some 0xe2dff0ef#32 := by decide
+private theorem us_jal_101 : CODE_unpack_sig[100]? = some 0xe31ff0ef#32 := by decide
 
 private theorem dec_jal_25  : decodeInstruction 0xe85ff0ef#32 = some (.base (.JAL .x1 0x1ffe84#21)) := rfl
 private theorem dec_jal_46  : decodeInstruction 0xf09ff0ef#32 = some (.base (.JAL .x1 0x1fff08#21)) := rfl
 private theorem dec_jal_58  : decodeInstruction 0xed9ff0ef#32 = some (.base (.JAL .x1 0x1ffed8#21)) := rfl
-private theorem dec_jal_101 : decodeInstruction 0xe2dff0ef#32 = some (.base (.JAL .x1 0x1ffe2c#21)) := rfl
+private theorem dec_jal_101 : decodeInstruction 0xe31ff0ef#32 = some (.base (.JAL .x1 0x1ffe30#21)) := rfl
 
 def usSmallClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x18, .x19, .x20, .x28, .x29]
@@ -98,7 +98,7 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     ∃ t : MachineState, ∃ st cyc : Nat,
       st ≤ 21000 ∧ cyc ≤ 36000 ∧
       Steps image s st cyc t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (if ok then 111 else 225)) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * (if ok then 109 else 220)) ∧
       t.getReg .x19 = ADDR_SMALL_DIGS ∧
       SmallDigsInMem t (FracCodec.decode smallRadList smallVal) 181 ∧
       RegsPreserved usSmallClob s t ∧
@@ -341,7 +341,7 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     rw [hregD3b .x19 (by decide), hu13, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hreg3bP .x19 (by decide), hu11_19]
   have hsub3bQ : CodeAt image (base + BitVec.ofNat 64 (4 * 59)) us241bPost := by
-    simpa [us241bPost] using CodeAt.sub hcode 59 10 (by decide)
+    simpa [us241bPost] using CodeAt.sub hcode 59 9 (by decide)
   have hobl3bQ : usSym241bPost.res.obligs u14 := by
     simp only [Result.obligs, usSym241bPost.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       hu14_19, and_true]; decide
@@ -416,22 +416,22 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   -- Stage 5: `[98..110]` divide by `152^2`, store digits `179..180`, check `limbs[0] == 0`
   have hu16_19 : u16.getReg .x19 = ADDR_SMALL_DIGS := by
     rw [hreg167 .x19 (by decide), hreg3bQ .x19 (by decide), hu14_19]
-  have hsubTP : CodeAt image (base + BitVec.ofNat 64 (4 * 98)) us167TailPre := by
-    simpa [us167TailPre] using CodeAt.sub hcode 98 3 (by decide)
+  have hsubTP : CodeAt image (base + BitVec.ofNat 64 (4 * 97)) us167TailPre := by
+    simpa [us167TailPre] using CodeAt.sub hcode 97 3 (by decide)
   have hstTP := symRun_reloc usSym167TailPre usIndep167TailPre hsubTP u16 hu16pc
     (by simp [Result.obligs, usSym167TailPre.res, Oblig.all])
   set u17 := usSym167TailPre.res.st.toState u16 _ with hu17
   have hregTP : RegsPreserved [.x10, .x11] u16 u17 := SymState.regsPreserved (by decide) u16 _
   have hmemTP : ∀ a, u17.getMem a = u16.getMem a := SymState.memEq_of_nil usMem167TailPre u16 _
-  have hu17pc : u17.pc = base + BitVec.ofNat 64 (4 * 101) := by
+  have hu17pc : u17.pc = base + BitVec.ofNat 64 (4 * 100) := by
     simp only [hu17, SymState.toState_pc, usSym167TailPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal101 : fetch image u17 = some (.base (.JAL .x1 0x1ffe2c#21)) := by
-    rw [CodeAt.fetch_at hcode 101 _ us_jal_101 u17 hu17pc, dec_jal_101]
+  have hf_jal101 : fetch image u17 = some (.base (.JAL .x1 0x1ffe30#21)) := by
+    rw [CodeAt.fetch_at hcode 100 _ us_jal_101 u17 hu17pc, dec_jal_101]
   have hjal101 := Steps.of_jal_ra hf_jal101
-  set u18 := (u17.setReg .x1 (u17.pc + 4#64)).setPC (u17.pc + signExtend21 0x1ffe2c#21) with hu18
+  set u18 := (u17.setReg .x1 (u17.pc + 4#64)).setPC (u17.pc + signExtend21 0x1ffe30#21) with hu18
   have hu18pc : u18.pc = base - 0x40#64 := by
-    change u17.pc + signExtend21 0x1ffe2c#21 = base - 0x40#64
-    rw [hu17pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 101) + signExtend21 0x1ffe2c#21 = -0x40#64 by decide,
+    change u17.pc + signExtend21 0x1ffe30#21 = base - 0x40#64
+    rw [hu17pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 100) + signExtend21 0x1ffe30#21 = -0x40#64 by decide,
       ← sub_eq_add_neg]
   set v179 := smallVal / (smallHeadList.prod * 188 ^ 5 * 152 ^ 164)
   obtain ⟨u19, hstDT, hu19pc, hu19_10, hlimbs19, hregDT, hmemDT⟩ :=
@@ -441,15 +441,15 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
           simp only [hu17, SymState.toState_getReg, usSym167TailPre.res, RegFile.get, E.eval, BinOp.eval]; rfl)
       (by rw [hu18, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp [hu17, usSym167TailPre.res, RegFile.get, E.eval])
-  have hu19pc' : u19.pc = base + BitVec.ofNat 64 (4 * 102) := by
+  have hu19pc' : u19.pc = base + BitVec.ofNat 64 (4 * 101) := by
     rw [hu19pc, hu18, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu17pc]
-    exact jal_ret_pc_eq hbase4 101 (by decide)
+    exact jal_ret_pc_eq hbase4 100 (by decide)
   have hu19_19 : u19.getReg .x19 = ADDR_SMALL_DIGS := by
     rw [hregDT .x19 (by decide), hu18, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregTP .x19 (by decide), hu16_19]
   -- `[102..106]` store digits 179..180
-  have hsubTS : CodeAt image (base + BitVec.ofNat 64 (4 * 102)) us167TailStore := by
-    simpa [us167TailStore] using CodeAt.sub hcode 102 5 (by decide)
+  have hsubTS : CodeAt image (base + BitVec.ofNat 64 (4 * 101)) us167TailStore := by
+    simpa [us167TailStore] using CodeAt.sub hcode 101 5 (by decide)
   have hoblTS : usSym167TailStore.res.obligs u19 := by
     simp only [Result.obligs, usSym167TailStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       hu19_19, and_true]; decide
@@ -468,10 +468,10 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
         | rw [show (ADDR_SMALL_DIGS + 1440#64).toNat = 0x1fa0 by decide] at h1
         omega))]
   -- `[107..110]` load `limbs[0]` and branch to `us_fail` (`[225]`) if nonzero
-  have hu20pc : u20.pc = base + BitVec.ofNat 64 (4 * 107) := by
+  have hu20pc : u20.pc = base + BitVec.ofNat 64 (4 * 106) := by
     simp only [hu20, SymState.toState_pc, usSym167TailStore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hsubTC : CodeAt image (base + BitVec.ofNat 64 (4 * 107)) us167TailChk := by
-    simpa [us167TailChk] using CodeAt.sub hcode 107 4 (by decide)
+  have hsubTC : CodeAt image (base + BitVec.ofNat 64 (4 * 106)) us167TailChk := by
+    simpa [us167TailChk] using CodeAt.sub hcode 106 3 (by decide)
   have hoblTC : usSym167TailChk.res.obligs u20 := by
     simp only [Result.obligs, usSym167TailChk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
       BitVec.add_zero, and_true]
@@ -546,21 +546,21 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hstTot := hstLI.trans (hstLL.trans (hstLP.trans (hjal25.trans (hstL2.trans (hstHI.trans (hstHead.trans
     (hst3aP.trans (hjal46.trans (hstD3a.trans (hst3aQ.trans (hst3bP.trans (hjal58.trans (hstD3b.trans
     (hst3bQ.trans (hst167.trans (hstTP.trans (hjal101.trans (hstDT.trans (hstTS.trans hstTC)))))))))))))))))))
-  refine ⟨t, 6 + 36 * 42 + 2 + 1 + 23 + 7 + 362 * 10 + 3 + 1 + 328 + 8 + 3 + 1 + 328 + 10 + st167 + 3 + 1 + 16 + 5 + 4,
-    6 + 36 * 42 + 2 + 1 + 23 + 7 + 620 * 10 + 3 + 1 + 568 + 20 + 3 + 1 + 568 + 16 + cyc167 + 3 + 1 + 22 + 11 + 4,
+  refine ⟨t, 6 + 36 * 42 + 2 + 1 + 23 + 7 + 362 * 10 + 3 + 1 + 328 + 8 + 3 + 1 + 328 + 9 + st167 + 3 + 1 + 16 + 5 + 3,
+    6 + 36 * 42 + 2 + 1 + 23 + 7 + 620 * 10 + 3 + 1 + 568 + 20 + 3 + 1 + 568 + 15 + cyc167 + 3 + 1 + 22 + 11 + 3,
     by clear * - hst167_le; omega, by clear * - hcyc167_le; omega,
     Steps.of_eq hstTot
       (by rw [show usSymLoadInit.res.steps = 6 from rfl, show usSymLoadLastPre.res.steps = 2 from rfl,
               show usSymHeadInit.res.steps = 7 from rfl, show usSym241aPre.res.steps = 3 from rfl,
               show usSym241aPost.res.steps = 8 from rfl, show usSym241bPre.res.steps = 3 from rfl,
-              show usSym241bPost.res.steps = 10 from rfl, show usSym167TailPre.res.steps = 3 from rfl,
-              show usSym167TailStore.res.steps = 5 from rfl, show usSym167TailChk.res.steps = 4 from rfl]
+              show usSym241bPost.res.steps = 9 from rfl, show usSym167TailPre.res.steps = 3 from rfl,
+              show usSym167TailStore.res.steps = 5 from rfl, show usSym167TailChk.res.steps = 3 from rfl]
           clear * -; omega)
       (by rw [show usSymLoadInit.res.cycles = 6 from rfl, show usSymLoadLastPre.res.cycles = 2 from rfl,
               show usSymHeadInit.res.cycles = 7 from rfl, show usSym241aPre.res.cycles = 3 from rfl,
               show usSym241aPost.res.cycles = 20 from rfl, show usSym241bPre.res.cycles = 3 from rfl,
-              show usSym241bPost.res.cycles = 16 from rfl, show usSym167TailPre.res.cycles = 3 from rfl,
-              show usSym167TailStore.res.cycles = 11 from rfl, show usSym167TailChk.res.cycles = 4 from rfl]
+              show usSym241bPost.res.cycles = 15 from rfl, show usSym167TailPre.res.cycles = 3 from rfl,
+              show usSym167TailStore.res.cycles = 11 from rfl, show usSym167TailChk.res.cycles = 3 from rfl]
           clear * -; omega),
     by simp only [ht, SymState.toState_pc, usSym167TailChk.res, E.eval, BinOp.eval, CmpOp.eval,
          show (BitVec.ofNat 64 0x1800 : Word) = ADDR_SMALL_LIMBS from rfl, BitVec.add_zero, hlimb0_val, hne0_iff]

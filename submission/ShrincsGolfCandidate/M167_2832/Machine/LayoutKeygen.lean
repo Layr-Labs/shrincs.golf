@@ -43,7 +43,7 @@ abbrev RO_HT_META       : BitVec 64 := 0x0#64
 abbrev RO_HMSG_CONSTS   : BitVec 64 := 0x200#64
 abbrev RO_BGS_META      : BitVec 64 := 0x240#64
 abbrev RO_SW_BASE       : BitVec 64 := 0x260#64
-abbrev RO_SMALL_HEAD    : BitVec 64 := 0x3c0#64
+abbrev RO_SMALL_HEAD    : BitVec 64 := 0x3b8#64
 
 /-! ### KG labels and function `CodeAt` slices -/
 abbrev KG_PC_kg_start : BitVec 64 := 0x1000#64

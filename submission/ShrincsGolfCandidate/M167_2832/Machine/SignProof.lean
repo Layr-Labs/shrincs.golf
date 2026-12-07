@@ -141,8 +141,8 @@ private theorem initialState_sign_rodata (sk : SecretKey) (msg : Message) :
   unfold initialState inputBuffers
   dsimp only [submission, m167Layout, m167Images, List.foldl]
   rw [dataBase_sign]
-  have h1 : RodataAt (initialMachine.writeBytesAsWords DATA_BASE rodataBytes) :=
-    RodataAt.of_writeBytesAsWords initialMachine
+  have h1 : RodataAt (initialMachine.writeBytesAsWords DATA_BASE rodataData) :=
+    RodataAt.of_writeBytesAsWords initialMachine (fun _ => rfl)
   have h2 := h1.writeBytesAsWords_below (BitVec.ofNat 64 0) (bytes sk) (by simp [bytes, RODATA_LO])
   have h3 := h2.writeBytesAsWords_below (BitVec.ofNat 64 48) (bytes msg) (by simp [bytes, RODATA_LO])
   exact h3.setReg .x2 _
@@ -208,7 +208,7 @@ private theorem initialState_sign_zero (sk : SecretKey) (msg : Message)
   unfold initialState inputBuffers
   dsimp only [submission, m167Layout, m167Images, List.foldl]
   rw [dataBase_sign, MachineState.getMem_setReg]
-  have hroL : signImage.data.length = 1040 := rodataBytes_length
+  have hroL : signImage.data.length = 1025 := rodataData_length
   have hskL : (bytes sk).length = 32 := by simp [bytes]
   have hmsgL : (bytes msg).length = 32 := by simp [bytes]
   rw [getMem_writeBytesAsWords_ne _ _ _ a (fun k hk heq => by

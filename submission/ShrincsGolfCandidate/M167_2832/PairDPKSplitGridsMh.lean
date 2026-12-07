@@ -9,8 +9,8 @@ set_option maxHeartbeats 8000000
 
 theorem chk_M_03_aux :
     checkFromT false 0 3
-      (evalDs0Nat pfGridMLit 8 9 9 5 2048 cwsMLit 0 3 3)
-      (evalDs1Nat pfGridMLit 8 9 9 5 2048 cwsMByE0Lit 0 3 3)
+      (evalDs0Nat pfGridMLit 7 8 8 5 2048 cwsMLit 0 3 3)
+      (evalDs1Nat pfGridMLit 7 8 8 5 2048 cwsMByE0Lit 0 3 3)
       t2_M_03_lit t3_M_03_lit = true := by decide +kernel
 
 theorem check_M_03 : checkV1V2Nat false 0 3 = true := by

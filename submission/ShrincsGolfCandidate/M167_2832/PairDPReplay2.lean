@@ -35,7 +35,7 @@ private theorem step_15_9 : iterMidOpt 15 1 (unpackCkpt 15 ck15_8) = unpackCkpt 
 private theorem step_15_10 : iterMidOpt 15 1 (unpackCkpt 15 ck15_9) = unpackCkpt 15 ck15_10 :=
   stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay2_10ab.partA_vs PairDPReplay2_10ab.partA_v1 PairDPReplay2_10ab.part_v2_a PairDPReplay2_10ab.part_v2_b)
 
-theorem pairDPVal_15 : pairDPVal 15 = 216463502056653559736793 := by
+theorem pairDPVal_15 : pairDPVal 15 = 529231004208069958212078 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 1 + 9 by rfl, iterMidOpt_add, step_15_1]

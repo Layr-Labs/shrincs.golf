@@ -221,16 +221,16 @@ theorem cwStrictSorted_nodup : ∀ (xs : List (Nat × Nat × Nat × Nat)), cwStr
 theorem cws0Lit_props :
     (cws0Lit.map fun w => (w.1, w.2.1, w.2.2.1, w.2.2.2.1)).Nodup ∧
     (cws0Lit.map fun w => w.2.2.2.2).sum = 512 ∧
-    cws0Lit.all (fun w => decide (w.1 < 8 ∧ w.2.1 < 10 ∧ w.2.2.1 < 11 ∧ w.2.2.2.1 < 11 ∧
-      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 = 12 ∧
+    cws0Lit.all (fun w => decide (w.1 < 7 ∧ w.2.1 < 9 ∧ w.2.2.1 < 10 ∧ w.2.2.2.1 < 10 ∧
+      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 = 11 ∧
       w.2.2.2.2 = getGrid4 wGrid0WLit w.1 w.2.1 w.2.2.1 w.2.2.2.1)) = true := by
   refine ⟨cwStrictSorted_nodup _ (by decide +kernel), by decide +kernel, by decide +kernel⟩
 
 theorem cwsMLit_props :
     (cwsMLit.map fun w => (w.1, w.2.1, w.2.2.1, w.2.2.2.1)).Nodup ∧
     (cwsMLit.map fun w => w.2.2.2.2).sum = 2048 ∧
-    cwsMLit.all (fun w => decide (w.1 < 8 ∧ w.2.1 < 9 ∧ w.2.2.1 < 9 ∧ w.2.2.2.1 < 5 ∧
-      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 = 10 ∧
+    cwsMLit.all (fun w => decide (w.1 < 7 ∧ w.2.1 < 8 ∧ w.2.2.1 < 8 ∧ w.2.2.2.1 < 5 ∧
+      w.1 + w.2.1 + w.2.2.1 + w.2.2.2.1 = 9 ∧
       w.2.2.2.2 = getGrid4 wGridMWLit w.1 w.2.1 w.2.2.1 w.2.2.2.1)) = true := by
   refine ⟨cwStrictSorted_nodup _ (by decide +kernel), by decide +kernel, by decide +kernel⟩
 
@@ -784,11 +784,11 @@ theorem reg4_pref4N {d0 d1 d2 d3 : Nat} {g : List (List (List (List Nat)))}
   exact pref1_all _ _ add3N (reg3_replicate (d1 + 1) (d2 + 1) (d3 + 1)) (fun _ _ ha hb => reg3_add3N ha hb)
     (g.map (pref3N d2 d3)) (fun y hy => by rcases List.mem_map.mp hy with ⟨x, hx, rfl⟩; exact reg3_pref3N (hg.2 x hx))
 
-theorem reg4_pfGrid0 : PairDPLocalCert.reg4 9 11 12 12 pfGrid0Lit = true := by
-  rw [← pfGrid0_ok]; exact reg4_pref4N (reg4_wGrid4 7 9 10 10 12 (getGrid4 wGrid0WLit))
+theorem reg4_pfGrid0 : PairDPLocalCert.reg4 8 10 11 11 pfGrid0Lit = true := by
+  rw [← pfGrid0_ok]; exact reg4_pref4N (reg4_wGrid4 6 8 9 9 11 (getGrid4 wGrid0WLit))
 
-theorem reg4_pfGridM : PairDPLocalCert.reg4 9 10 10 6 pfGridMLit = true := by
-  rw [← pfGridM_ok]; exact reg4_pref4N (reg4_wGrid4 7 8 8 4 10 (getGrid4 wGridMWLit))
+theorem reg4_pfGridM : PairDPLocalCert.reg4 8 9 9 6 pfGridMLit = true := by
+  rw [← pfGridM_ok]; exact reg4_pref4N (reg4_wGrid4 6 7 7 4 9 (getGrid4 wGridMWLit))
 
 theorem getGrid4_wGrid4 {c0 c1 c2 c3 E i0 i1 i2 i3 : Nat} (Wd : Nat → Nat → Nat → Nat → Nat)
     (h0 : i0 ≤ c0) (h1 : i1 ≤ c1) (h2 : i2 ≤ c2) (h3 : i3 ≤ c3) :
@@ -902,11 +902,11 @@ abbrev shOf (is0 : Bool) : BgsShape := if is0 then shape0 else shapeM
 theorem shOf_m (is0 : Bool) : (shOf is0).m = 4 := by cases is0 <;> rfl
 abbrev pfOf (is0 : Bool) : Pf4 := if is0 then pfGrid0Lit else pfGridMLit
 abbrev wGridOf (is0 : Bool) : Pf4 := if is0 then wGrid0WLit else wGridMWLit
-abbrev D0Of (_ : Bool) : Nat := 8
-abbrev D1Of (is0 : Bool) : Nat := if is0 then 10 else 9
-abbrev D2Of (is0 : Bool) : Nat := if is0 then 11 else 9
-abbrev D3Of (is0 : Bool) : Nat := if is0 then 11 else 5
-abbrev EOf (is0 : Bool) : Nat := if is0 then 12 else 10
+abbrev D0Of (_ : Bool) : Nat := 7
+abbrev D1Of (is0 : Bool) : Nat := if is0 then 9 else 8
+abbrev D2Of (is0 : Bool) : Nat := if is0 then 10 else 8
+abbrev D3Of (is0 : Bool) : Nat := if is0 then 10 else 5
+abbrev EOf (is0 : Bool) : Nat := if is0 then 11 else 9
 abbrev NOf (is0 : Bool) : Nat := if is0 then 512 else 2048
 abbrev RankOf (is0 : Bool) : Type := Fin (NOf is0)
 
@@ -1007,11 +1007,11 @@ theorem card_filter_box_eq_pfOf (is0 : Bool) {r0 r1 r2 r3 : Nat}
     exact ⟨fun h => h.2, fun h => ⟨h ▸ hw, h⟩⟩
   rw [Finset.sum_congr rfl hfib]
   cases is0
-  · exact wsum_boundedCW_eq_pfGrid4W_ks (sh := shapeM) rfl 7 8 8 4 (getGrid4 wGridMWLit)
+  · exact wsum_boundedCW_eq_pfGrid4W_ks (sh := shapeM) rfl 6 7 7 4 (getGrid4 wGridMWLit)
       (fun w => getGrid4 wGridMWLit (cwCoord (is0 := false) w f40) (cwCoord (is0 := false) w f41)
         (cwCoord (is0 := false) w f42) (cwCoord (is0 := false) w f43))
       (fun _ => rfl) pfGridMLit rfl rfl rfl rfl pfGridM_ok hr0 hr1 hr2 hr3
-  · exact wsum_boundedCW_eq_pfGrid4W_ks (sh := shape0) rfl 7 9 10 10 (getGrid4 wGrid0WLit)
+  · exact wsum_boundedCW_eq_pfGrid4W_ks (sh := shape0) rfl 6 8 9 9 (getGrid4 wGrid0WLit)
       (fun w => getGrid4 wGrid0WLit (cwCoord (is0 := true) w f40) (cwCoord (is0 := true) w f41)
         (cwCoord (is0 := true) w f42) (cwCoord (is0 := true) w f43))
       (fun _ => rfl) pfGrid0Lit rfl rfl rfl rfl pfGrid0_ok hr0 hr1 hr2 hr3

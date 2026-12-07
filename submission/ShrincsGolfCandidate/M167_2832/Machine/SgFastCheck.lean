@@ -149,7 +149,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
   have hs1_r0 : s1.getMem 0x1008#64 = (rAt r0 trial).extractLsb' 0 64 := by
     rw [SymState.toState_getMem]; dsimp only [sgTrialHSym.res, memEval, Addr.eval]
     simp only [BitVec.reduceEq, ↓reduceIte, E.eval, BinOp.eval, env.s0, env.s2]; exact hrW.1
-  have hs1_r1 : s1.getMem 0x1010#64 = ((rAt r0 trial).extractLsb' 64 40).setWidth 64 := by
+  have hs1_r1 : s1.getMem 0x1010#64 = ((rAt r0 trial).extractLsb' 64 33).setWidth 64 := by
     rw [SymState.toState_getMem]; dsimp only [sgTrialHSym.res, memEval, Addr.eval]
     simp only [BitVec.reduceEq, ↓reduceIte, E.eval, BinOp.eval, CmpOp.eval, env.s0, env.s1, env.s2]; exact hrW.2.2.1
   have hs1_buf : HMsgBufReady s1 msg :=
@@ -253,7 +253,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
   · rw [if_pos hcond] at hs4res
     obtain ⟨ha10, ha11, ha12, ha13⟩ := hs4res
     set gd := mkGoodDigestOfAns ans
-    have hlf3_lt : gd.lf3.val < 416 := gd.lf3.isLt
+    have hlf3_lt : gd.lf3.val < 422 := gd.lf3.isLt
     have hlf2_lt : gd.lf2.val < 512 := gd.lf2.isLt
     have hs5pc : s5.pc = 0x1170#64 := by
       rw [SymState.toState_pc]; dsimp only [sgChkZeroSym.res]

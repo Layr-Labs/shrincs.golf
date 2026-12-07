@@ -11,18 +11,18 @@ import ShrincsGolfCandidate.M167_2832.PairDPReplay6
 import ShrincsGolfCandidate.M167_2832.MaxFormClosure
 
 /-!
-# `M167_2832` (`S = 2,823 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
+# `M167_2832` (`S = 2,812 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
 
 Combines:
 1. Certified weighted 1-target, 2-target & `K_split` `2^256` local bounds (`PairDPLocalCert`, `PairDPKSplitCert`)
 2. 3-State 2D PairDP backward-induction soundness bridge (`PairDPBridge`, `K_split` in `Vs sne` only, weighted `0ML`)
 3. Kernel-verified replay values for `q = 1..22` (`PairDPReplay0..9`)
 4. Exact `pLoad` binomial PMF upper bounds (`OccSummary160`) and clean-head second-moment bridge
-   (`MaxFormClosure.pairLoHyp_of_pairCoverDirect`, `f_ratio = 1070 / 1000`, `q_thr = 6`)
+   (`MaxFormClosure.pairLoHyp_of_pairCoverDirect`, `f_ratio = 1001 / 1000`, `q_thr = 6`)
 
 to prove the final clean-head second-moment contract:
 `pairLoHyp_m167 : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR`
-(`E[covLo²] ≤ 5,700,000,000 / 2^256`, actual certified LHS `≈ 5,636,702,509.37 / 2^256`).
+(`E[covLo²] ≤ 21,222,000,000 / 2^256`, actual certified LHS `≈ 21,221,463,778.75 / 2^256`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPSummary
@@ -57,24 +57,24 @@ set_option maxHeartbeats 2000000
 /-- Exact kernel-verified `2^256`-scaled weighted `0ML` `K_split` 3-State PairDP upper bounds for `q = 1..22`. -/
 def pairTbl : Nat → Nat
   | 1  => 1
-  | 2  => 233353066842836
-  | 3  => 5016904244978951
-  | 4  => 56746532889014493
-  | 5  => 447635977795149902
-  | 6  => 2764359534017583081
-  | 7  => 14239590557823630197
-  | 8  => 63680652455465854514
-  | 9  => 254108120808558623411
-  | 10 => 922847663398397374501
-  | 11 => 3096049586923150737921
-  | 12 => 9706463465285194369870
-  | 13 => 28698685342019273312696
-  | 14 => 80616354543419785519157
-  | 15 => 216463502056653559736793
-  | 16 => 558402556940355778064371
-  | 17 => 1389853457310017370385278
-  | 18 => 3349928950043310388361108
-  | 19 => 7843606932537874381993764
+  | 2  => 945912609044491
+  | 3  => 18023676835325000
+  | 4  => 187181903963340149
+  | 5  => 1385799721858235520
+  | 6  => 8150091643905366206
+  | 7  => 40390863661892548967
+  | 8  => 175070751049422293887
+  | 9  => 680819398005049573220
+  | 10 => 2419764885966399094646
+  | 11 => 7970795723561436952719
+  | 12 => 24599919030097559544369
+  | 13 => 71750451802678447563122
+  | 14 => 199169712959345192468597
+  | 15 => 529231004208069958212078
+  | 16 => 1352682582620886668286088
+  | 17 => 3339331042664149003408967
+  | 18 => 7990351918367924173893691
+  | 19 => 18588372314960917098341753
   | _  => PUNIT
 
 theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq22 : q ≤ Q_SPLIT) :
@@ -104,15 +104,15 @@ theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq22 : q ≤ Q_SPLIT) :
 /-! ### 2. Kernel-Checked Clean-Head `EP2_LO_256` & `M2_LO_CAP_256` Arithmetic Certificates -/
 
 /-- Certified `2^256`-scaled upper bound on the `M`-monotone clean-head (`q = 1..22`) diagonal pair sum. -/
-abbrev EP2_LO_256 : Nat := 1423374362761530974540
+abbrev EP2_LO_256 : Nat := 1622783203263695511318
 
 private def ep2SumNat : Nat :=
   ((List.range Q_SPLIT).map fun i =>
-    (if 7 ≤ i + 1 then 1000 else 1070) * pLoad (i + 1) * pairTbl (i + 1)).sum
+    (if 6 ≤ i + 1 then 1000 else 1001) * pLoad (i + 1) * pairTbl (i + 1)).sum
 
 private theorem ep2SumNat_eq_sum :
     ep2SumNat = ∑ i ∈ Finset.range Q_SPLIT,
-      (if 7 ≤ i + 1 then 1000 else 1070) * pLoad (i + 1) * pairTbl (i + 1) := by
+      (if 6 ≤ i + 1 then 1000 else 1001) * pLoad (i + 1) * pairTbl (i + 1) := by
   have hgen (n : Nat) (f : Nat → Nat) : ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
     induction n with
     | zero => rfl
@@ -122,15 +122,15 @@ private theorem ep2SumNat_eq_sum :
   exact hgen Q_SPLIT _
 
 /-- Kernel-checked `EP2_LO_256` sum bound:
-    `∑_{q=1}^{22} (if 6 ≤ q then 1000 else 1070) * pLoad q * pairTbl q ≤ EP2_LO_256 * (1000 * UNIT)`. -/
+    `∑_{q=1}^{22} (if 6 ≤ q then 1000 else 1001) * pLoad q * pairTbl q ≤ EP2_LO_256 * (1000 * UNIT)`. -/
 theorem ep2_lo_cert : ep2SumNat ≤ EP2_LO_256 * (1000 * UNIT) := by
   decide +kernel
 
-/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 5,700,000,000`:
-    `(1000001/1000000) * ((1070/1000) * (MU_LO_160 / 2^160))^2 + (1 / M_PR) * (EP2_LO_256 / 2^256)
+/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 21,222,000,000`:
+    `(1000001/1000000) * ((1001/1000) * (MU_LO_160 / 2^160))^2 + (1 / M_PR) * (EP2_LO_256 / 2^256)
       ≤ M2_LO_CAP_256 / 2^256`. -/
 theorem m2_lo_comb_cert :
-    1000001 * 1070 ^ 2 * MU_LO_160 ^ 2 * M_PR + 1000000 * 1000 ^ 2 * 2 ^ 64 * EP2_LO_256 ≤
+    1000001 * 1001 ^ 2 * MU_LO_160 ^ 2 * M_PR + 1000000 * 1000 ^ 2 * 2 ^ 64 * EP2_LO_256 ≤
       1000000 * 1000 ^ 2 * M_PR * 2 ^ 64 * M2_LO_CAP_256 := by
   decide +kernel
 
@@ -174,7 +174,7 @@ private theorem unit_pos_r : (0 : ℝ) < (UNIT : ℝ) := by
 private theorem mpr_pos_r : (0 : ℝ) < (M_PR : ℝ) := by
   unfold M_PR; positivity
 
-/-- **Complete Clean-Head (`q = 1..22`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,823 B`):**
+/-- **Complete Clean-Head (`q = 1..22`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,812 B`):**
     Satisfies `MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR` with ZERO `sorry` and standard axioms only. -/
 theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
   refine pairLoHyp_of_pairCoverDirect
@@ -188,25 +188,25 @@ theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
     rw [htbl] at hdp
     exact hdp
   · have hterm_le : ∀ i ∈ Finset.range Q_SPLIT,
-        (if 7 ≤ i + 1 then (1 : ℝ) else (1070 : ℝ) / 1000) *
+        (if 6 ≤ i + 1 then (1 : ℝ) else (1001 : ℝ) / 1000) *
           binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * ((pairTbl (i + 1) : ℝ) / (PUNIT : ℝ)) ≤
-        (((if 7 ≤ i + 1 then 1000 else 1070 : Nat) * pLoad (i + 1) * pairTbl (i + 1) : Nat) : ℝ) /
+        (((if 6 ≤ i + 1 then 1000 else 1001 : Nat) * pLoad (i + 1) * pairTbl (i + 1) : Nat) : ℝ) /
           (1000 * (UNIT : ℝ) * (PUNIT : ℝ)) := by
       intro i hi
       have hi22 : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
       have hqL : i + 1 ≤ LOAD_R97 := le_trans hi22 (by decide)
       have hpmf := binomPmfR_le_pLoad hqL
-      have hfac_eq : (if 7 ≤ i + 1 then (1 : ℝ) else (1070 : ℝ) / 1000) =
-          ((if 7 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000 := by
+      have hfac_eq : (if 6 ≤ i + 1 then (1 : ℝ) else (1001 : ℝ) / 1000) =
+          ((if 6 ≤ i + 1 then 1000 else 1001 : Nat) : ℝ) / 1000 := by
         split_ifs <;> norm_num
-      have hfac_nn : 0 ≤ ((if 7 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000 := by
+      have hfac_nn : 0 ≤ ((if 6 ≤ i + 1 then 1000 else 1001 : Nat) : ℝ) / 1000 := by
         split_ifs <;> positivity
       have hpair_nn : 0 ≤ (pairTbl (i + 1) : ℝ) / (PUNIT : ℝ) :=
         div_nonneg (Nat.cast_nonneg _) pUnit_pos_r.le
       rw [hfac_eq]
-      have hmul : (((if 7 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000) *
+      have hmul : (((if 6 ≤ i + 1 then 1000 else 1001 : Nat) : ℝ) / 1000) *
             binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * ((pairTbl (i + 1) : ℝ) / (PUNIT : ℝ)) ≤
-          (((if 7 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000) *
+          (((if 6 ≤ i + 1 then 1000 else 1001 : Nat) : ℝ) / 1000) *
             ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((pairTbl (i + 1) : ℝ) / (PUNIT : ℝ)) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpmf hfac_nn) hpair_nn
       refine hmul.trans_eq ?_
@@ -229,15 +229,15 @@ theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
     have hden_pos : (0 : ℝ) < 1000000 * 1000 ^ 2 * (M_PR : ℝ) * (2 : ℝ) ^ 64 * (PUNIT : ℝ) :=
       mul_pos (mul_pos (mul_pos (by positivity) mpr_pos_r) (by positivity)) pUnit_pos_r
     have hcert_r :
-        (1000001 : ℝ) * 1070 ^ 2 * (MU_LO_160 : ℝ) ^ 2 * (M_PR : ℝ) +
+        (1000001 : ℝ) * 1001 ^ 2 * (MU_LO_160 : ℝ) ^ 2 * (M_PR : ℝ) +
           1000000 * 1000 ^ 2 * (2 : ℝ) ^ 64 * (EP2_LO_256 : ℝ) ≤
         1000000 * 1000 ^ 2 * (M_PR : ℝ) * (2 : ℝ) ^ 64 * (M2_LO_CAP_256 : ℝ) := by
       exact_mod_cast m2_lo_comb_cert
     rw [← hPUNIT_eq]
     have hlhs_eq :
-        ((1000001 : ℝ) / 1000000) * (((1070 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ))) ^ 2 +
+        ((1000001 : ℝ) / 1000000) * (((1001 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ))) ^ 2 +
           (1 / (M_PR : ℝ)) * ((EP2_LO_256 : ℝ) / (PUNIT : ℝ)) =
-        ((1000001 : ℝ) * 1070 ^ 2 * (MU_LO_160 : ℝ) ^ 2 * (M_PR : ℝ) +
+        ((1000001 : ℝ) * 1001 ^ 2 * (MU_LO_160 : ℝ) ^ 2 * (M_PR : ℝ) +
           1000000 * 1000 ^ 2 * (2 : ℝ) ^ 64 * (EP2_LO_256 : ℝ)) /
         (1000000 * 1000 ^ 2 * (M_PR : ℝ) * (2 : ℝ) ^ 64 * (PUNIT : ℝ)) := by
       have hP : (PUNIT : ℝ) ≠ 0 := pUnit_pos_r.ne'

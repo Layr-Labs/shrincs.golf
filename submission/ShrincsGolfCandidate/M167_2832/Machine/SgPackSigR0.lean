@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigCommon
 # `M167_2832` Pack-Signature Region 0 Loops (`SgPackSigR0.lean`)
 
 Proves:
-1. `ps_r0c_loop_spec` (`pack_sig` insns `39..82`: 133 chain-like nodes → bytes `0..1995`, `s6/s7/s5`, `digs[10..143]`).
-2. `ps_r0m_loop_spec` (`pack_sig` insns `83..102`: 37 Merkle nodes → bytes `1995..2550`, `digs[144..180]`).
+1. `ps_r0c_loop_spec` (`pack_sig` insns `39..82`: 133 chain-like nodes → bytes `0..2010`, `s6/s7/s5`, `digs[10..143]`).
+2. `ps_r0m_loop_spec` (`pack_sig` insns `83..102`: 37 Merkle nodes → bytes `2010..2565`, `digs[144..180]`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgPackSigR0
@@ -538,7 +538,7 @@ private theorem ps_r0m_loop {image : Image} (hc : PackSigCode image) (p : Parsed
         t.pc = SG_PC_pack_sig + 0x19c#64 ∧
         t.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2550 ∧
         RegsPreserved psR0mClob s t ∧
-        MemEqOutside [(0x50, 0xb60), (0x1e80 + 8 * j, 0x1fa8)] s t ∧
+        MemEqOutside [(0x50, 0xb60), (0x1e80 + 8 * j, 0x1fb0)] s t ∧
         SigBytesAt t p 2550 ∧
         (Encodable p → ∀ k, j ≤ k → k < 37 → t.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + k))) =
           BitVec.ofNat 64 ((smallDigitsOf p).getD (144 + k) 0)) := by
@@ -723,7 +723,7 @@ theorem ps_r0m_loop_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig
       t.pc = SG_PC_pack_sig + 0x19c#64 ∧
       t.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2550 ∧
       RegsPreserved psR0mClob s t ∧
-      MemEqOutside [(0x50, 0xb60), (0x1e80, 0x1fa8)] s t ∧
+      MemEqOutside [(0x50, 0xb60), (0x1e80, 0x1fb0)] s t ∧
       SigBytesAt t p 2550 ∧
       (Encodable p → ∀ j < 37, t.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + j))) =
         BitVec.ofNat 64 ((smallDigitsOf p).getD (144 + j) 0)) := by

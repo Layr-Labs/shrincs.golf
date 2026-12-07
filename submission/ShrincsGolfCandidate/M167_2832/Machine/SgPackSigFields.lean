@@ -4,10 +4,10 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigR0
 # `M167_2832` Pack-Signature Regions 1–2 & Full Fields Composition (`SgPackSigFields.lean`)
 
 Proves:
-1. `ps_r1_loop_spec` (`pack_sig` insns `103..118`: 5 carry rems → bytes `2550..2615`).
+1. `ps_r1_loop_spec` (`pack_sig` insns `103..118`: 5 carry rems → bytes `2550..2630`).
 2. `ps_r2_spec` (`pack_sig` insns `119..143`: `r` lo96 + `mid7` → `digs[9]` + `mid128` → bytes `2615..2658`).
 3. `ps_fields_spec` (`pack_sig` insns `10..143`: combines `init_digs`, `r0c`, `r0m`, `r1`, `r2` into
-   `SigBytesAt t p 2658` and `SmallDigsAt t p`).
+   `SigBytesAt t p 2643` and `SmallDigsAt t p`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgPackSigFields
@@ -442,7 +442,7 @@ theorem ps_fields_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig)
       t.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2642 ∧
       t.getReg .x19 = ADDR_SMALL_DIGS ∧
       RegsPreserved psFieldsClob s t ∧
-      MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fa8)] s t ∧
+      MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fb0)] s t ∧
       (Encodable p → SigBytesAt t p 2642) ∧
       (Encodable p → SmallDigsAt t p) := by
   -- 1. init_digs (`10..38`)
@@ -481,7 +481,7 @@ theorem ps_fields_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig)
       (fun k hk => by rw [hs4pr .x22 (by decide), hs3pr .x22 (by decide)]; exact hs2_22 k hk)
       (fun k hk => by rw [hs4pr .x23 (by decide), hs3pr .x23 (by decide)]; exact hs2_23 k hk)
       (fun k hk => by rw [hs4pr .x21 (by decide), hs3pr .x21 (by decide)]; exact hs2_21 k hk) hs4sig
-  have hmAll : MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fa8)] s t :=
+  have hmAll : MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fb0)] s t :=
     ((((hs1m.sgWeaken (fun r hr => by simp at hr; subst hr; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, by decide⟩)).trans
       (hs2m.sgWeaken (fun r hr => by simp at hr; rcases hr with rfl | rfl; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by decide, by decide⟩))).trans
       (hs3m.sgWeaken (fun r hr => by simp at hr; rcases hr with rfl | rfl; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by decide, le_rfl⟩))).trans

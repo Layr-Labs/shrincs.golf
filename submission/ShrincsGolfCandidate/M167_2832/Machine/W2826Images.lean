@@ -7,9 +7,9 @@ import ShrincsGolfCandidate.M167_2832.OccLocalWCutL
 /-!
 # `M167_2832` Weighted-Rank Search: Row Tables and Image Facts (`W2826Images.lean`)
 
-The cumulative tables in RODATA (`DATA_BASE + 0x418`, 403 entries over `OccLocalWCut0.wt0`;
-`DATA_BASE + 0x73e`, 213 entries over `OccLocalWCutM.wtM`;
-`DATA_BASE + 0x8e8`, 172 entries over `OccLocalWCutL.wtL`), and the per-image code facts of the
+The cumulative tables in RODATA (`DATA_BASE + 0x418`, 312 entries over `OccLocalWCut0.wt0`;
+`DATA_BASE + 0x688`, 168 entries over `OccLocalWCutM.wtM`;
+`DATA_BASE + 0x7d8`, 144 entries over `OccLocalWCutL.wtL`), and the per-image code facts of the
 search wrapper: body at `0x28b0` (verify) / `0x34b8` (sign) and its tail jump to `unrank_cw`.
 -/
 
@@ -34,17 +34,17 @@ def wsCum (sh k : Nat) : Nat :=
   else if sh = 1 then (OccLocalWCutM.wtM.take k).sum
   else (OccLocalWCutL.wtL.take k).sum
 
-theorem cum_table_0 : CumTableAt 0x418 402 (wsCum 0) := by
+theorem cum_table_0 : CumTableAt 0x418 311 (wsCum 0) := by
   unfold CumTableAt; decide +kernel
 
-theorem cum_table_M : CumTableAt 0x73e 212 (wsCum 1) := by
+theorem cum_table_M : CumTableAt 0x688 167 (wsCum 1) := by
   unfold CumTableAt; decide +kernel
 
-theorem cum_table_L : CumTableAt 0x8e8 171 (wsCum 2) := by
+theorem cum_table_L : CumTableAt 0x7d8 143 (wsCum 2) := by
   unfold CumTableAt; decide +kernel
 
 theorem wsTab_eq (sh : Nat) (hsh : sh < 3) :
-    wsTab sh = DATA_BASE + BitVec.ofNat 64 (if sh = 0 then 0x418 else if sh = 1 then 0x73e else 0x8e8) := by
+    wsTab sh = DATA_BASE + BitVec.ofNat 64 (if sh = 0 then 0x418 else if sh = 1 then 0x688 else 0x7d8) := by
   rcases (show sh = 0 ∨ sh = 1 ∨ sh = 2 by omega) with rfl | rfl | rfl <;> decide
 
 /-- The table facts consumed by `cwWSearch_spec` / `wUnrankCw_spec`. -/

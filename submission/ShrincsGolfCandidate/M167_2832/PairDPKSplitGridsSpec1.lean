@@ -56,7 +56,7 @@ theorem cwsOf_mem_bounds (is0 : Bool) {t : Nat × Nat × Nat × Nat × Nat} (ht 
   · exact of_decide_eq_true (List.all_eq_true.mp cws0Lit_props.2.2 t ht)
 
 theorem cwsByE0Of_eq (is0 : Bool) :
-    cwsByE0Of is0 = (List.range 8).map (fun e0 => (cwsOf is0).filter (fun w => w.1 == e0)) := by
+    cwsByE0Of is0 = (List.range 7).map (fun e0 => (cwsOf is0).filter (fun w => w.1 == e0)) := by
   have h := cws_lit_ok
   simp only [Bool.and_eq_true, beq_iff_eq] at h
   cases is0
@@ -1245,8 +1245,8 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
               rw [List.range_succ, List.map_append, List.map_singleton, List.foldl_append,
                   List.foldl_cons, List.foldl_nil, ih, hstepB, Finset.sum_range_succ, Finset.sum_range_succ]
               ext <;> omega
-          rw [cwsByE0Of_eq is0, hfold_all 8 (0, 0)]
-          simp only [Nat.zero_add, show (8 : Nat) = D0Of is0 from rfl]
+          rw [cwsByE0Of_eq is0, hfold_all 7 (0, 0)]
+          simp only [Nat.zero_add, show (7 : Nat) = D0Of is0 from rfl]
           have hbox := hbox_sum (D0Of is0)
           rw [hbox.1, hbox.2]
           have hrHiE : rHi = D0Of is0 := if_pos heD0
@@ -1255,7 +1255,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
           refine ⟨⟨rfl, by simp, fun k hk => hsum_rep (D0Of is0) k hk⟩, ⟨by simp, List.length_replicate, fun k hk => ?_⟩⟩
           rw [splitListGetN_eq, listGetN_replicate 0 (oMax + 1) (by omega)]; simp
         · rw [if_neg (by simp [heD0])]
-          have he0_lt : e0 < 8 := by dsimp only [D0Of] at he0 heD0; omega
+          have he0_lt : e0 < 7 := by dsimp only [D0Of] at he0 heD0; omega
           set stepF := fun (cnt s : Nat) (ws : List (Nat × Nat × Nat × Nat × Nat)) =>
             ws.foldl (fun ⟨c, a⟩ w =>
               let p1 := if b1 then PairDPKSplitData.listGet [] (PairDPKSplitData.listGet [] (pfOf is0) e0) w.2.1
@@ -1265,7 +1265,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
           have hgoD0 : ∀ (rem : Nat) (hrem : rem ≤ e0) (prev : Nat × Nat),
               let w0 := e0 - rem
               evalDs1ForE0Fast.goD0 oMax e0 stepF w0
-                (((List.range 8).map fun i => (cwsOf is0).filter fun w => w.1 == i).drop w0) prev =
+                (((List.range 7).map fun i => (cwsOf is0).filter fun w => w.1 == i).drop w0) prev =
               let pLo := (prev.1 + ∑ j ∈ Finset.range rem, (((cwsOf is0).filter fun w => w.1 == w0 + j).map fun w => w.2.2.2.2).sum,
                           prev.2 + ∑ j ∈ Finset.range rem, (((cwsOf is0).filter fun w => w.1 == w0 + j).map fun w => w.2.2.2.2 * fV (coords5 w)).sum)
               let pHi := (pLo.1 + (((cwsOf is0).filter fun w => w.1 == e0).map fun w => w.2.2.2.2).sum,
@@ -1277,7 +1277,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
               dsimp only
               simp only [Nat.sub_zero, Finset.range_zero, Finset.sum_empty, Nat.add_zero]
               rw [drop_eq_cons_get [] _ (k := e0) (by simp [he0_lt]),
-                  listGet_map_range [] 8 _ he0_lt]
+                  listGet_map_range [] 7 _ he0_lt]
               unfold evalDs1ForE0Fast.goD0; simp only [beq_self_eq_true, ↓reduceIte]
               dsimp only [stepF]; rw [hstepB]
             | succ rem ih =>
@@ -1287,7 +1287,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
               have hw0_lt : w0 < e0 := by omega
               have hw01 : w0 + 1 = e0 - rem := by omega
               rw [drop_eq_cons_get [] _ (k := w0) (by simp; omega),
-                  listGet_map_range [] 8 _ (by omega)]
+                  listGet_map_range [] 7 _ (by omega)]
               unfold evalDs1ForE0Fast.goD0
               rw [if_neg (by simp; omega)]
               have hst : stepF prev.1 prev.2 ((cwsOf is0).filter fun w => w.1 == w0) =
@@ -1440,7 +1440,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
             refine ⟨by rw [hst.1, hih.1, Finset.sum_range_succ]; omega, hst.2.1, fun k hk => ?_⟩
             rw [hst.2.2 k hk, hih.2.2 k hk, Finset.sum_range_succ]; omega
         rw [cwsByE0Of_eq is0]
-        have hf := hfold_all 8 (0, List.replicate (oMax + 1) 0) List.length_replicate
+        have hf := hfold_all 7 (0, List.replicate (oMax + 1) 0) List.length_replicate
         have hbox := hbox_sum (D0Of is0)
         have hrHiE : rHi = D0Of is0 := if_pos heD0
         have hrLoE : rLo = 0 := if_pos heD0
@@ -1454,11 +1454,11 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
           simpa [D0Of, hbox.2 k] using hfk
         · rw [splitListGetN_eq, listGetN_replicate 0 (oMax + 1) (by omega)]; simp
       · rw [if_neg (by simp [heD0])]
-        have he0_lt : e0 < 8 := by dsimp only [D0Of] at he0 heD0; omega
+        have he0_lt : e0 < 7 := by dsimp only [D0Of] at he0 heD0; omega
         have hgo : ∀ (rem : Nat) (hrem : rem ≤ e0) (prev : Nat × List Nat), prev.2.length = oMax + 1 →
             let w0 := e0 - rem
             let r := evalDs1ForE0Fast.go e0 stepB w0
-              (((List.range 8).map fun i => (cwsOf is0).filter fun w => w.1 == i).drop w0) prev
+              (((List.range 7).map fun i => (cwsOf is0).filter fun w => w.1 == i).drop w0) prev
             (r.2.1 = prev.1 + ∑ j ∈ Finset.range rem, (((cwsOf is0).filter fun w => w.1 == w0 + j).map fun w => w.2.2.2.2).sum ∧
              r.2.2.length = oMax + 1 ∧
              ∀ k ≤ oMax, PairDPKSplitData.listGetN r.2.2 k =
@@ -1474,7 +1474,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
             intro _ prev hprev
             dsimp only
             simp only [Nat.sub_zero, Finset.range_zero, Finset.sum_empty, Nat.add_zero]
-            rw [drop_eq_cons_get [] _ (k := e0) (by simp [he0_lt]), listGet_map_range [] 8 _ he0_lt]
+            rw [drop_eq_cons_get [] _ (k := e0) (by simp [he0_lt]), listGet_map_range [] 7 _ he0_lt]
             unfold evalDs1ForE0Fast.go; simp only [beq_self_eq_true, ↓reduceIte]
             have hst := hstepB ((cwsOf is0).filter fun w => w.1 == e0) prev.1 prev.2 hprev
             exact ⟨⟨trivial, hprev, fun _ _ => trivial⟩, hst⟩
@@ -1484,7 +1484,7 @@ theorem evalDs1ForE0Fast_spec (is0 : Bool) (v oMax e0 mh : Nat)
             set w0 := e0 - (rem + 1)
             have hw0_lt : w0 < e0 := by omega
             have hw01 : w0 + 1 = e0 - rem := by omega
-            rw [drop_eq_cons_get [] _ (k := w0) (by simp; omega), listGet_map_range [] 8 _ (by omega)]
+            rw [drop_eq_cons_get [] _ (k := w0) (by simp; omega), listGet_map_range [] 7 _ (by omega)]
             unfold evalDs1ForE0Fast.go; rw [if_neg (by simp; omega)]
             have hst := hstepB ((cwsOf is0).filter fun w => w.1 == w0) prev.1 prev.2 hprev
             have hih := ih (by omega) (stepB prev.1 prev.2 ((cwsOf is0).filter fun w => w.1 == w0)) hst.2.1

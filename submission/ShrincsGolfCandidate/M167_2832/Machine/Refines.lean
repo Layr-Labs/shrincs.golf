@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VerifyProof
 # `M167_2832` Machine-to-Ideal Refinement Bridge & Full Certificate (`Machine/Refines.lean`)
 
 Connects `KeygenProof`, `SignProof`, and `VerifyProof` to `SecFinish.m167_certificate_of_machine`
-to produce the unconditional `ShrincsGolf.Certificate Images.submission 563800`.
+to produce the unconditional `ShrincsGolf.Certificate Images.submission 562400`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.Refines
@@ -90,7 +90,7 @@ theorem calls_dom : CallsDom m167Layout m167Images := by
       calls h (submission.run .verify (msg, pk, raw))
     rw [calls_map, ← hashCalls_eq_calls, ← hashCalls_eq_calls, verify_hashCalls h msg pk raw]
 
-theorem verification_cycles : submission.VerificationCycles 563800 := by
+theorem verification_cycles : submission.VerificationCycles 562400 := by
   intro h input
   rcases input with ⟨msg, pk, raw⟩
   exact verify_cycles h msg pk raw
@@ -106,10 +106,10 @@ theorem termination : submission.Termination := by
     rcases input with ⟨msg, pk, raw⟩
     exact Nat.lt_of_le_of_lt (verify_cycles h msg pk raw) (by unfold CYCLE_LIMIT; decide)
 
-/-- Full competition certificate for `M167_2832` (`S = 2,819 B`, `A = 22,944 B`, `C = 563,800`). -/
-theorem certificate : ShrincsGolf.Certificate submission 563800 :=
+/-- Full competition certificate for `M167_2832` (`S = 2,812 B`, `A = 22,288 B`, `C = 562,400`). -/
+theorem certificate : ShrincsGolf.Certificate submission 562400 :=
   m167_certificate_of_machine
-    (layout := m167Layout) (image := m167Images) (C := 563800)
+    (layout := m167Layout) (image := m167Images) (C := 562400)
     PairDPSummary.pairLoHyp_m167
     admission output_refines comp_refines calls_dom verification_cycles le_rfl termination
 

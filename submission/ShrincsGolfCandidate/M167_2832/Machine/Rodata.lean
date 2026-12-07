@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Codec
 /-!
 # `M167_2832` Static RODATA Table Specification (`Rodata.lean`)
 
-Proves `RodataAt s` for the 2,272-byte (1,040 base + 1,232 cumulative-table) read-only table at `DATA_BASE = 0xfff720`
+Proves `RodataAt s` for the 2,272-byte (1,040 base + 1,232 cumulative-table) read-only table at `DATA_BASE = 0xfff860`
 and gives typed word/byte accessors for:
 - `HT_META[0..3]` (`+0x000..+0x1ff`)
 - `HMSG_CONSTS` (`+0x200..+0x23f`)
@@ -24,21 +24,21 @@ open ShrincsGolfCandidate.M167_2832.Machine.Images
 open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 
-abbrev RODATA_LO   : Nat := 0xfff5c0
-abbrev RODATA_SIZE : Nat := 2624
+abbrev RODATA_LO   : Nat := 0xfff700
+abbrev RODATA_SIZE : Nat := 2296
 
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
-theorem rodataBytes_length : rodataBytes.length = 2624 := by decide +kernel
+theorem rodataBytes_length : rodataBytes.length = 2296 := by decide +kernel
 
-/-- The 2,624-byte (1,048 base + 1,576 cumulative-table) read-only data segment is intact at `DATA_BASE = 0xfff5c0`. -/
+/-- The 2,296-byte (1,048 base + 1,248 cumulative-table) read-only data segment is intact at `DATA_BASE = 0xfff700`. -/
 def RodataAt (s : MachineState) : Prop :=
-  ∀ i < 2624, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
+  ∀ i < 2296, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
 
 theorem rodata_addr_toNat (i : Nat) (hi : i < 1040) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
-theorem rodata_addr_toNat_full (i : Nat) (hi : i < 2624) :
+theorem rodata_addr_toNat_full (i : Nat) (hi : i < 2296) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, RODATA_LO]; omega
 
@@ -80,7 +80,7 @@ theorem RodataAt.writeBytesAsWords_below {s : MachineState} (h : RodataAt s)
 def rodataWord (k : Nat) : Word :=
   bytesToWordLE ((rodataBytes.drop (8 * k)).take 8)
 
-theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 2624) :
+theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk : 8 * k + 8 ≤ 2296) :
     s.getMem (DATA_BASE + BitVec.ofNat 64 (8 * k)) = rodataWord k := by
   apply BitVec.eq_of_getLsbD_eq; intro j hj
   set b := j / 8; set r := j % 8
@@ -102,8 +102,8 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
 
 /-! ### Barrett Reciprocals & HT Metadata (`+0x000..+0x1ff`) -/
 
-abbrev BARRETT_M0 : Nat := 0xc5b0f7a5bc453104
-abbrev BARRETT_M2 : Nat := 0xc1d838a4dad674b6
+abbrev BARRETT_M0 : Nat := 0xae730dcfe61d5066
+abbrev BARRETT_M2 : Nat := 0xc6c0a31b5b164ef1
 
 def htBarrettM : Nat → Nat
   | 2 => BARRETT_M2
@@ -284,9 +284,9 @@ theorem RodataAt.swByte {s : MachineState} (h : RodataAt s)
       BitVec.ofNat 8 (BgsCode.sw (bgsShapeOf sh) (i + 1) rem) := by
   have hbounds : i < 4 ∧ rem < 22 ∧ 0x260 + 32 * (bgsSwRowOf sh + i) + rem < 1040 := by
     rcases sh with _ | _ | _ | k
-    · change i < 4 at hi; change rem ≤ 12 at hrem; simp only [bgsSwRowOf]; omega
-    · change i < 4 at hi; change rem ≤ 10 at hrem; simp only [bgsSwRowOf]; omega
-    · change i < 3 at hi; change rem ≤ 21 at hrem; simp only [bgsSwRowOf]; omega
+    · change i < 4 at hi; change rem ≤ 11 at hrem; simp only [bgsSwRowOf]; omega
+    · change i < 4 at hi; change rem ≤ 9 at hrem; simp only [bgsSwRowOf]; omega
+    · change i < 3 at hi; change rem ≤ 20 at hrem; simp only [bgsSwRowOf]; omega
     · omega
   have heq : DATA_BASE + RO_SW_BASE + BitVec.ofNat 64 (32 * (bgsSwRowOf sh + i) + rem) =
       DATA_BASE + BitVec.ofNat 64 (0x260 + 32 * (bgsSwRowOf sh + i) + rem) := by
@@ -306,9 +306,9 @@ theorem bgsSw_lt_256 (sh : Nat) (hsh : sh < 3) (i : Nat) (hi : i < (bgsShapeOf s
     BgsCode.sw (bgsShapeOf sh) (i + 1) rem < 256 := by
   have hbounds : i < 4 ∧ rem < 22 := by
     rcases sh with _ | _ | _ | k
-    · change i < 4 at hi; change rem ≤ 12 at hrem; omega
-    · change i < 4 at hi; change rem ≤ 10 at hrem; omega
-    · change i < 3 at hi; change rem ≤ 21 at hrem; omega
+    · change i < 4 at hi; change rem ≤ 11 at hrem; omega
+    · change i < 4 at hi; change rem ≤ 9 at hrem; omega
+    · change i < 3 at hi; change rem ≤ 20 at hrem; omega
     · omega
   have hchk : ∀ (si : Fin 3) (ii : Fin 4) (rr : Fin 22),
       ii.val < (bgsShapeOf si.val).m → rr.val ≤ (bgsShapeOf si.val).E →

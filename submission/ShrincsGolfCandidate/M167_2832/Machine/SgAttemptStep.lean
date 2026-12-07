@@ -109,12 +109,12 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf3.val)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf2.val) :
     let gd := mkGoodDigestOfAns ans
-    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 392000000
+    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 608000000
       (fun t res c =>
-        c.steps ≤ 392000000 ∧ c.cycles ≤ 1680000000 ∧
+        c.steps ≤ 608000000 ∧ c.cycles ≤ 2480000000 ∧
         match res with
         | Sum.inr ps =>
-          t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff5c0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+          t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
         | Sum.inl fl =>
           let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
           let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -125,7 +125,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
             HMsgBufReady t msg
           else t.pc = 0x12bc#64) := by
   intro gd
-  have hlf3_lt : gd.lf3.val < 416 := gd.lf3.isLt
+  have hlf3_lt : gd.lf3.val < 422 := gd.lf3.isLt
   have hlf2_lt : gd.lf2.val < 512 := gd.lf2.isLt
   set carryW : Word := BitVec.ofNat 64 (hMsgGateVal ans % HMSG_T_MSG)
   set authTopRem := (authTopStrip (l3Heap.topSib gd.lf3.val)).1
@@ -268,7 +268,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
   have hs6m : ∀ a, s6.getMem a = s5.getMem a := fun a => by dsimp only [s6]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs6r : RegsPreserved [.x1] s5 s6 := fun r hr => by
     dsimp only [s6]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-  have hbgs := bgsSign_spec hc.bgs skSeed gd carryW 0xfff5c0#64 (by decide) (by decide) (by decide) s6 hs6pc
+  have hbgs := bgsSign_spec hc.bgs skSeed gd carryW 0xfff700#64 (by decide) (by decide) (by decide) s6 hs6pc
     (hs5_env.ro.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp))
     (hs5_env.sk.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp) (by simp))
     (hs5dm.of_memEqOutside (ranges := []) (fun a _ => hs6m a) (by simp))
@@ -284,12 +284,12 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
         pure (Sum.inr (mkParsedSig (rAt r0 trial) rHts authTopRem a0Rems
           (bgsRes.2.1 :: s1s) (bgsRes.2.2.1 ++ htChs) (bgsRes.2.2.2 ++ htMks))))
-    (m₂ := 365000045)
+    (m₂ := 578000045)
     (P₂ := fun _ _ _ t res c2 =>
-      c2.steps ≤ 365000045 ∧ c2.cycles ≤ 1560000045 ∧
+      c2.steps ≤ 578000045 ∧ c2.cycles ≤ 2340000045 ∧
       match res with
       | Sum.inr ps =>
-        t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff5c0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+        t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
       | Sum.inl fl =>
         let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
         let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -304,7 +304,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
         hs7_s1G, hs7_bE, hs7_bM, hs7m6, _, _⟩, _, rfl⟩ := hP7
       have hs7pc' : s7.pc = 0x1230#64 := by
         rw [hs7pc]; dsimp only [s6]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs5pc']; decide
-      have hs7m5 : MemEqOutside (bgsSignRange 0xfff5c0#64) s5 s7 := fun a ha => (hs7m6 a ha).trans (hs6m a)
+      have hs7m5 : MemEqOutside (bgsSignRange 0xfff700#64) s5 s7 := fun a ha => (hs7m6 a ha).trans (hs6m a)
       have hs7pr5 : RegsPreserved callerClob s5 s7 := (hs6r.sgWeaken (by decide)).sgComp hs7pr6
       have hs7_env : SgLoopEnv s7 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
         hs5_env.preserve hs7pr5 (by decide) hs7m5
@@ -332,14 +332,14 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       have hs8m : ∀ a, s8.getMem a = s7.getMem a := fun a => by dsimp only [s8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
       have hs8r : RegsPreserved [.x1] s7 s8 := fun r hr => by
         dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-      have hht := htSign_spec hc.hts skSeed l3Heap gd carryW bgsRes.1.1 bgsRes.1.2 0xfff5c0#64
+      have hht := htSign_spec hc.hts skSeed l3Heap gd carryW bgsRes.1.1 bgsRes.1.2 0xfff700#64
         hl3M.level0_lt128 (by decide) (by decide) (by decide) s8 hs8pc
         (hs7_env.ro.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp))
         (hs7_env.sk.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp) (by simp))
         (l3HeapInMem_of_memEqOutside hs7_env.l3 (rs := []) (fun a _ => hs8m a) (by simp))
         (hs7_dm.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp))
         (hs7_env.dpA.of_memEqOutside (ranges := []) (fun a _ => hs8m a) le_rfl (by decide) (by decide) (by simp))
-        (hs7_env.dpB.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by decide) (by decide) (by decide) (by simp))
+        (hs7_env.dpB.of_memEqOutside (ranges := []) (fun a _ => hs8m a) le_rfl (by decide) (by decide) (by simp))
         (hs7_env.cum.of_memEqOutside (ranges := []) (fun a _ => hs8m a) (by simp))
         ((hs8r .x2 (by simp)).trans hs7sp)
         ((hs8r .x10 (by simp)).trans hs7_10) ((hs8r .x11 (by simp)).trans hs7_11) ((hs8r .x12 (by simp)).trans hs7_12)
@@ -357,7 +357,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
         (P₂ := fun _ _ _ t res c3 =>
           c3.steps ≤ 40 ∧ c3.cycles ≤ 40 ∧
           match res with
-          | Sum.inr ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff5c0#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+          | Sum.inr ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
           | Sum.inl fl =>
             let badL3' := if fl = 3 then gd.lf3.val :: badL3 else badL3
             let badL2' := if fl = 2 then (gd.lf3.val, gd.lf2.val) :: badL2 else badL2
@@ -371,7 +371,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
           obtain ⟨c9', ⟨hs9pc, hs9pr8, hs9m8, hs9res, _, _⟩, _, rfl⟩ := hP9
           have hs9pc' : s9.pc = 0x1234#64 := by
             rw [hs9pc]; dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs7pc']; decide
-          have hs9m7 : MemEqOutside (htSignRange 0xfff5c0#64) s7 s9 := fun a ha => (hs9m8 a ha).trans (hs8m a)
+          have hs9m7 : MemEqOutside (htSignRange 0xfff700#64) s7 s9 := fun a ha => (hs9m8 a ha).trans (hs8m a)
           have hs9pr7 : RegsPreserved callerClob s7 s9 := (hs8r.sgWeaken (by decide)).sgComp hs9pr8
           have hs9_env : SgLoopEnv s9 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
             hs7_env.preserve hs9pr7 (by decide) hs9m7
@@ -502,7 +502,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
                     l3   := l3HeapInMem_of_memEqOutside hu1_env.l3 hu2m (fun r hr => by simp at hr; subst hr; left; decide)
                     topT := topTargetInMem_of_memEqOutside hu1_env.topT hu2m (fun r hr => by simp at hr; subst hr; left; decide)
                     dpA  := hu1_env.dpA.of_memEqOutside hu2m le_rfl (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
-                    dpB  := hu1_env.dpB.of_memEqOutside hu2m (by decide) (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
+                    dpB  := hu1_env.dpB.of_memEqOutside hu2m le_rfl (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
                     cum  := hu1_env.cum.of_memEqOutside hu2m (fun r hr => by simp at hr; subst hr; left; decide)
                     bL3  := by simpa [badL3'] using hu2_bl3
                     bL2  := by simpa [badL2'] using badL2InMem_of_memEqOutside hu1_env.bL2 hu2m (fun r hr => by simp at hr; subst hr; right; decide)
@@ -584,7 +584,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
                       l3   := l3HeapInMem_of_memEqOutside hu2_env.l3 hu3m (fun r hr => by simp at hr; subst hr; left; decide)
                       topT := topTargetInMem_of_memEqOutside hu2_env.topT hu3m (fun r hr => by simp at hr; subst hr; left; decide)
                       dpA  := hu2_env.dpA.of_memEqOutside hu3m le_rfl (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
-                      dpB  := hu2_env.dpB.of_memEqOutside hu3m (by decide) (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
+                      dpB  := hu2_env.dpB.of_memEqOutside hu3m le_rfl (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
                       cum  := hu2_env.cum.of_memEqOutside hu3m (fun r hr => by simp at hr; subst hr; left; decide)
                       bL3  := by simpa [badL3'] using badL3InMem_of_memEqOutside hu2_env.bL3 hu3m (fun r hr => by simp at hr; subst hr; left; decide)
                       bL2  := by simpa [badL2'] using hu3_bl2
@@ -616,13 +616,13 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
             have hs12_20 : s12.getReg .x20 = BitVec.ofNat 64 (rejCnt + 1) := by
               rw [SymState.toState_getReg]; dsimp only [sgRejIncSym.res, RegFile.get, E.eval, BinOp.eval]
               rw [hs11_env.s4, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-            have hult25 : (16#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
+            have hult15 : (15#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
               rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add, BitVec.ult,
-                show (16#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
+                show (15#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
             by_cases hcap : rejCnt + 1 > REJ_CAP
             · have hs12pc : s12.pc = 0x12bc#64 := by
                 rw [SymState.toState_pc]; dsimp only [sgRejIncSym.res]
-                rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult25, decide_eq_true hcap])]
+                rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult15, decide_eq_true hcap])]
                 dsimp only [E.eval]; decide
               refine (SimRun.of_steps_val _ ((hstPost.trans hstM).trans hstRI)).conseq
                 (by dsimp only [sgPostHtSym.res, sgRejIncSym.res]; omega) ?_
@@ -631,7 +631,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
                 by dsimp only [sgPostHtSym.res, sgRejIncSym.res]; omega, by dsimp only; rw [if_pos hcap]; exact hs12pc⟩
             · have hs12pc : s12.pc = 0x12a8#64 := by
                 rw [SymState.toState_pc]; dsimp only [sgRejIncSym.res]
-                rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult25, decide_eq_false hcap])]
+                rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult15, decide_eq_false hcap])]
                 dsimp only [E.eval]; decide
               have hstRL := symRun_reloc sgRejLoopSym sgIndepRejLoop (CodeAt.sub hc.sg 170 2 (by decide)) s12 (by rw [hs12pc]; decide) (by trivial)
               set s13 := sgRejLoopSym.res.st.toState s12 (sgRejLoopSym.res.pc.eval s12 + ((0x1000#64 + BitVec.ofNat 64 (4 * 170)) - 0x1000#64))
@@ -655,7 +655,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
                     l3   := l3HeapInMem_of_memEqOutside hs11_env.l3 (rs := []) (fun a _ => (hs13m a).trans (hs12m a)) (by simp)
                     topT := topTargetInMem_of_memEqOutside hs11_env.topT (rs := []) (fun a _ => (hs13m a).trans (hs12m a)) (by simp)
                     dpA  := hs11_env.dpA.of_memEqOutside (ranges := []) (fun a _ => (hs13m a).trans (hs12m a)) le_rfl (by decide) (by decide) (by simp)
-                    dpB  := hs11_env.dpB.of_memEqOutside (ranges := []) (fun a _ => (hs13m a).trans (hs12m a)) (by decide) (by decide) (by decide) (by simp)
+                    dpB  := hs11_env.dpB.of_memEqOutside (ranges := []) (fun a _ => (hs13m a).trans (hs12m a)) le_rfl (by decide) (by decide) (by simp)
                     cum  := hs11_env.cum.of_memEqOutside (ranges := []) (fun a _ => (hs13m a).trans (hs12m a)) (by simp)
                     bL3  := badL3InMem_of_memEqOutside hs11_env.bL3 (rs := []) (fun a _ => (hs13m a).trans (hs12m a)) (by simp)
                     bL2  := badL2InMem_of_memEqOutside hs11_env.bL2 (rs := []) (fun a _ => (hs13m a).trans (hs12m a)) (by simp)

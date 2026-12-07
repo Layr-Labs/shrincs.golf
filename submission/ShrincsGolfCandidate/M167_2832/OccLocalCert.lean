@@ -169,7 +169,7 @@ theorem sVo0_horner_ok :
 
 theorem sVoM_horner_ok :
     (List.range 16).all (fun mask =>
-      decide ((enumCWM.map (fastTermGL4 7 9 9 4 12 mask)).sum =
+      decide ((enumCWM.map (fastTermGL4 7 9 8 5 12 mask)).sum =
         placeGL schedGL (fun c => sVoVal false mask c.1 c.2))) = true := by
   decide +kernel
 
@@ -360,7 +360,7 @@ theorem card_validCW_shape0 : Fintype.card (ValidCW shape0) = 311 := by
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
 
-theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 280 := by
+theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 306 := by
   have h := sum_validCWM_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
@@ -631,14 +631,14 @@ private theorem pairAD_GL4_eq_0 (w : ValidCW shape0) (mask : Nat) :
   rfl
 
 private theorem pairAD_GL4_eq_M (w : ValidCW shapeM) (mask : Nat) :
-    pairAD_GL4 7 9 9 4 12 mask
+    pairAD_GL4 7 9 8 5 12 mask
       [(w.val f40).val, (w.val f41).val, (w.val f42).val, (w.val f43).val] =
     pairAD_GL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) := by
   unfold pairAD_GL4 pairAD_GL
   have hm (dCut : Nat) :
-      shapeMissGL4 7 9 9 4 12 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
+      shapeMissGL4 7 9 8 5 12 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
         shapeMissGL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) dCut :=
-    shapeMissGL4_eq (sh := shapeM) rfl 7 9 9 4 rfl rfl rfl rfl w mask dCut
+    shapeMissGL4_eq (sh := shapeM) rfl 7 9 8 5 rfl rfl rfl rfl w mask dCut
   rw [Fin.sum_univ_four]
   simp only [Prod.mk.injEq]
   refine ⟨hm 4, ?_⟩
@@ -660,20 +660,20 @@ private theorem sVoVal_eq_sum (is0 : Bool) (mask : Nat) (hmask : mask < 16)
   have hplace : placeGL schedGL f = placeGL schedGL (fun c => sVoVal is0 mask c.1 c.2) := by
     cases is0
     · have hf_eq : ∀ c, f c = (enumCWM.map fun e =>
-          glMonomial (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 c).sum := by
+          glMonomial (pairAD_GL4 7 9 8 5 12 mask e).1 (pairAD_GL4 7 9 8 5 12 mask e).2 c).sum := by
         intro c
         rw [← sum_validCWM_eq_enum]
         refine Finset.sum_congr rfl fun w _ => ?_
         rw [pairAD_GL4_eq_M]; rfl
-      have hpl : placeGL schedGL f = (enumCWM.map (fastTermGL4 7 9 9 4 12 mask)).sum := by
+      have hpl : placeGL schedGL f = (enumCWM.map (fastTermGL4 7 9 8 5 12 mask)).sum := by
         have h1 : placeGL schedGL f =
             placeGL schedGL (fun c => (enumCWM.map fun e =>
-              glMonomial (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 c).sum) :=
+              glMonomial (pairAD_GL4 7 9 8 5 12 mask e).1 (pairAD_GL4 7 9 8 5 12 mask e).2 c).sum) :=
           congrArg (placeGL schedGL) (funext hf_eq)
         rw [h1, placeGL_list_sum]
         refine congrArg List.sum (List.map_congr_left fun e _ => ?_)
         unfold fastTermGL4 schedGL
-        exact glBand_horner (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 [0, 1, 2, 3, 4, 5, 6]
+        exact glBand_horner (pairAD_GL4 7 9 8 5 12 mask e).1 (pairAD_GL4 7 9 8 5 12 mask e).2 [0, 1, 2, 3, 4, 5, 6]
       rw [hpl]
       exact of_decide_eq_true (List.all_eq_true.mp sVoM_horner_ok mask (List.mem_range.mpr hmask))
     · have hf_eq : ∀ c, f c = (enumCW0.map fun e =>
@@ -693,7 +693,7 @@ private theorem sVoVal_eq_sum (is0 : Bool) (mask : Nat) (hmask : mask < 16)
         exact glBand_horner (pairAD_GL4 6 8 9 9 11 mask e).1 (pairAD_GL4 6 8 9 9 11 mask e).2 [0, 1, 2, 3, 4, 5, 6]
       rw [hpl]
       exact of_decide_eq_true (List.all_eq_true.mp sVo0_horner_ok mask (List.mem_range.mpr hmask))
-  have hcard_sh : Fintype.card (ValidCW sh) = if is0 then 311 else 280 := by
+  have hcard_sh : Fintype.card (ValidCW sh) = if is0 then 311 else 306 := by
     cases is0
     · exact card_validCW_shapeM
     · exact card_validCW_shape0
@@ -746,7 +746,7 @@ theorem guardlessLocalBound (is0 : Bool) (l : Fin 16)
     (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
     let sh := if is0 then shape0 else shapeM
     let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 311 else 280
+    let N : Nat := if is0 then 311 else 306
     let v := Fintype.card H
     let o := Fintype.card O
     let u := Fintype.card U

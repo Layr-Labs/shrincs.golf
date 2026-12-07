@@ -16,7 +16,7 @@ Provides:
 3. Generic 2-population (`jointGames_card`, for round `r = 11` guarded + `lgt`) and 3-population
    (`jointGames3_card`, for rounds `r = 0..10` guardless Model E) inclusion-exclusion theorems.
 4. Bitmask bijection `sum_powerset_eq_range_mask` (`n ∈ {3, 4}`) and exact `enumCW` enumeration
-   for `shape0` (`311`), `shapeM` (`280`), and `shapeL` (`154`).
+   for `shape0` (`311`), `shapeM` (`306`), and `shapeL` (`154`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccLocal
@@ -1013,7 +1013,7 @@ end GenericIE
 
 end ClassicalLocal
 
-/-! ### 6. Direct `ValidCW` Enumeration for Fast Kernel Summation (`N0=311`, `Nm=280`, `Nl=154`) -/
+/-! ### 6. Direct `ValidCW` Enumeration for Fast Kernel Summation (`N0=311`, `Nm=306`, `Nl=154`) -/
 
 def enumCW4 (c0 c1 c2 c3 E : Nat) : List (List Nat) :=
   (List.range (min c0 E + 1)).flatMap fun d0 =>
@@ -1029,7 +1029,7 @@ def enumCW3 (c0 c1 c2 E : Nat) : List (List Nat) :=
       if d2 ≤ c2 then [[d0, d1, d2]] else []
 
 def enumCW0 : List (List Nat) := enumCW4 6 8 9 9 11
-def enumCWM : List (List Nat) := enumCW4 7 9 9 4 12
+def enumCWM : List (List Nat) := enumCW4 7 9 8 5 12
 def enumCWL : List (List Nat) := enumCW3 9 15 21 21
 
 theorem mem_enumCW4_iff (c0 c1 c2 c3 E : Nat) (l : List Nat) :
@@ -1106,7 +1106,7 @@ theorem enumCW3_nodup (c0 c1 c2 E : Nat) : (enumCW3 c0 c1 c2 E).Nodup := by
     split_ifs at ha <;> split_ifs at hb <;> simp_all
 
 theorem enumCW0_nodup : enumCW0.Nodup := enumCW4_nodup 6 8 9 9 11
-theorem enumCWM_nodup : enumCWM.Nodup := enumCW4_nodup 7 9 9 4 12
+theorem enumCWM_nodup : enumCWM.Nodup := enumCW4_nodup 7 9 8 5 12
 theorem enumCWL_nodup : enumCWL.Nodup := enumCW3_nodup 9 15 21 21
 
 private abbrev f40 : Fin 4 := ⟨0, by decide⟩

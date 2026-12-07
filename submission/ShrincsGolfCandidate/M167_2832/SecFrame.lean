@@ -1,10 +1,20 @@
 import ShrincsGolfCandidate.M167_2832.SecCircuit
+import ShrincsGolfCandidate.M167_2832.Pis2Interp
 
 /-!
 # `M167_2832` Exact Query Framing & Planted Circuit Overlay (`SecFrame.lean`)
 
 Fast per-kind decidable decoders (`frame`, `prfFrame`, `prfMsgFrame`, `hMsgFrame`, `wotsFrame`),
 `circuitOverlay`, `AgreesOnCircuit`, and `agreesOnCircuit_overlay`.
+
+PIS-2 port (M1MAX P1, T1 part 3; overlay hunk = P2's `patches_pending/SecFrame.circuitOverlay.REFERENCE`):
+a non-pad WOTS+C leaf's two PRF answers (pairs `0`, `1`) are the four cubic coefficients, and its chain starts
+`v.sv (.ht ..)` are the cubic's values (`Pis2Seed.pisStart`). `circuitOverlay` plants `Pis2.pisPrfAns`
+(`Pis2Interp`): a non-pad leaf gets the coefficients `Pis2.pisCoefOf v.sv ..` read back from its starts at
+chains `0..3` on pairs `0`, `1` and the base answer on pairs `≥ 2`; pad leaves and BGS as in M167.
+`AgreesOnCircuit` states the non-pad relation as `prfHtPis` (`v.sv = pisStartOf (h PRF0) (h PRF1)`), the pad
+relation as `prfHtLo/Hi` restricted to `htN ≤ lf`. `circuitOverlay_agrees` needs `Pis2.PisShaped v`
+(`PisConsistent`, an abbreviation): every non-pad leaf's starts lie on the cubic through chains `0..3`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFrame
@@ -842,16 +852,16 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   rw [wirePrfMsg_of_prfMsgFrame hf]
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 32 ++ w1)
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 33 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
-    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 32).setWidth 64) = r := by
+    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 33).setWidth 64) = r := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   unfold R_BITS at hi
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · simp [hlt, show i - 64 < 32 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · simp [hlt, show i - 64 < 33 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
 
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
   let r := rOfWords (unpackWord q.2 1) (unpackWord q.2 2)
@@ -864,7 +874,7 @@ theorem hMsgFrame_wireHMsg (r : RVal) (msg : Message) :
   have hw : ∀ j, j < 8 → unpackWord (wireHMsg r msg).2 j =
       (if j = 0 then BitVec.ofNat 64 TAG_H_MSG
       else if j = 1 then r.extractLsb' 0 64
-      else if j = 2 then (r.extractLsb' 64 32).setWidth 64
+      else if j = 2 then (r.extractLsb' 64 33).setWidth 64
       else if j = 3 then msg.extractLsb' 0 64
       else if j = 4 then msg.extractLsb' 64 64
       else if j = 5 then msg.extractLsb' 128 64
@@ -1002,16 +1012,18 @@ theorem queryTag_of_wotsFrame {q : Query} {res : WotsLeaf × Nat × Node × Node
   rw [(wireHWots_of_wotsFrame hf).1]
   exact queryTag_wireHWots _ _ _ _ _ _
 
-/-! ### 4. Planted Circuit Overlay & `AgreesOnCircuit` -/
+/-! ### 4. Planted Circuit Overlay & `AgreesOnCircuit` (PIS-2) -/
 
-def circuitOverlay (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Hash :=
+/-- PIS-2 cubic shape of the start table (P2's `Pis2.PisShaped`, `Pis2Interp`). -/
+abbrev PisConsistent (v : CircuitVals) : Prop := Pis2.PisShaped v
+
+noncomputable def circuitOverlay (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Hash :=
   fun q =>
     match frame q with
     | some (s, xs) => if xs = (parents s).map (labelNode v) then v.av s else h_base q
     | none =>
       match prfFrame skSeed q with
-      | some (s0, some s1) => combinePrfAns (v.sv s0) (v.sv s1)
-      | some (s0, none) => combinePrfAns (v.sv s0) ((h_base q).extractLsb' 128 128)
+      | some (s0, os1) => Pis2.pisPrfAns v.sv (h_base q) s0 os1
       | none => h_base q
 
 structure AgreesOnCircuit (h : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Prop where
@@ -1022,62 +1034,112 @@ structure AgreesOnCircuit (h : Hash) (skSeed : BitVec 128) (v : CircuitVals) : P
   prfBgsHi : ∀ (pos : Fin (2 ^ H_TOTAL)) (owner : Fin 256) (pair : Fin 2),
     (h (wireBgsPrf pos.val 11 owner.val pair.val skSeed)).extractLsb' 128 128 =
       v.sv (.bgs11 pos owner ⟨2 * pair.val + 1, by omega⟩)
+  /-- Pad leaves (`htN ≤ lf`): the PRF pair halves are the seed cells (M167). -/
   prfHtLo : ∀ (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val))
-      (pair : Fin ((htL l.val + 1) / 2)),
+      (pair : Fin ((htL l.val + 1) / 2)), htN l.val ≤ lf.val →
     (h (wirePrfHt l.val tr.val lf.val pair.val skSeed)).extractLsb' 0 128 =
       v.sv (.ht l tr lf ⟨2 * pair.val, by have := htL_pos l.val; omega⟩)
   prfHtHi : ∀ (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val))
-      (pair : Fin ((htL l.val + 1) / 2)) (h1 : 2 * pair.val + 1 < htL l.val),
+      (pair : Fin ((htL l.val + 1) / 2)) (h1 : 2 * pair.val + 1 < htL l.val), htN l.val ≤ lf.val →
     (h (wirePrfHt l.val tr.val lf.val pair.val skSeed)).extractLsb' 128 128 =
       v.sv (.ht l tr lf ⟨2 * pair.val + 1, h1⟩)
+  /-- PIS-2 (non-pad leaves): every start is the cubic in the two PRF answers. -/
+  prfHtPis : ∀ (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val)),
+    lf.val < htN l.val → ∀ ci : Fin (htL l.val),
+      v.sv (.ht l tr lf ci) =
+        pisStartOf (h (wirePrfHt l.val tr.val lf.val 0 skSeed)) (h (wirePrfHt l.val tr.val lf.val 1 skSeed)) ci.val
 
 theorem frame_eq_none_of_queryTag_ne {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : frame q = none := by
   cases hf : frame q with
   | none => rfl
   | some r => exact absurd (queryTag_eq_zero_of_frame hf) h
 
-theorem circuitOverlay_of_prf_pair (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
-    {q : Query} {s0 s1 : Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, some s1)) :
-    circuitOverlay h_base skSeed v q = combinePrfAns (v.sv s0) (v.sv s1) := by
+theorem circuitOverlay_of_prf (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
+    {q : Query} {s0 : Seed} {os1 : Option Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, os1)) :
+    circuitOverlay h_base skSeed v q = Pis2.pisPrfAns v.sv (h_base q) s0 os1 := by
   unfold circuitOverlay; rw [hf, hp]
+
+/-- Pads and BGS: as in M167. -/
+theorem circuitOverlay_of_prf_pair (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
+    {q : Query} {s0 s1 : Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, some s1))
+    (hs0 : ∀ l tr lf ci, s0 = .ht l tr lf ci → htN l.val ≤ lf.val) :
+    circuitOverlay h_base skSeed v q = combinePrfAns (v.sv s0) (v.sv s1) := by
+  rw [circuitOverlay_of_prf h_base skSeed v hf hp]
+  cases s0 with
+  | ht l tr lf ci =>
+    rw [Pis2.pisPrfAns_pad v.sv (h_base q) l tr lf ci _ (by have := hs0 l tr lf ci rfl; omega)]; rfl
+  | bgs11 pos ow lf => rw [Pis2.pisPrfAns_bgs]; rfl
 
 theorem circuitOverlay_of_prf_single (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
-    {q : Query} {s0 : Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, none)) :
+    {q : Query} {s0 : Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, none))
+    (hs0 : ∀ l tr lf ci, s0 = .ht l tr lf ci → htN l.val ≤ lf.val) :
     circuitOverlay h_base skSeed v q = combinePrfAns (v.sv s0) ((h_base q).extractLsb' 128 128) := by
-  unfold circuitOverlay; rw [hf, hp]
+  rw [circuitOverlay_of_prf h_base skSeed v hf hp]
+  cases s0 with
+  | ht l tr lf ci =>
+    rw [Pis2.pisPrfAns_pad v.sv (h_base q) l tr lf ci _ (by have := hs0 l tr lf ci rfl; omega)]; rfl
+  | bgs11 pos ow lf => rw [Pis2.pisPrfAns_bgs]; rfl
 
-theorem circuitOverlay_agrees (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals) :
+/-- The planted PRF answer of a non-pad leaf's pair `p < 2` (the cell answer before the overlay's base). -/
+theorem circuitOverlay_wirePrfHt_nonpad (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
+    (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val)) (p : Nat)
+    (hpL : p < (htL l.val + 1) / 2) :
+    circuitOverlay h_base skSeed v (wirePrfHt l.val tr.val lf.val p skSeed) =
+      Pis2.pisPrfAns v.sv (h_base (wirePrfHt l.val tr.val lf.val p skSeed))
+        (.ht l tr lf ⟨2 * p, by have := htL_pos l.val; omega⟩)
+        (if h1 : 2 * p + 1 < htL l.val then some (.ht l tr lf ⟨2 * p + 1, h1⟩) else none) := by
+  have hfr : frame (wirePrfHt l.val tr.val lf.val p skSeed) = none :=
+    frame_eq_none_of_queryTag_ne (by rw [wirePrfHt, queryTag_wirePrf]; decide)
+  exact circuitOverlay_of_prf h_base skSeed v hfr (prfFrame_wirePrfHt skSeed l tr lf ⟨p, hpL⟩)
+
+theorem circuitOverlay_agrees (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals) (hv : PisConsistent v) :
     AgreesOnCircuit (circuitOverlay h_base skSeed v) skSeed v := by
   have hfrPrfBgs : ∀ pos owner pair, frame (wireBgsPrf pos 11 owner pair skSeed) = none :=
     fun pos owner pair => frame_eq_none_of_queryTag_ne (by rw [wireBgsPrf, queryTag_wirePrf]; decide)
   have hfrPrfHt : ∀ l tr lf pair, frame (wirePrfHt l tr lf pair skSeed) = none :=
     fun l tr lf pair => frame_eq_none_of_queryTag_ne (by rw [wirePrfHt, queryTag_wirePrf]; decide)
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  have hbgs : ∀ (s0 : Seed), (∃ pos ow lf, s0 = .bgs11 pos ow lf) →
+      ∀ l tr lf ci, s0 = .ht l tr lf ci → htN l.val ≤ lf.val := by
+    rintro s0 ⟨pos, ow, lf, rfl⟩ l tr lf' ci h; cases h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     unfold circuitOverlay canonicalQuery
     rw [frame_siteQuery s _ (List.length_map _)]
     dsimp only
     rw [if_pos rfl]
   · intro pos owner pair
-    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfBgs _ _ _) (prfFrame_wireBgsPrf skSeed pos owner pair)]
+    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfBgs _ _ _) (prfFrame_wireBgsPrf skSeed pos owner pair)
+      (hbgs _ ⟨_, _, _, rfl⟩)]
     exact extractLo_combinePrfAns _ _
   · intro pos owner pair
-    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfBgs _ _ _) (prfFrame_wireBgsPrf skSeed pos owner pair)]
+    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfBgs _ _ _) (prfFrame_wireBgsPrf skSeed pos owner pair)
+      (hbgs _ ⟨_, _, _, rfl⟩)]
     exact extractHi_combinePrfAns _ _
-  · intro l tr lf pair
+  · intro l tr lf pair hpad
+    have hpadS : ∀ l' tr' lf' ci', (Seed.ht l tr lf ⟨2 * pair.val, by have := htL_pos l.val; omega⟩ : Seed) =
+        .ht l' tr' lf' ci' → htN l'.val ≤ lf'.val := by
+      intro l' tr' lf' ci' h; cases h; exact hpad
     by_cases h1 : 2 * pair.val + 1 < htL l.val
     · have hp := prfFrame_wirePrfHt skSeed l tr lf pair
       rw [dif_pos h1] at hp
-      rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfHt _ _ _ _) hp]
+      rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfHt _ _ _ _) hp hpadS]
       exact extractLo_combinePrfAns _ _
     · have hp := prfFrame_wirePrfHt skSeed l tr lf pair
       rw [dif_neg h1] at hp
-      rw [circuitOverlay_of_prf_single h_base skSeed v (hfrPrfHt _ _ _ _) hp]
+      rw [circuitOverlay_of_prf_single h_base skSeed v (hfrPrfHt _ _ _ _) hp hpadS]
       exact extractLo_combinePrfAns _ _
-  · intro l tr lf pair h1
+  · intro l tr lf pair h1 hpad
+    have hpadS : ∀ l' tr' lf' ci', (Seed.ht l tr lf ⟨2 * pair.val, by have := htL_pos l.val; omega⟩ : Seed) =
+        .ht l' tr' lf' ci' → htN l'.val ≤ lf'.val := by
+      intro l' tr' lf' ci' h; cases h; exact hpad
     have hp := prfFrame_wirePrfHt skSeed l tr lf pair
     rw [dif_pos h1] at hp
-    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfHt _ _ _ _) hp]
+    rw [circuitOverlay_of_prf_pair h_base skSeed v (hfrPrfHt _ _ _ _) hp hpadS]
     exact extractHi_combinePrfAns _ _
+  · intro l tr lf hlf ci
+    have h4 := Pis2.htL_ge_four l.val
+    rw [circuitOverlay_wirePrfHt_nonpad h_base skSeed v l tr lf 0 (by omega),
+      circuitOverlay_wirePrfHt_nonpad h_base skSeed v l tr lf 1 (by omega)]
+    exact (Pis2.pisStartOf_pisPrfAns_of_shaped hv _ _ l tr lf hlf _ _ ci).symm
 
 end ShrincsGolfCandidate.M167_2832.SecFrame

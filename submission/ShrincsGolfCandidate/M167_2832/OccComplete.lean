@@ -14,8 +14,8 @@ Combines:
 
 exporting the two Zero-Concentration Pure-Additive moment theorems at `LOAD_R97 = 2^40 + 2^31 + 2^20`
 for any surviving position count `m ≥ M_PR = 209,076,912,225`:
-- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)` (`≤ 2^-112.753`)
-- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)` (`≤ 2^-169.856`)
+- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)` (`≤ 2^-113.727`)
+- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)` (`≤ 2^-170.352`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccComplete

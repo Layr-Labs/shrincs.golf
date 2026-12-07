@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.BudgetsCapCore
+import ShrincsGolfCandidate.M167_2832.SkipCount
 
 /-!
 # `M167_2832` Completeness & Reusable `CapReduce` Fiber Bound (`BudgetsCompleteness.lean`)
@@ -285,32 +286,110 @@ theorem QB_disj (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec
     QB_disj_all D hht skSeed glo (b := (l, x)) (b' := (l, y))
       (mem_Blocks.mpr ⟨hl, hx⟩) (mem_Blocks.mpr ⟨hl, hy⟩) (fun h => hne (congrArg Prod.snd h))
 
+/-! #### Skip rule B (`SKIP_K = 6`): block answers and block failure -/
+
+/-- The answer of block `(l, x)` at counter `c`: `gw` at the counter-`c` search query when
+`l < D_LAYERS ∧ c < htMaxCtr l`, else `0`. -/
+noncomputable def ansB (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    (gw : Dw D → BitVec 256) (l x c : Nat) : BitVec 256 :=
+  if h : l < D_LAYERS ∧ c < htMaxCtr l then
+    gw ⟨wireHWots l (htTree l (htPosToNat (repPos l x))) (htLeaf l (htPosToNat (repPos l x))) c
+        (chFix D skSeed glo l (repPos l x)).1 (chFix D skSeed glo l (repPos l x)).2,
+      memDw_ht D hht h.1 (repPos l x) h.2 _⟩
+  else 0
+
+/-- Block `(l, x)` fails: the capped search (skip rule B) on its answers returns `none`. -/
+def blockFail (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    (gw : Dw D → BitVec 256) (l x : Nat) : Prop :=
+  WotsSkip.searchSkipVal (ansB D hht skSeed glo gw l x)
+    (decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x))) (WotsSkip.skipOK l) (htMaxCtr l) 0
+    WotsSkip.SKIP_K = none
+
+theorem ansB_congr (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    {gw gw' : Dw D → BitVec 256} {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l)
+    (h : ∀ q ∈ QB D hht skSeed glo l x, gw q = gw' q) (c : Nat) :
+    ansB D hht skSeed glo gw l x c = ansB D hht skSeed glo gw' l x c := by
+  unfold ansB
+  split_ifs with hc
+  · exact h _ ((mem_QB D hht skSeed glo hl hx _).mpr ⟨c, hc.2, rfl⟩)
+  · rfl
+
+/-- `blockFail` reads `gw` only on the block's queries `QB`. -/
+theorem blockFail_congr (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    {gw gw' : Dw D → BitVec 256} {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l)
+    (h : ∀ q ∈ QB D hht skSeed glo l x, gw q = gw' q) :
+    blockFail D hht skSeed glo gw l x ↔ blockFail D hht skSeed glo gw' l x := by
+  unfold blockFail
+  rw [show ansB D hht skSeed glo gw l x = ansB D hht skSeed glo gw' l x from
+    funext (ansB_congr D hht skSeed glo hl hx h)]
+
+open Classical in
+/-- **Per-block bound under B**: at most a `qq l` fraction of the tables `gw` make block `(l, x)` fail
+(`SkipC.card_layerSkipFail_le`: counter exhaustion `fmS^R ≤ 2^-B_l` plus the skip cap
+`((N_HTX - N_SKIP)/N_SKIP)^(SKIP_K+1)`). -/
+theorem card_blockFail_le (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
+    (Fintype.card {gw : Dw D → BitVec 256 // blockFail D hht skSeed glo gw l x} : ENNReal) ≤
+      qq l * Fintype.card (Dw D → BitVec 256) := by
+  have hR : 0 < htMaxCtr l := by
+    have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
+    rcases hcases with rfl | rfl | rfl | rfl <;> decide
+  let qf : Nat → Dw D := fun c =>
+    ⟨wireHWots l (htTree l (htPosToNat (repPos l x))) (htLeaf l (htPosToNat (repPos l x)))
+        (min c (htMaxCtr l - 1)) (chFix D skSeed glo l (repPos l x)).1 (chFix D skSeed glo l (repPos l x)).2,
+      memDw_ht D hht hl (repPos l x) (by omega) _⟩
+  have hinj : ∀ i j, i < htMaxCtr l → j < htMaxCtr l → qf i = qf j → i = j := by
+    intro i j hi hj hij
+    have hq := congrArg Subtype.val hij
+    simp only [qf, Nat.min_eq_left (show i ≤ htMaxCtr l - 1 by omega),
+      Nat.min_eq_left (show j ≤ htMaxCtr l - 1 by omega)] at hq
+    have hl16 : l < 16 := lt_of_lt_of_le hl (by unfold D_LAYERS; decide)
+    have hp := htPosToNat_lt (repPos l x)
+    exact (wireHWots_inj hl16 hl16 (htTree_lt hp) (htTree_lt hp) (htLeaf_lt hl) (htLeaf_lt hl)
+      (lt_trans hi (htMaxCtr_lt_pow24 l)) (lt_trans hj (htMaxCtr_lt_pow24 l)) hq).2.2.2.1
+  have hiff : ∀ gw : Dw D → BitVec 256, blockFail D hht skSeed glo gw l x ↔
+      WotsSkip.searchSkipVal (fun i => gw (qf i)) (decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x)))
+        (WotsSkip.skipOK l) (htMaxCtr l) 0 WotsSkip.SKIP_K = none := by
+    intro gw
+    unfold blockFail
+    rw [SkipC.searchSkipVal_congr (ansB D hht skSeed glo gw l x) (fun i => gw (qf i)) _ _ (htMaxCtr l) 0
+      WotsSkip.SKIP_K]
+    intro c _ hc
+    simp only [Nat.zero_add] at hc
+    unfold ansB
+    rw [dif_pos ⟨hl, hc⟩]
+    refine congrArg gw (Subtype.ext ?_)
+    simp only [qf, Nat.min_eq_left (show c ≤ htMaxCtr l - 1 by omega)]
+  calc (Fintype.card {gw : Dw D → BitVec 256 // blockFail D hht skSeed glo gw l x} : ENNReal)
+      = (Fintype.card {gw : Dw D → BitVec 256 // WotsSkip.searchSkipVal (fun i => gw (qf i))
+          (decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x))) (WotsSkip.skipOK l) (htMaxCtr l) 0
+          WotsSkip.SKIP_K = none} : ENNReal) := by
+        exact_mod_cast Fintype.card_congr (Equiv.subtypeEquivRight hiff)
+    _ ≤ SkipC.qqB l * Fintype.card (Dw D → BitVec 256) :=
+        SkipC.card_layerSkipFail_le hl _ (carryFix_lt D skSeed glo l _) qf hinj
+    _ = qq l * Fintype.card (Dw D → BitVec 256) := rfl
+
 theorem layerFails_iff_QB (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
     (gm gw) {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
-    layerFails (hOf D glo gm gw) skSeed l (repPos l x) ↔
-      ∀ q ∈ QB D hht skSeed glo l x,
-        decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x)) (gw q) = none := by
+    layerFails (hOf D glo gm gw) skSeed l (repPos l x) ↔ blockFail D hht skSeed glo gw l x := by
   have hcur : htCanonCurPos (hOf D glo gm gw) skSeed l (repPos l x) = chFix D skSeed glo l (repPos l x) :=
     htCanonCurPos_congr (fun q hq => hOf_tag_lt3 D glo gm gw q (by omega)) _ _ _
   have hcar : htCanonCarryPos (hOf D glo gm gw) skSeed l (repPos l x) = carryFix D skSeed glo l (repPos l x) :=
     htCanonCarryPos_congr (fun q hq => hOf_tag_lt3 D glo gm gw q (by omega)) _ _ _
   rw [layerFails_iff, hcur, hcar]
-  constructor
-  · intro hall q hq
-    obtain ⟨c, hc, hqc⟩ := (mem_QB D hht skSeed glo hl hx q).mp hq
-    have := hall c hc
-    rw [hOf_w D glo gm gw _ (memDw_ht D hht hl (repPos l x) hc _)] at this
-    rw [show q = ⟨_, memDw_ht D hht hl (repPos l x) hc (chFix D skSeed glo l (repPos l x))⟩ from Subtype.ext hqc]
-    exact this
-  · intro hall c hc
-    rw [hOf_w D glo gm gw _ (memDw_ht D hht hl (repPos l x) hc _)]
-    exact hall _ ((mem_QB D hht skSeed glo hl hx _).mpr ⟨c, hc, rfl⟩)
+  unfold blockFail
+  rw [SkipC.searchSkipVal_congr _ (ansB D hht skSeed glo gw l x) _ _ (htMaxCtr l) 0 WotsSkip.SKIP_K]
+  intro c _ hc
+  simp only [Nat.zero_add] at hc
+  rw [hOf_w D glo gm gw _ (memDw_ht D hht hl (repPos l x) hc _)]
+  unfold ansB
+  rw [dif_pos ⟨hl, hc⟩]
 
-/-- Rejected layer-`l` prefixes under `gw`. -/
+open Classical in
+/-- Rejected layer-`l` prefixes under `gw` (skip rule B: the block's capped search fails). -/
 noncomputable def badSet (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
     (gw : Dw D → BitVec 256) (l : Nat) : Finset Nat :=
-  (Finset.range (nL l)).filter (fun x => ∀ q ∈ QB D hht skSeed glo l x,
-    decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x)) (gw q) = none)
+  (Finset.range (nL l)).filter (fun x => blockFail D hht skSeed glo gw l x)
 
 /-- Unified concentration event (`nL l / 32` threshold on every layer). -/
 def ConcBad32 (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
@@ -365,8 +444,7 @@ def hitPos (skSeed : BitVec 128) (glo : Dlo D → BitVec 256) (gw : Dw D → Bit
 
 def blockBad (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
     (gw : Dw D → BitVec 256) (b : Nat × Nat) : Prop :=
-  ∀ q ∈ QB D hht skSeed glo b.1 b.2,
-    decodeHWotsTarget b.1 (carryFix D skSeed glo b.1 (repPos b.1 b.2)) (gw q) = none
+  blockFail D hht skSeed glo gw b.1 b.2
 
 def BadM (skSeed : BitVec 128) (glo : Dlo D → BitVec 256) (gw : Dw D → BitVec 256) (u : BitVec 256) : Prop :=
   ¬ DecPos (targetFnFix D skSeed glo) (goodPos D skSeed glo gw) u
@@ -490,46 +568,36 @@ theorem rr_le (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 2
   · apply ENNReal.inv_le_inv.mpr
     exact_mod_cast good_card_ge D hht skSeed glo gw hE
 
-private def BadQ (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
-    (S : Finset (Nat × Nat)) (q : Dw D) (u : BitVec 256) : Prop :=
-  ∀ b ∈ S, q ∈ QB D hht skSeed glo b.1 b.2 →
-    decodeHWotsTarget b.1 (carryFix D skSeed glo b.1 (repPos b.1 b.2)) u = none
-
 open Classical in
 theorem card_gw_allBad (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
     (β : List (Nat × Nat)) (hβ : ∀ b ∈ β, b ∈ Blocks) :
     (Fintype.card {gw : Dw D → BitVec 256 // ∀ b ∈ β, blockBad D hht skSeed glo gw b} : ENNReal) ≤
       (∏ b ∈ β.toFinset, qq b.1) * Fintype.card (Dw D → BitVec 256) := by
   have hS : ∀ b ∈ β.toFinset, b ∈ Blocks := fun b hb => hβ b (List.mem_toFinset.mp hb)
-  have hsub : Fintype.card {gw : Dw D → BitVec 256 // ∀ b ∈ β, blockBad D hht skSeed glo gw b} ≤
-      Fintype.card {gw : Dw D → BitVec 256 //
-        ∀ q ∈ β.toFinset.biUnion (fun b => QB D hht skSeed glo b.1 b.2), BadQ D hht skSeed glo β.toFinset q (gw q)} := by
-    apply Fintype.card_subtype_mono
-    intro gw hgw q _ b hb hq
-    exact hgw b (List.mem_toFinset.mp hb) q hq
-  have hprod : ∏ q ∈ β.toFinset.biUnion (fun b => QB D hht skSeed glo b.1 b.2),
-      (Fintype.card {u : BitVec 256 // BadQ D hht skSeed glo β.toFinset q u} : ENNReal) / 2 ^ 256 ≤
-        ∏ b ∈ β.toFinset, qq b.1 := by
-    rw [Finset.prod_biUnion (fun b hb b' hb' hne => QB_disj_all D hht skSeed glo (hS b hb) (hS b' hb') hne)]
-    apply Finset.prod_le_prod'; intro b hb
-    have hbB := mem_Blocks.mp (hS b hb)
-    calc ∏ q ∈ QB D hht skSeed glo b.1 b.2,
-          (Fintype.card {u : BitVec 256 // BadQ D hht skSeed glo β.toFinset q u} : ENNReal) / 2 ^ 256
-        ≤ ∏ _q ∈ QB D hht skSeed glo b.1 b.2, failMass (decodeHWotsTarget b.1 0) := by
-          apply Finset.prod_le_prod'; intro q hq
-          rw [← failMass_decodeHWotsTarget_eq_zero b.1 _ (carryFix_lt D skSeed glo b.1 _), failMass_eq_card_subtype]
-          apply ENNReal.div_le_div_right
-          exact_mod_cast Fintype.card_subtype_mono _ _ (fun u (hu : BadQ D hht skSeed glo β.toFinset q u) => hu b hb hq)
-      _ = failMass (decodeHWotsTarget b.1 0) ^ htMaxCtr b.1 := by rw [Finset.prod_const, QB_card D hht skSeed glo hbB.1 hbB.2]
-      _ ≤ qq b.1 := fm_pow_le_qq hbB.1
+  have h := SkipC.card_forall_blocks_le (fun b : Nat × Nat => QB D hht skSeed glo b.1 b.2)
+    (fun b gw => blockBad D hht skSeed glo gw b) (fun b => qq b.1) β.toFinset
+    (fun b hb gw gw' hagree => blockFail_congr D hht skSeed glo (mem_Blocks.mp (hS b hb)).1
+      (mem_Blocks.mp (hS b hb)).2 hagree)
+    (fun b hb b' hb' hne => QB_disj_all D hht skSeed glo (hS b hb) (hS b' hb') hne)
+    (fun b hb => card_blockFail_le D hht skSeed glo (mem_Blocks.mp (hS b hb)).1 (mem_Blocks.mp (hS b hb)).2)
   calc (Fintype.card {gw : Dw D → BitVec 256 // ∀ b ∈ β, blockBad D hht skSeed glo gw b} : ENNReal)
-      ≤ Fintype.card {gw : Dw D → BitVec 256 //
-          ∀ q ∈ β.toFinset.biUnion (fun b => QB D hht skSeed glo b.1 b.2), BadQ D hht skSeed glo β.toFinset q (gw q)} := by
-        exact_mod_cast hsub
-    _ = (∏ q ∈ β.toFinset.biUnion (fun b => QB D hht skSeed glo b.1 b.2),
-          (Fintype.card {u : BitVec 256 // BadQ D hht skSeed glo β.toFinset q u} : ENNReal) / 2 ^ 256) *
-          Fintype.card (Dw D → BitVec 256) := card_fun_forall_dep _ (BadQ D hht skSeed glo β.toFinset)
-    _ ≤ (∏ b ∈ β.toFinset, qq b.1) * Fintype.card (Dw D → BitVec 256) := by gcongr
+      = (Fintype.card {gw : Dw D → BitVec 256 // ∀ b ∈ β.toFinset, blockBad D hht skSeed glo gw b} : ENNReal) := by
+        exact_mod_cast Fintype.card_congr (Equiv.subtypeEquivRight (fun gw => by
+          simp only [List.mem_toFinset]))
+    _ ≤ _ := h
+
+open Classical in
+/-- **At least `k` failing layer-`l` blocks** (skip rule B). -/
+theorem badSet_card_ge_le (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256)
+    {l : Nat} (hl : l < D_LAYERS) (k : Nat) :
+    ((Finset.univ.filter fun gw : Dw D → BitVec 256 => k ≤ (badSet D hht skSeed glo gw l).card).card : ENNReal) ≤
+      ((nL l).choose k : ENNReal) * qq l ^ k * Fintype.card (Dw D → BitVec 256) :=
+  SkipC.card_ge_k_bad_le (nL l) k (QB D hht skSeed glo l) (QB_disj D hht skSeed glo hl)
+    (fun x gw => blockFail D hht skSeed glo gw l x)
+    (fun x hx gw gw' h => blockFail_congr D hht skSeed glo hl hx h) (qq l)
+    (fun x hx => card_blockFail_le D hht skSeed glo hl hx)
+    (fun gw => badSet D hht skSeed glo gw l)
+    (fun gw x => by simp only [badSet, Finset.mem_filter, Finset.mem_range])
 
 /-! ### 4. Trial Lists, `CapEv`, and `cap_link` -/
 
@@ -754,14 +822,7 @@ theorem fiber_conc_gw_bound (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo 
       ((Finset.univ.filter fun gw : Dw D → BitVec 256 => nL l / 32 ≤ (badSet D hht skSeed glo gw l).card).card : ENNReal) ≤
         ENNReal.ofReal ((1 / 2) ^ 299) * Bw := by
     intro l hl
-    have h := ratio_count_ge_dep (α := Dw D) (nL l) (nL l / 32) (htMaxCtr l) (QB D hht skSeed glo l)
-      (fun x hx => QB_card D hht skSeed glo hl hx) (QB_disj D hht skSeed glo hl)
-      (fun x => decodeHWotsTarget l (carryFix D skSeed glo l (repPos l x)))
-      (failMass (decodeHWotsTarget l 0))
-      (fun x _ => le_of_eq (failMass_decodeHWotsTarget_eq_zero l _ (carryFix_lt D skSeed glo l _)))
-      (fun gw => badSet D hht skSeed glo gw l)
-      (fun gw x => by simp only [badSet, Finset.mem_filter, Finset.mem_range])
-    exact le_trans h (mul_le_mul' (conc_tail32 hl) le_rfl)
+    exact le_trans (badSet_card_ge_le D hht skSeed glo hl (nL l / 32)) (mul_le_mul' (conc_tail32 hl) le_rfl)
   have hU : (Finset.univ.filter fun gw : Dw D → BitVec 256 => ConcBad32 D hht skSeed glo gw) ⊆
       (Finset.range D_LAYERS).biUnion (fun l => Finset.univ.filter
         fun gw : Dw D → BitVec 256 => nL l / 32 ≤ (badSet D hht skSeed glo gw l).card) := by

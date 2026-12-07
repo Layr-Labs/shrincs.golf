@@ -16,7 +16,7 @@ Bit-exact match to `wave3_ref.c` lines 429–479 (`decode_hmsg`):
   - `w2 < HMSG_M2_LIM` (`= HMSG_Q2 * HMSG_NM5`)
   - `w3 < HMSG_M2_LIM`
   - `G = (rem54 / HMSG_M1_BASE) * HMSG_Q2 + (w2 / HMSG_NM5) < HMSG_GATE_LIM` (`= HMSG_K_MSG * HMSG_T_MSG`)
-- `carry_msg = G % HMSG_T_MSG` (`< 83,531`).
+- `carry_msg = G % HMSG_T_MSG` (`< 89,584`).
 - Exact uniform fiber `HMsgFiber = Fin HMSG_K_MSG × Fin HMSG_Q2` of size `HMSG_MULT = HMSG_K_MSG * HMSG_Q2`
   for every `(gd, carry_msg)` and for any target carry function `targetFn : Nat → Nat`.
 -/
@@ -146,18 +146,18 @@ theorem unpackRank5_packRank5 (q : Fin HMSG_Q2) (d : Fin 5 → Fin BGS_NM) (j : 
   apply Fin.ext
   change (((packRank5 q d).toNat % HMSG_NM5) / BGS_NM ^ j.val) % BGS_NM = (d j).val
   rw [packRank5_mod]
-  have h0 : (d 0).val < 280 := (d 0).isLt
-  have h1 : (d 1).val < 280 := (d 1).isLt
-  have h2 : (d 2).val < 280 := (d 2).isLt
-  have h3 : (d 3).val < 280 := (d 3).isLt
-  have h4 : (d 4).val < 280 := (d 4).isLt
+  have h0 : (d 0).val < 306 := (d 0).isLt
+  have h1 : (d 1).val < 306 := (d 1).isLt
+  have h2 : (d 2).val < 306 := (d 2).isLt
+  have h3 : (d 3).val < 306 := (d 3).isLt
+  have h4 : (d 4).val < 306 := (d 4).isLt
   unfold BGS_NM
   fin_cases j
-  · change (_ / 280 ^ 0) % 280 = (d 0).val; omega
-  · change (_ / 280 ^ 1) % 280 = (d 1).val; omega
-  · change (_ / 280 ^ 2) % 280 = (d 2).val; omega
-  · change (_ / 280 ^ 3) % 280 = (d 3).val; omega
-  · change (_ / 280 ^ 4) % 280 = (d 4).val; omega
+  · change (_ / 306 ^ 0) % 306 = (d 0).val; omega
+  · change (_ / 306 ^ 1) % 306 = (d 1).val; omega
+  · change (_ / 306 ^ 2) % 306 = (d 2).val; omega
+  · change (_ / 306 ^ 3) % 306 = (d 3).val; omega
+  · change (_ / 306 ^ 4) % 306 = (d 4).val; omega
 
 theorem packRank5_unpackRank5 {w : BitVec 64} (hw : w.toNat < HMSG_M2_LIM) :
     packRank5 ⟨w.toNat / HMSG_NM5, by

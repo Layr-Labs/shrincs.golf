@@ -36,18 +36,18 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Section 1: Glue Blocks (`0..13`, `125..131`, `170..173`, `213..240`) -/
 
-private def uwmPro     : List (BitVec 32) := CODE_unrank_wots_mitm_sg.take 14
-private def uwmPostDm  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 123).take 7
-private def uwmRInit   : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 168).take 4
-private def uwmPadChk  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 211).take 2
-private def uwmPadWr   : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 213).take 1
-private def uwmS1Init  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 214).take 2
-private def uwmS1Body  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 216).take 4
-private def uwmS1Next  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 220).take 2
-private def uwmS1Miss  : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 222).take 1
-private def uwmS1Hit   : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 223).take 1
-private def uwmS1Store : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 224).take 1
-private def uwmEp      : List (BitVec 32) := (CODE_unrank_wots_mitm_sg.drop 225).take 14
+private def uwmPro     : List (BitVec 32) := CODE_unrank_wots_mitm.take 14
+private def uwmPostDm  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 125).take 7
+private def uwmRInit   : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 170).take 4
+private def uwmPadChk  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 213).take 2
+private def uwmPadWr   : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 215).take 1
+private def uwmS1Init  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 216).take 2
+private def uwmS1Body  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 218).take 4
+private def uwmS1Next  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 222).take 2
+private def uwmS1Miss  : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 224).take 1
+private def uwmS1Hit   : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 225).take 1
+private def uwmS1Store : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 226).take 1
+private def uwmEp      : List (BitVec 32) := (CODE_unrank_wots_mitm.drop 227).take 14
 
 shrincs_block uwmProSym     := symRun {} uwmPro     0x1000#64 20
 shrincs_block uwmPostDmSym  := symRun {} uwmPostDm  0x1000#64 12
@@ -129,11 +129,11 @@ private theorem not_mem_callerClob_cases (r : Reg) (hr : r ∉ callerClob) :
     first | exact absurd (by decide) hr | decide
 
 private theorem uwm_s1i_loop {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_unrank_wots_mitm_sg)
+    (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (ly : Nat) (_hly : ly < 4) (digs : WotsDigits) :
     ∀ (rem i : Nat), i + rem = htL ly → 0 < rem →
     ∀ (s : MachineState),
-      s.pc = base + 0x360#64 →
+      s.pc = base + 0x368#64 →
       WotsDigsInMem s digs (htL ly) →
       s.getReg .x8  = BitVec.ofNat 64 (htL ly) →
       s.getReg .x22 = BitVec.ofNat 64 (htW ly - 2) →
@@ -143,7 +143,7 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
       ∃ st cyc t,
         Steps image s st cyc t ∧
         cyc ≤ 8 * rem ∧
-        t.pc = base + 0x380#64 ∧
+        t.pc = base + 0x388#64 ∧
         RegsPreserved uwmS1Clob s t ∧
         MemEqOutside [] s t ∧
         t.getReg .x6 = BitVec.ofNat 64 (((List.range' i rem).find? (fun c => wotsNat digs c == htW ly - 2)).getD 0) := by
@@ -161,11 +161,11 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
         Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega)]; ring
     have haddr_nat : (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * i)).toNat = 0x1260 + 8 * i := by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_WOTS_DIGS]; omega
-    have hblkB := symRun_reloc uwmS1BodySym uwmIndepS1Body (CodeAt.sub hcode 216 4 (by decide)) s hpc
+    have hblkB := symRun_reloc uwmS1BodySym uwmIndepS1Body (CodeAt.sub hcode 218 4 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, uwmS1BodySym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
           rw [sh_3, h5, h27, hi_sh3, BitVec.add_zero]
           exact accessValid_of_align8 (by rw [haddr_nat]; omega) (by rw [haddr_nat]; omega))
-    set s1 := uwmS1BodySym.res.st.toState s (uwmS1BodySym.res.pc.eval s + ((base + 0x360#64) - 0x1000#64))
+    set s1 := uwmS1BodySym.res.st.toState s (uwmS1BodySym.res.pc.eval s + ((base + 0x368#64) - 0x1000#64))
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty uwmMemS1Body s _
     have hs1pr : RegsPreserved [.x7, .x28] s s1 := regsPreserved_of_sym uwmPresS1Body s _
     have hdig_lt : wotsNat digs i < 64 := by
@@ -173,30 +173,30 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
     have hld : s.getMem (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (wotsNat digs i) :=
       hdigs i hi_lt
     by_cases hhit : wotsNat digs i = htW ly - 2
-    · have hs1pc : s1.pc = base + 0x37c#64 := by
+    · have hs1pc : s1.pc = base + 0x384#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmS1BodySym.res]
         rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval, Addr.eval]
                                 rw [sh_3, h5, h27, h22, hi_sh3, hld, hhit]; simp)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x360#64 0x101c#64 0x37c#64 (by decide)
-      have hblkH := symRun_reloc uwmS1HitSym uwmIndepS1Hit (CodeAt.sub hcode 223 1 (by decide)) s1 hs1pc (by trivial)
-      set t := uwmS1HitSym.res.st.toState s1 (uwmS1HitSym.res.pc.eval s1 + ((base + 0x37c#64) - 0x1000#64))
-      have htpc : t.pc = base + 0x380#64 := by
+        dsimp only [E.eval]; exact bv_reloc_off base 0x368#64 0x101c#64 0x384#64 (by decide)
+      have hblkH := symRun_reloc uwmS1HitSym uwmIndepS1Hit (CodeAt.sub hcode 225 1 (by decide)) s1 hs1pc (by trivial)
+      set t := uwmS1HitSym.res.st.toState s1 (uwmS1HitSym.res.pc.eval s1 + ((base + 0x384#64) - 0x1000#64))
+      have htpc : t.pc = base + 0x388#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmS1HitSym.res, E.eval]
-        exact bv_reloc_off base 0x37c#64 0x1004#64 0x380#64 (by decide)
+        exact bv_reloc_off base 0x384#64 0x1004#64 0x388#64 (by decide)
       refine ⟨_, _, t, hblkB.trans hblkH, by dsimp only [uwmS1BodySym.res, uwmS1HitSym.res]; omega,
         htpc, (hs1pr.sgWeaken (by decide)).sgComp ((regsPreserved_of_sym uwmPresS1Hit s1 _).sgWeaken (by decide)),
         hs1m.trans (memEqOutside_of_sym_empty uwmMemS1Hit s1 _), ?_⟩
       rw [find?_range_succ, if_pos (beq_iff_eq.mpr hhit), Option.getD_some]
       rw [SymState.toState_getReg]; dsimp only [uwmS1HitSym.res, RegFile.get, E.eval]
       exact (hs1pr .x5 (by simp)).trans h5
-    · have hs1pc : s1.pc = base + 0x370#64 := by
+    · have hs1pc : s1.pc = base + 0x378#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmS1BodySym.res]
         rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval, Addr.eval]
                                  rw [sh_3, h5, h27, h22, hi_sh3, hld, beq_eq_false_iff_ne]
                                  exact sg_bv_ofNat_ne (by omega) (by omega) hhit)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x360#64 0x1010#64 0x370#64 (by decide)
-      have hblkNx := symRun_reloc uwmS1NextSym uwmIndepS1Next (CodeAt.sub hcode 220 2 (by decide)) s1 hs1pc (by trivial)
-      set s2 := uwmS1NextSym.res.st.toState s1 (uwmS1NextSym.res.pc.eval s1 + ((base + 0x370#64) - 0x1000#64))
+        dsimp only [E.eval]; exact bv_reloc_off base 0x368#64 0x1010#64 0x378#64 (by decide)
+      have hblkNx := symRun_reloc uwmS1NextSym uwmIndepS1Next (CodeAt.sub hcode 222 2 (by decide)) s1 hs1pc (by trivial)
+      set s2 := uwmS1NextSym.res.st.toState s1 (uwmS1NextSym.res.pc.eval s1 + ((base + 0x378#64) - 0x1000#64))
       have hs2m : MemEqOutside [] s s2 := hs1m.trans (memEqOutside_of_sym_empty uwmMemS1Next s1 _)
       have hs2pr1 : RegsPreserved [.x5] s1 s2 := regsPreserved_of_sym uwmPresS1Next s1 _
       have hs2pr : RegsPreserved uwmS1Clob s s2 := (hs1pr.sgWeaken (by decide)).sgComp (hs2pr1.sgWeaken (by decide))
@@ -206,15 +206,15 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
         rw [bv_ult_iff, h5_next, hs1pr .x8 (by simp), h8, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
       cases rem' with
       | zero =>
-        have hs2pc : s2.pc = base + 0x378#64 := by
+        have hs2pc : s2.pc = base + 0x380#64 := by
           rw [SymState.toState_pc]; dsimp only [uwmS1NextSym.res]
           rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact Bool.eq_false_iff.mpr (mt hult.mp (by omega)))]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x370#64 0x1008#64 0x378#64 (by decide)
-        have hblkMs := symRun_reloc uwmS1MissSym uwmIndepS1Miss (CodeAt.sub hcode 222 1 (by decide)) s2 hs2pc (by trivial)
-        set t := uwmS1MissSym.res.st.toState s2 (uwmS1MissSym.res.pc.eval s2 + ((base + 0x378#64) - 0x1000#64))
-        have htpc : t.pc = base + 0x380#64 := by
+          dsimp only [E.eval]; exact bv_reloc_off base 0x378#64 0x1008#64 0x380#64 (by decide)
+        have hblkMs := symRun_reloc uwmS1MissSym uwmIndepS1Miss (CodeAt.sub hcode 224 1 (by decide)) s2 hs2pc (by trivial)
+        set t := uwmS1MissSym.res.st.toState s2 (uwmS1MissSym.res.pc.eval s2 + ((base + 0x380#64) - 0x1000#64))
+        have htpc : t.pc = base + 0x388#64 := by
           rw [SymState.toState_pc]; dsimp only [uwmS1MissSym.res, E.eval]
-          exact bv_reloc_off base 0x378#64 0x1008#64 0x380#64 (by decide)
+          exact bv_reloc_off base 0x380#64 0x1008#64 0x388#64 (by decide)
         have htpr2 : RegsPreserved [] s2 t := regsPreserved_of_sym uwmPresS1Miss s2 _
         refine ⟨_, _, t, (hblkB.trans hblkNx).trans hblkMs,
           by dsimp only [uwmS1BodySym.res, uwmS1NextSym.res, uwmS1MissSym.res]; omega,
@@ -222,10 +222,10 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
         rw [find?_range_succ, if_neg (by simp [hhit]), find?_range_zero, Option.getD_none]
         exact (htpr2 .x6 (by simp)).trans ((hs2pr1 .x6 (by simp)).trans ((hs1pr .x6 (by simp)).trans h6))
       | succ rem'' =>
-        have hs2pc : s2.pc = base + 0x360#64 := by
+        have hs2pc : s2.pc = base + 0x368#64 := by
           rw [SymState.toState_pc]; dsimp only [uwmS1NextSym.res]
           rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; exact hult.mpr (by omega))]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x370#64 0x0ff0#64 0x360#64 (by decide)
+          dsimp only [E.eval]; exact bv_reloc_off base 0x378#64 0xff0#64 0x368#64 (by decide)
         have hs2_5 : s2.getReg .x5 = BitVec.ofNat 64 (i + 1) := by
           rw [SymState.toState_getReg]; dsimp only [uwmS1NextSym.res, RegFile.get, E.eval, BinOp.eval]; exact h5_next
         obtain ⟨stR, cycR, t, hstR, hcycR, htpc, htpr, htm, ht6⟩ :=
@@ -243,13 +243,13 @@ private theorem uwm_s1i_loop {image : Image} {base : Word}
 /-! ### Section 3: Body (`base + 0x38` → `base + 0x38c`) & Full `unrankWotsMitM_spec` -/
 
 private theorem uwm_body_spec {image : Image}
-    (hcode : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_sg)
+    (hcode : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm)
     (hdm : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64)
     (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly)
     (s1 : MachineState) (hs1pc : s1.pc = SG_PC_unrank_wots_mitm + 0x38#64)
     (hro : RodataAt s1)
     (hdpA : Dp0TableAt s1 ADDR_DP0_A 11 43 419)
-    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 53 470)
+    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 53 469)
     (hcum : CumATableAt s1)
     (ha0 : s1.getReg .x10 = BitVec.ofNat 64 ly)
     (ha1 : s1.getReg .x11 = BitVec.ofNat 64 rank)
@@ -258,7 +258,7 @@ private theorem uwm_body_spec {image : Image}
     ∃ st cyc t,
       Steps image s1 st cyc t ∧
       cyc ≤ 49500 ∧
-      t.pc = SG_PC_unrank_wots_mitm + 0x384#64 ∧
+      t.pc = SG_PC_unrank_wots_mitm + 0x38c#64 ∧
       t.getReg .x2 = s1.getReg .x2 ∧
       t.getReg .x3 = s1.getReg .x3 ∧
       t.getReg .x4 = s1.getReg .x4 ∧
@@ -292,22 +292,22 @@ private theorem uwm_body_spec {image : Image}
   dsimp only [spM, s0, c0, rem, rCnt] at hprops
   obtain ⟨hs0V, hc01, hrem128, hrPos, hr63, hrkL_lt, hrkR_lt, hunrank_eq⟩ := hprops
   -- 2. Call `divmod_128_64` (`124`)
-  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff9e8#21)) := by
-    rw [CodeAt.fetch_at hcode 122 0x9e9ff0ef#32 rfl s2 hs2pc]; rfl
+  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff960#21)) := by
+    rw [CodeAt.fetch_at hcode 124 0x961ff0ef#32 rfl s2 hs2pc]; rfl
   have hstCall := Steps.of_jal_ra hf_call
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff9e8#21)
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff960#21)
   have hs3pc : s3.pc = SG_PC_divmod_128_64 := by
-    change s2.pc + signExtend21 0x1ff9e8#21 = SG_PC_divmod_128_64
+    change s2.pc + signExtend21 0x1ff960#21 = SG_PC_divmod_128_64
     rw [hs2pc]; decide
-  have hs3_x1 : s3.getReg .x1 = base + 0x1ec#64 := by
-    change s2.pc + 4#64 = base + 0x1ec#64; rw [hs2pc]; decide
+  have hs3_x1 : s3.getReg .x1 = base + 0x1f4#64 := by
+    change s2.pc + 4#64 = base + 0x1f4#64; rw [hs2pc]; decide
   have hV_eq : (BitVec.ofNat 64 rem).toNat + (BitVec.ofNat 64 (rem / 2 ^ 64)).toNat * 2 ^ 64 = rem := by
     have hhi : rem / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact hrem128)
     rw [BitVec.toNat_ofNat, bv_ofNat_toNat_of_lt hhi, Nat.mul_comm]; exact Nat.mod_add_div rem (2 ^ 64)
   obtain ⟨s4, stDm, cycDm, _, hcycDm, hstDm, hs4pc', hs4_10, hs4_11, hs4_12, hs4pr3, hs4m3⟩ :=
     divmod128_64_spec hdm s3 hs3pc (BitVec.ofNat 64 rem) (BitVec.ofNat 64 (rem / 2 ^ 64)) rCnt hrPos hr63
       hs2_10 hs2_11 hs2_12
-  have hs4pc : s4.pc = base + 0x1ec#64 := by rw [hs4pc', hs3_x1]; decide
+  have hs4pc : s4.pc = base + 0x1f4#64 := by rw [hs4pc', hs3_x1]; decide
   have hs4m2 : MemEqOutside [] s2 s4 := fun a _ => hs4m3 a
   have hq64 : rem / rCnt < 2 ^ 64 := by
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc01 with h0 | h1
@@ -322,11 +322,11 @@ private theorem uwm_body_spec {image : Image}
       change ((s2.setReg .x1 (s2.pc + 4#64)).setPC _).getReg r = s2.getReg r
       rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (uwmKeep_ne_x1 r hr).symm])
   -- 3. Post-divmod setup (`125..131`)
-  have hblkPD := symRun_reloc uwmPostDmSym uwmIndepPostDm (CodeAt.sub hcode 123 7 (by decide)) s4 hs4pc (by trivial)
-  set s5 := uwmPostDmSym.res.st.toState s4 (uwmPostDmSym.res.pc.eval s4 + ((base + 0x1ec#64) - 0x1000#64))
-  have hs5pc : s5.pc = base + 0x208#64 := by
+  have hblkPD := symRun_reloc uwmPostDmSym uwmIndepPostDm (CodeAt.sub hcode 125 7 (by decide)) s4 hs4pc (by trivial)
+  set s5 := uwmPostDmSym.res.st.toState s4 (uwmPostDmSym.res.pc.eval s4 + ((base + 0x1f4#64) - 0x1000#64))
+  have hs5pc : s5.pc = base + 0x210#64 := by
     rw [SymState.toState_pc]; dsimp only [uwmPostDmSym.res, E.eval]
-    exact bv_reloc_off base 0x1ec#64 0x101c#64 0x208#64 (by decide)
+    exact bv_reloc_off base 0x1f4#64 0x101c#64 0x210#64 (by decide)
   have hs5m4 : MemEqOutside [] s4 s5 := memEqOutside_of_sym_empty uwmMemPostDm s4 _
   have hs5pr4 : RegsPreserved uwmPostDmClob s4 s5 := regsPreserved_of_sym uwmPresPostDm s4 _
   have hs5_keep : ∀ r, r ∈ uwmBodyKeep →
@@ -354,11 +354,11 @@ private theorem uwm_body_spec {image : Image}
       ((hs5_keep .x19 (by decide)).trans hs2_19) ((hs5_keep .x20 (by decide)).trans hs2_20)
       ((hs5_keep .x22 (by decide)).trans hs2_22) hs5_27 hs5_10 hs5_11 hs5_12 hs5_25
   -- 5. Setup for right half (`170..173`)
-  have hblkRI := symRun_reloc uwmRInitSym uwmIndepRInit (CodeAt.sub hcode 168 4 (by decide)) s6 hs6pc (by trivial)
-  set s7 := uwmRInitSym.res.st.toState s6 (uwmRInitSym.res.pc.eval s6 + ((base + 0x2a0#64) - 0x1000#64))
-  have hs7pc : s7.pc = base + 0x2b0#64 := by
+  have hblkRI := symRun_reloc uwmRInitSym uwmIndepRInit (CodeAt.sub hcode 170 4 (by decide)) s6 hs6pc (by trivial)
+  set s7 := uwmRInitSym.res.st.toState s6 (uwmRInitSym.res.pc.eval s6 + ((base + 0x2a8#64) - 0x1000#64))
+  have hs7pc : s7.pc = base + 0x2b8#64 := by
     rw [SymState.toState_pc]; dsimp only [uwmRInitSym.res, E.eval]
-    exact bv_reloc_off base 0x2a0#64 0x1010#64 0x2b0#64 (by decide)
+    exact bv_reloc_off base 0x2a8#64 0x1010#64 0x2b8#64 (by decide)
   have hs7m6 : MemEqOutside [] s6 s7 := memEqOutside_of_sym_empty uwmMemRInit s6 _
   have hs7pr6 : RegsPreserved uwmRInitClob s6 s7 := regsPreserved_of_sym uwmPresRInit s6 _
   have hs7_keep : ∀ r, r ∈ uwmBodyKeep →
@@ -432,19 +432,19 @@ private theorem uwm_body_spec {image : Image}
       intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; exact ⟨_, List.mem_cons_self .., by omega, by omega⟩)
     exact (h6.trans (sgMemEq_nil_weaken hs7m6)).trans h8
   -- 7. Pad digit 21 if htL ly = 21 (`213..215`)
-  have hblkPC := symRun_reloc uwmPadChkSym uwmIndepPadChk (CodeAt.sub hcode 211 2 (by decide)) s8 hs8pc (by trivial)
-  set s9a := uwmPadChkSym.res.st.toState s8 (uwmPadChkSym.res.pc.eval s8 + ((base + 0x34c#64) - 0x1000#64))
+  have hblkPC := symRun_reloc uwmPadChkSym uwmIndepPadChk (CodeAt.sub hcode 213 2 (by decide)) s8 hs8pc (by trivial)
+  set s9a := uwmPadChkSym.res.st.toState s8 (uwmPadChkSym.res.pc.eval s8 + ((base + 0x354#64) - 0x1000#64))
   have hs9am : MemEqOutside [] s8 s9a := memEqOutside_of_sym_empty uwmMemPadChk s8 _
   have hs9apr : RegsPreserved [.x5] s8 s9a := regsPreserved_of_sym uwmPresPadChk s8 _
-  have hpad : ∃ stP cycP s9, Steps image s8 stP cycP s9 ∧ cycP ≤ 3 ∧ s9.pc = base + 0x358#64 ∧
+  have hpad : ∃ stP cycP s9, Steps image s8 stP cycP s9 ∧ cycP ≤ 3 ∧ s9.pc = base + 0x360#64 ∧
       RegsPreserved [.x5] s8 s9 ∧ MemEqOutside [(0x1308, 0x1310)] s8 s9 ∧
       WotsDigsInMem s9 (unrankWots ly rank) (htL ly) ∧
       s9.getMem (ADDR_WOTS_DIGS + 168#64) = BitVec.ofNat 64 (wotsNat (unrankWots ly rank) 21) := by
     by_cases hL22eq : htL ly = 22
-    · have hs9apc : s9a.pc = base + 0x358#64 := by
+    · have hs9apc : s9a.pc = base + 0x360#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmPadChkSym.res]
         rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs8_8, hL22eq]; decide)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x34c#64 0x100c#64 0x358#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0x354#64 0x100c#64 0x360#64 (by decide)
       refine ⟨_, _, s9a, hblkPC, by dsimp only [uwmPadChkSym.res]; decide, hs9apc, hs9apr,
         sgMemEq_nil_weaken hs9am, hs8_digs.of_memEqOutside hs9am (by simp), ?_⟩
       rw [hs9am _ (by simp)]
@@ -456,18 +456,18 @@ private theorem uwm_body_spec {image : Image}
         · exfalso; exact hL22eq rfl
         · rfl
         · exfalso; exact hL22eq rfl
-      have hs9apc : s9a.pc = base + 0x354#64 := by
+      have hs9apc : s9a.pc = base + 0x35c#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmPadChkSym.res]
         rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs8_8, hL21eq]; decide)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x34c#64 0x1008#64 0x354#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0x354#64 0x1008#64 0x35c#64 (by decide)
       have hs9a_27 : s9a.getReg .x27 = ADDR_WOTS_DIGS := (hs9apr .x27 (by simp)).trans hs8_27
-      have hblkPW := symRun_reloc uwmPadWrSym uwmIndepPadWr (CodeAt.sub hcode 213 1 (by decide)) s9a hs9apc
+      have hblkPW := symRun_reloc uwmPadWrSym uwmIndepPadWr (CodeAt.sub hcode 215 1 (by decide)) s9a hs9apc
         (by dsimp only [Result.obligs, Oblig.all, uwmPadWrSym.res, Oblig.holds, Addr.eval, E.eval]
             rw [hs9a_27]; decide)
-      set s9 := uwmPadWrSym.res.st.toState s9a (uwmPadWrSym.res.pc.eval s9a + ((base + 0x354#64) - 0x1000#64))
-      have hs9pc : s9.pc = base + 0x358#64 := by
+      set s9 := uwmPadWrSym.res.st.toState s9a (uwmPadWrSym.res.pc.eval s9a + ((base + 0x35c#64) - 0x1000#64))
+      have hs9pc : s9.pc = base + 0x360#64 := by
         rw [SymState.toState_pc]; dsimp only [uwmPadWrSym.res, E.eval]
-        exact bv_reloc_off base 0x354#64 0x1004#64 0x358#64 (by decide)
+        exact bv_reloc_off base 0x35c#64 0x1004#64 0x360#64 (by decide)
       have hs9m_a : MemEqOutside [(0x1308, 0x1310)] s9a s9 := by
         apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [uwmPadWrSym.res] at hkv
         simp only [List.mem_singleton] at hkv; subst hkv
@@ -487,11 +487,11 @@ private theorem uwm_body_spec {image : Image}
       rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs9a_27])]; rfl
   obtain ⟨stP, cycP, s9, hstP, hcycP, hs9pc, hs9pr8, hs9m8, hs9_digs, hs9_21⟩ := hpad
   -- 8. `step1Idx` scan (`216..226`)
-  have hblkSI := symRun_reloc uwmS1InitSym uwmIndepS1Init (CodeAt.sub hcode 214 2 (by decide)) s9 hs9pc (by trivial)
-  set s10 := uwmS1InitSym.res.st.toState s9 (uwmS1InitSym.res.pc.eval s9 + ((base + 0x358#64) - 0x1000#64))
-  have hs10pc : s10.pc = base + 0x360#64 := by
+  have hblkSI := symRun_reloc uwmS1InitSym uwmIndepS1Init (CodeAt.sub hcode 216 2 (by decide)) s9 hs9pc (by trivial)
+  set s10 := uwmS1InitSym.res.st.toState s9 (uwmS1InitSym.res.pc.eval s9 + ((base + 0x360#64) - 0x1000#64))
+  have hs10pc : s10.pc = base + 0x368#64 := by
     rw [SymState.toState_pc]; dsimp only [uwmS1InitSym.res, E.eval]
-    exact bv_reloc_off base 0x358#64 0x1008#64 0x360#64 (by decide)
+    exact bv_reloc_off base 0x360#64 0x1008#64 0x368#64 (by decide)
   have hs10m9 : MemEqOutside [] s9 s10 := memEqOutside_of_sym_empty uwmMemS1Init s9 _
   have hs10pr9 : RegsPreserved [.x5, .x6] s9 s10 := regsPreserved_of_sym uwmPresS1Init s9 _
   obtain ⟨stS1, cycS1, s11, hstS1, hcycS1, hs11pc, hs11pr10, hs11m10, hs11_6⟩ :=
@@ -503,13 +503,13 @@ private theorem uwm_body_spec {image : Image}
       (by rw [SymState.toState_getReg]; rfl) (by rw [SymState.toState_getReg]; rfl)
   have hs11_27 : s11.getReg .x27 = ADDR_WOTS_DIGS :=
     (hs11pr10 .x27 (by simp [uwmS1Clob])).trans ((hs10pr9 .x27 (by simp)).trans ((hs9pr8 .x27 (by simp)).trans hs8_27))
-  have hblkSt := symRun_reloc uwmS1StoreSym uwmIndepS1Store (CodeAt.sub hcode 224 1 (by decide)) s11 hs11pc
+  have hblkSt := symRun_reloc uwmS1StoreSym uwmIndepS1Store (CodeAt.sub hcode 226 1 (by decide)) s11 hs11pc
     (by dsimp only [Result.obligs, Oblig.all, uwmS1StoreSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs11_27]; decide)
-  set t := uwmS1StoreSym.res.st.toState s11 (uwmS1StoreSym.res.pc.eval s11 + ((base + 0x380#64) - 0x1000#64))
-  have htpc : t.pc = base + 0x384#64 := by
+  set t := uwmS1StoreSym.res.st.toState s11 (uwmS1StoreSym.res.pc.eval s11 + ((base + 0x388#64) - 0x1000#64))
+  have htpc : t.pc = base + 0x38c#64 := by
     rw [SymState.toState_pc]; dsimp only [uwmS1StoreSym.res, E.eval]
-    exact bv_reloc_off base 0x380#64 0x1004#64 0x384#64 (by decide)
+    exact bv_reloc_off base 0x388#64 0x1004#64 0x38c#64 (by decide)
   have htm11 : MemEqOutside [(0x1310, 0x1318)] s11 t := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [uwmS1StoreSym.res] at hkv
     simp only [List.mem_singleton] at hkv; subst hkv
@@ -544,17 +544,17 @@ private theorem uwm_body_spec {image : Image}
       ((hs11m10 _ (by simp)).trans ((hs10m9 _ (by simp)).trans hs9_21)),
     ht_s1i⟩
 
-/-- Full specification of `unrank_wots_mitm` (`CODE_unrank_wots_mitm_sg`, 242 insns) in `signImage`:
+/-- Full specification of `unrank_wots_mitm` (`CODE_unrank_wots_mitm`, 242 insns) in `signImage`:
     writes `WotsDigsInMem t digs (htL ly)`, digit-21 pad `0` (for `ly = 2`), and
     `step1Idx ly digs` at `ADDR_WOTS_DIGS + 22*8` for `digs = unrankWots ly rank`. -/
 theorem unrankWotsMitM_spec {image : Image}
-    (hcode : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_sg)
+    (hcode : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm)
     (hdm : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64)
     (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly)
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_wots_mitm)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 419)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 470)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 469)
     (hcum : CumATableAt s)
     (hspLo : 0x100000 ≤ (s.getReg .x2).toNat) (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -572,7 +572,7 @@ theorem unrankWotsMitM_spec {image : Image}
       t.getMem (ADDR_WOTS_DIGS + 168#64) = BitVec.ofNat 64 (wotsNat digs 21) ∧
       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly digs) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hro_lo : RODATA_LO = 0xfff720 := rfl
+  have hro_lo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_unrank_wots_mitm
   set sp := s.getReg .x2
   have hsp16M : sp.toNat ≤ 0x1000000 := by omega
@@ -660,7 +660,7 @@ theorem unrankWotsMitM_spec {image : Image}
   have hs1_dpA : Dp0TableAt s1 ADDR_DP0_A 11 43 419 :=
     hdpA.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_A]; omega)
-  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 53 470 :=
+  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 53 469 :=
     hdpB.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_B]; omega)
   have hs1_cum : CumATableAt s1 :=
@@ -678,7 +678,7 @@ theorem unrankWotsMitM_spec {image : Image}
     exact accessValid_of_align8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
       (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   have hsB_sp' : sB.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 112) := hsB_sp.trans hs1_sp
-  have hblkEp := symRun_reloc uwmEpSym uwmIndepEp (CodeAt.sub hcode 225 14 (by decide)) sB hsBpc
+  have hblkEp := symRun_reloc uwmEpSym uwmIndepEp (CodeAt.sub hcode 227 14 (by decide)) sB hsBpc
     (by dsimp only [Result.obligs, Oblig.all, uwmEpSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hsB_sp']
         refine ⟨hsp_ep_valid 96 (by decide) (by decide), hsp_ep_valid 88 (by decide) (by decide),
@@ -689,12 +689,12 @@ theorem unrankWotsMitM_spec {image : Image}
                 hsp_ep_valid 16 (by decide) (by decide), hsp_ep_valid 8  (by decide) (by decide),
                 by rw [BitVec.add_zero]; exact accessValid_of_align8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
                      (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)⟩)
-  set sE := uwmEpSym.res.st.toState sB (uwmEpSym.res.pc.eval sB + ((base + 0x384#64) - 0x1000#64))
-  have hsEpc : sE.pc = base + 0x3bc#64 := by
+  set sE := uwmEpSym.res.st.toState sB (uwmEpSym.res.pc.eval sB + ((base + 0x38c#64) - 0x1000#64))
+  have hsEpc : sE.pc = base + 0x3c4#64 := by
     rw [SymState.toState_pc]; dsimp only [uwmEpSym.res, E.eval]
-    exact bv_reloc_off base 0x384#64 0x1038#64 0x3bc#64 (by decide)
+    exact bv_reloc_off base 0x38c#64 0x1038#64 0x3c4#64 (by decide)
   have hsEmB : MemEqOutside [] sB sE := memEqOutside_of_sym_empty uwmMemEp sB _
-  have hret := Steps.of_ret hcode 239 rfl sE hsEpc
+  have hret := Steps.of_ret hcode 241 rfl sE hsEpc
   set t := sE.setPC (sE.getReg .x1 &&& ~~~1#64)
   have hsB_slot : ∀ k v, (k, v) ∈ slots → sB.getMem (BitVec.ofNat 64 (sp.toNat - k)) = v := fun k v hm => by
     have hk112 : k ≤ 112 := by

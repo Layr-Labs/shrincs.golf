@@ -462,7 +462,7 @@ private theorem bv96_eq_of_words {a b : RVal}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
     (h1 : (a.extractLsb' 64 32).setWidth 64 = (b.extractLsb' 64 32).setWidth 64) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hi96 : i < 96 := hi
+  have hi93 : i < 93 := hi
   by_cases hlt : i < 64
   · have := congrArg (fun v : BitVec 64 => v.getLsbD i) h0
     simpa [hlt] using this

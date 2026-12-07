@@ -7,12 +7,12 @@ import ShrincsGolfCandidate.M167_2832.SecProjO2Main
 
 Zero dependency on `Bgs4.Scheme` or `Machine/`. Assembles:
 1. `O5_m167_full`: extends `MaxFormClosure.O5_m167` to absorb the full fixed-error slack
-   `3 * epsPR + exp(-255) + 2^-145 + 2^-136`.
+   `3 * epsPR + exp(-255) + 2^-145 + 2^-133`.
 2. `ideal_secure_m167`: full strong-unforgeability theorem
    `IdealSecure (sizes := M167Sizes) idealProgram`.
 3. `m167_certificate_of_machine`: parameterized `ShrincsGolf.Certificate (m167Sub layout image) C`
    for any admitted RV64IM `(layout, image)` satisfying `OutputRefines`, `CompRefines`,
-   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 564,800`).
+   `CallsDom`, `Termination`, and `VerificationCycles C` (`C ≤ 564,600`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -53,22 +53,22 @@ attribute [local irreducible] M_WOTS sampleFullSecrets allDomain
 theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
     betaM167 Q +
       ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) ≤
+       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) ≤
       (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
   have hQposR : (0 : ℝ) < (Q : ℝ) := by exact_mod_cast (show 0 < Q by unfold Q_MIN_M167 at hQlo; omega)
   have hexp : ENNReal.ofReal (Real.exp (-255)) ≤ ENNReal.ofReal (((2 : ℝ) ^ 367)⁻¹) :=
     ENNReal.ofReal_le_ofReal (by simpa [one_div] using exp_neg255_le)
-  set slackR : ℝ := ((2 : ℝ) ^ 367)⁻¹ + (3 * epsPR + ((2 : ℝ) ^ 367)⁻¹ + (1 / 2 : ℝ) ^ 145 + ((2 : ℝ) ^ 136)⁻¹)
+  set slackR : ℝ := ((2 : ℝ) ^ 367)⁻¹ + (3 * epsPR + ((2 : ℝ) ^ 367)⁻¹ + (1 / 2 : ℝ) ^ 145 + ((2 : ℝ) ^ 133)⁻¹)
   have hslack_nn : 0 ≤ slackR := by dsimp only [slackR]; unfold epsPR; positivity
   have hfix : ENNReal.ofReal (Real.exp (-255)) +
       ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) ≤
+       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) ≤
       ENNReal.ofReal slackR := by
     have h3 : (3 : ℝ≥0∞) * ENNReal.ofReal epsPR = ENNReal.ofReal (3 * epsPR) := by
       rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
     have hsum4 : (3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-        ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) ≤
-        ENNReal.ofReal (3 * epsPR + ((2 : ℝ) ^ 367)⁻¹ + (1 / 2 : ℝ) ^ 145 + ((2 : ℝ) ^ 136)⁻¹) := by
+        ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) ≤
+        ENNReal.ofReal (3 * epsPR + ((2 : ℝ) ^ 367)⁻¹ + (1 / 2 : ℝ) ^ 145 + ((2 : ℝ) ^ 133)⁻¹) := by
       rw [h3]
       refine (add_le_add (add_le_add (add_le_add le_rfl hexp) le_rfl) le_rfl).trans (le_of_eq ?_)
       rw [← ENNReal.ofReal_add (by unfold epsPR; positivity) (by positivity),
@@ -85,25 +85,25 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
     rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   have hrearr : betaM167 Q +
       ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) =
+       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) =
       (Q : ℝ≥0∞) * ENNReal.ofReal B_m167R +
-      (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹) ^ 2) +
+      (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 92)⁻¹) ^ 2) +
         (thetaM167 Q)⁻¹ * ENNReal.ofReal m2R) +
       (ENNReal.ofReal (Real.exp (-255)) +
         ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-         ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹))) := by
+         ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹))) := by
     unfold betaM167; ring
   rw [hrearr]
   refine (add_le_add le_rfl hfix).trans ?_
-  by_cases hQ95 : Q ≤ 2 ^ 95
+  by_cases hQ92 : Q ≤ 2 ^ 92
   · have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 46)⁻¹) := by
-      unfold thetaM167; rw [if_pos hQ95, hpowInv]
+      unfold thetaM167; rw [if_pos hQ92, hpowInv]
     have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 46) := by
-      unfold thetaM167; rw [if_pos hQ95, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+      unfold thetaM167; rw [if_pos hQ92, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
     have hnnB : 0 ≤ (Q : ℝ) * B_m167R := mul_nonneg (Nat.cast_nonneg Q) B_m167R_nonneg
     have hnnM2 : 0 ≤ (2 : ℝ) ^ 46 * m2R := mul_nonneg (by positivity) m2R_nonneg
-    have hnnTh : 0 ≤ ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2) := by positivity
-    rw [hthi, hth, hpowInv 95, ← ENNReal.ofReal_natCast Q,
+    have hnnTh : 0 ≤ ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2) := by positivity
+    rw [hthi, hth, hpowInv 92, ← ENNReal.ofReal_natCast Q,
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_pow (by positivity),
@@ -115,12 +115,12 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
       ← ENNReal.ofReal_add (add_nonneg hnnB (add_nonneg hnnTh hnnM2)) hslack_nn]
     apply ENNReal.ofReal_le_ofReal
     have hQloR : (65440 : ℝ) ≤ (Q : ℝ) := by exact_mod_cast hQlo
-    have hQ95R : (Q : ℝ) ≤ (2 : ℝ) ^ 95 := by exact_mod_cast hQ95
-    have hsq : ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2 ≤ (Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ := by
-      have hle1 : (Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ ≤ 1 := by
-        rw [← div_eq_mul_inv, div_le_one (by positivity)]; exact hQ95R
-      nlinarith [mul_nonneg hQposR.le (inv_nonneg.mpr (show (0 : ℝ) ≤ (2 : ℝ) ^ 95 by positivity))]
-    have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 95)⁻¹) +
+    have hQ92R : (Q : ℝ) ≤ (2 : ℝ) ^ 92 := by exact_mod_cast hQ92
+    have hsq : ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ (Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ := by
+      have hle1 : (Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ ≤ 1 := by
+        rw [← div_eq_mul_inv, div_le_one (by positivity)]; exact hQ92R
+      nlinarith [mul_nonneg hQposR.le (inv_nonneg.mpr (show (0 : ℝ) ≤ (2 : ℝ) ^ 92 by positivity))]
+    have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 92)⁻¹) +
         ((2 : ℝ) ^ 46 * m2R + slackR) / 65440 ≤ ((2 : ℝ) ^ 127)⁻¹ := by
       dsimp only [slackR]
       unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
@@ -132,22 +132,22 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
       have hnn : 0 ≤ (2 : ℝ) ^ 46 * m2R + slackR := add_nonneg hnnM2 hslack_nn
       rw [mul_div_assoc', le_div_iff₀ (by norm_num : (0 : ℝ) < 65440)]
       nlinarith
-    have hstep1 : ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2) ≤
-        (Q : ℝ) * (((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 95)⁻¹)) := by
+    have hstep1 : ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2) ≤
+        (Q : ℝ) * (((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 92)⁻¹)) := by
       have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 46)⁻¹ by positivity)
       linarith
     rw [div_eq_mul_inv]
     nlinarith
-  · have hQ95gt : (2 : ℝ) ^ 95 ≤ (Q : ℝ) := by exact_mod_cast (show 2 ^ 95 ≤ Q by omega)
+  · have hQ92gt : (2 : ℝ) ^ 92 ≤ (Q : ℝ) := by exact_mod_cast (show 2 ^ 92 ≤ Q by omega)
     have hQ127R : (Q : ℝ) ≤ (2 : ℝ) ^ 127 := by exact_mod_cast hQhi
-    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 78)⁻¹) := by
-      unfold thetaM167; rw [if_neg hQ95, hpowInv]
-    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 78) := by
-      unfold thetaM167; rw [if_neg hQ95, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 101)⁻¹) := by
+      unfold thetaM167; rw [if_neg hQ92, hpowInv]
+    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 101) := by
+      unfold thetaM167; rw [if_neg hQ92, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
     have hnnB : 0 ≤ (Q : ℝ) * B_m167R := mul_nonneg (Nat.cast_nonneg Q) B_m167R_nonneg
-    have hnnM2 : 0 ≤ (2 : ℝ) ^ 78 * m2R := mul_nonneg (by positivity) m2R_nonneg
-    have hnnTh : 0 ≤ ((2 : ℝ) ^ 78)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2) := by positivity
-    rw [hthi, hth, hpowInv 95, ← ENNReal.ofReal_natCast Q,
+    have hnnM2 : 0 ≤ (2 : ℝ) ^ 101 * m2R := mul_nonneg (by positivity) m2R_nonneg
+    have hnnTh : 0 ≤ ((2 : ℝ) ^ 101)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2) := by positivity
+    rw [hthi, hth, hpowInv 92, ← ENNReal.ofReal_natCast Q,
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_pow (by positivity),
@@ -158,25 +158,25 @@ theorem O5_m167_full {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) 
       ← ENNReal.ofReal_add hnnB (add_nonneg hnnTh hnnM2),
       ← ENNReal.ofReal_add (add_nonneg hnnB (add_nonneg hnnTh hnnM2)) hslack_nn]
     apply ENNReal.ofReal_le_ofReal
-    have hsq : ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2 ≤ (Q : ℝ) * ((2 : ℝ) ^ 127 * ((2 : ℝ) ^ 95)⁻¹ ^ 2) := by
+    have hsq : ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2 ≤ (Q : ℝ) * ((2 : ℝ) ^ 127 * ((2 : ℝ) ^ 92)⁻¹ ^ 2) := by
       have h1 : (Q : ℝ) * (Q : ℝ) ≤ (Q : ℝ) * (2 : ℝ) ^ 127 := mul_le_mul_of_nonneg_left hQ127R hQposR.le
-      have h2 := mul_le_mul_of_nonneg_right h1 (show (0 : ℝ) ≤ ((2 : ℝ) ^ 95)⁻¹ ^ 2 by positivity)
+      have h2 := mul_le_mul_of_nonneg_right h1 (show (0 : ℝ) ≤ ((2 : ℝ) ^ 92)⁻¹ ^ 2 by positivity)
       linarith
-    have hcoef : B_m167R + ((2 : ℝ) ^ 78)⁻¹ * (((2 : ℝ) ^ 95)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 95)⁻¹ ^ 2) +
-        ((2 : ℝ) ^ 78 * m2R + slackR) / (2 : ℝ) ^ 95 ≤ ((2 : ℝ) ^ 127)⁻¹ := by
+    have hcoef : B_m167R + ((2 : ℝ) ^ 101)⁻¹ * (((2 : ℝ) ^ 92)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 92)⁻¹ ^ 2) +
+        ((2 : ℝ) ^ 101 * m2R + slackR) / (2 : ℝ) ^ 92 ≤ ((2 : ℝ) ^ 127)⁻¹ := by
       dsimp only [slackR]
       unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
       unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
         HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
         OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
       push_cast; norm_num
-    have hdiv : ((2 : ℝ) ^ 78 * m2R + slackR) ≤ (Q : ℝ) * (((2 : ℝ) ^ 78 * m2R + slackR) / (2 : ℝ) ^ 95) := by
-      have hnn : 0 ≤ (2 : ℝ) ^ 78 * m2R + slackR := add_nonneg hnnM2 hslack_nn
-      rw [mul_div_assoc', le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 95)]
+    have hdiv : ((2 : ℝ) ^ 101 * m2R + slackR) ≤ (Q : ℝ) * (((2 : ℝ) ^ 101 * m2R + slackR) / (2 : ℝ) ^ 92) := by
+      have hnn : 0 ≤ (2 : ℝ) ^ 101 * m2R + slackR := add_nonneg hnnM2 hslack_nn
+      rw [mul_div_assoc', le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 92)]
       nlinarith
-    have hstep1 : ((2 : ℝ) ^ 78)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 95)⁻¹) ^ 2) ≤
-        (Q : ℝ) * (((2 : ℝ) ^ 78)⁻¹ * (((2 : ℝ) ^ 95)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 95)⁻¹ ^ 2)) := by
-      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 78)⁻¹ by positivity)
+    have hstep1 : ((2 : ℝ) ^ 101)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 92)⁻¹) ^ 2) ≤
+        (Q : ℝ) * (((2 : ℝ) ^ 101)⁻¹ * (((2 : ℝ) ^ 92)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 92)⁻¹ ^ 2)) := by
+      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 101)⁻¹ by positivity)
       linarith
     rw [div_eq_mul_inv]
     nlinarith
@@ -224,7 +224,7 @@ theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M
       have hpt : ∀ E : Env,
           r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
             Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-          (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+          (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
             (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR) := by
         intro E
         by_cases hgood : M_PR ≤ (survivingPos E.e).card
@@ -232,7 +232,7 @@ theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M
           have h2 := prob_badHalfCasc_detGame_le E adv hQhi hgood
           have hadd : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
               Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-              betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹) := by
+              betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹) := by
             rw [add_assoc]; exact add_le_add h1 h2
           exact hadd.trans le_self_add
         · have hlt : (survivingPos E.e).card < M_PR := Nat.lt_of_not_le hgood
@@ -248,30 +248,30 @@ theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M
       have havg : expectedValue (sampleEnv D adv) (fun E =>
             r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
               Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)]) ≤
-          (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+          (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
             (3 : ℝ≥0∞) * ENNReal.ofReal epsPR := by
         calc expectedValue (sampleEnv D adv) (fun E =>
               r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
                 Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)])
             ≤ expectedValue (sampleEnv D adv) (fun E =>
-                (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+                (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
                   (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR)) := expectedValue_mono _ hpt
-          _ = (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+          _ = (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
                 (3 : ℝ≥0∞) * Pr[fun E => (survivingPos E.e).card < M_PR | sampleEnv D adv] := by
               rw [expectedValue_add, ev_const, expectedValue_const_mul', probEvent_eq_ev_ind]
-          _ ≤ (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+          _ ≤ (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
                 (3 : ℝ≥0∞) * ENNReal.ofReal epsPR :=
               add_le_add le_rfl (mul_le_mul' le_rfl (prob_bad_key_sampleEnv_le Q adv))
       calc Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv]
           ≤ Pr[= true | sampleFullSecrets M_FTS M_WOTS D >>= fun ω =>
               (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
             real_le_detached_plus_cap adv Q
-        _ ≤ ((betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) +
+        _ ≤ ((betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) +
               (3 : ℝ≥0∞) * ENNReal.ofReal epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
             add_le_add (hdet.trans havg) le_rfl
         _ = betaM167 Q +
               ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-               ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 136)⁻¹)) := by ring
+               ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 133)⁻¹)) := by ring
         _ ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := O5_m167_full hQge hQhi
     · have hge : (2 ^ 127 : ℕ) ≤ Q := Nat.le_of_not_le hQhi
       have hge' : (2 : ℝ≥0∞) ^ 127 ≤ (Q : ℝ≥0∞) := by exact_mod_cast hge
@@ -293,7 +293,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 564800)
+    (hclim : C ≤ 564600)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

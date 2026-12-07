@@ -842,7 +842,7 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   rw [wirePrfMsg_of_prfMsgFrame hf]
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 32 ++ w1)
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 29 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
     rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 32).setWidth 64) = r := by
@@ -851,7 +851,8 @@ theorem rOfWords_extract (r : RVal) :
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · simp [hlt, show i - 64 < 32 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · simp [hlt, show i - 64 < 29 by omega, show i - 64 < 32 by omega, show i - 64 < 64 by omega,
+      show 64 + (i - 64) = i by omega]
 
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
   let r := rOfWords (unpackWord q.2 1) (unpackWord q.2 2)

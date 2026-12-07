@@ -21,6 +21,7 @@ open ShrincsGolfCandidate.M167_2832.SecFrame
 open ShrincsGolfCandidate.M167_2832.SecHonest
 open ShrincsGolfCandidate.M167_2832.SecPatch
 open ShrincsGolfCandidate.M167_2832.SecOverlay
+open ShrincsGolfCandidate.M167_2832.WotsSkip (seedDigits)
 open scoped BigOperators ENNReal
 
 set_option backward.isDefEq.respectTransparency false
@@ -29,11 +30,27 @@ set_option maxHeartbeats 1200000
 
 attribute [local irreducible] M_WOTS sampleVec firstSome overlaySearchAux patchAt
 
-/-- Planted result of the layer-`l` `H_wots` search at position `pos`. -/
+/-- Planted result of the layer-`l` `H_wots` search at position `pos` (PIS-2 skip rule B: the capped
+planted search `firstSomeSkip`, the pure form of the signer's `searchLoopSkip`). -/
 noncomputable def plantedWots {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (l : Fin D_LAYERS)
     (pos : Fin (2 ^ H_TOTAL)) : Option (Nat × WotsDigits) :=
-  firstSome (decodeHWots0 l.val) (htSearchCap mWots l.val)
+  firstSomeSkip l.val (htSearchCap mWots l.val)
     (vecPrefix (htSearchCap mWots l.val) (htSearchCap_le mWots l.val) (ω.wotsRaw (wotsLeafOfPos l pos)))
+
+/-- A planted (capped) search result is the uncapped skip-filtered first hit. -/
+theorem plantedWots_firstSome {mFts mWots : Nat} {ω : FullSecrets mFts mWots} {l : Fin D_LAYERS}
+    {pos : Fin (2 ^ H_TOTAL)} {p : Nat × WotsDigits} (h : plantedWots ω l pos = some p) :
+    firstSome (decodeHWots0 l.val) (htSearchCap mWots l.val)
+      (vecPrefix (htSearchCap mWots l.val) (htSearchCap_le mWots l.val)
+        (ω.wotsRaw (wotsLeafOfPos l pos))) = some p :=
+  (firstSomeSkip_some h).1
+
+/-- A planted codeword discloses at most 3 starts (skip rule) and is verifier-valid. -/
+theorem plantedWots_skip_valid {mFts mWots : Nat} {ω : FullSecrets mFts mWots} {l : Fin D_LAYERS}
+    {pos : Fin (2 ^ H_TOTAL)} {p : Nat × WotsDigits} (h : plantedWots ω l pos = some p) :
+    seedDigits l.val p.2 ≤ 3 ∧ wotsValidX l.val p.2 := by
+  obtain ⟨_, _, _, _, h1, h2⟩ := firstSomeSkip_some_spec h
+  exact ⟨h1, h2⟩
 
 /-- One PR trial from secrets: `H_msg` from `base` at `R_i`, then the four planted searches. -/
 noncomputable def trialFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
@@ -63,9 +80,10 @@ noncomputable def signFromSecrets {mFts mWots : Nat} (base : Hash) (ω : FullSec
     (msg : Message) : Option Sig :=
   signLoopFromSecrets base ω msg M_FTS 0
 
-theorem eval_keygenIdeal_fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots) :
+theorem eval_keygenIdeal_fullOverlay {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
+    (hv : PisConsistent ω.v) :
     evalWithAnswerFn (fullOverlay base ω) (keygenIdeal ω.sk) = pkRootOf (ω.v.av topRootSite) :=
-  eval_keygenIdeal_honest (fullOverlay_agrees base ω)
+  eval_keygenIdeal_honest (fullOverlay_agrees base ω hv)
 
 /-! ### Trial-level facts -/
 
@@ -187,20 +205,6 @@ theorem signLoopFromSecrets_some {mFts mWots : Nat} (base : Hash) (ω : FullSecr
 
 /-! ### `fullOverlay` evaluation -/
 
-private theorem firstSome_carryShift (l carry : Nat) (hc : carry < htCarryT l) :
-    ∀ (k : Nat) (raw : Fin k → BitVec 256),
-      firstSome (decodeHWotsTarget l carry) k (fun i => carryShift l carry (raw i)) =
-        firstSome (decodeHWots0 l) k raw := by
-  intro k
-  induction k with
-  | zero => intro raw; simp [firstSome]
-  | succ k ih =>
-    intro raw
-    simp only [firstSome, decodeHWotsTarget_carryShift l carry hc]
-    cases decodeHWots0 l (raw 0) with
-    | some v => rfl
-    | none => rw [ih (fun i => raw i.succ)]
-
 theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS)
     (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) :
     honestWotsSearch (fullOverlay base ω) ω.v (wotsLeafOfPos l pos) = plantedWots ω l pos := by
@@ -209,24 +213,13 @@ theorem honestWotsSearch_fullOverlay {mFts : Nat} (base : Hash) (ω : FullSecret
   let k := htSearchCap M_WOTS l.val
   have hkEq : htMaxCtr l.val = k := (htSearchCap_M_WOTS l.val).symm
   let raw0 : Fin k → BitVec 256 := vecPrefix k (htSearchCap_le M_WOTS l.val) (ω.wotsRaw w)
-  let rawC : Fin k → BitVec 256 := fun i => carryShift w.l.val (auth0CarryOf ω.v w) (raw0 i)
-  have hev := eval_searchLoop_eq_firstSome (fullOverlay base ω)
-    (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-    (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) k 0 rawC
-    (fun c hc => by
-      rw [Nat.zero_add]
-      have hc0 : inSearchPrefix (decodeHWots0 w.l.val) k raw0 c.val := by
-        refine ⟨hc.1, fun j hj => ?_⟩
-        have h := hc.2 j hj
-        rwa [decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)] at h
-      exact fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc0)
-  change evalWithAnswerFn (fullOverlay base ω) (searchLoop
+  change evalWithAnswerFn (fullOverlay base ω) (WotsSkip.searchLoopSkip
       (fun c => wireHWots w.l.val w.tree.val w.leaf.val c (honestMsgPair ω.v w).1 (honestMsgPair ω.v w).2)
-      (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) (htMaxCtr l.val) 0) = _
-  have hmap0 : ∀ o : Option (Nat × WotsDigits), (fun p : Nat × WotsDigits => (0 + p.1, p.2)) <$> o = o := by
-    intro o; cases o <;> simp
-  rw [hkEq, hev, hmap0]
-  exact firstSome_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w) k raw0
+      (decodeHWotsTarget w.l.val (auth0CarryOf ω.v w)) (WotsSkip.skipOK w.l.val) (htMaxCtr l.val) 0
+      WotsSkip.SKIP_K) = firstSomeSkip w.l.val k raw0
+  rw [hkEq]
+  exact eval_searchLoopSkip_eq_firstSomeSkip (fullOverlay base ω) _ w.l.val (auth0CarryOf ω.v w)
+    (auth0CarryOf_lt ω.v w) k raw0 (fun c hc => fullOverlay_wireHWots M_WOTS_le_pow24 base ω w c hc)
 
 theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WOTS) (msg : Message) (i : Nat) :
     TrialRejected (fullOverlay base ω) ω.v (rOfAns (ω.prfMsg msg)) msg i ↔
@@ -237,10 +230,10 @@ theorem trialRejected_iff {mFts : Nat} (base : Hash) (ω : FullSecrets mFts M_WO
 
 /-- Whenever `signIdeal` returns `some sig`, `signFromSecrets` returns `some sig`. -/
 theorem eval_signIdeal_fullOverlay_some (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message)
-    {sig : Sig}
+    (hv : PisConsistent ω.v) {sig : Sig}
     (hsg : evalWithAnswerFn (fullOverlay base ω) (signIdeal ω.sk msg) = some sig) :
     signFromSecrets base ω msg = some sig := by
-  have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω
+  have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω hv
   set r0 := rOfAns (ω.prfMsg msg) with hr0
   have hr : rOfAns ((fullOverlay base ω) (wirePrfMsg (skPrfOf ω.sk) msg)) = r0 := by
     rw [fullOverlay_wirePrfMsg]
@@ -255,9 +248,10 @@ theorem eval_signIdeal_fullOverlay_some (base : Hash) (ω : FullSecrets M_FTS M_
     (fun k _ hk => (trialRejected_iff base ω msg k).1 (hrej k hk))
 
 /-- `signIdealPlain` against `fullOverlay` equals `signFromSecrets`. -/
-theorem eval_signIdealPlain_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message) :
+theorem eval_signIdealPlain_fullOverlay (base : Hash) (ω : FullSecrets M_FTS M_WOTS) (msg : Message)
+    (hv : PisConsistent ω.v) :
     evalWithAnswerFn (fullOverlay base ω) (signIdealPlain ω.sk msg) = signFromSecrets base ω msg := by
-  have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω
+  have hag : AgreesOnCircuit (fullOverlay base ω) (skSeedOf ω.sk) ω.v := fullOverlay_agrees base ω hv
   set r0 := rOfAns (ω.prfMsg msg) with hr0
   have hr : rOfAns ((fullOverlay base ω) (wirePrfMsg (skPrfOf ω.sk) msg)) = r0 := by
     rw [fullOverlay_wirePrfMsg]

@@ -459,11 +459,11 @@ theorem binom_term_le_ratio {p₁ p₂ : ℝ} (hp1 : 0 ≤ p₁) (h12 : p₁ ≤
         rw [← hpow]; ring
 
 /-- Helper with free `n : ℕ` so `n` is never unfolded inside an exponent. -/
-private theorem pow_sub_le_1014_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ base)
-    (hδ : (n : ℝ) * (base - 1) ≤ (132 : ℝ) / 10000) :
-    base ^ (n - k) ≤ (1014 : ℝ) / 1000 := by
-  have hexp_bound : Real.exp ((132 : ℝ) / 10000) ≤ (1014 : ℝ) / 1000 := by
-    have hx : |(132 : ℝ) / 10000| ≤ 1 := by norm_num
+private theorem pow_sub_le_1070_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ base)
+    (hδ : (n : ℝ) * (base - 1) ≤ (670 : ℝ) / 10000) :
+    base ^ (n - k) ≤ (1070 : ℝ) / 1000 := by
+  have hexp_bound : Real.exp ((670 : ℝ) / 10000) ≤ (1070 : ℝ) / 1000 := by
+    have hx : |(670 : ℝ) / 10000| ≤ 1 := by norm_num
     have hb := Real.exp_bound hx (n := 3) (by norm_num)
     have hb' := (abs_sub_le_iff.mp hb).1
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hb'
@@ -475,13 +475,13 @@ private theorem pow_sub_le_1014_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ b
     _ = ((base - 1) + 1) ^ n := by congr 1; ring
     _ ≤ (Real.exp (base - 1)) ^ n := pow_le_pow_left₀ (by linarith) (Real.add_one_le_exp (base - 1)) n
     _ = Real.exp ((n : ℝ) * (base - 1)) := by rw [← Real.exp_nat_mul]
-    _ ≤ Real.exp ((132 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
-    _ ≤ (1014 : ℝ) / 1000 := hexp_bound
+    _ ≤ Real.exp ((670 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
+    _ ≤ (1070 : ℝ) / 1000 := hexp_bound
 
-/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1014 / 1000`
+/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1070 / 1000`
     for every `M_PR ≤ m ≤ HT_INST` and every `k ≤ LOAD_R97`. -/
 theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (k : ℕ) :
-    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1014 : ℝ) / 1000 := by
+    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1070 : ℝ) / 1000 := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have h1mp_pos : (0 : ℝ) < 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
@@ -494,28 +494,28 @@ theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (
     apply div_le_div_of_nonneg_right _ h1mp_pos.le
     have : (1 : ℝ) / (HT_INST : ℝ) ≤ 1 / (m : ℝ) := one_div_le_one_div_of_le hm_pos (by exact_mod_cast hhi)
     linarith
-  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (132 : ℝ) / 10000 := by
+  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (670 : ℝ) / 10000 := by
     unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP HT_INST M_PR
     push_cast; norm_num
-  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (132 : ℝ) / 10000 :=
+  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (670 : ℝ) / 10000 :=
     (mul_le_mul_of_nonneg_left (sub_le_sub_right hbase_le 1) (Nat.cast_nonneg _)).trans hδ_hi
-  exact pow_sub_le_1014_of_mul_le hbase_ge1 hδ
+  exact pow_sub_le_1070_of_mul_le hbase_ge1 hδ
 
-/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.014` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
+/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.070` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
 theorem binom_load_m_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) {k : ℕ} (hk : k ≤ LOAD_R97) :
     (1 / (m : ℝ)) ^ k * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - k) ≤
-      (if 6 ≤ k then (1 : ℝ) else (1014 : ℝ) / 1000) *
+      (if 7 ≤ k then (1 : ℝ) else (1070 : ℝ) / 1000) *
         ((1 / (M_PR : ℝ)) ^ k * (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - k)) := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have hp1 : 0 ≤ 1 / (m : ℝ) := by positivity
   have h12 : 1 / (m : ℝ) ≤ 1 / (M_PR : ℝ) := one_div_le_one_div_of_le hmpr_pos (by exact_mod_cast hlo)
   have hp2lt : 1 / (M_PR : ℝ) < 1 := by unfold M_PR; norm_num
-  split_ifs with h6
+  split_ifs with h7
   · rw [one_mul]
     have hle : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ (k : ℝ) := by
-      have hk6 : (6 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h6
-      have hnum : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ 6 := by
+      have hk7 : (7 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h7
+      have hnum : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ 7 := by
         unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP M_PR; push_cast; norm_num
       linarith
     exact binom_term_mono_of_le_div hp1 h12 hp2lt hk hle
@@ -523,9 +523,9 @@ theorem binom_load_m_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) {k : 
     exact mul_le_mul_of_nonneg_right (ratio_mpr_htinst_le hlo hhi k)
       (mul_nonneg (pow_nonneg (by positivity) _) (pow_nonneg (by linarith) _))
 
-/-- Concrete `(1 - 1/m)⁻¹ ^ 33 ≤ 1000001 / 1000000` for any `m ≥ M_PR`. -/
-theorem inv_one_sub_pow33_le {m : ℕ} (hm : M_PR ≤ m) :
-    ((1 - 1 / (m : ℝ))⁻¹) ^ 33 ≤ (1000001 : ℝ) / 1000000 := by
+/-- Concrete `(1 - 1/m)⁻¹ ^ k ≤ 1000001 / 1000000` for any `m ≥ M_PR` and `k ≤ 100` (covers `2 * Q_SPLIT - 1 = 43`). -/
+theorem inv_one_sub_pow_le {m k : ℕ} (hm : M_PR ≤ m) (hk : k ≤ 100) :
+    ((1 - 1 / (m : ℝ))⁻¹) ^ k ≤ (1000001 : ℝ) / 1000000 := by
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have h1m_pos : (0 : ℝ) < 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
   have hle : 1 - 1 / (M_PR : ℝ) ≤ 1 - 1 / (m : ℝ) := by
@@ -533,8 +533,10 @@ theorem inv_one_sub_pow33_le {m : ℕ} (hm : M_PR ≤ m) :
     linarith
   have hinv : (1 - 1 / (m : ℝ))⁻¹ ≤ (1 - 1 / (M_PR : ℝ))⁻¹ :=
     inv_anti₀ h1m_pos hle
+  have hinv_ge1 : (1 : ℝ) ≤ (1 - 1 / (M_PR : ℝ))⁻¹ := by
+    rw [one_le_inv₀ h1m_pos]; linarith [show (0 : ℝ) ≤ 1 / (M_PR : ℝ) by positivity]
   set ε : ℝ := (1 - 1 / (M_PR : ℝ))⁻¹ - 1
-  have hε_le : (33 : ℝ) * ε ≤ (1 : ℝ) / 10000000 := by
+  have hε_le : (100 : ℝ) * ε ≤ (1 : ℝ) / 10000000 := by
     dsimp only [ε]; unfold M_PR; norm_num
   have hexp_bound : Real.exp ((1 : ℝ) / 10000000) ≤ (1000001 : ℝ) / 1000000 := by
     have hx : |(1 : ℝ) / 10000000| ≤ 1 := by norm_num
@@ -543,12 +545,18 @@ theorem inv_one_sub_pow33_le {m : ℕ} (hm : M_PR ≤ m) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hb'
     norm_num at hb'
     linarith
-  calc ((1 - 1 / (m : ℝ))⁻¹) ^ 33
-      ≤ ((1 - 1 / (M_PR : ℝ))⁻¹) ^ 33 := pow_le_pow_left₀ (by positivity) hinv 33
-    _ = (ε + 1) ^ 33 := by congr 1; dsimp only [ε]; ring
-    _ ≤ (Real.exp ε) ^ 33 := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp ε) 33
-    _ = Real.exp ((33 : ℝ) * ε) := by rw [← Real.exp_nat_mul]; norm_num
+  calc ((1 - 1 / (m : ℝ))⁻¹) ^ k
+      ≤ ((1 - 1 / (M_PR : ℝ))⁻¹) ^ k := pow_le_pow_left₀ (by positivity) hinv k
+    _ ≤ ((1 - 1 / (M_PR : ℝ))⁻¹) ^ 100 := pow_le_pow_right₀ hinv_ge1 hk
+    _ = (ε + 1) ^ 100 := by congr 1; dsimp only [ε]; ring
+    _ ≤ (Real.exp ε) ^ 100 := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp ε) 100
+    _ = Real.exp ((100 : ℝ) * ε) := by rw [← Real.exp_nat_mul]; norm_num
     _ ≤ Real.exp ((1 : ℝ) / 10000000) := Real.exp_le_exp.mpr hε_le
     _ ≤ (1000001 : ℝ) / 1000000 := hexp_bound
+
+/-- Concrete `(1 - 1/m)⁻¹ ^ 33 ≤ 1000001 / 1000000` for any `m ≥ M_PR`. -/
+theorem inv_one_sub_pow33_le {m : ℕ} (hm : M_PR ≤ m) :
+    ((1 - 1 / (m : ℝ))⁻¹) ^ 33 ≤ (1000001 : ℝ) / 1000000 :=
+  inv_one_sub_pow_le hm (by decide)
 
 end ShrincsGolfCandidate.M167_2832.TruncMaxForm

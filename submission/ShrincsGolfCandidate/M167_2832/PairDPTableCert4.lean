@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableCert3
 
 /-!
-# PairDP Table Certificate 4 (`sqSM` for `z = 14..17` + `wVsDiffM`)
+# PairDP Table Certificate 4 (`sqSM` for `z = 16..19` + `wVsDiffM`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPTableCert4
@@ -24,13 +24,13 @@ def buildWVsDiffM (sqSM : List (List (List (List Nat)))) : List (List (List (Lis
       buildWVsDiffRow z (listGet [] sqSz m)
 
 def checkCert4 : Bool :=
-  ((List.range' 14 4).all fun z => listGet [] sqSMLit z == buildSqSM_z k2MLit z) &&
+  ((List.range' 16 4).all fun z => listGet [] sqSMLit z == buildSqSM_z z) &&
   (wVsDiffMLit == buildWVsDiffM sqSMLit)
 
 theorem checkCert4_ok : checkCert4 = true := by decide +kernel
 
 private theorem cert4_conj :
-    ((List.range' 14 4).all fun z => listGet [] sqSMLit z == buildSqSM_z k2MLit z) = true ∧
+    ((List.range' 16 4).all fun z => listGet [] sqSMLit z == buildSqSM_z z) = true ∧
     wVsDiffMLit = buildWVsDiffM sqSMLit := by
   have h := checkCert4_ok
   unfold checkCert4 at h
@@ -40,19 +40,21 @@ private theorem cert4_conj :
 theorem wVsDiffMLit_eq : wVsDiffMLit = buildWVsDiffM sqSMLit := cert4_conj.2
 
 theorem sqSMLit_get_eq {z : Nat} (hz : z ≤ Q_PAIR) :
-    listGet [] sqSMLit z = buildSqSM_z k2MLit z := by
-  by_cases h14 : z < 14
-  · have h := List.all_eq_true.mp checkCert3_ok z (List.mem_range.mpr h14)
+    listGet [] sqSMLit z = buildSqSM_z z := by
+  by_cases h16 : z < 16
+  · have h := List.all_eq_true.mp checkCert3_ok z (List.mem_range.mpr h16)
     exact beq_iff_eq.mp h
-  · have hmem : z ∈ List.range' 14 4 := by
-      rw [List.mem_range']; exact ⟨z - 14, by unfold Q_PAIR at hz; omega, by omega⟩
+  · have hmem : z ∈ List.range' 16 4 := by
+      rw [List.mem_range']; exact ⟨z - 16, by unfold Q_PAIR at hz; omega, by omega⟩
     have h := List.all_eq_true.mp cert4_conj.1 z hmem
     exact beq_iff_eq.mp h
 
-theorem sqSMLit_eq : sqSMLit = buildSqSTbl (buildK2Tbl false) := by
-  rw [← k2MLit_eq]
+theorem sqSMLit_eq : sqSMLit = buildSqSTbl (buildK2ABTbl false) := by
   have hlen : sqSMLit.length = Q_PAIR + 1 := rfl
-  have hbuild : buildSqSTbl k2MLit = (List.range (Q_PAIR + 1)).map (buildSqSM_z k2MLit) := rfl
+  have hbuild : buildSqSTbl (buildK2ABTbl false) = (List.range (Q_PAIR + 1)).map buildSqSM_z := by
+    unfold buildSqSTbl buildK2ABTbl buildSqSM_z
+    rw [List.map_map]
+    rfl
   rw [hbuild]
   apply List.ext_getElem
   · rw [hlen, List.length_map, List.length_range]

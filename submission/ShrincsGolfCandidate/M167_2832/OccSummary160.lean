@@ -21,10 +21,10 @@ Combines the 9 kernel-verified DP replay shards (`OccReplay0`, `OccReplay1`/`1b`
 2. Exact cascade bound `pCascUb` (via `OccDP.binom16Q_tail_le_b16Tail`),
 3. Disjoint per-`r_max` break-up bound `buRow` (`r_max = 1..10`),
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
-   (`LOAD_R97 = 2^40 + 2^32 + 2^21`, `M_PR = 209,076,912,225`) + first-order stochastic dominance
+   (`LOAD_R97 = 2^40 + 2^35 + 2^23`, `M_PR = 207,051,448,143`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
-5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-112.904`), deterministic 6-pair
-   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-169.913`).
+5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160`, deterministic 6-pair
+   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccSummary160
@@ -570,11 +570,11 @@ def yPowI (inst : Nat) : Nat → Nat
   | 0 => cdiv ((inst - 1) * UNIT) inst
   | k + 1 => let y := yPowI inst k; cdiv (y * y) UNIT
 
-/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^32 + 2^21) · 2^160`. -/
+/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^35 + 2^23) · 2^160`. -/
 def yLoad : Nat :=
-  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 32) UNIT * yPowI M_PR 21) UNIT
+  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 35) UNIT * yPowI M_PR 23) UNIT
 
-abbrev yLoadVal : Nat := 7446776404568222181034023416492257647270738461
+abbrev yLoadVal : Nat := 6115954350528813050244764705153281618357038166
 
 theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 
@@ -582,16 +582,16 @@ theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
-abbrev Q_SPLIT : Nat := 17
-abbrev tail65_160 : Nat := 16470
-abbrev MU_MAIN_160 : Nat := 150409460428065
-abbrev MU_LO_160 : Nat := 144674564003173
-abbrev MU_HI_MAIN_160 : Nat := 5734896424892
-abbrev MU_BU_160 : Nat := 148213265
-abbrev MU_HI_160 : Nat := 5735044654627
-abbrev MU_TOT_160 : Nat := 150409608657800
-abbrev EP2_160 : Nat := 216845584
-abbrev M2_B6_256 : Nat := 82172043707838238198166519
+abbrev Q_SPLIT : Nat := 19
+abbrev tail65_160 : Nat := 177925
+abbrev MU_MAIN_160 : Nat := 194931084607261
+abbrev MU_LO_160 : Nat := 192636777307116
+abbrev MU_HI_MAIN_160 : Nat := 2294307300145
+abbrev MU_BU_160 : Nat := 281670531
+abbrev MU_HI_160 : Nat := 2294589148601
+abbrev MU_TOT_160 : Nat := 194931366455717
+abbrev EP2_160 : Nat := 386447583
+abbrev M2_B6_256 : Nat := 147874029299339507747941284
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
@@ -618,9 +618,16 @@ theorem tail65_cert :
     LOAD_R97 ^ 65 * UNIT ≤ Nat.factorial 65 * M_PR ^ 65 * tail65_160 := by
   decide +kernel
 
-/-- Certified `MU_LO_160` bound (`q = 1..17` clean). -/
+/-- Certified `MU_LO_160` bound (`q = 1..19` clean). -/
 theorem mu_lo_cert :
     cdiv (sumRangeNat Q_SPLIT (fun i => pLoad (i + 1) * diagTbl (i + 1) 0)) UNIT ≤ MU_LO_160 := by
+  decide +kernel
+
+/-- Certified weighted `MU_LO_160` bound (`1070/1000` on `q ≤ 5`, `1` on `6 ≤ q ≤ 19`) ≤ `1001/1000 · MU_LO_160`. -/
+theorem mu_lo_1070_cert :
+    sumRangeNat Q_SPLIT (fun i =>
+      (if 6 ≤ i + 1 then 1000 else 1070) * pLoad (i + 1) * diagTbl (i + 1) 0) ≤
+      1001 * UNIT * MU_LO_160 := by
   decide +kernel
 
 /-- Certified `MU_HI_MAIN_160` bound (`q = 18..64` clean). -/
@@ -833,15 +840,15 @@ theorem yLoad_spec :
   have hmpos : (0 : ℝ) < (M_PR : ℝ) := by exact_mod_cast hm1
   have hbase : 0 ≤ 1 - (1 : ℝ) / (M_PR : ℝ) := by rw [sub_nonneg, div_le_one hmpos]; exact_mod_cast hm1
   have h40 := yPowI_spec M_PR hm1 40
-  have h32 := yPowI_spec M_PR hm1 32
-  have h21 := yPowI_spec M_PR hm1 21
-  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 32 + 2 ^ 21 := rfl
+  have h35 := yPowI_spec M_PR hm1 35
+  have h23 := yPowI_spec M_PR hm1 23
+  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 35 + 2 ^ 23 := rfl
   rw [hexp, pow_add, pow_add]
-  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 32) ≤
-      (cdiv (yPowI M_PR 40 * yPowI M_PR 32) UNIT : ℝ) / (UNIT : ℝ) :=
-    (mul_le_mul h40 h32 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 35) ≤
+      (cdiv (yPowI M_PR 40 * yPowI M_PR 35) UNIT : ℝ) / (UNIT : ℝ) :=
+    (mul_le_mul h40 h35 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
       (mul_div_unit_le _ _)
-  exact (mul_le_mul h12 h21 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  exact (mul_le_mul h12 h23 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
     (mul_div_unit_le _ _)
 
 theorem binomPmfR_le_pLoad {q : Nat} (hq : q ≤ LOAD_R97) :
@@ -1080,7 +1087,7 @@ theorem m2_from_mean_ep2 {m : Nat} (hm : M_PR ≤ m) {μ ep2 : ℝ}
     Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow 2 256, Nat.cast_ofNat] at hcert
   exact hcert
 
-/-- Certified `MU_LO_160` clean-head sum (`q = 1..17`) at `p = 1 / M_PR`. -/
+/-- Certified `MU_LO_160` clean-head sum (`q = 1..19`) at `p = 1 / M_PR`. -/
 theorem sum_binom_lo_le {f : Nat → ℝ} (hf_nn : ∀ q, 0 ≤ f q)
     (hf_le : ∀ q, 1 ≤ q → q ≤ Q_SPLIT → f q ≤ (diagTbl q 0 : ℝ) / (UNIT : ℝ)) :
     ∑ i ∈ Finset.range Q_SPLIT, binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * f (i + 1) ≤
@@ -1101,6 +1108,45 @@ theorem sum_binom_lo_le {f : Nat → ℝ} (hf_nn : ∀ q, 0 ≤ f q)
   rw [hc]
   exact (div_le_div_of_nonneg_right (cdiv_le_real _ UNIT unit_pos_nat) unit_pos_r.le).trans
     (div_le_div_of_nonneg_right (by exact_mod_cast mu_lo_cert) unit_pos_r.le)
+
+/-- Certified weighted `MU_LO_160` clean-head sum (`q = 1..19`) at `p = 1 / M_PR`:
+    applying `1070 / 1000` only on `q ≤ 5` (factor `1` for `q ≥ 6`) costs `≤ 1001 / 1000`. -/
+theorem sum_binom_lo_1070_le {f : Nat → ℝ} (hf_nn : ∀ q, 0 ≤ f q)
+    (hf_le : ∀ q, 1 ≤ q → q ≤ Q_SPLIT → f q ≤ (diagTbl q 0 : ℝ) / (UNIT : ℝ)) :
+    ∑ i ∈ Finset.range Q_SPLIT,
+      (if 6 ≤ i + 1 then (1 : ℝ) else (1070 : ℝ) / 1000) *
+        binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * f (i + 1) ≤
+      ((1001 : ℝ) / 1000) * ((MU_LO_160 : ℝ) / (UNIT : ℝ)) := by
+  have hle : ∑ i ∈ Finset.range Q_SPLIT,
+        (if 6 ≤ i + 1 then (1 : ℝ) else (1070 : ℝ) / 1000) *
+          binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * f (i + 1) ≤
+      ∑ i ∈ Finset.range Q_SPLIT,
+        (((if 6 ≤ i + 1 then 1000 else 1070 : Nat) * pLoad (i + 1) * diagTbl (i + 1) 0 : Nat) : ℝ) /
+          (1000 * (UNIT : ℝ) * (UNIT : ℝ)) := by
+    refine Finset.sum_le_sum fun i hi => ?_
+    have hiq : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
+    have hqL : i + 1 ≤ LOAD_R97 := le_trans (le_trans hiq (by decide : Q_SPLIT ≤ Q_CUT)) qcut_le_load
+    have hfac_eq : (if 6 ≤ i + 1 then (1 : ℝ) else (1070 : ℝ) / 1000) =
+        ((if 6 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000 := by
+      split_ifs <;> norm_num
+    have hfac_nn : 0 ≤ ((if 6 ≤ i + 1 then 1000 else 1070 : Nat) : ℝ) / 1000 := by
+      split_ifs <;> positivity
+    rw [hfac_eq]
+    have h1 := mul_le_mul (mul_le_mul_of_nonneg_left (binomPmfR_le_pLoad hqL) hfac_nn)
+      (hf_le (i + 1) (by omega) hiq) (hf_nn (i + 1))
+      (mul_nonneg hfac_nn (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le))
+    refine h1.trans_eq ?_
+    push_cast; ring
+  refine hle.trans ?_
+  rw [← Finset.sum_div, ← Nat.cast_sum, ← sumRangeNat_eq]
+  have hcert : ((sumRangeNat Q_SPLIT (fun i =>
+      (if 6 ≤ i + 1 then 1000 else 1070) * pLoad (i + 1) * diagTbl (i + 1) 0) : Nat) : ℝ) ≤
+      ((1001 * UNIT * MU_LO_160 : Nat) : ℝ) := by exact_mod_cast mu_lo_1070_cert
+  have hden : (0 : ℝ) < 1000 * (UNIT : ℝ) * (UNIT : ℝ) := by
+    have := unit_pos_r; positivity
+  refine (div_le_div_of_nonneg_right hcert hden.le).trans_eq ?_
+  have hu : (UNIT : ℝ) ≠ 0 := unit_pos_r.ne'
+  push_cast; field_simp [hu]
 
 /-- Certified `MU_HI_160` high-load + BU + tail bound for any surviving position count `m ≥ M_PR`. -/
 theorem avg_occ_mean_hi_le {m : Nat} (hm : M_PR ≤ m) {g : Nat → ℝ}

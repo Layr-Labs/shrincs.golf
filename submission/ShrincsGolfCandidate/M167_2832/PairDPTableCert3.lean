@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableCert2
 
 /-!
-# PairDP Table Certificate 3 (`sqSM` for `z = 0..13`)
+# PairDP Table Certificate 3 (`sqSM` for `z = 0..15`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPTableCert3
@@ -13,18 +13,11 @@ open ShrincsGolfCandidate.M167_2832.PairDPTableDataA
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def buildSqSM_z (k2Tbl : List (List (List Nat))) (z : Nat) : List (List (List Nat)) :=
-  let m16z := listGet [] m16ExactTbl z
-  let k2z := listGet [] k2Tbl z
-  (List.range (min z MCAP + 1)).map fun m =>
-    let k2zm := listGet [] k2z m
-    (List.range (z + 1)).map fun a =>
-      let ka := listGetN k2zm a
-      (List.range (z - a + 1)).map fun b =>
-        min PUNIT (ceilSqrt512 (capPigeonFast m16z z a b ka * PUNIT))
+def buildSqSM_z (z : Nat) : List (List (List Nat)) :=
+  buildSqSTbl_z (buildK2AB_z false z)
 
 def checkCert3 : Bool :=
-  (List.range 14).all fun z => listGet [] sqSMLit z == buildSqSM_z k2MLit z
+  (List.range 16).all fun z => listGet [] sqSMLit z == buildSqSM_z z
 
 theorem checkCert3_ok : checkCert3 = true := by decide +kernel
 

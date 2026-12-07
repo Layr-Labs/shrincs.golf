@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.M167_2832.OccLocalWCutM
 
 The cumulative tables in RODATA (`DATA_BASE + 0x410`, 403 entries over `OccLocalWCut0.wt0`;
 `DATA_BASE + 0x736`, 213 entries over `OccLocalWCutM.wtM`), and the per-image code facts of the
-search wrapper: body at `0x2740` (verify) / `0x31b0` (sign) and its tail jump to `unrank_cw`.
+search wrapper: body at `0x28b0` (verify) / `0x34b8` (sign) and its tail jump to `unrank_cw`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.W2826Images
@@ -59,42 +59,42 @@ theorem wsCum_top (sh : Nat) (hsh : sh < 2) : wsCum sh (wsN sh) = (if sh = 0 the
 
 /-! ### Image code facts -/
 
-theorem codeAt_VF_wsearch_body : CodeAt verifyImage 0x2740#64 CODE_cw_wsearch_body := by
+theorem codeAt_VF_wsearch_body : CodeAt verifyImage 0x28b0#64 CODE_cw_wsearch_body := by
   have h := CodeAt.sub codeAt_VF_cw_wsearch 0 23 (by decide)
   have he : (CODE_cw_wsearch_VF.drop 0).take 23 = CODE_cw_wsearch_body := by decide
-  rw [he, show (0x2740#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x2740#64 from rfl] at h
+  rw [he, show (0x28b0#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x28b0#64 from rfl] at h
   exact h
 
-theorem codeAt_SG_wsearch_body : CodeAt signImage 0x31b0#64 CODE_cw_wsearch_body := by
+theorem codeAt_SG_wsearch_body : CodeAt signImage 0x3310#64 CODE_cw_wsearch_body := by
   have h := CodeAt.sub codeAt_SG_cw_wsearch 0 23 (by decide)
   have he : (CODE_cw_wsearch_SG.drop 0).take 23 = CODE_cw_wsearch_body := by decide
-  rw [he, show (0x31b0#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x31b0#64 from rfl] at h
+  rw [he, show (0x3310#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x3310#64 from rfl] at h
   exact h
 
-theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x2740#64 + BitVec.ofNat 64 (4 * 23) →
-    Steps verifyImage u 1 1 (u.setPC 0x1354#64) := by
+theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x28b0#64 + BitVec.ofNat 64 (4 * 23) →
+    Steps verifyImage u 1 1 (u.setPC 0x1384#64) := by
   intro u hu
-  have hf : fetch verifyImage u = some (.base (.JAL .x0 0x1febb8#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_cw_wsearch 23 0xbb9fe06f#32 rfl u hu]; rfl
+  have hf : fetch verifyImage u = some (.base (.JAL .x0 0x1fea78#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_cw_wsearch 23 0xa79fe06f#32 rfl u hu]; rfl
   have hs := Steps.of_jal_zero hf
-  rwa [hu, show (0x2740#64 + BitVec.ofNat 64 (4 * 23)) + signExtend21 0x1febb8#21 = 0x1354#64 by decide] at hs
+  rwa [hu, show (0x28b0#64 + BitVec.ofNat 64 (4 * 23)) + signExtend21 0x1fea78#21 = 0x1384#64 by decide] at hs
 
-theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x31b0#64 + BitVec.ofNat 64 (4 * 23) →
-    Steps signImage u 1 1 (u.setPC 0x1908#64) := by
+theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x3310#64 + BitVec.ofNat 64 (4 * 23) →
+    Steps signImage u 1 1 (u.setPC 0x1a40#64) := by
   intro u hu
-  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fe6fc#21)) := by
-    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 23 0xefcfe06f#32 rfl u hu]; rfl
+  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fe6d4#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 23 0xed4fe06f#32 rfl u hu]; rfl
   have hs := Steps.of_jal_zero hf
-  rwa [hu, show (0x31b0#64 + BitVec.ofNat 64 (4 * 23)) + signExtend21 0x1fe6fc#21 = 0x1908#64 by decide] at hs
+  rwa [hu, show (0x3310#64 + BitVec.ofNat 64 (4 * 23)) + signExtend21 0x1fe6d4#21 = 0x1a40#64 by decide] at hs
 
-/-- Base-relative forms for `VfBgsVerifyProof.bgsVerify_spec` (`CODE_bgs_verify` at `0x1f94`). -/
-theorem vf_ws_body : CodeAt verifyImage (0x1f94#64 + 0x7ac#64) CODE_cw_wsearch_body := by
-  rw [show (0x1f94#64 : Word) + 0x7ac#64 = 0x2740#64 from rfl]; exact codeAt_VF_wsearch_body
+/-- Base-relative forms for `VfBgsVerifyProof.bgsVerify_spec` (`CODE_bgs_verify` at `0x2080`). -/
+theorem vf_ws_body : CodeAt verifyImage (0x2080#64 + 0x830#64) CODE_cw_wsearch_body := by
+  rw [show (0x2080#64 : Word) + 0x830#64 = 0x28b0#64 from rfl]; exact codeAt_VF_wsearch_body
 
-theorem vf_ws_jmp : ∀ u : MachineState, u.pc = (0x1f94#64 + 0x7ac#64) + BitVec.ofNat 64 (4 * 23) →
-    Steps verifyImage u 1 1 (u.setPC (0x1f94#64 - 0xc40#64)) := by
+theorem vf_ws_jmp : ∀ u : MachineState, u.pc = (0x2080#64 + 0x830#64) + BitVec.ofNat 64 (4 * 23) →
+    Steps verifyImage u 1 1 (u.setPC (0x2080#64 - 0xcfc#64)) := by
   intro u hu
-  rw [show (0x1f94#64 : Word) - 0xc40#64 = 0x1354#64 from rfl]
+  rw [show (0x2080#64 : Word) - 0xcfc#64 = 0x1384#64 from rfl]
   exact vf_wsearch_jmp u (by rw [hu]; rfl)
 
 end ShrincsGolfCandidate.M167_2832.Machine.W2826Images

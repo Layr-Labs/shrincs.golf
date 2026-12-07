@@ -89,7 +89,7 @@ theorem queriedOn_map {α β : Type} (h : Hash) (f : α → β) (p : OracleComp 
 
 /-! ### 2. Zero forgery when `finalBad = false` -/
 
-theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : Hash)
+theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (hv : PisConsistent ω.v)
     (st1 : DetState) (hdi1 : DetInv ω base st1) (hbi1 : BadInv ω base st1)
     (forgery : Forgery M167Sizes) (remAfter : Nat)
     (hnotLog : ¬ st1.log.Contains forgery.message forgery.signature)
@@ -137,7 +137,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
         · rfl
       have hlogHas : st2.log.Contains forgery.message forgery.signature := by
         apply no_forgery_when_good (h_real := h) (sk := ω.sk) (v := ω.v) (sd := st2.sd) (sw := st2.sw)
-          (fullOverlay_agrees base ω) hdi2.hcons
+          (fullOverlay_agrees base ω hv) hdi2.hcons
           (fun w ctr0 cw0 hw => by
             obtain ⟨gd, _, hwEq⟩ := hdi2.hcons.toDigest w (by rw [hw]; rfl)
             have hraw := hdi2.hswRaw w ctr0 cw0 hw
@@ -174,12 +174,16 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
                 (ω.wotsRaw w) ⟨c, hcond.2.2.1⟩) = some cw0 := by
               change decodeHWots0 w.l.val (ω.wotsRaw w ⟨c, lt_of_lt_of_le hcond.2.2.1
                 (htSearchCap_le M_WOTS w.l.val)⟩) = some cw0
-              rw [← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
+              -- the signed codeword is skip-valid, so the signer and verifier decoders agree on it
+              have hok : WotsSkip.skipOK w.l.val cw0 = true := (WotsSkip.skipOK_iff _ _).mpr
+                (firstSomeSkip_some_spec (hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw))).2.2.2.2.1
+              rw [decodeHWots0_iff_of_skipOK hok,
+                ← decodeHWotsTarget_carryShift w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w), hans]
               exact hdec
             have hf1 := firstSome_eq_of_inSearchPrefix_some (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
               (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (ω.wotsRaw w)) c cw0
               hcond.2.2 hdec'
-            have hf2 := hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw)
+            have hf2 := (firstSomeSkip_some (hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw))).1
             rw [hf1] at hf2; injection hf2 with hp
             rcases Prod.mk.inj hp with ⟨hcEq, _⟩
             have hc24 : ctr0 < 2 ^ 24 :=
@@ -190,9 +194,9 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem4 w c lt rt hwf
-            have hdec0 : decodeHWots0 w.l.val ((carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) = some cw0 := by
-              rw [← decodeHWotsTarget_eq_decodeHWots0_symm w.l.val (auth0CarryOf ω.v w) (auth0CarryOf_lt ω.v w)]
-              exact hdec
+            have hdec0 : decodeHWots0 w.l.val ((carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) = some cw0 :=
+              decodeHWots0_symm_of_target (auth0CarryOf_lt ω.v w) ((WotsSkip.skipOK_iff _ _).mpr
+                (firstSomeSkip_some_spec (hdi2.hswRaw w ctr0 cw0 (hsw2 ▸ hsw))).2.2.2.2.1) hdec
             have hall := List.any_eq_false.mp htag4F (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) hmem
             simp only [hsw, hdec0, decide_true] at hall; exact hall trivial
         · -- hMsg
@@ -214,7 +218,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             have hprf : h (wirePrfMsg (skPrfOf ω.sk) m) = ω.prfMsg m := fullOverlay_wirePrfMsg base ω m
             obtain ⟨sj, hsj⟩ := Option.isSome_iff_exists.mp hjs
             obtain ⟨gdj, ctrs, cws, hdj, hSj, _⟩ := trialFromSecrets_some hsj
-            refine ⟨sig', hl', (eval_signIdealPlain_fullOverlay base ω m).trans hs', j, gdj, ?_, ?_, ?_, ?_⟩
+            refine ⟨sig', hl', (eval_signIdealPlain_fullOverlay base ω m hv).trans hs', j, gdj, ?_, ?_, ?_, ?_⟩
             · intro k hk
               rw [hprf]
               exact (trialRejected_iff base ω m k).mpr (hrej k hk)
@@ -278,7 +282,7 @@ theorem detachedInteract_fixed_bad_stays {β : Type} (ω : FullSecrets M_FTS M_W
         exact ih0 _ (r0 - 1) (s0 - 1) _ hdi0' hbi0' hbt0' r' hr'
 
 theorem fixed_interact_real_le_detached {α : Type} (ω : FullSecrets M_FTS M_WOTS) (base : Hash)
-    (p : OracleComp (World + SigningSpec M167Sizes) α) :
+    (hv : PisConsistent ω.v) (p : OracleComp (World + SigningSpec M167Sizes) α) :
     ∀ rem srem st, DetInv ω base st → BadInv ω base st →
       ∀ (kReal : Option (α × SigningLog M167Sizes × Nat) → ProbComp Bool)
         (kDet : Option (α × Nat) × DetState → ProbComp Bool),
@@ -379,8 +383,8 @@ theorem fixed_interact_real_le_detached {α : Type} (ω : FullSecrets M_FTS M_WO
       · rw [if_neg h0, if_neg h0, simulateQ_bind, simulateQ_fixed_liftM', pure_bind]
         rw [simulateQ_bind, simulateQ_fixed_signStepDet, pure_bind]
         obtain ⟨hdi1, hbi1⟩ := detInv_signStepDetFixed ω base st hdi hbi msg
-        have hfst := signStepDetFixed_fst ω base st msg
-        have hlg := signStepDetFixed_log ω base st msg
+        have hfst := signStepDetFixed_fst ω base st msg hv
+        have hlg := signStepDetFixed_log ω base st msg hv
         have hsp : (progWith signPlain) .sign (ω.sk, msg) = signPlain (ω.sk, msg) := rfl
         rw [hsp, ← hlg, ← hfst]
         exact ih (signStepDetFixed ω base st msg).1 (rem - 1) (srem - 1) (signStepDetFixed ω base st msg).2
@@ -464,7 +468,7 @@ theorem kont5b_bad (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (pk : PublicKey
         unfold finalBad; rw [hstay]; rfl
       simp only [probOutput_pure, hfb2, ↓reduceIte]
 
-theorem kont5b_good (ω : FullSecrets M_FTS M_WOTS) (base : Hash)
+theorem kont5b_good (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (hv : PisConsistent ω.v)
     (res : Option (Option (Forgery M167Sizes) × Nat)) (st' : DetState)
     (hdi' : DetInv ω base st') (hbi' : BadInv ω base st') :
     Pr[= true | kReal5b (fullOverlay base ω) (pkRootOf (ω.v.av topRootSite))
@@ -494,42 +498,50 @@ theorem kont5b_good (ω : FullSecrets M_FTS M_WOTS) (base : Hash)
             (idealProgram .verify (forgery.message, pkRootOf (ω.v.av topRootSite), forgery.signature)) remAfter) st').2 =
               false := by
           cases h : finalBad _ <;> simp [h] at hfb ⊢
-        have hvf := verify_false_of_finalBad_false ω base st' hdi' hbi' forgery remAfter hlog hfbF
+        have hvf := verify_false_of_finalBad_false ω base hv st' hdi' hbi' forgery remAfter hlog hfbF
         rw [hvf, probOutput_pure]; simp
 
 theorem realOnSecrets_le_detached (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (Q : Nat)
-    (adv : Adversary M167Sizes) :
+    (adv : Adversary M167Sizes) (hv : PisConsistent ω.v) :
     Pr[= true | simulateQ (fixed (fullOverlay base ω)) (gameTrimmedWithSk (progWith signPlain) Q adv ω.sk)] ≤
     Pr[= true | simulateQ (fixed base) (detachedGame ω Q adv)] := by
   have hkg : evalWithAnswerFn (fullOverlay base ω) ((progWith signPlain) .keygen ω.sk) =
       some (pkRootOf (ω.v.av topRootSite)) := by
     have hm : (progWith signPlain) .keygen ω.sk = some <$> keygenIdeal ω.sk := rfl
-    rw [hm, evalWithAnswerFn_map, eval_keygenIdeal_fullOverlay]
+    rw [hm, evalWithAnswerFn_map, eval_keygenIdeal_fullOverlay base ω hv]
   rw [real_game_split (fullOverlay base ω) ω.sk _ Q adv hkg, det_game_split ω base Q adv]
-  exact fixed_interact_real_le_detached ω base _ Q (min Q LIFETIME) initDetState
+  exact fixed_interact_real_le_detached ω base hv _ Q (min Q LIFETIME) initDetState
     (detInv_init ω base) (badInv_init ω base) _ _
-    (fun res st' hdi' hbi' => ⟨fun _ => kont5b_good ω base res st' hdi' hbi',
+    (fun res st' hdi' hbi' => ⟨fun _ => kont5b_good ω base hv res st' hdi' hbi',
       fun hbt' => kont5b_bad ω base _ res st' hbt'⟩)
 
+/-- PIS-2: the trimmed plain game is dominated by the detached game on PIS-2 secrets (the planted secrets are
+`Pis2.sampleFullSecretsPis`, whose support is `PisShaped`). -/
 theorem trimmed_plain_le_detached (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] ≤
-      Pr[= true | sampleFullSecrets M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
+      Pr[= true | Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] := by
   rw [trimmed_plain_eq_realOnSecrets]
   set D := allDomain Q adv
   rw [probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-  refine ENNReal.tsum_le_tsum fun ω => mul_le_mul' le_rfl ?_
-  have hsh : Pr[= true | (simulateQ shared (detachedGame ω Q adv)).run' ∅] =
-      Pr[= true | tableDraw D >>= fun g =>
-        simulateQ (fixed (extend D ∅ g)) (detachedGame ω Q adv)] := by
-    rw [← probOutput_evalSPMF, shared_eager (detachedGame ω Q adv) D
-      (footprint_detachedGame_subset_allDomain ω Q adv) ∅, probOutput_evalSPMF]
-  rw [hsh, probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-  exact ENNReal.tsum_le_tsum fun g => mul_le_mul' le_rfl (realOnSecrets_le_detached ω (extend D ∅ g) Q adv)
+  refine ENNReal.tsum_le_tsum fun ω => ?_
+  by_cases hω : ω ∈ support (Pis2.sampleFullSecretsPis M_FTS M_WOTS D)
+  · refine mul_le_mul' le_rfl ?_
+    have hv : PisConsistent ω.v := Pis2.pisShaped_of_mem_support D hω
+    have hsh : Pr[= true | (simulateQ shared (detachedGame ω Q adv)).run' ∅] =
+        Pr[= true | tableDraw D >>= fun g =>
+          simulateQ (fixed (extend D ∅ g)) (detachedGame ω Q adv)] := by
+      rw [← probOutput_evalSPMF, shared_eager (detachedGame ω Q adv) D
+        (footprint_detachedGame_subset_allDomain ω Q adv) ∅, probOutput_evalSPMF]
+    rw [hsh, probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+    exact ENNReal.tsum_le_tsum fun g =>
+      mul_le_mul' le_rfl (realOnSecrets_le_detached ω (extend D ∅ g) Q adv hv)
+  · rw [probOutput_eq_zero _ _ hω, zero_mul, zero_mul]
 
+/-- **T1 (concrete PIS-2 sampler).** Real experiment ≤ detached game on `Pis2.sampleFullSecretsPis` + `2^-145`. -/
 theorem real_le_detached_plus_cap (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      Pr[= true | sampleFullSecrets M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
+      Pr[= true | Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] +
       ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
   (real_le_trimmed adv Q).trans <|

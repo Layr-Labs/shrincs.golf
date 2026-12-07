@@ -36,15 +36,15 @@ theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem keygen_byteSize : keygenImage.byteSize = 1432 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 7036 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 9708 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 7032 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 9704 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18176 := by
+    (submission.image .verify).byteSize = 18168 := by
   have h1 : (submission.image .keygen).byteSize = 1432 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 9708 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 7036 := verify_byteSize
+  have h2 : (submission.image .sign).byteSize   = 9704 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 7032 := verify_byteSize
   omega
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffca0 := by decide +kernel

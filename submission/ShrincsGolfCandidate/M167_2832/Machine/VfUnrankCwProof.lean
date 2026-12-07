@@ -84,7 +84,7 @@ private theorem ucwMemDNxt : ucwSymDNxt.res.st.mem = [] := rfl
 /-! ### Shape bounds & `unrankDigit` / `unrankRec` helpers -/
 
 theorem bgsShape_bounds (sh : Nat) (hsh : sh < 3) :
-    (bgsShapeOf sh).m ≤ 4 ∧ 0 < (bgsShapeOf sh).m ∧ (bgsShapeOf sh).E ≤ 20 ∧
+    (bgsShapeOf sh).m ≤ 4 ∧ 0 < (bgsShapeOf sh).m ∧ (bgsShapeOf sh).E ≤ 21 ∧
     bgsSwRowOf sh + (bgsShapeOf sh).m ≤ 12 := by
   rcases sh with _ | _ | _ | k
   · decide
@@ -93,11 +93,11 @@ theorem bgsShape_bounds (sh : Nat) (hsh : sh < 3) :
   · omega
 
 theorem bgsShape_cap_lt (sh : Nat) (hsh : sh < 3) (i : Nat) (hi : i < (bgsShapeOf sh).m) :
-    (bgsShapeOf sh).caps ⟨i, hi⟩ ≤ 20 := by
+    (bgsShapeOf sh).caps ⟨i, hi⟩ ≤ 21 := by
   rcases sh with _ | _ | _ | k
-  · change cap0 i ≤ 20; unfold cap0; rcases i with _ | _ | _ | _ | j <;> simp
-  · change capM i ≤ 20; unfold capM; rcases i with _ | _ | _ | _ | j <;> simp
-  · change capL i ≤ 20; unfold capL; rcases i with _ | _ | _ | j <;> simp
+  · change cap0 i ≤ 21; unfold cap0; rcases i with _ | _ | _ | _ | j <;> simp
+  · change capM i ≤ 21; unfold capM; rcases i with _ | _ | _ | _ | j <;> simp
+  · change capL i ≤ 21; unfold capL; rcases i with _ | _ | _ | j <;> simp
   · omega
 
 theorem bgsShape_sw0 (sh : Nat) (hsh : sh < 3) :
@@ -144,7 +144,7 @@ private theorem ucw_d_loop_spec {image : Image} {base : Word}
         (∀ a, t.getMem a = s.getMem a) := by
   intro B lim fuel
   have hshB := bgsShape_bounds sh hsh
-  have hlim_le : lim ≤ 20 := by
+  have hlim_le : lim ≤ 21 := by
     have := bgsShape_cap_lt sh hsh i hi; omega
   induction fuel with
   | zero => intro d r _ hr; simp at hr
@@ -175,9 +175,9 @@ private theorem ucw_d_loop_spec {image : Image} {base : Word}
       rw [BitVec.add_assoc, bv_ofNat_add, bv_ofNat_add]
     have hoff_lt : 0x260 + 32 * (bgsSwRowOf sh + i) + (rem - d) < 1040 := by
       rcases sh with _ | _ | _ | k
-      · change i < 4 at hi; change rem ≤ 10 at hrem; simp only [bgsSwRowOf]; omega
+      · change i < 4 at hi; change rem ≤ 11 at hrem; simp only [bgsSwRowOf]; omega
       · change i < 4 at hi; change rem ≤ 12 at hrem; simp only [bgsSwRowOf]; omega
-      · change i < 3 at hi; change rem ≤ 20 at hrem; simp only [bgsSwRowOf]; omega
+      · change i < 3 at hi; change rem ≤ 21 at hrem; simp only [bgsSwRowOf]; omega
       · omega
     have hu1_30_ro : u1.getReg .x30 + signExtend12 0#12 =
         DATA_BASE + BitVec.ofNat 64 (0x260 + 32 * (bgsSwRowOf sh + i) + (rem - d)) := by
@@ -330,7 +330,7 @@ private theorem ucw_i_loop_spec {image : Image} {base : Word}
   intro B remI
   have hBm : B.m = (bgsShapeOf sh).m := rfl
   have hBE : B.E = (bgsShapeOf sh).E := rfl
-  have hshB : B.m ≤ 4 ∧ 0 < B.m ∧ B.E ≤ 20 ∧ bgsSwRowOf sh + B.m ≤ 12 := bgsShape_bounds sh hsh
+  have hshB : B.m ≤ 4 ∧ 0 < B.m ∧ B.E ≤ 21 ∧ bgsSwRowOf sh + B.m ≤ 12 := bgsShape_bounds sh hsh
   have houtHi' : outPtr.toNat + 8 * B.m ≤ RODATA_LO := houtHi
   induction remI with
   | zero =>
@@ -365,7 +365,7 @@ private theorem ucw_i_loop_spec {image : Image} {base : Word}
       rw [hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem1]
     have hreg2 : RegsPreserved [.x7] u1 u2 := fun reg hreg => by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hreg (by subst h; simp))]
-    have hcap_lt : B.caps ⟨i, hi⟩ ≤ 20 := bgsShape_cap_lt sh hsh i hi
+    have hcap_lt : B.caps ⟨i, hi⟩ ≤ 21 := bgsShape_cap_lt sh hsh i hi
     have hcap_eq : B.caps ⟨i, hi⟩ = (bgsShapeOf sh).caps ⟨i, hi⟩ := rfl
     have hu2_7 : u2.getReg .x7 = BitVec.ofNat 64 (B.caps ⟨i, hi⟩) := by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
@@ -543,7 +543,7 @@ private theorem ucw_i_loop_spec {image : Image} {base : Word}
       rw [hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmem1]
     have hreg2 : RegsPreserved [.x7] u1 u2 := fun reg hreg => by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hreg (by subst h; simp))]
-    have hcap_lt : B.caps ⟨i, hi⟩ ≤ 20 := bgsShape_cap_lt sh hsh i hi
+    have hcap_lt : B.caps ⟨i, hi⟩ ≤ 21 := bgsShape_cap_lt sh hsh i hi
     have hcap_eq : B.caps ⟨i, hi⟩ = (bgsShapeOf sh).caps ⟨i, hi⟩ := rfl
     have hu2_7 : u2.getReg .x7 = BitVec.ofNat 64 (B.caps ⟨i, hi⟩) := by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
@@ -747,7 +747,7 @@ theorem unrankCw_spec {image : Image} {base : Word}
   intro B
   have hBm : B.m = (bgsShapeOf sh).m := rfl
   have hBE : B.E = (bgsShapeOf sh).E := rfl
-  have hshB : B.m ≤ 4 ∧ 0 < B.m ∧ B.E ≤ 20 ∧ bgsSwRowOf sh + B.m ≤ 12 := bgsShape_bounds sh hsh
+  have hshB : B.m ≤ 4 ∧ 0 < B.m ∧ B.E ≤ 21 ∧ bgsSwRowOf sh + B.m ≤ 12 := bgsShape_bounds sh hsh
   have houtHi' : outPtr.toNat + 8 * B.m ≤ RODATA_LO := houtHi
   -- `[0..3]` ucwB0
   have hsub0 : CodeAt image base ucwB0 := by simpa [ucwB0] using CodeAt.sub hcode 0 4 (by decide)

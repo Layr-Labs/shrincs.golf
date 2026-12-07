@@ -218,7 +218,7 @@ theorem compBlocks_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat) (eds :
     rw [hsumEq]; simp only [Nat.add_zero]; omega
 
 theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 46 := by
+    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 47 := by
   unfold bgsVerifyRoundM
   have hsum := unrankL_sum3 gd.rk11
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
@@ -230,7 +230,7 @@ theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSi
 
 theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedSig)
     {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 45 := by
+    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 46 := by
   unfold bgsVerifyRoundM
   have hr11 : ri ≠ 11 := by omega
   have hr0 : ri ≠ 0 := by omega
@@ -245,7 +245,7 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   omega
 
 theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 45 := by
+    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 48 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
@@ -266,12 +266,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 544 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 558 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 541 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 541
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 555 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 555
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 45 + 45 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 48 + 46 * rem := by
       intro rem
       induction rem with
       | zero =>

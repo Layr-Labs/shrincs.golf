@@ -811,7 +811,7 @@ private theorem bgsRoundLeavesOf_inChain (h : Hash) (skSeed : BitVec 128) (pos r
     ∀ x ∈ bgsRoundLeavesOf h skSeed pos ri ow, InChain x := by
   unfold bgsRoundLeavesOf; split_ifs with h11
   · intro x hx; simp only [List.mem_map] at hx; rcases hx with ⟨lf, _, rfl⟩
-    exact bgsGuardVal_end_inChain h pos 11 ow 2 lf 20 0 _ (by decide) (by decide)
+    exact bgsGuardVal_end_inChain h pos 11 ow 2 lf (capL 2) 0 _ (by decide) (by decide)
   · intro x hx; simp only [List.mem_map] at hx; rcases hx with ⟨lf, _, rfl⟩
     exact inChain_chainNodeOf _
 

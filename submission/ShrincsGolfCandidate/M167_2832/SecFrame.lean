@@ -459,7 +459,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
     have hni4096 : ni.val < 4096 :=
       lt_4096_of_lt_pow ni.isLt (by have := d.isLt; have := bgsRoundL_le_4 lay.val; omega)
     have hd32 : d.val < 32 := lt_of_lt_of_le d.isLt (le_trans (bgsRoundL_le_4 lay.val) (by decide))
-    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_12 d.isLt) (by decide))
+    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_15 d.isLt) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_GUARD lay.val ni.val d.val st.val (hiMaskOf [x])
       (by decide) (by decide) (lt_trans lay.isLt (by decide)) hni4096 hd32 hst128 (hiMaskOf_lt_pow24 (by simp))
     have hnd : extractPayloadNode q (hiMaskOf [x]) 0 = x := by
@@ -842,16 +842,16 @@ theorem queryTag_of_prfMsgFrame {skPrf : BitVec 128} {q : Query} {msg : Message}
   rw [wirePrfMsg_of_prfMsgFrame hf]
   exact ⟨queryTag_wirePrfMsg skPrf msg, extractSkPrf_wirePrfMsg skPrf msg⟩
 
-def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 33 ++ w1)
+def rOfWords (w1 w2 : BitVec 64) : RVal := BitVec.cast (by decide) (w2.extractLsb' 0 32 ++ w1)
 
 theorem rOfWords_extract (r : RVal) :
-    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 33).setWidth 64) = r := by
+    rOfWords (r.extractLsb' 0 64) ((r.extractLsb' 64 32).setWidth 64) = r := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   unfold R_BITS at hi
   simp only [rOfWords, BitVec.getLsbD_cast, BitVec.getLsbD_append]
   by_cases hlt : i < 64
   · simp [hlt]
-  · simp [hlt, show i - 64 < 33 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+  · simp [hlt, show i - 64 < 32 by omega, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
 
 def hMsgFrame (q : Query) : Option (RVal × Message) :=
   let r := rOfWords (unpackWord q.2 1) (unpackWord q.2 2)
@@ -864,7 +864,7 @@ theorem hMsgFrame_wireHMsg (r : RVal) (msg : Message) :
   have hw : ∀ j, j < 8 → unpackWord (wireHMsg r msg).2 j =
       (if j = 0 then BitVec.ofNat 64 TAG_H_MSG
       else if j = 1 then r.extractLsb' 0 64
-      else if j = 2 then (r.extractLsb' 64 33).setWidth 64
+      else if j = 2 then (r.extractLsb' 64 32).setWidth 64
       else if j = 3 then msg.extractLsb' 0 64
       else if j = 4 then msg.extractLsb' 64 64
       else if j = 5 then msg.extractLsb' 128 64

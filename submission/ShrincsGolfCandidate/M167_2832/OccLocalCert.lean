@@ -163,13 +163,13 @@ def fastTermGL4 (c0 c1 c2 c3 E mask : Nat) (e : List Nat) : Nat :=
 
 theorem sVo0_horner_ok :
     (List.range 16).all (fun mask =>
-      decide ((enumCW0.map (fastTermGL4 6 8 8 8 10 mask)).sum =
+      decide ((enumCW0.map (fastTermGL4 6 8 9 9 11 mask)).sum =
         placeGL schedGL (fun c => sVoVal true mask c.1 c.2))) = true := by
   decide +kernel
 
 theorem sVoM_horner_ok :
     (List.range 16).all (fun mask =>
-      decide ((enumCWM.map (fastTermGL4 7 8 8 5 12 mask)).sum =
+      decide ((enumCWM.map (fastTermGL4 7 9 9 4 12 mask)).sum =
         placeGL schedGL (fun c => sVoVal false mask c.1 c.2))) = true := by
   decide +kernel
 
@@ -300,16 +300,16 @@ def pairAD_LGT3 (mask : Nat) : List Nat → Nat × Nat
     let s0 := (mask &&& 1) != 0
     let s1 := (mask &&& 2) != 0
     let s2 := (mask &&& 4) != 0
-    let a := Coeff.coeff 20
-      (Coeff.geom (if s0 then d0 else 13) *
-       Coeff.geom (if s1 then d1 else 13) *
-       Coeff.geom (if s2 then d2 else 21))
-    let opp := if s0 then 0 else 2 * 159
+    let a := Coeff.coeff 21
+      (Coeff.geom (if s0 then d0 else 10) *
+       Coeff.geom (if s1 then d1 else 16) *
+       Coeff.geom (if s2 then d2 else 22))
+    let opp := if s0 then 0 else 2 * 154
     let sib := if s1 then 0 else
-      Coeff.coeff 20
-        (Coeff.geom (if s0 then d0 else 13) *
-         Coeff.geom (if s2 && d2 == 0 then 12 else 13) *
-         Coeff.geom 21)
+      Coeff.coeff 21
+        (Coeff.geom (if s0 then d0 else 10) *
+         Coeff.geom (if s2 && d2 == 0 then 15 else 16) *
+         Coeff.geom 22)
     (a, opp + sib)
   | _ => (0, 0)
 
@@ -322,13 +322,13 @@ def fastTermLGT3 (e : List Nat) : Int :=
 
 def lgtUnredNum (c : Cell) : Nat :=
   let f := OccLocalTablesL.localFractionLGT (c.1 + c.2) c.1
-  (159 ^ (c.1 + c.2 + 1) * 3 ^ c.2) * f.1 / f.2
+  (154 ^ (c.1 + c.2 + 1) * 3 ^ c.2) * f.1 / f.2
 
 theorem lgtUnredNum_ok :
     schedLGT.all (fun c =>
       let f := OccLocalTablesL.localFractionLGT (c.1 + c.2) c.1
       decide (0 < f.2 ∧
-        lgtUnredNum c * f.2 = f.1 * (159 ^ (c.1 + c.2 + 1) * 3 ^ c.2) ∧
+        lgtUnredNum c * f.2 = f.1 * (154 ^ (c.1 + c.2 + 1) * 3 ^ c.2) ∧
         lgtUnredNum c < placeBaseLGT)) = true := by
   decide +kernel
 
@@ -350,22 +350,22 @@ private theorem localFractionLGT_den_pos_range :
         decide (0 < (OccLocalTablesL.localFractionLGT (i + 1) v).2)) = true := by
   decide
 
-private theorem gl_bound_lt_placeBaseGL : 296 * (296 ^ 6 * 15 ^ 6) < placeBaseGL := by decide
-private theorem lgt_bound_lt_placeBaseLGT : 159 ^ 7 * 3 ^ 6 < placeBaseLGT := by decide
+private theorem gl_bound_lt_placeBaseGL : 311 * (311 ^ 6 * 15 ^ 6) < placeBaseGL := by decide
+private theorem lgt_bound_lt_placeBaseLGT : 154 ^ 7 * 3 ^ 6 < placeBaseLGT := by decide
 private theorem maskOfFinset_finsetOfMask_4_cert :
     ∀ m : Fin 16, maskOfFinset (finsetOfMask (n := 4) m.val) = m.val := by decide
 
-theorem card_validCW_shape0 : Fintype.card (ValidCW shape0) = 254 := by
+theorem card_validCW_shape0 : Fintype.card (ValidCW shape0) = 311 := by
   have h := sum_validCW0_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
 
-theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 296 := by
+theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 280 := by
   have h := sum_validCWM_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
 
-theorem card_validCW_shapeL : Fintype.card (ValidCW shapeL) = 159 := by
+theorem card_validCW_shapeL : Fintype.card (ValidCW shapeL) = 154 := by
   have h := sum_validCWL_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
@@ -616,14 +616,14 @@ private theorem shapeMissGL4_eq {sh : BgsShape} (hm : sh.m = 4)
     rfl
 
 private theorem pairAD_GL4_eq_0 (w : ValidCW shape0) (mask : Nat) :
-    pairAD_GL4 6 8 8 8 10 mask
+    pairAD_GL4 6 8 9 9 11 mask
       [(w.val f40).val, (w.val f41).val, (w.val f42).val, (w.val f43).val] =
     pairAD_GL (show shape0.m = 4 from rfl) w (finsetOfMask mask) := by
   unfold pairAD_GL4 pairAD_GL
   have hm (dCut : Nat) :
-      shapeMissGL4 6 8 8 8 10 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
+      shapeMissGL4 6 8 9 9 11 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
         shapeMissGL (show shape0.m = 4 from rfl) w (finsetOfMask mask) dCut :=
-    shapeMissGL4_eq (sh := shape0) rfl 6 8 8 8 rfl rfl rfl rfl w mask dCut
+    shapeMissGL4_eq (sh := shape0) rfl 6 8 9 9 rfl rfl rfl rfl w mask dCut
   rw [Fin.sum_univ_four]
   simp only [Prod.mk.injEq]
   refine ⟨hm 4, ?_⟩
@@ -631,14 +631,14 @@ private theorem pairAD_GL4_eq_0 (w : ValidCW shape0) (mask : Nat) :
   rfl
 
 private theorem pairAD_GL4_eq_M (w : ValidCW shapeM) (mask : Nat) :
-    pairAD_GL4 7 8 8 5 12 mask
+    pairAD_GL4 7 9 9 4 12 mask
       [(w.val f40).val, (w.val f41).val, (w.val f42).val, (w.val f43).val] =
     pairAD_GL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) := by
   unfold pairAD_GL4 pairAD_GL
   have hm (dCut : Nat) :
-      shapeMissGL4 7 8 8 5 12 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
+      shapeMissGL4 7 9 9 4 12 (w.val f40).val (w.val f41).val (w.val f42).val (w.val f43).val mask dCut =
         shapeMissGL (show shapeM.m = 4 from rfl) w (finsetOfMask mask) dCut :=
-    shapeMissGL4_eq (sh := shapeM) rfl 7 8 8 5 rfl rfl rfl rfl w mask dCut
+    shapeMissGL4_eq (sh := shapeM) rfl 7 9 9 4 rfl rfl rfl rfl w mask dCut
   rw [Fin.sum_univ_four]
   simp only [Prod.mk.injEq]
   refine ⟨hm 4, ?_⟩
@@ -660,40 +660,40 @@ private theorem sVoVal_eq_sum (is0 : Bool) (mask : Nat) (hmask : mask < 16)
   have hplace : placeGL schedGL f = placeGL schedGL (fun c => sVoVal is0 mask c.1 c.2) := by
     cases is0
     · have hf_eq : ∀ c, f c = (enumCWM.map fun e =>
-          glMonomial (pairAD_GL4 7 8 8 5 12 mask e).1 (pairAD_GL4 7 8 8 5 12 mask e).2 c).sum := by
+          glMonomial (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 c).sum := by
         intro c
         rw [← sum_validCWM_eq_enum]
         refine Finset.sum_congr rfl fun w _ => ?_
         rw [pairAD_GL4_eq_M]; rfl
-      have hpl : placeGL schedGL f = (enumCWM.map (fastTermGL4 7 8 8 5 12 mask)).sum := by
+      have hpl : placeGL schedGL f = (enumCWM.map (fastTermGL4 7 9 9 4 12 mask)).sum := by
         have h1 : placeGL schedGL f =
             placeGL schedGL (fun c => (enumCWM.map fun e =>
-              glMonomial (pairAD_GL4 7 8 8 5 12 mask e).1 (pairAD_GL4 7 8 8 5 12 mask e).2 c).sum) :=
+              glMonomial (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 c).sum) :=
           congrArg (placeGL schedGL) (funext hf_eq)
         rw [h1, placeGL_list_sum]
         refine congrArg List.sum (List.map_congr_left fun e _ => ?_)
         unfold fastTermGL4 schedGL
-        exact glBand_horner (pairAD_GL4 7 8 8 5 12 mask e).1 (pairAD_GL4 7 8 8 5 12 mask e).2 [0, 1, 2, 3, 4, 5, 6]
+        exact glBand_horner (pairAD_GL4 7 9 9 4 12 mask e).1 (pairAD_GL4 7 9 9 4 12 mask e).2 [0, 1, 2, 3, 4, 5, 6]
       rw [hpl]
       exact of_decide_eq_true (List.all_eq_true.mp sVoM_horner_ok mask (List.mem_range.mpr hmask))
     · have hf_eq : ∀ c, f c = (enumCW0.map fun e =>
-          glMonomial (pairAD_GL4 6 8 8 8 10 mask e).1 (pairAD_GL4 6 8 8 8 10 mask e).2 c).sum := by
+          glMonomial (pairAD_GL4 6 8 9 9 11 mask e).1 (pairAD_GL4 6 8 9 9 11 mask e).2 c).sum := by
         intro c
         rw [← sum_validCW0_eq_enum]
         refine Finset.sum_congr rfl fun w _ => ?_
         rw [pairAD_GL4_eq_0]; rfl
-      have hpl : placeGL schedGL f = (enumCW0.map (fastTermGL4 6 8 8 8 10 mask)).sum := by
+      have hpl : placeGL schedGL f = (enumCW0.map (fastTermGL4 6 8 9 9 11 mask)).sum := by
         have h1 : placeGL schedGL f =
             placeGL schedGL (fun c => (enumCW0.map fun e =>
-              glMonomial (pairAD_GL4 6 8 8 8 10 mask e).1 (pairAD_GL4 6 8 8 8 10 mask e).2 c).sum) :=
+              glMonomial (pairAD_GL4 6 8 9 9 11 mask e).1 (pairAD_GL4 6 8 9 9 11 mask e).2 c).sum) :=
           congrArg (placeGL schedGL) (funext hf_eq)
         rw [h1, placeGL_list_sum]
         refine congrArg List.sum (List.map_congr_left fun e _ => ?_)
         unfold fastTermGL4 schedGL
-        exact glBand_horner (pairAD_GL4 6 8 8 8 10 mask e).1 (pairAD_GL4 6 8 8 8 10 mask e).2 [0, 1, 2, 3, 4, 5, 6]
+        exact glBand_horner (pairAD_GL4 6 8 9 9 11 mask e).1 (pairAD_GL4 6 8 9 9 11 mask e).2 [0, 1, 2, 3, 4, 5, 6]
       rw [hpl]
       exact of_decide_eq_true (List.all_eq_true.mp sVo0_horner_ok mask (List.mem_range.mpr hmask))
-  have hcard_sh : Fintype.card (ValidCW sh) = if is0 then 254 else 296 := by
+  have hcard_sh : Fintype.card (ValidCW sh) = if is0 then 311 else 280 := by
     cases is0
     · exact card_validCW_shapeM
     · exact card_validCW_shape0
@@ -707,29 +707,29 @@ private theorem sVoVal_eq_sum (is0 : Bool) (mask : Nat) (hmask : mask < 16)
     let l0 : Fin 16 := ⟨0, by omega⟩
     have hterm_le (w : ValidCW sh) :
         (pairAD_GL hm w (finsetOfMask mask)).1 ^ c.1 * (pairAD_GL hm w (finsetOfMask mask)).2 ^ c.2 ≤
-          296 ^ (c.1 + c.2) * 15 ^ c.2 := by
-      have ha : (pairAD_GL hm w (finsetOfMask mask)).1 ≤ 296 := by
-        change shapeMissGL hm w (finsetOfMask mask) 4 ≤ 296
+          311 ^ (c.1 + c.2) * 15 ^ c.2 := by
+      have ha : (pairAD_GL hm w (finsetOfMask mask)).1 ≤ 311 := by
+        change shapeMissGL hm w (finsetOfMask mask) 4 ≤ 311
         rw [← card_allMiss_hitMeetsGL hm hsmall_sh w (finsetOfMask mask)]
         calc (allMiss (hitMeetsGL hm w) (finsetOfMask mask)).card
             ≤ Fintype.card (ValidCW sh) := Finset.card_le_univ _
-          _ ≤ 296 := by rw [hcard_sh]; cases is0 <;> norm_num
-      have hd : (pairAD_GL hm w (finsetOfMask mask)).2 ≤ 15 * 296 := by
+          _ ≤ 311 := by rw [hcard_sh]; cases is0 <;> norm_num
+      have hd : (pairAD_GL hm w (finsetOfMask mask)).2 ≤ 15 * 311 := by
         rw [← card_allMiss_otherMeetsGL hm hsmall_sh l0 w (finsetOfMask mask)]
         have hco : Fintype.card ({x : Fin 16 // x ≠ l0}) = 15 := by
           rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
         calc (allMiss (otherMeetsGL hm l0 w) (finsetOfMask mask)).card
             ≤ Fintype.card ({x : Fin 16 // x ≠ l0} × ValidCW sh) := Finset.card_le_univ _
           _ = 15 * Fintype.card (ValidCW sh) := by rw [Fintype.card_prod, hco]
-          _ ≤ 15 * 296 := Nat.mul_le_mul_left 15 (by rw [hcard_sh]; cases is0 <;> norm_num)
+          _ ≤ 15 * 311 := Nat.mul_le_mul_left 15 (by rw [hcard_sh]; cases is0 <;> norm_num)
       calc (pairAD_GL hm w (finsetOfMask mask)).1 ^ c.1 * (pairAD_GL hm w (finsetOfMask mask)).2 ^ c.2
-          ≤ 296 ^ c.1 * (15 * 296) ^ c.2 :=
+          ≤ 311 ^ c.1 * (15 * 311) ^ c.2 :=
             Nat.mul_le_mul (Nat.pow_le_pow_left ha _) (Nat.pow_le_pow_left hd _)
-        _ = 296 ^ (c.1 + c.2) * 15 ^ c.2 := by rw [mul_pow, pow_add]; ring
-    calc f c ≤ ∑ _w : ValidCW sh, (296 ^ (c.1 + c.2) * 15 ^ c.2) :=
+        _ = 311 ^ (c.1 + c.2) * 15 ^ c.2 := by rw [mul_pow, pow_add]; ring
+    calc f c ≤ ∑ _w : ValidCW sh, (311 ^ (c.1 + c.2) * 15 ^ c.2) :=
             Finset.sum_le_sum fun w _ => hterm_le w
-      _ = Fintype.card (ValidCW sh) * (296 ^ (c.1 + c.2) * 15 ^ c.2) := by simp
-      _ ≤ 296 * (296 ^ 6 * 15 ^ 6) := by
+      _ = Fintype.card (ValidCW sh) * (311 ^ (c.1 + c.2) * 15 ^ c.2) := by simp
+      _ ≤ 311 * (311 ^ 6 * 15 ^ 6) := by
             refine Nat.mul_le_mul (by rw [hcard_sh]; cases is0 <;> norm_num) ?_
             exact Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) hcb)
               (Nat.pow_le_pow_right (by norm_num) (by omega))
@@ -746,7 +746,7 @@ theorem guardlessLocalBound (is0 : Bool) (l : Fin 16)
     (H O U : Type*) [Fintype H] [Fintype O] [Fintype U] :
     let sh := if is0 then shape0 else shapeM
     let hm : sh.m = 4 := by cases is0 <;> rfl
-    let N : Nat := if is0 then 254 else 296
+    let N : Nat := if is0 then 311 else 280
     let v := Fintype.card H
     let o := Fintype.card O
     let u := Fintype.card U
@@ -858,13 +858,13 @@ def otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (p : {x : Fin 4 // x ≠ l} �
   priorMeetsLGT l (fun k => (w.val k).val) p.1.val (fun k => (p.2.val k).val) j
 
 def pairAD_LGT (w : ValidCW shapeL) (S : Finset (Fin 3)) : Nat × Nat :=
-  let a := Coeff.coeff 20 (∏ j : Fin 3, Coeff.geom (if j ∈ S then (w.val j).val else shapeL.caps j + 1))
-  let opp := if f30 ∈ S then 0 else 2 * 159
+  let a := Coeff.coeff 21 (∏ j : Fin 3, Coeff.geom (if j ∈ S then (w.val j).val else shapeL.caps j + 1))
+  let opp := if f30 ∈ S then 0 else 2 * 154
   let sib := if f31 ∈ S then 0 else
-    Coeff.coeff 20
-      (Coeff.geom (if f30 ∈ S then (w.val f30).val else 13) *
-       Coeff.geom (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13) *
-       Coeff.geom 21)
+    Coeff.coeff 21
+      (Coeff.geom (if f30 ∈ S then (w.val f30).val else 10) *
+       Coeff.geom (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16) *
+       Coeff.geom 22)
   (a, opp + sib)
 
 theorem card_allMiss_hitMeetsLGT (w : ValidCW shapeL) (S : Finset (Fin 3)) :
@@ -903,9 +903,9 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
     (Finset.univ.filter fun x : {y : Fin 4 // y ≠ l} => x.val.val = l.val ^^^ 1) ×ˢ
     (if f31 ∈ S then ∅ else
       boundedCW shapeL (fun j : Fin 3 =>
-        if j.val = 0 then (if f30 ∈ S then (w.val f30).val else 13)
-        else if j.val = 1 then (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13)
-        else 21))
+        if j.val = 0 then (if f30 ∈ S then (w.val f30).val else 10)
+        else if j.val = 1 then (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16)
+        else 22))
   have hpart : allMiss (otherMeetsLGT l w) S = oppSet ∪ sibSet := by
     ext ⟨x, a⟩
     simp only [allMiss, oppSet, sibSet, boundedCW,
@@ -943,7 +943,7 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j => ?_⟩
         rcases j with ⟨jv, hjv⟩; change jv < 3 at hjv
         interval_cases jv
-        · change (a.val f30).val < (if f30 ∈ S then (w.val f30).val else 13)
+        · change (a.val f30).val < (if f30 ∈ S then (w.val f30).val else 10)
           by_cases h0 : f30 ∈ S
           · simp only [h0, ↓reduceIte]
             have := h f30 h0
@@ -951,16 +951,16 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
             have : ¬ ((w.val f30).val ≤ (a.val f30).val) := fun hle => this (Or.inr ⟨hsame, hle⟩)
             omega
           · simp only [h0, ↓reduceIte]; exact Nat.lt_succ_of_le (a.property.1 f30)
-        · change (a.val f31).val < (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13)
+        · change (a.val f31).val < (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16)
           by_cases h2 : f32 ∈ S ∧ (w.val f32).val = 0
           · rw [if_pos h2]
             have := h f32 h2.1
             simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at this
-            have hne12 : (a.val f31).val ≠ 12 := fun heq => this (Or.inr ⟨h2.2, hsib, heq⟩)
-            have hle12 : (a.val f31).val ≤ 12 := a.property.1 f31
+            have hne12 : (a.val f31).val ≠ 15 := fun heq => this (Or.inr ⟨h2.2, hsib, heq⟩)
+            have hle12 : (a.val f31).val ≤ 15 := a.property.1 f31
             exact Nat.lt_of_le_of_ne hle12 hne12
           · rw [if_neg h2]; exact Nat.lt_succ_of_le (a.property.1 f31)
-        · change (a.val f32).val < 21
+        · change (a.val f32).val < 22
           exact Nat.lt_succ_of_le (a.property.1 f32)
       · rintro (⟨hbad, _⟩ | ⟨_, hmem⟩)
         · exact absurd hbad hnopp
@@ -971,7 +971,7 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
           intro j hj
           fin_cases j
           · simp only [↓reduceIte]
-            have h0 : (a.val f30).val < (if f30 ∈ S then (w.val f30).val else 13) := hbd f30
+            have h0 : (a.val f30).val < (if f30 ∈ S then (w.val f30).val else 10) := hbd f30
             have hj0 : f30 ∈ S := hj
             rw [if_pos hj0] at h0
             rintro (hbad | ⟨_, hle⟩)
@@ -981,11 +981,11 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
           · simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
             rintro (⟨hbad, _⟩ | ⟨hw0, _, ha12⟩)
             · exact x.property (Fin.ext hbad)
-            · have h2 : (a.val f31).val < (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13) := hbd f31
+            · have h2 : (a.val f31).val < (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16) := hbd f31
               have hj2 : f32 ∈ S := hj
               have hcond2 : f32 ∈ S ∧ (w.val f32).val = 0 := ⟨hj2, hw0⟩
               rw [if_pos hcond2] at h2
-              have ha12' : (a.val f31).val = 12 := ha12
+              have ha12' : (a.val f31).val = 15 := ha12
               exact absurd ha12' (Nat.ne_of_lt h2)
   have hdisj : Disjoint oppSet sibSet := by
     rw [Finset.disjoint_left]; intro ⟨x, a⟩ ho hs
@@ -1006,23 +1006,23 @@ theorem card_allMiss_otherMeetsLGT (l : Fin 4) (w : ValidCW shapeL) (S : Finset 
     · rw [if_pos h1, if_pos h1, Finset.card_empty]
     · rw [if_neg h1, if_neg h1]
       let bd : Fin 3 → Nat := fun j =>
-        if j.val = 0 then (if f30 ∈ S then (w.val f30).val else 13)
-        else if j.val = 1 then (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13)
-        else 21
+        if j.val = 0 then (if f30 ∈ S then (w.val f30).val else 10)
+        else if j.val = 1 then (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16)
+        else 22
       change (boundedCW shapeL bd).card = _
       rw [card_boundedCW shapeL shapeL_small bd (fun j => by
         rcases j with ⟨jv, hjv⟩; change jv < 3 at hjv
         dsimp only [bd]
         interval_cases jv
-        · change (if f30 ∈ S then (w.val f30).val else 13) ≤ 13
+        · change (if f30 ∈ S then (w.val f30).val else 10) ≤ 10
           by_cases h0 : f30 ∈ S
           · rw [if_pos h0]; exact Nat.le_succ_of_le (w.property.1 f30)
           · rw [if_neg h0]
-        · change (if f32 ∈ S ∧ (w.val f32).val = 0 then 12 else 13) ≤ 13
+        · change (if f32 ∈ S ∧ (w.val f32).val = 0 then 15 else 16) ≤ 16
           by_cases h2 : f32 ∈ S ∧ (w.val f32).val = 0
           · rw [if_pos h2]; norm_num
           · rw [if_neg h2]
-        · change 21 ≤ 21; exact le_rfl)]
+        · change 22 ≤ 22; exact le_rfl)]
       congr 1; change (∏ i : Fin 3, Coeff.geom (bd i)) = _; rw [Fin.prod_univ_three]; rfl
 
 private theorem pairAD_LGT3_eq (w : ValidCW shapeL) (mask : Nat) :
@@ -1036,45 +1036,45 @@ private theorem pairAD_LGT3_eq (w : ValidCW shapeL) (mask : Nat) :
   have h2 : ((mask &&& 4) != 0) = true ↔ f32 ∈ finsetOfMask (n := 3) mask :=
     (mem_finsetOfMask mask f32).symm
   have hprod : (∏ j : Fin 3, Coeff.geom (if j ∈ finsetOfMask mask then (w.val j).val else shapeL.caps j + 1)) =
-      Coeff.geom (if f30 ∈ finsetOfMask mask then (w.val f30).val else 13) *
-      Coeff.geom (if f31 ∈ finsetOfMask mask then (w.val f31).val else 13) *
-      Coeff.geom (if f32 ∈ finsetOfMask mask then (w.val f32).val else 21) := by
+      Coeff.geom (if f30 ∈ finsetOfMask mask then (w.val f30).val else 10) *
+      Coeff.geom (if f31 ∈ finsetOfMask mask then (w.val f31).val else 16) *
+      Coeff.geom (if f32 ∈ finsetOfMask mask then (w.val f32).val else 22) := by
     rw [Fin.prod_univ_three]; rfl
   rw [hprod]
   dsimp only
-  have e0 : (if ((mask &&& 1) != 0) = true then (w.val f30).val else 13) =
-      (if f30 ∈ finsetOfMask (n := 3) mask then (w.val f30).val else 13) := by
+  have e0 : (if ((mask &&& 1) != 0) = true then (w.val f30).val else 10) =
+      (if f30 ∈ finsetOfMask (n := 3) mask then (w.val f30).val else 10) := by
     by_cases b : f30 ∈ finsetOfMask (n := 3) mask
     · rw [if_pos (h0.mpr b), if_pos b]
     · rw [if_neg (mt h0.mp b), if_neg b]
-  have e1 : (if ((mask &&& 2) != 0) = true then (w.val f31).val else 13) =
-      (if f31 ∈ finsetOfMask (n := 3) mask then (w.val f31).val else 13) := by
+  have e1 : (if ((mask &&& 2) != 0) = true then (w.val f31).val else 16) =
+      (if f31 ∈ finsetOfMask (n := 3) mask then (w.val f31).val else 16) := by
     by_cases b : f31 ∈ finsetOfMask (n := 3) mask
     · rw [if_pos (h1.mpr b), if_pos b]
     · rw [if_neg (mt h1.mp b), if_neg b]
-  have e2 : (if ((mask &&& 4) != 0) = true then (w.val f32).val else 21) =
-      (if f32 ∈ finsetOfMask (n := 3) mask then (w.val f32).val else 21) := by
+  have e2 : (if ((mask &&& 4) != 0) = true then (w.val f32).val else 22) =
+      (if f32 ∈ finsetOfMask (n := 3) mask then (w.val f32).val else 22) := by
     by_cases b : f32 ∈ finsetOfMask (n := 3) mask
     · rw [if_pos (h2.mpr b), if_pos b]
     · rw [if_neg (mt h2.mp b), if_neg b]
-  have eopp : (if ((mask &&& 1) != 0) = true then 0 else 2 * 159) =
-      (if f30 ∈ finsetOfMask (n := 3) mask then 0 else 2 * 159) := by
+  have eopp : (if ((mask &&& 1) != 0) = true then 0 else 2 * 154) =
+      (if f30 ∈ finsetOfMask (n := 3) mask then 0 else 2 * 154) := by
     by_cases b : f30 ∈ finsetOfMask (n := 3) mask
     · rw [if_pos (h0.mpr b), if_pos b]
     · rw [if_neg (mt h0.mp b), if_neg b]
-  have e20 : (if (((mask &&& 4) != 0) && ((w.val f32).val == 0)) = true then 12 else 13) =
-      (if f32 ∈ finsetOfMask (n := 3) mask ∧ (w.val f32).val = 0 then 12 else 13) := by
+  have e20 : (if (((mask &&& 4) != 0) && ((w.val f32).val == 0)) = true then 15 else 16) =
+      (if f32 ∈ finsetOfMask (n := 3) mask ∧ (w.val f32).val = 0 then 15 else 16) := by
     by_cases b : f32 ∈ finsetOfMask (n := 3) mask ∧ (w.val f32).val = 0
     · rw [if_pos (by simp [h2.mpr b.1, b.2]), if_pos b]
     · rw [if_neg (by intro hc; simp only [Bool.and_eq_true, beq_iff_eq] at hc; exact b ⟨h2.mp hc.1, hc.2⟩), if_neg b]
   have esib : (if ((mask &&& 2) != 0) = true then 0 else
-      Coeff.coeff 20 (Coeff.geom (if ((mask &&& 1) != 0) = true then (w.val f30).val else 13) *
-        Coeff.geom (if (((mask &&& 4) != 0) && ((w.val f32).val == 0)) = true then 12 else 13) *
-        Coeff.geom 21)) =
+      Coeff.coeff 21 (Coeff.geom (if ((mask &&& 1) != 0) = true then (w.val f30).val else 10) *
+        Coeff.geom (if (((mask &&& 4) != 0) && ((w.val f32).val == 0)) = true then 15 else 16) *
+        Coeff.geom 22)) =
       (if f31 ∈ finsetOfMask (n := 3) mask then 0 else
-      Coeff.coeff 20 (Coeff.geom (if f30 ∈ finsetOfMask (n := 3) mask then (w.val f30).val else 13) *
-        Coeff.geom (if f32 ∈ finsetOfMask (n := 3) mask ∧ (w.val f32).val = 0 then 12 else 13) *
-        Coeff.geom 21)) := by
+      Coeff.coeff 21 (Coeff.geom (if f30 ∈ finsetOfMask (n := 3) mask then (w.val f30).val else 10) *
+        Coeff.geom (if f32 ∈ finsetOfMask (n := 3) mask ∧ (w.val f32).val = 0 then 15 else 16) *
+        Coeff.geom 22)) := by
     rw [e0, e20]
     by_cases b : f31 ∈ finsetOfMask (n := 3) mask
     · rw [if_pos (h1.mpr b), if_pos b]
@@ -1134,17 +1134,17 @@ theorem lgtLocalEq (l : Fin 4) (H O : Type*) [Fintype H] [Fintype O]
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
     have hle : (∑ w : ValidCW shapeL,
         (jointGames (Fin c.1) (Fin c.2) (ValidCW shapeL) ({x : Fin 4 // x ≠ l} × ValidCW shapeL)
-          (hitMeetsLGT w) (otherMeetsLGT l w)).card) ≤ 159 ^ (c.1 + c.2 + 1) * 3 ^ c.2 := by
+          (hitMeetsLGT w) (otherMeetsLGT l w)).card) ≤ 154 ^ (c.1 + c.2 + 1) * 3 ^ c.2 := by
       calc _ ≤ ∑ _w : ValidCW shapeL,
               Fintype.card ((Fin c.1 → ValidCW shapeL) × (Fin c.2 → {x : Fin 4 // x ≠ l} × ValidCW shapeL)) := by
             apply Finset.sum_le_sum; intro w _; exact (Finset.card_le_univ _).trans_eq Finset.card_univ
-        _ = 159 ^ (c.1 + c.2 + 1) * 3 ^ c.2 := by
+        _ = 154 ^ (c.1 + c.2 + 1) * 3 ^ c.2 := by
             simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_prod,
               Fintype.card_fun, Fintype.card_fin, card_validCW_shapeL, hco]
             rw [mul_pow]; ring
-    have hlt : 159 ^ (c.1 + c.2 + 1) * 3 ^ c.2 < placeBaseLGT := by
-      calc 159 ^ (c.1 + c.2 + 1) * 3 ^ c.2
-          ≤ 159 ^ 7 * 3 ^ 6 := Nat.mul_le_mul
+    have hlt : 154 ^ (c.1 + c.2 + 1) * 3 ^ c.2 < placeBaseLGT := by
+      calc 154 ^ (c.1 + c.2 + 1) * 3 ^ c.2
+          ≤ 154 ^ 7 * 3 ^ 6 := Nat.mul_le_mul
             (Nat.pow_le_pow_right (by norm_num) (by omega))
             (Nat.pow_le_pow_right (by norm_num) (by omega))
         _ < placeBaseLGT := lgt_bound_lt_placeBaseLGT
@@ -1167,7 +1167,7 @@ theorem lgtLocalEq (l : Fin 4) (H O : Type*) [Fintype H] [Fintype O]
     exact_mod_cast hok.1
   rw [div_eq_div_iff hd1.ne' hd2.ne']
   change (lgtUnredNum (v, o) : ℚ) * ((OccLocalTablesL.localFractionLGT (v + o) v).2 : ℚ) =
-    ((OccLocalTablesL.localFractionLGT (v + o) v).1 : ℚ) * ((159 : ℚ) ^ (v + o + 1) * (3 : ℚ) ^ o)
+    ((OccLocalTablesL.localFractionLGT (v + o) v).1 : ℚ) * ((154 : ℚ) ^ (v + o + 1) * (3 : ℚ) ^ o)
   exact_mod_cast hok.2.1
 
 private theorem list_rat_sum_check (pairs : List (Nat × Nat))

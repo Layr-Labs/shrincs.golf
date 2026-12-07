@@ -60,7 +60,7 @@ theorem bgsRoundCap_pos {ri d : Nat} (hd : d < bgsRoundL ri) : 0 < bgsRoundCap r
     · simp only [bgsRoundL, bgsRoundCap, h0, h11, ↓reduceIte] at hd ⊢
       rcases d with _ | _ | _ | _ | n <;> first | decide | omega
 
-theorem bgsRoundCap_le_12 {ri d : Nat} (hd : d < bgsRoundL ri) : bgsRoundCap ri d ≤ 12 := by
+theorem bgsRoundCap_le_15 {ri d : Nat} (hd : d < bgsRoundL ri) : bgsRoundCap ri d ≤ 15 := by
   by_cases h0 : ri = 0
   · subst h0; simp only [bgsRoundL, bgsRoundCap] at hd ⊢
     rcases d with _ | _ | _ | _ | n <;> first | decide | (simp at hd; omega)
@@ -405,8 +405,8 @@ def labelDepth : Label → Nat
   | .inl (.ht _ _ _ _) => 0
   | .inr (.bgsLeaf11 _ _ _ step) => 1 + step.val
   | .inr (.bgsLeafGL _ layer _ _) => (11 - layer.val) * 100
-  | .inr (.bgsEdge _ layer _ depth _ step) => (11 - layer.val) * 100 + 21 + (3 - depth.val) * 16 + step.val
-  | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 21 + (3 - depth.val) * 16 + 15
+  | .inr (.bgsEdge _ layer _ depth _ step) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + step.val
+  | .inr (.bgsNode _ layer _ depth _) => (11 - layer.val) * 100 + 22 + (3 - depth.val) * 18 + 16
   | .inr (.bgsMerkle _ h _) => 1300 + h.val
   | .inr (.htF _ _ _ _ step) => 1 + step.val
   | .inr (.htLeaf _ _ _) => 60
@@ -446,7 +446,7 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
         simp only [labelDepth]; omega
     | succ k => simp only [bgsEdgeLabel, labelDepth]; omega
   | bgsNode pos lay ow d idx =>
-    have hcap := bgsRoundCap_le_12 d.isLt
+    have hcap := bgsRoundCap_le_15 d.isLt
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> (simp only [labelDepth]; omega)
   | bgsMerkle pos h idx =>
@@ -662,7 +662,7 @@ theorem finite_site : Finite Site := by
          ⟨ow.val, lt_of_lt_of_le ow.isLt (le_trans (bgsNumOwners_le_256 lay.val) (by decide))⟩,
          ⟨ni.val, lt_1024_of_lt_pow ni.isLt (by have := d.isLt; have := bgsRoundL_le_4 lay.val; omega)⟩,
          ⟨d.val, lt_of_lt_of_le d.isLt (le_trans (bgsRoundL_le_4 lay.val) (by decide))⟩,
-         ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_12 d.isLt) (by decide))⟩)
+         ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_15 d.isLt) (by decide))⟩)
     | .bgsNode pos lay ow d idx =>
         (3, lay, pos,
          ⟨ow.val, lt_of_lt_of_le ow.isLt (le_trans (bgsNumOwners_le_256 lay.val) (by decide))⟩,

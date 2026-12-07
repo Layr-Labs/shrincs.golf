@@ -41,15 +41,15 @@ set_option linter.constructorNameAsVariable false
 /-! ### 1. Symbolic Basic Blocks for `CODE_sg_start[0..64]` & `[175..181]` -/
 
 private def sgSet0Blk : List (BitVec 32) := CODE_sg_start.take 1
-private def sgSet1Blk : List (BitVec 32) := (CODE_sg_start.drop 2).take 9
-private def sgSet2aBlk : List (BitVec 32) := (CODE_sg_start.drop 12).take 3
-private def sgSet2bBlk : List (BitVec 32) := (CODE_sg_start.drop 15).take 3
-private def sgSet3Blk : List (BitVec 32) := (CODE_sg_start.drop 19).take 7
-private def sgSet4Blk : List (BitVec 32) := (CODE_sg_start.drop 27).take 4
-private def sgSet5Blk : List (BitVec 32) := (CODE_sg_start.drop 33).take 20
-private def sgSet6Blk : List (BitVec 32) := (CODE_sg_start.drop 54).take 11
-private def sgFailBlk : List (BitVec 32) := (CODE_sg_start.drop 175).take 2
-private def sgSuccBlk : List (BitVec 32) := (CODE_sg_start.drop 179).take 2
+private def sgSet1Blk : List (BitVec 32) := (CODE_sg_start.drop 2).take 8
+private def sgSet2aBlk : List (BitVec 32) := (CODE_sg_start.drop 11).take 3
+private def sgSet2bBlk : List (BitVec 32) := (CODE_sg_start.drop 14).take 3
+private def sgSet3Blk : List (BitVec 32) := (CODE_sg_start.drop 18).take 7
+private def sgSet4Blk : List (BitVec 32) := (CODE_sg_start.drop 26).take 4
+private def sgSet5Blk : List (BitVec 32) := (CODE_sg_start.drop 32).take 19
+private def sgSet6Blk : List (BitVec 32) := (CODE_sg_start.drop 52).take 11
+private def sgFailBlk : List (BitVec 32) := (CODE_sg_start.drop 170).take 2
+private def sgSuccBlk : List (BitVec 32) := (CODE_sg_start.drop 174).take 2
 
 shrincs_block sgSet0Sym := symRun {} sgSet0Blk 0x1000#64 4
 shrincs_block sgSet1Sym := symRun {} sgSet1Blk 0x1000#64 14
@@ -263,7 +263,7 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
     (hl3 : L3HeapInMem s l3Heap) (hzA : Dp0Zeroed s ADDR_DP0_A) (hzB : Dp0Zeroed s ADDR_DP0_B)
     (hb3 : BadL3InMem s []) (hb2 : BadL2InMem s []) :
     ∃ st cyc t, Steps image s st cyc t ∧ st ≤ 130000 ∧ cyc ≤ 130000 ∧
-      t.pc = 0x10d4#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧
+      t.pc = 0x10cc#64 ∧ t.getReg .x2 = 0xfffbf0#64 ∧
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧ t.getReg .x12 = 0x1040#64 ∧
       hashInput t = wirePrfMsg skPrf msg ∧
       RodataAt t ∧ SkSeedInMem t skSeed ∧ MsgInMem t msg ∧ L3HeapInMem t l3Heap ∧ TopTargetInMem t l3Heap ∧
@@ -278,13 +278,13 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
   have hTmRo : s.getMem 0xfffe20#64 = BitVec.ofNat 64 HMSG_T_MSG := by
     have h := hro.hmsgConsts.2.2.2.2.2.2.1; simpa [DATA_BASE, RO_HMSG_CONSTS] using h
   -- 1. `sgSet1` (`2..10`) + `jal divmod_128_64` (`11`, topLeft)
-  have hst1 := symRun_reloc sgSet1Sym sgIndepSet1 (CodeAt.sub hc.sg 2 9 (by decide)) s (by rw [hpc]; decide) (by trivial)
+  have hst1 := symRun_reloc sgSet1Sym sgIndepSet1 (CodeAt.sub hc.sg 2 8 (by decide)) s (by rw [hpc]; decide) (by trivial)
   set s1 := sgSet1Sym.res.st.toState s (sgSet1Sym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 2)) - 0x1000#64))
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil sgMemSet1 s _
   have hs1pr : RegsPreserved [.x8, .x9, .x10, .x11, .x12, .x18, .x19] s s1 := regsPreserved_of_sym sgPresSet1 s _
-  have hs1pc : s1.pc = 0x102c#64 := by rw [SymState.toState_pc]; dsimp only [sgSet1Sym.res, E.eval]; decide
-  have hjal1 := sg_jal hc.sg 11 0x1cd000ef#32 0x9cc#21 rfl rfl s1 (by rw [hs1pc]; decide)
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x9cc#21)
+  have hs1pc : s1.pc = 0x1028#64 := by rw [SymState.toState_pc]; dsimp only [sgSet1Sym.res, E.eval]; decide
+  have hjal1 := sg_jal hc.sg 10 0x1bd000ef#32 0x9bc#21 rfl rfl s1 (by rw [hs1pc]; decide)
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x9bc#21)
   have hs2m : ∀ a, s2.getMem a = s.getMem a := fun a => by dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs1m]
   have hs2r : RegsPreserved [.x1] s1 s2 := fun r hr => by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -295,7 +295,7 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
       (by rw [hs2r .x11 (by simp), SymState.toState_getReg]; dsimp only [sgSet1Sym.res, RegFile.get, E.eval, Addr.eval]; exact hL.2.1)
       (by rw [hs2r .x12 (by simp), SymState.toState_getReg]; dsimp only [sgSet1Sym.res, RegFile.get, E.eval, Addr.eval]; exact hTmRo)
   rw [node_lo_hi_toNat (inMerkle_lt128 hl3M.topLeft_inMerkle)] at hs3_10 hs3_11 hs3_12
-  have hs3pc' : s3.pc = 0x1030#64 := by
+  have hs3pc' : s3.pc = 0x102c#64 := by
     rw [hs3pc]; dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
   have hs3m : ∀ a, s3.getMem a = s.getMem a := fun a => (hs3m2 a).trans (hs2m a)
   have hs3_8 : s3.getReg .x8 = 0x50000#64 := (hs3pr2 .x8 (by decide)).trans ((hs2r .x8 (by simp)).trans (by rw [SymState.toState_getReg]; rfl))
@@ -303,21 +303,21 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
     (hs3pr2 .x18 (by decide)).trans ((hs2r .x18 (by simp)).trans (by rw [SymState.toState_getReg]; dsimp only [sgSet1Sym.res, RegFile.get, E.eval, Addr.eval]; exact hTmRo))
   have hs3_19 : s3.getReg .x19 = 0x1380#64 := (hs3pr2 .x19 (by decide)).trans ((hs2r .x19 (by simp)).trans (by rw [SymState.toState_getReg]; rfl))
   -- 2. `sgSet2a` (`12..14`) + `sgSet2b` (`15..17`) + `jal divmod_128_64` (`18`, topRight)
-  have hst2a := symRun_reloc sgSet2aSym sgIndepSet2a (CodeAt.sub hc.sg 12 3 (by decide)) s3 (by rw [hs3pc']; decide)
+  have hst2a := symRun_reloc sgSet2aSym sgIndepSet2a (CodeAt.sub hc.sg 11 3 (by decide)) s3 (by rw [hs3pc']; decide)
     (by dsimp only [Result.obligs, Oblig.all, sgSet2aSym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs3_19]; decide)
-  set s4a := sgSet2aSym.res.st.toState s3 (sgSet2aSym.res.pc.eval s3 + ((0x1000#64 + BitVec.ofNat 64 (4 * 12)) - 0x1000#64))
-  have hs4apc : s4a.pc = 0x103c#64 := by rw [SymState.toState_pc]; dsimp only [sgSet2aSym.res, E.eval]; decide
+  set s4a := sgSet2aSym.res.st.toState s3 (sgSet2aSym.res.pc.eval s3 + ((0x1000#64 + BitVec.ofNat 64 (4 * 11)) - 0x1000#64))
+  have hs4apc : s4a.pc = 0x1038#64 := by rw [SymState.toState_pc]; dsimp only [sgSet2aSym.res, E.eval]; decide
   have hs4apr : RegsPreserved [] s3 s4a := regsPreserved_of_sym sgPresSet2a s3 _
   have hs4am3 : MemEqOutside [(0x1380, 0x13a0)] s3 s4a := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [sgSet2aSym.res] at hkv
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl <;> (dsimp only [Addr.eval, E.eval]; rw [hs3_19]; intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> (dsimp only at h; simp at h))
   have hs4a_8 : s4a.getReg .x8 = 0x50000#64 := (hs4apr .x8 (by simp)).trans hs3_8
-  have hst2b := symRun_reloc sgSet2bSym sgIndepSet2b (CodeAt.sub hc.sg 15 3 (by decide)) s4a (by rw [hs4apc]; decide)
+  have hst2b := symRun_reloc sgSet2bSym sgIndepSet2b (CodeAt.sub hc.sg 14 3 (by decide)) s4a (by rw [hs4apc]; decide)
     (by dsimp only [Result.obligs, Oblig.all, sgSet2bSym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs4a_8]; decide)
-  set s4 := sgSet2bSym.res.st.toState s4a (sgSet2bSym.res.pc.eval s4a + ((0x1000#64 + BitVec.ofNat 64 (4 * 15)) - 0x1000#64))
+  set s4 := sgSet2bSym.res.st.toState s4a (sgSet2bSym.res.pc.eval s4a + ((0x1000#64 + BitVec.ofNat 64 (4 * 14)) - 0x1000#64))
   have hst2 := hst2a.trans hst2b
-  have hs4pc : s4.pc = 0x1048#64 := by rw [SymState.toState_pc]; dsimp only [sgSet2bSym.res, E.eval]; decide
+  have hs4pc : s4.pc = 0x1044#64 := by rw [SymState.toState_pc]; dsimp only [sgSet2bSym.res, E.eval]; decide
   have hs4pr3 : RegsPreserved [.x10, .x11, .x12] s3 s4 :=
     (hs4apr.sgWeaken (by simp)).sgComp (regsPreserved_of_sym sgPresSet2b s4a _)
   have hs4m4a : ∀ a, s4.getMem a = s4a.getMem a := SymState.memEq_of_nil sgMemSet2b s4a _
@@ -329,8 +329,8 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
     · rw [SymState.toState_getMem]; simp only [sgSet2aSym.res, memEval, Addr.eval, E.eval, hs3_19, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte]; exact hs3_12
     · rw [SymState.toState_getMem]; simp only [sgSet2aSym.res, memEval, Addr.eval, E.eval, hs3_19, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte]; exact hs3_10
     · rw [SymState.toState_getMem]; simp only [sgSet2aSym.res, memEval, Addr.eval, E.eval, hs3_19, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte]; exact hs3_11
-  have hjal2 := sg_jal hc.sg 18 0x1b1000ef#32 0x9b0#21 rfl rfl s4 (by rw [hs4pc]; decide)
-  set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x9b0#21)
+  have hjal2 := sg_jal hc.sg 17 0x1a1000ef#32 0x9a0#21 rfl rfl s4 (by rw [hs4pc]; decide)
+  set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x9a0#21)
   have hs5m4 : ∀ a, s5.getMem a = s4.getMem a := fun a => by dsimp only [s5]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs5r : RegsPreserved [.x1] s4 s5 := fun r hr => by
     dsimp only [s5]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -344,15 +344,15 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
       (by rw [hs5r .x12 (by simp), SymState.toState_getReg]; dsimp only [sgSet2bSym.res, RegFile.get, E.eval]
           exact (hs4apr .x18 (by simp)).trans hs3_18)
   rw [node_lo_hi_toNat (inMerkle_lt128 hl3M.topRight_inMerkle)] at hs6_10 hs6_11 hs6_12
-  have hs6pc' : s6.pc = 0x104c#64 := by
+  have hs6pc' : s6.pc = 0x1048#64 := by
     rw [hs6pc]; dsimp only [s5]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs4pc]; decide
   have hs6m4 : ∀ a, s6.getMem a = s4.getMem a := fun a => (hs6m5 a).trans (hs5m4 a)
   have hs6_19 : s6.getReg .x19 = 0x1380#64 := (hs6pr5 .x19 (by decide)).trans ((hs5r .x19 (by simp)).trans ((hs4pr3 .x19 (by simp)).trans hs3_19))
   -- 3. `sgSet3` (`19..25`) -> establishes `TopTargetInMem` + `jal build_dp0_only` A (`26`)
-  have hst3 := symRun_reloc sgSet3Sym sgIndepSet3 (CodeAt.sub hc.sg 19 7 (by decide)) s6 (by rw [hs6pc']; decide)
+  have hst3 := symRun_reloc sgSet3Sym sgIndepSet3 (CodeAt.sub hc.sg 18 7 (by decide)) s6 (by rw [hs6pc']; decide)
     (by dsimp only [Result.obligs, Oblig.all, sgSet3Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs6_19]; decide)
-  set s7 := sgSet3Sym.res.st.toState s6 (sgSet3Sym.res.pc.eval s6 + ((0x1000#64 + BitVec.ofNat 64 (4 * 19)) - 0x1000#64))
-  have hs7pc : s7.pc = 0x1068#64 := by rw [SymState.toState_pc]; dsimp only [sgSet3Sym.res, E.eval]; decide
+  set s7 := sgSet3Sym.res.st.toState s6 (sgSet3Sym.res.pc.eval s6 + ((0x1000#64 + BitVec.ofNat 64 (4 * 18)) - 0x1000#64))
+  have hs7pc : s7.pc = 0x1064#64 := by rw [SymState.toState_pc]; dsimp only [sgSet3Sym.res, E.eval]; decide
   have hs7pr6 : RegsPreserved [.x10, .x11, .x12, .x13] s6 s7 := regsPreserved_of_sym sgPresSet3 s6 _
   have hs7m6 : MemEqOutside [(0x1388, 0x1390), (0x13a0, 0x13b0)] s6 s7 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [sgSet3Sym.res] at hkv
@@ -374,8 +374,8 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
     · rw [SymState.toState_getMem]; simp only [sgSet3Sym.res, memEval, Addr.eval, E.eval, hs6_19, BitVec.reduceAdd, BitVec.reduceEq, ↓reduceIte]; exact hs6_11
   have hs7_sp : s7.getReg .x2 = 0xfffbf0#64 :=
     (hs7pr6 .x2 (by simp)).trans ((hs6pr5 .x2 (by decide)).trans ((hs5r .x2 (by simp)).trans ((hs4pr3 .x2 (by simp)).trans ((hs3pr2 .x2 (by decide)).trans ((hs2r .x2 (by simp)).trans ((hs1pr .x2 (by simp)).trans hsp))))))
-  have hjalA := sg_jal hc.sg 26 0x4ad000ef#32 0xcac#21 rfl rfl s7 (by rw [hs7pc]; decide)
-  set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0xcac#21)
+  have hjalA := sg_jal hc.sg 25 0x471000ef#32 0xc70#21 rfl rfl s7 (by rw [hs7pc]; decide)
+  set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0xc70#21)
   have hs8m7 : ∀ a, s8.getMem a = s7.getMem a := fun a => by dsimp only [s8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs8r : RegsPreserved [.x1] s7 s8 := fun r hr => by
     dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -388,17 +388,17 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
       (by rw [hs8r .x12 (by simp), SymState.toState_getReg]; rfl)
       (by rw [hs8r .x13 (by simp), SymState.toState_getReg]; rfl)
   have hstA_le : stA ≤ cycA := steps_le_cycles hstA
-  have hs9pc' : s9.pc = 0x106c#64 := by
+  have hs9pc' : s9.pc = 0x1068#64 := by
     rw [hs9pc]; dsimp only [s8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs7pc]; decide
   have hs9m7 : MemEqOutside [dp0Range ADDR_DP0_A] s7 s9 := fun a ha => (hs9m8 a ha).trans (hs8m7 a)
   -- 4. `sgSet4` (`27..30`) + `jal build_dp0_only` B (`31`) + `jal build_cum_a` (`32`)
-  have hst4 := symRun_reloc sgSet4Sym sgIndepSet4 (CodeAt.sub hc.sg 27 4 (by decide)) s9 (by rw [hs9pc']; decide) (by trivial)
-  set s10 := sgSet4Sym.res.st.toState s9 (sgSet4Sym.res.pc.eval s9 + ((0x1000#64 + BitVec.ofNat 64 (4 * 27)) - 0x1000#64))
-  have hs10pc : s10.pc = 0x107c#64 := by rw [SymState.toState_pc]; dsimp only [sgSet4Sym.res, E.eval]; decide
+  have hst4 := symRun_reloc sgSet4Sym sgIndepSet4 (CodeAt.sub hc.sg 26 4 (by decide)) s9 (by rw [hs9pc']; decide) (by trivial)
+  set s10 := sgSet4Sym.res.st.toState s9 (sgSet4Sym.res.pc.eval s9 + ((0x1000#64 + BitVec.ofNat 64 (4 * 26)) - 0x1000#64))
+  have hs10pc : s10.pc = 0x1078#64 := by rw [SymState.toState_pc]; dsimp only [sgSet4Sym.res, E.eval]; decide
   have hs10m9 : ∀ a, s10.getMem a = s9.getMem a := SymState.memEq_of_nil sgMemSet4 s9 _
   have hs10pr9 : RegsPreserved [.x10, .x11, .x12, .x13] s9 s10 := regsPreserved_of_sym sgPresSet4 s9 _
-  have hjalB := sg_jal hc.sg 31 0x499000ef#32 0xc98#21 rfl rfl s10 (by rw [hs10pc]; decide)
-  set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0xc98#21)
+  have hjalB := sg_jal hc.sg 30 0x45d000ef#32 0xc5c#21 rfl rfl s10 (by rw [hs10pc]; decide)
+  set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0xc5c#21)
   have hs11m9 : ∀ a, s11.getMem a = s9.getMem a := fun a => by dsimp only [s11]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs10m9]
   have hs11r : RegsPreserved [.x1] s10 s11 := fun r hr => by
     dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -413,13 +413,13 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
       (by rw [hs11r .x12 (by simp), SymState.toState_getReg]; rfl)
       (by rw [hs11r .x13 (by simp), SymState.toState_getReg]; rfl)
   have hstB_le : stB ≤ cycB := steps_le_cycles hstB
-  have hs12pc' : s12.pc = 0x1080#64 := by
+  have hs12pc' : s12.pc = 0x107c#64 := by
     rw [hs12pc]; dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs10pc]; decide
   have hs12m9 : MemEqOutside [dp0Range ADDR_DP0_B] s9 s12 := fun a ha => (hs12m11 a ha).trans (hs11m9 a)
   have hs12_dpA : Dp0TableAt s12 ADDR_DP0_A 11 43 415 :=
     hs9_dpA.of_memEqOutside hs12m9 le_rfl (by decide) (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
-  have hjalC := sg_jal hc.sg 32 0x571000ef#32 0xd70#21 rfl rfl s12 (by rw [hs12pc']; decide)
-  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0xd70#21)
+  have hjalC := sg_jal hc.sg 31 0x535000ef#32 0xd34#21 rfl rfl s12 (by rw [hs12pc']; decide)
+  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0xd34#21)
   have hs13m12 : ∀ a, s13.getMem a = s12.getMem a := fun a => by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs13r : RegsPreserved [.x1] s12 s13 := fun r hr => by
     dsimp only [s13]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -427,7 +427,7 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
     buildCumA_spec hc.cuma s13 (by dsimp only [s13, MachineState.setPC]; rw [hs12pc']; decide)
       (hs12_dpA.of_memEqOutside (ranges := []) (fun a _ => hs13m12 a) le_rfl (by decide) (by decide) (by simp))
   have hstC_le : stC ≤ cycC := steps_le_cycles hstC
-  have hs14pc' : s14.pc = 0x1084#64 := by
+  have hs14pc' : s14.pc = 0x1080#64 := by
     rw [hs14pc]; dsimp only [s13]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs12pc']; decide
   have hs14m12 : MemEqOutside [cumARange] s12 s14 := fun a ha => (hs14m13 a ha).trans (hs13m12 a)
   have hs14m7 : MemEqOutside [dp0Range ADDR_DP0_A, dp0Range ADDR_DP0_B, cumARange] s7 s14 := fun a ha => by
@@ -442,9 +442,9 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
   have hs14_msg : MsgInMem s14 msg :=
     msgInMem_of_memEqOutside hmsg hs14m (fun r hr => by simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> (left; decide))
   -- 5. `sgSet5` (`33..52`): build `wirePrfMsg skPrf msg` in `0x1000..0x1040`
-  have hst5 := symRun_reloc sgSet5Sym sgIndepSet5 (CodeAt.sub hc.sg 33 20 (by decide)) s14 (by rw [hs14pc']; decide) (by trivial)
-  set s15 := sgSet5Sym.res.st.toState s14 (sgSet5Sym.res.pc.eval s14 + ((0x1000#64 + BitVec.ofNat 64 (4 * 33)) - 0x1000#64))
-  have hs15pc : s15.pc = 0x10d4#64 := by rw [SymState.toState_pc]; dsimp only [sgSet5Sym.res, E.eval]; decide
+  have hst5 := symRun_reloc sgSet5Sym sgIndepSet5 (CodeAt.sub hc.sg 32 19 (by decide)) s14 (by rw [hs14pc']; decide) (by trivial)
+  set s15 := sgSet5Sym.res.st.toState s14 (sgSet5Sym.res.pc.eval s14 + ((0x1000#64 + BitVec.ofNat 64 (4 * 32)) - 0x1000#64))
+  have hs15pc : s15.pc = 0x10cc#64 := by rw [SymState.toState_pc]; dsimp only [sgSet5Sym.res, E.eval]; decide
   have hs15pr : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s14 s15 := regsPreserved_of_sym sgPresSet5 s14 _
   have hs15m14 : MemEqOutside [(0x1000, 0x1040)] s14 s15 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [sgSet5Sym.res] at hkv
@@ -558,12 +558,12 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
   have hu0pc : u0.pc = 0x1004#64 := by rw [SymState.toState_pc]; dsimp only [sgSet0Sym.res, E.eval]; decide
   have hu0m : ∀ a, u0.getMem a = s0.getMem a := SymState.memEq_of_nil sgMemSet0 s0 _
   have hu0pr : RegsPreserved [.x10] s0 u0 := regsPreserved_of_sym sgPresSet0 s0 _
-  have hjalL3 := sg_jal hc.sg 1 0x025000ef#32 0x824#21 rfl rfl u0 (by rw [hu0pc]; decide)
-  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x824#21)
+  have hjalL3 := sg_jal hc.sg 1 0x011000ef#32 0x810#21 rfl rfl u0 (by rw [hu0pc]; decide)
+  set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x810#21)
   have hu1m : ∀ a, u1.getMem a = s0.getMem a := fun a => by dsimp only [u1]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hu0m]
   have hu1r : RegsPreserved [.x1] u0 u1 := fun r hr => by
     dsimp only [u1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
-  have hbl3 := buildL3Heap_spec hc.htl (skSeedOf sk) false 0xfffbf0#64 (by decide) (by decide) (by decide)
+  have hbl3 := buildL3Heap_spec hc.htl bl3Full_SG (skSeedOf sk) false 0xfffbf0#64 (by decide) (by decide) (by decide)
     u1 (by dsimp only [u1, MachineState.setPC]; rw [hu0pc]; decide)
     (by rw [hu1r .x2 (by simp), hu0pr .x2 (by simp), hs0_sp])
     (by rw [hu1r .x10 (by simp), SymState.toState_getReg]; rfl)
@@ -603,7 +603,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
           (badL3InMem_of_memEqOutside hs0_b3 hu2m (fun r hr => by unfold bl3Range at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide)))
           (badL2InMem_of_memEqOutside hs0_b2 hu2m (fun r hr => by unfold bl3Range at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide)))
       have hf_prf : fetch signImage u3 = some (.base .ECALL) := by
-        rw [CodeAt.fetch_at hc.sg 53 0x00000073#32 rfl u3 (by rw [hu3pc]; decide), decode_ecall]
+        rw [CodeAt.fetch_at hc.sg 51 0x00000073#32 rfl u3 (by rw [hu3pc]; decide), decode_ecall]
       have hval_prf : hashArgumentsValid u3 = true :=
         hashArgumentsValid_of u3 0x1000#64 0x1040#64 1 hu3_10 hu3_11 hu3_12 le_rfl (by decide) (by decide) (by decide) (by decide)
       have hrunP := SimRun.steps_then hstM (SimRun.of_hash hf_prf hu3_5 hval_prf hu3q)
@@ -623,7 +623,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
         (fun u4 prfR _ hPu4 _ => by
           obtain ⟨_, ⟨rfl, rfl⟩, _, rfl⟩ := hPu4
           set u4' := writeHash u3 prfR
-          have hu4pc : u4'.pc = 0x10d8#64 := by dsimp only [u4']; rw [writeHash_pc, hu3pc]; decide
+          have hu4pc : u4'.pc = 0x10d0#64 := by dsimp only [u4']; rw [writeHash_pc, hu3pc]; decide
           have hu4m : MemEqOutside [(0x1040, 0x1060)] u3 u4' := fun a ha => by
             have hne := ha (0x1040, 0x1060) (by simp)
             exact writeHash_getMem_ne u3 prfR a
@@ -634,10 +634,10 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
             have hw := writeHash_getMem_words u3 prfR; rw [hu3_12] at hw; exact ⟨hw.1, hw.2.1⟩
           have hu4_top : TopTargetInMem u4' res.1 :=
             topTargetInMem_of_memEqOutside hu3_top hu4m (fun r hr => by simp at hr; subst hr; right; decide)
-          have hst6 := symRun_reloc sgSet6Sym sgIndepSet6 (CodeAt.sub hc.sg 54 11 (by decide)) u4' (by rw [hu4pc]; decide)
+          have hst6 := symRun_reloc sgSet6Sym sgIndepSet6 (CodeAt.sub hc.sg 52 11 (by decide)) u4' (by rw [hu4pc]; decide)
             (by dsimp only [Result.obligs, Oblig.all, sgSet6Sym.res, Oblig.holds, Addr.eval, E.eval]; rw [hu4_12]; decide)
-          set u5 := sgSet6Sym.res.st.toState u4' (sgSet6Sym.res.pc.eval u4' + ((0x1000#64 + BitVec.ofNat 64 (4 * 54)) - 0x1000#64))
-          have hu5pc : u5.pc = 0x1104#64 := by rw [SymState.toState_pc]; dsimp only [sgSet6Sym.res, E.eval]; decide
+          set u5 := sgSet6Sym.res.st.toState u4' (sgSet6Sym.res.pc.eval u4' + ((0x1000#64 + BitVec.ofNat 64 (4 * 52)) - 0x1000#64))
+          have hu5pc : u5.pc = 0x10fc#64 := by rw [SymState.toState_pc]; dsimp only [sgSet6Sym.res, E.eval]; decide
           have hu5m4 : ∀ a, u5.getMem a = u4'.getMem a := SymState.memEq_of_nil sgMemSet6 u4' _
           have hu5m : MemEqOutside [(0x1040, 0x1060)] u3 u5 := fun a ha => (hu5m4 a).trans (hu4m a ha)
           have hu5pr : RegsPreserved [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] u4' u5 := regsPreserved_of_sym sgPresSet6 u4' _
@@ -687,19 +687,19 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
               obtain ⟨_, ⟨_, _, hpost⟩, _, rfl⟩ := hPu7
               cases opt with
               | none =>
-                have hstF := symRun_reloc sgFailSym sgIndepFail (CodeAt.sub hc.sg 175 2 (by decide)) u7 (by rw [hpost]; decide) (by trivial)
-                set t := sgFailSym.res.st.toState u7 (sgFailSym.res.pc.eval u7 + ((0x1000#64 + BitVec.ofNat 64 (4 * 175)) - 0x1000#64))
-                have htpc : t.pc = 0x12c4#64 := by rw [SymState.toState_pc]; dsimp only [sgFailSym.res, E.eval]; decide
+                have hstF := symRun_reloc sgFailSym sgIndepFail (CodeAt.sub hc.sg 170 2 (by decide)) u7 (by rw [hpost]; decide) (by trivial)
+                set t := sgFailSym.res.st.toState u7 (sgFailSym.res.pc.eval u7 + ((0x1000#64 + BitVec.ofNat 64 (4 * 170)) - 0x1000#64))
+                have htpc : t.pc = 0x12b0#64 := by rw [SymState.toState_pc]; dsimp only [sgFailSym.res, E.eval]; decide
                 have hft : fetch signImage t = some (.base .ECALL) := by
-                  rw [CodeAt.fetch_at hc.sg 177 0x00000073#32 rfl t (by rw [htpc]; decide), decode_ecall]
+                  rw [CodeAt.fetch_at hc.sg 172 0x00000073#32 rfl t (by rw [htpc]; decide), decode_ecall]
                 refine (SimRun.of_steps_val none hstF).conseq (by dsimp only [sgFailSym.res]; decide) ?_
                 rintro _ _ _ ⟨rfl, rfl, rfl⟩ _
                 exact ⟨rfl, by dsimp only [sgFailSym.res]; decide, by dsimp only [sgFailSym.res]; decide, hft,
                   by rw [SymState.toState_getReg]; rfl, by rw [SymState.toState_getReg]; rfl⟩
               | some ps =>
                 obtain ⟨hu7pc, hu7sp, hu7ro, hu7pm⟩ := hpost
-                have hjalPS := sg_jal hc.sg 178 0x63d010ef#32 0x1e3c#21 rfl rfl u7 (by rw [hu7pc]; decide)
-                set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 0x1e3c#21)
+                have hjalPS := sg_jal hc.sg 173 0x55d010ef#32 0x1d5c#21 rfl rfl u7 (by rw [hu7pc]; decide)
+                set u8 := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 0x1d5c#21)
                 have hu8m : ∀ a, u8.getMem a = u7.getMem a := fun a => by dsimp only [u8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
                 have hu8r : RegsPreserved [.x1] u7 u8 := fun r hr => by
                   dsimp only [u8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
@@ -709,14 +709,14 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
                     ((hu8r .x2 (by simp)).trans hu7sp)
                     (hu7ro.of_memEqOutside (ranges := []) (fun a _ => hu8m a) (by simp))
                     (hu7pm.of_memEqOutside (rs := []) (fun a _ => hu8m a) (by simp) (by simp) (by simp) (by simp))
-                have hu9pc' : u9.pc = 0x12cc#64 := by
+                have hu9pc' : u9.pc = 0x12b8#64 := by
                   rw [hu9pc]; dsimp only [u8]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu7pc]; decide
-                have hstS := symRun_reloc sgSuccSym sgIndepSucc (CodeAt.sub hc.sg 179 2 (by decide)) u9 (by rw [hu9pc']; decide) (by trivial)
-                set t := sgSuccSym.res.st.toState u9 (sgSuccSym.res.pc.eval u9 + ((0x1000#64 + BitVec.ofNat 64 (4 * 179)) - 0x1000#64))
-                have htpc : t.pc = 0x12d4#64 := by rw [SymState.toState_pc]; dsimp only [sgSuccSym.res, E.eval]; decide
+                have hstS := symRun_reloc sgSuccSym sgIndepSucc (CodeAt.sub hc.sg 174 2 (by decide)) u9 (by rw [hu9pc']; decide) (by trivial)
+                set t := sgSuccSym.res.st.toState u9 (sgSuccSym.res.pc.eval u9 + ((0x1000#64 + BitVec.ofNat 64 (4 * 174)) - 0x1000#64))
+                have htpc : t.pc = 0x12c0#64 := by rw [SymState.toState_pc]; dsimp only [sgSuccSym.res, E.eval]; decide
                 have htm : ∀ a, t.getMem a = u9.getMem a := SymState.memEq_of_nil sgMemSucc u9 _
                 have hft : fetch signImage t = some (.base .ECALL) := by
-                  rw [CodeAt.fetch_at hc.sg 181 0x00000073#32 rfl t (by rw [htpc]; decide), decode_ecall]
+                  rw [CodeAt.fetch_at hc.sg 176 0x00000073#32 rfl t (by rw [htpc]; decide), decode_ecall]
                 have htbuf : Encodable ps → readOutput submission.sizes submission.layout .sign t = encodeSig ps := fun henc => by
                   have hrb : readBuffer t 0x50 2829 = readBuffer u9 0x50 2829 := by
                     unfold readBuffer; apply congrArg (BitVec.ofNat _)

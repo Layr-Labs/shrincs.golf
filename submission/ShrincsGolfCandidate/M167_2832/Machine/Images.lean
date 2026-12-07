@@ -6,8 +6,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 
 - `keygenImage`: 358 instructions (1432 B), `data = []` (0 B). A proof object only: the submitted
   key generator is the 107-instruction program of `SmallKeygen/`.
-- `verifyImage`: 1539 instructions (6156 B) + 864 B data (7020 B).
-- `signImage`:   2207 instructions (8828 B) + 864 B data (9692 B).
+- `verifyImage`: 1542 instructions (6168 B) + 864 B data (7032 B).
+- `signImage`:   2210 instructions (8840 B) + 864 B data (9704 B).
 - Both carry the 2272-byte table as `lebBytes`, a stream and paired increment bytes, rebuilt at start-up
   into `rodataBytes` at `DATA_BASE = 0xfff720` (`Rodec.lean`). `dataBase` is `0xfffca0` for both.
 -/
@@ -36,15 +36,15 @@ theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem keygen_byteSize : keygenImage.byteSize = 1432 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 7020 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 9692 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 7032 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 9704 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18144 := by
+    (submission.image .verify).byteSize = 18168 := by
   have h1 : (submission.image .keygen).byteSize = 1432 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 9692 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 7020 := verify_byteSize
+  have h2 : (submission.image .sign).byteSize   = 9704 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 7032 := verify_byteSize
   omega
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffca0 := by decide +kernel

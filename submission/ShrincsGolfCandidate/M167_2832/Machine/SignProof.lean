@@ -565,9 +565,10 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
   have hfjR : fetch signImage u0 = some (.base (.JAL .x1 0x220c#21)) := by
     rw [CodeAt.fetch_at hc.sg 1 0x20c020ef#32 rfl u0 (by rw [hu0pc]; decide)]; rfl
   obtain ⟨u1, hjalL3, hu1pc, hu1_1, hu1sp, hs0_ro, hu1mI, hu1rI⟩ :=
-    rd_call codeAt_SG_rodec u0 0x220c#21 0x1fe488#21 hfjR (by rw [hu0pc]; decide)
-      (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodecTail 0 0xc88fe06f#32 rfl t (by rw [ht]; decide)]; rfl)
+    rd_call codeAt_SG_rodec u0 0x220c#21 0x1fe47c#21 hfjR (by rw [hu0pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodecTail 0 0xc7cfe06f#32 rfl t (by rw [ht]; decide)]; rfl)
       (by rw [hu0pr .x2 (by simp), hs0_sp]) (hs0_leb.of_getMem_eq fun a _ => hu0m a)
+      (by rw [hu0pr .x16 (by simp)]; exact initialState_getReg _ _ _ .x16 (by decide))
   have hmI : MemEqOutside [(0xfff720, 2 ^ 64)] s0 u1 := fun a ha => by
     rcases ha (0xfff720, 2 ^ 64) (by simp) with h | h
     · exact (hu1mI a h).trans (hu0m a)
@@ -759,11 +760,11 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
           by dsimp only [ExecCost.add, ORACLE_QUERY_RISCV_CYCLES]; unfold SG_REST_CYCLES; rw [hblksP]; generalize SG_LOOP_MAX_CYCLES M_FTS 0 = L at hcyc3 ⊢; clear *- hcycMLe hcyc3; omega,
           hft, ht5, hres⟩))
   -- 3. Halt at `CYCLE_LIMIT`
-  have htotSteps : sgSet0Sym.res.steps + 7324 + BL3_MAX_STEPS + SG_REST_STEPS + 1 ≤ CYCLE_LIMIT := by
+  have htotSteps : sgSet0Sym.res.steps + 8935 + BL3_MAX_STEPS + SG_REST_STEPS + 1 ≤ CYCLE_LIMIT := by
     unfold SG_REST_STEPS BL3_MAX_STEPS BL3_LEAF_STEPS SG_LOOP_MAX_STEPS M_FTS CYCLE_LIMIT
     dsimp only [sgSet0Sym.res]
     omega
-  have htotCycles : sgSet0Sym.res.cycles + 7324 + BL3_MAX_CYCLES + SG_REST_CYCLES + 1 < CYCLE_LIMIT := by
+  have htotCycles : sgSet0Sym.res.cycles + 8935 + BL3_MAX_CYCLES + SG_REST_CYCLES + 1 < CYCLE_LIMIT := by
     unfold SG_REST_CYCLES BL3_MAX_CYCLES BL3_LEAF_CYCLES SG_LOOP_MAX_CYCLES ORACLE_QUERY_RISCV_CYCLES M_FTS CYCLE_LIMIT
     dsimp only [sgSet0Sym.res]
     omega

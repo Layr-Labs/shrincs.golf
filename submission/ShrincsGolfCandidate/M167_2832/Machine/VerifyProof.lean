@@ -462,9 +462,9 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
   have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x17a0#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x7a0010ef#32 rfl s0 hs0_pc]; rfl
   obtain ⟨s0a, hstJU, hs0a_pc, hs0a_1, hs0a_2, hro0, hmemI, _⟩ :=
-    rd_call codeAt_VF_rodec s0 0x17a0#21 0x1ff3f4#21 hfjU (by rw [hs0_pc]; decide)
-      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xbf4ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
-      hs0_sp hleb0
+    rd_call codeAt_VF_rodec s0 0x17a0#21 0x1ff3e8#21 hfjU (by rw [hs0_pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xbe8ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
+      hs0_sp hleb0 (initialState_getReg _ _ _ .x16 (by decide))
   have hraw0 : readBuffer s0a 80 S_BYTES = raw := by
     rw [← hrawI]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit
     rw [readBuffer_getLsbD _ _ _ _ hbit, readBuffer_getLsbD _ _ _ _ hbit]
@@ -595,7 +595,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (7324 + stU + 1 + 19 + 1) + 170300) ?_
+      refine SimRun.conseq (m₁ := (8935 + stU + 1 + 19 + 1) + 170300) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreHash (m₂ := 170300) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1

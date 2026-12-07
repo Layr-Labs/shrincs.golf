@@ -424,7 +424,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)
     (haT : NodeAt s ADDR_AUTH_TOP authTop)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 418)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 54 463)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 54 462)
     (hcum : CumAInMem s)
     (hpc : s.pc = base)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -464,7 +464,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)]
   have hliftInv : ∀ u : MachineState, MemEqOutside foot s u →
       RodataAt u ∧ SigInMem u p ∧ DigestInMem u gd carryMsg ∧ NodeAt u ADDR_AUTH_TOP authTop ∧
-      Dp0InMem u ADDR_DP0_A 11 43 418 ∧ Dp0InMem u ADDR_DP0_B 11 54 463 ∧ CumAInMem u := fun u hm =>
+      Dp0InMem u ADDR_DP0_A 11 43 418 ∧ Dp0InMem u ADDR_DP0_B 11 54 462 ∧ CumAInMem u := fun u hm =>
     ⟨hro.of_memEqOutside hm (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold RODATA_LO at hspHi ⊢ <;> omega),
      hsig.of_memEqOutside hm
        (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega)

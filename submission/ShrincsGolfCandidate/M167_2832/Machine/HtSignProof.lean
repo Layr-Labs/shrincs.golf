@@ -156,7 +156,7 @@ private structure HsEnv (s0 s : MachineState) (skSeed : BitVec 128) (l3Heap : L3
   l3  : L3HeapInMem s l3Heap
   gdM : DecodedHMsgAt s gd carry
   dpA : Dp0TableAt s ADDR_DP0_A 11 43 418
-  dpB : Dp0TableAt s ADDR_DP0_B 11 54 463
+  dpB : Dp0TableAt s ADDR_DP0_B 11 54 462
   cum : CumATableAt s
   fr  : hsFrameSaved s0 s sp192
 
@@ -673,7 +673,7 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 463)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 462)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = nodeLo0 bgsL) (ha1 : s.getReg .x11 = nodeLo1 bgsL)

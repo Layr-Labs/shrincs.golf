@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigHorner
 
 Proves `packSig_spec` (`SG_PC_pack_sig = 0x3104`, 237 insns, deterministic `Steps`, `cyc ≤ 55,000`):
 given `ParsedSigInMem s p` and `Encodable p`, `pack_sig` writes the exact 2,832-byte canonical
-signature `Codec.encodeSig p` into `[0x50, 0xb60)` (`readBuffer t 0x50 2831 = encodeSig p`).
+signature `Codec.encodeSig p` into `[0x50, 0xb60)` (`readBuffer t 0x50 2830 = encodeSig p`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.PackSigProof
@@ -75,7 +75,7 @@ private theorem ofLimbs_testBit (ls : List Nat) (hok : FracCodec.LimbsOK ls) :
 
 private theorem encodeSig_byte_r3 (p : ParsedSig) (ls : List Nat) (hlen : ls.length = 44)
     (hok : FracCodec.LimbsOK ls) (hval : FracCodec.ofLimbs ls = FracCodec.encode smallRadList (smallDigitsOf p))
-    (b : Nat) (hb : b < 173) :
+    (b : Nat) (hb : b < 172) :
     (encodeSig p).extractLsb' (8 * (2658 + b)) 8 =
       (BitVec.ofNat 64 (ls.getD (b / 4) 0)).extractLsb' (8 * (b % 4)) 8 := by
   have hl_lt : ls.getD (b / 4) 0 < 2 ^ 32 := by
@@ -490,7 +490,7 @@ private theorem ps_store_limbs_spec {image : Image} (hc : PackSigCode image) (p 
       t.pc = SG_PC_pack_sig + 0x388#64 ∧
       RegsPreserved (.x8 :: .x9 :: .x18 :: callerClob) s t ∧
       MemEqOutside [(0x50, 0xb60)] s t ∧
-      SigBytesAt t p 2831 := by
+      SigBytesAt t p 2830 := by
   set base := SG_PC_pack_sig
   have hstI := symRun_reloc psStInitSym psIndepStInit (CodeAt.sub hc.ps 211 4 (by decide)) s hpc (by trivial)
   set s1 := psStInitSym.res.st.toState s (psStInitSym.res.pc.eval s + ((base + 0x34c#64) - 0x1000#64))
@@ -536,10 +536,10 @@ private theorem ps_store_limbs_spec {image : Image} (hc : PackSigCode image) (p 
       encodeSig_byte_r3 p ls hls.1 hls.2.1 hval (172 + r) (by omega),
       show (172 + r) / 4 = 43 by omega, show (172 + r) % 4 = r by omega]
 
-theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2831) :
-    readBuffer t 0x50 2831 = encodeSig p := by
+theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2830) :
+    readBuffer t 0x50 2830 = encodeSig p := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rw [readBuffer_getLsbD t 0x50 2831 i hi]
+  rw [readBuffer_getLsbD t 0x50 2830 i hi]
   have haddr : BitVec.ofNat 64 (0x50 + i / 8) = 0x50#64 + BitVec.ofNat 64 (i / 8) := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   rw [haddr, hsig (i / 8) (by omega), BitVec.getLsbD_extractLsb']
@@ -557,7 +557,7 @@ theorem packSig_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig) (h
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside (packSigRange sp) s t ∧
-      readBuffer t 0x50 2831 = encodeSig p := by
+      readBuffer t 0x50 2830 = encodeSig p := by
   have hroLo : RODATA_LO = 0xfffbf0 := rfl
   -- 1. Prologue (`0..9`)
   obtain ⟨s1, hst1, hs1pc, hs1_2, hs1pr, hs1m, hs1fr⟩ := ps_prologue hc.ps sp hsp8 hspLo hspHi s hpc hsp
@@ -732,7 +732,7 @@ theorem packSig_spec_cond {image : Image} (hc : PackSigCode image) (p : ParsedSi
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside (packSigRange sp) s t ∧
-      (Encodable p → readBuffer t 0x50 2831 = encodeSig p) := by
+      (Encodable p → readBuffer t 0x50 2830 = encodeSig p) := by
   by_cases hp : Encodable p
   · obtain ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, hbuf⟩ := packSig_spec hc p hp sp hsp8 hspLo hspHi s hpc hsp hro hpm
     exact ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, fun _ => hbuf⟩

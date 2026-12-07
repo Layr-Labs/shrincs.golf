@@ -125,7 +125,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x54#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 463)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 462)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = BitVec.ofNat 64 ly)
     (hcur : hsCurPair s sp192 curL curR) :
@@ -298,7 +298,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
             have hs2dpA : Dp0TableAt s2 ADDR_DP0_A 11 43 418 := hdpA.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES]) (fun r hr => by
               simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_A]; try omega))
-            have hs2dpB : Dp0TableAt s2 ADDR_DP0_B 11 54 463 := hdpB.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
+            have hs2dpB : Dp0TableAt s2 ADDR_DP0_B 11 54 462 := hdpB.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
               simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_B]; try omega))
             have hs2cum : CumATableAt s2 := hcum.of_memEqOutside hs2m_all (fun r hr => by

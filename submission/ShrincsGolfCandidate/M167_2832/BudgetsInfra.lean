@@ -388,7 +388,7 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
 
 /-- Reduced exact numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^174`:
     `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`. -/
-abbrev HMSG_PASS_174 : Nat := 257622534036532616740416397748897266387939453125
+abbrev HMSG_PASS_174 : Nat := 227130582583498749272960606602402210235595703125
 abbrev HMSG_DEN_174 : Nat := 2 ^ 174
 
 theorem hmsg_pass_factor :
@@ -853,8 +853,8 @@ theorem zSign_le_zr : zSign ≤ ENNReal.ofReal zrR := by
   exact hexp.trans (hmono.trans hw)
 
 theorem zSign_pow_le (n ip fa : Nat) (sn sd : Nat) (hsd : 0 < sd)
-    (hexp : 16 * n * 256 ≤ (256 * ip + fa) * BUDGET_SIGN)
-    (hroot : 2 ^ fa * sd ^ 256 ≤ sn ^ 256) :
+    (hexp : 16 * n * 1024 ≤ (1024 * ip + fa) * BUDGET_SIGN)
+    (hroot : 2 ^ fa * sd ^ 1024 ≤ sn ^ 1024) :
     zSign ^ n ≤ ENNReal.ofReal (((sn : ℝ) / (sd : ℝ)) * 2 ^ ip) := by
   have hsdR : (0 : ℝ) < sd := by exact_mod_cast hsd
   have hs0 : (0 : ℝ) ≤ (sn : ℝ) / (sd : ℝ) := by positivity
@@ -863,24 +863,24 @@ theorem zSign_pow_le (n ip fa : Nat) (sn sd : Nat) (hsd : 0 < sd)
       ← Real.rpow_mul (by norm_num)]
   rw [h1]
   apply ENNReal.ofReal_le_ofReal
-  have hrootR : (2 : ℝ) ^ fa ≤ ((sn : ℝ) / (sd : ℝ)) ^ 256 := by
-    rw [div_pow, le_div_iff₀ (pow_pos hsdR 256)]
+  have hrootR : (2 : ℝ) ^ fa ≤ ((sn : ℝ) / (sd : ℝ)) ^ 1024 := by
+    rw [div_pow, le_div_iff₀ (pow_pos hsdR 1024)]
     exact_mod_cast hroot
-  have hfrac : (2 : ℝ) ^ ((fa : ℝ) / 256) ≤ (sn : ℝ) / (sd : ℝ) := by
-    have hx : 0 ≤ (2 : ℝ) ^ ((fa : ℝ) / 256) := by positivity
-    rw [← pow_le_pow_iff_left₀ hx hs0 (by norm_num : (256 : ℕ) ≠ 0),
-      ← Real.rpow_natCast ((2 : ℝ) ^ ((fa : ℝ) / 256)) 256, ← Real.rpow_mul (by norm_num),
-      show (fa : ℝ) / 256 * ((256 : ℕ) : ℝ) = (fa : ℝ) by push_cast; ring, Real.rpow_natCast]
+  have hfrac : (2 : ℝ) ^ ((fa : ℝ) / 1024) ≤ (sn : ℝ) / (sd : ℝ) := by
+    have hx : 0 ≤ (2 : ℝ) ^ ((fa : ℝ) / 1024) := by positivity
+    rw [← pow_le_pow_iff_left₀ hx hs0 (by norm_num : (1024 : ℕ) ≠ 0),
+      ← Real.rpow_natCast ((2 : ℝ) ^ ((fa : ℝ) / 1024)) 1024, ← Real.rpow_mul (by norm_num),
+      show (fa : ℝ) / 1024 * ((1024 : ℕ) : ℝ) = (fa : ℝ) by push_cast; ring, Real.rpow_natCast]
     exact hrootR
-  calc (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) ≤ (2 : ℝ) ^ ((ip : ℝ) + (fa : ℝ) / 256) := by
+  calc (2 : ℝ) ^ ((16 : ℝ) / BUDGET_SIGN * n) ≤ (2 : ℝ) ^ ((ip : ℝ) + (fa : ℝ) / 1024) := by
         apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-        have hc : ((16 * n * 256 : ℕ) : ℝ) ≤ (((256 * ip + fa) * BUDGET_SIGN : ℕ) : ℝ) := by
+        have hc : ((16 * n * 1024 : ℕ) : ℝ) ≤ (((1024 * ip + fa) * BUDGET_SIGN : ℕ) : ℝ) := by
           exact_mod_cast hexp
         unfold BUDGET_SIGN at hc ⊢
         push_cast at hc ⊢
         rw [div_mul_eq_mul_div, div_le_iff₀ (by norm_num)]
         linarith
-    _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / 256) := by
+    _ = (2 : ℝ) ^ ip * (2 : ℝ) ^ ((fa : ℝ) / 1024) := by
         rw [Real.rpow_add (by norm_num), Real.rpow_natCast]
     _ ≤ (2 : ℝ) ^ ip * ((sn : ℝ) / (sd : ℝ)) := mul_le_mul_of_nonneg_left hfrac (by positivity)
     _ = ((sn : ℝ) / (sd : ℝ)) * 2 ^ ip := mul_comm _ _

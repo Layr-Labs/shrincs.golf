@@ -118,7 +118,7 @@ private theorem uwm_split_spec {image : Image} {base : Word}
     (ly rk : Nat) (hly : ly < 4) (hrk : rk < N_HTX ly)
     (u2 : MachineState)
     (hdpA1 : Dp0InMem u2 ADDR_DP0_A 11 43 418)
-    (hdpB1 : Dp0InMem u2 ADDR_DP0_B 11 54 463)
+    (hdpB1 : Dp0InMem u2 ADDR_DP0_B 11 54 462)
     (hcum1 : CumAInMem u2)
     (hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * (if ly = 2 then 73 else 27)))
     (hu2_11 : u2.getReg .x11 = BitVec.ofNat 64 (rk % 2 ^ 64))
@@ -157,12 +157,12 @@ private theorem uwm_split_spec {image : Image} {base : Word}
     set v := uwmSymSbInit.res.st.toState u2 _ with hv
     have hregSbI : RegsPreserved [.x5, .x6, .x7, .x23, .x28] u2 v := SymState.regsPreserved (by decide) u2 _
     have hmemSbI : ∀ a, v.getMem a = u2.getMem a := SymState.memEq_of_nil uwmMemSbInit u2 _
-    have hdpBv : Dp0InMem v ADDR_DP0_B 11 54 463 := fun k hk =>
+    have hdpBv : Dp0InMem v ADDR_DP0_B 11 54 462 := fun k hk =>
       ⟨fun j hj => by rw [hmemSbI]; exact (hdpB1 k hk).1 j hj,
        fun sv hsv => by rw [hmemSbI]; exact (hdpB1 k hk).2 sv hsv⟩
     obtain ⟨u3, stL, cycL, hstL_le, hcycL_le, hstL, hu3pc, hs0_le, hremLt, hrem128, hrPos,
             hu3_23, hu3_24, hu3_10, hu3_11, hu3_12, hregL, hmemL⟩ :=
-      uwm_sb_loop_spec hcode 463 0 rk (by decide) (by simpa [mitmPref] using hrk) v hdpBv
+      uwm_sb_loop_spec hcode 462 0 rk (by decide) (by simpa [mitmPref] using hrk) v hdpBv
         (by simp only [hv, SymState.toState_pc, uwmSymSbInit.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
         (by simp [hv, uwmSymSbInit.res, RegFile.get, E.eval])
         (by simp only [hv, SymState.toState_getReg, uwmSymSbInit.res, RegFile.get, E.eval, BinOp.eval]; rfl)
@@ -185,7 +185,7 @@ private theorem uwm_split_spec {image : Image} {base : Word}
       · have hc01 : c0 = 1 := by rw [hc0, if_neg hlt0]
         have hr1 : rem' = rem - cnt0 := by rw [hrem', if_neg hlt0]
         rw [hc01, hr1, hrCnt, hc01, Nat.sub_self]
-        have hsum : mitmCnt 54 52 10 11 463 s0 = cnt0 + dpCnt 54 52 10 1 s0 * dpAtMost 54 52 11 0 (463 - s0) := by
+        have hsum : mitmCnt 54 52 10 11 462 s0 = cnt0 + dpCnt 54 52 10 1 s0 * dpAtMost 54 52 11 0 (462 - s0) := by
           rw [hcnt0]; unfold mitmCnt mitmCnt1; rfl
         omega
     exact ⟨u3, 9 + stL, 9 + cycL, by omega, by omega,
@@ -525,7 +525,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (hro : RodataAt s)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 418)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 54 463)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 54 462)
     (hcum : CumAInMem s)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
     (hspLo : 0x50000 ≤ (s.getReg .x2).toNat)
@@ -639,7 +639,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hdpA1 : Dp0InMem u1 ADDR_DP0_A 11 43 418 :=
     hdpA.of_memEqOutside hmemSave (by decide) (by decide) (by decide)
       (by intro r hr; simp at hr; subst hr; right; change 0x10000 + 12 * 8192 ≤ _; omega)
-  have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 54 463 :=
+  have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 54 462 :=
     hdpB.of_memEqOutside hmemSave (by decide) (by decide) (by decide)
       (by intro r hr; simp at hr; subst hr; right; change 0x28000 + 12 * 8192 ≤ _; omega)
   have hcum1 : CumAInMem u1 :=
@@ -664,7 +664,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hL1_le : htHalfL1 ly ≤ 11 := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL1]
   have hL0_pos : 1 ≤ htHalfL0 ly := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL0]
   have hL1_pos : 1 ≤ htHalfL1 ly := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL1]
-  have hV_ly : htV ly = if ly = 2 then 463 else 418 := by
+  have hV_ly : htV ly = if ly = 2 then 462 else 418 := by
     clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htV] at hly ⊢
   have hL_eq : htL ly = if ly = 2 then 21 else 22 := by
     clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htL] at hly ⊢

@@ -8,7 +8,7 @@ Composes `unpackSig_spec`, `wireHMsg` hashing, `checkHMsg_spec`, `decodeHMsgFiel
 `htVerify_spec`, and root comparison on `CODE_vf_start` (`0x1000#64`, 92 insns).
 
 Exports the exact `.verify` refinement, compression (`≤ VERIFY_COMPS = 2,322`), cycle
-(`≤ 566,200`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
+(`≤ 566,000`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
 and `BudgetsInfra`'s `OutputRefines` / `CompRefines` contract:
 - `verify_execSim`
 - `verify_output`
@@ -449,7 +449,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
       (fun exec ok blks _ =>
         exec.exit = (if ok then .success else .failure) ∧
         exec.compressions = blks ∧
-        exec.cycles ≤ 566200)
+        exec.cycles ≤ 566000)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
       (verifyIdeal pk msg raw) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
@@ -485,7 +485,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 210000 ∧ c.cycles ≤ 566199) := by
+        c.steps ≤ 210000 ∧ c.cycles ≤ 565999) := by
     cases hdec : decodeSig raw with
     | none =>
       rw [verifyIdeal_eq_none pk msg raw hdec]
@@ -635,7 +635,7 @@ theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : S
   exact compBlocks_verifyIdeal_le h pk msg raw
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Sig) :
-    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 566200 := by
+    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 566000 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at h1

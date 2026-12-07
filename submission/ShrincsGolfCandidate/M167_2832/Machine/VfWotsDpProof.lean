@@ -568,6 +568,12 @@ private theorem dp0_s_loop_spec {image : Image} {base tblBase : Word}
       rw [hmemT a (by intro r hr; simp at hr; subst hr; omega),
         hmem1 a (by intro r hr; simp at hr; subst hr; omega)]
 
+/-- Registers `CODE_build_dp0_only` may write (it never touches `a1..a3`). -/
+def vfDp0Clob : List Reg :=
+  [.x5, .x6, .x7, .x10, .x14, .x15, .x16, .x17, .x28, .x29, .x30, .x31]
+
+theorem vfDp0Clob_sub : ∀ r, r ∈ vfDp0Clob → r ∈ wotsDpClob := by decide
+
 /-- Exact per-row step/cycle bound of `build_dp0_only` for row `k` (clamped at `min (k*(w-1)) V`). -/
 def dp0RowCost (c0 w V k : Nat) : Nat :=
   c0 + 8 * (((min (k * (w - 1)) V + 4) / 4) * 4)
@@ -771,7 +777,7 @@ private theorem dp0_k_loop_spec {image : Image} {base tblBase : Word}
         Steps image s steps cyc t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 54) ∧
         Dp0InMem t tblBase nh w V ∧
-        RegsPreserved wotsDpClob s t ∧
+        RegsPreserved vfDp0Clob s t ∧
         MemEqOutside [(tblBase.toNat + 8192 * k, tblBase.toNat + 8192 * (nh + 1))] s t := by
   intro rem
   induction rem with
@@ -881,7 +887,7 @@ theorem buildDp0Only_spec {image : Image} {base tblBase : Word}
       Steps image s steps cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       Dp0InMem t tblBase nh w V ∧
-      RegsPreserved wotsDpClob s t ∧
+      RegsPreserved vfDp0Clob s t ∧
       MemEqOutside [(tblBase.toNat, tblBase.toNat + 12 * 8192)] s t := by
   have h512_toNat : (tblBase + 512#64).toNat = tblBase.toNat + 512 := by
     rw [BitVec.toNat_add, show (512#64 : Word).toNat = 512 from rfl]
@@ -959,7 +965,7 @@ theorem buildDp0Only_spec {image : Image} {base tblBase : Word}
       (by simp only [hu1, SymState.toState_getReg, dp0SymInit.res, RegFile.get, E.eval, BinOp.eval,
             ha0, Nat.sub_self, Nat.mul_zero, Nat.zero_add])
   have hret := Steps.of_ret hcode 54 rfl u2 hu2pc
-  have hregAll : RegsPreserved wotsDpClob s u2 :=
+  have hregAll : RegsPreserved vfDp0Clob s u2 :=
     (hregInit.mono (by decide)).trans hregL (fun _ h => h) (fun _ h => h)
   refine ⟨u2.setPC (u2.getReg .x1 &&& ~~~1#64), 6 + stL + 1, 6 + cycL + 1,
     by omega,

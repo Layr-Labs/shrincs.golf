@@ -182,7 +182,7 @@ private theorem vf_postBgs_spec (pk : PublicKey) (gd : GoodDigest) (carryMsg : N
      (hmemDP 0x28#64 (by intro r hr; simp at hr; subst hr; left; decide)).trans hpk8⟩
   -- `[76]` JAL `ht_verify` (`0x2448`)
   have hfjH : fetch verifyImage s10 = some (.base (.JAL .x1 4788#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 69 0x2b4010ef#32 rfl s10 hs10_pc]; rfl
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 68 0x2b4010ef#32 rfl s10 hs10_pc]; rfl
   have hstJH := Steps.of_jal_ra hfjH
   set s10a := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 4788#21) with hs10a
   have hs10a_2 : s10a.getReg .x2 = DATA_BASE := by rw [hs10a, jal_getReg_ne _ _ _ (by decide), hs10_2]
@@ -210,7 +210,7 @@ private theorem vf_postBgs_spec (pk : PublicKey) (gd : GoodDigest) (carryMsg : N
   refine SimRun.conseq (m₁ := (stDP + 1 + 92000) + 11) ?_ (by omega) (fun _ _ _ h _ => h)
   exact SimRun.bind_flat hpreHt (m₂ := 11) (fun s11 htRes c3 hP3 _ => by
     obtain ⟨c3', ⟨hs11_pc, _, hmemH, hstH_le, hcycH_le, hresH⟩, _, hc3_eq⟩ := hP3
-    have hs11_pc' : s11.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 70) := by
+    have hs11_pc' : s11.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 69) := by
       rw [hs11_pc, hs10a, jal_getReg_x1, hs10_pc]; decide
     have hpk11 : s11.getMem 0x20#64 = pk.extractLsb' 0 64 ∧ s11.getMem 0x28#64 = pk.extractLsb' 64 64 := by
       have hlt : ∀ a : Word, a.toNat < 80 → s11.getMem a = s10.getMem a := fun a ha => by
@@ -250,10 +250,10 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
         c.steps ≤ 175000 ∧ c.cycles ≤ 499600) := by
   -- `[25]` JAL `check_hmsg` (`0x1404`)
-  have hfjC : fetch verifyImage s4 = some (.base (.JAL .x1 896#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 22 0x380000ef#32 rfl s4 hpc]; rfl
+  have hfjC : fetch verifyImage s4 = some (.base (.JAL .x1 892#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 22 0x37c000ef#32 rfl s4 hpc]; rfl
   have hstJC := Steps.of_jal_ra hfjC
-  set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 896#21) with hs4a
+  set s4a := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 892#21) with hs4a
   obtain ⟨s5, stC, cycC, hstC_le, hcycC_le, hstC, hs5_pc, hs5_res, hregC, hmemC⟩ :=
     checkHMsg_spec codeAt_VF_check_hmsg s4a (rodataAt_of_memEq hro4 fun _ => rfl)
       (by change s4.pc + _ = _; rw [hpc]; decide) hAns hw0 hw1 hw2 hw3
@@ -272,7 +272,7 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
   | none =>
     rw [postHMsgIdeal_eq_none pk p hAns hdecH]
     rw [if_neg (decodeHMsgCarry_none_iff hdecH)] at hs5_res
-    have hs6_pc : s6.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 81) := by
+    have hs6_pc : s6.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 80) := by
       rw [hs6, SymState.toState_pc]; simp only [vfSymBr2.res, E.eval, CmpOp.eval, hs5_res]; decide
     obtain ⟨t, hstF, hft, ht5, ht10⟩ := vf_failHalt_spec s6 hs6_pc
     exact (SimRun.of_steps_val false (((hstJC.trans hstC).trans hstB2).trans hstF)).conseq
@@ -308,10 +308,10 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
       simp only [hs6b, SymState.toState_getReg, vfSymPreDec.res, RegFile.get, E.eval, BinOp.eval,
         hregB2, hs5_11, BitVec.add_zero]
     -- `[29]` JAL `decode_hmsg_fields` (`0x14a4`)
-    have hfjD : fetch verifyImage s6b = some (.base (.JAL .x1 1032#21)) := by
-      rw [CodeAt.fetch_at codeAt_VF_vf_start 26 0x408000ef#32 rfl s6b hs6b_pc]; rfl
+    have hfjD : fetch verifyImage s6b = some (.base (.JAL .x1 1028#21)) := by
+      rw [CodeAt.fetch_at codeAt_VF_vf_start 26 0x404000ef#32 rfl s6b hs6b_pc]; rfl
     have hstJD := Steps.of_jal_ra hfjD
-    set s6a := (s6b.setReg .x1 (s6b.pc + 4#64)).setPC (s6b.pc + signExtend21 1032#21) with hs6a
+    set s6a := (s6b.setReg .x1 (s6b.pc + 4#64)).setPC (s6b.pc + signExtend21 1028#21) with hs6a
     obtain ⟨s7, hstD, hs7_pc, hd7', hregD, hmemD⟩ :=
       decodeHMsgFields_spec codeAt_VF_decode_hmsg_fields s6a (rodataAt_of_memEq hro4 hmemPD)
         (by change s6b.pc + _ = _; rw [hs6b_pc]; decide) hAns carryMsg
@@ -363,10 +363,10 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
             hmem47 a (by intro r hr; simp at hr; subst hr; left; omega)]
         exact ⟨(hlt 0x20#64 (by decide)).trans hpk0, (hlt 0x28#64 (by decide)).trans hpk8⟩
       -- `[52]` JAL `bgs_verify` (`0x2080`)
-      have hfjB : fetch verifyImage s8 = some (.base (.JAL .x1 3916#21)) := by
-        rw [CodeAt.fetch_at codeAt_VF_vf_start 45 0x74d000ef#32 rfl s8 hs8_pc]; rfl
+      have hfjB : fetch verifyImage s8 = some (.base (.JAL .x1 3912#21)) := by
+        rw [CodeAt.fetch_at codeAt_VF_vf_start 45 0x749000ef#32 rfl s8 hs8_pc]; rfl
       have hstJB := Steps.of_jal_ra hfjB
-      set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 3916#21) with hs8a
+      set s8a := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 3912#21) with hs8a
       have hs8a_2 : s8a.getReg .x2 = DATA_BASE := by rw [hs8a, jal_getReg_ne _ _ _ (by decide), hs8_2]
       have hbgs := bgsVerify_spec codeAt_VF_bgs_verify codeAt_VF_unrank_cw codeAt_VF_run_chain
         codeAt_VF_hash_merge_m codeAt_VF_hout_node_c1 codeAt_VF_hout_nodem (by decide)
@@ -456,10 +456,10 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
   obtain ⟨hs0_pc, hs0_2, hro0, hraw0, hpk0_0, hpk8_0, hm0_0, hm8_0, hm16_0, hm24_0, hzero0⟩ :=
     verify_init_mem msg pk raw
   -- `[0]` JAL `unpack_sig` (`0x1ccc`)
-  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 3180#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x46d000ef#32 rfl s0 hs0_pc]; rfl
+  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 3176#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x469000ef#32 rfl s0 hs0_pc]; rfl
   have hstJU := Steps.of_jal_ra hfjU
-  set s0a := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 3180#21) with hs0a
+  set s0a := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 3176#21) with hs0a
   have hs0a_2 : s0a.getReg .x2 = DATA_BASE := by
     rw [hs0a, jal_getReg_ne _ _ _ (by decide), hs0_2]
   obtain ⟨s1, stU, cycU, hstU_le, hcycU_le, hstU, hs1_pc, hs1_res, hregU, hmemU⟩ :=
@@ -490,7 +490,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
     | none =>
       rw [verifyIdeal_eq_none pk msg raw hdec]
       rw [hdec] at hs1_res
-      have hs2_pc : s2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 81) := by
+      have hs2_pc : s2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 80) := by
         rw [hs2, SymState.toState_pc]; simp only [vfSymBr1.res, E.eval, CmpOp.eval, hs1_res]; decide
       obtain ⟨t, hstF, hft, ht5, ht10⟩ := vf_failHalt_spec s2 hs2_pc
       exact (SimRun.of_steps_val false (((hstJU.trans hstU).trans hstB1).trans hstF)).conseq

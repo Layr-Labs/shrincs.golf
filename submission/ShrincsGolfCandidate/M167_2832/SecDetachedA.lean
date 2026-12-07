@@ -74,7 +74,7 @@ theorem finite_site : Finite Site := by
           lt_of_lt_of_le ni.isLt (le_trans (Nat.pow_le_pow_right (by decide : 0 < 2)
             (show d.val + 1 ≤ 5 by have := d.isLt; have := bgsRoundL_le_4 lay.val; omega)) (by decide))
         have hd : d.val < 64 := lt_of_lt_of_le d.isLt (le_trans (bgsRoundL_le_4 lay.val) (by decide))
-        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (bgsRoundCap_le_15 d.isLt) (by decide))
+        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (bgsRoundCap_le_16 d.isLt) (by decide))
         (2, lay, pos,
           ⟨owner.val, lt_of_lt_of_le owner.isLt (le_trans (bgsNumOwners_le_256 lay.val) (by decide))⟩,
           ⟨ni.val, hni⟩, ⟨d.val, hd⟩, ⟨step.val, hst⟩)

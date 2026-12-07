@@ -1161,20 +1161,19 @@ theorem cap_tail32 :
     _ = N * 2 ^ 402 * (g ^ 20)⁻¹ := by rw [← pow_add]
     _ ≤ 1 := by rw [← div_eq_mul_inv]; exact ENNReal.div_le_of_le_mul (by rw [one_mul]; exact hNe)
 
-/-- No-good-trial tail: `2^256 · (1 - 7/8 · p_acc)^(2^26) ≤ 2^-150` (`2^-758` actual). -/
+/-- No-good-trial tail: `2^256 · (1 - 7/8 · p_acc)^(2^26) ≤ 2^-150`. -/
 theorem msg_tail32 :
     (2 : ENNReal) ^ 256 * ENNReal.ofReal (1 - (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174)) ^ M_FTS ≤
       ENNReal.ofReal ((1 / 2) ^ 150) := by
   set y : ℝ := (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174) with hy
-  have hy_lb : (10 : ℝ) / (10 * 2 ^ 17) ≤ y := by
+  have hy_lb : (7 : ℝ) / (2 ^ 20) ≤ y := by
     rw [hy]
-    have hnat : 10 * 8 * HMSG_DEN_174 ≤ 10 * 2 ^ 17 * 7 * HMSG_PASS_174 := by decide +kernel
-    have hR : ((10 * 8 * HMSG_DEN_174 : Nat) : ℝ) ≤ ((10 * 2 ^ 17 * 7 * HMSG_PASS_174 : Nat) : ℝ) := by
+    have hnat : HMSG_DEN_174 ≤ 2 ^ 17 * HMSG_PASS_174 := by decide +kernel
+    have hR : (HMSG_DEN_174 : ℝ) ≤ (2 : ℝ) ^ 17 * (HMSG_PASS_174 : ℝ) := by
       exact_mod_cast hnat
-    push_cast at hR
     have hden : (0 : ℝ) < (HMSG_DEN_174 : ℝ) := by unfold HMSG_DEN_174; positivity
-    rw [div_le_iff₀ (by positivity)]
-    have := (le_div_iff₀ hden).mpr (by linarith : (10 : ℝ) / 10 / 2 ^ 17 * 8 / 7 * HMSG_DEN_174 ≤ HMSG_PASS_174)
+    have hfrac : (1 : ℝ) / 2 ^ 17 ≤ (HMSG_PASS_174 : ℝ) / HMSG_DEN_174 := by
+      rw [div_le_div_iff₀ (by positivity) hden]; linarith
     linarith
   have hy_ub : y ≤ 1 := by
     rw [hy]
@@ -1189,14 +1188,14 @@ theorem msg_tail32 :
     calc (1 - y) ^ M_FTS ≤ Real.exp (-y) ^ M_FTS :=
           pow_le_pow_left₀ hy0 (by linarith [Real.add_one_le_exp (-y)]) _
       _ = Real.exp (-(M_FTS * y)) := by rw [← Real.exp_nat_mul]; ring_nf
-  have h500 : (500 : ℝ) ≤ (M_FTS : ℝ) * ((10 : ℝ) / (10 * 2 ^ 17)) := by
+  have h400 : (400 : ℝ) ≤ (M_FTS : ℝ) * ((7 : ℝ) / (2 ^ 20)) := by
     unfold M_FTS; norm_num
-  have hMy : (500 : ℝ) ≤ (M_FTS : ℝ) * y :=
-    h500.trans (mul_le_mul_of_nonneg_left hy_lb (by positivity))
+  have hMy : (400 : ℝ) ≤ (M_FTS : ℝ) * y :=
+    h400.trans (mul_le_mul_of_nonneg_left hy_lb (by positivity))
   have hl2 := Real.log_two_lt_d9
-  calc (2 : ℝ) ^ 256 * (1 - y) ^ M_FTS ≤ 2 ^ 256 * Real.exp (-500) :=
+  calc (2 : ℝ) ^ 256 * (1 - y) ^ M_FTS ≤ 2 ^ 256 * Real.exp (-400) :=
         mul_le_mul_of_nonneg_left (hexp.trans (Real.exp_le_exp.mpr (by linarith))) (by positivity)
-    _ = Real.exp (256 * Real.log 2 - 500) := by
+    _ = Real.exp (256 * Real.log 2 - 400) := by
         rw [Real.exp_sub, Real.exp_neg,
           show (256 : ℝ) * Real.log 2 = ((256 : Nat) : ℝ) * Real.log 2 by norm_num,
           Real.exp_nat_mul, Real.exp_log (by norm_num)]

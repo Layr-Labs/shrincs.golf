@@ -146,18 +146,18 @@ theorem unpackRank5_packRank5 (q : Fin HMSG_Q2) (d : Fin 5 → Fin BGS_NM) (j : 
   apply Fin.ext
   change (((packRank5 q d).toNat % HMSG_NM5) / BGS_NM ^ j.val) % BGS_NM = (d j).val
   rw [packRank5_mod]
-  have h0 : (d 0).val < 280 := (d 0).isLt
-  have h1 : (d 1).val < 280 := (d 1).isLt
-  have h2 : (d 2).val < 280 := (d 2).isLt
-  have h3 : (d 3).val < 280 := (d 3).isLt
-  have h4 : (d 4).val < 280 := (d 4).isLt
+  have h0 : (d 0).val < 212 := (d 0).isLt
+  have h1 : (d 1).val < 212 := (d 1).isLt
+  have h2 : (d 2).val < 212 := (d 2).isLt
+  have h3 : (d 3).val < 212 := (d 3).isLt
+  have h4 : (d 4).val < 212 := (d 4).isLt
   unfold BGS_NM
   fin_cases j
-  · change (_ / 280 ^ 0) % 280 = (d 0).val; omega
-  · change (_ / 280 ^ 1) % 280 = (d 1).val; omega
-  · change (_ / 280 ^ 2) % 280 = (d 2).val; omega
-  · change (_ / 280 ^ 3) % 280 = (d 3).val; omega
-  · change (_ / 280 ^ 4) % 280 = (d 4).val; omega
+  · change (_ / 212 ^ 0) % 212 = (d 0).val; omega
+  · change (_ / 212 ^ 1) % 212 = (d 1).val; omega
+  · change (_ / 212 ^ 2) % 212 = (d 2).val; omega
+  · change (_ / 212 ^ 3) % 212 = (d 3).val; omega
+  · change (_ / 212 ^ 4) % 212 = (d 4).val; omega
 
 theorem packRank5_unpackRank5 {w : BitVec 64} (hw : w.toNat < HMSG_M2_LIM) :
     packRank5 ⟨w.toNat / HMSG_NM5, by
@@ -594,8 +594,8 @@ private theorem encode_v1_lt (gd : GoodDigest) :
     ((gd.lf0.val / 32) + 31 * ((gd.lf1.val / 32) + 31 * (gd.lf3.val / 32))) +
       HMSG_POS_ODD * (gd.rk0.val + BGS_N0 * gd.rk11.val) < HMSG_M1_BASE := by
   have hp := encode_posHi_lt gd
-  have hr0 : gd.rk0.val < 311 := gd.rk0.isLt
-  have hr11 : gd.rk11.val < 154 := gd.rk11.isLt
+  have hr0 : gd.rk0.val < 402 := gd.rk0.isLt
+  have hr11 : gd.rk11.val < 171 := gd.rk11.isLt
   unfold HMSG_M1_BASE HMSG_POS_ODD BGS_N0 BGS_NL at *; omega
 
 private theorem encode_gate_lt {c : Nat} (hc : c < HMSG_T_MSG) (fb : HMsgFiber) :
@@ -749,8 +749,8 @@ private theorem mkGoodDigestOfAns_eq_of_words (a : BitVec 256) (gd : GoodDigest)
   have hl9 : (gd.leaves0 ⟨9, by decide⟩).val < 16 := (gd.leaves0 ⟨9, by decide⟩).isLt
   have hl10 : (gd.leaves0 ⟨10, by decide⟩).val < 16 := (gd.leaves0 ⟨10, by decide⟩).isLt
   have hl11 : gd.leaf11.val < 4 := gd.leaf11.isLt
-  have hr0Lt : gd.rk0.val < 311 := gd.rk0.isLt
-  have hr11Lt : gd.rk11.val < 154 := gd.rk11.isLt
+  have hr0Lt : gd.rk0.val < 402 := gd.rk0.isLt
+  have hr11Lt : gd.rk11.val < 171 := gd.rk11.isLt
   have hrem' : (hMsgW1 a).toNat / 2 ^ 10 = rem54 := hremEq
   have hmk : ∀ (g1 g2 : GoodDigest),
       g1.lf0 = g2.lf0 → g1.lf1 = g2.lf1 → g1.lf2 = g2.lf2 → g1.lf3 = g2.lf3 →
@@ -913,7 +913,7 @@ private theorem encodeGoodHMsgCarry_of_decode {a : BitVec 256} {gd : GoodDigest}
       set v1 := ((hMsgW1 a).toNat / 2 ^ 10) % HMSG_M1_BASE
       have hv1Lt : v1 < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
       have hposLt : v1 % HMSG_POS_ODD < 12493 := Nat.mod_lt _ (by decide)
-      have hrksLt : v1 / HMSG_POS_ODD < 311 * 154 := by
+      have hrksLt : v1 / HMSG_POS_ODD < 402 * 171 := by
         unfold HMSG_M1_BASE HMSG_POS_ODD BGS_N0 BGS_NL at hv1Lt
         unfold HMSG_POS_ODD; omega
       unfold HMSG_POS_ODD BGS_N0 BGS_NL at *

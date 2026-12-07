@@ -8,9 +8,9 @@ import Mathlib.Data.Fintype.Pi
 
 Generic bounded-composition suffix DP + lexicographic unrank/rank bijection instantiated on all
 three `M167_2832` BGS-CC shapes:
-- `shape0` (`r = 0`): `L = 4` GL, caps `(6, 8, 9, 9)`, `E = 11`, `N_0 = 311`.
-- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(7, 9, 9, 4)`, `E = 12`, `N_m = 280`.
-- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(9, 15, 21)`, `E = 21`, `N_l = 154`.
+- `shape0` (`r = 0`): `L = 4` GL, caps `(7, 9, 10, 10)`, `E = 12`, `N_0 = 402`.
+- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(7, 8, 8, 4)`, `E = 10`, `N_m = 212`.
+- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(10, 16, 20)`, `E = 21`, `N_l = 171`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.BgsCode
@@ -281,7 +281,7 @@ noncomputable def unrankCWEquiv (sh : BgsShape) : Fin (sw sh 0 sh.E) ≃ ValidCW
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨unrankCW_inj sh, by rw [Fintype.card_fin, card_validCW]⟩)
 
-/-! ### The Three Concrete `M167_2832` Shapes (`N0 = 311`, `Nm = 280`, `Nl = 154`) -/
+/-! ### The Three Concrete `M167_2832` Shapes (`N0 = 402`, `Nm = 212`, `Nl = 171`) -/
 
 def shape0 : BgsShape := ⟨4, fun j => cap0 j.val, BGS_E0, BGS_N0⟩
 def shapeM : BgsShape := ⟨4, fun j => capM j.val, BGS_EM, BGS_NM⟩

@@ -388,7 +388,7 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
 
 /-- Reduced exact numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^174`:
     `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`. -/
-abbrev HMSG_PASS_174 : Nat := 282840082505597967419586801240282726400000000000
+abbrev HMSG_PASS_174 : Nat := 186344290532972713410935843688803092197076992000
 abbrev HMSG_DEN_174 : Nat := 2 ^ 174
 
 theorem hmsg_pass_factor :

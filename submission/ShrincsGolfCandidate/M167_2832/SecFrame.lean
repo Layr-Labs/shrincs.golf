@@ -459,7 +459,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
     have hni4096 : ni.val < 4096 :=
       lt_4096_of_lt_pow ni.isLt (by have := d.isLt; have := bgsRoundL_le_4 lay.val; omega)
     have hd32 : d.val < 32 := lt_of_lt_of_le d.isLt (le_trans (bgsRoundL_le_4 lay.val) (by decide))
-    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_15 d.isLt) (by decide))
+    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (bgsRoundCap_le_16 d.isLt) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_GUARD lay.val ni.val d.val st.val (hiMaskOf [x])
       (by decide) (by decide) (lt_trans lay.isLt (by decide)) hni4096 hd32 hst128 (hiMaskOf_lt_pow24 (by simp))
     have hnd : extractPayloadNode q (hiMaskOf [x]) 0 = x := by

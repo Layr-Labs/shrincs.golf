@@ -1,23 +1,13 @@
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_1a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_1b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_2a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_2b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_3a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_3b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_4a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_4b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_5a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_5b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_6a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_6b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_7a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_7b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_8a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_8b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_9a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_9b
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_10a
-import ShrincsGolfCandidate.M167_2832.PairDPReplay3_10b
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_1ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_2ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_3ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_4ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_5ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_6ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_7ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_8ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_9ab
+import ShrincsGolfCandidate.M167_2832.PairDPReplay3_10ab
 import ShrincsGolfCandidate.M167_2832.PairDPReplay3_r
 namespace ShrincsGolfCandidate.M167_2832.PairDPReplay3
 open ShrincsGolfCandidate.M167_2832.PairDPKernel
@@ -25,27 +15,27 @@ open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
 open ShrincsGolfCandidate.M167_2832.PairDPReplayDataB
 
 private theorem step_16_1 : iterMidOpt 16 1 (initPairStateFast 16) = unpackCkpt 16 ck16_1 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_1a.partA_vs PairDPReplay3_1a.partA_v1 PairDPReplay3_1a.partA_v2a PairDPReplay3_1b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_1ab.partA_vs PairDPReplay3_1ab.partA_v1 PairDPReplay3_1ab.part_v2_a PairDPReplay3_1ab.part_v2_b)
 private theorem step_16_2 : iterMidOpt 16 1 (unpackCkpt 16 ck16_1) = unpackCkpt 16 ck16_2 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_2a.partA_vs PairDPReplay3_2a.partA_v1 PairDPReplay3_2a.partA_v2a PairDPReplay3_2b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_2ab.partA_vs PairDPReplay3_2ab.partA_v1 PairDPReplay3_2ab.part_v2_a PairDPReplay3_2ab.part_v2_b)
 private theorem step_16_3 : iterMidOpt 16 1 (unpackCkpt 16 ck16_2) = unpackCkpt 16 ck16_3 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_3a.partA_vs PairDPReplay3_3a.partA_v1 PairDPReplay3_3a.partA_v2a PairDPReplay3_3b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_3ab.partA_vs PairDPReplay3_3ab.partA_v1 PairDPReplay3_3ab.part_v2_a PairDPReplay3_3ab.part_v2_b)
 private theorem step_16_4 : iterMidOpt 16 1 (unpackCkpt 16 ck16_3) = unpackCkpt 16 ck16_4 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_4a.partA_vs PairDPReplay3_4a.partA_v1 PairDPReplay3_4a.partA_v2a PairDPReplay3_4b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_4ab.partA_vs PairDPReplay3_4ab.partA_v1 PairDPReplay3_4ab.part_v2_a PairDPReplay3_4ab.part_v2_b)
 private theorem step_16_5 : iterMidOpt 16 1 (unpackCkpt 16 ck16_4) = unpackCkpt 16 ck16_5 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_5a.partA_vs PairDPReplay3_5a.partA_v1 PairDPReplay3_5a.partA_v2a PairDPReplay3_5b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_5ab.partA_vs PairDPReplay3_5ab.partA_v1 PairDPReplay3_5ab.part_v2_a PairDPReplay3_5ab.part_v2_b)
 private theorem step_16_6 : iterMidOpt 16 1 (unpackCkpt 16 ck16_5) = unpackCkpt 16 ck16_6 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_6a.partA_vs PairDPReplay3_6a.partA_v1 PairDPReplay3_6a.partA_v2a PairDPReplay3_6b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_6ab.partA_vs PairDPReplay3_6ab.partA_v1 PairDPReplay3_6ab.part_v2_a PairDPReplay3_6ab.part_v2_b)
 private theorem step_16_7 : iterMidOpt 16 1 (unpackCkpt 16 ck16_6) = unpackCkpt 16 ck16_7 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_7a.partA_vs PairDPReplay3_7a.partA_v1 PairDPReplay3_7a.partA_v2a PairDPReplay3_7b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_7ab.partA_vs PairDPReplay3_7ab.partA_v1 PairDPReplay3_7ab.part_v2_a PairDPReplay3_7ab.part_v2_b)
 private theorem step_16_8 : iterMidOpt 16 1 (unpackCkpt 16 ck16_7) = unpackCkpt 16 ck16_8 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_8a.partA_vs PairDPReplay3_8a.partA_v1 PairDPReplay3_8a.partA_v2a PairDPReplay3_8b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_8ab.partA_vs PairDPReplay3_8ab.partA_v1 PairDPReplay3_8ab.part_v2_a PairDPReplay3_8ab.part_v2_b)
 private theorem step_16_9 : iterMidOpt 16 1 (unpackCkpt 16 ck16_8) = unpackCkpt 16 ck16_9 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_9a.partA_vs PairDPReplay3_9a.partA_v1 PairDPReplay3_9a.partA_v2a PairDPReplay3_9b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_9ab.partA_vs PairDPReplay3_9ab.partA_v1 PairDPReplay3_9ab.part_v2_a PairDPReplay3_9ab.part_v2_b)
 private theorem step_16_10 : iterMidOpt 16 1 (unpackCkpt 16 ck16_9) = unpackCkpt 16 ck16_10 :=
-  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 5) (by decide) PairDPReplay3_10a.partA_vs PairDPReplay3_10a.partA_v1 PairDPReplay3_10a.partA_v2a PairDPReplay3_10b.partB_v2b)
+  stepPairOpt_of_ckpt (stepCkpt_of_parts (zMid := 4) (by decide) PairDPReplay3_10ab.partA_vs PairDPReplay3_10ab.partA_v1 PairDPReplay3_10ab.part_v2_a PairDPReplay3_10ab.part_v2_b)
 
-theorem pairDPVal_16 : pairDPVal 16 = 1700570080226356780023239 := by
+theorem pairDPVal_16 : pairDPVal 16 = 558402556940355778064371 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 1 + 9 by rfl, iterMidOpt_add, step_16_1]

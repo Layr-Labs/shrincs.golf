@@ -16,11 +16,11 @@ Bit-exact match to `wave3_ref.c` lines 429–479 (`decode_hmsg`):
   - `w2 < HMSG_M2_LIM` (`= HMSG_Q2 * HMSG_NM5`)
   - `w3 < HMSG_M2_LIM`
   - `G = (rem54 / HMSG_M1_BASE) * HMSG_Q2 + (w2 / HMSG_NM5) < HMSG_GATE_LIM` (`= HMSG_K_MSG * HMSG_T_MSG`)
-- `carry_msg = G % HMSG_T_MSG` (`< 128,634`).
+- `carry_msg = G % HMSG_T_MSG` (`< 132,500`).
 - Exact uniform fiber `HMsgFiber = Fin HMSG_K_MSG × Fin HMSG_Q2` of size `HMSG_MULT = HMSG_K_MSG * HMSG_Q2`
   for every `(gd, carry_msg)` and for any target carry function `targetFn : Nat → Nat`.
-- Weighted codeword law: the rank fields are `rk0 : Fin BGS_N0`, `rkM k : Fin BGS_NM` (rank radices,
-  `BgsCode.r0Word` / `rMWord` map them to codewords through the cumulative tables) and `rk11 : Fin BGS_NL`;
+- Weighted codeword law: the rank fields are `rk0 : Fin BGS_N0`, `rkM k : Fin BGS_NM`, and `rk11 : Fin BGS_NL`
+  (rank radices; `BgsCode.r0Word` / `rMWord` / `rLWord` map them to codewords through the cumulative tables);
   `card_goodDigest = HT_INST * (2^50 * BGS_N0 * BGS_NM^10 * BGS_NL)`, and the decoder fiber
   (`decodeHMsgTargetEquiv`, `card_decodeHMsgTarget_fiber`) is exact at these radices.
 -/
@@ -120,7 +120,7 @@ theorem packRank5_toNat (q : Fin HMSG_Q2) (d : Fin 5 → Fin BGS_NM) :
   have hm : HMSG_NM5 * (q.val + 1) ≤ HMSG_M2_LIM := by
     unfold HMSG_M2_LIM; rw [Nat.mul_comm HMSG_Q2 HMSG_NM5]
     exact Nat.mul_le_mul_left _ hq
-  have hlim : HMSG_M2_LIM < 2 ^ 64 := by decide
+  have hlim : HMSG_M2_LIM ≤ 2 ^ 64 := by decide
   have hm' : HMSG_NM5 * q.val + HMSG_NM5 ≤ HMSG_M2_LIM := by simpa [Nat.mul_add] using hm
   omega
 

@@ -64,7 +64,7 @@ theorem segAtMost_zero_above (w b k maxC s lo hi : Nat) (h : s < lo) :
 theorem sh_13 : ((13#64 : Word).toNat % 64) = 13 := rfl
 
 theorem dp0_read1_mul {s : MachineState} {dpBase : Word} {w V k rem_s : Nat}
-    (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 462) (hk0 : 0 < k) (hk11 : k ≤ 11) (hrem : rem_s ≤ V)
+    (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 467) (hk0 : 0 < k) (hk11 : k ≤ 11) (hrem : rem_s ≤ V)
     (hdp : Dp0TableAt s dpBase 11 w V) :
     s.getMem (dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 8 * rem_s) - BitVec.ofNat 64 (8 * (w - 2))) *
         BitVec.ofNat 64 k =
@@ -84,7 +84,7 @@ theorem dp0_read1_mul {s : MachineState} {dpBase : Word} {w V k rem_s : Nat}
 
 theorem dp_t0_valid {dpBase : Word} {k s : Nat}
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0)
-    (hk : k ≤ 11) (hs : s ≤ 462) :
+    (hk : k ≤ 11) (hs : s ≤ 467) :
     accessValid (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * s)) 8 = true := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * s)).toNat =
@@ -94,7 +94,7 @@ theorem dp_t0_valid {dpBase : Word} {k s : Nat}
 
 theorem dp_t1_valid {dpBase : Word} {k b s : Nat}
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0)
-    (hk0 : 0 < k) (hk11 : k ≤ 11) (hb : b ≤ 64) (hs : s ≤ 462) :
+    (hk0 : 0 < k) (hk11 : k ≤ 11) (hb : b ≤ 64) (hs : s ≤ 467) :
     accessValid (dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 8 * s) - BitVec.ofNat 64 (8 * b)) 8 = true := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have heq : dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512 + 8 * s) - BitVec.ofNat 64 (8 * b) =
@@ -196,7 +196,7 @@ private theorem uwmMemLDnext  : uwmLDnextSym.res.st.mem  = [] := rfl
 
 private theorem uwm_L_d_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V k rem_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 462)
+    (w V k rem_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 467)
     (hk10 : k ≤ 10) (hc1 : rem_c ≤ 1) (hsV : rem_s ≤ V)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem_d d r : Nat), d + rem_d = w → r < dpExactSeg w (w - 2) k rem_c rem_s d w →
@@ -558,7 +558,7 @@ private theorem uwm_L_d_loop {image : Image} {base dpBase : Word}
     into `ADDR_WOTS_DIGS[0 .. l0 - 1]` matching `WotsCode.unrankExact`. -/
 theorem uwm_L_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V l0 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 462) (hl0 : l0 ≤ 11)
+    (w V l0 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 467) (hl0 : l0 ≤ 11)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem i rem_s rem_c r : Nat), i + rem = l0 → 0 < rem → rem_s ≤ V → rem_c ≤ 1 →
     r < dpCnt w (w - 2) rem rem_c rem_s →

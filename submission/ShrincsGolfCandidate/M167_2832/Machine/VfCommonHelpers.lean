@@ -315,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 157#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 152#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -352,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 157#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (157#64 : Word).toNat = 157 from rfl,
+  have hcmp : (hi >>> 56).ult 152#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (152#64 : Word).toNat = 152 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -665,11 +665,11 @@ theorem Dp0InMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
 
 /-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..838`) for Shape A. -/
 def cumAVal (idx : Nat) : Nat :=
-  mitmPref 43 41 11 11 418 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 418 (idx / 2)
+  mitmPref 43 41 11 11 415 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 415 (idx / 2)
 
-/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`839 × 16 B = 13,424 B`). -/
+/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`833 × 16 B = 13,328 B`). -/
 def CumAInMem (s : MachineState) : Prop :=
-  ∀ idx ≤ 838,
+  ∀ idx ≤ 832,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx % 2 ^ 64) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 

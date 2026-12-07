@@ -121,8 +121,8 @@ structure SgLoopEnv (s : MachineState) (skSeed : BitVec 128) (msg : Message)
   msgM : MsgInMem s msg
   l3   : L3HeapInMem s l3Heap
   topT : TopTargetInMem s l3Heap
-  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 418
-  dpB  : Dp0TableAt s ADDR_DP0_B 11 54 462
+  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 415
+  dpB  : Dp0TableAt s ADDR_DP0_B 11 53 467
   cum  : CumATableAt s
   bL3  : BadL3InMem s badL3
   bL2  : BadL2InMem s badL2

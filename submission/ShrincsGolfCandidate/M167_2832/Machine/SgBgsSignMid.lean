@@ -328,12 +328,12 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
             by dsimp only [ExecCost.add, bsMidOwCSym.res] at *; omega,
             by dsimp only [ExecCost.add, bsMidOwCSym.res] at *; omega⟩))
     refine hbind.conseq (m₂ := (rem' + 1) * 9612)
-      (by dsimp only [bsMidOwASym.res, bsMidOwBSym.res, bboMaxSteps]; simp [hri11]; omega) ?_
+      (by dsimp only [bsMidOwASym.res, bsMidOwBSym.res, bboMaxSteps]; simp [hri11, hri0]; omega) ?_
     rintro t res c ⟨_, rO, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
       ⟨htpc, htpr, htm, htarr, hted, hst2, hcyc2⟩, _, rfl⟩ _
     exact ⟨htpc, htpr, htm, htarr, hted,
-      by dsimp only [ExecCost.add, bsMidOwASym.res, bsMidOwBSym.res, bboMaxSteps] at *; simp [hri11] at hst1; omega,
-      by dsimp only [ExecCost.add, bsMidOwASym.res, bsMidOwBSym.res, bboMaxCycles] at *; simp [hri11] at hcyc1; omega⟩
+      by dsimp only [ExecCost.add, bsMidOwASym.res, bsMidOwBSym.res, bboMaxSteps] at *; simp [hri11, hri0] at hst1; omega,
+      by dsimp only [ExecCost.add, bsMidOwASym.res, bsMidOwBSym.res, bboMaxCycles] at *; simp [hri11, hri0] at hcyc1; omega⟩
 
 private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
     (skSeed : BitVec 128) (gd : GoodDigest) (carry : Word) (sp' : Word)

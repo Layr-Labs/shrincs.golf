@@ -8,9 +8,9 @@ Proves:
   `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
   - `compBlocks_bgsSignFtsM`: `= 573,470` (`BGS_SIGN_BLOCKS`)
-  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[941, 941, 1130, 941]`)
-  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[933777, 933777, 577940]`)
-  - `compBlocks_htLeafSkipM_3`: `= 517` (`htTreeCost 3`)
+  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[941, 941, 1109, 941]`)
+  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[933777, 933777, 567209]`)
+  - `compBlocks_htLeafSkipM_3`: `= 520` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
 
@@ -374,23 +374,23 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
 
 /-! ### 2. Exact Block Counts for `bgsSignFtsM` and `signHtLayerM` -/
 
-abbrev BGS_SIGN_BLOCKS : Nat := 573470
+abbrev BGS_SIGN_BLOCKS : Nat := 610238
 
 def htLeafBlocks : Nat → Nat
-  | 2 => 1130
+  | 2 => 1109
   | _ => 941
 
 def htSibCost : Nat → Nat
   | 0 => 941
   | 1 => 941
-  | 2 => 1130
+  | 2 => 1109
   | _ => 0
 
 def htTreeCost : Nat → Nat
   | 0 => 933777
   | 1 => 933777
-  | 2 => 577940
-  | _ => 517
+  | 2 => 567209
+  | _ => 520
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
     (saveE : Option Nat) (nd : Node) (hs : ∀ v, saveE = some v → v ≤ cap) :
@@ -513,7 +513,7 @@ private theorem compBlocks_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
     omega
 
 private def bgsOwnerBlocks (ri : Nat) : Nat :=
-  if ri = 11 then 157 else if ri = 0 then 209 else 207
+  if ri = 11 then 157 else if ri = 0 then 267 else 221
 
 private theorem gd_roundDigits_le' (gd : GoodDigest) (ri : Nat) :
     ∀ d < bgsRoundL ri, (gd.roundDigits ri).getD d 0 ≤ bgsRoundCap ri d := by
@@ -587,7 +587,7 @@ private theorem compBlocks_bgsBuildRoundOwnersM (h : Hash) (skSeed : BitVec 128)
 
 private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     ∀ rem nextRoots edgesAcc, rem ≤ 10 →
-      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 207) := by
+      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 221) := by
   intro rem
   induction rem with
   | zero => intro _ _ _; simp [bgsBuildMiddleRoundsM]
@@ -596,7 +596,7 @@ private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128
     have hri : rem + 1 < 12 := by omega
     have hcb := (compBlocks_bgsBuildRoundOwnersM h skSeed gd.posNat (rem + 1) 256 (gd.owner (rem + 1))
       (gd.leaf (rem + 1)) nextRoots gd hri 256 [] none []).1
-    have hob : bgsOwnerBlocks (rem + 1) = 207 := by
+    have hob : bgsOwnerBlocks (rem + 1) = 221 := by
       unfold bgsOwnerBlocks; rw [if_neg (by omega), if_neg (by omega)]
     rw [bgsBuildMiddleRoundsM, compBlocks_bind, hcb, hob, ih _ _ (by omega), Nat.add_mul, Nat.one_mul]
     omega
@@ -783,7 +783,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
     have h11 := haux 11 le_rfl
     omega
   rw [hsplit]
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 418 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 415 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum

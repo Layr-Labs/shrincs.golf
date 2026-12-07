@@ -98,8 +98,8 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
 
 /-! ### Barrett Reciprocals & HT Metadata (`+0x000..+0x1ff`) -/
 
-abbrev BARRETT_M0 : Nat := 0x9ceae12d3ca197e9
-abbrev BARRETT_M2 : Nat := 0x77b577445c6934e3
+abbrev BARRETT_M0 : Nat := 0xa2e908cc4d1a3aab
+abbrev BARRETT_M2 : Nat := 0x89dc9f094b7cada7
 
 def htBarrettM : Nat → Nat
   | 2 => BARRETT_M2
@@ -280,7 +280,7 @@ theorem RodataAt.swByte {s : MachineState} (h : RodataAt s)
       BitVec.ofNat 8 (BgsCode.sw (bgsShapeOf sh) (i + 1) rem) := by
   have hbounds : i < 4 ∧ rem < 21 ∧ 0x260 + 32 * (bgsSwRowOf sh + i) + rem < 1040 := by
     rcases sh with _ | _ | _ | k
-    · change i < 4 at hi; change rem ≤ 11 at hrem; simp only [bgsSwRowOf]; omega
+    · change i < 4 at hi; change rem ≤ 10 at hrem; simp only [bgsSwRowOf]; omega
     · change i < 4 at hi; change rem ≤ 12 at hrem; simp only [bgsSwRowOf]; omega
     · change i < 3 at hi; change rem ≤ 20 at hrem; simp only [bgsSwRowOf]; omega
     · omega
@@ -302,7 +302,7 @@ theorem bgsSw_lt_256 (sh : Nat) (hsh : sh < 3) (i : Nat) (hi : i < (bgsShapeOf s
     BgsCode.sw (bgsShapeOf sh) (i + 1) rem < 256 := by
   have hbounds : i < 4 ∧ rem < 21 := by
     rcases sh with _ | _ | _ | k
-    · change i < 4 at hi; change rem ≤ 11 at hrem; omega
+    · change i < 4 at hi; change rem ≤ 10 at hrem; omega
     · change i < 4 at hi; change rem ≤ 12 at hrem; omega
     · change i < 3 at hi; change rem ≤ 20 at hrem; omega
     · omega

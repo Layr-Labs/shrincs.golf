@@ -7,7 +7,7 @@ Composes all 12 BGS rounds (`bgsVerifyRoundsM`), the 3-level top Merkle climb
 (`bgsVerifyMerkleM`), and the merged top-pair ordering (`[0..252]`) of
 `CODE_bgs_verify` (`0x2080`, 253 insns) into `bgsVerify_spec`:
 - Exact lockstep `SimRun` against `Scheme.bgsVerifyFtsM gd p`
-- `c.blocks = 541`, `c.calls = 541`, `c.steps ≤ 20500`, `c.cycles ≤ 92000`
+- `c.blocks = 544`, `c.calls = 544`, `c.steps ≤ 20500`, `c.cycles ≤ 92600`
 - `RegsPreserved callerClob s t`
 - `MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (sp.toNat - 144, sp.toNat)] s t`
 -/
@@ -45,7 +45,7 @@ private def bgsRoundsBlks : Nat → Nat
   | r + 1 => bgsRoundBlocks r + bgsRoundsBlks r
 
 private theorem bgsRoundsOv_12 : bgsRoundsOv 12 = 9836 := by decide
-private theorem bgsRoundsBlks_12 : bgsRoundsBlks 12 = 538 := by decide
+private theorem bgsRoundsBlks_12 : bgsRoundsBlks 12 = 541 := by decide
 
 /-- Full `bv_round_loop` (`[21..181]`) for `rem` remaining rounds (`ri = rem - 1` down to `0`). -/
 theorem bv_rounds_loop_spec {image : Image} {base sp : Word}
@@ -656,7 +656,7 @@ theorem bgsVerify_spec {image : Image} {base : Word}
         t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.2) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (sp.toNat - 144, sp.toNat)] s t ∧
-        c.steps ≤ 20500 ∧ c.cycles ≤ 92000 ∧ c.blocks = 541 ∧ c.calls = 541) := by
+        c.steps ≤ 20500 ∧ c.cycles ≤ 92600 ∧ c.blocks = 544 ∧ c.calls = 544) := by
   intro sp
   change sp.toNat % 8 = 0 at hsp8
   change 0x50000 ≤ sp.toNat at hspLo
@@ -911,16 +911,16 @@ theorem bgsVerify_spec {image : Image} {base : Word}
                 hu1_regs r hr2]
       · intro a ha; rw [ht, MachineState.getMem_setPC, SymState.memEq_of_nil bvMemRestore, hmemT, hmem5_s a ha]
       · have hov12 : bgsRoundsOv (11 + 1) = 9836 := bgsRoundsOv_12
-        have hbl12 : bgsRoundsBlks (11 + 1) = 538 := bgsRoundsBlks_12
+        have hbl12 : bgsRoundsBlks (11 + 1) = 541 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hov12, hbl12] at hstR ⊢
         clear * - hstR hstM hstT_le; omega
       · have hov12 : bgsRoundsOv (11 + 1) = 9836 := bgsRoundsOv_12
-        have hbl12 : bgsRoundsBlks (11 + 1) = 538 := bgsRoundsBlks_12
+        have hbl12 : bgsRoundsBlks (11 + 1) = 541 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hov12, hbl12] at hcycR ⊢
         clear * - hcycR hcycM hstT_le; omega
-      · have hbl12 : bgsRoundsBlks (11 + 1) = 538 := bgsRoundsBlks_12
+      · have hbl12 : bgsRoundsBlks (11 + 1) = 541 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hblkR, hblkM, hbl12]
-      · have hbl12 : bgsRoundsBlks (11 + 1) = 538 := bgsRoundsBlks_12
+      · have hbl12 : bgsRoundsBlks (11 + 1) = 541 := bgsRoundsBlks_12
         simp only [hc1_eq, hc2_eq, ExecCost.add, ExecCost.zero, hcalR, hcalM, hbl12])
       (by omega))
     (by show 21 + (bgsRoundsOv 12 + 19 * bgsRoundsBlks 12) + 210 ≤ 20500

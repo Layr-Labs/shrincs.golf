@@ -40,9 +40,9 @@ private theorem hmsg_rks_div248 (rem54 : Nat) :
       (((rem54 % HMSG_M1_BASE) / HMSG_POS_ODD) / BGS_N0) % BGS_NL := by
   set v := rem54 % HMSG_M1_BASE
   have hlt : v < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
-  have hmb : HMSG_M1_BASE = 12493 * 248 * 159 := by decide
+  have hmb : HMSG_M1_BASE = 12493 * 254 * 159 := by decide
   have hpo : HMSG_POS_ODD = 12493 := rfl
-  have hn0 : BGS_N0 = 248 := rfl
+  have hn0 : BGS_N0 = 254 := rfl
   have hnl : BGS_NL = 159 := rfl
   rw [hmb] at hlt
   rw [hpo, hn0, hnl, Nat.mod_eq_of_lt (by omega)]
@@ -367,7 +367,7 @@ private theorem dhf_ow_loop_spec {image : Image} {base : Word}
       rw [hmemT a (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; omega)]
       exact hmem1 a (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; omega)
 
-/-- Generic base-275 5-digit unpack loop (`dhf_rk2_loop` at `95`, `dhf_rk3_loop` at `103`). -/
+/-- Generic base-296 5-digit unpack loop (`dhf_rk2_loop` at `95`, `dhf_rk3_loop` at `103`). -/
 private theorem dhf_rk5_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_decode_hmsg_fields)
     (loopIdx slotBase : Nat)
@@ -531,9 +531,9 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
   have hv1_lt : v1 < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
   have hpos_lt : posHi < HMSG_POS_ODD := Nat.mod_lt _ (by decide)
   have hrks_lt : rks < BGS_N0 * BGS_NL := by
-    have hmb : HMSG_M1_BASE = 12493 * 248 * 159 := by decide
+    have hmb : HMSG_M1_BASE = 12493 * 254 * 159 := by decide
     have hpo : HMSG_POS_ODD = 12493 := rfl
-    have hn0 : BGS_N0 = 248 := rfl
+    have hn0 : BGS_N0 = 254 := rfl
     have hnl : BGS_NL = 159 := rfl
     unfold rks; rw [hmb] at hv1_lt; rw [hpo, hn0, hnl]; omega
   have hhc := hro.hmsgConsts
@@ -858,12 +858,12 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     simp only [hu7a, SymState.toState_getMem, dhfSym4a.res, memEval, Addr.eval, E.eval, BinOp.eval,
       hu6_13, show ADDR_BGS_RK ≠ 4664#64 by decide,
       show ADDR_BGS_RK = 4576#64 from rfl, ↓reduceIte,
-      show (248#64 : Word) = BitVec.ofNat 64 BGS_N0 from rfl]
+      show (254#64 : Word) = BitVec.ofNat 64 BGS_N0 from rfl]
     rw [rv64_remu_ofNat _ _ hrks_lt64 (by decide) (by decide)]; rfl
   have hu7_rk11 : u7a.getMem (ADDR_BGS_RK + 88#64) = BitVec.ofNat 64 (gd.rank 11) := by
     simp only [hu7a, SymState.toState_getMem, dhfSym4a.res, memEval, Addr.eval, E.eval, BinOp.eval,
       hu6_13, show ADDR_BGS_RK + 88#64 = 4664#64 from rfl, ↓reduceIte,
-      show (248#64 : Word) = BitVec.ofNat 64 BGS_N0 from rfl]
+      show (254#64 : Word) = BitVec.ofNat 64 BGS_N0 from rfl]
     rw [rv64_divu_ofNat _ _ hrks_lt64 (by decide) (by decide), hmsg_rks_div248]; rfl
   have hu7a_5 : u7a.getReg .x5 = ADDR_HOUT := by rw [hreg4a .x5 (by decide), hu6_5]
   have hu7a_6 : u7a.getReg .x6 = DATA_BASE + RO_HMSG_CONSTS := by rw [hreg4a .x6 (by decide), hu6_6]

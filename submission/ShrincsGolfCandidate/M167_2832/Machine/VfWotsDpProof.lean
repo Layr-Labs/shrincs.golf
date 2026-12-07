@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfWotsMath
 
 Proves `buildDp0Only_spec` (`CODE_build_dp0_only`, 55 insns):
 given zeroed `[tblBase, tblBase + 12 * 8192)`, establishes `Dp0InMem t tblBase nh w V`
-for both Shape A `(ADDR_DP0_A, 11, 43, 418)` and Shape B `(ADDR_DP0_B, 11, 54, 462)`.
+for both Shape A `(ADDR_DP0_A, 11, 43, 415)` and Shape B `(ADDR_DP0_B, 11, 54, 467)`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.VfWotsDpProof
@@ -577,10 +577,10 @@ def dp0RowsCost (c0 w V : Nat) : Nat → Nat → Nat
   | 0, k => dp0RowCost c0 w V k
   | rem + 1, k => dp0RowCost c0 w V k + dp0RowsCost c0 w V rem (k + 1)
 
-theorem dp0RowsCost_A_st  : 7 + dp0RowsCost 16 43 418 10 1 ≤ 22300 := by decide
-theorem dp0RowsCost_A_cyc : 7 + dp0RowsCost 19 43 418 10 1 ≤ 22300 := by decide
-theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 54 462 10 1 ≤ 26800 := by decide
-theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 54 462 10 1 ≤ 26800 := by decide
+theorem dp0RowsCost_A_st  : 7 + dp0RowsCost 16 43 415 10 1 ≤ 22300 := by decide
+theorem dp0RowsCost_A_cyc : 7 + dp0RowsCost 19 43 415 10 1 ≤ 22300 := by decide
+theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 53 467 10 1 ≤ 26800 := by decide
+theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 53 467 10 1 ≤ 26800 := by decide
 
 /-- Single outer `k`-iteration (`[6..53]`) computing row `k` from row `k - 1`. -/
 private theorem dp0_k_iter_spec {image : Image} {base tblBase : Word}

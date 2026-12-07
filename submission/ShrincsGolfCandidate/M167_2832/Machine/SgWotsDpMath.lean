@@ -386,16 +386,16 @@ theorem Dp0TableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSt
     rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
     exact (hd k hk).2 u hu
 
-/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 838]`. -/
+/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 832]`. -/
 def cumAVal (idx : Nat) : Nat :=
-  if idx % 2 = 0 then mitmPref 43 41 11 11 418 (idx / 2)
-  else mitmPref 43 41 11 11 418 (idx / 2) + mitmCnt0 43 41 11 11 418 (idx / 2)
+  if idx % 2 = 0 then mitmPref 43 41 11 11 415 (idx / 2)
+  else mitmPref 43 41 11 11 415 (idx / 2) + mitmCnt0 43 41 11 11 415 (idx / 2)
 
-theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 418 s0 := by
+theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 415 s0 := by
   unfold cumAVal; simp
 
 theorem cumAVal_odd (s0 : Nat) :
-    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 418 s0 + mitmCnt0 43 41 11 11 418 s0 := by
+    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 415 s0 + mitmCnt0 43 41 11 11 415 s0 := by
   unfold cumAVal; simp [show (2 * s0 + 1) % 2 = 1 by omega, show (2 * s0 + 1) / 2 = s0 by omega]
 
 theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
@@ -408,16 +408,16 @@ theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
     · rw [if_pos hm, if_neg (by omega), show (m + 1) / 2 = m / 2 by omega]; omega
     · rw [if_neg hm, if_pos (by omega), show (m + 1) / 2 = m / 2 + 1 by omega, mitmPref, mitmCnt]; omega
 
-theorem cumAVal_838 : cumAVal 838 = N_HTX 0 := by
-  rw [show (838 : Nat) = 2 * 419 from rfl, cumAVal_even]
+theorem cumAVal_838 : cumAVal 832 = N_HTX 0 := by
+  rw [show (832 : Nat) = 2 * 416 from rfl, cumAVal_even]
   exact mitmPref_total 0
 
-theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 838) : cumAVal idx < 2 ^ 128 :=
+theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 832) : cumAVal idx < 2 ^ 128 :=
   lt_of_le_of_lt (le_trans (cumAVal_mono hidx) (le_of_eq cumAVal_838)) (nhtx_lt_pow128 0)
 
 /-- Cumulative 128-bit prefix table `CUM_A[0..838]` at `ADDR_CUM_A = 0x40000`. -/
 def CumATableAt (s : MachineState) : Prop :=
-  ∀ idx ≤ 838,
+  ∀ idx ≤ 832,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 

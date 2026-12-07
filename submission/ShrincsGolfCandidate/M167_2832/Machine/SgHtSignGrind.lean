@@ -665,8 +665,8 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState)
     (hpc : s.pc = SG_PC_ht_sign + 0x1f4#64)
     (hro : RodataAt s)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 462)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 415)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 467)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192)
     (h11 : s.getReg .x11 = BitVec.ofNat 64 (rk % 2 ^ 64))
@@ -719,10 +719,10 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hs1pr .x2 (by simp), hsp]
   have hro2 : RodataAt s2 := hro.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
-  have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 418 :=
+  have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 415 :=
     hdpA.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; right; simp [ADDR_DP0_A]; omega)
-  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 54 462 :=
+  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 53 467 :=
     hdpB.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; right; simp [ADDR_DP0_B]; omega)
   have hcum2 : CumATableAt s2 :=

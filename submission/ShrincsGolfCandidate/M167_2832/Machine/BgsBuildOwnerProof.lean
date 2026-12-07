@@ -34,10 +34,10 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-- Step budget for `bgs_build_owner` in round `ri`. -/
-def bboMaxSteps (ri : Nat) : Nat := if ri = 11 then 4900 else 9600
+def bboMaxSteps (ri : Nat) : Nat := if ri = 11 then 4900 else if ri = 0 then 10100 else 9600
 
 /-- Cycle budget for `bgs_build_owner` in round `ri`. -/
-def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 26000 else 42500
+def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 26000 else if ri = 0 then 46000 else 42500
 
 /-- Memory ranges modified by `bgs_build_owner` for round `ri`. -/
 def bboRange (sp outPtr : Word) (ri : Nat) (hasAct : Bool) : List (Nat × Nat) :=
@@ -865,13 +865,19 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
     by_cases h11 : ri = 11
     · subst h11; have := bboClimbSteps_r11; simp [bboMaxSteps, bgsRoundL] at *; omega
     · have hlt : ri < 11 := by omega
-      have := bboClimbSteps_gl ⟨ri, hlt⟩; simp [bboMaxSteps, bgsRoundL, h11] at *; omega
+      have := bboClimbSteps_gl ⟨ri, hlt⟩
+      by_cases h0 : ri = 0
+      · subst h0; simp [bboMaxSteps, bgsRoundL] at *; omega
+      · simp [bboMaxSteps, bgsRoundL, h11, h0] at *; omega
   have hcyc_bd : 35 + (if ri = 11 then 2170 + 82 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES) +
       (25 + bboClimbCycles ri (bgsRoundL ri)) ≤ bboMaxCycles ri := by
     by_cases h11 : ri = 11
     · subst h11; have := bboClimbCycles_r11; simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES] at *; omega
     · have hlt : ri < 11 := by omega
-      have := bboClimbCycles_gl ⟨ri, hlt⟩; simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES, h11] at *; omega
+      have := bboClimbCycles_gl ⟨ri, hlt⟩
+      by_cases h0 : ri = 0
+      · subst h0; simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES] at *; omega
+      · simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES, h11, h0] at *; omega
   refine hbind.conseq (m₂ := bboMaxSteps ri) (by omega) ?_
   rintro t res c ⟨_, rL, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
     ⟨htpc, htpr, htsp, htm, htout, htg, hted, hst2, hcyc2⟩, _, rfl⟩ _

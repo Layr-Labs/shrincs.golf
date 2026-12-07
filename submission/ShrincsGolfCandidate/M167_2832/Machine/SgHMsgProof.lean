@@ -330,14 +330,14 @@ private theorem dhf_ow_loop {image : Image} {base : Word}
         have hkeq : k + 1 + (j' + 1) = k + 1 + 1 + j' := by omega
         rw [hkeq]; exact htget j' (by omega)
 
-/-- Generic base-275 5-digit rank unpacker loop (reused for `dhf_rk2_loop` and `dhf_rk3_loop`). -/
+/-- Generic base-296 5-digit rank unpacker loop (reused for `dhf_rk2_loop` and `dhf_rk3_loop`). -/
 private theorem dhf_rk5_loop {image : Image} {base : Word}
     (hslice : CodeAt image base dhfRk2Loop)
     (w : Word) (baseOff : Nat) (hbaseOff : baseOff = 1 ∨ baseOff = 6) :
     ∀ (rem k : Nat) (hkr : k + (rem + 1) = 5) (s : MachineState),
       s.pc = base →
       s.getReg .x13 = BitVec.ofNat 64 ((w.toNat % HMSG_NM5) / BGS_NM ^ k) →
-      s.getReg .x14 = 275#64 →
+      s.getReg .x14 = 296#64 →
       s.getReg .x15 = ADDR_BGS_RK + BitVec.ofNat 64 (8 * (baseOff + k)) →
       s.getReg .x16 = ADDR_BGS_RK + BitVec.ofNat 64 (8 * (baseOff + 5)) →
       ∃ t, Steps image s (5 * (rem + 1)) (11 * (rem + 1)) t ∧
@@ -386,7 +386,7 @@ private theorem dhf_rk5_loop {image : Image} {base : Word}
       have hv_lt : (w.toNat % HMSG_NM5) / BGS_NM ^ 4 < 2 ^ 64 :=
         lt_of_le_of_lt (Nat.div_le_self _ _) (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_NM5)) (by decide))
       rw [rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hv_lt,
-        show (275#64 : Word).toNat = BGS_NM by rfl,
+        show (296#64 : Word).toNat = BGS_NM by rfl,
         bv_ofNat_toNat_of_lt (lt_trans (unpackRank5 w _).isLt (by decide))]; rfl
   | succ rem ih =>
     intro k hkr s hpc h13 h14 h15 h16
@@ -414,7 +414,7 @@ private theorem dhf_rk5_loop {image : Image} {base : Word}
       rw [SymState.toState_getReg]; dsimp only [dhfRk2LoopSym.res, RegFile.get, E.eval, BinOp.eval]
       rw [h13, h14]; apply BitVec.eq_of_toNat_eq
       rw [rv64_divu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hv_lt,
-        show (275#64 : Word).toNat = BGS_NM by rfl, Nat.div_div_eq_div_mul, ← pow_succ,
+        show (296#64 : Word).toNat = BGS_NM by rfl, Nat.div_div_eq_div_mul, ← pow_succ,
         bv_ofNat_toNat_of_lt (lt_of_le_of_lt (Nat.div_le_self _ _)
           (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_NM5)) (by decide)))]
     have hs1_mem : MemEqOutside [(0x11e0 + 8 * (baseOff + k), 0x11e0 + 8 * (baseOff + k) + 8)] s s1 := by
@@ -431,7 +431,7 @@ private theorem dhf_rk5_loop {image : Image} {base : Word}
       dsimp only [E.eval, BinOp.eval]; rw [h13, h14]
       apply BitVec.eq_of_toNat_eq
       rw [rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hv_lt,
-        show (275#64 : Word).toNat = BGS_NM by rfl,
+        show (296#64 : Word).toNat = BGS_NM by rfl,
         bv_ofNat_toNat_of_lt (lt_trans (unpackRank5 w _).isLt (by decide))]; rfl
     obtain ⟨t, hstepsR, htpc, htpres, htmem, ht15, htget⟩ :=
       ih (k + 1) (by omega) s1 hs1_pc hs1_13
@@ -492,7 +492,7 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
   have hrem54_lt : hMsgRem54 ans < 2 ^ 64 := by have := (hMsgW1 ans).isLt; unfold hMsgRem54; omega
   have hmb_lt : HMSG_M1_BASE < 2 ^ 64 := by decide
   have hpos_def : HMSG_POS_ODD = 12493 := rfl
-  have hn0_def : BGS_N0 = 248 := rfl
+  have hn0_def : BGS_N0 = 254 := rfl
   have hnl_def : BGS_NL = 159 := rfl
   have hv1_lt : hMsgRem54 ans % HMSG_M1_BASE < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
   have hpos_lt : (hMsgRem54 ans % HMSG_M1_BASE) % HMSG_POS_ODD < 12493 := Nat.mod_lt _ (by decide)
@@ -736,7 +736,7 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     dsimp only [E.eval, BinOp.eval]; rw [hs5_13]
     apply BitVec.eq_of_toNat_eq
     rw [rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hrks_lt64,
-      show (248#64 : Word).toNat = BGS_N0 by decide,
+      show (254#64 : Word).toNat = BGS_N0 by decide,
       bv_ofNat_toNat_of_lt (show gd.rank 0 < 2 ^ 64 from lt_trans gd.rk0.isLt (by decide))]; rfl
   have hs6_rk11 : s6.getMem (ADDR_BGS_RK + 88#64) = BitVec.ofNat 64 (gd.rank 11) := by
     rw [SymState.toState_getMem]; dsimp only [dhfRk01Sym.res]
@@ -744,10 +744,10 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     dsimp only [E.eval, BinOp.eval]; rw [hs5_13]
     apply BitVec.eq_of_toNat_eq
     rw [rv64_divu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hrks_lt64,
-      show (248#64 : Word).toNat = BGS_N0 by decide,
+      show (254#64 : Word).toNat = BGS_N0 by decide,
       bv_ofNat_toNat_of_lt (show gd.rank 11 < 2 ^ 64 from lt_trans gd.rk11.isLt (by decide))]
     have hlt159 : ((hMsgRem54 ans % HMSG_M1_BASE) / HMSG_POS_ODD) / BGS_N0 < BGS_NL := by
-      have : (hMsgRem54 ans % HMSG_M1_BASE) / HMSG_POS_ODD < 248 * 159 := hrks_lt
+      have : (hMsgRem54 ans % HMSG_M1_BASE) / HMSG_POS_ODD < 254 * 159 := hrks_lt
       rw [hn0_def, hnl_def]; omega
     simp only [gd, GoodDigest.rank, mkGoodDigestOfAns, hMsgRem54, show (11 : Nat) ≠ 0 by decide, ↓reduceIte]
     exact (Nat.mod_eq_of_lt hlt159).symm
@@ -793,7 +793,7 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     apply BitVec.eq_of_toNat_eq
     rw [rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt (by decide), pow_zero, Nat.div_one,
       bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_NM5)) (by decide))]
-  have hs7_14 : s7.getReg .x14 = 275#64 := rfl
+  have hs7_14 : s7.getReg .x14 = 296#64 := rfl
   -- Loop 3: 95..99 (rk[1..5])
   obtain ⟨s8, hstepsRk2, hs8_pc, hs8_pres2, hs8_mem2, hs8_15, hs8_rk15⟩ :=
     dhf_rk5_loop (CodeAt.sub hcode 95 5 (by decide)) (hMsgW2 ans) 1 (Or.inl rfl) 4 0 (by decide) s7 hs7_pc

@@ -583,11 +583,11 @@ def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
 abbrev tail65_160 : Nat := 14511
-abbrev MU_MAIN_160 : Nat := 167012063759288
-abbrev MU_BU_160 : Nat := 150422155
-abbrev MU_TOT_160 : Nat := 167012214195954
-abbrev EP2_160 : Nat := 225511061
-abbrev M2_B6_256 : Nat := 85455762664242104943037734
+abbrev MU_MAIN_160 : Nat := 109164632521566
+abbrev MU_BU_160 : Nat := 134663563
+abbrev MU_TOT_160 : Nat := 109164767199640
+abbrev EP2_160 : Nat := 187496368
+abbrev M2_B6_256 : Nat := 71050373552255150853412218
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0

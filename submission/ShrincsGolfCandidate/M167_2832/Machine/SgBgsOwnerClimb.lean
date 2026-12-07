@@ -45,8 +45,8 @@ def bboClimbCycles (ri : Nat) : Nat → Nat
 
 theorem bboClimbSteps_r11 : bboClimbSteps 11 2 ≤ 2600 := by decide
 theorem bboClimbCycles_r11 : bboClimbCycles 11 2 ≤ 13000 := by decide
-theorem bboClimbSteps_gl : ∀ ri : Fin 11, bboClimbSteps ri.val 4 ≤ 8500 := by decide
-theorem bboClimbCycles_gl : ∀ ri : Fin 11, bboClimbCycles ri.val 4 ≤ 39000 := by decide
+theorem bboClimbSteps_gl : ∀ ri : Fin 11, bboClimbSteps ri.val 4 ≤ (if ri.val = 0 then 9000 else 8500) := by decide
+theorem bboClimbCycles_gl : ∀ ri : Fin 11, bboClimbCycles ri.val 4 ≤ (if ri.val = 0 then 42500 else 39000) := by decide
 
 /-- Memory ranges touched by `bbo_k_loop` for round `ri` (`L = bgsRoundL ri`). -/
 def bboClimbRange (sp' : Word) (ri L : Nat) (hasAct : Bool) : List (Nat × Nat) :=

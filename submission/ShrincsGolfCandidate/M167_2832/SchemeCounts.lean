@@ -245,7 +245,7 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   omega
 
 theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 42 := by
+    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 45 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
@@ -266,12 +266,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 541 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 544 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 538 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 538
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 541 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 541
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 42 + 45 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 45 + 45 * rem := by
       intro rem
       induction rem with
       | zero =>

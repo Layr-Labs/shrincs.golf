@@ -59,10 +59,10 @@ def hsLayerRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
    (sp192.toNat + 104, sp192.toNat + 168)]
 
 def hsLayerStepBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 66000000 | 2 => 57000000 | _ => 174000000
+  match ly with | 0 | 1 => 66000000 | 2 => 60000000 | _ => 171000000
 
 def hsLayerCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 316000000 | 2 => 256000000 | _ => 663000000
+  match ly with | 0 | 1 => 316000000 | 2 => 267000000 | _ => 652000000
 
 private theorem hsl_m0  (ly : Nat) (sp192 : Word) : (0x1000, 0x1060) ∈ hsLayerRange ly sp192 := List.mem_cons_self ..
 private theorem hsl_m1  (ly : Nat) (sp192 : Word) : (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8) ∈ hsLayerRange ly sp192 := List.mem_cons_of_mem _ (List.mem_cons_self ..)
@@ -125,7 +125,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x54#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 462)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 415) (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 467)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = BitVec.ofNat 64 ly)
     (hcur : hsCurPair s sp192 curL curR) :
@@ -295,10 +295,10 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
             have hs2ro : RodataAt s2 := hro.of_memEqOutside hs2m_all (fun r hr => by
               simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> omega)
-            have hs2dpA : Dp0TableAt s2 ADDR_DP0_A 11 43 418 := hdpA.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES]) (fun r hr => by
+            have hs2dpA : Dp0TableAt s2 ADDR_DP0_A 11 43 415 := hdpA.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES]) (fun r hr => by
               simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_A]; try omega))
-            have hs2dpB : Dp0TableAt s2 ADDR_DP0_B 11 54 462 := hdpB.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
+            have hs2dpB : Dp0TableAt s2 ADDR_DP0_B 11 53 467 := hdpB.of_memEqOutside hs2m_all (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
               simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_B]; try omega))
             have hs2cum : CumATableAt s2 := hcum.of_memEqOutside hs2m_all (fun r hr => by

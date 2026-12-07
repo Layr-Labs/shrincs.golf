@@ -321,32 +321,32 @@ theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 :
     unfold GoodDigest.roundDigits; simp [hr0, hr11, hsub]
   simp only [bgsRoundL, hr11, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
     Nat.reduceSub, bgsRoundCap, hr0, capM, BGS_EM, hds] at hsum ⊢
-  change 1 + (4 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
+  change 1 + (5 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
     (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
     (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
-    (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 45
+    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 45
   change (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 +
     (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 = 12 at hsum
   omega
 
 theorem bgs_round_blocks_0 (gd : GoodDigest) :
     1 + ∑ j ∈ Finset.range (bgsRoundL 0),
-      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 42 := by
+      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 45 := by
   have hsum := BgsCode.r0Digit_sum gd.rk0
   rw [Fin.sum_univ_four] at hsum
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
   simp only [bgsRoundL, show (0 : Nat) ≠ 11 by decide, ↓reduceIte, Finset.sum_range_succ,
     Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub, bgsRoundCap, cap0, BGS_E0, hds] at hsum ⊢
-  change 1 + (5 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
-    (7 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
-    (7 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
-    (7 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 42
+  change 1 + (8 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
+    (8 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
+    (8 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
+    (6 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 45
   change (unrank0 gd.rk0.val).getD 0 0 + (unrank0 gd.rk0.val).getD 1 0 +
-    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 11 at hsum
+    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 10 at hsum
   omega
 
 def bgsRoundBlocks (ri : Nat) : Nat :=
-  if ri = 0 then 42 else if ri = 11 then 46 else 45
+  if ri = 0 then 45 else if ri = 11 then 46 else 45
 
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers

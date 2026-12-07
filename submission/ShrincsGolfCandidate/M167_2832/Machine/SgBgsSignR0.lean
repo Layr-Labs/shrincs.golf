@@ -88,15 +88,15 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
       SimRun image s
         (bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0) roots1 (gd.roundDigits 0)
           rem roots gdAcc edsAcc)
-        (rem * 9612)
+        (rem * 10112)
         (fun t res c =>
           t.pc = SG_PC_bgs_sign + 0x19c#64 ∧
           RegsPreserved bsOwClob s t ∧
           MemEqOutside (bsRoundRange sp' ADDR_BGS_TOP 0) s t ∧
           NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
-          c.steps ≤ rem * 9612 ∧
-          c.cycles ≤ rem * 42512) := by
+          c.steps ≤ rem * 10112 ∧
+          c.cycles ≤ rem * 46012) := by
   have hroLo : RODATA_LO = 0xfffbf0 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have hu_lt : gd.uInit.val < 16 := gd.uInit.isLt
@@ -203,15 +203,15 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
       (ideal₂ := fun rO =>
         bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0) roots1 (gd.roundDigits 0)
           rem' (rO.1 :: roots) (if ow = gd.uInit.val then rO.2.1 else gdAcc) (if ow = gd.uInit.val then rO.2.2 else edsAcc))
-      (m₂ := 2 + rem' * 9612)
+      (m₂ := 2 + rem' * 10112)
       (P₂ := fun _ _ _ t res c2 =>
         t.pc = base + 0x19c#64 ∧
         RegsPreserved bsOwClob s t ∧
         MemEqOutside (bsRoundRange sp' ADDR_BGS_TOP 0) s t ∧
         NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
-        c2.steps ≤ 2 + rem' * 9612 ∧
-        c2.cycles ≤ 2 + rem' * 42512)
+        c2.steps ≤ 2 + rem' * 10112 ∧
+        c2.cycles ≤ 2 + rem' * 46012)
       (fun s5 rO _ hP5 _ => by
         obtain ⟨c5', ⟨hs5pc, hs5pr4, _, hs5m4, hs5out, _, hs5ed, _, _⟩, _, rfl⟩ := hP5
         have hs5pc' : s5.pc = base + 0x194#64 := by rw [hs5pc, hs4_ra]; decide
@@ -303,7 +303,7 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
           exact ⟨htpc, hs6pr.sgComp htpr, hs6m_rnd.trans htm, htarr, hted,
             by dsimp only [ExecCost.add, bsR0LoopCSym.res] at *; omega,
             by dsimp only [ExecCost.add, bsR0LoopCSym.res] at *; omega⟩))
-    refine hbind.conseq (m₂ := (rem' + 1) * 9612)
+    refine hbind.conseq (m₂ := (rem' + 1) * 10112)
       (by simp only [bsR0LoopASym.res, bsR0LoopBSym.res, bboMaxSteps, show ¬(0 = 11) by decide, ↓reduceIte]; omega) ?_
     rintro t res c ⟨_, rO, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
       ⟨htpc, htpr, htm, htarr, hted, hst2, hcyc2⟩, _, rfl⟩ _
@@ -322,7 +322,7 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
     (hsp : s.getReg .x2 = sp') (h8 : s.getReg .x8 = ADDR_BGS_ROWA) :
     SimRun image s
       (bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0) roots1 (gd.roundDigits 0) 16 [] none [])
-      154600
+      162600
       (fun t res c =>
         t.pc = SG_PC_bgs_sign + 0x19c#64 ∧
         RegsPreserved bsR0Clob s t ∧
@@ -331,8 +331,8 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
         MemEqOutside (bsRoundFullRange sp' ADDR_BGS_TOP 0) s t ∧
         NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
-        c.steps ≤ 154600 ∧
-        c.cycles ≤ 681000) := by
+        c.steps ≤ 162600 ∧
+        c.cycles ≤ 737000) := by
   set base := SG_PC_bgs_sign
   have hblk0 := symRun_reloc bsR0PreSym bsIndepR0Pre (CodeAt.sub hc.bgsSign 76 6 (by decide)) s hpc (by trivial)
   set s1 := bsR0PreSym.res.st.toState s (bsR0PreSym.res.pc.eval s + ((base + 0x130#64) - 0x1000#64))

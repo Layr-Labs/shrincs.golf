@@ -308,7 +308,7 @@ theorem guardless_local_umean (is0 : Bool) (l : Nibble)
       then (1 : ℚ) else 0) ≤
     (locGL160 is0 (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (UNIT : ℚ) := by
   intro sh hm
-  let N : Nat := if is0 then 248 else 275
+  let N : Nat := if is0 then 254 else 296
   have hcard_sh : Fintype.card (ValidCW sh) = N := by
     cases is0
     · exact card_validCW_shapeM

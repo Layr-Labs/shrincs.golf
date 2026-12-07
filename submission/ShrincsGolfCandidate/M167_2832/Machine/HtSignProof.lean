@@ -155,8 +155,8 @@ private structure HsEnv (s0 s : MachineState) (skSeed : BitVec 128) (l3Heap : L3
   sk  : SkSeedInMem s skSeed
   l3  : L3HeapInMem s l3Heap
   gdM : DecodedHMsgAt s gd carry
-  dpA : Dp0TableAt s ADDR_DP0_A 11 43 418
-  dpB : Dp0TableAt s ADDR_DP0_B 11 54 462
+  dpA : Dp0TableAt s ADDR_DP0_A 11 43 415
+  dpB : Dp0TableAt s ADDR_DP0_B 11 53 467
   cum : CumATableAt s
   fr  : hsFrameSaved s0 s sp192
 
@@ -673,7 +673,7 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 418) (hdpB : Dp0TableAt s ADDR_DP0_B 11 54 462)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 415) (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 467)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = nodeLo0 bgsL) (ha1 : s.getReg .x11 = nodeLo1 bgsL)
@@ -869,14 +869,14 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
                     | some (r3, a3, s3n, c3, m3, _, _) =>
                       pure (Sum.inr ([r0, r1, r2, r3], [a0, a1, a2, a3], [s0n, s1n', s2n', s3n],
                         c0 ++ c1 ++ c2 ++ c3, m0 ++ m1 ++ m2 ++ m3)))
-                (m₂ := 174100000)
+                (m₂ := 171100000)
                 (P₂ := fun _ _ _ t res c4 =>
                   t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ MemEqOutside (htSignRange sp) s t ∧
                   (match res with
                    | Sum.inl fl => fl < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 fl
                    | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
                      t.getReg .x10 = 0xffffffffffffffff#64 ∧ HtSignOkMem t rHts a0Rems s1s htChs htMks) ∧
-                  c4.steps ≤ 174100000 ∧ c4.cycles ≤ 664000000)
+                  c4.steps ≤ 171100000 ∧ c4.cycles ≤ 653000000)
                 (fun s3 res2 _ hP3 _ => by
                   obtain ⟨c3', ⟨hs3pr2, hs3m2, hs3match, _, _⟩, _, rfl⟩ := hP3
                   have hs3pr_all : RegsPreserved hsAllClob s s3 := hs2npr_all.sgComp (hs3pr2.sgWeaken (by decide))
@@ -957,15 +957,15 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
                           exact ⟨htpc, htpr, fun a ha => (htm4 a).trans (hs4m_ht a ha),
                             ⟨ht10.trans hs4d10, htSignOkMem_of_memEq (htSignOkMem_of_4 ho0_4 ho1_4 ho2_4 ho3_4) htm4⟩,
                             le_rfl, le_rfl⟩)
-                    apply hbind3.conseq (by change 3 + 174000000 + 19 ≤ _; omega)
+                    apply hbind3.conseq (by change 3 + 171000000 + 19 ≤ _; omega)
                     rintro t res c ⟨_, res3, c1, c2, ⟨c1', ⟨_, _, _, hst1, hcyc1⟩, _, rfl⟩, _, ⟨h1, h2, h3, h4, hst2, hcyc2⟩, _, rfl⟩ _
-                    change _ ≤ 174000000 at hst1; change _ ≤ 663000000 at hcyc1
+                    change _ ≤ 171000000 at hst1; change _ ≤ 652000000 at hcyc1
                     exact ⟨h1, h2, h3, h4,
                       by dsimp only [ExecCost.add] at *; omega,
                       by dsimp only [ExecCost.add] at *; omega⟩)
-              apply hbind2.conseq (by change 3 + 57000000 + 174100000 ≤ _; omega)
+              apply hbind2.conseq (by change 3 + 60000000 + 171100000 ≤ _; omega)
               rintro t res c ⟨_, res2, c1, c2, ⟨c1', ⟨_, _, _, hst1, hcyc1⟩, _, rfl⟩, _, ⟨h1, h2, h3, h4, hst2, hcyc2⟩, _, rfl⟩ _
-              change _ ≤ 57000000 at hst1; change _ ≤ 256000000 at hcyc1
+              change _ ≤ 60000000 at hst1; change _ ≤ 267000000 at hcyc1
               exact ⟨h1, h2, h3, h4,
                 by dsimp only [ExecCost.add] at *; omega,
                 by dsimp only [ExecCost.add] at *; omega⟩)

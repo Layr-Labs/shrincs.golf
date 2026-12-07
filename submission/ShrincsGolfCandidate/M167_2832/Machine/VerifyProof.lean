@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.VfStartStages
+import ShrincsGolfCandidate.M167_2832.Machine.Rodec
 
 /-!
 # `M167_2832` Top-Level `verify` RV64IM Refinement Proof (`VerifyProof.lean`)
@@ -40,6 +41,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfUnpackSigProof
 open ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyProof
 open ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyProof
 open ShrincsGolfCandidate.M167_2832.Machine.VfStartStages
+open ShrincsGolfCandidate.M167_2832.Machine.Rodec
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -453,25 +455,40 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
       (verifyIdeal pk msg raw) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
-  obtain ⟨hs0_pc, hs0_2, hro0, hraw0, hpk0_0, hpk8_0, hm0_0, hm8_0, hm16_0, hm24_0, hzero0⟩ :=
+  obtain ⟨hs0_pc, hs0_sp, hleb0, hrawI, hpk0_I, hpk8_I, hm0_I, hm8_I, hm16_I, hm24_I, hzeroI⟩ :=
     verify_init_mem msg pk raw
-  -- `[0]` JAL `unpack_sig` (`0x1ccc`)
-  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 3276#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x4cd000ef#32 rfl s0 hs0_pc]; rfl
-  have hstJU := Steps.of_jal_ra hfjU
-  set s0a := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 3276#21) with hs0a
-  have hs0a_2 : s0a.getReg .x2 = DATA_BASE := by
-    rw [hs0a, jal_getReg_ne _ _ _ (by decide), hs0_2]
+  -- `[0]` JAL `rodec` (`0x28b0`), the rodata decoder, and its tail jump to `unpack_sig` (`0x1ccc`)
+  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x18b0#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x0b1010ef#32 rfl s0 hs0_pc]; rfl
+  obtain ⟨s0a, hstJU, hs0a_pc, hs0a_1, hs0a_2, hro0, hmemI, _⟩ :=
+    rd_call codeAt_VF_rodec s0 0x18b0#21 0x1ff3ec#21 hfjU (by rw [hs0_pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xbecff06f#32 rfl t (by rw [ht]; decide)]; rfl)
+      hs0_sp hleb0
+  have hraw0 : readBuffer s0a 80 S_BYTES = raw := by
+    rw [← hrawI]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit
+    rw [readBuffer_getLsbD _ _ _ _ hbit, readBuffer_getLsbD _ _ _ _ hbit]
+    unfold MachineState.getByte
+    rw [hmemI _ (by
+      rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by unfold S_BYTES at hbit; omega)]
+      unfold S_BYTES at hbit; omega)]
+  have hpk0_0 : s0a.getMem 0x20#64 = pk.extractLsb' 0 64 := (hmemI _ (by decide)).trans hpk0_I
+  have hpk8_0 : s0a.getMem 0x28#64 = pk.extractLsb' 64 64 := (hmemI _ (by decide)).trans hpk8_I
+  have hm0_0 : s0a.getMem 0x30#64 = msg.extractLsb' 0 64 := (hmemI _ (by decide)).trans hm0_I
+  have hm8_0 : s0a.getMem 0x38#64 = msg.extractLsb' 64 64 := (hmemI _ (by decide)).trans hm8_I
+  have hm16_0 : s0a.getMem 0x40#64 = msg.extractLsb' 128 64 := (hmemI _ (by decide)).trans hm16_I
+  have hm24_0 : s0a.getMem 0x48#64 = msg.extractLsb' 192 64 := (hmemI _ (by decide)).trans hm24_I
+  have hzero0 : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s0a.getMem a = 0#64 := fun a h1 h2 =>
+    (hmemI a (by omega)).trans (hzeroI a h1 h2)
   obtain ⟨s1, stU, cycU, hstU_le, hcycU_le, hstU, hs1_pc, hs1_res, hregU, hmemU⟩ :=
     unpackSig_spec codeAt_VF_unpack_sig codeAt_VF_load_le_bytes codeAt_VF_load_le_15 codeAt_VF_divmod_limbs32
-      (by decide) raw s0a (by change s0.pc + _ = _; rw [hs0_pc]; decide)
-      (rodataAt_of_memEq hro0 fun _ => rfl)
-      (by rw [← hraw0]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit; rw [readBuffer_getLsbD _ _ _ _ hbit, readBuffer_getLsbD _ _ _ _ hbit]; rfl)
+      (by decide) raw s0a (by rw [hs0a_pc]; decide)
+      hro0
+      hraw0
       (by rw [hs0a_2, DATA_BASE_toNat]; unfold RODATA_LO; omega)
       (by rw [hs0a_2, DATA_BASE_toNat]; unfold RODATA_LO; omega)
       (by rw [hs0a_2, DATA_BASE_toNat])
   have hs1_pc' : s1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 1) := by
-    rw [hs1_pc, hs0a, jal_getReg_x1, hs0_pc]; decide
+    rw [hs1_pc, hs0a_1, hs0_pc]; decide
   -- `[1]` `beq a0, zero, vf_fail`
   have hstB1_0 := symRun_reloc vfSymBr1 vfIndepBr1 (vfSub 1 1 vfBlkBr1 rfl (by decide)) s1 hs1_pc'
     (by simp [Result.obligs, vfSymBr1.res, Oblig.all])
@@ -507,10 +524,10 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
         rw [hs2, SymState.toState_pc]; simp only [vfSymBr1.res, E.eval, CmpOp.eval, hs1_10]; decide
       have hs2_2 : s2.getReg .x2 = DATA_BASE := by
         rw [hregB1, hregU .x2 (by decide), hs0a_2]
-      have hmem02 : MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x3560), (DATA_BASE.toNat - 80, DATA_BASE.toNat)] s0 s2 :=
+      have hmem02 : MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x3560), (DATA_BASE.toNat - 80, DATA_BASE.toNat)] s0a s2 :=
         fun a ha => by
-          rw [hmemB1, hmemU a (by simpa only [hs0a_2] using ha), hs0a, jal_getMem]
-      have hmem02_lo : ∀ a : Word, a.toNat < 80 → s2.getMem a = s0.getMem a := fun a ha =>
+          rw [hmemB1, hmemU a (by simpa only [hs0a_2] using ha)]
+      have hmem02_lo : ∀ a : Word, a.toNat < 80 → s2.getMem a = s0a.getMem a := fun a ha =>
         hmem02 a (by intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                      rcases hr with rfl | rfl | rfl
                      · left; dsimp only; omega
@@ -577,7 +594,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (1 + stU + 1 + 22 + 1) + 169000) ?_
+      refine SimRun.conseq (m₁ := (3272 + stU + 1 + 22 + 1) + 169000) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreHash (m₂ := 169000) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1

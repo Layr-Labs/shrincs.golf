@@ -140,7 +140,7 @@ private theorem ps_prologue {image : Image} (hc : CodeAt image SG_PC_pack_sig CO
       MemEqOutside [(sp.toNat - 80, sp.toNat)] s s1 ∧
       psFrameSaved s s1 sp80 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_pack_sig
   set sp80 := sp + 0xffffffffffffffb0#64
   have hoffN : ∀ off : Nat, off ≤ 64 → (sp80 + BitVec.ofNat 64 off).toNat = sp.toNat - 80 + off :=
@@ -228,7 +228,7 @@ private theorem ps_epilogue {image : Image} (hc : CodeAt image SG_PC_pack_sig CO
       RegsPreserved callerClob s0 t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_pack_sig
   set sp80 := sp + 0xffffffffffffffb0#64
   have hoffN : ∀ off : Nat, off ≤ 64 → (sp80 + BitVec.ofNat 64 off).toNat = sp.toNat - 80 + off :=
@@ -558,7 +558,7 @@ theorem packSig_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig) (h
       RegsPreserved callerClob s t ∧
       MemEqOutside (packSigRange sp) s t ∧
       readBuffer t 0x50 2824 = encodeSig p := by
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   -- 1. Prologue (`0..9`)
   obtain ⟨s1, hst1, hs1pc, hs1_2, hs1pr, hs1m, hs1fr⟩ := ps_prologue hc.ps sp hsp8 hspLo hspHi s hpc hsp
   have hs1ro : RodataAt s1 := hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; omega)
@@ -736,7 +736,7 @@ theorem packSig_spec_cond {image : Image} (hc : PackSigCode image) (p : ParsedSi
   by_cases hp : Encodable p
   · obtain ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, hbuf⟩ := packSig_spec hc p hp sp hsp8 hspLo hspHi s hpc hsp hro hpm
     exact ⟨st, cyc, t, hst, hstL, hcycL, htpc, htpr, htm, fun _ => hbuf⟩
-  · have hroLo : RODATA_LO = 0xfff720 := rfl
+  · have hroLo : RODATA_LO = 0xfffbf0 := rfl
     obtain ⟨s1, hst1, hs1pc, hs1_2, hs1pr, hs1m, hs1fr⟩ := ps_prologue hc.ps sp hsp8 hspLo hspHi s hpc hsp
     have hs1pm : ParsedSigInMem s1 p := hpm.of_memEqOutside hs1m
       (fun r hr => by simp at hr; subst hr; left; omega) (fun r hr => by simp at hr; subst hr; left; omega)

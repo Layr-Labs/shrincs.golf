@@ -250,7 +250,7 @@ theorem hs_copy_auth_spec {image : Image} (hc : CodeAt image SG_PC_ht_sign CODE_
       MemEqOutside [(0x2000 + 32 * htMerkleNarrOff ly, 0x2000 + 32 * (htMerkleNarrOff ly + htHeight ly - 1))] s t ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (htHeight ly - 1) (auth.drop 1) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_ht_sign
   have hH : 2 ≤ htHeight ly ∧ htHeight ly ≤ 10 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
@@ -754,7 +754,7 @@ theorem hs_split_chains_spec {image : Image} (hc : CodeAt image SG_PC_ht_sign CO
       NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (1 + ly))) s1Nd ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - 1) restChs := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_ht_sign
   set s1i := step1Idx ly wdigs
   have hs1iLt : s1i < htL ly := step1Idx_lt ly wdigs

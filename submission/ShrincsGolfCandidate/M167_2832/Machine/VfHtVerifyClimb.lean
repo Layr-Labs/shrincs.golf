@@ -146,14 +146,14 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hmeta := hro.htMeta ly hly
   have hmv0 : accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly)) 8 = true := by
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly)).toNat = 16774944 + 128 * ly := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly)).toNat = 16776176 + 128 * ly := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16776176 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   have hmv120 : accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + 120#64) 8 = true := by
     have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + 120#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly + 120) := by
       rw [BitVec.add_assoc, show (120#64 : Word) = BitVec.ofNat 64 120 from rfl, bv_ofNat_add]
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + 120)).toNat = 16774944 + (128 * ly + 120) := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + 120)).toNat = 16776176 + (128 * ly + 120) := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16776176 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[175..181]` initialize `s7 = htClimbN ly`, `s8 = htMerkleNarrOff ly`, `s9 = lf`, `s10 = 0`
   have hsubIA : CodeAt image (base + BitVec.ofNat 64 (4 * 175)) hvMkInitA := by

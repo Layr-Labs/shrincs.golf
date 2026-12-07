@@ -13,20 +13,20 @@ def checkA : Bool :=
   let e2L := buildE2Layers st.v2 16
   (stepVsOpt 16 esL e2L == ck16_6.vs) &&
   (stepV1UpOpt 16 esL e2L == ck16_6.v1Up) &&
-  (stepV2SliceOpt 16 e1L e2L 0 5 == ck16_6.v2Up.take 5)
+  (stepV2SliceOpt 16 e1L e2L 0 4 == ck16_6.v2Up.take 4)
 
 theorem checkA_ok : checkA = true := by decide +kernel
 
 private theorem partA_conj :
     stepVsOpt 16 (buildEsLayers (unpackCkpt 16 ck16_5).vs 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) = ck16_6.vs ∧
     stepV1UpOpt 16 (buildEsLayers (unpackCkpt 16 ck16_5).vs 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) = ck16_6.v1Up ∧
-    stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_5).v1 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) 0 5 = ck16_6.v2Up.take 5 := by
+    stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_5).v1 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) 0 4 = ck16_6.v2Up.take 4 := by
   have h := checkA_ok; unfold checkA at h; dsimp only at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
   exact ⟨h.1.1, h.1.2, h.2⟩
 
 theorem partA_vs : stepVsOpt 16 (buildEsLayers (unpackCkpt 16 ck16_5).vs 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) = ck16_6.vs := partA_conj.1
 theorem partA_v1 : stepV1UpOpt 16 (buildEsLayers (unpackCkpt 16 ck16_5).vs 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) = ck16_6.v1Up := partA_conj.2.1
-theorem partA_v2a : stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_5).v1 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) 0 5 = ck16_6.v2Up.take 5 := partA_conj.2.2
+theorem part_v2 : stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_5).v1 16) (buildE2Layers (unpackCkpt 16 ck16_5).v2 16) 0 4 = ck16_6.v2Up.take 4 := partA_conj.2.2
 
 end ShrincsGolfCandidate.M167_2832.PairDPReplay3_6a

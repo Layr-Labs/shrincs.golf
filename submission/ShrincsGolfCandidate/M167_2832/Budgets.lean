@@ -161,7 +161,7 @@ theorem submission_compressionBudgets {layout : Layout} {image : Program → Ris
     rw [expectedValue_countBlocks_eq_V zSign (signIdeal sk msg)]
     exact V_signIdeal_le sk msg
 
-/-- **Verification compression limit**: every verify run spends `≤ 2,317` blocks and
+/-- **Verification compression limit**: every verify run spends `≤ 2,316` blocks and
     `5024 · 2316 ≤ 4121 · 2824`. -/
 theorem submission_verificationCompressionLimit {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefines layout image) :

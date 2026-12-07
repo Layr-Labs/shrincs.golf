@@ -6,14 +6,14 @@ open ShrincsGolfCandidate.M167_2832.PairDPReplayDataB
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def checkB : Bool :=
+def checkS : Bool :=
   let st := (unpackCkpt 16 ck16_1)
-  stepV2SliceOpt 16 (buildE1Layers st.v1 16) (buildE2Layers st.v2 16) 5 4 == ck16_2.v2Up.drop 5
+  stepV2SliceOpt 16 (buildE1Layers st.v1 16) (buildE2Layers st.v2 16) 4 5 == ck16_2.v2Up.drop 4
 
-theorem checkB_ok : checkB = true := by decide +kernel
+theorem checkS_ok : checkS = true := by decide +kernel
 
-theorem partB_v2b : stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_1).v1 16) (buildE2Layers (unpackCkpt 16 ck16_1).v2 16) 5 4 = ck16_2.v2Up.drop 5 := by
-  have h := checkB_ok; unfold checkB at h; dsimp only at h
+theorem part_v2 : stepV2SliceOpt 16 (buildE1Layers (unpackCkpt 16 ck16_1).v1 16) (buildE2Layers (unpackCkpt 16 ck16_1).v2 16) 4 5 = ck16_2.v2Up.drop 4 := by
+  have h := checkS_ok; unfold checkS at h; dsimp only at h
   exact beq_iff_eq.mp h
 
 end ShrincsGolfCandidate.M167_2832.PairDPReplay3_2b

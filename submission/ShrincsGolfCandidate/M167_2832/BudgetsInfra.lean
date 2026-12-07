@@ -387,9 +387,8 @@ theorem card_decode_none_add_some {β : Type} (decode : BitVec 256 → Option β
   exact hcard.symm
 
 /-- Reduced exact numerator of `Pr[(decodeHMsgTarget targetFn u).isSome]` over `2^174`:
-    `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`
-    (weighted codeword law: `BGS_N0` / `BGS_NM` are the rank radices, i.e. the digest card factors). -/
-abbrev HMSG_PASS_174 : Nat := 185851269977997312000000000000000000000000000000
+    `HT_INST * 2^50 * BGS_N0 * BGS_NM^10 * BGS_NL * HMSG_MULT = 2^82 * HMSG_PASS_174`. -/
+abbrev HMSG_PASS_174 : Nat := 181403343427376807016903627252836327130673152000
 abbrev HMSG_DEN_174 : Nat := 2 ^ 174
 
 theorem hmsg_pass_factor :
@@ -520,7 +519,7 @@ theorem pow_one_sub_le_inv_two_pow_quad {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ 
     rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num), one_div, inv_pow]
   exact h2.trans (h3.le.trans (h4.trans h5.le))
 
-/-- Every PR counter range certifies its per-path rejection rate `2^-(htPrBits l)` (`[23, 23, 30, 92]`). -/
+/-- Every PR counter range certifies its per-path rejection rate `2^-(htPrBits l)` (`[20, 20, 26, 48]`). -/
 theorem ht_range_fail (l : Nat) (hl : l < D_LAYERS) :
     (((2 ^ 144 - N_ACC l : Nat) : ℝ) / 2 ^ 144) ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ htPrBits l := by
   have hle := N_ACC_le l

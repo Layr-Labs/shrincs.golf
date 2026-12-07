@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
 # `M167_2832` WOTS+C MitM Split Math & Shape A Binary Search (`SgWotsSplitBsearch.lean`)
 
 Proves MitM split properties, 128-bit comparison/subtraction helpers, and the Shape A
-(`ly ∈ {0, 1, 3}`) binary search & remainder/rCnt path (`insns 27..72` of `CODE_unrank_wots_mitm`).
+(`ly ∈ {0, 1}`) binary search & remainder/rCnt path (`insns 27..72` of `CODE_unrank_wots_mitm`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgWotsSplitBsearch
@@ -54,12 +54,12 @@ def mitmSplit (ly rank : Nat) : Nat × Nat × Nat × Nat :=
   if p.2 < cnt0 then (p.1, 0, p.2, dpAtMost w b l1 1 (V - p.1))
   else (p.1, 1, p.2 - cnt0, dpAtMost w b l1 0 (V - p.1))
 
-theorem mitmSplit_from_cumA {ly rank lo : Nat} (hly : ly < 4) (hne2 : ly ≠ 2)
+theorem mitmSplit_from_cumA {ly rank lo : Nat} (hly : ly < 2)
     (hlo : lo < 840) (hle : cumAVal lo ≤ rank) (hlt : rank < cumAVal (lo + 1)) :
     mitmSplit ly rank =
       (lo / 2, lo % 2, rank - cumAVal lo, dpAtMost 43 41 11 (1 - lo % 2) (419 - lo / 2)) := by
   have hsh : htW ly = 43 ∧ htHalfL0 ly = 11 ∧ htHalfL1 ly = 11 ∧ htV ly = 419 := by
-    rcases ly with _ | _ | _ | _ | k <;> simp_all [htW, htHalfL0, htHalfL1, htV]
+    rcases ly with _ | _ | k <;> simp_all [htW, htHalfL0, htHalfL1, htV]
   rcases hsh with ⟨hw, hl0, hl1, hV⟩
   unfold mitmSplit; simp only [hw, hl0, hl1, hV, show 43 - 2 = 41 from rfl]
   set s0 := lo / 2
@@ -85,23 +85,30 @@ theorem mitmSplit_from_cumA {ly rank lo : Nat} (hly : ly < 4) (hne2 : ly ≠ 2)
     simp only [Nat.sub_self, show rank - mitmPref 43 41 11 11 419 s0 - mitmCnt0 43 41 11 11 419 s0 =
       rank - (mitmPref 43 41 11 11 419 s0 + mitmCnt0 43 41 11 11 419 s0) by omega]
 
-theorem mitmSplit_from_sb {rank s0 c0 rem : Nat} (hs0 : s0 ≤ 470) (hc0 : c0 ≤ 1)
-    (hrem_eq : mitmPref 53 51 10 11 470 s0 + (if c0 = 0 then 0 else mitmCnt0 53 51 10 11 470 s0) + rem = rank)
-    (hrem_lt : rem < if c0 = 0 then mitmCnt0 53 51 10 11 470 s0 else mitmCnt1 53 51 10 11 470 s0) :
-    mitmSplit 2 rank = (s0, c0, rem, dpAtMost 53 51 11 (1 - c0) (470 - s0)) := by
-  unfold mitmSplit; simp only [htW, htHalfL0, htHalfL1, htV, show 53 - 2 = 51 from rfl]
+theorem mitmSplit_from_sb {ly rank s0 c0 rem : Nat} (hs0 : s0 ≤ htV ly) (hc0 : c0 ≤ 1)
+    (hrem_eq : mitmPref (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0 +
+        (if c0 = 0 then 0 else mitmCnt0 (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0) + rem = rank)
+    (hrem_lt : rem < if c0 = 0 then mitmCnt0 (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0
+                     else mitmCnt1 (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0) :
+    mitmSplit ly rank = (s0, c0, rem, dpAtMost (htW ly) (htW ly - 2) (htHalfL1 ly) (1 - c0) (htV ly - s0)) := by
+  unfold mitmSplit; dsimp only
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc0 with rfl | rfl
   · simp only [↓reduceIte, Nat.add_zero] at hrem_eq hrem_lt
-    have hhi : rank < mitmPref 53 51 10 11 470 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
-    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 470 rank s0 hs0 (by omega) hhi
+    have hhi : rank < mitmPref (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) (s0 + 1) := by
+      rw [mitmPref, mitmCnt]; omega
+    have hfind := mitmFindS0_eq_of_interval (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) rank s0 hs0 (by omega) hhi
     rw [hfind]; dsimp only
-    rw [if_pos (by omega)]; simp [show rank - mitmPref 53 51 10 11 470 s0 = rem by omega]
+    rw [if_pos (by omega)]
+    simp [show rank - mitmPref (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0 = rem by omega]
   · simp only [Nat.one_ne_zero, ↓reduceIte] at hrem_eq hrem_lt
-    have hhi : rank < mitmPref 53 51 10 11 470 (s0 + 1) := by rw [mitmPref, mitmCnt]; omega
-    have hfind := mitmFindS0_eq_of_interval 53 51 10 11 470 rank s0 hs0 (by omega) hhi
+    have hhi : rank < mitmPref (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) (s0 + 1) := by
+      rw [mitmPref, mitmCnt]; omega
+    have hfind := mitmFindS0_eq_of_interval (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) rank s0 hs0 (by omega) hhi
     rw [hfind]; dsimp only
     rw [if_neg (by omega)]
-    simp only [Nat.sub_self, show rank - mitmPref 53 51 10 11 470 s0 - mitmCnt0 53 51 10 11 470 s0 = rem by omega]
+    simp only [Nat.sub_self,
+      show rank - mitmPref (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0 -
+        mitmCnt0 (htW ly) (htW ly - 2) (htHalfL0 ly) (htHalfL1 ly) (htV ly) s0 = rem by omega]
 
 theorem mitmSplit_props (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly) :
     let sp := mitmSplit ly rank
@@ -506,10 +513,10 @@ private theorem uwm_bsearch_loop {image : Image} {base : Word}
 
 /-! ### Section 4: Shape A Complete Split Phase (`base + 0x6c` → `base + 0x1f0`) -/
 
-/-- Complete Shape A (`ly ∈ {0, 1, 3}`) binary search & remainder/rCnt computation (`insns 27..72`). -/
+/-- Complete Shape A (`ly ∈ {0, 1}`) binary search & remainder/rCnt computation (`insns 27..72`). -/
 theorem uwm_bsearch_phase {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (ly rank : Nat) (hly : ly < 4) (hly2 : ly ≠ 2) (hrk : rank < N_HTX ly)
+    (ly rank : Nat) (hly : ly < 2) (hrk : rank < N_HTX ly)
     (s1 : MachineState) (hs1_pc : s1.pc = base + 0x6c#64)
     (hdpA : Dp0TableAt s1 ADDR_DP0_A 11 43 419)
     (hcum : CumATableAt s1)
@@ -530,9 +537,9 @@ theorem uwm_bsearch_phase {image : Image} {base : Word}
       t.getReg .x11 = BitVec.ofNat 64 (sp.2.2.1 / 2 ^ 64) ∧
       t.getReg .x12 = BitVec.ofNat 64 sp.2.2.2 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hrk0 : rank < N_HTX 0 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [N_HTX]
-  have hV418 : htV ly = 419 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htV]
-  have hb41 : htW ly - 2 = 41 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htW]
+  have hrk0 : rank < N_HTX 0 := by rcases ly with _ | _ | k <;> simp_all [N_HTX]
+  have hV418 : htV ly = 419 := by rcases ly with _ | _ | k <;> simp_all [htV]
+  have hb41 : htW ly - 2 = 41 := by rcases ly with _ | _ | k <;> simp_all [htW]
   -- BsInit: 27..29
   have hblkBI := symRun_reloc uwmBsInitSym uwmIndepBsInit (CodeAt.sub hcode 27 3 (by decide)) s1 hs1_pc (by trivial)
   set s2 := uwmBsInitSym.res.st.toState s1 (uwmBsInitSym.res.pc.eval s1 + ((base + 0x6c#64) - 0x1000#64))
@@ -633,7 +640,7 @@ theorem uwm_bsearch_phase {image : Image} {base : Word}
     rw [SymState.toState_getReg]; dsimp only [uwmBsD1Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
     rw [sh_3, hs1_sh3, BitVec.add_comm, hr0_addr, (hs3_mem_s.trans hs4_mem3) _ (by simp)]
     exact (hdpA 11 le_rfl).2 s1_ch (by unfold dp0RowLen; omega)
-  have hsp := mitmSplit_from_cumA hly hly2 hlo_lt hlo_le hlo_gt
+  have hsp := mitmSplit_from_cumA hly hlo_lt hlo_le hlo_gt
   by_cases hodd : lo % 2 = 1
   · -- c0 = 1: bnez s8 jumps directly to uwm_have_split (base + 0x1f0)!
     have hs5_pc : s5.pc = base + 0x1f0#64 := by

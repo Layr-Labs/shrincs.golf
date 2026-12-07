@@ -10,7 +10,7 @@ Proves:
   - `compBlocks_bgsSignFtsM`: `= 573,214` (`BGS_SIGN_BLOCKS`)
   - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[941, 941, 1109, 941]`)
   - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[933777, 933777, 567209]`)
-  - `compBlocks_htLeafSkipM_3`: `= 516` (`htTreeCost 3`)
+  - `compBlocks_htLeafSkipM_3`: `= 517` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
 
@@ -390,7 +390,7 @@ def htTreeCost : Nat → Nat
   | 0 => 933777
   | 1 => 933777
   | 2 => 567209
-  | _ => 516
+  | _ => 517
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
     (saveE : Option Nat) (nd : Node) (hs : ∀ v, saveE = some v → v ≤ cap) :
@@ -783,7 +783,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
     have h11 := haux 11 le_rfl
     omega
   rw [hsplit]
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 419 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 418 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum

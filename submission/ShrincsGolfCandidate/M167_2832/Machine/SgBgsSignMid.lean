@@ -110,7 +110,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
           c.steps ≤ rem * 9612 ∧
           c.cycles ≤ rem * 42512) := by
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have how_op : gd.owner ri < 256 := gd_owner_lt gd ri
   have hri11 : ri ≠ 11 := by omega
@@ -364,7 +364,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
           c.steps ≤ rem * 2461500 ∧
           c.cycles ≤ rem * 10884000) := by
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_sign
   intro rem
@@ -398,15 +398,15 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       exact bv_reloc_off base 0xa0#64 0x1020#64 0xc0#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresMidPre s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMidPre s _
-    have hjal := bs_jal hc.bgsSign 48 0x4b1000ef#32 0xcb0#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xcb0#21)
-    have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
+    have hjal := bs_jal hc.bgsSign 48 0xa38ff0ef#32 0x1ff238#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff238#21)
+    have hs2pc : s2.pc = SG_PC_unrank_cw := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
     have hs2_ra : s2.getReg .x1 = base + 0xc4#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
     have hs2m : MemEqOutside [] s s2 :=
       hs1m.trans (fun _ _ => by dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg])
     obtain ⟨stU, cycU, s3, hstU, hcycU, hs3pc, hs3pr2, hs3m2, hs3digs⟩ :=
-      wUnrankCw_spec_SG (outPtr := ADDR_BGS_DIGS) hc 1 (gd.rank ri) (by decide)
+      unrankCw_spec (outPtr := ADDR_BGS_DIGS) hc.unrankCw 1 (gd.rank ri) (by decide)
         (by rw [← hsh1]; exact gd_rank_lt gd ri (by omega))
         (by decide) (by decide) s2 hs2pc (hro.of_memEqOutside hs2m (by simp))
         (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
@@ -451,7 +451,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       exact hs1pr r (by simp [hnot1])
     have hs4digs : BgsDigsInMem s4 (gd.roundDigits ri) 4 := by
       refine ⟨by have h := gd_roundDigits_eq gd ri (by omega); rw [hsh1] at h; rw [← h]
-                 change (unrankRec shapeM 0 shapeM.E (BgsCode.idxM (gd.rank ri))).length = 4
+                 change (unrankRec shapeM 0 shapeM.E (gd.rank ri)).length = 4
                  unfold unrankRec; simp [shapeM]; unfold unrankRec; simp [shapeM]
                  unfold unrankRec; simp [shapeM]; unfold unrankRec; simp [shapeM]
                  unfold unrankRec; simp [shapeM],

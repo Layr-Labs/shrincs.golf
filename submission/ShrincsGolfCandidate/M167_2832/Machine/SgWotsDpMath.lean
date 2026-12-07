@@ -219,7 +219,7 @@ theorem mitmPref_le_total (l : Nat) {n : Nat} (hn : n ≤ htV l + 1) :
   rw [← mitmPref_total l]; exact mitmPref_mono _ _ _ _ _ hn
 
 theorem nhtx_lt_pow128 (l : Nat) : N_HTX l < 2 ^ 128 := by
-  rcases l with _ | _ | _ | _ | k <;> simp [N_HTX, N_HTX_0, N_HTX_2]
+  rcases l with _ | _ | _ | _ | k <;> simp [N_HTX, N_HTX_0, N_HTX_2, N_HTX_3]
 
 /-! ### Section 2: 64-Bit / 128-Bit Arithmetic Helpers (`mulhu`, `u128_add_mul`, `andi -4`) -/
 
@@ -347,6 +347,11 @@ def Dp0RowAt (s : MachineState) (dpBase : Word) (w V k : Nat) : Prop :=
 /-- Full DP0 table for rows `0..nh`. -/
 def Dp0TableAt (s : MachineState) (dpBase : Word) (nh w V : Nat) : Prop :=
   ∀ k ≤ nh, Dp0RowAt s dpBase w V k
+
+theorem Dp0TableAt.weaken_V {s : MachineState} {dpBase : Word} {nh w V1 V2 : Nat}
+    (h : Dp0TableAt s dpBase nh w V2) (hle : V1 ≤ V2) :
+    Dp0TableAt s dpBase nh w V1 := fun k hk =>
+  ⟨(h k hk).1, fun t ht => (h k hk).2 t (by unfold dp0RowLen at *; omega)⟩
 
 /-- Unified read from row `k` at signed offset `t - d` (handling negative zero-padding `t < d` for `d ≤ 64`). -/
 theorem Dp0RowAt.read_sub {s : MachineState} {dpBase : Word} {w V k t d : Nat}

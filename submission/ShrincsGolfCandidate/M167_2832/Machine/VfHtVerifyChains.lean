@@ -605,8 +605,8 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := fun off h8 hlt => by
     have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off =
         DATA_BASE + BitVec.ofNat 64 (128 * ly + off) := by rw [BitVec.add_assoc, bv_ofNat_add]
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774944 + (128 * ly + off) := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774592 + (128 * ly + off) := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774592 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[111..119]` hvChInit
   have hsubCI : CodeAt image (base + BitVec.ofNat 64 (4 * 101)) hvChInit := by

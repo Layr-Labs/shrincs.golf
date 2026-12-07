@@ -288,7 +288,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             c.steps ≤ 2 + rem * 52 ∧
             c.cycles ≤ 2 + rem * (68 + ORACLE_QUERY_RISCV_CYCLES)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_ht_sign
   have hmaxLt : htMaxCtr ly < 2 ^ 24 := hWots_maxCtr_lt ly hly
   have hktLt : K_HIT_144 * htCarryT ly < 2 ^ 64 := hWots_ktLim_lt64 ly hly
@@ -666,7 +666,7 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
     (hpc : s.pc = SG_PC_ht_sign + 0x1e0#64)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 419)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 470)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 469)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192)
     (h11 : s.getReg .x11 = BitVec.ofNat 64 (rk % 2 ^ 64))
@@ -684,7 +684,7 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
       WotsDigsInMem t wdigs (htL ly) ∧
       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff720 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_ht_sign
   have hctrs_eq : (BitVec.ofNat 64 ly <<< 3) + 0x1070#64 = ADDR_CTRS + BitVec.ofNat 64 (8 * ly) := by
     apply BitVec.eq_of_toNat_eq
@@ -722,7 +722,7 @@ theorem hs_grind_hit_spec {image : Image} (hc : HtSignCode image)
   have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 419 :=
     hdpA.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; right; simp [ADDR_DP0_A]; omega)
-  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 53 470 :=
+  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 53 469 :=
     hdpB.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; right; simp [ADDR_DP0_B]; omega)
   have hcum2 : CumATableAt s2 :=

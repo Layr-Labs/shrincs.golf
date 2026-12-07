@@ -99,8 +99,8 @@ private theorem rodata_valid8 (ly off : Nat) (hly : ly < 4) (h8 : off % 8 = 0) (
     accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := by
   have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off =
       DATA_BASE + BitVec.ofNat 64 (128 * ly + off) := by rw [BitVec.add_assoc, bv_ofNat_add]
-  have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774944 + (128 * ly + off) := by
-    rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+  have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774592 + (128 * ly + off) := by
+    rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774592 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
   rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
 
 private theorem rodata_valid8_zero (ly : Nat) (hly : ly < 4) :
@@ -145,13 +145,13 @@ private theorem hv_hwots_ecall_spec {image : Image} {base sp : Word}
   have hspV : ∀ off, off % 8 = 0 → off < 152 → accessValid (sp + BitVec.ofNat 64 off) 8 = true := fun off h8 hlt =>
     accessValid_of_nat _ 8 (by rw [hspOff off (by omega)]; unfold RODATA_LO MEMORY_BYTES at *; omega)
       (by rw [hspOff off (by omega)]; omega)
-  have hdb_eq : (16773120#64 : Word) + 1824#64 = DATA_BASE := by decide
+  have hdb_eq : (16773120#64 : Word) + 1472#64 = DATA_BASE := by decide
   have hs1Addr : DATA_BASE + (BitVec.ofNat 64 ly <<< 7) = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
     rw [bv_shl_ofNat_eq ly 7 (by decide) (by omega)]; exact congrArg (DATA_BASE + BitVec.ofNat 64 ·) (by omega)
-  have hs1Addr' : (BitVec.ofNat 64 ly <<< 7) + 16774944#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
+  have hs1Addr' : (BitVec.ofNat 64 ly <<< 7) + 16774592#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
     rw [BitVec.add_comm]; exact hs1Addr
-  have hs1Addr16' : (BitVec.ofNat 64 ly <<< 7) + 16774960#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
-    rw [show (16774960#64 : Word) = 16774944#64 + 16#64 from rfl, ← BitVec.add_assoc, hs1Addr']
+  have hs1Addr16' : (BitVec.ofNat 64 ly <<< 7) + 16774608#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
+    rw [show (16774608#64 : Word) = 16774592#64 + 16#64 from rfl, ← BitVec.add_assoc, hs1Addr']
   have hlfAddr : (4320#64 : Word) + (BitVec.ofNat 64 ly <<< 3) + 8#64 = ADDR_POS + BitVec.ofNat 64 (8 * (ly + 1)) := by
     rw [bv_shl_ofNat_eq ly 3 (by decide) (by omega), show (4320#64 : Word) = ADDR_POS from rfl,
       BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
@@ -370,7 +370,7 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     (p : ParsedSig) (ly : Nat) (hly : ly < 4) (wa : BitVec 256)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 419)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 470)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 469)
     (hcum : CumAInMem s)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 63))
     (hx2 : s.getReg .x2 = sp)
@@ -530,10 +530,10 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
         hremAddr, hremAddr', hremAddr8, hremAddr8', hmeta.2.2.2.2.2.2.1,
         hsig.auth0Lo ⟨ly, hly⟩, hsig.auth0Hi ⟨ly, hly⟩, hremu_eq]
       exact hmkl.2.1
-    have hu4_ult : ((BitVec.ofNat 64 ((rem * htCarryT ly + tDec) / 2 ^ 64)) >>> 56).ult 132#64 =
+    have hu4_ult : ((BitVec.ofNat 64 ((rem * htCarryT ly + tDec) / 2 ^ 64)) >>> 56).ult 131#64 =
         decide (rem * htCarryT ly + tDec < MERKLE_RADIX) := by
       have hiff := hmkl.2.2.1; rw [hmkl.2.1] at hiff
-      cases h : ((BitVec.ofNat 64 ((rem * htCarryT ly + tDec) / 2 ^ 64)) >>> 56).ult 132#64
+      cases h : ((BitVec.ofNat 64 ((rem * htCarryT ly + tDec) / 2 ^ 64)) >>> 56).ult 131#64
       · symm; exact decide_eq_false (fun hlt => by have := hiff.mpr hlt; rw [h] at this; cases this)
       · symm; exact decide_eq_true (hiff.mp h)
     by_cases hMk : rem * htCarryT ly + tDec < MERKLE_RADIX
@@ -608,7 +608,7 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
       have hro5 : RodataAt u5j := hro.of_memEqOutside hmem5_s (by intro r hr; simp at hr; subst hr; unfold RODATA_LO; decide)
       have hdpA5 : Dp0InMem u5j ADDR_DP0_A 11 43 419 := hdpA.of_memEqOutside hmem5_s (by decide) (by decide)
         (by unfold ADDR_DP0_A MEMORY_BYTES; decide) (by intro r hr; simp at hr; subst hr; unfold ADDR_DP0_A; decide)
-      have hdpB5 : Dp0InMem u5j ADDR_DP0_B 11 53 470 := hdpB.of_memEqOutside hmem5_s (by decide) (by decide)
+      have hdpB5 : Dp0InMem u5j ADDR_DP0_B 11 53 469 := hdpB.of_memEqOutside hmem5_s (by decide) (by decide)
         (by unfold ADDR_DP0_B MEMORY_BYTES; decide) (by intro r hr; simp at hr; subst hr; unfold ADDR_DP0_B; decide)
       have hcum5 : CumAInMem u5j := hcum.of_memEqOutside hmem5_s (by intro r hr; simp at hr; subst hr; decide)
       have hu5j_2 : u5j.getReg .x2 = sp := by
@@ -703,7 +703,7 @@ theorem hv_layer_spec {image : Image} {base sp : Word}
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)
     (haT : NodeAt s ADDR_AUTH_TOP authTop)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 419)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 470)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 469)
     (hcum : CumAInMem s)
     (hL : NodeAt s (sp + 104#64) curLeft) (hR : NodeAt s (sp + 128#64) curRight)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 20))
@@ -742,7 +742,7 @@ theorem hv_layer_spec {image : Image} {base sp : Word}
       (by intro r hr; simp at hr; subst hr; decide) (by intro r hr; simp at hr; subst hr; decide)
     have hdpA1 : Dp0InMem u1 ADDR_DP0_A 11 43 419 := hdpA.of_memEqOutside hmem0 (by decide) (by decide)
       (by unfold ADDR_DP0_A MEMORY_BYTES; decide) (by intro r hr; simp at hr; subst hr; unfold ADDR_DP0_A; decide)
-    have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 53 470 := hdpB.of_memEqOutside hmem0 (by decide) (by decide)
+    have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 53 469 := hdpB.of_memEqOutside hmem0 (by decide) (by decide)
       (by unfold ADDR_DP0_B MEMORY_BYTES; decide) (by intro r hr; simp at hr; subst hr; unfold ADDR_DP0_B; decide)
     have hcum1 : CumAInMem u1 := hcum.of_memEqOutside hmem0 (by intro r hr; simp at hr; subst hr; decide)
     have hu1_2 : u1.getReg .x2 = sp := by rw [hreg0 .x2 (by decide), hx2]

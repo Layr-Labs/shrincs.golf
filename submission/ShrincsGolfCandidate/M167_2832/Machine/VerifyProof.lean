@@ -10,7 +10,7 @@ Composes `unpackSig_spec`, `wireHMsg` hashing, `checkHMsg_spec`, `decodeHMsgFiel
 `htVerify_spec`, and root comparison on `CODE_vf_start` (`0x1000#64`, 92 insns).
 
 Exports the exact `.verify` refinement, compression (`≤ VERIFY_COMPS = 2,316`), cycle
-(`≤ 564,800`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
+(`≤ 564,600`), hash-call equality, and query-boundedness theorems matching `Scheme.verifyIdeal`
 and `BudgetsInfra`'s `OutputRefines` / `CompRefines` contract:
 - `verify_execSim`
 - `verify_output`
@@ -246,12 +246,12 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
     (hw1 : s4.getMem (ADDR_HOUT + 8#64) = hMsgW1 hAns)
     (hw2 : s4.getMem (ADDR_HOUT + 16#64) = hMsgW2 hAns)
     (hw3 : s4.getMem (ADDR_HOUT + 24#64) = hMsgW3 hAns) :
-    SimRun verifyImage s4 (postHMsgIdeal pk p hAns) 170300
+    SimRun verifyImage s4 (postHMsgIdeal pk p hAns) 170600
       (fun t ok c =>
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 170300 ∧ c.cycles ≤ 497000) := by
+        c.steps ≤ 170600 ∧ c.cycles ≤ 497500) := by
   -- `[25]` JAL `check_hmsg` (`0x1404`)
   have hfjC : fetch verifyImage s4 = some (.base (.JAL .x1 892#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 22 0x37c000ef#32 rfl s4 hpc]; rfl
@@ -382,7 +382,7 @@ private theorem vf_postHMsg_spec (pk : PublicKey) (p : ParsedSig) (hAns : BitVec
         (by rw [hs8a_2, DATA_BASE_toNat])
       have hpreBgs := SimRun.steps_then
         (((((((hstJC.trans hstC).trans hstB2).trans hstPD).trans hstJD).trans hstD).trans hstAT).trans hstJB) hbgs
-      refine SimRun.conseq (m₁ := (1 + stC + 1 + 2 + 1 + 260 + stAT + 1 + 21000) + 148900) ?_
+      refine SimRun.conseq (m₁ := (1 + stC + 1 + 2 + 1 + 260 + stAT + 1 + 21200) + 148900) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreBgs (m₂ := 148900) (fun s9 bgs c2 hP2 _ => by
         obtain ⟨c2', ⟨hs9_pc, hs9_10, hs9_11, hs9_12, hs9_13, hs9_14, hs9_15, hregB, hmemB, hstB_le, hcycB_le, _, _⟩, _, hc2_eq⟩ := hP2
@@ -452,18 +452,18 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
       (fun exec ok blks _ =>
         exec.exit = (if ok then .success else .failure) ∧
         exec.compressions = blks ∧
-        exec.cycles ≤ 564800)
+        exec.cycles ≤ 564600)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
       (verifyIdeal pk msg raw) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
   obtain ⟨hs0_pc, hs0_sp, hleb0, hrawI, hpk0_I, hpk8_I, hm0_I, hm8_I, hm16_I, hm24_I, hzeroI⟩ :=
     verify_init_mem msg pk raw
-  -- `[0]` JAL `rodec` (`0x27a0`), the table decoder, and its tail jump to `unpack_sig` (`0x1bfc`)
-  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x17a0#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x7a0010ef#32 rfl s0 hs0_pc]; rfl
+  -- `[0]` JAL `rodec` (0x27a8), the table decoder, and its tail jump to `unpack_sig` (`0x1bfc`)
+  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x17a8#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x7a8010ef#32 rfl s0 hs0_pc]; rfl
   obtain ⟨s0a, hstJU, hs0a_pc, hs0a_1, hs0a_2, hro0, hmemI, _⟩ :=
-    rd_call codeAt_VF_rodec s0 0x17a0#21 0x1ff3e4#21 hfjU (by rw [hs0_pc]; decide)
-      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xbe4ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
+    rd_call codeAt_VF_rodec s0 0x17a8#21 0x1ff3d4#21 hfjU (by rw [hs0_pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xbd4ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
       hs0_sp hleb0
   have hraw0 : readBuffer s0a 80 S_BYTES = raw := by
     rw [← hrawI]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit
@@ -503,7 +503,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 230000 ∧ c.cycles ≤ 564799) := by
+        c.steps ≤ 230000 ∧ c.cycles ≤ 564599) := by
     cases hdec : decodeSig raw with
     | none =>
       rw [verifyIdeal_eq_none pk msg raw hdec]
@@ -595,9 +595,9 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (8936 + stU + 1 + 19 + 1) + 170300) ?_
+      refine SimRun.conseq (m₁ := (8846 + stU + 1 + 19 + 1) + 170600) ?_
         (by omega) (fun _ _ _ h _ => h)
-      exact SimRun.bind_flat hpreHash (m₂ := 170300) (fun s4 hAns c1 hP1 _ => by
+      exact SimRun.bind_flat hpreHash (m₂ := 170600) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1
         have hs4_pc : (writeHash s3 hAns).pc = 0x1000#64 + BitVec.ofNat 64 (4 * 22) := by
           rw [writeHash_pc, hs3_pc]; decide
@@ -653,7 +653,7 @@ theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : S
   exact compBlocks_verifyIdeal_le h pk msg raw
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Sig) :
-    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 564800 := by
+    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 564600 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at h1

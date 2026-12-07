@@ -204,12 +204,12 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
       BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16777216#64,
       BitVec.add_assoc 16777216#64, bv_ofNat_add]
     exact congrArg (16777216#64 + BitVec.ofNat 64 ·) (by omega)
-  have hf99 : fetch image u1 = some (.base (.LBU .x27 .x5 0x960#12)) := by
-    rw [CodeAt.fetch_at hcode 90 0x9602cd83#32 bv_insn_99 u1 hu1pc]; rfl
-  have hu1_5_ro : u1.getReg .x5 + signExtend12 0x960#12 = DATA_BASE + BitVec.ofNat 64 (0x240 + 8 * bgsSh ri + d) := by
+  have hf99 : fetch image u1 = some (.base (.LBU .x27 .x5 0x800#12)) := by
+    rw [CodeAt.fetch_at hcode 90 0x8002cd83#32 bv_insn_99 u1 hu1pc]; rfl
+  have hu1_5_ro : u1.getReg .x5 + signExtend12 0x800#12 = DATA_BASE + BitVec.ofNat 64 (0x240 + 8 * bgsSh ri + d) := by
     rw [hu1_5, BitVec.add_comm 16777216#64, BitVec.add_assoc,
-      show (16777216#64 : Word) + signExtend12 0x960#12 = BitVec.ofNat 64 16775520 by decide, bv_ofNat_add,
-      show DATA_BASE = BitVec.ofNat 64 0xfff720 from rfl, bv_ofNat_add]
+      show (16777216#64 : Word) + signExtend12 0x800#12 = BitVec.ofNat 64 16775168 by decide, bv_ofNat_add,
+      show DATA_BASE = BitVec.ofNat 64 0xfff5c0 from rfl, bv_ofNat_add]
     exact congrArg (BitVec.ofNat 64) (by omega)
   have hmeta : DATA_BASE + BitVec.ofNat 64 (0x240 + 8 * bgsSh ri + d) =
       DATA_BASE + RO_BGS_META + BitVec.ofNat 64 (8 * bgsSh ri + d) := by
@@ -218,7 +218,7 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
       rw [show RO_BGS_META = BitVec.ofNat 64 0x240 from rfl, bv_ofNat_add]
       exact congrArg (BitVec.ofNat 64) (by omega)]
   have hst99 := Steps.of_lbu hf99 (by rw [hu1_5_ro]; exact accessValid_rodata _ (by omega))
-  set u2 := (u1.setReg .x27 ((u1.getByte (u1.getReg .x5 + signExtend12 0x960#12)).zeroExtend 64)).setPC (u1.pc + 4#64) with hu2
+  set u2 := (u1.setReg .x27 ((u1.getByte (u1.getReg .x5 + signExtend12 0x800#12)).zeroExtend 64)).setPC (u1.pc + 4#64) with hu2
   have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 91) := by
     rw [hu2]; change u1.pc + 4#64 = _; rw [hu1pc, BitVec.add_assoc]; rfl
   have hreg99 : RegsPreserved [.x27] u1 u2 := fun r hr => by
@@ -227,7 +227,7 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
     rw [hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP0]
   have hu2_27 : u2.getReg .x27 = BitVec.ofNat 64 cap := by
     rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
-      show u1.getByte (u1.getReg .x5 + signExtend12 0x960#12) =
+      show u1.getByte (u1.getReg .x5 + signExtend12 0x800#12) =
           s.getByte (DATA_BASE + RO_BGS_META + BitVec.ofNat 64 (8 * bgsSh ri + d)) by
         simp only [MachineState.getByte, hu1_5_ro, hmeta, hmemP0],
       hro.bgsMeta_cap (bgsSh ri) hsh3 d hd_m, bgsRoundCap_eq_shape ri d hd_lt]

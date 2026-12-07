@@ -87,7 +87,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
       s.getReg .x23 = raw.extractLsb' (BIT_OFF_MID + 64) 64 →
       (∀ k (hk : k < i), NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * k)) (p.chainLike ⟨k, by unfold N_CHAIN_LIKE; omega⟩)) →
       ∃ t : MachineState, ∃ st : Nat,
-        st ≤ 169 * (rem + 1) ∧
+        st ≤ 110 * (rem + 1) ∧
         Steps image s st st t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 176) ∧
         t.getReg .x8 = BitVec.ofNat 64 (80 + 15 * 134) ∧
@@ -117,7 +117,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
       s.getReg .x22 = raw.extractLsb' BIT_OFF_MID 64 →
       s.getReg .x23 = raw.extractLsb' (BIT_OFF_MID + 64) 64 →
       ∃ u : MachineState, ∃ st1 : Nat,
-        st1 ≤ 169 ∧ Steps image s st1 st1 u ∧
+        st1 ≤ 110 ∧ Steps image s st1 st1 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if i + 1 < 134 then 145 else 176)) ∧
         u.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (i + 1)) ∧
         u.getReg .x9 = BitVec.ofNat 64 (i + 1) ∧
@@ -371,7 +371,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
       simp only [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : i + 1 < 2 ^ 64), show (134#64 : Word).toNat = 134 from rfl]
     have hne8_16 : ADDR_NARR + BitVec.ofNat 64 (32 * i) + 8#64 ≠ ADDR_NARR + BitVec.ofNat 64 (32 * i) + 16#64 := fun h => by
       have h1 := congrArg BitVec.toNat h; rw [hna8_toNat, hna16_toNat] at h1; omega
-    refine ⟨u6, 1 + 1 + 142 + 4 + stB + 16, by omega,
+    refine ⟨u6, 1 + 1 + 83 + 4 + stB + 16, by omega,
       Steps.of_eq (hstP.trans (hj153.trans (hstL.trans (hstS0.trans (hstB.trans hstF)))))
         (by rw [show usSymR0cPre.res.steps = 1 from rfl, show usSymR0cStore0.res.steps = 4 from rfl,
                 show usSymR0cFinish.res.steps = 16 from rfl]; clear * -; omega)

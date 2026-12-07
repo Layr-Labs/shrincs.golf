@@ -81,7 +81,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
       s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) →
       (∀ k (hk : k < j), NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) →
       ∃ t : MachineState,
-        Steps image s (158 * (rem + 1)) (158 * (rem + 1)) t ∧
+        Steps image s (99 * (rem + 1)) (99 * (rem + 1)) t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 194) ∧
         t.getReg .x8 = BitVec.ofNat 64 (80 + 2565) ∧
         (∀ k (hk : k < 37), NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) ∧
@@ -97,7 +97,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
       s.getReg .x19 = ADDR_SMALL_DIGS →
       s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) →
       ∃ u : MachineState,
-        Steps image s 158 158 u ∧
+        Steps image s 99 99 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if j + 1 < 37 then 178 else 194)) ∧
         u.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (134 + (j + 1))) ∧
         u.getReg .x9 = BitVec.ofNat 64 (j + 1) ∧

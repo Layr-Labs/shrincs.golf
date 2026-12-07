@@ -262,8 +262,8 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
   have hs5_at8 : s5.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (authTopRem / 2 ^ 64) :=
     (hs5m3 _ (fun r hr => by simp at hr; subst hr; left; decide)).trans hs3_at8
   -- 3. Call `bgs_sign` (`139`)
-  have hjalB := sg_jal hc.sg 139 0x51c010ef#32 0x151c#21 rfl rfl s5 (by rw [hs5pc']; decide)
-  set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 0x151c#21)
+  have hjalB := sg_jal hc.sg 139 0x4e4010ef#32 0x14e4#21 rfl rfl s5 (by rw [hs5pc']; decide)
+  set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 0x14e4#21)
   have hs6pc : s6.pc = SG_PC_bgs_sign := by dsimp only [s6, MachineState.setPC]; rw [hs5pc']; decide
   have hs6m : ∀ a, s6.getMem a = s5.getMem a := fun a => by dsimp only [s6]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs6r : RegsPreserved [.x1] s5 s6 := fun r hr => by
@@ -326,8 +326,8 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       have hs7_at8 : s7.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (authTopRem / 2 ^ 64) :=
         (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at8
       -- Call `ht_sign` (`140`)
-      have hjalH := sg_jal hc.sg 140 0x2d5010ef#32 0x1ad4#21 rfl rfl s7 (by rw [hs7pc']; decide)
-      set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1ad4#21)
+      have hjalH := sg_jal hc.sg 140 0x25d010ef#32 0x1a5c#21 rfl rfl s7 (by rw [hs7pc']; decide)
+      set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1a5c#21)
       have hs8pc : s8.pc = SG_PC_ht_sign := by dsimp only [s8, MachineState.setPC]; rw [hs7pc']; decide
       have hs8m : ∀ a, s8.getMem a = s7.getMem a := fun a => by dsimp only [s8]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
       have hs8r : RegsPreserved [.x1] s7 s8 := fun r hr => by

@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.M167_2832.Machine.LeafByteSpecs
 import ShrincsGolfCandidate.M167_2832.Machine.VfCommonHelpers
 
 /-!
-# `M167_2832` `CODE_divmod_limbs32` & `SMALL168` Arithmetic Helpers (`VfDivmodLimbsProof.lean`)
+# `M167_2832` `CODE_divmod_limbs32` & `SMALL171` Arithmetic Helpers (`VfDivmodLimbsProof.lean`)
 
 Provides:
 1. PC-unmasking helpers (`bv_and_not_one_of_even`, `jal_ret_pc_eq`).
-2. `LimbsInMem` and `SmallDigsInMem` memory predicates plus `SMALL168` radix-chunking and
+2. `LimbsInMem` and `SmallDigsInMem` memory predicates plus `SMALL171` radix-chunking and
    limb-shrinkage bounds.
 3. Exact specification `divmodLimbs32_spec` of `CODE_divmod_limbs32` (`0x1c8c`, 16 insns,
    `8 + 8 * n` steps, `8 + 14 * n` cycles).
@@ -80,7 +80,7 @@ theorem LimbsInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSt
     rw [BitVec.toNat_add, show ADDR_SMALL_LIMBS.toNat = 0x1800 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
   exact (hm _ fun rng hrng => by rcases hr rng hrng with h | h <;> omega).trans (hl.2 i hi)
 
-/-- First `k` decoded `SMALL168` digits stored at `ADDR_SMALL_DIGS + 8*i`. -/
+/-- First `k` decoded `SMALL171` digits stored at `ADDR_SMALL_DIGS + 8*i`. -/
 def SmallDigsInMem (s : MachineState) (digs : List Nat) (k : Nat) : Prop :=
   ∀ i < k, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (digs.getD i 0)
 
@@ -163,7 +163,7 @@ def smallHeadList : List Nat :=
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 64]
 
 theorem smallRadList_eq_split :
-    smallRadList = smallHeadList ++ List.replicate 5 155 ++ List.replicate 166 140 := by
+    smallRadList = smallHeadList ++ List.replicate 5 146 ++ List.replicate 166 136 := by
   unfold smallRadList smallHeadList
   rw [List.append_assoc, ← List.replicate_add]
   rfl
@@ -183,38 +183,38 @@ theorem smallHeadRad_bounds (k : Nat) (hk : k < 10) :
 
 theorem smallHead_prod_val :
     smallHeadList.prod =
-      767762 * 767762 * 855587 * 3071047 * 98 * 191 * 191 * 223 * 191 * 64 := by
+      672396 * 672396 * 733984 * 2689581 * 70 * 212 * 212 * 253 * 212 * 64 := by
   decide +kernel
 
-theorem shrink_10 : 2 ^ 1344 ≤ smallHeadList.prod * 2 ^ (32 * 40) := by
+theorem shrink_10 : 2 ^ 1336 ≤ smallHeadList.prod * 2 ^ (32 * 40) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_15 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5) * 2 ^ (32 * 39) := by
+theorem shrink_15 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5) * 2 ^ (32 * 39) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_10 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5 * 140 ^ 40) * 2 ^ (32 * 30) := by
+theorem shrink_167_10 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5 * 136 ^ 40) * 2 ^ (32 * 30) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_20 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5 * 140 ^ 80) * 2 ^ (32 * 20) := by
+theorem shrink_167_20 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5 * 136 ^ 80) * 2 ^ (32 * 20) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_30 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5 * 140 ^ 120) * 2 ^ (32 * 11) := by
+theorem shrink_167_30 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5 * 136 ^ 120) * 2 ^ (32 * 11) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_40 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5 * 140 ^ 160) * 2 ^ (32 * 2) := by
+theorem shrink_167_40 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5 * 136 ^ 160) * 2 ^ (32 * 2) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_41 : 2 ^ 1344 ≤ (smallHeadList.prod * 155 ^ 5 * 140 ^ 164) * 2 ^ (32 * 1) := by
+theorem shrink_167_41 : 2 ^ 1336 ≤ (smallHeadList.prod * 146 ^ 5 * 136 ^ 164) * 2 ^ (32 * 1) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_final : 2 ^ 1344 ≤ smallRadList.prod * 2 ^ 32 := by
+theorem shrink_final : 2 ^ 1336 ≤ smallRadList.prod * 2 ^ 32 := by
   rw [smallRadList_prod_eq]; decide +kernel
 
-theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1344) (hP : 0 < P) (h : 2 ^ 1344 ≤ P * B) :
+theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1336) (hP : 0 < P) (h : 2 ^ 1336 ≤ P * B) :
     v / P < B :=
   (Nat.div_lt_iff_lt_mul hP).mpr (by rw [Nat.mul_comm]; exact lt_of_lt_of_le hv h)
 
-/-! ### Sub-buffer extraction helpers for `SMALL168` and raw signature regions -/
+/-! ### Sub-buffer extraction helpers for `SMALL171` and raw signature regions -/
 
 theorem readBuffer_sub_raw {s : MachineState} {raw : Sig}
     (hraw : readBuffer s 80 S_BYTES = raw) (byteOff len : Nat) (hbd : byteOff + len ≤ S_BYTES) :
@@ -231,7 +231,7 @@ private theorem testBit_div_pow2 (n k j : Nat) : (n / 2 ^ k).testBit j = n.testB
   rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
 
 theorem small_limb4_of_readBuffer {s : MachineState} {raw : Sig}
-    (hraw : readBuffer s 80 S_BYTES = raw) (k : Nat) (hk : k < 42) :
+    (hraw : readBuffer s 80 S_BYTES = raw) (k : Nat) (hk : k < 41) :
     (readBuffer s (0xab2 + 4 * k) 4).toNat =
       ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * k)) % 2 ^ 32 := by
   have hsub := readBuffer_sub_raw hraw (2658 + 4 * k) 4 (by unfold S_BYTES; omega)
@@ -249,20 +249,20 @@ theorem small_limb4_of_readBuffer {s : MachineState} {raw : Sig}
 
 theorem small_limb3_of_readBuffer {s : MachineState} {raw : Sig}
     (hraw : readBuffer s 80 S_BYTES = raw) :
-    (readBuffer s 0xb5a 0).toNat =
-      ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * 42)) % 2 ^ 32 := by
-  have hsub := readBuffer_sub_raw hraw (2658 + 4 * 42) 0 (by unfold S_BYTES; omega)
-  rw [show (0xb5a : Nat) = 80 + (2658 + 4 * 42) by decide, hsub]
+    (readBuffer s 0xb56 3).toNat =
+      ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * 41)) % 2 ^ 32 := by
+  have hsub := readBuffer_sub_raw hraw (2658 + 4 * 41) 3 (by unfold S_BYTES; omega)
+  rw [show (0xb56 : Nat) = 80 + (2658 + 4 * 41) by decide, hsub]
   apply Nat.eq_of_testBit_eq; intro j
   rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', Nat.testBit_mod_two_pow,
     testBit_div_pow2, BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-  by_cases hj : j < 0
-  · simp only [show j < 8 * 0 by omega, show j < 32 by omega, decide_true, Bool.true_and,
-      show 32 * 42 + j < SMALL_BITS by unfold SMALL_BITS SMALL_BYTES; omega,
-      show 8 * (2658 + 4 * 42) + j = BIT_OFF_SMALL + (32 * 42 + j) by
+  by_cases hj : j < 24
+  · simp only [show j < 8 * 3 by omega, show j < 32 by omega, decide_true, Bool.true_and,
+      show 32 * 41 + j < SMALL_BITS by unfold SMALL_BITS SMALL_BYTES; omega,
+      show 8 * (2658 + 4 * 41) + j = BIT_OFF_SMALL + (32 * 41 + j) by
         unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega]
-  · simp only [show ¬(j < 8 * 0) by omega, decide_false, Bool.false_and,
-      show ¬(32 * 42 + j < SMALL_BITS) by unfold SMALL_BITS SMALL_BYTES; omega, Bool.and_false]
+  · simp only [show ¬(j < 8 * 3) by omega, decide_false, Bool.false_and,
+      show ¬(32 * 41 + j < SMALL_BITS) by unfold SMALL_BITS SMALL_BYTES; omega, Bool.and_false]
 
 /-! ### `CODE_divmod_limbs32` (`0x1c8c`, 16 insns) -/
 

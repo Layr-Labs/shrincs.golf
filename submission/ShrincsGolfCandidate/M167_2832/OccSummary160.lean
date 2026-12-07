@@ -23,8 +23,8 @@ Combines the 9 kernel-verified DP replay shards (`OccReplay0`, `OccReplay1`/`1b`
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
    (`LOAD_R97 = 2^40 + 2^32 + 2^21`, `M_PR = 209,076,912,225`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
-5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-114.033`), deterministic 6-pair
-   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-170.514`).
+5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160` (`2^-112.595`), deterministic 6-pair
+   bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256` (`2^-169.680`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.OccSummary160
@@ -582,12 +582,16 @@ theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
+abbrev Q_SPLIT : Nat := 17
 abbrev tail65_160 : Nat := 16470
-abbrev MU_MAIN_160 : Nat := 68764079714584
-abbrev MU_BU_160 : Nat := 109902397
-abbrev MU_TOT_160 : Nat := 68764189633451
-abbrev EP2_160 : Nat := 142935434
-abbrev M2_B6_256 : Nat := 54164334423553802501872986
+abbrev MU_MAIN_160 : Nat := 186344477737450
+abbrev MU_LO_160 : Nat := 178878897868544
+abbrev MU_HI_MAIN_160 : Nat := 7465579868906
+abbrev MU_BU_160 : Nat := 166622742
+abbrev MU_HI_160 : Nat := 7465746508118
+abbrev MU_TOT_160 : Nat := 186344644376662
+abbrev EP2_160 : Nat := 254966621
+abbrev M2_B6_256 : Nat := 96617731098696604785280187
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
@@ -613,6 +617,23 @@ theorem mu_bu_cert :
 theorem tail65_cert :
     LOAD_R97 ^ 65 * UNIT ≤ Nat.factorial 65 * M_PR ^ 65 * tail65_160 := by
   decide +kernel
+
+/-- Certified `MU_LO_160` bound (`q = 1..17` clean). -/
+theorem mu_lo_cert :
+    cdiv (sumRangeNat Q_SPLIT (fun i => pLoad (i + 1) * diagTbl (i + 1) 0)) UNIT ≤ MU_LO_160 := by
+  decide +kernel
+
+/-- Certified `MU_HI_MAIN_160` bound (`q = 18..64` clean). -/
+theorem mu_hi_main_cert :
+    cdiv (sumRangeNat (Q_CUT - Q_SPLIT) (fun i => pLoad (Q_SPLIT + i + 1) * diagTbl (Q_SPLIT + i + 1) 0)) UNIT ≤
+      MU_HI_MAIN_160 := by
+  decide +kernel
+
+/-- Exact `MU_HI_160` sum (`q = 18..64` clean + `MU_BU_160` + `tail65_160`). -/
+theorem mu_hi_cert : MU_HI_MAIN_160 + MU_BU_160 + tail65_160 = MU_HI_160 := by decide +kernel
+
+/-- Exact `MU_LO_160 + MU_HI_160 = MU_TOT_160` split identity. -/
+theorem mu_lo_hi_sum_cert : MU_LO_160 + MU_HI_160 = MU_TOT_160 := by decide +kernel
 
 /-- Exact `MU_TOT_160` sum. -/
 theorem mu_tot_cert : MU_MAIN_160 + MU_BU_160 + tail65_160 = MU_TOT_160 := by decide +kernel
@@ -1058,6 +1079,115 @@ theorem m2_from_mean_ep2 {m : Nat} (hm : M_PR ≤ m) {μ ep2 : ℝ}
   rw [Nat.cast_mul, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_mul,
     Nat.cast_mul, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow 2 256, Nat.cast_ofNat] at hcert
   exact hcert
+
+/-- Certified `MU_LO_160` clean-head sum (`q = 1..17`) at `p = 1 / M_PR`. -/
+theorem sum_binom_lo_le {f : Nat → ℝ} (hf_nn : ∀ q, 0 ≤ f q)
+    (hf_le : ∀ q, 1 ≤ q → q ≤ Q_SPLIT → f q ≤ (diagTbl q 0 : ℝ) / (UNIT : ℝ)) :
+    ∑ i ∈ Finset.range Q_SPLIT, binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * f (i + 1) ≤
+      (MU_LO_160 : ℝ) / (UNIT : ℝ) := by
+  have hle : ∑ i ∈ Finset.range Q_SPLIT, binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * f (i + 1) ≤
+      ∑ i ∈ Finset.range Q_SPLIT, ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((diagTbl (i + 1) 0 : ℝ) / (UNIT : ℝ)) := by
+    refine Finset.sum_le_sum fun i hi => ?_
+    have hiq : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
+    have hqL : i + 1 ≤ LOAD_R97 := le_trans (le_trans hiq (by decide : Q_SPLIT ≤ Q_CUT)) qcut_le_load
+    exact mul_le_mul (binomPmfR_le_pLoad hqL) (hf_le (i + 1) (by omega) hiq)
+      (hf_nn (i + 1)) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)
+  have hc : ∑ i ∈ Finset.range Q_SPLIT, ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((diagTbl (i + 1) 0 : ℝ) / (UNIT : ℝ)) =
+      (((sumRangeNat Q_SPLIT (fun i => pLoad (i + 1) * diagTbl (i + 1) 0) : Nat) : ℝ) / (UNIT : ℝ)) / (UNIT : ℝ) := by
+    rw [sumRangeNat_eq, Nat.cast_sum, Finset.sum_div, Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Nat.cast_mul, div_mul_div_comm, div_div]
+  refine hle.trans ?_
+  rw [hc]
+  exact (div_le_div_of_nonneg_right (cdiv_le_real _ UNIT unit_pos_nat) unit_pos_r.le).trans
+    (div_le_div_of_nonneg_right (by exact_mod_cast mu_lo_cert) unit_pos_r.le)
+
+/-- Certified `MU_HI_160` high-load + BU + tail bound for any surviving position count `m ≥ M_PR`. -/
+theorem avg_occ_mean_hi_le {m : Nat} (hm : M_PR ≤ m) {g : Nat → ℝ}
+    (hg_mono : Monotone g) (hg0 : g 0 = 0) (hg_nn : ∀ q, 0 ≤ g q) (hg1 : ∀ q, g q ≤ 1)
+    (hg_lo : ∀ q, 1 ≤ q → q ≤ Q_SPLIT → g q ≤ (buRow q : ℝ) / (UNIT : ℝ))
+    (hg_hi : ∀ q, Q_SPLIT < q → q ≤ Q_CUT → g q ≤ ((diagTbl q 0 : ℝ) + (buRow q : ℝ)) / (UNIT : ℝ)) :
+    avg (1 / (m : ℝ)) LOAD_R97 g ≤ (MU_HI_160 : ℝ) / (UNIT : ℝ) := by
+  have hm1 : 1 ≤ M_PR := le_trans (by decide) mpr_ge_2
+  have hmpos : (0 : ℝ) < (M_PR : ℝ) := by exact_mod_cast hm1
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
+  have hp0m : (0 : ℝ) ≤ 1 / (m : ℝ) := div_nonneg zero_le_one hm_pos.le
+  have hp12 : (1 : ℝ) / (m : ℝ) ≤ 1 / (M_PR : ℝ) :=
+    one_div_le_one_div_of_le hmpos (by exact_mod_cast hm)
+  have hp0 : (0 : ℝ) ≤ 1 / (M_PR : ℝ) := div_nonneg zero_le_one hmpos.le
+  have hp2_le : (1 : ℝ) / (M_PR : ℝ) ≤ 1 := by rw [div_le_one hmpos]; exact_mod_cast hm1
+  refine (avg_mono_p hp0m hp12 hp2_le LOAD_R97 hg_mono).trans ?_
+  have hpt : ∀ r, g r ≤ (if r ≤ Q_CUT then g r else 0) + (if Q_CUT < r then (1 : ℝ) else 0) := by
+    intro r; by_cases hr : r ≤ Q_CUT
+    · rw [if_pos hr, if_neg (by omega), add_zero]
+    · rw [if_neg hr, if_pos (by omega), zero_add]; exact hg1 r
+  refine (avg_mono_fn hp0 hp2_le LOAD_R97 _ _ hpt).trans ?_
+  rw [avg_add]
+  have hhead : avg (1 / (M_PR : ℝ)) LOAD_R97 (fun r => if r ≤ Q_CUT then g r else 0) ≤
+      (MU_HI_MAIN_160 : ℝ) / (UNIT : ℝ) + (MU_BU_160 : ℝ) / (UNIT : ℝ) := by
+    rw [avg_eq_sum_binom]
+    have hle_load : Q_CUT + 1 ≤ LOAD_R97 + 1 := Nat.succ_le_succ qcut_le_load
+    have htrunc : ∑ k ∈ Finset.range (LOAD_R97 + 1), binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k *
+          (if k ≤ Q_CUT then g k else 0) =
+        ∑ k ∈ Finset.range (Q_CUT + 1), binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k * g k := by
+      rw [← Finset.sum_subset (Finset.range_mono hle_load)]
+      · refine Finset.sum_congr rfl fun k hk => ?_
+        rw [if_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))]
+      · intro k _ hnk
+        rw [if_neg (by rw [Finset.mem_range] at hnk; omega), mul_zero]
+    rw [htrunc, Finset.sum_range_succ', hg0, mul_zero, add_zero]
+    have hsplit_q : Q_CUT = Q_SPLIT + (Q_CUT - Q_SPLIT) := by decide
+    have hsum_le : ∑ i ∈ Finset.range Q_CUT, binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * g (i + 1) ≤
+        (∑ i ∈ Finset.range (Q_CUT - Q_SPLIT),
+          ((pLoad (Q_SPLIT + i + 1) : ℝ) / (UNIT : ℝ)) * ((diagTbl (Q_SPLIT + i + 1) 0 : ℝ) / (UNIT : ℝ))) +
+        (∑ i ∈ Finset.range Q_CUT, ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((buRow (i + 1) : ℝ) / (UNIT : ℝ))) := by
+      conv_lhs => rw [hsplit_q, Finset.sum_range_add]
+      conv_rhs => rw [hsplit_q, Finset.sum_range_add]
+      have hlo_part : ∑ i ∈ Finset.range Q_SPLIT, binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * g (i + 1) ≤
+          ∑ i ∈ Finset.range Q_SPLIT, ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((buRow (i + 1) : ℝ) / (UNIT : ℝ)) := by
+        refine Finset.sum_le_sum fun i hi => ?_
+        have hiq : i + 1 ≤ Q_SPLIT := Finset.mem_range.mp hi
+        have hqL : i + 1 ≤ LOAD_R97 := le_trans (le_trans hiq (by decide : Q_SPLIT ≤ Q_CUT)) qcut_le_load
+        exact mul_le_mul (binomPmfR_le_pLoad hqL) (hg_lo (i + 1) (by omega) hiq)
+          (hg_nn (i + 1)) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)
+      have hhi_part : ∑ i ∈ Finset.range (Q_CUT - Q_SPLIT),
+            binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (Q_SPLIT + i + 1) * g (Q_SPLIT + i + 1) ≤
+          (∑ i ∈ Finset.range (Q_CUT - Q_SPLIT),
+            ((pLoad (Q_SPLIT + i + 1) : ℝ) / (UNIT : ℝ)) * ((diagTbl (Q_SPLIT + i + 1) 0 : ℝ) / (UNIT : ℝ))) +
+          (∑ i ∈ Finset.range (Q_CUT - Q_SPLIT),
+            ((pLoad (Q_SPLIT + i + 1) : ℝ) / (UNIT : ℝ)) * ((buRow (Q_SPLIT + i + 1) : ℝ) / (UNIT : ℝ))) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_le_sum fun i hi => ?_
+        have hiq : Q_SPLIT + i + 1 ≤ Q_CUT := by have := Finset.mem_range.mp hi; omega
+        have hqL : Q_SPLIT + i + 1 ≤ LOAD_R97 := le_trans hiq qcut_le_load
+        have h1 := mul_le_mul (binomPmfR_le_pLoad hqL) (hg_hi (Q_SPLIT + i + 1) (by omega) hiq)
+          (hg_nn (Q_SPLIT + i + 1)) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)
+        refine h1.trans (le_of_eq ?_)
+        rw [add_div, mul_add]
+      linarith
+    refine hsum_le.trans (add_le_add ?_ ?_)
+    · have hc : ∑ i ∈ Finset.range (Q_CUT - Q_SPLIT),
+            ((pLoad (Q_SPLIT + i + 1) : ℝ) / (UNIT : ℝ)) * ((diagTbl (Q_SPLIT + i + 1) 0 : ℝ) / (UNIT : ℝ)) =
+          (((sumRangeNat (Q_CUT - Q_SPLIT) (fun i => pLoad (Q_SPLIT + i + 1) * diagTbl (Q_SPLIT + i + 1) 0) : Nat) : ℝ) / (UNIT : ℝ)) / (UNIT : ℝ) := by
+        rw [sumRangeNat_eq, Nat.cast_sum, Finset.sum_div, Finset.sum_div]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Nat.cast_mul, div_mul_div_comm, div_div]
+      rw [hc]
+      exact (div_le_div_of_nonneg_right (cdiv_le_real _ UNIT unit_pos_nat) unit_pos_r.le).trans
+        (div_le_div_of_nonneg_right (by exact_mod_cast mu_hi_main_cert) unit_pos_r.le)
+    · have hc : ∑ i ∈ Finset.range Q_CUT, ((pLoad (i + 1) : ℝ) / (UNIT : ℝ)) * ((buRow (i + 1) : ℝ) / (UNIT : ℝ)) =
+          (((sumRangeNat Q_CUT (fun i => pLoad (i + 1) * buRow (i + 1)) : Nat) : ℝ) / (UNIT : ℝ)) / (UNIT : ℝ) := by
+        rw [sumRangeNat_eq, Nat.cast_sum, Finset.sum_div, Finset.sum_div]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Nat.cast_mul, div_mul_div_comm, div_div]
+      rw [hc]
+      exact (div_le_div_of_nonneg_right (cdiv_le_real _ UNIT unit_pos_nat) unit_pos_r.le).trans
+        (div_le_div_of_nonneg_right (by exact_mod_cast mu_bu_cert) unit_pos_r.le)
+  refine (add_le_add hhead avg_tail65_le).trans (le_of_eq ?_)
+  rw [← add_div, ← add_div]
+  have htot : (MU_HI_MAIN_160 : ℝ) + (MU_BU_160 : ℝ) + (tail65_160 : ℝ) = (MU_HI_160 : ℝ) := by
+    exact_mod_cast mu_hi_cert
+  rw [htot]
 
 end RealBounds
 

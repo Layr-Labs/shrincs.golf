@@ -46,7 +46,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hdm : DecodedHMsgAt s gd carry)
     (hsp : s.getReg .x2 = sp) :
-    SimRun image s (bgsSignFtsM skSeed gd) 26050000
+    SimRun image s (bgsSignFtsM skSeed gd) 26060000
       (fun t res c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         RegsPreserved callerClob s t ∧
@@ -61,10 +61,10 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) 4 res.2.2.2 ∧
         MemEqOutside (bgsSignRange sp) s t ∧
-        c.steps ≤ 26050000 ∧
+        c.steps ≤ 26060000 ∧
         c.cycles ≤ 117000000) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff710 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   set base := SG_PC_bgs_sign
   set sp' := sp + 0xffffffffffffffb0#64
@@ -120,7 +120,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
       bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val r0.1 [] >>= fun rM =>
         let topSib := rM.1.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
         pure ((rM.1.getD 0 0, rM.1.getD 1 0), r11.2.1.getD 0, r0.2.2 ++ rMid.2, rM.2 ++ [topSib]))
-    (m₂ := 24615010 + (170600 + (7 + 3 * 520 + 28)))
+    (m₂ := 24615010 + (180200 + (7 + 3 * 520 + 28)))
     (P₂ := fun _ _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ t.getReg .x2 = sp ∧
       t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
@@ -129,8 +129,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) 4 res.2.2.2 ∧
       MemEqOutside (bgsSignRange sp) s t ∧
-      c2.steps ≤ 24615010 + 170600 + 7 + 3 * 520 + 28 ∧
-      c2.cycles ≤ 108840010 + 793000 + 7 + 3 * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+      c2.steps ≤ 24615010 + 180200 + 7 + 3 * 520 + 28 ∧
+      c2.cycles ≤ 108840010 + 865000 + 7 + 3 * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES) + 28)
     (fun s2 r11 _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hs2pr1, hs2m1, hs2r11, ⟨g11, hg11, hs2g11⟩, hs2e11, _, _⟩, _, rfl⟩ := hP2
       have hs2m_s : MemEqOutside (bgsSignRange sp) s s2 := (hs1m.sgWeaken hw_p).trans (hs2m1.sgWeaken hw_r11)
@@ -157,7 +157,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
           bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val r0.1 [] >>= fun rM =>
             let topSib := rM.1.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
             pure ((rM.1.getD 0 0, rM.1.getD 1 0), r11.2.1.getD 0, r0.2.2 ++ rMid.2, rM.2 ++ [topSib]))
-        (m₂ := 170600 + (7 + 3 * 520 + 28))
+        (m₂ := 180200 + (7 + 3 * 520 + 28))
         (P₂ := fun _ _ _ t res c3 =>
           t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ t.getReg .x2 = sp ∧
           t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
@@ -166,8 +166,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) 4 res.2.2.2 ∧
           MemEqOutside (bgsSignRange sp) s t ∧
-          c3.steps ≤ 170600 + 7 + 3 * 520 + 28 ∧
-          c3.cycles ≤ 793000 + 7 + 3 * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+          c3.steps ≤ 180200 + 7 + 3 * 520 + 28 ∧
+          c3.cycles ≤ 865000 + 7 + 3 * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES) + 28)
         (fun s3 rMid _ hP3 _ => by
           obtain ⟨hs3pc, hs3pr2, hs3_8, hs3m2, hs3r1, hs3eMid, _, _⟩ := hP3
           have hs3m_s : MemEqOutside (bgsSignRange sp) s s3 := hs2m_s.trans (hs3m2.sgWeaken hw_mid)
@@ -333,7 +333,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
         ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hst2, hcyc2⟩, _, rfl⟩ _
       exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,
         by dsimp only [ExecCost.add] at *; omega, by dsimp only [ExecCost.add] at *; omega⟩)
-  refine h1.conseq (m₂ := 26050000) (by omega) ?_
+  refine h1.conseq (m₂ := 26060000) (by omega) ?_
   rintro t res c ⟨_, r11, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
     ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hst2, hcyc2⟩, _, rfl⟩ _
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13,

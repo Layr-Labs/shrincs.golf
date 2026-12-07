@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.M167_2832.SecCircuit
 import ShrincsGolfCandidate.M167_2832.SecFrame
 import ShrincsGolfCandidate.M167_2832.SecTransfer
-import ShrincsGolfCandidate.M167_2832.WotsSkip
 
 /-!
 # `M167_2832` Sampling Primitives, Search-Prefix Overlay, and `H_wots` Patching Laws (`SecPatch.lean`)
@@ -17,13 +16,6 @@ Zero dependency on `Bgs4.Scheme`. Self-contained port of `WotsPatch2899` (§1–
 4. `firstSome`, `inSearchPrefix`, `eval_searchLoop_eq_firstSome`, `overlaySearchAux`,
    `overlaySearchAux_apply_eq`, `overlaySearch_law`, `vecPrefix`/`vecPatch`/`vecMerge`,
    `M_WOTS`, `htSearchCap`, `patchWotsPrefix`, `patchWotsPrefix_law`.
-5. PIS-2 skip rule (SKIP SEMANTICS = B, capped continue, `SKIP_K = 6`): `decodeHWots0` is the
-   carry-`0` SIGNER decoder (the filed target decoder followed by `skipOK`), so `inSearchPrefix
-   (decodeHWots0 l)` is the skip-filtered search prefix; `firstSomeSkip` is the capped planted
-   search (`firstSome` of `decodeHWots0`, rejected when more than `SKIP_K` skipped hits precede the
-   hit); `eval_searchLoopSkip_eq_firstSomeSkip` evaluates the signer's `searchLoopSkip` on planted
-   answers. The patch law of §2 is stated for the verifier decoder `decodeHWotsV0` (no consumer
-   outside this file).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecPatch
@@ -36,12 +28,6 @@ open ShrincsGolfCandidate.M167_2832.Scheme
 open ShrincsGolfCandidate.M167_2832.SecCircuit
 open ShrincsGolfCandidate.M167_2832.SecFrame
 open ShrincsGolfCandidate.M167_2832.Budgets (tableSampler tableDraw card_bitVec_any)
-open ShrincsGolfCandidate.M167_2832.WotsSkip (SKIP_K seedDigits skipOK skipOK_iff searchLoopSkip
-  searchSkipVal evalWithAnswerFn_searchLoopSkip searchVal filterOk filterOk_some_iff
-  filterOk_eq_none_iff skipHits searchVal_some_spec searchVal_none_spec searchSkipVal_eq
-  searchSkipVal_some_spec decodeHWotsTargetS decodeHWotsTargetS_some_iff decodeHWotsTarget_of_S
-  decodeHWotsTargetS_skipOK decodeHWotsTargetS_seedDigits_le decodeHWotsTargetS_iff_of_skipOK
-  decodeHWotsTargetS_carryShift decodeHWotsTargetS_eq_symm)
 open scoped BigOperators ENNReal
 
 set_option backward.isDefEq.respectTransparency false
@@ -275,94 +261,30 @@ theorem reencode_single_law {B F : Type} [DecidableEq F] (dec : BitVec 256 → O
 
 abbrev ValidWots (l : Nat) := { v : WotsDigits // wotsValidX l v }
 
-/-- Carry-`0` SIGNER decoder (PIS-2 skip rule): the filed target decoder at carry `0` followed by
-`skipOK` (at most 3 disclosed starts). The signer's search prefix and its planted searches use it. -/
 def decodeHWots0 (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
-  decodeHWotsTargetS l 0 ans
-
-/-- Carry-`0` VERIFIER decoder (the filed one); the patch law below is stated for it. -/
-def decodeHWotsV0 (l : Nat) (ans : BitVec 256) : Option WotsDigits :=
   decodeHWotsTarget l 0 ans
 
-theorem decodeHWots0_eq_filterOk (l : Nat) :
-    decodeHWots0 l = filterOk (decodeHWotsTarget l 0) (skipOK l) := rfl
-
-theorem decodeHWotsV0_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
-    decodeHWotsV0 l ans = some v ↔
+theorem decodeHWots0_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
+    decodeHWots0 l ans = some v ↔
       wotsValidX l v ∧
         hWotsX144 ans < K_HIT_144 * htCarryT l * N_HTX l ∧
         hWotsX144 ans % N_HTX l = rankWots l v ∧
         (hWotsX144 ans / N_HTX l) % htCarryT l = 0 := by
-  unfold decodeHWotsV0
+  unfold decodeHWots0
   rw [decodeHWotsTarget_some_iff, decodeHWotsCarry_some_iff]
   simp [htCarryT_pos l]
 
-theorem decodeHWots0_some_iff' (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
-    decodeHWots0 l ans = some v ↔ decodeHWotsTarget l 0 ans = some v ∧ skipOK l v = true :=
-  decodeHWotsTargetS_some_iff l 0 ans v
-
-theorem decodeHWots0_some_iff (l : Nat) (ans : BitVec 256) (v : WotsDigits) :
-    decodeHWots0 l ans = some v ↔
-      (wotsValidX l v ∧
-        hWotsX144 ans < K_HIT_144 * htCarryT l * N_HTX l ∧
-        hWotsX144 ans % N_HTX l = rankWots l v ∧
-        (hWotsX144 ans / N_HTX l) % htCarryT l = 0) ∧ skipOK l v = true := by
-  rw [decodeHWots0_some_iff', ← decodeHWotsV0_some_iff]; rfl
-
-theorem decodeHWotsV0_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWotsV0 l ans = some v) : wotsValidX l v :=
-  ((decodeHWotsV0_some_iff l ans v).mp h).1
-
 theorem decodeHWots0_validX {l : Nat} {ans : BitVec 256} {v : WotsDigits}
     (h : decodeHWots0 l ans = some v) : wotsValidX l v :=
-  ((decodeHWots0_some_iff l ans v).mp h).1.1
+  ((decodeHWots0_some_iff l ans v).mp h).1
 
-/-- The signer decoder only accepts skip-valid codewords. -/
-theorem decodeHWots0_skipOK {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWots0 l ans = some v) : skipOK l v = true :=
-  ((decodeHWots0_some_iff' l ans v).mp h).2
-
-/-- The gate's `SkipRule` for the signer decoder: an accepted codeword discloses at most 3 starts. -/
-theorem decodeHWots0_seedDigits_le {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWots0 l ans = some v) : seedDigits l v ≤ 3 :=
-  (skipOK_iff l v).mp (decodeHWots0_skipOK h)
-
-/-- Signer decoder to verifier decoder. -/
-theorem decodeHWotsTarget0_of_decodeHWots0 {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (h : decodeHWots0 l ans = some v) : decodeHWotsTarget l 0 ans = some v :=
-  ((decodeHWots0_some_iff' l ans v).mp h).1
-
-/-- Verifier-to-signer bridge on a skip-valid codeword (e.g. a signed codeword). -/
-theorem decodeHWots0_iff_of_skipOK {l : Nat} {ans : BitVec 256} {v : WotsDigits}
-    (hok : skipOK l v = true) :
-    decodeHWots0 l ans = some v ↔ decodeHWotsTarget l 0 ans = some v :=
-  decodeHWotsTargetS_iff_of_skipOK hok
-
-/-- Verifier carry-shift link (unchanged meaning: the filed decoder at carry `c` on a shifted answer
-is the filed decoder at carry `0`). -/
 theorem decodeHWotsTarget_carryShift (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTarget l c (carryShift l c y) = decodeHWotsTarget l 0 y :=
+    decodeHWotsTarget l c (carryShift l c y) = decodeHWots0 l y :=
   carryShift_decodeHWotsTarget hc y
 
-theorem decodeHWotsTarget_eq_V0_symm (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTarget l c y = decodeHWotsTarget l 0 ((carryShift l c).symm y) := by
+theorem decodeHWotsTarget_eq_decodeHWots0_symm (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
+    decodeHWotsTarget l c y = decodeHWots0 l ((carryShift l c).symm y) := by
   rw [← decodeHWotsTarget_carryShift l c hc ((carryShift l c).symm y), Equiv.apply_symm_apply]
-
-/-- Signer carry-shift link: the signer decoder at carry `c` on a shifted answer is `decodeHWots0`. -/
-theorem decodeHWotsTargetS_carryShift0 (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTargetS l c (carryShift l c y) = decodeHWots0 l y :=
-  decodeHWotsTargetS_carryShift hc y
-
-theorem decodeHWotsTargetS_eq_decodeHWots0_symm (l c : Nat) (hc : c < htCarryT l) (y : BitVec 256) :
-    decodeHWotsTargetS l c y = decodeHWots0 l ((carryShift l c).symm y) :=
-  decodeHWotsTargetS_eq_symm hc y
-
-/-- Verifier decoder at carry `c` on an answer, for a skip-valid codeword: the signer decoder at
-carry `0` on the unshifted answer. -/
-theorem decodeHWots0_symm_of_target {l c : Nat} (hc : c < htCarryT l) {y : BitVec 256}
-    {v : WotsDigits} (hok : skipOK l v = true) (h : decodeHWotsTarget l c y = some v) :
-    decodeHWots0 l ((carryShift l c).symm y) = some v := by
-  rw [decodeHWots0_iff_of_skipOK hok, ← decodeHWotsTarget_eq_V0_symm l c hc]; exact h
 
 noncomputable def validWotsEquiv (l : Nat) : ValidWots l ≃ Fin ((N_HTX l - 1) + 1) :=
   (unrankWotsEquiv l).symm.trans (finCongr (Nat.sub_add_cancel (nHtx_pos l)).symm)
@@ -382,16 +304,16 @@ theorem probOutput_sampleValidWots (l : Nat) (v : ValidWots l) :
   rw [Nat.sub_add_cancel (nHtx_pos l)]
 
 def decodeValidWots (l : Nat) (y : BitVec 256) : Option (ValidWots l) :=
-  match h : decodeHWotsV0 l y with
+  match h : decodeHWots0 l y with
   | none => none
-  | some w => some ⟨w, decodeHWotsV0_validX h⟩
+  | some w => some ⟨w, decodeHWots0_validX h⟩
 
 theorem decodeValidWots_eq_none_iff (l : Nat) (y : BitVec 256) :
-    decodeValidWots l y = none ↔ decodeHWotsV0 l y = none := by
+    decodeValidWots l y = none ↔ decodeHWots0 l y = none := by
   unfold decodeValidWots; split <;> simp_all
 
 theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l) :
-    decodeValidWots l y = some v ↔ decodeHWotsV0 l y = some v.1 := by
+    decodeValidWots l y = some v ↔ decodeHWots0 l y = some v.1 := by
   unfold decodeValidWots
   split
   · next h => simp [h]
@@ -400,7 +322,7 @@ theorem decodeValidWots_eq_some_iff (l : Nat) (y : BitVec 256) (v : ValidWots l)
     exact ⟨fun hv => congrArg Subtype.val hv, fun hw => Subtype.ext hw⟩
 
 theorem decodeValidWots_isSome_iff (l : Nat) (y : BitVec 256) :
-    (decodeValidWots l y).isSome = (decodeHWotsV0 l y).isSome := by
+    (decodeValidWots l y).isSome = (decodeHWots0 l y).isSome := by
   unfold decodeValidWots; split <;> simp_all
 
 def reencodeWots (l : Nat) (y : BitVec 256) (v : ValidWots l) : BitVec 256 :=
@@ -418,9 +340,9 @@ noncomputable def wotsAcceptEquiv (l : Nat) :
 private theorem wotsAcceptEquiv_fst (l : Nat) (a : {a : BitVec 256 // (decodeValidWots l a).isSome = true}) :
     decodeValidWots l a.1 = some (wotsAcceptEquiv l a).1 := by
   rw [decodeValidWots_eq_some_iff]
-  have ha0 : (decodeHWotsV0 l a.1).isSome = true := by rw [← decodeValidWots_isSome_iff]; exact a.2
+  have ha0 : (decodeHWots0 l a.1).isSome = true := by rw [← decodeValidWots_isSome_iff]; exact a.2
   obtain ⟨hlt, hcy⟩ := (decodeHWotsTarget_isSome_iff l 0 a.1).mp ha0
-  rw [decodeHWotsV0_some_iff]
+  rw [decodeHWots0_some_iff]
   have hrm : hWotsX144 a.1 % N_HTX l < N_HTX l := Nat.mod_lt _ (nHtx_pos l)
   refine ⟨unrankWots_validX hrm, hlt, ?_, hcy⟩
   exact (rankWots_unrankWots hrm).symm
@@ -1121,154 +1043,5 @@ theorem patchWotsPrefix_law (w : WotsLeaf) (mWots : Nat) :
         sampleVec (mWots - k) >>= fun b => pure (vecMerge k hk p b)] := by
     simp only [bind_assoc, pure_bind]
   rw [hOuter, evalSPMF_bind_left (patchWots_law w.l.val k), sampleVec_split_merge k mWots hk]
-
-
-/-! ### 5. PIS-2 skip rule (SKIP SEMANTICS = B): the capped search on planted vectors -/
-
-/-- A planted vector as an answer function of the counter (`0` past the end). -/
-def vecAns {M : Nat} (raw : Fin M → BitVec 256) (c : Nat) : BitVec 256 :=
-  if h : c < M then raw ⟨c, h⟩ else 0
-
-theorem vecAns_lt {M : Nat} (raw : Fin M → BitVec 256) (c : Fin M) : vecAns raw c.val = raw c := by
-  simp [vecAns, c.isLt]
-
-/-- `firstSome` is the pure first-hit search on the vector's answer function. -/
-theorem firstSome_eq_searchVal {β : Type} (dec : BitVec 256 → Option β) :
-    ∀ (M : Nat) (raw : Fin M → BitVec 256), firstSome dec M raw = searchVal (vecAns raw) dec M 0 := by
-  -- shifted form: `searchVal` started at `s` on a vector whose entry `i` sits at counter `s + i`
-  have key : ∀ (M s : Nat) (ans : Nat → BitVec 256) (raw : Fin M → BitVec 256),
-      (∀ i : Fin M, ans (s + i.val) = raw i) →
-      (fun p => (s + p.1, p.2)) <$> firstSome dec M raw = searchVal ans dec M s := by
-    intro M
-    induction M with
-    | zero => intro s ans raw _; rfl
-    | succ M ih =>
-      intro s ans raw hag
-      have h0 : ans s = raw 0 := by simpa using hag 0
-      unfold firstSome
-      simp only [searchVal, h0]
-      cases dec (raw 0) with
-      | some b => simp
-      | none =>
-        dsimp only
-        rw [← ih (s + 1) ans (fun i => raw i.succ) (fun i => by
-          have := hag i.succ; simp only [Fin.val_succ] at this
-          rwa [show s + (i.val + 1) = s + 1 + i.val by omega] at this)]
-        cases firstSome dec M (fun i => raw i.succ) with
-        | none => rfl
-        | some p => simp only [Option.map_eq_map, Option.map_some]; congr 2; omega
-  intro M raw
-  have := key M 0 (vecAns raw) raw (fun i => by simp [vecAns_lt])
-  simpa using this
-
-/-- Number of skipped hits (decoded by the filed carry-`0` decoder, failing `skipOK`) among the
-first `n` entries of a planted vector. -/
-def skipHitsVec (l : Nat) {M : Nat} (raw : Fin M → BitVec 256) (n : Nat) : Nat :=
-  skipHits (vecAns raw) (decodeHWotsTarget l 0) (skipOK l) 0 n
-
-/-- **Capped planted search** (pure form of the signer's `searchLoopSkip`, SKIP SEMANTICS = B):
-the first skip-valid hit (`firstSome` of the signer decoder `decodeHWots0`), rejected when more than
-`SKIP_K` skipped hits precede it. -/
-def firstSomeSkip (l M : Nat) (raw : Fin M → BitVec 256) : Option (Nat × WotsDigits) :=
-  match firstSome (decodeHWots0 l) M raw with
-  | some p => if skipHitsVec l raw p.1 ≤ SKIP_K then some p else none
-  | none => none
-
-theorem firstSomeSkip_eq_searchSkipVal (l M : Nat) (raw : Fin M → BitVec 256) :
-    firstSomeSkip l M raw =
-      searchSkipVal (vecAns raw) (decodeHWotsTarget l 0) (skipOK l) M 0 SKIP_K := by
-  rw [searchSkipVal_eq, firstSomeSkip, decodeHWots0_eq_filterOk, firstSome_eq_searchVal]
-  cases searchVal (vecAns raw) (filterOk (decodeHWotsTarget l 0) (skipOK l)) M 0 with
-  | none => rfl
-  | some p => simp [skipHitsVec]
-
-theorem firstSomeSkip_some {l M : Nat} {raw : Fin M → BitVec 256} {p : Nat × WotsDigits}
-    (h : firstSomeSkip l M raw = some p) :
-    firstSome (decodeHWots0 l) M raw = some p ∧ skipHitsVec l raw p.1 ≤ SKIP_K := by
-  unfold firstSomeSkip at h
-  cases hf : firstSome (decodeHWots0 l) M raw with
-  | none => rw [hf] at h; cases h
-  | some q =>
-    rw [hf] at h; dsimp only at h
-    split_ifs at h with hle
-    obtain rfl := Option.some.inj h
-    exact ⟨rfl, hle⟩
-
-theorem firstSomeSkip_of_firstSome {l M : Nat} {raw : Fin M → BitVec 256} {p : Nat × WotsDigits}
-    (h : firstSome (decodeHWots0 l) M raw = some p) (hk : skipHitsVec l raw p.1 ≤ SKIP_K) :
-    firstSomeSkip l M raw = some p := by
-  unfold firstSomeSkip; rw [h]; dsimp only; rw [if_pos hk]
-
-theorem firstSomeSkip_none_of {l M : Nat} {raw : Fin M → BitVec 256}
-    (h : firstSome (decodeHWots0 l) M raw = none) : firstSomeSkip l M raw = none := by
-  unfold firstSomeSkip; rw [h]
-
-/-- The planted capped search returns a skip-valid codeword at a counter of the skip-filtered prefix. -/
-theorem firstSomeSkip_some_spec {l M : Nat} {raw : Fin M → BitVec 256} {p : Nat × WotsDigits}
-    (h : firstSomeSkip l M raw = some p) :
-    ∃ hc : p.1 < M, decodeHWots0 l (raw ⟨p.1, hc⟩) = some p.2 ∧
-      (∀ c' (hc' : c' < p.1), decodeHWots0 l (raw ⟨c', lt_trans hc' hc⟩) = none) ∧
-      (∀ c, inSearchPrefix (decodeHWots0 l) M raw c ↔ c ≤ p.1) ∧
-      seedDigits l p.2 ≤ 3 ∧ wotsValidX l p.2 := by
-  obtain ⟨hf, _⟩ := firstSomeSkip_some h
-  obtain ⟨hc, hdec, hprev, hpref⟩ := firstSome_some_spec (decodeHWots0 l) M raw p.1 p.2 hf
-  exact ⟨hc, hdec, hprev, hpref, decodeHWots0_seedDigits_le hdec, decodeHWots0_validX hdec⟩
-
-/-- Agreement of two capped searches when the decodes agree on the filtered prefix of the second. -/
-theorem searchSkipVal_congr_prefix {β : Type} (ok : β → Bool) (dec1 dec2 : BitVec 256 → Option β)
-    (ans1 ans2 : Nat → BitVec 256) :
-    ∀ (fuel s k : Nat),
-      (∀ c, s ≤ c → c < s + fuel →
-        (∀ c', s ≤ c' → c' < c → filterOk dec2 ok (ans2 c') = none) → dec1 (ans1 c) = dec2 (ans2 c)) →
-      searchSkipVal ans1 dec1 ok fuel s k = searchSkipVal ans2 dec2 ok fuel s k := by
-  intro fuel
-  induction fuel with
-  | zero => intro s k _; rfl
-  | succ fuel ih =>
-    intro s k hag
-    have h0 : dec1 (ans1 s) = dec2 (ans2 s) :=
-      hag s le_rfl (by omega) (fun c' h1 h2 => absurd h2 (by omega))
-    simp only [searchSkipVal]
-    rw [h0]
-    cases hd : dec2 (ans2 s) with
-    | none =>
-      try dsimp only
-      refine ih (s + 1) k (fun c hc1 hc2 hpre => hag c (by omega) (by omega) (fun c' h1 h2 => ?_))
-      rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-      · simp [filterOk, hd]
-      · exact hpre c' (by omega) h2
-    | some v =>
-      try dsimp only
-      cases hok : ok v with
-      | true => rfl
-      | false =>
-        try dsimp only
-        cases k with
-        | zero => rfl
-        | succ k' =>
-          try dsimp only
-          refine ih (s + 1) k' (fun c hc1 hc2 hpre => hag c (by omega) (by omega) (fun c' h1 h2 => ?_))
-          rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-          · simp [filterOk, hd, hok]
-          · exact hpre c' (by omega) h2
-
-/-- **Signer search on planted answers.** If the oracle answers the layer-`l` counters of the
-skip-filtered prefix with carry-shifted planted values, the signer's capped search (filed target
-decoder at carry `t`, `skipOK`, budget `SKIP_K`) returns the capped planted search. -/
-theorem eval_searchLoopSkip_eq_firstSomeSkip (h : Hash) (qAt : Nat → Query) (l t : Nat)
-    (ht : t < htCarryT l) (M : Nat) (raw : Fin M → BitVec 256)
-    (hag : ∀ c : Fin M, inSearchPrefix (decodeHWots0 l) M raw c.val →
-      h (qAt c.val) = carryShift l t (raw c)) :
-    evalWithAnswerFn h (searchLoopSkip qAt (decodeHWotsTarget l t) (skipOK l) M 0 SKIP_K) =
-      firstSomeSkip l M raw := by
-  rw [evalWithAnswerFn_searchLoopSkip, firstSomeSkip_eq_searchSkipVal]
-  apply searchSkipVal_congr_prefix
-  intro c _ hc hpre
-  have hc' : c < M := by omega
-  have hin : inSearchPrefix (decodeHWots0 l) M raw c := by
-    refine ⟨hc', fun c' hc'' => ?_⟩
-    have := hpre c' (Nat.zero_le _) hc''
-    rwa [vecAns_lt raw ⟨c', lt_trans hc'' hc'⟩] at this
-  rw [hag ⟨c, hc'⟩ hin, decodeHWotsTarget_carryShift l t ht, vecAns_lt raw ⟨c, hc'⟩]
 
 end ShrincsGolfCandidate.M167_2832.SecPatch

@@ -8,9 +8,9 @@ Proves `V_signIdeal_le : ∀ sk msg, V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16`,
 with `REJ_CAP = 19`).
 
 Because `REJ_CAP = 19` terminates the loop after at most 20 rejections (`Ujt 20 = 1`),
-the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 20,373`, ..., `Ujt 19 = 21,746`,
+the contracting integer potential `Ujt : Nat → Nat` (`Ujt 0 = 20,130`, ..., `Ujt 19 = 21,729`,
 `Ujt 20 = 1`) closes all 20 levels by a single `decide +kernel` check with ZERO growing regime,
-giving `zSign^(388894 + 1) · Ujt 0 ≤ 64,477 < 65,536 = 2^16`.
+giving `zSign^(392638 + 1) · Ujt 0 ≤ 64,402 < 65,536 = 2^16`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -22,7 +22,6 @@ open ShrincsGolfCandidate.M167_2832.BgsCode
 open ShrincsGolfCandidate.M167_2832.WotsCode
 open ShrincsGolfCandidate.M167_2832.Scheme
 open ShrincsGolfCandidate.M167_2832.BudgetWitnesses
-open ShrincsGolfCandidate.M167_2832.WotsSkip (SKIP_K)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 1200000
@@ -35,7 +34,7 @@ set_option linter.constructorNameAsVariable false
 noncomputable def zL3r : ℝ := ((zL3Pre_SN : ℝ) / zL3Pre_SD * 2 ^ zL3Pre_IP) * zrR
 noncomputable def zFr : ℝ := (zFr_SN : ℝ) / zFr_SD * 2 ^ zFr_IP
 
-noncomputable def zSibR (l : Nat) : ℝ := if l < 3 then (1006 : ℝ) / 1000 else 1
+noncomputable def zSibR (l : Nat) : ℝ := if l < 3 then (5017 : ℝ) / 5000 else 1
 
 noncomputable def zTr : Nat → ℝ
   | 0 => (zTr0_SN : ℝ) / zTr0_SD * 2 ^ zTr0_IP
@@ -62,7 +61,7 @@ theorem zTr_nonneg (l : Nat) : 0 ≤ zTr l := by rcases l with _ | _ | _ | k <;>
 theorem zRr_nonneg (l : Nat) : 0 ≤ zRr l := by rcases l with _ | _ | _ | k <;> simp only [zRr] <;> positivity
 theorem Sr_nonneg (l : Nat) : 0 ≤ Sr l := by rcases l with _ | _ | _ | k <;> simp only [Sr] <;> positivity
 
-theorem zL3_le : zSign ^ (388894 + 1) ≤ ENNReal.ofReal zL3r := by
+theorem zL3_le : zSign ^ (392638 + 1) ≤ ENNReal.ofReal zL3r := by
   rw [pow_succ, zL3r, ENNReal.ofReal_mul (by positivity)]
   exact mul_le_mul' (zSign_pow_le zL3Pre_N zL3Pre_IP zL3Pre_FA zL3Pre_SN zL3Pre_SD (by decide)
     zL3Pre_pow_ok.1 zL3Pre_pow_ok.2) zSign_le_zr
@@ -74,16 +73,16 @@ theorem zF_le : zSign ^ BGS_SIGN_BLOCKS ≤ ENNReal.ofReal zFr := by
     zFr_pow_ok.1 zFr_pow_ok.2)
 
 theorem zSib_le {l : Nat} (hl : l < D_LAYERS) : zSign ^ htSibCost l ≤ ENNReal.ofReal (zSibR l) := by
-  have h1130 : 16 * 1130 * 1024 ≤ (1024 * 0 + 5) * BUDGET_SIGN ∧ 2 ^ 5 * 1000 ^ 1024 ≤ 1006 ^ 1024 := by
+  have h1109 : 16 * 1109 * 1024 ≤ (1024 * 0 + 5) * BUDGET_SIGN ∧ 2 ^ 5 * 5000 ^ 1024 ≤ 5017 ^ 1024 := by
     decide +kernel
   have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hcases with rfl | rfl | rfl | rfl
-  · have hle : zSign ^ htSibCost 0 ≤ zSign ^ 1130 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1130 0 5 1006 1000 (by decide) h1130.1 h1130.2)
-  · have hle : zSign ^ htSibCost 1 ≤ zSign ^ 1130 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1130 0 5 1006 1000 (by decide) h1130.1 h1130.2)
-  · have hle : zSign ^ htSibCost 2 ≤ zSign ^ 1130 := pow_le_pow_right₀ one_le_zSign (by decide)
-    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1130 0 5 1006 1000 (by decide) h1130.1 h1130.2)
+  · have hle : zSign ^ htSibCost 0 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
+    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
+  · have hle : zSign ^ htSibCost 1 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
+    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
+  · have hle : zSign ^ htSibCost 2 ≤ zSign ^ 1109 := pow_le_pow_right₀ one_le_zSign (by decide)
+    exact hle.trans (by simpa [zSibR] using zSign_pow_le 1109 0 5 5017 5000 (by decide) h1109.1 h1109.2)
   · simp [htSibCost, zSibR]
 
 theorem zSibTree_le {l : Nat} (hl : l < D_LAYERS) :
@@ -170,231 +169,12 @@ theorem Fl_le {l : Nat} (hl : l < D_LAYERS) :
     ← ENNReal.ofReal_pow (fmR_nonneg l), ← mul_assoc]
   exact mul_le_mul' (mul_le_mul' (zSib_le hl) (zR_le hl)) (ENNReal.ofReal_le_ofReal (ht_range_fail l hl))
 
-/-! ### 1b. PIS-2 skip rule B (`SKIP_K = 6`): signer fail mass, skipped-hit ratio, capped search -/
-
-/-- Signer-accept count (skip-filtered codewords) of layer `l` out of `2^144`. -/
-def nAccS (l : Nat) : Nat := K_HIT_144 * WotsSkip.N_SKIP l
-
-theorem nAccS_le (l : Nat) : nAccS l ≤ 2 ^ 144 := by
-  have h1 : K_HIT_144 * WotsSkip.N_SKIP l ≤ K_HIT_144 * N_HTX l :=
-    Nat.mul_le_mul_left _ (WotsSkip.nSkip_le_nHtx l)
-  have h2 : K_HIT_144 * N_HTX l ≤ K_HIT_144 * htCarryT l * N_HTX l := by
-    rw [Nat.mul_assoc, Nat.mul_comm (htCarryT l), ← Nat.mul_assoc]
-    exact Nat.le_mul_of_pos_right _ (htCarryT_pos l)
-  have h3 := wots_x144_cap l
-  unfold nAccS; omega
-
-/-- Exact fail mass of the signer decoder (filed target decoder at carry `c`, then `skipOK`). -/
-theorem failMass_decodeHWotsTargetS (l c : Nat) (hc : c < htCarryT l) :
-    failMass (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l)) =
-      ((2 ^ 144 - nAccS l : Nat) : ENNReal) / 2 ^ 144 := by
-  have hcard : Fintype.card {u : BitVec 256 //
-      WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l) u = none} = (2 ^ 144 - nAccS l) * 2 ^ 112 := by
-    have hadd := card_decode_none_add_some (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l))
-    have hsome : Fintype.card {u : BitVec 256 //
-        (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l) u).isSome = true} = nAccS l * 2 ^ 112 := by
-      have h0 := WotsSkip.card_decodeHWotsTargetS_some l c hc
-      rw [← Fintype.card_subtype] at h0
-      exact (Fintype.card_congr (Equiv.refl _)).trans h0
-    rw [hsome] at hadd
-    have hle : nAccS l ≤ 2 ^ 144 := nAccS_le l
-    have hmul : (2 ^ 144 - nAccS l) * 2 ^ 112 + nAccS l * 2 ^ 112 = 2 ^ 256 := by
-      rw [← Nat.add_mul, Nat.sub_add_cancel hle, ← pow_add]
-    exact Nat.add_right_cancel (hadd.trans hmul.symm)
-  rw [failMass_eq_card_subtype, hcard, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have h2 : (2 : ENNReal) ^ 256 = (2 : ENNReal) ^ 144 * (2 : ENNReal) ^ 112 := by rw [← pow_add]
-  rw [h2, ENNReal.mul_div_mul_right _ _ (ENNReal.pow_ne_zero (by norm_num) _)
-    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)]
-
-noncomputable def fmSR (l : Nat) : ℝ := ((2 ^ 144 - nAccS l : Nat) : ℝ) / 2 ^ 144
-
-theorem fmSR_nonneg (l : Nat) : 0 ≤ fmSR l := by unfold fmSR; positivity
-
-theorem failMass_decodeHWotsTargetS_eq (l c : Nat) (hc : c < htCarryT l) :
-    failMass (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l)) = ENNReal.ofReal (fmSR l) := by
-  rw [failMass_decodeHWotsTargetS l c hc, fmSR, ENNReal.ofReal_div_of_pos (by positivity)]
-  simp
-
-/-- **Row numerics (2828 row; `SR` and `htMaxCtr` of lit2828 use `N_SKIP`)**: the success potential. -/
-theorem htSf_stepS {l : Nat} (hl : l < D_LAYERS) :
-    zSign * ((1 - ENNReal.ofReal (fmSR l)) + ENNReal.ofReal (fmSR l) * htSf l) ≤ htSf l := by
-  have hle := nAccS_le l
-  have h1 : 1 - ENNReal.ofReal (fmSR l) = ENNReal.ofReal ((nAccS l : ℝ) / 2 ^ 144) := by
-    symm
-    refine ENNReal.eq_sub_of_add_eq ENNReal.ofReal_ne_top ?_
-    rw [← ENNReal.ofReal_add (by positivity) (fmSR_nonneg l)]
-    have hsum : (nAccS l : ℝ) / 2 ^ 144 + fmSR l = 1 := by
-      unfold fmSR
-      rw [Nat.cast_sub hle]
-      push_cast
-      ring
-    rw [hsum, ENNReal.ofReal_one]
-  rw [h1, htSf]
-  refine (mul_le_mul' zSign_le_zr le_rfl).trans ?_
-  rw [← ENNReal.ofReal_mul (fmSR_nonneg l), ← ENNReal.ofReal_add (by positivity) (mul_nonneg (fmSR_nonneg l) (Sr_nonneg l)),
-    ← ENNReal.ofReal_mul zrR_nonneg]
-  apply ENNReal.ofReal_le_ofReal
-  set sn : Nat := if l = 2 then SR2_NUM else SR0_NUM
-  set sd : Nat := if l = 2 then SR2_DEN else SR0_DEN
-  have hSr : Sr l = (sn : ℝ) / (sd : ℝ) := by
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-    rcases hcases with rfl | rfl | rfl | rfl <;> simp [Sr, sn, sd]
-  have hsdPos : (0 : ℝ) < (sd : ℝ) := by
-    dsimp [sd]; split_ifs <;> positivity
-  have hnat : ZR_NUM * (nAccS l * sd + (2 ^ 144 - nAccS l) * sn) ≤ ZR_DEN * 2 ^ 144 * sn := by
-    dsimp [sn, sd]
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-    rcases hcases with rfl | rfl | rfl | rfl <;> decide +kernel
-  have hR : ((ZR_NUM * (nAccS l * sd + (2 ^ 144 - nAccS l) * sn) : Nat) : ℝ) ≤
-      ((ZR_DEN * 2 ^ 144 * sn : Nat) : ℝ) := by
-    exact_mod_cast hnat
-  rw [hSr]
-  unfold zrR fmSR
-  have hDpos : (0 : ℝ) < (ZR_DEN : ℝ) * 2 ^ 144 * (sd : ℝ) := by unfold ZR_DEN; positivity
-  rw [← mul_le_mul_iff_left₀ hDpos]
-  have hlhs : ((ZR_NUM : ℝ) / ZR_DEN * ((nAccS l : ℝ) / 2 ^ 144 +
-      ((2 ^ 144 - nAccS l : Nat) : ℝ) / 2 ^ 144 * ((sn : ℝ) / sd))) * ((ZR_DEN : ℝ) * 2 ^ 144 * sd) =
-      ((ZR_NUM * (nAccS l * sd + (2 ^ 144 - nAccS l) * sn) : Nat) : ℝ) := by
-    have h1' : (ZR_DEN : ℝ) ≠ 0 := by unfold ZR_DEN; positivity
-    have h2' : (sd : ℝ) ≠ 0 := hsdPos.ne'
-    push_cast; field_simp
-  have hrhs : ((sn : ℝ) / sd) * ((ZR_DEN : ℝ) * 2 ^ 144 * sd) =
-      ((ZR_DEN * 2 ^ 144 * sn : Nat) : ℝ) := by
-    have h2' : (sd : ℝ) ≠ 0 := hsdPos.ne'
-    push_cast; field_simp; ring
-  rw [hlhs, hrhs]
-  exact hR
-
-/-- **Row numerics (2828 row)**: the counter range certifies `fmS^R ≤ 2^-B`. -/
-theorem fmSR_pow_le {l : Nat} (hl : l < D_LAYERS) : fmSR l ^ htMaxCtr l ≤ ((1 : ℝ) / 2) ^ htPrBits l := by
-  have hle := nAccS_le l
-  have hA : (0 : ℝ) < 2 ^ 144 := by positivity
-  have hcast : ((2 ^ 144 - nAccS l : Nat) : ℝ) = (2 : ℝ) ^ 144 - (nAccS l : ℝ) := by
-    rw [Nat.cast_sub hle]; push_cast; ring
-  unfold fmSR
-  rw [hcast]
-  apply pow_one_sub_le_inv_two_pow_quad (by positivity) (by exact_mod_cast hle) hA
-  have hnat : 2 * htPrBits l * 6931471808 * (2 ^ 144) ^ 2 ≤
-      (2 * nAccS l * 2 ^ 144 + nAccS l ^ 2) * htMaxCtr l * 10000000000 := by
-    have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-    rcases hcases with rfl | rfl | rfl | rfl <;> decide +kernel
-  have hR : ((2 * htPrBits l * 6931471808 * (2 ^ 144) ^ 2 : Nat) : ℝ) ≤
-      (((2 * nAccS l * 2 ^ 144 + nAccS l ^ 2) * htMaxCtr l * 10000000000 : Nat) : ℝ) := by
-    exact_mod_cast hnat
-  push_cast at hR
-  linarith
-
-/-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
-def qNumB : Nat → Nat
-  | 2 => 22
-  | _ => 1401
-
-def qDenB : Nat → Nat
-  | 2 => 1000000
-  | _ => 10000000
-
-theorem qDenB_pos (l : Nat) : 0 < qDenB l := by rcases l with _ | _ | _ | k <;> simp [qDenB]
-
-/-- `q_l^(SKIP_K + 1)` as a real. -/
-noncomputable def qR7 (l : Nat) : ℝ := ((qNumB l : ℝ) / qDenB l) ^ (SKIP_K + 1)
-
-theorem qR7_nonneg (l : Nat) : 0 ≤ qR7 l := by unfold qR7; positivity
-
-/-- Row-generic (`decide +kernel` evaluates `N_SKIP` on either row). -/
-theorem skipRatio_leB (l : Nat) (hl : l < D_LAYERS) :
-    (N_HTX l - WotsSkip.N_SKIP l) * qDenB l ≤ qNumB l * N_HTX l := by
-  have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
-  rcases hcases with rfl | rfl | rfl | rfl <;> decide +kernel
-
-/-- Skipped hits are at most a `q_l` fraction of the hits, at any carry. -/
-theorem prob_skipBad_le (l c : Nat) (hc : c < htCarryT l) (hl : l < D_LAYERS) :
-    Pr[fun u => ¬ decodeHWotsTarget l c u = none ∧
-        ¬ (∃ v, decodeHWotsTarget l c u = some v ∧ WotsSkip.skipOK l v = true) |
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      ((qNumB l : ℝ≥0∞) / qDenB l) *
-        Pr[fun u => ¬ decodeHWotsTarget l c u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-  classical
-  have hbad_iff : ∀ u, (¬ decodeHWotsTarget l c u = none ∧
-        ¬ (∃ v, decodeHWotsTarget l c u = some v ∧ WotsSkip.skipOK l v = true)) ↔
-      ((decodeHWotsTarget l c u).isSome = true ∧
-        ¬ (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l) u).isSome = true) := by
-    intro u
-    unfold WotsSkip.filterOk
-    cases hd : decodeHWotsTarget l c u with
-    | none => simp
-    | some v => cases hok : WotsSkip.skipOK l v <;> simp [hok]
-  have hhit_iff : ∀ u, (¬ decodeHWotsTarget l c u = none) ↔ (decodeHWotsTarget l c u).isSome = true := by
-    intro u; cases decodeHWotsTarget l c u <;> simp
-  have hcH : (Finset.univ.filter fun u : BitVec 256 => (decodeHWotsTarget l c u).isSome = true).card =
-      K_HIT_144 * N_HTX l * 2 ^ 112 := card_decodeHWotsTarget_some l c hc
-  have hcG : (Finset.univ.filter fun u : BitVec 256 =>
-      (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l) u).isSome = true).card =
-      K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 := WotsSkip.card_decodeHWotsTargetS_some l c hc
-  have hsub : (Finset.univ.filter fun u : BitVec 256 =>
-      (WotsSkip.filterOk (decodeHWotsTarget l c) (WotsSkip.skipOK l) u).isSome = true) ⊆
-      (Finset.univ.filter fun u : BitVec 256 => (decodeHWotsTarget l c u).isSome = true) := by
-    intro u hu
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-    exact WotsSkip.decodeHWotsTargetS_isSome_le hu
-  have hcB : (Finset.univ.filter fun u : BitVec 256 => ¬ decodeHWotsTarget l c u = none ∧
-        ¬ (∃ v, decodeHWotsTarget l c u = some v ∧ WotsSkip.skipOK l v = true)).card =
-      K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 := by
-    rw [← hcH, ← hcG, ← Finset.card_sdiff_of_subset hsub]
-    refine congrArg Finset.card ?_
-    ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff, hbad_iff]
-  have hcH' : (Finset.univ.filter fun u : BitVec 256 => ¬ decodeHWotsTarget l c u = none).card =
-      K_HIT_144 * N_HTX l * 2 ^ 112 := by
-    rw [← hcH]; refine congrArg Finset.card ?_; ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hhit_iff]
-  have hN := skipRatio_leB l hl
-  have hnat : (K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112) * qDenB l ≤
-      qNumB l * (K_HIT_144 * N_HTX l * 2 ^ 112) := by
-    have e : K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112 =
-        (N_HTX l - WotsSkip.N_SKIP l) * (K_HIT_144 * 2 ^ 112) := by
-      rw [Nat.sub_mul]; ring_nf
-    rw [e]
-    calc (N_HTX l - WotsSkip.N_SKIP l) * (K_HIT_144 * 2 ^ 112) * qDenB l
-        = ((N_HTX l - WotsSkip.N_SKIP l) * qDenB l) * (K_HIT_144 * 2 ^ 112) := by ring
-      _ ≤ (qNumB l * N_HTX l) * (K_HIT_144 * 2 ^ 112) := Nat.mul_le_mul_right _ hN
-      _ = qNumB l * (K_HIT_144 * N_HTX l * 2 ^ 112) := by ring
-  rw [probEvent_uniformSample, probEvent_uniformSample, hcB, hcH']
-  set cB : Nat := K_HIT_144 * N_HTX l * 2 ^ 112 - K_HIT_144 * WotsSkip.N_SKIP l * 2 ^ 112
-  set cH : Nat := K_HIT_144 * N_HTX l * 2 ^ 112
-  set T : ℝ≥0∞ := (Fintype.card (BitVec 256) : ℝ≥0∞)
-  have hden : (qDenB l : ℝ≥0∞) ≠ 0 := by exact_mod_cast (qDenB_pos l).ne'
-  have hden' : (qDenB l : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
-  have hkey : (cB : ℝ≥0∞) ≤ ((qNumB l : ℝ≥0∞) / qDenB l) * (cH : ℝ≥0∞) := by
-    have e : ((qNumB l : ℝ≥0∞) / qDenB l) * (cH : ℝ≥0∞) = ((qNumB l : ℝ≥0∞) * cH) / qDenB l := by
-      rw [div_eq_mul_inv, div_eq_mul_inv, mul_right_comm]
-    rw [e, ENNReal.le_div_iff_mul_le (Or.inl hden) (Or.inl hden')]
-    exact_mod_cast hnat
-  calc (cB : ℝ≥0∞) / T ≤ (((qNumB l : ℝ≥0∞) / qDenB l) * (cH : ℝ≥0∞)) / T := ENNReal.div_le_div_right hkey _
-    _ = ((qNumB l : ℝ≥0∞) / qDenB l) * ((cH : ℝ≥0∞) / T) := by rw [mul_div_assoc]
-
-/-- Failure coefficient of one layer under B: exhaustion plus the skip cap. -/
-theorem Fl_leS {l : Nat} (hl : l < D_LAYERS) :
-    zSign ^ htSibCost l * ((zSign * ENNReal.ofReal (fmSR l)) ^ htMaxCtr l +
-        zSign ^ htMaxCtr l * ((qNumB l : ℝ≥0∞) / qDenB l) ^ (SKIP_K + 1)) ≤
-      ENNReal.ofReal (zSibR l * zRr l * ((1 / 2) ^ htPrBits l + qR7 l)) := by
-  have hq : ((qNumB l : ℝ≥0∞) / qDenB l) ^ (SKIP_K + 1) = ENNReal.ofReal (qR7 l) := by
-    rw [qR7, ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_div_of_pos (by exact_mod_cast qDenB_pos l),
-      ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
-  rw [hq, mul_pow, ← ENNReal.ofReal_pow (fmSR_nonneg l), mul_add,
-    ENNReal.ofReal_mul (mul_nonneg (zSibR_nonneg l) (zRr_nonneg l)),
-    ENNReal.ofReal_add (by positivity) (qR7_nonneg l), ENNReal.ofReal_mul (zSibR_nonneg l), mul_add]
-  refine add_le_add ?_ ?_
-  · rw [← mul_assoc]
-    exact mul_le_mul' (mul_le_mul' (zSib_le hl) (zR_le hl)) (ENNReal.ofReal_le_ofReal (fmSR_pow_le hl))
-  · rw [← mul_assoc]
-    exact mul_le_mul' (mul_le_mul' (zSib_le hl) (zR_le hl)) le_rfl
-
 /-! ### 2. Affine Attempt Bounds (`HB0`, `HB2`) & 21-Entry Contracting Potential `Ujt` -/
 
-noncomputable def a0R : ℝ := (2316909729 : ℝ) / 1000000
-noncomputable def b0R : ℝ := (104512 : ℝ) / 4000000000
-noncomputable def a2R : ℝ := 160741
-noncomputable def b2R : ℝ := 1484
+noncomputable def a0R : ℝ := (2282912911 : ℝ) / 1000000
+noncomputable def b0R : ℝ := (78236 : ℝ) / 4000000000
+noncomputable def a2R : ℝ := 93832
+noncomputable def b2R : ℝ := 866
 
 noncomputable def fmMsgR : ℝ := ((HMSG_DEN_174 - HMSG_PASS_174 : Nat) : ℝ) / (HMSG_DEN_174 : ℝ)
 noncomputable def pAccR : ℝ := (HMSG_PASS_174 : ℝ) / (HMSG_DEN_174 : ℝ)
@@ -408,7 +188,7 @@ theorem pAccR_nonneg : 0 ≤ pAccR := by unfold pAccR; positivity
 
 /-- Exact 4-layer affine recurrence `hbRec L0 l (next, X)` with failure continuation `X`. -/
 noncomputable def hbRec (L0 l : Nat) (next X : ℝ) : ℝ :=
-  if L0 ≤ l then Sr l * zTr l * next + zSibR l * zRr l * ((1 / 2) ^ htPrBits l + qR7 l) * X
+  if L0 ≤ l then Sr l * zTr l * next + zSibR l * zRr l * (1 / 2) ^ htPrBits l * X
   else zRr l * (zTr l * next + zSibR l * X)
 
 noncomputable def hb4 (L0 : Nat) (X : ℝ) : ℝ :=
@@ -417,9 +197,9 @@ noncomputable def hb4 (L0 : Nat) (X : ℝ) : ℝ :=
 theorem hb4_0_le {X : ℝ} (hX : 0 ≤ X) : hb4 0 X ≤ a0R + b0R * X := by
   have hlin : hb4 0 X =
       (Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (Sr 3 * zTr 3)))) +
-      (Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1 * zRr 1 * ((1 / 2) ^ htPrBits 1 + qR7 1)) +
-        zSibR 0 * zRr 0 * ((1 / 2) ^ htPrBits 0 + qR7 0)) * X := by
+      (Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1 * zRr 1 * (1 / 2) ^ htPrBits 1) +
+        zSibR 0 * zRr 0 * (1 / 2) ^ htPrBits 0) * X := by
     unfold hb4 hbRec
     simp only [Nat.zero_le, ↓reduceIte]
     ring
@@ -428,32 +208,32 @@ theorem hb4_0_le {X : ℝ} (hX : 0 ≤ X) : hb4 0 X ≤ a0R + b0R * X := by
     unfold a0R Sr zTr SR0_NUM SR0_DEN SR2_NUM SR2_DEN
       zTr0_SN zTr0_SD zTr0_IP zTr1_SN zTr1_SD zTr1_IP zTr2_SN zTr2_SD zTr2_IP zTr3_SN zTr3_SD zTr3_IP
     norm_num
-  have hb3 : zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3) ≤ (1 : ℝ) / 10 ^ 20 := by
-    unfold zSibR zRr htPrBits qR7 qNumB qDenB zRr3_SN zRr3_SD zRr3_IP; norm_num [SKIP_K]
-  have hb : Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-      zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1 * zRr 1 * ((1 / 2) ^ htPrBits 1 + qR7 1)) +
-      zSibR 0 * zRr 0 * ((1 / 2) ^ htPrBits 0 + qR7 0) ≤ b0R := by
-    have hstep : Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1 * zRr 1 * ((1 / 2) ^ htPrBits 1 + qR7 1)) +
-        zSibR 0 * zRr 0 * ((1 / 2) ^ htPrBits 0 + qR7 0) ≤
+  have hb3 : zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3 ≤ (1 : ℝ) / 10 ^ 20 := by
+    unfold zSibR zRr htPrBits zRr3_SN zRr3_SD zRr3_IP; norm_num
+  have hb : Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+      zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1 * zRr 1 * (1 / 2) ^ htPrBits 1) +
+      zSibR 0 * zRr 0 * (1 / 2) ^ htPrBits 0 ≤ b0R := by
+    have hstep : Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1 * zRr 1 * (1 / 2) ^ htPrBits 1) +
+        zSibR 0 * zRr 0 * (1 / 2) ^ htPrBits 0 ≤
         Sr 0 * zTr 0 * (Sr 1 * zTr 1 * (Sr 2 * zTr 2 * ((1 : ℝ) / 10 ^ 20) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1 * zRr 1 * ((1 / 2) ^ htPrBits 1 + qR7 1)) +
-        zSibR 0 * zRr 0 * ((1 / 2) ^ htPrBits 0 + qR7 0) := by
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1 * zRr 1 * (1 / 2) ^ htPrBits 1) +
+        zSibR 0 * zRr 0 * (1 / 2) ^ htPrBits 0 := by
       have := Sr_nonneg 0; have := zTr_nonneg 0; have := Sr_nonneg 1; have := zTr_nonneg 1
       have := Sr_nonneg 2; have := zTr_nonneg 2
       gcongr
     refine hstep.trans ?_
     unfold b0R Sr zTr zSibR zRr htPrBits SR0_NUM SR0_DEN SR2_NUM SR2_DEN
       zTr0_SN zTr0_SD zTr0_IP zTr1_SN zTr1_SD zTr1_IP zTr2_SN zTr2_SD zTr2_IP
-      zRr0_SN zRr0_SD zRr0_IP zRr1_SN zRr1_SD zRr1_IP zRr2_SN zRr2_SD zRr2_IP qR7 qNumB qDenB
-    norm_num [SKIP_K]
+      zRr0_SN zRr0_SD zRr0_IP zRr1_SN zRr1_SD zRr1_IP zRr2_SN zRr2_SD zRr2_IP
+    norm_num
   exact add_le_add ha (mul_le_mul_of_nonneg_right hb hX)
 
 theorem hb4_2_le {X : ℝ} (hX : 0 ≤ X) : hb4 2 X ≤ a2R + b2R * X := by
   have hlin : hb4 2 X =
       (zRr 0 * zTr 0 * (zRr 1 * zTr 1 * (Sr 2 * zTr 2 * (Sr 3 * zTr 3)))) +
-      (zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1)) + zSibR 0)) * X := by
+      (zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1)) + zSibR 0)) * X := by
     unfold hb4 hbRec
     simp only [show ¬ ((2 : Nat) ≤ 0) by decide, show ¬ ((2 : Nat) ≤ 1) by decide,
       show (2 : Nat) ≤ 2 by decide, show (2 : Nat) ≤ 3 by decide, ↓reduceIte]
@@ -464,46 +244,46 @@ theorem hb4_2_le {X : ℝ} (hX : 0 ≤ X) : hb4 2 X ≤ a2R + b2R * X := by
       zTr0_SN zTr0_SD zTr0_IP zTr1_SN zTr1_SD zTr1_IP zTr2_SN zTr2_SD zTr2_IP zTr3_SN zTr3_SD zTr3_IP
       zRr0_SN zRr0_SD zRr0_IP zRr1_SN zRr1_SD zRr1_IP
     norm_num
-  have hb3 : zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3) ≤ (1 : ℝ) / 10 ^ 20 := by
-    unfold zSibR zRr htPrBits qR7 qNumB qDenB zRr3_SN zRr3_SD zRr3_IP; norm_num [SKIP_K]
-  have hb : zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-      zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1)) + zSibR 0) ≤ b2R := by
-    have hstep : zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * ((1 / 2) ^ htPrBits 3 + qR7 3)) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1)) + zSibR 0) ≤
+  have hb3 : zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3 ≤ (1 : ℝ) / 10 ^ 20 := by
+    unfold zSibR zRr htPrBits zRr3_SN zRr3_SD zRr3_IP; norm_num
+  have hb : zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+      zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1)) + zSibR 0) ≤ b2R := by
+    have hstep : zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * (zSibR 3 * zRr 3 * (1 / 2) ^ htPrBits 3) +
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1)) + zSibR 0) ≤
         zRr 0 * (zTr 0 * (zRr 1 * (zTr 1 * (Sr 2 * zTr 2 * ((1 : ℝ) / 10 ^ 20) +
-        zSibR 2 * zRr 2 * ((1 / 2) ^ htPrBits 2 + qR7 2)) + zSibR 1)) + zSibR 0) := by
+        zSibR 2 * zRr 2 * (1 / 2) ^ htPrBits 2) + zSibR 1)) + zSibR 0) := by
       have := zRr_nonneg 0; have := zTr_nonneg 0; have := zRr_nonneg 1; have := zTr_nonneg 1
       have := Sr_nonneg 2; have := zTr_nonneg 2
       gcongr
     refine hstep.trans ?_
     unfold b2R Sr zTr zSibR zRr htPrBits SR2_NUM SR2_DEN
       zTr0_SN zTr0_SD zTr0_IP zTr1_SN zTr1_SD zTr1_IP zTr2_SN zTr2_SD zTr2_IP
-      zRr0_SN zRr0_SD zRr0_IP zRr1_SN zRr1_SD zRr1_IP zRr2_SN zRr2_SD zRr2_IP qR7 qNumB qDenB
-    norm_num [SKIP_K]
+      zRr0_SN zRr0_SD zRr0_IP zRr1_SN zRr1_SD zRr1_IP zRr2_SN zRr2_SD zRr2_IP
+    norm_num
   exact add_le_add ha (mul_le_mul_of_nonneg_right hb hX)
 
 /-- Contracting integer potential `Ujt j` (`j = 0..20`), capped at `REJ_CAP = 19` (`Ujt 20 = 1`). -/
 def Ujt : Nat → Nat
-  | 0 => 20373
-  | 1 => 20443
-  | 2 => 20513
-  | 3 => 20583
-  | 4 => 20654
-  | 5 => 20725
-  | 6 => 20797
-  | 7 => 20869
-  | 8 => 20942
-  | 9 => 21016
-  | 10 => 21090
-  | 11 => 21164
-  | 12 => 21239
-  | 13 => 21314
-  | 14 => 21390
-  | 15 => 21467
-  | 16 => 21544
-  | 17 => 21622
-  | 18 => 21700
-  | 19 => 21746
+  | 0 => 20130
+  | 1 => 20209
+  | 2 => 20289
+  | 3 => 20370
+  | 4 => 20451
+  | 5 => 20532
+  | 6 => 20615
+  | 7 => 20698
+  | 8 => 20782
+  | 9 => 20866
+  | 10 => 20951
+  | 11 => 21037
+  | 12 => 21123
+  | 13 => 21210
+  | 14 => 21298
+  | 15 => 21387
+  | 16 => 21476
+  | 17 => 21567
+  | 18 => 21657
+  | 19 => 21729
   | _ => 1
 
 theorem one_le_Ujt (j : Nat) : 1 ≤ Ujt j := by
@@ -516,13 +296,13 @@ def levelCheckNat (j : Nat) : Bool :=
   let uj := Ujt j
   let ujn := Ujt (j + 1)
   -- Common denominator: D = ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000
-  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2316909729 * 4000) / 4000000000, b0R = 104512 / 4000000000
+  -- Scale zFr = (zFr_SN * 4) / zFr_SD, a0R = (2282912911 * 4000) / 4000000000, b0R = 78236 / 4000000000
   let M_L1 := 416 * 512 * 992
   let ZFN := zFr_SN * 4
   let ZFD := zFr_SD
   let B0D := 4000000000
-  let hb0N := 2316909729 * 4000 + 104512 * ujn
-  let hb2N := (160741 + 1484 * ujn) * B0D
+  let hb0N := 2282912911 * 4000 + 78236 * ujn
+  let hb2N := (93832 + 866 * ujn) * B0D
   let lhs := ZR_NUM * (
     (HMSG_DEN_174 - HMSG_PASS_174) * uj * M_L1 * ZFD * B0D +
     HMSG_PASS_174 * (
@@ -547,8 +327,8 @@ theorem levelOK_real {j : Nat} (hj : j < 20) :
       (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
       HMSG_PASS_174 * (
         j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-        (416 * 512 * 992) * (zFr_SN * 4) * (2316909729 * 4000 + 104512 * Ujt (j + 1)) +
-        j * (zFr_SN * 4) * ((160741 + 1484 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) ≤
+        (416 * 512 * 992) * (zFr_SN * 4) * (2282912911 * 4000 + 78236 * Ujt (j + 1)) +
+        j * (zFr_SN * 4) * ((93832 + 866 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) ≤
       ((ZR_DEN * HMSG_DEN_174 * (416 * 512 * 992) * zFr_SD * 4000000000 * Ujt j : Nat) : ℝ) := by
     exact_mod_cast hnat
   set D : ℝ := (ZR_DEN : ℝ) * (HMSG_DEN_174 : ℝ) * (416 * 512 * 992 : ℝ) * (zFr_SD : ℝ) * (4000000000 : ℝ)
@@ -563,8 +343,8 @@ theorem levelOK_real {j : Nat} (hj : j < 20) :
         (HMSG_DEN_174 - HMSG_PASS_174) * Ujt j * (416 * 512 * 992) * zFr_SD * 4000000000 +
         HMSG_PASS_174 * (
           j * (512 * 992) * Ujt j * zFr_SD * 4000000000 +
-          (416 * 512 * 992) * (zFr_SN * 4) * (2316909729 * 4000 + 104512 * Ujt (j + 1)) +
-          j * (zFr_SN * 4) * ((160741 + 1484 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) := by
+          (416 * 512 * 992) * (zFr_SN * 4) * (2282912911 * 4000 + 78236 * Ujt (j + 1)) +
+          j * (zFr_SN * 4) * ((93832 + 866 * Ujt (j + 1)) * 4000000000))) : Nat) : ℝ) := by
     unfold D zrR fmMsgR pAccR zFr a0R b0R a2R b2R zFr_IP
     have h1 : (ZR_DEN : ℝ) ≠ 0 := by unfold ZR_DEN; positivity
     have h2 : (HMSG_DEN_174 : ℝ) ≠ 0 := by unfold HMSG_DEN_174; positivity
@@ -579,222 +359,6 @@ theorem levelOK_real {j : Nat} (hj : j < 20) :
 theorem zL3_U0_le : zL3r * (Ujt 0 : ℝ) ≤ (2 : ℝ) ^ 16 := by
   unfold zL3r zrR Ujt zL3Pre_SN zL3Pre_SD zL3Pre_IP ZR_NUM ZR_DEN
   norm_num
-
-/-- Three-way split of an expectation under the uniform draw. -/
-theorem ev_split3_le (N G : BitVec 256 → Prop) [DecidablePred N] [DecidablePred G] (x y w : ENNReal)
-    (g : BitVec 256 → ENNReal) (hg : ∀ u, g u ≤ if N u then x else if G u then y else w) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g ≤
-      Pr[N | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * x +
-        Pr[fun u => ¬ N u ∧ G u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * y +
-          Pr[fun u => ¬ N u ∧ ¬ G u | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] * w := by
-  calc expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) g
-      ≤ expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-          (fun u => ((if N u then 1 else 0) * x + (if ¬ N u ∧ G u then 1 else 0) * y) +
-            (if ¬ N u ∧ ¬ G u then 1 else 0) * w) :=
-        expectedValue_mono _ fun u => (hg u).trans (by by_cases hN : N u <;> by_cases hG : G u <;> simp [hN, hG])
-    _ = _ := by
-        rw [expectedValue_add, expectedValue_add, expectedValue_mul_const, expectedValue_mul_const,
-          expectedValue_mul_const, expectedValue_ite_one, expectedValue_ite_one, expectedValue_ite_one]
-
-/-- Value after a skipped hit with remaining budget `k`: fail (`Xf`) at `k = 0`, else `next (k - 1)`. -/
-def capY (next : Nat → ENNReal) (Xf : ENNReal) : Nat → ENNReal
-  | 0 => Xf
-  | k' + 1 => next k'
-
-/-- Fresh capped counter search (PIS-2 skip rule B, budget `k`) followed by continuation `g`. -/
-theorem V_searchLoopSkip_cont {β γ : Type} (z S q : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
-    (decode : BitVec 256 → Option β) (ok : β → Bool)
-    (bound : Nat) (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
-    (hinj : ∀ s s', s < bound → s' < bound → inputs s = inputs s' → s = s')
-    (g : Option (Nat × β) → OracleComp HashSpec γ) (Xs Xf : ENNReal) (R : RCache → Prop)
-    (hR : ∀ c s u, s < bound → R c → R (c.cacheQuery (inputs s) u))
-    (hgs : ∀ c ctr v u, R c → decode u = some v → ok v = true → V z (g (some (ctr, v))) c ≤ Xs)
-    (hgf : ∀ c, R c → V z (g none) c ≤ Xf)
-    (hS : z * ((1 - failMass (WotsSkip.filterOk decode ok)) + failMass (WotsSkip.filterOk decode ok) * S) ≤ S)
-    (hq : Pr[fun u => ¬ decode u = none ∧ ¬ (∃ v, decode u = some v ∧ ok v = true) |
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      q * Pr[fun u => ¬ decode u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))]) :
-    ∀ fuel ctr0 k, ctr0 + fuel ≤ bound → ∀ c, R c → (∀ s, ctr0 ≤ s → s < bound → c (inputs s) = none) →
-      V z (WotsSkip.searchLoopSkip inputs decode ok fuel ctr0 k >>= g) c ≤
-        S * Xs + ((z * failMass (WotsSkip.filterOk decode ok)) ^ fuel + z ^ fuel * q ^ (k + 1)) * Xf := by
-  classical
-  set mN := Pr[fun u => decode u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmN
-  set mG := Pr[fun u => ¬ decode u = none ∧ (∃ v, decode u = some v ∧ ok v = true) |
-    ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmG
-  set mB := Pr[fun u => ¬ decode u = none ∧ ¬ (∃ v, decode u = some v ∧ ok v = true) |
-    ($ᵗ BitVec 256 : ProbComp (BitVec 256))] with hmB
-  set fmS := failMass (WotsSkip.filterOk decode ok) with hfmS
-  -- masses
-  have hNot : Pr[fun u => ¬ decode u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = mG + mB := by
-    rw [hmG, hmB, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-    refine tsum_congr fun u => ?_
-    by_cases h1 : decode u = none <;> by_cases h2 : (∃ v, decode u = some v ∧ ok v = true) <;> simp [h1, h2]
-  have hNH : mN + (mG + mB) = 1 := by
-    rw [← hNot, hmN]
-    have h := probEvent_not_uniform (fun u => decode u = none)
-    rw [h]; exact add_tsub_cancel_of_le probEvent_le_one
-  have hfm : fmS = mN + mB := by
-    rw [hfmS, failMass_eq_probEvent, hmN, hmB, probEvent_eq_tsum_ite, probEvent_eq_tsum_ite,
-      probEvent_eq_tsum_ite, ← ENNReal.tsum_add]
-    refine tsum_congr fun u => ?_
-    unfold WotsSkip.filterOk
-    cases hd : decode u with
-    | none => simp
-    | some v => cases hok : ok v <;> simp [hok]
-  have hG1 : 1 - fmS = mG := by
-    rw [hfm, ← hNH]
-    rw [show mN + (mG + mB) = (mN + mB) + mG by ring]
-    exact ENNReal.add_sub_cancel_left (by
-      have : mN + mB ≤ 1 := by rw [← hNH]; exact add_le_add le_rfl le_add_self
-      exact ne_top_of_le_ne_top ENNReal.one_ne_top this)
-  have hqN : mN * q + mB ≤ q :=
-    calc mN * q + mB ≤ mN * q + q * (mG + mB) := add_le_add le_rfl (hNot ▸ hq)
-      _ = q * (mN + (mG + mB)) := by ring
-      _ = q := by rw [hNH, mul_one]
-  have hS' : z * (mG + (mN + mB) * S) ≤ S := by rw [← hG1, ← hfm]; exact hS
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro ctr0 k _ c hRc _
-    simp only [WotsSkip.searchLoopSkip, pure_bind, pow_zero, one_mul]
-    calc V z (g none) c ≤ Xf := hgf c hRc
-      _ ≤ (1 + q ^ (k + 1)) * Xf := le_mul_of_one_le_left bot_le le_self_add
-      _ ≤ S * Xs + (1 + q ^ (k + 1)) * Xf := le_add_self
-  | succ fuel ih =>
-    intro ctr0 k hb c hRc hfresh
-    rw [searchLoopSkip_succ, bind_assoc, V_query, hblk ctr0 (by omega),
-      expectedValue_ro_fresh _ _ (hfresh ctr0 le_rfl (by omega))]
-    have hfresh' : ∀ u, ∀ s, ctr0 + 1 ≤ s → s < bound → (c.cacheQuery (inputs ctr0) u) (inputs s) = none := by
-      intro u s hs hsb
-      rw [QueryCache.cacheQuery_of_ne]
-      · exact hfresh s (by omega) hsb
-      · intro heq; have := hinj s ctr0 hsb (by omega) heq; omega
-    have hstep := ev_split3_le (fun u => decode u = none) (fun u => ∃ v, decode u = some v ∧ ok v = true)
-      (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k + 1)) * Xf) Xs
-      (capY (fun k' => S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1)) * Xf) Xf k)
-      (fun u => V z ((match decode u with
-          | none => WotsSkip.searchLoopSkip inputs decode ok fuel (ctr0 + 1) k
-          | some v =>
-              if ok v = true then pure (some (ctr0, v))
-              else match k with
-                | 0 => pure none
-                | k' + 1 => WotsSkip.searchLoopSkip inputs decode ok fuel (ctr0 + 1) k') >>= g)
-          (c.cacheQuery (inputs ctr0) u))
-      (fun u => by
-        have hRu := hR c ctr0 u (by omega) hRc
-        cases hd : decode u with
-        | none =>
-          simp only [if_true]
-          exact ih (ctr0 + 1) k (by omega) _ hRu (hfresh' u)
-        | some v =>
-          simp only [reduceCtorEq, if_false]
-          cases hok : ok v with
-          | true =>
-            have hG : ∃ v', some v = some v' ∧ ok v' = true := ⟨v, rfl, hok⟩
-            simp only [if_true, pure_bind, hG]
-            exact hgs _ ctr0 v u hRu hd hok
-          | false =>
-            have hG : ¬ ∃ v', some v = some v' ∧ ok v' = true := by
-              rintro ⟨v', hv', h'⟩; cases hv'; rw [hok] at h'; cases h'
-            simp only [Bool.false_eq_true, if_false, hG]
-            cases k with
-            | zero => simp only [pure_bind, capY]; exact hgf _ hRu
-            | succ k' => simp only [capY]; exact ih (ctr0 + 1) k' (by omega) _ hRu (hfresh' u))
-    -- `hstep : E ≤ mN * X1 + mG * Xs + mB * Y`
-    rw [← hmN, ← hmG, ← hmB] at hstep
-    calc z ^ 1 * expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) _
-        ≤ z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k + 1)) * Xf) + mG * Xs +
-            mB * capY (fun k' => S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1)) * Xf) Xf k) := by
-          rw [pow_one]; exact mul_le_mul' le_rfl hstep
-      _ ≤ S * Xs + ((z * fmS) ^ (fuel + 1) + z ^ (fuel + 1) * q ^ (k + 1)) * Xf := by
-          cases k with
-          | zero =>
-            change z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (0 + 1)) * Xf) + mG * Xs + mB * Xf) ≤ _
-            -- Xs part ≤ S * Xs; Xf part ≤ ...
-            have hz1 : (1 : ENNReal) ≤ z ^ fuel := one_le_pow₀ hz
-            calc z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (0 + 1)) * Xf) + mG * Xs + mB * Xf)
-                = (z * (mG + mN * S)) * Xs + (z * mN * (z * fmS) ^ fuel + z * z ^ fuel * (mN * q) + z * mB) * Xf := by ring
-              _ ≤ S * Xs + ((z * fmS) ^ (fuel + 1) + z ^ (fuel + 1) * q ^ (0 + 1)) * Xf := by
-                refine add_le_add ?_ (mul_le_mul' ?_ le_rfl)
-                · refine mul_le_mul' (le_trans ?_ hS') le_rfl
-                  exact mul_le_mul' le_rfl (add_le_add le_rfl (mul_le_mul' le_self_add le_rfl))
-                · have h1 : z * mN * (z * fmS) ^ fuel ≤ (z * fmS) ^ (fuel + 1) := by
-                    rw [pow_succ, hfm]
-                    calc z * mN * (z * (mN + mB)) ^ fuel ≤ z * (mN + mB) * (z * (mN + mB)) ^ fuel :=
-                          mul_le_mul' (mul_le_mul' le_rfl le_self_add) le_rfl
-                      _ = (z * (mN + mB)) ^ fuel * (z * (mN + mB)) := by ring
-                  have h2 : z * z ^ fuel * (mN * q) + z * mB ≤ z ^ (fuel + 1) * q ^ (0 + 1) := by
-                    calc z * z ^ fuel * (mN * q) + z * mB ≤ z * z ^ fuel * (mN * q) + z * z ^ fuel * mB :=
-                          add_le_add le_rfl (mul_le_mul' (le_mul_of_one_le_right bot_le hz1) le_rfl)
-                      _ = z * z ^ fuel * (mN * q + mB) := by ring
-                      _ ≤ z * z ^ fuel * q := mul_le_mul' le_rfl hqN
-                      _ = z ^ (fuel + 1) * q ^ (0 + 1) := by ring
-                  calc z * mN * (z * fmS) ^ fuel + z * z ^ fuel * (mN * q) + z * mB
-                      = z * mN * (z * fmS) ^ fuel + (z * z ^ fuel * (mN * q) + z * mB) := by ring
-                    _ ≤ (z * fmS) ^ (fuel + 1) + z ^ (fuel + 1) * q ^ (0 + 1) := add_le_add h1 h2
-          | succ k' =>
-            change z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1 + 1)) * Xf) + mG * Xs +
-              mB * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1)) * Xf)) ≤ _
-            calc z * (mN * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1 + 1)) * Xf) + mG * Xs +
-                  mB * (S * Xs + ((z * fmS) ^ fuel + z ^ fuel * q ^ (k' + 1)) * Xf))
-                = (z * (mG + (mN + mB) * S)) * Xs +
-                    (z * (mN + mB) * (z * fmS) ^ fuel + z * z ^ fuel * q ^ (k' + 1) * (mN * q + mB)) * Xf := by ring
-              _ ≤ S * Xs + ((z * fmS) ^ (fuel + 1) + z ^ (fuel + 1) * q ^ (k' + 1 + 1)) * Xf := by
-                refine add_le_add (mul_le_mul' hS' le_rfl) (mul_le_mul' ?_ le_rfl)
-                refine add_le_add (le_of_eq ?_) ?_
-                · rw [hfm]; ring
-                · calc z * z ^ fuel * q ^ (k' + 1) * (mN * q + mB) ≤ z * z ^ fuel * q ^ (k' + 1) * q :=
-                        mul_le_mul' le_rfl hqN
-                    _ = z ^ (fuel + 1) * q ^ (k' + 1 + 1) := by ring
-
-/-- Possibly cached capped counter search followed by continuation `g`. -/
-theorem V_searchLoopSkip_crude {β γ : Type} (z : ENNReal) (hz : 1 ≤ z) (inputs : Nat → Query)
-    (decode : BitVec 256 → Option β) (ok : β → Bool) (bound : Nat)
-    (hblk : ∀ c, c < bound → (inputs c).blocks = 1)
-    (g : Option (Nat × β) → OracleComp HashSpec γ) (X : ENNReal) (R : RCache → Prop)
-    (hR : ∀ c s u, s < bound → R c → R (c.cacheQuery (inputs s) u))
-    (hgs : ∀ c ctr v u, R c → decode u = some v → ok v = true → V z (g (some (ctr, v))) c ≤ X)
-    (hgf : ∀ c, R c → V z (g none) c ≤ X) :
-    ∀ fuel ctr0 k, ctr0 + fuel ≤ bound → ∀ c, R c →
-      V z (WotsSkip.searchLoopSkip inputs decode ok fuel ctr0 k >>= g) c ≤ z ^ fuel * X := by
-  intro fuel
-  induction fuel with
-  | zero =>
-    intro ctr0 k _ c hRc
-    simp only [WotsSkip.searchLoopSkip, pure_bind, pow_zero, one_mul]
-    exact hgf c hRc
-  | succ fuel ih =>
-    intro ctr0 k hb c hRc
-    rw [searchLoopSkip_succ, bind_assoc, V_query, hblk ctr0 (by omega)]
-    have hbnd : ∀ y ∈ support ((HashSpec.randomOracle (inputs ctr0)).run c),
-        V z ((match decode y.1 with
-          | none => WotsSkip.searchLoopSkip inputs decode ok fuel (ctr0 + 1) k
-          | some v =>
-              if ok v = true then pure (some (ctr0, v))
-              else match k with
-                | 0 => pure none
-                | k' + 1 => WotsSkip.searchLoopSkip inputs decode ok fuel (ctr0 + 1) k') >>= g) y.2 ≤
-          z ^ fuel * X := by
-      intro y hy
-      have hRy : R y.2 := by
-        rcases mem_support_ro _ c y hy with ⟨_, h2⟩ | ⟨_, h2⟩
-        · rw [h2]; exact hRc
-        · rw [h2]; exact hR c ctr0 y.1 (by omega) hRc
-      have hX1 : X ≤ z ^ fuel * X := le_mul_of_one_le_left bot_le (one_le_pow₀ hz)
-      cases hd : decode y.1 with
-      | none => exact ih (ctr0 + 1) k (by omega) _ hRy
-      | some v =>
-        dsimp only
-        cases hok : ok v with
-        | true => simp only [if_true, pure_bind]; exact (hgs _ ctr0 v y.1 hRy hd hok).trans hX1
-        | false =>
-          simp only [Bool.false_eq_true, if_false]
-          cases k with
-          | zero => simp only [pure_bind]; exact (hgf _ hRy).trans hX1
-          | succ k' => exact ih (ctr0 + 1) k' (by omega) _ hRy
-    rw [pow_one, pow_succ, mul_comm (z ^ fuel) z, mul_assoc]
-    exact mul_le_mul' le_rfl (expectedValue_le_of_support hbnd)
-
 
 /-! ### 3. Single-Layer & 4-Layer Attempt Moment Bounds -/
 
@@ -891,8 +455,7 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
     else do let (raw, _) ← htLeafM skSeed ly tree (lf ^^^ 1) none; pure (merkleNodeOf raw)
   let contM : Node → OracleComp HashSpec γ := fun auth0 =>
     let (a0Rem, targetT) := auth0Strip ly auth0
-    WotsSkip.searchLoopSkip (fun ctr => wireHWots ly tree lf ctr curL curR) (decodeHWotsTarget ly targetT)
-      (WotsSkip.skipOK ly) (htMaxCtr ly) 0 WotsSkip.SKIP_K >>=
+    searchLoop (fun ctr => wireHWots ly tree lf ctr curL curR) (decodeHWotsTarget ly targetT) (htMaxCtr ly) 0 >>=
     fun found =>
       match found with
       | none => k none
@@ -964,8 +527,7 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
   let boundCont : ENNReal :=
     if L0 ≤ ly then
       htSf ly * (zSign ^ htTreeCost ly * ENNReal.ofReal Xs) +
-        ((zSign * ENNReal.ofReal (fmSR ly)) ^ htMaxCtr ly +
-          zSign ^ htMaxCtr ly * ((qNumB ly : ℝ≥0∞) / qDenB ly) ^ (SKIP_K + 1)) * ENNReal.ofReal Xf
+        (zSign * failMass (decodeHWotsTarget ly 0)) ^ htMaxCtr ly * ENNReal.ofReal Xf
     else
       zSign ^ htMaxCtr ly * (zSign ^ htTreeCost ly * ENNReal.ofReal Xs + ENNReal.ofReal Xf)
   have hcont : ∀ auth0 c1, Sub c0 gd.posNat ly c1 → V zSign (contM auth0) c1 ≤ boundCont := by
@@ -990,9 +552,9 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
              pure (ctr, (auth0Strip ly auth0).1, s1Nd, restChs, l3Heap.authMid lf, 0, 0)) >>= fun res => k (some res)
     have hTgtLt : (auth0Strip ly auth0).2 < htCarryT ly := by
       unfold auth0Strip; exact Nat.mod_lt _ (htCarryT_pos ly)
-    have hfmS : failMass (WotsSkip.filterOk (decodeHWotsTarget ly (auth0Strip ly auth0).2) (WotsSkip.skipOK ly)) =
-        ENNReal.ofReal (fmSR ly) :=
-      failMass_decodeHWotsTargetS_eq ly _ hTgtLt
+    have hfmEq : failMass (decodeHWotsTarget ly (auth0Strip ly auth0).2) =
+        failMass (decodeHWotsTarget ly 0) :=
+      failMass_decodeHWotsTarget_eq_zero ly _ hTgtLt
     have hcov : ∀ s, s < htMaxCtr ly → covL ly gd.posNat (wireHWots ly tree lf s curL curR) := by
       intro s hs
       exact ⟨s, curL, curR, lt_trans hs (htMaxCtr_lt_pow24 ly), by rw [hlfEq]⟩
@@ -1051,8 +613,8 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
       refine (V_bind_le zSign treeM (fun res => k (some res)) c' (ENNReal.ofReal Xs) fun x hx =>
         hks x.1 x.2 (Sub_run htreeOQ (fun q hq => Or.inl hq) hsc x hx)).trans ?_
       exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign treeM (htTreeCost ly) htreeCB c') le_rfl
-    change V zSign (WotsSkip.searchLoopSkip (fun ctr => wireHWots ly tree lf ctr curL curR)
-        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (WotsSkip.skipOK ly) (htMaxCtr ly) 0 WotsSkip.SKIP_K >>= gCont) c1 ≤ _
+    change V zSign (searchLoop (fun ctr => wireHWots ly tree lf ctr curL curR)
+        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (htMaxCtr ly) 0 >>= gCont) c1 ≤ _
     split_ifs with hL0
     · have hfresh : ∀ s, 0 ≤ s → s < htMaxCtr ly → c1 (wireHWots ly tree lf s curL curR) = none := by
         intro s _ hs
@@ -1061,15 +623,13 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
         rintro (ht | ⟨l', hl', hc'⟩)
         · have := queryTag_of_covL hq; simp [TAG_H_WOTS] at this; omega
         · exact covL_layer_ne hly hl' (gd_posNat_lt_pow38 gd) hq hc'
-      have hv := V_searchLoopSkip_cont zSign (htSf ly) ((qNumB ly : ℝ≥0∞) / qDenB ly) one_le_zSign
-        (fun ctr => wireHWots ly tree lf ctr curL curR)
-        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (WotsSkip.skipOK ly) (htMaxCtr ly)
+      have hv := V_searchLoop_cont zSign (htSf ly) (fun ctr => wireHWots ly tree lf ctr curL curR)
+        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (htMaxCtr ly)
         (fun c _ => blocks_wireHWots _ _ _ _ _ _) hhinj gCont
         (zSign ^ htTreeCost ly * ENNReal.ofReal Xs) (ENNReal.ofReal Xf)
-        (Sub c0 gd.posNat (ly + 1)) hR (fun c' ctr v u hsc hdec _ => hgs c' ctr v u hsc hdec) hkf
-        (by rw [hfmS]; exact htSf_stepS hly) (prob_skipBad_le ly _ hTgtLt hly)
-        (htMaxCtr ly) 0 WotsSkip.SKIP_K (by omega) c1 (Sub_mono (by omega) hsub1) hfresh
-      rwa [hfmS] at hv
+        (Sub c0 gd.posNat (ly + 1)) hR hgs hkf
+        (by rw [hfmEq]; exact htSf_step hly) (htMaxCtr ly) 0 (by omega) c1 (Sub_mono (by omega) hsub1) hfresh
+      rwa [hfmEq] at hv
     · have hgs2 : ∀ c' ctr wdigs u, Sub c0 gd.posNat (ly + 1) c' →
           decodeHWotsTarget ly (auth0Strip ly auth0).2 u = some wdigs →
           V zSign (gCont (some (ctr, wdigs))) c' ≤
@@ -1079,12 +639,12 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
           V zSign (gCont none) c' ≤
             zSign ^ htTreeCost ly * ENNReal.ofReal Xs + ENNReal.ofReal Xf :=
         fun c' hsc => (hkf c' hsc).trans le_add_self
-      exact V_searchLoopSkip_crude zSign one_le_zSign (fun ctr => wireHWots ly tree lf ctr curL curR)
-        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (WotsSkip.skipOK ly) (htMaxCtr ly)
+      exact V_searchLoop_crude zSign one_le_zSign (fun ctr => wireHWots ly tree lf ctr curL curR)
+        (decodeHWotsTarget ly (auth0Strip ly auth0).2) (htMaxCtr ly)
         (fun c _ => blocks_wireHWots _ _ _ _ _ _) gCont
         (zSign ^ htTreeCost ly * ENNReal.ofReal Xs + ENNReal.ofReal Xf)
-        (Sub c0 gd.posNat (ly + 1)) hR (fun c' ctr v u hsc hdec _ => hgs2 c' ctr v u hsc hdec) hkf2
-        (htMaxCtr ly) 0 WotsSkip.SKIP_K (by omega) c1 (Sub_mono (by omega) hsub1)
+        (Sub c0 gd.posNat (ly + 1)) hR hgs2 hkf2
+        (htMaxCtr ly) 0 (by omega) c1 (Sub_mono (by omega) hsub1)
   -- Combine outer auth0 cost `zSign ^ htSibCost ly` with `hcont` and convert to `ENNReal.ofReal (hbRec L0 ly Xs Xf)`!
   refine (V_bind_le zSign authM contM c boundCont fun x hx => hcont x.1 x.2 (hsubAfter x hx)).trans ?_
   refine (mul_le_mul' hVauth le_rfl).trans ?_
@@ -1092,22 +652,20 @@ theorem V_signHtLayerM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDi
   unfold hbRec
   split_ifs with hL0
   · have hLHS : zSign ^ htSibCost ly * (htSf ly * (zSign ^ htTreeCost ly * ENNReal.ofReal Xs) +
-        ((zSign * ENNReal.ofReal (fmSR ly)) ^ htMaxCtr ly +
-          zSign ^ htMaxCtr ly * ((qNumB ly : ℝ≥0∞) / qDenB ly) ^ (SKIP_K + 1)) * ENNReal.ofReal Xf) =
+        (zSign * failMass (decodeHWotsTarget ly 0)) ^ htMaxCtr ly * ENNReal.ofReal Xf) =
         htSf ly * (zSign ^ (htSibCost ly + htTreeCost ly) * ENNReal.ofReal Xs) +
-        (zSign ^ htSibCost ly * ((zSign * ENNReal.ofReal (fmSR ly)) ^ htMaxCtr ly +
-          zSign ^ htMaxCtr ly * ((qNumB ly : ℝ≥0∞) / qDenB ly) ^ (SKIP_K + 1))) * ENNReal.ofReal Xf := by
+        (zSign ^ htSibCost ly * (zSign * failMass (decodeHWotsTarget ly 0)) ^ htMaxCtr ly) * ENNReal.ofReal Xf := by
       rw [pow_add]; ring
     rw [hLHS]
     rw [ENNReal.ofReal_add (by have := Sr_nonneg ly; have := zTr_nonneg ly; positivity)
-          (by have := zSibR_nonneg ly; have := zRr_nonneg ly; have := qR7_nonneg ly; positivity),
+          (by have := zSibR_nonneg ly; have := zRr_nonneg ly; positivity),
       ENNReal.ofReal_mul (mul_nonneg (Sr_nonneg ly) (zTr_nonneg ly)),
       ENNReal.ofReal_mul (Sr_nonneg ly),
-      ENNReal.ofReal_mul (by have := zSibR_nonneg ly; have := zRr_nonneg ly; have := qR7_nonneg ly; positivity)]
+      ENNReal.ofReal_mul (by have := zSibR_nonneg ly; have := zRr_nonneg ly; positivity)]
     refine add_le_add ?_ ?_
     · rw [mul_assoc]
       exact mul_le_mul' le_rfl (mul_le_mul' (zSibTree_le hly) le_rfl)
-    · exact mul_le_mul' (Fl_leS hly) le_rfl
+    · exact mul_le_mul' (Fl_le hly) le_rfl
   · have hLHS : zSign ^ htSibCost ly * (zSign ^ htMaxCtr ly * (zSign ^ htTreeCost ly * ENNReal.ofReal Xs + ENNReal.ofReal Xf)) =
         zSign ^ htMaxCtr ly * (zSign ^ (htSibCost ly + htTreeCost ly) * ENNReal.ofReal Xs + zSign ^ htSibCost ly * ENNReal.ofReal Xf) := by
       rw [pow_add]; ring
@@ -1130,7 +688,7 @@ theorem V_signAttemptM_cont (skSeed : BitVec 128) (l3Heap : L3Heap) (r : RVal) (
   have hbRec_nn : ∀ l {a b : ℝ}, 0 ≤ a → 0 ≤ b → 0 ≤ hbRec L0 l a b := by
     intro l a b ha hb
     unfold hbRec; split_ifs <;>
-      have := Sr_nonneg l <;> have := zTr_nonneg l <;> have := zSibR_nonneg l <;> have := zRr_nonneg l <;> have := qR7_nonneg l <;> positivity
+      have := Sr_nonneg l <;> have := zTr_nonneg l <;> have := zSibR_nonneg l <;> have := zRr_nonneg l <;> positivity
   have hb3_nn : 0 ≤ hbRec L0 3 1 X := hbRec_nn 3 zero_le_one hX0
   have hb2_nn : 0 ≤ hbRec L0 2 (hbRec L0 3 1 X) X := hbRec_nn 2 hb3_nn hX0
   have hb1_nn : 0 ≤ hbRec L0 1 (hbRec L0 2 (hbRec L0 3 1 X) X) X := hbRec_nn 1 hb2_nn hX0
@@ -1717,7 +1275,7 @@ theorem V_signIdealWithFuel_le (fuel : Nat) (hf : fuel ≤ M_FTS) (sk : SecretKe
     refine onlyQueries_bind (onlyQueries_mono (fun q hq => by omega) (onlyQueries_buildL3HeapM _ _)) fun _ =>
       onlyQueries_bind ?_ fun _ => onlyQueries_pure _ _
     rw [onlyQueries_hQuery, queryTag_wirePrfMsg]; decide
-  have hpreCB : ∀ h : Hash, compBlocks h preM ≤ 388894 + 1 := by
+  have hpreCB : ∀ h : Hash, compBlocks h preM ≤ 392638 + 1 := by
     intro h
     dsimp only [preM]
     rw [compBlocks_bind, compBlocks_buildL3HeapM_false, compBlocks_bind, compBlocks_hQuery,
@@ -1736,7 +1294,7 @@ theorem V_signIdealWithFuel_le (fuel : Nat) (hf : fuel ≤ M_FTS) (sk : SecretKe
     apply congrArg; funext _; rw [pure_bind]
   rw [hrewrite]
   have hVpre : V zSign preM ∅ ≤ ENNReal.ofReal zL3r :=
-    (V_of_compBlocks_le zSign one_le_zSign preM (388894 + 1) hpreCB ∅).trans zL3_le
+    (V_of_compBlocks_le zSign one_le_zSign preM (392638 + 1) hpreCB ∅).trans zL3_le
   refine (V_bind_le zSign preM (fun p => signTryLoopMemo (skSeedOf sk) msg p.1 p.2 fuel 0 0 [] []) ∅
     (Ujt 0 : ENNReal) fun x hx => ?_).trans ?_
   · have hfr : ∀ q, queryTag q ≥ 3 → x.2 q = none := fun q hq =>

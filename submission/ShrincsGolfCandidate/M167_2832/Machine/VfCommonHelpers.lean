@@ -29,7 +29,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 
-set_option maxRecDepth 40000
+set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-! ============================================================================
@@ -315,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 136#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -352,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (140#64 : Word).toNat = 140 from rfl,
+  have hcmp : (hi >>> 56).ult 136#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (136#64 : Word).toNat = 136 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -663,21 +663,21 @@ theorem Dp0InMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
   refine ⟨fun j hj => (heq _ (by omega)).trans ((hdp k hk).1 j hj),
           fun sv hsv => (heq _ (by omega)).trans ((hdp k hk).2 sv hsv)⟩
 
-/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..838`) for Shape A. -/
+/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..840`) for Shape A. -/
 def cumAVal (idx : Nat) : Nat :=
-  mitmPref 43 41 11 11 411 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 411 (idx / 2)
+  mitmPref 43 41 11 11 419 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 419 (idx / 2)
 
-/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`825 × 16 B = 13,200 B`). -/
+/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`841 × 16 B = 13,456 B`). -/
 def CumAInMem (s : MachineState) : Prop :=
-  ∀ idx ≤ 824,
+  ∀ idx ≤ 840,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx % 2 ^ 64) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 
 theorem CumAInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     (hc : CumAInMem s) (hm : MemEqOutside ranges s t)
-    (hr : ∀ rng ∈ ranges, rng.2 ≤ 0x40000 ∨ 0x43470 ≤ rng.1) : CumAInMem t := by
+    (hr : ∀ rng ∈ ranges, rng.2 ≤ 0x40000 ∨ 0x43490 ≤ rng.1) : CumAInMem t := by
   intro idx hidx
-  have heq : ∀ off < 0x3470, t.getMem (ADDR_CUM_A + BitVec.ofNat 64 off) = s.getMem (ADDR_CUM_A + BitVec.ofNat 64 off) := by
+  have heq : ∀ off < 0x3490, t.getMem (ADDR_CUM_A + BitVec.ofNat 64 off) = s.getMem (ADDR_CUM_A + BitVec.ofNat 64 off) := by
     intro off hoff
     have htoNat : (ADDR_CUM_A + BitVec.ofNat 64 off).toNat = 0x40000 + off := by
       rw [BitVec.toNat_add, show ADDR_CUM_A.toNat = 0x40000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega

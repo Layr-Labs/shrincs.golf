@@ -423,34 +423,15 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
   classical
   simp [sampleRem]
 
-/-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w` (PIS-2 skip rule B: the capped
-planted search `firstSomeSkip`, the same function as `plantedWots`). -/
+/-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w`. -/
 noncomputable def wotsTarget (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (w : WotsLeaf) :
     Option (Nat × WotsDigits) :=
-  firstSomeSkip w.l.val (htSearchCap M_WOTS w.l.val)
+  firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
     (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w))
 
 theorem plantedWots_eq_wotsTarget (ω : FullSecrets M_FTS M_WOTS) (l : Fin D_LAYERS)
     (pos : Fin (2 ^ H_TOTAL)) :
     plantedWots ω l pos = wotsTarget ω.wotsRaw (wotsLeafOfPos l pos) := rfl
-
-/-- A recorded target is the uncapped skip-filtered first hit. -/
-theorem wotsTarget_firstSome {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {w : WotsLeaf}
-    {p : Nat × WotsDigits} (h : wotsTarget wotsRaw w = some p) :
-    firstSome (decodeHWots0 w.l.val) (htSearchCap M_WOTS w.l.val)
-      (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val) (wotsRaw w)) = some p :=
-  (firstSomeSkip_some h).1
-
-/-- **Skip rule on recorded targets**: every recorded target codeword discloses at most 3 starts
-(`#{c < htL | htW - 1 ≤ wotsNat cw c} ≤ 3`) and is verifier-valid. -/
-theorem wotsTarget_seedDigits_le {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {w : WotsLeaf}
-    {p : Nat × WotsDigits} (h : wotsTarget wotsRaw w = some p) :
-    (Finset.univ.filter (fun c : Fin (htL w.l.val) => htW w.l.val - 1 ≤ wotsNat p.2 c.val)).card ≤ 3 :=
-  (firstSomeSkip_some_spec h).2.2.2.2.1
-
-theorem wotsTarget_validX {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {w : WotsLeaf}
-    {p : Nat × WotsDigits} (h : wotsTarget wotsRaw w = some p) : wotsValidX w.l.val p.2 :=
-  (firstSomeSkip_some_spec h).2.2.2.2.2
 
 /-- Per-query safe non-`H_msg` bad event (matching `finalBadOSafe`, guarded by `¬ BadHalfCasc sd`). -/
 def queryBadOSafe (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List GoodDigest)

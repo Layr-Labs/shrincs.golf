@@ -3,8 +3,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 /-!
 # `M167_2832` WOTS+C Single-Chain Shard (`HtLeafChain.lean`)
 
-Proves `htlOneChain_spec`, the single-chain helper of the PIS-2 chain loop (`off = 46`)
-inside `CODE_ht_leaf`, for both `digs = none` and `digs = some v`.
+Proves `htlOneChain_spec`, the unified single-chain helper shared by `c0` (`off = 67`)
+and `c1` (`off = 118`) inside `CODE_ht_leaf`, for both `digs = none` and `digs = some v`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.HtLeafChain
@@ -26,12 +26,12 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Chain Basic Blocks & Symbolic Witnesses -/
 
-def htlSaveA  : List (BitVec 32) := (CODE_ht_leaf.drop 46).take 5
-def htlSaveB  : List (BitVec 32) := (CODE_ht_leaf.drop 51).take 7
-def htlSaveC  : List (BitVec 32) := (CODE_ht_leaf.drop 59).take 7
-def htlSaveD  : List (BitVec 32) := (CODE_ht_leaf.drop 66).take 5
-def htlNoSave : List (BitVec 32) := (CODE_ht_leaf.drop 73).take 4
-def htlStore  : List (BitVec 32) := (CODE_ht_leaf.drop 78).take 8
+def htlSaveA  : List (BitVec 32) := (CODE_ht_leaf.drop 67).take 5
+def htlSaveB  : List (BitVec 32) := (CODE_ht_leaf.drop 72).take 7
+def htlSaveC  : List (BitVec 32) := (CODE_ht_leaf.drop 80).take 7
+def htlSaveD  : List (BitVec 32) := (CODE_ht_leaf.drop 87).take 5
+def htlNoSave : List (BitVec 32) := (CODE_ht_leaf.drop 94).take 4
+def htlStore  : List (BitVec 32) := (CODE_ht_leaf.drop 99).take 8
 
 shrincs_block htlSaveASym  := symRun {} htlSaveA  0x1000#64 10
 shrincs_block htlSaveBSym  := symRun {} htlSaveB  0x1000#64 12
@@ -238,7 +238,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hW_lt : htW layer - 1 < 64 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hcodeLen : CODE_ht_leaf.length = 123 := rfl
+  have hcodeLen : CODE_ht_leaf.length = 192 := rfl
   -- Shared store tail (`off+32 .. off+39`, 8 steps)
   have hStoreTail : ∀ (u : MachineState) (ep : Node),
       u.pc = base + BitVec.ofNat 64 (4 * (off + 32)) →

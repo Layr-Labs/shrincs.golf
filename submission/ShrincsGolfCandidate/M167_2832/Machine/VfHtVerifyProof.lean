@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyLayer
 Composes prologue (`[0..20]`), four iterations of `hv_layer_spec` (`ly = 0, 1, 2, 3`),
 and epilogue (`[253..270]`) of `CODE_ht_verify` (`0x2474`, 271 insns) into `htVerify_spec`:
 - Exact lockstep `SimRun` against `htVerifyIdealM gd p authTop bgsL bgsR`
-- `c.steps ≤ 92000`, `c.cycles ≤ 337000`
+- `c.steps ≤ 87000`, `c.cycles ≤ 336800`
 - `RegsPreserved callerClob s t`
 - `MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)] s t`
 -/
@@ -423,8 +423,8 @@ theorem htVerify_spec {image : Image} {base : Word}
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (authTop bgsL bgsR : Node)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)
     (haT : NodeAt s ADDR_AUTH_TOP authTop)
-    (hdpA : Dp0InMem s ADDR_DP0_A 11 43 411)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 463)
+    (hdpA : Dp0InMem s ADDR_DP0_A 11 43 419)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 53 471)
     (hcum : CumAInMem s)
     (hpc : s.pc = base)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -435,13 +435,13 @@ theorem htVerify_spec {image : Image} {base : Word}
     (hx13 : s.getReg .x13 = nodeLo0 bgsR) (hx14 : s.getReg .x14 = nodeLo1 bgsR)
     (hx15 : s.getReg .x15 = BitVec.ofNat 64 (nodeHiBit bgsR)) :
     let sp := s.getReg .x2
-    SimRun image s (htVerifyIdealM gd p authTop bgsL bgsR) 92000
+    SimRun image s (htVerifyIdealM gd p authTop bgsL bgsR) 87000
       (fun t res c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780),
                       (sp.toNat - 272, sp.toNat)] s t ∧
-        c.steps ≤ 92000 ∧ c.cycles ≤ 337000 ∧
+        c.steps ≤ 87000 ∧ c.cycles ≤ 336800 ∧
         match res with
         | none => t.getReg .x10 = 0#64
         | some finalRaw =>
@@ -464,7 +464,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)]
   have hliftInv : ∀ u : MachineState, MemEqOutside foot s u →
       RodataAt u ∧ SigInMem u p ∧ DigestInMem u gd carryMsg ∧ NodeAt u ADDR_AUTH_TOP authTop ∧
-      Dp0InMem u ADDR_DP0_A 11 43 411 ∧ Dp0InMem u ADDR_DP0_B 11 53 463 ∧ CumAInMem u := fun u hm =>
+      Dp0InMem u ADDR_DP0_A 11 43 419 ∧ Dp0InMem u ADDR_DP0_B 11 53 471 ∧ CumAInMem u := fun u hm =>
     ⟨hro.of_memEqOutside hm (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold RODATA_LO at hspHi ⊢ <;> omega),
      hsig.of_memEqOutside hm
        (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega)
@@ -528,7 +528,7 @@ theorem htVerify_spec {image : Image} {base : Word}
   have hly0 := hv_layer_spec hcode hdm144 hdm128 huwm hrc hhmm hhnm hbase4 hsp'8 hsp'Lo hsp'Hi
     gd carryMsg p authTop 0 (by decide) bgsL bgsR u0 hro0 hsig0 hd0 haT0 hdpA0 hdpB0 hcum0 hL0 hR0 hu0pc hu0_2 hu0_8
   unfold htVerifyIdealM
-  refine SimRun.bind_to (SimRun.steps_then hstSave hly0) (k2 := 73679) (fun u1 res0 c0 hP0 _ => by
+  refine SimRun.bind_to (SimRun.steps_then hstSave hly0) (k2 := 69579) (fun u1 res0 c0 hP0 _ => by
     obtain ⟨c0', ⟨hregL0, hmemL0, hstL0, hcycL0, hres0⟩, _, hc0_eq⟩ := hP0
     simp only [Nat.reduceEqDiff, ↓reduceIte] at hstL0 hcycL0
     have hmem1 : MemEqOutside foot s u1 := hlayerFoot u0 u1 hmem0 hmemL0
@@ -537,7 +537,7 @@ theorem htVerify_spec {image : Image} {base : Word}
       hreg0.trans (hregL0.mono (by decide)) (fun _ h => h) (fun _ h => h)
     have hu1_2 : u1.getReg .x2 = sp' := by rw [hregL0 .x2 (by decide), hu0_2]
     rcases res0 with _ | ⟨⟨l0, r0⟩, _⟩
-    · exact (hfinishFail u1 (fun c => (c0.add c).steps ≤ 92000 ∧ (c0.add c).cycles ≤ 337000) 73679 (by decide)
+    · exact (hfinishFail u1 (fun c => (c0.add c).steps ≤ 87000 ∧ (c0.add c).cycles ≤ 336800) 69579 (by decide)
         (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
         hres0 hu1_2 hsav1 hreg1 hmem1).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
     · obtain ⟨hu1pc, hlt0, _⟩ := hres0
@@ -546,7 +546,7 @@ theorem htVerify_spec {image : Image} {base : Word}
       -- Layer 1
       have hly1 := hv_layer_spec hcode hdm144 hdm128 huwm hrc hhmm hhnm hbase4 hsp'8 hsp'Lo hsp'Hi
         gd carryMsg p authTop 1 (by decide) l0 r0 u1 hro1 hsig1 hd1 haT1 hdpA1 hdpB1 hcum1 hL1 hR1 hu1pc hu1_2 hu1_8
-      refine SimRun.bind_to hly1 (k2 := 55379) (fun u2 res1 c1 hP1 _ => by
+      refine SimRun.bind_to hly1 (k2 := 52179) (fun u2 res1 c1 hP1 _ => by
         obtain ⟨hregL1, hmemL1, hstL1, hcycL1, hres1⟩ := hP1
         simp only [Nat.reduceEqDiff, ↓reduceIte] at hstL1 hcycL1
         have hmem2 : MemEqOutside foot s u2 := hlayerFoot u1 u2 hmem1 hmemL1
@@ -555,7 +555,7 @@ theorem htVerify_spec {image : Image} {base : Word}
           hreg1.trans (hregL1.mono (by decide)) (fun _ h => h) (fun _ h => h)
         have hu2_2 : u2.getReg .x2 = sp' := by rw [hregL1 .x2 (by decide), hu1_2]
         rcases res1 with _ | ⟨⟨l1, r1⟩, _⟩
-        · exact (hfinishFail u2 (fun c => (c0.add (c1.add c)).steps ≤ 92000 ∧ (c0.add (c1.add c)).cycles ≤ 337000) 55379 (by decide)
+        · exact (hfinishFail u2 (fun c => (c0.add (c1.add c)).steps ≤ 87000 ∧ (c0.add (c1.add c)).cycles ≤ 336800) 52179 (by decide)
             (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
             hres1 hu2_2 hsav2 hreg2 hmem2).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
         · obtain ⟨hu2pc, hlt1, _⟩ := hres1
@@ -564,7 +564,7 @@ theorem htVerify_spec {image : Image} {base : Word}
           -- Layer 2
           have hly2 := hv_layer_spec hcode hdm144 hdm128 huwm hrc hhmm hhnm hbase4 hsp'8 hsp'Lo hsp'Hi
             gd carryMsg p authTop 2 (by decide) l1 r1 u2 hro2 hsig2 hd2 haT2 hdpA2 hdpB2 hcum2 hL2 hR2 hu2pc hu2_2 hu2_8
-          refine SimRun.bind_to hly2 (k2 := 18379) (fun u3 res2 c2 hP2 _ => by
+          refine SimRun.bind_to hly2 (k2 := 17579) (fun u3 res2 c2 hP2 _ => by
             obtain ⟨hregL2, hmemL2, hstL2, hcycL2, hres2⟩ := hP2
             simp only [↓reduceIte] at hstL2 hcycL2
             have hmem3 : MemEqOutside foot s u3 := hlayerFoot u2 u3 hmem2 hmemL2
@@ -573,7 +573,7 @@ theorem htVerify_spec {image : Image} {base : Word}
               hreg2.trans (hregL2.mono (by decide)) (fun _ h => h) (fun _ h => h)
             have hu3_2 : u3.getReg .x2 = sp' := by rw [hregL2 .x2 (by decide), hu2_2]
             rcases res2 with _ | ⟨⟨l2, r2⟩, _⟩
-            · exact (hfinishFail u3 (fun c => (c0.add (c1.add (c2.add c))).steps ≤ 92000 ∧ (c0.add (c1.add (c2.add c))).cycles ≤ 337000) 18379 (by decide)
+            · exact (hfinishFail u3 (fun c => (c0.add (c1.add (c2.add c))).steps ≤ 87000 ∧ (c0.add (c1.add (c2.add c))).cycles ≤ 336800) 17579 (by decide)
                 (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
                 hres2 hu3_2 hsav3 hreg3 hmem3).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
             · obtain ⟨hu3pc, hlt2, _⟩ := hres2
@@ -591,7 +591,7 @@ theorem htVerify_spec {image : Image} {base : Word}
                   hreg3.trans (hregL3.mono (by decide)) (fun _ h => h) (fun _ h => h)
                 have hu4_2 : u4.getReg .x2 = sp' := by rw [hregL3 .x2 (by decide), hu3_2]
                 rcases res3 with _ | ⟨_, finalRaw⟩
-                · exact (hfinishFail u4 (fun c => (c0.add (c1.add (c2.add (c3.add c)))).steps ≤ 92000 ∧ (c0.add (c1.add (c2.add (c3.add c)))).cycles ≤ 337000) 17 le_rfl
+                · exact (hfinishFail u4 (fun c => (c0.add (c1.add (c2.add (c3.add c)))).steps ≤ 87000 ∧ (c0.add (c1.add (c2.add (c3.add c)))).cycles ≤ 336800) 17 le_rfl
                     (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
                     hres3 hu4_2 hsav4 hreg4 hmem4).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
                 · obtain ⟨hu4pc, _, heq3⟩ := hres3

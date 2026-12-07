@@ -186,8 +186,8 @@ theorem finalBadOSafe_reconstructDet_imp {wotsRaw : WotsLeaf → Fin M_WOTS → 
               rw [hsw] at hdec
               have hwt := hinv.hsw w (ctr0, cw0) hsw
               dsimp only
-              rw [hwt, decodeHWotsTarget_eq_V0_symm w.l.val (auth0CarryOf v w) (auth0CarryOf_lt v w)]
-              exact Or.inr (decodeHWotsTarget0_of_decodeHWots0 (of_decide_eq_true hdec))
+              rw [hwt, decodeHWotsTarget_eq_decodeHWots0_symm w.l.val (auth0CarryOf v w) (auth0CarryOf_lt v w)]
+              exact Or.inr (of_decide_eq_true hdec)
 
 theorem otherCountO_reconstructDet {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {ls : LazySt}
     (hinv : LazyInv wotsRaw ls) (sk : SecretKey) (v : CircuitVals) :
@@ -372,7 +372,8 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {baseH : Hash}
               Option.some.inj ((hinv.hsw _ p hp).symm.trans (hwt l))
             have hval : ∀ l : Fin D_LAYERS, wotsValidX l.val (![cw0, cw1, cw2, cw3] l) := by
               intro l
-              exact wotsTarget_validX (hwt l)
+              have hs := firstSome_some_spec (decodeHWots0 l.val) (htSearchCap M_WOTS l.val) _ _ _ (hwt l)
+              exact decodeHWots0_validX hs.2.1
             refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
             intro w p hp
             dsimp only at hp

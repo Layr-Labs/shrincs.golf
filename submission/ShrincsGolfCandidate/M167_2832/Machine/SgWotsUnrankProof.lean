@@ -248,8 +248,8 @@ private theorem uwm_body_spec {image : Image}
     (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly)
     (s1 : MachineState) (hs1pc : s1.pc = SG_PC_unrank_wots_mitm + 0x38#64)
     (hro : RodataAt s1)
-    (hdpA : Dp0TableAt s1 ADDR_DP0_A 11 43 411)
-    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 53 463)
+    (hdpA : Dp0TableAt s1 ADDR_DP0_A 11 43 419)
+    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 53 471)
     (hcum : CumATableAt s1)
     (ha0 : s1.getReg .x10 = BitVec.ofNat 64 ly)
     (ha1 : s1.getReg .x11 = BitVec.ofNat 64 rank)
@@ -270,7 +270,7 @@ private theorem uwm_body_spec {image : Image}
   set base := SG_PC_unrank_wots_mitm
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hW54 : htW ly ≤ 54 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htW]
-  have hV463 : htV ly ≤ 463 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htV]
+  have hV463 : htV ly ≤ 471 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htV]
   have hl0_pos : 0 < htHalfL0 ly := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htHalfL0]
   have hl0_11 : htHalfL0 ly ≤ 11 := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htHalfL0]
   have hl1_pos : 0 < htHalfL1 ly := by rcases ly with _ | _ | _ | _ | k <;> simp_all [htHalfL1]
@@ -553,8 +553,8 @@ theorem unrankWotsMitM_spec {image : Image}
     (ly rank : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly)
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_wots_mitm)
     (hro : RodataAt s)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 411)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 463)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 419)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 53 471)
     (hcum : CumATableAt s)
     (hspLo : 0x100000 ≤ (s.getReg .x2).toNat) (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -572,7 +572,7 @@ theorem unrankWotsMitM_spec {image : Image}
       t.getMem (ADDR_WOTS_DIGS + 168#64) = BitVec.ofNat 64 (wotsNat digs 21) ∧
       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly digs) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hro_lo : RODATA_LO = 0xfff710 := rfl
+  have hro_lo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_unrank_wots_mitm
   set sp := s.getReg .x2
   have hsp16M : sp.toNat ≤ 0x1000000 := by omega
@@ -657,10 +657,10 @@ theorem unrankWotsMitM_spec {image : Image}
   -- 2. Body (`14..226`)
   have hs1_ro : RodataAt s1 := hro.of_memEqOutside hs1m
     (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; exact hspHi)
-  have hs1_dpA : Dp0TableAt s1 ADDR_DP0_A 11 43 411 :=
+  have hs1_dpA : Dp0TableAt s1 ADDR_DP0_A 11 43 419 :=
     hdpA.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_A]; omega)
-  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 53 463 :=
+  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 53 471 :=
     hdpB.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_B]; omega)
   have hs1_cum : CumATableAt s1 :=

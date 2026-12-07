@@ -170,7 +170,7 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
   have hL4 : L ≤ 4 := by unfold L bgsRoundL; split_ifs <;> decide
   have hd_lt : d < L := by omega
   have hd_m : d < (bgsShapeOf (bgsSh ri)).m := lt_of_lt_of_le hd_lt (bgsRoundL_le_shape_m ri)
-  have hcap_le : cap ≤ 15 := bgsRoundCap_le_15 ri d hd_lt
+  have hcap_le : cap ≤ 16 := bgsRoundCap_le_16 ri d hd_lt
   have hne11_2 : ¬(ri = 11 ∧ d = 2) := by rintro ⟨rfl, hd2⟩; change d < 2 at hd_lt; omega
   have hsh3 : bgsSh ri < 3 := bgsSh_lt3 ri
   have hsp104_toNat : (sp + 104#64).toNat = sp.toNat + 104 := by
@@ -201,9 +201,9 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
       hx2, hx21, hx25, hshMem, show (3#64 : Word).toNat % 64 = 3 from rfl]
     rw [BitVec.add_assoc _ (BitVec.ofNat 64 L - BitVec.ofNat 64 k), hd_eq,
       bv_shl_ofNat_eq (bgsSh ri) 3 (by decide) (by omega),
-      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16775504#64,
-      BitVec.add_assoc 16775504#64, bv_ofNat_add,
-      show (16775504#64 : Word) = DATA_BASE + RO_BGS_META by decide]
+      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16776752#64,
+      BitVec.add_assoc 16776752#64, bv_ofNat_add,
+      show (16776752#64 : Word) = DATA_BASE + RO_BGS_META by decide]
     exact congrArg (DATA_BASE + RO_BGS_META + BitVec.ofNat 64 ·) (by omega)
   have hf99 : fetch image u1 = some (.base (.LBU .x27 .x5 0#12)) := by
     rw [CodeAt.fetch_at hcode 99 0x0002cd83#32 bv_insn_99 u1 hu1pc]; rfl
@@ -329,7 +329,7 @@ private theorem bv_climb_part2_spec {image : Image} {base sp : Word}
   intro L cap ed
   have hL4 : L ≤ 4 := by unfold L bgsRoundL; split_ifs <;> decide
   have hd_m : d < (bgsShapeOf (bgsSh ri)).m := lt_of_lt_of_le hd_lt (bgsRoundL_le_shape_m ri)
-  have hcap_le : cap ≤ 15 := bgsRoundCap_le_15 ri d hd_lt
+  have hcap_le : cap ≤ 16 := bgsRoundCap_le_16 ri d hd_lt
   have hed_le : ed ≤ cap := gd_roundDigits_le_cap gd ri d hri hd_lt
   have hne11_2 : ¬(ri = 11 ∧ d = 2) := by rintro ⟨rfl, hd2⟩; change d < 2 at hd_lt; omega
   have hspOff : ∀ off < 144, (sp + BitVec.ofNat 64 off).toNat = sp.toNat + off := fun off hoff => by

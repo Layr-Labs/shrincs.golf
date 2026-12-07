@@ -4,7 +4,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
 /-!
-# Canonical 4-Region 2,826-Byte Signature Codec (`M167_2832`)
+# Canonical 4-Region 2,825-Byte Signature Codec (`M167_2832`)
 
 Bit-exact match to `wave3_ref.c` lines 734–910 (`encode_sig` / `decode_sig`):
 - **Region 0** (`0..2,565 B`, bits `0..20,520`):
@@ -13,16 +13,16 @@ Bit-exact match to `wave3_ref.c` lines 734–910 (`encode_sig` / `decode_sig`):
 - **Region 1** (`2,565..2,630 B`, bits `20,520..21,040`):
   - `5` carried Merkle remainders (`auth_top_rem`, `auth0_rem[0..3]`) × 13 B (`lo104`).
 - **Region 2** (`2,630..2,658 B`, bits `21,040..21,264`):
-  - `r` full 96 bits (12 B; `R_BITS = 96`, R96 lever of 652ebd20) + `mid128` (16 B, bit 120 of `chainLike[0..127]`).
-- **Region 3** (`2,658..2,826 B`, bits `21,264..22,608`):
-  - `SMALL168` (168 B = 1,344 bits), mixed-radix encoding of `181` small digits (`smallRadList`).
+  - `r` full 96 bits (12 B) + `mid128` (16 B, bit 120 of `chainLike[0..127]`).
+- **Region 3** (`2,658..2,825 B`, bits `21,264..22,600`):
+  - `SMALL167` (167 B = 1,336 bits), mixed-radix encoding of `181` small digits (`smallRadList`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
 
 open ShrincsGolf
 
-/-- Wire signature type (`2,826` bytes = `22,608` bits). -/
+/-- Wire signature type (`2,825` bytes = `22,600` bits). -/
 abbrev Sig := Bytes S_BYTES
 
 /-! ### Bit-level `BitVec` constructor helper -/
@@ -128,10 +128,10 @@ theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
     (auth0Strip l nd).1 < htAuth0HiRadix l * 2 ^ 104 := by
   unfold auth0Strip InMerkle MERKLE_RADIX HI_A LO_A at *
   rcases l with _ | _ | _ | _ | k
-  · change nd.toNat / 48153 < 191 * 2 ^ 104; omega
-  · change nd.toNat / 48153 < 191 * 2 ^ 104; omega
-  · change nd.toNat / 41144 < 223 * 2 ^ 104; omega
-  · change nd.toNat / 48153 < 191 * 2 ^ 104; omega
+  · change nd.toNat / 42176 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 42176 < 212 * 2 ^ 104; omega
+  · change nd.toNat / 35297 < 253 * 2 ^ 104; omega
+  · change nd.toNat / 42176 < 212 * 2 ^ 104; omega
   · omega
 
 theorem auth0Strip_carry_lt (l : Nat) (nd : Node) : (auth0Strip l nd).2 < htCarryT l :=
@@ -157,7 +157,7 @@ theorem auth0Reconstruct_inMerkle {l rem carry : Nat} {nd : Node}
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans merkleRadix_lt (by decide)))]
   exact hlt
 
-/-! ### `SMALL168` 181-Digit Mixed-Radix Table -/
+/-! ### `SMALL167` 181-Digit Mixed-Radix Table -/
 
 def smallRadList : List Nat :=
   [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3,
@@ -175,28 +175,28 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      767762 * 767762 * 855587 * 3071047 * 98 * 191 * 191 * 223 * 191 * 64 *
-      155 ^ 5 * 140 ^ 166 := by
+      672396 * 672396 * 733984 * 2689581 * 70 * 212 * 212 * 253 * 212 * 64 *
+      146 ^ 5 * 136 ^ 166 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (767762 * (767762 * (855587 * (3071047 * (98 * (191 * (191 * (223 * (191 * (64 * 1)))))))))) *
-      (155 ^ 5 * (140 ^ 129 * 140 ^ 37)) = _
+  change (672396 * (672396 * (733984 * (2689581 * (70 * (212 * (212 * (253 * (212 * (64 * 1)))))))))) *
+      (146 ^ 5 * (136 ^ 129 * 136 ^ 37)) = _
   ring
 
 theorem smallRadList_prod_lt : smallRadList.prod < 2 ^ (8 * SMALL_BYTES) := by
   rw [smallRadList_prod_eq]
   unfold SMALL_BYTES
-  -- 140^166 * 155^5 * head < 2^1344: fast exact check via `decide +kernel`
+  -- 136^166 * 146^5 * head < 2^1336: fast exact check via `decide +kernel`
   decide +kernel
 
-/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22608`) -/
+/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22600`) -/
 
 abbrev BIT_OFF_R1    : Nat := 8 * REGION0_BYTES                         -- 20520
 abbrev BIT_OFF_R2    : Nat := 8 * (REGION0_BYTES + REGION1_BYTES)       -- 21040
 abbrev BIT_OFF_MID   : Nat := BIT_OFF_R2 + 96                           -- 21136
 abbrev BIT_OFF_SMALL : Nat := BIT_OFF_R2 + 8 * REGION2_BYTES            -- 21264
-abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1344
+abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1336
 
 theorem bit_offsets_total : BIT_OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
 
@@ -308,7 +308,7 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
   unfold smallRadList smallDigitsOf
   exact valid_append hHead (valid_append hS1 (valid_append hCh hMk))
 
-/-- Pack a `ParsedSig` into the canonical 2,826-byte (`22,608`-bit) wire signature. -/
+/-- Pack a `ParsedSig` into the canonical 2,825-byte (`22,600`-bit) wire signature. -/
 def encodeSig (p : ParsedSig) : Sig :=
   let smallVal := FracCodec.encode smallRadList (smallDigitsOf p)
   bitVecOfFn (8 * S_BYTES) fun k =>
@@ -338,7 +338,7 @@ def mkChainNode (lo120 : BitVec 120) (bit120 : Bool) (hiDig : Nat) : Node :=
 def mkMerkleNode (lo120 : BitVec 120) (hiDig : Nat) : Node :=
   BitVec.ofNat 129 (lo120.toNat + hiDig * 2 ^ 120)
 
-/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL168` digits. -/
+/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL167` digits. -/
 def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
   let d (k : Nat) : Nat := digs.getD k 0
   let mid7 := d 9
@@ -361,7 +361,7 @@ def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
     chains := fun i => chainAt (N_STEP1 + i.val)
     merkle := fun j => merkleAt j.val }
 
-/-- Unpack and canonically validate a 2,826-byte wire signature. -/
+/-- Unpack and canonically validate a 2,825-byte wire signature. -/
 def decodeSig (raw : Sig) : Option ParsedSig :=
   let smallVal := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat
   match FracCodec.decodeChecked smallRadList smallVal with
@@ -939,7 +939,7 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         · rw [dif_neg h3, hdigsEq, hencEq]
           rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
           have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
-            have hk' : k < 22608 := hk; have h3' : ¬ (k < 21264) := h3; change k - 21264 < 1344; omega
+            have hk' : k < 22600 := hk; have h3' : ¬ (k < 21264) := h3; change k - 21264 < 1336; omega
           simp only [hbit, decide_true, Bool.true_and]
           exact congrArg raw.getLsbD (by have h3' : ¬ (k < 21264) := h3; change 21264 + (k - 21264) = k; omega)
 

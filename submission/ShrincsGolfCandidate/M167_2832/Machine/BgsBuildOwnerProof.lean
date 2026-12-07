@@ -34,10 +34,10 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-- Step budget for `bgs_build_owner` in round `ri`. -/
-def bboMaxSteps (ri : Nat) : Nat := if ri = 11 then 4900 else if ri = 0 then 10600 else 9600
+def bboMaxSteps (ri : Nat) : Nat := if ri = 11 then 4900 else if ri = 0 then 11200 else 9600
 
 /-- Cycle budget for `bgs_build_owner` in round `ri`. -/
-def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 27000 else if ri = 0 then 49500 else 42500
+def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 27000 else if ri = 0 then 54000 else 42500
 
 /-- Memory ranges modified by `bgs_build_owner` for round `ri`. -/
 def bboRange (sp outPtr : Word) (ri : Nat) (hasAct : Bool) : List (Nat × Nat) :=
@@ -174,7 +174,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
       bboFrameSaved s s_end sp' outPtr ∧
       MemEqOutside [(sp.toNat - 144, sp.toNat)] s s_end := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff710 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_bgs_build_owner
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
@@ -485,7 +485,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
       MemEqOutside [(outPtr.toNat, outPtr.toNat + 24)] s t ∧
       NodeAt t outPtr rt := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff710 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set base := SG_PC_bgs_build_owner
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [hsp', show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg,
@@ -629,7 +629,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
         c.steps ≤ bboMaxSteps ri ∧
         c.cycles ≤ bboMaxCycles ri) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff710 := rfl
+  have hroLo : RODATA_LO = 0xfffbf0 := rfl
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [show sp' = sp - 144#64 from by dsimp only [sp']; rw [show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg],
@@ -657,11 +657,11 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
           NodeArrayAt s2 ADDR_BGS_CUR (2 ^ bgsRoundL ri) rL.1 ∧
           (ri = 11 → activeLeaf.isSome = true → ∃ g, rL.2 = some g ∧ NodeAt s2 ADDR_NARR g) ∧
           c1.steps ≤ (if ri = 11 then 2270 else 965) ∧
-          c1.cycles ≤ (if ri = 11 then 2270 + 86 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES)) := by
+          c1.cycles ≤ (if ri = 11 then 2270 + 82 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES)) := by
     by_cases h11 : ri = 11
     · subst h11
       simp only [↓reduceIte, bgsRoundL] at hs1pc hact ⊢
-      have hd2 : digs.getD 2 0 ≤ 21 := by
+      have hd2 : digs.getD 2 0 ≤ 20 := by
         change digs.getD 2 0 ≤ (bgsShapeOf (bgsShapeIdx 11)).caps ⟨2, by decide⟩
         exact hdigs_le 2 (by decide)
       have hr11 := bbo_r11_leaves_spec hc skSeed pos owner (digs.getD 2 0) activeLeaf hpos how hd2 hact
@@ -714,15 +714,15 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       have hdisj_l : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
           ∀ rng ∈ (if ri = 11 then bboR11Range sp' activeLeaf.isSome else [(0x1000, 0x1060), (0x5c200, 0x5c400)]),
             a < rng.1 ∨ rng.2 ≤ a := by
-        intro a ha rng hrng; have : RODATA_LO = 0xfff710 := rfl
+        intro a ha rng hrng; have : RODATA_LO = 0xfffbf0 := rfl
         split_ifs at hrng
         · unfold bboR11Range at hrng; split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           · rcases hrng with rfl | rfl | rfl | rfl <;> omega
           · rcases hrng with rfl | rfl | rfl <;> omega
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> omega
       have hs2ro : RodataAt s2 :=
-        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfff710 := rfl; omega)).of_memEqOutside hs2m1
-          (fun r hr => by have : RODATA_LO = 0xfff710 := rfl; split_ifs at hr
+        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfffbf0 := rfl; omega)).of_memEqOutside hs2m1
+          (fun r hr => by have : RODATA_LO = 0xfffbf0 := rfl; split_ifs at hr
                           · unfold bboR11Range at hr; split_ifs at hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                             · rcases hr with rfl | rfl | rfl | rfl <;> omega
                             · rcases hr with rfl | rfl | rfl <;> omega
@@ -869,7 +869,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       by_cases h0 : ri = 0
       · subst h0; simp [bboMaxSteps, bgsRoundL] at *; omega
       · simp [bboMaxSteps, bgsRoundL, h11, h0] at *; omega
-  have hcyc_bd : 35 + (if ri = 11 then 2270 + 86 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES) +
+  have hcyc_bd : 35 + (if ri = 11 then 2270 + 82 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES) +
       (25 + bboClimbCycles ri (bgsRoundL ri)) ≤ bboMaxCycles ri := by
     by_cases h11 : ri = 11
     · subst h11; have := bboClimbCycles_r11; simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES] at *; omega

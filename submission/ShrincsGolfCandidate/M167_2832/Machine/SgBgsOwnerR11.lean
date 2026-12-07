@@ -56,7 +56,7 @@ private theorem bgsRound11LeavesM_eq (skSeed : BitVec 128) (pos owner d2 : Nat) 
 
 private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
     (skSeed : BitVec 128) (pos owner p d2 : Nat) (activeLeaf : Option Nat)
-    (hpos : pos < 2 ^ 40) (how : owner < 256) (hp : p < 2) (hd2 : d2 ≤ 21)
+    (hpos : pos < 2 ^ 40) (how : owner < 256) (hp : p < 2) (hd2 : d2 ≤ 20)
     (hact : ∀ al, activeLeaf = some al → al < 4)
     (sp' : Word) (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0000 ≤ sp'.toNat) (hspHi : sp'.toNat + 144 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0x94#64)
@@ -79,7 +79,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
         (activeLeaf ≠ some lf0 → activeLeaf ≠ some lf1 → res.2.2 = none ∧ ∀ a, 0x2000 ≤ a.toNat → a.toNat < 0x2018 → t.getMem a = s.getMem a) ∧
         (activeLeaf = some lf0 ∨ activeLeaf = some lf1 → res.2.2.isSome = true) ∧
         c.steps ≤ 1130 ∧
-        c.cycles ≤ 1130 + 43 * ORACLE_QUERY_RISCV_CYCLES) := by
+        c.cycles ≤ 1130 + 41 * ORACLE_QUERY_RISCV_CYCLES) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_build_owner
   set lf0 := 2 * p; set lf1 := 2 * p + 1
@@ -183,7 +183,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
       (activeLeaf ≠ some lf0 → activeLeaf ≠ some lf1 → res.2.2 = none ∧ ∀ a, 0x2000 ≤ a.toNat → a.toNat < 0x2018 → t.getMem a = s.getMem a) ∧
       (activeLeaf = some lf0 ∨ activeLeaf = some lf1 → res.2.2.isSome = true) ∧
       c2.steps ≤ 1098 ∧
-      c2.cycles ≤ 1098 + 42 * ORACLE_QUERY_RISCV_CYCLES)
+      c2.cycles ≤ 1098 + 40 * ORACLE_QUERY_RISCV_CYCLES)
     (fun s2 prf _ hP1 _ => by
       obtain ⟨c1', ⟨rfl, rfl⟩, _, rfl⟩ := hP1
       have hw := writeHash_getMem_words s1 prf; rw [hs1_12] at hw
@@ -267,7 +267,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
           (activeLeaf ≠ some lf0 → activeLeaf ≠ some lf1 → res.2.2 = none ∧ ∀ a, 0x2000 ≤ a.toNat → a.toNat < 0x2018 → t.getMem a = s.getMem a) ∧
           (activeLeaf = some lf0 ∨ activeLeaf = some lf1 → res.2.2.isSome = true) ∧
           c2.steps ≤ 548 ∧
-          c2.cycles ≤ 548 + 21 * ORACLE_QUERY_RISCV_CYCLES)
+          c2.cycles ≤ 548 + 20 * ORACLE_QUERY_RISCV_CYCLES)
         (fun s4 r0 _ hP4 _ => by
           obtain ⟨c4', ⟨hs4pc, hs4_23, hs4pr3, hs4m3, hs4nd0, hs4g0, hr0_none, hr0_some, _, _⟩, _, rfl⟩ := hP4
           simp only [↓reduceIte, Nat.add_zero] at hs4pc hs4m3 hs4nd0 hr0_none hr0_some
@@ -304,7 +304,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
               (activeLeaf ≠ some lf0 → activeLeaf ≠ some lf1 → res.2.2 = none ∧ ∀ a, 0x2000 ≤ a.toNat → a.toNat < 0x2018 → t.getMem a = s.getMem a) ∧
               (activeLeaf = some lf0 ∨ activeLeaf = some lf1 → res.2.2.isSome = true) ∧
               c2.steps ≤ 548 ∧
-              c2.cycles ≤ 548 + 21 * ORACLE_QUERY_RISCV_CYCLES)
+              c2.cycles ≤ 548 + 20 * ORACLE_QUERY_RISCV_CYCLES)
             (fun s5 res c5 hP5 _ => by
               obtain ⟨r1, ⟨hs5pc, _, hs5pr4, hs5m4, hs5nd1, hs5g1, hr1_none, hr1_some, hst5, hcyc5⟩, rfl⟩ := hP5
               simp only [show ¬ (1 = 0) by decide, ↓reduceIte] at hs5pc
@@ -430,7 +430,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
     populates `NodeArrayAt t ADDR_BGS_CUR 4 res.1`, sets `s6 = 4`, and saves `res.2` at `ADDR_NARR[0]`. -/
 theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
     (skSeed : BitVec 128) (pos owner d2 : Nat) (activeLeaf : Option Nat)
-    (hpos : pos < 2 ^ 40) (how : owner < 256) (hd2 : d2 ≤ 21)
+    (hpos : pos < 2 ^ 40) (how : owner < 256) (hd2 : d2 ≤ 20)
     (hact : ∀ al, activeLeaf = some al → al < 4)
     (sp' : Word) (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0000 ≤ sp'.toNat) (hspHi : sp'.toNat + 144 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0x90#64)
@@ -450,7 +450,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
         (∀ g, res.2 = some g → NodeAt t ADDR_NARR g) ∧
         (activeLeaf.isSome = true → res.2.isSome = true) ∧
         c.steps ≤ 2270 ∧
-        c.cycles ≤ 2270 + 86 * ORACLE_QUERY_RISCV_CYCLES) := by
+        c.cycles ≤ 2270 + 82 * ORACLE_QUERY_RISCV_CYCLES) := by
   rw [bgsRound11LeavesM_eq]
   set base := SG_PC_bgs_build_owner
   have hblk0 := symRun_reloc bboR11InitSym bboIndepR11Init (CodeAt.sub hc.bbo 36 1 (by decide)) s hpc (by trivial)
@@ -498,7 +498,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
       (∀ g, res.2 = some g → NodeAt t ADDR_NARR g) ∧
       (activeLeaf.isSome = true → res.2.isSome = true) ∧
       c2.steps ≤ 1132 ∧
-      c2.cycles ≤ 1132 + 43 * ORACLE_QUERY_RISCV_CYCLES)
+      c2.cycles ≤ 1132 + 41 * ORACLE_QUERY_RISCV_CYCLES)
     (fun s1 p0 _ hP1 _ => by
       obtain ⟨c1', ⟨hs1pc, hs1_22, hs1pr0, hs1m0, hs1nd0, hs1nd1, hs1g0, _, hs1sm, _, _⟩, _, rfl⟩ := hP1
       simp only [↓reduceIte] at hs1pc
@@ -521,7 +521,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
           (∀ g, res.2 = some g → NodeAt t ADDR_NARR g) ∧
           (activeLeaf.isSome = true → res.2.isSome = true) ∧
           c2.steps ≤ 1132 ∧
-          c2.cycles ≤ 1132 + 43 * ORACLE_QUERY_RISCV_CYCLES)
+          c2.cycles ≤ 1132 + 41 * ORACLE_QUERY_RISCV_CYCLES)
         (fun s2 res c2 hP2 _ => by
           obtain ⟨p1, ⟨hs2pc, _, hs2pr1, hs2m1, hs2nd2, hs2nd3, hs2g1, hs2nn, hs2sm, hst2, hcyc2⟩, rfl⟩ := hP2
           simp only [show ¬ (1 = 0) by decide, ↓reduceIte] at hs2pc

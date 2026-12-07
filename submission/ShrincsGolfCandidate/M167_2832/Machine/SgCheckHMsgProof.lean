@@ -109,7 +109,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
       else
         t.getReg .x10 = 0#64) := by
   have hc := hro.hmsgConsts
-  have hbase_ro : (0xfff910#64 : Word) = DATA_BASE + RO_HMSG_CONSTS := by decide
+  have hbase_ro : (0xfffdf0#64 : Word) = DATA_BASE + RO_HMSG_CONSTS := by decide
   have hbase_ho : (0x1040#64 : Word) = ADDR_HOUT := by decide
   -- Block 0: 0..7 (rem54 < M1_LIM)
   have hblk0 := symRun_reloc chm0Sym chmIndep0 (CodeAt.sub hcode 0 8 (by decide)) s
@@ -132,10 +132,10 @@ theorem checkHMsg_spec {image : Image} {base : Word}
     rw [hbase_ro, hc.1]
   have hrem54_lt64 : hMsgRem54 ans < 2 ^ 64 := by
     have := (hMsgW1 ans).isLt; unfold hMsgRem54; omega
-  have hc0_iff : (!BitVec.ult (s.getMem 0x1048#64 >>> 10) (s.getMem 0xfff910#64)) = true ↔
+  have hc0_iff : (!BitVec.ult (s.getMem 0x1048#64 >>> 10) (s.getMem 0xfffdf0#64)) = true ↔
       ¬ (hMsgRem54 ans < HMSG_M1_LIM) := by
     have h1 : s.getMem 0x1048#64 >>> 10 = BitVec.ofNat 64 (hMsgRem54 ans) := hs1_14
-    have h2 : s.getMem 0xfff910#64 = BitVec.ofNat 64 HMSG_M1_LIM := hs1_7
+    have h2 : s.getMem 0xfffdf0#64 = BitVec.ofNat 64 HMSG_M1_LIM := hs1_7
     rw [bv_not_ult_iff, h1, h2, bv_ofNat_toNat_of_lt hrem54_lt64,
       bv_ofNat_toNat_of_lt (by decide)]; omega
   by_cases h0 : hMsgRem54 ans < HMSG_M1_LIM

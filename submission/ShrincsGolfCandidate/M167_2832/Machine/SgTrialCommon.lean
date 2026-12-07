@@ -121,12 +121,12 @@ structure SgLoopEnv (s : MachineState) (skSeed : BitVec 128) (msg : Message)
   msgM : MsgInMem s msg
   l3   : L3HeapInMem s l3Heap
   topT : TopTargetInMem s l3Heap
-  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 411
-  dpB  : Dp0TableAt s ADDR_DP0_B 11 53 463
+  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 419
+  dpB  : Dp0TableAt s ADDR_DP0_B 11 53 471
   cum  : CumATableAt s
   bL3  : BadL3InMem s badL3
   bL2  : BadL2InMem s badL2
-  sp   : s.getReg .x2 = 0xfff710#64
+  sp   : s.getReg .x2 = 0xfffbf0#64
   s0   : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   s1   : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   s2   : s.getReg .x18 = BitVec.ofNat 64 trial

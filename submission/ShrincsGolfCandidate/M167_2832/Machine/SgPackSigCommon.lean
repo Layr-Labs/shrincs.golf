@@ -96,7 +96,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
       (fun r hr => by rcases hnar r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, N_CHAIN_LIKE]; omega))
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2826) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2825) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb60 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -120,10 +120,10 @@ theorem ps_carryRem_lt {p : ParsedSig} (hp : Encodable p) (c : Nat) (hc : c < 5)
     p.carryRem ⟨c, hc⟩ < 2 ^ 128 := by
   rcases c with _ | _ | _ | _ | _ | k
   · have h := hp.2.1; change p.authTopRem < _; unfold AUTH_TOP_HI_RADIX at h; omega
-  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 191 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
-  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 191 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
-  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 223 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
-  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 191 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
+  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 212 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
+  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 212 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
+  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 253 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
+  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 212 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
   · omega
 
 theorem ps_call_store_le_bytes {image : Image} (hc : PackSigCode image)

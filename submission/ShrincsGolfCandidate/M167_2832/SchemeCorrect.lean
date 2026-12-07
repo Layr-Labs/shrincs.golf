@@ -77,52 +77,6 @@ theorem evalWithAnswerFn_searchLoop_some (h : Hash) {α : Type}
       obtain ⟨h1, h2, h3⟩ := ih (ctr + 1) res heq
       exact ⟨by omega, by omega, h3⟩
 
-/-- One step of the PIS-2 skip search (unfolding at `fuel + 1`). -/
-theorem searchLoopSkip_succ {α : Type} (mkQ : Nat → Query) (dec : BitVec 256 → Option α)
-    (ok : α → Bool) (rem ctr k : Nat) :
-    WotsSkip.searchLoopSkip mkQ dec ok (rem + 1) ctr k =
-      (hQuery (mkQ ctr) >>= fun ans =>
-        match dec ans with
-        | none => WotsSkip.searchLoopSkip mkQ dec ok rem (ctr + 1) k
-        | some v =>
-            if ok v then pure (some (ctr, v))
-            else match k with
-              | 0 => pure none
-              | k' + 1 => WotsSkip.searchLoopSkip mkQ dec ok rem (ctr + 1) k') := by
-  conv_lhs => rw [WotsSkip.searchLoopSkip.eq_def]
-  rfl
-
-/-- PIS-2 skip search: a returned hit lies in the counter window, decodes, and is skip-valid. -/
-theorem evalWithAnswerFn_searchLoopSkip_some (h : Hash) {α : Type}
-    (mkQ : Nat → Query) (dec : BitVec 256 → Option α) (ok : α → Bool) :
-    ∀ rem ctr k res,
-      evalWithAnswerFn h (WotsSkip.searchLoopSkip mkQ dec ok rem ctr k) = some res →
-      ctr ≤ res.1 ∧ res.1 < ctr + rem ∧ dec (h (mkQ res.1)) = some res.2 ∧ ok res.2 = true := by
-  intro rem
-  induction rem with
-  | zero => intro ctr k res heq; simp [WotsSkip.searchLoopSkip] at heq
-  | succ rem ih =>
-    intro ctr k res heq
-    rw [searchLoopSkip_succ, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
-    cases hd : dec (h (mkQ ctr)) with
-    | none =>
-      rw [hd] at heq
-      obtain ⟨h1, h2, h3, h4⟩ := ih (ctr + 1) k res heq
-      exact ⟨by omega, by omega, h3, h4⟩
-    | some v =>
-      rw [hd] at heq
-      dsimp only at heq
-      by_cases hok : ok v = true
-      · rw [if_pos hok, evalWithAnswerFn_pure] at heq
-        injection heq with hres; subst hres
-        exact ⟨le_rfl, by omega, hd, hok⟩
-      · rw [if_neg hok] at heq
-        cases k with
-        | zero => simp [evalWithAnswerFn_pure] at heq
-        | succ k' =>
-          obtain ⟨h1, h2, h3, h4⟩ := ih (ctr + 1) k' res heq
-          exact ⟨by omega, by omega, h3, h4⟩
-
 theorem wotsValidX_ne_step1Idx {l : Nat} {v : WotsDigits} (hv : wotsValidX l v)
     {c : Nat} (hc : c < htL l) (hne : c ≠ step1Idx l v) :
     wotsNat v c ≠ htW l - 2 := by
@@ -218,21 +172,9 @@ private theorem htChainVal_inStep1 (h : Hash) (layer tree lf ch : Nat) :
     · exact inStep1_step1NodeOf _
     · exact inStep1_of_inChain (inChain_chainNodeOf _)
 
-/-- PIS-2 chain start of chain `ch` of a non-pad WOTS+C leaf: the cubic whose coefficients are the
-    halves of PRF answers `0` and `1`, at `x_ch` (`pisStartOf`). Pad leaves use `htPadLeafRaw`. -/
 def htSeedVal (h : Hash) (skSeed : BitVec 128) (layer tree lf ch : Nat) : Node :=
-  seedNode (pisStartOf (h (wirePrfHt layer tree lf 0 skSeed)) (h (wirePrfHt layer tree lf 1 skSeed)) ch)
-
-/-- `htSeedVal` from the four coefficient halves of PRF answers `0` and `1` (for the PIS circuit relation). -/
-theorem htSeedVal_eq_pisStart (h : Hash) (skSeed : BitVec 128) (layer tree lf ch : Nat)
-    (a0 a1 a2 a3 : BitVec 128)
-    (h0 : (h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 0 128 = a0)
-    (h1 : (h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 128 128 = a1)
-    (h2 : (h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 0 128 = a2)
-    (h3 : (h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 128 128 = a3) :
-    htSeedVal h skSeed layer tree lf ch = seedNode (pisStart a0 a1 a2 a3 ch) := by
-  unfold htSeedVal pisStartOf
-  rw [h0, h1, h2, h3]
+  let prf := h (wirePrfHt layer tree lf (ch / 2) skSeed)
+  if ch % 2 = 0 then seedNode (prf.extractLsb' 0 128) else seedNode (prf.extractLsb' 128 128)
 
 def htLeafEnd (h : Hash) (skSeed : BitVec 128) (layer tree lf ch : Nat) : Node :=
   htChainVal h layer tree lf ch 0 (htW layer - 1) (htSeedVal h skSeed layer tree lf ch)
@@ -282,52 +224,99 @@ private theorem eval_htLeafOneChainM (h : Hash) (layer tree lf ch : Nat)
     rw [Nat.zero_add, Nat.sub_add_cancel hle] at hadd
     exact hadd
 
-private theorem map_range_succ_shift {β : Type} (f : Nat → β) (c rem : Nat) :
-    (List.range (rem + 1)).map (fun j => f (c + j)) =
-      f c :: (List.range rem).map (fun j => f (c + 1 + j)) := by
-  rw [List.range_succ_eq_map]
-  simp only [List.map_cons, List.map_map, Function.comp_def, Nat.add_zero, List.cons.injEq, true_and]
-  apply List.map_congr_left
-  intro j _
-  congr 1; omega
-
-private theorem eval_htLeafChainsM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
-    (digs : Option WotsDigits)
+private theorem eval_htLeafPairsM (h : Hash) (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
+    (_hnP : htL layer ≤ 2 * nPairs) (digs : Option WotsDigits)
     (hdig : ∀ v, digs = some v → ∀ c < htL layer, wotsNat v c ≤ htW layer - 1) :
-    ∀ rem c endsAcc midsAcc, c + rem ≤ htL layer →
-      evalWithAnswerFn h (htLeafChainsM layer tree lf
-          ((h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 0 128)
-          ((h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 128 128)
-          ((h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 0 128)
-          ((h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 128 128)
-          digs rem c endsAcc midsAcc) =
-        (endsAcc.reverse ++ (List.range rem).map (fun j => htLeafEnd h skSeed layer tree lf (c + j)),
+    ∀ rem endsAcc midsAcc, rem ≤ nPairs →
+      evalWithAnswerFn h (htLeafPairsM skSeed layer tree lf nPairs digs rem endsAcc midsAcc) =
+        (endsAcc.reverse ++ ((List.range (2 * rem)).filterMap fun j =>
+            let c := 2 * (nPairs - rem) + j
+            if c < htL layer then some (htLeafEnd h skSeed layer tree lf c) else none),
          midsAcc.reverse ++ match digs with
           | none => []
-          | some v => (List.range rem).map (fun j => htLeafMid h skSeed layer tree lf (c + j) v)) := by
+          | some v => ((List.range (2 * rem)).filterMap fun j =>
+              let c := 2 * (nPairs - rem) + j
+              if c < htL layer then some (htLeafMid h skSeed layer tree lf c v) else none)) := by
   intro rem
   induction rem with
   | zero =>
-    intro c endsAcc midsAcc _
-    simp only [htLeafChainsM, evalWithAnswerFn_pure, List.range_zero, List.map_nil, List.append_nil]
+    intro endsAcc midsAcc _
+    simp only [htLeafPairsM, evalWithAnswerFn_pure, Nat.mul_zero, List.range_zero, List.filterMap_nil,
+      List.append_nil]
     cases digs <;> simp
   | succ rem ih =>
-    intro c endsAcc midsAcc hrem
-    have hc : c < htL layer := by omega
-    rw [htLeafChainsM, evalWithAnswerFn_bind,
-      eval_htLeafOneChainM h _ _ _ _ _ _ (fun v hv => hdig v hv c hc)]
+    intro endsAcc midsAcc hrem
+    rw [htLeafPairsM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    set pair := nPairs - (rem + 1)
+    set prf := h (wirePrfHt layer tree lf pair skSeed)
+    set s0 := seedNode (prf.extractLsb' 0 128)
+    set s1 := seedNode (prf.extractLsb' 128 128)
+    have hs0 : htSeedVal h skSeed layer tree lf (2 * pair) = s0 := by
+      unfold htSeedVal
+      rw [show (2 * pair) / 2 = pair by omega, show (2 * pair) % 2 = 0 by omega, if_pos rfl]
+    have hs1 : htSeedVal h skSeed layer tree lf (2 * pair + 1) = s1 := by
+      unfold htSeedVal
+      rw [show (2 * pair + 1) / 2 = pair by omega, if_neg (by omega : (2 * pair + 1) % 2 ≠ 0)]
+    have hstep0 : ∀ (jp : Node × Option Node → OracleComp HashSpec (List Node × List Node)),
+        evalWithAnswerFn h (if 2 * pair < htL layer then (htLeafOneChainM layer tree lf (2 * pair) digs s0 >>= jp)
+          else (pure (0, none) >>= jp)) =
+        evalWithAnswerFn h (jp (if 2 * pair < htL layer then
+          (htLeafEnd h skSeed layer tree lf (2 * pair),
+           digs.map fun v => htLeafMid h skSeed layer tree lf (2 * pair) v)
+        else (0, none))) := by
+      intro jp; split_ifs with hc0
+      · rw [evalWithAnswerFn_bind, eval_htLeafOneChainM h _ _ _ _ _ _ (fun v hv => hdig v hv _ hc0)]
+        unfold htLeafEnd htLeafMid; rw [hs0]
+      · rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    have hstep1 : ∀ (jp : Node × Option Node → OracleComp HashSpec (List Node × List Node)),
+        evalWithAnswerFn h (if 2 * pair + 1 < htL layer then (htLeafOneChainM layer tree lf (2 * pair + 1) digs s1 >>= jp)
+          else (pure (0, none) >>= jp)) =
+        evalWithAnswerFn h (jp (if 2 * pair + 1 < htL layer then
+          (htLeafEnd h skSeed layer tree lf (2 * pair + 1),
+           digs.map fun v => htLeafMid h skSeed layer tree lf (2 * pair + 1) v)
+        else (0, none))) := by
+      intro jp; split_ifs with hc1
+      · rw [evalWithAnswerFn_bind, eval_htLeafOneChainM h _ _ _ _ _ _ (fun v hv => hdig v hv _ hc1)]
+        unfold htLeafEnd htLeafMid; rw [hs1]
+      · rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
     dsimp only
-    rw [ih (c + 1) _ _ (by omega),
-      map_range_succ_shift (fun i => htLeafEnd h skSeed layer tree lf i) c rem]
-    cases digs with
-    | none =>
-      simp only [Option.map_none, List.reverse_cons, List.append_assoc, List.singleton_append]
-      all_goals rfl
-    | some v =>
-      simp only [Option.map_some, List.reverse_cons, List.append_assoc, List.singleton_append]
-      rw [map_range_succ_shift (fun i => htLeafMid h skSeed layer tree lf i v) c rem]
-      try simp only [List.cons_append, List.append_assoc, List.singleton_append]
-      all_goals rfl
+    rw [hstep0]
+    rw [hstep1]
+    rw [ih _ _ (by omega)]
+    have hrange2 : List.range (2 * (rem + 1)) = 0 :: 1 :: (List.range (2 * rem)).map (· + 2) := by
+      rw [show 2 * (rem + 1) = (2 * rem + 1) + 1 by omega, list_range_succ_zero,
+        list_range_succ_zero, List.map_cons, List.map_map]
+      rfl
+    have hshift : ∀ j, 2 * (nPairs - rem) + j = 2 * pair + (j + 2) := fun j => by omega
+    apply Prod.ext
+    · dsimp only
+      rw [hrange2, List.filterMap_cons, List.filterMap_cons, List.filterMap_map]
+      have hfm : (List.range (2 * rem)).filterMap
+          (fun j => if 2 * (nPairs - rem) + j < htL layer then some (htLeafEnd h skSeed layer tree lf (2 * (nPairs - rem) + j)) else none) =
+          (List.range (2 * rem)).filterMap
+          ((fun j => if 2 * pair + j < htL layer then some (htLeafEnd h skSeed layer tree lf (2 * pair + j)) else none) ∘ (· + 2)) := by
+        congr 1; funext j; simp only [Function.comp_def, hshift j]
+      rw [hfm]
+      simp only [Nat.add_zero]
+      by_cases hc0 : 2 * pair < htL layer <;> by_cases hc1 : 2 * pair + 1 < htL layer <;>
+        simp [hc0, hc1, List.reverse_cons, List.append_assoc]
+    · dsimp only
+      cases digs with
+      | none =>
+        by_cases hc0 : 2 * pair < htL layer <;> by_cases hc1 : 2 * pair + 1 < htL layer <;>
+          simp [hc0, hc1]
+      | some v =>
+        dsimp only
+        rw [hrange2, List.filterMap_cons, List.filterMap_cons, List.filterMap_map]
+        have hfm : (List.range (2 * rem)).filterMap
+            (fun j => if 2 * (nPairs - rem) + j < htL layer then some (htLeafMid h skSeed layer tree lf (2 * (nPairs - rem) + j) v) else none) =
+            (List.range (2 * rem)).filterMap
+            ((fun j => if 2 * pair + j < htL layer then some (htLeafMid h skSeed layer tree lf (2 * pair + j) v) else none) ∘ (· + 2)) := by
+          congr 1; funext j; simp only [Function.comp_def, hshift j]
+        rw [hfm]
+        simp only [Nat.add_zero]
+        by_cases hc0 : 2 * pair < htL layer <;> by_cases hc1 : 2 * pair + 1 < htL layer <;>
+          simp [hc0, hc1, List.reverse_cons, List.append_assoc]
 
 private theorem filterMap_range_lt {α : Type} (n m : Nat) (h : n ≤ m) (f : Nat → α) :
     (List.range m).filterMap (fun j => if j < n then some (f j) else none) = (List.range n).map f := by
@@ -351,19 +340,6 @@ private theorem filterMap_range_lt {α : Type} (n m : Nat) (h : n ≤ m) (f : Na
     · rw [if_neg hlt, List.append_nil]
       exact ih n (by omega)
 
-private theorem eval_htLeafPairsM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
-    (digs : Option WotsDigits)
-    (hdig : ∀ v, digs = some v → ∀ c < htL layer, wotsNat v c ≤ htW layer - 1) :
-    evalWithAnswerFn h (htLeafPairsM skSeed layer tree lf digs) =
-      ((List.range (htL layer)).map (fun c => htLeafEnd h skSeed layer tree lf c),
-       match digs with
-       | none => []
-       | some v => (List.range (htL layer)).map (fun c => htLeafMid h skSeed layer tree lf c v)) := by
-  unfold htLeafPairsM
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
-    eval_htLeafChainsM h skSeed layer tree lf digs hdig (htL layer) 0 [] [] (by omega)]
-  cases digs <;> simp
-
 theorem eval_htLeafM_spec (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
     (digs : Option WotsDigits)
     (hdig : ∀ v, digs = some v → ∀ c < htL layer, wotsNat v c ≤ htW layer - 1) :
@@ -373,37 +349,82 @@ theorem eval_htLeafM_spec (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
        | none => []
        | some v => (List.range (htL layer)).map fun c => htLeafMid h skSeed layer tree lf c v) := by
   unfold htLeafM
-  rw [evalWithAnswerFn_bind, eval_htLeafPairsM h skSeed layer tree lf digs hdig]
-  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
-  cases digs <;> simp only [htLeafRaw]
+  rw [evalWithAnswerFn_bind]
+  set nPairs := (htL layer + 1) / 2
+  have hnP : htL layer ≤ 2 * nPairs := by omega
+  rw [eval_htLeafPairsM h skSeed layer tree lf nPairs hnP digs hdig nPairs [] [] le_rfl]
+  simp only [List.reverse_nil, List.nil_append, Nat.sub_self, Nat.mul_zero, Nat.zero_add,
+    filterMap_range_lt (htL layer) (2 * nPairs) hnP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
+    evalWithAnswerFn_pure]
+  cases digs <;> rfl
 
-private theorem eval_htLeafSkipChainsM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
+private theorem eval_htLeafSkipPairsM (h : Hash) (skSeed : BitVec 128) (layer tree lf nPairs : Nat)
     (v : WotsDigits) :
-    ∀ rem c midsAcc,
-      evalWithAnswerFn h (htLeafSkipChainsM layer tree lf
-          ((h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 0 128)
-          ((h (wirePrfHt layer tree lf 0 skSeed)).extractLsb' 128 128)
-          ((h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 0 128)
-          ((h (wirePrfHt layer tree lf 1 skSeed)).extractLsb' 128 128)
-          v rem c midsAcc) =
-        midsAcc.reverse ++ (List.range rem).map (fun j => htLeafMid h skSeed layer tree lf (c + j) v) := by
+    ∀ rem midsAcc, rem ≤ nPairs →
+      evalWithAnswerFn h (htLeafSkipPairsM skSeed layer tree lf nPairs v rem midsAcc) =
+        midsAcc.reverse ++ ((List.range (2 * rem)).filterMap fun j =>
+          let c := 2 * (nPairs - rem) + j
+          if c < htL layer then some (htLeafMid h skSeed layer tree lf c v) else none) := by
   intro rem
   induction rem with
-  | zero => intro c midsAcc; simp [htLeafSkipChainsM]
+  | zero => intro midsAcc _; simp [htLeafSkipPairsM]
   | succ rem ih =>
-    intro c midsAcc
-    rw [htLeafSkipChainsM, evalWithAnswerFn_bind, eval_htChainM, ih (c + 1),
-      map_range_succ_shift (fun i => htLeafMid h skSeed layer tree lf i v) c rem]
-    simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
-    all_goals rfl
+    intro midsAcc hrem
+    rw [htLeafSkipPairsM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    set pair := nPairs - (rem + 1)
+    set prf := h (wirePrfHt layer tree lf pair skSeed)
+    set s0 := seedNode (prf.extractLsb' 0 128)
+    set s1 := seedNode (prf.extractLsb' 128 128)
+    have hs0 : htSeedVal h skSeed layer tree lf (2 * pair) = s0 := by
+      unfold htSeedVal
+      rw [show (2 * pair) / 2 = pair by omega, show (2 * pair) % 2 = 0 by omega, if_pos rfl]
+    have hs1 : htSeedVal h skSeed layer tree lf (2 * pair + 1) = s1 := by
+      unfold htSeedVal
+      rw [show (2 * pair + 1) / 2 = pair by omega, if_neg (by omega : (2 * pair + 1) % 2 ≠ 0)]
+    have hstep0 : ∀ (jp : List Node → OracleComp HashSpec (List Node)),
+        evalWithAnswerFn h (if 2 * pair < htL layer then
+            (htChainM layer tree lf (2 * pair) 0 (htW layer - 1 - wotsNat v (2 * pair)) s0 >>= fun m0 => pure (m0 :: midsAcc) >>= jp)
+          else (pure midsAcc >>= jp)) =
+        evalWithAnswerFn h (jp (if 2 * pair < htL layer then htLeafMid h skSeed layer tree lf (2 * pair) v :: midsAcc else midsAcc)) := by
+      intro jp; split_ifs
+      · rw [evalWithAnswerFn_bind, eval_htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_pure]; unfold htLeafMid; rw [hs0]
+      · rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    set m1 := if 2 * pair < htL layer then htLeafMid h skSeed layer tree lf (2 * pair) v :: midsAcc else midsAcc
+    have hstep1 : ∀ (jp : List Node → OracleComp HashSpec (List Node)),
+        evalWithAnswerFn h (if 2 * pair + 1 < htL layer then
+            (htChainM layer tree lf (2 * pair + 1) 0 (htW layer - 1 - wotsNat v (2 * pair + 1)) s1 >>= fun m2 => pure (m2 :: m1) >>= jp)
+          else (pure m1 >>= jp)) =
+        evalWithAnswerFn h (jp (if 2 * pair + 1 < htL layer then htLeafMid h skSeed layer tree lf (2 * pair + 1) v :: m1 else m1)) := by
+      intro jp; split_ifs
+      · rw [evalWithAnswerFn_bind, eval_htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_pure]; unfold htLeafMid; rw [hs1]
+      · rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    dsimp only
+    rw [hstep0]
+    rw [hstep1]
+    rw [ih _ (by omega)]
+    have hrange2 : List.range (2 * (rem + 1)) = 0 :: 1 :: (List.range (2 * rem)).map (· + 2) := by
+      rw [show 2 * (rem + 1) = (2 * rem + 1) + 1 by omega, list_range_succ_zero,
+        list_range_succ_zero, List.map_cons, List.map_map]; rfl
+    have hshift : ∀ j, 2 * (nPairs - rem) + j = 2 * pair + (j + 2) := fun j => by omega
+    rw [hrange2, List.filterMap_cons, List.filterMap_cons, List.filterMap_map]
+    have hfm : (List.range (2 * rem)).filterMap
+        (fun j => if 2 * (nPairs - rem) + j < htL layer then some (htLeafMid h skSeed layer tree lf (2 * (nPairs - rem) + j) v) else none) =
+        (List.range (2 * rem)).filterMap
+        ((fun j => if 2 * pair + j < htL layer then some (htLeafMid h skSeed layer tree lf (2 * pair + j) v) else none) ∘ (· + 2)) := by
+      congr 1; funext j; simp only [Function.comp_def, hshift j]
+    rw [hfm]; dsimp only [m1]; simp only [Nat.add_zero]
+    by_cases hc0 : 2 * pair < htL layer <;> by_cases hc1 : 2 * pair + 1 < htL layer <;>
+      simp [hc0, hc1, List.reverse_cons, List.append_assoc]
 
 theorem eval_htLeafSkipM_eq (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) (v : WotsDigits) :
     evalWithAnswerFn h (htLeafSkipM skSeed layer tree lf v) =
       (List.range (htL layer)).map fun c => htLeafMid h skSeed layer tree lf c v := by
-  unfold htLeafSkipM htLeafSkipPairsM
-  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-  rw [eval_htLeafSkipChainsM h skSeed layer tree lf v (htL layer) 0 []]
-  simp only [List.reverse_nil, List.nil_append, Nat.zero_add]
+  unfold htLeafSkipM
+  set nPairs := (htL layer + 1) / 2
+  have hnP : htL layer ≤ 2 * nPairs := by omega
+  rw [eval_htLeafSkipPairsM h skSeed layer tree lf nPairs v nPairs [] le_rfl]
+  simp only [List.reverse_nil, List.nil_append, Nat.sub_self, Nat.mul_zero, Nat.zero_add,
+    filterMap_range_lt (htL layer) (2 * nPairs) hnP]
 
 private theorem eval_htPadLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) :
     evalWithAnswerFn h (htPadLeafM skSeed layer tree lf) = htPadLeafRaw h skSeed layer tree lf := by
@@ -460,7 +481,7 @@ private theorem splitStep1Chain_spec {ly : Nat} {v : WotsDigits} (hv : wotsValid
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [hs1Eq]; unfold htLeafMid
     apply htChainVal_inStep1
-    unfold htSeedVal; exact seedNode_inStep1 _
+    unfold htSeedVal; split_ifs <;> exact seedNode_inStep1 _
   · rw [hrestEq]; simp; omega
   · intro x hx
     rw [hrestEq, List.mem_append, List.mem_map, List.mem_map] at hx
@@ -473,7 +494,7 @@ private theorem splitStep1Chain_spec {ly : Nat} {v : WotsDigits} (hv : wotsValid
         simpa [wotsNat, show c < 22 by omega] using hv.1.1 ⟨c, by omega⟩
       have hW2 := htW_ge_2 ly
       apply htChainVal_inChain
-      · intro _; unfold htSeedVal; exact seedNode_inChain _
+      · intro _; unfold htSeedVal; split_ifs <;> exact seedNode_inChain _
       · intro h1; omega
     rcases hx with ⟨c, hc, rfl⟩ | ⟨j, hj, rfl⟩
     · have := List.mem_range.mp hc; exact hmidIn c (by omega) (by omega)
@@ -858,14 +879,11 @@ def htCanonCur (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) : Nat → Node
 def htCanonAuth0 (h : Hash) (skSeed : BitVec 128) (ly tree lf : Nat) : Node :=
   htTreeNode h skSeed ly tree 0 (lf ^^^ 1)
 
-/-- The layer search fails (PIS-2, SKIP SEMANTICS = B): `searchLoopSkip` returns `none`, i.e. the counter
-    cap `htMaxCtr ly` is exhausted or the skip budget `SKIP_K` is exceeded. -/
 def htLayerFailsAt (h : Hash) (skSeed : BitVec 128) (ly tree lf : Nat) (curL curR : Node) : Prop :=
-  evalWithAnswerFn h (WotsSkip.searchLoopSkip
+  evalWithAnswerFn h (searchLoop
     (fun ctr => wireHWots ly tree lf ctr curL curR)
     (decodeHWotsTarget ly (auth0Strip ly (htCanonAuth0 h skSeed ly tree lf)).2)
-    (WotsSkip.skipOK ly)
-    (htMaxCtr ly) 0 WotsSkip.SKIP_K) = none
+    (htMaxCtr ly) 0) = none
 
 def htLayerFails3 (h : Hash) (skSeed : BitVec 128) (lf3 : Nat) : Prop :=
   htLayerFailsAt h skSeed 3 0 lf3
@@ -949,17 +967,16 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
   have ha0M : InMerkle (htCanonAuth0 h skSeed ly tree lf) := htTreeNode_inMerkle h skSeed ly tree 0 (lf ^^^ 1)
   unfold signHtLayerM; dsimp only
   rw [hauth0Step]; rw [evalWithAnswerFn_bind]
-  cases hf : evalWithAnswerFn h (WotsSkip.searchLoopSkip
+  cases hf : evalWithAnswerFn h (searchLoop
       (fun ctr => wireHWots ly tree lf ctr curL curR)
       (decodeHWotsTarget ly (auth0Strip ly (htCanonAuth0 h skSeed ly tree lf)).2)
-      (WotsSkip.skipOK ly)
-      (htMaxCtr ly) 0 WotsSkip.SKIP_K) with
+      (htMaxCtr ly) 0) with
   | none =>
     dsimp only; rw [evalWithAnswerFn_pure]; exact hf
   | some pW =>
     rcases pW with ⟨rCtr, wdigs⟩
     dsimp only
-    obtain ⟨_, hrCtrLt, hdecTgt, _⟩ := evalWithAnswerFn_searchLoopSkip_some h _ _ _ _ 0 _ (rCtr, wdigs) hf
+    obtain ⟨_, hrCtrLt, hdecTgt⟩ := evalWithAnswerFn_searchLoop_some h _ _ _ 0 (rCtr, wdigs) hf
     rw [Nat.zero_add] at hrCtrLt
     have hdecCarry : decodeHWotsCarry ly (h (wireHWots ly tree lf rCtr curL curR)) =
         some (wdigs, (auth0Strip ly (htCanonAuth0 h skSeed ly tree lf)).2) :=

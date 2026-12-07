@@ -74,10 +74,10 @@ theorem codeAt_VF_wsearch_body : CodeAt verifyImage 0x28b0#64 CODE_cw_wsearch_bo
   rw [he, show (0x28b0#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x28b0#64 from rfl] at h
   exact h
 
-theorem codeAt_SG_wsearch_body : CodeAt signImage 0x34b8#64 CODE_cw_wsearch_body := by
+theorem codeAt_SG_wsearch_body : CodeAt signImage 0x34b4#64 CODE_cw_wsearch_body := by
   have h := CodeAt.sub codeAt_SG_cw_wsearch 0 25 (by decide)
   have he : (CODE_cw_wsearch_SG.drop 0).take 25 = CODE_cw_wsearch_body := by decide
-  rw [he, show (0x34b8#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x34b8#64 from rfl] at h
+  rw [he, show (0x34b4#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x34b4#64 from rfl] at h
   exact h
 
 theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x28b0#64 + BitVec.ofNat 64 (4 * 25) →
@@ -88,13 +88,13 @@ theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x28b0#64 + BitVec.ofNat 6
   have hs := Steps.of_jal_zero hf
   rwa [hu, show (0x28b0#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1fea70#21 = 0x1384#64 by decide] at hs
 
-theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x34b8#64 + BitVec.ofNat 64 (4 * 25) →
+theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x34b4#64 + BitVec.ofNat 64 (4 * 25) →
     Steps signImage u 1 1 (u.setPC 0x1a40#64) := by
   intro u hu
-  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fe524#21)) := by
-    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 25 0xd24fe06f#32 rfl u hu]; rfl
+  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fe528#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 25 0xd28fe06f#32 rfl u hu]; rfl
   have hs := Steps.of_jal_zero hf
-  rwa [hu, show (0x34b8#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1fe524#21 = 0x1a40#64 by decide] at hs
+  rwa [hu, show (0x34b4#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1fe528#21 = 0x1a40#64 by decide] at hs
 
 /-- Base-relative forms for `VfBgsVerifyProof.bgsVerify_spec` (`CODE_bgs_verify` at `0x2080`). -/
 theorem vf_ws_body : CodeAt verifyImage (0x2080#64 + 0x830#64) CODE_cw_wsearch_body := by

@@ -100,6 +100,22 @@ theorem umean_le_one_of_ind {A : Type*} [Fintype A] [Nonempty A] (P : A → Prop
       ≤ umean A (fun _ => (1 : ℚ)) := umean_mono fun a => by split_ifs <;> norm_num
     _ = 1 := umean_const A 1
 
+/-! ### 1b. Rank-Field Types of `BgsChoice` (Rank Tapes)
+
+The Occ tapes hold the HMsg ranks themselves, not codewords. Under the weighted codeword law
+(2826, `wordOfRank` with multiplicities) the rank-to-codeword map is not a bijection, so the tapes,
+the `B6` split below and the `OccComplete` coordinate splits are all stated on the rank fields.
+These names read the rank types off `BgsChoice` itself, so nothing here restates a radix. -/
+
+/-- Codomain of a function type (names the type of a `BgsChoice` field without restating it). -/
+abbrev fieldTy {α β : Type} (_ : α → β) : Type := β
+
+/-- Type of the round-0 rank field `BgsChoice.rk0`. -/
+abbrev BgsRank0 : Type := fieldTy BgsChoice.rk0
+
+/-- Type of a middle-round rank field `BgsChoice.rkM k` (`k : Fin 10`). -/
+abbrev BgsRankM : Type := fieldTy fun b : BgsChoice => b.rkM 0
+
 /-! ### 2. Backward-Inductive Owner Knowledge `Known` & Physical Coverage `bgsCovered` -/
 
 /-- Backward-inductive owner knowledge from round `11` down to round `0`. -/
@@ -873,7 +889,7 @@ theorem umean_forgeDirect0_le_B6 (H : Fin q → BgsChoice) :
       ((min 256 (q + 16 * (q / 15)) : Nat) : ℚ) ^ 5 * ((min 256 q : Nat) : ℚ) / (256 : ℚ) ^ 6 := by
   classical
   -- Decompose `BgsChoice` into the 6 independent odd/final owners `(ow1, ow3, ow5, ow7, ow9, ow11)` × remaining fields.
-  let Rest := Fin 4 × Fin BGS_N0 × (Fin 10 → Fin BGS_NM) × Fin BGS_NL
+  let Rest := Fin 4 × BgsRank0 × (Fin 10 → BgsRankM) × Fin BGS_NL
   let e : BgsChoice ≃ (Owner × Owner × Owner × Owner × Owner × Owner) × Rest := {
     toFun := fun t =>
       ((⟨t.uInit, t.leaves0 ⟨0, by decide⟩⟩,

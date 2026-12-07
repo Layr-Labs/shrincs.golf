@@ -110,7 +110,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     (hly : layer < 4) (hlf : lf < 4096)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x12c#64)
+    (hpc : s.pc = baseHnm + 0x138#64)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 layer)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -140,7 +140,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
         c.cycles ≤ 255 + htL layer * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW layer - 1)) + 8 * ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 2 + htL layer * (htW layer - 1) + 6 ∧
         c.calls = 2 + htL layer * (htW layer - 1) + 1) := by
-  set base := baseHnm + 0x12c#64 with hbase
+  set base := baseHnm + 0x138#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_vals : htL layer = 21 ∨ htL layer = 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> simp
@@ -275,12 +275,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     rw [hu2, SymState.toState_pc]; dsimp only [htlArgsSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregArgs : RegsPreserved callerClob u1 u2 := SymState.regsPreserved htlPresArgs u1 _
   have hmemArgs : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil htlMemArgs u1 _
-  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0x3c8#21)) := by
-    rw [CodeAt.fetch_at hcode 31 0x3c8000ef#32 rfl u2 hu2pc]; rfl
+  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0x170#21)) := by
+    rw [CodeAt.fetch_at hcode 31 0x170000ef#32 rfl u2 hu2pc]; rfl
   have hstCallPs := Steps.of_jal_ra hf_ps
-  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x3c8#21) with hu3
-  have hu3pc : u3.pc = baseHnm + 0x570#64 := by
-    change u2.pc + signExtend21 0x3c8#21 = baseHnm + 0x570#64
+  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x170#21) with hu3
+  have hu3pc : u3.pc = baseHnm + 0x324#64 := by
+    change u2.pc + signExtend21 0x170#21 = baseHnm + 0x324#64
     rw [hu2pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
     exact congrArg (baseHnm + ·) (by decide)
   have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * 32) := by
@@ -365,7 +365,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
       have hstS11 := symRun_reloc htlS11Sym htlIndepS11 hsubS11 u4 hu4pc'
         (by dsimp only [Result.obligs, htlS11Sym.res, Oblig.all])
       set u5 := htlS11Sym.res.st.toState u4 (htlS11Sym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 32)) - 0x1000#64)) with hu5
-      have hu5pc : u5.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * 33) := by
+      have hu5pc : u5.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 33) := by
         rw [hu5, SymState.toState_pc]; dsimp only [htlS11Sym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
       have hregS11 : RegsPreserved [.x27] u4 u5 := SymState.regsPreserved htlPresS11 u4 _
       have hmemS11 : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil htlMemS11 u4 _
@@ -552,14 +552,14 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
                 rw [hu8, writeHash_pc, hu7pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide)
               have hw2_out := writeHash_getMem_words u7 raw
               rw [hu7_12] at hw2_out
-              have hf_call : fetch image u8 = some (.base (.JAL .x1 0x1ffd34#21)) := by
-                rw [CodeAt.fetch_at hcode 104 0xd35ff0ef#32 rfl u8 hu8pc]; rfl
+              have hf_call : fetch image u8 = some (.base (.JAL .x1 0x1ffd28#21)) := by
+                rw [CodeAt.fetch_at hcode 104 0xd29ff0ef#32 rfl u8 hu8pc]; rfl
               have hstCall := Steps.of_jal_ra hf_call
-              set u9 := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1ffd34#21) with hu9
+              set u9 := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1ffd28#21) with hu9
               have hu9pc : u9.pc = baseHnm := by
-                change u8.pc + signExtend21 0x1ffd34#21 = baseHnm
+                change u8.pc + signExtend21 0x1ffd28#21 = baseHnm
                 rw [hu8pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
-                have h0 : 0x12c#64 + (BitVec.ofNat 64 (4 * 104) + signExtend21 0x1ffd34#21) = 0#64 := by decide
+                have h0 : 0x138#64 + (BitVec.ofNat 64 (4 * 104) + signExtend21 0x1ffd28#21) = 0#64 := by decide
                 rw [h0, BitVec.add_zero]
               have hu9_1 : u9.getReg .x1 = base + BitVec.ofNat 64 (4 * 105) := by
                 rw [hu9, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu8pc, BitVec.add_assoc]

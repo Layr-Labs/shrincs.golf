@@ -194,11 +194,11 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     (hNS : (CODE_ht_leaf.drop (off + 27)).take 4 = htlNoSave)
     (hST : (CODE_ht_leaf.drop (off + 32)).take 8 = htlStore)
     (hJ1 : CODE_ht_leaf[off + 12]? = some w1 ∧ decodeInstruction w1 = some (.base (.JAL .x1 imm1)) ∧
-           0x12c#64 + (BitVec.ofNat 64 (4 * (off + 12)) + signExtend21 imm1) = 0x7c#64)
+           0x138#64 + (BitVec.ofNat 64 (4 * (off + 12)) + signExtend21 imm1) = 0x84#64)
     (hJ2 : CODE_ht_leaf[off + 25]? = some w2 ∧ decodeInstruction w2 = some (.base (.JAL .x1 imm2)) ∧
-           0x12c#64 + (BitVec.ofNat 64 (4 * (off + 25)) + signExtend21 imm2) = 0x7c#64)
+           0x138#64 + (BitVec.ofNat 64 (4 * (off + 25)) + signExtend21 imm2) = 0x84#64)
     (hJ3 : CODE_ht_leaf[off + 31]? = some w3 ∧ decodeInstruction w3 = some (.base (.JAL .x1 imm3)) ∧
-           0x12c#64 + (BitVec.ofNat 64 (4 * (off + 31)) + signExtend21 imm3) = 0x7c#64)
+           0x138#64 + (BitVec.ofNat 64 (4 * (off + 31)) + signExtend21 imm3) = 0x84#64)
     (hJJ : CODE_ht_leaf[off + 26]? = some 0x0180006f#32)
     (hoff_bound : off + 40 ≤ CODE_ht_leaf.length)
     (layer tree lf ch : Nat) (digs : Option WotsDigits) (sd : Node) (endsRev : List Node)
@@ -206,7 +206,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
     (hdigs_ok : ∀ v, digs = some v → WotsDigsInMem s v (htL layer) ∧ wotsNat v ch ≤ htW layer - 1)
-    (hpc : s.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * (if digs.isSome then off else off + 27)))
+    (hpc : s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (if digs.isSome then off else off + 27)))
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 tree)
     (hs5 : s.getReg .x21 = BitVec.ofNat 64 (htW layer - 1))
@@ -219,7 +219,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     SimRun image s (htLeafOneChainM layer tree lf ch digs sd)
       (100 + 19 * (htW layer - 1))
       (fun t res c =>
-        t.pc = baseHnm + 0x12c#64 + BitVec.ofNat 64 (4 * (off + 40)) ∧
+        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (off + 40)) ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [res.1])) ∧
         t.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 res.1 ∧
         t.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 res.1 ∧
@@ -232,13 +232,13 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         c.cycles ≤ 100 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW layer - 1) ∧
         c.blocks = htW layer - 1 ∧
         c.calls = htW layer - 1) := by
-  set base := baseHnm + 0x12c#64 with hbase
+  set base := baseHnm + 0x138#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hW_lt : htW layer - 1 < 64 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hcodeLen : CODE_ht_leaf.length = 134 := rfl
+  have hcodeLen : CODE_ht_leaf.length = 123 := rfl
   -- Shared store tail (`off+32 .. off+39`, 8 steps)
   have hStoreTail : ∀ (u : MachineState) (ep : Node),
       u.pc = base + BitVec.ofNat 64 (4 * (off + 32)) →
@@ -322,8 +322,8 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
       rw [CodeAt.fetch_at hcode (off + 31) w3 hJ3.1 u1 hu1pc, hJ3.2.1]
     have hstC3 := Steps.of_jal_ra hf3
     set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 imm3) with hu2
-    have hu2pc : u2.pc = baseHnm + 0x7c#64 := by
-      change u1.pc + signExtend21 imm3 = baseHnm + 0x7c#64
+    have hu2pc : u2.pc = baseHnm + 0x84#64 := by
+      change u1.pc + signExtend21 imm3 = baseHnm + 0x84#64
       rw [hu1pc, hbase, BitVec.add_assoc, BitVec.add_assoc, hJ3.2.2]
     have hu2_1 : u2.getReg .x1 = base + BitVec.ofNat 64 (4 * (off + 32)) := by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc]
@@ -516,8 +516,8 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
       rw [CodeAt.fetch_at hcode (off + 12) w1 hJ1.1 u2 hu2pc, hJ1.2.1]
     have hstC1 := Steps.of_jal_ra hf1
     set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 imm1) with hu3
-    have hu3pc : u3.pc = baseHnm + 0x7c#64 := by
-      change u2.pc + signExtend21 imm1 = baseHnm + 0x7c#64
+    have hu3pc : u3.pc = baseHnm + 0x84#64 := by
+      change u2.pc + signExtend21 imm1 = baseHnm + 0x84#64
       rw [hu2pc, hbase, BitVec.add_assoc, BitVec.add_assoc, hJ1.2.2]
     have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * (off + 13)) := by
       rw [hu3, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu2pc]
@@ -663,8 +663,8 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
           rw [CodeAt.fetch_at hcode (off + 25) w2 hJ2.1 u6 hu6pc, hJ2.2.1]
         have hstC2 := Steps.of_jal_ra hf2
         set u7 := (u6.setReg .x1 (u6.pc + 4#64)).setPC (u6.pc + signExtend21 imm2) with hu7
-        have hu7pc : u7.pc = baseHnm + 0x7c#64 := by
-          change u6.pc + signExtend21 imm2 = baseHnm + 0x7c#64
+        have hu7pc : u7.pc = baseHnm + 0x84#64 := by
+          change u6.pc + signExtend21 imm2 = baseHnm + 0x84#64
           rw [hu6pc, hbase, BitVec.add_assoc, BitVec.add_assoc, hJ2.2.2]
         have hu7_1 : u7.getReg .x1 = base + BitVec.ofNat 64 (4 * (off + 26)) := by
           rw [hu7, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu6pc]

@@ -14,7 +14,7 @@ Bit-exact match to `wave3_ref.c` §5 (`unrank_wots_mitm`, `decode_hwots_c1`, `de
 - Lexicographic unranking of left half (exact `c0 ∈ {0, 1}` step-1 digits) and right half
   (at most `1 - c0` step-1 digits) matching `wave3_ref.c` bit-for-bit.
 - Exact bijection `unrankWotsEquiv : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`.
-- 144-bit window `K_HIT_144 = 116,508` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
+- 144-bit window `K_HIT_144 = 119,837` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
   counts `card_decodeHWotsTarget_some`, and measure-preserving `carryShift`.
 -/
 
@@ -1195,7 +1195,7 @@ theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
   have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
   rw [← hEq, rankWots_unrankWots r.isLt]
 
-/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 116,508`) & `carryShift` -/
+/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 119,837`) & `carryShift` -/
 
 def hWotsX144 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 

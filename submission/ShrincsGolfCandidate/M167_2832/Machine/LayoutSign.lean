@@ -165,11 +165,11 @@ abbrev SG_PC_ps_r1_loop : BitVec 64 := 0x2fc4#64
 abbrev SG_PC_ps_zlimbs : BitVec 64 := 0x305c#64
 abbrev SG_PC_ps_167_loop : BitVec 64 := 0x3094#64
 abbrev SG_PC_ps_head_loop : BitVec 64 := 0x3138#64
-abbrev SG_PC_cw_wsearch : BitVec 64 := 0x31ac#64
+abbrev SG_PC_cw_wsearch : BitVec 64 := 0x31b0#64
 abbrev SG_PC_ps_store_limbs : BitVec 64 := 0x3168#64
 
 def CODE_sg_start : List (BitVec 32) := [
-  0x00000513#32, 0x208020ef#32, 0x00050437#32, 0x010004b7#32, 0x9504b903#32, 0x000019b7#32, 0x38098993#32, 0x04043503#32,
+  0x00000513#32, 0x20c020ef#32, 0x00050437#32, 0x010004b7#32, 0x9504b903#32, 0x000019b7#32, 0x38098993#32, 0x04043503#32,
   0x04843583#32, 0x00090613#32, 0x099000ef#32, 0x00c9b023#32, 0x00a9b823#32, 0x00b9bc23#32, 0x06043503#32, 0x06843583#32,
   0x00090613#32, 0x07d000ef#32, 0x00c9b423#32, 0x02a9b023#32, 0x02b9b423#32, 0x00010537#32, 0x00b00593#32, 0x02b00613#32, 0x1a300693#32, 0x34d000ef#32, 0x00028537#32, 0x03500613#32, 0x1d600693#32, 0x33d000ef#32, 0x3c1000ef#32, 0x00001537#32,
   0x00200293#32, 0x00553023#32, 0x00003303#32, 0x00803383#32, 0x00653423#32, 0x00753823#32, 0x03003303#32, 0x00653c23#32,
@@ -355,10 +355,10 @@ def CODE_bgs_sign : List (BitVec 32) := [
   0x24028613#32, 0xb84ff0ef#32, 0x000012b7#32, 0x1d82b903#32, 0x1782b983#32, 0x00000a13#32, 0x10000a93#32, 0x00b00513#32,
   0x000a0593#32, 0x00000613#32, 0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x005a1713#32, 0x00e40733#32, 0xb45ff0ef#32,
   0x001a0a13#32, 0xfd5a6ce3#32, 0x00a00b13#32, 0x00100513#32, 0x000012b7#32, 0x003b1313#32, 0x006282b3#32, 0x1e02b583#32,
-  0x00001637#32, 0x24060613#32, 0x3c5000ef#32, 0x003b1313#32, 0x000012b7#32, 0x006282b3#32, 0x1802b903#32, 0x1202b983#32,
+  0x00001637#32, 0x24060613#32, 0x3c9000ef#32, 0x003b1313#32, 0x000012b7#32, 0x006282b3#32, 0x1802b903#32, 0x1202b983#32,
   0x00000a13#32, 0x10000a93#32, 0x000b0513#32, 0x000a0593#32, 0x00040613#32, 0xfff00693#32, 0x012a1463#32, 0x00098693#32,
   0x005a1713#32, 0x00e48733#32, 0xad9ff0ef#32, 0x001a0a13#32, 0xfd5a6ce3#32, 0x00040293#32, 0x00048413#32, 0x00028493#32,
-  0xfffb0b13#32, 0xf80b14e3#32, 0x00000513#32, 0x000012b7#32, 0x1e02b583#32, 0x24028613#32, 0x355000ef#32, 0x000012b7#32,
+  0xfffb0b13#32, 0xf80b14e3#32, 0x00000513#32, 0x000012b7#32, 0x1e02b583#32, 0x24028613#32, 0x359000ef#32, 0x000012b7#32,
   0x1102b903#32, 0x1202b983#32, 0x00000a13#32, 0x01000a93#32, 0x0005cbb7#32, 0x00000513#32, 0x000a0593#32, 0x00040613#32,
   0xfff00693#32, 0x012a1463#32, 0x00098693#32, 0x005a1713#32, 0x00eb8733#32, 0xa6dff0ef#32, 0x001a0a13#32, 0xfd5a6ce3#32,
   0x000012b7#32, 0x0e02bc03#32, 0x00000a13#32, 0x01000a93#32, 0x00003b37#32, 0x0c0b0b13#32, 0x014952b3#32, 0x0012c293#32,
@@ -474,29 +474,21 @@ def CODE_pack_sig : List (BitVec 32) := [
   0x00033583#32, 0xf89fe0ef#32, 0xfff48493#32, 0xfe04d2e3#32, 0x000024b7#32, 0x80048493#32, 0x14848913#32, 0x00040513#32,
   0x0004b583#32, 0x00400613#32, 0xf4dfe0ef#32, 0x00440413#32, 0x00848493#32, 0xff24e4e3#32, 0x00040513#32, 0x0004b583#32,
   0x00200613#32, 0xf31fe0ef#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32,
-  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0xe14ff06f#32
+  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x05010113#32, 0x00008067#32
 ]
 theorem codeAt_SG_pack_sig : CodeAt signImage 0x2e1c#64 CODE_pack_sig := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 1927).take 228 = CODE_pack_sig := by decide +kernel
-  exact h ▸ List.take_prefix 228 (signImage.code.drop 1927)
-
-/-- Shared two-word epilogue tail `addi sp, sp, 80 ; ret` at the end of `bgs_sign`; `pack_sig` tail-jumps here. -/
-abbrev SG_PC_ps_tail : BitVec 64 := 0x27bc#64
-def CODE_ps_tail : List (BitVec 32) := [0x05010113#32, 0x00008067#32]
-theorem codeAt_SG_ps_tail : CodeAt signImage 0x27bc#64 CODE_ps_tail := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 1519).take 2 = CODE_ps_tail := by decide +kernel
-  exact h ▸ List.take_prefix 2 (signImage.code.drop 1519)
+  have h : (signImage.code.drop 1927).take 229 = CODE_pack_sig := by decide +kernel
+  exact h ▸ List.take_prefix 229 (signImage.code.drop 1927)
 
 def CODE_cw_wsearch_SG : List (BitVec 32) := [
   0x00200293#32, 0x04557c63#32, 0x01000337#32, 0xb3030313#32, 0x19200e13#32, 0x00050663#32, 0x32630313#32, 0x0d400e13#32,
   0x00000393#32, 0x00100f93#32, 0x407e0eb3#32, 0x03fe8663#32, 0x01c38eb3#32, 0x001ede93#32, 0x001e9f13#32, 0x01e30f33#32,
-  0x000f5f03#32, 0x01e5e663#32, 0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32, 0x00038593#32, 0xf00fe06f#32
+  0x000f5f03#32, 0x01e5e663#32, 0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32, 0x00038593#32, 0xefcfe06f#32
 ]
-theorem codeAt_SG_cw_wsearch : CodeAt signImage 0x31ac#64 CODE_cw_wsearch_SG := by
+theorem codeAt_SG_cw_wsearch : CodeAt signImage 0x31b0#64 CODE_cw_wsearch_SG := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2155).take 24 = CODE_cw_wsearch_SG := by decide +kernel
-  exact h ▸ List.take_prefix 24 (signImage.code.drop 2155)
+  have h : (signImage.code.drop 2156).take 24 = CODE_cw_wsearch_SG := by decide +kernel
+  exact h ▸ List.take_prefix 24 (signImage.code.drop 2156)
 
 end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

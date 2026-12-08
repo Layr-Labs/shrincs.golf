@@ -1,0 +1,11 @@
+import ShrincsGolfCandidate.S2795.PathFin
+import ShrincsGolfCandidate.S2795.PathOC
+set_option maxRecDepth 1000000
+set_option maxHeartbeats 0
+set_option exponentiation.threshold 10000000
+/-! Generated certificate of the path tables (`PathFin.lean`). -/
+namespace P512E
+noncomputable def LB25 : List (List (List ℕ)) := ck3% 25 14100 (midP mB 25 5 (P512.init 25 mB.T) (pk3b 25 14100))
+theorem LB25c : midP mB 25 5 (P512.init 25 mB.T) (fun R => bN (eq3 R LB25)) = 1 := by decide +kernel
+theorem LB25a : At2 mB 25 5 LB25 := mid_lit (j := 0) (n := 5) (i := 5) (V := (P512.init 25 mB.T)) okB (by decide) (Eq.refl 5) (by decide) (at2_0 okB) LB25c
+end P512E

@@ -992,4 +992,15 @@ theorem codeAt_SG_rodecTail : CodeAt signImage 0x35a0#64 [0xa88fe06f#32] := by
 
 /-! ### The decoder in the verify image -/
 
+theorem codeAt_VF_rodec : CodeAt verifyImage 0x2918#64 rodecCode := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (verifyImage.code.drop 1606).take 32 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 32 (verifyImage.code.drop 1606)
+
+/-- `j unpack_sig` (`0x1ccc`). -/
+theorem codeAt_VF_rodecTail : CodeAt verifyImage 0x2998#64 [0xb34ff06f#32] := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (verifyImage.code.drop 1638).take 1 = [0xb34ff06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1638)
+
 end ShrincsGolfCandidate.M167_2832.Machine.Rodec

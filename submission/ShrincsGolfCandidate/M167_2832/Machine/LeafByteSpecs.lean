@@ -5,7 +5,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.Base
 # `M167_2832` Unaligned Byte-I/O Subroutine Specifications (`LeafByteSpecs.lean`)
 
 1. `loadLeBytes_spec` — `load_le_bytes` (11 insns, `5 + 6*n` cyc): unaligned 1..8 B LE load.
-2. `loadLe15_spec` — `load_le_15` (17 insns, 17 cyc): straight-line unaligned 15 B LE load.
+2. `loadLe15_spec` — `load_le_15` (17 insns, 17 cyc): branchless aligned 15 B LE load
+   (feltroidprime's WindowReader; refinement in `WindowReader.lean`).
 3. `storeLeBytes_spec` — `store_le_bytes` (6 insns, `2 + 4*n` cyc): unaligned 1..8 B LE store.
 -/
 

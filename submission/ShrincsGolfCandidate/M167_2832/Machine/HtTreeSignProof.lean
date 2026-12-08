@@ -314,15 +314,15 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                 ((hs9pr7 .x8 (by decide)).trans hs7_8) ((hs9pr7 .x9 (by decide)).trans hs7_9)
                 ((hs9pr7 .x20 (by decide)).trans ((hs7pr3 .x20 (by decide)).trans ((hs3pr .x20 (by decide)).trans h20)))
                 ((hs9pr7 .x21 (by decide)).trans ((hs7pr3 .x21 (by decide)).trans ((hs3pr .x21 (by decide)).trans h21)))
-            have hjalM := sg_jal hc.hts 76 0xac9fe0ef#32 0x1feac8#21 rfl rfl s10 hs10pc
-            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1feac8#21)
+            have hjalM := sg_jal hc.hts 76 0xa91fe0ef#32 0x1fea90#21 rfl rfl s10 hs10pc
+            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fea90#21)
             have hs11pc : s11.pc = SG_PC_hout_nodem + 0x34#64 := by dsimp only [s11, MachineState.setPC]; rw [hs10pc]; decide
             have hs11_ra : s11.getReg .x1 = pcBase + 0x134#64 := by
               dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs10pc]; decide
             have he1 : htNodeExtra layer h' = 1 := htNodeExtra_sub hly (by omega)
             have hhm := RepSpecs.mergeRep_spec (ret := pcBase + 0x134#64) hc.rep hc.htl.hmm s11 hs11pc
-              (by rw [hs11_ra]; decide) (off := 0x610#21)
-              (fun u hu => by rw [CodeAt.fetch_at hc.hts 77 0x610000ef#32 rfl u hu]; rfl) (by decide)
+              (by rw [hs11_ra]; decide) (off := 0x614#21)
+              (fun u hu => by rw [CodeAt.fetch_at hc.hts 77 0x614000ef#32 rfl u hu]; rfl) (by decide)
               KIND_H_HT layer tree (baseIdx / 2 ^ (h' + 1)) h' (by decide) lRes.1 rRes.1
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_10])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_11])

@@ -37,7 +37,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgHs2Body
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def hsBrL3 : List (BitVec 32) := (CODE_ht_sign2.drop 107).take 2
+private def hsBrL3 : List (BitVec 32) := (CODE_ht_sign2.drop 108).take 2
 shrincs_block hsBrL3Sym := symRun {} hsBrL3 0x1000#64 5
 private theorem hsIndepBrL3 : allPcIndep hsBrL3 = true := rfl
 private theorem hsPresBrL3  : regFilePreserved [.x5] hsBrL3Sym.res.st.regs = true := rfl
@@ -137,9 +137,9 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
         RegsPreserved hsLayerClob s t ∧
         MemEqOutside (hsLayerRange ly sp192) s t ∧
         (match res with
-         | none => t.pc = SG_PC_ht_sign + 0x26c#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
+         | none => t.pc = SG_PC_ht_sign + 0x270#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
          | some (ctr, a0Rem, s1Nd, restChs, midAuth, nextL, nextR) =>
-           t.pc = SG_PC_ht_sign + 0x25c#64 ∧
+           t.pc = SG_PC_ht_sign + 0x260#64 ∧
            t.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) ∧
            ctr < htMaxCtr ly ∧
            t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 ctr ∧
@@ -220,9 +220,9 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
       RegsPreserved hsLayerClob s t ∧
       MemEqOutside (hsLayerRange ly sp192) s t ∧
       (match res with
-       | none => t.pc = base + 0x26c#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
+       | none => t.pc = base + 0x270#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
        | some (ctr, a0Rem, s1Nd, restChs, midAuth, nextL, nextR) =>
-         t.pc = base + 0x25c#64 ∧ t.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) ∧ ctr < htMaxCtr ly ∧
+         t.pc = base + 0x260#64 ∧ t.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) ∧ ctr < htMaxCtr ly ∧
          t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 ctr ∧
          t.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 + 16 * ly)) = BitVec.ofNat 64 (a0Rem % 2 ^ 64) ∧
          t.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 + 16 * ly) + 8#64) = BitVec.ofNat 64 (a0Rem / 2 ^ 64) ∧
@@ -293,9 +293,9 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
           RegsPreserved hsLayerClob s t ∧
           MemEqOutside (hsLayerRange ly sp192) s t ∧
           (match res with
-           | none => t.pc = base + 0x26c#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
+           | none => t.pc = base + 0x270#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
            | some (ctr, a0Rem', s1Nd, restChs, midAuth, nextL, nextR) =>
-             t.pc = base + 0x25c#64 ∧ t.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) ∧ ctr < htMaxCtr ly ∧
+             t.pc = base + 0x260#64 ∧ t.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) ∧ ctr < htMaxCtr ly ∧
              t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 ctr ∧
              t.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 + 16 * ly)) = BitVec.ofNat 64 (a0Rem' % 2 ^ 64) ∧
              t.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 + 16 * ly) + 8#64) = BitVec.ofNat 64 (a0Rem' / 2 ^ 64) ∧
@@ -322,8 +322,8 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
             obtain ⟨hs2pc, hctrLt, hs2_18, hs2ctr, ⟨rk, hrk, hwdEq⟩, hs2Digs, hs2S1i⟩ :=
               (hsGrindRes_some ly s2 ctr wdigs).mp hs2match
             have hs2_20 : s2.getReg .x20 = BitVec.ofNat 64 ly := (hs2pr1 .x20 (by decide)).trans hs1_20
-            have hstBr := symRun_reloc hsBrL3Sym hsIndepBrL3 (CodeAt.sub hc.hs 107 2 (by decide)) s2 hs2pc (by trivial)
-            set s4 := hsBrL3Sym.res.st.toState s2 (hsBrL3Sym.res.pc.eval s2 + ((base + 0x1ac#64) - 0x1000#64))
+            have hstBr := symRun_reloc hsBrL3Sym hsIndepBrL3 (CodeAt.sub hc.hs 108 2 (by decide)) s2 hs2pc (by trivial)
+            set s4 := hsBrL3Sym.res.st.toState s2 (hsBrL3Sym.res.pc.eval s2 + ((base + 0x1b0#64) - 0x1000#64))
             have hs4pr2 : RegsPreserved [.x5] s2 s4 := regsPreserved_of_sym hsPresBrL3 s2 _
             have hs4m2 : ∀ a, s4.getMem a = s2.getMem a := SymState.memEq_of_nil hsMemBrL3 s2 _
             have hs4_r1 : ∀ r, r ∉ hsGrindClob → s4.getReg r = s1.getReg r := fun r hr => by
@@ -385,10 +385,10 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
               have hne3 : BitVec.ofNat 64 ly ≠ 3#64 := by
                 intro h; have := congrArg BitVec.toNat h
                 rw [bv_ofNat_toNat_of_lt (by omega), show (3#64 : Word).toNat = 3 from rfl] at this; omega
-              have hs4pc : s4.pc = base + 0x1b4#64 := by
+              have hs4pc : s4.pc = base + 0x1b8#64 := by
                 rw [SymState.toState_pc]; dsimp only [hsBrL3Sym.res]
                 rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_20]; simp [hne3])]
-                dsimp only [E.eval]; exact bv_reloc_off base 0x1ac#64 0x1008#64 0x1b4#64 (by decide)
+                dsimp only [E.eval]; exact bv_reloc_off base 0x1b0#64 0x1008#64 0x1b8#64 (by decide)
               have hbody := SimRun.steps_then hstBr
                 (hs_body_l012_spec hc skSeed ly tree lf wdigs auth0 sp192 hly3 hlfLt hdigB
                   hsp8 hspLo hspHi s4 hs4pc hs4ro hs4sk hs4digs hs4s1i hs4a0
@@ -436,10 +436,10 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSign2Code image)
             · have hlyEq3 : ly = 3 := by omega
               subst hlyEq3
               rw [if_neg hly3]
-              have hs4pc : s4.pc = base + 0x274#64 := by
+              have hs4pc : s4.pc = base + 0x278#64 := by
                 rw [SymState.toState_pc]; dsimp only [hsBrL3Sym.res]
                 rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_20]; decide)]
-                dsimp only [E.eval]; exact bv_reloc_off base 0x1ac#64 0x10c8#64 0x274#64 (by decide)
+                dsimp only [E.eval]; exact bv_reloc_off base 0x1b0#64 0x10c8#64 0x278#64 (by decide)
               have hs4l3 : L3HeapInMem s4 l3Heap := ⟨hl3.1, fun lv hlv => ⟨(hl3.2 lv hlv).1, fun idx hidx =>
                 have h2p : 2 ^ (9 - lv) ≤ 512 := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - lv ≤ 9)
                 have hml3 : hsLayerMerkleLen 3 = 7 := rfl

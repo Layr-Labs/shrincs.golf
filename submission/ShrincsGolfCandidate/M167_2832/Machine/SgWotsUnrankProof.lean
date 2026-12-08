@@ -284,12 +284,12 @@ private theorem uwm_body_spec {image : Image}
   dsimp only [spM, s0, c0, rem, rCnt] at hprops
   obtain ⟨hs0V, hc01, hrem128, hrPos, hr63, hrkL_lt, hrkR_lt, hunrank_eq⟩ := hprops
   -- 2. Call `divmod_128_64` (`124`)
-  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff9bc#21)) := by
-    rw [CodeAt.fetch_at hcode 112 0x9bdff0ef#32 rfl s2 hs2pc]; rfl
+  have hf_call : fetch image s2 = some (.base (.JAL .x1 0x1ff99c#21)) := by
+    rw [CodeAt.fetch_at hcode 112 0x99dff0ef#32 rfl s2 hs2pc]; rfl
   have hstCall := Steps.of_jal_ra hf_call
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff9bc#21)
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ff99c#21)
   have hs3pc : s3.pc = SG_PC_divmod_128_64 := by
-    change s2.pc + signExtend21 0x1ff9bc#21 = SG_PC_divmod_128_64
+    change s2.pc + signExtend21 0x1ff99c#21 = SG_PC_divmod_128_64
     rw [hs2pc]; decide
   have hs3_x1 : s3.getReg .x1 = base + 0x1c4#64 := by
     change s2.pc + 4#64 = base + 0x1c4#64; rw [hs2pc]; decide
@@ -576,7 +576,7 @@ theorem unrankWotsMitM_spec {image : Image}
     rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
   -- 1. Prologue (`0..1`): `addi sp,sp,-112 ; jal t0,save[0]`
   obtain ⟨s1, hstP, hs1pc0, hs1_sp0, _, hs1r, hs1sl, hs1mem⟩ :=
-    milli_pro hm hcode 0 (by decide) 0xf90#12 0x1248#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_pro hm hcode 0 (by decide) 0xf90#12 0x1258#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s hpc
       (by rw [hseN, hspN0]; omega) (by rw [hseN, hspN0]; omega)
   set base := SG_PC_unrank_wots_mitm
@@ -622,7 +622,7 @@ theorem unrankWotsMitM_spec {image : Image}
   have hsB_sp' : sB.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 112) := hsB_sp.trans hs1_sp
   have hspBN : (sB.getReg .x2).toNat = sp.toNat - 112 := by rw [hsB_sp', bv_ofNat_toNat_of_lt (by omega)]
   obtain ⟨t, hstE, htpc, ht2, _, htld, htpres, htm⟩ :=
-    milli_epi hm hcode 0 (by decide) 215 0x070#12 0xf24#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) sB
+    milli_epi hm hcode 0 (by decide) 215 0x070#12 0xf34#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) sB
       (hsBpc.trans rfl) (by rw [hspBN]; omega) (by rw [hspBN]; omega)
   have hsB_slot : ∀ i, i < 13 → sB.getMem (BitVec.ofNat 64 (sp.toNat - (16 + 8 * i))) = s.getReg (milliReg i) :=
     fun i hi => (hsBm1 _ (by

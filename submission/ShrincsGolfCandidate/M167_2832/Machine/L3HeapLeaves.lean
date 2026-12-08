@@ -142,7 +142,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
     ∀ (rem : Nat) (acc : List Node) (s : MachineState),
       rem + 1 ≤ 512 →
       acc.length = 512 - (rem + 1) →
-      s.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 7) →
+      s.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 7) →
       s.getReg .x2  = BitVec.ofNat 64 (sp.toNat - 64) →
       s.getReg .x9  = BitVec.ofNat 64 (512 - (rem + 1)) →
       s.getReg .x18 = 512#64 →
@@ -153,7 +153,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
         InMerkle 0 (acc.reverse.getD j 0)) →
       SimRun image s (buildL3LeavesM skSeed (rem + 1) acc) ((rem + 1) * BL3_LEAF_STEPS)
         (fun t lvl0 c =>
-          t.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 23) ∧
+          t.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 23) ∧
           lvl0.length = 512 ∧
           (∀ j < 512, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) (lvl0.getD j 0) ∧
             InMerkle 0 (lvl0.getD j 0)) ∧
@@ -164,7 +164,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           c.cycles ≤ (rem + 1) * BL3_LEAF_CYCLES ∧
           c.blocks = l3LeafBlocks (rem + 1) ∧
           c.calls = l3LeafCalls (rem + 1)) := by
-  set base := baseHnm + 0x464#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   have hsubHd : CodeAt image (base + BitVec.ofNat 64 (4 * 7)) bl3LeafHead := by
     simpa [bl3LeafHead] using CodeAt.sub hcode 7 4 (by decide)
@@ -257,12 +257,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
     have hregBr : RegsPreserved callerClob s u0 := SymState.regsPreserved bl3PresLeafHead s _
     have hmemBr : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemLeafHead s _
     -- `jal ht_pad_leaf` (`16`)
-    have hf_hcall : fetch image u0 = some (.base (.JAL .x1 0x1ffee0#21)) := by
-      rw [CodeAt.fetch_at hcode 16 0xee1ff0ef#32 rfl u0 hu0pc]; rfl
+    have hf_hcall : fetch image u0 = some (.base (.JAL .x1 0x1ffed8#21)) := by
+      rw [CodeAt.fetch_at hcode 16 0xed9ff0ef#32 rfl u0 hu0pc]; rfl
     have hcall := Steps.of_jal_ra hf_hcall
-    set u2 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffee0#21) with hu2
-    have hu2pc : u2.pc = baseHnm + 0x384#64 := by
-      change u0.pc + signExtend21 0x1ffee0#21 = baseHnm + 0x384#64
+    set u2 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffed8#21) with hu2
+    have hu2pc : u2.pc = baseHnm + 0x388#64 := by
+      change u0.pc + signExtend21 0x1ffed8#21 = baseHnm + 0x388#64
       rw [hu0pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
       exact congrArg (baseHnm + ·) (by decide)
     have hpad := htPadLeaf_spec hc skSeed 3 0 511 (by decide) (by decide) u2
@@ -424,12 +424,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           rw [hu1, SymState.toState_pc]; dsimp only [bl3LeafPrepSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
         have hregLP : RegsPreserved [.x13, .x14, .x15] u0 u1 := SymState.regsPreserved bl3PresLeafPrep u0 _
         have hmemLP : ∀ a, u1.getMem a = u0.getMem a := SymState.memEq_of_nil bl3MemLeafPrep u0 _
-        have hf_hcall : fetch image u1 = some (.base (.JAL .x1 0x1ffc98#21)) := by
-          rw [CodeAt.fetch_at hcode 14 0xc99ff0ef#32 rfl u1 hu1pc]; rfl
+        have hf_hcall : fetch image u1 = some (.base (.JAL .x1 0x1ffc90#21)) := by
+          rw [CodeAt.fetch_at hcode 14 0xc91ff0ef#32 rfl u1 hu1pc]; rfl
         have hcall := Steps.of_jal_ra hf_hcall
-        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffc98#21) with hu2
-        have hu2pc : u2.pc = baseHnm + 0x134#64 := by
-          change u1.pc + signExtend21 0x1ffc98#21 = baseHnm + 0x134#64
+        set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffc90#21) with hu2
+        have hu2pc : u2.pc = baseHnm + 0x138#64 := by
+          change u1.pc + signExtend21 0x1ffc90#21 = baseHnm + 0x138#64
           rw [hu1pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (baseHnm + ·) (by decide)
         have hleaf := htLeaf_spec hc skSeed 3 0 i none (by decide) (by omega)
@@ -474,12 +474,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
               rw [hu3pc, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc,
                 BitVec.add_assoc, show BitVec.ofNat 64 (4 * 14) + 4#64 = BitVec.ofNat 64 (4 * 15) from by decide,
                 bv_ret_align hcode 15]
-            have hf_j17 : fetch image u3 = some (.base (.JAL .x0 0x8#21)) := by
+            have hf_j17 : fetch image u3 = some (.base (.JAL .x0 0x000008#21)) := by
               rw [CodeAt.fetch_at hcode 15 0x0080006f#32 rfl u3 hu3pc']; rfl
             have hj17 := Steps.of_j hf_j17
-            set u4 := u3.setPC (u3.pc + signExtend21 0x8#21) with hu4
+            set u4 := u3.setPC (u3.pc + signExtend21 0x000008#21) with hu4
             have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 17) := by
-              change u3.pc + signExtend21 0x8#21 = base + BitVec.ofNat 64 (4 * 17)
+              change u3.pc + signExtend21 0x000008#21 = base + BitVec.ofNat 64 (4 * 17)
               rw [hu3pc', BitVec.add_assoc]; exact congrArg (base + ·) (by decide)
             have hreg_s_u3 : RegsPreserved callerClob s u3 := fun r hr => by
               have hr1 : Reg.x1 ≠ r := fun h => hr (by subst h; decide)
@@ -542,12 +542,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
             rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (422#64 : Word).toNat = 422 from rfl,
               decide_eq_false (by omega)]; rfl
           simp only [hge, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
-        have hf_hcall : fetch image u0 = some (.base (.JAL .x1 0x1ffee0#21)) := by
-          rw [CodeAt.fetch_at hcode 16 0xee1ff0ef#32 rfl u0 hu0pc]; rfl
+        have hf_hcall : fetch image u0 = some (.base (.JAL .x1 0x1ffed8#21)) := by
+          rw [CodeAt.fetch_at hcode 16 0xed9ff0ef#32 rfl u0 hu0pc]; rfl
         have hcall := Steps.of_jal_ra hf_hcall
-        set u2 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffee0#21) with hu2
-        have hu2pc : u2.pc = baseHnm + 0x384#64 := by
-          change u0.pc + signExtend21 0x1ffee0#21 = baseHnm + 0x384#64
+        set u2 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffed8#21) with hu2
+        have hu2pc : u2.pc = baseHnm + 0x388#64 := by
+          change u0.pc + signExtend21 0x1ffed8#21 = baseHnm + 0x388#64
           rw [hu0pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (baseHnm + ·) (by decide)
         have hpad := htPadLeaf_spec hc skSeed 3 0 i (by decide) (by omega) u2

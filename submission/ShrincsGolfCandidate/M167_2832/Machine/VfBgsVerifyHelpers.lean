@@ -97,18 +97,18 @@ theorem accessValid_rodata (off : Nat) (hoff : off < 1040) :
 theorem bv_and_not1_of_mod4 {w : Word} (hw : w.toNat % 4 = 0) : w &&& ~~~1#64 = w :=
   bv_and_not_one_of_even (by omega)
 
-theorem bv_insn_38 : CODE_bgs_verify[26]? = some 0xb81ff0ef#32 := by decide
-theorem bv_insn_67 : CODE_bgs_verify[55]? = some 0x9acff0ef#32 := by decide
-theorem bv_insn_84 : CODE_bgs_verify[72]? = some 0x918ff0ef#32 := by decide
-theorem bv_insn_86 : CODE_bgs_verify[74]? = some 0x8acff0ef#32 := by decide
+theorem bv_insn_38 : CODE_bgs_verify[26]? = some 0x708000ef#32 := by decide
+theorem bv_insn_67 : CODE_bgs_verify[55]? = some 0x9bcff0ef#32 := by decide
+theorem bv_insn_84 : CODE_bgs_verify[72]? = some 0x928ff0ef#32 := by decide
+theorem bv_insn_86 : CODE_bgs_verify[74]? = some 0x8bcff0ef#32 := by decide
 theorem bv_insn_99 : CODE_bgs_verify[87]? = some 0x0002cd83#32 := by decide
-theorem bv_insn_114 : CODE_bgs_verify[102]? = some 0x8f0ff0ef#32 := by decide
-theorem bv_insn_143 : CODE_bgs_verify[131]? = some 0x87cff0ef#32 := by decide
-theorem bv_insn_168 : CODE_bgs_verify[156]? = some 0xfc9fe0ef#32 := by decide
-theorem bv_insn_171 : CODE_bgs_verify[159]? = some 0x504000ef#32 := by decide
-theorem bv_insn_174 : CODE_bgs_verify[162]? = some 0xf4dfe0ef#32 := by decide
-theorem bv_insn_213 : CODE_bgs_verify[201]? = some 0xf15fe0ef#32 := by decide
-theorem bv_insn_214 : CODE_bgs_verify[202]? = some 0x458000ef#32 := by decide
+theorem bv_insn_114 : CODE_bgs_verify[102]? = some 0x900ff0ef#32 := by decide
+theorem bv_insn_143 : CODE_bgs_verify[131]? = some 0x88cff0ef#32 := by decide
+theorem bv_insn_168 : CODE_bgs_verify[156]? = some 0xfd9fe0ef#32 := by decide
+theorem bv_insn_171 : CODE_bgs_verify[159]? = some 0x574000ef#32 := by decide
+theorem bv_insn_174 : CODE_bgs_verify[162]? = some 0xf5dfe0ef#32 := by decide
+theorem bv_insn_213 : CODE_bgs_verify[201]? = some 0xf25fe0ef#32 := by decide
+theorem bv_insn_214 : CODE_bgs_verify[202]? = some 0x4c8000ef#32 := by decide
 theorem bv_insn_252 : CODE_bgs_verify[228]? = some 0x00008067#32 := by decide
 
 /-! ### BGS Shape, Digit, Header, and Chain Equivalence Helpers -/

@@ -64,7 +64,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       idx + (rem + 1) = cnt →
       rest.length = 2 * (rem + 1) →
       acc.length = idx →
-      s.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 26) →
+      s.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 26) →
       s.getReg .x9  = BitVec.ofNat 64 h →
       s.getReg .x18 = BitVec.ofNat 64 cnt →
       s.getReg .x19 = BitVec.ofNat 64 idx →
@@ -74,7 +74,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
         InMerkle 1 (acc.reverse.getD j 0)) →
       SimRun image s (htMerklePairL3M h idx rest acc) ((rem + 1) * 78)
         (fun t nxt c =>
-          t.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 51) ∧
+          t.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 51) ∧
           nxt.length = cnt ∧
           (∀ j < cnt, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (cnt + j))) (nxt.getD j 0) ∧
             InMerkle 1 (nxt.getD j 0)) ∧
@@ -84,7 +84,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
           c.cycles = (rem + 1) * (79 + 2 * ORACLE_QUERY_RISCV_CYCLES) ∧
           c.blocks = 2 * (rem + 1) ∧
           c.calls = 2 * (rem + 1)) := by
-  set base := baseHnm + 0x464#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   have hsubIP : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bl3IdxPrep := by
     simpa [bl3IdxPrep] using CodeAt.sub hcode 26 16 (by decide)
@@ -145,12 +145,12 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
     have hregIP : RegsPreserved (.x21 :: callerClob) s u0 := SymState.regsPreserved bl3PresIdxPrep s _
     have hmemIP : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemIdxPrep s _
     -- `jal ra, hash_merge_m` (`42`)
-    have hf_hcallM : fetch image u0 = some (.base (.JAL .x1 0x1ffb28#21)) := by
-      rw [CodeAt.fetch_at hcode 42 0xb29ff0ef#32 rfl u0 hu0pc]; rfl
+    have hf_hcallM : fetch image u0 = some (.base (.JAL .x1 0x1ffb1c#21)) := by
+      rw [CodeAt.fetch_at hcode 42 0xb1dff0ef#32 rfl u0 hu0pc]; rfl
     have hcallM := Steps.of_jal_ra hf_hcallM
-    set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffb28#21) with hu1
+    set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffb1c#21) with hu1
     have hu1pc : u1.pc = baseHnm + 0x34#64 := by
-      change u0.pc + signExtend21 0x1ffb28#21 = baseHnm + 0x34#64
+      change u0.pc + signExtend21 0x1ffb1c#21 = baseHnm + 0x34#64
       rw [hu0pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
       exact congrArg (baseHnm + ·) (by decide)
     have hhdr : u1.getReg .x10 = packHdr0 0 KIND_H_HT 3 idx h 0 0 := by
@@ -162,8 +162,8 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu0pc,
             BitVec.add_assoc, show BitVec.ofNat 64 (4 * 42) + 4#64 = BitVec.ofNat 64 (4 * 43) from by decide,
             bv_ret_align hcode 43])
-      (off := 0x1670#21)
-      (fun u hu => by rw [CodeAt.fetch_at hcode 43 0x670010ef#32 rfl u hu]; rfl)
+      (off := 0x16a0#21)
+      (fun u hu => by rw [CodeAt.fetch_at hcode 43 0x6a0010ef#32 rfl u hu]; rfl)
       (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (baseHnm + ·) (by decide))
       KIND_H_HT 3 0 idx h (by decide) l r hhdr
@@ -416,7 +416,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
       h + (rem + 1) = 8 →
       cur.length = 2 ^ (9 - h) →
       acc.length = h + 1 →
-      s.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 25) →
+      s.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 25) →
       s.getReg .x9  = BitVec.ofNat 64 h →
       s.getReg .x18 = BitVec.ofNat 64 (2 ^ (8 - h)) →
       s.getReg .x20 = ADDR_L3_HEAP →
@@ -426,7 +426,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           InMerkle (l3LvlExtra k) ((acc.reverse.getD k []).getD j 0)) →
       SimRun image s (buildL3LevelsM (rem + 1) h cur acc) ((2 ^ (rem + 2) - 2) * 78 + (rem + 1) * 5)
         (fun t lvls c =>
-          t.pc = baseHnm + 0x464#64 + BitVec.ofNat 64 (4 * 55) ∧
+          t.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 55) ∧
           (L3HeapInMem t ⟨lvls⟩ ∧ L3HeapInMerkle ⟨lvls⟩) ∧
           RegsPreserved bl3LvlClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * (2 ^ (9 - h)))] s t ∧
@@ -434,7 +434,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           c.cycles = (2 ^ (rem + 2) - 2) * (79 + 2 * ORACLE_QUERY_RISCV_CYCLES) + (rem + 1) * 5 ∧
           c.blocks = 2 * (2 ^ (rem + 2) - 2) ∧
           c.calls = 2 * (2 ^ (rem + 2) - 2)) := by
-  set base := baseHnm + 0x464#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   have hsubZ36 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bl3Zero36 := by
     simpa [bl3Zero36] using CodeAt.sub hcode 25 1 (by decide)

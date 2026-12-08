@@ -33,7 +33,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgBgsSignMerkle
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def bsMkInitBlk : List (BitVec 32) := (CODE_bgs_sign.drop 92).take 7
+private def bsMkInitBlk : List (BitVec 32) := (CODE_bgs_sign.drop 94).take 7
 shrincs_block bsMkInitSym := symRun {} bsMkInitBlk 0x1000#64 12
 private theorem bsIndepMkInit : allPcIndep bsMkInitBlk = true := rfl
 private theorem bsPresMkInit  : regFilePreserved [.x5, .x20, .x21, .x22, .x24] bsMkInitSym.res.st.regs = true := rfl
@@ -232,11 +232,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
                   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_NARR, ADDR_BGS_TOP]; try omega))
                 have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * 5) + BitVec.ofNat 64 (32 * 4) = ADDR_NARR + BitVec.ofNat 64 (32 * 9) := by decide
                 exact nodeArrayAt_append hs4e0 (by rw [haddr]; exact heMid4)
-              have hblkMI := symRun_reloc bsMkInitSym bsIndepMkInit (CodeAt.sub hc.bgsSign 92 7 (by decide)) s4 hs4pc (by trivial)
-              set s5 := bsMkInitSym.res.st.toState s4 (bsMkInitSym.res.pc.eval s4 + ((base + 0x170#64) - 0x1000#64))
-              have hs5pc : s5.pc = base + 0x18c#64 := by
+              have hblkMI := symRun_reloc bsMkInitSym bsIndepMkInit (CodeAt.sub hc.bgsSign 94 7 (by decide)) s4 hs4pc (by trivial)
+              set s5 := bsMkInitSym.res.st.toState s4 (bsMkInitSym.res.pc.eval s4 + ((base + 0x178#64) - 0x1000#64))
+              have hs5pc : s5.pc = base + 0x194#64 := by
                 rw [SymState.toState_pc]; dsimp only [bsMkInitSym.res, E.eval]
-                exact bv_reloc_off base 0x170#64 0x101c#64 0x18c#64 (by decide)
+                exact bv_reloc_off base 0x178#64 0x101c#64 0x194#64 (by decide)
               have hs5pr4 : RegsPreserved [.x5, .x20, .x21, .x22, .x24] s4 s5 := regsPreserved_of_sym bsPresMkInit s4 _
               have hs5m4 : MemEqOutside [] s4 s5 := memEqOutside_of_sym_empty bsMemMkInit s4 _
               have hs5_22 : s5.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 133) := by rw [SymState.toState_getReg]; rfl

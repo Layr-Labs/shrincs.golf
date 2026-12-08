@@ -82,7 +82,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
     (_hnoneMids : digs = none → midsAcc = [])
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x134#64 + BitVec.ofNat 64 (4 * 29))
+    (hpc : s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 29))
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 tree)
     (hs3 : s.getReg .x19 = (if digs.isSome then 1#64 else 0#64))
@@ -100,7 +100,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
     SimRun image s (htLeafOneChainM layer tree lf c digs (seedNode (pisStartOf p0 p1 c)))
       (86 + 19 * (htW layer - 1))
       (fun t r c' =>
-        t.pc = baseHnm + 0x134#64 + BitVec.ofNat 64 (4 * (if c + 1 < htL layer then 29 else 65)) ∧
+        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (if c + 1 < htL layer then 29 else 65)) ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (r.1 :: endsAcc).reverse) ∧
         t.getReg .x27 = BitVec.ofNat 64 (c + 1) ∧
         t.getReg .x22 = BitVec.ofNat 64 (0x1610 + 16 * (c + 1)) ∧
@@ -115,7 +115,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
         c'.cycles ≤ 86 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW layer - 1) ∧
         c'.blocks = htW layer - 1 ∧
         c'.calls = htW layer - 1) := by
-  set base := baseHnm + 0x134#64 with hbase
+  set base := baseHnm + 0x138#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
@@ -333,7 +333,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
       endsAcc.length = htL layer - (rem + 1) →
       (digs.isSome → midsAcc.length = htL layer - (rem + 1)) →
       (digs = none → midsAcc = []) →
-      s.pc = baseHnm + 0x134#64 + BitVec.ofNat 64 (4 * 29) →
+      s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 29) →
       s.getReg .x2  = BitVec.ofNat 64 (sp.toNat - 128) →
       s.getReg .x9  = BitVec.ofNat 64 tree →
       s.getReg .x19 = (if digs.isSome then 1#64 else 0#64) →
@@ -353,7 +353,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
           (p1.extractLsb' 0 128) (p1.extractLsb' 128 128) digs (rem + 1) (htL layer - (rem + 1)) endsAcc midsAcc)
         ((rem + 1) * (86 + 19 * (htW layer - 1)))
         (fun t res c =>
-          t.pc = baseHnm + 0x134#64 + BitVec.ofNat 64 (4 * 65) ∧
+          t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 65) ∧
           res.1.length = htL layer ∧
           t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf res.1) ∧
           WbufEndsInv t res.1 ∧
@@ -415,7 +415,7 @@ theorem htlChainLoop_spec {image : Image} {baseHnm : Word}
           (r.1 :: endsAcc) (match r.2 with | some x => x :: midsAcc | none => midsAcc))
       (m₂ := (rem' + 1) * (86 + 19 * (htW layer - 1)))
       (P₂ := fun u _ _ t res c2 =>
-        t.pc = baseHnm + 0x134#64 + BitVec.ofNat 64 (4 * 65) ∧
+        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 65) ∧
         res.1.length = htL layer ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf res.1) ∧
         WbufEndsInv t res.1 ∧

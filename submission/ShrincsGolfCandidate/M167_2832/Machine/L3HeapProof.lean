@@ -57,7 +57,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     (skSeed : BitVec 128)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100100 ≤ sp.toNat) (hspHi : sp.toNat + 40 ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x464#64)
+    (hpc : s.pc = baseHnm + 0x470#64)
     (hsp : s.getReg .x2 = sp)
     (hsk : SkSeedInMem s skSeed) :
     SimRun image s (buildL3HeapM skSeed false) BL3_MAX_STEPS
@@ -71,9 +71,9 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         c.blocks = 394954 ∧
         c.calls = 392394) := by
   have hspHi' : sp.toNat ≤ 0x1000000 := by omega
-  set base := baseHnm + 0x464#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
-  have hm : CodeAt image (baseHnm + 0x1c7c#64) CODE_milli := hc.milli
+  have hm : CodeAt image (baseHnm + 0x1cb8#64) CODE_milli := hc.milli
   have hsp64 : sp + signExtend12 0xfc0#12 = BitVec.ofNat 64 (sp.toNat - 64) := by
     rw [show signExtend12 0xfc0#12 = 0xffffffffffffffc0#64 from by decide]
     exact bv_add_neg_const sp _ 64 hspHi' (by omega) (by decide)
@@ -87,7 +87,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     fun i _ _ => by rw [milli_slot_toNat _ _ (by rw [hsp64n]; omega), hsp64n]
   -- 1. Prologue `0..1` (`addi sp, sp, -64 ; jal t0, SAVE + 24`, 10 steps)
   obtain ⟨s1, hst1, hs1pc, hs1sp, _, hs1r, hs1slot, hs1m⟩ :=
-    milli_pro hm hcode 6 (by decide) 0xfc0#12 0x182c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
+    milli_pro hm hcode 6 (by decide) 0xfc0#12 0x185c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
       (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide))
       s hpc (by rw [hsp, hsp64, hsp64n]; omega) (by rw [hsp, hsp64, hsp64n]; rw [show MEMORY_BYTES = 0x1000000 from rfl]; omega)
   rw [hsp, hsp64] at hs1sp hs1slot hs1m
@@ -202,7 +202,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               rw [hreg2 _ (by decide), hregLI _ (by decide), hreg1 _ (by decide), hregIn _ (by decide),
                 hs1r _ (by decide) (by decide)]
           obtain ⟨t, hstE, htpc, ht2, _, htld, htpres, htm⟩ :=
-            milli_epi hm hcode 6 (by decide) 55 0x040#12 0x1788#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
+            milli_epi hm hcode 6 (by decide) 55 0x040#12 0x17b8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
               (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide))
               u3 hu3pc (by rw [hu3_sp, hsp64n]; omega) (by rw [hu3_sp, hsp64n]; rw [show MEMORY_BYTES = 0x1000000 from rfl]; omega)
           have hsl : ∀ i, 6 ≤ i → i < 13 → t.getReg (milliReg i) = s.getReg (milliReg i) :=

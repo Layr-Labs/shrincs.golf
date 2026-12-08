@@ -8,7 +8,7 @@ Provides:
 1. PC-unmasking helpers (`bv_and_not_one_of_even`, `jal_ret_pc_eq`).
 2. `LimbsInMem` and `SmallDigsInMem` memory predicates plus `SMALL171` radix-chunking and
    limb-shrinkage bounds.
-3. Exact specification `divmodLimbs32_spec` of `CODE_divmod_limbs32` (`0x1c8c`, 16 insns,
+3. Exact specification `divmodLimbs32_spec` of `CODE_divmod_limbs32` (`0x1bd8`, 16 insns,
    `8 + 8 * n` steps, `8 + 14 * n` cycles).
 4. Sub-buffer extraction helpers (`readBuffer_sub_raw`, `small_limb4_of_readBuffer`,
    `small_limb3_of_readBuffer`).
@@ -268,7 +268,7 @@ theorem small_limb3_of_readBuffer {s : MachineState} {raw : Sig}
   · simp only [show ¬(j < 8 * 1) by omega, decide_false, Bool.false_and,
       show ¬(32 * 40 + j < SMALL_BITS) by unfold SMALL_BITS SMALL_BYTES; omega, Bool.and_false]
 
-/-! ### `CODE_divmod_limbs32` (`0x1c8c`, 16 insns) -/
+/-! ### `CODE_divmod_limbs32` (`0x1bd8`, 16 insns) -/
 
 private def dmlInit : List (BitVec 32) := sliceCode CODE_divmod_limbs32 0 6
 private def dmlLoop : List (BitVec 32) := sliceCode CODE_divmod_limbs32 6 8
@@ -500,7 +500,7 @@ private theorem dml_loop_spec {image : Image} {base : Word}
         rw [hmemT a (by intro r hr; simp at hr; subst hr; omega),
             hmem_su a (by intro r hr; simp at hr; subst hr; omega)]⟩
 
-/-- Complete specification of `CODE_divmod_limbs32` (`0x1c8c`, 16 insns). -/
+/-- Complete specification of `CODE_divmod_limbs32` (`0x1bd8`, 16 insns). -/
 theorem divmodLimbs32_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_divmod_limbs32)
     (n N D : Nat) (hn1 : 1 ≤ n) (hn44 : n ≤ 44) (hD0 : 0 < D) (hD32 : D < 2 ^ 32)

@@ -1,5 +1,19 @@
+
 import ShrincsGolfCandidate.M167_2832.Machine.Base
 import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
+
+/-!
+# Branchless aligned 15-byte window reader (`WindowReader.lean`)
+
+17-word replacement for the 43-word unrolled `load_le_15`, spliced at verify word 741
+(entry PC `0x1b94` unchanged). Reads three 8-aligned doublewords around the window and
+splices with double shifts; frameless, no memory writes, `x1`/`x2` preserved.
+Clobbers `x5,x6,x7,x10,x11,x28` (extras proven dead at both unpack continuations —
+see `cand-2803/golf_reader_stack.md`). Exact cost: 17 steps / 17 cycles (−26 per call).
+
+Refinement proof adapted from feltroidprime's WindowReader port (lead-17782);
+credit: feltroidprime. Reader design: feltroidprime.
+-/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.WindowReader
 

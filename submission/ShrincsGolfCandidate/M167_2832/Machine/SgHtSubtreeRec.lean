@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeBase
 /-!
 # `M167_2832` Recursive HT Subtree Sign Proof (`HtTreeSignProof.lean`)
 
-Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x29f4`),
+Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x2a10`),
 matching `Scheme.htSubtreeM` for HT layers `0..2` (`h ≤ 9`).
 Factored into 5 small pure-`Steps` helpers (`hts_rec_pro`, `hts_rec_mid`, `hts_rec_auth`,
 `hts_rec_hdr`, `hts_rec_ep`) so `htSubtree_spec` has zero nested `SymState.toState` chains.
@@ -559,7 +559,7 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
     (hfr16 : s14.getMem (sp + 0xffffffffffffffc0#64 + 16#64) = s0.getReg .x9)
     (hfr24 : s14.getMem (sp + 0xffffffffffffffc0#64 + 24#64) = s0.getReg .x18) :
     ∃ t : MachineState,
-      Steps image s14 6 6 t ∧
+      Steps image s14 8 8 t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf e raw) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf e raw) ∧
@@ -575,39 +575,36 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
   have hsp64_back : sp64 + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp64_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hstEp := symRun_reloc htsREpSym htsIndepREp (CodeAt.sub hc.hts 82 5 (by decide)) s14 hs14pc'
-    (by dsimp only [Result.obligs, Oblig.all, htsREpSym.res, Oblig.holds, Addr.eval, E.eval]
+  have hstEp := SgRestore.rstSub_steps (CodeAt.sub hc.hts 82 2 (by decide)) hc.htl.rst (by decide) s14 hs14pc'
+    (by dsimp only [Result.obligs, Oblig.all, SgRestore.rstSubSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs14_2]
         refine ⟨bgsAccessValid8 (by rw [hsp64_off 24 (by omega)]; omega) (by rw [hsp64_off 24 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 16 (by omega)]; omega) (by rw [hsp64_off 16 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 8 (by omega)]; omega) (by rw [hsp64_off 8 (by omega)]; omega),
                 bgsAccessValid8 (by rw [hsp64_off 0 (by omega)]; omega) (by rw [hsp64_off 0 (by omega)]; omega)⟩)
-  set s15 := htsREpSym.res.st.toState s14 (htsREpSym.res.pc.eval s14 + ((pcBase + 0x148#64) - 0x1000#64))
-  have hs15pc : s15.pc = pcBase + 0x15c#64 := by
-    rw [SymState.toState_pc]; dsimp only [htsREpSym.res, E.eval]
-    exact bv_reloc_off pcBase 0x148#64 0x1014#64 0x15c#64 (by decide)
-  have hret := Steps.of_ret hc.hts 87 rfl s15 (by rw [hs15pc])
-  have hs15pr14 : RegsPreserved [.x1, .x2, .x8, .x9, .x18] s14 s15 := regsPreserved_of_sym htsPresREp s14 _
+  set s15 := SgRestore.rstSubSym.res.st.toState s14 (SG_PC_restore + 0x38#64)
+  have hret := Steps.of_ret hc.htl.rst 14 rfl s15 rfl
+  have hs15pr14 : RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18] s14 s15 := regsPreserved_of_sym htsPresREp s14 _
   have hs15m14 : ∀ a, s15.getMem a = s14.getMem a := SymState.memEq_of_nil htsMemREp s14 _
   refine ⟨s15.setPC (s15.getReg .x1 &&& ~~~1#64),
-    Steps.of_eq (hstEp.trans hret) (by dsimp only [htsREpSym.res]) (by dsimp only [htsREpSym.res]),
+    Steps.of_eq (hstEp.trans hret) (by dsimp only [SgRestore.rstSubSym.res]) (by dsimp only [SgRestore.rstSubSym.res]),
     ?_, by rw [MachineState.getReg_setPC, hs15pr14 .x10 (by simp), h10],
     by rw [MachineState.getReg_setPC, hs15pr14 .x11 (by simp), h11],
     by rw [MachineState.getReg_setPC, hs15pr14 .x12 (by simp), h12], ?_,
     fun a => (MachineState.getMem_setPC ..).trans (hs15m14 a)⟩
   · change s15.getReg .x1 &&& ~~~1#64 = s0.getReg .x1 &&& ~~~1#64
     exact congrArg (· &&& ~~~1#64) (by
-      rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval]
+      rw [SymState.toState_getReg]; dsimp only [SgRestore.rstSubSym.res, RegFile.get, E.eval, Addr.eval]
       rw [hs14_2, hfr0])
   · intro r hr; rw [MachineState.getReg_setPC]
     by_cases hsaved : r ∈ ([.x2, .x8, .x9, .x18] : List Reg)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hsaved
       rcases hsaved with rfl | rfl | rfl | rfl
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs14_2, hsp64_back, hsp0]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr8]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr16]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr24]
-    · have h15 : r ∉ [.x1, .x2, .x8, .x9, .x18] := by revert hr hsaved; cases r <;> decide
+      · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstSubSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs14_2, hsp64_back, hsp0]
+      · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstSubSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr8]
+      · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstSubSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr16]
+      · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstSubSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr24]
+    · have h15 : r ∉ [.x1, .x2, .x5, .x8, .x9, .x18] := by revert hr hsaved; cases r <;> decide
       have h0  : r ∉ (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) := by revert hr hsaved; cases r <;> decide
       rw [hs15pr14 r h15, hpr r h0]
 

@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.M167_2832.SmallKeygen.Model
 import ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
 import ShrincsGolfCandidate.M167_2832.Machine.RvPath
 
-/-! 580-byte depth-first key generation: entry #622 with the node radices `141`, `134` and `67`, 422 leaves and doubled nodes. -/
+/-! 516-byte depth-first key generation: entry #622 with the node radices `141`, `134` and `67`, 422 leaves and doubled nodes. -/
 
 namespace ShrincsGolfCandidate.M167_2832.SmallKeygen
 

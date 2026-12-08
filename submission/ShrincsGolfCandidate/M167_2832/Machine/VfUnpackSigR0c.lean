@@ -67,6 +67,9 @@ private theorem dec_jal_142 : decodeInstruction 0xcb1ff0ef#32 = some (.base (.JA
 def usR0cClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x20, .x28, .x29]
 
+theorem loadLe15Call_subset (r : Reg) : r ∈ (.x1 :: loadLe15Clob) → r ∈ usR0cClob := by
+  cases r <;> decide
+
 theorem us_r0c_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
     (hll15 : CodeAt image (base - 0xec#64) CODE_load_le_15)
@@ -160,8 +163,8 @@ theorem us_r0c_loop {image : Image} {base : Word}
       have hsub := readBuffer_sub_raw hraw2 (15 * i) 15 (by unfold S_BYTES; omega)
       simpa only [show 8 * (15 * i) = 120 * i by omega] using hsub
     rw [hbuf15] at hu3_10 hu3_11
-    have hreg_s3 : ∀ r, r ∉ ([.x1, .x5, .x6, .x10, .x11] : List Reg) → u3.getReg r = s.getReg r := fun r hr => by
-      rw [hregL r (by intro h; apply hr; simp [loadLe15Clob] at h ⊢; rcases h with rfl | rfl | rfl | rfl <;> decide),
+    have hreg_s3 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11, .x28] : List Reg) → u3.getReg r = s.getReg r := fun r hr => by
+      rw [hregL r (fun h => hr (List.mem_cons_of_mem _ h)),
           hu2, MachineState.getReg_setPC,
           MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; apply hr; decide),
           hregP r (by intro h; apply hr; simp at h; subst h; decide)]
@@ -191,7 +194,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
         hreg_s3 .x20 (by decide), hx20, hu3_10, BitVec.add_zero, ↓reduceIte]
     have hu4_10 : u4.getReg .x10 = ((raw.extractLsb' (120 * i) 120).extractLsb' 64 56).zeroExtend 64 := by
       simp only [hu4, SymState.toState_getReg, usSymR0cStore0.res, RegFile.get, E.eval, BinOp.eval, hu3_11, BitVec.add_zero]
-    have hreg_s4 : ∀ r, r ∉ ([.x1, .x5, .x6, .x10, .x11] : List Reg) → u4.getReg r = s.getReg r := fun r hr => by
+    have hreg_s4 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11, .x28] : List Reg) → u4.getReg r = s.getReg r := fun r hr => by
       rw [hregS0 r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl <;> decide), hreg_s3 r hr]
     -- Bit 120 extraction (`[158..166]`), landing at `[167]` with `(u5.getReg .x6 &&& 1#64)` equal to bit 120
     set b120 := if i < 128 then raw.getLsbD (BIT_OFF_MID + i) else (digs.getD 9 0).testBit (i - 128)
@@ -332,9 +335,9 @@ theorem us_r0c_loop {image : Image} {base : Word}
                 (Nat.pow_le_pow_right (by decide) (by omega))
             simp only [hb, h1_0, h0b, decide_true, Bool.and_false, Bool.true_and]
     obtain ⟨u5, stB, hstB_le, hstB, hu5pc, hu5_6b, hregB, hmemB⟩ := hbit120
-    have hreg_s5 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11] : List Reg) → u5.getReg r = s.getReg r := fun r hr => by
+    have hreg_s5 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11, .x28] : List Reg) → u5.getReg r = s.getReg r := fun r hr => by
       rw [hregB r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl <;> decide),
-          hreg_s4 r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl <;> decide)]
+          hreg_s4 r hr]
     have hdig_addr : ADDR_SMALL_DIGS + ((BitVec.ofNat 64 i + 11#64) <<< 3) =
         ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (11 + i)) := by
       rw [show (11#64 : Word) = BitVec.ofNat 64 11 from rfl, bv_ofNat_add,
@@ -371,7 +374,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
       simp only [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : i + 1 < 2 ^ 64), show (133#64 : Word).toNat = 133 from rfl]
     have hne8_16 : ADDR_NARR + BitVec.ofNat 64 (32 * i) + 8#64 ≠ ADDR_NARR + BitVec.ofNat 64 (32 * i) + 16#64 := fun h => by
       have h1 := congrArg BitVec.toNat h; rw [hna8_toNat, hna16_toNat] at h1; omega
-    refine ⟨u6, 1 + 1 + 43 + 4 + stB + 16, by omega,
+    refine ⟨u6, 1 + 1 + 17 + 4 + stB + 16, by omega,
       Steps.of_eq (hstP.trans (hj153.trans (hstL.trans (hstS0.trans (hstB.trans hstF)))))
         (by rw [show usSymR0cPre.res.steps = 1 from rfl, show usSymR0cStore0.res.steps = 4 from rfl,
                 show usSymR0cFinish.res.steps = 16 from rfl]; clear * -; omega)
@@ -406,7 +409,7 @@ theorem us_r0c_loop {image : Image} {base : Word}
            rw [if_pos trivial]; exact hparts.2.2,
       fun r hr => by
         rw [hregF r (by intro h; apply hr; simp [usR0cClob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
-            hreg_s5 r (by intro h; apply hr; simp [usR0cClob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide)],
+            hreg_s5 r (fun h => hr (loadLe15Call_subset r h))],
       fun a ha => by
         have h0 := ha _ List.mem_cons_self
         rw [hmemF a (by intro r hr; simp at hr; subst hr; omega), hmemB,

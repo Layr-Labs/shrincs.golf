@@ -37,9 +37,10 @@ structure PackSigCode (image : Image) : Prop where
   slb : CodeAt image SG_PC_store_le_bytes CODE_store_le_bytes
   mal : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32
   ps  : CodeAt image SG_PC_pack_sig CODE_pack_sig
+  rst : CodeAt image SG_PC_restore CODE_restore
 
 theorem PackSigCode.signImage : PackSigCode Images.signImage :=
-  ⟨codeAt_SG_store_le_bytes, codeAt_SG_muladd_limbs32, codeAt_SG_pack_sig⟩
+  ⟨codeAt_SG_store_le_bytes, codeAt_SG_muladd_limbs32, codeAt_SG_pack_sig, codeAt_SG_restore⟩
 
 /-- Input memory invariant before `pack_sig`: all fields of `p : ParsedSig` live in scratch memory. -/
 def ParsedSigInMem (s : MachineState) (p : ParsedSig) : Prop :=
@@ -473,7 +474,7 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt64 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
-    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x226c`, 15 insns)
+    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)
     ============================================================================ -/
 
 private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 5

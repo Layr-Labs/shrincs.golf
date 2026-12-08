@@ -81,7 +81,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
       s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) →
       (∀ k (hk : k < j), NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) →
       ∃ t : MachineState,
-        Steps image s (59 * (rem + 1)) (59 * (rem + 1)) t ∧
+        Steps image s (33 * (rem + 1)) (33 * (rem + 1)) t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 201) ∧
         t.getReg .x8 = BitVec.ofNat 64 (80 + 2550) ∧
         (∀ k (hk : k < 37), NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) ∧
@@ -97,7 +97,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
       s.getReg .x19 = ADDR_SMALL_DIGS →
       s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) →
       ∃ u : MachineState,
-        Steps image s 59 59 u ∧
+        Steps image s 33 33 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if j + 1 < 37 then 185 else 201)) ∧
         u.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (133 + (j + 1))) ∧
         u.getReg .x9 = BitVec.ofNat 64 (j + 1) ∧
@@ -140,8 +140,8 @@ theorem us_r0m_loop {image : Image} {base : Word}
       have hsub := readBuffer_sub_raw hraw2 (15 * (133 + j)) 15 (by unfold S_BYTES; omega)
       simpa only [show 8 * (15 * (133 + j)) = 120 * (N_CHAIN_LIKE + j) by unfold N_CHAIN_LIKE; omega] using hsub
     rw [hbuf15] at hu3_10 hu3_11
-    have hreg_s3 : ∀ r, r ∉ ([.x1, .x5, .x6, .x10, .x11] : List Reg) → u3.getReg r = s.getReg r := fun r hr => by
-      rw [hregL r (by intro h; apply hr; simp [loadLe15Clob] at h ⊢; rcases h with rfl | rfl | rfl | rfl <;> decide),
+    have hreg_s3 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11, .x28] : List Reg) → u3.getReg r = s.getReg r := fun r hr => by
+      rw [hregL r (fun h => hr (List.mem_cons_of_mem _ h)),
           hu2, MachineState.getReg_setPC,
           MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; apply hr; decide),
           hregP r (by intro h; apply hr; simp at h; subst h; decide)]
@@ -172,7 +172,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
         hreg_s3 .x20 (by decide), hx20, hu3_10, BitVec.add_zero, ↓reduceIte]
     have hu4_10 : u4.getReg .x10 = ((raw.extractLsb' (120 * (N_CHAIN_LIKE + j)) 120).extractLsb' 64 56).zeroExtend 64 := by
       simp only [hu4, SymState.toState_getReg, usSymR0mStore0.res, RegFile.get, E.eval, BinOp.eval, hu3_11, BitVec.add_zero]
-    have hreg_s4 : ∀ r, r ∉ ([.x1, .x5, .x6, .x10, .x11] : List Reg) → u4.getReg r = s.getReg r := fun r hr => by
+    have hreg_s4 : ∀ r, r ∉ ([.x1, .x5, .x6, .x7, .x10, .x11, .x28] : List Reg) → u4.getReg r = s.getReg r := fun r hr => by
       rw [hregS0 r (by intro h; apply hr; simp at h; subst h; decide), hreg_s3 r hr]
     have hdig_addr : ADDR_SMALL_DIGS + ((BitVec.ofNat 64 j + 144#64) <<< 3) =
         ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + j)) := by
@@ -241,7 +241,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
            rw [if_pos trivial]; exact hparts.2.2,
       fun r hr => by
         rw [hregF r (by intro h; apply hr; simp [usR0cClob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
-            hreg_s4 r (by intro h; apply hr; simp [usR0cClob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl <;> decide)],
+            hreg_s4 r (fun h => hr (loadLe15Call_subset r h))],
       fun a ha => by
         have h0 := ha _ List.mem_cons_self
         rw [hmemF a (by intro r hr; simp at hr; subst hr; omega),

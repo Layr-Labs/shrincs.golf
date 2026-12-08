@@ -151,7 +151,7 @@ private theorem us_restore_spec {image : Image} {base sp : Word}
       · rw [hregR .x27 (by decide), hkeep.2.2.2.2.2],
     fun a => by rw [ht, MachineState.getMem_setPC, hmemR]⟩
 
-/-- Complete specification of `CODE_unpack_sig` (`0x1ccc`, 237 insns). -/
+/-- Complete specification of the 237-instruction signature unpacker. -/
 theorem unpackSig_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
@@ -418,8 +418,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
                  (hmem_t5 _ (by omega) (by omega)).trans (hmerkle5 j.val hj).2.2⟩⟩
     have hstTot := hstSave.trans (hstSm.trans (hstR2.trans (hstR0c.trans (hst0mI.trans (hstR0m.trans
       (hst1I.trans (hstR1.trans (hstOk.trans hstRes))))))))
-    refine ⟨t, 10 + stSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 11,
-      10 + cycSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 11,
+    refine ⟨t, 10 + stSm + 223 + stR0c + 2 + 33 * 37 + 4 + 106 * 5 + 2 + 11,
+      10 + cycSm + 223 + stR0c + 2 + 33 * 37 + 4 + 106 * 5 + 2 + 11,
       by clear * - hstSm_le hstR0c_le; omega, by clear * - hcycSm_le hstR0c_le; omega,
       Steps.of_eq hstTot
         (by rw [show usSymSave.res.steps = 10 from rfl, show usSymR0mInit.res.steps = 2 from rfl,

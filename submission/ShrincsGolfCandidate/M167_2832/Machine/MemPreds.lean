@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
+import ShrincsGolfCandidate.M167_2832.Machine.SgRestore
 
 /-!
 # `M167_2832` Shared Memory Predicates, Header Packing, & ABI Helpers (`MemPreds.lean`)
@@ -79,22 +79,43 @@ theorem WotsDigsInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : Machin
     WotsDigsInMem t digs L :=
   fun c hc => (hm _ (hout c hc)).trans (hd c hc)
 
-/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem`. -/
+/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem`, `restore`. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hnm : CodeAt image baseHnm CODE_hout_nodem
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
   hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x41c#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x504#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x308#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x191c#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x192c#64)
+  hpl : CodeAt image (baseHnm + 0x400#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x4e8#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x2ec#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x20c8#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x20d8#64)
+  rst : CodeAt image (baseHnm + 0x186c#64) CODE_restore
+
+/-- The end of `ht_leaf` through the shared restore. -/
+theorem HtLeafCode.endLeaf {image : Image} {b : Word} (hc : HtLeafCode image b) (s : MachineState)
+    (hpc : s.pc = b + 0x138#64 + BitVec.ofNat 64 (4 * 105)) (ho : SgRestore.rstLeafSym.res.obligs s) :
+    Steps image s 13 13 ((SgRestore.rstLeafSym.res.st.toState s (b + 0x186c#64 + 0x38#64)).setPC
+      ((SgRestore.rstLeafSym.res.st.toState s (b + 0x186c#64 + 0x38#64)).getReg .x1 &&& ~~~1#64)) := by
+  have tgt : 0x25a8#64 + (b + 0x138#64 + BitVec.ofNat 64 (4 * 105) - 0x1000#64) = b + 0x186c#64 + BitVec.ofNat 64 (4 * 6) := by
+    bv_omega
+  exact (SgRestore.rstLeaf_steps (CodeAt.sub hc.hl 105 4 (by decide)) hc.rst tgt s hpc ho).trans
+    (Steps.of_ret hc.rst 14 rfl _ rfl)
+
+/-- The end of `build_l3_heap` through the shared restore. -/
+theorem HtLeafCode.endHeap {image : Image} {b : Word} (hc : HtLeafCode image b) (s : MachineState)
+    (hpc : s.pc = b + 0x4e8#64 + BitVec.ofNat 64 (4 * 82)) (ho : SgRestore.rstHeapSym.res.obligs s) :
+    Steps image s 11 11 ((SgRestore.rstHeapSym.res.st.toState s (b + 0x186c#64 + 0x38#64)).setPC
+      ((SgRestore.rstHeapSym.res.st.toState s (b + 0x186c#64 + 0x38#64)).getReg .x1 &&& ~~~1#64)) := by
+  have tgt : 0x2254#64 + (b + 0x4e8#64 + BitVec.ofNat 64 (4 * 82) - 0x1000#64) = b + 0x186c#64 + BitVec.ofNat 64 (4 * 6) := by
+    bv_omega
+  exact (SgRestore.rstHeap_steps (CodeAt.sub hc.bl3 82 2 (by decide)) hc.rst tgt s hpc ho).trans
+    (Steps.of_ret hc.rst 14 rfl _ rfl)
 
 theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
    codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
-   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem⟩
+   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem, codeAt_SG_restore⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

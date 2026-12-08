@@ -134,7 +134,8 @@ def CODE_vf_start : List (BitVec 32) := [
   0x00028537#32, 0x00b00593#32, 0x04100613#32, 0x20b00693#32, 0x4e8000ef#32, 0x5c0000ef#32, 0x00048513#32, 0x00090593#32,
   0x00098613#32, 0x000a0693#32, 0x000a8713#32, 0x000b0793#32, 0x200010ef#32, 0x02050863#32, 0x000012b7#32, 0x04028293#32,
   0x0002b303#32, 0x02003383#32, 0x00731e63#32, 0x0082b303#32, 0x02803383#32, 0x00731863#32, 0x00100293#32, 0x00000513#32,
-  0x00000073#32, 0x00100293#32, 0x00100513#32, 0x00000073#32]
+  0x00000073#32, 0x00100293#32, 0x00100513#32, 0x00000073#32
+]
 theorem codeAt_VF_vf_start : CodeAt verifyImage 0x1000#64 CODE_vf_start := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 0).take 92 = CODE_vf_start := by decide +kernel
@@ -187,7 +188,8 @@ theorem codeAt_VF_unrank_cw : CodeAt verifyImage 0x1380#64 CODE_unrank_cw := by
 def CODE_check_hmsg : List (BitVec 32) := [
   0x000012b7#32, 0x04028293#32, 0x01000337#32, 0x90030313#32, 0x0082b703#32, 0x00675713#32, 0x00033383#32, 0x02777e63#32,
   0x0102b783#32, 0x01033e83#32, 0x03d75f33#32, 0x01833f83#32, 0x03f7d8b3#32, 0x02033383#32, 0x027f0f33#32, 0x011f0f33#32,
-  0x02833e03#32, 0x01cf7a63#32, 0x03033f83#32, 0x03ff75b3#32, 0x00100513#32, 0x00008067#32, 0x00000513#32, 0x00008067#32]
+  0x02833e03#32, 0x01cf7a63#32, 0x03033f83#32, 0x03ff75b3#32, 0x00100513#32, 0x00008067#32, 0x00000513#32, 0x00008067#32
+]
 theorem codeAt_VF_check_hmsg : CodeAt verifyImage 0x1400#64 CODE_check_hmsg := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 256).take 24 = CODE_check_hmsg := by decide +kernel
@@ -205,7 +207,8 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x008f0f13#32, 0x01cf3023#32, 0x008f8f93#32, 0xfeefe2e3#32, 0x00001f37#32, 0x1e0f0f13#32, 0x20000f93#32, 0x03f6f733#32,
   0x03f6d7b3#32, 0x00ef3023#32, 0x04ff3c23#32, 0x01833f83#32, 0x0102b683#32, 0x03f6f6b3#32, 0x008f0793#32, 0x030f0813#32,
   0x7ff6f893#32, 0x00b6d693#32, 0x0117b023#32, 0x00878793#32, 0xff07e8e3#32, 0x0182b683#32, 0x03f6f6b3#32, 0x058f0813#32,
-  0x7ff6f893#32, 0x00b6d693#32, 0x0117b023#32, 0x00878793#32, 0xff07e8e3#32, 0x00008067#32]
+  0x7ff6f893#32, 0x00b6d693#32, 0x0117b023#32, 0x00878793#32, 0xff07e8e3#32, 0x00008067#32
+]
 theorem codeAt_VF_decode_hmsg_fields : CodeAt verifyImage 0x1460#64 CODE_decode_hmsg_fields := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 280).take 102 = CODE_decode_hmsg_fields := by decide +kernel
@@ -264,7 +267,8 @@ def CODE_unrank_wots_mitm : List (BitVec 32) := [
   0x01dd8eb3#32, 0x00eeb023#32, 0x40e50533#32, 0x00160613#32, 0xf75664e3#32, 0x01600293#32, 0x00540463#32, 0x0a0db423#32,
   0x00000293#32, 0x00000313#32, 0x00329393#32, 0x007d83b3#32, 0x0003be03#32, 0x016e0863#32, 0x00128293#32, 0xfe82e6e3#32,
   0x0080006f#32, 0x00028313#32, 0x0a6db823#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32,
-  0x07010113#32, 0x00008067#32]
+  0x07010113#32, 0x00008067#32
+]
 theorem codeAt_VF_unrank_wots_mitm : CodeAt verifyImage 0x178c#64 CODE_unrank_wots_mitm := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 483).take 226 = CODE_unrank_wots_mitm := by decide +kernel
@@ -322,7 +326,8 @@ def CODE_unpack_sig : List (BitVec 32) := [
   0x00000493#32, 0x00500913#32, 0x00001a37#32, 0x090a0a13#32, 0x00040513#32, 0x00800593#32, 0xbd1ff0ef#32, 0x00aa3023#32,
   0x00840513#32, 0x00500593#32, 0xbc1ff0ef#32, 0x00448393#32, 0x00339393#32, 0x007983b3#32, 0x0003be03#32, 0x028e1e13#32,
   0x01c56533#32, 0x00aa3423#32, 0x00d40413#32, 0x010a0a13#32, 0x00148493#32, 0xfb24eee3#32, 0x00100513#32, 0x0080006f#32,
-  0x00000513#32, 0x00013083#32, 0x05010113#32, 0x00008067#32]
+  0x00000513#32, 0x00013083#32, 0x05010113#32, 0x00008067#32
+]
 theorem codeAt_VF_unpack_sig : CodeAt verifyImage 0x1c2c#64 CODE_unpack_sig := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 779).take 220 = CODE_unpack_sig := by decide +kernel
@@ -356,7 +361,8 @@ def CODE_bgs_verify : List (BitVec 32) := [
   0x00040593#32, 0xf15fe0ef#32, 0x458000ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x001c8c93#32, 0xf95ce4e3#32,
   0x060b3283#32, 0x068b3303#32, 0x070b3383#32, 0x001bfe13#32, 0x020e1063#32, 0x00090513#32, 0x00098593#32, 0x000a0613#32,
   0x00028693#32, 0x00030713#32, 0x00038793#32, 0x01c0006f#32, 0x00028513#32, 0x00030593#32, 0x00038613#32, 0x00090693#32,
-  0x00098713#32, 0x000a0793#32, 0x00013083#32, 0x09010113#32, 0x00008067#32]
+  0x00098713#32, 0x000a0793#32, 0x00013083#32, 0x09010113#32, 0x00008067#32
+]
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage 0x1f9c#64 CODE_bgs_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 999).take 229 = CODE_bgs_verify := by decide +kernel
@@ -392,7 +398,8 @@ def CODE_ht_verify : List (BitVec 32) := [
   0x005c1293#32, 0x00002337#32, 0x005302b3#32, 0x0002b303#32, 0x0082b383#32, 0x0102be03#32, 0x001cfe93#32, 0x020e9063#32,
   0x07413423#32, 0x07513823#32, 0x07613c23#32, 0x08613023#32, 0x08713423#32, 0x09c13823#32, 0x01c0006f#32, 0x06613423#32,
   0x06713823#32, 0x07c13c23#32, 0x09413023#32, 0x09513423#32, 0x09613823#32, 0x00140413#32, 0xc6dff06f#32, 0x00100513#32,
-  0x0080006f#32, 0x00000513#32, 0x00013083#32, 0x0a010113#32, 0x00008067#32]
+  0x0080006f#32, 0x00000513#32, 0x00013083#32, 0x0a010113#32, 0x00008067#32
+]
 theorem codeAt_VF_ht_verify : CodeAt verifyImage 0x2330#64 CODE_ht_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 1228).take 245 = CODE_ht_verify := by decide +kernel
@@ -402,7 +409,8 @@ def CODE_cw_wsearch_VF : List (BitVec 32) := [
   0x01000337#32, 0xb1830313#32, 0x13700e13#32, 0x00050e63#32, 0x27030313#32, 0x0a700e13#32, 0x00100293#32, 0x00550663#32,
   0x15030313#32, 0x08f00e13#32, 0x00000393#32, 0x00100f93#32, 0x407e0eb3#32, 0x03fe8663#32, 0x01c38eb3#32, 0x001ede93#32,
   0x001e9f13#32, 0x01e30f33#32, 0x000f5f03#32, 0x01e5e663#32, 0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32,
-  0x00038593#32, 0xf98ff06f#32]
+  0x00038593#32, 0xf98ff06f#32
+]
 theorem codeAt_VF_cw_wsearch : CodeAt verifyImage 0x1b84#64 CODE_cw_wsearch_VF := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 737).take 26 = CODE_cw_wsearch_VF := by decide +kernel
@@ -410,7 +418,9 @@ theorem codeAt_VF_cw_wsearch : CodeAt verifyImage 0x1b84#64 CODE_cw_wsearch_VF :
 abbrev VF_PC_rep_sel : BitVec 64 := 0x2704#64
 /-- Hypertree nodes in verify: `[0]` after a leaf hash, `[2]` in the climb (layer in `s0`, height in `s10`). The leaf node of layer 3 and
 the public root go to `hout_nodem`, every other node to `rep_nodem`. -/
-def CODE_rep_sel : List (BitVec 32) := [0xffd40293#32, 0x00c0006f#32, 0x01a402b3#32, 0xff528293#32, 0x00029463#32, 0xa89fe06f#32]
+def CODE_rep_sel : List (BitVec 32) := [
+  0xffd40293#32, 0x00c0006f#32, 0x01a402b3#32, 0xff528293#32, 0x00029463#32, 0xa89fe06f#32
+]
 theorem codeAt_VF_rep_sel : CodeAt verifyImage 0x2704#64 CODE_rep_sel := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 1473).take 6 = CODE_rep_sel := by decide +kernel
@@ -429,7 +439,8 @@ abbrev VF_PC_bv_top2 : BitVec 64 := 0x2770#64
 /-- Depth 0 of few-time rounds `1..11`: keep both chain ends in place of hashing them. -/
 def CODE_bv_top2 : List (BitVec 32) := [
   0x001bdb93#32, 0xa60d1ce3#32, 0xa6048ae3#32, 0x00060913#32, 0x00068993#32, 0x00070a13#32, 0x00078c93#32, 0x00080d13#32,
-  0x00088d93#32, 0xaa9ff06f#32]
+  0x00088d93#32, 0xaa9ff06f#32
+]
 theorem codeAt_VF_bv_top2 : CodeAt verifyImage 0x2770#64 CODE_bv_top2 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 1500).take 10 = CODE_bv_top2 := by decide +kernel

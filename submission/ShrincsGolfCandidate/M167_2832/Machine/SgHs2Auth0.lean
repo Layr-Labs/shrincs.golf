@@ -417,8 +417,8 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSign2Code image)
     rw [SymState.toState_getReg]; dsimp only [hsPostBSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
     rw [hsB_27, hsBm_s _ (fun r hr => by simp at hr; subst hr; right; rw [hmetaOff 48 (by omega)]; omega)]
     exact hmeta.2.2.2.2.2.2.1
-  have hjal := sg_jal hc.hs 47 0xe71fe0ef#32 0x1fee70#21 rfl rfl sC hsCpc
-  set sD := (sC.setReg .x1 (sC.pc + 4#64)).setPC (sC.pc + signExtend21 0x1fee70#21)
+  have hjal := sg_jal hc.hs 47 0xe91fe0ef#32 0x1fee90#21 rfl rfl sC hsCpc
+  set sD := (sC.setReg .x1 (sC.pc + 4#64)).setPC (sC.pc + signExtend21 0x1fee90#21)
   have hsDpc : sD.pc = SG_PC_divmod_128_64 := by dsimp only [sD, MachineState.setPC]; rw [hsCpc]; decide
   have hsD_ra : sD.getReg .x1 = base + 0xc0#64 := by
     dsimp only [sD]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hsCpc]; decide
@@ -932,8 +932,8 @@ private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSign2Code image)
   have hs2pc : s2.pc = base + 0xa8#64 := by
     rw [SymState.toState_pc]; dsimp only [hsAuthLeafSym.res, E.eval]
     exact bv_reloc_off base 0x90#64 0x1018#64 0xa8#64 (by decide)
-  have hjal := sg_jal hc.hs 42 0xa0dfe0ef#32 0x1fea0c#21 rfl rfl s2 hs2pc
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fea0c#21)
+  have hjal := sg_jal hc.hs 42 0xa41fe0ef#32 0x1fea40#21 rfl rfl s2 hs2pc
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fea40#21)
   have hs2pr := regsPreserved_of_sym hsPresAuthLeaf s1 (hsAuthLeafSym.res.pc.eval s1 + ((base + 0x90#64) - 0x1000#64))
   refine ⟨s3, hstArg.trans hjal,
     by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide,

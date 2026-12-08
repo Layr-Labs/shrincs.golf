@@ -143,8 +143,8 @@ private theorem hs_l012_pre_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
   have hs0pc : s0.pc = base + 0x1cc#64 := by
     rw [SymState.toState_pc]; dsimp only [hsL012PreSym.res, E.eval]
     exact bv_reloc_off base 0x1b4#64 0x1018#64 0x1cc#64 (by decide)
-  have hjal := sg_jal hc 115 0xbf1ff0ef#32 0x1ffbf0#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffbf0#21)
+  have hjal := sg_jal hc 115 0xbd5ff0ef#32 0x1ffbd4#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffbd4#21)
   have hs0pr := regsPreserved_of_sym hsPresL012Pre s (hsL012PreSym.res.pc.eval s + ((base + 0x1b4#64) - 0x1000#64))
   have hmeta0 := (hro.htMeta ly (by omega)).1
   refine ⟨s1, Steps.of_eq (hst.trans hjal) (by dsimp only [hsL012PreSym.res]) (by dsimp only [hsL012PreSym.res]),
@@ -207,8 +207,8 @@ private theorem hs_l012_mid_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
     exact bv_reloc_off _ 0x1d8#64 _ _ (by decide)
   have hs2pr : RegsPreserved [.x10, .x11] t1 s2 := regsPreserved_of_sym hsPresMidB t1 _
   have hs2m : ∀ a, s2.getMem a = t1.getMem a := SymState.memEq_of_nil hsMemMidB t1 _
-  have hjal := sg_jal hc 120 0xbddff0ef#32 0x1ffbdc#21 rfl rfl s2 hs2pc
-  have hm3 : ∀ a, ((s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ffbdc#21)).getMem a = t1.getMem a :=
+  have hjal := sg_jal hc 120 0xbc1ff0ef#32 0x1ffbc0#21 rfl rfl s2 hs2pc
+  have hm3 : ∀ a, ((s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1ffbc0#21)).getMem a = t1.getMem a :=
     fun a => by rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs2m]
   have e8 : sp192 + 104#64 + 8#64 = sp192 + 112#64 := hs2_add_add _ _ _ _ (by decide)
   have e16 : sp192 + 104#64 + 16#64 = sp192 + 120#64 := hs2_add_add _ _ _ _ (by decide)
@@ -756,8 +756,8 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSign2Code image)
     exact bv_reloc_off base 0x274#64 0x1004#64 0x278#64 (by decide)
   have hs0pr : RegsPreserved [.x10] s s0 := regsPreserved_of_sym hsPresDoL3Arg s _
   have hs0m : ∀ a, s0.getMem a = s.getMem a := SymState.memEq_of_nil hsMemDoL3Arg s _
-  have hjal := sg_jal hc.hs 158 0xc85ff0ef#32 0x1ffc84#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffc84#21)
+  have hjal := sg_jal hc.hs 158 0xc69ff0ef#32 0x1ffc68#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffc68#21)
   have hs1pc : s1.pc = SG_PC_ht_leaf_skip := by dsimp only [s1, MachineState.setPC]; rw [hs0pc]; decide
   have hs1_ra : s1.getReg .x1 = base + 0x27c#64 := by
     dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs0pc]; decide

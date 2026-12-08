@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesData
 import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 
 /-!
-# `M167_2832` RV64IM Program Images (`S = 2803 B`; `A = 16222 B`)
+# `M167_2832` RV64IM Program Images (`S = 2803 B`; `A = 16170 B`)
 
 - `keygenImage`: 145 instructions (580 B).
 - `verifyImage`: 1539 instructions (6156 B) + 653 B data stream (6809 B), decoded by `rodec` (`Rodec.lean`).
@@ -35,13 +35,13 @@ theorem layout_offsets : submission.layout =
 
 theorem keygen_byteSize : keygenImage.byteSize = 580 := by decide +kernel
 theorem verify_byteSize : verifyImage.byteSize = 6809 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 8833 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 8781 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 16222 := by
+    (submission.image .verify).byteSize = 16170 := by
   have h1 : (submission.image .keygen).byteSize = 580 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 8833 := sign_byteSize
+  have h2 : (submission.image .sign).byteSize   = 8781 := sign_byteSize
   have h3 : (submission.image .verify).byteSize = 6809 := verify_byteSize
   omega
 

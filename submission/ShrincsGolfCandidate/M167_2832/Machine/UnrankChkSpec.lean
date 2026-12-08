@@ -389,8 +389,8 @@ theorem unrank_chk_spec {image : Image}
     rw [SymState.toState_getMem]; dsimp only [ucPreSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hsp, hsp16])]; rfl
   -- 2. `jal ra, unrank_wots_mitm` (`2`)
-  have hjal := uc_jal huc 2 0xc08ff0ef#32 0x1ff408#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff408#21)
+  have hjal := uc_jal huc 2 0xc28ff0ef#32 0x1ff428#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff428#21)
   have hs2pc : s2.pc = SG_PC_unrank_wots_mitm := by
     dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xc#64 := by

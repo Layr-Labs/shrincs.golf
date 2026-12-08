@@ -69,7 +69,7 @@ structure HtLeafSkipCode (image : Image) : Prop where
   rc  : CodeAt image SG_PC_run_chain CODE_run_chain
   hls : CodeAt image SG_PC_ht_leaf_skip CODE_ht_leaf_skip
   ps  : CodeAt image SG_PC_pis_starts CODE_pis_starts
-  milli : CodeAt image (SG_PC_hout_nodem + 0x1c7c#64) CODE_milli
+  milli : CodeAt image (SG_PC_hout_nodem + 0x1c48#64) CODE_milli
 
 theorem htLeafSkipCode_SG : HtLeafSkipCode signImage :=
   ⟨codeAt_SG_run_chain, codeAt_SG_ht_leaf_skip, codeAt_SG_pis_starts, htLeafCode_SG.milli⟩
@@ -238,8 +238,8 @@ private theorem hls_iter_spec {image : Image} (hc : HtLeafSkipCode image)
     exact bv_reloc_off base 0x40#64 0x1038#64 0x78#64 (by decide)
   have hs1pr : RegsPreserved callerClob s s1 := regsPreserved_of_sym hlsPresPre s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hlsMemPre s _
-  have hjal := sg_jal hc.hls 30 0xa91fe0ef#32 0x1fea90#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fea90#21)
+  have hjal := sg_jal hc.hls 30 0xae1fe0ef#32 0x1feae0#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1feae0#21)
   have hs2pc : s2.pc = SG_PC_run_chain := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x7c#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -541,12 +541,12 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
   have hsp'_back : sp' + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp'_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hm : CodeAt image (SG_PC_hout_nodem + 0x1c7c#64) CODE_milli := hc.milli
+  have hm : CodeAt image (SG_PC_hout_nodem + 0x1c48#64) CODE_milli := hc.milli
   -- 1. Millicode prologue (`0..1`: `addi sp, sp, -64 ; jal t0, SAVE + 24`, saves `s5 .. s0, ra`)
   have hspA : s.getReg .x2 + signExtend12 0xfc0#12 = sp' := by
     rw [hsp, show signExtend12 0xfc0#12 = 0xffffffffffffffc0#64 from by decide]
   obtain ⟨u0, hstM, hu0pc, hu0sp, _, hu0r, hu0slot, hu0m⟩ :=
-    milli_pro hm hc.hls 6 (by decide) 0xfc0#12 0x714#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s hpc
+    milli_pro hm hc.hls 6 (by decide) 0xfc0#12 0x730#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s hpc
       (by rw [hspA, hsp'_n]; omega) (by rw [hspA, hsp'_n, hms]; omega)
   rw [hspA] at hu0sp hu0slot hu0m
   -- 2. Argument block (`2..9`, 8 insns)
@@ -567,8 +567,8 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
     rw [hs1mu, hu0m a (fun i hi hi' heq => by
       have h := congrArg BitVec.toNat heq; rw [hsp'_off (96 - 8 * i) (by omega)] at h; dsimp only at h0; omega)]
   -- 3. `jal pis_starts` (`10`) + `pis_starts`
-  have hjal := sg_jal hc.hls 10 0xccdfe0ef#32 0x1feccc#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1feccc#21)
+  have hjal := sg_jal hc.hls 10 0xd1dfe0ef#32 0x1fed1c#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fed1c#21)
   have hs2pc : s2.pc = SG_PC_pis_starts := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x2c#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -677,7 +677,7 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
               hs1mu, hu0slot i hi hi']
           -- 5. Millicode epilogue (`39..40`: `li t0, 64 ; j REST + 24`, restores and returns)
           obtain ⟨t, hstE, htpc, htsp, _, htld, htpres, htm⟩ :=
-            milli_epi hm hc.hls 6 (by decide) 39 0x040#12 0x6b0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+            milli_epi hm hc.hls 6 (by decide) 39 0x040#12 0x6cc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
               w (hwpc.trans rfl) (by rw [hw_sp, hsp'_n]; omega) (by rw [hw_sp, hsp'_n, hms]; omega)
           rw [hw_sp] at htpc htsp htld
           refine ⟨t, 11, 11, le_rfl, hstE, ?_, hres, ?_, ?_, ?_, ?_, ?_⟩

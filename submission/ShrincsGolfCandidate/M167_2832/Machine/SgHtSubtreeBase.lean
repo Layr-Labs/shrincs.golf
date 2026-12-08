@@ -474,8 +474,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
       have hs6pr5 : RegsPreserved [.x10, .x11, .x12, .x14, .x15] s5 s6 := regsPreserved_of_sym htsPresBLfArg s5 _
       have hs6m5 : ∀ a, s6.getMem a = s3.getMem a := fun a =>
         (SymState.memEq_of_nil htsMemBLfArg s5 _ a).trans (hs5m3 a)
-      have hjal := sg_jal hc.hts 19 0xcadfe0ef#32 0x1fecac#21 rfl rfl s6 hs6pc
-      set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1fecac#21)
+      have hjal := sg_jal hc.hts 19 0xcfdfe0ef#32 0x1fecfc#21 rfl rfl s6 hs6pc
+      set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1fecfc#21)
       have hs7pc : s7.pc = SG_PC_hout_nodem + 0x134#64 := by dsimp only [s7, MachineState.setPC]; rw [hs6pc]; decide
       have hs7_ra : s7.getReg .x1 = pcBase + 0x50#64 := by
         dsimp only [s7]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs6pc]; decide
@@ -656,8 +656,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
         exact bv_reloc_off pcBase 0x54#64 0x100c#64 0x60#64 (by decide)
       have hs4pr3 : RegsPreserved [.x10, .x11, .x12] s3 s4 := regsPreserved_of_sym htsPresBPadArg s3 _
       have hs4m3 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil htsMemBPadArg s3 _
-      have hjal := sg_jal hc.hts 24 0xee9fe0ef#32 0x1feee8#21 rfl rfl s4 hs4pc
-      set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1feee8#21)
+      have hjal := sg_jal hc.hts 24 0xf39fe0ef#32 0x1fef38#21 rfl rfl s4 hs4pc
+      set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef38#21)
       have hs5pc : s5.pc = SG_PC_hout_nodem + 0x384#64 := by dsimp only [s5, MachineState.setPC]; rw [hs4pc]; decide
       have hs5_ra : s5.getReg .x1 = pcBase + 0x64#64 := by
         dsimp only [s5]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs4pc]; decide

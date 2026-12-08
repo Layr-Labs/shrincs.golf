@@ -106,7 +106,7 @@ def hvMkIterClob : List Reg :=
 
 private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (ly tree k idx : Nat) (p : ParsedSig) (auth0 authTop cur : Node)
     (hly : ly < 4) (hk : k < htClimbN ly) (hidx : idx < 1024)
@@ -389,13 +389,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
       hregO .x25 (by decide), hreg1 .x25 (by decide), hx25, show (1#64 : Word).toNat % 64 = 1 from rfl]
     exact bv_shr_ofNat_eq idx 1 (by omega)
-  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5652#21))) := by
-    rw [CodeAt.fetch_at hcode 221 0x9edfe0ef#32 hv_insn_221 u3 hu3pc]; rfl
+  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5640#21))) := by
+    rw [CodeAt.fetch_at hcode 221 0x9f9fe0ef#32 hv_insn_221 u3 hu3pc]; rfl
   have hj221 := Steps.of_jal_ra hf221
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5652#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0x12a0#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-5652#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 221) + signExtend21 (-5652#21) = -0x12a0#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5640#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0x1294#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-5640#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 221) + signExtend21 (-5640#21) = -0x1294#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 222) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
@@ -527,7 +527,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
 
 theorem hv_mk_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (ly tree : Nat) (p : ParsedSig) (auth0 authTop : Node) (hly : ly < 4) :
     ∀ rem k idx (cur : Node) (lastRaw : BitVec 256),

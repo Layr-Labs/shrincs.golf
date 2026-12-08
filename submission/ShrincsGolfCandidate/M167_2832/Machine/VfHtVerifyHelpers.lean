@@ -37,12 +37,12 @@ set_option linter.unusedSimpArgs false
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
 theorem hv_insn_69  : CODE_ht_verify[69]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd35fe0ef#32 := by decide
+theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd41fe0ef#32 := by decide
 theorem hv_insn_103 : CODE_ht_verify[103]? = some 0x9dcff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb71fe0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb7dfe0ef#32 := by decide
 theorem hv_insn_170 : CODE_ht_verify[170]? = some 0x00000073#32 := by decide
 theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x1f8000ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9edfe0ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9f9fe0ef#32 := by decide
 theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x134000ef#32 := by decide
 theorem hv_insn_270 : CODE_ht_verify[270]? = some 0x00008067#32 := by decide
 theorem hv_zloop_eq : (CODE_ht_verify.drop 108).take 3 = CODE_zeroLoop := by decide
@@ -55,7 +55,7 @@ A leaf is hashed `1 + htLeafExtra ly` times, a node `1 + htNodeExtra ly k` times
 structure HvRepCode (image : Image) (base : Word) : Prop where
   rep : RepAt image (base + 0x4bc#64)
   sel : CodeAt image (base + 0x4a4#64) CODE_rep_sel
-  red : CodeAt image (base - 0x12d4#64) CODE_hout_nodem
+  red : CodeAt image (base - 0x12c8#64) CODE_hout_nodem
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -388,7 +388,7 @@ theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (l
     (h : (s.pc = base + 0x4a4#64 ∧ e = htLeafExtra ly) ∨
       ∃ k, k < htClimbN ly ∧ s.pc = base + 0x4ac#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
     ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if e = 1 then base + 0x4bc#64 else base - 0x12d4#64) ∧
+      t.pc = (if e = 1 then base + 0x4bc#64 else base - 0x12c8#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hA : CodeAt image (base + 0x4a4#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
   have hB : CodeAt image (base + 0x4ac#64) rsB := by

@@ -35,10 +35,10 @@ private def dhfLfLoop  : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 54).t
 private def dhfMid1    : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 59).take 15
 private def dhfOwLoop  : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 74).take 8
 private def dhfRk01    : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 82).take 7
-private def dhfRk2Init : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 89).take 6
-private def dhfRk2Loop : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 95).take 5
-private def dhfRk3Init : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 100).take 3
-private def dhfRk3Loop : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 103).take 5
+private def dhfRk2Init : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 89).take 5
+private def dhfRk2Loop : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 94).take 5
+private def dhfRk3Init : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 99).take 3
+private def dhfRk3Loop : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 102).take 5
 
 shrincs_block dhf0Sym       := symRun {} dhf0       0x1000#64 50
 shrincs_block dhf1Sym       := symRun {} dhf1       0x1000#64 25
@@ -778,13 +778,13 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
         ((hs3_presLf .x6 (by simp)).trans hs2_6)))
   have hs6_30 : s6.getReg .x30 = ADDR_BGS_RK := rfl
   -- Block Rk2Init: 89..94
-  have hblk2i := symRun_reloc dhfRk2InitSym dhfIndep2i (CodeAt.sub hcode 89 6 (by decide)) s6 hs6_pc
+  have hblk2i := symRun_reloc dhfRk2InitSym dhfIndep2i (CodeAt.sub hcode 89 5 (by decide)) s6 hs6_pc
     (by dsimp only [Result.obligs, Oblig.all, dhfRk2InitSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs6_6, hs6_5]; decide)
   set s7 := dhfRk2InitSym.res.st.toState s6 (dhfRk2InitSym.res.pc.eval s6 + ((base + 0x164#64) - 0x1000#64))
-  have hs7_pc : s7.pc = base + 0x17c#64 := by
+  have hs7_pc : s7.pc = base + 0x178#64 := by
     rw [SymState.toState_pc]; dsimp only [dhfRk2InitSym.res, E.eval]
-    exact bv_reloc_off base 0x164#64 0x1018#64 0x17c#64 (by decide)
+    exact bv_reloc_off base 0x164#64 0x1014#64 0x178#64 (by decide)
   have hs7_mem6 : MemEqOutside [] s6 s7 := memEqOutside_of_sym_empty dhfMem2i s6 _
   have hs7_31 : s7.getReg .x31 = BitVec.ofNat 64 HMSG_NM5 := by
     rw [SymState.toState_getReg]; dsimp only [dhfRk2InitSym.res, RegFile.get, E.eval, BinOp.eval]
@@ -797,12 +797,12 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
       bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_NM5)) (by decide))]
   -- Loop 3: 95..99 (rk[1..5])
   obtain ⟨s8, hstepsRk2, hs8_pc, hs8_pres2, hs8_mem2, hs8_15, hs8_rk15⟩ :=
-    dhf_rk5_loop (CodeAt.sub hcode 95 5 (by decide)) (hMsgW2 ans) 1 (Or.inl rfl) 4 0 (by decide) s7 hs7_pc
+    dhf_rk5_loop (CodeAt.sub hcode 94 5 (by decide)) (hMsgW2 ans) 1 (Or.inl rfl) 4 0 (by decide) s7 hs7_pc
       hs7_13
       (by rw [SymState.toState_getReg]; dsimp only [dhfRk2InitSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs6_30])
       (by rw [SymState.toState_getReg]; dsimp only [dhfRk2InitSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs6_30])
   -- Block Rk3Init: 100..102
-  have hs8_pc' : s8.pc = base + 0x190#64 := by rw [hs8_pc, BitVec.add_assoc]; rfl
+  have hs8_pc' : s8.pc = base + 0x18c#64 := by rw [hs8_pc, BitVec.add_assoc]; rfl
   have hs8_5 : s8.getReg .x5 = ADDR_HOUT :=
     (hs8_pres2 .x5 (by simp)).trans ((regsPreserved_of_sym dhfPres2i s6 _ .x5 (by simp)).trans hs6_5)
   have hs8_30 : s8.getReg .x30 = ADDR_BGS_RK :=
@@ -811,13 +811,13 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
   have hs8_hout : HOutAt s8 ans :=
     hs6_hout.of_memEqOutside ((hs7_mem6.sgWeaken (by intro _ h; simp at h)).trans hs8_mem2)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; right; decide)
-  have hblk3i := symRun_reloc dhfRk3InitSym dhfIndep3i (CodeAt.sub hcode 100 3 (by decide)) s8 hs8_pc'
+  have hblk3i := symRun_reloc dhfRk3InitSym dhfIndep3i (CodeAt.sub hcode 99 3 (by decide)) s8 hs8_pc'
     (by dsimp only [Result.obligs, Oblig.all, dhfRk3InitSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs8_5]; decide)
-  set s9 := dhfRk3InitSym.res.st.toState s8 (dhfRk3InitSym.res.pc.eval s8 + ((base + 0x190#64) - 0x1000#64))
-  have hs9_pc : s9.pc = base + 0x19c#64 := by
+  set s9 := dhfRk3InitSym.res.st.toState s8 (dhfRk3InitSym.res.pc.eval s8 + ((base + 0x18c#64) - 0x1000#64))
+  have hs9_pc : s9.pc = base + 0x198#64 := by
     rw [SymState.toState_pc]; dsimp only [dhfRk3InitSym.res, E.eval]
-    exact bv_reloc_off base 0x190#64 0x100c#64 0x19c#64 (by decide)
+    exact bv_reloc_off base 0x18c#64 0x100c#64 0x198#64 (by decide)
   have hs9_mem8 : MemEqOutside [] s8 s9 := memEqOutside_of_sym_empty dhfMem3i s8 _
   have hs9_13 : s9.getReg .x13 = BitVec.ofNat 64 (((hMsgW3 ans).toNat % HMSG_NM5) / BGS_NM ^ 0) := by
     rw [SymState.toState_getReg]; dsimp only [dhfRk3InitSym.res, RegFile.get, E.eval, BinOp.eval]
@@ -827,13 +827,13 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
       bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_NM5)) (by decide))]
   -- Loop 4: 103..107 (rk[6..10]) — dhfRk3Loop = dhfRk2Loop identically!
   obtain ⟨s10, hstepsRk3, hs10_pc, hs10_pres3, hs10_mem3, _, hs10_rk610⟩ :=
-    dhf_rk5_loop (show CodeAt image (base + BitVec.ofNat 64 (4 * 103)) dhfRk2Loop from CodeAt.sub hcode 103 5 (by decide)) (hMsgW3 ans) 6 (Or.inr rfl) 4 0 (by decide) s9 hs9_pc
+    dhf_rk5_loop (show CodeAt image (base + BitVec.ofNat 64 (4 * 102)) dhfRk2Loop from CodeAt.sub hcode 102 5 (by decide)) (hMsgW3 ans) 6 (Or.inr rfl) 4 0 (by decide) s9 hs9_pc
       hs9_13
       ((regsPreserved_of_sym dhfPres3i s8 _ .x15 (by simp)).trans hs8_15)
       (by rw [SymState.toState_getReg]; dsimp only [dhfRk3InitSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs8_30])
   -- insn 108: ret
-  have hs10_pc' : s10.pc = base + 0x1b0#64 := by rw [hs10_pc, BitVec.add_assoc]; rfl
-  have hret := Steps.of_ret hcode 108 rfl s10 hs10_pc'
+  have hs10_pc' : s10.pc = base + 0x1ac#64 := by rw [hs10_pc, BitVec.add_assoc]; rfl
+  have hret := Steps.of_ret hcode 107 rfl s10 hs10_pc'
   set t := s10.setPC (s10.getReg .x1 &&& ~~~1#64)
   -- Collect MemEqOutside & RegsPreserved
   have hmem_s6_t : MemEqOutside [(0x11e8, 0x1238)] s6 t := by

@@ -413,11 +413,11 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
 /-- Full lockstep specification of `CODE_ht_verify` (`0x2474`, 271 insns). -/
 theorem htVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x119c#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4b0#64) CODE_divmod_128_64)
+    (hdm144 : CodeAt image (base - 0x1190#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4a4#64) CODE_divmod_128_64)
     (huwm : CodeAt image (base - 0xc88#64) CODE_unrank_wots_mitm)
-    (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hbase4 : base.toNat % 4 = 0)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (authTop bgsL bgsR : Node)

@@ -129,10 +129,10 @@ theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
     (auth0Strip l nd).1 < htAuth0HiRadix l * 2 ^ 104 := by
   unfold auth0Strip InMerkle MERKLE_RADIX HI_A LO_A at *
   rcases l with _ | _ | _ | _ | k
-  · change nd.toNat / 51637 < 188 * 2 ^ 104; omega
-  · change nd.toNat / 51637 < 188 * 2 ^ 104; omega
-  · change nd.toNat / 58830 < 165 * 2 ^ 104; omega
-  · change nd.toNat / 51637 < 188 * 2 ^ 104; omega
+  · change nd.toNat / 49892 < 188 * 2 ^ 104; omega
+  · change nd.toNat / 49892 < 188 * 2 ^ 104; omega
+  · change nd.toNat / 50090 < 188 * 2 ^ 104; omega
+  · change nd.toNat / 49892 < 188 * 2 ^ 104; omega
   · omega
 
 theorem auth0Strip_carry_lt (l : Nat) (nd : Node) : (auth0Strip l nd).2 < htCarryT l :=
@@ -176,28 +176,28 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      1002291 * 1002291 * 1223355 * 6085338 * 89 * 188 * 188 * 165 * 188 * 32 * 512 *
-      176 ^ 5 * 148 ^ 165 := by
+      968427 * 968427 * 1041601 * 5879730 * 76 * 188 * 188 * 188 * 188 * 32 * 512 *
+      170 ^ 5 * 143 ^ 165 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (1002291 * (1002291 * (1223355 * (6085338 * (89 * (188 * (188 * (165 * (188 * (32 * (512 * (1)))))))))))) *
-      (176 ^ 5 * (148 ^ 128 * 148 ^ 37)) = _
+  change (968427 * (968427 * (1041601 * (5879730 * (76 * (188 * (188 * (188 * (188 * (32 * (512 * (1)))))))))))) *
+      (170 ^ 5 * (143 ^ 128 * 143 ^ 37)) = _
   ring
 
 theorem smallRadList_prod_lt : smallRadList.prod < 2 ^ (8 * SMALL_BYTES) := by
   rw [smallRadList_prod_eq]
   unfold SMALL_BYTES
-  -- 148^165 * 176^5 * head < 2^1360 (+0.0082 bits slack): fast exact check via `decide +kernel`
+  -- 143^165 * 170^5 * head < 2^1352 (+0.8597 bits slack): fast exact check via `decide +kernel`
   decide +kernel
 
-/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22496`) -/
+/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22488`) -/
 
 abbrev BIT_OFF_R1    : Nat := 8 * REGION0_BYTES                         -- 20400
 abbrev BIT_OFF_R2    : Nat := 8 * (REGION0_BYTES + REGION1_BYTES)       -- 20920
 abbrev BIT_OFF_MID   : Nat := BIT_OFF_R2 + 88                           -- 21008
 abbrev BIT_OFF_SMALL : Nat := BIT_OFF_R2 + 8 * REGION2_BYTES            -- 21136
-abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1360
+abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1352
 
 theorem bit_offsets_total : BIT_OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
 
@@ -961,7 +961,7 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         · rw [dif_neg h3, hdigsEq, hencEq]
           rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
           have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
-            have hk' : k < 22496 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1360; omega
+            have hk' : k < 22488 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1352; omega
           simp only [hbit, decide_true, Bool.true_and]
           exact congrArg raw.getLsbD (by have h3' : ¬ (k < 21136) := h3; change 21136 + (k - 21136) = k; omega)
 

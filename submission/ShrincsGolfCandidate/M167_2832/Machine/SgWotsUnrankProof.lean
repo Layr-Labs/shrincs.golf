@@ -249,7 +249,7 @@ private theorem uwm_body_spec {image : Image}
     (s1 : MachineState) (hs1pc : s1.pc = SG_PC_unrank_wots_mitm + 0x38#64)
     (hro : RodataAt s1)
     (hdpA : Dp0TableAt s1 ADDR_DP0_A 11 43 410)
-    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 64 536)
+    (hdpB : Dp0TableAt s1 ADDR_DP0_B 11 64 546)
     (hcum : CumATableAt s1)
     (ha0 : s1.getReg .x10 = BitVec.ofNat 64 ly)
     (ha1 : s1.getReg .x11 = BitVec.ofNat 64 rank)
@@ -257,7 +257,7 @@ private theorem uwm_body_spec {image : Image}
     let digs := unrankWots ly rank
     ∃ st cyc t,
       Steps image s1 st cyc t ∧
-      cyc ≤ 57000 ∧
+      cyc ≤ 57600 ∧
       t.pc = SG_PC_unrank_wots_mitm + 0x38c#64 ∧
       t.getReg .x2 = s1.getReg .x2 ∧
       t.getReg .x3 = s1.getReg .x3 ∧
@@ -554,7 +554,7 @@ theorem unrankWotsMitM_spec {image : Image}
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_wots_mitm)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 410)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 536)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 546)
     (hcum : CumATableAt s)
     (hspLo : 0x100000 ≤ (s.getReg .x2).toNat) (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -564,7 +564,7 @@ theorem unrankWotsMitM_spec {image : Image}
     let digs := unrankWots ly rank
     ∃ st cyc t,
       Steps image s st cyc t ∧
-      cyc ≤ 57500 ∧
+      cyc ≤ 58100 ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [((s.getReg .x2).toNat - 112, (s.getReg .x2).toNat), (0x1260, 0x1318)] s t ∧
@@ -660,7 +660,7 @@ theorem unrankWotsMitM_spec {image : Image}
   have hs1_dpA : Dp0TableAt s1 ADDR_DP0_A 11 43 410 :=
     hdpA.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_A]; omega)
-  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 64 536 :=
+  have hs1_dpB : Dp0TableAt s1 ADDR_DP0_B 11 64 546 :=
     hdpB.of_memEqOutside hs1m le_rfl (by decide) (by decide)
       (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; simp [ADDR_DP0_B]; omega)
   have hs1_cum : CumATableAt s1 :=

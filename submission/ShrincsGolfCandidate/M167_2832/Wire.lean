@@ -209,9 +209,11 @@ def wireWotsLeaf (layer tree leaf : Nat) (endpoints : List Node) : Query :=
 def wireBgsGuard (pos layer owner depth nodeIdx step : Nat) (nd : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_GUARD layer (bgsWord1 pos 0 owner) nodeIdx depth step [nd]
 
-/-- Guardless BGS leaf (`r = 0..10`): slot 0 is `0#129`, slot 1 is `nextRootC`. -/
-def wireBgsLeafGL (pos layer owner leaf : Nat) (nextRootC : Node) : Query :=
-  wireCircuit 1 (by decide) KIND_BGS_LEAF layer (bgsWord1 pos 0 owner) leaf 0 0 [0#129, nextRootC]
+/-- PR guardless BGS leaf (`r = 0..10`): slots `[left, right]` are the two guarded depth-0 nodes
+    (chain ends) of the child owner `(owner % 16) * 16 + leaf` at round `layer + 1`; the child's root
+    merge is folded into this one call (per-parent root merge, `PR`). -/
+def wireBgsLeafGL (pos layer owner leaf : Nat) (left right : Node) : Query :=
+  wireCircuit 1 (by decide) KIND_BGS_LEAF layer (bgsWord1 pos 0 owner) leaf 0 0 [left, right]
 
 def wireBgsNode (pos layer owner depth nodeIdx : Nat) (left right : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_NODE layer (bgsWord1 pos 0 owner) nodeIdx depth 0 [left, right]
@@ -283,8 +285,8 @@ def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
     (wireWotsLeaf l tr lf es).blocks = WOTS_LEAF_BLOCKS := mkQuery_blocks _ (by decide) _
 @[simp] theorem blocks_wireBgsGuard (pos l own d idx st : Nat) (nd : Node) :
     (wireBgsGuard pos l own d idx st nd).blocks = 1 := mkQuery_blocks 1 (by decide) _
-@[simp] theorem blocks_wireBgsLeafGL (pos l own lf : Nat) (nr : Node) :
-    (wireBgsLeafGL pos l own lf nr).blocks = 1 := mkQuery_blocks 1 (by decide) _
+@[simp] theorem blocks_wireBgsLeafGL (pos l own lf : Nat) (lt rt : Node) :
+    (wireBgsLeafGL pos l own lf lt rt).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireBgsNode (pos l own d idx : Nat) (lt rt : Node) :
     (wireBgsNode pos l own d idx lt rt).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireBgsMerkle (pos h idx : Nat) (lt rt : Node) :

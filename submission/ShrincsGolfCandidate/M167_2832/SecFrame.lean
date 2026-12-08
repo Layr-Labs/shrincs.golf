@@ -243,8 +243,9 @@ def frameBgsLeaf (q : Query) (layer w1 idx1 hiMask : Nat) : Option (Site × List
         if hown : owner < bgsNumOwners layer then
           if hlf : idx1 < 16 then
             let s : Site := .bgsLeafGL ⟨pos, hpos⟩ ⟨layer, hlay⟩ ⟨owner, hown⟩ ⟨idx1, hlf⟩
-            let nr := extractPayloadNode q hiMask 1
-            if q = siteQuery s [nr] then some (s, [nr]) else none
+            let n0 := extractPayloadNode q hiMask 0
+            let n1 := extractPayloadNode q hiMask 1
+            if q = siteQuery s [n0, n1] then some (s, [n0, n1]) else none
           else none
         else none
       else none
@@ -437,26 +438,29 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       show (11 : Nat) < BGS_ROUNDS by decide, siteQuery, List.getD_cons_zero, hq,
       ↓reduceDIte, ↓reduceIte, Fin.eta, and_self]
   | bgsLeafGL pos lay ow lf =>
-    rcases xs with _ | ⟨x, _ | _⟩ <;> simp at hlen
-    simp only [siteQuery, List.getD_cons_zero]
-    generalize hq : wireBgsLeafGL pos.val lay.val ow.val lf.val x = q
-    have hw0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [0#129, x]) := by
+    rcases xs with _ | ⟨x0, _ | ⟨x1, _ | _⟩⟩ <;> simp at hlen
+    simp only [siteQuery, List.getD_cons_zero, List.getD_cons_succ]
+    generalize hq : wireBgsLeafGL pos.val lay.val ow.val lf.val x0 x1 = q
+    have hw0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [x0, x1]) := by
       rw [← hq, wireBgsLeafGL]; exact unpackWord0_wireCircuit ..
     have hbw := bgsWord1_of_fields pos.isLt (lt_of_lt_of_le ow.isLt (bgsNumOwners_le_256 lay.val))
     have hw1 : (unpackWord q.2 1).toNat = bgsWord1 pos.val 0 ow.val := by
       rw [← hq, wireBgsLeafGL, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbw.1]
-    have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [0#129, x])
+    have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [x0, x1])
       (by decide) (by decide) (lt_trans lay.isLt (by decide)) (lt_trans lf.isLt (by decide))
       (by decide) (by decide) (hiMaskOf_lt_pow24 (by simp))
-    have hnd : extractPayloadNode q (hiMaskOf [0#129, x]) 1 = x := by
+    have hn0 : extractPayloadNode q (hiMaskOf [x0, x1]) 0 = x0 := by
       rw [← hq, wireBgsLeafGL]
-      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [0#129, x] (by simp) 1 (by simp)
+      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [x0, x1] (by simp) 0 (by simp)
+    have hn1 : extractPayloadNode q (hiMaskOf [x0, x1]) 1 = x1 := by
+      rw [← hq, wireBgsLeafGL]
+      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [x0, x1] (by simp) 1 (by simp)
     unfold frame; dsimp only at hf ⊢
     rw [hw0, hw1, hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2]
     dsimp only [frameFromFields]
     unfold frameBgsLeaf; dsimp only
-    simp only [hbw.2.1, hbw.2.2.1, hbw.2.2.2, hnd, pos.isLt, lay.isLt, ow.isLt, lf.isLt,
-      siteQuery, List.getD_cons_zero, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
+    simp only [hbw.2.1, hbw.2.2.1, hbw.2.2.2, hn0, hn1, pos.isLt, lay.isLt, ow.isLt, lf.isLt,
+      siteQuery, List.getD_cons_zero, List.getD_cons_succ, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
   | bgsEdge pos lay ow d ni st =>
     rcases xs with _ | ⟨x, _ | _⟩ <;> simp at hlen
     simp only [siteQuery, List.getD_cons_zero]

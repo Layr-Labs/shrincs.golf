@@ -11,7 +11,7 @@ import ShrincsGolfCandidate.M167_2832.PairDPReplay6
 import ShrincsGolfCandidate.M167_2832.MaxFormClosure
 
 /-!
-# `M167_2832` (`S = 2,812 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
+# `M167_2832` (`S = 2,811 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
 
 Combines:
 1. Certified weighted 1-target, 2-target & `K_split` `2^256` local bounds (`PairDPLocalCert`, `PairDPKSplitCert`)
@@ -174,7 +174,7 @@ private theorem unit_pos_r : (0 : ℝ) < (UNIT : ℝ) := by
 private theorem mpr_pos_r : (0 : ℝ) < (M_PR : ℝ) := by
   unfold M_PR; positivity
 
-/-- **Complete Clean-Head (`q = 1..22`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,812 B`):**
+/-- **Complete Clean-Head (`q = 1..22`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,811 B`):**
     Satisfies `MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR` with ZERO `sorry` and standard axioms only. -/
 theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
   refine pairLoHyp_of_pairCoverDirect

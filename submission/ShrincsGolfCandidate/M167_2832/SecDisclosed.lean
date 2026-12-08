@@ -397,6 +397,103 @@ private theorem disclosed_bgsOwnerRootSite_imp_knownList {sd : List GoodDigest}
     simp only [h11, hr0, ↓reduceDIte, ↓reduceIte] at h0
     exact h0
 
+/-- Upward closure at a BGS node (factored out of `disclosed_of_parents`; PR reuses it for GL leaves,
+    whose parents are those of the child's root site). -/
+theorem disclosed_bgsNode_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
+    (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS) (ow : Fin (bgsNumOwners lay.val))
+    (d : Fin (bgsRoundL lay.val)) (idx : Fin (2 ^ d.val))
+    (hp : ∀ u ∈ parents (.bgsNode pos lay ow d idx), Disclosed sd sw u) :
+    Disclosed sd sw (.inr (.bgsNode pos lay ow d idx)) := by
+  have hcap := bgsRoundCap_pos d.isLt
+  let cap1 : Fin (bgsRoundCap lay.val d.val) := ⟨bgsRoundCap lay.val d.val - 1, by omega⟩
+  have h20 : 2 * idx.val < 2 ^ (d.val + 1) := by have := idx.isLt; rw [pow_succ]; omega
+  have h21 : 2 * idx.val + 1 < 2 ^ (d.val + 1) := by have := idx.isLt; rw [pow_succ]; omega
+  have hp0 := hp (.inr (.bgsEdge pos lay ow d ⟨2 * idx.val, h20⟩ cap1)) (by simp [parents, cap1])
+  have hp1 := hp (.inr (.bgsEdge pos lay ow d ⟨2 * idx.val + 1, h21⟩ cap1)) (by simp [parents, cap1])
+  dsimp only [Disclosed]
+  by_cases h11 : lay.val = 11
+  · rw [dif_pos h11]
+    have hd2 : d.val < 2 := by have := d.isLt; simp [bgsRoundL, h11] at this; omega
+    simp only [Disclosed, dif_pos h11] at hp0
+    rcases hp0 with ⟨b, hb, ho, hdir⟩
+    by_cases hd0 : d.val = 0
+    · rw [if_pos hd0]; exact ⟨b, hb, ho⟩
+    · rw [if_neg hd0]
+      have hd1 : d.val = 1 := by omega
+      refine ⟨b, hb, ho, Or.inl ?_⟩
+      rcases hdir with heq | ⟨hsib, _⟩
+      · simp only [hd1, Nat.sub_self, pow_zero, Nat.div_one] at heq; omega
+      · have hdiv := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at hdiv
+        simp only [hd1, Nat.sub_self, pow_zero, Nat.div_one] at hdiv; omega
+  · rw [dif_neg h11]
+    have hl11 : lay.val < 11 := by have := lay.isLt; unfold BGS_ROUNDS at this; omega
+    have hd4 : d.val < 4 := by have := d.isLt; simp [bgsRoundL, h11] at this; exact this
+    let lay11 : Fin 11 := ⟨lay.val, hl11⟩
+    simp only [Disclosed, dif_neg h11] at hp0 hp1
+    have hdivStep : ∀ x : Nat, x / 2 ^ (3 - d.val) = 2 * idx.val ∨ siblingIdx (x / 2 ^ (3 - d.val)) = 2 * idx.val →
+        x / 2 ^ (4 - d.val) = idx.val := by
+      intro x hx
+      have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
+      rw [hpow, ← Nat.div_div_eq_div_mul]
+      rcases hx with heq | hsib
+      · omega
+      · have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h; omega
+    have hcombineSub : SubtreeKnown (histAt sd pos.val) lay11 ow (3 - d.val) (2 * idx.val) →
+        SubtreeKnown (histAt sd pos.val) lay11 ow (3 - d.val) (2 * idx.val + 1) →
+        SubtreeKnown (histAt sd pos.val) lay11 ow (4 - d.val) idx.val := by
+      intro hs0 hs1 x hx
+      have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
+      rw [hpow, ← Nat.div_div_eq_div_mul] at hx
+      have h2 : x.val / 2 ^ (3 - d.val) = 2 * idx.val ∨ x.val / 2 ^ (3 - d.val) = 2 * idx.val + 1 := by omega
+      rcases h2 with h2l | h2r
+      · exact hs0 x h2l
+      · exact hs1 x h2r
+    by_cases hd0 : d.val = 0
+    · rw [if_pos hd0]
+      by_cases hl0 : lay.val = 0
+      · rw [if_pos hl0]
+        rcases hp0 with ⟨b, hb, ho, _⟩ | hs0
+        · left; refine ⟨b, hb, Or.inl ?_⟩
+          have ha := congrArg Owner.addr ho
+          rw [bgsOwner_addr_eq, ownerOf_addr] at ha
+          have : bgsOwnerOf b.uInit b.leaves0 lay.val = b.uInit.val := by rw [hl0]; rfl
+          omega
+        · rcases hp1 with ⟨b, hb, ho, _⟩ | hs1
+          · left; refine ⟨b, hb, Or.inl ?_⟩
+            have ha := congrArg Owner.addr ho
+            rw [bgsOwner_addr_eq, ownerOf_addr] at ha
+            have : bgsOwnerOf b.uInit b.leaves0 lay.val = b.uInit.val := by rw [hl0]; rfl
+            omega
+          · right
+            have hidx0 : idx.val = 0 := Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [hd0, pow_zero]))
+            have hc := hcombineSub hs0 hs1
+            simpa only [hd0, Nat.sub_zero, hidx0] using hc
+      · rw [if_neg hl0]
+        rw [knownList_step (histAt sd pos.val) lay11 (ownerOf lay ow)]
+        rcases hp0 with ⟨b, hb, ho, _⟩ | hs0
+        · exact Or.inl ⟨b, hb, ho⟩
+        · rcases hp1 with ⟨b, hb, ho, _⟩ | hs1
+          · exact Or.inl ⟨b, hb, ho⟩
+          · right; intro y
+            have hidx0 : idx.val = 0 := Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [hd0, pow_zero]))
+            have hc := hcombineSub hs0 hs1
+            have hy0 : y.val / 2 ^ (4 - d.val) = idx.val := by
+              rw [hidx0, show 4 - d.val = 4 by omega]; exact Nat.div_eq_of_lt y.isLt
+            exact hc y hy0
+    · rw [if_neg hd0]
+      rcases hp0 with ⟨b, hb, ho, heq | ⟨hsib, _⟩⟩ | hs0
+      · exact Or.inl ⟨b, hb, ho, Or.inl (hdivStep _ (Or.inl heq))⟩
+      · exact Or.inl ⟨b, hb, ho, Or.inl (hdivStep _ (Or.inr hsib))⟩
+      · rcases hp1 with ⟨b, hb, ho, heq | ⟨hsib, _⟩⟩ | hs1
+        · left; refine ⟨b, hb, ho, Or.inl ?_⟩
+          have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
+          rw [hpow, ← Nat.div_div_eq_div_mul, heq]; omega
+        · left; refine ⟨b, hb, ho, Or.inl ?_⟩
+          have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
+          have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
+          rw [hpow, ← Nat.div_div_eq_div_mul]; omega
+        · exact Or.inr (hcombineSub hs0 hs1)
+
 /-- **Unconditional upward closure**: if every parent of site `s` is disclosed, then `s` is disclosed. -/
 theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
     (s : Site) (hp : ∀ u ∈ parents s, Disclosed sd sw u) :
@@ -417,7 +514,13 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
       have h2 := lf.isLt
       simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩
-    have h0 := hp (.inr (bgsOwnerRootSite pos nextR nextOw)) (by simp [parents, nextR, nextOw])
+    have h0 : Disclosed sd sw (.inr (bgsOwnerRootSite pos nextR nextOw)) := by
+      unfold bgsOwnerRootSite
+      apply disclosed_bgsNode_of_parents
+      intro u hu
+      apply hp u
+      rw [parents_bgsLeafGL_eq pos lay ow lf nextR rfl nextOw rfl]
+      exact hu
     right
     rw [ownerOf_shift lay ow lf]
     exact disclosed_bgsOwnerRootSite_imp_knownList pos nextR (Nat.succ_ne_zero _) nextOw h0
@@ -440,95 +543,7 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       · exact Or.inl ⟨b, hb, ho, Or.inr ⟨hs, by dsimp only [lay11] at hw; omega⟩⟩
       · exact Or.inr hst
   | bgsNode pos lay ow d idx =>
-    have hcap := bgsRoundCap_pos d.isLt
-    let cap1 : Fin (bgsRoundCap lay.val d.val) := ⟨bgsRoundCap lay.val d.val - 1, by omega⟩
-    have h20 : 2 * idx.val < 2 ^ (d.val + 1) := by have := idx.isLt; rw [pow_succ]; omega
-    have h21 : 2 * idx.val + 1 < 2 ^ (d.val + 1) := by have := idx.isLt; rw [pow_succ]; omega
-    have hp0 := hp (.inr (.bgsEdge pos lay ow d ⟨2 * idx.val, h20⟩ cap1)) (by simp [parents, cap1])
-    have hp1 := hp (.inr (.bgsEdge pos lay ow d ⟨2 * idx.val + 1, h21⟩ cap1)) (by simp [parents, cap1])
-    dsimp only [Disclosed]
-    by_cases h11 : lay.val = 11
-    · rw [dif_pos h11]
-      have hd2 : d.val < 2 := by have := d.isLt; simp [bgsRoundL, h11] at this; omega
-      simp only [Disclosed, dif_pos h11] at hp0
-      rcases hp0 with ⟨b, hb, ho, hdir⟩
-      by_cases hd0 : d.val = 0
-      · rw [if_pos hd0]; exact ⟨b, hb, ho⟩
-      · rw [if_neg hd0]
-        have hd1 : d.val = 1 := by omega
-        refine ⟨b, hb, ho, Or.inl ?_⟩
-        rcases hdir with heq | ⟨hsib, _⟩
-        · simp only [hd1, Nat.sub_self, pow_zero, Nat.div_one] at heq; omega
-        · have hdiv := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at hdiv
-          simp only [hd1, Nat.sub_self, pow_zero, Nat.div_one] at hdiv; omega
-    · rw [dif_neg h11]
-      have hl11 : lay.val < 11 := by have := lay.isLt; unfold BGS_ROUNDS at this; omega
-      have hd4 : d.val < 4 := by have := d.isLt; simp [bgsRoundL, h11] at this; exact this
-      let lay11 : Fin 11 := ⟨lay.val, hl11⟩
-      simp only [Disclosed, dif_neg h11] at hp0 hp1
-      have hdivStep : ∀ x : Nat, x / 2 ^ (3 - d.val) = 2 * idx.val ∨ siblingIdx (x / 2 ^ (3 - d.val)) = 2 * idx.val →
-          x / 2 ^ (4 - d.val) = idx.val := by
-        intro x hx
-        have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
-        rw [hpow, ← Nat.div_div_eq_div_mul]
-        rcases hx with heq | hsib
-        · omega
-        · have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h; omega
-      have hcombineSub : SubtreeKnown (histAt sd pos.val) lay11 ow (3 - d.val) (2 * idx.val) →
-          SubtreeKnown (histAt sd pos.val) lay11 ow (3 - d.val) (2 * idx.val + 1) →
-          SubtreeKnown (histAt sd pos.val) lay11 ow (4 - d.val) idx.val := by
-        intro hs0 hs1 x hx
-        have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
-        rw [hpow, ← Nat.div_div_eq_div_mul] at hx
-        have h2 : x.val / 2 ^ (3 - d.val) = 2 * idx.val ∨ x.val / 2 ^ (3 - d.val) = 2 * idx.val + 1 := by omega
-        rcases h2 with h2l | h2r
-        · exact hs0 x h2l
-        · exact hs1 x h2r
-      by_cases hd0 : d.val = 0
-      · rw [if_pos hd0]
-        by_cases hl0 : lay.val = 0
-        · rw [if_pos hl0]
-          rcases hp0 with ⟨b, hb, ho, _⟩ | hs0
-          · left; refine ⟨b, hb, Or.inl ?_⟩
-            have ha := congrArg Owner.addr ho
-            rw [bgsOwner_addr_eq, ownerOf_addr] at ha
-            have : bgsOwnerOf b.uInit b.leaves0 lay.val = b.uInit.val := by rw [hl0]; rfl
-            omega
-          · rcases hp1 with ⟨b, hb, ho, _⟩ | hs1
-            · left; refine ⟨b, hb, Or.inl ?_⟩
-              have ha := congrArg Owner.addr ho
-              rw [bgsOwner_addr_eq, ownerOf_addr] at ha
-              have : bgsOwnerOf b.uInit b.leaves0 lay.val = b.uInit.val := by rw [hl0]; rfl
-              omega
-            · right
-              have hidx0 : idx.val = 0 := Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [hd0, pow_zero]))
-              have hc := hcombineSub hs0 hs1
-              simpa only [hd0, Nat.sub_zero, hidx0] using hc
-        · rw [if_neg hl0]
-          rw [knownList_step (histAt sd pos.val) lay11 (ownerOf lay ow)]
-          rcases hp0 with ⟨b, hb, ho, _⟩ | hs0
-          · exact Or.inl ⟨b, hb, ho⟩
-          · rcases hp1 with ⟨b, hb, ho, _⟩ | hs1
-            · exact Or.inl ⟨b, hb, ho⟩
-            · right; intro y
-              have hidx0 : idx.val = 0 := Nat.lt_one_iff.mp (lt_of_lt_of_eq idx.isLt (by rw [hd0, pow_zero]))
-              have hc := hcombineSub hs0 hs1
-              have hy0 : y.val / 2 ^ (4 - d.val) = idx.val := by
-                rw [hidx0, show 4 - d.val = 4 by omega]; exact Nat.div_eq_of_lt y.isLt
-              exact hc y hy0
-      · rw [if_neg hd0]
-        rcases hp0 with ⟨b, hb, ho, heq | ⟨hsib, _⟩⟩ | hs0
-        · exact Or.inl ⟨b, hb, ho, Or.inl (hdivStep _ (Or.inl heq))⟩
-        · exact Or.inl ⟨b, hb, ho, Or.inl (hdivStep _ (Or.inr hsib))⟩
-        · rcases hp1 with ⟨b, hb, ho, heq | ⟨hsib, _⟩⟩ | hs1
-          · left; refine ⟨b, hb, ho, Or.inl ?_⟩
-            have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
-            rw [hpow, ← Nat.div_div_eq_div_mul, heq]; omega
-          · left; refine ⟨b, hb, ho, Or.inl ?_⟩
-            have hpow : 2 ^ (4 - d.val) = 2 ^ (3 - d.val) * 2 := by rw [show 4 - d.val = (3 - d.val) + 1 by omega, pow_succ]
-            have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
-            rw [hpow, ← Nat.div_div_eq_div_mul]; omega
-          · exact Or.inr (hcombineSub hs0 hs1)
+    exact disclosed_bgsNode_of_parents sd sw pos lay ow d idx hp
   | bgsMerkle pos h idx =>
     have h21 : 2 * idx.val + 1 < 2 ^ (BGS_U_LOG - h.val) := by
       have := idx.isLt; have := h.isLt

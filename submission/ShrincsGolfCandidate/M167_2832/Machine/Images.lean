@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesData
 import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 
 /-!
-# `M167_2832` RV64IM Program Images (`S = 2812 B`, `A = 22288 B`)
+# `M167_2832` RV64IM Program Images (`S = 2811 B`, `A = 22432 B`)
 
 - `keygenImage`: 442 instructions (1768 B), `data = []` (0 B).
-- `verifyImage`: 1606 instructions (6424 B) + 2296 B RODATA (8720 B).
-- `signImage`:   2376 instructions (9504 B) + 2296 B RODATA (11800 B).
+- `verifyImage`: 1630 instructions (6520 B) + 2296 B RODATA (8816 B).
+- `signImage`:   2388 instructions (9552 B) + 2296 B RODATA (11848 B).
 - `dataBase` for `verifyImage` and `signImage`: `0xfff700`.
 -/
 
@@ -28,21 +28,21 @@ def m167Images : Program → Image
 
 def submission : Submission := ⟨m167Sizes, m167Layout, m167Images⟩
 
-theorem signature_bytes : submission.sizes.signature = 2812 := rfl
+theorem signature_bytes : submission.sizes.signature = 2811 := rfl
 
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem keygen_byteSize : keygenImage.byteSize = 1768 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 8720 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 11800 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 8816 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 11848 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 22288 := by
+    (submission.image .verify).byteSize = 22432 := by
   have h1 : (submission.image .keygen).byteSize = 1768 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 11800 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 8720 := verify_byteSize
+  have h2 : (submission.image .sign).byteSize   = 11848 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 8816 := verify_byteSize
   omega
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfff700 := by decide +kernel

@@ -33,7 +33,7 @@ set_option linter.unusedSimpArgs false
 def bgsSignRange (sp : Word) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000, 0x2018),
    (0x2000 + 32 * 5, 0x2000 + 32 * 51), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
-   (0x58000, 0x5c600), (sp.toNat - 224, sp.toNat)]
+   (0x5c000, 0x5c600), (0x80000, 0x88000), (sp.toNat - 224, sp.toNat)]
 
 private def bsProlABlk  : List (BitVec 32) := (CODE_bgs_sign.drop 0).take 6
 private def bsProlBBlk  : List (BitVec 32) := (CODE_bgs_sign.drop 6).take 7

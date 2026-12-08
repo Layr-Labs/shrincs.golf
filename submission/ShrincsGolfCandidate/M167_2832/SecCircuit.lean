@@ -362,7 +362,17 @@ def parents (s : Site) : List Label :=
         have h2 : leaf.val < 16 := leaf.isLt
         simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
         omega⟩
-    [.inr (bgsOwnerRootSite pos ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩ nextOw)]
+    -- PR: the leaf hashes the child's end pair, i.e. the two depth-0 edge tops of `nextOw`
+    -- (exactly the parents of `bgsOwnerRootSite pos nextL nextOw`, see `parents_bgsLeafGL_eq`).
+    let nextL : Fin BGS_ROUNDS := ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩
+    let depth : Fin (bgsRoundL nextL.val) := ⟨0, bgsRoundL_pos nextL.val⟩
+    let idx : Fin (2 ^ depth.val) := ⟨0, by simp⟩
+    let cap1 : Fin (bgsRoundCap nextL.val depth.val) :=
+      ⟨bgsRoundCap nextL.val depth.val - 1, by have := bgsRoundCap_pos depth.isLt; omega⟩
+    [.inr (.bgsEdge pos nextL nextOw depth ⟨2 * idx.val,
+        Nat.lt_of_succ_lt (two_mul_add_one_lt_pow idx.isLt rfl)⟩ cap1),
+     .inr (.bgsEdge pos nextL nextOw depth ⟨2 * idx.val + 1,
+        two_mul_add_one_lt_pow idx.isLt rfl⟩ cap1)]
   | .bgsEdge pos layer owner depth nodeIdx step =>
     [bgsEdgeLabel pos layer owner depth nodeIdx step.val (Nat.le_of_lt step.isLt)]
   | .bgsNode pos layer owner depth idx =>
@@ -390,12 +400,25 @@ def parents (s : Site) : List Label :=
         (two_mul_add_one_lt_pow idx.isLt (by omega)))]
 
 @[simp] theorem parents_length_bgsLeaf11 (pos ow lf st) : (parents (.bgsLeaf11 pos ow lf st)).length = 1 := rfl
-@[simp] theorem parents_length_bgsLeafGL (pos lay ow lf) : (parents (.bgsLeafGL pos lay ow lf)).length = 1 := rfl
+@[simp] theorem parents_length_bgsLeafGL (pos lay ow lf) : (parents (.bgsLeafGL pos lay ow lf)).length = 2 := rfl
 @[simp] theorem parents_length_bgsEdge (pos lay ow d ni st) : (parents (.bgsEdge pos lay ow d ni st)).length = 1 := rfl
 @[simp] theorem parents_length_bgsNode (pos lay ow d idx) : (parents (.bgsNode pos lay ow d idx)).length = 2 := rfl
 @[simp] theorem parents_length_bgsMerkle (pos h idx) : (parents (.bgsMerkle pos h idx)).length = 2 := rfl
 @[simp] theorem parents_length_htF (l tr lf ci st) : (parents (.htF l tr lf ci st)).length = 1 := rfl
 @[simp] theorem parents_length_htH (l tr h idx) : (parents (.htH l tr h idx)).length = 2 := rfl
+/-- PR: a GL leaf's parents are exactly the parents of its child's (dead) root site. -/
+theorem parents_bgsLeafGL_eq (pos : Fin (2 ^ H_TOTAL)) (lay : Fin 11) (ow : Fin (bgsNumOwners lay.val))
+    (lf : Fin 16) (nextL : Fin BGS_ROUNDS) (hnext : nextL.val = lay.val + 1)
+    (nextOw : Fin (bgsNumOwners nextL.val)) (hnextOw : nextOw.val = (ow.val % 16) * 16 + lf.val) :
+    parents (.bgsLeafGL pos lay ow lf) = parents (bgsOwnerRootSite pos nextL nextOw) := by
+  rcases nextL with ⟨nl, hnl⟩
+  dsimp only at hnext
+  subst hnext
+  rcases nextOw with ⟨no, hno⟩
+  dsimp only at hnextOw
+  subst hnextOw
+  rfl
+
 @[simp] theorem parents_length_htLeaf (l tr lf) : (parents (.htLeaf l tr lf)).length = htLeafArity l.val lf.val := by
   unfold htLeafArity; simp only [parents]; split_ifs <;> simp
 
@@ -429,9 +452,10 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     | zero => simp [bgsLeafLabel11, labelDepth]
     | succ k => simp [bgsLeafLabel11, labelDepth]
   | bgsLeafGL pos lay ow lf =>
-    simp only [parents, List.mem_singleton] at hu; subst hu
     have hlt : lay.val < 11 := lay.isLt
-    simp only [bgsOwnerRootSite, labelDepth]; omega
+    have hcap := bgsRoundCap_le_16 (bgsRoundL_pos (lay.val + 1))
+    simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
+    rcases hu with rfl | rfl <;> (simp only [labelDepth]; omega)
   | bgsEdge pos lay ow d ni st =>
     simp only [parents, List.mem_singleton] at hu; subst hu
     rcases st with ⟨sv, hsv⟩
@@ -511,7 +535,8 @@ theorem siteRed_htF (l tr lf ci step a) :
 def siteQuery (s : Site) (xs : List Node) : Query :=
   match s with
   | .bgsLeaf11 pos owner leaf step => wireBgsGuard pos.val 11 owner.val 2 leaf.val step.val (xs.getD 0 0)
-  | .bgsLeafGL pos layer owner leaf => wireBgsLeafGL pos.val layer.val owner.val leaf.val (xs.getD 0 0)
+  | .bgsLeafGL pos layer owner leaf =>
+      wireBgsLeafGL pos.val layer.val owner.val leaf.val (xs.getD 0 0) (xs.getD 1 0)
   | .bgsEdge pos layer owner depth nodeIdx step =>
       wireBgsGuard pos.val layer.val owner.val depth.val nodeIdx.val step.val (xs.getD 0 0)
   | .bgsNode pos layer owner depth idx =>

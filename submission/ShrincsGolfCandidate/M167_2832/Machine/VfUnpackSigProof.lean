@@ -165,7 +165,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     let sp := s.getReg .x2
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ 34000 ∧ cyc ≤ 49000 ∧
+      st ≤ 33000 ∧ cyc ≤ 47270 ∧
       Steps image s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (match decodeSig raw with

@@ -100,18 +100,18 @@ private theorem uwmMemSbHit1 : uwmSbHit1Sym.res.st.mem = [] := rfl
 
 private theorem uwm_sb_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm) (rank : Nat) (hrk : rank < N_HTX 2) :
-    ∀ (rem s0 cur : Nat), s0 + rem = 537 → 0 < rem →
-    mitmPref 64 62 9 11 536 s0 + cur = rank →
+    ∀ (rem s0 cur : Nat), s0 + rem = 547 → 0 < rem →
+    mitmPref 64 62 9 11 546 s0 + cur = rank →
     ∀ (s : MachineState),
       s.pc = base + 0x148#64 →
-      Dp0TableAt s ADDR_DP0_B 11 64 536 →
+      Dp0TableAt s ADDR_DP0_B 11 64 546 →
       s.getReg .x23 = BitVec.ofNat 64 s0 →
       s.getReg .x11 = BitVec.ofNat 64 cur →
       s.getReg .x12 = BitVec.ofNat 64 (cur / 2 ^ 64) →
       s.getReg .x5 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 9 + 512 + 8 * s0) →
       s.getReg .x6 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 8 + 512 + 8 * s0) - BitVec.ofNat 64 (8 * 62) →
-      s.getReg .x7 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 11 + 512 + 8 * (536 - s0)) →
-      s.getReg .x28 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * (536 - s0)) - BitVec.ofNat 64 (8 * 62) →
+      s.getReg .x7 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 11 + 512 + 8 * (546 - s0)) →
+      s.getReg .x28 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * (546 - s0)) - BitVec.ofNat 64 (8 * 62) →
       ∃ st cyc t,
         Steps image s st cyc t ∧
         cyc ≤ 54 * rem ∧
@@ -126,14 +126,14 @@ private theorem uwm_sb_loop {image : Image} {base : Word}
         t.getReg .x12 = BitVec.ofNat 64 sp.2.2.2 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have hr128 : rank < 2 ^ 128 := lt_trans hrk (nhtx_lt_pow128 2)
-  have htot471 : rank < mitmPref 64 62 9 11 536 537 := by
+  have htot471 : rank < mitmPref 64 62 9 11 546 547 := by
     have := mitmPref_total 2
-    simp only [htW, htHalfL0, htHalfL1, htV, show 64 - 2 = 62 from rfl, show 536 + 1 = 537 from rfl] at this; omega
+    simp only [htW, htHalfL0, htHalfL1, htV, show 64 - 2 = 62 from rfl, show 546 + 1 = 547 from rfl] at this; omega
   intro rem; induction rem with
   | zero => intro _ _ _ h; omega
   | succ r' ih =>
     intro s0 cur hs0r _ hsum s hpc hdp h23 h11 h12 h5 h6 h7 h28
-    set s1_idx := 536 - s0
+    set s1_idx := 546 - s0
     have hcur128 : cur < 2 ^ 128 := by omega
     have hcur_hi : cur / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact hcur128)
     have ha5_nat : (s.getReg .x5).toNat = 0x28000 + (8192 * 9 + 512 + 8 * s0) := by
@@ -189,8 +189,8 @@ private theorem uwm_sb_loop {image : Image} {base : Word}
         rw [BitVec.toNat_mul, bv_ofNat_toNat_of_lt (by omega), show (9#64 : Word).toNat = 9 from rfl,
           show 9 - 1 = 8 from rfl, bv_ofNat_toNat_of_lt (by omega), Nat.mul_comm, Nat.mod_eq_of_lt (by omega)]
       · simp
-    set cnt0 := mitmCnt0 64 62 9 11 536 s0
-    set cnt1 := mitmCnt1 64 62 9 11 536 s0
+    set cnt0 := mitmCnt0 64 62 9 11 546 s0
+    set cnt1 := mitmCnt1 64 62 9 11 546 s0
     have hl0_64 : dpCnt 64 62 9 0 s0 < 2 ^ 64 := lt_trans (dpCnt_zero_lt_pow63 (by decide) (by decide) (by decide)) (by decide)
     have hr01_64 : dpAtMost 64 62 11 1 s1_idx < 2 ^ 64 := lt_trans (dpAtMost_lt_pow63 (by decide) (by decide) (by decide)) (by decide)
     have hl1_64 : dpCnt 64 62 9 1 s0 < 2 ^ 64 := lt_trans (dpCnt_one_lt_pow63 (by decide) (by decide) (by decide)) (by decide)
@@ -480,10 +480,10 @@ private theorem uwm_sb_loop {image : Image} {base : Word}
           exact ⟨_, _, t, ((hsteps_to_C.trans hblkC1a).trans hblkC1b).trans hstH,
             by dsimp only [uwmSbC1aSym.res, uwmSbC1bSym.res]; omega, htpc, htpr, htm, h23t, h24t, h10t, h11t, h12t⟩
       · -- cur1 ≥ cnt1: advance to s0 + 1 (so r' must be > 0 since rank < mitmPref 471!)
-        have hsum_next : mitmPref 64 62 9 11 536 (s0 + 1) + (cur1 - cnt1) = rank := by
+        have hsum_next : mitmPref 64 62 9 11 546 (s0 + 1) + (cur1 - cnt1) = rank := by
           rw [mitmPref, mitmCnt]; omega
         have hr'_pos : 0 < r' := by
-          by_contra h0; have : s0 + 1 = 537 := by omega
+          by_contra h0; have : s0 + 1 = 547 := by omega
           rw [this] at hsum_next; omega
         have hto_sub1 : ∃ stC1 cycC1 sD, Steps image sC stC1 cycC1 sD ∧ cycC1 ≤ 2 ∧ sD.pc = base + 0x1a4#64 ∧
             RegsPreserved [] sC sD ∧ MemEqOutside [] sC sD := by
@@ -558,17 +558,17 @@ private theorem uwm_sb_loop {image : Image} {base : Word}
           rw [SymState.toState_getReg]; dsimp only [uwmSbSub1Sym.res, RegFile.get, E.eval, BinOp.eval]
           rw [hsD_6, h6, sub_add_eq_add_sub, BitVec.add_assoc, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]
           apply congrArg (· - BitVec.ofNat 64 (8 * 62)); apply congrArg (ADDR_DP0_B + ·); apply congrArg (BitVec.ofNat 64); omega
-        have hsN_7 : sN.getReg .x7 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 11 + 512 + 8 * (536 - (s0 + 1))) := by
+        have hsN_7 : sN.getReg .x7 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 11 + 512 + 8 * (546 - (s0 + 1))) := by
           rw [SymState.toState_getReg]; dsimp only [uwmSbSub1Sym.res, RegFile.get, E.eval, BinOp.eval]
           rw [hsD_7, h7, BitVec.add_assoc, show (0xfffffffffffffff8#64 : Word) = -BitVec.ofNat 64 8 from rfl,
             ← BitVec.sub_eq_add_neg, bv_ofNat_sub (by omega) (by omega)]
           apply congrArg (ADDR_DP0_B + ·); apply congrArg (BitVec.ofNat 64); omega
-        have hsN_28 : sN.getReg .x28 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * (536 - (s0 + 1))) - BitVec.ofNat 64 (8 * 62) := by
+        have hsN_28 : sN.getReg .x28 = ADDR_DP0_B + BitVec.ofNat 64 (8192 * 10 + 512 + 8 * (546 - (s0 + 1))) - BitVec.ofNat 64 (8 * 62) := by
           rw [SymState.toState_getReg]; dsimp only [uwmSbSub1Sym.res, RegFile.get, E.eval, BinOp.eval]
           rw [hsD_28, h28, sub_add_eq_add_sub, BitVec.add_assoc, show (0xfffffffffffffff8#64 : Word) = -BitVec.ofNat 64 8 from rfl,
             ← BitVec.sub_eq_add_neg, bv_ofNat_sub (by omega) (by omega)]
           apply congrArg (· - BitVec.ofNat 64 (8 * 62)); apply congrArg (ADDR_DP0_B + ·); apply congrArg (BitVec.ofNat 64); omega
-        have hsN_dp : Dp0TableAt sN ADDR_DP0_B 11 64 536 :=
+        have hsN_dp : Dp0TableAt sN ADDR_DP0_B 11 64 546 :=
           hdp.of_memEqOutside hsN_m le_rfl (by decide) (by decide) (by simp)
         obtain ⟨stR, cycR, t, hstepsR, hcycR, htpc, htpr, htm, ht23, ht24, ht10, ht11, ht12⟩ :=
           ih (s0 + 1) (cur1 - cnt1) (by omega) hr'_pos hsum_next sN hsNpc hsN_dp hsN_23 hsN_11 hsN_12 hsN_5 hsN_6 hsN_7 hsN_28
@@ -585,14 +585,14 @@ theorem uwm_split_spec {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base + 0x38#64)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 410)
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 536)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 546)
     (hcum : CumATableAt s)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 ly)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 rank)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rank / 2 ^ 64)) :
     ∃ st cyc t,
       Steps image s st cyc t ∧
-      cyc ≤ 29700 ∧
+      cyc ≤ 30300 ∧
       t.pc = base + 0x1f0#64 ∧
       RegsPreserved (uwmMetaClob ++ uwmSplitKeepClob) s t ∧
       MemEqOutside [] s t ∧
@@ -684,10 +684,10 @@ theorem uwm_split_spec {image : Image} {base : Word}
       exact bv_reloc_off base 0x124#64 0x1024#64 0x148#64 (by decide)
     have hs2_mem : MemEqOutside [] s1 s2 := memEqOutside_of_sym_empty uwmMemSbInit s1 _
     have hs2_pres : RegsPreserved [.x5, .x6, .x7, .x23, .x28] s1 s2 := regsPreserved_of_sym uwmPresSbInit s1 _
-    have hs2_dpB : Dp0TableAt s2 ADDR_DP0_B 11 64 536 :=
+    have hs2_dpB : Dp0TableAt s2 ADDR_DP0_B 11 64 546 :=
       hdpB.of_memEqOutside (hs1_mem.trans hs2_mem) le_rfl (by decide) (by decide) (by simp)
     obtain ⟨stL, cycL, t, hstepsL, hcycL, htpc, htpr, htm, ht23, ht24, ht10, ht11, ht12⟩ :=
-      uwm_sb_loop hcode rank hrk 537 0 rank (by decide) (by decide) (by simp [mitmPref])
+      uwm_sb_loop hcode rank hrk 547 0 rank (by decide) (by decide) (by simp [mitmPref])
         s2 hs2_pc hs2_dpB rfl ((hs2_pres .x11 (by simp)).trans hs1_11)
         ((hs2_pres .x12 (by simp)).trans hs1_12)
         (by rw [SymState.toState_getReg]; dsimp only [uwmSbInitSym.res, RegFile.get, E.eval]; decide)

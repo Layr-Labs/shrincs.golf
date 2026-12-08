@@ -64,6 +64,36 @@ theorem nat_xor_one (n : Nat) :
 theorem nat_xor_one_lt_two_mul {n m : Nat} (h : n < 2 * m) : n ^^^ 1 < 2 * m := by
   rw [nat_xor_one]; split_ifs <;> omega
 
+/-- PR: length of a `flatMap` over `range n` of lists of constant length `m`. -/
+theorem length_flatMap_range_const {α : Type} (m : Nat) (f : Nat → List α) (hf : ∀ c, (f c).length = m) :
+    ∀ n, ((List.range n).flatMap f).length = m * n := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.flatMap_append, List.length_append, ih, List.flatMap_singleton, hf, Nat.mul_succ]
+
+/-- PR: entry `m * c + j` of a `flatMap` over `range n` of lists of constant length `m`. -/
+theorem getD_flatMap_range_const {α : Type} (m : Nat) (f : Nat → List α) (hf : ∀ c, (f c).length = m)
+    (dflt : α) : ∀ n c j, c < n → j < m →
+      ((List.range n).flatMap f).getD (m * c + j) dflt = (f c).getD j dflt := by
+  intro n
+  induction n with
+  | zero => intro c j hc; omega
+  | succ n ih =>
+    intro c j hc hj
+    rw [List.range_succ, List.flatMap_append, List.flatMap_singleton]
+    by_cases hcn : c < n
+    · have hle := Nat.mul_le_mul_left m (show c + 1 ≤ n by omega)
+      rw [Nat.mul_succ] at hle
+      rw [List.getD_eq_getElem?_getD, List.getElem?_append_left
+        (by rw [length_flatMap_range_const m f hf n]; omega), ← List.getD_eq_getElem?_getD, ih c j hcn hj]
+    · have hc' : c = n := by omega
+      subst hc'
+      rw [List.getD_eq_getElem?_getD, List.getElem?_append_right
+        (by rw [length_flatMap_range_const m f hf c]; omega), length_flatMap_range_const m f hf c,
+        Nat.add_sub_cancel_left, ← List.getD_eq_getElem?_getD]
+
 theorem seedNode_inChain (x : BitVec 128) : InChain (seedNode x) := by
   unfold InChain seedNode CHAIN_RADIX HI_A LO_C
   rw [BitVec.toNat_setWidth]
@@ -198,6 +228,23 @@ def bgsOwnerLayer (h : Hash) (pos ri owner L : Nat) (leaves : List Node) : Nat �
 private theorem bgsOwnerLayer_zero (h : Hash) (pos ri owner L : Nat) (leaves : List Node) :
     bgsOwnerLayer h pos ri owner L leaves 0 = leaves := rfl
 
+/-- PR: the end pair of a BGS owner tree, i.e. its two level-`L-1` nodes guarded at depth `0`. -/
+def bgsOwnerEnds (h : Hash) (pos ri owner L : Nat) (leaves : List Node) : List Node :=
+  (bgsOwnerLayer h pos ri owner L leaves (L - 1)).zipIdx.map fun (nd, j) =>
+    bgsGuardVal h pos ri owner 0 j 0 (bgsRoundCap ri 0) nd
+
+/-- PR: what an owner hands upward: its root (round `0`, merged into the top Merkle tree) or its end
+    pair (rounds `1..11`, consumed directly by the parents' PR leaves). -/
+def bgsOwnerTop (h : Hash) (pos ri owner L : Nat) (leaves : List Node) : List Node :=
+  if ri = 0 then bgsOwnerLayer h pos ri owner L leaves L else bgsOwnerEnds h pos ri owner L leaves
+
+/-- PR: the 16 leaves of a round `ri ∈ 0..10` owner from the end list `nextEnds` of round `ri + 1`
+    (child `c = (ow % 16) * 16 + lf` at `nextEnds[2c], nextEnds[2c+1]`). -/
+def bgsGLLeaves (h : Hash) (pos ri ow : Nat) (nextEnds : List Node) : List Node :=
+  (List.range 16).map fun lf =>
+    chainNodeOf (h (wireBgsLeafGL pos ri ow lf (nextEnds.getD (2 * ((ow % 16) * 16 + lf)) 0)
+      (nextEnds.getD (2 * ((ow % 16) * 16 + lf) + 1) 0)))
+
 private theorem eval_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (pos owner : Nat)
     (activeLeaf : Option Nat) (d2 : Nat) (hd2 : d2 ≤ capL 2) :
     ∀ rem acc sv, rem ≤ 2 →
@@ -292,7 +339,8 @@ private theorem eval_bgsRoundGLLeavesM (h : Hash) (pos ri owner : Nat) (nextRoot
       evalWithAnswerFn h (bgsRoundGLLeavesM pos ri owner nextRoots rem acc) =
         acc.reverse ++ (List.range rem).map fun j =>
           let lf := (16 - rem) + j
-          chainNodeOf (h (wireBgsLeafGL pos ri owner lf (nextRoots.getD ((owner % 16) * 16 + lf) 0))) := by
+          chainNodeOf (h (wireBgsLeafGL pos ri owner lf (nextRoots.getD (2 * ((owner % 16) * 16 + lf)) 0)
+            (nextRoots.getD (2 * ((owner % 16) * 16 + lf) + 1) 0))) := by
   intro rem
   induction rem with
   | zero => intro acc _; simp [bgsRoundGLLeavesM]
@@ -422,15 +470,68 @@ private theorem bgsOwnerLayer_top_inMerkle (h : Hash) (pos owner L : Nat) (leave
   simp only [true_and, show L' + 1 - 1 - L' = 0 by omega, ↓reduceIte]
   exact inMerkle_merkleNodeOf _
 
-private theorem eval_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
+theorem bgsOwnerLayer_pen_len (h : Hash) (pos ri owner L : Nat) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    (bgsOwnerLayer h pos ri owner L leaves (L - 1)).length = 2 := by
+  rw [bgsOwnerLayer_len h pos ri owner L leaves hlen (L - 1) (by omega), show L - (L - 1) = 1 by omega]; rfl
+
+theorem bgsOwnerEnds_len (h : Hash) (pos ri owner L : Nat) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    (bgsOwnerEnds h pos ri owner L leaves).length = 2 := by
+  unfold bgsOwnerEnds
+  rw [List.length_map, List.length_zipIdx, bgsOwnerLayer_pen_len h pos ri owner L leaves hlen hL]
+
+theorem bgsOwnerEnds_getD (h : Hash) (pos ri owner L : Nat) (leaves : List Node) (j : Nat)
+    (hj : j < (bgsOwnerLayer h pos ri owner L leaves (L - 1)).length) :
+    (bgsOwnerEnds h pos ri owner L leaves).getD j 0 =
+      bgsGuardVal h pos ri owner 0 j 0 (bgsRoundCap ri 0)
+        ((bgsOwnerLayer h pos ri owner L leaves (L - 1)).getD j 0) := by
+  unfold bgsOwnerEnds
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_zipIdx]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hj]
+  simp
+
+/-- PR: the top level of an owner tree is the depth-0 merge of its end pair. -/
+theorem bgsOwnerLayer_last (h : Hash) (pos ri owner L : Nat) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    bgsOwnerLayer h pos ri owner L leaves L =
+      [if ri = 0 then
+        merkleNodeOf (h (wireBgsNode pos ri owner 0 0 ((bgsOwnerEnds h pos ri owner L leaves).getD 0 0)
+          ((bgsOwnerEnds h pos ri owner L leaves).getD 1 0)))
+       else
+        chainNodeOf (h (wireBgsNode pos ri owner 0 0 ((bgsOwnerEnds h pos ri owner L leaves).getD 0 0)
+          ((bgsOwnerEnds h pos ri owner L leaves).getD 1 0)))] := by
+  have hpen := bgsOwnerLayer_pen_len h pos ri owner L leaves hlen hL
+  obtain ⟨L', rfl⟩ : ∃ L', L = L' + 1 := ⟨L - 1, by omega⟩
+  rw [show L' + 1 - 1 = L' by omega] at hpen
+  have hd0 : L' + 1 - 1 - L' = 0 := by omega
+  have hL' : L' + 1 - 1 = L' := by omega
+  conv_lhs => unfold bgsOwnerLayer
+  simp only [hpen, hd0, and_true, Nat.reduceDiv, List.range_one, List.map_cons, List.map_nil,
+    Nat.mul_zero, List.cons.injEq, and_true]
+  unfold bgsOwnerEnds
+  rw [hd0, hL', Nat.zero_add]
+
+theorem bgsOwnerTop_len_ne (h : Hash) (pos ri owner L : Nat) (leaves : List Node) (hri : ri ≠ 0)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    (bgsOwnerTop h pos ri owner L leaves).length = 2 := by
+  unfold bgsOwnerTop; rw [if_neg hri]; exact bgsOwnerEnds_len h pos ri owner L leaves hlen hL
+
+theorem bgsOwnerTop_len_zero (h : Hash) (pos owner L : Nat) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    (bgsOwnerTop h pos 0 owner L leaves).length = 1 := by
+  unfold bgsOwnerTop; rw [if_pos rfl, bgsOwnerLayer_last h pos 0 owner L leaves hlen hL]; rfl
+
+private theorem eval_bgsClimbOwnerM (h : Hash) (pos ri owner L T : Nat) (hT : T ≤ L)
     (leaves : List Node) (hlen : leaves.length = 2 ^ L)
     (activeLeaf : Option Nat) (digs : List Nat)
     (hdigs : ∀ d < L, digs.getD d 0 ≤ bgsRoundCap ri d) :
-    ∀ rem k edges, k + rem = L →
+    ∀ rem k edges, k + rem = T →
       let res := evalWithAnswerFn h
         (bgsClimbOwnerM pos ri owner L activeLeaf digs rem k (bgsOwnerLayer h pos ri owner L leaves k) edges)
-      res.1 = bgsOwnerLayer h pos ri owner L leaves L ∧
-      res.2 = ((List.range rem).map fun d =>
+      res.1 = bgsOwnerLayer h pos ri owner L leaves T ∧
+      res.2 = ((List.range rem).map fun i =>
+        let d := L - T + i
         match activeLeaf with
         | some al =>
           let kk := L - 1 - d
@@ -444,7 +545,7 @@ private theorem eval_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
   induction rem with
   | zero =>
     intro k edges hk
-    have hkeq : k = L := by omega
+    have hkeq : k = T := by omega
     subst hkeq
     simp [bgsClimbOwnerM]
   | succ rem ih =>
@@ -478,36 +579,108 @@ private theorem eval_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
         congr 1
         simp only [List.map_singleton, List.singleton_append]
         congr 1
-        have hremEq : L - 1 - rem = k := by omega
-        have hdEq : L - 1 - k = rem := by omega
+        have hdEq : L - T + rem = L - 1 - k := by omega
+        have hremEq : L - 1 - (L - 1 - k) = k := by omega
         cases activeLeaf with
         | none => rfl
         | some al =>
           simp only [Option.map_some, Nat.zero_le, true_and, Nat.zero_add, Nat.sub_zero, hlenk]
-          rw [hremEq, hdEq]
+          rw [hdEq, hremEq]
           split_ifs <;> rfl
+
+/-- PR owner top step: climb `L - 1` levels, guard the level-`L-1` pair at depth `0`, merge only at
+    round `0`. Output: `bgsOwnerTop` and the full edge list ordered by depth `0..L-1`. -/
+private theorem eval_bgsOwnerTopM (h : Hash) (pos ri owner L : Nat) (hL : 1 ≤ L)
+    (leaves : List Node) (hlen : leaves.length = 2 ^ L)
+    (activeLeaf : Option Nat) (digs : List Nat)
+    (hdigs : ∀ d < L, digs.getD d 0 ≤ bgsRoundCap ri d) :
+    let res := evalWithAnswerFn h (bgsOwnerTopM pos ri owner L activeLeaf digs leaves)
+    res.1 = bgsOwnerTop h pos ri owner L leaves ∧
+    res.2 = (List.range L).map (fun d =>
+      match activeLeaf with
+      | some al =>
+        let kk := L - 1 - d
+        let s := (al / 2 ^ kk) ^^^ 1
+        if s < 2 ^ (L - kk) then
+          bgsGuardVal h pos ri owner d s 0 (bgsRoundCap ri d - digs.getD d 0)
+            ((bgsOwnerLayer h pos ri owner L leaves kk).getD s 0)
+        else 0
+      | none => 0) := by
+  have hcl := eval_bgsClimbOwnerM h pos ri owner L (L - 1) (by omega) leaves hlen activeLeaf digs hdigs
+    (L - 1) 0 [] (by omega)
+  dsimp only at hcl
+  rw [bgsOwnerLayer_zero] at hcl
+  have hpen := bgsOwnerLayer_pen_len h pos ri owner L leaves hlen hL
+  have hed0 : digs.getD 0 0 ≤ bgsRoundCap ri 0 := hdigs 0 (by omega)
+  rw [bgsOwnerTopM, evalWithAnswerFn_bind]
+  cases hc : evalWithAnswerFn h (bgsClimbOwnerM pos ri owner L activeLeaf digs (L - 1) 0 leaves []) with
+  | mk lvl1 eds1 =>
+    rw [hc] at hcl; simp only [] at hcl ⊢
+    rw [evalWithAnswerFn_bind]
+    have hg := eval_bgsEdgeGuardListM h pos ri owner 0 (bgsRoundCap ri 0)
+      (activeLeaf.map (fun al => (al / 2 ^ (L - 1)) ^^^ 1)) (digs.getD 0 0) hed0 lvl1 0 [] none
+    cases heg : evalWithAnswerFn h (bgsEdgeGuardListM pos ri owner 0 (bgsRoundCap ri 0)
+        (activeLeaf.map (fun al => (al / 2 ^ (L - 1)) ^^^ 1)) (digs.getD 0 0) 0 lvl1 [] none) with
+    | mk ends saved =>
+      dsimp only at hg; rw [heg] at hg; simp only [] at hg ⊢
+      have hends : ends = bgsOwnerEnds h pos ri owner L leaves := by
+        rw [hg.1, hcl.1]; unfold bgsOwnerEnds
+        simp only [List.reverse_nil, List.nil_append]
+      have hendsLen : ends.length = 2 := by rw [hends]; exact bgsOwnerEnds_len h pos ri owner L leaves hlen hL
+      have hedges : saved.getD 0 :: eds1 = (List.range L).map (fun d =>
+          match (generalizing := false) activeLeaf with
+          | some al =>
+            let kk := L - 1 - d
+            let s := (al / 2 ^ kk) ^^^ 1
+            if s < 2 ^ (L - kk) then
+              bgsGuardVal h pos ri owner d s 0 (bgsRoundCap ri d - digs.getD d 0)
+                ((bgsOwnerLayer h pos ri owner L leaves kk).getD s 0)
+            else 0
+          | none => 0) := by
+        rw [hcl.2, List.append_nil, show List.range L = List.range ((L - 1) + 1) by rw [Nat.sub_add_cancel hL],
+          list_range_succ_zero, List.map_cons, List.map_map]
+        congr 1
+        · rw [hg.2, hcl.1]
+          cases activeLeaf with
+          | none => rfl
+          | some al =>
+            simp only [Option.map_some, Nat.zero_le, true_and, Nat.zero_add, Nat.sub_zero, hpen,
+              show L - (L - 1) = 1 by omega, pow_one]
+            split_ifs <;> rfl
+        · apply List.map_congr_left; intro i _
+          simp only [Function.comp_def]
+          rw [show L - (L - 1) + i = i + 1 by omega]
+      by_cases h0 : ri = 0
+      · rw [if_pos h0, evalWithAnswerFn_bind, eval_bgsNodeMergeListM, evalWithAnswerFn_pure]
+        refine ⟨?_, hedges⟩
+        unfold bgsOwnerTop
+        rw [if_pos h0, bgsOwnerLayer_last h pos ri owner L leaves hlen hL, hendsLen, ← hends]
+        simp [h0]
+      · rw [if_neg h0, evalWithAnswerFn_bind, evalWithAnswerFn_pure, evalWithAnswerFn_pure]
+        refine ⟨?_, hedges⟩
+        unfold bgsOwnerTop
+        rw [if_neg h0, hends]
 
 /-! ### Owner Verification Matches Owner Build -/
 
-theorem eval_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat)
+theorem eval_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L T : Nat) (hT : T ≤ L)
     (leaves : List Node) (hlen : leaves.length = 2 ^ L)
     (al : Nat) (hal : al < 2 ^ L) (eds : List Node) (ds : List Nat)
     (hds : ∀ d < L, ds.getD d 0 ≤ bgsRoundCap ri d)
     (heds : ∀ d < L, eds.getD d 0 =
       bgsGuardVal h pos ri owner d ((al / 2 ^ (L - 1 - d)) ^^^ 1) 0 (bgsRoundCap ri d - ds.getD d 0)
         ((bgsOwnerLayer h pos ri owner L leaves (L - 1 - d)).getD ((al / 2 ^ (L - 1 - d)) ^^^ 1) 0)) :
-    ∀ rem k, k + rem = L →
+    ∀ rem k, k + rem = T →
       evalWithAnswerFn h (bgsVerifyOwnerClimbM pos ri owner L eds ds rem k (al / 2 ^ k)
         ((bgsOwnerLayer h pos ri owner L leaves k).getD (al / 2 ^ k) 0)) =
-      (bgsOwnerLayer h pos ri owner L leaves L).getD 0 0 := by
+      (bgsOwnerLayer h pos ri owner L leaves T).getD (al / 2 ^ T) 0 := by
   intro rem
   induction rem with
   | zero =>
     intro k hk
-    have hkeq : k = L := by omega
+    have hkeq : k = T := by omega
     subst k
-    have hdiv : al / 2 ^ L = 0 := Nat.div_eq_of_lt hal
-    rw [hdiv]; rfl
+    rfl
   | succ rem ih =>
     intro k hk
     have hdLt : L - 1 - k < L := by omega
@@ -595,20 +768,39 @@ theorem eval_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat)
     rw [hnxt]
     exact ih (k + 1) (by omega)
 
+/-- PR verify top step: guarding the level-`L-1` node and its sibling edge at depth `0` gives the
+    owner's end pair. -/
+theorem eval_bgsVerifyTopM (h : Hash) (pos ri owner L : Nat) (hL : 1 ≤ L)
+    (leaves : List Node) (hlen : leaves.length = 2 ^ L)
+    (idx : Nat) (hidx : idx < 2) (eds : List Node) (ds : List Nat)
+    (hd0 : ds.getD 0 0 ≤ bgsRoundCap ri 0)
+    (hed : eds.getD 0 0 = bgsGuardVal h pos ri owner 0 (idx ^^^ 1) 0 (bgsRoundCap ri 0 - ds.getD 0 0)
+        ((bgsOwnerLayer h pos ri owner L leaves (L - 1)).getD (idx ^^^ 1) 0)) :
+    evalWithAnswerFn h (bgsVerifyTopM pos ri owner eds ds idx
+      ((bgsOwnerLayer h pos ri owner L leaves (L - 1)).getD idx 0)) =
+    ((bgsOwnerEnds h pos ri owner L leaves).getD 0 0, (bgsOwnerEnds h pos ri owner L leaves).getD 1 0) := by
+  have hpen := bgsOwnerLayer_pen_len h pos ri owner L leaves hlen hL
+  rw [bgsVerifyTopM, evalWithAnswerFn_bind, eval_bgsGuardChainM, evalWithAnswerFn_bind, eval_bgsGuardChainM,
+    evalWithAnswerFn_pure, hed]
+  have hadd := bgsGuardVal_add h pos ri owner 0 (idx ^^^ 1) (bgsRoundCap ri 0 - ds.getD 0 0) (ds.getD 0 0) 0
+    ((bgsOwnerLayer h pos ri owner L leaves (L - 1)).getD (idx ^^^ 1) 0)
+  rw [Nat.zero_add, Nat.sub_add_cancel hd0] at hadd
+  rw [hadd, bgsOwnerEnds_getD h pos ri owner L leaves 0 (by omega),
+    bgsOwnerEnds_getD h pos ri owner L leaves 1 (by omega)]
+  rcases (by omega : idx = 0 ∨ idx = 1) with rfl | rfl <;> simp [nat_xor_one]
+
 /-! ### Canonical Round Roots & Full BGS-CC FTS Theorem -/
 
+/-- PR: canonical outputs of round `11 - step`, owners in order: for rounds `1..11` the end pairs
+    (`512` nodes, owner `c` at `2c, 2c+1`), for round `0` the `16` owner roots. -/
 def bgsRoundRoots (h : Hash) (skSeed : BitVec 128) (pos : Nat) : Nat → List Node
-  | 0 => (List.range 256).map fun ow =>
-      let leaves := (List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf
-      (bgsOwnerLayer h pos 11 ow 2 leaves 2).getD 0 0
+  | 0 => (List.range 256).flatMap fun ow =>
+      bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf)
   | step + 1 =>
       let ri := 10 - step
       let nOw := if ri = 0 then 16 else 256
       let prev := bgsRoundRoots h skSeed pos step
-      (List.range nOw).map fun ow =>
-        let leaves := (List.range 16).map fun lf =>
-          chainNodeOf (h (wireBgsLeafGL pos ri ow lf (prev.getD ((ow % 16) * 16 + lf) 0)))
-        (bgsOwnerLayer h pos ri ow 4 leaves 4).getD 0 0
+      (List.range nOw).flatMap fun ow => bgsOwnerTop h pos ri ow 4 (bgsGLLeaves h pos ri ow prev)
 
 /-- Canonical Merkle level `k` (`k = 0..3`) of the 16 top-level BGS owner roots. -/
 def bgsTopLevel (h : Hash) (skSeed : BitVec 128) (pos : Nat) : Nat → List Node
@@ -622,12 +814,33 @@ def bgsTopPair (h : Hash) (skSeed : BitVec 128) (pos : Nat) : Node × Node :=
   let top2 := bgsTopLevel h skSeed pos 3
   (top2.getD 0 0, top2.getD 1 0)
 
+theorem bgsGLLeaves_len (h : Hash) (pos ri ow : Nat) (nextEnds : List Node) :
+    (bgsGLLeaves h pos ri ow nextEnds).length = 2 ^ 4 := by
+  simp [bgsGLLeaves]
+
+theorem bgsOwnerTop_len (h : Hash) (pos ri owner L : Nat) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ L) (hL : 1 ≤ L) :
+    (bgsOwnerTop h pos ri owner L leaves).length = if ri = 0 then 1 else 2 := by
+  by_cases h0 : ri = 0
+  · subst h0; rw [if_pos rfl]; exact bgsOwnerTop_len_zero h pos owner L leaves hlen hL
+  · rw [if_neg h0]; exact bgsOwnerTop_len_ne h pos ri owner L leaves h0 hlen hL
+
 theorem bgsRoundRoots_len (h : Hash) (skSeed : BitVec 128) (pos : Nat) {s : Nat} (hs : s ≤ 11) :
-    (bgsRoundRoots h skSeed pos s).length = if s = 11 then 16 else 256 := by
+    (bgsRoundRoots h skSeed pos s).length = if s = 11 then 16 else 512 := by
   cases s with
-  | zero => simp [bgsRoundRoots]
+  | zero =>
+    show ((List.range 256).flatMap fun ow =>
+      bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf)).length = _
+    rw [length_flatMap_range_const _ (fun ow =>
+      bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf))
+      (fun ow => bgsOwnerTop_len h pos 11 ow 2 _ (by simp) (by decide))]
+    decide
   | succ s =>
-    simp only [bgsRoundRoots, List.length_map, List.length_range]
+    show ((List.range (if 10 - s = 0 then 16 else 256)).flatMap fun ow =>
+      bgsOwnerTop h pos (10 - s) ow 4 (bgsGLLeaves h pos (10 - s) ow (bgsRoundRoots h skSeed pos s))).length = _
+    rw [length_flatMap_range_const _ (fun ow =>
+      bgsOwnerTop h pos (10 - s) ow 4 (bgsGLLeaves h pos (10 - s) ow (bgsRoundRoots h skSeed pos s)))
+      (fun ow => bgsOwnerTop_len h pos (10 - s) ow 4 _ (bgsGLLeaves_len h pos (10 - s) ow _) (by decide))]
     split_ifs <;> omega
 
 theorem bgsTopLevel_len (h : Hash) (skSeed : BitVec 128) (pos : Nat) :
@@ -646,15 +859,10 @@ private theorem bgsTopLevel_inMerkle (h : Hash) (skSeed : BitVec 128) (pos : Nat
   induction k with
   | zero =>
     intro _ x hx
-    simp only [bgsTopLevel, bgsRoundRoots, List.mem_map] at hx
-    rcases hx with ⟨ow, _, rfl⟩
-    let lvs := (List.range 16).map fun lf =>
-      chainNodeOf (h (wireBgsLeafGL pos 0 ow lf ((bgsRoundRoots h skSeed pos 10).getD ((ow % 16) * 16 + lf) 0)))
-    have hlen : (bgsOwnerLayer h pos 0 ow 4 lvs 4).length = 1 :=
-      bgsOwnerLayer_len h pos 0 ow 4 lvs (by simp [lvs]) 4 le_rfl
-    have hmem : (bgsOwnerLayer h pos 0 ow 4 lvs 4).getD 0 0 ∈ bgsOwnerLayer h pos 0 ow 4 lvs 4 := by
-      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega)]; exact List.getElem_mem _
-    exact bgsOwnerLayer_top_inMerkle h pos ow 4 lvs (by decide) _ hmem
+    simp only [bgsTopLevel, bgsRoundRoots, List.mem_flatMap] at hx
+    rcases hx with ⟨ow, _, hx⟩
+    simp only [bgsOwnerTop, Nat.sub_self, ↓reduceIte] at hx
+    exact bgsOwnerLayer_top_inMerkle h pos ow 4 _ (by decide) _ hx
   | succ k _ =>
     intro _ x hx
     simp only [bgsTopLevel, List.mem_map] at hx
@@ -800,27 +1008,80 @@ theorem gd_round11_d2_le (gd : GoodDigest) :
 
 def bgsRoundLeavesOf (h : Hash) (skSeed : BitVec 128) (pos ri ow : Nat) : List Node :=
   if ri = 11 then (List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf
-  else (List.range 16).map fun lf =>
-    chainNodeOf (h (wireBgsLeafGL pos ri ow lf ((bgsRoundRoots h skSeed pos (11 - ri - 1)).getD ((ow % 16) * 16 + lf) 0)))
+  else bgsGLLeaves h pos ri ow (bgsRoundRoots h skSeed pos (11 - ri - 1))
 
-private theorem bgsRoundLeavesOf_len (h : Hash) (skSeed : BitVec 128) (pos ri ow : Nat) :
+theorem bgsRoundLeavesOf_len (h : Hash) (skSeed : BitVec 128) (pos ri ow : Nat) :
     (bgsRoundLeavesOf h skSeed pos ri ow).length = 2 ^ bgsRoundL ri := by
-  unfold bgsRoundLeavesOf bgsRoundL; split_ifs <;> simp
+  unfold bgsRoundLeavesOf bgsRoundL; split_ifs <;> simp [bgsGLLeaves]
 
 private theorem bgsRoundLeavesOf_inChain (h : Hash) (skSeed : BitVec 128) (pos ri ow : Nat) :
     ∀ x ∈ bgsRoundLeavesOf h skSeed pos ri ow, InChain x := by
   unfold bgsRoundLeavesOf; split_ifs with h11
   · intro x hx; simp only [List.mem_map] at hx; rcases hx with ⟨lf, _, rfl⟩
     exact bgsGuardVal_end_inChain h pos 11 ow 2 lf (capL 2) 0 _ (by decide) (by decide)
-  · intro x hx; simp only [List.mem_map] at hx; rcases hx with ⟨lf, _, rfl⟩
+  · intro x hx; simp only [bgsGLLeaves, List.mem_map] at hx; rcases hx with ⟨lf, _, rfl⟩
     exact inChain_chainNodeOf _
+
+/-- PR: the canonical end pair of owner `ow` of round `ri`. -/
+def bgsEndPair (h : Hash) (skSeed : BitVec 128) (pos ri ow : Nat) : Node × Node :=
+  ((bgsOwnerEnds h pos ri ow (bgsRoundL ri) (bgsRoundLeavesOf h skSeed pos ri ow)).getD 0 0,
+   (bgsOwnerEnds h pos ri ow (bgsRoundL ri) (bgsRoundLeavesOf h skSeed pos ri ow)).getD 1 0)
+
+/-- PR: entries `2 ow + j` of the round-`ri` output list (`ri ∈ 1..11`) are owner `ow`'s end pair. -/
+theorem bgsRoundRoots_getD_ends (h : Hash) (skSeed : BitVec 128) (pos ri : Nat) (hri1 : 1 ≤ ri)
+    (hri : ri ≤ 11) (ow : Nat) (how : ow < 256) (j : Nat) (hj : j < 2) :
+    (bgsRoundRoots h skSeed pos (11 - ri)).getD (2 * ow + j) 0 =
+      (bgsOwnerEnds h pos ri ow (bgsRoundL ri) (bgsRoundLeavesOf h skSeed pos ri ow)).getD j 0 := by
+  by_cases h11 : ri = 11
+  · subst h11
+    show ((List.range 256).flatMap fun ow =>
+      bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf)).getD (2 * ow + j) 0 = _
+    rw [getD_flatMap_range_const 2 (fun ow =>
+      bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf))
+      (fun ow => bgsOwnerTop_len_ne h pos 11 ow 2 _ (by decide) (by simp) (by decide)) 0 256 ow j how hj]
+    show (bgsOwnerTop h pos 11 ow 2 ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos ow lf)).getD j 0 = _
+    unfold bgsOwnerTop
+    rw [if_neg (by decide : (11 : Nat) ≠ 0)]
+    rfl
+  · have hs : 11 - ri = (10 - ri) + 1 := by omega
+    rw [hs]
+    have hri' : 10 - (10 - ri) = ri := by omega
+    show ((List.range (if 10 - (10 - ri) = 0 then 16 else 256)).flatMap fun ow =>
+      bgsOwnerTop h pos (10 - (10 - ri)) ow 4
+        (bgsGLLeaves h pos (10 - (10 - ri)) ow (bgsRoundRoots h skSeed pos (10 - ri)))).getD (2 * ow + j) 0 = _
+    have hri0 : ri ≠ 0 := by omega
+    rw [hri', if_neg hri0, getD_flatMap_range_const 2 (fun ow =>
+      bgsOwnerTop h pos ri ow 4 (bgsGLLeaves h pos ri ow (bgsRoundRoots h skSeed pos (10 - ri))))
+      (fun ow => bgsOwnerTop_len_ne h pos ri ow 4 _ hri0 (bgsGLLeaves_len h pos ri ow _) (by decide))
+      0 256 ow j how hj]
+    show (bgsOwnerTop h pos ri ow 4 (bgsGLLeaves h pos ri ow (bgsRoundRoots h skSeed pos (10 - ri)))).getD j 0 = _
+    unfold bgsOwnerTop bgsRoundLeavesOf bgsRoundL
+    rw [if_neg hri0, if_neg h11, if_neg h11, show 11 - ri - 1 = 10 - ri by omega]
+
+/-- PR: entry `u` of the round-`0` output list is owner `u`'s root, the merge of its end pair. -/
+theorem bgsRoundRoots_getD_root (h : Hash) (skSeed : BitVec 128) (pos u : Nat) (hu : u < 16) :
+    (bgsRoundRoots h skSeed pos 11).getD u 0 =
+      merkleNodeOf (h (wireBgsNode pos 0 u 0 0 (bgsEndPair h skSeed pos 0 u).1 (bgsEndPair h skSeed pos 0 u).2)) := by
+  show ((List.range (if 10 - 10 = 0 then 16 else 256)).flatMap fun ow =>
+    bgsOwnerTop h pos (10 - 10) ow 4
+      (bgsGLLeaves h pos (10 - 10) ow (bgsRoundRoots h skSeed pos 10))).getD u 0 = _
+  rw [Nat.sub_self, if_pos rfl]
+  have hget := getD_flatMap_range_const 1 (fun ow =>
+      bgsOwnerTop h pos 0 ow 4 (bgsGLLeaves h pos 0 ow (bgsRoundRoots h skSeed pos 10)))
+    (fun ow => bgsOwnerTop_len_zero h pos ow 4 _ (bgsGLLeaves_len h pos 0 ow _) (by decide)) 0 16 u 0 hu (by decide)
+  rw [Nat.one_mul, Nat.add_zero] at hget
+  rw [hget]
+  show (bgsOwnerTop h pos 0 u 4 (bgsGLLeaves h pos 0 u (bgsRoundRoots h skSeed pos 10))).getD 0 0 = _
+  unfold bgsOwnerTop
+  rw [if_pos rfl, bgsOwnerLayer_last h pos 0 u 4 _ (bgsGLLeaves_len h pos 0 u _) (by decide), if_pos rfl]
+  rfl
 
 private theorem eval_bgsBuildOwnerM_11 (h : Hash) (skSeed : BitVec 128) (pos ow : Nat)
     (activeLeaf : Option Nat) (digs : List Nat)
     (hd2 : digs.getD 2 0 ≤ capL 2) (hdigs : ∀ d < 2, digs.getD d 0 ≤ bgsRoundCap 11 d) :
     let res := evalWithAnswerFn h (bgsBuildOwnerM skSeed pos 11 ow [] activeLeaf digs)
     let leaves := bgsRoundLeavesOf h skSeed pos 11 ow
-    res.1 = (bgsOwnerLayer h pos 11 ow 2 leaves 2).getD 0 0 ∧
+    res.1 = bgsOwnerTop h pos 11 ow 2 leaves ∧
     res.2.1 = (match activeLeaf with
       | some lf => if lf < 4 then some (bgsGuardVal h pos 11 ow 2 lf 0 (capL 2 - digs.getD 2 0) (bgsR11Seed h skSeed pos ow lf)) else none
       | none => none) ∧
@@ -844,12 +1105,11 @@ private theorem eval_bgsBuildOwnerM_11 (h : Hash) (skSeed : BitVec 128) (pos ow 
     have hcur : cur = bgsRoundLeavesOf h skSeed pos 11 ow := by
       rw [hlv.1]; simp [bgsRoundLeavesOf]
     rw [hcur, evalWithAnswerFn_bind]
-    have hcl := eval_bgsClimbOwnerM h pos 11 ow 2 (bgsRoundLeavesOf h skSeed pos 11 ow)
-      (bgsRoundLeavesOf_len h skSeed pos 11 ow) activeLeaf digs hdigs 2 0 [] rfl
+    have hcl := eval_bgsOwnerTopM h pos 11 ow 2 (by decide) (bgsRoundLeavesOf h skSeed pos 11 ow)
+      (bgsRoundLeavesOf_len h skSeed pos 11 ow) activeLeaf digs hdigs
     dsimp only at hcl
-    rw [bgsOwnerLayer_zero] at hcl
-    cases hc : evalWithAnswerFn h (bgsClimbOwnerM pos 11 ow 2 activeLeaf digs 2 0
-        (bgsRoundLeavesOf h skSeed pos 11 ow) []) with
+    cases hc : evalWithAnswerFn h (bgsOwnerTopM pos 11 ow 2 activeLeaf digs
+        (bgsRoundLeavesOf h skSeed pos 11 ow)) with
     | mk top outEdges =>
       rw [hc] at hcl; simp only [] at hcl ⊢
       rw [evalWithAnswerFn_pure]
@@ -863,7 +1123,7 @@ private theorem eval_bgsBuildOwnerM_gl (h : Hash) (skSeed : BitVec 128) (pos ri 
     let prev := bgsRoundRoots h skSeed pos (11 - ri - 1)
     let res := evalWithAnswerFn h (bgsBuildOwnerM skSeed pos ri ow prev activeLeaf digs)
     let leaves := bgsRoundLeavesOf h skSeed pos ri ow
-    res.1 = (bgsOwnerLayer h pos ri ow 4 leaves 4).getD 0 0 ∧
+    res.1 = bgsOwnerTop h pos ri ow 4 leaves ∧
     res.2.1 = none ∧
     res.2.2 = (List.range 4).map (fun d =>
       match activeLeaf with
@@ -884,31 +1144,30 @@ private theorem eval_bgsBuildOwnerM_gl (h : Hash) (skSeed : BitVec 128) (pos ri 
       bgsRoundLeavesOf h skSeed pos ri ow := by
     rw [hlv]
     simp only [List.reverse_nil, List.nil_append]
-    unfold bgsRoundLeavesOf; rw [if_neg hne11]
+    unfold bgsRoundLeavesOf bgsGLLeaves; rw [if_neg hne11]
     apply List.map_congr_left; intro j _
     rw [Nat.sub_self, Nat.zero_add]
   rw [hcur]
   simp only []
   rw [evalWithAnswerFn_bind]
-  have hcl := eval_bgsClimbOwnerM h pos ri ow 4 (bgsRoundLeavesOf h skSeed pos ri ow)
-    (by rw [bgsRoundLeavesOf_len, hL]) activeLeaf digs hdigs 4 0 [] rfl
+  have hcl := eval_bgsOwnerTopM h pos ri ow 4 (by decide) (bgsRoundLeavesOf h skSeed pos ri ow)
+    (by rw [bgsRoundLeavesOf_len, hL]) activeLeaf digs hdigs
   dsimp only at hcl
-  rw [bgsOwnerLayer_zero] at hcl
-  cases hc : evalWithAnswerFn h (bgsClimbOwnerM pos ri ow 4 activeLeaf digs 4 0
-      (bgsRoundLeavesOf h skSeed pos ri ow) []) with
+  cases hc : evalWithAnswerFn h (bgsOwnerTopM pos ri ow 4 activeLeaf digs
+      (bgsRoundLeavesOf h skSeed pos ri ow)) with
   | mk top outEdges =>
     rw [hc] at hcl; simp only [] at hcl ⊢
     rw [evalWithAnswerFn_pure]
-    exact ⟨by rw [hcl.1], rfl, by simpa only [List.append_nil] using hcl.2⟩
+    exact ⟨by rw [hcl.1], rfl, hcl.2⟩
 
 private theorem eval_bgsBuildRoundOwnersM_11 (h : Hash) (skSeed : BitVec 128) (pos openOw targetLf : Nat)
     (hop : openOw < 256) (hlf : targetLf < 4) (digs : List Nat)
     (hd2 : digs.getD 2 0 ≤ capL 2) (hdigs : ∀ d < 2, digs.getD d 0 ≤ bgsRoundCap 11 d) :
     ∀ rem roots gdAcc edsAcc, rem ≤ 256 →
       let res := evalWithAnswerFn h (bgsBuildRoundOwnersM skSeed pos 11 256 openOw targetLf [] digs rem roots gdAcc edsAcc)
-      res.1 = roots.reverse ++ (List.range rem).map (fun j =>
+      res.1 = roots.reverse ++ (List.range rem).flatMap (fun j =>
         let ow := (256 - rem) + j
-        (bgsOwnerLayer h pos 11 ow 2 (bgsRoundLeavesOf h skSeed pos 11 ow) 2).getD 0 0) ∧
+        bgsOwnerTop h pos 11 ow 2 (bgsRoundLeavesOf h skSeed pos 11 ow)) ∧
       res.2.1 = (if 256 - rem ≤ openOw then
         some (bgsGuardVal h pos 11 openOw 2 targetLf 0 (capL 2 - digs.getD 2 0) (bgsR11Seed h skSeed pos openOw targetLf))
         else gdAcc) ∧
@@ -925,7 +1184,7 @@ private theorem eval_bgsBuildRoundOwnersM_11 (h : Hash) (skSeed : BitVec 128) (p
   induction rem with
   | zero =>
     intro roots gdAcc edsAcc _
-    simp only [bgsBuildRoundOwnersM, evalWithAnswerFn_pure, List.range_zero, List.map_nil,
+    simp only [bgsBuildRoundOwnersM, evalWithAnswerFn_pure, List.range_zero, List.flatMap_nil,
       List.append_nil, Nat.sub_zero, show ¬ (256 ≤ openOw) by omega, ↓reduceIte, and_self]
   | succ rem ih =>
     intro roots gdAcc edsAcc hrem
@@ -937,15 +1196,17 @@ private theorem eval_bgsBuildRoundOwnersM_11 (h : Hash) (skSeed : BitVec 128) (p
     | mk rt pr =>
       rcases pr with ⟨owGd, owEds⟩
       dsimp only at ho; rw [hb] at ho; simp only [] at ho ⊢
-      have hrec := ih (rt :: roots) (if ow = openOw then owGd else gdAcc) (if ow = openOw then owEds else edsAcc) (by omega)
+      have hrec := ih (rt.reverse ++ roots) (if ow = openOw then owGd else gdAcc) (if ow = openOw then owEds else edsAcc) (by omega)
       refine ⟨?_, ?_, ?_⟩
       · rw [hrec.1, ho.1]
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
+        simp only [List.reverse_append, List.reverse_reverse, List.append_assoc]
         congr 1
-        rw [list_range_succ_zero, List.map_cons, List.map_map]
-        refine congrArg₂ List.cons (by simp [ow]) ?_
-        apply List.map_congr_left; intro j _
-        dsimp only [Function.comp_def]; rw [show 256 - rem + j = 256 - (rem + 1) + (j + 1) by omega]
+        rw [list_range_succ_zero, List.flatMap_cons, List.flatMap_map]
+        refine congrArg₂ (· ++ ·) ?_ ?_
+        · rfl
+        · refine congrArg (fun f => (List.range rem).flatMap f) (funext fun j => ?_)
+          try simp only [Function.comp_def]
+          rw [show 256 - rem + j = 256 - (rem + 1) + (j + 1) by omega]
       · rw [hrec.2.1]
         by_cases hhi : 256 - rem ≤ openOw
         · rw [if_pos hhi, if_pos (by omega)]
@@ -969,9 +1230,9 @@ private theorem eval_bgsBuildRoundOwnersM_gl (h : Hash) (skSeed : BitVec 128)
     ∀ rem roots gdAcc edsAcc, rem ≤ nOw →
       let prev := bgsRoundRoots h skSeed pos (11 - ri - 1)
       let res := evalWithAnswerFn h (bgsBuildRoundOwnersM skSeed pos ri nOw openOw targetLf prev digs rem roots gdAcc edsAcc)
-      res.1 = roots.reverse ++ (List.range rem).map (fun j =>
+      res.1 = roots.reverse ++ (List.range rem).flatMap (fun j =>
         let ow := (nOw - rem) + j
-        (bgsOwnerLayer h pos ri ow 4 (bgsRoundLeavesOf h skSeed pos ri ow) 4).getD 0 0) ∧
+        bgsOwnerTop h pos ri ow 4 (bgsRoundLeavesOf h skSeed pos ri ow)) ∧
       res.2.2 = (if nOw - rem ≤ openOw then
         (List.range 4).map (fun d =>
           let kk := 3 - d
@@ -985,7 +1246,7 @@ private theorem eval_bgsBuildRoundOwnersM_gl (h : Hash) (skSeed : BitVec 128)
   induction rem with
   | zero =>
     intro roots gdAcc edsAcc _
-    simp only [bgsBuildRoundOwnersM, evalWithAnswerFn_pure, List.range_zero, List.map_nil,
+    simp only [bgsBuildRoundOwnersM, evalWithAnswerFn_pure, List.range_zero, List.flatMap_nil,
       List.append_nil, Nat.sub_zero, show ¬ (nOw ≤ openOw) by omega, ↓reduceIte, and_self]
   | succ rem ih =>
     intro roots gdAcc edsAcc hrem
@@ -998,15 +1259,17 @@ private theorem eval_bgsBuildRoundOwnersM_gl (h : Hash) (skSeed : BitVec 128)
     | mk rt pr =>
       rcases pr with ⟨owGd, owEds⟩
       dsimp only at ho; rw [hb] at ho; simp only [] at ho ⊢
-      have hrec := ih (rt :: roots) (if ow = openOw then owGd else gdAcc) (if ow = openOw then owEds else edsAcc) (by omega)
+      have hrec := ih (rt.reverse ++ roots) (if ow = openOw then owGd else gdAcc) (if ow = openOw then owEds else edsAcc) (by omega)
       constructor
       · rw [hrec.1, ho.1]
-        simp only [List.reverse_cons, List.append_assoc, List.singleton_append]
+        simp only [List.reverse_append, List.reverse_reverse, List.append_assoc]
         congr 1
-        rw [list_range_succ_zero, List.map_cons, List.map_map]
-        refine congrArg₂ List.cons (by simp [ow]) ?_
-        apply List.map_congr_left; intro j _
-        dsimp only [Function.comp_def]; rw [show nOw - rem + j = nOw - (rem + 1) + (j + 1) by omega]
+        rw [list_range_succ_zero, List.flatMap_cons, List.flatMap_map]
+        refine congrArg₂ (· ++ ·) ?_ ?_
+        · rfl
+        · refine congrArg (fun f => (List.range rem).flatMap f) (funext fun j => ?_)
+          try simp only [Function.comp_def]
+          rw [show nOw - rem + j = nOw - (rem + 1) + (j + 1) by omega]
       · rw [hrec.2]
         by_cases hhi : nOw - rem ≤ openOw
         · rw [if_pos hhi, if_pos (by omega)]
@@ -1119,10 +1382,11 @@ private theorem eval_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128) (gd 
       have hrootsEq : curRoots = bgsRoundRoots h skSeed gd.posNat (10 - rem) := by
         rw [hro.1]
         have hidx : 10 - rem = (10 - (rem + 1)) + 1 := by omega
-        rw [hidx]; simp only [bgsRoundRoots, List.reverse_nil, List.nil_append, Nat.sub_self, Nat.zero_add]
         have h10 : 10 - (10 - (rem + 1)) = rem + 1 := by omega
+        rw [hidx, bgsRoundRoots, List.reverse_nil, List.nil_append]
         rw [h10, if_neg (by omega : rem + 1 ≠ 0)]
-        apply List.map_congr_left; intro ow _
+        refine congrArg (fun f => (List.range 256).flatMap f) (funext fun ow => ?_)
+        rw [Nat.sub_self, Nat.zero_add]
         unfold bgsRoundLeavesOf; rw [if_neg (by omega : rem + 1 ≠ 11), hstepEq]
       have hedsEq : eds = bgsCanonEdges h skSeed gd (rem + 1) := by
         rw [hro.2]; simp only [Nat.sub_self, Nat.zero_le, ↓reduceIte]
@@ -1192,100 +1456,109 @@ private theorem eval_bgsVerifyFtsM_of_canon (h : Hash) (skSeed : BitVec 128) (gd
       ((List.range 3).map fun j => (bgsTopLevel h skSeed gd.posNat (0 + j)).getD ((gd.uInit.val / 2 ^ (0 + j)) ^^^ 1) 0) ++
         [(bgsTopLevel h skSeed gd.posNat 3).getD ((gd.uInit.val / 2 ^ 3) ^^^ 1) 0]) :
     evalWithAnswerFn h (bgsVerifyFtsM gd p) = bgsTopPair h skSeed gd.posNat := by
-  have hround : ∀ ri ≤ 11, ∀ childRoot,
-      (ri < 11 → childRoot = (bgsRoundRoots h skSeed gd.posNat (11 - ri - 1)).getD (gd.owner (ri + 1)) 0) →
-      evalWithAnswerFn h (bgsVerifyRoundM gd p ri childRoot) =
-        (bgsRoundRoots h skSeed gd.posNat (11 - ri)).getD (gd.owner ri) 0 := by
-    intro ri hri childRoot hchild
-    simp only [bgsVerifyRoundM]
-    have hstepLeaf : evalWithAnswerFn h
-        (if ri = 11 then do
-          let leafNd ← bgsGuardChainM gd.posNat 11 (gd.owner ri) 2 (gd.leaf ri)
-            (capL 2 - (gd.roundDigits ri).getD 2 0) ((gd.roundDigits ri).getD 2 0) (p.step1 ⟨0, by decide⟩)
-          bgsVerifyOwnerClimbM gd.posNat ri (gd.owner ri) (bgsRoundL ri)
-            (sliceChains p (bgsRoundEdgeOff ri) (bgsRoundL ri)) (gd.roundDigits ri) (bgsRoundL ri) 0 (gd.leaf ri) leafNd
-        else do
-          let ans ← hQuery (wireBgsLeafGL gd.posNat ri (gd.owner ri) (gd.leaf ri) childRoot)
-          let leafNd ← pure (chainNodeOf ans)
-          bgsVerifyOwnerClimbM gd.posNat ri (gd.owner ri) (bgsRoundL ri)
-            (sliceChains p (bgsRoundEdgeOff ri) (bgsRoundL ri)) (gd.roundDigits ri) (bgsRoundL ri) 0 (gd.leaf ri) leafNd) =
-        evalWithAnswerFn h (bgsVerifyOwnerClimbM gd.posNat ri (gd.owner ri) (bgsRoundL ri)
-          (bgsCanonEdges h skSeed gd ri) (gd.roundDigits ri) (bgsRoundL ri) 0 (gd.leaf ri)
+  have htail : ∀ ri ≤ 11, ∀ leafNd : Node,
+      leafNd = (bgsRoundLeavesOf h skSeed gd.posNat ri (gd.owner ri)).getD (gd.leaf ri) 0 →
+      evalWithAnswerFn h (bgsVerifyTopM gd.posNat ri (gd.owner ri) (sliceChains p (bgsRoundEdgeOff ri) (bgsRoundL ri))
+          (gd.roundDigits ri) (gd.leaf ri / 2 ^ (bgsRoundL ri - 1))
+          (evalWithAnswerFn h (bgsVerifyOwnerClimbM gd.posNat ri (gd.owner ri) (bgsRoundL ri)
+            (sliceChains p (bgsRoundEdgeOff ri) (bgsRoundL ri)) (gd.roundDigits ri) (bgsRoundL ri - 1) 0
+            (gd.leaf ri) leafNd))) =
+      bgsEndPair h skSeed gd.posNat ri (gd.owner ri) := by
+    intro ri hri leafNd hleafNd
+    have hLpos : 1 ≤ bgsRoundL ri := by unfold bgsRoundL; split_ifs <;> omega
+    have hlen := bgsRoundLeavesOf_len h skSeed gd.posNat ri (gd.owner ri)
+    have heds : ∀ d < bgsRoundL ri, (bgsCanonEdges h skSeed gd ri).getD d 0 =
+        bgsGuardVal h gd.posNat ri (gd.owner ri) d ((gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d)) ^^^ 1) 0
+          (bgsRoundCap ri d - (gd.roundDigits ri).getD d 0)
           ((bgsOwnerLayer h gd.posNat ri (gd.owner ri) (bgsRoundL ri)
-            (bgsRoundLeavesOf h skSeed gd.posNat ri (gd.owner ri)) 0).getD (gd.leaf ri) 0)) := by
-      by_cases h11 : ri = 11
-      · subst h11
-        rw [if_pos rfl, evalWithAnswerFn_bind, eval_bgsGuardChainM, hs1,
-          bgsCanonEdges_slice h skSeed gd p hch 11 le_rfl]
-        have hadd := bgsGuardVal_add h gd.posNat 11 (gd.owner 11) 2 (gd.leaf 11)
-          (capL 2 - (gd.roundDigits 11).getD 2 0) ((gd.roundDigits 11).getD 2 0) 0
-          (bgsR11Seed h skSeed gd.posNat (gd.owner 11) (gd.leaf 11))
-        rw [Nat.zero_add, Nat.sub_add_cancel (gd_round11_d2_le gd)] at hadd
-        rw [hadd, bgsOwnerLayer_zero]
-        congr 2
-        conv_rhs =>
-          rw [bgsRoundLeavesOf, if_pos rfl, List.getD_eq_getElem?_getD, List.getElem?_map,
-            List.getElem?_range (by simpa [bgsRoundL] using gd_leaf_lt gd 11)]
-        rfl
-      · rw [if_neg h11, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind,
-          evalWithAnswerFn_pure, hchild (by omega), ← gd_owner_succ gd (by omega),
-          bgsCanonEdges_slice h skSeed gd p hch ri hri, bgsOwnerLayer_zero]
-        congr 2
-        conv_rhs =>
-          rw [bgsRoundLeavesOf, if_neg h11, List.getD_eq_getElem?_getD, List.getElem?_map,
-            List.getElem?_range (by simpa [bgsRoundL, h11] using gd_leaf_lt gd ri)]
-        rfl
-    rw [hstepLeaf]
-    have hclimb := eval_bgsVerifyOwnerClimbM h gd.posNat ri (gd.owner ri) (bgsRoundL ri)
-      (bgsRoundLeavesOf h skSeed gd.posNat ri (gd.owner ri))
-      (bgsRoundLeavesOf_len h skSeed gd.posNat ri (gd.owner ri))
-      (gd.leaf ri) (gd_leaf_lt gd ri) (bgsCanonEdges h skSeed gd ri) (gd.roundDigits ri)
-      (gd_roundDigits_le gd ri) (fun d hd => by
-        unfold bgsCanonEdges
-        rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hd]
-        simp only [Option.map_some, Option.getD_some]
-        have hlt : gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d) < 2 * 2 ^ d := by
-          rw [← pow_succ', show d + 1 = bgsRoundL ri - (bgsRoundL ri - 1 - d) by omega,
-            Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (bgsRoundL ri - 1 - d)), ← pow_add,
-            show bgsRoundL ri - (bgsRoundL ri - 1 - d) + (bgsRoundL ri - 1 - d) = bgsRoundL ri by omega]
-          exact gd_leaf_lt gd ri
-        have hsLt : (gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d)) ^^^ 1 < 2 ^ (bgsRoundL ri - (bgsRoundL ri - 1 - d)) := by
-          have := nat_xor_one_lt_two_mul hlt
-          rwa [← pow_succ', show d + 1 = bgsRoundL ri - (bgsRoundL ri - 1 - d) by omega] at this
-        rw [if_pos hsLt]) (bgsRoundL ri) 0 (Nat.zero_add _)
-    simp only [pow_zero, Nat.div_one] at hclimb
+            (bgsRoundLeavesOf h skSeed gd.posNat ri (gd.owner ri)) (bgsRoundL ri - 1 - d)).getD
+              ((gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d)) ^^^ 1) 0) := by
+      intro d hd
+      unfold bgsCanonEdges
+      rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hd]
+      simp only [Option.map_some, Option.getD_some]
+      have hlt : gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d) < 2 * 2 ^ d := by
+        rw [← pow_succ', show d + 1 = bgsRoundL ri - (bgsRoundL ri - 1 - d) by omega,
+          Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (bgsRoundL ri - 1 - d)), ← pow_add,
+          show bgsRoundL ri - (bgsRoundL ri - 1 - d) + (bgsRoundL ri - 1 - d) = bgsRoundL ri by omega]
+        exact gd_leaf_lt gd ri
+      have hsLt : (gd.leaf ri / 2 ^ (bgsRoundL ri - 1 - d)) ^^^ 1 < 2 ^ (bgsRoundL ri - (bgsRoundL ri - 1 - d)) := by
+        have := nat_xor_one_lt_two_mul hlt
+        rwa [← pow_succ', show d + 1 = bgsRoundL ri - (bgsRoundL ri - 1 - d) by omega] at this
+      rw [if_pos hsLt]
+    rw [bgsCanonEdges_slice h skSeed gd p hch ri hri, hleafNd]
+    have hclimb := eval_bgsVerifyOwnerClimbM h gd.posNat ri (gd.owner ri) (bgsRoundL ri) (bgsRoundL ri - 1)
+      (by omega) (bgsRoundLeavesOf h skSeed gd.posNat ri (gd.owner ri)) hlen (gd.leaf ri) (gd_leaf_lt gd ri)
+      (bgsCanonEdges h skSeed gd ri) (gd.roundDigits ri) (gd_roundDigits_le gd ri) heds
+      (bgsRoundL ri - 1) 0 (Nat.zero_add _)
+    simp only [pow_zero, Nat.div_one, bgsOwnerLayer_zero] at hclimb
     rw [hclimb]
+    have hidx : gd.leaf ri / 2 ^ (bgsRoundL ri - 1) < 2 := by
+      rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ (bgsRoundL ri - 1)), ← pow_succ', Nat.sub_add_cancel hLpos]
+      exact gd_leaf_lt gd ri
+    exact eval_bgsVerifyTopM h gd.posNat ri (gd.owner ri) (bgsRoundL ri) hLpos _ hlen _ hidx _ _
+      (gd_roundDigits_le gd ri 0 hLpos) (by simpa only [Nat.sub_zero] using heds 0 hLpos)
+  have hround : ∀ ri ≤ 11, ∀ child : Node × Node,
+      (ri < 11 → child = bgsEndPair h skSeed gd.posNat (ri + 1) (gd.owner (ri + 1))) →
+      evalWithAnswerFn h (bgsVerifyRoundM gd p ri child) = bgsEndPair h skSeed gd.posNat ri (gd.owner ri) := by
+    intro ri hri child hchild
+    unfold bgsVerifyRoundM; dsimp only
     by_cases h11 : ri = 11
     · subst h11
-      have hop : gd.owner 11 < 256 := by simpa using gd_owner_lt gd 11
-      simp only [Nat.sub_self, bgsRoundRoots, List.getD_eq_getElem?_getD, List.getElem?_map,
-        List.getElem?_range hop, Option.map_some, Option.getD_some, bgsRoundL, ↓reduceIte, bgsRoundLeavesOf]
-    · have hsub1 : 11 - ri = (10 - ri) + 1 := by omega
-      have hop := gd_owner_lt gd ri
-      rw [hsub1]
-      simp only [bgsRoundRoots, show 10 - (10 - ri) = ri by omega, List.getD_eq_getElem?_getD,
-        List.getElem?_map, List.getElem?_range hop, Option.map_some, Option.getD_some]
-      unfold bgsRoundL bgsRoundLeavesOf
-      simp only [h11, ↓reduceIte]
-      rw [show 11 - ri - 1 = 10 - ri by omega, show 10 - (10 - ri) = ri by omega]
+      rw [if_pos rfl]
+      simp only [evalWithAnswerFn_bind]
+      refine htail 11 le_rfl _ ?_
+      rw [eval_bgsGuardChainM, hs1]
+      have hadd := bgsGuardVal_add h gd.posNat 11 (gd.owner 11) 2 (gd.leaf 11)
+        (capL 2 - (gd.roundDigits 11).getD 2 0) ((gd.roundDigits 11).getD 2 0) 0
+        (bgsR11Seed h skSeed gd.posNat (gd.owner 11) (gd.leaf 11))
+      rw [Nat.zero_add, Nat.sub_add_cancel (gd_round11_d2_le gd)] at hadd
+      rw [hadd]
+      conv_rhs =>
+        rw [bgsRoundLeavesOf, if_pos rfl, List.getD_eq_getElem?_getD, List.getElem?_map,
+          List.getElem?_range (by simpa [bgsRoundL] using gd_leaf_lt gd 11)]
+      rfl
+    · have hlt : ri < 11 := by omega
+      rw [if_neg h11]
+      simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+      refine htail ri hri _ ?_
+      rw [hchild hlt]
+      have hlf16 : gd.leaf ri < 16 := by simpa [bgsRoundL, h11] using gd_leaf_lt gd ri
+      have hop : gd.owner (ri + 1) < 256 := by
+        simpa [show ri + 1 ≠ 0 by omega] using gd_owner_lt gd (ri + 1)
+      have e0 := bgsRoundRoots_getD_ends h skSeed gd.posNat (ri + 1) (by omega) (by omega)
+        (gd.owner (ri + 1)) hop 0 (by decide)
+      have e1 := bgsRoundRoots_getD_ends h skSeed gd.posNat (ri + 1) (by omega) (by omega)
+        (gd.owner (ri + 1)) hop 1 (by decide)
+      rw [Nat.add_zero (2 * gd.owner (ri + 1))] at e0
+      conv_rhs =>
+        rw [bgsRoundLeavesOf, if_neg h11, bgsGLLeaves, List.getD_eq_getElem?_getD, List.getElem?_map,
+          List.getElem?_range hlf16, Option.map_some, Option.getD_some, gd_owner_succ gd hlt,
+          show 11 - ri - 1 = 11 - (ri + 1) by omega, e0, e1]
+      rfl
   have hrounds : ∀ rem cur, rem ≤ 12 →
-      (rem < 12 → cur = (bgsRoundRoots h skSeed gd.posNat (11 - rem)).getD (gd.owner rem) 0) →
-      evalWithAnswerFn h (bgsVerifyRoundsM gd p rem cur) =
-        (bgsRoundRoots h skSeed gd.posNat 11).getD gd.uInit.val 0 := by
+      (rem < 12 → cur = bgsEndPair h skSeed gd.posNat rem (gd.owner rem)) →
+      evalWithAnswerFn h (bgsVerifyRoundsM gd p rem cur) = bgsEndPair h skSeed gd.posNat 0 (gd.owner 0) := by
     intro rem
     induction rem with
     | zero =>
       intro cur _ hcur
-      rw [bgsVerifyRoundsM, evalWithAnswerFn_pure, hcur (by decide), Nat.sub_zero]
-      rfl
+      rw [bgsVerifyRoundsM, evalWithAnswerFn_pure, hcur (by decide)]
     | succ rem ih =>
       intro cur hrem hcur
       rw [bgsVerifyRoundsM, evalWithAnswerFn_bind]
-      rw [hround rem (by omega) cur (fun hlt => by
-        rw [show 11 - rem - 1 = 11 - (rem + 1) by omega]; exact hcur (by omega))]
+      rw [hround rem (by omega) cur (fun hlt => hcur (by omega))]
       exact ih _ (by omega) (fun _ => rfl)
+  have hroot : merkleNodeOf (h (wireBgsNode gd.posNat 0 (gd.owner 0) 0 0
+      (bgsEndPair h skSeed gd.posNat 0 (gd.owner 0)).1 (bgsEndPair h skSeed gd.posNat 0 (gd.owner 0)).2)) =
+      (bgsTopLevel h skSeed gd.posNat 0).getD gd.uInit.val 0 := by
+    have hu : gd.uInit.val < 16 := gd.uInit.isLt
+    rw [show bgsTopLevel h skSeed gd.posNat 0 = bgsRoundRoots h skSeed gd.posNat 11 from rfl,
+      bgsRoundRoots_getD_root h skSeed gd.posNat gd.uInit.val hu]
+    rfl
   unfold bgsVerifyFtsM
-  rw [evalWithAnswerFn_bind, hrounds 12 0 le_rfl (fun h => by omega), evalWithAnswerFn_bind]
+  rw [evalWithAnswerFn_bind, hrounds 12 (0, 0) le_rfl (fun h => by omega), evalWithAnswerFn_bind,
+    evalWithAnswerFn_hQuery, hroot, evalWithAnswerFn_bind]
   have hmkAuth : ∀ j < 3, (sliceMerkle p 0 3).getD j 0 =
       (bgsTopLevel h skSeed gd.posNat (0 + j)).getD ((gd.uInit.val / 2 ^ (0 + j)) ^^^ 1) 0 := by
     intro j hj
@@ -1310,8 +1583,7 @@ private theorem eval_bgsVerifyFtsM_of_canon (h : Hash) (skSeed : BitVec 128) (gd
     (sliceMerkle p 0 3) rfl (by simp only [sliceMerkle, List.length_map, List.length_range]) hmkAuth
   simp only [pow_zero, Nat.div_one] at hmEv
   have hsm3 : sliceMerkle p 0 (BGS_U_LOG - 1) = sliceMerkle p 0 3 := rfl
-  have htop0 : bgsRoundRoots h skSeed gd.posNat 11 = bgsTopLevel h skSeed gd.posNat 0 := rfl
-  rw [hsm3, htop0, hmEv, evalWithAnswerFn_pure, htopSib]
+  rw [hsm3, hmEv, evalWithAnswerFn_pure, htopSib]
   unfold bgsTopPair
   have hu := gd.uInit.isLt; unfold BGS_U at hu
   have h01 : gd.uInit.val / 8 = 0 ∨ gd.uInit.val / 8 = 1 := by omega
@@ -1334,8 +1606,13 @@ private theorem eval_bgsSign_r11 (h : Hash) (skSeed : BitVec 128) (gd : GoodDige
   dsimp only at hr11
   apply Prod.ext
   · rw [hr11.1]
+    have hl : ∀ ow, bgsRoundLeavesOf h skSeed gd.posNat 11 ow =
+        (List.range 4).map fun lf => bgsR11Leaf h skSeed gd.posNat ow lf := by
+      intro ow; unfold bgsRoundLeavesOf; rw [if_pos rfl]
     conv_rhs => unfold bgsRoundRoots
-    simp only [List.reverse_nil, List.nil_append, Nat.sub_self, Nat.zero_add, bgsRoundLeavesOf, ↓reduceIte]
+    rw [List.reverse_nil, List.nil_append]
+    refine congrArg (fun f => (List.range 256).flatMap f) (funext fun j => ?_)
+    rw [Nat.sub_self, Nat.zero_add, hl]
   · apply Prod.ext
     · rw [hr11.2.1]; simp only [Nat.sub_self, Nat.zero_le, ↓reduceIte]
     · rw [hr11.2.2]; simp only [Nat.sub_self, Nat.zero_le, ↓reduceIte, bgsCanonEdges, bgsRoundL]
@@ -1361,8 +1638,11 @@ private theorem eval_bgsSign_r0 (h : Hash) (skSeed : BitVec 128) (gd : GoodDiges
   refine ⟨_, Prod.ext ?_ (Prod.ext rfl ?_)⟩
   · rw [hr0.1]
     conv_rhs => rw [bgsTopLevel, bgsRoundRoots]
-    simp only [List.reverse_nil, List.nil_append, Nat.sub_self, Nat.zero_add, ↓reduceIte]
-    apply List.map_congr_left; intro ow _
+    rw [List.reverse_nil, List.nil_append]
+    dsimp only
+    rw [if_pos (by decide : (10 - 10 : Nat) = 0)]
+    refine congrArg (fun f => (List.range 16).flatMap f) (funext fun ow => ?_)
+    rw [Nat.sub_self, Nat.zero_add]
     unfold bgsRoundLeavesOf
     rw [if_neg (by decide : (0 : Nat) ≠ 11), show (11 - 0 - 1 : Nat) = 10 by decide]
   · rw [hr0.2]

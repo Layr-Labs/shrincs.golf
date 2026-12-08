@@ -27,8 +27,8 @@ the shape of P1's placeholder that `Scheme.signHtLayerM` binds to.
 * `wotsValidS`, `N_SKIP_0`, `N_SKIP_2`, `N_SKIP`, `card_validWotsS` (count certificate),
   `card_decodeHWotsTargetS_some` (accepted signer answers: `K_HIT_144 * N_SKIP l * 2^112`).
 
-Row handling: `N_SKIP l` is the row DP of the current `Params` row (`V = [410, 410, 536, 410]`).
-Literals: `N_SKIP_0` (layers 0, 1, 3, `V = 410`) and `N_SKIP_2` (layer 2, `V = 536`), both reproduced
+Row handling: `N_SKIP l` is the row DP of the current `Params` row (`V = [410, 410, 546, 410]`).
+Literals: `N_SKIP_0` (layers 0, 1, 3, `V = 410`) and `N_SKIP_2` (layer 2, `V = 546`), both reproduced
 by an independent DP, via `nSkip_eq_0` .. `nSkip_eq_3`.
 -/
 
@@ -963,8 +963,8 @@ def N_SKIP (l : Nat) : Nat := skipEvalN (htW l - 2) (htL l) (htV l)
 /-- Signer-valid codewords on layers `0, 1, 3` (`L = 22, w = 43, V = 410`). -/
 abbrev N_SKIP_0 : Nat := 3809332711564284705304388072981331
 
-/-- Signer-valid codewords on layer `2` (`L = 20, w = 64, V = 536`). -/
-abbrev N_SKIP_2 : Nat := 3343906275095530332355643609441215
+/-- Signer-valid codewords on layer `2` (`L = 20, w = 64, V = 546`). -/
+abbrev N_SKIP_2 : Nat := 3794700073067506638255001890174880
 
 theorem nSkip_eq_0 : N_SKIP 0 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_1 : N_SKIP 1 = N_SKIP_0 := by decide +kernel

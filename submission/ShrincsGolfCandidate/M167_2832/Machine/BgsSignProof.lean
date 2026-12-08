@@ -83,7 +83,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
   have hr11 := SimRun.steps_then hstP (bs_r11_spec hc skSeed gd carry sp' hsp'8 hsp'Lo hsp'Hi s1 hs1pc hs1sk hs1ro hs1dm hs1_sp hs1_8)
   have hw_p : ∀ r ∈ [(sp.toNat - 80, sp.toNat)], ∃ r' ∈ bgsSignRange sp, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
     intro r hr; simp at hr; subst hr; unfold bgsSignRange
-    exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), by omega, le_rfl⟩
+    exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))))), by omega, le_rfl⟩
   have hw_r11 : ∀ r ∈ bsRoundFullRange sp' ADDR_BGS_ROWA 11, ∃ r' ∈ bgsSignRange sp, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
     intro r hr; unfold bsRoundFullRange bsRoundRange at hr; simp only [↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
     unfold bgsSignRange; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -91,18 +91,18 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
     · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), le_rfl, le_rfl⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), by omega, le_rfl⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), by decide, by decide⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), by decide, by decide⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), by omega, le_rfl⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), by omega, by omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))))), by omega, by omega⟩
   have hw_mid : ∀ r ∈ bsMidRange sp' 10, ∃ r' ∈ bgsSignRange sp, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
     intro r hr; unfold bsMidRange at hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     unfold bgsSignRange; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
     · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, le_rfl⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), by omega, by omega⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), le_rfl, by omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), le_rfl, le_rfl⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), by omega, le_rfl⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), by omega, by omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))))), by omega, by omega⟩
   have hw_r0 : ∀ r ∈ bsRoundFullRange sp' ADDR_BGS_TOP 0, ∃ r' ∈ bgsSignRange sp, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
     intro r hr; unfold bsRoundFullRange bsRoundRange at hr; simp only [show ¬(0 = 11) by decide, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
     unfold bgsSignRange; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
@@ -111,7 +111,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), by omega, by omega⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), by decide, by decide⟩
     · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), by omega, le_rfl⟩
-    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))), by omega, by omega⟩
+    · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))))), by omega, by omega⟩
   unfold bgsSignFtsM
   have h1 := hr11.bind
     (ideal₂ := fun r11 =>

@@ -815,23 +815,32 @@ private theorem probEvent_parentHit_le
         simpa only [siteRedBound, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] using
           (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | bgsLeafGL pos layer owner leaf =>
-    let nextOw : Fin (bgsNumOwners (layer.val + 1)) :=
+    -- PR: two parents (the child's depth-0 edge tops), bounded exactly like a non-root `bgsNode`.
+    let nextL : Fin BGS_ROUNDS := ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩
+    let nextOw : Fin (bgsNumOwners nextL.val) :=
       ⟨(owner.val % 16) * 16 + leaf.val, by
         have h1 : owner.val % 16 < 16 := Nat.mod_lt _ (by decide)
         have h2 : leaf.val < 16 := leaf.isLt
-        simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩
-    let ps : Site := bgsOwnerRootSite pos ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩ nextOw
-    by_cases hdisc : Disclosed sd sw (.inr ps)
-    · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
-          (.bgsLeafGL pos layer owner leaf) xs | sampleRem D sd sw v0] = 0 := by
-        rw [probEvent_eq_zero_iff]; intro p _ hpm
-        obtain ⟨u, hu, hnot⟩ := hpm.1
-        simp only [parents, List.mem_singleton] at hu; subst hu; exact hnot hdisc
-      rw [h0, zero_add]; exact mC_le_mA.trans mA_le_cMax
-    · have hsr : siteRedBound ps = mC := by
-        simp only [ps, bgsOwnerRootSite, siteRedBound, Nat.add_eq_zero_iff, one_ne_zero, and_false, false_and, ↓reduceIte]
-      have hbd := hsingle 0 (.inr ps) mC rfl hdisc
-        (fun g => (probEvent_sampleRem_site hSite hdisc g).trans (le_of_eq hsr))
+        simp only [nextL, bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩
+    let depth : Fin (bgsRoundL nextL.val) := ⟨0, bgsRoundL_pos nextL.val⟩
+    let cap1 : Fin (bgsRoundCap nextL.val depth.val) :=
+      ⟨bgsRoundCap nextL.val depth.val - 1, by have := bgsRoundCap_pos depth.isLt; omega⟩
+    let s0 : Site := .bgsEdge pos nextL nextOw depth ⟨0, by first | positivity | simp [depth]⟩ cap1
+    let s1 : Site := .bgsEdge pos nextL nextOw depth ⟨1, by first | simp [depth] | exact Nat.one_lt_two_pow (by omega)⟩ cap1
+    by_cases hd0 : Disclosed sd sw (.inr s0)
+    · by_cases hd1 : Disclosed sd sw (.inr s1)
+      · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
+            (.bgsLeafGL pos layer owner leaf) xs | sampleRem D sd sw v0] = 0 := by
+          rw [probEvent_eq_zero_iff]; intro p _ hpm
+          obtain ⟨u, hu, hnot⟩ := hpm.1
+          simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
+          rcases hu with rfl | rfl
+          · exact hnot hd0
+          · exact hnot hd1
+        rw [h0, zero_add]; exact mC_le_mA.trans mA_le_cMax
+      · have hbd := hsingle 1 (.inr s1) mC rfl hd1 (fun g => probEvent_sampleRem_site hSite hd1 g)
+        exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
+    · have hbd := hsingle 0 (.inr s0) mC rfl hd0 (fun g => probEvent_sampleRem_site hSite hd0 g)
       exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | htF l tree leaf ci step =>
     by_cases hdisc : Disclosed sd sw (htChainLabel l tree leaf ci step.val (Nat.le_of_lt step.isLt))

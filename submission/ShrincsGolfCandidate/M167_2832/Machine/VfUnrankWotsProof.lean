@@ -118,7 +118,7 @@ private theorem uwm_split_spec {image : Image} {base : Word}
     (ly rk : Nat) (hly : ly < 4) (hrk : rk < N_HTX ly)
     (u2 : MachineState)
     (hdpA1 : Dp0InMem u2 ADDR_DP0_A 11 43 410)
-    (hdpB1 : Dp0InMem u2 ADDR_DP0_B 11 64 536)
+    (hdpB1 : Dp0InMem u2 ADDR_DP0_B 11 64 546)
     (hcum1 : CumAInMem u2)
     (hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * (if ly = 2 then 73 else 27)))
     (hu2_11 : u2.getReg .x11 = BitVec.ofNat 64 (rk % 2 ^ 64))
@@ -132,8 +132,8 @@ private theorem uwm_split_spec {image : Image} {base : Word}
     (hrem' : rem' = if rem < cnt0 then rem else rem - cnt0)
     (hrCnt : rCnt = dpAtMost (htW ly) (htW ly - 2) (htHalfL1 ly) (1 - c0) (htV ly - s0)) :
     ∃ u3 : MachineState, ∃ stS cycS : Nat,
-      stS ≤ (if ly = 2 then 17791 else 175) ∧
-      cycS ≤ (if ly = 2 then 27497 else 180) ∧
+      stS ≤ (if ly = 2 then 18054 else 175) ∧
+      cycS ≤ (if ly = 2 then 27900 else 180) ∧
       Steps image u2 stS cycS u3 ∧
       u3.pc = base + BitVec.ofNat 64 (4 * 124) ∧
       s0 ≤ htV ly ∧ rem' < 2 ^ 128 ∧ 0 < rCnt ∧
@@ -157,12 +157,12 @@ private theorem uwm_split_spec {image : Image} {base : Word}
     set v := uwmSymSbInit.res.st.toState u2 _ with hv
     have hregSbI : RegsPreserved [.x5, .x6, .x7, .x23, .x28] u2 v := SymState.regsPreserved (by decide) u2 _
     have hmemSbI : ∀ a, v.getMem a = u2.getMem a := SymState.memEq_of_nil uwmMemSbInit u2 _
-    have hdpBv : Dp0InMem v ADDR_DP0_B 11 64 536 := fun k hk =>
+    have hdpBv : Dp0InMem v ADDR_DP0_B 11 64 546 := fun k hk =>
       ⟨fun j hj => by rw [hmemSbI]; exact (hdpB1 k hk).1 j hj,
        fun sv hsv => by rw [hmemSbI]; exact (hdpB1 k hk).2 sv hsv⟩
     obtain ⟨u3, stL, cycL, hstL_le, hcycL_le, hstL, hu3pc, hs0_le, hremLt, hrem128, hrPos,
             hu3_23, hu3_24, hu3_10, hu3_11, hu3_12, hregL, hmemL⟩ :=
-      uwm_sb_loop_spec hcode 536 0 rk (by decide) (by simpa [mitmPref] using hrk) v hdpBv
+      uwm_sb_loop_spec hcode 546 0 rk (by decide) (by simpa [mitmPref] using hrk) v hdpBv
         (by simp only [hv, SymState.toState_pc, uwmSymSbInit.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
         (by simp [hv, uwmSymSbInit.res, RegFile.get, E.eval])
         (by simp only [hv, SymState.toState_getReg, uwmSymSbInit.res, RegFile.get, E.eval, BinOp.eval]; rfl)
@@ -185,7 +185,7 @@ private theorem uwm_split_spec {image : Image} {base : Word}
       · have hc01 : c0 = 1 := by rw [hc0, if_neg hlt0]
         have hr1 : rem' = rem - cnt0 := by rw [hrem', if_neg hlt0]
         rw [hc01, hr1, hrCnt, hc01, Nat.sub_self]
-        have hsum : mitmCnt 64 62 9 11 536 s0 = cnt0 + dpCnt 64 62 9 1 s0 * dpAtMost 64 62 11 0 (536 - s0) := by
+        have hsum : mitmCnt 64 62 9 11 546 s0 = cnt0 + dpCnt 64 62 9 1 s0 * dpAtMost 64 62 11 0 (546 - s0) := by
           rw [hcnt0]; unfold mitmCnt mitmCnt1; rfl
         omega
     exact ⟨u3, 9 + stL, 9 + cycL, by omega, by omega,
@@ -525,7 +525,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
     (s : MachineState) (hpc : s.pc = base)
     (hro : RodataAt s)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 410)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 64 536)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 64 546)
     (hcum : CumAInMem s)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
     (hspLo : 0x50000 ≤ (s.getReg .x2).toNat)
@@ -536,8 +536,8 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
     let digs := unrankWots ly rk
     let sp := s.getReg .x2
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ (if ly = 2 then 26600 else 7200) ∧
-      cyc ≤ (if ly = 2 then 37600 else 8400) ∧
+      st ≤ (if ly = 2 then 26500 else 6910) ∧
+      cyc ≤ (if ly = 2 then 38050 else 8220) ∧
       Steps image s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       WotsDigsInMem t digs (htL ly) ∧
@@ -639,7 +639,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hdpA1 : Dp0InMem u1 ADDR_DP0_A 11 43 410 :=
     hdpA.of_memEqOutside hmemSave (by decide) (by decide) (by decide)
       (by intro r hr; simp at hr; subst hr; right; change 0x10000 + 12 * 8192 ≤ _; omega)
-  have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 64 536 :=
+  have hdpB1 : Dp0InMem u1 ADDR_DP0_B 11 64 546 :=
     hdpB.of_memEqOutside hmemSave (by decide) (by decide) (by decide)
       (by intro r hr; simp at hr; subst hr; right; change 0x28000 + 12 * 8192 ≤ _; omega)
   have hcum1 : CumAInMem u1 :=
@@ -664,7 +664,7 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
   have hL1_le : htHalfL1 ly ≤ 11 := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL1]
   have hL0_pos : 1 ≤ htHalfL0 ly := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL0]
   have hL1_pos : 1 ≤ htHalfL1 ly := by clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htHalfL1]
-  have hV_ly : htV ly = if ly = 2 then 536 else 410 := by
+  have hV_ly : htV ly = if ly = 2 then 546 else 410 := by
     clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htV] at hly ⊢
   have hL_eq : htL ly = if ly = 2 then 20 else 22 := by
     clear * - hly; rcases ly with _ | _ | _ | _ | k <;> simp [htL] at hly ⊢
@@ -996,13 +996,13 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
        (hsp_unchanged 11 (by decide)).trans hsaved.2.2.2.2.2.2.2.2.2.2.2.1,
        (hsp_unchanged 12 (by decide)).trans hsaved.2.2.2.2.2.2.2.2.2.2.2.2⟩ hsp_eq
   have hstTot := hstSave.trans (hstMeta.trans (hstS.trans (hjal.trans (hstDm.trans (hstML.trans (hstL.trans (hstMR.trans (hstR.trans (hstS1.trans hstRes)))))))))
-  have hst_bd : 14 + 13 + stS + 1 + stDm + 7 + stL + 4 + stR + stS1 + 15 ≤ (if ly = 2 then 26600 else 7200) := by
+  have hst_bd : 14 + 13 + stS + 1 + stDm + 7 + stL + 4 + stR + stS1 + 15 ≤ (if ly = 2 then 26500 else 6910) := by
     have hadd := htL_eq_half_add ly
     clear * - hstS_le hstDm_le hstL_le hstR_le hstS1_le hV_ly hL_eq hadd hs0_le hL0_pos hL1_pos hL0_le hL1_le hW54
     dsimp only [s0] at hs0_le hstL_le hstR_le
     rw [hV_ly] at hs0_le hstR_le; rw [hL_eq] at hstS1_le hadd
     split_ifs at hstS_le hs0_le hstR_le hstS1_le hadd ⊢ <;> omega
-  have hcyc_bd : 14 + 13 + cycS + 1 + cycDm + 7 + cycL + 4 + cycR + stS1 + 15 ≤ (if ly = 2 then 37600 else 8400) := by
+  have hcyc_bd : 14 + 13 + cycS + 1 + cycDm + 7 + cycL + 4 + cycR + stS1 + 15 ≤ (if ly = 2 then 38050 else 8220) := by
     have hadd := htL_eq_half_add ly
     clear * - hcycS_le hcycDm_le hcycL_le hcycR_le hstS1_le hV_ly hL_eq hadd hs0_le hL0_pos hL1_pos hL0_le hL1_le hW54
     dsimp only [s0] at hs0_le hcycL_le hcycR_le

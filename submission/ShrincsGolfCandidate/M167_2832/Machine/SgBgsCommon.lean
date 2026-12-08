@@ -37,10 +37,12 @@ structure BgsOwnerCode (image : Image) : Prop where
   hmm  : CodeAt image SG_PC_hash_merge_m CODE_hash_merge_m
   rc   : CodeAt image SG_PC_run_chain CODE_run_chain
   bbo  : CodeAt image SG_PC_bgs_build_owner CODE_bgs_build_owner
+  /-- Leaf-fold export stub (`pr_export_SG`, 12 words appended after the sign code). -/
+  prx  : CodeAt image 0x3520#64 CODE_pr_export_SG
 
 theorem bgsOwnerCode_SG : BgsOwnerCode signImage :=
   ⟨codeAt_SG_hout_node_c1, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m,
-   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner⟩
+   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner, codeAt_pr_export_SG⟩
 
 theorem bgsAccessValid8 {a : Word} (hhi : a.toNat + 8 ≤ MEMORY_BYTES) (hal : a.toNat % 8 = 0) :
     accessValid a 8 = true :=

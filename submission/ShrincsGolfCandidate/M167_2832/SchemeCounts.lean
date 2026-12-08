@@ -171,7 +171,7 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
   rcases evalWithAnswerFn h (buildL3HeapM (skSeedOf sk) true) with ⟨_, pkOpt⟩
   dsimp only; rw [compBlocks_pure, Nat.add_zero]
 
-/-! ### Universal Verifier Compression Bound (`≤ 2,322` blocks for EVERY `h, pk, msg, sig`) -/
+/-! ### Universal Verifier Compression Bound (`≤ 2,306` blocks for EVERY `h, pk, msg, sig`) -/
 
 private theorem unrankL_sum3 (rk : Fin BGS_NL) :
     (unrankL rk.val).getD 0 0 + (unrankL rk.val).getD 1 0 + (unrankL rk.val).getD 2 0 = BGS_EL := by
@@ -211,20 +211,27 @@ theorem compBlocks_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat) (eds :
       rw [show k + 1 + x = k + (x + 1) by omega]
     rw [hsumEq]; simp only [Nat.add_zero]; omega
 
-theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 45 := by
+theorem compBlocks_bgsVerifyTopM (h : Hash) (pos ri owner : Nat) (eds : List Node) (ds : List Nat)
+    (idx : Nat) (cur : Node) :
+    compBlocks h (bgsVerifyTopM pos ri owner eds ds idx cur) = bgsRoundCap ri 0 + ds.getD 0 0 := by
+  unfold bgsVerifyTopM
+  rw [compBlocks_bind, compBlocks_bgsGuardChainM, compBlocks_bind, compBlocks_bgsGuardChainM,
+    compBlocks_pure, Nat.add_zero]
+
+theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (child : Node × Node) :
+    compBlocks h (bgsVerifyRoundM gd p 11 child) = 44 := by
   unfold bgsVerifyRoundM
   have hsum := unrankL_sum3 gd.rk11
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
   simp only [↓reduceIte, compBlocks_bind, compBlocks_bgsGuardChainM, compBlocks_bgsVerifyOwnerClimbM,
-    bgsRoundL, hds]
+    compBlocks_bgsVerifyTopM, bgsRoundL, hds]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub,
     bgsRoundCap, show (11 : Nat) ≠ 0 by decide, ↓reduceIte, capL, BGS_EL] at hsum ⊢
   omega
 
 theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedSig)
-    {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 38 := by
+    {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (child : Node × Node) :
+    compBlocks h (bgsVerifyRoundM gd p ri child) = 37 := by
   unfold bgsVerifyRoundM
   have hr11 : ri ≠ 11 := by omega
   have hr0 : ri ≠ 0 := by omega
@@ -233,18 +240,19 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   have hds : gd.roundDigits ri = BgsCode.unrankM (gd.rkM ⟨ri - 1, hsub⟩).val := by
     unfold GoodDigest.roundDigits; simp [hr0, hr11, hsub]
   simp only [hr11, ↓reduceIte, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsLeafGL,
-    compBlocks_pure, compBlocks_bgsVerifyOwnerClimbM, bgsRoundL, hds]
+    compBlocks_pure, compBlocks_bgsVerifyOwnerClimbM, compBlocks_bgsVerifyTopM, bgsRoundL, hds]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub,
     bgsRoundCap, hr0, hr11, ↓reduceIte, capM, BGS_EM] at hsum ⊢
   omega
 
-theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 48 := by
+theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (child : Node × Node) :
+    compBlocks h (bgsVerifyRoundM gd p 0 child) = 47 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
   simp only [show (0 : Nat) ≠ 11 by decide, ↓reduceIte, compBlocks_bind, compBlocks_hQuery,
-    blocks_wireBgsLeafGL, compBlocks_pure, compBlocks_bgsVerifyOwnerClimbM, bgsRoundL, hds]
+    blocks_wireBgsLeafGL, compBlocks_pure, compBlocks_bgsVerifyOwnerClimbM, compBlocks_bgsVerifyTopM,
+    bgsRoundL, hds]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub,
     bgsRoundCap, ↓reduceIte, cap0, BGS_E0] at hsum ⊢
   omega
@@ -260,12 +268,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 476 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 465 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 473 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 473
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS (0, 0)) = 461 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 (0, 0)) = 461
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 48 + 38 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 47 + 37 * rem := by
       intro rem
       induction rem with
       | zero =>
@@ -278,7 +286,8 @@ theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
         omega
     rw [show (12 : Nat) = 11 + 1 from rfl, bgsVerifyRoundsM, compBlocks_bind,
       compBlocks_bgsVerifyRoundM_11, hmid 10 _ le_rfl]
-  rw [compBlocks_bind, hrounds, compBlocks_bind, compBlocks_bgsVerifyMerkleM, compBlocks_pure]
+  rw [compBlocks_bind, hrounds, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsNode,
+    compBlocks_bind, compBlocks_bgsVerifyMerkleM, compBlocks_pure]
   simp [sliceMerkle, BGS_U_LOG]
 
 theorem compBlocks_htVerifyChainsM (h : Hash) (ly tree lf s1i chainOff : Nat)

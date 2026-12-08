@@ -4,8 +4,9 @@ import ShrincsGolfCandidate.M167_2832.Machine.W2826Images
 /-!
 # `M167_2832` BGS-CC Single-Round Verification Proof (`VfBgsVerifyRounds.lean`)
 
-Proves lockstep `SimRun` refinement for one round (`[21..181]` of `CODE_bgs_verify`)
-against `Scheme.bgsVerifyRoundM`.
+Proves lockstep `SimRun` refinement for one machine iteration (`[21..181]` of `CODE_bgs_verify`)
+against `VfBgsLeafFoldSpec.lfRoundM` (leaf fold: the round leaf of iterations `ri ≤ 10` is the carried node,
+`[72]` jumps straight to `[90]`; the kind-4 leaf is hashed by the stub inside the next iteration's climb).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyRounds
@@ -27,6 +28,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.VfUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyClimb
+open ShrincsGolfCandidate.M167_2832.Machine.VfBgsLeafFoldSpec
 open ShrincsGolfCandidate.M167_2832.Machine.W2826Search
 open ShrincsGolfCandidate.M167_2832.Machine.W2826Unrank
 open ShrincsGolfCandidate.M167_2832.Machine.W2826Images
@@ -90,24 +92,11 @@ private theorem bvIndepRLeaf11Post : allPcIndep bvRLeaf11Post = true := rfl
 private theorem bvMemRLeaf11Post : bvSymRLeaf11Post.res.st.mem = [] := rfl
 private theorem bvPresRLeaf11Post : regFilePreserved [.x18, .x19, .x20] bvSymRLeaf11Post.res.st.regs = true := rfl
 
-private def bvRLeafGLPre : List (BitVec 32) := sliceCode CODE_bgs_verify 72 12
-shrincs_block bvSymRLeafGLPre := symRun {} bvRLeafGLPre 0x1000#64 16
-private theorem bvIndepRLeafGLPre : allPcIndep bvRLeafGLPre = true := rfl
-private theorem bvMemRLeafGLPre : bvSymRLeafGLPre.res.st.mem = [] := rfl
-private theorem bvPresRLeafGLPre :
-    regFilePreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] bvSymRLeafGLPre.res.st.regs = true := rfl
-
-private def bvRLeafGLMid : List (BitVec 32) := sliceCode CODE_bgs_verify 85 1
-shrincs_block bvSymRLeafGLMid := symRun {} bvRLeafGLMid 0x1000#64 4
-private theorem bvIndepRLeafGLMid : allPcIndep bvRLeafGLMid = true := rfl
-private theorem bvMemRLeafGLMid : bvSymRLeafGLMid.res.st.mem = [] := rfl
-private theorem bvPresRLeafGLMid : regFilePreserved [.x13] bvSymRLeafGLMid.res.st.regs = true := rfl
-
-private def bvRLeafGLPost : List (BitVec 32) := sliceCode CODE_bgs_verify 87 3
-shrincs_block bvSymRLeafGLPost := symRun {} bvRLeafGLPost 0x1000#64 6
-private theorem bvIndepRLeafGLPost : allPcIndep bvRLeafGLPost = true := rfl
-private theorem bvMemRLeafGLPost : bvSymRLeafGLPost.res.st.mem = [] := rfl
-private theorem bvPresRLeafGLPost : regFilePreserved [.x18, .x19, .x20] bvSymRLeafGLPost.res.st.regs = true := rfl
+private def bvRLeafJ : List (BitVec 32) := sliceCode CODE_bgs_verify 72 1
+shrincs_block bvSymRLeafJ := symRun {} bvRLeafJ 0x1000#64 4
+private theorem bvIndepRLeafJ : allPcIndep bvRLeafJ = true := rfl
+private theorem bvMemRLeafJ : bvSymRLeafJ.res.st.mem = [] := rfl
+private theorem bvPresRLeafJ : regFilePreserved [] bvSymRLeafJ.res.st.regs = true := rfl
 
 private def bvRClimbInit : List (BitVec 32) := sliceCode CODE_bgs_verify 90 1
 shrincs_block bvSymRClimbInit := symRun {} bvRClimbInit 0x1000#64 4
@@ -121,13 +110,19 @@ private theorem bvIndepRDec : allPcIndep bvRDec = true := rfl
 private theorem bvMemRDec : bvSymRDec.res.st.mem = [] := rfl
 private theorem bvPresRDec : regFilePreserved [.x9] bvSymRDec.res.st.regs = true := rfl
 
+/-- Hash blocks of machine iteration `ri` (the leaf of iterations `ri ≤ 10` moved into iteration `ri + 1`). -/
+def lfRoundBlocks (ri : Nat) : Nat :=
+  if ri = 0 then 47 else if ri = 11 then 45 else 37
+
 def bvRoundClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30, .x31]
 
-/-- Single round of `bv_round_loop` (`[21..181]`) matching `Scheme.bgsVerifyRoundM gd p ri childRoot`. -/
+/-- Single iteration of `bv_round_loop` (`[21..181]`) matching `lfRoundM gd p ri childRoot`
+    (`childRoot` = the node carried from the previous iteration; ignored at `ri = 11`). -/
 theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
+    (htw : CodeAt image (base + BitVec.ofNat 64 (4 * 550)) CODE_pr_tweak_VF)
     (hucw : CodeAt image (base - 0xcfc#64) CODE_unrank_cw)
     (hws : CodeAt image (base + 0x830#64) CODE_cw_wsearch_body)
     (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
@@ -147,9 +142,9 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hx18 : s.getReg .x18 = nodeLo0 childRoot)
     (hx19 : s.getReg .x19 = nodeLo1 childRoot)
     (hx20 : s.getReg .x20 = BitVec.ofNat 64 (nodeHiBit childRoot)) :
-    let overhead := if ri = 11 then 800 else if ri = 0 then 930 else 916
-    let blks := bgsRoundBlocks ri
-    SimRun image s (bgsVerifyRoundM gd p ri childRoot) (overhead + 19 * blks)
+    let overhead := if ri = 11 then 836 else if ri = 0 then 968 else 954
+    let blks := lfRoundBlocks ri
+    SimRun image s (lfRoundM gd p ri childRoot) (overhead + 19 * blks)
       (fun t res c =>
         t.pc = (if 0 < ri then base + BitVec.ofNat 64 (4 * 21) else base + BitVec.ofNat 64 (4 * 182)) ∧
         t.getReg .x9 = (if 0 < ri then BitVec.ofNat 64 (ri - 1) else 0xffffffffffffffff#64) ∧
@@ -405,11 +400,9 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     if ri = 11 then
       bgsGuardChainM gd.posNat 11 (gd.owner 11) 2 (gd.leaf 11)
         (capL 2 - (gd.roundDigits 11).getD 2 0) ((gd.roundDigits 11).getD 2 0) (p.step1 ⟨0, by decide⟩)
-    else do
-      let ans ← hQuery (wireBgsLeafGL gd.posNat ri (gd.owner ri) (gd.leaf ri) childRoot)
-      pure (chainNodeOf ans)
-  set leafBlks : Nat := if ri = 11 then (gd.roundDigits 11).getD 2 0 else 1
-  have hleaf_sim : SimRun image u5 leafM (if ri = 11 then 46 + 19 * leafBlks else 51)
+    else pure childRoot
+  set leafBlks : Nat := if ri = 11 then (gd.roundDigits 11).getD 2 0 else 0
+  have hleaf_sim : SimRun image u5 leafM (if ri = 11 then 46 + 19 * leafBlks else 1)
       (fun u6 leafNd cL =>
         u6.pc = base + BitVec.ofNat 64 (4 * 90) ∧
         u6.getReg .x18 = nodeLo0 leafNd ∧ u6.getReg .x19 = nodeLo1 leafNd ∧
@@ -417,8 +410,8 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
         RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
           .x18, .x19, .x20, .x28, .x29, .x30, .x31] u5 u6 ∧
         MemEqOutside [(0x1000, 0x1060)] u5 u6 ∧
-        cL.steps ≤ (if ri = 11 then 46 + 19 * leafBlks else 51) ∧
-        cL.cycles ≤ (if ri = 11 then 46 + 151 * leafBlks else 35 + 151 * leafBlks) ∧
+        cL.steps ≤ (if ri = 11 then 46 + 19 * leafBlks else 1) ∧
+        cL.cycles ≤ (if ri = 11 then 46 + 151 * leafBlks else 1) ∧
         cL.blocks = leafBlks ∧ cL.calls = leafBlks) := by
     by_cases hr11 : ri = 11
     · subst hr11
@@ -516,120 +509,31 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
         simp only [hu5, SymState.toState_pc, bvSymRPostUnrank.res, E.eval, CmpOp.eval,
           hreg_s4 .x9 (by decide), hx9, bne_iff_ne, if_pos hne11]
         exact bv_reloc_off base _ _ _ rfl
-      have hsubGL : CodeAt image (base + BitVec.ofNat 64 (4 * 72)) bvRLeafGLPre := by
-        simpa [bvRLeafGLPre, sliceCode] using CodeAt.sub hcode 72 12 (by decide)
-      have hstGL := symRun_reloc bvSymRLeafGLPre bvIndepRLeafGLPre hsubGL u5 hu5pc
-        (by simp [Result.obligs, bvSymRLeafGLPre.res, Oblig.all])
-      set u5a := bvSymRLeafGLPre.res.st.toState u5 _ with hu5a
-      have hu5apc : u5a.pc = base + BitVec.ofNat 64 (4 * 84) := by
-        simp only [hu5a, SymState.toState_pc, bvSymRLeafGLPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-      have hregGL : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u5 u5a :=
-        SymState.regsPreserved bvPresRLeafGLPre u5 _
-      have hmem5a : ∀ a, u5a.getMem a = u5.getMem a := SymState.memEq_of_nil bvMemRLeafGLPre u5 _
-      have hf84 : fetch image u5a = some (.base (.JAL .x1 (-4092#21))) := by
-        rw [CodeAt.fetch_at hcode 84 0x804ff0ef#32 bv_insn_84 u5a hu5apc]; rfl
-      have hj84 := Steps.of_jal_ra hf84
-      set u5j := (u5a.setReg .x1 (u5a.pc + 4#64)).setPC (u5a.pc + signExtend21 (-4092#21)) with hu5j
-      have hu5jpc : u5j.pc = base - 0xeac#64 := by
-        rw [hu5j]; change u5a.pc + signExtend21 (-4092#21) = _
-        rw [hu5apc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 84) + signExtend21 (-4092#21) = -0xeac#64 by decide,
-          BitVec.sub_eq_add_neg]
-      have hu5j_ra : u5j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 85) := by
-        rw [hu5j, jal_getReg_x1, hu5apc, BitVec.add_assoc,
-          show BitVec.ofNat 64 (4 * 84) + 4#64 = BitVec.ofNat 64 (4 * 85) from rfl]
-        exact bv_ret_align hcode 85
-      have hhmmGL := hashMergeM_spec hhmm u5j hu5jpc KIND_BGS_LEAF ri
-        (bgsWord1 gd.posNat 0 (gd.owner ri)) (gd.leaf ri) 0 0#129 childRoot
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
-            simp only [hu5a, SymState.toState_getReg, bvSymRLeafGLPre.res, RegFile.get, E.eval, BinOp.eval,
-              hreg_s5 .x9 (by decide), hx9, hu5_23,
-              show (12#64 : Word).toNat % 64 = 12 from rfl, show (16#64 : Word).toNat % 64 = 16 from rfl]
-            exact packHdr0_bgsLeafGL_rv64 ri (gd.leaf ri) (by omega) (lt_trans (gd_leaf_lt gd ri) (by decide)))
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
-            simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, hu5_24])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]; simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, nodeLo0])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]; simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, nodeLo1])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]; simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, nodeHiBit])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
-            simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, hreg_s5 .x18 (by decide), hx18])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
-            simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, hreg_s5 .x19 (by decide), hx19])
-        (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
-            simp [hu5a, bvSymRLeafGLPre.res, RegFile.get, E.eval, hreg_s5 .x20 (by decide), hx20])
-      have hstP : Steps image u5 13 13 u5j :=
-        Steps.of_eq (hstGL.trans hj84) (by simp [bvSymRLeafGLPre.res]) (by simp [bvSymRLeafGLPre.res])
-      have hsubMid : CodeAt image (base + BitVec.ofNat 64 (4 * 85)) bvRLeafGLMid := by
-        simpa [bvRLeafGLMid, sliceCode] using CodeAt.sub hcode 85 1 (by decide)
-      have hsubPost : CodeAt image (base + BitVec.ofNat 64 (4 * 87)) bvRLeafGLPost := by
-        simpa [bvRLeafGLPost, sliceCode] using CodeAt.sub hcode 87 3 (by decide)
-      have hsimGL := SimRun.steps_then hstP hhmmGL
+      have hsubLJ : CodeAt image (base + BitVec.ofNat 64 (4 * 72)) bvRLeafJ := by
+        simpa [bvRLeafJ, sliceCode] using CodeAt.sub hcode 72 1 (by decide)
+      have hstLJ := symRun_reloc bvSymRLeafJ bvIndepRLeafJ hsubLJ u5 hu5pc
+        (by simp [Result.obligs, bvSymRLeafJ.res, Oblig.all])
+      set u6 := bvSymRLeafJ.res.st.toState u5 _ with hu6
+      have hregLJ : ∀ r, u6.getReg r = u5.getReg r := fun r => SymState.regsPreserved bvPresRLeafJ u5 _ r (by simp)
+      have hstLJ1 : Steps image u5 1 1 u6 := Steps.of_eq hstLJ (by simp [bvSymRLeafJ.res]) (by simp [bvSymRLeafJ.res])
       simp only [leafM, leafBlks, hr11, ↓reduceIte]
-      refine SimRun.bind_to hsimGL (k2 := 18) (fun u5b ans c1 hP1 _ => by
-        obtain ⟨c1', ⟨hu5bpc, hm0, hm8, hm16, _, hregHM, hmemHM, hc1'_eq⟩, _, hc1_eq⟩ := hP1
-        rw [hu5j_ra] at hu5bpc
-        have hstMid := symRun_reloc bvSymRLeafGLMid bvIndepRLeafGLMid hsubMid u5b hu5bpc
-          (by simp [Result.obligs, bvSymRLeafGLMid.res, Oblig.all])
-        set u5c := bvSymRLeafGLMid.res.st.toState u5b _ with hu5c
-        have hu5cpc : u5c.pc = base + BitVec.ofNat 64 (4 * 86) := by
-          simp only [hu5c, SymState.toState_pc, bvSymRLeafGLMid.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-        have hregMid : RegsPreserved [.x13] u5b u5c := SymState.regsPreserved bvPresRLeafGLMid u5b _
-        have hmem5c : ∀ a, u5c.getMem a = u5b.getMem a := SymState.memEq_of_nil bvMemRLeafGLMid u5b _
-        have hf86 : fetch image u5c = some (.base (.JAL .x1 (-4200#21))) := by
-          rw [CodeAt.fetch_at hcode 86 0xf99fe0ef#32 bv_insn_86 u5c hu5cpc]; rfl
-        have hj86 := Steps.of_jal_ra hf86
-        set u5cj := (u5c.setReg .x1 (u5c.pc + 4#64)).setPC (u5c.pc + signExtend21 (-4200#21)) with hu5cj
-        have hu5cjpc : u5cj.pc = base - 0xf10#64 := by
-          rw [hu5cj]; change u5c.pc + signExtend21 (-4200#21) = _
-          rw [hu5cpc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 86) + signExtend21 (-4200#21) = -0xf10#64 by decide,
-            BitVec.sub_eq_add_neg]
-        have hu5cj_ra : u5cj.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 87) := by
-          rw [hu5cj, jal_getReg_x1, hu5cpc, BitVec.add_assoc,
-            show BitVec.ofNat 64 (4 * 86) + 4#64 = BitVec.ofNat 64 (4 * 87) from rfl]
-          exact bv_ret_align hcode 87
-        obtain ⟨u5d, hstC1, hu5dpc, hu5d_10, hu5d_11, hu5d_12, hregC1, hmemC1⟩ :=
-          houtNodeChain_spec hhnc1 u5cj hu5cjpc ans
-            (by rw [hu5cj, jal_getReg_ne _ _ _ (by decide)]; simp [hu5c, bvSymRLeafGLMid.res, RegFile.get, E.eval])
-            (by rw [hu5cj, jal_getMem, hmem5c, hm0])
-            (by rw [hu5cj, jal_getMem, hmem5c, hm8])
-            (by rw [hu5cj, jal_getMem, hmem5c, hm16])
-        rw [hu5cj_ra] at hu5dpc
-        have hstPost := symRun_reloc bvSymRLeafGLPost bvIndepRLeafGLPost hsubPost u5d hu5dpc
-          (by simp [Result.obligs, bvSymRLeafGLPost.res, Oblig.all])
-        set u6 := bvSymRLeafGLPost.res.st.toState u5d _ with hu6
-        have hstAll : Steps image u5b 17 20 u6 :=
-          Steps.of_eq (hstMid.trans (hj86.trans (hstC1.trans hstPost)))
-            (by simp [bvSymRLeafGLMid.res, bvSymRLeafGLPost.res])
-            (by simp [bvSymRLeafGLMid.res, bvSymRLeafGLPost.res])
-        refine (SimRun.of_steps_val (chainNodeOf ans) hstAll).conseq (by decide) ?_
-        rintro u6' nd' c2 ⟨rfl, rfl, rfl⟩ _
-        refine ⟨by simp only [hu6, SymState.toState_pc, bvSymRLeafGLPost.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
-          by simp [hu6, bvSymRLeafGLPost.res, RegFile.get, E.eval, hu5d_10],
-          by simp [hu6, bvSymRLeafGLPost.res, RegFile.get, E.eval, hu5d_11],
-          by simp [hu6, bvSymRLeafGLPost.res, RegFile.get, E.eval, hu5d_12],
-          fun r hr => by
-            rw [SymState.regsPreserved bvPresRLeafGLPost u5d _ r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl <;> decide),
-                hregC1 r (by intro h; apply hr; simp [houtNodeC1Clob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
-                hu5cj, jal_getReg_ne _ _ _ (by intro h; apply hr; subst h; decide),
-                hregMid r (by intro h; apply hr; simp at h; subst h; decide),
-                hregHM r (by intro h; apply hr; simp [hashMergeMClob] at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
-                hu5j, jal_getReg_ne _ _ _ (by intro h; apply hr; subst h; decide),
-                hregGL r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)],
-          fun a ha => by
-            rw [SymState.memEq_of_nil bvMemRLeafGLPost, hmemC1, hu5cj, jal_getMem, hmem5c,
-                hmemHM a (by simpa [hashBufRange] using ha), hu5j, jal_getMem, hmem5a],
-          by simp [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero],
-          by simp [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero, ORACLE_QUERY_RISCV_CYCLES],
-          by simp [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero],
-          by simp [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero]⟩)
-        (by decide)
+      refine (SimRun.of_steps_val childRoot hstLJ1).conseq (by decide) ?_
+      rintro t nd c2 ⟨rfl, rfl, rfl⟩ _
+      exact ⟨by simp only [hu6, SymState.toState_pc, bvSymRLeafJ.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
+        by rw [hregLJ, hreg_s5 .x18 (by decide), hx18],
+        by rw [hregLJ, hreg_s5 .x19 (by decide), hx19],
+        by rw [hregLJ, hreg_s5 .x20 (by decide), hx20],
+        fun r _ => hregLJ r,
+        fun a _ => SymState.memEq_of_nil bvMemRLeafJ u5 _ a,
+        le_rfl, le_rfl, rfl, rfl⟩
   -- Compose pre + leaf + `[90]` (`bvClimbInit`) + `bv_climb_loop` + `[180..181]` (`bvRDec`)
   have hsimLeaf := SimRun.steps_then hstPre5 hleaf_sim
-  have hcompRound : bgsVerifyRoundM gd p ri childRoot =
+  have hcompRound : lfRoundM gd p ri childRoot =
       leafM >>= fun leafNd =>
-        bgsVerifyOwnerClimbM gd.posNat ri (gd.owner ri) (bgsRoundL ri)
+        lfClimbM gd ri (bgsRoundL ri)
           (sliceChains p (bgsRoundEdgeOff ri) (bgsRoundL ri)) (gd.roundDigits ri)
           (bgsRoundL ri) 0 (gd.leaf ri) leafNd := by
-    unfold bgsVerifyRoundM leafM; dsimp only; split_ifs with h11
+    unfold lfRoundM leafM; dsimp only; split_ifs with h11
     · subst h11; rfl
     · rfl
   rw [hcompRound]
@@ -638,16 +542,23 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1)
   have hblkTot : leafBlks + blkClimb = blks := by
     by_cases h0 : ri = 0
-    · subst h0; exact bgs_round_blocks_0 gd
+    · subst h0
+      have h := bgs_round_blocks_0 gd
+      change 1 + blkClimb = 48 at h
+      simp only [leafBlks, blks, lfRoundBlocks, show (0 : Nat) ≠ 11 by decide, ↓reduceIte]; omega
     · by_cases h11 : ri = 11
-      · subst h11; exact bgs_round_blocks_11 gd
-      · simpa only [leafBlks, blks, bgsRoundBlocks, h0, h11, ↓reduceIte] using
-          bgs_round_blocks_mid gd (by omega) (by omega)
+      · subst h11
+        have h := bgs_round_blocks_11 gd
+        change (gd.roundDigits 11).getD 2 0 + blkClimb = 45 at h
+        simp only [leafBlks, blks, lfRoundBlocks, show (11 : Nat) ≠ 0 by decide, ↓reduceIte]; omega
+      · have h := bgs_round_blocks_mid gd (ri := ri) (by omega) (by omega)
+        change 1 + blkClimb = 38 at h
+        simp only [leafBlks, blks, lfRoundBlocks, h0, h11, ↓reduceIte]; omega
   have hsubCI : CodeAt image (base + BitVec.ofNat 64 (4 * 90)) bvRClimbInit := by
     simpa [bvRClimbInit, sliceCode] using CodeAt.sub hcode 90 1 (by decide)
   have hsubDec : CodeAt image (base + BitVec.ofNat 64 (4 * 180)) bvRDec := by
     simpa [bvRDec, sliceCode] using CodeAt.sub hcode 180 2 (by decide)
-  refine SimRun.bind_to hsimLeaf (k2 := 3 + 148 * bgsRoundL ri + 19 * blkClimb) (fun u6 leafNd c1 hP1 _ => by
+  refine SimRun.bind_to hsimLeaf (k2 := 3 + 166 * bgsRoundL ri + 19 * blkClimb) (fun u6 leafNd c1 hP1 _ => by
     obtain ⟨c1', ⟨hu6pc, hu6_18, hu6_19, hu6_20, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
     have hstCI := symRun_reloc bvSymRClimbInit bvIndepRClimbInit hsubCI u6 hu6pc
       (by simp [Result.obligs, bvSymRClimbInit.res, Oblig.all])
@@ -681,9 +592,16 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
       rw [hregCI r (by intro h; apply hr; simp at h; subst h; decide),
           hregL r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide),
           hreg_s5 r (by intro h; apply hr; simp at h ⊢; rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)]
-    have hclimb := bv_climb_loop_spec hcode hrc hhmm hhnc1 hhnm hbase4 hsp8 hspLo hspHi gd p ri hri
-      (bgsRoundL ri - 1) 0 (gd.leaf ri) leafNd (by omega) (gd_leaf_lt gd ri) u7 hro7 hsig7 hdigs7 hsh7 hu7pc
-      (by rw [hreg_u7 .x2 (by decide), hx2]) (by rw [hreg_u7 .x9 (by decide), hx9])
+    have hrow7 : LfRows u7 gd ri :=
+      LfRows.of_memEqOutside hri (fun _ => ⟨hd.leaves (ri - 1) (by omega), hd.owners (ri - 1) (by omega)⟩) hmem7_s
+        (by intro rng hm; simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+            rcases hm with rfl | rfl | rfl
+            · right; decide
+            · left; decide
+            · left; show 0x11e0 ≤ sp.toNat + 104; omega)
+    have hclimb := bv_climb_loop_spec hcode htw hrc hhmm hhnc1 hhnm hbase4 hsp8 hspLo hspHi gd p ri hri
+      (bgsRoundL ri - 1) 0 (gd.leaf ri) leafNd (by omega) (gd_leaf_lt gd ri) u7 hro7 hsig7 hrow7 hdigs7 hsh7 hu7pc
+      (by rw [hreg_u7 .x2 (by decide), hx2]) (by rw [hreg_u7 .x8 (by decide), hx8]) (by rw [hreg_u7 .x9 (by decide), hx9])
       (by rw [hregCI .x18 (by decide), hu6_18]) (by rw [hregCI .x19 (by decide), hu6_19])
       (by rw [hregCI .x20 (by decide), hu6_20])
       (by rw [hregCI .x21 (by decide), hregL .x21 (by decide), hregPU .x21 (by decide), hu4_21])

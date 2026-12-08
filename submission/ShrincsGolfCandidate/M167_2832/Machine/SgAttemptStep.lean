@@ -308,23 +308,23 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       have hs7pr5 : RegsPreserved callerClob s5 s7 := (hs6r.sgWeaken (by decide)).sgComp hs7pr6
       have hs7_env : SgLoopEnv s7 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
         hs5_env.preserve hs7pr5 (by decide) hs7m5
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
       have hs7_dm : DecodedHMsgAt s7 gd carryW :=
-        hs5dm.of_memEqOutside hs7m5 (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+        hs5dm.of_memEqOutside hs7m5 (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
       have hs7_24 : s7.getReg .x24 = BitVec.ofNat 64 gd.lf3.val := (hs7pr5 .x24 (by decide)).trans hs5_24
       have hs7_25 : s7.getReg .x25 = BitVec.ofNat 64 gd.lf2.val := (hs7pr5 .x25 (by decide)).trans hs5_25
       have hs7_r0 : s7.getMem ADDR_R97 = BitVec.ofNat 64 ((rAt r0 trial).toNat % 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r0
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r0
       have hs7_r1 : s7.getMem (ADDR_R97 + 8#64) = BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r1
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r1
       have hs7_at0 : s7.getMem ADDR_CARRY_REM = BitVec.ofNat 64 (authTopRem % 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at0
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at0
       have hs7_at8 : s7.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (authTopRem / 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at8
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at8
       -- Call `ht_sign` (`140`)
       have hjalH := sg_jal hc.sg 140 0x2d5010ef#32 0x1ad4#21 rfl rfl s7 (by rw [hs7pc']; decide)
       set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1ad4#21)

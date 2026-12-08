@@ -156,16 +156,16 @@ def bgsRound11LeavesM (skSeed : BitVec 128) (pos owner : Nat)
       bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem (e1 :: e0 :: acc) sv'
 
 /-- Build the 16 guardless leaves of a round `ri ∈ 0..10` (`L = 4` GL) owner using Sparse De Bruijn
-    child roots `nextRoots[(owner % 16) * 16 + lf]`. -/
-def bgsRoundGLLeavesM (pos ri owner : Nat) (nextRoots : List Node) :
+    child ends: child `c = (owner % 16) * 16 + lf` has its two guarded depth-0 nodes at
+    `nextEnds[2c], nextEnds[2c+1]` (PR: per-parent root merge). -/
+def bgsRoundGLLeavesM (pos ri owner : Nat) (nextEnds : List Node) :
     Nat → List Node → OracleComp HashSpec (List Node)
   | 0, acc => pure acc.reverse
   | rem + 1, acc => do
       let lf := 16 - (rem + 1)
-      let baseChild := (owner % 16) * 16
-      let nr := nextRoots.getD (baseChild + lf) 0
-      let ans ← hQuery (wireBgsLeafGL pos ri owner lf nr)
-      bgsRoundGLLeavesM pos ri owner nextRoots rem (chainNodeOf ans :: acc)
+      let c := (owner % 16) * 16 + lf
+      let ans ← hQuery (wireBgsLeafGL pos ri owner lf (nextEnds.getD (2 * c) 0) (nextEnds.getD (2 * c + 1) 0))
+      bgsRoundGLLeavesM pos ri owner nextEnds rem (chainNodeOf ans :: acc)
 
 /-- Guard every node at level `d` of a BGS owner tree left-to-right, saving the sibling `sibPos`. -/
 def bgsEdgeGuardListM (pos ri owner d cap : Nat) (sibPos : Option Nat) (ed : Nat) :
@@ -200,34 +200,46 @@ def bgsClimbOwnerM (pos ri owner L : Nat) (activeLeaf : Option Nat) (digs : List
       let nxt ← bgsNodeMergeListM pos ri owner d 0 edgeOut []
       bgsClimbOwnerM pos ri owner L activeLeaf digs rem (k + 1) nxt (saved.getD 0 :: edges)
 
+/-- Owner tree above the leaves (PR): climb `L - 1` levels, then guard the two level-1 nodes at
+    depth `0`; only round `0` merges them into its root. Returns `(top, outEdges)` where `top` is
+    `[root]` for `ri = 0` and the end pair `[L, R]` otherwise, and `outEdges` has length `L`
+    ordered by `d = 0..L-1`. -/
+def bgsOwnerTopM (pos ri owner L : Nat) (activeLeaf : Option Nat) (digs : List Nat) (cur : List Node) :
+    OracleComp HashSpec (List Node × List Node) := do
+  let (lvl1, eds1) ← bgsClimbOwnerM pos ri owner L activeLeaf digs (L - 1) 0 cur []
+  let (ends, saved) ← bgsEdgeGuardListM pos ri owner 0 (bgsRoundCap ri 0)
+    (activeLeaf.map (fun al => (al / 2 ^ (L - 1)) ^^^ 1)) (digs.getD 0 0) 0 lvl1 [] none
+  let top ← if ri = 0 then bgsNodeMergeListM pos ri owner 0 0 ends [] else pure ends
+  pure (top, saved.getD 0 :: eds1)
+
 /-- Full BGS owner build (`ri = 11`: `L = 2` G+`lgt`; `ri ∈ 0..10`: `L = 4` GL).
-    Returns `(root, outGuard, outEdges)` where `outEdges` has length `L` ordered by `d = 0..L-1`. -/
-def bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List Node)
+    Returns `(top, outGuard, outEdges)` (see `bgsOwnerTopM`). -/
+def bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextEnds : List Node)
     (activeLeaf : Option Nat) (digs : List Nat) :
-    OracleComp HashSpec (Node × Option Node × List Node) := do
+    OracleComp HashSpec (List Node × Option Node × List Node) := do
   let L := bgsRoundL ri
   let (cur, outGuard) ←
     if ri = 11 then
       bgsRound11LeavesM skSeed pos owner activeLeaf (digs.getD 2 0) 2 [] none
     else do
-      let leaves ← bgsRoundGLLeavesM pos ri owner nextRoots 16 []
+      let leaves ← bgsRoundGLLeavesM pos ri owner nextEnds 16 []
       pure (leaves, none)
-  let (top, outEdges) ← bgsClimbOwnerM pos ri owner L activeLeaf digs L 0 cur []
-  pure (top.getD 0 0, outGuard, outEdges)
+  let (top, outEdges) ← bgsOwnerTopM pos ri owner L activeLeaf digs cur
+  pure (top, outGuard, outEdges)
 
 /-- Build all `nOwners` owners of BGS round `ri` in order `0 .. nOwners - 1`. -/
 def bgsBuildRoundOwnersM (skSeed : BitVec 128) (pos ri nOwners openOwner targetLeaf : Nat)
-    (nextRoots : List Node) (digs : List Nat) :
+    (nextEnds : List Node) (digs : List Nat) :
     Nat → List Node → Option Node → List Node →
       OracleComp HashSpec (List Node × Option Node × List Node)
-  | 0, roots, gd, eds => pure (roots.reverse, gd, eds)
-  | rem + 1, roots, gd, eds => do
+  | 0, tops, gd, eds => pure (tops.reverse, gd, eds)
+  | rem + 1, tops, gd, eds => do
       let ow := nOwners - (rem + 1)
       let act := if ow = openOwner then some targetLeaf else none
-      let (rt, owGd, owEds) ← bgsBuildOwnerM skSeed pos ri ow nextRoots act digs
+      let (top, owGd, owEds) ← bgsBuildOwnerM skSeed pos ri ow nextEnds act digs
       let gd' := if ow = openOwner then owGd else gd
       let eds' := if ow = openOwner then owEds else eds
-      bgsBuildRoundOwnersM skSeed pos ri nOwners openOwner targetLeaf nextRoots digs rem (rt :: roots) gd' eds'
+      bgsBuildRoundOwnersM skSeed pos ri nOwners openOwner targetLeaf nextEnds digs rem (top.reverse ++ tops) gd' eds'
 
 /-- Build middle BGS rounds `ri = 10` down to `1` bottom-up (`rem = 10` builds `10, 9, ..., 1`). -/
 def bgsBuildMiddleRoundsM (skSeed : BitVec 128) (gd : GoodDigest) :
@@ -305,9 +317,20 @@ def bgsVerifyOwnerClimbM (pos ri owner L : Nat) (eds : List Node) (ds : List Nat
       let nxt := if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh
       bgsVerifyOwnerClimbM pos ri owner L eds ds rem (k + 1) (idx / 2) nxt
 
-/-- Verify one BGS round `ri ∈ 0..11` given `childRoot` (unused at `ri = 11`). -/
-def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (childRoot : Node) :
-    OracleComp HashSpec Node := do
+/-- Depth-0 guard level of a BGS owner tree in verification: guard the level-1 node `cur` at index
+    `idx` and the sibling edge, returning the ordered end pair `(L, R)` (no merge: PR). -/
+def bgsVerifyTopM (pos ri owner : Nat) (eds : List Node) (ds : List Nat) (idx : Nat) (cur : Node) :
+    OracleComp HashSpec (Node × Node) := do
+  let cap := bgsRoundCap ri 0
+  let ed := ds.getD 0 0
+  let gCur ← bgsGuardChainM pos ri owner 0 idx 0 cap cur
+  let gSib ← bgsGuardChainM pos ri owner 0 (idx ^^^ 1) (cap - ed) ed (eds.getD 0 0)
+  pure (if idx % 2 = 0 then (gCur, gSib) else (gSib, gCur))
+
+/-- Verify one BGS round `ri ∈ 0..11` given the child end pair `child` (unused at `ri = 11`);
+    returns this round's end pair (PR). -/
+def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (child : Node × Node) :
+    OracleComp HashSpec (Node × Node) := do
   let L := bgsRoundL ri
   let ds := gd.roundDigits ri
   let ow := gd.owner ri
@@ -318,16 +341,17 @@ def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (childRoot : No
       let d2 := ds.getD 2 0
       bgsGuardChainM gd.posNat 11 ow 2 lf (capL 2 - d2) d2 (p.step1 ⟨0, by decide⟩)
     else do
-      let ans ← hQuery (wireBgsLeafGL gd.posNat ri ow lf childRoot)
+      let ans ← hQuery (wireBgsLeafGL gd.posNat ri ow lf child.1 child.2)
       pure (chainNodeOf ans)
-  bgsVerifyOwnerClimbM gd.posNat ri ow L eds ds L 0 lf leafNd
+  let top1 ← bgsVerifyOwnerClimbM gd.posNat ri ow L eds ds (L - 1) 0 lf leafNd
+  bgsVerifyTopM gd.posNat ri ow eds ds (lf / 2 ^ (L - 1)) top1
 
 /-- Verify BGS rounds `rem - 1` down to `0` (`rem = 12` verifies `11, 10, ..., 0`). -/
 def bgsVerifyRoundsM (gd : GoodDigest) (p : ParsedSig) :
-    Nat → Node → OracleComp HashSpec Node
+    Nat → Node × Node → OracleComp HashSpec (Node × Node)
   | 0, cur => pure cur
-  | rem + 1, childRoot => do
-      let nxt ← bgsVerifyRoundM gd p rem childRoot
+  | rem + 1, child => do
+      let nxt ← bgsVerifyRoundM gd p rem child
       bgsVerifyRoundsM gd p rem nxt
 
 /-- Climb the 3 hashed levels of the layer-0 BGS Merkle tree (`k = 0, 1, 2`). -/
@@ -340,9 +364,11 @@ def bgsVerifyMerkleM (pos : Nat) :
       let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
       bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
 
-/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`514` blocks, PR): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
-  let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
+  let ends0 ← bgsVerifyRoundsM gd p BGS_ROUNDS (0, 0)
+  let r0 ← hQuery (wireBgsNode gd.posNat 0 (gd.owner 0) 0 0 ends0.1 ends0.2)
+  let owner0Root := merkleNodeOf r0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)
   let curM ← bgsVerifyMerkleM gd.posNat 0 gd.uInit.val auth3 owner0Root
   let topSib := p.merkle ⟨BGS_U_LOG - 1, by decide⟩

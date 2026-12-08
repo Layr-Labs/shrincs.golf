@@ -759,10 +759,10 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
 
 /-! ### 3. Truncated `λ = 0` Pure-Quadratic `M167_2832` Constants, `MaxFormHyp`, `Cov2Hyp`, & `O5_m167` -/
 
-/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 148) / (148 · 2^179)`,
+/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 143) / (143 · 2^179)`,
     matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.9770992 · 2^-127`). -/
-abbrev cNumM167 : Nat := 2 ^ 59 + 148
-abbrev cDenM167 : Nat := 148 * 2 ^ 179
+abbrev cNumM167 : Nat := 2 ^ 59 + 143
+abbrev cDenM167 : Nat := 143 * 2 ^ 179
 
 noncomputable def cMaxR : ℝ := (cNumM167 : ℝ) / (cDenM167 : ℝ)
 

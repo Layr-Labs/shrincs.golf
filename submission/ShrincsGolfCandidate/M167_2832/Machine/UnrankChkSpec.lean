@@ -11,7 +11,7 @@ which is `WotsSkip.seedDigits ly digs` (`seedDigits_eq_ucCnt`), and leaves throu
 - accept (`skipOK`, count `≤ 3`): `ret` to `ra`;
 - fail (`¬ skipOK`, budget `mem[sp+168] = 0`): jump to `ra - 36`;
 - skip (`¬ skipOK`, budget `k > 0`): store `k - 1` at `sp+168`, jump to `ra - 44`.
-Bound: `UC_CYCLES = 57848` steps and cycles on every exit (b16 row: `unrankWotsMitM_spec` 57700).
+Bound: `UC_CYCLES = 58448` steps and cycles on every exit (b16 row: `unrankWotsMitM_spec` 58300).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.UnrankChkSpec
@@ -312,9 +312,9 @@ theorem uc_bv_dec (k : Nat) (hk0 : 0 < k) (hk : k < 2 ^ 64) :
 
 /-! ### 5. `unrank_chk` specification (3 exits) -/
 
-/-- Steps / cycles of one `unrank_chk` call on any exit: `2 + 1 + 57700 + 6 + 6 * 22 + 2 + 2 + 2 + 1`
-(`unrankWotsMitM_spec` at the b16 row: 57700). -/
-abbrev UC_CYCLES : Nat := 57848
+/-- Steps / cycles of one `unrank_chk` call on any exit: `2 + 1 + 58300 + 6 + 6 * 22 + 2 + 2 + 2 + 1`
+(`unrankWotsMitM_spec` at the b16 row: 58300). -/
+abbrev UC_CYCLES : Nat := 58448
 
 /-- Memory written by `unrank_chk` (all exits): stack frame down to `sp - 128`, the digit buffer, and
 the skip budget slot `sp + 168` of the `ht_sign` frame. -/

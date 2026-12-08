@@ -437,64 +437,87 @@ private theorem idealInv_bgsNodeMergeListM (pos ri ow d : Nat) :
 
 private theorem idealInv_bgsClimbOwnerM (pos ri ow L : Nat) (hL : ri = 11 → L ≤ 2)
     (act : Option Nat) (digs : List Nat) :
-    ∀ rem k cur edges, rem + k = L →
-      (∀ x ∈ cur, if ri = 0 ∧ rem = 0 then InMerkle x else InChain x) →
+    ∀ rem k cur edges, rem + k ≤ L →
+      (∀ x ∈ cur, if ri = 0 ∧ k = L then InMerkle x else InChain x) →
       (∀ x ∈ edges, InChain x) →
       IdealInv (fun res =>
-        (∀ x ∈ res.1, if ri = 0 then InMerkle x else InChain x) ∧
+        (∀ x ∈ res.1, if ri = 0 ∧ rem + k = L then InMerkle x else InChain x) ∧
         (∀ x ∈ res.2, InChain x))
         (bgsClimbOwnerM pos ri ow L act digs rem k cur edges) := by
   intro rem; induction rem with
   | zero =>
     intro k cur edges _ hcur hedges
-    simp only [bgsClimbOwnerM, idealInv_pure]
-    exact ⟨fun x hx => by simpa using hcur x hx, hedges⟩
+    simp only [bgsClimbOwnerM, idealInv_pure, Nat.zero_add]
+    exact ⟨hcur, hedges⟩
   | succ rem ih =>
     intro k cur edges hrk hcur hedges
-    rw [bgsClimbOwnerM]
+    rw [bgsClimbOwnerM, show rem + 1 + k = rem + (k + 1) by omega]
     have hcurC : ∀ x ∈ cur, InChain x := fun x hx => by
-      have h := hcur x hx; simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] at h; exact h
+      have h := hcur x hx
+      rw [if_neg (fun hh => by obtain ⟨_, h2⟩ := hh; omega)] at h; exact h
     have hnot : ¬ (ri = 11 ∧ L - 1 - k = 2) := fun ⟨h11, hd⟩ => by have := hL h11; omega
     refine idealInv_bind (idealInv_bgsEdgeGuardListM pos ri ow (L - 1 - k) (bgsRoundCap ri (L - 1 - k)) hnot
       _ _ 0 cur [] none hcurC (by simp) (fun _ h => by cases h)) (fun ⟨edgeOut, saved⟩ ⟨_, hsaved⟩ => ?_)
     refine idealInv_bind (idealInv_bgsNodeMergeListM pos ri ow (L - 1 - k) 0 edgeOut [] (by simp)) (fun nxt hnxt => ?_)
     refine ih (k + 1) nxt (saved.getD 0 :: edges) (by omega) (fun x hx => ?_) (fun x hx => ?_)
     · have h := hnxt x hx
-      have hd0 : L - 1 - k = 0 ↔ rem = 0 := by omega
-      by_cases hr0 : ri = 0 <;> by_cases hm0 : rem = 0
-      · simp only [hr0, hm0, hd0.mpr hm0, and_self, ↓reduceIte] at h ⊢; exact h
-      · simp only [hr0, hm0, hd0.not.mpr hm0, and_false, ↓reduceIte] at h ⊢; exact h
-      · simp only [hr0, hm0, false_and, ↓reduceIte] at h ⊢; exact h
-      · simp only [hr0, hm0, false_and, ↓reduceIte] at h ⊢; exact h
+      have hd : (L - 1 - k = 0) ↔ (k + 1 = L) := ⟨fun _ => by omega, fun _ => by omega⟩
+      simpa only [hd] using h
     · rcases List.mem_cons.mp hx with rfl | hx'
       · cases saved with | none => exact inChain_zero | some g => exact hsaved g rfl
       · exact hedges x hx'
 
+/-- Owner top (leaf fold): `L - 1` merged levels, guarded depth-0 end pair; round `0` merges it. -/
+private theorem idealInv_bgsOwnerTopM (pos ri ow L : Nat) (hL : ri = 11 → L ≤ 2) (hLpos : 1 ≤ L)
+    (act : Option Nat) (digs : List Nat) (cur : List Node) (hcur : ∀ x ∈ cur, InChain x) :
+    IdealInv (fun res =>
+      (∀ x ∈ res.1, if ri = 0 then InMerkle x else InChain x) ∧ (∀ x ∈ res.2, InChain x))
+      (bgsOwnerTopM pos ri ow L act digs cur) := by
+  unfold bgsOwnerTopM
+  refine idealInv_bind (idealInv_bgsClimbOwnerM pos ri ow L hL act digs (L - 1) 0 cur [] (by omega)
+    (fun x hx => by rw [if_neg (fun hh => by obtain ⟨_, h2⟩ := hh; omega)]; exact hcur x hx) (by simp))
+    (fun ⟨lvl1, eds1⟩ ⟨hlvl1, heds1⟩ => ?_)
+  have hlvl1C : ∀ x ∈ lvl1, InChain x := fun x hx => by
+    have h := hlvl1 x hx
+    rw [if_neg (fun hh => by obtain ⟨_, h2⟩ := hh; omega)] at h; exact h
+  refine idealInv_bind (idealInv_bgsEdgeGuardListM pos ri ow 0 (bgsRoundCap ri 0)
+    (fun hh => by obtain ⟨_, h2⟩ := hh; omega)
+    _ _ 0 lvl1 [] none hlvl1C (by simp) (fun _ h => by cases h)) (fun ⟨ends, saved⟩ ⟨hends, hsaved⟩ => ?_)
+  have hedgesOut : ∀ x ∈ saved.getD 0 :: eds1, InChain x := fun x hx => by
+    rcases List.mem_cons.mp hx with rfl | hx'
+    · cases saved with | none => exact inChain_zero | some g => exact hsaved g rfl
+    · exact heds1 x hx'
+  dsimp only
+  by_cases hr0 : ri = 0
+  · rw [if_pos hr0]
+    exact idealInv_bind (idealInv_bgsNodeMergeListM pos ri ow 0 0 ends [] (by simp))
+      (fun top htop => idealInv_of_pure ⟨fun x hx => by
+        have h1 := htop x hx
+        rw [if_pos ⟨hr0, rfl⟩] at h1; rw [if_pos hr0]; exact h1, hedgesOut⟩)
+  · rw [if_neg hr0]; simp only [pure_bind, idealInv_pure]
+    exact ⟨fun x hx => by rw [if_neg hr0]; exact hends x hx, hedgesOut⟩
+
 private theorem idealInv_bgsBuildOwnerM (skSeed : BitVec 128) (pos ri ow : Nat)
     (nextRoots : List Node) (act : Option Nat) (digs : List Nat) :
     IdealInv (fun res =>
-      (if ri = 0 then InMerkle res.1 else InChain res.1) ∧
+      (∀ x ∈ res.1, if ri = 0 then InMerkle x else InChain x) ∧
       (∀ g, res.2.1 = some g → InStep1 g) ∧
       (∀ x ∈ res.2.2, InChain x))
       (bgsBuildOwnerM skSeed pos ri ow nextRoots act digs) := by
   unfold bgsBuildOwnerM; dsimp only
   have hL : ri = 11 → bgsRoundL ri ≤ 2 := fun h => by subst h; decide
-  have hLpos : bgsRoundL ri ≥ 1 := by unfold bgsRoundL; split_ifs <;> decide
+  have hLpos : 1 ≤ bgsRoundL ri := by unfold bgsRoundL; split_ifs <;> decide
   have hcont : ∀ (cur : List Node) (outGuard : Option Node),
       (∀ x ∈ cur, InChain x) → (∀ g, outGuard = some g → InStep1 g) →
       IdealInv (fun res =>
-        (if ri = 0 then InMerkle res.1 else InChain res.1) ∧
+        (∀ x ∈ res.1, if ri = 0 then InMerkle x else InChain x) ∧
         (∀ g, res.2.1 = some g → InStep1 g) ∧
         (∀ x ∈ res.2.2, InChain x))
-        (do let (top, outEdges) ← bgsClimbOwnerM pos ri ow (bgsRoundL ri) act digs (bgsRoundL ri) 0 cur []
-            pure (top.getD 0 0, outGuard, outEdges)) := by
+        (do let (top, outEdges) ← bgsOwnerTopM pos ri ow (bgsRoundL ri) act digs cur
+            pure (top, outGuard, outEdges)) := by
     intro cur outGuard hcur hgd
-    refine idealInv_bind (idealInv_bgsClimbOwnerM pos ri ow (bgsRoundL ri) hL act digs (bgsRoundL ri) 0 cur []
-      (by omega) (fun x hx => by simp only [show bgsRoundL ri ≠ 0 by omega, and_false, ↓reduceIte]; exact hcur x hx) (by simp))
-      (fun ⟨top, outEdges⟩ ⟨htop, hedges⟩ => idealInv_of_pure ⟨?_, hgd, hedges⟩)
-    split_ifs with hr0
-    · exact getD_node_pred inMerkle_zero (fun x hx => by simpa [hr0] using htop x hx) 0
-    · exact getD_node_pred inChain_zero (fun x hx => by simpa [hr0] using htop x hx) 0
+    exact idealInv_bind (idealInv_bgsOwnerTopM pos ri ow _ hL hLpos act digs cur hcur)
+      (fun ⟨top, outEdges⟩ ⟨htop, hedges⟩ => idealInv_of_pure ⟨htop, hgd, hedges⟩)
   by_cases h11 : ri = 11
   · rw [if_pos h11]; subst h11
     exact idealInv_bind (idealInv_bgsRound11LeavesM skSeed pos ow act _ 2 [] none (by simp) (fun _ h => by cases h))
@@ -519,8 +542,11 @@ private theorem idealInv_bgsBuildRoundOwnersM (skSeed : BitVec 128) (pos ri nOwn
   | succ rem ih =>
     intro roots gd eds hr hgd heds; rw [bgsBuildRoundOwnersM]
     refine idealInv_bind (idealInv_bgsBuildOwnerM skSeed pos ri _ nextRoots _ digs) (fun ⟨rt, owGd, owEds⟩ ⟨hrt, howGd, howEds⟩ => ?_)
-    refine ih (rt :: roots) _ _
-      (fun x hx => by rcases List.mem_cons.mp hx with rfl | hx'; exact hrt; exact hr x hx')
+    refine ih (rt.reverse ++ roots) _ _
+      (fun x hx => by
+        rcases List.mem_append.mp hx with h | h
+        · exact hrt x (List.mem_reverse.mp h)
+        · exact hr x h)
       (fun g hg => by split_ifs at hg; exact howGd g hg; exact hgd g hg)
       (fun x hx => by split_ifs at hx; exact howEds x hx; exact heds x hx)
 

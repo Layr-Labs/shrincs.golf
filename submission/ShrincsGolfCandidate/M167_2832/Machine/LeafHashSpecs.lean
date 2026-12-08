@@ -182,7 +182,7 @@ theorem houtNodeC1_spec {image : Image} {base : Word}
 
 theorem houtNodeChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
-    (ans : BitVec 256) (ha3 : s.getReg .x13 = 140#64)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 141#64)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
@@ -234,7 +234,7 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
       E.eval, BinOp.eval]
     change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
-      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 140#64) <<< 56)) = _
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 141#64) <<< 56)) = _
     rw [hm8, hm16, hp1]
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr

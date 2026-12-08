@@ -12,17 +12,17 @@ import ShrincsGolfCandidate.M167_2832.WotsSkip
 
 Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,832 B`),
 matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
-- Keygen (`392,639` comps): builds L3 512-leaf Merkle tree (`416` WOTS+C leaves + `96` pad leaves),
+- Keygen (`394,445` comps): builds L3 512-leaf Merkle tree (`422` WOTS+C leaves + `90` pad leaves),
   returns `pkRootOf` (low 128 bits of top 256-bit root).
 - BGS-CC FTS (`u = 16`, `R = 12` rounds): `r = 11` `L = 2` guarded+`lgt` (4 leaves, 2 PRFs, guard depth 2
   cap 20, `st = 0` → `step1NodeOf`), `r = 0..10` `L = 4` guardless (`wireBgsLeafGL` with Sparse De Bruijn
   `baseChild = (ow % 16) * 16 + lf`), `r = 0` root `merkleNodeOf`, 4-level binary Merkle tree with merged root.
-- Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [992, 992, 512, 416]`): upfront L3 heap (`392,638` comps),
+- Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [960, 960, 512, 422]`): upfront L3 heap (`394,444` comps),
   `H_msg` top-tree gate carry (`T_msg = 83,531`), full-capacity `C = 1` unranked WOTS+C carry
   (`T_l = [52410, 52410, 39270, 52410]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
   `HMSG_MAX_TRIALS = 2^26`, and exact `2,322`-compression verifier (`verifyIdeal`).
 
-PIS-2 port (S 2827, row b5):
+PIS-2 port (cubic chain starts + skip rule B, on the S 2,823 tree):
 - A non-pad WOTS+C leaf makes 2 PRF calls (`wirePrfHt` pairs `0`, `1`); chain `c` starts at
   `seedNode (pisStart a0 a1 a2 a3 c)` (`Pis2Seed`: cubic over `GF(2^128)`, Horner), chains
   `c = 0 .. L - 1` in order. Leaf blocks `932 / 932 / 1100 / 932`; pad leaves unchanged (7).
@@ -340,7 +340,7 @@ def bgsVerifyMerkleM (pos : Nat) :
       let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
       bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
 
-/-- Full BGS-CC FTS verification (`558` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
   let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)
@@ -349,7 +349,7 @@ def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node 
   let uTopBit := (gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) % 2
   pure (if uTopBit = 0 then (curM, topSib) else (topSib, curM))
 
-/-! ### Hypertree WOTS+C Primitives (`D = 4`, `H = [10,10,9,9]`, `N = [992,992,512,416]`) -/
+/-! ### Hypertree WOTS+C Primitives (`D = 4`, `H = [10,10,9,9]`, `N = [960,960,512,422]`) -/
 
 /-- HT WOTS chain-step reduction: step `0` → `step1NodeOf` (`M_1`), later steps → `chainNodeOf` (`M_c`). -/
 def chainRed (st : Nat) (ans : BitVec 256) : Node :=
@@ -476,7 +476,7 @@ def L3Heap.authMid (hp : L3Heap) (lf3 : Nat) : List Node :=
     let k := j + 1
     (hp.level k).getD ((lf3 / 2 ^ k) ^^^ 1) 0
 
-/-- Build all 512 leaves of layer 3 (`0..415` WOTS+C leaves, `416..511` pad leaves). -/
+/-- Build all 512 leaves of layer 3 (`0..421` WOTS+C leaves, `422..511` pad leaves). -/
 def buildL3LeavesM (skSeed : BitVec 128) : Nat → List Node → OracleComp HashSpec (List Node)
   | 0, acc => pure acc.reverse
   | rem + 1, acc => do
@@ -552,14 +552,12 @@ def htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDig
       else
         pure (nd, [], none)
 
-/-- Split `L` WOTS+C chain nodes into `((s1a, s1b), restChains)` using `step1Idx0 < step1Idx1` (`C = 2`). -/
-def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : (Node × Node) × List Node :=
-  let s1i0 := step1Idx0 ly wdigs
-  let s1i1 := step1Idx1 ly wdigs
-  let s1a := chs.getD s1i0 0
-  let s1b := chs.getD s1i1 0
-  let rest := (chs.zipIdx).filterMap (fun (nd, c) => if c = s1i0 ∨ c = s1i1 then none else some nd)
-  ((s1a, s1b), rest)
+/-- Split `L` WOTS+C chain nodes into `(step1Node, restChains)` using `s1i = step1Idx ly wdigs`. -/
+def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : Node × List Node :=
+  let s1i := step1Idx ly wdigs
+  let s1 := chs.getD s1i 0
+  let rest := (chs.zipIdx).filterMap (fun (nd, c) => if c = s1i then none else some nd)
+  (s1, rest)
 
 /-! ### Ideal Signing (`signIdeal` with `MemoPR` + `REJ_CAP = 19` and `signIdealPlain`) -/
 
@@ -568,7 +566,7 @@ def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : (Node ×
     `some (rCtr, auth0Rem, step1Nd, restChains, midAuth, nextLeft, nextRight)`. -/
 def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly : Nat)
     (curLeft curRight : Node) :
-    OracleComp HashSpec (Option (Nat × Nat × (Node × Node) × List Node × List Node × Node × Node)) := do
+    OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node)) := do
   let tree := htTree ly gd.posNat
   let lf := gd.htLeafAt ly
   let sib := lf ^^^ 1
@@ -620,18 +618,18 @@ def signAttemptM (skSeed : BitVec 128) (l3Heap : L3Heap) (r : RVal) (gd : GoodDi
   let ((bgsL, bgsR), step1Guard, bgsEdges, bgsMerkle) ← bgsSignFtsM skSeed gd
   match ← signHtLayerM skSeed l3Heap gd 0 bgsL bgsR with
   | none => pure (Sum.inl 0)
-  | some (r0, a0, (s0a, s0b), c0, m0, l0, r0n) =>
+  | some (r0, a0, s0, c0, m0, l0, r0n) =>
     match ← signHtLayerM skSeed l3Heap gd 1 l0 r0n with
     | none => pure (Sum.inl 1)
-    | some (r1, a1, (s1a, s1b), c1, m1, l1, r1n) =>
+    | some (r1, a1, s1, c1, m1, l1, r1n) =>
       match ← signHtLayerM skSeed l3Heap gd 2 l1 r1n with
       | none => pure (Sum.inl 2)
-      | some (r2, a2, (s2a, s2b), c2, m2, l2, r2n) =>
+      | some (r2, a2, s2, c2, m2, l2, r2n) =>
         match ← signHtLayerM skSeed l3Heap gd 3 l2 r2n with
         | none => pure (Sum.inl 3)
-        | some (r3, a3, (s3a, s3b), c3, m3, _, _) =>
+        | some (r3, a3, s3, c3, m3, _, _) =>
           let ps := mkParsedSig r [r0, r1, r2, r3] authTopRem [a0, a1, a2, a3]
-            [step1Guard, s0a, s0b, s1a, s1b, s2a, s2b, s3a, s3b]
+            [step1Guard, s0, s1, s2, s3]
             (bgsEdges ++ c0 ++ c1 ++ c2 ++ c3)
             (bgsMerkle ++ m0 ++ m1 ++ m2 ++ m3)
           pure (Sum.inr (encodeSig ps))
@@ -707,9 +705,9 @@ def signIdealPlain (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Optio
 /-- Starting offset in `p.chains` for HT layer `ly`'s non-step-1 chains (`46 + ...`). -/
 def htChainOff : Nat → Nat
   | 0 => 46
-  | 1 => 66
-  | 2 => 86
-  | _ => 104
+  | 1 => 67
+  | 2 => 88
+  | _ => 107
 
 /-- Starting offset in `p.merkle` for HT layer `ly`'s uncarried auth nodes (`4 + ...`). -/
 def htMerkleOff : Nat → Nat
@@ -718,22 +716,20 @@ def htMerkleOff : Nat → Nat
   | 2 => 22
   | _ => 30
 
-/-- Reconstruct all `htL ly` WOTS+C chain endpoints during verification (`C = 2`). -/
-def htVerifyChainsM (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
+/-- Reconstruct all `htL ly` WOTS+C chain endpoints during verification. -/
+def htVerifyChainsM (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
     Nat → Nat → Nat → List Node → OracleComp HashSpec (List Node)
   | 0, _, _, acc => pure acc.reverse
   | rem + 1, c, off, acc => do
       let (mid, off') :=
-        if c = s1i0 then
-          (if hly : 1 + 2 * ly < N_STEP1 then p.step1 ⟨1 + 2 * ly, hly⟩ else 0, off)
-        else if c = s1i1 then
-          (if hly : 2 + 2 * ly < N_STEP1 then p.step1 ⟨2 + 2 * ly, hly⟩ else 0, off)
+        if c = s1i then
+          (if hly : 1 + ly < N_STEP1 then p.step1 ⟨1 + ly, hly⟩ else 0, off)
         else
           (if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0, off + 1)
       let d := wotsNat wdigs c
       let pre := (htW ly - 1) - d
       let e ← htChainM ly tree lf c pre d mid
-      htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem (c + 1) off' (e :: acc)
+      htVerifyChainsM ly tree lf s1i chainOff wdigs p rem (c + 1) off' (e :: acc)
 
 /-- Climb `rem` hashed levels of an HT Merkle tree (`wireH`), returning `(curMerkle, lastRaw)`. -/
 def htVerifyClimbM (ly tree : Nat) (authList : List Node) :
@@ -760,9 +756,8 @@ def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat)
       match auth0Reconstruct ly (p.auth0Rem ⟨ly, hly⟩) tDec with
       | none => pure none
       | some auth0 => do
-          let s1i0 := step1Idx0 ly wdigs
-          let s1i1 := step1Idx1 ly wdigs
-          let ends ← htVerifyChainsM ly tree lf s1i0 s1i1 (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
+          let s1i := step1Idx ly wdigs
+          let ends ← htVerifyChainsM ly tree lf s1i (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
           let leafRaw ← hQuery (wireWotsLeaf ly tree lf ends)
           let leafM := merkleNodeOf leafRaw
           if ly < 3 then do

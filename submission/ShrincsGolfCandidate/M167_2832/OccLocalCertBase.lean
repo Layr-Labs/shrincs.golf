@@ -277,16 +277,16 @@ def pairAD_LGT3 (mask : Nat) : List Nat → Nat × Nat
     let s0 := (mask &&& 1) != 0
     let s1 := (mask &&& 2) != 0
     let s2 := (mask &&& 4) != 0
-    let a := Coeff.coeff 16
-      (Coeff.geom (if s0 then d0 else 8) *
-       Coeff.geom (if s1 then d1 else 12) *
-       Coeff.geom (if s2 then d2 else 17))
-    let opp := if s0 then 0 else 2 * 93
+    let a := Coeff.coeff 20
+      (Coeff.geom (if s0 then d0 else 10) *
+       Coeff.geom (if s1 then d1 else 15) *
+       Coeff.geom (if s2 then d2 else 20))
+    let opp := if s0 then 0 else 2 * 143
     let sib := if s1 then 0 else
-      Coeff.coeff 16
-        (Coeff.geom (if s0 then d0 else 8) *
-         Coeff.geom (if s2 && d2 == 0 then 11 else 12) *
-         Coeff.geom 17)
+      Coeff.coeff 20
+        (Coeff.geom (if s0 then d0 else 10) *
+         Coeff.geom (if s2 && d2 == 0 then 14 else 15) *
+         Coeff.geom 20)
     (a, opp + sib)
   | _ => (0, 0)
 
@@ -317,17 +317,17 @@ theorem lgt_bound_lt_placeBaseLGT : 512 ^ 7 * 3 ^ 6 < placeBaseLGT := by decide
 theorem maskOfFinset_finsetOfMask_4_cert :
     ∀ m : Fin 16, maskOfFinset (finsetOfMask (n := 4) m.val) = m.val := by decide
 
-theorem card_validCW_shape0 : Fintype.card (ValidCW shape0) = 227 := by
+theorem card_validCW_shape0 : Fintype.card (ValidCW shape0) = 311 := by
   have h := sum_validCW0_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
 
-theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 212 := by
+theorem card_validCW_shapeM : Fintype.card (ValidCW shapeM) = 167 := by
   have h := sum_validCWM_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
 
-theorem card_validCW_shapeL : Fintype.card (ValidCW shapeL) = 93 := by
+theorem card_validCW_shapeL : Fintype.card (ValidCW shapeL) = 143 := by
   have h := sum_validCWL_eq_enum (fun _ => (1 : Nat))
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one] at h
   exact h.trans (by decide +kernel)
@@ -826,7 +826,7 @@ def locNumOf (sv : ℕ → ℕ → ℕ → ℕ) (v o u : ℕ) : ℤ :=
 theorem locGLNum_eq_locNumOf (is0 : Bool) (v o u : ℕ) :
     locGLNum is0 v o u = locNumOf (sVoVal is0) v o u := rfl
 
-/-! #### 1d. Row kernel checks (round 0 (7,9,10,10)/12, `Wt0 = 512`; middle (7,8,8,4)/10, `WtM = 2000`) -/
+/-! #### 1d. Row kernel checks (round 0 (6,8,9,9)/11, `Wt0 = 512`; middle (6,7,7,4)/9, `WtM = 2048`) -/
 
 theorem hm0 : shape0.m = 4 := rfl
 theorem hmM : shapeM.m = 4 := rfl
@@ -895,33 +895,33 @@ theorem wsumL_total (V : List ℕ) (hlen : enumCWL.length = V.length)
 
 theorem pqL_eq (V : List ℕ) (hlen : enumCWL.length = V.length)
     (W : ValidCW shapeL → ℕ) (hW : ∀ w, W w = V.getD (enumCWL.idxOf (digOfL w)) 0)
-    (hsmall : V.sum * ((7 + 1) * (11 + 1) * ((16 + 1) * (0 + 1))) < Coeff.base)
-    (b0 b1 b2 : ℕ) (hb0 : b0 ≤ 7) (hb1 : b1 ≤ 11) (hb2 : b2 ≤ 16) :
-    pq 7 11 16 (PGL 7 11 16 0 (enumCWL.zip V)) b0 b1 b2 0 =
+    (hsmall : V.sum * ((9 + 1) * (14 + 1) * ((19 + 1) * (0 + 1))) < Coeff.base)
+    (b0 b1 b2 : ℕ) (hb0 : b0 ≤ 9) (hb1 : b1 ≤ 14) (hb2 : b2 ≤ 19) :
+    pq 9 14 19 (PGL 9 14 19 0 (enumCWL.zip V)) b0 b1 b2 0 =
       ∑ a : ValidCW shapeL,
         if (a.val f30).val ≤ b0 ∧ (a.val f31).val ≤ b1 ∧
            (a.val f32).val ≤ b2 then W a else 0 := by
-  have hF : FL (2 * 7 + 1) (2 * 11 + 1) (2 * 16 + 1) (enumCWL.zip V) =
-      ∑ a : ValidCW shapeL, W a * Coeff.base ^ key4 (2 * 7 + 1) (2 * 11 + 1) (2 * 16 + 1)
+  have hF : FL (2 * 9 + 1) (2 * 14 + 1) (2 * 19 + 1) (enumCWL.zip V) =
+      ∑ a : ValidCW shapeL, W a * Coeff.base ^ key4 (2 * 9 + 1) (2 * 14 + 1) (2 * 19 + 1)
         (a.val f30).val (a.val f31).val (a.val f32).val 0 := by
     unfold FL
     rw [← wsumL_eq_zip V hlen W hW
-      (fun e => Coeff.base ^ keyL (2 * 7 + 1) (2 * 11 + 1) (2 * 16 + 1) e)]
+      (fun e => Coeff.base ^ keyL (2 * 9 + 1) (2 * 14 + 1) (2 * 19 + 1) e)]
     rfl
   unfold pq PGL
   rw [hF, gSL_eq, gSL_eq, gSL_eq, gSL_eq]
   have hd : ∀ a : ValidCW shapeL,
-      (a.val f30).val ≤ 7 ∧ (a.val f31).val ≤ 11 ∧
-      (a.val f32).val ≤ 16 ∧ (0 : ℕ) ≤ 0 := fun a =>
+      (a.val f30).val ≤ 9 ∧ (a.val f31).val ≤ 14 ∧
+      (a.val f32).val ≤ 19 ∧ (0 : ℕ) ≤ 0 := fun a =>
     ⟨a.property.1 f30, a.property.1 f31, a.property.1 f32, le_rfl⟩
-  have hs : (∑ a : ValidCW shapeL, W a) * ((7 + 1) * (11 + 1) * ((16 + 1) * (0 + 1))) < Coeff.base := by
+  have hs : (∑ a : ValidCW shapeL, W a) * ((9 + 1) * (14 + 1) * ((19 + 1) * (0 + 1))) < Coeff.base := by
     rw [wsumL_total V hlen W hW]; exact hsmall
   have hres := coeff_prefix4 W
     (fun a : ValidCW shapeL => (a.val f30).val)
     (fun a : ValidCW shapeL => (a.val f31).val)
     (fun a : ValidCW shapeL => (a.val f32).val)
     (fun _ : ValidCW shapeL => 0)
-    7 11 16 0 (2 * 7 + 1) (2 * 11 + 1) (2 * 16 + 1)
+    9 14 19 0 (2 * 9 + 1) (2 * 14 + 1) (2 * 19 + 1)
     (by omega) (by omega) (by omega) hd hs b0 b1 b2 0 hb0 hb1 hb2 le_rfl
   simpa using hres
 
@@ -932,12 +932,12 @@ def pairAD_LGT3W (PG wtTot mask : Nat) (e : List Nat) : Nat × Nat :=
   let d2 := e.getD 2 0
   let a :=
     if (bitOn mask 0 ∧ d0 = 0) ∨ (bitOn mask 1 ∧ d1 = 0) ∨ (bitOn mask 2 ∧ d2 = 0) then 0
-    else pq 7 11 16 PG (thrB (bitOn mask 0) d0 7) (thrB (bitOn mask 1) d1 11) (thrB (bitOn mask 2) d2 16) 0
+    else pq 9 14 19 PG (thrB (bitOn mask 0) d0 9) (thrB (bitOn mask 1) d1 14) (thrB (bitOn mask 2) d2 19) 0
   let opp := if bitOn mask 0 then 0 else 2 * wtTot
   let sib :=
     if bitOn mask 1 then 0
     else if bitOn mask 0 ∧ d0 = 0 then 0
-    else pq 7 11 16 PG (thrB (bitOn mask 0) d0 7) (if bitOn mask 2 ∧ d2 = 0 then 10 else 11) 16 0
+    else pq 9 14 19 PG (thrB (bitOn mask 0) d0 9) (if bitOn mask 2 ∧ d2 = 0 then 13 else 14) 19 0
   (a, opp + sib)
 
 def fastTermLGT3W (PG wtTot : Nat) (e : List Nat) : Int :=

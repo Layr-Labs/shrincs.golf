@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.M167_2832.PairDPKernel
 open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
 open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 
-theorem pairDPVal_12 : pairDPVal 12 = 14526502602352246203672 := by
+theorem pairDPVal_12 : pairDPVal 12 = 24599919030097559544369 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 2 + 8 by rfl, iterMidOpt_add, PairDPReplay1_12_2.step_12_0_2,
@@ -31,7 +31,7 @@ theorem pairDPVal_12 : pairDPVal 12 = 14526502602352246203672 := by
       PairDPReplay1_12_10.step_12_8_10]
   exact PairDPReplay1_12r.root_12
 
-theorem pairDPVal_13 : pairDPVal 13 = 42597110808937425208175 := by
+theorem pairDPVal_13 : pairDPVal 13 = 71750451802678447563122 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 1 + 9 by rfl, iterMidOpt_add, PairDPReplay1_13_1.step_13_0_1]
@@ -46,7 +46,7 @@ theorem pairDPVal_13 : pairDPVal 13 = 42597110808937425208175 := by
   rw [PairDPReplay1_13_5.step_13_9_10]
   exact PairDPReplay1_13r.root_13
 
-theorem pairDPVal_14 : pairDPVal 14 = 118776223549521224157517 := by
+theorem pairDPVal_14 : pairDPVal 14 = 199169712959345192468597 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 1 + 9 by rfl, iterMidOpt_add, PairDPReplay1_14_1.step_14_0_1]

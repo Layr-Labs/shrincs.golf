@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
 Proves `bbo_j_loop_spec` (`169..226` of `bgs_build_owner`), matching
 `Scheme.bgsEdgeGuardListM pos ri owner d cap sibPos ed ...`, populating
 `NodeArrayAt t ADDR_BGS_EDGE curN edgeOut` and saving the sibling edge at
-`ADDR_NARR + 32 * (9 + 4 * ri + d)` when `sibPos = some sp` (`sp < curN`).
+`ADDR_NARR + 32 * (5 + 4 * ri + d)` when `sibPos = some sp` (`sp < curN`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgBgsOwnerEdge
@@ -55,7 +55,7 @@ theorem packHdr0_bgsGuardClimb (ri j d : Nat) (hri : ri < 12) (hj : j < 16) (hd 
 def bboJRange (sp' : Word) (ri d j curN : Nat) (hasSib : Bool) : List (Nat × Nat) :=
   if hasSib then
     [(0x1000, 0x1060),
-     (0x2000 + 32 * (9 + 4 * ri + d), 0x2000 + 32 * (9 + 4 * ri + d) + 24),
+     (0x2000 + 32 * (5 + 4 * ri + d), 0x2000 + 32 * (5 + 4 * ri + d) + 24),
      (0x5c400 + 32 * j, 0x5c400 + 32 * curN),
      (sp'.toNat + 120, sp'.toNat + 144)]
   else
@@ -207,12 +207,12 @@ private theorem bbo_j_one {image : Image} (hc : BgsOwnerCode image)
         RegsPreserved bboJClob s t ∧
         MemEqOutside (if sibPos = some j then
             [(0x1000, 0x1060),
-             (0x2000 + 32 * (9 + 4 * ri + d), 0x2000 + 32 * (9 + 4 * ri + d) + 24),
+             (0x2000 + 32 * (5 + 4 * ri + d), 0x2000 + 32 * (5 + 4 * ri + d) + 24),
              (0x5c400 + 32 * j, 0x5c400 + 32 * j + 24),
              (sp'.toNat + 120, sp'.toNat + 144)]
           else [(0x1000, 0x1060), (0x5c400 + 32 * j, 0x5c400 + 32 * j + 24)]) s t ∧
         NodeAt t (ADDR_BGS_EDGE + BitVec.ofNat 64 (32 * j)) res.1 ∧
-        (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + d))) g) ∧
+        (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + d))) g) ∧
         (sibPos ≠ some j → res.2 = none) ∧
         (sibPos = some j → res.2.isSome = true) ∧
         c.steps ≤ 110 + 19 * cap ∧
@@ -363,7 +363,7 @@ private theorem bbo_j_one {image : Image} (hc : BgsOwnerCode image)
     rw [hchain_eq] at hrc1
     have hrun1 := SimRun.steps_then (((hblk0.trans hblkA0a).trans hblkA0b).trans hcall1) hrc1
     -- Bind mid -> bboJAct1 (`197..210`) + run_chain (`211`) + j (`212`) + bboJSt (`218..226`)
-    set narrIdx := 9 + 4 * ri + d
+    set narrIdx := 5 + 4 * ri + d
     have hni_lt : narrIdx < 60 := by omega
     have hni0 : (ADDR_NARR + BitVec.ofNat 64 (32 * narrIdx)).toNat = 0x2000 + 32 * narrIdx := by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR]; omega
@@ -371,12 +371,12 @@ private theorem bbo_j_one {image : Image} (hc : BgsOwnerCode image)
       rw [BitVec.toNat_add, hni0]; simp; omega
     have hni16 : (ADDR_NARR + BitVec.ofNat 64 (32 * narrIdx) + 16#64).toNat = 0x2000 + 32 * narrIdx + 16 := by
       rw [BitVec.toNat_add, hni0]; simp; omega
-    have hni_expr : ((BitVec.ofNat 64 ri <<< 2) + 9#64 + BitVec.ofNat 64 d) <<< 5 = BitVec.ofNat 64 (32 * narrIdx) := by
+    have hni_expr : ((BitVec.ofNat 64 ri <<< 2) + 5#64 + BitVec.ofNat 64 d) <<< 5 = BitVec.ofNat 64 (32 * narrIdx) := by
       have h1 : BitVec.ofNat 64 ri <<< 2 = BitVec.ofNat 64 (4 * ri) := by
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
           Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega)]; ring
-      rw [h1, show (9#64 : Word) = BitVec.ofNat 64 9 from rfl, bv_ofNat_add, bv_ofNat_add, bv_shift5_eq _ (by omega)]
+      rw [h1, show (5#64 : Word) = BitVec.ofNat 64 5 from rfl, bv_ofNat_add, bv_ofNat_add, bv_shift5_eq _ (by omega)]
       apply congrArg (BitVec.ofNat 64); omega
     have hrun2 := hrun1.bind
       (ideal₂ := fun mid => do
@@ -623,7 +623,7 @@ private theorem bbo_j_one {image : Image} (hc : BgsOwnerCode image)
         RegsPreserved bboJClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x5c400 + 32 * j, 0x5c400 + 32 * j + 24)] s t ∧
         NodeAt t (ADDR_BGS_EDGE + BitVec.ofNat 64 (32 * j)) res.1 ∧
-        (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + d))) g) ∧
+        (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + d))) g) ∧
         (sibPos ≠ some j → res.2 = none) ∧
         (sibPos = some j → res.2.isSome = true) ∧
         c.steps ≤ 110 + 19 * cap ∧
@@ -676,7 +676,7 @@ theorem bbo_j_loop_spec {image : Image} (hc : BgsOwnerCode image)
         s.pc = SG_PC_bgs_build_owner + 0x2a4#64 →
         NodeArrayAt s ADDR_BGS_CUR curN allCur →
         NodeArrayAt s ADDR_BGS_EDGE j acc.reverse →
-        (∀ g, sv = some g → NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + d))) g) →
+        (∀ g, sv = some g → NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + d))) g) →
         s.getReg .x2  = sp' →
         s.getReg .x8  = BitVec.ofNat 64 ri →
         s.getReg .x20 = BitVec.ofNat 64 (bgsWord1 pos 0 owner) →
@@ -693,7 +693,7 @@ theorem bbo_j_loop_spec {image : Image} (hc : BgsOwnerCode image)
             RegsPreserved bboJClob s t ∧
             MemEqOutside (bboJRange sp' ri d j curN sibPos.isSome) s t ∧
             NodeArrayAt t ADDR_BGS_EDGE curN res.1 ∧
-            (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + d))) g) ∧
+            (∀ g, res.2 = some g → NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + d))) g) ∧
             (∀ sp, sibPos = some sp → res.2.isSome = true) ∧
             c.steps ≤ (110 + 19 * cap) * remList.length ∧
             c.cycles ≤ (110 + (21 + ORACLE_QUERY_RISCV_CYCLES) * cap) * remList.length) := by
@@ -702,7 +702,7 @@ theorem bbo_j_loop_spec {image : Image} (hc : BgsOwnerCode image)
   have hd4 : d < 4 := by
     have hL : bgsRoundL ri = if ri = 11 then 2 else 4 := rfl
     split_ifs at hL <;> omega
-  set narrIdx := 9 + 4 * ri + d
+  set narrIdx := 5 + 4 * ri + d
   have hni_lt : narrIdx < 60 := by omega
   intro remList; induction remList with
   | nil => intro _ _ _ _ _ h; simp at h

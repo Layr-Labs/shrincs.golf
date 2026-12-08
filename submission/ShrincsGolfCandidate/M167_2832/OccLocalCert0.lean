@@ -22,7 +22,7 @@ set_option exponentiation.threshold 10000
 
 theorem row0_len : enumCW0.length = wt0.length := by decide +kernel
 theorem row0_sum : wt0.sum = 512 := by decide +kernel
-theorem row0_small : wt0.sum * ((5 + 1) * (7 + 1) * ((8 + 1) * (7 + 1))) < Coeff.base := by decide +kernel
+theorem row0_small : wt0.sum * ((6 + 1) * (8 + 1) * ((9 + 1) * (9 + 1))) < Coeff.base := by decide +kernel
 theorem row0_radix : wt0.sum ^ 7 * 15 ^ 6 < placeBaseGL := by decide +kernel
 
 theorem row0_enum : ∀ f : List ℕ → ℕ, ∑ w : ValidCW shape0, f (digOf hm0 w) = (enumCW0.map f).sum :=
@@ -38,12 +38,12 @@ private theorem row0_chk_sum :
         placeB placeBaseGL schedGL (fun c => sVoVal true m c.1 c.2) + placeBaseGL ^ 28 * acc) 0 := by
   decide +kernel
 
-/-- The packed weighted Horner check, round 0 (all 16 masks, all 402 target words). -/
+/-- The packed weighted Horner check, round 0 (all 16 masks, all 311 target words). -/
 theorem row0_chk : ((enumCW0.zip wt0).map (fun p => p.2 *
-      allMasksB placeBaseGL (fun m j => cutK 5 7 8 7 (PGL 5 7 8 7 (enumCW0.zip wt0)) m j p.1))).sum =
+      allMasksB placeBaseGL (fun m j => cutK 6 8 9 9 (PGL 6 8 9 9 (enumCW0.zip wt0)) m j p.1))).sum =
     (List.range 16).foldr (fun m acc =>
       placeB placeBaseGL schedGL (fun c => sVoVal true m c.1 c.2) + placeBaseGL ^ 28 * acc) 0 :=
-  (list_sum_take_drop 113 (enumCW0.zip wt0) _).trans
+  (list_sum_take_drop 156 (enumCW0.zip wt0) _).trans
     ((congrArg₂ (· + ·) row0_chk_a row0_chk_b).trans row0_chk_sum)
 
 theorem row0_svo_lt : ∀ x ∈ schedAll, sVoVal true x.1 x.2.1 x.2.2 < placeBaseGL := by

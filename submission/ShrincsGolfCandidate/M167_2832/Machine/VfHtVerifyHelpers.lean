@@ -287,17 +287,17 @@ theorem wotsBuf_hashInput_eq_wireWotsLeaf (s : MachineState) (ly tree lf : Nat) 
 
 /-! ### HT Chain & Climb Indexing / Cost Helpers -/
 
-theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 9 + htChainOff ly := by
+theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 5 + htChainOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 133 + htMerkleOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-theorem htVerifyChainsM_acc (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
+theorem htVerifyChainsM_acc (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
     ∀ rem c off acc,
-      htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off acc =
+      htVerifyChainsM ly tree lf s1i chainOff wdigs p rem c off acc =
         (fun tail => acc.reverse ++ tail) <$>
-          htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off [] := by
+          htVerifyChainsM ly tree lf s1i chainOff wdigs p rem c off [] := by
   intro rem
   induction rem with
   | zero => intro c off acc; simp [htVerifyChainsM]

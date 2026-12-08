@@ -34,7 +34,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.LeafMathSpecs
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
-open ShrincsGolfCandidate.M167_2832.Machine.SgWotsCumAProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgWotsUnrankProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsSignR11
@@ -52,22 +51,14 @@ structure HtSignCode (image : Image) : Prop where
   hls   : CodeAt image SG_PC_ht_leaf_skip CODE_ht_leaf_skip
   dm144 : CodeAt image SG_PC_divmod_144_nhtx CODE_divmod_144_nhtx
   dm128 : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64
-  uwm   : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_SG
-  split : CodeAt image SG_PC_wots_mitm_split_c2 CODE_wots_mitm_split_c2
-  left  : CodeAt image SG_PC_wots_unrank_left_c2 CODE_wots_unrank_left_c2
-  right : CodeAt image SG_PC_wots_unrank_right_c2 CODE_wots_unrank_right_c2
-  s1    : CodeAt image SG_PC_wots_s1_idxs CODE_wots_s1_idxs
+  uwm   : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm
   hs    : CodeAt image SG_PC_ht_sign CODE_ht_sign
   uc    : CodeAt image SG_PC_unrank_chk CODE_unrank_chk
-  cp    : CodeAt image SG_PC_ht_sg_copy_c2 CODE_ht_sg_copy_c2_SG
 
 theorem htSignCode_SG : HtSignCode signImage :=
   ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_ht_leaf_skip,
    codeAt_SG_divmod_144_nhtx, codeAt_SG_divmod_128_64,
-   codeAt_SG_unrank_wots_mitm, codeAt_SG_wots_mitm_split_c2,
-   codeAt_SG_wots_unrank_left_c2, codeAt_SG_wots_unrank_right_c2,
-   codeAt_SG_wots_s1_idxs, codeAt_SG_ht_sign, codeAt_SG_unrank_chk,
-   codeAt_SG_ht_sg_copy_c2⟩
+   codeAt_SG_unrank_wots_mitm, codeAt_SG_ht_sign, codeAt_SG_unrank_chk⟩
 /-! ### Symbolic Blocks (`100..130`) -/
 
 private def hsGrindPre  : List (BitVec 32) := (CODE_ht_sign.drop 100).take 8
@@ -265,12 +256,12 @@ theorem sg_writeHash_memEqHout (s : MachineState) (ans : BitVec 256) (h12 : s.ge
 
 /-- Cost of one decoded hit: `125..131` (7 steps) plus `unrank_chk` (`≤ UC_CYCLES`), in steps and
 in cycles. -/
-abbrev HS_HIT : Nat := 60220
+abbrev HS_HIT : Nat := 57860
 
 /-- Memory written by the grind loop: `HBUF[0]`, `HOUT`, `ADDR_CTRS[ly]`, `ADDR_WOTS_DIGS`, the
 `unrank_chk` / `unrank_wots_mitm` stack below `sp192`, and the skip budget at `sp192 + 168`. -/
 def hsGrindMemRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
-  [(0x1000, 0x1008), (0x1040, 0x1060), (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8), (0x1260, 0x1320),
+  [(0x1000, 0x1008), (0x1040, 0x1060), (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8), (0x1260, 0x1318),
    (sp192.toNat - 128, sp192.toNat), (sp192.toNat + 168, sp192.toNat + 176)]
 
 /-- Exit facts of the grind loop: layer failure (`base + 0x3c4`, `a0 = ly`), or the accepted counter
@@ -284,8 +275,7 @@ def hsGrindRes (ly : Nat) (t : MachineState) : Option (Nat × WotsDigits) → Pr
       t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 foundCtr ∧
       (∃ rk < N_HTX ly, unrankWots ly rk = wdigs) ∧
       WotsDigsInMem t wdigs (htL ly) ∧
-      t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly wdigs) ∧
-      t.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly wdigs)
+      t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs)
 
 theorem hsGrindRes_none (ly : Nat) (t : MachineState) :
     hsGrindRes ly t none ↔ (t.pc = SG_PC_ht_sign + 0x3c4#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly) :=
@@ -299,8 +289,7 @@ theorem hsGrindRes_some (ly : Nat) (t : MachineState) (foundCtr : Nat) (wdigs : 
        t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 foundCtr ∧
        (∃ rk < N_HTX ly, unrankWots ly rk = wdigs) ∧
        WotsDigsInMem t wdigs (htL ly) ∧
-       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly wdigs) ∧
-      t.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly wdigs)) :=
+       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs)) :=
   Iff.rfl
 
 /-- The tables `unrank_wots_mitm` reads (rodata, `DP0` A/B, `CumA`) survive the grind footprint. -/
@@ -308,10 +297,10 @@ theorem hsGrind_env {ly : Nat} {sp192 : Word} (hly : ly < 4)
     (hspLo : 0x100000 + 128 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     {s t : MachineState} (hm : MemEqOutside (hsGrindMemRange ly sp192) s t)
     (hro : RodataAt s) (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 10 65 (htV 2)) (hcum : CumATableAt s) :
-    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 10 65 (htV 2) ∧
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 (htV 2)) (hcum : CumATableAt s) :
+    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 11 64 (htV 2) ∧
       CumATableAt t := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hA : ADDR_DP0_A.toNat = 0x10000 := rfl
   have hB : ADDR_DP0_B.toNat = 0x28000 := rfl
   refine ⟨hro.of_memEqOutside hm ?_,
@@ -387,7 +376,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         s.pc = SG_PC_ht_sign + (if rem = 0 then 0x1ec#64 else 0x190#64) →
         RodataAt s →
         Dp0TableAt s ADDR_DP0_A 11 43 (htV 0) →
-        Dp0TableAt s ADDR_DP0_B 10 65 (htV 2) →
+        Dp0TableAt s ADDR_DP0_B 11 64 (htV 2) →
         CumATableAt s →
         HWotsHbufTail s tree curL curR →
         s.getReg .x2 = sp192 →
@@ -412,8 +401,8 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             c.steps ≤ 2 + rem * 52 + (k + 1) * HS_HIT ∧
             c.cycles ≤ 2 + rem * (68 + ORACLE_QUERY_RISCV_CYCLES) + (k + 1) * HS_HIT) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
-  have hUC : UC_CYCLES = 60200 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hUC : UC_CYCLES = 57848 := rfl
   set base := SG_PC_ht_sign
   have hmaxLt : htMaxCtr ly < 2 ^ 24 := hWots_maxCtr_lt ly hly
   have hktLt : K_HIT_144 * htCarryT ly < 2 ^ 64 := hWots_ktLim_lt64 ly hly
@@ -467,7 +456,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
     intro r hr; simp only [ucRange, List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨(sp192.toNat - 128, sp192.toNat), by simp [hsGrindMemRange], le_rfl, le_rfl⟩
-    · exact ⟨(0x1260, 0x1320), by simp [hsGrindMemRange], le_rfl, le_rfl⟩
+    · exact ⟨(0x1260, 0x1318), by simp [hsGrindMemRange], le_rfl, le_rfl⟩
     · exact ⟨(sp192.toNat + 168, sp192.toNat + 176), by simp [hsGrindMemRange], le_rfl, le_rfl⟩
   intro rem
   induction rem with
@@ -805,13 +794,13 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
               have h2 : r ∉ [.x5, .x6, .x10] := by revert hr; cases r <;> decide
               rw [hs9_r r h1 h2]; exact hs7pr_s r hr
             -- 5. `unrank_chk` (3 exits)
-            obtain ⟨stU, cycU, t, hstU, hstUle, hcycUle, htpr, htm, htdigs, hts1i, hts1i1, hacc, hfail, hskip⟩ :=
-              unrank_chk_spec hc.uc hc.uwm hc.dm128 hc.split hc.left hc.right hc.s1 ly (hWotsX144 ans % N_HTX ly) k hly hrk hk sp192 hsp8 hspLo
+            obtain ⟨stU, cycU, t, hstU, hstUle, hcycUle, htpr, htm, htdigs, hts1i, hacc, hfail, hskip⟩ :=
+              unrank_chk_spec hc.uc hc.uwm hc.dm128 ly (hWotsX144 ans % N_HTX ly) k hly hrk hk sp192 hsp8 hspLo
                 (by omega) s9 hs9pc hro9 hdpA9 hdpB9 hcum9 hs9_2 hs9_10 hs9_11 hs9_12 hs9_25 hs9_26 hs9_168
             have htm_s : MemEqOutside (hsGrindMemRange ly sp192) s t := hs9m_s.trans (htm.sgWeaken hsubUC)
             have htpr_s : RegsPreserved callerClob s t := hs9pr_s.sgComp htpr
             have hchain := ((((((hstLd.trans hjal).trans hstDm).trans hstC1).trans hstC2).trans hstHP).trans hjal2).trans hstU
-            have hHIT : HS_HIT = 60220 := rfl
+            have hHIT : HS_HIT = 57860 := rfl
             cases hok : WotsSkip.skipOK ly (unrankWots ly (hWotsX144 ans % N_HTX ly)) with
             | true =>
               -- ACCEPT: `ret` to `idx 132`
@@ -823,7 +812,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
               refine ⟨htpr_s.sgWeaken (by decide), htm_s,
                 (hsGrindRes_some ly _ _ _).mpr
                   ⟨by rw [htpc, hs9_ra]; decide, hctrLt, (htpr_s .x18 (by decide)).trans h18, ?_,
-                   ⟨_, hrk, rfl⟩, htdigs, hts1i, hts1i1⟩,
+                   ⟨_, hrk, rfl⟩, htdigs, hts1i⟩,
                 by dsimp only [hsGrindLdSym.res, hsGrindChk1Sym.res, hsGrindChk2Sym.res, hsHitPreSym.res]; rw [hHIT]; omega, by dsimp only [hsGrindLdSym.res, hsGrindChk1Sym.res, hsGrindChk2Sym.res, hsHitPreSym.res]; rw [hHIT]; omega⟩
               rw [htm _ (fun r hr => by
                 simp only [ucRange, List.mem_cons, List.not_mem_nil, or_false] at hr

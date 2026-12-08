@@ -14,7 +14,7 @@ Zero dependency on `Bgs4.Scheme` or `Machine/`. Provides:
    `Budgets.extend` / `Budgets.tableDraw` directly for zero-cost `CapReduce` interoperability.
 4. Exact query-count instrumentation (`count`, `runFixed`, `calls`, `Dominates`,
    `security_of_ideal`, `submission_security_of_ideal`).
-5. Keygen call lower bound (`Q_MIN_M167 = 64,816 ≤ calls h (keygenIdeal sk)`) and
+5. Keygen call lower bound (`Q_MIN_M167 = 65,741 ≤ calls h (keygenIdeal sk)`) and
    `security_below_keygen` (`Q < Q_MIN_M167 → Pr[r.1 = true ∧ r.2 ≤ Q] = 0`).
 6. Budget trimming (`gameTrimmed`, `gameTrimmedWithSk`, `progWith`, `signPlain`, `real_le_trimmed`).
 -/
@@ -587,7 +587,7 @@ theorem submission_security_of_ideal (layout : Layout) (image : Program → Risc
     (m167Sub layout image).Security :=
   security_of_ideal (sub := m167Sub layout image) (ideal := idealProgram) hsec hout hcalls
 
-/-! ### 6. Keygen Call Lower Bound (`≥ Q_MIN_M167 = 64,816`) & `security_below_keygen` -/
+/-! ### 6. Keygen Call Lower Bound (`≥ Q_MIN_M167 = 65,741`) & `security_below_keygen` -/
 
 theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleComp HashSpec α)
     (hB : OnlyQueries (fun q => q.blocks ≤ B) oa) :
@@ -693,7 +693,7 @@ theorem onlyQueries_blocks_le_6_buildL3HeapM (skSeed : BitVec 128) (computeRoot 
   · exact onlyQueries_pure _ _
   · exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wireH]; omega) fun _ => onlyQueries_pure _ _
 
-/-- Keygen spends `388,895` compression blocks (PIS-2) with `≤ 6` blocks per query, hence `≥ 64,816 = Q_MIN_M167` raw calls. -/
+/-- Keygen spends `394,445` compression blocks (PIS-2) with `≤ 6` blocks per query, hence `≥ 65,741 = Q_MIN_M167` raw calls. -/
 theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) :
     Q_MIN_M167 ≤ calls h (keygenIdeal sk) := by
   have hblk := compBlocks_keygenIdeal h sk
@@ -745,7 +745,7 @@ theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K 
   have hmono := runFixed_mono_cost h _ (u0 + calls h (programs .keygen sk)) hr1
   omega
 
-/-- Any budget `Q < Q_MIN_M167 = 64,816` cannot even finish `keygenIdeal`, so winning probability is `0`. -/
+/-- Any budget `Q < Q_MIN_M167 = 65,741` cannot even finish `keygenIdeal`, so winning probability is `0`. -/
 theorem security_below_keygen (adv : Adversary M167Sizes) (Q : Nat) (hQ : Q < Q_MIN_M167) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram Q_MIN_M167

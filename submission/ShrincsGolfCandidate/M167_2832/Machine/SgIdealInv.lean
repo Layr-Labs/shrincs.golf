@@ -583,6 +583,34 @@ theorem idealInv_bgsSignFtsM (skSeed : BitVec 128) (gd : GoodDigest) :
 
 /-! ### 6. `idealInv_signHtLayerM` -/
 
+private theorem wotsValidX_ne_step1Idx {l : Nat} {v : WotsDigits} (hv : wotsValidX l v)
+    {c : Nat} (hc : c < htL l) (hne : c ≠ step1Idx l v) : wotsNat v c ≠ htW l - 2 := by
+  intro heq
+  have h1 := hv.2
+  have hc22 : c < 22 := lt_of_lt_of_le hc (htL_le_22 l)
+  have hvc : (v ⟨c, hc22⟩).val = htW l - 2 := by simpa [wotsNat, hc22] using heq
+  have hfind : ∃ j, (List.range (htL l)).find? (fun i => wotsNat v i == htW l - 2) = some j := by
+    cases hf : (List.range (htL l)).find? (fun i => wotsNat v i == htW l - 2) with
+    | some j => exact ⟨j, rfl⟩
+    | none =>
+      have hall := List.find?_eq_none.mp hf c (List.mem_range.mpr hc)
+      simp [heq] at hall
+  obtain ⟨j, hj⟩ := hfind
+  have hj_eq : j = step1Idx l v := by unfold step1Idx; dsimp only; rw [hj]; rfl
+  have hj_lt : j < htL l := List.mem_range.mp (List.mem_of_find?_eq_some hj)
+  have hj22 : j < 22 := lt_of_lt_of_le hj_lt (htL_le_22 l)
+  have hj_val : (v ⟨j, hj22⟩).val = htW l - 2 := by
+    have hp := List.find?_some hj; simp only [beq_iff_eq, wotsNat, hj22, ↓reduceDIte] at hp; exact hp
+  have hneF : (⟨c, hc22⟩ : Fin 22) ≠ ⟨j, hj22⟩ := fun h => hne (by rw [← hj_eq]; exact congrArg Fin.val h)
+  have hge2 : 2 ≤ wotsStep1Count l v := by
+    unfold wotsStep1Count
+    have hsub : ({⟨c, hc22⟩, ⟨j, hj22⟩} : Finset (Fin 22)) ⊆ Finset.univ := Finset.subset_univ _
+    have hle := Finset.sum_le_sum_of_subset (f := fun i : Fin 22 => if i.val < htL l ∧ (v i).val = htW l - 2 then 1 else 0) hsub
+    rw [Finset.sum_pair hneF] at hle
+    simp only [hc, hvc, hj_lt, hj_val, and_self, ↓reduceIte] at hle
+    exact hle
+  omega
+
 private theorem idealInv_htChainM_step1 (layer tree lf ch : Nat) :
     ∀ steps start nd, InStep1 nd → IdealInv InStep1 (htChainM layer tree lf ch start steps nd) := by
   intro steps; induction steps with
@@ -610,12 +638,12 @@ private theorem idealInv_htChainM_chain (layer tree lf ch : Nat) :
 
 private theorem idealInv_htChainM_pref (layer tree lf ch : Nat) (wdigs : WotsDigits)
     (hv : wotsValidX layer wdigs) (hch : ch < htL layer) (sd : BitVec 128) :
-    IdealInv (fun m => InStep1 m ∧ (ch ≠ step1Idx0 layer wdigs ∧ ch ≠ step1Idx1 layer wdigs → InChain m))
+    IdealInv (fun m => InStep1 m ∧ (ch ≠ step1Idx layer wdigs → InChain m))
       (htChainM layer tree lf ch 0 (htW layer - 1 - wotsNat wdigs ch) (seedNode sd)) := by
-  by_cases hne : ch = step1Idx0 layer wdigs ∨ ch = step1Idx1 layer wdigs
-  · exact idealInv_mono (fun m hm => ⟨hm, fun h => by rcases hne with h0 | h1; exact absurd h0 h.1; exact absurd h1 h.2⟩)
+  by_cases hne : ch = step1Idx layer wdigs
+  · exact idealInv_mono (fun m hm => ⟨hm, fun h => absurd hne h⟩)
       (idealInv_htChainM_step1 _ _ _ _ _ 0 _ (inStep1_seedNode sd))
-  · have hnd := wotsValidX_ne_step1Idxs hv hch (fun h => hne (Or.inl h)) (fun h => hne (Or.inr h))
+  · have hnd := wotsValidX_ne_step1Idx hv hch hne
     have hltW : wotsNat wdigs ch < htW layer := by
       have hc22 : ch < 22 := lt_of_lt_of_le hch (htL_le_22 layer)
       simpa [wotsNat, hc22] using hv.1.1 ⟨ch, hc22⟩
@@ -624,9 +652,9 @@ private theorem idealInv_htChainM_pref (layer tree lf ch : Nat) (wdigs : WotsDig
       (idealInv_htChainM_chain _ _ _ _ _ 0 _ (fun _ => inChain_seedNode sd) (fun h1 => by omega))
 
 private theorem cons_mids_inv (layer : Nat) (wdigs : WotsDigits) (xs : List Node) (m : Node)
-    (hxs : ∀ c < xs.length, InStep1 (xs.reverse.getD c 0) ∧ (c ≠ step1Idx0 layer wdigs ∧ c ≠ step1Idx1 layer wdigs → InChain (xs.reverse.getD c 0)))
-    (hm : InStep1 m ∧ (xs.length ≠ step1Idx0 layer wdigs ∧ xs.length ≠ step1Idx1 layer wdigs → InChain m)) :
-    ∀ c < (m :: xs).length, InStep1 ((m :: xs).reverse.getD c 0) ∧ (c ≠ step1Idx0 layer wdigs ∧ c ≠ step1Idx1 layer wdigs → InChain ((m :: xs).reverse.getD c 0)) := by
+    (hxs : ∀ c < xs.length, InStep1 (xs.reverse.getD c 0) ∧ (c ≠ step1Idx layer wdigs → InChain (xs.reverse.getD c 0)))
+    (hm : InStep1 m ∧ (xs.length ≠ step1Idx layer wdigs → InChain m)) :
+    ∀ c < (m :: xs).length, InStep1 ((m :: xs).reverse.getD c 0) ∧ (c ≠ step1Idx layer wdigs → InChain ((m :: xs).reverse.getD c 0)) := by
   intro c hc; rw [List.reverse_cons]
   by_cases hlt : c < xs.length
   · have hltR : c < xs.reverse.length := by simpa using hlt
@@ -643,9 +671,9 @@ private theorem idealInv_htLeafChainsM_some (layer tree lf : Nat) (a0 a1 a2 a3 :
     ∀ rem c endsAcc midsAcc, c + rem = htL layer →
       midsAcc.length = c →
       (∀ k < midsAcc.length, InStep1 (midsAcc.reverse.getD k 0) ∧
-        (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (midsAcc.reverse.getD k 0))) →
+        (k ≠ step1Idx layer wdigs → InChain (midsAcc.reverse.getD k 0))) →
       IdealInv (fun res => res.2.length = htL layer ∧
-        ∀ k < htL layer, InStep1 (res.2.getD k 0) ∧ (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (res.2.getD k 0)))
+        ∀ k < htL layer, InStep1 (res.2.getD k 0) ∧ (k ≠ step1Idx layer wdigs → InChain (res.2.getD k 0)))
         (htLeafChainsM layer tree lf a0 a1 a2 a3 (some wdigs) rem c endsAcc midsAcc) := by
   intro rem; induction rem with
   | zero =>
@@ -666,7 +694,7 @@ private theorem idealInv_htLeafChainsM_some (layer tree lf : Nat) (a0 a1 a2 a3 :
 private theorem idealInv_htLeafPairsM_some (skSeed : BitVec 128) (layer tree lf : Nat)
     (wdigs : WotsDigits) (hv : wotsValidX layer wdigs) :
     IdealInv (fun res => res.2.length = htL layer ∧
-      ∀ k < htL layer, InStep1 (res.2.getD k 0) ∧ (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (res.2.getD k 0)))
+      ∀ k < htL layer, InStep1 (res.2.getD k 0) ∧ (k ≠ step1Idx layer wdigs → InChain (res.2.getD k 0)))
       (htLeafPairsM skSeed layer tree lf (some wdigs)) := by
   unfold htLeafPairsM
   refine idealInv_bind (idealInv_true _) (fun prf0 _ => ?_)
@@ -679,9 +707,9 @@ private theorem idealInv_htLeafSkipChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : 
     ∀ rem c midsAcc, c + rem = htL layer →
       midsAcc.length = c →
       (∀ k < midsAcc.length, InStep1 (midsAcc.reverse.getD k 0) ∧
-        (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (midsAcc.reverse.getD k 0))) →
+        (k ≠ step1Idx layer wdigs → InChain (midsAcc.reverse.getD k 0))) →
       IdealInv (fun ls => ls.length = htL layer ∧
-        ∀ k < htL layer, InStep1 (ls.getD k 0) ∧ (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (ls.getD k 0)))
+        ∀ k < htL layer, InStep1 (ls.getD k 0) ∧ (k ≠ step1Idx layer wdigs → InChain (ls.getD k 0)))
         (htLeafSkipChainsM layer tree lf a0 a1 a2 a3 wdigs rem c midsAcc) := by
   intro rem; induction rem with
   | zero =>
@@ -700,7 +728,7 @@ private theorem idealInv_htLeafSkipChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : 
 private theorem idealInv_htLeafSkipPairsM (skSeed : BitVec 128) (layer tree lf : Nat)
     (wdigs : WotsDigits) (hv : wotsValidX layer wdigs) :
     IdealInv (fun ls => ls.length = htL layer ∧
-      ∀ k < htL layer, InStep1 (ls.getD k 0) ∧ (k ≠ step1Idx0 layer wdigs ∧ k ≠ step1Idx1 layer wdigs → InChain (ls.getD k 0)))
+      ∀ k < htL layer, InStep1 (ls.getD k 0) ∧ (k ≠ step1Idx layer wdigs → InChain (ls.getD k 0)))
       (htLeafSkipPairsM skSeed layer tree lf wdigs) := by
   unfold htLeafSkipPairsM
   refine idealInv_bind (idealInv_true _) (fun prf0 _ => ?_)
@@ -717,7 +745,7 @@ private theorem idealInv_htSubtreeM (skSeed : BitVec 128) (layer tree targetLf :
         (∀ x ∈ res.2.1, InMerkle x) ∧
         (∀ chs, res.2.2 = some chs →
           chs.length = htL layer ∧
-          ∀ c < htL layer, InStep1 (chs.getD c 0) ∧ (c ≠ step1Idx0 layer wdigs ∧ c ≠ step1Idx1 layer wdigs → InChain (chs.getD c 0))))
+          ∀ c < htL layer, InStep1 (chs.getD c 0) ∧ (c ≠ step1Idx layer wdigs → InChain (chs.getD c 0))))
         (htSubtreeM skSeed layer tree targetLf wdigs precompSib precompNode h base) := by
   intro h; induction h with
   | zero =>
@@ -794,16 +822,11 @@ private theorem idealInv_searchLoopSkip {β : Type} (inputs : Nat → Query) (de
           intro res hr c v h; obtain ⟨hlt, hp⟩ := hr c v h; exact ⟨by omega, hp⟩
 
 private theorem splitStep1Chain_inv (ly : Nat) (wdigs : WotsDigits) (chs : List Node)
-    (hinv : ∀ c < chs.length, InStep1 (chs.getD c 0) ∧ (c ≠ step1Idx0 ly wdigs ∧ c ≠ step1Idx1 ly wdigs → InChain (chs.getD c 0))) :
-    InStep1 (splitStep1Chain ly wdigs chs).1.1 ∧ InStep1 (splitStep1Chain ly wdigs chs).1.2 ∧
-      ∀ x ∈ (splitStep1Chain ly wdigs chs).2, InChain x := by
+    (hinv : ∀ c < chs.length, InStep1 (chs.getD c 0) ∧ (c ≠ step1Idx ly wdigs → InChain (chs.getD c 0))) :
+    InStep1 (splitStep1Chain ly wdigs chs).1 ∧ ∀ x ∈ (splitStep1Chain ly wdigs chs).2, InChain x := by
   unfold splitStep1Chain; dsimp only
-  refine ⟨?_, ?_, ?_⟩
-  · by_cases hlt : step1Idx0 ly wdigs < chs.length
-    · exact (hinv _ hlt).1
-    · simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_none (Nat.not_lt.mp hlt), Option.getD_none]
-      exact inStep1_zero
-  · by_cases hlt : step1Idx1 ly wdigs < chs.length
+  refine ⟨?_, ?_⟩
+  · by_cases hlt : step1Idx ly wdigs < chs.length
     · exact (hinv _ hlt).1
     · simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_none (Nat.not_lt.mp hlt), Option.getD_none]
       exact inStep1_zero
@@ -817,14 +840,14 @@ private theorem splitStep1Chain_inv (ly : Nat) (wdigs : WotsDigits) (chs : List 
       by_contra hge; rw [List.getElem?_eq_none (Nat.not_lt.mp hge)] at hget; cases hget
     have hnd : chs.getD c 0 = nd := by simp [List.getD_eq_getElem?_getD, hget]
     rw [← hnd]
-    exact (hinv c hclt).2 ⟨fun h => hce (Or.inl h), fun h => hce (Or.inr h)⟩
+    exact (hinv c hclt).2 hce
 
 theorem idealInv_signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (hl3 : L3HeapInMerkle l3Heap)
     (gd : GoodDigest) (ly : Nat) (hly : ly < 4) (curLeft curRight : Node) :
     IdealInv (fun res =>
       ∀ r a0 s1 chs mks lN rN, res = some (r, a0, s1, chs, mks, lN, rN) →
         r < htMaxCtr ly ∧ a0 < htAuth0HiRadix ly * 2 ^ 104 ∧
-        InStep1 s1.1 ∧ InStep1 s1.2 ∧ (∀ x ∈ chs, InChain x) ∧ (∀ x ∈ mks, InMerkle x))
+        InStep1 s1 ∧ (∀ x ∈ chs, InChain x) ∧ (∀ x ∈ mks, InMerkle x))
       (signHtLayerM skSeed l3Heap gd ly curLeft curRight) := by
   unfold signHtLayerM; dsimp only
   have hlf3 : gd.htLeafAt 3 < 512 := lt_trans gd.lf3.isLt (by decide)
@@ -832,7 +855,7 @@ theorem idealInv_signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (hl3 : L3H
       IdealInv (fun res =>
         ∀ r a0 s1 chs mks lN rN, res = some (r, a0, s1, chs, mks, lN, rN) →
           r < htMaxCtr ly ∧ a0 < htAuth0HiRadix ly * 2 ^ 104 ∧
-          InStep1 s1.1 ∧ InStep1 s1.2 ∧ (∀ x ∈ chs, InChain x) ∧ (∀ x ∈ mks, InMerkle x))
+          InStep1 s1 ∧ (∀ x ∈ chs, InChain x) ∧ (∀ x ∈ mks, InMerkle x))
         (match auth0Strip ly auth0 with
          | (a0Rem, targetT) => do
            let found ← WotsSkip.searchLoopSkip (fun ctr => wireHWots ly (htTree ly gd.posNat) (gd.htLeafAt ly) ctr curLeft curRight)
@@ -873,14 +896,14 @@ theorem idealInv_signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (hl3 : L3H
         intro r a0 s1 chs mks lN rN heq; cases heq
         have hchsInv : ∀ c < ((if gd.htLeafAt ly < 2 ^ (htHeight ly - 1) then lCh else rCh).getD []).length,
             InStep1 (((if gd.htLeafAt ly < 2 ^ (htHeight ly - 1) then lCh else rCh).getD []).getD c 0) ∧
-            (c ≠ step1Idx0 ly wdigs ∧ c ≠ step1Idx1 ly wdigs → InChain (((if gd.htLeafAt ly < 2 ^ (htHeight ly - 1) then lCh else rCh).getD []).getD c 0)) := by
+            (c ≠ step1Idx ly wdigs → InChain (((if gd.htLeafAt ly < 2 ^ (htHeight ly - 1) then lCh else rCh).getD []).getD c 0)) := by
           split_ifs
           · cases lCh with | none => intro c hc; simp at hc | some ls =>
             obtain ⟨hll, hli⟩ := hlC ls rfl; intro c hc; exact hli c (by simpa [hll] using hc)
           · cases rCh with | none => intro c hc; simp at hc | some ls =>
             obtain ⟨hrl, hri⟩ := hrC ls rfl; intro c hc; exact hri c (by simpa [hrl] using hc)
         have hsp := splitStep1Chain_inv ly wdigs _ hchsInv
-        refine ⟨hctr', ha0Lt, hsp.1, hsp.2.1, hsp.2.2, fun x hx => ?_⟩
+        refine ⟨hctr', ha0Lt, hsp.1, hsp.2, fun x hx => ?_⟩
         have hmem := List.mem_of_mem_drop hx
         rcases List.mem_append.mp hmem with h1 | h2
         · split_ifs at h1; exact hlA x h1; exact hrA x h1
@@ -892,7 +915,7 @@ theorem idealInv_signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (hl3 : L3H
         simp only [idealInv_pure]
         intro r a0 s1 chs mks lN rN heq; cases heq
         have hsp := splitStep1Chain_inv 3 wdigs layerChs (fun c hc => hci c (by omega))
-        exact ⟨hctr', ha0Lt, hsp.1, hsp.2.1, hsp.2.2, (hl3.authMid_inMerkle _ hlf3).2⟩
+        exact ⟨hctr', ha0Lt, hsp.1, hsp.2, (hl3.authMid_inMerkle _ hlf3).2⟩
   by_cases hly3 : ly = 3
   · rw [if_pos hly3]; subst hly3; simp only [pure_bind]
     exact hcont (l3Heap.auth0 (gd.htLeafAt 3)) (hl3.auth0_inMerkle _ hlf3)
@@ -908,18 +931,18 @@ def signAttemptParsedM (skSeed : BitVec 128) (l3Heap : L3Heap) (r : RVal) (gd : 
   let ((bgsL, bgsR), step1Guard, bgsEdges, bgsMerkle) ← bgsSignFtsM skSeed gd
   match ← signHtLayerM skSeed l3Heap gd 0 bgsL bgsR with
   | none => pure (Sum.inl 0)
-  | some (r0, a0, (s0a, s0b), c0, m0, l0, r0n) =>
+  | some (r0, a0, s0, c0, m0, l0, r0n) =>
     match ← signHtLayerM skSeed l3Heap gd 1 l0 r0n with
     | none => pure (Sum.inl 1)
-    | some (r1, a1, (s1a, s1b), c1, m1, l1, r1n) =>
+    | some (r1, a1, s1, c1, m1, l1, r1n) =>
       match ← signHtLayerM skSeed l3Heap gd 2 l1 r1n with
       | none => pure (Sum.inl 2)
-      | some (r2, a2, (s2a, s2b), c2, m2, l2, r2n) =>
+      | some (r2, a2, s2, c2, m2, l2, r2n) =>
         match ← signHtLayerM skSeed l3Heap gd 3 l2 r2n with
         | none => pure (Sum.inl 3)
-        | some (r3, a3, (s3a, s3b), c3, m3, _, _) =>
+        | some (r3, a3, s3, c3, m3, _, _) =>
           pure (Sum.inr (mkParsedSig r [r0, r1, r2, r3] authTopRem [a0, a1, a2, a3]
-            [step1Guard, s0a, s0b, s1a, s1b, s2a, s2b, s3a, s3b]
+            [step1Guard, s0, s1, s2, s3]
             (bgsEdges ++ c0 ++ c1 ++ c2 ++ c3)
             (bgsMerkle ++ m0 ++ m1 ++ m2 ++ m3)))
 
@@ -1025,32 +1048,32 @@ theorem idealInv_signAttemptParsedM (skSeed : BitVec 128) (l3Heap : L3Heap) (hl3
   cases res0 with
   | none => exact idealInv_of_pure (fun _ h => by cases h)
   | some v0 =>
-    rcases v0 with ⟨r0, a0, ⟨s0a, s0b⟩, c0, m0, l0, r0n⟩
-    obtain ⟨hr0, ha0, hs0a, hs0b, hc0, hm0⟩ := h0 r0 a0 (s0a, s0b) c0 m0 l0 r0n rfl
+    rcases v0 with ⟨r0, a0, s0, c0, m0, l0, r0n⟩
+    obtain ⟨hr0, ha0, hs0, hc0, hm0⟩ := h0 r0 a0 s0 c0 m0 l0 r0n rfl
     refine idealInv_bind (idealInv_signHtLayerM skSeed l3Heap hl3 gd 1 (by decide) l0 r0n) (fun res1 h1 => ?_)
     cases res1 with
     | none => exact idealInv_of_pure (fun _ h => by cases h)
     | some v1 =>
-      rcases v1 with ⟨r1, a1, ⟨s1a, s1b⟩, c1, m1, l1, r1n⟩
-      obtain ⟨hr1, ha1, hs1a, hs1b, hc1, hm1⟩ := h1 r1 a1 (s1a, s1b) c1 m1 l1 r1n rfl
+      rcases v1 with ⟨r1, a1, s1, c1, m1, l1, r1n⟩
+      obtain ⟨hr1, ha1, hs1, hc1, hm1⟩ := h1 r1 a1 s1 c1 m1 l1 r1n rfl
       refine idealInv_bind (idealInv_signHtLayerM skSeed l3Heap hl3 gd 2 (by decide) l1 r1n) (fun res2 h2 => ?_)
       cases res2 with
       | none => exact idealInv_of_pure (fun _ h => by cases h)
       | some v2 =>
-        rcases v2 with ⟨r2, a2, ⟨s2a, s2b⟩, c2, m2, l2, r2n⟩
-        obtain ⟨hr2, ha2, hs2a, hs2b, hc2, hm2⟩ := h2 r2 a2 (s2a, s2b) c2 m2 l2 r2n rfl
+        rcases v2 with ⟨r2, a2, s2, c2, m2, l2, r2n⟩
+        obtain ⟨hr2, ha2, hs2, hc2, hm2⟩ := h2 r2 a2 s2 c2 m2 l2 r2n rfl
         refine idealInv_bind (idealInv_signHtLayerM skSeed l3Heap hl3 gd 3 (by decide) l2 r2n) (fun res3 h3 => ?_)
         cases res3 with
         | none => exact idealInv_of_pure (fun _ h => by cases h)
         | some v3 =>
-          rcases v3 with ⟨r3, a3, ⟨s3a, s3b⟩, c3, m3, l3, r3n⟩
-          obtain ⟨hr3, ha3, hs3a, hs3b, hc3, hm3⟩ := h3 r3 a3 (s3a, s3b) c3 m3 l3 r3n rfl
+          rcases v3 with ⟨r3, a3, s3, c3, m3, l3, r3n⟩
+          obtain ⟨hr3, ha3, hs3, hc3, hm3⟩ := h3 r3 a3 s3 c3 m3 l3 r3n rfl
           simp only [idealInv_pure]; intro ps hps; cases hps
           refine ⟨?_, hat, ?_, ?_, ?_, ?_⟩
           · intro ⟨l, hl⟩; rcases l with _ | _ | _ | _ | l' <;> first | exact hr0 | exact hr1 | exact hr2 | exact hr3 | omega
           · intro ⟨l, hl⟩; rcases l with _ | _ | _ | _ | l' <;> first | exact ha0 | exact ha1 | exact ha2 | exact ha3 | omega
-          · intro ⟨i, hi⟩; rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | i' <;>
-              first | exact hs1G | exact hs0a | exact hs0b | exact hs1a | exact hs1b | exact hs2a | exact hs2b | exact hs3a | exact hs3b | (unfold N_STEP1 at hi; omega)
+          · intro ⟨i, hi⟩; rcases i with _ | _ | _ | _ | _ | i' <;>
+              first | exact hs1G | exact hs0 | exact hs1 | exact hs2 | exact hs3 | (unfold N_STEP1 at hi; omega)
           · intro ⟨i, _⟩
             refine getD_node_pred inChain_zero (fun x hx => ?_) i
             simp only [List.mem_append] at hx

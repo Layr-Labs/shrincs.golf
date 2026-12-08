@@ -62,7 +62,7 @@ private theorem usMemR0cB2Body : usSymR0cB2Body.res.st.mem = [] := rfl
 private theorem us_jal_153  : CODE_unpack_sig[153]? = some 0xcb1ff0ef#32 := by decide
 private theorem dec_jal_142 : decodeInstruction 0xcb1ff0ef#32 = some (.base (.JAL .x1 0x1ffcb0#21)) := rfl
 
-/-! ### Region 0c Loop (`[152..181]`): Unpack 133 Chain-Like Nodes into `ADDR_NARR[0..133]` -/
+/-! ### Region 0c Loop (`[152..182]`): Unpack 133 Chain-Like Nodes into `ADDR_NARR[0..133]` -/
 
 def usR0cClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x20, .x28, .x29]
@@ -420,8 +420,8 @@ theorem us_r0c_loop {image : Image} {base : Word}
     obtain ⟨u, st1, hst1_le, hst1, hupc, hu8, _, hu20, hnd, hreg1, hmem1⟩ :=
       hstep1 132 (by decide) s hraw hdigs hpc hx8 hx9 hx18 hx19 hx20 hx21 hx22 hx23
     refine ⟨u, st1, by omega, hst1, by simpa using hupc, hu8, hu20, fun k hk => ?_, hreg1, hmem1⟩
-    by_cases hk132 : k = 132
-    · subst hk132; exact hnd
+    by_cases hk133 : k = 132
+    · subst hk133; exact hnd
     · have ha0 : (ADDR_NARR + BitVec.ofNat 64 (32 * k)).toNat = 0x2000 + 32 * k := by
         rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       have ha8 : (ADDR_NARR + BitVec.ofNat 64 (32 * k) + 8#64).toNat = 0x2000 + 32 * k + 8 := by

@@ -387,10 +387,11 @@ theorem detached_finalBadOSafe_le_coef (hskip : SkipRuleW) (adv : Adversary M167
   exact detached_finalBadOSafe_le_PIS F hskip adv Q
 
 /-- **Closure for the coefficient-table sampler**: T1 in this form gives the filed bound. -/
-theorem pis_closure_coef (hskip : SkipRuleW) (adv : Adversary M167Sizes) {Q : Nat}
-    (hQge : MaxFormClosure.Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR) (p : ℝ≥0∞)
+theorem pis_closure_coef (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR) (hskip : SkipRuleW)
+    (adv : Adversary M167Sizes) {Q : Nat}
+    (hQge : MaxFormClosure.Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (p : ℝ≥0∞)
     (hreal : p ≤ Pr[= true | sampleFullSecretsCoef F (allDomain Q adv) >>= fun ω =>
-        (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 139)) :
+        (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :
     p ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
   have heq : Pr[= true | sampleFullSecretsCoef F (allDomain Q adv) >>= fun ω =>
       (simulateQ shared (detachedGame ω Q adv)).run' ∅] =
@@ -401,7 +402,7 @@ theorem pis_closure_coef (hskip : SkipRuleW) (adv : Adversary M167Sizes) {Q : Na
     rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     exact probEvent_of_evalSPMF_eq h _
   rw [heq] at hreal
-  exact pis_closure F hskip adv hQge hQhi hPair p hreal
+  exact pis_closure F hPair hskip adv hQge hQhi p hreal
 
 
 /-! ### 5. The concrete coefficient sampler (`Pis2Sampler`) is the completed sampler -/
@@ -438,11 +439,11 @@ theorem pisTransfer_of_concrete (hF : ∀ a c, F.start a c = pisStart (a 0) (a 1
     (hT : ∀ (adv : Adversary M167Sizes) (Q : Nat),
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
         Pr[= true | sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
-          (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 139)) :
+          (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :
     ∀ (adv : Adversary M167Sizes) (Q : Nat),
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
         Pr[= true | sampleFullSecretsPIS F (allDomain Q adv) >>= fun ω =>
-          (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
+          (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
   intro adv Q
   have heq : Pr[= true | sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
       (simulateQ shared (detachedGame ω Q adv)).run' ∅] =

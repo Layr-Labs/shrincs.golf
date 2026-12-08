@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.HtPadLeafProof
 /-!
 # `M167_2832` Recursive HT Subtree Sign Proof (`HtTreeSignProof.lean`)
 
-Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x2a10`),
+Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x29f4`),
 matching `Scheme.htSubtreeM` for HT layers `0..2` (`h ≤ 9`).
 -/
 
@@ -39,9 +39,10 @@ structure HtSubtreeCode (image : Image) : Prop where
   htl : HtLeafCode image SG_PC_hout_nodem
   hts : CodeAt image SG_PC_ht_subtree CODE_ht_subtree
   rep : RepAt image SG_PC_rep_nodem
+  r12 : CodeAt image SG_PC_restore_12 CODE_restore_12
 
 theorem htSubtreeCode_SG : HtSubtreeCode signImage :=
-  ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_rep_nodem⟩
+  ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_rep_nodem, codeAt_SG_restore_12⟩
 
 def htsEntry  : List (BitVec 32) := CODE_ht_subtree.take 1
 def htsPreChk : List (BitVec 32) := (CODE_ht_subtree.drop 1).take 1
@@ -52,14 +53,14 @@ def htsBSet1  : List (BitVec 32) := (CODE_ht_subtree.drop 13).take 1
 def htsBLfArg : List (BitVec 32) := (CODE_ht_subtree.drop 14).take 5
 def htsBPadArg : List (BitVec 32) := (CODE_ht_subtree.drop 21).take 3
 def htsBRet   : List (BitVec 32) := (CODE_ht_subtree.drop 25).take 2
-def htsRPro   : List (BitVec 32) := (CODE_ht_subtree.drop 30).take 5
-def htsRMid   : List (BitVec 32) := (CODE_ht_subtree.drop 36).take 5
-def htsRPost  : List (BitVec 32) := (CODE_ht_subtree.drop 42).take 7
-def htsRHiChk : List (BitVec 32) := (CODE_ht_subtree.drop 49).take 3
-def htsRAuthC : List (BitVec 32) := (CODE_ht_subtree.drop 52).take 7
-def htsRStR   : List (BitVec 32) := (CODE_ht_subtree.drop 59).take 3
-def htsRStL   : List (BitVec 32) := (CODE_ht_subtree.drop 63).take 3
-def htsRHdr   : List (BitVec 32) := (CODE_ht_subtree.drop 66).take 10
+def htsRPro   : List (BitVec 32) := (CODE_ht_subtree.drop 28).take 11
+def htsRMid   : List (BitVec 32) := (CODE_ht_subtree.drop 40).take 5
+def htsRPost  : List (BitVec 32) := (CODE_ht_subtree.drop 46).take 7
+def htsRHiChk : List (BitVec 32) := (CODE_ht_subtree.drop 53).take 3
+def htsRAuthC : List (BitVec 32) := (CODE_ht_subtree.drop 56).take 7
+def htsRStR   : List (BitVec 32) := (CODE_ht_subtree.drop 63).take 3
+def htsRStL   : List (BitVec 32) := (CODE_ht_subtree.drop 67).take 3
+def htsRHdr   : List (BitVec 32) := (CODE_ht_subtree.drop 70).take 10
 
 shrincs_block htsEntrySym   := symRun {} htsEntry   0x1000#64 4
 shrincs_block htsPreChkSym  := symRun {} htsPreChk  0x1000#64 4
@@ -70,7 +71,7 @@ shrincs_block htsBSet1Sym   := symRun {} htsBSet1   0x1000#64 4
 shrincs_block htsBLfArgSym  := symRun {} htsBLfArg  0x1000#64 8
 shrincs_block htsBPadArgSym := symRun {} htsBPadArg 0x1000#64 6
 shrincs_block htsBRetSym    := symRun {} htsBRet    0x1000#64 4
-shrincs_block htsRProSym    := symRun {} htsRPro    0x1000#64 8
+shrincs_block htsRProSym    := symRun {} htsRPro    0x1000#64 14
 shrincs_block htsRMidSym    := symRun {} htsRMid    0x1000#64 8
 shrincs_block htsRPostSym   := symRun {} htsRPost   0x1000#64 10
 shrincs_block htsRHiChkSym  := symRun {} htsRHiChk  0x1000#64 6
@@ -106,7 +107,7 @@ theorem htsPresBSet1   : regFilePreserved [.x13] htsBSet1Sym.res.st.regs = true 
 theorem htsPresBLfArg  : regFilePreserved [.x10, .x11, .x12, .x14, .x15] htsBLfArgSym.res.st.regs = true := rfl
 theorem htsPresBPadArg : regFilePreserved [.x10, .x11, .x12] htsBPadArgSym.res.st.regs = true := rfl
 theorem htsPresBRet    : regFilePreserved [.x1, .x2] htsBRetSym.res.st.regs = true := rfl
-theorem htsPresRPro    : regFilePreserved [.x5, .x8, .x9, .x10, .x18] htsRProSym.res.st.regs = true := rfl
+theorem htsPresRPro    : regFilePreserved [.x2, .x5, .x8, .x9, .x10, .x11, .x18] htsRProSym.res.st.regs = true := rfl
 theorem htsPresRMid    : regFilePreserved [.x10, .x11] htsRMidSym.res.st.regs = true := rfl
 theorem htsPresRPost   : regFilePreserved [.x12, .x13, .x14, .x15, .x16, .x17] htsRPostSym.res.st.regs = true := rfl
 theorem htsPresRHiChk  : regFilePreserved [.x5] htsRHiChkSym.res.st.regs = true := rfl
@@ -127,7 +128,6 @@ theorem htsMemRPost   : htsRPostSym.res.st.mem = [] := rfl
 theorem htsMemRHiChk  : htsRHiChkSym.res.st.mem = [] := rfl
 theorem htsMemRAuthC  : htsRAuthCSym.res.st.mem = [] := rfl
 theorem htsMemRHdr    : htsRHdrSym.res.st.mem = [] := rfl
-theorem htsMemRPro    : htsRProSym.res.st.mem = [] := rfl
 
 /-! ### Ranges, Bounds & Arithmetic Helpers -/
 
@@ -137,10 +137,10 @@ def htsLeafCycles (maxStep : Nat) : Nat :=
   306 + 22 * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * maxStep) + 9 * ORACLE_QUERY_RISCV_CYCLES
 
 def htsStepBound (maxStep h : Nat) : Nat :=
-  2 ^ h * (htsLeafSteps maxStep + 127) - 127
+  2 ^ h * (htsLeafSteps maxStep + 126) - 126
 
 def htsCycBound (maxStep h : Nat) : Nat :=
-  2 ^ h * (htsLeafCycles maxStep + 126 + 2 * ORACLE_QUERY_RISCV_CYCLES) - (126 + 2 * ORACLE_QUERY_RISCV_CYCLES)
+  2 ^ h * (htsLeafCycles maxStep + 125 + 2 * ORACLE_QUERY_RISCV_CYCLES) - (125 + 2 * ORACLE_QUERY_RISCV_CYCLES)
 
 /-- Memory footprint written by `ht_subtree` at height `h`. When `inSub = false`,
     neither `ADDR_SG_AUTH` nor `ADDR_SG_CHAINS` is touched! -/
@@ -158,18 +158,18 @@ theorem htsCycBound_zero (maxStep : Nat) : htsCycBound maxStep 0 = htsLeafCycles
   unfold htsCycBound; omega
 
 theorem htsStepBound_succ (maxStep h : Nat) :
-    htsStepBound maxStep (h + 1) = 2 * htsStepBound maxStep h + 127 := by
+    htsStepBound maxStep (h + 1) = 2 * htsStepBound maxStep h + 126 := by
   unfold htsStepBound
   have hp : 1 ≤ 2 ^ h := Nat.one_le_pow h 2 (by decide)
-  have hge : 127 ≤ 2 ^ h * (htsLeafSteps maxStep + 127) := by nlinarith
+  have hge : 126 ≤ 2 ^ h * (htsLeafSteps maxStep + 126) := by nlinarith
   rw [Nat.pow_succ', Nat.mul_assoc]; omega
 
 theorem htsCycBound_succ (maxStep h : Nat) :
-    htsCycBound maxStep (h + 1) = 2 * htsCycBound maxStep h + (126 + 2 * ORACLE_QUERY_RISCV_CYCLES) := by
+    htsCycBound maxStep (h + 1) = 2 * htsCycBound maxStep h + (125 + 2 * ORACLE_QUERY_RISCV_CYCLES) := by
   unfold htsCycBound
   have hp : 1 ≤ 2 ^ h := Nat.one_le_pow h 2 (by decide)
-  have hge : 126 + 2 * ORACLE_QUERY_RISCV_CYCLES ≤
-      2 ^ h * (htsLeafCycles maxStep + 126 + 2 * ORACLE_QUERY_RISCV_CYCLES) := by nlinarith
+  have hge : 125 + 2 * ORACLE_QUERY_RISCV_CYCLES ≤
+      2 ^ h * (htsLeafCycles maxStep + 125 + 2 * ORACLE_QUERY_RISCV_CYCLES) := by nlinarith
   rw [Nat.pow_succ', Nat.mul_assoc]; omega
 
 theorem hts_j {image : Image} {base : Word} {code : List (BitVec 32)}
@@ -474,9 +474,9 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
       have hs6pr5 : RegsPreserved [.x10, .x11, .x12, .x14, .x15] s5 s6 := regsPreserved_of_sym htsPresBLfArg s5 _
       have hs6m5 : ∀ a, s6.getMem a = s3.getMem a := fun a =>
         (SymState.memEq_of_nil htsMemBLfArg s5 _ a).trans (hs5m3 a)
-      have hjal := sg_jal hc.hts 19 0xcfdfe0ef#32 0x1fecfc#21 rfl rfl s6 hs6pc
-      set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1fecfc#21)
-      have hs7pc : s7.pc = SG_PC_hout_nodem + 0x134#64 := by dsimp only [s7, MachineState.setPC]; rw [hs6pc]; decide
+      have hjal := sg_jal hc.hts 19 0xb0dfe0ef#32 0x1feb0c#21 rfl rfl s6 hs6pc
+      set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1feb0c#21)
+      have hs7pc : s7.pc = SG_PC_hout_nodem + 0x138#64 := by dsimp only [s7, MachineState.setPC]; rw [hs6pc]; decide
       have hs7_ra : s7.getReg .x1 = pcBase + 0x50#64 := by
         dsimp only [s7]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs6pc]; decide
       have hs7m3 : ∀ a, s7.getMem a = s3.getMem a := fun a => by
@@ -656,9 +656,9 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
         exact bv_reloc_off pcBase 0x54#64 0x100c#64 0x60#64 (by decide)
       have hs4pr3 : RegsPreserved [.x10, .x11, .x12] s3 s4 := regsPreserved_of_sym htsPresBPadArg s3 _
       have hs4m3 : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil htsMemBPadArg s3 _
-      have hjal := sg_jal hc.hts 24 0xf39fe0ef#32 0x1fef38#21 rfl rfl s4 hs4pc
-      set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef38#21)
-      have hs5pc : s5.pc = SG_PC_hout_nodem + 0x384#64 := by dsimp only [s5, MachineState.setPC]; rw [hs4pc]; decide
+      have hjal := sg_jal hc.hts 24 0xdddfe0ef#32 0x1feddc#21 rfl rfl s4 hs4pc
+      set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1feddc#21)
+      have hs5pc : s5.pc = SG_PC_hout_nodem + 0x41c#64 := by dsimp only [s5, MachineState.setPC]; rw [hs4pc]; decide
       have hs5_ra : s5.getReg .x1 = pcBase + 0x64#64 := by
         dsimp only [s5]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs4pc]; decide
       have hs5m3 : ∀ a, s5.getMem a = s3.getMem a := fun a => by

@@ -331,8 +331,8 @@ def dp0Range (dpBase : Word) : Nat × Nat := (dpBase.toNat, dpBase.toNat + 0x180
 
 def cumARange : Nat × Nat := (0x40000, 0x43490)
 
-/-- Rounded row length `((V + 4) / 4) * 4` (`412` for Shape A, `472` for Shape B). -/
-abbrev dp0RowLen (V : Nat) : Nat := ((V + 4) / 4) * 4
+/-- Exact row length `V + 1` (`403` for Shape A, `524` for Shape B). -/
+abbrev dp0RowLen (V : Nat) : Nat := V + 1
 
 /-- Zero-initialized 96 KiB region `[dpBase, dpBase + 0x18000)` before `build_dp0_only`. -/
 def Dp0Zeroed (s : MachineState) (dpBase : Word) : Prop :=

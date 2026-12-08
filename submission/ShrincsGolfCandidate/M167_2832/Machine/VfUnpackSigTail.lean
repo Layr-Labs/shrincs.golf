@@ -26,9 +26,9 @@ open ShrincsGolfCandidate.M167_2832.Machine.SmallMix
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-private def utInit : List (BitVec 32) := (CODE_unpack_sig.drop 89).take 1
-private def utPre  : List (BitVec 32) := (CODE_unpack_sig.drop 90).take 2
-private def utPost : List (BitVec 32) := (CODE_unpack_sig.drop 93).take 3
+private def utInit : List (BitVec 32) := (CODE_unpack_sig.drop 98).take 1
+private def utPre  : List (BitVec 32) := (CODE_unpack_sig.drop 99).take 2
+private def utPost : List (BitVec 32) := (CODE_unpack_sig.drop 102).take 3
 
 shrincs_block utSymInit := symRun {} utInit 0x1000#64 3
 shrincs_block utSymPre  := symRun {} utPre  0x1000#64 4
@@ -78,12 +78,12 @@ private theorem us_mix_step {image : Image} {base : Word}
     (j : Nat) (hj : j < 37) (s : MachineState)
     (hlimbs : LimbsInMem s 8 (v0 / (smallRadList.take (144 + j)).prod))
     (hdigs : SmallDigsInMem s (FracCodec.decode smallRadList v0) (144 + j))
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 90))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 99))
     (hx9 : s.getReg .x9 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * 181))
     (hx18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + j))) :
     ∃ u : MachineState,
       Steps image s 78 126 u ∧
-      u.pc = base + BitVec.ofNat 64 (4 * (if j + 1 < 37 then 90 else 96)) ∧
+      u.pc = base + BitVec.ofNat 64 (4 * (if j + 1 < 37 then 99 else 105)) ∧
       u.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + (j + 1))) ∧
       LimbsInMem u 8 (v0 / (smallRadList.take (144 + (j + 1))).prod) ∧
       SmallDigsInMem u (FracCodec.decode smallRadList v0) (144 + (j + 1)) ∧
@@ -92,20 +92,20 @@ private theorem us_mix_step {image : Image} {base : Word}
   have hlenR : 144 + j < smallRadList.length := by rw [smallRadList_length]; unfold SMALL_DIGITS; omega
   have hrad := merkleRad_eq j hj
   -- `[99..101]` divide
-  have hstN := symRun_reloc utSymPre utIndepPre (CodeAt.sub hcode 90 2 (by decide)) s hpc
+  have hstN := symRun_reloc utSymPre utIndepPre (CodeAt.sub hcode 99 2 (by decide)) s hpc
     (by simp [Result.obligs, utSymPre.res, Oblig.all])
   set u3 := utSymPre.res.st.toState s _ with hu3
   have hregN : RegsPreserved [.x10, .x11] s u3 := SymState.regsPreserved (by decide) s _
   have hmemN : ∀ a, u3.getMem a = s.getMem a := SymState.memEq_of_nil utMemPre s _
-  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 92) := by
+  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 101) := by
     simp only [hu3, SymState.toState_pc, utSymPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf : fetch image u3 = some (.base (.JAL .x1 0x1ffe50#21)) := by
-    rw [CodeAt.fetch_at hcode 92 0xe51ff0ef#32 (by decide) u3 hu3pc]; rfl
+  have hf : fetch image u3 = some (.base (.JAL .x1 0x1ffe2c#21)) := by
+    rw [CodeAt.fetch_at hcode 101 0xe2dff0ef#32 (by decide) u3 hu3pc]; rfl
   have hjal := Steps.of_jal_ra hf
-  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ffe50#21) with hu4
+  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ffe2c#21) with hu4
   have hu4pc : u4.pc = base - 0x40#64 := by
-    change u3.pc + signExtend21 0x1ffe50#21 = base - 0x40#64
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 92) + signExtend21 0x1ffe50#21 = -0x40#64 by decide,
+    change u3.pc + signExtend21 0x1ffe2c#21 = base - 0x40#64
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 101) + signExtend21 0x1ffe2c#21 = -0x40#64 by decide,
       ← sub_eq_add_neg]
   set curV := v0 / (smallRadList.take (144 + j)).prod with hcurV
   have hregJ : RegsPreserved [.x1] u3 u4 := fun r hr => by
@@ -117,9 +117,9 @@ private theorem us_mix_step {image : Image} {base : Word}
       u4 hu4pc ⟨hlimbs.1, fun i hi => by rw [hmem4]; exact hlimbs.2 i hi⟩
       (by rw [hregJ .x10 (by decide)]; simp [hu3, utSymPre.res, RegFile.get, E.eval])
       (by rw [hregJ .x11 (by decide)]; simp [hu3, utSymPre.res, RegFile.get, E.eval])
-  have hu5pc' : u5.pc = base + BitVec.ofNat 64 (4 * 93) := by
+  have hu5pc' : u5.pc = base + BitVec.ofNat 64 (4 * 102) := by
     rw [hu5pc, hu4, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu3pc]
-    exact jal_ret_pc_eq hbase4 92 (by decide)
+    exact jal_ret_pc_eq hbase4 101 (by decide)
   have hreg5 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29] s u5 :=
     ((hregN.mono (by decide)).trans
       (hregJ.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans (hregD.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -128,7 +128,7 @@ private theorem us_mix_step {image : Image} {base : Word}
     rw [hreg5 .x18 (by decide), hx18]
   -- `[102..104]` store the digit
   have haj := digAddr_toNat (144 + j) (by omega)
-  have hstQ := symRun_reloc utSymPost utIndepPost (CodeAt.sub hcode 93 3 (by decide)) u5 hu5pc'
+  have hstQ := symRun_reloc utSymPost utIndepPost (CodeAt.sub hcode 102 3 (by decide)) u5 hu5pc'
     (by simp only [Result.obligs, utSymPost.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hu5_18, BitVec.add_zero, and_true]
         exact accessValid_of_nat _ 8 (by rw [haj]; unfold MEMORY_BYTES; omega) (by rw [haj]; omega))
@@ -181,12 +181,12 @@ private theorem us_mix_loop {image : Image} {base : Word}
     ∀ (rem j : Nat) (_hjr : j + (rem + 1) = 37) (s : MachineState),
       LimbsInMem s 8 (v0 / (smallRadList.take (144 + j)).prod) →
       SmallDigsInMem s (FracCodec.decode smallRadList v0) (144 + j) →
-      s.pc = base + BitVec.ofNat 64 (4 * 90) →
+      s.pc = base + BitVec.ofNat 64 (4 * 99) →
       s.getReg .x9 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * 181) →
       s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (144 + j)) →
       ∃ t : MachineState,
         Steps image s (78 * (rem + 1)) (126 * (rem + 1)) t ∧
-        t.pc = base + BitVec.ofNat 64 (4 * 96) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 105) ∧
         LimbsInMem t 8 (v0 / smallRadList.prod) ∧
         SmallDigsInMem t (FracCodec.decode smallRadList v0) 181 ∧
         RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x18, .x28, .x29] s t ∧
@@ -226,17 +226,17 @@ theorem us_mix_spec {image : Image} {base : Word}
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) (s : MachineState)
     (hlimbs : LimbsInMem s 8 (v0 / (smallHeadList.prod * 141 ^ 5 * 134 ^ 128)))
     (hdigs : SmallDigsInMem s (FracCodec.decode smallRadList v0) 144)
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 89))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 98))
     (hx18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * 144))
     (hx19 : s.getReg .x19 = ADDR_SMALL_DIGS) :
     ∃ t : MachineState,
       Steps image s 2887 4663 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 96) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 105) ∧
       LimbsInMem t 8 (v0 / smallRadList.prod) ∧
       SmallDigsInMem t (FracCodec.decode smallRadList v0) 181 ∧
       RegsPreserved usTailClob s t ∧
       MemEqOutside [(0x1800, 0x1840), (0x1e80, 0x1fa8)] s t := by
-  have hstA := symRun_reloc utSymInit utIndepInit (CodeAt.sub hcode 89 1 (by decide)) s hpc
+  have hstA := symRun_reloc utSymInit utIndepInit (CodeAt.sub hcode 98 1 (by decide)) s hpc
     (by simp [Result.obligs, utSymInit.res, Oblig.all])
   set u1 := utSymInit.res.st.toState s _ with hu1
   have hregA : RegsPreserved [.x9] s u1 := SymState.regsPreserved (by decide) s _

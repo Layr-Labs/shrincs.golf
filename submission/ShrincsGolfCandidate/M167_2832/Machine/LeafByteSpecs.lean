@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.Base
 # `M167_2832` Unaligned Byte-I/O Subroutine Specifications (`LeafByteSpecs.lean`)
 
 1. `loadLeBytes_spec` — `load_le_bytes` (11 insns, `5 + 6*n` cyc): unaligned 1..8 B LE load.
-2. `loadLe15_spec` — `load_le_15` (43 insns, 43 cyc): straight-line unaligned 15 B LE load.
+2. `loadLe15_spec` — `load_le_15` (17 insns, 17 cyc): unaligned 15 B LE load from three aligned `ld`s.
 3. `storeLeBytes_spec` — `store_le_bytes` (6 insns, `2 + 4*n` cyc): unaligned 1..8 B LE store.
 -/
 
@@ -295,299 +295,153 @@ theorem loadLeBytes_spec {image : Image} {base : Word}
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregAll r hr
   · intro a; rw [MachineState.getMem_setPC, SymState.memEq_of_nil llbMemFin, hmemL, hmemI]
 
-/-! ### 2. `load_le_15` (43 insns straight-line, 43 cyc) -/
+/-! ### 2. `load_le_15` (16 insns straight-line + `ret`, 17 cyc): three aligned `ld`s, funnel shifts -/
 
-def loadLe15Clob : List Reg := [.x5, .x6, .x10, .x11]
+def loadLe15Clob : List Reg := [.x5, .x6, .x7, .x10, .x11]
 
-/-- One 3-insn byte-accumulate gadget: `lbu x6, off(x10); slli x6, x6, sh; or acc, acc, x6`. -/
-private theorem step_lbu_slli_or {image : Image} {base : Word} {code : List (BitVec 32)}
-    (hcode : CodeAt image base code)
-    (idx : Nat) (w0 w1 w2 : BitVec 32)
-    (h0 : code[idx]? = some w0) (h1 : code[idx + 1]? = some w1) (h2 : code[idx + 2]? = some w2)
-    (acc : Reg) (off : BitVec 12) (sh : BitVec 6)
-    (hd0 : decodeInstruction w0 = some (.base (.LBU .x6 .x10 off)))
-    (hd1 : decodeInstruction w1 = some (.base (.SLLI .x6 .x6 sh)))
-    (hd2 : decodeInstruction w2 = some (.base (.OR acc acc .x6)))
-    (hacc_ne0 : acc ≠ .x0) (hacc_ne6 : acc ≠ .x6)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * idx))
-    (hval : accessValid (s.getReg .x10 + signExtend12 off) 1 = true) :
-    let b := (s.getByte (s.getReg .x10 + signExtend12 off)).zeroExtend 64
-    ∃ t : MachineState,
-      Steps image s 3 3 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * (idx + 3)) ∧
-      t.getReg acc = s.getReg acc ||| (b <<< sh.toNat) ∧
-      (∀ r, r ≠ .x6 → r ≠ acc → t.getReg r = s.getReg r) ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  intro b
-  have hf0 : fetch image s = some (.base (.LBU .x6 .x10 off)) := by
-    rw [CodeAt.fetch_at hcode idx w0 h0 s hpc, hd0]
-  have hs0 := Steps.of_lbu hf0 hval
-  set u1 := (s.setReg .x6 b).setPC (s.pc + 4#64) with hu1
-  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * (idx + 1)) := by
-    rw [hu1, pc_setPC', hpc, BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl,
-      bv_ofNat_add, show 4 * idx + 4 = 4 * (idx + 1) by omega]
-  have hf1 : fetch image u1 = some (.base (.SLLI .x6 .x6 sh)) := by
-    rw [CodeAt.fetch_at hcode (idx + 1) w1 h1 u1 hu1pc, hd1]
-  have hs1 := Steps.of_slli hf1
-  set u2 := (u1.setReg .x6 (u1.getReg .x6 <<< sh.toNat)).setPC (u1.pc + 4#64) with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * (idx + 2)) := by
-    rw [hu2, pc_setPC', hu1pc, BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl,
-      bv_ofNat_add, show 4 * (idx + 1) + 4 = 4 * (idx + 2) by omega]
-  have hf2 : fetch image u2 = some (.base (.OR acc acc .x6)) := by
-    rw [CodeAt.fetch_at hcode (idx + 2) w2 h2 u2 hu2pc, hd2]
-  have hs2 := Steps.of_or hf2
-  set u3 := (u2.setReg acc (u2.getReg acc ||| u2.getReg .x6)).setPC (u2.pc + 4#64) with hu3
-  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * (idx + 3)) := by
-    rw [hu3, pc_setPC', hu2pc, BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl,
-      bv_ofNat_add, show 4 * (idx + 2) + 4 = 4 * (idx + 3) by omega]
-  have hu1_6 : u1.getReg .x6 = b := by
-    rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]
-  have hu2_6 : u2.getReg .x6 = b <<< sh.toNat := by
-    rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1_6]
-  have hu2_acc : u2.getReg acc = s.getReg acc := by
-    rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hacc_ne6.symm,
-      hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hacc_ne6.symm]
-  refine ⟨u3, Steps.of_eq (hs0.trans (hs1.trans hs2)) rfl rfl, hu3pc, ?_, ?_, ?_⟩
-  · rw [hu3, MachineState.getReg_setPC, MachineState.getReg_setReg_eq hacc_ne0, hu2_acc, hu2_6]
-  · intro r hr6 hra
-    rw [hu3, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hra.symm,
-      hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr6.symm,
-      hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr6.symm]
-  · intro a
-    rw [hu3, MachineState.getMem_setPC, MachineState.getMem_setReg,
-      hu2, MachineState.getMem_setPC, MachineState.getMem_setReg,
-      hu1, MachineState.getMem_setPC, MachineState.getMem_setReg]
+private def ll15Body : List (BitVec 32) := CODE_load_le_15.take 16
+shrincs_block ll15Sym := symRun {} ll15Body 0x1000#64 18
+private theorem ll15Indep : allPcIndep ll15Body = true := rfl
+private theorem ll15Pres : regFilePreserved loadLe15Clob ll15Sym.res.st.regs = true := rfl
+private theorem ll15Mem : ll15Sym.res.st.mem = [] := rfl
 
-/-- Helper for byte extraction of `readBuffer s ptr 15` into `(lo64, hi56)`. -/
-private theorem readBuffer15_split (s : MachineState) (ptr : Nat) :
-    let lo := ∑ i ∈ Finset.range 8, (s.getByte (BitVec.ofNat 64 (ptr + i))).toNat * 2 ^ (8 * i)
-    let hi := ∑ i ∈ Finset.range 7, (s.getByte (BitVec.ofNat 64 (ptr + 8 + i))).toNat * 2 ^ (8 * i)
-    (readBuffer s ptr 15).extractLsb' 0 64 = BitVec.ofNat 64 lo ∧
-    ((readBuffer s ptr 15).extractLsb' 64 56).zeroExtend 64 = BitVec.ofNat 64 hi := by
-  intro lo hi
-  have h15 : (readBuffer s ptr 15).toNat = lo + hi * 2 ^ 64 := by
-    rw [readBuffer_toNat, show (15 : Nat) = 8 + 7 by rfl, Finset.sum_range_add]
-    apply congrArg (lo + ·)
-    rw [Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [show ptr + (8 + i) = ptr + 8 + i by omega, show 8 * (8 + i) = 8 * i + 64 by omega,
-      pow_add, ← Nat.mul_assoc]
-  have hlo : lo < 2 ^ 64 := readBytesVal_lt s ptr 8
-  have hhi : hi < 2 ^ 56 := readBytesVal_lt s (ptr + 8) 7
-  have hhi64 : hi < 2 ^ 64 := lt_trans hhi (Nat.pow_lt_pow_right (by decide) (by decide))
-  refine ⟨?_, ?_⟩
-  · apply BitVec.eq_of_toNat_eq
-    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, h15, Nat.add_mul_mod_self_right,
-      Nat.mod_eq_of_lt hlo, bv_ofNat_toNat_of_lt hlo]
-  · apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, h15,
-      Nat.add_mul_div_right _ _ (by positivity), Nat.div_eq_of_lt hlo, Nat.zero_add,
-      Nat.mod_eq_of_lt hhi, Nat.mod_eq_of_lt hhi64, bv_ofNat_toNat_of_lt hhi64]
+/-- Bit `j` of the funnel `(lo >>> 8o) ||| ((hi <<< 1) <<< (63 - 8o))` (the `<<< 1` makes `o = 0` give `lo`). -/
+private theorem ll15_funnel_bit (lo hi : Word) (o j : Nat) (ho : o < 8) (hj : j < 64) :
+    ((lo >>> (8 * o)) ||| ((hi <<< 1) <<< (63 - 8 * o))).getLsbD j =
+      (if 8 * o + j < 64 then lo.getLsbD (8 * o + j) else hi.getLsbD (8 * o + j - 64)) := by
+  simp only [BitVec.getLsbD_or, BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, hj,
+    decide_true, Bool.true_and]
+  by_cases h : 8 * o + j < 64
+  · rw [if_pos h]
+    by_cases h2 : j < 63 - 8 * o
+    · simp [h2]
+    · have h3 : j - (63 - 8 * o) < 1 := by omega
+      simp [h2, h3]
+  · rw [if_neg h, BitVec.getLsbD_of_ge lo _ (by omega)]
+    have h2 : ¬ j < 63 - 8 * o := by omega
+    have h3 : ¬ j - (63 - 8 * o) < 1 := by omega
+    have h4 : j - (63 - 8 * o) < 64 := by omega
+    simp only [h2, h3, h4, decide_false, decide_true, Bool.not_false, Bool.true_and, Bool.false_or]
+    congr 1; omega
+
+private theorem ll15_A_toNat (ptr : Word) :
+    (ptr &&& 0xfffffffffffffff8#64).toNat = ptr.toNat - ptr.toNat % 8 := by
+  have h : ptr &&& 0xfffffffffffffff8#64 = alignToDword ptr := rfl
+  rw [h, alignToDword_toNat]
+
+/-- Bit `k < 120` of the 15-byte window, read from the three aligned doublewords around it. -/
+private theorem ll15_rb_bit (s : MachineState) (ptr : Word) (hmem : ptr.toNat + 24 ≤ 0x1000000)
+    (k : Nat) (hk : k < 120) :
+    (readBuffer s ptr.toNat 15).getLsbD k =
+      (if 8 * (ptr.toNat % 8) + k < 64 then
+        (s.getMem (ptr &&& 0xfffffffffffffff8#64)).getLsbD (8 * (ptr.toNat % 8) + k)
+      else if 8 * (ptr.toNat % 8) + k < 128 then
+        (s.getMem ((ptr &&& 0xfffffffffffffff8#64) + 8#64)).getLsbD (8 * (ptr.toNat % 8) + k - 64)
+      else
+        (s.getMem ((ptr &&& 0xfffffffffffffff8#64) + 16#64)).getLsbD (8 * (ptr.toNat % 8) + k - 128)) := by
+  rw [readBuffer_getLsbD s ptr.toNat 15 k (by omega)]
+  set A := ptr &&& 0xfffffffffffffff8#64 with hAdef
+  have hA : A.toNat = ptr.toNat - ptr.toNat % 8 := ll15_A_toNat ptr
+  have hal : A.toNat % 8 = 0 := by omega
+  have hsplit : ptr.toNat + k / 8 =
+      A.toNat + (8 * ((ptr.toNat % 8 + k / 8) / 8) + (ptr.toNat % 8 + k / 8) % 8) := by omega
+  rw [hsplit, getByte_aligned_eq s A hal _ _ (Nat.mod_lt _ (by decide)) (by omega), extractByte_getLsbD]
+  simp only [Nat.mod_lt k (by decide : 8 > 0), decide_true, Bool.true_and]
+  have hm : (ptr.toNat % 8 + k / 8) / 8 = 0 ∨ (ptr.toNat % 8 + k / 8) / 8 = 1 ∨
+      (ptr.toNat % 8 + k / 8) / 8 = 2 := by omega
+  rcases hm with hm | hm | hm
+  · rw [hm, if_pos (by omega)]
+    rw [show BitVec.ofNat 64 (8 * 0) = 0#64 from rfl, BitVec.add_zero]
+    congr 1; omega
+  · rw [hm, if_neg (by omega), if_pos (by omega)]
+    rw [show BitVec.ofNat 64 (8 * 1) = 8#64 from rfl,
+      show (ptr.toNat % 8 + k / 8) % 8 * 8 + k % 8 = 8 * (ptr.toNat % 8) + k - 64 by omega]
+  · rw [hm, if_neg (by omega), if_neg (by omega)]
+    rw [show BitVec.ofNat 64 (8 * 2) = 16#64 from rfl,
+      show (ptr.toNat % 8 + k / 8) % 8 * 8 + k % 8 = 8 * (ptr.toNat % 8) + k - 128 by omega]
+
+private theorem ll15_sh (ptr : Word) : (ptr <<< 3).toNat % 64 = 8 * (ptr.toNat % 8) := by
+  rw [BitVec.toNat_shiftLeft]
+  rw [show (2 : Nat) ^ 64 = 18446744073709551616 from rfl]
+  rw [Nat.shiftLeft_eq]; omega
+
+private theorem ll15_nsh (ptr : Word) :
+    ((ptr <<< 3) ^^^ 0xffffffffffffffff#64).toNat % 64 = 63 - 8 * (ptr.toNat % 8) := by
+  have hx : (ptr <<< 3) ^^^ 0xffffffffffffffff#64 = ~~~(ptr <<< 3) := by
+    rw [show (0xffffffffffffffff#64 : Word) = BitVec.allOnes 64 from rfl, BitVec.xor_allOnes]
+  have h1 := ll15_sh ptr
+  have h2 := (ptr <<< 3).isLt
+  rw [hx, BitVec.toNat_not]
+  rw [show (2 : Nat) ^ 64 = 18446744073709551616 from rfl] at h2 ⊢
+  omega
 
 theorem loadLe15_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_load_le_15) (s : MachineState) (hpc : s.pc = base)
-    (ptr : Word) (hmem : ptr.toNat + 15 ≤ 0x1000000)
+    (ptr : Word) (hmem : ptr.toNat + 24 ≤ 0x1000000)
     (ha0 : s.getReg .x10 = ptr) :
     ∃ t : MachineState,
-      Steps image s 43 43 t ∧
+      Steps image s 17 17 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = (readBuffer s ptr.toNat 15).extractLsb' 0 64 ∧
       t.getReg .x11 = ((readBuffer s ptr.toNat 15).extractLsb' 64 56).zeroExtend 64 ∧
       RegsPreserved loadLe15Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have haddr_off : ∀ (k : Nat) (hk : k < 15),
-      ptr + signExtend12 (BitVec.ofNat 12 k) = BitVec.ofNat 64 (ptr.toNat + k) := by
-    intro k hk
-    have hse : signExtend12 (BitVec.ofNat 12 k) = BitVec.ofNat 64 k := by
-      rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨
-        k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 by omega) with
-        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-    rw [hse]
-    conv_lhs => rw [show ptr = BitVec.ofNat 64 ptr.toNat from BitVec.eq_of_toNat_eq (by simp)]
-    exact bv_ofNat_add _ _
-  have hval_k : ∀ (k : Nat) (hk : k < 15),
-      accessValid (ptr + signExtend12 (BitVec.ofNat 12 k)) 1 = true := by
-    intro k hk; rw [haddr_off k hk]; exact accessValid_byte (by omega)
-  -- Step 0: lbu x5, 0(x10)
-  have hf0 : fetch image s = some (.base (.LBU .x5 .x10 0#12)) := by
-    rw [CodeAt.fetch_at hcode 0 0x00054283#32 rfl s (by simpa using hpc)]; rfl
-  have hs0 := Steps.of_lbu hf0 (by rw [ha0]; exact hval_k 0 (by decide))
-  set u0 := (s.setReg .x5 ((s.getByte (s.getReg .x10 + signExtend12 0#12)).zeroExtend 64)).setPC (s.pc + 4#64) with hu0
-  have hu0_pc : u0.pc = base + BitVec.ofNat 64 (4 * 1) := by rw [hu0, pc_setPC', hpc]
-  have hu0_10 : u0.getReg .x10 = ptr := by
-    rw [hu0, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), ha0]
-  have hu0_mem : ∀ a, u0.getMem a = s.getMem a := fun a => by
-    rw [hu0, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  have hu0_5 : u0.getReg .x5 = BitVec.ofNat 64 (s.getByte (BitVec.ofNat 64 (ptr.toNat + 0))).toNat := by
-    rw [hu0, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
-      ha0, haddr_off 0 (by decide), byte_zeroExtend_eq]
-  have hu0_reg : RegsPreserved loadLe15Clob s u0 := fun r hr => by
-    have hne : Reg.x5 ≠ r := fun h => hr (by subst h; decide)
-    rw [hu0, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hne]
-  -- Helper for chaining one byte into x5 or x11
-  have hchain : ∀ (idx : Nat) (w0 w1 w2 : BitVec 32)
-      (h0 : CODE_load_le_15[idx]? = some w0)
-      (h1 : CODE_load_le_15[idx + 1]? = some w1)
-      (h2 : CODE_load_le_15[idx + 2]? = some w2)
-      (acc : Reg) (off_n : Nat) (k : Nat) (hoff : off_n < 15) (hk : k < 8)
-      (hd0 : decodeInstruction w0 = some (.base (.LBU .x6 .x10 (BitVec.ofNat 12 off_n))))
-      (hd1 : decodeInstruction w1 = some (.base (.SLLI .x6 .x6 (BitVec.ofNat 6 (8 * k)))))
-      (hd2 : decodeInstruction w2 = some (.base (.OR acc acc .x6)))
-      (hacc_ne0 : acc ≠ .x0) (hacc_ne6 : acc ≠ .x6) (hacc_ne10 : acc ≠ .x10) (hacc_in : acc ∈ loadLe15Clob)
-      (st : MachineState) (accN : Nat) (haccLt : accN < 2 ^ (8 * k))
-      (hst_pc : st.pc = base + BitVec.ofNat 64 (4 * idx))
-      (hst_10 : st.getReg .x10 = ptr)
-      (hst_acc : st.getReg acc = BitVec.ofNat 64 accN)
-      (hst_mem : ∀ a, st.getMem a = s.getMem a)
-      (hst_reg : RegsPreserved loadLe15Clob s st),
-      ∃ st' : MachineState,
-        Steps image st 3 3 st' ∧
-        st'.pc = base + BitVec.ofNat 64 (4 * (idx + 3)) ∧
-        st'.getReg .x10 = ptr ∧
-        st'.getReg acc = BitVec.ofNat 64 (accN + (s.getByte (BitVec.ofNat 64 (ptr.toNat + off_n))).toNat * 2 ^ (8 * k)) ∧
-        (∀ r, r ≠ .x6 → r ≠ acc → st'.getReg r = st.getReg r) ∧
-        (∀ a, st'.getMem a = s.getMem a) ∧
-        RegsPreserved loadLe15Clob s st' := by
-    intro idx w0 w1 w2 h0 h1 h2 acc off_n k hoff hk hd0 hd1 hd2 hacc_ne0 hacc_ne6 hacc_ne10 hacc_in
-      st accN haccLt hst_pc hst_10 hst_acc hst_mem hst_reg
-    obtain ⟨st', hst3, hpc', hacc', hoth, hmem'⟩ :=
-      step_lbu_slli_or hcode idx w0 w1 w2 h0 h1 h2 acc (BitVec.ofNat 12 off_n) (BitVec.ofNat 6 (8 * k))
-        hd0 hd1 hd2 hacc_ne0 hacc_ne6 st hst_pc (by rw [hst_10]; exact hval_k off_n hoff)
-    have hsh : (BitVec.ofNat 6 (8 * k)).toNat = 8 * k := by
-      rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    have hbyte_st : st.getByte (st.getReg .x10 + signExtend12 (BitVec.ofNat 12 off_n)) =
-        s.getByte (BitVec.ofNat 64 (ptr.toNat + off_n)) := by
-      rw [hst_10, haddr_off off_n hoff]; unfold MachineState.getByte; rw [hst_mem]
-    refine ⟨st', hst3, hpc', by rw [hoth .x10 (by decide) hacc_ne10.symm, hst_10], ?_, hoth,
-      fun a => (hmem' a).trans (hst_mem a), fun r hr => ?_⟩
-    · rw [hacc', hst_acc, hsh, hbyte_st]
-      exact or_byte_shift_eq haccLt hk
-    · have hr6 : r ≠ .x6 := fun h => hr (by subst h; decide)
-      have hra : r ≠ acc := fun h => hr (h ▸ hacc_in)
-      rw [hoth r hr6 hra, hst_reg r hr]
-  -- Chain bytes 1..7 into x5
-  have hb_lt : ∀ m, (∑ i ∈ Finset.range m, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) < 2 ^ (8 * m) :=
-    readBytesVal_lt s ptr.toNat
-  have hu0_5' : u0.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 1, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    simpa using hu0_5
-  obtain ⟨u1, hs1, hp1, h10_1, h5_1, _, hm1, hr1⟩ :=
-    hchain 1 _ _ _ rfl rfl rfl .x5 1 1 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u0 _ (hb_lt 1) hu0_pc hu0_10 hu0_5' hu0_mem hu0_reg
-  have h5_1' : u1.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 2, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_1
-  obtain ⟨u2, hs2, hp2, h10_2, h5_2, _, hm2, hr2⟩ :=
-    hchain 4 _ _ _ rfl rfl rfl .x5 2 2 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u1 _ (hb_lt 2) hp1 h10_1 h5_1' hm1 hr1
-  have h5_2' : u2.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 3, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_2
-  obtain ⟨u3, hs3, hp3, h10_3, h5_3, _, hm3, hr3⟩ :=
-    hchain 7 _ _ _ rfl rfl rfl .x5 3 3 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u2 _ (hb_lt 3) hp2 h10_2 h5_2' hm2 hr2
-  have h5_3' : u3.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 4, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_3
-  obtain ⟨u4, hs4, hp4, h10_4, h5_4, _, hm4, hr4⟩ :=
-    hchain 10 _ _ _ rfl rfl rfl .x5 4 4 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u3 _ (hb_lt 4) hp3 h10_3 h5_3' hm3 hr3
-  have h5_4' : u4.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 5, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_4
-  obtain ⟨u5, hs5, hp5, h10_5, h5_5, _, hm5, hr5⟩ :=
-    hchain 13 _ _ _ rfl rfl rfl .x5 5 5 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u4 _ (hb_lt 5) hp4 h10_4 h5_4' hm4 hr4
-  have h5_5' : u5.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 6, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_5
-  obtain ⟨u6, hs6, hp6, h10_6, h5_6, _, hm6, hr6⟩ :=
-    hchain 16 _ _ _ rfl rfl rfl .x5 6 6 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u5 _ (hb_lt 6) hp5 h10_5 h5_5' hm5 hr5
-  have h5_6' : u6.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 7, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_6
-  obtain ⟨u7, hs7, hp7, h10_7, h5_7, _, hm7, hr7⟩ :=
-    hchain 19 _ _ _ rfl rfl rfl .x5 7 7 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u6 _ (hb_lt 7) hp6 h10_6 h5_6' hm6 hr6
-  have h5_lo : u7.getReg .x5 = BitVec.ofNat 64 (∑ i ∈ Finset.range 8, (s.getByte (BitVec.ofNat 64 (ptr.toNat + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ]; exact h5_7
-  -- Step 22: lbu x11, 8(x10)
-  have hf8 : fetch image u7 = some (.base (.LBU .x11 .x10 8#12)) := by
-    rw [CodeAt.fetch_at hcode 22 0x00854583#32 rfl u7 hp7]; rfl
-  have hs8 := Steps.of_lbu hf8 (by rw [h10_7]; exact hval_k 8 (by decide))
-  set u8 := (u7.setReg .x11 ((u7.getByte (u7.getReg .x10 + signExtend12 8#12)).zeroExtend 64)).setPC (u7.pc + 4#64) with hu8
-  have hp8 : u8.pc = base + BitVec.ofNat 64 (4 * 23) := by
-    rw [hu8, pc_setPC', hp7, BitVec.add_assoc]; rfl
-  have h10_8 : u8.getReg .x10 = ptr := by
-    rw [hu8, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), h10_7]
-  have h5_8 : u8.getReg .x5 = u7.getReg .x5 := by
-    rw [hu8, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
-  have hm8 : ∀ a, u8.getMem a = s.getMem a := fun a => by
-    rw [hu8, MachineState.getMem_setPC, MachineState.getMem_setReg, hm7]
-  have hr8 : RegsPreserved loadLe15Clob s u8 := fun r hr => by
-    have hne : Reg.x11 ≠ r := fun h => hr (by subst h; decide)
-    rw [hu8, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hne, hr7 r hr]
-  have h11_8 : u8.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 1, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    simp only [Finset.sum_range_one, Nat.add_zero, Nat.mul_zero, pow_zero, Nat.mul_one]
-    rw [hu8, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
-      h10_7, haddr_off 8 (by decide)]
-    have hb8 : u7.getByte (BitVec.ofNat 64 (ptr.toNat + 8)) = s.getByte (BitVec.ofNat 64 (ptr.toNat + 8)) := by
-      unfold MachineState.getByte; rw [hm7]
-    rw [hb8, byte_zeroExtend_eq]
-  -- Chain bytes 9..14 into x11
-  have hbh_lt : ∀ m, (∑ i ∈ Finset.range m, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) < 2 ^ (8 * m) :=
-    readBytesVal_lt s (ptr.toNat + 8)
-  obtain ⟨u9, hs9, hp9, h10_9, h11_9, ho9, hm9, hr9⟩ :=
-    hchain 23 _ _ _ rfl rfl rfl .x11 9 1 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u8 _ (hbh_lt 1) hp8 h10_8 h11_8 hm8 hr8
-  have h11_9' : u9.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 2, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_9
-  obtain ⟨u10, hs10, hp10, h10_10, h11_10, ho10, hm10, hr10⟩ :=
-    hchain 26 _ _ _ rfl rfl rfl .x11 10 2 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u9 _ (hbh_lt 2) hp9 h10_9 h11_9' hm9 hr9
-  have h11_10' : u10.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 3, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_10
-  obtain ⟨u11, hs11, hp11, h10_11, h11_11, ho11, hm11, hr11⟩ :=
-    hchain 29 _ _ _ rfl rfl rfl .x11 11 3 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u10 _ (hbh_lt 3) hp10 h10_10 h11_10' hm10 hr10
-  have h11_11' : u11.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 4, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_11
-  obtain ⟨u12, hs12, hp12, h10_12, h11_12, ho12, hm12, hr12⟩ :=
-    hchain 32 _ _ _ rfl rfl rfl .x11 12 4 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u11 _ (hbh_lt 4) hp11 h10_11 h11_11' hm11 hr11
-  have h11_12' : u12.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 5, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_12
-  obtain ⟨u13, hs13, hp13, h10_13, h11_13, ho13, hm13, hr13⟩ :=
-    hchain 35 _ _ _ rfl rfl rfl .x11 13 5 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u12 _ (hbh_lt 5) hp12 h10_12 h11_12' hm12 hr12
-  have h11_13' : u13.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 6, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_13
-  obtain ⟨u14, hs14, hp14, _, h11_14, ho14, hm14, hr14⟩ :=
-    hchain 38 _ _ _ rfl rfl rfl .x11 14 6 (by decide) (by decide) rfl rfl rfl (by decide) (by decide) (by decide) (by decide)
-      u13 _ (hbh_lt 6) hp13 h10_13 h11_13' hm13 hr13
-  have h11_hi : u14.getReg .x11 = BitVec.ofNat 64 (∑ i ∈ Finset.range 7, (s.getByte (BitVec.ofNat 64 (ptr.toNat + 8 + i))).toNat * 2 ^ (8 * i)) := by
-    rw [Finset.sum_range_succ, Nat.add_assoc]; exact h11_14
-  have h5_14 : u14.getReg .x5 = u7.getReg .x5 := by
-    rw [ho14 .x5 (by decide) (by decide), ho13 .x5 (by decide) (by decide),
-      ho12 .x5 (by decide) (by decide), ho11 .x5 (by decide) (by decide),
-      ho10 .x5 (by decide) (by decide), ho9 .x5 (by decide) (by decide), h5_8]
-  -- Step 41: mv x10, x5 (`ADDI x10, x5, 0`) + Step 42: ret
-  have hf41 : fetch image u14 = some (.base (.ADDI .x10 .x5 0#12)) := by
-    rw [CodeAt.fetch_at hcode 41 0x00028513#32 rfl u14 hp14]; rfl
-  have hs41 := Steps.of_addi hf41
-  set u15 := (u14.setReg .x10 (u14.getReg .x5 + signExtend12 0#12)).setPC (u14.pc + 4#64) with hu15
-  have hp15 : u15.pc = base + BitVec.ofNat 64 (4 * 42) := by
-    rw [hu15, pc_setPC', hp14, BitVec.add_assoc]; rfl
-  have hret := Steps.of_ret hcode 42 rfl u15 hp15
-  have hsteps := hs0.trans (hs1.trans (hs2.trans (hs3.trans (hs4.trans (hs5.trans (hs6.trans (hs7.trans
-    (hs8.trans (hs9.trans (hs10.trans (hs11.trans (hs12.trans (hs13.trans (hs14.trans (hs41.trans hret)))))))))))))))
-  obtain ⟨hsplitLo, hsplitHi⟩ := readBuffer15_split s ptr.toNat
-  refine ⟨_, Steps.of_eq hsteps rfl rfl, ?_, ?_, ?_, ?_, ?_⟩
-  · change u15.getReg .x1 &&& ~~~1#64 = _
-    rw [hu15, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hr14 .x1 (by decide)]
-  · rw [MachineState.getReg_setPC, hu15, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
-      h5_14, h5_lo, hsplitLo]; simp [signExtend12]
-  · rw [MachineState.getReg_setPC, hu15, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-      h11_hi, hsplitHi]
-  · intro r hr
-    have hne10 : Reg.x10 ≠ r := fun h => hr (by subst h; decide)
-    rw [MachineState.getReg_setPC, hu15, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hne10, hr14 r hr]
-  · intro a; rw [MachineState.getMem_setPC, hu15, MachineState.getMem_setPC, MachineState.getMem_setReg, hm14]
+  have hA : (ptr &&& 0xfffffffffffffff8#64).toNat = ptr.toNat - ptr.toNat % 8 := ll15_A_toNat ptr
+  have hsub : CodeAt image base ll15Body := by
+    simpa [ll15Body] using CodeAt.sub hcode 0 16 (by decide)
+  have hst := symRun_reloc ll15Sym ll15Indep hsub s hpc (by
+    simp only [Result.obligs, ll15Sym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, ha0]
+    refine ⟨?_, ?_, ?_⟩ <;>
+    · apply accessValid_of_nat
+      · first
+          | (rw [BitVec.add_zero, hA]; unfold MEMORY_BYTES; omega)
+          | (rw [BitVec.toNat_add, hA]; simp only [BitVec.toNat_ofNat]; unfold MEMORY_BYTES; omega)
+      · first
+          | (rw [BitVec.add_zero, hA]; omega)
+          | (rw [BitVec.toNat_add, hA]; simp only [BitVec.toNat_ofNat]; omega))
+  set u := ll15Sym.res.st.toState s _ with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 16) := by
+    simp only [hu, SymState.toState_pc, ll15Sym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hret := Steps.of_ret hcode 16 rfl u hupc
+  have hreg : RegsPreserved loadLe15Clob s u := SymState.regsPreserved ll15Pres s _
+  have hmemU : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil ll15Mem s _
+  have hsh := ll15_sh ptr
+  have hnsh := ll15_nsh ptr
+  have ho : ptr.toNat % 8 < 8 := Nat.mod_lt _ (by decide)
+  refine ⟨_, Steps.of_eq (hst.trans hret) (by simp [ll15Sym.res]) (by simp [ll15Sym.res]), ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hreg .x1 (by decide)]
+  · rw [MachineState.getReg_setPC]
+    simp only [hu, SymState.toState_getReg, ll15Sym.res, RegFile.get, E.eval, BinOp.eval, ha0, show (3#64 : Word).toNat % 64 = 3 from rfl, hsh, hnsh,
+      show (1#64 : Word).toNat % 64 = 1 from rfl]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [ll15_funnel_bit _ _ _ _ ho hj, BitVec.getLsbD_extractLsb', ll15_rb_bit s ptr hmem (0 + j) (by omega)]
+    simp only [hj, decide_true, Bool.true_and, Nat.zero_add]
+    by_cases h : 8 * (ptr.toNat % 8) + j < 64
+    · rw [if_pos h, if_pos h]
+    · rw [if_neg h, if_neg h, if_pos (by omega)]
+  · rw [MachineState.getReg_setPC]
+    simp only [hu, SymState.toState_getReg, ll15Sym.res, RegFile.get, E.eval, BinOp.eval, ha0, show (3#64 : Word).toNat % 64 = 3 from rfl, hsh, hnsh,
+      show (1#64 : Word).toNat % 64 = 1 from rfl, show (8#64 : Word).toNat % 64 = 8 from rfl]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    simp only [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth,
+      BitVec.getLsbD_extractLsb', BitVec.truncate_eq_setWidth]
+    by_cases hj56 : j < 56
+    · have h1 : 8 + j < 64 := by omega
+      have h2 : ¬ 8 + j < 8 := by omega
+      simp only [h1, h2, hj56, decide_true, decide_false, Bool.not_false, Bool.true_and,
+        show 8 + j - 8 = j by omega]
+      rw [ll15_funnel_bit _ _ _ _ ho hj, ll15_rb_bit s ptr hmem (64 + j) (by omega)]
+      by_cases h : 8 * (ptr.toNat % 8) + j < 64
+      · rw [if_pos h, if_neg (by omega), if_pos (by omega),
+          show 8 * (ptr.toNat % 8) + (64 + j) - 64 = 8 * (ptr.toNat % 8) + j by omega]
+        simp [hj]
+      · rw [if_neg h, if_neg (by omega), if_neg (by omega),
+          show 8 * (ptr.toNat % 8) + (64 + j) - 128 = 8 * (ptr.toNat % 8) + j - 64 by omega]
+        simp [hj]
+    · have h1 : ¬ 8 + j < 64 := by omega
+      simp [h1, hj56]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hreg r hr
+  · intro a; rw [MachineState.getMem_setPC, hmemU]
 
 /-! ### 3. `store_le_bytes` (6 insns: 1 init + 4 loop + 1 ret) -/
 

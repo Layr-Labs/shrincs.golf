@@ -28,12 +28,12 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Chain Basic Blocks & Symbolic Witnesses -/
 
-def htlSaveA  : List (BitVec 32) := (CODE_ht_leaf.drop 38).take 1
-def htlSaveB  : List (BitVec 32) := (CODE_ht_leaf.drop 39).take 4
-def htlSaveC  : List (BitVec 32) := (CODE_ht_leaf.drop 44).take 3
-def htlSaveD  : List (BitVec 32) := (CODE_ht_leaf.drop 47).take 5
-def htlNoSave : List (BitVec 32) := (CODE_ht_leaf.drop 54).take 1
-def htlStore  : List (BitVec 32) := (CODE_ht_leaf.drop 56).take 4
+def htlSaveA  : List (BitVec 32) := (CODE_ht_leaf.drop 37).take 1
+def htlSaveB  : List (BitVec 32) := (CODE_ht_leaf.drop 38).take 4
+def htlSaveC  : List (BitVec 32) := (CODE_ht_leaf.drop 43).take 3
+def htlSaveD  : List (BitVec 32) := (CODE_ht_leaf.drop 46).take 5
+def htlNoSave : List (BitVec 32) := (CODE_ht_leaf.drop 53).take 1
+def htlStore  : List (BitVec 32) := (CODE_ht_leaf.drop 55).take 4
 
 shrincs_block htlSaveASym  := symRun {} htlSaveA  0x1000#64 4
 shrincs_block htlSaveBSym  := symRun {} htlSaveB  0x1000#64 8
@@ -199,7 +199,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
     (hdigs_ok : ∀ v, digs = some v → WotsDigsInMem s v (htL layer) ∧ wotsNat v ch ≤ htW layer - 1)
-    (hpc : s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (if digs.isSome then 38 else 54)))
+    (hpc : s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * (if digs.isSome then 37 else 53)))
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128))
     (hs1 : s.getReg .x9 = BitVec.ofNat 64 tree)
     (hs5 : s.getReg .x21 = BitVec.ofNat 64 (htW layer - 1))
@@ -218,7 +218,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     SimRun image s (htLeafOneChainM layer tree lf ch digs sd)
       (72 + 19 * (htW layer - 1))
       (fun t res c =>
-        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 60) ∧
+        t.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 59) ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [res.1])) ∧
         t.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 res.1 ∧
         t.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 res.1 ∧
@@ -237,12 +237,12 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hW_lt : htW layer - 1 < 65 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hcodeLen : CODE_ht_leaf.length = 79 := rfl
+  have hcodeLen : CODE_ht_leaf.length = 78 := rfl
   have hp8 : BitVec.ofNat 64 (0x1610 + 16 * ch) + 8#64 = BitVec.ofNat 64 (0x1618 + 16 * ch) := by
     rw [show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add]; exact congrArg (BitVec.ofNat 64) (by omega)
   -- Shared store (`56..59`, 4 steps)
   have hStoreTail : ∀ (u : MachineState) (ep : Node),
-      u.pc = base + BitVec.ofNat 64 (4 * 56) →
+      u.pc = base + BitVec.ofNat 64 (4 * 55) →
       u.getReg .x10 = nodeLo0 ep →
       u.getReg .x11 = nodeLo1 ep →
       u.getReg .x12 = BitVec.ofNat 64 (nodeHiBit ep) →
@@ -251,21 +251,21 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
       u.getReg .x27 = BitVec.ofNat 64 ch →
       ∃ v : MachineState,
         Steps image u 4 4 v ∧
-        v.pc = base + BitVec.ofNat 64 (4 * 60) ∧
+        v.pc = base + BitVec.ofNat 64 (4 * 59) ∧
         v.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [ep])) ∧
         v.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 ep ∧
         v.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 ep ∧
         RegsPreserved htlChainClob u v ∧
         MemEqOutside [(0x1610 + 16 * ch, 0x1620 + 16 * ch)] u v := by
     intro u ep hupc hu10 hu11 hu12 hu22 hu24 hu27
-    have hsubST : CodeAt image (base + BitVec.ofNat 64 (4 * 56)) htlStore := by
-      simpa [htlStore] using CodeAt.sub hcode 56 4 (by decide)
+    have hsubST : CodeAt image (base + BitVec.ofNat 64 (4 * 55)) htlStore := by
+      simpa [htlStore] using CodeAt.sub hcode 55 4 (by decide)
     have hoblST : htlStoreSym.res.obligs u := by
       dsimp only [Result.obligs, htlStoreSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
       simp only [hu22, hp8, BitVec.add_zero]
       exact ⟨av8 _ (by omega) (by omega), av8 _ (by omega) (by omega)⟩
     have hstST := symRun_reloc htlStoreSym htlIndepStore hsubST u hupc hoblST
-    set v := htlStoreSym.res.st.toState u (htlStoreSym.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 56)) - 0x1000#64)) with hv
+    set v := htlStoreSym.res.st.toState u (htlStoreSym.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 55)) - 0x1000#64)) with hv
     refine ⟨v, Steps.of_eq hstST rfl rfl, ?_, ?_, ?_, ?_, SymState.regsPreserved htlPresStore u _, ?_⟩
     · rw [hv, SymState.toState_pc]; dsimp only [htlStoreSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     · rw [hv, SymState.toState_getReg]
@@ -294,24 +294,24 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
   cases digs with
   | none =>
     simp only [Option.isSome_none, Bool.false_eq_true, ↓reduceIte] at hpc ⊢
-    have hsubNS : CodeAt image (base + BitVec.ofNat 64 (4 * 54)) htlNoSave := by
-      simpa [htlNoSave] using CodeAt.sub hcode 54 1 (by decide)
+    have hsubNS : CodeAt image (base + BitVec.ofNat 64 (4 * 53)) htlNoSave := by
+      simpa [htlNoSave] using CodeAt.sub hcode 53 1 (by decide)
     have hstNS := symRun_reloc htlNoSaveSym htlIndepNoSave hsubNS s hpc
       (by dsimp only [Result.obligs, htlNoSaveSym.res, Oblig.all])
-    set u1 := htlNoSaveSym.res.st.toState s (htlNoSaveSym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 54)) - 0x1000#64)) with hu1
-    have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 55) := by
+    set u1 := htlNoSaveSym.res.st.toState s (htlNoSaveSym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 53)) - 0x1000#64)) with hu1
+    have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 54) := by
       rw [hu1, SymState.toState_pc]; dsimp only [htlNoSaveSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     have hregNS : RegsPreserved callerClob s u1 := SymState.regsPreserved htlPresNoSave s _
     have hmemNS : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil htlMemNoSave s _
-    have hf3 : fetch image u1 = some (.base (.JAL .x1 0x1ffe70#21)) := by
-      rw [CodeAt.fetch_at hcode 55 0xe71ff0ef#32 rfl u1 hu1pc]; rfl
+    have hf3 : fetch image u1 = some (.base (.JAL .x1 0x1ffe74#21)) := by
+      rw [CodeAt.fetch_at hcode 54 0xe75ff0ef#32 rfl u1 hu1pc]; rfl
     have hstC3 := Steps.of_jal_ra hf3
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffe70#21) with hu2
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffe74#21) with hu2
     have hu2pc : u2.pc = baseHnm + 0x84#64 := by
-      change u1.pc + signExtend21 0x1ffe70#21 = baseHnm + 0x84#64
+      change u1.pc + signExtend21 0x1ffe74#21 = baseHnm + 0x84#64
       rw [hu1pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
       exact congrArg (baseHnm + ·) (by decide)
-    have hu2_1 : u2.getReg .x1 = base + BitVec.ofNat 64 (4 * 56) := by
+    have hu2_1 : u2.getReg .x1 = base + BitVec.ofNat 64 (4 * 55) := by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc, BitVec.add_assoc]
       exact congrArg (base + ·) (by decide)
     have hrc := runChain_spec hc.rc u2 hu2pc KIND_F_HT layer lf ch tree 0 (htW layer - 1) true sd
@@ -328,7 +328,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     have hrun := SimRun.steps_then (hstNS.trans hstC3) hrc
     have hfin := SimRun.then_exists_steps hrun (k := 4)
       (Q := fun v ep c =>
-        v.pc = base + BitVec.ofNat 64 (4 * 60) ∧
+        v.pc = base + BitVec.ofNat 64 (4 * 59) ∧
         v.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [ep])) ∧
         v.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 ep ∧
         v.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 ep ∧
@@ -340,8 +340,8 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         c.calls = htW layer - 1)
       (fun u3 ep c1 hP1 _ => by
         obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, hregRC, hmemRC, hstRC, hcycRC, hblkRC, hcalRC⟩, _, rfl⟩ := hP1
-        have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 56) := by
-          rw [hu3pc, hu2_1]; exact bv_ret_align hcode 56
+        have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 55) := by
+          rw [hu3pc, hu2_1]; exact bv_ret_align hcode 55
         have hreg_s_u3 : RegsPreserved callerClob s u3 := fun r hr => by
           have hrRC : r ∉ runChainClob := fun hm => hr (by
             simp only [runChainClob, callerClob, List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
@@ -396,15 +396,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
     have hsg_p16 : BitVec.ofNat 64 (0x5c800 + 32 * ch) + 16#64 = BitVec.ofNat 64 (0x5c810 + 32 * ch) := by
       rw [show (16#64 : Word) = BitVec.ofNat 64 16 from rfl, bv_ofNat_add]; exact congrArg (BitVec.ofNat 64) (by omega)
     -- SaveA (`38`, 1 step): `sd a3, 104(sp)`
-    have hsubSA : CodeAt image (base + BitVec.ofNat 64 (4 * 38)) htlSaveA := by
-      simpa [htlSaveA] using CodeAt.sub hcode 38 1 (by decide)
+    have hsubSA : CodeAt image (base + BitVec.ofNat 64 (4 * 37)) htlSaveA := by
+      simpa [htlSaveA] using CodeAt.sub hcode 37 1 (by decide)
     have hoblSA : htlSaveASym.res.obligs s := by
       dsimp only [Result.obligs, htlSaveASym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
       rw [hsp, hsp104]
       exact av8 _ (by omega) (by omega)
     have hstSA := symRun_reloc htlSaveASym htlIndepSaveA hsubSA s hpc hoblSA
-    set u1 := htlSaveASym.res.st.toState s (htlSaveASym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 38)) - 0x1000#64)) with hu1
-    have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 39) := by
+    set u1 := htlSaveASym.res.st.toState s (htlSaveASym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 37)) - 0x1000#64)) with hu1
+    have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 38) := by
       rw [hu1, SymState.toState_pc]; dsimp only [htlSaveASym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     have hregSA : RegsPreserved callerClob s u1 := SymState.regsPreserved htlPresSaveA s _
     have hmemSA : MemEqOutside [(sp.toNat - 24, sp.toNat)] s u1 := by
@@ -429,15 +429,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
       rw [memEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hsp, hsp104])]
       exact ha3
     -- SaveB (`39..42`, 4 steps): `ld t2, 0(s9); sd t2, 112(sp); sub a6, s5, t2; sd a6, 120(sp)`
-    have hsubSB : CodeAt image (base + BitVec.ofNat 64 (4 * 39)) htlSaveB := by
-      simpa [htlSaveB] using CodeAt.sub hcode 39 4 (by decide)
+    have hsubSB : CodeAt image (base + BitVec.ofNat 64 (4 * 38)) htlSaveB := by
+      simpa [htlSaveB] using CodeAt.sub hcode 38 4 (by decide)
     have hoblSB : htlSaveBSym.res.obligs u1 := by
       dsimp only [Result.obligs, htlSaveBSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
       simp only [hu1_2, hsp112, hsp120, hu1_25, BitVec.add_zero]
       exact ⟨av8 _ (by omega) (by omega), av8 _ (by omega) (by omega), av8 _ (by omega) (by omega)⟩
     have hstSB := symRun_reloc htlSaveBSym htlIndepSaveB hsubSB u1 hu1pc hoblSB
-    set u2 := htlSaveBSym.res.st.toState u1 (htlSaveBSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 39)) - 0x1000#64)) with hu2
-    have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 43) := by
+    set u2 := htlSaveBSym.res.st.toState u1 (htlSaveBSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 38)) - 0x1000#64)) with hu2
+    have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 42) := by
       rw [hu2, SymState.toState_pc]; dsimp only [htlSaveBSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     have hregSB : RegsPreserved callerClob u1 u2 := SymState.regsPreserved htlPresSaveB u1 _
     have hmemSB : MemEqOutside [(sp.toNat - 24, sp.toNat)] u1 u2 := by
@@ -469,15 +469,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
       dsimp only [E.eval, BinOp.eval]; rw [hu1_21, hu1_25, hu1_dig]
       exact bv_sub_of_le (htW layer - 1) d hd_le (by omega)
     -- Call 1 (`43`): `run_chain(0, pre)`
-    have hf1 : fetch image u2 = some (.base (.JAL .x1 0x1ffea0#21)) := by
-      rw [CodeAt.fetch_at hcode 43 0xea1ff0ef#32 rfl u2 hu2pc]; rfl
+    have hf1 : fetch image u2 = some (.base (.JAL .x1 0x1ffea4#21)) := by
+      rw [CodeAt.fetch_at hcode 42 0xea5ff0ef#32 rfl u2 hu2pc]; rfl
     have hstC1 := Steps.of_jal_ra hf1
-    set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x1ffea0#21) with hu3
+    set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x1ffea4#21) with hu3
     have hu3pc : u3.pc = baseHnm + 0x84#64 := by
-      change u2.pc + signExtend21 0x1ffea0#21 = baseHnm + 0x84#64
+      change u2.pc + signExtend21 0x1ffea4#21 = baseHnm + 0x84#64
       rw [hu2pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
       exact congrArg (baseHnm + ·) (by decide)
-    have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * 44) := by
+    have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * 43) := by
       rw [hu3, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu2pc, BitVec.add_assoc]
       exact congrArg (base + ·) (by decide)
     have hrc1 := runChain_spec hc.rc u3 hu3pc KIND_F_HT layer lf ch tree 0 pre true sd (by omega)
@@ -498,7 +498,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         pure (e, some mid))
       (m₂ := 40 + 19 * d)
       (P₂ := fun _ mid _ t res c2 =>
-        t.pc = base + BitVec.ofNat 64 (4 * 60) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 59) ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [res.1])) ∧
         t.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 res.1 ∧
         t.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 res.1 ∧
@@ -512,8 +512,8 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         c2.calls = d)
       (fun u4 mid c1 hP1 _ => by
         obtain ⟨c1', ⟨hu4pc, hu4_10, hu4_11, hu4_12, hregRC1, hmemRC1, hstRC1, hcycRC1, hblkRC1, hcalRC1⟩, _, rfl⟩ := hP1
-        have hu4pc' : u4.pc = base + BitVec.ofNat 64 (4 * 44) := by
-          rw [hu4pc, hu3_1]; exact bv_ret_align hcode 44
+        have hu4pc' : u4.pc = base + BitVec.ofNat 64 (4 * 43) := by
+          rw [hu4pc, hu3_1]; exact bv_ret_align hcode 43
         have hreg_s_u4 : RegsPreserved callerClob s u4 := fun r hr => by
           have hrRC : r ∉ runChainClob := fun hm => hr (by
             simp only [runChainClob, callerClob, List.mem_cons, List.not_mem_nil, or_false] at hm ⊢
@@ -538,15 +538,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         have hu4_23 : u4.getReg .x23 = BitVec.ofNat 64 (0x5c800 + 32 * ch) := by rw [hreg_s_u4 .x23 (by decide), hs7]
         have hu4_2 : u4.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128) := by rw [hreg_s_u4 .x2 (by decide), hsp]
         -- SaveC (`44..46`, 3 steps): `sd a0, 0(s7); sd a1, 8(s7); sd a2, 16(s7)`
-        have hsubSC : CodeAt image (base + BitVec.ofNat 64 (4 * 44)) htlSaveC := by
-          simpa [htlSaveC] using CodeAt.sub hcode 44 3 (by decide)
+        have hsubSC : CodeAt image (base + BitVec.ofNat 64 (4 * 43)) htlSaveC := by
+          simpa [htlSaveC] using CodeAt.sub hcode 43 3 (by decide)
         have hoblSC : htlSaveCSym.res.obligs u4 := by
           dsimp only [Result.obligs, htlSaveCSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
           simp only [hu4_23, hsg_p16, hsg_p8, BitVec.add_zero]
           exact ⟨av8 _ (by omega) (by omega), av8 _ (by omega) (by omega), av8 _ (by omega) (by omega)⟩
         have hstSC := symRun_reloc htlSaveCSym htlIndepSaveC hsubSC u4 hu4pc' hoblSC
-        set u5 := htlSaveCSym.res.st.toState u4 (htlSaveCSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 44)) - 0x1000#64)) with hu5
-        have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 47) := by
+        set u5 := htlSaveCSym.res.st.toState u4 (htlSaveCSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 43)) - 0x1000#64)) with hu5
+        have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 46) := by
           rw [hu5, SymState.toState_pc]; dsimp only [htlSaveCSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
         have hregSC : RegsPreserved callerClob u4 u5 := SymState.regsPreserved htlPresSaveC u4 _
         have hmemSC : MemEqOutside [(0x5c800 + 32 * ch, 0x5c820 + 32 * ch)] u4 u5 := by
@@ -581,15 +581,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
             exact hu4_12
         -- SaveD (`47..51`, 5 steps): `ld a3, 104(sp); mv a4, s1; ld a5, 120(sp); ld a6, 112(sp); li a7, 1`
         have hu5_2 : u5.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128) := by rw [hregSC .x2 (by decide), hu4_2]
-        have hsubSD : CodeAt image (base + BitVec.ofNat 64 (4 * 47)) htlSaveD := by
-          simpa [htlSaveD] using CodeAt.sub hcode 47 5 (by decide)
+        have hsubSD : CodeAt image (base + BitVec.ofNat 64 (4 * 46)) htlSaveD := by
+          simpa [htlSaveD] using CodeAt.sub hcode 46 5 (by decide)
         have hoblSD : htlSaveDSym.res.obligs u5 := by
           dsimp only [Result.obligs, htlSaveDSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
           simp only [hu5_2, hsp104, hsp120, hsp112]
           exact ⟨av8 _ (by omega) (by omega), av8 _ (by omega) (by omega), av8 _ (by omega) (by omega)⟩
         have hstSD := symRun_reloc htlSaveDSym htlIndepSaveD hsubSD u5 hu5pc hoblSD
-        set u6 := htlSaveDSym.res.st.toState u5 (htlSaveDSym.res.pc.eval u5 + ((base + BitVec.ofNat 64 (4 * 47)) - 0x1000#64)) with hu6
-        have hu6pc : u6.pc = base + BitVec.ofNat 64 (4 * 52) := by
+        set u6 := htlSaveDSym.res.st.toState u5 (htlSaveDSym.res.pc.eval u5 + ((base + BitVec.ofNat 64 (4 * 46)) - 0x1000#64)) with hu6
+        have hu6pc : u6.pc = base + BitVec.ofNat 64 (4 * 51) := by
           rw [hu6, SymState.toState_pc]; dsimp only [htlSaveDSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
         have hregSD : RegsPreserved callerClob u5 u6 := SymState.regsPreserved htlPresSaveD u5 _
         have hmemSD : ∀ a, u6.getMem a = u5.getMem a := SymState.memEq_of_nil htlMemSaveD u5 _
@@ -600,15 +600,15 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
           rw [hmemSC _ (fun r hr => by simp at hr; subst hr; right; rw [bv_ofNat_toNat_of_lt (by omega)]; omega),
             hu4_sp_mem k hk]
         -- Call 2 (`52`): `run_chain(pre, d)`
-        have hf2 : fetch image u6 = some (.base (.JAL .x1 0x1ffe7c#21)) := by
-          rw [CodeAt.fetch_at hcode 52 0xe7dff0ef#32 rfl u6 hu6pc]; rfl
+        have hf2 : fetch image u6 = some (.base (.JAL .x1 0x1ffe80#21)) := by
+          rw [CodeAt.fetch_at hcode 51 0xe81ff0ef#32 rfl u6 hu6pc]; rfl
         have hstC2 := Steps.of_jal_ra hf2
-        set u7 := (u6.setReg .x1 (u6.pc + 4#64)).setPC (u6.pc + signExtend21 0x1ffe7c#21) with hu7
+        set u7 := (u6.setReg .x1 (u6.pc + 4#64)).setPC (u6.pc + signExtend21 0x1ffe80#21) with hu7
         have hu7pc : u7.pc = baseHnm + 0x84#64 := by
-          change u6.pc + signExtend21 0x1ffe7c#21 = baseHnm + 0x84#64
+          change u6.pc + signExtend21 0x1ffe80#21 = baseHnm + 0x84#64
           rw [hu6pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (baseHnm + ·) (by decide)
-        have hu7_1 : u7.getReg .x1 = base + BitVec.ofNat 64 (4 * 53) := by
+        have hu7_1 : u7.getReg .x1 = base + BitVec.ofNat 64 (4 * 52) := by
           rw [hu7, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu6pc, BitVec.add_assoc]
           exact congrArg (base + ·) (by decide)
         have hrc2 := runChain_spec hc.rc u7 hu7pc KIND_F_HT layer lf ch tree pre d true mid (by omega)
@@ -632,7 +632,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
         have hrun2 := SimRun.steps_then (hstSC.trans (hstSD.trans hstC2)) hrc2
         have hfin2 := SimRun.then_exists_steps hrun2 (k := 5)
           (Q := fun v2 ep c2 =>
-            v2.pc = base + BitVec.ofNat 64 (4 * 60) ∧
+            v2.pc = base + BitVec.ofNat 64 (4 * 59) ∧
             v2.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsRev ++ [ep])) ∧
             v2.getMem (BitVec.ofNat 64 (0x1610 + 16 * ch)) = nodeLo0 ep ∧
             v2.getMem (BitVec.ofNat 64 (0x1618 + 16 * ch)) = nodeLo1 ep ∧
@@ -645,16 +645,16 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
             c2.calls = d)
           (fun u8 ep c2' hP2 _ => by
             obtain ⟨c2'', ⟨hu8pc, hu8_10, hu8_11, hu8_12, hregRC2, hmemRC2, hstRC2, hcycRC2, hblkRC2, hcalRC2⟩, _, rfl⟩ := hP2
-            have hu8pc' : u8.pc = base + BitVec.ofNat 64 (4 * 53) := by
-              rw [hu8pc, hu7_1]; exact bv_ret_align hcode 53
+            have hu8pc' : u8.pc = base + BitVec.ofNat 64 (4 * 52) := by
+              rw [hu8pc, hu7_1]; exact bv_ret_align hcode 52
             have hfJ : fetch image u8 = some (.base (.JAL .x0 0x00000c#21)) := by
-              rw [CodeAt.fetch_at hcode 53 0x00c0006f#32 rfl u8 hu8pc']; rfl
+              rw [CodeAt.fetch_at hcode 52 0x00c0006f#32 rfl u8 hu8pc']; rfl
             have hstJ := Steps.of_j hfJ
             set u9 := u8.setPC (u8.pc + signExtend21 0x00000c#21) with hu9
-            have hu9pc : u9.pc = base + BitVec.ofNat 64 (4 * 56) := by
+            have hu9pc : u9.pc = base + BitVec.ofNat 64 (4 * 55) := by
               change u8.pc + signExtend21 0x00000c#21 = _
               rw [hu8pc', show signExtend21 0x00000c#21 = BitVec.ofNat 64 (4 * 3) from by decide,
-                bv_reloc_step base 53 3 (by omega)]
+                bv_reloc_step base 52 3 (by omega)]
             have hreg_s_u9 : RegsPreserved callerClob s u9 := fun r hr => by
               have hrRC : r ∉ runChainClob := fun hm => hr (by
                 simp only [runChainClob, callerClob, List.mem_cons, List.not_mem_nil, or_false] at hm ⊢

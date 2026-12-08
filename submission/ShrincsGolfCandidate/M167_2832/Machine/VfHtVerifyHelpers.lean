@@ -36,16 +36,16 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
-theorem hv_insn_69  : CODE_ht_verify[57]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[64]?  = some 0xe51fe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[91]? = some 0xaecff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[132]? = some 0xc8dfe0ef#32 := by decide
-theorem hv_insn_170 : CODE_ht_verify[158]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[159]? = some 0x1c8000ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[209]? = some 0xb09fe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[210]? = some 0x104000ef#32 := by decide
-theorem hv_insn_270 : CODE_ht_verify[246]? = some 0x00008067#32 := by decide
-theorem hv_zloop_eq : (CODE_ht_verify.drop 96).take 3 = CODE_zeroLoop := by decide
+theorem hv_insn_69  : CODE_ht_verify[56]?  = some 0x00000073#32 := by decide
+theorem hv_insn_76  : CODE_ht_verify[63]?  = some 0xf19fe0ef#32 := by decide
+theorem hv_insn_103 : CODE_ht_verify[90]? = some 0xb60ff0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[130]? = some 0xd59fe0ef#32 := by decide
+theorem hv_insn_170 : CODE_ht_verify[155]? = some 0x00000073#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[156]? = some 0x1c8000ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[206]? = some 0xbd9fe0ef#32 := by decide
+theorem hv_insn_222 : CODE_ht_verify[207]? = some 0x104000ef#32 := by decide
+theorem hv_insn_270 : CODE_ht_verify[243]? = some 0x00008067#32 := by decide
+theorem hv_zloop_eq : (CODE_ht_verify.drop 94).take 3 = CODE_zeroLoop := by decide
 
 /-! ### Code of the repeated nodes
 
@@ -53,9 +53,9 @@ A leaf is hashed `1 + htLeafExtra ly` times, a node `1 + htNodeExtra ly k` times
 `rep_sel`, which picks `hout_nodem` or `rep_nodem`. -/
 
 structure HvRepCode (image : Image) (base : Word) : Prop where
-  rep : RepAt image (base + 0x45c#64)
-  sel : CodeAt image (base + 0x444#64) CODE_rep_sel
-  red : CodeAt image (base - 0x11e8#64) CODE_hout_nodem
+  rep : RepAt image (base + 0x450#64)
+  sel : CodeAt image (base + 0x438#64) CODE_rep_sel
+  red : CodeAt image (base - 0x1124#64) CODE_hout_nodem
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -385,19 +385,19 @@ private theorem rs_node : ∀ ly < 4, ∀ k < 9, k < htClimbN ly →
     twice, else to `hout_nodem`. -/
 theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (ly e : Nat) (hly : ly < 4)
     (s : MachineState) (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
-    (h : (s.pc = base + 0x444#64 ∧ e = htLeafExtra ly) ∨
-      ∃ k, k < htClimbN ly ∧ s.pc = base + 0x44c#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
+    (h : (s.pc = base + 0x438#64 ∧ e = htLeafExtra ly) ∨
+      ∃ k, k < htClimbN ly ∧ s.pc = base + 0x440#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
     ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if e = 1 then base + 0x45c#64 else base - 0x11e8#64) ∧
+      t.pc = (if e = 1 then base + 0x450#64 else base - 0x1124#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
-  have hA : CodeAt image (base + 0x444#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
-  have hB : CodeAt image (base + 0x44c#64) rsB := by
+  have hA : CodeAt image (base + 0x438#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
+  have hB : CodeAt image (base + 0x440#64) rsB := by
     have h := CodeAt.sub hc.sel 2 2 (by decide); rwa [BitVec.add_assoc] at h
-  have hC : CodeAt image (base + 0x454#64) rsC := by
+  have hC : CodeAt image (base + 0x448#64) rsC := by
     have h := CodeAt.sub hc.sel 4 1 (by decide); rwa [BitVec.add_assoc] at h
-  have hD : CodeAt image (base + 0x458#64) rsD := by
+  have hD : CodeAt image (base + 0x44c#64) rsD := by
     have h := CodeAt.sub hc.sel 5 1 (by decide); rwa [BitVec.add_assoc] at h
-  obtain ⟨u, hst, hupc, hu5, hru, hmu⟩ : ∃ u, Steps image s 2 2 u ∧ u.pc = base + 0x454#64 ∧
+  obtain ⟨u, hst, hupc, hu5, hru, hmu⟩ : ∃ u, Steps image s 2 2 u ∧ u.pc = base + 0x448#64 ∧
       (u.getReg .x5 != 0#64) = decide (e = 1) ∧ RegsPreserved [.x5] s u ∧ (∀ a, u.getMem a = s.getMem a) := by
     rcases h with ⟨hpc, rfl⟩ | ⟨k, hk, hpc, hx26, rfl⟩
     · have hst := symRun_reloc rsSymA rsIndepA hA s hpc (by simp [Result.obligs, rsSymA.res, Oblig.all])
@@ -422,7 +422,7 @@ theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (l
     rw [if_pos he]
     simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_true, ↓reduceIte]
     exact bv_reloc_off base _ _ _ rfl
-  · have hvpc : v.pc = base + 0x458#64 := by
+  · have hvpc : v.pc = base + 0x44c#64 := by
       simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_false,
         Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_off base _ _ _ rfl

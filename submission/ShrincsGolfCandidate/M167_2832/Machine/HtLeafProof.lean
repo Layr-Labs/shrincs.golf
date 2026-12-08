@@ -40,8 +40,8 @@ set_option linter.unusedSimpArgs false
 
 private def htlA    : List (BitVec 32) := (CODE_ht_leaf.drop 2).take 10
 private def htlArgs : List (BitVec 32) := (CODE_ht_leaf.drop 15).take 3
-private def htlPost : List (BitVec 32) := (CODE_ht_leaf.drop 19).take 10
-private def htlFin  : List (BitVec 32) := (CODE_ht_leaf.drop 65).take 10
+private def htlPost : List (BitVec 32) := (CODE_ht_leaf.drop 19).take 9
+private def htlFin  : List (BitVec 32) := (CODE_ht_leaf.drop 64).take 10
 
 shrincs_block htlASym    := symRun {} htlA    0x1000#64 14
 shrincs_block htlArgsSym := symRun {} htlArgs 0x1000#64 6
@@ -108,6 +108,11 @@ private theorem htLeafPairsM_eq (skSeed : BitVec 128) (layer tree lf : Nat) (dig
           (pp.2.extractLsb' 0 128) (pp.2.extractLsb' 128 128) digs (htL layer) 0 [] []) := by
   simp only [htLeafPairsM, pisPrfPairM, bind_assoc, pure_bind]
 
+/-- The shared `hdr_hash` helper, addressed from `pis_starts`. -/
+private theorem htLeafCode_hh_ps {image : Image} {baseHnm : Word} (hc : HtLeafCode image baseHnm) :
+    CodeAt image (baseHnm + 0x270#64 + 0x18ac#64) SgHdrHash.CODE_hdr_hash := by
+  rw [BitVec.add_assoc]; exact hc.hh
+
 theorem htLeaf_spec {image : Image} {baseHnm : Word}
     (hc : HtLeafCode image baseHnm)
     (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits)
@@ -143,7 +148,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
         c.calls = 2 + htL layer * (htW layer - 1) + 1 + htLeafExtra layer) := by
   set base := baseHnm + 0x138#64 with hbase
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
-  have hm : CodeAt image (baseHnm + 0x1cb8#64) CODE_milli := hc.milli
+  have hm : CodeAt image (baseHnm + 0x1aa8#64) CODE_milli := hc.milli
   have hL_vals : htL layer = 20 ∨ htL layer = 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> simp
   have hW_lt : htW layer - 1 < 65 := by
@@ -159,7 +164,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     fun i _ => by rw [milli_slot_toNat _ _ (by rw [hsp128n]; omega), hsp128n]
   -- 1. Prologue `0..1` (`addi sp, sp, -128 ; jal t0, SAVE`, 16 steps)
   obtain ⟨s1, hst1, hs1pc, hs1sp, _, hs1r, hs1slot, hs1m⟩ :=
-    milli_pro hm hcode 0 (by decide) 0xf80#12 0x1b7c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
+    milli_pro hm hcode 0 (by decide) 0xf80#12 0x196c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
       (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide))
       s hpc (by rw [hsp, hsp128, hsp128n]; omega) (by rw [hsp, hsp128, hsp128n]; rw [show MEMORY_BYTES = 0x1000000 from rfl]; omega)
   rw [hsp, hsp128] at hs1sp hs1slot hs1m
@@ -226,12 +231,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     rw [hu2, SymState.toState_pc]; dsimp only [htlArgsSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregArgs : RegsPreserved callerClob u1 u2 := SymState.regsPreserved htlPresArgs u1 _
   have hmemArgs : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil htlMemArgs u1 _
-  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0xf4#21)) := by
-    rw [CodeAt.fetch_at hcode 18 0x0f4000ef#32 rfl u2 hu2pc]; rfl
+  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0xf0#21)) := by
+    rw [CodeAt.fetch_at hcode 18 0x0f0000ef#32 rfl u2 hu2pc]; rfl
   have hstCallPs := Steps.of_jal_ra hf_ps
-  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0xf4#21) with hu3
-  have hu3pc : u3.pc = baseHnm + 0x274#64 := by
-    change u2.pc + signExtend21 0xf4#21 = baseHnm + 0x274#64
+  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0xf0#21) with hu3
+  have hu3pc : u3.pc = baseHnm + 0x270#64 := by
+    change u2.pc + signExtend21 0xf0#21 = baseHnm + 0x270#64
     rw [hu2pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
     exact congrArg (baseHnm + ·) (by decide)
   have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * 19) := by
@@ -264,7 +269,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     hsk.of_memEqOutside hmem_s_u3
       (fun r hr => by simp at hr; rcases hr with rfl | rfl <;> left <;> omega)
       (fun r hr => by simp at hr; rcases hr with rfl | rfl <;> left <;> omega)
-  have hps := pisStarts_spec hc.ps u3 hu3pc skSeed layer tree lf (htL layer) 0x1610 4 hly hlf
+  have hps := pisStarts_spec hc.ps (htLeafCode_hh_ps hc) u3 hu3pc skSeed layer tree lf (htL layer) 0x1610 4 hly hlf
     (by omega) (by omega) (Or.inl rfl) (by decide) (by decide) (by omega) hu3_sk
     hu3_10 hu3_11 hu3_12 hu3_13 hu3_14 hu3_15
   have hrunPs := SimRun.steps_then (hst1.trans (hstA.trans (hstZL.trans (hstArgs.trans hstCallPs)))) hps
@@ -313,11 +318,11 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
               · exact ha (sp.toNat - 128, sp.toNat - 24) (by simp))]
       -- post block (`19..28`, 10 steps)
       have hsubPost : CodeAt image (base + BitVec.ofNat 64 (4 * 19)) htlPost := by
-        simpa [htlPost] using CodeAt.sub hcode 19 10 (by decide)
+        simpa [htlPost] using CodeAt.sub hcode 19 9 (by decide)
       have hstPost := symRun_reloc htlPostSym htlIndepPost hsubPost u4 hu4pc'
         (by dsimp only [Result.obligs, htlPostSym.res, Oblig.all])
       set u5 := htlPostSym.res.st.toState u4 (htlPostSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 19)) - 0x1000#64)) with hu5
-      have hu5pc : u5.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 29) := by
+      have hu5pc : u5.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 28) := by
         rw [hu5, SymState.toState_pc]; dsimp only [htlPostSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
       have hregPost : RegsPreserved htlPostRegs u4 u5 := SymState.regsPreserved htlPresPost u4 _
       have hmemPost : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil htlMemPost u4 _
@@ -421,12 +426,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
             rw [hreg6 .x26 (by decide), hu5_26]
           have hu6_sp : u6.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 128) := by
             rw [hreg6 .x2 (by decide), hcarry .x2 (by decide) (by decide) (by decide), hu1_sp]
-          have hsubFin : CodeAt image (base + BitVec.ofNat 64 (4 * 65)) htlFin := by
-            simpa [htlFin] using CodeAt.sub hcode 65 10 (by decide)
+          have hsubFin : CodeAt image (base + BitVec.ofNat 64 (4 * 64)) htlFin := by
+            simpa [htlFin] using CodeAt.sub hcode 64 10 (by decide)
           have hstFin := symRun_reloc htlFinSym htlIndepFin hsubFin u6 hu6pc
             (by dsimp only [Result.obligs, htlFinSym.res, Oblig.all])
-          set u7 := htlFinSym.res.st.toState u6 (htlFinSym.res.pc.eval u6 + ((base + BitVec.ofNat 64 (4 * 65)) - 0x1000#64)) with hu7
-          have hu7pc : u7.pc = base + BitVec.ofNat 64 (4 * 75) := by
+          set u7 := htlFinSym.res.st.toState u6 (htlFinSym.res.pc.eval u6 + ((base + BitVec.ofNat 64 (4 * 64)) - 0x1000#64)) with hu7
+          have hu7pc : u7.pc = base + BitVec.ofNat 64 (4 * 74) := by
             rw [hu7, SymState.toState_pc]; dsimp only [htlFinSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
           have hregFin : RegsPreserved callerClob u6 u7 := SymState.regsPreserved htlPresFin u6 _
           have hmemFin : MemEqOutside [(0x1600, 0x1610)] u6 u7 := by
@@ -442,7 +447,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
           have hu7_11 : u7.getReg .x11 = 384#64    := by rw [hu7, SymState.toState_getReg]; rfl
           have hu7_12 : u7.getReg .x12 = ADDR_HOUT := by rw [hu7, SymState.toState_getReg]; rfl
           have hf_ec2 : fetch image u7 = some (.base .ECALL) := by
-            rw [CodeAt.fetch_at hcode 75 0x00000073#32 rfl u7 hu7pc, decode_ecall]
+            rw [CodeAt.fetch_at hcode 74 0x00000073#32 rfl u7 hu7pc, decode_ecall]
           have hv_ec2 : hashArgumentsValid u7 = true :=
             hashArgumentsValid_of u7 ADDR_WBUF ADDR_HOUT 6 hu7_10 hu7_11 hu7_12 (by decide) (by decide) (by decide) (by decide) (by decide)
           have hhdr : u7.getMem 0x1600#64 = packHdr0 0 KIND_WOTS_LEAF layer lf 0 0 (hiMaskOf em.1) := by
@@ -484,12 +489,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
                   have hnone : em.1[(j - 2) / 2]? = none := List.getElem?_eq_none (by omega)
                   rw [hnone]; dsimp only
                   exact hwb6.2 (0x1600 + 8 * j) (by omega) (by omega) (by omega)
-          have hto : u7.pc + 4#64 + signExtend21 0x1944#21 = baseHnm + 0x1bac#64 := by
+          have hto : u7.pc + 4#64 + signExtend21 0x1738#21 = baseHnm + 0x199c#64 := by
             rw [hu7pc, hbase]; simp only [BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide)
           have hcall := HtPadLeafProof.leafCall_spec hc layer tree lf hly em.1 u7 hf_ec2 hu7_5 hv_ec2 hq_ec2
-            (off := 0x1944#21)
+            (off := 0x1738#21)
             (fun u hu => by
-              rw [CodeAt.fetch_at hcode 76 0x145010ef#32 rfl u
+              rw [CodeAt.fetch_at hcode 75 0x738010ef#32 rfl u
                 (by rw [hu, hu7pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide))]; rfl)
             (Or.inl ⟨hto, (hregFin .x8 (by decide)).trans hu6_8⟩) (hiMaskOf em.1) hu7_10 hu7_12 hhdr hhdr8
           have hhash2 := SimRun.steps_then hstFin hcall
@@ -509,10 +514,10 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
               c2.calls = 1 + htLeafExtra layer)
             (fun u10 raw c2 hP2 _ => by
               obtain ⟨c2', ⟨hu10pc, hu10_10, hu10_11, hu10_12, hregC, hmemC, hcst, hccy, hcbl, hcca⟩, _, rfl⟩ := hP2
-              have hu10pc' : u10.pc = base + BitVec.ofNat 64 (4 * 77) := by
-                rw [hu10pc, hu7pc, show base + BitVec.ofNat 64 (4 * 75) + 4#64 + 4#64 = base + BitVec.ofNat 64 (4 * 77) from by
+              have hu10pc' : u10.pc = base + BitVec.ofNat 64 (4 * 76) := by
+                rw [hu10pc, hu7pc, show base + BitVec.ofNat 64 (4 * 74) + 4#64 + 4#64 = base + BitVec.ofNat 64 (4 * 76) from by
                   simp only [BitVec.add_assoc]; exact congrArg (base + ·) (by decide)]
-                exact bv_ret_align hcode 77
+                exact bv_ret_align hcode 76
               have hmem_u6_to_u10 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1640)] u6 u10 := fun a ha => by
                 have h1 := ha (0x1600, 0x1640) (by simp)
                 rw [hmemC a ha]
@@ -556,7 +561,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
                   rw [hregC _ (by decide), hregFin _ (by decide), hreg6 _ (by decide),
                     hcarry _ (by decide) (by decide) (by decide), hreg_s_u1 _ (by decide) (by decide) (by decide)]
               obtain ⟨t, hstE, htpc, ht2, _, htld, htpres, htm⟩ :=
-                milli_epi hm hcode 0 (by decide) 77 0x080#12 0x1a80#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
+                milli_epi hm hcode 0 (by decide) 76 0x080#12 0x1874#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩
                   (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc, BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide))
                   u10 hu10pc' (by rw [hu10_sp, hsp128n]; omega)
                   (by rw [hu10_sp, hsp128n]; rw [show MEMORY_BYTES = 0x1000000 from rfl]; omega)
@@ -639,7 +644,7 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
             let raw ← htLeafHashM layer tree lf ends
             pure (raw, mids)) := rfl
       rw [← hfold]
-      refine hbind.conseq (by dsimp only [htlPostSym.res]; rw [show htL layer - 1 + 1 = htL layer by omega]) ?_
+      refine hbind.conseq (by dsimp only [htlPostSym.res]; rw [show htL layer - 1 + 1 = htL layer by omega]; omega) ?_
       rintro t res c ⟨u6, em, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, hst1, hcyc1, hblk1, hcal1⟩, _, rfl⟩, _,
         ⟨htpc, h10, h11, h12, hsgv, hgn, hreg, hmem, hst2, hcyc2, hblk2, hcal2⟩, _, rfl⟩ _
       rw [show htL layer - 1 + 1 = htL layer by omega] at hst1 hcyc1 hblk1 hcal1

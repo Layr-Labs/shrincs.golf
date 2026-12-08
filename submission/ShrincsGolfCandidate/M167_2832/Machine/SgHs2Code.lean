@@ -1,15 +1,17 @@
 import ShrincsGolfCandidate.M167_2832.Machine.SgHtLeafSkipProof
 import ShrincsGolfCandidate.M167_2832.Machine.SgMilli
+import ShrincsGolfCandidate.M167_2832.Machine.SgShared
 
 /-!
 # `M167_2832` Compact `ht_sign`: Code and Copy Helpers (`SgHs2Code.lean`)
 
-`CODE_ht_sign2` is the compact `ht_sign` (193 insns at `SG_PC_ht_sign`). Its last 18 insns
-(`HS2_HELPER`, idx `175..192`) are three internal helpers:
-- `csk` (idx `175`, link `t5`): copies `a4` nodes from `t1` (stride 32) to `NARR[t0 ..]`, skipping
+`CODE_ht_sign2` is the compact `ht_sign` (190 insns at `SG_PC_ht_sign`). Its last 16 insns
+(`HS2_HELPER`, idx `174..189`) are three internal helpers:
+- `csk` (idx `174`, link `t5`): copies `a4` nodes from `t1` (stride 32) to `NARR[t0 ..]`, skipping
   source index `a3`; the result is `splitPrefix nodes a3 a4`.
-- `cp3` (idx `186`, link `t6`): loads the node at `[t1]` into `a0..a2`, then falls into `st3`.
-- `st3` (idx `189`, link `t6`): stores `a0..a2` to `[t0]`.
+- `cp3` (idx `185`, link `t6`): loads the node at `[t1]` into `a0..a2`, then falls into `st3`.
+- `st3` (idx `188`, link `t6`): `jal t4` to the shared `SgShared.CODE_st3` (stores `a0..a2` to `[t0]`),
+  then `jalr x0, 0(t6)`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgHs2Code
@@ -34,37 +36,36 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 def CODE_ht_sign2 : List (BitVec 32) := [
-  0xf4010113#32, 0x5fc002ef#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32,
+  0xf4010113#32, 0x5f0002ef#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32,
   0x00000a13#32, 0x00fffdb7#32, 0x680d8d93#32, 0x080d8d93#32, 0x000012b7#32, 0x0e02b303#32, 0x000db383#32, 0x010dbe03#32,
   0x01c383b3#32, 0x00735ab3#32, 0x003a1393#32, 0x007282b3#32, 0x0e82bb03#32, 0x001b4b93#32, 0x008dbc03#32, 0x018dbc83#32,
   0x020dbd03#32, 0xfffd0d13#32, 0x00300293#32, 0x025a1263#32, 0x200b8293#32, 0x00529293#32, 0x00050337#32, 0x005302b3#32,
   0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x0200006f#32, 0x000a0513#32, 0x000a8593#32, 0x000b8613#32, 0x00000693#32,
-  0x000c8713#32, 0x000d0793#32, 0x9d9fe0ef#32, 0x000012b7#32, 0x36028293#32, 0x24000fef#32, 0x030db603#32, 0xe45fe0ef#32,
+  0x000c8713#32, 0x000d0793#32, 0xbddfe0ef#32, 0x000012b7#32, 0x36028293#32, 0x23c00fef#32, 0x030db603#32, 0xf79fe0ef#32,
   0x000012b7#32, 0x004a1313#32, 0x006282b3#32, 0x0aa2b023#32, 0x0ab2b423#32, 0x00060413#32, 0x000012b7#32, 0x0152b423#32,
-  0x01028293#32, 0x06810313#32, 0x20000fef#32, 0x03061e13#32, 0x01028293#32, 0x08010313#32, 0x1f000fef#32, 0x03161e93#32,
+  0x01028293#32, 0x06810313#32, 0x1fc00fef#32, 0x03061e13#32, 0x01028293#32, 0x08010313#32, 0x1ec00fef#32, 0x03161e93#32,
   0x0002b823#32, 0x0002bc23#32, 0x004b1293#32, 0x014282b3#32, 0x00829293#32, 0x0042e493#32, 0x01c4e4b3#32, 0x01d4e4b3#32,
   0x00000913#32, 0x038db983#32, 0x00d00293#32, 0x0a513423#32, 0x01891313#32, 0x0064e333#32, 0x00001537#32, 0x00653023#32,
-  0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00063503#32, 0x00863583#32, 0x01063603#32,
-  0x048db683#32, 0x050db703#32, 0x058db783#32, 0xd31fe0ef#32, 0x040db283#32, 0x00557863#32, 0x030db303#32, 0x026573b3#32,
-  0x00838a63#32, 0x00190913#32, 0xfb3964e3#32, 0x000a0513#32, 0x0e00006f#32, 0x000012b7#32, 0x07028293#32, 0x003a1313#32,
-  0x006282b3#32, 0x0122b023#32, 0x000a0513#32, 0xdf5ff0ef#32, 0x00300293#32, 0x0c5a0263#32, 0x000db403#32, 0xfff40493#32,
-  0x00100293#32, 0x00929933#32, 0x00048513#32, 0x00000593#32, 0xbedff0ef#32, 0x06810293#32, 0x11c00fef#32, 0x00048513#32,
-  0x00090593#32, 0xbd9ff0ef#32, 0x08010293#32, 0x10800fef#32, 0x0005c9b7#32, 0x60098993#32, 0x00549293#32, 0x013282b3#32,
-  0x08010313#32, 0x012b6463#32, 0x06810313#32, 0x0dc00fef#32, 0x078db283#32, 0x00098313#32, 0x00000693#32, 0x00040713#32,
-  0x09c00f6f#32, 0x00001337#32, 0x31033483#32, 0x0005d437#32, 0x80040413#32, 0x00549313#32, 0x00830333#32, 0x001a0293#32,
-  0x00100713#32, 0x00070693#32, 0x07400f6f#32, 0x070db283#32, 0x00040313#32, 0x00048693#32, 0x000c8713#32, 0x06000f6f#32,
-  0x001a0a13#32, 0x00400293#32, 0xdc5a62e3#32, 0xfff00513#32, 0x0c000293#32, 0x3c40006f#32, 0x000b0513#32, 0xc81ff0ef#32,
-  0x200b0413#32, 0x00145413#32, 0x000032b7#32, 0x46028293#32, 0x000504b7#32, 0x00700913#32, 0x00144313#32, 0x00531313#32,
-  0x00930333#32, 0x04400fef#32, 0x00145413#32, 0x02028293#32, 0xfff90913#32, 0xfe0912e3#32, 0xf6dff06f#32, 0x00529293#32,
-  0x000023b7#32, 0x007282b3#32, 0x00000793#32, 0x00d78663#32, 0x01800fef#32, 0x02028293#32, 0x02030313#32, 0x00178793#32,
-  0xfee7e6e3#32, 0x000f0067#32, 0x00033503#32, 0x00833583#32, 0x01033603#32, 0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32,
-  0x000f8067#32
+  0x00000293#32, 0x04000593#32, 0x04050613#32, 0x00000073#32, 0x00063503#32, 0x00863583#32, 0x01063603#32, 0x048db683#32,
+  0x050db703#32, 0x058db783#32, 0xe69fe0ef#32, 0x040db283#32, 0x00557863#32, 0x030db303#32, 0x026573b3#32, 0x00838a63#32,
+  0x00190913#32, 0xfb3966e3#32, 0x000a0513#32, 0x0e00006f#32, 0x000012b7#32, 0x07028293#32, 0x003a1313#32, 0x006282b3#32,
+  0x0122b023#32, 0x000a0513#32, 0xdf9ff0ef#32, 0x00300293#32, 0x0c5a0263#32, 0x000db403#32, 0xfff40493#32, 0x00100293#32,
+  0x00929933#32, 0x00048513#32, 0x00000593#32, 0xbf1ff0ef#32, 0x06810293#32, 0x11c00fef#32, 0x00048513#32, 0x00090593#32,
+  0xbddff0ef#32, 0x08010293#32, 0x10800fef#32, 0x0005c9b7#32, 0x60098993#32, 0x00549293#32, 0x013282b3#32, 0x08010313#32,
+  0x012b6463#32, 0x06810313#32, 0x0dc00fef#32, 0x078db283#32, 0x00098313#32, 0x00000693#32, 0x00040713#32, 0x09c00f6f#32,
+  0x00001337#32, 0x31033483#32, 0x0005d437#32, 0x80040413#32, 0x00549313#32, 0x00830333#32, 0x001a0293#32, 0x00100713#32,
+  0x00070693#32, 0x07400f6f#32, 0x070db283#32, 0x00040313#32, 0x00048693#32, 0x000c8713#32, 0x06000f6f#32, 0x001a0a13#32,
+  0x00400293#32, 0xdc5a64e3#32, 0xfff00513#32, 0x0c000293#32, 0x3bc0006f#32, 0x000b0513#32, 0xc85ff0ef#32, 0x200b0413#32,
+  0x00145413#32, 0x000032b7#32, 0x46028293#32, 0x000504b7#32, 0x00700913#32, 0x00144313#32, 0x00531313#32, 0x00930333#32,
+  0x04400fef#32, 0x00145413#32, 0x02028293#32, 0xfff90913#32, 0xfe0912e3#32, 0xf6dff06f#32, 0x00529293#32, 0x000023b7#32,
+  0x007282b3#32, 0x00000793#32, 0x00d78663#32, 0x01800fef#32, 0x02028293#32, 0x02030313#32, 0x00178793#32, 0xfee7e6e3#32,
+  0x000f0067#32, 0x00033503#32, 0x00833583#32, 0x01033603#32, 0x3b800eef#32, 0x000f8067#32
 ]
 
-theorem CODE_ht_sign2_length : CODE_ht_sign2.length = 193 := rfl
+theorem CODE_ht_sign2_length : CODE_ht_sign2.length = 190 := rfl
 
-/-- The three copy helpers (idx `175..192` of `CODE_ht_sign2`). -/
-def HS2_HELPER : List (BitVec 32) := (CODE_ht_sign2.drop 175).take 18
+/-- The three copy helpers (idx `174..189` of `CODE_ht_sign2`). -/
+def HS2_HELPER : List (BitVec 32) := (CODE_ht_sign2.drop 174).take 16
 
 /-! ### `splitPrefix` -/
 
@@ -133,28 +134,24 @@ theorem splitPrefix_length_le {chs : List Node} {s1i c : Nat} (hc : c ≤ chs.le
 
 /-! ### Symbolic Blocks -/
 
-private def hsSt3      : List (BitVec 32) := (HS2_HELPER.drop 14).take 3
 private def hsLd3      : List (BitVec 32) := (HS2_HELPER.drop 11).take 3
 private def hsCskInit  : List (BitVec 32) := (HS2_HELPER.drop 0).take 4
 private def hsCskChk   : List (BitVec 32) := (HS2_HELPER.drop 4).take 1
 private def hsCskNextA : List (BitVec 32) := (HS2_HELPER.drop 6).take 4
 private def hsCskNextB : List (BitVec 32) := (HS2_HELPER.drop 7).take 3
 
-shrincs_block hsSt3Sym      := symRun {} hsSt3      0x1000#64 6
 shrincs_block hsLd3Sym      := symRun {} hsLd3      0x1000#64 6
 shrincs_block hsCskInitSym  := symRun {} hsCskInit  0x1000#64 7
 shrincs_block hsCskChkSym   := symRun {} hsCskChk   0x1000#64 4
 shrincs_block hsCskNextASym := symRun {} hsCskNextA 0x1000#64 7
 shrincs_block hsCskNextBSym := symRun {} hsCskNextB 0x1000#64 6
 
-private theorem hsIndepSt3      : allPcIndep hsSt3      = true := rfl
 private theorem hsIndepLd3      : allPcIndep hsLd3      = true := rfl
 private theorem hsIndepCskInit  : allPcIndep hsCskInit  = true := rfl
 private theorem hsIndepCskChk   : allPcIndep hsCskChk   = true := rfl
 private theorem hsIndepCskNextA : allPcIndep hsCskNextA = true := rfl
 private theorem hsIndepCskNextB : allPcIndep hsCskNextB = true := rfl
 
-private theorem hsPresSt3      : regFilePreserved [] hsSt3Sym.res.st.regs = true := rfl
 private theorem hsPresLd3      : regFilePreserved [.x10, .x11, .x12] hsLd3Sym.res.st.regs = true := rfl
 private theorem hsPresCskInit  : regFilePreserved [.x5, .x7, .x15] hsCskInitSym.res.st.regs = true := rfl
 private theorem hsPresCskChk   : regFilePreserved [] hsCskChkSym.res.st.regs = true := rfl
@@ -194,80 +191,55 @@ theorem hs2_narr_shift (idx : Nat) (hidx : idx < 200) :
 
 /-! ### `st3` and `cp3` -/
 
-/-- `st3` (`sd a0..a2` to `[t0]`, `jalr t6`). -/
+/-- `st3` (`jal t4` to the shared `st3`, then `jalr t6`). -/
 theorem hs2_st3_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (s : MachineState) (hpc : s.pc = hb + 56#64) (dst v0 v1 v2 : Word)
     (h5 : s.getReg .x5 = dst) (h10 : s.getReg .x10 = v0) (h11 : s.getReg .x11 = v1) (h12 : s.getReg .x12 = v2)
     (hhi : dst.toNat + 24 ≤ MEMORY_BYTES) (hal : dst.toNat % 8 = 0) :
-    ∃ t, Steps image s 4 4 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
-      (∀ r, t.getReg r = s.getReg r) ∧
+    ∃ t, Steps image s 6 6 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
+      RegsPreserved [.x29] s t ∧
       MemEqOutside [(dst.toNat, dst.toNat + 24)] s t ∧
       t.getMem dst = v0 ∧ t.getMem (dst + 8#64) = v1 ∧ t.getMem (dst + 16#64) = v2 := by
-  have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hdN : ∀ off : Nat, off ≤ 16 → (dst + BitVec.ofNat 64 off).toNat = dst.toNat + off :=
-    fun off ho => by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-  have hst := symRun_reloc hsSt3Sym hsIndepSt3 (CodeAt.sub hc 14 3 (by decide)) s hpc
-    (by dsimp only [Result.obligs, Oblig.all, hsSt3Sym.res, Oblig.holds, Addr.eval, E.eval]
-        rw [h5]
-        refine ⟨?_, ?_, ?_⟩ <;>
-          first
-          | exact hs2_av 16 hhi hal (by omega) rfl
-          | exact hs2_av 8 hhi hal (by omega) rfl
-          | exact hs2_av 0 hhi hal (by omega) rfl)
-  set u := hsSt3Sym.res.st.toState s (hsSt3Sym.res.pc.eval s + ((hb + 56#64) - 0x1000#64)) with hu
-  have hupc : u.pc = hb + 68#64 := by
-    rw [SymState.toState_pc]; dsimp only [hsSt3Sym.res, E.eval]
-    exact bv_reloc_off hb 56#64 0x100c#64 68#64 (by decide)
-  have hur : ∀ r, u.getReg r = s.getReg r := fun r => regsPreserved_of_sym hsPresSt3 s _ r (by simp)
-  have hne := sg_bv_add_ne dst
-  have hum : MemEqOutside [(dst.toNat, dst.toNat + 24)] s u := by
-    apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [hsSt3Sym.res] at hkv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl <;> (
-      dsimp only [Addr.eval, E.eval]; rw [h5]; intro heq; subst heq
-      rcases ha _ (List.mem_cons_self ..) with h | h <;> (
-        dsimp only at h
-        (first | rw [hdN 16 (by omega)] at h | rw [hdN 8 (by omega)] at h
-               | rw [show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, hdN 0 (by omega)] at h)
-        omega))
-  have hj := Steps.of_jr' (rs := .x31) (by rw [CodeAt.fetch_at hc 17 0x000f8067#32 rfl u (by rw [hupc])]; rfl)
-  refine ⟨_, Steps.of_eq (hst.trans hj) (by dsimp only [hsSt3Sym.res]) (by dsimp only [hsSt3Sym.res]),
-    by dsimp only [MachineState.setPC]; rw [hur], fun r => by rw [MachineState.getReg_setPC, hur],
+  have hf : fetch image s = some (.base (.JAL .x29 0x3b8#21)) := by
+    rw [CodeAt.fetch_at hc 14 0x3b800eef#32 rfl s (by rw [hpc])]; rfl
+  obtain ⟨u, hsu, hupc, _, hur, hum, hu0, hu8, hu16⟩ :=
+    SgShared.st3_spec hst3 s hf (by rw [hpc]; exact hs2_add_add hb _ _ _ (by decide))
+      (by rw [h5]; exact hal) (by rw [h5]; exact hhi)
+  rw [h5] at hum hu0 hu8 hu16
+  have hupc' : u.pc = hb + 60#64 := by rw [hupc, hpc]; exact hs2_add_add hb _ _ _ (by decide)
+  have hj := Steps.of_jr' (rs := .x31) (by rw [CodeAt.fetch_at hc 15 0x000f8067#32 rfl u (by rw [hupc'])]; rfl)
+  refine ⟨_, Steps.of_eq (hsu.trans hj) rfl rfl,
+    by dsimp only [MachineState.setPC]; rw [hur .x31 (by simp)],
+    fun r hr => by rw [MachineState.getReg_setPC, hur r hr],
     fun a ha => by rw [MachineState.getMem_setPC]; exact hum a ha, ?_, ?_, ?_⟩
-  · rw [MachineState.getMem_setPC, SymState.toState_getMem]; dsimp only [hsSt3Sym.res]
-    rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [h5]; have h := hne 0#64 16#64 (by decide); simpa using h),
-        sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [h5]; have h := hne 0#64 8#64 (by decide); simpa using h),
-        sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [h5, BitVec.add_zero])]
-    dsimp only [E.eval]; exact h10
-  · rw [MachineState.getMem_setPC, SymState.toState_getMem]; dsimp only [hsSt3Sym.res]
-    rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [h5]; exact hne 8#64 16#64 (by decide)),
-        sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [h5])]
-    dsimp only [E.eval]; exact h11
-  · rw [MachineState.getMem_setPC, SymState.toState_getMem]; dsimp only [hsSt3Sym.res]
-    rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [h5])]
-    dsimp only [E.eval]; exact h12
+  · rw [MachineState.getMem_setPC, hu0, h10]
+  · rw [MachineState.getMem_setPC, hu8, h11]
+  · rw [MachineState.getMem_setPC, hu16, h12]
 
 /-- `st3` storing a node held in `a0..a2`. -/
 theorem hs2_st3_node {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (s : MachineState) (hpc : s.pc = hb + 56#64) (dst : Word) (nd : Node)
     (h5 : s.getReg .x5 = dst) (h10 : s.getReg .x10 = nodeLo0 nd) (h11 : s.getReg .x11 = nodeLo1 nd)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (nodeHiBit nd))
     (hhi : dst.toNat + 24 ≤ MEMORY_BYTES) (hal : dst.toNat % 8 = 0) :
-    ∃ t, Steps image s 4 4 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
-      (∀ r, t.getReg r = s.getReg r) ∧
+    ∃ t, Steps image s 6 6 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
+      RegsPreserved [.x29] s t ∧
       MemEqOutside [(dst.toNat, dst.toNat + 24)] s t ∧ NodeAt t dst nd := by
-  obtain ⟨t, hst, hpc', hr, hm, h0, h8, h16⟩ := hs2_st3_spec hc s hpc dst _ _ _ h5 h10 h11 h12 hhi hal
+  obtain ⟨t, hst, hpc', hr, hm, h0, h8, h16⟩ := hs2_st3_spec hc hst3 s hpc dst _ _ _ h5 h10 h11 h12 hhi hal
   exact ⟨t, hst, hpc', hr, hm, h0, h8, h16⟩
 
 /-- `cp3` (`ld a0..a2` from `[t1]`, then `st3`). -/
 theorem hs2_cp3_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (s : MachineState) (hpc : s.pc = hb + 44#64) (srcA dst v0 v1 v2 : Word)
     (h5 : s.getReg .x5 = dst) (h6 : s.getReg .x6 = srcA)
     (hm0 : s.getMem srcA = v0) (hm8 : s.getMem (srcA + 8#64) = v1) (hm16 : s.getMem (srcA + 16#64) = v2)
     (hsHi : srcA.toNat + 24 ≤ MEMORY_BYTES) (hsAl : srcA.toNat % 8 = 0)
     (hdHi : dst.toNat + 24 ≤ MEMORY_BYTES) (hdAl : dst.toNat % 8 = 0) :
-    ∃ t, Steps image s 7 7 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
-      RegsPreserved [.x10, .x11, .x12] s t ∧
+    ∃ t, Steps image s 9 9 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
+      RegsPreserved [.x10, .x11, .x12, .x29] s t ∧
       t.getReg .x10 = v0 ∧ t.getReg .x11 = v1 ∧ t.getReg .x12 = v2 ∧
       MemEqOutside [(dst.toNat, dst.toNat + 24)] s t ∧
       t.getMem dst = v0 ∧ t.getMem (dst + 8#64) = v1 ∧ t.getMem (dst + 16#64) = v2 := by
@@ -295,30 +267,34 @@ theorem hs2_cp3_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
     rw [SymState.toState_getReg]; dsimp only [hsLd3Sym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
     rw [h6]; exact hm16
   obtain ⟨t, hst2, htpc, htr, htm, ht0, ht8, ht16⟩ :=
-    hs2_st3_spec hc u hupc dst v0 v1 v2 ((hupr .x5 (by simp)).trans h5) hu10 hu11 hu12 hdHi hdAl
+    hs2_st3_spec hc hst3 u hupc dst v0 v1 v2 ((hupr .x5 (by simp)).trans h5) hu10 hu11 hu12 hdHi hdAl
   refine ⟨t, Steps.of_eq (hst.trans hst2) (by dsimp only [hsLd3Sym.res]) (by dsimp only [hsLd3Sym.res]),
-    by rw [htpc, hupr .x31 (by simp)], fun r hr => by rw [htr, hupr r hr],
-    by rw [htr, hu10], by rw [htr, hu11], by rw [htr, hu12],
+    by rw [htpc, hupr .x31 (by simp)],
+    fun r hr => by
+      rw [htr r (by revert hr; cases r <;> decide), hupr r (by revert hr; cases r <;> decide)],
+    by rw [htr .x10 (by simp), hu10], by rw [htr .x11 (by simp), hu11], by rw [htr .x12 (by simp), hu12],
     fun a ha => by rw [htm a ha, hum a], ht0, ht8, ht16⟩
 
 /-- `cp3` copying a node. -/
 theorem hs2_cp3_node {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (s : MachineState) (hpc : s.pc = hb + 44#64) (srcA dst : Word) (nd : Node)
     (h5 : s.getReg .x5 = dst) (h6 : s.getReg .x6 = srcA) (hnd : NodeAt s srcA nd)
     (hsHi : srcA.toNat + 24 ≤ MEMORY_BYTES) (hsAl : srcA.toNat % 8 = 0)
     (hdHi : dst.toNat + 24 ≤ MEMORY_BYTES) (hdAl : dst.toNat % 8 = 0) :
-    ∃ t, Steps image s 7 7 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
-      RegsPreserved [.x10, .x11, .x12] s t ∧
+    ∃ t, Steps image s 9 9 t ∧ t.pc = s.getReg .x31 &&& ~~~1#64 ∧
+      RegsPreserved [.x10, .x11, .x12, .x29] s t ∧
       t.getReg .x10 = nodeLo0 nd ∧ t.getReg .x11 = nodeLo1 nd ∧
       t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit nd) ∧
       MemEqOutside [(dst.toNat, dst.toNat + 24)] s t ∧ NodeAt t dst nd := by
   obtain ⟨t, hst, htpc, htr, h10, h11, h12, htm, h0, h8, h16⟩ :=
-    hs2_cp3_spec hc s hpc srcA dst _ _ _ h5 h6 hnd.1 hnd.2.1 hnd.2.2 hsHi hsAl hdHi hdAl
+    hs2_cp3_spec hc hst3 s hpc srcA dst _ _ _ h5 h6 hnd.1 hnd.2.1 hnd.2.2 hsHi hsAl hdHi hdAl
   exact ⟨t, hst, htpc, htr, h10, h11, h12, htm, h0, h8, h16⟩
 
 /-! ### `csk` -/
 
 theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (hhb : hb.toNat % 4 = 0) (hhb2 : hb.toNat + 72 < 2 ^ 64)
     (nodes : List Node) (src : Word) (dstIdx skip cnt : Nat)
     (hlen : nodes.length = cnt) (hdst : dstIdx + cnt ≤ 200)
@@ -336,9 +312,9 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
         NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * dstIdx)) (splitPrefix nodes skip c).length
           (splitPrefix nodes skip c) →
         ∃ st t,
-          Steps image s st st t ∧ st ≤ 13 * rem ∧
+          Steps image s st st t ∧ st ≤ 15 * rem ∧
           t.pc = hb + 40#64 ∧
-          RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x31] s t ∧
+          RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x29, .x31] s t ∧
           MemEqOutside [(0x2000 + 32 * (dstIdx + (splitPrefix nodes skip c).length),
                          0x2000 + 32 * (dstIdx + (splitPrefix nodes skip cnt).length) - 8)] s t ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * dstIdx)) (splitPrefix nodes skip cnt).length
@@ -364,9 +340,9 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
       apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     -- Finish from the loop test (`bltu a5, a4`) at `sN`.
     have hfin : ∀ (sN : MachineState) (stN : Nat),
-        Steps image s stN stN sN → stN ≤ 13 →
+        Steps image s stN stN sN → stN ≤ 15 →
         sN.pc = hb + (if rem' = 0 then 40#64 else 16#64) →
-        RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x31] s sN →
+        RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x29, .x31] s sN →
         MemEqOutside [(0x2000 + 32 * (dstIdx + (splitPrefix nodes skip c).length),
                        0x2000 + 32 * (dstIdx + (splitPrefix nodes skip cnt).length) - 8)] s sN →
         sN.getReg .x5 = ADDR_NARR + BitVec.ofNat 64 (32 * (dstIdx + (splitPrefix nodes skip (c + 1)).length)) →
@@ -376,9 +352,9 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
         NodeArrayAt sN (ADDR_NARR + BitVec.ofNat 64 (32 * dstIdx)) (splitPrefix nodes skip (c + 1)).length
           (splitPrefix nodes skip (c + 1)) →
         ∃ st t,
-          Steps image s st st t ∧ st ≤ 13 * (rem' + 1) ∧
+          Steps image s st st t ∧ st ≤ 15 * (rem' + 1) ∧
           t.pc = hb + 40#64 ∧
-          RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x31] s t ∧
+          RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x29, .x31] s t ∧
           MemEqOutside [(0x2000 + 32 * (dstIdx + (splitPrefix nodes skip c).length),
                          0x2000 + 32 * (dstIdx + (splitPrefix nodes skip cnt).length) - 8)] s t ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * dstIdx)) (splitPrefix nodes skip cnt).length
@@ -422,7 +398,7 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
       exact hfin s2 4
         (Steps.of_eq (hstChk.trans hstB) (by dsimp only [hsCskChkSym.res, hsCskNextBSym.res])
           (by dsimp only [hsCskChkSym.res, hsCskNextBSym.res])) (by omega) hs2pc
-        ((show RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x31] s s1 from fun r _ => hs1r r).sgComp
+        ((show RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x15, .x29, .x31] s s1 from fun r _ => hs1r r).sgComp
           (hs2pr.sgWeaken (by decide)))
         (fun a _ => hm2 a)
         (by rw [hspEq, hs2pr .x5 (by simp), hs1r, h5])
@@ -465,7 +441,7 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
         dsimp only [s1j]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs1m]
       have hndSrc := hsrc.2 c hcLt
       obtain ⟨s2, hstCp, hs2pc, hs2pr, _, _, _, hs2m, hndDst⟩ :=
-        hs2_cp3_node hc s1j hs1jpc (src + BitVec.ofNat 64 (32 * c)) dst (nodes.getD c 0)
+        hs2_cp3_node hc hst3 s1j hs1jpc (src + BitVec.ofNat 64 (32 * c)) dst (nodes.getD c 0)
           ((hs1jr .x5 (by decide)).trans h5) ((hs1jr .x6 (by decide)).trans h6)
           ⟨(hs1jm _).trans hndSrc.1, (hs1jm _).trans hndSrc.2.1, (hs1jm _).trans hndSrc.2.2⟩
           (by rw [hsrcCN]; omega) (by rw [hsrcCN]; omega) (by rw [hdstN]; omega) (by rw [hdstN]; omega)
@@ -477,7 +453,7 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
       set s3 := hsCskNextASym.res.st.toState s2 (hsCskNextASym.res.pc.eval s2 + ((hb + 24#64) - 0x1000#64))
       have hs3pr : RegsPreserved [.x5, .x6, .x15] s2 s3 := regsPreserved_of_sym hsPresCskNextA s2 _
       have hs3m : ∀ a, s3.getMem a = s2.getMem a := SymState.memEq_of_nil hsMemCskNextA s2 _
-      have hs2r : ∀ r, r ∉ [.x10, .x11, .x12, .x31] → s2.getReg r = s.getReg r := fun r hr => by
+      have hs2r : ∀ r, r ∉ [.x10, .x11, .x12, .x29, .x31] → s2.getReg r = s.getReg r := fun r hr => by
         rw [hs2pr r (by revert hr; cases r <;> decide)]
         exact hs1jr r (by revert hr; cases r <;> decide)
       have hs3pc : s3.pc = hb + (if rem' = 0 then 40#64 else 16#64) := by
@@ -503,7 +479,7 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
           (nodeArrayAt_singleton (by
             rw [BitVec.add_assoc, bv_ofNat_add, show 32 * dstIdx + 32 * wLen = 32 * (dstIdx + wLen) by omega]
             exact hndDst.of_memEqOutside (ranges := []) (fun a _ => hs3m a) (by simp) (by simp) (by simp)))
-      exact hfin s3 13
+      exact hfin s3 15
         (Steps.of_eq (((hstChk.trans hjal).trans hstCp).trans hstA)
           (by dsimp only [hsCskChkSym.res, hsCskNextASym.res]) (by dsimp only [hsCskChkSym.res, hsCskNextASym.res]))
         le_rfl hs3pc
@@ -527,6 +503,7 @@ theorem hs2_csk_loop {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
 /-- `csk` (`t0 = dstIdx`, `t1 = src`, `a3 = skip`, `a4 = cnt`, link `t5`): stores
 `splitPrefix nodes skip cnt` at `NARR[dstIdx ..]`. -/
 theorem hs2_csk_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPER)
+    (hst3 : CodeAt image (hb + 0x3f0#64) SgShared.CODE_st3)
     (hhb : hb.toNat % 4 = 0) (hhb2 : hb.toNat + 72 < 2 ^ 64)
     (nodes : List Node) (src : Word) (dstIdx skip cnt : Nat)
     (hlen : nodes.length = cnt) (hcnt1 : 1 ≤ cnt) (hdst : dstIdx + cnt ≤ 200)
@@ -536,9 +513,9 @@ theorem hs2_csk_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
     (h5 : s.getReg .x5 = BitVec.ofNat 64 dstIdx) (h6 : s.getReg .x6 = src)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 skip) (h14 : s.getReg .x14 = BitVec.ofNat 64 cnt)
     (hsrc : NodeArrayAt s src cnt nodes) :
-    ∃ st t, Steps image s st st t ∧ st ≤ 5 + 13 * cnt ∧
+    ∃ st t, Steps image s st st t ∧ st ≤ 5 + 15 * cnt ∧
       t.pc = s.getReg .x30 &&& ~~~1#64 ∧
-      RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x15, .x31] s t ∧
+      RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x15, .x29, .x31] s t ∧
       MemEqOutside [(0x2000 + 32 * dstIdx,
                      0x2000 + 32 * (dstIdx + (splitPrefix nodes skip cnt).length) - 8)] s t ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * dstIdx)) (splitPrefix nodes skip cnt).length
@@ -553,7 +530,7 @@ theorem hs2_csk_spec {image : Image} {hb : Word} (hc : CodeAt image hb HS2_HELPE
   have hs1pr : RegsPreserved [.x5, .x7, .x15] s s1 := regsPreserved_of_sym hsPresCskInit s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hsMemCskInit s _
   obtain ⟨stL, t, hstL, hstLle, htpc, htpr, htm, htArr⟩ :=
-    hs2_csk_loop hc hhb hhb2 nodes src dstIdx skip cnt hlen hdst hsrcAl hsrcHi hsrcFar hskip cnt 0
+    hs2_csk_loop hc hst3 hhb hhb2 nodes src dstIdx skip cnt hlen hdst hsrcAl hsrcHi hsrcFar hskip cnt 0
       (by omega) (by omega) s1 hs1pc
       (by rw [splitPrefix_zero, List.length_nil, Nat.add_zero, SymState.toState_getReg]
           dsimp only [hsCskInitSym.res, RegFile.get, E.eval, BinOp.eval]

@@ -8,7 +8,7 @@ Proved once via `CodeAt` and reused across `verifyImage` and `signImage`:
 1. `divmod144_spec` — `divmod_144_nhtx` (25 insns, ≤ 37 cyc): exact Barrett 144/113-bit division.
 2. `divmod128_64_spec` — `divmod_128_64` (18 insns, ≤ 654 cyc): exact 128/64-bit division (`0 < d < 2^63`).
 3. `loadLeBytes_spec` — `load_le_bytes` (11 insns): unaligned 1..8 B little-endian load.
-4. `loadLe15_spec` — `load_le_15` (43 insns): straight-line unaligned 15 B little-endian load.
+4. `loadLe15_spec` — `load_le_15` (17 insns): unaligned 15 B little-endian load from three aligned `ld`s.
 5. `storeLeBytes_spec` — `store_le_bytes` (6 insns): unaligned 1..8 B little-endian store.
 -/
 

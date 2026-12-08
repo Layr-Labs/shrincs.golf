@@ -37,20 +37,24 @@ def bgsSignRange (sp : Word) : List (Nat × Nat) :=
    (0x5c000, 0x5c600), (sp.toNat - 224, sp.toNat), (0xa0000, 0xa8000)]
 
 private def bsProlBBlk  : List (BitVec 32) := (CODE_bgs_sign.drop 2).take 2
-private def bsMkSibLd   : List (BitVec 32) := (CODE_bgs_sign.drop 101).take 9
-private def bsMkSibSt   : List (BitVec 32) := (CODE_bgs_sign.drop 110).take 5
-private def bsMkPPreBlk : List (BitVec 32) := (CODE_bgs_sign.drop 115).take 14
-private def bsMkPPostBlk : List (BitVec 32) := (CODE_bgs_sign.drop 131).take 7
-private def bsMkLvlNxt  : List (BitVec 32) := (CODE_bgs_sign.drop 138).take 3
-private def bsTopSibLd  : List (BitVec 32) := (CODE_bgs_sign.drop 141).take 7
-private def bsTopSibSt  : List (BitVec 32) := (CODE_bgs_sign.drop 148).take 3
-private def bsRetLdBlk  : List (BitVec 32) := (CODE_bgs_sign.drop 151).take 6
+private def bsMkSibLd   : List (BitVec 32) := (CODE_bgs_sign.drop 97).take 9
+private def bsMkSibSt   : List (BitVec 32) := (CODE_bgs_sign.drop 106).take 5
+private def bsMkPPreA   : List (BitVec 32) := (CODE_bgs_sign.drop 111).take 2
+private def bsMkPPreB   : List (BitVec 32) := (CODE_bgs_sign.drop 114).take 6
+private def bsMkPPostA  : List (BitVec 32) := (CODE_bgs_sign.drop 122).take 2
+private def bsMkPPostB  : List (BitVec 32) := (CODE_bgs_sign.drop 125).take 2
+private def bsMkLvlNxt  : List (BitVec 32) := (CODE_bgs_sign.drop 127).take 3
+private def bsTopSibLd  : List (BitVec 32) := (CODE_bgs_sign.drop 130).take 7
+private def bsTopSibSt  : List (BitVec 32) := (CODE_bgs_sign.drop 137).take 3
+private def bsRetLdBlk  : List (BitVec 32) := (CODE_bgs_sign.drop 140).take 6
 
 shrincs_block bsProlBSym    := symRun {} bsProlBBlk   0x1000#64 6
 shrincs_block bsMkSibLdSym  := symRun {} bsMkSibLd    0x1000#64 14
 shrincs_block bsMkSibStSym  := symRun {} bsMkSibSt    0x1000#64 8
-shrincs_block bsMkPPreSym   := symRun {} bsMkPPreBlk  0x1000#64 18
-shrincs_block bsMkPPostSym  := symRun {} bsMkPPostBlk 0x1000#64 12
+shrincs_block bsMkPPreASym  := symRun {} bsMkPPreA    0x1000#64 5
+shrincs_block bsMkPPreBSym  := symRun {} bsMkPPreB    0x1000#64 10
+shrincs_block bsMkPPostASym := symRun {} bsMkPPostA   0x1000#64 5
+shrincs_block bsMkPPostBSym := symRun {} bsMkPPostB   0x1000#64 6
 shrincs_block bsMkLvlNxtSym := symRun {} bsMkLvlNxt   0x1000#64 6
 shrincs_block bsTopSibLdSym := symRun {} bsTopSibLd   0x1000#64 12
 shrincs_block bsTopSibStSym := symRun {} bsTopSibSt   0x1000#64 6
@@ -59,8 +63,10 @@ shrincs_block bsRetLdSym    := symRun {} bsRetLdBlk   0x1000#64 10
 private theorem bsIndepProlB    : allPcIndep bsProlBBlk   = true := rfl
 private theorem bsIndepMkSibLd  : allPcIndep bsMkSibLd    = true := rfl
 private theorem bsIndepMkSibSt  : allPcIndep bsMkSibSt    = true := rfl
-private theorem bsIndepMkPPre   : allPcIndep bsMkPPreBlk  = true := rfl
-private theorem bsIndepMkPPost  : allPcIndep bsMkPPostBlk = true := rfl
+private theorem bsIndepMkPPreA  : allPcIndep bsMkPPreA    = true := rfl
+private theorem bsIndepMkPPreB  : allPcIndep bsMkPPreB    = true := rfl
+private theorem bsIndepMkPPostA : allPcIndep bsMkPPostA   = true := rfl
+private theorem bsIndepMkPPostB : allPcIndep bsMkPPostB   = true := rfl
 private theorem bsIndepMkLvlNxt : allPcIndep bsMkLvlNxt   = true := rfl
 private theorem bsIndepTopSibLd : allPcIndep bsTopSibLd   = true := rfl
 private theorem bsIndepTopSibSt : allPcIndep bsTopSibSt   = true := rfl
@@ -69,15 +75,20 @@ private theorem bsIndepRetLd    : allPcIndep bsRetLdBlk   = true := rfl
 private theorem bsPresProlB    : regFilePreserved [.x8, .x9] bsProlBSym.res.st.regs = true := rfl
 private theorem bsPresMkSibLd  : regFilePreserved [.x5, .x6, .x7, .x28, .x29] bsMkSibLdSym.res.st.regs = true := rfl
 private theorem bsPresMkSibSt  : regFilePreserved [.x19, .x21] bsMkSibStSym.res.st.regs = true := rfl
-private theorem bsPresMkPPre   : regFilePreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] bsMkPPreSym.res.st.regs = true := rfl
-private theorem bsPresMkPPost  : regFilePreserved [.x5, .x19] bsMkPPostSym.res.st.regs = true := rfl
+private theorem bsPresMkPPreA  : regFilePreserved [.x5] bsMkPPreASym.res.st.regs = true := rfl
+private theorem bsPresMkPPreB  : regFilePreserved [.x5, .x10, .x11] bsMkPPreBSym.res.st.regs = true := rfl
+private theorem bsPresMkPPostA : regFilePreserved [.x5] bsMkPPostASym.res.st.regs = true := rfl
+private theorem bsPresMkPPostB : regFilePreserved [.x19] bsMkPPostBSym.res.st.regs = true := rfl
 private theorem bsPresMkLvlNxt : regFilePreserved [.x5, .x20] bsMkLvlNxtSym.res.st.regs = true := rfl
 private theorem bsPresTopSibLd : regFilePreserved [.x5, .x6, .x7, .x28] bsTopSibLdSym.res.st.regs = true := rfl
 private theorem bsPresTopSibSt : regFilePreserved [] bsTopSibStSym.res.st.regs = true := rfl
 private theorem bsPresRetLd    : regFilePreserved [.x10, .x11, .x12, .x13, .x14, .x15] bsRetLdSym.res.st.regs = true := rfl
 
 private theorem bsMemMkSibLd  : bsMkSibLdSym.res.st.mem  = [] := rfl
-private theorem bsMemMkPPre   : bsMkPPreSym.res.st.mem   = [] := rfl
+private theorem bsMemMkPPreA  : bsMkPPreASym.res.st.mem  = [] := rfl
+private theorem bsMemMkPPreB  : bsMkPPreBSym.res.st.mem  = [] := rfl
+private theorem bsMemMkPPostA : bsMkPPostASym.res.st.mem = [] := rfl
+private theorem bsMemMkPPostB : bsMkPPostBSym.res.st.mem = [] := rfl
 private theorem bsMemMkLvlNxt : bsMkLvlNxtSym.res.st.mem = [] := rfl
 private theorem bsMemTopSibLd : bsTopSibLdSym.res.st.mem = [] := rfl
 private theorem bsMemRetLd    : bsRetLdSym.res.st.mem    = [] := rfl
@@ -147,7 +158,7 @@ theorem bs_prologue {image : Image} (hc : BgsSignCode image) (sp : Word)
     have h := sp80_neg_off_toNat sp 0xffffffffffffffb0#64 0 hspLo rfl (by decide); omega
   -- `0..1`: `addi sp, sp, -80 ; jal t0, save[3]` (shared millicode, `SgMilli`)
   obtain ⟨s0, hst0, hs0pc, hs0_2, _, hs0r, hs0slot, hs0m0⟩ :=
-    milli_pro hc.milli hc.bgsSign 3 (by decide) 0xfb0#12 0xac8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_pro hc.milli hc.bgsSign 3 (by decide) 0xfb0#12 0xa90#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s hpc
       (by rw [hsp, hse, hspc]; omega) (by rw [hsp, hse, hspc]; omega)
   have hs0m : MemEqOutside [(sp.toNat - 80, sp.toNat)] s s0 := by
@@ -194,12 +205,13 @@ def bsMkPClob : List Reg :=
 def bsMkLvlClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x19, .x20, .x21, .x28, .x29, .x30, .x31]
 
+set_option maxHeartbeats 800000 in
 private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     (pos k nextN : Nat) (hpos : pos < 2 ^ 40) (hk : k < 3) (hN : nextN ≤ 8) :
     ∀ (rem p : Nat) (rest acc : List Node),
       p + rem = nextN → rest.length = 2 * rem → acc.length = p →
       ∀ (s : MachineState),
-        s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x228#64 else 0x1cc#64) →
+        s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x1fc#64 else 0x1bc#64) →
         NodeArrayAt s ADDR_BGS_TOP p acc.reverse →
         NodeArrayAt s (ADDR_BGS_TOP + BitVec.ofNat 64 (64 * p)) (2 * rem) rest →
         s.getReg .x19 = BitVec.ofNat 64 p →
@@ -209,7 +221,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
         s.getReg .x24 = BitVec.ofNat 64 pos →
         SimRun image s (bgsMerklePairM pos k p rest acc) (rem * 80)
           (fun t res c =>
-            t.pc = SG_PC_bgs_sign + 0x228#64 ∧
+            t.pc = SG_PC_bgs_sign + 0x1fc#64 ∧
             RegsPreserved bsMkPClob s t ∧
             MemEqOutside [(0x1000, 0x1060), (0x5c000 + 32 * p, 0x5c000 + 32 * nextN)] s t ∧
             NodeArrayAt t ADDR_BGS_TOP nextN res ∧
@@ -243,26 +255,47 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have htop64 : ∀ off : Nat, off ≤ 48 → off % 8 = 0 →
         (ADDR_BGS_TOP + BitVec.ofNat 64 (64 * p) + BitVec.ofNat 64 off).toNat = 0x5c000 + 64 * p + off := fun off ho _ => by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
-    have hblkPre := symRun_reloc bsMkPPreSym bsIndepMkPPre (CodeAt.sub hc.bgsSign 115 14 (by decide)) s hpc
-      (by dsimp only [Result.obligs, Oblig.all, bsMkPPreSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]
-          refine ⟨bgsAccessValid8 (by rw [htop64 48 (by omega) rfl]; omega) (by rw [htop64 48 (by omega) rfl]; omega),
-                  bgsAccessValid8 (by rw [htop64 40 (by omega) rfl]; omega) (by rw [htop64 40 (by omega) rfl]; omega),
-                  bgsAccessValid8 (by rw [htop64 32 (by omega) rfl]; omega) (by rw [htop64 32 (by omega) rfl]; omega),
-                  bgsAccessValid8 (by rw [htop64 16 (by omega) rfl]; omega) (by rw [htop64 16 (by omega) rfl]; omega),
-                  bgsAccessValid8 (by rw [htop64 8 (by omega) rfl]; omega) (by rw [htop64 8 (by omega) rfl]; omega),
-                  bgsAccessValid8 (by rw [htop64 0 (by omega) rfl]; omega) (by rw [htop64 0 (by omega) rfl]; omega)⟩)
-    set s1 := bsMkPPreSym.res.st.toState s (bsMkPPreSym.res.pc.eval s + ((base + 0x1cc#64) - 0x1000#64))
-    have hs1pc : s1.pc = base + 0x204#64 := by
-      rw [SymState.toState_pc]; dsimp only [bsMkPPreSym.res, E.eval]
-      exact bv_reloc_off base 0x1cc#64 0x1038#64 0x204#64 (by decide)
-    have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s s1 :=
-      regsPreserved_of_sym bsPresMkPPre s _
-    have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMkPPre s _
-    have hjal1 := bs_jal hc.bgsSign 129 0xc39fe0ef#32 0x1fec38#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fec38#21)
+    have hT64N : (ADDR_BGS_TOP + BitVec.ofNat 64 (64 * p)).toNat = 0x5c000 + 64 * p := by
+      simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
+    -- `t0 = s7 + (s3 << 6)` (`111..112`)
+    have hblkA := symRun_reloc bsMkPPreASym bsIndepMkPPreA (CodeAt.sub hc.bgsSign 111 2 (by decide)) s hpc (by trivial)
+    set p0 := bsMkPPreASym.res.st.toState s (bsMkPPreASym.res.pc.eval s + ((base + 0x1bc#64) - 0x1000#64))
+    have hp0pc : p0.pc = base + 0x1c4#64 := by
+      rw [SymState.toState_pc]; dsimp only [bsMkPPreASym.res, E.eval]
+      exact bv_reloc_off base 0x1bc#64 0x1008#64 0x1c4#64 (by decide)
+    have hp0pr : RegsPreserved [.x5] s p0 := regsPreserved_of_sym bsPresMkPPreA s _
+    have hp0m : ∀ a, p0.getMem a = s.getMem a := SymState.memEq_of_nil bsMemMkPPreA s _
+    have hp0_5 : p0.getReg .x5 = ADDR_BGS_TOP + BitVec.ofNat 64 (64 * p) := by
+      rw [SymState.toState_getReg]; dsimp only [bsMkPPreASym.res, RegFile.get, E.eval, BinOp.eval]
+      rw [sh_6, h19, h23, h64p]
+    -- `jal t4, ld6` (`113`): `a2..a7 = l, r`
+    have hf6 : fetch image p0 = some (.base (.JAL .x29 0x988#21)) := by
+      rw [CodeAt.fetch_at hc.bgsSign 113 0x18900eef#32 rfl p0 (by rw [hp0pc])]; rfl
+    obtain ⟨u6, hst6, hu6pc, _, hu6pr, hu6m, hu12, hu13, hu14, hu15, hu16, hu17⟩ :=
+      SgShared.ld6_spec hc.ld6 p0 hf6 (by rw [hp0pc]; decide)
+        (by rw [hp0_5, hT64N]; omega) (by rw [hp0_5, hT64N, hms]; omega)
+    rw [hp0_5] at hu12 hu13 hu14 hu15 hu16 hu17
+    have hu6pc' : u6.pc = base + BitVec.ofNat 64 (4 * 114) := by rw [hu6pc, hp0pc]; decide
+    have hu6_r : ∀ r, r ∉ [.x5, .x12, .x13, .x14, .x15, .x16, .x17, .x29] → u6.getReg r = s.getReg r := fun r hr => by
+      rw [hu6pr r (by revert hr; cases r <;> decide), hp0pr r (by revert hr; cases r <;> decide)]
+    -- `a0 = hdr0`, `a1 = pos` (`114..119`)
+    have hblkB := symRun_reloc bsMkPPreBSym bsIndepMkPPreB (CodeAt.sub hc.bgsSign 114 6 (by decide)) u6 hu6pc' (by trivial)
+    set s1 := bsMkPPreBSym.res.st.toState u6 (bsMkPPreBSym.res.pc.eval u6 + ((base + BitVec.ofNat 64 (4 * 114)) - 0x1000#64))
+    have hs1pc : s1.pc = base + 0x1e0#64 := by
+      rw [SymState.toState_pc]; dsimp only [bsMkPPreBSym.res, E.eval]
+      exact bv_reloc_off base (BitVec.ofNat 64 (4 * 114)) 0x1018#64 0x1e0#64 (by decide)
+    have hs1prB : RegsPreserved [.x5, .x10, .x11] u6 s1 := regsPreserved_of_sym bsPresMkPPreB u6 _
+    have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x29] s s1 := fun r hr => by
+      rw [hs1prB r (by revert hr; cases r <;> decide), hu6_r r (by revert hr; cases r <;> decide)]
+    have hs1m : MemEqOutside [] s s1 := fun a _ => by
+      rw [SymState.memEq_of_nil bsMemMkPPreB u6 _ a, hu6m a, hp0m a]
+    have hu6_19 : u6.getReg .x19 = BitVec.ofNat 64 p := (hu6_r .x19 (by decide)).trans h19
+    have hu6_20 : u6.getReg .x20 = BitVec.ofNat 64 k := (hu6_r .x20 (by decide)).trans h20
+    have hu6_24 : u6.getReg .x24 = BitVec.ofNat 64 pos := (hu6_r .x24 (by decide)).trans h24
+    have hjal1 := bs_jal hc.bgsSign 120 0xe35fe0ef#32 0x1fee34#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fee34#21)
     have hs2pc : s2.pc = SG_PC_hash_merge_m := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
-    have hs2_ra : s2.getReg .x1 = base + 0x208#64 := by
+    have hs2_ra : s2.getReg .x1 = base + 0x1e4#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
     have hs2m : MemEqOutside [] s s2 :=
       hs1m.trans (fun _ _ => by dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg])
@@ -272,49 +305,43 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
       have h1 := hrestA.2 1 (by omega); simpa using h1
     have hword1 : bgsWord1 pos 0 0 = pos := by
       unfold bgsWord1; rw [Nat.mod_eq_of_lt hpos]; simp [Nat.zero_shiftLeft]
-    have hhm := RepSpecs.mergeRep_spec (ret := base + 0x208#64) hc.hnm hc.hmm s2 hs2pc (by rw [hs2_ra]; decide)
-      (off := 0x7bc#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 130 0x7bc000ef#32 rfl u hu]; rfl) (by decide)
+    have hhm := RepSpecs.mergeRep_spec (ret := base + 0x1e4#64) hc.hnm hc.hmm s2 hs2pc (by rw [hs2_ra]; decide)
+      (off := 0x7a8#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 121 0x7a8000ef#32 rfl u hu]; rfl) (by decide)
       KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k (by decide) l r
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, BinOp.eval]
-          rw [sh_16, sh_28, h19, h20]; exact packHdr0_bgsMerkle p k hp8 hk)
+            SymState.toState_getReg]; dsimp only [bsMkPPreBSym.res, RegFile.get, E.eval, BinOp.eval]
+          rw [sh_16, sh_28, hu6_19, hu6_20]; exact packHdr0_bgsMerkle p k hp8 hk)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval]; rw [h24, hword1])
+            SymState.toState_getReg]; dsimp only [bsMkPPreBSym.res, RegFile.get, E.eval]; rw [hu6_24, hword1])
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; exact hl_nd.1)
+            hs1prB .x12 (by decide), hu12, hp0m]; exact hl_nd.1)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; exact hl_nd.2.1)
+            hs1prB .x13 (by decide), hu13, hp0m]; exact hl_nd.2.1)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; exact hl_nd.2.2)
+            hs1prB .x14 (by decide), hu14, hp0m]; exact hl_nd.2.2)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; exact hr_nd.1)
+            hs1prB .x15 (by decide), hu15, hp0m]; exact hr_nd.1)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; simpa [BitVec.add_assoc] using hr_nd.2.1)
+            hs1prB .x16 (by decide), hu16, hp0m]; simpa [BitVec.add_assoc] using hr_nd.2.1)
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
-            SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
-          rw [sh_6, h19, h23, h64p]; simpa [BitVec.add_assoc] using hr_nd.2.2)
-    have hrun1 := SimRun.steps_then (hblkPre.trans hjal1) hhm
+            hs1prB .x17 (by decide), hu17, hp0m]; simpa [BitVec.add_assoc] using hr_nd.2.2)
+    have hrun1 := SimRun.steps_then (((hblkA.trans hst6).trans hblkB).trans hjal1) hhm
     rw [show (hQuery (wireCircuit 1 le_rfl KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 0 [l, r]) >>= fun x =>
         hQuery (wireRep KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 0 x)) = bgsMerkleHashM pos k p l r from
       (RepSpecs.bgsMerkleHashM_eq pos k p l r).symm] at hrun1
     have hbind := hrun1.bind
       (ideal₂ := fun ans => bgsMerklePairM pos k (p + 1) rest' (merkleNodeOf 1 ans :: acc))
-      (m₂ := 7 + rem' * 80)
+      (m₂ := 9 + rem' * 80)
       (P₂ := fun _ _ _ t res c2 =>
-        t.pc = base + 0x228#64 ∧
+        t.pc = base + 0x1fc#64 ∧
         RegsPreserved bsMkPClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x5c000 + 32 * p, 0x5c000 + 32 * nextN)] s t ∧
         NodeArrayAt t ADDR_BGS_TOP nextN res ∧
-        c2.steps ≤ 7 + rem' * 80 ∧
-        c2.cycles ≤ 7 + rem' * (84 + 2 * ORACLE_QUERY_RISCV_CYCLES))
+        c2.steps ≤ 9 + rem' * 80 ∧
+        c2.cycles ≤ 9 + rem' * (84 + 2 * ORACLE_QUERY_RISCV_CYCLES))
       (fun s5 ans _ hP3 _ => by
         obtain ⟨c3', ⟨hs5pc, hs5_10, hs5_11, hs5_12, hs5pr2, hs5m2, _⟩, _, rfl⟩ := hP3
-        have hs5pc' : s5.pc = base + 0x20c#64 := by rw [hs5pc]; decide
+        have hs5pc' : s5.pc = base + 0x1e8#64 := by rw [hs5pc]; decide
         have hs5pr : RegsPreserved bsMkPClob s s5 := by
           intro r hr
           have hr' : r ≠ .x1 ∧ r ≠ .x5 ∧ r ≠ .x10 ∧ r ≠ .x11 ∧ r ≠ .x12 ∧ r ≠ .x13 ∧ r ≠ .x14 ∧ r ≠ .x15 ∧ r ≠ .x16 ∧ r ≠ .x17 := by
@@ -322,7 +349,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
           have hrH1 : r ∉ Reg.x1 :: houtNodeC1Clob := by revert hr; cases r <;> decide
           rw [hs5pr2 r hrH1]
           dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr'.1.symm]
-          exact hs1pr r (by simp [hr'])
+          exact hs1pr r (by revert hr; cases r <;> decide)
         have hs5_19 : s5.getReg .x19 = BitVec.ofNat 64 p := by
           rw [hs5pr2 .x19 (by decide)]
           dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
@@ -334,68 +361,73 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
         have htop32 : ∀ off : Nat, off ≤ 16 → off % 8 = 0 →
             (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p) + BitVec.ofNat 64 off).toNat = 0x5c000 + 32 * p + off := fun off ho _ => by
           simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
-        have hblkPost := symRun_reloc bsMkPPostSym bsIndepMkPPost (CodeAt.sub hc.bgsSign 131 7 (by decide)) s5 hs5pc'
-          (by dsimp only [Result.obligs, Oblig.all, bsMkPPostSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
-              rw [sh_5, hs5_19, hs5_23, h32p]
-              refine ⟨bgsAccessValid8 (by rw [htop32 16 (by omega) rfl]; omega) (by rw [htop32 16 (by omega) rfl]; omega),
-                      bgsAccessValid8 (by rw [htop32 8 (by omega) rfl]; omega) (by rw [htop32 8 (by omega) rfl]; omega),
-                      bgsAccessValid8 (by rw [htop32 0 (by omega) rfl]; omega) (by rw [htop32 0 (by omega) rfl]; omega)⟩)
-        set s6 := bsMkPPostSym.res.st.toState s5 (bsMkPPostSym.res.pc.eval s5 + ((base + 0x20c#64) - 0x1000#64))
-        have hs6pr5 : RegsPreserved [.x5, .x19] s5 s6 := regsPreserved_of_sym bsPresMkPPost s5 _
+        have hT32N : (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p)).toNat = 0x5c000 + 32 * p := by
+          simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
+        -- `t0 = s7 + (s3 << 5)` (`122..123`)
+        have hblkPA := symRun_reloc bsMkPPostASym bsIndepMkPPostA (CodeAt.sub hc.bgsSign 122 2 (by decide)) s5 hs5pc' (by trivial)
+        set q0 := bsMkPPostASym.res.st.toState s5 (bsMkPPostASym.res.pc.eval s5 + ((base + 0x1e8#64) - 0x1000#64))
+        have hq0pc : q0.pc = base + 0x1f0#64 := by
+          rw [SymState.toState_pc]; dsimp only [bsMkPPostASym.res, E.eval]
+          exact bv_reloc_off base 0x1e8#64 0x1008#64 0x1f0#64 (by decide)
+        have hq0pr : RegsPreserved [.x5] s5 q0 := regsPreserved_of_sym bsPresMkPPostA s5 _
+        have hq0m : ∀ a, q0.getMem a = s5.getMem a := SymState.memEq_of_nil bsMemMkPPostA s5 _
+        have hq0_5 : q0.getReg .x5 = ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p) := by
+          rw [SymState.toState_getReg]; dsimp only [bsMkPPostASym.res, RegFile.get, E.eval, BinOp.eval]
+          rw [sh_5, hs5_19, hs5_23, h32p]
+        -- `jal t4, st3` (`124`): the parent node to `TOP[p]`
+        have hf3 : fetch image q0 = some (.base (.JAL .x29 0x94c#21)) := by
+          rw [CodeAt.fetch_at hc.bgsSign 124 0x14d00eef#32 rfl q0 (by rw [hq0pc])]; rfl
+        obtain ⟨u3, hst3, hu3pc, _, hu3pr, hu3m, hu3nd⟩ :=
+          SgShared.st3_node hc.st3 q0 hf3 (by rw [hq0pc]; decide)
+            (by rw [hq0_5, hT32N]; omega) (by rw [hq0_5, hT32N, hms]; omega) (merkleNodeOf 1 ans)
+            ((hq0pr .x10 (by decide)).trans hs5_10) ((hq0pr .x11 (by decide)).trans hs5_11)
+            ((hq0pr .x12 (by decide)).trans hs5_12)
+        rw [hq0_5, hT32N] at hu3m
+        rw [hq0_5] at hu3nd
+        have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 125) := by rw [hu3pc, hq0pc]; decide
+        have hu3_19 : u3.getReg .x19 = BitVec.ofNat 64 p :=
+          (hu3pr .x19 (by decide)).trans ((hq0pr .x19 (by decide)).trans hs5_19)
+        have hu3_21 : u3.getReg .x21 = BitVec.ofNat 64 nextN :=
+          (hu3pr .x21 (by decide)).trans ((hq0pr .x21 (by decide)).trans hs5_21)
+        -- `s3 += 1; bltu s3, s5` (`125..126`)
+        have hblkPost := symRun_reloc bsMkPPostBSym bsIndepMkPPostB (CodeAt.sub hc.bgsSign 125 2 (by decide)) u3 hu3pc' (by trivial)
+        set s6 := bsMkPPostBSym.res.st.toState u3 (bsMkPPostBSym.res.pc.eval u3 + ((base + BitVec.ofNat 64 (4 * 125)) - 0x1000#64))
+        have hs6prB : RegsPreserved [.x19] u3 s6 := regsPreserved_of_sym bsPresMkPPostB u3 _
+        have hs6m3 : ∀ a, s6.getMem a = u3.getMem a := SymState.memEq_of_nil bsMemMkPPostB u3 _
+        have hs6pr5 : RegsPreserved [.x5, .x19, .x29] s5 s6 := fun r hr => by
+          rw [hs6prB r (by revert hr; cases r <;> decide), hu3pr r (by revert hr; cases r <;> decide),
+            hq0pr r (by revert hr; cases r <;> decide)]
         have hs6pr : RegsPreserved bsMkPClob s s6 := hs5pr.sgComp (hs6pr5.sgWeaken (by decide))
         have hs6_19 : s6.getReg .x19 = BitVec.ofNat 64 (p + 1) := by
-          rw [SymState.toState_getReg]; dsimp only [bsMkPPostSym.res, RegFile.get, E.eval, BinOp.eval]
-          rw [hs5_19]; apply BitVec.eq_of_toNat_eq
+          rw [SymState.toState_getReg]; dsimp only [bsMkPPostBSym.res, RegFile.get, E.eval, BinOp.eval]
+          rw [hu3_19]; apply BitVec.eq_of_toNat_eq
           rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (1#64 : Word).toNat = 1 from rfl,
             bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-        have hs6pc : s6.pc = base + (if rem' = 0 then 0x228#64 else 0x1cc#64) := by
-          rw [SymState.toState_pc]; dsimp only [bsMkPPostSym.res]
+        have hs6pc : s6.pc = base + (if rem' = 0 then 0x1fc#64 else 0x1bc#64) := by
+          rw [SymState.toState_pc]; dsimp only [bsMkPPostBSym.res]
           have hN_lt : nextN < 2 ^ 64 := by omega
           by_cases hr0 : rem' = 0
           · rw [if_pos hr0, sgEval_ite_false (by
-              dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs5_19, hs5_21]
+              dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hu3_19, hu3_21]
               have h1 : (BitVec.ofNat 64 p + 1#64).toNat = nextN := by
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
               simp [BitVec.ult, h1, bv_ofNat_toNat_of_lt hN_lt])]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x20c#64 0x101c#64 0x228#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base (BitVec.ofNat 64 (4 * 125)) 0x1008#64 0x1fc#64 (by decide)
           · rw [if_neg hr0, sgEval_ite_true (by
-              dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs5_19, hs5_21]
+              dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hu3_19, hu3_21]
               have h1 : (BitVec.ofNat 64 p + 1#64).toNat = p + 1 := by
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
               simp [BitVec.ult, h1, bv_ofNat_toNat_of_lt hN_lt]; omega)]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x20c#64 0x0fc0#64 0x1cc#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base (BitVec.ofNat 64 (4 * 125)) 0xfc8#64 0x1bc#64 (by decide)
         have hs5m_s : MemEqOutside [(0x1000, 0x1060)] s s5 :=
           (sgMemEq_nil_weaken hs2m).trans hs5m2
-        have hs6m5 : MemEqOutside [(0x5c000 + 32 * p, 0x5c000 + 32 * p + 24)] s5 s6 := by
-          apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bsMkPPostSym.res] at hkv
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
-          rcases hkv with rfl | rfl | rfl <;> (
-            dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p]; intro heq; subst heq
-            rcases ha _ (List.mem_cons_self ..) with h | h <;> (
-              dsimp only at h
-              (first | rw [htop32 16 (by omega) rfl] at h | rw [htop32 8 (by omega) rfl] at h | rw [htop32 0 (by omega) rfl] at h)
-              omega))
+        have hs6m5 : MemEqOutside [(0x5c000 + 32 * p, 0x5c000 + 32 * p + 24)] s5 s6 := fun a ha => by
+          rw [hs6m3 a, hu3m a ha, hq0m a]
         have hs6m_one : MemEqOutside [(0x1000, 0x1060), (0x5c000 + 32 * p, 0x5c000 + 32 * p + 24)] s s6 :=
           (hs5m_s.sgWeaken (by intro r hr; simp at hr; subst hr; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩)).trans
             (hs6m5.sgWeaken (by intro r hr; simp at hr; subst hr; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, le_rfl⟩))
-        have hs6_nd : NodeAt s6 (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p)) (merkleNodeOf 1 ans) := by
-          have hne := bv_add_ne_of_ne (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p))
-          refine ⟨?_, ?_, ?_⟩
-          · rw [SymState.toState_getMem]; dsimp only [bsMkPPostSym.res]
-            rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p]
-                                      simpa using hne 0#64 16#64 (by decide)),
-                sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p]
-                                      simpa using hne 0#64 8#64 (by decide)),
-                sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p, BitVec.add_zero])]
-            exact hs5_10
-          · rw [SymState.toState_getMem]; dsimp only [bsMkPPostSym.res]
-            rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p]
-                                      exact hne 8#64 16#64 (by decide)),
-                sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p])]
-            exact hs5_11
-          · rw [SymState.toState_getMem]; dsimp only [bsMkPPostSym.res]
-            rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [sh_5, hs5_19, hs5_23, h32p])]
-            exact hs5_12
+        have hs6_nd : NodeAt s6 (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * p)) (merkleNodeOf 1 ans) :=
+          ⟨(hs6m3 _).trans hu3nd.1, (hs6m3 _).trans hu3nd.2.1, (hs6m3 _).trans hu3nd.2.2⟩
         have hs6acc : NodeArrayAt s6 ADDR_BGS_TOP (p + 1) (merkleNodeOf 1 ans :: acc).reverse := by
           rw [List.reverse_cons]
           have hold := haccA.of_memEqOutside hs6m_one (by simp [ADDR_BGS_TOP]; omega)
@@ -422,8 +454,8 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
           s6 hs6pc hs6acc hs6rest hs6_19 ((hs6pr .x20 (by decide)).trans h20)
           ((hs6pr .x21 (by decide)).trans h21) ((hs6pr .x23 (by decide)).trans h23)
           ((hs6pr .x24 (by decide)).trans h24)
-        exact (SimRun.steps_then hblkPost hrec).conseq
-          (by dsimp only [bsMkPPostSym.res]; omega) (by
+        exact (SimRun.steps_then ((hblkPA.trans hst3).trans hblkPost) hrec).conseq
+          (by dsimp only [bsMkPPostASym.res, bsMkPPostBSym.res]; omega) (by
             rintro t res c ⟨c', ⟨htpc, htpr, htm, htarr, hst', hcyc'⟩, _, rfl⟩ _
             exact ⟨htpc, hs6pr.sgComp htpr,
               (hs6m_one.sgWeaken (by
@@ -437,15 +469,15 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
                 · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
                 · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega, le_rfl⟩)),
               htarr,
-              by dsimp only [ExecCost.add, bsMkPPostSym.res] at *; omega,
-              by dsimp only [ExecCost.add, bsMkPPostSym.res] at *; omega⟩))
-    refine hbind.conseq (m₂ := (rem' + 1) * 80) (by dsimp only [bsMkPPreSym.res]; omega) ?_
+              by dsimp only [ExecCost.add, bsMkPPostASym.res, bsMkPPostBSym.res] at *; omega,
+              by dsimp only [ExecCost.add, bsMkPPostASym.res, bsMkPPostBSym.res] at *; omega⟩))
+    refine hbind.conseq (m₂ := (rem' + 1) * 80) (by dsimp only [bsMkPPreASym.res, bsMkPPreBSym.res]; omega) ?_
     rintro t res c ⟨_, ans, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hc1eq⟩, _, rfl⟩, _,
       ⟨htpc, htpr, htm, htarr, hst2, hcyc2⟩, _, rfl⟩ _
     subst hc1eq
     exact ⟨htpc, htpr, htm, htarr,
-      by dsimp only [ExecCost.add, bsMkPPreSym.res] at *; omega,
-      by dsimp only [ExecCost.add, bsMkPPreSym.res] at *; rw [Nat.add_mul, Nat.one_mul]; omega⟩
+      by dsimp only [ExecCost.add, bsMkPPreASym.res, bsMkPPreBSym.res] at *; omega,
+      by dsimp only [ExecCost.add, bsMkPPreASym.res, bsMkPPreBSym.res] at *; rw [Nat.add_mul, Nat.one_mul]; omega⟩
 
 theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
     (pos uInit : Nat) (hpos : pos < 2 ^ 40) (hu : uInit < 16) :
@@ -453,7 +485,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       rem ≤ 3 → cur.length = 2 ^ (rem + 1) → auth.length = 3 - rem →
       ∀ (s : MachineState),
         let k := 3 - rem
-        s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x234#64 else 0x194#64) →
+        s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x208#64 else 0x184#64) →
         NodeArrayAt s ADDR_BGS_TOP (2 ^ (rem + 1)) cur →
         NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) k auth.reverse →
         s.getReg .x18 = BitVec.ofNat 64 uInit →
@@ -464,7 +496,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
         s.getReg .x24 = BitVec.ofNat 64 pos →
         SimRun image s (bgsMerkleReduceM pos rem k (uInit / 2 ^ k) cur auth) (rem * 680)
           (fun t res c =>
-            t.pc = SG_PC_bgs_sign + 0x234#64 ∧
+            t.pc = SG_PC_bgs_sign + 0x208#64 ∧
             RegsPreserved bsMkLvlClob s t ∧
             MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s t ∧
             NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
@@ -513,16 +545,16 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
     have hdst_n : ∀ off : Nat, off ≤ 16 → off % 8 = 0 →
         (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + BitVec.ofNat 64 off).toNat = 0x2000 + 32 * (133 + k) + off := fun off ho _ => by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; omega
-    have hblkLd := symRun_reloc bsMkSibLdSym bsIndepMkSibLd (CodeAt.sub hc.bgsSign 101 9 (by decide)) s hpc
+    have hblkLd := symRun_reloc bsMkSibLdSym bsIndepMkSibLd (CodeAt.sub hc.bgsSign 97 9 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, bsMkSibLdSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
           rw [sh_5, h18, h20, h23, hsrl_eq, hsrc_eq]
           refine ⟨bgsAccessValid8 (by rw [hsrc_n 16 (by omega) rfl]; omega) (by rw [hsrc_n 16 (by omega) rfl]; omega),
                   bgsAccessValid8 (by rw [hsrc_n 8 (by omega) rfl]; omega) (by rw [hsrc_n 8 (by omega) rfl]; omega),
                   bgsAccessValid8 (by rw [hsrc_n 0 (by omega) rfl]; omega) (by rw [hsrc_n 0 (by omega) rfl]; omega)⟩)
-    set s1 := bsMkSibLdSym.res.st.toState s (bsMkSibLdSym.res.pc.eval s + ((base + 0x194#64) - 0x1000#64))
-    have hs1pc : s1.pc = base + 0x1b8#64 := by
+    set s1 := bsMkSibLdSym.res.st.toState s (bsMkSibLdSym.res.pc.eval s + ((base + 0x184#64) - 0x1000#64))
+    have hs1pc : s1.pc = base + 0x1a8#64 := by
       rw [SymState.toState_pc]; dsimp only [bsMkSibLdSym.res, E.eval]
-      exact bv_reloc_off base 0x194#64 0x1024#64 0x1b8#64 (by decide)
+      exact bv_reloc_off base 0x184#64 0x1024#64 0x1a8#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x7, .x28, .x29] s s1 := regsPreserved_of_sym bsPresMkSibLd s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMkSibLd s _
     have hs1_6 : s1.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) := by
@@ -539,16 +571,16 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
     have hs1_29 : s1.getReg .x29 = BitVec.ofNat 64 (nodeHiBit (cur.getD sibIdx 0)) := by
       rw [SymState.toState_getReg]; dsimp only [bsMkSibLdSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
       rw [sh_5, h18, h20, h23, hsrl_eq, hsrc_eq]; exact hsib_nd.2.2
-    have hblkSt := symRun_reloc bsMkSibStSym bsIndepMkSibSt (CodeAt.sub hc.bgsSign 110 5 (by decide)) s1 hs1pc
+    have hblkSt := symRun_reloc bsMkSibStSym bsIndepMkSibSt (CodeAt.sub hc.bgsSign 106 5 (by decide)) s1 hs1pc
       (by dsimp only [Result.obligs, Oblig.all, bsMkSibStSym.res, Oblig.holds, Addr.eval, E.eval]
           rw [hs1_6]
           refine ⟨bgsAccessValid8 (by rw [hdst_n 16 (by omega) rfl]; omega) (by rw [hdst_n 16 (by omega) rfl]; omega),
                   bgsAccessValid8 (by rw [hdst_n 8 (by omega) rfl]; omega) (by rw [hdst_n 8 (by omega) rfl]; omega),
                   bgsAccessValid8 (by rw [hdst_n 0 (by omega) rfl]; omega) (by rw [hdst_n 0 (by omega) rfl]; omega)⟩)
-    set s2 := bsMkSibStSym.res.st.toState s1 (bsMkSibStSym.res.pc.eval s1 + ((base + 0x1b8#64) - 0x1000#64))
-    have hs2pc : s2.pc = base + 0x1cc#64 := by
+    set s2 := bsMkSibStSym.res.st.toState s1 (bsMkSibStSym.res.pc.eval s1 + ((base + 0x1a8#64) - 0x1000#64))
+    have hs2pc : s2.pc = base + 0x1bc#64 := by
       rw [SymState.toState_pc]; dsimp only [bsMkSibStSym.res, E.eval]
-      exact bv_reloc_off base 0x1b8#64 0x1014#64 0x1cc#64 (by decide)
+      exact bv_reloc_off base 0x1a8#64 0x1014#64 0x1bc#64 (by decide)
     have hs2pr1 : RegsPreserved [.x19, .x21] s1 s2 := regsPreserved_of_sym bsPresMkSibSt s1 _
     have hs2m1 : MemEqOutside [(0x2000 + 32 * (133 + k), 0x2000 + 32 * (133 + k) + 24)] s1 s2 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bsMkSibStSym.res] at hkv
@@ -602,7 +634,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       (ideal₂ := fun nxt => bgsMerkleReduceM pos rem' (k + 1) (uInit / 2 ^ k / 2) nxt (cur.getD sibIdx 0 :: auth))
       (m₂ := 3 + rem' * 680)
       (P₂ := fun _ _ _ t res c2 =>
-        t.pc = base + 0x234#64 ∧
+        t.pc = base + 0x208#64 ∧
         RegsPreserved bsMkLvlClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s t ∧
         NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
@@ -615,8 +647,8 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
           ((hs1pr.sgWeaken (by decide)).sgComp (hs2pr1.sgWeaken (by decide))).sgComp (hs3pr2.sgWeaken (by decide))
         have hs3_20 : s3.getReg .x20 = BitVec.ofNat 64 k :=
           (hs3pr2 .x20 (by decide)).trans ((hs2pr1 .x20 (by simp)).trans ((hs1pr .x20 (by simp)).trans h20))
-        have hblkN := symRun_reloc bsMkLvlNxtSym bsIndepMkLvlNxt (CodeAt.sub hc.bgsSign 138 3 (by decide)) s3 hs3pc (by trivial)
-        set s4 := bsMkLvlNxtSym.res.st.toState s3 (bsMkLvlNxtSym.res.pc.eval s3 + ((base + 0x228#64) - 0x1000#64))
+        have hblkN := symRun_reloc bsMkLvlNxtSym bsIndepMkLvlNxt (CodeAt.sub hc.bgsSign 127 3 (by decide)) s3 hs3pc (by trivial)
+        set s4 := bsMkLvlNxtSym.res.st.toState s3 (bsMkLvlNxtSym.res.pc.eval s3 + ((base + 0x1fc#64) - 0x1000#64))
         have hs4pr3 : RegsPreserved [.x5, .x20] s3 s4 := regsPreserved_of_sym bsPresMkLvlNxt s3 _
         have hs4m3 : MemEqOutside [] s3 s4 := memEqOutside_of_sym_empty bsMemMkLvlNxt s3 _
         have hs4pr : RegsPreserved bsMkLvlClob s s4 := hs3pr.sgComp (hs4pr3.sgWeaken (by decide))
@@ -625,7 +657,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
           rw [hs3_20]; apply BitVec.eq_of_toNat_eq
           rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), show (1#64 : Word).toNat = 1 from rfl,
             bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-        have hs4pc : s4.pc = base + (if rem' = 0 then 0x234#64 else 0x194#64) := by
+        have hs4pc : s4.pc = base + (if rem' = 0 then 0x208#64 else 0x184#64) := by
           rw [SymState.toState_pc]; dsimp only [bsMkLvlNxtSym.res]
           by_cases hr0 : rem' = 0
           · rw [if_pos hr0, sgEval_ite_false (by
@@ -633,13 +665,13 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
               have : (BitVec.ofNat 64 k + 1#64).toNat = 3 := by
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
               simp [BitVec.ult, this])]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x228#64 0x100c#64 0x234#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base 0x1fc#64 0x100c#64 0x208#64 (by decide)
           · rw [if_neg hr0, sgEval_ite_true (by
               dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs3_20]
               have : (BitVec.ofNat 64 k + 1#64).toNat = k + 1 := by
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
               simp [BitVec.ult, this]; omega)]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x228#64 0x0f6c#64 0x194#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base 0x1fc#64 0xf88#64 0x184#64 (by decide)
         have hs4m : MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s s4 :=
           (hs2m_st.sgWeaken (by intro r hr; simp at hr; subst hr
                                 exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega, by omega⟩)).trans
@@ -689,7 +721,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
     (hsp' : sp' = sp + 0xffffffffffffffb0#64) (hsp0 : s0.getReg .x2 = sp)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0xf0200 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
     (hu : uInit < 16)
-    (hpc : s.pc = SG_PC_bgs_sign + 0x234#64)
+    (hpc : s.pc = SG_PC_bgs_sign + 0x208#64)
     (hsp_s : s.getReg .x2 = sp')
     (h3 : s.getReg .x3 = s0.getReg .x3) (h4 : s.getReg .x4 = s0.getReg .x4)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 uInit)
@@ -733,16 +765,16 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
   have hsrc_n : ∀ off : Nat, off ≤ 16 → off % 8 = 0 →
       (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * sibIdx) + BitVec.ofNat 64 off).toNat = 0x5c000 + 32 * sibIdx + off := fun off ho _ => by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
-  have hblkLd := symRun_reloc bsTopSibLdSym bsIndepTopSibLd (CodeAt.sub hc.bgsSign 141 7 (by decide)) s hpc
+  have hblkLd := symRun_reloc bsTopSibLdSym bsIndepTopSibLd (CodeAt.sub hc.bgsSign 130 7 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, bsTopSibLdSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [sh_3, sh_5, h18, h23, hsrl, hsrc_eq]
         refine ⟨bgsAccessValid8 (by rw [hsrc_n 16 (by omega) rfl]; omega) (by rw [hsrc_n 16 (by omega) rfl]; omega),
                 bgsAccessValid8 (by rw [hsrc_n 8 (by omega) rfl]; omega) (by rw [hsrc_n 8 (by omega) rfl]; omega),
                 bgsAccessValid8 (by rw [hsrc_n 0 (by omega) rfl]; omega) (by rw [hsrc_n 0 (by omega) rfl]; omega)⟩)
-  set s1 := bsTopSibLdSym.res.st.toState s (bsTopSibLdSym.res.pc.eval s + ((base + 0x234#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0x250#64 := by
+  set s1 := bsTopSibLdSym.res.st.toState s (bsTopSibLdSym.res.pc.eval s + ((base + 0x208#64) - 0x1000#64))
+  have hs1pc : s1.pc = base + 0x224#64 := by
     rw [SymState.toState_pc]; dsimp only [bsTopSibLdSym.res, E.eval]
-    exact bv_reloc_off base 0x234#64 0x101c#64 0x250#64 (by decide)
+    exact bv_reloc_off base 0x208#64 0x101c#64 0x224#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x7, .x28] s s1 := regsPreserved_of_sym bsPresTopSibLd s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemTopSibLd s _
   have hsib_nd := htop2.2 sibIdx hsib_lt
@@ -756,13 +788,13 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
     rw [SymState.toState_getReg]; dsimp only [bsTopSibLdSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
     rw [sh_3, sh_5, h18, h23, hsrl, hsrc_eq]; exact hsib_nd.2.2
   have hs1_22 : s1.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 133) := (hs1pr .x22 (by simp)).trans h22
-  have hblkSt := symRun_reloc bsTopSibStSym bsIndepTopSibSt (CodeAt.sub hc.bgsSign 148 3 (by decide)) s1 hs1pc
+  have hblkSt := symRun_reloc bsTopSibStSym bsIndepTopSibSt (CodeAt.sub hc.bgsSign 137 3 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, bsTopSibStSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs1_22]; decide)
-  set s2 := bsTopSibStSym.res.st.toState s1 (bsTopSibStSym.res.pc.eval s1 + ((base + 0x250#64) - 0x1000#64))
-  have hs2pc : s2.pc = base + 0x25c#64 := by
+  set s2 := bsTopSibStSym.res.st.toState s1 (bsTopSibStSym.res.pc.eval s1 + ((base + 0x224#64) - 0x1000#64))
+  have hs2pc : s2.pc = base + 0x230#64 := by
     rw [SymState.toState_pc]; dsimp only [bsTopSibStSym.res, E.eval]
-    exact bv_reloc_off base 0x250#64 0x100c#64 0x25c#64 (by decide)
+    exact bv_reloc_off base 0x224#64 0x100c#64 0x230#64 (by decide)
   have hs2pr1 : RegsPreserved [] s1 s2 := regsPreserved_of_sym bsPresTopSibSt s1 _
   have hs2m1 : MemEqOutside [(0x2000 + 32 * 136, 0x2000 + 32 * 136 + 24)] s1 s2 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bsTopSibStSym.res] at hkv
@@ -787,12 +819,12 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
     · rw [SymState.toState_getMem]; dsimp only [bsTopSibStSym.res]
       rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs1_22]; exact h112.symm)]; exact hs1_28
   have hs2_23 : s2.getReg .x23 = ADDR_BGS_TOP := (hs2pr1 .x23 (by simp)).trans ((hs1pr .x23 (by simp)).trans h23)
-  have hblkRet := symRun_reloc bsRetLdSym bsIndepRetLd (CodeAt.sub hc.bgsSign 151 6 (by decide)) s2 hs2pc
+  have hblkRet := symRun_reloc bsRetLdSym bsIndepRetLd (CodeAt.sub hc.bgsSign 140 6 (by decide)) s2 hs2pc
     (by dsimp only [Result.obligs, Oblig.all, bsRetLdSym.res, Oblig.holds, Addr.eval, E.eval]; rw [hs2_23]; decide)
-  set s3 := bsRetLdSym.res.st.toState s2 (bsRetLdSym.res.pc.eval s2 + ((base + 0x25c#64) - 0x1000#64))
-  have hs3pc : s3.pc = base + 0x274#64 := by
+  set s3 := bsRetLdSym.res.st.toState s2 (bsRetLdSym.res.pc.eval s2 + ((base + 0x230#64) - 0x1000#64))
+  have hs3pc : s3.pc = base + 0x248#64 := by
     rw [SymState.toState_pc]; dsimp only [bsRetLdSym.res, E.eval]
-    exact bv_reloc_off base 0x25c#64 0x1018#64 0x274#64 (by decide)
+    exact bv_reloc_off base 0x230#64 0x1018#64 0x248#64 (by decide)
   have hs3pr2 : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] s2 s3 := regsPreserved_of_sym bsPresRetLd s2 _
   have hs3m2 : MemEqOutside [] s2 s3 := memEqOutside_of_sym_empty bsMemRetLd s2 _
   have hs2_top2 := htop2.of_memEqOutside hs2m (by decide) (fun r hr => by simp at hr; subst hr; left; decide)
@@ -822,7 +854,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
       hs3m2 (by simp)
   -- `166..176`: `addi t0, x0, 80 ; jal x0, restore[3]` (shared millicode, `SgMilli`)
   obtain ⟨t, hstE, htpc0, ht2, _, htld, htpres, htmE⟩ :=
-    milli_epi hc.milli hc.bgsSign 3 (by decide) 157 0x050#12 0x88c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s3
+    milli_epi hc.milli hc.bgsSign 3 (by decide) 146 0x050#12 0x880#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s3
       (hs3pc.trans rfl) (by rw [hs3_sp, hsp'_n]; omega) (by rw [hs3_sp, hsp'_n]; omega)
   have hsl : ∀ i, 3 ≤ i → i < 13 → t.getReg (milliReg i) = s3.getMem (sp' + BitVec.ofNat 64 (96 - 8 * i)) :=
     fun i hi hi' => by have h := htld i hi hi'; rwa [hs3_sp] at h

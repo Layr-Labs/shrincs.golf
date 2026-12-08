@@ -95,11 +95,11 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
   have hs1r : ∀ r, s1.getReg r = s.getReg r := fun r => regsPreserved_of_sym htsPresEntry s _ r (by simp)
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil htsMemEntry s _
   -- milli prologue `addi sp, sp, -64 ; jal t0, SAVE + 36` (7 steps, saves `s2, s1, s0, ra`)
-  have hm : CodeAt image (SG_PC_hout_nodem + 0x1cb8#64) CODE_milli := hc.htl.milli
+  have hm : CodeAt image (SG_PC_hout_nodem + 0x1aa8#64) CODE_milli := hc.htl.milli
   have hsp1 : s1.getReg .x2 + signExtend12 0xfc0#12 = sp64 := by
     rw [hs1r, hsp, show signExtend12 0xfc0#12 = 0xffffffffffffffc0#64 from by decide]
   obtain ⟨t, hstM, htpc, htsp, _, htr, htslot, htm⟩ :=
-    milli_pro hm (CodeAt.sub hc.hts 28 2 (by decide)) 9 (by decide) 0xfc0#12 0x7f4#21
+    milli_pro hm (CodeAt.sub hc.hts 28 2 (by decide)) 9 (by decide) 0xfc0#12 0x7e8#21
       ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s1 (hs1pc.trans rfl)
       (by rw [hsp1, hsp64_n]; omega) (by rw [hsp1, hsp64_n, hms]; omega)
   rw [hsp1] at htsp htslot htm
@@ -573,10 +573,10 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
   have hsp64_back : sp64 + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp64_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hm : CodeAt image (SG_PC_hout_nodem + 0x1cb8#64) CODE_milli := hc.htl.milli
+  have hm : CodeAt image (SG_PC_hout_nodem + 0x1aa8#64) CODE_milli := hc.htl.milli
   -- milli epilogue `li t0, 64 ; j REST + 36` (8 steps, restores `s2, s1, s0, ra`, returns)
   obtain ⟨t, hst, htpc, htsp, _, htld, htpres, htm⟩ :=
-    milli_epi hm hc.hts 9 (by decide) 78 0x040#12 0x764#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_epi hm hc.hts 9 (by decide) 78 0x040#12 0x758#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s14 (hs14pc'.trans rfl) (by rw [hs14_2, hsp64_n]; omega) (by rw [hs14_2, hsp64_n, hms]; omega)
   rw [hs14_2] at htpc htsp htld
   have hnot : ∀ r, r ∈ ([.x10, .x11, .x12] : List Reg) → ∀ i, 9 ≤ i → i < 13 → r ≠ milliReg i := by

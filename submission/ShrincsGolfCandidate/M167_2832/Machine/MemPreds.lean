@@ -89,32 +89,105 @@ def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.CODE_milli : List (Bit
   0x02013983#32, 0x01813903#32, 0x01013483#32, 0x00813403#32, 0x00013083#32, 0x00510133#32, 0x00008067#32
 ]
 
-/-- The copy in the sign image (`2225..2253`). -/
-abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x2fc0#64
+/-- The copy in the sign image (`1882..1910`). -/
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x2d68#64
 
 theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.codeAt_SG_milli : CodeAt signImage SgMilli.SG_PC_milli SgMilli.CODE_milli := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2032).take 29 = SgMilli.CODE_milli := by decide +kernel
-  exact h ▸ List.take_prefix 29 (signImage.code.drop 2032)
+  have h : (signImage.code.drop 1882).take 29 = SgMilli.CODE_milli := by decide +kernel
+  exact h ▸ List.take_prefix 29 (signImage.code.drop 1882)
 
-/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem` and the shared millicode. -/
+/-- Shared "header + hash" helper at the end of the sign image (after the millicode): `t1` -> `HBUF[0]`, `a1` -> `HBUF[8]`,
+    the secret seed `[0x10], [0x18]` -> `HBUF[16..32)`, zeros -> `HBUF[32..64)`, one-block hash into `HOUT`, `jalr x0, 0(t6)`. -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgHdrHash.CODE_hdr_hash : List (BitVec 32) := [
+  0x00001537#32, 0x00653023#32, 0x00b53423#32, 0x01003383#32, 0x00753823#32, 0x01803383#32, 0x00753c23#32, 0x02053023#32,
+  0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x04050613#32, 0x00000073#32, 0x000f8067#32
+]
+
+/-- The copy in the sign image (`1911..1926`). -/
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgHdrHash.SG_PC_hdr_hash : BitVec 64 := 0x2ddc#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgHdrHash.codeAt_SG_hdr_hash :
+    CodeAt signImage SgHdrHash.SG_PC_hdr_hash SgHdrHash.CODE_hdr_hash := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1911).take 16 = SgHdrHash.CODE_hdr_hash := by decide +kernel
+  exact h ▸ List.take_prefix 16 (signImage.code.drop 1911)
+
+/-! ### Shared short routines at the end of the sign image (namespace `SgShared`), each entered with `jal t4, R`
+    and left with `jalr x0, 0(t4)`; specs of `st3` / `ld6` in `SgShared.lean`, of `cp9` / `unr11` in `SgShared2.lean` -/
+
+/-- `sd a0, 0(t0) ; sd a1, 8(t0) ; sd a2, 16(t0) ; jalr x0, 0(t4)` (`1927..1930`). -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.CODE_st3 : List (BitVec 32) := [
+  0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32, 0x000e8067#32
+]
+
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.SG_PC_st3 : BitVec 64 := 0x2e1c#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.codeAt_SG_st3 : CodeAt signImage SgShared.SG_PC_st3 SgShared.CODE_st3 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1927).take 4 = SgShared.CODE_st3 := by decide +kernel
+  exact h ▸ List.take_prefix 4 (signImage.code.drop 1927)
+
+/-- `ld a2, 0(t0) ; ld a3, 8(t0) ; ld a4, 16(t0) ; ld a5, 32(t0) ; ld a6, 40(t0) ; ld a7, 48(t0) ; jalr x0, 0(t4)` (`1931..1937`). -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.CODE_ld6 : List (BitVec 32) := [
+  0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32, 0x0302b883#32, 0x000e8067#32
+]
+
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.SG_PC_ld6 : BitVec 64 := 0x2e2c#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.codeAt_SG_ld6 : CodeAt signImage SgShared.SG_PC_ld6 SgShared.CODE_ld6 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1931).take 7 = SgShared.CODE_ld6 := by decide +kernel
+  exact h ▸ List.take_prefix 7 (signImage.code.drop 1931)
+
+/-- `[48],[56],[64],[72]` -> `24..48(a0)` via `t1`, `sd zero, 56(a0)`, `jalr x0, 0(t4)` (`1938..1947`). -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.CODE_cp9 : List (BitVec 32) := [
+  0x03003303#32, 0x00653c23#32, 0x03803303#32, 0x02653023#32, 0x04003303#32, 0x02653423#32, 0x04803303#32, 0x02653823#32, 0x02053c23#32, 0x000e8067#32
+]
+
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.SG_PC_cp9 : BitVec 64 := 0x2e48#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.codeAt_SG_cp9 : CodeAt signImage SgShared.SG_PC_cp9 SgShared.CODE_cp9 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1938).take 10 = SgShared.CODE_cp9 := by decide +kernel
+  exact h ▸ List.take_prefix 10 (signImage.code.drop 1938)
+
+/-- The 11-instruction address block of `unrank_wots_mitm_SG` plus `jalr x0, 0(t4)` (`1948..1959`). -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.CODE_unr11 : List (BitVec 32) := [
+  0xfff68693#32, 0x00d69293#32, 0x005982b3#32, 0x20028293#32, 0x00351313#32, 0x006282b3#32, 0x000023b7#32, 0x40728333#32, 0x003b1393#32, 0x40730333#32, 0x00000713#32, 0x000e8067#32
+]
+
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.SG_PC_unr11 : BitVec 64 := 0x2e70#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgShared.codeAt_SG_unr11 : CodeAt signImage SgShared.SG_PC_unr11 SgShared.CODE_unr11 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1948).take 12 = SgShared.CODE_unr11 := by decide +kernel
+  exact h ▸ List.take_prefix 12 (signImage.code.drop 1948)
+
+/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem`, the shared millicode, the `hdr_hash` helper and the shared `st3` / `ld6` routines. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hnm : CodeAt image baseHnm CODE_hout_nodem
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
   hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x388#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x470#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x274#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x1bac#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x1bbc#64)
-  milli : CodeAt image (baseHnm + 0x1cb8#64) SgMilli.CODE_milli
+  hpl : CodeAt image (baseHnm + 0x34c#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x3bc#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x270#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x199c#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x19ac#64)
+  milli : CodeAt image (baseHnm + 0x1aa8#64) SgMilli.CODE_milli
+  hh  : CodeAt image (baseHnm + 0x1b1c#64) SgHdrHash.CODE_hdr_hash
+  st3 : CodeAt image (baseHnm + 0x1b5c#64) SgShared.CODE_st3
+  ld6 : CodeAt image (baseHnm + 0x1b6c#64) SgShared.CODE_ld6
 
-theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
+theorem htLeafCode_SG : HtLeafCode signImage 0x12c0#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
    codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
    codeAt_SG_rep_leaf, codeAt_SG_rep_nodem,
-   (show (0x1308#64 + 0x1cb8#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli⟩
+   (show (0x12c0#64 + 0x1aa8#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli,
+   (show (0x12c0#64 + 0x1b1c#64 : Word) = SgHdrHash.SG_PC_hdr_hash from rfl) ▸ SgHdrHash.codeAt_SG_hdr_hash,
+   (show (0x12c0#64 + 0x1b5c#64 : Word) = SgShared.SG_PC_st3 from rfl) ▸ SgShared.codeAt_SG_st3,
+   (show (0x12c0#64 + 0x1b6c#64 : Word) = SgShared.SG_PC_ld6 from rfl) ▸ SgShared.codeAt_SG_ld6⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

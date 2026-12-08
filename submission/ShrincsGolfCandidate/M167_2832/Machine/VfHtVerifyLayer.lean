@@ -394,8 +394,8 @@ private theorem hv_hwots_ecall_spec {image : Image} {base sp : Word}
 
 private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x119c#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4b0#64) CODE_divmod_128_64)
+    (hdm144 : CodeAt image (base - 0x1190#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4a4#64) CODE_divmod_128_64)
     (huwm : CodeAt image (base - 0xc88#64) CODE_unrank_wots_mitm)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
@@ -456,13 +456,13 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
   have hregDP : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] s u1 := SymState.regsPreserved hvPresDmPrep s _
   have hmemDP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil hvMemDmPrep s _
   -- `[76]` jal divmod_144_nhtx
-  have hf76 : fetch image u1 = some (.base (.JAL .x1 (-4812#21))) := by
-    rw [CodeAt.fetch_at hcode 76 0xd35fe0ef#32 hv_insn_76 u1 hu1pc]; rfl
+  have hf76 : fetch image u1 = some (.base (.JAL .x1 (-4800#21))) := by
+    rw [CodeAt.fetch_at hcode 76 0xd41fe0ef#32 hv_insn_76 u1 hu1pc]; rfl
   have hj76 := Steps.of_jal_ra hf76
-  set u1j := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-4812#21)) with hu1j
-  have hu1jpc : u1j.pc = base - 0x119c#64 := by
-    rw [hu1j]; change u1.pc + signExtend21 (-4812#21) = _
-    rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 76) + signExtend21 (-4812#21) = -0x119c#64 by decide,
+  set u1j := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 (-4800#21)) with hu1j
+  have hu1jpc : u1j.pc = base - 0x1190#64 := by
+    rw [hu1j]; change u1.pc + signExtend21 (-4800#21) = _
+    rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 76) + signExtend21 (-4800#21) = -0x1190#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu1j_ra : u1j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 77) := by
     rw [hu1j, jal_getReg_x1, hu1pc, BitVec.add_assoc,
@@ -714,11 +714,11 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     matching `Scheme.verifyHtLayerM gd p authTop ly hly curLeft curRight`. -/
 theorem hv_layer_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x119c#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4b0#64) CODE_divmod_128_64)
+    (hdm144 : CodeAt image (base - 0x1190#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xc88#64) - 0x4a4#64) CODE_divmod_128_64)
     (huwm : CodeAt image (base - 0xc88#64) CODE_unrank_wots_mitm)
-    (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)

@@ -323,8 +323,9 @@ def ucRange (sp : Word) : List (Nat × Nat) :=
 
 theorem unrank_chk_spec {image : Image}
     (huc : CodeAt image SG_PC_unrank_chk CODE_unrank_chk)
-    (huwm : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm)
+    (huwm : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_SG)
     (hdm : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64)
+    (hm : CodeAt image SgMilli.SG_PC_milli SgMilli.CODE_milli)
     (ly rank k : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly) (hk : k < 2 ^ 64)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 + 128 ≤ sp.toNat)
     (hspHi : sp.toNat + 176 ≤ RODATA_LO)
@@ -388,8 +389,8 @@ theorem unrank_chk_spec {image : Image}
     rw [SymState.toState_getMem]; dsimp only [ucPreSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hsp, hsp16])]; rfl
   -- 2. `jal ra, unrank_wots_mitm` (`2`)
-  have hjal := uc_jal huc 2 0x9fcff0ef#32 0x1ff1fc#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff1fc#21)
+  have hjal := uc_jal huc 2 0xb74ff0ef#32 0x1ff374#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff374#21)
   have hs2pc : s2.pc = SG_PC_unrank_wots_mitm := by
     dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xc#64 := by
@@ -411,7 +412,7 @@ theorem unrank_chk_spec {image : Image}
   have hcum2 : CumATableAt s2 := hcum.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
   -- 3. `unrank_wots_mitm`
   obtain ⟨stU, cycU, t, hstU, hcycU, htpc, htpr2, htm2, htdigs, _, hts1i⟩ :=
-    unrankWotsMitM_spec huwm hdm ly rank hly hrk s2 hs2pc hro2 hdpA2 hdpB2 hcum2
+    unrankWotsMitM_spec huwm hdm hm ly rank hly hrk s2 hs2pc hro2 hdpA2 hdpB2 hcum2
       (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega)
       (by rw [hs2r .x10 (by decide) (by decide), ha0])
       (by rw [hs2r .x11 (by decide) (by decide), ha1])

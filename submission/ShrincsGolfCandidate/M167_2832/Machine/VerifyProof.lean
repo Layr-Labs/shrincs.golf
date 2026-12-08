@@ -450,7 +450,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
       (fun exec ok blks _ =>
         exec.exit = (if ok then .success else .failure) ∧
         exec.compressions = blks ∧
-        exec.cycles ≤ 563800)
+        exec.cycles ≤ 563600)
       (Riscv.execute verifyImage CYCLE_LIMIT (initialState submission .verify (msg, pk, raw)))
       (verifyIdeal pk msg raw) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
@@ -486,7 +486,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
         fetch verifyImage t = some (.base .ECALL) ∧
         t.getReg .x5 = 1#64 ∧
         t.getReg .x10 = (if ok then 0#64 else 1#64) ∧
-        c.steps ≤ 218000 ∧ c.cycles ≤ 563799) := by
+        c.steps ≤ 218000 ∧ c.cycles ≤ 563599) := by
     cases hdec : decodeSig raw with
     | none =>
       rw [verifyIdeal_eq_none pk msg raw hdec]
@@ -636,7 +636,7 @@ theorem verify_compressions (h : Hash) (msg : Message) (pk : PublicKey) (raw : S
   exact compBlocks_verifyIdeal_le h pk msg raw
 
 theorem verify_cycles (h : Hash) (msg : Message) (pk : PublicKey) (raw : Sig) :
-    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 563800 := by
+    (evalWithAnswerFn h (submission.run .verify (msg, pk, raw))).cycles ≤ 563600 := by
   have h1 := eval_run_cycles submission .verify (msg, pk, raw) h
   have himg : submission.image .verify = verifyImage := rfl
   rw [himg] at h1

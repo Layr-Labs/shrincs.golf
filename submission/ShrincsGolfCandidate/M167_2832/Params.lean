@@ -32,7 +32,7 @@ open ShrincsGolf
 
 /-! ### Top-level sizes and security parameters -/
 
-abbrev S_BYTES : Nat := 2819
+abbrev S_BYTES : Nat := 2818
 abbrev m167Sizes : Sizes := ⟨S_BYTES⟩
 
 abbrev R_BITS : Nat := 104
@@ -253,7 +253,7 @@ def htW : Nat → Nat
   | _ => 43
 
 def htV : Nat → Nat
-  | 2 => 517
+  | 2 => 516
   | _ => 402
 
 def htPrBits : Nat → Nat
@@ -270,19 +270,19 @@ def htPrT : Nat → Nat
 
 /-- Unranked WOTS+C carry radix `T_l = floor(M_a / N_HTX l)`. -/
 def htCarryT : Nat → Nat
-  | 2 => 59316
+  | 2 => 60405
   | _ => 60493
 
 /-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`). -/
 def htMaxCtr : Nat → Nat
   | 0 => 1090291
   | 1 => 1090291
-  | 2 => 1315673
+  | 2 => 1339822
   | _ => 2012845
 
 /-- Exact number of valid `C=1` WOTS+C codewords (`sum = V`, `count(w-2) ≤ 1`). -/
 abbrev N_HTX_0 : Nat := 3361878186677697584292042842708536
-abbrev N_HTX_2 : Nat := 3428591504745819573436729201631200
+abbrev N_HTX_2 : Nat := 3366793617771170540436988604544275
 
 def N_HTX : Nat → Nat
   | 2 => N_HTX_2
@@ -295,7 +295,7 @@ abbrev WOTS_LEAF_BLOCKS : Nat := 6
 def htAuth0RemLim (l : Nat) : Nat := (MERKLE_RADIX + htCarryT l - 1) / htCarryT l
 
 def htAuth0HiRadix : Nat → Nat
-  | 2 => 170
+  | 2 => 166
   | _ => 166
 
 /-- Hypertree leaf and tree index from packed 38-bit `pos`. -/
@@ -416,7 +416,7 @@ abbrev N_CARRY_TOTAL    : Nat := 5     -- 1 auth_top_rem + 4 auth0_rem
 abbrev REGION0_BYTES    : Nat := 2550  -- (133 + 37) * 15 B
 abbrev REGION1_BYTES    : Nat := 65    -- 5 * 13 B
 abbrev REGION2_BYTES    : Nat := 27    -- 11 B (r lo88) + 16 B (mid128)
-abbrev SMALL_BYTES      : Nat := 177   -- 1,416 bits
+abbrev SMALL_BYTES      : Nat := 176   -- 1,408 bits
 abbrev SMALL_DIGITS     : Nat := 181
 
 theorem wire_bytes_sum :
@@ -424,7 +424,7 @@ theorem wire_bytes_sum :
 
 /-- Exact keygen and verification compression counts. -/
 abbrev KEYGEN_COMPS : Nat := 388895
-abbrev VERIFY_COMPS : Nat := 2312
+abbrev VERIFY_COMPS : Nat := 2311
 
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide

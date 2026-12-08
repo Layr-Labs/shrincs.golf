@@ -441,7 +441,7 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
       Steps verifyImage s st cyc t ∧
       t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 76) ∧
       Dp0InMem t ADDR_DP0_A 11 43 402 ∧
-      Dp0InMem t ADDR_DP0_B 10 66 517 ∧
+      Dp0InMem t ADDR_DP0_B 10 66 516 ∧
       CumAInMem t ∧
       t.getReg .x2 = s.getReg .x2 ∧
       t.getReg .x10 = nodeLo0 bgsL ∧ t.getReg .x11 = nodeLo1 bgsL ∧
@@ -496,7 +496,7 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
   set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 1352#21) with hu3a
   obtain ⟨u4, stB, cycB, hstB_le, hcycB_le, hstB, hu4_pc, hdpB4, hregB, hmemB⟩ :=
     buildDp0Only_spec codeAt_VF_build_dp0_only (tblBase := ADDR_DP0_B) (by decide) (by decide)
-      10 66 517 (by decide) (by decide) (by decide) (by decide) (by decide) u3a
+      10 66 516 (by decide) (by decide) (by decide) (by decide) (by decide) u3a
       (by change u3.pc + _ = _; rw [hu3_pc]; decide)
       (fun a h1 h2 => by
         rw [hu3a, jal_getMem, hmemP2,

@@ -258,7 +258,7 @@ theorem us_head_loop {image : Image} {base : Word}
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 11) (s : MachineState),
       RodataAt s →
-      LimbsInMem s 45 (v0 / (smallHeadList.take k).prod) →
+      LimbsInMem s 44 (v0 / (smallHeadList.take k).prod) →
       SmallDigsInMem s (FracCodec.decode smallRadList v0) k →
       s.pc = base + BitVec.ofNat 64 (4 * 33) →
       s.getReg .x8 = BitVec.ofNat 64 k →
@@ -266,15 +266,15 @@ theorem us_head_loop {image : Image} {base : Word}
       s.getReg .x18 = DATA_BASE + RO_SMALL_HEAD →
       s.getReg .x19 = ADDR_SMALL_DIGS →
       ∃ t : MachineState,
-        Steps image s (378 * (rem + 1)) (648 * (rem + 1)) t ∧
+        Steps image s (370 * (rem + 1)) (634 * (rem + 1)) t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 43) ∧
-        LimbsInMem t 45 (v0 / smallHeadList.prod) ∧
+        LimbsInMem t 44 (v0 / smallHeadList.prod) ∧
         SmallDigsInMem t (FracCodec.decode smallRadList v0) 11 ∧
         RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x10, .x11, .x28, .x29] s t ∧
         MemEqOutside [(0x1800, 0x1968), (0x1a00 + 8 * k, 0x1a58)] s t := by
   have hstep1 : ∀ (k : Nat) (hk : k < 11) (s : MachineState)
       (hro : RodataAt s)
-      (hlimbs : LimbsInMem s 45 (v0 / (smallHeadList.take k).prod))
+      (hlimbs : LimbsInMem s 44 (v0 / (smallHeadList.take k).prod))
       (hdigs : SmallDigsInMem s (FracCodec.decode smallRadList v0) k)
       (hpc : s.pc = base + BitVec.ofNat 64 (4 * 33))
       (hx8 : s.getReg .x8 = BitVec.ofNat 64 k)
@@ -282,10 +282,10 @@ theorem us_head_loop {image : Image} {base : Word}
       (hx18 : s.getReg .x18 = DATA_BASE + RO_SMALL_HEAD)
       (hx19 : s.getReg .x19 = ADDR_SMALL_DIGS),
       ∃ u : MachineState,
-        Steps image s 378 648 u ∧
+        Steps image s 370 634 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if k + 1 < 11 then 33 else 43)) ∧
         u.getReg .x8 = BitVec.ofNat 64 (k + 1) ∧
-        LimbsInMem u 45 (v0 / (smallHeadList.take (k + 1)).prod) ∧
+        LimbsInMem u 44 (v0 / (smallHeadList.take (k + 1)).prod) ∧
         SmallDigsInMem u (FracCodec.decode smallRadList v0) (k + 1) ∧
         RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x10, .x11, .x28, .x29] s u ∧
         MemEqOutside [(0x1800, 0x1968), (0x1a00 + 8 * k, 0x1a00 + 8 * (k + 1))] s u := by
@@ -317,7 +317,7 @@ theorem us_head_loop {image : Image} {base : Word}
         ← sub_eq_add_neg]
     have hradB := smallHeadRad_bounds k hk
     obtain ⟨u3, hstD, hu3pc, hu3_10, hlimbs3, hregD, hmemD⟩ :=
-      divmodLimbs32_spec hdml 45 (v0 / (smallHeadList.take k).prod) (smallHeadRad k) (by decide) (by decide)
+      divmodLimbs32_spec hdml 44 (v0 / (smallHeadList.take k).prod) (smallHeadRad k) (by decide) (by decide)
         hradB.1 hradB.2 u2 hu2pc
         ⟨hlimbs.1, fun i hi => by rw [hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP]; exact hlimbs.2 i hi⟩
         (by rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]

@@ -122,7 +122,7 @@ theorem ps_carryRem_lt {p : ParsedSig} (hp : Encodable p) (c : Nat) (hc : c < 5)
   · have h := hp.2.1; change p.authTopRem < _; unfold AUTH_TOP_HI_RADIX at h; omega
   · have h := hp.2.2.1 0; change p.auth0Rem 0 < 166 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
   · have h := hp.2.2.1 1; change p.auth0Rem 1 < 166 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
-  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 170 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
+  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 166 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
   · have h := hp.2.2.1 3; change p.auth0Rem 3 < 166 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
   · omega
 

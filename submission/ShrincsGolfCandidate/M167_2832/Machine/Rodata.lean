@@ -103,7 +103,7 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
 /-! ### Barrett Reciprocals & HT Metadata (`+0x000..+0x1ff`) -/
 
 abbrev BARRETT_M0 : Nat := 0xc5b0f7a5bc453104
-abbrev BARRETT_M2 : Nat := 0xc1d838a4dad674b6
+abbrev BARRETT_M2 : Nat := 0xc567146076b961f6
 
 def htBarrettM : Nat → Nat
   | 2 => BARRETT_M2

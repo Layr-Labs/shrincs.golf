@@ -104,7 +104,8 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
       RegsPreserved usSmallClob s t ∧
       MemEqOutside [(0x1800, 0x1968), (0x1a00, 0x1fa8)] s t := by
   intro smallVal ok
-  have hv0 : smallVal < 2 ^ 1416 := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).isLt
+  have hv1408 : smallVal < 2 ^ 1408 := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).isLt
+  have hv0 : smallVal < 2 ^ 1416 := lt_trans hv1408 (by decide)
   -- Stage 1: `[10..26]` Load 165 B into 42 32-bit limbs (41 full + 2 B)
   have hsubLI : CodeAt image (base + BitVec.ofNat 64 (4 * 10)) usLoadInit := by
     simpa [usLoadInit] using CodeAt.sub hcode 10 6 (by decide)
@@ -152,16 +153,6 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     exact jal_ret_pc_eq hbase4 25 (by decide)
   have hmem5_2 : ∀ a, u5.getMem a = u2.getMem a := fun a => by
     rw [hmemL2, hu4, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemLP]
-  have hraw4 : readBuffer u4 80 S_BYTES = raw := by
-    rw [← hraw1]; apply BitVec.eq_of_getLsbD_eq; intro b hb
-    rw [readBuffer_getLsbD u4 80 S_BYTES b hb, readBuffer_getLsbD u1 80 S_BYTES b hb]
-    unfold MachineState.getByte
-    rw [hu4, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemLP,
-      hmemLL _ (by intro r hr; simp at hr; subst hr; left
-                   rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by unfold S_BYTES at hb; omega)]
-                   unfold S_BYTES at hb; omega)]
-  have hu5_10' : u5.getReg .x10 = BitVec.ofNat 64 ((smallVal / 2 ^ (32 * 44)) % 2 ^ 32) := by
-    rw [hu5_10, show (BitVec.ofNat 64 0xb52).toNat = 0xb52 by decide, small_limb3_of_readBuffer hraw4]
   have hu5_9 : u5.getReg .x9 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * 44) := by
     rw [hregL2 .x9 (by decide), hu4, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregLP .x9 (by decide), hu2_9]
@@ -185,17 +176,13 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     intro a ha; have h0 := ha _ List.mem_cons_self
     rw [hmemHI a (by intro r hr; simp at hr; subst hr; omega), hmem5_2,
         hmemLL a (by intro r hr; simp at hr; subst hr; omega), hmemLI]
-  have hlimbs6 : LimbsInMem u6 45 (smallVal / (smallHeadList.take 0).prod) := by
-    refine ⟨by simpa using lt_trans hv0 (by decide : 2 ^ 1416 < 2 ^ (32 * 45)), fun i hi => ?_⟩
+  have hlimbs6 : LimbsInMem u6 44 (smallVal / (smallHeadList.take 0).prod) := by
+    refine ⟨by simpa using hv1408, fun i hi => ?_⟩
     simp only [List.take_zero, List.prod_nil, Nat.div_one]
-    by_cases hi41 : i = 44
-    · subst hi41
-      simp only [hu6, SymState.toState_getMem, usSymHeadInit.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        hu5_9, hu5_10', BitVec.add_zero, ↓reduceIte]
-    · have ha : (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)).toNat = 0x1800 + 8 * i := by
-        rw [BitVec.toNat_add, show ADDR_SMALL_LIMBS.toNat = 0x1800 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
-      rw [hmemHI _ (by intro r hr; simp at hr; subst hr; omega), hmem5_2]
-      exact hlimbs43 i (by omega)
+    have ha : (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)).toNat = 0x1800 + 8 * i := by
+      rw [BitVec.toNat_add, show ADDR_SMALL_LIMBS.toNat = 0x1800 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    rw [hmemHI _ (by intro r hr; simp at hr; subst hr; omega), hmem5_2]
+    exact hlimbs43 i (by omega)
   have hro6 : RodataAt u6 := hro.of_memEqOutside hmem_s6 (by intro r hr; simp at hr; subst hr; unfold RODATA_LO; omega)
   obtain ⟨u7, hstHead, hu7pc, hlimbs7_44, hdigs7, hregHead, hmemHead⟩ :=
     us_head_loop hcode hdml hbase4 smallVal 10 0 (by decide) u6 hro6 hlimbs6 (fun i hi => by omega)
@@ -556,8 +543,8 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
   have hstTot := hstLI.trans (hstLL.trans (hstLP.trans (hjal25.trans (hstL2.trans (hstHI.trans (hstHead.trans
     (hst3aP.trans (hjal46.trans (hstD3a.trans (hst3aQ.trans (hst3bP.trans (hjal58.trans (hstD3b.trans
     (hst3bQ.trans (hst167.trans (hstTP.trans (hjal101.trans (hstDT.trans (hstTS.trans hstTC)))))))))))))))))))
-  refine ⟨t, 6 + 36 * 44 + 2 + 1 + 11 + 7 + 378 * 11 + 3 + 1 + 328 + 8 + 3 + 1 + 328 + 10 + st167 + 3 + 1 + 24 + 1 + 8,
-    6 + 36 * 44 + 2 + 1 + 11 + 7 + 648 * 11 + 3 + 1 + 568 + 20 + 3 + 1 + 568 + 16 + cyc167 + 3 + 1 + 36 + 1 + 8,
+  refine ⟨t, 6 + 36 * 44 + 2 + 1 + 11 + 7 + 370 * 11 + 3 + 1 + 328 + 8 + 3 + 1 + 328 + 10 + st167 + 3 + 1 + 24 + 1 + 8,
+    6 + 36 * 44 + 2 + 1 + 11 + 7 + 634 * 11 + 3 + 1 + 568 + 20 + 3 + 1 + 568 + 16 + cyc167 + 3 + 1 + 36 + 1 + 8,
     by clear * - hst167_le; omega, by clear * - hcyc167_le; omega,
     Steps.of_eq hstTot
       (by rw [show usSymLoadInit.res.steps = 6 from rfl, show usSymLoadLastPre.res.steps = 2 from rfl,

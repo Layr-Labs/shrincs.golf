@@ -131,7 +131,7 @@ theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
   rcases l with _ | _ | _ | _ | k
   · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
   · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
-  · change nd.toNat / 59316 < 170 * 2 ^ 104; omega
+  · change nd.toNat / 60405 < 166 * 2 ^ 104; omega
   · change nd.toNat / 60493 < 166 * 2 ^ 104; omega
   · omega
 
@@ -176,12 +176,12 @@ theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      1090291 * 1090291 * 1315673 * 2012845 * 107 * 166 * 166 * 170 * 166 * 32 * 65536 *
+      1090291 * 1090291 * 1339822 * 2012845 * 107 * 166 * 166 * 166 * 166 * 32 * 65536 *
       191 ^ 5 * 153 ^ 165 := by
   unfold smallRadList
   rw [List.prod_append, List.prod_append, List.prod_append,
     List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (1090291 * (1090291 * (1315673 * (2012845 * (107 * (166 * (166 * (170 * (166 * (32 * (65536 * 1))))))))))) *
+  change (1090291 * (1090291 * (1339822 * (2012845 * (107 * (166 * (166 * (166 * (166 * (32 * (65536 * 1))))))))))) *
       (191 ^ 5 * (153 ^ 128 * 153 ^ 37)) = _
   ring
 
@@ -961,7 +961,7 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         · rw [dif_neg h3, hdigsEq, hencEq]
           rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
           have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
-            have hk' : k < 22552 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1416; omega
+            have hk' : k < 22544 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1408; omega
           simp only [hbit, decide_true, Bool.true_and]
           exact congrArg raw.getLsbD (by have h3' : ¬ (k < 21136) := h3; change 21136 + (k - 21136) = k; omega)
 

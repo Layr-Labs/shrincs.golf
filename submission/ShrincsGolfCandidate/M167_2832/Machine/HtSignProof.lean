@@ -765,14 +765,14 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
             | some (r3, a3, s3n, c3, m3, _, _) =>
               pure (Sum.inr ([r0, r1, r2, r3], [a0, a1, a2, a3], [s0n, s1n, s2n, s3n],
                 c0 ++ c1 ++ c2 ++ c3, m0 ++ m1 ++ m2 ++ m3)))
-    (m₂ := 279300000)
+    (m₂ := 279400000)
     (P₂ := fun _ _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ MemEqOutside (htSignRange sp) s t ∧
       (match res with
        | Sum.inl fl => fl < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 fl
        | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
          t.getReg .x10 = 0xffffffffffffffff#64 ∧ HtSignOkMem t rHts a0Rems s1s htChs htMks) ∧
-      c2.steps ≤ 279300000 ∧ c2.cycles ≤ 1150200000)
+      c2.steps ≤ 279400000 ∧ c2.cycles ≤ 1154200000)
     (fun s1 res0 _ hP1 _ => by
       obtain ⟨c1', ⟨hs1pr0, hs1m0, hs1match, _, _⟩, _, rfl⟩ := hP1
       have hs1pr_all : RegsPreserved hsAllClob s s1 := hs0pr_all.sgComp (hs1pr0.sgWeaken (by decide))
@@ -820,14 +820,14 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
                 | some (r3, a3, s3n, c3, m3, _, _) =>
                   pure (Sum.inr ([r0, r1, r2, r3], [a0, a1, a2, a3], [s0n, s1n', s2n, s3n],
                     c0 ++ c1 ++ c2 ++ c3, m0 ++ m1 ++ m2 ++ m3)))
-          (m₂ := 194200000)
+          (m₂ := 194800000)
           (P₂ := fun _ _ _ t res c3 =>
             t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ MemEqOutside (htSignRange sp) s t ∧
             (match res with
              | Sum.inl fl => fl < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 fl
              | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
                t.getReg .x10 = 0xffffffffffffffff#64 ∧ HtSignOkMem t rHts a0Rems s1s htChs htMks) ∧
-            c3.steps ≤ 194200000 ∧ c3.cycles ≤ 779100000)
+            c3.steps ≤ 194800000 ∧ c3.cycles ≤ 783100000)
           (fun s2 res1 _ hP2 _ => by
             obtain ⟨c2', ⟨hs2pr1, hs2m1, hs2match, _, _⟩, _, rfl⟩ := hP2
             have hs2pr_all : RegsPreserved hsAllClob s s2 := hs1npr_all.sgComp (hs2pr1.sgWeaken (by decide))
@@ -964,21 +964,21 @@ theorem htSign_spec {image : Image} (hc : HtSignCode image)
                     exact ⟨h1, h2, h3, h4,
                       by dsimp only [ExecCost.add] at *; omega,
                       by dsimp only [ExecCost.add] at *; omega⟩)
-              apply hbind2.conseq (by change 3 + 88000000 + 106100000 ≤ _; omega)
+              apply hbind2.conseq (by change 3 + 88650000 + 106100000 ≤ _; omega)
               rintro t res c ⟨_, res2, c1, c2, ⟨c1', ⟨_, _, _, hst1, hcyc1⟩, _, rfl⟩, _, ⟨h1, h2, h3, h4, hst2, hcyc2⟩, _, rfl⟩ _
-              change _ ≤ 88000000 at hst1; change _ ≤ 378000000 at hcyc1
+              change _ ≤ 88650000 at hst1; change _ ≤ 382000000 at hcyc1
               exact ⟨h1, h2, h3, h4,
                 by dsimp only [ExecCost.add] at *; omega,
                 by dsimp only [ExecCost.add] at *; omega⟩)
-        apply hbind1.conseq (by change 3 + 85000000 + 194200000 ≤ _; omega)
+        apply hbind1.conseq (by change 3 + 84500000 + 194800000 ≤ _; omega)
         rintro t res c ⟨_, res1, c1, c2, ⟨c1', ⟨_, _, _, hst1, hcyc1⟩, _, rfl⟩, _, ⟨h1, h2, h3, h4, hst2, hcyc2⟩, _, rfl⟩ _
-        change _ ≤ 85000000 at hst1; change _ ≤ 371000000 at hcyc1
+        change _ ≤ 84500000 at hst1; change _ ≤ 371000000 at hcyc1
         exact ⟨h1, h2, h3, h4,
           by dsimp only [ExecCost.add] at *; omega,
           by dsimp only [ExecCost.add] at *; omega⟩)
-  apply hbind0.conseq (by change 21 + 85000000 + 279300000 ≤ _; omega)
+  apply hbind0.conseq (by change 21 + 84500000 + 279400000 ≤ _; omega)
   rintro t res c ⟨_, res0, c1, c2, ⟨c1', ⟨_, _, _, hst1, hcyc1⟩, _, rfl⟩, _, ⟨h1, h2, h3, h4, hst2, hcyc2⟩, _, rfl⟩ _
-  change _ ≤ 85000000 at hst1; change _ ≤ 371000000 at hcyc1
+  change _ ≤ 84500000 at hst1; change _ ≤ 371000000 at hcyc1
   exact ⟨h1, h2, h3, h4,
     by dsimp only [ExecCost.add] at *; omega,
     by dsimp only [ExecCost.add] at *; omega⟩

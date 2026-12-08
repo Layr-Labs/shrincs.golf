@@ -63,11 +63,11 @@ def hsLayerRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
 /-- Per-layer step bound: `auth0` prep `30,000` + grind `2 + R·52 + 7·HS_HIT` + body. Holds at the
 2828 row and at every 2827 / 2826 candidate row (largest counters `789700 / 880034 / 3158797`). -/
 def hsLayerStepBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 85000000 | 2 => 88000000 | _ => 106000000
+  match ly with | 0 | 1 => 84500000 | 2 => 88650000 | _ => 106000000
 
 /-- Per-layer cycle bound: `auth0` prep `210,000` + grind `2 + R·(68 + ORACLE) + 7·HS_HIT` + body. -/
 def hsLayerCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 371000000 | 2 => 378000000 | _ => 400000000
+  match ly with | 0 | 1 => 371000000 | 2 => 382000000 | _ => 400000000
 
 private theorem hsl_m0  (ly : Nat) (sp192 : Word) : (0x1000, 0x1060) ∈ hsLayerRange ly sp192 := List.mem_cons_self ..
 private theorem hsl_m1  (ly : Nat) (sp192 : Word) : (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8) ∈ hsLayerRange ly sp192 := List.mem_cons_of_mem _ (List.mem_cons_self ..)

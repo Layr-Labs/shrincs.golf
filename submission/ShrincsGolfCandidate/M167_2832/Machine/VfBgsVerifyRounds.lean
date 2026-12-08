@@ -128,14 +128,14 @@ def bvRoundClob : List Reg :=
 /-- Single round of `bv_round_loop` (`[21..181]`) matching `Scheme.bgsVerifyRoundM gd p ri childTop`. -/
 theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
-    (htop2 : CodeAt image (base + 0x904#64) CODE_bv_top2)
+    (htop2 : CodeAt image (base + 0x810#64) CODE_bv_top2)
     (hucw : CodeAt image (base - 0xcfc#64) CODE_unrank_cw)
-    (hws : CodeAt image (base + 0x830#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
+    (hws : CodeAt image (base + 0x73c#64) CODE_cw_wsearch_body)
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x73c#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
     (hrc : CodeAt image (base - 0xe5c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xf10#64) CODE_hout_node_c1)
-    (hhnm : RepAt image (base + 0x8b0#64))
+    (hhnm : RepAt image (base + 0x7bc#64))
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 144 ≤ sp.toNat) (hspHi : sp.toNat + 144 ≤ RODATA_LO)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (ri : Nat) (childTop : Node × Node)
@@ -290,13 +290,13 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     simp only [hu3, SymState.toState_pc, bvSymRUnrankPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregUP : RegsPreserved [.x5, .x6, .x11, .x12] u2 u3 := SymState.regsPreserved bvPresRUnrankPre u2 _
   have hmem3 : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil bvMemRUnrankPre u2 _
-  have hf38 : fetch image u3 = some (.base (.JAL .x1 (0x798#21))) := by
-    rw [CodeAt.fetch_at hcode 38 0x798000ef#32 bv_insn_38 u3 hu3pc]; rfl
+  have hf38 : fetch image u3 = some (.base (.JAL .x1 (0x6a4#21))) := by
+    rw [CodeAt.fetch_at hcode 38 0x6a4000ef#32 bv_insn_38 u3 hu3pc]; rfl
   have hj38 := Steps.of_jal_ra hf38
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (0x798#21)) with hu3j
-  have hu3jpc : u3j.pc = base + 0x830#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (0x798#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 38) + signExtend21 (0x798#21) = 0x830#64 by decide]
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (0x6a4#21)) with hu3j
+  have hu3jpc : u3j.pc = base + 0x73c#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (0x6a4#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 38) + signExtend21 (0x6a4#21) = 0x73c#64 by decide]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 39) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
       show BitVec.ofNat 64 (4 * 38) + 4#64 = BitVec.ofNat 64 (4 * 39) from rfl]

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeBase
 /-!
 # `M167_2832` Recursive HT Subtree Sign Proof (`HtTreeSignProof.lean`)
 
-Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x29f4`),
+Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x2a10`),
 matching `Scheme.htSubtreeM` for HT layers `0..2` (`h ≤ 9`).
 Factored into 5 small pure-`Steps` helpers (`hts_rec_pro`, `hts_rec_mid`, `hts_rec_auth`,
 `hts_rec_hdr`, `hts_rec_ep`) so `htSubtree_spec` has zero nested `SymState.toState` chains.

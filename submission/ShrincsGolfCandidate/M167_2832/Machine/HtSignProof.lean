@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSignLayer
 /-!
 # `M167_2832` Full 4-Layer HT Signing Proof (`HtSignProof.lean`)
 
-Proves `htSign_spec` (`CODE_ht_sign`, 256 insns at `SG_PC_ht_sign = 0x2ce8`),
+Proves `htSign_spec` (`CODE_ht_sign`, 256 insns at `SG_PC_ht_sign = 0x2d04`),
 matching `signHtAllM` (the 4-layer `Scheme.signHtLayerM` sequence inside `Scheme.signAttemptM`),
 with `steps ≤ 324_500_000` and `cycles ≤ 1_374_000_000` (per layer `hsLayerStepBound` /
 `hsLayerCycBound`, which include the PIS-2 skip-rule search, `SgHtSignGrind`).

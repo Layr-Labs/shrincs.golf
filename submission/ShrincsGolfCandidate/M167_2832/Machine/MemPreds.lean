@@ -85,11 +85,11 @@ structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
   hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x41c#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x504#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x308#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x191c#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x192c#64)
+  hpl : CodeAt image (baseHnm + 0x438#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x520#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x324#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x2218#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x2228#64)
 
 theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,

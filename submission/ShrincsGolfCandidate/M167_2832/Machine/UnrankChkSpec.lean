@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.WotsSkip
 /-!
 # `M167_2832` PIS-2 Skip Check (`UnrankChkSpec.lean`)
 
-Proves `unrank_chk_spec` (`CODE_unrank_chk`, 24 insns at `SG_PC_unrank_chk = 0x2c88`), called only
+Proves `unrank_chk_spec` (`CODE_unrank_chk`, 24 insns at `SG_PC_unrank_chk = 0x2ca4`), called only
 from `ht_sign` idx 131. It runs `unrank_wots_mitm` on the rank in `a1/a2` (16-byte frame, so the stack
 use reaches `sp - 128`), counts the chains `c < htL ly` (`s9`) whose digit is `≥ htW ly - 1` (`s10`),
 which is `WotsSkip.seedDigits ly digs` (`seedDigits_eq_ucCnt`), and leaves through one of 3 exits:

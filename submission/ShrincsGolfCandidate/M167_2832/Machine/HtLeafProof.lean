@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.HtPadLeafProof
 /-!
 # `M167_2832` WOTS+C Leaf Proof (`HtLeafProof.lean`)
 
-Proves `htLeaf_spec` (`CODE_ht_leaf`, 116 insns) once via `HtLeafCode`, matching
+Proves `htLeaf_spec` (`CODE_ht_leaf`, 116 insns + padding) once via `HtLeafCode`, matching
 `Scheme.htLeafM skSeed layer tree lf digs` (PIS-2: two PRF calls in `pis_starts`, then the chain
 loop over `c = 0 .. L - 1`, then the leaf hash) for both `digs = none` (`save_sig = 0`) and
 `digs = some v` (`save_sig = 1`). On layers 0 to 2 the leaf is hashed twice (`leafCall_spec`).
@@ -273,12 +273,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
     rw [hu2, SymState.toState_pc]; dsimp only [htlArgsSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregArgs : RegsPreserved callerClob u1 u2 := SymState.regsPreserved htlPresArgs u1 _
   have hmemArgs : ∀ a, u2.getMem a = u1.getMem a := SymState.memEq_of_nil htlMemArgs u1 _
-  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0x154#21)) := by
-    rw [CodeAt.fetch_at hcode 31 0x154000ef#32 rfl u2 hu2pc]; rfl
+  have hf_ps : fetch image u2 = some (.base (.JAL .x1 0x170#21)) := by
+    rw [CodeAt.fetch_at hcode 31 0x170000ef#32 rfl u2 hu2pc]; rfl
   have hstCallPs := Steps.of_jal_ra hf_ps
-  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x154#21) with hu3
-  have hu3pc : u3.pc = baseHnm + 0x308#64 := by
-    change u2.pc + signExtend21 0x154#21 = baseHnm + 0x308#64
+  set u3 := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 0x170#21) with hu3
+  have hu3pc : u3.pc = baseHnm + 0x324#64 := by
+    change u2.pc + signExtend21 0x170#21 = baseHnm + 0x324#64
     rw [hu2pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
     exact congrArg (baseHnm + ·) (by decide)
   have hu3_1 : u3.getReg .x1 = base + BitVec.ofNat 64 (4 * 32) := by
@@ -519,12 +519,12 @@ theorem htLeaf_spec {image : Image} {baseHnm : Word}
                   have hnone : em.1[(j - 2) / 2]? = none := List.getElem?_eq_none (by omega)
                   rw [hnone]; dsimp only
                   exact hwb6.2 (0x1600 + 8 * j) (by omega) (by omega) (by omega)
-          have hto : u7.pc + 4#64 + signExtend21 0x1644#21 = baseHnm + 0x191c#64 := by
+          have hto : u7.pc + 4#64 + signExtend21 0x1f40#21 = baseHnm + 0x2218#64 := by
             rw [hu7pc, hbase]; simp only [BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide)
           have hcall := HtPadLeafProof.leafCall_spec hc layer tree lf hly em.1 u7 hf_ec2 hu7_5 hv_ec2 hq_ec2
-            (off := 0x1644#21)
+            (off := 0x1f40#21)
             (fun u hu => by
-              rw [CodeAt.fetch_at hcode 104 0x644010ef#32 rfl u
+              rw [CodeAt.fetch_at hcode 104 0x741010ef#32 rfl u
                 (by rw [hu, hu7pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide))]; rfl)
             (Or.inl ⟨hto, (hregFin .x8 (by decide)).trans hu6_8⟩) (hiMaskOf em.1) hu7_10 hu7_12 hhdr hhdr8
           have hhash2 := SimRun.steps_then hstFin hcall

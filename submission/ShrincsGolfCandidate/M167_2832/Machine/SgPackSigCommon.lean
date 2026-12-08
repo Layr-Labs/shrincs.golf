@@ -473,7 +473,7 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt64 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
-    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x226c`, 15 insns)
+    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)
     ============================================================================ -/
 
 private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 5

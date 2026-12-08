@@ -17,28 +17,28 @@ open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
 open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 
 theorem pairDPVal_1 : pairDPVal 1 = 1 := PairDPReplay0_1_5.pairDPVal_1
-theorem pairDPVal_2 : pairDPVal 2 = 945912609044491 := PairDPReplay0_1_5.pairDPVal_2
-theorem pairDPVal_3 : pairDPVal 3 = 18023676835325000 := PairDPReplay0_1_5.pairDPVal_3
-theorem pairDPVal_4 : pairDPVal 4 = 187181903963340149 := PairDPReplay0_1_5.pairDPVal_4
-theorem pairDPVal_5 : pairDPVal 5 = 1385799721858235520 := PairDPReplay0_1_5.pairDPVal_5
-theorem pairDPVal_6 : pairDPVal 6 = 8150091643905366206 := PairDPReplay0_6.pairDPVal_6
-theorem pairDPVal_7 : pairDPVal 7 = 40390863661892548967 := PairDPReplay0_7.pairDPVal_7
-theorem pairDPVal_8 : pairDPVal 8 = 175070751049422293887 := PairDPReplay0_8.pairDPVal_8
+theorem pairDPVal_2 : pairDPVal 2 = 453382662479452 := PairDPReplay0_1_5.pairDPVal_2
+theorem pairDPVal_3 : pairDPVal 3 = 9091466571731955 := PairDPReplay0_1_5.pairDPVal_3
+theorem pairDPVal_4 : pairDPVal 4 = 98122685350878820 := PairDPReplay0_1_5.pairDPVal_4
+theorem pairDPVal_5 : pairDPVal 5 = 748072609620282789 := PairDPReplay0_1_5.pairDPVal_5
+theorem pairDPVal_6 : pairDPVal 6 = 4500520960439931982 := PairDPReplay0_6.pairDPVal_6
+theorem pairDPVal_7 : pairDPVal 7 = 22705458432244301506 := PairDPReplay0_7.pairDPVal_7
+theorem pairDPVal_8 : pairDPVal 8 = 99824463001714289832 := PairDPReplay0_8.pairDPVal_8
 
-theorem pairDPVal_9 : pairDPVal 9 = 680819398005049573220 := by
+theorem pairDPVal_9 : pairDPVal 9 = 392683541314015829324 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 5 + 5 by rfl, iterMidOpt_add, PairDPReplay0_9a.step_9_0_5]
   exact PairDPReplay0_9b.root_9
 
-theorem pairDPVal_10 : pairDPVal 10 = 2419764885966399094646 := by
+theorem pairDPVal_10 : pairDPVal 10 = 1408822613865137337846 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 4 + (4 + 2) by rfl, iterMidOpt_add, PairDPReplay0_10a.step_10_0_4,
       iterMidOpt_add, PairDPReplay0_10b.step_10_4_8]
   exact PairDPReplay0_10c.root_10
 
-theorem pairDPVal_11 : pairDPVal 11 = 7970795723561436952719 := by
+theorem pairDPVal_11 : pairDPVal 11 = 4676720457428425718367 := by
   refine (runPairOpt_eq (by decide)).symm.trans ?_
   unfold runPairOpt
   rw [show (10 : Nat) = 3 + 7 by rfl, iterMidOpt_add, PairDPReplay0_11a.step_11_0_3,

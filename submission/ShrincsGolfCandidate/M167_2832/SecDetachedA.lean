@@ -99,7 +99,7 @@ theorem finite_site : Finite Site := by
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_ten l.val))
         have hci : ci.val < 1024 := lt_trans (lt_of_lt_of_le ci.isLt (WotsCode.htL_le_22 l.val)) (by decide)
-        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))
+        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_65 l.val) (by decide))
         (5, ⟨l.val, hl⟩, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩, 0, ⟨step.val, hst⟩)
     | .htLeaf l tr lf =>
         have hl : l.val < BGS_ROUNDS := lt_trans l.isLt (by decide)
@@ -454,11 +454,11 @@ theorem real_le_realOnSecrets_plus_cap (adv : Adversary M167Sizes) (Q : Nat) :
         tableDraw (allDomain Q adv) >>= fun g =>
         simulateQ (fixed (fullOverlay (extend (allDomain Q adv) ∅ g) ω))
           (gameTrimmedWithSk (progWith signPlain) Q adv ω.sk)] +
-      ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+      ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
   calc Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv]
       ≤ Pr[= true | (simulateQ shared (gameTrimmed idealProgram Q adv)).run' ∅] := real_le_trimmed adv Q
     _ ≤ Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] +
-          ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := trimmed_ideal_le_plain adv Q
+          ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := trimmed_ideal_le_plain adv Q
     _ = _ := by rw [trimmed_plain_eq_realOnSecrets]
 
 end ShrincsGolfCandidate.M167_2832.SecDetached

@@ -4,9 +4,9 @@ import ShrincsGolfCandidate.M167_2832.Scheme
 # `M167_2832` Exact Keygen & Universal Verifier Compression Counts (`SchemeCounts.lean`)
 
 Proves:
-- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`394,445`; PIS-2 leaf = 932 blocks)
+- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`388,895`; PIS-2 leaf = 932 blocks)
 - `compBlocks_buildL3HeapM_false`: `compBlocks h (buildL3HeapM skSeed false) = 388,894`
-- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,322`)
+- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,318`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Scheme
@@ -171,7 +171,7 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
   rcases evalWithAnswerFn h (buildL3HeapM (skSeedOf sk) true) with ⟨_, pkOpt⟩
   dsimp only; rw [compBlocks_pure, Nat.add_zero]
 
-/-! ### Universal Verifier Compression Bound (`≤ 2,322` blocks for EVERY `h, pk, msg, sig`) -/
+/-! ### Universal Verifier Compression Bound (`≤ 2,318` blocks for EVERY `h, pk, msg, sig`) -/
 
 private theorem unrankL_sum3 (rk : Fin BGS_NL) :
     (unrankL rk.val).getD 0 0 + (unrankL rk.val).getD 1 0 + (unrankL rk.val).getD 2 0 = BGS_EL := by
@@ -212,7 +212,7 @@ theorem compBlocks_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat) (eds :
     rw [hsumEq]; simp only [Nat.add_zero]; omega
 
 theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 45 := by
+    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 36 := by
   unfold bgsVerifyRoundM
   have hsum := unrankL_sum3 gd.rk11
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
@@ -224,7 +224,7 @@ theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSi
 
 theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedSig)
     {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 38 := by
+    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 42 := by
   unfold bgsVerifyRoundM
   have hr11 : ri ≠ 11 := by omega
   have hr0 : ri ≠ 0 := by omega
@@ -239,7 +239,7 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   omega
 
 theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 48 := by
+    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 42 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
@@ -260,12 +260,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 476 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 501 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 473 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 473
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 498 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 498
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 48 + 38 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 42 + 42 * rem := by
       intro rem
       induction rem with
       | zero =>
@@ -281,10 +281,10 @@ theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
   rw [compBlocks_bind, hrounds, compBlocks_bind, compBlocks_bgsVerifyMerkleM, compBlocks_pure]
   simp [sliceMerkle, BGS_U_LOG]
 
-theorem compBlocks_htVerifyChainsM (h : Hash) (ly tree lf s1i chainOff : Nat)
+theorem compBlocks_htVerifyChainsM (h : Hash) (ly tree lf s1i0 s1i1 chainOff : Nat)
     (wdigs : WotsDigits) (p : ParsedSig) :
     ∀ rem c off acc,
-      compBlocks h (htVerifyChainsM ly tree lf s1i chainOff wdigs p rem c off acc) =
+      compBlocks h (htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off acc) =
         ∑ j ∈ Finset.range rem, wotsNat wdigs (c + j) := by
   intro rem
   induction rem with

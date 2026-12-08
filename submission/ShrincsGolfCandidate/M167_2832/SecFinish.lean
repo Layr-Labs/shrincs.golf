@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Pis2Bridge
 import ShrincsGolfCandidate.M167_2832.Pis2Family
 
 /-!
-# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, PIS-2 port onto S 2823)
+# `M167_2832` Final Closure & Parameterized Certificate (`SecFinish.lean`, PIS-2 port, S 2827, row b5)
 
 Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad WOTS+C leaf are a cubic over
 `GF(2^128)` in two PRF answers; skip rule B, K = 6):
@@ -11,8 +11,8 @@ Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad W
 2. `ideal_secure_of_pis`: `IdealSecure (sizes := M167Sizes) idealProgram` from three inputs:
    a 4-wise PIS family `F` (WP1; concrete `Pis2.pisFamily` in `Pis2Family`), the skip rule at the signer's
    target `Pis2.SkipRuleW` (WP3) and the transfer `Pis2.PisTransfer F` (T1, WP4); the bill is
-   `Pis2.pis_closure` (D1-D6, P2) with the base's `O5_m167_full` (truncated max-form, `PairLoHyp`).
-3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 564,600`), the base's signatures (`hPair`).
+   `Pis2.pis_closure` (D1-D6, P2) with the unchanged `O5_m167_full`.
+3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 565,400`), unchanged signatures.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -43,6 +43,7 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEv
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
+set_option Elab.async false
 set_option maxHeartbeats 1200000
 set_option maxRecDepth 65536
 set_option exponentiation.threshold 1000
@@ -53,14 +54,15 @@ attribute [local irreducible] M_WOTS sampleFullSecrets allDomain
 
 /-- **Ideal security of the PIS-2 scheme**, from a 4-wise family, the skip rule and T1. The bill is
 `Pis2.pis_closure` (D1-D6) with the unchanged `betaM167` / `O5_m167_full`: PIS-2 adds no term. -/
-theorem ideal_secure_of_pis (hPair : PairLoHyp m2LoCapR) (F : PisFamily) (hskip : SkipRuleW)
-    (hT1 : PisTransfer F) : IdealSecure (sizes := M167Sizes) idealProgram := by
+theorem ideal_secure_of_pis (F : PisFamily) (hskip : SkipRuleW) (hT1 : PisTransfer F)
+    (hPair : PairLoHyp m2LoCapR) :
+    IdealSecure (sizes := M167Sizes) idealProgram := by
   intro adv Q hQ1
   by_cases hQlo : Q < Q_MIN_M167
   · rw [security_below_keygen adv Q hQlo]; exact bot_le
   · have hQge : Q_MIN_M167 ≤ Q := Nat.le_of_not_lt hQlo
     by_cases hQhi : Q ≤ 2 ^ 127
-    · exact Pis2.pis_closure F hPair hskip adv hQge hQhi _ (hT1 adv Q)
+    · exact Pis2.pis_closure F hskip adv hQge hQhi hPair _ (hT1 adv Q)
     · have hge : (2 ^ 127 : ℕ) ≤ Q := Nat.le_of_not_le hQhi
       have hge' : (2 : ℝ≥0∞) ^ 127 ≤ (Q : ℝ≥0∞) := by exact_mod_cast hge
       have h1 : (1 : ℝ≥0∞) ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
@@ -83,9 +85,10 @@ sampler bridge `Pis2.pisTransfer_of_concrete`. -/
 theorem pisTransfer_holds : PisTransfer pisFamily :=
   Pis2.pisTransfer_of_concrete pisFamily (fun _ _ => rfl) real_le_detached_plus_cap
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,823 B`, PIS-2, Truncated Quadratic Max-Form).** -/
-theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M167Sizes) idealProgram :=
-  ideal_secure_of_pis hPair pisFamily skipRuleW_holds pisTransfer_holds
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,827 B`, PIS-2, 100% Pure-Additive).** -/
+theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) :
+    IdealSecure (sizes := M167Sizes) idealProgram :=
+  ideal_secure_of_pis pisFamily skipRuleW_holds pisTransfer_holds hPair
 
 /-! ### 3. Parameterized `ShrincsGolf.Certificate` Assembly -/
 
@@ -99,7 +102,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 562400)
+    (hclim : C ≤ 562000)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

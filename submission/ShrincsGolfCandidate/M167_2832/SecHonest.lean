@@ -703,7 +703,7 @@ def canonicalHtChainsAll (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_
   (List.finRange (htL l.val)).map fun c =>
     labelNode v (htChainLabel l wl.tree wl.leaf c ((htW l.val - 1) - wotsNat w c.val) (Nat.sub_le _ _))
 
-def canonicalHtStep1 (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : Node :=
+def canonicalHtStep1 (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : Node × Node :=
   (splitStep1Chain l.val w (canonicalHtChainsAll v pos l w)).1
 
 def canonicalHtRestChains (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : List Node :=
@@ -736,10 +736,14 @@ def canonicalParsedSig (v : CircuitVals) (gd : GoodDigest) (cws : Fin D_LAYERS �
      (auth0Strip 2 (labelNode v (.inr (auth0Site (wotsLeafOfPos l2 pos))))).1,
      (auth0Strip 3 (labelNode v (.inr (auth0Site (wotsLeafOfPos l3 pos))))).1]
     [canonicalBgsStep1 v gd,
-     canonicalHtStep1 v pos l0 (cws l0),
-     canonicalHtStep1 v pos l1 (cws l1),
-     canonicalHtStep1 v pos l2 (cws l2),
-     canonicalHtStep1 v pos l3 (cws l3)]
+     (canonicalHtStep1 v pos l0 (cws l0)).1,
+     (canonicalHtStep1 v pos l0 (cws l0)).2,
+     (canonicalHtStep1 v pos l1 (cws l1)).1,
+     (canonicalHtStep1 v pos l1 (cws l1)).2,
+     (canonicalHtStep1 v pos l2 (cws l2)).1,
+     (canonicalHtStep1 v pos l2 (cws l2)).2,
+     (canonicalHtStep1 v pos l3 (cws l3)).1,
+     (canonicalHtStep1 v pos l3 (cws l3)).2]
     (canonicalBgsEdges v gd ++
       canonicalHtRestChains v pos l0 (cws l0) ++
       canonicalHtRestChains v pos l1 (cws l1) ++
@@ -955,7 +959,7 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
   have hsibN : gd.htLeafAt l.val ^^^ 1 < htN l.val := by
     have hev := htN_even l.val
     rw [nat_xor_one]; split_ifs <;> omega
-  have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node))),
+  have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × (Node × Node) × List Node × List Node × Node × Node))),
       evalWithAnswerFn h (if l.val = 3 then (pure ((canonL3Heap h skSeed).auth0 (gd.htLeafAt l.val)) >>= jp) else
         (htLeafM skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val ^^^ 1) none >>= fun x => pure (merkleNodeOf x.1) >>= jp)) =
       evalWithAnswerFn h (jp (labelNode v (.inr (auth0Site wl)))) := by

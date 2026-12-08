@@ -133,7 +133,7 @@ theorem eval_signAttemptM_is_inl_of_layerFails (h : Hash) (skSeed : BitVec 128) 
         change ¬ htLayerFailsAt h skSeed 0 (htTree 0 gd.posNat) (htLeaf 0 (htPosToNat gd.htPos))
           (bgsTopPair h skSeed (htPosToNat gd.htPos)).1 (bgsTopPair h skSeed (htPosToNat gd.htPos)).2
         rw [h1, h2, ← hlf]; exact hl0.1
-      have htop0 := hl0.2.2.2.2.2.2.2.2.1 (by decide)
+      have htop0 := hl0.2.2.2.2.2.2.2.2.2.1 (by decide)
       rw [evalWithAnswerFn_bind] at hres
       generalize hs1 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 1 l0 r0n) = res1
       have hl1 := eval_signHtLayerM_spec h skSeed gd (by decide : 1 < 4) l0 r0n res1 hs1
@@ -144,7 +144,7 @@ theorem eval_signAttemptM_is_inl_of_layerFails (h : Hash) (skSeed : BitVec 128) 
         have hnf1 : ¬ layerFails h skSeed 1 gd.htPos := by
           have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 1 < 4)
           rw [hlf, htop0.1, htop0.2] at hl1; exact hl1.1
-        have htop1 := hl1.2.2.2.2.2.2.2.2.1 (by decide)
+        have htop1 := hl1.2.2.2.2.2.2.2.2.2.1 (by decide)
         rw [evalWithAnswerFn_bind] at hres
         generalize hs2 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 2 l1 r1n) = res2
         have hl2 := eval_signHtLayerM_spec h skSeed gd (by decide : 2 < 4) l1 r1n res2 hs2
@@ -155,7 +155,7 @@ theorem eval_signAttemptM_is_inl_of_layerFails (h : Hash) (skSeed : BitVec 128) 
           have hnf2 : ¬ layerFails h skSeed 2 gd.htPos := by
             have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 2 < 4)
             rw [hlf, htop1.1, htop1.2] at hl2; exact hl2.1
-          have htop2 := hl2.2.2.2.2.2.2.2.2.1 (by decide)
+          have htop2 := hl2.2.2.2.2.2.2.2.2.2.1 (by decide)
           rw [evalWithAnswerFn_bind] at hres
           generalize hs3 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 3 l2 r2n) = res3
           have hl3 := eval_signHtLayerM_spec h skSeed gd (by decide : 3 < 4) l2 r2n res3 hs3
@@ -311,7 +311,7 @@ theorem prob_exists_signIdeal_ne_plain (sk : SecretKey) (D : Finset Query)
     Pr[fun g : D → BitVec 256 =>
         ∃ msg : Message, evalWithAnswerFn (extend D ∅ g) (signIdeal sk msg) ≠
           evalWithAnswerFn (extend D ∅ g) (signIdealPlain sk msg) |
-        tableDraw D] ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+        tableDraw D] ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
   let _ : SampleableType (D → BitVec 256) := tableSampler D
   have hunif : tableDraw D = ($ᵗ (D → BitVec 256) : ProbComp (D → BitVec 256)) := rfl
   rw [hunif, probEvent_uniformSample]
@@ -319,7 +319,7 @@ theorem prob_exists_signIdeal_ne_plain (sk : SecretKey) (D : Finset Query)
       (Fintype.card {ghi : Dhi D → BitVec 256 //
           ∃ msg : Message, evalWithAnswerFn (extend D ∅ ((splitD D).symm (glo, ghi))) (signIdeal sk msg) ≠
             evalWithAnswerFn (extend D ∅ ((splitD D).symm (glo, ghi))) (signIdealPlain sk msg)} : ENNReal) /
-        (Fintype.card (Dhi D → BitVec 256) : ENNReal) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+        (Fintype.card (Dhi D → BitVec 256) : ENNReal) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
     intro glo
     have hc : Fintype.card {ghi : Dhi D → BitVec 256 //
           ∃ msg : Message, evalWithAnswerFn (extend D ∅ ((splitD D).symm (glo, ghi))) (signIdeal sk msg) ≠
@@ -382,9 +382,9 @@ theorem prob_exists_signIdeal_ne_plain (sk : SecretKey) (D : Finset Query)
         (_ / (Fintype.card (Dhi D → BitVec 256) : ENNReal)) / (Fintype.card (Dlo D → BitVec 256) : ENNReal) := by
           apply Finset.sum_congr rfl; intro glo _
           rw [div_eq_mul_inv, ENNReal.mul_inv (Or.inl hloPos) (Or.inl hloTop), div_eq_mul_inv, div_eq_mul_inv]; ring
-    _ ≤ ∑ _glo : Dlo D → BitVec 256, ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) / (Fintype.card (Dlo D → BitVec 256) : ENNReal) :=
+    _ ≤ ∑ _glo : Dlo D → BitVec 256, ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) / (Fintype.card (Dlo D → BitVec 256) : ENNReal) :=
         Finset.sum_le_sum fun glo _ => ENNReal.div_le_div_right (hfiber glo) _
-    _ = ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+    _ = ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
         rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, ENNReal.div_eq_inv_mul,
           ← mul_assoc, ENNReal.mul_inv_cancel hloPos hloTop, one_mul]
 
@@ -417,7 +417,7 @@ attribute [local irreducible] keygenIdeal signIdeal signIdealPlain verifyIdeal
 theorem trimmed_ideal_le_plain (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[= true | (simulateQ shared (gameTrimmed idealProgram Q adv)).run' ∅] ≤
       Pr[= true | (simulateQ shared (gameTrimmed (progWith signPlain) Q adv)).run' ∅] +
-        ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+        ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
   have hsplit : ∀ (progs : Programs M167Sizes),
       Pr[= true | (simulateQ shared (gameTrimmed progs Q adv)).run' ∅] =
         ∑' sk : SecretKey, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)] *
@@ -434,7 +434,7 @@ theorem trimmed_ideal_le_plain (adv : Adversary M167Sizes) (Q : Nat) :
   have hper : ∀ sk : SecretKey,
       Pr[fun b => b = true | (simulateQ shared (gameTrimmedWithSk idealProgram Q adv sk)).run' ∅] ≤
         Pr[fun b => b = true | (simulateQ shared (gameTrimmedWithSk (progWith signPlain) Q adv sk)).run' ∅] +
-          ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+          ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
     intro sk
     let D := SecTransfer.footprint (gameTrimmedWithSk idealProgram Q adv sk) ∪
              SecTransfer.footprint (gameTrimmedWithSk (progWith signPlain) Q adv sk) ∪
@@ -458,11 +458,11 @@ theorem trimmed_ideal_le_plain (adv : Adversary M167Sizes) (Q : Nat) :
           Pr[fun b => b = true | (simulateQ shared (gameTrimmedWithSk idealProgram Q adv sk)).run' ∅]
       ≤ ∑' sk : SecretKey, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)] *
           (Pr[fun b => b = true | (simulateQ shared (gameTrimmedWithSk (progWith signPlain) Q adv sk)).run' ∅] +
-            ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :=
+            ENNReal.ofReal ((1 / 2 : ℝ) ^ 139)) :=
         ENNReal.tsum_le_tsum fun sk => mul_le_mul' le_rfl (hper sk)
     _ = (∑' sk : SecretKey, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)] *
           Pr[fun b => b = true | (simulateQ shared (gameTrimmedWithSk (progWith signPlain) Q adv sk)).run' ∅]) +
-        (∑' sk : SecretKey, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)]) * ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := by
+        (∑' sk : SecretKey, Pr[= sk | ($ᵗ SecretKey : ProbComp SecretKey)]) * ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) := by
         simp_rw [mul_add]; rw [ENNReal.tsum_add, ENNReal.tsum_mul_right]
     _ ≤ _ := by
         gcongr

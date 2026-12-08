@@ -62,7 +62,7 @@ private theorem dec_jal_186 : decodeInstruction 0xc2dff0ef#32 = some (.base (.JA
 private theorem dec_jal_207 : decodeInstruction 0xbadff0ef#32 = some (.base (.JAL .x1 0x1ffbac#21)) := rfl
 private theorem dec_jal_211 : decodeInstruction 0xb9dff0ef#32 = some (.base (.JAL .x1 0x1ffb9c#21)) := rfl
 
-/-! ### Region 0m Loop (`[183..200]`): Unpack 37 Merkle Nodes into `ADDR_NARR[134..170]` -/
+/-! ### Region 0m Loop (`[183..200]`): Unpack 37 Merkle Nodes into `ADDR_NARR[133..170]` -/
 
 theorem us_r0m_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)

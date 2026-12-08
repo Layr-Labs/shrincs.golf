@@ -504,16 +504,16 @@ private theorem checkV1V2Nat_implies_ineq (is0 : Bool) (v1 v2 o u : Nat) (a1z a2
     have hc0 := hds_contrib f40 8 t0 rfl (by rw [ht0.1]; rfl) (fun mu hmu m1h hm1 m2h hm2 => by
       dsimp only [f40] at hmu
       have hmu0 : mu = 0 := by omega
-      subst hmu0; simpa [splitListGet_eq] using (ht0.2 m1h hm1 m2h hm2).2 o ho_le)
+      subst hmu0; simpa [t0, splitListGet_eq] using (ht0.2 m1h hm1 m2h hm2).2 o ho_le)
     have hc1 := hds_contrib f41 4 t1 rfl (by rw [ht1.1]; rfl) (fun mu hmu m1h hm1 m2h hm2 => by
       have hidx : mu * (8 * 8) + (m1h * 8 + m2h) = mu * 64 + m1h * 8 + m2h := by omega
-      simpa [hidx, splitListGet_eq] using (ht1.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
+      simpa [t1, hidx, splitListGet_eq] using (ht1.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
     have hc2 := hds_contrib f42 2 t2 rfl (by rw [ht2.1]; rfl) (fun mu hmu m1h hm1 m2h hm2 => by
       have hidx : mu * (4 * 4) + (m1h * 4 + m2h) = mu * 16 + m1h * 4 + m2h := by omega
-      simpa [hidx, splitListGet_eq] using (ht2.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
+      simpa [t2, hidx, splitListGet_eq] using (ht2.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
     have hc3 := hds_contrib f43 1 t3 rfl (by rw [ht3.1]; rfl) (fun mu hmu m1h hm1 m2h hm2 => by
       have hidx : mu * (2 * 2) + (m1h * 2 + m2h) = mu * 4 + m1h * 2 + m2h := by omega
-      simpa [hidx, splitListGet_eq] using (ht3.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
+      simpa [t3, hidx, splitListGet_eq] using (ht3.2 mu hmu m1h hm1 m2h hm2).2 o ho_le)
     simp only [f40, f41, f42, f43, Nat.cast_ofNat, Nat.cast_one] at hc0 hc1 hc2 hc3
     rw [hc0, hc1, hc2, hc3]
     unfold exactSplitIE; rw [Fin.sum_univ_four]; rfl

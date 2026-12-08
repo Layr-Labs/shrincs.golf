@@ -251,7 +251,7 @@ theorem card_searchSkipVal_none_le {α β : Type} [Fintype α] [DecidableEq α] 
     _ ≤ _ := add_le_add (le_of_eq hL) hR
     _ = _ := by ring
 
-/-! ### 4. Layer numerics (S 2812 row): the per-block failure fraction is at most `qqB l` -/
+/-! ### 4. Layer numerics (2828 row): the per-block failure fraction is at most `qqB l` -/
 
 /-- The value of `qq` under skip rule B (MAIN BUDGETS interface text, LOG.main 01:20Z). -/
 noncomputable def qqB (l : Nat) : ENNReal :=

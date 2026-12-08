@@ -413,13 +413,13 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
       have hmemBr : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemLeafBranch s _
       by_cases hiN : i < htN 3
       · rw [if_pos hiN]
-        have hi416 : i < 422 := by simpa [htN] using hiN
+        have hi422 : i < 422 := by simpa [htN] using hiN
         have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 14) := by
           rw [hu0, SymState.toState_pc]; dsimp only [bl3LeafBranchSym.res, E.eval, CmpOp.eval]
           simp only [hs1, hs3]
           have hge : (!((BitVec.ofNat 64 i).ult 422#64)) = false := by
             rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega), show (422#64 : Word).toNat = 422 from rfl,
-              decide_eq_true hi416]; rfl
+              decide_eq_true hi422]; rfl
           simp only [hge, Bool.false_eq_true, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
         have hstLP := symRun_reloc bl3LeafPrepSym bl3IndepLeafPrep hsubLP u0 hu0pc
           (by dsimp only [Result.obligs, bl3LeafPrepSym.res, Oblig.all])
@@ -534,7 +534,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           (by dsimp only [ExecCost.add, ExecCost.zero]; rw [if_pos hiN]; exact hblk),
           (by dsimp only [ExecCost.add, ExecCost.zero]; rw [if_pos hiN]; exact hcal)⟩
       · rw [if_neg hiN]
-        have hi416 : 422 ≤ i := by simpa [htN] using hiN
+        have hi422 : 422 ≤ i := by simpa [htN] using hiN
         have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 22) := by
           rw [hu0, SymState.toState_pc]; dsimp only [bl3LeafBranchSym.res, E.eval, CmpOp.eval]
           simp only [hs1, hs3]

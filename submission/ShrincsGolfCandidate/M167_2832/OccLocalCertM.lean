@@ -23,23 +23,23 @@ set_option exponentiation.threshold 10000
 
 theorem rowM_len : enumCWM.length = wtM.length := by decide +kernel
 theorem rowM_sum : wtM.sum = 2048 := by decide +kernel
-theorem rowM_small : wtM.sum * ((6 + 1) * (7 + 1) * ((7 + 1) * (4 + 1))) < Coeff.base := by decide +kernel
+theorem rowM_small : wtM.sum * ((7 + 1) * (8 + 1) * ((8 + 1) * (4 + 1))) < Coeff.base := by decide +kernel
 theorem rowM_radix : wtM.sum ^ 7 * 15 ^ 6 < placeBaseGL := by decide +kernel
 
 theorem rowM_enum : ∀ f : List ℕ → ℕ, ∑ w : ValidCW shapeM, f (digOf hmM w) = (enumCWM.map f).sum :=
   fun f => sum_validCWM_eq_enum f
 
 private theorem rowM_chk_fast :
-    let PG := PGL 6 7 7 4 (enumCWM.zip wtM)
+    let PG := PGL 7 8 8 4 (enumCWM.zip wtM)
     ((enumCWM.zip wtM).map (fun p => p.2 *
-      allMasksB placeBaseGL (fun m j => cutK 6 7 7 4 PG m j p.1))).sum =
+      allMasksB placeBaseGL (fun m j => cutK 7 8 8 4 PG m j p.1))).sum =
     (List.range 16).foldr (fun m acc =>
       placeB placeBaseGL schedGL (fun c => sVoVal false m c.1 c.2) + placeBaseGL ^ 28 * acc) 0 := by
   decide +kernel
 
-/-- The packed weighted Horner check, middle rounds (all 16 masks, all 167 target words). -/
+/-- The packed weighted Horner check, middle rounds (all 16 masks, all 212 target words). -/
 theorem rowM_chk : ((enumCWM.zip wtM).map (fun p => p.2 *
-      allMasksB placeBaseGL (fun m j => cutK 6 7 7 4 (PGL 6 7 7 4 (enumCWM.zip wtM)) m j p.1))).sum =
+      allMasksB placeBaseGL (fun m j => cutK 7 8 8 4 (PGL 7 8 8 4 (enumCWM.zip wtM)) m j p.1))).sum =
     (List.range 16).foldr (fun m acc =>
       placeB placeBaseGL schedGL (fun c => sVoVal false m c.1 c.2) + placeBaseGL ^ 28 * acc) 0 :=
   rowM_chk_fast

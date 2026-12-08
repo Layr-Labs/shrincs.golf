@@ -36,6 +36,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgIdealInv
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
+open ShrincsGolfCandidate.M167_2832.Machine.SgWotsCumAProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsSignR11
 open ShrincsGolfCandidate.M167_2832.Machine.BgsSignProof
@@ -121,12 +122,12 @@ structure SgLoopEnv (s : MachineState) (skSeed : BitVec 128) (msg : Message)
   msgM : MsgInMem s msg
   l3   : L3HeapInMem s l3Heap
   topT : TopTargetInMem s l3Heap
-  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 410
-  dpB  : Dp0TableAt s ADDR_DP0_B 11 64 536
+  dpA  : Dp0TableAt s ADDR_DP0_A 11 43 404
+  dpB  : Dp0TableAt s ADDR_DP0_B 10 65 527
   cum  : CumATableAt s
   bL3  : BadL3InMem s badL3
   bL2  : BadL2InMem s badL2
-  sp   : s.getReg .x2 = 0xfff700#64
+  sp   : s.getReg .x2 = 0xfff5c0#64
   s0   : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   s1   : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   s2   : s.getReg .x18 = BitVec.ofNat 64 trial
@@ -208,8 +209,8 @@ theorem SgLoopEnv.preserve {rs : List (Nat × Nat)} {clob : List Reg}
     l3   := l3HeapInMem_of_memEqOutside env.l3 hm (fun r hr => by rcases htab r hr with h1 | h2; left; exact h1; right; omega)
     topT := topTargetInMem_of_memEqOutside env.topT hm htop
     dpA  := env.dpA.of_memEqOutside hm le_rfl (by decide) (by decide) (fun r hr => by rcases htab r hr with h1 | h2; left; simp [ADDR_DP0_A]; omega; right; simp [ADDR_DP0_A]; omega)
-    dpB  := env.dpB.of_memEqOutside hm le_rfl (by decide) (by decide) (fun r hr => by rcases htab r hr with h1 | h2; left; simp [ADDR_DP0_B]; omega; right; simp [ADDR_DP0_B]; omega)
-    cum  := env.cum.of_memEqOutside hm (fun r hr => by rcases htab r hr with h1 | h2; left; omega; right; omega)
+    dpB  := env.dpB.of_memEqOutside hm (by decide) (by decide) (by decide) (fun r hr => by rcases htab r hr with h1 | h2; left; simp [ADDR_DP0_B]; omega; right; simp [ADDR_DP0_B]; omega)
+    cum  := trivial
     bL3  := badL3InMem_of_memEqOutside env.bL3 hm (fun r hr => by rcases hbad r hr with h1 | h2; left; omega; right; omega)
     bL2  := badL2InMem_of_memEqOutside env.bL2 hm (fun r hr => by rcases hbad r hr with h1 | h2; left; omega; right; omega)
     sp   := (hpr .x2 (hclob .x2 (by simp))).trans env.sp
@@ -227,21 +228,21 @@ theorem SgLoopEnv.preserve {rs : List (Nat × Nat)} {clob : List Reg}
 theorem rAt_add_words (r0 : RVal) (trial : Nat) (ht : trial < 2 ^ 64) :
     let lo : Word := BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 trial
     let carry : Word := if lo.ult (BitVec.ofNat 64 (r0.toNat % 2 ^ 64)) then 1#64 else 0#64
-    let hi : Word := ((BitVec.ofNat 64 (r0.toNat / 2 ^ 64) + carry) <<< ((31#64 : Word).toNat % 64)) >>> ((31#64 : Word).toNat % 64)
+    let hi : Word := ((BitVec.ofNat 64 (r0.toNat / 2 ^ 64) + carry) <<< ((32#64 : Word).toNat % 64)) >>> ((32#64 : Word).toNat % 64)
     lo = (rAt r0 trial).extractLsb' 0 64 ∧
     lo = BitVec.ofNat 64 ((rAt r0 trial).toNat % 2 ^ 64) ∧
-    hi = ((rAt r0 trial).extractLsb' 64 33).setWidth 64 ∧
+    hi = ((rAt r0 trial).extractLsb' 64 32).setWidth 64 ∧
     hi = BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) := by
-  have hr0Lt : r0.toNat < 2 ^ 97 := r0.isLt
-  have hrAtN : (rAt r0 trial).toNat = (r0.toNat + trial) % 2 ^ 97 := by
-    unfold rAt; rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : trial < 2 ^ 97)]
+  have hr0Lt : r0.toNat < 2 ^ 96 := r0.isLt
+  have hrAtN : (rAt r0 trial).toNat = (r0.toNat + trial) % 2 ^ 96 := by
+    unfold rAt; rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : trial < 2 ^ 96)]
   have hlo0_lt : r0.toNat % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by decide)
-  have hhi0_lt : r0.toNat / 2 ^ 64 < 2 ^ 33 := by omega
+  have hhi0_lt : r0.toNat / 2 ^ 64 < 2 ^ 32 := by omega
   have hloN : (BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 trial).toNat = (r0.toNat % 2 ^ 64 + trial) % 2 ^ 64 := by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt hlo0_lt, bv_ofNat_toNat_of_lt ht]
   have hlo_eq : BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 trial = BitVec.ofNat 64 ((rAt r0 trial).toNat % 2 ^ 64) := by
     apply BitVec.eq_of_toNat_eq; rw [hloN, bv_ofNat_toNat_of_lt (Nat.mod_lt _ (by decide)), hrAtN]
-    have hdiv : (2 : Nat) ^ 64 ∣ 2 ^ 97 := Nat.pow_dvd_pow 2 (by decide)
+    have hdiv : (2 : Nat) ^ 64 ∣ 2 ^ 96 := Nat.pow_dvd_pow 2 (by decide)
     rw [Nat.mod_mod_of_dvd _ hdiv]; omega
   have hlo_ext : BitVec.ofNat 64 ((rAt r0 trial).toNat % 2 ^ 64) = (rAt r0 trial).extractLsb' 0 64 := by
     apply BitVec.eq_of_toNat_eq; rw [bv_ofNat_toNat_of_lt (Nat.mod_lt _ (by decide)), BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
@@ -255,8 +256,8 @@ theorem rAt_add_words (r0 : RVal) (trial : Nat) (ht : trial < 2 ^ 64) :
     split_ifs <;> omega
   have hhi_eq : (((BitVec.ofNat 64 (r0.toNat / 2 ^ 64) +
       (if (BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 trial).ult (BitVec.ofNat 64 (r0.toNat % 2 ^ 64)) then 1#64 else 0#64))
-      <<< ((31#64 : Word).toNat % 64)) >>> ((31#64 : Word).toNat % 64)) = BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) := by
-    rw [hult, show (31#64 : Word).toNat % 64 = 31 from rfl]
+      <<< ((32#64 : Word).toNat % 64)) >>> ((32#64 : Word).toNat % 64)) = BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) := by
+    rw [hult, show (32#64 : Word).toNat % 64 = 32 from rfl]
     apply BitVec.eq_of_toNat_eq
     have haddN : (BitVec.ofNat 64 (r0.toNat / 2 ^ 64) + if decide (2 ^ 64 ≤ r0.toNat % 2 ^ 64 + trial) = true then 1#64 else 0#64).toNat =
         (r0.toNat + trial) / 2 ^ 64 := by
@@ -268,15 +269,15 @@ theorem rAt_add_words (r0 : RVal) (trial : Nat) (ht : trial < 2 ^ 64) :
         rw [if_neg hc, Nat.add_zero] at hsum; exact hsum
     rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, haddN, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow,
       bv_ofNat_toNat_of_lt (by have := (rAt r0 trial).isLt; omega), hrAtN]
-    have hmod : (((r0.toNat + trial) / 2 ^ 64) * 2 ^ 31 % 2 ^ 64) / 2 ^ 31 = ((r0.toNat + trial) / 2 ^ 64) % 2 ^ 33 := by
-      have h1 : (2 : Nat) ^ 64 = 2 ^ 33 * 2 ^ 31 := by decide
+    have hmod : (((r0.toNat + trial) / 2 ^ 64) * 2 ^ 32 % 2 ^ 64) / 2 ^ 32 = ((r0.toNat + trial) / 2 ^ 64) % 2 ^ 32 := by
+      have h1 : (2 : Nat) ^ 64 = 2 ^ 32 * 2 ^ 32 := by decide
       rw [h1, Nat.mul_mod_mul_right, Nat.mul_div_cancel _ (by decide)]
     rw [hmod]
-    have h2 : (2 : Nat) ^ 97 = 2 ^ 33 * 2 ^ 64 := by decide
+    have h2 : (2 : Nat) ^ 96 = 2 ^ 32 * 2 ^ 64 := by decide
     rw [h2, Nat.mod_mul_left_div_self]
-  have hhi_ext : BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) = ((rAt r0 trial).extractLsb' 64 33).setWidth 64 := by
+  have hhi_ext : BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) = ((rAt r0 trial).extractLsb' 64 32).setWidth 64 := by
     apply BitVec.eq_of_toNat_eq
-    have hlt : (rAt r0 trial).toNat / 2 ^ 64 < 2 ^ 33 := by have := (rAt r0 trial).isLt; omega
+    have hlt : (rAt r0 trial).toNat / 2 ^ 64 < 2 ^ 32 := by have := (rAt r0 trial).isLt; omega
     rw [bv_ofNat_toNat_of_lt (by omega), BitVec.toNat_setWidth, BitVec.extractLsb'_toNat,
       Nat.shiftRight_eq_div_pow, Nat.mod_eq_of_lt hlt, Nat.mod_eq_of_lt (by omega)]
   exact ⟨hlo_eq.trans hlo_ext, hlo_eq, hhi_eq.trans hhi_ext, hhi_eq⟩
@@ -338,18 +339,18 @@ theorem signAttemptParsedM_eq_bind_signHtAllM (skSeed : BitVec 128) (l3Heap : L3
   apply congrArg (Bind.bind _); funext res0; cases res0 with
   | none => simp only [pure_bind]
   | some v0 =>
-    rcases v0 with ⟨r0, a0, s0, c0, m0, l0, r0n⟩
+    rcases v0 with ⟨r0, a0, ⟨s0a, s0b⟩, c0, m0, l0, r0n⟩
     simp only [bind_assoc]; apply congrArg (Bind.bind _); funext res1; cases res1 with
     | none => simp only [pure_bind]
     | some v1 =>
-      rcases v1 with ⟨r1, a1, s1, c1, m1, l1, r1n⟩
+      rcases v1 with ⟨r1, a1, ⟨s1a, s1b⟩, c1, m1, l1, r1n⟩
       simp only [bind_assoc]; apply congrArg (Bind.bind _); funext res2; cases res2 with
       | none => simp only [pure_bind]
       | some v2 =>
-        rcases v2 with ⟨r2, a2, s2, c2, m2, l2, r2n⟩
+        rcases v2 with ⟨r2, a2, ⟨s2a, s2b⟩, c2, m2, l2, r2n⟩
         simp only [bind_assoc]; apply congrArg (Bind.bind _); funext res3; cases res3 with
         | none => simp only [pure_bind]
-        | some v3 => rcases v3 with ⟨r3, a3, s3, c3, m3, _, _⟩; simp only [pure_bind, List.append_assoc]
+        | some v3 => rcases v3 with ⟨r3, a3, ⟨s3a, s3b⟩, c3, m3, _, _⟩; simp only [pure_bind, List.append_assoc]
 
 theorem parsedSigInMem_of_bgs_ht {t : MachineState} {r : RVal} {authTopRem : Nat}
     {step1Guard : Node} {bgsEdges bgsMerkle : List Node}
@@ -359,7 +360,7 @@ theorem parsedSigInMem_of_bgs_ht {t : MachineState} {r : RVal} {authTopRem : Nat
     (hat0 : t.getMem ADDR_CARRY_REM = BitVec.ofNat 64 (authTopRem % 2 ^ 64))
     (hat8 : t.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (authTopRem / 2 ^ 64))
     (hs1G : NodeAt t ADDR_NARR step1Guard)
-    (hbE : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 bgsEdges)
+    (hbE : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 bgsEdges)
     (hbM : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 bgsMerkle)
     (hht : HtSignOkMem t rHts a0Rems s1s htChs htMks) :
     ParsedSigInMem t (mkParsedSig r rHts authTopRem a0Rems
@@ -374,7 +375,7 @@ theorem parsedSigInMem_of_bgs_ht {t : MachineState} {r : RVal} {authTopRem : Nat
       simpa [mkParsedSig, ParsedSig.carryRem, show 16 * (c' + 1) = 16 + 16 * c' by omega] using ha0s c' hc4
   · intro ⟨i, hi⟩
     unfold N_CHAIN_LIKE at hi
-    by_cases h5 : i < 5
+    by_cases h9 : i < 9
     · simp only [ParsedSig.chainLike, mkParsedSig, show i < N_STEP1 by unfold N_STEP1; omega, ↓reduceDIte]
       cases i with
       | zero => simpa using hs1G
@@ -383,16 +384,16 @@ theorem parsedSigInMem_of_bgs_ht {t : MachineState} {r : RVal} {authTopRem : Nat
         rwa [BitVec.add_assoc, show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, bv_ofNat_add,
           show 32 + 32 * i' = 32 * (i' + 1) by omega] at h
     · simp only [ParsedSig.chainLike, mkParsedSig, show ¬ (i < N_STEP1) by unfold N_STEP1; omega, ↓reduceDIte]
-      by_cases h51 : i < 51
-      · have hlt : i - 5 < bgsEdges.length := by rw [hbE.1]; omega
+      by_cases h55 : i < 55
+      · have hlt : i - 9 < bgsEdges.length := by rw [hbE.1]; omega
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_left hlt, ← List.getD_eq_getElem?_getD]
-        have h := hbE.2 (i - 5) (by omega)
-        rwa [BitVec.add_assoc, bv_ofNat_add, show 32 * 5 + 32 * (i - 5) = 32 * i by omega] at h
-      · have hge : bgsEdges.length ≤ i - 5 := by rw [hbE.1]; omega
+        have h := hbE.2 (i - 9) (by omega)
+        rwa [BitVec.add_assoc, bv_ofNat_add, show 32 * 9 + 32 * (i - 9) = 32 * i by omega] at h
+      · have hge : bgsEdges.length ≤ i - 9 := by rw [hbE.1]; omega
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_right hge, ← List.getD_eq_getElem?_getD, hbE.1,
-          show i - 5 - 46 = i - 51 by omega]
-        have h := hchs.2 (i - 51) (by omega)
-        rwa [BitVec.add_assoc, bv_ofNat_add, show 32 * 51 + 32 * (i - 51) = 32 * i by omega] at h
+          show i - 9 - 46 = i - 55 by omega]
+        have h := hchs.2 (i - 55) (by omega)
+        rwa [BitVec.add_assoc, bv_ofNat_add, show 32 * 55 + 32 * (i - 55) = 32 * i by omega] at h
   · intro ⟨j, hj⟩
     unfold N_MERKLE_UNCARRY at hj
     simp only [mkParsedSig]

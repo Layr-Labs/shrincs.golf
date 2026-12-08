@@ -4,10 +4,10 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigR0
 # `M167_2832` Pack-Signature Regions 1–2 & Full Fields Composition (`SgPackSigFields.lean`)
 
 Proves:
-1. `ps_r1_loop_spec` (`pack_sig` insns `103..118`: 5 carry rems → bytes `2550..2630`).
+1. `ps_r1_loop_spec` (`pack_sig` insns `103..118`: 5 carry rems → bytes `2550..2615`).
 2. `ps_r2_spec` (`pack_sig` insns `119..143`: `r` lo96 + `mid7` → `digs[9]` + `mid128` → bytes `2615..2658`).
 3. `ps_fields_spec` (`pack_sig` insns `10..143`: combines `init_digs`, `r0c`, `r0m`, `r1`, `r2` into
-   `SigBytesAt t p 2643` and `SmallDigsAt t p`).
+   `SigBytesAt t p 2658` and `SmallDigsAt t p`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgPackSigFields
@@ -20,10 +20,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
-open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
-open ShrincsGolfCandidate.M167_2832.Machine.SgBgsSignR11
-open ShrincsGolfCandidate.M167_2832.Machine.SgHtLeafSkipProof
-open ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeBase
 open ShrincsGolfCandidate.M167_2832.Machine.SgPackSigCommon
 open ShrincsGolfCandidate.M167_2832.Machine.SgPackSigR0
 
@@ -89,7 +85,7 @@ private theorem ps_r1_loop {image : Image} (hc : PackSigCode image) (p : ParsedS
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     have hstA1 := symRun_reloc psR1Arg1Sym psIndepR1Arg1 (CodeAt.sub hc.ps 107 3 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, psR1Arg1Sym.res, Oblig.holds, Addr.eval, E.eval]
-          rw [h20, BitVec.add_zero]; exact bgsAccessValid8 (by rw [hcarN0]; omega) (by rw [hcarN0]; omega))
+          rw [h20, BitVec.add_zero]; exact ps_accessValid8 (by rw [hcarN0]; omega) (by rw [hcarN0]; omega))
     set s1 := psR1Arg1Sym.res.st.toState s (psR1Arg1Sym.res.pc.eval s + ((base + 0x1ac#64) - 0x1000#64))
     have hs1pc : s1.pc = base + BitVec.ofNat 64 (4 * 110) := by
       rw [SymState.toState_pc]; dsimp only [psR1Arg1Sym.res, E.eval]; exact bv_reloc_off base 0x1ac#64 0x100c#64 0x1b8#64 (by decide)
@@ -109,7 +105,7 @@ private theorem ps_r1_loop {image : Image} (hc : PackSigCode image) (p : ParsedS
       (fun r hr => by simp at hr; subst hr; right; decide) (fun r hr => by simp at hr; subst hr; right; decide)
     have hstA2 := symRun_reloc psR1Arg2Sym psIndepR1Arg2 (CodeAt.sub hc.ps 111 3 (by decide)) s2 hs2pc
       (by dsimp only [Result.obligs, Oblig.all, psR1Arg2Sym.res, Oblig.holds, Addr.eval, E.eval]
-          rw [(hs2pr .x20 (by decide)).trans h20]; exact bgsAccessValid8 (by rw [hcarN8]; omega) (by rw [hcarN8]; omega))
+          rw [(hs2pr .x20 (by decide)).trans h20]; exact ps_accessValid8 (by rw [hcarN8]; omega) (by rw [hcarN8]; omega))
     set s3 := psR1Arg2Sym.res.st.toState s2 (psR1Arg2Sym.res.pc.eval s2 + ((base + 0x1bc#64) - 0x1000#64))
     have hs3pc : s3.pc = base + BitVec.ofNat 64 (4 * 114) := by
       rw [SymState.toState_pc]; dsimp only [psR1Arg2Sym.res, E.eval]; exact bv_reloc_off base 0x1bc#64 0x100c#64 0x1c8#64 (by decide)
@@ -442,7 +438,7 @@ theorem ps_fields_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig)
       t.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2642 ∧
       t.getReg .x19 = ADDR_SMALL_DIGS ∧
       RegsPreserved psFieldsClob s t ∧
-      MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fb0)] s t ∧
+      MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fa8)] s t ∧
       (Encodable p → SigBytesAt t p 2642) ∧
       (Encodable p → SmallDigsAt t p) := by
   -- 1. init_digs (`10..38`)
@@ -481,7 +477,7 @@ theorem ps_fields_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig)
       (fun k hk => by rw [hs4pr .x22 (by decide), hs3pr .x22 (by decide)]; exact hs2_22 k hk)
       (fun k hk => by rw [hs4pr .x23 (by decide), hs3pr .x23 (by decide)]; exact hs2_23 k hk)
       (fun k hk => by rw [hs4pr .x21 (by decide), hs3pr .x21 (by decide)]; exact hs2_21 k hk) hs4sig
-  have hmAll : MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fb0)] s t :=
+  have hmAll : MemEqOutside [(0x50, 0xb60), (0x1a00, 0x1fa8)] s t :=
     ((((hs1m.sgWeaken (fun r hr => by simp at hr; subst hr; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, by decide⟩)).trans
       (hs2m.sgWeaken (fun r hr => by simp at hr; rcases hr with rfl | rfl; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by decide, by decide⟩))).trans
       (hs3m.sgWeaken (fun r hr => by simp at hr; rcases hr with rfl | rfl; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩; exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by decide, le_rfl⟩))).trans

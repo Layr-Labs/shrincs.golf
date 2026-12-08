@@ -37,7 +37,7 @@ def PisTransfer (F : PisFamily) : Prop :=
   ∀ (adv : Adversary M167Sizes) (Q : Nat),
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
       Pr[= true | sampleFullSecretsPIS F (allDomain Q adv) >>= fun ω =>
-        (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)
+        (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 139)
 
 theorem pisFamily_start (a : Fin 4 → BitVec 128) (c : Fin 22) :
     pisFamily.start a c = pisStart (a 0) (a 1) (a 2) (a 3) c.val := rfl

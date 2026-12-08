@@ -12,11 +12,11 @@ import Mathlib.Algebra.BigOperators.Fin
 
 Generic bounded-composition suffix DP + lexicographic unrank/rank bijection instantiated on all
 three `M167_2832` BGS-CC shapes:
-- `shape0` (`r = 0`): `L = 4` GL, caps `(6, 8, 9, 9)`, `E = 11`, `BGS_CW0 = 311` codewords; weighted law: rank radix
+- `shape0` (`r = 0`): `L = 4` GL, caps `(7, 9, 10, 10)`, `E = 12`, `BGS_CW0 = 402` codewords; weighted law: rank radix
   `BGS_N0 = 512`.
-- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(6, 7, 7, 4)`, `E = 9`, `BGS_CWM = 167` codewords; weighted law: rank radix
+- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(7, 8, 8, 4)`, `E = 10`, `BGS_CWM = 212` codewords; weighted law: rank radix
   `BGS_NM = 2048`.
-- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(9, 14, 19)`, `E = 20`, `BGS_CWL = 143` codewords; weighted law:
+- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(10, 16, 20)`, `E = 21`, `BGS_CWL = 171` codewords; weighted law:
   rank radix `BGS_NL = 512`.
 - Weighted codeword law (all rounds `0..11`): cumulative table, fibered rank map `wordOfRank`,
   `rankSigmaEquiv`, the round unrankers through `cumIdx`, and the `enumCW4`/`enumCW3` order lemmas.
@@ -290,7 +290,7 @@ noncomputable def unrankCWEquiv (sh : BgsShape) : Fin (sw sh 0 sh.E) ≃ ValidCW
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨unrankCW_inj sh, by rw [Fintype.card_fin, card_validCW]⟩)
 
-/-! ### The Three Concrete `M167_2832` Shapes (`CW0 = 311`, `CWm = 167`, `CWl = 143` codewords) -/
+/-! ### The Three Concrete `M167_2832` Shapes (`CW0 = 402`, `CWm = 212`, `CWl = 171` codewords) -/
 
 def shape0 : BgsShape := ⟨4, fun j => cap0 j.val, BGS_E0, BGS_CW0⟩
 def shapeM : BgsShape := ⟨4, fun j => capM j.val, BGS_EM, BGS_CWM⟩

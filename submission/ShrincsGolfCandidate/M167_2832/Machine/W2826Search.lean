@@ -24,22 +24,23 @@ set_option linter.unusedSimpArgs false
 
 /-- Search body: words `0..24` of `cw_wsearch` (identical in the sign and verify images). -/
 def CODE_cw_wsearch_body : List (BitVec 32) := [
-  0x01000337#32, 0xb1830313#32, 0x13700e13#32, 0x00050e63#32, 0x27030313#32, 0x0a700e13#32, 0x00100293#32, 0x00550663#32,
-  0x15030313#32, 0x08f00e13#32, 0x00000393#32, 0x00100f93#32, 0x407e0eb3#32, 0x03fe8663#32, 0x01c38eb3#32, 0x001ede93#32,
-  0x001e9f13#32, 0x01e30f33#32, 0x000f5f03#32, 0x01e5e663#32, 0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32,
-  0x00038593#32
+  0x01000337#32, 0x9d830313#32, 0x0e300e13#32, 0x00050e63#32, 0x32630313#32,
+  0x0d400e13#32, 0x00100293#32, 0x00550663#32, 0x1aa30313#32, 0x05d00e13#32,
+  0x00000393#32, 0x00100f93#32, 0x407e0eb3#32, 0x03fe8663#32, 0x01c38eb3#32,
+  0x001ede93#32, 0x001e9f13#32, 0x01e30f33#32, 0x000f5f03#32, 0x01e5e663#32,
+  0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32, 0x00038593#32
 ]
 
 /-- Registers the search may write (a subset of `unrankCwClob`). -/
 def wsClob : List Reg := [.x5, .x6, .x7, .x11, .x28, .x29, .x30, .x31]
 
-/-- Table base for shape `sh < 3`: `DATA_BASE + 0x418` (r0, 312), `+ 0x688` (mid, 168), `+ 0x7d8` (r11, 144). -/
+/-- Table base for shape `sh < 3`: `DATA_BASE + 0x418` (r0, 403), `+ 0x73e` (mid, 213), `+ 0x8e8` (r11, 172). -/
 def wsTab (sh : Nat) : Word :=
-  if sh = 0 then 0xfffb18#64 else if sh = 1 then 0xfffd88#64 else 0xfffed8#64
+  if sh = 0 then 0xfff9d8#64 else if sh = 1 then 0xfffcfe#64 else 0xfffea8#64
 
-/-- Number of table intervals (`N`): 311 for shape 0, 167 for shape 1, 143 for shape 2. -/
+/-- Number of table intervals (`N`): 402 for shape 0, 212 for shape 1, 171 for shape 2. -/
 def wsN (sh : Nat) : Nat :=
-  if sh = 0 then 311 else if sh = 1 then 167 else 143
+  if sh = 0 then 227 else if sh = 1 then 212 else 93
 
 private def wsB0 : List (BitVec 32) := CODE_cw_wsearch_body.take 4
 private def wsB1 : List (BitVec 32) := (CODE_cw_wsearch_body.drop 4).take 4
@@ -316,8 +317,8 @@ theorem ws_loop_spec {image : Image} {base : Word}
 
 private theorem ws_tab_valid (sh : Nat) (hsh : sh < 3) (k : Nat) (hk : k ≤ wsN sh) :
     accessValid (wsTab sh + BitVec.ofNat 64 (2 * k)) 2 = true := by
-  have hN : wsN sh ≤ 311 := by unfold wsN; split <;> (try split) <;> omega
-  have hT : (wsTab sh).toNat ≤ 0xfffed8 ∧ (wsTab sh).toNat % 2 = 0 ∧ (wsTab sh).toNat + 2 * wsN sh + 2 ≤ 0x1000000 := by
+  have hN : wsN sh ≤ 227 := by unfold wsN; split <;> (try split) <;> omega
+  have hT : (wsTab sh).toNat ≤ 0xfffea8 ∧ (wsTab sh).toNat % 2 = 0 ∧ (wsTab sh).toNat + 2 * wsN sh + 2 ≤ 0x1000000 := by
     rcases (show sh = 0 ∨ sh = 1 ∨ sh = 2 by omega) with rfl | rfl | rfl <;> decide
   have hadd : (wsTab sh + BitVec.ofNat 64 (2 * k)).toNat = (wsTab sh).toNat + 2 * k := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 2 * k < 2 ^ 64),
@@ -340,15 +341,15 @@ theorem cwWSearch_spec {image : Image} {base : Word}
       t.pc = base + BitVec.ofNat 64 (4 * 25) ∧
       (∃ i, i < wsN sh ∧ cum sh i ≤ r ∧ r < cum sh (i + 1) ∧ t.getReg .x11 = BitVec.ofNat 64 i) ∧
       RegsPreserved wsClob s t ∧ (∀ a, t.getMem a = s.getMem a) := by
-  -- `[0..3]`: x6 = TAB0, x28 = 311, branch on sh = 0 -> [10]
+  -- `[0..3]`: x6 = TAB0, x28 = 402, branch on sh = 0 -> [10]
   have hsub0 : CodeAt image base wsB0 := by simpa [wsB0] using CodeAt.sub hcode 0 4 (by decide)
   have hst0 := symRun_reloc wsSym0 wsIndep0 hsub0 s hpc (by simp [Result.obligs, wsSym0.res, Oblig.all])
   set u0 := wsSym0.res.st.toState s _ with hu0
   have hp0 : RegsPreserved [.x6, .x28] s u0 := SymState.regsPreserved wsPres0 s _
   have hm0 : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil wsMem0 s _
-  have hu0_6 : u0.getReg .x6 = 0xfffb18#64 := by
+  have hu0_6 : u0.getReg .x6 = 0xfff9d8#64 := by
     simp only [hu0, SymState.toState_getReg, wsSym0.res, RegFile.get, E.eval, BinOp.eval]
-  have hu0_28 : u0.getReg .x28 = 311#64 := by
+  have hu0_28 : u0.getReg .x28 = 227#64 := by
     simp only [hu0, SymState.toState_getReg, wsSym0.res, RegFile.get, E.eval, BinOp.eval]
   have hu0_10 : u0.getReg .x10 = BitVec.ofNat 64 sh := by rw [hp0 .x10 (by decide), ha0]
   have hu0_11 : u0.getReg .x11 = BitVec.ofNat 64 r := by rw [hp0 .x11 (by decide), ha1]
@@ -394,16 +395,16 @@ theorem cwWSearch_spec {image : Image} {base : Word}
           rcases (show sh = 1 ∨ sh = 2 by omega) with rfl | rfl <;> rfl
         simp only [hu0, SymState.toState_pc, wsSym0.res, E.eval, CmpOp.eval, RegFile.get, ha0, hne0, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_eq base _ _ rfl
-      -- `[4..7]`: x6 += 624, x28 = 167, x5 = 1, beq x10, x5 -> [10]
+      -- `[4..7]`: x6 += 806, x28 = 212, x5 = 1, beq x10, x5 -> [10]
       have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 4)) wsB1 := by
         simpa [wsB1] using CodeAt.sub hcode 4 4 (by decide)
       have hst1 := symRun_reloc wsSym1 wsIndep1 hsub1 u0 hu0pc (by simp [Result.obligs, wsSym1.res, Oblig.all])
       set u1 := wsSym1.res.st.toState u0 _ with hu1
       have hp1 : RegsPreserved [.x5, .x6, .x28] u0 u1 := SymState.regsPreserved wsPres1 u0 _
       have hm1 : ∀ a, u1.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil wsMem1, hm0]
-      have hu1_6 : u1.getReg .x6 = 0xfffd88#64 := by
+      have hu1_6 : u1.getReg .x6 = 0xfffcfe#64 := by
         simp only [hu1, SymState.toState_getReg, wsSym1.res, RegFile.get, E.eval, BinOp.eval, hu0_6]; rfl
-      have hu1_28 : u1.getReg .x28 = 167#64 := by
+      have hu1_28 : u1.getReg .x28 = 212#64 := by
         simp only [hu1, SymState.toState_getReg, wsSym1.res, RegFile.get, E.eval, BinOp.eval]
       have hu1_11 : u1.getReg .x11 = BitVec.ofNat 64 r := by rw [hp1 .x11 (by decide), hu0_11]
       have hpre1 : RegsPreserved [.x5, .x6, .x28] s u1 := hp0.trans hp1 (by decide) (by decide)
@@ -435,7 +436,7 @@ theorem cwWSearch_spec {image : Image} {base : Word}
         · simp only [hu2, SymState.toState_getReg, wsSym2.res, RegFile.get, E.eval, BinOp.eval, hu1_6, hsh2]; rfl
         · simp only [hu2, SymState.toState_getReg, wsSym2.res, RegFile.get, E.eval, BinOp.eval, hsh2]; rfl
   obtain ⟨v, nv, hnv, hsv, hvpc, hv6, hv28, hv7, hv31, hv11, hpv, hmv⟩ := hhead
-  have hN : wsN sh ≤ 311 ∧ 0 < wsN sh := by unfold wsN; split <;> (try split) <;> omega
+  have hN : wsN sh ≤ 227 ∧ 0 < wsN sh := by unfold wsN; split <;> (try split) <;> omega
   obtain ⟨w, nw, hnw, hsw, hwpc, ⟨i, hi0, hiN, hci, hci1, hw7⟩, hpw, hmw⟩ :=
     ws_loop_spec hcode (wsTab sh) (wsN sh) (cum sh) r hr64 (by omega) (ws_tab_valid sh hsh)
       hcum16 9 0 (wsN sh) v hN.2 le_rfl (by omega) (by rw [hcum0]; omega) hrW

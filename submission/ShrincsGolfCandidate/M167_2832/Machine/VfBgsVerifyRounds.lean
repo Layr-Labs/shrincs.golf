@@ -449,11 +449,11 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
           show BitVec.ofNat 64 (4 * 67) + 4#64 = BitVec.ofNat 64 (4 * 68) from rfl]
         exact bv_ret_align hcode 68
       have hst1 := hsig.step1 ⟨0, by decide⟩
-      have hd2_le : (gd.roundDigits 11).getD 2 0 ≤ 19 := gd_round11_d2_le gd
+      have hd2_le : (gd.roundDigits 11).getD 2 0 ≤ 16 := gd_round11_d2_le gd
       have hu5_d2 : u5.getMem 4688#64 = BitVec.ofNat 64 ((gd.roundDigits 11).getD 2 0) := by
         rw [show (4688#64 : Word) = ADDR_BGS_DIGS + 16#64 from rfl, hmem5]; exact hdigs4 2 (by decide)
       have hrc11 := runChain_spec hrc u5j hu5jpc KIND_BGS_GUARD 11 (gd.leaf 11) 2
-        (bgsWord1 gd.posNat 0 (gd.owner 11)) (19 - (gd.roundDigits 11).getD 2 0)
+        (bgsWord1 gd.posNat 0 (gd.owner 11)) (16 - (gd.roundDigits 11).getD 2 0)
         ((gd.roundDigits 11).getD 2 0) true (p.step1 ⟨0, by decide⟩) (by omega)
         (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
             simp only [hu5a, SymState.toState_getReg, bvSymRLeaf11Pre.res, RegFile.get, E.eval, Addr.eval, hmem5]

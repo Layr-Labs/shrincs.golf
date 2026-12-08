@@ -32,7 +32,7 @@ set_option linter.unusedSimpArgs false
 /-- Total memory footprint of `bgs_sign`. -/
 def bgsSignRange (sp : Word) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000, 0x2018),
-   (0x2000 + 32 * 5, 0x2000 + 32 * 51), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
+   (0x2000 + 32 * 9, 0x2000 + 32 * 55), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
    (0x58000, 0x5c600), (sp.toNat - 224, sp.toNat)]
 
 private def bsProlABlk  : List (BitVec 32) := (CODE_bgs_sign.drop 0).take 6
@@ -153,7 +153,7 @@ theorem bs_prologue {image : Image} (hc : BgsSignCode image) (sp : Word)
       bsFrameSaved s s1 sp' ∧
       MemEqOutside [(sp.toNat - 80, sp.toNat)] s s1 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_bgs_sign
   set sp' := sp + 0xffffffffffffffb0#64
   have hsp'_n : sp'.toNat = sp.toNat - 80 := by
@@ -812,7 +812,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
       NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 136)) topSib ∧
       MemEqOutside [(0x2000 + 32 * 136, 0x2000 + 32 * 136 + 24)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff5c0 := rfl
   set base := SG_PC_bgs_sign
   set sibIdx := (uInit / 8) ^^^ 1
   have hsib_lt : sibIdx < 2 := by

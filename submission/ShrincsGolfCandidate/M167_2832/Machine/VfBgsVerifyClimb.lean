@@ -201,9 +201,9 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
       hx2, hx21, hx25, hshMem, show (3#64 : Word).toNat % 64 = 3 from rfl]
     rw [BitVec.add_assoc _ (BitVec.ofNat 64 L - BitVec.ofNat 64 k), hd_eq,
       bv_shl_ofNat_eq (bgsSh ri) 3 (by decide) (by omega),
-      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16775488#64,
-      BitVec.add_assoc 16775488#64, bv_ofNat_add,
-      show (16775488#64 : Word) = DATA_BASE + RO_BGS_META by decide]
+      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16775168#64,
+      BitVec.add_assoc 16775168#64, bv_ofNat_add,
+      show (16775168#64 : Word) = DATA_BASE + RO_BGS_META by decide]
     exact congrArg (DATA_BASE + RO_BGS_META + BitVec.ofNat 64 ·) (by omega)
   have hf99 : fetch image u1 = some (.base (.LBU .x27 .x5 0#12)) := by
     rw [CodeAt.fetch_at hcode 99 0x0002cd83#32 bv_insn_99 u1 hu1pc]; rfl
@@ -375,18 +375,18 @@ private theorem bv_climb_part2_spec {image : Image} {base sp : Word}
         hx2, hx12, beq_iff_eq, ↓reduceIte]
   have hchainIdx : 4 * ri + d < N_CHAINS := by
     unfold bgsRoundL at hd_lt; unfold N_CHAINS; split_ifs at hd_lt <;> omega
-  have hnaAddr : (((BitVec.ofNat 64 ri <<< 2) + 5#64 + BitVec.ofNat 64 d) <<< 5) + (8192#64 : Word) =
-      ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))) := by
-    rw [BitVec.add_comm, bv_shl_ofNat_eq ri 2 (by decide) (by omega), show (5#64 : Word) = BitVec.ofNat 64 5 from rfl,
+  have hnaAddr : (((BitVec.ofNat 64 ri <<< 2) + 9#64 + BitVec.ofNat 64 d) <<< 5) + (8192#64 : Word) =
+      ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))) := by
+    rw [BitVec.add_comm, bv_shl_ofNat_eq ri 2 (by decide) (by omega), show (9#64 : Word) = BitVec.ofNat 64 9 from rfl,
       bv_ofNat_add, bv_ofNat_add, bv_shl_ofNat_eq _ 5 (by decide) (by omega)]
     exact congrArg (ADDR_NARR + BitVec.ofNat 64 ·) (by omega)
-  have hnaAddr8 : (((BitVec.ofNat 64 ri <<< 2) + 5#64 + BitVec.ofNat 64 d) <<< 5) + (8200#64 : Word) =
-      ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))) + 8#64 := by
+  have hnaAddr8 : (((BitVec.ofNat 64 ri <<< 2) + 9#64 + BitVec.ofNat 64 d) <<< 5) + (8200#64 : Word) =
+      ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))) + 8#64 := by
     rw [show (8200#64 : Word) = 8192#64 + 8#64 from rfl, ← BitVec.add_assoc, hnaAddr]
-  have hnaAddr16 : (((BitVec.ofNat 64 ri <<< 2) + 5#64 + BitVec.ofNat 64 d) <<< 5) + (8208#64 : Word) =
-      ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))) + 16#64 := by
+  have hnaAddr16 : (((BitVec.ofNat 64 ri <<< 2) + 9#64 + BitVec.ofNat 64 d) <<< 5) + (8208#64 : Word) =
+      ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))) + 16#64 := by
     rw [show (8208#64 : Word) = 8192#64 + 16#64 from rfl, ← BitVec.add_assoc, hnaAddr]
-  have hna_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d)))).toNat = 0x2000 + 32 * (5 + (4 * ri + d)) := by
+  have hna_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d)))).toNat = 0x2000 + 32 * (9 + (4 * ri + d)) := by
     rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
   have hdigAddr : (4672#64 : Word) + (BitVec.ofNat 64 d <<< 3) = ADDR_BGS_DIGS + BitVec.ofNat 64 (8 * d) := by
     rw [bv_shl_ofNat_eq d 3 (by decide) (by omega)]
@@ -395,12 +395,12 @@ private theorem bv_climb_part2_spec {image : Image} {base sp : Word}
     rw [BitVec.add_comm]; exact hdigAddr
   have hdig_toNat : (ADDR_BGS_DIGS + BitVec.ofNat 64 (8 * d)).toNat = 0x1240 + 8 * d := by
     rw [BitVec.toNat_add, show ADDR_BGS_DIGS.toNat = 0x1240 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
-  have hna_v0 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d)))) 8 = true :=
+  have hna_v0 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d)))) 8 = true :=
     accessValid_of_nat _ 8 (by rw [hna_toNat]; unfold MEMORY_BYTES; omega) (by rw [hna_toNat]; omega)
-  have hna_v8 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))) + 8#64) 8 = true :=
+  have hna_v8 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))) + 8#64) 8 = true :=
     accessValid_of_nat _ 8 (by rw [BitVec.toNat_add, hna_toNat, show (8#64 : Word).toNat = 8 from rfl]; unfold MEMORY_BYTES; omega)
       (by rw [BitVec.toNat_add, hna_toNat, show (8#64 : Word).toNat = 8 from rfl]; omega)
-  have hna_v16 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))) + 16#64) 8 = true :=
+  have hna_v16 : accessValid (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))) + 16#64) 8 = true :=
     accessValid_of_nat _ 8 (by rw [BitVec.toNat_add, hna_toNat, show (16#64 : Word).toNat = 16 from rfl]; unfold MEMORY_BYTES; omega)
       (by rw [BitVec.toNat_add, hna_toNat, show (16#64 : Word).toNat = 16 from rfl]; omega)
   have hdig_v : accessValid (ADDR_BGS_DIGS + BitVec.ofNat 64 (8 * d)) 8 = true :=
@@ -416,7 +416,7 @@ private theorem bv_climb_part2_spec {image : Image} {base sp : Word}
   have hregSib : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u5 u6 :=
     SymState.regsPreserved bvPresCSib u5 _
   have hmem6 : ∀ a, u6.getMem a = u5.getMem a := SymState.memEq_of_nil bvMemCSib u5 _
-  have hnaNode : NodeAt u5 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + (4 * ri + d))))
+  have hnaNode : NodeAt u5 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + (4 * ri + d))))
       ((sliceChains p (bgsRoundEdgeOff ri) L).getD d 0) := by
     rw [sliceChains_bgs_getD p ri d hri hd_lt]
     have hsn := hsig.chains ⟨4 * ri + d, hchainIdx⟩

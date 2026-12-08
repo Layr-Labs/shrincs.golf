@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.L3HeapProof
 # `M167_2832` RV64IM Keygen Bisimulation Proof (`KeygenProof.lean`)
 
 Proves exact RV64IM refinement of `keygenImage` (`1,768 B`) to `M167_2832.Scheme.keygenIdeal`:
-- `keygen_execSim` (exact lockstep `ExecSim`, `394,445` blocks = `KEYGEN_COMPS`, `391,885` calls, `< CYCLE_LIMIT`)
+- `keygen_execSim` (exact lockstep `ExecSim`, `388,895` blocks = `KEYGEN_COMPS`, `386,335` calls, `< CYCLE_LIMIT`)
 - `keygen_output`, `keygen_compressions`, `keygen_calls`, `keygen_cycles`, `keygen_bounded`, `keygen_termination`.
 -/
 

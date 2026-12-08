@@ -52,7 +52,7 @@ theorem bboClimbCycles_gl : ∀ ri : Fin 11, bboClimbCycles ri.val 4 ≤ (if ri.
 def bboClimbRange (sp' : Word) (ri L : Nat) (hasAct : Bool) : List (Nat × Nat) :=
   if hasAct then
     [(0x1000, 0x1060),
-     (0x2000 + 32 * (5 + 4 * ri), 0x2000 + 32 * (5 + 4 * ri + L)),
+     (0x2000 + 32 * (9 + 4 * ri), 0x2000 + 32 * (9 + 4 * ri + L)),
      (0x5c200, 0x5c600),
      (sp'.toNat + 120, sp'.toNat + 144)]
   else
@@ -129,7 +129,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
         RodataAt s →
         NodeArrayAt s ADDR_BGS_CUR (2 ^ rem) cur →
         (activeLeaf.isSome = true → BgsDigsInMem s digs (bgsShapeOf (bgsShapeIdx ri)).m) →
-        (activeLeaf.isSome = true → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + rem))) k edges) →
+        (activeLeaf.isSome = true → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + rem))) k edges) →
         s.getReg .x2 = sp' →
         s.getReg .x8 = BitVec.ofNat 64 ri →
         s.getReg .x19 = optActiveWord activeLeaf →
@@ -145,7 +145,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
             RegsPreserved bboClimbClob s t ∧
             MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
             NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
-            (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
+            (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L res.2) ∧
             c.steps ≤ bboClimbSteps ri rem ∧
             c.cycles ≤ bboClimbCycles ri rem) := by
   intro L rem
@@ -154,7 +154,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
   | succ r' ih =>
     intro k cur edges hkrem _ hedlen s hpc hro hcur hdigs hnarr hsp h8 h19 h20 h21 h22 h23 hsp112
     have hms : MEMORY_BYTES = 0x1000000 := rfl
-    have hroLo : RODATA_LO = 0xfff700 := rfl
+    have hroLo : RODATA_LO = 0xfff5c0 := rfl
     set base := SG_PC_bgs_build_owner
     have hL4 : L = 2 ∨ L = 4 := by
       show bgsRoundL ri = 2 ∨ bgsRoundL ri = 4; unfold bgsRoundL; split_ifs <;> simp
@@ -200,17 +200,17 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
           Nat.shiftLeft_eq, Nat.mod_eq_of_lt (by omega)]; ring
-      have hre : BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + 16775488#64 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k) + 0xffffffffffffffff#64 =
-          16775488#64 + (BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k + 0xffffffffffffffff#64)) := by abel
-      rw [hre, hsh8, hsub_d, show (16775488#64 : Word) = DATA_BASE + RO_BGS_META from rfl]
+      have hre : BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + 16775168#64 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k) + 0xffffffffffffffff#64 =
+          16775168#64 + (BitVec.ofNat 64 (bgsShapeIdx ri) <<< 3 + (BitVec.ofNat 64 L - BitVec.ofNat 64 k + 0xffffffffffffffff#64)) := by abel
+      rw [hre, hsh8, hsub_d, show (16775168#64 : Word) = DATA_BASE + RO_BGS_META from rfl]
       exact congrArg (DATA_BASE + RO_BGS_META + ·) (bv_ofNat_add _ _)
     -- insn 163: lbu s9, 0(t0)
     have hf163 : fetch image s1 = some (.base (.LBU .x25 .x5 0#12)) := by
       rw [CodeAt.fetch_at hc.bbo 163 0x0002cc83#32 rfl s1 hs1pc]; rfl
     have hv163 : accessValid (s1.getReg .x5 + signExtend12 0#12) 1 = true := by
-      have ha : (s1.getReg .x5 + signExtend12 0#12).toNat = 0xfff940 + 8 * bgsShapeIdx ri + r' := by
+      have ha : (s1.getReg .x5 + signExtend12 0#12).toNat = 0xfff800 + 8 * bgsShapeIdx ri + r' := by
         rw [hs1_5, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero,
-          show DATA_BASE + RO_BGS_META = (0xfff940#64 : Word) from rfl, BitVec.toNat_add,
+          show DATA_BASE + RO_BGS_META = (0xfff800#64 : Word) from rfl, BitVec.toNat_add,
           bv_ofNat_toNat_of_lt (by omega)]; simp; omega
       exact accessValid_of_nat _ 1 (by rw [ha]; omega) (Nat.mod_one _)
     have hstep163 := Steps.of_lbu hf163 hv163
@@ -337,7 +337,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
         RegsPreserved bboClimbClob s t ∧
         MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
         NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
-        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
+        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L res.2) ∧
         c2.steps ≤ 4 + 75 * 2 ^ r' + bboClimbSteps ri r' ∧
         c2.cycles ≤ 4 + (75 + ORACLE_QUERY_RISCV_CYCLES) * 2 ^ r' + bboClimbCycles ri r')
       (fun s4 p1 _ hP4 _ => by
@@ -385,7 +385,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
           (by rw [SymState.toState_getReg]; rfl)
         have hp_run := SimRun.steps_then hblkPI hploop
         have hs4_edges : activeLeaf.isSome = true →
-            NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + r'))) (k + 1) (p1.2.getD 0 :: edges) := by
+            NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + r'))) (k + 1) (p1.2.getD 0 :: edges) := by
           intro hact_s
           refine ⟨by simp [hedlen], fun i hi => ?_⟩
           cases i with
@@ -401,20 +401,20 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               | some g => exact hs4narr g hp12
           | succ i' =>
             simp only [List.getD_cons_succ]
-            have haddr_eq : ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + r')) + BitVec.ofNat 64 (32 * (i' + 1)) =
-                ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') := by
+            have haddr_eq : ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + r')) + BitVec.ofNat 64 (32 * (i' + 1)) =
+                ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') := by
               rw [BitVec.add_assoc, BitVec.add_assoc]
               apply congrArg (ADDR_NARR + ·); rw [bv_ofNat_add, bv_ofNat_add]
               apply congrArg (BitVec.ofNat 64); omega
             rw [haddr_eq]
-            have hna_n : (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i')).toNat =
-                0x2000 + 32 * (5 + 4 * ri + (r' + 1)) + 32 * i' := by
+            have hna_n : (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i')).toNat =
+                0x2000 + 32 * (9 + 4 * ri + (r' + 1)) + 32 * i' := by
               rw [BitVec.toNat_add, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
               simp [ADDR_NARR]; omega
-            have hna_n8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') + 8#64).toNat =
-                0x2000 + 32 * (5 + 4 * ri + (r' + 1)) + 32 * i' + 8 := by rw [BitVec.toNat_add, hna_n]; simp; omega
-            have hna_n16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') + 16#64).toNat =
-                0x2000 + 32 * (5 + 4 * ri + (r' + 1)) + 32 * i' + 16 := by rw [BitVec.toNat_add, hna_n]; simp; omega
+            have hna_n8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') + 8#64).toNat =
+                0x2000 + 32 * (9 + 4 * ri + (r' + 1)) + 32 * i' + 8 := by rw [BitVec.toNat_add, hna_n]; simp; omega
+            have hna_n16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + (r' + 1))) + BitVec.ofNat 64 (32 * i') + 16#64).toNat =
+                0x2000 + 32 * (9 + 4 * ri + (r' + 1)) + 32 * i' + 16 := by rw [BitVec.toNat_add, hna_n]; simp; omega
             exact (((hnarr hact_s).2 i' (by omega)).of_memEqOutside hs3m (by simp) (by simp) (by simp)).of_memEqOutside hs4m3
               (fun r hr => by rw [hsib_isSome, hact_s] at hr; simp [bboJRange] at hr
                               rcases hr with rfl | rfl | rfl | rfl <;> [right; right; left; left] <;> (rw [hna_n]; omega))
@@ -440,7 +440,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               RegsPreserved bboClimbClob s t ∧
               MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
               NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
-              (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
+              (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L res.2) ∧
               c2.steps ≤ 4 + 75 * 1 ∧
               c2.cycles ≤ 4 + (75 + ORACLE_QUERY_RISCV_CYCLES) * 1)
             (fun s6 res c6 hP6 _ => by
@@ -462,7 +462,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               have htm6 : MemEqOutside [] s6 t := memEqOutside_of_sym_empty bboMemKNext s6 _
               have htm_all : MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t :=
                 ((hs4m_cl.trans (sgMemEq_nil_weaken hs5m4)).trans (hs6m5.sgWeaken hweak_p)).trans (sgMemEq_nil_weaken htm6)
-              have ht_edges : activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L (p1.2.getD 0 :: edges) := by
+              have ht_edges : activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L (p1.2.getD 0 :: edges) := by
                 intro ha
                 have h4 := hs4_edges ha; rw [show k + 1 = L by omega] at h4
                 exact ((h4.of_memEqOutside hs5m4 (by simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)).of_memEqOutside hs6m5
@@ -485,7 +485,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               RegsPreserved bboClimbClob s t ∧
               MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
               NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
-              (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
+              (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L res.2) ∧
               c2.steps ≤ 2 + bboClimbSteps ri (r'' + 1) ∧
               c2.cycles ≤ 2 + bboClimbCycles ri (r'' + 1))
             (fun s6 nxt _ hP6 _ => by
@@ -513,12 +513,12 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
                 ((hs4m_cl.trans (sgMemEq_nil_weaken hs5m4)).trans (hs6m5.sgWeaken hweak_p)).trans (sgMemEq_nil_weaken hs7m6)
               have hdisj_cl : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
                   ∀ rng ∈ bboClimbRange sp' ri L activeLeaf.isSome, a < rng.1 ∨ rng.2 ≤ a := by
-                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfff700 := rfl
+                intro a ha rng hrng; unfold bboClimbRange at hrng; have : RODATA_LO = 0xfff5c0 := rfl
                 split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                 · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                 · rcases hrng with rfl | rfl <;> omega
               have hs7_edges : activeLeaf.isSome = true →
-                  NodeArrayAt s7 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + (r'' + 1)))) (k + 1) (p1.2.getD 0 :: edges) := fun ha =>
+                  NodeArrayAt s7 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri + (r'' + 1)))) (k + 1) (p1.2.getD 0 :: edges) := fun ha =>
                 (((hs4_edges ha).of_memEqOutside hs5m4 (by simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)).of_memEqOutside hs6m5
                   (by simp [ADDR_NARR, MEMORY_BYTES]; omega)
                   (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -527,7 +527,7 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               have hrec := ih (k + 1) nxt (p1.2.getD 0 :: edges) (by omega) (by omega) (by simp [hedlen])
                 s7 hs7pc
                 (hro.of_memEqOutside hs7m (fun rng hrng => by
-                  have : RODATA_LO = 0xfff700 := rfl; unfold bboClimbRange at hrng
+                  have : RODATA_LO = 0xfff5c0 := rfl; unfold bboClimbRange at hrng
                   split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
                   · rcases hrng with rfl | rfl | rfl | rfl <;> omega
                   · rcases hrng with rfl | rfl <;> omega))
@@ -587,7 +587,7 @@ theorem bbo_climb_spec {image : Image} (hc : BgsOwnerCode image)
         RegsPreserved bboClimbClob s t ∧
         MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
         NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
-        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
+        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) L res.2) ∧
         c.steps ≤ 1 + bboClimbSteps ri L ∧
         c.cycles ≤ 1 + bboClimbCycles ri L) := by
   set base := SG_PC_bgs_build_owner

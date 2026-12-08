@@ -929,7 +929,7 @@ open Classical in
 theorem fiber_cap_bound (hfts : Q_fts ⊆ D) (hht : Q_ht ⊆ D) (sk : SecretKey) (glo : Dlo D → BitVec 256) :
     (Fintype.card {p : (Dm D → BitVec 256) × (Dw D → BitVec 256) //
         ConcBad32 D hht (skSeedOf sk) glo p.2 ∨ ∃ msg : Message, CapEv D hfts sk glo msg p.1 p.2} : ENNReal) ≤
-      ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) *
+      ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) *
         ((Fintype.card (Dm D → BitVec 256) : ENNReal) * (Fintype.card (Dw D → BitVec 256) : ENNReal)) := by
   set A := Fintype.card (Dm D → BitVec 256)
   set Bw := Fintype.card (Dw D → BitVec 256)
@@ -980,9 +980,9 @@ theorem fiber_cap_bound (hfts : Q_fts ⊆ D) (hht : Q_ht ⊆ D) (sk : SecretKey)
     _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) +
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
-    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
+    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 140)) * (A * Bw) := by
         gcongr; exact cap_tail32
-    _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) * (A * Bw) := mul_le_mul' total_cap_tail le_rfl
+    _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) * (A * Bw) := mul_le_mul' total_cap_tail le_rfl
 
 end EagerDomain
 
@@ -1138,7 +1138,7 @@ theorem fiber_comp_bound {layout : Layout} {image : Program → Riscv.Image} (hr
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
     _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 150) +
-          ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
+          ENNReal.ofReal ((1 / 2) ^ 140)) * (A * Bw) := by
         gcongr
         · exact msg_tail32
         · exact cap_tail32

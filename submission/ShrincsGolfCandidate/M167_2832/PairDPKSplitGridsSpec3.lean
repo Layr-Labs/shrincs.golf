@@ -1005,7 +1005,7 @@ theorem evalDs3Nat_spec (is0 : Bool) (v1 v2 oMax : Nat) :
                     ((q2Coords true e2 (D2Of is0) p1c n1c).1.map slice2)
                     ((q2Coords true e2 (D2Of is0) p1c n1c).2.map slice2) a2) := by
               rw [drop_eq_cons_get [] (slice1 (e0, e1)) (k := e2) (by omega), evalDs3Nat.loop2]
-              rw [if_neg (by simp [beq_false_of_ne (by omega : e2 ≠ D2Of is0)])]
+              rw [if_neg (by rw [beq_false_of_ne (by omega : e2 ≠ D2Of is0)]; decide)]
               dsimp only
               have hhd_map (hd : List (List Nat) → List Nat) (hhd : ∀ x xs, hd (x :: xs) = x)
                   (cs : List (Nat × Nat)) (hcs : ∀ t ∈ cs, t.1 ≤ D0Of is0 ∧ t.2 ≤ D1Of is0) (k : Nat) (hk : k ≤ D2Of is0) :
@@ -1049,7 +1049,7 @@ theorem evalDs3Nat_spec (is0 : Bool) (v1 v2 oMax : Nat) :
                         (if (m1h &&& 1) != 0 then 0 else getGrid4 (pfOf is0) e0 e1 e2 (if (m2h &&& 1) != 0 then cwCoordR w2 f43 else D3Of is0)) ^ v2 *
                         c0 ^ o
                       else 0 :=
-              evalDs3StepN_spec is0 b0 b1m true e0 e1 e2 v1 v2 oMax c0 he0 he1 (by simp [he2_lt]) a2 ha2
+              evalDs3StepN_spec is0 b0 b1m true e0 e1 e2 v1 v2 oMax c0 he0 he1 (by simp only [↓reduceIte]; exact he2_lt) a2 ha2
             have hih := ih (by omega) _ hstep.1
             rw [← he2_1] at hih
             refine ⟨hih.1, fun m1h hm1 m2h hm2 o ho => ?_⟩

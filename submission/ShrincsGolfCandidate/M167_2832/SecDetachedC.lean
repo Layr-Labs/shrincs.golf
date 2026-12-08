@@ -543,7 +543,7 @@ theorem real_le_detached_plus_cap (adv : Adversary M167Sizes) (Q : Nat) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
       Pr[= true | Pis2.sampleFullSecretsPis M_FTS M_WOTS (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] +
-      ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
+      ENNReal.ofReal ((1 / 2 : ℝ) ^ 139) :=
   (real_le_trimmed adv Q).trans <|
     (trimmed_ideal_le_plain adv Q).trans <|
       add_le_add (trimmed_plain_le_detached adv Q) le_rfl

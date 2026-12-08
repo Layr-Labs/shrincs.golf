@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.PisStartsProof
 /-!
 # `M167_2832` L3 WOTS+C Leaf Skip Proof (`SgHtLeafSkipProof.lean`)
 
-Proves `htLeafSkip_spec` (`CODE_ht_leaf_skip`, 52 insns + padding at `SG_PC_ht_leaf_skip = 0x2b70`),
+Proves `htLeafSkip_spec` (`CODE_ht_leaf_skip`, 52 insns at `SG_PC_ht_leaf_skip = 0x2b54`),
 matching `Scheme.htLeafSkipM skSeed 3 0 lf digs` for L3 signing (`L = 22, W = 43`): `pis_starts`
 (two PRF calls, starts of chains `0 .. 21` into the `ADDR_SG_CHAINS` slots), then for each chain
 the `42 - digs[c]` prefix steps from its start, stored back into the same slot.
@@ -236,8 +236,8 @@ private theorem hls_iter_spec {image : Image} (hc : HtLeafSkipCode image)
     exact bv_reloc_off base 0x38#64 0x1058#64 0x90#64 (by decide)
   have hs1pr : RegsPreserved callerClob s s1 := regsPreserved_of_sym hlsPresPre s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hlsMemPre s _
-  have hjal := sg_jal hc.hls 36 0xf8cfe0ef#32 0x1fe78c#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fe78c#21)
+  have hjal := sg_jal hc.hls 36 0xfa8fe0ef#32 0x1fe7a8#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fe7a8#21)
   have hs2pc : s2.pc = SG_PC_run_chain := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x94#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

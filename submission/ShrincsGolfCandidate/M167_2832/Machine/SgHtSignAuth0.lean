@@ -772,8 +772,8 @@ private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSignCode image)
   have hs2pc : s2.pc = base + 0xe0#64 := by
     rw [SymState.toState_pc]; dsimp only [hsAuthLeafSym.res, E.eval]
     exact bv_reloc_off base 0xc8#64 0x1018#64 0xe0#64 (by decide)
-  have hjal := sg_jal hc.hs 56 0xe5cfe0ef#32 0x1fe65c#21 rfl rfl s2 hs2pc
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fe65c#21)
+  have hjal := sg_jal hc.hs 56 0xe78fe0ef#32 0x1fe678#21 rfl rfl s2 hs2pc
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fe678#21)
   have hs2pr := regsPreserved_of_sym hsPresAuthLeaf s1 (hsAuthLeafSym.res.pc.eval s1 + ((base + 0xc8#64) - 0x1000#64))
   refine ⟨s3, hstArg.trans hjal,
     by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide,

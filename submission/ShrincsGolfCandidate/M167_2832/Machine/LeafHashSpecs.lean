@@ -1058,8 +1058,8 @@ theorem codeAt_VF_rep_nodem : RepAt verifyImage 0x2930#64 :=
   ⟨codeAt_VF_rep_body, 0x11a0#64, codeAt_VF_hout_nodem, fun s hs => ⟨0x1fe824#21,
     by rw [CodeAt.fetch_at codeAt_VF_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
 
-theorem codeAt_SG_rep_nodem : RepAt signImage 0x3530#64 :=
-  ⟨codeAt_SG_rep_body, 0x1308#64, codeAt_SG_hout_nodem, fun s hs => ⟨0x1fdd8c#21,
+theorem codeAt_SG_rep_nodem : RepAt signImage 0x2c34#64 :=
+  ⟨codeAt_SG_rep_body, 0x1308#64, codeAt_SG_hout_nodem, fun s hs => ⟨0x1fe688#21,
     by rw [CodeAt.fetch_at codeAt_SG_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
 
 end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

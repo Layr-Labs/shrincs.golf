@@ -1079,16 +1079,16 @@ theorem rd_call {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 
 /-! ### The decoder in the sign image -/
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x35b8#64 rodecCode := by
+theorem codeAt_SG_rodec : CodeAt signImage 0x3538#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2414).take 28 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 28 (signImage.code.drop 2414)
+  have h : (signImage.code.drop 2382).take 28 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 28 (signImage.code.drop 2382)
 
-/-- `j build_l3_heap` (`0x1828`). -/
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x3628#64 [0xa00fe06f#32] := by
+/-- `j build_l3_heap` (`0x180c`). -/
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x35a8#64 [0xa64fe06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2442).take 1 = [0xa00fe06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 2442)
+  have h : (signImage.code.drop 2410).take 1 = [0xa64fe06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 2410)
 
 /-! ### The decoder in the verify image -/
 

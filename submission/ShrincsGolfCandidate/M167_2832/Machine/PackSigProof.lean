@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgPackSigHorner
 /-!
 # `M167_2832` Complete `pack_sig` RV64IM Refinement Proof (`PackSigProof.lean`)
 
-Proves `packSig_spec` (`SG_PC_pack_sig = 0x3104`, 237 insns, deterministic `Steps`, `cyc ≤ 65,400`):
+Proves `packSig_spec` (`SG_PC_pack_sig = 0x30e8`, 237 insns, deterministic `Steps`, `cyc ≤ 65,400`):
 given `ParsedSigInMem s p` and `Encodable p`, `pack_sig` writes the exact 2,825-byte canonical
 signature `Codec.encodeSig p` into `[0x50, 0xb60)` (`readBuffer t 0x50 2803 = encodeSig p`).
 -/
@@ -548,7 +548,7 @@ theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigB
 def packSigRange (sp : Word) : List (Nat × Nat) :=
   [(0x50, 0xb60), (0x1800, 0x1960), (0x1a00, 0x1fb0), (sp.toNat - 80, sp.toNat)]
 
-/-- Top-level `pack_sig` specification (`SG_PC_pack_sig = 0x3104`). -/
+/-- Top-level `pack_sig` specification (`SG_PC_pack_sig = 0x30e8`). -/
 theorem packSig_spec {image : Image} (hc : PackSigCode image) (p : ParsedSig) (hp : Encodable p)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100080 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
     (s : MachineState) (hpc : s.pc = SG_PC_pack_sig) (hsp : s.getReg .x2 = sp)

@@ -35,6 +35,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgHtSignAuth0
 open ShrincsGolfCandidate.M167_2832.Machine.SgHtSignBody
 
 set_option maxRecDepth 8000
+set_option maxHeartbeats 800000
 set_option linter.unusedSimpArgs false
 
 private def hsBrL3 : List (BitVec 32) := (CODE_ht_sign.drop 132).take 2

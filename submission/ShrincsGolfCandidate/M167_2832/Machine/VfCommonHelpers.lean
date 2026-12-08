@@ -447,7 +447,7 @@ theorem rodataAt_of_memEq {s t : MachineState} (hro : RodataAt s)
 theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     let s0 := initialState submission .verify (msg, pk, raw)
     s0.pc = 0x1000#64 ∧
-    s0.getReg .x2 = 0xfffbe0#64 ∧
+    s0.getReg .x2 = 0xfffd00#64 ∧
     Rodec.LebAt s0 ∧
     readBuffer s0 80 S_BYTES = raw ∧
     s0.getMem 0x20#64 = pk.extractLsb' 0 64 ∧
@@ -458,20 +458,20 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
     s0.getMem 0x48#64 = msg.extractLsb' 192 64 ∧
     (∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s0.getMem a = 0#64) := by
   set s0 := initialState submission .verify (msg, pk, raw) with hs0
-  have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = 0xfffbe0#64 := by
-    change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = 0xfffbe0#64
+  have hdb : BitVec.ofNat 64 (Riscv.dataBase (submission.image .verify)) = 0xfffd00#64 := by
+    change BitVec.ofNat 64 (Riscv.dataBase verifyImage) = 0xfffd00#64
     rw [dataBase_verify]
-  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords 0xfffbe0#64 lebBytes).writeBytesAsWords
+  have hfold : s0 = ((((Riscv.initialMachine.writeBytesAsWords 0xfffd00#64 lebBytes).writeBytesAsWords
       48#64 (bytes msg)).writeBytesAsWords 32#64 (bytes pk)).writeBytesAsWords
-      80#64 (bytes raw)).setReg .x2 0xfffbe0#64 := by
+      80#64 (bytes raw)).setReg .x2 0xfffd00#64 := by
     unfold s0 initialState
     simp only [hdb, inputBuffers, submission, m167Layout, m167Images, verifyImage, List.foldl]
     rfl
-  set sA := Riscv.initialMachine.writeBytesAsWords 0xfffbe0#64 lebBytes
+  set sA := Riscv.initialMachine.writeBytesAsWords 0xfffd00#64 lebBytes
   set sB := sA.writeBytesAsWords 48#64 (bytes msg)
   set sC := sB.writeBytesAsWords 32#64 (bytes pk)
   set sD := sC.writeBytesAsWords 80#64 (bytes raw)
-  have hs0_eq : s0 = sD.setReg .x2 0xfffbe0#64 := hfold
+  have hs0_eq : s0 = sD.setReg .x2 0xfffd00#64 := hfold
   have hpc0 : s0.pc = 0x1000#64 := by
     rw [hs0_eq]; change sD.pc = 0x1000#64
     simp only [sD, sC, sB, sA, pc_writeBytesAsWords]; rfl
@@ -526,9 +526,9 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
       have := congrArg BitVec.toNat heq; simp only [bytes, List.length_map, List.length_range] at hk
       rw [BitVec.toNat_add, show (48#64 : Word).toNat = 48 from rfl,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
-    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine 0xfffbe0#64 lebBytes a (fun k hk heq => by
+    rw [getMem_writeBytesAsWords_ne Riscv.initialMachine 0xfffd00#64 lebBytes a (fun k hk heq => by
       have := congrArg BitVec.toNat heq; rw [Rodec.lebBytes_length] at hk
-      rw [BitVec.toNat_add, show (0xfffbe0#64 : Word).toNat = 0xfffbe0 from rfl,
+      rw [BitVec.toNat_add, show (0xfffd00#64 : Word).toNat = 0xfffd00 from rfl,
         bv_ofNat_toNat_of_lt (by omega : 8 * k < 2 ^ 64), Nat.mod_eq_of_lt (by omega)] at this; omega)]
     rfl
   refine ⟨hpc0, by rw [hs0_eq]; rfl, hro0, hraw0,

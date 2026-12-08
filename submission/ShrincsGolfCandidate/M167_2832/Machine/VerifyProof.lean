@@ -460,9 +460,9 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
   have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x1918#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x119010ef#32 rfl s0 hs0_pc]; rfl
   obtain ⟨s0a, hstJU, hs0a_pc, hs0a_1, hs0a_2, hro0, hmem0a, _⟩ :=
-    Rodec.rd_call Rodec.codeAt_VF_rodec s0 0x1918#21 0x1ff334#21 hfjU (by rw [hs0_pc]; decide)
+    Rodec.rd_call Rodec.codeAt_VF_rodec s0 0x1918#21 0x1ff330#21 hfjU (by rw [hs0_pc]; decide)
       (fun t ht => by
-        rw [CodeAt.fetch_at Rodec.codeAt_VF_rodecTail 0 0xb34ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
+        rw [CodeAt.fetch_at Rodec.codeAt_VF_rodecTail 0 0xb30ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
       hs0_sp hleb0
   have hraw0a : readBuffer s0a 80 S_BYTES = raw :=
     VfUnpackSigR2.readBuffer_of_memEqOutside (ranges := [(0xfff700, 2 ^ 64)]) hraw0
@@ -588,7 +588,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (7590 + stU + 1 + 22 + 1) + 179300) ?_
+      refine SimRun.conseq (m₁ := (7902 + stU + 1 + 22 + 1) + 179300) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreHash (m₂ := 179300) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1

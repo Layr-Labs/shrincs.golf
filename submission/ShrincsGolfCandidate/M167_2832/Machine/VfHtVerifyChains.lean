@@ -35,56 +35,50 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Symbolic Blocks for `[104..174]` -/
 
-private def hvZInit : List (BitVec 32) := sliceCode CODE_ht_verify 104 4
+private def hvZInit : List (BitVec 32) := sliceCode CODE_ht_verify 84 3
 shrincs_block hvSymZInit := symRun {} hvZInit 0x1000#64 8
 private theorem hvIndepZInit : allPcIndep hvZInit = true := rfl
 private theorem hvMemZInit   : hvSymZInit.res.st.mem = [] := rfl
 private theorem hvPresZInit  : regFilePreserved [.x5, .x6] hvSymZInit.res.st.regs = true := rfl
 
-private def hvChInit : List (BitVec 32) := sliceCode CODE_ht_verify 111 9
-shrincs_block hvSymChInit := symRun {} hvChInit 0x1000#64 16
+private def hvChInit : List (BitVec 32) := sliceCode CODE_ht_verify 90 11
+shrincs_block hvSymChInit := symRun {} hvChInit 0x1000#64 22
 private theorem hvIndepChInit : allPcIndep hvChInit = true := rfl
 private theorem hvMemChInit   : hvSymChInit.res.st.mem = [] := rfl
 private theorem hvPresChInit  :
-    regFilePreserved [.x5, .x20, .x21, .x22, .x23, .x24, .x25] hvSymChInit.res.st.regs = true := rfl
+    regFilePreserved [.x5, .x20, .x21, .x22, .x23, .x24, .x25, .x26] hvSymChInit.res.st.regs = true := rfl
 
-private def hvChCmp : List (BitVec 32) := sliceCode CODE_ht_verify 120 1
-shrincs_block hvSymChCmp := symRun {} hvChCmp 0x1000#64 4
-private theorem hvIndepChCmp : allPcIndep hvChCmp = true := rfl
-private theorem hvMemChCmp   : hvSymChCmp.res.st.mem = [] := rfl
-private theorem hvPresChCmp  : regFilePreserved [] hvSymChCmp.res.st.regs = true := rfl
+private def hvChSel : List (BitVec 32) := sliceCode CODE_ht_verify 101 2
+shrincs_block hvSymChSel := symRun {} hvChSel 0x1000#64 6
+private theorem hvIndepChSel : allPcIndep hvChSel = true := rfl
+private theorem hvMemChSel   : hvSymChSel.res.st.mem = [] := rfl
+private theorem hvPresChSel  : regFilePreserved [.x5] hvSymChSel.res.st.regs = true := rfl
 
-private def hvChStep1 : List (BitVec 32) := sliceCode CODE_ht_verify 121 2
-shrincs_block hvSymChStep1 := symRun {} hvChStep1 0x1000#64 6
-private theorem hvIndepChStep1 : allPcIndep hvChStep1 = true := rfl
-private theorem hvMemChStep1   : hvSymChStep1.res.st.mem = [] := rfl
-private theorem hvPresChStep1  : regFilePreserved [.x5] hvSymChStep1.res.st.regs = true := rfl
-
-private def hvChReg : List (BitVec 32) := sliceCode CODE_ht_verify 123 2
+private def hvChReg : List (BitVec 32) := sliceCode CODE_ht_verify 103 2
 shrincs_block hvSymChReg := symRun {} hvChReg 0x1000#64 6
 private theorem hvIndepChReg : allPcIndep hvChReg = true := rfl
 private theorem hvMemChReg   : hvSymChReg.res.st.mem = [] := rfl
 private theorem hvPresChReg  : regFilePreserved [.x5, .x23] hvSymChReg.res.st.regs = true := rfl
 
-private def hvChLoad : List (BitVec 32) := sliceCode CODE_ht_verify 125 19
+private def hvChLoad : List (BitVec 32) := sliceCode CODE_ht_verify 105 15
 shrincs_block hvSymChLoad := symRun {} hvChLoad 0x1000#64 26
 private theorem hvIndepChLoad : allPcIndep hvChLoad = true := rfl
 private theorem hvMemChLoad   : hvSymChLoad.res.st.mem = [] := rfl
 private theorem hvPresChLoad  :
     regFilePreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] hvSymChLoad.res.st.regs = true := rfl
 
-private def hvChPost : List (BitVec 32) := sliceCode CODE_ht_verify 145 10
+private def hvChPost : List (BitVec 32) := sliceCode CODE_ht_verify 121 9
 shrincs_block hvSymChPost := symRun {} hvChPost 0x1000#64 16
 private theorem hvIndepChPost : allPcIndep hvChPost = true := rfl
 private theorem hvPresChPost  : regFilePreserved [.x5, .x6, .x24, .x25] hvSymChPost.res.st.regs = true := rfl
 
-private def hvLeafPre : List (BitVec 32) := sliceCode CODE_ht_verify 155 15
+private def hvLeafPre : List (BitVec 32) := sliceCode CODE_ht_verify 130 10
 shrincs_block hvSymLeafPre := symRun {} hvLeafPre 0x1000#64 22
 private theorem hvIndepLeafPre : allPcIndep hvLeafPre = true := rfl
 private theorem hvPresLeafPre  :
     regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x12] hvSymLeafPre.res.st.regs = true := rfl
 
-private def hvLeafPost : List (BitVec 32) := sliceCode CODE_ht_verify 172 3
+private def hvLeafPost : List (BitVec 32) := sliceCode CODE_ht_verify 142 3
 shrincs_block hvSymLeafPost := symRun {} hvLeafPost 0x1000#64 8
 private theorem hvIndepLeafPost : allPcIndep hvLeafPost = true := rfl
 private theorem hvMemLeafPost   : hvSymLeafPost.res.st.mem = [] := rfl
@@ -92,7 +86,7 @@ private theorem hvPresLeafPost  : regFilePreserved [.x20, .x21, .x22] hvSymLeafP
 
 def hvChainsClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
-   .x20, .x21, .x22, .x23, .x24, .x25, .x28, .x29, .x30, .x31]
+   .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x28, .x29, .x30, .x31]
 
 private def hvChIterClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
@@ -102,14 +96,14 @@ private def hvChIterClob : List Reg :=
 
 private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x10d4#64) CODE_run_chain)
     (ly tree lf s1i c off : Nat) (wdigs : WotsDigits) (p : ParsedSig) (endsAcc : List Node)
     (hly : ly < 4) (hlf : lf < 4096) (hc : c < htL ly)
     (hlen : endsAcc.length = c) (hv : wotsValid ly wdigs)
     (hoff : c ≠ s1i → off < N_CHAINS)
     (s : MachineState) (hsig : SigInMem s p) (hwd : WotsDigsInMem s wdigs (htL ly))
     (hbuf : WotsEndsInBuf s endsAcc)
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 120))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 101))
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx18 : s.getReg .x18 = BitVec.ofNat 64 tree)
     (hx19 : s.getReg .x19 = BitVec.ofNat 64 lf)
@@ -119,6 +113,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hx23 : s.getReg .x23 = BitVec.ofNat 64 (5 + off))
     (hx24 : s.getReg .x24 = BitVec.ofNat 64 (hiMaskOf endsAcc))
     (hx25 : s.getReg .x25 = BitVec.ofNat 64 c)
+    (hx26 : s.getReg .x26 = (BitVec.ofNat 64 ly <<< 12) ||| (BitVec.ofNat 64 lf <<< 16))
     (hs1i : s1i < 22) (hoff_bd : 5 + off ≤ 133) :
     let mid := if c = s1i then p.step1 ⟨1 + ly, by unfold N_STEP1; omega⟩
                else if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0
@@ -127,7 +122,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
     let pre := (htW ly - 1) - d
     SimRun image s (htChainM ly tree lf c pre d mid) (59 + 19 * d)
       (fun t e c1 =>
-        t.pc = (if c + 1 < htL ly then base + BitVec.ofNat 64 (4 * 120) else base + BitVec.ofNat 64 (4 * 155)) ∧
+        t.pc = (if c + 1 < htL ly then base + BitVec.ofNat 64 (4 * 101) else base + BitVec.ofNat 64 (4 * 130)) ∧
         t.getReg .x23 = BitVec.ofNat 64 (5 + off') ∧
         t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (endsAcc ++ [e])) ∧
         t.getReg .x25 = BitVec.ofNat 64 (c + 1) ∧
@@ -142,16 +137,14 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
   have hW64 : htW ly ≤ 128 := htW_le_128 ly
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hd_lt : d < htW ly := wotsValid_digit_lt hv hc
-  have hsubCmp : CodeAt image (base + BitVec.ofNat 64 (4 * 120)) hvChCmp := by
-    simpa [hvChCmp, sliceCode] using CodeAt.sub hcode 120 1 (by decide)
-  have hsubS1 : CodeAt image (base + BitVec.ofNat 64 (4 * 121)) hvChStep1 := by
-    simpa [hvChStep1, sliceCode] using CodeAt.sub hcode 121 2 (by decide)
-  have hsubReg : CodeAt image (base + BitVec.ofNat 64 (4 * 123)) hvChReg := by
-    simpa [hvChReg, sliceCode] using CodeAt.sub hcode 123 2 (by decide)
-  have hsubLoad : CodeAt image (base + BitVec.ofNat 64 (4 * 125)) hvChLoad := by
-    simpa [hvChLoad, sliceCode] using CodeAt.sub hcode 125 19 (by decide)
-  have hsubPost : CodeAt image (base + BitVec.ofNat 64 (4 * 145)) hvChPost := by
-    simpa [hvChPost, sliceCode] using CodeAt.sub hcode 145 10 (by decide)
+  have hsubSel : CodeAt image (base + BitVec.ofNat 64 (4 * 101)) hvChSel := by
+    simpa [hvChSel, sliceCode] using CodeAt.sub hcode 101 2 (by decide)
+  have hsubReg : CodeAt image (base + BitVec.ofNat 64 (4 * 103)) hvChReg := by
+    simpa [hvChReg, sliceCode] using CodeAt.sub hcode 103 2 (by decide)
+  have hsubLoad : CodeAt image (base + BitVec.ofNat 64 (4 * 105)) hvChLoad := by
+    simpa [hvChLoad, sliceCode] using CodeAt.sub hcode 105 15 (by decide)
+  have hsubPost : CodeAt image (base + BitVec.ofNat 64 (4 * 121)) hvChPost := by
+    simpa [hvChPost, sliceCode] using CodeAt.sub hcode 121 9 (by decide)
   -- `[120..124]` select slot index `slotIdx` in `x5` and update `x23`
   set slotIdx := if c = s1i then 1 + ly else 5 + off
   have hslot_lt : slotIdx < 133 := by
@@ -159,56 +152,51 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
     split_ifs with hcs
     · omega
     · have := hoff hcs; unfold N_CHAINS at this; omega
-  have hstCmp := symRun_reloc hvSymChCmp hvIndepChCmp hsubCmp s hpc
-    (by simp [Result.obligs, hvSymChCmp.res, Oblig.all])
-  set u0 := hvSymChCmp.res.st.toState s _ with hu0
-  have hregCmp : ∀ r, u0.getReg r = s.getReg r := fun r => SymState.regsPreserved hvPresChCmp s _ r (by simp)
-  have hmemCmp : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil hvMemChCmp s _
-  have hsel : ∃ u1 : MachineState, Steps image s 3 3 u1 ∧
-      u1.pc = base + BitVec.ofNat 64 (4 * 125) ∧
+  have hstSel0 := symRun_reloc hvSymChSel hvIndepChSel hsubSel s hpc
+    (by simp [Result.obligs, hvSymChSel.res, Oblig.all])
+  set u0 := hvSymChSel.res.st.toState s _ with hu0
+  have hregSel : RegsPreserved [.x5] s u0 := SymState.regsPreserved hvPresChSel s _
+  have hmemSel : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil hvMemChSel s _
+  have hsel : ∃ (u1 : MachineState) (kSel : Nat), kSel ≤ 4 ∧ Steps image s kSel kSel u1 ∧
+      u1.pc = base + BitVec.ofNat 64 (4 * 105) ∧
       u1.getReg .x5 = BitVec.ofNat 64 slotIdx ∧
       u1.getReg .x23 = BitVec.ofNat 64 (5 + off') ∧
       RegsPreserved [.x5, .x23] s u1 ∧ (∀ a, u1.getMem a = s.getMem a) := by
     by_cases hcs : c = s1i
-    · have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 121) := by
-        simp only [hu0, SymState.toState_pc, hvSymChCmp.res, E.eval, CmpOp.eval, bne,
-          hx25, hx22, hcs, beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+    · have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 105) := by
+        simp only [hu0, SymState.toState_pc, hvSymChSel.res, E.eval, CmpOp.eval,
+          hx25, hx22, hcs, beq_self_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
-      have hstS1 := symRun_reloc hvSymChStep1 hvIndepChStep1 hsubS1 u0 hu0pc
-        (by simp [Result.obligs, hvSymChStep1.res, Oblig.all])
-      set u1 := hvSymChStep1.res.st.toState u0 _ with hu1
-      have hregS1 : RegsPreserved [.x5] u0 u1 := SymState.regsPreserved hvPresChStep1 u0 _
-      refine ⟨u1, Steps.of_eq (hstCmp.trans hstS1) (by simp [hvSymChCmp.res, hvSymChStep1.res])
-          (by simp [hvSymChCmp.res, hvSymChStep1.res]),
-        by simp only [hu1, SymState.toState_pc, hvSymChStep1.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
-        by simp only [hu1, SymState.toState_getReg, hvSymChStep1.res, RegFile.get, E.eval, BinOp.eval,
-             hregCmp, hx8, slotIdx, hcs, ↓reduceIte, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
+      refine ⟨u0, 2, by omega, Steps.of_eq hstSel0 (by simp [hvSymChSel.res]) (by simp [hvSymChSel.res]),
+        hu0pc,
+        by simp only [hu0, SymState.toState_getReg, hvSymChSel.res, RegFile.get, E.eval, BinOp.eval,
+             hx8, slotIdx, hcs, ↓reduceIte, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
            exact congrArg (BitVec.ofNat 64) (by omega),
-        by rw [hregS1 .x23 (by decide), hregCmp, hx23]; simp [off', hcs],
-        fun r hr => by rw [hregS1 r (by intro h; apply hr; simp at h ⊢; subst h; simp), hregCmp],
-        fun a => by rw [SymState.memEq_of_nil hvMemChStep1, hmemCmp]⟩
+        by rw [hregSel .x23 (by decide), hx23]; simp [off', hcs],
+        hregSel.mono (by decide),
+        hmemSel⟩
     · have hne : (BitVec.ofNat 64 c == BitVec.ofNat 64 s1i) = false := by
         rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this; exact hcs this
-      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 123) := by
-        simp only [hu0, SymState.toState_pc, hvSymChCmp.res, E.eval, CmpOp.eval, bne,
-          hx25, hx22, hne, Bool.not_false, ↓reduceIte]
+      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 103) := by
+        simp only [hu0, SymState.toState_pc, hvSymChSel.res, E.eval, CmpOp.eval,
+          hx25, hx22, hne, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
       have hstReg := symRun_reloc hvSymChReg hvIndepChReg hsubReg u0 hu0pc
         (by simp [Result.obligs, hvSymChReg.res, Oblig.all])
       set u1 := hvSymChReg.res.st.toState u0 _ with hu1
       have hregR : RegsPreserved [.x5, .x23] u0 u1 := SymState.regsPreserved hvPresChReg u0 _
-      refine ⟨u1, Steps.of_eq (hstCmp.trans hstReg) (by simp [hvSymChCmp.res, hvSymChReg.res])
-          (by simp [hvSymChCmp.res, hvSymChReg.res]),
+      refine ⟨u1, 4, le_rfl, Steps.of_eq (hstSel0.trans hstReg) (by simp [hvSymChSel.res, hvSymChReg.res])
+          (by simp [hvSymChSel.res, hvSymChReg.res]),
         by simp only [hu1, SymState.toState_pc, hvSymChReg.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
         by simp only [hu1, SymState.toState_getReg, hvSymChReg.res, RegFile.get, E.eval, BinOp.eval,
-             hregCmp, hx23, BitVec.add_zero, slotIdx, hcs, ↓reduceIte],
+             hregSel .x23 (by decide), hx23, BitVec.add_zero, slotIdx, hcs, ↓reduceIte],
         by simp only [hu1, SymState.toState_getReg, hvSymChReg.res, RegFile.get, E.eval, BinOp.eval,
-             hregCmp, hx23, off', hcs, ↓reduceIte, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
+             hregSel .x23 (by decide), hx23, off', hcs, ↓reduceIte, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
            exact congrArg (BitVec.ofNat 64) (by omega),
-        fun r hr => by rw [hregR r hr, hregCmp],
-        fun a => by rw [SymState.memEq_of_nil hvMemChReg, hmemCmp]⟩
-  obtain ⟨u1, hstSel, hu1pc, hu1_5, hu1_23, hreg1, hmem1⟩ := hsel
+        fun r hr => by rw [hregR r hr, hregSel r (by intro h; apply hr; simp at h ⊢; subst h; simp)],
+        fun a => by rw [SymState.memEq_of_nil hvMemChReg, hmemSel]⟩
+  obtain ⟨u1, kSel, hkSel, hstSel, hu1pc, hu1_5, hu1_23, hreg1, hmem1⟩ := hsel
   -- `[125..143]` load `mid` from `ADDR_NARR[slotIdx]`, build header + `d` + `pre`, call `run_chain`
   have hnaAddr : (8192#64 : Word) + (BitVec.ofNat 64 slotIdx <<< 5) = ADDR_NARR + BitVec.ofNat 64 (32 * slotIdx) := by
     rw [bv_shl_ofNat_eq slotIdx 5 (by decide) (by omega)]
@@ -251,23 +239,23 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
           show (3#64 : Word).toNat % 64 = 3 from rfl, hnaAddr, hnaAddr', hnaAddr8, hnaAddr16,
           hdigAddr, hdigAddr', BitVec.add_zero, hna_v0, hna_v8, hna_v16, hdig_v, and_self])
   set u2 := hvSymChLoad.res.st.toState u1 _ with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 144) := by
+  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 120) := by
     simp only [hu2, SymState.toState_pc, hvSymChLoad.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregLoad : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u1 u2 :=
     SymState.regsPreserved hvPresChLoad u1 _
   have hmem2 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemChLoad, hmem1]
-  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-5252#21))) := by
-    rw [CodeAt.fetch_at hcode 144 0xb7dfe0ef#32 hv_insn_144 u2 hu2pc]; rfl
+  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-4788#21))) := by
+    rw [CodeAt.fetch_at hcode 120 0xd4dfe0ef#32 hv_insn_144 u2 hu2pc]; rfl
   have hj144 := Steps.of_jal_ra hf144
-  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-5252#21)) with hu2j
-  have hu2jpc : u2j.pc = base - 0x1244#64 := by
-    rw [hu2j]; change u2.pc + signExtend21 (-5252#21) = _
-    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 144) + signExtend21 (-5252#21) = -0x1244#64 by decide,
+  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-4788#21)) with hu2j
+  have hu2jpc : u2j.pc = base - 0x10d4#64 := by
+    rw [hu2j]; change u2.pc + signExtend21 (-4788#21) = _
+    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 120) + signExtend21 (-4788#21) = -0x10d4#64 by decide,
       BitVec.sub_eq_add_neg]
-  have hu2j_ra : u2j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 145) := by
+  have hu2j_ra : u2j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 121) := by
     rw [hu2j, jal_getReg_x1, hu2pc, BitVec.add_assoc,
-      show BitVec.ofNat 64 (4 * 144) + 4#64 = BitVec.ofNat 64 (4 * 145) from rfl]
-    exact bv_ret_align hcode 145
+      show BitVec.ofNat 64 (4 * 120) + 4#64 = BitVec.ofNat 64 (4 * 121) from rfl]
+    exact bv_ret_align hcode 121
   have hrcSim := runChain_spec hrc u2j hu2jpc KIND_F_HT ly lf c tree pre d true mid (by omega)
     (by rw [hu2j, jal_getReg_ne _ _ _ (by decide)]
         simp only [hu2, SymState.toState_getReg, hvSymChLoad.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
@@ -280,8 +268,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
           hu1_5, show (5#64 : Word).toNat % 64 = 5 from rfl, hnaAddr16]; exact hmidNode.2.2)
     (by rw [hu2j, jal_getReg_ne _ _ _ (by decide)]
         simp only [hu2, SymState.toState_getReg, hvSymChLoad.res, RegFile.get, E.eval, BinOp.eval,
-          hreg1 .x8 (by decide), hreg1 .x19 (by decide), hreg1 .x25 (by decide), hx8, hx19, hx25,
-          show (12#64 : Word).toNat % 64 = 12 from rfl, show (16#64 : Word).toNat % 64 = 16 from rfl,
+          hreg1 .x26 (by decide), hreg1 .x25 (by decide), hx26, hx25,
           show (28#64 : Word).toNat % 64 = 28 from rfl]
         exact packHdr0_fHt ly lf c (by omega) hlf (by omega))
     (by rw [hu2j, jal_getReg_ne _ _ _ (by decide)]
@@ -297,7 +284,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
           BitVec.add_zero, hmem1, hwd c hc]; rfl)
     (by rw [hu2j, jal_getReg_ne _ _ _ (by decide)]; simp [hu2, hvSymChLoad.res, RegFile.get, E.eval])
   rw [chainIdeal_eq_htChainM] at hrcSim
-  have hstPre : Steps image s 23 23 u2j :=
+  have hstPre : Steps image s (kSel + 16) (kSel + 16) u2j :=
     Steps.of_eq (hstSel.trans (hstLoad.trans hj144)) (by simp [hvSymChLoad.res]) (by simp [hvSymChLoad.res])
   have hregJ : RegsPreserved [.x1] u2 u2j := fun r hr => by rw [hu2j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
   -- `[145..154]` store endpoint into `ADDR_WBUF + 16 + 16*c`, OR hi-bit into `s8`, increment `s9`
@@ -395,7 +382,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
             (fun h => by have := congrArg BitVec.toNat h; rw [ha, hwb8_toNat] at this; omega),
             hmem3_s _ (by intro r hr; simp at hr; subst hr; rw [ha]; omega)]
         exact hbuf.2 j (by omega) hj2
-    refine (SimRun.of_steps_val e (Steps.of_eq hstPost (show hvSymChPost.res.steps = 10 from rfl) (show hvSymChPost.res.cycles = 10 from rfl))).conseq le_rfl ?_
+    refine (SimRun.of_steps_val e (Steps.of_eq hstPost (show hvSymChPost.res.steps = 9 from rfl) (show hvSymChPost.res.cycles = 9 from rfl))).conseq (by decide) ?_
     rintro t' e' c2 ⟨rfl, rfl, rfl⟩ _
     have hregAll : RegsPreserved hvChIterClob s t :=
       (hreg_s3.mono (by decide)).trans (hregPost.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -426,7 +413,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
 
 private theorem hv_chain_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x10d4#64) CODE_run_chain)
     (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (hs1i : s1i < htL ly) (hchOff : chainOff = htChainOff ly) :
@@ -436,7 +423,7 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
       off = chainOff + (if s1i < c then c - 1 else c) →
       ∀ s : MachineState, SigInMem s p → WotsDigsInMem s wdigs (htL ly) →
         WotsEndsInBuf s endsAcc →
-        s.pc = base + BitVec.ofNat 64 (4 * 120) →
+        s.pc = base + BitVec.ofNat 64 (4 * 101) →
         s.getReg .x8 = BitVec.ofNat 64 ly →
         s.getReg .x18 = BitVec.ofNat 64 tree →
         s.getReg .x19 = BitVec.ofNat 64 lf →
@@ -446,12 +433,13 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
         s.getReg .x23 = BitVec.ofNat 64 (5 + off) →
         s.getReg .x24 = BitVec.ofNat 64 (hiMaskOf endsAcc) →
         s.getReg .x25 = BitVec.ofNat 64 c →
+        s.getReg .x26 = (BitVec.ofNat 64 ly <<< 12) ||| (BitVec.ofNat 64 lf <<< 16) →
         let dSum := ∑ j ∈ Finset.range (rem + 1), wotsNat wdigs (c + j)
         SimRun image s
           (htVerifyChainsM ly tree lf s1i chainOff wdigs p (rem + 1) c off endsAcc.reverse)
           (59 * (rem + 1) + 19 * dSum)
           (fun t ends c1 =>
-            t.pc = base + BitVec.ofNat 64 (4 * 155) ∧
+            t.pc = base + BitVec.ofNat 64 (4 * 130) ∧
             ends.length = htL ly ∧
             t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf ends) ∧
             WotsEndsInBuf t ends ∧
@@ -475,10 +463,10 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
       (simp only [htL, htChainOff] at hc' hle_sub ho' ⊢; omega)
   intro rem; induction rem with
   | zero =>
-    intro c off endsAcc hcrem hlen hoff_eq s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25
+    intro c off endsAcc hcrem hlen hoff_eq s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hstep := hv_chain_iter_spec hcode hrc ly tree lf s1i c off wdigs p endsAcc hly hlf (by omega) hlen hv
       (fun hne => hoff_lt_chains c off (by omega) hne (by omega))
-      s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 (by omega)
+      s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 hx26 (by omega)
       (hoff_bd134 c off (by omega) (by omega))
     have hcomp : htVerifyChainsM ly tree lf s1i chainOff wdigs p 1 c off endsAcc.reverse =
         (fun e => endsAcc ++ [e]) <$>
@@ -500,10 +488,10 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
       all_goals (simp only [ExecCost.add, ExecCost.zero, Nat.zero_add, Nat.add_zero, Finset.sum_range_one, Nat.mul_one]; omega))
       (by simp only [Nat.zero_add, Finset.sum_range_one, Nat.add_zero, Nat.mul_one]; omega)
   | succ rem ih =>
-    intro c off endsAcc hcrem hlen hoff_eq s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25
+    intro c off endsAcc hcrem hlen hoff_eq s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hstep := hv_chain_iter_spec hcode hrc ly tree lf s1i c off wdigs p endsAcc hly hlf (by omega) hlen hv
       (fun hne => hoff_lt_chains c off (by omega) hne (by omega))
-      s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 (by omega)
+      s hsig hwd hbuf hpc hx8 hx18 hx19 hx20 hx21 hx22 hx23 hx24 hx25 hx26 (by omega)
       (hoff_bd134 c off (by omega) (by omega))
     set off' := if c = s1i then off else off + 1
     have hcomp : htVerifyChainsM ly tree lf s1i chainOff wdigs p (rem + 2) c off endsAcc.reverse =
@@ -534,7 +522,7 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
         (by rw [hreg1 .x8 (by decide), hx8]) (by rw [hreg1 .x18 (by decide), hx18])
         (by rw [hreg1 .x19 (by decide), hx19]) (by rw [hreg1 .x20 (by decide), hx20])
         (by rw [hreg1 .x21 (by decide), hx21]) (by rw [hreg1 .x22 (by decide), hx22])
-        hu23 hu24 hu25
+        hu23 hu24 hu25 (by rw [hreg1 .x26 (by decide), hx26])
       refine htail.conseq le_rfl ?_
       rintro t ends c2 ⟨htpc, hlenE, ht24, hbufT, hreg2, hmem2, hst2, hcyc2, hblk2, hcal2⟩ _
       refine ⟨htpc, hlenE, ht24, hbufT, hreg1.trans hreg2 (fun _ h => h) (fun _ h => h),
@@ -546,14 +534,14 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
 
 theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x10d4#64) CODE_run_chain)
     (hhnm : HvRepCode image base)
     (ly tree lf : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p)
     (hwd : WotsDigsInMem s wdigs (htL ly))
     (hs1iMem : s.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs))
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 104))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 84))
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx9 : s.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * ly))
     (hx18 : s.getReg .x18 = BitVec.ofNat 64 tree)
@@ -564,7 +552,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
           pure (merkleNodeOf (htLeafExtra ly) leafRaw))
       (194 + 20 * htLeafExtra ly + 59 * htL ly + 19 * htV ly)
       (fun t leafM c =>
-        t.pc = base + BitVec.ofNat 64 (4 * 175) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 145) ∧
         t.getReg .x20 = nodeLo0 leafM ∧
         t.getReg .x21 = nodeLo1 leafM ∧
         t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit leafM) ∧
@@ -579,23 +567,23 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hs1i_lt : step1Idx ly wdigs < htL ly := step1Idx_lt ly wdigs
   -- `[104..107]` hvZInit + `[108..110]` zeroLoop
-  have hsubZI : CodeAt image (base + BitVec.ofNat 64 (4 * 104)) hvZInit := by
-    simpa [hvZInit, sliceCode] using CodeAt.sub hcode 104 4 (by decide)
+  have hsubZI : CodeAt image (base + BitVec.ofNat 64 (4 * 84)) hvZInit := by
+    simpa [hvZInit, sliceCode] using CodeAt.sub hcode 84 3 (by decide)
   have hstZI := symRun_reloc hvSymZInit hvIndepZInit hsubZI s hpc
     (by simp [Result.obligs, hvSymZInit.res, Oblig.all])
   set u1 := hvSymZInit.res.st.toState s _ with hu1
-  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 108) := by
+  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 87) := by
     simp only [hu1, SymState.toState_pc, hvSymZInit.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregZI : RegsPreserved [.x5, .x6] s u1 := SymState.regsPreserved hvPresZInit s _
   have hmemZI : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil hvMemZInit s _
-  have hsubZL : CodeAt image (base + BitVec.ofNat 64 (4 * 108)) CODE_zeroLoop := by
-    rw [← hv_zloop_eq]; exact CodeAt.sub hcode 108 3 (by decide)
+  have hsubZL : CodeAt image (base + BitVec.ofNat 64 (4 * 87)) CODE_zeroLoop := by
+    rw [← hv_zloop_eq]; exact CodeAt.sub hcode 87 3 (by decide)
   obtain ⟨u2, hstZL, hu2pc', hregZL, hzBuf, hmemZL⟩ :=
     zeroLoop_spec hsubZL 0x1600 0x1780 (by decide) (by decide) (by decide) (by decide) 47 0x1600
       (by decide) (by decide) (by decide) u1 hu1pc
       (by simp [hu1, hvSymZInit.res, RegFile.get, E.eval])
       (by simp [hu1, hvSymZInit.res, RegFile.get, E.eval])
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 111) := by
+  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 90) := by
     rw [hu2pc', BitVec.add_assoc]; rfl
   have hmem2_s : MemEqOutside [(0x1600, 0x1780)] s u2 := fun a ha => by
     rw [hmemZL a ha, hmemZI]
@@ -609,21 +597,21 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774912 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[111..119]` hvChInit
-  have hsubCI : CodeAt image (base + BitVec.ofNat 64 (4 * 111)) hvChInit := by
-    simpa [hvChInit, sliceCode] using CodeAt.sub hcode 111 9 (by decide)
+  have hsubCI : CodeAt image (base + BitVec.ofNat 64 (4 * 90)) hvChInit := by
+    simpa [hvChInit, sliceCode] using CodeAt.sub hcode 90 11 (by decide)
   have hstCI := symRun_reloc hvSymChInit hvIndepChInit hsubCI u2 hu2pc
     (by simp only [Result.obligs, hvSymChInit.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hregZL .x9 (by decide), hregZI .x9 (by decide), hx9,
           hmeta_v 24 (by decide) (by decide), hmeta_v 32 (by decide) (by decide),
           hmeta_v 112 (by decide) (by decide), show accessValid 4880#64 8 = true by decide, and_self])
   set u3 := hvSymChInit.res.st.toState u2 _ with hu3
-  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 120) := by
+  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 101) := by
     simp only [hu3, SymState.toState_pc, hvSymChInit.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hregCI : RegsPreserved [.x5, .x20, .x21, .x22, .x23, .x24, .x25] u2 u3 :=
+  have hregCI : RegsPreserved [.x5, .x20, .x21, .x22, .x23, .x24, .x25, .x26] u2 u3 :=
     SymState.regsPreserved hvPresChInit u2 _
   have hmemCI : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil hvMemChInit u2 _
   have hmem3_s : MemEqOutside [(0x1600, 0x1780)] s u3 := fun a ha => by rw [hmemCI, hmem2_s a ha]
-  have hreg_s3 : RegsPreserved [.x5, .x6, .x20, .x21, .x22, .x23, .x24, .x25] s u3 :=
+  have hreg_s3 : RegsPreserved [.x5, .x6, .x20, .x21, .x22, .x23, .x24, .x25, .x26] s u3 :=
     ((hregZI.mono (by decide)).trans (hregZL.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
       (hregCI.mono (by decide)) (fun _ h => h) (fun _ h => h)
   have hsig3 : SigInMem u3 p := hsig.of_memEqOutside hmem3_s
@@ -646,6 +634,11 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_getReg, hvSymChInit.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
       hregZL .x9 (by decide), hregZI .x9 (by decide), hx9, hmeta.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
       htChainNarrOff_eq ly hly]
+  have hu3_26 : u3.getReg .x26 = (BitVec.ofNat 64 ly <<< 12) ||| (BitVec.ofNat 64 lf <<< 16) := by
+    simp only [hu3, SymState.toState_getReg, hvSymChInit.res, RegFile.get, E.eval, BinOp.eval,
+      hregZL .x8 (by decide), hregZI .x8 (by decide), hx8,
+      hregZL .x19 (by decide), hregZI .x19 (by decide), hx19,
+      show (12#64 : Word).toNat % 64 = 12 from rfl, show (16#64 : Word).toNat % 64 = 16 from rfl]
   -- `[120..154]` full chain loop
   have hloop := hv_chain_loop_spec hcode hrc ly tree lf (step1Idx ly wdigs) (htChainOff ly) wdigs p
     hly hlf hv hs1i_lt rfl (htL ly - 1) 0 (htChainOff ly) [] (by omega) rfl (by simp) u3 hsig3 hwd3 hbuf3 hu3pc
@@ -654,19 +647,19 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (by simp only [hu3, SymState.toState_getReg, hvSymChInit.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
           hregZL .x9 (by decide), hregZI .x9 (by decide), hx9, hmeta.2.2.2.1])
     hu3_21 hu3_22 hu3_23 (by simp [hu3, hvSymChInit.res, RegFile.get, E.eval, hiMaskOf])
-    (by simp [hu3, hvSymChInit.res, RegFile.get, E.eval])
+    (by simp [hu3, hvSymChInit.res, RegFile.get, E.eval]) hu3_26
   rw [show htL ly - 1 + 1 = htL ly by omega, List.reverse_nil] at hloop
   have hdSum_eq : (∑ j ∈ Finset.range (htL ly), wotsNat wdigs (0 + j)) = htV ly := by
     simpa only [Nat.zero_add] using wotsValid_sum_range hv
   rw [hdSum_eq] at hloop
-  have hstPre : Steps image s 157 157 u3 :=
+  have hstPre : Steps image s 158 158 u3 :=
     Steps.of_eq (hstZI.trans (hstZL.trans hstCI)) (by simp [hvSymZInit.res, hvSymChInit.res])
       (by simp [hvSymZInit.res, hvSymChInit.res])
-  have hsubLP : CodeAt image (base + BitVec.ofNat 64 (4 * 155)) hvLeafPre := by
-    simpa [hvLeafPre, sliceCode] using CodeAt.sub hcode 155 15 (by decide)
-  have hsubLPo : CodeAt image (base + BitVec.ofNat 64 (4 * 172)) hvLeafPost := by
-    simpa [hvLeafPost, sliceCode] using CodeAt.sub hcode 172 3 (by decide)
-  refine SimRun.bind_to (SimRun.steps_then hstPre hloop) (k2 := 37 + 20 * htLeafExtra ly) (fun u4 ends c1 hP1 _ => by
+  have hsubLP : CodeAt image (base + BitVec.ofNat 64 (4 * 130)) hvLeafPre := by
+    simpa [hvLeafPre, sliceCode] using CodeAt.sub hcode 130 10 (by decide)
+  have hsubLPo : CodeAt image (base + BitVec.ofNat 64 (4 * 142)) hvLeafPost := by
+    simpa [hvLeafPost, sliceCode] using CodeAt.sub hcode 142 3 (by decide)
+  refine SimRun.bind_to (SimRun.steps_then hstPre hloop) (k2 := 34 + 20 * htLeafExtra ly) (fun u4 ends c1 hP1 _ => by
     obtain ⟨c1', ⟨hu4pc, hlenE, hu4_24, hbuf4, hregLoop, hmemLoop, hst1, hcyc1, hblk1, hcal1⟩, _, hc1_eq⟩ := hP1
     have hreg_s4 : RegsPreserved hvChainsClob s u4 :=
       (hreg_s3.mono (by decide)).trans (hregLoop.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -675,7 +668,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       (by simp only [Result.obligs, hvSymLeafPre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
             show accessValid 5632#64 8 = true by decide, show accessValid 5640#64 8 = true by decide, and_self])
     set u5 := hvSymLeafPre.res.st.toState u4 _ with hu5
-    have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 170) := by
+    have hu5pc : u5.pc = base + BitVec.ofNat 64 (4 * 140) := by
       simp only [hu5, SymState.toState_pc, hvSymLeafPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     have hregLP : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] u4 u5 :=
       SymState.regsPreserved hvPresLeafPre u4 _
@@ -697,11 +690,14 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
         exact (hmemLP _ (by intro r hr; simp at hr; subst hr; rw [ha]; omega)).trans (hbuf4.2 j hj1 hj2)
     have hhiLt : hiMaskOf ends < 2 ^ 24 := lt_of_lt_of_le (hiMaskOf_lt_pow ends)
       (Nat.pow_le_pow_right (by decide) (by omega))
+    have hu4_26 : u4.getReg .x26 = (BitVec.ofNat 64 ly <<< 12) ||| (BitVec.ofNat 64 lf <<< 16) := by
+      rw [hregLoop .x26 (by decide), hu3_26]
     have hu5_w0 : u5.getMem ADDR_WBUF = packHdr0 0 KIND_WOTS_LEAF ly lf 0 0 (hiMaskOf ends) := by
       simp only [hu5, SymState.toState_getMem, hvSymLeafPre.res, memEval, Addr.eval, E.eval, BinOp.eval,
-        ADDR_WBUF, BitVec.reduceEq, ↓reduceIte, hreg_s4 .x8 (by decide), hreg_s4 .x19 (by decide),
-        hx8, hx19, hu4_24, show (12#64 : Word).toNat % 64 = 12 from rfl,
-        show (16#64 : Word).toNat % 64 = 16 from rfl, show (40#64 : Word).toNat % 64 = 40 from rfl]
+        ADDR_WBUF, BitVec.reduceEq, ↓reduceIte, hu4_26, hu4_24,
+        show (40#64 : Word).toNat % 64 = 40 from rfl]
+      rw [BitVec.or_comm ((BitVec.ofNat 64 ly <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)) (256#64 : Word),
+        ← BitVec.or_assoc]
       exact packHdr0_wotsLeaf ly lf (hiMaskOf ends) (by omega) hlf hhiLt
     have hu5_w1 : u5.getMem (ADDR_WBUF + 8#64) = BitVec.ofNat 64 tree := by
       rw [show ADDR_WBUF + 8#64 = 5640#64 from rfl]
@@ -712,13 +708,13 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     have hu5_11 : u5.getReg .x11 = 384#64 := by simp [hu5, hvSymLeafPre.res, RegFile.get, E.eval]
     have hu5_12 : u5.getReg .x12 = ADDR_HOUT := by simp [hu5, hvSymLeafPre.res, RegFile.get, E.eval, ADDR_HOUT]
     have hf170 : fetch image u5 = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at hcode 170 0x00000073#32 hv_insn_170 u5 hu5pc, decode_ecall]
+      rw [CodeAt.fetch_at hcode 140 0x00000073#32 hv_insn_170 u5 hu5pc, decode_ecall]
     have hvEc : hashArgumentsValid u5 = true :=
       hashArgumentsValid_of u5 ADDR_WBUF ADDR_HOUT 6 hu5_10 hu5_11 hu5_12 (by decide) (by decide) (by decide) (by decide) (by decide)
     have hqEc : hashInput u5 = wireWotsLeaf ly tree lf ends :=
       wotsBuf_hashInput_eq_wireWotsLeaf u5 ly tree lf ends (by omega) hu5_10 hu5_11 hu5_w0 hu5_w1 hbuf5
-    have hstLP15 : Steps image u4 15 15 u5 :=
-      Steps.of_eq hstLP (show hvSymLeafPre.res.steps = 15 from rfl) (show hvSymLeafPre.res.cycles = 15 from rfl)
+    have hstLP15 : Steps image u4 10 10 u5 :=
+      Steps.of_eq hstLP (show hvSymLeafPre.res.steps = 10 from rfl) (show hvSymLeafPre.res.cycles = 10 from rfl)
     have hEc := SimRun.steps_then hstLP15 (SimRun.of_hash hf170 hu5_5 hvEc hqEc)
     -- `[171..174]` jal rep_sel, the second call (or not), save `(a0, a1, a2)` into `(s4, s5, s6)`
     have hsplitM : (do
@@ -731,7 +727,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     refine SimRun.bind_to hEc (k2 := 21 + 20 * htLeafExtra ly) (fun u6 leafRaw c2 hP2 _ => by
       obtain ⟨c2', ⟨rfl, hc2'_eq⟩, _, hc2_eq⟩ := hP2
       set u6s := writeHash u5 leafRaw with hu6s
-      have hu6pc : u6s.pc = base + BitVec.ofNat 64 (4 * 171) := by
+      have hu6pc : u6s.pc = base + BitVec.ofNat 64 (4 * 141) := by
         rw [hu6s, writeHash_pc, hu5pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide)
       have hregEc : ∀ r, u6s.getReg r = u5.getReg r := fun r => by rw [hu6s, writeHash_getReg]
       have hmemEc : MemEqOutside [(0x1040, 0x1060)] u5 u6s := fun a ha => by
@@ -743,17 +739,17 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm8 : u6s.getMem (ADDR_HOUT + 8#64) = leafRaw.extractLsb' 64 64 := hho.2.1
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
       have hm24 : u6s.getMem (ADDR_HOUT + 24#64) = leafRaw.extractLsb' 192 64 := hho.2.2.2
-      have hf171 : fetch image u6s = some (.base (.JAL .x1 456#21)) := by
-        rw [CodeAt.fetch_at hcode 171 0x1c8000ef#32 hv_insn_171 u6s hu6pc]; rfl
+      have hf171 : fetch image u6s = some (.base (.JAL .x1 (320#21))) := by
+        rw [CodeAt.fetch_at hcode 141 0x140000ef#32 hv_insn_171 u6s hu6pc]; rfl
       have hj171 := Steps.of_jal_ra hf171
-      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 456#21) with hu6j
-      have hu6jpc : u6j.pc = base + 0x474#64 := by
-        rw [hu6j]; change u6s.pc + signExtend21 456#21 = _
-        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 456#21 = 0x474#64 by decide]
-      have hu6j_ra : u6j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 172) := by
+      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 (320#21)) with hu6j
+      have hu6jpc : u6j.pc = base + 0x374#64 := by
+        rw [hu6j]; change u6s.pc + signExtend21 (320#21) = _
+        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 141) + signExtend21 (320#21) = 0x374#64 by decide]
+      have hu6j_ra : u6j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 142) := by
         rw [hu6j, jal_getReg_x1, hu6pc, BitVec.add_assoc,
-          show BitVec.ofNat 64 (4 * 171) + 4#64 = BitVec.ofNat 64 (4 * 172) from rfl]
-        exact bv_ret_align hcode 172
+          show BitVec.ofNat 64 (4 * 141) + 4#64 = BitVec.ofNat 64 (4 * 142) from rfl]
+        exact bv_ret_align hcode 142
       have hreg_s6 : RegsPreserved hvChainsClob s u6s := fun r hr => by
         rw [hregEc]; exact hreg_s4.trans (hregLP.mono (by decide)) (fun _ h => h) (fun _ h => h) r hr
       obtain ⟨u6c, n, hn, hstB, hu6cpc, hregC, hmemC⟩ := repSel_spec hhnm ly (htLeafExtra ly) hly u6j
@@ -769,7 +765,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
         hm0 hm8 hm16 hm24).map (merkleNodeOf (htLeafExtra ly))
       rw [hregC .x1 (by decide), hu6j_ra] at hred
       refine (hred.then_steps_var (M := 3) (Q := fun t leafM c =>
-          t.pc = base + BitVec.ofNat 64 (4 * 175) ∧
+          t.pc = base + BitVec.ofNat 64 (4 * 145) ∧
           t.getReg .x20 = nodeLo0 leafM ∧
           t.getReg .x21 = nodeLo1 leafM ∧
           t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit leafM) ∧

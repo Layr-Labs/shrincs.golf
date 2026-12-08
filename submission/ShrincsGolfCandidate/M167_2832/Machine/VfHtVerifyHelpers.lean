@@ -36,16 +36,24 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
-theorem hv_insn_69  : CODE_ht_verify[69]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd41fe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[103]? = some 0x9dcff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb7dfe0ef#32 := by decide
-theorem hv_insn_170 : CODE_ht_verify[170]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x1c8000ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9f9fe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x104000ef#32 := by decide
-theorem hv_insn_270 : CODE_ht_verify[258]? = some 0x00008067#32 := by decide
-theorem hv_zloop_eq : (CODE_ht_verify.drop 108).take 3 = CODE_zeroLoop := by decide
+theorem hv_insn_76  : CODE_ht_verify[56]?  = some 0xefdfe0ef#32 := by decide
+theorem hv_insn_103 : CODE_ht_verify[83]? = some 0xb3cff0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[120]? = some 0xd4dfe0ef#32 := by decide
+theorem hv_insn_170 : CODE_ht_verify[140]? = some 0x00000073#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[141]? = some 0x140000ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[190]? = some 0xbe5fe0ef#32 := by decide
+theorem hv_insn_222 : CODE_ht_verify[191]? = some 0x080000ef#32 := by decide
+theorem hv_insn_270 : CODE_ht_verify[220]? = some 0x00008067#32 := by decide
+theorem hv_zloop_eq : (CODE_ht_verify.drop 87).take 3 = CODE_zeroLoop := by decide
+
+/-- A conditional branch to `pc + 2` taken at instruction `k` of a word-aligned routine lands on a
+    misaligned `pc`, where `fetch` faults: the execution ends as a rejection. -/
+theorem fetch_none_at_fault {image : Image} {base : Word} {s : MachineState} (k : Nat)
+    (hbase4 : base.toNat % 4 = 0) (hpc : s.pc = base + BitVec.ofNat 64 (4 * k + 2)) :
+    fetch image s = none := by
+  have hne : s.pc.toNat % 4 ≠ 0 := by
+    rw [hpc, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+  unfold fetch; rw [if_neg (fun hc => hne hc.2)]
 
 /-! ### Code of the repeated nodes
 
@@ -53,9 +61,9 @@ A leaf is hashed `1 + htLeafExtra ly` times, a node `1 + htNodeExtra ly k` times
 `rep_sel`, which picks `hout_nodem` or `rep_nodem`. -/
 
 structure HvRepCode (image : Image) (base : Word) : Prop where
-  rep : RepAt image (base + 0x48c#64)
-  sel : CodeAt image (base + 0x474#64) CODE_rep_sel
-  red : CodeAt image (base - 0x12c8#64) CODE_hout_nodem
+  rep : RepAt image (base + 0x38c#64)
+  sel : CodeAt image (base + 0x374#64) CODE_rep_sel
+  red : CodeAt image (base - 0x1158#64) CODE_hout_nodem
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -385,19 +393,19 @@ private theorem rs_node : ∀ ly < 4, ∀ k < 9, k < htClimbN ly →
     twice, else to `hout_nodem`. -/
 theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (ly e : Nat) (hly : ly < 4)
     (s : MachineState) (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
-    (h : (s.pc = base + 0x474#64 ∧ e = htLeafExtra ly) ∨
-      ∃ k, k < htClimbN ly ∧ s.pc = base + 0x47c#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
+    (h : (s.pc = base + 0x374#64 ∧ e = htLeafExtra ly) ∨
+      ∃ k, k < htClimbN ly ∧ s.pc = base + 0x37c#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
     ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if e = 1 then base + 0x48c#64 else base - 0x12c8#64) ∧
+      t.pc = (if e = 1 then base + 0x38c#64 else base - 0x1158#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
-  have hA : CodeAt image (base + 0x474#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
-  have hB : CodeAt image (base + 0x47c#64) rsB := by
+  have hA : CodeAt image (base + 0x374#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
+  have hB : CodeAt image (base + 0x37c#64) rsB := by
     have h := CodeAt.sub hc.sel 2 2 (by decide); rwa [BitVec.add_assoc] at h
-  have hC : CodeAt image (base + 0x484#64) rsC := by
+  have hC : CodeAt image (base + 0x384#64) rsC := by
     have h := CodeAt.sub hc.sel 4 1 (by decide); rwa [BitVec.add_assoc] at h
-  have hD : CodeAt image (base + 0x488#64) rsD := by
+  have hD : CodeAt image (base + 0x388#64) rsD := by
     have h := CodeAt.sub hc.sel 5 1 (by decide); rwa [BitVec.add_assoc] at h
-  obtain ⟨u, hst, hupc, hu5, hru, hmu⟩ : ∃ u, Steps image s 2 2 u ∧ u.pc = base + 0x484#64 ∧
+  obtain ⟨u, hst, hupc, hu5, hru, hmu⟩ : ∃ u, Steps image s 2 2 u ∧ u.pc = base + 0x384#64 ∧
       (u.getReg .x5 != 0#64) = decide (e = 1) ∧ RegsPreserved [.x5] s u ∧ (∀ a, u.getMem a = s.getMem a) := by
     rcases h with ⟨hpc, rfl⟩ | ⟨k, hk, hpc, hx26, rfl⟩
     · have hst := symRun_reloc rsSymA rsIndepA hA s hpc (by simp [Result.obligs, rsSymA.res, Oblig.all])
@@ -422,7 +430,7 @@ theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (l
     rw [if_pos he]
     simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_true, ↓reduceIte]
     exact bv_reloc_off base _ _ _ rfl
-  · have hvpc : v.pc = base + 0x488#64 := by
+  · have hvpc : v.pc = base + 0x388#64 := by
       simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_false,
         Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_off base _ _ _ rfl

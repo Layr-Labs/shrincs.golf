@@ -104,7 +104,7 @@ private theorem uwmMemRDnext  : uwmRDnextSym.res.st.mem  = [] := rfl
 
 private theorem uwm_R_d_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V k max_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 64) (hV : V ≤ 560)
+    (w V k max_c rem_s : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 469)
     (hk10 : k ≤ 10) (hc1 : max_c ≤ 1) (hsV : rem_s ≤ V)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem_d d r : Nat), d + rem_d = w → r < dpAtMostSeg w (w - 2) k max_c rem_s d w →
@@ -432,7 +432,7 @@ private theorem uwm_R_d_loop {image : Image} {base dpBase : Word}
           have hs4_28 : s4.getReg .x28 = BitVec.ofNat 64 cnt := by
             rw [SymState.toState_getReg]; dsimp only [uwmRDnb2Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
             rw [hs3m _ (by simp), hs3pr .x6 (by simp), hs3pr .x13 (by simp), h6 hkpos, h13, hs3_28,
-              dp0_read1_mul hw2 hw54 hV hkpos (by omega) (by omega) hdp, bv_ofNat_add, hcnt_nb, hc1eq]
+              dp0_read1_mul hw2 hw54 (by omega) hkpos (by omega) (by omega) hdp, bv_ofNat_add, hcnt_nb, hc1eq]
             unfold dpAtMost; simp only [Nat.one_ne_zero, ↓reduceIte, Nat.add_comm, b]
           obtain ⟨stC, cycC, t, hstC, hcycC, htpc, htpr, htm, h1, h2, h3, h4, h5t, h6t, h7t⟩ :=
             hdo_cmp s4 hs4pc hs4pr hs4m hs4_28
@@ -446,7 +446,7 @@ private theorem uwm_R_d_loop {image : Image} {base dpBase : Word}
     into `ADDR_WOTS_DIGS[l0 .. l0 + l1 - 1]` matching `WotsCode.unrankAtMost`. -/
 theorem uwm_R_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (w V l0 l1 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 64) (hV : V ≤ 560) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ 11)
+    (w V l0 l1 : Nat) (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hV : V ≤ 469) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ 11)
     (hbaseLo : 0x10000 ≤ dpBase.toNat) (hbaseHi : dpBase.toNat ≤ 0x30000) (hbase8 : dpBase.toNat % 8 = 0) :
     ∀ (rem i rem_s max_c r : Nat), i + rem = l1 → 0 < rem → rem_s ≤ V → max_c ≤ 1 →
     r < dpAtMost w (w - 2) rem max_c rem_s →
@@ -464,7 +464,7 @@ theorem uwm_R_loop {image : Image} {base dpBase : Word}
       s.getReg .x26 = BitVec.ofNat 64 r →
       ∃ st cyc t,
         Steps image s st cyc t ∧
-        cyc ≤ 1200 * rem ∧
+        cyc ≤ 1020 * rem ∧
         t.pc = base + 0x354#64 ∧
         RegsPreserved uwmRClob s t ∧
         MemEqOutside [(0x1260 + 8 * (l0 + i), 0x1260 + 8 * (l0 + l1))] s t ∧

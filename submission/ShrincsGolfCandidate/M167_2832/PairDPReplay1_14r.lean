@@ -6,9 +6,9 @@ open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def checkRoot : Bool := step0AndRootOpt 14 (unpackCkpt 14 ck14_10) == 199169712959345192468597
+def checkRoot : Bool := step0AndRootOpt 14 (unpackCkpt 14 ck14_10) == 130674137244740761470068
 theorem check_ok : checkRoot = true := by decide +kernel
-theorem root_14 : step0AndRootOpt 14 (unpackCkpt 14 ck14_10) = 199169712959345192468597 := by
+theorem root_14 : step0AndRootOpt 14 (unpackCkpt 14 ck14_10) = 130674137244740761470068 := by
   have h := check_ok; unfold checkRoot at h; exact beq_iff_eq.mp h
 
 end ShrincsGolfCandidate.M167_2832.PairDPReplay1_14r

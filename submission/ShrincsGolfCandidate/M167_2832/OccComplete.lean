@@ -7,16 +7,16 @@ import ShrincsGolfCandidate.M167_2832.VarDecomp
 Combines:
 1. Generic 4-way coordinate split `bgsSplitEquiv s` on `BgsChoice` (`Mid × Pre s × Suf s × Gap s`),
 2. Exact suffix/prefix rank-tape bijections (`sufTapeEquiv`, `preTapeEquivFrom`; pure rearrangements
-   of the rank fields across all rounds `0`, `1..10`, and `11`) feeding
+   of the rank fields, the only codeword equivalence left being the uniform terminal `rLWordEquiv`) feeding
    `OccDPBridge.{passSufRoot_bound, passPreRoot_bound, umean_forgeDirectFrom_0_le}`,
 3. 100%-disjoint per-`r_max` break-up bound `umean_bu_cov_le ≤ buRow q / UNIT`,
 4. First-moment (`umean_bgsCovered_le`) and deterministic `B6` pair-cover (`umean_bgsCovered_sq_le`) bounds,
 5. `ProbComp` bridge (`sampleBgsChoice`, `bgsCoveredList`) + `VarDecomp` + `OccSummary160`,
 
-exporting the two Zero-Concentration Pure-Additive moment theorems at `LOAD_R97 = 2^40 + 2^35 + 2^23`
-for any surviving position count `m ≥ M_PR = 207,049,955,297`:
-- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)`
-- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)`
+exporting the two Zero-Concentration Pure-Additive moment theorems at `LOAD_R97 = 2^40 + 2^32 + 2^21`
+for any surviving position count `m ≥ M_PR = 209,076,912,225`:
+- `occ_mean_le`: `E[covDen] ≤ ENNReal.ofReal (MU_TOT_160 / 2^160)` (`≤ 2^-112.904` at the row)
+- `occ_cov2_le`: `E[covDen²] ≤ ENNReal.ofReal (M2_B6_256 / 2^256)` (`≤ 2^-169.913` at the row)
 
 The guardless local-table bounds enter only through `OccDPBridge.glLocal0` / `glLocalM`.
 -/
@@ -161,22 +161,22 @@ section ClassicalComplete
 attribute [local instance 10] Classical.propDecidable
 
 /-- Exact recursive bijection between suffix coordinates `(leaves0 (11 - d)..10, rkM (10 - d)..9, leaf11, rk11)`
-    and the rank tape `SufTape d` for `d ≤ 10`. -/
+    and the rank tape `SufTape d` for `d ≤ 10` (middle ranks copied; terminal rank through `rLWordEquiv`). -/
 noncomputable def sufTapeEquiv :
     ∀ (d : Nat) (_hd : d ≤ 10),
       (({i : Fin 11 // 11 - d ≤ i.val} → Nibble) ×
        ({i : Fin 10 // 10 - d ≤ i.val} → BgsRankM) × Fin 4 × Fin BGS_NL) ≃ SufTape d
   | 0, _ =>
-    { toFun := fun ⟨_, _, l11, r11⟩ => (l11, r11)
+    { toFun := fun ⟨_, _, l11, r11⟩ => (l11, rLWordEquiv r11)
       invFun := fun ⟨l11, w11⟩ =>
         (fun i => absurd i.property (by have := i.val.isLt; omega),
          fun i => absurd i.property (by have := i.val.isLt; omega),
-         l11, w11)
+         l11, rLWordEquiv.symm w11)
       left_inv := fun ⟨lf, rk, l11, r11⟩ => by
         refine Prod.ext (funext fun i => absurd i.property (by have := i.val.isLt; omega))
           (Prod.ext (funext fun i => absurd i.property (by have := i.val.isLt; omega))
-            (Prod.ext rfl rfl))
-      right_inv := fun ⟨l11, w11⟩ => rfl }
+            (Prod.ext rfl (Equiv.symm_apply_apply _ _)))
+      right_inv := fun ⟨l11, w11⟩ => Prod.ext rfl (Equiv.apply_symm_apply _ _) }
   | d + 1, hd =>
     let ih := sufTapeEquiv d (by omega)
     { toFun := fun ⟨lf, rk, l11, r11⟩ =>

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
 # `M167_2832` `build_dp0_only` Specification (`SgWotsDpProof.lean`)
 
 Proves `buildDp0Only_spec` (`CODE_build_dp0_only`, 55 insns) building `Dp0TableAt` at
-`ADDR_DP0_A` (`11, 43, 410`) or `ADDR_DP0_B` (`11, 53, 537`).
+`ADDR_DP0_A` (`11, 43, 419`) or `ADDR_DP0_B` (`11, 53, 469`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpProof
@@ -158,7 +158,7 @@ private theorem dp0_u_step_arith {w k s : Nat} (hw2 : 2 ≤ w) :
 /-- Inner 4-unrolled sliding-window loop `dp0_s_loop` (indices `19..50`) filling row `k + 1` up to `4 * tot`. -/
 private theorem dp0_s_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
-    (w V k : Nat) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 560) (hk : k < 11)
+    (w V k : Nat) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500) (hk : k < 11)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (tot : Nat) (htot : 4 * tot ≤ dp0RowLen V) :
     ∀ (rem q : Nat), q + rem = tot → 0 < rem →
@@ -180,7 +180,7 @@ private theorem dp0_s_loop {image : Image} {base dpBase : Word}
           t.getMem (dpBase + BitVec.ofNat 64 (8192 * (k + 1) + 512 + 8 * (4 * q + j))) =
             BitVec.ofNat 64 (dpCnt w (w - 2) (k + 1) 0 (4 * q + j)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have htot504 : 4 * tot ≤ 564 := by unfold dp0RowLen at htot; omega
+  have htot504 : 4 * tot ≤ 504 := by unfold dp0RowLen at htot; omega
   intro rem; induction rem with
   | zero => intro _ _ h; omega
   | succ r' ih =>
@@ -504,7 +504,7 @@ private theorem dp0_s_loop {image : Image} {base dpBase : Word}
 /-- Outer row loop `dp0_k_loop` (indices `6..53`) filling rows `k .. nh`. -/
 private theorem dp0_k_loop {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
-    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 560)
+    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES) :
     ∀ (rem k : Nat), k + rem = nh + 1 → 1 ≤ k → 0 < rem →
     ∀ (s : MachineState),
@@ -519,7 +519,7 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
       s.getReg .x17 = dpBase + BitVec.ofNat 64 (8192 * (k - 1) + 512) →
       ∃ st cyc t,
         Steps image s st cyc t ∧
-        cyc ≤ 5000 * rem ∧
+        cyc ≤ 4500 * rem ∧
         t.pc = base + 0xd8#64 ∧
         RegsPreserved buildDp0Clob s t ∧
         MemEqOutside [(dpBase.toNat + 8192 * k, dpBase.toNat + 8192 * (nh + 1))] s t ∧
@@ -675,7 +675,7 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
           rw [hs5_mem_k _ (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; rw [hnat]; omega)]
           exact (hprev r (by omega)).2 u hu
     have hsteps_iter := (((hblkH.trans hstepsM).trans hblkSI).trans hstepsS).trans hblkKT
-    have hcyc_iter : dp0KHdSym.res.cycles + cycM + dp0SInitSym.res.cycles + 32 * tot + dp0KTailSym.res.cycles ≤ 5000 := by
+    have hcyc_iter : dp0KHdSym.res.cycles + cycM + dp0SInitSym.res.cycles + 32 * tot + dp0KTailSym.res.cycles ≤ 4500 := by
       dsimp only [dp0KHdSym.res, dp0SInitSym.res, dp0KTailSym.res]; unfold dp0RowLen at htot_le; omega
     have hbge_iff : (!BitVec.ult (s4.getReg .x11) (s4.getReg .x16 + 1#64)) = true ↔ k + 1 ≤ nh := by
       rw [bv_not_ult_iff, hs4_11, hs4_16, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add,
@@ -723,7 +723,7 @@ private theorem dp0_k_loop {image : Image} {base dpBase : Word}
 /-- Full specification of `build_dp0_only` (`CODE_build_dp0_only`, 55 insns). -/
 theorem buildDp0Only_spec {image : Image} {base dpBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
-    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 560)
+    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh11 : nh ≤ 11) (hw2 : 2 ≤ w) (hw64 : w ≤ 64) (hV : V ≤ 500)
     (hdp8 : dpBase.toNat % 8 = 0) (hdpHi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (s : MachineState) (hpc : s.pc = base) (hzero : Dp0Zeroed s dpBase)
     (ha0 : s.getReg .x10 = dpBase)
@@ -731,7 +731,7 @@ theorem buildDp0Only_spec {image : Image} {base dpBase : Word}
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 w)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 V) :
     ∃ st cyc t, Steps image s st cyc t ∧
-      cyc ≤ 56000 ∧
+      cyc ≤ 50000 ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved buildDp0Clob s t ∧
       MemEqOutside [dp0Range dpBase] s t ∧

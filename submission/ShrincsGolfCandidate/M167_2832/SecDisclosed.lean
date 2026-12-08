@@ -299,7 +299,7 @@ theorem disclosed_bgsLeafLabel11 {sd : List GoodDigest} {sw : WotsLeaf → Optio
   | succ k =>
     rcases hd with ⟨b, hb, ho, hbody⟩
     refine ⟨b, hb, ho, ?_⟩
-    have hcap2 : capL 2 = 19 := rfl
+    have hcap2 : capL 2 = 20 := rfl
     by_cases hk : k = capL 2 - 1
     · rw [if_pos hk] at hbody; rw [if_pos (by omega)]; exact hbody
     · rw [if_neg hk] at hbody; rw [if_neg (by omega)]; exact hbody

@@ -4,9 +4,9 @@ import ShrincsGolfCandidate.M167_2832.Scheme
 # `M167_2832` Exact Keygen & Universal Verifier Compression Counts (`SchemeCounts.lean`)
 
 Proves:
-- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`394,445`; PIS-2 leaf = 932 blocks)
+- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`388,895`; PIS-2 leaf = 932 blocks)
 - `compBlocks_buildL3HeapM_false`: `compBlocks h (buildL3HeapM skSeed false) = 388,894`
-- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,322`)
+- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,316`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Scheme
@@ -125,27 +125,27 @@ private theorem buildL3LevelsM_blocks (h : Hash) :
     omega
 
 private theorem sum_l3_leaves_blocks :
-    (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 932 else 7) = 393934 := by
+    (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 932 else 7) = 388384 := by
   have hrew : (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 932 else 7) =
-      ∑ j ∈ Finset.range 512, if j < 422 then 932 else 7 := by
+      ∑ j ∈ Finset.range 512, if j < 416 then 932 else 7 := by
     apply Finset.sum_congr rfl; intro j hj
     have hjlt : j < 512 := Finset.mem_range.mp hj
     rw [show 512 - (512 - j) = j by omega]; rfl
   rw [hrew, Finset.sum_ite, Finset.sum_const, Finset.sum_const]
-  have h1 : (Finset.range 512).filter (fun j => j < 422) = Finset.range 422 := by
+  have h1 : (Finset.range 512).filter (fun j => j < 416) = Finset.range 416 := by
     ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
-  have h2 : ((Finset.range 512).filter (fun j => ¬ j < 422)).card = 90 := by
-    have hdisj : Disjoint ((Finset.range 512).filter (fun j => j < 422))
-        ((Finset.range 512).filter (fun j => ¬ j < 422)) :=
+  have h2 : ((Finset.range 512).filter (fun j => ¬ j < 416)).card = 96 := by
+    have hdisj : Disjoint ((Finset.range 512).filter (fun j => j < 416))
+        ((Finset.range 512).filter (fun j => ¬ j < 416)) :=
       Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1)
-    have hunion := Finset.filter_union_filter_not_eq (p := fun j => j < 422) (Finset.range 512)
+    have hunion := Finset.filter_union_filter_not_eq (p := fun j => j < 416) (Finset.range 512)
     have hcard := congrArg Finset.card hunion
     rw [Finset.card_union_of_disjoint hdisj, h1, Finset.card_range, Finset.card_range] at hcard
     omega
   rw [h1, Finset.card_range, h2]; decide
 
 theorem compBlocks_buildL3HeapM_false (h : Hash) (skSeed : BitVec 128) :
-    compBlocks h (buildL3HeapM skSeed false) = 394444 := by
+    compBlocks h (buildL3HeapM skSeed false) = 388894 := by
   unfold buildL3HeapM
   have hl := buildL3LeavesM_blocks_len h skSeed 512 []
   have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed 512 [])).length = 2 ^ (8 + 1) := by
@@ -171,7 +171,7 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
   rcases evalWithAnswerFn h (buildL3HeapM (skSeedOf sk) true) with ⟨_, pkOpt⟩
   dsimp only; rw [compBlocks_pure, Nat.add_zero]
 
-/-! ### Universal Verifier Compression Bound (`≤ 2,322` blocks for EVERY `h, pk, msg, sig`) -/
+/-! ### Universal Verifier Compression Bound (`≤ 2,316` blocks for EVERY `h, pk, msg, sig`) -/
 
 private theorem unrankL_sum3 (rk : Fin BGS_NL) :
     (unrankL rk.val).getD 0 0 + (unrankL rk.val).getD 1 0 + (unrankL rk.val).getD 2 0 = BGS_EL := by
@@ -212,7 +212,7 @@ theorem compBlocks_bgsVerifyOwnerClimbM (h : Hash) (pos ri owner L : Nat) (eds :
     rw [hsumEq]; simp only [Nat.add_zero]; omega
 
 theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 45 := by
+    compBlocks h (bgsVerifyRoundM gd p 11 childRoot) = 49 := by
   unfold bgsVerifyRoundM
   have hsum := unrankL_sum3 gd.rk11
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
@@ -224,7 +224,7 @@ theorem compBlocks_bgsVerifyRoundM_11 (h : Hash) (gd : GoodDigest) (p : ParsedSi
 
 theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedSig)
     {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 38 := by
+    compBlocks h (bgsVerifyRoundM gd p ri childRoot) = 42 := by
   unfold bgsVerifyRoundM
   have hr11 : ri ≠ 11 := by omega
   have hr0 : ri ≠ 0 := by omega
@@ -239,7 +239,7 @@ theorem compBlocks_bgsVerifyRoundM_mid (h : Hash) (gd : GoodDigest) (p : ParsedS
   omega
 
 theorem compBlocks_bgsVerifyRoundM_0 (h : Hash) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
-    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 48 := by
+    compBlocks h (bgsVerifyRoundM gd p 0 childRoot) = 53 := by
   unfold bgsVerifyRoundM
   have hsum := unrank0_sum4 gd.rk0
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
@@ -260,12 +260,12 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     omega
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 476 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 525 := by
   unfold bgsVerifyFtsM
-  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 473 := by
-    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 473
+  have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 522 := by
+    change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 522
     have hmid : ∀ rem cur, rem ≤ 10 →
-        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 48 + 38 * rem := by
+        compBlocks h (bgsVerifyRoundsM gd p (rem + 1) cur) = 53 + 42 * rem := by
       intro rem
       induction rem with
       | zero =>

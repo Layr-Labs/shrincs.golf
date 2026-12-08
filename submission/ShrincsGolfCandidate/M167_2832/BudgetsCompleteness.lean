@@ -419,12 +419,12 @@ theorem badPos_card_le (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D →
       (fun x _ => card_posPref_le l x hl))
     have hlt : (badSet D hht skSeed glo gw l).card < nL l / 32 := by
       by_contra hc; exact hE ⟨l, hl, by omega⟩
-    have h32 : (nL l / 32) * bwL l ≤ HT_INST / 32 := by
+    have h32 : (nL l / 32) * bwL l = HT_INST / 32 := by
       have hcases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
       rcases hcases with rfl | rfl | rfl | rfl <;> decide
     calc _ ≤ (badSet D hht skSeed glo gw l).card * bwL l := hcard
       _ ≤ (nL l / 32) * bwL l := Nat.mul_le_mul_right _ hlt.le
-      _ ≤ HT_INST / 32 := h32
+      _ = HT_INST / 32 := h32
   have hsub : (Finset.univ.filter fun p : HTPos => ∃ l, l < D_LAYERS ∧ layerFails (hOf D glo gm gw) skSeed l p) ⊆
       (Finset.range D_LAYERS).biUnion (fun l => Finset.univ.filter fun p : HTPos => layerFails (hOf D glo gm gw) skSeed l p) := by
     intro p hp
@@ -666,8 +666,8 @@ def CapEv (hfts : Q_fts ⊆ D) (sk : SecretKey) (glo : Dlo D → BitVec 256) (ms
 
 /-- Memo soundness with range invariants for `badL3` and `badL2`. -/
 def MemoSoundFull (h : Hash) (skSeed : BitVec 128) (badL3 : List Nat) (badL2 : List (Nat × Nat)) : Prop :=
-  (∀ lf3 ∈ badL3, lf3 < 422 ∧ htLayerFails3 h skSeed lf3) ∧
-  (∀ p ∈ badL2, p.1 < 422 ∧ p.2 < 512 ∧ htLayerFails2 h skSeed p.1 p.2)
+  (∀ lf3 ∈ badL3, lf3 < 416 ∧ htLayerFails3 h skSeed lf3) ∧
+  (∀ p ∈ badL2, p.1 < 416 ∧ p.2 < 512 ∧ htLayerFails2 h skSeed p.1 p.2)
 
 theorem memoSoundFull_empty (h : Hash) (skSeed : BitVec 128) : MemoSoundFull h skSeed [] [] :=
   ⟨fun _ h => (by cases h), fun _ h => (by cases h)⟩
@@ -767,7 +767,7 @@ theorem cap_link (sk : SecretKey) (glo : Dlo D → BitVec 256) (gm : Dm D → Bi
               intro p hp hpeq
               have hpR := hm.2 p hp
               have hg2 : gd.lf2.val < 512 := gd.lf2.isLt
-              have hg3 : gd.lf3.val < 422 := gd.lf3.isLt
+              have hg3 : gd.lf3.val < 416 := gd.lf3.isLt
               simp only [GoodDigest.htPos, posPref] at hpeq
               have heq : p = (gd.lf3.val, gd.lf2.val) := Prod.ext (by omega) (by omega)
               exact hs.2 (heq ▸ hp)

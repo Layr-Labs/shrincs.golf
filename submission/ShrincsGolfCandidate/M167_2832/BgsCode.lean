@@ -1,7 +1,6 @@
-import ShrincsGolfCandidate.M167_2832.Params
+import ShrincsGolfCandidate.M167_2832.FtsParams
 import ShrincsGolfCandidate.M167_2832.OccLocalWCut0
 import ShrincsGolfCandidate.M167_2832.OccLocalWCutM
-import ShrincsGolfCandidate.M167_2832.OccLocalWCutL
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
@@ -12,14 +11,13 @@ import Mathlib.Algebra.BigOperators.Fin
 
 Generic bounded-composition suffix DP + lexicographic unrank/rank bijection instantiated on all
 three `M167_2832` BGS-CC shapes:
-- `shape0` (`r = 0`): `L = 4` GL, caps `(6, 8, 9, 9)`, `E = 11`, `BGS_CW0 = 311` codewords; weighted law: rank radix
+- `shape0` (`r = 0`): `L = 4` GL, caps `(7, 9, 10, 10)`, `E = 12`, `BGS_CW0 = 402` codewords; weighted law: rank radix
   `BGS_N0 = 512`.
-- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(6, 7, 7, 4)`, `E = 9`, `BGS_CWM = 167` codewords; weighted law: rank radix
-  `BGS_NM = 2048`.
-- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(9, 14, 19)`, `E = 20`, `BGS_CWL = 143` codewords; weighted law:
-  rank radix `BGS_NL = 512`.
-- Weighted codeword law (all rounds `0..11`): cumulative table, fibered rank map `wordOfRank`,
-  `rankSigmaEquiv`, the round unrankers through `cumIdx`, and the `enumCW4`/`enumCW3` order lemmas.
+- `shapeM` (`r = 1..10`): `L = 4` GL, caps `(7, 8, 8, 4)`, `E = 10`, `BGS_CWM = 212` codewords; weighted law: rank radix
+  `BGS_NM = 2000`.
+- `shapeL` (`r = 11`): `L = 2` Guarded+`lgt`, caps `(10, 16, 20)`, `E = 21`, `N_l = 171`; uniform.
+- Weighted codeword law (rounds `0..10`): cumulative table, fibered rank map `wordOfRank`,
+  `rankSigmaEquiv`, the round unrankers through `cumIdx`, and the `enumCW4` order lemma.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.BgsCode
@@ -290,11 +288,11 @@ noncomputable def unrankCWEquiv (sh : BgsShape) : Fin (sw sh 0 sh.E) ≃ ValidCW
     ((Fintype.bijective_iff_injective_and_card _).mpr
       ⟨unrankCW_inj sh, by rw [Fintype.card_fin, card_validCW]⟩)
 
-/-! ### The Three Concrete `M167_2832` Shapes (`CW0 = 311`, `CWm = 167`, `CWl = 143` codewords) -/
+/-! ### The Three Concrete `M167_2832` Shapes (`CW0 = 402`, `CWm = 212`, `Nl = 171` codewords) -/
 
 def shape0 : BgsShape := ⟨4, fun j => cap0 j.val, BGS_E0, BGS_CW0⟩
 def shapeM : BgsShape := ⟨4, fun j => capM j.val, BGS_EM, BGS_CWM⟩
-def shapeL : BgsShape := ⟨3, fun j => capL j.val, BGS_EL, BGS_CWL⟩
+def shapeL : BgsShape := ⟨3, fun j => capL j.val, BGS_EL, BGS_NL⟩
 
 private def swEval (sh : BgsShape) : Nat → Nat → Nat → Nat
   | 0, _, rem => if rem = 0 then 1 else 0
@@ -328,7 +326,7 @@ theorem sw_shape0 : sw shape0 0 shape0.E = BGS_CW0 := by
 theorem sw_shapeM : sw shapeM 0 shapeM.E = BGS_CWM := by
   rw [sw_eq_swEval shapeM 4 0 shapeM.E rfl]; decide
 
-theorem sw_shapeL : sw shapeL 0 shapeL.E = BGS_CWL := by
+theorem sw_shapeL : sw shapeL 0 shapeL.E = BGS_NL := by
   rw [sw_eq_swEval shapeL 3 0 shapeL.E rfl]; decide
 
 /-! ### Weighted Codeword Law: Cumulative Table & Fibered Rank Map (port of the WLAW gate `M1WLaw.Rank`)
@@ -621,17 +619,14 @@ names and now unrank the cumulative-table index `idx0 rk` / `idxM rk` (`cumIdx`)
 `r0Digit rk` still agree definitionally (`unrank0_getD`), so `roundDigits` consumers keep their text.
 -/
 
-/-- Canonical row weight lists (ONE literal: `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` / `OccLocalWCutL.wtL`,
-    import-free data files in `enumCW4`/`enumCW3` order); the cumulative tables, the rank map and the local-table
-    certificates all read them. -/
+/-- Canonical row weight lists (ONE literal: `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM`, VAST3's import-free data
+    files, `enumCW4` order); the cumulative tables, the rank map and the local-table certificate all read them. -/
 abbrev BGS_W0_LEX : List Nat := OccLocalWCut0.wt0
 abbrev BGS_WM_LEX : List Nat := OccLocalWCutM.wtM
-abbrev BGS_WL_LEX : List Nat := OccLocalWCutL.wtL
 
 theorem bgs_weights_check :
     BGS_W0_LEX.length = BGS_CW0 ∧ BGS_W0_LEX.sum = BGS_N0 ∧
-    BGS_WM_LEX.length = BGS_CWM ∧ BGS_WM_LEX.sum = BGS_NM ∧
-    BGS_WL_LEX.length = BGS_CWL ∧ BGS_WL_LEX.sum = BGS_NL := by
+    BGS_WM_LEX.length = BGS_CWM ∧ BGS_WM_LEX.sum = BGS_NM := by
   decide +kernel
 
 /-- Digit list of a codeword. -/
@@ -666,9 +661,6 @@ def bgsW0 (w : ValidCW shape0) : ℕ := bgsWeight shape0 BGS_W0_LEX (cwDigits w)
 /-- Middle-round rank multiplicity of a codeword (`BGS_WM_LEX`, total `BGS_NM`). -/
 def bgsWM (w : ValidCW shapeM) : ℕ := bgsWeight shapeM BGS_WM_LEX (cwDigits w)
 
-/-- Terminal round-11 rank multiplicity of a codeword (`BGS_WL_LEX`, total `BGS_NL`). -/
-def bgsWL (w : ValidCW shapeL) : ℕ := bgsWeight shapeL BGS_WL_LEX (cwDigits w)
-
 theorem wLex_bgsWeight (sh : BgsShape) (L : List Nat) (i : Fin (sw sh 0 sh.E)) :
     wLex sh (fun w => bgsWeight sh L (cwDigits w)) i = L.getD i.val 0 := by
   show L.getD (cwRank sh (unrankCW sh i)) 0 = L.getD i.val 0
@@ -679,9 +671,6 @@ theorem wLex_bgsW0 (i : Fin (sw shape0 0 shape0.E)) : wLex shape0 bgsW0 i = BGS_
 
 theorem wLex_bgsWM (i : Fin (sw shapeM 0 shapeM.E)) : wLex shapeM bgsWM i = BGS_WM_LEX.getD i.val 0 :=
   wLex_bgsWeight shapeM BGS_WM_LEX i
-
-theorem wLex_bgsWL (i : Fin (sw shapeL 0 shapeL.E)) : wLex shapeL bgsWL i = BGS_WL_LEX.getD i.val 0 :=
-  wLex_bgsWeight shapeL BGS_WL_LEX i
 
 theorem wTot_bgsWeight (sh : BgsShape) (L : List Nat) (hn : L.length = sw sh 0 sh.E) :
     wTot sh (fun w => bgsWeight sh L (cwDigits w)) = L.sum := by
@@ -696,21 +685,13 @@ theorem wTot_bgsW0 : wTot shape0 bgsW0 = BGS_N0 := by
 theorem wTot_bgsWM : wTot shapeM bgsWM = BGS_NM := by
   rw [show bgsWM = fun w => bgsWeight shapeM BGS_WM_LEX (cwDigits w) from rfl,
     wTot_bgsWeight shapeM BGS_WM_LEX (by rw [sw_shapeM]; exact bgs_weights_check.2.2.1)]
-  exact bgs_weights_check.2.2.2.1
-
-theorem wTot_bgsWL : wTot shapeL bgsWL = BGS_NL := by
-  rw [show bgsWL = fun w => bgsWeight shapeL BGS_WL_LEX (cwDigits w) from rfl,
-    wTot_bgsWeight shapeL BGS_WL_LEX (by rw [sw_shapeL]; exact bgs_weights_check.2.2.2.2.1)]
-  exact bgs_weights_check.2.2.2.2.2
+  exact bgs_weights_check.2.2.2
 
 /-- Round-0 codeword index of rank `rk` (the machine's cumulative-table search). -/
 def idx0 (rk : Nat) : Nat := cumIdx BGS_W0_LEX rk
 
 /-- Middle-round codeword index of rank `rk` (the machine's cumulative-table search). -/
 def idxM (rk : Nat) : Nat := cumIdx BGS_WM_LEX rk
-
-/-- Round-11 codeword index of rank `rk` (the machine's cumulative-table search). -/
-def idxL (rk : Nat) : Nat := cumIdx BGS_WL_LEX rk
 
 theorem idx0_eq_idxOfRank (rk : Fin BGS_N0) :
     idx0 rk.val = (idxOfRank (wLex shape0 bgsW0) (rk.cast wTot_bgsW0.symm)).val :=
@@ -722,28 +703,17 @@ theorem idxM_eq_idxOfRank (rk : Fin BGS_NM) :
   cumIdx_eq_idxOfRank (wLex shapeM bgsWM) BGS_WM_LEX (fun i => wLex_bgsWM i)
     (by rw [sw_shapeM]; exact bgs_weights_check.2.2.1) (rk.cast wTot_bgsWM.symm)
 
-theorem idxL_eq_idxOfRank (rk : Fin BGS_NL) :
-    idxL rk.val = (idxOfRank (wLex shapeL bgsWL) (rk.cast wTot_bgsWL.symm)).val :=
-  cumIdx_eq_idxOfRank (wLex shapeL bgsWL) BGS_WL_LEX (fun i => wLex_bgsWL i)
-    (by rw [sw_shapeL]; exact bgs_weights_check.2.2.2.2.1) (rk.cast wTot_bgsWL.symm)
-
 theorem idx0_lt (rk : Fin BGS_N0) : idx0 rk.val < sw shape0 0 shape0.E := by
   rw [idx0_eq_idxOfRank]; exact (idxOfRank _ _).isLt
 
 theorem idxM_lt (rk : Fin BGS_NM) : idxM rk.val < sw shapeM 0 shapeM.E := by
   rw [idxM_eq_idxOfRank]; exact (idxOfRank _ _).isLt
 
-theorem idxL_lt (rk : Fin BGS_NL) : idxL rk.val < sw shapeL 0 shapeL.E := by
-  rw [idxL_eq_idxOfRank]; exact (idxOfRank _ _).isLt
-
 /-- Round-0 codeword of rank `rk < BGS_N0`: cumulative-table index, then lexicographic unrank. -/
 def r0Word (rk : Fin BGS_N0) : ValidCW shape0 := unrankCW shape0 ⟨idx0 rk.val, idx0_lt rk⟩
 
 /-- Middle-round codeword of rank `rk < BGS_NM`: cumulative-table index, then lexicographic unrank. -/
 def rMWord (rk : Fin BGS_NM) : ValidCW shapeM := unrankCW shapeM ⟨idxM rk.val, idxM_lt rk⟩
-
-/-- Round-11 codeword of rank `rk < BGS_NL`: cumulative-table index, then lexicographic unrank. -/
-def rLWord (rk : Fin BGS_NL) : ValidCW shapeL := unrankCW shapeL ⟨idxL rk.val, idxL_lt rk⟩
 
 theorem r0Word_eq_wordOfRank (rk : Fin BGS_N0) :
     r0Word rk = wordOfRank shape0 bgsW0 (rk.cast wTot_bgsW0.symm) := by
@@ -752,20 +722,6 @@ theorem r0Word_eq_wordOfRank (rk : Fin BGS_N0) :
 theorem rMWord_eq_wordOfRank (rk : Fin BGS_NM) :
     rMWord rk = wordOfRank shapeM bgsWM (rk.cast wTot_bgsWM.symm) := by
   unfold rMWord wordOfRank; congr 1; exact Fin.ext (idxM_eq_idxOfRank rk)
-
-theorem rLWord_eq_wordOfRank (rk : Fin BGS_NL) :
-    rLWord rk = wordOfRank shapeL bgsWL (rk.cast wTot_bgsWL.symm) := by
-  unfold rLWord wordOfRank; congr 1; exact Fin.ext (idxL_eq_idxOfRank rk)
-
-/-- Round-11 rank sum = `bgsWL`-weighted sum over `ValidCW shapeL`. -/
-theorem sum_rLWord {M : Type*} [AddCommMonoid M] (f : ValidCW shapeL → M) :
-    ∑ rk : Fin BGS_NL, f (rLWord rk) = ∑ w : ValidCW shapeL, bgsWL w • f w := by
-  rw [← sum_wordOfRank shapeL bgsWL f]
-  refine Finset.sum_bij (fun rk _ => rk.cast wTot_bgsWL.symm)
-    (fun _ _ => Finset.mem_univ _)
-    (fun _ _ _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-    (fun r _ => ⟨r.cast wTot_bgsWL, Finset.mem_univ _, Fin.ext rfl⟩)
-    (fun rk _ => by rw [rLWord_eq_wordOfRank])
 
 /-- Round-0 rank fiber: `bgsW0 w` ranks map to `w` (weighted law at the digest level). -/
 theorem card_r0Word_fiber (w : ValidCW shape0) :
@@ -795,39 +751,24 @@ theorem card_rMWord_fiber (w : ValidCW shapeM) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
     rw [rMWord_eq_wordOfRank]; exact hr
 
-/-- Round-11 rank fiber: `bgsWL w` ranks map to `w`. -/
-theorem card_rLWord_fiber (w : ValidCW shapeL) :
-    (Finset.univ.filter (fun rk : Fin BGS_NL => rLWord rk = w)).card = bgsWL w := by
-  rw [← card_wordOfRank_fiber shapeL bgsWL w]
-  refine Finset.card_bij (fun rk _ => rk.cast wTot_bgsWL.symm) ?_ ?_ ?_
-  · intro rk hrk
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hrk ⊢
-    rw [← rLWord_eq_wordOfRank]; exact hrk
-  · intro a _ b _ h; exact Fin.ext (by simpa using congrArg Fin.val h)
-  · intro r hr
-    refine ⟨r.cast wTot_bgsWL, ?_, Fin.ext rfl⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
-    rw [rLWord_eq_wordOfRank]; exact hr
-
-/-- Unranked digit `j` of round `0`, `1..10`, or `11` (all through cumulative tables). -/
+/-- Unranked digit `j` of round `0`, `1..10` (through the cumulative table), or `11` (uniform). -/
 def r0Digit (rk : Fin BGS_N0) (j : Fin 4) : Nat := ((r0Word rk).val j).val
 
 def rMDigit (rk : Fin BGS_NM) (j : Fin 4) : Nat := ((rMWord rk).val j).val
 
-def rLDigit (rk : Fin BGS_NL) (j : Fin 3) : Nat := ((rLWord rk).val j).val
+def rLDigit (rk : Fin BGS_NL) (j : Fin 3) : Nat :=
+  ((unrankCW shapeL (rk.cast sw_shapeL.symm)).val j).val
 
-/-- List-valued unrankers matching `wave3_ref.c` `round_digits` (all rounds `0..11`: cumulative-table
-    index `idx0` / `idxM` / `idxL` first, then lexicographic unrank). -/
+/-- List-valued unrankers matching `wave3_ref.c` `round_digits` (rounds `0..10`: cumulative-table
+    index `idx0` / `idxM` first, then lexicographic unrank). -/
 def unrank0 (rk : Nat) : List Nat := unrankRec shape0 0 BGS_E0 (idx0 rk)
 def unrankM (rk : Nat) : List Nat := unrankRec shapeM 0 BGS_EM (idxM rk)
-def unrankL (rk : Nat) : List Nat := unrankRec shapeL 0 BGS_EL (idxL rk)
+def unrankL (rk : Nat) : List Nat := unrankRec shapeL 0 BGS_EL rk
 
-/-- `unrank0` / `r0Digit`, `unrankM` / `rMDigit`, `unrankL` / `rLDigit` agree definitionally. -/
+/-- `unrank0` / `r0Digit` agree definitionally (the `roundDigits` bridge). -/
 theorem unrank0_getD (rk : Fin BGS_N0) (j : Fin 4) : (unrank0 rk.val).getD j.val 0 = r0Digit rk j := rfl
 
 theorem unrankM_getD (rk : Fin BGS_NM) (j : Fin 4) : (unrankM rk.val).getD j.val 0 = rMDigit rk j := rfl
-
-theorem unrankL_getD (rk : Fin BGS_NL) (j : Fin 3) : (unrankL rk.val).getD j.val 0 = rLDigit rk j := rfl
 
 theorem r0Digit_le (rk : Fin BGS_N0) (j : Fin 4) : r0Digit rk j ≤ cap0 j.val :=
   (r0Word rk).property.1 j
@@ -842,10 +783,13 @@ theorem rMDigit_sum (rk : Fin BGS_NM) : ∑ j : Fin 4, rMDigit rk j = BGS_EM :=
   (rMWord rk).property.2
 
 theorem rLDigit_le (rk : Fin BGS_NL) (j : Fin 3) : rLDigit rk j ≤ capL j.val :=
-  (rLWord rk).property.1 j
+  (unrankCW shapeL (rk.cast sw_shapeL.symm)).property.1 j
 
 theorem rLDigit_sum (rk : Fin BGS_NL) : ∑ j : Fin 3, rLDigit rk j = BGS_EL :=
-  (rLWord rk).property.2
+  (unrankCW shapeL (rk.cast sw_shapeL.symm)).property.2
+
+noncomputable def rLWordEquiv : Fin BGS_NL ≃ ValidCW shapeL :=
+  (finCongr sw_shapeL.symm).trans (unrankCWEquiv shapeL)
 
 /-! ### Order Lemma: `enumCW4` Order (literal / designer order) = `unrankRec` (Lexicographic Rank) Order
 
@@ -861,13 +805,6 @@ def enumCW4L (c0 c1 c2 c3 E : Nat) : List (List Nat) :=
       (List.range (min c2 (E - d0 - d1) + 1)).flatMap fun d2 =>
         let d3 := E - d0 - d1 - d2
         if d3 ≤ c3 then [[d0, d1, d2, d3]] else []
-
-/-- Verbatim copy of `OccLocal.enumCW3`. -/
-def enumCW3L (c0 c1 c2 E : Nat) : List (List Nat) :=
-  (List.range (min c0 E + 1)).flatMap fun d0 =>
-    (List.range (min c1 (E - d0) + 1)).flatMap fun d1 =>
-      let d2 := E - d0 - d1
-      if d2 ≤ c2 then [[d0, d1, d2]] else []
 
 private def unrankDigitEval (sh : BgsShape) (k i rem r d : Nat) : Nat → Nat × Nat
   | 0 => (d, r)
@@ -924,12 +861,6 @@ theorem unrankRec_enum_shapeM :
   rw [List.map_congr_left (fun r _ => unrankRec_eq_eval shapeM 4 0 BGS_EM r rfl)]
   decide +kernel
 
-theorem unrankRec_enum_shapeL :
-    (List.range BGS_CWL).map (unrankRec shapeL 0 BGS_EL) =
-      enumCW3L (capL 0) (capL 1) (capL 2) BGS_EL := by
-  rw [List.map_congr_left (fun r _ => unrankRec_eq_eval shapeL 3 0 BGS_EL r rfl)]
-  decide +kernel
-
 private theorem map_range_getD (L : List Nat) : (List.range L.length).map (fun i => L.getD i 0) = L := by
   apply List.ext_getElem (by simp)
   intro k h1 h2
@@ -964,17 +895,5 @@ theorem bgsWeight_enum_shapeM :
   have hr' : r < sw shapeM 0 shapeM.E := by rw [sw_shapeM]; exact List.mem_range.mp hr
   show BGS_WM_LEX.getD (rankRec shapeM 0 shapeM.E (unrankRec shapeM 0 BGS_EM r)) 0 = _
   rw [show BGS_EM = shapeM.E from rfl, rank_unrank_lt shapeM hr']
-
-/-- **Order lemma, weight form (round 11)**. -/
-theorem bgsWeight_enum_shapeL :
-    (enumCW3L (capL 0) (capL 1) (capL 2) BGS_EL).map (bgsWeight shapeL BGS_WL_LEX) = BGS_WL_LEX := by
-  rw [← unrankRec_enum_shapeL, List.map_map]
-  conv_rhs => rw [← map_range_getD BGS_WL_LEX]
-  rw [show BGS_WL_LEX.length = BGS_CWL from bgs_weights_check.2.2.2.2.1]
-  apply List.map_congr_left
-  intro r hr
-  have hr' : r < sw shapeL 0 shapeL.E := by rw [sw_shapeL]; exact List.mem_range.mp hr
-  show BGS_WL_LEX.getD (rankRec shapeL 0 shapeL.E (unrankRec shapeL 0 BGS_EL r)) 0 = _
-  rw [show BGS_EL = shapeL.E from rfl, rank_unrank_lt shapeL hr']
 
 end ShrincsGolfCandidate.M167_2832.BgsCode

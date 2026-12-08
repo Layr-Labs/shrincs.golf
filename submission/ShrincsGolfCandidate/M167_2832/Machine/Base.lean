@@ -775,7 +775,7 @@ private theorem nat_mod_pow_add (n a b : Nat) :
     n % 2 ^ (a + b) = n % 2 ^ a + (n / 2 ^ a % 2 ^ b) * 2 ^ a := by
   rw [pow_add, Nat.mod_mul, Nat.mul_comm]
 
-/-- Generic 121-bit + top-radix (`H ∈ {132, 137}`) node decomposition matching `hout_node_c1`. -/
+/-- Generic 121-bit + top-radix (`H ∈ {131, 135}`) node decomposition matching `hout_node_c1`. -/
 theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256) :
     let nd : Node := BitVec.ofNat 129
       ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
@@ -867,29 +867,29 @@ theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 25
       simp [h0]
 
 theorem chainNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 148#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 131#64
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
 
 theorem step1NodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 176#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 135#64
     nodeLo0 (step1NodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (step1NodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_1 (by decide) (by decide)
 
 theorem merkleNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 148#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 131#64
     nodeLo0 (merkleNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (merkleNodeOf ans) = (((ans.extractLsb' 64 64) <<< 8) >>> 8) ||| (q <<< 56) ∧
     BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) = 0#64 := by
   intro q
   have hq : q.toNat = (ans.extractLsb' 128 64).toNat % HI_A := by
-    simpa [q] using rv64_remu_toNat (ans.extractLsb' 128 64) 148#64 (by decide)
+    simpa [q] using rv64_remu_toNat (ans.extractLsb' 128 64) 131#64 (by decide)
   have hq_lt : q.toNat < 256 := by
-    have : (ans.extractLsb' 128 64).toNat % 148 < 148 := Nat.mod_lt _ (by decide)
+    have : (ans.extractLsb' 128 64).toNat % 131 < 131 := Nat.mod_lt _ (by decide)
     dsimp only [HI_A] at hq; omega
   have hnd_toNat : (merkleNodeOf ans).toNat = (ans.extractLsb' 0 120).toNat + q.toNat * 2 ^ 120 := by
     rw [merkleNodeOf_toNat, hq]

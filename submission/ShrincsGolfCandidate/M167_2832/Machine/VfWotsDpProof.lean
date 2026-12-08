@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfWotsMath
 
 Proves `buildDp0Only_spec` (`CODE_build_dp0_only`, 55 insns):
 given zeroed `[tblBase, tblBase + 12 * 8192)`, establishes `Dp0InMem t tblBase nh w V`
-for both Shape A `(ADDR_DP0_A, 11, 43, 410)` and Shape B `(ADDR_DP0_B, 11, 53, 537)`.
+for both Shape A `(ADDR_DP0_A, 11, 43, 419)` and Shape B `(ADDR_DP0_B, 11, 53, 469)`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.VfWotsDpProof
@@ -65,7 +65,7 @@ private theorem dp0MemK1   : dp0SymK1.res.st.mem   = [] := rfl
 private theorem dp0MemS4   : dp0SymS4.res.st.mem   = [] := rfl
 private theorem dp0MemKEnd : dp0SymKEnd.res.st.mem = [] := rfl
 
-private theorem dp0_win_arith {w k sv : Nat} (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk : k ≤ 10)
+private theorem dp0_win_arith {w k sv : Nat} (hw2 : 2 ≤ w) (hw : w ≤ 54) (hk : k ≤ 10)
     (prevWin : Nat) (hprev : if sv = 0 then prevWin = 0 else prevWin = dpWin w (w - 2) k (sv - 1)) :
     let curVal := dpCnt w (w - 2) k 0 sv
     let dropVal := if w ≤ sv then dpCnt w (w - 2) k 0 (sv - w) else 0
@@ -85,13 +85,13 @@ private theorem dp0_win_arith {w k sv : Nat} (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk
       simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] at hprev
       dsimp only [curVal, dropVal]
       rw [hprev, ← dpWin_succ w (w - 2) k sv' (by omega)]
-  have hwin_lt : dpWin w (w - 2) k sv < 2 ^ 61 := dpWin_le_pow w (w - 2) k sv hk hw
+  have hwin_lt : dpWin w (w - 2) k sv < 2 ^ 60 := dpWin_le_pow w (w - 2) k sv hk hw
   have hcur_lt : curVal < 2 ^ 63 := dpCnt_zero_lt_2p63 w k sv hw2 hw (by omega)
   have hdrop_lt : dropVal < 2 ^ 63 := by
     dsimp only [dropVal]; split_ifs
     · exact dpCnt_zero_lt_2p63 w k (sv - w) hw2 hw (by omega)
     · decide
-  have hprev_lt : prevWin < 2 ^ 61 := by
+  have hprev_lt : prevWin < 2 ^ 60 := by
     cases sv with
     | zero => simp at hprev; omega
     | succ sv' => simp at hprev; rw [hprev]; exact dpWin_le_pow w (w - 2) k sv' hk hw
@@ -145,7 +145,7 @@ private theorem dp0_and_neg4 (n : Nat) (hn : n < 2 ^ 63) :
 
 private theorem dp0_read_prev_row {s : MachineState} {tblBase : Word} {w V k : Nat}
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (_hw2 : 2 ≤ w) (_hw : w ≤ 64) (hV : V ≤ 560) (hk : k ≤ 10)
+    (_hw2 : 2 ≤ w) (_hw : w ≤ 54) (hV : V ≤ 500) (hk : k ≤ 10)
     (hprevZ : ∀ j < 64, s.getMem (tblBase + BitVec.ofNat 64 (8192 * k + 8 * j)) = 0#64)
     (hprevR : ∀ sv < ((V + 4) / 4) * 4, s.getMem (tblBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * sv)) =
       BitVec.ofNat 64 (dpCnt w (w - 2) k 0 sv))
@@ -171,7 +171,7 @@ private theorem dp0_read_prev_row {s : MachineState} {tblBase : Word} {w V k : N
 private theorem dp0_s_iter_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (w V k sv endS : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) (hk : k ≤ 10)
+    (w V k sv endS : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500) (hk : k ≤ 10)
     (hend : endS ≤ ((V + 4) / 4) * 4) (_hend4 : endS % 4 = 0) (_hsv4 : sv % 4 = 0) (hsvLt : sv + 4 ≤ endS)
     (prevWin : Nat) (hprev : if sv = 0 then prevWin = 0 else prevWin = dpWin w (w - 2) k (sv - 1))
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 19))
@@ -502,7 +502,7 @@ private theorem dp0_s_iter_spec {image : Image} {base tblBase : Word}
 private theorem dp0_s_loop_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (w V k endS : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) (hk : k ≤ 10)
+    (w V k endS : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500) (hk : k ≤ 10)
     (hend : endS ≤ ((V + 4) / 4) * 4) (hend4 : endS % 4 = 0) :
     ∀ (rem sv : Nat) (_hsv : sv + 4 * (rem + 1) = endS) (prevWin : Nat)
       (_hprev : if sv = 0 then prevWin = 0 else prevWin = dpWin w (w - 2) k (sv - 1))
@@ -577,16 +577,16 @@ def dp0RowsCost (c0 w V : Nat) : Nat → Nat → Nat
   | 0, k => dp0RowCost c0 w V k
   | rem + 1, k => dp0RowCost c0 w V k + dp0RowsCost c0 w V rem (k + 1)
 
-theorem dp0RowsCost_A_st  : 7 + dp0RowsCost 16 43 410 10 1 ≤ 22300 := by decide
-theorem dp0RowsCost_A_cyc : 7 + dp0RowsCost 19 43 410 10 1 ≤ 22300 := by decide
-theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 64 536 10 1 ≤ 31500 := by decide
-theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 64 536 10 1 ≤ 31500 := by decide
+theorem dp0RowsCost_A_st  : 7 + dp0RowsCost 16 43 419 10 1 ≤ 22300 := by decide
+theorem dp0RowsCost_A_cyc : 7 + dp0RowsCost 19 43 419 10 1 ≤ 22300 := by decide
+theorem dp0RowsCost_B_st  : 7 + dp0RowsCost 16 53 469 10 1 ≤ 26800 := by decide
+theorem dp0RowsCost_B_cyc : 7 + dp0RowsCost 19 53 469 10 1 ≤ 26800 := by decide
 
 /-- Single outer `k`-iteration (`[6..53]`) computing row `k` from row `k - 1`. -/
 private theorem dp0_k_iter_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (nh w V k : Nat) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
+    (nh w V k : Nat) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500)
     (hk1 : 1 ≤ k) (hknh : k ≤ nh) (s : MachineState)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 6))
     (hprevZ : ∀ j < 64, s.getMem (tblBase + BitVec.ofNat 64 (8192 * (k - 1) + 8 * j)) = 0#64)
@@ -632,7 +632,7 @@ private theorem dp0_k_iter_spec {image : Image} {base tblBase : Word}
       u2.pc = base + BitVec.ofNat 64 (4 * 11) ∧ u2.getReg .x5 = BitVec.ofNat 64 maxS ∧
       RegsPreserved [.x5] u1 u2 ∧ (∀ a, u2.getMem a = s.getMem a) := by
     have hkw_lt : k * (w - 1) < 2 ^ 64 :=
-      lt_of_le_of_lt (Nat.mul_le_mul (by omega : k ≤ 11) (by omega : w - 1 ≤ 63)) (by decide)
+      lt_of_le_of_lt (Nat.mul_le_mul (by omega : k ≤ 11) (by omega : w - 1 ≤ 54)) (by decide)
     have hult : (BitVec.ofNat 64 (k * (w - 1))).ult (BitVec.ofNat 64 V) = decide (k * (w - 1) < V) := by
       rw [bv_ult_eq, bv_ofNat_toNat_of_lt hkw_lt, bv_ofNat_toNat_of_lt (by omega)]
     by_cases hlt : k * (w - 1) < V
@@ -749,7 +749,7 @@ private theorem dp0_k_iter_spec {image : Image} {base tblBase : Word}
 private theorem dp0_k_loop_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (nh w V : Nat) (_hnh1 : 1 ≤ nh) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) :
+    (nh w V : Nat) (_hnh1 : 1 ≤ nh) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500) :
     ∀ (rem k : Nat) (_hk : k + rem = nh) (_hk1 : 1 ≤ k) (s : MachineState),
       s.pc = base + BitVec.ofNat 64 (4 * 6) →
       (∀ r < k,
@@ -868,7 +868,7 @@ private theorem dp0_k_loop_spec {image : Image} {base tblBase : Word}
 theorem buildDp0Only_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_build_dp0_only)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
+    (nh w V : Nat) (hnh1 : 1 ≤ nh) (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500)
     (s : MachineState) (hpc : s.pc = base)
     (hzero : ∀ a : Word, tblBase.toNat ≤ a.toNat → a.toNat < tblBase.toNat + 12 * 8192 → s.getMem a = 0#64)
     (ha0 : s.getReg .x10 = tblBase)

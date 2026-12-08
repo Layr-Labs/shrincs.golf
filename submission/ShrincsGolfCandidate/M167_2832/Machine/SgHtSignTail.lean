@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSignGrind
 
 Proves the three pure-`Steps` tail routines of `ht_sign` (`CODE_ht_sign`):
 - `hs_copy_auth_spec` (`165..182`): copies `SG_AUTH[1..H-1] → NARR[htMerkleNarrOff ly ..]`
-- `hs_l3_auth_spec` (`185..203`): copies `L3_HEAP` auth `[1..7] → NARR[163..170]` (`l3Heap.authMid lf`)
+- `hs_l3_auth_spec` (`185..203`): copies `L3_HEAP` auth `[1..7] → NARR[164..170]` (`l3Heap.authMid lf`)
 - `hs_split_chains_spec` (`204..236`): splits `SG_CHAINS[0..L-1]` by `s1i = step1Idx ly wdigs`
   into `NARR[1+ly]` and `NARR[htChainNarrOff ly ..]`, matching `Scheme.splitStep1Chain`.
 -/
@@ -250,7 +250,7 @@ theorem hs_copy_auth_spec {image : Image} (hc : CodeAt image SG_PC_ht_sign CODE_
       MemEqOutside [(0x2000 + 32 * htMerkleNarrOff ly, 0x2000 + 32 * (htMerkleNarrOff ly + htHeight ly - 1))] s t ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (htHeight ly - 1) (auth.drop 1) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   set base := SG_PC_ht_sign
   have hH : 2 ≤ htHeight ly ∧ htHeight ly ≤ 10 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
@@ -298,16 +298,16 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
         s.pc = SG_PC_ht_sign + (if rem = 0 then 0x330#64 else 0x2fc#64) →
         L3HeapInMem s l3Heap →
         s.getReg .x5 = BitVec.ofNat 64 (2 ^ (8 - (7 - rem)) + lf / 2 ^ (1 + (7 - rem))) →
-        s.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (163 + (7 - rem))) →
+        s.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (164 + (7 - rem))) →
         s.getReg .x7 = ADDR_L3_HEAP →
         s.getReg .x28 = BitVec.ofNat 64 rem →
-        NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 163)) (7 - rem) ((l3Heap.authMid lf).take (7 - rem)) →
+        NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 164)) (7 - rem) ((l3Heap.authMid lf).take (7 - rem)) →
         ∃ t : MachineState,
           Steps image s (13 * rem) (13 * rem) t ∧
           t.pc = SG_PC_ht_sign + 0x330#64 ∧
           RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x28, .x29] s t ∧
-          MemEqOutside [(0x2000 + 32 * (163 + (7 - rem)), 0x2000 + 32 * 170)] s t ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 163)) 7 (l3Heap.authMid lf) := by
+          MemEqOutside [(0x2000 + 32 * (164 + (7 - rem)), 0x2000 + 32 * 171)] s t ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 164)) 7 (l3Heap.authMid lf) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_ht_sign
   intro rem
@@ -363,8 +363,8 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
           0x50000 + 32 * (2 ^ (9 - k) + ((lf / 2 ^ k) ^^^ 1)) + off :=
       fun off ho => by simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_L3_HEAP]; omega
     have hdstN : ∀ off : Nat, off ≤ 16 →
-        (ADDR_NARR + BitVec.ofNat 64 (32 * (163 + j)) + BitVec.ofNat 64 off).toNat = 0x2000 + 32 * (163 + j) + off :=
-      fun off ho => bv_narr_off (163 + j) off (by omega) ho
+        (ADDR_NARR + BitVec.ofNat 64 (32 * (164 + j)) + BitVec.ofNat 64 off).toNat = 0x2000 + 32 * (164 + j) + off :=
+      fun off ho => bv_narr_off (164 + j) off (by omega) ho
     have hst := symRun_reloc hsL3ABodySym hsIndepL3ABody (CodeAt.sub hc 191 13 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, hsL3ABodySym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
           rw [sg_sh_5, h5_eq, h6, h7, hxor_bv]
@@ -386,7 +386,7 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
                                   (by rw [show (0#64 : Word) = BitVec.ofNat 64 0 from rfl, hsrcN 0 (by omega)]; omega)⟩)
     set s1 := hsL3ABodySym.res.st.toState s (hsL3ABodySym.res.pc.eval s + ((base + 0x2fc#64) - 0x1000#64))
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x28, .x29] s s1 := regsPreserved_of_sym hsPresL3ABody s _
-    have hs1m : MemEqOutside [(0x2000 + 32 * (163 + j), 0x2000 + 32 * (163 + j) + 24)] s s1 := by
+    have hs1m : MemEqOutside [(0x2000 + 32 * (164 + j), 0x2000 + 32 * (164 + j) + 24)] s s1 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [hsL3ABodySym.res] at hkv
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
       rcases hkv with rfl | rfl | rfl <;> (
@@ -418,8 +418,8 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
     have h0_eq : ADDR_L3_HEAP + (BitVec.ofNat 64 (2 ^ (9 - k) + ((lf / 2 ^ k) ^^^ 1)) <<< 5) =
         ADDR_L3_HEAP + BitVec.ofNat 64 (32 * (2 ^ (9 - k) + ((lf / 2 ^ k) ^^^ 1))) := by
       rw [BitVec.add_comm]; simpa [ADDR_L3_HEAP] using hsrcA 0 (by omega)
-    have hne := sg_bv_add_ne (ADDR_NARR + BitVec.ofNat 64 (32 * (163 + j)))
-    have hndDst : NodeAt s1 (ADDR_NARR + BitVec.ofNat 64 (32 * (163 + j)))
+    have hne := sg_bv_add_ne (ADDR_NARR + BitVec.ofNat 64 (32 * (164 + j)))
+    have hndDst : NodeAt s1 (ADDR_NARR + BitVec.ofNat 64 (32 * (164 + j)))
         ((l3Heap.level k).getD ((lf / 2 ^ k) ^^^ 1) 0) := by
       refine ⟨?_, ?_, ?_⟩
       · rw [SymState.toState_getMem]; dsimp only [hsL3ABodySym.res]
@@ -439,13 +439,13 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
       have hj1 : 7 - rem' = j + 1 := by omega
       rw [hj1, List.take_succ_eq_append_getElem (by simp [L3Heap.authMid]; omega)]
       simp [L3Heap.authMid, k]
-    have hacc1 : NodeArrayAt s1 (ADDR_NARR + BitVec.ofNat 64 (32 * 163)) (7 - rem') ((l3Heap.authMid lf).take (7 - rem')) := by
+    have hacc1 : NodeArrayAt s1 (ADDR_NARR + BitVec.ofNat 64 (32 * 164)) (7 - rem') ((l3Heap.authMid lf).take (7 - rem')) := by
       rw [htake_eq, show 7 - rem' = j + 1 by omega]
       refine nodeArrayAt_append
         (hacc.of_memEqOutside hs1m (by simp [ADDR_NARR]; omega) (fun r hr => by
           simp at hr; subst hr; right; simp [ADDR_NARR]; omega))
         (nodeArrayAt_singleton (by
-          rw [BitVec.add_assoc, bv_ofNat_add, show 32 * 163 + 32 * j = 32 * (163 + j) by omega]
+          rw [BitVec.add_assoc, bv_ofNat_add, show 32 * 164 + 32 * j = 32 * (164 + j) by omega]
           exact hndDst))
     have h5' : s1.getReg .x5 = BitVec.ofNat 64 (2 ^ (8 - (7 - rem')) + lf / 2 ^ (1 + (7 - rem'))) := by
       rw [SymState.toState_getReg]; dsimp only [hsL3ABodySym.res, RegFile.get, E.eval, BinOp.eval]
@@ -457,7 +457,7 @@ private theorem hs_l3_auth_loop {image : Image} (hc : CodeAt image SG_PC_ht_sign
           omega)]
       rw [hpow_even, show 8 - (7 - rem') = 8 - k by omega, show 1 + (7 - rem') = k + 1 by omega,
         Nat.pow_one, Nat.mul_add_div (by decide), Nat.div_div_eq_div_mul, ← Nat.pow_succ]
-    have h6' : s1.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (163 + (7 - rem'))) := by
+    have h6' : s1.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (164 + (7 - rem'))) := by
       rw [SymState.toState_getReg]; dsimp only [hsL3ABodySym.res, RegFile.get, E.eval, BinOp.eval]
       rw [h6, BitVec.add_assoc, bv_ofNat_add]; congr 2; omega
     have h28' : s1.getReg .x28 = BitVec.ofNat 64 rem' := by
@@ -483,8 +483,8 @@ theorem hs_l3_auth_spec {image : Image} (hc : CodeAt image SG_PC_ht_sign CODE_ht
       Steps image s 97 97 t ∧
       t.pc = SG_PC_ht_sign + 0x330#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29] s t ∧
-      MemEqOutside [(0x2000 + 32 * 163, 0x2000 + 32 * 170)] s t ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 163)) 7 (l3Heap.authMid lf) := by
+      MemEqOutside [(0x2000 + 32 * 164, 0x2000 + 32 * 171)] s t ∧
+      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 164)) 7 (l3Heap.authMid lf) := by
   set base := SG_PC_ht_sign
   have hstI := symRun_reloc hsL3AInitSym hsIndepL3AInit (CodeAt.sub hc 185 6 (by decide)) s hpc (by trivial)
   set s1 := hsL3AInitSym.res.st.toState s (hsL3AInitSym.res.pc.eval s + ((base + 0x2e4#64) - 0x1000#64))
@@ -754,7 +754,7 @@ theorem hs_split_chains_spec {image : Image} (hc : CodeAt image SG_PC_ht_sign CO
       NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (1 + ly))) s1Nd ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - 1) restChs := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   set base := SG_PC_ht_sign
   set s1i := step1Idx ly wdigs
   have hs1iLt : s1i < htL ly := step1Idx_lt ly wdigs

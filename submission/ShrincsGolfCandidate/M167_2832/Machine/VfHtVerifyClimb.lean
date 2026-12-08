@@ -146,14 +146,14 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hmeta := hro.htMeta ly hly
   have hmv0 : accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly)) 8 = true := by
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly)).toNat = 16774912 + 128 * ly := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774912 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly)).toNat = 16774944 + 128 * ly := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   have hmv120 : accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + 120#64) 8 = true := by
     have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + 120#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly + 120) := by
       rw [BitVec.add_assoc, show (120#64 : Word) = BitVec.ofNat 64 120 from rfl, bv_ofNat_add]
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + 120)).toNat = 16774912 + (128 * ly + 120) := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774912 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + 120)).toNat = 16774944 + (128 * ly + 120) := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774944 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[175..181]` initialize `s7 = htClimbN ly`, `s8 = htMerkleNarrOff ly`, `s9 = lf`, `s10 = 0`
   have hsubIA : CodeAt image (base + BitVec.ofNat 64 (4 * 175)) hvMkInitA := by
@@ -285,9 +285,9 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       have htopIdx_lt : topIdx < N_MERKLE_UNCARRY := by
         rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
       set topSlot := htMerkleNarrOff ly + (htHeight ly - 2)
-      have htopSlot_eq : topSlot = 133 + topIdx := by
+      have htopSlot_eq : topSlot = 134 + topIdx := by
         dsimp only [topSlot, topIdx]; rw [htMerkleNarrOff_eq ly hly]; omega
-      have htopSlot_lt : topSlot < 170 := by unfold N_MERKLE_UNCARRY at htopIdx_lt; omega
+      have htopSlot_lt : topSlot < 171 := by unfold N_MERKLE_UNCARRY at htopIdx_lt; omega
       have htopAddr : (8192#64 : Word) + (BitVec.ofNat 64 topSlot <<< 5) = ADDR_NARR + BitVec.ofNat 64 (32 * topSlot) := by
         rw [bv_shl_ofNat_eq topSlot 5 (by decide) (by omega)]; exact congrArg (ADDR_NARR + BitVec.ofNat 64 ·) (by omega)
       have htopAddr' : (BitVec.ofNat 64 topSlot <<< 5) + (8192#64 : Word) = ADDR_NARR + BitVec.ofNat 64 (32 * topSlot) := by
@@ -323,7 +323,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       have htopNode : NodeAt u3c (ADDR_NARR + BitVec.ofNat 64 (32 * topSlot)) topS := by
         have hsn := hsig.merkle ⟨topIdx, htopIdx_lt⟩
         rw [htopSlot_eq]
-        have htoNat' : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + topIdx))).toNat = 0x2000 + 32 * (133 + topIdx) := by
+        have htoNat' : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + topIdx))).toNat = 0x2000 + 32 * (134 + topIdx) := by
           rw [← htopSlot_eq]; exact htop_toNat
         exact ⟨by rw [hmemTC, hmem3_s _ (by intro rng hr; simp at hr; subst hr; rw [htoNat']; omega)]; exact hsn.1,
                by rw [hmemTC, hmem3_s _ (by intro rng hr; simp at hr; subst hr; rw [BitVec.toNat_add, htoNat', show (8#64 : Word).toNat = 8 from rfl]; omega)]; exact hsn.2.1,

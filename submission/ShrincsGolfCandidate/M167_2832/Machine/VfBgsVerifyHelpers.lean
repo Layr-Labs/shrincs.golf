@@ -113,12 +113,10 @@ theorem bgsRoundCap_le_16 (ri d : Nat) (hd : d < bgsRoundL ri) : bgsRoundCap ri 
       simp only [bgsRoundCap, h0, h11, ↓reduceIte]
       rcases (show d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-/-- Codebook index of round `ri`: all 12 rounds map their rank through the cumulative weight table
-    (`BgsCode.idx0` / `BgsCode.idxM` / `BgsCode.idxL`). -/
+/-- Codebook index of round `ri`: rounds `0..10` map their rank through the cumulative weight table
+    (`BgsCode.idx0` / `BgsCode.idxM`); the terminal round is uniform. -/
 def bgsRankIdx (gd : GoodDigest) (ri : Nat) : Nat :=
-  if ri = 0 then BgsCode.idx0 (gd.rank ri)
-  else if ri = 11 then BgsCode.idxL (gd.rank ri)
-  else BgsCode.idxM (gd.rank ri)
+  if ri = 0 then BgsCode.idx0 (gd.rank ri) else if ri = 11 then gd.rank ri else BgsCode.idxM (gd.rank ri)
 
 theorem bgsRoundDigits_eq_unrank (gd : GoodDigest) (ri : Nat) (hri : ri < 12) :
     gd.roundDigits ri = unrankRec (bgsShapeOf (bgsSh ri)) 0 (bgsShapeOf (bgsSh ri)).E (bgsRankIdx gd ri) := by
@@ -144,23 +142,19 @@ theorem gd_rank_lt (gd : GoodDigest) (ri : Nat) (hri : ri < 12) : gd.rank ri < b
       exact (gd.rkM ⟨ri - 1, hsub⟩).isLt
 
 /-- The weighted-search result is the codebook index (`BgsCode.cumIdx_eq_iff`). -/
-theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (i : Nat)
-    (h1 : ((if ri = 0 then BgsCode.BGS_W0_LEX else if ri = 11 then BgsCode.BGS_WL_LEX else BgsCode.BGS_WM_LEX).take i).sum ≤ gd.rank ri)
-    (h2 : gd.rank ri < ((if ri = 0 then BgsCode.BGS_W0_LEX else if ri = 11 then BgsCode.BGS_WL_LEX else BgsCode.BGS_WM_LEX).take (i + 1)).sum) :
+theorem bgsRankIdx_of_cum (gd : GoodDigest) (ri : Nat) (hri : ri < 12) (h11 : ri ≠ 11) (i : Nat)
+    (h1 : ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take i).sum ≤ gd.rank ri)
+    (h2 : gd.rank ri < ((if ri = 0 then BgsCode.BGS_W0_LEX else BgsCode.BGS_WM_LEX).take (i + 1)).sum) :
     bgsRankIdx gd ri = i := by
   have hlt := gd_rank_lt gd ri hri
   unfold bgsRankIdx bgsRankRadix at *
   by_cases h0 : ri = 0
-  · subst h0; simp only [↓reduceIte] at h1 h2 hlt ⊢
+  · simp only [h0, ↓reduceIte] at h1 h2 hlt ⊢
     exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_W0_LEX.sum = BGS_WT0 := by decide
                                        omega) i).2 ⟨h1, h2⟩
-  · by_cases h11 : ri = 11
-    · subst h11; simp only [show (11 : Nat) ≠ 0 by decide, ↓reduceIte] at h1 h2 hlt ⊢
-      exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WL_LEX.sum = BGS_NL := by decide
-                                         omega) i).2 ⟨h1, h2⟩
-    · simp only [h0, h11, ↓reduceIte] at h1 h2 hlt ⊢
-      exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
-                                         omega) i).2 ⟨h1, h2⟩
+  · simp only [h0, h11, ↓reduceIte] at h1 h2 hlt ⊢
+    exact (BgsCode.cumIdx_eq_iff _ (by have : BgsCode.BGS_WM_LEX.sum = BGS_WTM := by decide
+                                       omega) i).2 ⟨h1, h2⟩
 
 theorem gd_pos_lt (gd : GoodDigest) : gd.posNat < 2 ^ 40 :=
   lt_trans (htPosToNat_lt gd.htPos) (by decide)
@@ -325,21 +319,21 @@ theorem bgs_climb_blocks_sum (ri : Nat) (ds : List Nat) (L : Nat) :
 theorem bgs_round_blocks_11 (gd : GoodDigest) :
     (gd.roundDigits 11).getD 2 0 +
       ∑ j ∈ Finset.range (bgsRoundL 11),
-        (bgsRoundCap 11 (bgsRoundL 11 - 1 - (0 + j)) + (gd.roundDigits 11).getD (bgsRoundL 11 - 1 - (0 + j)) 0 + 1) = 45 := by
+        (bgsRoundCap 11 (bgsRoundL 11 - 1 - (0 + j)) + (gd.roundDigits 11).getD (bgsRoundL 11 - 1 - (0 + j)) 0 + 1) = 49 := by
   have hsum := BgsCode.rLDigit_sum gd.rk11
   rw [Fin.sum_univ_three] at hsum
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
   simp only [bgsRoundL, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
     Nat.reduceSub, bgsRoundCap, show (11 : Nat) ≠ 0 by decide, capL, BGS_EL, hds] at hsum ⊢
-  change (unrankL gd.rk11.val).getD 2 0 + (14 + (unrankL gd.rk11.val).getD 1 0 + 1 +
-    (9 + (unrankL gd.rk11.val).getD 0 0 + 1)) = 45
+  change (unrankL gd.rk11.val).getD 2 0 + (16 + (unrankL gd.rk11.val).getD 1 0 + 1 +
+    (10 + (unrankL gd.rk11.val).getD 0 0 + 1)) = 49
   change (unrankL gd.rk11.val).getD 0 0 + (unrankL gd.rk11.val).getD 1 0 +
-    (unrankL gd.rk11.val).getD 2 0 = 20 at hsum
+    (unrankL gd.rk11.val).getD 2 0 = 21 at hsum
   omega
 
 theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) :
     1 + ∑ j ∈ Finset.range (bgsRoundL ri),
-      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1) = 38 := by
+      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1) = 42 := by
   have hr0 : ri ≠ 0 := by omega
   have hr11 : ri ≠ 11 := by omega
   have hsub : ri - 1 < 10 := by omega
@@ -350,31 +344,31 @@ theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 :
   simp only [bgsRoundL, hr11, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
     Nat.reduceSub, bgsRoundCap, hr0, capM, BGS_EM, hds] at hsum ⊢
   change 1 + (4 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
-    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
-    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
-    (6 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 38
+    (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
+    (8 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
+    (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 42
   change (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 +
-    (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 = 9 at hsum
+    (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 = 10 at hsum
   omega
 
 theorem bgs_round_blocks_0 (gd : GoodDigest) :
     1 + ∑ j ∈ Finset.range (bgsRoundL 0),
-      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 48 := by
+      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 53 := by
   have hsum := BgsCode.r0Digit_sum gd.rk0
   rw [Fin.sum_univ_four] at hsum
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
   simp only [bgsRoundL, show (0 : Nat) ≠ 11 by decide, ↓reduceIte, Finset.sum_range_succ,
     Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub, bgsRoundCap, cap0, BGS_E0, hds] at hsum ⊢
-  change 1 + (9 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
-    (9 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
-    (8 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
-    (6 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 48
+  change 1 + (10 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
+    (10 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
+    (9 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
+    (7 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 53
   change (unrank0 gd.rk0.val).getD 0 0 + (unrank0 gd.rk0.val).getD 1 0 +
-    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 11 at hsum
+    (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 12 at hsum
   omega
 
 def bgsRoundBlocks (ri : Nat) : Nat :=
-  if ri = 0 then 48 else if ri = 11 then 45 else 38
+  if ri = 0 then 53 else if ri = 11 then 49 else 42
 
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers

@@ -1,10 +1,10 @@
--- SKIP SEMANTICS = B (capped continue, K = 13, all layers)
+-- SKIP SEMANTICS = B (capped continue, K = 6, all layers)
 import ShrincsGolfCandidate.M167_2832.WotsCode
 
 /-!
 # `M167_2832` PIS-2 skip rule (`WotsSkip.lean`, VAST3 WP3 iface)
 
-SKIP SEMANTICS = B: capped continue, `SKIP_K = 13` on every layer (integrator ruling, final).
+SKIP SEMANTICS = B: capped continue, `SKIP_K = 6` on every layer (integrator ruling, final).
 
 The signer accepts a WOTS+C codeword only if it discloses at most 3 chain starts
 (`seedDigits l cw ≤ 3`: at most 3 of the `htL l` digits are `w - 1`). A layer search queries the
@@ -27,9 +27,9 @@ the shape of P1's placeholder that `Scheme.signHtLayerM` binds to.
 * `wotsValidS`, `N_SKIP_0`, `N_SKIP_2`, `N_SKIP`, `card_validWotsS` (count certificate),
   `card_decodeHWotsTargetS_some` (accepted signer answers: `K_HIT_144 * N_SKIP l * 2^112`).
 
-Row handling: `N_SKIP l` is the row DP of the current `Params` row (`V = [410, 410, 536, 410]`).
-Literals: `N_SKIP_0` (layers 0, 1, 3, `V = 410`) and `N_SKIP_2` (layer 2, `V = 536`), both reproduced
-by an independent DP, via `nSkip_eq_0` .. `nSkip_eq_3`.
+Row handling: `N_SKIP l` is the row DP of the current `Params` (`V = [419, 419, 469, 419]`).
+Literals: `N_SKIP_0 = 4285437686261733320290084802343710` (layers 0, 1, 3, `V = 419`) and
+`N_SKIP_2 = 4970848883589988374109460193223290` (layer 2, `V = 469`) via `nSkip_eq_2`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.WotsSkip
@@ -45,7 +45,7 @@ set_option maxRecDepth 65536
 
 /-- Skip budget per layer search: at most `SKIP_K` decoded hits failing `skipOK` are skipped; the
 next one fails the layer. -/
-abbrev SKIP_K : Nat := 13
+abbrev SKIP_K : Nat := 6
 
 /-- Number of chains of a layer-`l` codeword whose start a signature discloses (digit `≥ w - 1`;
 for a valid codeword, digit `= w - 1`). -/
@@ -956,20 +956,23 @@ private theorem skipEvalN_spec (n L V : Nat) :
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, Nat.add_assoc]
 
 /-- Exact number of signer-valid codewords on layer `l` (`wotsValidS l`), as the row DP of the
-current `Params` row. Literal values: `nSkip_eq_0`, `nSkip_eq_1`, `nSkip_eq_3` (`= N_SKIP_0`) and
-`nSkip_eq_2` (`= N_SKIP_2`). -/
+current `Params` row. Literal values: `nSkip_eq_0`, `nSkip_eq_1`, `nSkip_eq_3` (`= N_SKIP_0`, `V = 419`)
+and `nSkip_eq_2_of_V469` (`htV 2 = 469`). -/
 def N_SKIP (l : Nat) : Nat := skipEvalN (htW l - 2) (htL l) (htV l)
 
-/-- Signer-valid codewords on layers `0, 1, 3` (`L = 22, w = 43, V = 410`). -/
-abbrev N_SKIP_0 : Nat := 3809332711564284705304388072981331
+/-- Signer-valid codewords on layers `0, 1, 3` (`L = 22, w = 43, V = 419`). -/
+abbrev N_SKIP_0 : Nat := 4285437686261733320290084802343710
 
-/-- Signer-valid codewords on layer `2` (`L = 20, w = 64, V = 536`). -/
-abbrev N_SKIP_2 : Nat := 3343906275095530332355643609441215
+/-- Signer-valid codewords on layer `2` (`L = 21, w = 53, V = 469`). -/
+abbrev N_SKIP_2 : Nat := 4970848883589988374109460193223290
 
 theorem nSkip_eq_0 : N_SKIP 0 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_1 : N_SKIP 1 = N_SKIP_0 := by decide +kernel
-theorem nSkip_eq_3 : N_SKIP 3 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_2 : N_SKIP 2 = N_SKIP_2 := by decide +kernel
+theorem nSkip_eq_3 : N_SKIP 3 = N_SKIP_0 := by decide +kernel
+
+theorem nSkip_eq_2_of_V469 (h : htV 2 = 469) : N_SKIP 2 = N_SKIP_2 := by
+  unfold N_SKIP; rw [h]; decide +kernel
 
 theorem nSkip_pos (l : Nat) : 0 < N_SKIP l := by
   rcases l with _ | _ | _ | _ | k
@@ -977,7 +980,7 @@ theorem nSkip_pos (l : Nat) : 0 < N_SKIP l := by
   · rw [nSkip_eq_1]; decide
   · rw [nSkip_eq_2]; decide
   · rw [nSkip_eq_3]; decide
-  · show 0 < skipEvalN 41 22 410
+  · show 0 < skipEvalN 41 22 419
     decide +kernel
 
 /-- **Count certificate**: the signer-valid codewords number exactly `N_SKIP l`. -/

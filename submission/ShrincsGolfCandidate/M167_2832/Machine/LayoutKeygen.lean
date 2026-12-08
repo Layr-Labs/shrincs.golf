@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.Rv
 namespace ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolf.Riscv ShrincsGolfCandidate.M167_2832.Machine.Images ShrincsGolfCandidate.M167_2832.Machine.Rv
 
-abbrev DATA_BASE        : BitVec 64 := 0xfff700#64
+abbrev DATA_BASE        : BitVec 64 := 0xfff720#64
 abbrev ADDR_HBUF        : BitVec 64 := 0x1000#64
 abbrev ADDR_HOUT        : BitVec 64 := 0x1040#64
 abbrev ADDR_R97         : BitVec 64 := 0x1060#64
@@ -85,7 +85,7 @@ theorem codeAt_KG_hout_node_c1 : CodeAt keygenImage 0x102c#64 CODE_hout_node_c1 
   have h : (keygenImage.code.drop 11).take 12 = CODE_hout_node_c1 := by decide +kernel
   exact h ▸ List.take_prefix 12 (keygenImage.code.drop 11)
 def CODE_hout_nodem : List (BitVec 32) := [
-  0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32, 0x0102b303#32, 0x09400393#32, 0x02737333#32, 0x00859593#32,
+  0x000012b7#32, 0x04028293#32, 0x0002b503#32, 0x0082b583#32, 0x0102b303#32, 0x08300393#32, 0x02737333#32, 0x00859593#32,
   0x0085d593#32, 0x03831313#32, 0x0065e5b3#32, 0x00000613#32, 0x00008067#32
 ]
 theorem codeAt_KG_hout_nodem : CodeAt keygenImage 0x105c#64 CODE_hout_nodem := by
@@ -103,10 +103,10 @@ theorem codeAt_KG_hash_merge_m : CodeAt keygenImage 0x1090#64 CODE_hash_merge_m 
   exact h ▸ List.take_prefix 20 (keygenImage.code.drop 36)
 def CODE_run_chain : List (BitVec 32) := [
   0x0a080863#32, 0x00050e13#32, 0x00058e93#32, 0x00060f13#32, 0x00001537#32, 0x00e53423#32, 0x02053023#32, 0x02053423#32,
-  0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x09400713#32, 0x00079663#32,
-  0x00088463#32, 0x0b000713#32, 0x02179313#32, 0x0066e6b3#32, 0x00100893#32, 0x02189893#32, 0x028f1393#32, 0x0076e333#32,
+  0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x08300713#32, 0x00079663#32,
+  0x00088463#32, 0x08700713#32, 0x02179313#32, 0x0066e6b3#32, 0x00100893#32, 0x02189893#32, 0x028f1393#32, 0x0076e333#32,
   0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32, 0x01063f83#32, 0x02efffb3#32,
-  0x09400713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32, 0x011686b3#32, 0xfff80813#32,
+  0x08300713#32, 0x007e9e93#32, 0x007ede93#32, 0x039f9393#32, 0x007eeeb3#32, 0x007fdf13#32, 0x011686b3#32, 0xfff80813#32,
   0xfa081ce3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32
 ]
 theorem codeAt_KG_run_chain : CodeAt keygenImage 0x10e0#64 CODE_run_chain := by
@@ -166,7 +166,7 @@ theorem codeAt_KG_ht_pad_leaf : CodeAt keygenImage 0x1494#64 CODE_ht_pad_leaf :=
   exact h ▸ List.take_prefix 58 (keygenImage.code.drop 293)
 def CODE_build_l3_heap : List (BitVec 32) := [
   0xfc010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x03413423#32, 0x03513823#32,
-  0x00050413#32, 0x00000493#32, 0x20000913#32, 0x1a600993#32, 0x00050a37#32, 0x0334f263#32, 0x00300513#32, 0x00000593#32,
+  0x00050413#32, 0x00000493#32, 0x20000913#32, 0x1a000993#32, 0x00050a37#32, 0x0334f263#32, 0x00300513#32, 0x00000593#32,
   0x00048613#32, 0x00000693#32, 0x01600713#32, 0x02a00793#32, 0xbc9ff0ef#32, 0x0140006f#32, 0x00300513#32, 0x00000593#32,
   0x00048613#32, 0xeb5ff0ef#32, 0x20048293#32, 0x00529293#32, 0x005a02b3#32, 0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32,
   0x00148493#32, 0xfb24e8e3#32, 0x00000493#32, 0x10000913#32, 0x00000993#32, 0x01390ab3#32, 0x006a9293#32, 0x005a02b3#32,

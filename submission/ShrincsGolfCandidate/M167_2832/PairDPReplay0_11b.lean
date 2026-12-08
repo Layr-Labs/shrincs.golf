@@ -6,22 +6,22 @@ open ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-def checkStep0 : Bool :=
-  let r := stepCkpt 11 (iterMidOpt 11 2 (unpackCkpt 11 ck11_3))
-  (r.vs == ck11_6.vs) && (r.v1Up == ck11_6.v1Up) && (r.v2Up == ck11_6.v2Up)
+def checkStep : Bool :=
+  let r := stepCkpt 11 (iterMidOpt 11 3 (unpackCkpt 11 ck11_4))
+  (r.vs == ck11_8.vs) && (r.v1Up == ck11_8.v1Up) && (r.v2Up == ck11_8.v2Up)
 
-theorem check_ok0 : checkStep0 = true := by decide +kernel
+theorem check_ok : checkStep = true := by decide +kernel
 
-theorem step_11_3_6 :
-    iterMidOpt 11 3 (unpackCkpt 11 ck11_3) = unpackCkpt 11 ck11_6 := by
-  have h := check_ok0; unfold checkStep0 at h; dsimp only at h
+theorem step_11_4_8 :
+    iterMidOpt 11 4 (unpackCkpt 11 ck11_4) = unpackCkpt 11 ck11_8 := by
+  have h := check_ok; unfold checkStep at h; dsimp only at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
-  have hck : stepCkpt 11 (iterMidOpt 11 2 (unpackCkpt 11 ck11_3)) = ck11_6 := by
-    cases h1 : stepCkpt 11 (iterMidOpt 11 2 (unpackCkpt 11 ck11_3))
-    cases h2 : ck11_6
+  have hck : stepCkpt 11 (iterMidOpt 11 3 (unpackCkpt 11 ck11_4)) = ck11_8 := by
+    cases h1 : stepCkpt 11 (iterMidOpt 11 3 (unpackCkpt 11 ck11_4))
+    cases h2 : ck11_8
     simp only [h1, h2] at h
     simp only [PairCkpt.mk.injEq]; exact ⟨h.1.1, h.1.2, h.2⟩
-  rw [show (3 : Nat) = 2 + 1 by rfl, iterMidOpt_add, iterMidOpt_one]
+  rw [show (4 : Nat) = 3 + 1 by rfl, iterMidOpt_add, iterMidOpt_one]
   exact stepPairOpt_of_ckpt hck
 
 end ShrincsGolfCandidate.M167_2832.PairDPReplay0_11b

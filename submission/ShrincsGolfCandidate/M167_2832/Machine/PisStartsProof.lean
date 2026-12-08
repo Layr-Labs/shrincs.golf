@@ -492,7 +492,7 @@ private theorem pis_outer_iter {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_pis_starts) (s : MachineState)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 34))
     (a0 a1 a2 a3 : BitVec 128) (c L dst sh : Nat) (hcL : c < L) (hL : L ≤ 22)
-    (hsh : sh = 4 ∨ sh = 5) (hdst8 : dst % 8 = 0) (hdstHi : dst + L * 2 ^ sh ≤ 0xfffd30)
+    (hsh : sh = 4 ∨ sh = 5) (hdst8 : dst % 8 = 0) (hdstHi : dst + L * 2 ^ sh ≤ 0xfff720)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 L) (h14 : s.getReg .x14 = BitVec.ofNat 64 dst)
     (h15 : s.getReg .x15 = BitVec.ofNat 64 sh) (h16 : s.getReg .x16 = 0x1000#64)
     (h17 : s.getReg .x17 = BitVec.ofNat 64 c) (hco : CoefsInMem s a0 a1 a2 a3) :
@@ -622,7 +622,7 @@ private theorem pis_outer_iter {image : Image} {base : Word}
 private theorem pis_outer_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_pis_starts) (a0 a1 a2 a3 : BitVec 128) (L dst sh : Nat)
     (hL : L ≤ 22) (hsh : sh = 4 ∨ sh = 5) (hdst8 : dst % 8 = 0) (hdstLo : 0x1060 ≤ dst)
-    (hdstHi : dst + L * 2 ^ sh ≤ 0xfffd30) :
+    (hdstHi : dst + L * 2 ^ sh ≤ 0xfff720) :
     ∀ (n c : Nat) (s : MachineState), c + (n + 1) = L →
       s.pc = base + BitVec.ofNat 64 (4 * 34) →
       s.getReg .x13 = BitVec.ofNat 64 L → s.getReg .x14 = BitVec.ofNat 64 dst →
@@ -759,7 +759,7 @@ theorem pisStarts_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_pis_starts) (s : MachineState) (hpc : s.pc = base)
     (skSeed : BitVec 128) (layer tree lf L dst sh : Nat)
     (hly : layer < 4) (hlf : lf < 4096) (hL1 : 1 ≤ L) (hL : L ≤ 22) (hsh : sh = 4 ∨ sh = 5)
-    (hdst8 : dst % 8 = 0) (hdstLo : 0x1060 ≤ dst) (hdstHi : dst + L * 2 ^ sh ≤ 0xfffd30)
+    (hdst8 : dst % 8 = 0) (hdstLo : 0x1060 ≤ dst) (hdstHi : dst + L * 2 ^ sh ≤ 0xfff720)
     (hsk : SkSeedInMem s skSeed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 layer)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)

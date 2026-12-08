@@ -348,10 +348,10 @@ private theorem bbo_r11_store_step {image : Image} (hc : BgsOwnerCode image)
   rw [SymState.toState_getReg]; dsimp only [bboR11StSym.res, RegFile.get, E.eval, BinOp.eval]; exact hj1
 
 /-- Run one `bbo_r11_j` iteration (`j ∈ {0, 1}`, `lf = 2*p + j`), executing `bgsGuardWithSave`
-    with `cap = capL 2 = 19`, writing `ADDR_BGS_CUR[lf]` and (if `activeLeaf = some lf`) `ADDR_NARR[0]`. -/
+    with `cap = capL 2 = 20`, writing `ADDR_BGS_CUR[lf]` and (if `activeLeaf = some lf`) `ADDR_NARR[0]`. -/
 theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     (pos owner p j d2 : Nat) (activeLeaf : Option Nat) (seed : BitVec 128)
-    (hpos : pos < 2 ^ 40) (how : owner < 256) (hp : p < 2) (hj : j < 2) (hd2 : d2 ≤ 19)
+    (hpos : pos < 2 ^ 40) (how : owner < 256) (hp : p < 2) (hj : j < 2) (hd2 : d2 ≤ 20)
     (hact : ∀ al, activeLeaf = some al → al < 4)
     (sp' : Word) (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0000 ≤ sp'.toNat) (hspHi : sp'.toNat + 144 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0xfc#64)
@@ -494,9 +494,9 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs4_26 : s4.getReg .x26 = BitVec.ofNat 64 d2 := by
       rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, Addr.eval]
       rw [hs3m _ (by simp)]; exact hd2_4688
-    have hs4_27 : s4.getReg .x27 = BitVec.ofNat 64 (19 - d2) := by
+    have hs4_27 : s4.getReg .x27 = BitVec.ofNat 64 (20 - d2) := by
       rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-      rw [hs3m _ (by simp), hd2_4688, show (19#64 : Word) = BitVec.ofNat 64 19 from rfl, bv_ofNat_sub hd2 (by decide)]
+      rw [hs3m _ (by simp), hd2_4688, show (20#64 : Word) = BitVec.ofNat 64 20 from rfl, bv_ofNat_sub hd2 (by decide)]
     -- jal ra, run_chain (`89`)
     have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 89 0xf65fe0ef#32 rfl s4 hs4pc]; rfl :
       fetch image s4 = some (.base (.JAL .x1 0x1fef64#21)))
@@ -505,7 +505,7 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs5_ra : s5.getReg .x1 = base + 0x168#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
-    have hrc1 := runChain_spec hc.rc s5 hs5pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) 0 (19 - d2) true (seedNode seed) (by omega)
+    have hrc1 := runChain_spec hc.rc s5 hs5pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) 0 (20 - d2) true (seedNode seed) (by omega)
       ((hs5_r .x10 (by decide)).trans ((hs4pr3 .x10 (by simp)).trans hs3_10))
       ((hs5_r .x11 (by decide)).trans ((hs4pr3 .x11 (by simp)).trans hs3_11))
       ((hs5_r .x12 (by decide)).trans ((hs4pr3 .x12 (by simp)).trans hs3_12))
@@ -513,14 +513,14 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
       ((hs5_r .x14 (by decide)).trans (by rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval]; exact hs3_20))
       ((hs5_r .x15 (by decide)).trans (by rw [SymState.toState_getReg]; rfl))
       ((hs5_r .x16 (by decide)).trans (by rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-                                          rw [hs3m _ (by simp), hd2_4688, show (19#64 : Word) = BitVec.ofNat 64 19 from rfl, bv_ofNat_sub hd2 (by decide)]))
+                                          rw [hs3m _ (by simp), hd2_4688, show (20#64 : Word) = BitVec.ofNat 64 20 from rfl, bv_ofNat_sub hd2 (by decide)]))
       ((hs5_r .x17 (by decide)).trans (by rw [SymState.toState_getReg]; rfl))
     rw [hchain_eq] at hrc1
     have hrun1 := SimRun.steps_then (((hstS.trans hblkHdr).trans hblkA0).trans hcall1) hrc1
     -- Bind mid -> bboR11Act1 (`90..98`) + run_chain (`99`) + j (`100`) + bboR11St (`107..116`)
     have hrun2 := hrun1.bind
       (ideal₂ := fun mid => do
-        let e ← bgsGuardChainM pos 11 owner 2 lf (19 - d2) d2 mid
+        let e ← bgsGuardChainM pos 11 owner 2 lf (20 - d2) d2 mid
         pure (e, some mid))
       (m₂ := 9 + 1 + (26 + 19 * d2) + 1 + 10)
       (P₂ := fun _ mid _ t res c2 =>
@@ -544,7 +544,7 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
         have hs6_24 : s6.getReg .x24 = BitVec.ofNat 64 lf := (hs6pr5 .x24 (by decide)).trans ((hs5_r .x24 (by decide)).trans ((hs4pr3 .x24 (by simp)).trans hs3_24))
         have hs6_25 : s6.getReg .x25 = packHdr0 0 KIND_BGS_GUARD 11 lf 2 0 0 := (hs6pr5 .x25 (by decide)).trans ((hs5_r .x25 (by decide)).trans ((hs4pr3 .x25 (by simp)).trans hs3_25))
         have hs6_26 : s6.getReg .x26 = BitVec.ofNat 64 d2 := (hs6pr5 .x26 (by decide)).trans ((hs5_r .x26 (by decide)).trans hs4_26)
-        have hs6_27 : s6.getReg .x27 = BitVec.ofNat 64 (19 - d2) := (hs6pr5 .x27 (by decide)).trans ((hs5_r .x27 (by decide)).trans hs4_27)
+        have hs6_27 : s6.getReg .x27 = BitVec.ofNat 64 (20 - d2) := (hs6pr5 .x27 (by decide)).trans ((hs5_r .x27 (by decide)).trans hs4_27)
         have hs6m : MemEqOutside hashBufRange s s6 := (sgMemEq_nil_weaken hs4m).trans hs6m5
         -- bboR11Act1 (`90..98`)
         have hblkA1 := symRun_reloc bboR11Act1Sym bboIndepR11Act1 (CodeAt.sub hc.bbo 90 9 (by decide)) s6 hs6pc
@@ -579,7 +579,7 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
         have hs8_ra : s8.getReg .x1 = base + 0x190#64 := by change s7.pc + 4#64 = _; rw [hs7pc]; decide
         have hs8_r : ∀ r : Reg, r ≠ .x1 → s8.getReg r = s7.getReg r := fun r hr => by
           change ((s7.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
-        have hrc2 := runChain_spec hc.rc s8 hs8pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) (19 - d2) d2 true mid (by omega)
+        have hrc2 := runChain_spec hc.rc s8 hs8pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) (20 - d2) d2 true mid (by omega)
           ((hs8_r .x10 (by decide)).trans ((hs7pr6 .x10 (by simp)).trans hs6_10))
           ((hs8_r .x11 (by decide)).trans ((hs7pr6 .x11 (by simp)).trans hs6_11))
           ((hs8_r .x12 (by decide)).trans ((hs7pr6 .x12 (by simp)).trans hs6_12))
@@ -661,10 +661,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
       fun hne => absurd rfl hne, fun _ => by rw [hres2]; rfl, ?_, ?_⟩
     · dsimp only [ExecCost.add, bboR11JHdrSym.res, bboR11Act0Sym.res] at *; omega
     · dsimp only [ExecCost.add, bboR11JHdrSym.res, bboR11Act0Sym.res] at *
-      have hmul : (21 + ORACLE_QUERY_RISCV_CYCLES) * (19 - d2) + (21 + ORACLE_QUERY_RISCV_CYCLES) * d2 =
-          (21 + ORACLE_QUERY_RISCV_CYCLES) * 19 := by rw [← Nat.mul_add, Nat.sub_add_cancel hd2]
+      have hmul : (21 + ORACLE_QUERY_RISCV_CYCLES) * (20 - d2) + (21 + ORACLE_QUERY_RISCV_CYCLES) * d2 =
+          (21 + ORACLE_QUERY_RISCV_CYCLES) * 20 := by rw [← Nat.mul_add, Nat.sub_add_cancel hd2]
       omega
-  · -- Branch B: activeLeaf ≠ some lf (full 19-step chain, no save)
+  · -- Branch B: activeLeaf ≠ some lf (full 20-step chain, no save)
     simp only [hhit, ↓reduceIte, bgsGuardWithSave, capL]
     have hne_w : BitVec.ofNat 64 lf ≠ optActiveWord activeLeaf :=
       mt (optActiveWord_eq_iff activeLeaf lf (by omega) (fun al h => lt_trans (hact al h) (by decide))).mp hhit
@@ -687,7 +687,7 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs5_ra : s5.getReg .x1 = base + 0x1ac#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
-    have hrc := runChain_spec hc.rc s5 hs5pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) 0 19 true (seedNode seed) (by decide)
+    have hrc := runChain_spec hc.rc s5 hs5pc KIND_BGS_GUARD 11 lf 2 (bgsWord1 pos 0 owner) 0 20 true (seedNode seed) (by decide)
       ((hs5_r .x10 (by decide)).trans ((hs4pr3 .x10 (by simp)).trans hs3_10))
       ((hs5_r .x11 (by decide)).trans ((hs4pr3 .x11 (by simp)).trans hs3_11))
       ((hs5_r .x12 (by decide)).trans ((hs4pr3 .x12 (by simp)).trans hs3_12))

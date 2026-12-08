@@ -175,9 +175,9 @@ private theorem ucw_d_loop_spec {image : Image} {base : Word}
       rw [BitVec.add_assoc, bv_ofNat_add, bv_ofNat_add]
     have hoff_lt : 0x260 + 32 * (bgsSwRowOf sh + i) + (rem - d) < 1040 := by
       rcases sh with _ | _ | _ | k
-      · change i < 4 at hi; change rem ≤ 11 at hrem; simp only [bgsSwRowOf]; omega
-      · change i < 4 at hi; change rem ≤ 9 at hrem; simp only [bgsSwRowOf]; omega
-      · change i < 3 at hi; change rem ≤ 20 at hrem; simp only [bgsSwRowOf]; omega
+      · change i < 4 at hi; change rem ≤ 12 at hrem; simp only [bgsSwRowOf]; omega
+      · change i < 4 at hi; change rem ≤ 10 at hrem; simp only [bgsSwRowOf]; omega
+      · change i < 3 at hi; change rem ≤ 21 at hrem; simp only [bgsSwRowOf]; omega
       · omega
     have hu1_30_ro : u1.getReg .x30 + signExtend12 0#12 =
         DATA_BASE + BitVec.ofNat 64 (0x260 + 32 * (bgsSwRowOf sh + i) + (rem - d)) := by

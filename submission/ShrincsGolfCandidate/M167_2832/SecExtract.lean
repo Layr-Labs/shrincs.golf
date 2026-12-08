@@ -936,11 +936,11 @@ private theorem parsedSig_eq_canonical {v : CircuitVals} {gd : GoodDigest}
         canonicalHtRestChains v pos ⟨2, by decide⟩ (cws ⟨2, by decide⟩) ++
         canonicalHtRestChains v pos ⟨3, by decide⟩ (cws ⟨3, by decide⟩) := by
       rw [← hbgs46, ← hHtCh ⟨0, by decide⟩, ← hHtCh ⟨1, by decide⟩, ← hHtCh ⟨2, by decide⟩, ← hHtCh ⟨3, by decide⟩]
-      change sliceChains p 0 128 =
+      change sliceChains p 0 129 =
         sliceChains p 0 46 ++ sliceChains p 46 21 ++ sliceChains p 67 21 ++
-        sliceChains p 88 19 ++ sliceChains p 107 21
+        sliceChains p 88 20 ++ sliceChains p 108 21
       rw [sliceChains_join p 0 46 21, sliceChains_join p 0 67 21,
-          sliceChains_join p 0 88 19, sliceChains_join p 0 107 21]
+          sliceChains_join p 0 88 20, sliceChains_join p 0 108 21]
     have hget := congrArg (fun xs => xs.getD i.val 0) hchAll
     rw [sliceChains_getD p 0 N_CHAINS i.val i.isLt (by simp)] at hget
     have hfi : (⟨0 + i.val, by have := i.isLt; omega⟩ : Fin N_CHAINS) = i := Fin.ext (Nat.zero_add i.val)

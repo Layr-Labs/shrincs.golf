@@ -83,8 +83,8 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         MemEqOutside (bl3Range sp) s t ∧
         c.steps ≤ BL3_MAX_STEPS ∧
         c.cycles ≤ BL3_MAX_CYCLES ∧
-        c.blocks = (if computeRoot then 394445 else 394444) ∧
-        c.calls = (if computeRoot then 391885 else 391884)) := by
+        c.blocks = (if computeRoot then 388895 else 388894) ∧
+        c.calls = (if computeRoot then 386335 else 386334)) := by
   set base := baseHnm + 0x520#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)

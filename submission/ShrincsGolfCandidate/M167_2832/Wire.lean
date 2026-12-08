@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Params
 /-!
 # `M167_2832` Wire Framing & Domain Separation (`Wire.lean`)
 
-Bit-exact framing matching `wave3_ref.c` and `origin/master` `Bgs4/Wire.lean`, with raw 97-bit `RVal`,
+Bit-exact framing matching `wave3_ref.c` and `origin/master` `Bgs4/Wire.lean`, with raw 96-bit `RVal`,
 6-block `wireWotsLeaf`, guardless `wireBgsLeafGL`, and merged `wireHWots`.
 Proves exact block counts, domain-tag separation, and full injectivity for every constructor.
 -/
@@ -244,12 +244,12 @@ def wirePrfMsg (skPrf : BitVec 128) (msg : Message) : Query :=
     else if w = 6 then msg.extractLsb' 192 64
     else 0
 
-/-- Tag 3: `H_msg` with raw 97-bit `RVal` (`w1 = r[0..64)`, `w2 = r[64..97)`). -/
+/-- Tag 3: `H_msg` with raw 96-bit `RVal` (`w1 = r[0..64)`, `w2 = r[64..96)`). -/
 def wireHMsg (r : RVal) (msg : Message) : Query :=
   mkQuery 1 (by decide) fun w =>
     if w = 0 then BitVec.ofNat 64 TAG_H_MSG
     else if w = 1 then r.extractLsb' 0 64
-    else if w = 2 then (r.extractLsb' 64 33).setWidth 64
+    else if w = 2 then (r.extractLsb' 64 32).setWidth 64
     else if w = 3 then msg.extractLsb' 0 64
     else if w = 4 then msg.extractLsb' 64 64
     else if w = 5 then msg.extractLsb' 128 64
@@ -458,24 +458,24 @@ private theorem bv256_eq_of_words {a b : BitVec 256}
         have hsub : 192 + (i - 192) = i := by omega
         simpa [show i - 192 < 64 by omega, hsub] using this
 
-private theorem bv97_eq_of_words {a b : RVal}
+private theorem bv96_eq_of_words {a b : RVal}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
-    (h1 : (a.extractLsb' 64 33).setWidth 64 = (b.extractLsb' 64 33).setWidth 64) : a = b := by
+    (h1 : (a.extractLsb' 64 32).setWidth 64 = (b.extractLsb' 64 32).setWidth 64) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hi97 : i < 97 := hi
+  have hi96 : i < 96 := lt_trans hi (by decide)
   by_cases hlt : i < 64
   · have := congrArg (fun v : BitVec 64 => v.getLsbD i) h0
     simpa [hlt] using this
   · have := congrArg (fun v : BitVec 64 => v.getLsbD (i - 64)) h1
     have hsub : 64 + (i - 64) = i := by omega
-    simpa [show i - 64 < 64 by omega, show i - 64 < 33 by omega, hsub] using this
+    simpa [show i - 64 < 64 by omega, show i - 64 < 32 by omega, hsub] using this
 
 theorem wireHMsg_inj {r1 r2 : RVal} {m1 m2 : Message}
     (h : wireHMsg r1 m1 = wireHMsg r2 m2) : r1 = r2 ∧ m1 = m2 := by
   have hw := fun j (hj : j < 8) => by
     have := congrArg (fun q : Query => unpackWord q.2 j) h
     simpa only [wireHMsg, query_word 1 (by decide) _ hj] using this
-  have hr : r1 = r2 := bv97_eq_of_words (by simpa using hw 1 (by decide)) (by simpa using hw 2 (by decide))
+  have hr : r1 = r2 := bv96_eq_of_words (by simpa using hw 1 (by decide)) (by simpa using hw 2 (by decide))
   have hm : m1 = m2 := bv256_eq_of_words
     (by simpa using hw 3 (by decide)) (by simpa using hw 4 (by decide))
     (by simpa using hw 5 (by decide)) (by simpa using hw 6 (by decide))

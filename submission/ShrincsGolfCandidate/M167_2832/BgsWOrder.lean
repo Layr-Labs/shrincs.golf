@@ -19,8 +19,6 @@ theorem enumCW0_eq : OccLocal.enumCW0 = enumCW4L (cap0 0) (cap0 1) (cap0 2) (cap
 
 theorem enumCWM_eq : OccLocal.enumCWM = enumCW4L (capM 0) (capM 1) (capM 2) (capM 3) BGS_EM := rfl
 
-theorem enumCWL_eq : OccLocal.enumCWL = enumCW3L (capL 0) (capL 1) (capL 2) BGS_EL := rfl
-
 private theorem idxOf_map_range {n : Nat} (f : Nat → List Nat)
     (hinj : ∀ a, a < n → ∀ b, b < n → f a = f b → a = b) {j : Nat} (hj : j < n) :
     ((List.range n).map f).idxOf (f j) = j := by
@@ -70,29 +68,10 @@ theorem bgsWM_eq_idxOf (w : ValidCW shapeM) :
       (unrankRec_inj shapeM (n := BGS_CWM) sw_shapeM.symm) hj]
   exact wLex_bgsWM j
 
-/-- **Index form, round 11**: `bgsWL w = wtL[enumCWL.idxOf (digits w)]`. -/
-theorem bgsWL_eq_idxOf (w : ValidCW shapeL) :
-    bgsWL w = OccLocalWCutL.wtL.getD (OccLocal.enumCWL.idxOf (cwDigits w)) 0 := by
-  obtain ⟨j, rfl⟩ := (unrankCWEquiv shapeL).surjective w
-  rw [unrankCWEquiv_apply, cwDigits_unrankCW, enumCWL_eq, ← unrankRec_enum_shapeL]
-  have hj : j.val < BGS_CWL := lt_of_lt_of_eq j.isLt sw_shapeL
-  rw [show unrankRec shapeL 0 shapeL.E j.val = unrankRec shapeL 0 BGS_EL j.val from rfl,
-    idxOf_map_range (unrankRec shapeL 0 BGS_EL)
-      (unrankRec_inj shapeL (n := BGS_CWL) sw_shapeL.symm) hj]
-  exact wLex_bgsWL j
-
 /-- Digit list of a 4-digit codeword, explicit form (`OccLocal.sum_validCW0_eq_enum`'s list). -/
 theorem cwDigits_four {sh : BgsShape} (hm : sh.m = 4) (w : ValidCW sh) :
     cwDigits w = [(w.val ⟨0, by omega⟩).val, (w.val ⟨1, by omega⟩).val, (w.val ⟨2, by omega⟩).val,
       (w.val ⟨3, by omega⟩).val] := by
-  obtain ⟨m, caps, E, N⟩ := sh
-  simp only at hm
-  subst hm
-  rfl
-
-/-- Digit list of a 3-digit codeword, explicit form (`OccLocal.sum_validCWL_eq_enum`'s list). -/
-theorem cwDigits_three {sh : BgsShape} (hm : sh.m = 3) (w : ValidCW sh) :
-    cwDigits w = [(w.val ⟨0, by omega⟩).val, (w.val ⟨1, by omega⟩).val, (w.val ⟨2, by omega⟩).val] := by
   obtain ⟨m, caps, E, N⟩ := sh
   simp only at hm
   subst hm
@@ -111,11 +90,5 @@ theorem bgsWM_hW (w : ValidCW shapeM) :
       [(w.val ⟨0, by decide⟩).val, (w.val ⟨1, by decide⟩).val, (w.val ⟨2, by decide⟩).val,
         (w.val ⟨3, by decide⟩).val]) 0 := by
   rw [bgsWM_eq_idxOf, cwDigits_four rfl w]
-
-/-- `hW` in the certificate's literal form (round 11). -/
-theorem bgsWL_hW (w : ValidCW shapeL) :
-    bgsWL w = OccLocalWCutL.wtL.getD (OccLocal.enumCWL.idxOf
-      [(w.val ⟨0, by decide⟩).val, (w.val ⟨1, by decide⟩).val, (w.val ⟨2, by decide⟩).val]) 0 := by
-  rw [bgsWL_eq_idxOf, cwDigits_three rfl w]
 
 end ShrincsGolfCandidate.M167_2832.BgsWOrder

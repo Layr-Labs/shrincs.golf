@@ -32,7 +32,7 @@ set_option linter.unusedSimpArgs false
 /-- Total memory footprint of `bgs_sign`. -/
 def bgsSignRange (sp : Word) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000, 0x2018),
-   (0x2000 + 32 * 5, 0x2000 + 32 * 51), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
+   (0x2000 + 32 * 5, 0x2000 + 32 * 51), (0x2000 + 32 * 134, 0x2000 + 32 * 138),
    (0x58000, 0x5c600), (sp.toNat - 224, sp.toNat)]
 
 private def bsProlABlk  : List (BitVec 32) := (CODE_bgs_sign.drop 0).take 6
@@ -153,7 +153,7 @@ theorem bs_prologue {image : Image} (hc : BgsSignCode image) (sp : Word)
       bsFrameSaved s s1 sp' ∧
       MemEqOutside [(sp.toNat - 80, sp.toNat)] s s1 := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   set base := SG_PC_bgs_sign
   set sp' := sp + 0xffffffffffffffb0#64
   have hsp'_n : sp'.toNat = sp.toNat - 80 := by
@@ -554,20 +554,20 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
         let k := 3 - rem
         s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x258#64 else 0x1b8#64) →
         NodeArrayAt s ADDR_BGS_TOP (2 ^ (rem + 1)) cur →
-        NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) k auth.reverse →
+        NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) k auth.reverse →
         s.getReg .x18 = BitVec.ofNat 64 uInit →
         s.getReg .x20 = BitVec.ofNat 64 k →
         s.getReg .x21 = BitVec.ofNat 64 (2 ^ (rem + 1)) →
-        s.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 133) →
+        s.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 134) →
         s.getReg .x23 = ADDR_BGS_TOP →
         s.getReg .x24 = BitVec.ofNat 64 pos →
         SimRun image s (bgsMerkleReduceM pos rem k (uInit / 2 ^ k) cur auth) (rem * 520)
           (fun t res c =>
             t.pc = SG_PC_bgs_sign + 0x258#64 ∧
             RegsPreserved bsMkLvlClob s t ∧
-            MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s t ∧
+            MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 134, 0x2000 + 32 * 137), (0x5c000, 0x5c200)] s t ∧
             NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
-            NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 3 res.2 ∧
+            NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) 3 res.2 ∧
             c.steps ≤ rem * 520 ∧
             c.cycles ≤ rem * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
@@ -602,15 +602,15 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
         bv_ofNat_toNat_of_lt (by omega)]
     have hsrc_eq : ADDR_BGS_TOP + (BitVec.ofNat 64 sibIdx <<< 5) = ADDR_BGS_TOP + BitVec.ofNat 64 (32 * sibIdx) :=
       bv_outptr_eq ADDR_BGS_TOP sibIdx (by omega)
-    have hdst_eq : (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) + (BitVec.ofNat 64 k <<< 5) =
-        ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) := by
+    have hdst_eq : (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) + (BitVec.ofNat 64 k <<< 5) =
+        ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) := by
       rw [bv_outptr_eq _ k (by omega)]; apply BitVec.eq_of_toNat_eq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; omega
     have hsrc_n : ∀ off : Nat, off ≤ 16 → off % 8 = 0 →
         (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * sibIdx) + BitVec.ofNat 64 off).toNat = 0x5c000 + 32 * sibIdx + off := fun off ho _ => by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_BGS_TOP]; omega
     have hdst_n : ∀ off : Nat, off ≤ 16 → off % 8 = 0 →
-        (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + BitVec.ofNat 64 off).toNat = 0x2000 + 32 * (133 + k) + off := fun off ho _ => by
+        (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) + BitVec.ofNat 64 off).toNat = 0x2000 + 32 * (134 + k) + off := fun off ho _ => by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; omega
     have hblkLd := symRun_reloc bsMkSibLdSym bsIndepMkSibLd (CodeAt.sub hc.bgsSign 110 9 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, bsMkSibLdSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
@@ -624,7 +624,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       exact bv_reloc_off base 0x1b8#64 0x1024#64 0x1dc#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x7, .x28, .x29] s s1 := regsPreserved_of_sym bsPresMkSibLd s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMkSibLd s _
-    have hs1_6 : s1.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) := by
+    have hs1_6 : s1.getReg .x6 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) := by
       rw [SymState.toState_getReg]; dsimp only [bsMkSibLdSym.res, RegFile.get, E.eval, BinOp.eval]
       rw [sh_5, h20, h22]; exact hdst_eq
     have hsib_nd : NodeAt s (ADDR_BGS_TOP + BitVec.ofNat 64 (32 * sibIdx)) (cur.getD sibIdx 0) :=
@@ -649,7 +649,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       rw [SymState.toState_pc]; dsimp only [bsMkSibStSym.res, E.eval]
       exact bv_reloc_off base 0x1dc#64 0x1014#64 0x1f0#64 (by decide)
     have hs2pr1 : RegsPreserved [.x19, .x21] s1 s2 := regsPreserved_of_sym bsPresMkSibSt s1 _
-    have hs2m1 : MemEqOutside [(0x2000 + 32 * (133 + k), 0x2000 + 32 * (133 + k) + 24)] s1 s2 := by
+    have hs2m1 : MemEqOutside [(0x2000 + 32 * (134 + k), 0x2000 + 32 * (134 + k) + 24)] s1 s2 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bsMkSibStSym.res] at hkv
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
       rcases hkv with rfl | rfl | rfl <;> (
@@ -658,10 +658,10 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
           dsimp only at h
           (first | rw [hdst_n 16 (by omega) rfl] at h | rw [hdst_n 8 (by omega) rfl] at h | rw [hdst_n 0 (by omega) rfl] at h)
           omega))
-    have hs2m_st : MemEqOutside [(0x2000 + 32 * (133 + k), 0x2000 + 32 * (133 + k) + 24)] s s2 :=
+    have hs2m_st : MemEqOutside [(0x2000 + 32 * (134 + k), 0x2000 + 32 * (134 + k) + 24)] s s2 :=
       (sgMemEq_nil_weaken hs1m).trans hs2m1
-    have hs2_sib : NodeAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (cur.getD sibIdx 0) := by
-      have hne := bv_add_ne_of_ne (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)))
+    have hs2_sib : NodeAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (cur.getD sibIdx 0) := by
+      have hne := bv_add_ne_of_ne (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)))
       refine ⟨?_, ?_, ?_⟩
       · rw [SymState.toState_getMem]; dsimp only [bsMkSibStSym.res]
         rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [hs1_6]; simpa using hne 0#64 16#64 (by decide)),
@@ -677,13 +677,13 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       rw [hs1pr .x21 (by simp), h21]; apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega), show (1#64 : Word).toNat % 64 = 1 from rfl,
         Nat.shiftRight_eq_div_pow, pow_one, bv_ofNat_toNat_of_lt (by omega), Nat.pow_succ]; omega
-    have hs2_auth : NodeArrayAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) (k + 1) (cur.getD sibIdx 0 :: auth).reverse := by
+    have hs2_auth : NodeArrayAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) (k + 1) (cur.getD sibIdx 0 :: auth).reverse := by
       rw [List.reverse_cons]
       have hold := hauthA.of_memEqOutside hs2m_st
         (by simp [ADDR_NARR]; omega)
         (fun r hr => by simp at hr; subst hr; right; simp [ADDR_NARR]; omega)
-      have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * 133) + BitVec.ofNat 64 (32 * k) =
-          ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) := by
+      have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * 134) + BitVec.ofNat 64 (32 * k) =
+          ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) := by
         apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; omega
       exact nodeArrayAt_append hold (nodeArrayAt_singleton (by rw [haddr]; exact hs2_sib))
     have hp_run := bs_mk_p_spec hc pos k (2 ^ (rem' + 1)) hpos hk3 hpow_le
@@ -703,9 +703,9 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
       (P₂ := fun _ _ _ t res c2 =>
         t.pc = base + 0x258#64 ∧
         RegsPreserved bsMkLvlClob s t ∧
-        MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s t ∧
+        MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 134, 0x2000 + 32 * 137), (0x5c000, 0x5c200)] s t ∧
         NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 3 res.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) 3 res.2 ∧
         c2.steps ≤ 3 + rem' * 520 ∧
         c2.cycles ≤ 3 + rem' * (550 + 8 * ORACLE_QUERY_RISCV_CYCLES))
       (fun s3 nxt _ hP3 _ => by
@@ -739,7 +739,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
                 rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
               simp [BitVec.ult, this]; omega)]
             dsimp only [E.eval]; exact bv_reloc_off base 0x24c#64 0x0f6c#64 0x1b8#64 (by decide)
-        have hs4m : MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 133, 0x2000 + 32 * 136), (0x5c000, 0x5c200)] s s4 :=
+        have hs4m : MemEqOutside [(0x1000, 0x1060), (0x2000 + 32 * 134, 0x2000 + 32 * 137), (0x5c000, 0x5c200)] s s4 :=
           (hs2m_st.sgWeaken (by intro r hr; simp at hr; subst hr
                                 exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega, by omega⟩)).trans
           ((hs3m2.sgWeaken (by intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -747,7 +747,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
                                · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
                                · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), by omega, by omega⟩)).trans
             (sgMemEq_nil_weaken hs4m3))
-        have hs4_auth : NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) (3 - rem') (cur.getD sibIdx 0 :: auth).reverse := by
+        have hs4_auth : NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * 134)) (3 - rem') (cur.getD sibIdx 0 :: auth).reverse := by
           rw [show 3 - rem' = k + 1 by omega]
           exact (hs2_auth.of_memEqOutside hs3m2 (by simp [ADDR_NARR]; omega)
             (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -792,7 +792,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
     (hsp_s : s.getReg .x2 = sp')
     (h3 : s.getReg .x3 = s0.getReg .x3) (h4 : s.getReg .x4 = s0.getReg .x4)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 uInit)
-    (h22 : s.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 133))
+    (h22 : s.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 134))
     (h23 : s.getReg .x23 = ADDR_BGS_TOP)
     (h25 : s.getReg .x25 = s0.getReg .x25) (h26 : s.getReg .x26 = s0.getReg .x26) (h27 : s.getReg .x27 = s0.getReg .x27)
     (htop2 : NodeArrayAt s ADDR_BGS_TOP 2 top2)
@@ -809,10 +809,10 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
       t.getReg .x13 = nodeLo0 (top2.getD 1 0) ∧
       t.getReg .x14 = nodeLo1 (top2.getD 1 0) ∧
       t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit (top2.getD 1 0)) ∧
-      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 136)) topSib ∧
-      MemEqOutside [(0x2000 + 32 * 136, 0x2000 + 32 * 136 + 24)] s t := by
+      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 137)) topSib ∧
+      MemEqOutside [(0x2000 + 32 * 137, 0x2000 + 32 * 137 + 24)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   set base := SG_PC_bgs_sign
   set sibIdx := (uInit / 8) ^^^ 1
   have hsib_lt : sibIdx < 2 := by
@@ -854,7 +854,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
   have hs1_28 : s1.getReg .x28 = BitVec.ofNat 64 (nodeHiBit (top2.getD sibIdx 0)) := by
     rw [SymState.toState_getReg]; dsimp only [bsTopSibLdSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
     rw [sh_3, sh_5, h18, h23, hsrl, hsrc_eq]; exact hsib_nd.2.2
-  have hs1_22 : s1.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 133) := (hs1pr .x22 (by simp)).trans h22
+  have hs1_22 : s1.getReg .x22 = ADDR_NARR + BitVec.ofNat 64 (32 * 134) := (hs1pr .x22 (by simp)).trans h22
   have hblkSt := symRun_reloc bsTopSibStSym bsIndepTopSibSt (CodeAt.sub hc.bgsSign 157 3 (by decide)) s1 hs1pc
     (by dsimp only [Result.obligs, Oblig.all, bsTopSibStSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs1_22]; decide)
@@ -863,18 +863,18 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
     rw [SymState.toState_pc]; dsimp only [bsTopSibStSym.res, E.eval]
     exact bv_reloc_off base 0x274#64 0x100c#64 0x280#64 (by decide)
   have hs2pr1 : RegsPreserved [] s1 s2 := regsPreserved_of_sym bsPresTopSibSt s1 _
-  have hs2m1 : MemEqOutside [(0x2000 + 32 * 136, 0x2000 + 32 * 136 + 24)] s1 s2 := by
+  have hs2m1 : MemEqOutside [(0x2000 + 32 * 137, 0x2000 + 32 * 137 + 24)] s1 s2 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bsTopSibStSym.res] at hkv
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl <;> (
       dsimp only [Addr.eval, E.eval]; rw [hs1_22]; intro heq; subst heq
       rcases ha _ (List.mem_cons_self ..) with h | h <;> simp [ADDR_NARR] at h)
-  have hs2m : MemEqOutside [(0x2000 + 32 * 136, 0x2000 + 32 * 136 + 24)] s s2 :=
+  have hs2m : MemEqOutside [(0x2000 + 32 * 137, 0x2000 + 32 * 137 + 24)] s s2 :=
     (sgMemEq_nil_weaken hs1m).trans hs2m1
-  have hs2_sib : NodeAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * 136)) (top2.getD sibIdx 0) := by
-    have h96 : ADDR_NARR + BitVec.ofNat 64 (32 * 133) + 96#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 136) := by decide
-    have h104 : ADDR_NARR + BitVec.ofNat 64 (32 * 133) + 104#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 136) + 8#64 := by decide
-    have h112 : ADDR_NARR + BitVec.ofNat 64 (32 * 133) + 112#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 136) + 16#64 := by decide
+  have hs2_sib : NodeAt s2 (ADDR_NARR + BitVec.ofNat 64 (32 * 137)) (top2.getD sibIdx 0) := by
+    have h96 : ADDR_NARR + BitVec.ofNat 64 (32 * 134) + 96#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 137) := by decide
+    have h104 : ADDR_NARR + BitVec.ofNat 64 (32 * 134) + 104#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 137) + 8#64 := by decide
+    have h112 : ADDR_NARR + BitVec.ofNat 64 (32 * 134) + 112#64 = ADDR_NARR + BitVec.ofNat 64 (32 * 137) + 16#64 := by decide
     refine ⟨?_, ?_, ?_⟩
     · rw [SymState.toState_getMem]; dsimp only [bsTopSibStSym.res]
       rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [hs1_22]; decide),

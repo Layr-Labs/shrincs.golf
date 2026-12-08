@@ -9,8 +9,8 @@ import Mathlib.Tactic.Linarith
 # `M167_2832` Full-Capacity `C = 1` Unranked WOTS+C MitM Codebook & 144-Bit Carry (`WotsCode.lean`)
 
 Bit-exact match to `wave3_ref.c` §5 (`unrank_wots_mitm`, `decode_hwots_c1`, `decode_hwots_c1_match`):
-- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=410`)
-  and `(9, 11)` (`L=20, W=64, V=536`).
+- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=419`)
+  and `(10, 11)` (`L=21, W=53, V=469`).
 - Lexicographic unranking of left half (exact `c0 ∈ {0, 1}` step-1 digits) and right half
   (at most `1 - c0` step-1 digits) matching `wave3_ref.c` bit-for-bit.
 - Exact bijection `unrankWotsEquiv : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`.
@@ -25,7 +25,7 @@ open scoped BigOperators
 
 /-! ### WOTS+C Codeword Type & Validity (`C = 1`) -/
 
-/-- Length-22 padded WOTS+C digit vector (`< 64`, zero-padded from index 20 for layer 2). -/
+/-- Length-22 padded WOTS+C digit vector (`< 64`, zero-padded at index 21 for layer 2). -/
 abbrev WotsDigits := Fin 22 → Fin 64
 
 def wotsNat (v : WotsDigits) (i : Nat) : Nat :=
@@ -566,8 +566,8 @@ private theorem dpHalfEval_spec (w b l0 l1 V : Nat) (hw : 0 < w) (hb : b < w) :
   rw [(hL.2.2 s hs').1, (hL.2.2 s hs').2, (hR.2.2 (V - s) (by omega)).1, (hR.2.2 (V - s) (by omega)).2]
   ring
 
-private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 410 = N_HTX_0 := by decide +kernel
-private theorem dpHalfEval_2 : dpHalfEval 64 62 9 11 536 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 419 = N_HTX_0 := by decide +kernel
+private theorem dpHalfEval_2 : dpHalfEval 53 51 10 11 469 = N_HTX_2 := by decide +kernel
 
 theorem dpCnt_total_eq (l : Nat) :
     dpCnt (htW l) (htW l - 2) (htL l) 0 (htV l) +

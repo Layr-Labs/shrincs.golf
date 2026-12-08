@@ -12,17 +12,17 @@ import ShrincsGolfCandidate.M167_2832.WotsSkip
 
 Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,832 B`),
 matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
-- Keygen (`394,445` comps): builds L3 512-leaf Merkle tree (`422` WOTS+C leaves + `90` pad leaves),
+- Keygen (`392,639` comps): builds L3 512-leaf Merkle tree (`416` WOTS+C leaves + `96` pad leaves),
   returns `pkRootOf` (low 128 bits of top 256-bit root).
 - BGS-CC FTS (`u = 16`, `R = 12` rounds): `r = 11` `L = 2` guarded+`lgt` (4 leaves, 2 PRFs, guard depth 2
   cap 20, `st = 0` → `step1NodeOf`), `r = 0..10` `L = 4` guardless (`wireBgsLeafGL` with Sparse De Bruijn
   `baseChild = (ow % 16) * 16 + lf`), `r = 0` root `merkleNodeOf`, 4-level binary Merkle tree with merged root.
-- Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [960, 960, 512, 422]`): upfront L3 heap (`394,444` comps),
+- Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [992, 992, 512, 416]`): upfront L3 heap (`392,638` comps),
   `H_msg` top-tree gate carry (`T_msg = 83,531`), full-capacity `C = 1` unranked WOTS+C carry
   (`T_l = [52410, 52410, 39270, 52410]`), `MemoPR` (`badL3`, `badL2`) with `REJ_CAP = 19` and
   `HMSG_MAX_TRIALS = 2^26`, and exact `2,322`-compression verifier (`verifyIdeal`).
 
-PIS-2 port (cubic chain starts + skip rule B, on the S 2,823 tree):
+PIS-2 port (`S = 2,823 B`, `R = 93`, `V = [419, 419, 469, 419]`):
 - A non-pad WOTS+C leaf makes 2 PRF calls (`wirePrfHt` pairs `0`, `1`); chain `c` starts at
   `seedNode (pisStart a0 a1 a2 a3 c)` (`Pis2Seed`: cubic over `GF(2^128)`, Horner), chains
   `c = 0 .. L - 1` in order. Leaf blocks `932 / 932 / 1100 / 932`; pad leaves unchanged (7).
@@ -340,7 +340,7 @@ def bgsVerifyMerkleM (pos : Nat) :
       let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
       bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
 
-/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`558` blocks): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
   let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)
@@ -349,7 +349,7 @@ def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node 
   let uTopBit := (gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) % 2
   pure (if uTopBit = 0 then (curM, topSib) else (topSib, curM))
 
-/-! ### Hypertree WOTS+C Primitives (`D = 4`, `H = [10,10,9,9]`, `N = [960,960,512,422]`) -/
+/-! ### Hypertree WOTS+C Primitives (`D = 4`, `H = [10,10,9,9]`, `N = [992,992,512,416]`) -/
 
 /-- HT WOTS chain-step reduction: step `0` → `step1NodeOf` (`M_1`), later steps → `chainNodeOf` (`M_c`). -/
 def chainRed (st : Nat) (ans : BitVec 256) : Node :=
@@ -476,7 +476,7 @@ def L3Heap.authMid (hp : L3Heap) (lf3 : Nat) : List Node :=
     let k := j + 1
     (hp.level k).getD ((lf3 / 2 ^ k) ^^^ 1) 0
 
-/-- Build all 512 leaves of layer 3 (`0..421` WOTS+C leaves, `422..511` pad leaves). -/
+/-- Build all 512 leaves of layer 3 (`0..415` WOTS+C leaves, `416..511` pad leaves). -/
 def buildL3LeavesM (skSeed : BitVec 128) : Nat → List Node → OracleComp HashSpec (List Node)
   | 0, acc => pure acc.reverse
   | rem + 1, acc => do
@@ -707,7 +707,7 @@ def htChainOff : Nat → Nat
   | 0 => 46
   | 1 => 67
   | 2 => 88
-  | _ => 107
+  | _ => 108
 
 /-- Starting offset in `p.merkle` for HT layer `ly`'s uncarried auth nodes (`4 + ...`). -/
 def htMerkleOff : Nat → Nat

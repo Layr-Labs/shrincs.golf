@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgAttemptStep
 # `M167_2832` Sign Trial-Loop Induction Proof (`SgTrialLoop.lean`)
 
 Proves `sg_trial_loop_spec` (`CODE_sg_start[77..174]` matching `SgIdealInv.signTryLoopParsed`)
-by induction on `rem` (`fuel = rem + 1`, `trial + (rem + 1) = M_FTS`, `rejCnt ≤ REJ_CAP = 15`).
+by induction on `rem` (`fuel = rem + 1`, `trial + (rem + 1) = M_FTS`, `rejCnt ≤ REJ_CAP = 22`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.SgTrialLoop
@@ -29,15 +29,15 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 def SG_LOOP_MAX_STEPS (fuel rejCnt : Nat) : Nat :=
-  fuel * 110 + (16 - rejCnt) * 608000000
+  fuel * 110 + (23 - rejCnt) * 405000000
 
 def SG_LOOP_MAX_CYCLES (fuel rejCnt : Nat) : Nat :=
-  fuel * 250 + (16 - rejCnt) * 2480000000
+  fuel * 250 + (23 - rejCnt) * 1700000000
 
 private def sgLoopPost (t : MachineState) (opt : Option ParsedSig) : Prop :=
   match opt with
   | none => t.pc = 0x12bc#64
-  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff720#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
 
 private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
     (skSeed : BitVec 128) (msg : Message) (l3Heap : L3Heap) (hl3M : L3HeapInMerkle l3Heap)
@@ -59,12 +59,12 @@ private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
       (fun t opt c => c.steps ≤ SG_LOOP_MAX_STEPS (rem + 1) rejCnt ∧
         c.cycles ≤ SG_LOOP_MAX_CYCLES (rem + 1) rejCnt ∧ sgLoopPost t opt) := by
   have ht : trial < M_FTS := by omega
-  have hrej15 : rejCnt ≤ 15 := hrej
+  have hrej19 : rejCnt ≤ 22 := hrej
   unfold signTryLoopParsed
   dsimp only
   have hfc := sg_fast_check_spec hc skSeed msg l3Heap r0 trial rejCnt ht badL3 badL2 s hpc env hbuf
   set m2 := 2 + SG_LOOP_MAX_STEPS rem rejCnt
-  have hm2_ge : 608000000 + SG_LOOP_MAX_STEPS rem (rejCnt + 1) ≤ m2 := by
+  have hm2_ge : 405000000 + SG_LOOP_MAX_STEPS rem (rejCnt + 1) ≤ m2 := by
     dsimp only [m2, SG_LOOP_MAX_STEPS]; omega
   -- Helper for fast-reject exit at `0x12b4`
   have hSkip : ∀ u : MachineState, u.pc = 0x12b4#64 →
@@ -223,7 +223,7 @@ theorem sg_trial_loop_spec {image : Image} (hc : SignCode image)
           c.cycles ≤ SG_LOOP_MAX_CYCLES (rem + 1) rejCnt ∧
           match opt with
           | none => t.pc = 0x12bc#64
-          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
+          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff720#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
   induction rem with
   | zero =>
     intro trial rejCnt badL3 badL2 s hsum hrej hpc env hbuf

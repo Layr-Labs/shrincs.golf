@@ -227,7 +227,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         set u1 := hvSymSibNarr.res.st.toState uN _ with hu1
         have hregSN : RegsPreserved [.x5, .x6, .x24] uN u1 := SymState.regsPreserved hvPresSibNarr uN _
         set slot := htMerkleNarrOff ly + (k - 1)
-        have hslot_eq : slot = 133 + (htMerkleOff ly + (k - 1)) := by
+        have hslot_eq : slot = 134 + (htMerkleOff ly + (k - 1)) := by
           dsimp only [slot]; rw [htMerkleNarrOff_eq ly hly]; omega
         have hidx_lt : htMerkleOff ly + (k - 1) < N_MERKLE_UNCARRY := by
           rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>

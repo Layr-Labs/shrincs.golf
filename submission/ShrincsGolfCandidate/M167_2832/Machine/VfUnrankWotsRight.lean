@@ -40,7 +40,7 @@ private theorem bv_sub8_ofNat {n : Nat} (h1 : 8 ≤ n) (h2 : n < 2 ^ 64) :
     bv_add_neg_imm (by rw [bv_ofNat_toNat_of_lt h2]; omega), bv_ofNat_toNat_of_lt h2]
 
 private theorem dp0_addr_toNat {tblBase : Word} (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    {k sv d : Nat} (hk : k ≤ 11) (hsv : sv ≤ 560) (hd : d ≤ 64) :
+    {k sv d : Nat} (hk : k ≤ 11) (hsv : sv ≤ 500) (hd : d ≤ 64) :
     (tblBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * sv) - BitVec.ofNat 64 (8 * d)).toNat =
       tblBase.toNat + (8192 * k + 512 + 8 * sv - 8 * d) := by
   rw [add_sub_assoc, bv_ofNat_sub (by omega) (by omega), BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]
@@ -48,14 +48,14 @@ private theorem dp0_addr_toNat {tblBase : Word} (htblHi : tblBase.toNat + 12 * 8
 
 private theorem dp0_valid {tblBase : Word} (htbl8 : tblBase.toNat % 8 = 0)
     (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    {k sv d : Nat} (hk : k ≤ 11) (hsv : sv ≤ 560) (hd : d ≤ 64) :
+    {k sv d : Nat} (hk : k ≤ 11) (hsv : sv ≤ 500) (hd : d ≤ 64) :
     accessValid (tblBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * sv) - BitVec.ofNat 64 (8 * d)) 8 = true := by
   have h := dp0_addr_toNat htblHi hk hsv hd
   exact accessValid_of_nat _ 8 (by rw [h]; unfold MEMORY_BYTES at *; omega) (by rw [h]; omega)
 
 private theorem dp0_valid0 {tblBase : Word} (htbl8 : tblBase.toNat % 8 = 0)
     (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
-    {k sv : Nat} (hk : k ≤ 11) (hsv : sv ≤ 560) :
+    {k sv : Nat} (hk : k ≤ 11) (hsv : sv ≤ 500) :
     accessValid (tblBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * sv)) 8 = true := by
   have h := dp0_valid htbl8 htblHi hk hsv (d := 0) (by decide)
   simpa only [Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.sub_zero] using h
@@ -162,8 +162,8 @@ private theorem uwm_R_d_step {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK maxC sCur rkR d : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
-    (hremK : remK + 1 ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) (hdw : d < w) (hds : d ≤ sCur)
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500)
+    (hremK : remK ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) (hdw : d < w) (hds : d ≤ sCur)
     (hrk64 : rkR < 2 ^ 64) (s : MachineState) (hdp : Dp0InMem s tblBase nh w V)
     (hpc  : s.pc = base + BitVec.ofNat 64 (4 * 186))
     (hx5  : s.getReg .x5  = tblBase + BitVec.ofNat 64 (8192 * remK + 512 + 8 * (sCur - d)))
@@ -288,7 +288,7 @@ private theorem uwm_R_d_step {image : Image} {base tblBase : Word}
       have hregB1 : RegsPreserved [.x28] u1 u2 := SymState.regsPreserved (by decide) u1 _
       have hmemB1 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil uwmMemRBeq1, hu1_mem]
       have hdpVal : s.getMem (tblBase + BitVec.ofNat 64 (8192 * remK + 512 + 8 * (sCur - d))) =
-          BitVec.ofNat 64 cnt := by rw [hcntEq]; exact (hdp remK (by omega)).2 (sCur - d) (by omega)
+          BitVec.ofNat 64 cnt := by rw [hcntEq]; exact (hdp remK hremK).2 (sCur - d) (by omega)
       have hult_eq : (BitVec.ofNat 64 rkR).ult (BitVec.ofNat 64 cnt) = decide (rkR < cnt) := by
         rw [bv_ult_eq, bv_ofNat_toNat_of_lt hrk64, bv_ofNat_toNat_of_lt hcntLt]
       by_cases hlt : rkR < cnt
@@ -369,7 +369,7 @@ private theorem uwm_R_d_step {image : Image} {base tblBase : Word}
     have hu1_28 : u1.getReg .x28 = BitVec.ofNat 64 (dpCnt w b remK 0 (sCur - d)) := by
       simp only [hu1, SymState.toState_getReg, uwmSymRNotB0.res, RegFile.get, E.eval, BinOp.eval,
         hu0_regs, hx5, BitVec.add_zero, hu0_mem]
-      exact (hdp remK (by omega)).2 (sCur - d) (by omega)
+      exact (hdp remK hremK).2 (sCur - d) (by omega)
     have hcntEq : cnt = dpAtMost w b remK maxC (sCur - d) := by simp [cnt, hdb]
     have hcntLt : cnt < 2 ^ 64 := lt_trans (by rw [hcntEq]; exact dpAtMost_lt_2p63 w remK maxC (sCur - d) hw2 hw (by omega)) (by decide)
     -- Helper for executing `[200..205]` (`uwm_R_cmp`) given `u.getReg .x28 = BitVec.ofNat 64 cnt`
@@ -542,8 +542,8 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK maxC sCur : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
-    (hremK : remK + 1 ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) :
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500)
+    (hremK : remK ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) :
     ∀ (span d rkR : Nat) (_hspan : d + span = w)
       (_hrk : rkR < dpAtMostSeg w (w - 2) remK maxC sCur d w) (s : MachineState),
       Dp0InMem s tblBase nh w V →
@@ -584,13 +584,13 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
       have h1 : dpAtMostSeg w (w - 2) remK maxC sCur d w ≤ dpAtMost w (w - 2) (remK + 1) maxC sCur := by
         rw [← dpAtMostSeg_full' _ _ _ _ _ hmax]; unfold dpAtMostSeg
         exact Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico (Nat.zero_le d) le_rfl)
-      have h0 : dpCnt w (w - 2) (remK + 1) 0 sCur ≤ 64 ^ 10 :=
+      have h0 : dpCnt w (w - 2) (remK + 1) 0 sCur ≤ 54 ^ 11 :=
         le_trans (dpCnt_zero_succ_le_pow w (w - 2) remK sCur)
           (le_trans (Nat.pow_le_pow_left hw _) (Nat.pow_le_pow_right (by decide) (by omega)))
-      have h2 : dpCnt w (w - 2) (remK + 1) 1 sCur ≤ 12 * 64 ^ 10 := by
+      have h2 : dpCnt w (w - 2) (remK + 1) 1 sCur ≤ 12 * 54 ^ 10 := by
         rw [dpCnt_one_eq_mul_zero w (w - 2) (by omega) (remK + 1) sCur (by omega), Nat.add_sub_cancel]
         split_ifs
-        · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 64 ^ 10 := by
+        · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 54 ^ 10 := by
             cases remK with
             | zero => unfold dpCnt; split_ifs <;> decide
             | succ r' =>
@@ -598,7 +598,7 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
                 (le_trans (Nat.pow_le_pow_left hw _) (Nat.pow_le_pow_right (by decide) (by omega)))
           exact Nat.mul_le_mul (by omega) hle
         · exact Nat.zero_le _
-      have hsum : 64 ^ 10 + 12 * 64 ^ 10 < 2 ^ 64 := by decide
+      have hsum : 54 ^ 11 + 12 * 54 ^ 10 < 2 ^ 64 := by decide
       unfold dpAtMost at h1; split_ifs at h1 <;> omega
     obtain ⟨u, st1, cyc1, hbd1, hst1, hupc, hu11, hu14, hu26, huPtr, hreg1, hmem1⟩ :=
       uwm_R_d_step hcode htbl8 htblHi hnh hw2 hw hV hremK hmax hsV hdw hds hrk64 s hdp hpc hx5 hx6 hx11 hx13 hx14 hx22 hx26
@@ -649,7 +649,7 @@ theorem uwm_R_loop_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     (htblLo : 0x1320 ≤ tblBase.toNat)
-    {nh w V l0 l1 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) :
+    {nh w V l0 l1 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 54) (hV : V ≤ 500) :
     ∀ (rem i maxC sCur rkR : Nat) (_hi : i + rem + 1 = l1) (_hmax : maxC ≤ 1) (_hsV : sCur ≤ V)
       (_hrk : rkR < dpAtMost w (w - 2) (rem + 1) maxC sCur) (s : MachineState),
       Dp0InMem s tblBase nh w V →
@@ -699,7 +699,7 @@ theorem uwm_R_loop_spec {image : Image} {base tblBase : Word}
        fun sv hsv => by rw [hmemI]; exact (hdp k hk).2 sv hsv⟩
     have hrkSeg : rkR < dpAtMostSeg w (w - 2) 0 maxC sCur 0 w := by rw [dpAtMostSeg_full' _ _ _ _ _ hmax]; exact hrk
     obtain ⟨u2, stD, cycD, hstD_le, hcycD_le, hstD, hu2pc, _, hdLt, hdLe, hres2, hu2_11, hu2_14, hu2_26, hregD, hmemD⟩ :=
-      uwm_R_d_loop hcode htbl8 htblHi hnh hw2 hw hV (by omega) hmax hsV w 0 rkR (by omega) hrkSeg u1 hdp1
+      uwm_R_d_loop hcode htbl8 htblHi hnh hw2 hw hV (Nat.zero_le _) hmax hsV w 0 rkR (by omega) hrkSeg u1 hdp1
         (by simp only [hu1, SymState.toState_pc, uwmSymRInit.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
         hu1_5 (fun h => by omega) (by rw [hregI .x11 (by decide), hx11]) hu1_13
         (by simp [hu1, uwmSymRInit.res, RegFile.get, E.eval])

@@ -97,7 +97,7 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
           c.steps ≤ rem * 11212 ∧
           c.cycles ≤ rem * 54012) := by
-  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hroLo : RODATA_LO = 0xfff720 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have hu_lt : gd.uInit.val < 16 := gd.uInit.isLt
   have hlf0 : gd.leaf 0 < 16 := by simpa [bgsRoundL] using gd_leaf_lt gd 0 (by decide)

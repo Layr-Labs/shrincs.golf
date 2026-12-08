@@ -290,7 +290,7 @@ theorem wotsBuf_hashInput_eq_wireWotsLeaf (s : MachineState) (ly tree lf : Nat) 
 theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 5 + htChainOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 133 + htMerkleOff ly := by
+theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 134 + htMerkleOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 theorem htVerifyChainsM_acc (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :

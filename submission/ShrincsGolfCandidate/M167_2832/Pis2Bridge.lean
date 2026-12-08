@@ -387,7 +387,7 @@ theorem detached_finalBadOSafe_le_coef (hskip : SkipRuleW) (adv : Adversary M167
   exact detached_finalBadOSafe_le_PIS F hskip adv Q
 
 /-- **Closure for the coefficient-table sampler**: T1 in this form gives the filed bound. -/
-theorem pis_closure_coef (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR) (hskip : SkipRuleW)
+theorem pis_closure_coef (hskip : SkipRuleW) (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR)
     (adv : Adversary M167Sizes) {Q : Nat}
     (hQge : MaxFormClosure.Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (p : ℝ≥0∞)
     (hreal : p ≤ Pr[= true | sampleFullSecretsCoef F (allDomain Q adv) >>= fun ω =>
@@ -402,7 +402,7 @@ theorem pis_closure_coef (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCa
     rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     exact probEvent_of_evalSPMF_eq h _
   rw [heq] at hreal
-  exact pis_closure F hPair hskip adv hQge hQhi p hreal
+  exact pis_closure F hskip hPair adv hQge hQhi p hreal
 
 
 /-! ### 5. The concrete coefficient sampler (`Pis2Sampler`) is the completed sampler -/

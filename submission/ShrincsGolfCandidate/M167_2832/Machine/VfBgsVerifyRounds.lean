@@ -130,7 +130,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
     (hucw : CodeAt image (base - 0xcfc#64) CODE_unrank_cw)
     (hws : CodeAt image (base + 0x830#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 23) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
     (hrc : CodeAt image (base - 0xe5c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xf10#64) CODE_hout_node_c1)
@@ -147,7 +147,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hx18 : s.getReg .x18 = nodeLo0 childRoot)
     (hx19 : s.getReg .x19 = nodeLo1 childRoot)
     (hx20 : s.getReg .x20 = BitVec.ofNat 64 (nodeHiBit childRoot)) :
-    let overhead := if ri = 11 then 800 else if ri = 0 then 930 else 916
+    let overhead := if ri = 11 then 690 else if ri = 0 then 928 else 914
     let blks := bgsRoundBlocks ri
     SimRun image s (bgsVerifyRoundM gd p ri childRoot) (overhead + 19 * blks)
       (fun t res c =>
@@ -299,16 +299,19 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     exact bv_ret_align hcode 39
   have hro3j : RodataAt u3j := hro.of_memEqOutside
     (fun a ha => by rw [hu3j, jal_getMem, hmem3, hmem2 a ha]) (by intro r hr; simp at hr; subst hr; omega)
-  have hrW : gd.rank ri < wsCum (bgsSh ri) (wsN (bgsSh ri)) := by
-    rw [wsCum_top _ hsh3]
+  have hsh2 : bgsSh ri = 2 → gd.rank ri < (bgsShapeOf (bgsSh ri)).N := fun h => by
+    have hl := gd_rank_lt gd ri hri
+    have h11 : ri = 11 := by unfold bgsSh at h; split at h <;> (try split at h) <;> omega
+    subst h11; simpa [bgsRankRadix, bgsShapeOf, bgsSh, shapeL] using hl
+  have hrW : bgsSh ri < 2 → gd.rank ri < wsCum (bgsSh ri) (wsN (bgsSh ri)) := fun h => by
+    rw [wsCum_top _ h]
     have hl := gd_rank_lt gd ri hri
     by_cases h0 : ri = 0
     · subst h0; simpa [bgsRankRadix, bgsSh] using hl
-    · by_cases h11 : ri = 11
-      · subst h11; simpa [bgsRankRadix, bgsSh] using hl
-      · simpa [bgsRankRadix, bgsSh, h0, h11] using hl
-  obtain ⟨u4, kUcw, ix, hkUcw, hstUcw, hu4pc, ⟨_, hc1, hc2⟩, hu4Digs, hregUcw, hmemUcw⟩ :=
-    wUnrankCw_spec hws hwj hucw wsCum u3j hro3j hu3jpc (bgsSh ri) (gd.rank ri) hsh3
+    · have h11 : ri ≠ 11 := by intro h11; subst h11; simp [bgsSh] at h
+      simpa [bgsRankRadix, bgsSh, h0, h11] using hl
+  obtain ⟨u4, kUcw, ix, hkUcw, hstUcw, hu4pc, hix01, hix2, hu4Digs, hregUcw, hmemUcw⟩ :=
+    wUnrankCw_spec hws hwj hucw wsCum u3j hro3j hu3jpc (bgsSh ri) (gd.rank ri) hsh3 hsh2
       ADDR_BGS_DIGS (by decide) (by have := bgsShape_bounds (bgsSh ri) hsh3; unfold RODATA_LO; simp [ADDR_BGS_DIGS]; omega)
       (by rw [hu3j, jal_getReg_ne _ _ _ (by decide), hregUP .x10 (by decide), hreg2, hu1_10])
       (by rw [hu3j, jal_getReg_ne _ _ _ (by decide)]
@@ -317,21 +320,21 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
           rw [hmem2 _ (by intro r hr; simp at hr; subst hr; rw [hrk_toNat]; omega)]
           exact hd.ranks ri hri)
       (by rw [hu3j, jal_getReg_ne _ _ _ (by decide)]; simp [hu3, bvSymRUnrankPre.res, RegFile.get, E.eval, ADDR_BGS_DIGS])
-      (rodata_wsTab hro3j _ hsh3) (wsCum_lt _ hsh3) (wsCum_zero _) hrW
+      (fun h => rodata_wsTab hro3j _ h) (fun h => wsCum_lt _ h) (fun _ => wsCum_zero _) hrW
   rw [hu3j_ra] at hu4pc
   have hidx : bgsRankIdx gd ri = ix := by
-    apply bgsRankIdx_of_cum gd ri hri ix
-    · by_cases h0 : ri = 0
-      · subst h0; simpa [wsCum, bgsSh] using hc1
-      · by_cases h11 : ri = 11
-        · subst h11; simpa [wsCum, bgsSh] using hc1
+    by_cases h11 : ri = 11
+    · subst h11; rw [hix2 (by simp [bgsSh])]; simp [bgsRankIdx]
+    · have hlt2 : bgsSh ri < 2 := by unfold bgsSh; split <;> (try split) <;> omega
+      obtain ⟨_, hc1, hc2⟩ := hix01 hlt2
+      apply bgsRankIdx_of_cum gd ri hri h11 ix
+      · by_cases h0 : ri = 0
+        · subst h0; simpa [wsCum, bgsSh] using hc1
         · simpa [wsCum, bgsSh, h0, h11] using hc1
-    · by_cases h0 : ri = 0
-      · subst h0; simpa [wsCum, bgsSh] using hc2
-      · by_cases h11 : ri = 11
-        · subst h11; simpa [wsCum, bgsSh] using hc2
+      · by_cases h0 : ri = 0
+        · subst h0; simpa [wsCum, bgsSh] using hc2
         · simpa [wsCum, bgsSh, h0, h11] using hc2
-  have hucw_bd : kUcw ≤ if ri = 11 then 423 else if ri = 0 then 273 else 259 := by
+  have hucw_bd : kUcw ≤ if ri = 11 then 316 else if ri = 0 then 271 else 257 := by
     by_cases h0 : ri = 0
     · subst h0; simp [bgsSh, bgsShapeOf, shape0, BGS_E0] at hkUcw ⊢; omega
     · by_cases h11 : ri = 11
@@ -449,11 +452,11 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
           show BitVec.ofNat 64 (4 * 67) + 4#64 = BitVec.ofNat 64 (4 * 68) from rfl]
         exact bv_ret_align hcode 68
       have hst1 := hsig.step1 ⟨0, by decide⟩
-      have hd2_le : (gd.roundDigits 11).getD 2 0 ≤ 19 := gd_round11_d2_le gd
+      have hd2_le : (gd.roundDigits 11).getD 2 0 ≤ 20 := gd_round11_d2_le gd
       have hu5_d2 : u5.getMem 4688#64 = BitVec.ofNat 64 ((gd.roundDigits 11).getD 2 0) := by
         rw [show (4688#64 : Word) = ADDR_BGS_DIGS + 16#64 from rfl, hmem5]; exact hdigs4 2 (by decide)
       have hrc11 := runChain_spec hrc u5j hu5jpc KIND_BGS_GUARD 11 (gd.leaf 11) 2
-        (bgsWord1 gd.posNat 0 (gd.owner 11)) (19 - (gd.roundDigits 11).getD 2 0)
+        (bgsWord1 gd.posNat 0 (gd.owner 11)) (20 - (gd.roundDigits 11).getD 2 0)
         ((gd.roundDigits 11).getD 2 0) true (p.step1 ⟨0, by decide⟩) (by omega)
         (by rw [hu5j, jal_getReg_ne _ _ _ (by decide)]
             simp only [hu5a, SymState.toState_getReg, bvSymRLeaf11Pre.res, RegFile.get, E.eval, Addr.eval, hmem5]

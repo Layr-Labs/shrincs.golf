@@ -173,34 +173,34 @@ theorem dpCnt_le_pow_pred (w b : Nat) (hb : b < w) :
       omega
     exact le_trans hle (dpCnt_sum_le_pow w b hb k (s + 1))
 
-theorem dpCnt_zero_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 64) (hk : k ≤ 11) :
+theorem dpCnt_zero_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hk : k ≤ 11) :
     dpCnt w (w - 2) k 0 s < 2 ^ 63 := by
   have h1 := dpCnt_le_pow_pred w (w - 2) (by omega) k s
-  have h2 : (w - 1) ^ (k - 1) ≤ 63 ^ 10 :=
+  have h2 : (w - 1) ^ (k - 1) ≤ 53 ^ 10 :=
     le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))
   exact lt_of_le_of_lt (le_trans h1 h2) (by decide)
 
-theorem dpCnt_one_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 64) (hk : k ≤ 11) :
+theorem dpCnt_one_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hk : k ≤ 11) :
     dpCnt w (w - 2) k 1 s < 2 ^ 63 := by
   rw [dpCnt_one_eq w (w - 2) (by omega)]
   split_ifs
   · have h1 := dpCnt_le_pow_pred w (w - 2) (by omega) (k - 1) (s - (w - 2))
-    have h2 : (w - 1) ^ (k - 1 - 1) ≤ 63 ^ 9 :=
+    have h2 : (w - 1) ^ (k - 1 - 1) ≤ 53 ^ 9 :=
       le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))
-    have h3 : k * dpCnt w (w - 2) (k - 1) 0 (s - (w - 2)) ≤ 11 * 63 ^ 9 :=
+    have h3 : k * dpCnt w (w - 2) (k - 1) 0 (s - (w - 2)) ≤ 11 * 53 ^ 9 :=
       Nat.mul_le_mul hk (le_trans h1 h2)
     exact lt_of_le_of_lt h3 (by decide)
   · decide
 
-theorem dpAtMost_lt_pow63 {w k maxC s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 64) (hk : k ≤ 11) :
+theorem dpAtMost_lt_pow63 {w k maxC s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 54) (hk : k ≤ 11) :
     dpAtMost w (w - 2) k maxC s < 2 ^ 63 := by
   unfold dpAtMost
   split_ifs
   · exact dpCnt_zero_lt_pow63 hw2 hw54 hk
-  · have h0 : dpCnt w (w - 2) k 0 s ≤ 63 ^ 10 :=
+  · have h0 : dpCnt w (w - 2) k 0 s ≤ 53 ^ 10 :=
       le_trans (dpCnt_le_pow_pred w (w - 2) (by omega) k s)
         (le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega)))
-    have h1 : dpCnt w (w - 2) k 1 s ≤ 11 * 63 ^ 9 := by
+    have h1 : dpCnt w (w - 2) k 1 s ≤ 11 * 53 ^ 9 := by
       rw [dpCnt_one_eq w (w - 2) (by omega)]; split_ifs
       · exact Nat.mul_le_mul hk (le_trans (dpCnt_le_pow_pred w (w - 2) (by omega) (k - 1) (s - (w - 2)))
           (le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))))
@@ -331,7 +331,7 @@ def dp0Range (dpBase : Word) : Nat × Nat := (dpBase.toNat, dpBase.toNat + 0x180
 
 def cumARange : Nat × Nat := (0x40000, 0x43490)
 
-/-- Rounded row length `((V + 4) / 4) * 4` (`412` for Shape A, `472` for Shape B). -/
+/-- Rounded row length `((V + 4) / 4) * 4` (`420` for Shape A, `472` for Shape B). -/
 abbrev dp0RowLen (V : Nat) : Nat := ((V + 4) / 4) * 4
 
 /-- Zero-initialized 96 KiB region `[dpBase, dpBase + 0x18000)` before `build_dp0_only`. -/
@@ -369,7 +369,7 @@ theorem Dp0RowAt.read_sub {s : MachineState} {dpBase : Word} {w V k t d : Nat}
 theorem Dp0TableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     {dpBase : Word} {nh w V : Nat}
     (hm : MemEqOutside ranges s t) (hd : Dp0TableAt s dpBase nh w V)
-    (hnh : nh ≤ 11) (hV : V ≤ 560) (hhi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
+    (hnh : nh ≤ 11) (hV : V ≤ 500) (hhi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (hdisj : ∀ r ∈ ranges, dpBase.toNat + 0x18000 ≤ r.1 ∨ r.2 ≤ dpBase.toNat) :
     Dp0TableAt t dpBase nh w V := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
@@ -386,16 +386,16 @@ theorem Dp0TableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSt
     rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
     exact (hd k hk).2 u hu
 
-/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 822]`. -/
+/-- Exact 128-bit cumulative prefix entry `CUM_A[idx]` for `idx ∈ [0, 840]`. -/
 def cumAVal (idx : Nat) : Nat :=
-  if idx % 2 = 0 then mitmPref 43 41 11 11 410 (idx / 2)
-  else mitmPref 43 41 11 11 410 (idx / 2) + mitmCnt0 43 41 11 11 410 (idx / 2)
+  if idx % 2 = 0 then mitmPref 43 41 11 11 419 (idx / 2)
+  else mitmPref 43 41 11 11 419 (idx / 2) + mitmCnt0 43 41 11 11 419 (idx / 2)
 
-theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 410 s0 := by
+theorem cumAVal_even (s0 : Nat) : cumAVal (2 * s0) = mitmPref 43 41 11 11 419 s0 := by
   unfold cumAVal; simp
 
 theorem cumAVal_odd (s0 : Nat) :
-    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 410 s0 + mitmCnt0 43 41 11 11 410 s0 := by
+    cumAVal (2 * s0 + 1) = mitmPref 43 41 11 11 419 s0 + mitmCnt0 43 41 11 11 419 s0 := by
   unfold cumAVal; simp [show (2 * s0 + 1) % 2 = 1 by omega, show (2 * s0 + 1) / 2 = s0 by omega]
 
 theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
@@ -408,16 +408,16 @@ theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j := by
     · rw [if_pos hm, if_neg (by omega), show (m + 1) / 2 = m / 2 by omega]; omega
     · rw [if_neg hm, if_pos (by omega), show (m + 1) / 2 = m / 2 + 1 by omega, mitmPref, mitmCnt]; omega
 
-theorem cumAVal_838 : cumAVal 822 = N_HTX 0 := by
-  rw [show (822 : Nat) = 2 * 411 from rfl, cumAVal_even]
+theorem cumAVal_838 : cumAVal 840 = N_HTX 0 := by
+  rw [show (840 : Nat) = 2 * 420 from rfl, cumAVal_even]
   exact mitmPref_total 0
 
-theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 822) : cumAVal idx < 2 ^ 128 :=
+theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 840) : cumAVal idx < 2 ^ 128 :=
   lt_of_le_of_lt (le_trans (cumAVal_mono hidx) (le_of_eq cumAVal_838)) (nhtx_lt_pow128 0)
 
 /-- Cumulative 128-bit prefix table `CUM_A[0..840]` at `ADDR_CUM_A = 0x40000`. -/
 def CumATableAt (s : MachineState) : Prop :=
-  ∀ idx ≤ 822,
+  ∀ idx ≤ 840,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 

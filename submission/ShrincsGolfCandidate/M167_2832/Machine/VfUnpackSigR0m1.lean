@@ -74,37 +74,37 @@ theorem us_r0m_loop {image : Image} {base : Word}
       readBuffer s 80 S_BYTES = raw →
       SmallDigsInMem s digs 181 →
       s.pc = base + BitVec.ofNat 64 (4 * 185) →
-      s.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (133 + j)) →
+      s.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (134 + j)) →
       s.getReg .x9 = BitVec.ofNat 64 j →
       s.getReg .x18 = 37#64 →
       s.getReg .x19 = ADDR_SMALL_DIGS →
-      s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) →
-      (∀ k (hk : k < j), NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) →
+      s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) →
+      (∀ k (hk : k < j), NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) →
       ∃ t : MachineState,
         Steps image s (59 * (rem + 1)) (59 * (rem + 1)) t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 201) ∧
-        t.getReg .x8 = BitVec.ofNat 64 (80 + 2550) ∧
-        (∀ k (hk : k < 37), NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) ∧
+        t.getReg .x8 = BitVec.ofNat 64 (80 + 2565) ∧
+        (∀ k (hk : k < 37), NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩)) ∧
         RegsPreserved usR0cClob s t ∧
-        MemEqOutside [(0x2000 + 32 * (133 + j), 0x3540)] s t := by
+        MemEqOutside [(0x2000 + 32 * (134 + j), 0x3560)] s t := by
   intro p
   have hstep1 : ∀ (j : Nat) (hj : j < 37) (s : MachineState),
       readBuffer s 80 S_BYTES = raw → SmallDigsInMem s digs 181 →
       s.pc = base + BitVec.ofNat 64 (4 * 185) →
-      s.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (133 + j)) →
+      s.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (134 + j)) →
       s.getReg .x9 = BitVec.ofNat 64 j →
       s.getReg .x18 = 37#64 →
       s.getReg .x19 = ADDR_SMALL_DIGS →
-      s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) →
+      s.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) →
       ∃ u : MachineState,
         Steps image s 59 59 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if j + 1 < 37 then 185 else 201)) ∧
-        u.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (133 + (j + 1))) ∧
+        u.getReg .x8 = BitVec.ofNat 64 (80 + 15 * (134 + (j + 1))) ∧
         u.getReg .x9 = BitVec.ofNat 64 (j + 1) ∧
-        u.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (133 + (j + 1))) ∧
-        NodeAt u (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j))) (p.merkle ⟨j, by unfold N_MERKLE_UNCARRY; omega⟩) ∧
+        u.getReg .x20 = ADDR_NARR + BitVec.ofNat 64 (32 * (134 + (j + 1))) ∧
+        NodeAt u (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j))) (p.merkle ⟨j, by unfold N_MERKLE_UNCARRY; omega⟩) ∧
         RegsPreserved usR0cClob s u ∧
-        MemEqOutside [(0x2000 + 32 * (133 + j), 0x2000 + 32 * (133 + (j + 1)))] s u := by
+        MemEqOutside [(0x2000 + 32 * (134 + j), 0x2000 + 32 * (134 + (j + 1)))] s u := by
     intro j hj s hraw hdigs hpc hx8 hx9 hx18 hx19 hx20
     have hsubP : CodeAt image (base + BitVec.ofNat 64 (4 * 185)) usR0mPre := by
       simpa [usR0mPre] using CodeAt.sub hcode 185 1 (by decide)
@@ -123,9 +123,9 @@ theorem us_r0m_loop {image : Image} {base : Word}
       change u1.pc + signExtend21 0x1ffc2c#21 = base - 0xec#64
       rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 186) + signExtend21 0x1ffc2c#21 = -0xec#64 by decide,
         ← sub_eq_add_neg]
-    have hptr_toNat : (BitVec.ofNat 64 (80 + 15 * (133 + j))).toNat = 80 + 15 * (133 + j) := bv_ofNat_toNat_of_lt (by omega)
+    have hptr_toNat : (BitVec.ofNat 64 (80 + 15 * (134 + j))).toNat = 80 + 15 * (134 + j) := bv_ofNat_toNat_of_lt (by omega)
     obtain ⟨u3, hstL, hu3pc, hu3_10, hu3_11, hregL, hmemL⟩ :=
-      loadLe15_spec hll15 u2 hu2pc (BitVec.ofNat 64 (80 + 15 * (133 + j))) (by rw [hptr_toNat]; omega)
+      loadLe15_spec hll15 u2 hu2pc (BitVec.ofNat 64 (80 + 15 * (134 + j))) (by rw [hptr_toNat]; omega)
         (by rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
             simp only [hu1, SymState.toState_getReg, usSymR0mPre.res, RegFile.get, E.eval, BinOp.eval, hx8, BitVec.add_zero])
     have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 187) := by
@@ -133,23 +133,23 @@ theorem us_r0m_loop {image : Image} {base : Word}
       exact jal_ret_pc_eq hbase4 186 (by decide)
     have hmem3_s : ∀ a, u3.getMem a = s.getMem a := fun a => by
       rw [hmemL, hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP]
-    have hbuf15 : readBuffer u2 (BitVec.ofNat 64 (80 + 15 * (133 + j))).toNat 15 = raw.extractLsb' (120 * (N_CHAIN_LIKE + j)) 120 := by
+    have hbuf15 : readBuffer u2 (BitVec.ofNat 64 (80 + 15 * (134 + j))).toNat 15 = raw.extractLsb' (120 * (N_CHAIN_LIKE + j)) 120 := by
       rw [hptr_toNat]
       have hraw2 : readBuffer u2 80 S_BYTES = raw :=
         readBuffer_of_memEq hraw (fun a => by rw [hu2, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP])
-      have hsub := readBuffer_sub_raw hraw2 (15 * (133 + j)) 15 (by unfold S_BYTES; omega)
-      simpa only [show 8 * (15 * (133 + j)) = 120 * (N_CHAIN_LIKE + j) by unfold N_CHAIN_LIKE; omega] using hsub
+      have hsub := readBuffer_sub_raw hraw2 (15 * (134 + j)) 15 (by unfold S_BYTES; omega)
+      simpa only [show 8 * (15 * (134 + j)) = 120 * (N_CHAIN_LIKE + j) by unfold N_CHAIN_LIKE; omega] using hsub
     rw [hbuf15] at hu3_10 hu3_11
     have hreg_s3 : ∀ r, r ∉ ([.x1, .x5, .x6, .x10, .x11] : List Reg) → u3.getReg r = s.getReg r := fun r hr => by
       rw [hregL r (by intro h; apply hr; simp [loadLe15Clob] at h ⊢; rcases h with rfl | rfl | rfl | rfl <;> decide),
           hu2, MachineState.getReg_setPC,
           MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; apply hr; decide),
           hregP r (by intro h; apply hr; simp at h; subst h; decide)]
-    have hna_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j))).toNat = 0x2000 + 32 * (133 + j) := by
+    have hna_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j))).toNat = 0x2000 + 32 * (134 + j) := by
       rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
-    have hna8_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) + 8#64).toNat = 0x2000 + 32 * (133 + j) + 8 := by
+    have hna8_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) + 8#64).toNat = 0x2000 + 32 * (134 + j) + 8 := by
       rw [BitVec.toNat_add, hna_toNat, show (8#64 : Word).toNat = 8 from rfl]; omega
-    have hna16_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) + 16#64).toNat = 0x2000 + 32 * (133 + j) + 16 := by
+    have hna16_toNat : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) + 16#64).toNat = 0x2000 + 32 * (134 + j) + 16 := by
       rw [BitVec.toNat_add, hna_toNat, show (16#64 : Word).toNat = 16 from rfl]; omega
     have hsubS0 : CodeAt image (base + BitVec.ofNat 64 (4 * 187)) usR0mStore0 := by
       simpa [usR0mStore0] using CodeAt.sub hcode 187 2 (by decide)
@@ -159,14 +159,14 @@ theorem us_r0m_loop {image : Image} {base : Word}
           exact accessValid_of_nat _ 8 (by rw [hna_toNat]; unfold MEMORY_BYTES; omega) (by rw [hna_toNat]; omega))
     set u4 := usSymR0mStore0.res.st.toState u3 _ with hu4
     have hregS0 : RegsPreserved [.x10] u3 u4 := SymState.regsPreserved (by decide) u3 _
-    have hmemS0 : MemEqOutside [(0x2000 + 32 * (133 + j), 0x2000 + 32 * (133 + j) + 8)] u3 u4 := by
+    have hmemS0 : MemEqOutside [(0x2000 + 32 * (134 + j), 0x2000 + 32 * (134 + j) + 8)] u3 u4 := by
       intro a ha; have h0 := ha _ List.mem_cons_self
       rw [hu4, SymState.toState_getMem, memEval_eq_of_ne u3 _ a (by
         intro kv hkv; simp only [usSymR0mStore0.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
         subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
         simp only [Addr.eval, E.eval, BinOp.eval, hreg_s3 .x20 (by decide), hx20, BitVec.add_zero] at h1
         rw [hna_toNat] at h1; omega)]
-    have hu4_lo0 : u4.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j))) =
+    have hu4_lo0 : u4.getMem (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j))) =
         (raw.extractLsb' (120 * (N_CHAIN_LIKE + j)) 120).extractLsb' 0 64 := by
       simp only [hu4, SymState.toState_getMem, usSymR0mStore0.res, memEval, Addr.eval, E.eval, BinOp.eval,
         hreg_s3 .x20 (by decide), hx20, hu3_10, BitVec.add_zero, ↓reduceIte]
@@ -194,7 +194,7 @@ theorem us_r0m_loop {image : Image} {base : Word}
             accessValid_of_nat _ 8 (by rw [hdig_toNat]; unfold MEMORY_BYTES; omega) (by rw [hdig_toNat]; omega)⟩)
     set u5 := usSymR0mFinish.res.st.toState u4 _ with hu5
     have hregF : RegsPreserved [.x7, .x8, .x9, .x10, .x20, .x28] u4 u5 := SymState.regsPreserved (by decide) u4 _
-    have hmemF : MemEqOutside [(0x2000 + 32 * (133 + j) + 8, 0x2000 + 32 * (133 + j) + 24)] u4 u5 := by
+    have hmemF : MemEqOutside [(0x2000 + 32 * (134 + j) + 8, 0x2000 + 32 * (134 + j) + 24)] u4 u5 := by
       intro a ha; have h0 := ha _ List.mem_cons_self
       rw [hu5, SymState.toState_getMem, memEval_eq_of_ne u4 _ a (by
         intro kv hkv; simp only [usSymR0mFinish.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
@@ -208,8 +208,8 @@ theorem us_r0m_loop {image : Image} {base : Word}
       rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
     have hult_eq : (BitVec.ofNat 64 (j + 1)).ult 37#64 = decide (j + 1 < 37) := by
       simp only [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : j + 1 < 2 ^ 64), show (37#64 : Word).toNat = 37 from rfl]
-    have hne8_16 : ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) + 8#64 ≠
-        ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j)) + 16#64 := fun h => by
+    have hne8_16 : ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) + 8#64 ≠
+        ADDR_NARR + BitVec.ofNat 64 (32 * (134 + j)) + 16#64 := fun h => by
       have h1 := congrArg BitVec.toNat h; rw [hna8_toNat, hna16_toNat] at h1; omega
     refine ⟨u5, Steps.of_eq (hstP.trans (hj186.trans (hstL.trans (hstS0.trans hstF))))
         (by rw [show usSymR0mPre.res.steps = 1 from rfl, show usSymR0mStore0.res.steps = 2 from rfl,
@@ -257,11 +257,11 @@ theorem us_r0m_loop {image : Image} {base : Word}
     refine ⟨u, by simpa using hst1, by simpa using hupc, hu8, fun k hk => ?_, hreg1, hmem1⟩
     by_cases hk36 : k = 36
     · subst hk36; exact hnd
-    · have ha0 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))).toNat = 0x2000 + 32 * (133 + k) := by
+    · have ha0 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))).toNat = 0x2000 + 32 * (134 + k) := by
         rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
-      have ha8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + 8#64).toNat = 0x2000 + 32 * (133 + k) + 8 := by
+      have ha8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) + 8#64).toNat = 0x2000 + 32 * (134 + k) + 8 := by
         rw [BitVec.toNat_add, ha0, show (8#64 : Word).toNat = 8 from rfl]; omega
-      have ha16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + 16#64).toNat = 0x2000 + 32 * (133 + k) + 16 := by
+      have ha16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) + 16#64).toNat = 0x2000 + 32 * (134 + k) + 16 := by
         rw [BitVec.toNat_add, ha0, show (16#64 : Word).toNat = 16 from rfl]; omega
       exact (hprev k (by omega)).of_memEqOutside hmem1
         (by intro r hr; simp at hr; subst hr; omega)
@@ -277,15 +277,15 @@ theorem us_r0m_loop {image : Image} {base : Word}
       have ha : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)).toNat = 0x1a00 + 8 * k := by
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmem1 _ (by intro r hr; simp at hr; subst hr; omega)]; exact hdigs k hk
-    have hprevU : ∀ k (hk : k < j + 1), NodeAt u (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩) := by
+    have hprevU : ∀ k (hk : k < j + 1), NodeAt u (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))) (p.merkle ⟨k, by unfold N_MERKLE_UNCARRY; omega⟩) := by
       intro k hk
       by_cases hkj : k = j
       · subst hkj; exact hnd
-      · have ha0 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k))).toNat = 0x2000 + 32 * (133 + k) := by
+      · have ha0 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k))).toNat = 0x2000 + 32 * (134 + k) := by
           rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
-        have ha8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + 8#64).toNat = 0x2000 + 32 * (133 + k) + 8 := by
+        have ha8 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) + 8#64).toNat = 0x2000 + 32 * (134 + k) + 8 := by
           rw [BitVec.toNat_add, ha0, show (8#64 : Word).toNat = 8 from rfl]; omega
-        have ha16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + k)) + 16#64).toNat = 0x2000 + 32 * (133 + k) + 16 := by
+        have ha16 : (ADDR_NARR + BitVec.ofNat 64 (32 * (134 + k)) + 16#64).toNat = 0x2000 + 32 * (134 + k) + 16 := by
           rw [BitVec.toNat_add, ha0, show (16#64 : Word).toNat = 16 from rfl]; omega
         exact (hprev k (by omega)).of_memEqOutside hmem1
           (by intro r hr; simp at hr; subst hr; omega)
@@ -313,7 +313,7 @@ theorem us_r1_loop {image : Image} {base : Word}
       readBuffer s 80 S_BYTES = raw →
       SmallDigsInMem s digs 181 →
       s.pc = base + BitVec.ofNat 64 (4 * 205) →
-      s.getReg .x8 = BitVec.ofNat 64 (80 + 2550 + 13 * c) →
+      s.getReg .x8 = BitVec.ofNat 64 (80 + 2565 + 13 * c) →
       s.getReg .x9 = BitVec.ofNat 64 c →
       s.getReg .x18 = 5#64 →
       s.getReg .x19 = ADDR_SMALL_DIGS →
@@ -344,7 +344,7 @@ theorem us_r1_loop {image : Image} {base : Word}
   have hstep1 : ∀ (c : Nat) (hc : c < 5) (s : MachineState),
       readBuffer s 80 S_BYTES = raw → SmallDigsInMem s digs 181 →
       s.pc = base + BitVec.ofNat 64 (4 * 205) →
-      s.getReg .x8 = BitVec.ofNat 64 (80 + 2550 + 13 * c) →
+      s.getReg .x8 = BitVec.ofNat 64 (80 + 2565 + 13 * c) →
       s.getReg .x9 = BitVec.ofNat 64 c →
       s.getReg .x18 = 5#64 →
       s.getReg .x19 = ADDR_SMALL_DIGS →
@@ -352,7 +352,7 @@ theorem us_r1_loop {image : Image} {base : Word}
       ∃ u : MachineState,
         Steps image s 106 106 u ∧
         u.pc = base + BitVec.ofNat 64 (4 * (if c + 1 < 5 then 205 else 223)) ∧
-        u.getReg .x8 = BitVec.ofNat 64 (80 + 2550 + 13 * (c + 1)) ∧
+        u.getReg .x8 = BitVec.ofNat 64 (80 + 2565 + 13 * (c + 1)) ∧
         u.getReg .x9 = BitVec.ofNat 64 (c + 1) ∧
         u.getReg .x20 = ADDR_CARRY_REM + BitVec.ofNat 64 (16 * (c + 1)) ∧
         u.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 * c)) =
@@ -379,9 +379,9 @@ theorem us_r1_loop {image : Image} {base : Word}
       change u1.pc + signExtend21 0x1ffbac#21 = base - 0x118#64
       rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 207) + signExtend21 0x1ffbac#21 = -0x118#64 by decide,
         ← sub_eq_add_neg]
-    have hptr0_toNat : (BitVec.ofNat 64 (80 + 2550 + 13 * c)).toNat = 80 + 2550 + 13 * c := bv_ofNat_toNat_of_lt (by omega)
+    have hptr0_toNat : (BitVec.ofNat 64 (80 + 2565 + 13 * c)).toNat = 80 + 2565 + 13 * c := bv_ofNat_toNat_of_lt (by omega)
     obtain ⟨u3, hstL1, hu3pc, hu3_10, hregL1, hmemL1⟩ :=
-      loadLeBytes_spec hllb u2 hu2pc (BitVec.ofNat 64 (80 + 2550 + 13 * c)) 8 (by decide) (by decide) (by rw [hptr0_toNat]; omega)
+      loadLeBytes_spec hllb u2 hu2pc (BitVec.ofNat 64 (80 + 2565 + 13 * c)) 8 (by decide) (by decide) (by rw [hptr0_toNat]; omega)
         (by rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
             simp only [hu1, SymState.toState_getReg, usSymR1Pre1.res, RegFile.get, E.eval, BinOp.eval, hx8, BitVec.add_zero])
         (by rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
@@ -427,9 +427,9 @@ theorem us_r1_loop {image : Image} {base : Word}
       change u4.pc + signExtend21 0x1ffb9c#21 = base - 0x118#64
       rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 211) + signExtend21 0x1ffb9c#21 = -0x118#64 by decide,
         ← sub_eq_add_neg]
-    have hptr1_toNat : (BitVec.ofNat 64 (80 + 2550 + 13 * c + 8)).toNat = 80 + 2550 + 13 * c + 8 := bv_ofNat_toNat_of_lt (by omega)
+    have hptr1_toNat : (BitVec.ofNat 64 (80 + 2565 + 13 * c + 8)).toNat = 80 + 2565 + 13 * c + 8 := bv_ofNat_toNat_of_lt (by omega)
     obtain ⟨u6, hstL2, hu6pc, hu6_10, hregL2, hmemL2⟩ :=
-      loadLeBytes_spec hllb u5 hu5pc (BitVec.ofNat 64 (80 + 2550 + 13 * c + 8)) 5 (by decide) (by decide) (by rw [hptr1_toNat]; omega)
+      loadLeBytes_spec hllb u5 hu5pc (BitVec.ofNat 64 (80 + 2565 + 13 * c + 8)) 5 (by decide) (by decide) (by rw [hptr1_toNat]; omega)
         (by rw [hu5, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
             simp only [hu4, SymState.toState_getReg, usSymR1Mid.res, RegFile.get, E.eval, BinOp.eval,
               hreg_s3 .x8 (by decide), hx8, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add])

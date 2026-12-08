@@ -26,7 +26,6 @@ open ShrincsGolfCandidate.M167_2832.SecOverlay
 open ShrincsGolfCandidate.M167_2832.SecSignSecrets
 open ShrincsGolfCandidate.M167_2832.SecDetached
 open ShrincsGolfCandidate.M167_2832.MaxFormClosure (cMax)
-open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped BigOperators ENNReal
 
 set_option maxRecDepth 65536
@@ -40,31 +39,11 @@ attribute [local irreducible] decodeHWots0 decodeHWotsTarget decodeHWotsCarry
 
 /-! ### 1. Potential `pot` and expectation helpers -/
 
-/-- `RepeatCore` parameters of site `s`: `siteExtra s` middle calls, target all answers with the node value of `s`,
-honest chain `callAns v s`, charge `mA / (siteExtra s + 1)` per call. -/
-noncomputable def repParams (v : CircuitVals) (s : Site) : RepeatCore.Params (BitVec 256) :=
-  RepeatCore.params256 (siteExtra s) (Finset.univ.filter fun z => siteRed s z = siteRed s (v.av s))
-    (fun r => callAns v s (siteExtra s - 1 - r)) (mA / ((siteExtra s + 1 : Nat) : ℝ≥0∞))
-
-/-- Answers of the Case-2 first calls at `s`. -/
-def firstSet (s : Site) (checks : List Check) : Finset (BitVec 256) :=
-  ((repFirstOf checks).filterMap fun p => if p.1 = s then some p.2 else none).toFinset
-
-/-- Potential of the repeated sites: one `RepeatCore.Params.Phi` per site. -/
-noncomputable def repPot (v : CircuitVals) (checks : List Check) : ℝ≥0∞ :=
-  ∑' s : Site, (repParams v s).Phi (firstSet s checks) (midOf v (repMidOf checks) s)
-
-noncomputable def staticPot (D : Finset Query) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
+noncomputable def pot (D : Finset Query) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
     (ls : LazySt) : ℝ≥0∞ :=
   (ls.checks.map fun ch =>
     Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 p.2 |
       sampleRem D ls.sd ls.sw ls.v]).sum
-
-/-- Static events of the checks, plus the mean repeat potential over the hidden secrets. -/
-noncomputable def pot (D : Finset Query) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
-    (ls : LazySt) : ℝ≥0∞ :=
-  staticPot D wotsRaw ls +
-    expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p => repPot p.2 ls.checks)
 
 theorem expectedValue_bind_eq {α β : Type} (m : ProbComp α) (k : α → ProbComp β) (f : β → ℝ≥0∞) :
     expectedValue (m >>= k) f = expectedValue m (fun a => expectedValue (k a) f) := by
@@ -113,209 +92,6 @@ theorem expectedValue_list_sum {α β : Type} (m : ProbComp α) (L : List β) (f
   induction L with
   | nil => simp [expectedValue]
   | cons b rest ih => simp only [List.map_cons, List.sum_cons]; rw [expectedValue_add, ih]
-
-/-! #### The repeat potential -/
-
-theorem mem_firstSet {s : Site} {checks : List Check} {y : BitVec 256} :
-    y ∈ firstSet s checks ↔ (s, y) ∈ repFirstOf checks := by
-  unfold firstSet
-  rw [List.mem_toFinset, List.mem_filterMap]
-  constructor
-  · rintro ⟨⟨t, z⟩, hm, h⟩
-    dsimp only at h
-    split_ifs at h with ht
-    · cases h; subst ht; exact hm
-  · exact fun h => ⟨(s, y), h, if_pos rfl⟩
-
-theorem repPot_nil (v : CircuitVals) : repPot v [] = 0 := by
-  classical
-  unfold repPot
-  refine ENNReal.tsum_eq_zero.mpr fun s => ?_
-  have h1 : firstSet s [] = ∅ := rfl
-  have h2 : (repParams v s).keys (midOf v (repMidOf []) s) = ∅ := by
-    refine Finset.filter_eq_empty_iff.mpr ?_
-    rintro ⟨r, x⟩ - ⟨hp, hne⟩
-    apply hp
-    have hne' : x ≠ callAns v s (siteExtra s - 1 - r) := hne
-    unfold midOf
-    rw [if_neg hne']
-    split_ifs <;> rfl
-  simp [RepeatCore.Params.Phi, RepeatCore.Params.mainPot, RepeatCore.Params.ledger, h1, h2]
-
-theorem one_le_repPot_of_repWin {v : CircuitVals} {checks : List Check} {s : Site}
-    (h : RepWin v (repFirstOf checks) (repMidOf checks) s) : 1 ≤ repPot v checks := by
-  classical
-  obtain ⟨y, hy, z, he, hz⟩ := h
-  refine le_trans (RepeatCore.Params.one_le_Phi_of_won ?_)
-    (ENNReal.le_tsum (f := fun s => (repParams v s).Phi (firstSet s checks) (midOf v (repMidOf checks) s)) s)
-  exact ⟨y, mem_firstSet.mpr hy, z, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩, he⟩
-
-private theorem fr_two_pow_eq (j : Nat) : fr 1 (2 ^ j) = ((1 / 2 ^ j : NNReal) : ℝ≥0∞) := by
-  unfold fr
-  rw [Nat.cast_one, one_div, one_div, RepeatCore.cast_two_pow_inv]
-
-private theorem mA_le_inv2_121 : mA ≤ ((1 / 2 ^ 121 : NNReal) : ℝ≥0∞) := by
-  have h : mA ≤ fr 1 (2 ^ 121) := by
-    unfold mA
-    rw [fr_add (by norm_num [HI_M]) (by positivity)]
-    exact fr_le_fr (by norm_num [HI_M]) (by positivity) (by norm_num [HI_M])
-  exact h.trans (fr_two_pow_eq 121).le
-
-private theorem card256_cast : (Fintype.card (BitVec 256) : ℝ≥0∞) = 2 ^ 256 := by
-  rw [RepeatCore.cast_card256, ENNReal.coe_pow]; rfl
-
-theorem repParams_ok (v : CircuitVals) (s : Site) : (repParams v s).Ok := by
-  classical
-  unfold repParams
-  have hne : ((siteExtra s + 1 : Nat) : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
-  have hmul : ((siteExtra s + 1 : Nat) : ℝ≥0∞) * (mA / ((siteExtra s + 1 : Nat) : ℝ≥0∞)) = mA :=
-    ENNReal.mul_div_cancel hne (ENNReal.natCast_ne_top _)
-  refine RepeatCore.params256_ok ?_ ?_ ?_
-  · have := siteExtra_le s; unfold REP_MAX at this; omega
-  · rw [hmul]
-    have h := (probEvent_siteRed_le s (siteRed s (v.av s))).trans (siteRedBound_le_mA s)
-    rw [probEvent_uniformSample, card256_cast, ENNReal.div_le_iff (by positivity) (by finiteness)] at h
-    convert h
-  · rw [hmul]; exact mA_le_inv2_121
-
-theorem repParams_charge_le (v : CircuitVals) {s : Site} (h0 : siteExtra s ≠ 0) :
-    (repParams v s).charge ≤ mRep := by
-  refine (RepeatCore.params256_charge_le _ _ _ _).trans ?_
-  unfold mRep
-  refine add_le_add (ENNReal.div_le_div_left ?_ _) (fr_two_pow_eq 184).ge
-  exact_mod_cast Nat.succ_le_succ (Nat.one_le_iff_ne_zero.mpr h0)
-
-/-- If one fresh answer changes only the term of site `s`, by at most `c` on average, so does the sum. -/
-private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site → ℝ≥0∞) (s : Site) (c : ℝ≥0∞)
-    (hne : ∀ y t, t ≠ s → f y t = g t)
-    (hs : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => f y s) ≤ g s + c) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => ∑' t, f y t) ≤ (∑' t, g t) + c := by
-  classical
-  have hswap : expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => ∑' t, f y t) =
-      ∑' t, expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => f y t) := by
-    unfold expectedValue
-    simp_rw [← ENNReal.tsum_mul_left]
-    exact ENNReal.tsum_comm
-  rw [hswap, ← tsum_ite_eq s (fun _ => c), ← ENNReal.tsum_add]
-  refine ENNReal.tsum_le_tsum fun t => ?_
-  by_cases ht : t = s
-  · subst ht; rw [if_pos rfl]; exact hs
-  · rw [if_neg ht, add_zero]
-    simp_rw [hne _ t ht]
-    exact (expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)) _).le
-
-/-- **Drift of the repeat potential**, for every fixed choice of the secrets. -/
-theorem repPot_step_le (v : CircuitVals) (checks : List Check) (sd : List GoodDigest)
-    (sw : WotsLeaf → Option (Nat × WotsDigits)) (q : Query) (hfresh : ∀ ch ∈ checks, ch.2.2.1 ≠ q) :
-    expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => repPot v ((sd, sw, q, y) :: checks)) ≤
-      repPot v checks + repCost q := by
-  classical
-  have hconst : (∀ y, repFirstStep (sd, sw, q, y) = none) → (∀ y, repMidStep (sd, sw, q, y) = none) →
-      expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256)) (fun y => repPot v ((sd, sw, q, y) :: checks)) =
-        repPot v checks := fun h1 h2 => by
-    have : ∀ y, repPot v ((sd, sw, q, y) :: checks) = repPot v checks := fun y => by
-      unfold repPot firstSet repFirstOf repMidOf
-      rw [List.filterMap_cons_none (h1 y), List.filterMap_cons_none (h2 y)]
-    simp_rw [this]
-    exact expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)) _
-  unfold repCost
-  cases hfr : frame q with
-  | some sxs =>
-    rcases sxs with ⟨s, xs⟩
-    have h2 : ∀ y, repMidStep (sd, sw, q, y) = none := fun y => by simp [repMidStep, hfr]
-    dsimp only
-    by_cases h0 : siteExtra s = 0
-    · rw [if_pos h0, add_zero]
-      exact (hconst (fun y => by simp [repFirstStep, hfr, h0]) h2).le
-    · rw [if_neg h0]
-      have h1 : ∀ y, repFirstOf ((sd, sw, q, y) :: checks) = (s, y) :: repFirstOf checks := fun y =>
-        List.filterMap_cons_some (by simp [repFirstStep, hfr, h0])
-      have h2' : ∀ y, repMidOf ((sd, sw, q, y) :: checks) = repMidOf checks := fun y =>
-        List.filterMap_cons_none (h2 y)
-      unfold repPot
-      refine avg_tsum_le _ _ s mRep (fun y t ht => ?_) ?_
-      · have : firstSet t ((sd, sw, q, y) :: checks) = firstSet t checks := by
-          ext z; simp [mem_firstSet, h1, ht]
-        rw [this, h2']
-      · have hs : ∀ y, firstSet s ((sd, sw, q, y) :: checks) = insert y (firstSet s checks) := fun y => by
-          ext z; simp [mem_firstSet, h1]
-        simp_rw [hs, h2']
-        rw [RepeatCore.expectedValue_uniform]
-        exact (RepeatCore.Params.Phi_first (repParams_ok v s) _ _).trans
-          (add_le_add le_rfl (repParams_charge_le v h0))
-  | none =>
-    have h1 : ∀ y, repFirstStep (sd, sw, q, y) = none := fun y => by simp [repFirstStep, hfr]
-    dsimp only
-    cases hrf : repFrame q with
-    | none =>
-      dsimp only
-      rw [add_zero]
-      exact (hconst h1 (fun y => by simp [repMidStep, hfr, hrf])).le
-    | some sx =>
-      rcases sx with ⟨s, i, x⟩
-      dsimp only
-      obtain ⟨hq, hi⟩ := siteRepQuery_of_repFrame hrf
-      have h1' : ∀ t y, firstSet t ((sd, sw, q, y) :: checks) = firstSet t checks := fun t y => by
-        unfold firstSet repFirstOf; rw [List.filterMap_cons_none (h1 y)]
-      have h2 : ∀ y, repMidOf ((sd, sw, q, y) :: checks) = (s, i, x, y) :: repMidOf checks := fun y =>
-        List.filterMap_cons_some (by simp [repMidStep, hfr, hrf])
-      unfold repPot
-      refine avg_tsum_le _ _ s mRep (fun y t ht => ?_) ?_
-      · have : midOf v ((s, i, x, y) :: repMidOf checks) t = midOf v (repMidOf checks) t := by
-          funext r z; unfold midOf; rw [repLookup_cons_ne ht]
-        rw [h1', h2, this]
-      · simp_rw [h1', h2]
-        by_cases hx : x = callAns v s i
-        · have : ∀ y, midOf v ((s, i, x, y) :: repMidOf checks) s = midOf v (repMidOf checks) s := fun y => by
-            funext r z; unfold midOf
-            split_ifs with hr hz
-            · rfl
-            · rw [repLookup_cons_self, if_neg]
-              rintro ⟨he, rfl⟩; exact hz (he ▸ hx)
-            · rfl
-          simp_rw [this]
-          rw [expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256))]
-          exact le_self_add
-        · have hr : siteExtra s - 1 - i < siteExtra s := by omega
-          have hri : siteExtra s - 1 - (siteExtra s - 1 - i) = i := by omega
-          have hnone : midOf v (repMidOf checks) s (siteExtra s - 1 - i) x = none := by
-            unfold midOf
-            rw [if_pos hr, hri, if_neg hx]
-            exact repLookup_repMidOf_eq_none fun ch hch he => hfresh ch hch (he.trans hq.symm)
-          have hupd : ∀ y, midOf v ((s, i, x, y) :: repMidOf checks) s =
-              RepeatCore.upd (midOf v (repMidOf checks) s) (siteExtra s - 1 - i) x y := fun y => by
-            funext r z
-            unfold RepeatCore.upd
-            by_cases hrr : r = siteExtra s - 1 - i
-            · subst hrr
-              rw [Function.update_self]
-              by_cases hz : z = x
-              · subst hz
-                rw [Function.update_self]; unfold midOf
-                rw [if_pos hr, hri, if_neg hx, repLookup_cons_self, if_pos ⟨rfl, rfl⟩]
-              · rw [Function.update_of_ne hz]; unfold midOf
-                have hl : repLookup ((s, i, x, y) :: repMidOf checks) s (siteExtra s - 1 - (siteExtra s - 1 - i)) z =
-                    repLookup (repMidOf checks) s (siteExtra s - 1 - (siteExtra s - 1 - i)) z := by
-                  rw [repLookup_cons_self, if_neg fun h => hz h.2.symm]
-                rw [hl]
-            · rw [Function.update_of_ne hrr]; unfold midOf
-              by_cases hr' : r < siteExtra s
-              · have hl : repLookup ((s, i, x, y) :: repMidOf checks) s (siteExtra s - 1 - r) z =
-                    repLookup (repMidOf checks) s (siteExtra s - 1 - r) z := by
-                  rw [repLookup_cons_self, if_neg fun h => hrr (by have := h.1; omega)]
-                rw [hl]
-              · rw [if_neg hr', if_neg hr']
-          simp_rw [hupd]
-          rw [RepeatCore.expectedValue_uniform]
-          exact (RepeatCore.Params.Phi_mid (repParams_ok v s) _ _ hr hnone).trans
-            (add_le_add le_rfl (repParams_charge_le v (by omega)))
-
-theorem expectedValue_swap {α β : Type} (m : ProbComp α) (n : ProbComp β) (f : α → β → ℝ≥0∞) :
-    expectedValue m (fun a => expectedValue n (f a)) = expectedValue n (fun b => expectedValue m (fun a => f a b)) := by
-  unfold expectedValue
-  simp_rw [← ENNReal.tsum_mul_left]
-  rw [ENNReal.tsum_comm]
-  exact tsum_congr fun b => tsum_congr fun a => by ring
 
 theorem lazyRunHash_pure {α : Type} (baseH : Hash) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
     (a : α) (ls : LazySt) : lazyRunHash baseH wotsRaw (pure a) ls = pure (a, ls) := rfl
@@ -411,8 +187,8 @@ theorem probEvent_any_checks_le_pot (D : Finset Query) (wotsRaw : WotsLeaf → F
     (ls : LazySt) :
     Pr[fun p : SecretKey × CircuitVals =>
         ∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 p.2 |
-      sampleRem D ls.sd ls.sw ls.v] ≤ staticPot D wotsRaw ls := by
-  unfold staticPot
+      sampleRem D ls.sd ls.sw ls.v] ≤ pot D wotsRaw ls := by
+  unfold pot
   induction ls.checks with
   | nil => simp
   | cons ch rest ih =>
@@ -424,23 +200,6 @@ theorem probEvent_any_checks_le_pot (D : Finset Query) (wotsRaw : WotsLeaf → F
     · exact Or.inl hq
     · exact Or.inr ⟨ch', hrest, hq⟩
 
-/-- The final event costs at most the potential. -/
-theorem probEvent_bad_le_pot (D : Finset Query) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
-    (ls : LazySt) :
-    Pr[fun p : SecretKey × CircuitVals =>
-        (∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 p.2) ∨
-          ∃ s, RepWin p.2 (repFirstOf ls.checks) (repMidOf ls.checks) s |
-      sampleRem D ls.sd ls.sw ls.v] ≤ pot D wotsRaw ls := by
-  classical
-  refine (probEvent_or_le _ _ _).trans (add_le_add (probEvent_any_checks_le_pot D wotsRaw ls) ?_)
-  rw [probEvent_eq_tsum_ite]
-  unfold expectedValue
-  refine ENNReal.tsum_le_tsum fun p => ?_
-  split_ifs with h
-  · obtain ⟨s, hs⟩ := h
-    exact le_mul_of_one_le_right' (one_le_repPot_of_repWin hs)
-  · exact bot_le
-
 theorem expectedValue_pot_revealStep (D : Finset Query)
     (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt)
     {sd' : List GoodDigest} {sw' : WotsLeaf → Option (Nat × WotsDigits)}
@@ -449,17 +208,16 @@ theorem expectedValue_pot_revealStep (D : Finset Query)
     (hupd : ∀ v1, (upd v1).sd = sd' ∧ (upd v1).sw = sw' ∧ (upd v1).v = v1 ∧ (upd v1).checks = ls.checks) :
     expectedValue (revealStep D ls.sd ls.sw sd' sw' ls.v) (fun v1 => pot D wotsRaw (upd v1)) =
       pot D wotsRaw ls := by
-  have hlaw := reveal_sampleRem_law D hmono ls.v
   have h1 : ∀ v1, pot D wotsRaw (upd v1) =
       (ls.checks.map fun ch =>
         Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 p.2 |
-          sampleRem D sd' sw' v1]).sum +
-        expectedValue (sampleRem D sd' sw' v1) (fun p => repPot p.2 ls.checks) := by
-    intro v1; unfold pot staticPot; obtain ⟨h1, h2, h3, h4⟩ := hupd v1; rw [h1, h2, h3, h4]
+          sampleRem D sd' sw' v1]).sum := by
+    intro v1; unfold pot; obtain ⟨h1, h2, h3, h4⟩ := hupd v1; rw [h1, h2, h3, h4]
   simp_rw [h1]
-  rw [expectedValue_add, expectedValue_list_sum, ← expectedValue_bind_eq, expectedValue_of_evalSPMF_eq hlaw]
-  unfold pot staticPot; congr 2
+  rw [expectedValue_list_sum]
+  unfold pot; congr 1
   refine List.map_congr_left fun ch _ => ?_
+  have hlaw := reveal_sampleRem_law D hmono ls.v
   rw [← probEvent_of_evalSPMF_eq hlaw, probEvent_bind_eq_tsum]; rfl
 
 theorem lazySignStep_pot_eq (D : Finset Query) (baseH : Hash)
@@ -511,10 +269,10 @@ theorem lazyQuery_pot_le {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite
   cases lazyAllowed wotsRaw ls q with
   | some ans => rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp
   | none =>
-    cases hmf : hMsgFrame q with
-    | some rm => split_ifs <;> (rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp [pot, staticPot])
+    cases hMsgFrame q with
+    | some rm => split_ifs <;> (rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp [pot])
     | none =>
-      cases hca : ls.cache q with
+      cases ls.cache q with
       | some y => rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp
       | none =>
         rw [expectedValue_bind_eq, expectedValue_bind_eq]; simp_rw [expectedValue_pure_eq]
@@ -530,27 +288,13 @@ theorem lazyQuery_pot_le {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite
               cache := ls.cache.cacheQuery q y
               checks := (ls.sd, ls.sw, q, y) :: ls.checks } =
             Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ls.sd ls.sw q y p.1 p.2 |
-              sampleRem D ls.sd ls.sw ls.v] + staticPot D wotsRaw ls +
-              expectedValue (sampleRem D ls.sd ls.sw ls.v)
-                (fun p => repPot p.2 ((ls.sd, ls.sw, q, y) :: ls.checks)) := fun y => by
-          unfold pot staticPot; simp only [List.map_cons, List.sum_cons]
+              sampleRem D ls.sd ls.sw ls.v] + pot D wotsRaw ls := fun y => by
+          unfold pot; simp [List.map_cons, List.sum_cons]
         simp_rw [hpot]
-        rw [expectedValue_add, expectedValue_add, expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)),
-          expectedValue_swap]
-        have hnot : q ∉ ls.seenCase2 := (hinv.hcache q (by simp [hmf])).mp hca
-        have hrep : expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p =>
-              expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-                (fun y => repPot p.2 ((ls.sd, ls.sw, q, y) :: ls.checks))) ≤
-            expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p => repPot p.2 ls.checks) + repCost q := by
-          refine (expectedValue_mono_support _ fun p _ => repPot_step_le p.2 ls.checks ls.sd ls.sw q
-            fun ch hch he => hnot (he ▸ hinv.hchk.1 ch hch)).trans ?_
-          rw [expectedValue_add, expectedValue_const_eq _ (probFailure_sampleRem _ _ _ _)]
+        rw [expectedValue_add, expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)), add_comm]
+        refine add_le_add le_rfl ?_
         have hq := queryBadOSafe_prob_le D hSite hSeed ls.sd ls.sw hinv.hcons ls.v wotsRaw q
-        refine (add_le_add le_rfl hrep).trans ?_
-        refine le_trans ?_ (add_le_add (le_refl (pot D wotsRaw ls)) hq)
-        unfold pot
-        rw [show ∀ a b c d : ℝ≥0∞, a + b + (c + d) = b + c + (a + d) from fun a b c d => by ring]
-        refine add_le_add le_rfl (add_le_add ?_ le_rfl)
+        refine le_trans ?_ hq
         rw [probEvent_bind_eq_tsum]; unfold expectedValue
         refine ENNReal.tsum_le_tsum fun y => mul_le_mul' le_rfl ?_
         beta_reduce
@@ -718,9 +462,7 @@ theorem lazyFinal_pot_le {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite
   rw [expectedValue_add, expectedValue_const_mul']
   have hint := lazyInteract_pot_le hSite hSeed baseH prfMsg wotsRaw (adv pk) Q (min Q LIFETIME)
     (initLazySt v0) (lazyInv_init wotsRaw v0)
-  have hinit0 : pot D wotsRaw (initLazySt v0) = 0 := by
-    simp only [pot, staticPot, initLazySt, repPot_nil, List.map_nil, List.sum_nil, zero_add]
-    exact expectedValue_const_eq _ (probFailure_sampleRem _ _ _ _) 0
+  have hinit0 : pot D wotsRaw (initLazySt v0) = 0 := by simp [pot, initLazySt]
   have hinitLen : (initLazySt v0).checks.length = 0 := rfl
   simp only [hinit0, zero_add, hinitLen, Nat.sub_zero] at hint
   refine le_trans (add_le_add hint le_rfl) ?_
@@ -785,7 +527,7 @@ theorem inner_finalBadOSafe_le {D : Finset Query} (hSite : ∀ s : Site, s ∈ d
       (probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => reconstructDet ls p.1 p.2) rfl _).symm
     rw [h1]
     exact (probEvent_mono fun p _ hp => finalBadOSafe_reconstructDet_imp hinv p.1 p.2 hp).trans
-      (probEvent_bad_le_pot D wotsRaw ls)
+      (probEvent_any_checks_le_pot D wotsRaw ls)
   have hReq : expectedValue (lazyFinal D baseH prfMsg wotsRaw Q adv v0 >>= fun ls =>
         sampleRem D ls.sd ls.sw ls.v >>= fun p => pure (reconstructDet ls p.1 p.2))
         (fun st => (otherCountO st : ℝ≥0∞)) =

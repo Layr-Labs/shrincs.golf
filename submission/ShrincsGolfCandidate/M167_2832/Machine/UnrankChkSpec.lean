@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.WotsSkip
 /-!
 # `M167_2832` PIS-2 Skip Check (`UnrankChkSpec.lean`)
 
-Proves `unrank_chk_spec` (`CODE_unrank_chk`, 24 insns at `SG_PC_unrank_chk = 0x2c88`), called only
+Proves `unrank_chk_spec` (`CODE_unrank_chk`, 24 insns at `SG_PC_unrank_chk = 0x2ca4`), called only
 from `ht_sign` idx 131. It runs `unrank_wots_mitm` on the rank in `a1/a2` (16-byte frame, so the stack
 use reaches `sp - 128`), counts the chains `c < htL ly` (`s9`) whose digit is `≥ htW ly - 1` (`s10`),
 which is `WotsSkip.seedDigits ly digs` (`seedDigits_eq_ucCnt`), and leaves through one of 3 exits:
@@ -331,7 +331,7 @@ theorem unrank_chk_spec {image : Image}
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_chk)
     (hro : RodataAt s)
     (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 65 (htV 2))
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 (htV 2))
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 ly)
@@ -405,7 +405,7 @@ theorem unrank_chk_spec {image : Image}
   have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 (htV 0) :=
     hdpA.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_A]; omega)
-  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 65 (htV 2) :=
+  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 64 (htV 2) :=
     hdpB.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_B]; omega)
   have hcum2 : CumATableAt s2 := hcum.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
@@ -483,7 +483,7 @@ theorem unrank_chk_spec {image : Image}
   have hL22 := htL_le_22 ly
   have hLpos : 0 < htL ly := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hthr : htW ly - 1 < 2 ^ 64 := by have := htW_le_128 ly; omega
+  have hthr : htW ly - 1 < 2 ^ 64 := by have := htW_le_64 ly; omega
   obtain ⟨stL, cycL, sv, hstL, hstLle, hcycLle, hsvpc, hsv7, hsvpr, hsvm⟩ :=
     uc_loop huc (wotsNat digs) (htW ly - 1) (htL ly) hL22 hthr (wotsNat_lt64 digs)
       (htL ly) 0 (by omega) hLpos u hupc hu_5 hu_6 hu_7 hu_25 hu_26 hu_digs

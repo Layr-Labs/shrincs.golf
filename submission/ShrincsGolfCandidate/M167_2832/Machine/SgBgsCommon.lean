@@ -33,15 +33,14 @@ set_option linter.unusedSimpArgs false
 /-- `CodeAt` bundle for `bgs_build_owner` and its four leaf callees in `signImage`. -/
 structure BgsOwnerCode (image : Image) : Prop where
   hnc1 : CodeAt image SG_PC_hout_node_c1 CODE_hout_node_c1
-  hnm  : RepAt image SG_PC_rep_nodem
+  hnm  : CodeAt image SG_PC_hout_nodem CODE_hout_nodem
   hmm  : CodeAt image SG_PC_hash_merge_m CODE_hash_merge_m
   rc   : CodeAt image SG_PC_run_chain CODE_run_chain
   bbo  : CodeAt image SG_PC_bgs_build_owner CODE_bgs_build_owner
-  top2 : CodeAt image SG_PC_bbo_top2 CODE_bbo_top2
 
 theorem bgsOwnerCode_SG : BgsOwnerCode signImage :=
-  ⟨codeAt_SG_hout_node_c1, codeAt_SG_rep_nodem, codeAt_SG_hash_merge_m,
-   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner, codeAt_SG_bbo_top2⟩
+  ⟨codeAt_SG_hout_node_c1, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m,
+   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner⟩
 
 theorem bgsAccessValid8 {a : Word} (hhi : a.toNat + 8 ≤ MEMORY_BYTES) (hal : a.toNat % 8 = 0) :
     accessValid a 8 = true :=
@@ -97,62 +96,6 @@ theorem NodeArrayAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineS
     (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> (rw [haddr]; omega))
     (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> (rw [haddr8]; omega))
     (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> (rw [haddr16]; omega))
-
-/-- Array of `n` 64-byte slots at `base`, each with a pair of nodes (offsets 0 and 32): the two depth-0 chain ends of an owner. -/
-def PairArrayAt (s : MachineState) (base : Word) (n : Nat) (tops : List (Node × Node)) : Prop :=
-  tops.length = n ∧ ∀ i < n,
-    NodeAt s (base + BitVec.ofNat 64 (64 * i)) (tops.getD i 0).1 ∧
-    NodeAt s (base + BitVec.ofNat 64 (64 * i) + 32#64) (tops.getD i 0).2
-
-theorem PairArrayAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
-    {base : Word} {n : Nat} {tops : List (Node × Node)}
-    (h : PairArrayAt s base n tops) (hm : MemEqOutside ranges s t)
-    (hhi : base.toNat + 64 * n ≤ MEMORY_BYTES)
-    (hdisj : ∀ rng ∈ ranges, rng.2 ≤ base.toNat ∨ base.toNat + 64 * n ≤ rng.1) :
-    PairArrayAt t base n tops := by
-  have hms : MEMORY_BYTES = 0x1000000 := rfl
-  refine ⟨h.1, fun i hi => ?_⟩
-  have ha : (base + BitVec.ofNat 64 (64 * i)).toNat = base.toNat + 64 * i := by
-    rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  have hb : (base + BitVec.ofNat 64 (64 * i) + 32#64).toNat = base.toNat + 64 * i + 32 := by
-    rw [BitVec.toNat_add, ha, show (32#64 : Word).toNat = 32 from rfl, Nat.mod_eq_of_lt (by omega)]
-  have key : ∀ (a : Word) (nd : Node) (o : Nat), o ≤ 32 → a.toNat = base.toNat + 64 * i + o → NodeAt s a nd → NodeAt t a nd := by
-    intro a nd o ho ha0 hn
-    have ha8 : (a + 8#64).toNat = a.toNat + 8 := by
-      rw [BitVec.toNat_add, show (8#64 : Word).toNat = 8 from rfl, Nat.mod_eq_of_lt (by omega)]
-    have ha16 : (a + 16#64).toNat = a.toNat + 16 := by
-      rw [BitVec.toNat_add, show (16#64 : Word).toNat = 16 from rfl, Nat.mod_eq_of_lt (by omega)]
-    exact hn.of_memEqOutside hm
-      (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> omega)
-      (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> omega)
-      (fun r hr => by rcases hdisj r hr with h1 | h2 <;> [right; left] <;> omega)
-  exact ⟨key _ _ 0 (by omega) (by omega) (h.2 i hi).1, key _ _ 32 (by omega) hb (h.2 i hi).2⟩
-
-theorem pairArrayAt_nil (s : MachineState) (base : Word) : PairArrayAt s base 0 [] :=
-  ⟨rfl, fun _ h => by omega⟩
-
-/-- Append one slot (the form used by the owner loops: `base + 64 * n` is the next out pointer). -/
-theorem PairArrayAt.snoc {s : MachineState} {base : Word} {n : Nat} {l : List (Node × Node)} {p : Node × Node}
-    (h : PairArrayAt s base n l) (h1 : NodeAt s (base + BitVec.ofNat 64 (64 * n)) p.1)
-    (h2 : NodeAt s (base + BitVec.ofNat 64 (64 * n) + 32#64) p.2) :
-    PairArrayAt s base (n + 1) (l ++ [p]) := by
-  refine ⟨by rw [List.length_append, h.1]; rfl, fun i hi => ?_⟩
-  by_cases hlt : i < n
-  · have hget : (l ++ [p]).getD i 0 = l.getD i 0 := by
-      simp [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [h.1]; omega : i < l.length)]
-    rw [hget]; exact h.2 i hlt
-  · obtain rfl : i = n := by omega
-    have hget : (l ++ [p]).getD i 0 = p := by
-      simp [List.getD_eq_getElem?_getD, ← h.1]
-    rw [hget]; exact ⟨h1, h2⟩
-
-/-- The three words of a node at offset 32, as single offsets. -/
-theorem nodeAt_32 {s : MachineState} {a : Word} {nd : Node} (h : NodeAt s (a + 32#64) nd) :
-    s.getMem (a + 32#64) = nodeLo0 nd ∧ s.getMem (a + 40#64) = nodeLo1 nd ∧
-      s.getMem (a + 48#64) = BitVec.ofNat 64 (nodeHiBit nd) := by
-  have h8 : a + 40#64 = a + 32#64 + 8#64 := by rw [BitVec.add_assoc]; rfl
-  have h16 : a + 48#64 = a + 32#64 + 16#64 := by rw [BitVec.add_assoc]; rfl
-  rw [h8, h16]; exact h
 
 /-- Unranked BGS digits for one round stored at `ADDR_BGS_DIGS[0..m-1]`. -/
 def BgsDigsInMem (s : MachineState) (digs : List Nat) (m : Nat) : Prop :=
@@ -555,10 +498,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
       rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
       rw [hs3m _ (by simp), hd2_4688, show (19#64 : Word) = BitVec.ofNat 64 19 from rfl, bv_ofNat_sub hd2 (by decide)]
     -- jal ra, run_chain (`89`)
-    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 89 0xf81fe0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1fef80#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef80#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef80#21 = _; rw [hs4pc]; decide
+    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 89 0xf65fe0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1fef64#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef64#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef64#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x168#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -629,10 +572,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
           · rw [SymState.toState_getMem]; dsimp only [bboR11Act1Sym.res]
             rw [sgMemEval_cons_eq (by dsimp only [Addr.eval]; decide)]; exact hs6_12
         -- jal ra, run_chain (`99`)
-        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 99 0xf59fe0ef#32 rfl s7 hs7pc]; rfl :
-          fetch image s7 = some (.base (.JAL .x1 0x1fef58#21)))
-        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fef58#21)
-        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1fef58#21 = _; rw [hs7pc]; decide
+        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 99 0xf3dfe0ef#32 rfl s7 hs7pc]; rfl :
+          fetch image s7 = some (.base (.JAL .x1 0x1fef3c#21)))
+        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1fef3c#21)
+        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1fef3c#21 = _; rw [hs7pc]; decide
         have hs8_ra : s8.getReg .x1 = base + 0x190#64 := by change s7.pc + 4#64 = _; rw [hs7pc]; decide
         have hs8_r : ∀ r : Reg, r ≠ .x1 → s8.getReg r = s7.getReg r := fun r hr => by
           change ((s7.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -737,10 +680,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs4m : MemEqOutside [] s s4 := hs3m.trans (memEqOutside_of_sym_empty bboMemR11Full s3 _)
     have hs4pr3 : RegsPreserved [.x13, .x14, .x15, .x16, .x17] s3 s4 := regsPreserved_of_sym bboPresR11Full s3 _
     have hs4pr : RegsPreserved bboR11JClob s s4 := (hs3pr.sgWeaken (by decide)).sgComp (hs4pr3.sgWeaken (by decide))
-    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 106 0xf3dfe0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1fef3c#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef3c#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef3c#21 = _; rw [hs4pc]; decide
+    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 106 0xf21fe0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1fef20#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1fef20#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1fef20#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x1ac#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]

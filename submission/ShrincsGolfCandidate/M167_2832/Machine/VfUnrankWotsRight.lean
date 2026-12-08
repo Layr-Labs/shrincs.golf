@@ -162,7 +162,7 @@ private theorem uwm_R_d_step {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK maxC sCur rkR d : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560)
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
     (hremK : remK + 1 ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) (hdw : d < w) (hds : d ≤ sCur)
     (hrk64 : rkR < 2 ^ 64) (s : MachineState) (hdp : Dp0InMem s tblBase nh w V)
     (hpc  : s.pc = base + BitVec.ofNat 64 (4 * 186))
@@ -542,7 +542,7 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK maxC sCur : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560)
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
     (hremK : remK + 1 ≤ nh) (hmax : maxC ≤ 1) (hsV : sCur ≤ V) :
     ∀ (span d rkR : Nat) (_hspan : d + span = w)
       (_hrk : rkR < dpAtMostSeg w (w - 2) remK maxC sCur d w) (s : MachineState),
@@ -584,13 +584,13 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
       have h1 : dpAtMostSeg w (w - 2) remK maxC sCur d w ≤ dpAtMost w (w - 2) (remK + 1) maxC sCur := by
         rw [← dpAtMostSeg_full' _ _ _ _ _ hmax]; unfold dpAtMostSeg
         exact Finset.sum_le_sum_of_subset (Finset.Ico_subset_Ico (Nat.zero_le d) le_rfl)
-      have h0 : dpCnt w (w - 2) (remK + 1) 0 sCur ≤ 65 ^ 10 :=
+      have h0 : dpCnt w (w - 2) (remK + 1) 0 sCur ≤ 64 ^ 10 :=
         le_trans (dpCnt_zero_succ_le_pow w (w - 2) remK sCur)
           (le_trans (Nat.pow_le_pow_left hw _) (Nat.pow_le_pow_right (by decide) (by omega)))
-      have h2 : dpCnt w (w - 2) (remK + 1) 1 sCur ≤ 12 * 65 ^ 10 := by
+      have h2 : dpCnt w (w - 2) (remK + 1) 1 sCur ≤ 12 * 64 ^ 10 := by
         rw [dpCnt_one_eq_mul_zero w (w - 2) (by omega) (remK + 1) sCur (by omega), Nat.add_sub_cancel]
         split_ifs
-        · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 65 ^ 10 := by
+        · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 64 ^ 10 := by
             cases remK with
             | zero => unfold dpCnt; split_ifs <;> decide
             | succ r' =>
@@ -598,7 +598,7 @@ private theorem uwm_R_d_loop {image : Image} {base tblBase : Word}
                 (le_trans (Nat.pow_le_pow_left hw _) (Nat.pow_le_pow_right (by decide) (by omega)))
           exact Nat.mul_le_mul (by omega) hle
         · exact Nat.zero_le _
-      have hsum : 65 ^ 10 + 12 * 65 ^ 10 < 2 ^ 64 := by decide
+      have hsum : 64 ^ 10 + 12 * 64 ^ 10 < 2 ^ 64 := by decide
       unfold dpAtMost at h1; split_ifs at h1 <;> omega
     obtain ⟨u, st1, cyc1, hbd1, hst1, hupc, hu11, hu14, hu26, huPtr, hreg1, hmem1⟩ :=
       uwm_R_d_step hcode htbl8 htblHi hnh hw2 hw hV hremK hmax hsV hdw hds hrk64 s hdp hpc hx5 hx6 hx11 hx13 hx14 hx22 hx26
@@ -649,7 +649,7 @@ theorem uwm_R_loop_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     (htblLo : 0x1320 ≤ tblBase.toNat)
-    {nh w V l0 l1 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560) :
+    {nh w V l0 l1 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ 11) (hl1 : l1 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) :
     ∀ (rem i maxC sCur rkR : Nat) (_hi : i + rem + 1 = l1) (_hmax : maxC ≤ 1) (_hsV : sCur ≤ V)
       (_hrk : rkR < dpAtMost w (w - 2) (rem + 1) maxC sCur) (s : MachineState),
       Dp0InMem s tblBase nh w V →

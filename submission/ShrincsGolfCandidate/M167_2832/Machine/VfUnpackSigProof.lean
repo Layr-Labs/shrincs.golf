@@ -165,7 +165,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     let sp := s.getReg .x2
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ 28900 ∧ cyc ≤ 39400 ∧
+      st ≤ 34000 ∧ cyc ≤ 49000 ∧
       Steps image s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (match decodeSig raw with
@@ -267,7 +267,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     -- `[111..151]` Region 2
     obtain ⟨u3, hstR2, hu3pc, hu3_8, hu3_9, hu3_18, hu3_19, hu3_20, hu3_21, hu3_22, hu3_23,
             hrLo3, hrHi3, hctrs3, hregR2, hmemR2⟩ :=
-      us_region2_spec hcode hllb hbase4 raw digs hmid7_lt (smallDig_lt hok 10 (by decide)) u2
+      us_region2_spec hcode hllb hbase4 raw digs hmid7_lt u2
         (by simpa [hok] using hu2pc) hraw2 hdigs2 hu2_19
     have hraw3 : readBuffer u3 80 S_BYTES = raw :=
       readBuffer_of_memEqOutside hraw2 hmemR2 (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)

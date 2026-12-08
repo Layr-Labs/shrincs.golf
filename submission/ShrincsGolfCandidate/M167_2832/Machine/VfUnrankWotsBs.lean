@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 
 Proves two components of `CODE_unrank_wots_mitm` (`0x17ec`, 242 insns):
 1. `uwm_bsearch_spec` (`[30..45]`): 10-step binary search on `CumAInMem` (`≤ 143` cyc, zero mem writes)
-   plus `cumA_split_eq` linking the hit index to `WotsCode.mitmFindS0 43 41 11 11 402 rk 0`.
+   plus `cumA_split_eq` linking the hit index to `WotsCode.mitmFindS0 43 41 11 11 410 rk 0`.
 2. `uwm_s1i_spec` (`[213..226]`): zero-pad slot 21 (for `L = 21`) and scan for `WotsCode.step1Idx`.
 -/
 
@@ -73,20 +73,20 @@ theorem mitmFindS0_of_bracket (w b l0 l1 V : Nat) :
     rw [ih (cur + 1) (by omega) (rk - mitmCnt w b l0 l1 V cur) (by omega) hs0 (by omega) (by omega), hpr]
 
 /-- Shape A binary search hit `cumAVal idx ≤ rk < cumAVal (idx + 1)` matches `mitmFindS0` and `rem < cnt0`. -/
-theorem cumA_split_eq {idx rk : Nat} (hidx : idx < 806)
+theorem cumA_split_eq {idx rk : Nat} (hidx : idx < 822)
     (hlo : cumAVal idx ≤ rk) (hhi : rk < cumAVal (idx + 1)) :
     let s0 := idx / 2
-    let rem := rk - mitmPref 43 41 11 11 402 s0
-    mitmFindS0 43 41 11 11 402 rk 0 = (s0, rem) ∧
-    (idx % 2 = 0 → rem < mitmCnt0 43 41 11 11 402 s0 ∧ rk - cumAVal idx = rem) ∧
-    (idx % 2 = 1 → ¬ (rem < mitmCnt0 43 41 11 11 402 s0) ∧
-      rk - cumAVal idx = rem - mitmCnt0 43 41 11 11 402 s0 ∧
-      rem - mitmCnt0 43 41 11 11 402 s0 < mitmCnt1 43 41 11 11 402 s0) := by
+    let rem := rk - mitmPref 43 41 11 11 410 s0
+    mitmFindS0 43 41 11 11 410 rk 0 = (s0, rem) ∧
+    (idx % 2 = 0 → rem < mitmCnt0 43 41 11 11 410 s0 ∧ rk - cumAVal idx = rem) ∧
+    (idx % 2 = 1 → ¬ (rem < mitmCnt0 43 41 11 11 410 s0) ∧
+      rk - cumAVal idx = rem - mitmCnt0 43 41 11 11 410 s0 ∧
+      rem - mitmCnt0 43 41 11 11 410 s0 < mitmCnt1 43 41 11 11 410 s0) := by
   intro s0 rem
-  have hs0_le : s0 ≤ 402 := by omega
-  have hcur : mitmPref 43 41 11 11 402 s0 ≤ cumAVal idx := by
+  have hs0_le : s0 ≤ 410 := by omega
+  have hcur : mitmPref 43 41 11 11 410 s0 ≤ cumAVal idx := by
     dsimp only [s0]; unfold cumAVal; split_ifs <;> omega
-  have hnxt : cumAVal (idx + 1) ≤ mitmPref 43 41 11 11 402 (s0 + 1) := by
+  have hnxt : cumAVal (idx + 1) ≤ mitmPref 43 41 11 11 410 (s0 + 1) := by
     by_cases hev : idx % 2 = 0
     · have h1 : (idx + 1) / 2 = s0 := by omega
       have h2 : (idx + 1) % 2 = 1 := by omega
@@ -94,18 +94,18 @@ theorem cumA_split_eq {idx rk : Nat} (hidx : idx < 806)
     · have h1 : (idx + 1) / 2 = s0 + 1 := by omega
       have h2 : (idx + 1) % 2 = 0 := by omega
       unfold cumAVal; rw [h1, h2, if_pos rfl, Nat.add_zero]
-  have hfind := mitmFindS0_of_bracket 43 41 11 11 402 0 s0 rk (Nat.zero_le _) hs0_le
+  have hfind := mitmFindS0_of_bracket 43 41 11 11 410 0 s0 rk (Nat.zero_le _) hs0_le
     (by simp only [mitmPref, Nat.zero_add]; omega)
-    (by simp only [mitmPref, Nat.zero_add]; have := mitmPref_succ 43 41 11 11 402 s0; omega)
+    (by simp only [mitmPref, Nat.zero_add]; have := mitmPref_succ 43 41 11 11 410 s0; omega)
   simp only [mitmPref, Nat.zero_add] at hfind
   refine ⟨hfind, fun hev => ?_, fun hodd => ?_⟩
-  · have h1 : cumAVal idx = mitmPref 43 41 11 11 402 s0 := by unfold cumAVal; simp [hev, s0]
-    have h2 : cumAVal (idx + 1) = mitmPref 43 41 11 11 402 s0 + mitmCnt0 43 41 11 11 402 s0 := by
+  · have h1 : cumAVal idx = mitmPref 43 41 11 11 410 s0 := by unfold cumAVal; simp [hev, s0]
+    have h2 : cumAVal (idx + 1) = mitmPref 43 41 11 11 410 s0 + mitmCnt0 43 41 11 11 410 s0 := by
       unfold cumAVal; rw [show (idx + 1) / 2 = s0 by omega, show (idx + 1) % 2 = 1 by omega, if_neg (by decide)]
     rw [h1] at hlo ⊢; rw [h2] at hhi; exact ⟨by omega, rfl⟩
-  · have h1 : cumAVal idx = mitmPref 43 41 11 11 402 s0 + mitmCnt0 43 41 11 11 402 s0 := by
+  · have h1 : cumAVal idx = mitmPref 43 41 11 11 410 s0 + mitmCnt0 43 41 11 11 410 s0 := by
       unfold cumAVal; simp [hodd, s0]
-    have h2 : cumAVal (idx + 1) = mitmPref 43 41 11 11 402 (s0 + 1) := by
+    have h2 : cumAVal (idx + 1) = mitmPref 43 41 11 11 410 (s0 + 1) := by
       unfold cumAVal; rw [show (idx + 1) / 2 = s0 + 1 by omega, show (idx + 1) % 2 = 0 by omega, if_pos rfl, Nat.add_zero]
     rw [h1] at hlo ⊢; rw [h2, mitmPref_succ, mitmCnt] at hhi
     exact ⟨by omega, by omega, by omega⟩
@@ -143,7 +143,7 @@ private theorem uwmMemBsHi   : uwmSymBsHi.res.st.mem   = [] := rfl
 /-- Binary search loop `uwm_bsearch` (`[30..45]`): finds `idx` with `cumAVal idx ≤ rk < cumAVal (idx + 1)`. -/
 theorem uwm_bsearch_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm) (rk : Nat) (hrk128 : rk < 2 ^ 128) :
-    ∀ (k lo hi : Nat) (_hlo : lo < hi) (_hhi : hi ≤ 806) (_hspan : hi - lo ≤ 2 ^ k)
+    ∀ (k lo hi : Nat) (_hlo : lo < hi) (_hhi : hi ≤ 822) (_hspan : hi - lo ≤ 2 ^ k)
       (_hbrLo : cumAVal lo ≤ rk) (_hbrHi : rk < cumAVal hi) (s : MachineState),
       CumAInMem s →
       s.pc = base + BitVec.ofNat 64 (4 * 30) →
@@ -156,7 +156,7 @@ theorem uwm_bsearch_spec {image : Image} {base : Word}
         st ≤ 14 * k + 3 ∧ cyc ≤ 14 * k + 3 ∧
         Steps image s st cyc t ∧
         t.pc = base + BitVec.ofNat 64 (4 * 46) ∧
-        idx < 806 ∧ cumAVal idx ≤ rk ∧ rk < cumAVal (idx + 1) ∧
+        idx < 822 ∧ cumAVal idx ≤ rk ∧ rk < cumAVal (idx + 1) ∧
         t.getReg .x5 = BitVec.ofNat 64 idx ∧
         RegsPreserved uwmBsClob s t ∧
         (∀ a, t.getMem a = s.getMem a) := by
@@ -411,7 +411,7 @@ private theorem uwmMemS1iFound : uwmSymS1iFound.res.st.mem = [] := rfl
 
 private theorem uwm_s1i_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm) (ly : Nat) (digs : WotsDigits)
-    (hdLt : ∀ c < htL ly, wotsNat digs c < 128) :
+    (hdLt : ∀ c < htL ly, wotsNat digs c < 64) :
     ∀ (rem i : Nat) (_hi : i + rem + 1 = htL ly) (s : MachineState),
       WotsDigsInMem s digs (htL ly) →
       s.pc = base + BitVec.ofNat 64 (4 * 218) →
@@ -428,7 +428,7 @@ private theorem uwm_s1i_loop_spec {image : Image} {base : Word}
         RegsPreserved uwmS1iClob s t ∧
         (∀ a, t.getMem a = s.getMem a) := by
   have hL22 : htL ly ≤ 22 := htL_le_22 ly
-  have hW64 : htW ly ≤ 128 := htW_le_128 ly
+  have hW64 : htW ly ≤ 64 := htW_le_64 ly
   intro rem
   induction rem with
   | zero =>
@@ -448,7 +448,7 @@ private theorem uwm_s1i_loop_spec {image : Image} {base : Word}
     have hregH : RegsPreserved [.x7, .x28] s u1 := SymState.regsPreserved (by decide) s _
     have hmemH : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil uwmMemS1iHead s _
     have hslot := hdigs i (by omega)
-    have hdi_lt : wotsNat digs i < 128 := hdLt i (by omega)
+    have hdi_lt : wotsNat digs i < 64 := hdLt i (by omega)
     have heq_iff : (BitVec.ofNat 64 (wotsNat digs i) == BitVec.ofNat 64 (htW ly - 2)) =
         (wotsNat digs i == htW ly - 2) := by
       by_cases h : wotsNat digs i = htW ly - 2
@@ -527,7 +527,7 @@ private theorem uwm_s1i_loop_spec {image : Image} {base : Word}
     have hregH : RegsPreserved [.x7, .x28] s u1 := SymState.regsPreserved (by decide) s _
     have hmemH : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil uwmMemS1iHead s _
     have hslot := hdigs i (by omega)
-    have hdi_lt : wotsNat digs i < 128 := hdLt i (by omega)
+    have hdi_lt : wotsNat digs i < 64 := hdLt i (by omega)
     have heq_iff : (BitVec.ofNat 64 (wotsNat digs i) == BitVec.ofNat 64 (htW ly - 2)) =
         (wotsNat digs i == htW ly - 2) := by
       by_cases h : wotsNat digs i = htW ly - 2
@@ -594,7 +594,7 @@ private theorem uwm_s1i_loop_spec {image : Image} {base : Word}
 /-- Zero-pad slot 21 (when `htL ly < 22`) and compute/store `step1Idx ly digs` at `ADDR_WOTS_DIGS + 176`. -/
 theorem uwm_s1i_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm) (ly : Nat) (hly : ly < 4) (digs : WotsDigits)
-    (hdLt : ∀ c < htL ly, wotsNat digs c < 128)
+    (hdLt : ∀ c < htL ly, wotsNat digs c < 64)
     (s : MachineState) (hdigs : WotsDigsInMem s digs (htL ly))
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 213))
     (hx8  : s.getReg .x8  = BitVec.ofNat 64 (htL ly))

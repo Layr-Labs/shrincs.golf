@@ -48,7 +48,6 @@ set_option linter.unusedSimpArgs false
 structure HtSignCode (image : Image) : Prop where
   htl   : HtLeafCode image SG_PC_hout_nodem
   hts   : CodeAt image SG_PC_ht_subtree CODE_ht_subtree
-  rep   : RepAt image SG_PC_rep_nodem
   hls   : CodeAt image SG_PC_ht_leaf_skip CODE_ht_leaf_skip
   dm144 : CodeAt image SG_PC_divmod_144_nhtx CODE_divmod_144_nhtx
   dm128 : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64
@@ -57,7 +56,7 @@ structure HtSignCode (image : Image) : Prop where
   uc    : CodeAt image SG_PC_unrank_chk CODE_unrank_chk
 
 theorem htSignCode_SG : HtSignCode signImage :=
-  ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_rep_nodem, codeAt_SG_ht_leaf_skip,
+  ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_ht_leaf_skip,
    codeAt_SG_divmod_144_nhtx, codeAt_SG_divmod_128_64,
    codeAt_SG_unrank_wots_mitm, codeAt_SG_ht_sign, codeAt_SG_unrank_chk⟩
 /-! ### Symbolic Blocks (`100..130`) -/
@@ -298,8 +297,8 @@ theorem hsGrind_env {ly : Nat} {sp192 : Word} (hly : ly < 4)
     (hspLo : 0x100000 + 128 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     {s t : MachineState} (hm : MemEqOutside (hsGrindMemRange ly sp192) s t)
     (hro : RodataAt s) (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 65 (htV 2)) (hcum : CumATableAt s) :
-    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 11 65 (htV 2) ∧
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 (htV 2)) (hcum : CumATableAt s) :
+    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 11 64 (htV 2) ∧
       CumATableAt t := by
   have hroLo : RODATA_LO = 0xfff700 := rfl
   have hA : ADDR_DP0_A.toNat = 0x10000 := rfl
@@ -377,7 +376,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         s.pc = SG_PC_ht_sign + (if rem = 0 then 0x1ec#64 else 0x190#64) →
         RodataAt s →
         Dp0TableAt s ADDR_DP0_A 11 43 (htV 0) →
-        Dp0TableAt s ADDR_DP0_B 11 65 (htV 2) →
+        Dp0TableAt s ADDR_DP0_B 11 64 (htV 2) →
         CumATableAt s →
         HWotsHbufTail s tree curL curR →
         s.getReg .x2 = sp192 →

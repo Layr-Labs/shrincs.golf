@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Params
 import ShrincsGolfCandidate.M167_2832.BgsCode
-import ShrincsGolfCandidate.M167_2832.FtsChoice
-import ShrincsGolfCandidate.M167_2832.HtPos
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
@@ -183,7 +181,133 @@ theorem packRank5_unpackRank5 {w : BitVec 64} (hw : w.toNat < HMSG_M2_LIM) :
     show (4 : Fin 5).val = 4 from rfl, pow_zero, Nat.div_one, pow_one]
   rw [hv_eq, Nat.add_comm, Nat.div_add_mod]
 
-/-! ### `GoodDigest` (`HTPos`, `BgsChoice` and the owners are in `FtsChoice.lean`, split out of entry #612) -/
+/-! ### `HTPos`, `BgsChoice`, `GoodDigest`, and Sparse De Bruijn Owners -/
+
+/-- Hypertree leaf coordinates `(lf0, lf1, lf2, lf3) ∈ 960 × 960 × 512 × 422`. -/
+abbrev HTPos := Fin (htN 0) × Fin (htN 1) × Fin (htN 2) × Fin (htN 3)
+
+/-- Packed 38-bit integer representation `lf0 | (lf1 << 10) | (lf2 << 20) | (lf3 << 29)`. -/
+def htPosToNat (p : HTPos) : Nat :=
+  p.1.val + p.2.1.val * 2 ^ 10 + p.2.2.1.val * 2 ^ 20 + p.2.2.2.val * 2 ^ 29
+
+def htPosToBV (p : HTPos) : BitVec 38 := BitVec.ofNat 38 (htPosToNat p)
+
+theorem htPosToNat_lt (p : HTPos) : htPosToNat p < 2 ^ 38 := by
+  have h0 : p.1.val < 960 := p.1.isLt
+  have h1 : p.2.1.val < 960 := p.2.1.isLt
+  have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
+  have h3 : p.2.2.2.val < 422 := p.2.2.2.isLt
+  unfold htPosToNat; omega
+
+theorem htPosToBV_toNat (p : HTPos) : (htPosToBV p).toNat = htPosToNat p := by
+  unfold htPosToBV; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (htPosToNat_lt p)]
+
+theorem htLeaf_htPosToNat_0 (p : HTPos) : htLeaf 0 (htPosToNat p) = p.1.val := by
+  have h0 : p.1.val < 960 := p.1.isLt
+  change (htPosToNat p / 2 ^ 0) % 2 ^ 10 = p.1.val
+  unfold htPosToNat; omega
+
+theorem htLeaf_htPosToNat_1 (p : HTPos) : htLeaf 1 (htPosToNat p) = p.2.1.val := by
+  have h0 : p.1.val < 960 := p.1.isLt
+  have h1 : p.2.1.val < 960 := p.2.1.isLt
+  change (htPosToNat p / 2 ^ 10) % 2 ^ 10 = p.2.1.val
+  unfold htPosToNat; omega
+
+theorem htLeaf_htPosToNat_2 (p : HTPos) : htLeaf 2 (htPosToNat p) = p.2.2.1.val := by
+  have h0 : p.1.val < 960 := p.1.isLt
+  have h1 : p.2.1.val < 960 := p.2.1.isLt
+  have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
+  change (htPosToNat p / 2 ^ 20) % 2 ^ 9 = p.2.2.1.val
+  unfold htPosToNat; omega
+
+theorem htLeaf_htPosToNat_3 (p : HTPos) : htLeaf 3 (htPosToNat p) = p.2.2.2.val := by
+  have h0 : p.1.val < 960 := p.1.isLt
+  have h1 : p.2.1.val < 960 := p.2.1.isLt
+  have h2 : p.2.2.1.val < 512 := p.2.2.1.isLt
+  have h3 : p.2.2.2.val < 422 := p.2.2.2.isLt
+  change (htPosToNat p / 2 ^ 29) % 2 ^ 9 = p.2.2.2.val
+  unfold htPosToNat; omega
+
+theorem htPosToNat_inj {p q : HTPos} (h : htPosToNat p = htPosToNat q) : p = q := by
+  have h0 : p.1.val = q.1.val := by rw [← htLeaf_htPosToNat_0 p, ← htLeaf_htPosToNat_0 q, h]
+  have h1 : p.2.1.val = q.2.1.val := by rw [← htLeaf_htPosToNat_1 p, ← htLeaf_htPosToNat_1 q, h]
+  have h2 : p.2.2.1.val = q.2.2.1.val := by rw [← htLeaf_htPosToNat_2 p, ← htLeaf_htPosToNat_2 q, h]
+  have h3 : p.2.2.2.val = q.2.2.2.val := by rw [← htLeaf_htPosToNat_3 p, ← htLeaf_htPosToNat_3 q, h]
+  exact Prod.ext (Fin.ext h0) (Prod.ext (Fin.ext h1) (Prod.ext (Fin.ext h2) (Fin.ext h3)))
+
+theorem card_htPos : Fintype.card HTPos = HT_INST := by
+  simp only [Fintype.card_prod, Fintype.card_fin, htN, HT_INST]
+
+/-- BGS-CC FTS choice independent of HT position. -/
+structure BgsChoice where
+  uInit   : Fin BGS_U
+  leaves0 : Fin 11 → Fin BGS_U
+  leaf11  : Fin 4
+  rk0     : Fin BGS_N0
+  rkM     : Fin 10 → Fin BGS_NM
+  rk11    : Fin BGS_NL
+  deriving DecidableEq
+
+def bgsChoiceEquiv :
+    BgsChoice ≃ (Fin BGS_U × (Fin 11 → Fin BGS_U) × Fin 4 × Fin BGS_N0 × (Fin 10 → Fin BGS_NM) × Fin BGS_NL) where
+  toFun b := (b.uInit, b.leaves0, b.leaf11, b.rk0, b.rkM, b.rk11)
+  invFun t := ⟨t.1, t.2.1, t.2.2.1, t.2.2.2.1, t.2.2.2.2.1, t.2.2.2.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+instance : Fintype BgsChoice := Fintype.ofEquiv _ bgsChoiceEquiv.symm
+
+theorem card_bgsChoice :
+    Fintype.card BgsChoice = 2 ^ 50 * BGS_N0 * BGS_NM ^ 10 * BGS_NL := by
+  rw [Fintype.card_congr bgsChoiceEquiv]
+  simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Finset.prod_const, Finset.card_univ]
+  unfold BGS_U BGS_N0 BGS_NM BGS_NL
+  norm_num
+
+/-- Sparse De Bruijn owner recurrence: `owners[0] = uInit`, `owners[r+1] = ((owners[r] % 16) << 4) | leaves[r]`. -/
+def bgsOwnerOf (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) : Nat → Nat
+  | 0 => uInit.val
+  | r + 1 =>
+    if h : r < 11 then
+      (bgsOwnerOf uInit leaves0 r % 16) * 16 + (leaves0 ⟨r, h⟩).val
+    else 0
+
+theorem bgsOwnerOf_zero (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) :
+    bgsOwnerOf uInit leaves0 0 = uInit.val := rfl
+
+theorem bgsOwnerOf_mod16 (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) {r : Nat} (hr : r < 11) :
+    bgsOwnerOf uInit leaves0 (r + 1) % 16 = (leaves0 ⟨r, hr⟩).val := by
+  unfold bgsOwnerOf
+  rw [dif_pos hr]
+  have hlt : (leaves0 ⟨r, hr⟩).val < 16 := (leaves0 ⟨r, hr⟩).isLt
+  omega
+
+theorem bgsOwnerOf_one (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) :
+    bgsOwnerOf uInit leaves0 1 = uInit.val * 16 + (leaves0 ⟨0, by decide⟩).val := by
+  change (if h : 0 < 11 then (bgsOwnerOf uInit leaves0 0 % 16) * 16 + (leaves0 ⟨0, h⟩).val else 0) = _
+  rw [dif_pos (by decide)]
+  have hu : uInit.val < 16 := uInit.isLt
+  rw [bgsOwnerOf_zero, Nat.mod_eq_of_lt hu]
+
+theorem bgsOwnerOf_succ_succ (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) {r : Nat} (hr : r < 10) :
+    bgsOwnerOf uInit leaves0 (r + 2) =
+      (leaves0 ⟨r, by omega⟩).val * 16 + (leaves0 ⟨r + 1, by omega⟩).val := by
+  change bgsOwnerOf uInit leaves0 ((r + 1) + 1) = _
+  unfold bgsOwnerOf
+  rw [dif_pos (by omega), bgsOwnerOf_mod16 uInit leaves0 (by omega)]
+
+theorem bgsOwnerOf_lt_256 (uInit : Fin BGS_U) (leaves0 : Fin 11 → Fin BGS_U) (r : Nat) :
+    bgsOwnerOf uInit leaves0 r < 256 := by
+  cases r with
+  | zero => have := uInit.isLt; unfold BGS_U at this; simp [bgsOwnerOf]; omega
+  | succ k =>
+    unfold bgsOwnerOf
+    split
+    · rename_i hk
+      have h1 : bgsOwnerOf uInit leaves0 k % 16 < 16 := Nat.mod_lt _ (by decide)
+      have h2 : (leaves0 ⟨k, hk⟩).val < 16 := (leaves0 ⟨k, hk⟩).isLt
+      omega
+    · omega
 
 /-- Full decoded `H_msg` digest (HT position + BGS-CC FTS choice). -/
 structure GoodDigest where

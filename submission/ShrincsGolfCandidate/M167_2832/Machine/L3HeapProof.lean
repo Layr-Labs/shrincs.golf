@@ -66,7 +66,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     (skSeed : BitVec 128) (computeRoot : Bool)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100100 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x504#64)
+    (hpc : s.pc = baseHnm + 0x520#64)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = (if computeRoot then 1#64 else 0#64))
     (hsk : SkSeedInMem s skSeed) :
@@ -83,9 +83,9 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         MemEqOutside (bl3Range sp) s t ∧
         c.steps ≤ BL3_MAX_STEPS ∧
         c.cycles ≤ BL3_MAX_CYCLES ∧
-        c.blocks = (if computeRoot then 394955 else 394954) ∧
-        c.calls = (if computeRoot then 392395 else 392394)) := by
-  set base := baseHnm + 0x504#64 with hbase
+        c.blocks = (if computeRoot then 394445 else 394444) ∧
+        c.calls = (if computeRoot then 391885 else 391884)) := by
+  set base := baseHnm + 0x520#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)
   have hsp64 : sp + 0xffffffffffffffc0#64 = BitVec.ofNat 64 (sp.toNat - 64) :=
@@ -172,10 +172,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
       let lvls ← buildL3LevelsM 8 0 lvl0 [lvl0]
       let hp : L3Heap := ⟨lvls⟩
       if computeRoot then do
-        let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
+        let pk ← hQuery (wireH 3 0 0 8 hp.topLeft hp.topRight)
         pure (hp, some pk)
       else pure (hp, none))
-    (m₂ := 510 * 78 + 90)
+    (m₂ := 510 * 58 + 90)
     (P₂ := fun u1 _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (L3HeapInMem t res.1 ∧ L3HeapInMerkle res.1) ∧
@@ -186,10 +186,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         t.getMem (ADDR_HOUT + 24#64) = pk.extractLsb' 192 64) ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * 512)] u1 t ∧
-      c2.steps ≤ 510 * 78 + 90 ∧
-      c2.cycles ≤ 510 * (81 + 2 * ORACLE_QUERY_RISCV_CYCLES) + 90 + ORACLE_QUERY_RISCV_CYCLES ∧
-      c2.blocks = 1020 + (if computeRoot then 1 else 0) ∧
-      c2.calls = 1020 + (if computeRoot then 1 else 0))
+      c2.steps ≤ 510 * 58 + 90 ∧
+      c2.cycles ≤ 510 * (62 + ORACLE_QUERY_RISCV_CYCLES) + 90 + ORACLE_QUERY_RISCV_CYCLES ∧
+      c2.blocks = 510 + (if computeRoot then 1 else 0) ∧
+      c2.calls = 510 + (if computeRoot then 1 else 0))
     (fun u1 lvl0 _ hP1 _ => by
       obtain ⟨c1', ⟨hu1pc, hlvl0L, hlvl0M, hreg1, hmem1, _, _, _, _⟩, _, rfl⟩ := hP1
       -- `bl3LvlInit2` (`34..35` = 2 insns, lands at `36` = `bl3_lvl_loop`)
@@ -280,7 +280,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         (ideal₂ := fun lvls =>
           let hp : L3Heap := ⟨lvls⟩
           if computeRoot then do
-            let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
+            let pk ← hQuery (wireH 3 0 0 8 hp.topLeft hp.topRight)
             pure (hp, some pk)
           else pure (hp, none))
         (m₂ := 45)
@@ -360,12 +360,12 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               rw [hu5, SymState.toState_pc]; dsimp only [bl3RootPrepSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
             have hregRP : RegsPreserved callerClob u4 u5 := SymState.regsPreserved bl3PresRootPrep u4 _
             have hmemRP : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil bl3MemRootPrep u4 _
-            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ff9ec#21)) := by
-              rw [CodeAt.fetch_at hcode 81 0x9edff0ef#32 rfl u5 hu5pc]; rfl
+            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ff9d0#21)) := by
+              rw [CodeAt.fetch_at hcode 81 0x9d1ff0ef#32 rfl u5 hu5pc]; rfl
             have hcallM := Steps.of_jal_ra hf_hcallM
-            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ff9ec#21) with hu6
+            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ff9d0#21) with hu6
             have hu6pc : u6.pc = baseHnm + 0x34#64 := by
-              change u5.pc + signExtend21 0x1ff9ec#21 = baseHnm + 0x34#64
+              change u5.pc + signExtend21 0x1ff9d0#21 = baseHnm + 0x34#64
               rw [hu5pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
               exact congrArg (baseHnm + ·) (by decide)
             have htopL : NodeAt u4 (ADDR_L3_HEAP + 64#64) (L3Heap.topLeft ⟨lvls⟩) := by

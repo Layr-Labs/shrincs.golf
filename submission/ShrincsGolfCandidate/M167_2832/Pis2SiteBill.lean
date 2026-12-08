@@ -54,8 +54,7 @@ attribute [local irreducible] canonicalParsedSig encodeSig mkParsedSig fullOverl
 
 theorem vAgreeOn_trans {P : Label → Prop} {v₁ v₂ v₃ : CircuitVals}
     (h₁ : vAgreeOn P v₁ v₂) (h₂ : vAgreeOn P v₂ v₃) : vAgreeOn P v₁ v₃ :=
-  ⟨fun s hs => (h₁.1 s hs).trans (h₂.1 s hs), fun s hs => (h₁.2.1 s hs).trans (h₂.2.1 s hs),
-    fun p hp => (h₁.2.2 p hp).trans (h₂.2.2 p hp)⟩
+  ⟨fun s hs => (h₁.1 s hs).trans (h₂.1 s hs), fun s hs => (h₁.2 s hs).trans (h₂.2 s hs)⟩
 
 /-- A completion keeps every site value and, whenever the signed-leaf table records targets only,
 every disclosed label. -/
@@ -72,6 +71,55 @@ theorem goodCompletion_completeV (hskip : SkipRuleW) (wotsRaw : WotsLeaf → Fin
   ⟨fun _ => rfl, fun v _ _ hsw => vAgreeOn_completeV F hskip wotsRaw v hsw⟩
 
 /-! ### 2. Lazy coupling with a completion -/
+
+theorem recordBadDet_reconstructDet_nonHMsg' {ls : LazySt} {q : Query} {y : BitVec 256}
+    (hnot : q ∉ ls.seenCase2) (hnone : hMsgFrame q = none)
+    (ω : FullSecrets M_FTS M_WOTS) :
+    recordBadDet ω (reconstructDet ls ω.sk ω.v) q y =
+      reconstructDet { ls with
+        seenCase2 := q :: ls.seenCase2
+        cache := ls.cache.cacheQuery q y
+        checks := (ls.sd, ls.sw, q, y) :: ls.checks } ω.sk ω.v := by
+  classical
+  unfold recordBadDet reconstructDet
+  rw [if_neg hnot]
+  simp only [List.any_cons, List.filterMap_cons, badNowSafeStep, badNowStep, tag4Step]
+  cases hfr : frame q with
+  | some sxs =>
+    rcases sxs with ⟨s, xs⟩
+    dsimp only
+    congr 1
+    · rw [Bool.or_comm]
+    · rw [Bool.or_comm]
+  | none =>
+    dsimp only
+    by_cases h1 : queryTag q = TAG_PRF
+    · simp only [eq_true h1, true_or, ↓reduceIte]
+      congr 1 <;> rw [Bool.or_comm]
+    · by_cases h2 : queryTag q = TAG_PRF_MSG
+      · simp only [eq_false h1, eq_true h2, or_true, ↓reduceIte]
+        congr 1 <;> rw [Bool.or_comm]
+      · simp only [eq_false h1, eq_false h2, or_self, ↓reduceIte, hnone]
+        cases hwf : wotsFrame q with
+        | none => simp only [Bool.or_false, Bool.false_or, Bool.and_false]
+        | some wf =>
+          rcases wf with ⟨w, c, lt, rt⟩
+          dsimp only
+          congr 1 <;> rw [Bool.or_comm]
+
+theorem recordBadDet_reconstructDet_hMsg' {ls : LazySt} {q : Query} {r : RVal} {m : Message}
+    {y : BitVec 256} (hnot : q ∉ ls.seenCase2) (hh : hMsgFrame q = some (r, m))
+    (ω : FullSecrets M_FTS M_WOTS) (hc : l3CarryOf ω.v = l3CarryOf ls.v) :
+    recordBadDet ω (reconstructDet ls ω.sk ω.v) q y =
+      reconstructDet { ls with seenCase2 := q :: ls.seenCase2, tag3 := (r, m, decodeHMsgTarget (l3CarryOf ls.v) y) :: ls.tag3 } ω.sk ω.v := by
+  classical
+  have htag : queryTag q = TAG_H_MSG := queryTag_of_hMsgFrame hh
+  have hfr : frame q = none := frame_eq_none_of_queryTag_ne (by rw [htag]; decide)
+  have h1 : queryTag q ≠ TAG_PRF := by rw [htag]; decide
+  have h2 : queryTag q ≠ TAG_PRF_MSG := by rw [htag]; decide
+  unfold recordBadDet reconstructDet
+  dsimp only
+  rw [if_neg hnot, hfr, if_neg h1, if_neg h2, hh, hc]
 
 theorem lazyQuery_coupleG {D : Finset Query} {baseH : Hash} {prfMsg : Message → BitVec 256}
     {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {g : CircuitVals → CircuitVals}
@@ -121,7 +169,7 @@ theorem lazyQuery_coupleG {D : Finset Query} {baseH : Hash} {prfMsg : Message �
         unfold detachedQueryPure
         rw [hall p hp, hla, if_pos (by simp [hh])]
         simp only [simulateQ_pure, StateT.run_pure, pure_bind]
-        rw [recordBadDet_reconstructDet_hMsg hmem hh (⟨p.1, g p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)
+        rw [recordBadDet_reconstructDet_hMsg' hmem hh (⟨p.1, g p.2, prfMsg, wotsRaw⟩ : FullSecrets M_FTS M_WOTS)
           (l3CarryOf_congr_of_vAgreeOn (hagr p hp))]
     | none =>
       have hnotSome : ¬ (hMsgFrame q).isSome := by simp [hh]
@@ -158,7 +206,7 @@ theorem lazyQuery_coupleG {D : Finset Query} {baseH : Hash} {prfMsg : Message �
           rw [randomOracle.run_eq, hc]
         rw [hsh]; simp only [bind_assoc, pure_bind]
         apply evalSPMF_bind_congr' _; intro y
-        rw [recordBadDet_reconstructDet_nonHMsg hnot hh ⟨p.1, g p.2, prfMsg, wotsRaw⟩ ((hall p hp).trans hla)]
+        rw [recordBadDet_reconstructDet_nonHMsg' hnot hh]
 
 theorem hsw_updateSw4 {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256}
     {sw : WotsLeaf → Option (Nat × WotsDigits)}
@@ -352,7 +400,7 @@ theorem lazyFinal_coupleG (D : Finset Query) (baseH : Hash)
   have hpk : ∀ p ∈ support (sampleRem D [] (fun _ => none) v0),
       (g p.2).av topRootSite = v0.av topRootSite := fun p hp => by
     rw [hg.av]
-    exact (vAgreeOn_of_mem_support_sampleRem hp).2.1 topRootSite (disclosed_topRootSite [] (fun _ => none))
+    exact (vAgreeOn_of_mem_support_sampleRem hp).2 topRootSite (disclosed_topRootSite [] (fun _ => none))
   have h1 : 𝒮[sampleRem D [] (fun _ => none) v0 >>= fun p =>
       (simulateQ shared (detachedFinalPure baseH ⟨p.1, g p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅] =
     𝒮[sampleRem D [] (fun _ => none) v0 >>= fun p =>

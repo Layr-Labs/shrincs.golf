@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
 /-!
 # `M167_2832` Shared Memory Predicates, Header Packing, & ABI Helpers (`MemPreds.lean`)
 
-Reusable across `HtLeafProof`, `L3HeapProof`, `VerifyProof`, and `SignProof`.
+Reusable across `HtLeafProof`, `L3HeapProof`, `KeygenProof`, `VerifyProof`, and `SignProof`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.MemPreds
@@ -79,22 +79,23 @@ theorem WotsDigsInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : Machin
     WotsDigsInMem t digs L :=
   fun c hc => (hm _ (hout c hc)).trans (hd c hc)
 
-/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem`. -/
+/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hnm : CodeAt image baseHnm CODE_hout_nodem
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
   hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x41c#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x504#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x308#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x191c#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x192c#64)
+  hpl : CodeAt image (baseHnm + 0x438#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x520#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x324#64) CODE_pis_starts
+
+theorem htLeafCode_KG : HtLeafCode keygenImage 0x102c#64 :=
+  ⟨codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m, codeAt_KG_run_chain,
+   codeAt_KG_ht_leaf, codeAt_KG_ht_pad_leaf, codeAt_KG_build_l3_heap, codeAt_KG_pis_starts⟩
 
 theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
-   codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
-   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem⟩
+   codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

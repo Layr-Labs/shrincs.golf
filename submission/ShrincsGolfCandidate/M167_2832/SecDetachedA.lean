@@ -99,7 +99,7 @@ theorem finite_site : Finite Site := by
         have hlf : lf.val < 1024 :=
           lt_of_lt_of_le lf.isLt (Nat.pow_le_pow_right (by decide : 0 < 2) (htHeight_le_ten l.val))
         have hci : ci.val < 1024 := lt_trans (lt_of_lt_of_le ci.isLt (WotsCode.htL_le_22 l.val)) (by decide)
-        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_64 l.val) (by decide))
+        have hst : step.val < 80 := lt_of_lt_of_le step.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))
         (5, ⟨l.val, hl⟩, ⟨tr.val, htr⟩, ⟨lf.val, hlf⟩, ⟨ci.val, hci⟩, 0, ⟨step.val, hst⟩)
     | .htLeaf l tr lf =>
         have hl : l.val < BGS_ROUNDS := lt_trans l.isLt (by decide)
@@ -209,7 +209,7 @@ noncomputable def verifyFootprint (pk : PublicKey) (rem : Nat) : Finset Query :=
     (finsetUniv Sig).biUnion fun sig =>
       footprint (liftM (cut (fun _ => 1) (idealProgram .verify (msg, pk, sig)) rem) : OracleComp World _)
 
-/-- All `H_msg` queries `wireHMsg r m` (95-bit `r`). -/
+/-- All `H_msg` queries `wireHMsg r m` (97-bit `r`). -/
 noncomputable def hmsgDomain : Finset Query :=
   (finsetUniv (RVal × Message)).image fun p => wireHMsg p.1 p.2
 
@@ -377,7 +377,7 @@ theorem sampleFullSecretsForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (sk :
     ω.sk = sk := by
   unfold sampleFullSecretsForSk at hω
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hω
-  rcases hω with ⟨_, _, _, _, _, _, _, _, _, _, rfl⟩
+  rcases hω with ⟨_, _, _, _, _, _, _, _, rfl⟩
   rfl
 
 theorem sampleFullSecretsPisForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (sk : SecretKey)
@@ -385,7 +385,7 @@ theorem sampleFullSecretsPisForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (s
     ω.sk = sk := by
   unfold Pis2.sampleFullSecretsPisForSk at hω
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hω
-  rcases hω with ⟨_, _, _, _, _, _, _, _, _, _, _, _, rfl⟩
+  rcases hω with ⟨_, _, _, _, _, _, _, _, _, _, rfl⟩
   rfl
 
 /-- Replace the shared lazy random oracle of the trimmed plain game by eager PIS-2 secrets

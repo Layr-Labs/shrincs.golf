@@ -91,7 +91,7 @@ def hvClimbFinishClob : List Reg :=
 theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
-    (hhnm : HvRepCode image base)
+    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 160 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (ly tree lf : Nat) (p : ParsedSig) (auth0 authTop leafM : Node)
     (hly : ly < 4) (hlf : lf < 2 ^ (htHeight ly))
@@ -122,7 +122,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         let authList := auth0 :: midAuth ++ [authTop]
         let (_, finalRaw) ← htVerifyClimbM 3 tree authList 9 0 lf leafM 0
         pure ((0, 0), finalRaw)
-    SimRun image s comp (26 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly))
+    SimRun image s comp (26 + 67 * htClimbN ly)
       (fun t res c =>
         t.pc = (if ly < 3 then base + BitVec.ofNat 64 (4 * 21) else base + BitVec.ofNat 64 (4 * 253)) ∧
         (ly < 3 →
@@ -135,9 +135,9 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
           t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64) ∧
         RegsPreserved hvClimbFinishClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (sp.toNat + 104, sp.toNat + 152)] s t ∧
-        c.steps ≤ 26 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly) ∧
-        c.cycles ≤ 26 + 205 * htClimbN ly + 150 * htClimbEx ly (htClimbN ly) ∧
-        c.blocks = htClimbN ly + htClimbEx ly (htClimbN ly) ∧ c.calls = htClimbN ly + htClimbEx ly (htClimbN ly)) := by
+        c.steps ≤ 26 + 67 * htClimbN ly ∧
+        c.cycles ≤ 26 + 199 * htClimbN ly ∧
+        c.blocks = htClimbN ly ∧ c.calls = htClimbN ly) := by
   intro comp
   have hlf1024 : lf < 1024 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
@@ -263,7 +263,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     simpa [hvNextLy, sliceCode] using CodeAt.sub hcode 251 2 (by decide)
   -- `[228..252]` post-climb exit (`ly = 3` → `hv_ok`, `ly < 3` → write next pair & loop)
   refine SimRun.bind_to hsimLoop (k2 := 19) (fun u3 r c1 hP1 _ => by
-    obtain ⟨c1', ⟨hu3pc, hu3_20, hu3_21, hu3_22, hu3_24, hu3_25, hout, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
+    obtain ⟨c1', ⟨hu3pc, hu3_20, hu3_21, hu3_22, hu3_24, hu3_25, hm0, hm8, hm16, hm24, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
     have hreg_s3 : RegsPreserved hvClimbFinishClob s u3 :=
       (hreg_s2.mono (by decide)).trans (hregL.mono (by decide)) (fun _ h => h) (fun _ h => h)
     have hmem3_s : MemEqOutside [(0x1000, 0x1060)] s u3 := fun a ha => by rw [hmemL a ha, hmemI2]
@@ -495,9 +495,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       have hres_eq : postFn r = ((0, 0), r.2) := by simp [postFn]
       refine ⟨by rw [if_neg h3]; exact hu3cpc,
         fun h => absurd h h3,
-        fun _ => by
-          obtain ⟨hm0, hm8, hm16, hm24⟩ := hout rfl
-          rw [hres_eq]; exact ⟨(hmemTC _).trans hm0, (hmemTC _).trans hm8, (hmemTC _).trans hm16, (hmemTC _).trans hm24⟩,
+        fun _ => by rw [hres_eq]; exact ⟨(hmemTC _).trans hm0, (hmemTC _).trans hm8, (hmemTC _).trans hm16, (hmemTC _).trans hm24⟩,
         hreg_s3.trans (hregTC.mono (by decide)) (fun _ h => h) (fun _ h => h),
         fun a ha => by rw [hmemTC, hmem3_s a (by intro rng hr; simp at hr; subst hr; exact ha (0x1000, 0x1060) (by simp))],
         by simp only [hc1_eq, ExecCost.add, ExecCost.zero]; omega,

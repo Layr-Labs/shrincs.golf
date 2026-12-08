@@ -35,7 +35,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgHtSignAuth0
 open ShrincsGolfCandidate.M167_2832.Machine.SgHtSignBody
 
 set_option maxRecDepth 8000
-set_option maxHeartbeats 800000
 set_option linter.unusedSimpArgs false
 
 private def hsBrL3 : List (BitVec 32) := (CODE_ht_sign.drop 132).take 2
@@ -61,14 +60,15 @@ def hsLayerRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
    (sp192.toNat - 768, sp192.toNat),
    (sp192.toNat + 104, sp192.toNat + 176)]
 
-/-- Per-layer step bound: `auth0` prep `34,000` + grind `2 + R·52 + (SKIP_K + 1)·HS_HIT` + body. Holds at
-`R = htMaxCtr` (checked by `decide`). -/
+/-- Per-layer step bound: `auth0` prep `34,000` + grind `2 + R·52 + (SKIP_K + 1)·HS_HIT` + body. Holds at the
+b16 rows v3 S 2818 (`R = [1002291, 1002291, 1146266, 6085338]`) and S 2820 (`R = [994758, 994758, 1168786, 6039597]`)
+(checked by `decide`). -/
 def hsLayerStepBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 82000000 | 2 => 84000000 | _ => 75000000
+  match ly with | 0 | 1 => 82000000 | 2 => 84000000 | _ => 328500000
 
 /-- Per-layer cycle bound: `auth0` prep `222,600` + grind `2 + R·(68 + ORACLE) + (SKIP_K + 1)·HS_HIT` + body. -/
 def hsLayerCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 361000000 | 2 => 358500000 | _ => 281500000
+  match ly with | 0 | 1 => 361000000 | 2 => 358500000 | _ => 1247500000
 
 private theorem hsl_m0  (ly : Nat) (sp192 : Word) : (0x1000, 0x1060) ∈ hsLayerRange ly sp192 := List.mem_cons_self ..
 private theorem hsl_m1  (ly : Nat) (sp192 : Word) : (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8) ∈ hsLayerRange ly sp192 := List.mem_cons_of_mem _ (List.mem_cons_self ..)
@@ -128,7 +128,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x54#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hgd : DecodedHMsgAt s gd carry)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0)) (hdpB : Dp0TableAt s ADDR_DP0_B 11 65 (htV 2))
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0)) (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 (htV 2))
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = BitVec.ofNat 64 ly)
     (hcur : hsCurPair s sp192 curL curR) :
@@ -171,7 +171,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
     hsp8 (by omega) hspHi s hpc hro hsk hl3 hgd hsp h20 hcur.1 hcur.2
   have hsignEq : signHtLayerM skSeed l3Heap gd ly curL curR =
       ((if ly = 3 then pure (l3Heap.auth0 lf)
-        else do let (raw, _) ← htLeafM skSeed ly tree (lf ^^^ 1) none; pure (merkleNodeOf (htLeafExtra ly) raw)) >>= fun auth0 => do
+        else do let (raw, _) ← htLeafM skSeed ly tree (lf ^^^ 1) none; pure (merkleNodeOf raw)) >>= fun auth0 => do
         let (a0Rem, targetT) := auth0Strip ly auth0
         let found ← WotsSkip.searchLoopSkip (fun ctr => wireHWots ly tree lf ctr curL curR)
           (decodeHWotsTarget ly targetT) (WotsSkip.skipOK ly) (htMaxCtr ly) 0 WotsSkip.SKIP_K
@@ -255,7 +255,7 @@ theorem hs_one_layer_spec {image : Image} (hc : HtSignCode image)
         (by simp [ADDR_DP0_A, MEMORY_BYTES]) (fun r hr => by
           simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_A]; try omega))
-      have hs1dpB : Dp0TableAt s1 ADDR_DP0_B 11 65 (htV 2) := hdpB.of_memEqOutside hs1m (by decide) (by decide)
+      have hs1dpB : Dp0TableAt s1 ADDR_DP0_B 11 64 (htV 2) := hdpB.of_memEqOutside hs1m (by decide) (by decide)
         (by simp [ADDR_DP0_B, MEMORY_BYTES]) (fun r hr => by
           simp only [hsAuth0PrepRange, List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_DP0_B]; try omega))

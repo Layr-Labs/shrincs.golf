@@ -153,9 +153,8 @@ noncomputable def sampleSecNoPm (D : Finset Query) : ProbComp Sec := do
   let sk ← ($ᵗ SecretKey : ProbComp SecretKey)
   let sv ← sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128))
   let av ← sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-  let mv ← sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let wotsRaw ← sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
-  pure { sk, v := ⟨sv, av, mv⟩, prfMsg := fun _ => 0, wotsRaw }
+  pure { sk, v := ⟨sv, av⟩, prfMsg := fun _ => 0, wotsRaw }
 
 theorem sampleFullSecrets_split (D : Finset Query) :
     𝒮[sampleFullSecrets M_FTS M_WOTS D] =
@@ -167,7 +166,6 @@ theorem sampleFullSecrets_split (D : Finset Query) :
   apply evalSPMF_bind_congr'; intro sk
   apply evalSPMF_bind_congr'; intro sv
   apply evalSPMF_bind_congr'; intro av
-  apply evalSPMF_bind_congr'; intro mv
   exact evalSPMF_bind_bind_swap _ _ _
 
 noncomputable def sampleEnv (D : Finset Query) (adv : Adversary M167Sizes) : ProbComp Env := do
@@ -364,18 +362,15 @@ theorem sampleEnv_wotsRaw_law (D : Finset Query) (adv : Adversary M167Sizes) :
   trans 𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun _ =>
       sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun _ =>
         sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun _ =>
-        sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun _ =>
           sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw => pure wotsRaw]
   · apply evalSPMF_bind_congr'; intro sk
     apply evalSPMF_bind_congr'; intro sv
     apply evalSPMF_bind_congr'; intro av
-    apply evalSPMF_bind_congr'; intro mv
     apply evalSPMF_bind_congr'; intro wotsRaw
     rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     exact R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp) _
   · rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
-    rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     rw [R97ProbBase.evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     simp

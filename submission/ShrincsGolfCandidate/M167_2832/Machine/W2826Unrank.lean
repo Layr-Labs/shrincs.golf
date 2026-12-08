@@ -39,7 +39,7 @@ theorem wsClob_sub : ∀ r ∈ wsClob, r ∈ unrankCwClob := by decide
 /-- Weighted unrank: search, tail jump to `unrank_cw`, lexicographic unrank of the index. -/
 theorem wUnrankCw_spec {image : Image} {baseW baseU : Word}
     (hcodeW : CodeAt image baseW CODE_cw_wsearch_body)
-    (hjmp : ∀ u : MachineState, u.pc = baseW + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC baseU))
+    (hjmp : ∀ u : MachineState, u.pc = baseW + BitVec.ofNat 64 (4 * 24) → Steps image u 1 1 (u.setPC baseU))
     (hcodeU : CodeAt image baseU CODE_unrank_cw)
     (cum : Nat → Nat → Nat)
     (s : MachineState) (hro : RodataAt s) (hpc : s.pc = baseW)

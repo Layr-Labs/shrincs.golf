@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.VfUnrankCwProof
-import ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
+import ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
 import ShrincsGolfCandidate.M167_2832.SchemeCounts
 
 /-!
@@ -44,42 +44,6 @@ theorem SimRun.bind_to {image : Image} {s : MachineState} {α β : Type}
     SimRun image s (ideal₁ >>= ideal₂) m Q :=
   (SimRun.bind_flat h₁ h₂).conseq hm (fun _ _ _ h _ => h)
 
-/-- `jal ra, rep_nodem`, the second call of a repeated node (`repNodeM_spec`), up to the return address. -/
-theorem repCall_spec {image : Image} {rbase : Word} (hc : RepAt image rbase)
-    (s : MachineState) {off : BitVec 21} (hf : fetch image s = some (.base (.JAL .x1 off)))
-    (htgt : s.pc + signExtend21 off = rbase) {ret : Word} (hret : (s.pc + 4#64) &&& ~~~1#64 = ret)
-    (buf : Word) (hbuf : buf = ADDR_HBUF ∨ buf = ADDR_WBUF)
-    (kind layer word1 idx1 idx2 m : Nat) (hk : kind < 8) (x : BitVec 256)
-    (ha0 : s.getReg .x10 = buf) (ha2 : s.getReg .x12 = ADDR_HOUT)
-    (hb0 : s.getMem buf = packHdr0 0 kind layer idx1 idx2 0 m)
-    (hb8 : s.getMem (buf + 8#64) = BitVec.ofNat 64 word1)
-    (hm0 : s.getMem ADDR_HOUT = x.extractLsb' 0 64)
-    (hm8 : s.getMem (ADDR_HOUT + 8#64) = x.extractLsb' 64 64)
-    (hm16 : s.getMem (ADDR_HOUT + 16#64) = x.extractLsb' 128 64)
-    (hm24 : s.getMem (ADDR_HOUT + 24#64) = x.extractLsb' 192 64) :
-    SimRun image s (hQuery (wireRep kind layer word1 idx1 idx2 0 x)) 34
-      (fun t ans c =>
-        t.pc = ret ∧
-        t.getReg .x10 = nodeLo0 (merkleNodeOf 1 ans) ∧
-        t.getReg .x11 = nodeLo1 (merkleNodeOf 1 ans) ∧
-        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 1 ans)) ∧
-        RegsPreserved (.x1 :: houtNodeC1Clob) s t ∧
-        MemEqOutside [(buf.toNat, buf.toNat + 64), (0x1040, 0x1060)] s t ∧
-        c = ⟨34, 166, 1, 1⟩) := by
-  have hj := Steps.of_jal_ra hf
-  set u := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off) with hu
-  have hsim := RepSpecs.repNodeM_spec hc u (by rw [hu]; exact htgt) buf hbuf kind layer word1 idx1 idx2 m hk x
-    (by rw [hu, jal_getReg_ne _ _ _ (by decide), ha0]) (by rw [hu, jal_getReg_ne _ _ _ (by decide), ha2])
-    (by rw [hu, jal_getMem, hb0]) (by rw [hu, jal_getMem, hb8]) (by rw [hu, jal_getMem, hm0])
-    (by rw [hu, jal_getMem, hm8]) (by rw [hu, jal_getMem, hm16]) (by rw [hu, jal_getMem, hm24])
-  refine (SimRun.steps_then hj hsim).conseq (by decide) ?_
-  rintro t ans c ⟨c', ⟨hpc, h10, h11, h12, hreg, hmem, rfl⟩, _, rfl⟩ _
-  refine ⟨?_, h10, h11, h12, fun r hr => ?_, fun a ha => ?_, rfl⟩
-  · rw [hpc, hu, jal_getReg_x1, hret]
-  · rw [hreg r (fun h => hr (List.mem_cons_of_mem _ h)), hu,
-      jal_getReg_ne _ _ _ (fun h => hr (by rw [h]; exact List.mem_cons_self))]
-  · rw [hmem a ha, hu, jal_getMem]
-
 theorem bv_sub_ofNat {a b : Nat} (hle : b ≤ a) (ha : a < 2 ^ 64 := by omega) :
     BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a - b) := by
   apply BitVec.eq_of_toNat_eq
@@ -105,10 +69,10 @@ theorem bv_insn_99 : CODE_bgs_verify[99]? = some 0x0002cd83#32 := by decide
 theorem bv_insn_114 : CODE_bgs_verify[114]? = some 0xfddfe0ef#32 := by decide
 theorem bv_insn_143 : CODE_bgs_verify[143]? = some 0xf69fe0ef#32 := by decide
 theorem bv_insn_168 : CODE_bgs_verify[168]? = some 0xeb5fe0ef#32 := by decide
-theorem bv_insn_171 : CODE_bgs_verify[171]? = some 0x604000ef#32 := by decide
+theorem bv_insn_171 : CODE_bgs_verify[171]? = some 0xe75fe0ef#32 := by decide
 theorem bv_insn_174 : CODE_bgs_verify[174]? = some 0xe39fe0ef#32 := by decide
 theorem bv_insn_213 : CODE_bgs_verify[213]? = some 0xe01fe0ef#32 := by decide
-theorem bv_insn_214 : CODE_bgs_verify[214]? = some 0x558000ef#32 := by decide
+theorem bv_insn_214 : CODE_bgs_verify[214]? = some 0xdc9fe0ef#32 := by decide
 theorem bv_insn_252 : CODE_bgs_verify[252]? = some 0x00008067#32 := by decide
 
 /-! ### BGS Shape, Digit, Header, and Chain Equivalence Helpers -/
@@ -348,11 +312,9 @@ theorem bv_or_eq_zero_iff (a b : Nat) (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
 
 theorem bgs_climb_blocks_sum (ri : Nat) (ds : List Nat) (L : Nat) :
     ∀ rem k,
-      ∑ j ∈ Finset.range (rem + 1), (bgsRoundCap ri (L - 1 - (k + j)) + ds.getD (L - 1 - (k + j)) 0 +
-        bgsNodeCost ri (L - 1 - (k + j))) =
-        (bgsRoundCap ri (L - 1 - k) + ds.getD (L - 1 - k) 0 + bgsNodeCost ri (L - 1 - k)) +
-        ∑ j ∈ Finset.range rem, (bgsRoundCap ri (L - 1 - ((k + 1) + j)) + ds.getD (L - 1 - ((k + 1) + j)) 0 +
-          bgsNodeCost ri (L - 1 - ((k + 1) + j))) := by
+      ∑ j ∈ Finset.range (rem + 1), (bgsRoundCap ri (L - 1 - (k + j)) + ds.getD (L - 1 - (k + j)) 0 + 1) =
+        (bgsRoundCap ri (L - 1 - k) + ds.getD (L - 1 - k) 0 + 1) +
+        ∑ j ∈ Finset.range rem, (bgsRoundCap ri (L - 1 - ((k + 1) + j)) + ds.getD (L - 1 - ((k + 1) + j)) 0 + 1) := by
   intro rem k
   rw [Finset.sum_range_succ']
   simp only [Nat.add_zero]
@@ -363,23 +325,21 @@ theorem bgs_climb_blocks_sum (ri : Nat) (ds : List Nat) (L : Nat) :
 theorem bgs_round_blocks_11 (gd : GoodDigest) :
     (gd.roundDigits 11).getD 2 0 +
       ∑ j ∈ Finset.range (bgsRoundL 11),
-        (bgsRoundCap 11 (bgsRoundL 11 - 1 - (0 + j)) + (gd.roundDigits 11).getD (bgsRoundL 11 - 1 - (0 + j)) 0 +
-        bgsNodeCost 11 (bgsRoundL 11 - 1 - (0 + j))) = 44 := by
+        (bgsRoundCap 11 (bgsRoundL 11 - 1 - (0 + j)) + (gd.roundDigits 11).getD (bgsRoundL 11 - 1 - (0 + j)) 0 + 1) = 45 := by
   have hsum := BgsCode.rLDigit_sum gd.rk11
   rw [Fin.sum_univ_three] at hsum
   have hds : gd.roundDigits 11 = BgsCode.unrankL gd.rk11.val := rfl
   simp only [bgsRoundL, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
-    Nat.reduceSub, bgsRoundCap, bgsNodeCost, bgsNodeExtra, ne_eq, not_false_eq_true, true_and, one_ne_zero, show (11 : Nat) ≠ 0 by decide, false_and, capL, BGS_EL, hds] at hsum ⊢
+    Nat.reduceSub, bgsRoundCap, show (11 : Nat) ≠ 0 by decide, capL, BGS_EL, hds] at hsum ⊢
   change (unrankL gd.rk11.val).getD 2 0 + (14 + (unrankL gd.rk11.val).getD 1 0 + 1 +
-    (9 + (unrankL gd.rk11.val).getD 0 0 + 0)) = 44
+    (9 + (unrankL gd.rk11.val).getD 0 0 + 1)) = 45
   change (unrankL gd.rk11.val).getD 0 0 + (unrankL gd.rk11.val).getD 1 0 +
     (unrankL gd.rk11.val).getD 2 0 = 20 at hsum
   omega
 
 theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 : ri ≤ 10) :
     1 + ∑ j ∈ Finset.range (bgsRoundL ri),
-      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 +
-        bgsNodeCost ri (bgsRoundL ri - 1 - (0 + j))) = 37 := by
+      (bgsRoundCap ri (bgsRoundL ri - 1 - (0 + j)) + (gd.roundDigits ri).getD (bgsRoundL ri - 1 - (0 + j)) 0 + 1) = 38 := by
   have hr0 : ri ≠ 0 := by omega
   have hr11 : ri ≠ 11 := by omega
   have hsub : ri - 1 < 10 := by omega
@@ -388,34 +348,33 @@ theorem bgs_round_blocks_mid (gd : GoodDigest) {ri : Nat} (h1 : 1 ≤ ri) (h10 :
   have hds : gd.roundDigits ri = BgsCode.unrankM (gd.rkM ⟨ri - 1, hsub⟩).val := by
     unfold GoodDigest.roundDigits; simp [hr0, hr11, hsub]
   simp only [bgsRoundL, hr11, ↓reduceIte, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
-    Nat.reduceSub, bgsRoundCap, bgsNodeCost, bgsNodeExtra, ne_eq, not_false_eq_true, true_and, one_ne_zero, OfNat.ofNat_ne_zero, hr0, false_and, capM, BGS_EM, hds] at hsum ⊢
+    Nat.reduceSub, bgsRoundCap, hr0, capM, BGS_EM, hds] at hsum ⊢
   change 1 + (4 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 + 1 +
     (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + 1) +
     (7 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 + 1) +
-    (6 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 0)) = 37
+    (6 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + 1)) = 38
   change (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 0 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 1 0 +
     (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 2 0 + (unrankM (gd.rkM ⟨ri - 1, hsub⟩).val).getD 3 0 = 9 at hsum
   omega
 
 theorem bgs_round_blocks_0 (gd : GoodDigest) :
     1 + ∑ j ∈ Finset.range (bgsRoundL 0),
-      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 +
-        bgsNodeCost 0 (bgsRoundL 0 - 1 - (0 + j))) = 49 := by
+      (bgsRoundCap 0 (bgsRoundL 0 - 1 - (0 + j)) + (gd.roundDigits 0).getD (bgsRoundL 0 - 1 - (0 + j)) 0 + 1) = 48 := by
   have hsum := BgsCode.r0Digit_sum gd.rk0
   rw [Fin.sum_univ_four] at hsum
   have hds : gd.roundDigits 0 = BgsCode.unrank0 gd.rk0.val := rfl
   simp only [bgsRoundL, show (0 : Nat) ≠ 11 by decide, ↓reduceIte, Finset.sum_range_succ,
-    Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub, bgsRoundCap, bgsNodeCost, bgsNodeExtra, ne_eq, not_true_eq_false, false_and, bgsRootExtra, true_and, OfNat.ofNat_ne_zero, one_ne_zero, cap0, BGS_E0, hds] at hsum ⊢
+    Finset.sum_range_zero, Nat.zero_add, Nat.reduceSub, bgsRoundCap, cap0, BGS_E0, hds] at hsum ⊢
   change 1 + (9 + (unrank0 gd.rk0.val).getD 3 0 + 1 +
     (9 + (unrank0 gd.rk0.val).getD 2 0 + 1) +
     (8 + (unrank0 gd.rk0.val).getD 1 0 + 1) +
-    (6 + (unrank0 gd.rk0.val).getD 0 0 + 2)) = 49
+    (6 + (unrank0 gd.rk0.val).getD 0 0 + 1)) = 48
   change (unrank0 gd.rk0.val).getD 0 0 + (unrank0 gd.rk0.val).getD 1 0 +
     (unrank0 gd.rk0.val).getD 2 0 + (unrank0 gd.rk0.val).getD 3 0 = 11 at hsum
   omega
 
 def bgsRoundBlocks (ri : Nat) : Nat :=
-  if ri = 0 then 49 else if ri = 11 then 44 else 37
+  if ri = 0 then 48 else if ri = 11 then 45 else 38
 
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers

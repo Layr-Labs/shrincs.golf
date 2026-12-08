@@ -96,7 +96,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
       (fun r hr => by rcases hnar r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, N_CHAIN_LIKE]; omega))
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2803) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2812) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb60 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -120,10 +120,10 @@ theorem ps_carryRem_lt {p : ParsedSig} (hp : Encodable p) (c : Nat) (hc : c < 5)
     p.carryRem ⟨c, hc⟩ < 2 ^ 128 := by
   rcases c with _ | _ | _ | _ | _ | k
   · have h := hp.2.1; change p.authTopRem < _; unfold AUTH_TOP_HI_RADIX at h; omega
-  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 83 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
-  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 83 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
-  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 81 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
-  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 166 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
+  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 188 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
+  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 188 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
+  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 165 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
+  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 188 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
   · omega
 
 theorem ps_call_store_le_bytes {image : Image} (hc : PackSigCode image)
@@ -227,9 +227,9 @@ theorem node_hiDig_chain (nd : Node) :
         Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))
       simp [h1, h2, h3, h4]
 
-theorem node_hiDig_merkle {e : Nat} {nd : Node} (hm : InMerkle e nd) :
+theorem node_hiDig_merkle {nd : Node} (hm : InMerkle nd) :
     nodeLo1 nd >>> (56 : Nat) = BitVec.ofNat 64 (nd.toNat / 2 ^ 120) := by
-  have hlt : nd.toNat < 2 ^ 128 := lt_trans hm (merkleRadix_lt e)
+  have hlt : nd.toNat < 2 ^ 128 := by unfold InMerkle MERKLE_RADIX HI_A LO_A at hm; omega
   apply BitVec.eq_of_getLsbD_eq; intro k hk
   rw [BitVec.getLsbD_ushiftRight, nodeLo1, BitVec.getLsbD_extractLsb']
   have hrhs : (BitVec.ofNat 64 (nd.toNat / 2 ^ 120)).getLsbD k = nd.toNat.testBit (120 + k) := by
@@ -360,7 +360,7 @@ theorem encodeSig_byte_r2_rlo (p : ParsedSig) (b : Nat) (hb : b < 8) :
 theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 3) :
     (encodeSig p).extractLsb' (8 * (2623 + b)) 8 =
       (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64)).extractLsb' (8 * b) 8 := by
-  have hrlt : p.r.toNat < 2 ^ 95 := p.r.isLt
+  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
   simp only [encodeSig, getLsbD_bitVecOfFn,
@@ -421,8 +421,8 @@ theorem smallDigitsOf_getD_eq (p : ParsedSig) :
 theorem rHi_word_eq (p : ParsedSig) :
     (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (24 : Nat)) &&& 511#64 =
       BitVec.ofNat 64 ((smallDigitsOf p).getD 10 0) := by
-  have hrlt : p.r.toNat < 2 ^ 95 := p.r.isLt
-  have h10 : (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 7).toNat := rfl
+  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
+  have h10 : (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 9).toNat := rfl
   rw [h10, BitVec.extractLsb'_toNat]
   apply BitVec.eq_of_toNat_eq
   rw [show (511#64 : Word) = BitVec.ofNat 64 (2 ^ 9 - 1) from rfl,
@@ -430,8 +430,7 @@ theorem rHi_word_eq (p : ParsedSig) :
     bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64),
     Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
     show 2 ^ 64 * 2 ^ 24 = 2 ^ 88 by decide, Nat.shiftRight_eq_div_pow,
-    bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < 2 ^ 7)) (by decide))]
-  omega
+    bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < 2 ^ 9)) (by decide))]
 
 theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     (hs5 : ∀ k < 64, s5.getLsbD k = if hk : k < 5 then (p.chainLike ⟨128 + k, by unfold N_CHAIN_LIKE; omega⟩).getLsbD 120 else false) :
@@ -473,7 +472,7 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt64 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
-    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x226c`, 15 insns)
+    SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)
     ============================================================================ -/
 
 private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 5

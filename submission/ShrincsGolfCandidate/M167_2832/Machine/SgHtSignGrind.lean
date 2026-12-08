@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtLeafSkipProof
 import ShrincsGolfCandidate.M167_2832.Machine.SgWotsUnrankProof
 import ShrincsGolfCandidate.M167_2832.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.M167_2832.Machine.UnrankChkSpec
+import ShrincsGolfCandidate.M167_2832.Machine.SgMilli
 
 /-!
 # `M167_2832` HT `H_wots` Grinding Loop with the PIS-2 Skip Rule (`SgHtSignGrind.lean`)
@@ -52,23 +53,24 @@ structure HtSignCode (image : Image) : Prop where
   hls   : CodeAt image SG_PC_ht_leaf_skip CODE_ht_leaf_skip
   dm144 : CodeAt image SG_PC_divmod_144_nhtx CODE_divmod_144_nhtx
   dm128 : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64
-  uwm   : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm
+  uwm   : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_SG
   hs    : CodeAt image SG_PC_ht_sign CODE_ht_sign
   uc    : CodeAt image SG_PC_unrank_chk CODE_unrank_chk
+  milli : CodeAt image SgMilli.SG_PC_milli SgMilli.CODE_milli
 
 theorem htSignCode_SG : HtSignCode signImage :=
   ⟨htLeafCode_SG, codeAt_SG_ht_subtree, codeAt_SG_rep_nodem, codeAt_SG_ht_leaf_skip,
    codeAt_SG_divmod_144_nhtx, codeAt_SG_divmod_128_64,
-   codeAt_SG_unrank_wots_mitm, codeAt_SG_ht_sign, codeAt_SG_unrank_chk⟩
+   codeAt_SG_unrank_wots_mitm, codeAt_SG_ht_sign, codeAt_SG_unrank_chk, SgMilli.codeAt_SG_milli⟩
 /-! ### Symbolic Blocks (`100..130`) -/
 
-private def hsGrindPre  : List (BitVec 32) := (CODE_ht_sign.drop 100).take 8
-private def hsGrindLd   : List (BitVec 32) := (CODE_ht_sign.drop 109).take 6
-private def hsGrindChk1 : List (BitVec 32) := (CODE_ht_sign.drop 116).take 2
-private def hsGrindChk2 : List (BitVec 32) := (CODE_ht_sign.drop 118).take 3
-private def hsGrindNext : List (BitVec 32) := (CODE_ht_sign.drop 121).take 2
-private def hsGrindFail : List (BitVec 32) := (CODE_ht_sign.drop 123).take 1
-private def hsHitPre    : List (BitVec 32) := (CODE_ht_sign.drop 125).take 6
+private def hsGrindPre  : List (BitVec 32) := (CODE_ht_sign.drop 88).take 8
+private def hsGrindLd   : List (BitVec 32) := (CODE_ht_sign.drop 97).take 6
+private def hsGrindChk1 : List (BitVec 32) := (CODE_ht_sign.drop 104).take 2
+private def hsGrindChk2 : List (BitVec 32) := (CODE_ht_sign.drop 106).take 3
+private def hsGrindNext : List (BitVec 32) := (CODE_ht_sign.drop 109).take 2
+private def hsGrindFail : List (BitVec 32) := (CODE_ht_sign.drop 111).take 1
+private def hsHitPre    : List (BitVec 32) := (CODE_ht_sign.drop 113).take 6
 
 shrincs_block hsGrindPreSym  := symRun {} hsGrindPre  0x1000#64 12
 shrincs_block hsGrindLdSym   := symRun {} hsGrindLd   0x1000#64 10
@@ -268,9 +270,9 @@ def hsGrindMemRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
 /-- Exit facts of the grind loop: layer failure (`base + 0x3c4`, `a0 = ly`), or the accepted counter
 at `idx 132` with its codeword unranked into `ADDR_WOTS_DIGS`. -/
 def hsGrindRes (ly : Nat) (t : MachineState) : Option (Nat × WotsDigits) → Prop
-  | none => t.pc = SG_PC_ht_sign + 0x3c4#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
+  | none => t.pc = SG_PC_ht_sign + 0x394#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly
   | some (foundCtr, wdigs) =>
-      t.pc = SG_PC_ht_sign + 0x210#64 ∧
+      t.pc = SG_PC_ht_sign + 0x1e0#64 ∧
       foundCtr < htMaxCtr ly ∧
       t.getReg .x18 = BitVec.ofNat 64 foundCtr ∧
       t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 foundCtr ∧
@@ -279,12 +281,12 @@ def hsGrindRes (ly : Nat) (t : MachineState) : Option (Nat × WotsDigits) → Pr
       t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs)
 
 theorem hsGrindRes_none (ly : Nat) (t : MachineState) :
-    hsGrindRes ly t none ↔ (t.pc = SG_PC_ht_sign + 0x3c4#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly) :=
+    hsGrindRes ly t none ↔ (t.pc = SG_PC_ht_sign + 0x394#64 ∧ t.getReg .x10 = BitVec.ofNat 64 ly) :=
   Iff.rfl
 
 theorem hsGrindRes_some (ly : Nat) (t : MachineState) (foundCtr : Nat) (wdigs : WotsDigits) :
     hsGrindRes ly t (some (foundCtr, wdigs)) ↔
-      (t.pc = SG_PC_ht_sign + 0x210#64 ∧
+      (t.pc = SG_PC_ht_sign + 0x1e0#64 ∧
        foundCtr < htMaxCtr ly ∧
        t.getReg .x18 = BitVec.ofNat 64 foundCtr ∧
        t.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * ly)) = BitVec.ofNat 64 foundCtr ∧
@@ -374,7 +376,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
     ∀ (rem ctr k : Nat),
       ctr + rem = htMaxCtr ly → k < 2 ^ 64 →
       ∀ (s : MachineState),
-        s.pc = SG_PC_ht_sign + (if rem = 0 then 0x1ec#64 else 0x190#64) →
+        s.pc = SG_PC_ht_sign + (if rem = 0 then 0x1bc#64 else 0x160#64) →
         RodataAt s →
         Dp0TableAt s ADDR_DP0_A 11 43 (htV 0) →
         Dp0TableAt s ADDR_DP0_B 11 65 (htV 2) →
@@ -468,12 +470,12 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         (decodeHWotsTarget ly targetT) (WotsSkip.skipOK ly) 0 ctr k = pure none := by
       first | rfl | simp [WotsSkip.searchLoopSkip]
     rw [hsl0]
-    have hstF := symRun_reloc hsGrindFailSym hsIndepGrindFail (CodeAt.sub hc.hs 123 1 (by decide)) s hpc (by trivial)
-    set s1 := hsGrindFailSym.res.st.toState s (hsGrindFailSym.res.pc.eval s + ((base + 0x1ec#64) - 0x1000#64))
-    have hs1pc : s1.pc = base + 0x1f0#64 := by
+    have hstF := symRun_reloc hsGrindFailSym hsIndepGrindFail (CodeAt.sub hc.hs 111 1 (by decide)) s hpc (by trivial)
+    set s1 := hsGrindFailSym.res.st.toState s (hsGrindFailSym.res.pc.eval s + ((base + 0x1bc#64) - 0x1000#64))
+    have hs1pc : s1.pc = base + 0x1c0#64 := by
       rw [SymState.toState_pc]; dsimp only [hsGrindFailSym.res, E.eval]
-      exact bv_reloc_off base 0x1ec#64 0x1004#64 0x1f0#64 (by decide)
-    have hj := Steps.of_j (by rw [CodeAt.fetch_at hc.hs 124 0x1d40006f#32 rfl s1 (by rw [hs1pc])]; rfl)
+      exact bv_reloc_off base 0x1bc#64 0x1004#64 0x1c0#64 (by decide)
+    have hj := Steps.of_j (by rw [CodeAt.fetch_at hc.hs 112 0x1d40006f#32 rfl s1 (by rw [hs1pc])]; rfl)
     have hs1pr : RegsPreserved [.x10] s s1 := regsPreserved_of_sym hsPresGrindFail s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hsMemGrindFail s _
     refine (SimRun.of_steps_val none (hstF.trans hj)).conseq (by dsimp only [hsGrindFailSym.res]; omega) ?_
@@ -492,7 +494,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
     have hctr24 : ctr < 2 ^ 24 := lt_trans hctrLt hmaxLt
     -- Miss / skip continuation from `pc = base + 0x1e4` (`hs_grind_next`), any budget `kk ≤ k`
     have hmissCont : ∀ (kk : Nat) (u : MachineState), kk ≤ k →
-        u.pc = base + 0x1e4#64 →
+        u.pc = base + 0x1b4#64 →
         RegsPreserved callerClob s u →
         MemEqOutside (hsGrindMemRange ly sp192) s u →
         u.getMem (sp192 + 168#64) = BitVec.ofNat 64 kk →
@@ -509,8 +511,8 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
       intro kk u hkk hupc hupr hum hu168
       have hu18 : u.getReg .x18 = BitVec.ofNat 64 ctr := (hupr .x18 (by decide)).trans h18
       have hu19 : u.getReg .x19 = BitVec.ofNat 64 (htMaxCtr ly) := (hupr .x19 (by decide)).trans h19
-      have hstN := symRun_reloc hsGrindNextSym hsIndepGrindNext (CodeAt.sub hc.hs 121 2 (by decide)) u hupc (by trivial)
-      set u1 := hsGrindNextSym.res.st.toState u (hsGrindNextSym.res.pc.eval u + ((base + 0x1e4#64) - 0x1000#64))
+      have hstN := symRun_reloc hsGrindNextSym hsIndepGrindNext (CodeAt.sub hc.hs 109 2 (by decide)) u hupc (by trivial)
+      set u1 := hsGrindNextSym.res.st.toState u (hsGrindNextSym.res.pc.eval u + ((base + 0x1b4#64) - 0x1000#64))
       have hu1pr : RegsPreserved [.x18] u u1 := regsPreserved_of_sym hsPresGrindNext u _
       have hu1m : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil hsMemGrindNext u _
       have hu1pr_s : RegsPreserved hsGrindClob s u1 :=
@@ -521,19 +523,19 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
       have hu1_18 : u1.getReg .x18 = BitVec.ofNat 64 (ctr + 1) := by
         rw [SymState.toState_getReg]; dsimp only [hsGrindNextSym.res, RegFile.get, E.eval, BinOp.eval]
         rw [hu18, hctr1_bv]
-      have hu1pc : u1.pc = base + (if rem' = 0 then 0x1ec#64 else 0x190#64) := by
+      have hu1pc : u1.pc = base + (if rem' = 0 then 0x1bc#64 else 0x160#64) := by
         rw [SymState.toState_pc]; dsimp only [hsGrindNextSym.res]
         by_cases hr0 : rem' = 0
         · rw [if_pos hr0, sgEval_ite_false (by
             dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hu18, hu19, hctr1_bv]
             simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : ctr + 1 < 2 ^ 64),
               bv_ofNat_toNat_of_lt (by omega : htMaxCtr ly < 2 ^ 64)]; omega)]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x1e4#64 0x1008#64 0x1ec#64 (by decide)
+          dsimp only [E.eval]; exact bv_reloc_off base 0x1b4#64 0x1008#64 0x1bc#64 (by decide)
         · rw [if_neg hr0, sgEval_ite_true (by
             dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hu18, hu19, hctr1_bv]
             simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : ctr + 1 < 2 ^ 64),
               bv_ofNat_toNat_of_lt (by omega : htMaxCtr ly < 2 ^ 64)]; omega)]
-          dsimp only [E.eval]; exact bv_reloc_off base 0x1e4#64 0x0fac#64 0x190#64 (by decide)
+          dsimp only [E.eval]; exact bv_reloc_off base 0x1b4#64 0x0fac#64 0x160#64 (by decide)
       obtain ⟨hro1, hdpA1, hdpB1, hcum1⟩ := hsGrind_env hly hspLo hspHi hu1m_s hro hdpA hdpB hcum
       have hrec := ih (ctr + 1) kk (by omega) (by omega) u1 hu1pc hro1 hdpA1 hdpB1 hcum1
         (htail_of s u1 hu1m_s htail)
@@ -548,12 +550,12 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
           by dsimp only [ExecCost.add, hsGrindNextSym.res] at *; omega,
           by dsimp only [ExecCost.add, hsGrindNextSym.res] at *; omega⟩)
     -- 1. Build HBUF[0] and ecall (`100..108`)
-    have hstPre := symRun_reloc hsGrindPreSym hsIndepGrindPre (CodeAt.sub hc.hs 100 8 (by decide)) s hpc
+    have hstPre := symRun_reloc hsGrindPreSym hsIndepGrindPre (CodeAt.sub hc.hs 88 8 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, hsGrindPreSym.res, Oblig.holds, Addr.eval, E.eval])
-    set s1 := hsGrindPreSym.res.st.toState s (hsGrindPreSym.res.pc.eval s + ((base + 0x190#64) - 0x1000#64))
-    have hs1pc : s1.pc = base + 0x1b0#64 := by
+    set s1 := hsGrindPreSym.res.st.toState s (hsGrindPreSym.res.pc.eval s + ((base + 0x160#64) - 0x1000#64))
+    have hs1pc : s1.pc = base + 0x180#64 := by
       rw [SymState.toState_pc]; dsimp only [hsGrindPreSym.res, E.eval]
-      exact bv_reloc_off base 0x190#64 0x1020#64 0x1b0#64 (by decide)
+      exact bv_reloc_off base 0x160#64 0x1020#64 0x180#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12] s s1 := regsPreserved_of_sym hsPresGrindPre s _
     have hs1m : MemEqOutside [(0x1000, 0x1008)] s s1 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [hsGrindPreSym.res] at hkv
@@ -565,7 +567,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
     have hs1_11 : s1.getReg .x11 = 64#64 := by rw [SymState.toState_getReg]; rfl
     have hs1_12 : s1.getReg .x12 = ADDR_HOUT := by rw [SymState.toState_getReg]; rfl
     have hf_ec : fetch image s1 = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at hc.hs 108 0x00000073#32 rfl s1 (by rw [hs1pc]), decode_ecall]
+      rw [CodeAt.fetch_at hc.hs 96 0x00000073#32 rfl s1 (by rw [hs1pc]), decode_ecall]
     have hv_ec : hashArgumentsValid s1 = true :=
       hashArgumentsValid_of s1 ADDR_HBUF ADDR_HOUT 1 hs1_10 hs1_11 hs1_12 le_rfl (by decide) (by decide) (by decide) (by decide)
     have hq_ec : hashInput s1 = wireHWots ly tree lf ctr curL curR := by
@@ -601,7 +603,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
       (fun s2 ans _ hP2 _ => by
         obtain ⟨c2', ⟨hs2eq, _⟩, _, rfl⟩ := hP2
         subst hs2eq
-        have hs2pc : (writeHash s1 ans).pc = base + 0x1b4#64 := by rw [writeHash_pc, hs1pc]; decide
+        have hs2pc : (writeHash s1 ans).pc = base + 0x184#64 := by rw [writeHash_pc, hs1pc]; decide
         have hs2m_s3 : MemEqOutside [(0x1000, 0x1008), (0x1040, 0x1060), (0x1070 + 8 * ly, 0x1070 + 8 * ly + 8)]
             s (writeHash s1 ans) :=
           (hs1m.sgWeaken (by intro r hr; simp at hr; subst hr; exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩)).trans
@@ -618,7 +620,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         have hs2_27 : (writeHash s1 ans).getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
           rw [writeHash_getReg, hs1pr .x27 (by simp), h27]
         -- 2. Load HOUT[0..16] & HT_META[ly].{N_lo, N_hi, M_barrett} (`109..114`), call `divmod_144_nhtx` (`115`)
-        have hstLd := symRun_reloc hsGrindLdSym hsIndepGrindLd (CodeAt.sub hc.hs 109 6 (by decide)) (writeHash s1 ans) hs2pc
+        have hstLd := symRun_reloc hsGrindLdSym hsIndepGrindLd (CodeAt.sub hc.hs 97 6 (by decide)) (writeHash s1 ans) hs2pc
           (by dsimp only [Result.obligs, Oblig.all, hsGrindLdSym.res, Oblig.holds, Addr.eval, E.eval]
               rw [hs2_12, hs2_27]
               refine ⟨bgsAccessValid8 (by rw [hmetaOff 88 (by omega) rfl]; omega) (by rw [hmetaOff 88 (by omega) rfl]; omega),
@@ -626,17 +628,17 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
                       bgsAccessValid8 (by rw [hmetaOff 72 (by omega) rfl]; omega) (by rw [hmetaOff 72 (by omega) rfl]; omega),
                       by decide, by decide, by decide⟩)
         set s3 := hsGrindLdSym.res.st.toState (writeHash s1 ans)
-          (hsGrindLdSym.res.pc.eval (writeHash s1 ans) + ((base + 0x1b4#64) - 0x1000#64))
-        have hs3pc : s3.pc = base + 0x1cc#64 := by
+          (hsGrindLdSym.res.pc.eval (writeHash s1 ans) + ((base + 0x184#64) - 0x1000#64))
+        have hs3pc : s3.pc = base + 0x19c#64 := by
           rw [SymState.toState_pc]; dsimp only [hsGrindLdSym.res, E.eval]
-          exact bv_reloc_off base 0x1b4#64 0x1018#64 0x1cc#64 (by decide)
+          exact bv_reloc_off base 0x184#64 0x1018#64 0x19c#64 (by decide)
         have hs3pr2 : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] (writeHash s1 ans) s3 :=
           regsPreserved_of_sym hsPresGrindLd _ _
         have hs3m2 : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := SymState.memEq_of_nil hsMemGrindLd _ _
-        have hjal := sg_jal hc.hs 115 0xb65fe0ef#32 0x1feb64#21 rfl rfl s3 hs3pc
-        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1feb64#21)
+        have hjal := sg_jal hc.hs 103 0xc79fe0ef#32 0x1fec78#21 rfl rfl s3 hs3pc
+        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1fec78#21)
         have hs4pc : s4.pc = SG_PC_divmod_144_nhtx := by dsimp only [s4, MachineState.setPC]; rw [hs3pc]; decide
-        have hs4_ra : s4.getReg .x1 = base + 0x1d0#64 := by
+        have hs4_ra : s4.getReg .x1 = base + 0x1a0#64 := by
           dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc]; decide
         obtain ⟨s5, kDm, cycDm, hkDm, hcycDm, hstDm, hs5pc, hs5_10, hs5_11, hs5_12, hs5pr4, hs5m4⟩ :=
           divmod144_spec hc.dm144 s4 hs4pc ly (ans.extractLsb' 0 64) (ans.extractLsb' 64 64) (ans.extractLsb' 128 64)
@@ -658,7 +660,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         have hXeq : (ans.extractLsb' 0 64).toNat + (ans.extractLsb' 64 64).toNat * 2 ^ 64 +
             ((ans.extractLsb' 128 64).toNat % 2 ^ 16) * 2 ^ 128 = hWotsX144 ans := (hWotsX144_eq_words ans).symm
         rw [hXeq] at hs5_10 hs5_11 hs5_12
-        have hs5pc' : s5.pc = base + 0x1d0#64 := by rw [hs5pc, hs4_ra]; decide
+        have hs5pc' : s5.pc = base + 0x1a0#64 := by rw [hs5pc, hs4_ra]; decide
         have hs5pr_s : RegsPreserved callerClob s s5 := by
           intro r hr
           have hne1 : r ≠ .x1 := fun h => hr (h ▸ by decide)
@@ -689,29 +691,29 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         have hs5_m48 : s5.getMem (DATA_BASE + BitVec.ofNat 64 (128 * ly) + 48#64) = BitVec.ofNat 64 (htCarryT ly) :=
           (hro5.htMeta ly hly).2.2.2.2.2.2.1
         -- 3. Check `Q < K_T_lim` (`116..117`)
-        have hstC1 := symRun_reloc hsGrindChk1Sym hsIndepGrindChk1 (CodeAt.sub hc.hs 116 2 (by decide)) s5 hs5pc'
+        have hstC1 := symRun_reloc hsGrindChk1Sym hsIndepGrindChk1 (CodeAt.sub hc.hs 104 2 (by decide)) s5 hs5pc'
           (by dsimp only [Result.obligs, Oblig.all, hsGrindChk1Sym.res, Oblig.holds, Addr.eval, E.eval]
               rw [hs5_2]; exact bgsAccessValid8 (by rw [h152N]; omega) (by rw [h152N]; omega))
-        set s6 := hsGrindChk1Sym.res.st.toState s5 (hsGrindChk1Sym.res.pc.eval s5 + ((base + 0x1d0#64) - 0x1000#64))
+        set s6 := hsGrindChk1Sym.res.st.toState s5 (hsGrindChk1Sym.res.pc.eval s5 + ((base + 0x1a0#64) - 0x1000#64))
         have hs6pr5 : RegsPreserved [.x5] s5 s6 := regsPreserved_of_sym hsPresGrindChk1 s5 _
         have hs6m5 : ∀ a, s6.getMem a = s5.getMem a := SymState.memEq_of_nil hsMemGrindChk1 s5 _
         have hQlt64 : hWotsX144 ans / N_HTX ly < 2 ^ 64 := hWots_q_lt64 ly ans
         -- Split on `Q < K_HIT_144 * htCarryT ly`
         by_cases hQlt : hWotsX144 ans / N_HTX ly < K_HIT_144 * htCarryT ly
         · have hXlt : hWotsX144 ans < K_HIT_144 * htCarryT ly * N_HTX ly := (hWots_q_lt_iff ly _).mp hQlt
-          have hs6pc : s6.pc = base + 0x1d8#64 := by
+          have hs6pc : s6.pc = base + 0x1a8#64 := by
             rw [SymState.toState_pc]; dsimp only [hsGrindChk1Sym.res]
             rw [sgEval_ite_false (by
               dsimp only [CmpOp.eval, E.eval, Addr.eval, BinOp.eval]
               rw [hs5_10, hs5_2, hs5_m152]
               simp [BitVec.ult, bv_ofNat_toNat_of_lt hQlt64, bv_ofNat_toNat_of_lt hktLt]; omega)]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x1d0#64 0x1008#64 0x1d8#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base 0x1a0#64 0x1008#64 0x1a8#64 (by decide)
           -- 4. Check `Q % T_carry == targetT` (`118..120`), `T_carry` from the rodata row (`ld t1,48(s11)`)
-          have hstC2 := symRun_reloc hsGrindChk2Sym hsIndepGrindChk2 (CodeAt.sub hc.hs 118 3 (by decide)) s6 hs6pc
+          have hstC2 := symRun_reloc hsGrindChk2Sym hsIndepGrindChk2 (CodeAt.sub hc.hs 106 3 (by decide)) s6 hs6pc
             (by dsimp only [Result.obligs, Oblig.all, hsGrindChk2Sym.res, Oblig.holds, Addr.eval, E.eval]
                 rw [hs6pr5 .x27 (by simp), hs5_27]
                 exact bgsAccessValid8 (by rw [hmetaOff 48 (by omega) rfl]; omega) (by rw [hmetaOff 48 (by omega) rfl]; omega))
-          set s7 := hsGrindChk2Sym.res.st.toState s6 (hsGrindChk2Sym.res.pc.eval s6 + ((base + 0x1d8#64) - 0x1000#64))
+          set s7 := hsGrindChk2Sym.res.st.toState s6 (hsGrindChk2Sym.res.pc.eval s6 + ((base + 0x1a8#64) - 0x1000#64))
           have hs7pr6 : RegsPreserved [.x6, .x7] s6 s7 := regsPreserved_of_sym hsPresGrindChk2 s6 _
           have hs7m6 : ∀ a, s7.getMem a = s5.getMem a := fun a => (SymState.memEq_of_nil hsMemGrindChk2 s6 _ a).trans (hs6m5 a)
           have hrem_eq : rv64_remu (BitVec.ofNat 64 (hWotsX144 ans / N_HTX ly)) (BitVec.ofNat 64 (htCarryT ly)) =
@@ -729,22 +731,22 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             have hrk : hWotsX144 ans % N_HTX ly < N_HTX ly := Nat.mod_lt _ (nHtx_pos ly)
             have hdec : decodeHWotsTarget ly targetT ans = some (unrankWots ly (hWotsX144 ans % N_HTX ly)) := by
               unfold decodeHWotsTarget decodeHWotsCarry; simp [hXlt, hCeq]
-            have hs7pc : s7.pc = base + 0x1f4#64 := by
+            have hs7pc : s7.pc = base + 0x1c4#64 := by
               rw [SymState.toState_pc]; dsimp only [hsGrindChk2Sym.res]
               rw [sgEval_ite_true (by
                 dsimp only [CmpOp.eval, E.eval, Addr.eval, BinOp.eval]
                 rw [hs6pr5 .x10 (by simp), hs5_10, hs6pr5 .x27 (by simp), hs5_27, hs6m5, hs5_m48,
                   hs6pr5 .x8 (by simp), hs5_8, hrem_eq, hCeq]; simp)]
-              dsimp only [E.eval]; exact bv_reloc_off base 0x1d8#64 0x101c#64 0x1f4#64 (by decide)
+              dsimp only [E.eval]; exact bv_reloc_off base 0x1a8#64 0x101c#64 0x1c4#64 (by decide)
             have hs7_20 : s7.getReg .x20 = BitVec.ofNat 64 ly := (hs7pr_s .x20 (by decide)).trans h20
-            have hstHP := symRun_reloc hsHitPreSym hsIndepHitPre (CodeAt.sub hc.hs 125 6 (by decide)) s7 hs7pc
+            have hstHP := symRun_reloc hsHitPreSym hsIndepHitPre (CodeAt.sub hc.hs 113 6 (by decide)) s7 hs7pc
               (by dsimp only [Result.obligs, Oblig.all, hsHitPreSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
                   rw [sg_sh_3, hs7_20, hctrs_eq]
                   exact bgsAccessValid8 (by rw [hctrs_n]; omega) (by rw [hctrs_n]; omega))
-            set s8 := hsHitPreSym.res.st.toState s7 (hsHitPreSym.res.pc.eval s7 + ((base + 0x1f4#64) - 0x1000#64))
-            have hs8pc : s8.pc = base + 0x20c#64 := by
+            set s8 := hsHitPreSym.res.st.toState s7 (hsHitPreSym.res.pc.eval s7 + ((base + 0x1c4#64) - 0x1000#64))
+            have hs8pc : s8.pc = base + 0x1dc#64 := by
               rw [SymState.toState_pc]; dsimp only [hsHitPreSym.res, E.eval]
-              exact bv_reloc_off base 0x1f4#64 0x1018#64 0x20c#64 (by decide)
+              exact bv_reloc_off base 0x1c4#64 0x1018#64 0x1dc#64 (by decide)
             have hs8pr : RegsPreserved [.x5, .x6, .x10] s7 s8 := regsPreserved_of_sym hsPresHitPre s7 _
             have hs8m : MemEqOutside [(0x1070 + 8 * ly, 0x1070 + 8 * ly + 8)] s7 s8 := by
               apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [hsHitPreSym.res] at hkv
@@ -757,10 +759,10 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
               exact (hs7pr_s .x18 (by decide)).trans h18
             have hs8_10 : s8.getReg .x10 = BitVec.ofNat 64 ly := by
               rw [SymState.toState_getReg]; dsimp only [hsHitPreSym.res, RegFile.get, E.eval]; exact hs7_20
-            have hjal2 := sg_jal hc.hs 131 0xd95ff0ef#32 0x1ffd94#21 rfl rfl s8 hs8pc
-            set s9 := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 0x1ffd94#21)
+            have hjal2 := sg_jal hc.hs 119 0xdc5ff0ef#32 0x1ffdc4#21 rfl rfl s8 hs8pc
+            set s9 := (s8.setReg .x1 (s8.pc + 4#64)).setPC (s8.pc + signExtend21 0x1ffdc4#21)
             have hs9pc : s9.pc = SG_PC_unrank_chk := by dsimp only [s9, MachineState.setPC]; rw [hs8pc]; decide
-            have hs9_ra : s9.getReg .x1 = base + 0x210#64 := by
+            have hs9_ra : s9.getReg .x1 = base + 0x1e0#64 := by
               dsimp only [s9]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs8pc]; decide
             have hs9_r : ∀ r, r ≠ .x1 → r ∉ [.x5, .x6, .x10] → s9.getReg r = s7.getReg r := fun r h1 h2 => by
               dsimp only [s9]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h1)]
@@ -796,7 +798,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
               rw [hs9_r r h1 h2]; exact hs7pr_s r hr
             -- 5. `unrank_chk` (3 exits)
             obtain ⟨stU, cycU, t, hstU, hstUle, hcycUle, htpr, htm, htdigs, hts1i, hacc, hfail, hskip⟩ :=
-              unrank_chk_spec hc.uc hc.uwm hc.dm128 ly (hWotsX144 ans % N_HTX ly) k hly hrk hk sp192 hsp8 hspLo
+              unrank_chk_spec hc.uc hc.uwm hc.dm128 hc.milli ly (hWotsX144 ans % N_HTX ly) k hly hrk hk sp192 hsp8 hspLo
                 (by omega) s9 hs9pc hro9 hdpA9 hdpB9 hcum9 hs9_2 hs9_10 hs9_11 hs9_12 hs9_25 hs9_26 hs9_168
             have htm_s : MemEqOutside (hsGrindMemRange ly sp192) s t := hs9m_s.trans (htm.sgWeaken hsubUC)
             have htpr_s : RegsPreserved callerClob s t := hs9pr_s.sgComp htpr
@@ -825,13 +827,13 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
                 obtain ⟨htpc, _⟩ := hfail hok hk0
                 subst hk0
                 rw [skipCont_fail hdec hok]
-                have htpc' : t.pc = base + 0x1ec#64 := by rw [htpc, hs9_ra]; decide
-                have hstF := symRun_reloc hsGrindFailSym hsIndepGrindFail (CodeAt.sub hc.hs 123 1 (by decide)) t htpc' (by trivial)
-                set u1 := hsGrindFailSym.res.st.toState t (hsGrindFailSym.res.pc.eval t + ((base + 0x1ec#64) - 0x1000#64))
-                have hu1pc : u1.pc = base + 0x1f0#64 := by
+                have htpc' : t.pc = base + 0x1bc#64 := by rw [htpc, hs9_ra]; decide
+                have hstF := symRun_reloc hsGrindFailSym hsIndepGrindFail (CodeAt.sub hc.hs 111 1 (by decide)) t htpc' (by trivial)
+                set u1 := hsGrindFailSym.res.st.toState t (hsGrindFailSym.res.pc.eval t + ((base + 0x1bc#64) - 0x1000#64))
+                have hu1pc : u1.pc = base + 0x1c0#64 := by
                   rw [SymState.toState_pc]; dsimp only [hsGrindFailSym.res, E.eval]
-                  exact bv_reloc_off base 0x1ec#64 0x1004#64 0x1f0#64 (by decide)
-                have hj := Steps.of_j (by rw [CodeAt.fetch_at hc.hs 124 0x1d40006f#32 rfl u1 (by rw [hu1pc])]; rfl)
+                  exact bv_reloc_off base 0x1bc#64 0x1004#64 0x1c0#64 (by decide)
+                have hj := Steps.of_j (by rw [CodeAt.fetch_at hc.hs 112 0x1d40006f#32 rfl u1 (by rw [hu1pc])]; rfl)
                 have hu1pr : RegsPreserved [.x10] t u1 := regsPreserved_of_sym hsPresGrindFail t _
                 have hu1m : ∀ a, u1.getMem a = t.getMem a := SymState.memEq_of_nil hsMemGrindFail t _
                 refine (SimRun.of_steps_val none ((hchain.trans hstF).trans hj)).conseq
@@ -852,7 +854,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
                 obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
                 obtain ⟨htpc, ht168⟩ := hskip hok hkpos
                 rw [skipCont_skip hdec hok k']
-                have htpc' : t.pc = base + 0x1e4#64 := by rw [htpc, hs9_ra]; decide
+                have htpc' : t.pc = base + 0x1b4#64 := by rw [htpc, hs9_ra]; decide
                 have hcont := hmissCont k' t (by omega) htpc' htpr_s htm_s (by rw [ht168, Nat.add_sub_cancel])
                 exact (SimRun.steps_then hchain hcont).conseq (by dsimp only [hsGrindLdSym.res, hsGrindChk1Sym.res, hsGrindChk2Sym.res, hsHitPreSym.res]; rw [hHIT]; omega) (by
                   rintro t' res c ⟨c', ⟨htpr', htm', htmatch', hst', hcyc'⟩, _, rfl⟩ _
@@ -867,13 +869,13 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
               intro h; have := congrArg BitVec.toNat h
               rw [bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ hTpos) hTLt),
                   bv_ofNat_toNat_of_lt (lt_trans htgt hTLt)] at this; exact hCeq this
-            have hs7pc : s7.pc = base + 0x1e4#64 := by
+            have hs7pc : s7.pc = base + 0x1b4#64 := by
               rw [SymState.toState_pc]; dsimp only [hsGrindChk2Sym.res]
               rw [sgEval_ite_false (by
                 dsimp only [CmpOp.eval, E.eval, Addr.eval, BinOp.eval]
                 rw [hs6pr5 .x10 (by simp), hs5_10, hs6pr5 .x27 (by simp), hs5_27, hs6m5, hs5_m48,
                   hs6pr5 .x8 (by simp), hs5_8, hrem_eq]; simp [hneC])]
-              dsimp only [E.eval]; exact bv_reloc_off base 0x1d8#64 0x100c#64 0x1e4#64 (by decide)
+              dsimp only [E.eval]; exact bv_reloc_off base 0x1a8#64 0x100c#64 0x1b4#64 (by decide)
             have hrunM := SimRun.steps_then ((((hstLd.trans hjal).trans hstDm).trans hstC1).trans hstC2)
               (hmissCont k s7 le_rfl hs7pc hs7pr_s hs7m_s ((hs7m6 _).trans hs5_m168))
             exact hrunM.conseq (by dsimp only [hsGrindLdSym.res, hsGrindChk1Sym.res, hsGrindChk2Sym.res]; omega) (by
@@ -886,13 +888,13 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
           have hdec : decodeHWotsTarget ly targetT ans = none := by
             unfold decodeHWotsTarget decodeHWotsCarry; simp [hXge]
           rw [skipCont_none hdec]
-          have hs6pc : s6.pc = base + 0x1e4#64 := by
+          have hs6pc : s6.pc = base + 0x1b4#64 := by
             rw [SymState.toState_pc]; dsimp only [hsGrindChk1Sym.res]
             rw [sgEval_ite_true (by
               dsimp only [CmpOp.eval, E.eval, Addr.eval, BinOp.eval]
               rw [hs5_10, hs5_2, hs5_m152]
               simp [BitVec.ult, bv_ofNat_toNat_of_lt hQlt64, bv_ofNat_toNat_of_lt hktLt]; omega)]
-            dsimp only [E.eval]; exact bv_reloc_off base 0x1d0#64 0x1014#64 0x1e4#64 (by decide)
+            dsimp only [E.eval]; exact bv_reloc_off base 0x1a0#64 0x1014#64 0x1b4#64 (by decide)
           have hs6pr_s : RegsPreserved callerClob s s6 := hs5pr_s.sgComp (hs6pr5.sgWeaken (by decide))
           have hs6m_s : MemEqOutside (hsGrindMemRange ly sp192) s s6 := fun a ha => (hs6m5 a).trans (hs5m_s a ha)
           have hrunM := SimRun.steps_then (((hstLd.trans hjal).trans hstDm).trans hstC1)

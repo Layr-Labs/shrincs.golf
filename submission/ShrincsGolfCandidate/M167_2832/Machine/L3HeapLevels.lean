@@ -27,10 +27,10 @@ set_option linter.unusedSimpArgs false
 open ShrincsGolfCandidate.M167_2832.Machine.L3HeapLeaves
 open ShrincsGolfCandidate.M167_2832.Machine.SgIdealInv
 
-private def bl3Zero36     : List (BitVec 32) := (CODE_build_l3_heap.drop 36).take 1
-private def bl3IdxPrep    : List (BitVec 32) := (CODE_build_l3_heap.drop 37).take 16
-private def bl3IdxStore   : List (BitVec 32) := (CODE_build_l3_heap.drop 55).take 7
-private def bl3LvlNext    : List (BitVec 32) := (CODE_build_l3_heap.drop 62).take 4
+private def bl3Zero36     : List (BitVec 32) := (CODE_build_l3_heap.drop 25).take 1
+private def bl3IdxPrep    : List (BitVec 32) := (CODE_build_l3_heap.drop 26).take 16
+private def bl3IdxStore   : List (BitVec 32) := (CODE_build_l3_heap.drop 44).take 7
+private def bl3LvlNext    : List (BitVec 32) := (CODE_build_l3_heap.drop 51).take 4
 
 shrincs_block bl3Zero36Sym     := symRun {} bl3Zero36     0x1000#64 5
 shrincs_block bl3IdxPrepSym    := symRun {} bl3IdxPrep    0x1000#64 20
@@ -54,7 +54,7 @@ private theorem bl3MemZero36  : bl3Zero36Sym.res.st.mem  = [] := rfl
 private theorem bl3MemIdxPrep : bl3IdxPrepSym.res.st.mem = [] := rfl
 private theorem bl3MemLvlNext : bl3LvlNextSym.res.st.mem = [] := rfl
 
-/-! ### Phase 2: Merkle Reduction (`37..61` -> `htMerklePairL3M`, `36..65` -> `buildL3LevelsM`) -/
+/-! ### Phase 2: Merkle Reduction (`26..50` -> `htMerklePairL3M`, `25..54` -> `buildL3LevelsM`) -/
 
 private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
     (hc : HtLeafCode image baseHnm)
@@ -64,7 +64,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       idx + (rem + 1) = cnt →
       rest.length = 2 * (rem + 1) →
       acc.length = idx →
-      s.pc = baseHnm + 0x504#64 + BitVec.ofNat 64 (4 * 37) →
+      s.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 26) →
       s.getReg .x9  = BitVec.ofNat 64 h →
       s.getReg .x18 = BitVec.ofNat 64 cnt →
       s.getReg .x19 = BitVec.ofNat 64 idx →
@@ -74,7 +74,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
         InMerkle 1 (acc.reverse.getD j 0)) →
       SimRun image s (htMerklePairL3M h idx rest acc) ((rem + 1) * 78)
         (fun t nxt c =>
-          t.pc = baseHnm + 0x504#64 + BitVec.ofNat 64 (4 * 62) ∧
+          t.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 51) ∧
           nxt.length = cnt ∧
           (∀ j < cnt, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (cnt + j))) (nxt.getD j 0) ∧
             InMerkle 1 (nxt.getD j 0)) ∧
@@ -84,19 +84,19 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
           c.cycles = (rem + 1) * (79 + 2 * ORACLE_QUERY_RISCV_CYCLES) ∧
           c.blocks = 2 * (rem + 1) ∧
           c.calls = 2 * (rem + 1)) := by
-  set base := baseHnm + 0x504#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
-  have hsubIP : CodeAt image (base + BitVec.ofNat 64 (4 * 37)) bl3IdxPrep := by
-    simpa [bl3IdxPrep] using CodeAt.sub hcode 37 16 (by decide)
-  have hsubIS : CodeAt image (base + BitVec.ofNat 64 (4 * 55)) bl3IdxStore := by
-    simpa [bl3IdxStore] using CodeAt.sub hcode 55 7 (by decide)
+  have hsubIP : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) bl3IdxPrep := by
+    simpa [bl3IdxPrep] using CodeAt.sub hcode 26 16 (by decide)
+  have hsubIS : CodeAt image (base + BitVec.ofNat 64 (4 * 44)) bl3IdxStore := by
+    simpa [bl3IdxStore] using CodeAt.sub hcode 44 7 (by decide)
   intro cnt
   have hcnt_le : cnt ≤ 256 := by
     have : 8 - h ≤ 8 := by omega
     exact Nat.pow_le_pow_right (by decide) this
-  -- Helper for ONE iteration (`37..61`)
+  -- Helper for ONE iteration (`26..50`)
   have hOneIdx : ∀ (idx : Nat) (hidx : idx < cnt) (l r : Node) (s : MachineState),
-      s.pc = base + BitVec.ofNat 64 (4 * 37) →
+      s.pc = base + BitVec.ofNat 64 (4 * 26) →
       s.getReg .x9  = BitVec.ofNat 64 h →
       s.getReg .x18 = BitVec.ofNat 64 cnt →
       s.getReg .x19 = BitVec.ofNat 64 idx →
@@ -105,7 +105,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       NodeAt s (BitVec.ofNat 64 (0x50000 + 32 * (2 * cnt + 2 * idx + 1))) r →
       SimRun image s (htNodeHashM 3 0 idx h l r) 78
         (fun v ans c1 =>
-          v.pc = base + BitVec.ofNat 64 (4 * (if idx + 1 < cnt then 37 else 62)) ∧
+          v.pc = base + BitVec.ofNat 64 (4 * (if idx + 1 < cnt then 26 else 51)) ∧
           v.getReg .x19 = BitVec.ofNat 64 (idx + 1) ∧
           NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (cnt + idx))) (merkleNodeOf 1 ans) ∧
           RegsPreserved bl3IdxClob s v ∧
@@ -139,18 +139,18 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
         l3_slot_valid (2 * cnt + 2 * idx) 8  (by omega) (by decide) (by decide) (by omega),
         by simpa using l3_slot_valid (2 * cnt + 2 * idx) 0 (by omega) (by decide) (by decide) (by omega)⟩
     have hstIP := symRun_reloc bl3IdxPrepSym bl3IndepIdxPrep hsubIP s hpc hoblIP
-    set u0 := bl3IdxPrepSym.res.st.toState s (bl3IdxPrepSym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 37)) - 0x1000#64)) with hu0
-    have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 53) := by
+    set u0 := bl3IdxPrepSym.res.st.toState s (bl3IdxPrepSym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 26)) - 0x1000#64)) with hu0
+    have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 42) := by
       rw [hu0, SymState.toState_pc]; dsimp only [bl3IdxPrepSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
     have hregIP : RegsPreserved (.x21 :: callerClob) s u0 := SymState.regsPreserved bl3PresIdxPrep s _
     have hmemIP : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil bl3MemIdxPrep s _
-    -- `jal ra, hash_merge_m` (`53`)
-    have hf_hcallM : fetch image u0 = some (.base (.JAL .x1 0x1ffa5c#21)) := by
-      rw [CodeAt.fetch_at hcode 53 0xa5dff0ef#32 rfl u0 hu0pc]; rfl
+    -- `jal ra, hash_merge_m` (`42`)
+    have hf_hcallM : fetch image u0 = some (.base (.JAL .x1 0x1ffb1c#21)) := by
+      rw [CodeAt.fetch_at hcode 42 0xb1dff0ef#32 rfl u0 hu0pc]; rfl
     have hcallM := Steps.of_jal_ra hf_hcallM
-    set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffa5c#21) with hu1
+    set u1 := (u0.setReg .x1 (u0.pc + 4#64)).setPC (u0.pc + signExtend21 0x1ffb1c#21) with hu1
     have hu1pc : u1.pc = baseHnm + 0x34#64 := by
-      change u0.pc + signExtend21 0x1ffa5c#21 = baseHnm + 0x34#64
+      change u0.pc + signExtend21 0x1ffb1c#21 = baseHnm + 0x34#64
       rw [hu0pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
       exact congrArg (baseHnm + ·) (by decide)
     have hhdr : u1.getReg .x10 = packHdr0 0 KIND_H_HT 3 idx h 0 0 := by
@@ -158,12 +158,12 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
         hu0, SymState.toState_getReg]; dsimp only [bl3IdxPrepSym.res, RegFile.get, E.eval, BinOp.eval]
       rw [hs1, hs3, show (16#64 : Word).toNat % 64 = 16 from rfl, show (28#64 : Word).toNat % 64 = 28 from rfl]
       exact packHdr0_hHt3 idx h (by omega) (by omega)
-    have hmerge := mergeRep_spec (ret := base + BitVec.ofNat 64 (4 * 54)) hc.rep hc.hmm u1 hu1pc
+    have hmerge := mergeRep_spec (ret := base + BitVec.ofNat 64 (4 * 43)) hc.rep hc.hmm u1 hu1pc
       (by rw [hu1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu0pc,
-            BitVec.add_assoc, show BitVec.ofNat 64 (4 * 53) + 4#64 = BitVec.ofNat 64 (4 * 54) from by decide,
-            bv_ret_align hcode 54])
-      (off := 0x1350#21)
-      (fun u hu => by rw [CodeAt.fetch_at hcode 54 0x350010ef#32 rfl u hu]; rfl)
+            BitVec.add_assoc, show BitVec.ofNat 64 (4 * 42) + 4#64 = BitVec.ofNat 64 (4 * 43) from by decide,
+            bv_ret_align hcode 43])
+      (off := 0x16a0#21)
+      (fun u hu => by rw [CodeAt.fetch_at hcode 43 0x6a0010ef#32 rfl u hu]; rfl)
       (by rw [hbase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (baseHnm + ·) (by decide))
       KIND_H_HT 3 0 idx h (by decide) l r hhdr
@@ -193,7 +193,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       (htNodeHashM_L3 (by omega) 0 idx l r).symm] at hrunM
     have hfin := SimRun.then_exists_steps hrunM (k := 7)
       (Q := fun v ans c1 =>
-        v.pc = base + BitVec.ofNat 64 (4 * (if idx + 1 < cnt then 37 else 62)) ∧
+        v.pc = base + BitVec.ofNat 64 (4 * (if idx + 1 < cnt then 26 else 51)) ∧
         v.getReg .x19 = BitVec.ofNat 64 (idx + 1) ∧
         NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (cnt + idx))) (merkleNodeOf 1 ans) ∧
         RegsPreserved bl3IdxClob s v ∧
@@ -202,10 +202,10 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
         c1.blocks = 2 ∧ c1.calls = 2)
       (fun u4 ans c1 hP1 _ => by
         obtain ⟨c1', ⟨hu4pc, hu4_10, hu4_11, hu4_12, hregM, hmemM, rfl⟩, _, rfl⟩ := hP1
-        have hu4pc' : u4.pc = base + BitVec.ofNat 64 (4 * 55) := by
-          rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 54) + 4#64 = BitVec.ofNat 64 (4 * 55) from by decide,
-            bv_ret_align hcode 55]
-        -- `bl3IdxStore` (`55..61`, 7 steps)
+        have hu4pc' : u4.pc = base + BitVec.ofNat 64 (4 * 44) := by
+          rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 43) + 4#64 = BitVec.ofNat 64 (4 * 44) from by decide,
+            bv_ret_align hcode 44]
+        -- `bl3IdxStore` (`44..50`, 7 steps)
         have hreg_u0_u4 : RegsPreserved callerClob u0 u4 := fun r hr => by
           have hr1 : Reg.x1 ≠ r := fun h => hr (by subst h; decide)
           have hrN : r ∉ houtNodeC1Clob := fun h => hr (by
@@ -231,7 +231,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
             l3_slot_valid (cnt + idx) 8 (by omega) (by decide) (by decide) (by omega),
             by simpa using l3_slot_valid (cnt + idx) 0 (by omega) (by decide) (by decide) (by omega)⟩
         have hstIS := symRun_reloc bl3IdxStoreSym bl3IndepIdxStore hsubIS u4 hu4pc' hoblIS
-        set v := bl3IdxStoreSym.res.st.toState u4 (bl3IdxStoreSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 55)) - 0x1000#64)) with hv
+        set v := bl3IdxStoreSym.res.st.toState u4 (bl3IdxStoreSym.res.pc.eval u4 + ((base + BitVec.ofNat 64 (4 * 44)) - 0x1000#64)) with hv
         have hidx1 : BitVec.ofNat 64 idx + 1#64 = BitVec.ofNat 64 (idx + 1) := by
           rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
         have hregIS : RegsPreserved [.x5, .x19] u4 v := SymState.regsPreserved bl3PresIdxStore u4 _
@@ -339,7 +339,7 @@ private theorem bl3IdxLoop_spec {image : Image} {baseHnm : Word}
       (ideal₂ := fun ans => htMerklePairL3M h (idx + 1) rest' (merkleNodeOf 1 ans :: acc))
       (m₂ := (rem' + 1) * 78)
       (P₂ := fun u _ _ t nxt c2 =>
-        t.pc = base + BitVec.ofNat 64 (4 * 62) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 51) ∧
         nxt.length = cnt ∧
         (∀ j < cnt, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (cnt + j))) (nxt.getD j 0) ∧
           InMerkle 1 (nxt.getD j 0)) ∧
@@ -416,7 +416,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
       h + (rem + 1) = 8 →
       cur.length = 2 ^ (9 - h) →
       acc.length = h + 1 →
-      s.pc = baseHnm + 0x504#64 + BitVec.ofNat 64 (4 * 36) →
+      s.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 25) →
       s.getReg .x9  = BitVec.ofNat 64 h →
       s.getReg .x18 = BitVec.ofNat 64 (2 ^ (8 - h)) →
       s.getReg .x20 = ADDR_L3_HEAP →
@@ -426,7 +426,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           InMerkle (l3LvlExtra k) ((acc.reverse.getD k []).getD j 0)) →
       SimRun image s (buildL3LevelsM (rem + 1) h cur acc) ((2 ^ (rem + 2) - 2) * 78 + (rem + 1) * 5)
         (fun t lvls c =>
-          t.pc = baseHnm + 0x504#64 + BitVec.ofNat 64 (4 * 66) ∧
+          t.pc = baseHnm + 0x470#64 + BitVec.ofNat 64 (4 * 55) ∧
           (L3HeapInMem t ⟨lvls⟩ ∧ L3HeapInMerkle ⟨lvls⟩) ∧
           RegsPreserved bl3LvlClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * (2 ^ (9 - h)))] s t ∧
@@ -434,21 +434,21 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
           c.cycles = (2 ^ (rem + 2) - 2) * (79 + 2 * ORACLE_QUERY_RISCV_CYCLES) + (rem + 1) * 5 ∧
           c.blocks = 2 * (2 ^ (rem + 2) - 2) ∧
           c.calls = 2 * (2 ^ (rem + 2) - 2)) := by
-  set base := baseHnm + 0x504#64 with hbase
+  set base := baseHnm + 0x470#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
-  have hsubZ36 : CodeAt image (base + BitVec.ofNat 64 (4 * 36)) bl3Zero36 := by
-    simpa [bl3Zero36] using CodeAt.sub hcode 36 1 (by decide)
-  have hsubLN : CodeAt image (base + BitVec.ofNat 64 (4 * 62)) bl3LvlNext := by
-    simpa [bl3LvlNext] using CodeAt.sub hcode 62 4 (by decide)
-  -- Single-insn `li s3, 0` (`36`)
-  have hStep36 : ∀ (s : MachineState), s.pc = base + BitVec.ofNat 64 (4 * 36) →
+  have hsubZ36 : CodeAt image (base + BitVec.ofNat 64 (4 * 25)) bl3Zero36 := by
+    simpa [bl3Zero36] using CodeAt.sub hcode 25 1 (by decide)
+  have hsubLN : CodeAt image (base + BitVec.ofNat 64 (4 * 51)) bl3LvlNext := by
+    simpa [bl3LvlNext] using CodeAt.sub hcode 51 4 (by decide)
+  -- Single-insn `li s3, 0` (`25`)
+  have hStep36 : ∀ (s : MachineState), s.pc = base + BitVec.ofNat 64 (4 * 25) →
       ∃ u : MachineState, Steps image s 1 1 u ∧
-        u.pc = base + BitVec.ofNat 64 (4 * 37) ∧
+        u.pc = base + BitVec.ofNat 64 (4 * 26) ∧
         u.getReg .x19 = 0#64 ∧ RegsPreserved [.x19] s u ∧ ∀ a, u.getMem a = s.getMem a := by
     intro s hpc
     have hst := symRun_reloc bl3Zero36Sym bl3IndepZero36 hsubZ36 s hpc
       (by dsimp only [Result.obligs, bl3Zero36Sym.res, Oblig.all])
-    set u := bl3Zero36Sym.res.st.toState s (bl3Zero36Sym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 36)) - 0x1000#64)) with hu
+    set u := bl3Zero36Sym.res.st.toState s (bl3Zero36Sym.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 25)) - 0x1000#64)) with hu
     refine ⟨u, Steps.of_eq hst rfl rfl, ?_, ?_, SymState.regsPreserved bl3PresZero36 s _,
       SymState.memEq_of_nil bl3MemZero36 s _⟩
     · rw [hu, SymState.toState_pc]; dsimp only [bl3Zero36Sym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
@@ -473,7 +473,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
     have hrun := SimRun.steps_then hst36 hidx
     have hfin := SimRun.then_exists_steps hrun (k := 4)
       (Q := fun v nxt c =>
-        v.pc = base + BitVec.ofNat 64 (4 * 66) ∧
+        v.pc = base + BitVec.ofNat 64 (4 * 55) ∧
         (L3HeapInMem v ⟨(nxt :: acc).reverse⟩ ∧ L3HeapInMerkle ⟨(nxt :: acc).reverse⟩) ∧
         RegsPreserved bl3LvlClob s v ∧
         MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * 4)] s v ∧
@@ -484,10 +484,10 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
         obtain ⟨c1', ⟨hu1pc, hnxtL, hnxtM, hregI, hmemI, hstI, hcycI, hblkI, hcalI⟩, _, rfl⟩ := hP1
         have hstLN := symRun_reloc bl3LvlNextSym bl3IndepLvlNext hsubLN u1 hu1pc
           (by dsimp only [Result.obligs, bl3LvlNextSym.res, Oblig.all])
-        set v := bl3LvlNextSym.res.st.toState u1 (bl3LvlNextSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 62)) - 0x1000#64)) with hv
+        set v := bl3LvlNextSym.res.st.toState u1 (bl3LvlNextSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 51)) - 0x1000#64)) with hv
         have hregLN : RegsPreserved [.x5, .x9, .x18] u1 v := SymState.regsPreserved bl3PresLvlNext u1 _
         have hmemLN : ∀ a, v.getMem a = u1.getMem a := SymState.memEq_of_nil bl3MemLvlNext u1 _
-        have hvpc : v.pc = base + BitVec.ofNat 64 (4 * 66) := by
+        have hvpc : v.pc = base + BitVec.ofNat 64 (4 * 55) := by
           rw [hv, SymState.toState_pc]; dsimp only [bl3LvlNextSym.res, E.eval, CmpOp.eval, BinOp.eval]
           simp only [hregI .x9 (by decide), hreg36 .x9 (by decide), hs1,
             show (BitVec.ofNat 64 7 + 1#64 : Word).ult 8#64 = false from by decide,
@@ -601,7 +601,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
     have hrun := SimRun.steps_then hst36 hidx
     have hfin := SimRun.then_exists_steps hrun (k := 4)
       (Q := fun v nxt c1 =>
-        v.pc = base + BitVec.ofNat 64 (4 * 36) ∧
+        v.pc = base + BitVec.ofNat 64 (4 * 25) ∧
         v.getReg .x9 = BitVec.ofNat 64 (h + 1) ∧
         v.getReg .x18 = BitVec.ofNat 64 (2 ^ (8 - (h + 1))) ∧
         nxt.length = 2 ^ (8 - h) ∧
@@ -616,7 +616,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
         obtain ⟨c1', ⟨hu1pc, hnxtL, hnxtM, hregI, hmemI, hstI, hcycI, hblkI, hcalI⟩, _, rfl⟩ := hP1
         have hstLN := symRun_reloc bl3LvlNextSym bl3IndepLvlNext hsubLN u1 hu1pc
           (by dsimp only [Result.obligs, bl3LvlNextSym.res, Oblig.all])
-        set v := bl3LvlNextSym.res.st.toState u1 (bl3LvlNextSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 62)) - 0x1000#64)) with hv
+        set v := bl3LvlNextSym.res.st.toState u1 (bl3LvlNextSym.res.pc.eval u1 + ((base + BitVec.ofNat 64 (4 * 51)) - 0x1000#64)) with hv
         have hregLN : RegsPreserved [.x5, .x9, .x18] u1 v := SymState.regsPreserved bl3PresLvlNext u1 _
         have hmemLN : ∀ a, v.getMem a = u1.getMem a := SymState.memEq_of_nil bl3MemLvlNext u1 _
         have hu1_9 : u1.getReg .x9 = BitVec.ofNat 64 h := by rw [hregI .x9 (by decide), hreg36 .x9 (by decide), hs1]
@@ -653,7 +653,7 @@ theorem bl3LvlLoop_spec {image : Image} {baseHnm : Word}
       (ideal₂ := fun nxt => buildL3LevelsM (rem' + 1) (h + 1) nxt (nxt :: acc))
       (m₂ := (2 ^ (rem' + 2) - 2) * 78 + (rem' + 1) * 5)
       (P₂ := fun v _ _ t lvls c2 =>
-        t.pc = base + BitVec.ofNat 64 (4 * 66) ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 55) ∧
         (L3HeapInMem t ⟨lvls⟩ ∧ L3HeapInMerkle ⟨lvls⟩) ∧
         RegsPreserved bl3LvlClob v t ∧
         MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * (2 ^ (9 - (h + 1))))] v t ∧

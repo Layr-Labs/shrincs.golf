@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHMsgProof
 import ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpProof
 import ShrincsGolfCandidate.M167_2832.Machine.SgWotsCumAProof
 import ShrincsGolfCandidate.M167_2832.Machine.BgsSignProof
-import ShrincsGolfCandidate.M167_2832.Machine.HtSignProof
-import ShrincsGolfCandidate.M167_2832.Machine.PackSigProof
+import ShrincsGolfCandidate.M167_2832.Machine.HtSign2Proof
+import ShrincsGolfCandidate.M167_2832.Machine.SgPackSig2Spec
 
 /-!
 # `M167_2832` Sign Trial-Loop Common Predicates & Glue (`SgTrialCommon.lean`)
@@ -39,8 +39,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsSignR11
 open ShrincsGolfCandidate.M167_2832.Machine.BgsSignProof
-open ShrincsGolfCandidate.M167_2832.Machine.SgHtSignGrind
-open ShrincsGolfCandidate.M167_2832.Machine.HtSignProof
+open ShrincsGolfCandidate.M167_2832.Machine.SgHs2Grind
+open ShrincsGolfCandidate.M167_2832.Machine.HtSign2Proof
 open ShrincsGolfCandidate.M167_2832.Machine.SgPackSigCommon
 
 set_option maxRecDepth 8000
@@ -57,13 +57,13 @@ structure SignCode (image : Image) : Prop where
   dp0   : CodeAt image SG_PC_build_dp0_only CODE_build_dp0_only
   cuma  : CodeAt image SG_PC_build_cum_a CODE_build_cum_a
   bgs   : BgsSignCode image
-  hts   : HtSignCode image
-  ps    : PackSigCode image
+  hts   : HtSign2Code image
+  ps    : SgPackSig2.PackSig2Code image
 
 theorem signCode_SG : SignCode signImage :=
   ⟨codeAt_SG_sg_start, htLeafCode_SG, codeAt_SG_divmod_128_64, codeAt_SG_check_hmsg,
    codeAt_SG_decode_hmsg_fields, codeAt_SG_build_dp0_only, codeAt_SG_build_cum_a,
-   bgsSignCode_SG, htSignCode_SG, PackSigCode.signImage⟩
+   bgsSignCode_SG, htSign2Code_SG, SgPackSig2.PackSig2Code.signImage⟩
 
 theorem sg_jal {image : Image} {base : Word} {code : List (BitVec 32)}
     (hc : CodeAt image base code) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)

@@ -96,7 +96,7 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     let smallVal := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat
     let ok := decide (smallVal < smallRadList.prod)
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ 21000 ∧ cyc ≤ 36000 ∧
+      st ≤ 21000 ∧ cyc ≤ 25600 ∧
       Steps image s st cyc t ∧
       t.pc = base + BitVec.ofNat 64 (4 * (if ok then 111 else 225)) ∧
       t.getReg .x19 = ADDR_SMALL_DIGS ∧
@@ -567,7 +567,7 @@ theorem unpackSig_small_spec {image : Image} {base : Word}
     (hst3bQ.trans (hst167.trans (hstTP.trans (hjal101.trans (hstDT.trans (hstTS.trans hstTC)))))))))))))))))))
   refine ⟨t, 6 + 36 * 42 + 2 + 1 + 17 + 7 + 362 * 11 + 3 + 1 + 320 + 8 + 3 + 1 + 320 + 10 + st167 + 3 + 1 + 24 + 3 + 6,
     6 + 36 * 42 + 2 + 1 + 17 + 7 + 620 * 11 + 3 + 1 + 554 + 20 + 3 + 1 + 554 + 16 + cyc167 + 3 + 1 + 36 + 6 + 6,
-    by clear * - hst167_le; omega, by clear * - hcyc167_le; omega,
+    by clear * - hst167_le; omega, by rw [us167Cyc_all] at hcyc167_le; clear * - hcyc167_le; omega,
     Steps.of_eq hstTot
       (by rw [show usSymLoadInit.res.steps = 6 from rfl, show usSymLoadLastPre.res.steps = 2 from rfl,
               show usSymHeadInit.res.steps = 7 from rfl, show usSym241aPre.res.steps = 3 from rfl,

@@ -5,7 +5,7 @@ namespace ShrincsGolfCandidate.M167_2832.Machine.Images
 open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.M167_2832
 
 private def signCode_0 : List (BitVec 32) := [
-  0x00000513#32, 0x025000ef#32, 0x00050437#32, 0x010004b7#32, 0x90048493#32, 0x0304b903#32, 0x000019b7#32, 0x38098993#32,
+  0x00000513#32, 0x51c020ef#32, 0x00050437#32, 0x010004b7#32, 0x90048493#32, 0x0304b903#32, 0x000019b7#32, 0x38098993#32,
   0x04043503#32, 0x04843583#32, 0x00090613#32, 0x1cd000ef#32, 0x00c9b023#32, 0x00a9b823#32, 0x00b9bc23#32, 0x06043503#32,
   0x06843583#32, 0x00090613#32, 0x1b1000ef#32, 0x00c9b423#32, 0x02a9b023#32, 0x02b9b423#32, 0x00010537#32, 0x00b00593#32,
   0x02b00613#32, 0x19a00693#32, 0x4ad000ef#32, 0x00028537#32, 0x00b00593#32, 0x04000613#32, 0x21800693#32, 0x499000ef#32,
@@ -331,6 +331,13 @@ private def signCode_9 : List (BitVec 32) := [
   0x000f5f03#32, 0x01e5e663#32, 0x000e8393#32, 0xfddff06f#32, 0x000e8e13#32, 0xfd5ff06f#32, 0x00038593#32, 0xd24fe06f#32
 ]
 
-def signCode : List (BitVec 32) := signCode_0 ++ signCode_1 ++ signCode_2 ++ signCode_3 ++ signCode_4 ++ signCode_5 ++ signCode_6 ++ signCode_7 ++ signCode_8 ++ signCode_9
+private def signCode_rodec : List (BitVec 32) := [
+  0xa6010593#32, 0xe8010693#32, 0x00000613#32, 0x00010703#32, 0x00110113#32, 0x07f77793#32, 0x00761613#32, 0x00f66633#32,
+  0xfe0746e3#32, 0x00c5b023#32, 0x00858593#32, 0xfcd5eee3#32, 0xff858593#32, 0x00011703#32, 0x00210113#32, 0x00a75793#32,
+  0x00f60633#32, 0x00075463#32, 0x00000613#32, 0x00c59023#32, 0x01f77793#32, 0x00f60633#32, 0x00c59123#32, 0x00575793#32,
+  0x01f7f793#32, 0x00f60633#32, 0x00c59223#32, 0x00658593#32, 0xfc25e2e3#32, 0xbe068113#32, 0xa90fe06f#32
+]
+
+def signCode : List (BitVec 32) := signCode_0 ++ signCode_1 ++ signCode_2 ++ signCode_3 ++ signCode_4 ++ signCode_5 ++ signCode_6 ++ signCode_7 ++ signCode_8 ++ signCode_9 ++ signCode_rodec
 
 end ShrincsGolfCandidate.M167_2832.Machine.Images

@@ -201,7 +201,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
   have hse : signExtend12 0xf70#12 = 0xffffffffffffff70#64 := rfl
   have hspc : (sp + 0xffffffffffffff70#64).toNat = sp.toNat - 144 := hsp'_n
   obtain ⟨s0a, hst0a, hs0apc, hs0a_2, _, hs0ar, hs0aslot, hs0am0⟩ :=
-    milli_pro hc.milli hc.bbo 0 (by decide) 0xf70#12 0x11a4#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_pro hc.milli hc.bbo 0 (by decide) 0xf70#12 0xedc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s hpc
       (by rw [hsp, hse, hspc]; omega) (by rw [hsp, hse, hspc]; omega)
   have hs0apc' : s0a.pc = base + 0x8#64 := hs0apc.trans rfl
@@ -441,7 +441,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
   have hs1_frame : bboFrameSaved s0 s1 sp' outPtr := bboFrameSaved_of_memEq (by omega) hframe hs1m
     (fun r hr => by simp at hr; subst hr; left; omega)
   obtain ⟨t, hstE, htpc0, ht2, _, htld, htpres, htmE⟩ :=
-    milli_epi hc.milli hc.bbo 0 (by decide) 262 0x090#12 0xdc4#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s1
+    milli_epi hc.milli hc.bbo 0 (by decide) 262 0x090#12 0xafc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s1
       (hs1pc.trans rfl) (by rw [hs1_sp, hsp'_n]; omega) (by rw [hs1_sp, hsp'_n]; omega)
   have hsl : ∀ i, i < 13 → t.getReg (milliReg i) = s1.getMem (sp' + BitVec.ofNat 64 (96 - 8 * i)) :=
     fun i hi => by have h := htld i (Nat.zero_le _) hi; rwa [hs1_sp] at h

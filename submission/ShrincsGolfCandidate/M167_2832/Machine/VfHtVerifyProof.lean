@@ -309,8 +309,8 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
 theorem htVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hdm144 : CodeAt image (base - 0x10b0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xbc8#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xbc8#64) CODE_unrank_wots_mitm)
+    (hdm128 : CodeAt image ((base - 0xba8#64) - 0x4a4#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xba8#64) CODE_unrank_wots_mitm)
     (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)

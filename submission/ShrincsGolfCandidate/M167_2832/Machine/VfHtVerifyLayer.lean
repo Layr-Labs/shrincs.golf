@@ -395,8 +395,8 @@ private theorem hv_hwots_ecall_spec {image : Image} {base sp : Word}
 private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hdm144 : CodeAt image (base - 0x10b0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xbc8#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xbc8#64) CODE_unrank_wots_mitm)
+    (hdm128 : CodeAt image ((base - 0xba8#64) - 0x4a4#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xba8#64) CODE_unrank_wots_mitm)
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
     (p : ParsedSig) (ly : Nat) (hly : ly < 4) (wa : BitVec 256)
@@ -421,7 +421,7 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
           | some auth0 => some (wdigs, auth0)
     ∃ t : MachineState, ∃ st cyc : Nat,
       Steps image s st cyc t ∧
-      RegsPreserved uwmVfClob s t ∧
+      RegsPreserved uwmClob s t ∧
       MemEqOutside [(0x1260, 0x1318), (0x1360, 0x1380), (sp.toNat - 112, sp.toNat)] s t ∧
       match decRes with
       | none =>
@@ -617,17 +617,16 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
         rw [CodeAt.fetch_at hcode 91 0xaecff0ef#32 hv_insn_103 u5 hu5pc]; rfl
       have hj103 := Steps.of_jal_ra hf103
       set u5j := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 (-3348#21)) with hu5j
-      have hu5jpc : u5j.pc = (base - 0xbc8#64) + BitVec.ofNat 64 (4 * 8) := by
+      have hu5jpc : u5j.pc = base - 0xba8#64 := by
         rw [hu5j]; change u5.pc + signExtend21 (-3348#21) = _
-        rw [hu5pc, BitVec.add_assoc,
-          show BitVec.ofNat 64 (4 * 91) + signExtend21 (-3348#21) = -0xbc8#64 + BitVec.ofNat 64 (4 * 8) by decide,
-          BitVec.sub_eq_add_neg, BitVec.add_assoc]
+        rw [hu5pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 91) + signExtend21 (-3348#21) = -0xba8#64 by decide,
+          BitVec.sub_eq_add_neg]
       have hu5j_ra : u5j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 92) := by
         rw [hu5j, jal_getReg_x1, hu5pc, BitVec.add_assoc,
           show BitVec.ofNat 64 (4 * 91) + 4#64 = BitVec.ofNat 64 (4 * 92) from rfl]
         exact bv_ret_align hcode 92
-      have hbaseU4 : (base - 0xbc8#64).toNat % 4 = 0 := by
-        rw [BitVec.toNat_sub, show (0xbc8#64 : Word).toNat = 0xbc8 from rfl]; omega
+      have hbaseU4 : (base - 0xba8#64).toNat % 4 = 0 := by
+        rw [BitVec.toNat_sub, show (0xba8#64 : Word).toNat = 0xba8 from rfl]; omega
       have hmem5_s : MemEqOutside [(0x1360, 0x1378)] s u5j := fun a ha => by
         rw [hu5j, jal_getMem, hmemSt a ha, hmem4]
       have hro5 : RodataAt u5j := hro.of_memEqOutside hmem5_s (by intro r hr; simp at hr; subst hr; unfold RODATA_LO; decide)
@@ -647,7 +646,7 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
           (by rw [hu5j, jal_getReg_ne _ _ _ (by decide), hregSt .x12 (by decide), hregA0 .x12 (by decide), hregHC .x12 (by decide), hu2_12])
       rw [hu5j_ra] at htpc; rw [hu5j_2] at hmemU
       have hregJ5 : RegsPreserved [.x1] u5 u5j := fun r hr => by rw [hu5j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
-      have hregAll : RegsPreserved uwmVfClob s t :=
+      have hregAll : RegsPreserved uwmClob s t :=
         (((hreg_s4.trans (hregSt.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
           (hregJ5.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
           hregU (by decide) (fun _ h => h))
@@ -716,8 +715,8 @@ private theorem hv_hwots_post_spec {image : Image} {base sp : Word}
 theorem hv_layer_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hdm144 : CodeAt image (base - 0x10b0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xbc8#64) - 0x484#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xbc8#64) CODE_unrank_wots_mitm)
+    (hdm128 : CodeAt image ((base - 0xba8#64) - 0x4a4#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xba8#64) CODE_unrank_wots_mitm)
     (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)

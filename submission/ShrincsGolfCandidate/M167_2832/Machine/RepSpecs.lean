@@ -442,13 +442,13 @@ private theorem rlIndepC : allPcIndep rlC = true := rfl
 
 /-- `rep_leaf[1..3]`: to `rep_nodem` in layers 0 to 2, to `hout_nodem` in layer 3. -/
 private theorem rl_sel {image : Image} {b : Word} (hc : MemPreds.HtLeafCode image b) (ly : Nat) (hly : ly < 4)
-    (s : MachineState) (hpc : s.pc = b + 0x1fd0#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 ly) :
+    (s : MachineState) (hpc : s.pc = b + 0x1bb0#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 ly) :
     ∃ t, Steps image s (3 - htLeafExtra ly) (3 - htLeafExtra ly) t ∧
-      t.pc = (if htLeafExtra ly = 1 then b + 0x1fdc#64 else b) ∧
+      t.pc = (if htLeafExtra ly = 1 then b + 0x1bbc#64 else b) ∧
       RegsPreserved [.x1, .x5, .x6, .x13] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x1 = s.getReg .x1 := by
-  have hB : CodeAt image (b + 0x1fd0#64) rlB := by
+  have hB : CodeAt image (b + 0x1bb0#64) rlB := by
     have h := CodeAt.sub hc.rl 1 2 (by decide); rwa [BitVec.add_assoc] at h
-  have hC : CodeAt image (b + 0x1fd8#64) rlC := by
+  have hC : CodeAt image (b + 0x1bb8#64) rlC := by
     have h := CodeAt.sub hc.rl 3 1 (by decide); rwa [BitVec.add_assoc] at h
   have hstB := symRun_reloc rlSymB rlIndepB hB s hpc (by simp [Result.obligs, rlSymB.res, Oblig.all])
   set u := rlSymB.res.st.toState s _ with hu
@@ -463,7 +463,7 @@ private theorem rl_sel {image : Image} {b : Word} (hc : MemPreds.HtLeafCode imag
       rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> rfl
     simp only [hu, SymState.toState_pc, rlSymB.res, E.eval, BinOp.eval, CmpOp.eval, h13, hne, ↓reduceIte]
     exact bv_reloc_off b _ _ _ rfl
-  · have hupc : u.pc = b + 0x1fd8#64 := by
+  · have hupc : u.pc = b + 0x1bb8#64 := by
       have hne : (BitVec.ofNat 64 3 + 18446744073709551613#64 != 0#64) = false := rfl
       simp only [hu, SymState.toState_pc, rlSymB.res, E.eval, BinOp.eval, CmpOp.eval, h13, hne, Bool.false_eq_true,
         ↓reduceIte]
@@ -474,15 +474,15 @@ private theorem rl_sel {image : Image} {b : Word} (hc : MemPreds.HtLeafCode imag
       (SymState.regsPreserved (clob := [.x5]) (by decide) u _ .x1 (by decide)).trans h1B⟩
     change _ = b
     simp only [SymState.toState_pc, rlSymC.res, E.eval]
-    have h := bv_reloc_off b 0x1fd8#64 (0x1000#64 - 0x1fd8#64) 0#64 rfl
+    have h := bv_reloc_off b 0x1bb8#64 (0x1000#64 - 0x1bb8#64) 0#64 rfl
     rwa [BitVec.add_zero] at h
 
 /-- After the leaf hash of layer `ly` with the packet at `ADDR_WBUF`: from `rep_leaf` (`ht_leaf`, layer in `s0`) or from
     its second word (`ht_pad_leaf`, layer in `a3`) to the return, with the leaf node in `a0..a2`. -/
 theorem leafTail_spec {image : Image} {b : Word} (hc : MemPreds.HtLeafCode image b) (ly : Nat) (hly : ly < 4)
     (s : MachineState)
-    (hpc : (s.pc = b + 0x1fcc#64 ∧ s.getReg .x8 = BitVec.ofNat 64 ly) ∨
-      (s.pc = b + 0x1fd0#64 ∧ s.getReg .x13 = BitVec.ofNat 64 ly))
+    (hpc : (s.pc = b + 0x1bac#64 ∧ s.getReg .x8 = BitVec.ofNat 64 ly) ∨
+      (s.pc = b + 0x1bb0#64 ∧ s.getReg .x13 = BitVec.ofNat 64 ly))
     (tree lf m : Nat) (x : BitVec 256)
     (ha0 : s.getReg .x10 = ADDR_WBUF) (ha2 : s.getReg .x12 = ADDR_HOUT)
     (hb0 : s.getMem ADDR_WBUF = packHdr0 0 KIND_WOTS_LEAF ly lf 0 0 m)
@@ -502,13 +502,13 @@ theorem leafTail_spec {image : Image} {b : Word} (hc : MemPreds.HtLeafCode image
         c.steps ≤ 17 + 19 * htLeafExtra ly ∧ c.cycles ≤ 20 + (18 + ORACLE_QUERY_RISCV_CYCLES) * htLeafExtra ly ∧
         c.blocks = htLeafExtra ly ∧ c.calls = htLeafExtra ly) := by
   obtain ⟨n, hn, u, hst, hupc, hur, hum⟩ : ∃ n, n ≤ 4 - htLeafExtra ly ∧ ∃ u, Steps image s n n u ∧
-      u.pc = (if htLeafExtra ly = 1 then b + 0x1fdc#64 else b) ∧
+      u.pc = (if htLeafExtra ly = 1 then b + 0x1bbc#64 else b) ∧
       RegsPreserved [.x1, .x5, .x6, .x13] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧ u.getReg .x1 = s.getReg .x1 := by
     rcases hpc with ⟨hpc, h8⟩ | ⟨hpc, h13⟩
-    · have hA : CodeAt image (b + 0x1fcc#64) rlA := by simpa [rlA] using CodeAt.sub hc.rl 0 1 (by decide)
+    · have hA : CodeAt image (b + 0x1bac#64) rlA := by simpa [rlA] using CodeAt.sub hc.rl 0 1 (by decide)
       have hstA := symRun_reloc rlSymA rlIndepA hA s hpc (by simp [Result.obligs, rlSymA.res, Oblig.all])
       set w := rlSymA.res.st.toState s _ with hw
-      have hwpc : w.pc = b + 0x1fd0#64 := by
+      have hwpc : w.pc = b + 0x1bb0#64 := by
         simp only [hw, SymState.toState_pc, rlSymA.res, E.eval]; exact bv_reloc_off b _ _ _ rfl
       have hw13 : w.getReg .x13 = BitVec.ofNat 64 ly := by
         rw [← h8]; simp [hw, rlSymA.res, RegFile.get, E.eval]

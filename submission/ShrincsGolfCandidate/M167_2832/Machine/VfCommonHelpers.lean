@@ -691,6 +691,11 @@ afterwards: the caller-saved set plus `s0..s11` (only `x0`, `sp`, `gp`, `tp` are
 def vfFreeClob : List Reg :=
   callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
 
+/-- Registers `unrank_wots_mitm` (verify copy) may leave changed: the caller-saved set plus `s4..s11`
+(its only caller `ht_verify` reads only `sp`, `s0..s3` afterwards). -/
+def uwmClob : List Reg :=
+  callerClob ++ [.x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
+
 theorem vfFreeClob_cases {r : Reg} (hr : r ∉ vfFreeClob) : r = .x0 ∨ r = .x2 ∨ r = .x3 ∨ r = .x4 := by
   cases r <;> simp [vfFreeClob, callerClob] at hr ⊢
 

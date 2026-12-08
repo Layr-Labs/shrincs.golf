@@ -147,7 +147,7 @@ theorem bs_prologue {image : Image} (hc : BgsSignCode image) (sp : Word)
     have h := sp80_neg_off_toNat sp 0xffffffffffffffb0#64 0 hspLo rfl (by decide); omega
   -- `0..1`: `addi sp, sp, -80 ; jal t0, save[3]` (shared millicode, `SgMilli`)
   obtain ⟨s0, hst0, hs0pc, hs0_2, _, hs0r, hs0slot, hs0m0⟩ :=
-    milli_pro hc.milli hc.bgsSign 3 (by decide) 0xfb0#12 0xd90#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_pro hc.milli hc.bgsSign 3 (by decide) 0xfb0#12 0xac8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s hpc
       (by rw [hsp, hse, hspc]; omega) (by rw [hsp, hse, hspc]; omega)
   have hs0m : MemEqOutside [(sp.toNat - 80, sp.toNat)] s s0 := by
@@ -259,8 +259,8 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s s1 :=
       regsPreserved_of_sym bsPresMkPPre s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMkPPre s _
-    have hjal1 := bs_jal hc.bgsSign 129 0xae1fe0ef#32 0x1feae0#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1feae0#21)
+    have hjal1 := bs_jal hc.bgsSign 129 0xc39fe0ef#32 0x1fec38#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fec38#21)
     have hs2pc : s2.pc = SG_PC_hash_merge_m := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
     have hs2_ra : s2.getReg .x1 = base + 0x208#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -273,7 +273,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have hword1 : bgsWord1 pos 0 0 = pos := by
       unfold bgsWord1; rw [Nat.mod_eq_of_lt hpos]; simp [Nat.zero_shiftLeft]
     have hhm := RepSpecs.mergeRep_spec (ret := base + 0x208#64) hc.hnm hc.hmm s2 hs2pc (by rw [hs2_ra]; decide)
-      (off := 0xa84#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 130 0x285000ef#32 rfl u hu]; rfl) (by decide)
+      (off := 0x7bc#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 130 0x7bc000ef#32 rfl u hu]; rfl) (by decide)
       KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k (by decide) l r
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, BinOp.eval]
@@ -822,7 +822,7 @@ theorem bs_epilogue {image : Image} (hc : BgsSignCode image)
       hs3m2 (by simp)
   -- `166..176`: `addi t0, x0, 80 ; jal x0, restore[3]` (shared millicode, `SgMilli`)
   obtain ⟨t, hstE, htpc0, ht2, _, htld, htpres, htmE⟩ :=
-    milli_epi hc.milli hc.bgsSign 3 (by decide) 157 0x050#12 0xb54#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s3
+    milli_epi hc.milli hc.bgsSign 3 (by decide) 157 0x050#12 0x88c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s3
       (hs3pc.trans rfl) (by rw [hs3_sp, hsp'_n]; omega) (by rw [hs3_sp, hsp'_n]; omega)
   have hsl : ∀ i, 3 ≤ i → i < 13 → t.getReg (milliReg i) = s3.getMem (sp' + BitVec.ofNat 64 (96 - 8 * i)) :=
     fun i hi hi' => by have h := htld i hi hi'; rwa [hs3_sp] at h

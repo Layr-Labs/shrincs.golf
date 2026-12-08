@@ -215,8 +215,8 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
     rw [hs1_12] at hw
     exact ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `jal ra, check_hmsg` (`90`)
-  have hjal := sg_jal hc.sg 90 0x13d000ef#32 0x93c#21 rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
-  set s3 := ((writeHash s1 ans).setReg .x1 ((writeHash s1 ans).pc + 4#64)).setPC ((writeHash s1 ans).pc + signExtend21 0x93c#21)
+  have hjal := sg_jal hc.sg 90 0x021000ef#32 0x820#21 rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
+  set s3 := ((writeHash s1 ans).setReg .x1 ((writeHash s1 ans).pc + 4#64)).setPC ((writeHash s1 ans).pc + signExtend21 0x820#21)
   have hs3pc : s3.pc = SG_PC_check_hmsg := by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide
   have hs3m : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := fun a => by dsimp only [s3]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs3r : RegsPreserved [.x1] (writeHash s1 ans) s3 := fun r hr => by

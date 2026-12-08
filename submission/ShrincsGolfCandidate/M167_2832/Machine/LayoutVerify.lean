@@ -242,7 +242,6 @@ theorem codeAt_VF_build_cum_a : CodeAt verifyImage 0x1728#64 CODE_build_cum_a :=
   have h : (verifyImage.code.drop 458).take 46 = CODE_build_cum_a := by decide +kernel
   exact h ▸ List.take_prefix 46 (verifyImage.code.drop 458)
 def CODE_unrank_wots_mitm : List (BitVec 32) := [
-  0x02050513#32, 0x00868693#32, 0x00870713#32, 0xff878793#32, 0xff880813#32, 0xfff88893#32, 0xf80896e3#32, 0x00008067#32,
   0xf9010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x00fff2b7#32, 0x70028293#32,
   0x00751313#32, 0x006282b3#32, 0x0182b403#32, 0x0202b483#32, 0x0282b903#32, 0x0602b983#32, 0x0682ba03#32, 0x41440ab3#32,
   0xffe48b13#32, 0x00200313#32, 0x0a650e63#32, 0x00000293#32, 0x32600313#32, 0x000403b7#32, 0x40530e33#32, 0x00100e93#32,
@@ -273,10 +272,10 @@ def CODE_unrank_wots_mitm : List (BitVec 32) := [
   0x0080006f#32, 0x00028313#32, 0x0a6db823#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32,
   0x07010113#32, 0x00008067#32
 ]
-theorem codeAt_VF_unrank_wots_mitm : CodeAt verifyImage 0x17c0#64 CODE_unrank_wots_mitm := by
+theorem codeAt_VF_unrank_wots_mitm : CodeAt verifyImage 0x17e0#64 CODE_unrank_wots_mitm := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 496).take 234 = CODE_unrank_wots_mitm := by decide +kernel
-  exact h ▸ List.take_prefix 234 (verifyImage.code.drop 496)
+  have h : (verifyImage.code.drop 504).take 226 = CODE_unrank_wots_mitm := by decide +kernel
+  exact h ▸ List.take_prefix 226 (verifyImage.code.drop 504)
 def CODE_load_le_bytes : List (BitVec 32) := [
   0x00000293#32, 0x00000313#32, 0x00b503b3#32, 0x00054e03#32, 0x006e1e33#32, 0x01c2e2b3#32, 0x00830313#32, 0x00150513#32,
   0xfe7566e3#32, 0x00028513#32, 0x00008067#32

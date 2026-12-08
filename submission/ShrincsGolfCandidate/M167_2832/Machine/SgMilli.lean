@@ -31,13 +31,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 
-/-- The shared save (`0..13`) and restore (`14..28`) code. -/
-def CODE_milli : List (BitVec 32) := [
-  0x07b13023#32, 0x05a13c23#32, 0x05913823#32, 0x05813423#32, 0x05713023#32, 0x03613c23#32, 0x03513823#32, 0x03413423#32,
-  0x03313023#32, 0x01213c23#32, 0x00913823#32, 0x00813423#32, 0x00113023#32, 0x00028067#32,
-  0x06013d83#32, 0x05813d03#32, 0x05013c83#32, 0x04813c03#32, 0x04013b83#32, 0x03813b03#32, 0x03013a83#32, 0x02813a03#32,
-  0x02013983#32, 0x01813903#32, 0x01013483#32, 0x00813403#32, 0x00013083#32, 0x00510133#32, 0x00008067#32
-]
+-- `CODE_milli`, `SG_PC_milli` and `codeAt_SG_milli` live in `MemPreds.lean` (the `HtLeafCode` bundle needs them).
 
 /-- Register of millicode slot `i` (`0..12`): `s11, s10, .., s1, s0, ra`; its frame offset is `96 - 8 i`. -/
 def milliRegs : List Reg := [.x27, .x26, .x25, .x24, .x23, .x22, .x21, .x20, .x19, .x18, .x9, .x8, .x1]
@@ -452,14 +446,5 @@ theorem milli_epi {image : Image} {M base : Word} {code : List (BitVec 32)}
   · intro r h2 h5 hr
     rw [htpres r h2 hr, hs2, MachineState.getReg_setPC, hs1r r h5]
   · intro a; rw [htm, hs2m]
-
-/-! ### The copy in the sign image (`2296..2324`) -/
-
-abbrev SG_PC_milli : BitVec 64 := 0x33e0#64
-
-theorem codeAt_SG_milli : CodeAt signImage SG_PC_milli CODE_milli := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2296).take 29 = CODE_milli := by decide +kernel
-  exact h ▸ List.take_prefix 29 (signImage.code.drop 2296)
 
 end ShrincsGolfCandidate.M167_2832.Machine.SgMilli

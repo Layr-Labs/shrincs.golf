@@ -74,10 +74,10 @@ theorem codeAt_VF_wsearch_body : CodeAt verifyImage 0x2764#64 CODE_cw_wsearch_bo
   rw [he, show (0x2764#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x2764#64 from rfl] at h
   exact h
 
-theorem codeAt_SG_wsearch_body : CodeAt signImage 0x326c#64 CODE_cw_wsearch_body := by
+theorem codeAt_SG_wsearch_body : CodeAt signImage 0x2e4c#64 CODE_cw_wsearch_body := by
   have h := CodeAt.sub codeAt_SG_cw_wsearch 0 25 (by decide)
   have he : (CODE_cw_wsearch_SG.drop 0).take 25 = CODE_cw_wsearch_body := by decide
-  rw [he, show (0x326c#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x326c#64 from rfl] at h
+  rw [he, show (0x2e4c#64 : Word) + BitVec.ofNat 64 (4 * 0) = 0x2e4c#64 from rfl] at h
   exact h
 
 theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x2764#64 + BitVec.ofNat 64 (4 * 25) →
@@ -88,15 +88,15 @@ theorem vf_wsearch_jmp : ∀ u : MachineState, u.pc = 0x2764#64 + BitVec.ofNat 6
   have hs := Steps.of_jal_zero hf
   rwa [hu, show (0x2764#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1febbc#21 = 0x1384#64 by decide] at hs
 
-theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x326c#64 + BitVec.ofNat 64 (4 * 25) →
-    Steps signImage u 1 1 (u.setPC 0x1a24#64) := by
+theorem sg_wsearch_jmp : ∀ u : MachineState, u.pc = 0x2e4c#64 + BitVec.ofNat 64 (4 * 25) →
+    Steps signImage u 1 1 (u.setPC 0x1908#64) := by
   intro u hu
-  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fe754#21)) := by
-    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 25 0xf54fe06f#32 rfl u hu]; rfl
+  have hf : fetch signImage u = some (.base (.JAL .x0 0x1fea58#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_cw_wsearch 25 0xa59fe06f#32 rfl u hu]; rfl
   have hs := Steps.of_jal_zero hf
-  rwa [hu, show (0x326c#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1fe754#21 = 0x1a24#64 by decide] at hs
+  rwa [hu, show (0x2e4c#64 + BitVec.ofNat 64 (4 * 25)) + signExtend21 0x1fea58#21 = 0x1908#64 by decide] at hs
 
-/-- Base-relative forms for `VfBgsVerifyProof.bgsVerify_spec` (`CODE_bgs_verify` at `0x1ff4`). -/
+/-- Base-relative forms for `VfBgsVerifyProof.bgsVerify_spec` (`CODE_bgs_verify` at `0x2080`). -/
 theorem vf_ws_body : CodeAt verifyImage (0x1ff4#64 + 0x770#64) CODE_cw_wsearch_body := by
   rw [show (0x1ff4#64 : Word) + 0x770#64 = 0x2764#64 from rfl]; exact codeAt_VF_wsearch_body
 

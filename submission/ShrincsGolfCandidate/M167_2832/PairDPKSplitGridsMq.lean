@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMp
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsBase
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids
 

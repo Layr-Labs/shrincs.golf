@@ -1,4 +1,6 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableCert3e
+import ShrincsGolfCandidate.M167_2832.PairDPKernel
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataA
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataB
 
 /-!
 # PairDP Table Certificate 4a (`wVsDiff0Diag` + `wVsDiffM` for `z = 0..13` via `buildKSplit_z`)

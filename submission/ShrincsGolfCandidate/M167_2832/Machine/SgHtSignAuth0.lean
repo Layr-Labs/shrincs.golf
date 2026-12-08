@@ -267,7 +267,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSignCode image)
       t.getMem (sp192 + 152#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT ly) ∧
       t.getMem (sp192 + 168#64) = BitVec.ofNat 64 WotsSkip.SKIP_K := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   have hspOff : ∀ off : Nat, off ≤ 168 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -564,11 +564,11 @@ def hsAuth0Clob : List Reg :=
   .x8 :: .x9 :: .x18 :: .x19 :: .x21 :: .x22 :: .x23 :: .x24 :: .x25 :: .x26 :: .x27 :: callerClob
 
 private theorem hs_metaAddr (ly : Nat) (hly : ly < 4) :
-    (BitVec.ofNat 64 ly <<< 7) + 0xfff5c0#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
+    (BitVec.ofNat 64 ly <<< 7) + 0xfff700#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_meta16 (ly : Nat) (hly : ly < 4) :
-    (BitVec.ofNat 64 ly <<< 7) + 0xfff5d0#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
+    (BitVec.ofNat 64 ly <<< 7) + 0xfff710#64 = DATA_BASE + BitVec.ofNat 64 (128 * ly) + 16#64 := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_metaN (ly : Nat) (hly : ly < 4) (off : Nat) (ho : off ≤ 120) :
@@ -584,8 +584,8 @@ private theorem hs_posLfN (ly : Nat) (hly : ly < 4) :
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_leafBnd (ly : Nat) (hly : ly < 3) :
-    htL ly * (379 + 19 * (htW ly - 1)) ≤ 32300 ∧
-    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 204000 := by
+    htL ly * (379 + 19 * (htW ly - 1)) ≤ 31520 ∧
+    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 197840 := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
 
 private theorem hs_W_dec (ly : Nat) (hly : ly < 4) :
@@ -605,7 +605,7 @@ private theorem hs_prep0A_spec {image : Image} (hc : HtSignCode image)
       RegsPreserved [.x5, .x6, .x7, .x21, .x27, .x28] s s1a ∧
       (∀ a, s1a.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   have hposLt : gd.posNat < 2 ^ 38 := gd_posNat_lt gd
@@ -658,11 +658,11 @@ private theorem hs_prep0_spec {image : Image} (hc : HtSignCode image)
       RegsPreserved [.x5, .x6, .x7, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28] s s1 ∧
       (∀ a, s1.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   set lf := gd.htLeafAt ly
   have hlfLt : lf < htN ly := gd_htLeafAt_lt gd hly
-  have hN_le : htN ly ≤ 1024 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
+  have hN_le : htN ly ≤ 992 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   obtain ⟨s1a, hstA, hs1apc, hs1a_5, hs1a_21, hs1a_27, hs1apr, hs1am⟩ :=
     hs_prep0A_spec hc gd carry ly hly s hpc hro hgd h20
   have hs1a_20 : s1a.getReg .x20 = BitVec.ofNat 64 ly := (hs1apr .x20 (by simp)).trans h20
@@ -815,7 +815,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
     SimRun image s
       (if ly = 3 then pure (l3Heap.auth0 lf)
        else do let (raw, _) ← htLeafM skSeed ly tree sib none; pure (merkleNodeOf raw))
-      35000
+      34000
       (fun t auth0 c =>
         let (a0Rem, targetT) := auth0Strip ly auth0
         t.pc = SG_PC_ht_sign + 0x190#64 ∧
@@ -839,16 +839,16 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
         HWotsHbufTail t tree curL curR ∧
         t.getMem (sp192 + 152#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT ly) ∧
         t.getMem (sp192 + 168#64) = BitVec.ofNat 64 WotsSkip.SKIP_K ∧
-        c.steps ≤ 35000 ∧
-        c.cycles ≤ 210000) := by
+        c.steps ≤ 34000 ∧
+        c.cycles ≤ 222600) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   set tree := htTree ly gd.posNat
   set lf := gd.htLeafAt ly
   set sib := lf ^^^ 1
   have hlfLt : lf < htN ly := gd_htLeafAt_lt gd hly
-  have hN_le : htN ly ≤ 1024 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
+  have hN_le : htN ly ≤ 992 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hlf1024 : lf < 1024 := by omega
   have hsibLt : sib < htN ly := gd_sib_lt gd hly
   obtain ⟨s1, hstP0, hs1pc, hs1_21, hs1_22, hs1_23, hs1_24, hs1_25, hs1_26, hs1_27, hs1pr, hs1m⟩ :=
@@ -917,7 +917,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
       (hs3_14.trans hs1_25) (hs3_15.trans hs1_26)
       ⟨(hs3m _).trans hsk.1, (hs3m _).trans hsk.2⟩ (fun _ h => by cases h)
     have hrunL := SimRun.steps_then (hstP0.trans hstArg) hhl
-    have hW_le : htW ly - 1 ≤ 65 := by
+    have hW_le : htW ly - 1 ≤ 63 := by
       rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
     obtain ⟨hLs, hLc⟩ := hs_leafBnd ly (by omega)
     have hO : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl

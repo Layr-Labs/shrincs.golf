@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.PairDPReplayDataA
+import ShrincsGolfCandidate.M167_2832.PairDPFastV2
 namespace ShrincsGolfCandidate.M167_2832.PairDPReplay1_13_3
 open ShrincsGolfCandidate.M167_2832.PairDPKernel
 open ShrincsGolfCandidate.M167_2832.PairDPFastReplay
@@ -7,7 +8,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
 def checkStep0 : Bool :=
-  let r := stepCkpt 13 (unpackCkpt 13 ck13_4)
+  let r := _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_4
   (r.vs == ck13_5.vs) && (r.v1Up == ck13_5.v1Up) && (r.v2Up == ck13_5.v2Up)
 
 theorem check_ok0 : checkStep0 = true := by decide +kernel
@@ -16,16 +17,17 @@ theorem step_13_4_5 :
     iterMidOpt 13 1 (unpackCkpt 13 ck13_4) = unpackCkpt 13 ck13_5 := by
   have h := check_ok0; unfold checkStep0 at h; dsimp only at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
-  have hck : stepCkpt 13 (unpackCkpt 13 ck13_4) = ck13_5 := by
-    cases h1 : stepCkpt 13 (unpackCkpt 13 ck13_4)
+  have hck : _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_4 = ck13_5 := by
+    cases h1 : _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_4
     cases h2 : ck13_5
     simp only [h1, h2] at h
     simp only [PairCkpt.mk.injEq]; exact ⟨h.1.1, h.1.2, h.2⟩
+  rw [_root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast_eq (by decide) ck13_4] at hck
   rw [show (1 : Nat) = 0 + 1 by rfl, iterMidOpt_add, iterMidOpt_one]
   exact stepPairOpt_of_ckpt hck
 
 def checkStep1 : Bool :=
-  let r := stepCkpt 13 (unpackCkpt 13 ck13_5)
+  let r := _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_5
   (r.vs == ck13_6.vs) && (r.v1Up == ck13_6.v1Up) && (r.v2Up == ck13_6.v2Up)
 
 theorem check_ok1 : checkStep1 = true := by decide +kernel
@@ -34,11 +36,12 @@ theorem step_13_5_6 :
     iterMidOpt 13 1 (unpackCkpt 13 ck13_5) = unpackCkpt 13 ck13_6 := by
   have h := check_ok1; unfold checkStep1 at h; dsimp only at h
   simp only [Bool.and_eq_true, beq_iff_eq] at h
-  have hck : stepCkpt 13 (unpackCkpt 13 ck13_5) = ck13_6 := by
-    cases h1 : stepCkpt 13 (unpackCkpt 13 ck13_5)
+  have hck : _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_5 = ck13_6 := by
+    cases h1 : _root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast 13 ck13_5
     cases h2 : ck13_6
     simp only [h1, h2] at h
     simp only [PairCkpt.mk.injEq]; exact ⟨h.1.1, h.1.2, h.2⟩
+  rw [_root_.ShrincsGolfCandidate.M167_2832.PairDPFastV2.stepCkptFast_eq (by decide) ck13_5] at hck
   rw [show (1 : Nat) = 0 + 1 by rfl, iterMidOpt_add, iterMidOpt_one]
   exact stepPairOpt_of_ckpt hck
 

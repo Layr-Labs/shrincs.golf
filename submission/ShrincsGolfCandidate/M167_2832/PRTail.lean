@@ -4,11 +4,12 @@ import ShrincsGolfCandidate.M167_2832.VarDecomp
 /-!
 # `M167_2832` Path-Rejection Tail Constants and Numeric Tail Lemmas (`PRTail.lean`)
 
-PIS-2 port (skip rule B): this file keeps the per-layer thresholds `prT = [80000, 200, 18, 2]`,
-the key-failure budget `epsPR = 2^-160`, and the numeric tail lemmas `tail_stirling_ratio` /
-`tail_num` (factorial-free Stirling ratio and direct count). The key-failure tail itself is proved
-on the planted secrets in `SecProjHBound.prob_bad_key_sampleEnv_le`, including the skip-cap term
-(`2^-B_l + q_l^7` per leaf). The former real-oracle survivor tail had no consumer and is removed.
+PIS-2 port (skip rule B): this file keeps the per-layer thresholds `prT = [81200, 200, 18, 1]`
+(`htPrBits = [28, 28, 30, 170]`), the key-failure budget `epsPR = 2^-160`, and the numeric tail lemmas
+`tail_stirling_ratio` / `tail_num` (factorial-free Stirling ratio and direct count). The key-failure tail
+itself is proved on the planted secrets in `SecProjHBound.prob_bad_key_sampleEnv_le`, including the
+skip-cap term (`2^-B_l + q_l^7` per leaf). The former real-oracle survivor tail had no consumer and is
+removed (its per-layer bound `failMass^R ≤ 2^-B_l` no longer describes the capped skip search).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PRTail
@@ -40,10 +41,10 @@ private theorem probEvent_eq_ev_ind' {α : Type} (mx : ProbComp α) (P : α → 
 
 /-- Per-layer failure thresholds certifying `HT_INST - ∑ bwL l * (prT l - 1) ≥ M_PR`. -/
 def prT : Fin 4 → Nat
-  | 0 => 18378
-  | 1 => 75
-  | 2 => 14
-  | 3 => 2
+  | 0 => 81200
+  | 1 => 200
+  | 2 => 18
+  | 3 => 1
 
 /-- Path-rejection key-failure budget `2^-160`. -/
 noncomputable def epsPR : ℝ := ((2 : ℝ) ^ 160)⁻¹

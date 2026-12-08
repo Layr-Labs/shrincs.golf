@@ -1,4 +1,6 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableCert2b
+import ShrincsGolfCandidate.M167_2832.PairDPKernel
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataA
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataB
 
 /-!
 # PairDP Table Certificate 3a (`sqSM` for `z = 0..13`)

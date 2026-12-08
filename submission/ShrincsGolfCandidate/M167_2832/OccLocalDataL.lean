@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.OccLocalDataLM
+import ShrincsGolfCandidate.M167_2832.OccLocalDataL0
 
 /-!
 # `M167_2832` `2^160`-Scaled Cross-Owner & Terminal Tables + Exact Soundness Checks (`OccLocalDataL.lean`)

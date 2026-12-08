@@ -118,6 +118,240 @@ theorem ev_max_le_quad_ofReal {α : Type} (mx : ProbComp α)
           ← ENNReal.ofReal_add hc.le (by positivity),
           ← ENNReal.ofReal_add (by positivity) (mul_nonneg ha hhi)]
 
+/-! ### 1b. Zero-`sqrt` Shifted Cantelli Max-Form (`ev_max_le_cantelli_ofReal`) -/
+
+theorem max_add_le_shifted_real {c t yLo yHi : ℝ} (ht : t < c) (hyHi : 0 ≤ yHi) :
+    max c (yLo + yHi) ≤ c + (yLo - t) ^ 2 / (4 * (c - t)) + yHi := by
+  have h4 : 0 < 4 * (c - t) := by linarith
+  have hquad : max c yLo ≤ c + (yLo - t) ^ 2 / (4 * (c - t)) := by
+    apply max_le
+    · have hnn : 0 ≤ (yLo - t) ^ 2 / (4 * (c - t)) := by positivity
+      linarith
+    · have hsq : 0 ≤ (yLo - (2 * c - t)) ^ 2 := sq_nonneg _
+      have hmul : yLo * (4 * (c - t)) ≤ (c + (yLo - t) ^ 2 / (4 * (c - t))) * (4 * (c - t)) := by
+        have hdiv : (yLo - t) ^ 2 / (4 * (c - t)) * (4 * (c - t)) = (yLo - t) ^ 2 :=
+          div_mul_cancel₀ _ h4.ne'
+        nlinarith
+      exact le_of_mul_le_mul_right hmul h4
+  have h1 : max c (yLo + yHi) ≤ max c yLo + yHi := by
+    apply max_le
+    · exact le_trans (le_max_left c yLo) (le_add_of_nonneg_right hyHi)
+    · exact add_le_add (le_max_right c yLo) le_rfl
+  linarith
+
+theorem max_add_le_shifted_ennreal_nonneg {cR t : ℝ} (hc : 0 < cR) (ht0 : 0 ≤ t) (htc : t < cR)
+    {yLo yHi : ℝ≥0∞} (hyLo : yLo ≠ ⊤) :
+    max (ENNReal.ofReal cR) (yLo + yHi) + ENNReal.ofReal (2 * t / (4 * (cR - t))) * yLo ≤
+      ENNReal.ofReal (cR + t ^ 2 / (4 * (cR - t))) +
+        ENNReal.ofReal (1 / (4 * (cR - t))) * yLo ^ 2 + yHi := by
+  rcases eq_or_ne yHi ⊤ with rfl | hHi
+  · simp
+  · set aR := yLo.toReal
+    set bR := yHi.toReal
+    have haR_nn : 0 ≤ aR := ENNReal.toReal_nonneg
+    have hbR_nn : 0 ≤ bR := ENNReal.toReal_nonneg
+    have ha_eq : yLo = ENNReal.ofReal aR := (ENNReal.ofReal_toReal hyLo).symm
+    have hb_eq : yHi = ENNReal.ofReal bR := (ENNReal.ofReal_toReal hHi).symm
+    have h4 : 0 < 4 * (cR - t) := by linarith
+    have hmax : max (ENNReal.ofReal cR) (ENNReal.ofReal (aR + bR)) =
+        ENNReal.ofReal (max cR (aR + bR)) := by
+      rcases le_total cR (aR + bR) with h | h
+      · rw [max_eq_right h, max_eq_right (ENNReal.ofReal_le_ofReal h)]
+      · rw [max_eq_left h, max_eq_left (ENNReal.ofReal_le_ofReal h)]
+    rw [ha_eq, hb_eq, ← ENNReal.ofReal_add haR_nn hbR_nn, hmax,
+      ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * t / (4 * (cR - t))),
+      ← ENNReal.ofReal_add (le_trans hc.le (le_max_left _ _)) (by positivity),
+      ← ENNReal.ofReal_pow haR_nn,
+      ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 1 / (4 * (cR - t))),
+      ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) hbR_nn]
+    apply ENNReal.ofReal_le_ofReal
+    have hpt := max_add_le_shifted_real htc hbR_nn (yLo := aR)
+    have hexp : (aR - t) ^ 2 / (4 * (cR - t)) + 2 * t / (4 * (cR - t)) * aR =
+        t ^ 2 / (4 * (cR - t)) + 1 / (4 * (cR - t)) * aR ^ 2 := by
+      have hnum : (aR - t) ^ 2 + 2 * t * aR = t ^ 2 + 1 * aR ^ 2 := by ring
+      rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, ← add_div, hnum]
+    linarith
+
+theorem max_add_le_shifted_ennreal_neg {cR s : ℝ} (hc : 0 < cR) (hs0 : 0 ≤ s)
+    {yLo yHi : ℝ≥0∞} (hyLo : yLo ≠ ⊤) :
+    max (ENNReal.ofReal cR) (yLo + yHi) ≤
+      ENNReal.ofReal (cR + s ^ 2 / (4 * (cR + s))) +
+        ENNReal.ofReal (2 * s / (4 * (cR + s))) * yLo +
+        ENNReal.ofReal (1 / (4 * (cR + s))) * yLo ^ 2 + yHi := by
+  rcases eq_or_ne yHi ⊤ with rfl | hHi
+  · simp
+  · set aR := yLo.toReal
+    set bR := yHi.toReal
+    have haR_nn : 0 ≤ aR := ENNReal.toReal_nonneg
+    have hbR_nn : 0 ≤ bR := ENNReal.toReal_nonneg
+    have ha_eq : yLo = ENNReal.ofReal aR := (ENNReal.ofReal_toReal hyLo).symm
+    have hb_eq : yHi = ENNReal.ofReal bR := (ENNReal.ofReal_toReal hHi).symm
+    have h4 : 0 < 4 * (cR + s) := by linarith
+    have hmax : max (ENNReal.ofReal cR) (ENNReal.ofReal (aR + bR)) =
+        ENNReal.ofReal (max cR (aR + bR)) := by
+      rcases le_total cR (aR + bR) with h | h
+      · rw [max_eq_right h, max_eq_right (ENNReal.ofReal_le_ofReal h)]
+      · rw [max_eq_left h, max_eq_left (ENNReal.ofReal_le_ofReal h)]
+    rw [ha_eq, hb_eq, ← ENNReal.ofReal_add haR_nn hbR_nn, hmax,
+      ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * s / (4 * (cR + s))),
+      ← ENNReal.ofReal_pow haR_nn,
+      ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 1 / (4 * (cR + s))),
+      ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) (by positivity),
+      ← ENNReal.ofReal_add (by positivity) hbR_nn]
+    apply ENNReal.ofReal_le_ofReal
+    have htc : -s < cR := by linarith
+    have hpt := max_add_le_shifted_real htc hbR_nn (yLo := aR)
+    have hexp : (aR - -s) ^ 2 / (4 * (cR - -s)) =
+        s ^ 2 / (4 * (cR + s)) + 2 * s / (4 * (cR + s)) * aR + 1 / (4 * (cR + s)) * aR ^ 2 := by
+      have hsub : cR - -s = cR + s := by ring
+      have hnum : (aR - -s) ^ 2 = s ^ 2 + 2 * s * aR + 1 * aR ^ 2 := by ring
+      rw [hsub, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, ← add_div, hnum]
+    linarith
+
+/-- **Zero-`sqrt` Shifted Cantelli Max-Form:**
+    From a mean bound `E[fLo] ≤ muLoUb`, variance bound `E[fLo²] ≤ E[fLo]² + vLoR`, and high-tail
+    bound `E[fHi] ≤ muHiR` with `aR · muLoUb < cR` and `aR² · vLoR ≤ 4 · rR · (cR - aR · muLoUb) + 4 · rR²`,
+    concludes `E[max cR (aR · f)] ≤ cR + rR + aR · muHiR`. -/
+theorem ev_max_le_cantelli_ofReal {α : Type} (mx : ProbComp α)
+    {cR aR muLoUb vLoR rR muHiR : ℝ}
+    (hc : 0 < cR) (ha : 0 ≤ aR) (hmu : 0 ≤ muLoUb) (hv : 0 ≤ vLoR) (hr : 0 < rR) (hhi : 0 ≤ muHiR)
+    (hdMin : aR * muLoUb < cR)
+    (hcant : aR ^ 2 * vLoR ≤ 4 * rR * (cR - aR * muLoUb) + 4 * rR ^ 2)
+    (f fLo fHi : α → ℝ≥0∞)
+    (hfLo_ne_top : ∀ x, fLo x ≠ ⊤)
+    (hsplit : ∀ x, f x ≤ fLo x + fHi x)
+    (hLo1 : expectedValue mx fLo ≤ ENNReal.ofReal muLoUb)
+    (hVar : expectedValue mx (fun x => fLo x ^ 2) ≤ expectedValue mx fLo ^ 2 + ENNReal.ofReal vLoR)
+    (hHi : expectedValue mx fHi ≤ ENNReal.ofReal muHiR) :
+    expectedValue mx (fun x => max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x)) ≤
+      ENNReal.ofReal (cR + rR + aR * muHiR) := by
+  have hE_ne_top : expectedValue mx fLo ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hLo1
+  set μR : ℝ := (expectedValue mx fLo).toReal
+  have hμ_nn : 0 ≤ μR := ENNReal.toReal_nonneg
+  have hE_eq : expectedValue mx fLo = ENNReal.ofReal μR := (ENNReal.ofReal_toReal hE_ne_top).symm
+  have hμ_le : μR ≤ muLoUb := by
+    have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hLo1
+    rwa [ENNReal.toReal_ofReal hmu] at h
+  have hE2_le : expectedValue mx (fun x => fLo x ^ 2) ≤ ENNReal.ofReal (μR ^ 2 + vLoR) := by
+    refine hVar.trans (le_of_eq ?_)
+    rw [hE_eq, ← ENNReal.ofReal_pow hμ_nn, ← ENNReal.ofReal_add (sq_nonneg μR) hv]
+  set t : ℝ := aR * μR - 2 * rR
+  have htc : t < cR := by nlinarith [mul_nonneg ha (sub_nonneg.mpr hμ_le)]
+  have h4 : 0 < 4 * (cR - t) := by linarith
+  have hcant_final : (aR ^ 2 * vLoR + (aR * μR - t) ^ 2) / (4 * (cR - t)) ≤ rR := by
+    rw [div_le_iff₀ h4]
+    have hdiff : aR * μR - t = 2 * rR := by dsimp only [t]; ring
+    have hct : cR - t = (cR - aR * μR) + 2 * rR := by dsimp only [t]; ring
+    rw [hdiff, hct]
+    nlinarith [mul_nonneg (mul_nonneg hr.le ha) (sub_nonneg.mpr hμ_le)]
+  have hstep : expectedValue mx (fun x => max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x)) ≤
+      ENNReal.ofReal (cR + (aR ^ 2 * vLoR + (aR * μR - t) ^ 2) / (4 * (cR - t)) + aR * muHiR) := by
+    by_cases ht0 : 0 ≤ t
+    · have hpt : ∀ x,
+          max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x) +
+            ENNReal.ofReal (2 * t / (4 * (cR - t))) * (ENNReal.ofReal aR * fLo x) ≤
+          ENNReal.ofReal (cR + t ^ 2 / (4 * (cR - t))) +
+            ENNReal.ofReal (1 / (4 * (cR - t))) * (ENNReal.ofReal aR * fLo x) ^ 2 +
+            ENNReal.ofReal aR * fHi x := fun x => by
+        have h1 : ENNReal.ofReal aR * f x ≤ ENNReal.ofReal aR * fLo x + ENNReal.ofReal aR * fHi x := by
+          rw [← mul_add]; exact mul_le_mul' le_rfl (hsplit x)
+        have h2 : max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x) ≤
+            max (ENNReal.ofReal cR) (ENNReal.ofReal aR * fLo x + ENNReal.ofReal aR * fHi x) :=
+          max_le_max_left _ h1
+        have hne : ENNReal.ofReal aR * fLo x ≠ ⊤ :=
+          ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hfLo_ne_top x)
+        exact (add_le_add h2 le_rfl).trans (max_add_le_shifted_ennreal_nonneg hc ht0 htc hne)
+      have hev := expectedValue_mono mx hpt
+      have hsq_rw : (fun x => ENNReal.ofReal (1 / (4 * (cR - t))) * (ENNReal.ofReal aR * fLo x) ^ 2) =
+          fun x => ENNReal.ofReal (1 / (4 * (cR - t)) * aR ^ 2) * fLo x ^ 2 :=
+        funext fun x => by
+          rw [mul_pow, ← ENNReal.ofReal_pow ha, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      rw [expectedValue_add, expectedValue_add, expectedValue_add, hsq_rw,
+        ev_const', ev_const_mul, ev_const_mul, ev_const_mul, ev_const_mul, hE_eq,
+        ← ENNReal.ofReal_mul ha, ← ENNReal.ofReal_mul (by positivity)] at hev
+      have hrhs : ENNReal.ofReal (cR + t ^ 2 / (4 * (cR - t))) +
+            ENNReal.ofReal (1 / (4 * (cR - t)) * aR ^ 2) * expectedValue mx (fun x => fLo x ^ 2) +
+            ENNReal.ofReal aR * expectedValue mx fHi ≤
+          ENNReal.ofReal (cR + (aR ^ 2 * vLoR + (aR * μR - t) ^ 2) / (4 * (cR - t)) + aR * muHiR) +
+            ENNReal.ofReal (2 * t / (4 * (cR - t)) * (aR * μR)) := by
+        have h1 : ENNReal.ofReal (cR + t ^ 2 / (4 * (cR - t))) +
+              ENNReal.ofReal (1 / (4 * (cR - t)) * aR ^ 2) * expectedValue mx (fun x => fLo x ^ 2) +
+              ENNReal.ofReal aR * expectedValue mx fHi ≤
+            ENNReal.ofReal (cR + t ^ 2 / (4 * (cR - t))) +
+              ENNReal.ofReal (1 / (4 * (cR - t)) * aR ^ 2) * ENNReal.ofReal (μR ^ 2 + vLoR) +
+              ENNReal.ofReal aR * ENNReal.ofReal muHiR := by gcongr
+        refine h1.trans (le_of_eq ?_)
+        rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul ha,
+          ← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (mul_nonneg ha hhi),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1
+        have hnum : t ^ 2 + 1 * aR ^ 2 * (μR ^ 2 + vLoR) =
+            (aR ^ 2 * vLoR + (aR * μR - t) ^ 2) + 2 * t * (aR * μR) := by ring
+        have ha1 : t ^ 2 / (4 * (cR - t)) + 1 / (4 * (cR - t)) * aR ^ 2 * (μR ^ 2 + vLoR) =
+            (t ^ 2 + 1 * aR ^ 2 * (μR ^ 2 + vLoR)) / (4 * (cR - t)) := by
+          rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div]
+        have ha2 : (aR ^ 2 * vLoR + (aR * μR - t) ^ 2) / (4 * (cR - t)) +
+              2 * t / (4 * (cR - t)) * (aR * μR) =
+            ((aR ^ 2 * vLoR + (aR * μR - t) ^ 2) + 2 * t * (aR * μR)) / (4 * (cR - t)) := by
+          rw [div_mul_eq_mul_div, ← add_div]
+        linarith [ha1, ha2, congrArg (· / (4 * (cR - t))) hnum]
+      exact (ENNReal.add_le_add_iff_right ENNReal.ofReal_ne_top).mp (hev.trans hrhs)
+    · set s : ℝ := -t
+      have hs0 : 0 ≤ s := by linarith
+      have h4s : 0 < 4 * (cR + s) := by linarith
+      have hpt : ∀ x,
+          max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x) ≤
+          ENNReal.ofReal (cR + s ^ 2 / (4 * (cR + s))) +
+            ENNReal.ofReal (2 * s / (4 * (cR + s))) * (ENNReal.ofReal aR * fLo x) +
+            ENNReal.ofReal (1 / (4 * (cR + s))) * (ENNReal.ofReal aR * fLo x) ^ 2 +
+            ENNReal.ofReal aR * fHi x := fun x => by
+        have h1 : ENNReal.ofReal aR * f x ≤ ENNReal.ofReal aR * fLo x + ENNReal.ofReal aR * fHi x := by
+          rw [← mul_add]; exact mul_le_mul' le_rfl (hsplit x)
+        have h2 : max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x) ≤
+            max (ENNReal.ofReal cR) (ENNReal.ofReal aR * fLo x + ENNReal.ofReal aR * fHi x) :=
+          max_le_max_left _ h1
+        have hne : ENNReal.ofReal aR * fLo x ≠ ⊤ :=
+          ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hfLo_ne_top x)
+        exact h2.trans (max_add_le_shifted_ennreal_neg hc hs0 hne)
+      have hev := expectedValue_mono mx hpt
+      have hsq_rw : (fun x => ENNReal.ofReal (1 / (4 * (cR + s))) * (ENNReal.ofReal aR * fLo x) ^ 2) =
+          fun x => ENNReal.ofReal (1 / (4 * (cR + s)) * aR ^ 2) * fLo x ^ 2 :=
+        funext fun x => by
+          rw [mul_pow, ← ENNReal.ofReal_pow ha, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      rw [expectedValue_add, expectedValue_add, expectedValue_add, hsq_rw,
+        ev_const', ev_const_mul, ev_const_mul, ev_const_mul, ev_const_mul, hE_eq] at hev
+      refine hev.trans ?_
+      have h1 : ENNReal.ofReal (cR + s ^ 2 / (4 * (cR + s))) +
+            ENNReal.ofReal (2 * s / (4 * (cR + s))) * (ENNReal.ofReal aR * ENNReal.ofReal μR) +
+            ENNReal.ofReal (1 / (4 * (cR + s)) * aR ^ 2) * expectedValue mx (fun x => fLo x ^ 2) +
+            ENNReal.ofReal aR * expectedValue mx fHi ≤
+          ENNReal.ofReal (cR + s ^ 2 / (4 * (cR + s))) +
+            ENNReal.ofReal (2 * s / (4 * (cR + s))) * (ENNReal.ofReal aR * ENNReal.ofReal μR) +
+            ENNReal.ofReal (1 / (4 * (cR + s)) * aR ^ 2) * ENNReal.ofReal (μR ^ 2 + vLoR) +
+            ENNReal.ofReal aR * ENNReal.ofReal muHiR := by gcongr
+      refine h1.trans (le_of_eq ?_)
+      rw [← ENNReal.ofReal_mul ha,
+        ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 2 * s / (4 * (cR + s))),
+        ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ 1 / (4 * (cR + s)) * aR ^ 2),
+        ← ENNReal.ofReal_mul ha,
+        ← ENNReal.ofReal_add (by positivity) (by positivity),
+        ← ENNReal.ofReal_add (by positivity) (by positivity),
+        ← ENNReal.ofReal_add (by positivity) (mul_nonneg ha hhi)]
+      congr 1
+      have hsub : cR + s = cR - t := by dsimp only [s]; ring
+      have hnum : s ^ 2 + 2 * s * (aR * μR) + 1 * aR ^ 2 * (μR ^ 2 + vLoR) =
+          aR ^ 2 * vLoR + (aR * μR - t) ^ 2 := by dsimp only [s]; ring
+      have ha1 : s ^ 2 / (4 * (cR + s)) + 2 * s / (4 * (cR + s)) * (aR * μR) +
+            1 / (4 * (cR + s)) * aR ^ 2 * (μR ^ 2 + vLoR) =
+          (s ^ 2 + 2 * s * (aR * μR) + 1 * aR ^ 2 * (μR ^ 2 + vLoR)) / (4 * (cR + s)) := by
+        rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, ← add_div]
+      rw [hsub] at ha1 ⊢
+      linarith [ha1, congrArg (· / (4 * (cR - t))) hnum]
+  exact hstep.trans (ENNReal.ofReal_le_ofReal (by linarith [hcant_final]))
+
 /-! ### 2. `covDen` Splitting & Cons-Monotonicity -/
 
 theorem ind_or_le {P Q : Prop} : VarDecomp.ind (P ∨ Q) ≤ VarDecomp.ind P + VarDecomp.ind Q := by
@@ -460,10 +694,10 @@ theorem binom_term_le_ratio {p₁ p₂ : ℝ} (hp1 : 0 ≤ p₁) (h12 : p₁ ≤
 
 /-- Helper with free `n : ℕ` so `n` is never unfolded inside an exponent. -/
 private theorem pow_sub_le_1070_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ base)
-    (hδ : (n : ℝ) * (base - 1) ≤ (136 : ℝ) / 10000) :
-    base ^ (n - k) ≤ (1014 : ℝ) / 1000 := by
-  have hexp_bound : Real.exp ((136 : ℝ) / 10000) ≤ (1014 : ℝ) / 1000 := by
-    have hx : |(136 : ℝ) / 10000| ≤ 1 := by norm_num
+    (hδ : (n : ℝ) * (base - 1) ≤ (9 : ℝ) / 10000) :
+    base ^ (n - k) ≤ (1001 : ℝ) / 1000 := by
+  have hexp_bound : Real.exp ((9 : ℝ) / 10000) ≤ (1001 : ℝ) / 1000 := by
+    have hx : |(9 : ℝ) / 10000| ≤ 1 := by norm_num
     have hb := Real.exp_bound hx (n := 3) (by norm_num)
     have hb' := (abs_sub_le_iff.mp hb).1
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hb'
@@ -475,13 +709,13 @@ private theorem pow_sub_le_1070_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ b
     _ = ((base - 1) + 1) ^ n := by congr 1; ring
     _ ≤ (Real.exp (base - 1)) ^ n := pow_le_pow_left₀ (by linarith) (Real.add_one_le_exp (base - 1)) n
     _ = Real.exp ((n : ℝ) * (base - 1)) := by rw [← Real.exp_nat_mul]
-    _ ≤ Real.exp ((136 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
-    _ ≤ (1014 : ℝ) / 1000 := hexp_bound
+    _ ≤ Real.exp ((9 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
+    _ ≤ (1001 : ℝ) / 1000 := hexp_bound
 
-/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1070 / 1000`
+/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1001 / 1000`
     for every `M_PR ≤ m ≤ HT_INST` and every `k ≤ LOAD_R97`. -/
 theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (k : ℕ) :
-    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1014 : ℝ) / 1000 := by
+    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1001 : ℝ) / 1000 := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have h1mp_pos : (0 : ℝ) < 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
@@ -494,27 +728,27 @@ theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (
     apply div_le_div_of_nonneg_right _ h1mp_pos.le
     have : (1 : ℝ) / (HT_INST : ℝ) ≤ 1 / (m : ℝ) := one_div_le_one_div_of_le hm_pos (by exact_mod_cast hhi)
     linarith
-  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (136 : ℝ) / 10000 := by
+  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (9 : ℝ) / 10000 := by
     unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP HT_INST M_PR
     push_cast; norm_num
-  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (136 : ℝ) / 10000 :=
+  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (9 : ℝ) / 10000 :=
     (mul_le_mul_of_nonneg_left (sub_le_sub_right hbase_le 1) (Nat.cast_nonneg _)).trans hδ_hi
   exact pow_sub_le_1070_of_mul_le hbase_ge1 hδ
 
-/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.070` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
+/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.001` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
 theorem binom_load_m_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) {k : ℕ} (hk : k ≤ LOAD_R97) :
     (1 / (m : ℝ)) ^ k * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - k) ≤
-      (if 6 ≤ k then (1 : ℝ) else (1014 : ℝ) / 1000) *
+      (if 6 ≤ k then (1 : ℝ) else (1001 : ℝ) / 1000) *
         ((1 / (M_PR : ℝ)) ^ k * (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - k)) := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have hp1 : 0 ≤ 1 / (m : ℝ) := by positivity
   have h12 : 1 / (m : ℝ) ≤ 1 / (M_PR : ℝ) := one_div_le_one_div_of_le hmpr_pos (by exact_mod_cast hlo)
   have hp2lt : 1 / (M_PR : ℝ) < 1 := by unfold M_PR; norm_num
-  split_ifs with h7
+  split_ifs with h6
   · rw [one_mul]
     have hle : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ (k : ℝ) := by
-      have hk7 : (6 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h7
+      have hk6 : (6 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h6
       have hnum : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ 6 := by
         unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP M_PR; push_cast; norm_num
       linarith

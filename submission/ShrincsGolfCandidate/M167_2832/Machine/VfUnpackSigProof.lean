@@ -165,7 +165,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     (hspHi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     let sp := s.getReg .x2
     ∃ t : MachineState, ∃ st cyc : Nat,
-      st ≤ 33000 ∧ cyc ≤ 46000 ∧
+      st ≤ 34000 ∧ cyc ≤ 49000 ∧
       Steps image s st cyc t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (match decodeSig raw with
@@ -255,8 +255,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
       unfold decodeSig; dsimp only; unfold FracCodec.decodeChecked; rw [if_pos hok]
     set p := mkDecodedSig raw digs
     have hp_enc : Encodable p := decodeSig_encodable hdec
-    have hmid7_lt : digs.getD 9 0 < 64 := lt_trans (smallDig_lt hok 9 (by decide)) (by decide)
-    have hdig10_lt : digs.getD 10 0 < 2 ^ 8 := smallDig_lt hok 10 (by decide)
+    have hmid7_lt : digs.getD 9 0 < 32 := smallDig_lt hok 9 (by decide)
     have hr0c_lt : ∀ i < 133, digs.getD (11 + i) 0 < 256 := fun i hi =>
       lt_trans (smallDig_lt hok (11 + i) (by omega)) (smallRadList_getD_lt_256 (11 + i) (by omega) (by omega))
     have hr0m_lt : ∀ j < 37, digs.getD (144 + j) 0 < 256 := fun j hj =>
@@ -268,7 +267,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
     -- `[111..151]` Region 2
     obtain ⟨u3, hstR2, hu3pc, hu3_8, hu3_9, hu3_18, hu3_19, hu3_20, hu3_21, hu3_22, hu3_23,
             hrLo3, hrHi3, hctrs3, hregR2, hmemR2⟩ :=
-      us_region2_spec hcode hllb hbase4 raw digs hmid7_lt hdig10_lt u2
+      us_region2_spec hcode hllb hbase4 raw digs hmid7_lt u2
         (by simpa [hok] using hu2pc) hraw2 hdigs2 hu2_19
     have hraw3 : readBuffer u3 80 S_BYTES = raw :=
       readBuffer_of_memEqOutside hraw2 hmemR2 (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; decide)
@@ -276,7 +275,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
       have ha : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * k)).toNat = 0x1a00 + 8 * k := by
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR2 _ (by intro r hr; simp at hr; subst hr; omega)]; exact hdigs2 k hk
-    -- `[152..181]` Region 0c
+    -- `[152..182]` Region 0c
     obtain ⟨u4, stR0c, hstR0c_le, hstR0c, hu4pc, hu4_8, hu4_20, hchain4, hregR0c, hmemR0c⟩ :=
       us_r0c_loop hcode hll15 hbase4 raw digs hr0c_lt 132 0 (by decide) u3 hraw3 hdigs3 hu3pc
         hu3_8 hu3_9 hu3_18 hu3_19 (by simpa using hu3_20) hu3_21 hu3_22 hu3_23 (fun k hk => by omega)
@@ -404,7 +403,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
         fun l => by rw [hmemRes, hmemOk]; simpa [ParsedSig.carryRem] using (hcar6 (l.val + 1) (by omega)).2,
         fun i => by have := hch_t i.val (by have := i.isLt; unfold N_STEP1 at this; omega)
                     simpa [ParsedSig.chainLike, i.isLt] using this,
-        fun i => by have := hch_t (9 + i.val) (by have := i.isLt; unfold N_CHAINS at this; omega)
+        fun i => by have := hch_t (5 + i.val) (by have := i.isLt; unfold N_CHAINS at this; omega)
                     simpa [ParsedSig.chainLike, N_STEP1] using this,
         fun j => by
           have hj : j.val < 37 := j.isLt

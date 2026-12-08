@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.OccDP
-import ShrincsGolfCandidate.M167_2832.OccReplay2
+import ShrincsGolfCandidate.M167_2832.OccDPFast
 
 /-! # `M167_2832` 2^160 DP Replay Certificate Shard 2a (`q = 38..40`) -/
 
@@ -14,46 +14,67 @@ def qStart : Nat := 38
 def qCount : Nat := 3
 
 def mainRows2a : List (List Nat) := [
-  [111549669510594233596330549, 12528161865861764208438987612816, 2499193345079306261084428384667505, 498558480074075693010923979504784981, 99456152325116138838183804940396187871, 19839469050155427229234876238079137711993, 3958203221968004337536116550717966089442230, 780720352373076773520547368259578493945939258],
-  [316398099309062012133115324, 16124219635711932489963752722640, 3117371844070662081294086709749460, 602707937610994987659400343017447501, 116526424645481427538612472848363107565, 22528031513599375418182556300016907832099, 4355960290086453697017018232615486415107643, 832229961939438012630372079177780555570862203],
-  [854663315801323612772230151, 20659291527223029596639999348992, 3872912859380157522388768521160455, 726068955604148595897522982999263639, 136118502375378371724696756390869257543, 25517391167927538326014722332236598887829, 4784199362834671318734499124350233127388623, 885839096553991004905447369323967200781718367]
+  [110584346616599159238955731, 15991048401633939710435598783997, 3010220385754353177264575889437481, 566659709366114098560130164396741520, 106670283398300939888147209021714250915, 20078182456925237348876687908706466356155, 3778319816204388861200014386322079262715607, 698109511434474742589608609304632156921741636], -- q=38
+  [313658277261750383471307630, 20541109639482673056922112954917, 3749336699085119362210706016432732, 684370591614199373385296976123320094, 124918062884961696198497064825405860206, 22799091366544917002365697357266906200677, 4160010606469053452413714382421477010337715, 744867492266083731561162545723186532264335572], -- q=39
+  [847269957639031107902708664, 26267867295474393379339840192242, 4651322720751903003305096512917487, 823648572073677007441996486235428645, 145849314614740934419627536967598350674, 25824019666647339893375036465448708686378, 4571082567941117352790266443114370187629434, 793570454046435885637874689877611269129741669] -- q=40
 ]
 
 def prefRows2a : List (List Nat) := [
-  [4401280884070487968125664048136138229644078, 22042145551299260972769612223588917483870, 110481161898331084084898072718462593312, 553818034245598769991110532559668682, 2776196555154288979514214441983081],
-  [4879612084103817408869803109237112499283016, 25214498814921102240210318996220043241288, 130401404350922001270190722322029627815, 674464392357130610985168607651892353, 3488510847215798181587749374818740],
-  [5399034632521839582355725141176799902976805, 28770831954399268474833026950733395547610, 153448335959043817800771035612785941454, 818496884452238839770977648363110024, 4365924530010760877594799953109700]
+  [4824277934745203970324400495564552987531699, 25614430225495785281652091266194362235775, 136060527682931955893202383270276362088, 722778126999154730247087742798849027, 3839549527494678671554462389242536], -- q=38
+  [5345850583765498297349223921736147674851617, 29271282358562950482258776338491471490537, 160352261565047706441502401188331462859, 878486205172257423918355528357856203, 4812794756756789633605245364898631], -- q=39
+  [5911987590448831383658388678626086308624887, 33366940800750656382766151486321936424983, 188416967208550291756788917999942704856, 1064023300157902296664687521677271160, 6008760943518619936170926150211235] -- q=40
 ]
 
-def checkShard2a : Bool :=
-  let b16P := b16PmfTbl
-  let b16T := b16TailTbl
-  let k0 := buildKFast true b16P
-  let km := buildKFast false b16P
-  (List.range qCount).all fun i =>
-    let q := qStart + i
-    (runMainCached q k0 km b16P b16T == listGetListNat mainRows2a i) &&
-    (runPrefCached q k0 km b16P b16T == listGetListNat prefRows2a i)
+-- optimize-occdp: v2
 
-theorem checkShard2a_ok : checkShard2a = true := by decide +kernel
+private theorem check_main_i0 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runMainFast (qStart + 0) == listGetListNat mainRows2a 0) = true := by
+  decide +kernel
+
+private theorem check_pref_i0 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runPrefFast (qStart + 0) == listGetListNat prefRows2a 0) = true := by
+  decide +kernel
+
+private theorem check_main_i1 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runMainFast (qStart + 1) == listGetListNat mainRows2a 1) = true := by
+  decide +kernel
+
+private theorem check_pref_i1 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runPrefFast (qStart + 1) == listGetListNat prefRows2a 1) = true := by
+  decide +kernel
+
+private theorem check_main_i2 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runMainFast (qStart + 2) == listGetListNat mainRows2a 2) = true := by
+  decide +kernel
+
+private theorem check_pref_i2 :
+    (_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runPrefFast (qStart + 2) == listGetListNat prefRows2a 2) = true := by
+  decide +kernel
+
 
 theorem main_eq_2a {i : Nat} (hi : i < qCount) :
     [diagVal (qStart + i) 0, diagVal (qStart + i) 4, diagVal (qStart + i) 5,
      diagVal (qStart + i) 6, diagVal (qStart + i) 7, diagVal (qStart + i) 8,
      diagVal (qStart + i) 9, diagVal (qStart + i) 10] = listGetListNat mainRows2a i := by
-  have h := List.all_eq_true.mp checkShard2a_ok i (List.mem_range.mpr hi)
-  have hm : runMainCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat mainRows2a i := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).1
-  rw [← runMainCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hm : _root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runMainFast (qStart + i) = listGetListNat mainRows2a i := by
+    have hhi : i < 3 := by unfold qCount at hi; omega
+    interval_cases i
+    · exact beq_iff_eq.mp check_main_i0
+    · exact beq_iff_eq.mp check_main_i1
+    · exact beq_iff_eq.mp check_main_i2
+  rw [_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runMainFast_eq (by unfold qStart qCount Q_CUT at *; omega)] at hm
   exact hm
 
 theorem pref_eq_2a {i : Nat} (hi : i < qCount) :
     [prefVal (qStart + i) 2, prefVal (qStart + i) 3, prefVal (qStart + i) 4,
      prefVal (qStart + i) 5, prefVal (qStart + i) 6] = listGetListNat prefRows2a i := by
-  have h := List.all_eq_true.mp checkShard2a_ok i (List.mem_range.mpr hi)
-  have hp : runPrefCached (qStart + i) (buildKFast true b16PmfTbl) (buildKFast false b16PmfTbl) b16PmfTbl b16TailTbl =
-      listGetListNat prefRows2a i := beq_iff_eq.mp (Bool.and_eq_true_iff.mp h).2
-  rw [← runPrefCached_eq (by unfold qStart qCount Q_CUT at *; omega)]
+  have hp : _root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runPrefFast (qStart + i) = listGetListNat prefRows2a i := by
+    have hhi : i < 3 := by unfold qCount at hi; omega
+    interval_cases i
+    · exact beq_iff_eq.mp check_pref_i0
+    · exact beq_iff_eq.mp check_pref_i1
+    · exact beq_iff_eq.mp check_pref_i2
+  rw [_root_.ShrincsGolfCandidate.M167_2832.OccDPFast.runPrefFast_eq (by unfold qStart qCount Q_CUT at *; omega)] at hp
   exact hp
 
 end ShrincsGolfCandidate.M167_2832.OccReplay2a

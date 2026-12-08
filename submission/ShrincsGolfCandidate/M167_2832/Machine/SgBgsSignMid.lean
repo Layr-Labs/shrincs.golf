@@ -89,7 +89,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
       BgsDigsInMem s (gd.roundDigits ri) 4 →
       NodeArrayAt s nrBase 256 nextRoots →
       NodeArrayAt s crBase (256 - rem) roots.reverse →
-      (gd.owner ri < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) 4 edsAcc) →
+      (gd.owner ri < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 edsAcc) →
       s.getReg .x2  = sp' →
       s.getReg .x8  = nrBase →
       s.getReg .x9  = crBase →
@@ -107,10 +107,10 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
           RegsPreserved bsOwClob s t ∧
           MemEqOutside (bsRoundRange sp' crBase ri) s t ∧
           NodeArrayAt t crBase 256 res.1 ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) 4 res.2.2 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
           c.steps ≤ rem * 9612 ∧
           c.cycles ≤ rem * 42512) := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have how_op : gd.owner ri < 256 := gd_owner_lt gd ri
   have hri11 : ri ≠ 11 := by omega
@@ -231,7 +231,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
         RegsPreserved bsOwClob s t ∧
         MemEqOutside (bsRoundRange sp' crBase ri) s t ∧
         NodeArrayAt t crBase 256 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) 4 res.2.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
         c2.steps ≤ 2 + rem' * 9612 ∧
         c2.cycles ≤ 2 + rem' * 42512)
       (fun s5 rO _ hP5 _ => by
@@ -285,11 +285,11 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
                 · rcases hr with rfl | rfl | rfl | rfl <;> omega)
           exact nodeArrayAt_append harr_old (nodeArrayAt_singleton (hs5out.of_memEqOutside hs6m5 (by simp) (by simp) (by simp)))
         have hs6eds : gd.owner ri < 256 - rem' →
-            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) 4 (if ow = gd.owner ri then rO.2.2 else edsAcc) := by
+            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 (if ow = gd.owner ri then rO.2.2 else edsAcc) := by
           intro hlt
           by_cases heq : ow = gd.owner ri
           · rw [if_pos heq]
-            have hed : NodeArrayAt s5 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) 4 rO.2.2 := by
+            have hed : NodeArrayAt s5 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 rO.2.2 := by
               simpa [hL4] using hs5ed (by dsimp only [act]; rw [if_pos heq]; rfl)
             exact hed.of_memEqOutside hs6m5 (by rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)
           · rw [if_neg heq]
@@ -347,7 +347,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       RodataAt s →
       DecodedHMsgAt s gd carry →
       NodeArrayAt s nrBase 256 nextRoots →
-      NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * (rem + 1)))) (4 * (10 - rem) + 2) edgesAcc →
+      NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * (rem + 1)))) (4 * (10 - rem) + 2) edgesAcc →
       s.getReg .x2  = sp' →
       s.getReg .x8  = nrBase →
       s.getReg .x9  = crBase →
@@ -361,10 +361,10 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
           t.getReg .x8 = (if rem % 2 = 0 then nrBase else crBase) ∧
           MemEqOutside (bsMidRange sp' rem) s t ∧
           NodeArrayAt t (if rem % 2 = 0 then nrBase else crBase) 256 res.1 ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 13)) 42 res.2 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
           c.steps ≤ rem * 2461500 ∧
           c.cycles ≤ rem * 10884000) := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_sign
   intro rem
@@ -483,7 +483,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
         t.getReg .x8 = (if (rem' + 1) % 2 = 0 then nrBase else crBase) ∧
         MemEqOutside (bsMidRange sp' (rem' + 1)) s t ∧
         NodeArrayAt t (if (rem' + 1) % 2 = 0 then nrBase else crBase) 256 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 13)) 42 res.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
         c2.steps ≤ 5 + rem' * 2461500 ∧
         c2.cycles ≤ 5 + rem' * 10884000)
       (fun s5 rR _ hP5 _ => by
@@ -533,18 +533,18 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
           · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), hcr_bd.1, hcr_bd.2⟩
           · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))), le_rfl, le_rfl⟩
           · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), le_rfl, le_rfl⟩)
-        have hs6eds_old : NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * (ri + 1)))) (4 * (10 - ri) + 2) edgesAcc :=
+        have hs6eds_old : NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * (ri + 1)))) (4 * (10 - ri) + 2) edgesAcc :=
           heds.of_memEqOutside hs6m_one
             (by rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR, MEMORY_BYTES]; omega)
             (fun r hr => by
               unfold bsRoundFullRange bsRoundRange at hr; simp only [hri11, hri0, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
                 (rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR]; try omega))
-        have hs6eds_new : NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (4 * (10 - rem') + 2) (rR.2.2 ++ edgesAcc) := by
+        have hs6eds_new : NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (4 * (10 - rem') + 2) (rR.2.2 ++ edgesAcc) := by
           have hed5 := hs5ed.of_memEqOutside hs6m5
             (by rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)
-          have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri)) + BitVec.ofNat 64 (32 * 4) =
-              ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * (ri + 1))) := by
+          have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri)) + BitVec.ofNat 64 (32 * 4) =
+              ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * (ri + 1))) := by
             apply BitVec.eq_of_toNat_eq
             simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; omega
           rw [show 4 * (10 - rem') + 2 = 4 + (4 * (10 - ri) + 2) by omega]
@@ -601,7 +601,7 @@ theorem bs_mid_rounds_spec {image : Image} (hc : BgsSignCode image)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign + 0x9c#64)
     (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (hdm : DecodedHMsgAt s gd carry)
     (hroots : NodeArrayAt s ADDR_BGS_ROWA 256 roots11)
-    (heds11 : NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 eds11)
+    (heds11 : NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 eds11)
     (hsp : s.getReg .x2 = sp') (h8 : s.getReg .x8 = ADDR_BGS_ROWA) (h9 : s.getReg .x9 = ADDR_BGS_ROWB) :
     SimRun image s
       (bgsBuildMiddleRoundsM skSeed gd 10 roots11 eds11)
@@ -612,7 +612,7 @@ theorem bs_mid_rounds_spec {image : Image} (hc : BgsSignCode image)
         t.getReg .x8 = ADDR_BGS_ROWA ∧
         MemEqOutside (bsMidRange sp' 10) s t ∧
         NodeArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 13)) 42 res.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
         c.steps ≤ 24615010 ∧
         c.cycles ≤ 108840010) := by
   set base := SG_PC_bgs_sign

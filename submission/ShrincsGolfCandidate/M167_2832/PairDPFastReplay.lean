@@ -1,4 +1,8 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableCert4e
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitCert
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert1b
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert2b
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert3e
 
 /-!
 # Low-RAM Factored 3-State PairDP Fast Evaluator & Checkpoint Soundness (`PairDPFastReplay.lean`)

@@ -1,6 +1,6 @@
-import ShrincsGolfCandidate.M167_2832.Params
+import ShrincsGolfCandidate.M167_2832.FtsParams
 import ShrincsGolfCandidate.M167_2832.BgsCode
-import ShrincsGolfCandidate.M167_2832.HMsgCode
+import ShrincsGolfCandidate.M167_2832.FtsOwner
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic

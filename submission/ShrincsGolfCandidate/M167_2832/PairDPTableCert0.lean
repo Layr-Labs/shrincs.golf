@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableDataC
+import ShrincsGolfCandidate.M167_2832.PairDPKernel
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataA
 
 /-!
 # PairDP Table Certificate 0 (`choose17Tbl`, `pow*Tbl`, `k1M`, `k2M`, `k10Diag`, `k20Diag`)

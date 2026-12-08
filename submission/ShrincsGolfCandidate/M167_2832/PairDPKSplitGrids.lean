@@ -1,4 +1,24 @@
 import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMr
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0b
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0d
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0f
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0h
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0j
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0l
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0n
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0p
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0q
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0r
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGrids0s
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMb
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMd
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMf
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMh
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMj
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMl
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMn
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMp
+import ShrincsGolfCandidate.M167_2832.PairDPKSplitGridsMq
 
 /-!
 # `M167_2832` (`WLAW 0ML 512/2048/512`) Split-Leaf (`Vs sne`) Complete Kernel Certificates (`PairDPKSplitGrids.lean`)

@@ -315,7 +315,7 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     let V  : Nat  := rem * T + carry
     lo = BitVec.ofNat 64 (V % 2 ^ 64) ∧
     hi = BitVec.ofNat 64 (V / 2 ^ 64) ∧
-    ((hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX) ∧
+    ((hi >>> 56).ult 139#64 = true ↔ V < MERKLE_RADIX) ∧
     (V < MERKLE_RADIX →
       nodeLo0 (BitVec.ofNat 129 V) = lo ∧
       nodeLo1 (BitVec.ofNat 129 V) = hi ∧
@@ -352,8 +352,8 @@ theorem u128_mul_add_merkle {rem T carry : Nat}
     simp only [hc0, hc1, BitVec.add_zero] at h2
     simpa only [hi, hP1, cr, lo, hP0] using h2
   have hV_hi_lt : V / 2 ^ 64 < 2 ^ 64 := Nat.div_lt_of_lt_mul (by omega)
-  have hcmp : (hi >>> 56).ult 140#64 = true ↔ V < MERKLE_RADIX := by
-    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (140#64 : Word).toNat = 140 from rfl,
+  have hcmp : (hi >>> 56).ult 139#64 = true ↔ V < MERKLE_RADIX := by
+    rw [hhi, BitVec.ult, bv_shr_ofNat_toNat _ 56 hV_hi_lt, show (139#64 : Word).toNat = 139 from rfl,
       decide_eq_true_eq, Nat.div_div_eq_div_mul, show (2 : Nat) ^ 64 * 2 ^ 56 = 2 ^ 120 by rw [← pow_add]]
     unfold MERKLE_RADIX HI_A LO_A
     rw [Nat.div_lt_iff_lt_mul (by positivity : 0 < 2 ^ 120), Nat.mul_comm]
@@ -551,7 +551,7 @@ theorem verify_init_mem (msg : Message) (pk : PublicKey) (raw : Sig) :
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   enc       : Encodable p
   rLo       : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
-  rHi       : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 32).setWidth 64
+  rHi       : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 33).setWidth 64
   rHt       : ∀ l : Fin 4, s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 (p.rHt l)
   topRemLo  : s.getMem ADDR_CARRY_REM = BitVec.ofNat 64 (p.authTopRem % 2 ^ 64)
   topRemHi  : s.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (p.authTopRem / 2 ^ 64)
@@ -560,18 +560,18 @@ structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   auth0Hi   : ∀ l : Fin 4,
     s.getMem (ADDR_CARRY_REM + BitVec.ofNat 64 (16 * (l.val + 1) + 8)) = BitVec.ofNat 64 (p.auth0Rem l / 2 ^ 64)
   step1     : ∀ i : Fin N_STEP1, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * i.val)) (p.step1 i)
-  chains    : ∀ i : Fin N_CHAINS, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + i.val))) (p.chains i)
+  chains    : ∀ i : Fin N_CHAINS, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + i.val))) (p.chains i)
   merkle    : ∀ j : Fin N_MERKLE_UNCARRY, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (133 + j.val))) (p.merkle j)
 
 theorem SigInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {p : ParsedSig}
     (hs : SigInMem s p) (hm : MemEqOutside ranges s t)
     (h1 : ∀ r ∈ ranges, r.2 ≤ 0x1060 ∨ 0x10e0 ≤ r.1)
-    (h2 : ∀ r ∈ ranges, r.2 ≤ 0x2000 ∨ 0x3560 ≤ r.1) : SigInMem t p := by
+    (h2 : ∀ r ∈ ranges, r.2 ≤ 0x2000 ∨ 0x3540 ≤ r.1) : SigInMem t p := by
   have hlo : ∀ a : Word, 0x1060 ≤ a.toNat → a.toNat < 0x10e0 → t.getMem a = s.getMem a := fun a ha1 ha2 =>
     hm a fun r hr => by rcases h1 r hr with h | h <;> omega
-  have hna : ∀ a : Word, 0x2000 ≤ a.toNat → a.toNat < 0x3560 → t.getMem a = s.getMem a := fun a ha1 ha2 =>
+  have hna : ∀ a : Word, 0x2000 ≤ a.toNat → a.toNat < 0x3540 → t.getMem a = s.getMem a := fun a ha1 ha2 =>
     hm a fun r hr => by rcases h2 r hr with h | h <;> omega
-  have hnode : ∀ k < 171, ∀ nd, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * k)) nd →
+  have hnode : ∀ k < 170, ∀ nd, NodeAt s (ADDR_NARR + BitVec.ofNat 64 (32 * k)) nd →
       NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * k)) nd := fun k hk nd hn => by
     have h0 : (ADDR_NARR + BitVec.ofNat 64 (32 * k)).toNat = 0x2000 + 32 * k := by
       rw [BitVec.toNat_add, show ADDR_NARR.toNat = 0x2000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -600,7 +600,7 @@ theorem SigInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
       (by rw [BitVec.toNat_add, show ADDR_CARRY_REM.toNat = 0x1090 from rfl,
         bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hs.auth0Hi l),
     fun i => hnode i.val (by have := i.isLt; unfold N_STEP1 at this; omega) _ (hs.step1 i),
-    fun i => hnode (9 + i.val) (by have := i.isLt; unfold N_CHAINS at this; omega) _ (hs.chains i),
+    fun i => hnode (5 + i.val) (by have := i.isLt; unfold N_CHAINS at this; omega) _ (hs.chains i),
     fun j => hnode (133 + j.val) (by have := j.isLt; unfold N_MERKLE_UNCARRY at this; omega) _ (hs.merkle j)⟩
 
 /-- Decoded `H_msg` fields stored in `0x10e0..0x1240` (`ADDR_POS`, `ADDR_UINIT`, `ADDR_LEAVES`, `ADDR_OWNERS`, `ADDR_BGS_RK`). -/
@@ -643,14 +643,14 @@ theorem DigestInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineS
 def Dp0InMem (s : MachineState) (base : Word) (nh w V : Nat) : Prop :=
   let endSMax := ((V + 4) / 4) * 4
   ∀ k ≤ nh,
-    (∀ j < 128, s.getMem (base + BitVec.ofNat 64 (8192 * k + 8 * j)) = 0#64) ∧
-    (∀ sv < endSMax, s.getMem (base + BitVec.ofNat 64 (8192 * k + 1024 + 8 * sv)) =
+    (∀ j < 64, s.getMem (base + BitVec.ofNat 64 (8192 * k + 8 * j)) = 0#64) ∧
+    (∀ sv < endSMax, s.getMem (base + BitVec.ofNat 64 (8192 * k + 512 + 8 * sv)) =
       BitVec.ofNat 64 (dpCnt w (w - 2) k 0 sv))
 
 theorem Dp0InMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     {base : Word} {nh w V : Nat}
     (hdp : Dp0InMem s base nh w V) (hm : MemEqOutside ranges s t)
-    (hV : V ≤ 540) (hnh : nh ≤ 11) (hbaseHi : base.toNat + 12 * 8192 ≤ MEMORY_BYTES)
+    (hV : V ≤ 560) (hnh : nh ≤ 11) (hbaseHi : base.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     (hr : ∀ rng ∈ ranges, rng.2 ≤ base.toNat ∨ base.toNat + 12 * 8192 ≤ rng.1) :
     Dp0InMem t base nh w V := by
   intro k hk
@@ -663,13 +663,13 @@ theorem Dp0InMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineStat
   refine ⟨fun j hj => (heq _ (by omega)).trans ((hdp k hk).1 j hj),
           fun sv hsv => (heq _ (by omega)).trans ((hdp k hk).2 sv hsv)⟩
 
-/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..806`) for Shape A. -/
+/-- Exact 128-bit cumulative split table entry `cumA[idx]` (`idx ∈ 0..840`) for Shape A. -/
 def cumAVal (idx : Nat) : Nat :=
-  mitmPref 43 41 11 11 402 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 402 (idx / 2)
+  mitmPref 43 41 11 11 410 (idx / 2) + if idx % 2 = 0 then 0 else mitmCnt0 43 41 11 11 410 (idx / 2)
 
-/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`841 × 16 B = 13,456 B`). -/
+/-- Shape A cumulative split table stored at `ADDR_CUM_A` (`823 × 16 B = 13,168 B`). -/
 def CumAInMem (s : MachineState) : Prop :=
-  ∀ idx ≤ 806,
+  ∀ idx ≤ 822,
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx % 2 ^ 64) ∧
     s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
 

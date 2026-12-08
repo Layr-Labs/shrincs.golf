@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.OccLocalDataLMa
+import ShrincsGolfCandidate.M167_2832.OccLocalDataLBase
 
 /-! # `M167_2832` `M` `2^160` Local-Table Soundness Certificate — Part B (`v = 2..6`) -/
 

@@ -119,8 +119,8 @@ private theorem htChainM_bounded (ly tree lf ch : Nat) :
     refine allQueriesBounded_bind (allQueriesBounded_hQuery _ ?_) fun _ => ih _ _
     rw [blocks_wireF]; exact blocks_le_mem 1 (by decide)
 
-private theorem htVerifyChainsM_bounded (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
-    ∀ rem c off acc, AllQueriesBounded (htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off acc) := by
+private theorem htVerifyChainsM_bounded (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
+    ∀ rem c off acc, AllQueriesBounded (htVerifyChainsM ly tree lf s1i chainOff wdigs p rem c off acc) := by
   intro rem
   induction rem with
   | zero => intro _ _ _; exact trivial
@@ -152,7 +152,7 @@ private theorem verifyHtLayerM_bounded (gd : GoodDigest) (p : ParsedSig) (authTo
       | none => exact trivial
       | some auth0 =>
         dsimp only
-        refine allQueriesBounded_bind (htVerifyChainsM_bounded _ _ _ _ _ _ _ _ _ _ _ _) fun _ =>
+        refine allQueriesBounded_bind (htVerifyChainsM_bounded _ _ _ _ _ _ _ _ _ _ _) fun _ =>
           allQueriesBounded_bind (allQueriesBounded_hQuery _ ?_) fun _ => ?_
         · rw [blocks_wireWotsLeaf]; exact blocks_le_mem WOTS_LEAF_BLOCKS (by decide)
         · by_cases hlt3 : ly < 3
@@ -199,17 +199,16 @@ theorem verifyIdeal_bounded (pk : PublicKey) (msg : Message) (raw : Sig) :
 theorem authTopRem_fit {rem carry : Nat}
     (hrem : rem < AUTH_TOP_HI_RADIX * 2 ^ 104) (hcarry : carry < HMSG_T_MSG) :
     rem * HMSG_T_MSG + carry < 2 ^ 128 := by
-  have hrem1 : rem + 1 ≤ AUTH_TOP_HI_RADIX * 2 ^ 104 := hrem
-  have hmul : (rem + 1) * HMSG_T_MSG ≤ AUTH_TOP_HI_RADIX * 2 ^ 104 * HMSG_T_MSG :=
-    Nat.mul_le_mul_right HMSG_T_MSG hrem1
-  have h1 : rem * HMSG_T_MSG + carry < (rem + 1) * HMSG_T_MSG := by
-    rw [Nat.add_mul, Nat.one_mul]; omega
-  have hcoef : AUTH_TOP_HI_RADIX * HMSG_T_MSG ≤ 2 ^ 24 := by decide
-  have h2 : AUTH_TOP_HI_RADIX * 2 ^ 104 * HMSG_T_MSG ≤ 2 ^ 24 * 2 ^ 104 := by
-    rw [show AUTH_TOP_HI_RADIX * 2 ^ 104 * HMSG_T_MSG = (AUTH_TOP_HI_RADIX * HMSG_T_MSG) * 2 ^ 104 by ring]
+  have hrem1 : rem + 1 ≤ 78 * 2 ^ 104 := hrem
+  have hmul : (rem + 1) * 117619 ≤ 78 * 2 ^ 104 * 117619 := Nat.mul_le_mul_right 117619 hrem1
+  have h1 : rem * 117619 + carry < (rem + 1) * 117619 := by
+    rw [Nat.add_mul, Nat.one_mul]; unfold HMSG_T_MSG at hcarry; omega
+  have hcoef : 78 * 117619 ≤ 2 ^ 24 := by decide
+  have h2 : 78 * 2 ^ 104 * 117619 ≤ 2 ^ 24 * 2 ^ 104 := by
+    rw [show 78 * 2 ^ 104 * 117619 = (78 * 117619) * 2 ^ 104 by ring]
     exact Nat.mul_le_mul_right _ hcoef
   have h128 : 2 ^ 24 * 2 ^ 104 = 2 ^ 128 := by rw [← pow_add]
-  omega
+  unfold HMSG_T_MSG; omega
 
 theorem pkRootOf_eq_iff (raw : BitVec 256) (pk : PublicKey) :
     (raw.extractLsb' 0 64 = pk.extractLsb' 0 64 ∧ raw.extractLsb' 64 64 = pk.extractLsb' 64 64) ↔
@@ -358,7 +357,7 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   have hmem1 : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil vfMemNilAuthTop s _
   have hremLo : s.getMem 4240#64 = BitVec.ofNat 64 (p.authTopRem % 2 ^ 64) := hsig.topRemLo
   have hremHi : s.getMem 4248#64 = BitVec.ofNat 64 (p.authTopRem / 2 ^ 64) := hsig.topRemHi
-  have hTmsg : s.getMem 16775152#64 = BitVec.ofNat 64 HMSG_T_MSG := hro.hmsgConsts.2.2.2.2.2.2.1
+  have hTmsg : s.getMem 16775472#64 = BitVec.ofNat 64 HMSG_T_MSG := hro.hmsgConsts.2.2.2.2.2.2.1
   have hfit := authTopRem_fit hsig.enc.2.1 hcarry
   have hm := u128_mul_add_merkle (rem := p.authTopRem) (T := HMSG_T_MSG) (carry := carryMsg)
     (by decide) (by unfold HMSG_T_MSG at hcarry; omega) hfit
@@ -377,12 +376,12 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   dsimp only
   by_cases hlt : p.authTopRem * HMSG_T_MSG + carryMsg < MERKLE_RADIX
   · rw [if_pos hlt]
-    have hult_true : (hi >>> 56).ult 140#64 = true := hm.2.2.1.mpr hlt
+    have hult_true : (hi >>> 56).ult 139#64 = true := hm.2.2.1.mpr hlt
     have hu1_pc : u1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 47) := by
       rw [hu1, SymState.toState_pc]
       simp only [vfSymAuthTop.res, E.eval, BinOp.eval, CmpOp.eval, hremLo, hremHi, hTmsg, hx8,
         show (56#64 : Word).toNat % 64 = 56 from rfl]
-      change (if !((hi >>> 56).ult 140#64) then _ else _) + _ = _
+      change (if !((hi >>> 56).ult 139#64) then _ else _) + _ = _
       rw [hult_true]; decide
     have hst2 := symRun_reloc vfSymAuthTopSt vfIndepAuthTopSt (vfSub 47 5 vfBlkAuthTopSt rfl (by decide)) u1 hu1_pc
       (by simp [Result.obligs, vfSymAuthTopSt.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval])
@@ -417,15 +416,15 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
                   | (change a.toNat = 0x1348 at h1; omega)
                   | (change a.toNat = 0x1350 at h1; omega))), hmem1]⟩
   · rw [if_neg hlt]
-    have hult_false : (hi >>> 56).ult 140#64 = false := by
-      cases hc : (hi >>> 56).ult 140#64
+    have hult_false : (hi >>> 56).ult 139#64 = false := by
+      cases hc : (hi >>> 56).ult 139#64
       · rfl
       · exact False.elim (hlt (hm.2.2.1.mp hc))
     have hu1_pc : u1.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 89) := by
       rw [hu1, SymState.toState_pc]
       simp only [vfSymAuthTop.res, E.eval, BinOp.eval, CmpOp.eval, hremLo, hremHi, hTmsg, hx8,
         show (56#64 : Word).toNat % 64 = 56 from rfl]
-      change (if !((hi >>> 56).ult 140#64) then _ else _) + _ = _
+      change (if !((hi >>> 56).ult 139#64) then _ else _) + _ = _
       rw [hult_false]; decide
     exact ⟨vfSymAuthTop.res.steps, vfSymAuthTop.res.cycles, u1,
       by simp [vfSymAuthTop.res], by simp [vfSymAuthTop.res], hst1, hu1_pc⟩
@@ -438,11 +437,12 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     (hx12 : s.getReg .x12 = BitVec.ofNat 64 (nodeHiBit bgsL))
     (hx13 : s.getReg .x13 = nodeLo0 bgsR) (hx14 : s.getReg .x14 = nodeLo1 bgsR)
     (hx15 : s.getReg .x15 = BitVec.ofNat 64 (nodeHiBit bgsR)) :
-    ∃ st cyc t, st ≤ 51600 ∧ cyc ≤ 51600 ∧
+    ∃ st cyc t, st ≤ 66400 ∧ cyc ≤ 73950 ∧
       Steps verifyImage s st cyc t ∧
       t.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 76) ∧
-      Dp0InMem t ADDR_DP0_A 11 43 404 ∧
-      Dp0InMem t ADDR_DP0_B 10 65 527 ∧
+      Dp0InMem t ADDR_DP0_A 11 43 410 ∧
+      Dp0InMem t ADDR_DP0_B 11 64 534 ∧
+      CumAInMem t ∧
       t.getReg .x2 = s.getReg .x2 ∧
       t.getReg .x10 = nodeLo0 bgsL ∧ t.getReg .x11 = nodeLo1 bgsL ∧
       t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit bgsL) ∧
@@ -471,15 +471,15 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
   set u1a := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 1372#21) with hu1a
   obtain ⟨u2, stA, cycA, hstA_le, hcycA_le, hstA, hu2_pc, hdpA2, hregA, hmemA⟩ :=
     buildDp0Only_spec codeAt_VF_build_dp0_only (tblBase := ADDR_DP0_A) (by decide) (by decide)
-      11 43 404 (by decide) (by decide) (by decide) (by decide) (by decide) u1a
+      11 43 410 (by decide) (by decide) (by decide) (by decide) (by decide) u1a
       (by change u1.pc + _ = _; rw [hu1_pc]; decide)
       (fun a h1 h2 => by rw [hu1a, jal_getMem, hmemP1]; exact hzero a (by change 0x10000 ≤ a.toNat at h1; omega) (by change a.toNat < 0x10000 + 12 * 8192 at h2; omega))
       (by rw [hu1a, jal_getReg_ne _ _ _ (by decide)]; simp [hu1, vfSymDpPrepA.res, RegFile.get, E.eval, ADDR_DP0_A])
       (by rw [hu1a, jal_getReg_ne _ _ _ (by decide)]; simp [hu1, vfSymDpPrepA.res, RegFile.get, E.eval])
       (by rw [hu1a, jal_getReg_ne _ _ _ (by decide)]; simp [hu1, vfSymDpPrepA.res, RegFile.get, E.eval])
       (by rw [hu1a, jal_getReg_ne _ _ _ (by decide)]; simp [hu1, vfSymDpPrepA.res, RegFile.get, E.eval])
-  have hstA_bd : stA ≤ 22500 := le_trans hstA_le dp0RowsCost_A_st
-  have hcycA_bd : cycA ≤ 22500 := le_trans hcycA_le dp0RowsCost_A_cyc
+  have hstA_bd : stA ≤ 22300 := le_trans hstA_le dp0RowsCost_A_st
+  have hcycA_bd : cycA ≤ 22300 := le_trans hcycA_le dp0RowsCost_A_cyc
   have hu2_pc' : u2.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 64) := by
     rw [hu2_pc, hu1a, jal_getReg_x1, hu1_pc]; decide
   have hstP2 := symRun_reloc vfSymDpPrepB vfIndepDpPrepB (vfSub 64 4 vfBlkDpPrepB rfl (by decide)) u2 hu2_pc'
@@ -496,7 +496,7 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
   set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 1352#21) with hu3a
   obtain ⟨u4, stB, cycB, hstB_le, hcycB_le, hstB, hu4_pc, hdpB4, hregB, hmemB⟩ :=
     buildDp0Only_spec codeAt_VF_build_dp0_only (tblBase := ADDR_DP0_B) (by decide) (by decide)
-      10 65 527 (by decide) (by decide) (by decide) (by decide) (by decide) u3a
+      11 64 534 (by decide) (by decide) (by decide) (by decide) (by decide) u3a
       (by change u3.pc + _ = _; rw [hu3_pc]; decide)
       (fun a h1 h2 => by
         rw [hu3a, jal_getMem, hmemP2,
@@ -507,11 +507,11 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
       (by rw [hu3a, jal_getReg_ne _ _ _ (by decide)]; simp [hu3, vfSymDpPrepB.res, RegFile.get, E.eval])
       (by rw [hu3a, jal_getReg_ne _ _ _ (by decide)]; simp [hu3, vfSymDpPrepB.res, RegFile.get, E.eval])
       (by rw [hu3a, jal_getReg_ne _ _ _ (by decide)]; simp [hu3, vfSymDpPrepB.res, RegFile.get, E.eval])
-  have hstB_bd : stB ≤ 29000 := le_trans hstB_le dp0RowsCost_B_st
-  have hcycB_bd : cycB ≤ 29000 := le_trans hcycB_le dp0RowsCost_B_cyc
+  have hstB_bd : stB ≤ 31400 := le_trans hstB_le dp0RowsCost_B_st
+  have hcycB_bd : cycB ≤ 31400 := le_trans hcycB_le dp0RowsCost_B_cyc
   have hu4_pc' : u4.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 69) := by
     rw [hu4_pc, hu3a, jal_getReg_x1, hu3_pc]; decide
-  have hdpA4 : Dp0InMem u4 ADDR_DP0_A 11 43 404 :=
+  have hdpA4 : Dp0InMem u4 ADDR_DP0_A 11 43 410 :=
     hdpA2.of_memEqOutside (ranges := [(0x28000, 0x40000)])
       (fun a ha => by rw [hmemB a (by intro r hr; simp at hr; subst hr; exact ha _ (by simp)), hu3a, jal_getMem, hmemP2])
       (by decide) (by decide) (by decide) (by intro r hr; simp at hr; subst hr; right; decide)
@@ -519,11 +519,9 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     rw [CodeAt.fetch_at codeAt_VF_vf_start 69 0x620000ef#32 rfl u4 hu4_pc']; rfl
   have hstJC := Steps.of_jal_ra hfjC
   set u4a := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 1568#21) with hu4a
-  have hstC := buildCumA_spec codeAt_VF_build_cum_a u4a (by change u4.pc + _ = _; rw [hu4_pc']; decide)
-  set u5 := u4a.setPC (u4a.getReg .x1 &&& ~~~1#64) with hu5
-  have hu5_pc : u5.pc = u4a.getReg .x1 &&& ~~~1#64 := rfl
-  have hregC : RegsPreserved [] u4a u5 := fun r _ => MachineState.getReg_setPC
-  have hmemC : ∀ a, u5.getMem a = u4a.getMem a := fun a => MachineState.getMem_setPC
+  obtain ⟨u5, hstC, hu5_pc, hcum5, hregC, hmemC⟩ :=
+    buildCumA_spec codeAt_VF_build_cum_a u4a (by change u4.pc + _ = _; rw [hu4_pc']; decide)
+      (hdpA4.of_memEqOutside (ranges := []) (fun _ _ => rfl) (by decide) (by decide) (by decide) (by intro _ h; cases h))
   have hu5_pc' : u5.pc = 0x1000#64 + BitVec.ofNat 64 (4 * 70) := by
     rw [hu5_pc, hu4a, jal_getReg_x1, hu4_pc']; decide
   have hstP3 := symRun_reloc vfSymHtPrep vfIndepHtPrep (vfSub 70 6 vfBlkHtPrep rfl (by decide)) u5 hu5_pc'
@@ -536,7 +534,7 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
       u5.getReg r = u1.getReg r := fun r hr1 hr2 => by
     have hne1 : r ≠ .x1 := fun h => hr1 (by simp [h])
     have hrw : r ∉ wotsDpClob := fun h => hr1 (by simp [h])
-    rw [hregC r (by simp), hu4a, jal_getReg_ne _ _ _ hne1, hregB r hrw, hu3a, jal_getReg_ne _ _ _ hne1,
+    rw [hregC r hrw, hu4a, jal_getReg_ne _ _ _ hne1, hregB r hrw, hu3a, jal_getReg_ne _ _ _ hne1,
       hregP2 r hr2, hregA r hrw, hu1a, jal_getReg_ne _ _ _ hne1]
   have htot := ((((((hstP1.trans hstJA).trans hstA).trans hstP2).trans hstJB).trans hstB).trans hstJC).trans (hstC.trans hstP3)
   refine ⟨_, _, t,
@@ -544,12 +542,13 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     by simp [vfSymDpPrepA.res, vfSymDpPrepB.res, vfSymHtPrep.res]; omega,
     htot,
     by rw [ht, SymState.toState_pc]; simp only [vfSymHtPrep.res, E.eval]; decide,
-    hdpA4.of_memEqOutside (ranges := [])
-      (fun a _ => by rw [hmemP3, hmemC a, hu4a, jal_getMem]) (by decide) (by decide) (by decide)
-      (by intro _ h; cases h),
-    hdpB4.of_memEqOutside (ranges := [])
-      (fun a _ => by rw [hmemP3, hmemC a, hu4a, jal_getMem]) (by decide) (by decide) (by decide)
-      (by intro _ h; cases h),
+    hdpA4.of_memEqOutside (ranges := [(0x40000, 0x43490)])
+      (fun a ha => by rw [hmemP3, hmemC a ha, hu4a, jal_getMem]) (by decide) (by decide) (by decide)
+      (by intro r hr; simp at hr; subst hr; right; decide),
+    hdpB4.of_memEqOutside (ranges := [(0x40000, 0x43490)])
+      (fun a ha => by rw [hmemP3, hmemC a ha, hu4a, jal_getMem]) (by decide) (by decide) (by decide)
+      (by intro r hr; simp at hr; subst hr; right; decide),
+    hcum5.of_memEqOutside (ranges := []) (fun a _ => hmemP3 a) (by intro _ h; cases h),
     by rw [hregP3 .x2 (by decide), hsaved .x2 (by decide) (by decide), hregP1 .x2 (by decide)],
     by simp only [ht, SymState.toState_getReg, vfSymHtPrep.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
        rw [hsaved .x9 (by decide) (by decide), hu1_s.1],
@@ -565,7 +564,7 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
        rw [hsaved .x22 (by decide) (by decide), hu1_s.2.2.2.2.2],
     fun a ha => by
       have h0 := ha _ List.mem_cons_self
-      rw [hmemP3, hmemC a, hu4a, jal_getMem,
+      rw [hmemP3, hmemC a (by intro r hr; simp at hr; subst hr; omega), hu4a, jal_getMem,
         hmemB a (by intro r hr; simp at hr; subst hr; change a.toNat < 0x28000 ∨ 0x28000 + 12 * 8192 ≤ a.toNat; omega),
         hu3a, jal_getMem, hmemP2,
         hmemA a (by intro r hr; simp at hr; subst hr; change a.toNat < 0x10000 ∨ 0x10000 + 12 * 8192 ≤ a.toNat; omega),

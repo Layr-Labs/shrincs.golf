@@ -43,10 +43,10 @@ def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 27000 else if ri = 0 then 5
 def bboRange (sp outPtr : Word) (ri : Nat) (hasAct : Bool) : List (Nat × Nat) :=
   if hasAct then
     if ri = 11 then
-      [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 53, 0x2000 + 32 * 55),
+      [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 49, 0x2000 + 32 * 51),
        (outPtr.toNat, outPtr.toNat + 24), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
     else
-      [(0x1000, 0x1060), (0x2000 + 32 * (9 + 4 * ri), 0x2000 + 32 * (9 + 4 * ri + 4)),
+      [(0x1000, 0x1060), (0x2000 + 32 * (5 + 4 * ri), 0x2000 + 32 * (5 + 4 * ri + 4)),
        (outPtr.toNat, outPtr.toNat + 24), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
   else
     [(0x1000, 0x1060), (outPtr.toNat, outPtr.toNat + 24), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
@@ -174,7 +174,7 @@ private theorem bbo_prologue {image : Image} (hc : BgsOwnerCode image)
       bboFrameSaved s s_end sp' outPtr ∧
       MemEqOutside [(sp.toNat - 144, sp.toNat)] s s_end := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_bgs_build_owner
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
@@ -485,7 +485,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
       MemEqOutside [(outPtr.toNat, outPtr.toNat + 24)] s t ∧
       NodeAt t outPtr rt := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_bgs_build_owner
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [hsp', show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg,
@@ -625,11 +625,11 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
         MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
         NodeAt t outPtr res.1 ∧
         (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
         c.steps ≤ bboMaxSteps ri ∧
         c.cycles ≤ bboMaxCycles ri) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set sp' := sp + 0xffffffffffffff70#64
   have hsp'_n : sp'.toNat = sp.toNat - 144 := by
     rw [show sp' = sp - 144#64 from by dsimp only [sp']; rw [show (0xffffffffffffff70#64 : Word) = -(144#64) from rfl, ← BitVec.sub_eq_add_neg],
@@ -661,7 +661,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
     by_cases h11 : ri = 11
     · subst h11
       simp only [↓reduceIte, bgsRoundL] at hs1pc hact ⊢
-      have hd2 : digs.getD 2 0 ≤ 16 := by
+      have hd2 : digs.getD 2 0 ≤ 19 := by
         change digs.getD 2 0 ≤ (bgsShapeOf (bgsShapeIdx 11)).caps ⟨2, by decide⟩
         exact hdigs_le 2 (by decide)
       have hr11 := bbo_r11_leaves_spec hc skSeed pos owner (digs.getD 2 0) activeLeaf hpos how hd2 hact
@@ -706,7 +706,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
       NodeAt t outPtr res.1 ∧
       (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-      (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+      (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
       c2.steps ≤ 25 + bboClimbSteps ri (bgsRoundL ri) ∧
       c2.cycles ≤ 25 + bboClimbCycles ri (bgsRoundL ri))
     (fun s2 rL _ hP2 _ => by
@@ -714,15 +714,15 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       have hdisj_l : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
           ∀ rng ∈ (if ri = 11 then bboR11Range sp' activeLeaf.isSome else [(0x1000, 0x1060), (0x5c200, 0x5c400)]),
             a < rng.1 ∨ rng.2 ≤ a := by
-        intro a ha rng hrng; have : RODATA_LO = 0xfff5c0 := rfl
+        intro a ha rng hrng; have : RODATA_LO = 0xfff700 := rfl
         split_ifs at hrng
         · unfold bboR11Range at hrng; split_ifs at hrng <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
           · rcases hrng with rfl | rfl | rfl | rfl <;> omega
           · rcases hrng with rfl | rfl | rfl <;> omega
         · simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; rcases hrng with rfl | rfl <;> omega
       have hs2ro : RodataAt s2 :=
-        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfff5c0 := rfl; omega)).of_memEqOutside hs2m1
-          (fun r hr => by have : RODATA_LO = 0xfff5c0 := rfl; split_ifs at hr
+        (hro.of_memEqOutside hs1m (fun r hr => by simp at hr; subst hr; have : RODATA_LO = 0xfff700 := rfl; omega)).of_memEqOutside hs2m1
+          (fun r hr => by have : RODATA_LO = 0xfff700 := rfl; split_ifs at hr
                           · unfold bboR11Range at hr; split_ifs at hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                             · rcases hr with rfl | rfl | rfl | rfl <;> omega
                             · rcases hr with rfl | rfl | rfl <;> omega
@@ -752,7 +752,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
           MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
           NodeAt t outPtr res.1 ∧
           (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-          (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+          (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
           c2.steps ≤ 25 + bboClimbSteps ri (bgsRoundL ri) ∧
           c2.cycles ≤ 25 + bboClimbCycles ri (bgsRoundL ri))
         (fun s3 res c3 hP3 _ => by
@@ -849,7 +849,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
               (fun r hr => by simp at hr; subst hr; left; simp [ADDR_NARR]; omega)
               (fun r hr => by simp at hr; subst hr; left; simp [ADDR_NARR]; omega)⟩
           have ht_edges : activeLeaf.isSome = true →
-              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) rC.2 := fun ha =>
+              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) rC.2 := fun ha =>
             (hs3edges ha).of_memEqOutside htm3
               (by have hL4 : bgsRoundL ri ≤ 4 := by unfold bgsRoundL; split_ifs <;> decide
                   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR, MEMORY_BYTES]; omega)

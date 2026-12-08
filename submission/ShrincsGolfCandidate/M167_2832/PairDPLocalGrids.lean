@@ -1,4 +1,9 @@
 import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1f
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1a
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1b
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1c
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1d
+import ShrincsGolfCandidate.M167_2832.PairDPLocalGridsL1e
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPLocalGrids
 

@@ -77,7 +77,7 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
       BgsDigsInMem s (gd.roundDigits 0) 4 →
       NodeArrayAt s ADDR_BGS_ROWA 256 roots1 →
       NodeArrayAt s ADDR_BGS_TOP (16 - rem) roots.reverse →
-      (gd.uInit.val < 16 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 edsAcc) →
+      (gd.uInit.val < 16 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 edsAcc) →
       s.getReg .x2  = sp' →
       s.getReg .x8  = ADDR_BGS_ROWA →
       s.getReg .x18 = BitVec.ofNat 64 gd.uInit.val →
@@ -94,10 +94,10 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
           RegsPreserved bsOwClob s t ∧
           MemEqOutside (bsRoundRange sp' ADDR_BGS_TOP 0) s t ∧
           NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 res.2.2 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
           c.steps ≤ rem * 11212 ∧
           c.cycles ≤ rem * 54012) := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have hu_lt : gd.uInit.val < 16 := gd.uInit.isLt
   have hlf0 : gd.leaf 0 < 16 := by simpa [bgsRoundL] using gd_leaf_lt gd 0 (by decide)
@@ -209,7 +209,7 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
         RegsPreserved bsOwClob s t ∧
         MemEqOutside (bsRoundRange sp' ADDR_BGS_TOP 0) s t ∧
         NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 res.2.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
         c2.steps ≤ 2 + rem' * 11212 ∧
         c2.cycles ≤ 2 + rem' * 54012)
       (fun s5 rO _ hP5 _ => by
@@ -263,11 +263,11 @@ private theorem bs_r0_loop_spec {image : Image} (hc : BgsSignCode image)
                 · rcases hr with rfl | rfl | rfl | rfl <;> (simp [ADDR_BGS_TOP]; try omega))
           exact nodeArrayAt_append harr_old (nodeArrayAt_singleton (hs5out.of_memEqOutside hs6m5 (by simp) (by simp) (by simp)))
         have hs6eds : gd.uInit.val < 16 - rem' →
-            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 (if ow = gd.uInit.val then rO.2.2 else edsAcc) := by
+            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 (if ow = gd.uInit.val then rO.2.2 else edsAcc) := by
           intro hlt
           by_cases heq : ow = gd.uInit.val
           · rw [if_pos heq]
-            have hed : NodeArrayAt s5 (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 rO.2.2 := by
+            have hed : NodeArrayAt s5 (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 rO.2.2 := by
               simpa [bgsRoundL] using hs5ed (by dsimp only [act]; rw [if_pos heq]; rfl)
             exact hed.of_memEqOutside hs6m5 (by decide) (by simp)
           · rw [if_neg heq]
@@ -330,7 +330,7 @@ theorem bs_r0_spec {image : Image} (hc : BgsSignCode image)
         t.getReg .x23 = ADDR_BGS_TOP ∧
         MemEqOutside (bsRoundFullRange sp' ADDR_BGS_TOP 0) s t ∧
         NodeArrayAt t ADDR_BGS_TOP 16 res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 4 res.2.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 4 res.2.2 ∧
         c.steps ≤ 180200 ∧
         c.cycles ≤ 865000) := by
   set base := SG_PC_bgs_sign

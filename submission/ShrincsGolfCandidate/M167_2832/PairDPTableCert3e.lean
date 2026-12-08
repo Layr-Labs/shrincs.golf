@@ -1,4 +1,6 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableCert3d
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert3b
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert3c
 
 /-!
 # PairDP Table Certificate 3e (`sqSM` for `z = 22` + assembly)

@@ -50,8 +50,8 @@ set_option maxHeartbeats 1200000
 
 /-! ### 1. Generic Sampling Primitives and Search-Target Patching Law -/
 
-/-- Upper bound across all four HT layer counter limits (`htMaxCtr 3 = 3,342,171`). -/
-def M_WOTS : Nat := 3342171
+/-- Upper bound across all four HT layer counter limits (`htMaxCtr 3 = 5,715,270`). -/
+def M_WOTS : Nat := 5715270
 
 theorem M_WOTS_le_pow24 : M_WOTS ≤ 2 ^ 24 := by decide
 

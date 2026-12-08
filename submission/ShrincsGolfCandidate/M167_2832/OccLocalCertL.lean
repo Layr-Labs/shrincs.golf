@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.OccLocalCertM
+import ShrincsGolfCandidate.M167_2832.OccLocalCertBase
 import ShrincsGolfCandidate.M167_2832.OccLocalWCutL
 
 /-!
@@ -23,7 +23,7 @@ set_option exponentiation.threshold 10000
 
 theorem rowL_len : enumCWL.length = wtL.length := by decide +kernel
 theorem rowL_sum : wtL.sum = 512 := by decide +kernel
-theorem rowL_small : wtL.sum * ((7 + 1) * (11 + 1) * ((16 + 1) * (0 + 1))) < Coeff.base := by decide +kernel
+theorem rowL_small : wtL.sum * ((9 + 1) * (14 + 1) * ((19 + 1) * (0 + 1))) < Coeff.base := by decide +kernel
 
 theorem lgtUnredNumW_ok :
     schedLGT.all (fun c =>
@@ -33,9 +33,9 @@ theorem lgtUnredNumW_ok :
         lgtUnredNumW c < placeBaseLGT)) = true := by
   decide +kernel
 
-/-- The packed weighted Round-11 Horner check (`wtL`, `WtL = 512`, all 8 masks, all 171 target words). -/
+/-- The packed weighted Round-11 Horner check (`wtL`, `WtL = 512`, all 8 masks, all 143 target words). -/
 theorem lgt_horner_ok_W :
-    let PG := PGL 7 11 16 0 (enumCWL.zip wtL)
+    let PG := PGL 9 14 19 0 (enumCWL.zip wtL)
     ((enumCWL.zip wtL).map (fun p => (p.2 : Int) * fastTermLGT3W PG wtL.sum p.1)).sum =
       placeLGT schedLGT (fun c => (lgtUnredNumW c : Int)) := by
   decide +kernel

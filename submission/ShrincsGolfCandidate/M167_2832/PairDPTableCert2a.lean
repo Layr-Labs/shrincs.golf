@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableCert1b
+import ShrincsGolfCandidate.M167_2832.PairDPTableCert0
 
 /-!
 # PairDP Table Certificate 2a (`sqLoc`, `w1Same` for `z = 0..16`)

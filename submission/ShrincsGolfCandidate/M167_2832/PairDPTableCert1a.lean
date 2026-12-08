@@ -1,4 +1,6 @@
-import ShrincsGolfCandidate.M167_2832.PairDPTableCert0
+import ShrincsGolfCandidate.M167_2832.PairDPKernel
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataA
+import ShrincsGolfCandidate.M167_2832.PairDPTableDataC
 
 /-!
 # PairDP Table Certificate 1a (`capK1M`/`minK1M`/`deltaCapK1M` `z = 0..16`, `capK10Diag`, `minK10Diag`)

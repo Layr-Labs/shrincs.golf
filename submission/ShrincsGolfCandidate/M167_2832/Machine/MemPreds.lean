@@ -79,22 +79,42 @@ theorem WotsDigsInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : Machin
     WotsDigsInMem t digs L :=
   fun c hc => (hm _ (hout c hc)).trans (hd c hc)
 
-/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem`. -/
+/-! ### Shared save/restore millicode of the sign image (namespace `SgMilli`; see `SgMilli.lean`) -/
+
+/-- The shared save (`0..13`) and restore (`14..28`) code. -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.CODE_milli : List (BitVec 32) := [
+  0x07b13023#32, 0x05a13c23#32, 0x05913823#32, 0x05813423#32, 0x05713023#32, 0x03613c23#32, 0x03513823#32, 0x03413423#32,
+  0x03313023#32, 0x01213c23#32, 0x00913823#32, 0x00813423#32, 0x00113023#32, 0x00028067#32,
+  0x06013d83#32, 0x05813d03#32, 0x05013c83#32, 0x04813c03#32, 0x04013b83#32, 0x03813b03#32, 0x03013a83#32, 0x02813a03#32,
+  0x02013983#32, 0x01813903#32, 0x01013483#32, 0x00813403#32, 0x00013083#32, 0x00510133#32, 0x00008067#32
+]
+
+/-- The copy in the sign image (`2225..2253`). -/
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x32c4#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.codeAt_SG_milli : CodeAt signImage SgMilli.SG_PC_milli SgMilli.CODE_milli := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 2225).take 29 = SgMilli.CODE_milli := by decide +kernel
+  exact h ▸ List.take_prefix 29 (signImage.code.drop 2225)
+
+/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem` and the shared millicode. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hnm : CodeAt image baseHnm CODE_hout_nodem
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
   hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x41c#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x504#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x308#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x191c#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x192c#64)
+  hpl : CodeAt image (baseHnm + 0x388#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x470#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x274#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x1eb0#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x1ec0#64)
+  milli : CodeAt image (baseHnm + 0x1fbc#64) SgMilli.CODE_milli
 
 theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
    codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
-   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem⟩
+   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem,
+   (show (0x1308#64 + 0x1fbc#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

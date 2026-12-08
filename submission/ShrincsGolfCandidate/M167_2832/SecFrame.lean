@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Pis2Interp
 /-!
 # `M167_2832` Exact Query Framing & Planted Circuit Overlay (`SecFrame.lean`)
 
-Fast per-kind decidable decoders (`frame`, `prfFrame`, `prfMsgFrame`, `hMsgFrame`, `wotsFrame`),
+Fast per-kind decidable decoders (`frame`, `repFrame`, `prfFrame`, `prfMsgFrame`, `hMsgFrame`, `wotsFrame`),
 `circuitOverlay`, `AgreesOnCircuit`, and `agreesOnCircuit_overlay`.
 
 PIS-2 port (M1MAX P1, T1 part 3; overlay hunk = P2's `patches_pending/SecFrame.circuitOverlay.REFERENCE`):
@@ -243,8 +243,9 @@ def frameBgsLeaf (q : Query) (layer w1 idx1 hiMask : Nat) : Option (Site × List
         if hown : owner < bgsNumOwners layer then
           if hlf : idx1 < 16 then
             let s : Site := .bgsLeafGL ⟨pos, hpos⟩ ⟨layer, hlay⟩ ⟨owner, hown⟩ ⟨idx1, hlf⟩
-            let nr := extractPayloadNode q hiMask 1
-            if q = siteQuery s [nr] then some (s, [nr]) else none
+            let n0 := extractPayloadNode q hiMask 0
+            let n1 := extractPayloadNode q hiMask 1
+            if q = siteQuery s [n0, n1] then some (s, [n0, n1]) else none
           else none
         else none
       else none
@@ -437,26 +438,29 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       show (11 : Nat) < BGS_ROUNDS by decide, siteQuery, List.getD_cons_zero, hq,
       ↓reduceDIte, ↓reduceIte, Fin.eta, and_self]
   | bgsLeafGL pos lay ow lf =>
-    rcases xs with _ | ⟨x, _ | _⟩ <;> simp at hlen
-    simp only [siteQuery, List.getD_cons_zero]
-    generalize hq : wireBgsLeafGL pos.val lay.val ow.val lf.val x = q
-    have hw0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [0#129, x]) := by
-      rw [← hq, wireBgsLeafGL]; exact unpackWord0_wireCircuit ..
+    rcases xs with _ | ⟨x0, _ | ⟨x1, _ | _⟩⟩ <;> simp at hlen
+    simp only [siteQuery, List.getD_cons_zero, List.getD_cons_succ]
+    generalize hq : wireBgsMerge pos.val lay.val ow.val lf.val x0 x1 = q
+    have hw0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [x0, x1]) := by
+      rw [← hq, wireBgsMerge]; exact unpackWord0_wireCircuit ..
     have hbw := bgsWord1_of_fields pos.isLt (lt_of_lt_of_le ow.isLt (bgsNumOwners_le_256 lay.val))
     have hw1 : (unpackWord q.2 1).toNat = bgsWord1 pos.val 0 ow.val := by
-      rw [← hq, wireBgsLeafGL, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbw.1]
-    have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [0#129, x])
+      rw [← hq, wireBgsMerge, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hbw.1]
+    have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_BGS_LEAF lay.val lf.val 0 0 (hiMaskOf [x0, x1])
       (by decide) (by decide) (lt_trans lay.isLt (by decide)) (lt_trans lf.isLt (by decide))
       (by decide) (by decide) (hiMaskOf_lt_pow24 (by simp))
-    have hnd : extractPayloadNode q (hiMaskOf [0#129, x]) 1 = x := by
-      rw [← hq, wireBgsLeafGL]
-      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [0#129, x] (by simp) 1 (by simp)
+    have hn0 : extractPayloadNode q (hiMaskOf [x0, x1]) 0 = x0 := by
+      rw [← hq, wireBgsMerge]
+      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [x0, x1] (by simp) 0 (by simp)
+    have hn1 : extractPayloadNode q (hiMaskOf [x0, x1]) 1 = x1 := by
+      rw [← hq, wireBgsMerge]
+      exact extractPayloadNode_wireCircuit 1 (by decide) KIND_BGS_LEAF lay.val (bgsWord1 pos.val 0 ow.val) lf.val 0 0 [x0, x1] (by simp) 1 (by simp)
     unfold frame; dsimp only at hf ⊢
     rw [hw0, hw1, hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2]
     dsimp only [frameFromFields]
     unfold frameBgsLeaf; dsimp only
-    simp only [hbw.2.1, hbw.2.2.1, hbw.2.2.2, hnd, pos.isLt, lay.isLt, ow.isLt, lf.isLt,
-      siteQuery, List.getD_cons_zero, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
+    simp only [hbw.2.1, hbw.2.2.1, hbw.2.2.2, hn0, hn1, pos.isLt, lay.isLt, ow.isLt, lf.isLt,
+      siteQuery, List.getD_cons_zero, List.getD_cons_succ, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
   | bgsEdge pos lay ow d ni st =>
     rcases xs with _ | ⟨x, _ | _⟩ <;> simp at hlen
     simp only [siteQuery, List.getD_cons_zero]
@@ -547,7 +551,7 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       rw [← hq, wireF, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htr64]
     have hlf4096 : lf.val < 4096 := lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide) (htHeight_le_ten l.val)) (by decide))
     have hci32 : ci.val < 32 := lt_of_lt_of_le ci.isLt (le_trans (htL_le_22 l.val) (by decide))
-    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))
+    have hst128 : st.val < 128 := lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_64 l.val) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_F_HT l.val lf.val ci.val st.val (hiMaskOf [x])
       (by decide) (by decide) (lt_trans l.isLt (by decide)) hlf4096 hci32 hst128 (hiMaskOf_lt_pow24 (by simp))
     have hnd : extractPayloadNode q (hiMaskOf [x]) 0 = x := by
@@ -607,6 +611,266 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
     unfold frameHtH; dsimp only
     simp only [hn0, hn1, l.isLt, tr.isLt, h.isLt, idx.isLt,
       siteQuery, List.getD_cons_zero, List.getD_cons_succ, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
+
+/-! ### 2b. Repeat-call framing (`repFrame`) -/
+
+def repSiteHtLeaf (layer w1 idx1 : Nat) : Option Site :=
+  if h : layer < D_LAYERS ∧ w1 < 2 ^ htTreeBits layer ∧ idx1 < 2 ^ htHeight layer then
+    some (.htLeaf ⟨layer, h.1⟩ ⟨w1, h.2.1⟩ ⟨idx1, h.2.2⟩)
+  else none
+
+def repSiteHtH (layer w1 idx1 idx2 : Nat) : Option Site :=
+  if h : layer < D_LAYERS ∧ w1 < 2 ^ htTreeBits layer ∧ idx2 < htHeight layer ∧
+      idx1 < 2 ^ (htHeight layer - 1 - idx2) then
+    some (.htH ⟨layer, h.1⟩ ⟨w1, h.2.1⟩ ⟨idx2, h.2.2.1⟩ ⟨idx1, h.2.2.2⟩)
+  else none
+
+def repSiteBgsNode (pos layer owner idx1 idx2 : Nat) : Option Site :=
+  if h : pos < 2 ^ H_TOTAL ∧ layer < BGS_ROUNDS ∧ owner < bgsNumOwners layer ∧
+      idx2 < bgsRoundL layer ∧ idx1 < 2 ^ idx2 then
+    some (.bgsNode ⟨pos, h.1⟩ ⟨layer, h.2.1⟩ ⟨owner, h.2.2.1⟩ ⟨idx2, h.2.2.2.1⟩ ⟨idx1, h.2.2.2.2⟩)
+  else none
+
+def repSiteBgsMerkle (pos idx1 idx2 : Nat) : Option Site :=
+  if h : pos < 2 ^ H_TOTAL ∧ idx2 < BGS_U_LOG - 1 ∧ idx1 < 2 ^ (BGS_U_LOG - 1 - idx2) then
+    some (.bgsMerkle ⟨pos, h.1⟩ ⟨idx2, h.2.1⟩ ⟨idx1, h.2.2⟩)
+  else none
+
+/-- Site addressed by the header fields of a repeat call (`kind + KIND_REP`). -/
+def repSiteFromFields (kind layer w1 idx1 idx2 : Nat) : Option Site :=
+  match kind with
+  | 9 => repSiteHtLeaf layer w1 idx1
+  | 10 => repSiteHtH layer w1 idx1 idx2
+  | 13 => repSiteBgsNode (w1 % 2 ^ 40) layer (w1 / 2 ^ 48) idx1 idx2
+  | 14 => repSiteBgsMerkle (w1 % 2 ^ 40) idx1 idx2
+  | _ => none
+
+/-- The previous answer carried by a repeat call. -/
+def extractRepVal (q : Query) : BitVec 256 :=
+  BitVec.cast (by decide) ((unpackWord q.2 5 ++ unpackWord q.2 4) ++ (unpackWord q.2 3 ++ unpackWord q.2 2))
+
+/-- `repFrame q = some (s, i, x)` iff `q` is repeat call `i < siteExtra s` of site `s` on `x`. -/
+def repFrame (q : Query) : Option (Site × Nat × BitVec 256) :=
+  let w0 := (unpackWord q.2 0).toNat
+  match repSiteFromFields ((w0 / 2 ^ 8) % 16) ((w0 / 2 ^ 12) % 16) (unpackWord q.2 1).toNat
+      ((w0 / 2 ^ 16) % 4096) ((w0 / 2 ^ 28) % 32) with
+  | none => none
+  | some s =>
+    if (w0 / 2 ^ 33) % 128 < siteExtra s ∧ q = siteRepQuery s ((w0 / 2 ^ 33) % 128) (extractRepVal q) then
+      some (s, (w0 / 2 ^ 33) % 128, extractRepVal q)
+    else none
+
+theorem siteRepQuery_of_repFrame {q : Query} {s : Site} {i : Nat} {x : BitVec 256}
+    (hf : repFrame q = some (s, i, x)) : q = siteRepQuery s i x ∧ i < siteExtra s := by
+  unfold repFrame at hf; dsimp only at hf
+  split at hf
+  · cases hf
+  · obtain ⟨⟨h1, h2⟩, h⟩ := of_ite_some hf
+    cases h; exact ⟨h2, h1⟩
+
+theorem queryTag_of_repFrame {q : Query} {res : Site × Nat × BitVec 256}
+    (hf : repFrame q = some res) : queryTag q = TAG_CIRCUIT := by
+  rcases res with ⟨s, i, x⟩
+  rw [(siteRepQuery_of_repFrame hf).1]; exact queryTag_siteRepQuery s i x
+
+private theorem unpackWord_wireRep (k l w1 i1 i2 j : Nat) (x : BitVec 256) (n : Nat) (hn : n < 8) :
+    unpackWord (wireRep k l w1 i1 i2 j x).2 n =
+      (fun w => if w = 0 then packHdr0 TAG_CIRCUIT (k + KIND_REP) l i1 i2 j 0
+        else if w = 1 then BitVec.ofNat 64 w1
+        else if w = 2 then x.extractLsb' 0 64
+        else if w = 3 then x.extractLsb' 64 64
+        else if w = 4 then x.extractLsb' 128 64
+        else if w = 5 then x.extractLsb' 192 64
+        else 0) n := query_word 1 (by decide) _ hn
+
+private theorem bv256_of_words (x : BitVec 256) :
+    BitVec.cast (by decide : 64 + 64 + (64 + 64) = 256)
+      ((x.extractLsb' 192 64 ++ x.extractLsb' 128 64) ++ (x.extractLsb' 64 64 ++ x.extractLsb' 0 64)) = x := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [BitVec.getLsbD_cast, BitVec.getLsbD_append, BitVec.getLsbD_extractLsb']
+  by_cases h1 : i < 64
+  · simp [h1, show i < 128 by omega]
+  · by_cases h2 : i < 128
+    · simp [h1, h2, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega]
+    · by_cases h3 : i - 128 < 64
+      · simp [h2, h3, show 128 + (i - 128) = i by omega]
+      · simp [h2, h3, show i - 128 - 64 < 64 by omega, show 192 + (i - 128 - 64) = i by omega]
+
+private theorem extractRepVal_wireRep (k l w1 i1 i2 j : Nat) (x : BitVec 256) :
+    extractRepVal (wireRep k l w1 i1 i2 j x) = x := by
+  have h2 := (unpackWord_wireRep k l w1 i1 i2 j x 2 (by decide)).trans
+    (show _ = x.extractLsb' 0 64 by simp)
+  have h3 := (unpackWord_wireRep k l w1 i1 i2 j x 3 (by decide)).trans
+    (show _ = x.extractLsb' 64 64 by simp)
+  have h4 := (unpackWord_wireRep k l w1 i1 i2 j x 4 (by decide)).trans
+    (show _ = x.extractLsb' 128 64 by simp)
+  have h5 := (unpackWord_wireRep k l w1 i1 i2 j x 5 (by decide)).trans
+    (show _ = x.extractLsb' 192 64 by simp)
+  unfold extractRepVal
+  rw [h2, h3, h4, h5]
+  exact bv256_of_words x
+
+attribute [local irreducible] wireRep
+
+private theorem repFrame_of_fields {q : Query} {w0 : Nat} {w1 : Nat} {kd l i1 i2 j : Nat} {x : BitVec 256}
+    {s : Site} (h0 : (unpackWord q.2 0).toNat = w0) (h1 : (unpackWord q.2 1).toNat = w1)
+    (hkd : w0 / 2 ^ 8 % 16 = kd) (hl : w0 / 2 ^ 12 % 16 = l) (hi1 : w0 / 2 ^ 16 % 4096 = i1)
+    (hi2 : w0 / 2 ^ 28 % 32 = i2) (hj : w0 / 2 ^ 33 % 128 = j) (hx : extractRepVal q = x)
+    (hs : repSiteFromFields kd l w1 i1 i2 = some s) (hq : q = siteRepQuery s j x) (hlt : j < siteExtra s) :
+    repFrame q = some (s, j, x) := by
+  unfold repFrame
+  rw [h0, h1]
+  dsimp only
+  rw [hkd, hl, hi1, hi2, hj, hx, hs]
+  dsimp only
+  rw [if_pos ⟨hlt, hq⟩]
+
+private theorem repFrame_wireRep {k l w1 i1 i2 j : Nat} {x : BitVec 256} {s : Site} {q : Query}
+    (hqw : wireRep k l w1 i1 i2 j x = q)
+    (hk : k < 8) (hl : l < 16) (hw : w1 < 2 ^ 64) (hi1 : i1 < 4096) (hi2 : i2 < 32)
+    (hs : repSiteFromFields (k + 8) l w1 i1 i2 = some s)
+    (hq : q = siteRepQuery s j x) (hj : j < siteExtra s) :
+    repFrame q = some (s, j, x) := by
+  have hj128 : j < 128 := lt_of_lt_of_le hj ((siteExtra_le s).trans (by decide))
+  have h0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT (k + 8) l i1 i2 j 0 := by
+    rw [← hqw]
+    exact (unpackWord_wireRep k l w1 i1 i2 j x 0 (by decide)).trans (if_pos rfl)
+  have h1 : (unpackWord q.2 1).toNat = w1 := by
+    rw [← hqw, unpackWord_wireRep k l w1 i1 i2 j x 1 (by decide)]
+    simp only [Nat.one_ne_zero, ↓reduceIte, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hw]
+  have hx : extractRepVal q = x := by rw [← hqw]; exact extractRepVal_wireRep k l w1 i1 i2 j x
+  have hf := packHdr0_fields_extract TAG_CIRCUIT (k + 8) l i1 i2 j 0 (by decide)
+    (by omega) hl hi1 hi2 hj128 (by decide)
+  rw [← h0] at hf
+  exact repFrame_of_fields rfl h1 hf.1 hf.2.1 hf.2.2.1 hf.2.2.2.1 hf.2.2.2.2.1 hx hs hq hj
+
+private theorem repSite_htLeaf (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val))
+    (i2 : Nat) : repSiteFromFields 9 l.val tr.val lf.val i2 = some (.htLeaf l tr lf) := by
+  simp only [repSiteFromFields, repSiteHtLeaf]
+  exact dif_pos ⟨l.isLt, tr.isLt, lf.isLt⟩
+
+private theorem repSite_htH (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (h : Fin (htHeight l.val))
+    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val))) :
+    repSiteFromFields 10 l.val tr.val idx.val h.val = some (.htH l tr h idx) := by
+  simp only [repSiteFromFields, repSiteHtH]
+  exact dif_pos ⟨l.isLt, tr.isLt, h.isLt, idx.isLt⟩
+
+private theorem repSite_bgsNode {w1 : Nat} (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
+    (ow : Fin (bgsNumOwners lay.val)) (d : Fin (bgsRoundL lay.val)) (idx : Fin (2 ^ d.val))
+    (h1 : w1 % 2 ^ 40 = pos.val) (h2 : w1 / 2 ^ 48 = ow.val) :
+    repSiteFromFields 13 lay.val w1 idx.val d.val = some (.bgsNode pos lay ow d idx) := by
+  simp only [repSiteFromFields]
+  rw [h1, h2, repSiteBgsNode]
+  exact dif_pos ⟨pos.isLt, lay.isLt, ow.isLt, d.isLt, idx.isLt⟩
+
+private theorem repSite_bgsMerkle {w1 : Nat} (l : Nat) (pos : Fin (2 ^ H_TOTAL)) (h : Fin (BGS_U_LOG - 1))
+    (idx : Fin (2 ^ (BGS_U_LOG - 1 - h.val))) (h1 : w1 % 2 ^ 40 = pos.val) :
+    repSiteFromFields 14 l w1 idx.val h.val = some (.bgsMerkle pos h idx) := by
+  simp only [repSiteFromFields]
+  rw [h1, repSiteBgsMerkle]
+  exact dif_pos ⟨pos.isLt, h.isLt, idx.isLt⟩
+
+private theorem repFrame_htLeaf (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val))
+    (lf : Fin (2 ^ htHeight l.val)) (i : Nat) (x : BitVec 256) (hi : i < siteExtra (.htLeaf l tr lf)) :
+    repFrame (siteRepQuery (.htLeaf l tr lf) i x) = some (.htLeaf l tr lf, i, x) := by
+  have htr64 : tr.val < 2 ^ 64 := lt_of_lt_of_le tr.isLt
+    (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))
+  generalize hq : siteRepQuery (.htLeaf l tr lf) i x = q
+  have hw : wireRep KIND_WOTS_LEAF l.val tr.val lf.val 0 i x = q := by
+    rw [← hq]; simp only [siteRepQuery, wireWotsLeafRep]
+  exact repFrame_wireRep hw (by decide) (lt_trans l.isLt (by decide)) htr64
+    (lt_4096_of_lt_pow lf.isLt (le_trans (htHeight_le_ten l.val) (by decide))) (by decide)
+    (repSite_htLeaf l tr lf 0) hq.symm hi
+
+private theorem repFrame_htH (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (h : Fin (htHeight l.val))
+    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val))) (i : Nat) (x : BitVec 256)
+    (hi : i < siteExtra (.htH l tr h idx)) :
+    repFrame (siteRepQuery (.htH l tr h idx) i x) = some (.htH l tr h idx, i, x) := by
+  have htr64 : tr.val < 2 ^ 64 := lt_of_lt_of_le tr.isLt
+    (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))
+  generalize hq : siteRepQuery (.htH l tr h idx) i x = q
+  have hw : wireRep KIND_H_HT l.val tr.val idx.val h.val i x = q := by
+    rw [← hq]; simp only [siteRepQuery, wireHRep]
+  exact repFrame_wireRep hw (by decide) (lt_trans l.isLt (by decide)) htr64
+    (lt_4096_of_lt_pow idx.isLt (by have := htHeight_le_ten l.val; omega))
+    (lt_of_lt_of_le h.isLt (le_trans (htHeight_le_ten l.val) (by decide)))
+    (repSite_htH l tr h idx) hq.symm hi
+
+private theorem repFrame_bgsNode (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
+    (ow : Fin (bgsNumOwners lay.val)) (d : Fin (bgsRoundL lay.val)) (idx : Fin (2 ^ d.val)) (i : Nat)
+    (x : BitVec 256) (hi : i < siteExtra (.bgsNode pos lay ow d idx)) :
+    repFrame (siteRepQuery (.bgsNode pos lay ow d idx) i x) = some (.bgsNode pos lay ow d idx, i, x) := by
+  have hbw := bgsWord1_of_fields pos.isLt (lt_of_lt_of_le ow.isLt (bgsNumOwners_le_256 lay.val))
+  generalize hq : siteRepQuery (.bgsNode pos lay ow d idx) i x = q
+  have hw : wireRep KIND_BGS_NODE lay.val (bgsWord1 pos.val 0 ow.val) idx.val d.val i x = q := by
+    rw [← hq]; simp only [siteRepQuery, wireBgsNodeRep]
+  generalize bgsWord1 pos.val 0 ow.val = w1 at hbw hw
+  exact repFrame_wireRep hw (by decide) (lt_trans lay.isLt (by decide)) hbw.1
+    (lt_4096_of_lt_pow idx.isLt (by have := d.isLt; have := bgsRoundL_le_4 lay.val; omega))
+    (lt_of_lt_of_le d.isLt (le_trans (bgsRoundL_le_4 lay.val) (by decide)))
+    (repSite_bgsNode pos lay ow d idx hbw.2.1 hbw.2.2.2) hq.symm hi
+
+private theorem repFrame_bgsMerkle (pos : Fin (2 ^ H_TOTAL)) (h : Fin (BGS_U_LOG - 1))
+    (idx : Fin (2 ^ (BGS_U_LOG - 1 - h.val))) (i : Nat) (x : BitVec 256)
+    (hi : i < siteExtra (.bgsMerkle pos h idx)) :
+    repFrame (siteRepQuery (.bgsMerkle pos h idx) i x) = some (.bgsMerkle pos h idx, i, x) := by
+  have hbw := bgsWord1_of_fields pos.isLt (by decide : 0 < 256)
+  generalize hq : siteRepQuery (.bgsMerkle pos h idx) i x = q
+  have hw : wireRep KIND_BGS_MERKLE 0 (bgsWord1 pos.val 0 0) idx.val h.val i x = q := by
+    rw [← hq]; simp only [siteRepQuery, wireBgsMerkleRep]
+  generalize bgsWord1 pos.val 0 0 = w1 at hbw hw
+  exact repFrame_wireRep hw (by decide) (by decide) hbw.1
+    (lt_4096_of_lt_pow idx.isLt (by unfold BGS_U_LOG; omega)) (lt_trans h.isLt (by decide))
+    (repSite_bgsMerkle 0 pos h idx hbw.2.1) hq.symm hi
+
+theorem repFrame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) (hi : i < siteExtra s) :
+    repFrame (siteRepQuery s i x) = some (s, i, x) := by
+  cases s with
+  | bgsLeaf11 | bgsLeafGL | bgsEdge | htF => simp [siteExtra] at hi
+  | bgsNode pos lay ow d idx => exact repFrame_bgsNode pos lay ow d idx i x hi
+  | bgsMerkle pos h idx => exact repFrame_bgsMerkle pos h idx i x hi
+  | htLeaf l tr lf => exact repFrame_htLeaf l tr lf i x hi
+  | htH l tr h idx => exact repFrame_htH l tr h idx i x hi
+
+theorem repFrame_eq_some_iff {q : Query} {s : Site} {i : Nat} {x : BitVec 256} :
+    repFrame q = some (s, i, x) ↔ q = siteRepQuery s i x ∧ i < siteExtra s :=
+  ⟨siteRepQuery_of_repFrame, fun h => h.1 ▸ repFrame_siteRepQuery s i x h.2⟩
+
+private theorem siteQuery_ne_siteRepQuery (s t : Site) (xs : List Node) (i : Nat) (x : BitVec 256) :
+    siteQuery s xs ≠ siteRepQuery t i x := by
+  cases s <;> cases t <;> exact wireCircuit_ne_wireRep (by decide) (by decide)
+
+/-- First calls and repeat calls are disjoint. -/
+theorem frame_eq_none_of_repFrame {q : Query} {res : Site × Nat × BitVec 256}
+    (hf : repFrame q = some res) : frame q = none := by
+  cases h : frame q with
+  | none => rfl
+  | some r =>
+    exact absurd ((siteQuery_of_frame h).1.symm.trans (siteRepQuery_of_repFrame hf).1)
+      (siteQuery_ne_siteRepQuery _ _ _ _ _)
+
+theorem repFrame_eq_none_of_frame {q : Query} {res : Site × List Node}
+    (hf : frame q = some res) : repFrame q = none := by
+  cases h : repFrame q with
+  | none => rfl
+  | some r => rw [frame_eq_none_of_repFrame h] at hf; cases hf
+
+theorem repFrame_siteQuery (s : Site) (xs : List Node) : repFrame (siteQuery s xs) = none := by
+  cases h : repFrame (siteQuery s xs) with
+  | none => rfl
+  | some r => exact absurd (siteRepQuery_of_repFrame h).1 (siteQuery_ne_siteRepQuery _ _ _ _ _)
+
+theorem frame_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) : frame (siteRepQuery s i x) = none := by
+  cases h : frame (siteRepQuery s i x) with
+  | none => rfl
+  | some r => exact absurd (siteQuery_of_frame h).1.symm (siteQuery_ne_siteRepQuery _ _ _ _ _)
+
+theorem siteRepQuery_inj {s t : Site} {i j : Nat} {x y : BitVec 256} (hi : i < siteExtra s)
+    (hj : j < siteExtra t) (h : siteRepQuery s i x = siteRepQuery t j y) : s = t ∧ i = j ∧ x = y := by
+  have h1 := repFrame_siteRepQuery s i x hi
+  rw [h, repFrame_siteRepQuery t j y hj] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  exact ⟨h1.1.symm, h1.2.1.symm, h1.2.2.symm⟩
 
 /-! ### 3. PRF, `PRF_MSG`, `H_msg`, and `H_wots` Framing -/
 
@@ -1020,14 +1284,19 @@ abbrev PisConsistent (v : CircuitVals) : Prop := Pis2.PisShaped v
 noncomputable def circuitOverlay (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Hash :=
   fun q =>
     match frame q with
-    | some (s, xs) => if xs = (parents s).map (labelNode v) then v.av s else h_base q
+    | some (s, xs) => if xs = (parents s).map (labelNode v) then callAns v s 0 else h_base q
     | none =>
-      match prfFrame skSeed q with
-      | some (s0, os1) => Pis2.pisPrfAns v.sv (h_base q) s0 os1
-      | none => h_base q
+      match repFrame q with
+      | some (s, i, x) => if x = callAns v s i then callAns v s (i + 1) else h_base q
+      | none =>
+        match prfFrame skSeed q with
+        | some (s0, os1) => Pis2.pisPrfAns v.sv (h_base q) s0 os1
+        | none => h_base q
 
 structure AgreesOnCircuit (h : Hash) (skSeed : BitVec 128) (v : CircuitVals) : Prop where
-  site : ∀ s : Site, h (canonicalQuery v s) = v.av s
+  site : ∀ s : Site, h (canonicalQuery v s) = callAns v s 0
+  rep : ∀ (s : Site) (i : Nat), i < siteExtra s →
+    h (siteRepQuery s i (callAns v s i)) = callAns v s (i + 1)
   prfBgsLo : ∀ (pos : Fin (2 ^ H_TOTAL)) (owner : Fin 256) (pair : Fin 2),
     (h (wireBgsPrf pos.val 11 owner.val pair.val skSeed)).extractLsb' 0 128 =
       v.sv (.bgs11 pos owner ⟨2 * pair.val, by omega⟩)
@@ -1054,10 +1323,35 @@ theorem frame_eq_none_of_queryTag_ne {q : Query} (h : queryTag q ≠ TAG_CIRCUIT
   | none => rfl
   | some r => exact absurd (queryTag_eq_zero_of_frame hf) h
 
+theorem repFrame_eq_none_of_queryTag_ne {q : Query} (h : queryTag q ≠ TAG_CIRCUIT) : repFrame q = none := by
+  cases hf : repFrame q with
+  | none => rfl
+  | some r => exact absurd (queryTag_of_repFrame hf) h
+
+theorem repFrame_eq_none_of_prfFrame {skSeed : BitVec 128} {q : Query} {res : Seed × Option Seed}
+    (hp : prfFrame skSeed q = some res) : repFrame q = none :=
+  repFrame_eq_none_of_queryTag_ne (by rw [queryTag_eq_prf_of_prfFrame hp]; decide)
+
+/-- The value of the whole chain of site `s`, started from the honest inputs, is `v.av s`. -/
+theorem AgreesOnCircuit.repVal_eq {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
+    (ha : AgreesOnCircuit h skSeed v) (s : Site) : ∀ i, i ≤ siteExtra s →
+      repVal h (siteRepQuery s) i (h (canonicalQuery v s)) = callAns v s i
+  | 0, _ => ha.site s
+  | i + 1, hi => by rw [repVal_succ, ha.repVal_eq s i (by omega), ha.rep s i hi]
+
+theorem AgreesOnCircuit.siteVal {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
+    (ha : AgreesOnCircuit h skSeed v) (s : Site) :
+    repVal h (siteRepQuery s) (siteExtra s) (h (canonicalQuery v s)) = v.av s := by
+  rw [ha.repVal_eq s _ le_rfl, callAns_last]
+
+theorem AgreesOnCircuit.site_single {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
+    (ha : AgreesOnCircuit h skSeed v) {s : Site} (hs : siteExtra s = 0) :
+    h (canonicalQuery v s) = v.av s := (ha.site s).trans (callAns_zero_of_single v hs)
+
 theorem circuitOverlay_of_prf (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
     {q : Query} {s0 : Seed} {os1 : Option Seed} (hf : frame q = none) (hp : prfFrame skSeed q = some (s0, os1)) :
     circuitOverlay h_base skSeed v q = Pis2.pisPrfAns v.sv (h_base q) s0 os1 := by
-  unfold circuitOverlay; rw [hf, hp]
+  unfold circuitOverlay; rw [hf, repFrame_eq_none_of_prfFrame hp, hp]
 
 /-- Pads and BGS: as in M167. -/
 theorem circuitOverlay_of_prf_pair (h_base : Hash) (skSeed : BitVec 128) (v : CircuitVals)
@@ -1101,10 +1395,15 @@ theorem circuitOverlay_agrees (h_base : Hash) (skSeed : BitVec 128) (v : Circuit
   have hbgs : ∀ (s0 : Seed), (∃ pos ow lf, s0 = .bgs11 pos ow lf) →
       ∀ l tr lf ci, s0 = .ht l tr lf ci → htN l.val ≤ lf.val := by
     rintro s0 ⟨pos, ow, lf, rfl⟩ l tr lf' ci h; cases h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     unfold circuitOverlay canonicalQuery
     rw [frame_siteQuery s _ (List.length_map _)]
+    dsimp only
+    rw [if_pos rfl]
+  · intro s i hi
+    unfold circuitOverlay
+    rw [frame_siteRepQuery, repFrame_siteRepQuery s i _ hi]
     dsimp only
     rw [if_pos rfl]
   · intro pos owner pair

@@ -76,19 +76,19 @@ private theorem bsMemMidSwap  : bsMidSwapSym.res.st.mem  = [] := rfl
 
 private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
     (skSeed : BitVec 128) (gd : GoodDigest) (carry : Word) (sp' nrBase crBase : Word)
-    (ri : Nat) (nextRoots : List Node)
+    (ri : Nat) (nextRoots : List (Node × Node))
     (hri1 : 1 ≤ ri) (hri10 : ri ≤ 10)
     (hping : (nrBase = ADDR_BGS_ROWA ∧ crBase = ADDR_BGS_ROWB) ∨ (nrBase = ADDR_BGS_ROWB ∧ crBase = ADDR_BGS_ROWA))
     (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0100 ≤ sp'.toNat) (hspHi : sp'.toNat ≤ RODATA_LO) :
-    ∀ (rem : Nat) (roots : List Node) (gdAcc : Option Node) (edsAcc : List Node)
+    ∀ (rem : Nat) (roots : List (Node × Node)) (gdAcc : Option Node) (edsAcc : List Node)
       (hrem : rem ≤ 256) (hlen : roots.length = 256 - rem) (s : MachineState),
       s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x11c#64 else 0xf0#64) →
       SkSeedInMem s skSeed →
       RodataAt s →
       DecodedHMsgAt s gd carry →
       BgsDigsInMem s (gd.roundDigits ri) 4 →
-      NodeArrayAt s nrBase 256 nextRoots →
-      NodeArrayAt s crBase (256 - rem) roots.reverse →
+      PairArrayAt s nrBase 256 nextRoots →
+      PairArrayAt s crBase (256 - rem) roots.reverse →
       (gd.owner ri < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 edsAcc) →
       s.getReg .x2  = sp' →
       s.getReg .x8  = nrBase →
@@ -106,7 +106,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
           t.pc = SG_PC_bgs_sign + 0x11c#64 ∧
           RegsPreserved bsOwClob s t ∧
           MemEqOutside (bsRoundRange sp' crBase ri) s t ∧
-          NodeArrayAt t crBase 256 res.1 ∧
+          PairArrayAt t crBase 256 res.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
           c.steps ≤ rem * 9612 ∧
           c.cycles ≤ rem * 42512) := by
@@ -118,9 +118,9 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
   have hL4 : bgsRoundL ri = 4 := by simp [bgsRoundL, hri11]
   have hsh1 : bgsShapeIdx ri = 1 := by simp [bgsShapeIdx, hri0, hri11]
   have hlf_op : gd.leaf ri < 16 := by simpa [hL4] using gd_leaf_lt gd ri (by omega)
-  have hbase_bd : (nrBase.toNat % 8 = 0 ∧ 0x58000 ≤ nrBase.toNat ∧ nrBase.toNat + 32 * 256 ≤ 0x5c000) ∧
-      (crBase.toNat % 8 = 0 ∧ 0x58000 ≤ crBase.toNat ∧ crBase.toNat + 32 * 256 ≤ 0x5c000) ∧
-      (nrBase.toNat + 32 * 256 ≤ crBase.toNat ∨ crBase.toNat + 32 * 256 ≤ nrBase.toNat) := by
+  have hbase_bd : (nrBase.toNat % 8 = 0 ∧ 0xa0000 ≤ nrBase.toNat ∧ nrBase.toNat + 64 * 256 ≤ 0xa8000) ∧
+      (crBase.toNat % 8 = 0 ∧ 0xa0000 ≤ crBase.toNat ∧ crBase.toNat + 64 * 256 ≤ 0xa8000) ∧
+      (nrBase.toNat + 64 * 256 ≤ crBase.toNat ∨ crBase.toNat + 64 * 256 ≤ nrBase.toNat) := by
     rcases hping with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
   set base := SG_PC_bgs_sign
   intro rem
@@ -137,8 +137,8 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
     set ow := 256 - (rem' + 1)
     have how : ow < 256 := by omega
     set act : Option Nat := if ow = gd.owner ri then some (gd.leaf ri) else none
-    set outPtr : Word := crBase + BitVec.ofNat 64 (32 * ow)
-    have hout_n : outPtr.toNat = crBase.toNat + 32 * ow := by
+    set outPtr : Word := crBase + BitVec.ofNat 64 (64 * ow)
+    have hout_n : outPtr.toNat = crBase.toNat + 64 * ow := by
       dsimp only [outPtr]; rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
     have hblkA := symRun_reloc bsMidOwASym bsIndepMidOwA (CodeAt.sub hc.bgsSign 60 5 (by decide)) s hpc (by trivial)
     set s1 := bsMidOwASym.res.st.toState s (bsMidOwASym.res.pc.eval s + ((base + 0xf0#64) - 0x1000#64))
@@ -196,7 +196,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
       nrBase outPtr sp' hpos (by omega) how
       (fun al hal => by dsimp only [act] at hal; split_ifs at hal; simp at hal; subst hal; simpa [hL4] using hlf_op)
       (gd_roundDigits_le gd ri (by omega)) (fun _ => hbase_bd.1)
-      (by rw [hout_n]; omega) (by rw [hout_n]; omega) (by rw [hout_n]; omega)
+      (by rw [hout_n]; omega) (by rw [if_neg hri0, hout_n]; omega)
       hsp8 hspLo hspHi s4 hs4pc
       (hro.of_memEqOutside hs4m (by simp))
       (hsk.of_memEqOutside hs4m (by simp) (by simp))
@@ -217,9 +217,9 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
             hs3pr2 .x13 (by simp)]; exact hs2_13)
       (by dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; dsimp only [bsMidOwBSym.res, RegFile.get, E.eval, BinOp.eval]
-          rw [sh_5, hs2pr1 .x9 (by simp), hs1pr .x9 (by simp), h9,
+          rw [sh_6, hs2pr1 .x9 (by simp), hs1pr .x9 (by simp), h9,
               hs2pr1 .x20 (by simp), hs1pr .x20 (by simp), h20]
-          exact bv_outptr_eq crBase ow how)
+          exact bv_outptr6_eq crBase ow how)
     have hrun1 := SimRun.steps_then hpre_st hbbo
     have hbind := hrun1.bind
       (ideal₂ := fun rO =>
@@ -230,7 +230,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
         t.pc = base + 0x11c#64 ∧
         RegsPreserved bsOwClob s t ∧
         MemEqOutside (bsRoundRange sp' crBase ri) s t ∧
-        NodeArrayAt t crBase 256 res.1 ∧
+        PairArrayAt t crBase 256 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
         c2.steps ≤ 2 + rem' * 9612 ∧
         c2.cycles ≤ 2 + rem' * 42512)
@@ -242,7 +242,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
         have hs5m_bbo : MemEqOutside (bboRange sp' outPtr ri act.isSome) s s5 :=
           (sgMemEq_nil_weaken hs4m).trans hs5m4
         have hs5m_rnd : MemEqOutside (bsRoundRange sp' crBase ri) s s5 :=
-          hs5m_bbo.sgWeaken (bboRange_sub_bsRoundRange sp' crBase ri ow 256 act.isSome (by simp [hri0]) how (by omega))
+          hs5m_bbo.sgWeaken (bboRange_sub_bsRoundRange sp' crBase ri ow 256 64 act.isSome (by simp [hri0]) (by simp [hri0]) how (by omega))
         have hblkC := symRun_reloc bsMidOwCSym bsIndepMidOwC (CodeAt.sub hc.bgsSign 69 2 (by decide)) s5 hs5pc' (by trivial)
         set s6 := bsMidOwCSym.res.st.toState s5 (bsMidOwCSym.res.pc.eval s5 + ((base + 0x114#64) - 0x1000#64))
         have hs6pr5 : RegsPreserved [.x20] s5 s6 := regsPreserved_of_sym bsPresMidOwC s5 _
@@ -274,16 +274,17 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
         have hs6m_bbo : MemEqOutside (bboRange sp' outPtr ri act.isSome) s s6 :=
           hs5m_bbo.trans (sgMemEq_nil_weaken hs6m5)
         have hs6pr : RegsPreserved bsOwClob s s6 := hs5pr.sgComp (hs6pr5.sgWeaken (by decide))
-        have hs6arr : NodeArrayAt s6 crBase (256 - rem') (rO.1 :: roots).reverse := by
+        have hs6arr : PairArrayAt s6 crBase (256 - rem') (rO.1 :: roots).reverse := by
           rw [List.reverse_cons, show 256 - rem' = ow + 1 by omega]
-          have harr_old : NodeArrayAt s6 crBase ow roots.reverse :=
+          have harr_old : PairArrayAt s6 crBase ow roots.reverse :=
             harr.of_memEqOutside hs6m_bbo (by simp [MEMORY_BYTES]; omega)
               (fun r hr => by
-                unfold bboRange at hr; rw [if_neg hri11] at hr
+                unfold bboRange bboOutLen at hr; rw [if_neg hri11, if_neg hri0] at hr
                 split_ifs at hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                 · rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega
                 · rcases hr with rfl | rfl | rfl | rfl <;> omega)
-          exact nodeArrayAt_append harr_old (nodeArrayAt_singleton (hs5out.of_memEqOutside hs6m5 (by simp) (by simp) (by simp)))
+          exact harr_old.snoc (hs5out.1.of_memEqOutside hs6m5 (by simp) (by simp) (by simp))
+            ((hs5out.2 hri0).of_memEqOutside hs6m5 (by simp) (by simp) (by simp))
         have hs6eds : gd.owner ri < 256 - rem' →
             NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 (if ow = gd.owner ri then rO.2.2 else edsAcc) := by
           intro hlt
@@ -338,7 +339,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
 private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
     (skSeed : BitVec 128) (gd : GoodDigest) (carry : Word) (sp' : Word)
     (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0100 ≤ sp'.toNat) (hspHi : sp'.toNat ≤ RODATA_LO) :
-    ∀ (rem : Nat) (nrBase crBase : Word) (nextRoots edgesAcc : List Node)
+    ∀ (rem : Nat) (nrBase crBase : Word) (nextRoots : List (Node × Node)) (edgesAcc : List Node)
       (hrem : rem ≤ 10)
       (hping : (nrBase = ADDR_BGS_ROWA ∧ crBase = ADDR_BGS_ROWB) ∨ (nrBase = ADDR_BGS_ROWB ∧ crBase = ADDR_BGS_ROWA))
       (s : MachineState),
@@ -346,7 +347,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       SkSeedInMem s skSeed →
       RodataAt s →
       DecodedHMsgAt s gd carry →
-      NodeArrayAt s nrBase 256 nextRoots →
+      PairArrayAt s nrBase 256 nextRoots →
       NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * (rem + 1)))) (4 * (10 - rem) + 2) edgesAcc →
       s.getReg .x2  = sp' →
       s.getReg .x8  = nrBase →
@@ -360,7 +361,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
           RegsPreserved bsMidClob s t ∧
           t.getReg .x8 = (if rem % 2 = 0 then nrBase else crBase) ∧
           MemEqOutside (bsMidRange sp' rem) s t ∧
-          NodeArrayAt t (if rem % 2 = 0 then nrBase else crBase) 256 res.1 ∧
+          PairArrayAt t (if rem % 2 = 0 then nrBase else crBase) 256 res.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
           c.steps ≤ rem * 2461500 ∧
           c.cycles ≤ rem * 10884000) := by
@@ -384,7 +385,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
     have hri0 : ri ≠ 0 := by omega
     have hri11 : ri ≠ 11 := by omega
     have hsh1 : bgsShapeIdx ri = 1 := by simp [bgsShapeIdx, hri0, hri11]
-    have hcr_bd : 0x58000 ≤ crBase.toNat ∧ crBase.toNat + 32 * 256 ≤ 0x5c000 := by
+    have hcr_bd : 0xa0000 ≤ crBase.toNat ∧ crBase.toNat + 64 * 256 ≤ 0xa8000 := by
       rcases hping with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide
     have hblk0 := symRun_reloc bsMidPreSym bsIndepMidPre (CodeAt.sub hc.bgsSign 40 8 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, bsMidPreSym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
@@ -465,7 +466,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       (hs3dm.of_memEqOutside hs4m3 (by simp)) hs4digs
       (hnr.of_memEqOutside hs4m_d (by rcases hping with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide)
         (by intro r hr; simp at hr; subst hr; left; rcases hping with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> decide))
-      (nodeArrayAt_nil s4 crBase) (fun h => by omega)
+      (pairArrayAt_nil s4 crBase) (fun h => by omega)
       ((hs4pr .x2 (by decide)).trans hsp) ((hs4pr .x8 (by decide)).trans h8) ((hs4pr .x9 (by decide)).trans h9)
       (by rw [SymState.toState_getReg]; dsimp only [bsMidPostUSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
           rw [sh_3, hs3_22, BitVec.add_comm _ 4480#64, bv_ri8_eq ADDR_OWNERS ri (by omega)]; exact hs3dm.2.2.2.2.2.1 ri (by omega))
@@ -482,7 +483,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
         RegsPreserved bsMidClob s t ∧
         t.getReg .x8 = (if (rem' + 1) % 2 = 0 then nrBase else crBase) ∧
         MemEqOutside (bsMidRange sp' (rem' + 1)) s t ∧
-        NodeArrayAt t (if (rem' + 1) % 2 = 0 then nrBase else crBase) 256 res.1 ∧
+        PairArrayAt t (if (rem' + 1) % 2 = 0 then nrBase else crBase) 256 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
         c2.steps ≤ 5 + rem' * 2461500 ∧
         c2.cycles ≤ 5 + rem' * 10884000)
@@ -596,11 +597,11 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
 /-- Full middle rounds `10..1` (`39..75`, `+0x9c` → `+0x130`). -/
 theorem bs_mid_rounds_spec {image : Image} (hc : BgsSignCode image)
     (skSeed : BitVec 128) (gd : GoodDigest) (carry : Word) (sp' : Word)
-    (roots11 eds11 : List Node)
+    (roots11 : List (Node × Node)) (eds11 : List Node)
     (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0100 ≤ sp'.toNat) (hspHi : sp'.toNat ≤ RODATA_LO)
     (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign + 0x9c#64)
     (hsk : SkSeedInMem s skSeed) (hro : RodataAt s) (hdm : DecodedHMsgAt s gd carry)
-    (hroots : NodeArrayAt s ADDR_BGS_ROWA 256 roots11)
+    (hroots : PairArrayAt s ADDR_BGS_ROWA 256 roots11)
     (heds11 : NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 eds11)
     (hsp : s.getReg .x2 = sp') (h8 : s.getReg .x8 = ADDR_BGS_ROWA) (h9 : s.getReg .x9 = ADDR_BGS_ROWB) :
     SimRun image s
@@ -611,7 +612,7 @@ theorem bs_mid_rounds_spec {image : Image} (hc : BgsSignCode image)
         RegsPreserved bsMidClob s t ∧
         t.getReg .x8 = ADDR_BGS_ROWA ∧
         MemEqOutside (bsMidRange sp' 10) s t ∧
-        NodeArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
+        PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
         c.steps ≤ 24615010 ∧
         c.cycles ≤ 108840010) := by

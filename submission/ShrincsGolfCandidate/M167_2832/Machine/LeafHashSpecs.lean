@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.Base
 # `M167_2832` Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)
 
 Proved once via `CodeAt` and reused across `keygenImage`, `verifyImage`, and `signImage`:
-1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (`132`) & `step1NodeOf` (`137`).
+1. `houtNodeC1_spec` — `hout_node_c1` (12 insns, 15 cyc): `chainNodeOf` (`132`) & `step1NodeOf` (`134`).
 2. `houtNodeM_spec` — `hout_nodem` (13 insns, 16 cyc): `merkleNodeOf`.
 3. `hashMergeM_spec` — `hash_merge_m` (20 insns, 19 + 128 cyc): `wireCircuit 1 ... [left, right]`.
 4. `runChain_spec` — `run_chain` (45 insns): unified lockstep spec for `htChainM` and `bgsGuardChainM`.
@@ -182,7 +182,7 @@ theorem houtNodeC1_spec {image : Image} {base : Word}
 
 theorem houtNodeChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
-    (ans : BitVec 256) (ha3 : s.getReg .x13 = 141#64)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 134#64)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
@@ -213,9 +213,9 @@ theorem houtNodeM_spec {image : Image} {base : Word}
     ∃ t : MachineState,
       Steps image s 13 16 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
-      t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) ∧
+      t.getReg .x10 = nodeLo0 (merkleNodeOf 0 ans) ∧
+      t.getReg .x11 = nodeLo1 (merkleNodeOf 0 ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 0 ans)) ∧
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub : CodeAt image base hnmBlk := by
@@ -227,18 +227,61 @@ theorem houtNodeM_spec {image : Image} {base : Word}
     simp only [hu, SymState.toState_pc, hnmSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
   have hret := Steps.of_ret hcode 12 rfl u hupc
   have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnmPres s _
-  obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts ans
+  obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts 0 ans
   refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
   · simp [hu, hnmSym.res, RegFile.get, E.eval, ADDR_HOUT, hm0, hp0]
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
       E.eval, BinOp.eval]
     change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
-      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 141#64) <<< 56)) = _
-    rw [hm8, hm16, hp1]
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 134#64) <<< 56)) = _
+    rw [hm8, hm16]; exact hp1.symm
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmMemNil s _ a
+
+private def hmdBlk : List (BitVec 32) := (CODE_hout_nodem.drop 1).take 11
+shrincs_block hmdSym := symRun {} hmdBlk 0x1000#64 20
+private theorem hmdIndep : allPcIndep hmdBlk = true := rfl
+private theorem hmdPres : regFilePreserved houtNodeC1Clob hmdSym.res.st.regs = true := rfl
+private theorem hmdMemNil : hmdSym.res.st.mem = [] := rfl
+
+/-- `hout_nodem` from its second word, with the radix in `t2` (`rep_nodem` enters here). -/
+theorem houtMod_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base + 4#64)
+    (e : Nat) (h7 : s.getReg .x7 = BitVec.ofNat 64 (mHi e)) (ans : BitVec 256)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    ∃ t : MachineState,
+      Steps image s 12 15 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 (merkleNodeOf e ans) ∧
+      t.getReg .x11 = nodeLo1 (merkleNodeOf e ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e ans)) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  have hsub : CodeAt image (base + 4#64) hmdBlk := CodeAt.sub hcode 1 11 (by decide)
+  have hobl : hmdSym.res.obligs s := by simp [Result.obligs, hmdSym.res, Oblig.all]
+  have hst := symRun_reloc hmdSym hmdIndep hsub s hpc hobl
+  set u := hmdSym.res.st.toState s (hmdSym.res.pc.eval s + (base + 4#64 - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
+    simp only [hu, SymState.toState_pc, hmdSym.res, E.eval]
+    rw [bv_reloc_eq (base + 4#64) 4140#64 44#64 rfl, BitVec.add_assoc]; rfl
+  have hret := Steps.of_ret hcode 12 rfl u hupc
+  have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hmdPres s _
+  obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts e ans
+  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · simp [hu, hmdSym.res, RegFile.get, E.eval, ADDR_HOUT, hm0, hp0]
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hmdSym.res, RegFile.get,
+      E.eval, BinOp.eval]
+    change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x7)) <<< 56)) = _
+    rw [hm8, hm16, h7]; exact hp1.symm
+  · simp [hu, hmdSym.res, RegFile.get, E.eval, hp2]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hmdMemNil s _ a
 
 /-! ### 3. `hash_merge_m` (20 insns: 18 setup + 1 `ecall` + 1 `ret`) -/
 
@@ -248,6 +291,113 @@ private theorem hmmIndep : allPcIndep hmmBlk = true := rfl
 def hashMergeMClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12]
 private theorem hmmPres : regFilePreserved hashMergeMClob hmmSym.res.st.regs = true := rfl
 def hashBufRange : List (Nat × Nat) := [(0x1000, 0x1060)]
+
+/-- `hash_merge_m`, also giving the registers and the header words that the second call (`repNodeM_spec`) starts from. -/
+theorem hashMergeM_spec_buf {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
+    (kind layer word1 idx1 idx2 : Nat) (l r : Node)
+    (ha0 : s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 0 0)
+    (ha1 : s.getReg .x11 = BitVec.ofNat 64 word1)
+    (ha2 : s.getReg .x12 = nodeLo0 l)
+    (ha3 : s.getReg .x13 = nodeLo1 l)
+    (ha4 : s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit l))
+    (ha5 : s.getReg .x15 = nodeLo0 r)
+    (ha6 : s.getReg .x16 = nodeLo1 r)
+    (ha7 : s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit r)) :
+    let q := wireCircuit 1 le_rfl kind layer word1 idx1 idx2 0 [l, r]
+    SimRun image s (hQuery q) 20
+      (fun t ans c =>
+        t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+        t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧
+        t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
+        t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64 ∧
+        t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
+        RegsPreserved hashMergeMClob s t ∧
+        MemEqOutside hashBufRange s t ∧
+        t.getReg .x10 = ADDR_HBUF ∧ t.getReg .x12 = ADDR_HOUT ∧
+        t.getMem ADDR_HBUF = packHdr0 0 kind layer idx1 idx2 0 (hiMaskOf [l, r]) ∧
+        t.getMem (ADDR_HBUF + 8#64) = BitVec.ofNat 64 word1 ∧
+        c = ⟨20, 19 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+  intro q
+  have hsub : CodeAt image base hmmBlk := by
+    simpa [hmmBlk] using CodeAt.sub hcode 0 18 (by decide)
+  have hobl : hmmSym.res.obligs s := by simp [Result.obligs, hmmSym.res, Oblig.all]
+  have hst1 := symRun_reloc hmmSym hmmIndep hsub s hpc hobl
+  set u := hmmSym.res.st.toState s (hmmSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 18) := by
+    simp only [hu, SymState.toState_pc, hmmSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hregs1 : RegsPreserved hashMergeMClob s u := SymState.regsPreserved hmmPres s _
+  have hmem1 : MemEqOutside hashBufRange s u := by
+    apply SymState.memEqOutside s _
+    intro kv hkv a ha
+    have h0 := ha (0x1000, 0x1060) (by simp [hashBufRange])
+    simp only [hmmSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
+  have hf_ec : fetch image u = some (.base .ECALL) := by
+    rw [CodeAt.fetch_at hcode 18 0x00000073#32 rfl u hupc, decode_ecall]
+  have hu5 : u.getReg .x5 = 0#64 := by simp [hu, hmmSym.res, RegFile.get, E.eval]
+  have hu10 : u.getReg .x10 = ADDR_HBUF := by simp [hu, hmmSym.res, RegFile.get, E.eval, ADDR_HBUF]
+  have hu11 : u.getReg .x11 = 64#64 := by simp [hu, hmmSym.res, RegFile.get, E.eval]
+  have hu12 : u.getReg .x12 = ADDR_HOUT := by simp [hu, hmmSym.res, RegFile.get, E.eval, ADDR_HOUT]
+  have hv : hashArgumentsValid u = true :=
+    hashArgumentsValid_of u ADDR_HBUF ADDR_HOUT 1 hu10 hu11 hu12 le_rfl (by decide) (by decide) (by decide) (by decide)
+  have hq : hashInput u = q := by
+    unfold q wireCircuit
+    apply hashInput_eq_mkQuery u ADDR_HBUF 1 le_rfl _ hu10 hu11 (by decide) (by decide)
+    intro j hj
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 by omega) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · simp only [show BitVec.ofNat 64 (8 * 0) = 0#64 from rfl, BitVec.add_zero, ↓reduceIte,
+        hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
+        ADDR_HBUF, ha0, ha4, ha7]
+      exact packHdr0_or_pair_hi kind layer idx1 idx2 l r
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha1]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha2, nodesPayloadWord]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha3, nodesPayloadWord]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha5, nodesPayloadWord]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha6, nodesPayloadWord]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, nodesPayloadWord]
+    · simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, nodesPayloadWord]
+  have hu0 : u.getMem ADDR_HBUF = packHdr0 0 kind layer idx1 idx2 0 (hiMaskOf [l, r]) := by
+    simp only [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, BinOp.eval,
+      ADDR_HBUF, ha0, ha4, ha7]
+    exact packHdr0_or_pair_hi kind layer idx1 idx2 l r
+  have hu8 : u.getMem (ADDR_HBUF + 8#64) = BitVec.ofNat 64 word1 := by
+    simp [hu, SymState.toState_getMem, hmmSym.res, memEval, Addr.eval, E.eval, ADDR_HBUF, ha1]
+  have hhash := SimRun.of_hash hf_ec hu5 hv hq
+  have hcomb := (SimRun.steps_then hst1 hhash).then_steps
+    (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP _ => by
+      obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP
+      have hpc2 : (writeHash u ans).pc = base + BitVec.ofNat 64 (4 * 19) := by
+        rw [writeHash_pc, hupc, BitVec.add_assoc]; rfl
+      exact Steps.of_ret hcode 19 rfl (writeHash u ans) hpc2)
+  refine hcomb.conseq (by decide) ?_
+  rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
+  have hw := writeHash_getMem_words u ans
+  rw [hu12] at hw
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change (writeHash u ans).getReg .x1 &&& ~~~1#64 = _
+    rw [writeHash_getReg, hregs1 .x1 (by decide)]
+  · rw [MachineState.getMem_setPC]; exact hw.1
+  · rw [MachineState.getMem_setPC]; exact hw.2.1
+  · rw [MachineState.getMem_setPC]; exact hw.2.2.1
+  · rw [MachineState.getMem_setPC]; exact hw.2.2.2
+  · intro reg hreg; rw [MachineState.getReg_setPC, writeHash_getReg]; exact hregs1 reg hreg
+  · intro a ha
+    have h0 := ha (0x1000, 0x1060) (by simp [hashBufRange])
+    rw [MachineState.getMem_setPC, writeHash_getMem_ne u ans a]
+    · exact hmem1 a ha
+    all_goals (rw [hu12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
+  · rw [MachineState.getReg_setPC, writeHash_getReg]; exact hu10
+  · rw [MachineState.getReg_setPC, writeHash_getReg]; exact hu12
+  · rw [MachineState.getMem_setPC, writeHash_getMem_ne u ans _ (by rw [hu12]; decide) (by rw [hu12]; decide)
+      (by rw [hu12]; decide) (by rw [hu12]; decide)]
+    exact hu0
+  · rw [MachineState.getMem_setPC, writeHash_getMem_ne u ans _ (by rw [hu12]; decide) (by rw [hu12]; decide)
+      (by rw [hu12]; decide) (by rw [hu12]; decide)]
+    exact hu8
+  · simp [ExecCost.add, q, wireCircuit, mkQuery_blocks]; decide
 
 theorem hashMergeM_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hash_merge_m) (s : MachineState) (hpc : s.pc = base)
@@ -898,3 +1048,18 @@ theorem runChain_spec {image : Image} {base : Word}
     · simp [ExecCost.add]
 
 end ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
+
+namespace ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.M167_2832.Machine.Images
+open ShrincsGolfCandidate.M167_2832.Machine.Base
+
+theorem codeAt_VF_rep_nodem : RepAt verifyImage 0x2930#64 :=
+  ⟨codeAt_VF_rep_body, 0x11a0#64, codeAt_VF_hout_nodem, fun s hs => ⟨0x1fe824#21,
+    by rw [CodeAt.fetch_at codeAt_VF_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
+
+theorem codeAt_SG_rep_nodem : RepAt signImage 0x3530#64 :=
+  ⟨codeAt_SG_rep_body, 0x1308#64, codeAt_SG_hout_nodem, fun s hs => ⟨0x1fdd8c#21,
+    by rw [CodeAt.fetch_at codeAt_SG_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
+
+end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

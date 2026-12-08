@@ -241,28 +241,40 @@ def htLeafMid (h : Hash) (skSeed : BitVec 128) (layer tree lf ch : Nat) (v : Wot
   htChainVal h layer tree lf ch 0 ((htW layer - 1) - wotsNat v ch) (htSeedVal h skSeed layer tree lf ch)
 
 def htLeafRaw (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) : BitVec 256 :=
-  h (wireWotsLeaf layer tree lf ((List.range (htL layer)).map fun ch => htLeafEnd h skSeed layer tree lf ch))
+  htLeafVal h layer tree lf ((List.range (htL layer)).map fun ch => htLeafEnd h skSeed layer tree lf ch)
 
 def htPadLeafRaw (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) : BitVec 256 :=
   let prf := h (wirePrfHt layer tree lf 0 skSeed)
-  h (wireWotsLeaf layer tree lf [seedNode (prf.extractLsb' 0 128), seedNode (prf.extractLsb' 128 128)])
+  htLeafVal h layer tree lf [seedNode (prf.extractLsb' 0 128), seedNode (prf.extractLsb' 128 128)]
 
 def htTreeNode (h : Hash) (skSeed : BitVec 128) (layer tree : Nat) : Nat → Nat → Node
   | 0, lf =>
-      if lf < htN layer then merkleNodeOf (htLeafRaw h skSeed layer tree lf)
-      else merkleNodeOf (htPadLeafRaw h skSeed layer tree lf)
+      if lf < htN layer then merkleNodeOf (htLeafExtra layer) (htLeafRaw h skSeed layer tree lf)
+      else merkleNodeOf (htLeafExtra layer) (htPadLeafRaw h skSeed layer tree lf)
   | k + 1, idx =>
-      merkleNodeOf (h (wireH layer tree idx k
+      merkleNodeOf (htNodeExtra layer k) (htNodeVal h layer tree idx k
         (htTreeNode h skSeed layer tree k (2 * idx))
-        (htTreeNode h skSeed layer tree k (2 * idx + 1))))
+        (htTreeNode h skSeed layer tree k (2 * idx + 1)))
 
 def htRoot3Raw (h : Hash) (skSeed : BitVec 128) : BitVec 256 :=
   h (wireH 3 0 0 8 (htTreeNode h skSeed 3 0 8 0) (htTreeNode h skSeed 3 0 8 1))
 
+/-- Extra calls of the hypertree node at height `k` of layer `ly`. -/
+def htHeightExtra (ly : Nat) : Nat → Nat
+  | 0 => htLeafExtra ly
+  | k + 1 => htNodeExtra ly k
+
+/-- Extra calls of the sent authentication node at height `j + 1` of layer `ly`. -/
+theorem wireMerkleExtra_ht {ly j : Nat} (hly : ly < 4) (hj : j < if ly < 3 then htHeight ly - 1 else 7) :
+    wireMerkleExtra (htMerkleOff ly + j) = htHeightExtra ly (j + 1) := by
+  have hcases : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl <;> simp only [htHeight, Nat.reduceLT, ↓reduceIte, Nat.reduceSub] at hj <;>
+    interval_cases j <;> rfl
+
 private theorem htTreeNode_inMerkle (h : Hash) (skSeed : BitVec 128) (layer tree : Nat) :
-    ∀ k idx, InMerkle (htTreeNode h skSeed layer tree k idx)
-  | 0, lf => by unfold htTreeNode; split_ifs <;> exact inMerkle_merkleNodeOf _
-  | _ + 1, _ => by unfold htTreeNode; exact inMerkle_merkleNodeOf _
+    ∀ k idx, InMerkle (htHeightExtra layer k) (htTreeNode h skSeed layer tree k idx)
+  | 0, lf => by unfold htTreeNode; split_ifs <;> exact inMerkle_merkleNodeOf _ _
+  | _ + 1, _ => by unfold htTreeNode; exact inMerkle_merkleNodeOf _ _
 
 /-! ### WOTS+C Leaf & `htLeafSkipM` Evaluation -/
 
@@ -374,7 +386,7 @@ theorem eval_htLeafM_spec (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
        | some v => (List.range (htL layer)).map fun c => htLeafMid h skSeed layer tree lf c v) := by
   unfold htLeafM
   rw [evalWithAnswerFn_bind, eval_htLeafPairsM h skSeed layer tree lf digs hdig]
-  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM, evalWithAnswerFn_pure]
   cases digs <;> simp only [htLeafRaw]
 
 private theorem eval_htLeafSkipChainsM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat)
@@ -563,10 +575,10 @@ private theorem eval_buildL3LeavesM (h : Hash) (skSeed : BitVec 128) :
     have hstep : evalWithAnswerFn h (if 512 - (rem + 1) < htN 3 then do
           let __x ← htLeafM skSeed 3 0 (512 - (rem + 1)) none
           let raw ← pure __x.1
-          buildL3LeavesM skSeed rem (merkleNodeOf raw :: acc)
+          buildL3LeavesM skSeed rem (merkleNodeOf (htLeafExtra 3) raw :: acc)
         else do
           let raw ← htPadLeafM skSeed 3 0 (512 - (rem + 1))
-          buildL3LeavesM skSeed rem (merkleNodeOf raw :: acc)) =
+          buildL3LeavesM skSeed rem (merkleNodeOf (htLeafExtra 3) raw :: acc)) =
         evalWithAnswerFn h (buildL3LeavesM skSeed rem (htTreeNode h skSeed 3 0 0 (512 - (rem + 1)) :: acc)) := by
       by_cases hlt : 512 - (rem + 1) < htN 3
       · rw [if_pos hlt, evalWithAnswerFn_bind, eval_htLeafM_spec h skSeed 3 0 _ none (fun _ h => by cases h),
@@ -586,14 +598,14 @@ private theorem eval_htMerklePairL3M (h : Hash) (k : Nat) :
     ∀ xs idx acc,
       evalWithAnswerFn h (htMerklePairL3M k idx xs acc) =
         acc.reverse ++ (List.range (xs.length / 2)).map fun j =>
-          merkleNodeOf (h (wireH 3 0 (idx + j) k (xs.getD (2 * j) 0) (xs.getD (2 * j + 1) 0))) := by
+          merkleNodeOf (htNodeExtra 3 k) (htNodeVal h 3 0 (idx + j) k (xs.getD (2 * j) 0) (xs.getD (2 * j + 1) 0)) := by
   intro xs
   induction xs using List.twoStepInduction with
   | nil => intro idx acc; simp [htMerklePairL3M]
   | singleton x => intro idx acc; simp [htMerklePairL3M]
   | cons_cons l r rest ih =>
     intro idx acc
-    rw [htMerklePairL3M, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, ih]
+    rw [htMerklePairL3M, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM, ih]
     simp only [List.reverse_cons, List.append_assoc, List.singleton_append, List.length_cons]
     congr 1
     rw [show (rest.length + 1 + 1) / 2 = rest.length / 2 + 1 by omega, list_range_succ_zero,
@@ -619,9 +631,9 @@ private theorem eval_buildL3LevelsM (h : Hash) (skSeed : BitVec 128) :
     rw [buildL3LevelsM, evalWithAnswerFn_bind, eval_htMerklePairL3M]
     have hnxt : ([] : List Node).reverse ++
         (List.range ((l3LevelList h skSeed k).length / 2)).map (fun j =>
-          merkleNodeOf (h (wireH 3 0 (0 + j) k
+          merkleNodeOf (htNodeExtra 3 k) (htNodeVal h 3 0 (0 + j) k
             ((l3LevelList h skSeed k).getD (2 * j) 0)
-            ((l3LevelList h skSeed k).getD (2 * j + 1) 0)))) =
+            ((l3LevelList h skSeed k).getD (2 * j + 1) 0))) =
         l3LevelList h skSeed (k + 1) := by
       have hlen : (l3LevelList h skSeed k).length / 2 = 2 ^ (9 - (k + 1)) := by
         simp only [l3LevelList, List.length_map, List.length_range]
@@ -680,7 +692,7 @@ theorem eval_buildL3HeapM_spec (h : Hash) (skSeed : BitVec 128) (computeRoot : B
     canonL3Heap_level_getD h skSeed le_rfl (by decide)
   cases computeRoot
   · simp [evalWithAnswerFn_pure]
-  · simp only [↓reduceIte, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure,
+  · simp only [↓reduceIte, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM, htNodeVal_top, evalWithAnswerFn_pure,
       htopL, htopR, htRoot3Raw]
 
 theorem eval_keygenIdeal (h : Hash) (sk : SecretKey) :
@@ -756,11 +768,11 @@ theorem eval_htSubtreeM_spec (h : Hash) (skSeed : BitVec 128) (ly tree targetLf 
       rw [Nat.add_div_right _ (by positivity : 0 < 2 ^ k), hdiv2]
     rw [htSubtreeM, evalWithAnswerFn_bind, ih base hmodL]; dsimp only
     rw [evalWithAnswerFn_bind, ih (base + 2 ^ k) hmodR]; dsimp only
-    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM]
     rw [hdiv2, hdivR]
-    have hnd : merkleNodeOf (h (wireH ly tree (base / 2 ^ (k + 1)) k
+    have hnd : merkleNodeOf (htNodeExtra ly k) (htNodeVal h ly tree (base / 2 ^ (k + 1)) k
         (htTreeNode h skSeed ly tree k (2 * (base / 2 ^ (k + 1))))
-        (htTreeNode h skSeed ly tree k (2 * (base / 2 ^ (k + 1)) + 1)))) =
+        (htTreeNode h skSeed ly tree k (2 * (base / 2 ^ (k + 1)) + 1))) =
         htTreeNode h skSeed ly tree (k + 1) (base / 2 ^ (k + 1)) := rfl
     rw [hnd]
     have hpow2 : 2 * 2 ^ k = 2 ^ (k + 1) := by rw [pow_succ']
@@ -801,15 +813,15 @@ private theorem eval_htVerifyClimbM (h : Hash) (skSeed : BitVec 128) (ly tree lf
       let res := evalWithAnswerFn h (htVerifyClimbM ly tree authList rem k (lf / 2 ^ k)
         (htTreeNode h skSeed ly tree k (lf / 2 ^ k)) lastRaw)
       res.1 = htTreeNode h skSeed ly tree (k + rem) (lf / 2 ^ (k + rem)) ∧
-      (rem > 0 → res.2 = h (wireH ly tree (lf / 2 ^ (k + rem)) (k + rem - 1)
+      (rem > 0 → res.2 = htNodeVal h ly tree (lf / 2 ^ (k + rem)) (k + rem - 1)
         (htTreeNode h skSeed ly tree (k + rem - 1) (2 * (lf / 2 ^ (k + rem))))
-        (htTreeNode h skSeed ly tree (k + rem - 1) (2 * (lf / 2 ^ (k + rem)) + 1)))) := by
+        (htTreeNode h skSeed ly tree (k + rem - 1) (2 * (lf / 2 ^ (k + rem)) + 1))) := by
   intro rem
   induction rem with
   | zero => intro k authList lastRaw _; simp [htVerifyClimbM]
   | succ rem ih =>
     intro k authList lastRaw hauth
-    rw [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    rw [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM]
     have h0 := hauth 0 (by omega); rw [Nat.add_zero] at h0
     set idx := lf / 2 ^ k
     have hdiv : idx / 2 = lf / 2 ^ (k + 1) := by rw [Nat.div_div_eq_div_mul, pow_succ]
@@ -824,9 +836,9 @@ private theorem eval_htVerifyClimbM (h : Hash) (skSeed : BitVec 128) (ly tree lf
         rw [if_neg he, if_neg he, if_neg he, show 2 * (idx / 2) = idx - 1 by omega,
           Nat.sub_add_cancel hidx1]; exact ⟨rfl, rfl⟩
     rw [hpair.1, hpair.2, hdiv]
-    have hnxt : merkleNodeOf (h (wireH ly tree (lf / 2 ^ (k + 1)) k
+    have hnxt : merkleNodeOf (htNodeExtra ly k) (htNodeVal h ly tree (lf / 2 ^ (k + 1)) k
         (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1))))
-        (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1)) + 1)))) =
+        (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1)) + 1))) =
         htTreeNode h skSeed ly tree (k + 1) (lf / 2 ^ (k + 1)) := rfl
     rw [hnxt]
     cases rem with
@@ -836,9 +848,9 @@ private theorem eval_htVerifyClimbM (h : Hash) (skSeed : BitVec 128) (ly tree lf
       rfl
     | succ rem' =>
       have hrec := ih (k + 1) authList
-        (h (wireH ly tree (lf / 2 ^ (k + 1)) k
+        (htNodeVal h ly tree (lf / 2 ^ (k + 1)) k
           (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1))))
-          (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1)) + 1))))
+          (htTreeNode h skSeed ly tree k (2 * (lf / 2 ^ (k + 1)) + 1)))
         (fun j hj => by
           have := hauth (j + 1) (by omega)
           rwa [show k + (j + 1) = k + 1 + j by omega] at this)
@@ -913,7 +925,7 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
         restChs.length = htL ly - 1 ∧
         (∀ x ∈ restChs, InChain x) ∧
         midAuth.length = (if ly < 3 then htHeight ly - 1 else 7) ∧
-        (∀ x ∈ midAuth, InMerkle x) ∧
+        (∀ j < (if ly < 3 then htHeight ly - 1 else 7), InMerkle (wireMerkleExtra (htMerkleOff ly + j)) (midAuth.getD j 0)) ∧
         (ly < 3 → nextL = htTreeNode h skSeed ly (htTree ly gd.posNat) (htHeight ly - 1) 0 ∧
                   nextR = htTreeNode h skSeed ly (htTree ly gd.posNat) (htHeight ly - 1) 1) ∧
         (∀ p : ParsedSig,
@@ -932,7 +944,7 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
   have hsibN : lf ^^^ 1 < htN ly := nat_xor_one_lt_even (htN_even ly) hlfN
   have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node))),
       evalWithAnswerFn h (if ly = 3 then (pure ((canonL3Heap h skSeed).auth0 lf) >>= jp) else
-        (htLeafM skSeed ly tree (lf ^^^ 1) none >>= fun x => pure (merkleNodeOf x.1) >>= jp)) =
+        (htLeafM skSeed ly tree (lf ^^^ 1) none >>= fun x => pure (merkleNodeOf (htLeafExtra ly) x.1) >>= jp)) =
       evalWithAnswerFn h (jp (htCanonAuth0 h skSeed ly tree lf)) := by
     intro jp
     by_cases h3 : ly = 3
@@ -946,7 +958,7 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
         eval_htLeafM_spec h skSeed ly tree (lf ^^^ 1) none (fun _ h => by cases h),
         evalWithAnswerFn_bind, evalWithAnswerFn_pure]
       unfold htCanonAuth0 htTreeNode; rw [if_pos hsibN]
-  have ha0M : InMerkle (htCanonAuth0 h skSeed ly tree lf) := htTreeNode_inMerkle h skSeed ly tree 0 (lf ^^^ 1)
+  have ha0M : InMerkle (htLeafExtra ly) (htCanonAuth0 h skSeed ly tree lf) := htTreeNode_inMerkle h skSeed ly tree 0 (lf ^^^ 1)
   unfold signHtLayerM; dsimp only
   rw [hauth0Step]; rw [evalWithAnswerFn_bind]
   cases hf : evalWithAnswerFn h (WotsSkip.searchLoopSkip
@@ -1044,11 +1056,19 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
       rw [hchList, hauthEq]
       refine ⟨by rw [htLayerFailsAt, hf]; simp, hrCtrLt, auth0Strip_rem_lt hly ha0M, hsp.1, hsp.2.1, hsp.2.2.1,
         by simp [hlt3]; omega, ?_, fun _ => ⟨rfl, rfl⟩, ?_⟩
-      · intro x hx
-        simp only [List.mem_append, List.mem_map, List.mem_range, List.mem_singleton] at hx
-        rcases hx with ⟨j, _, rfl⟩ | rfl
-        · exact htTreeNode_inMerkle _ _ _ _ _ _
-        · split_ifs <;> exact htTreeNode_inMerkle _ _ _ _ _ _
+      · intro j hj
+        rw [wireMerkleExtra_ht hly hj]
+        rw [if_pos hlt3] at hj
+        change j < hh - 1 at hj
+        by_cases hjt : j < hh - 2
+        · rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by simpa using hjt), List.getElem?_map,
+            List.getElem?_range hjt, Option.map_some, Option.getD_some]
+          exact htTreeNode_inMerkle _ _ _ _ _ _
+        · have hjE : j = hh - 2 := by omega
+          rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp [hjE])]
+          simp only [List.length_map, List.length_range, hjE, Nat.sub_self, List.getElem?_cons_zero, Option.getD_some]
+          rw [show hh - 2 + 1 = hh - 1 by omega]
+          split_ifs <;> exact htTreeNode_inMerkle _ _ _ _ _ _
       · intro p hrP ha0P hs1P hchP hmkP
         simp only [hlt3, ↓reduceIte] at hmkP ⊢
         unfold verifyHtLayerM; dsimp only
@@ -1056,9 +1076,9 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
         dsimp only
         rw [ha0P, auth0Reconstruct_strip ly ha0M]
         dsimp only
-        rw [evalWithAnswerFn_bind, hverifyChains p hs1P hchP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
+        rw [evalWithAnswerFn_bind, hverifyChains p hs1P hchP, evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM,
           if_pos hlt3]
-        have hlfM : merkleNodeOf (h (wireWotsLeaf ly tree lf ((List.range (htL ly)).map fun c => htLeafEnd h skSeed ly tree lf c))) =
+        have hlfM : merkleNodeOf (htLeafExtra ly) (htLeafVal h ly tree lf ((List.range (htL ly)).map fun c => htLeafEnd h skSeed ly tree lf c)) =
             htTreeNode h skSeed ly tree 0 lf := by
           unfold htTreeNode; rw [if_pos hlfN]; rfl
         rw [hlfM, evalWithAnswerFn_bind]
@@ -1122,9 +1142,11 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
       have hmidLen : ((canonL3Heap h skSeed).authMid lf).length = 7 := by simp [L3Heap.authMid]
       refine ⟨by rw [htLayerFailsAt, hf]; simp, hrCtrLt, auth0Strip_rem_lt (by decide) ha0M,
         hsp.1, hsp.2.1, hsp.2.2.1, by simp [L3Heap.authMid], ?_, fun h => by omega, ?_⟩
-      · intro x hx
-        simp only [L3Heap.authMid, List.mem_map, List.mem_range] at hx
-        rcases hx with ⟨j, hj, rfl⟩
+      · intro j hj
+        rw [wireMerkleExtra_ht (by decide) hj]
+        rw [if_neg (by decide)] at hj
+        rw [L3Heap.authMid, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj, Option.map_some,
+          Option.getD_some]
         have hidx : (lf / 2 ^ (j + 1)) ^^^ 1 < 2 ^ (9 - (j + 1)) := by
           have hlt : lf / 2 ^ (j + 1) < 2 ^ (9 - (j + 1)) := by
             rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show 9 - (j + 1) + (j + 1) = 9 by omega]
@@ -1142,9 +1164,9 @@ theorem eval_signHtLayerM_spec (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
         rw [ha0P, auth0Reconstruct_strip 3 ha0M]
         dsimp only
         rw [htree3, htree3']
-        rw [evalWithAnswerFn_bind, hverifyChains p hs1P hchP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery,
+        rw [evalWithAnswerFn_bind, hverifyChains p hs1P hchP, evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM,
           if_neg (by decide : ¬ (3 < 3))]
-        have hlfM : merkleNodeOf (h (wireWotsLeaf 3 0 lf ((List.range (htL 3)).map fun c => htLeafEnd h skSeed 3 0 lf c))) =
+        have hlfM : merkleNodeOf (htLeafExtra 3) (htLeafVal h 3 0 lf ((List.range (htL 3)).map fun c => htLeafEnd h skSeed 3 0 lf c)) =
             htTreeNode h skSeed 3 0 0 lf := by
           unfold htTreeNode; rw [if_pos hlfN]; rfl
         rw [hlfM, evalWithAnswerFn_bind]
@@ -1374,7 +1396,7 @@ theorem eval_signAttemptM_spec (h : Hash) (skSeed : BitVec 128) (msg : Message) 
           set ps := mkParsedSig r [r0, r1, r2, r3] (authTopStrip ((canonL3Heap h skSeed).topSib gd.lf3.val)).1
             [a0, a1, a2, a3] [step1G, s0, s1, s2, s3]
             (bgsEdges ++ c0 ++ c1 ++ c2 ++ c3) (bgsMk ++ m0 ++ m1 ++ m2 ++ m3)
-          have htopM : InMerkle ((canonL3Heap h skSeed).topSib gd.lf3.val) := by
+          have htopM : InMerkle authTopExtra ((canonL3Heap h skSeed).topSib gd.lf3.val) := by
             rw [canonL3Heap_topSib h skSeed (lt_of_lt_of_le gd.lf3.isLt (by decide))]
             exact htTreeNode_inMerkle _ _ _ _ _ _
           have hm0L : m0.length = 9 := by simpa [htHeight] using hm0Len
@@ -1413,16 +1435,25 @@ theorem eval_signAttemptM_spec (h : Hash) (skSeed : BitVec 128) (msg : Message) 
               · exact hc2Ch _ h
               · exact hc3Ch _ h
             · intro j
-              have hmem : (bgsMk ++ m0 ++ m1 ++ m2 ++ m3).getD j.val 0 ∈ (bgsMk ++ m0 ++ m1 ++ m2 ++ m3) := by
-                rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [hmk5.1]; exact j.isLt), Option.getD_some]
-                exact List.getElem_mem _
-              simp only [List.mem_append] at hmem
-              rcases hmem with (((h | h) | h) | h) | h
-              · exact hbgsMMk _ h
-              · exact hm0Mk _ h
-              · exact hm1Mk _ h
-              · exact hm2Mk _ h
-              · exact hm3Mk _ h
+              have hj37 : j.val < 37 := j.isLt
+              change InMerkle (wireMerkleExtra j.val) ((bgsMk ++ m0 ++ m1 ++ m2 ++ m3).getD j.val 0)
+              have key : ∀ (off len : Nat) (xs : List Node), (∀ k < len, (bgsMk ++ m0 ++ m1 ++ m2 ++ m3).getD (off + k) 0 =
+                    xs.getD k 0) → (∀ k < len, InMerkle (wireMerkleExtra (off + k)) (xs.getD k 0)) →
+                  off ≤ j.val → j.val < off + len →
+                  InMerkle (wireMerkleExtra j.val) ((bgsMk ++ m0 ++ m1 ++ m2 ++ m3).getD j.val 0) := by
+                intro off len xs hg hM h1 h2
+                have e : off + (j.val - off) = j.val := by omega
+                have h := hM (j.val - off) (by omega)
+                rwa [← hg _ (by omega), e] at h
+              by_cases h4 : j.val < 4
+              · exact key 0 4 bgsMk hmk5.2.1 (fun k hk => by rw [Nat.zero_add]; exact hbgsMMk k hk) (by omega) (by omega)
+              by_cases h13 : j.val < 13
+              · exact key 4 9 m0 hmk5.2.2.1 hm0Mk (by omega) (by omega)
+              by_cases h22 : j.val < 22
+              · exact key 13 9 m1 hmk5.2.2.2.1 hm1Mk (by omega) (by omega)
+              by_cases h30 : j.val < 30
+              · exact key 22 8 m2 hmk5.2.2.2.2.1 hm2Mk (by omega) (by omega)
+              · exact key 30 7 m3 hmk5.2.2.2.2.2 hm3Mk (by omega) (by omega)
           have hsc := sliceChains_append_eq (a := bgsEdges) (b := c0) (c := c1) (d := c2) (e := c3)
           have hsm : ∀ off len (xs : List Node),
               off + len ≤ N_MERKLE_UNCARRY → xs.length = len →

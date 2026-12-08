@@ -189,7 +189,7 @@ theorem dpCnt_zero_succ_eq_win_sub (w b k s : Nat) (hb : b < w) :
   rw [hrest]
   by_cases hbs : b ≤ s <;> simp [hbs]; omega
 
-theorem dpWin_le_pow (w b k s : Nat) (hk : k ≤ 10) (hw : w ≤ 64) : dpWin w b k s < 2 ^ 61 := by
+theorem dpWin_le_pow (w b k s : Nat) (hk : k ≤ 10) (hw : w ≤ 65) : dpWin w b k s < 2 ^ 61 := by
   unfold dpWin
   cases k with
   | zero =>
@@ -201,10 +201,10 @@ theorem dpWin_le_pow (w b k s : Nat) (hk : k ≤ 10) (hw : w ≤ 64) : dpWin w b
       _ = w := by simp
       _ < 2 ^ 61 := by omega
   | succ k' =>
-    have hpow : w ^ (k' + 1) ≤ 64 ^ 10 := by
-      calc w ^ (k' + 1) ≤ 64 ^ (k' + 1) := Nat.pow_le_pow_left hw _
-        _ ≤ 64 ^ 10 := Nat.pow_le_pow_right (by decide) (by omega)
-    have h54 : 64 ^ 10 < 2 ^ 61 := by decide
+    have hpow : w ^ (k' + 1) ≤ 65 ^ 10 := by
+      calc w ^ (k' + 1) ≤ 65 ^ (k' + 1) := Nat.pow_le_pow_left hw _
+        _ ≤ 65 ^ 10 := Nat.pow_le_pow_right (by decide) (by omega)
+    have h54 : 65 ^ 10 < 2 ^ 61 := by decide
     calc ∑ d ∈ Finset.range w, (if d ≤ s then dpCnt w b (k' + 1) 0 (s - d) else 0)
         ≤ ∑ _d ∈ Finset.range w, w ^ k' := Finset.sum_le_sum fun d _ => by
             split_ifs
@@ -214,16 +214,16 @@ theorem dpWin_le_pow (w b k s : Nat) (hk : k ≤ 10) (hw : w ≤ 64) : dpWin w b
       _ = w ^ (k' + 1) := by rw [pow_succ']
       _ < 2 ^ 61 := lt_of_le_of_lt hpow h54
 
-theorem dpAtMost_lt_2p63 (w k maxC s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk : k ≤ 11) :
+theorem dpAtMost_lt_2p63 (w k maxC s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hk : k ≤ 11) :
     dpAtMost w (w - 2) k maxC s < 2 ^ 63 := by
-  have h0 : dpCnt w (w - 2) k 0 s ≤ 64 ^ 10 := by
+  have h0 : dpCnt w (w - 2) k 0 s ≤ 65 ^ 10 := by
     cases k with
     | zero => unfold dpCnt; split_ifs <;> decide
     | succ k' =>
       calc dpCnt w (w - 2) (k' + 1) 0 s ≤ w ^ k' := dpCnt_zero_succ_le_pow w (w - 2) k' s
-        _ ≤ 64 ^ k' := Nat.pow_le_pow_left hw _
-        _ ≤ 64 ^ 10 := Nat.pow_le_pow_right (by decide) (by omega)
-  have h1 : dpCnt w (w - 2) k 1 s ≤ 11 * 64 ^ 9 := by
+        _ ≤ 65 ^ k' := Nat.pow_le_pow_left hw _
+        _ ≤ 65 ^ 10 := Nat.pow_le_pow_right (by decide) (by omega)
+  have h1 : dpCnt w (w - 2) k 1 s ≤ 11 * 65 ^ 9 := by
     cases k with
     | zero => unfold dpCnt; simp
     | succ k' =>
@@ -234,21 +234,21 @@ theorem dpAtMost_lt_2p63 (w k maxC s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk 
         | succ k'' =>
           have hsub : k'' + 1 + 1 - 1 = k'' + 1 := by omega
           rw [hsub]
-          have hle : dpCnt w (w - 2) (k'' + 1) 0 (s - (w - 2)) ≤ 64 ^ 9 :=
+          have hle : dpCnt w (w - 2) (k'' + 1) 0 (s - (w - 2)) ≤ 65 ^ 9 :=
             calc dpCnt w (w - 2) (k'' + 1) 0 (s - (w - 2)) ≤ w ^ k'' := dpCnt_zero_succ_le_pow w (w - 2) k'' _
-              _ ≤ 64 ^ k'' := Nat.pow_le_pow_left hw _
-              _ ≤ 64 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega)
+              _ ≤ 65 ^ k'' := Nat.pow_le_pow_left hw _
+              _ ≤ 65 ^ 9 := Nat.pow_le_pow_right (by decide) (by omega)
           exact Nat.mul_le_mul (by omega) hle
       · exact Nat.zero_le _
-  have hsum : 64 ^ 10 + 11 * 64 ^ 9 < 2 ^ 63 := by decide
+  have hsum : 65 ^ 10 + 11 * 65 ^ 9 < 2 ^ 63 := by decide
   unfold dpAtMost; split_ifs <;> omega
 
-theorem dpCnt_zero_lt_2p63 (w k s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk : k ≤ 11) :
+theorem dpCnt_zero_lt_2p63 (w k s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hk : k ≤ 11) :
     dpCnt w (w - 2) k 0 s < 2 ^ 63 := by
   have h := dpAtMost_lt_2p63 w k 0 s hw2 hw hk
   simpa [dpAtMost] using h
 
-theorem dpCnt_one_lt_2p63 (w k s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hk : k ≤ 11) :
+theorem dpCnt_one_lt_2p63 (w k s : Nat) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hk : k ≤ 11) :
     dpCnt w (w - 2) k 1 s < 2 ^ 63 := by
   have h := dpAtMost_lt_2p63 w k 1 s hw2 hw hk
   unfold dpAtMost at h; simp at h; omega

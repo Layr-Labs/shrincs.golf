@@ -78,15 +78,29 @@ private theorem canonicalQuery_bgsLeaf11 (v : CircuitVals)
     canonicalQuery v (.bgsLeaf11 pos ow lf st) =
       wireBgsGuard pos.val 11 ow.val 2 lf.val st.val (labelNode v (bgsLeafLabel11 pos ow lf st.val (Nat.le_of_lt st.isLt))) := rfl
 
+/-- Planted value of `bgsOwnerTop`: `(root, 0)` in round 0, and the two depth-0 chain ends in rounds `1..11`. -/
+def bgsTopVal (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
+    (ow : Fin (bgsNumOwners lay.val)) : Node × Node :=
+  if lay.val = 0 then (labelNode v (.inr (bgsOwnerRootSite pos lay ow)), 0)
+  else (((bgsTopEdges pos lay ow).map (labelNode v)).getD 0 0, ((bgsTopEdges pos lay ow).map (labelNode v)).getD 1 0)
+
+private theorem bgsTopVal_congr (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) {l1 l2 : Fin BGS_ROUNDS}
+    {o1 : Fin (bgsNumOwners l1.val)} {o2 : Fin (bgsNumOwners l2.val)}
+    (hl : l1.val = l2.val) (ho : o1.val = o2.val) : bgsTopVal v pos l1 o1 = bgsTopVal v pos l2 o2 := by
+  have : l1 = l2 := Fin.ext hl; subst this; exact congrArg _ (Fin.ext ho)
+
 private theorem canonicalQuery_bgsLeafGL (v : CircuitVals)
-    (pos : Fin (2 ^ H_TOTAL)) (lay : Fin 11) (ow : Fin (bgsNumOwners lay.val)) (lf : Fin 16) :
-    canonicalQuery v (.bgsLeafGL pos lay ow lf) =
-      wireBgsLeafGL pos.val lay.val ow.val lf.val
-        (labelNode v (.inr (bgsOwnerRootSite pos ⟨lay.val + 1, by have := lay.isLt; unfold BGS_ROUNDS; omega⟩
+    (pos : Fin (2 ^ H_TOTAL)) (lay : Fin 11) (ow : Fin (bgsNumOwners lay.val)) (lf : Fin 16)
+    {top : Node × Node} (htop : top = bgsTopVal v pos ⟨lay.val + 1, by have := lay.isLt; unfold BGS_ROUNDS; omega⟩
           ⟨(ow.val % 16) * 16 + lf.val, by
             have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
             have h2 := lf.isLt
-            simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩))) := rfl
+            simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩) :
+    canonicalQuery v (.bgsLeafGL pos lay ow lf) =
+      wireBgsMerge pos.val lay.val ow.val lf.val top.1 top.2 := by
+  subst htop
+  rw [bgsTopVal, if_neg (Nat.succ_ne_zero lay.val)]
+  rfl
 
 private theorem canonicalQuery_bgsEdge (v : CircuitVals)
     (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS) (ow : Fin (bgsNumOwners lay.val))
@@ -171,7 +185,7 @@ theorem bgsGuardVal_r11_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals
     rw [Nat.zero_add] at hstep
     rw [← hstep, ih (by omega)]
     unfold bgsGuardVal
-    rw [← canonicalQuery_bgsLeaf11 v pos ow lf ⟨k, by omega⟩, hag.site (.bgsLeaf11 pos ow lf ⟨k, by omega⟩)]
+    rw [← canonicalQuery_bgsLeaf11 v pos ow lf ⟨k, by omega⟩, hag.site_single (s := .bgsLeaf11 pos ow lf ⟨k, by omega⟩) rfl]
     simp only [bgsGuardVal, bgsLeafLabel11, labelNode_inr, siteRed_bgsLeaf11]
 
 theorem bgsR11Leaf_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
@@ -199,7 +213,7 @@ theorem bgsGuardVal_edge_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
     rw [Nat.zero_add] at hstep
     rw [← hstep, ih (by omega)]
     unfold bgsGuardVal
-    rw [← canonicalQuery_bgsEdge v pos lay ow d ni ⟨k, by omega⟩, hag.site (.bgsEdge pos lay ow d ni ⟨k, by omega⟩)]
+    rw [← canonicalQuery_bgsEdge v pos lay ow d ni ⟨k, by omega⟩, hag.site_single (s := .bgsEdge pos lay ow d ni ⟨k, by omega⟩) rfl]
     simp only [bgsGuardVal, bgsEdgeLabel, labelNode_inr, siteRed_bgsEdge]
 
 /-- Canonical label of a node at climb height `k ≤ bgsRoundL lay.val` in a BGS owner tree. -/
@@ -255,28 +269,29 @@ theorem bgsOwnerLayer_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hlen : leaves.length = 2 ^ bgsRoundL lay.val)
     (hlvs : ∀ idx : Fin (2 ^ bgsRoundL lay.val),
       leaves.getD idx.val 0 = labelNode v (bgsOwnerTreeLabel pos lay ow 0 (Nat.zero_le _) idx)) :
-    ∀ k (hk : k ≤ bgsRoundL lay.val) (idx : Fin (2 ^ (bgsRoundL lay.val - k))),
+    ∀ k (hk : k ≤ bgsRoundL lay.val) (_ : lay.val = 0 ∨ k < bgsRoundL lay.val) (idx : Fin (2 ^ (bgsRoundL lay.val - k))),
       (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k).getD idx.val 0 =
         labelNode v (bgsOwnerTreeLabel pos lay ow k hk idx) := by
-  have hlenAll : ∀ m ≤ bgsRoundL lay.val,
+  have hlenAll : ∀ m ≤ bgsRoundL lay.val, (lay.val = 0 ∨ m < bgsRoundL lay.val) →
       (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves m).length = 2 ^ (bgsRoundL lay.val - m) := by
     intro m; induction m with
-    | zero => intro _; simpa [bgsOwnerLayer] using hlen
+    | zero => intro _ _; simpa [bgsOwnerLayer] using hlen
     | succ j ihj =>
-      intro hj
-      simp only [bgsOwnerLayer, List.length_map, List.length_range, ihj (by omega)]
+      intro hj hor
+      simp only [bgsOwnerLayer, if_neg (show ¬ (lay.val ≠ 0 ∧ bgsRoundL lay.val - 1 - j = 0) by omega),
+        List.length_map, List.length_range, ihj (by omega) (by omega)]
       rw [show bgsRoundL lay.val - j = (bgsRoundL lay.val - (j + 1)) + 1 by omega, pow_succ]; omega
   intro k
   induction k with
-  | zero => intro _ idx; exact hlvs idx
+  | zero => intro _ _ idx; exact hlvs idx
   | succ k ih =>
-    intro hk idx
+    intro hk hor idx
     let dNat := bgsRoundL lay.val - 1 - k
     have hdLt : dNat < bgsRoundL lay.val := by omega
     let d : Fin (bgsRoundL lay.val) := ⟨dNat, hdLt⟩
     have hdVal : d.val = bgsRoundL lay.val - 1 - k := rfl
     have hprevLen : (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k).length = 2 ^ (bgsRoundL lay.val - k) :=
-      hlenAll k (by omega)
+      hlenAll k (by omega) (by omega)
     have hidxHalf : idx.val < (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k).length / 2 := by
       rw [hprevLen, show bgsRoundL lay.val - k = (bgsRoundL lay.val - (k + 1)) + 1 by omega, pow_succ, Nat.mul_div_cancel _ (by decide)]
       exact idx.isLt
@@ -297,7 +312,7 @@ theorem bgsOwnerLayer_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       have hget : (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k)[j] =
           (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k).getD j 0 := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hjP, Option.getD_some]
-      rw [hget, ih (by omega) ⟨j, by rwa [hLk]⟩]
+      rw [hget, ih (by omega) (by omega) ⟨j, by rwa [hLk]⟩]
       have hlbl' : bgsOwnerTreeLabel pos lay ow k (by omega) ⟨j, by rwa [hLk]⟩ =
           bgsEdgeLabel pos lay ow d ⟨j, hj⟩ 0 (Nat.zero_le _) :=
         (bgsOwnerTreeLabel_congr pos lay ow (k1 := k) (k2 := bgsRoundL lay.val - 1 - d.val)
@@ -306,25 +321,86 @@ theorem bgsOwnerLayer_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       rw [hlbl']
       exact bgsGuardVal_edge_agrees hag pos lay ow d ⟨j, hj⟩ (bgsRoundCap lay.val d.val) le_rfl
     unfold bgsOwnerLayer; dsimp only
-    rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hidxHalf]
+    rw [if_neg (show ¬ (lay.val ≠ 0 ∧ bgsRoundL lay.val - 1 - k = 0) by omega), List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hidxHalf]
     simp only [Option.map_some, Option.getD_some]
     rw [hgd (2 * idx.val) h20, hgd (2 * idx.val + 1) h21]
     have hdEq : bgsRoundL lay.val - (k + 1) = d.val := by omega
     let idx' : Fin (2 ^ d.val) := ⟨idx.val, by rw [← hdEq]; exact idx.isLt⟩
     have hq := canonicalQuery_bgsNode v pos lay ow d idx'
-    change (if lay.val = 0 ∧ d.val = 0 then merkleNodeOf _ else chainNodeOf _) = _
-    rw [← hq, hag.site (.bgsNode pos lay ow d idx')]
+    change (if lay.val = 0 ∧ d.val = 0 then merkleNodeOf bgsRootExtra _ else chainNodeOf _) = _
+    rw [bgsNodeVal, ← hq]
+    erw [hag.siteVal (.bgsNode pos lay ow d idx')]
     unfold bgsOwnerTreeLabel
     rw [dif_neg (Nat.succ_ne_zero k)]
     have hsite := bgsNode_congr_depth pos lay ow (d1 := d) (d2 := ⟨bgsRoundL lay.val - (k + 1), by omega⟩) (i1 := idx') (i2 := idx)
       hdEq.symm rfl
     rw [← hsite]; simp only [labelNode_inr, siteRed]; split_ifs <;> rfl
 
+/-- The result of one owner tree is the planted one. -/
+theorem bgsOwnerTop_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
+    (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
+    (ow : Fin (bgsNumOwners lay.val)) (leaves : List Node)
+    (hlen : leaves.length = 2 ^ bgsRoundL lay.val)
+    (hlvs : ∀ idx : Fin (2 ^ bgsRoundL lay.val),
+      leaves.getD idx.val 0 = labelNode v (bgsOwnerTreeLabel pos lay ow 0 (Nat.zero_le _) idx)) :
+    bgsOwnerTop h pos.val lay.val ow.val (bgsRoundL lay.val) leaves = bgsTopVal v pos lay ow := by
+  have hLpos := bgsRoundL_pos lay.val
+  have hol := bgsOwnerLayer_agrees hag pos lay ow leaves hlen hlvs
+  by_cases h0 : lay.val = 0
+  · have hl1 : (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves (bgsRoundL lay.val)).length = 1 := by
+      have := bgsOwnerLayer_len h pos.val lay.val ow.val (bgsRoundL lay.val) leaves hlen _ le_rfl (Or.inl h0)
+      simpa using this
+    have hr := hol (bgsRoundL lay.val) le_rfl (Or.inl h0) ⟨0, by simp⟩
+    have hlbl : bgsOwnerTreeLabel pos lay ow (bgsRoundL lay.val) le_rfl ⟨0, by simp⟩ =
+        .inr (bgsOwnerRootSite pos lay ow) := by
+      unfold bgsOwnerTreeLabel
+      rw [dif_neg (by omega)]
+      exact congrArg Sum.inr (bgsNode_congr_depth pos lay ow (Nat.sub_self _) rfl)
+    rw [hlbl] at hr
+    rw [bgsTopVal, if_pos h0, bgsOwnerTop]
+    refine Prod.ext hr ?_
+    dsimp only
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
+  · let d0 : Fin (bgsRoundL lay.val) := ⟨0, hLpos⟩
+    have hplen := bgsOwnerLayer_len h pos.val lay.val ow.val (bgsRoundL lay.val) leaves hlen (bgsRoundL lay.val - 1)
+      (by omega) (Or.inr (by omega))
+    have hp2 : 2 ^ (bgsRoundL lay.val - (bgsRoundL lay.val - 1)) = 2 := by
+      rw [show bgsRoundL lay.val - (bgsRoundL lay.val - 1) = 1 by omega, pow_one]
+    rw [hp2] at hplen
+    have hlay : bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves (bgsRoundL lay.val) =
+        (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves (bgsRoundL lay.val - 1)).zipIdx.map
+          fun (nd, j) => bgsGuardVal h pos.val lay.val ow.val 0 j 0 (bgsRoundCap lay.val 0) nd := by
+      have hstep : ∀ k, bgsRoundL lay.val - 1 - k = 0 →
+          bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves (k + 1) =
+          (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves k).zipIdx.map
+            fun (nd, j) => bgsGuardVal h pos.val lay.val ow.val 0 j 0 (bgsRoundCap lay.val 0) nd := by
+        intro k hk
+        rw [bgsOwnerLayer]; dsimp only
+        rw [hk, if_pos ⟨h0, rfl⟩]
+      have := hstep (bgsRoundL lay.val - 1) (Nat.sub_self _)
+      rwa [Nat.sub_add_cancel hLpos] at this
+    have hget : ∀ j (hj : j < 2),
+        (bgsOwnerLayer h pos.val lay.val ow.val (bgsRoundL lay.val) leaves (bgsRoundL lay.val)).getD j 0 =
+          labelNode v (bgsEdgeLabel pos lay ow d0 ⟨j, hj⟩ (bgsRoundCap lay.val 0) le_rfl) := by
+      intro j hj
+      have hv := hol (bgsRoundL lay.val - 1) (by omega) (Or.inr (by omega)) ⟨j, by rw [hp2]; exact hj⟩
+      rw [hlay, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_zipIdx,
+        List.getElem?_eq_getElem (by rw [hplen]; exact hj)]
+      rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [hplen]; exact hj), Option.getD_some] at hv
+      simp only [Option.map_some, Option.getD_some, Nat.zero_add]
+      rw [hv, ← bgsGuardVal_edge_agrees hag pos lay ow d0 ⟨j, hj⟩ (bgsRoundCap lay.val 0) le_rfl,
+        bgsEdgeLabel_zero_eq_ownerTreeLabel]
+      rfl
+    have hcap := bgsRoundCap_pos hLpos
+    rw [bgsTopVal, if_neg h0, bgsOwnerTop, hget 0 (by decide), hget 1 (by decide),
+      bgsEdgeLabel_succ_eq _ _ _ _ _ _ le_rfl hcap, bgsEdgeLabel_succ_eq _ _ _ _ _ _ le_rfl hcap]
+    rfl
+
 theorem bgsRoundRoots_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) :
     ∀ s (hs : s ≤ 11) (ow : Fin (bgsNumOwners (11 - s))),
       (bgsRoundRoots h skSeed pos.val s).getD ow.val 0 =
-        labelNode v (.inr (bgsOwnerRootSite pos ⟨11 - s, by unfold BGS_ROUNDS; omega⟩ ow)) := by
+        bgsTopVal v pos ⟨11 - s, by unfold BGS_ROUNDS; omega⟩ ow := by
   intro s
   induction s with
   | zero =>
@@ -342,9 +418,8 @@ theorem bgsRoundRoots_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       simp only [Option.map_some, Option.getD_some]
       rw [bgsR11Leaf_agrees hag pos ⟨ow.val, how256⟩ ⟨idx.val, hidx4⟩]
       rfl
-    have hol := bgsOwnerLayer_agrees hag pos ⟨11, by decide⟩ ow
-      ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos.val ow.val lf) (by simp [bgsRoundL]) hlvs 2 le_rfl ⟨0, by decide⟩
-    exact hol
+    exact bgsOwnerTop_agrees hag pos ⟨11, by decide⟩ ow
+      ((List.range 4).map fun lf => bgsR11Leaf h skSeed pos.val ow.val lf) (by simp [bgsRoundL]) hlvs
   | succ s ih =>
     intro hs ow
     let ri := 11 - (s + 1)
@@ -356,7 +431,8 @@ theorem bgsRoundRoots_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     rw [List.getD_eq_getElem?_getD, List.getElem?_map, hri10, List.getElem?_range howLt]
     simp only [Option.map_some, Option.getD_some]
     let leaves := (List.range 16).map fun lf =>
-      chainNodeOf (h (wireBgsLeafGL pos.val ri ow.val lf ((bgsRoundRoots h skSeed pos.val s).getD ((ow.val % 16) * 16 + lf) 0)))
+      let top := (bgsRoundRoots h skSeed pos.val s).getD ((ow.val % 16) * 16 + lf) 0
+      chainNodeOf (h (wireBgsMerge pos.val ri ow.val lf top.1 top.2))
     have hL4 : bgsRoundL ri = 4 := by unfold bgsRoundL; simp [show ri ≠ 11 by omega]
     have hlvs : ∀ idx : Fin (2 ^ bgsRoundL ri),
         leaves.getD idx.val 0 = labelNode v (bgsOwnerTreeLabel pos ⟨ri, by unfold BGS_ROUNDS; omega⟩ ow 0 (Nat.zero_le _) idx) := by
@@ -369,30 +445,18 @@ theorem bgsRoundRoots_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
         have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
         simp only [bgsNumOwners, show 11 - s ≠ 0 by omega, ↓reduceIte]; omega
       have hih := ih (by omega) ⟨(ow.val % 16) * 16 + idx.val, hnextOw⟩
-      rw [hih]
       have hq := canonicalQuery_bgsLeafGL v pos ⟨ri, hri11⟩ ow ⟨idx.val, hidx16⟩
-      have hsiteEq : bgsOwnerRootSite pos ⟨11 - s, by unfold BGS_ROUNDS; omega⟩ ⟨(ow.val % 16) * 16 + idx.val, hnextOw⟩ =
-          bgsOwnerRootSite pos ⟨ri + 1, by unfold BGS_ROUNDS; omega⟩ ⟨(ow.val % 16) * 16 + idx.val, by
-            have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
-            simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩ :=
-        bgsOwnerRootSite_congr pos (by dsimp; exact hriSucc) rfl
-      rw [hsiteEq, ← hq, hag.site (.bgsLeafGL pos ⟨ri, hri11⟩ ow ⟨idx.val, hidx16⟩)]
+        (hih.trans (bgsTopVal_congr v pos (by dsimp; exact hriSucc) rfl))
+      dsimp only at hq
+      rw [← hq, hag.site_single (s := .bgsLeafGL pos ⟨ri, hri11⟩ ow ⟨idx.val, hidx16⟩) rfl]
       unfold bgsOwnerTreeLabel bgsEdgeLabel
       simp only [↓reduceDIte, show ri ≠ 11 by omega]
       have hbot : bgsRoundL ri - 1 + 1 = bgsRoundL ri := by omega
       rw [dif_pos hbot]; rfl
-    have hol := bgsOwnerLayer_agrees hag pos ⟨ri, by unfold BGS_ROUNDS; omega⟩ ow leaves (by simp [leaves, hL4]) hlvs
-      (bgsRoundL ri) le_rfl ⟨0, by simp⟩
-    have hne4 : bgsRoundL ri ≠ 0 := by omega
-    unfold bgsOwnerTreeLabel at hol
-    rw [dif_neg hne4] at hol
-    have hgoal : (bgsOwnerLayer h pos.val ri ow.val 4 leaves 4).getD 0 0 =
-        (bgsOwnerLayer h pos.val ri ow.val (bgsRoundL ri) leaves (bgsRoundL ri)).getD 0 0 := by
-      rw [hL4]
-    change (bgsOwnerLayer h pos.val ri ow.val 4 leaves 4).getD 0 0 = _
-    rw [hgoal, hol]
-    exact congrArg (fun s => labelNode v (.inr s))
-      (bgsNode_congr_depth pos ⟨ri, by unfold BGS_ROUNDS; omega⟩ ow (Nat.sub_self _) rfl)
+    have hol := bgsOwnerTop_agrees hag pos ⟨ri, by unfold BGS_ROUNDS; omega⟩ ow leaves (by simp [leaves, hL4]) hlvs
+    dsimp only at hol
+    rw [hL4] at hol
+    exact hol
 
 theorem bgsRoundLeavesOf_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
@@ -416,16 +480,12 @@ theorem bgsRoundLeavesOf_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
     have hnextOw : (ow.val % 16) * 16 + idx.val < bgsNumOwners (11 - (11 - lay.val - 1)) := by
       have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
       simp only [bgsNumOwners, show 11 - (11 - lay.val - 1) ≠ 0 by omega, ↓reduceIte]; omega
-    rw [bgsRoundRoots_agrees hag pos (11 - lay.val - 1) (by omega) ⟨(ow.val % 16) * 16 + idx.val, hnextOw⟩]
-    have hsiteEq : bgsOwnerRootSite pos ⟨11 - (11 - lay.val - 1), by unfold BGS_ROUNDS; omega⟩
-        ⟨(ow.val % 16) * 16 + idx.val, hnextOw⟩ =
-        bgsOwnerRootSite pos ⟨lay.val + 1, by unfold BGS_ROUNDS; omega⟩
-          ⟨(ow.val % 16) * 16 + idx.val, by
-            have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
-            simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩ :=
-      bgsOwnerRootSite_congr pos (by dsimp; omega) rfl
-    rw [hsiteEq, ← canonicalQuery_bgsLeafGL v pos ⟨lay.val, hlay11⟩ ow ⟨idx.val, hidx16⟩,
-      hag.site (.bgsLeafGL pos ⟨lay.val, hlay11⟩ ow ⟨idx.val, hidx16⟩)]
+    have hih := bgsRoundRoots_agrees hag pos (11 - lay.val - 1) (by omega) ⟨(ow.val % 16) * 16 + idx.val, hnextOw⟩
+    have hq := canonicalQuery_bgsLeafGL v pos ⟨lay.val, hlay11⟩ ow ⟨idx.val, hidx16⟩
+      (hih.trans (bgsTopVal_congr v pos (by dsimp; omega) rfl))
+    dsimp only at hq
+    rw [← hq,
+      hag.site_single (s := .bgsLeafGL pos ⟨lay.val, hlay11⟩ ow ⟨idx.val, hidx16⟩) rfl]
     unfold bgsOwnerTreeLabel; rw [dif_pos rfl]; unfold bgsEdgeLabel; dsimp only
     rw [dif_pos (by have := bgsRoundL_pos lay.val; omega), dif_neg h11]
     rfl
@@ -441,7 +501,11 @@ theorem bgsTopLevel_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     intro _ idx hi
     have hi16 : idx < 16 := hi
     unfold bgsTopLevel
-    exact bgsRoundRoots_agrees hag pos 11 le_rfl ⟨idx, hi16⟩
+    have hr := congrArg Prod.fst (bgsRoundRoots_agrees hag pos 11 le_rfl ⟨idx, hi16⟩)
+    rw [bgsTopVal, if_pos (by rfl)] at hr
+    refine Eq.trans ?_ hr
+    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
+    cases (bgsRoundRoots h skSeed pos.val 11)[idx]? <;> rfl
   | succ k ih =>
     intro hk idx hi
     have hlen := bgsTopLevel_len h skSeed pos.val k (by omega)
@@ -461,7 +525,8 @@ theorem bgsTopLevel_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     let ixf : Fin (2 ^ (BGS_U_LOG - 1 - hf.val)) := ⟨idx, by
       have hsub : BGS_U_LOG - 1 - hf.val = BGS_U_LOG - (k + 1) := by dsimp [hf]; unfold BGS_U_LOG; omega
       rwa [hsub]⟩
-    rw [← canonicalQuery_bgsMerkle v pos hf ixf, hag.site (.bgsMerkle pos hf ixf)]
+    rw [bgsMerkleVal, ← canonicalQuery_bgsMerkle v pos hf ixf]
+    erw [hag.siteVal (.bgsMerkle pos hf ixf)]
     rfl
 
 theorem bgsTopPair_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
@@ -514,7 +579,7 @@ theorem htChainVal_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     rw [Nat.zero_add] at hstep
     rw [← hstep, ih (by omega)]
     unfold htChainVal
-    rw [← canonicalQuery_htF v l tr lf ci ⟨k, by omega⟩, hag.site (.htF l tr lf ci ⟨k, by omega⟩)]
+    rw [← canonicalQuery_htF v l tr lf ci ⟨k, by omega⟩, hag.site_single (s := .htF l tr lf ci ⟨k, by omega⟩) rfl]
     simp only [htChainVal, htChainLabel, labelNode_inr, siteRed_htF, chainRed]
 
 theorem htLeafEnd_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
@@ -558,7 +623,8 @@ theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       rw [hlist]
       have hq : wireWotsLeaf l.val tr.val idx ((parents (.htLeaf l tr lf)).map (labelNode v)) =
           canonicalQuery v (.htLeaf l tr lf) := rfl
-      rw [hq, hag.site (.htLeaf l tr lf)]
+      rw [htLeafVal, hq]
+      erw [hag.siteVal (.htLeaf l tr lf)]
       rfl
     · rw [if_neg hN]
       unfold htPadLeafRaw; dsimp only
@@ -571,7 +637,8 @@ theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
            seedNode (v.sv (.ht l tr lf ⟨1, one_lt_htL l.val⟩))] =
           canonicalQuery v (.htLeaf l tr lf) := by
         unfold canonicalQuery siteQuery parents; simp [lf, hN]
-      rw [hq, hag.site (.htLeaf l tr lf)]
+      rw [htLeafVal, hq]
+      erw [hag.siteVal (.htLeaf l tr lf)]
       rfl
   | succ k ih =>
     intro hk idx hi
@@ -584,7 +651,8 @@ theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     let hf : Fin (htHeight l.val) := ⟨k, by omega⟩
     let ixf : Fin (2 ^ (htHeight l.val - 1 - hf.val)) :=
       ⟨idx, by simpa [hf, show htHeight l.val - 1 - k = htHeight l.val - (k + 1) by omega] using hi⟩
-    rw [← canonicalQuery_htH v l tr hf ixf, hag.site (.htH l tr hf ixf)]
+    rw [htNodeVal, ← canonicalQuery_htH v l tr hf ixf]
+    erw [hag.siteVal (.htH l tr hf ixf)]
     rfl
 
 theorem htRoot3Raw_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
@@ -593,7 +661,7 @@ theorem htRoot3Raw_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
   unfold htRoot3Raw
   rw [htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 0 (by decide),
       htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 1 (by decide)]
-  exact hag.site topRootSite
+  exact hag.site_single (s := topRootSite) rfl
 
 attribute [local irreducible] htTreeNode
 
@@ -790,7 +858,7 @@ theorem eval_bgsSignFtsM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVal
         unfold bgsRoundLeavesOf bgsRoundL; split_ifs <;> simp
       have hol := bgsOwnerLayer_agrees hag (htPosToFin gd.htPos) ri ow
         (bgsRoundLeavesOf h skSeed (htPosToFin gd.htPos).val ri.val ow.val) hlen
-        (bgsRoundLeavesOf_agrees hag (htPosToFin gd.htPos) ri ow) kk (by omega) ⟨s, hsLt⟩
+        (bgsRoundLeavesOf_agrees hag (htPosToFin gd.htPos) ri ow) kk (by omega) (Or.inr (by dsimp [kk]; omega)) ⟨s, hsLt⟩
       have hsLtD : s < 2 ^ (df.val + 1) := by rw [hdf]; exact bgsOwnerSub_lt (by omega) (gd_leaf_lt gd ri.val)
       have hlbl : bgsOwnerTreeLabel (htPosToFin gd.htPos) ri ow kk (by omega) ⟨s, hsLt⟩ =
           bgsEdgeLabel (htPosToFin gd.htPos) ri ow df ⟨s, hsLtD⟩ 0 (Nat.zero_le _) := by
@@ -957,7 +1025,7 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
     rw [nat_xor_one]; split_ifs <;> omega
   have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node))),
       evalWithAnswerFn h (if l.val = 3 then (pure ((canonL3Heap h skSeed).auth0 (gd.htLeafAt l.val)) >>= jp) else
-        (htLeafM skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val ^^^ 1) none >>= fun x => pure (merkleNodeOf x.1) >>= jp)) =
+        (htLeafM skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val ^^^ 1) none >>= fun x => pure (merkleNodeOf (htLeafExtra l.val) x.1) >>= jp)) =
       evalWithAnswerFn h (jp (labelNode v (.inr (auth0Site wl)))) := by
     intro jp
     have ha0 : htCanonAuth0 h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) =

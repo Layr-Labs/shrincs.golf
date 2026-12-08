@@ -98,7 +98,7 @@ def hsBodyStepBound (ly : Nat) : Nat :=
   match ly with | 0 | 1 => 27000000 | 2 => 18500000 | _ => 26000
 
 def hsBodyCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 154000000 | 2 => 113000000 | _ => 150000
+  match ly with | 0 | 1 => 154000000 | 2 => 115000000 | _ => 150000
 
 /-! ### Pure-`Steps` Helpers for `ly < 3` Subtree Dispatch & Top Auth (`134..164`) -/
 
@@ -478,7 +478,7 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
   have hsib_lt : sib < 1024 := by
     have : lf < 2 ^ 10 := by omega
     exact Nat.xor_lt_two_pow this (by decide : 1 < 2 ^ 10)
-  have hsubC : HtSubtreeCode image := ⟨hc.htl, hc.hts⟩
+  have hsubC : HtSubtreeCode image := ⟨hc.htl, hc.hts, hc.rep⟩
   have hspOff : ∀ off : Nat, off ≤ 160 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   have hw_hts := hs_hts_sub ly h1 sp192 hh1.1
@@ -488,7 +488,7 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
   obtain ⟨s1, hstPre, hs1pc, hs1_ra, hs1_8, hs1_9, hs1_10, hs1_11, hs1_18, hs1pr, hs1m⟩ :=
     hs_l012_pre_step hc.hs ly hly s hpc hro h27
   have hsubL := htSubtree_spec hsubC skSeed ly tree lf wdigs sib auth0 hly hlf hsib_ne hsib_lt hdigB
-    h1 hh1.1 0 sp192 s1 (by omega) hsp8 (by omega) (by omega) hs1pc
+    h1 le_rfl 0 sp192 s1 (by omega) hsp8 (by omega) (by omega) hs1pc
     ((hs1pr .x2 (by simp)).trans hsp) hs1_10 hs1_11
     ((hs1pr .x20 (by simp)).trans h20) ((hs1pr .x21 (by simp)).trans h21)
     ((hs1pr .x22 (by simp)).trans h22) ((hs1pr .x23 (by simp)).trans h23)
@@ -533,7 +533,7 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
       have hs3_9 : s3.getReg .x9 = BitVec.ofNat 64 h1 := (hs3pr2 .x9 (by simp)).trans ((hs2pr1 .x9 (by decide)).trans hs1_9)
       have hs3_18 : s3.getReg .x18 = BitVec.ofNat 64 half := (hs3pr2 .x18 (by simp)).trans ((hs2pr1 .x18 (by decide)).trans hs1_18)
       have hsubR := htSubtree_spec hsubC skSeed ly tree lf wdigs sib auth0 hly hlf hsib_ne hsib_lt hdigB
-        h1 hh1.1 half sp192 s3 (by omega) hsp8 (by omega) (by omega) hs3pc
+        h1 le_rfl half sp192 s3 (by omega) hsp8 (by omega) (by omega) hs3pc
         ((hs3_r .x2 (by decide)).trans hsp)
         (hs3_10.trans ((hs2pr1 .x9 (by decide)).trans hs1_9))
         (hs3_11.trans ((hs2pr1 .x18 (by decide)).trans hs1_18))

@@ -83,8 +83,8 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         MemEqOutside (bl3Range sp) s t ∧
         c.steps ≤ BL3_MAX_STEPS ∧
         c.cycles ≤ BL3_MAX_CYCLES ∧
-        c.blocks = (if computeRoot then 394445 else 394444) ∧
-        c.calls = (if computeRoot then 391885 else 391884)) := by
+        c.blocks = (if computeRoot then 394955 else 394954) ∧
+        c.calls = (if computeRoot then 392395 else 392394)) := by
   set base := baseHnm + 0x520#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)
@@ -172,10 +172,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
       let lvls ← buildL3LevelsM 8 0 lvl0 [lvl0]
       let hp : L3Heap := ⟨lvls⟩
       if computeRoot then do
-        let pk ← hQuery (wireH 3 0 0 8 hp.topLeft hp.topRight)
+        let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
         pure (hp, some pk)
       else pure (hp, none))
-    (m₂ := 510 * 58 + 90)
+    (m₂ := 510 * 78 + 90)
     (P₂ := fun u1 _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       (L3HeapInMem t res.1 ∧ L3HeapInMerkle res.1) ∧
@@ -186,10 +186,10 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         t.getMem (ADDR_HOUT + 24#64) = pk.extractLsb' 192 64) ∧
       RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x50000, 0x50000 + 32 * 512)] u1 t ∧
-      c2.steps ≤ 510 * 58 + 90 ∧
-      c2.cycles ≤ 510 * (62 + ORACLE_QUERY_RISCV_CYCLES) + 90 + ORACLE_QUERY_RISCV_CYCLES ∧
-      c2.blocks = 510 + (if computeRoot then 1 else 0) ∧
-      c2.calls = 510 + (if computeRoot then 1 else 0))
+      c2.steps ≤ 510 * 78 + 90 ∧
+      c2.cycles ≤ 510 * (81 + 2 * ORACLE_QUERY_RISCV_CYCLES) + 90 + ORACLE_QUERY_RISCV_CYCLES ∧
+      c2.blocks = 1020 + (if computeRoot then 1 else 0) ∧
+      c2.calls = 1020 + (if computeRoot then 1 else 0))
     (fun u1 lvl0 _ hP1 _ => by
       obtain ⟨c1', ⟨hu1pc, hlvl0L, hlvl0M, hreg1, hmem1, _, _, _, _⟩, _, rfl⟩ := hP1
       -- `bl3LvlInit2` (`34..35` = 2 insns, lands at `36` = `bl3_lvl_loop`)
@@ -280,7 +280,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         (ideal₂ := fun lvls =>
           let hp : L3Heap := ⟨lvls⟩
           if computeRoot then do
-            let pk ← hQuery (wireH 3 0 0 8 hp.topLeft hp.topRight)
+            let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
             pure (hp, some pk)
           else pure (hp, none))
         (m₂ := 45)

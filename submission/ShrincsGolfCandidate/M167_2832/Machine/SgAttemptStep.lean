@@ -109,9 +109,9 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf3.val)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (mkGoodDigestOfAns ans).lf2.val) :
     let gd := mkGoodDigestOfAns ans
-    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 608000000
+    SimRun image s (signAttemptParsedM skSeed l3Heap (rAt r0 trial) gd) 354500000
       (fun t res c =>
-        c.steps ≤ 608000000 ∧ c.cycles ≤ 2480000000 ∧
+        c.steps ≤ 354500000 ∧ c.cycles ≤ 1514000000 ∧
         match res with
         | Sum.inr ps =>
           t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
@@ -284,9 +284,9 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       | Sum.inr (rHts, a0Rems, s1s, htChs, htMks) =>
         pure (Sum.inr (mkParsedSig (rAt r0 trial) rHts authTopRem a0Rems
           (bgsRes.2.1 :: s1s) (bgsRes.2.2.1 ++ htChs) (bgsRes.2.2.2 ++ htMks))))
-    (m₂ := 578000045)
+    (m₂ := 324500045)
     (P₂ := fun _ _ _ t res c2 =>
-      c2.steps ≤ 578000045 ∧ c2.cycles ≤ 2340000045 ∧
+      c2.steps ≤ 324500045 ∧ c2.cycles ≤ 1374000045 ∧
       match res with
       | Sum.inr ps =>
         t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
@@ -308,23 +308,23 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
       have hs7pr5 : RegsPreserved callerClob s5 s7 := (hs6r.sgWeaken (by decide)).sgComp hs7pr6
       have hs7_env : SgLoopEnv s7 skSeed msg l3Heap r0 trial rejCnt badL3 badL2 :=
         hs5_env.preserve hs7pr5 (by decide) hs7m5
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
-          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+          (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
       have hs7_dm : DecodedHMsgAt s7 gd carryW :=
-        hs5dm.of_memEqOutside hs7m5 (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
+        hs5dm.of_memEqOutside hs7m5 (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))
       have hs7_24 : s7.getReg .x24 = BitVec.ofNat 64 gd.lf3.val := (hs7pr5 .x24 (by decide)).trans hs5_24
       have hs7_25 : s7.getReg .x25 = BitVec.ofNat 64 gd.lf2.val := (hs7pr5 .x25 (by decide)).trans hs5_25
       have hs7_r0 : s7.getMem ADDR_R97 = BitVec.ofNat 64 ((rAt r0 trial).toNat % 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r0
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r0
       have hs7_r1 : s7.getMem (ADDR_R97 + 8#64) = BitVec.ofNat 64 ((rAt r0 trial).toNat / 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r1
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_r1
       have hs7_at0 : s7.getMem ADDR_CARRY_REM = BitVec.ofNat 64 (authTopRem % 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at0
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at0
       have hs7_at8 : s7.getMem (ADDR_CARRY_REM + 8#64) = BitVec.ofNat 64 (authTopRem / 2 ^ 64) :=
-        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at8
+        (hs7m5 _ (fun r hr => by unfold bgsSignRange at hr; simp at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (try right; decide) <;> (left; decide))).trans hs5_at8
       -- Call `ht_sign` (`140`)
       have hjalH := sg_jal hc.sg 140 0x2d5010ef#32 0x1ad4#21 rfl rfl s7 (by rw [hs7pc']; decide)
       set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1ad4#21)
@@ -616,13 +616,13 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
             have hs12_20 : s12.getReg .x20 = BitVec.ofNat 64 (rejCnt + 1) := by
               rw [SymState.toState_getReg]; dsimp only [sgRejIncSym.res, RegFile.get, E.eval, BinOp.eval]
               rw [hs11_env.s4, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-            have hultCap : (21#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
+            have hult25 : (25#64 : Word).ult (BitVec.ofNat 64 rejCnt + 1#64) = decide (rejCnt + 1 > REJ_CAP) := by
               rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add, BitVec.ult,
-                show (21#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
+                show (25#64 : Word).toNat = REJ_CAP from rfl, bv_ofNat_toNat_of_lt (by unfold REJ_CAP at *; omega)]
             by_cases hcap : rejCnt + 1 > REJ_CAP
             · have hs12pc : s12.pc = 0x12bc#64 := by
                 rw [SymState.toState_pc]; dsimp only [sgRejIncSym.res]
-                rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hultCap, decide_eq_true hcap])]
+                rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult25, decide_eq_true hcap])]
                 dsimp only [E.eval]; decide
               refine (SimRun.of_steps_val _ ((hstPost.trans hstM).trans hstRI)).conseq
                 (by dsimp only [sgPostHtSym.res, sgRejIncSym.res]; omega) ?_
@@ -631,7 +631,7 @@ theorem sg_attempt_spec {image : Image} (hc : SignCode image)
                 by dsimp only [sgPostHtSym.res, sgRejIncSym.res]; omega, by dsimp only; rw [if_pos hcap]; exact hs12pc⟩
             · have hs12pc : s12.pc = 0x12a8#64 := by
                 rw [SymState.toState_pc]; dsimp only [sgRejIncSym.res]
-                rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hultCap, decide_eq_false hcap])]
+                rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs11_env.s4, hult25, decide_eq_false hcap])]
                 dsimp only [E.eval]; decide
               have hstRL := symRun_reloc sgRejLoopSym sgIndepRejLoop (CodeAt.sub hc.sg 170 2 (by decide)) s12 (by rw [hs12pc]; decide) (by trivial)
               set s13 := sgRejLoopSym.res.st.toState s12 (sgRejLoopSym.res.pc.eval s12 + ((0x1000#64 + BitVec.ofNat 64 (4 * 170)) - 0x1000#64))

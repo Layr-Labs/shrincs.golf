@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.M167_2832.SmallKeygen.Model
-import ShrincsGolfCandidate.M167_2832.Machine.KeygenProof
+import ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
 import ShrincsGolfCandidate.M167_2832.Machine.RvPath
+
+/-! 580-byte depth-first key generation: entry #622 with the node radices `141`, `134` and `67`, 422 leaves and doubled nodes. -/
 
 namespace ShrincsGolfCandidate.M167_2832.SmallKeygen
 
@@ -219,6 +221,17 @@ theorem evalWithAnswerFn_run_keygen_cycles (h : Hash) (sub : Submission) (sk : S
   unfold Submission.run
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
 
+theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) :
+    (s.writeBytesAsWords base bs).pc = s.pc := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
+  | h bs ih =>
+    cases bs with
+    | nil => unfold MachineState.writeBytesAsWords; rfl
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp
+      rw [ih _ hlen]; rfl
+
 private theorem compactSeed (sk : SecretKey) :
     Machine.MemPreds.SkSeedInMem (initialState compactSubmission .keygen sk) (skSeedOf sk) := by
   set s0 := initialState compactSubmission .keygen sk
@@ -251,7 +264,7 @@ theorem compactInitial (sk : SecretKey) :
   · unfold initialState inputBuffers
     dsimp only [compactSubmission, compactImages, Machine.Images.m167Layout, List.foldl]
     change ((Riscv.initialMachine.writeBytesAsWords _ _).writeBytesAsWords _ _).pc = _
-    rw [Machine.KeygenProof.pc_writeBytesAsWords, Machine.KeygenProof.pc_writeBytesAsWords]
+    rw [pc_writeBytesAsWords, pc_writeBytesAsWords]
     rfl
   · rfl
   · exact compactSeed sk

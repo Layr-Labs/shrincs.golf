@@ -180,7 +180,14 @@ theorem cMax_eq_fr : cMax = fr cNumM167 cDenM167 := by
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
 noncomputable def m1 : ℝ≥0∞ := fr 1 (HI_1 * 2 ^ 121) + fr 1 (2 ^ 185)
 noncomputable def mC : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 121) + fr 1 (2 ^ 185)
-noncomputable def mA : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 184)
+/-- Point mass of a repeated Merkle node (`HI_M`, a halved radix), and a bound for every site. Paid only for guessing
+    a hidden parent. -/
+noncomputable def mA : ℝ≥0∞ := fr 1 (HI_M * 2 ^ 120) + fr 1 (2 ^ 184)
+/-- Bound on the point mass of a single Merkle node and on the output cost of one query at any site. `2 ^ 183` and not
+    `2 ^ 184`, so that it also covers `mRep` when `2 * HI_M = HI_A`. -/
+noncomputable def mR : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 183)
+/-- Charge of one call at a repeated site: at most `μ + 2^-184` with `μ = mA / 2` (`RepeatCore.Params.charge`). -/
+noncomputable def mRep : ℝ≥0∞ := mA / ((2 : Nat) : ℝ≥0∞) + fr 1 (2 ^ 184)
 noncomputable def mW : ℝ≥0∞ := fr K_HIT_144 (2 ^ 144)
 
 theorem m1_le_mC : m1 ≤ mC := by
@@ -190,24 +197,59 @@ theorem m1_le_mC : m1 ≤ mC := by
 
 theorem mC_le_mA : mC ≤ mA := by
   unfold mC mA
-  simp only [HI_A]
+  simp only [HI_A, HI_M]
   exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
     (fr_le_fr (by positivity) (by positivity) (by norm_num))
 
 theorem mS_le_mA : mS ≤ mA := by
   unfold mS mA
+  simp only [HI_M]
+  refine le_trans ?_ le_self_add
+  exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+
+theorem mC_le_mR : mC ≤ mR := by
+  unfold mC mR
+  simp only [HI_A]
+  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
+    (fr_le_fr (by positivity) (by positivity) (by norm_num))
+
+theorem mS_le_mR : mS ≤ mR := by
+  unfold mS mR
   simp only [HI_A]
   refine le_trans ?_ le_self_add
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-private theorem mA_le_inv2_127 : mA ≤ fr 1 (2 ^ 127) := by
+theorem mRep_le_mR : mRep ≤ mR := by
+  have hdiv : ∀ {a b : Nat}, b ≠ 0 → fr a b / ((2 : Nat) : ℝ≥0∞) = fr a (b * 2) := by
+    intro a b hb
+    unfold fr
+    rw [Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
+      ← ENNReal.mul_inv (Or.inl (by exact_mod_cast hb)) (Or.inl (ENNReal.natCast_ne_top _))]
+  unfold mRep mA mR
+  rw [fr_add (by norm_num [HI_M]) (by positivity), hdiv (by norm_num [HI_M]),
+    fr_add (by norm_num [HI_M]) (by positivity), fr_add (by norm_num [HI_A]) (by positivity)]
+  exact fr_le_fr (by norm_num [HI_M]) (by norm_num [HI_A]) (by norm_num [HI_M, HI_A])
+
+theorem mR_le_mA : mR ≤ mA := by
+  unfold mR mA
+  rw [fr_add (by norm_num [HI_A]) (by positivity), fr_add (by norm_num [HI_M]) (by positivity)]
+  exact fr_le_fr (by norm_num [HI_A]) (by norm_num [HI_M]) (by norm_num [HI_M, HI_A])
+
+/-- Point mass of a Merkle node with `e` extra calls. -/
+noncomputable def mMk : Nat → ℝ≥0∞
+  | 0 => mR
+  | _ => mA
+
+theorem mMk_le_mA (e : Nat) : mMk e ≤ mA := by cases e <;> [exact mR_le_mA; exact le_rfl]
+
+private theorem mA_le_inv2_126 : mA ≤ fr 1 (2 ^ 126) := by
   unfold mA
-  simp only [HI_A]
+  simp only [HI_M]
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-private theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 254) := by
-  refine (mul_le_mul' mA_le_inv2_127 mA_le_inv2_127).trans ?_
+theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 252) := by
+  refine (mul_le_mul' mA_le_inv2_126 mA_le_inv2_126).trans ?_
   unfold fr
   simp only [Nat.cast_one, one_div]
   rw [← ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp)), ← Nat.cast_mul]
@@ -227,15 +269,15 @@ theorem mS_add_m1_le_cMax : mS + m1 ≤ cMax := by
   rw [← add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mA_add_mA_sq_le_cMax : mA + mA * mA ≤ cMax := by
+theorem mR_add_mA_sq_le_cMax : mR + mA * mA ≤ cMax := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
-  rw [cMax_eq_fr]; unfold mA cNumM167 cDenM167
+  rw [cMax_eq_fr]; unfold mR cNumM167 cDenM167
   try simp only [HI_A, HI_1]
   rw [add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mA_le_cMax : mA ≤ cMax := le_trans le_self_add mA_add_mA_sq_le_cMax
-theorem mS_le_cMax : mS ≤ cMax := mS_le_mA.trans mA_le_cMax
+theorem mR_le_cMax : mR ≤ cMax := le_trans le_self_add mR_add_mA_sq_le_cMax
+theorem mS_le_cMax : mS ≤ cMax := mS_le_mR.trans mR_le_cMax
 
 theorem mW_add_mA_sq_le_cMax : mW + mA * mA ≤ cMax := by
   refine le_trans (add_le_add le_rfl mA_sq_le) ?_
@@ -267,22 +309,30 @@ noncomputable def siteRedBound : Site → ℝ≥0∞
   | .bgsLeaf11 _ _ _ step => if step.val = 0 then m1 else mC
   | .bgsLeafGL .. => mC
   | .bgsEdge .. => mC
-  | .bgsNode _ layer _ depth _ => if layer.val = 0 ∧ depth.val = 0 then mA else mC
-  | .bgsMerkle .. => mA
+  | .bgsNode _ layer _ depth _ => if layer.val = 0 ∧ depth.val = 0 then mMk bgsRootExtra else mC
+  | .bgsMerkle _ h _ => mMk (bgsMerkleExtra h.val)
   | .htF _ _ _ _ step => if step.val = 0 then m1 else mC
-  | .htLeaf .. => mA
-  | .htH .. => mA
+  | .htLeaf l _ _ => mMk (htLeafExtra l.val)
+  | .htH l _ h _ => mMk (htNodeExtra l.val h.val)
 
 theorem siteRedBound_le_mA (s : Site) : siteRedBound s ≤ mA := by
   cases s with
   | bgsLeaf11 _ _ _ step => simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mA; exact mC_le_mA]
   | bgsLeafGL => exact mC_le_mA
   | bgsEdge => exact mC_le_mA
-  | bgsNode _ layer _ depth _ => simp only [siteRedBound]; split_ifs <;> [exact le_rfl; exact mC_le_mA]
-  | bgsMerkle => exact le_rfl
+  | bgsNode _ layer _ depth _ => simp only [siteRedBound]; split_ifs <;> [exact mMk_le_mA _; exact mC_le_mA]
+  | bgsMerkle => unfold siteRedBound; exact mMk_le_mA _
   | htF _ _ _ _ step => simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mA; exact mC_le_mA]
-  | htLeaf => exact le_rfl
-  | htH => exact le_rfl
+  | htLeaf => unfold siteRedBound; exact mMk_le_mA _
+  | htH => unfold siteRedBound; exact mMk_le_mA _
+
+theorem probEvent_merkleNodeOf_le (e : Nat) (g : Node) :
+    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ mMk e := by
+  cases e with
+  | zero =>
+    exact (probEvent_uniform_merkleNodeOf_le 0 g).trans
+      (add_le_add le_rfl (fr_le_fr (by positivity) (by positivity) (by norm_num)))
+  | succ e => exact probEvent_uniform_merkleNodeOf_le _ g
 
 theorem probEvent_siteRed_le (s : Site) (g : Node) :
     Pr[fun x : BitVec 256 => siteRed s x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
@@ -296,23 +346,57 @@ theorem probEvent_siteRed_le (s : Site) (g : Node) :
   | bgsEdge => exact probEvent_uniform_chainNodeOf_le g
   | bgsNode _ layer _ depth _ =>
     simp only [siteRed, siteRedBound]; split_ifs
-    · exact probEvent_uniform_merkleNodeOf_le g
+    · exact probEvent_merkleNodeOf_le _ g
     · exact probEvent_uniform_chainNodeOf_le g
-  | bgsMerkle => exact probEvent_uniform_merkleNodeOf_le g
+  | bgsMerkle => exact probEvent_merkleNodeOf_le _ g
   | htF _ _ _ _ step =>
     simp only [siteRed, siteRedBound]; split_ifs
     · exact probEvent_uniform_step1NodeOf_le g
     · exact probEvent_uniform_chainNodeOf_le g
-  | htLeaf => exact probEvent_uniform_merkleNodeOf_le g
-  | htH => exact probEvent_uniform_merkleNodeOf_le g
+  | htLeaf => exact probEvent_merkleNodeOf_le _ g
+  | htH => exact probEvent_merkleNodeOf_le _ g
 
-theorem probEvent_matchesSite_le (s : Site) (v : CircuitVals) :
+/-- Cost of hitting the output of `s`, per query: a point mass at single-call sites, `mRep` at repeated ones. -/
+noncomputable def siteOut (s : Site) : ℝ≥0∞ :=
+  if s = topRootSite then mS else if siteExtra s = 0 then siteRedBound s else mRep
+
+/-- A single-call Merkle site has the full radix `HI_A`. -/
+theorem siteOut_le_mR (s : Site) : siteOut s ≤ mR := by
+  unfold siteOut
+  split_ifs with htop h0
+  · exact mS_le_mR
+  · have hz : ∀ {e : Nat}, e = 0 → mMk e ≤ mR := by rintro _ rfl; exact le_rfl
+    cases s with
+    | bgsLeaf11 _ _ _ step =>
+      simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]
+    | bgsLeafGL => exact mC_le_mR
+    | bgsEdge => exact mC_le_mR
+    | bgsNode _ layer _ depth _ =>
+      by_cases hc : layer.val = 0 ∧ depth.val = 0
+      · simp only [siteExtra, bgsNodeExtra, if_pos hc] at h0
+        simp only [siteRedBound, if_pos hc]; exact hz h0
+      · simp only [siteRedBound, if_neg hc]; exact mC_le_mR
+    | bgsMerkle => exact hz h0
+    | htF _ _ _ _ step =>
+      simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]
+    | htLeaf => exact hz h0
+    | htH => exact hz h0
+  · exact mRep_le_mR
+
+theorem siteOut_eq_redBound {s : Site} (htop : s ≠ topRootSite) (h0 : siteExtra s = 0) :
+    siteOut s = siteRedBound s := by unfold siteOut; rw [if_neg htop, if_pos h0]
+
+theorem siteOut_eq_mRep {s : Site} (h0 : siteExtra s ≠ 0) : siteOut s = mRep := by
+  unfold siteOut
+  rw [if_neg (ne_topRootSite_of_siteExtra_pos (Nat.pos_of_ne_zero h0)), if_neg h0]
+
+/-- Single-call sites only: a repeated site pays through its `RepeatCore` potential. -/
+theorem probEvent_matchesSite_le (s : Site) (h0 : siteExtra s = 0) (v : CircuitVals) :
     Pr[fun y : BitVec 256 => matchesSite v s y | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      siteRedBound s := by
-  unfold matchesSite
+      siteOut s := by
+  unfold matchesSite siteOut
   split_ifs with htop
-  · subst htop
-    exact (probEvent_uniform_pkRootOf_le _).trans mS_le_mA
+  · exact probEvent_uniform_pkRootOf_le _
   · exact probEvent_siteRed_le s (siteRed s (v.av s))
 
 /-! ### 4. Structural parent lemmas for `M167_2832` -/
@@ -404,7 +488,15 @@ theorem merklePairSite_two_distinct_parents (s : Site) (hs : MerklePairSite s) :
 
 /-! ### 5. `sampleRem`, `queryBadOSafe`, and the static one-query cost bound `≤ cMax` -/
 
-/-- Sample the remaining undisclosed secrets (`sk`, undisclosed `sv`, undisclosed `av`) onto `v0`. -/
+/-- The middle answers `mv (s, ·)` are visible once all parents of `s` are: `allowedAns` then returns them. -/
+def MidDisclosed (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) (p : Site × Nat) : Prop :=
+  ∀ u ∈ parents p.1, Disclosed sd sw u
+
+theorem midDisclosed_mono {sd sd' : List GoodDigest} {sw sw' : WotsLeaf → Option (Nat × WotsDigits)}
+    (hmono : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) {p : Site × Nat} (h : MidDisclosed sd sw p) :
+    MidDisclosed sd' sw' p := fun u hu => hmono u (h u hu)
+
+/-- Sample the remaining undisclosed secrets (`sk`, undisclosed `sv`, `av` and `mv`) onto `v0`. -/
 noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
     (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals) :
     ProbComp (SecretKey × CircuitVals) := by
@@ -415,13 +507,32 @@ noncomputable def sampleRem (D : Finset Query) (sd : List GoodDigest)
       v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128))
     let av ← sampleFnOnto ((listSite D).filter (fun s => !decide (Disclosed sd sw (.inr s))))
       v0.av ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-    return (sk, ⟨sv, av⟩)
+    let mv ← sampleFnOnto ((listMid D).filter (fun p => !decide (MidDisclosed sd sw p)))
+      v0.mv ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+    return (sk, ⟨sv, av, mv⟩)
 
 @[simp] theorem probFailure_sampleRem (D : Finset Query) (sd : List GoodDigest)
     (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals) :
     Pr[⊥ | sampleRem D sd sw v0] = 0 := by
   classical
   simp [sampleRem]
+
+/-- A continuation that ignores `mv` sees the old law. -/
+private theorem sampleRem_bind_noMv {α : Type} (D : Finset Query) (sd : List GoodDigest)
+    (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals)
+    (k : SecretKey → (Seed → BitVec 128) → (Site → BitVec 256) → ProbComp α) :
+    𝒮[sampleRem D sd sw v0 >>= fun p => k p.1 p.2.sv p.2.av] =
+      𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk =>
+        sampleFnOnto ((listSeed D).filter (fun s => !@decide (Disclosed sd sw (.inl s)) (Classical.propDecidable _)))
+          v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
+        sampleFnOnto ((listSite D).filter (fun s => !@decide (Disclosed sd sw (.inr s)) (Classical.propDecidable _)))
+          v0.av ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av => k sk sv av] := by
+  classical
+  unfold sampleRem; simp only [bind_assoc, pure_bind]
+  apply evalSPMF_bind_congr' _; intro sk
+  apply evalSPMF_bind_congr' _; intro sv
+  apply evalSPMF_bind_congr' _; intro av
+  exact evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp)) _
 
 /-- Fixed WOTS target `(ctr, cw)` determined solely by `wotsRaw w` (PIS-2 skip rule B: the capped
 planted search `firstSomeSkip`, the same function as `plantedWots`). -/
@@ -452,13 +563,17 @@ theorem wotsTarget_validX {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {w 
     {p : Nat × WotsDigits} (h : wotsTarget wotsRaw w = some p) : wotsValidX w.l.val p.2 :=
   (firstSomeSkip_some_spec h).2.2.2.2.2
 
-/-- Per-query safe non-`H_msg` bad event (matching `finalBadOSafe`, guarded by `¬ BadHalfCasc sd`). -/
+/-- Per-query safe non-`H_msg` bad event (guarded by `¬ BadHalfCasc sd`), without the output hits of repeated
+sites. Those are the event `RepWin` of the whole run and are paid by `repPot`. -/
 def queryBadOSafe (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List GoodDigest)
     (sw : WotsLeaf → Option (Nat × WotsDigits)) (q : Query) (y : BitVec 256)
     (sk : SecretKey) (v : CircuitVals) : Prop :=
   match frame q with
-  | some (s, xs) => ¬ BadHalfCasc sd ∧ (UndisclosedParentsMatch v sd sw s xs ∨ matchesSite v s y)
+  | some (s, xs) => ¬ BadHalfCasc sd ∧ (UndisclosedParentsMatch v sd sw s xs ∨ siteExtra s = 0 ∧ matchesSite v s y)
   | none =>
+    match repFrame q with
+    | some (s, i, x) => ¬ BadHalfCasc sd ∧ ¬ MidDisclosed sd sw (s, i) ∧ x = callAns v s i
+    | none =>
     if queryTag q = TAG_PRF then ¬ BadHalfCasc sd ∧ extractSkSeed q = skSeedOf sk
     else if queryTag q = TAG_PRF_MSG then ¬ BadHalfCasc sd ∧ extractSkPrf q = skPrfOf sk
     else
@@ -469,6 +584,14 @@ def queryBadOSafe (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (sd : List 
            | some (_, cw0) => decodeHWotsTarget w.l.val (auth0CarryOf v w) y = some cw0
            | none => False)
       | none => False
+
+/-- Charge of `q` to the repeat potential. -/
+noncomputable def repCost (q : Query) : ℝ≥0∞ :=
+  match frame q with
+  | some (s, _) => if siteExtra s = 0 then 0 else mRep
+  | none => match repFrame q with
+    | some _ => mRep
+    | none => 0
 
 theorem probEvent_of_evalSPMF_eq {α : Type} {m₁ m₂ : ProbComp α} (h : 𝒮[m₁] = 𝒮[m₂]) (P : α → Prop) :
     Pr[P | m₁] = Pr[P | m₂] := by
@@ -500,7 +623,7 @@ private theorem probEvent_sampleRem_seed {D : Finset Query} (hSeed : ∀ s : See
   have hnd : ((listSeed D).filter (fun s' => !decide (Disclosed sd sw (.inl s')))).Nodup :=
     (listSeed_nodup D).filter _
   have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.sv s)] = 𝒮[($ᵗ BitVec 128 : ProbComp (BitVec 128))] := by
-    unfold sampleRem; simp only [bind_assoc, pure_bind]
+    refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure (sv s))).trans ?_
     rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     trans 𝒮[sampleFnOnto ((listSeed D).filter (fun s' => !decide (Disclosed sd sw (.inl s'))))
         v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv => pure (sv s)]
@@ -522,7 +645,7 @@ private theorem probEvent_sampleRem_site {D : Finset Query} (hSite : ∀ s : Sit
   have hnd : ((listSite D).filter (fun s' => !decide (Disclosed sd sw (.inr s')))).Nodup :=
     (listSite_nodup D).filter _
   have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.av s)] = 𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
-    unfold sampleRem; simp only [bind_assoc, pure_bind]
+    refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure (av s))).trans ?_
     rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp),
       evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp))]
     exact sampleFnOnto_eval_one _ hnd v0.av _ (by simp) hmem
@@ -576,7 +699,7 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
         𝒮[($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun x =>
           ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (x, y)] := by
     intro s0 s1 hs0 hs1
-    unfold sampleRem; simp only [bind_assoc, pure_bind]
+    refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure (sv s0, av s1))).trans ?_
     rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
     trans 𝒮[(sampleFnOnto ((listSeed D).filter (fun s' => !decide (Disclosed sd sw (.inl s'))))
         v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv => pure (sv s0)) >>= fun x =>
@@ -595,7 +718,7 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
       have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.sv s0, p.2.sv s1)] =
           𝒮[($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun x =>
             ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun y => pure (x, y)] := by
-        unfold sampleRem; simp only [bind_assoc, pure_bind]
+        refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure (sv s0, sv s1))).trans ?_
         rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp)]
         trans 𝒮[sampleFnOnto ((listSeed D).filter (fun s' => !decide (Disclosed sd sw (.inl s'))))
             v0.sv ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv => pure (sv s0, sv s1)]
@@ -628,7 +751,7 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
       have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.av s0, p.2.av s1)] =
           𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun x =>
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => pure (x, y)] := by
-        unfold sampleRem; simp only [bind_assoc, pure_bind]
+        refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure (av s0, av s1))).trans ?_
         rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp),
           evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp))]
         exact sampleFnOnto_eval_two _ hndA v0.av _ (by simp) (hmemA s0 hn0) (hmemA s1 hn1) hne'
@@ -644,13 +767,34 @@ private theorem probEvent_sampleRem_sk {D : Finset Query} {sd : List GoodDigest}
       Pr[P | ($ᵗ SecretKey : ProbComp SecretKey)] := by
   classical
   have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure p.1] = 𝒮[($ᵗ SecretKey : ProbComp SecretKey)] := by
-    unfold sampleRem; simp only [bind_assoc, pure_bind]
+    refine (sampleRem_bind_noMv D sd sw v0 (fun sk sv av => pure sk)).trans ?_
     trans 𝒮[($ᵗ SecretKey : ProbComp SecretKey) >>= fun sk => pure sk]
     · apply evalSPMF_bind_congr' _; intro sk
       rw [evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp)),
         evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp))]
     · simp
   exact probEvent_comp_of_bind_eq (f := Prod.fst) hlaw P
+
+/-- A hidden middle answer is uniform. -/
+private theorem probEvent_sampleRem_mid {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite D)
+    {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals}
+    {s : Site} {i : Nat} (hi : i < siteExtra s) (hnot : ¬ MidDisclosed sd sw (s, i)) (x : BitVec 256) :
+    Pr[fun p : SecretKey × CircuitVals => x = callAns p.2 s i | sampleRem D sd sw v0] ≤ fr 1 (2 ^ 256) := by
+  classical
+  have hmem : (s, i) ∈ (listMid D).filter (fun p => !decide (MidDisclosed sd sw p)) := by
+    rw [List.mem_filter]; exact ⟨(mem_listMid D s i).mpr ⟨(mem_listSite D s).mpr (hSite s), hi⟩, by simp [hnot]⟩
+  have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.mv (s, i))] =
+      𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+    unfold sampleRem; simp only [bind_assoc, pure_bind]
+    rw [evalSPMF_bind_const_of_probFailure_zero _ (by simp),
+      evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp)),
+      evalSPMF_bind_const_of_probFailure_zero _ (probFailure_sampleFnOnto _ _ _ (by simp))]
+    exact sampleFnOnto_eval_one _ ((listMid_nodup D).filter _) v0.mv _ (by simp) hmem
+  simp only [callAns_of_lt _ hi]
+  rw [probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => p.2.mv (s, i)) hlaw (fun y => x = y)]
+  refine (probEvent_uniform_toNat_le 256 (fun n => n = x.toNat) (fun y => x = y)
+    (fun y hy => hy ▸ rfl)).trans ?_
+  exact fr_le_fr (by positivity) (by positivity) (Nat.mul_le_mul_right _ (card_filter_eq_le _ _))
 
 private theorem probEvent_joint_fst_le {α : Type} (m : ProbComp α) (hm : Pr[⊥ | m] = 0)
     (P : BitVec 256 → α → Prop) (b : ℝ≥0∞)
@@ -693,12 +837,12 @@ private theorem probEvent_snd_le {α : Type} (m : ProbComp α) (Q : α → Prop)
   exact hb
 
 private theorem probEvent_matchesSite_joint_le (D : Finset Query) (sd : List GoodDigest)
-    (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals) (s : Site) :
+    (sw : WotsLeaf → Option (Nat × WotsDigits)) (v0 : CircuitVals) (s : Site) (h0 : siteExtra s = 0) :
     Pr[fun p : BitVec 256 × SecretKey × CircuitVals => matchesSite p.2.2 s p.1 |
       ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ siteRedBound s :=
+        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ siteOut s :=
   probEvent_joint_fst_le (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
-    (fun y sv => matchesSite sv.2 s y) (siteRedBound s) (fun sv => probEvent_matchesSite_le s sv.2)
+    (fun y sv => matchesSite sv.2 s y) (siteOut s) (fun sv => probEvent_matchesSite_le s h0 sv.2)
 
 private theorem probEvent_parentHit_le
     (D : Finset Query) (hSite : ∀ s : Site, s ∈ domSite D) (hSeed : ∀ s : Seed, s ∈ domSeed D)
@@ -706,7 +850,7 @@ private theorem probEvent_parentHit_le
     (hcons : SignedConsistent sd sw) (hnoHC : ¬ BadHalfCasc sd)
     (v0 : CircuitVals) (s : Site) (xs : List Node) :
     Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs |
-      sampleRem D sd sw v0] + siteRedBound s ≤ cMax := by
+      sampleRem D sd sw v0] + siteOut s ≤ cMax := by
   have hsingle : ∀ (i : Nat) (u : Label) (b : ℝ≥0∞),
       (parents s)[i]? = some u → ¬ Disclosed sd sw u →
       (∀ g : Node, Pr[fun p : SecretKey × CircuitVals => labelNode p.2 u = g | sampleRem D sd sw v0] ≤ b) →
@@ -723,7 +867,7 @@ private theorem probEvent_parentHit_le
       have := hp.2 i u hi hnot; rw [hx, Option.some.injEq] at this; exact this.symm
   have hpair : MerklePairSite s →
       Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs | sampleRem D sd sw v0] +
-        siteRedBound s ≤ cMax := by
+        siteOut s ≤ cMax := by
     intro hp
     have hsw : ∀ w : WotsLeaf, (sw w).isSome → w.leaf.val < htN w.l.val :=
       signedConsistent_leaf_lt_htN hcons
@@ -732,7 +876,7 @@ private theorem probEvent_parentHit_le
         rw [probEvent_eq_zero_iff]; intro p _ hpm
         obtain ⟨u, hu, hnot⟩ := hpm.1; exact hnot (hall u hu)
       rw [h0, zero_add]
-      exact (siteRedBound_le_mA s).trans mA_le_cMax
+      exact (siteOut_le_mR s).trans mR_le_cMax
     · obtain ⟨u0, u1, h0, h1, hne⟩ := merklePairSite_two_distinct_parents s hp
       have hm0 : u0 ∈ parents s := List.mem_of_getElem? h0
       have hm1 : u1 ∈ parents s := List.mem_of_getElem? h1
@@ -759,10 +903,10 @@ private theorem probEvent_parentHit_le
             rw [hx0, Option.some.injEq] at e0; rw [hx1, Option.some.injEq] at e1
             exact ⟨e0.symm, e1.symm⟩
       calc Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs | sampleRem D sd sw v0] +
-            siteRedBound s
-          ≤ mA * mA + mA := add_le_add hbd (siteRedBound_le_mA s)
-        _ = mA + mA * mA := add_comm _ _
-        _ ≤ cMax := mA_add_mA_sq_le_cMax
+            siteOut s
+          ≤ mA * mA + mR := add_le_add hbd (siteOut_le_mR s)
+        _ = mR + mA * mA := add_comm _ _
+        _ ≤ cMax := mR_add_mA_sq_le_cMax
   cases s with
   | bgsMerkle => exact hpair trivial
   | htLeaf => exact hpair trivial
@@ -770,7 +914,9 @@ private theorem probEvent_parentHit_le
   | bgsNode pos layer owner depth idx =>
     by_cases h00 : layer.val = 0 ∧ depth.val = 0
     · exact hpair h00
-    · have hsr : siteRedBound (.bgsNode pos layer owner depth idx) = mC := by
+    · have hsr : siteOut (.bgsNode pos layer owner depth idx) = mC := by
+        rw [siteOut_eq_redBound (s := .bgsNode pos layer owner depth idx) (fun h => by cases h)
+          (by simp only [siteExtra, bgsNodeExtra, if_neg h00])]
         simp only [siteRedBound, h00, ↓reduceIte]
       rw [hsr]
       let cap1 : Fin (bgsRoundCap layer.val depth.val) :=
@@ -789,19 +935,20 @@ private theorem probEvent_parentHit_le
             rcases hu with rfl | rfl
             · exact hnot hd0
             · exact hnot hd1
-          rw [h0, zero_add]; exact mC_le_mA.trans mA_le_cMax
+          rw [h0, zero_add]; exact mC_le_mR.trans mR_le_cMax
         · have hbd := hsingle 1 (.inr s1) mC rfl hd1 (fun g => probEvent_sampleRem_site hSite hd1 g)
           exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
       · have hbd := hsingle 0 (.inr s0) mC rfl hd0 (fun g => probEvent_sampleRem_site hSite hd0 g)
         exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | bgsLeaf11 pos owner leaf step =>
+    rw [siteOut_eq_redBound (fun h => by cases h) rfl]
     by_cases hdisc : Disclosed sd sw (bgsLeafLabel11 pos owner leaf step.val (Nat.le_of_lt step.isLt))
     · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
           (.bgsLeaf11 pos owner leaf step) xs | sampleRem D sd sw v0] = 0 := by
         rw [probEvent_eq_zero_iff]; intro p _ hpm
         obtain ⟨u, hu, hnot⟩ := hpm.1
         simp only [parents, List.mem_singleton] at hu; subst hu; exact hnot hdisc
-      rw [h0, zero_add]; exact (siteRedBound_le_mA _).trans mA_le_cMax
+      rw [h0, zero_add]; exact le_trans (by simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]) mR_le_cMax
     · rcases step with ⟨sv, hsv⟩
       cases sv with
       | zero =>
@@ -815,32 +962,41 @@ private theorem probEvent_parentHit_le
         simpa only [siteRedBound, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] using
           (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | bgsLeafGL pos layer owner leaf =>
+    rw [siteOut_eq_redBound (fun h => by cases h) rfl]
     let nextOw : Fin (bgsNumOwners (layer.val + 1)) :=
       ⟨(owner.val % 16) * 16 + leaf.val, by
         have h1 : owner.val % 16 < 16 := Nat.mod_lt _ (by decide)
         have h2 : leaf.val < 16 := leaf.isLt
         simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩
-    let ps : Site := bgsOwnerRootSite pos ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩ nextOw
-    by_cases hdisc : Disclosed sd sw (.inr ps)
-    · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
-          (.bgsLeafGL pos layer owner leaf) xs | sampleRem D sd sw v0] = 0 := by
-        rw [probEvent_eq_zero_iff]; intro p _ hpm
-        obtain ⟨u, hu, hnot⟩ := hpm.1
-        simp only [parents, List.mem_singleton] at hu; subst hu; exact hnot hdisc
-      rw [h0, zero_add]; exact mC_le_mA.trans mA_le_cMax
-    · have hsr : siteRedBound ps = mC := by
-        simp only [ps, bgsOwnerRootSite, siteRedBound, Nat.add_eq_zero_iff, one_ne_zero, and_false, false_and, ↓reduceIte]
-      have hbd := hsingle 0 (.inr ps) mC rfl hdisc
-        (fun g => (probEvent_sampleRem_site hSite hdisc g).trans (le_of_eq hsr))
+    let nextR : Fin BGS_ROUNDS := ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩
+    let cap1 : Fin (bgsRoundCap nextR.val 0) :=
+      ⟨bgsRoundCap nextR.val 0 - 1, by have := bgsRoundCap_pos (bgsRoundL_pos nextR.val); omega⟩
+    let s0 : Site := .bgsEdge pos nextR nextOw ⟨0, bgsRoundL_pos nextR.val⟩ ⟨2 * 0, by simp⟩ cap1
+    let s1 : Site := .bgsEdge pos nextR nextOw ⟨0, bgsRoundL_pos nextR.val⟩ ⟨2 * 0 + 1, by simp⟩ cap1
+    by_cases hd0 : Disclosed sd sw (.inr s0)
+    · by_cases hd1 : Disclosed sd sw (.inr s1)
+      · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
+            (.bgsLeafGL pos layer owner leaf) xs | sampleRem D sd sw v0] = 0 := by
+          rw [probEvent_eq_zero_iff]; intro p _ hpm
+          obtain ⟨u, hu, hnot⟩ := hpm.1
+          simp only [parents, bgsTopEdges, List.mem_cons, List.not_mem_nil, or_false] at hu
+          rcases hu with rfl | rfl
+          · exact hnot hd0
+          · exact hnot hd1
+        rw [h0, zero_add]; exact mC_le_mR.trans mR_le_cMax
+      · have hbd := hsingle 1 (.inr s1) mC rfl hd1 (fun g => probEvent_sampleRem_site hSite hd1 g)
+        exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
+    · have hbd := hsingle 0 (.inr s0) mC rfl hd0 (fun g => probEvent_sampleRem_site hSite hd0 g)
       exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | htF l tree leaf ci step =>
+    rw [siteOut_eq_redBound (fun h => by cases h) rfl]
     by_cases hdisc : Disclosed sd sw (htChainLabel l tree leaf ci step.val (Nat.le_of_lt step.isLt))
     · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
           (.htF l tree leaf ci step) xs | sampleRem D sd sw v0] = 0 := by
         rw [probEvent_eq_zero_iff]; intro p _ hpm
         obtain ⟨u, hu, hnot⟩ := hpm.1
         simp only [parents, List.mem_singleton] at hu; subst hu; exact hnot hdisc
-      rw [h0, zero_add]; exact (siteRedBound_le_mA _).trans mA_le_cMax
+      rw [h0, zero_add]; exact le_trans (by simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]) mR_le_cMax
     · rcases step with ⟨sv, hsv⟩
       cases sv with
       | zero =>
@@ -854,13 +1010,14 @@ private theorem probEvent_parentHit_le
         simpa only [siteRedBound, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte] using
           (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
   | bgsEdge pos layer owner depth nodeIdx step =>
+    rw [siteOut_eq_redBound (fun h => by cases h) rfl]
     by_cases hdisc : Disclosed sd sw (bgsEdgeLabel pos layer owner depth nodeIdx step.val (Nat.le_of_lt step.isLt))
     · have h0 : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw
           (.bgsEdge pos layer owner depth nodeIdx step) xs | sampleRem D sd sw v0] = 0 := by
         rw [probEvent_eq_zero_iff]; intro p _ hpm
         obtain ⟨u, hu, hnot⟩ := hpm.1
         simp only [parents, List.mem_singleton] at hu; subst hu; exact hnot hdisc
-      rw [h0, zero_add]; exact mC_le_mA.trans mA_le_cMax
+      rw [h0, zero_add]; exact mC_le_mR.trans mR_le_cMax
     · have hparSite : ∃ ps : Site,
           bgsEdgeLabel pos layer owner depth nodeIdx step.val (Nat.le_of_lt step.isLt) = .inr ps ∧
           siteRedBound ps ≤ mC := by
@@ -879,7 +1036,7 @@ private theorem probEvent_parentHit_le
         (fun g => (probEvent_sampleRem_site hSite hdisc' g).trans hpsLe)
       exact (add_le_add hbd le_rfl).trans mC_add_mC_le_cMax
 
-/-- **Master per-query cost bound (`≤ cMax`) for `M167_2832`.** -/
+/-- **Master per-query cost bound (`≤ cMax`) for `M167_2832`**: static event plus charge to the repeat potential. -/
 theorem queryBadOSafe_prob_le
     (D : Finset Query) (hSite : ∀ s : Site, s ∈ domSite D) (hSeed : ∀ s : Seed, s ∈ domSeed D)
     (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) (hcons : SignedConsistent sd sw)
@@ -887,23 +1044,60 @@ theorem queryBadOSafe_prob_le
     (q : Query) :
     Pr[fun p => queryBadOSafe wotsRaw sd sw q p.1 p.2.1 p.2.2 |
       ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ cMax := by
-  unfold queryBadOSafe
+        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] + repCost q ≤ cMax := by
+  unfold queryBadOSafe repCost
   cases hfr : frame q with
   | some p =>
     rcases p with ⟨s, xs⟩
+    dsimp only
+    have hcost : (if siteExtra s = 0 then (0 : ℝ≥0∞) else mRep) ≤ cMax := by
+      split_ifs
+      · exact bot_le
+      · exact mRep_le_mR.trans mR_le_cMax
     by_cases hhc : BadHalfCasc sd
     · have h0 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
-          ¬ BadHalfCasc sd ∧ (UndisclosedParentsMatch p.2.2 sd sw s xs ∨ matchesSite p.2.2 s p.1) |
+          ¬ BadHalfCasc sd ∧ (UndisclosedParentsMatch p.2.2 sd sw s xs ∨ siteExtra s = 0 ∧ matchesSite p.2.2 s p.1) |
           ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y => sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] = 0 := by
         rw [probEvent_eq_zero_iff]; intro _ _ h; exact h.1 hhc
-      rw [h0]; exact bot_le
-    · refine (probEvent_mono fun p _ h => h.2).trans ((probEvent_or_le _ _ _).trans ?_)
-      have h1 := probEvent_snd_le (sampleRem D sd sw v0)
+      rw [h0, zero_add]; exact hcost
+    · have h1 := probEvent_snd_le (sampleRem D sd sw v0)
         (fun sv => UndisclosedParentsMatch sv.2 sd sw s xs) _ le_rfl
-      have h2 := probEvent_matchesSite_joint_le D sd sw v0 s
-      exact (add_le_add h1 h2).trans (probEvent_parentHit_le D hSite hSeed sd sw hcons hhc v0 s xs)
+      have hpar := probEvent_parentHit_le D hSite hSeed sd sw hcons hhc v0 s xs
+      by_cases hex : siteExtra s = 0
+      · rw [if_pos hex, add_zero]
+        refine (probEvent_mono fun p _ h => h.2).trans ((probEvent_or_le _ _ _).trans ?_)
+        refine (add_le_add h1 ((probEvent_mono fun p _ h => ?_).trans
+          (probEvent_matchesSite_joint_le D sd sw v0 s hex))).trans hpar
+        exact h.2
+      · rw [if_neg hex, ← siteOut_eq_mRep hex]
+        refine (add_le_add ((probEvent_mono fun p _ h => ?_).trans h1) le_rfl).trans hpar
+        exact h.2.resolve_right fun hc => hex hc.1
   | none =>
+    dsimp only
+    cases hrf : repFrame q with
+    | some p =>
+      rcases p with ⟨s, i, x⟩
+      dsimp only
+      have hi := (siteRepQuery_of_repFrame hrf).2
+      have hle : fr 1 (2 ^ 256) + mRep ≤ cMax := by
+        refine (add_le_add le_rfl mRep_le_mR).trans ?_
+        rw [cMax_eq_fr, add_comm]; unfold mR cNumM167 cDenM167
+        simp only [HI_A]
+        rw [add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+        exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+      refine (add_le_add ?_ le_rfl).trans hle
+      refine (probEvent_mono fun p _ h => h.2).trans ?_
+      refine probEvent_snd_le (sampleRem D sd sw v0)
+        (fun sv => ¬ MidDisclosed sd sw (s, i) ∧ x = callAns sv.2 s i) _ ?_
+      by_cases hmd : MidDisclosed sd sw (s, i)
+      · have : Pr[fun sv : SecretKey × CircuitVals => ¬ MidDisclosed sd sw (s, i) ∧ x = callAns sv.2 s i |
+            sampleRem D sd sw v0] = 0 := by
+          rw [probEvent_eq_zero_iff]; intro _ _ h; exact h.1 hmd
+        rw [this]; exact bot_le
+      · exact (probEvent_mono fun p _ h => h.2).trans (probEvent_sampleRem_mid hSite hi hmd x)
+    | none =>
+    dsimp only
+    rw [add_zero]
     split_ifs with hprf hprfMsg
     · refine (probEvent_mono fun p _ h => h.2).trans ?_
       refine (probEvent_snd_le (sampleRem D sd sw v0)

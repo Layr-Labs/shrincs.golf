@@ -46,15 +46,21 @@ attribute [local irreducible] wireHMsg rAt rOfAns l3CarryOf plantedWots
 
 /-! ### 1. Disclosed-value agreement and congruence lemmas -/
 
-/-- Agreement of two `CircuitVals` on every label satisfying predicate `P`. -/
+/-- Agreement of two `CircuitVals` on every label satisfying predicate `P`, and on the middle answers of every
+site whose parents all satisfy `P`. -/
 def vAgreeOn (P : Label → Prop) (v₁ v₂ : CircuitVals) : Prop :=
-  (∀ s, P (.inl s) → v₁.sv s = v₂.sv s) ∧ (∀ s, P (.inr s) → v₁.av s = v₂.av s)
+  (∀ s, P (.inl s) → v₁.sv s = v₂.sv s) ∧ (∀ s, P (.inr s) → v₁.av s = v₂.av s) ∧
+    ∀ p : Site × Nat, (∀ u ∈ parents p.1, P u) → v₁.mv p = v₂.mv p
+
+theorem callAns_congr_of_vAgreeOn {P : Label → Prop} {v₁ v₂ : CircuitVals} (hv : vAgreeOn P v₁ v₂)
+    {s : Site} (hs : P (.inr s)) (hp : ∀ u ∈ parents s, P u) (i : Nat) : callAns v₁ s i = callAns v₂ s i := by
+  unfold callAns; rw [hv.2.1 s hs, hv.2.2 (s, i) hp]
 
 theorem labelNode_congr_of_vAgreeOn {P : Label → Prop} {v₁ v₂ : CircuitVals}
     (hv : vAgreeOn P v₁ v₂) {u : Label} (hu : P u) : labelNode v₁ u = labelNode v₂ u := by
   cases u with
   | inl s => exact congrArg seedNode (hv.1 s hu)
-  | inr s => exact congrArg (siteRed s) (hv.2 s hu)
+  | inr s => exact congrArg (siteRed s) (hv.2.1 s hu)
 
 theorem l3CarryOf_congr_of_vAgreeOn {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     {v₁ v₂ : CircuitVals} (hv : vAgreeOn (Disclosed sd sw) v₁ v₂) :
@@ -225,9 +231,19 @@ theorem allowedAns_congr_disclosed {mFts mWots : Nat}
     · have hmap : (parents s).map (labelNode ω₁.v) = (parents s).map (labelNode ω₂.v) :=
         List.map_congr_left fun u hu => labelNode_congr_of_vAgreeOn hv (hall u hu)
       have hds : Disclosed st.sd st.sw (.inr s) := disclosed_of_parents st.sd st.sw s hall
-      rw [hmap, hv.2 s hds]
+      rw [hmap, callAns_congr_of_vAgreeOn hv hds hall]
     · simp only [hall, and_false, ↓reduceIte]
   | none =>
+    dsimp only
+    cases repFrame q with
+    | some sx =>
+      rcases sx with ⟨s, i, x⟩
+      dsimp only
+      by_cases hall : ∀ u ∈ parents s, Disclosed st.sd st.sw u
+      · have hds : Disclosed st.sd st.sw (.inr s) := disclosed_of_parents st.sd st.sw s hall
+        rw [callAns_congr_of_vAgreeOn hv hds hall i, callAns_congr_of_vAgreeOn hv hds hall (i + 1)]
+      · simp only [hall, and_false, ↓reduceIte]
+    | none =>
     cases wotsFrame q with
     | none => rfl
     | some wf =>
@@ -450,7 +466,10 @@ noncomputable def revealStep (D : Finset Query)
     let av ← sampleFnOnto
       ((listSite D).filter (fun s => decide (Disclosed sd' sw' (.inr s)) && !decide (Disclosed sd sw (.inr s))))
       v0.av ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-    return ⟨sv, av⟩
+    let mv ← sampleFnOnto
+      ((listMid D).filter (fun p => decide (MidDisclosed sd' sw' p) && !decide (MidDisclosed sd sw p)))
+      v0.mv ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+    return ⟨sv, av, mv⟩
 
 @[simp] theorem probFailure_revealStep (D : Finset Query)
     (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
@@ -460,13 +479,32 @@ noncomputable def revealStep (D : Finset Query)
   classical
   simp [revealStep]
 
-private theorem swap_reveal_helper {α β γ δ : Type}
+private theorem swap_reveal_helper {α β γ ε δ : Type}
     (mSk : ProbComp α) (mS1 : ProbComp β) (mS2 : β → ProbComp β)
-    (mA1 : ProbComp γ) (mA2 : γ → ProbComp γ) (f : α → β → γ → ProbComp δ) :
-    𝒮[mS1 >>= fun s1 => mA1 >>= fun a1 => mSk >>= fun sk => mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 => f sk s2 a2] =
-      𝒮[mSk >>= fun sk => (mS1 >>= mS2) >>= fun s2 => (mA1 >>= mA2) >>= fun a2 => f sk s2 a2] := by
+    (mA1 : ProbComp γ) (mA2 : γ → ProbComp γ) (mM1 : ProbComp ε) (mM2 : ε → ProbComp ε)
+    (f : α → β → γ → ε → ProbComp δ) :
+    𝒮[mS1 >>= fun s1 => mA1 >>= fun a1 => mM1 >>= fun e1 => mSk >>= fun sk =>
+        mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 => mM2 e1 >>= fun e2 => f sk s2 a2 e2] =
+      𝒮[mSk >>= fun sk => (mS1 >>= mS2) >>= fun s2 => (mA1 >>= mA2) >>= fun a2 =>
+        (mM1 >>= mM2) >>= fun e2 => f sk s2 a2 e2] := by
   simp only [bind_assoc]
-  trans 𝒮[mS1 >>= fun s1 => mSk >>= fun sk => mA1 >>= fun a1 => mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 => f sk s2 a2]
+  have hM : ∀ s1 a1, 𝒮[mM1 >>= fun e1 => mSk >>= fun sk =>
+        mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 => mM2 e1 >>= fun e2 => f sk s2 a2 e2] =
+      𝒮[mSk >>= fun sk => mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 =>
+        mM1 >>= fun e1 => mM2 e1 >>= fun e2 => f sk s2 a2 e2] := by
+    intro s1 a1
+    rw [evalSPMF_bind_bind_swap mM1 mSk _]
+    apply evalSPMF_bind_congr' _; intro sk
+    rw [evalSPMF_bind_bind_swap mM1 (mS2 s1) _]
+    apply evalSPMF_bind_congr' _; intro s2
+    exact evalSPMF_bind_bind_swap mM1 (mA2 a1) _
+  trans 𝒮[mS1 >>= fun s1 => mA1 >>= fun a1 => mSk >>= fun sk => mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 =>
+        mM1 >>= fun e1 => mM2 e1 >>= fun e2 => f sk s2 a2 e2]
+  · apply evalSPMF_bind_congr' _; intro s1
+    apply evalSPMF_bind_congr' _; intro a1
+    exact hM s1 a1
+  trans 𝒮[mS1 >>= fun s1 => mSk >>= fun sk => mA1 >>= fun a1 => mS2 s1 >>= fun s2 => mA2 a1 >>= fun a2 =>
+        mM1 >>= fun e1 => mM2 e1 >>= fun e2 => f sk s2 a2 e2]
   · apply evalSPMF_bind_congr' _; intro s1
     exact evalSPMF_bind_bind_swap mA1 mSk _
   · rw [evalSPMF_bind_bind_swap mS1 mSk _]
@@ -488,6 +526,10 @@ theorem reveal_sampleRem_law (D : Finset Query)
     (fun s => decide (Disclosed sd sw (.inr s)))
     (fun s => decide (Disclosed sd' sw' (.inr s)))
     (fun s hs => by simpa using hmono (.inr s) (of_decide_eq_true hs)) v0.av ($ᵗ BitVec 256)
+  have hM := sampleFnOnto_split_filter (listMid D) (listMid_nodup D)
+    (fun p => decide (MidDisclosed sd sw p))
+    (fun p => decide (MidDisclosed sd' sw' p))
+    (fun p hp => by simpa using midDisclosed_mono hmono (of_decide_eq_true hp)) v0.mv ($ᵗ BitVec 256)
   unfold revealStep sampleRem
   simp only [bind_assoc, pure_bind]
   rw [swap_reveal_helper]
@@ -495,6 +537,8 @@ theorem reveal_sampleRem_law (D : Finset Query)
   rw [← evalSPMF_bind_left hS]
   apply evalSPMF_bind_congr' _; intro sv
   rw [← evalSPMF_bind_left hA]
+  apply evalSPMF_bind_congr' _; intro av
+  rw [← evalSPMF_bind_left hM]
 
 noncomputable def initReveal (D : Finset Query) : ProbComp CircuitVals := by
   classical
@@ -503,7 +547,9 @@ noncomputable def initReveal (D : Finset Query) : ProbComp CircuitVals := by
       (fun _ => 0) ($ᵗ BitVec 128 : ProbComp (BitVec 128))
     let av ← sampleFnOnto ((listSite D).filter (fun s => decide (Disclosed [] (fun _ => none) (.inr s))))
       (fun _ => 0) ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-    return ⟨sv, av⟩
+    let mv ← sampleFnOnto ((listMid D).filter (fun p => decide (MidDisclosed [] (fun _ => none) p)))
+      (fun _ => 0) ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+    return ⟨sv, av, mv⟩
 
 theorem vAgreeOn_of_mem_support_sampleRem {D : Finset Query} {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals} {p : SecretKey × CircuitVals}
@@ -512,33 +558,33 @@ theorem vAgreeOn_of_mem_support_sampleRem {D : Finset Query} {sd : List GoodDige
   classical
   unfold sampleRem at hp
   simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
-  rcases hp with ⟨sk, _, sv, hsv, av, hav, rfl⟩
-  refine ⟨fun s hs => ?_, fun s hs => ?_⟩
+  rcases hp with ⟨sk, _, sv, hsv, av, hav, mv, hmv, rfl⟩
+  refine ⟨fun s hs => ?_, fun s hs => ?_, fun p hp => ?_⟩
   · exact sampleFnOnto_apply_not_mem _ _ _ (by simp [List.mem_filter, hs]) hsv
   · exact sampleFnOnto_apply_not_mem _ _ _ (by simp [List.mem_filter, hs]) hav
+  · have hp' : MidDisclosed sd sw p := hp
+    exact sampleFnOnto_apply_not_mem _ _ _ (by simp [List.mem_filter, hp']) hmv
 
-private theorem swap_pair_out {α β γ δ ε ζ : Type}
-    (m1 : ProbComp α) (m2 : ProbComp β) (m3 : ProbComp γ) (m4 : ProbComp δ) (m5 : ProbComp ε)
-    (f : α → β → γ → δ → ε → ProbComp ζ) :
-    𝒮[m1 >>= fun a => m2 >>= fun b => m3 >>= fun c => m4 >>= fun d => m5 >>= fun e => f a b c d e] =
-      𝒮[m4 >>= fun d => m5 >>= fun e => m1 >>= fun a => m2 >>= fun b => m3 >>= fun c => f a b c d e] := by
-  have h1 : ∀ a b, 𝒮[m3 >>= fun c => m4 >>= fun d => m5 >>= fun e => f a b c d e] =
-      𝒮[m4 >>= fun d => m5 >>= fun e => m3 >>= fun c => f a b c d e] := fun a b => by
-    rw [evalSPMF_bind_bind_swap m3 m4]
+private theorem swap_pair_out {α β γ η δ ε ζ : Type}
+    (m1 : ProbComp α) (m2 : ProbComp β) (m3 : ProbComp γ) (m3' : ProbComp η) (m4 : ProbComp δ) (m5 : ProbComp ε)
+    (f : α → β → γ → η → δ → ε → ProbComp ζ) :
+    𝒮[m1 >>= fun a => m2 >>= fun b => m3 >>= fun c => m3' >>= fun c' => m4 >>= fun d => m5 >>= fun e =>
+        f a b c c' d e] =
+      𝒮[m4 >>= fun d => m5 >>= fun e => m1 >>= fun a => m2 >>= fun b => m3 >>= fun c => m3' >>= fun c' =>
+        f a b c c' d e] := by
+  have key : ∀ {τ : Type} (m : ProbComp τ) (g : τ → δ → ε → ProbComp ζ),
+      𝒮[m >>= fun t => m4 >>= fun d => m5 >>= fun e => g t d e] =
+        𝒮[m4 >>= fun d => m5 >>= fun e => m >>= fun t => g t d e] := fun m g => by
+    rw [evalSPMF_bind_bind_swap m m4]
     apply evalSPMF_bind_congr' _; intro d
-    exact evalSPMF_bind_bind_swap m3 m5 _
-  have h2 : ∀ a, 𝒮[m2 >>= fun b => m3 >>= fun c => m4 >>= fun d => m5 >>= fun e => f a b c d e] =
-      𝒮[m4 >>= fun d => m5 >>= fun e => m2 >>= fun b => m3 >>= fun c => f a b c d e] := fun a => by
-    trans 𝒮[m2 >>= fun b => m4 >>= fun d => m5 >>= fun e => m3 >>= fun c => f a b c d e]
-    · apply evalSPMF_bind_congr' _; intro b; exact h1 a b
-    · rw [evalSPMF_bind_bind_swap m2 m4]
-      apply evalSPMF_bind_congr' _; intro d
-      exact evalSPMF_bind_bind_swap m2 m5 _
-  trans 𝒮[m1 >>= fun a => m4 >>= fun d => m5 >>= fun e => m2 >>= fun b => m3 >>= fun c => f a b c d e]
-  · apply evalSPMF_bind_congr' _; intro a; exact h2 a
-  · rw [evalSPMF_bind_bind_swap m1 m4]
-    apply evalSPMF_bind_congr' _; intro d
-    exact evalSPMF_bind_bind_swap m1 m5 _
+    exact evalSPMF_bind_bind_swap m m5 _
+  refine Eq.trans ?_ (key m1 fun a d e => m2 >>= fun b => m3 >>= fun c => m3' >>= fun c' => f a b c c' d e)
+  apply evalSPMF_bind_congr' _; intro a
+  refine Eq.trans ?_ (key m2 fun b d e => m3 >>= fun c => m3' >>= fun c' => f a b c c' d e)
+  apply evalSPMF_bind_congr' _; intro b
+  refine Eq.trans ?_ (key m3 fun c d e => m3' >>= fun c' => f a b c c' d e)
+  apply evalSPMF_bind_congr' _; intro c
+  exact key m3' fun c' d e => f a b c c' d e
 
 theorem sampleFullSecrets_factor (D : Finset Query) :
     𝒮[sampleFullSecrets M_FTS M_WOTS D] =
@@ -568,6 +614,16 @@ theorem sampleFullSecrets_factor (D : Finset Query) :
       (fun _ => false) (fun s => decide (Disclosed [] (fun _ => none) (.inr s)))
       (fun _ hf => by cases hf) (fun _ => 0) ($ᵗ BitVec 256)
     simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
+  have hM0 : 𝒮[sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
+      𝒮[sampleFnOnto ((listMid D).filter (fun p => decide (MidDisclosed [] (fun _ => none) p)))
+          (fun _ => 0) ($ᵗ BitVec 256) >>= fun mv1 =>
+        sampleFnOnto ((listMid D).filter (fun p => !decide (MidDisclosed [] (fun _ => none) p)))
+          mv1 ($ᵗ BitVec 256)] := by
+    rw [← sampleFnOnto_const_eq_sampleFn]
+    have h := sampleFnOnto_split_filter (listMid D) (listMid_nodup D)
+      (fun _ => false) (fun p => decide (MidDisclosed [] (fun _ => none) p))
+      (fun _ hf => by cases hf) (fun _ => 0) ($ᵗ BitVec 256)
+    simpa only [Bool.not_false, Bool.and_true, List.filter_true] using h
   unfold sampleFullSecrets sampleFullSecretsForSk initReveal sampleRem
   simp only [bind_assoc, pure_bind]
   rw [swap_pair_out]
@@ -579,6 +635,8 @@ theorem sampleFullSecrets_factor (D : Finset Query) :
   rw [← evalSPMF_bind_left hS0]
   apply evalSPMF_bind_congr' _; intro sv
   rw [← evalSPMF_bind_left hA0]
+  apply evalSPMF_bind_congr' _; intro av
+  rw [← evalSPMF_bind_left hM0]
 
 /-! ### 3. Splitting `H_msg` from `shared` (`detachedFinalPure`) -/
 

@@ -82,7 +82,7 @@ theorem siteRedBound_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ h
     cases sv with
     | zero => simp [bgsLeafLabel11] at h
     | succ k => simp [bgsLeafLabel11] at h
-  | bgsLeafGL => exfalso; simp [parents] at h
+  | bgsLeafGL => exfalso; simp [parents, bgsTopEdges] at h
   | bgsEdge pos lay ow d ni st =>
     exfalso
     simp only [parents, List.mem_singleton] at h
@@ -96,6 +96,33 @@ theorem siteRedBound_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ h
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with h | h <;> simp at h
   | htH => exfalso; simp [parents] at h
+
+/-- The only site with a non-pad HT start as parent is hashed once and is not the public root. -/
+theorem siteExtra_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ htTreeBits l.val)}
+    {lf : Fin (2 ^ htHeight l.val)} {ci : Fin (htL l.val)}
+    (h : (Sum.inl (Seed.ht l tr lf ci) : Label) ∈ parents s) (hlf : lf.val < htN l.val) :
+    s ≠ topRootSite ∧ siteExtra s = 0 := by
+  cases s with
+  | htF => exact ⟨fun h => by simp [topRootSite] at h, rfl⟩
+  | bgsLeaf11 => exact ⟨fun h => by simp [topRootSite] at h, rfl⟩
+  | bgsLeafGL => exact ⟨fun h => by simp [topRootSite] at h, rfl⟩
+  | bgsEdge => exact ⟨fun h => by simp [topRootSite] at h, rfl⟩
+  | bgsNode => exfalso; simp [parents] at h
+  | bgsMerkle =>
+    exfalso
+    simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with h | h <;> simp at h
+  | htH => exfalso; simp [parents] at h
+  | htLeaf l' tr' lf' =>
+    exfalso
+    simp only [parents] at h
+    split_ifs at h with hpad
+    · obtain ⟨c, _, hc⟩ := List.mem_map.mp h
+      have h1 := htChainLabel_eq_inl hc
+      have h2 := two_le_htW l'.val
+      omega
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h <;> (cases h; exact hpad hlf)
 
 /-- Away from a step-0 site of a non-pad leaf with an undisclosed start parent, the per-query event
 is the same at the completed values and at the raw values. -/
@@ -183,13 +210,16 @@ theorem queryBadOSafe_prob_le_PIS (hskip : SkipRuleW) (D : Finset Query)
     (hsw : ∀ w p, sw w = some p → wotsTarget wotsRaw w = some p) (v0 : CircuitVals) (q : Query) :
     Pr[fun p => queryBadOSafe wotsRaw sd sw q p.1 p.2.1 (completeV F wotsRaw p.2.2) |
       ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ cMax := by
+        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] + repCost q ≤ cMax := by
   classical
   by_cases hstep : ∃ s xs, frame q = some (s, xs) ∧ ∃ u ∈ parents s, ¬ Disclosed sd sw u ∧
       ∃ (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val))
         (ci : Fin (htL l.val)), u = .inl (.ht l tr lf ci) ∧ lf.val < htN l.val
   · obtain ⟨s, xs, hfr, u, hu, hnd, l, tr, lf, ci, rfl, hlf⟩ := hstep
     have hsrb := siteRedBound_of_ht_parent hu hlf
+    obtain ⟨htop, h0⟩ := siteExtra_of_ht_parent hu hlf
+    have hrc : repCost q = 0 := by unfold repCost; rw [hfr]; exact if_pos h0
+    rw [hrc, add_zero]
     obtain ⟨i, hi⟩ := List.getElem?_of_mem hu
     have hle : Pr[fun p => queryBadOSafe wotsRaw sd sw q p.1 p.2.1 (completeV F wotsRaw p.2.2) |
         ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
@@ -206,7 +236,7 @@ theorem queryBadOSafe_prob_le_PIS (hskip : SkipRuleW) (D : Finset Query)
       rw [hfr] at hp
       rcases hp.2 with hupm | hms
       · exact Or.inl (hupm.2 i _ hi hnd)
-      · exact Or.inr hms
+      · exact Or.inr hms.2
     refine hle.trans ?_
     have h1 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
             xs[i]? = some (labelNode (completeV F wotsRaw p.2.2) (.inl (.ht l tr lf ci))) |
@@ -229,9 +259,9 @@ theorem queryBadOSafe_prob_le_PIS (hskip : SkipRuleW) (D : Finset Query)
     have h2 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals => matchesSite p.2.2 s p.1 |
           ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
             sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ m1 := by
-      rw [← hsrb]
+      rw [← hsrb, ← siteOut_eq_redBound htop h0]
       exact probEvent_joint_fst_le' (sampleRem D sd sw v0) (probFailure_sampleRem _ _ _ _)
-        (fun y sv => matchesSite sv.2 s y) (siteRedBound s) (fun sv => probEvent_matchesSite_le s sv.2)
+        (fun y sv => matchesSite sv.2 s y) (siteOut s) (fun sv => probEvent_matchesSite_le s h0 sv.2)
     calc _ ≤ mS + m1 := add_le_add h1 h2
       _ ≤ cMax := mS_add_m1_le_cMax
   · push Not at hstep
@@ -248,11 +278,18 @@ theorem queryBadOSafe_prob_le_PIS (hskip : SkipRuleW) (D : Finset Query)
 
 /-! ### 4. Potential with a completion -/
 
-noncomputable def potG (g : CircuitVals → CircuitVals) (D : Finset Query)
+noncomputable def staticPotG (g : CircuitVals → CircuitVals) (D : Finset Query)
     (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt) : ℝ≥0∞ :=
   (ls.checks.map fun ch =>
     Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 (g p.2) |
       sampleRem D ls.sd ls.sw ls.v]).sum
+
+/-- `pot` at the completed values: static events plus the mean repeat potential. `repPot_step_le` holds for every
+fixed choice of the secrets, so the completion does not change the drift of the second term. -/
+noncomputable def potG (g : CircuitVals → CircuitVals) (D : Finset Query)
+    (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt) : ℝ≥0∞ :=
+  staticPotG g D wotsRaw ls +
+    expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p => repPot (g p.2) ls.checks)
 
 /-- A completion with the per-query charge `cMax` at every lazy state. -/
 def ChargeOK (g : CircuitVals → CircuitVals) (D : Finset Query)
@@ -261,7 +298,7 @@ def ChargeOK (g : CircuitVals → CircuitVals) (D : Finset Query)
     (∀ w p, sw w = some p → wotsTarget wotsRaw w = some p) → ∀ (v0 : CircuitVals) (q : Query),
     Pr[fun p => queryBadOSafe wotsRaw sd sw q p.1 p.2.1 (g p.2.2) |
       ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ cMax
+        sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] + repCost q ≤ cMax
 
 theorem chargeOK_completeV (hskip : SkipRuleW) {D : Finset Query} (hSite : ∀ s : Site, s ∈ domSite D)
     (hSeed : ∀ s : Seed, s ∈ domSeed D) (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) :
@@ -272,8 +309,8 @@ theorem probEvent_any_checks_le_potG (g : CircuitVals → CircuitVals) (D : Fins
     (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt) :
     Pr[fun p : SecretKey × CircuitVals =>
         ∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 (g p.2) |
-      sampleRem D ls.sd ls.sw ls.v] ≤ potG g D wotsRaw ls := by
-  unfold potG
+      sampleRem D ls.sd ls.sw ls.v] ≤ staticPotG g D wotsRaw ls := by
+  unfold staticPotG
   induction ls.checks with
   | nil => simp
   | cons ch rest ih =>
@@ -285,6 +322,23 @@ theorem probEvent_any_checks_le_potG (g : CircuitVals → CircuitVals) (D : Fins
     · exact Or.inl hq
     · exact Or.inr ⟨ch', hrest, hq⟩
 
+/-- The final event costs at most the potential. -/
+theorem probEvent_bad_le_potG (g : CircuitVals → CircuitVals) (D : Finset Query)
+    (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt) :
+    Pr[fun p : SecretKey × CircuitVals =>
+        (∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 (g p.2)) ∨
+          ∃ s, RepWin (g p.2) (repFirstOf ls.checks) (repMidOf ls.checks) s |
+      sampleRem D ls.sd ls.sw ls.v] ≤ potG g D wotsRaw ls := by
+  classical
+  refine (probEvent_or_le _ _ _).trans (add_le_add (probEvent_any_checks_le_potG g D wotsRaw ls) ?_)
+  rw [probEvent_eq_tsum_ite]
+  unfold expectedValue
+  refine ENNReal.tsum_le_tsum fun p => ?_
+  split_ifs with h
+  · obtain ⟨s, hs⟩ := h
+    exact le_mul_of_one_le_right' (one_le_repPot_of_repWin hs)
+  · exact bot_le
+
 theorem expectedValue_potG_revealStep (g : CircuitVals → CircuitVals) (D : Finset Query)
     (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt)
     {sd' : List GoodDigest} {sw' : WotsLeaf → Option (Nat × WotsDigits)}
@@ -293,16 +347,17 @@ theorem expectedValue_potG_revealStep (g : CircuitVals → CircuitVals) (D : Fin
     (hupd : ∀ v1, (upd v1).sd = sd' ∧ (upd v1).sw = sw' ∧ (upd v1).v = v1 ∧ (upd v1).checks = ls.checks) :
     expectedValue (revealStep D ls.sd ls.sw sd' sw' ls.v) (fun v1 => potG g D wotsRaw (upd v1)) =
       potG g D wotsRaw ls := by
+  have hlaw := reveal_sampleRem_law D hmono ls.v
   have h1 : ∀ v1, potG g D wotsRaw (upd v1) =
       (ls.checks.map fun ch =>
         Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 p.1 (g p.2) |
-          sampleRem D sd' sw' v1]).sum := by
-    intro v1; unfold potG; obtain ⟨h1, h2, h3, h4⟩ := hupd v1; rw [h1, h2, h3, h4]
+          sampleRem D sd' sw' v1]).sum +
+        expectedValue (sampleRem D sd' sw' v1) (fun p => repPot (g p.2) ls.checks) := by
+    intro v1; unfold potG staticPotG; obtain ⟨h1, h2, h3, h4⟩ := hupd v1; rw [h1, h2, h3, h4]
   simp_rw [h1]
-  rw [expectedValue_list_sum]
-  unfold potG; congr 1
+  rw [expectedValue_add, expectedValue_list_sum, ← expectedValue_bind_eq, expectedValue_of_evalSPMF_eq hlaw]
+  unfold potG staticPotG; congr 2
   refine List.map_congr_left fun ch _ => ?_
-  have hlaw := reveal_sampleRem_law D hmono ls.v
   rw [← probEvent_of_evalSPMF_eq hlaw, probEvent_bind_eq_tsum]; rfl
 
 theorem lazySignStep_potG_eq (g : CircuitVals → CircuitVals) (D : Finset Query) (baseH : Hash)
@@ -353,10 +408,10 @@ theorem lazyQuery_potG_le {g : CircuitVals → CircuitVals} {D : Finset Query}
   cases lazyAllowed wotsRaw ls q with
   | some ans => rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp
   | none =>
-    cases hMsgFrame q with
-    | some rm => split_ifs <;> (rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp [potG])
+    cases hmf : hMsgFrame q with
+    | some rm => split_ifs <;> (rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp [potG, staticPotG])
     | none =>
-      cases ls.cache q with
+      cases hca : ls.cache q with
       | some y => rw [expectedValue_pure_eq, expectedValue_pure_eq]; simp
       | none =>
         rw [expectedValue_bind_eq, expectedValue_bind_eq]; simp_rw [expectedValue_pure_eq]
@@ -372,13 +427,27 @@ theorem lazyQuery_potG_le {g : CircuitVals → CircuitVals} {D : Finset Query}
               cache := ls.cache.cacheQuery q y
               checks := (ls.sd, ls.sw, q, y) :: ls.checks } =
             Pr[fun p : SecretKey × CircuitVals => queryBadOSafe wotsRaw ls.sd ls.sw q y p.1 (g p.2) |
-              sampleRem D ls.sd ls.sw ls.v] + potG g D wotsRaw ls := fun y => by
-          unfold potG; simp [List.map_cons, List.sum_cons]
+              sampleRem D ls.sd ls.sw ls.v] + staticPotG g D wotsRaw ls +
+              expectedValue (sampleRem D ls.sd ls.sw ls.v)
+                (fun p => repPot (g p.2) ((ls.sd, ls.sw, q, y) :: ls.checks)) := fun y => by
+          unfold potG staticPotG; simp only [List.map_cons, List.sum_cons]
         simp_rw [hpot]
-        rw [expectedValue_add, expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)), add_comm]
-        refine add_le_add le_rfl ?_
+        rw [expectedValue_add, expectedValue_add, expectedValue_const_eq _ (probFailure_uniformSample (BitVec 256)),
+          expectedValue_swap]
+        have hnot : q ∉ ls.seenCase2 := (hinv.hcache q (by simp [hmf])).mp hca
+        have hrep : expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p =>
+              expectedValue ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+                (fun y => repPot (g p.2) ((ls.sd, ls.sw, q, y) :: ls.checks))) ≤
+            expectedValue (sampleRem D ls.sd ls.sw ls.v) (fun p => repPot (g p.2) ls.checks) + repCost q := by
+          refine (expectedValue_mono_support _ fun p _ => repPot_step_le (g p.2) ls.checks ls.sd ls.sw q
+            fun ch hch he => hnot (he ▸ hinv.hchk.1 ch hch)).trans ?_
+          rw [expectedValue_add, expectedValue_const_eq _ (probFailure_sampleRem _ _ _ _)]
         have hq := hch ls.sd ls.sw hinv.hcons hinv.hsw ls.v q
-        refine le_trans ?_ hq
+        refine (add_le_add le_rfl hrep).trans ?_
+        refine le_trans ?_ (add_le_add (le_refl (potG g D wotsRaw ls)) hq)
+        unfold potG
+        rw [show ∀ a b c d : ℝ≥0∞, a + b + (c + d) = b + c + (a + d) from fun a b c d => by ring]
+        refine add_le_add le_rfl (add_le_add ?_ le_rfl)
         rw [probEvent_bind_eq_tsum]; unfold expectedValue
         refine ENNReal.tsum_le_tsum fun y => mul_le_mul' le_rfl ?_
         beta_reduce
@@ -548,7 +617,9 @@ theorem lazyFinal_potG_le {g : CircuitVals → CircuitVals} {D : Finset Query}
   rw [expectedValue_add, expectedValue_const_mul']
   have hint := lazyInteract_potG_le hch baseH prfMsg (adv pk) Q (min Q LIFETIME)
     (initLazySt v0) (lazyInv_init wotsRaw v0)
-  have hinit0 : potG g D wotsRaw (initLazySt v0) = 0 := by simp [potG, initLazySt]
+  have hinit0 : potG g D wotsRaw (initLazySt v0) = 0 := by
+    simp only [potG, staticPotG, initLazySt, repPot_nil, List.map_nil, List.sum_nil, zero_add]
+    exact expectedValue_const_eq _ (probFailure_sampleRem _ _ _ _) 0
   have hinitLen : (initLazySt v0).checks.length = 0 := rfl
   simp only [hinit0, zero_add, hinitLen, Nat.sub_zero] at hint
   refine le_trans (add_le_add hint le_rfl) ?_
@@ -608,7 +679,7 @@ theorem inner_finalBadOSafe_leG {g : CircuitVals → CircuitVals} {D : Finset Qu
       (probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => reconstructDet ls p.1 (g p.2)) rfl _).symm
     rw [h1]
     exact (probEvent_mono fun p _ hp => finalBadOSafe_reconstructDet_imp hinv p.1 (g p.2) hp).trans
-      (probEvent_any_checks_le_potG g D wotsRaw ls)
+      (probEvent_bad_le_potG g D wotsRaw ls)
   have hReq : expectedValue (lazyFinal D baseH prfMsg wotsRaw Q adv v0 >>= fun ls =>
         sampleRem D ls.sd ls.sw ls.v >>= fun p => pure (reconstructDet ls p.1 (g p.2)))
         (fun st => (otherCountO st : ℝ≥0∞)) =

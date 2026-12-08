@@ -7,7 +7,7 @@ Proves lockstep `SimRun` refinement for `[104..174]` of `CODE_ht_verify`:
 1. `hv_zbuf` (`[104..110]`): zeroing the 384-byte `ADDR_WBUF` via `MemPreds.zeroLoop_spec`.
 2. `hv_chain_loop` (`[111..154]`): reconstructing all `htL ly` WOTS+C chain endpoints via
    `runChain_spec` + `MemPreds.hiMaskOf_or_append`, matching `Scheme.htVerifyChainsM`.
-3. `wireWotsLeaf` 6-block ECALL + `hout_nodem` (`[155..174]`), leaving `merkleNodeOf leafRaw`
+3. `wireWotsLeaf` 6-block ECALL + `hout_nodem` (`[155..174]`), leaving `merkleNodeOf 0 leafRaw`
    in `(s4, s5, s6)` and advancing to `[175]`.
 -/
 
@@ -139,7 +139,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
         c1.blocks = d ∧ c1.calls = d) := by
   intro mid off' d pre
   have hL22 : htL ly ≤ 22 := htL_le_22 ly
-  have hW64 : htW ly ≤ 64 := htW_le_64 ly
+  have hW64 : htW ly ≤ 128 := htW_le_128 ly
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hd_lt : d < htW ly := wotsValid_digit_lt hv hc
   have hsubCmp : CodeAt image (base + BitVec.ofNat 64 (4 * 120)) hvChCmp := by
@@ -542,12 +542,12 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
       all_goals (simp only [ExecCost.add]; clear * - hst1 hst2 hcyc1 hcyc2 hblk1 hblk2 hcal1 hcal2 hdSum; omega))
       (by clear * - hdSum; omega)
 
-/-! ### Combined `[104..174]` Spec (`hv_zbuf` + `hv_chain_loop` + `wireWotsLeaf` + `hout_nodem`) -/
+/-! ### Combined `[104..174]` Spec (`hv_zbuf` + `hv_chain_loop` + `wireWotsLeaf` + `rep_sel`) -/
 
 theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
-    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
+    (hhnm : HvRepCode image base)
     (ly tree lf : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p)
@@ -560,9 +560,9 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hx19 : s.getReg .x19 = BitVec.ofNat 64 lf) :
     SimRun image s
       (do let ends ← htVerifyChainsM ly tree lf (step1Idx ly wdigs) (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
-          let leafRaw ← hQuery (wireWotsLeaf ly tree lf ends)
-          pure (merkleNodeOf leafRaw))
-      (190 + 59 * htL ly + 19 * htV ly)
+          let leafRaw ← htLeafHashM ly tree lf ends
+          pure (merkleNodeOf (htLeafExtra ly) leafRaw))
+      (194 + 20 * htLeafExtra ly + 59 * htL ly + 19 * htV ly)
       (fun t leafM c =>
         t.pc = base + BitVec.ofNat 64 (4 * 175) ∧
         t.getReg .x20 = nodeLo0 leafM ∧
@@ -570,12 +570,12 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
         t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit leafM) ∧
         RegsPreserved hvChainsClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780)] s t ∧
-        c.steps ≤ 190 + 59 * htL ly + 19 * htV ly ∧
-        c.cycles ≤ 972 + 59 * htL ly + 151 * htV ly ∧
-        c.blocks = htV ly + 6 ∧ c.calls = htV ly + 1) := by
+        c.steps ≤ 194 + 20 * htLeafExtra ly + 59 * htL ly + 19 * htV ly ∧
+        c.cycles ≤ 976 + 150 * htLeafExtra ly + 59 * htL ly + 151 * htV ly ∧
+        c.blocks = htV ly + 6 + htLeafExtra ly ∧ c.calls = htV ly + 1 + htLeafExtra ly) := by
   have hL_pos : 1 ≤ htL ly := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hL22 : htL ly ≤ 22 := htL_le_22 ly
-  have hW64 : htW ly ≤ 64 := htW_le_64 ly
+  have hW64 : htW ly ≤ 128 := htW_le_128 ly
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hs1i_lt : step1Idx ly wdigs < htL ly := step1Idx_lt ly wdigs
   -- `[104..107]` hvZInit + `[108..110]` zeroLoop
@@ -666,7 +666,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     simpa [hvLeafPre, sliceCode] using CodeAt.sub hcode 155 15 (by decide)
   have hsubLPo : CodeAt image (base + BitVec.ofNat 64 (4 * 172)) hvLeafPost := by
     simpa [hvLeafPost, sliceCode] using CodeAt.sub hcode 172 3 (by decide)
-  refine SimRun.bind_to (SimRun.steps_then hstPre hloop) (k2 := 33) (fun u4 ends c1 hP1 _ => by
+  refine SimRun.bind_to (SimRun.steps_then hstPre hloop) (k2 := 37 + 20 * htLeafExtra ly) (fun u4 ends c1 hP1 _ => by
     obtain ⟨c1', ⟨hu4pc, hlenE, hu4_24, hbuf4, hregLoop, hmemLoop, hst1, hcyc1, hblk1, hcal1⟩, _, hc1_eq⟩ := hP1
     have hreg_s4 : RegsPreserved hvChainsClob s u4 :=
       (hreg_s3.mono (by decide)).trans (hregLoop.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -720,8 +720,15 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     have hstLP15 : Steps image u4 15 15 u5 :=
       Steps.of_eq hstLP (show hvSymLeafPre.res.steps = 15 from rfl) (show hvSymLeafPre.res.cycles = 15 from rfl)
     have hEc := SimRun.steps_then hstLP15 (SimRun.of_hash hf170 hu5_5 hvEc hqEc)
-    -- `[171..174]` jal hout_nodem + save `(a0, a1, a2)` into `(s4, s5, s6)`
-    refine SimRun.bind_to hEc (k2 := 17) (fun u6 leafRaw c2 hP2 _ => by
+    -- `[171..174]` jal rep_sel, the second call (or not), save `(a0, a1, a2)` into `(s4, s5, s6)`
+    have hsplitM : (do
+          let leafRaw ← htLeafHashM ly tree lf ends
+          pure (merkleNodeOf (htLeafExtra ly) leafRaw) : OracleComp HashSpec Node) =
+        hQuery (wireWotsLeaf ly tree lf ends) >>= fun x =>
+          merkleNodeOf (htLeafExtra ly) <$> RepSpecs.secondM (htLeafExtra ly) (wireWotsLeafRep ly tree lf 0) x := by
+      simp only [RepSpecs.htLeafHashM_second, bind_assoc, map_eq_bind_pure_comp, Function.comp_def]
+    rw [hsplitM]
+    refine SimRun.bind_to hEc (k2 := 21 + 20 * htLeafExtra ly) (fun u6 leafRaw c2 hP2 _ => by
       obtain ⟨c2', ⟨rfl, hc2'_eq⟩, _, hc2_eq⟩ := hP2
       set u6s := writeHash u5 leafRaw with hu6s
       have hu6pc : u6s.pc = base + BitVec.ofNat 64 (4 * 171) := by
@@ -735,53 +742,73 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm0 : u6s.getMem ADDR_HOUT = leafRaw.extractLsb' 0 64 := hho.1
       have hm8 : u6s.getMem (ADDR_HOUT + 8#64) = leafRaw.extractLsb' 64 64 := hho.2.1
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
-      have hf171 : fetch image u6s = some (.base (.JAL .x1 (-5504#21))) := by
-        rw [CodeAt.fetch_at hcode 171 0xa81fe0ef#32 hv_insn_171 u6s hu6pc]; rfl
+      have hm24 : u6s.getMem (ADDR_HOUT + 24#64) = leafRaw.extractLsb' 192 64 := hho.2.2.2
+      have hf171 : fetch image u6s = some (.base (.JAL .x1 504#21)) := by
+        rw [CodeAt.fetch_at hcode 171 0x1f8000ef#32 hv_insn_171 u6s hu6pc]; rfl
       have hj171 := Steps.of_jal_ra hf171
-      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 (-5504#21)) with hu6j
-      have hu6jpc : u6j.pc = base - 0x12d4#64 := by
-        rw [hu6j]; change u6s.pc + signExtend21 (-5504#21) = _
-        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 (-5504#21) = -0x12d4#64 by decide,
-          BitVec.sub_eq_add_neg]
+      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 504#21) with hu6j
+      have hu6jpc : u6j.pc = base + 0x4a4#64 := by
+        rw [hu6j]; change u6s.pc + signExtend21 504#21 = _
+        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 504#21 = 0x4a4#64 by decide]
       have hu6j_ra : u6j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 172) := by
         rw [hu6j, jal_getReg_x1, hu6pc, BitVec.add_assoc,
           show BitVec.ofNat 64 (4 * 171) + 4#64 = BitVec.ofNat 64 (4 * 172) from rfl]
         exact bv_ret_align hcode 172
-      obtain ⟨u7, hstHnm, hu7pc, hu7_10, hu7_11, hu7_12, hregHnm, hmemHnm⟩ :=
-        houtNodeM_spec hhnm u6j hu6jpc leafRaw
-          (by rw [hu6j, jal_getMem, hm0]) (by rw [hu6j, jal_getMem, hm8]) (by rw [hu6j, jal_getMem, hm16])
-      rw [hu6j_ra] at hu7pc
+      have hreg_s6 : RegsPreserved hvChainsClob s u6s := fun r hr => by
+        rw [hregEc]; exact hreg_s4.trans (hregLP.mono (by decide)) (fun _ h => h) (fun _ h => h) r hr
+      obtain ⟨u6c, n, hn, hstB, hu6cpc, hregC, hmemC⟩ := repSel_spec hhnm ly (htLeafExtra ly) hly u6j
+        (by rw [hu6j, jal_getReg_ne _ _ _ (by decide), hreg_s6 .x8 (by decide), hx8]) (Or.inl ⟨hu6jpc, rfl⟩)
+      have hred := (RepSpecs.bufTail_spec hhnm.rep hhnm.red (htLeafExtra ly) (RepSpecs.htLeafExtra_cases ly) u6s u6c
+        (1 + n) (hj171.trans hstB) hu6cpc ADDR_WBUF (Or.inr rfl)
+        (fun r hr => by
+          rw [hregC r (fun h => hr (by simp at h; subst h; decide)), hu6j,
+            jal_getReg_ne _ _ _ (fun h => hr (by rw [h]; exact List.mem_cons_self))])
+        (fun a => by rw [hmemC, hu6j, jal_getMem]) KIND_WOTS_LEAF ly tree lf 0 (hiMaskOf ends) (by decide) leafRaw
+        (by rw [hregEc, hu5_10]) (by rw [hregEc, hu5_12])
+        (by rw [hmemEc _ (by decide), hu5_w0]) (by rw [hmemEc _ (by decide), hu5_w1])
+        hm0 hm8 hm16 hm24).map (merkleNodeOf (htLeafExtra ly))
+      rw [hregC .x1 (by decide), hu6j_ra] at hred
+      refine (hred.then_steps_var (M := 3) (Q := fun t leafM c =>
+          t.pc = base + BitVec.ofNat 64 (4 * 175) ∧
+          t.getReg .x20 = nodeLo0 leafM ∧
+          t.getReg .x21 = nodeLo1 leafM ∧
+          t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit leafM) ∧
+          RegsPreserved hvChainsClob s t ∧
+          MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780)] s t ∧
+          (c1.add (c2.add c)).steps ≤ 194 + 20 * htLeafExtra ly + 59 * htL ly + 19 * htV ly ∧
+          (c1.add (c2.add c)).cycles ≤ 976 + 150 * htLeafExtra ly + 59 * htL ly + 151 * htV ly ∧
+          (c1.add (c2.add c)).blocks = htV ly + 6 + htLeafExtra ly ∧
+          (c1.add (c2.add c)).calls = htV ly + 1 + htLeafExtra ly) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+      rintro u7 _ c3 ⟨ans, ⟨hu7pc, hu7_10, hu7_11, hu7_12, _, hregR, hmemR, hc3⟩, rfl⟩ _
+      have hstR : c3.steps ≤ 18 + 20 * htLeafExtra ly := by rw [hc3]; dsimp only; omega
+      have hcycR : c3.cycles ≤ 21 + 150 * htLeafExtra ly := by
+        rw [hc3]; dsimp only [ORACLE_QUERY_RISCV_CYCLES]; omega
+      have hblkR : c3.blocks = htLeafExtra ly := by rw [hc3]
+      have hcalR : c3.calls = htLeafExtra ly := by rw [hc3]
       have hstLPo := symRun_reloc hvSymLeafPost hvIndepLeafPost hsubLPo u7 hu7pc
         (by simp [Result.obligs, hvSymLeafPost.res, Oblig.all])
       set t := hvSymLeafPost.res.st.toState u7 _ with ht
       have hregLPo : RegsPreserved [.x20, .x21, .x22] u7 t := SymState.regsPreserved hvPresLeafPost u7 _
-      have hstTail : Steps image u6s 17 20 t :=
-        Steps.of_eq (hj171.trans (hstHnm.trans hstLPo)) (by simp [hvSymLeafPost.res]) (by simp [hvSymLeafPost.res])
-      refine (SimRun.of_steps_val (merkleNodeOf leafRaw) hstTail).conseq le_rfl ?_
-      rintro t' nd' c3 ⟨rfl, rfl, rfl⟩ _
-      have hregEc' : RegsPreserved hvChainsClob u5 u6s := fun r _ => hregEc r
-      have hregJ6 : RegsPreserved [.x1] u6s u6j := fun r hr => by rw [hu6j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
-      have hregAll : RegsPreserved hvChainsClob s t :=
-        ((((hreg_s4.trans (hregLP.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-          hregEc' (fun _ h => h) (fun _ h => h)).trans
-          (hregJ6.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-          (hregHnm.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-          (hregLPo.mono (by decide)) (fun _ h => h) (fun _ h => h)
-      refine ⟨by simp only [ht, SymState.toState_pc, hvSymLeafPost.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
+      refine ⟨3, 3, t, le_rfl, Steps.of_eq hstLPo rfl rfl,
+        by simp only [ht, SymState.toState_pc, hvSymLeafPost.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
         by simp [ht, hvSymLeafPost.res, RegFile.get, E.eval, hu7_10],
         by simp [ht, hvSymLeafPost.res, RegFile.get, E.eval, hu7_11],
         by simp [ht, hvSymLeafPost.res, RegFile.get, E.eval, hu7_12],
-        hregAll,
+        (hreg_s6.trans (hregR.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
+          (hregLPo.mono (by decide)) (fun _ h => h) (fun _ h => h),
         fun a ha => by
-          rw [SymState.memEq_of_nil hvMemLeafPost, hmemHnm, hu6j, jal_getMem,
-              hmemEc a (by intro r hr; simp at hr; subst hr; rcases ha (0x1000, 0x1060) (by simp) with h | h <;> omega),
-              hmemLP a (by intro r hr; simp at hr; subst hr; rcases ha (0x1600, 0x1780) (by simp) with h | h <;> omega),
-              hmemLoop a ha, hmem3_s a (by intro r hr; simp at hr; subst hr; exact ha _ (by simp))],
-        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, ExecCost.zero]; omega,
-        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, ExecCost.zero, blocks_wireWotsLeaf, WOTS_LEAF_BLOCKS,
+          have h1 := ha (0x1000, 0x1060) (by simp)
+          have h2 := ha (0x1600, 0x1780) (by simp)
+          rw [SymState.memEq_of_nil hvMemLeafPost,
+              hmemR a (by intro r hr; simp [RepSpecs.repRange, ADDR_WBUF] at hr; rcases hr with rfl | rfl <;> dsimp only at h1 h2 ⊢ <;> omega),
+              hmemEc a (by intro r hr; simp at hr; subst hr; rcases h1 with h | h <;> omega),
+              hmemLP a (by intro r hr; simp at hr; subst hr; rcases h2 with h | h <;> omega),
+              hmemLoop a ha, hmem3_s a (by intro r hr; simp at hr; subst hr; exact h2)],
+        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add]; omega,
+        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, blocks_wireWotsLeaf, WOTS_LEAF_BLOCKS,
              ORACLE_QUERY_RISCV_CYCLES] at hcyc1 ⊢; omega,
-        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, ExecCost.zero, blocks_wireWotsLeaf, WOTS_LEAF_BLOCKS, hblk1]; omega,
-        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, ExecCost.zero, hcal1]; omega⟩)
+        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, blocks_wireWotsLeaf, WOTS_LEAF_BLOCKS, hblk1, hblkR]; omega,
+        by simp only [hc1_eq, hc2_eq, hc2'_eq, ExecCost.add, hcal1, hcalR]; omega⟩)
       (by omega))
     (by omega)
 

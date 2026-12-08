@@ -185,7 +185,7 @@ noncomputable def completeSv (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256)
 /-- Completed circuit values (sites unchanged). -/
 noncomputable def completeV (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (v : CircuitVals) :
     CircuitVals :=
-  ⟨completeSv F wotsRaw v.sv, v.av⟩
+  ⟨completeSv F wotsRaw v.sv, v.av, v.mv⟩
 
 /-- PIS planted tables: the M167 tables with completed starts. -/
 noncomputable def pisComplete (ω : FullSecrets M_FTS M_WOTS) : FullSecrets M_FTS M_WOTS :=
@@ -261,7 +261,7 @@ theorem vAgreeOn_completeV (hskip : SkipRuleW) (wotsRaw : WotsLeaf → Fin M_WOT
     (v : CircuitVals) {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hsw : ∀ w p, sw w = some p → wotsTarget wotsRaw w = some p) :
     vAgreeOn (Disclosed sd sw) (completeV F wotsRaw v) v :=
-  ⟨fun _ hs => completeSv_disclosed F hskip wotsRaw v.sv hsw hs, fun _ _ => rfl⟩
+  ⟨fun _ hs => completeSv_disclosed F hskip wotsRaw v.sv hsw hs, fun _ _ => rfl, fun _ _ => rfl⟩
 
 /-! ### 5. Uniformity of a completed undisclosed start under `sampleRem` -/
 
@@ -282,7 +282,7 @@ theorem sampleRem_resample_seed {D : Finset Query} (hSeed : ∀ s : Seed, s ∈ 
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)} (v0 : CircuitVals)
     {s : Seed} (hnot : ¬ Disclosed sd sw (.inl s)) :
     𝒮[sampleRem D sd sw v0 >>= fun p => ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun u =>
-        pure ((p.1, (⟨Function.update p.2.sv s u, p.2.av⟩ : CircuitVals)))] =
+        pure ((p.1, (⟨Function.update p.2.sv s u, p.2.av, p.2.mv⟩ : CircuitVals)))] =
       𝒮[sampleRem D sd sw v0] := by
   classical
   have hmem : s ∈ (listSeed D).filter (fun s' => !decide (Disclosed sd sw (.inl s'))) := by
@@ -295,17 +295,24 @@ theorem sampleRem_resample_seed {D : Finset Query} (hSeed : ∀ s : Seed, s ∈ 
   have hswap : ∀ sv : Seed → BitVec 128,
       𝒮[sampleFnOnto ((listSite D).filter (fun s' => !decide (Disclosed sd sw (.inr s')))) v0.av
           ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+        sampleFnOnto ((listMid D).filter (fun p => !decide (MidDisclosed sd sw p))) v0.mv
+          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
         ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun u =>
-          pure ((sk, (⟨Function.update sv s u, av⟩ : CircuitVals)))] =
+          pure ((sk, (⟨Function.update sv s u, av, mv⟩ : CircuitVals)))] =
       𝒮[($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun u =>
         sampleFnOnto ((listSite D).filter (fun s' => !decide (Disclosed sd sw (.inr s')))) v0.av
           ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
-          pure ((sk, (⟨Function.update sv s u, av⟩ : CircuitVals)))] :=
-    fun sv => evalSPMF_bind_bind_swap _ _ _
+        sampleFnOnto ((listMid D).filter (fun p => !decide (MidDisclosed sd sw p))) v0.mv
+          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
+          pure ((sk, (⟨Function.update sv s u, av, mv⟩ : CircuitVals)))] :=
+    fun sv => (evalSPMF_bind_congr' _ fun av => evalSPMF_bind_bind_swap _ _ _).trans (evalSPMF_bind_bind_swap _ _ _)
   rw [evalSPMF_bind_congr' _ (fun sv => hswap sv)]
   exact sampleFnOnto_update_absorb _ hnd v0.sv _ (by simp) s hmem
     (fun sv => sampleFnOnto ((listSite D).filter (fun s' => !decide (Disclosed sd sw (.inr s')))) v0.av
-        ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av => pure ((sk, (⟨sv, av⟩ : CircuitVals))))
+          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+        sampleFnOnto ((listMid D).filter (fun p => !decide (MidDisclosed sd sw p))) v0.mv
+          ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
+        pure ((sk, (⟨sv, av, mv⟩ : CircuitVals))))
 
 theorem probEvent_bind_le_of_forall {α β : Type} (m : ProbComp α) (k : α → ProbComp β)
     (P : β → Prop) (b : ℝ≥0∞) (h : ∀ a, Pr[P | k a] ≤ b) : Pr[P | m >>= k] ≤ b := by
@@ -356,7 +363,7 @@ theorem completeSv_uniform (hskip : SkipRuleW) {D : Finset Query} (hSeed : ∀ s
     rw [probEvent_bind_eq_tsum]
     calc ∑' u, Pr[= u | ($ᵗ BitVec 128 : ProbComp (BitVec 128))] *
           Pr[fun p' : SecretKey × CircuitVals => seedNode (completeSv F wotsRaw p'.2.sv (.ht l tr lf ci)) = x |
-            pure ((p.1, (⟨Function.update p.2.sv (.ht l tr lf ci) u, p.2.av⟩ : CircuitVals)))]
+            pure ((p.1, (⟨Function.update p.2.sv (.ht l tr lf ci) u, p.2.av, p.2.mv⟩ : CircuitVals)))]
         = Pr[fun u => seedNode u = x | ($ᵗ BitVec 128 : ProbComp (BitVec 128))] := by
           rw [probEvent_eq_tsum_ite]
           refine tsum_congr fun u => ?_
@@ -392,7 +399,7 @@ theorem completeSv_uniform (hskip : SkipRuleW) {D : Finset Query} (hSeed : ∀ s
     rw [probEvent_bind_eq_tsum]
     calc ∑' u, Pr[= u | ($ᵗ BitVec 128 : ProbComp (BitVec 128))] *
           Pr[fun p' : SecretKey × CircuitVals => seedNode (completeSv F wotsRaw p'.2.sv (.ht l tr lf ci)) = x |
-            pure ((p.1, (⟨Function.update p.2.sv (.ht l tr lf (primW wotsRaw ⟨l, tr, lf⟩ i0)) u, p.2.av⟩ :
+            pure ((p.1, (⟨Function.update p.2.sv (.ht l tr lf (primW wotsRaw ⟨l, tr, lf⟩ i0)) u, p.2.av, p.2.mv⟩ :
               CircuitVals)))]
         = Pr[fun u => seedNode (F.start (interp F (primC wotsRaw ⟨l, tr, lf⟩) (primC_injective wotsRaw ⟨l, tr, lf⟩)
             (Function.update (fun i => p.2.sv (.ht l tr lf (primW wotsRaw ⟨l, tr, lf⟩ i))) i0 u))

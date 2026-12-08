@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.Params
+import ShrincsGolfCandidate.M167_2832.ParamsFts
 import ShrincsGolfCandidate.M167_2832.OccReplay0
 import ShrincsGolfCandidate.M167_2832.OccReplay0b
 import ShrincsGolfCandidate.M167_2832.OccReplay0c
@@ -28,7 +28,7 @@ Combines the 16 low-RAM kernel-verified DP replay shards (`OccReplay0` .. `OccRe
 2. Exact cascade bound `pCascUb` (via `OccDP.binom16Q_tail_le_b16Tail`),
 3. Disjoint per-`r_max` break-up bound `buRow` (`r_max = 1..10`),
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
-   (`LOAD_R97 = 2^40 + 2^31 + 2^20`, `M_PR = 199,108,642,961`) + first-order stochastic dominance
+   (`LOAD_R97 = 2^40 + 2^33 + 2^21`, `M_PR = 199,108,642,961`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
 5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160`, deterministic 6-pair
    bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256`.
@@ -668,11 +668,11 @@ def yPowI (inst : Nat) : Nat → Nat
   | 0 => cdiv ((inst - 1) * UNIT) inst
   | k + 1 => let y := yPowI inst k; cdiv (y * y) UNIT
 
-/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^31 + 2^20) · 2^160`. -/
+/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^33 + 2^21) · 2^160`. -/
 def yLoad : Nat :=
   cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 33) UNIT * yPowI M_PR 21) UNIT
 
-abbrev yLoadVal : Nat := 5595051497543188458749085061639085762537890213
+abbrev yLoadVal : Nat := 5595137761450266075395784360613829661056893389
 
 theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 
@@ -680,16 +680,16 @@ theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
-abbrev Q_SPLIT : Nat := 19
-abbrev tail65_160 : Nat := 507476
-abbrev MU_MAIN_160 : Nat := 516927367998402
-abbrev MU_LO_160 : Nat := 510768354261165
-abbrev MU_HI_MAIN_160 : Nat := 6159013737237
-abbrev MU_BU_160 : Nat := 500328231
-abbrev MU_HI_160 : Nat := 6159514572944
-abbrev MU_TOT_160 : Nat := 516927868834109
-abbrev EP2_160 : Nat := 777903905
-abbrev M2_B6_256 : Nat := 309539891538256217812258512
+abbrev Q_SPLIT : Nat := 20
+abbrev tail65_160 : Nat := 507385
+abbrev MU_MAIN_160 : Nat := 516917306655167
+abbrev MU_LO_160 : Nat := 514136578258415
+abbrev MU_HI_MAIN_160 : Nat := 2780728396752
+abbrev MU_BU_160 : Nat := 500303925
+abbrev MU_HI_160 : Nat := 2781229208062
+abbrev MU_TOT_160 : Nat := 516917807466477
+abbrev EP2_160 : Nat := 777870754
+abbrev M2_B6_256 : Nat := 309525842758502687353971475
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
@@ -716,18 +716,18 @@ theorem tail65_cert :
     LOAD_R97 ^ 65 * UNIT ≤ Nat.factorial 65 * M_PR ^ 65 * tail65_160 := by
   decide +kernel
 
-/-- Certified `MU_LO_160` bound (`q = 1..22` clean). -/
+/-- Certified `MU_LO_160` bound (`q = 1..20` clean). -/
 theorem mu_lo_cert :
     cdiv (sumRangeNat Q_SPLIT (fun i => pLoad (i + 1) * diagTbl (i + 1) 0)) UNIT ≤ MU_LO_160 := by
   decide +kernel
 
-/-- Certified `MU_HI_MAIN_160` bound (`q = 23..64` clean). -/
+/-- Certified `MU_HI_MAIN_160` bound (`q = 21..64` clean). -/
 theorem mu_hi_main_cert :
     cdiv (sumRangeNat (Q_CUT - Q_SPLIT) (fun i => pLoad (Q_SPLIT + i + 1) * diagTbl (Q_SPLIT + i + 1) 0)) UNIT ≤
       MU_HI_MAIN_160 := by
   decide +kernel
 
-/-- Exact `MU_HI_160` sum (`q = 23..64` clean + `MU_BU_160` + `tail65_160`). -/
+/-- Exact `MU_HI_160` sum (`q = 21..64` clean + `MU_BU_160` + `tail65_160`). -/
 theorem mu_hi_cert : MU_HI_MAIN_160 + MU_BU_160 + tail65_160 = MU_HI_160 := by decide +kernel
 
 /-- Exact `MU_LO_160 + MU_HI_160 = MU_TOT_160` split identity. -/

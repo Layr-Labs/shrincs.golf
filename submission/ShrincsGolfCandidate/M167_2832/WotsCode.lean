@@ -9,12 +9,12 @@ import Mathlib.Tactic.Linarith
 # `M167_2832` Full-Capacity `C = 1` Unranked WOTS+C MitM Codebook & 144-Bit Carry (`WotsCode.lean`)
 
 Bit-exact match to `wave3_ref.c` §5 (`unrank_wots_mitm`, `decode_hwots_c1`, `decode_hwots_c1_match`):
-- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=410`)
-  and `(9, 11)` (`L=20, W=64, V=535`).
+- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=402`)
+  and `(9, 11)` (`L=20, W=65, V=523`).
 - Lexicographic unranking of left half (exact `c0 ∈ {0, 1}` step-1 digits) and right half
   (at most `1 - c0` step-1 digits) matching `wave3_ref.c` bit-for-bit.
 - Exact bijection `unrankWotsEquiv : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`.
-- 144-bit window `K_HIT_144 = 127,100` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
+- 144-bit window `K_HIT_144 = 128,070` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
   counts `card_decodeHWotsTarget_some`, and measure-preserving `carryShift`.
 -/
 
@@ -25,8 +25,8 @@ open scoped BigOperators
 
 /-! ### WOTS+C Codeword Type & Validity (`C = 1`) -/
 
-/-- Length-22 padded WOTS+C digit vector (`< 64`, zero-padded from index 20 for layer 2). -/
-abbrev WotsDigits := Fin 22 → Fin 64
+/-- Length-22 padded WOTS+C digit vector (`< 128`, zero-padded from index 20 for layer 2). -/
+abbrev WotsDigits := Fin 22 → Fin 128
 
 def wotsNat (v : WotsDigits) (i : Nat) : Nat :=
   if h : i < 22 then (v ⟨i, h⟩).val else 0
@@ -48,7 +48,7 @@ instance (l : Nat) : DecidablePred (wotsValid l) := fun v => by unfold wotsValid
 instance (l : Nat) : DecidablePred (wotsValidX l) := fun v => by unfold wotsValidX; infer_instance
 
 theorem htL_le_22 (l : Nat) : htL l ≤ 22 := by rcases l with _ | _ | _ | _ | k <;> simp [htL]
-theorem htW_le_64 (l : Nat) : htW l ≤ 64 := by rcases l with _ | _ | _ | _ | k <;> simp [htW]
+theorem htW_le_128 (l : Nat) : htW l ≤ 128 := by rcases l with _ | _ | _ | _ | k <;> simp [htW]
 theorem htW_ge_2 (l : Nat) : 2 ≤ htW l := by rcases l with _ | _ | _ | _ | k <;> simp [htW]
 theorem htW_pos (l : Nat) : 0 < htW l := by have := htW_ge_2 l; omega
 
@@ -101,9 +101,9 @@ theorem dpAtMost_succ (w b k maxC s : Nat) (hmax : maxC ≤ 1) :
 
 /-! ### Exact Cardinality of Tuples & Convolution Identity -/
 
-theorem card_tuples_exact (w b : Nat) (hw : w ≤ 64) :
+theorem card_tuples_exact (w b : Nat) (hw : w ≤ 128) :
     ∀ k c s,
-      (Finset.univ.filter (fun u : Fin k → Fin 64 =>
+      (Finset.univ.filter (fun u : Fin k → Fin 128 =>
         (∀ i : Fin k, (u i).val < w) ∧
         (∑ i : Fin k, (u i).val) = s ∧
         (∑ i : Fin k, if (u i).val = b then 1 else 0) = c)).card = dpCnt w b k c s := by
@@ -121,7 +121,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 64) :
   | succ k ih =>
     intro c s
     rw [dpCnt]
-    have hmaps : ∀ u ∈ Finset.univ.filter (fun u : Fin (k + 1) → Fin 64 =>
+    have hmaps : ∀ u ∈ Finset.univ.filter (fun u : Fin (k + 1) → Fin 128 =>
         (∀ i : Fin (k + 1), (u i).val < w) ∧
         (∑ i : Fin (k + 1), (u i).val) = s ∧
         (∑ i : Fin (k + 1), if (u i).val = b then 1 else 0) = c),
@@ -130,7 +130,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 64) :
     rw [Finset.card_eq_sum_card_fiberwise hmaps]
     apply Finset.sum_congr rfl; intro d hd
     have hdw : d < w := Finset.mem_range.mp hd
-    have hd64 : d < 64 := lt_of_lt_of_le hdw hw
+    have hd64 : d < 128 := lt_of_lt_of_le hdw hw
     by_cases hds : d ≤ s
     · rw [if_pos hds]
       by_cases hdb : d = b
@@ -141,7 +141,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 64) :
           have hcnt := (Finset.mem_filter.mp hu).2.2.2
           rw [Fin.sum_univ_succ, h0, if_pos hdb] at hcnt; omega
         · rw [if_neg hc0, ← ih (c - 1) (s - d)]
-          apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 64) _ => fun i : Fin k => u i.succ)
+          apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 128) _ => fun i : Fin k => u i.succ)
           · intro u hu
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
             rw [Fin.sum_univ_succ, Fin.sum_univ_succ, hu.2, if_pos hdb] at hu
@@ -156,7 +156,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 64) :
               Fin.cons_zero, Fin.cons_succ, if_pos hdb]
             refine ⟨⟨fun i => Fin.cases hdw (fun j => hv.1 j) i, by omega, by omega⟩, trivial⟩
       · rw [if_neg hdb, ← ih c (s - d)]
-        apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 64) _ => fun i : Fin k => u i.succ)
+        apply Finset.card_bij (fun (u : Fin (k + 1) → Fin 128) _ => fun i : Fin k => u i.succ)
         · intro u hu
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
           rw [Fin.sum_univ_succ, Fin.sum_univ_succ, hu.2, if_neg hdb] at hu
@@ -566,8 +566,8 @@ private theorem dpHalfEval_spec (w b l0 l1 V : Nat) (hw : 0 < w) (hb : b < w) :
   rw [(hL.2.2 s hs').1, (hL.2.2 s hs').2, (hR.2.2 (V - s) (by omega)).1, (hR.2.2 (V - s) (by omega)).2]
   ring
 
-private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 410 = N_HTX_0 := by decide +kernel
-private theorem dpHalfEval_2 : dpHalfEval 64 62 9 11 534 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 402 = N_HTX_0 := by decide +kernel
+private theorem dpHalfEval_2 : dpHalfEval 65 63 9 11 523 = N_HTX_2 := by decide +kernel
 
 theorem dpCnt_total_eq (l : Nat) :
     dpCnt (htW l) (htW l - 2) (htL l) 0 (htV l) +
@@ -608,7 +608,7 @@ theorem card_validWotsX (l : Nat) :
       (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = c).card =
         dpCnt (htW l) (htW l - 2) (htL l) c (htV l) := by
     intro c
-    rw [← card_tuples_exact (htW l) (htW l - 2) (htW_le_64 l) (htL l) c (htV l)]
+    rw [← card_tuples_exact (htW l) (htW l - 2) (htW_le_128 l) (htL l) c (htV l)]
     have hL22 := htL_le_22 l
     apply Finset.card_bij (fun (v : WotsDigits) _ => fun i : Fin (htL l) => v ⟨i.val, by omega⟩)
     · intro v hv
@@ -1067,7 +1067,7 @@ theorem unrankMitm_spec (w b l0 l1 V r : Nat) (hr : r < mitmPref w b l0 l1 V (V 
       omega
 
 def listToWotsDigits (u : List Nat) : WotsDigits :=
-  fun i => let x := u.getD i.val 0; if h : x < 64 then ⟨x, h⟩ else ⟨0, by decide⟩
+  fun i => let x := u.getD i.val 0; if h : x < 128 then ⟨x, h⟩ else ⟨0, by decide⟩
 
 def wotsDigitsToList (l : Nat) (v : WotsDigits) : List Nat :=
   (List.range (htL l)).map (wotsNat v)
@@ -1094,7 +1094,7 @@ private theorem list_count_eq_fin_sum (b : Nat) (u : List Nat) :
     by_cases hxb : x = b <;> simp [hxb, Nat.add_comm]
 
 private theorem wotsDigitsToList_listToWotsDigits (l : Nat) (u : List Nat)
-    (hlen : u.length = htL l) (hlt : ∀ x ∈ u, x < 64) :
+    (hlen : u.length = htL l) (hlt : ∀ x ∈ u, x < 128) :
     wotsDigitsToList l (listToWotsDigits u) = u := by
   have hL22 := htL_le_22 l
   apply List.ext_getElem
@@ -1104,27 +1104,27 @@ private theorem wotsDigitsToList_listToWotsDigits (l : Nat) (u : List Nat)
       show i < 22 by omega, ↓reduceDIte, listToWotsDigits]
     have hget : u.getD i 0 = u[i] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2, Option.getD_some]
-    have hx64 : u.getD i 0 < 64 := by rw [hget]; exact hlt u[i] (List.getElem_mem hi2)
-    change (if h : u.getD i 0 < 64 then (⟨u.getD i 0, h⟩ : Fin 64) else ⟨0, by decide⟩).val = u[i]
+    have hx64 : u.getD i 0 < 128 := by rw [hget]; exact hlt u[i] (List.getElem_mem hi2)
+    change (if h : u.getD i 0 < 128 then (⟨u.getD i 0, h⟩ : Fin 128) else ⟨0, by decide⟩).val = u[i]
     rw [dif_pos hx64]; exact hget
 
 private theorem listToWotsDigits_validX (l : Nat) (u : List Nat)
     (hlenL : u.length = htL l) (hsum : u.sum = htV l)
     (hmem : ∀ x ∈ u, x < htW l) (hcnt : u.count (htW l - 2) ≤ 1) :
     wotsValidX l (listToWotsDigits u) := by
-  have hw64 := htW_le_64 l
+  have hw64 := htW_le_128 l
   have hL22 := htL_le_22 l
   have hval : ∀ i : Fin 22, (listToWotsDigits u i).val = u.getD i.val 0 := by
     intro i; unfold listToWotsDigits; dsimp only
     by_cases hi : i.val < u.length
     · have hget : u.getD i.val 0 = u[i.val] := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-      have hx64 : u.getD i.val 0 < 64 := by
+      have hx64 : u.getD i.val 0 < 128 := by
         rw [hget]; exact lt_of_lt_of_le (hmem u[i.val] (List.getElem_mem hi)) hw64
       rw [dif_pos hx64]
     · have hget : u.getD i.val 0 = 0 := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
-      rw [dif_pos (by omega : u.getD i.val 0 < 64)]
+      rw [dif_pos (by omega : u.getD i.val 0 < 128)]
   have hzero : ∀ i : Fin 22, htL l ≤ i.val → (listToWotsDigits u i).val = 0 := fun i hi => by
     rw [hval i, List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
   refine ⟨⟨fun i => ?_, hzero, ?_⟩, ?_⟩
@@ -1170,7 +1170,7 @@ theorem rankWots_unrankWots {l r : Nat} (hr : r < N_HTX l) :
   have hlenL : (unrankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) r).length = htL l := by
     rw [hlen, ← htL_eq_half_add]
   unfold rankWots unrankWots
-  rw [wotsDigitsToList_listToWotsDigits l _ hlenL (fun x hx => lt_of_lt_of_le (hmem x hx) (htW_le_64 l))]
+  rw [wotsDigitsToList_listToWotsDigits l _ hlenL (fun x hx => lt_of_lt_of_le (hmem x hx) (htW_le_128 l))]
   exact hrk
 
 theorem unrankWots_inj (l : Nat) {r1 r2 : Nat} (h1 : r1 < N_HTX l) (h2 : r2 < N_HTX l)
@@ -1195,7 +1195,7 @@ theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
   have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
   rw [← hEq, rankWots_unrankWots r.isLt]
 
-/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 127,100`) & `carryShift` -/
+/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 128,070`) & `carryShift` -/
 
 def hWotsX144 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 
@@ -1204,8 +1204,8 @@ theorem hWotsX144_lt (ans : BitVec 256) : hWotsX144 ans < 2 ^ 144 := (ans.extrac
 theorem wots_x144_cap (l : Nat) : K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1 := by
   rcases l with _ | _ | _ | _ | k <;> simp only [K_HIT_144, htCarryT, N_HTX, N_HTX_0, N_HTX_2] <;> norm_num
 
-theorem htCarryT_mul_nHtx_le_merkle (l : Nat) : htCarryT l * N_HTX l ≤ MERKLE_RADIX := by
-  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, MERKLE_RADIX, HI_A, LO_A] <;> norm_num
+theorem htCarryT_mul_nHtx_le_carry (l : Nat) : htCarryT l * N_HTX l ≤ CARRY_RADIX := by
+  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, CARRY_RADIX, HI_A, LO_A] <;> norm_num
 
 def hwBuild144 (hi : BitVec 112) (x : Nat) : BitVec 256 := hi ++ BitVec.ofNat 144 x
 

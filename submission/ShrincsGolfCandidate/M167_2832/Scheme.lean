@@ -10,12 +10,12 @@ import ShrincsGolfCandidate.M167_2832.WotsSkip
 /-!
 # `M167_2832` Ideal Functional Specification (`Scheme.lean`)
 
-Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,832 B`),
-matching `handoff_wave3/wave3_ref.c` and `wave3_ref.py`:
-- Keygen (`394,445` comps): builds L3 512-leaf Merkle tree (`422` WOTS+C leaves + `90` pad leaves),
+Bit-exact `OracleComp HashSpec` functional specification of `M167_2832` (`S = 2,818 B`):
+- Repeated nodes: a Merkle node with `e` extra calls (`htNodeExtra`, ... in `Params`) is hashed `e + 1` times (`repHashM`).
+- Keygen (`394,955` comps): builds L3 512-leaf Merkle tree (`422` WOTS+C leaves + `90` pad leaves),
   returns `pkRootOf` (low 128 bits of top 256-bit root).
 - BGS-CC FTS (`u = 16`, `R = 12` rounds): `r = 11` `L = 2` guarded+`lgt` (4 leaves, 2 PRFs, guard depth 2
-  cap 20, `st = 0` → `step1NodeOf`), `r = 0..10` `L = 4` guardless (`wireBgsLeafGL` with Sparse De Bruijn
+  cap 20, `st = 0` → `step1NodeOf`), `r = 0..10` `L = 4` guardless (`wireBgsMerge` with Sparse De Bruijn
   `baseChild = (ow % 16) * 16 + lf`), `r = 0` root `merkleNodeOf`, 4-level binary Merkle tree with merged root.
 - Hypertree (`D = 4`, `H = [10, 10, 9, 9]`, `N = [960, 960, 512, 422]`): upfront L3 heap (`394,444` comps),
   `H_msg` top-tree gate carry (`T_msg = 83,531`), full-capacity `C = 1` unranked WOTS+C carry
@@ -80,6 +80,117 @@ theorem compBlocks_bind (h : Hash) {α β : Type} (oa : OracleComp HashSpec α)
 
 @[simp] theorem evalWithAnswerFn_hQuery (h : Hash) (q : Query) :
     evalWithAnswerFn h (hQuery q) = h q := rfl
+
+/-! ### Repeated nodes
+
+A repeated node is hashed `e + 1` times: the first call is the ordinary node query, each later call hashes the
+full previous answer together with the node's address (`wireRep`). -/
+
+/-- `n` further calls, numbered from `j`, starting from the answer `x`. -/
+def repStepsM (rep : Nat → BitVec 256 → Query) : Nat → Nat → BitVec 256 → OracleComp HashSpec (BitVec 256)
+  | 0, _, x => pure x
+  | n + 1, j, x => do
+      let y ← hQuery (rep j x)
+      repStepsM rep n (j + 1) y
+
+/-- First call `q`, then `e` repeat calls. -/
+def repHashM (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query) : OracleComp HashSpec (BitVec 256) := do
+  let x ← hQuery q
+  repStepsM rep e 0 x
+
+/-- Pure counterpart of `repStepsM rep · 0`: the value after `i` repeat calls. -/
+def repVal (h : Hash) (rep : Nat → BitVec 256 → Query) : Nat → BitVec 256 → BitVec 256
+  | 0, x => x
+  | i + 1, x => h (rep i (repVal h rep i x))
+
+@[simp] theorem repVal_zero (h : Hash) (rep : Nat → BitVec 256 → Query) (x : BitVec 256) :
+    repVal h rep 0 x = x := rfl
+
+theorem repVal_succ (h : Hash) (rep : Nat → BitVec 256 → Query) (i : Nat) (x : BitVec 256) :
+    repVal h rep (i + 1) x = h (rep i (repVal h rep i x)) := rfl
+
+theorem evalWithAnswerFn_repStepsM (h : Hash) (rep : Nat → BitVec 256 → Query) (x : BitVec 256) :
+    ∀ n j, evalWithAnswerFn h (repStepsM rep n j (repVal h rep j x)) = repVal h rep (j + n) x := by
+  intro n
+  induction n with
+  | zero => intro j; rfl
+  | succ n ih =>
+    intro j
+    rw [repStepsM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, ← repVal_succ h rep j x, ih (j + 1)]
+    congr 1; omega
+
+@[simp] theorem evalWithAnswerFn_repHashM (h : Hash) (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query) :
+    evalWithAnswerFn h (repHashM e q rep) = repVal h rep e (h q) := by
+  rw [repHashM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+  simpa using evalWithAnswerFn_repStepsM h rep (h q) e 0
+
+theorem compBlocks_repStepsM (h : Hash) (rep : Nat → BitVec 256 → Query) (hrep : ∀ j x, (rep j x).blocks = 1) :
+    ∀ n j x, compBlocks h (repStepsM rep n j x) = n := by
+  intro n
+  induction n with
+  | zero => intro j x; rfl
+  | succ n ih =>
+    intro j x
+    rw [repStepsM, compBlocks_bind, compBlocks_hQuery, hrep, ih]; omega
+
+theorem compBlocks_repHashM (h : Hash) (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query)
+    (hrep : ∀ j x, (rep j x).blocks = 1) : compBlocks h (repHashM e q rep) = q.blocks + e := by
+  rw [repHashM, compBlocks_bind, compBlocks_hQuery, compBlocks_repStepsM h rep hrep]
+
+def htNodeHashM (ly tree idx k : Nat) (l r : Node) : OracleComp HashSpec (BitVec 256) :=
+  repHashM (htNodeExtra ly k) (wireH ly tree idx k l r) (wireHRep ly tree idx k)
+
+def htLeafHashM (ly tree lf : Nat) (ends : List Node) : OracleComp HashSpec (BitVec 256) :=
+  repHashM (htLeafExtra ly) (wireWotsLeaf ly tree lf ends) (wireWotsLeafRep ly tree lf)
+
+def bgsNodeHashM (pos ri ow d idx : Nat) (l r : Node) : OracleComp HashSpec (BitVec 256) :=
+  repHashM (bgsNodeExtra ri d) (wireBgsNode pos ri ow d idx l r) (wireBgsNodeRep pos ri ow d idx)
+
+def bgsMerkleHashM (pos k idx : Nat) (l r : Node) : OracleComp HashSpec (BitVec 256) :=
+  repHashM (bgsMerkleExtra k) (wireBgsMerkle pos k idx l r) (wireBgsMerkleRep pos k idx)
+
+/-- Values of the four node hashes under a fixed hash function. -/
+def htNodeVal (h : Hash) (ly tree idx k : Nat) (l r : Node) : BitVec 256 :=
+  repVal h (wireHRep ly tree idx k) (htNodeExtra ly k) (h (wireH ly tree idx k l r))
+
+def htLeafVal (h : Hash) (ly tree lf : Nat) (ends : List Node) : BitVec 256 :=
+  repVal h (wireWotsLeafRep ly tree lf) (htLeafExtra ly) (h (wireWotsLeaf ly tree lf ends))
+
+def bgsNodeVal (h : Hash) (pos ri ow d idx : Nat) (l r : Node) : BitVec 256 :=
+  repVal h (wireBgsNodeRep pos ri ow d idx) (bgsNodeExtra ri d) (h (wireBgsNode pos ri ow d idx l r))
+
+def bgsMerkleVal (h : Hash) (pos k idx : Nat) (l r : Node) : BitVec 256 :=
+  repVal h (wireBgsMerkleRep pos k idx) (bgsMerkleExtra k) (h (wireBgsMerkle pos k idx l r))
+
+/-- The public root is hashed once. -/
+theorem htNodeVal_top (h : Hash) (tree idx : Nat) (l r : Node) :
+    htNodeVal h 3 tree idx 8 l r = h (wireH 3 tree idx 8 l r) := rfl
+
+@[simp] theorem evalWithAnswerFn_htNodeHashM (h : Hash) (ly tree idx k : Nat) (l r : Node) :
+    evalWithAnswerFn h (htNodeHashM ly tree idx k l r) = htNodeVal h ly tree idx k l r :=
+  evalWithAnswerFn_repHashM h _ _ _
+@[simp] theorem evalWithAnswerFn_htLeafHashM (h : Hash) (ly tree lf : Nat) (ends : List Node) :
+    evalWithAnswerFn h (htLeafHashM ly tree lf ends) = htLeafVal h ly tree lf ends :=
+  evalWithAnswerFn_repHashM h _ _ _
+@[simp] theorem evalWithAnswerFn_bgsNodeHashM (h : Hash) (pos ri ow d idx : Nat) (l r : Node) :
+    evalWithAnswerFn h (bgsNodeHashM pos ri ow d idx l r) = bgsNodeVal h pos ri ow d idx l r :=
+  evalWithAnswerFn_repHashM h _ _ _
+@[simp] theorem evalWithAnswerFn_bgsMerkleHashM (h : Hash) (pos k idx : Nat) (l r : Node) :
+    evalWithAnswerFn h (bgsMerkleHashM pos k idx l r) = bgsMerkleVal h pos k idx l r :=
+  evalWithAnswerFn_repHashM h _ _ _
+
+@[simp] theorem compBlocks_htNodeHashM (h : Hash) (ly tree idx k : Nat) (l r : Node) :
+    compBlocks h (htNodeHashM ly tree idx k l r) = 1 + htNodeExtra ly k := by
+  rw [htNodeHashM, compBlocks_repHashM h _ _ _ (fun j x => blocks_wireHRep _ _ _ _ j x), blocks_wireH]
+@[simp] theorem compBlocks_htLeafHashM (h : Hash) (ly tree lf : Nat) (ends : List Node) :
+    compBlocks h (htLeafHashM ly tree lf ends) = WOTS_LEAF_BLOCKS + htLeafExtra ly := by
+  rw [htLeafHashM, compBlocks_repHashM h _ _ _ (fun j x => blocks_wireWotsLeafRep _ _ _ j x), blocks_wireWotsLeaf]
+@[simp] theorem compBlocks_bgsNodeHashM (h : Hash) (pos ri ow d idx : Nat) (l r : Node) :
+    compBlocks h (bgsNodeHashM pos ri ow d idx l r) = 1 + bgsNodeExtra ri d := by
+  rw [bgsNodeHashM, compBlocks_repHashM h _ _ _ (fun j x => blocks_wireBgsNodeRep _ _ _ _ _ j x), blocks_wireBgsNode]
+@[simp] theorem compBlocks_bgsMerkleHashM (h : Hash) (pos k idx : Nat) (l r : Node) :
+    compBlocks h (bgsMerkleHashM pos k idx l r) = 1 + bgsMerkleExtra k := by
+  rw [bgsMerkleHashM, compBlocks_repHashM h _ _ _ (fun j x => blocks_wireBgsMerkleRep _ _ _ j x), blocks_wireBgsMerkle]
 
 /-! ### BGS-CC Guard Chains & Ideal Owner Trees (`u = 16`, `R = 12`) -/
 
@@ -156,16 +267,16 @@ def bgsRound11LeavesM (skSeed : BitVec 128) (pos owner : Nat)
       bgsRound11LeavesM skSeed pos owner activeLeaf d2 rem (e1 :: e0 :: acc) sv'
 
 /-- Build the 16 guardless leaves of a round `ri ∈ 0..10` (`L = 4` GL) owner using Sparse De Bruijn
-    child roots `nextRoots[(owner % 16) * 16 + lf]`. -/
-def bgsRoundGLLeavesM (pos ri owner : Nat) (nextRoots : List Node) :
+    children: `nextTops[(owner % 16) * 16 + lf]` is the pair of depth-0 chain ends of that child. -/
+def bgsRoundGLLeavesM (pos ri owner : Nat) (nextTops : List (Node × Node)) :
     Nat → List Node → OracleComp HashSpec (List Node)
   | 0, acc => pure acc.reverse
   | rem + 1, acc => do
       let lf := 16 - (rem + 1)
       let baseChild := (owner % 16) * 16
-      let nr := nextRoots.getD (baseChild + lf) 0
-      let ans ← hQuery (wireBgsLeafGL pos ri owner lf nr)
-      bgsRoundGLLeavesM pos ri owner nextRoots rem (chainNodeOf ans :: acc)
+      let top := nextTops.getD (baseChild + lf) 0
+      let ans ← hQuery (wireBgsMerge pos ri owner lf top.1 top.2)
+      bgsRoundGLLeavesM pos ri owner nextTops rem (chainNodeOf ans :: acc)
 
 /-- Guard every node at level `d` of a BGS owner tree left-to-right, saving the sibling `sibPos`. -/
 def bgsEdgeGuardListM (pos ri owner d cap : Nat) (sibPos : Option Nat) (ed : Nat) :
@@ -182,12 +293,17 @@ def bgsNodeMergeListM (pos ri owner d : Nat) :
   | _, [], acc => pure acc.reverse
   | _, [_], acc => pure acc.reverse
   | p, l :: r :: rest, acc => do
-      let mh ← hQuery (wireBgsNode pos ri owner d p l r)
-      let nd := if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh
+      let mh ← bgsNodeHashM pos ri owner d p l r
+      let nd := if ri = 0 ∧ d = 0 then merkleNodeOf bgsRootExtra mh else chainNodeOf mh
       bgsNodeMergeListM pos ri owner d (p + 1) rest (nd :: acc)
 
+/-- Merge one level, except depth 0 of rounds `1..11`: there the two chain ends are the result. -/
+def bgsLevelMergeM (pos ri owner d : Nat) (cur : List Node) : OracleComp HashSpec (List Node) :=
+  if ri ≠ 0 ∧ d = 0 then pure cur else bgsNodeMergeListM pos ri owner d 0 cur []
+
 /-- Climb `rem` levels of a BGS owner tree bottom-up (`k` from `0` to `L - 1`, `d = L - 1 - k`).
-    Returns `(topNodes, edges)` with `edges` ordered by depth `d = 0, 1, ..., L - 1`. -/
+    Returns `(topNodes, edges)` with `edges` ordered by depth `d = 0, 1, ..., L - 1`.
+    `topNodes` is the root in round 0, and the two depth-0 chain ends in rounds `1..11`. -/
 def bgsClimbOwnerM (pos ri owner L : Nat) (activeLeaf : Option Nat) (digs : List Nat) :
     Nat → Nat → List Node → List Node → OracleComp HashSpec (List Node × List Node)
   | 0, _, cur, edges => pure (cur, edges)
@@ -197,14 +313,15 @@ def bgsClimbOwnerM (pos ri owner L : Nat) (activeLeaf : Option Nat) (digs : List
       let sibPos := activeLeaf.map (fun al => (al / 2 ^ k) ^^^ 1)
       let ed := digs.getD d 0
       let (edgeOut, saved) ← bgsEdgeGuardListM pos ri owner d cap sibPos ed 0 cur [] none
-      let nxt ← bgsNodeMergeListM pos ri owner d 0 edgeOut []
+      let nxt ← bgsLevelMergeM pos ri owner d edgeOut
       bgsClimbOwnerM pos ri owner L activeLeaf digs rem (k + 1) nxt (saved.getD 0 :: edges)
 
 /-- Full BGS owner build (`ri = 11`: `L = 2` G+`lgt`; `ri ∈ 0..10`: `L = 4` GL).
-    Returns `(root, outGuard, outEdges)` where `outEdges` has length `L` ordered by `d = 0..L-1`. -/
-def bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List Node)
+    Returns `(top, outGuard, outEdges)` where `outEdges` has length `L` ordered by `d = 0..L-1`.
+    `top` is `(root, 0)` in round 0, and the two depth-0 chain ends in rounds `1..11`. -/
+def bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List (Node × Node))
     (activeLeaf : Option Nat) (digs : List Nat) :
-    OracleComp HashSpec (Node × Option Node × List Node) := do
+    OracleComp HashSpec ((Node × Node) × Option Node × List Node) := do
   let L := bgsRoundL ri
   let (cur, outGuard) ←
     if ri = 11 then
@@ -213,13 +330,13 @@ def bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List 
       let leaves ← bgsRoundGLLeavesM pos ri owner nextRoots 16 []
       pure (leaves, none)
   let (top, outEdges) ← bgsClimbOwnerM pos ri owner L activeLeaf digs L 0 cur []
-  pure (top.getD 0 0, outGuard, outEdges)
+  pure ((top.getD 0 0, top.getD 1 0), outGuard, outEdges)
 
 /-- Build all `nOwners` owners of BGS round `ri` in order `0 .. nOwners - 1`. -/
 def bgsBuildRoundOwnersM (skSeed : BitVec 128) (pos ri nOwners openOwner targetLeaf : Nat)
-    (nextRoots : List Node) (digs : List Nat) :
-    Nat → List Node → Option Node → List Node →
-      OracleComp HashSpec (List Node × Option Node × List Node)
+    (nextRoots : List (Node × Node)) (digs : List Nat) :
+    Nat → List (Node × Node) → Option Node → List Node →
+      OracleComp HashSpec (List (Node × Node) × Option Node × List Node)
   | 0, roots, gd, eds => pure (roots.reverse, gd, eds)
   | rem + 1, roots, gd, eds => do
       let ow := nOwners - (rem + 1)
@@ -231,7 +348,7 @@ def bgsBuildRoundOwnersM (skSeed : BitVec 128) (pos ri nOwners openOwner targetL
 
 /-- Build middle BGS rounds `ri = 10` down to `1` bottom-up (`rem = 10` builds `10, 9, ..., 1`). -/
 def bgsBuildMiddleRoundsM (skSeed : BitVec 128) (gd : GoodDigest) :
-    Nat → List Node → List Node → OracleComp HashSpec (List Node × List Node)
+    Nat → List (Node × Node) → List Node → OracleComp HashSpec (List (Node × Node) × List Node)
   | 0, nextRoots, edgesAcc => pure (nextRoots, edgesAcc)
   | rem + 1, nextRoots, edgesAcc => do
       let ri := rem + 1
@@ -246,8 +363,8 @@ def bgsMerklePairM (pos k : Nat) :
   | _, [], acc => pure acc.reverse
   | _, [_], acc => pure acc.reverse
   | p, l :: r :: rest, acc => do
-      let ans ← hQuery (wireBgsMerkle pos k p l r)
-      bgsMerklePairM pos k (p + 1) rest (merkleNodeOf ans :: acc)
+      let ans ← bgsMerkleHashM pos k p l r
+      bgsMerklePairM pos k (p + 1) rest (merkleNodeOf (bgsMerkleExtra k) ans :: acc)
 
 /-- Reduce `16` layer-0 BGS owner roots through `3` binary Merkle levels (`k = 0, 1, 2`),
     returning `(top2, auth3)` where `top2` has length 2 and `auth3` has length 3. -/
@@ -268,7 +385,7 @@ def bgsSignFtsM (skSeed : BitVec 128) (gd : GoodDigest) :
   let (roots1, edsMid) ← bgsBuildMiddleRoundsM skSeed gd 10 roots11 eds11
   let (roots0, _, eds0) ←
     bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0) roots1 (gd.roundDigits 0) 16 [] none []
-  let (top2, auth3) ← bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val roots0 []
+  let (top2, auth3) ← bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val (roots0.map Prod.fst) []
   let topSib := top2.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
   pure ((top2.getD 0 0, top2.getD 1 0), gd11.getD 0, eds0 ++ edsMid, auth3 ++ [topSib])
 
@@ -288,10 +405,11 @@ def sliceMerkle (p : ParsedSig) (off len : Nat) : List Node :=
 def bgsRoundEdgeOff (ri : Nat) : Nat :=
   if ri = 0 then 0 else if ri = 11 then 44 else 4 + 4 * (ri - 1)
 
-/-- Verify `rem` levels of a BGS owner tree bottom-up (`k = 0..L-1`, `d = L - 1 - k`). -/
+/-- Verify `rem` levels of a BGS owner tree bottom-up (`k = 0..L-1`, `d = L - 1 - k`).
+    Returns `(root, 0)` in round 0, and the two depth-0 chain ends in rounds `1..11`. -/
 def bgsVerifyOwnerClimbM (pos ri owner L : Nat) (eds : List Node) (ds : List Nat) :
-    Nat → Nat → Nat → Node → OracleComp HashSpec Node
-  | 0, _, _, cur => pure cur
+    Nat → Nat → Nat → Node → OracleComp HashSpec (Node × Node)
+  | 0, _, _, cur => pure (cur, 0)
   | rem + 1, k, idx, cur => do
       let d := L - 1 - k
       let cap := bgsRoundCap ri d
@@ -301,13 +419,14 @@ def bgsVerifyOwnerClimbM (pos ri owner L : Nat) (eds : List Node) (ds : List Nat
       let gSib ← bgsGuardChainM pos ri owner d sibIdx (cap - ed) ed (eds.getD d 0)
       let left := if idx % 2 = 0 then gCur else gSib
       let right := if idx % 2 = 0 then gSib else gCur
-      let mh ← hQuery (wireBgsNode pos ri owner d (idx / 2) left right)
-      let nxt := if ri = 0 ∧ d = 0 then merkleNodeOf mh else chainNodeOf mh
-      bgsVerifyOwnerClimbM pos ri owner L eds ds rem (k + 1) (idx / 2) nxt
+      if ri ≠ 0 ∧ d = 0 then pure (left, right) else do
+        let mh ← bgsNodeHashM pos ri owner d (idx / 2) left right
+        let nxt := if ri = 0 ∧ d = 0 then merkleNodeOf bgsRootExtra mh else chainNodeOf mh
+        bgsVerifyOwnerClimbM pos ri owner L eds ds rem (k + 1) (idx / 2) nxt
 
-/-- Verify one BGS round `ri ∈ 0..11` given `childRoot` (unused at `ri = 11`). -/
-def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (childRoot : Node) :
-    OracleComp HashSpec Node := do
+/-- Verify one BGS round `ri ∈ 0..11` given the child's two chain ends `childTop` (unused at `ri = 11`). -/
+def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (childTop : Node × Node) :
+    OracleComp HashSpec (Node × Node) := do
   let L := bgsRoundL ri
   let ds := gd.roundDigits ri
   let ow := gd.owner ri
@@ -318,16 +437,16 @@ def bgsVerifyRoundM (gd : GoodDigest) (p : ParsedSig) (ri : Nat) (childRoot : No
       let d2 := ds.getD 2 0
       bgsGuardChainM gd.posNat 11 ow 2 lf (capL 2 - d2) d2 (p.step1 ⟨0, by decide⟩)
     else do
-      let ans ← hQuery (wireBgsLeafGL gd.posNat ri ow lf childRoot)
+      let ans ← hQuery (wireBgsMerge gd.posNat ri ow lf childTop.1 childTop.2)
       pure (chainNodeOf ans)
   bgsVerifyOwnerClimbM gd.posNat ri ow L eds ds L 0 lf leafNd
 
 /-- Verify BGS rounds `rem - 1` down to `0` (`rem = 12` verifies `11, 10, ..., 0`). -/
 def bgsVerifyRoundsM (gd : GoodDigest) (p : ParsedSig) :
-    Nat → Node → OracleComp HashSpec Node
+    Nat → Node × Node → OracleComp HashSpec (Node × Node)
   | 0, cur => pure cur
-  | rem + 1, childRoot => do
-      let nxt ← bgsVerifyRoundM gd p rem childRoot
+  | rem + 1, childTop => do
+      let nxt ← bgsVerifyRoundM gd p rem childTop
       bgsVerifyRoundsM gd p rem nxt
 
 /-- Climb the 3 hashed levels of the layer-0 BGS Merkle tree (`k = 0, 1, 2`). -/
@@ -337,14 +456,14 @@ def bgsVerifyMerkleM (pos : Nat) :
   | k, idx, sib :: rest, cur => do
       let left := if idx % 2 = 0 then cur else sib
       let right := if idx % 2 = 0 then sib else cur
-      let ans ← hQuery (wireBgsMerkle pos k (idx / 2) left right)
-      bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf ans)
+      let ans ← bgsMerkleHashM pos k (idx / 2) left right
+      bgsVerifyMerkleM pos (k + 1) (idx / 2) rest (merkleNodeOf (bgsMerkleExtra k) ans)
 
-/-- Full BGS-CC FTS verification (`544` blocks): returns merged `(curLeft, curRight)`. -/
+/-- Full BGS-CC FTS verification (`518` blocks): returns merged `(curLeft, curRight)`. -/
 def bgsVerifyFtsM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × Node) := do
-  let owner0Root ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
+  let owner0 ← bgsVerifyRoundsM gd p BGS_ROUNDS 0
   let auth3 := sliceMerkle p 0 (BGS_U_LOG - 1)
-  let curM ← bgsVerifyMerkleM gd.posNat 0 gd.uInit.val auth3 owner0Root
+  let curM ← bgsVerifyMerkleM gd.posNat 0 gd.uInit.val auth3 owner0.1
   let topSib := p.merkle ⟨BGS_U_LOG - 1, by decide⟩
   let uTopBit := (gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) % 2
   pure (if uTopBit = 0 then (curM, topSib) else (topSib, curM))
@@ -426,7 +545,7 @@ def htLeafPairsM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option Wots
 def htLeafM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : Option WotsDigits) :
     OracleComp HashSpec (BitVec 256 × List Node) := do
   let (ends, mids) ← htLeafPairsM skSeed layer tree lf digs
-  let raw ← hQuery (wireWotsLeaf layer tree lf ends)
+  let raw ← htLeafHashM layer tree lf ends
   pure (raw, mids)
 
 /-- PIS-2 L3 signing shortcut: the chain prefixes `pre = (W - 1) - digs[c]` of chains
@@ -457,7 +576,7 @@ def htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) : OracleComp HashSpec
   let prf ← hQuery (wirePrfHt layer tree lf 0 skSeed)
   let s0 := seedNode (prf.extractLsb' 0 128)
   let s1 := seedNode (prf.extractLsb' 128 128)
-  hQuery (wireWotsLeaf layer tree lf [s0, s1])
+  htLeafHashM layer tree lf [s0, s1]
 
 /-! ### Upfront L3 Heap (`build_l3_heap`) & Keygen -/
 
@@ -484,15 +603,15 @@ def buildL3LeavesM (skSeed : BitVec 128) : Nat → List Node → OracleComp Hash
       let raw ←
         if i < htN 3 then do let (r, _) ← htLeafM skSeed 3 0 i none; pure r
         else htPadLeafM skSeed 3 0 i
-      buildL3LeavesM skSeed rem (merkleNodeOf raw :: acc)
+      buildL3LeavesM skSeed rem (merkleNodeOf (htLeafExtra 3) raw :: acc)
 
 /-- Pairwise Merkle reduction at HT layer `3`, tree `0`, height `h`. -/
 def htMerklePairL3M (h : Nat) : Nat → List Node → List Node → OracleComp HashSpec (List Node)
   | _, [], acc => pure acc.reverse
   | _, [_], acc => pure acc.reverse
   | idx, l :: r :: rest, acc => do
-      let ans ← hQuery (wireH 3 0 idx h l r)
-      htMerklePairL3M h (idx + 1) rest (merkleNodeOf ans :: acc)
+      let ans ← htNodeHashM 3 0 idx h l r
+      htMerklePairL3M h (idx + 1) rest (merkleNodeOf (htNodeExtra 3 h) ans :: acc)
 
 /-- Reduce L3 heap through `rem` heights starting at `h` (`rem = 8, h = 0` builds levels `1..8`). -/
 def buildL3LevelsM : Nat → Nat → List Node → List (List Node) → OracleComp HashSpec (List (List Node))
@@ -501,19 +620,19 @@ def buildL3LevelsM : Nat → Nat → List Node → List (List Node) → OracleCo
       let nxt ← htMerklePairL3M h 0 cur []
       buildL3LevelsM rem (h + 1) nxt (nxt :: acc)
 
-/-- Upfront L3 heap (`392,638` comps if `computeRoot = false`; `392,639` comps if `computeRoot = true`). -/
+/-- Upfront L3 heap (`393,660` comps if `computeRoot = false`; `393,661` comps if `computeRoot = true`). -/
 def buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
     OracleComp HashSpec (L3Heap × Option (BitVec 256)) := do
   let lvl0 ← buildL3LeavesM skSeed 512 []
   let lvls ← buildL3LevelsM 8 0 lvl0 [lvl0]
   let hp : L3Heap := ⟨lvls⟩
   if computeRoot then do
-    let pk ← hQuery (wireH 3 0 0 8 hp.topLeft hp.topRight)
+    let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
     pure (hp, some pk)
   else
     pure (hp, none)
 
-/-- Ideal key generation (`392,639` compressions): returns low 128 bits of top L3 root hash. -/
+/-- Ideal key generation (`393,661` compressions): returns low 128 bits of top L3 root hash. -/
 def keygenIdeal (sk : SecretKey) : OracleComp HashSpec PublicKey := do
   let (_, pkOpt) ← buildL3HeapM (skSeedOf sk) true
   pure (pkRootOf (pkOpt.getD 0))
@@ -531,19 +650,19 @@ def htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDig
       else if base < htN layer then
         if base = targetLf then do
           let (raw, chs) ← htLeafM skSeed layer tree base (some digs)
-          pure (merkleNodeOf raw, [], some chs)
+          pure (merkleNodeOf (htLeafExtra layer) raw, [], some chs)
         else do
           let (raw, _) ← htLeafM skSeed layer tree base none
-          pure (merkleNodeOf raw, [], none)
+          pure (merkleNodeOf (htLeafExtra layer) raw, [], none)
       else do
         let raw ← htPadLeafM skSeed layer tree base
-        pure (merkleNodeOf raw, [], none)
+        pure (merkleNodeOf (htLeafExtra layer) raw, [], none)
   | h + 1, base => do
       let half := 2 ^ h
       let (lNd, lAuth, lCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h base
       let (rNd, rAuth, rCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h (base + half)
-      let raw ← hQuery (wireH layer tree (base / 2 ^ (h + 1)) h lNd rNd)
-      let nd := merkleNodeOf raw
+      let raw ← htNodeHashM layer tree (base / 2 ^ (h + 1)) h lNd rNd
+      let nd := merkleNodeOf (htNodeExtra layer h) raw
       if base ≤ targetLf ∧ targetLf < base + 2 * half then
         if targetLf < base + half then
           pure (nd, lAuth ++ [rNd], lCh)
@@ -574,7 +693,7 @@ def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly :
     if ly = 3 then pure (l3Heap.auth0 lf)
     else do
       let (raw, _) ← htLeafM skSeed ly tree sib none
-      pure (merkleNodeOf raw)
+      pure (merkleNodeOf (htLeafExtra ly) raw)
   let (a0Rem, targetT) := auth0Strip ly auth0
   let found ← WotsSkip.searchLoopSkip
     (fun ctr => wireHWots ly tree lf ctr curLeft curRight)
@@ -700,7 +819,7 @@ def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig
 def signIdealPlain (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) :=
   signIdealPlainWithFuel M_FTS sk msg
 
-/-! ### Ideal Verification (`verifyIdeal`, exact `2,322` compressions) -/
+/-! ### Ideal Verification (`verifyIdeal`, exact `2,299` compressions) -/
 
 /-- Starting offset in `p.chains` for HT layer `ly`'s non-step-1 chains (`46 + ...`). -/
 def htChainOff : Nat → Nat
@@ -739,8 +858,8 @@ def htVerifyClimbM (ly tree : Nat) (authList : List Node) :
       let sib := authList.getD k 0
       let left := if idx % 2 = 0 then cur else sib
       let right := if idx % 2 = 0 then sib else cur
-      let hv ← hQuery (wireH ly tree (idx / 2) k left right)
-      htVerifyClimbM ly tree authList rem (k + 1) (idx / 2) (merkleNodeOf hv) hv
+      let hv ← htNodeHashM ly tree (idx / 2) k left right
+      htVerifyClimbM ly tree authList rem (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra ly k) hv) hv
 
 /-- Verify HT layer `ly ∈ 0..3` (for `ly < 3`, returns merged `(nextLeft, nextRight)`; for `ly = 3`,
     returns final 256-bit root hash). -/
@@ -758,8 +877,8 @@ def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat)
       | some auth0 => do
           let s1i := step1Idx ly wdigs
           let ends ← htVerifyChainsM ly tree lf s1i (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
-          let leafRaw ← hQuery (wireWotsLeaf ly tree lf ends)
-          let leafM := merkleNodeOf leafRaw
+          let leafRaw ← htLeafHashM ly tree lf ends
+          let leafM := merkleNodeOf (htLeafExtra ly) leafRaw
           if ly < 3 then do
             let h := htHeight ly
             let midAuth := sliceMerkle p (htMerkleOff ly) (h - 2)
@@ -776,7 +895,7 @@ def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat)
             let (_, finalRaw) ← htVerifyClimbM 3 0 authList 9 0 lf leafM 0
             pure (some ((0, 0), finalRaw))
 
-/-- Ideal verification algorithm (`verifyIdeal`, bit-exact with `wave3_ref.c`, `≤ 2,322` blocks). -/
+/-- Ideal verification algorithm (`verifyIdeal`, bit-exact with `wave3_ref.c`, `≤ 2,299` blocks). -/
 def verifyIdeal (pk : PublicKey) (msg : Message) (sig : Sig) : OracleComp HashSpec Bool := do
   match decodeSig sig with
   | none => pure false

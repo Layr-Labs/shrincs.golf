@@ -219,7 +219,7 @@ theorem min_one_le_cdiv_16 {E : ℚ} {A : Nat} (h1 : E ≤ 1)
     refine le_trans (le_of_eq ?_) hdiv
     push_cast; ring
 
-private theorem ind_mul_ind_iff {P1 P2 Q1 Q2 : Prop}
+theorem ind_mul_ind_iff {P1 P2 Q1 Q2 : Prop}
     [Decidable P1] [Decidable P2] [Decidable (Q1 ∧ Q2)] (h1 : P1 ↔ Q1) (h2 : P2 ↔ Q2) :
     (if P1 then (1 : ℚ) else 0) * (if P2 then (1 : ℚ) else 0) =
       if Q1 ∧ Q2 then (1 : ℚ) else 0 := by
@@ -2745,7 +2745,7 @@ private theorem covGL_iff_covLocalZ {I : Type} [Fintype I] [DecidableEq I]
       intro heq; exact hnM (Finset.mem_filter.mpr ⟨Finset.mem_univ _, heq⟩)
 
 /-- Rank form of `covGL_iff_covLocalZ`: target and prior ranks read through `word`. -/
-private theorem covGL_iff_covLocalZR {I : Type} [Fintype I] [DecidableEq I]
+theorem covGL_iff_covLocalZR {I : Type} [Fintype I] [DecidableEq I]
     {sh : BgsShape} (hm : sh.m = 4) {Rk : Type} (word : Rk → ValidCW sh) (p : I → Owner) (t : Owner)
     (l : Nibble) (r : I → Nibble) (w : Rk) (wi : I → Rk) :
     covGL hm p t l r (word w) (fun i => word (wi i)) ↔
@@ -2753,7 +2753,7 @@ private theorem covGL_iff_covLocalZR {I : Type} [Fintype I] [DecidableEq I]
         (fun i : sameRecent p t => r i.val) (word w)
         (fun i : (Finset.univ.filter fun j : sameRecent p t => p j.val = t) => word (wi i.val.val)) :=
   covGL_iff_covLocalZ hm p t l r (word w) (fun i => word (wi i))
-private theorem card_MZ_eq_sameOwner {I : Type} [Fintype I] [DecidableEq I]
+theorem card_MZ_eq_sameOwner {I : Type} [Fintype I] [DecidableEq I]
     (p : I → Owner) (t : Owner) :
     (Finset.univ.filter fun i : sameRecent p t => p i.val = t).card = (sameOwner p t).card := by
   refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
@@ -2796,7 +2796,7 @@ private theorem sum_hit_single_ind_eq_one {Z : Type} [Fintype Z] [DecidableEq Z]
   · intro j _ hj; simp [j0, hj.symm]
   · intro hj; exact absurd (Finset.mem_range.mpr (by omega)) hj
 
-private theorem hit_split_card {I : Type} [Fintype I] [DecidableEq I]
+theorem hit_split_card {I : Type} [Fintype I] [DecidableEq I]
     (Z : Finset I) (rZ : Z → Nibble) (rIZ : {i : I // i ∉ Z} → Nibble) (l : Nibble) :
     let r : I → Nibble := fun i => if hi : i ∈ Z then rZ ⟨i, hi⟩ else rIZ ⟨i, hi⟩
     (Z ∩ hitSet r l).card = (Finset.univ.filter fun i : Z => rZ i = l).card ∧
@@ -2832,7 +2832,7 @@ private theorem hit_split_card {I : Type} [Fintype I] [DecidableEq I]
   simp only [Finset.sdiff_self, Finset.empty_inter, Finset.card_empty, add_zero] at hpart
   exact ⟨h1, by rw [hpart, h1, h2]⟩
 
-private theorem hit_split3_card {I : Type} [Fintype I] [DecidableEq I]
+theorem hit_split3_card {I : Type} [Fintype I] [DecidableEq I]
     (Z1 Z2 : Finset I) (hdisj : Disjoint Z1 Z2)
     (r1 : Z1 → Nibble) (r2 : Z2 → Nibble) (rR : {i : I // i ∉ Z1 ∧ i ∉ Z2} → Nibble) (l : Nibble) :
     let r : I → Nibble := (funSplit3Equiv Z1 Z2 hdisj).symm (r1, r2, rR)
@@ -2903,7 +2903,7 @@ private theorem hit_split3_card {I : Type} [Fintype I] [DecidableEq I]
 /-! ### 7. Step S0 (`stepVsDef`), Step S1 (`stepV1Def`), and Step S2 (`stepV2Def`) Soundness -/
 
 /-- Shared off-diagonal (`l₁ ≠ l₂`) Cauchy-Schwarz + Pigeonhole bound used by both `S0` and `S1`. -/
-private theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq I]
+theorem step_sDiff_sameRecent_bound {I : Type} [Fintype I] [DecidableEq I]
     (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
     (word : Rk → ValidCW (if is0 then shape0 else shapeM)) (hloc : PairLocal is0 word) (st : PairState)
     (hst_mcap : pairStateMinMcapInv st)
@@ -4853,7 +4853,7 @@ theorem stepPairDef_bound {I : Type} [Fintype I] [DecidableEq I]
 
 /-! ### 8. Backward Induction (`passSuf_pair_bound`), Root Projection, & Main Theorem -/
 
-private theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
+theorem pairSufF_succ {I : Type} [Fintype I] [DecidableEq I]
     (k : Nat) (p : I → Owner) (t1 t2 : Owner) :
     pairSufF (k + 1) p t1 t2 = roundStepF false rkWordM (pairSufF k) p t1 t2 := by
   let eH1 : (I → SufTape (k + 1)) ≃ (I → Nibble × BgsRankM) × (I → SufTape k) :=

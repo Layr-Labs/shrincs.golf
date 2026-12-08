@@ -113,7 +113,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hW_lt : htW layer - 1 < 64 := by
+  have hW_lt : htW layer - 1 < 65 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hrevLen : endsAcc.reverse.length = c := by rw [List.length_reverse, hendsLen]
   -- 1. Pre block (`33..45`, 13 steps): start of chain `c` from wbuf slot `c`, header, mode branch

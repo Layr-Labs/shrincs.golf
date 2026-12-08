@@ -236,7 +236,7 @@ theorem htlOneChain_spec {image : Image} {baseHnm : Word}
   have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hW_lt : htW layer - 1 < 64 := by
+  have hW_lt : htW layer - 1 < 65 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hcodeLen : CODE_ht_leaf.length = 123 := rfl
   -- Shared store tail (`off+32 .. off+39`, 8 steps)

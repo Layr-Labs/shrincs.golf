@@ -153,9 +153,8 @@ theorem node_lo_combine (nd : Node) (hlt : nd.toNat < 2 ^ 128) :
     Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rw [show (2 : Nat) ^ 64 * 2 ^ 64 = 2 ^ 128 from by decide]; exact hlt))
   rw [hmod, Nat.mul_comm]; exact Nat.mod_add_div nd.toNat (2 ^ 64)
 
-theorem merkleNodeOf_lt128 (raw : BitVec 256) : (merkleNodeOf raw).toNat < 2 ^ 128 := by
-  have h := inMerkle_merkleNodeOf raw
-  unfold InMerkle MERKLE_RADIX HI_A LO_A at h; omega
+theorem merkleNodeOf_lt128 (e : Nat) (raw : BitVec 256) : (merkleNodeOf e raw).toNat < 2 ^ 128 := by
+  exact lt_trans (inMerkle_merkleNodeOf e raw) (merkleRadix_lt e)
 
 theorem hWotsBaseHdr_build (ly lf : Nat) (curL curR : Node) (hly : ly < 4) (hlf : lf < 1024) :
     ((((4#64 ||| (BitVec.ofNat 64 ly <<< 8)) ||| (BitVec.ofNat 64 lf <<< 12)) |||
@@ -584,8 +583,8 @@ private theorem hs_posLfN (ly : Nat) (hly : ly < 4) :
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_leafBnd (ly : Nat) (hly : ly < 3) :
-    htL ly * (379 + 19 * (htW ly - 1)) ≤ 31520 ∧
-    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 197840 := by
+    htL ly * (379 + 19 * (htW ly - 1)) ≤ 31900 ∧
+    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 200860 := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
 
 private theorem hs_W_dec (ly : Nat) (hly : ly < 4) :
@@ -814,7 +813,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
     let sib := lf ^^^ 1
     SimRun image s
       (if ly = 3 then pure (l3Heap.auth0 lf)
-       else do let (raw, _) ← htLeafM skSeed ly tree sib none; pure (merkleNodeOf raw))
+       else do let (raw, _) ← htLeafM skSeed ly tree sib none; pure (merkleNodeOf (htLeafExtra ly) raw))
       34000
       (fun t auth0 c =>
         let (a0Rem, targetT) := auth0Strip ly auth0
@@ -917,17 +916,17 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
       (hs3_14.trans hs1_25) (hs3_15.trans hs1_26)
       ⟨(hs3m _).trans hsk.1, (hs3m _).trans hsk.2⟩ (fun _ h => by cases h)
     have hrunL := SimRun.steps_then (hstP0.trans hstArg) hhl
-    have hW_le : htW ly - 1 ≤ 63 := by
+    have hW_le : htW ly - 1 ≤ 64 := by
       rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
     obtain ⟨hLs, hLc⟩ := hs_leafBnd ly (by omega)
     have hO : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
     have hspOff : ∀ off : Nat, off ≤ 168 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
     have hbind := hrunL.bind
-      (ideal₂ := fun p => pure (merkleNodeOf p.1))
+      (ideal₂ := fun p => pure (merkleNodeOf (htLeafExtra ly) p.1))
       (m₂ := 700)
       (P₂ := fun _ p _ t auth0 c2 =>
-        auth0 = merkleNodeOf p.1 ∧
+        auth0 = merkleNodeOf (htLeafExtra ly) p.1 ∧
         let (a0Rem, targetT) := auth0Strip ly auth0
         t.pc = base + 0x190#64 ∧
         auth0.toNat < 2 ^ 128 ∧
@@ -952,7 +951,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
         t.getMem (sp192 + 168#64) = BitVec.ofNat 64 WotsSkip.SKIP_K ∧
         c2.steps ≤ 700 ∧ c2.cycles ≤ 700)
       (fun s4 p _ hP4 _ => by
-        obtain ⟨c4', ⟨hs4pc, h4_10, h4_11, h4_12, _, _, _, _, _, _, hs4pr3, hs4m3, _, _, _, _⟩, _, rfl⟩ := hP4
+        obtain ⟨c4', ⟨hs4pc, h4_10, h4_11, h4_12, _, _, hs4pr3, hs4m3, _, _, _, _⟩, _, rfl⟩ := hP4
         have hs4pc' : s4.pc = base + 0xe4#64 := by rw [hs4pc, hs3_ra]; decide
         have hs4m_s : MemEqOutside (htlRange sp192 false) s s4 := fun a ha => (hs4m3 a ha).trans (hs3m a)
         have hs4_r : ∀ r, r ∉ callerClob → s4.getReg r = s1.getReg r := fun r hr => by
@@ -962,10 +961,10 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
           fun off h1 h2 => hs4m_s _ (fun r hr => by
             simp only [htlRange, Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
             rcases hr with rfl | rfl | rfl <;> (right; rw [hspOff off (by omega)]; omega))
-        have hauthLt : (merkleNodeOf p.1).toNat < 2 ^ 128 := merkleNodeOf_lt128 p.1
+        have hauthLt : (merkleNodeOf (htLeafExtra ly) p.1).toNat < 2 ^ 128 := merkleNodeOf_lt128 _ p.1
         obtain ⟨stP, cycP, t, hstPost, hstPLe, hcycPLe, htpc, ht8, ht9, ht18, ht19, htpr4, htm4,
           htAuth0, htCr0, htCr8, htTail, ht152, ht160⟩ :=
-          hs_auth0_post_spec hc ly tree lf (merkleNodeOf p.1) curL curR sp192 hly hlf1024 hauthLt
+          hs_auth0_post_spec hc ly tree lf (merkleNodeOf (htLeafExtra ly) p.1) curL curR sp192 hly hlf1024 hauthLt
             hsp8 (by omega) hspHi s4 hs4pc'
             (hro.of_memEqOutside hs4m_s (fun r hr => by
               simp only [htlRange, Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -978,7 +977,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
             ((hs4_r .x27 (by decide)).trans hs1_27)
             ⟨(hs4_cur 104 (by omega) (by omega)).trans hcurL.1, (hs4_cur 112 (by omega) (by omega)).trans hcurL.2.1, (hs4_cur 120 (by omega) (by omega)).trans hcurL.2.2⟩
             ⟨(hs4_cur 128 (by omega) (by omega)).trans hcurR.1, (hs4_cur 136 (by omega) (by omega)).trans hcurR.2.1, (hs4_cur 144 (by omega) (by omega)).trans hcurR.2.2⟩
-        refine (SimRun.of_steps_val (merkleNodeOf p.1) hstPost).conseq hstPLe ?_
+        refine (SimRun.of_steps_val (merkleNodeOf (htLeafExtra ly) p.1) hstPost).conseq hstPLe ?_
         rintro t' _ _ ⟨ht'eq, rfl, rfl⟩ _
         rw [ht'eq]
         have htm_s : MemEqOutside (hsAuth0PrepRange ly sp192) s t :=
@@ -1011,9 +1010,10 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
         rw [htpr4 r h1, hs4_r r h2, hs1pr r h3])
     apply hbind.conseq
     · omega
-    · rintro t auth0 c ⟨_, p, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, _, _, _, _, hst1, hcyc1, _, _⟩, _, rfl⟩, _,
+    · rintro t auth0 c ⟨_, p, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, hst1, hcyc1, _, _⟩, _, rfl⟩, _,
         ⟨_, htpc, hauthLt, ht8, ht9, ht18, ht19, ht21, ht22, ht23, ht24, ht25, ht26, ht27,
          htpr, htm, htAuth0, htCr0, htCr8, htTail, ht152, ht160, hst2, hcyc2⟩, _, rfl⟩ _
+      have he := Nat.mul_le_mul_right ORACLE_QUERY_RISCV_CYCLES (Nat.add_le_add_left (HtPadLeafProof.htLeafExtra_le ly) 8)
       exact ⟨htpc, hauthLt, ht8, ht9, ht18, ht19, ht21, ht22, ht23, ht24, ht25, ht26, ht27,
         htpr, htm, htAuth0, htCr0, htCr8, htTail, ht152, ht160,
         by dsimp only [ExecCost.add] at *; omega,

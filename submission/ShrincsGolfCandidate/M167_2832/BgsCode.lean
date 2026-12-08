@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.Params
+import ShrincsGolfCandidate.M167_2832.FtsShape
 import ShrincsGolfCandidate.M167_2832.OccLocalWCut0
 import ShrincsGolfCandidate.M167_2832.OccLocalWCutM
 import ShrincsGolfCandidate.M167_2832.OccLocalWCutL
@@ -6,6 +6,8 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.List
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # `M167_2832` BGS-CC Codebooks & Bijective Lexicographic Unranking (`BgsCode.lean`)

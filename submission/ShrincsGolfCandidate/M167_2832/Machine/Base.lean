@@ -775,7 +775,7 @@ private theorem nat_mod_pow_add (n a b : Nat) :
     n % 2 ^ (a + b) = n % 2 ^ a + (n / 2 ^ a % 2 ^ b) * 2 ^ a := by
   rw [pow_add, Nat.mod_mul, Nat.mul_comm]
 
-/-- Generic 121-bit + top-radix (`H ∈ {132, 137}`) node decomposition matching `hout_node_c1`. -/
+/-- Generic 121-bit + top-radix (`H ∈ {132, 134}`) node decomposition matching `hout_node_c1`. -/
 theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256) :
     let nd : Node := BitVec.ofNat 129
       ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
@@ -867,31 +867,36 @@ theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 25
       simp [h0]
 
 theorem chainNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 141#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 134#64
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
 
 theorem step1NodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 157#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 141#64
     nodeLo0 (step1NodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (step1NodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_1 (by decide) (by decide)
 
-theorem merkleNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 141#64
-    nodeLo0 (merkleNodeOf ans) = ans.extractLsb' 0 64 ∧
-    nodeLo1 (merkleNodeOf ans) = (((ans.extractLsb' 64 64) <<< 8) >>> 8) ||| (q <<< 56) ∧
-    BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) = 0#64 := by
+theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) (BitVec.ofNat 64 (mHi e))
+    nodeLo0 (merkleNodeOf e ans) = ans.extractLsb' 0 64 ∧
+    nodeLo1 (merkleNodeOf e ans) = (((ans.extractLsb' 64 64) <<< 8) >>> 8) ||| (q <<< 56) ∧
+    BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e ans)) = 0#64 := by
   intro q
-  have hq : q.toNat = (ans.extractLsb' 128 64).toNat % HI_A := by
-    simpa [q] using rv64_remu_toNat (ans.extractLsb' 128 64) 141#64 (by decide)
+  have hq : q.toNat = (ans.extractLsb' 128 64).toNat % mHi e := by
+    have hm : (BitVec.ofNat 64 (mHi e)).toNat = mHi e := by
+      rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt (lt_of_le_of_lt (mHi_le e) (by decide))
+    have h := rv64_remu_toNat (ans.extractLsb' 128 64) (BitVec.ofNat 64 (mHi e)) (by
+      intro h0; have := congrArg BitVec.toNat h0; rw [hm] at this; have := mHi_pos e; simp at *; omega)
+    rwa [hm] at h
   have hq_lt : q.toNat < 256 := by
-    have : (ans.extractLsb' 128 64).toNat % 141 < 141 := Nat.mod_lt _ (by decide)
-    dsimp only [HI_A] at hq; omega
-  have hnd_toNat : (merkleNodeOf ans).toNat = (ans.extractLsb' 0 120).toNat + q.toNat * 2 ^ 120 := by
+    have h1 := Nat.mod_lt (ans.extractLsb' 128 64).toNat (mHi_pos e)
+    have h2 : mHi e ≤ 134 := mHi_le e
+    omega
+  have hnd_toNat : (merkleNodeOf e ans).toNat = (ans.extractLsb' 0 120).toNat + q.toNat * 2 ^ 120 := by
     rw [merkleNodeOf_toNat, hq]
   have h120 : (ans.extractLsb' 0 120).toNat =
       (ans.extractLsb' 0 64).toNat + ((ans.extractLsb' 64 64).toNat % 2 ^ 56) * 2 ^ 64 := by
@@ -929,7 +934,7 @@ theorem merkleNodeOf_parts (ans : BitVec 256) :
     have hlt1 : (ans.extractLsb' 64 64).toNat % 2 ^ 56 < 2 ^ 56 := Nat.mod_lt _ (by positivity)
     have hlt2 : (q.toNat + 1) * 2 ^ 56 ≤ 256 * 2 ^ 56 := Nat.mul_le_mul_right _ hq_lt
     linarith
-  · rw [merkle_hiBit_zero (inMerkle_merkleNodeOf ans)]
+  · rw [merkle_hiBit_zero (inMerkle_merkleNodeOf e ans)]
 
 /-! ### Byte extraction and update helpers -/
 

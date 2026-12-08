@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.M167_2832.SecDetachedA
 import ShrincsGolfCandidate.M167_2832.SecSignSecrets
 import ShrincsGolfCandidate.M167_2832.SecExtract
+import ShrincsGolfCandidate.M167_2832.RepeatCore
 
 /-!
 # `M167_2832` Detached Game, Part B: State, Steps, Footprint, and Invariants (`SecDetachedB.lean`)
@@ -304,6 +305,86 @@ theorem prSearch_some {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mW
         · subst hk; rw [trialFromSecrets_eq_plantedSig, hd]; simpa using hp
         · exact hrej k (by omega) hk2
 
+/-! ### 2b. Cached chains at repeated sites
+
+`repFirst` holds the answers of Case-2 first calls at repeated sites, `repMid` the Case-2 repeat calls
+`(s, i, x, y)`: call `i` of site `s` on the previous answer `x` was answered by `y`. -/
+
+/-- Cached answer of repeat call `i` of site `s` on `x`. -/
+def repLookup (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) (i : Nat) (x : BitVec 256) :
+    Option (BitVec 256) :=
+  (repMid.find? fun e => decide (e.1 = s ∧ e.2.1 = i ∧ e.2.2.1 = x)).map fun e => e.2.2.2
+
+/-- The middle calls of site `s` in the form of `RepeatCore`: `r` calls are left after call `siteExtra s - 1 - r`.
+The honest chain is always present. -/
+def midOf (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) :
+    RepeatCore.Mid (BitVec 256) := fun r x =>
+  if r < siteExtra s then
+    if x = callAns v s (siteExtra s - 1 - r) then some (callAns v s (siteExtra s - 1 - r + 1))
+    else repLookup repMid s (siteExtra s - 1 - r) x
+  else none
+
+/-- A Case-2 first call at `s` starts a fully cached chain that ends in the node value of `s`. -/
+def RepWin (v : CircuitVals) (repFirst : List (Site × BitVec 256))
+    (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) : Prop :=
+  ∃ y, (s, y) ∈ repFirst ∧
+    ∃ z, RepeatCore.endOf (midOf v repMid s) (siteExtra s) y = (0, z) ∧ siteRed s z = siteRed s (v.av s)
+
+theorem not_repWin_nil (v : CircuitVals) (repMid : List (Site × Nat × BitVec 256 × BitVec 256)) (s : Site) :
+    ¬ RepWin v [] repMid s := by rintro ⟨_, h, _⟩; cases h
+
+theorem repLookup_cons_ne {s t : Site} (h : t ≠ s) (i : Nat) (x y : BitVec 256)
+    (rm : List (Site × Nat × BitVec 256 × BitVec 256)) (j : Nat) (z : BitVec 256) :
+    repLookup ((s, i, x, y) :: rm) t j z = repLookup rm t j z := by
+  unfold repLookup
+  rw [List.find?_cons_of_neg (by simp [Ne.symm h])]
+
+theorem repWin_cons_first_ne (v : CircuitVals) {s t : Site} (h : t ≠ s) (y : BitVec 256)
+    (rf : List (Site × BitVec 256)) (rm : List (Site × Nat × BitVec 256 × BitVec 256)) :
+    RepWin v ((s, y) :: rf) rm t ↔ RepWin v rf rm t := by
+  simp [RepWin, h]
+
+theorem repWin_cons_mid_ne (v : CircuitVals) {s t : Site} (h : t ≠ s) (i : Nat) (x y : BitVec 256)
+    (rf : List (Site × BitVec 256)) (rm : List (Site × Nat × BitVec 256 × BitVec 256)) :
+    RepWin v rf ((s, i, x, y) :: rm) t ↔ RepWin v rf rm t := by
+  have hm : midOf v ((s, i, x, y) :: rm) t = midOf v rm t := by
+    funext r z; unfold midOf; rw [repLookup_cons_ne h]
+  unfold RepWin; rw [hm]
+
+/-- Lookups in a list of correct entries return the hash value. -/
+theorem repLookup_eq {base : Hash} {rm : List (Site × Nat × BitVec 256 × BitVec 256)}
+    (hsound : ∀ e ∈ rm, e.2.2.2 = base (siteRepQuery e.1 e.2.1 e.2.2.1)) {s : Site} {i : Nat} {x y : BitVec 256}
+    (hmem : (s, i, x, y) ∈ rm) : repLookup rm s i x = some (base (siteRepQuery s i x)) := by
+  unfold repLookup
+  cases hf : rm.find? fun e => decide (e.1 = s ∧ e.2.1 = i ∧ e.2.2.1 = x) with
+  | none => simpa using List.find?_eq_none.mp hf _ hmem
+  | some e =>
+    obtain ⟨h1, h2, h3⟩ : e.1 = s ∧ e.2.1 = i ∧ e.2.2.1 = x := by simpa using List.find?_some hf
+    have := hsound e (List.mem_of_find?_eq_some hf)
+    rw [h1, h2, h3] at this
+    rw [Option.map_some, this]
+
+/-- If every call of the chain of `h` from `y` is honest or recorded, `endOf` follows that chain to its end. -/
+theorem endOf_midOf_eq {h : Hash} {v : CircuitVals} {rm : List (Site × Nat × BitVec 256 × BitVec 256)}
+    (s : Site) (y : BitVec 256)
+    (hstep : ∀ i < siteExtra s, midOf v rm s (siteExtra s - 1 - i) (repVal h (siteRepQuery s) i y) =
+      some (repVal h (siteRepQuery s) (i + 1) y)) :
+    RepeatCore.endOf (midOf v rm s) (siteExtra s) y = (0, repVal h (siteRepQuery s) (siteExtra s) y) := by
+  have key : ∀ r ≤ siteExtra s,
+      RepeatCore.endOf (midOf v rm s) r (repVal h (siteRepQuery s) (siteExtra s - r) y) =
+        (0, repVal h (siteRepQuery s) (siteExtra s) y) := by
+    intro r
+    induction r with
+    | zero => intro _; rfl
+    | succ r ih =>
+      intro hr
+      have h1 := hstep (siteExtra s - (r + 1)) (by omega)
+      rw [show siteExtra s - 1 - (siteExtra s - (r + 1)) = r by omega,
+        show siteExtra s - (r + 1) + 1 = siteExtra s - r by omega] at h1
+      rw [RepeatCore.endOf_some h1]
+      exact ih (by omega)
+  simpa using key (siteExtra s) le_rfl
+
 /-! ### 3. Detached state, allowed answers, causal `badNowSafe`, bad events -/
 
 structure DetState where
@@ -317,11 +398,13 @@ structure DetState where
   badNowSafe : Bool
   tag3 : List (RVal × Message × Option GoodDigest)
   tag4Ans : List (WotsLeaf × BitVec 256)
+  repFirst : List (Site × BitVec 256)
+  repMid : List (Site × Nat × BitVec 256 × BitVec 256)
 
 def initDetState : DetState :=
   { sd := [], sw := fun _ => none, sigPt := fun _ => none, log := [],
     seenCase2 := [], honestH := [], badNow := false, badNowSafe := false,
-    tag3 := [], tag4Ans := [] }
+    tag3 := [], tag4Ans := [], repFirst := [], repMid := [] }
 
 /-- Causal sync invariant: as long as `¬ BadHalfCasc st.sd`, `badNow = badNowSafe`. -/
 def SafeSync (st : DetState) : Prop := ¬ BadHalfCasc st.sd → st.badNow = st.badNowSafe
@@ -336,9 +419,15 @@ noncomputable def allowedAns {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (s
     match frame q with
     | some (s, xs) =>
         if xs = (parents s).map (labelNode ω.v) ∧ ∀ u ∈ parents s, Disclosed st.sd st.sw u then
-          some (ω.v.av s)
+          some (callAns ω.v s 0)
         else none
     | none =>
+      match repFrame q with
+      | some (s, i, x) =>
+        if x = callAns ω.v s i ∧ ∀ u ∈ parents s, Disclosed st.sd st.sw u then
+          some (callAns ω.v s (i + 1))
+        else none
+      | none =>
       match wotsFrame q with
       | some (w, c, lt, rt) =>
           if h : (st.sw w).isSome ∧ (lt, rt) = honestMsgPair ω.v w ∧
@@ -367,9 +456,26 @@ noncomputable def recordBadDet {mFts mWots : Nat} (ω : FullSecrets mFts mWots) 
       let safe : Bool := !decide (BadHalfCasc st.sd)
       match frame q with
       | some (s, xs) =>
+        if siteExtra s = 0 then
           let hit : Bool := decide (UndisclosedParentsMatch ω.v st.sd st.sw s xs) || decide (matchesSite ω.v s y)
           { st0 with badNow := st.badNow || hit, badNowSafe := st.badNowSafe || (safe && hit) }
+        else
+          let hit : Bool := decide (UndisclosedParentsMatch ω.v st.sd st.sw s xs) ||
+            decide (RepWin ω.v ((s, y) :: st.repFirst) st.repMid s)
+          { st0 with
+            badNow := st.badNow || hit
+            badNowSafe := st.badNowSafe || (safe && hit)
+            repFirst := (s, y) :: st.repFirst }
       | none =>
+        match repFrame q with
+        | some (s, i, x) =>
+          let hit : Bool := decide (x = callAns ω.v s i) ||
+            decide (RepWin ω.v st.repFirst ((s, i, x, y) :: st.repMid) s)
+          { st0 with
+            badNow := st.badNow || hit
+            badNowSafe := st.badNowSafe || (safe && hit)
+            repMid := (s, i, x, y) :: st.repMid }
+        | none =>
         if queryTag q = TAG_PRF then
           let hit : Bool := decide (extractSkSeed q = skSeedOf ω.sk)
           { st0 with badNow := st.badNow || hit, badNowSafe := st.badNowSafe || (safe && hit) }
@@ -822,6 +928,14 @@ theorem frame_none_of_hMsgFrame' {q : Query} {res : RVal × Message} (h : hMsgFr
     frame q = none :=
   frame_eq_none_of_queryTag_ne (by rw [queryTag_of_hMsgFrame h]; decide)
 
+theorem repFrame_none_of_hMsgFrame' {q : Query} {res : RVal × Message} (h : hMsgFrame q = some res) :
+    repFrame q = none :=
+  repFrame_eq_none_of_queryTag_ne (by rw [queryTag_of_hMsgFrame h]; decide)
+
+theorem repFrame_none_of_wotsFrame {q : Query} {res : WotsLeaf × Nat × Node × Node} (h : wotsFrame q = some res) :
+    repFrame q = none :=
+  repFrame_eq_none_of_queryTag_ne (by rw [queryTag_of_wotsFrame h]; decide)
+
 theorem wotsFrame_none_of_hMsgFrame' {q : Query} {res : RVal × Message} (h : hMsgFrame q = some res) :
     wotsFrame q = none := by
   have htag := queryTag_of_hMsgFrame h
@@ -831,7 +945,7 @@ theorem wotsFrame_none_of_hMsgFrame' {q : Query} {res : RVal × Message} (h : hM
 
 theorem allowedAns_of_hMsgFrame {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
     {q : Query} {res : RVal × Message} (h : hMsgFrame q = some res) : allowedAns ω st q = none := by
-  unfold allowedAns; rw [frame_none_of_hMsgFrame' h, wotsFrame_none_of_hMsgFrame' h]
+  unfold allowedAns; rw [frame_none_of_hMsgFrame' h, repFrame_none_of_hMsgFrame' h, wotsFrame_none_of_hMsgFrame' h]
 
 theorem allowedAns_eq_fullOverlay {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (base : Hash)
     (st : DetState) {q : Query} {ans : BitVec 256} (hal : allowedAns ω st q = some ans) :
@@ -849,6 +963,17 @@ theorem allowedAns_eq_fullOverlay {mFts mWots : Nat} (ω : FullSecrets mFts mWot
     unfold circuitOverlay; rw [h0]; dsimp only; rw [if_pos hcond.1]
   | none =>
     rw [h0] at hal
+    cases h1 : repFrame q with
+    | some p1 =>
+      rcases p1 with ⟨s, i, x⟩
+      rw [h1] at hal; dsimp only at hal
+      split_ifs at hal with hcond
+      injection hal with hans; subst hans
+      have htag : queryTag q = TAG_CIRCUIT := queryTag_of_repFrame h1
+      rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
+      unfold circuitOverlay; rw [h0, h1]; dsimp only; rw [if_pos hcond.1]
+    | none =>
+    rw [h1] at hal
     cases h4 : wotsFrame q with
     | some p4 =>
       rcases p4 with ⟨w, c, lt, rt⟩
@@ -881,18 +1006,25 @@ structure DetInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) :
       ∃ j, (∀ k < j, trialFromSecrets base ω m k = none) ∧ (trialFromSecrets base ω m j).isSome = true ∧
         r = rAt (rOfAns (ω.prfMsg m)) j
 
-def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop :=
-  st.badNow = false → ∀ q ∈ st.seenCase2,
+structure BadInvOk (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop where
+  seen : ∀ q ∈ st.seenCase2,
     fullOverlay base ω q = base q ∧
-    (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
+    (∀ s xs, frame q = some (s, xs) → siteExtra s = 0 → ¬ matchesSite ω.v s (base q)) ∧
+    (∀ s xs, frame q = some (s, xs) → 0 < siteExtra s → (s, base q) ∈ st.repFirst) ∧
+    (∀ s i x, repFrame q = some (s, i, x) → (s, i, x, base q) ∈ st.repMid) ∧
     (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ st.tag3) ∧
     (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ st.tag4Ans)
+  midSound : ∀ e ∈ st.repMid, e.2.2.2 = base (siteRepQuery e.1 e.2.1 e.2.2.1)
+  noWin : ∀ s, ¬ RepWin ω.v st.repFirst st.repMid s
+
+def BadInv (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : DetState) : Prop :=
+  st.badNow = false → BadInvOk ω base st
 
 theorem detInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : DetInv ω base initDetState :=
   ⟨signedConsistent_empty, fun _ _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
 
 theorem badInv_init (ω : FullSecrets M_FTS M_WOTS) (base : Hash) : BadInv ω base initDetState :=
-  fun _ _ h => (by cases h)
+  fun _ => ⟨fun _ h => (by cases h), fun _ h => (by cases h), fun s => not_repWin_nil _ _ s⟩
 
 theorem detInv_of_eq {ω : FullSecrets M_FTS M_WOTS} {base : Hash} {st st' : DetState} (hdi : DetInv ω base st)
     (hsd : st'.sd = st.sd) (hsw : st'.sw = st.sw) (hsp : st'.sigPt = st.sigPt) (hlg : st'.log = st.log) :
@@ -901,11 +1033,11 @@ theorem detInv_of_eq {ω : FullSecrets M_FTS M_WOTS} {base : Hash} {st st' : Det
 
 theorem badInv_of_eq {ω : FullSecrets M_FTS M_WOTS} {base : Hash} {st st' : DetState} (hbi : BadInv ω base st)
     (hs : st'.seenCase2 = st.seenCase2) (h3 : st'.tag3 = st.tag3) (h4 : st'.tag4Ans = st.tag4Ans)
+    (hf : st'.repFirst = st.repFirst) (hm : st'.repMid = st.repMid)
     (hb : st'.badNow = false → st.badNow = false) : BadInv ω base st' := by
-  intro hnb q hq
-  rw [hs] at hq
-  obtain ⟨a, b, c, d⟩ := hbi (hb hnb) q hq
-  exact ⟨a, b, fun r m hm => h3 ▸ c r m hm, fun w c' lt rt hw => h4 ▸ d w c' lt rt hw⟩
+  intro hnb
+  obtain ⟨h1, h2, h5⟩ := hbi (hb hnb)
+  exact ⟨by rw [hs, h3, h4, hf, hm]; exact h1, by rw [hm]; exact h2, by rw [hf, hm]; exact h5⟩
 
 theorem recordBadDet_safeSync {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState)
     (q : Query) (y : BitVec 256) (hs : SafeSync st) : SafeSync (recordBadDet ω st q y) := by
@@ -917,8 +1049,11 @@ theorem recordBadDet_safeSync {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (
     · rw [if_pos hseen]
     · rw [if_neg hseen]; dsimp only
       cases frame q with
-      | some _ => rfl
+      | some _ => dsimp only; split_ifs <;> rfl
       | none =>
+        cases repFrame q with
+        | some _ => rfl
+        | none =>
         dsimp only; split_ifs
         · rfl
         · rfl
@@ -933,8 +1068,11 @@ theorem recordBadDet_safeSync {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (
   · rw [if_pos hseen]; exact hsync
   · rw [if_neg hseen]; dsimp only
     cases frame q with
-    | some _ => dsimp only; rw [hsync, hdf]; simp
+    | some _ => dsimp only; split_ifs <;> (dsimp only; rw [hsync, hdf]; simp)
     | none =>
+      cases repFrame q with
+      | some _ => dsimp only; rw [hsync, hdf]; simp
+      | none =>
       dsimp only; split_ifs
       · dsimp only; rw [hsync, hdf]; simp
       · dsimp only; rw [hsync, hdf]; simp
@@ -956,82 +1094,151 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
   dsimp only; unfold recordBadDet
   by_cases hseen : q ∈ st.seenCase2
   · rw [if_pos hseen]
-    exact ⟨fun hnb => ⟨hnb, (hbi hnb q hseen).1⟩, hbi, rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨fun hnb => ⟨hnb, ((hbi hnb).seen q hseen).1⟩, hbi, rfl, rfl, rfl, rfl, rfl⟩
   · rw [if_neg hseen]; dsimp only
-    have hcases : ∀ (bNew bSafe : Bool) (t3 : List (RVal × Message × Option GoodDigest)) (t4 : List (WotsLeaf × BitVec 256)),
+    have hcases : ∀ (bNew bSafe : Bool) (t3 : List (RVal × Message × Option GoodDigest)) (t4 : List (WotsLeaf × BitVec 256))
+        (rf : List (Site × BitVec 256)) (rm : List (Site × Nat × BitVec 256 × BitVec 256)),
         (∀ x ∈ st.tag3, x ∈ t3) → (∀ x ∈ st.tag4Ans, x ∈ t4) →
-        ((st.badNow || bNew) = false →
-          fullOverlay base ω q = base q ∧
-          (∀ s xs, frame q = some (s, xs) → ¬ matchesSite ω.v s (base q)) ∧
+        (∀ x ∈ st.repFirst, x ∈ rf) → (∀ x ∈ st.repMid, x ∈ rm) →
+        ((st.badNow || bNew) = false → BadInvOk ω base st →
+          (fullOverlay base ω q = base q ∧
+          (∀ s xs, frame q = some (s, xs) → siteExtra s = 0 → ¬ matchesSite ω.v s (base q)) ∧
+          (∀ s xs, frame q = some (s, xs) → 0 < siteExtra s → (s, base q) ∈ rf) ∧
+          (∀ s i x, repFrame q = some (s, i, x) → (s, i, x, base q) ∈ rm) ∧
           (∀ r m, hMsgFrame q = some (r, m) → (r, m, decodeHMsgTarget (l3CarryOf ω.v) (base q)) ∈ t3) ∧
-          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ t4)) →
+          (∀ w c lt rt, wotsFrame q = some (w, c, lt, rt) → (w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) ∈ t4)) ∧
+          (∀ e ∈ rm, e.2.2.2 = base (siteRepQuery e.1 e.2.1 e.2.2.1)) ∧ ∀ s, ¬ RepWin ω.v rf rm s) →
         let st' : DetState :=
           { st with seenCase2 := q :: st.seenCase2, badNow := st.badNow || bNew,
-                    badNowSafe := st.badNowSafe || bSafe, tag3 := t3, tag4Ans := t4 }
+                    badNowSafe := st.badNowSafe || bSafe, tag3 := t3, tag4Ans := t4, repFirst := rf, repMid := rm }
         (st'.badNow = false → st.badNow = false ∧ fullOverlay base ω q = base q) ∧
         BadInv ω base st' ∧
         st'.sd = st.sd ∧ st'.sw = st.sw ∧ st'.sigPt = st.sigPt ∧ st'.log = st.log ∧
         st'.honestH = st.honestH := by
-      intro bNew bSafe t3 t4 ht3 ht4 hqProp
-      refine ⟨fun hnb => ⟨(Bool.or_eq_false_iff.mp hnb).1, (hqProp hnb).1⟩, ?_, rfl, rfl, rfl, rfl, rfl⟩
-      intro hnb q' hq'
-      have hnb0 := (Bool.or_eq_false_iff.mp hnb).1
+      intro bNew bSafe t3 t4 rf rm ht3 ht4 hrf hrm hqProp
+      refine ⟨fun hnb => ⟨(Bool.or_eq_false_iff.mp hnb).1,
+        (hqProp hnb (hbi (Bool.or_eq_false_iff.mp hnb).1)).1.1⟩, ?_, rfl, rfl, rfl, rfl, rfl⟩
+      intro hnb
+      have hok := hbi (Bool.or_eq_false_iff.mp hnb).1
+      obtain ⟨hq1, hq2, hq3⟩ := hqProp hnb hok
+      refine ⟨fun q' hq' => ?_, hq2, hq3⟩
       rcases List.mem_cons.mp hq' with rfl | hrest
-      · exact hqProp hnb
-      · obtain ⟨h1, h2, h3, h4⟩ := hbi hnb0 q' hrest
-        exact ⟨h1, h2, fun r m hm => ht3 _ (h3 r m hm), fun w c lt rt hw => ht4 _ (h4 w c lt rt hw)⟩
+      · exact hq1
+      · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := hok.seen q' hrest
+        exact ⟨h1, h2, fun s xs hf he => hrf _ (h3 s xs hf he), fun s i x hf => hrm _ (h4 s i x hf),
+          fun r m hm => ht3 _ (h5 r m hm), fun w c lt rt hw => ht4 _ (h6 w c lt rt hw)⟩
+    have hid3 : ∀ x ∈ st.tag3, x ∈ st.tag3 := fun _ h => h
+    have hid4 : ∀ x ∈ st.tag4Ans, x ∈ st.tag4Ans := fun _ h => h
+    have hidF : ∀ x ∈ st.repFirst, x ∈ st.repFirst := fun _ h => h
+    have hidM : ∀ x ∈ st.repMid, x ∈ st.repMid := fun _ h => h
     cases h0 : frame q with
     | some p0 =>
       rcases p0 with ⟨s, xs⟩; dsimp only
-      apply hcases _ _ st.tag3 st.tag4Ans (fun _ h => h) (fun _ h => h)
-      intro hnb
-      have hnb2 := (Bool.or_eq_false_iff.mp hnb).2
-      have hparF := (Bool.or_eq_false_iff.mp hnb2).1
-      have houtF := (Bool.or_eq_false_iff.mp hnb2).2
       have htag : queryTag q = TAG_CIRCUIT := queryTag_eq_zero_of_frame h0
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
+      have hrfN : repFrame q = none := repFrame_eq_none_of_frame h0
+      have hfo : ¬ UndisclosedParentsMatch ω.v st.sd st.sw s xs → fullOverlay base ω q = base q := by
+        intro hparF
+        rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
         unfold circuitOverlay; rw [h0]; dsimp only
         by_cases hxs : xs = (parents s).map (labelNode ω.v)
         · exfalso
           have hnotAll : ¬ ∀ u ∈ parents s, Disclosed st.sd st.sw u := by
             intro hall; unfold allowedAns at hnone; rw [h0] at hnone; dsimp only at hnone
             rw [if_pos ⟨hxs, hall⟩] at hnone; cases hnone
-          have hm := undisclosedParentsMatch_of_canonical (sd := st.sd) (sw := st.sw) hxs hnotAll
-          simp [hm] at hparF
+          exact hparF (undisclosedParentsMatch_of_canonical (sd := st.sd) (sw := st.sw) hxs hnotAll)
         · rw [if_neg hxs]
-      · intro s' xs' h0'
-        rw [h0] at h0'; injection h0' with hp; rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
-        simpa using houtF
-      · intro r m hm
+      have hno3 : ∀ r m, hMsgFrame q ≠ some (r, m) := fun r m hm => by
         have := queryTag_of_hMsgFrame hm; rw [htag] at this; simp [TAG_CIRCUIT, TAG_H_MSG] at this
-      · intro w c lt rt hw
+      have hno4 : ∀ w c lt rt, wotsFrame q ≠ some (w, c, lt, rt) := fun w c lt rt hw => by
         have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_CIRCUIT, TAG_H_WOTS] at this
+      by_cases hex : siteExtra s = 0
+      · rw [if_pos hex]
+        apply hcases _ _ st.tag3 st.tag4Ans st.repFirst st.repMid hid3 hid4 hidF hidM
+        intro hnb hok
+        have hnb2 := (Bool.or_eq_false_iff.mp hnb).2
+        have hparF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).1
+        have houtF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).2
+        refine ⟨⟨hfo hparF, ?_, ?_, (fun s i x h => by rw [hrfN] at h; cases h),
+          (fun r m hm => absurd hm (hno3 r m)), (fun w c lt rt hw => absurd hw (hno4 w c lt rt))⟩,
+          hok.midSound, hok.noWin⟩
+        · intro s' xs' h0' _
+          rw [h0] at h0'; injection h0' with hp; rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
+          exact houtF
+        · intro s' xs' h0' hpos
+          rw [h0] at h0'; injection h0' with hp; rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
+          omega
+      · rw [if_neg hex]
+        apply hcases _ _ st.tag3 st.tag4Ans ((s, base q) :: st.repFirst) st.repMid hid3 hid4
+          (fun _ h => List.mem_cons_of_mem _ h) hidM
+        intro hnb hok
+        have hnb2 := (Bool.or_eq_false_iff.mp hnb).2
+        have hparF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).1
+        have hwinF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).2
+        refine ⟨⟨hfo hparF, ?_, ?_, (fun s i x h => by rw [hrfN] at h; cases h),
+          (fun r m hm => absurd hm (hno3 r m)), (fun w c lt rt hw => absurd hw (hno4 w c lt rt))⟩,
+          hok.midSound, fun t => ?_⟩
+        · intro s' xs' h0' hz
+          rw [h0] at h0'; injection h0' with hp; rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
+          exact absurd hz hex
+        · intro s' xs' h0' _
+          rw [h0] at h0'; injection h0' with hp; rcases Prod.mk.inj hp with ⟨rfl, rfl⟩
+          exact List.mem_cons_self
+        · by_cases hts : t = s
+          · rw [hts]; exact hwinF
+          · rw [repWin_cons_first_ne _ hts]; exact hok.noWin t
+    | none =>
+    cases hr : repFrame q with
+    | some pr =>
+      rcases pr with ⟨s, i, x⟩; dsimp only
+      have htag : queryTag q = TAG_CIRCUIT := queryTag_of_repFrame hr
+      apply hcases _ _ st.tag3 st.tag4Ans st.repFirst ((s, i, x, base q) :: st.repMid) hid3 hid4 hidF
+        (fun _ h => List.mem_cons_of_mem _ h)
+      intro hnb hok
+      have hnb2 := (Bool.or_eq_false_iff.mp hnb).2
+      have hxF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).1
+      have hwinF := of_decide_eq_false (Bool.or_eq_false_iff.mp hnb2).2
+      refine ⟨⟨?_, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), ?_,
+        (fun r m hm => by have := queryTag_of_hMsgFrame hm; rw [htag] at this; simp [TAG_CIRCUIT, TAG_H_MSG] at this),
+        (fun w c lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_CIRCUIT, TAG_H_WOTS] at this)⟩,
+        ?_, fun t => ?_⟩
+      · rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; simp [TAG_CIRCUIT])]
+        unfold circuitOverlay; rw [h0, hr]; dsimp only; rw [if_neg hxF]
+      · intro s' i' x' h'
+        rw [hr] at h'; injection h' with hp
+        obtain ⟨rfl, hp2⟩ := Prod.mk.inj hp; obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp2
+        exact List.mem_cons_self
+      · intro e he
+        rcases List.mem_cons.mp he with rfl | he'
+        · exact congrArg base (siteRepQuery_of_repFrame hr).1
+        · exact hok.midSound e he'
+      · by_cases hts : t = s
+        · rw [hts]; exact hwinF
+        · rw [repWin_cons_mid_ne _ hts]; exact hok.noWin t
     | none =>
       by_cases htag1 : queryTag q = TAG_PRF
       · rw [if_pos htag1]
-        apply hcases _ _ st.tag3 st.tag4Ans (fun _ h => h) (fun _ h => h)
-        intro hnb
+        apply hcases _ _ st.tag3 st.tag4Ans st.repFirst st.repMid hid3 hid4 hidF hidM
+        intro hnb hok
         have hskNe : extractSkSeed q ≠ skSeedOf ω.sk := by simpa using (Bool.or_eq_false_iff.mp hnb).2
-        refine ⟨?_, (fun s xs h => by rw [h0] at h; cases h),
+        refine ⟨⟨?_, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), (fun s i x h => by rw [hr] at h; cases h),
           (fun r m hm => by have := queryTag_of_hMsgFrame hm; rw [htag1] at this; simp [TAG_PRF, TAG_H_MSG] at this),
-          (fun w c lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag1] at this; simp [TAG_PRF, TAG_H_WOTS] at this)⟩
+          (fun w c lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag1] at this; simp [TAG_PRF, TAG_H_WOTS] at this)⟩, hok.midSound, hok.noWin⟩
         rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag1]; simp [TAG_PRF])]
         unfold circuitOverlay
         have hprfNone : prfFrame (skSeedOf ω.sk) q = none := by
           cases hp : prfFrame (skSeedOf ω.sk) q with
           | none => rfl
           | some r => exact absurd (extractSkSeed_of_prfFrame hp).2 hskNe
-        rw [h0, hprfNone]
+        rw [h0, hr, hprfNone]
       · rw [if_neg htag1]
         by_cases htag2 : queryTag q = TAG_PRF_MSG
         · rw [if_pos htag2]
-          apply hcases _ _ st.tag3 st.tag4Ans (fun _ h => h) (fun _ h => h)
-          intro hnb
+          apply hcases _ _ st.tag3 st.tag4Ans st.repFirst st.repMid hid3 hid4 hidF hidM
+          intro hnb hok
           have hskNe : extractSkPrf q ≠ skPrfOf ω.sk := by simpa using (Bool.or_eq_false_iff.mp hnb).2
-          refine ⟨?_, (fun s xs h => by rw [h0] at h; cases h),
+          refine ⟨⟨?_, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), (fun s i x h => by rw [hr] at h; cases h),
             (fun r m hm => by have := queryTag_of_hMsgFrame hm; rw [htag2] at this; simp [TAG_PRF_MSG, TAG_H_MSG] at this),
-            (fun w c lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag2] at this; simp [TAG_PRF_MSG, TAG_H_WOTS] at this)⟩
+            (fun w c lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag2] at this; simp [TAG_PRF_MSG, TAG_H_WOTS] at this)⟩, hok.midSound, hok.noWin⟩
           have h2 : prfMsgFrame (skPrfOf ω.sk) q = none := by
             cases hp : prfMsgFrame (skPrfOf ω.sk) q with
             | none => rfl | some m => exact absurd (queryTag_of_prfMsgFrame hp).2 hskNe
@@ -1041,34 +1248,34 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
           have h1 : prfFrame (skSeedOf ω.sk) q = none := by
             cases hp : prfFrame (skSeedOf ω.sk) q with
             | none => rfl | some r => have := queryTag_eq_prf_of_prfFrame hp; rw [htag2] at this; simp [TAG_PRF_MSG, TAG_PRF] at this
-          unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h0, h1]
+          unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h0, hr, h1]
         · rw [if_neg htag2]
           cases h3 : hMsgFrame q with
           | some p3 =>
             rcases p3 with ⟨r, msg⟩; dsimp only
             have hgoal := hcases false false ((r, msg, decodeHMsgTarget (l3CarryOf ω.v) (base q)) :: st.tag3) st.tag4Ans
-              (fun _ h => List.mem_cons_of_mem _ h) (fun _ h => h) (by
-                intro _
+              st.repFirst st.repMid (fun _ h => List.mem_cons_of_mem _ h) hid4 hidF hidM (by
+                intro _ hok
                 have htag : queryTag q = TAG_H_MSG := queryTag_of_hMsgFrame h3
-                refine ⟨fullOverlay_of_hMsgFrame base ω h3, (fun s xs h => by rw [h0] at h; cases h),
+                refine ⟨⟨fullOverlay_of_hMsgFrame base ω h3, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), (fun s i x h => by rw [hr] at h; cases h),
                   (fun r' m' hm => by
                     rw [h3] at hm; injection hm with hp
                     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hp; exact List.mem_cons_self),
-                  (fun w c' lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_H_MSG, TAG_H_WOTS] at this)⟩)
+                  (fun w c' lt rt hw => by have := queryTag_of_wotsFrame hw; rw [htag] at this; simp [TAG_H_MSG, TAG_H_WOTS] at this)⟩, hok.midSound, hok.noWin⟩)
             simpa only [Bool.or_false] using hgoal
           | none =>
             cases h4 : wotsFrame q with
             | some p4 =>
               rcases p4 with ⟨w, c, lt, rt⟩; dsimp only
               apply hcases _ _ st.tag3 ((w, (carryShift w.l.val (auth0CarryOf ω.v w)).symm (base q)) :: st.tag4Ans)
-                (fun _ h => h) (fun _ h => List.mem_cons_of_mem _ h)
-              intro hnb
+                st.repFirst st.repMid hid3 (fun _ h => List.mem_cons_of_mem _ h) hidF hidM
+              intro hnb hok
               have hndNot : ¬ (st.sw w = none ∧ (lt, rt) = honestMsgPair ω.v w) := by
                 simpa using (Bool.or_eq_false_iff.mp hnb).2
-              refine ⟨?_, (fun s xs h => by rw [h0] at h; cases h),
+              refine ⟨⟨?_, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), (fun s i x h => by rw [hr] at h; cases h),
                 (fun r' m' hm => by rw [h3] at hm; cases hm),
                 (fun w' c' lt' rt' hw' => by
-                  rw [h4] at hw'; injection hw' with hp; rw [(Prod.mk.inj hp).1]; exact List.mem_cons_self)⟩
+                  rw [h4] at hw'; injection hw' with hp; rw [(Prod.mk.inj hp).1]; exact List.mem_cons_self)⟩, hok.midSound, hok.noWin⟩
               rw [fullOverlay_of_wotsFrame base ω h4]
               have hnot : ¬ ((lt, rt) = honestMsgPair ω.v w ∧ inSearchPrefix (decodeHWots0 w.l.val)
                   (htSearchCap M_WOTS w.l.val) (vecPrefix (htSearchCap M_WOTS w.l.val)
@@ -1077,7 +1284,7 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
                 cases hsw : st.sw w with
                 | none => exact hndNot ⟨hsw, hpair⟩
                 | some p =>
-                  unfold allowedAns at hnone; rw [h0, h4] at hnone; dsimp only at hnone
+                  unfold allowedAns at hnone; rw [h0, hr, h4] at hnone; dsimp only at hnone
                   rw [dif_pos ⟨by rw [hsw]; rfl, hpair, hpref⟩] at hnone; cases hnone
               rw [dif_neg hnot]
             | none =>
@@ -1088,15 +1295,16 @@ theorem recordBadDet_step (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (st : De
                 cases hp : prfFrame (skSeedOf ω.sk) q with
                 | none => rfl | some r => exact absurd (queryTag_eq_prf_of_prfFrame hp) htag1
               have hfo : fullOverlay base ω q = base q := by
-                unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h0, h1]
+                unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [h0, hr, h1]
               dsimp only
               refine ⟨fun hnb => ⟨hnb, hfo⟩, ?_, rfl, rfl, rfl, rfl, rfl⟩
-              intro hnb q' hq'
+              intro hnb
+              refine ⟨fun q' hq' => ?_, (hbi hnb).midSound, (hbi hnb).noWin⟩
               rcases List.mem_cons.mp hq' with rfl | hrest
-              · exact ⟨hfo, (fun s xs h => by rw [h0] at h; cases h),
+              · exact ⟨hfo, (fun s xs h => by rw [h0] at h; cases h), (fun s xs h => by rw [h0] at h; cases h), (fun s i x h => by rw [hr] at h; cases h),
                   (fun r m h => by rw [h3] at h; cases h),
                   (fun w c lt rt h => by rw [h4] at h; cases h)⟩
-              · exact hbi hnb q' hrest
+              · exact (hbi hnb).seen q' hrest
 
 theorem recordBadDet_badNow_mono {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
     (st : DetState) (q : Query) (y : BitVec 256) (h : st.badNow = true) :
@@ -1106,8 +1314,11 @@ theorem recordBadDet_badNow_mono {mFts mWots : Nat} (ω : FullSecrets mFts mWots
   · rw [if_pos hs]; exact h
   · rw [if_neg hs]; dsimp only
     cases frame q with
-    | some _ => simp [h]
+    | some _ => dsimp only; split_ifs <;> simp [h]
     | none =>
+      cases repFrame q with
+      | some _ => simp [h]
+      | none =>
       dsimp only; split_ifs
       · simp [h]
       · simp [h]
@@ -1127,45 +1338,39 @@ theorem recordBadDet_seen {mFts mWots : Nat} (ω : FullSecrets mFts mWots)
     (∀ x ∈ st.seenCase2, x ∈ (recordBadDet ω st q y).seenCase2) ∧
     q ∈ (recordBadDet ω st q y).seenCase2 ∧
     (recordBadDet ω st q y).honestH = st.honestH := by
-  unfold recordBadDet
-  by_cases hs : q ∈ st.seenCase2
-  · rw [if_pos hs]; exact ⟨fun x hx => hx, hs, rfl⟩
-  · rw [if_neg hs]; dsimp only
-    refine ⟨?_, ?_, ?_⟩
-    · intro x hx; split
-      · exact List.mem_cons_of_mem _ hx
-      · split_ifs
-        · exact List.mem_cons_of_mem _ hx
-        · exact List.mem_cons_of_mem _ hx
-        · split
-          · exact List.mem_cons_of_mem _ hx
-          · split <;> exact List.mem_cons_of_mem _ hx
-    · split
-      · exact List.mem_cons_self
-      · split_ifs
-        · exact List.mem_cons_self
-        · exact List.mem_cons_self
-        · split
-          · exact List.mem_cons_self
-          · split <;> exact List.mem_cons_self
-    · split
-      · rfl
-      · split_ifs
-        · rfl
-        · rfl
-        · split
-          · rfl
-          · split <;> rfl
+  have key : (q ∈ st.seenCase2 ∧ recordBadDet ω st q y = st) ∨
+      ((recordBadDet ω st q y).seenCase2 = q :: st.seenCase2 ∧
+        (recordBadDet ω st q y).honestH = st.honestH) := by
+    unfold recordBadDet
+    by_cases hs : q ∈ st.seenCase2
+    · rw [if_pos hs]; exact Or.inl ⟨hs, rfl⟩
+    · rw [if_neg hs]; dsimp only
+      right
+      cases frame q with
+      | some _ => dsimp only; split_ifs <;> exact ⟨rfl, rfl⟩
+      | none =>
+        cases repFrame q with
+        | some _ => exact ⟨rfl, rfl⟩
+        | none =>
+          dsimp only; split_ifs
+          · exact ⟨rfl, rfl⟩
+          · exact ⟨rfl, rfl⟩
+          · cases hMsgFrame q with
+            | some _ => exact ⟨rfl, rfl⟩
+            | none => cases wotsFrame q <;> exact ⟨rfl, rfl⟩
+  rcases key with ⟨hs, he⟩ | ⟨h1, h2⟩
+  · rw [he]; exact ⟨fun _ h => h, hs, rfl⟩
+  · rw [h1]; exact ⟨fun _ h => List.mem_cons_of_mem _ h, List.mem_cons_self, h2⟩
 
 theorem signFromFound_fields {mFts mWots : Nat} (ω : FullSecrets mFts mWots) (st : DetState) (msg : Message)
     (found : Option (Nat × GoodDigest)) :
     let st' := (signFromFound ω st msg found).2
     st'.seenCase2 = st.seenCase2 ∧ st'.tag3 = st.tag3 ∧ st'.tag4Ans = st.tag4Ans ∧ st'.honestH = st.honestH ∧
-      (st'.badNow = false → st.badNow = false) := by
+      (st'.badNow = false → st.badNow = false) ∧ st'.repFirst = st.repFirst ∧ st'.repMid = st.repMid := by
   dsimp only; unfold signFromFound
   rcases found with _ | ⟨j, gd⟩
-  · exact ⟨rfl, rfl, rfl, rfl, id⟩
-  · dsimp only; split <;> exact ⟨rfl, rfl, rfl, rfl, id⟩
+  · exact ⟨rfl, rfl, rfl, rfl, id, rfl, rfl⟩
+  · dsimp only; split <;> exact ⟨rfl, rfl, rfl, rfl, id, rfl, rfl⟩
 
 private theorem log_contains_mono {log : SigningLog M167Sizes} (x : SigningLog M167Sizes) {m : Message}
     {s' : Sig} (h : log.Contains m s') : (log ++ x).Contains m s' := by
@@ -1178,10 +1383,10 @@ theorem detInv_signStepDetFixed (ω : FullSecrets M_FTS M_WOTS) (base : Hash) (s
   set found := evalWithAnswerFn base (prSearch ω msg M_FTS 0) with hfound
   set st0 : DetState := { st with honestH := queriedOn base (prSearch ω msg M_FTS 0) ++ st.honestH }
   have hdi0 : DetInv ω base st0 := ⟨hdi.hcons, hdi.hswRaw, hdi.hsig⟩
-  have hbi0 : BadInv ω base st0 := hbi
+  have hbi0 : BadInv ω base st0 := badInv_of_eq hbi rfl rfl rfl rfl rfl id
   change DetInv ω base (signFromFound ω st0 msg found).2 ∧ BadInv ω base (signFromFound ω st0 msg found).2
-  obtain ⟨hs1, ht31, ht41, _, hb1⟩ := signFromFound_fields ω st0 msg found
-  refine ⟨?_, badInv_of_eq hbi0 hs1 ht31 ht41 hb1⟩
+  obtain ⟨hs1, ht31, ht41, _, hb1, hf1, hm1⟩ := signFromFound_fields ω st0 msg found
+  refine ⟨?_, badInv_of_eq hbi0 hs1 ht31 ht41 hf1 hm1 hb1⟩
   rcases hfEq : found with _ | ⟨j, gd⟩
   · have hst : (signFromFound ω st0 msg none).2 = { st0 with log := st0.log ++ [⟨msg, none⟩] } := rfl
     rw [hst]

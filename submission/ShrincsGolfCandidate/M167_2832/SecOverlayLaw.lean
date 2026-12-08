@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.M167_2832.SecOverlay
+import ShrincsGolfCandidate.M167_2832.SecOverlayRep
 import ShrincsGolfCandidate.M167_2832.Pis2Sampler
 
 /-!
@@ -28,15 +28,6 @@ set_option maxRecDepth 65536
 set_option maxHeartbeats 1200000
 
 attribute [local irreducible] M_WOTS sampleVec firstSome overlaySearchAux patchAt
-
-private def layer0 (D : Finset Query) (sv : Seed → BitVec 128) (av : Site → BitVec 256)
-    (L : List Site) (g : D → BitVec 256) : D → BitVec 256 :=
-  match L with
-  | [] => g
-  | s :: rest =>
-      let g0 := layer0 D sv av rest g
-      let cq := canonicalQuery ⟨sv, av⟩ s
-      if hq : cq ∈ D then Function.update g0 ⟨cq, hq⟩ (av s) else g0
 
 private def layer2 (D : Finset Query) (skPrf : BitVec 128)
     (prfMsg : Message → BitVec 256) (L : List Message) (g : D → BitVec 256) : D → BitVec 256 :=
@@ -192,50 +183,6 @@ private theorem layer2_apply_eq (D : Finset Query) (skPrf : BitVec 128)
         have hne : msg' ≠ msg := fun heq => by
           subst heq; exact hq (wirePrfMsg_of_prfMsgFrame hp)
         simp [hne]
-
-private theorem layer0_apply_eq (D : Finset Query) (sv : Seed → BitVec 128) (av : Site → BitVec 256)
-    (L : List Site) (g : D → BitVec 256) (q : D) :
-    layer0 D sv av L g q =
-      match frame q.val with
-      | some (s, xs) =>
-          if s ∈ L ∧ xs = (parents s).map (labelNode ⟨sv, av⟩) then av s else g q
-      | none => g q := by
-  induction L with
-  | nil =>
-    unfold layer0
-    cases frame q.val <;> simp
-  | cons s rest ih =>
-    unfold layer0; dsimp only
-    by_cases hq : q.val = canonicalQuery ⟨sv, av⟩ s
-    · have hmem : canonicalQuery ⟨sv, av⟩ s ∈ D := hq ▸ q.property
-      have hqSub : q = ⟨canonicalQuery ⟨sv, av⟩ s, hmem⟩ := Subtype.ext hq
-      have hfr : frame q.val = some (s, (parents s).map (labelNode ⟨sv, av⟩)) := by
-        rw [hq]; exact frame_siteQuery s _ (List.length_map _)
-      rw [dif_pos hmem, hfr]; dsimp only; rw [if_pos ⟨List.mem_cons_self, rfl⟩, hqSub, Function.update_self]
-    · have hupd : (if h : canonicalQuery ⟨sv, av⟩ s ∈ D then
-          Function.update (layer0 D sv av rest g) ⟨canonicalQuery ⟨sv, av⟩ s, h⟩ (av s)
-          else layer0 D sv av rest g) q = layer0 D sv av rest g q := by
-        by_cases hmem : canonicalQuery ⟨sv, av⟩ s ∈ D
-        · rw [dif_pos hmem]
-          exact Function.update_of_ne (fun he : q = ⟨canonicalQuery ⟨sv, av⟩ s, hmem⟩ => hq (congrArg Subtype.val he)) _ _
-        · rw [dif_neg hmem]
-      rw [hupd, ih]
-      cases hfr : frame q.val with
-      | none => rfl
-      | some p =>
-        rcases p with ⟨s', xs'⟩
-        by_cases heq : s' = s ∧ xs' = (parents s).map (labelNode ⟨sv, av⟩)
-        · rcases heq with ⟨rfl, rfl⟩
-          exact absurd (siteQuery_of_frame hfr).1 hq
-        · have hiff : (s' ∈ s :: rest ∧ xs' = (parents s').map (labelNode ⟨sv, av⟩)) ↔
-              (s' ∈ rest ∧ xs' = (parents s').map (labelNode ⟨sv, av⟩)) := by
-            constructor
-            · rintro ⟨hmem, hxs⟩
-              rcases List.mem_cons.mp hmem with rfl | hr
-              · exact absurd ⟨rfl, hxs⟩ heq
-              · exact ⟨hr, hxs⟩
-            · rintro ⟨hr, hxs⟩; exact ⟨List.mem_cons_of_mem s hr, hxs⟩
-          simp only [hiff]
 
 private def layer1 (D : Finset Query) (skSeed : BitVec 128) (sv : Seed → BitVec 128)
     (Q1 : List Query) (g : D → BitVec 256) : D → BitVec 256 :=
@@ -621,16 +568,6 @@ private theorem layer2_of_none (D : Finset Query) (skPrf : BitVec 128)
     layer2 D skPrf prfMsg L g q = g q := by
   rw [layer2_apply_eq, h]
 
-private theorem layer0_of_none (D : Finset Query) (sv : Seed → BitVec 128) (av : Site → BitVec 256)
-    (L : List Site) (g : D → BitVec 256) {q : D} (h : frame q.val = none) :
-    layer0 D sv av L g q = g q := by
-  rw [layer0_apply_eq, h]
-
-private theorem layer0_congr_at (D : Finset Query) (sv : Seed → BitVec 128) (av : Site → BitVec 256)
-    (L : List Site) {g1 g2 : D → BitVec 256} {q : D} (hg : g1 q = g2 q) :
-    layer0 D sv av L g1 q = layer0 D sv av L g2 q := by
-  rw [layer0_apply_eq, layer0_apply_eq, hg]
-
 private theorem layer2_congr_at (D : Finset Query) (skPrf : BitVec 128)
     (prfMsg : Message → BitVec 256) (L : List Message) {g1 g2 : D → BitVec 256} {q : D} (hg : g1 q = g2 q) :
     layer2 D skPrf prfMsg L g1 q = layer2 D skPrf prfMsg L g2 q := by
@@ -691,98 +628,6 @@ private theorem peel_layer2 {α : Type} (D : Finset Query) (skPrf : BitVec 128)
         rw [evalSPMF_bind_const_of_probFailure_zero ($ᵗ BitVec 256) (by simp)]
     rw [evalSPMF_bind_congr' _ hinner]
     exact ih hndRest k
-
-private theorem peel_layer0 {α : Type} (D : Finset Query) (sv : Seed → BitVec 128)
-    (L : List Site) (hnd : L.Nodup)
-    (hpw : L.Pairwise (fun s1 s2 => labelDepth (.inr s2) ≤ labelDepth (.inr s1)))
-    (k : (D → BitVec 256) → ProbComp α) :
-    𝒮[sampleFn L 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
-      tableDraw D >>= fun g => k (layer0 D sv av L g)] =
-    𝒮[tableDraw D >>= k] := by
-  induction L generalizing k with
-  | nil => simp [sampleFn, layer0]
-  | cons s rest ih =>
-    rw [List.nodup_cons] at hnd
-    rw [List.pairwise_cons] at hpw
-    rcases hnd with ⟨hsNot, hndRest⟩
-    rcases hpw with ⟨hsMax, hpwRest⟩
-    simp only [sampleFn, layer0, bind_assoc, pure_bind]
-    have hnotPar : ∀ s' ∈ rest, Sum.inr s ∉ parents s' := fun s' hs' hpar => by
-      have hlt := labelDepth_parent_lt s' hpar
-      have hle := hsMax s' hs'
-      omega
-    have hnotParSelf : Sum.inr s ∉ parents s := fun hpar => by
-      have hlt := labelDepth_parent_lt s hpar
-      omega
-    have hcqSelf : ∀ (v : BitVec 256) (fav : Site → BitVec 256),
-        canonicalQuery ⟨sv, Function.update fav s v⟩ s = canonicalQuery ⟨sv, fav⟩ s := by
-      intro v fav
-      unfold canonicalQuery
-      congr 1
-      apply List.map_congr_left
-      intro u hu
-      cases u with
-      | inl sd => rfl
-      | inr p =>
-        have hne : p ≠ s := fun h => hnotParSelf (h ▸ hu)
-        simp only [labelNode, Function.update_of_ne hne]
-    have hEqRest : ∀ (v : BitVec 256) (fav : Site → BitVec 256) (g : D → BitVec 256),
-        layer0 D sv (Function.update fav s v) rest g = layer0 D sv fav rest g := by
-      intro v fav g; funext q
-      rw [layer0_apply_eq, layer0_apply_eq]
-      cases frame q.val with
-      | none => rfl
-      | some p =>
-        rcases p with ⟨s', xs'⟩
-        by_cases hmem : s' ∈ rest
-        · have hne : s' ≠ s := fun h => hsNot (h ▸ hmem)
-          have hmap : (parents s').map (labelNode ⟨sv, Function.update fav s v⟩) =
-              (parents s').map (labelNode ⟨sv, fav⟩) := by
-            apply List.map_congr_left; intro u hu
-            cases u with
-            | inl sd => rfl
-            | inr sp =>
-              have hne' : sp ≠ s := fun h => hnotPar s' hmem (h ▸ hu)
-              simp only [labelNode, Function.update_of_ne hne']
-          simp only [hmem, true_and, hmap, Function.update_of_ne hne]
-        · simp [hmem]
-    simp_rw [Function.update_self, hcqSelf, hEqRest]
-    rw [evalSPMF_bind_bind_swap]
-    have hinner : ∀ (fav : Site → BitVec 256),
-        𝒮[($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun v =>
-          tableDraw D >>= fun g =>
-          k (if hq : canonicalQuery ⟨sv, fav⟩ s ∈ D then
-              Function.update (layer0 D sv fav rest g) ⟨canonicalQuery ⟨sv, fav⟩ s, hq⟩ v
-            else layer0 D sv fav rest g)] =
-        𝒮[tableDraw D >>= fun g => k (layer0 D sv fav rest g)] := by
-      intro fav
-      set cq := canonicalQuery ⟨sv, fav⟩ s
-      by_cases hmem : cq ∈ D
-      · simp only [hmem, ↓reduceDIte]
-        have hcomm : ∀ (v : BitVec 256) (g : D → BitVec 256),
-            Function.update (layer0 D sv fav rest g) ⟨cq, hmem⟩ v =
-            layer0 D sv fav rest (Function.update g ⟨cq, hmem⟩ v) := by
-          intro v g; funext q
-          by_cases hq : q = ⟨cq, hmem⟩
-          · subst hq
-            have hfr : frame cq = some (s, (parents s).map (labelNode ⟨sv, fav⟩)) :=
-              frame_siteQuery s _ (List.length_map _)
-            rw [Function.update_self, layer0_apply_eq, hfr]
-            simp only [hsNot, false_and, ↓reduceIte, Function.update_self]
-          · rw [Function.update_of_ne hq, layer0_apply_eq, layer0_apply_eq]
-            cases frame q.val with
-            | none => exact (Function.update_of_ne hq v g).symm
-            | some p =>
-              rcases p with ⟨s', xs'⟩
-              by_cases hm' : s' ∈ rest ∧ xs' = (parents s').map (labelNode ⟨sv, fav⟩)
-              · simp [hm']
-              · simp [hm', Function.update_of_ne hq]
-        simp_rw [hcomm]
-        exact tableDraw_update_absorb D cq hmem (fun g => k (layer0 D sv fav rest g))
-      · simp only [hmem, ↓reduceDIte]
-        rw [evalSPMF_bind_const_of_probFailure_zero ($ᵗ BitVec 256) (by simp)]
-    rw [evalSPMF_bind_congr' _ hinner]
-    exact ih hndRest hpwRest k
 
 /-! ### PIS-2 PRF layer (D7) -/
 
@@ -882,7 +727,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
     (fun q : D => fullOverlay (extend D ∅ g) ω q.val) =
       layer4 mWots D (honestMsgPair ω.v) (auth0CarryOf ω.v) ω.wotsRaw (listWots D)
         (layer2 D (skPrfOf ω.sk) ω.prfMsg (listMsg D)
-          (layer0 D ω.v.sv ω.v.av (listSite D)
+          (layerCalls D ω.v
             (layer1PIS D (skSeedOf ω.sk) ω.v.sv
               ((D.filter fun q => (prfFrame (skSeedOf ω.sk) q).isSome).toList) g))) := by
   classical
@@ -904,9 +749,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
     | some p4 =>
       rcases p4 with ⟨w, c, lt, rt⟩
       have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame h4
-      have h0 : frame q.val = none := by
-        cases h : frame q.val with | none => rfl | some rr =>
-          have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_CIRCUIT] at this
+      have h0 : queryTag q.val ≠ TAG_CIRCUIT := by rw [htag]; decide
       have h1 : prfFrame (skSeedOf ω.sk) q.val = none := by
         cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
           have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF] at this
@@ -925,7 +768,7 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
           (vecPrefix (htSearchCap mWots w.l.val) (htSearchCap_le mWots w.l.val) (ω.wotsRaw w)) c
       · rw [dif_pos hc, dif_pos ⟨hw, hc.1, hprefEq.mpr hc.2⟩]
       · rw [dif_neg hc, dif_neg (fun h => hc ⟨h.2.1, hprefEq.mp h.2.2⟩), hext,
-            layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
+            layer2_of_none _ _ _ _ _ h2, layerCalls_of_tag _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
     | none =>
       rw [layer4_of_none hmWots _ _ _ _ _ _ h4, layer2_of_none _ _ _ _ _ h2]
       have hfo : fullOverlay (extend D ∅ g) ω q.val = circuitOverlay (extend D ∅ g) (skSeedOf ω.sk) ω.v q.val := by
@@ -937,22 +780,67 @@ private theorem fullOverlay_eq_layers {mFts mWots : Nat}
         rcases p0 with ⟨s, xs⟩
         have h1 : prfFrame (skSeedOf ω.sk) q.val = none := prfFrame_eq_none_of_frame h0
         have hs : s ∈ listSite D := (mem_listSite D s).mpr (mem_domSite_of_frame q.property h0)
-        rw [layer0_apply_eq, h0]; dsimp only
+        dsimp only
         by_cases hxs : xs = (parents s).map (labelNode ω.v)
-        · rw [if_pos hxs, if_pos ⟨hs, hxs⟩]
-        · rw [if_neg hxs, if_neg (fun h => hxs h.2), layer1PIS_of_none _ _ _ Q1 _ h1, hext]
+        · rw [if_pos hxs]
+          exact (layerCalls_of_call D ω.v _ hs (Nat.zero_le _) ((siteQuery_of_frame h0).1.trans (by rw [hxs]; rfl))).symm
+        · rw [if_neg hxs, layerCalls_of_not, layer1PIS_of_none _ _ _ Q1 _ h1, hext]
+          intro t j _ he
+          cases j with
+          | zero =>
+            rw [he, show frame (callLoc ω.v t 0) = some (t, (parents t).map (labelNode ω.v)) from
+              frame_siteQuery t _ (List.length_map _)] at h0
+            obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h0)
+            exact hxs rfl
+          | succ j =>
+            rw [he, show frame (callLoc ω.v t (j + 1)) = none from frame_siteRepQuery t j _] at h0
+            cases h0
       | none =>
-        rw [layer0_of_none _ _ _ _ _ h0]
-        cases h1 : prfFrame (skSeedOf ω.sk) q.val with
-        | some p1 =>
-          have hmemQ1 : q.val ∈ Q1 := by
-            simp only [Q1, Finset.mem_toList, Finset.mem_filter, q.property, h1, Option.isSome_some, and_self]
-          rcases p1 with ⟨s0, os1⟩
-          simp only [layer1PIS, if_pos hmemQ1, h1, hext]
+        cases hr : repFrame q.val with
+        | some pr =>
+          rcases pr with ⟨s, i, x⟩
+          have h1 : prfFrame (skSeedOf ω.sk) q.val = none := by
+            cases h : prfFrame (skSeedOf ω.sk) q.val with | none => rfl | some rr =>
+              have := queryTag_eq_prf_of_prfFrame h; rw [queryTag_of_repFrame hr] at this
+              simp [TAG_CIRCUIT, TAG_PRF] at this
+          have hs : s ∈ listSite D := (mem_listSite D s).mpr (mem_domSite_of_repFrame q.property hr)
+          obtain ⟨hq, hi⟩ := siteRepQuery_of_repFrame hr
+          dsimp only
+          by_cases hx : x = callAns ω.v s i
+          · rw [if_pos hx]
+            exact (layerCalls_of_call D ω.v _ hs hi (hq.trans (by rw [hx]; rfl))).symm
+          · rw [if_neg hx, layerCalls_of_not, layer1PIS_of_none _ _ _ Q1 _ h1, hext]
+            intro t j hj he
+            cases j with
+            | zero =>
+              rw [he, show frame (callLoc ω.v t 0) = some (t, (parents t).map (labelNode ω.v)) from
+                frame_siteQuery t _ (List.length_map _)] at h0
+              cases h0
+            | succ j =>
+              obtain ⟨rfl, rfl, hxx⟩ := siteRepQuery_inj hi hj (hq.symm.trans he)
+              exact hx hxx
         | none =>
-          rw [layer1PIS_of_none _ _ _ Q1 _ h1, hext]
+          rw [layerCalls_of_not]
+          · cases h1 : prfFrame (skSeedOf ω.sk) q.val with
+            | some p1 =>
+              have hmemQ1 : q.val ∈ Q1 := by
+                simp only [Q1, Finset.mem_toList, Finset.mem_filter, q.property, h1, Option.isSome_some, and_self]
+              rcases p1 with ⟨s0, os1⟩
+              simp only [layer1PIS, if_pos hmemQ1, h1, hext]
+            | none =>
+              rw [layer1PIS_of_none _ _ _ Q1 _ h1, hext]
+          · intro t j hj he
+            cases j with
+            | zero =>
+              rw [he, show frame (callLoc ω.v t 0) = some (t, (parents t).map (labelNode ω.v)) from
+                frame_siteQuery t _ (List.length_map _)] at h0
+              cases h0
+            | succ j =>
+              rw [he, show repFrame (callLoc ω.v t (j + 1)) = some (t, j, callAns ω.v t j) from
+                repFrame_siteRepQuery t j _ hj] at hr
+              cases hr
 
-attribute [local irreducible] layer1 layer1PIS layer0 layer2 layer4
+attribute [local irreducible] layer1 layer1PIS layerCalls layer2 layer4
 
 /-- **Full-Overlay Law (PIS-2, D7)**: with every seed in the domain, sampling
     `ω ← Pis2.sampleFullSecretsPisForSk mFts mWots D sk` and `g ← tableDraw D`, then applying
@@ -970,119 +858,104 @@ theorem fullOverlay_law_pis {α : Type} {mFts mWots : Nat}
   simp_rw [fullOverlay_eq_layers hmWots]
   set Q1 := (D.filter fun q => (prfFrame (skSeedOf sk) q).isSome).toList
   have hQ1nd : Q1.Nodup := Finset.nodup_toList _
-  have h4 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256) (prfMsg : Message → BitVec 256),
+  have h4 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256) (mv : Site × Nat → BitVec 256) (prfMsg : Message → BitVec 256),
       𝒮[sampleFn (listWots D) (fun _ => 0) (sampleVec mWots) >>= fun wotsRaw =>
         tableDraw D >>= fun g =>
-        k (layer4 mWots D (honestMsgPair ⟨sv, av⟩) (auth0CarryOf ⟨sv, av⟩) wotsRaw (listWots D)
+        k (layer4 mWots D (honestMsgPair ⟨sv, av, mv⟩) (auth0CarryOf ⟨sv, av, mv⟩) wotsRaw (listWots D)
             (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-              (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g))))] =
+              (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g))))] =
       𝒮[tableDraw D >>= fun g =>
         k (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-            (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g)))] := by
-    intro sv av prfMsg
+            (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g)))] := by
+    intro sv av mv prfMsg
     have hcomm : ∀ (wotsRaw : WotsLeaf → Fin mWots → BitVec 256) (g : D → BitVec 256),
-        layer4 mWots D (honestMsgPair ⟨sv, av⟩) (auth0CarryOf ⟨sv, av⟩) wotsRaw (listWots D)
+        layer4 mWots D (honestMsgPair ⟨sv, av, mv⟩) (auth0CarryOf ⟨sv, av, mv⟩) wotsRaw (listWots D)
           (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-            (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g))) =
+            (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g))) =
         layer2 D (skPrfOf sk) prfMsg (listMsg D)
-          (layer0 D sv av (listSite D)
-            (layer1PIS D (skSeedOf sk) sv Q1 (layer4 mWots D (honestMsgPair ⟨sv, av⟩) (auth0CarryOf ⟨sv, av⟩) wotsRaw (listWots D) g))) := by
+          (layerCalls D ⟨sv, av, mv⟩
+            (layer1PIS D (skSeedOf sk) sv Q1 (layer4 mWots D (honestMsgPair ⟨sv, av, mv⟩) (auth0CarryOf ⟨sv, av, mv⟩) wotsRaw (listWots D) g))) := by
       intro wotsRaw g; funext q
       cases hwf : wotsFrame q.val with
       | none =>
         rw [layer4_of_none hmWots _ _ _ _ _ _ hwf]
         exact layer2_congr_at _ _ _ _
-          (layer0_congr_at _ _ _ _
+          (layerCalls_congr_at _ _
             (layer1PIS_congr_at _ _ _ _ (layer4_of_none hmWots _ _ _ _ _ _ hwf).symm))
       | some p =>
         have htag : queryTag q.val = TAG_H_WOTS := queryTag_of_wotsFrame hwf
         have h2 : prfMsgFrame (skPrfOf sk) q.val = none := by
           cases h : prfMsgFrame (skPrfOf sk) q.val with | none => rfl | some r =>
             have := (queryTag_of_prfMsgFrame h).1; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF_MSG] at this
-        have h0 : frame q.val = none := by
-          cases h : frame q.val with | none => rfl | some r =>
-            have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_CIRCUIT] at this
+        have h0 : queryTag q.val ≠ TAG_CIRCUIT := by rw [htag]; decide
         have h1 : prfFrame (skSeedOf sk) q.val = none := by
           cases h : prfFrame (skSeedOf sk) q.val with | none => rfl | some r =>
             have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_H_WOTS, TAG_PRF] at this
-        rw [layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1,
+        rw [layer2_of_none _ _ _ _ _ h2, layerCalls_of_tag _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1,
             layer4_apply_eq hmWots, layer4_apply_eq hmWots, hwf]; dsimp only
-        rw [layer2_of_none _ _ _ _ _ h2, layer0_of_none _ _ _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
+        rw [layer2_of_none _ _ _ _ _ h2, layerCalls_of_tag _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
     simp_rw [hcomm]
-    exact peel_layer4 hmWots D (honestMsgPair ⟨sv, av⟩) (auth0CarryOf ⟨sv, av⟩) (listWots D) (listWots_nodup D)
+    exact peel_layer4 hmWots D (honestMsgPair ⟨sv, av, mv⟩) (auth0CarryOf ⟨sv, av, mv⟩) (listWots D) (listWots_nodup D)
       (fun g => k (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-        (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g))))
-  have h2 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256),
+        (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g))))
+  have h2 : ∀ (sv : Seed → BitVec 128) (av : Site → BitVec 256) (mv : Site × Nat → BitVec 256),
       𝒮[sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
         tableDraw D >>= fun g =>
         k (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-            (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g)))] =
+            (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g)))] =
       𝒮[tableDraw D >>= fun g =>
-        k (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g))] := by
-    intro sv av
+        k (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g))] := by
+    intro sv av mv
     have hcomm : ∀ (prfMsg : Message → BitVec 256) (g : D → BitVec 256),
         layer2 D (skPrfOf sk) prfMsg (listMsg D)
-          (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g)) =
-        layer0 D sv av (listSite D)
+          (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g)) =
+        layerCalls D ⟨sv, av, mv⟩
           (layer1PIS D (skSeedOf sk) sv Q1 (layer2 D (skPrfOf sk) prfMsg (listMsg D) g)) := by
       intro prfMsg g; funext q
       cases hpf : prfMsgFrame (skPrfOf sk) q.val with
       | none =>
         rw [layer2_of_none _ _ _ _ _ hpf]
-        exact layer0_congr_at _ _ _ _
+        exact layerCalls_congr_at _ _
           (layer1PIS_congr_at _ _ _ _ (layer2_of_none _ _ _ _ _ hpf).symm)
       | some msg =>
         have htag : queryTag q.val = TAG_PRF_MSG := (queryTag_of_prfMsgFrame hpf).1
-        have h0 : frame q.val = none := by
-          cases h : frame q.val with | none => rfl | some r =>
-            have := queryTag_eq_zero_of_frame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_CIRCUIT] at this
+        have h0 : queryTag q.val ≠ TAG_CIRCUIT := by rw [htag]; decide
         have h1 : prfFrame (skSeedOf sk) q.val = none := by
           cases h : prfFrame (skSeedOf sk) q.val with | none => rfl | some r =>
             have := queryTag_eq_prf_of_prfFrame h; rw [htag] at this; simp [TAG_PRF_MSG, TAG_PRF] at this
-        rw [layer0_of_none _ _ _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1,
+        rw [layerCalls_of_tag _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1,
             layer2_apply_eq, layer2_apply_eq, hpf]; dsimp only
-        rw [layer0_of_none _ _ _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
+        rw [layerCalls_of_tag _ _ _ h0, layer1PIS_of_none _ _ _ Q1 _ h1]
     simp_rw [hcomm]
     exact peel_layer2 D (skPrfOf sk) (listMsg D) (listMsg_nodup D)
-      (fun g => k (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g)))
+      (fun g => k (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g)))
   have h0 : ∀ (sv : Seed → BitVec 128),
       𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+        sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
         tableDraw D >>= fun g =>
-        k (layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g))] =
+        k (layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g))] =
       𝒮[tableDraw D >>= fun g => k (layer1PIS D (skSeedOf sk) sv Q1 g)] := by
     intro sv
-    have hcomm : ∀ (av : Site → BitVec 256) (g : D → BitVec 256),
-        layer0 D sv av (listSite D) (layer1PIS D (skSeedOf sk) sv Q1 g) =
-        layer1PIS D (skSeedOf sk) sv Q1 (layer0 D sv av (listSite D) g) := by
-      intro av g; funext q
-      cases hfr : frame q.val with
-      | none =>
-        rw [layer0_of_none _ _ _ _ _ hfr]
-        exact layer1PIS_congr_at _ _ _ _ (layer0_of_none _ _ _ _ _ hfr).symm
-      | some p =>
-        have h1 : prfFrame (skSeedOf sk) q.val = none := prfFrame_eq_none_of_frame hfr
-        rw [layer1PIS_of_none _ _ _ Q1 _ h1, layer0_apply_eq, layer0_apply_eq, hfr]; dsimp only
+    have hcomm : ∀ (av : Site → BitVec 256) (mv : Site × Nat → BitVec 256) (g : D → BitVec 256),
+        layerCalls D ⟨sv, av, mv⟩ (layer1PIS D (skSeedOf sk) sv Q1 g) =
+        layer1PIS D (skSeedOf sk) sv Q1 (layerCalls D ⟨sv, av, mv⟩ g) := by
+      intro av mv g; funext q
+      by_cases ht : queryTag q.val = TAG_CIRCUIT
+      · have h1 : prfFrame (skSeedOf sk) q.val = none := by
+          cases h : prfFrame (skSeedOf sk) q.val with | none => rfl | some r =>
+            have := queryTag_eq_prf_of_prfFrame h; rw [ht] at this; simp [TAG_CIRCUIT, TAG_PRF] at this
         rw [layer1PIS_of_none _ _ _ Q1 _ h1]
+        exact layerCalls_congr_at _ _ (layer1PIS_of_none _ _ _ Q1 _ h1)
+      · rw [layerCalls_of_tag _ _ _ ht]
+        exact layer1PIS_congr_at _ _ _ _ (layerCalls_of_tag _ _ _ ht).symm
     simp_rw [hcomm]
-    exact peel_layer0 D sv (listSite D) (listSite_nodup D) (listSite_pairwise D)
-      (fun g => k (layer1PIS D (skSeedOf sk) sv Q1 g))
+    exact peel_layerCalls D sv (fun g => k (layer1PIS D (skSeedOf sk) sv Q1 g))
   trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
       sampleFn (Pis2.pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
       tableDraw D >>= fun g => k (layer1PIS D (skSeedOf sk) (Pis2.coefSvC coef iid) Q1 g)]
-  · apply evalSPMF_bind_congr' _; intro iid
-    apply evalSPMF_bind_congr' _; intro coef
-    trans 𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
-        tableDraw D >>= fun g => k (layer0 D (Pis2.coefSvC coef iid) av (listSite D)
-          (layer1PIS D (skSeedOf sk) (Pis2.coefSvC coef iid) Q1 g))]
-    · apply evalSPMF_bind_congr' _; intro av
-      trans 𝒮[sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
-          tableDraw D >>= fun g => k (layer2 D (skPrfOf sk) prfMsg (listMsg D)
-            (layer0 D (Pis2.coefSvC coef iid) av (listSite D)
-              (layer1PIS D (skSeedOf sk) (Pis2.coefSvC coef iid) Q1 g)))]
-      · apply evalSPMF_bind_congr' _; intro prfMsg
-        exact h4 _ av prfMsg
-      · exact h2 _ av
-    · exact h0 _
+  · refine evalSPMF_bind_congr' _ fun iid => evalSPMF_bind_congr' _ fun coef => Eq.trans ?_ (h0 _)
+    refine evalSPMF_bind_congr' _ fun av => evalSPMF_bind_congr' _ fun mv => Eq.trans ?_ (h2 _ av mv)
+    exact evalSPMF_bind_congr' _ fun prfMsg => h4 _ av mv prfMsg
   · simp_rw [layer1PIS_coefSvC D (skSeedOf sk) _ _ Q1 hQ1nd]
     have hmk := evalSPMF_bind_left (Pis2.svStar_law D hSeed)
       (fun sv => tableDraw D >>= fun g =>

@@ -195,6 +195,12 @@ theorem bv_outptr_eq (outBase : Word) (ow : Nat) (how : ow < 256) :
   rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), Nat.shiftLeft_eq,
     bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
 
+theorem bv_outptr6_eq (outBase : Word) (ow : Nat) (how : ow < 256) :
+    outBase + (BitVec.ofNat 64 ow <<< 6) = outBase + BitVec.ofNat 64 (64 * ow) := by
+  congr 1; apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_shiftLeft, bv_ofNat_toNat_of_lt (by omega), Nat.shiftLeft_eq,
+    bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+
 theorem bv_ri8_eq (base : Word) (ri : Nat) (hri : ri < 12) :
     base + (BitVec.ofNat 64 ri <<< 3) = base + BitVec.ofNat 64 (8 * ri) := by
   congr 1; apply BitVec.eq_of_toNat_eq
@@ -210,10 +216,10 @@ theorem optActiveWord_ite (ow openOw targetLf : Nat) :
 def bsRoundRange (sp' outBase : Word) (ri : Nat) : List (Nat × Nat) :=
   if ri = 11 then
     [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 49, 0x2000 + 32 * 51),
-     (outBase.toNat, outBase.toNat + 32 * 256), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
+     (outBase.toNat, outBase.toNat + 64 * 256), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
   else
     [(0x1000, 0x1060), (0x2000 + 32 * (5 + 4 * ri), 0x2000 + 32 * (5 + 4 * ri + 4)),
-     (outBase.toNat, outBase.toNat + 32 * (if ri = 0 then 16 else 256)),
+     (outBase.toNat, outBase.toNat + (if ri = 0 then 32 * 16 else 64 * 256)),
      (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
 
 /-- Memory footprint of round `ri` including `ADDR_BGS_DIGS`. -/
@@ -223,7 +229,7 @@ def bsRoundFullRange (sp' outBase : Word) (ri : Nat) : List (Nat × Nat) :=
 /-- Memory footprint of middle rounds `rem..1`. -/
 def bsMidRange (sp' : Word) (rem : Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000 + 32 * 9, 0x2000 + 32 * (5 + 4 * (rem + 1))),
-   (0x58000, 0x5c000), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
+   (0xa0000, 0xa8000), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
 
 def bsOwClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x20, .x28, .x29, .x30, .x31]
@@ -240,12 +246,15 @@ def bsR0Clob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x18, .x19, .x20, .x21, .x23, .x28, .x29, .x30, .x31]
 
-theorem bboRange_sub_bsRoundRange (sp' outBase : Word) (ri ow nOwners : Nat) (hasAct : Bool)
-    (hn : nOwners = if ri = 0 then 16 else 256) (how : ow < nOwners)
-    (houtHi : outBase.toNat + 32 * nOwners < 2 ^ 64) :
-    ∀ r ∈ bboRange sp' (outBase + BitVec.ofNat 64 (32 * ow)) ri hasAct,
+theorem bboRange_sub_bsRoundRange (sp' outBase : Word) (ri ow nOwners slot : Nat) (hasAct : Bool)
+    (hn : nOwners = if ri = 0 then 16 else 256) (hslot : slot = if ri = 0 then 32 else 64) (how : ow < nOwners)
+    (houtHi : outBase.toNat + slot * nOwners < 2 ^ 64) :
+    ∀ r ∈ bboRange sp' (outBase + BitVec.ofNat 64 (slot * ow)) ri hasAct,
       ∃ r' ∈ bsRoundRange sp' outBase ri, r'.1 ≤ r.1 ∧ r.2 ≤ r'.2 := by
-  have hop : (outBase + BitVec.ofNat 64 (32 * ow)).toNat = outBase.toNat + 32 * ow := by
+  have hle : slot * ow + bboOutLen ri ≤ (if ri = 0 then 32 * 16 else 64 * 256) ∧ slot * ow ≤ slot * nOwners := by
+    unfold bboOutLen; split_ifs at * <;> subst hn hslot <;> omega
+  generalize slot * ow = k at hle ⊢
+  have hop : (outBase + BitVec.ofNat 64 k).toNat = outBase.toNat + k := by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   intro r hr; unfold bboRange at hr; unfold bsRoundRange
   by_cases h11 : ri = 11
@@ -257,14 +266,14 @@ theorem bboRange_sub_bsRoundRange (sp' outBase : Word) (ri ow nOwners : Nat) (ha
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))),
-          by rw [hop]; omega, by rw [hop]; subst h11; simp at hn; omega⟩
+          by rw [hop]; omega, by rw [hop]; subst h11; have := hle.1; simp at this; omega⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), le_rfl, le_rfl⟩
     · rw [if_neg ha] at hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))),
-          by rw [hop]; omega, by rw [hop]; subst h11; simp at hn; omega⟩
+          by rw [hop]; omega, by rw [hop]; subst h11; have := hle.1; simp at this; omega⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))))), le_rfl, le_rfl⟩
   · rw [if_neg h11] at hr ⊢
@@ -274,14 +283,14 @@ theorem bboRange_sub_bsRoundRange (sp' outBase : Word) (ri ow nOwners : Nat) (ha
       · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
-          by rw [hop]; omega, by rw [hop]; omega⟩
+          by rw [hop]; omega, by rw [hop]; have := hle.1; omega⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))), le_rfl, le_rfl⟩
     · rw [if_neg ha] at hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl | rfl
       · exact ⟨_, List.mem_cons_self .., le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)),
-          by rw [hop]; omega, by rw [hop]; omega⟩
+          by rw [hop]; omega, by rw [hop]; have := hle.1; omega⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))), le_rfl, le_rfl⟩
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))), le_rfl, le_rfl⟩
 
@@ -327,14 +336,14 @@ private theorem bsMemR11LoopC : bsR11LoopCSym.res.st.mem = [] := rfl
 private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
     (skSeed : BitVec 128) (gd : GoodDigest) (carry : Word) (sp' : Word)
     (hsp8 : sp'.toNat % 8 = 0) (hspLo : 0xf0100 ≤ sp'.toNat) (hspHi : sp'.toNat ≤ RODATA_LO) :
-    ∀ (rem : Nat) (roots : List Node) (gdAcc : Option Node) (edsAcc : List Node)
+    ∀ (rem : Nat) (roots : List (Node × Node)) (gdAcc : Option Node) (edsAcc : List Node)
       (hrem : rem ≤ 256) (hlen : roots.length = 256 - rem) (s : MachineState),
       s.pc = SG_PC_bgs_sign + (if rem = 0 then 0x9c#64 else 0x70#64) →
       SkSeedInMem s skSeed →
       RodataAt s →
       DecodedHMsgAt s gd carry →
       BgsDigsInMem s (gd.roundDigits 11) 3 →
-      NodeArrayAt s ADDR_BGS_ROWA (256 - rem) roots.reverse →
+      PairArrayAt s ADDR_BGS_ROWA (256 - rem) roots.reverse →
       (gd.owner 11 < 256 - rem → ∃ g, gdAcc = some g ∧ NodeAt s ADDR_NARR g) →
       (gd.owner 11 < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 edsAcc) →
       s.getReg .x2  = sp' →
@@ -351,7 +360,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
           t.pc = SG_PC_bgs_sign + 0x9c#64 ∧
           RegsPreserved bsOwClob s t ∧
           MemEqOutside (bsRoundRange sp' ADDR_BGS_ROWA 11) s t ∧
-          NodeArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
+          PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
           (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 res.2.2 ∧
           c.steps ≤ rem * 4912 ∧
@@ -375,8 +384,8 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
     set ow := 256 - (rem' + 1)
     have how : ow < 256 := by omega
     set act : Option Nat := if ow = gd.owner 11 then some (gd.leaf 11) else none
-    set outPtr : Word := ADDR_BGS_ROWA + BitVec.ofNat 64 (32 * ow)
-    have hout_n : outPtr.toNat = 0x58000 + 32 * ow := by
+    set outPtr : Word := ADDR_BGS_ROWA + BitVec.ofNat 64 (64 * ow)
+    have hout_n : outPtr.toNat = 0xa0000 + 64 * ow := by
       dsimp only [outPtr, ADDR_BGS_ROWA]; rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp; omega
     have hblkA := symRun_reloc bsR11LoopASym bsIndepR11LoopA (CodeAt.sub hc.bgsSign 28 5 (by decide)) s hpc (by trivial)
     set s1 := bsR11LoopASym.res.st.toState s (bsR11LoopASym.res.pc.eval s + ((base + 0x70#64) - 0x1000#64))
@@ -434,7 +443,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
       0#64 outPtr sp' hpos (by decide) how
       (fun al hal => by dsimp only [act] at hal; split_ifs at hal; simp at hal; subst hal; simpa [bgsRoundL] using hlf_op)
       (gd_roundDigits_le gd 11 (by decide)) (fun h => by omega)
-      (by rw [hout_n]; omega) (by rw [hout_n]; omega) (by rw [hout_n]; omega)
+      (by rw [hout_n]; omega) (by rw [if_neg (by decide), hout_n]; omega)
       hsp8 hspLo hspHi s4 hs4pc
       (hro.of_memEqOutside hs4m (by simp))
       (hsk.of_memEqOutside hs4m (by simp) (by simp))
@@ -453,9 +462,9 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
             hs3pr2 .x13 (by simp)]; exact hs2_13)
       (by dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; dsimp only [bsR11LoopBSym.res, RegFile.get, E.eval, BinOp.eval]
-          rw [sh_5, hs2pr1 .x8 (by simp), hs1pr .x8 (by simp), h8,
+          rw [sh_6, hs2pr1 .x8 (by simp), hs1pr .x8 (by simp), h8,
               hs2pr1 .x20 (by simp), hs1pr .x20 (by simp), h20]
-          exact bv_outptr_eq ADDR_BGS_ROWA ow how)
+          exact bv_outptr6_eq ADDR_BGS_ROWA ow how)
     have hrun1 := SimRun.steps_then hpre_st hbbo
     have hbind := hrun1.bind
       (ideal₂ := fun rO =>
@@ -466,7 +475,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
         t.pc = base + 0x9c#64 ∧
         RegsPreserved bsOwClob s t ∧
         MemEqOutside (bsRoundRange sp' ADDR_BGS_ROWA 11) s t ∧
-        NodeArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
+        PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
         (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 res.2.2 ∧
         c2.steps ≤ 2 + rem' * 4912 ∧
@@ -479,7 +488,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
         have hs5m_bbo : MemEqOutside (bboRange sp' outPtr 11 act.isSome) s s5 :=
           (sgMemEq_nil_weaken hs4m).trans hs5m4
         have hs5m_rnd : MemEqOutside (bsRoundRange sp' ADDR_BGS_ROWA 11) s s5 :=
-          hs5m_bbo.sgWeaken (bboRange_sub_bsRoundRange sp' ADDR_BGS_ROWA 11 ow 256 act.isSome rfl how (by decide))
+          hs5m_bbo.sgWeaken (bboRange_sub_bsRoundRange sp' ADDR_BGS_ROWA 11 ow 256 64 act.isSome rfl rfl how (by decide))
         have hblkC := symRun_reloc bsR11LoopCSym bsIndepR11LoopC (CodeAt.sub hc.bgsSign 37 2 (by decide)) s5 hs5pc' (by trivial)
         set s6 := bsR11LoopCSym.res.st.toState s5 (bsR11LoopCSym.res.pc.eval s5 + ((base + 0x94#64) - 0x1000#64))
         have hs6pr5 : RegsPreserved [.x20] s5 s6 := regsPreserved_of_sym bsPresR11LoopC s5 _
@@ -511,16 +520,17 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
         have hs6m_bbo : MemEqOutside (bboRange sp' outPtr 11 act.isSome) s s6 :=
           hs5m_bbo.trans (sgMemEq_nil_weaken hs6m5)
         have hs6pr : RegsPreserved bsOwClob s s6 := hs5pr.sgComp (hs6pr5.sgWeaken (by decide))
-        have hs6arr : NodeArrayAt s6 ADDR_BGS_ROWA (256 - rem') (rO.1 :: roots).reverse := by
+        have hs6arr : PairArrayAt s6 ADDR_BGS_ROWA (256 - rem') (rO.1 :: roots).reverse := by
           rw [List.reverse_cons, show 256 - rem' = ow + 1 by omega]
-          have harr_old : NodeArrayAt s6 ADDR_BGS_ROWA ow roots.reverse :=
+          have harr_old : PairArrayAt s6 ADDR_BGS_ROWA ow roots.reverse :=
             harr.of_memEqOutside hs6m_bbo (by simp [ADDR_BGS_ROWA, MEMORY_BYTES]; omega)
               (fun r hr => by
-                unfold bboRange at hr; simp only [↓reduceIte] at hr
+                unfold bboRange bboOutLen at hr; simp only [show ¬(11 = 0) by decide, ↓reduceIte] at hr
                 split_ifs at hr <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                 · rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_BGS_ROWA]; try omega)
                 · rcases hr with rfl | rfl | rfl | rfl <;> (simp [ADDR_BGS_ROWA]; try omega))
-          exact nodeArrayAt_append harr_old (nodeArrayAt_singleton (hs5out.of_memEqOutside hs6m5 (by simp) (by simp) (by simp)))
+          exact harr_old.snoc (hs5out.1.of_memEqOutside hs6m5 (by simp) (by simp) (by simp))
+            ((hs5out.2 (by decide)).of_memEqOutside hs6m5 (by simp) (by simp) (by simp))
         have hs6gd : gd.owner 11 < 256 - rem' →
             ∃ g, (if ow = gd.owner 11 then rO.2.1 else gdAcc) = some g ∧ NodeAt s6 ADDR_NARR g := by
           intro hlt
@@ -596,7 +606,7 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
         t.pc = SG_PC_bgs_sign + 0x9c#64 ∧
         RegsPreserved bsRoundClob s t ∧
         MemEqOutside (bsRoundFullRange sp' ADDR_BGS_ROWA 11) s t ∧
-        NodeArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
+        PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
         (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 49)) 2 res.2.2 ∧
         c.steps ≤ 1258300 ∧
@@ -659,7 +669,7 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
   have hloop := bs_r11_loop_spec hc skSeed gd carry sp' hsp8 hspLo hspHi 256 [] none [] le_rfl rfl s4 hs4pc
     (hsk.of_memEqOutside hs4m_d (by intro r hr; simp at hr; subst hr; left; omega) (by intro r hr; simp at hr; subst hr; left; omega))
     (hro.of_memEqOutside hs4m_d (by intro r hr; simp at hr; subst hr; decide))
-    (hs3dm.of_memEqOutside hs4m3 (by simp)) hs4digs (nodeArrayAt_nil s4 ADDR_BGS_ROWA)
+    (hs3dm.of_memEqOutside hs4m3 (by simp)) hs4digs (pairArrayAt_nil s4 ADDR_BGS_ROWA)
     (fun h => by omega) (fun h => by omega)
     ((hs4pr .x2 (by decide)).trans hsp) ((hs4pr .x8 (by decide)).trans h8)
     (by rw [SymState.toState_getReg]; dsimp only [bsR11PostUSym.res, RegFile.get, E.eval, Addr.eval]

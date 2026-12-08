@@ -166,7 +166,7 @@ private theorem uwm_L_d_step {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK cCur sCur rkL d : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560)
     (hremK : remK + 1 ≤ nh) (hc : cCur ≤ 1) (hsV : sCur ≤ V) (hdw : d < w) (hds : d ≤ sCur)
     (hrk64 : rkL < 2 ^ 64) (s : MachineState) (hdp : Dp0InMem s tblBase nh w V)
     (hpc  : s.pc = base + BitVec.ofNat 64 (4 * 144))
@@ -557,7 +557,7 @@ private theorem uwm_L_d_loop {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     {nh w V remK cCur sCur : Nat}
-    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560)
+    (hnh : nh ≤ 11) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560)
     (hremK : remK + 1 ≤ nh) (hc : cCur ≤ 1) (hsV : sCur ≤ V) :
     ∀ (span d rkL : Nat) (_hspan : d + span = w)
       (_hrk : rkL < dpExactSeg w (w - 2) remK cCur sCur d w) (s : MachineState),
@@ -605,7 +605,7 @@ private theorem uwm_L_d_loop {image : Image} {base tblBase : Word}
             (lt_of_le_of_lt (Nat.pow_le_pow_left hw _) (lt_of_le_of_lt (Nat.pow_le_pow_right (by decide) (by omega : remK ≤ 10)) (by decide)))
         · rw [dpCnt_one_eq_mul_zero w (w - 2) (by omega) (remK + 1) sCur (by omega), Nat.add_sub_cancel]
           split_ifs
-          · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 64 ^ 10 := by
+          · have hle : dpCnt w (w - 2) remK 0 (sCur - (w - 2)) ≤ 65 ^ 10 := by
               cases remK with
               | zero => unfold dpCnt; split_ifs <;> decide
               | succ r' =>
@@ -663,7 +663,7 @@ theorem uwm_L_loop_spec {image : Image} {base tblBase : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
     (htbl8 : tblBase.toNat % 8 = 0) (htblHi : tblBase.toNat + 12 * 8192 ≤ MEMORY_BYTES)
     (htblLo : 0x1320 ≤ tblBase.toNat)
-    {nh w V l0 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 64) (hV : V ≤ 560) :
+    {nh w V l0 : Nat} (hnh : nh ≤ 11) (hl0 : l0 ≤ nh) (hw2 : 2 ≤ w) (hw : w ≤ 65) (hV : V ≤ 560) :
     ∀ (rem i cCur sCur rkL : Nat) (_hi : i + rem + 1 = l0) (_hc : cCur ≤ 1) (_hsV : sCur ≤ V)
       (_hrk : rkL < dpCnt w (w - 2) (rem + 1) cCur sCur) (s : MachineState),
       Dp0InMem s tblBase nh w V →

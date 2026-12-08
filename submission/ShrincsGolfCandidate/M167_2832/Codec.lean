@@ -4,26 +4,26 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 
 /-!
-# Canonical 4-Region 2,823-Byte Signature Codec (`M167_2832`)
+# Canonical 4-Region 2,807-Byte Signature Codec (`M167_2832`)
 
-Bit-exact match to `/tmp/frozen_2823_contract.json` (`S = 2,823 B`, `R_BITS = 93`, `SMALL166`):
+Layout (`S = 2,803 B`, `R_BITS = 95`, `SMALL`):
 - **Region 0** (`0..2,565 B`, bits `0..20,520`):
   - `133` chain-like nodes (`5` step1 + `128` regular chains) × 15 B (`lo120`),
   - `37` uncarried Merkle nodes (`4` BGS top + `9+9+8+7` HT auth) × 15 B (`lo120`).
-- **Region 1** (`2,565..2,630 B`, bits `20,520..21,040`):
+- **Region 1** (`2,550..2,615 B`, bits `20,400..20,920`):
   - `5` carried Merkle remainders (`auth_top_rem`, `auth0_rem[0..3]`) × 13 B (`lo104`).
-- **Region 2** (`2,630..2,657 B`, bits `21,040..21,256`):
+- **Region 2** (`2,615..2,642 B`, bits `20,920..21,136`):
   - `r_lo88` (`r[0..88)`, 11 B) + `mid128` (16 B, bit 120 of `chainLike[0..127]`).
-- **Region 3** (`2,657..2,823 B`, bits `21,256..22,584`):
-  - `SMALL166` (166 B = 1,328 bits), mixed-radix encoding of `182` small digits (`smallRadList`,
-    including `mid5` mod 32 at index 9 and `r_hi5 = r[88..93)` mod 32 at index 10).
+- **Region 3** (`2,642..2,807 B`, bits `21,136..22,456`):
+  - `SMALL` (165 B = 1,320 bits), mixed-radix encoding of `181` small digits (`smallRadList`,
+    including `mid5` mod 32 at index 9 and `r_hi7 = r[88..95)` mod 128 at index 10).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832
 
 open ShrincsGolf
 
-/-- Wire signature type (`2,823` bytes = `22,584` bits). -/
+/-- Wire signature type (`2,807` bytes = `22,544` bits). -/
 abbrev Sig := Bytes S_BYTES
 
 /-! ### Bit-level `BitVec` constructor helper -/
@@ -79,7 +79,7 @@ def Encodable (p : ParsedSig) : Prop :=
   (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ 104) ∧
   (∀ i : Fin N_STEP1, InStep1 (p.step1 i)) ∧
   (∀ i : Fin N_CHAINS, InChain (p.chains i)) ∧
-  (∀ j : Fin N_MERKLE_UNCARRY, InMerkle (p.merkle j))
+  (∀ j : Fin N_MERKLE_UNCARRY, InMerkle (wireMerkleExtra j.val) (p.merkle j))
 
 /-! ### Top-Tree and HT Layer-0 Carry Stripping / Reconstruction -/
 
@@ -88,77 +88,80 @@ def authTopStrip (nd : Node) : Nat × Nat :=
 
 def authTopReconstruct (rem carry : Nat) : Option Node :=
   let v := rem * HMSG_T_MSG + carry
-  if v < MERKLE_RADIX then some (BitVec.ofNat 129 v) else none
+  if v < MERKLE_RADIX authTopExtra then some (BitVec.ofNat 129 v) else none
 
 def auth0Strip (l : Nat) (nd : Node) : Nat × Nat :=
   (nd.toNat / htCarryT l, nd.toNat % htCarryT l)
 
 def auth0Reconstruct (l rem carry : Nat) : Option Node :=
   let v := rem * htCarryT l + carry
-  if v < MERKLE_RADIX then some (BitVec.ofNat 129 v) else none
+  if v < htAuth0Radix l then some (BitVec.ofNat 129 v) else none
 
-theorem authTopStrip_rem_lt {nd : Node} (h : InMerkle nd) :
+theorem authTopStrip_rem_lt {nd : Node} (h : InMerkle authTopExtra nd) :
     (authTopStrip nd).1 < AUTH_TOP_HI_RADIX * 2 ^ 104 := by
-  unfold authTopStrip InMerkle MERKLE_RADIX HI_A LO_A AUTH_TOP_HI_RADIX HMSG_T_MSG at *
+  change nd.toNat < 67 * 2 ^ 120 at h
+  change nd.toNat / 106896 < 42 * 2 ^ 104
   omega
 
 theorem authTopStrip_carry_lt (nd : Node) : (authTopStrip nd).2 < HMSG_T_MSG :=
   Nat.mod_lt _ (by decide)
 
-theorem authTopReconstruct_strip {nd : Node} (h : InMerkle nd) :
+theorem authTopReconstruct_strip {nd : Node} (h : InMerkle authTopExtra nd) :
     authTopReconstruct (authTopStrip nd).1 (authTopStrip nd).2 = some nd := by
   unfold authTopReconstruct authTopStrip
   dsimp only
   have hrec : nd.toNat / HMSG_T_MSG * HMSG_T_MSG + nd.toNat % HMSG_T_MSG = nd.toNat := by
     rw [Nat.mul_comm]; exact Nat.div_add_mod _ _
-  unfold InMerkle at h
+  change nd.toNat < MERKLE_RADIX authTopExtra at h
   rw [hrec, if_pos h]
   congr 1; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt nd.isLt]
 
 theorem authTopReconstruct_inMerkle {rem carry : Nat} {nd : Node}
-    (h : authTopReconstruct rem carry = some nd) : InMerkle nd := by
+    (h : authTopReconstruct rem carry = some nd) : InMerkle authTopExtra nd := by
   unfold authTopReconstruct at h
   dsimp only at h
   split_ifs at h with hlt
   cases h
-  unfold InMerkle
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans merkleRadix_lt (by decide)))]
+  change (BitVec.ofNat 129 _).toNat < MERKLE_RADIX authTopExtra
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans (merkleRadix_lt _) (by decide)))]
   exact hlt
 
-theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle nd) :
+theorem auth0Strip_rem_lt {l : Nat} (hl : l < 4) {nd : Node} (h : InMerkle (htLeafExtra l) nd) :
     (auth0Strip l nd).1 < htAuth0HiRadix l * 2 ^ 104 := by
-  unfold auth0Strip InMerkle MERKLE_RADIX HI_A LO_A at *
+  unfold auth0Strip
   rcases l with _ | _ | _ | _ | k
-  · change nd.toNat / 49194 < 188 * 2 ^ 104; omega
-  · change nd.toNat / 49194 < 188 * 2 ^ 104; omega
-  · change nd.toNat / 57586 < 161 * 2 ^ 104; omega
-  · change nd.toNat / 49194 < 188 * 2 ^ 104; omega
+  · change nd.toNat < 67 * 2 ^ 120 at h; change nd.toNat / 52981 < 83 * 2 ^ 104; omega
+  · change nd.toNat < 67 * 2 ^ 120 at h; change nd.toNat / 52981 < 83 * 2 ^ 104; omega
+  · change nd.toNat < 67 * 2 ^ 120 at h; change nd.toNat / 54484 < 81 * 2 ^ 104; omega
+  · change nd.toNat < 134 * 2 ^ 120 at h; change nd.toNat / 52981 < 166 * 2 ^ 104; omega
   · omega
 
 theorem auth0Strip_carry_lt (l : Nat) (nd : Node) : (auth0Strip l nd).2 < htCarryT l :=
   Nat.mod_lt _ (htCarryT_pos l)
 
-theorem auth0Reconstruct_strip (l : Nat) {nd : Node} (h : InMerkle nd) :
+theorem auth0Reconstruct_strip (l : Nat) {nd : Node} (h : InMerkle (htLeafExtra l) nd) :
     auth0Reconstruct l (auth0Strip l nd).1 (auth0Strip l nd).2 = some nd := by
   unfold auth0Reconstruct auth0Strip
   dsimp only
   have hrec : nd.toNat / htCarryT l * htCarryT l + nd.toNat % htCarryT l = nd.toNat := by
     rw [Nat.mul_comm]; exact Nat.div_add_mod _ _
-  unfold InMerkle at h
+  change nd.toNat < MERKLE_RADIX (htLeafExtra l) at h
+  rw [← htAuth0Radix_eq] at h
   rw [hrec, if_pos h]
   congr 1; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt nd.isLt]
 
 theorem auth0Reconstruct_inMerkle {l rem carry : Nat} {nd : Node}
-    (h : auth0Reconstruct l rem carry = some nd) : InMerkle nd := by
+    (h : auth0Reconstruct l rem carry = some nd) : InMerkle (htLeafExtra l) nd := by
   unfold auth0Reconstruct at h
   dsimp only at h
   split_ifs at h with hlt
+  rw [htAuth0Radix_eq] at hlt
   cases h
-  unfold InMerkle
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans merkleRadix_lt (by decide)))]
+  change (BitVec.ofNat 129 _).toNat < MERKLE_RADIX (htLeafExtra l)
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_trans hlt (lt_trans (merkleRadix_lt _) (by decide)))]
   exact hlt
 
-/-! ### `SMALL166` 182-Digit Mixed-Radix Table -/
+/-! ### `SMALL` 181-Digit Mixed-Radix Table -/
 
 def smallRadList : List Nat :=
   [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3,
@@ -167,37 +170,38 @@ def smallRadList : List Nat :=
    32, 128]
   ++ (List.replicate N_STEP1 HI_1
   ++ (List.replicate N_CHAINS HI_A
-  ++ List.replicate N_MERKLE_UNCARRY HI_A))
+  ++ (List.finRange N_MERKLE_UNCARRY).map fun j => mHi (wireMerkleExtra j.val)))
 
 theorem smallRadList_length : smallRadList.length = SMALL_DIGITS := by
   unfold smallRadList
-  simp only [List.length_append, List.length_replicate, List.length_cons, List.length_nil,
+  simp only [List.length_append, List.length_replicate, List.length_map, List.length_finRange, List.length_cons, List.length_nil,
     N_STEP1, N_CHAINS, N_MERKLE_UNCARRY, SMALL_DIGITS]
 
 theorem smallRadList_prod_eq :
     smallRadList.prod =
-      647960 * 716166 * 997902 * 5797506 * 81 * 188 * 188 * 161 * 188 * 32 * 128 *
-      157 ^ 5 * 141 ^ 165 := by
+      661082 * 881442 * 1132966 * 1248709 * 42 * 83 * 83 * 81 * 166 * 32 * 128 *
+      141 ^ 5 * 134 ^ 128 * 67 ^ 37 := by
   unfold smallRadList
-  rw [List.prod_append, List.prod_append, List.prod_append,
-    List.prod_replicate, List.prod_replicate, List.prod_replicate]
-  change (647960 * (716166 * (997902 * (5797506 * (81 * (188 * (188 * (161 * (188 * (32 * (128 * (1)))))))))))) *
-      (157 ^ 5 * (141 ^ 128 * 141 ^ 37)) = _
+  have hM : ((List.finRange N_MERKLE_UNCARRY).map fun j => mHi (wireMerkleExtra j.val)).prod = 67 ^ 37 := by
+    decide +kernel
+  rw [List.prod_append, List.prod_append, List.prod_append, List.prod_replicate, List.prod_replicate, hM]
+  change (661082 * (881442 * (1132966 * (1248709 * (42 * (83 * (83 * (81 * (166 * (32 * (128 * (1)))))))))))) *
+      (141 ^ 5 * (134 ^ 128 * 67 ^ 37)) = _
   ring
 
 theorem smallRadList_prod_lt : smallRadList.prod < 2 ^ (8 * SMALL_BYTES) := by
   rw [smallRadList_prod_eq]
   unfold SMALL_BYTES
-  -- The exact product fits the 1352-bit mixed-radix region.
+  -- 134^128 * 67^37 * 141^5 * head < 2^1288 (0.093 bits of slack): fast exact check via `decide +kernel`
   decide +kernel
 
-/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22488`) -/
+/-! ### Bit-Exact 4-Region Packing & Unpacking (`Sig = BitVec 22432`) -/
 
 abbrev BIT_OFF_R1    : Nat := 8 * REGION0_BYTES                         -- 20400
 abbrev BIT_OFF_R2    : Nat := 8 * (REGION0_BYTES + REGION1_BYTES)       -- 20920
 abbrev BIT_OFF_MID   : Nat := BIT_OFF_R2 + 88                           -- 21008
 abbrev BIT_OFF_SMALL : Nat := BIT_OFF_R2 + 8 * REGION2_BYTES            -- 21136
-abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1352
+abbrev SMALL_BITS    : Nat := 8 * SMALL_BYTES                           -- 1288
 
 theorem bit_offsets_total : BIT_OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
 
@@ -223,6 +227,14 @@ private theorem valid_replicate_finRange {n rad : Nat} {f : Fin n → Nat} (hf :
   | zero => rfl
   | succ n ih =>
     rw [List.replicate_succ, List.finRange_succ, List.map_cons, List.map_map]
+    exact FracCodec.valid_cons.mpr ⟨hf 0, ih (fun i => hf i.succ)⟩
+
+private theorem valid_map_finRange {n : Nat} {rad f : Fin n → Nat} (hf : ∀ i, f i < rad i) :
+    FracCodec.valid ((List.finRange n).map rad) ((List.finRange n).map f) = true := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.finRange_succ, List.map_cons, List.map_cons, List.map_map, List.map_map]
     exact FracCodec.valid_cons.mpr ⟨hf 0, ih (fun i => hf i.succ)⟩
 
 private theorem valid_getD_lt {rs xs : List Nat} (h : FracCodec.valid rs xs = true) :
@@ -306,7 +318,7 @@ theorem smallDigitsOf_valid {p : ParsedSig} (hp : Encodable p) :
     (f := fun i => (p.chains i).toNat / 2 ^ 121) (fun i => by
       have h := hChains i; unfold InChain CHAIN_RADIX LO_C at h
       exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 121)).mpr h)
-  have hMk := valid_replicate_finRange (n := N_MERKLE_UNCARRY) (rad := HI_A)
+  have hMk := valid_map_finRange (n := N_MERKLE_UNCARRY) (rad := fun j => mHi (wireMerkleExtra j.val))
     (f := fun j => (p.merkle j).toNat / 2 ^ 120) (fun j => by
       have h := hMerkle j; unfold InMerkle MERKLE_RADIX LO_A at h
       exact (Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 120)).mpr h)
@@ -343,7 +355,7 @@ def mkChainNode (lo120 : BitVec 120) (bit120 : Bool) (hiDig : Nat) : Node :=
 def mkMerkleNode (lo120 : BitVec 120) (hiDig : Nat) : Node :=
   BitVec.ofNat 129 (lo120.toNat + hiDig * 2 ^ 120)
 
-/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL166` digits. -/
+/-- Assemble a `ParsedSig` from raw bytes and decoded `SMALL` digits. -/
 def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
   let d (k : Nat) : Nat := digs.getD k 0
   let mid7 := d 9
@@ -366,7 +378,7 @@ def mkDecodedSig (raw : Sig) (digs : List Nat) : ParsedSig :=
     chains := fun i => chainAt (N_STEP1 + i.val)
     merkle := fun j => merkleAt j.val }
 
-/-- Unpack and canonically validate a 2,823-byte wire signature. -/
+/-- Unpack and canonically validate a 2,807-byte wire signature. -/
 def decodeSig (raw : Sig) : Option ParsedSig :=
   let smallVal := (raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat
   match FracCodec.decodeChecked smallRadList smallVal with
@@ -483,7 +495,7 @@ private theorem smallDigitsOf_getD_merkle (p : ParsedSig) (j : Fin N_MERKLE_UNCA
   rw [List.getElem?_append_right (by simp [N_STEP1]; omega)]
   simp only [List.length_map, List.length_finRange, N_STEP1, show 133 + j.val - 5 = 128 + j.val by omega]
   rw [List.getElem?_append_right (by simp [N_CHAINS])]
-  simp only [List.length_map, List.length_finRange, N_CHAINS]
+  simp only [List.length_map, List.length_finRange, N_CHAINS, show 129 + j.val - 129 = j.val by omega]
   rw [List.getElem?_eq_getElem (by simp [j.isLt])]
   simp
 
@@ -675,7 +687,7 @@ private theorem smallRadList_getD_chains (i : Fin N_CHAINS) :
   simp [i.isLt]
 
 private theorem smallRadList_getD_merkle (j : Fin N_MERKLE_UNCARRY) :
-    smallRadList.getD (144 + j.val) 0 = HI_A := by
+    smallRadList.getD (144 + j.val) 0 = mHi (wireMerkleExtra j.val) := by
   unfold smallRadList
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_right (by simp; omega)]
@@ -684,8 +696,7 @@ private theorem smallRadList_getD_merkle (j : Fin N_MERKLE_UNCARRY) :
   simp only [List.length_replicate, N_STEP1]
   rw [List.getElem?_append_right (by simp [N_CHAINS]; omega)]
   simp only [List.length_replicate, N_CHAINS, show 144 + j.val - 11 - 5 - 128 = j.val by omega]
-  rw [List.getElem?_replicate]
-  simp [j.isLt]
+  simp
 
 theorem decodeSig_encodable {raw : Sig} {p : ParsedSig}
     (h : decodeSig raw = some p) : Encodable p := by
@@ -750,16 +761,16 @@ theorem decodeSig_encodable {raw : Sig} {p : ParsedSig}
           digs.getD (11 + (N_STEP1 + i.val)) 0 * 2 ^ 121 < HI_A * 2 ^ 121 := by linarith
       rw [Nat.mod_eq_of_lt (lt_trans hbound h2)]; exact hbound
     · intro j
-      have hdj : digs.getD (144 + j.val) 0 < HI_A := by
+      have hdj : digs.getD (144 + j.val) 0 < mHi (wireMerkleExtra j.val) := by
         have hlt := hltAt (144 + j.val) (by have := j.isLt; unfold N_MERKLE_UNCARRY SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_merkle j] at hlt
       unfold InMerkle mkMerkleNode MERKLE_RADIX LO_A
       rw [BitVec.toNat_ofNat]
       have hlo := (raw.extractLsb' (120 * (N_CHAIN_LIKE + j.val)) 120).isLt
-      have h1 : (digs.getD (144 + j.val) 0 + 1) * 2 ^ 120 ≤ HI_A * 2 ^ 120 := Nat.mul_le_mul_right _ hdj
-      have h2 : HI_A * 2 ^ 120 < 2 ^ 129 := lt_trans merkleRadix_lt (by decide)
+      have h1 : (digs.getD (144 + j.val) 0 + 1) * 2 ^ 120 ≤ mHi (wireMerkleExtra j.val) * 2 ^ 120 := Nat.mul_le_mul_right _ hdj
+      have h2 : mHi (wireMerkleExtra j.val) * 2 ^ 120 < 2 ^ 129 := lt_trans (merkleRadix_lt _) (by decide)
       have hbound : (raw.extractLsb' (120 * (N_CHAIN_LIKE + j.val)) 120).toNat +
-          digs.getD (144 + j.val) 0 * 2 ^ 120 < HI_A * 2 ^ 120 := by omega
+          digs.getD (144 + j.val) 0 * 2 ^ 120 < mHi (wireMerkleExtra j.val) * 2 ^ 120 := by omega
       rw [Nat.mod_eq_of_lt (lt_trans hbound h2)]; exact hbound
 
 private theorem mkChainNode_getLsbD_lo (lo : BitVec 120) (b : Bool) (hi : Nat)
@@ -961,7 +972,7 @@ private theorem encodeSig_mkDecodedSig (raw : Sig) (digs : List Nat)
         · rw [dif_neg h3, hdigsEq, hencEq]
           rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
           have hbit : k - BIT_OFF_SMALL < SMALL_BITS := by
-            have hk' : k < 22480 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1344; omega
+            have hk' : k < 22424 := hk; have h3' : ¬ (k < 21136) := h3; change k - 21136 < 1288; omega
           simp only [hbit, decide_true, Bool.true_and]
           exact congrArg raw.getLsbD (by have h3' : ¬ (k < 21136) := h3; change 21136 + (k - 21136) = k; omega)
 
@@ -994,11 +1005,11 @@ theorem encodeSig_decodeSig {raw : Sig} {p : ParsedSig}
       have h2 := chainRadix_lt; unfold CHAIN_RADIX LO_C at h2; omega
     have hhiMk : ∀ j : Fin N_MERKLE_UNCARRY, digs.getD (144 + j.val) 0 * 2 ^ 120 + 2 ^ 120 ≤ 2 ^ 129 := by
       intro j
-      have hdj : digs.getD (144 + j.val) 0 < HI_A := by
+      have hdj : digs.getD (144 + j.val) 0 < mHi (wireMerkleExtra j.val) := by
         have hlt := hltAt (144 + j.val) (by have := j.isLt; unfold N_MERKLE_UNCARRY SMALL_DIGITS at *; omega)
         rwa [smallRadList_getD_merkle j] at hlt
-      have h1 : (digs.getD (144 + j.val) 0 + 1) * 2 ^ 120 ≤ HI_A * 2 ^ 120 := Nat.mul_le_mul_right _ hdj
-      have h2 := merkleRadix_lt; unfold MERKLE_RADIX LO_A at h2; omega
+      have h1 : (digs.getD (144 + j.val) 0 + 1) * 2 ^ 120 ≤ mHi (wireMerkleExtra j.val) * 2 ^ 120 := Nat.mul_le_mul_right _ hdj
+      have h2 := merkleRadix_lt (wireMerkleExtra j.val); unfold MERKLE_RADIX LO_A at h2; omega
     exact encodeSig_mkDecodedSig raw digs hencEq
       (smallDigitsOf_mkDecodedSig raw digs hlen hmid7Lt hrHi5Lt hhiS1 hhiCh hhiMk)
 

@@ -28,25 +28,38 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgBgsOwnerMerge
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
+/-- Steps of the merges of depth `d` (none at depth 0 of rounds `1..11`). -/
+def bboLvlSteps (ri d : Nat) : Nat := if ri ≠ 0 ∧ d = 0 then 0 else bboNodeSteps ri d * 2 ^ d
+/-- Cycles of the merges of depth `d` (none at depth 0 of rounds `1..11`). -/
+def bboLvlCycles (ri d : Nat) : Nat := if ri ≠ 0 ∧ d = 0 then 0 else bboNodeCycles ri d * 2 ^ d
+
+/-- Exit of the climb: the epilogue in round 0, the copy of both chain ends in `bbo_top2` in rounds `1..11`. -/
+def bboTopPc (ri : Nat) : Word := if ri = 0 then SG_PC_bgs_build_owner + 0x424#64 else SG_PC_bbo_top2 + 12#64
+
+/-- Result of the climb in memory: the root in round 0, the two depth-0 chain ends in rounds `1..11`. -/
+def bboTopAt (ri : Nat) (t : MachineState) (top : List Node) : Prop :=
+  (ri = 0 → NodeAt t ADDR_BGS_CUR (top.getD 0 0)) ∧
+  (ri ≠ 0 → NodeAt t ADDR_BGS_EDGE (top.getD 0 0) ∧ NodeAt t (ADDR_BGS_EDGE + 32#64) (top.getD 1 0))
+
 /-- Exact recursive step budget for `rem` climb levels of round `ri`. -/
 def bboClimbSteps (ri : Nat) : Nat → Nat
   | 0 => 0
   | rem + 1 =>
       let cap := bgsRoundCap ri rem
-      20 + (110 + 19 * cap) * 2 ^ (rem + 1) + 75 * 2 ^ rem + bboClimbSteps ri rem
+      24 + (110 + 19 * cap) * 2 ^ (rem + 1) + bboLvlSteps ri rem + bboClimbSteps ri rem
 
 /-- Exact recursive cycle budget for `rem` climb levels of round `ri`. -/
 def bboClimbCycles (ri : Nat) : Nat → Nat
   | 0 => 0
   | rem + 1 =>
       let cap := bgsRoundCap ri rem
-      20 + (110 + (21 + ORACLE_QUERY_RISCV_CYCLES) * cap) * 2 ^ (rem + 1) +
-        (75 + ORACLE_QUERY_RISCV_CYCLES) * 2 ^ rem + bboClimbCycles ri rem
+      24 + (110 + (21 + ORACLE_QUERY_RISCV_CYCLES) * cap) * 2 ^ (rem + 1) +
+        bboLvlCycles ri rem + bboClimbCycles ri rem
 
 theorem bboClimbSteps_r11 : bboClimbSteps 11 2 ≤ 2550 := by decide
-theorem bboClimbCycles_r11 : bboClimbCycles 11 2 ≤ 14000 := by decide
+theorem bboClimbCycles_r11 : bboClimbCycles 11 2 ≤ 13802 := by decide
 theorem bboClimbSteps_gl : ∀ ri : Fin 11, bboClimbSteps ri.val 4 ≤ (if ri.val = 0 then 10100 else 8500) := by decide
-theorem bboClimbCycles_gl : ∀ ri : Fin 11, bboClimbCycles ri.val 4 ≤ (if ri.val = 0 then 50500 else 39000) := by decide
+theorem bboClimbCycles_gl : ∀ ri : Fin 11, bboClimbCycles ri.val 4 ≤ (if ri.val = 0 then 50500 else 32540) := by decide
 
 /-- Memory ranges touched by `bbo_k_loop` for round `ri` (`L = bgsRoundL ri`). -/
 def bboClimbRange (sp' : Word) (ri L : Nat) (hasAct : Bool) : List (Nat × Nat) :=
@@ -67,6 +80,8 @@ private def bboKSib0Blk : List (BitVec 32) := (CODE_bgs_build_owner.drop 164).ta
 private def bboKSib1Blk : List (BitVec 32) := (CODE_bgs_build_owner.drop 166).take 2
 private def bboKSib2Blk : List (BitVec 32) := (CODE_bgs_build_owner.drop 168).take 1
 private def bboPInitBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 227).take 2
+private def bboTop2aBlk : List (BitVec 32) := (CODE_bbo_top2.drop 0).take 2
+private def bboTop2bBlk : List (BitVec 32) := (CODE_bbo_top2.drop 2).take 1
 private def bboKNextBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 263).take 2
 
 shrincs_block bboCInitSym := symRun {} bboCInitBlk 0x1000#64 4
@@ -75,6 +90,8 @@ shrincs_block bboKSib0Sym := symRun {} bboKSib0Blk 0x1000#64 6
 shrincs_block bboKSib1Sym := symRun {} bboKSib1Blk 0x1000#64 6
 shrincs_block bboKSib2Sym := symRun {} bboKSib2Blk 0x1000#64 4
 shrincs_block bboPInitSym := symRun {} bboPInitBlk 0x1000#64 6
+shrincs_block bboTop2aSym := symRun {} bboTop2aBlk 0x1000#64 6
+shrincs_block bboTop2bSym := symRun {} bboTop2bBlk 0x1000#64 4
 shrincs_block bboKNextSym := symRun {} bboKNextBlk 0x1000#64 6
 
 private theorem bboIndepCInit : allPcIndep bboCInitBlk = true := rfl
@@ -83,6 +100,8 @@ private theorem bboIndepKSib0 : allPcIndep bboKSib0Blk = true := rfl
 private theorem bboIndepKSib1 : allPcIndep bboKSib1Blk = true := rfl
 private theorem bboIndepKSib2 : allPcIndep bboKSib2Blk = true := rfl
 private theorem bboIndepPInit : allPcIndep bboPInitBlk = true := rfl
+private theorem bboIndepTop2a : allPcIndep bboTop2aBlk = true := rfl
+private theorem bboIndepTop2b : allPcIndep bboTop2bBlk = true := rfl
 private theorem bboIndepKNext : allPcIndep bboKNextBlk = true := rfl
 
 private theorem bboPresCInit : regFilePreserved [.x23] bboCInitSym.res.st.regs = true := rfl
@@ -90,7 +109,9 @@ private theorem bboPresKHead : regFilePreserved [.x5, .x6, .x24] bboKHeadSym.res
 private theorem bboPresKSib0 : regFilePreserved [.x26] bboKSib0Sym.res.st.regs = true := rfl
 private theorem bboPresKSib1 : regFilePreserved [.x26] bboKSib1Sym.res.st.regs = true := rfl
 private theorem bboPresKSib2 : regFilePreserved [.x27] bboKSib2Sym.res.st.regs = true := rfl
-private theorem bboPresPInit : regFilePreserved [.x22, .x27] bboPInitSym.res.st.regs = true := rfl
+private theorem bboPresPInit : regFilePreserved [.x22] bboPInitSym.res.st.regs = true := rfl
+private theorem bboPresTop2a : regFilePreserved [.x27] bboTop2aSym.res.st.regs = true := rfl
+private theorem bboPresTop2b : regFilePreserved [] bboTop2bSym.res.st.regs = true := rfl
 private theorem bboPresKNext : regFilePreserved [.x23] bboKNextSym.res.st.regs = true := rfl
 
 private theorem bboMemCInit : bboCInitSym.res.st.mem = [] := rfl
@@ -99,6 +120,8 @@ private theorem bboMemKSib0 : bboKSib0Sym.res.st.mem = [] := rfl
 private theorem bboMemKSib1 : bboKSib1Sym.res.st.mem = [] := rfl
 private theorem bboMemKSib2 : bboKSib2Sym.res.st.mem = [] := rfl
 private theorem bboMemPInit : bboPInitSym.res.st.mem = [] := rfl
+private theorem bboMemTop2a : bboTop2aSym.res.st.mem = [] := rfl
+private theorem bboMemTop2b : bboTop2bSym.res.st.mem = [] := rfl
 private theorem bboMemKNext : bboKNextSym.res.st.mem = [] := rfl
 
 private theorem bv_k_sib (al k : Nat) (hal : al < 16) (hk : k < 4) :
@@ -112,6 +135,64 @@ private theorem bv_k_sib (al k : Nat) (hal : al < 16) (hk : k < 4) :
     bv_ofNat_toNat_of_lt (by have hdiv : al / 2 ^ k < 16 := Nat.lt_of_le_of_lt (Nat.div_le_self ..) hal
                              have hxor : (al / 2 ^ k) ^^^ 1 < 2 ^ 5 := Nat.xor_lt_two_pow (n := 5) (by omega) (by decide)
                              omega)]
+
+/-- `227..228` and the two branches of `bbo_top2`: go to the pair loop, or on into `bbo_top2` at depth 0 of rounds `1..11`. -/
+private theorem bbo_top2_dispatch {image : Image} (hc : BgsOwnerCode image) (ri d : Nat) (hri : ri < 12) (hd : d < 4)
+    (s : MachineState) (hpc : s.pc = SG_PC_bgs_build_owner + 0x38c#64)
+    (h8 : s.getReg .x8 = BitVec.ofNat 64 ri) (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1)))
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) :
+    ∃ st cyc t, Steps image s st cyc t ∧ st ≤ 5 ∧ cyc ≤ 5 ∧
+      t.pc = (if ri ≠ 0 ∧ d = 0 then SG_PC_bbo_top2 + 12#64 else SG_PC_bgs_build_owner + 0x394#64) ∧
+      RegsPreserved [.x22, .x27] s t ∧ MemEqOutside [] s t ∧
+      t.getReg .x22 = BitVec.ofNat 64 (2 ^ d) ∧ t.getReg .x27 = 0#64 := by
+  have hp : 2 ^ d ≤ 8 := Nat.pow_le_pow_right (by decide) (by omega : d ≤ 3)
+  have hne : ∀ n : Nat, n < 12 → n ≠ 0 → BitVec.ofNat 64 n ≠ 0#64 := fun n hn h0 h => h0 (by
+    have := congrArg BitVec.toNat h; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simpa using this)
+  have hblkP := symRun_reloc bboPInitSym bboIndepPInit (CodeAt.sub hc.bbo 227 2 (by decide)) s hpc (by trivial)
+  set s1 := bboPInitSym.res.st.toState s (bboPInitSym.res.pc.eval s + ((SG_PC_bgs_build_owner + 0x38c#64) - 0x1000#64))
+  have hs1pc : s1.pc = SG_PC_bbo_top2 + 0#64 := by
+    rw [SymState.toState_pc]; dsimp only [bboPInitSym.res, E.eval]; decide
+  have hs1pr : RegsPreserved [.x22] s s1 := regsPreserved_of_sym bboPresPInit s _
+  have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bboMemPInit s _
+  have hs1_22 : s1.getReg .x22 = BitVec.ofNat 64 (2 ^ d) := by
+    rw [SymState.toState_getReg]; dsimp only [bboPInitSym.res, RegFile.get, E.eval, BinOp.eval]
+    rw [sh_1, h22]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by rw [Nat.pow_succ]; omega), bv_ofNat_toNat_of_lt (by omega),
+      Nat.shiftRight_eq_div_pow, Nat.pow_succ, Nat.mul_div_cancel _ (by decide)]
+  have hblkA := symRun_reloc bboTop2aSym bboIndepTop2a (CodeAt.sub hc.top2 0 2 (by decide)) s1 hs1pc (by trivial)
+  set s2 := bboTop2aSym.res.st.toState s1 (bboTop2aSym.res.pc.eval s1 + ((SG_PC_bbo_top2 + 0#64) - 0x1000#64))
+  have hs2pr1 : RegsPreserved [.x27] s1 s2 := regsPreserved_of_sym bboPresTop2a s1 _
+  have hs2pr : RegsPreserved [.x22, .x27] s s2 := (hs1pr.sgWeaken (by decide)).sgComp (hs2pr1.sgWeaken (by decide))
+  have hs2m : MemEqOutside [] s s2 := hs1m.trans (memEqOutside_of_sym_empty bboMemTop2a s1 _)
+  have hs2_22 : s2.getReg .x22 = BitVec.ofNat 64 (2 ^ d) := (hs2pr1 .x22 (by simp)).trans hs1_22
+  have hs2_27 : s2.getReg .x27 = 0#64 := by rw [SymState.toState_getReg]; rfl
+  have hs1_24 : s1.getReg .x24 = BitVec.ofNat 64 d := (hs1pr .x24 (by simp)).trans h24
+  by_cases hd0 : d = 0
+  · have hs2pc : s2.pc = SG_PC_bbo_top2 + 8#64 := by
+      rw [SymState.toState_pc]; dsimp only [bboTop2aSym.res]
+      rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs1_24, hd0]; rfl)]
+      dsimp only [E.eval]; decide
+    have hblkB := symRun_reloc bboTop2bSym bboIndepTop2b (CodeAt.sub hc.top2 2 1 (by decide)) s2 hs2pc (by trivial)
+    set s3 := bboTop2bSym.res.st.toState s2 (bboTop2bSym.res.pc.eval s2 + ((SG_PC_bbo_top2 + 8#64) - 0x1000#64))
+    have hs3pr2 : RegsPreserved [] s2 s3 := regsPreserved_of_sym bboPresTop2b s2 _
+    have hs2_8 : s2.getReg .x8 = BitVec.ofNat 64 ri := (hs2pr .x8 (by simp)).trans h8
+    refine ⟨_, _, s3, (hblkP.trans hblkA).trans hblkB,
+      by dsimp only [bboPInitSym.res, bboTop2aSym.res, bboTop2bSym.res]; decide,
+      by dsimp only [bboPInitSym.res, bboTop2aSym.res, bboTop2bSym.res]; decide, ?_,
+      hs2pr.sgComp (hs3pr2.sgWeaken (by simp)), hs2m.trans (memEqOutside_of_sym_empty bboMemTop2b s2 _),
+      (hs3pr2 .x22 (by simp)).trans hs2_22, (hs3pr2 .x27 (by simp)).trans hs2_27⟩
+    rw [SymState.toState_pc]; dsimp only [bboTop2bSym.res]
+    by_cases h0 : ri = 0
+    · rw [if_neg (by simp [h0]), sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_8, h0]; rfl)]
+      dsimp only [E.eval]; decide
+    · rw [if_pos ⟨h0, hd0⟩, sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval]; rw [hs2_8]; simp [hne ri hri h0])]
+      dsimp only [E.eval]; decide
+  · refine ⟨_, _, s2, hblkP.trans hblkA, by dsimp only [bboPInitSym.res, bboTop2aSym.res]; decide,
+      by dsimp only [bboPInitSym.res, bboTop2aSym.res]; decide, ?_, hs2pr, hs2m, hs2_22, hs2_27⟩
+    rw [if_neg (fun h => hd0 h.2), SymState.toState_pc]; dsimp only [bboTop2aSym.res]
+    rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval]; rw [hs1_24]; simp [hne d (by omega) hd0])]
+    dsimp only [E.eval]; decide
 
 private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
     (pos ri owner : Nat) (activeLeaf : Option Nat) (digs : List Nat)
@@ -141,10 +222,10 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
         SimRun image s (bgsClimbOwnerM pos ri owner L activeLeaf digs rem k cur edges)
           (bboClimbSteps ri rem)
           (fun t res c =>
-            t.pc = SG_PC_bgs_build_owner + 0x424#64 ∧
+            t.pc = bboTopPc ri ∧
             RegsPreserved bboClimbClob s t ∧
             MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
-            NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
+            bboTopAt ri t res.1 ∧
             (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
             c.steps ≤ bboClimbSteps ri rem ∧
             c.cycles ≤ bboClimbCycles ri rem) := by
@@ -323,23 +404,23 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
     set ed := digs.getD r' 0
     have hclimb_eq : bgsClimbOwnerM pos ri owner L activeLeaf digs (r' + 1) k cur edges =
         (do let (edgeOut, saved) ← bgsEdgeGuardListM pos ri owner r' cap sibPos ed 0 cur [] none
-            let nxt ← bgsNodeMergeListM pos ri owner r' 0 edgeOut []
+            let nxt ← bgsLevelMergeM pos ri owner r' edgeOut
             bgsClimbOwnerM pos ri owner L activeLeaf digs r' (k + 1) nxt (saved.getD 0 :: edges)) := by
       simp [bgsClimbOwnerM, hd_eq, cap, sibPos, ed]
     rw [hclimb_eq]
     have hbind1 := hj_run.bind
       (ideal₂ := fun p1 => do
-        let nxt ← bgsNodeMergeListM pos ri owner r' 0 p1.1 []
+        let nxt ← bgsLevelMergeM pos ri owner r' p1.1
         bgsClimbOwnerM pos ri owner L activeLeaf digs r' (k + 1) nxt (p1.2.getD 0 :: edges))
-      (m₂ := 2 + 75 * 2 ^ r' + 2 + bboClimbSteps ri r')
+      (m₂ := 7 + bboLvlSteps ri r' + bboClimbSteps ri r')
       (P₂ := fun _ _ _ t res c2 =>
-        t.pc = base + 0x424#64 ∧
+        t.pc = bboTopPc ri ∧
         RegsPreserved bboClimbClob s t ∧
         MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
-        NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
+        bboTopAt ri t res.1 ∧
         (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
-        c2.steps ≤ 4 + 75 * 2 ^ r' + bboClimbSteps ri r' ∧
-        c2.cycles ≤ 4 + (75 + ORACLE_QUERY_RISCV_CYCLES) * 2 ^ r' + bboClimbCycles ri r')
+        c2.steps ≤ 7 + bboLvlSteps ri r' + bboClimbSteps ri r' ∧
+        c2.cycles ≤ 7 + bboLvlCycles ri r' + bboClimbCycles ri r')
       (fun s4 p1 _ hP4 _ => by
         obtain ⟨c4', ⟨hs4pc, hs4pr3, hs4m3, hs4edge, hs4narr, hs4some, _, _⟩, _, rfl⟩ := hP4
         have hs4pr : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
@@ -360,30 +441,12 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
             · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega, by omega⟩
         have hs4m_cl : MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s s4 :=
           (sgMemEq_nil_weaken hs3m).trans (hs4m3.sgWeaken hweak_j)
-        have hblkPI := symRun_reloc bboPInitSym bboIndepPInit (CodeAt.sub hc.bbo 227 2 (by decide)) s4 hs4pc (by trivial)
-        set s5 := bboPInitSym.res.st.toState s4 (bboPInitSym.res.pc.eval s4 + ((base + 0x38c#64) - 0x1000#64))
-        have hs5pc : s5.pc = base + 0x394#64 := by
-          rw [SymState.toState_pc]; dsimp only [bboPInitSym.res, E.eval]
-          exact bv_reloc_off base 0x38c#64 0x1008#64 0x394#64 (by decide)
-        have hs5pr4 : RegsPreserved [.x22, .x27] s4 s5 := regsPreserved_of_sym bboPresPInit s4 _
-        have hs5m4 : MemEqOutside [] s4 s5 := memEqOutside_of_sym_empty bboMemPInit s4 _
-        have hs5_22 : s5.getReg .x22 = BitVec.ofNat 64 (2 ^ r') := by
-          rw [SymState.toState_getReg]; dsimp only [bboPInitSym.res, RegFile.get, E.eval, BinOp.eval]
-          rw [sh_1, (hs4pr .x22 (by decide)).trans h22]
-          apply BitVec.eq_of_toNat_eq
-          rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega),
-            Nat.shiftRight_eq_div_pow, Nat.pow_succ, Nat.mul_div_cancel _ (by decide)]
+        obtain ⟨stPI, cycPI, s5, hblkPI, hstPI, hcycPI, hs5pc', hs5pr4, hs5m4, hs5_22, hs5_27⟩ :=
+          bbo_top2_dispatch hc ri r' hri hd4 s4 hs4pc ((hs4pr .x8 (by decide)).trans h8) ((hs4pr .x22 (by decide)).trans h22)
+            ((hs4pr3 .x24 (by decide)).trans ((hs3pr2 .x24 (by simp)).trans ((hs2pr1 .x24 (by simp)).trans hs1_24)))
         have h2pow : 2 ^ (r' + 1) = 2 * 2 ^ r' := by rw [Nat.pow_succ, Nat.mul_comm]
         have hs5edge : NodeArrayAt s5 ADDR_BGS_EDGE (2 * 2 ^ r') p1.1 := by
           rw [← h2pow]; exact hs4edge.of_memEqOutside hs5m4 (by simp [ADDR_BGS_EDGE, MEMORY_BYTES]; omega) (by simp)
-        have hploop := bbo_p_loop_spec hc pos ri owner r' (2 ^ r') p1.1 hri hd4 hnextN_le
-          (2 ^ r') p1.1 [] 0 (by rw [hs4edge.1, h2pow]) (by omega) rfl (Nat.two_pow_pos r')
-          (fun i _ => by simp) s5 hs5pc hs5edge ⟨rfl, fun _ h => by simp at h⟩
-          ((hs5pr4 .x8 (by simp)).trans ((hs4pr .x8 (by decide)).trans h8))
-          ((hs5pr4 .x20 (by simp)).trans ((hs4pr .x20 (by decide)).trans h20))
-          hs5_22 ((hs5pr4 .x24 (by simp)).trans ((hs4pr3 .x24 (by decide)).trans ((hs3pr2 .x24 (by simp)).trans ((hs2pr1 .x24 (by simp)).trans hs1_24))))
-          (by rw [SymState.toState_getReg]; rfl)
-        have hp_run := SimRun.steps_then hblkPI hploop
         have hs4_edges : activeLeaf.isSome = true →
             NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri + r'))) (k + 1) (p1.2.getD 0 :: edges) := by
           intro hact_s
@@ -422,6 +485,35 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
                               rcases hr with rfl | rfl | rfl | rfl <;> [right; right; left; left] <;> (rw [hna_n8]; omega))
               (fun r hr => by rw [hsib_isSome, hact_s] at hr; simp [bboJRange] at hr
                               rcases hr with rfl | rfl | rfl | rfl <;> [right; right; left; left] <;> (rw [hna_n16]; omega))
+        by_cases hskip : ri ≠ 0 ∧ r' = 0
+        · -- Depth 0 of rounds `1..11`: no call, both chain ends stay in `ADDR_BGS_EDGE`
+          obtain ⟨hri0, rfl⟩ := hskip
+          rw [if_pos ⟨hri0, rfl⟩] at hs5pc'
+          have hval : (do let nxt ← bgsLevelMergeM pos ri owner 0 p1.1
+                          bgsClimbOwnerM pos ri owner L activeLeaf digs 0 (k + 1) nxt (p1.2.getD 0 :: edges)) =
+              pure (p1.1, p1.2.getD 0 :: edges) := by
+            simp [bgsLevelMergeM, hri0, bgsClimbOwnerM]
+          rw [hval]
+          refine (SimRun.of_steps_val (p1.1, p1.2.getD 0 :: edges) hblkPI).conseq (by omega) ?_
+          rintro t res c2 ⟨rfl, rfl, rfl⟩ _
+          refine ⟨by rw [hs5pc', bboTopPc, if_neg hri0],
+            (hs4pr.sgWeaken (by decide)).sgComp (hs5pr4.sgWeaken (by decide)), hs4m_cl.trans (sgMemEq_nil_weaken hs5m4),
+            ⟨fun h => absurd h hri0, fun _ => ⟨by simpa using hs5edge.2 0 (by decide), hs5edge.2 1 (by decide)⟩⟩,
+            fun ha => ?_, by dsimp only; omega, by dsimp only; omega⟩
+          have h4 := hs4_edges ha; rw [show k + 1 = L by omega] at h4
+          exact h4.of_memEqOutside hs5m4 (by simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)
+        have hs5pc : s5.pc = base + 0x394#64 := by rw [hs5pc', if_neg hskip]
+        have hlvl : bgsLevelMergeM pos ri owner r' p1.1 = bgsNodeMergeListM pos ri owner r' 0 p1.1 [] := if_neg hskip
+        rw [hlvl, show bboLvlSteps ri r' = bboNodeSteps ri r' * 2 ^ r' from if_neg hskip,
+          show bboLvlCycles ri r' = bboNodeCycles ri r' * 2 ^ r' from if_neg hskip]
+        have hploop := bbo_p_loop_spec hc pos ri owner r' (2 ^ r') p1.1 hri hd4 hnextN_le
+          (2 ^ r') p1.1 [] 0 (by rw [hs4edge.1, h2pow]) (by omega) rfl (Nat.two_pow_pos r')
+          (fun i _ => by simp) s5 hs5pc hs5edge ⟨rfl, fun _ h => by simp at h⟩
+          ((hs5pr4 .x8 (by simp)).trans ((hs4pr .x8 (by decide)).trans h8))
+          ((hs5pr4 .x20 (by simp)).trans ((hs4pr .x20 (by decide)).trans h20))
+          hs5_22 ((hs5pr4 .x24 (by simp)).trans ((hs4pr3 .x24 (by decide)).trans ((hs3pr2 .x24 (by simp)).trans ((hs2pr1 .x24 (by simp)).trans hs1_24))))
+          hs5_27
+        have hp_run := SimRun.steps_then hblkPI hploop
         have hweak_p : ∀ rng ∈ [(0x1000, 0x1060), (0x5c200 + 32 * 0, 0x5c200 + 32 * 2 ^ r')],
             ∃ rng2 ∈ bboClimbRange sp' ri L activeLeaf.isSome, rng2.1 ≤ rng.1 ∧ rng.2 ≤ rng2.2 := by
           intro rng hrng; simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng; unfold bboClimbRange
@@ -432,17 +524,18 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
             · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), by omega, by omega⟩
         cases r' with
         | zero =>
+          have hri0 : ri = 0 := by by_contra h; exact hskip ⟨h, rfl⟩
           simp only [Nat.pow_zero, bgsClimbOwnerM, bboClimbSteps, bboClimbCycles, Nat.add_zero] at *
           have hp_m := hp_run.map (fun nxt => (nxt, p1.2.getD 0 :: edges))
           have hfin := hp_m.then_steps_var (M := 2)
             (Q := fun t res c2 =>
-              t.pc = base + 0x424#64 ∧
+              t.pc = bboTopPc ri ∧
               RegsPreserved bboClimbClob s t ∧
               MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
-              NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
+              bboTopAt ri t res.1 ∧
               (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
-              c2.steps ≤ 4 + 75 * 1 ∧
-              c2.cycles ≤ 4 + (75 + ORACLE_QUERY_RISCV_CYCLES) * 1)
+              c2.steps ≤ 7 + bboNodeSteps ri 0 * 1 ∧
+              c2.cycles ≤ 7 + bboNodeCycles ri 0 * 1)
             (fun s6 res c6 hP6 _ => by
               obtain ⟨nxt, ⟨c6', ⟨hs6pc, hs6pr5, hs6m5, hs6cur, hst6, hcyc6⟩, _, rfl⟩, rfl⟩ := hP6
               have hs6pr : RegsPreserved bboClimbClob s s6 :=
@@ -470,21 +563,23 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
                   (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                                   rcases hr with rfl | rfl <;> [left; right] <;> (simp [ADDR_NARR]; try omega))).of_memEqOutside htm6
                   (by simp [ADDR_NARR, MEMORY_BYTES]; omega) (by simp)
-              refine ⟨2, 2, t, le_rfl, hblkKN, htpc,
+              refine ⟨2, 2, t, le_rfl, hblkKN, by rw [htpc, bboTopPc, if_pos hri0],
                 hs6pr.sgComp ((regsPreserved_of_sym bboPresKNext s6 _).sgWeaken (by decide)),
-                htm_all, hs6cur.of_memEqOutside htm6 (by simp [ADDR_BGS_CUR, MEMORY_BYTES]) (by simp), ht_edges, ?_, ?_⟩
-              · dsimp only [ExecCost.add, bboPInitSym.res] at *; omega
-              · dsimp only [ExecCost.add, bboPInitSym.res] at *; omega)
-          rw [bind_pure_eq_map]; exact hfin.conseq (by dsimp only [bboPInitSym.res]; omega) (fun _ _ _ h _ => h)
+                htm_all,
+                ⟨fun _ => by simpa using (hs6cur.of_memEqOutside htm6 (by simp [ADDR_BGS_CUR, MEMORY_BYTES]) (by simp)).2 0 (by decide),
+                 fun h => absurd hri0 h⟩, ht_edges, ?_, ?_⟩
+              · dsimp only [ExecCost.add] at *; omega
+              · dsimp only [ExecCost.add] at *; omega)
+          rw [bind_pure_eq_map]; exact hfin.conseq (by omega) (fun _ _ _ h _ => h)
         | succ r'' =>
           have hbind2 := hp_run.bind
             (ideal₂ := fun nxt => bgsClimbOwnerM pos ri owner L activeLeaf digs (r'' + 1) (k + 1) nxt (p1.2.getD 0 :: edges))
             (m₂ := 2 + bboClimbSteps ri (r'' + 1))
             (P₂ := fun _ _ _ t res c2 =>
-              t.pc = base + 0x424#64 ∧
+              t.pc = bboTopPc ri ∧
               RegsPreserved bboClimbClob s t ∧
               MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
-              NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
+              bboTopAt ri t res.1 ∧
               (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
               c2.steps ≤ 2 + bboClimbSteps ri (r'' + 1) ∧
               c2.cycles ≤ 2 + bboClimbCycles ri (r'' + 1))
@@ -547,12 +642,12 @@ private theorem bbo_k_loop {image : Image} (hc : BgsOwnerCode image)
               exact ⟨htpc, hs7pr.sgComp htpr7, hs7m.trans htm7, htcur, htnarr,
                 by dsimp only [ExecCost.add, bboKNextSym.res] at *; omega,
                 by dsimp only [ExecCost.add, bboKNextSym.res] at *; omega⟩)
-          refine hbind2.conseq (by dsimp only [bboPInitSym.res]; omega) ?_
+          refine hbind2.conseq (by omega) ?_
           rintro t res c2 ⟨_, nxt, ca, cb, ⟨ca', ⟨_, _, _, _, hsta, hcyca⟩, _, rfl⟩, _,
             ⟨htpc, htpr, htm, htcur, htnarr, hstb, hcycb⟩, _, rfl⟩ _
           exact ⟨htpc, htpr, htm, htcur, htnarr,
-            by dsimp only [ExecCost.add, bboPInitSym.res] at *; omega,
-            by dsimp only [ExecCost.add, bboPInitSym.res] at *; omega⟩)
+            by dsimp only [ExecCost.add] at *; omega,
+            by dsimp only [ExecCost.add] at *; omega⟩)
     refine hbind1.conseq (by rw [hcur.1]; dsimp only [bboKHeadSym.res, bboClimbSteps, cap]; omega) ?_
     rintro t res c ⟨_, p1, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
       ⟨htpc, htpr, htm, htcur, htnarr, hst2, hcyc2⟩, _, rfl⟩ _
@@ -583,10 +678,10 @@ theorem bbo_climb_spec {image : Image} (hc : BgsOwnerCode image)
     SimRun image s (bgsClimbOwnerM pos ri owner L activeLeaf digs L 0 cur [])
       (1 + bboClimbSteps ri L)
       (fun t res c =>
-        t.pc = SG_PC_bgs_build_owner + 0x424#64 ∧
+        t.pc = bboTopPc ri ∧
         RegsPreserved bboClimbClob s t ∧
         MemEqOutside (bboClimbRange sp' ri L activeLeaf.isSome) s t ∧
-        NodeArrayAt t ADDR_BGS_CUR 1 res.1 ∧
+        bboTopAt ri t res.1 ∧
         (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) L res.2) ∧
         c.steps ≤ 1 + bboClimbSteps ri L ∧
         c.cycles ≤ 1 + bboClimbCycles ri L) := by

@@ -10,6 +10,8 @@ are `F.start coef c`. `sampleFullSecretsCoef F D` is the planted-table sampler o
 `sampleFullSecretsPIS F D`; `sampleFullSecretsCoef_eq_PIS` shows the two samplers have the same law,
 leaf by leaf, from the 4-wise bijection (`F.fourWise`), so D1 holds for the coefficient sampler too
 (`detached_finalBadOSafe_le_coef`).
+
+Contest entry #612; `TwoTier.StrongFacts` is what the proof needs from the tables.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Pis2
@@ -280,9 +282,10 @@ noncomputable def sampleFullSecretsCoefForSk (D : Finset Query) (sk : SecretKey)
   let iid ← sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128))
   let coef ← sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128))
   let av ← sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
+  let mv ← sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let prfMsg ← sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let wotsRaw ← sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
-  return { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw }
+  return { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw }
 
 noncomputable def sampleFullSecretsCoef (D : Finset Query) : ProbComp (FullSecrets M_FTS M_WOTS) := do
   let sk ← ($ᵗ SecretKey : ProbComp SecretKey)
@@ -298,16 +301,20 @@ theorem sampleFullSecretsCoef_eq_PIS (D : Finset Query) (hSeed : ∀ s : Seed, s
   -- RHS: move `sv` innermost
   have hR : 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
       sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+      sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
       sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
       sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
-      (pure (pisComplete F { sk, v := ⟨sv, av⟩, prfMsg, wotsRaw }) : ProbComp (FullSecrets M_FTS M_WOTS))] =
+      (pure (pisComplete F { sk, v := ⟨sv, av, mv⟩, prfMsg, wotsRaw }) : ProbComp (FullSecrets M_FTS M_WOTS))] =
     𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+      sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
       sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
       sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
       sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun sv =>
-      (pure (pisComplete F { sk, v := ⟨sv, av⟩, prfMsg, wotsRaw }) : ProbComp (FullSecrets M_FTS M_WOTS))] := by
+      (pure (pisComplete F { sk, v := ⟨sv, av, mv⟩, prfMsg, wotsRaw }) : ProbComp (FullSecrets M_FTS M_WOTS))] := by
     rw [evalSPMF_bind_bind_swap]
     apply evalSPMF_bind_congr'; intro av
+    rw [evalSPMF_bind_bind_swap]
+    apply evalSPMF_bind_congr'; intro mv
     rw [evalSPMF_bind_bind_swap]
     apply evalSPMF_bind_congr'; intro prfMsg
     rw [evalSPMF_bind_bind_swap]
@@ -315,31 +322,44 @@ theorem sampleFullSecretsCoef_eq_PIS (D : Finset Query) (hSeed : ∀ s : Seed, s
   have hL : 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
       sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
       sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+      sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
       sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
       sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
-      (pure { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))] =
+      (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))] =
     𝒮[sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
+      sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
       sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
       sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
       sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
       sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
-      (pure { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))] := by
+      (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))] := by
     -- move av to the front
     trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
         sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun av =>
         sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
+        sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
         sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
-        (pure { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
+        (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
     · apply evalSPMF_bind_congr'; intro iid; exact evalSPMF_bind_bind_swap _ _ _
     rw [evalSPMF_bind_bind_swap]
     apply evalSPMF_bind_congr'; intro av
+    -- move mv
+    trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
+        sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun mv =>
+        sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
+        sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
+        sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
+        (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
+    · apply evalSPMF_bind_congr'; intro iid; exact evalSPMF_bind_bind_swap _ _ _
+    rw [evalSPMF_bind_bind_swap]
+    apply evalSPMF_bind_congr'; intro mv
     -- move prfMsg
     trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
         sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun prfMsg =>
         sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
-        (pure { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
+        (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
     · apply evalSPMF_bind_congr'; intro iid; exact evalSPMF_bind_bind_swap _ _ _
     rw [evalSPMF_bind_bind_swap]
     apply evalSPMF_bind_congr'; intro prfMsg
@@ -347,17 +367,18 @@ theorem sampleFullSecretsCoef_eq_PIS (D : Finset Query) (hSeed : ∀ s : Seed, s
     trans 𝒮[sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128)) >>= fun iid =>
         sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS) >>= fun wotsRaw =>
         sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128)) >>= fun coef =>
-        (pure { sk, v := ⟨coefSv F coef iid, av⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
+        (pure { sk, v := ⟨coefSv F coef iid, av, mv⟩, prfMsg, wotsRaw } : ProbComp (FullSecrets M_FTS M_WOTS))]
     · apply evalSPMF_bind_congr'; intro iid; exact evalSPMF_bind_bind_swap _ _ _
     exact evalSPMF_bind_bind_swap _ _ _
   rw [hL, hR]
   apply evalSPMF_bind_congr'; intro av
+  apply evalSPMF_bind_congr'; intro mv
   apply evalSPMF_bind_congr'; intro prfMsg
   apply evalSPMF_bind_congr'; intro wotsRaw
   have hlaw := partial_law F wotsRaw D hSeed (pisLeafList D) (pisLeafList_nodup D)
   simp only [partialSv_all F wotsRaw (pisLeafList D) (mem_pisLeafList hSeed)] at hlaw
   have hmk := evalSPMF_bind_left hlaw
-    (fun sv => (pure ({ sk, v := ⟨sv, av⟩, prfMsg, wotsRaw } : FullSecrets M_FTS M_WOTS) :
+    (fun sv => (pure ({ sk, v := ⟨sv, av, mv⟩, prfMsg, wotsRaw } : FullSecrets M_FTS M_WOTS) :
       ProbComp (FullSecrets M_FTS M_WOTS)))
   simp only [bind_assoc, pure_bind] at hmk
   simpa only [pisComplete, completeV] using hmk
@@ -387,7 +408,7 @@ theorem detached_finalBadOSafe_le_coef (hskip : SkipRuleW) (adv : Adversary M167
   exact detached_finalBadOSafe_le_PIS F hskip adv Q
 
 /-- **Closure for the coefficient-table sampler**: T1 in this form gives the filed bound. -/
-theorem pis_closure_coef (hPair : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR) (hskip : SkipRuleW)
+theorem pis_closure_coef (hPair : TwoTier.StrongFacts) (hskip : SkipRuleW)
     (adv : Adversary M167Sizes) {Q : Nat}
     (hQge : MaxFormClosure.Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (p : ℝ≥0∞)
     (hreal : p ≤ Pr[= true | sampleFullSecretsCoef F (allDomain Q adv) >>= fun ω =>

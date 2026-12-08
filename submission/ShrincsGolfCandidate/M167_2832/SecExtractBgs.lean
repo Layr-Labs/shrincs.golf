@@ -40,7 +40,7 @@ structure GoodVerificationRun (h : Hash) (v : CircuitVals)
     (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits)) : Prop where
   circuitBind : ∀ (q : Query) (s : Site) (xs : List Node),
     frame q = some (s, xs) →
-    matchesSite v s (h q) →
+    matchesSite v s (repVal h (siteRepQuery s) (siteExtra s) (h q)) →
     xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u
   wotsBind : ∀ (w : WotsLeaf) (ctr : Nat) (lt rt : Node) (ctr0 : Nat) (cw0 : WotsDigits),
     sw w = some (ctr0, cw0) →
@@ -57,7 +57,7 @@ theorem authTopReconstruct_strip_eq {rem carry : Nat} {nd : Node}
   split_ifs at h with hlt
   cases h
   have hlt129 : rem * HMSG_T_MSG + carry < 2 ^ 129 :=
-    lt_trans hlt (lt_trans merkleRadix_lt (by decide))
+    lt_trans hlt (lt_trans (merkleRadix_lt _) (by decide))
   have htn : (BitVec.ofNat 129 (rem * HMSG_T_MSG + carry)).toNat = rem * HMSG_T_MSG + carry := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt129]
   unfold authTopStrip; rw [htn]
@@ -70,9 +70,10 @@ theorem auth0Reconstruct_strip_eq {l rem carry : Nat} {nd : Node}
     (auth0Strip l nd).1 = rem ∧ (auth0Strip l nd).2 = carry := by
   unfold auth0Reconstruct at h; dsimp only at h
   split_ifs at h with hlt
+  rw [htAuth0Radix_eq] at hlt
   cases h
   have hlt129 : rem * htCarryT l + carry < 2 ^ 129 :=
-    lt_trans hlt (lt_trans merkleRadix_lt (by decide))
+    lt_trans hlt (lt_trans (merkleRadix_lt _) (by decide))
   have htn : (BitVec.ofNat 129 (rem * htCarryT l + carry)).toNat = rem * htCarryT l + carry := by
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt129]
   unfold auth0Strip; rw [htn]
@@ -283,16 +284,25 @@ theorem bgsGuardChainM_edge_backward {h : Hash} {v : CircuitVals}
     simp only [site, parents, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
     exact ⟨hxs, hpd _ (by simp [site, parents])⟩
 
+/-- `top` is the planted and disclosed result of one owner: the root in round 0, the two depth-0 chain ends otherwise. -/
+def BgsTopOk (v : CircuitVals) (sd : List GoodDigest) (sw : WotsLeaf → Option (Nat × WotsDigits))
+    (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS) (ow : Fin (bgsNumOwners lay.val)) (top : Node × Node) : Prop :=
+  if lay.val = 0 then top.1 = labelNode v (.inr (bgsOwnerRootSite pos lay ow)) ∧ Disclosed sd sw (.inr (bgsOwnerRootSite pos lay ow))
+  else [top.1, top.2] = (bgsTopEdges pos lay ow).map (labelNode v) ∧ ∀ u ∈ bgsTopEdges pos lay ow, Disclosed sd sw u
+
+private theorem bgsTopEdges_congr (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS)
+    {o1 o2 : Fin (bgsNumOwners lay.val)} (ho : o1.val = o2.val) : bgsTopEdges pos lay o1 = bgsTopEdges pos lay o2 :=
+  congrArg _ (Fin.ext ho)
+
 theorem bgsVerifyOwnerClimbM_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw)
     (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS) (ow : Fin (bgsNumOwners lay.val))
     (eds : List Node) (ds : List Nat) (lf : Nat) (hlf : lf < 2 ^ bgsRoundL lay.val)
     (hds : ∀ d : Fin (bgsRoundL lay.val), ds.getD d.val 0 ≤ bgsRoundCap lay.val d.val) :
-    ∀ rem k (hkr : k + rem = bgsRoundL lay.val) (cur : Node),
-      evalWithAnswerFn h (bgsVerifyOwnerClimbM pos.val lay.val ow.val (bgsRoundL lay.val) eds ds rem k (lf / 2 ^ k) cur) =
-        labelNode v (.inr (bgsOwnerRootSite pos lay ow)) →
-      Disclosed sd sw (.inr (bgsOwnerRootSite pos lay ow)) →
+    ∀ rem k (hkr : k + rem = bgsRoundL lay.val) (_ : lay.val = 0 ∨ 0 < rem) (cur : Node),
+      BgsTopOk v sd sw pos lay ow
+        (evalWithAnswerFn h (bgsVerifyOwnerClimbM pos.val lay.val ow.val (bgsRoundL lay.val) eds ds rem k (lf / 2 ^ k) cur)) →
       cur = labelNode v (bgsOwnerTreeLabel pos lay ow k (by omega) ⟨lf / 2 ^ k, by
           rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, Nat.sub_add_cancel (by omega)]; exact hlf⟩) ∧
       Disclosed sd sw (bgsOwnerTreeLabel pos lay ow k (by omega) ⟨lf / 2 ^ k, by
@@ -308,8 +318,11 @@ theorem bgsVerifyOwnerClimbM_backward {h : Hash} {v : CircuitVals}
   intro rem
   induction rem with
   | zero =>
-    intro k hkr cur heq hdisc
+    intro k hkr hor cur htop
     have hkL : k = bgsRoundL lay.val := by omega
+    have h0 : lay.val = 0 := by omega
+    rw [BgsTopOk, if_pos h0] at htop
+    obtain ⟨heq, hdisc⟩ := htop
     have hdiv0 : lf / 2 ^ k = 0 := Nat.div_eq_of_lt (by rw [hkL]; exact hlf)
     simp only [bgsVerifyOwnerClimbM, evalWithAnswerFn_pure] at heq
     have hlbl : bgsOwnerTreeLabel pos lay ow k (by omega) ⟨lf / 2 ^ k, by
@@ -321,16 +334,13 @@ theorem bgsVerifyOwnerClimbM_backward {h : Hash} {v : CircuitVals}
     rw [hlbl]
     exact ⟨heq, hdisc, fun _ hd => absurd hd (Nat.not_lt_zero _)⟩
   | succ rem ih =>
-    intro k hkr cur heq hdisc
+    intro k hkr _ cur htop
     let dNat := bgsRoundL lay.val - 1 - k
     have hdLt : dNat < bgsRoundL lay.val := by omega
     let df : Fin (bgsRoundL lay.val) := ⟨dNat, hdLt⟩
     have hdEq : dNat = rem := by omega
     have hidxDiv : (lf / 2 ^ k) / 2 = lf / 2 ^ (k + 1) := by
       rw [Nat.div_div_eq_div_mul, ← pow_succ]
-    simp only [bgsVerifyOwnerClimbM, evalWithAnswerFn_bind] at heq
-    rw [hidxDiv] at heq
-    obtain ⟨hnxtEq, hnxtDisc, hremAll⟩ := ih (k + 1) (by omega) _ heq hdisc
     have hcap := bgsRoundCap_pos (ri := lay.val) (d := df.val) df.isLt
     have hidxLt : lf / 2 ^ k < 2 ^ (df.val + 1) := by
       rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show df.val + 1 + k = bgsRoundL lay.val by dsimp [df, dNat]; omega]
@@ -354,21 +364,41 @@ theorem bgsVerifyOwnerClimbM_backward {h : Hash} {v : CircuitVals}
       unfold bgsOwnerTreeLabel
       rw [dif_neg (Nat.succ_ne_zero k)]
       exact congrArg Sum.inr (bgsNode_congr_depth pos lay ow (by dsimp [df, dNat]; omega) rfl)
-    rw [hlblNxt] at hnxtEq
+    have hev : evalWithAnswerFn h (bgsVerifyOwnerClimbM pos.val lay.val ow.val (bgsRoundL lay.val) eds ds (rem + 1) k (lf / 2 ^ k) cur) =
+        if lay.val ≠ 0 ∧ df.val = 0 then (left, right) else
+          evalWithAnswerFn h (bgsVerifyOwnerClimbM pos.val lay.val ow.val (bgsRoundL lay.val) eds ds rem (k + 1) (lf / 2 ^ (k + 1))
+            (if lay.val = 0 ∧ df.val = 0 then merkleNodeOf bgsRootExtra (bgsNodeVal h pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right)
+              else chainNodeOf (bgsNodeVal h pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right))) := by
+      rw [bgsVerifyOwnerClimbM]
+      simp only [evalWithAnswerFn_bind]
+      by_cases hlast : lay.val ≠ 0 ∧ df.val = 0
+      · rw [if_pos hlast, if_pos hlast, evalWithAnswerFn_pure]; rfl
+      · rw [if_neg hlast, if_neg hlast, evalWithAnswerFn_bind, evalWithAnswerFn_bgsNodeHashM, hidxDiv]; rfl
+    rw [hev] at htop
     have hfr : frame (wireBgsNode pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right) =
         some (site, [left, right]) := frame_siteQuery site [left, right] rfl
     have hne : site ≠ topRootSite := by intro hc; dsimp only [site, topRootSite] at hc; cases hc
-    have hmatch : matchesSite v site (h (wireBgsNode pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right)) := by
-      apply matchesSite_of_red hne
-      simp only [evalWithAnswerFn_hQuery] at hnxtEq
-      dsimp only [site, siteRed, labelNode_inr]
-      have hnxt' : (if lay.val = 0 ∧ df.val = 0 then merkleNodeOf (h (wireBgsNode pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right))
-          else chainNodeOf (h (wireBgsNode pos.val lay.val ow.val df.val (lf / 2 ^ (k + 1)) left right))) =
-          labelNode v (.inr site) := by
-        simpa only [left, right, gCur, gSib, df, dNat, siblingIdx, hidxDiv] using hnxtEq
-      dsimp only [site, labelNode_inr, siteRed] at hnxt'
-      split_ifs at hnxt' ⊢ <;> exact hnxt'
-    obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [left, right] hfr hmatch
+    obtain ⟨⟨hxs, hpd⟩, hremAll⟩ : ([left, right] = (parents site).map (labelNode v) ∧ ∀ u ∈ parents site, Disclosed sd sw u) ∧
+        ∀ d : Fin (bgsRoundL lay.val), d.val < rem →
+          let kk := bgsRoundL lay.val - 1 - d.val
+          let s := siblingIdx (lf / 2 ^ kk)
+          have hsLt : s < 2 ^ (d.val + 1) := bgsOwnerSub_lt (by omega) hlf
+          eds.getD d.val 0 = labelNode v (bgsEdgeLabel pos lay ow d ⟨s, hsLt⟩
+            (bgsRoundCap lay.val d.val - ds.getD d.val 0) (Nat.sub_le _ _)) ∧
+          Disclosed sd sw (bgsEdgeLabel pos lay ow d ⟨s, hsLt⟩
+            (bgsRoundCap lay.val d.val - ds.getD d.val 0) (Nat.sub_le _ _)) := by
+      by_cases hlast : lay.val ≠ 0 ∧ df.val = 0
+      · rw [if_pos hlast, BgsTopOk, if_neg hlast.1, ← parents_bgsOwnerRootSite] at htop
+        have hsite : site = bgsOwnerRootSite pos lay ow :=
+          bgsNode_congr_depth pos lay ow hlast.2 (Nat.lt_one_iff.mp (lt_of_lt_of_eq hhalfLt (by rw [hlast.2, pow_zero])))
+        rw [hsite]
+        exact ⟨htop, fun d hd => absurd hd (by have : df.val = rem := hdEq; omega)⟩
+      rw [if_neg hlast] at htop
+      obtain ⟨hnxtEq, _, hremAll⟩ := ih (k + 1) (by omega) (by have : df.val = rem := hdEq; omega) _ htop
+      rw [hlblNxt] at hnxtEq
+      refine ⟨hrun.circuitBind _ site [left, right] hfr (matchesSite_of_red hne ?_), hremAll⟩
+      dsimp only [site, labelNode_inr, siteRed] at hnxtEq ⊢
+      split_ifs at hnxtEq ⊢ <;> exact hnxtEq
     have hp0 := hpd (.inr (.bgsEdge pos lay ow df ⟨2 * (lf / 2 ^ (k + 1)), h20Lt⟩
       ⟨bgsRoundCap lay.val df.val - 1, by omega⟩)) (by simp [site, parents])
     have hp1 := hpd (.inr (.bgsEdge pos lay ow df ⟨2 * (lf / 2 ^ (k + 1)) + 1, h21Lt⟩
@@ -433,17 +463,14 @@ theorem bgsVerifyOwnerClimbM_backward {h : Hash} {v : CircuitVals}
 theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw) (gd : GoodDigest) (p : ParsedSig)
-    (r : Fin 11) (childRoot : Node) :
+    (r : Fin 11) (childTop : Node × Node) :
     let pos := htPosToFin gd.htPos
     let rR : Fin BGS_ROUNDS := ⟨r.val, by have := r.isLt; unfold BGS_ROUNDS; omega⟩
     let nextR : Fin BGS_ROUNDS := ⟨r.val + 1, by have := r.isLt; unfold BGS_ROUNDS; omega⟩
     let ow : Fin (bgsNumOwners rR.val) := ⟨gd.owner r.val, gd_owner_lt_bgsNumOwners gd r.val⟩
     let nextOw : Fin (bgsNumOwners nextR.val) := ⟨gd.owner (r.val + 1), gd_owner_lt_bgsNumOwners gd (r.val + 1)⟩
-    evalWithAnswerFn h (bgsVerifyRoundM gd p r.val childRoot) =
-      labelNode v (.inr (bgsOwnerRootSite pos rR ow)) →
-    Disclosed sd sw (.inr (bgsOwnerRootSite pos rR ow)) →
-    childRoot = labelNode v (.inr (bgsOwnerRootSite pos nextR nextOw)) ∧
-    Disclosed sd sw (.inr (bgsOwnerRootSite pos nextR nextOw)) ∧
+    BgsTopOk v sd sw pos rR ow (evalWithAnswerFn h (bgsVerifyRoundM gd p r.val childTop)) →
+    BgsTopOk v sd sw pos nextR nextOw childTop ∧
     sliceChains p (bgsRoundEdgeOff r.val) (bgsRoundL r.val) = canonicalBgsRoundEdges v gd rR ∧
     ∀ d : Fin 4,
       (∃ b ∈ histAt sd pos.val,
@@ -452,7 +479,7 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
       (∀ x : Nibble, inSibBlock d (gd.bgs.leaves0 r) x →
         KnownList (histAt sd pos.val) nextR ((bgsOwner gd.bgs rR).shift x)) := by
   dsimp only
-  intro heq hdisc
+  intro heq
   let pos := htPosToFin gd.htPos
   let rR : Fin BGS_ROUNDS := ⟨r.val, by have := r.isLt; unfold BGS_ROUNDS; omega⟩
   let nextR : Fin BGS_ROUNDS := ⟨r.val + 1, by have := r.isLt; unfold BGS_ROUNDS; omega⟩
@@ -466,9 +493,9 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
   have hlfLt : gd.leaf r.val < 2 ^ bgsRoundL rR.val := gd_leaf_lt gd r.val
   have hcl := bgsVerifyOwnerClimbM_backward hrun pos rR ow
     (sliceChains p (bgsRoundEdgeOff r.val) (bgsRoundL r.val)) (gd.roundDigits r.val) (gd.leaf r.val) hlfLt
-    (gd_roundDigit_le_cap gd rR) (bgsRoundL rR.val) 0 (by simp)
-    (chainNodeOf (h (wireBgsLeafGL gd.posNat r.val (gd.owner r.val) (gd.leaf r.val) childRoot)))
-    (by simpa only [hposEq, pow_zero, Nat.div_one] using heq) hdisc
+    (gd_roundDigit_le_cap gd rR) (bgsRoundL rR.val) 0 (by simp) (Or.inr (bgsRoundL_pos _))
+    (chainNodeOf (h (wireBgsMerge gd.posNat r.val (gd.owner r.val) (gd.leaf r.val) childTop.1 childTop.2)))
+    (by simpa only [hposEq, pow_zero, Nat.div_one] using heq)
   have hlf16 : gd.leaf r.val < 16 := by rw [hL4] at hlfLt; exact hlfLt
   let site : Site := .bgsLeafGL pos r ow ⟨gd.leaf r.val, hlf16⟩
   have hlbl0 : bgsOwnerTreeLabel pos rR ow 0 (Nat.zero_le _) ⟨gd.leaf r.val / 2 ^ 0, by
@@ -481,14 +508,14 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
     dsimp only [site]; congr 1
     exact Fin.ext (by simp)
   rw [hlbl0] at hcl
-  have hfr : frame (wireBgsLeafGL pos.val r.val ow.val (gd.leaf r.val) childRoot) = some (site, [childRoot]) :=
-    frame_siteQuery site [childRoot] rfl
+  have hfr : frame (wireBgsMerge pos.val r.val ow.val (gd.leaf r.val) childTop.1 childTop.2) =
+      some (site, [childTop.1, childTop.2]) := frame_siteQuery site [childTop.1, childTop.2] rfl
   have hneTop : site ≠ topRootSite := by intro hc; dsimp only [site, topRootSite] at hc; cases hc
-  have hmatch : matchesSite v site (h (wireBgsLeafGL pos.val r.val ow.val (gd.leaf r.val) childRoot)) := by
+  have hmatch : matchesSite v site (h (wireBgsMerge pos.val r.val ow.val (gd.leaf r.val) childTop.1 childTop.2)) := by
     apply matchesSite_of_red hneTop
     change chainNodeOf _ = labelNode v (.inr site)
     exact hcl.1
-  obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [childRoot] hfr hmatch
+  obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [childTop.1, childTop.2] hfr hmatch
   have hnextOwEq : (ow.val % 16) * 16 + gd.leaf r.val = nextOw.val := by
     have h1 := bgsOwner_addr_eq gd.bgs nextR
     have h2 := bgsOwner_succ gd.bgs r
@@ -499,19 +526,10 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
     have hlfV : (gd.bgs.leaves0 r).val = gd.leaf r.val := (gd_leaf_gl_eq gd r.isLt).symm
     dsimp only [ow, nextOw, GoodDigest.owner, GoodDigest.bgs, nextR, rR] at h1 h3 hmod2 hlfV ⊢
     rw [← h1, ← h3, hmod2, hlfV]
-  have hparSite : bgsOwnerRootSite pos nextR ⟨(ow.val % 16) * 16 + gd.leaf r.val, by
-      have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
-      simp only [nextR, bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩ =
-      bgsOwnerRootSite pos nextR nextOw :=
-    bgsOwnerRootSite_congr pos rfl hnextOwEq
-  simp only [site, parents, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
-  rw [hparSite] at hxs
-  have hchildDisc : Disclosed sd sw (.inr (bgsOwnerRootSite pos nextR nextOw)) := by
-    rw [← hparSite]
-    exact hpd (.inr (bgsOwnerRootSite pos nextR ⟨(ow.val % 16) * 16 + gd.leaf r.val, by
-      have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
-      simp only [nextR, bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩))
-      (by simp [site, parents, nextR])
+  have hpar : parents site = bgsTopEdges pos nextR nextOw := bgsTopEdges_congr pos nextR hnextOwEq
+  have hchild : BgsTopOk v sd sw pos nextR nextOw childTop := by
+    rw [BgsTopOk, if_neg (Nat.succ_ne_zero r.val), ← hpar]
+    exact ⟨hxs, hpd⟩
   have hedges : sliceChains p (bgsRoundEdgeOff r.val) (bgsRoundL r.val) = canonicalBgsRoundEdges v gd rR := by
     apply List.ext_getElem (by simp [sliceChains, canonicalBgsRoundEdges, rR])
     intro d hd1 hd2
@@ -524,7 +542,7 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
     have hdf : df.val = d := by simp [df]
     have hed := (hcl.2.2 df (by rw [hdf]; exact hd1)).1
     simpa only [canonicalBgsRoundEdges, List.getElem_map, df, hdf] using hed
-  refine ⟨hxs, hchildDisc, hedges, ?_⟩
+  refine ⟨hchild, hedges, ?_⟩
   intro d
   have hdL : d.val < bgsRoundL rR.val := by dsimp [rR]; rw [hL4]; exact d.isLt
   have hedDisc := (hcl.2.2 ⟨d.val, hdL⟩ hdL).2
@@ -555,20 +573,18 @@ theorem bgsVerifyRoundM_gl_backward {h : Hash} {v : CircuitVals}
 
 theorem bgsVerifyRoundM_11_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
-    (hrun : GoodVerificationRun h v sd sw) (gd : GoodDigest) (p : ParsedSig) (childRoot : Node) :
+    (hrun : GoodVerificationRun h v sd sw) (gd : GoodDigest) (p : ParsedSig) (childTop : Node × Node) :
     let pos := htPosToFin gd.htPos
     let r11 : Fin BGS_ROUNDS := ⟨11, by decide⟩
     let ow : Fin (bgsNumOwners 11) := ⟨gd.owner 11, gd_owner_lt_bgsNumOwners gd 11⟩
-    evalWithAnswerFn h (bgsVerifyRoundM gd p 11 childRoot) =
-      labelNode v (.inr (bgsOwnerRootSite pos r11 ow)) →
-    Disclosed sd sw (.inr (bgsOwnerRootSite pos r11 ow)) →
+    BgsTopOk v sd sw pos r11 ow (evalWithAnswerFn h (bgsVerifyRoundM gd p 11 childTop)) →
     p.step1 ⟨0, by decide⟩ = canonicalBgsStep1 v gd ∧
     sliceChains p (bgsRoundEdgeOff 11) (bgsRoundL 11) = canonicalBgsRoundEdges v gd r11 ∧
     ∀ j : Fin 3, ∃ b ∈ histAt sd pos.val,
       bgsOwner b r11 = bgsOwner gd.bgs r11 ∧
       priorMeetsLGT gd.bgs.leaf11 (bgsWordL gd.bgs) b.leaf11 (bgsWordL b) j := by
   dsimp only
-  intro heq hdisc
+  intro heq
   let pos := htPosToFin gd.htPos
   let r11 : Fin BGS_ROUNDS := ⟨11, by decide⟩
   let ow : Fin (bgsNumOwners 11) := ⟨gd.owner 11, gd_owner_lt_bgsNumOwners gd 11⟩
@@ -579,10 +595,10 @@ theorem bgsVerifyRoundM_11_backward {h : Hash} {v : CircuitVals}
   have hlfLt : gd.leaf 11 < 2 ^ bgsRoundL 11 := gd_leaf_lt gd 11
   have hcl := bgsVerifyOwnerClimbM_backward hrun pos r11 ow
     (sliceChains p (bgsRoundEdgeOff 11) (bgsRoundL 11)) (gd.roundDigits 11) (gd.leaf 11) hlfLt
-    (gd_roundDigit_le_cap gd r11) (bgsRoundL 11) 0 (by decide)
+    (gd_roundDigit_le_cap gd r11) (bgsRoundL 11) 0 (by decide) (Or.inr (by decide))
     (evalWithAnswerFn h (bgsGuardChainM gd.posNat 11 (gd.owner 11) 2 (gd.leaf 11)
       (capL 2 - (gd.roundDigits 11).getD 2 0) ((gd.roundDigits 11).getD 2 0) (p.step1 ⟨0, by decide⟩)))
-    (by simpa only [hposEq, pow_zero, Nat.div_one] using heq) hdisc
+    (by simpa only [hposEq, pow_zero, Nat.div_one] using heq)
   have hlbl0 : bgsOwnerTreeLabel pos r11 ow 0 (Nat.zero_le _) ⟨gd.leaf 11 / 2 ^ 0, by
       rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, Nat.sub_add_cancel (Nat.zero_le _)]; exact hlfLt⟩ =
       bgsLeafLabel11 pos ow256 gd.leaf11 (capL 2) le_rfl := by
@@ -674,7 +690,7 @@ theorem bgsVerifyRoundsM_backward {h : Hash} {v : CircuitVals}
     (hrun : GoodVerificationRun h v sd sw) (gd : GoodDigest) (p : ParsedSig) :
     let pos := htPosToFin gd.htPos
     let ow0 : Fin (bgsNumOwners 0) := ⟨gd.owner 0, gd_owner_lt_bgsNumOwners gd 0⟩
-    evalWithAnswerFn h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) =
+    (evalWithAnswerFn h (bgsVerifyRoundsM gd p BGS_ROUNDS 0)).1 =
       labelNode v (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ow0)) →
     Disclosed sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ow0)) →
     p.step1 ⟨0, by decide⟩ = canonicalBgsStep1 v gd ∧
@@ -682,12 +698,11 @@ theorem bgsVerifyRoundsM_backward {h : Hash} {v : CircuitVals}
     bgsCoveredList (histAt sd pos.val) gd.bgs := by
   dsimp only
   let pos := htPosToFin gd.htPos
-  have hstep : ∀ k (hk : k < BGS_ROUNDS) (cur : Node),
-      evalWithAnswerFn h (bgsVerifyRoundsM gd p k cur) =
+  have hstep : ∀ k (hk : k < BGS_ROUNDS) (cur : Node × Node),
+      (evalWithAnswerFn h (bgsVerifyRoundsM gd p k cur)).1 =
         labelNode v (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨gd.owner 0, gd_owner_lt_bgsNumOwners gd 0⟩)) →
       Disclosed sd sw (.inr (bgsOwnerRootSite pos ⟨0, by decide⟩ ⟨gd.owner 0, gd_owner_lt_bgsNumOwners gd 0⟩)) →
-      cur = labelNode v (.inr (bgsOwnerRootSite pos ⟨k, hk⟩ ⟨gd.owner k, gd_owner_lt_bgsNumOwners gd k⟩)) ∧
-      Disclosed sd sw (.inr (bgsOwnerRootSite pos ⟨k, hk⟩ ⟨gd.owner k, gd_owner_lt_bgsNumOwners gd k⟩)) ∧
+      BgsTopOk v sd sw pos ⟨k, hk⟩ ⟨gd.owner k, gd_owner_lt_bgsNumOwners gd k⟩ cur ∧
       (∀ r : Fin 11, r.val < k →
         sliceChains p (bgsRoundEdgeOff r.val) (bgsRoundL r.val) = canonicalBgsRoundEdges v gd ⟨r.val, by unfold BGS_ROUNDS; omega⟩ ∧
         ∀ d : Fin 4,
@@ -702,14 +717,14 @@ theorem bgsVerifyRoundsM_backward {h : Hash} {v : CircuitVals}
     | zero =>
       intro _ cur heq hdisc
       simp only [bgsVerifyRoundsM, evalWithAnswerFn_pure] at heq
-      exact ⟨heq, hdisc, fun _ hr => absurd hr (Nat.not_lt_zero _)⟩
+      exact ⟨by rw [BgsTopOk, if_pos rfl]; exact ⟨heq, hdisc⟩, fun _ hr => absurd hr (Nat.not_lt_zero _)⟩
     | succ k ih =>
       intro hk cur heq hdisc
       simp only [bgsVerifyRoundsM, evalWithAnswerFn_bind] at heq
-      obtain ⟨hkEq, hkDisc, hltK⟩ := ih (by omega) _ heq hdisc
+      obtain ⟨hkOk, hltK⟩ := ih (by omega) _ heq hdisc
       have hk11 : k < 11 := by unfold BGS_ROUNDS at hk; omega
-      obtain ⟨hnextEq, hnextDisc, hedK, hcovK⟩ := bgsVerifyRoundM_gl_backward hrun gd p ⟨k, hk11⟩ cur hkEq hkDisc
-      refine ⟨hnextEq, hnextDisc, ?_⟩
+      obtain ⟨hnext, hedK, hcovK⟩ := bgsVerifyRoundM_gl_backward hrun gd p ⟨k, hk11⟩ cur hkOk
+      refine ⟨hnext, ?_⟩
       intro r hr
       by_cases hlt : r.val < k
       · exact hltK r hlt
@@ -717,8 +732,8 @@ theorem bgsVerifyRoundsM_backward {h : Hash} {v : CircuitVals}
         subst hrEq; exact ⟨hedK, hcovK⟩
   intro heq hdisc
   unfold bgsVerifyRoundsM at heq; rw [evalWithAnswerFn_bind] at heq
-  obtain ⟨h11Eq, h11Disc, h0to10⟩ := hstep 11 (by decide) _ heq hdisc
-  obtain ⟨hs1, hed11, hcov11⟩ := bgsVerifyRoundM_11_backward hrun gd p 0 h11Eq h11Disc
+  obtain ⟨h11Ok, h0to10⟩ := hstep 11 (by decide) _ heq hdisc
+  obtain ⟨hs1, hed11, hcov11⟩ := bgsVerifyRoundM_11_backward hrun gd p 0 h11Ok
   refine ⟨hs1, ?_, ?_, hcov11⟩
   · intro ri
     by_cases h11 : ri.val = 11
@@ -755,7 +770,7 @@ theorem bgsVerifyMerkleM_backward {h : Hash} {v : CircuitVals}
     have hkLt : k < BGS_U_LOG - 1 := by simp [BGS_U_LOG] at hlen hk ⊢; omega
     have hdiv : (uInit.val / 2 ^ k) / 2 = uInit.val / 2 ^ (k + 1) := by
       rw [Nat.div_div_eq_div_mul, ← pow_succ]
-    simp only [bgsVerifyMerkleM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
+    simp only [bgsVerifyMerkleM, evalWithAnswerFn_bind, evalWithAnswerFn_bgsMerkleHashM] at heq
     rw [hdiv] at heq
     obtain ⟨hnxtEq, hnxtDisc, hrest⟩ := ih (k + 1) (by unfold BGS_U_LOG at hkLt ⊢; omega) (by simp [BGS_U_LOG] at hlen ⊢; omega) _ heq hdisc
     let left := if (uInit.val / 2 ^ k) % 2 = 0 then cur else sib
@@ -770,7 +785,7 @@ theorem bgsVerifyMerkleM_backward {h : Hash} {v : CircuitVals}
     have hfr : frame (wireBgsMerkle pos.val k (uInit.val / 2 ^ (k + 1)) left right) = some (site, [left, right]) :=
       frame_siteQuery site [left, right] rfl
     have hne : site ≠ topRootSite := by intro hc; dsimp only [site, topRootSite] at hc; cases hc
-    have hmatch : matchesSite v site (h (wireBgsMerkle pos.val k (uInit.val / 2 ^ (k + 1)) left right)) := by
+    have hmatch : matchesSite v site (bgsMerkleVal h pos.val k (uInit.val / 2 ^ (k + 1)) left right) := by
       apply matchesSite_of_red hne
       simpa [site, siteRed, labelNode_inr, left, right, hdiv] using hnxtEq
     obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [left, right] hfr hmatch
@@ -851,7 +866,7 @@ theorem bgsVerifyFtsM_backward {h : Hash} {v : CircuitVals}
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure] at heq
   have hcurAndTop :
       evalWithAnswerFn h (bgsVerifyMerkleM pos.val 0 gd.uInit.val (sliceMerkle p 0 (BGS_U_LOG - 1))
-        (evalWithAnswerFn h (bgsVerifyRoundsM gd p BGS_ROUNDS 0))) =
+        (evalWithAnswerFn h (bgsVerifyRoundsM gd p BGS_ROUNDS 0)).1) =
         labelNode v (.inr (bgsMerkleSite pos (BGS_U_LOG - 1) (gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) le_rfl
           (by unfold BGS_U_LOG; omega))) ∧
       Disclosed sd sw (.inr (bgsMerkleSite pos (BGS_U_LOG - 1) (gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) le_rfl

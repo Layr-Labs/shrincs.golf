@@ -85,7 +85,7 @@ theorem one_lt_htL (l : Nat) : 1 < htL l := by
 theorem htL_le_22 (l : Nat) : htL l ≤ 22 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htL]
 
-theorem htW_sub_one_le_53 (l : Nat) : htW l - 1 ≤ 63 := by
+theorem htW_sub_one_le_64 (l : Nat) : htW l - 1 ≤ 64 := by
   rcases l with _ | _ | _ | _ | n <;> simp [htW]
 
 theorem htTreeBits_le_28 (l : Nat) : htTreeBits l ≤ 28 := by
@@ -245,6 +245,14 @@ def bgsOwnerRootSite (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_ROUNDS)
     (owner : Fin (bgsNumOwners layer.val)) : Site :=
   .bgsNode pos layer owner ⟨0, bgsRoundL_pos layer.val⟩ ⟨0, by simp⟩
 
+/-- The two depth-0 chain ends of one owner. They feed the owner root, and in rounds `1..11` the merged parent leaf.
+    The root sites of rounds `1..11` stay in `Site`, but no honest run hashes them. -/
+def bgsTopEdges (pos : Fin (2 ^ H_TOTAL)) (layer : Fin BGS_ROUNDS) (owner : Fin (bgsNumOwners layer.val)) : List Label :=
+  let cap1 : Fin (bgsRoundCap layer.val 0) :=
+    ⟨bgsRoundCap layer.val 0 - 1, by have := bgsRoundCap_pos (bgsRoundL_pos layer.val); omega⟩
+  [.inr (.bgsEdge pos layer owner ⟨0, bgsRoundL_pos layer.val⟩ ⟨2 * 0, by simp⟩ cap1),
+   .inr (.bgsEdge pos layer owner ⟨0, bgsRoundL_pos layer.val⟩ ⟨2 * 0 + 1, by simp⟩ cap1)]
+
 def topRootSite : Site :=
   .htH ⟨3, by decide⟩ ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by decide⟩
 
@@ -362,7 +370,7 @@ def parents (s : Site) : List Label :=
         have h2 : leaf.val < 16 := leaf.isLt
         simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
         omega⟩
-    [.inr (bgsOwnerRootSite pos ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩ nextOw)]
+    bgsTopEdges pos ⟨layer.val + 1, by have := layer.isLt; unfold BGS_ROUNDS; omega⟩ nextOw
   | .bgsEdge pos layer owner depth nodeIdx step =>
     [bgsEdgeLabel pos layer owner depth nodeIdx step.val (Nat.le_of_lt step.isLt)]
   | .bgsNode pos layer owner depth idx =>
@@ -390,7 +398,7 @@ def parents (s : Site) : List Label :=
         (two_mul_add_one_lt_pow idx.isLt (by omega)))]
 
 @[simp] theorem parents_length_bgsLeaf11 (pos ow lf st) : (parents (.bgsLeaf11 pos ow lf st)).length = 1 := rfl
-@[simp] theorem parents_length_bgsLeafGL (pos lay ow lf) : (parents (.bgsLeafGL pos lay ow lf)).length = 1 := rfl
+@[simp] theorem parents_length_bgsLeafGL (pos lay ow lf) : (parents (.bgsLeafGL pos lay ow lf)).length = 2 := rfl
 @[simp] theorem parents_length_bgsEdge (pos lay ow d ni st) : (parents (.bgsEdge pos lay ow d ni st)).length = 1 := rfl
 @[simp] theorem parents_length_bgsNode (pos lay ow d idx) : (parents (.bgsNode pos lay ow d idx)).length = 2 := rfl
 @[simp] theorem parents_length_bgsMerkle (pos h idx) : (parents (.bgsMerkle pos h idx)).length = 2 := rfl
@@ -398,6 +406,9 @@ def parents (s : Site) : List Label :=
 @[simp] theorem parents_length_htH (l tr h idx) : (parents (.htH l tr h idx)).length = 2 := rfl
 @[simp] theorem parents_length_htLeaf (l tr lf) : (parents (.htLeaf l tr lf)).length = htLeafArity l.val lf.val := by
   unfold htLeafArity; simp only [parents]; split_ifs <;> simp
+
+theorem parents_bgsOwnerRootSite (pos : Fin (2 ^ H_TOTAL)) (lay : Fin BGS_ROUNDS) (ow : Fin (bgsNumOwners lay.val)) :
+    parents (bgsOwnerRootSite pos lay ow) = bgsTopEdges pos lay ow := rfl
 
 /-- Strict topological depth on `Label`. -/
 def labelDepth : Label → Nat
@@ -429,9 +440,10 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     | zero => simp [bgsLeafLabel11, labelDepth]
     | succ k => simp [bgsLeafLabel11, labelDepth]
   | bgsLeafGL pos lay ow lf =>
-    simp only [parents, List.mem_singleton] at hu; subst hu
     have hlt : lay.val < 11 := lay.isLt
-    simp only [bgsOwnerRootSite, labelDepth]; omega
+    have hcap := bgsRoundCap_le_16 (bgsRoundL_pos (lay.val + 1))
+    simp only [parents, bgsTopEdges, List.mem_cons, List.not_mem_nil, or_false] at hu
+    rcases hu with rfl | rfl <;> (simp only [labelDepth]; omega)
   | bgsEdge pos lay ow d ni st =>
     simp only [parents, List.mem_singleton] at hu; subst hu
     rcases st with ⟨sv, hsv⟩
@@ -465,7 +477,7 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     simp only [parents] at hu
     split_ifs at hu with hlt
     · obtain ⟨c, _, rfl⟩ := List.mem_map.mp hu
-      have hw := htW_sub_one_le_53 l.val
+      have hw := htW_sub_one_le_64 l.val
       have hle := labelDepth_htChainLabel_le l tr lf c (htW l.val - 1) le_rfl
       change labelDepth (htChainLabel l tr lf c (htW l.val - 1) le_rfl) < 70
       omega
@@ -485,11 +497,11 @@ def siteRed : Site → BitVec 256 → Node
   | .bgsLeaf11 _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
   | .bgsLeafGL .. => chainNodeOf
   | .bgsEdge .. => chainNodeOf
-  | .bgsNode _ layer _ depth _ => if layer.val = 0 ∧ depth.val = 0 then merkleNodeOf else chainNodeOf
-  | .bgsMerkle .. => merkleNodeOf
+  | .bgsNode _ layer _ depth _ => if layer.val = 0 ∧ depth.val = 0 then merkleNodeOf bgsRootExtra else chainNodeOf
+  | .bgsMerkle _ h _ => merkleNodeOf (bgsMerkleExtra h.val)
   | .htF _ _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
-  | .htLeaf .. => merkleNodeOf
-  | .htH .. => merkleNodeOf
+  | .htLeaf l _ _ => merkleNodeOf (htLeafExtra l.val)
+  | .htH l _ h _ => merkleNodeOf (htNodeExtra l.val h.val)
 
 theorem siteRed_bgsLeaf11 (pos ow lf step a) :
     siteRed (.bgsLeaf11 pos ow lf step) a = bgsGuardRed 11 2 step.val a := by
@@ -511,7 +523,7 @@ theorem siteRed_htF (l tr lf ci step a) :
 def siteQuery (s : Site) (xs : List Node) : Query :=
   match s with
   | .bgsLeaf11 pos owner leaf step => wireBgsGuard pos.val 11 owner.val 2 leaf.val step.val (xs.getD 0 0)
-  | .bgsLeafGL pos layer owner leaf => wireBgsLeafGL pos.val layer.val owner.val leaf.val (xs.getD 0 0)
+  | .bgsLeafGL pos layer owner leaf => wireBgsMerge pos.val layer.val owner.val leaf.val (xs.getD 0 0) (xs.getD 1 0)
   | .bgsEdge pos layer owner depth nodeIdx step =>
       wireBgsGuard pos.val layer.val owner.val depth.val nodeIdx.val step.val (xs.getD 0 0)
   | .bgsNode pos layer owner depth idx =>
@@ -524,12 +536,83 @@ def siteQuery (s : Site) (xs : List Node) : Query :=
 
 theorem queryTag_siteQuery (s : Site) (xs : List Node) :
     queryTag (siteQuery s xs) = TAG_CIRCUIT := by
-  cases s <;> simp only [siteQuery, wireBgsGuard, wireBgsLeafGL, wireBgsNode, wireBgsMerkle,
+  cases s <;> simp only [siteQuery, wireBgsGuard, wireBgsMerge, wireBgsNode, wireBgsMerkle,
     wireF, wireWotsLeaf, wireH, queryTag_wireCircuit]
 
+/-! #### Repeated sites
+
+A repeated site `s` is computed by `siteExtra s + 1` linked calls. Call 0 is `siteQuery s`, call `i + 1` is
+`siteRepQuery s i` applied to the answer of call `i`. The node is the reduction of the last answer. -/
+
+/-- Number of extra calls of site `s`. -/
+def siteExtra : Site → Nat
+  | .htLeaf l _ _ => htLeafExtra l.val
+  | .htH l _ h _ => htNodeExtra l.val h.val
+  | .bgsNode _ layer _ depth _ => bgsNodeExtra layer.val depth.val
+  | .bgsMerkle _ h _ => bgsMerkleExtra h.val
+  | _ => 0
+
+/-- Repeat call `i` (`i < siteExtra s`) of site `s` on the previous answer `x`. Unused at single-call sites. -/
+def siteRepQuery : Site → Nat → BitVec 256 → Query
+  | .htLeaf l tree leaf, i, x => wireWotsLeafRep l.val tree.val leaf.val i x
+  | .htH l tree h idx, i, x => wireHRep l.val tree.val idx.val h.val i x
+  | .bgsNode pos layer owner depth idx, i, x =>
+      wireBgsNodeRep pos.val layer.val owner.val depth.val idx.val i x
+  | .bgsMerkle pos h idx, i, x => wireBgsMerkleRep pos.val h.val idx.val i x
+  | _, i, x => wireRep 0 0 0 0 0 i x
+
+theorem queryTag_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) :
+    queryTag (siteRepQuery s i x) = TAG_CIRCUIT := by
+  cases s <;> exact queryTag_wireRep _ _ _ _ _ _ _
+
+@[simp] theorem blocks_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) :
+    (siteRepQuery s i x).blocks = 1 := by
+  cases s <;> exact blocks_wireRep _ _ _ _ _ _ _
+
+theorem siteExtra_le (s : Site) : siteExtra s ≤ REP_MAX := by
+  cases s with
+  | bgsMerkle _ k _ => exact bgsMerkleExtra_le k.val
+  | _ => first
+    | exact htLeafExtra_le _
+    | exact htNodeExtra_le _ _
+    | exact bgsNodeExtra_le _ _
+    | exact Nat.zero_le _
+
+@[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
+
+theorem ne_topRootSite_of_siteExtra_pos {s : Site} (h : 0 < siteExtra s) : s ≠ topRootSite := by
+  rintro rfl; simp at h
+
+/-- Every repeated site is reduced by `merkleNodeOf` at its own number of extra calls. -/
+theorem siteRed_eq_merkle_of_siteExtra_pos {s : Site} (h : 0 < siteExtra s) :
+    siteRed s = merkleNodeOf (siteExtra s) := by
+  cases s with
+  | bgsNode pos lay ow d idx =>
+    simp only [siteExtra, bgsNodeExtra] at h
+    split_ifs at h with hc
+    · simp only [siteExtra, bgsNodeExtra, siteRed, if_pos hc]
+    · exact absurd h (lt_irrefl 0)
+  | bgsLeaf11 | bgsLeafGL | bgsEdge | htF => simp [siteExtra] at h
+  | bgsMerkle | htLeaf | htH => rfl
+
+/-- Planted values. `av s` is the answer of the LAST call of site `s`; `mv (s, i)` is the answer of call
+`i < siteExtra s`. -/
 structure CircuitVals where
   sv : Seed → BitVec 128
   av : Site → BitVec 256
+  mv : Site × Nat → BitVec 256
+
+/-- Planted answer of call `i` of site `s` (call 0 is `siteQuery`). -/
+def callAns (v : CircuitVals) (s : Site) (i : Nat) : BitVec 256 :=
+  if i = siteExtra s then v.av s else v.mv (s, i)
+
+@[simp] theorem callAns_last (v : CircuitVals) (s : Site) : callAns v s (siteExtra s) = v.av s := if_pos rfl
+
+theorem callAns_zero_of_single (v : CircuitVals) {s : Site} (h : siteExtra s = 0) : callAns v s 0 = v.av s :=
+  if_pos h.symm
+
+theorem callAns_of_lt (v : CircuitVals) {s : Site} {i : Nat} (h : i < siteExtra s) :
+    callAns v s i = v.mv (s, i) := if_neg h.ne
 
 def labelNode (v : CircuitVals) : Label → Node
   | .inl s => seedNode (v.sv s)
@@ -581,17 +664,17 @@ private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     intro y; rw [step1NodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
   have hc : ∀ y : BitVec 256, (chainNodeOf y).toNat % 2 = y.toNat % 2 := by
     intro y; rw [chainNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
-  have hm : ∀ y : BitVec 256, (merkleNodeOf y).toNat % 2 = y.toNat % 2 := by
-    intro y; rw [merkleNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
+  have hm : ∀ (e : Nat) (y : BitVec 256), (merkleNodeOf e y).toNat % 2 = y.toNat % 2 := by
+    intro e y; rw [merkleNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
   cases s with
   | bgsLeaf11 _ _ _ st => simp only [siteRed]; split_ifs; exact hs x; exact hc x
   | bgsLeafGL => exact hc x
   | bgsEdge => exact hc x
-  | bgsNode _ lay _ d _ => simp only [siteRed]; split_ifs; exact hm x; exact hc x
-  | bgsMerkle => exact hm x
+  | bgsNode _ lay _ d _ => simp only [siteRed]; split_ifs; exact hm _ x; exact hc x
+  | bgsMerkle => exact hm _ x
   | htF _ _ _ _ st => simp only [siteRed]; split_ifs; exact hs x; exact hc x
-  | htLeaf => exact hm x
-  | htH => exact hm x
+  | htLeaf => exact hm _ x
+  | htH => exact hm _ x
 
 private theorem toNat_xor_one_mod_two (x : BitVec 256) : (x ^^^ 1#256).toNat % 2 ≠ x.toNat % 2 := by
   have h0 : (x ^^^ 1#256).getLsbD 0 = !(x.getLsbD 0) := by simp
@@ -676,7 +759,7 @@ theorem finite_site : Finite Site := by
          ⟨tr.val, lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))⟩,
          ⟨lf.val, lt_1024_of_lt_pow lf.isLt (htHeight_le_ten l.val)⟩,
          ⟨ci.val, lt_of_lt_of_le ci.isLt (le_trans (htL_le_22 l.val) (by decide))⟩,
-         0, ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_53 l.val) (by decide))⟩)
+         0, ⟨st.val, lt_of_lt_of_le st.isLt (le_trans (htW_sub_one_le_64 l.val) (by decide))⟩)
     | .htLeaf l tr lf =>
         (6, ⟨l.val, lt_trans l.isLt (by decide)⟩,
          ⟨tr.val, lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))⟩,

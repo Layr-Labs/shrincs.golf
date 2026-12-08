@@ -11,8 +11,8 @@ Zero dependency on `Machine/`. Assembles (PIS-2: the chain starts of a non-pad W
 2. `ideal_secure_of_pis`: `IdealSecure (sizes := M167Sizes) idealProgram` from three inputs:
    a 4-wise PIS family `F` (WP1; concrete `Pis2.pisFamily` in `Pis2Family`), the skip rule at the signer's
    target `Pis2.SkipRuleW` (WP3) and the transfer `Pis2.PisTransfer F` (T1, WP4); the bill is
-   `Pis2.pis_closure` (D1-D6, P2) with the base's `O5_m167_full` (truncated max-form, `PairLoHyp`).
-3. `ideal_secure_m167` and `m167_certificate_of_machine` with the signature-dependent cycle limit.
+   `Pis2.pis_closure` (D1-D6, P2) with the base's `O5_m167_full` (`TwoTier.StrongFacts`).
+3. `ideal_secure_m167` and `m167_certificate_of_machine` (`C ≤ 560,800`), the base's signatures (`hPair`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecFinish
@@ -53,7 +53,7 @@ attribute [local irreducible] M_WOTS sampleFullSecrets allDomain
 
 /-- **Ideal security of the PIS-2 scheme**, from a 4-wise family, the skip rule and T1. The bill is
 `Pis2.pis_closure` (D1-D6) with the unchanged `betaM167` / `O5_m167_full`: PIS-2 adds no term. -/
-theorem ideal_secure_of_pis (hPair : PairLoHyp m2LoCapR) (F : PisFamily) (hskip : SkipRuleW)
+theorem ideal_secure_of_pis (hPair : TwoTier.StrongFacts) (F : PisFamily) (hskip : SkipRuleW)
     (hT1 : PisTransfer F) : IdealSecure (sizes := M167Sizes) idealProgram := by
   intro adv Q hQ1
   by_cases hQlo : Q < Q_MIN_M167
@@ -83,8 +83,9 @@ sampler bridge `Pis2.pisTransfer_of_concrete`. -/
 theorem pisTransfer_holds : PisTransfer pisFamily :=
   Pis2.pisTransfer_of_concrete pisFamily (fun _ _ => rfl) real_le_detached_plus_cap
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,823 B`, PIS-2, Truncated Quadratic Max-Form).** -/
-theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M167Sizes) idealProgram :=
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,803 B`, PIS-2, centred bound).** -/
+theorem ideal_secure_m167 (hPair : TwoTier.StrongFacts) :
+    IdealSecure (sizes := M167Sizes) idealProgram :=
   ideal_secure_of_pis hPair pisFamily skipRuleW_holds pisTransfer_holds
 
 /-! ### 3. Parameterized `ShrincsGolf.Certificate` Assembly -/
@@ -93,13 +94,13 @@ theorem ideal_secure_m167 (hPair : PairLoHyp m2LoCapR) : IdealSecure (sizes := M
     machine refinement, termination, and verification-cycle bounds. -/
 theorem m167_certificate_of_machine
     {layout : Layout} {image : Program → Riscv.Image} {C : Nat}
-    (hPair : PairLoHyp m2LoCapR)
+    (hPair : TwoTier.StrongFacts)
     (hadm : (m167Sub layout image).Admission)
     (href : OutputRefines layout image)
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ (m167Sub layout image).sizes.signature * VERIFICATION_CYCLES_PER_BYTE)
+    (hclim : C ≤ 560600)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

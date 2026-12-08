@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.M167_2832.Pis2Pot
 import ShrincsGolfCandidate.M167_2832.SecO5Full
+import ShrincsGolfCandidate.M167_2832.KeyTail
 
 /-!
 # PIS-2 (WP4/WP6 lemmas): the H-bill, the 3-way split and the closure for the PIS tables (`Pis2Hop.lean`)
@@ -8,9 +9,11 @@ For the PIS planted tables `sampleFullSecretsPIS F` (M167 tables + `pisComplete 
 * `detached_projH_explicit_PIS`: H-bill, BadHalfCasc and #other projections (replay, support-wise);
 * `detachedWin_le_split3_PIS`: the 3-way split (replay);
 * `pis_hdet`: the `hdet` bound of `ideal_secure_m167`, from D1 (`detached_finalBadOSafe_le_PIS`);
-* `prob_bad_key_sampleEnvPIS_le`: key-failure mass (only `wotsRaw`, unchanged);
-* `pis_closure`: if `real ≤ detached_PIS + 2^-145`, the filed `Q / 2^127` follows with the unchanged
-  `O5_m167_full` (the PIS change adds no term).
+* `prob_lt_sampleEnvPIS_le`: key-failure mass at any threshold (only `wotsRaw`, unchanged);
+* `pis_closure`: if `real ≤ detached_PIS + 2^-145`, the filed `Q / 2^127` follows with
+  `O5_m167_full` (the PIS change adds no term) and the two position tails of `KeyTail.lean`.
+
+Contest entry #612; `TwoTier.StrongFacts` is what the proof needs from the tables.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Pis2
@@ -24,7 +27,7 @@ open ShrincsGolfCandidate.M167_2832.Scheme
 open ShrincsGolfCandidate.M167_2832.OccComplete
 open ShrincsGolfCandidate.M167_2832.PRTail (epsPR)
 open ShrincsGolfCandidate.M167_2832.Budgets
-  (M167Sizes m167Sub idealProgram OutputRefines CompRefines tableDraw extend)
+  (M167Sizes m167Sub idealProgram OutputRefines CompRefines tableDraw extend bwL)
 open ShrincsGolfCandidate.M167_2832.SecTransfer
 open ShrincsGolfCandidate.M167_2832.SecCircuit hiding M_WOTS htSearchCap htSearchCap_le htSearchCap_M_WOTS M_WOTS_le_pow24
 open ShrincsGolfCandidate.M167_2832.SecFrame
@@ -37,6 +40,8 @@ open ShrincsGolfCandidate.M167_2832.SecProjH
 open ShrincsGolfCandidate.M167_2832.SecProjO2
 open ShrincsGolfCandidate.M167_2832.MaxFormClosure
 open ShrincsGolfCandidate.M167_2832.SecFinish
+open ShrincsGolfCandidate.M167_2832.TwoTier (M_WK twoTier_avg perQ)
+open ShrincsGolfCandidate.M167_2832.KeyTail
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEvent_eq_ev_ind ev_const)
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
@@ -264,88 +269,71 @@ theorem pis_hdet (hskip : SkipRuleW) (adv : Adversary M167Sizes) (Q : Nat) :
         congr 1; funext E; unfold r97Cost; ring
 
 /-- **D5.** Key-failure mass under `sampleEnvPIS` (depends on `wotsRaw` only, whose law is unchanged). -/
-theorem prob_bad_key_sampleEnvPIS_le (Q : Nat) (adv : Adversary M167Sizes) :
-    Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnvPIS F (allDomain Q adv) adv] ≤
-      ENNReal.ofReal PRTail.epsPR := by
+theorem prob_lt_sampleEnvPIS_le (Q : Nat) (adv : Adversary M167Sizes) {M : Nat} {t : Fin 4 → Nat}
+    (hloss : M + ∑ l : Fin 4, bwL l.val * (t l - 1) ≤ HT_INST) :
+    Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnvPIS F (allDomain Q adv) adv] ≤
+      ENNReal.ofReal (tailSum t) := by
   set D := allDomain Q adv
   let mk : (WotsLeaf → Fin M_WOTS → BitVec 256) → Sec := fun wr =>
-    { sk := 0, v := ⟨fun _ => 0, fun _ => 0⟩, prfMsg := fun _ => 0, wotsRaw := wr }
-  have h1 : Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnvPIS F D adv] =
-      Pr[fun wr => (survivingPos (mk wr)).card < M_PR | (fun E : Env => E.e.wotsRaw) <$> sampleEnvPIS F D adv] := by
+    { sk := 0, v := ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩, prfMsg := fun _ => 0, wotsRaw := wr }
+  have h1 : Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnvPIS F D adv] =
+      Pr[fun wr => (survivingPos (mk wr)).card < M | (fun E : Env => E.e.wotsRaw) <$> sampleEnvPIS F D adv] := by
     rw [probEvent_map]; congr 1
-  have h2 : Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv D adv] =
-      Pr[fun wr => (survivingPos (mk wr)).card < M_PR | (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] := by
+  have h2 : Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnv D adv] =
+      Pr[fun wr => (survivingPos (mk wr)).card < M | (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] := by
     rw [probEvent_map]; congr 1
-  calc Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnvPIS F D adv]
-      = Pr[fun wr => (survivingPos (mk wr)).card < M_PR |
+  calc Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnvPIS F D adv]
+      = Pr[fun wr => (survivingPos (mk wr)).card < M |
           (fun E : Env => E.e.wotsRaw) <$> sampleEnvPIS F D adv] := h1
-    _ = Pr[fun wr => (survivingPos (mk wr)).card < M_PR |
+    _ = Pr[fun wr => (survivingPos (mk wr)).card < M |
           (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
         probEvent_congr_S (sampleEnvPIS_wotsRaw_law F D adv) _
-    _ = Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv D adv] := h2.symm
-    _ ≤ ENNReal.ofReal PRTail.epsPR := prob_bad_key_sampleEnv_le Q adv
+    _ = Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnv D adv] := h2.symm
+    _ ≤ ENNReal.ofReal (tailSum t) := by
+        refine (prob_lt_sampleEnv_le Q adv hloss).trans (le_of_eq ?_)
+        exact (ENNReal.ofReal_sum_of_nonneg fun l _ =>
+          mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (pLeafR_nonneg _) _)).symm
 
 /-- **D6 (closure).** If the real experiment of the PIS scheme is within `2^-145` of the PIS
 detached game (the PIS analog of `real_le_detached_plus_cap`), the filed bound `Q / 2^127`
-follows with the unchanged `O5_m167_full`: the seed hop adds no term to the bill. Proved from
-D1-D5 by the `ideal_secure_m167` argument. -/
-theorem pis_closure (hPair : PairLoHyp m2LoCapR) (hskip : SkipRuleW) (adv : Adversary M167Sizes) {Q : Nat}
+follows with `O5_m167_full`: the seed hop adds no term to the bill. Proved from D1-D5 by
+`TwoTier.twoTier_avg`: keys between `M_WK` and `M_PR` positions cost `5` times the good-key bound. -/
+theorem pis_closure (hPair : TwoTier.StrongFacts) (hskip : SkipRuleW) (adv : Adversary M167Sizes) {Q : Nat}
     (hQge : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) (p : ℝ≥0∞)
     (hreal : p ≤ Pr[= true | sampleFullSecretsPIS F (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :
     p ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
-  set D := allDomain Q adv
-  have hdet := pis_hdet F hskip adv Q
-  have hpt : ∀ E : Env,
-      r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
-        Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-        (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR) := by
-    intro E
-    by_cases hgood : M_PR ≤ (survivingPos E.e).card
-    · have h1 := r97Cost_Pfam_le_beta E adv hQhi hgood hPair
-      have h2 := prob_badHalfCasc_detGame_le E adv hQhi hgood
-      have hadd : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
-          Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-          betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) := by
-        rw [add_assoc]; exact add_le_add h1 h2
-      exact hadd.trans le_self_add
-    · have hlt : (survivingPos E.e).card < M_PR := Nat.lt_of_not_le hgood
-      rw [ind_of hlt, mul_one]
-      have h1 : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ 2 :=
-        r97Cost_le_two_of_mul_le_one (Pfam E.e) covBgs (Aof E adv Q) (cMax_mul_le_one hQhi)
-      have h2 : Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤ 1 :=
-        probEvent_le_one
-      have h3 : r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
-          Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤ 3 :=
-        (add_le_add h1 h2).trans (by norm_num)
-      exact h3.trans le_add_self
-  have havg : expectedValue (sampleEnvPIS F D adv) (fun E =>
-        r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
-          Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)]) ≤
-      (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-        (3 : ℝ≥0∞) * ENNReal.ofReal epsPR := by
-    calc expectedValue (sampleEnvPIS F D adv) (fun E =>
-          r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
-            Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)])
-        ≤ expectedValue (sampleEnvPIS F D adv) (fun E =>
-            (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-              (3 : ℝ≥0∞) * ind ((survivingPos E.e).card < M_PR)) := expectedValue_mono _ hpt
-      _ = (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-            (3 : ℝ≥0∞) * Pr[fun E => (survivingPos E.e).card < M_PR | sampleEnvPIS F D adv] := by
-          rw [expectedValue_add, ev_const, expectedValue_const_mul', probEvent_eq_ev_ind]
-      _ ≤ (betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-            (3 : ℝ≥0∞) * ENNReal.ofReal epsPR :=
-          add_le_add le_rfl (mul_le_mul' le_rfl (prob_bad_key_sampleEnvPIS_le F Q adv))
-  calc p ≤ Pr[= true | sampleFullSecretsPIS F D >>= fun ω =>
-          (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) := hreal
-    _ ≤ ((betaM167 Q + ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) +
-          (3 : ℝ≥0∞) * ENNReal.ofReal epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
-        add_le_add (hdet.trans havg) le_rfl
-    _ = betaM167 Q +
-          ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
-           ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by ring
-    _ ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := O5_m167_full hQge hQhi
+  set β : ℝ≥0∞ := betaM167 Q + (ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) with hβ
+  have havg := twoTier_avg (sampleEnvPIS F (allDomain Q adv) adv)
+    (fun E => r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
+      Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)])
+    (fun E => (survivingPos E.e).card) (β := β) (k := 5) (b := 3)
+    (fun E hg => add_le_add (r97Cost_Pfam_le_beta E adv hQhi hg hPair) (prob_badHalfCasc_detGame_le E adv hQhi hg))
+    (fun E hg => (add_le_add (r97Cost_Pfam_le_weak E adv hQhi hg)
+      (prob_badHalfCasc_detGame_weak E adv hQhi hg)).trans (by rw [hβ, mul_add 5 (betaM167 Q)]))
+    (fun E => (add_le_add
+      (r97Cost_le_two_of_mul_le_one (Pfam E.e) covBgs (Aof E adv Q) (cMax_mul_le_one hQhi))
+      probEvent_le_one).trans (by norm_num))
+    ((prob_lt_sampleEnvPIS_le F Q adv loss_strong).trans (ENNReal.ofReal_le_ofReal tail_strong))
+    ((prob_lt_sampleEnvPIS_le F Q adv loss_weak).trans (ENNReal.ofReal_le_ofReal tail_weak))
+  set κ : ℝ≥0∞ := 1 + 5 * ENNReal.ofReal (((2 : ℝ) ^ 24)⁻¹) with hκ
+  have hκR : κ = ENNReal.ofReal (1 + 5 / 2 ^ 24) := by
+    rw [hκ, ENNReal.ofReal_add (by norm_num) (by norm_num), ENNReal.ofReal_one, div_eq_mul_inv,
+      ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 5), ENNReal.ofReal_ofNat]
+  have h1κ : ∀ x : ℝ≥0∞, x ≤ κ * x := fun x => by
+    simpa using mul_le_mul' (show (1 : ℝ≥0∞) ≤ κ from le_self_add) (le_refl x)
+  calc p ≤ (κ * β + 3 * ENNReal.ofReal epsPR) + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
+        hreal.trans (add_le_add ((pis_hdet F hskip adv Q).trans havg) le_rfl)
+    _ ≤ (κ * β + κ * (3 * ENNReal.ofReal epsPR)) + κ * ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
+        add_le_add (add_le_add le_rfl (h1κ _)) (h1κ _)
+    _ = κ * (betaM167 Q + ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
+          ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹))) := by rw [hβ]; ring
+    _ ≤ κ * ENNReal.ofReal ((Q : ℝ) * perQ) := mul_le_mul' le_rfl (O5_m167_full hQge hQhi)
+    _ = (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
+        rw [hκR, ← ENNReal.ofReal_mul (by positivity), show SECURITY_BITS = 127 from rfl,
+          show (1 + 5 / 2 ^ 24 : ℝ) * ((Q : ℝ) * perQ) = (Q : ℝ) / 2 ^ 127 by unfold perQ; field_simp,
+          ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
+          ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 
 /-! ### D7. Real-to-planted transfer with coefficient-valued PRF answers -/
 

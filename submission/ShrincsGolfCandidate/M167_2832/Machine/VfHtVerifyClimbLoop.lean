@@ -107,7 +107,7 @@ def hvMkIterClob : List Reg :=
 private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
+    (hhnm : HvRepCode image base)
     (ly tree k idx : Nat) (p : ParsedSig) (auth0 authTop cur : Node)
     (hly : ly < 4) (hk : k < htClimbN ly) (hidx : idx < 1024)
     (s : MachineState) (hsig : SigInMem s p)
@@ -127,8 +127,8 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     let right := if idx % 2 = 0 then sib else cur
     let s8' := htMerkleNarrOff ly + (if k = 0 ∨ (ly = 3 ∧ k = 8) then (if k = 0 then 0 else k - 1) else k)
     SimRun image s
-      (do let hv ← hQuery (wireH ly tree (idx / 2) k left right)
-          pure (merkleNodeOf hv, hv)) 67
+      (do let hv ← htNodeHashM ly tree (idx / 2) k left right
+          pure (merkleNodeOf (htNodeExtra ly k) hv, hv)) (73 + 21 * htNodeExtra ly k)
       (fun t res c =>
         t.pc = (if k + 1 < htClimbN ly then base + BitVec.ofNat 64 (4 * 182) else base + BitVec.ofNat 64 (4 * 228)) ∧
         t.getReg .x20 = nodeLo0 res.1 ∧ t.getReg .x21 = nodeLo1 res.1 ∧
@@ -136,13 +136,15 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         t.getReg .x24 = BitVec.ofNat 64 s8' ∧
         t.getReg .x25 = BitVec.ofNat 64 (idx / 2) ∧
         t.getReg .x26 = BitVec.ofNat 64 (k + 1) ∧
-        t.getMem ADDR_HOUT = res.2.extractLsb' 0 64 ∧
-        t.getMem (ADDR_HOUT + 8#64) = res.2.extractLsb' 64 64 ∧
-        t.getMem (ADDR_HOUT + 16#64) = res.2.extractLsb' 128 64 ∧
-        t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64 ∧
+        (ly = 3 ∧ k = 8 →
+          t.getMem ADDR_HOUT = res.2.extractLsb' 0 64 ∧
+          t.getMem (ADDR_HOUT + 8#64) = res.2.extractLsb' 64 64 ∧
+          t.getMem (ADDR_HOUT + 16#64) = res.2.extractLsb' 128 64 ∧
+          t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64) ∧
         RegsPreserved hvMkIterClob s t ∧
         MemEqOutside [(0x1000, 0x1060)] s t ∧
-        c.steps ≤ 67 ∧ c.cycles ≤ 199 ∧ c.blocks = 1 ∧ c.calls = 1) := by
+        c.steps ≤ 73 + 21 * htNodeExtra ly k ∧ c.cycles ≤ 205 + 150 * htNodeExtra ly k ∧
+        c.blocks = 1 + htNodeExtra ly k ∧ c.calls = 1 + htNodeExtra ly k) := by
   intro sib left right s8'
   have hcl9 : htClimbN ly ≤ 9 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
@@ -399,7 +401,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
       show BitVec.ofNat 64 (4 * 221) + 4#64 = BitVec.ofNat 64 (4 * 222) from rfl]
     exact bv_ret_align hcode 222
-  have hhmm_sim := hashMergeM_spec hhmm u3j hu3jpc KIND_H_HT ly tree (idx / 2) k left right
+  have hhmm_sim := hashMergeM_spec_buf hhmm u3j hu3jpc KIND_H_HT ly tree (idx / 2) k left right
     (by rw [hu3j, jal_getReg_ne _ _ _ (by decide)]
         simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
           hregO .x8 (by decide), hregO .x25 (by decide), hregO .x26 (by decide),
@@ -420,74 +422,101 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     Steps.of_eq (hstS.trans (hstO.trans (hstMH.trans hj221)))
       (by simp [hvSymMkHash.res]; omega) (by simp [hvSymMkHash.res]; omega)
   have hregJ3 : RegsPreserved [.x1] u3 u3j := fun r hr => by rw [hu3j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
-  -- Step 4: `[222..227]` jal hout_nodem + hvMkEnd
-  refine SimRun.bind_to (SimRun.steps_then hstPre hhmm_sim) (k2 := 19) (fun u4 hv c1 hP1 _ => by
-    obtain ⟨c1', ⟨hu4pc, hm0, hm8, hm16, hm24, hregHM, hmemHM, hc1'_eq⟩, _, hc1_eq⟩ := hP1
+  -- Step 4: `[222]` jal rep_sel, the second call (or not), `[223..227]`
+  have hsplitM : (do
+        let hv ← htNodeHashM ly tree (idx / 2) k left right
+        pure (merkleNodeOf (htNodeExtra ly k) hv, hv) : OracleComp HashSpec (Node × BitVec 256)) =
+      hQuery (wireH ly tree (idx / 2) k left right) >>= fun x =>
+        (fun hv => (merkleNodeOf (htNodeExtra ly k) hv, hv)) <$>
+          RepSpecs.secondM (htNodeExtra ly k) (wireHRep ly tree (idx / 2) k 0) x := by
+    simp only [RepSpecs.htNodeHashM_second, bind_assoc, map_eq_bind_pure_comp, Function.comp_def]
+  rw [hsplitM]
+  refine SimRun.bind_to (SimRun.steps_then hstPre hhmm_sim) (k2 := 25 + 21 * htNodeExtra ly k) (fun u4 x c1 hP1 _ => by
+    obtain ⟨c1', ⟨hu4pc, hm0, hm8, hm16, hm24, hregHM, hmemHM, hu4_10, hu4_12, hb0, hb8, hc1'_eq⟩, _, hc1_eq⟩ := hP1
     rw [hu3j_ra] at hu4pc
     have hreg_s4 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x24, .x25] s u4 :=
       ((((hreg1.mono (by decide)).trans (hregO.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregMH.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregJ3.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregHM.mono (by decide)) (fun _ h => h) (fun _ h => h)
-    have hf222 : fetch image u4 = some (.base (.JAL .x1 (-5708#21))) := by
-      rw [CodeAt.fetch_at hcode 222 0x9b5fe0ef#32 hv_insn_222 u4 hu4pc]; rfl
+    have hf222 : fetch image u4 = some (.base (.JAL .x1 308#21)) := by
+      rw [CodeAt.fetch_at hcode 222 0x134000ef#32 hv_insn_222 u4 hu4pc]; rfl
     have hj222 := Steps.of_jal_ra hf222
-    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 (-5708#21)) with hu4j
-    have hu4jpc : u4j.pc = base - 0x12d4#64 := by
-      rw [hu4j]; change u4.pc + signExtend21 (-5708#21) = _
-      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 222) + signExtend21 (-5708#21) = -0x12d4#64 by decide,
-        BitVec.sub_eq_add_neg]
+    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 308#21) with hu4j
+    have hu4jpc : u4j.pc = base + 0x4ac#64 := by
+      rw [hu4j]; change u4.pc + signExtend21 308#21 = _
+      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 222) + signExtend21 308#21 = 0x4ac#64 by decide]
     have hu4j_ra : u4j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 223) := by
       rw [hu4j, jal_getReg_x1, hu4pc, BitVec.add_assoc,
         show BitVec.ofNat 64 (4 * 222) + 4#64 = BitVec.ofNat 64 (4 * 223) from rfl]
       exact bv_ret_align hcode 223
-    obtain ⟨u5, hstHnm, hu5pc, hu5_10, hu5_11, hu5_12, hregHnm, hmemHnm⟩ :=
-      houtNodeM_spec hhnm u4j hu4jpc hv
-        (by rw [hu4j, jal_getMem, hm0]) (by rw [hu4j, jal_getMem, hm8]) (by rw [hu4j, jal_getMem, hm16])
-    rw [hu4j_ra] at hu5pc
+    obtain ⟨u4c, n, hn, hstB, hu4cpc, hregC, hmemC⟩ := repSel_spec hhnm ly (htNodeExtra ly k) hly u4j
+      (by rw [hu4j, jal_getReg_ne _ _ _ (by decide), hreg_s4 .x8 (by decide), hx8])
+      (Or.inr ⟨k, hk, hu4jpc, by rw [hu4j, jal_getReg_ne _ _ _ (by decide), hreg_s4 .x26 (by decide), hx26], rfl⟩)
+    have hred := (RepSpecs.bufTail_spec hhnm.rep hhnm.red (htNodeExtra ly k) (RepSpecs.htNodeExtra_cases ly k) u4 u4c
+      (1 + n) (hj222.trans hstB) hu4cpc ADDR_HBUF (Or.inl rfl)
+      (fun r hr => by
+        rw [hregC r (fun h => hr (by simp at h; subst h; decide)), hu4j,
+          jal_getReg_ne _ _ _ (fun h => hr (by rw [h]; exact List.mem_cons_self))])
+      (fun a => by rw [hmemC, hu4j, jal_getMem]) KIND_H_HT ly tree (idx / 2) k _ (by decide) x
+      hu4_10 hu4_12 hb0 hb8 hm0 hm8 hm16 hm24).map (fun hv => (merkleNodeOf (htNodeExtra ly k) hv, hv))
+    rw [hregC .x1 (by decide), hu4j_ra] at hred
+    refine (hred.then_steps_var (M := 5) (Q := fun t res c =>
+        t.pc = (if k + 1 < htClimbN ly then base + BitVec.ofNat 64 (4 * 182) else base + BitVec.ofNat 64 (4 * 228)) ∧
+        t.getReg .x20 = nodeLo0 res.1 ∧ t.getReg .x21 = nodeLo1 res.1 ∧
+        t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
+        t.getReg .x24 = BitVec.ofNat 64 s8' ∧
+        t.getReg .x25 = BitVec.ofNat 64 (idx / 2) ∧
+        t.getReg .x26 = BitVec.ofNat 64 (k + 1) ∧
+        (ly = 3 ∧ k = 8 →
+          t.getMem ADDR_HOUT = res.2.extractLsb' 0 64 ∧
+          t.getMem (ADDR_HOUT + 8#64) = res.2.extractLsb' 64 64 ∧
+          t.getMem (ADDR_HOUT + 16#64) = res.2.extractLsb' 128 64 ∧
+          t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64) ∧
+        RegsPreserved hvMkIterClob s t ∧
+        MemEqOutside [(0x1000, 0x1060)] s t ∧
+        (c1.add c).steps ≤ 73 + 21 * htNodeExtra ly k ∧ (c1.add c).cycles ≤ 205 + 150 * htNodeExtra ly k ∧
+        (c1.add c).blocks = 1 + htNodeExtra ly k ∧ (c1.add c).calls = 1 + htNodeExtra ly k) ?_).conseq
+        (by omega) (fun _ _ _ h _ => h)
+    rintro u5 _ c2 ⟨hv, ⟨hu5pc, hu5_10, hu5_11, hu5_12, hout0, hregR0, hmemR, hc2⟩, rfl⟩ _
+    have hregR : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13] u4 u5 := hregR0.mono (by decide)
+    have hout : ly = 3 ∧ k = 8 → _ := fun h => hout0 (by rw [h.1, h.2]; rfl)
+    have hstR : c2.steps ≤ 20 + 21 * htNodeExtra ly k := by rw [hc2]; dsimp only; omega
+    have hcycR : c2.cycles ≤ 23 + 150 * htNodeExtra ly k := by
+      rw [hc2]; dsimp only [ORACLE_QUERY_RISCV_CYCLES]; omega
+    have hblkR : c2.blocks = htNodeExtra ly k := by rw [hc2]
+    have hcalR : c2.calls = htNodeExtra ly k := by rw [hc2]
     have hstME := symRun_reloc hvSymMkEnd hvIndepMkEnd hsubME u5 hu5pc
       (by simp [Result.obligs, hvSymMkEnd.res, Oblig.all])
     set t := hvSymMkEnd.res.st.toState u5 _ with ht
     have hregME : RegsPreserved [.x20, .x21, .x22, .x26] u5 t := SymState.regsPreserved hvPresMkEnd u5 _
-    have hmemT4 : ∀ a, t.getMem a = u4.getMem a := fun a => by
-      rw [SymState.memEq_of_nil hvMemMkEnd, hmemHnm, hu4j, jal_getMem]
+    have hmemT5 : ∀ a, t.getMem a = u5.getMem a := SymState.memEq_of_nil hvMemMkEnd u5 _
     have hadd1 : BitVec.ofNat 64 k + 1#64 = BitVec.ofNat 64 (k + 1) := bv_ofNat_add k 1
     have hult : (BitVec.ofNat 64 (k + 1)).ult (BitVec.ofNat 64 (htClimbN ly)) = decide (k + 1 < htClimbN ly) := by
       rw [bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
-    have hstPost : Steps image u4 19 22 t :=
-      Steps.of_eq (hj222.trans (hstHnm.trans hstME)) (by simp [hvSymMkEnd.res]) (by simp [hvSymMkEnd.res])
-    have hregJ4 : RegsPreserved [.x1] u4 u4j := fun r hr => by rw [hu4j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
     have hregAll : RegsPreserved hvMkIterClob s t :=
-      (((hreg_s4.mono (by decide)).trans (hregJ4.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
-        (hregHnm.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
+      ((hreg_s4.mono (by decide)).trans (hregR.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregME.mono (by decide)) (fun _ h => h) (fun _ h => h)
-    have hu4j_26 : u4j.getReg .x26 = u4.getReg .x26 := by rw [hu4j]; exact jal_getReg_ne _ _ _ (by decide)
-    have hu4j_23 : u4j.getReg .x23 = u4.getReg .x23 := by rw [hu4j]; exact jal_getReg_ne _ _ _ (by decide)
-    refine (SimRun.of_steps_val (merkleNodeOf hv, hv) hstPost).conseq le_rfl ?_
-    rintro t' res' c2 ⟨rfl, rfl, rfl⟩ _
-    refine ⟨?_,
+    refine ⟨5, 5, t, le_rfl, Steps.of_eq hstME rfl rfl, ?_,
       by simp [ht, hvSymMkEnd.res, RegFile.get, E.eval, hu5_10],
       by simp [ht, hvSymMkEnd.res, RegFile.get, E.eval, hu5_11],
       by simp [ht, hvSymMkEnd.res, RegFile.get, E.eval, hu5_12],
-      by rw [hregME .x24 (by decide), hregHnm .x24 (by decide), hu4j, jal_getReg_ne _ _ _ (by decide),
+      by rw [hregME .x24 (by decide), hregR .x24 (by decide),
              hregHM .x24 (by decide), hu3j, jal_getReg_ne _ _ _ (by decide),
              hregMH .x24 (by decide), hregO .x24 (by decide), hu1_24],
-      by rw [hregME .x25 (by decide), hregHnm .x25 (by decide), hu4j, jal_getReg_ne _ _ _ (by decide),
+      by rw [hregME .x25 (by decide), hregR .x25 (by decide),
              hregHM .x25 (by decide), hu3j, jal_getReg_ne _ _ _ (by decide), hu3_25],
       by simp only [ht, SymState.toState_getReg, hvSymMkEnd.res, RegFile.get, E.eval, BinOp.eval,
-           hregHnm .x26 (by decide), hu4j_26, hreg_s4 .x26 (by decide), hx26, hadd1],
-      by rw [hmemT4]; exact hm0,
-      by rw [hmemT4]; exact hm8,
-      by rw [hmemT4]; exact hm16,
-      by rw [hmemT4]; exact hm24,
+           hregR .x26 (by decide), hreg_s4 .x26 (by decide), hx26, hadd1],
+      fun h => by obtain ⟨h1, h2, h3, h4⟩ := hout h; exact ⟨by rw [hmemT5, h1], by rw [hmemT5, h2], by rw [hmemT5, h3], by rw [hmemT5, h4]⟩,
       hregAll,
-      fun a ha => by rw [hmemT4, hmemHM a (by simpa [hashBufRange] using ha), hu3j, jal_getMem, hmem3],
-      by simp only [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero]; omega,
-      by simp only [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero, ORACLE_QUERY_RISCV_CYCLES]; omega,
-      by simp only [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero],
-      by simp only [hc1_eq, hc1'_eq, ExecCost.add, ExecCost.zero]⟩
+      fun a ha => by rw [hmemT5, hmemR a (RepSpecs.repRange_hbuf (by simpa [hashBufRange] using ha)), hmemHM a (by simpa [hashBufRange] using ha), hu3j, jal_getMem, hmem3],
+      by simp only [hc1_eq, hc1'_eq, ExecCost.add]; omega,
+      by simp only [hc1_eq, hc1'_eq, ExecCost.add, ORACLE_QUERY_RISCV_CYCLES]; omega,
+      by simp only [hc1_eq, hc1'_eq, ExecCost.add]; omega,
+      by simp only [hc1_eq, hc1'_eq, ExecCost.add]; omega⟩
     · simp only [ht, SymState.toState_pc, hvSymMkEnd.res, E.eval, BinOp.eval, CmpOp.eval,
-        hregHnm .x26 (by decide), hregHnm .x23 (by decide), hu4j_26, hu4j_23,
+        hregR .x26 (by decide), hregR .x23 (by decide),
         hreg_s4 .x26 (by decide), hreg_s4 .x23 (by decide), hx26, hx23, hadd1, hult]
       by_cases hn : k + 1 < htClimbN ly
       · simp only [hn, decide_true, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl
@@ -499,7 +528,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
 theorem hv_mk_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
     (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
-    (hhnm : CodeAt image (base - 0x12d4#64) CODE_hout_nodem)
+    (hhnm : HvRepCode image base)
     (ly tree : Nat) (p : ParsedSig) (auth0 authTop : Node) (hly : ly < 4) :
     ∀ rem k idx (cur : Node) (lastRaw : BitVec 256),
       k + (rem + 1) = htClimbN ly → idx < 1024 →
@@ -515,35 +544,41 @@ theorem hv_mk_loop_spec {image : Image} {base : Word}
         s.getReg .x25 = BitVec.ofNat 64 idx →
         s.getReg .x26 = BitVec.ofNat 64 k →
         SimRun image s (htVerifyClimbM ly tree (htAuthList p auth0 authTop ly) (rem + 1) k idx cur lastRaw)
-          (67 * (rem + 1))
+          (73 * (rem + 1) + 21 * htClimbEx ly (rem + 1))
           (fun t res c =>
             t.pc = base + BitVec.ofNat 64 (4 * 228) ∧
             t.getReg .x20 = nodeLo0 res.1 ∧ t.getReg .x21 = nodeLo1 res.1 ∧
             t.getReg .x22 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
             t.getReg .x24 = BitVec.ofNat 64 (htMerkleNarrOff ly + (if ly = 3 then 7 else htHeight ly - 2)) ∧
             t.getReg .x25 = BitVec.ofNat 64 (idx / 2 ^ (rem + 1)) ∧
-            t.getMem ADDR_HOUT = res.2.extractLsb' 0 64 ∧
-            t.getMem (ADDR_HOUT + 8#64) = res.2.extractLsb' 64 64 ∧
-            t.getMem (ADDR_HOUT + 16#64) = res.2.extractLsb' 128 64 ∧
-            t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64 ∧
+            (ly = 3 →
+              t.getMem ADDR_HOUT = res.2.extractLsb' 0 64 ∧
+              t.getMem (ADDR_HOUT + 8#64) = res.2.extractLsb' 64 64 ∧
+              t.getMem (ADDR_HOUT + 16#64) = res.2.extractLsb' 128 64 ∧
+              t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64) ∧
             RegsPreserved hvMkIterClob s t ∧
             MemEqOutside [(0x1000, 0x1060)] s t ∧
-            c.steps ≤ 67 * (rem + 1) ∧ c.cycles ≤ 199 * (rem + 1) ∧
-            c.blocks = rem + 1 ∧ c.calls = rem + 1) := by
+            c.steps ≤ 73 * (rem + 1) + 21 * htClimbEx ly (rem + 1) ∧
+            c.cycles ≤ 205 * (rem + 1) + 150 * htClimbEx ly (rem + 1) ∧
+            c.blocks = rem + 1 + htClimbEx ly (rem + 1) ∧ c.calls = rem + 1 + htClimbEx ly (rem + 1)) := by
   intro rem; induction rem with
   | zero =>
     intro k idx cur lastRaw hk hidx s hsig ha0 haT hpc hx8 hx18 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hstep := hv_mk_iter_spec hcode hhmm hhnm ly tree k idx p auth0 authTop cur hly (by omega) hidx
       s hsig ha0 haT hpc hx8 hx18 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hcomp : htVerifyClimbM ly tree (htAuthList p auth0 authTop ly) 1 k idx cur lastRaw =
-        (do let hv ← hQuery (wireH ly tree (idx / 2) k
+        (do let hv ← htNodeHashM ly tree (idx / 2) k
               (if idx % 2 = 0 then cur else (htAuthList p auth0 authTop ly).getD k 0)
-              (if idx % 2 = 0 then (htAuthList p auth0 authTop ly).getD k 0 else cur))
-            pure (merkleNodeOf hv, hv)) := by
+              (if idx % 2 = 0 then (htAuthList p auth0 authTop ly).getD k 0 else cur)
+            pure (merkleNodeOf (htNodeExtra ly k) hv, hv)) := by
       simp [htVerifyClimbM]
     rw [hcomp]
+    have hex : htNodeExtra ly k = htClimbEx ly (0 + 1) := by
+      change _ = htNodeExtra ly (htClimbN ly - (0 + 1)) + 0
+      rw [show htClimbN ly - (0 + 1) = k by omega, Nat.add_zero]
+    rw [← hex]
     refine hstep.conseq (by omega) ?_
-    rintro t res c ⟨htpc, h20, h21, h22, h24, h25, _, hm0, hm8, hm16, hm24, hreg, hmem, hst, hcyc, hblk, hcal⟩ _
+    rintro t res c ⟨htpc, h20, h21, h22, h24, h25, _, hout, hreg, hmem, hst, hcyc, hblk, hcal⟩ _
     rw [if_neg (by omega : ¬(k + 1 < htClimbN ly))] at htpc
     have hs8_fin : (if k = 0 ∨ ly = 3 ∧ k = 8 then if k = 0 then 0 else k - 1 else k) =
         (if ly = 3 then 7 else htHeight ly - 2) := by
@@ -557,22 +592,26 @@ theorem hv_mk_loop_spec {image : Image} {base : Word}
       · have hk8 : k = 8 := by change k + 1 = 9 at hk; omega
         subst hk8; decide
     rw [hs8_fin] at h24
-    refine ⟨htpc, h20, h21, h22, h24, by simpa using h25, hm0, hm8, hm16, hm24, hreg, hmem,
-      by omega, by omega, hblk, hcal⟩
+    refine ⟨htpc, h20, h21, h22, h24, by simpa using h25, fun h => hout ⟨h, ?_⟩, hreg, hmem,
+      by omega, by omega, by omega, by omega⟩
+    subst h; change k + 1 = 9 at hk; omega
   | succ rem ih =>
     intro k idx cur lastRaw hk hidx s hsig ha0 haT hpc hx8 hx18 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hstep := hv_mk_iter_spec hcode hhmm hhnm ly tree k idx p auth0 authTop cur hly (by omega) hidx
       s hsig ha0 haT hpc hx8 hx18 hx20 hx21 hx22 hx23 hx24 hx25 hx26
     have hcomp : htVerifyClimbM ly tree (htAuthList p auth0 authTop ly) (rem + 2) k idx cur lastRaw =
-        (do let hv ← hQuery (wireH ly tree (idx / 2) k
+        (do let hv ← htNodeHashM ly tree (idx / 2) k
               (if idx % 2 = 0 then cur else (htAuthList p auth0 authTop ly).getD k 0)
-              (if idx % 2 = 0 then (htAuthList p auth0 authTop ly).getD k 0 else cur))
-            pure (merkleNodeOf hv, hv)) >>= fun r =>
+              (if idx % 2 = 0 then (htAuthList p auth0 authTop ly).getD k 0 else cur)
+            pure (merkleNodeOf (htNodeExtra ly k) hv, hv)) >>= fun r =>
           htVerifyClimbM ly tree (htAuthList p auth0 authTop ly) (rem + 1) (k + 1) (idx / 2) r.1 r.2 := by
       simp [htVerifyClimbM, bind_assoc]
     rw [hcomp]
-    refine SimRun.bind_to hstep (k2 := 67 * (rem + 1)) (fun u r c1 hP1 _ => by
-      obtain ⟨hupc, hu20, hu21, hu22, hu24, hu25, hu26, _, _, _, _, hreg1, hmem1, hst1, hcyc1, hblk1, hcal1⟩ := hP1
+    have hex : htClimbEx ly (rem + 1 + 1) = htNodeExtra ly k + htClimbEx ly (rem + 1) := by
+      change htNodeExtra ly (htClimbN ly - (rem + 1 + 1)) + htClimbEx ly (rem + 1) = _
+      rw [show htClimbN ly - (rem + 1 + 1) = k by omega]
+    refine SimRun.bind_to hstep (k2 := 73 * (rem + 1) + 21 * htClimbEx ly (rem + 1)) (fun u r c1 hP1 _ => by
+      obtain ⟨hupc, hu20, hu21, hu22, hu24, hu25, hu26, _, hreg1, hmem1, hst1, hcyc1, hblk1, hcal1⟩ := hP1
       rw [if_pos (by omega : k + 1 < htClimbN ly)] at hupc
       have hsigU : SigInMem u p := hsig.of_memEqOutside hmem1
         (by intro rng hr; simp at hr; subst hr; decide) (by intro rng hr; simp at hr; subst hr; decide)
@@ -594,11 +633,11 @@ theorem hv_mk_loop_spec {image : Image} {base : Word}
         (by rw [hreg1 .x8 (by decide), hx8]) (by rw [hreg1 .x18 (by decide), hx18])
         hu20 hu21 hu22 (by rw [hreg1 .x23 (by decide), hx23]) hu24 hu25 hu26
       refine htail.conseq le_rfl ?_
-      rintro t res c2 ⟨htpc, h20, h21, h22, h24, h25, hm0, hm8, hm16, hm24, hreg2, hmem2, hst2, hcyc2, hblk2, hcal2⟩ _
+      rintro t res c2 ⟨htpc, h20, h21, h22, h24, h25, hout, hreg2, hmem2, hst2, hcyc2, hblk2, hcal2⟩ _
       have hdiv : (idx / 2) / 2 ^ (rem + 1) = idx / 2 ^ (rem + 2) := by
         rw [Nat.div_div_eq_div_mul, ← pow_succ']
       rw [hdiv] at h25
-      refine ⟨htpc, h20, h21, h22, h24, h25, hm0, hm8, hm16, hm24,
+      refine ⟨htpc, h20, h21, h22, h24, h25, hout,
         hreg1.trans hreg2 (fun _ h => h) (fun _ h => h), hmem1.trans hmem2,
         by simp only [ExecCost.add]; omega, by simp only [ExecCost.add]; omega,
         by simp only [ExecCost.add, hblk1, hblk2]; omega, by simp only [ExecCost.add, hcal1, hcal2]; omega⟩)

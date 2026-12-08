@@ -503,7 +503,7 @@ theorem hts_rec_auth {image : Image} (hc : HtSubtreeCode image)
           fun _ => ⟨hs9m7, by rw [if_neg hLeft]; exact hauth9, ⟨chs, by rw [if_neg hLeft]; exact hrChEq, hchsLen, hch9⟩⟩,
           fun h => absurd hIn h⟩
 
-/-! ### Helper 4: Header Packing (`70..79`) & Epilogue (`81..87`) -/
+/-! ### Helper 4: Header Packing (`70..79`) & Epilogue (`82..87`) -/
 
 theorem hts_rec_hdr {image : Image} (hc : HtSubtreeCode image)
     (layer tree h' baseIdx : Nat) (s9 : MachineState)
@@ -540,28 +540,32 @@ theorem hts_rec_hdr {image : Image} (hc : HtSubtreeCode image)
     exact hts_packHdr0_hHt layer (baseIdx / 2 ^ (h' + 1)) h' hly hidx_lt (by omega)
   · rw [SymState.toState_getReg]; dsimp only [htsRHdrSym.res, RegFile.get, E.eval]; exact h21
 
+/-- Every node that `ht_subtree` computes is hashed twice. -/
+theorem htNodeExtra_sub {ly k : Nat} (hly : ly < 3) (hk : k < htHeight ly - 1) : htNodeExtra ly k = 1 := by
+  rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> exact if_pos hk
+
 theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
-    (raw : BitVec 256) (sp : Word) (s0 s12 : MachineState)
+    (e : Nat) (raw : BitVec 256) (sp : Word) (s0 s14 : MachineState)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (hsp0 : s0.getReg .x2 = sp)
-    (hpc : s12.pc = SG_PC_ht_subtree + 0x144#64)
-    (h2 : s12.getReg .x2 = sp + 0xffffffffffffffc0#64)
-    (hpr : RegsPreserved (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) s0 s12)
-    (hm0 : s12.getMem ADDR_HOUT = raw.extractLsb' 0 64)
-    (hm8 : s12.getMem (ADDR_HOUT + 8#64) = raw.extractLsb' 64 64)
-    (hm16 : s12.getMem (ADDR_HOUT + 16#64) = raw.extractLsb' 128 64)
-    (hfr0 : s12.getMem (sp + 0xffffffffffffffc0#64) = s0.getReg .x1)
-    (hfr8 : s12.getMem (sp + 0xffffffffffffffc0#64 + 8#64) = s0.getReg .x8)
-    (hfr16 : s12.getMem (sp + 0xffffffffffffffc0#64 + 16#64) = s0.getReg .x9)
-    (hfr24 : s12.getMem (sp + 0xffffffffffffffc0#64 + 24#64) = s0.getReg .x18) :
+    (hs14pc' : s14.pc = SG_PC_ht_subtree + 0x148#64)
+    (hs14_2 : s14.getReg .x2 = sp + 0xffffffffffffffc0#64)
+    (hpr : RegsPreserved (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) s0 s14)
+    (h10 : s14.getReg .x10 = nodeLo0 (merkleNodeOf e raw))
+    (h11 : s14.getReg .x11 = nodeLo1 (merkleNodeOf e raw))
+    (h12 : s14.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e raw)))
+    (hfr0 : s14.getMem (sp + 0xffffffffffffffc0#64) = s0.getReg .x1)
+    (hfr8 : s14.getMem (sp + 0xffffffffffffffc0#64 + 8#64) = s0.getReg .x8)
+    (hfr16 : s14.getMem (sp + 0xffffffffffffffc0#64 + 16#64) = s0.getReg .x9)
+    (hfr24 : s14.getMem (sp + 0xffffffffffffffc0#64 + 24#64) = s0.getReg .x18) :
     ∃ t : MachineState,
-      Steps image s12 20 23 t ∧
+      Steps image s14 6 6 t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = nodeLo0 (merkleNodeOf raw) ∧
-      t.getReg .x11 = nodeLo1 (merkleNodeOf raw) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf raw)) ∧
+      t.getReg .x10 = nodeLo0 (merkleNodeOf e raw) ∧
+      t.getReg .x11 = nodeLo1 (merkleNodeOf e raw) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e raw)) ∧
       RegsPreserved callerClob s0 t ∧
-      (∀ a, t.getMem a = s12.getMem a) := by
+      (∀ a, t.getMem a = s14.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set pcBase := SG_PC_ht_subtree
   set sp64 := sp + 0xffffffffffffffc0#64
@@ -571,22 +575,6 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
   have hsp64_back : sp64 + 64#64 = sp := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, hsp64_n, show (64#64 : Word).toNat = 64 from rfl, Nat.mod_eq_of_lt (by omega)]; omega
-  have hjalH := sg_jal hc.hts 81 0xfb4fe0ef#32 0x1fe7b4#21 rfl rfl s12 hpc
-  set s13 := (s12.setReg .x1 (s12.pc + 4#64)).setPC (s12.pc + signExtend21 0x1fe7b4#21)
-  have hs13pc : s13.pc = SG_PC_hout_nodem := by dsimp only [s13, MachineState.setPC]; rw [hpc]; decide
-  have hs13_ra : s13.getReg .x1 = pcBase + 0x148#64 := by
-    dsimp only [s13]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
-  obtain ⟨s14, hstH, hs14pc, h10, h11, h12, hs14pr13, hs14m13⟩ :=
-    houtNodeM_spec hc.htl.hnm s13 hs13pc raw
-      (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm0)
-      (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm8)
-      (by dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hm16)
-  have hs14pc' : s14.pc = pcBase + 0x148#64 := by rw [hs14pc, hs13_ra]; decide
-  have hs14_2 : s14.getReg .x2 = sp64 := by
-    rw [hs14pr13 .x2 (by decide)]; dsimp only [s13]
-    rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), h2]
-  have hs14m12 : ∀ a, s14.getMem a = s12.getMem a := fun a => by
-    rw [hs14m13 a]; dsimp only [s13]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hstEp := symRun_reloc htsREpSym htsIndepREp (CodeAt.sub hc.hts 82 5 (by decide)) s14 hs14pc'
     (by dsimp only [Result.obligs, Oblig.all, htsREpSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs14_2]
@@ -600,30 +588,27 @@ theorem hts_rec_ep {image : Image} (hc : HtSubtreeCode image)
     exact bv_reloc_off pcBase 0x148#64 0x1014#64 0x15c#64 (by decide)
   have hret := Steps.of_ret hc.hts 87 rfl s15 (by rw [hs15pc])
   have hs15pr14 : RegsPreserved [.x1, .x2, .x8, .x9, .x18] s14 s15 := regsPreserved_of_sym htsPresREp s14 _
-  have hs15m12 : ∀ a, s15.getMem a = s12.getMem a := fun a => (SymState.memEq_of_nil htsMemREp s14 _ a).trans (hs14m12 a)
+  have hs15m14 : ∀ a, s15.getMem a = s14.getMem a := SymState.memEq_of_nil htsMemREp s14 _
   refine ⟨s15.setPC (s15.getReg .x1 &&& ~~~1#64),
-    Steps.of_eq (((hjalH.trans hstH).trans hstEp).trans hret) (by dsimp only [htsREpSym.res]) (by dsimp only [htsREpSym.res]),
+    Steps.of_eq (hstEp.trans hret) (by dsimp only [htsREpSym.res]) (by dsimp only [htsREpSym.res]),
     ?_, by rw [MachineState.getReg_setPC, hs15pr14 .x10 (by simp), h10],
     by rw [MachineState.getReg_setPC, hs15pr14 .x11 (by simp), h11],
     by rw [MachineState.getReg_setPC, hs15pr14 .x12 (by simp), h12], ?_,
-    fun a => (MachineState.getMem_setPC ..).trans (hs15m12 a)⟩
+    fun a => (MachineState.getMem_setPC ..).trans (hs15m14 a)⟩
   · change s15.getReg .x1 &&& ~~~1#64 = s0.getReg .x1 &&& ~~~1#64
     exact congrArg (· &&& ~~~1#64) (by
       rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval]
-      rw [hs14_2, hs14m12, hfr0])
+      rw [hs14_2, hfr0])
   · intro r hr; rw [MachineState.getReg_setPC]
     by_cases hsaved : r ∈ ([.x2, .x8, .x9, .x18] : List Reg)
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hsaved
       rcases hsaved with rfl | rfl | rfl | rfl
       · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs14_2, hsp64_back, hsp0]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hs14m12, hfr8]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hs14m12, hfr16]
-      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hs14m12, hfr24]
-    · have hne1 : r ≠ .x1 := fun h => hr (h ▸ by decide)
-      have h15 : r ∉ [.x1, .x2, .x8, .x9, .x18] := by revert hr hsaved; cases r <;> decide
-      have h14 : r ∉ houtNodeC1Clob := by revert hr hsaved; cases r <;> decide
+      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr8]
+      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr16]
+      · rw [SymState.toState_getReg]; dsimp only [htsREpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [hs14_2, hfr24]
+    · have h15 : r ∉ [.x1, .x2, .x8, .x9, .x18] := by revert hr hsaved; cases r <;> decide
       have h0  : r ∉ (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) := by revert hr hsaved; cases r <;> decide
-      rw [hs15pr14 r h15, hs14pr13 r h14]; dsimp only [s13]
-      rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hne1.symm, hpr r h0]
+      rw [hs15pr14 r h15, hpr r h0]
 
 end ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeRec

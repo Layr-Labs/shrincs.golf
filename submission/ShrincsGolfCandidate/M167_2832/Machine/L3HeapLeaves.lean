@@ -73,8 +73,8 @@ def BL3_LEAF_STEPS  : Nat := 26192
 def BL3_LEAF_CYCLES : Nat := 8633 + (462 + 22 * ORACLE_QUERY_RISCV_CYCLES) * 42 + 8 * ORACLE_QUERY_RISCV_CYCLES
 
 /-- Total `build_l3_heap` step/cycle upper bounds. -/
-def BL3_MAX_STEPS  : Nat := 512 * BL3_LEAF_STEPS + 510 * 58 + 120
-def BL3_MAX_CYCLES : Nat := 512 * BL3_LEAF_CYCLES + 510 * (62 + ORACLE_QUERY_RISCV_CYCLES) + 120 + ORACLE_QUERY_RISCV_CYCLES
+def BL3_MAX_STEPS  : Nat := 512 * BL3_LEAF_STEPS + 510 * 78 + 120
+def BL3_MAX_CYCLES : Nat := 512 * BL3_LEAF_CYCLES + 510 * (81 + 2 * ORACLE_QUERY_RISCV_CYCLES) + 120 + ORACLE_QUERY_RISCV_CYCLES
 
 /-! ### BitVec & Memory Helpers -/
 
@@ -155,13 +155,13 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
       s.getReg .x20 = ADDR_L3_HEAP →
       SkSeedInMem s skSeed →
       (∀ j < 512 - (rem + 1), NodeAt s (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) (acc.reverse.getD j 0) ∧
-        InMerkle (acc.reverse.getD j 0)) →
+        InMerkle 0 (acc.reverse.getD j 0)) →
       SimRun image s (buildL3LeavesM skSeed (rem + 1) acc) ((rem + 1) * BL3_LEAF_STEPS)
         (fun t lvl0 c =>
           t.pc = baseHnm + 0x520#64 + BitVec.ofNat 64 (4 * 34) ∧
           lvl0.length = 512 ∧
           (∀ j < 512, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) (lvl0.getD j 0) ∧
-            InMerkle (lvl0.getD j 0)) ∧
+            InMerkle 0 (lvl0.getD j 0)) ∧
           RegsPreserved bl3LeafClob s t ∧
           MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x50000 + 32 * (512 + (512 - (rem + 1))), 0x58000),
             (sp.toNat - 256, sp.toNat - 64)] s t ∧
@@ -297,9 +297,9 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
     have hfin := SimRun.then_exists_steps hrunPad (k := 8)
       (Q := fun v raw c =>
         v.pc = base + BitVec.ofNat 64 (4 * 34) ∧
-        (merkleNodeOf raw :: acc).reverse.length = 512 ∧
-        (∀ j < 512, NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) ((merkleNodeOf raw :: acc).reverse.getD j 0) ∧
-          InMerkle ((merkleNodeOf raw :: acc).reverse.getD j 0)) ∧
+        (merkleNodeOf 0 raw :: acc).reverse.length = 512 ∧
+        (∀ j < 512, NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) ((merkleNodeOf 0 raw :: acc).reverse.getD j 0) ∧
+          InMerkle 0 ((merkleNodeOf 0 raw :: acc).reverse.getD j 0)) ∧
         RegsPreserved bl3LeafClob s v ∧
         MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x50000 + 32 * (512 + 511), 0x58000),
           (sp.toNat - 256, sp.toNat - 64)] s v ∧
@@ -307,7 +307,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
         c.cycles ≤ BL3_LEAF_CYCLES ∧
         c.blocks = 7 ∧ c.calls = 2)
       (fun u3 raw c1 hP1 _ => by
-        obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, _, _, _, _, hregPad, hmemPad, rfl⟩, _, rfl⟩ := hP1
+        obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, hregPad, hmemPad, hstP, hcycP, hblkP, hcalP⟩, _, rfl⟩ := hP1
+        rw [show htLeafExtra 3 = 0 from rfl] at hu3_10 hu3_11 hu3_12 hcycP hblkP hcalP
         have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 26) := by
           rw [hu3pc, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc,
             BitVec.add_assoc, show BitVec.ofNat 64 (4 * 25) + 4#64 = BitVec.ofNat 64 (4 * 26) from by decide,
@@ -316,7 +317,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           have hr1 : Reg.x1 ≠ r := fun h => hr (by subst h; decide)
           rw [hregPad r hr, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr1,
             hregPP r hr, hregBr r (by simp)]
-        obtain ⟨v, hstSL, hvpc, _, hnd511, hregSL, hmemSL⟩ := hStoreLeaf 511 (by decide) (merkleNodeOf raw) u3
+        obtain ⟨v, hstSL, hvpc, _, hnd511, hregSL, hmemSL⟩ := hStoreLeaf 511 (by decide) (merkleNodeOf 0 raw) u3
           hu3pc' (by rw [hreg_s_u3 .x9 (by decide), hs1])
           (by rw [hreg_s_u3 .x18 (by decide), hs2]) (by rw [hreg_s_u3 .x20 (by decide), hs4])
           hu3_10 hu3_11 hu3_12
@@ -341,7 +342,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
               · exact ha (0x1000, 0x1060) (by simp)
               · exact ha (0x1600, 0x1780) (by simp)
               · exact ha (sp.toNat - 256, sp.toNat - 64) (by simp))]
-        refine ⟨v, 8, 8, le_rfl, hstSL, by simpa using hvpc, by simp [hlen], ?_, ?_, hmem_s_v, ?_, ?_, rfl, rfl⟩
+        refine ⟨v, 8, 8, le_rfl, hstSL, by simpa using hvpc, by simp [hlen], ?_, ?_, hmem_s_v, ?_, ?_,
+          by dsimp only [ExecCost.add]; omega, by dsimp only [ExecCost.add]; omega⟩
         · intro j hj
           rw [List.reverse_cons]
           by_cases hj511 : j < 511
@@ -358,10 +360,10 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
               (hnodes j hj511).2⟩
           · have hjeq : j = 511 := by omega
             subst hjeq
-            have hget : (acc.reverse ++ [merkleNodeOf raw]).getD 511 0 = merkleNodeOf raw := by
+            have hget : (acc.reverse ++ [merkleNodeOf 0 raw]).getD 511 0 = merkleNodeOf 0 raw := by
               have hlenR : acc.reverse.length = 511 := by rw [List.length_reverse, hlen]
               rw [← hlenR, list_getD_append_eq]
-            rw [hget]; exact ⟨hnd511, inMerkle_merkleNodeOf raw⟩
+            rw [hget]; exact ⟨hnd511, inMerkle_merkleNodeOf 0 raw⟩
         · intro r hr
           have hrSL : r ∉ [Reg.x5, Reg.x9] := fun h => hr (by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at h
@@ -370,8 +372,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           rw [hregSL r hrSL, hreg_s_u3 r hr0]
         · dsimp only [ExecCost.add, bl3LeafBranchSym.res, bl3PadPrepSym.res, BL3_LEAF_STEPS]; omega
         · dsimp only [ExecCost.add, bl3LeafBranchSym.res, bl3PadPrepSym.res, BL3_LEAF_CYCLES]; omega)
-    have hbind := hfin.bind (ideal₂ := fun raw => buildL3LeavesM skSeed 0 (merkleNodeOf raw :: acc)) (m₂ := 0)
-      (P₂ := fun u raw _ t res c0 => t = u ∧ res = (merkleNodeOf raw :: acc).reverse ∧ c0 = ExecCost.zero)
+    have hbind := hfin.bind (ideal₂ := fun raw => buildL3LeavesM skSeed 0 (merkleNodeOf 0 raw :: acc)) (m₂ := 0)
+      (P₂ := fun u raw _ t res c0 => t = u ∧ res = (merkleNodeOf 0 raw :: acc).reverse ∧ c0 = ExecCost.zero)
       (fun u raw _ _ _ => SimRun.of_steps_val _ (Steps.refl u))
     refine hbind.conseq (by dsimp only [bl3LeafBranchSym.res, bl3PadPrepSym.res, BL3_LEAF_STEPS]; omega) ?_
     rintro t lvl0 c ⟨u, raw, c1, c0, ⟨hvpc, hlen', hnds', hreg', hmem', hst', hcyc', hblk', hcal'⟩, _, ⟨rfl, rfl, rfl⟩, _, rfl⟩ _
@@ -387,8 +389,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
     have hi1_eq : 512 - (rem' + 1) = i + 1 := by omega
     have hBuild : buildL3LeavesM skSeed (rem' + 1 + 1) acc =
         (do let raw ← (if i < htN 3 then do let (r, _) ← htLeafM skSeed 3 0 i none; pure r else htPadLeafM skSeed 3 0 i)
-            buildL3LeavesM skSeed (rem' + 1) (merkleNodeOf raw :: acc)) := by
-      rw [buildL3LeavesM]; by_cases h : i < htN 3 <;> simp [← hi_def, h, bind_assoc, pure_bind]
+            buildL3LeavesM skSeed (rem' + 1) (merkleNodeOf 0 raw :: acc)) := by
+      rw [buildL3LeavesM]; by_cases h : i < htN 3 <;> simp [← hi_def, h, htLeafExtra, bind_assoc, pure_bind]
     rw [hBuild]
     -- Compute one leaf (`i < 422` -> `htLeafM`, else `htPadLeafM`), store at `512 + i`, loop back to `13`
     have hOneLeaf : SimRun image s
@@ -397,7 +399,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
         (fun u raw c1 =>
           u.pc = base + BitVec.ofNat 64 (4 * 13) ∧
           u.getReg .x9 = BitVec.ofNat 64 (i + 1) ∧
-          NodeAt u (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf raw) ∧
+          NodeAt u (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf 0 raw) ∧
           RegsPreserved bl3LeafClob s u ∧
           MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780),
             (0x50000 + 32 * (512 + i), 0x50000 + 32 * (512 + i + 1)),
@@ -464,7 +466,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           (Q := fun v rm c1 =>
             v.pc = base + BitVec.ofNat 64 (4 * 13) ∧
             v.getReg .x9 = BitVec.ofNat 64 (i + 1) ∧
-            NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf rm.1) ∧
+            NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf 0 rm.1) ∧
             RegsPreserved bl3LeafClob s v ∧
             MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780),
               (0x50000 + 32 * (512 + i), 0x50000 + 32 * (512 + i + 1)),
@@ -472,7 +474,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
             c1.steps ≤ BL3_LEAF_STEPS ∧ c1.cycles ≤ BL3_LEAF_CYCLES ∧
             c1.blocks = 932 ∧ c1.calls = 927)
           (fun u3 rm c1 hP1 _ => by
-            obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, _, _, _, _, _, _, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, rfl⟩ := hP1
+            obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, _, _, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, rfl⟩ := hP1
+            rw [show htLeafExtra 3 = 0 from rfl] at hu3_10 hu3_11 hu3_12 hcycL hblkL hcalL
             have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 21) := by
               rw [hu3pc, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc,
                 BitVec.add_assoc, show BitVec.ofNat 64 (4 * 20) + 4#64 = BitVec.ofNat 64 (4 * 21) from by decide,
@@ -488,7 +491,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
               have hr1 : Reg.x1 ≠ r := fun h => hr (by subst h; decide)
               rw [hregL r hr, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr1,
                 hregLP r hr, hregBr r (by simp)]
-            obtain ⟨v, hstSL, hvpc, hv9, hndi, hregSL, hmemSL⟩ := hStoreLeaf i (by omega) (merkleNodeOf rm.1) u4
+            obtain ⟨v, hstSL, hvpc, hv9, hndi, hregSL, hmemSL⟩ := hStoreLeaf i (by omega) (merkleNodeOf 0 rm.1) u4
               hu4pc (by rw [hu4, MachineState.getReg_setPC, hreg_s_u3 .x9 (by decide), hs1])
               (by rw [hu4, MachineState.getReg_setPC, hreg_s_u3 .x18 (by decide), hs2])
               (by rw [hu4, MachineState.getReg_setPC, hreg_s_u3 .x20 (by decide), hs4])
@@ -578,7 +581,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           (Q := fun v raw c1 =>
             v.pc = base + BitVec.ofNat 64 (4 * 13) ∧
             v.getReg .x9 = BitVec.ofNat 64 (i + 1) ∧
-            NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf raw) ∧
+            NodeAt v (BitVec.ofNat 64 (0x50000 + 32 * (512 + i))) (merkleNodeOf 0 raw) ∧
             RegsPreserved bl3LeafClob s v ∧
             MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780),
               (0x50000 + 32 * (512 + i), 0x50000 + 32 * (512 + i + 1)),
@@ -586,7 +589,8 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
             c1.steps ≤ BL3_LEAF_STEPS ∧ c1.cycles ≤ BL3_LEAF_CYCLES ∧
             c1.blocks = (if i < htN 3 then 932 else 7) ∧ c1.calls = (if i < htN 3 then 927 else 2))
           (fun u3 raw c1 hP1 _ => by
-            obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, _, _, _, _, hregPad, hmemPad, rfl⟩, _, rfl⟩ := hP1
+            obtain ⟨c1', ⟨hu3pc, hu3_10, hu3_11, hu3_12, hregPad, hmemPad, hstP, hcycP, hblkP, hcalP⟩, _, rfl⟩ := hP1
+            rw [show htLeafExtra 3 = 0 from rfl] at hu3_10 hu3_11 hu3_12 hcycP hblkP hcalP
             have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 26) := by
               rw [hu3pc, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu1pc,
                 BitVec.add_assoc, show BitVec.ofNat 64 (4 * 25) + 4#64 = BitVec.ofNat 64 (4 * 26) from by decide,
@@ -595,12 +599,12 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
               have hr1 : Reg.x1 ≠ r := fun h => hr (by subst h; decide)
               rw [hregPad r hr, hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr1,
                 hregPP r hr, hregBr r (by simp)]
-            obtain ⟨v, hstSL, hvpc, hv9, hndi, hregSL, hmemSL⟩ := hStoreLeaf i (by omega) (merkleNodeOf raw) u3
+            obtain ⟨v, hstSL, hvpc, hv9, hndi, hregSL, hmemSL⟩ := hStoreLeaf i (by omega) (merkleNodeOf 0 raw) u3
               hu3pc' (by rw [hreg_s_u3 .x9 (by decide), hs1])
               (by rw [hreg_s_u3 .x18 (by decide), hs2]) (by rw [hreg_s_u3 .x20 (by decide), hs4])
               hu3_10 hu3_11 hu3_12
             refine ⟨v, 8, 8, le_rfl, hstSL, by simpa [show i + 1 < 512 by omega] using hvpc, hv9, hndi, ?_, ?_, ?_, ?_,
-              (by dsimp only [ExecCost.add]; rw [if_neg hiN]), (by dsimp only [ExecCost.add]; rw [if_neg hiN])⟩
+              (by dsimp only [ExecCost.add]; rw [if_neg hiN]; omega), (by dsimp only [ExecCost.add]; rw [if_neg hiN]; omega)⟩
             · intro r hr
               have hrSL : r ∉ [Reg.x5, Reg.x9] := fun h => hr (by
                 simp only [List.mem_cons, List.not_mem_nil, or_false] at h; rcases h with rfl | rfl <;> decide)
@@ -625,13 +629,13 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
           (fun _ _ _ h _ => h)
     -- Bind one leaf with recursive `ih`
     have hbind := hOneLeaf.bind
-      (ideal₂ := fun raw => buildL3LeavesM skSeed (rem' + 1) (merkleNodeOf raw :: acc))
+      (ideal₂ := fun raw => buildL3LeavesM skSeed (rem' + 1) (merkleNodeOf 0 raw :: acc))
       (m₂ := (rem' + 1) * BL3_LEAF_STEPS)
       (P₂ := fun u _ _ t lvl0 c2 =>
         t.pc = base + BitVec.ofNat 64 (4 * 34) ∧
         lvl0.length = 512 ∧
         (∀ j < 512, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * (512 + j))) (lvl0.getD j 0) ∧
-          InMerkle (lvl0.getD j 0)) ∧
+          InMerkle 0 (lvl0.getD j 0)) ∧
         RegsPreserved bl3LeafClob u t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x50000 + 32 * (512 + (i + 1)), 0x58000),
           (sp.toNat - 256, sp.toNat - 64)] u t ∧
@@ -641,7 +645,7 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
         c2.calls = l3LeafCalls (rem' + 1))
       (fun u raw _ hP1 _ => by
         obtain ⟨hupc, hu9, hndi, hreg1, hmem1, _, _, _, _⟩ := hP1
-        have hrec := ih (merkleNodeOf raw :: acc) u (by omega)
+        have hrec := ih (merkleNodeOf 0 raw :: acc) u (by omega)
           (by simp [hlen, hi1_eq]) hupc
           (by rw [hreg1 .x2 (by decide), hsp])
           (by rw [hi1_eq]; exact hu9)
@@ -668,10 +672,10 @@ theorem bl3LeafLoop_spec {image : Image} {baseHnm : Word}
                 (hnodes j hji).2⟩
             · have hjeq : j = i := by omega
               subst hjeq
-              have hget : (acc.reverse ++ [merkleNodeOf raw]).getD i 0 = merkleNodeOf raw := by
+              have hget : (acc.reverse ++ [merkleNodeOf 0 raw]).getD i 0 = merkleNodeOf 0 raw := by
                 have hlenR : acc.reverse.length = i := by rw [List.length_reverse, hlen]
                 rw [← hlenR, list_getD_append_eq]
-              rw [hget]; exact ⟨hndi, inMerkle_merkleNodeOf raw⟩)
+              rw [hget]; exact ⟨hndi, inMerkle_merkleNodeOf 0 raw⟩)
         exact hrec.conseq le_rfl (fun t lvl0 c2 hQ _ => by rwa [hi1_eq] at hQ))
     refine hbind.conseq (m₂ := (rem' + 1 + 1) * BL3_LEAF_STEPS) (by simp only [Nat.add_mul, Nat.one_mul]; omega) ?_
     rintro t lvl0 c ⟨u, raw, c1, c2, ⟨_, _, _, hreg1, hmem1, hst1, hcyc1, hblk1, hcal1⟩, _,

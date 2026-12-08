@@ -217,7 +217,7 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
     have hkLt : k < htHeight l.val := by omega
     have hdiv : (lf.val / 2 ^ k) / 2 = lf.val / 2 ^ (k + 1) := by
       rw [Nat.div_div_eq_div_mul, ← pow_succ]
-    simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at heq
+    simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM] at heq
     rw [hdiv] at heq
     have hadd : k + 1 + rem = k + (rem + 1) := by omega
     have htlCongr : ∀ {a b : Nat} (ha : a ≤ htHeight l.val) (hb : b ≤ htHeight l.val)
@@ -225,12 +225,12 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
         a = b → ia = ib → htTreeLabel l tr a ia ha hia = htTreeLabel l tr b ib hb hib := by
       rintro a _ _ _ ia _ _ _ rfl rfl; rfl
     have heq' : (evalWithAnswerFn h (htVerifyClimbM l.val tr.val authList rem (k + 1) (lf.val / 2 ^ (k + 1))
-        (merkleNodeOf (h (wireH l.val tr.val (lf.val / 2 ^ (k + 1)) k
+        (merkleNodeOf (htNodeExtra l.val k) (htNodeVal h l.val tr.val (lf.val / 2 ^ (k + 1)) k
           (if (lf.val / 2 ^ k) % 2 = 0 then cur else authList.getD k 0)
-          (if (lf.val / 2 ^ k) % 2 = 0 then authList.getD k 0 else cur))))
-        (h (wireH l.val tr.val (lf.val / 2 ^ (k + 1)) k
+          (if (lf.val / 2 ^ k) % 2 = 0 then authList.getD k 0 else cur)))
+        (htNodeVal h l.val tr.val (lf.val / 2 ^ (k + 1)) k
           (if (lf.val / 2 ^ k) % 2 = 0 then cur else authList.getD k 0)
-          (if (lf.val / 2 ^ k) % 2 = 0 then authList.getD k 0 else cur))))).1 =
+          (if (lf.val / 2 ^ k) % 2 = 0 then authList.getD k 0 else cur)))).1 =
         labelNode v (.inr (htTreeLabel l tr (k + 1 + rem) (lf.val / 2 ^ (k + 1 + rem)) (by omega) (by
           rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, Nat.sub_add_cancel (by omega)]; exact lf.isLt))) := by
       rw [heq]; exact congrArg (fun s => labelNode v (.inr s)) (htlCongr _ _ _ _ hadd.symm (by rw [hadd]))
@@ -261,9 +261,9 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
         simpa [site, topRootSite] using this
       have hht3 : htHeight l.val = 9 := by rw [hl3]; rfl
       omega
-    have hmatch : matchesSite v site (h (wireH l.val tr.val (lf.val / 2 ^ (k + 1)) k left right)) := by
+    have hmatch : matchesSite v site (htNodeVal h l.val tr.val (lf.val / 2 ^ (k + 1)) k left right) := by
       apply matchesSite_of_red hne
-      change merkleNodeOf _ = labelNode v (.inr site)
+      change merkleNodeOf (htNodeExtra l.val k) _ = labelNode v (.inr site)
       exact hnxtEq
     obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [left, right] hfr hmatch
     have h21 : 2 * (lf.val / 2 ^ (k + 1)) + 1 < 2 ^ (htHeight l.val - k) := by
@@ -328,24 +328,24 @@ private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
         let sib := authList.getD (k + rem) 0
         let left := if idx' % 2 = 0 then c' else sib
         let right := if idx' % 2 = 0 then sib else c'
-        let hv := h (wireH 3 0 (idx' / 2) (k + rem) left right)
-        (merkleNodeOf hv, hv) := by
+        let hv := htNodeVal h 3 0 (idx' / 2) (k + rem) left right
+        (merkleNodeOf (htNodeExtra 3 (k + rem)) hv, hv) := by
     intro rem; induction rem with
     | zero =>
       intro k idx cur lr
       dsimp only
       rw [pow_zero, Nat.div_one]
-      simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, Nat.add_zero]
+      simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM, evalWithAnswerFn_pure, Nat.add_zero]
     | succ rem ih =>
       intro k idx cur lr
       let sib0 := authList.getD k 0
       let left0 := if idx % 2 = 0 then cur else sib0
       let right0 := if idx % 2 = 0 then sib0 else cur
-      let hv0 := h (wireH 3 0 (idx / 2) k left0 right0)
+      let hv0 := htNodeVal h 3 0 (idx / 2) k left0 right0
       have hstep : ∀ n, evalWithAnswerFn h (htVerifyClimbM 3 0 authList (n + 1) k idx cur lr) =
-          evalWithAnswerFn h (htVerifyClimbM 3 0 authList n (k + 1) (idx / 2) (merkleNodeOf hv0) hv0) := by
-        intro n; simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]; rfl
-      rw [hstep (rem + 1), ih (k + 1) (idx / 2) (merkleNodeOf hv0) hv0, hstep rem]
+          evalWithAnswerFn h (htVerifyClimbM 3 0 authList n (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra 3 k) hv0) hv0) := by
+        intro n; simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM]; rfl
+      rw [hstep (rem + 1), ih (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra 3 k) hv0) hv0, hstep rem]
       dsimp only
       have hdiv1 : idx / 2 / 2 ^ rem = idx / 2 ^ (rem + 1) := by
         rw [Nat.div_div_eq_div_mul, ← pow_succ']
@@ -509,9 +509,9 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
     {wdigs : WotsDigits} {tDec : Nat} {auth0 : Node}
     (hdecW : decodeHWotsCarry l.val (h (wireHWots l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) (p.rHt l) curLeft curRight)) = some (wdigs, tDec))
     (hrec0 : auth0Reconstruct l.val (p.auth0Rem l) tDec = some auth0)
-    (hleafEq : merkleNodeOf (h (wireWotsLeaf l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val)
+    (hleafEq : merkleNodeOf (htLeafExtra l.val) (htLeafVal h l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val)
         (evalWithAnswerFn h (htVerifyChainsM l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val)
-          (step1Idx l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])))) =
+          (step1Idx l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) []))) =
       labelNode v (.inr (.htLeaf l (wotsLeafOfPos l (htPosToFin gd.htPos)).tree (wotsLeafOfPos l (htPosToFin gd.htPos)).leaf)))
     (hauth0Eq : auth0 = labelNode v (.inr (auth0Site (wotsLeafOfPos l (htPosToFin gd.htPos))))) :
     let pos := htPosToFin gd.htPos
@@ -544,9 +544,9 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
   have hfr : frame (wireWotsLeaf l.val wl.tree.val wl.leaf.val ends) = some (leafSite, ends) :=
     frame_siteQuery leafSite ends (by simp [leafSite, parents, hlfN, hlenEnds])
   have hne : leafSite ≠ topRootSite := by intro hc; dsimp only [leafSite, topRootSite] at hc; cases hc
-  have hmatch : matchesSite v leafSite (h (wireWotsLeaf l.val wl.tree.val wl.leaf.val ends)) := by
+  have hmatch : matchesSite v leafSite (htLeafVal h l.val wl.tree.val wl.leaf.val ends) := by
     apply matchesSite_of_red hne
-    change merkleNodeOf _ = labelNode v (.inr leafSite)
+    change merkleNodeOf (htLeafExtra l.val) _ = labelNode v (.inr leafSite)
     rw [hlfEq, htrEq] at hleafEq
     exact hleafEq
   obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ leafSite ends hfr hmatch
@@ -635,7 +635,7 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
     | none => rw [hrec0] at hver; simp at hver
     | some auth0 =>
       rw [hrec0] at hver; dsimp only at hver
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, if_pos hl3,
+      rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM, if_pos hl3,
           evalWithAnswerFn_bind, evalWithAnswerFn_pure] at hver
       injection hver with hpairRaw
       have hpairEq := congrArg Prod.fst hpairRaw
@@ -670,9 +670,9 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
         have : l.val = 0 ∨ l.val = 1 ∨ l.val = 2 := by omega
         rcases this with h | h | h <;> simp [topIdx, h, htMerkleOff, htHeight, N_MERKLE_UNCARRY]
       set curH := (evalWithAnswerFn h (htVerifyClimbM l.val wl.tree.val authList (htHeight l.val - 1) 0 wl.leaf.val
-          (merkleNodeOf (h (wireWotsLeaf l.val wl.tree.val wl.leaf.val
+          (merkleNodeOf (htLeafExtra l.val) (htLeafVal h l.val wl.tree.val wl.leaf.val
             (evalWithAnswerFn h (htVerifyChainsM l.val wl.tree.val wl.leaf.val
-              (step1Idx l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) []))))) 0)).1
+              (step1Idx l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])))) 0)).1
       have htlCongr : ∀ ia ib hia hib, ia = ib →
           htTreeLabel l wl.tree (htHeight l.val - 1) ia (Nat.sub_le _ _) hia =
           htTreeLabel l wl.tree (htHeight l.val - 1) ib (Nat.sub_le _ _) hib := by
@@ -797,20 +797,20 @@ theorem verifyHtLayerM_3_backward {h : Hash} {v : CircuitVals}
     | none => rw [hrec0] at hver; simp at hver
     | some auth0 =>
       rw [hrec0] at hver; dsimp only at hver
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, if_neg (by decide),
+      rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM, if_neg (by decide),
           evalWithAnswerFn_bind, evalWithAnswerFn_pure] at hver
       injection hver with hpr
       have hrawEq : (evalWithAnswerFn h (htVerifyClimbM 3 0 (auth0 :: sliceMerkle p (htMerkleOff 3) 7 ++ [authTop]) 9 0 wl.leaf.val
-          (merkleNodeOf (h (wireWotsLeaf 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
+          (merkleNodeOf (htLeafExtra 3) (htLeafVal h 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
             (evalWithAnswerFn h (htVerifyChainsM 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
-              (step1Idx 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) []))))) 0)).2 = finalRaw := by
+              (step1Idx 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) [])))) 0)).2 = finalRaw := by
         simpa only [hlfEq] using congrArg Prod.snd hpr
       rw [← hrawEq] at hpk
       obtain ⟨hleafEq, _, ha0Eq, hmidEq, haTopEq⟩ := htVerifyClimbM_l3_top hrun _ wl.leaf _ hpk
       have htrFin : wl.tree = (⟨0, by decide⟩ : Fin (2 ^ htTreeBits 3)) := Fin.ext htr3
-      have hleafEq' : merkleNodeOf (h (wireWotsLeaf 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
+      have hleafEq' : merkleNodeOf (htLeafExtra 3) (htLeafVal h 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
           (evalWithAnswerFn h (htVerifyChainsM 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
-            (step1Idx 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) [])))) =
+            (step1Idx 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) []))) =
           labelNode v (.inr (.htLeaf l3 wl.tree wl.leaf)) := by
         rw [htrFin]; exact hleafEq
       have ha0Eq' : auth0 = labelNode v (.inr (auth0Site wl)) := by
@@ -1207,17 +1207,17 @@ private theorem toNat_mod_two_siteRed (s : Site) (x : BitVec 256) :
     intro y; rw [step1NodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
   have hc : ∀ y : BitVec 256, (chainNodeOf y).toNat % 2 = y.toNat % 2 := by
     intro y; rw [chainNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
-  have hm : ∀ y : BitVec 256, (merkleNodeOf y).toNat % 2 = y.toNat % 2 := by
-    intro y; rw [merkleNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
+  have hm : ∀ (e : Nat) (y : BitVec 256), (merkleNodeOf e y).toNat % 2 = y.toNat % 2 := by
+    intro e y; rw [merkleNodeOf_toNat]; simp [BitVec.extractLsb', Nat.shiftRight_eq_div_pow]; omega
   cases s with
   | bgsLeaf11 _ _ _ st => simp only [siteRed]; split_ifs; exact hs x; exact hc x
   | bgsLeafGL => exact hc x
   | bgsEdge => exact hc x
-  | bgsNode _ _ _ _ _ => simp only [siteRed]; split_ifs; exact hm x; exact hc x
-  | bgsMerkle => exact hm x
+  | bgsNode _ _ _ _ _ => simp only [siteRed]; split_ifs; exact hm _ x; exact hc x
+  | bgsMerkle => exact hm _ x
   | htF _ _ _ _ st => simp only [siteRed]; split_ifs; exact hs x; exact hc x
-  | htLeaf => exact hm x
-  | htH => exact hm x
+  | htLeaf => exact hm _ x
+  | htH => exact hm _ x
 
 private theorem toNat_xor_one_mod_two (x : BitVec 256) : (x ^^^ 1#256).toNat % 2 ≠ x.toNat % 2 := by
   have h0 : (x ^^^ 1#256).getLsbD 0 = !(x.getLsbD 0) := by simp
@@ -1261,6 +1261,46 @@ theorem trial_index_unique {h : Hash} {v : CircuitVals} {r0 : RVal} {msg : Messa
   · obtain ⟨l, hl⟩ := hri j hgt gj hdj
     have := haj l; rw [hl] at this; cases this
 
+theorem length_queriedOn_le_compBlocks {α : Type} (h : Hash) (p : OracleComp HashSpec α) :
+    (queriedOn h p).length ≤ compBlocks h p := by
+  induction p using OracleComp.inductionOn with
+  | pure a => exact Nat.zero_le _
+  | query_bind q k ih =>
+    change (queriedOn h (k (h q))).length + 1 ≤ q.blocks + compBlocks h (k (h q))
+    have := ih (h q)
+    unfold Query.blocks; omega
+
+/-- Some previous answer leads to a repeat call outside a short list. -/
+theorem exists_siteRepQuery_not_mem (L : List Query) (hL : L.length < 2 ^ 256) (s : Site)
+    (hs : 0 < siteExtra s) : ∃ y : BitVec 256, siteRepQuery s 0 y ∉ L := by
+  classical
+  by_contra hcon
+  push Not at hcon
+  have hinj : Function.Injective (siteRepQuery s 0) := fun _ _ h => (siteRepQuery_inj hs hs h).2.2
+  have h1 : (Finset.univ.image (siteRepQuery s 0)).card ≤ L.toFinset.card :=
+    Finset.card_le_card fun q hq => by
+      obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hq
+      exact List.mem_toFinset.mpr (hcon y)
+  rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_bitVec] at h1
+  exact absurd (h1.trans (List.toFinset_card_le L)) (not_le.mpr hL)
+
+/-- Change a hash outside the list `L`. The parsers are arbitrary here, so that nothing ever unfolds them. -/
+private theorem exists_hash_outside {A B : Type} (h_real : Hash) (L : List Query) (fr : Query → Option (Site × A))
+    (rf : Query → Option (Site × B)) (f g : Site → BitVec 256) (c : BitVec 256) :
+    ∃ h_ver : Hash, (∀ q ∈ L, h_ver q = h_real q) ∧
+      (∀ q ∉ L, ∀ s a, fr q = some (s, a) → h_ver q = f s) ∧
+      (∀ q ∉ L, fr q = none → ∀ s b, rf q = some (s, b) → h_ver q = g s) ∧
+      (∀ q ∉ L, fr q = none → rf q = none → h_ver q = c) := by
+  classical
+  refine ⟨fun q => if q ∈ L then h_real q else match fr q with
+    | some (s, _) => f s
+    | none => match rf q with
+      | some (s, _) => g s
+      | none => c, fun q hq => if_pos hq, fun q hq s a h => ?_, fun q hq h s b h' => ?_, fun q hq h h' => ?_⟩
+  · dsimp only; rw [if_neg hq, h]
+  · dsimp only; rw [if_neg hq, h, h']
+  · dsimp only; rw [if_neg hq, h, h']
+
 /-- **No forgery on good runs (`M167_2832`)**. -/
 theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
@@ -1272,7 +1312,8 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
     (Q_ver : Query → Prop)
     (hQver : ∀ q ∈ queriedOn h_real (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig), Q_ver q)
     (hCirc : ∀ q s xs, Q_ver q → frame q = some (s, xs) →
-      matchesSite v s (h_real q) →
+      (∀ i < siteExtra s, Q_ver (siteRepQuery s i (repVal h_real (siteRepQuery s) i (h_real q)))) →
+      matchesSite v s (repVal h_real (siteRepQuery s) (siteExtra s) (h_real q)) →
       xs = (parents s).map (labelNode v) ∧ ∀ u ∈ parents s, Disclosed sd sw u)
     (hWots : ∀ q w c lt rt ctr0 cw0, Q_ver q → wotsFrame q = some (w, c, lt, rt) →
       sw w = some (ctr0, cw0) → decodeHWotsTarget w.l.val (auth0CarryOf v w) (h_real q) = some cw0 →
@@ -1288,31 +1329,63 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
           r = rAt (rOfAns (h_real (wirePrfMsg (skPrfOf sk) m))) i) :
     log.Contains msg sig := by
   classical
-  let h_ver : Hash := fun q =>
-    if Q_ver q then h_real q
-    else match frame q with
-      | some (s, _) => v.av s ^^^ 1#256
-      | none => BitVec.allOnes 256
+  set L := queriedOn h_real (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) with hLdef
+  have hLlen : L.length < 2 ^ 256 :=
+    lt_of_le_of_lt ((length_queriedOn_le_compBlocks _ _).trans (compBlocks_verifyIdeal_le _ _ _ _))
+      (by unfold VERIFY_COMPS; norm_num)
+  -- Outside the verify queries: last calls miss, and first calls of a repeated site lead outside as well.
+  have hfresh : ∀ s : Site, ∃ y : BitVec 256, 0 < siteExtra s → siteRepQuery s 0 y ∉ L := fun s => by
+    by_cases hs : 0 < siteExtra s
+    · obtain ⟨y, hy⟩ := exists_siteRepQuery_not_mem L hLlen s hs; exact ⟨y, fun _ => hy⟩
+    · exact ⟨0, fun h => absurd h hs⟩
+  choose fresh hfreshSpec using hfresh
+  obtain ⟨h_ver, hin, hfirst, hrep, hother⟩ := exists_hash_outside h_real L frame repFrame
+    (fun s => if siteExtra s = 0 then v.av s ^^^ 1#256 else fresh s) (fun s => v.av s ^^^ 1#256)
+    (BitVec.allOnes 256)
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) =
       evalWithAnswerFn h_ver (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) := by
     apply evalWithAnswerFn_congr_queriedOn
-    intro q hq; simp [h_ver, hQver q hq]
+    intro q hq; exact (hin q hq).symm
   have hver' : evalWithAnswerFn h_ver (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) = true :=
     hcongr.symm.trans hver
   have hrun : GoodVerificationRun h_ver v sd sw := {
     circuitBind := by
       intro q s xs hfr hmatch
-      by_cases hq : Q_ver q
-      · simp only [h_ver, hq, ↓reduceIte] at hmatch
-        exact hCirc q s xs hq hfr hmatch
-      · simp only [h_ver, hq, ↓reduceIte, hfr] at hmatch
-        exact absurd hmatch (not_matchesSite_xor v s)
+      have hcases : siteExtra s = 0 ∨ siteExtra s = 1 := by
+        have := siteExtra_le s; unfold REP_MAX at this; omega
+      rcases hcases with h0 | h1
+      · rw [h0] at hmatch
+        change matchesSite v s (h_ver q) at hmatch
+        by_cases hq : q ∈ L
+        · rw [hin q hq] at hmatch
+          exact hCirc q s xs (hQver q hq) hfr (fun i hi => by omega) (by rw [h0]; exact hmatch)
+        · rw [hfirst q hq s xs hfr, if_pos h0] at hmatch
+          exact absurd hmatch (not_matchesSite_xor v s)
+      · rw [h1] at hmatch
+        change matchesSite v s (h_ver (siteRepQuery s 0 (h_ver q))) at hmatch
+        by_cases hr : siteRepQuery s 0 (h_ver q) ∈ L
+        · by_cases hq : q ∈ L
+          · have hvq : h_ver q = h_real q := hin q hq
+            have hvr : h_ver (siteRepQuery s 0 (h_ver q)) = h_real (siteRepQuery s 0 (h_ver q)) := hin _ hr
+            rw [hvr, hvq] at hmatch
+            rw [hvq] at hr
+            refine hCirc q s xs (hQver q hq) hfr (fun i hi => ?_) (by rw [h1]; exact hmatch)
+            obtain rfl : i = 0 := by omega
+            exact hQver _ hr
+          · have hvq : h_ver q = fresh s := by
+              rw [hfirst q hq s xs hfr, if_neg (by omega)]
+            rw [hvq] at hr
+            exact absurd hr (hfreshSpec s (by omega))
+        · have hvr : h_ver (siteRepQuery s 0 (h_ver q)) = v.av s ^^^ 1#256 :=
+            hrep _ hr (frame_siteRepQuery s 0 _) s _ (repFrame_siteRepQuery s 0 _ (by omega))
+          rw [hvr] at hmatch
+          exact absurd hmatch (not_matchesSite_xor v s)
     wotsBind := by
       intro w ctr lt rt ctr0 cw0 hsw hdec
       set q := wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
-      by_cases hq : Q_ver q
-      · simp only [h_ver, hq, ↓reduceIte] at hdec
-        have hRes := hWots q w (ctr % 2 ^ 24) lt rt ctr0 cw0 hq (wotsFrame_wireHWots w ctr lt rt) hsw hdec
+      by_cases hq : q ∈ L
+      · rw [hin q hq] at hdec
+        have hRes := hWots q w (ctr % 2 ^ 24) lt rt ctr0 cw0 (hQver q hq) (wotsFrame_wireHWots w ctr lt rt) hsw hdec
         have hsr := hswReal w ctr0 cw0 hsw
         unfold honestWotsSearch at hsr
         obtain ⟨_, hctr0Lt, _, _⟩ := evalWithAnswerFn_searchLoopSkip_some h_real _ _ _ (htMaxCtr w.l.val) 0 _ (ctr0, cw0) hsr
@@ -1328,19 +1401,20 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             have h0 := queryTag_eq_zero_of_frame hf
             have h4 := queryTag_wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
             rw [h0] at h4; simp [TAG_CIRCUIT, TAG_H_WOTS] at h4
-        simp only [h_ver, hq, ↓reduceIte, hfrNone, decodeHWotsTarget_allOnes] at hdec
+        have hrfNone : repFrame q = none := repFrame_eq_none_of_queryTag_ne (by
+          rw [queryTag_wireHWots]; decide)
+        rw [hother q hq hfrNone hrfNone, decodeHWotsTarget_allOnes] at hdec
         cases hdec
     signedWotsValid := hcons.validWots
   }
   obtain ⟨p, gd, ctrs, cws, hdecSig, hdecMsg, hcov, hswAll, _, hsigEq⟩ :=
     localize_forgery hrun hcons hver'
-  have hqMsgMem : wireHMsg p.r msg ∈
-      queriedOn h_real (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) := by
-    unfold verifyIdeal; simp only [hdecSig, queriedOn, hQuery]
+  have hqMsgMem : wireHMsg p.r msg ∈ L := by
+    rw [hLdef]; unfold verifyIdeal; simp only [hdecSig, queriedOn, hQuery]
     exact List.mem_cons_self
   have hqMsg : Q_ver (wireHMsg p.r msg) := hQver _ hqMsgMem
   have hdecMsgReal : decodeHMsgTarget (l3CarryOf v) (h_real (wireHMsg p.r msg)) = some gd := by
-    simpa only [h_ver, hqMsg, ↓reduceIte] using hdecMsg
+    rw [← hin _ hqMsgMem]; exact hdecMsg
   obtain ⟨sig', hLog', hSign', i, gd', hrej, hdec', hacc, hrEq⟩ :=
     hMsg _ p.r msg gd hqMsg (hMsgFrame_wireHMsg p.r msg) hdecMsgReal hcov
   obtain ⟨i', gd'', ctrs', cws', _, hrej', hdec'', hS', hsigEq'⟩ := eval_signIdealPlain_honest hag hSign'

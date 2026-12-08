@@ -7,10 +7,10 @@ Proves:
 - `OnlyQueries (fun q => queryTag q < 2)` for `buildL3HeapM`, `bgsSignFtsM`, `htLeafM`, `htLeafSkipM`,
   `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
-  - `compBlocks_bgsSignFtsM`: `= 533,310` (`BGS_SIGN_BLOCKS`)
-  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[932, 932, 1268, 932]`; PIS-2 leaf: 2 PRF calls)
-  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[895258, 895258, 648458]`)
-  - `compBlocks_htLeafSkipM_3`: `= 516` (`htTreeCost 3`)
+  - `compBlocks_bgsSignFtsM`: `= 530,524` (`BGS_SIGN_BLOCKS`)
+  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[933, 933, 1289, 932]`; PIS-2 leaf: 2 PRF calls)
+  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[897303, 897303, 659699]`)
+  - `compBlocks_htLeafSkipM_3`: `= 520` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
 
@@ -25,6 +25,39 @@ open ShrincsGolfCandidate.M167_2832.Scheme
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 800000
+
+/-! ### 0. Repeated nodes -/
+
+theorem onlyQueries_repStepsM {P : Query → Prop} {rep : Nat → BitVec 256 → Query} (hrep : ∀ j x, P (rep j x)) :
+    ∀ n j x, OnlyQueries P (repStepsM rep n j x) := by
+  intro n
+  induction n with
+  | zero => intro j x; exact onlyQueries_pure _ _
+  | succ n ih =>
+    intro j x
+    exact onlyQueries_bind ((onlyQueries_hQuery _ _).mpr (hrep j x)) fun y => ih (j + 1) y
+
+theorem onlyQueries_repHashM {P : Query → Prop} {e : Nat} {q : Query} {rep : Nat → BitVec 256 → Query}
+    (hq : P q) (hrep : ∀ j x, P (rep j x)) : OnlyQueries P (repHashM e q rep) :=
+  onlyQueries_bind ((onlyQueries_hQuery _ _).mpr hq) fun x => onlyQueries_repStepsM hrep e 0 x
+
+private theorem tag_lt_two {q : Query} (h : queryTag q = TAG_CIRCUIT) : queryTag q < 2 := by rw [h]; decide
+
+theorem onlyQueries_htNodeHashM (ly tree idx k : Nat) (l r : Node) :
+    OnlyQueries (fun q => queryTag q < 2) (htNodeHashM ly tree idx k l r) :=
+  onlyQueries_repHashM (tag_lt_two (queryTag_wireCircuit ..)) fun j x => tag_lt_two (queryTag_wireHRep _ _ _ _ j x)
+
+theorem onlyQueries_htLeafHashM (ly tree lf : Nat) (ends : List Node) :
+    OnlyQueries (fun q => queryTag q < 2) (htLeafHashM ly tree lf ends) :=
+  onlyQueries_repHashM (tag_lt_two (queryTag_wireCircuit ..)) fun j x => tag_lt_two (queryTag_wireWotsLeafRep _ _ _ j x)
+
+theorem onlyQueries_bgsNodeHashM (pos ri ow d idx : Nat) (l r : Node) :
+    OnlyQueries (fun q => queryTag q < 2) (bgsNodeHashM pos ri ow d idx l r) :=
+  onlyQueries_repHashM (tag_lt_two (queryTag_wireCircuit ..)) fun j x => tag_lt_two (queryTag_wireBgsNodeRep _ _ _ _ _ j x)
+
+theorem onlyQueries_bgsMerkleHashM (pos k idx : Nat) (l r : Node) :
+    OnlyQueries (fun q => queryTag q < 2) (bgsMerkleHashM pos k idx l r) :=
+  onlyQueries_repHashM (tag_lt_two (queryTag_wireCircuit ..)) fun j x => tag_lt_two (queryTag_wireBgsMerkleRep _ _ _ j x)
 
 /-! ### 1. `OnlyQueries` Tag Lemmas (`queryTag q < 2` for all PRF / Circuit helpers) -/
 
@@ -73,7 +106,7 @@ theorem onlyQueries_bgsRound11LeavesM (skSeed : BitVec 128) (pos owner : Nat)
       apply onlyQueries_bind (onlyQueries_bgsGuardWithSave _ _ _ _ _ _ _ _)
       intro _; exact ih _ _
 
-theorem onlyQueries_bgsRoundGLLeavesM (pos ri owner : Nat) (nextRoots : List Node) :
+theorem onlyQueries_bgsRoundGLLeavesM (pos ri owner : Nat) (nextRoots : List (Node × Node)) :
     ∀ rem acc,
       OnlyQueries (fun q => queryTag q < 2)
         (bgsRoundGLLeavesM pos ri owner nextRoots rem acc) := by
@@ -84,7 +117,7 @@ theorem onlyQueries_bgsRoundGLLeavesM (pos ri owner : Nat) (nextRoots : List Nod
     intro acc
     unfold bgsRoundGLLeavesM
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireBgsLeafGL, queryTag_wireCircuit]; decide
+    · rw [onlyQueries_hQuery, wireBgsMerge, queryTag_wireCircuit]; decide
     · intro _; exact ih _
 
 theorem onlyQueries_bgsEdgeGuardListM (pos ri owner d cap : Nat) (sibPos : Option Nat) (ed : Nat) :
@@ -111,8 +144,14 @@ theorem onlyQueries_bgsNodeMergeListM (pos ri owner d : Nat) :
     intro acc
     unfold bgsNodeMergeListM
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireBgsNode, queryTag_wireCircuit]; decide
+    · exact onlyQueries_bgsNodeHashM _ _ _ _ _ _ _
     · intro _; exact ih _ _
+
+theorem onlyQueries_bgsLevelMergeM (pos ri owner d : Nat) (cur : List Node) :
+    OnlyQueries (fun q => queryTag q < 2) (bgsLevelMergeM pos ri owner d cur) := by
+  unfold bgsLevelMergeM; split_ifs
+  · exact onlyQueries_pure _ _
+  · exact onlyQueries_bgsNodeMergeListM _ _ _ _ _ _ _
 
 theorem onlyQueries_bgsClimbOwnerM (pos ri owner L : Nat) (activeLeaf : Option Nat) (digs : List Nat) :
     ∀ rem k cur edges,
@@ -125,9 +164,9 @@ theorem onlyQueries_bgsClimbOwnerM (pos ri owner L : Nat) (activeLeaf : Option N
     intro k cur edges
     unfold bgsClimbOwnerM
     exact onlyQueries_bind (onlyQueries_bgsEdgeGuardListM _ _ _ _ _ _ _ _ _ _ _) fun _ =>
-      onlyQueries_bind (onlyQueries_bgsNodeMergeListM _ _ _ _ _ _ _) fun _ => ih _ _ _
+      onlyQueries_bind (onlyQueries_bgsLevelMergeM _ _ _ _ _) fun _ => ih _ _ _
 
-theorem onlyQueries_bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List Node)
+theorem onlyQueries_bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (nextRoots : List (Node × Node))
     (activeLeaf : Option Nat) (digs : List Nat) :
     OnlyQueries (fun q => queryTag q < 2)
       (bgsBuildOwnerM skSeed pos ri owner nextRoots activeLeaf digs) := by
@@ -141,7 +180,7 @@ theorem onlyQueries_bgsBuildOwnerM (skSeed : BitVec 128) (pos ri owner : Nat) (n
         onlyQueries_bind (onlyQueries_bgsClimbOwnerM _ _ _ _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
 theorem onlyQueries_bgsBuildRoundOwnersM (skSeed : BitVec 128) (pos ri nOwners openOwner targetLeaf : Nat)
-    (nextRoots : List Node) (digs : List Nat) :
+    (nextRoots : List (Node × Node)) (digs : List Nat) :
     ∀ rem roots gd eds,
       OnlyQueries (fun q => queryTag q < 2)
         (bgsBuildRoundOwnersM skSeed pos ri nOwners openOwner targetLeaf nextRoots digs rem roots gd eds) := by
@@ -176,7 +215,7 @@ theorem onlyQueries_bgsMerklePairM (pos k : Nat) :
     intro acc
     unfold bgsMerklePairM
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireBgsMerkle, queryTag_wireCircuit]; decide
+    · exact onlyQueries_bgsMerkleHashM _ _ _ _ _
     · intro _; exact ih _ _
 
 theorem onlyQueries_bgsMerkleReduceM (pos : Nat) :
@@ -254,7 +293,7 @@ theorem onlyQueries_htLeafM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : 
   apply onlyQueries_bind (onlyQueries_htLeafPairsM _ _ _ _ _)
   intro _
   apply onlyQueries_bind
-  · rw [onlyQueries_hQuery, wireWotsLeaf, queryTag_wireCircuit]; decide
+  · exact onlyQueries_htLeafHashM _ _ _ _
   · intro _; exact onlyQueries_pure _ _
 
 theorem onlyQueries_htLeafSkipChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
@@ -291,7 +330,7 @@ theorem onlyQueries_htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) :
   unfold htPadLeafM
   apply onlyQueries_bind
   · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
-  · intro _; rw [onlyQueries_hQuery, wireWotsLeaf, queryTag_wireCircuit]; decide
+  · intro _; exact onlyQueries_htLeafHashM _ _ _ _
 
 theorem onlyQueries_htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDigits)
     (precompSib : Nat) (precompNode : Node) :
@@ -316,7 +355,7 @@ theorem onlyQueries_htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat)
     apply onlyQueries_bind (ih (base + 2 ^ h))
     intro _
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireH, queryTag_wireCircuit]; decide
+    · exact onlyQueries_htNodeHashM _ _ _ _ _ _
     · intro _; split_ifs <;> exact onlyQueries_pure _ _
 
 theorem onlyQueries_buildL3LeavesM (skSeed : BitVec 128) :
@@ -343,7 +382,7 @@ theorem onlyQueries_htMerklePairL3M (h : Nat) :
     intro acc
     unfold htMerklePairL3M
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireH, queryTag_wireCircuit]; decide
+    · exact onlyQueries_htNodeHashM _ _ _ _ _ _
     · intro _; exact ih _ _
 
 theorem onlyQueries_buildL3LevelsM :
@@ -367,28 +406,30 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
   | false => exact onlyQueries_pure _ _
   | true =>
     apply onlyQueries_bind
-    · rw [onlyQueries_hQuery, wireH, queryTag_wireCircuit]; decide
+    · exact onlyQueries_htNodeHashM _ _ _ _ _ _
     · intro _; exact onlyQueries_pure _ _
 
 /-! ### 2. Exact Block Counts for `bgsSignFtsM` and `signHtLayerM` -/
 
-abbrev BGS_SIGN_BLOCKS : Nat := 533310
+abbrev BGS_SIGN_BLOCKS : Nat := 530524
 
 def htLeafBlocks : Nat → Nat
-  | 2 => 1268
+  | 0 => 933
+  | 1 => 933
+  | 2 => 1289
   | _ => 932
 
 def htSibCost : Nat → Nat
-  | 0 => 932
-  | 1 => 932
-  | 2 => 1268
+  | 0 => 933
+  | 1 => 933
+  | 2 => 1289
   | _ => 0
 
 def htTreeCost : Nat → Nat
-  | 0 => 895258
-  | 1 => 895258
-  | 2 => 648458
-  | _ => 516
+  | 0 => 897303
+  | 1 => 897303
+  | 2 => 659699
+  | _ => 524
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
     (saveE : Option Nat) (nd : Node) (hs : ∀ v, saveE = some v → v ≤ cap) :
@@ -430,7 +471,7 @@ private theorem compBlocks_bgsRound11LeavesM (h : Hash) (skSeed : BitVec 128) (p
     · rw [bgsRound11LeavesM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
         (ih _ _).2, List.length_cons, List.length_cons]; omega
 
-private theorem compBlocks_bgsRoundGLLeavesM (h : Hash) (pos ri owner : Nat) (nextRoots : List Node) :
+private theorem compBlocks_bgsRoundGLLeavesM (h : Hash) (pos ri owner : Nat) (nextRoots : List (Node × Node)) :
     ∀ rem acc,
       compBlocks h (bgsRoundGLLeavesM pos ri owner nextRoots rem acc) = rem ∧
       (evalWithAnswerFn h (bgsRoundGLLeavesM pos ri owner nextRoots rem acc)).length = acc.length + rem := by
@@ -440,7 +481,7 @@ private theorem compBlocks_bgsRoundGLLeavesM (h : Hash) (pos ri owner : Nat) (ne
   | succ rem ih =>
     intro acc
     constructor
-    · rw [bgsRoundGLLeavesM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsLeafGL, (ih _).1]; omega
+    · rw [bgsRoundGLLeavesM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsMerge, (ih _).1]; omega
     · rw [bgsRoundGLLeavesM, evalWithAnswerFn_bind, (ih _).2, List.length_cons]; omega
 
 private theorem compBlocks_bgsEdgeGuardListM (h : Hash) (pos ri owner d cap : Nat)
@@ -464,7 +505,7 @@ private theorem compBlocks_bgsEdgeGuardListM (h : Hash) (pos ri owner d cap : Na
 
 private theorem compBlocks_bgsNodeMergeListM (h : Hash) (pos ri owner d : Nat) :
     ∀ p cur acc,
-      compBlocks h (bgsNodeMergeListM pos ri owner d p cur acc) = cur.length / 2 ∧
+      compBlocks h (bgsNodeMergeListM pos ri owner d p cur acc) = (cur.length / 2) * (1 + bgsNodeExtra ri d) ∧
       (evalWithAnswerFn h (bgsNodeMergeListM pos ri owner d p cur acc)).length = acc.length + cur.length / 2 := by
   intro p cur
   induction cur using List.twoStepInduction generalizing p with
@@ -473,8 +514,9 @@ private theorem compBlocks_bgsNodeMergeListM (h : Hash) (pos ri owner d : Nat) :
   | cons_cons l r rest ih =>
     intro acc
     constructor
-    · rw [bgsNodeMergeListM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsNode, (ih (p + 1) _).1,
-        List.length_cons, List.length_cons]; omega
+    · rw [bgsNodeMergeListM, compBlocks_bind, compBlocks_bgsNodeHashM, (ih (p + 1) _).1,
+        List.length_cons, List.length_cons,
+        show (rest.length + 1 + 1) / 2 = rest.length / 2 + 1 by omega, Nat.add_mul]; omega
     · rw [bgsNodeMergeListM, evalWithAnswerFn_bind, (ih (p + 1) _).2,
         List.length_cons, List.length_cons, List.length_cons]; omega
 
@@ -483,7 +525,8 @@ private theorem compBlocks_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
     (hdigs : ∀ d < L, digs.getD d 0 ≤ bgsRoundCap ri d) :
     ∀ rem k cur edges, k + rem = L → cur.length = 2 ^ rem →
       compBlocks h (bgsClimbOwnerM pos ri owner L activeLeaf digs rem k cur edges) =
-        ∑ j ∈ Finset.range rem, (2 ^ (rem - j) * bgsRoundCap ri (rem - 1 - j) + 2 ^ (rem - 1 - j)) := by
+        ∑ j ∈ Finset.range rem, (2 ^ (rem - j) * bgsRoundCap ri (rem - 1 - j) +
+          2 ^ (rem - 1 - j) * bgsNodeCost ri (rem - 1 - j)) := by
   intro rem
   induction rem with
   | zero => intro k cur edges _ _; simp [bgsClimbOwnerM]
@@ -497,21 +540,29 @@ private theorem compBlocks_bgsClimbOwnerM (h : Hash) (pos ri owner L : Nat)
       (activeLeaf.map fun al => (al / 2 ^ k) ^^^ 1) hed 0 cur [] none
     have hELen : edgeOut.length = 2 ^ (rem + 1) := by
       rw [hE.2, List.length_nil, Nat.zero_add, hlen]
+    by_cases hlast : ri ≠ 0 ∧ L - 1 - k = 0
+    · have hrem : rem = 0 := by omega
+      subst hrem
+      rw [bgsClimbOwnerM, compBlocks_bind, hE.1, hlen, compBlocks_bind, bgsLevelMergeM, if_pos hlast, compBlocks_pure, hd]
+      simp [bgsClimbOwnerM, bgsNodeCost, hlast.1]
+    have hcost : bgsNodeCost ri rem = 1 + bgsNodeExtra ri rem := by rw [← hd]; exact if_neg hlast
     have hM := compBlocks_bgsNodeMergeListM h pos ri owner (L - 1 - k) 0 edgeOut []
     have hMLen : (evalWithAnswerFn h (bgsNodeMergeListM pos ri owner (L - 1 - k) 0 edgeOut [])).length = 2 ^ rem := by
       rw [hM.2, List.length_nil, Nat.zero_add, hELen, pow_succ]; omega
-    rw [bgsClimbOwnerM, compBlocks_bind, hE.1, hlen, compBlocks_bind, hM.1, hELen,
+    rw [bgsClimbOwnerM, compBlocks_bind, hE.1, hlen, compBlocks_bind, bgsLevelMergeM, if_neg hlast, hM.1, hELen,
       ih (k + 1) _ _ (by omega) hMLen, hd, Finset.sum_range_succ']
     have hdiv : 2 ^ (rem + 1) / 2 = 2 ^ rem := by rw [pow_succ]; omega
     simp only [Nat.sub_zero, Nat.succ_sub_succ_eq_sub, hdiv]
-    have hsumEq : (∑ x ∈ Finset.range rem, (2 ^ (rem - x) * bgsRoundCap ri (rem - (x + 1)) + 2 ^ (rem - (x + 1)))) =
-        ∑ j ∈ Finset.range rem, (2 ^ (rem - j) * bgsRoundCap ri (rem - 1 - j) + 2 ^ (rem - 1 - j)) := by
+    have hsumEq : (∑ x ∈ Finset.range rem, (2 ^ (rem - x) * bgsRoundCap ri (rem - (x + 1)) +
+          2 ^ (rem - (x + 1)) * bgsNodeCost ri (rem - (x + 1)))) =
+        ∑ j ∈ Finset.range rem, (2 ^ (rem - j) * bgsRoundCap ri (rem - 1 - j) +
+          2 ^ (rem - 1 - j) * bgsNodeCost ri (rem - 1 - j)) := by
       apply Finset.sum_congr rfl; intro x _; simp only [Nat.sub_sub, Nat.add_comm]
-    rw [hsumEq]
+    rw [hsumEq, hcost]
     omega
 
 private def bgsOwnerBlocks (ri : Nat) : Nat :=
-  if ri = 11 then 155 else if ri = 0 then 291 else 191
+  if ri = 11 then 154 else if ri = 0 then 292 else 190
 
 private theorem gd_roundDigits_le' (gd : GoodDigest) (ri : Nat) :
     ∀ d < bgsRoundL ri, (gd.roundDigits ri).getD d 0 ≤ bgsRoundCap ri d := by
@@ -532,7 +583,7 @@ private theorem gd_round11_d2_le' (gd : GoodDigest) :
   BgsCode.rLDigit_le gd.rk11 ⟨2, by decide⟩
 
 private theorem compBlocks_bgsBuildOwnerM (h : Hash) (skSeed : BitVec 128) (pos ri owner : Nat)
-    (nextRoots : List Node) (activeLeaf : Option Nat) (gd : GoodDigest) (_hri : ri < 12) :
+    (nextRoots : List (Node × Node)) (activeLeaf : Option Nat) (gd : GoodDigest) (_hri : ri < 12) :
     compBlocks h (bgsBuildOwnerM skSeed pos ri owner nextRoots activeLeaf (gd.roundDigits ri)) =
       bgsOwnerBlocks ri := by
   have hdigs : ∀ d < bgsRoundL ri, (gd.roundDigits ri).getD d 0 ≤ bgsRoundCap ri d :=
@@ -562,11 +613,13 @@ private theorem compBlocks_bgsBuildOwnerM (h : Hash) (skSeed : BitVec 128) (pos 
     by_cases h0 : ri = 0
     · subst h0; decide
     · have hcap : ∀ d, bgsRoundCap ri d = capM d := fun d => by simp [bgsRoundCap, h0, h11]
-      simp only [hcap, bgsOwnerBlocks, h11, h0, ↓reduceIte]
+      have hex : ∀ d, bgsNodeCost ri d = if d = 0 then 0 else 1 := fun d => by
+        simp only [bgsNodeCost, bgsNodeExtra, h0, ne_eq, not_false_eq_true, true_and, false_and, ↓reduceIte, Nat.add_zero]
+      simp only [hcap, hex, bgsOwnerBlocks, h11, h0, ↓reduceIte]
       decide
 
 private theorem compBlocks_bgsBuildRoundOwnersM (h : Hash) (skSeed : BitVec 128)
-    (pos ri nOwners openOwner targetLeaf : Nat) (nextRoots : List Node) (gd : GoodDigest) (hri : ri < 12) :
+    (pos ri nOwners openOwner targetLeaf : Nat) (nextRoots : List (Node × Node)) (gd : GoodDigest) (hri : ri < 12) :
     ∀ rem roots g eds,
       compBlocks h (bgsBuildRoundOwnersM skSeed pos ri nOwners openOwner targetLeaf nextRoots
           (gd.roundDigits ri) rem roots g eds) = rem * bgsOwnerBlocks ri ∧
@@ -585,7 +638,7 @@ private theorem compBlocks_bgsBuildRoundOwnersM (h : Hash) (skSeed : BitVec 128)
 
 private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     ∀ rem nextRoots edgesAcc, rem ≤ 10 →
-      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 191) := by
+      compBlocks h (bgsBuildMiddleRoundsM skSeed gd rem nextRoots edgesAcc) = rem * (256 * 190) := by
   intro rem
   induction rem with
   | zero => intro _ _ _; simp [bgsBuildMiddleRoundsM]
@@ -594,14 +647,14 @@ private theorem compBlocks_bgsBuildMiddleRoundsM (h : Hash) (skSeed : BitVec 128
     have hri : rem + 1 < 12 := by omega
     have hcb := (compBlocks_bgsBuildRoundOwnersM h skSeed gd.posNat (rem + 1) 256 (gd.owner (rem + 1))
       (gd.leaf (rem + 1)) nextRoots gd hri 256 [] none []).1
-    have hob : bgsOwnerBlocks (rem + 1) = 191 := by
+    have hob : bgsOwnerBlocks (rem + 1) = 190 := by
       unfold bgsOwnerBlocks; rw [if_neg (by omega), if_neg (by omega)]
     rw [bgsBuildMiddleRoundsM, compBlocks_bind, hcb, hob, ih _ _ (by omega), Nat.add_mul, Nat.one_mul]
     omega
 
 private theorem compBlocks_bgsMerklePairM (h : Hash) (pos k : Nat) :
     ∀ p cur acc,
-      compBlocks h (bgsMerklePairM pos k p cur acc) = cur.length / 2 ∧
+      compBlocks h (bgsMerklePairM pos k p cur acc) = (cur.length / 2) * (1 + bgsMerkleExtra k) ∧
       (evalWithAnswerFn h (bgsMerklePairM pos k p cur acc)).length = acc.length + cur.length / 2 := by
   intro p cur
   induction cur using List.twoStepInduction generalizing p with
@@ -610,27 +663,25 @@ private theorem compBlocks_bgsMerklePairM (h : Hash) (pos k : Nat) :
   | cons_cons l r rest ih =>
     intro acc
     constructor
-    · rw [bgsMerklePairM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsMerkle, (ih (p + 1) _).1,
-        List.length_cons, List.length_cons]; omega
+    · rw [bgsMerklePairM, compBlocks_bind, compBlocks_bgsMerkleHashM, (ih (p + 1) _).1,
+        List.length_cons, List.length_cons,
+        show (rest.length + 1 + 1) / 2 = rest.length / 2 + 1 by omega, Nat.add_mul]; omega
     · rw [bgsMerklePairM, evalWithAnswerFn_bind, (ih (p + 1) _).2,
         List.length_cons, List.length_cons, List.length_cons]; omega
 
 private theorem compBlocks_bgsMerkleReduceM (h : Hash) (pos : Nat) :
     ∀ rem k idx cur auth, cur.length = 2 ^ (rem + 1) →
-      compBlocks h (bgsMerkleReduceM pos rem k idx cur auth) = 2 ^ (rem + 1) - 2 := by
+      compBlocks h (bgsMerkleReduceM pos rem k idx cur auth) = levelBlocks bgsMerkleExtra rem k := by
   intro rem
   induction rem with
-  | zero => intro _ _ _ _ _; simp [bgsMerkleReduceM]
+  | zero => intro _ _ _ _ _; simp [bgsMerkleReduceM, levelBlocks]
   | succ rem ih =>
     intro k idx cur auth hlen
     have hp := compBlocks_bgsMerklePairM h pos k 0 cur []
+    have hhalf : cur.length / 2 = 2 ^ (rem + 1) := by rw [hlen, pow_succ]; omega
     have hlenNxt : (evalWithAnswerFn h (bgsMerklePairM pos k 0 cur [])).length = 2 ^ (rem + 1) := by
-      rw [hp.2, List.length_nil, Nat.zero_add, hlen, pow_succ]; omega
-    rw [bgsMerkleReduceM, compBlocks_bind, hp.1, hlen, ih (k + 1) _ _ _ hlenNxt, pow_succ]
-    have hge : 2 ≤ 2 ^ (rem + 1) := by
-      have : 1 ≤ 2 ^ rem := Nat.one_le_pow _ _ (by decide)
-      rw [pow_succ]; omega
-    omega
+      rw [hp.2, List.length_nil, Nat.zero_add, hhalf]
+    rw [bgsMerkleReduceM, compBlocks_bind, hp.1, hhalf, ih (k + 1) _ _ _ hlenNxt, levelBlocks]
 
 theorem compBlocks_bgsSignFtsM (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest) :
     compBlocks h (bgsSignFtsM skSeed gd) = BGS_SIGN_BLOCKS := by
@@ -647,14 +698,14 @@ theorem compBlocks_bgsSignFtsM (h : Hash) (skSeed : BitVec 128) (gd : GoodDigest
   have hr0 := compBlocks_bgsBuildRoundOwnersM h skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0)
     roots1 gd (by decide) 16 [] none []
   rw [compBlocks_bind, hr0.1]
-  have hlen0 : (evalWithAnswerFn h (bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0)
-      roots1 (gd.roundDigits 0) 16 [] none [])).1.length = 2 ^ (3 + 1) := by
-    simpa using hr0.2
+  have hlen0 : ((evalWithAnswerFn h (bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0)
+      roots1 (gd.roundDigits 0) 16 [] none [])).1.map Prod.fst).length = 2 ^ (3 + 1) := by
+    rw [List.length_map]; simpa using hr0.2
   rcases hres0 : evalWithAnswerFn h (bgsBuildRoundOwnersM skSeed gd.posNat 0 16 gd.uInit.val (gd.leaf 0)
       roots1 (gd.roundDigits 0) 16 [] none []) with ⟨roots0, _, _⟩
   rw [hres0] at hlen0; dsimp only at hlen0 ⊢
   rw [compBlocks_bind, show BGS_U_LOG - 1 = 3 by decide,
-    compBlocks_bgsMerkleReduceM h gd.posNat 3 0 gd.uInit.val roots0 [] hlen0,
+    compBlocks_bgsMerkleReduceM h gd.posNat 3 0 gd.uInit.val (roots0.map Prod.fst) [] hlen0,
     compBlocks_pure, Nat.add_zero]
   decide
 
@@ -708,8 +759,12 @@ theorem compBlocks_htLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat
     rw [hnat]; omega
   unfold htLeafM
   rw [compBlocks_bind, compBlocks_htLeafPairsM h skSeed layer tree lf digs hv',
-    compBlocks_bind, compBlocks_hQuery, blocks_wireWotsLeaf, compBlocks_pure, Nat.add_zero]
-  rcases layer with _ | _ | _ | k <;> simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS] <;> decide
+    compBlocks_bind, compBlocks_htLeafHashM, compBlocks_pure, Nat.add_zero]
+  rcases layer with _ | _ | _ | k
+  · decide
+  · decide
+  · decide
+  · simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS, show htLeafExtra (k + 1 + 1 + 1) = 0 from if_neg (by omega)]
 
 theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat)
     (digs : WotsDigits) (hv : wotsValidX 3 digs) :
@@ -735,7 +790,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
     have hlt' := hv.1.1 ⟨c, hc⟩
     have hnat : wotsNat digs c = (digs ⟨c, hc⟩).val := by simp [wotsNat, hc]
     rw [hnat]; simp [htW] at hlt'; omega
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 410 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 402 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum
@@ -753,7 +808,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
       have h0 := hlt n (by omega)
       have hi := ih (by omega)
       omega
-  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 514 := by
+  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 522 := by
     have h22 := haux 22 le_rfl
     omega
   unfold htLeafSkipM htLeafSkipPairsM
@@ -762,20 +817,25 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
   simp only [Nat.zero_add, show htL 3 = 22 from rfl, hsum]
   decide
 
+/-- Calls for the inner nodes of a subtree of height `k` in layer `ly`. -/
+def subNodeBlocks (ly : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => 2 * subNodeBlocks ly k + (1 + htNodeExtra ly k)
+
 private theorem compBlocks_htSubtreeM (h : Hash) (skSeed : BitVec 128) (layer tree targetLf : Nat)
-    (digs : WotsDigits) (hv : wotsValidX layer digs) (precompSib : Nat) (precompNode : Node) :
+    (hly : layer < 3) (digs : WotsDigits) (hv : wotsValidX layer digs) (precompSib : Nat) (precompNode : Node) :
     ∀ k base,
       compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode k base) =
         (∑ i ∈ Finset.range (2 ^ k),
           if base + i = precompSib then 0
           else if base + i < htN layer then htLeafBlocks layer
-          else 7) + (2 ^ k - 1) := by
+          else 7 + htLeafExtra layer) + subNodeBlocks layer k := by
   intro k
   induction k with
   | zero =>
     intro base
     rw [htSubtreeM]
-    simp only [pow_zero, Finset.range_one, Finset.sum_singleton, Nat.add_zero, Nat.sub_self]
+    simp only [pow_zero, Finset.range_one, Finset.sum_singleton, Nat.add_zero, subNodeBlocks]
     by_cases h1 : base = precompSib
     · simp [h1]
     · by_cases h2 : base < htN layer
@@ -789,23 +849,21 @@ private theorem compBlocks_htSubtreeM (h : Hash) (skSeed : BitVec 128) (layer tr
   | succ k ih =>
     intro base
     rw [htSubtreeM, compBlocks_bind, ih base, compBlocks_bind, ih (base + 2 ^ k),
-      compBlocks_bind, compBlocks_hQuery, blocks_wireH]
+      compBlocks_bind, compBlocks_htNodeHashM]
     have hp : ∀ (a b c : Node × List Node × Option (List Node)),
         compBlocks h (if base ≤ targetLf ∧ targetLf < base + 2 * 2 ^ k then
           if targetLf < base + 2 ^ k then pure a else pure b else pure c) = 0 := by
       intro a b c; split_ifs <;> rfl
     rw [hp, Nat.add_zero]
     have hsplit : (∑ i ∈ Finset.range (2 ^ (k + 1)),
-        if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7) =
+        if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
         (∑ i ∈ Finset.range (2 ^ k),
-          if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7) +
+          if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
         (∑ i ∈ Finset.range (2 ^ k),
-          if base + 2 ^ k + i = precompSib then 0 else if base + 2 ^ k + i < htN layer then htLeafBlocks layer else 7) := by
+          if base + 2 ^ k + i = precompSib then 0 else if base + 2 ^ k + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) := by
       rw [pow_succ, Nat.mul_two, Finset.sum_range_add]
       congr 1; apply Finset.sum_congr rfl; intro i _; simp only [Nat.add_assoc]
-    rw [hsplit]
-    have hge : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-    rw [pow_succ]; omega
+    rw [hsplit, subNodeBlocks]; omega
 
 theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree targetLf : Nat)
     (hly : layer < 3) (digs : WotsDigits) (hv : wotsValidX layer digs)
@@ -813,15 +871,15 @@ theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree 
     compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode (htHeight layer - 1) 0) +
       compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode (htHeight layer - 1) (2 ^ (htHeight layer - 1))) =
       htTreeCost layer := by
-  rw [compBlocks_htSubtreeM h skSeed layer tree targetLf digs hv precompSib precompNode,
-    compBlocks_htSubtreeM h skSeed layer tree targetLf digs hv precompSib precompNode]
+  rw [compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib precompNode,
+    compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib precompNode]
   have hsumAll :
       (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
-        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7) +
+        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
       (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
         if 2 ^ (htHeight layer - 1) + i = precompSib then 0
-        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7) =
-      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * 7 := by
+        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
+      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * (7 + htLeafExtra layer) := by
     have hpow : 2 ^ (htHeight layer - 1) + 2 ^ (htHeight layer - 1) = 2 ^ htHeight layer := by
       have hh : 1 ≤ htHeight layer := by
         have : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
@@ -829,20 +887,20 @@ theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree 
       rw [← Nat.two_mul, ← pow_succ', Nat.sub_add_cancel hh]
     have hcombine :
         (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
-          if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7) +
+          if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
         (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
           if 2 ^ (htHeight layer - 1) + i = precompSib then 0
-          else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7) =
+          else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
         ∑ i ∈ Finset.range (2 ^ htHeight layer),
-          if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7 := by
+          if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer := by
       rw [← hpow, Finset.sum_range_add]
       congr 1; apply Finset.sum_congr rfl; intro i _; simp only [Nat.zero_add]
     rw [hcombine]
     have hnLe : htN layer ≤ 2 ^ htHeight layer := htN_le_pow layer
     have hsplitN : ∑ i ∈ Finset.range (2 ^ htHeight layer),
-        (if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7) =
+        (if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
         (∑ i ∈ Finset.range (htN layer), if i = precompSib then 0 else htLeafBlocks layer) +
-        (∑ _i ∈ Finset.range (2 ^ htHeight layer - htN layer), 7) := by
+        (∑ _i ∈ Finset.range (2 ^ htHeight layer - htN layer), (7 + htLeafExtra layer)) := by
       conv_lhs => rw [← Nat.add_sub_of_le hnLe, Finset.sum_range_add]
       congr 1
       · apply Finset.sum_congr rfl; intro i hi
@@ -874,14 +932,14 @@ theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree 
       rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
     omega
   have h1 : (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
-        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7) +
-      (2 ^ (htHeight layer - 1) - 1) +
+        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+      subNodeBlocks layer (htHeight layer - 1) +
       ((∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
         if 2 ^ (htHeight layer - 1) + i = precompSib then 0
-        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7) +
-      (2 ^ (htHeight layer - 1) - 1)) =
-      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * 7 +
-        2 * (2 ^ (htHeight layer - 1) - 1) := by omega
+        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+      subNodeBlocks layer (htHeight layer - 1)) =
+      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * (7 + htLeafExtra layer) +
+        2 * (subNodeBlocks layer (htHeight layer - 1)) := by omega
   rw [h1]
   have hcases : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
   rcases hcases with rfl | rfl | rfl <;> decide

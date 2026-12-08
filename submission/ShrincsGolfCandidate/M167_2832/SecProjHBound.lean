@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.SecProjHClose
-import ShrincsGolfCandidate.M167_2832.PRTail
+import ShrincsGolfCandidate.M167_2832.TwoTier
 
 /-!
 # `M167_2832` `(H)` Family Bounds: `MaxFormHyp`, `Cov2Hyp`, `BadHalfCasc`, and `PRTail` (`SecProjHBound.lean`)
@@ -9,8 +9,12 @@ Zero dependency on `Bgs4.Scheme`. Proves on every good key (`M_PR ≤ (surviving
 2. `r97Cost_Pfam_le_beta`: `r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2^40) ≤ betaM167 Q`.
 3. `prob_badHalfCasc_detGame_le`:
    `Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2^40)] ≤ exp(-255) + 2^-132`.
-4. `prob_bad_key_sampleEnv_le`:
-   `Pr[fun E => (survivingPos E.e).card < M_PR | sampleEnv (allDomain Q adv) adv] ≤ epsPR = 2^-160`.
+4. `prob_lt_sampleEnv_le`: the key-failure tail `Pr[(survivingPos E.e).card < M]` for any threshold `M`.
+
+Parts 2 and 3 also hold at the weak threshold `M_WK` with `5` times the bound (`r97Cost_Pfam_le_weak`,
+`prob_badHalfCasc_detGame_weak`). The numbers of part 4 are in `KeyTail.lean`.
+
+Contest entry #612; `PairLoHyp` is the variance contract of `MaxFormClosure` here.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SecProjH
@@ -28,9 +32,7 @@ open ShrincsGolfCandidate.M167_2832.Budgets
    failMass failMass_eq_probEvent failMass_decodeHWotsTarget_zero_ofReal ht_range_fail
    probEvent_not_uniform card_decode_none_add_some failMass_eq_card_subtype
    pow_one_sub_le_inv_two_pow_quad card_bitVec_any)
-open ShrincsGolfCandidate.M167_2832.BudgetWitnesses
-  (mpr_loss_ok prTailRatio_0 prTailRatio_1 prTailNat_2 prTailNat_3)
-open ShrincsGolfCandidate.M167_2832.PRTail (prT tail_stirling_ratio tail_num)
+open ShrincsGolfCandidate.M167_2832.TwoTier (M_WK PairFacts StrongFacts pairFacts_weak)
 open ShrincsGolfCandidate.M167_2832.SecTransfer
 open ShrincsGolfCandidate.M167_2832.SecCircuit hiding M_WOTS htSearchCap htSearchCap_le htSearchCap_M_WOTS M_WOTS_le_pow24
 open ShrincsGolfCandidate.M167_2832.SecFrame
@@ -246,12 +248,12 @@ theorem evalSPMF_sampleList_map {α β : Type} (d : ProbComp α) (f : α → β)
     simpa only [bind_assoc, pure_bind, Function.comp_apply, List.map_cons] using
       R97ProbBase.evalSPMF_bind_left ih (fun ys => pure (f x :: ys))
 
-theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card)
-    (hPair : PairLoHyp m2LoCapR) :
-    MaxFormHyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP cMax (ENNReal.ofReal B_m167R) ∧
-    Cov2Hyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP (ENNReal.ofReal m2R) := by
+theorem Pfam_maxForm_and_cov2 (ω : Sec) {M : Nat} {B m₂ : ℝ≥0∞} (hP : PairFacts M B m₂) (hM : 0 < M)
+    (hgood : M ≤ (survivingPos ω).card) :
+    MaxFormHyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP cMax B ∧
+    Cov2Hyp (Pfam ω) covBgs (2 ^ 40) R97_EARLY_CAP m₂ := by
   classical
-  have hSpos : 0 < (survivingPos ω).card := lt_of_lt_of_le (by unfold M_PR; positivity) hgood
+  have hSpos : 0 < (survivingPos ω).card := lt_of_lt_of_le hM hgood
   have hS : (survivingPos ω).Nonempty := Finset.card_pos.mp hSpos
   let Pos := { p : HTPos // posOK ω p = true }
   have hPosCard : Fintype.card Pos = (survivingPos ω).card := by
@@ -261,7 +263,7 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
   letI : SampleableType Pos := SampleableType.ofFintype Pos
   let posD : ProbComp Pos := $ᵗ Pos
   have hpos : ∀ p : Pos, Pr[= p | posD] = (Fintype.card Pos : ℝ≥0∞)⁻¹ := fun p => probOutput_uniformSample Pos p
-  have hN : M_PR ≤ Fintype.card Pos := by rwa [hPosCard]
+  have hN : M ≤ Fintype.card Pos := by rwa [hPosCard]
   have hN_le : Fintype.card Pos ≤ HT_INST := by
     rw [hPosCard, ← card_htPos]; exact Finset.card_le_univ _
   let embed : Pos × BgsChoice → GoodDigest := fun x => goodDigestEquiv.symm (x.1.1, x.2)
@@ -328,8 +330,7 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
   have hYcov_eq : ∀ t : List (Pos × BgsChoice), Ycov (Pfam ω) covBgs (t.map embed) = Ycov Ppair covPair t := by
     intro t
     rw [Ycov_eq_accProb_mul_cov, Ycov_eq_accProb_mul_cov, hcov_eq t]; rfl
-  have hMFpair := maxFormHyp_m167 Ppair posD rfl hpos hN hN_le (Pfam_accProb_le ω) hPair
-  have hC2pair := cov2Hyp_m167 Ppair posD rfl hpos hN
+  obtain ⟨hMFpair, hC2pair⟩ := hP Ppair posD rfl hpos hN hN_le (Pfam_accProb_le ω)
   refine ⟨?_, ?_⟩
   · unfold MaxFormHyp at hMFpair ⊢
     rw [← ev_congr_S (evalSPMF_sampleList_congr hdist_eq _),
@@ -344,10 +345,13 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).car
     simp only [expectedValue_pure, Function.comp, hcov_eq]
     exact hC2pair
 
-theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
-    (hgood : M_PR ≤ (survivingPos E.e).card) (hPair : PairLoHyp m2LoCapR) :
-    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q := by
-  obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hgood hPair
+theorem r97Cost_Pfam_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    {M : Nat} {B m₂ : ℝ≥0∞} (hP : PairFacts M B m₂) (hM : 0 < M) (hgood : M ≤ (survivingPos E.e).card) :
+    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤
+      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
+        (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 94)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 94)⁻¹) ^ 2) +
+          (thetaM167 Q)⁻¹ * m₂) := by
+  obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hP hM hgood
   have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 95)) := fun _ _ => rfl
   have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 95)⁻¹ := by
     intro r
@@ -357,8 +361,27 @@ theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ
   have hcost := r97Cost_le_r97 (Pfam E.e) covBgs covBgs_mono (Aof E adv Q) Q (2 ^ 40)
     hMF hFM hqt hQq hC2 (thetaM167 Q) (thetaM167_ne_zero Q) (thetaM167_ne_top Q)
   refine hcost.trans ?_
-  unfold betaM167
   gcongr
+
+theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    (hgood : M_PR ≤ (survivingPos E.e).card) (hPair : StrongFacts) :
+    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q :=
+  r97Cost_Pfam_le E adv hQ hPair (by decide) hgood
+
+private theorem le_five_mul (x : ℝ≥0∞) : x ≤ 5 * x := by
+  simpa using mul_le_mul' (show (1 : ℝ≥0∞) ≤ 5 by norm_num) (le_refl x)
+
+/-- At the weak threshold the cost is at most `5` times the good-key bound. -/
+theorem r97Cost_Pfam_le_weak (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    (hgood : M_WK ≤ (survivingPos E.e).card) :
+    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ 5 * betaM167 Q := by
+  have h5 : ∀ {x : ℝ}, ENNReal.ofReal (5 * x) = 5 * ENNReal.ofReal x := fun {x} => by
+    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+  have h := r97Cost_Pfam_le E adv hQ pairFacts_weak (by decide) hgood
+  rw [h5, h5] at h
+  refine h.trans ((add_le_add (add_le_add le_rfl (le_five_mul _)) (add_le_add (le_five_mul _) le_rfl)).trans
+    (le_of_eq ?_))
+  unfold betaM167; ring
 
 /-! ### 3. `BadHalfCasc` tail on `detGame (Pfam E.e)` (`≤ exp(-255) + 2^-132`) -/
 
@@ -445,10 +468,11 @@ private theorem prob_filter_ge_72_sampleList {D : Type} (d : ProbComp D) (P : D 
     _ = Real.exp ((M : ℝ) * (12 * p)) := by rw [← Real.exp_nat_mul]
     _ = Real.exp (12 * (M : ℝ) * p) := by ring_nf
 
-private theorem prob_htPos_distF_le (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) (pos : HTPos) :
-    Pr[fun gd => decide (gd.htPos = pos) = true | distF ω] ≤ ENNReal.ofReal ((M_PR : ℝ)⁻¹) := by
+private theorem prob_htPos_distF_le (ω : Sec) {M : Nat} (hM : 0 < M) (hgood : M ≤ (survivingPos ω).card)
+    (pos : HTPos) :
+    Pr[fun gd => decide (gd.htPos = pos) = true | distF ω] ≤ ENNReal.ofReal ((M : ℝ)⁻¹) := by
   classical
-  have hSpos : 0 < (survivingPos ω).card := lt_of_lt_of_le (by unfold M_PR; positivity) hgood
+  have hSpos : 0 < (survivingPos ω).card := lt_of_lt_of_le hM hgood
   have hS : (survivingPos ω).Nonempty := Finset.card_pos.mp hSpos
   rw [probEvent_eq_tsum_ite, tsum_fintype]
   have hsum : ∑ gd : GoodDigest, (if decide (gd.htPos = pos) = true then Pr[= gd | distF ω] else 0) ≤
@@ -477,26 +501,56 @@ private theorem prob_htPos_distF_le (ω : Sec) (hgood : M_PR ≤ (survivingPos �
       simp [hne]
     · intro h; exact absurd (Finset.mem_univ pos) h
   refine hsum.trans ?_
-  rw [ENNReal.ofReal_inv_of_pos (by unfold M_PR; positivity), ENNReal.ofReal_natCast]
+  rw [ENNReal.ofReal_inv_of_pos (by exact_mod_cast hM), ENNReal.ofReal_natCast]
   exact ENNReal.inv_le_inv.mpr (by exact_mod_cast hgood)
 
 private theorem badHalfCasc_numeric_bound :
     (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ ((2 : ℝ) ^ 132)⁻¹ := by
-  have hload : 12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 67 := by
-    unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_PR
-    push_cast
-    norm_num
-  have hexp : Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ ((272 : ℝ) / 100) ^ 67 := by
-    calc Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ Real.exp 67 := Real.exp_le_exp.mpr hload
-      _ = (Real.exp 1) ^ 67 := by rw [← Real.exp_nat_mul]; norm_num
-      _ ≤ ((272 : ℝ) / 100) ^ 67 :=
-        pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt (lt_trans Real.exp_one_lt_d9 (by norm_num))) 67
+  -- `12 · LOAD_R97 / M_PR ≈ 66.78` at `M_PR = 199,108,642,961`: split the exponent as `66 + 4/5`,
+  -- with `exp (4/5) ≤ 9/4` from `exp 4 ≤ 2.7182818286^4 ≤ (9/4)^5`
+  have h12 : 12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 66 + 4 / 5 := by
+    unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_PR; push_cast; norm_num
+  have h25 : Real.exp (4 / 5) ≤ 9 / 4 := by
+    have h5 : Real.exp (4 / 5) ^ 5 ≤ (9 / 4 : ℝ) ^ 5 := by
+      calc Real.exp (4 / 5) ^ 5 = Real.exp 1 ^ 4 := by
+              rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; norm_num
+        _ ≤ (2.7182818286 : ℝ) ^ 4 :=
+              pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt Real.exp_one_lt_d9) 4
+        _ ≤ (9 / 4 : ℝ) ^ 5 := by norm_num
+    exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) h5
+  have hexp66 : Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ (2.7182818286 : ℝ) ^ 66 * (9 / 4) := by
+    calc Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹)
+        ≤ Real.exp (66 + 4 / 5) := Real.exp_le_exp.mpr h12
+      _ = (Real.exp 1) ^ 66 * Real.exp (4 / 5) := by rw [Real.exp_add, ← Real.exp_nat_mul]; norm_num
+      _ ≤ (2.7182818286 : ℝ) ^ 66 * (9 / 4) :=
+          mul_le_mul
+            (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 66)
+            h25 (Real.exp_pos _).le (by positivity)
   calc (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72)
-      ≤ (HT_INST : ℝ) * (((272 : ℝ) / 100) ^ 67 / (13 : ℝ) ^ 72) := by gcongr
+      ≤ (HT_INST : ℝ) * ((2.7182818286 : ℝ) ^ 66 * (9 / 4) / (13 : ℝ) ^ 72) := by gcongr
     _ ≤ ((2 : ℝ) ^ 132)⁻¹ := by unfold HT_INST; push_cast; norm_num
 
-theorem prob_badHalfCasc_sampleList_le (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) :
-    Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤ ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) := by
+/-- `12 · LOAD_R97 / M_WK < 67.6`, and `5 · 2^-132 > 2^-130`. -/
+private theorem badHalfCasc_numeric_weak :
+    (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ 5 * ((2 : ℝ) ^ 132)⁻¹ := by
+  have h12 : 12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹ ≤ 67 + 3 / 5 := by
+    unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_WK; push_cast; norm_num
+  have h05 : Real.exp (3 / 5) ≤ 15 / 8 := by
+    refine le_of_pow_le_pow_left₀ (n := 5) (by norm_num) (by norm_num) ?_
+    rw [← Real.exp_nat_mul, show ((5 : ℕ) : ℝ) * (3 / 5) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    exact (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 3).trans (by norm_num)
+  have hexp : Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) ≤ (2.7182818286 : ℝ) ^ 67 * (15 / 8) := by
+    refine (Real.exp_le_exp.mpr h12).trans ?_
+    rw [Real.exp_add, show Real.exp 67 = Real.exp 1 ^ 67 by rw [← Real.exp_nat_mul]; norm_num]
+    exact mul_le_mul (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 67) h05
+      (Real.exp_pos _).le (by positivity)
+  calc (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) / (13 : ℝ) ^ 72)
+      ≤ (HT_INST : ℝ) * ((2.7182818286 : ℝ) ^ 67 * (15 / 8) / (13 : ℝ) ^ 72) := by gcongr
+    _ ≤ 5 * ((2 : ℝ) ^ 132)⁻¹ := by unfold HT_INST; push_cast; norm_num
+
+theorem prob_badHalfCasc_sampleList_le (ω : Sec) {M : Nat} (hM : 0 < M) (hgood : M ≤ (survivingPos ω).card) {b : ℝ}
+    (hb : (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ b) :
+    Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤ ENNReal.ofReal b := by
   classical
   have hsub : Pr[BadHalfCasc | sampleList (distF ω) LOAD_R97] ≤
       ∑ pos : HTPos, Pr[fun t => 72 ≤ (t.filter fun gd => decide (gd.htPos = pos)).length |
@@ -528,20 +582,20 @@ theorem prob_badHalfCasc_sampleList_le (ω : Sec) (hgood : M_PR ≤ (survivingPo
   refine hsub.trans ?_
   calc ∑ pos : HTPos, Pr[fun t => 72 ≤ (t.filter fun gd => decide (gd.htPos = pos)).length |
           sampleList (distF ω) LOAD_R97]
-      ≤ ∑ _pos : HTPos, ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) :=
+      ≤ ∑ _pos : HTPos, ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M : ℝ)⁻¹) / (13 : ℝ) ^ 72) :=
         Finset.sum_le_sum fun pos _ =>
           prob_filter_ge_72_sampleList (distF ω) (fun gd => decide (gd.htPos = pos))
-            (by unfold M_PR; positivity) (prob_htPos_distF_le ω hgood pos) LOAD_R97
-    _ = (HT_INST : ℝ≥0∞) * ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) := by
+            (by positivity) (prob_htPos_distF_le ω hM hgood pos) LOAD_R97
+    _ = (HT_INST : ℝ≥0∞) * ENNReal.ofReal (Real.exp (12 * (LOAD_R97 : ℝ) * (M : ℝ)⁻¹) / (13 : ℝ) ^ 72) := by
         rw [Finset.sum_const, Finset.card_univ, card_htPos, nsmul_eq_mul]
-    _ = ENNReal.ofReal ((HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72)) := by
+    _ = ENNReal.ofReal ((HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M : ℝ)⁻¹) / (13 : ℝ) ^ 72)) := by
         rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
-    _ ≤ ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) := ENNReal.ofReal_le_ofReal badHalfCasc_numeric_bound
+    _ ≤ ENNReal.ofReal b := ENNReal.ofReal_le_ofReal hb
 
-theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
-    (hgood : M_PR ≤ (survivingPos E.e).card) :
+private theorem prob_badHalfCasc_detGame_of (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    {b' : ℝ≥0∞} (hb : Pr[BadHalfCasc | sampleList (distF E.e) LOAD_R97] ≤ b') :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) := by
+      ENNReal.ofReal (Real.exp (-255)) + b' := by
   classical
   have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 95)) := fun _ _ => rfl
   have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 95)⁻¹ := by
@@ -630,10 +684,27 @@ theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : N
         congr 1
         rw [probEvent_eq_ev_ind, ← ev_congr_S happ, ev_bind]
         congr 1; funext b; rw [ev_bind]; congr 1; funext e; rw [expectedValue_pure]
-    _ ≤ ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
-        add_le_add htail (prob_badHalfCasc_sampleList_le E.e hgood)
+    _ ≤ ENNReal.ofReal (Real.exp (-255)) + b' :=
+        add_le_add htail hb
 
-/-! ### 4. Key-failure tail on `sampleEnv`: `Pr[|survivingPos| < M_PR] ≤ epsPR = 2^-160` -/
+theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    (hgood : M_PR ≤ (survivingPos E.e).card) :
+    Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
+      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
+  prob_badHalfCasc_detGame_of E adv hQ
+    (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_bound)
+
+/-- At the weak threshold `BadHalfCasc` costs at most `5` times the good-key bound. -/
+theorem prob_badHalfCasc_detGame_weak (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
+    (hgood : M_WK ≤ (survivingPos E.e).card) :
+    Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
+      5 * (ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by
+  refine (prob_badHalfCasc_detGame_of E adv hQ
+    (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_weak)).trans ?_
+  rw [mul_add, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 5), ENNReal.ofReal_ofNat]
+  exact add_le_add (le_five_mul _) le_rfl
+
+/-! ### 4. Key-failure tail on `sampleEnv`: `Pr[|survivingPos| < M]` for any threshold `M` -/
 
 private theorem probEvent_true_pc {α : Type} (p : ProbComp α) : Pr[fun _ : α => True | p] = 1 := by
   rw [probEvent_eq_ev_ind]
@@ -1084,11 +1155,11 @@ private theorem fmS_pow_le (l : Nat) (hl : l < D_LAYERS) :
   linarith
 
 /-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
-private def qNum : Nat → Nat
+def qNum : Nat → Nat
   | 2 => 23
   | _ => 1609
 
-private def qDen : Nat → Nat
+def qDen : Nat → Nat
   | 2 => 1000000
   | _ => 10000000
 
@@ -1175,8 +1246,9 @@ private def wotsFail (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin
 private def wotsFailCount (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (l : Fin 4) : Nat :=
   ((Finset.range (nL l.val)).filter fun x => wotsFail wotsRaw l x = true).card
 
-private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos ω).card < M_PR) :
-    ∃ l : Fin 4, prT l ≤ wotsFailCount ω.wotsRaw l := by
+private theorem lt_implies_failCount_ge {M : Nat} {t : Fin 4 → Nat}
+    (hloss : M + ∑ l : Fin 4, bwL l.val * (t l - 1) ≤ HT_INST) (ω : Sec) (hlt : (survivingPos ω).card < M) :
+    ∃ l : Fin 4, t l ≤ wotsFailCount ω.wotsRaw l := by
   classical
   have hpos_iff : ∀ p : HTPos, posOK ω p = true ↔ ∀ l : Fin 4, wotsFail ω.wotsRaw l (posPref l.val p) = false := by
     intro p; unfold posOK
@@ -1227,26 +1299,15 @@ private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos 
     change _ ≤ (Finset.univ.filter fun p : HTPos => posOK ω p = true).card + _
     omega
   by_contra hno; push Not at hno
-  have h0 := hno 0; have h1 := hno 1; have h2 := hno 2; have h3 := hno 3
-  simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two,
-    show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hlost h0 h1 h2 h3
-  have hok := mpr_loss_ok
-  have hH : HT_INST = 199124582400 := rfl
-  have hM : M_PR = 199108091366 := rfl
+  have hsum : ∑ l : Fin 4, bwL l.val * wotsFailCount ω.wotsRaw l ≤ ∑ l : Fin 4, bwL l.val * (t l - 1) :=
+    Finset.sum_le_sum fun l _ => Nat.mul_le_mul_left _ (by have := hno l; omega)
   omega
 
 /-- Per-leaf failure bound of the capped planted search: `p_l = 2^-B_l + (q_l)^(SKIP_K + 1)`. -/
-private noncomputable def pLeafR (l : Nat) : ℝ :=
+noncomputable def pLeafR (l : Nat) : ℝ :=
   ((2 : ℝ) ^ htPrBits l)⁻¹ + ((qNum l : ℝ) / qDen l) ^ (SKIP_K + 1)
 
-private theorem pLeafR_nonneg (l : Nat) : 0 ≤ pLeafR l := by unfold pLeafR; positivity
-
-/-- Per-layer tail bound: `2 · 2^-164` on layers `0, 1, 2` and `2^-161` on layer `3`. -/
-private noncomputable def bndR : Fin 4 → ℝ
-  | 0 => 2 * ((2 : ℝ) ^ 164)⁻¹
-  | 1 => 2 * ((2 : ℝ) ^ 164)⁻¹
-  | 2 => 2 * ((2 : ℝ) ^ 164)⁻¹
-  | 3 => ((2 : ℝ) ^ 161)⁻¹
+theorem pLeafR_nonneg (l : Nat) : 0 ≤ pLeafR l := by unfold pLeafR; positivity
 
 private theorem prob_wotsLeaf_fail (l : Fin 4) :
     Pr[fun v : Fin M_WOTS → BitVec 256 =>
@@ -1289,94 +1350,69 @@ private theorem prob_wotsLeaf_fail (l : Fin 4) :
   have h := fmS_pow_le l.val l.isLt
   rwa [one_div, inv_pow] at h
 
-private theorem one_add_pow_le_two {x : ℝ} (hx : 0 ≤ x) {k : Nat} (hk : (k : ℝ) * x ≤ 1 / 2) :
-    (1 + x) ^ k ≤ 2 := by
-  have h1 : (1 + x) ^ k ≤ Real.exp x ^ k :=
-    pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp x]) k
-  have h2 : Real.exp x ^ k = Real.exp (k * x) := by rw [← Real.exp_nat_mul]
-  have h3 : Real.exp (k * x) ≤ Real.exp (Real.log 2) :=
-    Real.exp_le_exp.mpr (hk.trans (by have := Real.log_two_gt_d9; linarith))
-  rw [Real.exp_log (by norm_num)] at h3
-  calc (1 + x) ^ k ≤ Real.exp x ^ k := h1
-    _ = Real.exp (k * x) := h2
-    _ ≤ 2 := h3
-
-/-- Layers `0, 1, 2`: the cap term costs at most a factor `2` on the filed tail bound. -/
-private theorem tail_with_cap {n k B : Nat} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
-    (htail : ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹) ^ k ≤ ((2 : ℝ) ^ 164)⁻¹)
-    (hsmall : (k : ℝ) * ((2 : ℝ) ^ B * (a / b) ^ (SKIP_K + 1)) ≤ 1 / 2) :
-    ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹ + (a / b) ^ (SKIP_K + 1)) ^ k ≤ 2 * ((2 : ℝ) ^ 164)⁻¹ := by
-  set x : ℝ := (2 : ℝ) ^ B * (a / b) ^ (SKIP_K + 1) with hxdef
-  have hx0 : 0 ≤ x := by positivity
-  have hsplit : ((2 : ℝ) ^ B)⁻¹ + (a / b) ^ (SKIP_K + 1) = ((2 : ℝ) ^ B)⁻¹ * (1 + x) := by
-    rw [hxdef, mul_add, mul_one, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
-  rw [hsplit, mul_pow, ← mul_assoc]
-  have hpow := one_add_pow_le_two hx0 hsmall
-  calc ((n.choose k : Nat) : ℝ) * (((2 : ℝ) ^ B)⁻¹) ^ k * (1 + x) ^ k
-      ≤ ((2 : ℝ) ^ 164)⁻¹ * 2 := mul_le_mul htail hpow (by positivity) (by positivity)
-    _ = 2 * ((2 : ℝ) ^ 164)⁻¹ := by ring
-
-theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
-    Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv (allDomain Q adv) adv] ≤
-      ENNReal.ofReal PRTail.epsPR := by
+/-- **Key-failure tail at any threshold** `M` and per-layer counts `t`. `pLeafR l = 2^-B_l + q_l^(SKIP_K + 1)`. -/
+theorem prob_lt_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) {M : Nat} {t : Fin 4 → Nat}
+    (hloss : M + ∑ l : Fin 4, bwL l.val * (t l - 1) ≤ HT_INST) :
+    Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnv (allDomain Q adv) adv] ≤
+      ∑ l : Fin 4, ENNReal.ofReal (((nL l.val).choose (t l) : ℝ) * pLeafR l.val ^ t l) := by
   classical
   set D := allDomain Q adv
-  have hstep1 : Pr[fun E : Env => (survivingPos E.e).card < M_PR | sampleEnv D adv] ≤
-      ∑ l : Fin 4, Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] := by
+  have hstep1 : Pr[fun E : Env => (survivingPos E.e).card < M | sampleEnv D adv] ≤
+      ∑ l : Fin 4, Pr[fun E : Env => t l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] := by
     rw [probEvent_eq_ev_ind]
     simp_rw [probEvent_eq_ev_ind]
     rw [← expectedValue_finsetSum]
     refine expectedValue_mono _ fun E => ?_
-    by_cases hlt : (survivingPos E.e).card < M_PR
-    · obtain ⟨l, hl⟩ := lt_mpr_implies_wotsFailCount_ge E.e hlt
+    by_cases hlt : (survivingPos E.e).card < M
+    · obtain ⟨l, hl⟩ := lt_implies_failCount_ge hloss E.e hlt
       rw [ind_of hlt]
-      calc (1 : ℝ≥0∞) = ind (prT l ≤ wotsFailCount E.e.wotsRaw l) := (ind_of hl).symm
-        _ ≤ ∑ l' : Fin 4, ind (prT l' ≤ wotsFailCount E.e.wotsRaw l') :=
-            Finset.single_le_sum (f := fun l' : Fin 4 => ind (prT l' ≤ wotsFailCount E.e.wotsRaw l'))
+      calc (1 : ℝ≥0∞) = ind (t l ≤ wotsFailCount E.e.wotsRaw l) := (ind_of hl).symm
+        _ ≤ ∑ l' : Fin 4, ind (t l' ≤ wotsFailCount E.e.wotsRaw l') :=
+            Finset.single_le_sum (f := fun l' : Fin 4 => ind (t l' ≤ wotsFailCount E.e.wotsRaw l'))
               (fun _ _ => bot_le) (Finset.mem_univ l)
     · rw [ind_of_not hlt]; exact bot_le
   have hlayer : ∀ l : Fin 4,
-      Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] ≤
-        ENNReal.ofReal (bndR l) := by
+      Pr[fun E : Env => t l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] ≤
+        ENNReal.ofReal (((nL l.val).choose (t l) : ℝ) * pLeafR l.val ^ t l) := by
     intro l
-    have hlaw : Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] =
-        Pr[fun wotsRaw => prT l ≤ wotsFailCount wotsRaw l |
+    have hlaw : Pr[fun E : Env => t l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] =
+        Pr[fun wotsRaw => t l ≤ wotsFailCount wotsRaw l |
           sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)] := by
-      have hcomp : Pr[fun E : Env => prT l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] =
-          Pr[fun wotsRaw => prT l ≤ wotsFailCount wotsRaw l | (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
+      have hcomp : Pr[fun E : Env => t l ≤ wotsFailCount E.e.wotsRaw l | sampleEnv D adv] =
+          Pr[fun wotsRaw => t l ≤ wotsFailCount wotsRaw l | (fun E : Env => E.e.wotsRaw) <$> sampleEnv D adv] :=
         (probEvent_map (mx := sampleEnv D adv) (f := fun E : Env => E.e.wotsRaw)
-          (q := fun wotsRaw => prT l ≤ wotsFailCount wotsRaw l)).symm
+          (q := fun wotsRaw => t l ≤ wotsFailCount wotsRaw l)).symm
       rw [hcomp, probEvent_eq_ev_ind, probEvent_eq_ev_ind]
       exact ev_congr_S (sampleEnv_wotsRaw_law D adv) _
     rw [hlaw]
     set μ := sampleFn (listWots D) (fun _ => 0) (sampleVec M_WOTS)
-    have hunion : Pr[fun wotsRaw => prT l ≤ wotsFailCount wotsRaw l | μ] ≤
-        ∑ S ∈ (Finset.range (nL l.val)).powersetCard (prT l),
+    have hunion : Pr[fun wotsRaw => t l ≤ wotsFailCount wotsRaw l | μ] ≤
+        ∑ S ∈ (Finset.range (nL l.val)).powersetCard (t l),
           Pr[fun wotsRaw => ∀ x ∈ S, wotsFail wotsRaw l x = true | μ] := by
       rw [probEvent_eq_ev_ind]
       simp_rw [probEvent_eq_ev_ind]
       rw [← expectedValue_finsetSum]
       refine expectedValue_mono μ fun wotsRaw => ?_
-      by_cases hk : prT l ≤ wotsFailCount wotsRaw l
+      by_cases hk : t l ≤ wotsFailCount wotsRaw l
       · obtain ⟨S, hSsub, hScard⟩ := Finset.exists_subset_card_eq hk
-        have hSm : S ∈ (Finset.range (nL l.val)).powersetCard (prT l) :=
+        have hSm : S ∈ (Finset.range (nL l.val)).powersetCard (t l) :=
           Finset.mem_powersetCard.mpr ⟨hSsub.trans (Finset.filter_subset _ _), hScard⟩
         have hS : ∀ x ∈ S, wotsFail wotsRaw l x = true := fun x hx => (Finset.mem_filter.mp (hSsub hx)).2
         rw [ind_of hk]
         calc (1 : ℝ≥0∞) = ind (∀ x ∈ S, wotsFail wotsRaw l x = true) := (ind_of hS).symm
-          _ ≤ ∑ S' ∈ (Finset.range (nL l.val)).powersetCard (prT l),
+          _ ≤ ∑ S' ∈ (Finset.range (nL l.val)).powersetCard (t l),
                 ind (∀ x ∈ S', wotsFail wotsRaw l x = true) :=
               Finset.single_le_sum (f := fun S' => ind (∀ x ∈ S', wotsFail wotsRaw l x = true))
                 (fun _ _ => bot_le) hSm
       · rw [ind_of_not hk]; exact bot_le
     refine hunion.trans ?_
-    have hSterm : ∀ S ∈ (Finset.range (nL l.val)).powersetCard (prT l),
+    have hSterm : ∀ S ∈ (Finset.range (nL l.val)).powersetCard (t l),
         Pr[fun wotsRaw => ∀ x ∈ S, wotsFail wotsRaw l x = true | μ] ≤
-          (ENNReal.ofReal (pLeafR l.val)) ^ (prT l) := by
+          (ENNReal.ofReal (pLeafR l.val)) ^ (t l) := by
       intro S hSm
       obtain ⟨hSsub, hScard⟩ := Finset.mem_powersetCard.mp hSm
       let T : Finset WotsLeaf := S.image (wLeafOf l)
-      have hTcard : T.card = prT l := by
+      have hTcard : T.card = t l := by
         rw [Finset.card_image_of_injOn (fun a ha b hb hab =>
           wLeafOf_inj l (Finset.mem_range.mp (hSsub ha)) (Finset.mem_range.mp (hSsub hb)) hab), hScard]
       let Pfail : WotsLeaf → (Fin M_WOTS → BitVec 256) → Prop := fun _ v =>
@@ -1395,36 +1431,10 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
       calc ∏ w ∈ T, Pr[Pfail w | sampleVec M_WOTS]
           ≤ ∏ _w ∈ T, ENNReal.ofReal (pLeafR l.val) :=
             Finset.prod_le_prod' fun _ _ => prob_wotsLeaf_fail l
-        _ = (ENNReal.ofReal (pLeafR l.val)) ^ prT l := by rw [Finset.prod_const, hTcard]
+        _ = (ENNReal.ofReal (pLeafR l.val)) ^ t l := by rw [Finset.prod_const, hTcard]
     refine (Finset.sum_le_sum hSterm).trans ?_
     rw [Finset.sum_const, Finset.card_powersetCard, Finset.card_range, nsmul_eq_mul,
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (pLeafR_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
-    apply ENNReal.ofReal_le_ofReal
-    fin_cases l
-    · change ((199124582400 : Nat).choose 1176155 : ℝ) * (((2 : ℝ) ^ 19)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 1176155 ≤
-        2 * ((2 : ℝ) ^ 164)⁻¹
-      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_stirling_ratio (n := 199124582400) (k := 1176155) (b := 19) (a := 31) (d := 32) (m := 22) (E := 164)
-        (by decide) (by decide) (by decide) prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-    · change ((207421440 : Nat).choose 594 : ℝ) * (((2 : ℝ) ^ 21)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 594 ≤
-        2 * ((2 : ℝ) ^ 164)⁻¹
-      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_stirling_ratio (n := 207421440) (k := 594) (b := 21) (a := 1) (d := 2) (m := 1) (E := 164)
-        (by decide) (by decide) (by decide) prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-    · change ((216064 : Nat).choose 17 : ℝ) * (((2 : ℝ) ^ 25)⁻¹ + (((23 : ℕ) : ℝ) / ((1000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 17 ≤
-        2 * ((2 : ℝ) ^ 164)⁻¹
-      refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_num (n := 216064) (k := 17) (b := 25) (E := 164) prTailNat_2
-    · change ((422 : Nat).choose 1 : ℝ) * (((2 : ℝ) ^ 170)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 1 ≤
-        ((2 : ℝ) ^ 161)⁻¹
-      -- layer 3 (`prT_3 = 1`): `422 · (2^-170 + q^(SKIP_K+1)) ≤ 2^-161` directly
-      norm_num [SKIP_K, Nat.choose_one_right]
-  refine hstep1.trans ((Finset.sum_le_sum fun l _ => hlayer l).trans ?_)
-  simp only [Fin.sum_univ_four, bndR]
-  rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-      ← ENNReal.ofReal_add (by positivity) (by positivity),
-      ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  apply ENNReal.ofReal_le_ofReal
-  unfold PRTail.epsPR; norm_num
+  exact hstep1.trans (Finset.sum_le_sum fun l _ => hlayer l)
 
 end ShrincsGolfCandidate.M167_2832.SecProjH

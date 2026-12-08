@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.M167_2832.Machine.Base
 
+/-! 580-byte depth-first key generation: entry #622 with the node radices `141`, `134` and `67`, 422 leaves and doubled nodes. -/
+
 namespace ShrincsGolfCandidate.M167_2832.SmallKeygen
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -56,6 +58,11 @@ def padLeafM (skSeed : BitVec 128) (layer tree leaf : Nat) : OracleComp HashSpec
   let ans ← hQuery (wirePrfHt layer tree leaf 0 skSeed)
   hQuery (wireWotsLeaf layer tree leaf [seedNode (ans.extractLsb' 0 128), seedNode (ans.extractLsb' 128 128)])
 
+/-- Extra calls of the layer-3 nodes at height `h`: none for leaf nodes and for the public root. -/
+def nodeE : Nat → Nat
+  | 0 => 0
+  | h + 1 => htNodeExtra 3 h
+
 def treehashM (skSeed : BitVec 128) (layer tree : Nat)
     (targetLeaf : Option Nat) (saveV : Option (Nat → Nat)) :
     Nat → Nat → OracleComp HashSpec (BitVec 256 × List Node × List Node)
@@ -72,15 +79,15 @@ def treehashM (skSeed : BitVec 128) (layer tree : Nat)
   | h + 1, base => do
       let (left, authL, svL) ← treehashM skSeed layer tree targetLeaf saveV h (2 * base)
       let (right, authR, svR) ← treehashM skSeed layer tree targetLeaf saveV h (2 * base + 1)
-      let ans ← hQuery (wireH layer tree base h (merkleNodeOf left) (merkleNodeOf right))
+      let ans ← Scheme.htNodeHashM layer tree base h (merkleNodeOf (nodeE h) left) (merkleNodeOf (nodeE h) right)
       let root := ans
       match targetLeaf with
       | none => pure (root, [], [])
       | some tl =>
           if tl / 2 ^ h = 2 * base then
-            pure (root, authL ++ [merkleNodeOf right], svL)
+            pure (root, authL ++ [merkleNodeOf (nodeE h) right], svL)
           else if tl / 2 ^ h = 2 * base + 1 then
-            pure (root, authR ++ [merkleNodeOf left], svR)
+            pure (root, authR ++ [merkleNodeOf (nodeE h) left], svR)
           else
             pure (root, [], [])
 
@@ -90,28 +97,30 @@ def keygenIdeal (sk : SecretKey) : OracleComp HashSpec (Option PublicKey) := do
 
 def compactCode : List (BitVec 32) := [
   0x000031b7#32, 0x00900913#32, 0x00003423#32, 0x20018613#32, 0x04000593#32, 0x014000ef#32,
-  0x02e03023#32, 0x03c03423#32, 0x00100293#32, 0x0900006f#32, 0x06090463#32, 0xfe810113#32,
+  0x02e03023#32, 0x03c03423#32, 0x00100293#32, 0x0b40006f#32, 0x08090463#32, 0xfe810113#32,
   0x00113023#32, 0xfff90913#32, 0xff1ff0ef#32, 0x00e13423#32, 0x00f13823#32, 0x00198993#32,
   0xfe1ff0ef#32, 0x00013083#32, 0x01c91393#32, 0x00190913#32, 0x0129d333#32, 0x01031313#32,
   0x00c36333#32, 0x00736333#32, 0x00813e83#32, 0x01013f03#32, 0x6061b023#32, 0x61d1b823#32,
-  0x61e1bc23#32, 0x62e1b023#32, 0x62f1b423#32, 0x60018513#32, 0x01810113#32, 0x0c00006f#32,
-  0x01099c13#32, 0x003c6c33#32, 0x00000b13#32, 0x100c6c93#32, 0x001c6313#32, 0x00603023#32,
-  0x1a69b393#32, 0x00939393#32, 0x00760633#32, 0x00000513#32, 0x00000073#32, 0x0a038a63#32,
-  0x100003b7#32, 0x00736333#32, 0x00603023#32, 0x02060613#32, 0x00000073#32, 0x20018613#32,
-  0x4301b703#32, 0x4381b783#32, 0x02018a13#32, 0x00000313#32, 0x00000393#32, 0x000b0e13#32,
+  0x61e1bc23#32, 0x62e1b023#32, 0x62f1b423#32, 0x60018513#32, 0x01810113#32, 0x00900e93#32,
+  0x0fd90863#32, 0x00000073#32, 0x40030313#32, 0x40030313#32, 0xfe663823#32, 0xff060513#32,
+  0x04300f93#32, 0x0d40006f#32, 0x01099c13#32, 0x003c6c33#32, 0x00000b13#32, 0x100c6c93#32,
+  0x001c6313#32, 0x00603023#32, 0x1a600313#32, 0x0069b3b3#32, 0x00939393#32, 0x00760633#32,
+  0x00000513#32, 0x00000073#32, 0x0c69f263#32, 0x10000337#32, 0x01836333#32, 0x00136313#32,
+  0x00603023#32, 0x02060613#32, 0x00000073#32, 0x20018613#32, 0x4301b703#32, 0x4381b783#32,
+  0x42018a13#32, 0x40018a93#32, 0x00000313#32, 0x00000393#32, 0x000b0e13#32, 0x00500e93#32,
   0x001e7f13#32, 0x000f0663#32, 0x00e34333#32, 0x00f3c3b3#32, 0x43f7df13#32, 0x087f7f13#32,
   0x03f75f93#32, 0x00179793#32, 0x01f7e7b3#32, 0x00171713#32, 0x01e74733#32, 0x001e5e13#32,
-  0xfc0e18e3#32, 0x400a3703#32, 0x408a3783#32, 0x00674733#32, 0x0077c7b3#32, 0xff0a0a13#32,
-  0xfa3a76e3#32, 0x03c0046f#32, 0xf86b1ce3#32, 0x01953023#32, 0x18000593#32, 0x00000073#32,
-  0x00063703#32, 0x00863e03#32, 0x01063303#32, 0x03f37333#32, 0x006607a3#32, 0x00863783#32,
-  0x04000593#32, 0x00008067#32, 0xff060513#32, 0xfd1ff06f#32, 0x01cb1e13#32, 0x018e6e33#32,
-  0x00000813#32, 0x00000e93#32, 0x00018513#32, 0x02a00f13#32, 0x09d00f93#32, 0x021e9313#32,
-  0x01c36333#32, 0x02881393#32, 0x00736333#32, 0x0061b023#32, 0x00e1b823#32, 0x00f1bc23#32,
-  0x00000073#32, 0x00063703#32, 0x00863783#32, 0x01063803#32, 0x03f87833#32, 0x00779793#32,
-  0x0077d793#32, 0x03981313#32, 0x0067e7b3#32, 0x00785813#32, 0x08d00f93#32, 0x001e8e93#32,
-  0xfbee9ae3#32, 0x028b0313#32, 0x00681333#32, 0x006cecb3#32, 0x004b1313#32, 0x40e33823#32,
-  0x40f33c23#32, 0x40000513#32, 0x001b0b13#32, 0x01600313#32, 0x00040067#32
-]
+  0xfffe8e93#32, 0xfc0e96e3#32, 0x000a3703#32, 0x008a3783#32, 0x00674733#32, 0x0077c7b3#32,
+  0xff0a0a13#32, 0xfb5a72e3#32, 0x0400046f#32, 0xf86b16e3#32, 0x01953023#32, 0x18000593#32,
+  0x00000073#32, 0x00063703#32, 0x00863e03#32, 0x01063303#32, 0x03f37333#32, 0x006607a3#32,
+  0x00863783#32, 0x04000593#32, 0x00008067#32, 0x08600f93#32, 0xff060513#32, 0xfcdff06f#32,
+  0x01cb1e13#32, 0x018e6e33#32, 0x00000813#32, 0x00000e93#32, 0x00018513#32, 0x02a00f13#32,
+  0x08d00f93#32, 0x021e9313#32, 0x01c36333#32, 0x02881393#32, 0x00736333#32, 0x0061b023#32,
+  0x00e1b823#32, 0x00f1bc23#32, 0x00000073#32, 0x00063703#32, 0x00863783#32, 0x01063803#32,
+  0x03f87833#32, 0x00779793#32, 0x0077d793#32, 0x03981313#32, 0x0067e7b3#32, 0x00785813#32,
+  0x08600f93#32, 0x001e8e93#32, 0xfbee9ae3#32, 0x028b0313#32, 0x00681333#32, 0x006cecb3#32,
+  0x004b1313#32, 0x40e33823#32, 0x40f33c23#32, 0x40000513#32, 0x001b0b13#32, 0x01600313#32,
+  0x00040067#32]
 
 def compactImage : Image := ⟨compactCode, []⟩
 def compactImages : Program → Image

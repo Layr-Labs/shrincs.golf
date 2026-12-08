@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.Pis2Seed
 /-!
 # `M167_2832` PIS-2 Chain-Start Routine (`PisStartsProof.lean`)
 
-Proves `pisStarts_spec` for `CODE_pis_starts` (69 insns, shared block, `baseHnm + 0x308`):
+Proves `pisStarts_spec` for `CODE_pis_starts` (69 insns, shared block, `baseHnm + 0x324`):
 two `wirePrfHt` queries (pairs `0`, `1`; answers written to `0x1040` and `0x1020`), the
 answer-0 copy to `0x1000..0x1020`, then for `c = 0 .. L - 1` the Horner evaluation of
 `pisStart a0 a1 a2 a3 c` (`Pis2Seed`) by shift / xor, stored at `dst + c * 2^sh`.

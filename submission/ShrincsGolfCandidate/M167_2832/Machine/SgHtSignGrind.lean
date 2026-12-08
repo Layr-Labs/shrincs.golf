@@ -633,8 +633,8 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         have hs3pr2 : RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15] (writeHash s1 ans) s3 :=
           regsPreserved_of_sym hsPresGrindLd _ _
         have hs3m2 : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := SymState.memEq_of_nil hsMemGrindLd _ _
-        have hjal := sg_jal hc.hs 115 0xac5fe0ef#32 0x1feac4#21 rfl rfl s3 hs3pc
-        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1feac4#21)
+        have hjal := sg_jal hc.hs 115 0xb65fe0ef#32 0x1feb64#21 rfl rfl s3 hs3pc
+        set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1feb64#21)
         have hs4pc : s4.pc = SG_PC_divmod_144_nhtx := by dsimp only [s4, MachineState.setPC]; rw [hs3pc]; decide
         have hs4_ra : s4.getReg .x1 = base + 0x1d0#64 := by
           dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc]; decide

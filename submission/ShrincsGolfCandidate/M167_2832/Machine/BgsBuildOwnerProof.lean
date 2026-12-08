@@ -37,7 +37,7 @@ set_option linter.unusedSimpArgs false
 def bboMaxSteps (ri : Nat) : Nat := if ri = 11 then 4900 else if ri = 0 then 11200 else 9600
 
 /-- Cycle budget for `bgs_build_owner` in round `ri`. -/
-def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 26800 else if ri = 0 then 54000 else 35700
+def bboMaxCycles (ri : Nat) : Nat := if ri = 11 then 26802 else if ri = 0 then 54000 else 35700
 
 /-- Bytes written at `outPtr`: one node in round 0, a 64-byte slot (nodes at 0 and 32) in rounds `1..11`. -/
 def bboOutLen (ri : Nat) : Nat := if ri = 0 then 24 else 56
@@ -76,7 +76,6 @@ private def bboShOkBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 33).ta
 private def bboOutCurBlk : List (BitVec 32) := (CODE_bgs_build_owner.drop 265).take 2
 private def bboOutTopBlk : List (BitVec 32) := (CODE_bbo_top2.drop 3).take 10
 private def bboOutStBlk  : List (BitVec 32) := (CODE_bgs_build_owner.drop 267).take 7
-private def bboEpilBlk   : List (BitVec 32) := (CODE_bgs_build_owner.drop 274).take 14
 
 shrincs_block bboProl0aSym := symRun {} bboProl0aBlk 0x1000#64 12
 shrincs_block bboProl0bSym := symRun {} bboProl0bBlk 0x1000#64 16
@@ -88,7 +87,6 @@ shrincs_block bboShOkSym   := symRun {} bboShOkBlk   0x1000#64 6
 shrincs_block bboOutCurSym := symRun {} bboOutCurBlk 0x1000#64 6
 shrincs_block bboOutTopSym := symRun {} bboOutTopBlk 0x1000#64 14
 shrincs_block bboOutStSym  := symRun {} bboOutStBlk  0x1000#64 14
-shrincs_block bboEpilSym   := symRun {} bboEpilBlk   0x1000#64 18
 
 private theorem bboIndepProl0a : allPcIndep bboProl0aBlk = true := rfl
 private theorem bboIndepProl0b : allPcIndep bboProl0bBlk = true := rfl
@@ -100,7 +98,6 @@ private theorem bboIndepShOk   : allPcIndep bboShOkBlk   = true := rfl
 private theorem bboIndepOutCur : allPcIndep bboOutCurBlk = true := rfl
 private theorem bboIndepOutTop : allPcIndep bboOutTopBlk = true := rfl
 private theorem bboIndepOutSt  : allPcIndep bboOutStBlk  = true := rfl
-private theorem bboIndepEpil   : allPcIndep bboEpilBlk   = true := rfl
 
 private theorem bboPresProl0a : regFilePreserved [.x2] bboProl0aSym.res.st.regs = true := rfl
 private theorem bboPresProl0b : regFilePreserved [.x8, .x9, .x18, .x19] bboProl0bSym.res.st.regs = true := rfl
@@ -112,14 +109,14 @@ private theorem bboPresShOk  : regFilePreserved [.x6] bboShOkSym.res.st.regs = t
 private theorem bboPresOutCur : regFilePreserved [.x5] bboOutCurSym.res.st.regs = true := rfl
 private theorem bboPresOutTop : regFilePreserved [.x5, .x6, .x7, .x28, .x29] bboOutTopSym.res.st.regs = true := rfl
 private theorem bboPresOutSt : regFilePreserved [.x6, .x7, .x28, .x29] bboOutStSym.res.st.regs = true := rfl
-private theorem bboPresEpil  : regFilePreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] bboEpilSym.res.st.regs = true := rfl
+private theorem bboPresEpil  : regFilePreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] SgRestore.rstOwnerSym.res.st.regs = true := rfl
 
 private theorem bboMemProl1 : bboProl1Sym.res.st.mem = [] := rfl
 private theorem bboMemSh0   : bboSh0Sym.res.st.mem   = [] := rfl
 private theorem bboMemChk11 : bboChk11Sym.res.st.mem = [] := rfl
 private theorem bboMemSh2   : bboSh2Sym.res.st.mem   = [] := rfl
 private theorem bboMemOutCur : bboOutCurSym.res.st.mem = [] := rfl
-private theorem bboMemEpil  : bboEpilSym.res.st.mem  = [] := rfl
+private theorem bboMemEpil  : SgRestore.rstOwnerSym.res.st.mem  = [] := rfl
 
 /-- Saved register frame for `bgs_build_owner` (`sp' + 0..104`). -/
 private def bboFrameSaved (s s_cur : MachineState) (sp' outPtr : Word) : Prop :=
@@ -493,7 +490,7 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     (hcur0 : NodeAt s src rt)
     (hframe : bboFrameSaved s0 s sp' outPtr) :
     ∃ t : MachineState,
-      Steps image s 22 22 t ∧
+      Steps image s 24 24 t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s0 t ∧
       t.getReg .x2 = sp ∧
@@ -555,29 +552,26 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     (fun r hr => by simp at hr; subst hr; left; omega)
   have hval_e : ∀ c : Nat, c ≤ 96 → c % 8 = 0 → accessValid (sp' + BitVec.ofNat 64 c) 8 = true := fun c hc hc8 =>
     bgsAccessValid8 (by rw [hsp'_off c (by omega)]; omega) (by rw [hsp'_off c (by omega)]; omega)
-  have hblkE := symRun_reloc bboEpilSym bboIndepEpil (CodeAt.sub hc.bbo 274 14 (by decide)) s1 hs1pc
-    (by dsimp only [Result.obligs, Oblig.all, bboEpilSym.res, Oblig.holds, Addr.eval, E.eval]
+  have hblkE := SgRestore.rstOwner_steps (CodeAt.sub hc.bbo 274 2 (by decide)) hc.rst (by decide) s1 hs1pc
+    (by dsimp only [Result.obligs, Oblig.all, SgRestore.rstOwnerSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs1_sp, BitVec.add_zero]
         exact ⟨hval_e 96 (by decide) rfl, hval_e 88 (by decide) rfl, hval_e 80 (by decide) rfl,
                hval_e 72 (by decide) rfl, hval_e 64 (by decide) rfl, hval_e 56 (by decide) rfl,
                hval_e 48 (by decide) rfl, hval_e 40 (by decide) rfl, hval_e 32 (by decide) rfl,
                hval_e 24 (by decide) rfl, hval_e 16 (by decide) rfl, hval_e 8 (by decide) rfl,
                bgsAccessValid8 (by omega) (by omega)⟩)
-  set s2 := bboEpilSym.res.st.toState s1 (bboEpilSym.res.pc.eval s1 + ((base + 0x448#64) - 0x1000#64))
-  have hs2pc : s2.pc = base + 0x480#64 := by
-    rw [SymState.toState_pc]; dsimp only [bboEpilSym.res, E.eval]
-    exact bv_reloc_off base 0x448#64 0x1038#64 0x480#64 (by decide)
+  set s2 := SgRestore.rstOwnerSym.res.st.toState s1 (SG_PC_restore + 0x38#64)
   have hs2m : MemEqOutside [] s1 s2 := memEqOutside_of_sym_empty bboMemEpil s1 _
-  have hs2pr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s1 s2 :=
+  have hs2pr : RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s1 s2 :=
     regsPreserved_of_sym bboPresEpil s1 _
-  have hret := Steps.of_ret hc.bbo 288 rfl s2 hs2pc
+  have hret := Steps.of_ret hc.rst 14 rfl s2 rfl
   set t := s2.setPC (s2.getReg .x1 &&& ~~~1#64)
   have hs2_1 : s2.getReg .x1 = s0.getReg .x1 := by
-    rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]
+    rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]
     rw [hs1_sp]; exact hs1_frame.1
   have ht_sp : t.getReg .x2 = sp := by
     dsimp only [t]; rw [MachineState.getReg_setPC, SymState.toState_getReg]
-    dsimp only [bboEpilSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs1_sp, hsp']
+    dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hs1_sp, hsp']
     rw [BitVec.add_assoc, show (0xffffffffffffff70#64 + 144#64 : Word) = 0#64 from rfl, BitVec.add_zero]
   have ht_pr : RegsPreserved callerClob s0 t := by
     intro r hr
@@ -590,18 +584,18 @@ private theorem bbo_epilogue {image : Image} (hc : BgsOwnerCode image)
     · rw [← MachineState.getReg_setPC (s := s2) (r := .x2)]; exact ht_sp.trans hsp0.symm
     · exact (hs2pr .x3 (by simp)).trans ((hs1pr .x3 (by simp)).trans h3)
     · exact (hs2pr .x4 (by simp)).trans ((hs1pr .x4 (by simp)).trans h4)
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.2.1
-    · rw [SymState.toState_getReg]; dsimp only [bboEpilSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.2.1
+    · rw [SymState.toState_getReg]; dsimp only [SgRestore.rstOwnerSym.res, RegFile.get, E.eval, Addr.eval]; rw [hs1_sp]; exact hs1_frame.2.2.2.2.2.2.2.2.2.2.2.2.1
   have htm_ret : MemEqOutside [] s2 t := fun a _ => by dsimp only [t]; rw [MachineState.getMem_setPC]
   have htm : MemEqOutside [(outPtr.toNat, outPtr.toNat + 24)] s t :=
     (hs1m.trans (sgMemEq_nil_weaken hs2m)).trans (sgMemEq_nil_weaken htm_ret)
@@ -628,7 +622,7 @@ private theorem bbo_top_epilogue {image : Image} (hc : BgsOwnerCode image)
     (htop : bboTopAt ri s top)
     (hframe : bboFrameSaved s0 s sp' outPtr) :
     ∃ (n : Nat) (t : MachineState),
-      n ≤ 32 ∧ Steps image s n n t ∧
+      n ≤ 34 ∧ Steps image s n n t ∧
       t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s0 t ∧
       t.getReg .x2 = sp ∧
@@ -821,7 +815,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
     (ideal₂ := fun rL =>
       bgsClimbOwnerM pos ri owner (bgsRoundL ri) activeLeaf digs (bgsRoundL ri) 0 rL.1 [] >>=
       fun x => pure ((x.1.getD 0 0, x.1.getD 1 0), rL.2, x.2))
-    (m₂ := 1 + bboClimbSteps ri (bgsRoundL ri) + 32)
+    (m₂ := 1 + bboClimbSteps ri (bgsRoundL ri) + 34)
     (P₂ := fun _ _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved callerClob s t ∧
@@ -830,8 +824,8 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       (NodeAt t outPtr res.1.1 ∧ (ri ≠ 0 → NodeAt t (outPtr + 32#64) res.1.2)) ∧
       (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
       (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
-      c2.steps ≤ 33 + bboClimbSteps ri (bgsRoundL ri) ∧
-      c2.cycles ≤ 33 + bboClimbCycles ri (bgsRoundL ri))
+      c2.steps ≤ 35 + bboClimbSteps ri (bgsRoundL ri) ∧
+      c2.cycles ≤ 35 + bboClimbCycles ri (bgsRoundL ri))
     (fun s2 rL _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hs2_22, hs2pr1, hs2m1, hs2cur, hs2g, _, _⟩, _, rfl⟩ := hP2
       have hdisj_l : ∀ a : Nat, (0x1060 ≤ a ∧ a < 0x2000) ∨ (sp'.toNat ≤ a ∧ a < sp'.toNat + 120) ∨ RODATA_LO ≤ a →
@@ -867,7 +861,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
         ((hs2pr1 .x21 (by decide)).trans hs1_21) hs2_22
         ((hs2m1 (sp' + 112#64) (hdisj_l (sp' + 112#64).toNat (Or.inr (Or.inl (by rw [hsp112_n]; omega))))).trans hs1_112)
       have hcl_m := hcl.map (fun rC => ((rC.1.getD 0 0, rC.1.getD 1 0), rL.2, rC.2))
-      have hfin := hcl_m.then_steps_var (M := 32)
+      have hfin := hcl_m.then_steps_var (M := 34)
         (Q := fun t res c2 =>
           t.pc = s.getReg .x1 &&& ~~~1#64 ∧
           RegsPreserved callerClob s t ∧
@@ -876,8 +870,8 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
           (NodeAt t outPtr res.1.1 ∧ (ri ≠ 0 → NodeAt t (outPtr + 32#64) res.1.2)) ∧
           (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
           (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
-          c2.steps ≤ 33 + bboClimbSteps ri (bgsRoundL ri) ∧
-          c2.cycles ≤ 33 + bboClimbCycles ri (bgsRoundL ri))
+          c2.steps ≤ 35 + bboClimbSteps ri (bgsRoundL ri) ∧
+          c2.cycles ≤ 35 + bboClimbCycles ri (bgsRoundL ri))
         (fun s3 res c3 hP3 _ => by
           obtain ⟨rC, ⟨hs3pc, hs3pr2, hs3m2, hs3cur, hs3edges, hst3, hcyc3⟩, rfl⟩ := hP3
           have hL4 : bgsRoundL ri ≤ 4 := by unfold bgsRoundL; split_ifs <;> decide
@@ -982,7 +976,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
           · dsimp only [ExecCost.add] at *; omega
           · dsimp only [ExecCost.add] at *; omega)
       rw [bind_pure_eq_map]; exact hfin)
-  have hst_bd : 35 + (if ri = 11 then 2270 else 965) + (33 + bboClimbSteps ri (bgsRoundL ri)) ≤ bboMaxSteps ri := by
+  have hst_bd : 35 + (if ri = 11 then 2270 else 965) + (35 + bboClimbSteps ri (bgsRoundL ri)) ≤ bboMaxSteps ri := by
     by_cases h11 : ri = 11
     · subst h11; have := bboClimbSteps_r11; simp [bboMaxSteps, bgsRoundL] at *; omega
     · have hlt : ri < 11 := by omega
@@ -991,7 +985,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       · subst h0; simp [bboMaxSteps, bgsRoundL] at *; omega
       · simp [bboMaxSteps, bgsRoundL, h11, h0] at *; omega
   have hcyc_bd : 35 + (if ri = 11 then 2270 + 82 * ORACLE_QUERY_RISCV_CYCLES else 1000 + 16 * ORACLE_QUERY_RISCV_CYCLES) +
-      (33 + bboClimbCycles ri (bgsRoundL ri)) ≤ bboMaxCycles ri := by
+      (35 + bboClimbCycles ri (bgsRoundL ri)) ≤ bboMaxCycles ri := by
     by_cases h11 : ri = 11
     · subst h11; have := bboClimbCycles_r11; simp [bboMaxCycles, bgsRoundL, ORACLE_QUERY_RISCV_CYCLES] at *; omega
     · have hlt : ri < 11 := by omega

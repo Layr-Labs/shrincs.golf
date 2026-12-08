@@ -31,33 +31,30 @@ private def bl3Pro      : List (BitVec 32) := CODE_build_l3_heap.take 13
 private def bl3LvlInit2 : List (BitVec 32) := (CODE_build_l3_heap.drop 34).take 2
 private def bl3RootChk  : List (BitVec 32) := (CODE_build_l3_heap.drop 66).take 1
 private def bl3RootPrep : List (BitVec 32) := (CODE_build_l3_heap.drop 67).take 14
-private def bl3Ep       : List (BitVec 32) := (CODE_build_l3_heap.drop 82).take 8
 
 shrincs_block bl3ProSym      := symRun {} bl3Pro      0x1000#64 20
 shrincs_block bl3LvlInit2Sym := symRun {} bl3LvlInit2 0x1000#64 5
 shrincs_block bl3RootChkSym  := symRun {} bl3RootChk  0x1000#64 5
 shrincs_block bl3RootPrepSym := symRun {} bl3RootPrep 0x1000#64 20
-shrincs_block bl3EpSym       := symRun {} bl3Ep       0x1000#64 15
 
 private theorem bl3IndepPro      : allPcIndep bl3Pro      = true := rfl
 private theorem bl3IndepLvlInit2 : allPcIndep bl3LvlInit2 = true := rfl
 private theorem bl3IndepRootChk  : allPcIndep bl3RootChk  = true := rfl
 private theorem bl3IndepRootPrep : allPcIndep bl3RootPrep = true := rfl
-private theorem bl3IndepEp       : allPcIndep bl3Ep       = true := rfl
 
 private def bl3ProRegs : List Reg := [.x2, .x8, .x9, .x18, .x19, .x20]
-private def bl3EpRegs  : List Reg := [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21]
+private def bl3EpRegs  : List Reg := [.x1, .x5, .x2, .x8, .x9, .x18, .x19, .x20, .x21]
 
 private theorem bl3PresPro      : regFilePreserved bl3ProRegs  bl3ProSym.res.st.regs      = true := rfl
 private theorem bl3PresLvlInit2 : regFilePreserved [.x9, .x18] bl3LvlInit2Sym.res.st.regs = true := rfl
 private theorem bl3PresRootChk  : regFilePreserved []          bl3RootChkSym.res.st.regs  = true := rfl
 private theorem bl3PresRootPrep : regFilePreserved callerClob  bl3RootPrepSym.res.st.regs = true := rfl
-private theorem bl3PresEp       : regFilePreserved bl3EpRegs   bl3EpSym.res.st.regs       = true := rfl
+private theorem bl3PresEp       : regFilePreserved bl3EpRegs   SgRestore.rstHeapSym.res.st.regs       = true := rfl
 
 private theorem bl3MemLvlInit2 : bl3LvlInit2Sym.res.st.mem = [] := rfl
 private theorem bl3MemRootChk  : bl3RootChkSym.res.st.mem  = [] := rfl
 private theorem bl3MemRootPrep : bl3RootPrepSym.res.st.mem = [] := rfl
-private theorem bl3MemEp       : bl3EpSym.res.st.mem       = [] := rfl
+private theorem bl3MemEp       : SgRestore.rstHeapSym.res.st.mem       = [] := rfl
 
 /-! ### Top-Level `buildL3Heap_spec` -/
 
@@ -66,7 +63,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
     (skSeed : BitVec 128) (computeRoot : Bool)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100100 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
     (s : MachineState)
-    (hpc : s.pc = baseHnm + 0x504#64)
+    (hpc : s.pc = baseHnm + 0x4e8#64)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = (if computeRoot then 1#64 else 0#64))
     (hsk : SkSeedInMem s skSeed) :
@@ -85,7 +82,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         c.cycles ≤ BL3_MAX_CYCLES ∧
         c.blocks = (if computeRoot then 394955 else 394954) ∧
         c.calls = (if computeRoot then 392395 else 392394)) := by
-  set base := baseHnm + 0x504#64 with hbase
+  set base := baseHnm + 0x4e8#64 with hbase
   have hcode : CodeAt image base CODE_build_l3_heap := hc.bl3
   -- Stack offset helpers (`sp - 64 .. sp - 16`)
   have hsp64 : sp + 0xffffffffffffffc0#64 = BitVec.ofNat 64 (sp.toNat - 64) :=
@@ -221,8 +218,6 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
         simpa [bl3RootChk] using CodeAt.sub hcode 66 1 (by decide)
       have hsubRP : CodeAt image (base + BitVec.ofNat 64 (4 * 67)) bl3RootPrep := by
         simpa [bl3RootPrep] using CodeAt.sub hcode 67 14 (by decide)
-      have hsubEp : CodeAt image (base + BitVec.ofNat 64 (4 * 82)) bl3Ep := by
-        simpa [bl3Ep] using CodeAt.sub hcode 82 8 (by decide)
       -- Epilogue helper (`82..90`)
       have hEpRun : ∀ (u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * 82))
           (husp : u.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 64))
@@ -230,13 +225,13 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
             u0.getMem (BitVec.ofNat 64 (sp.toNat - 64 + 8 * k)))
           (hreg034 : ∀ r ∈ ([Reg.x0, Reg.x3, Reg.x4, Reg.x22, Reg.x23, Reg.x24, Reg.x25, Reg.x26, Reg.x27] : List Reg),
             u.getReg r = s.getReg r),
-          ∃ t : MachineState, Steps image u 9 9 t ∧
+          ∃ t : MachineState, Steps image u 11 11 t ∧
             t.pc = s.getReg .x1 &&& ~~~1#64 ∧
             RegsPreserved callerClob s t ∧
             ∀ a, t.getMem a = u.getMem a := by
         intro u hupc husp hslot hreg034
-        have hoblEp : bl3EpSym.res.obligs u := by
-          dsimp only [Result.obligs, bl3EpSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
+        have hoblEp : SgRestore.rstHeapSym.res.obligs u := by
+          dsimp only [Result.obligs, SgRestore.rstHeapSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
           rw [husp]
           have hv : ∀ k ≤ 6, accessValid (BitVec.ofNat 64 (sp.toNat - 64) + BitVec.ofNat 64 (8 * k)) 8 = true := fun k hk => by
             rw [hspOff k hk]
@@ -245,16 +240,13 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
           exact ⟨hv 6 (by decide), hv 5 (by decide), hv 4 (by decide), hv 3 (by decide),
             hv 2 (by decide), hv 1 (by decide), by simpa using hv 0 (by decide)⟩
-        have hstEp := symRun_reloc bl3EpSym bl3IndepEp hsubEp u hupc hoblEp
-        set u' := bl3EpSym.res.st.toState u (bl3EpSym.res.pc.eval u + ((base + BitVec.ofNat 64 (4 * 82)) - 0x1000#64)) with hu'
-        have hu'pc : u'.pc = base + BitVec.ofNat 64 (4 * 90) := by
-          rw [hu', SymState.toState_pc]; dsimp only [bl3EpSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-        have hret := Steps.of_ret hcode 90 rfl u' hu'pc
+        have hstEp := hc.endHeap u hupc hoblEp
+        set u' := SgRestore.rstHeapSym.res.st.toState u (baseHnm + 0x186c#64 + 0x38#64) with hu'
         have hregEp : RegsPreserved bl3EpRegs u u' := SymState.regsPreserved bl3PresEp u _
         have hmemEp : ∀ a, u'.getMem a = u.getMem a := SymState.memEq_of_nil bl3MemEp u _
-        refine ⟨_, Steps.of_eq (hstEp.trans hret) rfl rfl, ?_, ?_, fun a => by rw [MachineState.getMem_setPC, hmemEp]⟩
+        refine ⟨_, hstEp, ?_, ?_, fun a => by rw [MachineState.getMem_setPC, hmemEp]⟩
         · change u'.getReg .x1 &&& ~~~1#64 = _
-          rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval]
+          rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval]
           rw [husp, show BitVec.ofNat 64 (sp.toNat - 64) = BitVec.ofNat 64 (sp.toNat - 64 + 8 * 0) from by simp,
             hslot 0 (by decide), show sp.toNat - 64 + 8 * 0 = sp.toNat - 64 by omega, hu0_sv 64 (s.getReg .x1) (by simp)]
         · intro r hr
@@ -266,14 +258,14 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
           cases r with
           | x0 | x3 | x4 | x22 | x23 | x24 | x25 | x26 | x27 => rw [hregEp _ (by decide), hreg034 _ (by simp)]
           | x2 =>
-            rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, BinOp.eval]
+            rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, BinOp.eval]
             rw [husp, hsp64_back, hsp]
-          | x8  => exact hrest .x8  1 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 1 = sp.toNat - 56 by omega]; exact hu0_sv 56 (s.getReg .x8) (by simp))
-          | x9  => exact hrest .x9  2 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 2 = sp.toNat - 48 by omega]; exact hu0_sv 48 (s.getReg .x9) (by simp))
-          | x18 => exact hrest .x18 3 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 3 = sp.toNat - 40 by omega]; exact hu0_sv 40 (s.getReg .x18) (by simp))
-          | x19 => exact hrest .x19 4 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 4 = sp.toNat - 32 by omega]; exact hu0_sv 32 (s.getReg .x19) (by simp))
-          | x20 => exact hrest .x20 5 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 5 = sp.toNat - 24 by omega]; exact hu0_sv 24 (s.getReg .x20) (by simp))
-          | x21 => exact hrest .x21 6 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [bl3EpSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 6 = sp.toNat - 16 by omega]; exact hu0_sv 16 (s.getReg .x21) (by simp))
+          | x8  => exact hrest .x8  1 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 1 = sp.toNat - 56 by omega]; exact hu0_sv 56 (s.getReg .x8) (by simp))
+          | x9  => exact hrest .x9  2 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 2 = sp.toNat - 48 by omega]; exact hu0_sv 48 (s.getReg .x9) (by simp))
+          | x18 => exact hrest .x18 3 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 3 = sp.toNat - 40 by omega]; exact hu0_sv 40 (s.getReg .x18) (by simp))
+          | x19 => exact hrest .x19 4 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 4 = sp.toNat - 32 by omega]; exact hu0_sv 32 (s.getReg .x19) (by simp))
+          | x20 => exact hrest .x20 5 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 5 = sp.toNat - 24 by omega]; exact hu0_sv 24 (s.getReg .x20) (by simp))
+          | x21 => exact hrest .x21 6 (by decide) (by rw [hu', SymState.toState_getReg]; dsimp only [SgRestore.rstHeapSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [husp]) (by rw [show sp.toNat - 64 + 8 * 6 = sp.toNat - 16 by omega]; exact hu0_sv 16 (s.getReg .x21) (by simp))
           | _ => exact absurd (by decide) hr
       -- Bind `lvls` -> optional top root (`66..81`) + epilogue (`82..90`)
       have hbind2 := hrun2.bind
@@ -283,7 +275,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
             let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
             pure (hp, some pk)
           else pure (hp, none))
-        (m₂ := 45)
+        (m₂ := 47)
         (P₂ := fun u3 lvls _ t res c3 =>
           t.pc = s.getReg .x1 &&& ~~~1#64 ∧
           (L3HeapInMem t res.1 ∧ L3HeapInMerkle res.1) ∧
@@ -294,8 +286,8 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
             t.getMem (ADDR_HOUT + 24#64) = pk.extractLsb' 192 64) ∧
           RegsPreserved callerClob s t ∧
           MemEqOutside [(0x1000, 0x1060)] u3 t ∧
-          c3.steps ≤ 45 ∧
-          c3.cycles ≤ 48 + ORACLE_QUERY_RISCV_CYCLES ∧
+          c3.steps ≤ 47 ∧
+          c3.cycles ≤ 50 + ORACLE_QUERY_RISCV_CYCLES ∧
           c3.blocks = (if computeRoot then 1 else 0) ∧
           c3.calls = (if computeRoot then 1 else 0))
         (fun u3 lvls _ hP2 _ => by
@@ -335,7 +327,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               (fun k hk => by rw [hmemRC]; exact hu3_slot k hk)
               (fun r hr => by rw [hregRC r (by simp)]; exact hu3_unt r hr)
             refine (SimRun.of_steps_val ((⟨lvls⟩ : L3Heap), (none : Option (BitVec 256)))
-              (Steps.of_eq (hstRC.trans hstEp) rfl rfl)).conseq (m₂ := 45) (by dsimp only [bl3RootChkSym.res]; decide) ?_
+              (Steps.of_eq (hstRC.trans hstEp) rfl rfl)).conseq (m₂ := 47) (by dsimp only [bl3RootChkSym.res]; decide) ?_
             rintro t' res c3 ⟨rfl, rfl, rfl⟩ _
             exact ⟨htpc,
               ⟨⟨hhp3.1, fun k hk => ⟨(hhp3.2 k hk).1, fun j hj =>
@@ -360,12 +352,12 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
               rw [hu5, SymState.toState_pc]; dsimp only [bl3RootPrepSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
             have hregRP : RegsPreserved callerClob u4 u5 := SymState.regsPreserved bl3PresRootPrep u4 _
             have hmemRP : ∀ a, u5.getMem a = u4.getMem a := SymState.memEq_of_nil bl3MemRootPrep u4 _
-            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ff9ec#21)) := by
-              rw [CodeAt.fetch_at hcode 81 0x9edff0ef#32 rfl u5 hu5pc]; rfl
+            have hf_hcallM : fetch image u5 = some (.base (.JAL .x1 0x1ffa08#21)) := by
+              rw [CodeAt.fetch_at hcode 81 0xa09ff0ef#32 rfl u5 hu5pc]; rfl
             have hcallM := Steps.of_jal_ra hf_hcallM
-            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ff9ec#21) with hu6
+            set u6 := (u5.setReg .x1 (u5.pc + 4#64)).setPC (u5.pc + signExtend21 0x1ffa08#21) with hu6
             have hu6pc : u6.pc = baseHnm + 0x34#64 := by
-              change u5.pc + signExtend21 0x1ff9ec#21 = baseHnm + 0x34#64
+              change u5.pc + signExtend21 0x1ffa08#21 = baseHnm + 0x34#64
               rw [hu5pc, hbase, BitVec.add_assoc, BitVec.add_assoc]
               exact congrArg (baseHnm + ·) (by decide)
             have htopL : NodeAt u4 (ADDR_L3_HEAP + 64#64) (L3Heap.topLeft ⟨lvls⟩) := by
@@ -400,7 +392,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
                   hu5, SymState.toState_getReg]; dsimp only [bl3RootPrepSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
                   rw [hu4_20, show (ADDR_L3_HEAP + 112#64 : Word) = (ADDR_L3_HEAP + 96#64) + 16#64 from by decide]; exact htopR.2.2)
             have hrunM := SimRun.steps_then ((hstRC.trans hstRP).trans hcallM) hmerge
-            have hfinM := SimRun.then_exists_steps hrunM (k := 9)
+            have hfinM := SimRun.then_exists_steps hrunM (k := 11)
               (Q := fun t pk c3 =>
                 t.pc = s.getReg .x1 &&& ~~~1#64 ∧
                 L3HeapInMem t ⟨lvls⟩ ∧
@@ -410,7 +402,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
                 t.getMem (ADDR_HOUT + 24#64) = pk.extractLsb' 192 64 ∧
                 RegsPreserved callerClob s t ∧
                 MemEqOutside [(0x1000, 0x1060)] u3 t ∧
-                c3.steps ≤ 45 ∧ c3.cycles ≤ 48 + ORACLE_QUERY_RISCV_CYCLES ∧
+                c3.steps ≤ 47 ∧ c3.cycles ≤ 50 + ORACLE_QUERY_RISCV_CYCLES ∧
                 c3.blocks = 1 ∧ c3.calls = 1)
               (fun u7 pk c3 hP3 _ => by
                 obtain ⟨c3', ⟨hu7pc, ho0, ho8, ho16, ho24, hregM, hmemM, rfl⟩, _, rfl⟩ := hP3
@@ -439,7 +431,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
                       rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
                     rw [hreg_u3_u7 r hrc]; exact hu3_unt r hr)
                 have hmem_u3_t : MemEqOutside [(0x1000, 0x1060)] u3 t := fun a ha => (hmemEp a).trans (hmem_u3_u7 a ha)
-                refine ⟨t, 9, 9, le_rfl, hstEp, htpc, ?_,
+                refine ⟨t, 11, 11, le_rfl, hstEp, htpc, ?_,
                   (hmemEp _).trans ho0, (hmemEp _).trans ho8, (hmemEp _).trans ho16, (hmemEp _).trans ho24,
                   hregEp, hmem_u3_t,
                   (by dsimp only [ExecCost.add, bl3RootChkSym.res, bl3RootPrepSym.res]; decide),
@@ -460,7 +452,7 @@ theorem buildL3Heap_spec {image : Image} {baseHnm : Word}
             have hbindP := hfinM.bind (ideal₂ := fun pk => pure ((⟨lvls⟩ : L3Heap), some pk)) (m₂ := 0)
               (P₂ := fun t pk _ t' res c0 => t' = t ∧ res = (⟨lvls⟩, some pk) ∧ c0 = ExecCost.zero)
               (fun t pk _ _ _ => SimRun.of_steps_val _ (Steps.refl t))
-            refine hbindP.conseq (m₂ := 45) (by dsimp only [bl3RootChkSym.res, bl3RootPrepSym.res]; decide) ?_
+            refine hbindP.conseq (m₂ := 47) (by dsimp only [bl3RootChkSym.res, bl3RootPrepSym.res]; decide) ?_
             rintro t' res c3 ⟨t, pk, c3a, c0, ⟨htpc, hhp, ho0, ho8, ho16, ho24, hreg, hmem, hst, hcyc, hblk, hcal⟩, _, ⟨rfl, rfl, rfl⟩, _, rfl⟩ _
             exact ⟨htpc, ⟨hhp, hhpM3⟩, fun _ => ⟨pk, rfl, ho0, ho8, ho16, ho24⟩,
               hreg, hmem,

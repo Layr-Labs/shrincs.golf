@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyHelpers
 /-!
 # `M167_2832` HT WOTS+C Chains & Leaf Hash Proof (`VfHtVerifyChains.lean`)
 
-Proves lockstep `SimRun` refinement for `[104..174]` of `CODE_ht_verify`:
+Proves lockstep `SimRun` refinement for `[92..162]` of `CODE_ht_verify`:
 1. `hv_zbuf` (`[104..110]`): zeroing the 384-byte `ADDR_WBUF` via `MemPreds.zeroLoop_spec`.
 2. `hv_chain_loop` (`[111..154]`): reconstructing all `htL ly` WOTS+C chain endpoints via
    `runChain_spec` + `MemPreds.hiMaskOf_or_append`, matching `Scheme.htVerifyChainsM`.
@@ -33,7 +33,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-! ### Symbolic Blocks for `[104..174]` -/
+/-! ### Symbolic Blocks for `[92..162]` -/
 
 private def hvZInit : List (BitVec 32) := sliceCode CODE_ht_verify 92 4
 shrincs_block hvSymZInit := symRun {} hvZInit 0x1000#64 8
@@ -102,7 +102,7 @@ private def hvChIterClob : List Reg :=
 
 private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
     (ly tree lf s1i c off : Nat) (wdigs : WotsDigits) (p : ParsedSig) (endsAcc : List Node)
     (hly : ly < 4) (hlf : lf < 4096) (hc : c < htL ly)
     (hlen : endsAcc.length = c) (hv : wotsValid ly wdigs)
@@ -256,13 +256,13 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
   have hregLoad : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u1 u2 :=
     SymState.regsPreserved hvPresChLoad u1 _
   have hmem2 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemChLoad, hmem1]
-  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-4980#21))) := by
-    rw [CodeAt.fetch_at hcode 132 0xc8dfe0ef#32 hv_insn_144 u2 hu2pc]; rfl
+  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-5204#21))) := by
+    rw [CodeAt.fetch_at hcode 132 0xbadfe0ef#32 hv_insn_132 u2 hu2pc]; rfl
   have hj144 := Steps.of_jal_ra hf144
-  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-4980#21)) with hu2j
-  have hu2jpc : u2j.pc = base - 0x1164#64 := by
-    rw [hu2j]; change u2.pc + signExtend21 (-4980#21) = _
-    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 132) + signExtend21 (-4980#21) = -0x1164#64 by decide,
+  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-5204#21)) with hu2j
+  have hu2jpc : u2j.pc = base - 0x1244#64 := by
+    rw [hu2j]; change u2.pc + signExtend21 (-5204#21) = _
+    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 132) + signExtend21 (-5204#21) = -0x1244#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu2j_ra : u2j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 133) := by
     rw [hu2j, jal_getReg_x1, hu2pc, BitVec.add_assoc,
@@ -426,7 +426,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
 
 private theorem hv_chain_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
     (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (hs1i : s1i < htL ly) (hchOff : chainOff = htChainOff ly) :
@@ -542,11 +542,11 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
       all_goals (simp only [ExecCost.add]; clear * - hst1 hst2 hcyc1 hcyc2 hblk1 hblk2 hcal1 hcal2 hdSum; omega))
       (by clear * - hdSum; omega)
 
-/-! ### Combined `[104..174]` Spec (`hv_zbuf` + `hv_chain_loop` + `wireWotsLeaf` + `rep_sel`) -/
+/-! ### Combined `[92..162]` Spec (`hv_zbuf` + `hv_chain_loop` + `wireWotsLeaf` + `rep_sel`) -/
 
 theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
+    (hrc : CodeAt image (base - 0x1244#64) CODE_run_chain)
     (hhnm : HvRepCode image base)
     (ly tree lf : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
@@ -712,7 +712,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
     have hu5_11 : u5.getReg .x11 = 384#64 := by simp [hu5, hvSymLeafPre.res, RegFile.get, E.eval]
     have hu5_12 : u5.getReg .x12 = ADDR_HOUT := by simp [hu5, hvSymLeafPre.res, RegFile.get, E.eval, ADDR_HOUT]
     have hf170 : fetch image u5 = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at hcode 158 0x00000073#32 hv_insn_170 u5 hu5pc, decode_ecall]
+      rw [CodeAt.fetch_at hcode 158 0x00000073#32 hv_insn_158 u5 hu5pc, decode_ecall]
     have hvEc : hashArgumentsValid u5 = true :=
       hashArgumentsValid_of u5 ADDR_WBUF ADDR_HOUT 6 hu5_10 hu5_11 hu5_12 (by decide) (by decide) (by decide) (by decide) (by decide)
     have hqEc : hashInput u5 = wireWotsLeaf ly tree lf ends :=
@@ -744,7 +744,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
       have hm24 : u6s.getMem (ADDR_HOUT + 24#64) = leafRaw.extractLsb' 192 64 := hho.2.2.2
       have hf171 : fetch image u6s = some (.base (.JAL .x1 456#21)) := by
-        rw [CodeAt.fetch_at hcode 159 0x1c8000ef#32 hv_insn_171 u6s hu6pc]; rfl
+        rw [CodeAt.fetch_at hcode 159 0x1c8000ef#32 hv_insn_159 u6s hu6pc]; rfl
       have hj171 := Steps.of_jal_ra hf171
       set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 456#21) with hu6j
       have hu6jpc : u6j.pc = base + 0x444#64 := by

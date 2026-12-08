@@ -34,12 +34,12 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfUnpackSigR2
 open ShrincsGolfCandidate.M167_2832.Machine.VfUnpackSigR0c
 open ShrincsGolfCandidate.M167_2832.Machine.VfUnpackSigR0m1
 
-private def usSave     : List (BitVec 32) := sliceCode CODE_unpack_sig 0   2
-private def usR0mInit  : List (BitVec 32) := sliceCode CODE_unpack_sig 175 2
-private def usR1Init   : List (BitVec 32) := sliceCode CODE_unpack_sig 193 4
-private def usOkExit   : List (BitVec 32) := sliceCode CODE_unpack_sig 215 2
-private def usFailExit : List (BitVec 32) := sliceCode CODE_unpack_sig 217 1
-private def usRestore  : List (BitVec 32) := sliceCode CODE_unpack_sig 218 2
+private def usSave     : List (BitVec 32) := sliceCode CODE_unpack_sig 0   10
+private def usR0mInit  : List (BitVec 32) := sliceCode CODE_unpack_sig 183 2
+private def usR1Init   : List (BitVec 32) := sliceCode CODE_unpack_sig 201 4
+private def usOkExit   : List (BitVec 32) := sliceCode CODE_unpack_sig 223 2
+private def usFailExit : List (BitVec 32) := sliceCode CODE_unpack_sig 225 1
+private def usRestore  : List (BitVec 32) := sliceCode CODE_unpack_sig 226 10
 
 shrincs_block usSymSave     := symRun {} usSave     0x1000#64 14
 shrincs_block usSymR0mInit  := symRun {} usR0mInit  0x1000#64 4
@@ -61,25 +61,34 @@ private theorem usMemOkExit   : usSymOkExit.res.st.mem   = [] := rfl
 private theorem usMemFailExit : usSymFailExit.res.st.mem = [] := rfl
 private theorem usMemRestore  : usSymRestore.res.st.mem  = [] := rfl
 
-private theorem us_ret_236 : CODE_unpack_sig[220]? = some 0x00008067#32 := by decide
+private theorem us_ret_236 : CODE_unpack_sig[236]? = some 0x00008067#32 := by decide
 
 /-! ### Stack Restore (`[226..236]`) and Complete `unpackSig_spec` -/
 
 private theorem us_restore_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 ≤ sp.toNat) (hspHi : sp.toNat ≤ RODATA_LO)
-    (s u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * 218))
+    (s u : MachineState) (hupc : u.pc = base + BitVec.ofNat 64 (4 * 226))
     (hu_sp : u.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 80))
     (hkeep : u.getReg .x3 = s.getReg .x3 ∧ u.getReg .x4 = s.getReg .x4 ∧
              u.getReg .x24 = s.getReg .x24 ∧ u.getReg .x25 = s.getReg .x25 ∧
              u.getReg .x26 = s.getReg .x26 ∧ u.getReg .x27 = s.getReg .x27)
-    (hsaved : u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 0)) = s.getReg .x1)
+    (hsaved :
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 0)) = s.getReg .x1 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 1)) = s.getReg .x8 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 2)) = s.getReg .x9 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 3)) = s.getReg .x18 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 4)) = s.getReg .x19 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 5)) = s.getReg .x20 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 6)) = s.getReg .x21 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 7)) = s.getReg .x22 ∧
+      u.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 8)) = s.getReg .x23)
     (hsp_eq : s.getReg .x2 = sp) :
     ∃ t : MachineState,
-      Steps image u 3 3 t ∧
+      Steps image u 11 11 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = u.getReg .x10 ∧
-      RegsPreserved vfFreeClob s t ∧
+      RegsPreserved callerClob s t ∧
       (∀ a, t.getMem a = u.getMem a) := by
   have hsp_toNat : ∀ k < 9, (BitVec.ofNat 64 (sp.toNat - 80 + 8 * k)).toNat = sp.toNat - 80 + 8 * k := fun k hk =>
     bv_ofNat_toNat_of_lt (by unfold RODATA_LO at hspHi; omega)
@@ -88,19 +97,23 @@ private theorem us_restore_spec {image : Image} {base sp : Word}
   have hld : ∀ (k : Nat) (off : Word), off = BitVec.ofNat 64 (8 * k) →
       BitVec.ofNat 64 (sp.toNat - 80) + off = BitVec.ofNat 64 (sp.toNat - 80 + 8 * k) :=
     fun k off ho => by rw [ho]; exact bv_ofNat_add _ _
-  have hsubR : CodeAt image (base + BitVec.ofNat 64 (4 * 218)) usRestore := by
-    simpa [usRestore] using CodeAt.sub hcode 218 2 (by decide)
+  have hsubR : CodeAt image (base + BitVec.ofNat 64 (4 * 226)) usRestore := by
+    simpa [usRestore] using CodeAt.sub hcode 226 10 (by decide)
   have hstR := symRun_reloc usSymRestore usIndepRestore hsubR u hupc
     (by simp only [Result.obligs, usSymRestore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-          hu_sp, BitVec.add_zero, and_true]
-        simpa only [Nat.mul_zero, Nat.add_zero] using hsp_valid 0 (by decide))
+          hu_sp, BitVec.add_zero, and_true, hld 1 8#64 rfl, hld 2 16#64 rfl, hld 3 24#64 rfl,
+          hld 4 32#64 rfl, hld 5 40#64 rfl, hld 6 48#64 rfl, hld 7 56#64 rfl, hld 8 64#64 rfl]
+        exact ⟨hsp_valid 8 (by decide), hsp_valid 7 (by decide), hsp_valid 6 (by decide),
+          hsp_valid 5 (by decide), hsp_valid 4 (by decide), hsp_valid 3 (by decide),
+          hsp_valid 2 (by decide), hsp_valid 1 (by decide),
+          by simpa only [Nat.mul_zero, Nat.add_zero] using hsp_valid 0 (by decide)⟩)
   set u1 := usSymRestore.res.st.toState u _ with hu1
   have hregR : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] u u1 :=
     SymState.regsPreserved (by decide) u _
   have hmemR : ∀ a, u1.getMem a = u.getMem a := SymState.memEq_of_nil usMemRestore u _
-  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 220) := by
+  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 236) := by
     simp only [hu1, SymState.toState_pc, usSymRestore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hret := Steps.of_ret hcode 220 us_ret_236 u1 hu1pc
+  have hret := Steps.of_ret hcode 236 us_ret_236 u1 hu1pc
   set t := u1.setPC (u1.getReg .x1 &&& ~~~1#64) with ht
   have hsp_back : BitVec.ofNat 64 (sp.toNat - 80) + 80#64 = sp := by
     apply BitVec.eq_of_toNat_eq
@@ -108,18 +121,34 @@ private theorem us_restore_spec {image : Image} {base sp : Word}
       show (80#64 : Word).toNat = 80 from rfl, Nat.mod_eq_of_lt (by unfold RODATA_LO at hspHi; omega)]; omega
   have hu1_1 : u1.getReg .x1 = s.getReg .x1 := by
     simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, BitVec.add_zero]
-    simpa only [Nat.mul_zero, Nat.add_zero] using hsaved
-  refine ⟨t, Steps.of_eq (hstR.trans hret) (by rw [show usSymRestore.res.steps = 2 from rfl])
-      (by rw [show usSymRestore.res.cycles = 2 from rfl]),
+    simpa only [Nat.mul_zero, Nat.add_zero] using hsaved.1
+  refine ⟨t, Steps.of_eq (hstR.trans hret) (by rw [show usSymRestore.res.steps = 10 from rfl])
+      (by rw [show usSymRestore.res.cycles = 10 from rfl]),
     by change u1.getReg .x1 &&& ~~~1#64 = _; rw [hu1_1],
     by rw [ht, MachineState.getReg_setPC, hregR .x10 (by decide)],
     fun r hr => by
+      have hnot : r = .x0 ∨ r = .x2 ∨ r = .x3 ∨ r = .x4 ∨ r = .x8 ∨ r = .x9 ∨
+          r = .x18 ∨ r = .x19 ∨ r = .x20 ∨ r = .x21 ∨ r = .x22 ∨ r = .x23 ∨
+          r = .x24 ∨ r = .x25 ∨ r = .x26 ∨ r = .x27 := by
+        cases r <;> simp [callerClob] at hr ⊢
       rw [ht, MachineState.getReg_setPC]
-      rcases vfFreeClob_cases hr with rfl | rfl | rfl | rfl
+      rcases hnot with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · simp [MachineState.getReg]
       · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hsp_back, hsp_eq]
       · rw [hregR .x3 (by decide), hkeep.1]
-      · rw [hregR .x4 (by decide), hkeep.2.1],
+      · rw [hregR .x4 (by decide), hkeep.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 1 8#64 rfl, hsaved.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 2 16#64 rfl, hsaved.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 3 24#64 rfl, hsaved.2.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 4 32#64 rfl, hsaved.2.2.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 5 40#64 rfl, hsaved.2.2.2.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 6 48#64 rfl, hsaved.2.2.2.2.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 7 56#64 rfl, hsaved.2.2.2.2.2.2.2.1]
+      · simp only [hu1, SymState.toState_getReg, usSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu_sp, hld 8 64#64 rfl, hsaved.2.2.2.2.2.2.2.2]
+      · rw [hregR .x24 (by decide), hkeep.2.2.1]
+      · rw [hregR .x25 (by decide), hkeep.2.2.2.1]
+      · rw [hregR .x26 (by decide), hkeep.2.2.2.2.1]
+      · rw [hregR .x27 (by decide), hkeep.2.2.2.2.2],
     fun a => by rw [ht, MachineState.getMem_setPC, hmemR]⟩
 
 /-- Complete specification of `CODE_unpack_sig` (`0x1ccc`, 237 insns). -/
@@ -142,7 +171,7 @@ theorem unpackSig_spec {image : Image} {base : Word}
       (match decodeSig raw with
        | none => t.getReg .x10 = 0#64
        | some p => t.getReg .x10 = 1#64 ∧ SigInMem t p) ∧
-      RegsPreserved vfFreeClob s t ∧
+      RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x3540), (sp.toNat - 80, sp.toNat)] s t := by
   intro sp
   have hsp_eq : s.getReg .x2 = sp := rfl
@@ -173,12 +202,14 @@ theorem unpackSig_spec {image : Image} {base : Word}
      hsp_neg 4 (by decide), hsp_neg 5 (by decide), hsp_neg 6 (by decide), hsp_neg 7 (by decide),
      hsp_neg 8 (by decide)⟩
   -- `[0..9]` save frame
-  have hsubSave : CodeAt image base usSave := by simpa [usSave, sliceCode] using CodeAt.sub hcode 0 2 (by decide)
+  have hsubSave : CodeAt image base usSave := by simpa [usSave, sliceCode] using CodeAt.sub hcode 0 10 (by decide)
   have hstSave := symRun_reloc usSymSave usIndepSave hsubSave s hpc
     (by simp only [Result.obligs, usSymSave.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hneg.1, hneg.2.1, hneg.2.2.1, hneg.2.2.2.1, hneg.2.2.2.2.1, hneg.2.2.2.2.2.1,
           hneg.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.2, and_true]
-        exact hsp_valid 0 (by decide))
+        exact ⟨hsp_valid 8 (by decide), hsp_valid 7 (by decide), hsp_valid 6 (by decide),
+          hsp_valid 5 (by decide), hsp_valid 4 (by decide), hsp_valid 3 (by decide),
+          hsp_valid 2 (by decide), hsp_valid 1 (by decide), hsp_valid 0 (by decide)⟩)
   set u1 := usSymSave.res.st.toState s _ with hu1
   have hregSave : RegsPreserved [.x2] s u1 := SymState.regsPreserved (by decide) s _
   have hu1_sp : u1.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 80) := by
@@ -188,14 +219,26 @@ theorem unpackSig_spec {image : Image} {base : Word}
     intro a ha; have h0 := ha _ List.mem_cons_self
     rw [hu1, SymState.toState_getMem, memEval_eq_of_ne s _ a (by
       intro kv hkv; simp only [usSymSave.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-      rcases hkv with rfl
-      intro heq; have h1 := congrArg BitVec.toNat heq
-      simp only [Addr.eval, E.eval, BinOp.eval, hneg.1] at h1
-      rw [hsp_toNat _ (by decide)] at h1; omega)]
-  have hsaved : u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 0)) = s.getReg .x1 := by
-    simp only [hu1, SymState.toState_getMem, usSymSave.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      hneg.1, ↓reduceIte]
-    repeat first | rw [if_pos rfl] | rw [if_pos trivial]
+      rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (
+        intro heq; have h1 := congrArg BitVec.toNat heq
+        simp only [Addr.eval, E.eval, BinOp.eval, hneg.1, hneg.2.1, hneg.2.2.1, hneg.2.2.2.1, hneg.2.2.2.2.1,
+          hneg.2.2.2.2.2.1, hneg.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.2] at h1
+        rw [hsp_toNat _ (by decide)] at h1; omega))]
+  have hsaved :
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 0)) = s.getReg .x1 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 1)) = s.getReg .x8 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 2)) = s.getReg .x9 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 3)) = s.getReg .x18 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 4)) = s.getReg .x19 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 5)) = s.getReg .x20 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 6)) = s.getReg .x21 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 7)) = s.getReg .x22 ∧
+      u1.getMem (BitVec.ofNat 64 (sp.toNat - 80 + 8 * 8)) = s.getReg .x23 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> (
+      simp only [hu1, SymState.toState_getMem, usSymSave.res, memEval, Addr.eval, E.eval, BinOp.eval,
+        hneg.1, hneg.2.1, hneg.2.2.1, hneg.2.2.2.1, hneg.2.2.2.2.1, hneg.2.2.2.2.2.1,
+        hneg.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.1, hneg.2.2.2.2.2.2.2.2, ↓reduceIte]
+      repeat first | rw [if_pos rfl] | rw [if_pos trivial] | rw [if_neg (hsp_ne _ _ (by decide) (by decide) (by decide))])
   have hro1 : RodataAt u1 := hro.of_memEqOutside hmemSave (by intro r hr; simp at hr; subst hr; exact hspHi')
   have hraw1 : readBuffer u1 80 S_BYTES = raw :=
     readBuffer_of_memEqOutside hraw hmemSave (by intro r hr; simp at hr; subst hr; right; unfold S_BYTES; omega)
@@ -243,8 +286,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR0c _ (by intro r hr; simp at hr; subst hr; omega)]; exact hdigs3 k hk
     -- `[183..200]` Region 0m
-    have hsub0mI : CodeAt image (base + BitVec.ofNat 64 (4 * 175)) usR0mInit := by
-      simpa [usR0mInit] using CodeAt.sub hcode 175 2 (by decide)
+    have hsub0mI : CodeAt image (base + BitVec.ofNat 64 (4 * 183)) usR0mInit := by
+      simpa [usR0mInit] using CodeAt.sub hcode 183 2 (by decide)
     have hst0mI := symRun_reloc usSymR0mInit usIndepR0mInit hsub0mI u4 hu4pc
       (by simp [Result.obligs, usSymR0mInit.res, Oblig.all])
     set u4m := usSymR0mInit.res.st.toState u4 _ with hu4m
@@ -268,8 +311,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
         rw [BitVec.toNat_add, show ADDR_SMALL_DIGS.toNat = 0x1a00 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [hmemR0m _ (by intro r hr; simp at hr; subst hr; omega), hmem0mI]; exact hdigs4 k hk
     -- `[201..222]` Region 1
-    have hsub1I : CodeAt image (base + BitVec.ofNat 64 (4 * 193)) usR1Init := by
-      simpa [usR1Init] using CodeAt.sub hcode 193 4 (by decide)
+    have hsub1I : CodeAt image (base + BitVec.ofNat 64 (4 * 201)) usR1Init := by
+      simpa [usR1Init] using CodeAt.sub hcode 201 4 (by decide)
     have hst1I := symRun_reloc usSymR1Init usIndepR1Init hsub1I u5 hu5pc
       (by simp [Result.obligs, usSymR1Init.res, Oblig.all])
     set u5r := usSymR1Init.res.st.toState u5 _ with hu5r
@@ -287,8 +330,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
         (by simp only [hu5r, SymState.toState_getReg, usSymR1Init.res, RegFile.get, E.eval, BinOp.eval]; decide)
         (fun k hk => by omega)
     -- `[223..224]` `a0 := 1; j [226]`
-    have hsubOk : CodeAt image (base + BitVec.ofNat 64 (4 * 215)) usOkExit := by
-      simpa [usOkExit] using CodeAt.sub hcode 215 2 (by decide)
+    have hsubOk : CodeAt image (base + BitVec.ofNat 64 (4 * 223)) usOkExit := by
+      simpa [usOkExit] using CodeAt.sub hcode 223 2 (by decide)
     have hstOk := symRun_reloc usSymOkExit usIndepOkExit hsubOk u6 hu6pc
       (by simp [Result.obligs, usSymOkExit.res, Oblig.all])
     set u7 := usSymOkExit.res.st.toState u6 _ with hu7
@@ -323,7 +366,11 @@ theorem unpackSig_spec {image : Image} {base : Word}
          by rw [hreg_u1u7 .x25 (by decide), hregSave .x25 (by decide)],
          by rw [hreg_u1u7 .x26 (by decide), hregSave .x26 (by decide)],
          by rw [hreg_u1u7 .x27 (by decide), hregSave .x27 (by decide)]⟩
-        ((hsp_unch 0 (by decide)).trans hsaved) hsp_eq
+        ⟨(hsp_unch 0 (by decide)).trans hsaved.1, (hsp_unch 1 (by decide)).trans hsaved.2.1,
+         (hsp_unch 2 (by decide)).trans hsaved.2.2.1, (hsp_unch 3 (by decide)).trans hsaved.2.2.2.1,
+         (hsp_unch 4 (by decide)).trans hsaved.2.2.2.2.1, (hsp_unch 5 (by decide)).trans hsaved.2.2.2.2.2.1,
+         (hsp_unch 6 (by decide)).trans hsaved.2.2.2.2.2.2.1, (hsp_unch 7 (by decide)).trans hsaved.2.2.2.2.2.2.2.1,
+         (hsp_unch 8 (by decide)).trans hsaved.2.2.2.2.2.2.2.2⟩ hsp_eq
     have hsig : SigInMem t p := by
       have hmem_t3 : ∀ a : Word, 0x1060 ≤ a.toNat → a.toNat < 0x1090 → t.getMem a = u3.getMem a := fun a h1 h2 => by
         rw [hmemRes, hmemOk, hmemR1 a (by intro r hr; simp at hr; subst hr; omega), hmem1I,
@@ -371,13 +418,13 @@ theorem unpackSig_spec {image : Image} {base : Word}
                  (hmem_t5 _ (by omega) (by omega)).trans (hmerkle5 j.val hj).2.2⟩⟩
     have hstTot := hstSave.trans (hstSm.trans (hstR2.trans (hstR0c.trans (hst0mI.trans (hstR0m.trans
       (hst1I.trans (hstR1.trans (hstOk.trans hstRes))))))))
-    refine ⟨t, 2 + stSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 3,
-      2 + cycSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 3,
+    refine ⟨t, 10 + stSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 11,
+      10 + cycSm + 223 + stR0c + 2 + 59 * 37 + 4 + 106 * 5 + 2 + 11,
       by clear * - hstSm_le hstR0c_le; omega, by clear * - hcycSm_le hstR0c_le; omega,
       Steps.of_eq hstTot
-        (by rw [show usSymSave.res.steps = 2 from rfl, show usSymR0mInit.res.steps = 2 from rfl,
+        (by rw [show usSymSave.res.steps = 10 from rfl, show usSymR0mInit.res.steps = 2 from rfl,
                 show usSymR1Init.res.steps = 4 from rfl, show usSymOkExit.res.steps = 2 from rfl]; clear * -; omega)
-        (by rw [show usSymSave.res.cycles = 2 from rfl, show usSymR0mInit.res.cycles = 2 from rfl,
+        (by rw [show usSymSave.res.cycles = 10 from rfl, show usSymR0mInit.res.cycles = 2 from rfl,
                 show usSymR1Init.res.cycles = 4 from rfl, show usSymOkExit.res.cycles = 2 from rfl]; clear * -; omega),
       htpc,
       by rw [hdec]; refine ⟨?_, hsig⟩
@@ -392,8 +439,8 @@ theorem unpackSig_spec {image : Image} {base : Word}
   · -- Invalid signature: `decodeSig raw = none`
     have hdec : decodeSig raw = none := by
       unfold decodeSig; dsimp only; unfold FracCodec.decodeChecked; rw [if_neg hok]
-    have hsubFail : CodeAt image (base + BitVec.ofNat 64 (4 * 217)) usFailExit := by
-      simpa [usFailExit] using CodeAt.sub hcode 217 1 (by decide)
+    have hsubFail : CodeAt image (base + BitVec.ofNat 64 (4 * 225)) usFailExit := by
+      simpa [usFailExit] using CodeAt.sub hcode 225 1 (by decide)
     have hstFail := symRun_reloc usSymFailExit usIndepFailExit hsubFail u2 (by simpa [hok] using hu2pc)
       (by simp [Result.obligs, usSymFailExit.res, Oblig.all])
     set u3 := usSymFailExit.res.st.toState u2 _ with hu3
@@ -412,12 +459,16 @@ theorem unpackSig_spec {image : Image} {base : Word}
          by rw [hregFail .x25 (by decide), hregSm .x25 (by decide), hregSave .x25 (by decide)],
          by rw [hregFail .x26 (by decide), hregSm .x26 (by decide), hregSave .x26 (by decide)],
          by rw [hregFail .x27 (by decide), hregSm .x27 (by decide), hregSave .x27 (by decide)]⟩
-        ((hsp_unch 0 (by decide)).trans hsaved) hsp_eq
-    refine ⟨t, 2 + stSm + 1 + 3, 2 + cycSm + 1 + 3,
+        ⟨(hsp_unch 0 (by decide)).trans hsaved.1, (hsp_unch 1 (by decide)).trans hsaved.2.1,
+         (hsp_unch 2 (by decide)).trans hsaved.2.2.1, (hsp_unch 3 (by decide)).trans hsaved.2.2.2.1,
+         (hsp_unch 4 (by decide)).trans hsaved.2.2.2.2.1, (hsp_unch 5 (by decide)).trans hsaved.2.2.2.2.2.1,
+         (hsp_unch 6 (by decide)).trans hsaved.2.2.2.2.2.2.1, (hsp_unch 7 (by decide)).trans hsaved.2.2.2.2.2.2.2.1,
+         (hsp_unch 8 (by decide)).trans hsaved.2.2.2.2.2.2.2.2⟩ hsp_eq
+    refine ⟨t, 10 + stSm + 1 + 11, 10 + cycSm + 1 + 11,
       by clear * - hstSm_le; omega, by clear * - hcycSm_le; omega,
       Steps.of_eq (hstSave.trans (hstSm.trans (hstFail.trans hstRes)))
-        (by rw [show usSymSave.res.steps = 2 from rfl, show usSymFailExit.res.steps = 1 from rfl]; clear * -; omega)
-        (by rw [show usSymSave.res.cycles = 2 from rfl, show usSymFailExit.res.cycles = 1 from rfl]; clear * -; omega),
+        (by rw [show usSymSave.res.steps = 10 from rfl, show usSymFailExit.res.steps = 1 from rfl]; clear * -; omega)
+        (by rw [show usSymSave.res.cycles = 10 from rfl, show usSymFailExit.res.cycles = 1 from rfl]; clear * -; omega),
       htpc,
       by rw [hdec, ht10]; simp [hu3, usSymFailExit.res, RegFile.get, E.eval],
       hregFin,

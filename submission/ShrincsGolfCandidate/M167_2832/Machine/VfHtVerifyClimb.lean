@@ -4,11 +4,11 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyClimbLoop
 /-!
 # `M167_2832` HT Merkle Climb & Top-Pair Update Proof (`VfHtVerifyClimb.lean`)
 
-Proves lockstep `SimRun` refinement for `[175..252]` of `CODE_ht_verify`:
+Proves lockstep `SimRun` refinement for `[163..240]` of `CODE_ht_verify`:
 1. `hv_mk_init` (`[175..181]`): initialize climb count `s7 = htClimbN ly`, `s8 = htMerkleNarrOff ly`,
    `s9 = lf`, `s10 = 0`.
 2. `hv_mk_loop` (`[182..227]`): imported via `VfHtVerifyClimbLoop.hv_mk_loop_spec`.
-3. Top-pair update / layer exit (`[228..252]`): for `ly = 3`, branches to `hv_ok` (`[253]`);
+3. Top-pair update / layer exit (`[216..240]`): for `ly = 3`, branches to `hv_ok` (`[241]`);
    for `ly < 3`, loads `topSib` from `ADDR_NARR[htMerkleNarrOff ly + htHeight ly - 2]`, writes
    the ordered `(nextLeft, nextRight)` pair to `104..144(sp)`, increments `s0`, and jumps to `[21]`.
 -/
@@ -34,7 +34,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyClimbLoop
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-! ### Symbolic Blocks for `[175..181]` and `[228..252]` -/
+/-! ### Symbolic Blocks for `[175..181]` and `[216..240]` -/
 
 private def hvMkInitA : List (BitVec 32) := sliceCode CODE_ht_verify 163 3
 shrincs_block hvSymMkInitA := symRun {} hvMkInitA 0x1000#64 8
@@ -86,11 +86,11 @@ def hvClimbFinishClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x28, .x29]
 
-/-! ### Complete `[175..252]` Spec (`hv_mk_init` + `hv_mk_loop` + top pair / `hv_ok`) -/
+/-! ### Complete `[163..240]` Spec (`hv_mk_init` + `hv_mk_loop` + top pair / `hv_ok`) -/
 
 theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 160 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (ly tree lf : Nat) (p : ParsedSig) (auth0 authTop leafM : Node)
@@ -261,7 +261,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     simpa [hvTopOdd, sliceCode] using CodeAt.sub hcode 233 6 (by decide)
   have hsubNL : CodeAt image (base + BitVec.ofNat 64 (4 * 239)) hvNextLy := by
     simpa [hvNextLy, sliceCode] using CodeAt.sub hcode 239 2 (by decide)
-  -- `[228..252]` post-climb exit (`ly = 3` → `hv_ok`, `ly < 3` → write next pair & loop)
+  -- `[216..240]` post-climb exit (`ly = 3` → `hv_ok`, `ly < 3` → write next pair & loop)
   refine SimRun.bind_to hsimLoop (k2 := 19) (fun u3 r c1 hP1 _ => by
     obtain ⟨c1', ⟨hu3pc, hu3_20, hu3_21, hu3_22, hu3_24, hu3_25, hout, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
     have hreg_s3 : RegsPreserved hvClimbFinishClob s u3 :=

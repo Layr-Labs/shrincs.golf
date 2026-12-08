@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyHelpers
 /-!
 # `M167_2832` HT Merkle Climb Loop Proof (`VfHtVerifyClimbLoop.lean`)
 
-Proves lockstep `SimRun` refinement for `[182..227]` (`hv_mk_loop`) of `CODE_ht_verify`:
+Proves lockstep `SimRun` refinement for `[170..215]` (`hv_mk_loop`) of `CODE_ht_verify`:
 climbing `htClimbN ly` levels of the HT Merkle tree (`wireH`), matching
 `Scheme.htVerifyClimbM` and preserving `lastRaw` in `ADDR_HOUT[0..31]` on each step.
 -/
@@ -28,7 +28,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-! ### Symbolic Blocks for `[182..227]` -/
+/-! ### Symbolic Blocks for `[170..215]` -/
 
 private def hvSibChk0 : List (BitVec 32) := sliceCode CODE_ht_verify 170 1
 shrincs_block hvSymSibChk0 := symRun {} hvSibChk0 0x1000#64 4
@@ -102,11 +102,11 @@ def hvMkIterClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x20, .x21, .x22, .x24, .x25, .x26]
 
-/-! ### Single Iteration of `hv_mk_loop` (`[182..227]`) -/
+/-! ### Single Iteration of `hv_mk_loop` (`[170..215]`) -/
 
 private theorem hv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (ly tree k idx : Nat) (p : ParsedSig) (auth0 authTop cur : Node)
     (hly : ly < 4) (hk : k < htClimbN ly) (hidx : idx < 1024)
@@ -377,7 +377,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         (hregOC.mono (by decide)).trans ((SymState.regsPreserved hvPresMkOrdOdd u1c _).mono (by decide)) (fun _ h => h) (fun _ h => h),
         fun a => by rw [SymState.memEq_of_nil hvMemMkOrdOdd, hmemOC]⟩
   obtain ⟨u2, stO, hstO_le, hstO, hu2pc, hu2_12, hu2_13, hu2_14, hu2_15, hu2_16, hu2_17, hregO, hmemO⟩ := hord
-  -- Step 3: `[212..220]` build `wireH` header + `[221]` jal hash_merge_m
+  -- Step 3: `[200..208]` build `wireH` header + `[209]` jal hash_merge_m
   have hstMH := symRun_reloc hvSymMkHash hvIndepMkHash hsubMH u2 hu2pc
     (by simp [Result.obligs, hvSymMkHash.res, Oblig.all])
   set u3 := hvSymMkHash.res.st.toState u2 _ with hu3
@@ -389,13 +389,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_getReg, hvSymMkHash.res, RegFile.get, E.eval, BinOp.eval,
       hregO .x25 (by decide), hreg1 .x25 (by decide), hx25, show (1#64 : Word).toNat % 64 = 1 from rfl]
     exact bv_shr_ofNat_eq idx 1 (by omega)
-  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5368#21))) := by
-    rw [CodeAt.fetch_at hcode 209 0xb09fe0ef#32 hv_insn_221 u3 hu3pc]; rfl
+  have hf221 : fetch image u3 = some (.base (.JAL .x1 (-5592#21))) := by
+    rw [CodeAt.fetch_at hcode 209 0xa29fe0ef#32 hv_insn_209 u3 hu3pc]; rfl
   have hj221 := Steps.of_jal_ra hf221
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5368#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0x11b4#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-5368#21) = _
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 209) + signExtend21 (-5368#21) = -0x11b4#64 by decide,
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-5592#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0x1294#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-5592#21) = _
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 209) + signExtend21 (-5592#21) = -0x1294#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 210) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
@@ -422,7 +422,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
     Steps.of_eq (hstS.trans (hstO.trans (hstMH.trans hj221)))
       (by simp [hvSymMkHash.res]; omega) (by simp [hvSymMkHash.res]; omega)
   have hregJ3 : RegsPreserved [.x1] u3 u3j := fun r hr => by rw [hu3j]; exact jal_getReg_ne _ _ _ (by intro h; apply hr; simp [h])
-  -- Step 4: `[222]` jal rep_sel, the second call (or not), `[223..227]`
+  -- Step 4: `[210]` jal rep_sel, the second call (or not), `[211..215]`
   have hsplitM : (do
         let hv ← htNodeHashM ly tree (idx / 2) k left right
         pure (merkleNodeOf (htNodeExtra ly k) hv, hv) : OracleComp HashSpec (Node × BitVec 256)) =
@@ -440,7 +440,7 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         (hregJ3.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregHM.mono (by decide)) (fun _ h => h) (fun _ h => h)
     have hf222 : fetch image u4 = some (.base (.JAL .x1 260#21)) := by
-      rw [CodeAt.fetch_at hcode 210 0x104000ef#32 hv_insn_222 u4 hu4pc]; rfl
+      rw [CodeAt.fetch_at hcode 210 0x104000ef#32 hv_insn_210 u4 hu4pc]; rfl
     have hj222 := Steps.of_jal_ra hf222
     set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 260#21) with hu4j
     have hu4jpc : u4j.pc = base + 0x44c#64 := by
@@ -523,11 +523,11 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
       · simp only [hn, decide_false, Bool.false_eq_true, ↓reduceIte]; exact bv_reloc_off base _ _ _ rfl)
     (by omega)
 
-/-! ### Full `hv_mk_loop` (`[182..227]`) by Induction on `rem` -/
+/-! ### Full `hv_mk_loop` (`[170..215]`) by Induction on `rem` -/
 
 theorem hv_mk_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (ly tree : Nat) (p : ParsedSig) (auth0 authTop : Node) (hly : ly < 4) :
     ∀ rem k idx (cur : Node) (lastRaw : BitVec 256),

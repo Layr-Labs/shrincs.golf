@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers
 /-!
 # `M167_2832` HT Verification Helpers (`VfHtVerifyHelpers.lean`)
 
-Instruction-fetch lemmas for `CODE_ht_verify` (`0x2474`, 271 insns), header-packing
+Instruction-fetch lemmas for `CODE_ht_verify` (`0x2468`, 247 insns), header-packing
 (`wireHWots`, `wireH`), `GoodDigest` tree/leaf bounds, `decodeHWotsCarry`/`divmod144`
 and `auth0Reconstruct`/`u128_mul_add_merkle` bridges, WOTS buffer payload framing
 (`wireWotsLeaf`), and HT chain/climb arithmetic helpers.
@@ -34,16 +34,16 @@ open ShrincsGolfCandidate.M167_2832.Machine.VfBgsVerifyHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
+/-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2468`, 247 insns) -/
 
-theorem hv_insn_69  : CODE_ht_verify[57]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[64]?  = some 0xe51fe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[91]? = some 0xaecff0ef#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[132]? = some 0xc8dfe0ef#32 := by decide
-theorem hv_insn_170 : CODE_ht_verify[158]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[159]? = some 0x1c8000ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[209]? = some 0xb09fe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[210]? = some 0x104000ef#32 := by decide
+theorem hv_insn_57  : CODE_ht_verify[57]?  = some 0x00000073#32 := by decide
+theorem hv_insn_64  : CODE_ht_verify[64]?  = some 0xd71fe0ef#32 := by decide
+theorem hv_insn_91 : CODE_ht_verify[91]? = some 0xa0cff0ef#32 := by decide
+theorem hv_insn_132 : CODE_ht_verify[132]? = some 0xbadfe0ef#32 := by decide
+theorem hv_insn_158 : CODE_ht_verify[158]? = some 0x00000073#32 := by decide
+theorem hv_insn_159 : CODE_ht_verify[159]? = some 0x1c8000ef#32 := by decide
+theorem hv_insn_209 : CODE_ht_verify[209]? = some 0xa29fe0ef#32 := by decide
+theorem hv_insn_210 : CODE_ht_verify[210]? = some 0x104000ef#32 := by decide
 theorem hv_insn_270 : CODE_ht_verify[246]? = some 0x00008067#32 := by decide
 theorem hv_zloop_eq : (CODE_ht_verify.drop 96).take 3 = CODE_zeroLoop := by decide
 
@@ -55,7 +55,7 @@ A leaf is hashed `1 + htLeafExtra ly` times, a node `1 + htNodeExtra ly k` times
 structure HvRepCode (image : Image) (base : Word) : Prop where
   rep : RepAt image (base + 0x45c#64)
   sel : CodeAt image (base + 0x444#64) CODE_rep_sel
-  red : CodeAt image (base - 0x11e8#64) CODE_hout_nodem
+  red : CodeAt image (base - 0x12c8#64) CODE_hout_nodem
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -388,7 +388,7 @@ theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (l
     (h : (s.pc = base + 0x444#64 ∧ e = htLeafExtra ly) ∨
       ∃ k, k < htClimbN ly ∧ s.pc = base + 0x44c#64 ∧ s.getReg .x26 = BitVec.ofNat 64 k ∧ e = htNodeExtra ly k) :
     ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if e = 1 then base + 0x45c#64 else base - 0x11e8#64) ∧
+      t.pc = (if e = 1 then base + 0x45c#64 else base - 0x12c8#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hA : CodeAt image (base + 0x444#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
   have hB : CodeAt image (base + 0x44c#64) rsB := by

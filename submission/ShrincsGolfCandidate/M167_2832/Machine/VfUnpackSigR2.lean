@@ -28,15 +28,15 @@ set_option linter.unusedSimpArgs false
 private abbrev sliceCode (code : List (BitVec 32)) (start len : Nat) : List (BitVec 32) :=
   (code.drop start).take len
 
-private def usCtr0   : List (BitVec 32) := sliceCode CODE_unpack_sig 103 4
-private def usCtr1   : List (BitVec 32) := sliceCode CODE_unpack_sig 107 2
-private def usCtr2   : List (BitVec 32) := sliceCode CODE_unpack_sig 109 2
-private def usCtr3   : List (BitVec 32) := sliceCode CODE_unpack_sig 111 2
-private def usR2Pre1 : List (BitVec 32) := sliceCode CODE_unpack_sig 113 5
-private def usR2Mid1 : List (BitVec 32) := sliceCode CODE_unpack_sig 119 5
-private def usR2Mid2 : List (BitVec 32) := sliceCode CODE_unpack_sig 125 9
-private def usR2Mid3 : List (BitVec 32) := sliceCode CODE_unpack_sig 135 3
-private def usR2End  : List (BitVec 32) := sliceCode CODE_unpack_sig 139 5
+private def usCtr0   : List (BitVec 32) := sliceCode CODE_unpack_sig 111 4
+private def usCtr1   : List (BitVec 32) := sliceCode CODE_unpack_sig 115 2
+private def usCtr2   : List (BitVec 32) := sliceCode CODE_unpack_sig 117 2
+private def usCtr3   : List (BitVec 32) := sliceCode CODE_unpack_sig 119 2
+private def usR2Pre1 : List (BitVec 32) := sliceCode CODE_unpack_sig 121 5
+private def usR2Mid1 : List (BitVec 32) := sliceCode CODE_unpack_sig 127 5
+private def usR2Mid2 : List (BitVec 32) := sliceCode CODE_unpack_sig 133 9
+private def usR2Mid3 : List (BitVec 32) := sliceCode CODE_unpack_sig 143 3
+private def usR2End  : List (BitVec 32) := sliceCode CODE_unpack_sig 147 5
 
 shrincs_block usSymCtr0   := symRun {} usCtr0   0x1000#64 6
 shrincs_block usSymCtr1   := symRun {} usCtr1   0x1000#64 4
@@ -62,15 +62,15 @@ private theorem usMemR2Pre1 : usSymR2Pre1.res.st.mem = [] := rfl
 private theorem usMemR2Mid3 : usSymR2Mid3.res.st.mem = [] := rfl
 private theorem usMemR2End  : usSymR2End.res.st.mem  = [] := rfl
 
-private theorem us_jal_126 : CODE_unpack_sig[118]? = some 0xd11ff0ef#32 := by decide
-private theorem us_jal_132 : CODE_unpack_sig[124]? = some 0xcf9ff0ef#32 := by decide
-private theorem us_jal_142 : CODE_unpack_sig[134]? = some 0xcd1ff0ef#32 := by decide
-private theorem us_jal_146 : CODE_unpack_sig[138]? = some 0xcc1ff0ef#32 := by decide
+private theorem us_jal_126 : CODE_unpack_sig[126]? = some 0xcf1ff0ef#32 := by decide
+private theorem us_jal_132 : CODE_unpack_sig[132]? = some 0xcd9ff0ef#32 := by decide
+private theorem us_jal_142 : CODE_unpack_sig[142]? = some 0xcb1ff0ef#32 := by decide
+private theorem us_jal_146 : CODE_unpack_sig[146]? = some 0xca1ff0ef#32 := by decide
 
-private theorem dec_jal_126 : decodeInstruction 0xd11ff0ef#32 = some (.base (.JAL .x1 0x1ffd10#21)) := rfl
-private theorem dec_jal_132 : decodeInstruction 0xcf9ff0ef#32 = some (.base (.JAL .x1 0x1ffcf8#21)) := rfl
-private theorem dec_jal_142 : decodeInstruction 0xcd1ff0ef#32 = some (.base (.JAL .x1 0x1ffcd0#21)) := rfl
-private theorem dec_jal_146 : decodeInstruction 0xcc1ff0ef#32 = some (.base (.JAL .x1 0x1ffcc0#21)) := rfl
+private theorem dec_jal_126 : decodeInstruction 0xcf1ff0ef#32 = some (.base (.JAL .x1 0x1ffcf0#21)) := rfl
+private theorem dec_jal_132 : decodeInstruction 0xcd9ff0ef#32 = some (.base (.JAL .x1 0x1ffcd8#21)) := rfl
+private theorem dec_jal_142 : decodeInstruction 0xcb1ff0ef#32 = some (.base (.JAL .x1 0x1ffcb0#21)) := rfl
+private theorem dec_jal_146 : decodeInstruction 0xca1ff0ef#32 = some (.base (.JAL .x1 0x1ffca0#21)) := rfl
 
 /-! ### Bit-level Packing & Small-Digit Bound Helpers -/
 
@@ -387,14 +387,14 @@ theorem us_region2_spec {image : Image} {base : Word}
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
     (hbase4 : base.toNat % 4 = 0)
     (raw : Sig) (digs : List Nat) (_hmid7 : digs.getD 9 0 < 32) (hr10 : digs.getD 10 0 < 128)
-    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 103))
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 111))
     (hraw : readBuffer s 80 S_BYTES = raw)
     (hdigs : SmallDigsInMem s digs 181)
     (hx19 : s.getReg .x19 = ADDR_SMALL_DIGS) :
     let p := mkDecodedSig raw digs
     ∃ t : MachineState,
       Steps image s 223 223 t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 144) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 152) ∧
       t.getReg .x8 = 80#64 ∧
       t.getReg .x9 = 0#64 ∧
       t.getReg .x18 = 133#64 ∧
@@ -410,8 +410,8 @@ theorem us_region2_spec {image : Image} {base : Word}
       MemEqOutside [(0x1060, 0x1090)] s t := by
   intro p
   -- `[111..120]` copy `digs[0..3]` to `ADDR_CTRS[0..3]`
-  have hsub0 : CodeAt image (base + BitVec.ofNat 64 (4 * 103)) usCtr0 := by
-    simpa [usCtr0] using CodeAt.sub hcode 103 4 (by decide)
+  have hsub0 : CodeAt image (base + BitVec.ofNat 64 (4 * 111)) usCtr0 := by
+    simpa [usCtr0] using CodeAt.sub hcode 111 4 (by decide)
   have hst0 := symRun_reloc usSymCtr0 usIndepCtr0 hsub0 s hpc
     (by simp only [Result.obligs, usSymCtr0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hx19, BitVec.add_zero, and_true]; decide)
@@ -426,8 +426,8 @@ theorem us_region2_spec {image : Image} {base : Word}
       intro kv hkv; simp only [usSymCtr0.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
       subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
       simp only [Addr.eval, E.eval, BinOp.eval, BitVec.add_zero] at h1; change a.toNat = 0x1070 at h1; omega)]
-  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 107)) usCtr1 := by
-    simpa [usCtr1] using CodeAt.sub hcode 107 2 (by decide)
+  have hsub1 : CodeAt image (base + BitVec.ofNat 64 (4 * 115)) usCtr1 := by
+    simpa [usCtr1] using CodeAt.sub hcode 115 2 (by decide)
   have hst1 := symRun_reloc usSymCtr1 usIndepCtr1 hsub1 u0
     (by simp only [hu0, SymState.toState_pc, usSymCtr0.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
     (by simp only [Result.obligs, usSymCtr1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
@@ -443,8 +443,8 @@ theorem us_region2_spec {image : Image} {base : Word}
       subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
       simp only [Addr.eval, E.eval, BinOp.eval, hu0_5] at h1
       rw [show (ADDR_CTRS + 8#64).toNat = 0x1078 by decide] at h1; omega)]
-  have hsub2 : CodeAt image (base + BitVec.ofNat 64 (4 * 109)) usCtr2 := by
-    simpa [usCtr2] using CodeAt.sub hcode 109 2 (by decide)
+  have hsub2 : CodeAt image (base + BitVec.ofNat 64 (4 * 117)) usCtr2 := by
+    simpa [usCtr2] using CodeAt.sub hcode 117 2 (by decide)
   have hst2 := symRun_reloc usSymCtr2 usIndepCtr2 hsub2 u1
     (by simp only [hu1, SymState.toState_pc, usSymCtr1.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
     (by simp only [Result.obligs, usSymCtr2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
@@ -460,8 +460,8 @@ theorem us_region2_spec {image : Image} {base : Word}
       subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
       simp only [Addr.eval, E.eval, BinOp.eval, hu1_5] at h1
       rw [show (ADDR_CTRS + 16#64).toNat = 0x1080 by decide] at h1; omega)]
-  have hsub3 : CodeAt image (base + BitVec.ofNat 64 (4 * 111)) usCtr3 := by
-    simpa [usCtr3] using CodeAt.sub hcode 111 2 (by decide)
+  have hsub3 : CodeAt image (base + BitVec.ofNat 64 (4 * 119)) usCtr3 := by
+    simpa [usCtr3] using CodeAt.sub hcode 119 2 (by decide)
   have hst3 := symRun_reloc usSymCtr3 usIndepCtr3 hsub3 u2
     (by simp only [hu2, SymState.toState_pc, usSymCtr2.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
     (by simp only [Result.obligs, usSymCtr3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
@@ -513,8 +513,8 @@ theorem us_region2_spec {image : Image} {base : Word}
           hmem0 _ (by intro r hr; simp at hr; subst hr; decide)]
       exact (by simpa using hdigs 3 (by decide) : s.getMem (ADDR_SMALL_DIGS + 24#64) = BitVec.ofNat 64 (digs.getD 3 0))
   -- `[121..126]` load `mid7`, call `load_le_bytes(0xa87, 8)`
-  have hsubP1 : CodeAt image (base + BitVec.ofNat 64 (4 * 113)) usR2Pre1 := by
-    simpa [usR2Pre1] using CodeAt.sub hcode 113 5 (by decide)
+  have hsubP1 : CodeAt image (base + BitVec.ofNat 64 (4 * 121)) usR2Pre1 := by
+    simpa [usR2Pre1] using CodeAt.sub hcode 121 5 (by decide)
   have hstP1 := symRun_reloc usSymR2Pre1 usIndepR2Pre1 hsubP1 u3
     (by simp only [hu3, SymState.toState_pc, usSymCtr3.res, E.eval]; exact bv_reloc_off base _ _ _ rfl)
     (by simp only [Result.obligs, usSymR2Pre1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
@@ -522,7 +522,7 @@ theorem us_region2_spec {image : Image} {base : Word}
   set u4 := usSymR2Pre1.res.st.toState u3 _ with hu4
   have hregP1 : RegsPreserved [.x8, .x10, .x11, .x21] u3 u4 := SymState.regsPreserved (by decide) u3 _
   have hmemP1 : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil usMemR2Pre1 u3 _
-  have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 118) := by
+  have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 126) := by
     simp only [hu4, SymState.toState_pc, usSymR2Pre1.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hu4_21 : u4.getReg .x21 = BitVec.ofNat 64 (digs.getD 9 0) := by
     simp only [hu4, SymState.toState_getReg, usSymR2Pre1.res, RegFile.get, E.eval, BinOp.eval, hu3_19]
@@ -530,13 +530,13 @@ theorem us_region2_spec {image : Image} {base : Word}
     simpa using hdigs 9 (by decide)
   have hu4_8 : u4.getReg .x8 = 0xa87#64 := by
     simp only [hu4, SymState.toState_getReg, usSymR2Pre1.res, RegFile.get, E.eval, BinOp.eval]
-  have hf126 : fetch image u4 = some (.base (.JAL .x1 0x1ffd10#21)) := by
-    rw [CodeAt.fetch_at hcode 118 _ us_jal_126 u4 hu4pc, dec_jal_126]
+  have hf126 : fetch image u4 = some (.base (.JAL .x1 0x1ffcf0#21)) := by
+    rw [CodeAt.fetch_at hcode 126 _ us_jal_126 u4 hu4pc, dec_jal_126]
   have hj126 := Steps.of_jal_ra hf126
-  set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 0x1ffd10#21) with hu4j
+  set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 0x1ffcf0#21) with hu4j
   have hu4j_pc : u4j.pc = base - 0x118#64 := by
-    change u4.pc + signExtend21 0x1ffd10#21 = base - 0x118#64
-    rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 118) + signExtend21 0x1ffd10#21 = -0x118#64 by decide,
+    change u4.pc + signExtend21 0x1ffcf0#21 = base - 0x118#64
+    rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 126) + signExtend21 0x1ffcf0#21 = -0x118#64 by decide,
       ← sub_eq_add_neg]
   have hraw4j : readBuffer u4j 80 S_BYTES = raw :=
     readBuffer_of_memEqOutside (ranges := [(0x1070, 0x1090)]) hraw (fun a ha => by
@@ -548,9 +548,9 @@ theorem us_region2_spec {image : Image} {base : Word}
           simp only [hu4, SymState.toState_getReg, usSymR2Pre1.res, RegFile.get, E.eval, BinOp.eval])
       (by rw [hu4j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp [hu4, usSymR2Pre1.res, RegFile.get, E.eval])
-  have hu5pc' : u5.pc = base + BitVec.ofNat 64 (4 * 119) := by
+  have hu5pc' : u5.pc = base + BitVec.ofNat 64 (4 * 127) := by
     rw [hu5pc, hu4j, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu4pc]
-    exact jal_ret_pc_eq hbase4 118 (by decide)
+    exact jal_ret_pc_eq hbase4 126 (by decide)
   have hu5_10' : u5.getReg .x10 = p.r.extractLsb' 0 64 := by
     rw [hu5_10]; exact rLo_eq_of_readBuffer hraw4j
   have hu5_8 : u5.getReg .x8 = 0xa87#64 := by
@@ -560,8 +560,8 @@ theorem us_region2_spec {image : Image} {base : Word}
   have hmem5_3 : ∀ a, u5.getMem a = u3.getMem a := fun a => by
     rw [hmemL1, hu4j, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemP1]
   -- `[127..132]` store `rLo64` at `ADDR_R97`, call `load_le_bytes(0xa8f, 3)`
-  have hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 119)) usR2Mid1 := by
-    simpa [usR2Mid1] using CodeAt.sub hcode 119 5 (by decide)
+  have hsubM1 : CodeAt image (base + BitVec.ofNat 64 (4 * 127)) usR2Mid1 := by
+    simpa [usR2Mid1] using CodeAt.sub hcode 127 5 (by decide)
   have hstM1 := symRun_reloc usSymR2Mid1 usIndepR2Mid1 hsubM1 u5 hu5pc'
     (by simp only [Result.obligs, usSymR2Mid1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           BitVec.add_zero, and_true])
@@ -573,15 +573,15 @@ theorem us_region2_spec {image : Image} {base : Word}
       intro kv hkv; simp only [usSymR2Mid1.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
       subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
       simp only [Addr.eval, E.eval, BinOp.eval, BitVec.add_zero] at h1; change a.toNat = 0x1060 at h1; omega)]
-  have hu6pc : u6.pc = base + BitVec.ofNat 64 (4 * 124) := by
+  have hu6pc : u6.pc = base + BitVec.ofNat 64 (4 * 132) := by
     simp only [hu6, SymState.toState_pc, usSymR2Mid1.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf132 : fetch image u6 = some (.base (.JAL .x1 0x1ffcf8#21)) := by
-    rw [CodeAt.fetch_at hcode 124 _ us_jal_132 u6 hu6pc, dec_jal_132]
+  have hf132 : fetch image u6 = some (.base (.JAL .x1 0x1ffcd8#21)) := by
+    rw [CodeAt.fetch_at hcode 132 _ us_jal_132 u6 hu6pc, dec_jal_132]
   have hj132 := Steps.of_jal_ra hf132
-  set u6j := (u6.setReg .x1 (u6.pc + 4#64)).setPC (u6.pc + signExtend21 0x1ffcf8#21) with hu6j
+  set u6j := (u6.setReg .x1 (u6.pc + 4#64)).setPC (u6.pc + signExtend21 0x1ffcd8#21) with hu6j
   have hu6j_pc : u6j.pc = base - 0x118#64 := by
-    change u6.pc + signExtend21 0x1ffcf8#21 = base - 0x118#64
-    rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 124) + signExtend21 0x1ffcf8#21 = -0x118#64 by decide,
+    change u6.pc + signExtend21 0x1ffcd8#21 = base - 0x118#64
+    rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 132) + signExtend21 0x1ffcd8#21 = -0x118#64 by decide,
       ← sub_eq_add_neg]
   have hraw6j : readBuffer u6j 80 S_BYTES = raw :=
     readBuffer_of_memEqOutside (ranges := [(0x1060, 0x1090)]) hraw (fun a ha => by
@@ -596,9 +596,9 @@ theorem us_region2_spec {image : Image} {base : Word}
           simp only [hu6, SymState.toState_getReg, usSymR2Mid1.res, RegFile.get, E.eval, BinOp.eval, hu5_8]; rfl)
       (by rw [hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp [hu6, usSymR2Mid1.res, RegFile.get, E.eval])
-  have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 125) := by
+  have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 133) := by
     rw [hu7pc, hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu6pc]
-    exact jal_ret_pc_eq hbase4 124 (by decide)
+    exact jal_ret_pc_eq hbase4 132 (by decide)
   have hu7_8 : u7.getReg .x8 = 0xa87#64 := by
     rw [hregL2 .x8 (by decide), hu6j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregM1 .x8 (by decide), hu5_8]
@@ -616,8 +616,8 @@ theorem us_region2_spec {image : Image} {base : Word}
         hmem_s3 _ (by intro r hr; simp at hr; subst hr; decide)]
     simpa using hdigs 10 (by decide)
   -- `[133..142]` combine `r_hi` (5 bits from `digs[10]`), store at `ADDR_R97 + 8`, call `load_le_bytes(0xa92, 8)`
-  have hsubM2 : CodeAt image (base + BitVec.ofNat 64 (4 * 125)) usR2Mid2 := by
-    simpa [usR2Mid2] using CodeAt.sub hcode 125 9 (by decide)
+  have hsubM2 : CodeAt image (base + BitVec.ofNat 64 (4 * 133)) usR2Mid2 := by
+    simpa [usR2Mid2] using CodeAt.sub hcode 133 9 (by decide)
   have hstM2 := symRun_reloc usSymR2Mid2 usIndepR2Mid2 hsubM2 u7 hu7pc'
     (by simp only [Result.obligs, usSymR2Mid2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hu7_19, and_true]; decide)
@@ -629,15 +629,15 @@ theorem us_region2_spec {image : Image} {base : Word}
       intro kv hkv; simp only [usSymR2Mid2.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
       subst hkv; intro heq; have h1 := congrArg BitVec.toNat heq
       simp only [Addr.eval, E.eval, BinOp.eval] at h1; change a.toNat = 0x1068 at h1; omega)]
-  have hu8pc : u8.pc = base + BitVec.ofNat 64 (4 * 134) := by
+  have hu8pc : u8.pc = base + BitVec.ofNat 64 (4 * 142) := by
     simp only [hu8, SymState.toState_pc, usSymR2Mid2.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf142 : fetch image u8 = some (.base (.JAL .x1 0x1ffcd0#21)) := by
-    rw [CodeAt.fetch_at hcode 134 _ us_jal_142 u8 hu8pc, dec_jal_142]
+  have hf142 : fetch image u8 = some (.base (.JAL .x1 0x1ffcb0#21)) := by
+    rw [CodeAt.fetch_at hcode 142 _ us_jal_142 u8 hu8pc, dec_jal_142]
   have hj142 := Steps.of_jal_ra hf142
-  set u8j := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1ffcd0#21) with hu8j
+  set u8j := (u8.setReg .x1 (u8.pc + 4#64)).setPC (u8.pc + signExtend21 0x1ffcb0#21) with hu8j
   have hu8j_pc : u8j.pc = base - 0x118#64 := by
-    change u8.pc + signExtend21 0x1ffcd0#21 = base - 0x118#64
-    rw [hu8pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 134) + signExtend21 0x1ffcd0#21 = -0x118#64 by decide,
+    change u8.pc + signExtend21 0x1ffcb0#21 = base - 0x118#64
+    rw [hu8pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 142) + signExtend21 0x1ffcb0#21 = -0x118#64 by decide,
       ← sub_eq_add_neg]
   have hmem_s8 : MemEqOutside [(0x1060, 0x1090)] s u8 := fun a ha => by
     have h0 := ha _ List.mem_cons_self
@@ -654,29 +654,29 @@ theorem us_region2_spec {image : Image} {base : Word}
           simp only [hu8, SymState.toState_getReg, usSymR2Mid2.res, RegFile.get, E.eval, BinOp.eval, hu7_8]; rfl)
       (by rw [hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp [hu8, usSymR2Mid2.res, RegFile.get, E.eval])
-  have hu9pc' : u9.pc = base + BitVec.ofNat 64 (4 * 135) := by
+  have hu9pc' : u9.pc = base + BitVec.ofNat 64 (4 * 143) := by
     rw [hu9pc, hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu8pc]
-    exact jal_ret_pc_eq hbase4 134 (by decide)
+    exact jal_ret_pc_eq hbase4 142 (by decide)
   have hu9_8 : u9.getReg .x8 = 0xa87#64 := by
     rw [hregL3 .x8 (by decide), hu8j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregM2 .x8 (by decide), hu7_8]
   -- `[143..146]` save `s6`, call `load_le_bytes(0xa9a, 8)`
-  have hsubM3 : CodeAt image (base + BitVec.ofNat 64 (4 * 135)) usR2Mid3 := by
-    simpa [usR2Mid3] using CodeAt.sub hcode 135 3 (by decide)
+  have hsubM3 : CodeAt image (base + BitVec.ofNat 64 (4 * 143)) usR2Mid3 := by
+    simpa [usR2Mid3] using CodeAt.sub hcode 143 3 (by decide)
   have hstM3 := symRun_reloc usSymR2Mid3 usIndepR2Mid3 hsubM3 u9 hu9pc'
     (by simp [Result.obligs, usSymR2Mid3.res, Oblig.all])
   set u10 := usSymR2Mid3.res.st.toState u9 _ with hu10
   have hregM3 : RegsPreserved [.x10, .x11, .x22] u9 u10 := SymState.regsPreserved (by decide) u9 _
   have hmemM3 : ∀ a, u10.getMem a = u9.getMem a := SymState.memEq_of_nil usMemR2Mid3 u9 _
-  have hu10pc : u10.pc = base + BitVec.ofNat 64 (4 * 138) := by
+  have hu10pc : u10.pc = base + BitVec.ofNat 64 (4 * 146) := by
     simp only [hu10, SymState.toState_pc, usSymR2Mid3.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf146 : fetch image u10 = some (.base (.JAL .x1 0x1ffcc0#21)) := by
-    rw [CodeAt.fetch_at hcode 138 _ us_jal_146 u10 hu10pc, dec_jal_146]
+  have hf146 : fetch image u10 = some (.base (.JAL .x1 0x1ffca0#21)) := by
+    rw [CodeAt.fetch_at hcode 146 _ us_jal_146 u10 hu10pc, dec_jal_146]
   have hj146 := Steps.of_jal_ra hf146
-  set u10j := (u10.setReg .x1 (u10.pc + 4#64)).setPC (u10.pc + signExtend21 0x1ffcc0#21) with hu10j
+  set u10j := (u10.setReg .x1 (u10.pc + 4#64)).setPC (u10.pc + signExtend21 0x1ffca0#21) with hu10j
   have hu10j_pc : u10j.pc = base - 0x118#64 := by
-    change u10.pc + signExtend21 0x1ffcc0#21 = base - 0x118#64
-    rw [hu10pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 138) + signExtend21 0x1ffcc0#21 = -0x118#64 by decide,
+    change u10.pc + signExtend21 0x1ffca0#21 = base - 0x118#64
+    rw [hu10pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 146) + signExtend21 0x1ffca0#21 = -0x118#64 by decide,
       ← sub_eq_add_neg]
   have hmem10j_8 : ∀ a, u10j.getMem a = u8.getMem a := fun a => by
     rw [hu10j, MachineState.getMem_setPC, MachineState.getMem_setReg, hmemM3, hmemL3,
@@ -690,12 +690,12 @@ theorem us_region2_spec {image : Image} {base : Word}
           simp only [hu10, SymState.toState_getReg, usSymR2Mid3.res, RegFile.get, E.eval, BinOp.eval, hu9_8]; rfl)
       (by rw [hu10j, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
           simp [hu10, usSymR2Mid3.res, RegFile.get, E.eval])
-  have hu11pc' : u11.pc = base + BitVec.ofNat 64 (4 * 139) := by
+  have hu11pc' : u11.pc = base + BitVec.ofNat 64 (4 * 147) := by
     rw [hu11pc, hu10j, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hu10pc]
-    exact jal_ret_pc_eq hbase4 138 (by decide)
+    exact jal_ret_pc_eq hbase4 146 (by decide)
   -- `[147..151]` save `s7` and init Region 0c registers
-  have hsubE : CodeAt image (base + BitVec.ofNat 64 (4 * 139)) usR2End := by
-    simpa [usR2End] using CodeAt.sub hcode 139 5 (by decide)
+  have hsubE : CodeAt image (base + BitVec.ofNat 64 (4 * 147)) usR2End := by
+    simpa [usR2End] using CodeAt.sub hcode 147 5 (by decide)
   have hstE := symRun_reloc usSymR2End usIndepR2End hsubE u11 hu11pc'
     (by simp [Result.obligs, usSymR2End.res, Oblig.all])
   set t := usSymR2End.res.st.toState u11 _ with ht

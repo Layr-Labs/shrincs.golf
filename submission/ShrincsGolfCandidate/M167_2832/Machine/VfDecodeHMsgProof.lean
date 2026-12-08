@@ -509,7 +509,7 @@ private theorem dhf_rk5_loop_spec {image : Image} {base : Word}
       exact hmem1 a (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; omega)
 
 /-- Complete specification of `CODE_decode_hmsg_fields` (`0x14a4`, 109 insns).
-    Writes only `[(0x10e0, 0x1240)]`, takes `269` steps / `302` cycles,
+    Writes only `[(0x10e0, 0x1240)]`, takes `268` steps / `301` cycles,
     and establishes `DigestInMem t (mkGoodDigestOfAns hAns) carryMsg`. -/
 theorem decodeHMsgFields_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_decode_hmsg_fields)

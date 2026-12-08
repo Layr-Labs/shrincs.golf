@@ -1,10 +1,11 @@
 import ShrincsGolf
+import ShrincsGolfCandidate.Trim2810.TailData
 import ShrincsGolfCandidate.M167_2832.Machine.Refines
 
 namespace ShrincsGolf.Challenge
 
 def submission : ShrincsGolf.Submission :=
-  ShrincsGolfCandidate.M167_2832.Machine.Images.submission
+  ShrincsGolfCandidate.Trim2810.TailData.submission
 
 theorem signature_bytes : submission.sizes.signature = 2810 := by
   unfold submission
@@ -17,12 +18,12 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 25124 := by
+    (submission.image .verify).byteSize = 25094 := by
   unfold submission
-  exact ShrincsGolfCandidate.M167_2832.Machine.Images.algorithm_bytes
+  exact ShrincsGolfCandidate.Trim2810.TailData.physical
 
 theorem certificate : ShrincsGolf.Certificate submission 562000 := by
   unfold submission
-  exact ShrincsGolfCandidate.M167_2832.Machine.Refines.certificate
+  exact ShrincsGolfCandidate.Trim2810.TailData.transfer ShrincsGolfCandidate.M167_2832.Machine.Refines.certificate
 
 end ShrincsGolf.Challenge

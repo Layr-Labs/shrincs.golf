@@ -106,7 +106,7 @@ theorem gd_htLeafAt_lt (gd : GoodDigest) {ly : Nat} (hly : ly < 4) : gd.htLeafAt
 
 theorem gd_posNat_lt (gd : GoodDigest) : gd.posNat < 2 ^ 38 := by
   unfold GoodDigest.posNat GoodDigest.htPos htPosToNat; dsimp only
-  have h0 : gd.lf0.val < 960 := gd.lf0.isLt
+  have h0 : gd.lf0.val < 992 := gd.lf0.isLt
   have h1 : gd.lf1.val < 960 := gd.lf1.isLt
   have h2 : gd.lf2.val < 512 := gd.lf2.isLt
   have h3 : gd.lf3.val < 422 := gd.lf3.isLt

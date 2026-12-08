@@ -29,10 +29,10 @@ set_option linter.unusedSimpArgs false
     SECTION 3: `decode_hmsg_fields` (109 insns) — Exact match to `DecodedHMsgAt`
     ============================================================================ -/
 
-private def dhf0       : List (BitVec 32) := CODE_decode_hmsg_fields.take 37
-private def dhf1       : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 37).take 17
-private def dhfLfLoop  : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 54).take 5
-private def dhfMid1    : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 59).take 15
+private def dhf0       : List (BitVec 32) := CODE_decode_hmsg_fields.take 38
+private def dhf1       : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 38).take 17
+private def dhfLfLoop  : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 55).take 5
+private def dhfMid1    : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 60).take 14
 private def dhfOwLoop  : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 74).take 8
 private def dhfRk01    : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 82).take 7
 private def dhfRk2Init : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 89).take 6
@@ -81,16 +81,16 @@ private theorem dhfPres3i : regFilePreserved [.x13, .x16] dhfRk3InitSym.res.st.r
 private theorem dhfMem2i : dhfRk2InitSym.res.st.mem = [] := rfl
 private theorem dhfMem3i : dhfRk3InitSym.res.st.mem = [] := rfl
 
-/-- Loop 1 (`dhf_lf_loop`, indices `54..58`): extracts `leaves[0..8]` from `w0 >>> 24`. -/
+/-- Loop 1 (`dhf_lf_loop`, indices `55..59`): extracts `leaves[0..8]` from `w0 >>> 24`. -/
 private theorem dhf_lf_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_decode_hmsg_fields) (w0 : Word) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 9) (s : MachineState),
-      s.pc = base + 0xd8#64 →
+      s.pc = base + 0xdc#64 →
       s.getReg .x14 = ADDR_LEAVES + 72#64 →
       s.getReg .x30 = w0 >>> (24 + 4 * k) →
       s.getReg .x31 = ADDR_LEAVES + BitVec.ofNat 64 (8 * k) →
       ∃ t, Steps image s (5 * (rem + 1)) (5 * (rem + 1)) t ∧
-        t.pc = base + 0xec#64 ∧
+        t.pc = base + 0xf0#64 ∧
         RegsPreserved [.x15, .x30, .x31] s t ∧
         MemEqOutside [(0x1120 + 8 * k, 0x1120 + 72)] s t ∧
         t.getReg .x31 = ADDR_LEAVES + 72#64 ∧
@@ -101,15 +101,15 @@ private theorem dhf_lf_loop {image : Image} {base : Word}
     intro k hkr s hpc h14 h30 h31
     have hk : k = 8 := by omega
     subst hk
-    have hblk := symRun_reloc dhfLfLoopSym dhfIndepLf (CodeAt.sub hcode 54 5 (by decide)) s hpc
+    have hblk := symRun_reloc dhfLfLoopSym dhfIndepLf (CodeAt.sub hcode 55 5 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, dhfLfLoopSym.res, Oblig.holds, Addr.eval, E.eval]
           rw [BitVec.add_zero, h31]; decide)
-    set t := dhfLfLoopSym.res.st.toState s (dhfLfLoopSym.res.pc.eval s + ((base + 0xd8#64) - 0x1000#64))
-    have ht_pc : t.pc = base + 0xec#64 := by
+    set t := dhfLfLoopSym.res.st.toState s (dhfLfLoopSym.res.pc.eval s + ((base + 0xdc#64) - 0x1000#64))
+    have ht_pc : t.pc = base + 0xf0#64 := by
       rw [SymState.toState_pc]; dsimp only [dhfLfLoopSym.res]
       rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [h31, h14]; decide)]
       dsimp only [E.eval]
-      exact bv_reloc_off base 0xd8#64 0x1014#64 0xec#64 (by decide)
+      exact bv_reloc_off base 0xdc#64 0x1014#64 0xf0#64 (by decide)
     refine ⟨t, hblk, ht_pc, regsPreserved_of_sym dhfPresLf s _, ?_, ?_, ?_⟩
     · apply SymState.memEqOutside
       intro kv hkv a ha; dsimp only [dhfLfLoopSym.res] at hkv
@@ -129,25 +129,25 @@ private theorem dhf_lf_loop {image : Image} {base : Word}
         bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
   | succ rem ih =>
     intro k hkr s hpc h14 h30 h31
-    have hblk := symRun_reloc dhfLfLoopSym dhfIndepLf (CodeAt.sub hcode 54 5 (by decide)) s hpc
+    have hblk := symRun_reloc dhfLfLoopSym dhfIndepLf (CodeAt.sub hcode 55 5 (by decide)) s hpc
       (by
         dsimp only [Result.obligs, Oblig.all, dhfLfLoopSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [BitVec.add_zero, h31]; refine accessValid_of_nat _ 8 ?_ ?_
         · simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_LEAVES, MEMORY_BYTES]; omega
         · simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_LEAVES]; omega)
-    set s1 := dhfLfLoopSym.res.st.toState s (dhfLfLoopSym.res.pc.eval s + ((base + 0xd8#64) - 0x1000#64))
+    set s1 := dhfLfLoopSym.res.st.toState s (dhfLfLoopSym.res.pc.eval s + ((base + 0xdc#64) - 0x1000#64))
     have hs1_31 : s1.getReg .x31 = ADDR_LEAVES + BitVec.ofNat 64 (8 * (k + 1)) := by
       rw [SymState.toState_getReg]; dsimp only [dhfLfLoopSym.res, RegFile.get, E.eval, BinOp.eval]
       rw [h31, BitVec.add_assoc]; congr 1
       rw [bv_ofNat_add, show 8 * k + 8 = 8 * (k + 1) by omega]
-    have hs1_pc : s1.pc = base + 0xd8#64 := by
+    have hs1_pc : s1.pc = base + 0xdc#64 := by
       rw [SymState.toState_pc]; dsimp only [dhfLfLoopSym.res]
       rw [sgEval_ite_true (by
         dsimp only [CmpOp.eval, E.eval, BinOp.eval]
         have hstep : s.getReg .x31 + 8#64 = ADDR_LEAVES + BitVec.ofNat 64 (8 * (k + 1)) := hs1_31
         rw [bv_ult_iff, hstep, h14]; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_LEAVES]; omega)]
       dsimp only [E.eval]
-      exact bv_reloc_off base 0xd8#64 0x1000#64 0xd8#64 (by decide)
+      exact bv_reloc_off base 0xdc#64 0x1000#64 0xdc#64 (by decide)
     have hs1_30 : s1.getReg .x30 = w0 >>> (24 + 4 * (k + 1)) := by
       rw [SymState.toState_getReg]; dsimp only [dhfLfLoopSym.res, RegFile.get, E.eval, BinOp.eval]
       rw [sh_4, h30]; apply BitVec.eq_of_toNat_eq
@@ -472,14 +472,14 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
   have hbase_ro : (0xfff900#64 : Word) = DATA_BASE + RO_HMSG_CONSTS := by decide
   have hbase_ho : (0x1040#64 : Word) = ADDR_HOUT := by decide
   have hbase_pos : (0x10e0#64 : Word) = ADDR_POS := by decide
-  -- Block 0: 0..36 (writes ADDR_POS+40, +8, +16, +24, +32)
-  have hblk0 := symRun_reloc dhf0Sym dhfIndep0 (CodeAt.sub hcode 0 37 (by decide)) s
+  -- Block 0: 0..37 (writes ADDR_POS+40, +8, +16, +24, +32)
+  have hblk0 := symRun_reloc dhf0Sym dhfIndep0 (CodeAt.sub hcode 0 38 (by decide)) s
     (by rw [hpc]; simp)
     (by dsimp only [Result.obligs, Oblig.all, dhf0Sym.res, Oblig.holds, Addr.eval, E.eval]; try decide)
   set s1 := dhf0Sym.res.st.toState s (dhf0Sym.res.pc.eval s + ((base + 0#64) - 0x1000#64))
-  have hs1_pc : s1.pc = base + 0x94#64 := by
+  have hs1_pc : s1.pc = base + 0x98#64 := by
     rw [SymState.toState_pc]; dsimp only [dhf0Sym.res, E.eval]
-    rw [BitVec.add_zero]; exact bv_reloc_pc0 base 0x94#64
+    rw [BitVec.add_zero]; exact bv_reloc_pc0 base 0x98#64
   have hs1_mem : MemEqOutside [(0x10e8, 0x1110)] s s1 := by
     apply SymState.memEqOutside
     intro kv hkv a ha; dsimp only [dhf0Sym.res] at hkv
@@ -488,11 +488,11 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
       (intro heq; subst heq; rcases ha _ (List.mem_cons_self ..) with h | h <;> simp [Addr.eval] at h)
   have hrem58_lt : hMsgRem58 ans < 2 ^ 64 := by have := (hMsgW1 ans).isLt; unfold hMsgRem58; omega
   have hmb_lt : HMSG_M1_BASE < 2 ^ 64 := by decide
-  have hpos_def : HMSG_POS_ODD = 189900 := rfl
+  have hpos_def : HMSG_POS_ODD = 196230 := rfl
   have hn0_def : BGS_N0 = 512 := rfl
   have hnl_def : BGS_NL = 512 := rfl
   have hv1_lt : hMsgRem58 ans % HMSG_M1_BASE < HMSG_M1_BASE := Nat.mod_lt _ (by decide)
-  have hpos_lt : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD < 189900 := Nat.mod_lt _ (by decide)
+  have hpos_lt : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD < 196230 := Nat.mod_lt _ (by decide)
   have hrks_lt : (hMsgRem58 ans % HMSG_M1_BASE) / HMSG_POS_ODD < BGS_N0 * BGS_NL := by
     have hmb : HMSG_M1_BASE = HMSG_POS_ODD * (BGS_N0 * BGS_NL) := by decide
     rw [hmb] at hv1_lt; exact (Nat.div_lt_iff_lt_mul (by decide : 0 < HMSG_POS_ODD)).mpr (by rw [Nat.mul_comm]; exact hv1_lt)
@@ -531,33 +531,34 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     rw [SymState.toState_getReg]; dsimp only [dhf0Sym.res, RegFile.get, E.eval, BinOp.eval]
     simp only [sh_5, show (6#64 : Word).toNat % 64 = 6 from rfl, sh_19]
     rw [hs1_v1, hs1_posHi, hbase_ho, hout.1, BitVec.or_comm]
-    have hhi : rv64_remu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 30#64 =
-        BitVec.ofNat 64 (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) % 30) := by
+    have hhi : rv64_remu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 31#64 =
+        BitVec.ofNat 64 (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) % 31) := by
       apply BitVec.eq_of_toNat_eq
       rw [rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt (by omega),
-        show (30#64 : Word).toNat = 30 by decide, bv_ofNat_toNat_of_lt (by omega)]
+        show (31#64 : Word).toNat = 31 by decide, bv_ofNat_toNat_of_lt (by omega)]
     have hlo : hMsgW0 ans &&& 31#64 = BitVec.ofNat 64 ((hMsgW0 ans).toNat % 32) := by
       apply BitVec.eq_of_toNat_eq
       rw [show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
         bv_and_mask_toNat _ 5 (by decide), bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
-    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 5) (show (hMsgW0 ans).toNat % 32 < 2 ^ 5 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) (by decide : 0 < 30); omega)]
+    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 5) (show (hMsgW0 ans).toNat % 32 < 2 ^ 5 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) (by decide : 0 < 31); omega)]
     congr 1; simp only [gd, mkGoodDigestOfAns, hMsgRem58]; omega
   have hs1_16 : s1.getReg .x16 = BitVec.ofNat 64 gd.lf1.val := by
     rw [SymState.toState_getReg]; dsimp only [dhf0Sym.res, RegFile.get, E.eval, BinOp.eval]
     simp only [sh_5, show (6#64 : Word).toNat % 64 = 6 from rfl, sh_19]
     rw [hs1_v1, hs1_posHi, hbase_ho, hout.1, BitVec.or_comm]
-    have hhi : rv64_remu (rv64_divu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 30#64) 30#64 =
-        BitVec.ofNat 64 ((((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / 30) % 30) := by
+    have hhi : rv64_remu (rv64_divu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 31#64) 30#64 =
+        BitVec.ofNat 64 ((((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / 31) % 30) := by
       apply BitVec.eq_of_toNat_eq
       rw [rv64_remu_toNat _ _ (by decide), rv64_divu_toNat _ _ (by decide),
-        bv_ofNat_toNat_of_lt (by omega), show (30#64 : Word).toNat = 30 by decide,
+        bv_ofNat_toNat_of_lt (by omega), show (31#64 : Word).toNat = 31 by decide,
+        show (30#64 : Word).toNat = 30 by decide,
         bv_ofNat_toNat_of_lt (by omega)]
     have hlo : (hMsgW0 ans >>> 5) &&& 31#64 = BitVec.ofNat 64 ((hMsgW0 ans).toNat / 32 % 32) := by
       apply BitVec.eq_of_toNat_eq
       rw [show (31#64 : Word) = BitVec.ofNat 64 (2 ^ 5 - 1) from rfl,
         bv_and_mask_toNat _ 5 (by decide), bv_shr_toNat,
         bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
-    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 5) (show (hMsgW0 ans).toNat / 32 % 32 < 2 ^ 5 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / 30) (by decide : 0 < 30); omega)]
+    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 5) (show (hMsgW0 ans).toNat / 32 % 32 < 2 ^ 5 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / 31) (by decide : 0 < 30); omega)]
     congr 1; simp only [gd, mkGoodDigestOfAns, hMsgRem58]; omega
   have hs1_29 : s1.getReg .x29 = BitVec.ofNat 64 gd.lf2.val := by
     rw [SymState.toState_getReg]; dsimp only [dhf0Sym.res, RegFile.get, E.eval, BinOp.eval]
@@ -569,18 +570,19 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     rw [SymState.toState_getReg]; dsimp only [dhf0Sym.res, RegFile.get, E.eval, BinOp.eval]
     simp only [show (1#64 : Word).toNat % 64 = 1 from rfl, show (6#64 : Word).toNat % 64 = 6 from rfl, sh_19]
     rw [hs1_v1, hs1_posHi, hbase_ho, hout.1, BitVec.or_comm]
-    have hhi : rv64_divu (rv64_divu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 30#64) 30#64 =
-        BitVec.ofNat 64 ((((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (30 * 30)) % 211) := by
+    have hhi : rv64_divu (rv64_divu (BitVec.ofNat 64 ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD)) 31#64) 30#64 =
+        BitVec.ofNat 64 ((((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (31 * 30)) % 211) := by
       apply BitVec.eq_of_toNat_eq
       rw [rv64_divu_toNat _ _ (by decide), rv64_divu_toNat _ _ (by decide),
-        bv_ofNat_toNat_of_lt (by omega), show (30#64 : Word).toNat = 30 by decide,
-        Nat.div_div_eq_div_mul, Nat.mod_eq_of_lt (by omega : ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (30 * 30) < 211), bv_ofNat_toNat_of_lt (by omega)]
+        bv_ofNat_toNat_of_lt (by omega), show (31#64 : Word).toNat = 31 by decide,
+        show (30#64 : Word).toNat = 30 by decide,
+        Nat.div_div_eq_div_mul, Nat.mod_eq_of_lt (by omega : ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (31 * 30) < 211), bv_ofNat_toNat_of_lt (by omega)]
     have hlo : (hMsgW0 ans >>> 19) &&& 1#64 = BitVec.ofNat 64 ((hMsgW0 ans).toNat / 2 ^ 19 % 2) := by
       apply BitVec.eq_of_toNat_eq
       rw [show (1#64 : Word) = BitVec.ofNat 64 (2 ^ 1 - 1) from rfl,
         bv_and_mask_toNat _ 1 (by decide), bv_shr_toNat,
         bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
-    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 1) (show (hMsgW0 ans).toNat / 2 ^ 19 % 2 < 2 ^ 1 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (30 * 30)) (by decide : 0 < 211); omega)]
+    rw [hhi, hlo]; rw [bv_or_shift_eq_add (k := 1) (show (hMsgW0 ans).toNat / 2 ^ 19 % 2 < 2 ^ 1 from Nat.mod_lt _ (by decide)) (by decide) (by have := Nat.mod_lt (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (31 * 30)) (by decide : 0 < 211); omega)]
     congr 1; simp only [gd, mkGoodDigestOfAns, hMsgRem58]; omega
   have hs1_lf : ∀ l < 4, s1.getMem (ADDR_POS + BitVec.ofNat 64 (8 + 8 * l)) = BitVec.ofNat 64 (gd.htLeafAt l) := by
     intro l hl
@@ -596,14 +598,14 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     rw [SymState.toState_getMem]; dsimp only [dhf0Sym.res]
     rw [sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide), sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide), sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide),
       sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide), sgMemEval_cons_eq (by dsimp only [Addr.eval]; decide)]; exact ha0
-  -- Block 1: 37..53 (packs pos at ADDR_POS, writes uInit at ADDR_UINIT, sets up lf loop)
-  have hblk1 := symRun_reloc dhf1Sym dhfIndep1 (CodeAt.sub hcode 37 17 (by decide)) s1 hs1_pc
+  -- Block 1: 38..54 (packs pos at ADDR_POS, writes uInit at ADDR_UINIT, sets up lf loop)
+  have hblk1 := symRun_reloc dhf1Sym dhfIndep1 (CodeAt.sub hcode 38 17 (by decide)) s1 hs1_pc
     (by dsimp only [Result.obligs, Oblig.all, dhf1Sym.res, Oblig.holds, Addr.eval, E.eval]
         rw [BitVec.add_zero, hs1_7]; decide)
-  set s2 := dhf1Sym.res.st.toState s1 (dhf1Sym.res.pc.eval s1 + ((base + 0x94#64) - 0x1000#64))
-  have hs2_pc : s2.pc = base + 0xd8#64 := by
+  set s2 := dhf1Sym.res.st.toState s1 (dhf1Sym.res.pc.eval s1 + ((base + 0x98#64) - 0x1000#64))
+  have hs2_pc : s2.pc = base + 0xdc#64 := by
     rw [SymState.toState_pc]; dsimp only [dhf1Sym.res, E.eval]
-    exact bv_reloc_off base 0x94#64 0x1044#64 0xd8#64 (by decide)
+    exact bv_reloc_off base 0x98#64 0x1044#64 0xdc#64 (by decide)
   have hs2_mem1 : MemEqOutside [(0x10e0, 0x10e8), (0x1110, 0x1118)] s1 s2 := by
     apply SymState.memEqOutside
     intro kv hkv a ha; dsimp only [dhf1Sym.res] at hkv
@@ -617,7 +619,7 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
     rw [sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide),
       sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [BitVec.add_zero, hs1_7])]
     dsimp only [E.eval, BinOp.eval]; rw [sh_10, sh_20, sh_29, hs1_15, hs1_16, hs1_29, hs1_17]
-    have h0 : gd.lf0.val < 960 := gd.lf0.isLt
+    have h0 : gd.lf0.val < 992 := gd.lf0.isLt
     have h1 : gd.lf1.val < 960 := gd.lf1.isLt
     have h2 : gd.lf2.val < 512 := gd.lf2.isLt
     have h3 : gd.lf3.val < 422 := gd.lf3.isLt
@@ -640,14 +642,14 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
       (by rw [SymState.toState_getReg]; dsimp only [dhf1Sym.res, RegFile.get, E.eval]; rfl)
       (by rw [SymState.toState_getReg]; dsimp only [dhf1Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [sh_24, hs1_11])
       (by rw [SymState.toState_getReg]; dsimp only [dhf1Sym.res, RegFile.get, E.eval]; rfl)
-  -- Block Mid1: 59..73 (leaves[9..11], owners[0], sets up ow loop)
-  have hblkM1 := symRun_reloc dhfMid1Sym dhfIndepM1 (CodeAt.sub hcode 59 15 (by decide)) s3 hs3_pc
+  -- Block Mid1: 60..73 (leaves[9..11], owners[0], sets up ow loop)
+  have hblkM1 := symRun_reloc dhfMid1Sym dhfIndepM1 (CodeAt.sub hcode 60 14 (by decide)) s3 hs3_pc
     (by dsimp only [Result.obligs, Oblig.all, dhfMid1Sym.res, Oblig.holds, Addr.eval, E.eval]
         rw [BitVec.add_zero, hs3_31]; decide)
-  set s4 := dhfMid1Sym.res.st.toState s3 (dhfMid1Sym.res.pc.eval s3 + ((base + 0xec#64) - 0x1000#64))
+  set s4 := dhfMid1Sym.res.st.toState s3 (dhfMid1Sym.res.pc.eval s3 + ((base + 0xf0#64) - 0x1000#64))
   have hs4_pc : s4.pc = base + 0x128#64 := by
     rw [SymState.toState_pc]; dsimp only [dhfMid1Sym.res, E.eval]
-    exact bv_reloc_off base 0xec#64 0x103c#64 0x128#64 (by decide)
+    exact bv_reloc_off base 0xf0#64 0x1038#64 0x128#64 (by decide)
   have hs4_mem3 : MemEqOutside [(0x1168, 0x1188)] s3 s4 := by
     apply SymState.memEqOutside
     intro kv hkv a ha; dsimp only [dhfMid1Sym.res] at hkv
@@ -690,12 +692,10 @@ theorem decodeHMsgFields_spec {image : Image} {base : Word}
       · rw [sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide),
           sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [hs3_31]; decide),
           sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs3_31]; decide)]
-        dsimp only [E.eval, BinOp.eval]; rw [show (0#64 : Word).toNat % 64 = 0 from rfl, hs3_12]; apply BitVec.eq_of_toNat_eq
+        dsimp only [E.eval, BinOp.eval]; rw [hs3_12]; apply BitVec.eq_of_toNat_eq
         rw [show (15#64 : Word) = BitVec.ofNat 64 (2 ^ 4 - 1) from rfl,
-          bv_and_mask_toNat _ 4 (by decide), bv_shr_toNat,
-          bv_ofNat_toNat_of_lt (show gd.leaf 10 < 2 ^ 64 from lt_trans (gd.leaves0 ⟨10, by decide⟩).isLt (by decide))]
-        change (hMsgW1 ans).toNat / 1 % 16 = (hMsgW1 ans).toNat % 16
-        rw [Nat.div_one]
+          bv_and_mask_toNat _ 4 (by decide),
+          bv_ofNat_toNat_of_lt (show gd.leaf 10 < 2 ^ 64 from lt_trans (gd.leaves0 ⟨10, by decide⟩).isLt (by decide))]; rfl
       · rw [sgMemEval_cons_ne (by dsimp only [Addr.eval]; decide),
           sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hs3_31]; decide)]
         dsimp only [E.eval, BinOp.eval]; rw [sh_4, hs3_12]; apply BitVec.eq_of_toNat_eq

@@ -267,7 +267,7 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧ t.getReg .x12 = 0x1040#64 ∧
       hashInput t = wirePrfMsg skPrf msg ∧
       RodataAt t ∧ SkSeedInMem t skSeed ∧ MsgInMem t msg ∧ L3HeapInMem t l3Heap ∧ TopTargetInMem t l3Heap ∧
-      Dp0TableAt t ADDR_DP0_A 11 43 410 ∧ Dp0TableAt t ADDR_DP0_B 11 64 536 ∧ CumATableAt t ∧
+      Dp0TableAt t ADDR_DP0_A 11 43 410 ∧ Dp0TableAt t ADDR_DP0_B 11 64 535 ∧ CumATableAt t ∧
       BadL3InMem t [] ∧ BadL2InMem t [] := by
   have hL : NodeAt s 0x50040#64 l3Heap.topLeft := by
     have h := (hl3.2 8 (by decide)).2 0 (by decide)
@@ -403,7 +403,7 @@ private theorem sg_setup_mid {image : Image} (hc : SignCode image)
   have hs11r : RegsPreserved [.x1] s10 s11 := fun r hr => by
     dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by simp [h]))]
   obtain ⟨stB, cycB, s12, hstB, hcycB, hs12pc, hs12pr11, hs12m11, hs12_dpB⟩ :=
-    buildDp0Only_spec hc.dp0 11 64 536 (by decide) (by decide) (by decide) (by decide) (by decide)
+    buildDp0Only_spec hc.dp0 11 64 535 (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) s11 (by dsimp only [s11, MachineState.setPC]; rw [hs10pc]; decide)
       (dp0Zeroed_of_memEqOutside
         (dp0Zeroed_of_memEqOutside hzB hs7m (by decide) (fun r hr => by simp at hr; subst hr; right; decide))
@@ -718,7 +718,7 @@ private theorem sign_execSim_parsed (sk : SecretKey) (msg : Message) :
                 have hft : fetch signImage t = some (.base .ECALL) := by
                   rw [CodeAt.fetch_at hc.sg 181 0x00000073#32 rfl t (by rw [htpc]; decide), decode_ecall]
                 have htbuf : Encodable ps → readOutput submission.sizes submission.layout .sign t = encodeSig ps := fun henc => by
-                  have hrb : readBuffer t 0x50 2812 = readBuffer u9 0x50 2812 := by
+                  have hrb : readBuffer t 0x50 2811 = readBuffer u9 0x50 2811 := by
                     unfold readBuffer; apply congrArg (BitVec.ofNat _)
                     apply Finset.sum_congr rfl; intro i _
                     unfold MachineState.getByte; rw [htm]

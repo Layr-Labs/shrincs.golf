@@ -41,9 +41,9 @@ private theorem probEvent_eq_ev_ind' {α : Type} (mx : ProbComp α) (P : α → 
 
 /-- Per-layer failure thresholds certifying `HT_INST - ∑ bwL l * (prT l - 1) ≥ M_PR`. -/
 def prT : Fin 4 → Nat
-  | 0 => 81200
-  | 1 => 200
-  | 2 => 18
+  | 0 => 3608
+  | 1 => 164
+  | 2 => 12
   | 3 => 1
 
 /-- Path-rejection key-failure budget `2^-160`. -/

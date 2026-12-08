@@ -31,7 +31,7 @@ open scoped BigOperators ENNReal
 set_option maxHeartbeats 1200000
 set_option linter.constructorNameAsVariable false
 
-/-! ### 1. Mixed-Radix `HTPos` Prefix Bijection (`N = [960, 960, 512, 422]`) -/
+/-! ### 1. Mixed-Radix `HTPos` Prefix Bijection (`N = [992, 960, 512, 422]`) -/
 
 /-- Number of valid layer-`l` HT prefixes at each layer. -/
 def nL : Nat → Nat
@@ -43,9 +43,9 @@ def nL : Nat → Nat
 /-- Number of `HTPos` positions under one layer-`l` prefix (`nL l * bwL l = HT_INST`). -/
 def bwL : Nat → Nat
   | 0 => 1
-  | 1 => 960
-  | 2 => 960 * 960
-  | _ => 960 * 960 * 512
+  | 1 => 992
+  | 2 => 992 * 960
+  | _ => 992 * 960 * 512
 
 /-- Block width of `(l, x)`. -/
 def bw (b : Nat × Nat) : Nat := bwL b.1
@@ -56,7 +56,7 @@ theorem nL_mul_bwL {l : Nat} (hl : l < D_LAYERS) : nL l * bwL l = HT_INST := by
 
 /-- Layer-`l` prefix index in `0 .. nL l - 1` for `p : HTPos`. -/
 def posPref : Nat → HTPos → Nat
-  | 0, (l0, l1, l2, l3) => l0.val + 960 * (l1.val + 960 * (l2.val + 512 * l3.val))
+  | 0, (l0, l1, l2, l3) => l0.val + 992 * (l1.val + 960 * (l2.val + 512 * l3.val))
   | 1, (_, l1, l2, l3) => l1.val + 960 * (l2.val + 512 * l3.val)
   | 2, (_, _, l2, l3) => l2.val + 512 * l3.val
   | _, (_, _, _, l3) => l3.val
@@ -71,10 +71,10 @@ theorem posPref_lt {l : Nat} (hl : l < D_LAYERS) (p : HTPos) : posPref l p < nL 
 /-- Canonical representative `HTPos` of layer-`l` prefix `x < nL l`. -/
 def repPos : Nat → Nat → HTPos
   | 0, x =>
-      (⟨x % 960, Nat.mod_lt _ (by decide)⟩,
-       ⟨(x / 960) % 960, Nat.mod_lt _ (by decide)⟩,
-       ⟨(x / (960 * 960)) % 512, Nat.mod_lt _ (by decide)⟩,
-       ⟨(x / (960 * 960 * 512)) % 422, Nat.mod_lt _ (by decide)⟩)
+      (⟨x % 992, Nat.mod_lt _ (by decide)⟩,
+       ⟨(x / 992) % 960, Nat.mod_lt _ (by decide)⟩,
+       ⟨(x / (992 * 960)) % 512, Nat.mod_lt _ (by decide)⟩,
+       ⟨(x / (992 * 960 * 512)) % 422, Nat.mod_lt _ (by decide)⟩)
   | 1, x =>
       (⟨0, by decide⟩,
        ⟨x % 960, Nat.mod_lt _ (by decide)⟩,
@@ -95,9 +95,9 @@ theorem posPref_repPos {l x : Nat} (hl : l < D_LAYERS) (hx : x < nL l) :
 
 theorem posPref0_inj {p q : HTPos} (h : posPref 0 p = posPref 0 q) : p = q := by
   rcases p with ⟨a0, a1, a2, a3⟩; rcases q with ⟨b0, b1, b2, b3⟩
-  have ha0 : a0.val < 960 := a0.isLt; have ha1 : a1.val < 960 := a1.isLt
+  have ha0 : a0.val < 992 := a0.isLt; have ha1 : a1.val < 960 := a1.isLt
   have ha2 : a2.val < 512 := a2.isLt; have ha3 : a3.val < 422 := a3.isLt
-  have hb0 : b0.val < 960 := b0.isLt; have hb1 : b1.val < 960 := b1.isLt
+  have hb0 : b0.val < 992 := b0.isLt; have hb1 : b1.val < 960 := b1.isLt
   have hb2 : b2.val < 512 := b2.isLt; have hb3 : b3.val < 422 := b3.isLt
   simp only [posPref] at h
   refine Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Prod.ext (Fin.ext ?_) (Fin.ext ?_))) <;>
@@ -151,7 +151,7 @@ theorem card_posPref_le (l x : Nat) (hl : l < D_LAYERS) :
         left_inv := fun ⟨p, hp⟩ => Subtype.ext (posPref0_inj (by rw [posPref_repPos (by decide) hx, hp]))
         right_inv := fun () => rfl }
       rw [Fintype.card_congr e]; simp [bwL]
-    · let e : {p : HTPos // posPref 1 p = x} ≃ Fin 960 := {
+    · let e : {p : HTPos // posPref 1 p = x} ≃ Fin 992 := {
         toFun := fun ⟨p, _⟩ => p.1
         invFun := fun a0 =>
           let r := repPos 1 x
@@ -165,7 +165,7 @@ theorem card_posPref_le (l x : Nat) (hl : l < D_LAYERS) :
             (dsimp only; omega)
         right_inv := fun _ => rfl }
       rw [Fintype.card_congr e]; simp [bwL]
-    · let e : {p : HTPos // posPref 2 p = x} ≃ Fin 960 × Fin 960 := {
+    · let e : {p : HTPos // posPref 2 p = x} ≃ Fin 992 × Fin 960 := {
         toFun := fun ⟨p, _⟩ => (p.1, p.2.1)
         invFun := fun (a0, a1) =>
           let r := repPos 2 x
@@ -178,7 +178,7 @@ theorem card_posPref_le (l x : Nat) (hl : l < D_LAYERS) :
             (dsimp only; omega)
         right_inv := fun _ => rfl }
       rw [Fintype.card_congr e]; simp [bwL]
-    · let e : {p : HTPos // posPref 3 p = x} ≃ Fin 960 × Fin 960 × Fin 512 := {
+    · let e : {p : HTPos // posPref 3 p = x} ≃ Fin 992 × Fin 960 × Fin 512 := {
         toFun := fun ⟨p, _⟩ => (p.1, p.2.1, p.2.2.1)
         invFun := fun (a0, a1, a2) =>
           let r := repPos 3 x
@@ -292,7 +292,7 @@ theorem layerFails_congr_pref (h : Hash) (skSeed : BitVec 128) {l : Nat} (hl : l
 theorem layerFails_3_iff (h : Hash) (skSeed : BitVec 128) (p : HTPos) :
     layerFails h skSeed 3 p ↔ htLayerFails3 h skSeed p.2.2.2.val := by
   rcases p with ⟨l0, l1, l2, l3⟩
-  have h0 : l0.val < 960 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
+  have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
   have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 422 := l3.isLt
   have ht3 : htTree 3 (htPosToNat (l0, l1, l2, l3)) = 0 := by
     simp only [htTree, htPosToNat, htBitOffset, htHeight]; omega
@@ -306,7 +306,7 @@ theorem layerFails_3_iff (h : Hash) (skSeed : BitVec 128) (p : HTPos) :
 theorem layerFails_2_iff (h : Hash) (skSeed : BitVec 128) (p : HTPos) :
     layerFails h skSeed 2 p ↔ htLayerFails2 h skSeed p.2.2.2.val p.2.2.1.val := by
   rcases p with ⟨l0, l1, l2, l3⟩
-  have h0 : l0.val < 960 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
+  have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
   have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 422 := l3.isLt
   have ht2 : htTree 2 (htPosToNat (l0, l1, l2, l3)) = l3.val := by
     simp only [htTree, htPosToNat, htBitOffset, htHeight]; omega
@@ -898,20 +898,20 @@ theorem sum_Pats_succ (m : MemoPR) (n : Nat) (f : List (Nat × Nat) → ENNReal)
     obtain ⟨_, _, rfl⟩ := h1; obtain ⟨_, _, h⟩ := h2
     exact hne (List.cons.inj h).1.symm
 
-/-- Fresh-layer weight `≥ HT_INST · qq l` (`[742, 742, 186, 1]`; `HT_INST · 2^(-htPrBits l)` rounded up,
+/-- Fresh-layer weight `≥ HT_INST · qq l` (`[767, 767, 192, 1]`; `HT_INST · 2^(-htPrBits l)` rounded up,
     plus one unit wherever it is an exact integer, so the skip-cap term of `qq` fits). -/
 def freshLayerWt : Nat → Nat
-  | 0 => 742
-  | 1 => 742
-  | 2 => 186
+  | 0 => 767
+  | 1 => 767
+  | 2 => 192
   | _ => 1
 
 /-- Integer potential for `REJ_CAP = 15`:
-    `944 = 15 + 742 + 186 + 1` (repeat weight of `≤ 15` layer-0 blocks + fresh layers `0, 2, 3`),
-    `960 * j` (repeats of `j` layer-1 blocks), `742` (fresh layer 1). -/
+    `975 = 15 + 767 + 192 + 1` (repeat weight of `≤ 15` layer-0 blocks + fresh layers `0, 2, 3`),
+    `992 * j` (repeats of `j` layer-1 blocks), `767` (fresh layer 1). -/
 def Ncap : Nat → Nat → Nat
   | 0, _ => 1
-  | n + 1, j => (944 + 960 * j) * Ncap n j + 742 * Ncap n (j + 1)
+  | n + 1, j => (975 + 992 * j) * Ncap n j + 767 * Ncap n (j + 1)
 
 /-- Per-block failure mass under the skip rule (B): counter exhaustion of the signer decoder plus the
     `SKIP_K + 1` skipped hits before the first skip-valid hit. -/
@@ -1024,7 +1024,7 @@ theorem nL_bwL_qq_le {l : Nat} (hl : l < D_LAYERS) :
 open Classical in
 theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Nat),
     (∀ b ∈ D, b.1 = 2 → b.2 ∈ m.b2) → (∀ b ∈ D, b.1 = 3 → b.2 ∈ m.b3) → (∀ b ∈ D, b.1 < D_LAYERS) →
-    WD D + n ≤ 960 * j + 16 →
+    WD D + n ≤ 992 * j + 16 →
     ∑ β ∈ Pats m n, (β.map (fun b => (bw b : ENNReal))).prod * qpow D β ≤ (Ncap n j : ENNReal) := by
   intro n
   induction n with
@@ -1052,7 +1052,7 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         intro x hx; rcases Finset.mem_insert.mp hx with rfl | hxD
         · exact hbl
         · exact hL x hxD
-      have hW' : WD (insert b D) + n ≤ 960 * j' b + 16 := by
+      have hW' : WD (insert b D) + n ≤ 992 * j' b + 16 := by
         by_cases hbD : b ∈ D
         · rw [Finset.insert_eq_of_mem hbD]
           have : j' b = j := if_neg (fun h => h.1 hbD)
@@ -1064,7 +1064,7 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
             rw [this, if_pos (by omega), hbw]; omega
           · by_cases h1 : b.1 = 1
             · have : j' b = j + 1 := if_pos ⟨hbD, h1⟩
-              have hbw : bw b = 960 := by unfold bw; rw [h1]; rfl
+              have hbw : bw b = 992 := by unfold bw; rw [h1]; rfl
               rw [this, if_pos (by omega), hbw]; omega
             · have : j' b = j := if_neg (fun h => h1 h.2)
               rw [this, if_neg (by omega)]; omega
@@ -1081,7 +1081,7 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
     rw [← Finset.sum_filter_add_sum_filter_not (Blocks.filter (okB m)) (fun b => b ∈ D)]
     have hrep : ∑ b ∈ (Blocks.filter (okB m)).filter (fun b => b ∈ D),
         (bw b : ENNReal) * (if b ∈ D then 1 else qq b.1) * (Ncap n (j' b) : ENNReal) ≤
-          ((960 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
+          ((992 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
       have hsub : (Blocks.filter (okB m)).filter (fun b => b ∈ D) ⊆ D.filter (fun b => b.1 < 2) := by
         intro b hb
         obtain ⟨hbM, hbD⟩ := Finset.mem_filter.mp hb
@@ -1103,8 +1103,8 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         _ ≤ ∑ b ∈ D.filter (fun b => b.1 < 2), (bw b : ENNReal) * (Ncap n j : ENNReal) :=
             Finset.sum_le_sum_of_subset hsub
         _ = (WD D : ENNReal) * (Ncap n j : ENNReal) := by rw [← Finset.sum_mul, WD, Nat.cast_sum]
-        _ ≤ ((960 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
-            gcongr; exact_mod_cast (show WD D ≤ 960 * j + 15 by omega)
+        _ ≤ ((992 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) := by
+            gcongr; exact_mod_cast (show WD D ≤ 992 * j + 15 by omega)
     have hfresh : ∑ b ∈ (Blocks.filter (okB m)).filter (fun b => ¬ b ∈ D),
         (bw b : ENNReal) * (if b ∈ D then 1 else qq b.1) * (Ncap n (j' b) : ENNReal) ≤
           ∑ b ∈ Blocks, (bwL b.1 : ENNReal) * qq b.1 * (Ncap n (if b.1 = 1 then j + 1 else j) : ENNReal) := by
@@ -1122,8 +1122,8 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         _ ≤ _ := Finset.sum_le_sum_of_subset ((Finset.filter_subset _ _).trans (Finset.filter_subset _ _))
     have hBl : ∑ b ∈ Blocks, (bwL b.1 : ENNReal) * qq b.1 *
         (Ncap n (if b.1 = 1 then j + 1 else j) : ENNReal) ≤
-          742 * (Ncap n j : ENNReal) + 742 * (Ncap n (j + 1) : ENNReal) +
-          186 * (Ncap n j : ENNReal) + 1 * (Ncap n j : ENNReal) := by
+          767 * (Ncap n j : ENNReal) + 767 * (Ncap n (j + 1) : ENNReal) +
+          192 * (Ncap n j : ENNReal) + 1 * (Ncap n j : ENNReal) := by
       rw [sum_Blocks (fun l => (bwL l : ENNReal) * qq l * (Ncap n (if l = 1 then j + 1 else j) : ENNReal))]
       calc ∑ l ∈ Finset.range D_LAYERS, (nL l : ENNReal) * ((bwL l : ENNReal) * qq l *
             (Ncap n (if l = 1 then j + 1 else j) : ENNReal))
@@ -1135,9 +1135,9 @@ theorem patsum_le : ∀ (n : Nat) (m : MemoPR) (D : Finset (Nat × Nat)) (j : Na
         _ = _ := by
             simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, D_LAYERS, freshLayerWt]
             norm_num
-    calc _ ≤ ((960 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) +
-          (742 * (Ncap n j : ENNReal) + 742 * (Ncap n (j + 1) : ENNReal) +
-           186 * (Ncap n j : ENNReal) + 1 * (Ncap n j : ENNReal)) := add_le_add hrep (hfresh.trans hBl)
+    calc _ ≤ ((992 * j + 15 : Nat) : ENNReal) * (Ncap n j : ENNReal) +
+          (767 * (Ncap n j : ENNReal) + 767 * (Ncap n (j + 1) : ENNReal) +
+           192 * (Ncap n j : ENNReal) + 1 * (Ncap n j : ENNReal)) := add_le_add hrep (hfresh.trans hBl)
       _ = (Ncap (n + 1) j : ENNReal) := by simp only [Ncap]; push_cast; ring
 
 attribute [irreducible] Pats Blocks

@@ -385,7 +385,7 @@ def htSibCost : Nat → Nat
   | _ => 0
 
 def htTreeCost : Nat → Nat
-  | 0 => 895258
+  | 0 => 924858
   | 1 => 895258
   | 2 => 648458
   | _ => 516

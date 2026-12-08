@@ -2,7 +2,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesData
 import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 
 /-!
-# `M167_2832` RV64IM Program Images (`S = 2812 B`, `A = 22288 B`)
+# `M167_2832` RV64IM Program Images (`S = 2811 B`, `A = 22288 B`)
 
 - `keygenImage`: 442 instructions (1768 B), `data = []` (0 B).
 - `verifyImage`: 1606 instructions (6424 B) + 2296 B RODATA (8720 B).
@@ -28,7 +28,7 @@ def m167Images : Program → Image
 
 def submission : Submission := ⟨m167Sizes, m167Layout, m167Images⟩
 
-theorem signature_bytes : submission.sizes.signature = 2812 := rfl
+theorem signature_bytes : submission.sizes.signature = 2811 := rfl
 
 theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl

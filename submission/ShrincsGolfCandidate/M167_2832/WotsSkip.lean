@@ -963,8 +963,8 @@ def N_SKIP (l : Nat) : Nat := skipEvalN (htW l - 2) (htL l) (htV l)
 /-- Signer-valid codewords on layers `0, 1, 3` (`L = 22, w = 43, V = 410`). -/
 abbrev N_SKIP_0 : Nat := 3809332711564284705304388072981331
 
-/-- Signer-valid codewords on layer `2` (`L = 20, w = 64, V = 536`). -/
-abbrev N_SKIP_2 : Nat := 3343906275095530332355643609441215
+/-- Signer-valid codewords on layer `2` (`L = 20, w = 64, V = 535`). -/
+abbrev N_SKIP_2 : Nat := 3299186718399190552273032588528336
 
 theorem nSkip_eq_0 : N_SKIP 0 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_1 : N_SKIP 1 = N_SKIP_0 := by decide +kernel

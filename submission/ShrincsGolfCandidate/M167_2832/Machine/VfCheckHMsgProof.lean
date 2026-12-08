@@ -68,10 +68,10 @@ private theorem hmsg_gate_no_ovf {rem58 w2 : Nat}
   omega
 
 private theorem hmsg_posHi_div961 (v1 : Nat) :
-    (v1 % HMSG_POS_ODD) / 900 = ((v1 % HMSG_POS_ODD) / (30 * 30)) % 211 := by
+    (v1 % HMSG_POS_ODD) / 930 = ((v1 % HMSG_POS_ODD) / (31 * 30)) % 211 := by
   set p := v1 % HMSG_POS_ODD
-  have hlt : p < 189900 := Nat.mod_lt _ (by decide)
-  rw [show 30 * 30 = 900 from rfl, Nat.mod_eq_of_lt (by omega)]
+  have hlt : p < 196230 := Nat.mod_lt _ (by decide)
+  rw [show 31 * 30 = 930 from rfl, Nat.mod_eq_of_lt (by omega)]
 
 /-! ### Symbolic Blocks for `CODE_check_hmsg` (`0x1404`, 40 insns) -/
 
@@ -316,7 +316,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
         simp only [hu5, SymState.toState_getReg, chmSym4.res, RegFile.get, E.eval, BinOp.eval,
           hu4_5, hu4_6, hu4_14, hu4_29, show signExtend12 56#12 = 56#64 from rfl,
           show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, hmem4, hro_c7, hw0,
-          show (900#64 : Word) = BitVec.ofNat 64 900 from rfl,
+          show (930#64 : Word) = BitVec.ofNat 64 930 from rfl,
           show (1#64 : Word) = BitVec.ofNat 64 (2 ^ 1 - 1) from rfl,
           show (19#64 : Word).toNat % 64 = 19 from rfl,
           show (1#64 : Word).toNat % 64 = 1 from rfl, show (BitVec.ofNat 64 (2 ^ 1 - 1)).toNat % 64 = 1 from rfl]
@@ -324,9 +324,9 @@ theorem checkHMsg_spec {image : Image} {base : Word}
           rv64_remu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_M1_BASE)) (by decide : HMSG_M1_BASE < 2 ^ 64)) (by decide) (by decide),
           rv64_divu_ofNat _ _ (lt_trans (Nat.mod_lt _ (by decide : 0 < HMSG_POS_ODD)) (by decide : HMSG_POS_ODD < 2 ^ 64)) (by decide) (by decide),
           bv_shr_and_mask_eq (hMsgW0 hAns) 19 1 (by decide) (by decide)]
-        have hhi_lt : ((hMsgRem58 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 900 < 211 := by
+        have hhi_lt : ((hMsgRem58 hAns % HMSG_M1_BASE) % HMSG_POS_ODD) / 930 < 211 := by
           have hlt := Nat.mod_lt (hMsgRem58 hAns % HMSG_M1_BASE) (by decide : 0 < HMSG_POS_ODD)
-          have hpo : HMSG_POS_ODD = 189900 := rfl
+          have hpo : HMSG_POS_ODD = 196230 := rfl
           omega
         rw [bv_or_shift_eq_add_nat (Nat.mod_lt _ (by decide)) (by decide) (by omega)]
         congr 1; unfold mkGoodDigestOfAns hMsgRem58; dsimp only; rw [← hmsg_posHi_div961]; rfl

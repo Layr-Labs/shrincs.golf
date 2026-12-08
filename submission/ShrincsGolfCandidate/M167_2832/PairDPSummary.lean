@@ -11,7 +11,7 @@ import ShrincsGolfCandidate.M167_2832.PairDPReplay6
 import ShrincsGolfCandidate.M167_2832.MaxFormClosure
 
 /-!
-# `M167_2832` (`S = 2,812 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
+# `M167_2832` (`S = 2,811 B`, Weighted `0ML 512/2048/512`) Certified `K_split` 3-State PairDP Summary (`PairDPSummary.lean`)
 
 Combines:
 1. Certified weighted 1-target, 2-target & `K_split` `2^256` local bounds (`PairDPLocalCert`, `PairDPKSplitCert`)
@@ -22,7 +22,7 @@ Combines:
 
 to prove the final clean-head second-moment contract:
 `pairLoHyp_m167 : MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR`
-(`E[covLo²] ≤ 21,222,000,000 / 2^256`, actual certified LHS `≈ 21,221,463,778.75 / 2^256`).
+(`E[covLo²] ≤ 14,240,340,103 / 2^256`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.PairDPSummary
@@ -103,8 +103,8 @@ theorem pairDPVal_eq_pairTbl {q : Nat} (hq1 : 1 ≤ q) (hq22 : q ≤ Q_SPLIT) :
 
 /-! ### 2. Kernel-Checked Clean-Head `EP2_LO_256` & `M2_LO_CAP_256` Arithmetic Certificates -/
 
-/-- Certified `2^256`-scaled upper bound on the `M`-monotone clean-head (`q = 1..22`) diagonal pair sum. -/
-abbrev EP2_LO_256 : Nat := 1622783203263695511318
+/-- Certified `2^256`-scaled upper bound on the `M`-monotone clean-head (`q = 1..19`) diagonal pair sum. -/
+abbrev EP2_LO_256 : Nat := 1218651753969180379250
 
 private def ep2SumNat : Nat :=
   ((List.range Q_SPLIT).map fun i =>
@@ -126,7 +126,7 @@ private theorem ep2SumNat_eq_sum :
 theorem ep2_lo_cert : ep2SumNat ≤ EP2_LO_256 * (1000 * UNIT) := by
   decide +kernel
 
-/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 21,222,000,000`:
+/-- Kernel-checked clean-head second-moment closure against `M2_LO_CAP_256 = 14,240,340,103`:
     `(1000001/1000000) * ((1001/1000) * (MU_LO_160 / 2^160))^2 + (1 / M_PR) * (EP2_LO_256 / 2^256)
       ≤ M2_LO_CAP_256 / 2^256`. -/
 theorem m2_lo_comb_cert :
@@ -174,7 +174,7 @@ private theorem unit_pos_r : (0 : ℝ) < (UNIT : ℝ) := by
 private theorem mpr_pos_r : (0 : ℝ) < (M_PR : ℝ) := by
   unfold M_PR; positivity
 
-/-- **Complete Clean-Head (`q = 1..22`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,812 B`):**
+/-- **Complete Clean-Head (`q = 1..19`) Weighted `0ML` `K_split` Pair-DP Second-Moment Closure (`M167_2832`, `S = 2,811 B`):**
     Satisfies `MaxFormClosure.PairLoHyp MaxFormClosure.m2LoCapR` with ZERO `sorry` and standard axioms only. -/
 theorem pairLoHyp_m167 : PairLoHyp m2LoCapR := by
   refine pairLoHyp_of_pairCoverDirect

@@ -2,6 +2,8 @@ import ShrincsGolf
 import Mathlib.Data.BitVec
 import Mathlib.Tactic.NormNum
 
+import ShrincsGolfCandidate.M167_2832.FtsParams
+
 /-!
 # `M167_2832` (`S = 2,823 B`, `n = 176`, 100% Zero-Concentration Pure-Additive) Parameters
 
@@ -33,7 +35,7 @@ open ShrincsGolf
 
 /-! ### Top-level sizes and security parameters -/
 
-abbrev S_BYTES : Nat := 2812
+abbrev S_BYTES : Nat := 2811
 abbrev m167Sizes : Sizes := ⟨S_BYTES⟩
 
 abbrev R_BITS : Nat := 97
@@ -46,10 +48,10 @@ abbrev LIFETIME_SIGN : Nat := 2 ^ 40
 abbrev R97_EARLY_CAP : Nat := 2 ^ 31 + 2 ^ 20
 abbrev LOAD_R97 : Nat := LIFETIME_SIGN + R97_EARLY_CAP
 
-/-! ### Exact node radices (`M_a = 148*2^120`, `M_c = 148*2^121`, `M_1 = 176*2^121`) -/
+/-! ### Exact node radices (`M_a = 143*2^120`, `M_c = 143*2^121`, `M_1 = 162*2^121`) -/
 
-abbrev HI_A : Nat := 148
-abbrev HI_1 : Nat := 176
+abbrev HI_A : Nat := 143
+abbrev HI_1 : Nat := 162
 abbrev LO_A : Nat := 120
 abbrev LO_C : Nat := 121
 
@@ -203,13 +205,13 @@ abbrev KIND_BGS_LEAF   : Nat := 4
 abbrev KIND_BGS_NODE   : Nat := 5
 abbrev KIND_BGS_MERKLE : Nat := 6
 
-/-! ### Hypertree parameters (`D = 4`, `H = [10,10,9,9]`, `N = [960,960,512,422]`) -/
+/-! ### Hypertree parameters (`D = 4`, `H = [10,10,9,9]`, `N = [992,960,512,422]`) -/
 
 abbrev D_LAYERS : Nat := 4
 abbrev H_TOTAL : Nat := 38
-abbrev HT_INST : Nat := 960 * 960 * 512 * 422
-abbrev M_PR : Nat := 199108642961
-abbrev K_HIT_144 : Nat := 113359
+abbrev HT_INST : Nat := 992 * 960 * 512 * 422
+abbrev M_PR : Nat := 205751427657
+abbrev K_HIT_144 : Nat := 117323
 
 def htHeight : Nat → Nat
   | 0 => 10
@@ -230,7 +232,7 @@ def htTreeBits : Nat → Nat
   | _ => 0
 
 def htN : Nat → Nat
-  | 0 => 960
+  | 0 => 992
   | 1 => 960
   | 2 => 512
   | _ => 422
@@ -253,7 +255,7 @@ def htW : Nat → Nat
   | _ => 43
 
 def htV : Nat → Nat
-  | 2 => 536
+  | 2 => 535
   | _ => 410
 
 def htPrBits : Nat → Nat
@@ -263,26 +265,26 @@ def htPrBits : Nat → Nat
   | _ => 170
 
 def htPrT : Nat → Nat
-  | 0 => 81200
-  | 1 => 200
-  | 2 => 18
+  | 0 => 3608
+  | 1 => 164
+  | 2 => 12
   | _ => 1
 
 /-- Unranked WOTS+C carry radix `T_l = floor(M_a / N_HTX l)`. -/
 def htCarryT : Nat → Nat
-  | 2 => 58830
-  | _ => 51637
+  | 2 => 57613
+  | _ => 49892
 
 /-- WOTS+C grinding cap `R_l` (`k = (1,1,1,1)`; PIS-2 skip rule B: counted on skip-valid hits, `N_SKIP`). -/
 def htMaxCtr : Nat → Nat
-  | 0 => 1002291
-  | 1 => 1002291
-  | 2 => 1223355
-  | _ => 6085338
+  | 0 => 968427
+  | 1 => 968427
+  | 2 => 1198043
+  | _ => 5879730
 
 /-- Exact number of valid `C=1` WOTS+C codewords (`sum = V`, `count(w-2) ≤ 1`). -/
 abbrev N_HTX_0 : Nat := 3809780288617170410727593101747714
-abbrev N_HTX_2 : Nat := 3343927926946712518344896358852385
+abbrev N_HTX_2 : Nat := 3299207449031636183695907474435136
 
 def N_HTX : Nat → Nat
   | 2 => N_HTX_2
@@ -295,7 +297,7 @@ abbrev WOTS_LEAF_BLOCKS : Nat := 6
 def htAuth0RemLim (l : Nat) : Nat := (MERKLE_RADIX + htCarryT l - 1) / htCarryT l
 
 def htAuth0HiRadix : Nat → Nat
-  | 2 => 165
+  | 2 => 163
   | _ => 188
 
 /-- Hypertree leaf and tree index from packed 38-bit `pos`. -/
@@ -317,92 +319,42 @@ theorem htCarryT_pos (l : Nat) : 0 < htCarryT l := by
 theorem nHtx_pos (l : Nat) : 0 < N_HTX l := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX, N_HTX_0, N_HTX_2]
 
-/-! ### Zero-Guard Sparse De Bruijn BGS-CC FTS parameters (`u = 16`, `R = 12`, `L11 = 2 G+lgt`) -/
-
-abbrev BGS_U : Nat := 16
-abbrev BGS_U_LOG : Nat := 4
-abbrev BGS_ROUNDS : Nat := 12
-
-abbrev BGS_E0 : Nat := 11
-abbrev BGS_EM : Nat := 9
-abbrev BGS_EL : Nat := 20
-
-/-- Rank radices of the `H_msg` digest fields (`rk0 : Fin BGS_N0`, `rkM k : Fin BGS_NM`, `rk11 : Fin BGS_NL`).
-    Weighted codeword law (all rounds `0..11`): a rank maps to a codeword through the cumulative table of
-    `OccLocalWCut0.wt0` / `OccLocalWCutM.wtM` / `OccLocalWCutL.wtL` (`BgsCode.cumIdx`, `BgsCode.wordOfRank`). -/
-abbrev BGS_N0 : Nat := 512
-abbrev BGS_NM : Nat := 2048
-abbrev BGS_NL : Nat := 512
-
-/-- Codeword counts of round `0`, middle rounds, and round `11` (`sw shape{0,M,L} 0 E{0,M,L}`). -/
-abbrev BGS_CW0 : Nat := 311
-abbrev BGS_CWM : Nat := 167
-abbrev BGS_CWL : Nat := 143
-
-/-- Aliases of the rank radices (prefer `BGS_N0` / `BGS_NM` / `BGS_NL`). -/
-abbrev BGS_WT0 : Nat := BGS_N0
-abbrev BGS_WTM : Nat := BGS_NM
-abbrev BGS_WTL : Nat := BGS_NL
-
-def cap0 : Nat → Nat
-  | 0 => 6 | 1 => 8 | 2 => 9 | 3 => 9 | _ => 0
-
-def capM : Nat → Nat
-  | 0 => 6 | 1 => 7 | 2 => 7 | 3 => 4 | _ => 0
-
-def capL : Nat → Nat
-  | 0 => 9 | 1 => 14 | 2 => 19 | _ => 0
-
-/-- Round `ri ∈ 0..11` depth `L` (`4` for `r = 0..10`, `2` for `r = 11`). -/
-def bgsRoundL (ri : Nat) : Nat := if ri = 11 then 2 else 4
-
-/-- Round `ri ∈ 0..11` cap at index `d` (`d < 4` for `r = 0..10`; `d < 3` for `r = 11`, `d = 2` is guard). -/
-def bgsRoundCap (ri d : Nat) : Nat :=
-  if ri = 0 then cap0 d else if ri = 11 then capL d else capM d
-
-/-- Round `ri ∈ 0..11` target digit sum `E`. -/
-def bgsRoundE (ri : Nat) : Nat :=
-  if ri = 0 then BGS_E0 else if ri = 11 then BGS_EL else BGS_EM
-
-/-- Round `ri ∈ 0..11` codebook size (codeword count; the rank radices are `BGS_N0` / `BGS_NM` / `BGS_NL`). -/
-def bgsRoundN (ri : Nat) : Nat :=
-  if ri = 0 then BGS_CW0 else if ri = 11 then BGS_CWL else BGS_CWM
 
 /-! ### 4-Word `H_msg` Top-Tree Gate Carry Constants -/
 
-abbrev HMSG_POS_ODD  : Nat := 30 * 30 * 211                  -- 189,900
-abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 49,781,145,600
-abbrev HMSG_Q1       : Nat := 2 ^ 58 / HMSG_M1_BASE          -- 5,789,950
-abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE         -- 288,230,343,966,720,000
+abbrev HMSG_POS_ODD  : Nat := 31 * 30 * 211                  -- 196,230
+abbrev HMSG_M1_BASE  : Nat := HMSG_POS_ODD * BGS_N0 * BGS_NL -- 51,440,517,120
+abbrev HMSG_Q1       : Nat := 2 ^ 58 / HMSG_M1_BASE          -- 5,603,178
+abbrev HMSG_M1_LIM   : Nat := HMSG_Q1 * HMSG_M1_BASE         -- 288,230,373,835,407,360
 abbrev HMSG_NM5      : Nat := BGS_NM ^ 5                     -- 36,028,797,018,963,968
 abbrev HMSG_Q2       : Nat := 2 ^ 64 / HMSG_NM5              -- 512
 abbrev HMSG_M2_LIM   : Nat := HMSG_Q2 * HMSG_NM5             -- 18,446,744,073,709,551,616 (= 2^64)
-abbrev HMSG_T_MSG    : Nat := 109293
+abbrev HMSG_T_MSG    : Nat := 99750
 abbrev HMSG_Q_COMB   : Nat := HMSG_Q1 * HMSG_Q2
-abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG       -- 27,123
-abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG        -- 2,964,354,039
+abbrev HMSG_K_MSG    : Nat := HMSG_Q_COMB / HMSG_T_MSG       -- 28,760
+abbrev HMSG_GATE_LIM : Nat := HMSG_K_MSG * HMSG_T_MSG        -- 2,868,810,000
 abbrev HMSG_MULT     : Nat := HMSG_K_MSG * HMSG_Q2
 
 abbrev AUTH_TOP_REM_LIM : Nat := (MERKLE_RADIX + HMSG_T_MSG - 1) / HMSG_T_MSG
-abbrev AUTH_TOP_HI_RADIX : Nat := 89
+abbrev AUTH_TOP_HI_RADIX : Nat := 94
 
 theorem hmsg_constants_check :
-    HMSG_POS_ODD = 189900 ∧
-    HMSG_M1_BASE = 49781145600 ∧
-    HMSG_Q1 = 5789950 ∧
-    HMSG_M1_LIM = 288230343966720000 ∧
+    HMSG_POS_ODD = 196230 ∧
+    HMSG_M1_BASE = 51440517120 ∧
+    HMSG_Q1 = 5603178 ∧
+    HMSG_M1_LIM = 288230373835407360 ∧
     HMSG_NM5 = 36028797018963968 ∧
     HMSG_Q2 = 512 ∧
     HMSG_M2_LIM = 18446744073709551616 ∧
-    HMSG_K_MSG = 27123 ∧
-    HMSG_GATE_LIM = 2964354039 ∧
+    HMSG_K_MSG = 28760 ∧
+    HMSG_GATE_LIM = 2868810000 ∧
     HMSG_M1_LIM < 2 ^ 58 ∧
     HMSG_M2_LIM ≤ 2 ^ 64 ∧
     HMSG_GATE_LIM < HMSG_Q_COMB ∧
     HT_INST = HMSG_POS_ODD * 2 ^ 20 := by
   decide
 
-/-! ### 4-Region Wire Layout Constants (`S = 2,812 B`) -/
+/-! ### 4-Region Wire Layout Constants (`S = 2,811 B`) -/
 
 abbrev N_STEP1          : Nat := 5
 abbrev N_CHAINS         : Nat := 128
@@ -413,7 +365,7 @@ abbrev N_CARRY_TOTAL    : Nat := 5     -- 1 auth_top_rem + 4 auth0_rem
 abbrev REGION0_BYTES    : Nat := 2550  -- (133 + 37) * 15 B
 abbrev REGION1_BYTES    : Nat := 65    -- 5 * 13 B
 abbrev REGION2_BYTES    : Nat := 27    -- 11 B (r lo88) + 16 B (mid128)
-abbrev SMALL_BYTES      : Nat := 170   -- 1,360 bits
+abbrev SMALL_BYTES      : Nat := 169   -- 1,352 bits
 abbrev SMALL_DIGITS     : Nat := 181
 
 theorem wire_bytes_sum :
@@ -421,7 +373,7 @@ theorem wire_bytes_sum :
 
 /-- Exact keygen and verification compression counts. -/
 abbrev KEYGEN_COMPS : Nat := 394445
-abbrev VERIFY_COMPS : Nat := 2306
+abbrev VERIFY_COMPS : Nat := 2305
 
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem keygen_comps_le_budget : KEYGEN_COMPS ≤ BUDGET_KEYGEN := by decide

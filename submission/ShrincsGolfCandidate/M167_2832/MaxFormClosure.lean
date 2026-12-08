@@ -759,10 +759,10 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 97)) D)
 
 /-! ### 3. Truncated `λ = 0` Pure-Quadratic `M167_2832` Constants, `MaxFormHyp`, `Cov2Hyp`, & `O5_m167` -/
 
-/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 148) / (148 · 2^179)`,
-    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack (`0.9770992 · 2^-127`). -/
-abbrev cNumM167 : Nat := 2 ^ 59 + 148
-abbrev cDenM167 : Nat := 148 * 2 ^ 179
+/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 143) / (143 · 2^179)`,
+    matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack. -/
+abbrev cNumM167 : Nat := 2 ^ 59 + 143
+abbrev cDenM167 : Nat := 143 * 2 ^ 179
 
 noncomputable def cMaxR : ℝ := (cNumM167 : ℝ) / (cDenM167 : ℝ)
 
@@ -776,8 +776,8 @@ noncomputable def aAccR : ℝ :=
 noncomputable def muTotR : ℝ := (OccSummary160.MU_TOT_160 : ℝ) / (UNIT : ℝ)
 noncomputable def muHiR : ℝ := (OccSummary160.MU_HI_160 : ℝ) / (UNIT : ℝ)
 
-/-- Certified clean-head (`q ≤ Q_SPLIT = 22`) second-moment cap `M2_LO_CAP_256 / 2^256`. -/
-abbrev M2_LO_CAP_256 : Nat := 21222000000
+/-- Certified clean-head (`q ≤ Q_SPLIT = 19`) second-moment cap `M2_LO_CAP_256 / 2^256`. -/
+abbrev M2_LO_CAP_256 : Nat := 14240340103
 
 noncomputable def m2LoCapR : ℝ := (M2_LO_CAP_256 : ℝ) / (2 : ℝ) ^ 256
 
@@ -1298,9 +1298,9 @@ theorem cov2Hyp_m167 {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
   rw [hcongr]
   exact occ_cov2_le posD hpos hN
 
-/-- 2-piece constant AM-GM parameter `θ`: `2^-46` for `Q ≤ 2^96`, `2^-101` for `Q > 2^96`. -/
+/-- 2-piece constant AM-GM parameter `θ`: `2^-45` for `Q ≤ 2^96`, `2^-100` for `Q > 2^96`. -/
 noncomputable def thetaM167 (Q : Nat) : ℝ≥0∞ :=
-  if Q ≤ 2 ^ 96 then ((2 : ℝ≥0∞) ^ 46)⁻¹ else ((2 : ℝ≥0∞) ^ 101)⁻¹
+  if Q ≤ 2 ^ 96 then ((2 : ℝ≥0∞) ^ 45)⁻¹ else ((2 : ℝ≥0∞) ^ 100)⁻¹
 
 theorem thetaM167_ne_zero (Q : Nat) : thetaM167 Q ≠ 0 := by
   unfold thetaM167; split_ifs <;> simp
@@ -1342,10 +1342,10 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
   have hpowInv : ∀ n : Nat, ((2 : ℝ≥0∞) ^ n)⁻¹ = ENNReal.ofReal (((2 : ℝ) ^ n)⁻¹) := fun n => by
     rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
   by_cases hQ96 : Q ≤ 2 ^ 96
-  · -- Piece 1: `65,741 ≤ Q ≤ 2^96`, `θ = 2^-46`
-    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 46)⁻¹) := by
+  · -- Piece 1: `65,741 ≤ Q ≤ 2^96`, `θ = 2^-45`
+    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 45)⁻¹) := by
       unfold thetaM167; rw [if_pos hQ96, hpowInv]
-    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 46) := by
+    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 45) := by
       unfold thetaM167; rw [if_pos hQ96, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
     have hrearr : betaM167 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) =
         (Q : ℝ≥0∞) * ENNReal.ofReal B_m167R +
@@ -1357,8 +1357,8 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
     rw [hrearr]
     refine (add_le_add le_rfl hfix).trans ?_
     have hnnB : 0 ≤ (Q : ℝ) * B_m167R := mul_nonneg (Nat.cast_nonneg Q) B_m167R_nonneg
-    have hnnM2 : 0 ≤ (2 : ℝ) ^ 46 * m2R := mul_nonneg (by positivity) m2R_nonneg
-    have hnnTh : 0 ≤ ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) := by positivity
+    have hnnM2 : 0 ≤ (2 : ℝ) ^ 45 * m2R := mul_nonneg (by positivity) m2R_nonneg
+    have hnnTh : 0 ≤ ((2 : ℝ) ^ 45)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) := by positivity
     rw [hthi, hth, hpowInv 96, ← ENNReal.ofReal_natCast Q,
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
@@ -1376,36 +1376,36 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
       have hle1 : (Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ ≤ 1 := by
         rw [← div_eq_mul_inv, div_le_one (by positivity)]; exact hQ96R
       nlinarith [mul_nonneg hQposR.le (inv_nonneg.mpr (show (0 : ℝ) ≤ (2 : ℝ) ^ 96 by positivity))]
-    have hnum : (Q : ℝ) * (B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹)) +
-        ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
+    have hnum : (Q : ℝ) * (B_m167R + ((2 : ℝ) ^ 45)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹)) +
+        ((2 : ℝ) ^ 45 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
         (Q : ℝ) / (2 : ℝ) ^ 127 := by
-      have hcoef : B_m167R + ((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹) +
-          ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65741 ≤
+      have hcoef : B_m167R + ((2 : ℝ) ^ 45)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹) +
+          ((2 : ℝ) ^ 45 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65741 ≤
           ((2 : ℝ) ^ 127)⁻¹ := by
         unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
         unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
           HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
           OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
         push_cast; norm_num
-      have hdiv : ((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
-          (Q : ℝ) * (((2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65741) := by
-        have hnn : 0 ≤ (2 : ℝ) ^ 46 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145) := by
+      have hdiv : ((2 : ℝ) ^ 45 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
+          (Q : ℝ) * (((2 : ℝ) ^ 45 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / 65741) := by
+        have hnn : 0 ≤ (2 : ℝ) ^ 45 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145) := by
           have := m2R_nonneg; unfold epsPR; positivity
         rw [mul_div_assoc', le_div_iff₀ (by norm_num : (0 : ℝ) < 65741)]
         nlinarith
       rw [div_eq_mul_inv]
       nlinarith
-    have hstep1 : ((2 : ℝ) ^ 46)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) ≤
-        (Q : ℝ) * (((2 : ℝ) ^ 46)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹)) := by
-      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 46)⁻¹ by positivity)
+    have hstep1 : ((2 : ℝ) ^ 45)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) ≤
+        (Q : ℝ) * (((2 : ℝ) ^ 45)⁻¹ * (2 * ((2 : ℝ) ^ 96)⁻¹)) := by
+      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 45)⁻¹ by positivity)
       linarith
     linarith
-  · -- Piece 2: `2^96 < Q ≤ 2^127`, `θ = 2^-101`
+  · -- Piece 2: `2^96 < Q ≤ 2^127`, `θ = 2^-100`
     have hQ96gt : (2 : ℝ) ^ 96 ≤ (Q : ℝ) := by exact_mod_cast (show 2 ^ 96 ≤ Q by omega)
     have hQ127R : (Q : ℝ) ≤ (2 : ℝ) ^ 127 := by exact_mod_cast hQhi
-    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 101)⁻¹) := by
+    have hth : thetaM167 Q = ENNReal.ofReal (((2 : ℝ) ^ 100)⁻¹) := by
       unfold thetaM167; rw [if_neg hQ96, hpowInv]
-    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 101) := by
+    have hthi : (thetaM167 Q)⁻¹ = ENNReal.ofReal ((2 : ℝ) ^ 100) := by
       unfold thetaM167; rw [if_neg hQ96, inv_inv, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
     have hrearr : betaM167 Q + ((2 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) =
         (Q : ℝ≥0∞) * ENNReal.ofReal B_m167R +
@@ -1417,8 +1417,8 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
     rw [hrearr]
     refine (add_le_add le_rfl hfix).trans ?_
     have hnnB : 0 ≤ (Q : ℝ) * B_m167R := mul_nonneg (Nat.cast_nonneg Q) B_m167R_nonneg
-    have hnnM2 : 0 ≤ (2 : ℝ) ^ 101 * m2R := mul_nonneg (by positivity) m2R_nonneg
-    have hnnTh : 0 ≤ ((2 : ℝ) ^ 101)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) := by positivity
+    have hnnM2 : 0 ≤ (2 : ℝ) ^ 100 * m2R := mul_nonneg (by positivity) m2R_nonneg
+    have hnnTh : 0 ≤ ((2 : ℝ) ^ 100)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) := by positivity
     rw [hthi, hth, hpowInv 96, ← ENNReal.ofReal_natCast Q,
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
       ← ENNReal.ofReal_mul (Nat.cast_nonneg Q),
@@ -1434,23 +1434,23 @@ theorem O5_m167 {Q : Nat} (hQlo : Q_MIN_M167 ≤ Q) (hQhi : Q ≤ 2 ^ 127) :
       have h1 : (Q : ℝ) * (Q : ℝ) ≤ (Q : ℝ) * (2 : ℝ) ^ 127 := mul_le_mul_of_nonneg_left hQ127R hQposR.le
       have h2 := mul_le_mul_of_nonneg_right h1 (show (0 : ℝ) ≤ ((2 : ℝ) ^ 96)⁻¹ ^ 2 by positivity)
       linarith
-    have hcoef : B_m167R + ((2 : ℝ) ^ 101)⁻¹ * (((2 : ℝ) ^ 96)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 96)⁻¹ ^ 2) +
-        ((2 : ℝ) ^ 101 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 96 ≤
+    have hcoef : B_m167R + ((2 : ℝ) ^ 100)⁻¹ * (((2 : ℝ) ^ 96)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 96)⁻¹ ^ 2) +
+        ((2 : ℝ) ^ 100 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 96 ≤
         ((2 : ℝ) ^ 127)⁻¹ := by
       unfold B_m167R cMaxR cNumM167 cDenM167 aAccR muHiR m2LoCapR M2_LO_CAP_256 m2R epsPR
       unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
         HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG
         OccSummary160.MU_HI_160 OccSummary160.M2_B6_256 UNIT
       push_cast; norm_num
-    have hdiv : ((2 : ℝ) ^ 101 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
-        (Q : ℝ) * (((2 : ℝ) ^ 101 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 96) := by
-      have hnn : 0 ≤ (2 : ℝ) ^ 101 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145) := by
+    have hdiv : ((2 : ℝ) ^ 100 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) ≤
+        (Q : ℝ) * (((2 : ℝ) ^ 100 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145)) / (2 : ℝ) ^ 96) := by
+      have hnn : 0 ≤ (2 : ℝ) ^ 100 * m2R + (((2 : ℝ) ^ 367)⁻¹ + 2 * epsPR + (1 / 2 : ℝ) ^ 145) := by
         have := m2R_nonneg; unfold epsPR; positivity
       rw [mul_div_assoc', le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 96)]
       nlinarith
-    have hstep1 : ((2 : ℝ) ^ 101)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) ≤
-        (Q : ℝ) * (((2 : ℝ) ^ 101)⁻¹ * (((2 : ℝ) ^ 96)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 96)⁻¹ ^ 2)) := by
-      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 101)⁻¹ by positivity)
+    have hstep1 : ((2 : ℝ) ^ 100)⁻¹ * ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹ + ((Q : ℝ) * ((2 : ℝ) ^ 96)⁻¹) ^ 2) ≤
+        (Q : ℝ) * (((2 : ℝ) ^ 100)⁻¹ * (((2 : ℝ) ^ 96)⁻¹ + (2 : ℝ) ^ 127 * ((2 : ℝ) ^ 96)⁻¹ ^ 2)) := by
+      have := mul_le_mul_of_nonneg_left hsq (show (0 : ℝ) ≤ ((2 : ℝ) ^ 100)⁻¹ by positivity)
       linarith
     rw [div_eq_mul_inv]
     nlinarith

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyLayer
 Composes prologue (`[0..20]`), four iterations of `hv_layer_spec` (`ly = 0, 1, 2, 3`),
 and epilogue (`[253..270]`) of `CODE_ht_verify` (`0x2474`, 271 insns) into `htVerify_spec`:
 - Exact lockstep `SimRun` against `htVerifyIdealM gd p authTop bgsL bgsR`
-- `c.steps ≤ 91000`, `c.cycles ≤ 347200`
+- `c.steps ≤ 91000`, `c.cycles ≤ 347000`
 - `RegsPreserved callerClob s t`
 - `MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)] s t`
 -/
@@ -424,7 +424,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)
     (haT : NodeAt s ADDR_AUTH_TOP authTop)
     (hdpA : Dp0InMem s ADDR_DP0_A 11 43 410)
-    (hdpB : Dp0InMem s ADDR_DP0_B 11 64 536)
+    (hdpB : Dp0InMem s ADDR_DP0_B 11 64 535)
     (hcum : CumAInMem s)
     (hpc : s.pc = base)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -441,7 +441,7 @@ theorem htVerify_spec {image : Image} {base : Word}
         RegsPreserved callerClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780),
                       (sp.toNat - 272, sp.toNat)] s t ∧
-        c.steps ≤ 91000 ∧ c.cycles ≤ 347200 ∧
+        c.steps ≤ 91000 ∧ c.cycles ≤ 347000 ∧
         match res with
         | none => t.getReg .x10 = 0#64
         | some finalRaw =>
@@ -464,7 +464,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)]
   have hliftInv : ∀ u : MachineState, MemEqOutside foot s u →
       RodataAt u ∧ SigInMem u p ∧ DigestInMem u gd carryMsg ∧ NodeAt u ADDR_AUTH_TOP authTop ∧
-      Dp0InMem u ADDR_DP0_A 11 43 410 ∧ Dp0InMem u ADDR_DP0_B 11 64 536 ∧ CumAInMem u := fun u hm =>
+      Dp0InMem u ADDR_DP0_A 11 43 410 ∧ Dp0InMem u ADDR_DP0_B 11 64 535 ∧ CumAInMem u := fun u hm =>
     ⟨hro.of_memEqOutside hm (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> unfold RODATA_LO at hspHi ⊢ <;> omega),
      hsig.of_memEqOutside hm
        (by intro r hr; simp [foot] at hr; rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega)
@@ -537,7 +537,7 @@ theorem htVerify_spec {image : Image} {base : Word}
       hreg0.trans (hregL0.mono (by decide)) (fun _ h => h) (fun _ h => h)
     have hu1_2 : u1.getReg .x2 = sp' := by rw [hregL0 .x2 (by decide), hu0_2]
     rcases res0 with _ | ⟨⟨l0, r0⟩, _⟩
-    · exact (hfinishFail u1 (fun c => (c0.add c).steps ≤ 91000 ∧ (c0.add c).cycles ≤ 347200) 73679 (by decide)
+    · exact (hfinishFail u1 (fun c => (c0.add c).steps ≤ 91000 ∧ (c0.add c).cycles ≤ 347000) 73679 (by decide)
         (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
         hres0 hu1_2 hsav1 hreg1 hmem1).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
     · obtain ⟨hu1pc, hlt0, _⟩ := hres0
@@ -555,7 +555,7 @@ theorem htVerify_spec {image : Image} {base : Word}
           hreg1.trans (hregL1.mono (by decide)) (fun _ h => h) (fun _ h => h)
         have hu2_2 : u2.getReg .x2 = sp' := by rw [hregL1 .x2 (by decide), hu1_2]
         rcases res1 with _ | ⟨⟨l1, r1⟩, _⟩
-        · exact (hfinishFail u2 (fun c => (c0.add (c1.add c)).steps ≤ 91000 ∧ (c0.add (c1.add c)).cycles ≤ 347200) 56379 (by decide)
+        · exact (hfinishFail u2 (fun c => (c0.add (c1.add c)).steps ≤ 91000 ∧ (c0.add (c1.add c)).cycles ≤ 347000) 56379 (by decide)
             (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
             hres1 hu2_2 hsav2 hreg2 hmem2).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
         · obtain ⟨hu2pc, hlt1, _⟩ := hres1
@@ -573,7 +573,7 @@ theorem htVerify_spec {image : Image} {base : Word}
               hreg2.trans (hregL2.mono (by decide)) (fun _ h => h) (fun _ h => h)
             have hu3_2 : u3.getReg .x2 = sp' := by rw [hregL2 .x2 (by decide), hu2_2]
             rcases res2 with _ | ⟨⟨l2, r2⟩, _⟩
-            · exact (hfinishFail u3 (fun c => (c0.add (c1.add (c2.add c))).steps ≤ 91000 ∧ (c0.add (c1.add (c2.add c))).cycles ≤ 347200) 17479 (by decide)
+            · exact (hfinishFail u3 (fun c => (c0.add (c1.add (c2.add c))).steps ≤ 91000 ∧ (c0.add (c1.add (c2.add c))).cycles ≤ 347000) 17479 (by decide)
                 (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
                 hres2 hu3_2 hsav3 hreg3 hmem3).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
             · obtain ⟨hu3pc, hlt2, _⟩ := hres2
@@ -591,7 +591,7 @@ theorem htVerify_spec {image : Image} {base : Word}
                   hreg3.trans (hregL3.mono (by decide)) (fun _ h => h) (fun _ h => h)
                 have hu4_2 : u4.getReg .x2 = sp' := by rw [hregL3 .x2 (by decide), hu3_2]
                 rcases res3 with _ | ⟨_, finalRaw⟩
-                · exact (hfinishFail u4 (fun c => (c0.add (c1.add (c2.add (c3.add c)))).steps ≤ 91000 ∧ (c0.add (c1.add (c2.add (c3.add c)))).cycles ≤ 347200) 17 le_rfl
+                · exact (hfinishFail u4 (fun c => (c0.add (c1.add (c2.add (c3.add c)))).steps ≤ 91000 ∧ (c0.add (c1.add (c2.add (c3.add c)))).cycles ≤ 347000) 17 le_rfl
                     (fun c h1 h2 => ⟨by simp [hc0_eq, ExecCost.add]; omega, by simp [hc0_eq, ExecCost.add]; omega⟩)
                     hres3 hu4_2 hsav4 hreg4 hmem4).conseq le_rfl (by rintro t r c ⟨a, b, d, ⟨e, f⟩, g⟩ _; exact ⟨a, b, d, e, f, g⟩)
                 · obtain ⟨hu4pc, _, heq3⟩ := hres3

@@ -482,28 +482,17 @@ private theorem prob_htPos_distF_le (ω : Sec) (hgood : M_PR ≤ (survivingPos �
 
 private theorem badHalfCasc_numeric_bound :
     (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ ((2 : ℝ) ^ 133)⁻¹ := by
-  -- `12 · LOAD_R97 / M_PR ≈ 66.396` at `M_PR = 199,108,642,961`: split the exponent as `66 + 2/5`,
-  -- with `exp (2/5) ≤ 3/2` from `exp 2 ≤ 2.7182818286^2 ≤ (3/2)^5`
-  have h12 : 12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 66 + 2 / 5 := by
+  -- `12 · LOAD_R97 / M_PR ≈ 64.252` at `M_PR = 205,751,427,657`: bound by `65` cleanly!
+  have h12 : 12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹ ≤ 65 := by
     unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_PR; push_cast; norm_num
-  have h25 : Real.exp (2 / 5) ≤ 3 / 2 := by
-    have h5 : Real.exp (2 / 5) ^ 5 ≤ (3 / 2 : ℝ) ^ 5 := by
-      calc Real.exp (2 / 5) ^ 5 = Real.exp 1 ^ 2 := by
-              rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; norm_num
-        _ ≤ (2.7182818286 : ℝ) ^ 2 :=
-              pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt Real.exp_one_lt_d9) 2
-        _ ≤ (3 / 2 : ℝ) ^ 5 := by norm_num
-    exact le_of_pow_le_pow_left₀ (by norm_num) (by norm_num) h5
-  have hexp66 : Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ ((272 : ℝ) / 100) ^ 66 * (3 / 2) := by
+  have hexp65 : Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) ≤ ((272 : ℝ) / 100) ^ 65 := by
     calc Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹)
-        ≤ Real.exp (66 + 2 / 5) := Real.exp_le_exp.mpr h12
-      _ = (Real.exp 1) ^ 66 * Real.exp (2 / 5) := by rw [Real.exp_add, ← Real.exp_nat_mul]; norm_num
-      _ ≤ ((272 : ℝ) / 100) ^ 66 * (3 / 2) :=
-          mul_le_mul
-            (pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt (lt_trans Real.exp_one_lt_d9 (by norm_num))) 66)
-            h25 (Real.exp_pos _).le (by positivity)
+        ≤ Real.exp 65 := Real.exp_le_exp.mpr h12
+      _ = (Real.exp 1) ^ 65 := by rw [← Real.exp_nat_mul]; norm_num
+      _ ≤ ((272 : ℝ) / 100) ^ 65 :=
+          pow_le_pow_left₀ (Real.exp_pos 1).le (le_of_lt (lt_trans Real.exp_one_lt_d9 (by norm_num))) 65
   calc (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_PR : ℝ)⁻¹) / (13 : ℝ) ^ 72)
-      ≤ (HT_INST : ℝ) * (((272 : ℝ) / 100) ^ 66 * (3 / 2) / (13 : ℝ) ^ 72) := by gcongr
+      ≤ (HT_INST : ℝ) * (((272 : ℝ) / 100) ^ 65 / (13 : ℝ) ^ 72) := by gcongr
     _ ≤ ((2 : ℝ) ^ 133)⁻¹ := by unfold HT_INST; push_cast; norm_num
 
 theorem prob_badHalfCasc_sampleList_le (ω : Sec) (hgood : M_PR ≤ (survivingPos ω).card) :
@@ -803,7 +792,7 @@ private def wLeafOf (l : Fin 4) (x : Nat) : WotsLeaf :=
 private theorem wotsLeafOfPos_eq_wLeafOf (l : Fin 4) (p : HTPos) :
     wotsLeafOfPos ⟨l.val, l.isLt⟩ (htPosToFin p) = wLeafOf l (posPref l.val p) := by
   rcases p with ⟨l0, l1, l2, l3⟩
-  have h0 : l0.val < 960 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
+  have h0 : l0.val < 992 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
   have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 422 := l3.isLt
   unfold wLeafOf wotsLeafOfPos htPosToFin
   congr 1
@@ -1096,8 +1085,8 @@ private theorem fmS_pow_le (l : Nat) (hl : l < D_LAYERS) :
 
 /-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
 private def qNum : Nat → Nat
-  | 2 => 23
-  | _ => 1609
+  | 2 => 7
+  | _ => 1175
 
 private def qDen : Nat → Nat
   | 2 => 1000000
@@ -1242,8 +1231,8 @@ private theorem lt_mpr_implies_wotsFailCount_ge (ω : Sec) (hlt : (survivingPos 
   simp only [Fin.sum_univ_four, Fin.val_zero, Fin.val_one, Fin.val_two,
     show (3 : Fin 4).val = 3 from rfl, bwL, prT] at hlost h0 h1 h2 h3
   have hok := mpr_loss_ok
-  have hH : HT_INST = 199124582400 := rfl
-  have hM : M_PR = 199108642961 := rfl
+  have hH : HT_INST = 205762068480 := rfl
+  have hM : M_PR = 205751427657 := rfl
   omega
 
 /-- Per-leaf failure bound of the capped planted search: `p_l = 2^-B_l + (q_l)^(SKIP_K + 1)`. -/
@@ -1412,21 +1401,21 @@ theorem prob_bad_key_sampleEnv_le (Q : Nat) (adv : Adversary M167Sizes) :
       ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (pLeafR_nonneg _), ← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     fin_cases l
-    · change ((199124582400 : Nat).choose 81200 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 81200 ≤
+    · change ((205762068480 : Nat).choose 3608 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1175 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 3608 ≤
         2 * ((2 : ℝ) ^ 164)⁻¹
       refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_stirling_ratio (n := 199124582400) (k := 81200) (b := 28) (a := 31) (d := 32) (m := 22) (E := 164)
+      exact tail_stirling_ratio (n := 205762068480) (k := 3608) (b := 28) (a := 2) (d := 3) (m := 2) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_0.1 prTailRatio_0.2.1 prTailRatio_0.2.2
-    · change ((207421440 : Nat).choose 200 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 200 ≤
+    · change ((207421440 : Nat).choose 164 : ℝ) * (((2 : ℝ) ^ 28)⁻¹ + (((1175 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 164 ≤
         2 * ((2 : ℝ) ^ 164)⁻¹
       refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_stirling_ratio (n := 207421440) (k := 200) (b := 28) (a := 1) (d := 2) (m := 1) (E := 164)
+      exact tail_stirling_ratio (n := 207421440) (k := 164) (b := 28) (a := 1) (d := 2) (m := 1) (E := 164)
         (by decide) (by decide) (by decide) prTailRatio_1.1 prTailRatio_1.2.1 prTailRatio_1.2.2
-    · change ((216064 : Nat).choose 18 : ℝ) * (((2 : ℝ) ^ 30)⁻¹ + (((23 : ℕ) : ℝ) / ((1000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 18 ≤
+    · change ((216064 : Nat).choose 12 : ℝ) * (((2 : ℝ) ^ 30)⁻¹ + (((7 : ℕ) : ℝ) / ((1000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 12 ≤
         2 * ((2 : ℝ) ^ 164)⁻¹
       refine tail_with_cap (by norm_num) (by norm_num) ?_ (by norm_num [SKIP_K])
-      exact tail_num (n := 216064) (k := 18) (b := 30) (E := 164) prTailNat_2
-    · change ((422 : Nat).choose 1 : ℝ) * (((2 : ℝ) ^ 170)⁻¹ + (((1609 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 1 ≤
+      exact tail_num (n := 216064) (k := 12) (b := 30) (E := 164) prTailNat_2
+    · change ((422 : Nat).choose 1 : ℝ) * (((2 : ℝ) ^ 170)⁻¹ + (((1175 : ℕ) : ℝ) / ((10000000 : ℕ) : ℝ)) ^ (SKIP_K + 1)) ^ 1 ≤
         ((2 : ℝ) ^ 161)⁻¹
       -- layer 3 (`prT_3 = 1`): `422 · (2^-170 + q^(SKIP_K+1)) ≤ 2^-161` directly
       norm_num [SKIP_K, Nat.choose_one_right]

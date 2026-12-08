@@ -672,7 +672,7 @@ def yPowI (inst : Nat) : Nat → Nat
 def yLoad : Nat :=
   cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 31) UNIT * yPowI M_PR 20) UNIT
 
-abbrev yLoadVal : Nat := 5779167785492094370667540011329491569103683704
+abbrev yLoadVal : Nat := 6909477292613048605569900891915361759113864503
 
 theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 
@@ -681,15 +681,15 @@ def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
 abbrev Q_SPLIT : Nat := 19
-abbrev tail65_160 : Nat := 347304
-abbrev MU_MAIN_160 : Nat := 496186160528355
-abbrev MU_LO_160 : Nat := 490550466945210
-abbrev MU_HI_MAIN_160 : Nat := 5635693583145
-abbrev MU_BU_160 : Nat := 451675806
-abbrev MU_HI_160 : Nat := 5636145606255
-abbrev MU_TOT_160 : Nat := 496186612551465
-abbrev EP2_160 : Nat := 711249332
-abbrev M2_B6_256 : Nat := 283016230866962346009579510
+abbrev tail65_160 : Nat := 41142
+abbrev MU_MAIN_160 : Nat := 394719590086679
+abbrev MU_LO_160 : Nat := 391308757230302
+abbrev MU_HI_MAIN_160 : Nat := 3410832856377
+abbrev MU_BU_160 : Nat := 254247920
+abbrev MU_HI_160 : Nat := 3411087145439
+abbrev MU_TOT_160 : Nat := 394719844375741
+abbrev EP2_160 : Nat := 432411613
+abbrev M2_B6_256 : Nat := 166507605502165886072240694
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0

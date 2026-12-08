@@ -163,7 +163,7 @@ def smallHeadList : List Nat :=
    htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 32, 512]
 
 theorem smallRadList_eq_split :
-    smallRadList = smallHeadList ++ List.replicate 5 176 ++ List.replicate 165 148 := by
+    smallRadList = smallHeadList ++ List.replicate 5 162 ++ List.replicate 165 143 := by
   unfold smallRadList smallHeadList
   rw [List.append_assoc, ← List.replicate_add]
   rfl
@@ -183,34 +183,34 @@ theorem smallHeadRad_bounds (k : Nat) (hk : k < 11) :
 
 theorem smallHead_prod_val :
     smallHeadList.prod =
-      1002291 * 1002291 * 1223355 * 6085338 * 89 * 188 * 188 * 165 * 188 * 32 * 512 := by
+      968427 * 968427 * 1198043 * 5879730 * 94 * 188 * 188 * 163 * 188 * 32 * 512 := by
   decide +kernel
 
-theorem shrink_10 : 2 ^ 1360 ≤ smallHeadList.prod * 2 ^ (32 * 39) := by
+theorem shrink_10 : 2 ^ 1352 ≤ smallHeadList.prod * 2 ^ (32 * 39) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_15 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5) * 2 ^ (32 * 38) := by
+theorem shrink_15 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5) * 2 ^ (32 * 38) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_10 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5 * 148 ^ 40) * 2 ^ (32 * 29) := by
+theorem shrink_167_10 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5 * 143 ^ 40) * 2 ^ (32 * 29) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_20 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5 * 148 ^ 80) * 2 ^ (32 * 20) := by
+theorem shrink_167_20 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5 * 143 ^ 80) * 2 ^ (32 * 20) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_30 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5 * 148 ^ 120) * 2 ^ (32 * 11) := by
+theorem shrink_167_30 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5 * 143 ^ 120) * 2 ^ (32 * 11) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_40 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5 * 148 ^ 160) * 2 ^ (32 * 2) := by
+theorem shrink_167_40 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5 * 143 ^ 160) * 2 ^ (32 * 2) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_167_41 : 2 ^ 1360 ≤ (smallHeadList.prod * 176 ^ 5 * 148 ^ 164) * 2 ^ (32 * 2) := by
+theorem shrink_167_41 : 2 ^ 1352 ≤ (smallHeadList.prod * 162 ^ 5 * 143 ^ 164) * 2 ^ (32 * 2) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_final : 2 ^ 1360 ≤ smallRadList.prod * 2 ^ 64 := by
+theorem shrink_final : 2 ^ 1352 ≤ smallRadList.prod * 2 ^ 64 := by
   rw [smallRadList_prod_eq]; decide +kernel
 
-theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1360) (hP : 0 < P) (h : 2 ^ 1360 ≤ P * B) :
+theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1352) (hP : 0 < P) (h : 2 ^ 1352 ≤ P * B) :
     v / P < B :=
   (Nat.div_lt_iff_lt_mul hP).mpr (by rw [Nat.mul_comm]; exact lt_of_lt_of_le hv h)
 
@@ -249,19 +249,19 @@ theorem small_limb4_of_readBuffer {s : MachineState} {raw : Sig}
 
 theorem small_limb3_of_readBuffer {s : MachineState} {raw : Sig}
     (hraw : readBuffer s 80 S_BYTES = raw) :
-    (readBuffer s 0xb4a 2).toNat =
+    (readBuffer s 0xb4a 1).toNat =
       ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * 42)) % 2 ^ 32 := by
-  have hsub := readBuffer_sub_raw hraw (2642 + 4 * 42) 2 (by unfold S_BYTES; omega)
+  have hsub := readBuffer_sub_raw hraw (2642 + 4 * 42) 1 (by unfold S_BYTES; omega)
   rw [show (0xb4a : Nat) = 80 + (2642 + 4 * 42) by decide, hsub]
   apply Nat.eq_of_testBit_eq; intro j
   rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', Nat.testBit_mod_two_pow,
     testBit_div_pow2, BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
-  by_cases hj : j < 16
-  · simp only [show j < 8 * 2 by omega, show j < 32 by omega, decide_true, Bool.true_and,
+  by_cases hj : j < 8
+  · simp only [show j < 8 * 1 by omega, show j < 32 by omega, decide_true, Bool.true_and,
       show 32 * 42 + j < SMALL_BITS by unfold SMALL_BITS SMALL_BYTES; omega,
       show 8 * (2642 + 4 * 42) + j = BIT_OFF_SMALL + (32 * 42 + j) by
         unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega]
-  · simp only [show ¬(j < 8 * 2) by omega, decide_false, Bool.false_and,
+  · simp only [show ¬(j < 8 * 1) by omega, decide_false, Bool.false_and,
       show ¬(32 * 42 + j < SMALL_BITS) by unfold SMALL_BITS SMALL_BYTES; omega, Bool.and_false]
 
 /-! ### `CODE_divmod_limbs32` (`0x1c8c`, 16 insns) -/

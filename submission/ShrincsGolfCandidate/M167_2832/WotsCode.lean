@@ -567,7 +567,7 @@ private theorem dpHalfEval_spec (w b l0 l1 V : Nat) (hw : 0 < w) (hb : b < w) :
   ring
 
 private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 410 = N_HTX_0 := by decide +kernel
-private theorem dpHalfEval_2 : dpHalfEval 64 62 9 11 536 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_2 : dpHalfEval 64 62 9 11 535 = N_HTX_2 := by decide +kernel
 
 theorem dpCnt_total_eq (l : Nat) :
     dpCnt (htW l) (htW l - 2) (htL l) 0 (htV l) +

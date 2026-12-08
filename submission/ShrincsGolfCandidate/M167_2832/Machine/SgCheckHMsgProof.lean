@@ -280,16 +280,16 @@ theorem checkHMsg_spec {image : Image} {base : Word}
           rw [show (1#64 : Word).toNat % 64 = 1 from rfl, sh_19, hs4_14, hs4_29, hs4_6, hs4_5, hs4_mem _ (by simp), hs4_mem _ (by simp),
             hc.2.2.2.2.2.2.2, hout.1]
           have hdiv_eq : rv64_divu (rv64_remu (rv64_remu (BitVec.ofNat 64 (hMsgRem58 ans))
-              (BitVec.ofNat 64 HMSG_M1_BASE)) (BitVec.ofNat 64 HMSG_POS_ODD)) 900#64 =
-              BitVec.ofNat 64 (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (30 * 30) % 211) := by
+              (BitVec.ofNat 64 HMSG_M1_BASE)) (BitVec.ofNat 64 HMSG_POS_ODD)) 930#64 =
+              BitVec.ofNat 64 (((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD) / (31 * 30) % 211) := by
             apply BitVec.eq_of_toNat_eq
             rw [rv64_divu_toNat _ _ (by decide), rv64_remu_toNat _ _ (by decide),
               rv64_remu_toNat _ _ (by decide), bv_ofNat_toNat_of_lt hrem58_lt64,
               bv_ofNat_toNat_of_lt (by decide), bv_ofNat_toNat_of_lt (by decide),
-              show (900#64 : Word).toNat = 30 * 30 by decide]
-            have hpos : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD < 189900 :=
+              show (930#64 : Word).toNat = 31 * 30 by decide]
+            have hpos : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD < 196230 :=
               Nat.mod_lt _ (by decide)
-            rw [Nat.mod_eq_of_lt (by omega : _ / (30 * 30) < 211),
+            rw [Nat.mod_eq_of_lt (by omega : _ / (31 * 30) < 211),
               bv_ofNat_toNat_of_lt (by omega)]
           have hlo_eq : (hMsgW0 ans >>> 19) &&& 1#64 = BitVec.ofNat 64 ((hMsgW0 ans).toNat / 2 ^ 19 % 2) := by
             apply BitVec.eq_of_toNat_eq
@@ -298,8 +298,8 @@ theorem checkHMsg_spec {image : Image} {base : Word}
               bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide)) (by decide))]; rfl
           rw [hdiv_eq, hlo_eq, BitVec.or_comm]
           have hlo_lt : (hMsgW0 ans).toNat / 2 ^ 19 % 2 < 2 ^ 1 := Nat.mod_lt _ (by decide)
-          have hhi_lt : ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD / (30 * 30) % 211) * 2 ^ 1 < 2 ^ 64 := by
-            have : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD / (30 * 30) % 211 < 211 := Nat.mod_lt _ (by decide)
+          have hhi_lt : ((hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD / (31 * 30) % 211) * 2 ^ 1 < 2 ^ 64 := by
+            have : (hMsgRem58 ans % HMSG_M1_BASE) % HMSG_POS_ODD / (31 * 30) % 211 < 211 := Nat.mod_lt _ (by decide)
             omega
           rw [bv_or_shift_eq_add hlo_lt (by decide) hhi_lt]
           congr 1; simp only [mkGoodDigestOfAns, hMsgRem58]; omega

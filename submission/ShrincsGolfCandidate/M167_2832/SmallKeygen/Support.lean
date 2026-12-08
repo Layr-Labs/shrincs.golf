@@ -1,17 +1,13 @@
 import ShrincsGolfCandidate.M167_2832.SmallKeygen.Model
-import ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
+import ShrincsGolfCandidate.M167_2832.Machine.KeygenProof
 import ShrincsGolfCandidate.M167_2832.Machine.RvPath
-
-/-! 580-byte depth-first key generation: entry #622 with the node radices `141`, `134` and `67`, 422 leaves and doubled nodes. -/
 
 namespace ShrincsGolfCandidate.M167_2832.SmallKeygen
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832 ShrincsGolfCandidate.M167_2832.Wire
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.M167_2832.Machine.Base
-open ShrincsGolfCandidate.M167_2832.Scheme (hQuery)
-
-private def qQuery (q : Query) : OracleComp HashSpec (BitVec 256) := HashSpec.query q
+open ShrincsGolfCandidate.M167_2832.Scheme (hQuery htChainM)
 
 theorem writeHash_memEqOutside {ranges : List (Nat × Nat)} (s : MachineState) (a : BitVec 256)
     (h : ∀ k ∈ ([0#64, 8#64, 16#64, 24#64] : List Word),
@@ -77,14 +73,6 @@ theorem packHdr0_step_hi_or (kind layer idx1 idx2 step : Nat) (nd : Node)
   unfold packHdr0
   rw [Nat.mod_eq_of_lt hst, Nat.mod_eq_of_lt (lt_trans hhi_lt (by decide : 2 < 2 ^ 24))]
 
-def rcRed (thr st : Nat) (a : BitVec 256) : Node := if st < thr then step1NodeOf a else chainNodeOf a
-
-def chainWireM (kind layer word1 idx1 idx2 thr : Nat) : Nat → Nat → Node → OracleComp HashSpec Node
-  | _, 0, nd => pure nd
-  | start, n + 1, nd => do
-    let a ← qQuery (wireCircuit 1 (by decide) kind layer word1 idx1 idx2 start [nd])
-    chainWireM kind layer word1 idx1 idx2 thr (start + 1) n (rcRed thr start a)
-
 theorem fetch_at_word {image : Image} {idx : Nat} {w : BitVec 32}
     (hget : image.code[idx]? = some w)
     (s : MachineState) (hpc : s.pc = BitVec.ofNat 64 (0x1000 + 4 * idx))
@@ -116,7 +104,6 @@ theorem bv_add_align4 (base : Word) (hBaseAl : base.toNat % 4 = 0) (k : Nat) :
       simp [hx0]
     · by_cases hi64 : i < 64
       · have hm : Nat.testBit (2 ^ 64 - 2) i = true := by
-          have h1 : 2 ^ 64 - 2 = (2 ^ 64 - 1) - 1 := by omega
           rw [Nat.testBit, Nat.shiftRight_eq_div_pow]
           have hpow : 2 ^ 64 = 2 ^ (64 - i) * 2 ^ i := by rw [← pow_add, show 64 - i + i = 64 by omega]
           have h2le : 2 ≤ 2 ^ i := Nat.le_self_pow hi0 2
@@ -126,7 +113,6 @@ theorem bv_add_align4 (base : Word) (hBaseAl : base.toNat % 4 = 0) (k : Nat) :
               rw [Nat.sub_mul, Nat.one_mul, ← hpow]; omega
             rw [hq, Nat.add_mul_div_right _ _ (Nat.two_pow_pos i), Nat.div_eq_of_lt (by omega), Nat.zero_add]
           rw [hdiv, Nat.one_and_eq_mod_two]
-          have hge1 : 1 ≤ 64 - i := by omega
           have hev2 : 2 ∣ 2 ^ (64 - i) := dvd_pow_self 2 (by omega)
           obtain ⟨q, hq⟩ := hev2
           have hqpos : 1 ≤ q := by
@@ -173,27 +159,51 @@ theorem hiMaskOf_pad2 (a : BitVec 256) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl <;> exact nodeHiBit_seedNode _
 
-theorem chainWireM_eq_chainM_ht (layer tree leaf chain : Nat) :
-    ∀ (n start : Nat) (nd : Node),
-      chainWireM KIND_F_HT layer tree leaf chain 1 start n nd = chainM layer tree leaf chain start n nd := by
-  intro n
-  induction n with
-  | zero => intro _ _; rfl
-  | succ n ih =>
-    intro start nd
-    simp only [chainWireM, chainM, qQuery, hQuery, wireF]
-    congr 1; funext a
-    have : rcRed 1 start a = chainRed start a := by
-      unfold rcRed chainRed
-      by_cases h : start = 0
-      · rw [if_pos (by omega), if_pos h]
-      · rw [if_neg (by omega), if_neg h]
-    rw [this]
-    exact ih (start + 1) _
+/-! ### PIS-2 `GF(2^128)` 64-bit Limb Lemmas -/
 
-theorem chainWireM_F (layer tree leaf ci start n : Nat) (nd : Node) :
-    chainWireM KIND_F_HT layer tree leaf ci 1 start n nd = chainM layer tree leaf ci start n nd :=
-  chainWireM_eq_chainM_ht layer tree leaf ci n start nd
+theorem gfMulX_extractLo (v : BitVec 128) :
+    (gfMulX v).extractLsb' 0 64 =
+      ((v.extractLsb' 0 64) <<< 1) ^^^ ((v.extractLsb' 64 64).sshiftRight 63 &&& 0x87#64) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  have h87 : (135#128).getLsbD i = (135#64).getLsbD i := by
+    rw [← BitVec.testBit_toNat, ← BitVec.testBit_toNat]; rfl
+  have hmsb : (v.extractLsb' 64 64).msb = v.getLsbD 127 := by
+    rw [BitVec.msb_eq_getLsbD_last]; simp
+  simp only [gfMulX, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, BitVec.getLsbD_and,
+    BitVec.getLsbD_shiftLeft, BitVec.getLsbD_sshiftRight, hmsb,
+    hi, decide_true, Bool.true_and, Nat.zero_add, show i < 128 by omega,
+    show ¬(64 ≤ i) by omega, show i - 1 < 64 by omega]
+  by_cases hi0 : i = 0
+  · subst hi0; cases h127 : v[127] <;> simp [h127]
+  · cases h127 : v[127] <;> simp [h127, hi0, show ¬(63 + i < 64) by omega, h87]
+
+theorem gfMulX_extractHi (v : BitVec 128) :
+    (gfMulX v).extractLsb' 64 64 =
+      ((v.extractLsb' 64 64) <<< 1) ||| ((v.extractLsb' 0 64) >>> 63) := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp only [gfMulX, BitVec.getLsbD_extractLsb', BitVec.getLsbD_xor, BitVec.getLsbD_or,
+    BitVec.getLsbD_shiftLeft, BitVec.getLsbD_ushiftRight, hi, decide_true, Bool.true_and,
+    Nat.zero_add, show 64 + i < 128 by omega]
+  have h87 : (0x87#128).getLsbD (64 + i) = false := by
+    rw [← BitVec.testBit_toNat]
+    exact Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : (0x87#128).toNat < 2 ^ 64)
+      (Nat.pow_le_pow_right (by decide) (by omega)))
+  have hite : (if v.getLsbD 127 = true then (0x87#128) else 0#128).getLsbD (64 + i) = false := by
+    split_ifs <;> simp [h87]
+  rw [hite, Bool.xor_false]
+  by_cases hi0 : i = 0
+  · subst hi0; simp
+  · simp [hi0, show i - 1 < 64 by omega, show ¬(63 + i < 64) by omega, show 64 + i - 1 = 64 + (i - 1) by omega]
+
+theorem bv128_xor_extractLo (x y : BitVec 128) :
+    (x ^^^ y).extractLsb' 0 64 = x.extractLsb' 0 64 ^^^ y.extractLsb' 0 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp [hi, show i < 128 by omega]
+
+theorem bv128_xor_extractHi (x y : BitVec 128) :
+    (x ^^^ y).extractLsb' 64 64 = x.extractLsb' 64 64 ^^^ y.extractLsb' 64 64 := by
+  apply BitVec.eq_of_getLsbD_eq; intro i hi
+  simp [hi, show 64 + i < 128 by omega]
 
 theorem readBuffer_pk_eq_pkRoot (s : MachineState) (root : BitVec 256)
     (h0 : s.getMem 32#64 = root.extractLsb' 0 64) (h1 : s.getMem 40#64 = root.extractLsb' 64 64) :
@@ -206,31 +216,20 @@ theorem readBuffer_pk_eq_pkRoot (s : MachineState) (root : BitVec 256)
   · have hu := Wire.unpackWord_packWords 2 (fun j => s.getMem (32#64 + BitVec.ofNat 64 (8 * j))) (j := 0) (by decide)
     have hb := congrArg (fun w : Word => w.getLsbD i) hu
     simp only [Wire.unpackWord, BitVec.getLsbD_extractLsb', Nat.mul_zero, Nat.zero_add,
-      h64, decide_true, Bool.true_and, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero, h0] at hb
-    rw [hb]; simp [pkRootOf, h64, hi]
+      h64, decide_true, Bool.true_and, BitVec.add_zero, h0] at hb
+    rw [hb]; simp [pkRootOf, hi]
   · have hu := Wire.unpackWord_packWords 2 (fun j => s.getMem (32#64 + BitVec.ofNat 64 (8 * j))) (j := 1) (by decide)
     have hb := congrArg (fun w : Word => w.getLsbD (i - 64)) hu
     simp only [Wire.unpackWord, BitVec.getLsbD_extractLsb',
       show i - 64 < 64 by omega, decide_true, Bool.true_and,
       show 64 * 1 + (i - 64) = i by omega, show (32#64 + BitVec.ofNat 64 (8 * 1) : Word) = 40#64 by decide, h1] at hb
-    rw [hb]; simp [pkRootOf, show i - 64 < 64 by omega, show 64 + (i - 64) = i by omega, hi]
+    rw [hb]; simp [pkRootOf, hi]
 
 theorem evalWithAnswerFn_run_keygen_cycles (h : Hash) (sub : Submission) (sk : SecretKey) :
     (evalWithAnswerFn h (sub.run .keygen sk)).cycles =
       (evalWithAnswerFn h (Riscv.execute (sub.image .keygen) CYCLE_LIMIT (initialState sub .keygen sk))).cycles := by
   unfold Submission.run
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-
-theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) :
-    (s.writeBytesAsWords base bs).pc = s.pc := by
-  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
-  | h bs ih =>
-    cases bs with
-    | nil => unfold MachineState.writeBytesAsWords; rfl
-    | cons b bs' =>
-      rw [MachineState.writeBytesAsWords]
-      have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp
-      rw [ih _ hlen]; rfl
 
 private theorem compactSeed (sk : SecretKey) :
     Machine.MemPreds.SkSeedInMem (initialState compactSubmission .keygen sk) (skSeedOf sk) := by
@@ -264,7 +263,7 @@ theorem compactInitial (sk : SecretKey) :
   · unfold initialState inputBuffers
     dsimp only [compactSubmission, compactImages, Machine.Images.m167Layout, List.foldl]
     change ((Riscv.initialMachine.writeBytesAsWords _ _).writeBytesAsWords _ _).pc = _
-    rw [pc_writeBytesAsWords, pc_writeBytesAsWords]
+    rw [Machine.KeygenProof.pc_writeBytesAsWords, Machine.KeygenProof.pc_writeBytesAsWords]
     rfl
   · rfl
   · exact compactSeed sk

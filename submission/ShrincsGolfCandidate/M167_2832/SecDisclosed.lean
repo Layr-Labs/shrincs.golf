@@ -417,7 +417,7 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       have h1 : ow.val % 16 < 16 := Nat.mod_lt _ (by decide)
       have h2 := lf.isLt
       simp only [bgsNumOwners, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]; omega⟩
-    have h0 := disclosed_of_parents sd sw (bgsOwnerRootSite pos nextR nextOw) hp
+    have h0 := hp (.inr (bgsOwnerRootSite pos nextR nextOw)) (by simp [parents, nextR, nextOw])
     right
     rw [ownerOf_shift lay ow lf]
     exact disclosed_bgsOwnerRootSite_imp_knownList pos nextR (Nat.succ_ne_zero _) nextOw h0
@@ -616,11 +616,6 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       · right; refine ⟨lf', hsw, Or.inl ?_⟩
         have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
         dsimp only; rw [pow_succ, ← Nat.div_div_eq_div_mul]; omega
-termination_by labelDepth (.inr s)
-decreasing_by
-  have hlt := lay.isLt
-  subst_vars
-  simp only [bgsOwnerRootSite, labelDepth]; omega
 
 /-! ### 4. Unsigned WOTS Inputs Never Disclosed -/
 

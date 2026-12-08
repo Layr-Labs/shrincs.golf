@@ -7,13 +7,12 @@ import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
 Exact point-mass upper bounds for every `M167_2832` reduction of a uniform `x ← $ᵗ BitVec 256`:
 - `step1NodeOf x = g` (`M_1 = HI_1 · 2^121`, `w2 % HI_1`): `≤ 1 / M_1 + 2^-185`
 - `chainNodeOf x = g` (`M_c = HI_A · 2^121`, `w2 % HI_A`): `≤ 1 / M_c + 2^-185`
-- `merkleNodeOf x = g` (`M_a = HI_M · 2^120`, `w2 % HI_M`): `≤ 1 / M_a + 2^-184`; a repeated node pays half of
-  this per call (`merkleRep_charge_le`)
+- `merkleNodeOf x = g` (`M_a = HI_A · 2^120`, `w2 % HI_A`): `≤ 1 / M_a + 2^-184`
 - `pkRootOf x = g` (`2^128`): `≤ 2^-128`
 - `x = g`: `≤ 2^-256`
 - `decodeHWotsTarget l c x = some v` (`K_HIT_144` in 144 bits): `≤ K_HIT_144 / 2^144`
 
-And exact `WaveDKernel.tableCheck` witness at `cMax = (2^59 + HI_A) / (HI_A · 2^179) = 1 / (HI_A · 2^120) + 2^-179`:
+And exact `WaveDKernel.tableCheck` witness at `cMax = (2^59 + HI_A) / (HI_A · 2^179) = 1 / M_a + 2^-179`:
 every non-`H_msg` tag satisfies `tagCost widthsM167 t + 2^-182 ≤ cMax` (absorbing all `3 · 2^-184 < 2^-182` FRAC biases).
 -/
 
@@ -220,12 +219,12 @@ theorem probEvent_uniform_chainNodeOf_le (g : Node) :
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
 
-/-- **Merkle node with `e` extra calls** (radix `mHi e · 2^120`): `≤ 1 / (mHi e · 2^120) + 2^-184`. -/
-theorem probEvent_uniform_merkleNodeOf_le (e : Nat) (g : Node) :
-    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (mHi e * 2 ^ 120) + fr 1 (2 ^ 184) := by
-  apply frac_mass_le (mHi e) (mHi_pos e) ((mHi_le e).trans (by decide)) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
-  intro x hx; subst hx; exact frac_red_fields (mHi e) 120 x _ (merkleNodeOf_toNat e x)
+/-- **Merkle node** (`M_a = HI_A · 2^120`): `≤ 1 / M_a + 2^-184`. -/
+theorem probEvent_uniform_merkleNodeOf_le (g : Node) :
+    Pr[fun x : BitVec 256 => merkleNodeOf x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+      fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 184) := by
+  apply frac_mass_le HI_A (by decide) (by decide) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
+  intro x hx; subst hx; exact frac_red_fields HI_A 120 x _ (merkleNodeOf_toNat x)
 
 /-- **`H_wots` hit** (`K_HIT_144 / 2^144`, `C = 1` Unranked Carry):
     `decodeHWotsTarget l c x = some v` w.p. `≤ K_HIT_144 / 2^144`. -/
@@ -297,8 +296,6 @@ theorem probEvent_uniform_decodeHWotsTarget_le (l c : Nat) (v : WotsDigits) :
 
 /-! ### 3. `M167_2832` `WaveDKernel` Per-Tag Table (`tagCost + 2^-182 ≤ cMax`) -/
 
-/-- `Ma` bounds the cost of one call at a Merkle site: single nodes have radix `HI_A · 2^120`, and a node with
-    `e` extra calls needs `e + 1` calls per guess (`merkleRep_charge_le`). -/
 def widthsM167 : Widths where
   Mc := HI_A * 2 ^ 121
   Ma := HI_A * 2 ^ 120
@@ -332,27 +329,6 @@ theorem slack_eq_m167 : fr (2 ^ 62 + 7 * HI_A) (HI_A * 2 ^ 182) + fr 1 (2 ^ 182)
 theorem stepCostM167_biased (t : Tag) : tagCost widthsM167 t + fr 1 (2 ^ 182) ≤ cMax := by
   rw [← slack_eq_m167]
   exact add_le_add (tagCost_le widthsM167_pos (by norm_num) tableM167 t) le_rfl
-
-/-- The charge of every Merkle class, as one exact check over the repeat counts `e ≤ REP_MAX`. -/
-private theorem merkleRep_nat : ∀ e ≤ REP_MAX,
-    ((2 ^ 184 + mHi e * 2 ^ 120) * 2 ^ 184 + mHi e * 2 ^ 120 * 2 ^ 184 * (e + 1)) * cDenM167 ≤
-      cNumM167 * (mHi e * 2 ^ 120 * 2 ^ 184 * (e + 1) * 2 ^ 184) := by
-  decide +kernel
-
-/-- Charge per call at a Merkle node with `e` extra calls: its share of the biased point mass, plus the `2^-184` of
-    `RepeatCore` (`Params.charge`), stays below `cMax`. -/
-theorem merkleRep_charge_le {e : Nat} (he : e ≤ REP_MAX) :
-    (fr 1 (mHi e * 2 ^ 120) + fr 1 (2 ^ 184)) / ((e + 1 : Nat) : ℝ≥0∞) + fr 1 (2 ^ 184) ≤ cMax := by
-  have hm : mHi e ≠ 0 := (mHi_pos e).ne'
-  have hM : mHi e * 2 ^ 120 ≠ 0 := by positivity
-  have hdiv : ∀ {a b : Nat}, b ≠ 0 → fr a b / ((e + 1 : Nat) : ℝ≥0∞) = fr a (b * (e + 1)) := by
-    intro a b hb
-    unfold fr
-    rw [Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
-      ← ENNReal.mul_inv (Or.inl (by exact_mod_cast hb)) (Or.inl (ENNReal.natCast_ne_top _))]
-  rw [fr_add hM (by positivity), hdiv (by positivity), fr_add (by positivity) (by positivity), ← fr_cMax_eq]
-  apply fr_le_fr (by positivity) (by norm_num [cDenM167])
-  simpa only [Nat.one_mul, Nat.mul_one] using merkleRep_nat e he
 
 private theorem fr_mul {a b c d : Nat} (hb : b ≠ 0) (_hd : d ≠ 0) :
     fr a b * fr c d = fr (a * c) (b * d) := by

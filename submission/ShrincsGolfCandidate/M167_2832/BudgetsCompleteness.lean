@@ -28,7 +28,7 @@ set_option linter.constructorNameAsVariable false
 
 /-! ### 1. Universal Query Subsets `Q_fts` and `Q_ht` -/
 
-/-- All `H_msg` trial queries (every counter `< M_FTS = 2^26`, 95-bit randomizer, message). -/
+/-- All `H_msg` trial queries (every counter `< M_FTS = 2^26`, 97-bit randomizer, message). -/
 noncomputable def Q_fts : Finset Query :=
   (Set.finite_range (fun x : Fin M_FTS × RVal × Message => wireHMsg (rAt x.2.1 x.1.val) x.2.2)).toFinset
 

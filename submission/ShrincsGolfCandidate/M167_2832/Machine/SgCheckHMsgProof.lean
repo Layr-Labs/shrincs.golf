@@ -28,11 +28,11 @@ set_option linter.unusedSimpArgs false
     ============================================================================ -/
 
 private def chm0    : List (BitVec 32) := CODE_check_hmsg.take 8
-private def chm1    : List (BitVec 32) := (CODE_check_hmsg.drop 8).take 2
-private def chm2    : List (BitVec 32) := (CODE_check_hmsg.drop 10).take 1
-private def chm3    : List (BitVec 32) := (CODE_check_hmsg.drop 11).take 9
-private def chm4    : List (BitVec 32) := (CODE_check_hmsg.drop 20).take 15
-private def chmFail : List (BitVec 32) := (CODE_check_hmsg.drop 36).take 1
+private def chm1    : List (BitVec 32) := (CODE_check_hmsg.drop 8).take 3
+private def chm2    : List (BitVec 32) := (CODE_check_hmsg.drop 11).take 2
+private def chm3    : List (BitVec 32) := (CODE_check_hmsg.drop 13).take 9
+private def chm4    : List (BitVec 32) := (CODE_check_hmsg.drop 22).take 15
+private def chmFail : List (BitVec 32) := (CODE_check_hmsg.drop 38).take 1
 
 shrincs_block chm0Sym    := symRun {} chm0    0x1000#64 12
 shrincs_block chm1Sym    := symRun {} chm1    0x1000#64 6
@@ -70,19 +70,19 @@ private theorem chmMem4 : chm4Sym.res.st.mem = [] := rfl
 private theorem chmMemF : chmFailSym.res.st.mem = [] := rfl
 
 private theorem chm_fail_exit {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_check_hmsg) (s : MachineState) (hpc : s.pc = base + 0x90#64) :
+    (hcode : CodeAt image base CODE_check_hmsg) (s : MachineState) (hpc : s.pc = base + 0x98#64) :
     ∃ t, Steps image s 2 2 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved checkHMsgClob s t ∧
       MemEqOutside [] s t ∧
       t.getReg .x10 = 0#64 := by
-  have hblkF := symRun_reloc chmFailSym chmIndepF (CodeAt.sub hcode 36 1 (by decide)) s hpc
+  have hblkF := symRun_reloc chmFailSym chmIndepF (CodeAt.sub hcode 38 1 (by decide)) s hpc
     (by trivial)
-  set s1 := chmFailSym.res.st.toState s (chmFailSym.res.pc.eval s + ((base + 0x90#64) - 0x1000#64))
-  have hs1_pc : s1.pc = base + 0x94#64 := by
+  set s1 := chmFailSym.res.st.toState s (chmFailSym.res.pc.eval s + ((base + 0x98#64) - 0x1000#64))
+  have hs1_pc : s1.pc = base + 0x9c#64 := by
     rw [SymState.toState_pc]; dsimp only [chmFailSym.res, E.eval]
-    exact bv_reloc_off base 0x90#64 0x1004#64 0x94#64 (by decide)
-  have hret := Steps.of_ret hcode 37 rfl s1 hs1_pc
+    exact bv_reloc_off base 0x98#64 0x1004#64 0x9c#64 (by decide)
+  have hret := Steps.of_ret hcode 39 rfl s1 hs1_pc
   set t := s1.setPC (s1.getReg .x1 &&& ~~~1#64)
   refine ⟨t, hblkF.trans hret, ?_,
     (regsPreserved_of_sym chmPresF s _).sgComp (fun _ _ => rfl),
@@ -146,7 +146,7 @@ theorem checkHMsg_spec {image : Image} {base : Word}
         dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [ne_eq, show (6#64 : Word).toNat % 64 = 6 from rfl, hc0_iff]; exact not_not.mpr h0))]
       dsimp only [E.eval]; rw [BitVec.add_zero]
       exact bv_reloc_pc0 base 0x20#64
-    have hblk1 := symRun_reloc chm1Sym chmIndep1 (CodeAt.sub hcode 8 2 (by decide)) s1 hs1_pc
+    have hblk1 := symRun_reloc chm1Sym chmIndep1 (CodeAt.sub hcode 8 3 (by decide)) s1 hs1_pc
       (by
         dsimp only [Result.obligs, Oblig.all, chm1Sym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs1_5, hs1_6]; decide)
@@ -164,14 +164,14 @@ theorem checkHMsg_spec {image : Image} {base : Word}
       rw [hs1_5, hs1_mem _ (by simp), hout.2.2.1]
     have h1 : (hMsgW2 ans).toNat < HMSG_M2_LIM := (hMsgW2 ans).isLt
     -- Passed gate 1 unconditionally (M2_LIM = 2^64, insn 10 is nop) -> Block 2 (11..12)
-    have hs2_pc : s2.pc = base + 0x28#64 := by
+    have hs2_pc : s2.pc = base + 0x2c#64 := by
       rw [SymState.toState_pc]; dsimp only [chm1Sym.res, E.eval]
-      exact bv_reloc_off base 0x20#64 0x1008#64 0x28#64 (by decide)
-    have hblk2 := symRun_reloc chm2Sym chmIndep2 (CodeAt.sub hcode 10 1 (by decide)) s2 hs2_pc
+      exact bv_reloc_off base 0x20#64 0x100c#64 0x2c#64 (by decide)
+    have hblk2 := symRun_reloc chm2Sym chmIndep2 (CodeAt.sub hcode 11 2 (by decide)) s2 hs2_pc
       (by
         dsimp only [Result.obligs, Oblig.all, chm2Sym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs2_5]; decide)
-    set s3 := chm2Sym.res.st.toState s2 (chm2Sym.res.pc.eval s2 + ((base + 0x28#64) - 0x1000#64))
+    set s3 := chm2Sym.res.st.toState s2 (chm2Sym.res.pc.eval s2 + ((base + 0x2c#64) - 0x1000#64))
     have hs3_mem : MemEqOutside [] s s3 := hs2_mem.trans (memEqOutside_of_sym_empty chmMem2 s2 _)
     have hs3_pres : RegsPreserved checkHMsgClob s s3 := hs2_pres.sgComp (regsPreserved_of_sym chmPres2 s2 _)
     have hs3_5 : s3.getReg .x5 = ADDR_HOUT := by
@@ -184,14 +184,14 @@ theorem checkHMsg_spec {image : Image} {base : Word}
       rw [SymState.toState_getReg]; dsimp only [chm2Sym.res, RegFile.get, E.eval]; exact hs2_15
     have h2 : (hMsgW3 ans).toNat < HMSG_M2_LIM := (hMsgW3 ans).isLt
     -- Passed gate 2 unconditionally (M2_LIM = 2^64, insn 12 is nop) -> Block 3 (13..21): G < GATE_LIM
-    have hs3_pc : s3.pc = base + 0x2c#64 := by
+    have hs3_pc : s3.pc = base + 0x34#64 := by
       rw [SymState.toState_pc]; dsimp only [chm2Sym.res, E.eval]
-      exact bv_reloc_off base 0x28#64 0x1004#64 0x2c#64 (by decide)
-    have hblk3 := symRun_reloc chm3Sym chmIndep3 (CodeAt.sub hcode 11 9 (by decide)) s3 hs3_pc
+      exact bv_reloc_off base 0x2c#64 0x1008#64 0x34#64 (by decide)
+    have hblk3 := symRun_reloc chm3Sym chmIndep3 (CodeAt.sub hcode 13 9 (by decide)) s3 hs3_pc
       (by
         dsimp only [Result.obligs, Oblig.all, chm3Sym.res, Oblig.holds, Addr.eval, E.eval]
         rw [hs3_6]; decide)
-    set s4 := chm3Sym.res.st.toState s3 (chm3Sym.res.pc.eval s3 + ((base + 0x2c#64) - 0x1000#64))
+    set s4 := chm3Sym.res.st.toState s3 (chm3Sym.res.pc.eval s3 + ((base + 0x34#64) - 0x1000#64))
     have hs4_mem : MemEqOutside [] s s4 := hs3_mem.trans (memEqOutside_of_sym_empty chmMem3 s3 _)
     have hs4_pres : RegsPreserved checkHMsgClob s s4 := hs3_pres.sgComp (regsPreserved_of_sym chmPres3 s3 _)
     have hq1_lt : hMsgRem58 ans / HMSG_M1_BASE < HMSG_Q1 := by
@@ -241,22 +241,22 @@ theorem checkHMsg_spec {image : Image} {base : Word}
     by_cases h3 : hMsgGateVal ans < HMSG_GATE_LIM
     · -- ALL 4 gates passed! Block 4 (22..36) + ret (37)
       have hcond : hMsgCond ans := ⟨h0, h1, h2, h3⟩
-      have hs4_pc : s4.pc = base + 0x50#64 := by
+      have hs4_pc : s4.pc = base + 0x58#64 := by
         rw [SymState.toState_pc]; dsimp only [chm3Sym.res]
         rw [sgEval_ite_false (Bool.eq_false_iff.mpr (by
           change (!BitVec.ult (s4.getReg .x30) (s4.getReg .x28)) ≠ true
           rw [ne_eq, hc3_iff]; exact not_not.mpr h3))]
         dsimp only [E.eval]
-        exact bv_reloc_off base 0x2c#64 0x1024#64 0x50#64 (by decide)
-      have hblk4 := symRun_reloc chm4Sym chmIndep4 (CodeAt.sub hcode 20 15 (by decide)) s4 hs4_pc
+        exact bv_reloc_off base 0x34#64 0x1024#64 0x58#64 (by decide)
+      have hblk4 := symRun_reloc chm4Sym chmIndep4 (CodeAt.sub hcode 22 15 (by decide)) s4 hs4_pc
         (by
           dsimp only [Result.obligs, Oblig.all, chm4Sym.res, Oblig.holds, Addr.eval, E.eval]
           rw [hs4_5, hs4_6]; decide)
-      set s5 := chm4Sym.res.st.toState s4 (chm4Sym.res.pc.eval s4 + ((base + 0x50#64) - 0x1000#64))
-      have hs5_pc : s5.pc = base + 0x8c#64 := by
+      set s5 := chm4Sym.res.st.toState s4 (chm4Sym.res.pc.eval s4 + ((base + 0x58#64) - 0x1000#64))
+      have hs5_pc : s5.pc = base + 0x94#64 := by
         rw [SymState.toState_pc]; dsimp only [chm4Sym.res, E.eval]
-        exact bv_reloc_off base 0x50#64 0x103c#64 0x8c#64 (by decide)
-      have hret := Steps.of_ret hcode 35 rfl s5 hs5_pc
+        exact bv_reloc_off base 0x58#64 0x103c#64 0x94#64 (by decide)
+      have hret := Steps.of_ret hcode 37 rfl s5 hs5_pc
       set t := s5.setPC (s5.getReg .x1 &&& ~~~1#64)
       have hmem_all : MemEqOutside [] s t :=
         (hs4_mem.trans (memEqOutside_of_sym_empty chmMem4 s4 _)).trans (fun _ _ => rfl)
@@ -312,24 +312,24 @@ theorem checkHMsg_spec {image : Image} {base : Word}
             bv_ofNat_toNat_of_lt (lt_trans (mkGoodDigestOfAns ans).lf2.isLt (by decide))]; rfl
     · -- Failed gate 3
       have hcond : ¬ hMsgCond ans := fun h => h3 h.2.2.2
-      have hs4_pc : s4.pc = base + 0x90#64 := by
+      have hs4_pc : s4.pc = base + 0x98#64 := by
         rw [SymState.toState_pc]; dsimp only [chm3Sym.res]
         rw [sgEval_ite_true (by
           change (!BitVec.ult (s4.getReg .x30) (s4.getReg .x28)) = true
           exact hc3_iff.mpr h3)]
         dsimp only [E.eval]
-        exact bv_reloc_off base 0x2c#64 0x1064#64 0x90#64 (by decide)
+        exact bv_reloc_off base 0x34#64 0x1064#64 0x98#64 (by decide)
       obtain ⟨t, hstF, htpc, htpres, htmem, ht10⟩ := chm_fail_exit hcode s4 hs4_pc
       refine ⟨_, _, t, (((hblk0.trans hblk1).trans hblk2).trans hblk3).trans hstF,
         by decide, ?_, hs4_pres.sgComp htpres, hs4_mem.trans htmem, by rw [if_neg hcond]; exact ht10⟩
       rw [htpc, hs4_pres .x1 (by simp [checkHMsgClob])]
   · -- Failed gate 0
     have hcond : ¬ hMsgCond ans := fun h => h0 h.1
-    have hs1_pc : s1.pc = base + 0x90#64 := by
+    have hs1_pc : s1.pc = base + 0x98#64 := by
       rw [SymState.toState_pc]; dsimp only [chm0Sym.res]
       rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [show (6#64 : Word).toNat % 64 = 6 from rfl, hc0_iff]; exact h0)]
       dsimp only [E.eval]; rw [BitVec.add_zero]
-      exact bv_reloc_pc0 base 0x90#64
+      exact bv_reloc_pc0 base 0x98#64
     obtain ⟨t, hstF, htpc, htpres, htmem, ht10⟩ := chm_fail_exit hcode s1 hs1_pc
     refine ⟨_, _, t, hblk0.trans hstF,
       by decide, ?_, hs1_pres.sgComp htpres, hs1_mem.trans htmem, by rw [if_neg hcond]; exact ht10⟩

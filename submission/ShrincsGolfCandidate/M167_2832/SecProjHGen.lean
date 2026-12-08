@@ -8,7 +8,7 @@ import ShrincsGolfCandidate.M167_2832.SiteMass
 Zero dependency on `Bgs4.Scheme`. Combines:
 1. Key-dependent iid tables (`sampleFnD`, `sampleFnD_absorb`), generic eager oracle replacement
    (`HashAbsorbs`, `shared_eager_abs`), and fiber splitting (`unifFiber`, `unif_fiber_split`).
-2. `G97 = ZMod (2^95)` ↔ `RVal = BitVec 95` bijection (`toR`, `ofR`, `lineG`, `r0Dist`, `r0_scheme_law`).
+2. `G97 = ZMod (2^97)` ↔ `RVal = BitVec 97` bijection (`toR`, `ofR`, `lineG`, `r0Dist`, `r0_scheme_law`).
 3. Per-key path-rejection family `Pfam ω`, split hash sampler `SH` (`hashAbsorbs_SH`), and R97
    table sampler `SR` (`absorbs_SR`).
 -/
@@ -233,11 +233,11 @@ theorem unif_fiber_split_bind {α β γ : Type} [Fintype α] [DecidableEq β] [S
 
 attribute [local irreducible] unifFiber
 
-/-! ### 4. Randomizer group `G97 = ZMod (2^95)` ↔ `RVal = BitVec 95` -/
+/-! ### 4. Randomizer group `G97 = ZMod (2^97)` ↔ `RVal = BitVec 97` -/
 
-abbrev G97 : Type := ZMod (2 ^ 95)
+abbrev G97 : Type := ZMod (2 ^ 97)
 
-instance neZero_two_pow_95 : NeZero (2 ^ 95 : ℕ) := ⟨by norm_num⟩
+instance neZero_two_pow_97 : NeZero (2 ^ 97 : ℕ) := ⟨by norm_num⟩
 
 def toR (z : G97) : RVal := BitVec.ofNat R_BITS z.val
 
@@ -269,31 +269,31 @@ theorem ofR_rAt (r : RVal) (i : ℕ) : ofR (rAt r i) = lineG (ofR r) i := by
 
 noncomputable def r0Dist : ProbComp G97 := $ᵗ G97
 
-theorem probOutput_r0Dist (z : G97) : Pr[= z | r0Dist] = ((2 ^ 95 : ℕ) : ℝ≥0∞)⁻¹ := by
+theorem probOutput_r0Dist (z : G97) : Pr[= z | r0Dist] = ((2 ^ 97 : ℕ) : ℝ≥0∞)⁻¹ := by
   unfold r0Dist; rw [probOutput_uniformSample, ZMod.card]
 
-theorem card_low95 (c : ℕ) (hc : c < 2 ^ 95) :
-    ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 95 = c ∧ True)).card = 2 ^ 161 := by
-  rw [show (2 : ℕ) ^ 256 = 2 ^ 95 * 2 ^ 161 by norm_num,
-    card_range_mul_filter (2 ^ 95) (fun x => x = c) (fun _ => True),
+theorem card_low97 (c : ℕ) (hc : c < 2 ^ 97) :
+    ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 97 = c ∧ True)).card = 2 ^ 159 := by
+  rw [show (2 : ℕ) ^ 256 = 2 ^ 97 * 2 ^ 159 by norm_num,
+    card_range_mul_filter (2 ^ 97) (fun x => x = c) (fun _ => True),
     card_true, Finset.filter_eq', if_pos (Finset.mem_range.mpr hc), Finset.card_singleton, one_mul]
 
 theorem probOutput_r0_scheme (z : G97) :
     Pr[= z | (fun a : BitVec 256 => ofR (rOfAns a)) <$> ($ᵗ BitVec 256 : ProbComp (BitVec 256))] =
-      ((2 ^ 95 : ℕ) : ℝ≥0∞)⁻¹ := by
+      ((2 ^ 97 : ℕ) : ℝ≥0∞)⁻¹ := by
   rw [probOutput_map]
   have hpred : (fun a : BitVec 256 => ofR (rOfAns a) = z) =
-      (fun a : BitVec 256 => a.toNat % 2 ^ 95 = z.val ∧ True) := by
+      (fun a : BitVec 256 => a.toNat % 2 ^ 97 = z.val ∧ True) := by
     funext a; apply propext
-    have hr : (rOfAns a).toNat = a.toNat % 2 ^ 95 := by
+    have hr : (rOfAns a).toNat = a.toNat % 2 ^ 97 := by
       unfold rOfAns; rw [toNat_extract, pow_zero, Nat.div_one]
     constructor
     · intro h; refine ⟨?_, trivial⟩; rw [← hr, ← ofR_val, h]
     · rintro ⟨h, -⟩; apply ZMod.val_injective; rw [ofR_val, hr, h]
-  rw [hpred, probEvent_uniform_toNat 256 (fun n => n % 2 ^ 95 = z.val ∧ True),
-    card_low95 z.val (ZMod.val_lt z)]
+  rw [hpred, probEvent_uniform_toNat 256 (fun n => n % 2 ^ 97 = z.val ∧ True),
+    card_low97 z.val (ZMod.val_lt z)]
   unfold ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel.fr
-  rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = ((2 ^ 95 : ℕ) : ℝ≥0∞) * ((2 ^ 161 : ℕ) : ℝ≥0∞) by push_cast; ring]
+  rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = ((2 ^ 97 : ℕ) : ℝ≥0∞) * ((2 ^ 159 : ℕ) : ℝ≥0∞) by push_cast; ring]
   rw [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (by simp), mul_one]
 

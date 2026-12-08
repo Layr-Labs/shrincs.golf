@@ -82,8 +82,7 @@ noncomputable def domSite (D : Finset Query) : Finset Site := by
   classical
   let s0 : Finset Site :=
     insert topRootSite
-      (((D.biUnion fun q => match frame q with | some (s, _) => {s} | none => ∅) ∪
-        (D.biUnion fun q => match repFrame q with | some (s, _, _) => {s} | none => ∅)) ∪
+      ((D.biUnion fun q => match frame q with | some (s, _) => {s} | none => ∅) ∪
        (domWots D).biUnion fun w => {honestMsgChild w 0, honestMsgChild w 1})
   exact s0.biUnion siteAncestors
 
@@ -128,18 +127,7 @@ theorem mem_domSite_of_frame {D : Finset Query} {q : Query} {s : Site} {xs : Lis
   classical
   unfold domSite
   rw [Finset.mem_biUnion]
-  refine ⟨s, Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_union_left _ ?_)),
-    mem_siteAncestors_self _⟩
-  rw [Finset.mem_biUnion]
-  exact ⟨q, hq, by simp [hf]⟩
-
-theorem mem_domSite_of_repFrame {D : Finset Query} {q : Query} {s : Site} {i : Nat} {x : BitVec 256}
-    (hq : q ∈ D) (hf : repFrame q = some (s, i, x)) : s ∈ domSite D := by
-  classical
-  unfold domSite
-  rw [Finset.mem_biUnion]
-  refine ⟨s, Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_union_right _ ?_)),
-    mem_siteAncestors_self _⟩
+  refine ⟨s, Finset.mem_insert_of_mem (Finset.mem_union_left _ ?_), mem_siteAncestors_self _⟩
   rw [Finset.mem_biUnion]
   exact ⟨q, hq, by simp [hf]⟩
 
@@ -207,14 +195,6 @@ noncomputable def listSeed (D : Finset Query) : List Seed := (domSeed D).toList
 noncomputable def listSite (D : Finset Query) : List Site :=
   (domSite D).toList.mergeSort (fun s1 s2 => decide (labelDepth (.inr s2) ≤ labelDepth (.inr s1)))
 
-/-- Middle calls `(s, i)`, `i < siteExtra s`, of the sites of `D`. -/
-noncomputable def listMid (D : Finset Query) : List (Site × Nat) :=
-  (listSite D).flatMap fun s => (List.range (siteExtra s)).map fun i => (s, i)
-
-theorem mem_listMid (D : Finset Query) (s : Site) (i : Nat) :
-    (s, i) ∈ listMid D ↔ s ∈ listSite D ∧ i < siteExtra s := by
-  simp [listMid]
-
 theorem listWots_nodup (D : Finset Query) : (listWots D).Nodup := Finset.nodup_toList _
 theorem listMsg_nodup (D : Finset Query) : (listMsg D).Nodup := Finset.nodup_toList _
 theorem listSeed_nodup (D : Finset Query) : (listSeed D).Nodup := Finset.nodup_toList _
@@ -224,13 +204,6 @@ theorem listSite_perm (D : Finset Query) : (listSite D).Perm (domSite D).toList 
 
 theorem listSite_nodup (D : Finset Query) : (listSite D).Nodup :=
   (listSite_perm D).nodup_iff.mpr (Finset.nodup_toList _)
-
-theorem listMid_nodup (D : Finset Query) : (listMid D).Nodup := by
-  refine List.nodup_flatMap.mpr ⟨fun s _ => List.nodup_range.map fun _ _ h => (Prod.mk.inj h).2, ?_⟩
-  refine (listSite_nodup D).imp fun {a b} hab x hx hy => ?_
-  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
-  obtain ⟨_, _, h⟩ := List.mem_map.mp hy
-  exact hab (Prod.mk.inj h).1.symm
 
 theorem mem_listWots (D : Finset Query) (w : WotsLeaf) : w ∈ listWots D ↔ w ∈ domWots D :=
   Finset.mem_toList
@@ -265,10 +238,9 @@ noncomputable def sampleFullSecretsForSk (mFts mWots : Nat) (D : Finset Query) (
     ProbComp (FullSecrets mFts mWots) := do
   let sv ← sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128))
   let av ← sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-  let mv ← sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let prfMsg ← sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let wotsRaw ← sampleFn (listWots D) (fun _ => 0) (sampleVec mWots)
-  return { sk, v := ⟨sv, av, mv⟩, prfMsg, wotsRaw }
+  return { sk, v := ⟨sv, av⟩, prfMsg, wotsRaw }
 
 /-- Sample `sk ← $ᵗ SecretKey` together with all eager secret tables on `D`. -/
 noncomputable def sampleFullSecrets (mFts mWots : Nat) (D : Finset Query) :
@@ -324,15 +296,12 @@ theorem fullOverlay_agrees {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mF
       fullOverlay base ω (wirePrfHt l tr lf p (skSeedOf ω.sk)) =
         circuitOverlay base (skSeedOf ω.sk) ω.v (wirePrfHt l tr lf p (skSeedOf ω.sk)) := fun l tr lf p =>
     fullOverlay_of_queryTag_lt_two base ω (by rw [wirePrfHt, queryTag_wirePrf]; decide)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro s
     have htag : queryTag (canonicalQuery ω.v s) = TAG_CIRCUIT :=
       queryTag_eq_zero_of_frame (frame_siteQuery s _ (List.length_map _))
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [htag]; decide)]
     exact hag.site s
-  · intro s i hi
-    rw [fullOverlay_of_queryTag_lt_two base ω (by rw [queryTag_siteRepQuery]; decide)]
-    exact hag.rep s i hi
   · intro pos owner pair
     rw [fullOverlay_of_queryTag_lt_two base ω (by rw [wireBgsPrf, queryTag_wirePrf]; decide)]
     exact hag.prfBgsLo pos owner pair
@@ -375,8 +344,7 @@ theorem fullOverlay_of_hMsgFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecr
     cases hf : frame q with
     | none => rfl
     | some r => have := queryTag_eq_zero_of_frame hf; rw [htag] at this; simp [TAG_H_MSG, TAG_CIRCUIT] at this
-  unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay
-  rw [hf, repFrame_eq_none_of_queryTag_ne (by rw [htag]; decide), hp]
+  unfold fullOverlay; rw [h2, h4]; unfold circuitOverlay; rw [hf, hp]
 
 theorem fullOverlay_of_wotsFrame {mFts mWots : Nat} (base : Hash) (ω : FullSecrets mFts mWots)
     {q : Query} {w : WotsLeaf} {c : Nat} {lt rt : Node} (h : wotsFrame q = some (w, c, lt, rt)) :

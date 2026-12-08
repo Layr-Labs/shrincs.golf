@@ -149,7 +149,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
   have hs1_r0 : s1.getMem 0x1008#64 = (rAt r0 trial).extractLsb' 0 64 := by
     rw [SymState.toState_getMem]; dsimp only [sgTrialHSym.res, memEval, Addr.eval]
     simp only [BitVec.reduceEq, ↓reduceIte, E.eval, BinOp.eval, env.s0, env.s2]; exact hrW.1
-  have hs1_r1 : s1.getMem 0x1010#64 = ((rAt r0 trial).extractLsb' 64 31).setWidth 64 := by
+  have hs1_r1 : s1.getMem 0x1010#64 = ((rAt r0 trial).extractLsb' 64 33).setWidth 64 := by
     rw [SymState.toState_getMem]; dsimp only [sgTrialHSym.res, memEval, Addr.eval]
     simp only [BitVec.reduceEq, ↓reduceIte, E.eval, BinOp.eval, CmpOp.eval, env.s0, env.s1, env.s2]; exact hrW.2.2.1
   have hs1_buf : HMsgBufReady s1 msg :=
@@ -215,8 +215,8 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
     rw [hs1_12] at hw
     exact ⟨hw.1, hw.2.1, hw.2.2.1, hw.2.2.2⟩
   -- 3. `jal ra, check_hmsg` (`90`)
-  have hjal := sg_jal hc.sg 90 0x021000ef#32 0x820#21 rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
-  set s3 := ((writeHash s1 ans).setReg .x1 ((writeHash s1 ans).pc + 4#64)).setPC ((writeHash s1 ans).pc + signExtend21 0x820#21)
+  have hjal := sg_jal hc.sg 90 0x159000ef#32 0x958#21 rfl rfl (writeHash s1 ans) (by rw [hs2pc]; decide)
+  set s3 := ((writeHash s1 ans).setReg .x1 ((writeHash s1 ans).pc + 4#64)).setPC ((writeHash s1 ans).pc + signExtend21 0x958#21)
   have hs3pc : s3.pc = SG_PC_check_hmsg := by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide
   have hs3m : ∀ a, s3.getMem a = (writeHash s1 ans).getMem a := fun a => by dsimp only [s3]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]
   have hs3r : RegsPreserved [.x1] (writeHash s1 ans) s3 := fun r hr => by

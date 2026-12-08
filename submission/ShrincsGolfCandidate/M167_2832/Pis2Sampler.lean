@@ -175,10 +175,9 @@ noncomputable def sampleFullSecretsPisForSk (mFts mWots : Nat) (D : Finset Query
   let iid ← sampleFn (listSeed D) 0 ($ᵗ BitVec 128 : ProbComp (BitVec 128))
   let coef ← sampleFn (pisLeafList D) (fun _ => 0) ($ᵗ (Fin 4 → BitVec 128))
   let av ← sampleFn (listSite D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
-  let mv ← sampleFn (listMid D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let prfMsg ← sampleFn (listMsg D) 0 ($ᵗ BitVec 256 : ProbComp (BitVec 256))
   let wotsRaw ← sampleFn (listWots D) (fun _ => 0) (sampleVec mWots)
-  return { sk, v := ⟨coefSvC coef iid, av, mv⟩, prfMsg, wotsRaw }
+  return { sk, v := ⟨coefSvC coef iid, av⟩, prfMsg, wotsRaw }
 
 /-- **PIS-2 sampler**: `sk ← $ᵗ SecretKey`, then `sampleFullSecretsPisForSk`. -/
 noncomputable def sampleFullSecretsPis (mFts mWots : Nat) (D : Finset Query) :
@@ -214,7 +213,7 @@ theorem pisCoefOf_coefSvC (coef : WotsLeaf → Fin 4 → BitVec 128) (iid : Seed
   exact Function.leftInverse_invFun evalAt0123_injective _
 
 theorem pisShaped_coefSvC (coef : WotsLeaf → Fin 4 → BitVec 128) (iid : Seed → BitVec 128)
-    (av : Site → BitVec 256) (mv : Site × Nat → BitVec 256) : PisShaped ⟨coefSvC coef iid, av, mv⟩ := by
+    (av : Site → BitVec 256) : PisShaped ⟨coefSvC coef iid, av⟩ := by
   intro l tr lf ci hlf
   show coefSvC coef iid (.ht l tr lf ci) = pisStart (pisCoefOf (coefSvC coef iid) l tr lf 0)
     (pisCoefOf (coefSvC coef iid) l tr lf 1) (pisCoefOf (coefSvC coef iid) l tr lf 2)
@@ -227,8 +226,8 @@ theorem pisShaped_of_mem_supportForSk {mFts mWots : Nat} (D : Finset Query) (sk 
     PisShaped ω.v := by
   simp only [sampleFullSecretsPisForSk, mem_support_bind_iff, support_pure,
     Set.mem_singleton_iff] at hω
-  obtain ⟨iid, _, coef, _, av, _, mv, _, prfMsg, _, wotsRaw, _, rfl⟩ := hω
-  exact pisShaped_coefSvC coef iid av mv
+  obtain ⟨iid, _, coef, _, av, _, prfMsg, _, wotsRaw, _, rfl⟩ := hω
+  exact pisShaped_coefSvC coef iid av
 
 theorem pisShaped_of_mem_support {mFts mWots : Nat} (D : Finset Query)
     {ω : FullSecrets mFts mWots} (hω : ω ∈ support (sampleFullSecretsPis mFts mWots D)) :
@@ -243,7 +242,7 @@ theorem sampleFullSecretsPisForSk_sk_eq {mFts mWots : Nat} (D : Finset Query) (s
     ω.sk = sk := by
   simp only [sampleFullSecretsPisForSk, mem_support_bind_iff, support_pure,
     Set.mem_singleton_iff] at hω
-  obtain ⟨iid, _, coef, _, av, _, mv, _, prfMsg, _, wotsRaw, _, rfl⟩ := hω
+  obtain ⟨iid, _, coef, _, av, _, prfMsg, _, wotsRaw, _, rfl⟩ := hω
   rfl
 
 /-! ### 5. Coefficients in chain cells 0..3 of an i.i.d. table -/

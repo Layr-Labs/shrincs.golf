@@ -41,12 +41,12 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
     (hly : layer < 3) (htgt : targetLf < htN layer) (hpre_ne : precompSib ≠ targetLf)
     (hpre_lt : precompSib < 1024)
     (hdigB : ∀ c < htL layer, wotsNat digs c ≤ htW layer - 1) :
-    ∀ (h : Nat), h ≤ htHeight layer - 1 →
+    ∀ (h : Nat), h ≤ 9 →
       ∀ (baseIdx : Nat) (sp : Word) (s : MachineState),
         baseIdx + 2 ^ h ≤ 1024 →
         sp.toNat % 8 = 0 →
         0x100000 + 64 * h + 16 ≤ sp.toNat →
-        sp.toNat + 40 ≤ 0x1000000 →
+        sp.toNat ≤ 0x1000000 →
         s.pc = SG_PC_ht_subtree →
         s.getReg .x2 = sp →
         s.getReg .x10 = BitVec.ofNat 64 h →
@@ -83,18 +83,15 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 by omega) with rfl | rfl | rfl <;> decide
   have htgt_lt : targetLf < 1024 := lt_of_lt_of_le htgt (by
     unfold htN; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 by omega) with rfl | rfl | rfl <;> decide)
-  have hN : htHeight layer - 1 ≤ 9 := by
-    rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 by omega) with rfl | rfl | rfl <;> decide
   intro h
   induction h with
   | zero =>
-    intro _ baseIdx sp s hbase hsp8 hspLo hspHi40 hpc hsp ha0 ha1 h20 h21 h22 h23 h24 h25 h26 hsk hdigs hpre
+    intro _ baseIdx sp s hbase hsp8 hspLo hspHi hpc hsp ha0 ha1 h20 h21 h22 h23 h24 h25 h26 hsk hdigs hpre
     exact htSubtree_base_spec hc skSeed layer tree targetLf digs precompSib precompNode
-      hly htgt hpre_ne hpre_lt hdigB baseIdx sp s hbase hsp8 hspLo (by omega) hpc hsp ha0 ha1
+      hly htgt hpre_ne hpre_lt hdigB baseIdx sp s hbase hsp8 hspLo hspHi hpc hsp ha0 ha1
       h20 h21 h22 h23 h24 h25 h26 hsk hdigs hpre
   | succ h' ih =>
-    intro hh baseIdx sp s hbase hsp8 hspLo hspHi40 hpc hsp ha0 ha1 h20 h21 h22 h23 h24 h25 h26 hsk hdigs hpre
-    have hspHi : sp.toNat ≤ 0x1000000 := by omega
+    intro hh baseIdx sp s hbase hsp8 hspLo hspHi hpc hsp ha0 ha1 h20 h21 h22 h23 h24 h25 h26 hsk hdigs hpre
     have hpow_pos : 1 ≤ 2 ^ h' := Nat.one_le_pow h' 2 (by decide)
     have hpow_le : 2 ^ h' ≤ 512 := by have : 2 ^ h' * 2 ≤ 1024 := (by rw [← Nat.pow_succ]; omega); omega
     have hbase_lt : baseIdx < 1024 := by rw [Nat.pow_succ] at hbase; omega
@@ -119,11 +116,11 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
         · rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega
     -- 1. Prologue (`0`, `28..38`) + `jal ht_subtree` (left)
     obtain ⟨s2, hstPro, hs2pc, hs2_2, hs2_8, hs2_9, hs2_10, hs2_11, hs2_18, hs2pr, hs2m,
-      hfr0, hfr8, hfr16, hfr24⟩ := hts_rec_pro hc h' baseIdx sp s (by omega) hpow_le hsp8 (by omega) hspHi40 hpc hsp ha0 ha1
-    have hjalL := sg_jal hc.hts 35 0xf75ff0ef#32 0x1fff74#21 rfl rfl s2 hs2pc
-    set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fff74#21)
+      hfr0, hfr8, hfr16, hfr24⟩ := hts_rec_pro hc h' baseIdx sp s (by omega) hpow_le hsp8 (by omega) hspHi hpc hsp ha0 ha1
+    have hjalL := sg_jal hc.hts 39 0xf65ff0ef#32 0x1fff64#21 rfl rfl s2 hs2pc
+    set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fff64#21)
     have hs3pc : s3.pc = pcBase := by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide
-    have hs3_ra : s3.getReg .x1 = pcBase + 0x90#64 := by
+    have hs3_ra : s3.getReg .x1 = pcBase + 0xa0#64 := by
       dsimp only [s3]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs2pc]; decide
     have hs3m : MemEqOutside [(sp.toNat - 64, sp.toNat)] s s3 := fun a ha => by
       dsimp only [s3]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hs2m a ha
@@ -153,13 +150,13 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
     have hbindL := hrunL.bind
       (ideal₂ := fun lRes => do
         let rRes ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h' (baseIdx + 2 ^ h')
-        let raw ← htNodeHashM layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1
-        let nd := merkleNodeOf (htNodeExtra layer h') raw
+        let raw ← hQuery (wireH layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1)
+        let nd := merkleNodeOf raw
         if baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 * 2 ^ h' then
           if targetLf < baseIdx + 2 ^ h' then pure (nd, lRes.2.1 ++ [rRes.1], lRes.2.2)
           else pure (nd, rRes.2.1 ++ [lRes.1], rRes.2.2)
         else pure (nd, [], none))
-      (m₂ := htsStepBound (htW layer - 1) h' + 111)
+      (m₂ := htsStepBound (htW layer - 1) h' + 85)
       (P₂ := fun _ _ _ t res c2 =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getReg .x10 = nodeLo0 res.1 ∧ t.getReg .x11 = nodeLo1 res.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -169,14 +166,14 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
         (¬ (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)) → res.2.1 = [] ∧ res.2.2 = none) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside (htsRange sp (h' + 1) (decide (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)))) s t ∧
-        c2.steps ≤ htsStepBound (htW layer - 1) h' + 111 ∧
-        c2.cycles ≤ htsCycBound (htW layer - 1) h' + 110 + 2 * ORACLE_QUERY_RISCV_CYCLES)
+        c2.steps ≤ htsStepBound (htW layer - 1) h' + 85 ∧
+        c2.cycles ≤ htsCycBound (htW layer - 1) h' + 85 + ORACLE_QUERY_RISCV_CYCLES)
       (fun s4 lRes _ hP4 _ => by
         obtain ⟨c4', ⟨hs4pc, hl0, hl1, hl2, hlIn0, _, hs4pr3, hs4m3, _, _⟩, _, rfl⟩ := hP4
         have hlIn : baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ h' →
             NodeArrayAt s4 ADDR_SG_AUTH h' lRes.2.1 ∧ HasHtsChains s4 layer lRes.2.2 := hlIn0
         clear hlIn0
-        have hs4pc' : s4.pc = pcBase + 0x90#64 := by rw [hs4pc, hs3_ra]; decide
+        have hs4pc' : s4.pc = pcBase + 0xa0#64 := by rw [hs4pc, hs3_ra]; decide
         have hs4_2 : s4.getReg .x2 = sp64 := by
           rw [hs4pr3 .x2 (by decide)]; dsimp only [s3]
           rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs2_2]
@@ -192,10 +189,10 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
         -- 2. Save lNd (`40..44`) + `jal ht_subtree` (right)
         obtain ⟨s5, hstMid, hs5pc, hs5_10, hs5_11, hs5pr4, hs5m4, hlNd0, hlNd1, hlNd2⟩ :=
           hts_rec_mid hc h' baseIdx lRes.1 sp s4 (by omega) hsp8 (by omega) hspHi hs4pc' hs4_2 hs4_8 hs4_9 hs4_18 hl0 hl1 hl2
-        have hjalR := sg_jal hc.hts 41 0xf5dff0ef#32 0x1fff5c#21 rfl rfl s5 hs5pc
-        set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 0x1fff5c#21)
+        have hjalR := sg_jal hc.hts 45 0xf4dff0ef#32 0x1fff4c#21 rfl rfl s5 hs5pc
+        set s6 := (s5.setReg .x1 (s5.pc + 4#64)).setPC (s5.pc + signExtend21 0x1fff4c#21)
         have hs6pc : s6.pc = pcBase := by dsimp only [s6, MachineState.setPC]; rw [hs5pc]; decide
-        have hs6_ra : s6.getReg .x1 = pcBase + 0xa8#64 := by
+        have hs6_ra : s6.getReg .x1 = pcBase + 0xb8#64 := by
           dsimp only [s6]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs5pc]; decide
         have hs6m4 : MemEqOutside [(sp.toNat - 32, sp.toNat)] s4 s6 := fun a ha => by
           dsimp only [s6]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hs5m4 a ha
@@ -225,13 +222,13 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
         have hrunR := SimRun.steps_then (hstMid.trans hjalR) hrecR
         have hbindR := hrunR.bind
           (ideal₂ := fun rRes => do
-            let raw ← htNodeHashM layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1
-            let nd := merkleNodeOf (htNodeExtra layer h') raw
+            let raw ← hQuery (wireH layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1)
+            let nd := merkleNodeOf raw
             if baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 * 2 ^ h' then
               if targetLf < baseIdx + 2 ^ h' then pure (nd, lRes.2.1 ++ [rRes.1], lRes.2.2)
               else pure (nd, rRes.2.1 ++ [lRes.1], rRes.2.2)
             else pure (nd, [], none))
-          (m₂ := 104)
+          (m₂ := 78)
           (P₂ := fun _ _ _ t res c2 =>
             t.pc = s.getReg .x1 &&& ~~~1#64 ∧
             t.getReg .x10 = nodeLo0 res.1 ∧ t.getReg .x11 = nodeLo1 res.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -241,13 +238,13 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
             (¬ (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)) → res.2.1 = [] ∧ res.2.2 = none) ∧
             RegsPreserved callerClob s t ∧
             MemEqOutside (htsRange sp (h' + 1) (decide (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)))) s t ∧
-            c2.steps ≤ 104 ∧ c2.cycles ≤ 103 + 2 * ORACLE_QUERY_RISCV_CYCLES)
+            c2.steps ≤ 78 ∧ c2.cycles ≤ 78 + ORACLE_QUERY_RISCV_CYCLES)
           (fun s7 rRes _ hP7 _ => by
             obtain ⟨c7', ⟨hs7pc, hr0, hr1, hr2, hrIn0, _, hs7pr6, hs7m6, _, _⟩, _, rfl⟩ := hP7
             have hrIn : baseIdx + 2 ^ h' ≤ targetLf ∧ targetLf < baseIdx + 2 ^ h' + 2 ^ h' →
                 NodeArrayAt s7 ADDR_SG_AUTH h' rRes.2.1 ∧ HasHtsChains s7 layer rRes.2.2 := hrIn0
             clear hrIn0
-            have hs7pc' : s7.pc = pcBase + 0xa8#64 := by rw [hs7pc, hs6_ra]; decide
+            have hs7pc' : s7.pc = pcBase + 0xb8#64 := by rw [hs7pc, hs6_ra]; decide
             have hs7pr3 : RegsPreserved callerClob s3 s7 := hs6pr3.sgComp hs7pr6
             have hs7_2 : s7.getReg .x2 = sp64 := by
               rw [hs7pr3 .x2 (by decide)]; dsimp only [s3]
@@ -314,16 +311,12 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                 ((hs9pr7 .x8 (by decide)).trans hs7_8) ((hs9pr7 .x9 (by decide)).trans hs7_9)
                 ((hs9pr7 .x20 (by decide)).trans ((hs7pr3 .x20 (by decide)).trans ((hs3pr .x20 (by decide)).trans h20)))
                 ((hs9pr7 .x21 (by decide)).trans ((hs7pr3 .x21 (by decide)).trans ((hs3pr .x21 (by decide)).trans h21)))
-            have hjalM := sg_jal hc.hts 76 0xa91fe0ef#32 0x1fea90#21 rfl rfl s10 hs10pc
-            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fea90#21)
+            have hjalM := sg_jal hc.hts 80 0xfecfe0ef#32 0x1fe7ec#21 rfl rfl s10 hs10pc
+            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fe7ec#21)
             have hs11pc : s11.pc = SG_PC_hout_nodem + 0x34#64 := by dsimp only [s11, MachineState.setPC]; rw [hs10pc]; decide
-            have hs11_ra : s11.getReg .x1 = pcBase + 0x134#64 := by
+            have hs11_ra : s11.getReg .x1 = pcBase + 0x144#64 := by
               dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs10pc]; decide
-            have he1 : htNodeExtra layer h' = 1 := htNodeExtra_sub hly (by omega)
-            have hhm := RepSpecs.mergeRep_spec (ret := pcBase + 0x134#64) hc.rep hc.htl.hmm s11 hs11pc
-              (by rw [hs11_ra]; decide) (off := 0x614#21)
-              (fun u hu => by rw [CodeAt.fetch_at hc.hts 77 0x614000ef#32 rfl u hu]; rfl) (by decide)
-              KIND_H_HT layer tree (baseIdx / 2 ^ (h' + 1)) h' (by decide) lRes.1 rRes.1
+            have hhm := hashMergeM_spec hc.htl.hmm s11 hs11pc KIND_H_HT layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_10])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_11])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10pr9 .x12 (by simp), h9_12])
@@ -332,27 +325,15 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10pr9 .x15 (by simp), h9_15])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10pr9 .x16 (by simp), h9_16])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10pr9 .x17 (by simp), h9_17])
-            have hrunM : SimRun image s7 (htNodeHashM layer tree (baseIdx / 2 ^ (h' + 1)) h' lRes.1 rRes.1) (k9 + 69)
-                (fun t raw c => t.pc = pcBase + 0x138#64 ∧
-                  t.getReg .x10 = nodeLo0 (merkleNodeOf (htNodeExtra layer h') raw) ∧
-                  t.getReg .x11 = nodeLo1 (merkleNodeOf (htNodeExtra layer h') raw) ∧
-                  t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf (htNodeExtra layer h') raw)) ∧
-                  RegsPreserved (.x1 :: houtNodeC1Clob) s11 t ∧ MemEqOutside hashBufRange s11 t ∧
-                  c.steps ≤ k9 + 69 ∧ c.cycles ≤ k9 + 70 + 2 * ORACLE_QUERY_RISCV_CYCLES) := by
-              rw [RepSpecs.htNodeHashM_double he1, he1]
-              refine (SimRun.steps_then ((hstAuth.trans hstHdr).trans hjalM) hhm).conseq
-                (by omega) ?_
-              rintro t raw c ⟨c', ⟨h1, h2, h3, h4, h5, h6, rfl⟩, _, rfl⟩ _
-              refine ⟨by rw [h1]; decide, h2, h3, h4, h5, h6, ?_, ?_⟩ <;>
-                dsimp only [ExecCost.add, htsRHdrSym.res] <;> omega
+            have hrunM := SimRun.steps_then ((hstAuth.trans hstHdr).trans hjalM) hhm
             have hbindM := hrunM.bind
               (ideal₂ := fun raw =>
-                let nd := merkleNodeOf (htNodeExtra layer h') raw
+                let nd := merkleNodeOf raw
                 if baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 * 2 ^ h' then
                   if targetLf < baseIdx + 2 ^ h' then pure (nd, lRes.2.1 ++ [rRes.1], lRes.2.2)
                   else pure (nd, rRes.2.1 ++ [lRes.1], rRes.2.2)
                 else pure (nd, [], none))
-              (m₂ := 8)
+              (m₂ := 21)
               (P₂ := fun _ _ _ t res c2 =>
                 t.pc = s.getReg .x1 &&& ~~~1#64 ∧
                 t.getReg .x10 = nodeLo0 res.1 ∧ t.getReg .x11 = nodeLo1 res.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1) ∧
@@ -362,12 +343,13 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                 (¬ (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)) → res.2.1 = [] ∧ res.2.2 = none) ∧
                 RegsPreserved callerClob s t ∧
                 MemEqOutside (htsRange sp (h' + 1) (decide (baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1)))) s t ∧
-                c2.steps = 8 ∧ c2.cycles = 8)
+                c2.steps = 20 ∧ c2.cycles = 23)
               (fun s12 raw _ hP12 _ => by
-                obtain ⟨hs12pc', hs12_10, hs12_11, hs12_12, hs12pr11, hs12m11, _, _⟩ := hP12
+                obtain ⟨c12', ⟨hs12pc, hm0, hm8, hm16, _, hs12pr11, hs12m11, _⟩, _, rfl⟩ := hP12
+                have hs12pc' : s12.pc = pcBase + 0x144#64 := by rw [hs12pc, hs11_ra]; decide
                 have hs12pr0 : RegsPreserved (.x2 :: .x8 :: .x9 :: .x18 :: callerClob) s s12 := fun r hr => by
                   have hne1 : r ≠ .x1 := fun h => hr (h ▸ by decide)
-                  have h12 : r ∉ Reg.x1 :: houtNodeC1Clob := by revert hr; cases r <;> decide
+                  have h12 : r ∉ hashMergeMClob := by revert hr; cases r <;> decide
                   have h10 : r ∉ [.x5, .x10, .x11] := by revert hr; cases r <;> decide
                   have h9  : r ∉ [.x5, .x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17] := by revert hr; cases r <;> decide
                   have hcc : r ∉ callerClob := by revert hr; cases r <;> decide
@@ -388,14 +370,14 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                 have hfr12_0 : s12.getMem sp64 = s.getReg .x1 := by
                   have h := hfr12 0 (by omega); rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at h; exact h.trans hfr0
                 obtain ⟨t, hstEp, htpc, h10, h11, h12, htpr, htm12⟩ :=
-                  hts_rec_ep hc (htNodeExtra layer h') raw sp s s12 hsp8 (by omega) hspHi40 hsp hs12pc' hs12_2 hs12pr0 hs12_10 hs12_11 hs12_12
+                  hts_rec_ep hc raw sp s s12 hsp8 (by omega) hspHi hsp hs12pc' hs12_2 hs12pr0 hm0 hm8 hm16
                     hfr12_0 ((hfr12 8 (by omega)).trans hfr8) ((hfr12 16 (by omega)).trans hfr16) ((hfr12 24 (by omega)).trans hfr24)
                 have hpow_eq : baseIdx + 2 * 2 ^ h' = baseIdx + 2 ^ (h' + 1) := by rw [Nat.pow_succ']
                 have hresVal : (if baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 * 2 ^ h' then
-                    if targetLf < baseIdx + 2 ^ h' then pure (merkleNodeOf (htNodeExtra layer h') raw, lRes.2.1 ++ [rRes.1], lRes.2.2)
-                    else pure (merkleNodeOf (htNodeExtra layer h') raw, rRes.2.1 ++ [lRes.1], rRes.2.2)
-                  else pure (merkleNodeOf (htNodeExtra layer h') raw, [], none) : OracleComp HashSpec _) =
-                  pure (merkleNodeOf (htNodeExtra layer h') raw,
+                    if targetLf < baseIdx + 2 ^ h' then pure (merkleNodeOf raw, lRes.2.1 ++ [rRes.1], lRes.2.2)
+                    else pure (merkleNodeOf raw, rRes.2.1 ++ [lRes.1], rRes.2.2)
+                  else pure (merkleNodeOf raw, [], none) : OracleComp HashSpec _) =
+                  pure (merkleNodeOf raw,
                     if baseIdx ≤ targetLf ∧ targetLf < baseIdx + 2 ^ (h' + 1) then
                       if targetLf < baseIdx + 2 ^ h' then lRes.2.1 ++ [rRes.1] else rRes.2.1 ++ [lRes.1]
                     else [],
@@ -438,8 +420,9 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                   intro a ha; rw [htm12 a]; exact (hs7m_s.trans (hs9m7.trans hs12m9')) a ha)
             apply hbindM.conseq
             · omega
-            · rintro t res c ⟨_, raw, c1, c2, ⟨_, _, _, _, _, _, hst1, hcyc1⟩, _,
+            · rintro t res c ⟨_, raw, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, hc1eq⟩, _, rfl⟩, _,
                 ⟨htpc, h10, h11, h12, hin, hout, htpr, htm, hst2, hcyc2⟩, _, rfl⟩ _
+              subst hc1eq
               exact ⟨htpc, h10, h11, h12, hin, hout, htpr, htm,
                 by dsimp only [ExecCost.add] at *; omega, by dsimp only [ExecCost.add] at *; omega⟩)
         apply hbindR.conseq

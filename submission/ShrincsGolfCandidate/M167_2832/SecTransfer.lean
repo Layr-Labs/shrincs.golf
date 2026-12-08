@@ -601,18 +601,6 @@ theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleCom
     rw [Nat.mul_add, Nat.mul_one]
     exact Nat.add_le_add h1 h2
 
-private theorem onlyQueries_blocks_le_6_repHashM (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query)
-    (hq : q.blocks ≤ 6) (hrep : ∀ j x, (rep j x).blocks = 1) :
-    OnlyQueries (fun q => q.blocks ≤ 6) (repHashM e q rep) := by
-  have hs : ∀ n j x, OnlyQueries (fun q => q.blocks ≤ 6) (repStepsM rep n j x) := by
-    intro n; induction n with
-    | zero => intro j x; exact onlyQueries_pure _ _
-    | succ n ih =>
-      intro j x; unfold repStepsM
-      exact onlyQueries_bind (by rw [onlyQueries_hQuery, hrep]; omega) fun _ => ih _ _
-  unfold repHashM
-  exact onlyQueries_bind (by rw [onlyQueries_hQuery]; exact hq) fun _ => hs _ _ _
-
 private theorem onlyQueries_blocks_le_6_htChainM (layer tree lf ch : Nat) :
     ∀ steps start nd, OnlyQueries (fun q => q.blocks ≤ 6) (htChainM layer tree lf ch start steps nd) := by
   intro steps; induction steps with
@@ -658,13 +646,13 @@ private theorem onlyQueries_blocks_le_6_htLeafM (skSeed : BitVec 128) (layer tre
     OnlyQueries (fun q => q.blocks ≤ 6) (htLeafM skSeed layer tree lf digsOpt) := by
   unfold htLeafM
   exact onlyQueries_bind (onlyQueries_blocks_le_6_htLeafPairsM _ _ _ _ _) fun _ =>
-    onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireWotsLeaf]) (fun j x => blocks_wireWotsLeafRep _ _ _ j x)) fun _ => onlyQueries_pure _ _
+    onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wireWotsLeaf]) fun _ => onlyQueries_pure _ _
 
 private theorem onlyQueries_blocks_le_6_htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) :
     OnlyQueries (fun q => q.blocks ≤ 6) (htPadLeafM skSeed layer tree lf) := by
   unfold htPadLeafM
   exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wirePrfHt]; omega) fun _ =>
-    onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireWotsLeaf]) (fun j x => blocks_wireWotsLeafRep _ _ _ j x)
+    by rw [onlyQueries_hQuery, blocks_wireWotsLeaf]
 
 private theorem onlyQueries_blocks_le_6_buildL3LeavesM (skSeed : BitVec 128) :
     ∀ rem acc, OnlyQueries (fun q => q.blocks ≤ 6) (buildL3LeavesM skSeed rem acc) := by
@@ -684,7 +672,7 @@ private theorem onlyQueries_blocks_le_6_htMerklePairL3M (ht : Nat) :
   | singleton _ => intro _; simp [htMerklePairL3M]
   | cons_cons l r rest ih =>
     intro acc; unfold htMerklePairL3M
-    exact onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireH]; omega) (fun j x => blocks_wireHRep _ _ _ _ j x)) fun _ => ih _ _
+    exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wireH]; omega) fun _ => ih _ _
 
 private theorem onlyQueries_blocks_le_6_buildL3LevelsM :
     ∀ rem ht cur acc, OnlyQueries (fun q => q.blocks ≤ 6) (buildL3LevelsM rem ht cur acc) := by
@@ -703,9 +691,9 @@ theorem onlyQueries_blocks_le_6_buildL3HeapM (skSeed : BitVec 128) (computeRoot 
   intro _
   cases computeRoot
   · exact onlyQueries_pure _ _
-  · exact onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireH]; omega) (fun j x => blocks_wireHRep _ _ _ _ j x)) fun _ => onlyQueries_pure _ _
+  · exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wireH]; omega) fun _ => onlyQueries_pure _ _
 
-/-- Keygen spends `KEYGEN_COMPS` compression blocks with `≤ 6` blocks per query, hence `≥ Q_MIN_M167` raw calls. -/
+/-- Keygen spends `394,445` compression blocks (PIS-2) with `≤ 6` blocks per query, hence `≥ 65,741 = Q_MIN_M167` raw calls. -/
 theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) :
     Q_MIN_M167 ≤ calls h (keygenIdeal sk) := by
   have hblk := compBlocks_keygenIdeal h sk

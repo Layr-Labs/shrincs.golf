@@ -224,7 +224,7 @@ theorem recordBadDet_hmsg (ω : Sec) (st : DetState) {q : Query} {r : RVal} {m :
   unfold recordBadDet
   by_cases hs : q ∈ st.seenCase2
   · simp only [hs, if_true]
-  · simp only [hs, if_false, hfr, repFrame_none_of_hMsgFrame' hq, h1, h2, hq]
+  · simp only [hs, if_false, hfr, h1, h2, hq]
 
 theorem recordBadDet_nonH (ω : Sec) (st : DetState) {q : Query} (hq : hMsgFrame q = none) (y : BitVec 256) :
     (recordBadDet ω st q y).sd = st.sd ∧ (recordBadDet ω st q y).sigPt = st.sigPt ∧
@@ -236,10 +236,8 @@ theorem recordBadDet_nonH (ω : Sec) (st : DetState) {q : Query} (hq : hMsgFrame
   · simp [hs]
   · simp only [hs, if_false]
     split
-    · split_ifs <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-    · split
-      · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-      split_ifs
+    · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+    · split_ifs
       · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · rw [hq]; dsimp only
@@ -255,10 +253,8 @@ theorem recordBadDet_honestH (ω : Sec) (st : DetState) (q : Query) (y : BitVec 
   · simp only [hs, if_true]
   · simp only [hs, if_false]
     split
-    · split_ifs <;> rfl
-    · split
-      · rfl
-      split_ifs
+    · rfl
+    · split_ifs
       · rfl
       · rfl
       · split

@@ -63,40 +63,14 @@ def initLazySt (v0 : CircuitVals) : LazySt :=
   { sd := [], sw := fun _ => none, sigPt := fun _ => none, log := [],
     seenCase2 := [], honestH := [], tag3 := [], v := v0, cache := ∅, checks := [] }
 
-/-- `repFirst` entry of one check. -/
-def repFirstStep (ch : Check) : Option (Site × BitVec 256) :=
-  match frame ch.2.2.1 with
-  | some (s, _) => if siteExtra s = 0 then none else some (s, ch.2.2.2)
-  | none => none
-
-/-- `repMid` entry of one check. -/
-def repMidStep (ch : Check) : Option (Site × Nat × BitVec 256 × BitVec 256) :=
-  match frame ch.2.2.1 with
-  | some _ => none
-  | none => (repFrame ch.2.2.1).map fun p => (p.1, p.2.1, p.2.2, ch.2.2.2)
-
-/-- `DetState.repFirst` as a function of the checks (newest first). Independent of the secrets. -/
-def repFirstOf (checks : List Check) : List (Site × BitVec 256) := checks.filterMap repFirstStep
-
-/-- `DetState.repMid` as a function of the checks (newest first). Independent of the secrets. -/
-def repMidOf (checks : List Check) : List (Site × Nat × BitVec 256 × BitVec 256) := checks.filterMap repMidStep
-
-/-- Immediate `badNow` contribution of one non-`H_msg` check `ch` made after the checks `rest`. In the repeat
-branch `¬ MidDisclosed` is free: a call on the honest `x` with all parents disclosed is Case 1. -/
-noncomputable def badNowStep (ch : Check) (rest : List Check) (sk : SecretKey) (v : CircuitVals) : Bool := by
+/-- Immediate `badNow` contribution of one non-`H_msg` check. -/
+noncomputable def badNowStep (ch : Check) (sk : SecretKey) (v : CircuitVals) : Bool := by
   classical
   exact
     match frame ch.2.2.1 with
     | some (s, xs) =>
-        decide (UndisclosedParentsMatch v ch.1 ch.2.1 s xs) ||
-          if siteExtra s = 0 then decide (matchesSite v s ch.2.2.2)
-          else decide (RepWin v (repFirstOf (ch :: rest)) (repMidOf (ch :: rest)) s)
+        decide (UndisclosedParentsMatch v ch.1 ch.2.1 s xs) || decide (matchesSite v s ch.2.2.2)
     | none =>
-      match repFrame ch.2.2.1 with
-      | some (s, i, x) =>
-          decide (¬ MidDisclosed ch.1 ch.2.1 (s, i) ∧ x = callAns v s i) ||
-            decide (RepWin v (repFirstOf (ch :: rest)) (repMidOf (ch :: rest)) s)
-      | none =>
       if queryTag ch.2.2.1 = TAG_PRF then decide (extractSkSeed ch.2.2.1 = skSeedOf sk)
       else if queryTag ch.2.2.1 = TAG_PRF_MSG then decide (extractSkPrf ch.2.2.1 = skPrfOf sk)
       else
@@ -105,31 +79,15 @@ noncomputable def badNowStep (ch : Check) (rest : List Check) (sk : SecretKey) (
         | none => false
 
 /-- Causal safe `badNowSafe` contribution of one non-`H_msg` check. -/
-noncomputable def badNowSafeStep (ch : Check) (rest : List Check) (sk : SecretKey) (v : CircuitVals) : Bool := by
+noncomputable def badNowSafeStep (ch : Check) (sk : SecretKey) (v : CircuitVals) : Bool := by
   classical
-  exact !decide (BadHalfCasc ch.1) && badNowStep ch rest sk v
-
-/-- `List.any` where the test of an entry also sees the older entries. -/
-def anyRest (f : Check → List Check → Bool) : List Check → Bool
-  | [] => false
-  | ch :: rest => f ch rest || anyRest f rest
-
-theorem exists_of_anyRest {f : Check → List Check → Bool} : ∀ {l : List Check}, anyRest f l = true →
-    ∃ ch rest, (ch :: rest) <:+ l ∧ f ch rest = true
-  | ch :: rest, h => by
-    rcases Bool.or_eq_true _ _ |>.mp h with h | h
-    · exact ⟨ch, rest, List.suffix_rfl, h⟩
-    · obtain ⟨c, r, hs, hf⟩ := exists_of_anyRest h
-      exact ⟨c, r, hs.trans (List.suffix_cons _ _), hf⟩
+  exact !decide (BadHalfCasc ch.1) && badNowStep ch sk v
 
 /-- `tag4Ans` entry produced by one non-`H_msg` check, if any. -/
 noncomputable def tag4Step (ch : Check) (v : CircuitVals) : Option (WotsLeaf × BitVec 256) :=
   match frame ch.2.2.1 with
   | some _ => none
   | none =>
-    match repFrame ch.2.2.1 with
-    | some _ => none
-    | none =>
     if queryTag ch.2.2.1 = TAG_PRF ∨ queryTag ch.2.2.1 = TAG_PRF_MSG then none
     else
       match wotsFrame ch.2.2.1 with
@@ -144,12 +102,10 @@ noncomputable def reconstructDet (ls : LazySt) (sk : SecretKey) (v : CircuitVals
     log := ls.log
     seenCase2 := ls.seenCase2
     honestH := ls.honestH
-    badNow := anyRest (fun ch rest => badNowStep ch rest sk v) ls.checks
-    badNowSafe := anyRest (fun ch rest => badNowSafeStep ch rest sk v) ls.checks
+    badNow := ls.checks.any (fun ch => badNowStep ch sk v)
+    badNowSafe := ls.checks.any (fun ch => badNowSafeStep ch sk v)
     tag3 := ls.tag3
-    tag4Ans := ls.checks.filterMap (fun ch => tag4Step ch v)
-    repFirst := repFirstOf ls.checks
-    repMid := repMidOf ls.checks }
+    tag4Ans := ls.checks.filterMap (fun ch => tag4Step ch v) }
 
 theorem reconstructDet_log (ls : LazySt) (sk : SecretKey) (v : CircuitVals) :
     (reconstructDet ls sk v).log = ls.log := rfl
@@ -158,17 +114,12 @@ theorem reconstructDet_log (ls : LazySt) (sk : SecretKey) (v : CircuitVals) :
 def otherCountO (st : DetState) : Nat :=
   (st.seenCase2.filter fun q => (hMsgFrame q).isNone).length
 
-/-- Every check is a recorded query, and no query is checked twice. -/
-def ChecksOk (seen : List Query) (checks : List Check) : Prop :=
-  (∀ ch ∈ checks, ch.2.2.1 ∈ seen) ∧ (checks.map fun ch => ch.2.2.1).Nodup
-
 /-- Invariant maintained by the lazy simulator. -/
 structure LazyInv (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (ls : LazySt) : Prop where
   hcons : SignedConsistent ls.sd ls.sw
   hsw : ∀ w p, ls.sw w = some p → wotsTarget wotsRaw w = some p
   hcache : ∀ q, (hMsgFrame q).isNone → (ls.cache q = none ↔ q ∉ ls.seenCase2)
   hcnt : ls.checks.length = (ls.seenCase2.filter (fun q => (hMsgFrame q).isNone)).length
-  hchk : ChecksOk ls.seenCase2 ls.checks
 
 theorem lazyInv_init (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (v0 : CircuitVals) :
     LazyInv wotsRaw (initLazySt v0) where
@@ -176,135 +127,28 @@ theorem lazyInv_init (wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256) (v0 : Ci
   hsw _ _ h := by cases h
   hcache _ _ := by simp [initLazySt]
   hcnt := rfl
-  hchk := ⟨fun _ h => absurd h List.not_mem_nil, List.nodup_nil⟩
-
-theorem mem_repMidOf {checks : List Check} {s : Site} {i : Nat} {x y : BitVec 256}
-    (h : (s, i, x, y) ∈ repMidOf checks) : ∃ ch ∈ checks, ch.2.2.1 = siteRepQuery s i x := by
-  obtain ⟨ch, hmem, hst⟩ := List.mem_filterMap.mp h
-  refine ⟨ch, hmem, ?_⟩
-  unfold repMidStep at hst
-  cases hfr : frame ch.2.2.1 with
-  | some _ => rw [hfr] at hst; cases hst
-  | none =>
-    rw [hfr] at hst
-    obtain ⟨p, hp, he⟩ := Option.map_eq_some_iff.mp hst
-    obtain ⟨rfl, rfl, rfl, rfl⟩ : p.1 = s ∧ p.2.1 = i ∧ p.2.2 = x ∧ ch.2.2.2 = y := by simpa using he
-    exact (siteRepQuery_of_repFrame hp).1
-
-theorem repLookup_repMidOf_eq_none {checks : List Check} {s : Site} {i : Nat} {x : BitVec 256}
-    (h : ∀ ch ∈ checks, ch.2.2.1 ≠ siteRepQuery s i x) : repLookup (repMidOf checks) s i x = none := by
-  unfold repLookup
-  rw [Option.map_eq_none_iff, List.find?_eq_none]
-  rintro ⟨s', i', x', y'⟩ he hd
-  obtain ⟨rfl, rfl, rfl⟩ : s' = s ∧ i' = i ∧ x' = x := by simpa using hd
-  obtain ⟨ch, hmem, hq⟩ := mem_repMidOf he
-  exact h ch hmem hq
-
-theorem repLookup_cons_self (s : Site) (i : Nat) (x y : BitVec 256)
-    (rm : List (Site × Nat × BitVec 256 × BitVec 256)) (j : Nat) (z : BitVec 256) :
-    repLookup ((s, i, x, y) :: rm) s j z = if i = j ∧ x = z then some y else repLookup rm s j z := by
-  unfold repLookup
-  by_cases h : i = j ∧ x = z
-  · rw [if_pos h, List.find?_cons_of_pos (by simp [h])]; rfl
-  · rw [if_neg h, List.find?_cons_of_neg (by simpa using h)]
-
-theorem repLookup_suffix {seen : List Query} : ∀ {l l' : List Check}, ChecksOk seen l → l' <:+ l →
-    ∀ {s : Site} {i : Nat} {x y : BitVec 256}, repLookup (repMidOf l') s i x = some y →
-      repLookup (repMidOf l) s i x = some y
-  | [], l', _, hsuf, _, _, _, _, h => by rw [List.suffix_nil.mp hsuf] at h; exact h
-  | ch :: rest, l', hok, hsuf, s, i, x, y, h => by
-    rcases List.suffix_cons_iff.mp hsuf with rfl | hsuf
-    · exact h
-    have hnd := List.nodup_cons.mp (show (ch.2.2.1 :: rest.map fun c => c.2.2.1).Nodup from hok.2)
-    have hr := repLookup_suffix (seen := seen) ⟨fun c hc => hok.1 c (List.mem_cons_of_mem _ hc), hnd.2⟩ hsuf h
-    cases hst : repMidStep ch with
-    | none => rw [repMidOf, List.filterMap_cons_none hst]; exact hr
-    | some e =>
-      obtain ⟨t, j, z, w⟩ := e
-      rw [repMidOf, List.filterMap_cons_some hst]
-      by_cases hts : s = t
-      · subst hts
-        change repLookup ((s, j, z, w) :: repMidOf rest) s i x = some y
-        rw [repLookup_cons_self, if_neg]
-        · exact hr
-        rintro ⟨rfl, rfl⟩
-        obtain ⟨c, hc, hq⟩ := mem_repMidOf (checks := [ch]) (s := s) (i := j) (x := z) (y := w)
-          (List.mem_filterMap.mpr ⟨ch, List.mem_singleton_self _, hst⟩)
-        rw [List.mem_singleton] at hc; subst hc
-        rw [repLookup_repMidOf_eq_none (checks := rest) fun c' hc' he =>
-          hnd.1 (List.mem_map.mpr ⟨c', hc', he.trans hq.symm⟩)] at hr
-        cases hr
-      · exact (repLookup_cons_ne hts _ _ _ _ _ _).trans hr
-
-theorem endOf_zero_mono {c c' : RepeatCore.Mid (BitVec 256)} (h : ∀ r x y, c r x = some y → c' r x = some y) :
-    ∀ (n : Nat) (x z : BitVec 256), RepeatCore.endOf c n x = (0, z) → RepeatCore.endOf c' n x = (0, z)
-  | 0, _, _, he => he
-  | n + 1, x, z, he => by
-    cases hc : c n x with
-    | none => rw [RepeatCore.endOf_none hc] at he; cases he
-    | some y =>
-      rw [RepeatCore.endOf_some hc] at he
-      rw [RepeatCore.endOf_some (h _ _ _ hc)]
-      exact endOf_zero_mono h n y z he
-
-/-- A win on an older check list is a win on the full one: `repMid` has one entry per query, so lookups are stable. -/
-theorem repWin_suffix {seen : List Query} {l l' : List Check} (hok : ChecksOk seen l) (hsuf : l' <:+ l)
-    {v : CircuitVals} {s : Site} (h : RepWin v (repFirstOf l') (repMidOf l') s) :
-    RepWin v (repFirstOf l) (repMidOf l) s := by
-  obtain ⟨y, hy, z, he, hz⟩ := h
-  refine ⟨y, (hsuf.sublist.filterMap _).subset hy, z, endOf_zero_mono (fun r x w hm => ?_) _ _ _ he, hz⟩
-  unfold midOf at hm ⊢
-  split_ifs at hm ⊢
-  · exact hm
-  · exact repLookup_suffix hok hsuf hm
 
 theorem finalBadOSafe_reconstructDet_imp {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256} {ls : LazySt}
     (hinv : LazyInv wotsRaw ls) (sk : SecretKey) (v : CircuitVals)
     (hbad : finalBadOSafe (reconstructDet ls sk v) = true) :
-    (∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 sk v) ∨
-      ∃ s, RepWin v (repFirstOf ls.checks) (repMidOf ls.checks) s := by
+    ∃ ch ∈ ls.checks, queryBadOSafe wotsRaw ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 sk v := by
   classical
   unfold finalBadOSafe reconstructDet at hbad
   simp only [Bool.or_eq_true, List.any_eq_true] at hbad
-  rcases hbad with hbs | ⟨p, hp, hdec⟩
-  · obtain ⟨ch, rest, hsuf, hbs⟩ := exists_of_anyRest hbs
-    have hmem : ch ∈ ls.checks := hsuf.subset List.mem_cons_self
+  rcases hbad with ⟨ch, hmem, hbs⟩ | ⟨p, hp, hdec⟩
+  · refine ⟨ch, hmem, ?_⟩
     unfold badNowSafeStep at hbs
     simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hbs
     rcases hbs with ⟨hnoHC, hb⟩
     unfold badNowStep at hb
+    unfold queryBadOSafe
     cases hfr : frame ch.2.2.1 with
     | some sxs =>
-      rcases sxs with ⟨s, xs⟩
       rw [hfr] at hb
-      by_cases h0 : siteExtra s = 0
-      · refine Or.inl ⟨ch, hmem, ?_⟩
-        unfold queryBadOSafe; rw [hfr]
-        exact ⟨hnoHC, by simpa [Bool.or_eq_true, h0] using hb⟩
-      · simp only [if_neg h0, Bool.or_eq_true, decide_eq_true_eq] at hb
-        rcases hb with hb | hb
-        · refine Or.inl ⟨ch, hmem, ?_⟩
-          unfold queryBadOSafe; rw [hfr]
-          exact ⟨hnoHC, Or.inl hb⟩
-        · exact Or.inr ⟨s, repWin_suffix hinv.hchk hsuf hb⟩
+      exact ⟨hnoHC, by simpa [Bool.or_eq_true] using hb⟩
     | none =>
       rw [hfr] at hb
-      dsimp only at hb
-      cases hrf : repFrame ch.2.2.1 with
-      | some sx =>
-        rcases sx with ⟨s, i, x⟩
-        rw [hrf] at hb
-        simp only [Bool.or_eq_true, decide_eq_true_eq] at hb
-        rcases hb with hb | hb
-        · refine Or.inl ⟨ch, hmem, ?_⟩
-          unfold queryBadOSafe; rw [hfr]; dsimp only; rw [hrf]
-          exact ⟨hnoHC, hb⟩
-        · exact Or.inr ⟨s, repWin_suffix hinv.hchk hsuf hb⟩
-      | none =>
-      refine Or.inl ⟨ch, hmem, ?_⟩
-      unfold queryBadOSafe; rw [hfr]; dsimp only; rw [hrf]
-      rw [hrf] at hb
-      dsimp only at hb ⊢
+      dsimp only
       split_ifs at hb ⊢ with h1 h2
       · exact ⟨hnoHC, of_decide_eq_true hb⟩
       · exact ⟨hnoHC, of_decide_eq_true hb⟩
@@ -316,19 +160,13 @@ theorem finalBadOSafe_reconstructDet_imp {wotsRaw : WotsLeaf → Fin M_WOTS → 
           exact Or.inl ⟨hnoHC, of_decide_eq_true hb⟩
   · rw [List.mem_filterMap] at hp
     rcases hp with ⟨ch, hmem, htag⟩
-    refine Or.inl ⟨ch, hmem, ?_⟩
+    refine ⟨ch, hmem, ?_⟩
     unfold tag4Step at htag
     unfold queryBadOSafe
     cases hfr : frame ch.2.2.1 with
     | some _ => rw [hfr] at htag; cases htag
     | none =>
       rw [hfr] at htag
-      dsimp only at htag ⊢
-      cases hrf : repFrame ch.2.2.1 with
-      | some _ => rw [hrf] at htag; cases htag
-      | none =>
-      rw [hrf] at htag
-      dsimp only at htag ⊢
       by_cases h1 : queryTag ch.2.2.1 = TAG_PRF
       · rw [if_pos (Or.inl h1)] at htag; cases htag
       · by_cases h2 : queryTag ch.2.2.1 = TAG_PRF_MSG
@@ -471,8 +309,7 @@ theorem lazyQuery_preserves_inv {baseH : Hash} {wotsRaw : WotsLeaf → Fin M_WOT
       split_ifs at hr with hmem
       · rw [support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨hinv, le_rfl⟩
       · rw [support_pure, Set.mem_singleton_iff] at hr; subst hr
-        refine ⟨⟨hinv.hcons, hinv.hsw, ?_, ?_,
-          ⟨fun c hc => List.mem_cons_of_mem _ (hinv.hchk.1 c hc), hinv.hchk.2⟩⟩, le_rfl⟩
+        refine ⟨⟨hinv.hcons, hinv.hsw, ?_, ?_⟩, le_rfl⟩
         · intro q' hq'
           have hne : q' ≠ q := fun he => by subst he; simp [hh] at hq'
           simpa [hne] using hinv.hcache q' hq'
@@ -486,20 +323,13 @@ theorem lazyQuery_preserves_inv {baseH : Hash} {wotsRaw : WotsLeaf → Fin M_WOT
         rw [hc, mem_support_bind_iff] at hr
         rcases hr with ⟨y, _, hy⟩
         rw [support_pure, Set.mem_singleton_iff] at hy; subst hy
-        refine ⟨⟨hinv.hcons, hinv.hsw, ?_, ?_, ⟨fun c hc => ?_, List.nodup_cons.mpr ⟨fun hm => ?_, hinv.hchk.2⟩⟩⟩,
-          Nat.le_succ _⟩
+        refine ⟨⟨hinv.hcons, hinv.hsw, ?_, ?_⟩, Nat.le_succ _⟩
         · intro q' hq'
           by_cases he : q' = q
           · subst he; simp [QueryCache.cacheQuery]
           · simp only [QueryCache.cacheQuery, Function.update_of_ne he, List.mem_cons, he, false_or]
             exact hinv.hcache q' hq'
         · simp [hh, hinv.hcnt]
-        · rcases List.mem_cons.mp hc with rfl | hc
-          · exact List.mem_cons_self
-          · exact List.mem_cons_of_mem _ (hinv.hchk.1 c hc)
-        · obtain ⟨c, hc', he⟩ := List.mem_map.mp hm
-          have he' : c.2.2.1 = q := he
-          exact (hinv.hcache q (by simp [hh])).mp hc (he' ▸ hinv.hchk.1 c hc')
 
 theorem lazySignStep_preserves_inv {D : Finset Query} {baseH : Hash}
     {prfMsg : Message → BitVec 256} {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256}
@@ -512,22 +342,22 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {baseH : Hash}
   cases hf : evalWithAnswerFn baseH (prSearch ⟨0, ls.v, prfMsg, wotsRaw⟩ msg M_FTS 0) with
   | none =>
     rw [hf, support_pure, Set.mem_singleton_iff] at hr; subst hr
-    exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+    exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt⟩, rfl⟩
   | some jgd =>
     rcases jgd with ⟨j, gd⟩
     rw [hf] at hr; dsimp only at hr
     let pos : Fin (2 ^ H_TOTAL) := htPosToFin gd.htPos
     cases h0 : wotsTarget wotsRaw (wotsLeafOfPos ⟨0, by decide⟩ pos) with
-    | none => rw [h0, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+    | none => rw [h0, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt⟩, rfl⟩
     | some p0 =>
       cases h1 : wotsTarget wotsRaw (wotsLeafOfPos ⟨1, by decide⟩ pos) with
-      | none => rw [h0, h1, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+      | none => rw [h0, h1, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt⟩, rfl⟩
       | some p1 =>
         cases h2 : wotsTarget wotsRaw (wotsLeafOfPos ⟨2, by decide⟩ pos) with
-        | none => rw [h0, h1, h2, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+        | none => rw [h0, h1, h2, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt⟩, rfl⟩
         | some p2 =>
           cases h3 : wotsTarget wotsRaw (wotsLeafOfPos ⟨3, by decide⟩ pos) with
-          | none => rw [h0, h1, h2, h3, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+          | none => rw [h0, h1, h2, h3, support_pure, Set.mem_singleton_iff] at hr; subst hr; exact ⟨⟨hinv.hcons, hinv.hsw, hinv.hcache, hinv.hcnt⟩, rfl⟩
           | some p3 =>
             rcases p0 with ⟨c0, cw0⟩; rcases p1 with ⟨c1, cw1⟩; rcases p2 with ⟨c2, cw2⟩; rcases p3 with ⟨c3, cw3⟩
             rw [h0, h1, h2, h3] at hr; dsimp only at hr
@@ -543,7 +373,7 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {baseH : Hash}
             have hval : ∀ l : Fin D_LAYERS, wotsValidX l.val (![cw0, cw1, cw2, cw3] l) := by
               intro l
               exact wotsTarget_validX (hwt l)
-            refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt, hinv.hchk⟩, rfl⟩
+            refine ⟨⟨signedConsistent_updateSw4 hinv.hcons gd _ _ hagree hval, ?_, hinv.hcache, hinv.hcnt⟩, rfl⟩
             intro w p hp
             dsimp only at hp
             by_cases hex : ∃ l : Fin D_LAYERS, w = wotsLeafOfPos l pos
@@ -554,72 +384,42 @@ theorem lazySignStep_preserves_inv {D : Finset Query} {baseH : Hash}
             · push Not at hex
               exact hinv.hsw w p ((updateSw4_apply_of_ne ls.sw pos ![c0, c1, c2, c3] ![cw0, cw1, cw2, cw3] hex).symm.trans hp)
 
-theorem recordBadDet_reconstructDet_nonHMsg {ls : LazySt} {q : Query} {y : BitVec 256}
+private theorem recordBadDet_reconstructDet_nonHMsg {ls : LazySt} {q : Query} {y : BitVec 256}
     (hnot : q ∉ ls.seenCase2) (hnone : hMsgFrame q = none)
-    (ω : FullSecrets M_FTS M_WOTS) (hcase : allowedAns ω (reconstructDet ls ω.sk ω.v) q = none) :
+    (ω : FullSecrets M_FTS M_WOTS) :
     recordBadDet ω (reconstructDet ls ω.sk ω.v) q y =
       reconstructDet { ls with
         seenCase2 := q :: ls.seenCase2
         cache := ls.cache.cacheQuery q y
         checks := (ls.sd, ls.sw, q, y) :: ls.checks } ω.sk ω.v := by
   classical
-  unfold recordBadDet
-  rw [if_neg (show q ∉ (reconstructDet ls ω.sk ω.v).seenCase2 from hnot)]
-  unfold allowedAns at hcase
-  simp only [reconstructDet, anyRest] at hcase ⊢
-  generalize anyRest (fun ch rest => badNowStep ch rest ω.sk ω.v) ls.checks = B
-  generalize anyRest (fun ch rest => badNowSafeStep ch rest ω.sk ω.v) ls.checks = B'
+  unfold recordBadDet reconstructDet
+  rw [if_neg hnot]
+  simp only [List.any_cons, List.filterMap_cons, badNowSafeStep, badNowStep, tag4Step]
   cases hfr : frame q with
   | some sxs =>
     rcases sxs with ⟨s, xs⟩
     dsimp only
-    by_cases h0 : siteExtra s = 0
-    · simp only [if_pos h0, badNowSafeStep, badNowStep, repFirstOf, repMidOf,
-        List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr]
-      congr 1 <;> rw [Bool.or_comm] <;> congr!
-    · simp only [if_neg h0, badNowSafeStep, badNowStep, repFirstOf, repMidOf,
-        List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr]
-      congr 1 <;> rw [Bool.or_comm] <;> congr!
+    congr 1
+    · rw [Bool.or_comm]
+    · rw [Bool.or_comm]
   | none =>
-    rw [hfr] at hcase
-    dsimp only at hcase ⊢
-    cases hrf : repFrame q with
-    | some sx =>
-      rcases sx with ⟨s, i, x⟩
-      rw [hrf] at hcase
-      dsimp only at hcase ⊢
-      have hx : decide (x = callAns ω.v s i) =
-          decide (¬ MidDisclosed ls.sd ls.sw (s, i) ∧ x = callAns ω.v s i) := by
-        refine decide_eq_decide.mpr ⟨fun h => ⟨fun hm => ?_, h⟩, fun h => h.2⟩
-        exact Option.some_ne_none _ (ite_eq_right_iff.mp hcase ⟨h, hm⟩)
-      simp only [hx, badNowSafeStep, badNowStep, repFirstOf, repMidOf,
-        List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr, hrf, Option.map_some]
-      congr 1 <;> rw [Bool.or_comm] <;> congr!
-    | none =>
     dsimp only
     by_cases h1 : queryTag q = TAG_PRF
-    · simp only [eq_true h1, true_or, ↓reduceIte, badNowSafeStep, badNowStep, repFirstOf,
-        repMidOf, List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr, hrf, Option.map_none]
-      congr 1 <;> rw [Bool.or_comm] <;> congr!
+    · simp only [eq_true h1, true_or, ↓reduceIte]
+      congr 1 <;> rw [Bool.or_comm]
     · by_cases h2 : queryTag q = TAG_PRF_MSG
-      · simp only [eq_false h1, eq_true h2, or_true, ↓reduceIte, badNowSafeStep,
-          badNowStep, repFirstOf, repMidOf, List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr, hrf,
-          Option.map_none]
-        congr 1 <;> rw [Bool.or_comm] <;> congr!
+      · simp only [eq_false h1, eq_true h2, or_true, ↓reduceIte]
+        congr 1 <;> rw [Bool.or_comm]
       · simp only [eq_false h1, eq_false h2, or_self, ↓reduceIte, hnone]
         cases hwf : wotsFrame q with
-        | none =>
-          simp only [eq_false h1, eq_false h2, or_self, ↓reduceIte, badNowSafeStep,
-            badNowStep, repFirstOf, repMidOf, List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr, hrf,
-            hwf, Option.map_none, Bool.false_or, Bool.and_false]
+        | none => simp only [Bool.or_false, Bool.false_or, Bool.and_false]
         | some wf =>
           rcases wf with ⟨w, c, lt, rt⟩
-          simp only [eq_false h1, eq_false h2, or_self, ↓reduceIte, badNowSafeStep,
-            badNowStep, repFirstOf, repMidOf, List.filterMap_cons, tag4Step, repFirstStep, repMidStep, hfr, hrf,
-            hwf, Option.map_none]
-          congr 1 <;> rw [Bool.or_comm] <;> congr!
+          dsimp only
+          congr 1 <;> rw [Bool.or_comm]
 
-theorem recordBadDet_reconstructDet_hMsg {ls : LazySt} {q : Query} {r : RVal} {m : Message}
+private theorem recordBadDet_reconstructDet_hMsg {ls : LazySt} {q : Query} {r : RVal} {m : Message}
     {y : BitVec 256} (hnot : q ∉ ls.seenCase2) (hh : hMsgFrame q = some (r, m))
     (ω : FullSecrets M_FTS M_WOTS) (hc : l3CarryOf ω.v = l3CarryOf ls.v) :
     recordBadDet ω (reconstructDet ls ω.sk ω.v) q y =
@@ -631,8 +431,7 @@ theorem recordBadDet_reconstructDet_hMsg {ls : LazySt} {q : Query} {r : RVal} {m
   have h2 : queryTag q ≠ TAG_PRF_MSG := by rw [htag]; decide
   unfold recordBadDet reconstructDet
   dsimp only
-  rw [if_neg hnot, hfr, repFrame_none_of_hMsgFrame' hh]; dsimp only
-  rw [if_neg h1, if_neg h2, hh, hc]
+  rw [if_neg hnot, hfr, if_neg h1, if_neg h2, hh, hc]
 
 theorem allowedAns_reconstructDet_congr (ω : FullSecrets M_FTS M_WOTS) (ls : LazySt)
     (sk₁ : SecretKey) (v₁ : CircuitVals) (sk₂ : SecretKey) (v₂ : CircuitVals) (q : Query) :
@@ -720,7 +519,7 @@ theorem lazyQuery_couple {D : Finset Query} {baseH : Hash} {prfMsg : Message →
           rw [randomOracle.run_eq, hc]
         rw [hsh]; simp only [bind_assoc, pure_bind]
         apply evalSPMF_bind_congr' _; intro y
-        rw [recordBadDet_reconstructDet_nonHMsg hnot hh ⟨p.1, p.2, prfMsg, wotsRaw⟩ ((hall p hp).trans hla)]
+        rw [recordBadDet_reconstructDet_nonHMsg hnot hh]
 
 theorem lazySignStep_couple {D : Finset Query} {baseH : Hash}
     {prfMsg : Message → BitVec 256} {wotsRaw : WotsLeaf → Fin M_WOTS → BitVec 256}
@@ -931,7 +730,7 @@ theorem lazyFinal_couple (D : Finset Query) (baseH : Hash)
           pure (reconstructDet ls p.1 p.2)] := by
   have hpk : ∀ p ∈ support (sampleRem D [] (fun _ => none) v0),
       p.2.av topRootSite = v0.av topRootSite := fun p hp =>
-    (vAgreeOn_of_mem_support_sampleRem hp).2.1 topRootSite (disclosed_topRootSite [] (fun _ => none))
+    (vAgreeOn_of_mem_support_sampleRem hp).2 topRootSite (disclosed_topRootSite [] (fun _ => none))
   have h1 : 𝒮[sampleRem D [] (fun _ => none) v0 >>= fun p =>
       (simulateQ shared (detachedFinalPure baseH ⟨p.1, p.2, prfMsg, wotsRaw⟩ Q adv)).run' ∅] =
     𝒮[sampleRem D [] (fun _ => none) v0 >>= fun p =>

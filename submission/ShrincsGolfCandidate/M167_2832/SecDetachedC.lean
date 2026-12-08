@@ -152,45 +152,22 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
             change q ∈ queriedOn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk forgery.message forgery.signature)
             rwa [queriedOn_map])
         · -- hCirc
-          intro q s xs hQv hfr hQrep hmatch
+          intro q s xs hQv hfr hmatch
           rcases hQv with hal | hseen
           · unfold allowedAns at hal; rw [hfr] at hal; dsimp only at hal
             split_ifs at hal with hcond
             exact ⟨hcond.1, fun u hu => hsd2.symm ▸ hsw2.symm ▸ hcond.2 u hu⟩
-          · exfalso
-            obtain ⟨hfo, hnoMatch, hmemF, _, _, _⟩ := hseenInv.seen q hseen
+          · obtain ⟨hfo, hnoMatch, _, _⟩ := hseenInv q hseen
             change h q = base q at hfo
-            rcases Nat.eq_zero_or_pos (siteExtra s) with hz | hpos
-            · rw [hz, hfo] at hmatch
-              exact hnoMatch s xs hfr hz hmatch
-            · rw [matchesSite, if_neg (ne_topRootSite_of_siteExtra_pos hpos)] at hmatch
-              refine hseenInv.noWin s ⟨h q, by rw [hfo]; exact hmemF s xs hfr hpos, _,
-                endOf_midOf_eq (h := h) s (h q) (fun i hi => ?_), hmatch⟩
-              generalize hz : repVal h (siteRepQuery s) i (h q) = z at *
-              have hQz := hQrep i hi
-              rw [hz] at hQz
-              rw [repVal_succ, hz]
-              unfold midOf
-              rw [if_pos (by omega), show siteExtra s - 1 - (siteExtra s - 1 - i) = i by omega]
-              by_cases hhon : z = callAns ω.v s i
-              · rw [if_pos hhon, hhon]
-                exact congrArg some ((fullOverlay_agrees base ω hv).rep s i hi).symm
-              · rw [if_neg hhon]
-                have hrf := repFrame_siteRepQuery s i z hi
-                rcases hQz with hal | hseen'
-                · unfold allowedAns at hal
-                  rw [frame_siteRepQuery, hrf] at hal; dsimp only at hal
-                  rw [if_neg (fun hc => hhon hc.1)] at hal; cases hal
-                · obtain ⟨hfo', _, _, hmemM, _, _⟩ := hseenInv.seen _ hseen'
-                  change h _ = base _ at hfo'
-                  rw [repLookup_eq hseenInv.midSound (hmemM s i z hrf), hfo']
+            rw [hfo] at hmatch
+            exact absurd hmatch (hnoMatch s xs hfr)
         · -- hWots
           intro q w c lt rt ctr0 cw0 hQv hwf hsw hdec
           rcases hQv with hal | hseen
           · unfold allowedAns at hal
             have htag : queryTag q = TAG_H_WOTS := queryTag_of_wotsFrame hwf
             have h0 : frame q = none := frame_eq_none_of_queryTag_ne (by rw [htag]; decide)
-            rw [h0, repFrame_none_of_wotsFrame hwf, hwf] at hal; dsimp only at hal
+            rw [h0, hwf] at hal; dsimp only at hal
             split_ifs at hal with hcond
             injection hal with hans
             have hdec' : decodeHWots0 w.l.val (vecPrefix (htSearchCap M_WOTS w.l.val) (htSearchCap_le M_WOTS w.l.val)
@@ -213,7 +190,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
               lt_of_lt_of_le (lt_of_lt_of_le (hcEq ▸ hcond.2.2.1) (htSearchCap_le M_WOTS w.l.val)) M_WOTS_le_pow24
             exact ⟨by rw [hcEq, Nat.mod_eq_of_lt hc24], hcond.2.1⟩
           · exfalso
-            obtain ⟨hfo, _, _, _, _, hmem4⟩ := hseenInv.seen q hseen
+            obtain ⟨hfo, _, _, hmem4⟩ := hseenInv q hseen
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem4 w c lt rt hwf
@@ -226,7 +203,7 @@ theorem verify_false_of_finalBad_false (ω : FullSecrets M_FTS M_WOTS) (base : H
           intro q r m gd hQv hmf hdec hcov
           rcases hQv with hal | hseen
           · rw [allowedAns_of_hMsgFrame ω st1 hmf] at hal; cases hal
-          · obtain ⟨hfo, _, _, _, hmem3, _⟩ := hseenInv.seen q hseen
+          · obtain ⟨hfo, _, hmem3, _⟩ := hseenInv q hseen
             change h q = base q at hfo
             rw [hfo] at hdec
             have hmem := hmem3 r m hmf

@@ -104,12 +104,12 @@ def reg2 (d0 d1 : Nat) (g : List (List Nat)) : Bool := g.length == d0 && g.all (
 def reg3 (d0 d1 d2 : Nat) (g : List (List (List Nat))) : Bool := g.length == d0 && g.all (reg2 d1 d2)
 def reg4 (d0 d1 d2 d3 : Nat) (g : List (List (List (List Nat)))) : Bool := g.length == d0 && g.all (reg3 d1 d2 d3)
 
-private theorem reg4_mtGrid0 : reg4 8 10 11 11 mtGrid0Lit = true := by decide
-private theorem reg4_mtGridM : reg4 8 9 9 5 mtGridMLit = true := by decide
-private theorem reg3_mtGridL : reg3 11 17 21 mtGridLLit = true := by decide
-private theorem reg4_pfGrid0 : reg4 9 11 12 12 pfGrid0Lit = true := by decide
-private theorem reg4_pfGridM : reg4 9 10 10 6 pfGridMLit = true := by decide
-private theorem reg3_pfGridL : reg3 12 18 22 pfGridLLit = true := by decide
+private theorem reg4_mtGrid0 : reg4 7 9 10 10 mtGrid0Lit = true := by decide
+private theorem reg4_mtGridM : reg4 7 8 8 5 mtGridMLit = true := by decide
+private theorem reg3_mtGridL : reg3 10 15 20 mtGridLLit = true := by decide
+private theorem reg4_pfGrid0 : reg4 8 10 11 11 pfGrid0Lit = true := by decide
+private theorem reg4_pfGridM : reg4 8 9 9 6 pfGridMLit = true := by decide
+private theorem reg3_pfGridL : reg3 11 16 21 pfGridLLit = true := by decide
 
 private theorem enumCWL3_map_eq : enumCWL3.map (fun w => [w.1, w.2.1, w.2.2]) = enumCWL := by decide
 private theorem enumCWL3_nodup : enumCWL3.Nodup := by decide
@@ -118,9 +118,9 @@ private theorem lgtGroups_flat_sub : (lgtGroups.flatMap fun g => g.2.2).all (fun
 private theorem enumCWL3_sub_lgtGroups : enumCWL3.all (fun w => w ∈ lgtGroups.flatMap fun g => g.2.2) = true := by decide
 private theorem lgtGroups_tags_ok :
     lgtGroups.all (fun g => g.2.2.all fun w => w.1 == g.1 && ((w.2.2 == 0) == g.2.1)) = true := by decide
-private theorem lgtGroups_len_ok : lgtGroups.all (fun g => g.1 ≤ 10) = true := by decide
+private theorem lgtGroups_len_ok : lgtGroups.all (fun g => g.1 ≤ 9) = true := by decide
 private theorem enumCWL3_bounds_ok :
-    enumCWL3.all (fun w => w.1 ≤ 10 && w.2.1 ≤ 16 && w.2.2 ≤ 20 && w.1 + w.2.1 + w.2.2 == 21) = true := by decide
+    enumCWL3.all (fun w => w.1 ≤ 9 && w.2.1 ≤ 14 && w.2.2 ≤ 19 && w.1 + w.2.1 + w.2.2 == 20) = true := by decide
 
 /-! ### 2. Generic List Indexing, Prefix-Sum Specification & Telescoping Uniqueness -/
 
@@ -1457,14 +1457,14 @@ private theorem wsum_boundedCW_eq_pfGrid4W {sh : BgsShape} (hm : sh.m = 4)
 
 private theorem wsum_boundedCW_eq_pfGrid3L (W : ValidCW shapeL → ℕ)
     (hW : ∀ w, W w = OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0)
-    {r0 r1 r2 : Nat} (hr0 : r0 ≤ 11) (hr1 : r1 ≤ 17) (hr2 : r2 ≤ 21) :
+    {r0 r1 r2 : Nat} (hr0 : r0 ≤ 10) (hr1 : r1 ≤ 15) (hr2 : r2 ≤ 20) :
     ∑ a ∈ boundedCW shapeL (fun i : Fin 3 => match i.val with | 0 => r0 | 1 => r1 | _ => r2), W a =
     getGrid3 pfGridLLit r0 r1 r2 := by
-  rw [← pfGridL_ok, getGrid3_pref3N (reg3_wGrid3 10 16 20 21 (getGrid3 wGridLWLit)) hr0 hr1 hr2]
+  rw [← pfGridL_ok, getGrid3_pref3N (reg3_wGrid3 9 14 19 20 (getGrid3 wGridLWLit)) hr0 hr1 hr2]
   have hsum : ∑ i0 ∈ Finset.range r0, ∑ i1 ∈ Finset.range r1, ∑ i2 ∈ Finset.range r2,
-      getGrid3 (wGrid3 10 16 20 21 (getGrid3 wGridLWLit)) i0 i1 i2 =
+      getGrid3 (wGrid3 9 14 19 20 (getGrid3 wGridLWLit)) i0 i1 i2 =
       ∑ t ∈ (Finset.range r0 ×ˢ Finset.range r1 ×ˢ Finset.range r2).filter
-        (fun t => t.1 + t.2.1 + t.2.2 = 21), getGrid3 wGridLWLit t.1 t.2.1 t.2.2 := by
+        (fun t => t.1 + t.2.1 + t.2.2 = 20), getGrid3 wGridLWLit t.1 t.2.1 t.2.2 := by
     rw [Finset.sum_filter]; simp_rw [Finset.sum_product]
     refine Finset.sum_congr rfl fun i0 h0 => Finset.sum_congr rfl fun i1 h1 => Finset.sum_congr rfl fun i2 h2 => ?_
     simp only [Finset.mem_range] at h0 h1 h2
@@ -1473,8 +1473,8 @@ private theorem wsum_boundedCW_eq_pfGrid3L (W : ValidCW shapeL → ℕ)
   refine Finset.sum_bij (fun w _ => ((w.val f30).val, (w.val f31).val, (w.val f32).val)) ?_ ?_ ?_ ?_
   · intro w hw
     have hbd := (Finset.mem_filter.mp hw).2
-    have hE : (w.val f30).val + (w.val f31).val + (w.val f32).val = 21 := by
-      have h : ∑ j : Fin 3, (w.val j).val = 21 := w.property.2
+    have hE : (w.val f30).val + (w.val f31).val + (w.val f32).val = 20 := by
+      have h : ∑ j : Fin 3, (w.val j).val = 20 := w.property.2
       rw [Fin.sum_univ_three] at h; exact h
     exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by simpa using hbd f30),
       Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by simpa using hbd f31), Finset.mem_range.mpr (by simpa using hbd f32)⟩⟩, hE⟩
@@ -1489,9 +1489,9 @@ private theorem wsum_boundedCW_eq_pfGrid3L (W : ValidCW shapeL → ℕ)
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at ht
     obtain ⟨⟨h0, h1, h2⟩, hE⟩ := ht
     let w : ValidCW shapeL :=
-      ⟨![⟨a0, by show a0 < 22; omega⟩, ⟨a1, by show a1 < 22; omega⟩, ⟨a2, by show a2 < 22; omega⟩],
+      ⟨![⟨a0, by show a0 < 21; omega⟩, ⟨a1, by show a1 < 21; omega⟩, ⟨a2, by show a2 < 21; omega⟩],
        ⟨fun i => by rcases i with ⟨iv, hiv⟩; change iv < 3 at hiv; interval_cases iv <;> (simp [shapeL, capL]; omega),
-        by show ∑ i : Fin 3, _ = 21; rw [Fin.sum_univ_three]; exact hE⟩⟩
+        by show ∑ i : Fin 3, _ = 20; rw [Fin.sum_univ_three]; exact hE⟩⟩
     exact ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i => by
       fin_cases i
       · exact h0
@@ -1573,9 +1573,9 @@ private theorem getGrid4_mtGrid_eqW {sh : BgsShape} (hm : sh.m = 4)
 
 private theorem getGrid3_mtGridL_eqW (W : ValidCW shapeL → ℕ)
     (hW : ∀ w, W w = OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0)
-    {e0 e1 e2 : Nat} (h0 : e0 ≤ 10) (h1 : e1 ≤ 16) (h2 : e2 ≤ 20) :
+    {e0 e1 e2 : Nat} (h0 : e0 ≤ 9) (h1 : e1 ≤ 14) (h2 : e2 ≤ 19) :
     getGrid3 mtGridLLit e0 e1 e2 = wMaxCount3L W e0 e1 e2 := by
-  refine eq_of_sum3_eq (d0 := 11) (d1 := 17) (d2 := 21)
+  refine eq_of_sum3_eq (d0 := 10) (d1 := 15) (d2 := 20)
     (fun r0 hr0 r1 hr1 r2 hr2 => ?_) e0 (by omega) e1 (by omega) e2 (by omega)
   rw [← getGrid3_pref3N reg3_mtGridL hr0 hr1 hr2, mtGridL_ok,
       getGrid3_sqGrid3 reg3_pfGridL (by omega) (by omega) (by omega)]
@@ -1744,7 +1744,7 @@ theorem guardlessLocal1Bound256W0 (W : ValidCW shape0 → ℕ)
         ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
           (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
       (loc1GL256 true (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) :=
-  guardlessLocal1Bound256W_gen hm0 l 7 9 10 10 rfl rfl rfl rfl enumCW0 enumCW0_nodup OccLocalWCut0.wt0
+  guardlessLocal1Bound256W_gen hm0 l 6 8 9 9 rfl rfl rfl rfl enumCW0 enumCW0_nodup OccLocalWCut0.wt0
     row0_len row0_enum W hW row0_small placeBaseGL row0_radix (sVoVal true) row0_chk row0_svo_lt
     (loc1GL256 true) (loc1GL256_T true) loc1GL256_row0 word hword H O U
 
@@ -1758,7 +1758,7 @@ theorem guardlessLocal1Bound256WM (W : ValidCW shapeM → ℕ)
         ((Fintype.card R : ℚ) ^ (Fintype.card H + Fintype.card O + 1) *
           (15 : ℚ) ^ (Fintype.card O + Fintype.card U)) ≤
       (loc1GL256 false (Fintype.card H) (Fintype.card O) (Fintype.card U) : ℚ) / (PUNIT : ℚ) :=
-  guardlessLocal1Bound256W_gen hmM l 7 8 8 4 rfl rfl rfl rfl enumCWM enumCWM_nodup OccLocalWCutM.wtM
+  guardlessLocal1Bound256W_gen hmM l 6 7 7 4 rfl rfl rfl rfl enumCWM enumCWM_nodup OccLocalWCutM.wtM
     rowM_len rowM_enum W hW rowM_small placeBaseGL rowM_radix (sVoVal false) rowM_chk rowM_svo_lt
     (loc1GL256 false) (loc1GL256_T false) loc1GL256_rowM word hword H O U
 
@@ -2518,20 +2518,20 @@ private theorem wLoc2Num_eq_grid {sh : BgsShape} (hm : sh.m = 4) (l : Fin 16)
 /-- Round-0 slots of the row-hoisted vector on the weighted grids are the weighted `sVo2Val true`
     cells (`sVo2_0_vec_ok`). -/
 private theorem sVo2_slot_0 (mask : ℕ) (hmask : mask < 16) {v o : ℕ} (hvo : v + o ≤ 6) :
-    listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask mtGrid0Lit) v) o =
+    listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (6 + 1) (8 + 1) (9 + 1) (9 + 1) mask mtGrid0Lit) v) o =
       sVo2Val true mask v o := by
   have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_0_vec_ok mask (List.mem_range.mpr hmask))
-  rw [show sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask mtGrid0Lit =
+  rw [show sumGrid4Vec pfGrid0Lit (6 + 1) (8 + 1) (9 + 1) (9 + 1) mask mtGrid0Lit =
     sVo2Tri true mask from hok]
   unfold sVo2Tri
   rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
 
 /-- Middle-round slots (`sVo2_M_vec_ok`). -/
 private theorem sVo2_slot_M (mask : ℕ) (hmask : mask < 16) {v o : ℕ} (hvo : v + o ≤ 6) :
-    listGetN (listGet [] (sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask mtGridMLit) v) o =
+    listGetN (listGet [] (sumGrid4Vec pfGridMLit (6 + 1) (7 + 1) (7 + 1) (4 + 1) mask mtGridMLit) v) o =
       sVo2Val false mask v o := by
   have hok := of_decide_eq_true (List.all_eq_true.mp sVo2_M_vec_ok mask (List.mem_range.mpr hmask))
-  rw [show sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask mtGridMLit =
+  rw [show sumGrid4Vec pfGridMLit (6 + 1) (7 + 1) (7 + 1) (4 + 1) mask mtGridMLit =
     sVo2Tri false mask from hok]
   unfold sVo2Tri
   rw [listGet_map_range [] 7 _ (by omega), listGetN_map_range (7 - v) _ (by omega)]
@@ -2542,7 +2542,7 @@ private theorem loc2GLNum_eq_fold0 (v o : ℕ) (hvo : v + o ≤ 6) (u : ℕ) :
         let pop := (List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0
         let sg : ℤ := if pop % 2 = 1 then -1 else 1
         acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : ℤ) *
-          (listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (7 + 1) (9 + 1) (10 + 1) (10 + 1) mask
+          (listGetN (listGet [] (sumGrid4Vec pfGrid0Lit (6 + 1) (8 + 1) (9 + 1) (9 + 1) mask
             mtGrid0Lit) v) o : ℤ))) 0 =
       loc2GLNum true v o u := by
   unfold loc2GLNum
@@ -2556,7 +2556,7 @@ private theorem loc2GLNum_eq_foldM (v o : ℕ) (hvo : v + o ≤ 6) (u : ℕ) :
         let pop := (List.range 4).foldl (fun c i => c + ((mask >>> i) &&& 1)) 0
         let sg : ℤ := if pop % 2 = 1 then -1 else 1
         acc + sg * ((pcL4Arr25.getD (mask * (ZC + 1) + u) 0 : ℤ) *
-          (listGetN (listGet [] (sumGrid4Vec pfGridMLit (7 + 1) (8 + 1) (8 + 1) (4 + 1) mask
+          (listGetN (listGet [] (sumGrid4Vec pfGridMLit (6 + 1) (7 + 1) (7 + 1) (4 + 1) mask
             mtGridMLit) v) o : ℤ))) 0 =
       loc2GLNum false v o u := by
   unfold loc2GLNum
@@ -2617,7 +2617,7 @@ theorem guardlessLocal2Bound256W0 (W : ValidCW shape0 → ℕ)
   · obtain ⟨hvo, hu⟩ := hrange
     have huZC : Fintype.card U ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
     refine guardlessLocal2BoundR hm0 l word H O U PUNIT _ punit_pos ?_
-    rw [hmult, hR, wLoc2Num_eq_grid hm0 l 7 9 10 10 (getGrid4 wGrid0WLit) W hWd pfGrid0Lit mtGrid0Lit
+    rw [hmult, hR, wLoc2Num_eq_grid hm0 l 6 8 9 9 (getGrid4 wGrid0WLit) W hWd pfGrid0Lit mtGrid0Lit
       rfl rfl rfl rfl pfGrid0_ok reg4_pfGrid0 reg4_mtGrid0 mtGrid0_ok hvo U huZC,
       loc2GLNum_eq_fold0 _ _ hvo]
     exact loc2GL256_row0 _ _ _ hvo hu
@@ -2646,7 +2646,7 @@ theorem guardlessLocal2Bound256WM (W : ValidCW shapeM → ℕ)
   · obtain ⟨hvo, hu⟩ := hrange
     have huZC : Fintype.card U ≤ ZC := by unfold Q_PAIR at hu; unfold ZC; omega
     refine guardlessLocal2BoundR hmM l word H O U PUNIT _ punit_pos ?_
-    rw [hmult, hR, wLoc2Num_eq_grid hmM l 7 8 8 4 (getGrid4 wGridMWLit) W hWd pfGridMLit mtGridMLit
+    rw [hmult, hR, wLoc2Num_eq_grid hmM l 6 7 7 4 (getGrid4 wGridMWLit) W hWd pfGridMLit mtGridMLit
       rfl rfl rfl rfl pfGridM_ok reg4_pfGridM reg4_mtGridM mtGridM_ok hvo U huZC,
       loc2GLNum_eq_foldM _ _ hvo]
     exact loc2GL256_rowM _ _ _ hvo hu
@@ -2800,7 +2800,7 @@ private theorem card_filter_prod_rank {R : Type*} [Fintype R] (word : R → Vali
 private theorem card_allMiss_lgt0VecR (W : ValidCW shapeL → ℕ)
     (hW : ∀ w, W w = OccLocalWCutL.wtL.getD (enumCWL.idxOf (digOfL w)) 0)
     {R : Type*} [Fintype R] (word : R → ValidCW shapeL) (hword : ∀ a, mult word a = W a)
-    (e : Fin 3 → Nat) (he0 : e f30 ≤ 10) (he1 : e f31 ≤ 16) (he2 : e f32 ≤ 20)
+    (e : Fin 3 → Nat) (he0 : e f30 ≤ 9) (he1 : e f31 ≤ 14) (he2 : e f32 ≤ 19)
     (mask : Nat) :
     (allMiss (fun (p : Fin 4 × R) (j : Fin 3) =>
         priorMeetsLGT ⟨0, by decide⟩ e p.1 (fun k => ((word p.2).val k).val) j)
@@ -2819,34 +2819,34 @@ private theorem card_allMiss_lgt0VecR (W : ValidCW shapeL → ℕ)
     congrArg Finset.card (by ext p; simp [mem_allMiss, P, S])
   rw [hall_eq, card_filter_prod_rank word W hword P, Fin.sum_univ_four]
   have h0 : (∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P 0 a), W a) =
-      getGrid3 pfGridLLit (if m0 then e f30 else 11) (if m1 then e f31 else 17) (if m2 then e f32 else 21) := by
+      getGrid3 pfGridLLit (if m0 then e f30 else 10) (if m1 then e f31 else 15) (if m2 then e f32 else 20) := by
     rw [← wsum_boundedCW_eq_pfGrid3L W hW (by split_ifs <;> omega) (by split_ifs <;> omega) (by split_ifs <;> omega)]
     refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
     simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, P, priorMeetsLGT]
     constructor
     · intro h j; fin_cases j
-      · change (a.val f30).val < (if m0 then e f30 else 11); split_ifs with hm
+      · change (a.val f30).val < (if m0 then e f30 else 10); split_ifs with hm
         · have := h f30 (hb0.mpr hm); simp only [↓reduceIte] at this
           have : ¬ (e f30 ≤ (a.val f30).val) := fun hle => this (Or.inr ⟨rfl, hle⟩); omega
         · exact Nat.lt_succ_of_le (a.property.1 f30)
-      · change (a.val f31).val < (if m1 then e f31 else 17); split_ifs with hm
+      · change (a.val f31).val < (if m1 then e f31 else 15); split_ifs with hm
         · have := h f31 (hb1.mpr hm); simp only [↓reduceIte] at this
           have : ¬ (e f31 ≤ (a.val f31).val) := fun hle => this (Or.inr ⟨rfl, hle⟩); omega
         · exact Nat.lt_succ_of_le (a.property.1 f31)
-      · change (a.val f32).val < (if m2 then e f32 else 21); split_ifs with hm
+      · change (a.val f32).val < (if m2 then e f32 else 20); split_ifs with hm
         · have := h f32 (hb2.mpr hm); simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at this
           have : ¬ (e f32 ≤ (a.val f32).val) := fun hle => this (Or.inl ⟨rfl, hle⟩); omega
         · exact Nat.lt_succ_of_le (a.property.1 f32)
     · intro h j hj; fin_cases j
-      · have hlt := h f30; change (a.val f30).val < (if m0 then e f30 else 11) at hlt; rw [if_pos (hb0.mp hj)] at hlt
+      · have hlt := h f30; change (a.val f30).val < (if m0 then e f30 else 10) at hlt; rw [if_pos (hb0.mp hj)] at hlt
         simp only [↓reduceIte]; rintro (hbad | ⟨_, hle⟩); exact absurd hbad (by decide); exact not_le_of_gt hlt hle
-      · have hlt := h f31; change (a.val f31).val < (if m1 then e f31 else 17) at hlt; rw [if_pos (hb1.mp hj)] at hlt
+      · have hlt := h f31; change (a.val f31).val < (if m1 then e f31 else 15) at hlt; rw [if_pos (hb1.mp hj)] at hlt
         simp only [↓reduceIte]; rintro (hbad | ⟨_, hle⟩); exact absurd hbad (by decide); exact not_le_of_gt hlt hle
-      · have hlt := h f32; change (a.val f32).val < (if m2 then e f32 else 21) at hlt; rw [if_pos (hb2.mp hj)] at hlt
+      · have hlt := h f32; change (a.val f32).val < (if m2 then e f32 else 20) at hlt; rw [if_pos (hb2.mp hj)] at hlt
         simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
         rintro (⟨_, hle⟩ | ⟨_, hbad, _⟩); exact not_le_of_gt hlt hle; exact absurd hbad (by decide)
   have h1 : (∑ a ∈ Finset.univ.filter (fun a : ValidCW shapeL => P 1 a), W a) =
-      if m1 then 0 else getGrid3 pfGridLLit (if m0 then e f30 else 11) (if m2 && (e f32 == 0) then 16 else 17) 21 := by
+      if m1 then 0 else getGrid3 pfGridLLit (if m0 then e f30 else 10) (if m2 && (e f32 == 0) then 14 else 15) 20 := by
     by_cases hm1 : m1 = true
     · rw [if_pos hm1]
       have hemp : Finset.univ.filter (fun a : ValidCW shapeL => P 1 a) = ∅ := by
@@ -2858,28 +2858,28 @@ private theorem card_allMiss_lgt0VecR (W : ValidCW shapeL → ℕ)
       simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, P, priorMeetsLGT]
       constructor
       · intro h j; fin_cases j
-        · change (a.val f30).val < (if m0 then e f30 else 11); split_ifs with hm
+        · change (a.val f30).val < (if m0 then e f30 else 10); split_ifs with hm
           · have := h f30 (hb0.mpr hm); simp only [↓reduceIte] at this
             have : ¬ (e f30 ≤ (a.val f30).val) := fun hle => this (Or.inr ⟨rfl, hle⟩); omega
           · exact Nat.lt_succ_of_le (a.property.1 f30)
-        · change (a.val f31).val < (if m2 && (e f32 == 0) then 16 else 17); split_ifs with hm
+        · change (a.val f31).val < (if m2 && (e f32 == 0) then 14 else 15); split_ifs with hm
           · simp only [Bool.and_eq_true, beq_iff_eq] at hm
             have := h f32 (hb2.mpr hm.1); simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at this
-            have hne : (a.val f31).val ≠ 16 := fun heq => this (Or.inr ⟨hm.2, show (1 : Fin 4).val = (⟨0, by decide⟩ : Fin 4).val ^^^ 1 by decide, heq⟩)
-            have hle := a.property.1 f31; change (a.val f31).val ≤ 16 at hle; omega
+            have hne : (a.val f31).val ≠ 14 := fun heq => this (Or.inr ⟨hm.2, show (1 : Fin 4).val = (⟨0, by decide⟩ : Fin 4).val ^^^ 1 by decide, heq⟩)
+            have hle := a.property.1 f31; change (a.val f31).val ≤ 14 at hle; omega
           · exact Nat.lt_succ_of_le (a.property.1 f31)
         · exact Nat.lt_succ_of_le (a.property.1 f32)
       · intro h j hj; fin_cases j
-        · have hlt := h f30; change (a.val f30).val < (if m0 then e f30 else 11) at hlt; rw [if_pos (hb0.mp hj)] at hlt
+        · have hlt := h f30; change (a.val f30).val < (if m0 then e f30 else 10) at hlt; rw [if_pos (hb0.mp hj)] at hlt
           simp only [↓reduceIte]; rintro (hbad | ⟨_, hle⟩); exact absurd hbad (by decide); exact not_le_of_gt hlt hle
         · exact absurd (hb1.mp hj) hm1
-        · have hlt := h f31; change (a.val f31).val < (if m2 && (e f32 == 0) then 16 else 17) at hlt
+        · have hlt := h f31; change (a.val f31).val < (if m2 && (e f32 == 0) then 14 else 15) at hlt
           simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
           rintro (⟨hbad, _⟩ | ⟨he0, _, ha16⟩)
           · exact absurd hbad (by decide)
           · have he0' : e f32 = 0 := he0
             rw [if_pos (by simp [hb2.mp hj, he0'])] at hlt
-            have ha16' : (a.val f31).val = 16 := ha16
+            have ha16' : (a.val f31).val = 14 := ha16
             omega
   have hWtot : ∑ a : ValidCW shapeL, W a = BGS_NL := by
     rw [wsumL_total OccLocalWCutL.wtL rowL_len W hW, rowL_sum]
@@ -3271,13 +3271,13 @@ private theorem lgtPairNumR_00_eq (W : ValidCW shapeL → ℕ)
         (max_le (wp.1.property.1 f32) (wp.2.property.1 f32)) mk]
     simp_rw [hword, nsmul_eq_mul, hterm]
     let key (wp : ValidCW shapeL × ValidCW shapeL) : Nat × Nat × Nat := (eMax wp f30, eMax wp f31, eMax wp f32)
-    let box := Finset.range 11 ×ˢ Finset.range 17 ×ˢ Finset.range 21
+    let box := Finset.range 10 ×ˢ Finset.range 15 ×ˢ Finset.range 20
     have hmaps : ∀ wp ∈ (Finset.univ : Finset (ValidCW shapeL × ValidCW shapeL)), key wp ∈ box := fun wp _ =>
       Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (max_le (wp.1.property.1 f30) (wp.2.property.1 f30))),
         Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (max_le (wp.1.property.1 f31) (wp.2.property.1 f31))),
         Finset.mem_range.mpr (Nat.lt_succ_of_le (max_le (wp.1.property.1 f32) (wp.2.property.1 f32)))⟩⟩
     rw [← Finset.sum_fiberwise_of_maps_to hmaps]; dsimp only [box]; simp_rw [Finset.sum_product]
-    have hfib : ∀ e0 ∈ Finset.range 11, ∀ e1 ∈ Finset.range 17, ∀ e2 ∈ Finset.range 21,
+    have hfib : ∀ e0 ∈ Finset.range 10, ∀ e1 ∈ Finset.range 15, ∀ e2 ∈ Finset.range 20,
         (∑ wp ∈ Finset.univ.filter (fun p => key p = (e0, e1, e2)),
           ((W wp.1 * W wp.2 : Nat) : Int) *
             ∑ mk ∈ Finset.range 8,
@@ -3297,7 +3297,7 @@ private theorem lgtPairNumR_00_eq (W : ValidCW shapeL → ℕ)
         unfold wMaxCount3L; refine Finset.sum_congr ?_ (fun _ _ => rfl); ext wp; simp [key, eMax]
       rw [← Nat.cast_sum, hmc]; push_cast; ring
     rw [Finset.sum_congr rfl fun e0 h0 => Finset.sum_congr rfl fun e1 h1 => Finset.sum_congr rfl fun e2 h2 => hfib e0 h0 e1 h1 e2 h2]
-    have hspec := sumGrid3LGT_spec pfGridLLit mtGridLLit 11 17 21 reg3_mtGridL (idx := m - 1) (by omega)
+    have hspec := sumGrid3LGT_spec pfGridLLit mtGridLLit 10 15 20 reg3_mtGridL (idx := m - 1) (by omega)
     rw [show m - 1 + 1 = m by omega] at hspec
     rw [← hspec, tvL2_l0_ok, listGet_map_range (0 : Int) 6 _ (by omega), show m - 1 + 1 = m by omega]
   exact_mod_cast hcast
@@ -3692,9 +3692,9 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
       let y0 := (mkB &&& 1) != 0; let y1 := (mkB &&& 2) != 0; let y2 := (mkB &&& 4) != 0
       if y1 then 0
       else
-        let r0 := min (if x0 then (wA.val f30).val else 11) (if y0 then (wB.val f30).val else 11)
-        let r1 := min (if x1 then (wA.val f31).val else 17) (if y2 && ((wB.val f32).val == 0) then 16 else 17)
-        let r2 := if x2 then (wA.val f32).val else 21
+        let r0 := min (if x0 then (wA.val f30).val else 10) (if y0 then (wB.val f30).val else 10)
+        let r1 := min (if x1 then (wA.val f31).val else 15) (if y2 && ((wB.val f32).val == 0) then 14 else 15)
+        let r2 := if x2 then (wA.val f32).val else 20
         getGrid3 pfGridLLit r0 r1 r2
     have hcard_r0 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
         (Finset.univ.filter fun a : R =>
@@ -3731,9 +3731,9 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
       · rw [if_neg h_y1]
         have hw10 := w1.property.1 f30; have hw11 := w1.property.1 f31; have hw12 := w1.property.1 f32
         rw [← wsum_boundedCW_eq_pfGrid3L W hW
-          (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 11 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw10)
-          (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 17 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw11)
-          (by split_ifs <;> change _ ≤ 21 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw12)]
+          (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 10 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw10)
+          (by apply le_trans (min_le_left _ _); split_ifs <;> change _ ≤ 15 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw11)
+          (by split_ifs <;> change _ ≤ 20 <;> first | exact le_rfl | exact Nat.le_succ_of_le hw12)]
         refine Finset.sum_congr ?_ (fun _ _ => rfl); ext a
         simp only [boundedCW, Finset.mem_filter, Finset.mem_univ, true_and, priorMeetsLGT]
         constructor
@@ -3755,10 +3755,10 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
             · split_ifs with hb
               · simp only [Bool.and_eq_true, beq_iff_eq] at hb
                 have := h2a f32 (hy2.mpr hb.1); simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at this
-                have hne : (a.val f31).val ≠ 16 := fun heq => this (Or.inr ⟨hb.2, show (0 : Fin 4).val = (⟨1, by decide⟩ : Fin 4).val ^^^ 1 by decide, heq⟩)
-                have hle := a.property.1 f31; change (a.val f31).val ≤ 16 at hle; omega
+                have hne : (a.val f31).val ≠ 14 := fun heq => this (Or.inr ⟨hb.2, show (0 : Fin 4).val = (⟨1, by decide⟩ : Fin 4).val ^^^ 1 by decide, heq⟩)
+                have hle := a.property.1 f31; change (a.val f31).val ≤ 14 at hle; omega
               · exact Nat.lt_succ_of_le (a.property.1 f31)
-          · change (a.val f32).val < (if x2 then (w1.val f32).val else 21); split_ifs with hb
+          · change (a.val f32).val < (if x2 then (w1.val f32).val else 20); split_ifs with hb
             · have := h1a f32 (hx2.mpr hb); simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one] at this
               have : ¬ ((w1.val f32).val ≤ (a.val f32).val) := fun hle => this (Or.inl hle); omega
             · exact Nat.lt_succ_of_le (a.property.1 f32)
@@ -3768,7 +3768,7 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
               simp only [↓reduceIte]; rintro (hbad | hle); exact absurd hbad (by decide); exact not_le_of_gt h0.1 hle
             · have h1' := hbd f31; change (a.val f31).val < min _ _ at h1'; rw [lt_min_iff, if_pos (hx1.mp hj)] at h1'
               simp only [↓reduceIte]; rintro (hbad | hle); exact absurd hbad (by decide); exact not_le_of_gt h1'.1 hle
-            · have h2' := hbd f32; change (a.val f32).val < (if x2 then (w1.val f32).val else 21) at h2'; rw [if_pos (hx2.mp hj)] at h2'
+            · have h2' := hbd f32; change (a.val f32).val < (if x2 then (w1.val f32).val else 20) at h2'; rw [if_pos (hx2.mp hj)] at h2'
               simp only [OfNat.ofNat_ne_zero, ↓reduceIte, OfNat.ofNat_ne_one]
               rintro (hle | ⟨_, hbad, _⟩); exact not_le_of_gt h2' hle; exact absurd hbad (by decide)
           · fin_cases j
@@ -3781,7 +3781,7 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
               · exact absurd hbad (by decide)
               · have hw0' : (w2.val f32).val = 0 := hw0
                 have hlt16 := h1'.2; rw [if_pos (by simp [hy2.mp hj, hw0'])] at hlt16
-                have ha16' : (a.val f31).val = 16 := ha16
+                have ha16' : (a.val f31).val = 14 := ha16
                 omega
     have hcard_r1 (mk1 mk2 : Nat) (w1 w2 : ValidCW shapeL) :
         (Finset.univ.filter fun a : R =>
@@ -3920,35 +3920,35 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
         (groupPowSum pfGridLLit wGridLWLit x0 x1 x2 v0 v1r ws).length = 7 ∧
         ∀ k < 7, listGetN (groupPowSum pfGridLLit wGridLWLit x0 x1 x2 v0 v1r ws) k =
           (ws.map fun w => getGrid3 wGridLWLit w.1 w.2.1 w.2.2 *
-            (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
-              (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) ^ k).sum := by
+            (getGrid3 pfGridLLit (min (if x0 then w.1 else 10) v0)
+              (min (if x1 then w.2.1 else 15) (if v1r then 14 else 15)) (if x2 then w.2.2 else 20)) ^ k).sum := by
       have hfold : ∀ (l : List (Nat × Nat × Nat)) (acc : List Nat), acc.length = 7 →
           (l.foldl (fun a w =>
             let wt := getGrid3 wGridLWLit w.1 w.2.1 w.2.2
             if wt = 0 then a
             else
-              let r0 := min (if x0 then w.1 else 11) v0
-              let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
-              let r2 := if x2 then w.2.2 else 21
+              let r0 := min (if x0 then w.1 else 10) v0
+              let r1 := min (if x1 then w.2.1 else 15) (if v1r then 14 else 15)
+              let r2 := if x2 then w.2.2 else 20
               addScaled7 wt (getGrid3 pfGridLLit r0 r1 r2) a) acc).length = 7 ∧
           ∀ k < 7, listGetN (l.foldl (fun a w =>
             let wt := getGrid3 wGridLWLit w.1 w.2.1 w.2.2
             if wt = 0 then a
             else
-              let r0 := min (if x0 then w.1 else 11) v0
-              let r1 := min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)
-              let r2 := if x2 then w.2.2 else 21
+              let r0 := min (if x0 then w.1 else 10) v0
+              let r1 := min (if x1 then w.2.1 else 15) (if v1r then 14 else 15)
+              let r2 := if x2 then w.2.2 else 20
               addScaled7 wt (getGrid3 pfGridLLit r0 r1 r2) a) acc) k =
             listGetN acc k + (l.map fun w => getGrid3 wGridLWLit w.1 w.2.1 w.2.2 *
-              (getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
-                (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)) ^ k).sum := by
+              (getGrid3 pfGridLLit (min (if x0 then w.1 else 10) v0)
+                (min (if x1 then w.2.1 else 15) (if v1r then 14 else 15)) (if x2 then w.2.2 else 20)) ^ k).sum := by
         intro l; induction l with
         | nil => intro acc hacc; simp [hacc]
         | cons w ws ih =>
           intro acc hacc
           set wt := getGrid3 wGridLWLit w.1 w.2.1 w.2.2
-          set c := getGrid3 pfGridLLit (min (if x0 then w.1 else 11) v0)
-            (min (if x1 then w.2.1 else 17) (if v1r then 16 else 17)) (if x2 then w.2.2 else 21)
+          set c := getGrid3 pfGridLLit (min (if x0 then w.1 else 10) v0)
+            (min (if x1 then w.2.1 else 15) (if v1r then 14 else 15)) (if x2 then w.2.2 else 20)
           have hstep : (if wt = 0 then acc else addScaled7 wt c acc).length = 7 ∧
               ∀ k < 7, listGetN (if wt = 0 then acc else addScaled7 wt c acc) k =
                 listGetN acc k + wt * c ^ k := by
@@ -3967,13 +3967,13 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
       unfold groupPowSum; dsimp only; rw [hr.2 k hk]
       have hz0 : listGetN [0, 0, 0, 0, 0, 0, 0] k = 0 := by interval_cases k <;> rfl
       rw [hz0, Nat.zero_add]
-    have hgetP1L (gi mk v0 : Nat) (v1r : Bool) (hgi : gi < lgtGroups.length) (hmk : mk < 8) (hv0 : v0 < 12) :
+    have hgetP1L (gi mk v0 : Nat) (v1r : Bool) (hgi : gi < lgtGroups.length) (hmk : mk < 8) (hv0 : v0 < 11) :
         getP1L p1TblL gi mk v0 v1r =
           groupPowSum pfGridLLit wGridLWLit ((mk &&& 1) != 0) ((mk &&& 2) != 0) ((mk &&& 4) != 0) v0 v1r
             (listGet (0, false, []) lgtGroups gi).2.2 := by
       unfold getP1L p1TblL
       rw [listGet_map (0, false, []) [] _ lgtGroups hgi,
-          listGet_map_range [] 8 _ hmk, listGet_map_range [] 12 _ hv0]
+          listGet_map_range [] 8 _ hmk, listGet_map_range [] 11 _ hv0]
       cases v1r <;> rfl
     have hshift_spec (c23 : Nat) (sA : List Nat) (hsA : sA.length = 7) :
         (shiftPowVec c23 sA).length = 7 ∧
@@ -4030,11 +4030,11 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
         let y0 := (mk2 &&& 1) != 0; let y1 := (mk2 &&& 2) != 0; let y2 := (mk2 &&& 4) != 0
         let c23 : Nat := if !x0 && !y0 then 2 * BGS_NL else 0
         gIdx.foldl (fun sg1 ⟨g1i, (a0g, a2zg, ws1)⟩ =>
-          let u0 := if x0 then a0g else 11
+          let u0 := if x0 then a0g else 10
           let u1r := x2 && a2zg
           let n1 := groupWtSum wGridLWLit ws1
           gIdx.foldl (fun sg2 ⟨g2i, (b0g, b2zg, ws2)⟩ =>
-            let v0 := if y0 then b0g else 11
+            let v0 := if y0 then b0g else 10
             let v1r := y2 && b2zg
             let n2 := groupWtSum wGridLWLit ws2
             let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1i mk1 v0 v1r
@@ -4052,8 +4052,8 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
         let y0 := (mk2 &&& 1) != 0; let y1 := (mk2 &&& 2) != 0; let y2 := (mk2 &&& 4) != 0
         let c23 : Nat := if !x0 && !y0 then 2 * BGS_NL else 0
         let pairTerm (g1 g2 : Nat × (Nat × Bool × List (Nat × Nat × Nat))) : List Nat :=
-          let u0 := if x0 then g1.2.1 else 11; let u1r := x2 && g1.2.2.1; let n1 := groupWtSum wGridLWLit g1.2.2.2
-          let v0 := if y0 then g2.2.1 else 11; let v1r := y2 && g2.2.2.1; let n2 := groupWtSum wGridLWLit g2.2.2.2
+          let u0 := if x0 then g1.2.1 else 10; let u1r := x2 && g1.2.2.1; let n1 := groupWtSum wGridLWLit g1.2.2.2
+          let v0 := if y0 then g2.2.1 else 10; let v1r := y2 && g2.2.2.1; let n2 := groupWtSum wGridLWLit g2.2.2.2
           let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 v0 v1r
           let sB := if x1 then [n2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 u0 u1r
           conv1to6 (shiftPowVec c23 sA) sB
@@ -4077,13 +4077,13 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
                 intro α d l; induction l with | nil => intro _ hk; simp at hk | cons _ _ ih => intro k hk; cases k with | zero => rfl | succ k' => exact ih k' _
               exact haux _ gIdx i hi
             rw [heq, hge]; exact ⟨hi', rfl⟩
-          have hg1le : g1.2.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg1'.2 ▸ listGet_mem _ lgtGroups hg1'.1))
-          have hg2le : g2.2.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg2'.2 ▸ listGet_mem _ lgtGroups hg2'.1))
-          have hsA : (if y1 then [groupWtSum wGridLWLit g1.2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 (if y0 then g2.2.1 else 11) (y2 && g2.2.2.1)).length = 7 := by
+          have hg1le : g1.2.1 ≤ 9 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg1'.2 ▸ listGet_mem _ lgtGroups hg1'.1))
+          have hg2le : g2.2.1 ≤ 9 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok _ (hg2'.2 ▸ listGet_mem _ lgtGroups hg2'.1))
+          have hsA : (if y1 then [groupWtSum wGridLWLit g1.2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g1.1 mk1 (if y0 then g2.2.1 else 10) (y2 && g2.2.2.1)).length = 7 := by
             by_cases hy1 : y1 = true
             · rw [if_pos hy1]; rfl
             · rw [if_neg hy1, hgetP1L _ _ _ _ hg1'.1 h1lt (by split_ifs <;> omega)]; exact (hgroupPowSum_spec _ _ _ _ _ _).1
-          have hsB : (if x1 then [groupWtSum wGridLWLit g2.2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 (if x0 then g1.2.1 else 11) (x2 && g1.2.2.1)).length = 7 := by
+          have hsB : (if x1 then [groupWtSum wGridLWLit g2.2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL g2.1 mk2 (if x0 then g1.2.1 else 10) (x2 && g1.2.2.1)).length = 7 := by
             by_cases hx1 : x1 = true
             · rw [if_pos hx1]; rfl
             · rw [if_neg hx1, hgetP1L _ _ _ _ hg2'.1 h2lt (by split_ifs <;> omega)]; exact (hgroupPowSum_spec _ _ _ _ _ _).1
@@ -4131,8 +4131,8 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
           let a0 := (mkA &&& 1) != 0; let a1 := (mkA &&& 2) != 0; let a2 := (mkA &&& 4) != 0
           let b0 := (mkB &&& 1) != 0; let b1 := (mkB &&& 2) != 0; let b2 := (mkB &&& 4) != 0
           if b1 then 0
-          else getGrid3 pfGridLLit (min (if a0 then wA.1 else 11) (if b0 then wB.1 else 11))
-                 (min (if a1 then wA.2.1 else 17) (if b2 && (wB.2.2 == 0) then 16 else 17)) (if a2 then wA.2.2 else 21)
+          else getGrid3 pfGridLLit (min (if a0 then wA.1 else 10) (if b0 then wB.1 else 10))
+                 (min (if a1 then wA.2.1 else 15) (if b2 && (wB.2.2 == 0) then 14 else 15)) (if a2 then wA.2.2 else 20)
         let wt3 (w : Nat × Nat × Nat) : Nat := getGrid3 wGridLWLit w.1 w.2.1 w.2.2
         rw [Fintype.sum_prod_type]
         have hsum_enum : (∑ w1 : ValidCW shapeL, ∑ w2 : ValidCW shapeL,
@@ -4194,8 +4194,8 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
         rw [hgIdx_get i2 hi2']
         set g1 := listGet (0, false, []) lgtGroups i1
         set g2 := listGet (0, false, []) lgtGroups i2
-        have hg1le : g1.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok g1 (listGet_mem _ lgtGroups hi1'))
-        have hg2le : g2.1 ≤ 10 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok g2 (listGet_mem _ lgtGroups hi2'))
+        have hg1le : g1.1 ≤ 9 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok g1 (listGet_mem _ lgtGroups hi1'))
+        have hg2le : g2.1 ≤ 9 := of_decide_eq_true (List.all_eq_true.mp lgtGroups_len_ok g2 (listGet_mem _ lgtGroups hi2'))
         have hg1tags : ∀ w1 ∈ g1.2.2, w1.1 = g1.1 ∧ (w1.2.2 == 0) = g1.2.1 := fun w1 hw1 => by
           have h := List.all_eq_true.mp (List.all_eq_true.mp lgtGroups_tags_ok g1 (listGet_mem _ lgtGroups hi1')) w1 hw1
           simp only [Bool.and_eq_true, beq_iff_eq] at h; exact h
@@ -4203,14 +4203,14 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
           have h := List.all_eq_true.mp (List.all_eq_true.mp lgtGroups_tags_ok g2 (listGet_mem _ lgtGroups hi2')) w2 hw2
           simp only [Bool.and_eq_true, beq_iff_eq] at h; exact h
         -- Compute `sA` and `sB` values for `k < 7`
-        let sA := if y1 then [groupWtSum wGridLWLit g1.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i1 mk1 (if y0 then g2.1 else 11) (y2 && g2.2.1)
-        let sB := if x1 then [groupWtSum wGridLWLit g2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i2 mk2 (if x0 then g1.1 else 11) (x2 && g1.2.1)
+        let sA := if y1 then [groupWtSum wGridLWLit g1.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i1 mk1 (if y0 then g2.1 else 10) (y2 && g2.2.1)
+        let sB := if x1 then [groupWtSum wGridLWLit g2.2.2, 0, 0, 0, 0, 0, 0] else getP1L p1TblL i2 mk2 (if x0 then g1.1 else 10) (x2 && g1.2.1)
         let cA (w1 : Nat × Nat × Nat) : Nat :=
-          if y1 then 0 else getGrid3 pfGridLLit (min (if x0 then w1.1 else 11) (if y0 then g2.1 else 11))
-            (min (if x1 then w1.2.1 else 17) (if y2 && g2.2.1 then 16 else 17)) (if x2 then w1.2.2 else 21)
+          if y1 then 0 else getGrid3 pfGridLLit (min (if x0 then w1.1 else 10) (if y0 then g2.1 else 10))
+            (min (if x1 then w1.2.1 else 15) (if y2 && g2.2.1 then 14 else 15)) (if x2 then w1.2.2 else 20)
         let cB (w2 : Nat × Nat × Nat) : Nat :=
-          if x1 then 0 else getGrid3 pfGridLLit (min (if y0 then w2.1 else 11) (if x0 then g1.1 else 11))
-            (min (if y1 then w2.2.1 else 17) (if x2 && g1.2.1 then 16 else 17)) (if y2 then w2.2.2 else 21)
+          if x1 then 0 else getGrid3 pfGridLLit (min (if y0 then w2.1 else 10) (if x0 then g1.1 else 10))
+            (min (if y1 then w2.2.1 else 15) (if x2 && g1.2.1 then 14 else 15)) (if y2 then w2.2.2 else 20)
         have hsA_val : sA.length = 7 ∧ ∀ k < 7, listGetN sA k = (g1.2.2.map fun w1 => wt3 w1 * (cA w1) ^ k).sum := by
           dsimp only [sA, cA, wt3]; cases hy1 : y1
           · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -4340,11 +4340,11 @@ private theorem lgtPairNumR_01_eq (W : ValidCW shapeL → ℕ)
               let y0 := (mk2 &&& 1) != 0; let y1 := (mk2 &&& 2) != 0; let y2 := (mk2 &&& 4) != 0
               let c23 : Nat := if !x0 && !y0 then 2 * BGS_NL else 0
               gIdx.foldl (fun sg1 ⟨g1i, (a0g, a2zg, ws1)⟩ =>
-                let u0 := if x0 then a0g else 11
+                let u0 := if x0 then a0g else 10
                 let u1r := x2 && a2zg
                 let n1 := groupWtSum wGridLWLit ws1
                 gIdx.foldl (fun sg2 ⟨g2i, (b0g, b2zg, ws2)⟩ =>
-                  let v0 := if y0 then b0g else 11
+                  let v0 := if y0 then b0g else 10
                   let v1r := y2 && b2zg
                   let n2 := groupWtSum wGridLWLit ws2
                   let sA := if y1 then [n1, 0, 0, 0, 0, 0, 0] else getP1L tbl g1i mk1 v0 v1r

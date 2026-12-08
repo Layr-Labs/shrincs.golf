@@ -119,7 +119,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hx23 : s.getReg .x23 = BitVec.ofNat 64 (5 + off))
     (hx24 : s.getReg .x24 = BitVec.ofNat 64 (hiMaskOf endsAcc))
     (hx25 : s.getReg .x25 = BitVec.ofNat 64 c)
-    (hs1i : s1i < 22) (hoff_bd : 5 + off ≤ 134) :
+    (hs1i : s1i < 22) (hoff_bd : 5 + off ≤ 133) :
     let mid := if c = s1i then p.step1 ⟨1 + ly, by unfold N_STEP1; omega⟩
                else if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0
     let off' := if c = s1i then off else off + 1
@@ -139,7 +139,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
         c1.blocks = d ∧ c1.calls = d) := by
   intro mid off' d pre
   have hL22 : htL ly ≤ 22 := htL_le_22 ly
-  have hW64 : htW ly ≤ 66 := (by rcases ly with _ | _ | _ | _ | k <;> simp [htW] at hly ⊢)
+  have hW64 : htW ly ≤ 64 := htW_le_64 ly
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hd_lt : d < htW ly := wotsValid_digit_lt hv hc
   have hsubCmp : CodeAt image (base + BitVec.ofNat 64 (4 * 120)) hvChCmp := by
@@ -154,7 +154,7 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
     simpa [hvChPost, sliceCode] using CodeAt.sub hcode 145 10 (by decide)
   -- `[120..124]` select slot index `slotIdx` in `x5` and update `x23`
   set slotIdx := if c = s1i then 1 + ly else 5 + off
-  have hslot_lt : slotIdx < 134 := by
+  have hslot_lt : slotIdx < 133 := by
     dsimp only [slotIdx]
     split_ifs with hcs
     · omega
@@ -468,7 +468,7 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
       (simp only [htL, htChainOff, N_CHAINS] at hc' hlt_sub ho' ⊢; omega)
   have hoff_bd134 : ∀ c' off', c' < htL ly →
-      off' = htChainOff ly + (if s1i < c' then c' - 1 else c') → 5 + off' ≤ 134 := by
+      off' = htChainOff ly + (if s1i < c' then c' - 1 else c') → 5 + off' ≤ 133 := by
     intro c' off' hc' ho'
     have hle_sub : (if s1i < c' then c' - 1 else c') < htL ly := by split_ifs <;> omega
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
@@ -575,7 +575,7 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
         c.blocks = htV ly + 6 ∧ c.calls = htV ly + 1) := by
   have hL_pos : 1 ≤ htL ly := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hL22 : htL ly ≤ 22 := htL_le_22 ly
-  have hW64 : htW ly ≤ 66 := (by rcases ly with _ | _ | _ | _ | k <;> simp [htW] at hly ⊢)
+  have hW64 : htW ly ≤ 64 := htW_le_64 ly
   have hW2 : 2 ≤ htW ly := htW_ge_2 ly
   have hs1i_lt : step1Idx ly wdigs < htL ly := step1Idx_lt ly wdigs
   -- `[104..107]` hvZInit + `[108..110]` zeroLoop
@@ -605,8 +605,8 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       accessValid (DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off) 8 = true := fun off h8 hlt => by
     have h1 : DATA_BASE + BitVec.ofNat 64 (128 * ly) + BitVec.ofNat 64 off =
         DATA_BASE + BitVec.ofNat 64 (128 * ly + off) := by rw [BitVec.add_assoc, bv_ofNat_add]
-    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774592 + (128 * ly + off) := by
-      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774592 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
+    have htn : (DATA_BASE + BitVec.ofNat 64 (128 * ly + off)).toNat = 16774912 + (128 * ly + off) := by
+      rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774912 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[111..119]` hvChInit
   have hsubCI : CodeAt image (base + BitVec.ofNat 64 (4 * 111)) hvChInit := by

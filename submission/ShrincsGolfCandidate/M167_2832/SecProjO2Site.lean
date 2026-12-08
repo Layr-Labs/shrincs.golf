@@ -326,8 +326,8 @@ theorem signedConsistent_leaf_lt_htN {sd : List GoodDigest}
     conv_lhs => rw [heq]
   rw [hlv]
   rcases gd.htPos with ⟨l0, l1, l2, l3⟩
-  have h0 : l0.val < 928 := l0.isLt; have h1 : l1.val < 928 := l1.isLt
-  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 416 := l3.isLt
+  have h0 : l0.val < 960 := l0.isLt; have h1 : l1.val < 960 := l1.isLt
+  have h2 : l2.val < 512 := l2.isLt; have h3 : l3.val < 422 := l3.isLt
   rcases w with ⟨⟨l, hl⟩, _, _⟩
   have hlCases : l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 := by unfold D_LAYERS at hl; omega
   rcases hlCases with rfl | rfl | rfl | rfl <;>

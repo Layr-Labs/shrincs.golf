@@ -28,7 +28,7 @@ Combines the 16 low-RAM kernel-verified DP replay shards (`OccReplay0` .. `OccRe
 2. Exact cascade bound `pCascUb` (via `OccDP.binom16Q_tail_le_b16Tail`),
 3. Disjoint per-`r_max` break-up bound `buRow` (`r_max = 1..10`),
 4. Exact repeated-squaring load PMF upper bound `pLoad` for `Bin(LOAD_R97, 1/M_PR)`
-   (`LOAD_R97 = 2^40 + 2^35 + 2^23`, `M_PR = 207,049,955,297`) + first-order stochastic dominance
+   (`LOAD_R97 = 2^40 + 2^31 + 2^20`, `M_PR = 199,108,642,961`) + first-order stochastic dominance
    `avg_mono_p` for all surviving position counts `m ≥ M_PR`,
 5. Kernel-checked total occupancy mean `MU_TOT_160 / 2^160`, deterministic 6-pair
    bound `EP2_160 / 2^160`, and second-moment witness `M2_B6_256 / 2^256`.
@@ -668,11 +668,11 @@ def yPowI (inst : Nat) : Nat → Nat
   | 0 => cdiv ((inst - 1) * UNIT) inst
   | k + 1 => let y := yPowI inst k; cdiv (y * y) UNIT
 
-/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^35 + 2^23) · 2^160`. -/
+/-- Upper bound on `(1 - 1/M_PR)^(2^40 + 2^31 + 2^20) · 2^160`. -/
 def yLoad : Nat :=
-  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 24) UNIT * yPowI M_PR 17) UNIT
+  cdiv (cdiv (yPowI M_PR 40 * yPowI M_PR 31) UNIT * yPowI M_PR 20) UNIT
 
-abbrev yLoadVal : Nat := 3486841855273592405430651647260237201142817971
+abbrev yLoadVal : Nat := 5779167785492094370667540011329491569103683704
 
 theorem yLoad_eq : yLoad = yLoadVal := by decide +kernel
 
@@ -681,15 +681,15 @@ def pLoad (q : Nat) : Nat :=
   cdiv (yLoadVal * LOAD_R97 ^ q) (q.factorial * (M_PR - 1) ^ q)
 
 abbrev Q_SPLIT : Nat := 19
-abbrev tail65_160 : Nat := 101757175
-abbrev MU_MAIN_160 : Nat := 412055420134743
-abbrev MU_LO_160 : Nat := 402017987687226
-abbrev MU_HI_MAIN_160 : Nat := 10037432447517
-abbrev MU_BU_160 : Nat := 1522158586
-abbrev MU_HI_160 : Nat := 10039056363278
-abbrev MU_TOT_160 : Nat := 412057044050504
-abbrev EP2_160 : Nat := 1950392369
-abbrev M2_B6_256 : Nat := 848602362957434432220590857
+abbrev tail65_160 : Nat := 347304
+abbrev MU_MAIN_160 : Nat := 496186160528355
+abbrev MU_LO_160 : Nat := 490550466945210
+abbrev MU_HI_MAIN_160 : Nat := 5635693583145
+abbrev MU_BU_160 : Nat := 451675806
+abbrev MU_HI_160 : Nat := 5636145606255
+abbrev MU_TOT_160 : Nat := 496186612551465
+abbrev EP2_160 : Nat := 711249332
+abbrev M2_B6_256 : Nat := 283016230866962346009579510
 
 private def sumRangeNat : Nat → (Nat → Nat) → Nat
   | 0, _ => 0
@@ -931,15 +931,15 @@ theorem yLoad_spec :
   have hmpos : (0 : ℝ) < (M_PR : ℝ) := by exact_mod_cast hm1
   have hbase : 0 ≤ 1 - (1 : ℝ) / (M_PR : ℝ) := by rw [sub_nonneg, div_le_one hmpos]; exact_mod_cast hm1
   have h40 := yPowI_spec M_PR hm1 40
-  have h24 := yPowI_spec M_PR hm1 24
-  have h17 := yPowI_spec M_PR hm1 17
-  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 24 + 2 ^ 17 := rfl
+  have h31 := yPowI_spec M_PR hm1 31
+  have h20 := yPowI_spec M_PR hm1 20
+  have hexp : LOAD_R97 = 2 ^ 40 + 2 ^ 31 + 2 ^ 20 := rfl
   rw [hexp, pow_add, pow_add]
-  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 24) ≤
-      (cdiv (yPowI M_PR 40 * yPowI M_PR 24) UNIT : ℝ) / (UNIT : ℝ) :=
-    (mul_le_mul h40 h24 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  have h12 : (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 40) * (1 - (1 : ℝ) / (M_PR : ℝ)) ^ (2 ^ 31) ≤
+      (cdiv (yPowI M_PR 40 * yPowI M_PR 31) UNIT : ℝ) / (UNIT : ℝ) :=
+    (mul_le_mul h40 h31 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
       (mul_div_unit_le _ _)
-  exact (mul_le_mul h12 h17 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
+  exact (mul_le_mul h12 h20 (pow_nonneg hbase _) (div_nonneg (Nat.cast_nonneg _) unit_pos_r.le)).trans
     (mul_div_unit_le _ _)
 
 theorem binomPmfR_le_pLoad {q : Nat} (hq : q ≤ LOAD_R97) :

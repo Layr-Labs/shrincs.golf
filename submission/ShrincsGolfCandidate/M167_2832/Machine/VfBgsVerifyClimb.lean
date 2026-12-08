@@ -201,9 +201,9 @@ private theorem bv_climb_part1_spec {image : Image} {base sp : Word}
       hx2, hx21, hx25, hshMem, show (3#64 : Word).toNat % 64 = 3 from rfl]
     rw [BitVec.add_assoc _ (BitVec.ofNat 64 L - BitVec.ofNat 64 k), hd_eq,
       bv_shl_ofNat_eq (bgsSh ri) 3 (by decide) (by omega),
-      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16775168#64,
-      BitVec.add_assoc 16775168#64, bv_ofNat_add,
-      show (16775168#64 : Word) = DATA_BASE + RO_BGS_META by decide]
+      BitVec.add_comm (BitVec.ofNat 64 (bgsSh ri * 2 ^ 3)) 16775488#64,
+      BitVec.add_assoc 16775488#64, bv_ofNat_add,
+      show (16775488#64 : Word) = DATA_BASE + RO_BGS_META by decide]
     exact congrArg (DATA_BASE + RO_BGS_META + BitVec.ofNat 64 ·) (by omega)
   have hf99 : fetch image u1 = some (.base (.LBU .x27 .x5 0#12)) := by
     rw [CodeAt.fetch_at hcode 99 0x0002cd83#32 bv_insn_99 u1 hu1pc]; rfl

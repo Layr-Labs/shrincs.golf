@@ -110,7 +110,7 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (5 + 4 * ri))) 4 res.2.2 ∧
           c.steps ≤ rem * 9612 ∧
           c.cycles ≤ rem * 42512) := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   have how_op : gd.owner ri < 256 := gd_owner_lt gd ri
   have hri11 : ri ≠ 11 := by omega
@@ -364,7 +364,7 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 42 res.2 ∧
           c.steps ≤ rem * 2461500 ∧
           c.cycles ≤ rem * 10884000) := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_sign
   intro rem

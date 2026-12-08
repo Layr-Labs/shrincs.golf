@@ -98,7 +98,7 @@ def hsBodyStepBound (ly : Nat) : Nat :=
   match ly with | 0 | 1 => 27000000 | 2 => 18500000 | _ => 26000
 
 def hsBodyCycBound (ly : Nat) : Nat :=
-  match ly with | 0 | 1 => 154000000 | 2 => 116000000 | _ => 150000
+  match ly with | 0 | 1 => 154000000 | 2 => 113000000 | _ => 150000
 
 /-! ### Pure-`Steps` Helpers for `ly < 3` Subtree Dispatch & Top Auth (`134..164`) -/
 
@@ -116,7 +116,7 @@ private theorem hs_l012_pre_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
       RegsPreserved [.x1, .x5, .x8, .x9, .x10, .x11, .x18] s s1 ∧
       (∀ a, s1.getMem a = s.getMem a) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   have hH_dec : BitVec.ofNat 64 (htHeight ly) + 0xffffffffffffffff#64 = BitVec.ofNat 64 (htHeight ly - 1) := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
@@ -171,7 +171,7 @@ private theorem hs_l012_mid_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
       s1.getMem (sp192 + 112#64) = nodeLo1 lTop ∧
       s1.getMem (sp192 + 120#64) = BitVec.ofNat 64 (nodeHiBit lTop) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   have hoffN : ∀ off : Nat, off ≤ 160 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -244,7 +244,7 @@ private theorem hs_top_auth_store {image : Image} (hc : CodeAt image SG_PC_ht_si
       NodeAt t (ADDR_SG_AUTH + BitVec.ofNat 64 (32 * h1)) (if lf < half then rTop else lTop) ∧
       hsCurPair t sp192 lTop rTop := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   set h1 := htHeight ly - 1
   set half := 2 ^ h1
@@ -460,7 +460,7 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ hsBodyStepBound ly ∧
         c.cycles ≤ hsBodyCycBound ly) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   set h := htHeight ly
   set h1 := h - 1
@@ -627,8 +627,8 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
                 simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                 rcases hr with rfl | rfl <;> (right; simp [ADDR_SG_AUTH]; omega)))
               (nodeArrayAt_singleton hs5Top)
-          have hchHi : htChainNarrOff ly + htL ly - 1 ≤ 134 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
-          have hmkHi : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 171 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+          have hchHi : htChainNarrOff ly + htL ly - 1 ≤ 133 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+          have hmkHi : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 170 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
           have hs5_ro : RodataAt s5 :=
             hro.of_memEqOutside (hs4m_s.trans (hs5m4.sgWeaken (fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -747,7 +747,7 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
         c.steps ≤ hsBodyStepBound 3 ∧
         c.cycles ≤ hsBodyCycBound 3) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   set base := SG_PC_ht_sign
   have hstA := symRun_reloc hsDoL3ArgSym hsIndepDoL3Arg (CodeAt.sub hc.hs 183 1 (by decide)) s hpc (by trivial)
   set s0 := hsDoL3ArgSym.res.st.toState s (hsDoL3ArgSym.res.pc.eval s + ((base + 0x2dc#64) - 0x1000#64))

@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 /-- Halfword read at RODATA offset `off`. -/
 theorem RodataAt.getHalfword_eq {s : MachineState} (h : RodataAt s) (off : Nat) (hoff : off + 2 ≤ RODATA_SIZE) :
     s.getHalfword (DATA_BASE + BitVec.ofNat 64 off) = extractHalfword (rodataWord (off / 8)) ((off % 8) / 2) := by
-  have hsz : RODATA_SIZE = 2624 := rfl
+  have hsz : RODATA_SIZE = 2296 := rfl
   have hlo : RODATA_LO % 8 = 0 := by decide
   have hal : alignToDword (DATA_BASE + BitVec.ofNat 64 off) = DATA_BASE + BitVec.ofNat 64 (8 * (off / 8)) := by
     apply BitVec.eq_of_toNat_eq

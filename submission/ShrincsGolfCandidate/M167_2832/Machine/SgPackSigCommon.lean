@@ -58,8 +58,8 @@ def SigBytesAt (s : MachineState) (p : ParsedSig) (n : Nat) : Prop :=
 
 /-- `ADDR_SMALL_LIMBS[0..43]` holds 44 32-bit limbs `ls`. -/
 def LimbsAt (s : MachineState) (ls : List Nat) : Prop :=
-  ls.length = 45 ∧ FracCodec.LimbsOK ls ∧
-  ∀ i < 45, s.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (ls.getD i 0)
+  ls.length = 44 ∧ FracCodec.LimbsOK ls ∧
+  ∀ i < 44, s.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (ls.getD i 0)
 
 /-- `ADDR_SMALL_DIGS[0..180]` holds `smallDigitsOf p`. -/
 def SmallDigsAt (s : MachineState) (p : ParsedSig) : Prop :=
@@ -71,7 +71,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
     (hr97 : ∀ r ∈ rs, 0x1070 ≤ r.1 ∨ r.2 ≤ 0x1060)
     (hctr : ∀ r ∈ rs, 0x1090 ≤ r.1 ∨ r.2 ≤ 0x1070)
     (hcar : ∀ r ∈ rs, 0x10e0 ≤ r.1 ∨ r.2 ≤ 0x1090)
-    (hnar : ∀ r ∈ rs, 0x3560 ≤ r.1 ∨ r.2 ≤ 0x2000) :
+    (hnar : ∀ r ∈ rs, 0x3540 ≤ r.1 ∨ r.2 ≤ 0x2000) :
     ParsedSigInMem t p := by
   refine ⟨(hm _ fun r hr => by rcases hr97 r hr with h1 | h2 <;> simp [ADDR_R97] <;> omega).trans h.1,
     (hm _ fun r hr => by rcases hr97 r hr with h1 | h2 <;> simp [ADDR_R97] <;> omega).trans h.2.1,
@@ -96,7 +96,7 @@ theorem ParsedSigInMem.of_memEqOutside {s t : MachineState} {p : ParsedSig} {rs 
       (fun r hr => by rcases hnar r hr with h1 | h2 <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, N_CHAIN_LIKE]; omega))
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2823) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2812) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb60 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -120,10 +120,10 @@ theorem ps_carryRem_lt {p : ParsedSig} (hp : Encodable p) (c : Nat) (hc : c < 5)
     p.carryRem ⟨c, hc⟩ < 2 ^ 128 := by
   rcases c with _ | _ | _ | _ | _ | k
   · have h := hp.2.1; change p.authTopRem < _; unfold AUTH_TOP_HI_RADIX at h; omega
-  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 166 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
-  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 166 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
-  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 170 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
-  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 166 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
+  · have h := hp.2.2.1 0; change p.auth0Rem 0 < 188 * 2 ^ 104 at h; change p.auth0Rem 0 < _; omega
+  · have h := hp.2.2.1 1; change p.auth0Rem 1 < 188 * 2 ^ 104 at h; change p.auth0Rem 1 < _; omega
+  · have h := hp.2.2.1 2; change p.auth0Rem 2 < 165 * 2 ^ 104 at h; change p.auth0Rem 2 < _; omega
+  · have h := hp.2.2.1 3; change p.auth0Rem 3 < 188 * 2 ^ 104 at h; change p.auth0Rem 3 < _; omega
   · omega
 
 theorem ps_call_store_le_bytes {image : Image} (hc : PackSigCode image)
@@ -360,7 +360,7 @@ theorem encodeSig_byte_r2_rlo (p : ParsedSig) (b : Nat) (hb : b < 8) :
 theorem encodeSig_byte_r2_rhi (p : ParsedSig) (b : Nat) (hb : b < 3) :
     (encodeSig p).extractLsb' (8 * (2623 + b)) 8 =
       (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64)).extractLsb' (8 * b) 8 := by
-  have hrlt : p.r.toNat < 2 ^ 104 := p.r.isLt
+  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
   apply BitVec.eq_of_getLsbD_eq; intro bit hbit
   rw [BitVec.getLsbD_extractLsb', BitVec.getLsbD_extractLsb']
   simp only [encodeSig, getLsbD_bitVecOfFn,
@@ -419,18 +419,18 @@ theorem smallDigitsOf_getD_eq (p : ParsedSig) :
     simp [List.getD_eq_getElem?_getD, List.getElem?_map, N_MERKLE_UNCARRY, show 133 + j - 5 - 128 = j by omega, hj]
 
 theorem rHi_word_eq (p : ParsedSig) :
-    (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (24 : Nat)) =
+    (BitVec.ofNat 64 (p.r.toNat / 2 ^ 64) >>> (24 : Nat)) &&& 511#64 =
       BitVec.ofNat 64 ((smallDigitsOf p).getD 10 0) := by
-  have hrlt : p.r.toNat < 2 ^ 104 := p.r.isLt
-  have h10 : (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 16).toNat := rfl
+  have hrlt : p.r.toNat < 2 ^ 97 := p.r.isLt
+  have h10 : (smallDigitsOf p).getD 10 0 = (p.r.extractLsb' 88 9).toNat := rfl
   rw [h10, BitVec.extractLsb'_toNat]
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight,
+  rw [show (511#64 : Word) = BitVec.ofNat 64 (2 ^ 9 - 1) from rfl,
+    bv_and_mask_toNat _ 9 (by decide), BitVec.toNat_ushiftRight,
     bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 64 < 2 ^ 64),
     Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
     show 2 ^ 64 * 2 ^ 24 = 2 ^ 88 by decide, Nat.shiftRight_eq_div_pow,
-    Nat.mod_eq_of_lt (by omega : p.r.toNat / 2 ^ 88 < 2 ^ 16),
-    bv_ofNat_toNat_of_lt (by omega : p.r.toNat / 2 ^ 88 < 2 ^ 64)]
+    bv_ofNat_toNat_of_lt (lt_trans (Nat.mod_lt _ (by decide : 0 < 2 ^ 9)) (by decide))]
 
 theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
     (hs5 : ∀ k < 64, s5.getLsbD k = if hk : k < 5 then (p.chainLike ⟨128 + k, by unfold N_CHAIN_LIKE; omega⟩).getLsbD 120 else false) :
@@ -447,29 +447,29 @@ theorem mid7_word_eq (p : ParsedSig) (s5 : Word)
       ∑ k ∈ Finset.range 5,
         if hk : k < 5 then if (p.chains ⟨123 + k, by unfold N_CHAINS; omega⟩).getLsbD 120 then 2 ^ k else 0 else 0 := rfl
   have hmid9 : (smallDigitsOf p).getD 9 0 < 32 := by
-    rw [h9, hsum]; repeat (first | split_ifs | omega)
+    rw [h9, hsum]
+    repeat (first | split_ifs | omega)
   have htb : ∀ (c0 c1 c2 c3 c4 : Bool) (k : Fin 5),
-      ((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0) +
-        (if c3 then 8 else 0) + (if c4 then 16 else 0)).testBit k.val =
+      ((if c0 then 1 else 0) + (if c1 then 2 else 0) + (if c2 then 4 else 0) + (if c3 then 8 else 0) + (if c4 then 16 else 0)).testBit k.val =
       match k.val with | 0 => c0 | 1 => c1 | 2 => c2 | 3 => c3 | _ => c4 := by decide
   apply BitVec.eq_of_getLsbD_eq; intro k hk
   rw [hs5 k hk]
   have hrhs : (BitVec.ofNat 64 ((smallDigitsOf p).getD 9 0)).getLsbD k = ((smallDigitsOf p).getD 9 0).testBit k := by
     rw [← BitVec.testBit_toNat, bv_ofNat_toNat_of_lt (by omega : (smallDigitsOf p).getD 9 0 < 2 ^ 64)]
   rw [hrhs, h9, hsum]
-  by_cases hk5 : k < 5
-  · have htbk := htb ((p.chainLike ⟨128, by decide⟩).getLsbD 120) ((p.chainLike ⟨129, by decide⟩).getLsbD 120)
-      ((p.chainLike ⟨130, by decide⟩).getLsbD 120) ((p.chainLike ⟨131, by decide⟩).getLsbD 120)
-      ((p.chainLike ⟨132, by decide⟩).getLsbD 120) ⟨k, hk5⟩
-    rw [htbk]; interval_cases k <;> rfl
-  · have hlt32 : ((if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +
-        (if (p.chainLike ⟨129, by decide⟩).getLsbD 120 then 2 else 0) +
-        (if (p.chainLike ⟨130, by decide⟩).getLsbD 120 then 4 else 0) +
-        (if (p.chainLike ⟨131, by decide⟩).getLsbD 120 then 8 else 0) +
-        (if (p.chainLike ⟨132, by decide⟩).getLsbD 120 then 16 else 0)) < 2 ^ 5 := by
+  by_cases hk6 : k < 5
+  · have htbk := htb ((p.chainLike ⟨128, by decide⟩).getLsbD 120) ((p.chainLike ⟨129, by decide⟩).getLsbD 120) ((p.chainLike ⟨130, by decide⟩).getLsbD 120) ((p.chainLike ⟨131, by decide⟩).getLsbD 120) ((p.chainLike ⟨132, by decide⟩).getLsbD 120)
+      ⟨k, hk6⟩
+    rw [htbk]
+    interval_cases k <;> rfl
+  · have hlt64 : ((if (p.chainLike ⟨128, by decide⟩).getLsbD 120 then 1 else 0) +
+      (if (p.chainLike ⟨129, by decide⟩).getLsbD 120 then 2 else 0) +
+      (if (p.chainLike ⟨130, by decide⟩).getLsbD 120 then 4 else 0) +
+      (if (p.chainLike ⟨131, by decide⟩).getLsbD 120 then 8 else 0) +
+      (if (p.chainLike ⟨132, by decide⟩).getLsbD 120 then 16 else 0)) < 2 ^ 5 := by
       repeat (first | split_ifs | omega)
-    simp only [hk5, ↓reduceDIte]
-    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt32 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
+    simp only [hk6, ↓reduceDIte]
+    exact (Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt64 (Nat.pow_le_pow_right (by decide) (by omega)))).symm
 
 /-! ============================================================================
     SECTION 1: `muladd_limbs32` (`SG_PC_muladd_limbs32 = 0x2288`, 15 insns)
@@ -499,20 +499,20 @@ private theorem mulAddLimbs32_drop (D : Nat) (ls : List Nat) (k c : Nat) (hk : k
   dsimp only; rw [hcons, hget, FracCodec.mulAddLimbs32]
 
 private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32)
-    (D : Nat) (hD : D ≤ 2 ^ 32) (ls : List Nat) (hlen : ls.length = 45) (hok : FracCodec.LimbsOK ls) :
-    ∀ (rem k c : Nat), k + rem = 45 → rem > 0 → c < 2 ^ 32 →
+    (D : Nat) (hD : D ≤ 2 ^ 32) (ls : List Nat) (hlen : ls.length = 44) (hok : FracCodec.LimbsOK ls) :
+    ∀ (rem k c : Nat), k + rem = 44 → rem > 0 → c < 2 ^ 32 →
     ∀ (s : MachineState),
       s.pc = SG_PC_muladd_limbs32 + 0x14#64 →
       s.getReg .x10 = BitVec.ofNat 64 D →
       s.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * k) →
-      s.getReg .x6 = ADDR_SMALL_LIMBS + 360#64 →
+      s.getReg .x6 = ADDR_SMALL_LIMBS + 352#64 →
       s.getReg .x7 = BitVec.ofNat 64 c →
-      (∀ i, k ≤ i → i < 45 → s.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (ls.getD i 0)) →
+      (∀ i, k ≤ i → i < 44 → s.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (ls.getD i 0)) →
       ∃ t : MachineState,
         Steps image s (9 * rem) (12 * rem) t ∧
         t.pc = SG_PC_muladd_limbs32 + 0x38#64 ∧
         RegsPreserved [.x5, .x7, .x28, .x29] s t ∧
-        MemEqOutside [(0x1800 + 8 * k, 0x1968)] s t ∧
+        MemEqOutside [(0x1800 + 8 * k, 0x1960)] s t ∧
         (∀ i < rem, t.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * (k + i))) =
           BitVec.ofNat 64 ((FracCodec.mulAddLimbs32 D (ls.drop k) c).1.getD i 0)) := by
   intro rem; induction rem with
@@ -563,7 +563,7 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
     have hdrop := mulAddLimbs32_drop D ls k c (by omega)
     cases rem' with
     | zero =>
-      have hk43 : k = 44 := by omega
+      have hk43 : k = 43 := by omega
       have hs1pc : s1.pc = base + 0x38#64 := by
         rw [SymState.toState_pc]; dsimp only [malIterSym.res]
         rw [sgEval_ite_false (by
@@ -603,10 +603,10 @@ theorem muladdLimbs32_spec {image : Image} (hc : CodeAt image SG_PC_muladd_limbs
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 D) (ha1 : s.getReg .x11 = BitVec.ofNat 64 carry)
     (hls : LimbsAt s ls) :
     ∃ t : MachineState,
-      Steps image s 411 546 t ∧
+      Steps image s 402 534 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧
-      MemEqOutside [(0x1800, 0x1968)] s t ∧
+      MemEqOutside [(0x1800, 0x1960)] s t ∧
       LimbsAt t (FracCodec.mulAddLimbs32 D ls carry).1 := by
   set base := SG_PC_muladd_limbs32
   have hstPre := symRun_reloc malPreSym malIndepPre (CodeAt.sub hc 0 5 (by decide)) s hpc (by trivial)
@@ -615,7 +615,7 @@ theorem muladdLimbs32_spec {image : Image} (hc : CodeAt image SG_PC_muladd_limbs
     rw [SymState.toState_pc]; dsimp only [malPreSym.res, E.eval]; exact bv_reloc_off base 0#64 0x1014#64 0x14#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x7] s s1 := regsPreserved_of_sym malPresPre s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil malMemPre s _
-  obtain ⟨s2, hstL, hs2pc, hs2pr, hs2m, hs2limbs⟩ := muladd_loop hc D hD ls hls.1 hls.2.1 45 0 carry rfl (by decide) hcarry s1 hs1pc
+  obtain ⟨s2, hstL, hs2pc, hs2pr, hs2m, hs2limbs⟩ := muladd_loop hc D hD ls hls.1 hls.2.1 44 0 carry rfl (by decide) hcarry s1 hs1pc
     ((hs1pr .x10 (by simp)).trans ha0)
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; decide)
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; decide)
@@ -634,16 +634,16 @@ theorem muladdLimbs32_spec {image : Image} (hc : CodeAt image SG_PC_muladd_limbs
       dsimp only [t]; rw [MachineState.getMem_setPC]; simpa using hs2limbs i hi⟩⟩
 
 private theorem muladd_loop_any {image : Image} (hc : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32) :
-    ∀ (rem k : Nat), k + rem = 45 → rem > 0 →
+    ∀ (rem k : Nat), k + rem = 44 → rem > 0 →
     ∀ (s : MachineState),
       s.pc = SG_PC_muladd_limbs32 + 0x14#64 →
       s.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * k) →
-      s.getReg .x6 = ADDR_SMALL_LIMBS + 360#64 →
+      s.getReg .x6 = ADDR_SMALL_LIMBS + 352#64 →
       ∃ t : MachineState,
         Steps image s (9 * rem) (12 * rem) t ∧
         t.pc = SG_PC_muladd_limbs32 + 0x38#64 ∧
         RegsPreserved [.x5, .x7, .x28, .x29] s t ∧
-        MemEqOutside [(0x1800 + 8 * k, 0x1968)] s t := by
+        MemEqOutside [(0x1800 + 8 * k, 0x1960)] s t := by
   intro rem; induction rem with
   | zero => intro _ _ hpos; omega
   | succ rem' ih =>
@@ -688,10 +688,10 @@ private theorem muladd_loop_any {image : Image} (hc : CodeAt image SG_PC_muladd_
 theorem muladdLimbs32_steps_any {image : Image} (hc : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32)
     (s : MachineState) (hpc : s.pc = SG_PC_muladd_limbs32) :
     ∃ t : MachineState,
-      Steps image s 411 546 t ∧
+      Steps image s 402 534 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧
-      MemEqOutside [(0x1800, 0x1968)] s t := by
+      MemEqOutside [(0x1800, 0x1960)] s t := by
   set base := SG_PC_muladd_limbs32
   have hstPre := symRun_reloc malPreSym malIndepPre (CodeAt.sub hc 0 5 (by decide)) s hpc (by trivial)
   set s1 := malPreSym.res.st.toState s (malPreSym.res.pc.eval s + ((base + 0#64) - 0x1000#64))
@@ -699,7 +699,7 @@ theorem muladdLimbs32_steps_any {image : Image} (hc : CodeAt image SG_PC_muladd_
     rw [SymState.toState_pc]; dsimp only [malPreSym.res, E.eval]; exact bv_reloc_off base 0#64 0x1014#64 0x14#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x7] s s1 := regsPreserved_of_sym malPresPre s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil malMemPre s _
-  obtain ⟨s2, hstL, hs2pc, hs2pr, hs2m⟩ := muladd_loop_any hc 45 0 rfl (by decide) s1 hs1pc
+  obtain ⟨s2, hstL, hs2pc, hs2pr, hs2m⟩ := muladd_loop_any hc 44 0 rfl (by decide) s1 hs1pc
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; decide)
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; decide)
   have hret := Steps.of_ret hc 14 rfl s2 hs2pc

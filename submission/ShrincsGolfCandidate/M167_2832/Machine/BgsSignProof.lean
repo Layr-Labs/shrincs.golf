@@ -64,7 +64,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
         c.steps ≤ 26060000 ∧
         c.cycles ≤ 117000000) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hpos : gd.posNat < 2 ^ 40 := by have := htPosToNat_lt gd.htPos; dsimp only [GoodDigest.posNat]; omega
   set base := SG_PC_bgs_sign
   set sp' := sp + 0xffffffffffffffb0#64

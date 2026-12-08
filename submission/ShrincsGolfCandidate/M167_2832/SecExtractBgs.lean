@@ -666,7 +666,7 @@ theorem bgsVerifyRoundM_11_backward {h : Hash} {v : CircuitVals}
       rcases hbody with hl | ⟨hs, hw1⟩
       · left; exact ⟨congrArg Fin.val hl, by change bgsWordL gd.bgs ⟨2, by decide⟩ ≤ bgsWordL b ⟨2, by decide⟩; omega⟩
       · right; refine ⟨hw0, siblingIdx_symm hs, hw1⟩
-    · rw [if_neg (by have : capL 2 = 20 := rfl; omega)] at hbody
+    · rw [if_neg (by have : capL 2 = 19 := rfl; omega)] at hbody
       left; exact ⟨congrArg Fin.val hbody.1, by have := hbody.2; change bgsWordL gd.bgs ⟨2, by decide⟩ ≤ bgsWordL b ⟨2, by decide⟩; omega⟩
 
 theorem bgsVerifyRoundsM_backward {h : Hash} {v : CircuitVals}

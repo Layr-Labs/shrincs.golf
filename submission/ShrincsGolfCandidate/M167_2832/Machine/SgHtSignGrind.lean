@@ -256,7 +256,7 @@ theorem sg_writeHash_memEqHout (s : MachineState) (ans : BitVec 256) (h12 : s.ge
 
 /-- Cost of one decoded hit: `125..131` (7 steps) plus `unrank_chk` (`≤ UC_CYCLES`), in steps and
 in cycles. -/
-abbrev HS_HIT : Nat := 60220
+abbrev HS_HIT : Nat := 57860
 
 /-- Memory written by the grind loop: `HBUF[0]`, `HOUT`, `ADDR_CTRS[ly]`, `ADDR_WOTS_DIGS`, the
 `unrank_chk` / `unrank_wots_mitm` stack below `sp192`, and the skip budget at `sp192 + 168`. -/
@@ -297,10 +297,10 @@ theorem hsGrind_env {ly : Nat} {sp192 : Word} (hly : ly < 4)
     (hspLo : 0x100000 + 128 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     {s t : MachineState} (hm : MemEqOutside (hsGrindMemRange ly sp192) s t)
     (hro : RodataAt s) (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 10 66 (htV 2)) (hcum : CumATableAt s) :
-    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 10 66 (htV 2) ∧
+    (hdpB : Dp0TableAt s ADDR_DP0_B 11 64 (htV 2)) (hcum : CumATableAt s) :
+    RodataAt t ∧ Dp0TableAt t ADDR_DP0_A 11 43 (htV 0) ∧ Dp0TableAt t ADDR_DP0_B 11 64 (htV 2) ∧
       CumATableAt t := by
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
   have hA : ADDR_DP0_A.toNat = 0x10000 := rfl
   have hB : ADDR_DP0_B.toNat = 0x28000 := rfl
   refine ⟨hro.of_memEqOutside hm ?_,
@@ -376,7 +376,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
         s.pc = SG_PC_ht_sign + (if rem = 0 then 0x1ec#64 else 0x190#64) →
         RodataAt s →
         Dp0TableAt s ADDR_DP0_A 11 43 (htV 0) →
-        Dp0TableAt s ADDR_DP0_B 10 66 (htV 2) →
+        Dp0TableAt s ADDR_DP0_B 11 64 (htV 2) →
         CumATableAt s →
         HWotsHbufTail s tree curL curR →
         s.getReg .x2 = sp192 →
@@ -401,8 +401,8 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             c.steps ≤ 2 + rem * 52 + (k + 1) * HS_HIT ∧
             c.cycles ≤ 2 + rem * (68 + ORACLE_QUERY_RISCV_CYCLES) + (k + 1) * HS_HIT) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hroLo : RODATA_LO = 0xfff5c0 := rfl
-  have hUC : UC_CYCLES = 60200 := rfl
+  have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hUC : UC_CYCLES = 57848 := rfl
   set base := SG_PC_ht_sign
   have hmaxLt : htMaxCtr ly < 2 ^ 24 := hWots_maxCtr_lt ly hly
   have hktLt : K_HIT_144 * htCarryT ly < 2 ^ 64 := hWots_ktLim_lt64 ly hly
@@ -800,7 +800,7 @@ theorem hs_grind_loop_spec {image : Image} (hc : HtSignCode image)
             have htm_s : MemEqOutside (hsGrindMemRange ly sp192) s t := hs9m_s.trans (htm.sgWeaken hsubUC)
             have htpr_s : RegsPreserved callerClob s t := hs9pr_s.sgComp htpr
             have hchain := ((((((hstLd.trans hjal).trans hstDm).trans hstC1).trans hstC2).trans hstHP).trans hjal2).trans hstU
-            have hHIT : HS_HIT = 60220 := rfl
+            have hHIT : HS_HIT = 57860 := rfl
             cases hok : WotsSkip.skipOK ly (unrankWots ly (hWotsX144 ans % N_HTX ly)) with
             | true =>
               -- ACCEPT: `ret` to `idx 132`

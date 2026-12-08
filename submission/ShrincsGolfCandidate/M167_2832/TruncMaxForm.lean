@@ -460,10 +460,10 @@ theorem binom_term_le_ratio {p₁ p₂ : ℝ} (hp1 : 0 ≤ p₁) (h12 : p₁ ≤
 
 /-- Helper with free `n : ℕ` so `n` is never unfolded inside an exponent. -/
 private theorem pow_sub_le_1070_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ base)
-    (hδ : (n : ℝ) * (base - 1) ≤ (670 : ℝ) / 10000) :
-    base ^ (n - k) ≤ (1070 : ℝ) / 1000 := by
-  have hexp_bound : Real.exp ((670 : ℝ) / 10000) ≤ (1070 : ℝ) / 1000 := by
-    have hx : |(670 : ℝ) / 10000| ≤ 1 := by norm_num
+    (hδ : (n : ℝ) * (base - 1) ≤ (9 : ℝ) / 10000) :
+    base ^ (n - k) ≤ (1001 : ℝ) / 1000 := by
+  have hexp_bound : Real.exp ((9 : ℝ) / 10000) ≤ (1001 : ℝ) / 1000 := by
+    have hx : |(9 : ℝ) / 10000| ≤ 1 := by norm_num
     have hb := Real.exp_bound hx (n := 3) (by norm_num)
     have hb' := (abs_sub_le_iff.mp hb).1
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hb'
@@ -475,13 +475,13 @@ private theorem pow_sub_le_1070_of_mul_le {base : ℝ} {n k : ℕ} (h1 : 1 ≤ b
     _ = ((base - 1) + 1) ^ n := by congr 1; ring
     _ ≤ (Real.exp (base - 1)) ^ n := pow_le_pow_left₀ (by linarith) (Real.add_one_le_exp (base - 1)) n
     _ = Real.exp ((n : ℝ) * (base - 1)) := by rw [← Real.exp_nat_mul]
-    _ ≤ Real.exp ((670 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
-    _ ≤ (1070 : ℝ) / 1000 := hexp_bound
+    _ ≤ Real.exp ((9 : ℝ) / 10000) := Real.exp_le_exp.mpr hδ
+    _ ≤ (1001 : ℝ) / 1000 := hexp_bound
 
-/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1070 / 1000`
+/-- Concrete upper bound `((1 - 1/m) / (1 - 1/M_PR))^(LOAD_R97 - k) ≤ 1001 / 1000`
     for every `M_PR ≤ m ≤ HT_INST` and every `k ≤ LOAD_R97`. -/
 theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (k : ℕ) :
-    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1070 : ℝ) / 1000 := by
+    ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ))) ^ (LOAD_R97 - k) ≤ (1001 : ℝ) / 1000 := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have h1mp_pos : (0 : ℝ) < 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
@@ -494,28 +494,28 @@ theorem ratio_mpr_htinst_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) (
     apply div_le_div_of_nonneg_right _ h1mp_pos.le
     have : (1 : ℝ) / (HT_INST : ℝ) ≤ 1 / (m : ℝ) := one_div_le_one_div_of_le hm_pos (by exact_mod_cast hhi)
     linarith
-  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (670 : ℝ) / 10000 := by
+  have hδ_hi : (LOAD_R97 : ℝ) * ((1 - 1 / (HT_INST : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (9 : ℝ) / 10000 := by
     unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP HT_INST M_PR
     push_cast; norm_num
-  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (670 : ℝ) / 10000 :=
+  have hδ : (LOAD_R97 : ℝ) * ((1 - 1 / (m : ℝ)) / (1 - 1 / (M_PR : ℝ)) - 1) ≤ (9 : ℝ) / 10000 :=
     (mul_le_mul_of_nonneg_left (sub_le_sub_right hbase_le 1) (Nat.cast_nonneg _)).trans hδ_hi
   exact pow_sub_le_1070_of_mul_le hbase_ge1 hδ
 
-/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.070` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
+/-- Factor-`1.000` for `k ≥ 6` (any `m ≥ M_PR`) and factor-`1.001` for `k ≤ 5` (`M_PR ≤ m ≤ HT_INST`). -/
 theorem binom_load_m_le {m : ℕ} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) {k : ℕ} (hk : k ≤ LOAD_R97) :
     (1 / (m : ℝ)) ^ k * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - k) ≤
-      (if 7 ≤ k then (1 : ℝ) else (1070 : ℝ) / 1000) *
+      (if 6 ≤ k then (1 : ℝ) else (1001 : ℝ) / 1000) *
         ((1 / (M_PR : ℝ)) ^ k * (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - k)) := by
   have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by unfold M_PR at hlo; omega)
   have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
   have hp1 : 0 ≤ 1 / (m : ℝ) := by positivity
   have h12 : 1 / (m : ℝ) ≤ 1 / (M_PR : ℝ) := one_div_le_one_div_of_le hmpr_pos (by exact_mod_cast hlo)
   have hp2lt : 1 / (M_PR : ℝ) < 1 := by unfold M_PR; norm_num
-  split_ifs with h7
+  split_ifs with h6
   · rw [one_mul]
     have hle : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ (k : ℝ) := by
-      have hk7 : (7 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h7
-      have hnum : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ 7 := by
+      have hk6 : (6 : ℝ) ≤ (k : ℝ) := by exact_mod_cast h6
+      have hnum : (LOAD_R97 : ℝ) * (1 / (M_PR : ℝ)) ≤ 6 := by
         unfold LOAD_R97 LIFETIME_SIGN R97_EARLY_CAP M_PR; push_cast; norm_num
       linarith
     exact binom_term_mono_of_le_div hp1 h12 hp2lt hk hle

@@ -69,7 +69,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
     let lf0 := 2 * p; let lf1 := 2 * p + 1
     SimRun image s (r11PairIdeal skSeed pos owner p d2 activeLeaf) 1130
       (fun t res c =>
-        t.pc = SG_PC_bgs_build_owner + (if p = 0 then 0x64#64 else 0x1b0#64) ∧
+        t.pc = SG_PC_bgs_build_owner + (if p = 0 then 0x64#64 else 0x1ac#64) ∧
         t.getReg .x22 = BitVec.ofNat 64 (p + 1) ∧
         RegsPreserved bboLeafClob s t ∧
         MemEqOutside (bboR11PRange sp' p activeLeaf.isSome) s t ∧
@@ -85,12 +85,12 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
   set lf0 := 2 * p; set lf1 := 2 * p + 1
   unfold r11PairIdeal
   -- 1. bboR11Prf (`37..56`) + ecall (`57`)
-  have hblkPrf := symRun_reloc bboR11PrfSym bboIndepR11Prf (CodeAt.sub hc.bbo 25 20 (by decide)) s hpc
+  have hblkPrf := symRun_reloc bboR11PrfSym bboIndepR11Prf (CodeAt.sub hc.bbo 25 19 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, bboR11PrfSym.res, Oblig.holds, Addr.eval, E.eval])
   set s1 := bboR11PrfSym.res.st.toState s (bboR11PrfSym.res.pc.eval s + ((base + 0x64#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0xb4#64 := by
+  have hs1pc : s1.pc = base + 0xb0#64 := by
     rw [SymState.toState_pc]; dsimp only [bboR11PrfSym.res, E.eval]
-    exact bv_reloc_off base 0x64#64 0x1050#64 0xb4#64 (by decide)
+    exact bv_reloc_off base 0x64#64 0x104c#64 0xb0#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28] s s1 := regsPreserved_of_sym bboPresR11Prf s _
   have hs1m : MemEqOutside hashBufRange s s1 := by
     apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [bboR11PrfSym.res] at hkv
@@ -99,7 +99,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
       dsimp only [Addr.eval, E.eval]; intro heq; subst heq
       rcases ha _ (List.mem_cons_self ..) with h | h <;> simp at h)
   have hf_ec : fetch image s1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hc.bbo 45 0x00000073#32 rfl s1 hs1pc, decode_ecall]
+    rw [CodeAt.fetch_at hc.bbo 44 0x00000073#32 rfl s1 hs1pc, decode_ecall]
   have hs1_5 : s1.getReg .x5 = 0#64 := by rw [SymState.toState_getReg]; rfl
   have hs1_10 : s1.getReg .x10 = ADDR_HBUF := by rw [SymState.toState_getReg]; rfl
   have hs1_11 : s1.getReg .x11 = 64#64 := by rw [SymState.toState_getReg]; rfl
@@ -173,7 +173,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
       pure (e0, e1, g1.orElse (fun _ => g0)))
     (m₂ := 5 + 545 + 545 + 3)
     (P₂ := fun _ prf _ t res c2 =>
-      t.pc = base + (if p = 0 then 0x64#64 else 0x1b0#64) ∧
+      t.pc = base + (if p = 0 then 0x64#64 else 0x1ac#64) ∧
       t.getReg .x22 = BitVec.ofNat 64 (p + 1) ∧
       RegsPreserved bboLeafClob s t ∧
       MemEqOutside (bboR11PRange sp' p activeLeaf.isSome) s t ∧
@@ -187,23 +187,23 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
     (fun s2 prf _ hP1 _ => by
       obtain ⟨c1', ⟨rfl, rfl⟩, _, rfl⟩ := hP1
       have hw := writeHash_getMem_words s1 prf; rw [hs1_12] at hw
-      have hs2pc : (writeHash s1 prf).pc = base + 0xb8#64 := by rw [writeHash_pc, hs1pc]; decide
+      have hs2pc : (writeHash s1 prf).pc = base + 0xb4#64 := by rw [writeHash_pc, hs1pc]; decide
       have hs2_sp : (writeHash s1 prf).getReg .x2 = sp' := by rw [writeHash_getReg]; exact (hs1pr .x2 (by simp)).trans hsp
       have hs2_12 : (writeHash s1 prf).getReg .x12 = ADDR_HOUT := by rw [writeHash_getReg]; exact hs1_12
       have hsp120 : (sp' + 120#64).toNat = sp'.toNat + 120 := by
         rw [BitVec.toNat_add, show (120#64 : Word).toNat = 120 from rfl, Nat.mod_eq_of_lt (by omega)]
       have hsp128 : (sp' + 128#64).toNat = sp'.toNat + 128 := by
         rw [BitVec.toNat_add, show (128#64 : Word).toNat = 128 from rfl, Nat.mod_eq_of_lt (by omega)]
-      have hblkPP := symRun_reloc bboR11PostPSym bboIndepR11PostP (CodeAt.sub hc.bbo 46 5 (by decide)) (writeHash s1 prf) hs2pc
+      have hblkPP := symRun_reloc bboR11PostPSym bboIndepR11PostP (CodeAt.sub hc.bbo 45 5 (by decide)) (writeHash s1 prf) hs2pc
         (by dsimp only [Result.obligs, Oblig.all, bboR11PostPSym.res, Oblig.holds, Addr.eval, E.eval]
             rw [hs2_sp, hs2_12]
             exact ⟨bgsAccessValid8 (by rw [hsp128]; omega) (by rw [hsp128]; omega),
                    bgsAccessValid8 (by rw [hsp120]; omega) (by rw [hsp120]; omega),
                    by decide, by decide⟩)
-      set s3 := bboR11PostPSym.res.st.toState (writeHash s1 prf) (bboR11PostPSym.res.pc.eval (writeHash s1 prf) + ((base + 0xb8#64) - 0x1000#64))
-      have hs3pc : s3.pc = base + 0xcc#64 := by
+      set s3 := bboR11PostPSym.res.st.toState (writeHash s1 prf) (bboR11PostPSym.res.pc.eval (writeHash s1 prf) + ((base + 0xb4#64) - 0x1000#64))
+      have hs3pc : s3.pc = base + 0xc8#64 := by
         rw [SymState.toState_pc]; dsimp only [bboR11PostPSym.res, E.eval]
-        exact bv_reloc_off base 0xb8#64 0x1014#64 0xcc#64 (by decide)
+        exact bv_reloc_off base 0xb4#64 0x1014#64 0xc8#64 (by decide)
       have hs3pr2 : RegsPreserved [.x5, .x6, .x23] (writeHash s1 prf) s3 := regsPreserved_of_sym bboPresR11PostP (writeHash s1 prf) _
       have hs3pr : RegsPreserved bboR11JClob s s3 :=
         (hs1pr.sgWeaken (by decide)).sgComp
@@ -257,7 +257,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
           pure (r0.1, e1, g1.orElse (fun _ => r0.2)))
         (m₂ := 545 + 3)
         (P₂ := fun _ r0 _ t res c2 =>
-          t.pc = base + (if p = 0 then 0x64#64 else 0x1b0#64) ∧
+          t.pc = base + (if p = 0 then 0x64#64 else 0x1ac#64) ∧
           t.getReg .x22 = BitVec.ofNat 64 (p + 1) ∧
           RegsPreserved bboLeafClob s t ∧
           MemEqOutside (bboR11PRange sp' p activeLeaf.isSome) s t ∧
@@ -294,7 +294,7 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
           have hj1_p := hj1.map (fun r1 => (r0.1, r1.1, r1.2.orElse (fun _ => r0.2)))
           have hfin := hj1_p.then_steps_var (M := 3)
             (Q := fun t res c2 =>
-              t.pc = base + (if p = 0 then 0x64#64 else 0x1b0#64) ∧
+              t.pc = base + (if p = 0 then 0x64#64 else 0x1ac#64) ∧
               t.getReg .x22 = BitVec.ofNat 64 (p + 1) ∧
               RegsPreserved bboLeafClob s t ∧
               MemEqOutside (bboR11PRange sp' p activeLeaf.isSome) s t ∧
@@ -310,17 +310,17 @@ private theorem bbo_r11_one_p {image : Image} (hc : BgsOwnerCode image)
               simp only [show ¬ (1 = 0) by decide, ↓reduceIte] at hs5pc
               have hs5pr : RegsPreserved bboR11JClob s s5 := hs4pr.sgComp hs5pr4
               have hs5_22 : s5.getReg .x22 = BitVec.ofNat 64 p := (hs5pr .x22 (by decide)).trans h22
-              have hblkPN := symRun_reloc bboR11PNextSym bboIndepR11PNext (CodeAt.sub hc.bbo 105 3 (by decide)) s5 hs5pc (by trivial)
-              set t := bboR11PNextSym.res.st.toState s5 (bboR11PNextSym.res.pc.eval s5 + ((base + 0x1a4#64) - 0x1000#64))
+              have hblkPN := symRun_reloc bboR11PNextSym bboIndepR11PNext (CodeAt.sub hc.bbo 104 3 (by decide)) s5 hs5pc (by trivial)
+              set t := bboR11PNextSym.res.st.toState s5 (bboR11PNextSym.res.pc.eval s5 + ((base + 0x1a0#64) - 0x1000#64))
               have hp1 : s5.getReg .x22 + 1#64 = BitVec.ofNat 64 (p + 1) := by
                 rw [hs5_22, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]
-              have htpc : t.pc = base + (if p = 0 then 0x64#64 else 0x1b0#64) := by
+              have htpc : t.pc = base + (if p = 0 then 0x64#64 else 0x1ac#64) := by
                 rw [SymState.toState_pc]; dsimp only [bboR11PNextSym.res]
                 rcases (show p = 0 ∨ p = 1 by omega) with rfl | rfl
                 · rw [sgEval_ite_true (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hp1]; decide)]
-                  dsimp only [E.eval]; exact bv_reloc_off base 0x1a4#64 0xec0#64 0x64#64 (by decide)
+                  dsimp only [E.eval]; exact bv_reloc_off base 0x1a0#64 0xec4#64 0x64#64 (by decide)
                 · rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hp1]; decide)]
-                  dsimp only [E.eval]; exact bv_reloc_off base 0x1a4#64 0x100c#64 0x1b0#64 (by decide)
+                  dsimp only [E.eval]; exact bv_reloc_off base 0x1a0#64 0x100c#64 0x1ac#64 (by decide)
               have htm5 : MemEqOutside [] s5 t := memEqOutside_of_sym_empty bboMemR11PNext s5 _
               have htpr : RegsPreserved bboLeafClob s t :=
                 (hs5pr.sgWeaken (by decide)).sgComp ((regsPreserved_of_sym bboPresR11PNext s5 _).sgWeaken (by decide))
@@ -442,7 +442,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
     SimRun image s (bgsRound11LeavesM skSeed pos owner activeLeaf d2 2 [] none)
       2270
       (fun t res c =>
-        t.pc = SG_PC_bgs_build_owner + 0x238#64 ∧
+        t.pc = SG_PC_bgs_build_owner + 0x234#64 ∧
         t.getReg .x22 = 4#64 ∧
         RegsPreserved bboLeafClob s t ∧
         MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -490,7 +490,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
       pure ([p0.1, p0.2.1, p1.1, p1.2.1], p1.2.2.orElse (fun _ => p0.2.2)))
     (m₂ := 1132)
     (P₂ := fun _ p0 _ t res c2 =>
-      t.pc = base + 0x238#64 ∧
+      t.pc = base + 0x234#64 ∧
       t.getReg .x22 = 4#64 ∧
       RegsPreserved bboLeafClob s t ∧
       MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -513,7 +513,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
       have hp1_m := hp1.map (fun p1 => ([p0.1, p0.2.1, p1.1, p1.2.1], p1.2.2.orElse (fun _ => p0.2.2)))
       have hfin := hp1_m.then_steps_var (M := 2)
         (Q := fun t res c2 =>
-          t.pc = base + 0x238#64 ∧
+          t.pc = base + 0x234#64 ∧
           t.getReg .x22 = 4#64 ∧
           RegsPreserved bboLeafClob s t ∧
           MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -525,11 +525,11 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
         (fun s2 res c2 hP2 _ => by
           obtain ⟨p1, ⟨hs2pc, _, hs2pr1, hs2m1, hs2nd2, hs2nd3, hs2g1, hs2nn, hs2sm, hst2, hcyc2⟩, rfl⟩ := hP2
           simp only [show ¬ (1 = 0) by decide, ↓reduceIte] at hs2pc
-          have hblkD := symRun_reloc bboR11DoneSym bboIndepR11Done (CodeAt.sub hc.bbo 108 2 (by decide)) s2 hs2pc (by trivial)
-          set t := bboR11DoneSym.res.st.toState s2 (bboR11DoneSym.res.pc.eval s2 + ((base + 0x1b0#64) - 0x1000#64))
-          have htpc : t.pc = base + 0x238#64 := by
+          have hblkD := symRun_reloc bboR11DoneSym bboIndepR11Done (CodeAt.sub hc.bbo 107 2 (by decide)) s2 hs2pc (by trivial)
+          set t := bboR11DoneSym.res.st.toState s2 (bboR11DoneSym.res.pc.eval s2 + ((base + 0x1ac#64) - 0x1000#64))
+          have htpc : t.pc = base + 0x234#64 := by
             rw [SymState.toState_pc]; dsimp only [bboR11DoneSym.res, E.eval]
-            exact bv_reloc_off base 0x1b0#64 0x1088#64 0x238#64 (by decide)
+            exact bv_reloc_off base 0x1ac#64 0x1088#64 0x234#64 (by decide)
           have htm2 : MemEqOutside [] s2 t := memEqOutside_of_sym_empty bboMemR11Done s2 _
           have htpr : RegsPreserved bboLeafClob s t :=
             (hs1pr.sgComp hs2pr1).sgComp ((regsPreserved_of_sym bboPresR11Done s2 _).sgWeaken (by decide))

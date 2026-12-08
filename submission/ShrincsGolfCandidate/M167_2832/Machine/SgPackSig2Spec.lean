@@ -248,8 +248,8 @@ theorem packSig2_spec_cond {image : Image} (hc : PackSig2Code image) (p : Parsed
 
 theorem codeAt_SG_pack_sig2 : CodeAt signImage SG_PC_pack_sig CODE_pack_sig2 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 1841).take 98 = CODE_pack_sig2 := by decide +kernel
-  exact h ▸ List.take_prefix 98 (signImage.code.drop 1841)
+  have h : (signImage.code.drop 1825).take 98 = CODE_pack_sig2 := by decide +kernel
+  exact h ▸ List.take_prefix 98 (signImage.code.drop 1825)
 
 theorem PackSig2Code.signImage : PackSig2Code Images.signImage :=
   ⟨codeAt_SG_store_le_bytes, codeAt_SG_pack_sig2, SgMilli.codeAt_SG_milli⟩

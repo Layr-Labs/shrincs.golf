@@ -65,19 +65,19 @@ shrincs_block hvSymSaveB := symRun {} hvSaveB 0x1000#64 12
 private theorem hvIndepSaveB : allPcIndep hvSaveB = true := rfl
 private theorem hvPresSaveB  : regFilePreserved [.x8] hvSymSaveB.res.st.regs = true := rfl
 
-private def hvOk : List (BitVec 32) := sliceCode CODE_ht_verify 241 2
+private def hvOk : List (BitVec 32) := sliceCode CODE_ht_verify 239 2
 shrincs_block hvSymOk := symRun {} hvOk 0x1000#64 6
 private theorem hvIndepOk : allPcIndep hvOk = true := rfl
 private theorem hvMemOk   : hvSymOk.res.st.mem = [] := rfl
 private theorem hvPresOk  : regFilePreserved [.x10] hvSymOk.res.st.regs = true := rfl
 
-private def hvFail : List (BitVec 32) := sliceCode CODE_ht_verify 243 1
+private def hvFail : List (BitVec 32) := sliceCode CODE_ht_verify 241 1
 shrincs_block hvSymFail := symRun {} hvFail 0x1000#64 4
 private theorem hvIndepFail : allPcIndep hvFail = true := rfl
 private theorem hvMemFail   : hvSymFail.res.st.mem = [] := rfl
 private theorem hvPresFail  : regFilePreserved [.x10] hvSymFail.res.st.regs = true := rfl
 
-private def hvRestore : List (BitVec 32) := sliceCode CODE_ht_verify 244 2
+private def hvRestore : List (BitVec 32) := sliceCode CODE_ht_verify 242 2
 shrincs_block hvSymRestore := symRun {} hvRestore 0x1000#64 20
 private theorem hvIndepRestore : allPcIndep hvRestore = true := rfl
 private theorem hvMemRestore   : hvSymRestore.res.st.mem = [] := rfl
@@ -231,7 +231,7 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
     (hx2u : u.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 160))
     (hsav : SavedSlots s u (BitVec.ofNat 64 (sp.toNat - 160)))
     (hregPre : RegsPreserved (.x2 :: hvLayerClob) s u)
-    (hpc : u.pc = if ok then base + BitVec.ofNat 64 (4 * 241) else base + BitVec.ofNat 64 (4 * 243)) :
+    (hpc : u.pc = if ok then base + BitVec.ofNat 64 (4 * 239) else base + BitVec.ofNat 64 (4 * 241)) :
     ∃ t : MachineState, ∃ st : Nat,
       st ≤ 17 ∧ Steps image u st st t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -247,13 +247,13 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
     accessValid_of_nat _ 8 (by rw [hoff (8 * k) (by omega)]; unfold RODATA_LO MEMORY_BYTES at *; omega)
       (by rw [hoff (8 * k) (by omega)]; omega)
   have hsetA0 : ∃ u1 : MachineState, ∃ st0 : Nat, st0 ≤ 2 ∧ Steps image u st0 st0 u1 ∧
-      u1.pc = base + BitVec.ofNat 64 (4 * 244) ∧
+      u1.pc = base + BitVec.ofNat 64 (4 * 242) ∧
       u1.getReg .x10 = (if ok then 1#64 else 0#64) ∧
       RegsPreserved [.x10] u u1 ∧ (∀ a, u1.getMem a = u.getMem a) := by
     cases ok
     · simp only [Bool.false_eq_true, ↓reduceIte] at hpc ⊢
-      have hsubF : CodeAt image (base + BitVec.ofNat 64 (4 * 243)) hvFail := by
-        simpa [hvFail, sliceCode] using CodeAt.sub hcode 243 1 (by decide)
+      have hsubF : CodeAt image (base + BitVec.ofNat 64 (4 * 241)) hvFail := by
+        simpa [hvFail, sliceCode] using CodeAt.sub hcode 241 1 (by decide)
       have hstF := symRun_reloc hvSymFail hvIndepFail hsubF u hpc (by simp [Result.obligs, hvSymFail.res, Oblig.all])
       set u1 := hvSymFail.res.st.toState u _ with hu1
       exact ⟨u1, 1, by decide, Steps.of_eq hstF (by simp [hvSymFail.res]) (by simp [hvSymFail.res]),
@@ -261,8 +261,8 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
         by simp [hu1, hvSymFail.res, RegFile.get, E.eval],
         SymState.regsPreserved hvPresFail u _, SymState.memEq_of_nil hvMemFail u _⟩
     · simp only [↓reduceIte] at hpc ⊢
-      have hsubO : CodeAt image (base + BitVec.ofNat 64 (4 * 241)) hvOk := by
-        simpa [hvOk, sliceCode] using CodeAt.sub hcode 241 2 (by decide)
+      have hsubO : CodeAt image (base + BitVec.ofNat 64 (4 * 239)) hvOk := by
+        simpa [hvOk, sliceCode] using CodeAt.sub hcode 239 2 (by decide)
       have hstO := symRun_reloc hvSymOk hvIndepOk hsubO u hpc (by simp [Result.obligs, hvSymOk.res, Oblig.all])
       set u1 := hvSymOk.res.st.toState u _ with hu1
       exact ⟨u1, 2, le_rfl, Steps.of_eq hstO (by simp [hvSymOk.res]) (by simp [hvSymOk.res]),
@@ -271,8 +271,8 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
         SymState.regsPreserved hvPresOk u _, SymState.memEq_of_nil hvMemOk u _⟩
   obtain ⟨u1, st0, hst0_le, hst0, hu1pc, hu1_10, hreg0, hmem0⟩ := hsetA0
   have hu1_2 : u1.getReg .x2 = sp' := by rw [hreg0 .x2 (by decide), hx2u]
-  have hsubRes : CodeAt image (base + BitVec.ofNat 64 (4 * 244)) hvRestore := by
-    simpa [hvRestore, sliceCode] using CodeAt.sub hcode 244 2 (by decide)
+  have hsubRes : CodeAt image (base + BitVec.ofNat 64 (4 * 242)) hvRestore := by
+    simpa [hvRestore, sliceCode] using CodeAt.sub hcode 242 2 (by decide)
   have hstRes := symRun_reloc hvSymRestore hvIndepRestore hsubRes u1 hu1pc
     (by simp only [Result.obligs, hvSymRestore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hu1_2, BitVec.add_zero, show accessValid sp' 8 = true by simpa using hval 0 (by decide),
@@ -280,9 +280,9 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
           hval 5 (by decide), hval 6 (by decide), hval 7 (by decide), hval 8 (by decide),
           hval 9 (by decide), hval 10 (by decide), hval 11 (by decide), hval 12 (by decide), and_self])
   set u2 := hvSymRestore.res.st.toState u1 _ with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 246) := by
+  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 244) := by
     simp only [hu2, SymState.toState_pc, hvSymRestore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hret := Steps.of_ret hcode 246 hv_insn_270 u2 hu2pc
+  have hret := Steps.of_ret hcode 244 hv_insn_270 u2 hu2pc
   set t := u2.setPC (u2.getReg .x1 &&& ~~~1#64) with ht
   have hregRes : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] u1 u2 :=
     SymState.regsPreserved hvPresRestore u1 _
@@ -308,11 +308,11 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
 /-- Full lockstep specification of `CODE_ht_verify` (`0x2474`, 271 insns). -/
 theorem htVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hdm144 : CodeAt image (base - 0x10b0#64) CODE_divmod_144_nhtx)
-    (hdm128 : CodeAt image ((base - 0xba8#64) - 0x4a4#64) CODE_divmod_128_64)
-    (huwm : CodeAt image (base - 0xba8#64) CODE_unrank_wots_mitm)
-    (hrc : CodeAt image (base - 0x1164#64) CODE_run_chain)
-    (hhmm : CodeAt image (base - 0x11b4#64) CODE_hash_merge_m)
+    (hdm144 : CodeAt image (base - 0x105c#64) CODE_divmod_144_nhtx)
+    (hdm128 : CodeAt image ((base - 0xba4#64) - 0x454#64) CODE_divmod_128_64)
+    (huwm : CodeAt image (base - 0xba4#64) CODE_unrank_wots_mitm)
+    (hrc : CodeAt image (base - 0x110c#64) CODE_run_chain)
+    (hhmm : CodeAt image (base - 0x115c#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hbase4 : base.toNat % 4 = 0)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (authTop bgsL bgsR : Node)
@@ -395,7 +395,7 @@ theorem htVerify_spec {image : Image} {base : Word}
   -- Helper to close any failure branch (`pc = [255]` → `pure none`)
   have hfinishFail : ∀ (u : MachineState) (Pcost : ExecCost → Prop) (remK : Nat),
       17 ≤ remK → (∀ c₂ : ExecCost, c₂.steps ≤ 17 → c₂.cycles ≤ 17 → Pcost c₂) →
-      u.pc = base + BitVec.ofNat 64 (4 * 243) → u.getReg .x2 = sp' →
+      u.pc = base + BitVec.ofNat 64 (4 * 241) → u.getReg .x2 = sp' →
       SavedSlots s u sp' → RegsPreserved (.x2 :: hvLayerClob) s u → MemEqOutside foot s u →
       SimRun image u (pure (none : Option (BitVec 256))) remK (fun t res c₂ =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved vfFreeClob s t ∧ MemEqOutside foot s t ∧

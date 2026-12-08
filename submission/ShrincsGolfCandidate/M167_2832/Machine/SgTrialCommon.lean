@@ -50,9 +50,9 @@ set_option linter.unusedSimpArgs false
 
 structure SignCode (image : Image) : Prop where
   sg    : CodeAt image 0x1000#64 CODE_sg_start
-  htl   : HtLeafCode image 0x1308#64
+  htl   : HtLeafCode image 0x1304#64
   dm128 : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64
-  chm   : CodeAt image SG_PC_check_hmsg CODE_check_hmsg
+  chm   : CodeAt image SG_PC_check_hmsg CODE_check_hmsg_SG
   dhf   : CodeAt image SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields
   dp0   : CodeAt image SG_PC_build_dp0_only CODE_build_dp0_only
   cuma  : CodeAt image SG_PC_build_cum_a CODE_build_cum_a
@@ -408,8 +408,8 @@ theorem parsedSigInMem_of_bgs_ht {t : MachineState} {r : RVal} {authTopRem : Nat
 
 /-! ### 5. `sg_prep_hbuf_spec` (`65..76`) & `sg_trial_next_spec` (`173..174`) -/
 
-private def sgPrepHbufBlk : List (BitVec 32) := (CODE_sg_start.drop 65).take 12
-private def sgNextBlk     : List (BitVec 32) := (CODE_sg_start.drop 173).take 2
+private def sgPrepHbufBlk : List (BitVec 32) := (CODE_sg_start.drop 64).take 12
+private def sgNextBlk     : List (BitVec 32) := (CODE_sg_start.drop 172).take 2
 
 shrincs_block sgPrepHbufSym := symRun {} sgPrepHbufBlk 0x1000#64 16
 shrincs_block sgNextSym     := symRun {} sgNextBlk     0x1000#64 4
@@ -421,16 +421,16 @@ private theorem sgPresNext      : regFilePreserved [.x18] sgNextSym.res.st.regs 
 private theorem sgMemNext       : sgNextSym.res.st.mem = [] := rfl
 
 theorem sg_prep_hbuf_spec {image : Image} (hc : CodeAt image 0x1000#64 CODE_sg_start)
-    (msg : Message) (s : MachineState) (hpc : s.pc = 0x1104#64) (hmsg : MsgInMem s msg) :
+    (msg : Message) (s : MachineState) (hpc : s.pc = 0x1100#64) (hmsg : MsgInMem s msg) :
     ∃ t : MachineState,
       Steps image s 12 12 t ∧
-      t.pc = 0x1134#64 ∧
+      t.pc = 0x1130#64 ∧
       RegsPreserved [.x5, .x6, .x10] s t ∧
       MemEqOutside [(0x1000, 0x1040)] s t ∧
       HMsgBufReady t msg := by
-  have hst := symRun_reloc sgPrepHbufSym sgIndepPrepHbuf (CodeAt.sub hc 65 12 (by decide)) s
+  have hst := symRun_reloc sgPrepHbufSym sgIndepPrepHbuf (CodeAt.sub hc 64 12 (by decide)) s
     (by rw [hpc]; decide) (by trivial)
-  set t := sgPrepHbufSym.res.st.toState s (sgPrepHbufSym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 65)) - 0x1000#64))
+  set t := sgPrepHbufSym.res.st.toState s (sgPrepHbufSym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 64)) - 0x1000#64))
   refine ⟨t, Steps.of_eq hst (by dsimp only [sgPrepHbufSym.res]) (by dsimp only [sgPrepHbufSym.res]),
     by rw [SymState.toState_pc]; dsimp only [sgPrepHbufSym.res, E.eval]; decide,
     regsPreserved_of_sym sgPresPrepHbuf s _, ?_, ?_⟩
@@ -454,16 +454,16 @@ theorem sg_prep_hbuf_spec {image : Image} (hc : CodeAt image 0x1000#64 CODE_sg_s
       simp only [BitVec.reduceEq, ↓reduceIte]; rfl
 
 theorem sg_trial_next_spec {image : Image} (hc : CodeAt image 0x1000#64 CODE_sg_start)
-    (trial : Nat) (ht : trial < M_FTS) (s : MachineState) (hpc : s.pc = 0x12b4#64)
+    (trial : Nat) (ht : trial < M_FTS) (s : MachineState) (hpc : s.pc = 0x12b0#64)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 trial) (h19 : s.getReg .x19 = BitVec.ofNat 64 M_FTS) :
     ∃ t : MachineState,
       Steps image s 2 2 t ∧
-      t.pc = (if trial + 1 < M_FTS then 0x1134#64 else 0x12bc#64) ∧
+      t.pc = (if trial + 1 < M_FTS then 0x1130#64 else 0x12b8#64) ∧
       t.getReg .x18 = BitVec.ofNat 64 (trial + 1) ∧
       RegsPreserved [.x18] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  have hst := symRun_reloc sgNextSym sgIndepNext (CodeAt.sub hc 173 2 (by decide)) s (by rw [hpc]; decide) (by trivial)
-  set t := sgNextSym.res.st.toState s (sgNextSym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 173)) - 0x1000#64))
+  have hst := symRun_reloc sgNextSym sgIndepNext (CodeAt.sub hc 172 2 (by decide)) s (by rw [hpc]; decide) (by trivial)
+  set t := sgNextSym.res.st.toState s (sgNextSym.res.pc.eval s + ((0x1000#64 + BitVec.ofNat 64 (4 * 172)) - 0x1000#64))
   have ht18 : t.getReg .x18 = BitVec.ofNat 64 (trial + 1) := by
     rw [SymState.toState_getReg]; dsimp only [sgNextSym.res, RegFile.get, E.eval, BinOp.eval]
     rw [h18, show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]

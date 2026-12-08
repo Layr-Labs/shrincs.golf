@@ -90,31 +90,31 @@ def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.CODE_milli : List (Bit
 ]
 
 /-- The copy in the sign image (`2225..2253`). -/
-abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x2fc0#64
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x2f80#64
 
 theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.codeAt_SG_milli : CodeAt signImage SgMilli.SG_PC_milli SgMilli.CODE_milli := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2032).take 29 = SgMilli.CODE_milli := by decide +kernel
-  exact h ▸ List.take_prefix 29 (signImage.code.drop 2032)
+  have h : (signImage.code.drop 2016).take 29 = SgMilli.CODE_milli := by decide +kernel
+  exact h ▸ List.take_prefix 29 (signImage.code.drop 2016)
 
 /-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem` and the shared millicode. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
   hnm : CodeAt image baseHnm CODE_hout_nodem
   hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
   rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
-  hl  : CodeAt image (baseHnm + 0x138#64) CODE_ht_leaf
-  hpl : CodeAt image (baseHnm + 0x388#64) CODE_ht_pad_leaf
-  bl3 : CodeAt image (baseHnm + 0x470#64) CODE_build_l3_heap
-  ps  : CodeAt image (baseHnm + 0x274#64) CODE_pis_starts
-  rl  : CodeAt image (baseHnm + 0x1bac#64) CODE_rep_leaf
-  rep : RepAt image (baseHnm + 0x1bbc#64)
-  milli : CodeAt image (baseHnm + 0x1cb8#64) SgMilli.CODE_milli
+  hl  : CodeAt image (baseHnm + 0x134#64) CODE_ht_leaf
+  hpl : CodeAt image (baseHnm + 0x384#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x464#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x270#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x1b70#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x1b80#64)
+  milli : CodeAt image (baseHnm + 0x1c7c#64) SgMilli.CODE_milli
 
-theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 :=
+theorem htLeafCode_SG : HtLeafCode signImage 0x1304#64 :=
   ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
    codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
    codeAt_SG_rep_leaf, codeAt_SG_rep_nodem,
-   (show (0x1308#64 + 0x1cb8#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli⟩
+   (show (0x1304#64 + 0x1c7c#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

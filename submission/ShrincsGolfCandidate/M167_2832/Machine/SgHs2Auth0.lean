@@ -267,13 +267,13 @@ theorem hs2_hdr_eq (ly lf : Nat) (hly : ly < 4) (hlf : lf < 1024) :
 /-! ### Calls of the copy helpers (`jal t6, st3` / `jal t6, cp3`) -/
 
 theorem hs2_helperAt {image : Image} (hs : CodeAt image SG_PC_ht_sign CODE_ht_sign2) :
-    CodeAt image (SG_PC_ht_sign + 0x2bc#64) HS2_HELPER :=
-  CodeAt.sub hs 175 18 (by decide)
+    CodeAt image (SG_PC_ht_sign + 0x2b8#64) HS2_HELPER :=
+  CodeAt.sub hs 174 18 (by decide)
 
 theorem hs2_call_st3 {image : Image} (hs : CodeAt image SG_PC_ht_sign CODE_ht_sign2)
     (idx : Nat) (w : BitVec 32) (off : BitVec 21)
     (hw : CODE_ht_sign2[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x31 off)))
-    (htgt : SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + signExtend21 off = SG_PC_ht_sign + 0x2bc#64 + 56#64)
+    (htgt : SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + signExtend21 off = SG_PC_ht_sign + 0x2b8#64 + 56#64)
     (hret : (SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + 4#64) &&& ~~~1#64 =
       SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx + 4))
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx))
@@ -300,7 +300,7 @@ theorem hs2_call_st3 {image : Image} (hs : CodeAt image SG_PC_ht_sign CODE_ht_si
 theorem hs2_call_cp3 {image : Image} (hs : CodeAt image SG_PC_ht_sign CODE_ht_sign2)
     (idx : Nat) (w : BitVec 32) (off : BitVec 21)
     (hw : CODE_ht_sign2[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x31 off)))
-    (htgt : SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + signExtend21 off = SG_PC_ht_sign + 0x2bc#64 + 44#64)
+    (htgt : SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + signExtend21 off = SG_PC_ht_sign + 0x2b8#64 + 44#64)
     (hret : (SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx) + 4#64) &&& ~~~1#64 =
       SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx + 4))
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + BitVec.ofNat 64 (4 * idx))
@@ -394,7 +394,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSign2Code image)
   have hsApr : RegsPreserved [.x5] s sA := regsPreserved_of_sym hsPresPostA s _
   have hsAm : ∀ a, sA.getMem a = s.getMem a := SymState.memEq_of_nil hsMemPostA s _
   obtain ⟨sB, hstB, hsBpc, hsBpr, hsBm, hsBauth⟩ :=
-    hs2_call_st3 hc.hs 45 0x24000fef#32 0x240#21 rfl rfl (by decide) (by decide) sA hsApc ADDR_AUTH0 auth0
+    hs2_call_st3 hc.hs 45 0x23c00fef#32 0x23c#21 rfl rfl (by decide) (by decide) sA hsApc ADDR_AUTH0 auth0
       (by rw [SymState.toState_getReg]; rfl)
       ((hsApr .x10 (by decide)).trans ha0) ((hsApr .x11 (by decide)).trans ha1) ((hsApr .x12 (by decide)).trans ha2)
       (by decide) (by decide)
@@ -417,8 +417,8 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSign2Code image)
     rw [SymState.toState_getReg]; dsimp only [hsPostBSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
     rw [hsB_27, hsBm_s _ (fun r hr => by simp at hr; subst hr; right; rw [hmetaOff 48 (by omega)]; omega)]
     exact hmeta.2.2.2.2.2.2.1
-  have hjal := sg_jal hc.hs 47 0xe45fe0ef#32 0x1fee44#21 rfl rfl sC hsCpc
-  set sD := (sC.setReg .x1 (sC.pc + 4#64)).setPC (sC.pc + signExtend21 0x1fee44#21)
+  have hjal := sg_jal hc.hs 47 0xe71fe0ef#32 0x1fee70#21 rfl rfl sC hsCpc
+  set sD := (sC.setReg .x1 (sC.pc + 4#64)).setPC (sC.pc + signExtend21 0x1fee70#21)
   have hsDpc : sD.pc = SG_PC_divmod_128_64 := by dsimp only [sD, MachineState.setPC]; rw [hsCpc]; decide
   have hsD_ra : sD.getReg .x1 = base + 0xc0#64 := by
     dsimp only [sD]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hsCpc]; decide
@@ -510,7 +510,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSign2Code image)
       (hsEm_s _ (fun r hr => by simp at hr; subst hr; right; rw [hspOff off (by omega)]; omega))
   -- 4. `jal t6, cp3` (`58`): `HBUF[16..32] = curL`
   obtain ⟨sG, hstG, hsGpc, hsGpr, hsG_10, hsG_11, hsG_12, hsGm, hsG0, hsG8, hsG16⟩ :=
-    hs2_call_cp3 hc.hs 58 0x20000fef#32 0x200#21 rfl rfl (by decide) (by decide) sF hsFpc
+    hs2_call_cp3 hc.hs 58 0x1fc00fef#32 0x1fc#21 rfl rfl (by decide) (by decide) sF hsFpc
       (sp192 + 104#64) (ADDR_HBUF + 16#64) (nodeLo0 curL) (nodeLo1 curL) (BitVec.ofNat 64 (nodeHiBit curL)) hsF_5 hsF_6
       ((hsF_cur 104 (by omega) (by omega)).trans hcurL.1)
       (by rw [BitVec.add_assoc, show (104#64 : Word) + 8#64 = BitVec.ofNat 64 112 from rfl]
@@ -543,7 +543,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSign2Code image)
       simp only [List.mem_singleton] at hr; subst hr; right; dsimp only; rw [hspOff off (by omega), hHbN16]; omega)).trans
       (hsF_cur off (by omega) h2)
   obtain ⟨sI, hstI, hsIpc, hsIpr, hsI_10, hsI_11, hsI_12, hsIm, hsI0, hsI8, hsI16⟩ :=
-    hs2_call_cp3 hc.hs 62 0x1f000fef#32 0x1f0#21 rfl rfl (by decide) (by decide) sH hsHpc
+    hs2_call_cp3 hc.hs 62 0x1ec00fef#32 0x1ec#21 rfl rfl (by decide) (by decide) sH hsHpc
       (sp192 + 128#64) (ADDR_HBUF + 32#64) (nodeLo0 curR) (nodeLo1 curR) (BitVec.ofNat 64 (nodeHiBit curR)) hsH_5 hsH_6
       ((hsHm _).trans ((hsG_curR 128 (by omega) (by omega)).trans hcurR.1))
       (by rw [hsHm, BitVec.add_assoc, show (128#64 : Word) + 8#64 = BitVec.ofNat 64 136 from rfl]
@@ -919,7 +919,7 @@ private theorem hs_auth0_l3_step {image : Image} (hc : HtSign2Code image)
 private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSign2Code image)
     (s1 : MachineState) (hpc : s1.pc = SG_PC_ht_sign + 0x90#64) :
     ∃ s3, Steps image s1 7 7 s3 ∧
-      s3.pc = SG_PC_hout_nodem + 0x138#64 ∧
+      s3.pc = SG_PC_hout_nodem + 0x134#64 ∧
       s3.getReg .x1 = SG_PC_ht_sign + 0xac#64 ∧
       s3.getReg .x10 = s1.getReg .x20 ∧ s3.getReg .x11 = s1.getReg .x21 ∧
       s3.getReg .x12 = s1.getReg .x23 ∧ s3.getReg .x13 = 0#64 ∧
@@ -932,8 +932,8 @@ private theorem hs_auth0_leaf_arg {image : Image} (hc : HtSign2Code image)
   have hs2pc : s2.pc = base + 0xa8#64 := by
     rw [SymState.toState_pc]; dsimp only [hsAuthLeafSym.res, E.eval]
     exact bv_reloc_off base 0x90#64 0x1018#64 0xa8#64 (by decide)
-  have hjal := sg_jal hc.hs 42 0x9d9fe0ef#32 0x1fe9d8#21 rfl rfl s2 hs2pc
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fe9d8#21)
+  have hjal := sg_jal hc.hs 42 0xa0dfe0ef#32 0x1fea0c#21 rfl rfl s2 hs2pc
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fea0c#21)
   have hs2pr := regsPreserved_of_sym hsPresAuthLeaf s1 (hsAuthLeafSym.res.pc.eval s1 + ((base + 0x90#64) - 0x1000#64))
   refine ⟨s3, hstArg.trans hjal,
     by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide,

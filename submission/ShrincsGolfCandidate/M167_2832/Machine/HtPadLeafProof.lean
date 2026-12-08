@@ -24,11 +24,11 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 private def hplPro   : List (BitVec 32) := CODE_ht_pad_leaf.take 2
-private def hplPrf   : List (BitVec 32) := (CODE_ht_pad_leaf.drop 2).take 24
-private def hplZInit : List (BitVec 32) := (CODE_ht_pad_leaf.drop 27).take 4
-private def hplHashA : List (BitVec 32) := (CODE_ht_pad_leaf.drop 34).take 9
-private def hplHashB : List (BitVec 32) := (CODE_ht_pad_leaf.drop 43).take 10
-private def hplEp    : List (BitVec 32) := (CODE_ht_pad_leaf.drop 55).take 2
+private def hplPrf   : List (BitVec 32) := (CODE_ht_pad_leaf.drop 2).take 23
+private def hplZInit : List (BitVec 32) := (CODE_ht_pad_leaf.drop 26).take 3
+private def hplHashA : List (BitVec 32) := (CODE_ht_pad_leaf.drop 32).take 9
+private def hplHashB : List (BitVec 32) := (CODE_ht_pad_leaf.drop 41).take 10
+private def hplEp    : List (BitVec 32) := (CODE_ht_pad_leaf.drop 53).take 2
 
 shrincs_block hplProSym   := symRun {} hplPro   0x1000#64 6
 shrincs_block hplPrfSym   := symRun {} hplPrf   0x1000#64 30
@@ -52,7 +52,7 @@ private theorem hplPresHashB : regFilePreserved callerClob hplHashBSym.res.st.re
 private theorem hplPresEp    : regFilePreserved [.x1, .x2] hplEpSym.res.st.regs    = true := rfl
 private theorem hplMemZInit  : hplZInitSym.res.st.mem = [] := rfl
 private theorem hplMemEp     : hplEpSym.res.st.mem    = [] := rfl
-private theorem hplZLoopEq   : (CODE_ht_pad_leaf.drop 31).take 3 = CODE_zeroLoop := by decide
+private theorem hplZLoopEq   : (CODE_ht_pad_leaf.drop 29).take 3 = CODE_zeroLoop := by decide
 
 /-- Memory footprint modified by `ht_pad_leaf`: `HBUF/HOUT`, `WBUF`, and 16 B stack frame. -/
 def hplRange (sp : Word) : List (Nat × Nat) :=
@@ -67,8 +67,8 @@ theorem leafCall_spec {image : Image} {b : Word} (hc : HtLeafCode image b) (laye
     (hf : fetch image s = some (.base .ECALL)) (h5 : s.getReg .x5 = 0#64)
     (hv : hashArgumentsValid s = true) (hq : hashInput s = wireWotsLeaf layer tree lf ends)
     (hj : ∀ u : MachineState, u.pc = s.pc + 4#64 → fetch image u = some (.base (.JAL .x1 off)))
-    (hto : (s.pc + 4#64 + signExtend21 off = b + 0x20c8#64 ∧ s.getReg .x8 = BitVec.ofNat 64 layer) ∨
-      (s.pc + 4#64 + signExtend21 off = b + 0x20cc#64 ∧ s.getReg .x13 = BitVec.ofNat 64 layer))
+    (hto : (s.pc + 4#64 + signExtend21 off = b + 0x1b3c#64 ∧ s.getReg .x8 = BitVec.ofNat 64 layer) ∨
+      (s.pc + 4#64 + signExtend21 off = b + 0x1b40#64 ∧ s.getReg .x13 = BitVec.ofNat 64 layer))
     (m : Nat) (ha0 : s.getReg .x10 = ADDR_WBUF) (ha2 : s.getReg .x12 = ADDR_HOUT)
     (hb0 : s.getMem 0x1600#64 = packHdr0 0 KIND_WOTS_LEAF layer lf 0 0 m)
     (hb8 : s.getMem 0x1608#64 = BitVec.ofNat 64 tree) :
@@ -150,7 +150,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
     (s : MachineState) (sp : Word)
     (hsp_eq : s.getReg .x2 = sp)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
-    (hpc : s.pc = baseHnm + 0x400#64)
+    (hpc : s.pc = baseHnm + 0x384#64)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 layer)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 lf)
@@ -165,7 +165,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
         MemEqOutside (hplRange sp) s t ∧
         c.steps ≤ 217 ∧ c.cycles ≤ 218 + (7 + htLeafExtra layer) * ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 7 + htLeafExtra layer ∧ c.calls = 2 + htLeafExtra layer) := by
-  set base := baseHnm + 0x400#64 with hbase
+  set base := baseHnm + 0x384#64 with hbase
   have hcode : CodeAt image base CODE_ht_pad_leaf := hc.hpl
   have hsp16 : sp + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (sp.toNat - 16) := by
     apply BitVec.eq_of_toNat_eq
@@ -215,12 +215,12 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
   have hu0_12 : u0.getReg .x12 = BitVec.ofNat 64 lf    := by rw [hregPro .x12 (by decide), ha2]
   -- 1b. PRF query setup (`2..25`)
   have hsubPrf : CodeAt image (base + BitVec.ofNat 64 (4 * 2)) hplPrf := by
-    simpa [hplPrf] using CodeAt.sub hcode 2 24 (by decide)
+    simpa [hplPrf] using CodeAt.sub hcode 2 23 (by decide)
   have hoblPrf : hplPrfSym.res.obligs u0 := by
     dsimp only [Result.obligs, hplPrfSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
   have hstPrf := symRun_reloc hplPrfSym hplIndepPrf hsubPrf u0 hu0pc hoblPrf
   set u1 := hplPrfSym.res.st.toState u0 (hplPrfSym.res.pc.eval u0 + ((base + BitVec.ofNat 64 (4 * 2)) - 0x1000#64)) with hu1
-  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 26) := by
+  have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 25) := by
     simp only [hu1, SymState.toState_pc, hplPrfSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregPrf : RegsPreserved callerClob u0 u1 := SymState.regsPreserved hplPresPrf u0 _
   have hmemPrf : MemEqOutside [(0x1000, 0x1060)] u0 u1 := by
@@ -240,7 +240,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
   have hu1_14 : u1.getReg .x14 = BitVec.ofNat 64 tree  := by rw [hu1, SymState.toState_getReg]; exact hu0_11
   have hu1_15 : u1.getReg .x15 = BitVec.ofNat 64 lf    := by rw [hu1, SymState.toState_getReg]; exact hu0_12
   have hf_ec1 : fetch image u1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hcode 26 0x00000073#32 rfl u1 hu1pc, decode_ecall]
+    rw [CodeAt.fetch_at hcode 25 0x00000073#32 rfl u1 hu1pc, decode_ecall]
   have hv1 : hashArgumentsValid u1 = true :=
     hashArgumentsValid_of u1 ADDR_HBUF ADDR_HOUT 1 hu1_10 hu1_11 hu1_12 le_rfl (by decide) (by decide) (by decide) (by decide)
   have hq1 : hashInput u1 = wirePrfHt layer tree lf 0 skSeed := by
@@ -311,7 +311,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
     (fun v1 prf c1 hP1 _ => by
       obtain ⟨c1', ⟨rfl, _⟩, _, _⟩ := hP1
       set w1 := writeHash u1 prf with hw1
-      have hw1pc : w1.pc = base + BitVec.ofNat 64 (4 * 27) := by
+      have hw1pc : w1.pc = base + BitVec.ofNat 64 (4 * 26) := by
         rw [hw1, writeHash_pc, hu1pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide)
       have hw1_out := writeHash_getMem_words u1 prf
       rw [hu1_12] at hw1_out
@@ -323,24 +323,24 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
             hmemPro a (fun r hr => by simp at hr; subst hr; exact h2)]
         all_goals (rw [hu1_12]; intro heq; have := congrArg BitVec.toNat heq; simp [ADDR_HOUT] at this; omega)
       -- 2a. ZInit (`27..30`, 4 steps)
-      have hsubZI : CodeAt image (base + BitVec.ofNat 64 (4 * 27)) hplZInit := by
-        simpa [hplZInit] using CodeAt.sub hcode 27 4 (by decide)
+      have hsubZI : CodeAt image (base + BitVec.ofNat 64 (4 * 26)) hplZInit := by
+        simpa [hplZInit] using CodeAt.sub hcode 26 3 (by decide)
       have hstZI := symRun_reloc hplZInitSym hplIndepZInit hsubZI w1 hw1pc
         (by simp [Result.obligs, hplZInitSym.res, Oblig.all])
-      set u2 := hplZInitSym.res.st.toState w1 (hplZInitSym.res.pc.eval w1 + ((base + BitVec.ofNat 64 (4 * 27)) - 0x1000#64)) with hu2
-      have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 31) := by
+      set u2 := hplZInitSym.res.st.toState w1 (hplZInitSym.res.pc.eval w1 + ((base + BitVec.ofNat 64 (4 * 26)) - 0x1000#64)) with hu2
+      have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 29) := by
         simp only [hu2, SymState.toState_pc, hplZInitSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
       have hregZI : RegsPreserved callerClob w1 u2 := SymState.regsPreserved hplPresZInit w1 _
       have hmemZI : ∀ a, u2.getMem a = w1.getMem a := SymState.memEq_of_nil hplMemZInit w1 _
       -- 2b. Zero loop (`31..33`, 42 * 3 = 126 steps)
-      have hsubZL : CodeAt image (base + BitVec.ofNat 64 (4 * 31)) CODE_zeroLoop := by
-        simpa [hplZLoopEq] using CodeAt.sub hcode 31 3 (by decide)
+      have hsubZL : CodeAt image (base + BitVec.ofNat 64 (4 * 29)) CODE_zeroLoop := by
+        simpa [hplZLoopEq] using CodeAt.sub hcode 29 3 (by decide)
       obtain ⟨u3, hstZL, hu3pc, hregZL, hzero3, hmemZL⟩ :=
         zeroLoop_spec hsubZL 0x1630 0x1780 (by decide) (by decide) (by decide) (by decide)
           41 0x1630 (by decide) le_rfl (by decide) u2 hu2pc
           (by simp [hu2, hplZInitSym.res, RegFile.get, E.eval])
           (by simp [hu2, hplZInitSym.res, RegFile.get, E.eval])
-      have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 34) := by
+      have hu3pc' : u3.pc = base + BitVec.ofNat 64 (4 * 32) := by
         rw [hu3pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide)
       have hu3_12 : u3.getReg .x12 = ADDR_HOUT := by
         rw [hregZL .x12 (by decide), hu2, SymState.toState_getReg]; dsimp only [hplZInitSym.res, RegFile.get, E.eval]; rw [hw1, writeHash_getReg, hu1_12]
@@ -351,13 +351,13 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
       have hu3_15 : u3.getReg .x15 = BitVec.ofNat 64 lf := by
         rw [hregZL .x15 (by decide), hu2, SymState.toState_getReg]; dsimp only [hplZInitSym.res, RegFile.get, E.eval]; rw [hw1, writeHash_getReg, hu1_15]
       -- 2c. HashA (`34..42`, 9 steps: writes WBUF[0..8])
-      have hsubHA : CodeAt image (base + BitVec.ofNat 64 (4 * 34)) hplHashA := by
-        simpa [hplHashA] using CodeAt.sub hcode 34 9 (by decide)
+      have hsubHA : CodeAt image (base + BitVec.ofNat 64 (4 * 32)) hplHashA := by
+        simpa [hplHashA] using CodeAt.sub hcode 32 9 (by decide)
       have hoblHA : hplHashASym.res.obligs u3 := by
         dsimp only [Result.obligs, hplHashASym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
       have hstHA := symRun_reloc hplHashASym hplIndepHashA hsubHA u3 hu3pc' hoblHA
-      set u4a := hplHashASym.res.st.toState u3 (hplHashASym.res.pc.eval u3 + ((base + BitVec.ofNat 64 (4 * 34)) - 0x1000#64)) with hu4a
-      have hu4apc : u4a.pc = base + BitVec.ofNat 64 (4 * 43) := by
+      set u4a := hplHashASym.res.st.toState u3 (hplHashASym.res.pc.eval u3 + ((base + BitVec.ofNat 64 (4 * 32)) - 0x1000#64)) with hu4a
+      have hu4apc : u4a.pc = base + BitVec.ofNat 64 (4 * 41) := by
         simp only [hu4a, SymState.toState_pc, hplHashASym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
       have hregHA : RegsPreserved callerClob u3 u4a := SymState.regsPreserved hplPresHashA u3 _
       have hmemHA : MemEqOutside [(0x1600, 0x1610)] u3 u4a := by
@@ -370,14 +370,14 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
       have hu4a_10 : u4a.getReg .x10 = ADDR_WBUF := by rw [hu4a, SymState.toState_getReg]; rfl
       have hu4a_12 : u4a.getReg .x12 = ADDR_HOUT := by rw [hu4a, SymState.toState_getReg]; exact hu3_12
       -- 2d. HashB (`43..52`, 10 steps: loads HOUT[0..24], stores WBUF[16..40])
-      have hsubHB : CodeAt image (base + BitVec.ofNat 64 (4 * 43)) hplHashB := by
-        simpa [hplHashB] using CodeAt.sub hcode 43 10 (by decide)
+      have hsubHB : CodeAt image (base + BitVec.ofNat 64 (4 * 41)) hplHashB := by
+        simpa [hplHashB] using CodeAt.sub hcode 41 10 (by decide)
       have hoblHB : hplHashBSym.res.obligs u4a := by
         dsimp only [Result.obligs, hplHashBSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
         rw [hu4a_10, hu4a_12]; decide
       have hstHB := symRun_reloc hplHashBSym hplIndepHashB hsubHB u4a hu4apc hoblHB
-      set u4 := hplHashBSym.res.st.toState u4a (hplHashBSym.res.pc.eval u4a + ((base + BitVec.ofNat 64 (4 * 43)) - 0x1000#64)) with hu4
-      have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 53) := by
+      set u4 := hplHashBSym.res.st.toState u4a (hplHashBSym.res.pc.eval u4a + ((base + BitVec.ofNat 64 (4 * 41)) - 0x1000#64)) with hu4
+      have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 51) := by
         simp only [hu4, SymState.toState_pc, hplHashBSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
       have hregHB : RegsPreserved callerClob u4a u4 := SymState.regsPreserved hplPresHashB u4a _
       have hmemHB : MemEqOutside [(0x1610, 0x1630)] u4a u4 := by
@@ -397,7 +397,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
       have hu4_11 : u4.getReg .x11 = 384#64    := by rw [hu4, SymState.toState_getReg]; rfl
       have hu4_12 : u4.getReg .x12 = ADDR_HOUT := by rw [hu4, SymState.toState_getReg]; exact hu4a_12
       have hf_ec2 : fetch image u4 = some (.base .ECALL) := by
-        rw [CodeAt.fetch_at hcode 53 0x00000073#32 rfl u4 hu4pc, decode_ecall]
+        rw [CodeAt.fetch_at hcode 51 0x00000073#32 rfl u4 hu4pc, decode_ecall]
       have hv2 : hashArgumentsValid u4 = true :=
         hashArgumentsValid_of u4 ADDR_WBUF ADDR_HOUT 6 hu4_10 hu4_11 hu4_12 (by decide) (by decide) (by decide) (by decide) (by decide)
       set s0 := seedNode (prf.extractLsb' 0 128)
@@ -466,12 +466,12 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
       have hu4_13 : u4.getReg .x13 = BitVec.ofNat 64 layer := by
         rw [hu4, SymState.toState_getReg]; change u4a.getReg .x13 = _
         rw [hu4a, SymState.toState_getReg]; exact hu3_13
-      have hto : u4.pc + 4#64 + signExtend21 0x1bf4#21 = baseHnm + 0x20cc#64 := by
+      have hto : u4.pc + 4#64 + signExtend21 0x16ec#21 = baseHnm + 0x1b40#64 := by
         rw [hu4pc, hbase]; simp only [BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide)
       have hcall := leafCall_spec hc layer tree lf hly [s0, s1] u4 hf_ec2 hu4_5 hv2 hq2
-        (off := 0x1bf4#21)
+        (off := 0x16ec#21)
         (fun u hu => by
-          rw [CodeAt.fetch_at hcode 54 0x3f5010ef#32 rfl u
+          rw [CodeAt.fetch_at hcode 52 0x6ec010ef#32 rfl u
             (by rw [hu, hu4pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide))]; rfl)
         (Or.inr ⟨hto, hu4_13⟩) 0 hu4_10 hu4_12 hhdr hhdr8
       have hhash2 := SimRun.steps_then (hstZI.trans (hstZL.trans (hstHA.trans hstHB))) hcall
@@ -488,10 +488,10 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
           c2.blocks = 6 + htLeafExtra layer ∧ c2.calls = 1 + htLeafExtra layer)
         (fun u7 raw c2 hP2 _ => by
           obtain ⟨c2', ⟨hu7pc, hu7_10, hu7_11, hu7_12, hregC, hmemC, hcst, hccy, hcbl, hcca⟩, _, rfl⟩ := hP2
-          have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 55) := by
-            rw [hu7pc, hu4pc, show base + BitVec.ofNat 64 (4 * 53) + 4#64 + 4#64 = base + BitVec.ofNat 64 (4 * 55) from by
+          have hu7pc' : u7.pc = base + BitVec.ofNat 64 (4 * 53) := by
+            rw [hu7pc, hu4pc, show base + BitVec.ofNat 64 (4 * 51) + 4#64 + 4#64 = base + BitVec.ofNat 64 (4 * 53) from by
               simp only [BitVec.add_assoc]; exact congrArg (base + ·) (by decide)]
-            exact bv_ret_align hcode 55
+            exact bv_ret_align hcode 53
           have hmem_s_to_u7 : MemEqOutside (hplRange sp) s u7 := fun a ha => by
             have h0 := ha (0x1000, 0x1060) (by simp [hplRange])
             have h1 := ha (0x1600, 0x1780) (by simp [hplRange])
@@ -521,8 +521,8 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
                 (by rw [hu1_12]; exact hnot_out 2 (by decide))
                 (by rw [hu1_12]; exact hnot_out 3 (by decide)),
               hu1_ra]
-          have hsubEp : CodeAt image (base + BitVec.ofNat 64 (4 * 55)) hplEp := by
-            simpa [hplEp] using CodeAt.sub hcode 55 2 (by decide)
+          have hsubEp : CodeAt image (base + BitVec.ofNat 64 (4 * 53)) hplEp := by
+            simpa [hplEp] using CodeAt.sub hcode 53 2 (by decide)
           have hoblEp : hplEpSym.res.obligs u7 := by
             simp only [Result.obligs, hplEpSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu7_sp,
               BitVec.add_zero, and_true]
@@ -530,10 +530,10 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
               (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
               (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
           have hstEp := symRun_reloc hplEpSym hplIndepEp hsubEp u7 hu7pc' hoblEp
-          set u8 := hplEpSym.res.st.toState u7 (hplEpSym.res.pc.eval u7 + ((base + BitVec.ofNat 64 (4 * 55)) - 0x1000#64)) with hu8
-          have hu8pc : u8.pc = base + BitVec.ofNat 64 (4 * 57) := by
+          set u8 := hplEpSym.res.st.toState u7 (hplEpSym.res.pc.eval u7 + ((base + BitVec.ofNat 64 (4 * 53)) - 0x1000#64)) with hu8
+          have hu8pc : u8.pc = base + BitVec.ofNat 64 (4 * 55) := by
             simp only [hu8, SymState.toState_pc, hplEpSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-          have hret := Steps.of_ret hcode 57 rfl u8 hu8pc
+          have hret := Steps.of_ret hcode 55 rfl u8 hu8pc
           have hregEp : RegsPreserved [.x1, .x2] u7 u8 := SymState.regsPreserved hplPresEp u7 _
           have hmemEp : ∀ a, u8.getMem a = u7.getMem a := SymState.memEq_of_nil hplMemEp u7 _
           refine ⟨_, 3, 3, le_rfl, Steps.of_eq (hstEp.trans hret)

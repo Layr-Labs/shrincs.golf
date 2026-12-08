@@ -177,8 +177,8 @@ private theorem bs_mid_ow_spec {image : Image} (hc : BgsSignCode image)
       exact bv_reloc_off base 0x108#64 0x1008#64 0x110#64 (by decide)
     have hs3pr2 : RegsPreserved [.x14] s2 s3 := regsPreserved_of_sym bsPresMidOwB s2 _
     have hs3m2 : MemEqOutside [] s2 s3 := memEqOutside_of_sym_empty bsMemMidOwB s2 _
-    have hjal := bs_jal hc.bgsSign 68 0xa6dff0ef#32 0x1ffa6c#21 rfl rfl s3 hs3pc
-    set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1ffa6c#21)
+    have hjal := bs_jal hc.bgsSign 68 0xaa1ff0ef#32 0x1ffaa0#21 rfl rfl s3 hs3pc
+    set s4 := (s3.setReg .x1 (s3.pc + 4#64)).setPC (s3.pc + signExtend21 0x1ffaa0#21)
     have hs4pc : s4.pc = SG_PC_bgs_build_owner := by dsimp only [s4, MachineState.setPC]; rw [hs3pc]; decide
     have hs4_ra : s4.getReg .x1 = base + 0x114#64 := by
       dsimp only [s4]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs3pc]; decide
@@ -399,8 +399,8 @@ private theorem bs_mid_loop_spec {image : Image} (hc : BgsSignCode image)
       exact bv_reloc_off base 0xa0#64 0x1020#64 0xc0#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresMidPre s _
     have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemMidPre s _
-    have hjal := bs_jal hc.bgsSign 48 0x4b1000ef#32 0xcb0#21 rfl rfl s1 hs1pc
-    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xcb0#21)
+    have hjal := bs_jal hc.bgsSign 48 0x3f5000ef#32 0xbf4#21 rfl rfl s1 hs1pc
+    set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xbf4#21)
     have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
     have hs2_ra : s2.getReg .x1 = base + 0xc4#64 := by
       dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

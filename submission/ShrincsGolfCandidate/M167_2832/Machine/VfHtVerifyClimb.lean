@@ -90,7 +90,7 @@ def hvClimbFinishClob : List Reg :=
 
 theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x11c4#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 160 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (ly tree lf : Nat) (p : ParsedSig) (auth0 authTop leafM : Node)

@@ -1079,28 +1079,28 @@ theorem rd_call {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 
 /-! ### The decoder in the sign image -/
 
-theorem codeAt_SG_rodec : CodeAt signImage 0x35b8#64 rodecCode := by
+theorem codeAt_SG_rodec : CodeAt signImage 0x3468#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2414).take 28 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 28 (signImage.code.drop 2414)
+  have h : (signImage.code.drop 2330).take 28 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 28 (signImage.code.drop 2330)
 
 /-- `j build_l3_heap` (`0x1828`). -/
-theorem codeAt_SG_rodecTail : CodeAt signImage 0x3628#64 [0xa00fe06f#32] := by
+theorem codeAt_SG_rodecTail : CodeAt signImage 0x34d8#64 [0xb18fe06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2442).take 1 = [0xa00fe06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 2442)
+  have h : (signImage.code.drop 2358).take 1 = [0xb18fe06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 2358)
 
 /-! ### The decoder in the verify image -/
 
-theorem codeAt_VF_rodec : CodeAt verifyImage 0x29ac#64 rodecCode := by
+theorem codeAt_VF_rodec : CodeAt verifyImage 0x28a0#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1643).take 28 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 28 (verifyImage.code.drop 1643)
+  have h : (verifyImage.code.drop 1576).take 28 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 28 (verifyImage.code.drop 1576)
 
 /-- `j unpack_sig` (`0x1ccc`). -/
-theorem codeAt_VF_rodecTail : CodeAt verifyImage 0x2a1c#64 [0xab0ff06f#32] := by
+theorem codeAt_VF_rodecTail : CodeAt verifyImage 0x2910#64 [0xbb0ff06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1671).take 1 = [0xab0ff06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1671)
+  have h : (verifyImage.code.drop 1604).take 1 = [0xbb0ff06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1604)
 
 end ShrincsGolfCandidate.M167_2832.Machine.Rodec

@@ -73,7 +73,7 @@ private theorem take144_prod : (smallRadList.take 144).prod = smallHeadList.prod
 
 /-- Pass `[99..104]` for digit `144 + j`. -/
 private theorem us_mix_step {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_unpack_sig) (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hcode : CodeAt image base CODE_unpack_sig) (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat)
     (j : Nat) (hj : j < 37) (s : MachineState)
     (hlimbs : LimbsInMem s 8 (v0 / (smallRadList.take (144 + j)).prod))
@@ -99,13 +99,13 @@ private theorem us_mix_step {image : Image} {base : Word}
   have hmemN : ∀ a, u3.getMem a = s.getMem a := SymState.memEq_of_nil utMemPre s _
   have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 101) := by
     simp only [hu3, SymState.toState_pc, utSymPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf : fetch image u3 = some (.base (.JAL .x1 0x1ffe2c#21)) := by
-    rw [CodeAt.fetch_at hcode 101 0xe2dff0ef#32 (by decide) u3 hu3pc]; rfl
+  have hf : fetch image u3 = some (.base (.JAL .x1 0x1ffe4c#21)) := by
+    rw [CodeAt.fetch_at hcode 101 0xe4dff0ef#32 (by decide) u3 hu3pc]; rfl
   have hjal := Steps.of_jal_ra hf
-  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ffe2c#21) with hu4
-  have hu4pc : u4.pc = base - 0x40#64 := by
-    change u3.pc + signExtend21 0x1ffe2c#21 = base - 0x40#64
-    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 101) + signExtend21 0x1ffe2c#21 = -0x40#64 by decide,
+  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1ffe4c#21) with hu4
+  have hu4pc : u4.pc = base - 0x20#64 := by
+    change u3.pc + signExtend21 0x1ffe4c#21 = base - 0x20#64
+    rw [hu3pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 101) + signExtend21 0x1ffe4c#21 = -0x20#64 by decide,
       ← sub_eq_add_neg]
   set curV := v0 / (smallRadList.take (144 + j)).prod with hcurV
   have hregJ : RegsPreserved [.x1] u3 u4 := fun r hr => by
@@ -176,7 +176,7 @@ private theorem us_mix_step {image : Image} {base : Word}
 
 /-- Loop `[99..104]`: digits `144 + j .. 180`, 8 limbs. -/
 private theorem us_mix_loop {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_unpack_sig) (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hcode : CodeAt image base CODE_unpack_sig) (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) :
     ∀ (rem j : Nat) (_hjr : j + (rem + 1) = 37) (s : MachineState),
       LimbsInMem s 8 (v0 / (smallRadList.take (144 + j)).prod) →
@@ -222,7 +222,7 @@ def usTailClob : List Reg := [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x18, .x28, .
 /-- `CODE_unpack_sig[98..104]`: digits `144..180`, then the limbs hold the quotient by the full radix product. -/
 theorem us_mix_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) (s : MachineState)
     (hlimbs : LimbsInMem s 8 (v0 / (smallHeadList.prod * 141 ^ 5 * 134 ^ 128)))
     (hdigs : SmallDigsInMem s (FracCodec.decode smallRadList v0) 144)

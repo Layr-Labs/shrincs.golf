@@ -73,18 +73,18 @@ private theorem usMem167Chk3  : usSym167Chk3.res.st.mem  = [] := rfl
 private theorem usMem167Chk4  : usSym167Chk4.res.st.mem  = [] := rfl
 private theorem usMem167SetA0 : usSym167SetA0.res.st.mem = [] := rfl
 
-private theorem us_jal_18 : CODE_unpack_sig[18]? = some 0xea1ff0ef#32 := by decide
-private theorem us_jal_37 : CODE_unpack_sig[37]? = some 0xf2dff0ef#32 := by decide
-private theorem us_jal_83 : CODE_unpack_sig[83]? = some 0xe75ff0ef#32 := by decide
+private theorem us_jal_18 : CODE_unpack_sig[18]? = some 0xec1ff0ef#32 := by decide
+private theorem us_jal_37 : CODE_unpack_sig[37]? = some 0xf4dff0ef#32 := by decide
+private theorem us_jal_83 : CODE_unpack_sig[83]? = some 0xe95ff0ef#32 := by decide
 
-private theorem dec_jal_18 : decodeInstruction 0xea1ff0ef#32 = some (.base (.JAL .x1 0x1ffea0#21)) := rfl
-private theorem dec_jal_37 : decodeInstruction 0xf2dff0ef#32 = some (.base (.JAL .x1 0x1fff2c#21)) := rfl
-private theorem dec_jal_83 : decodeInstruction 0xe75ff0ef#32 = some (.base (.JAL .x1 0x1ffe74#21)) := rfl
+private theorem dec_jal_18 : decodeInstruction 0xec1ff0ef#32 = some (.base (.JAL .x1 0x1ffec0#21)) := rfl
+private theorem dec_jal_37 : decodeInstruction 0xf4dff0ef#32 = some (.base (.JAL .x1 0x1fff4c#21)) := rfl
+private theorem dec_jal_83 : decodeInstruction 0xe95ff0ef#32 = some (.base (.JAL .x1 0x1ffe94#21)) := rfl
 
 /-- Loop `[16..22]` loading limbs `0..39` (40 × 4 B LE via `load_le_bytes`). -/
 theorem us_load_limbs_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
+    (hllb : CodeAt image (base - 0xf8#64) CODE_load_le_bytes)
     (hbase4 : base.toNat % 4 = 0) (raw : Sig) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 40) (s : MachineState),
       readBuffer s 80 S_BYTES = raw →
@@ -130,13 +130,13 @@ theorem us_load_limbs_loop {image : Image} {base : Word}
     have hmemP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil usMemLoadPre s _
     have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 18) := by
       simp only [hu1, SymState.toState_pc, usSymLoadPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1ffea0#21)) := by
+    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1ffec0#21)) := by
       rw [CodeAt.fetch_at hcode 18 _ us_jal_18 u1 hu1pc, dec_jal_18]
     have hjal := Steps.of_jal_ra hf_jal
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffea0#21) with hu2
-    have hu2pc : u2.pc = base - 0x118#64 := by
-      change u1.pc + signExtend21 0x1ffea0#21 = base - 0x118#64
-      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 18) + signExtend21 0x1ffea0#21 = -0x118#64 by decide,
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffec0#21) with hu2
+    have hu2pc : u2.pc = base - 0xf8#64 := by
+      change u1.pc + signExtend21 0x1ffec0#21 = base - 0xf8#64
+      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 18) + signExtend21 0x1ffec0#21 = -0xf8#64 by decide,
         ← sub_eq_add_neg]
     obtain ⟨u3, hstL, hu3pc, hu3_10, hregL, hmemL⟩ :=
       loadLeBytes_spec hllb u2 hu2pc (BitVec.ofNat 64 (0xaa2 + 4 * k)) 4 (by decide) (by decide)
@@ -254,7 +254,7 @@ theorem us_load_limbs_loop {image : Image} {base : Word}
 /-- Loop `[33..42]` extracting the 11 head digits via `RO_SMALL_HEAD[0..10]` at `n = 41`. -/
 theorem us_head_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 11) (s : MachineState),
       RodataAt s →
@@ -307,13 +307,13 @@ theorem us_head_loop {image : Image} {base : Word}
     have hmemP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil usMemHeadPre s _
     have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 37) := by
       simp only [hu1, SymState.toState_pc, usSymHeadPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1fff2c#21)) := by
+    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1fff4c#21)) := by
       rw [CodeAt.fetch_at hcode 37 _ us_jal_37 u1 hu1pc, dec_jal_37]
     have hjal := Steps.of_jal_ra hf_jal
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1fff2c#21) with hu2
-    have hu2pc : u2.pc = base - 0x40#64 := by
-      change u1.pc + signExtend21 0x1fff2c#21 = base - 0x40#64
-      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 37) + signExtend21 0x1fff2c#21 = -0x40#64 by decide,
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1fff4c#21) with hu2
+    have hu2pc : u2.pc = base - 0x20#64 := by
+      change u1.pc + signExtend21 0x1fff4c#21 = base - 0x20#64
+      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 37) + signExtend21 0x1fff4c#21 = -0x20#64 by decide,
         ← sub_eq_add_neg]
     have hradB := smallHeadRad_bounds k hk
     obtain ⟨u3, hstD, hu3pc, hu3_10, hlimbs3, hregD, hmemD⟩ :=
@@ -612,7 +612,7 @@ def cyc167 (k : Nat) : Nat := 55 + 14 * nl167 k
 /-- Loop `[69..97]` extracting `32 × 4 = 128` base-134 digits (`16..143`) with 4-tier limb shrinkage. -/
 theorem us_167_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
+    (hdml : CodeAt image (base - 0x20#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) (hv0 : v0 < 2 ^ 1288) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 32) (s : MachineState),
       LimbsInMem s (nl167 k) (v0 / (smallHeadList.prod * 141 ^ 5 * 134 ^ (4 * k))) →
@@ -671,13 +671,13 @@ theorem us_167_loop {image : Image} {base : Word}
     intro k hk s hlimbs hdigs hpc hx8 hx9 hx18 hx20
     obtain ⟨u1, stSel, hstSel_le, hstSel, hu1pc, hu1_10, hu1_11, hregSel, hmemSel⟩ :=
       us167_select_nl hcode k hk s hpc hx8 hx20
-    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1ffe74#21)) := by
+    have hf_jal : fetch image u1 = some (.base (.JAL .x1 0x1ffe94#21)) := by
       rw [CodeAt.fetch_at hcode 83 _ us_jal_83 u1 hu1pc, dec_jal_83]
     have hjal := Steps.of_jal_ra hf_jal
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffe74#21) with hu2
-    have hu2pc : u2.pc = base - 0x40#64 := by
-      change u1.pc + signExtend21 0x1ffe74#21 = base - 0x40#64
-      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 83) + signExtend21 0x1ffe74#21 = -0x40#64 by decide,
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1ffe94#21) with hu2
+    have hu2pc : u2.pc = base - 0x20#64 := by
+      change u1.pc + signExtend21 0x1ffe94#21 = base - 0x20#64
+      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 83) + signExtend21 0x1ffe94#21 = -0x20#64 by decide,
         ← sub_eq_add_neg]
     have hnlB := hnl_bounds k hk
     set curV := v0 / (smallHeadList.prod * 141 ^ 5 * 134 ^ (4 * k))

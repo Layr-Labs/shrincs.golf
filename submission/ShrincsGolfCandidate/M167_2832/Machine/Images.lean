@@ -2,11 +2,11 @@ import ShrincsGolfCandidate.M167_2832.Machine.ImagesData
 import ShrincsGolfCandidate.M167_2832.Machine.ImagesSign
 
 /-!
-# `M167_2832` RV64IM Program Images (`S = 2803 B`; `A = 16170 B`)
+# `M167_2832` RV64IM Program Images (`S = 2803 B`; `A = 16220 B`)
 
 - `keygenImage`: 145 instructions (580 B).
-- `verifyImage`: 1539 instructions (6156 B) + 653 B data stream (6809 B), decoded by `rodec` (`Rodec.lean`).
-- `signImage`:   2045 instructions (8180 B; 29 shared save/restore words at the end) + the same 653 B (8833 B).
+- `verifyImage`: 1539 instructions (6156 B) + 652 B data stream (6808 B), decoded by `rodec` (`Rodec.lean`).
+- `signImage`:   2045 instructions (8180 B; 29 shared save/restore words at the end) + the same 652 B (8832 B).
 - `dataBase`: `0xfffd70` for both.
 -/
 
@@ -34,15 +34,15 @@ theorem layout_offsets : submission.layout =
     { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem keygen_byteSize : keygenImage.byteSize = 580 := by decide +kernel
-theorem verify_byteSize : verifyImage.byteSize = 6809 := by decide +kernel
-theorem sign_byteSize   : signImage.byteSize   = 8781 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6808 := by decide +kernel
+theorem sign_byteSize   : signImage.byteSize   = 8832 := by decide +kernel
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 16170 := by
+    (submission.image .verify).byteSize = 16220 := by
   have h1 : (submission.image .keygen).byteSize = 580 := keygen_byteSize
-  have h2 : (submission.image .sign).byteSize   = 8781 := sign_byteSize
-  have h3 : (submission.image .verify).byteSize = 6809 := verify_byteSize
+  have h2 : (submission.image .sign).byteSize   = 8832 := sign_byteSize
+  have h3 : (submission.image .verify).byteSize = 6808 := verify_byteSize
   omega
 
 theorem dataBase_verify : Riscv.dataBase verifyImage = 0xfffd70 := by decide +kernel

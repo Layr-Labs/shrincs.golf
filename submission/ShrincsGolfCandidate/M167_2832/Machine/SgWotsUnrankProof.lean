@@ -576,7 +576,7 @@ theorem unrankWotsMitM_spec {image : Image}
     rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
   -- 1. Prologue (`0..1`): `addi sp,sp,-112 ; jal t0,save[0]`
   obtain ⟨s1, hstP, hs1pc0, hs1_sp0, _, hs1r, hs1sl, hs1mem⟩ :=
-    milli_pro hm hcode 0 (by decide) 0xf90#12 0x1228#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+    milli_pro hm hcode 0 (by decide) 0xf90#12 0x1248#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
       s hpc
       (by rw [hseN, hspN0]; omega) (by rw [hseN, hspN0]; omega)
   set base := SG_PC_unrank_wots_mitm
@@ -622,7 +622,7 @@ theorem unrankWotsMitM_spec {image : Image}
   have hsB_sp' : sB.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 112) := hsB_sp.trans hs1_sp
   have hspBN : (sB.getReg .x2).toNat = sp.toNat - 112 := by rw [hsB_sp', bv_ofNat_toNat_of_lt (by omega)]
   obtain ⟨t, hstE, htpc, ht2, _, htld, htpres, htm⟩ :=
-    milli_epi hm hcode 0 (by decide) 215 0x070#12 0xf04#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) sB
+    milli_epi hm hcode 0 (by decide) 215 0x070#12 0xf24#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) sB
       (hsBpc.trans rfl) (by rw [hspBN]; omega) (by rw [hspBN]; omega)
   have hsB_slot : ∀ i, i < 13 → sB.getMem (BitVec.ofNat 64 (sp.toNat - (16 + 8 * i))) = s.getReg (milliReg i) :=
     fun i hi => (hsBm1 _ (by

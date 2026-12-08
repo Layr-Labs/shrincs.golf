@@ -603,7 +603,7 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
             ADDR_HBUF, h4192, h4200, h48, h56, h64, h72, TAG_H_MSG] <;> rfl
       have hpreHash := SimRun.steps_then (((hstJU.trans hstU).trans hstB1).trans hstHM)
         (SimRun.of_hash hf_ec hs3_5 hv_ec hq_ec)
-      refine SimRun.conseq (m₁ := (5982 + stU + 1 + 22 + 1) + 180000) ?_
+      refine SimRun.conseq (m₁ := (5980 + stU + 1 + 22 + 1) + 180000) ?_
         (by omega) (fun _ _ _ h _ => h)
       exact SimRun.bind_flat hpreHash (m₂ := 180000) (fun s4 hAns c1 hP1 _ => by
         obtain ⟨c1', ⟨rfl, rfl⟩, _, hc1_eq⟩ := hP1

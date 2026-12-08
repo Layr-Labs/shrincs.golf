@@ -120,7 +120,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
       bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val (r0.1.map Prod.fst) [] >>= fun rM =>
         let topSib := rM.1.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
         pure ((rM.1.getD 0 0, rM.1.getD 1 0), r11.2.1.getD 0, r0.2.2 ++ rMid.2, rM.2 ++ [topSib]))
-    (m₂ := 24615010 + (180200 + (7 + 3 * 696 + 30)))
+    (m₂ := 24615010 + (180200 + (7 + 3 * 680 + 30)))
     (P₂ := fun _ _ _ t res c2 =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ t.getReg .x2 = sp ∧
       t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
@@ -129,8 +129,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
       MemEqOutside (bgsSignRange sp) s t ∧
-      c2.steps ≤ 24615010 + 180200 + 7 + 3 * 696 + 30 ∧
-      c2.cycles ≤ 108840010 + 865000 + 7 + 3 * (718 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
+      c2.steps ≤ 24615010 + 180200 + 7 + 3 * 680 + 30 ∧
+      c2.cycles ≤ 108840010 + 865000 + 7 + 3 * (702 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
     (fun s2 r11 _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hs2pr1, hs2m1, hs2r11, ⟨g11, hg11, hs2g11⟩, hs2e11, _, _⟩, _, rfl⟩ := hP2
       have hs2m_s : MemEqOutside (bgsSignRange sp) s s2 := (hs1m.sgWeaken hw_p).trans (hs2m1.sgWeaken hw_r11)
@@ -157,7 +157,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
           bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val (r0.1.map Prod.fst) [] >>= fun rM =>
             let topSib := rM.1.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
             pure ((rM.1.getD 0 0, rM.1.getD 1 0), r11.2.1.getD 0, r0.2.2 ++ rMid.2, rM.2 ++ [topSib]))
-        (m₂ := 180200 + (7 + 3 * 696 + 30))
+        (m₂ := 180200 + (7 + 3 * 680 + 30))
         (P₂ := fun _ _ _ t res c3 =>
           t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ t.getReg .x2 = sp ∧
           t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
@@ -166,8 +166,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
           MemEqOutside (bgsSignRange sp) s t ∧
-          c3.steps ≤ 180200 + 7 + 3 * 696 + 30 ∧
-          c3.cycles ≤ 865000 + 7 + 3 * (718 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
+          c3.steps ≤ 180200 + 7 + 3 * 680 + 30 ∧
+          c3.cycles ≤ 865000 + 7 + 3 * (702 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
         (fun s3 rMid _ hP3 _ => by
           obtain ⟨hs3pc, hs3pr2, hs3_8, hs3m2, hs3r1, hs3eMid, _, _⟩ := hP3
           have hs3m_s : MemEqOutside (bgsSignRange sp) s s3 := hs2m_s.trans (hs3m2.sgWeaken hw_mid)
@@ -199,7 +199,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
               bgsMerkleReduceM gd.posNat (BGS_U_LOG - 1) 0 gd.uInit.val (r0.1.map Prod.fst) [] >>= fun rM =>
                 let topSib := rM.1.getD ((gd.uInit.val / 2 ^ (BGS_U_LOG - 1)) ^^^ 1) 0
                 pure ((rM.1.getD 0 0, rM.1.getD 1 0), r11.2.1.getD 0, r0.2.2 ++ rMid.2, rM.2 ++ [topSib]))
-            (m₂ := 7 + 3 * 696 + 30)
+            (m₂ := 7 + 3 * 680 + 30)
             (P₂ := fun _ _ _ t res c4 =>
               t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ t.getReg .x2 = sp ∧
               t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
@@ -208,8 +208,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
               NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
               NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
               MemEqOutside (bgsSignRange sp) s t ∧
-              c4.steps ≤ 7 + 3 * 696 + 30 ∧
-              c4.cycles ≤ 7 + 3 * (718 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
+              c4.steps ≤ 7 + 3 * 680 + 30 ∧
+              c4.cycles ≤ 7 + 3 * (702 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
             (fun s4 r0 _ hP4 _ => by
               obtain ⟨hs4pc, hs4pr3, hs4_18, hs4_23, hs4m3, hs4top, hs4e0, _, _⟩ := hP4
               have hs4m_s : MemEqOutside (bgsSignRange sp) s s4 := hs3m_s.trans (hs4m3.sgWeaken hw_r0)
@@ -261,8 +261,8 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
                   NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 5)) 46 res.2.2.1 ∧
                   NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
                   MemEqOutside (bgsSignRange sp) s t ∧
-                  c4.steps ≤ 7 + 3 * 696 + 30 ∧
-                  c4.cycles ≤ 7 + 3 * (718 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
+                  c4.steps ≤ 7 + 3 * 680 + 30 ∧
+                  c4.cycles ≤ 7 + 3 * (702 + 16 * ORACLE_QUERY_RISCV_CYCLES) + 30)
                 (fun s6 res c6 hP6 _ => by
                   obtain ⟨rM, ⟨c6', ⟨hs6pc, hs6pr5, hs6m5, hs6top2, hs6auth3, hst6, hcyc6⟩, _, rfl⟩, rfl⟩ := hP6
                   have hs6_keep : ∀ r, r ∈ [.x2, .x3, .x4, .x25, .x26, .x27] → s6.getReg r = s1.getReg r := fun r hr => by

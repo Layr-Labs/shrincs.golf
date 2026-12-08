@@ -442,7 +442,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
     SimRun image s (bgsRound11LeavesM skSeed pos owner activeLeaf d2 2 [] none)
       2270
       (fun t res c =>
-        t.pc = SG_PC_bgs_build_owner + 0x220#64 ∧
+        t.pc = SG_PC_bgs_build_owner + 0x234#64 ∧
         t.getReg .x22 = 4#64 ∧
         RegsPreserved bboLeafClob s t ∧
         MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -490,7 +490,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
       pure ([p0.1, p0.2.1, p1.1, p1.2.1], p1.2.2.orElse (fun _ => p0.2.2)))
     (m₂ := 1132)
     (P₂ := fun _ p0 _ t res c2 =>
-      t.pc = base + 0x220#64 ∧
+      t.pc = base + 0x234#64 ∧
       t.getReg .x22 = 4#64 ∧
       RegsPreserved bboLeafClob s t ∧
       MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -513,7 +513,7 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
       have hp1_m := hp1.map (fun p1 => ([p0.1, p0.2.1, p1.1, p1.2.1], p1.2.2.orElse (fun _ => p0.2.2)))
       have hfin := hp1_m.then_steps_var (M := 2)
         (Q := fun t res c2 =>
-          t.pc = base + 0x220#64 ∧
+          t.pc = base + 0x234#64 ∧
           t.getReg .x22 = 4#64 ∧
           RegsPreserved bboLeafClob s t ∧
           MemEqOutside (bboR11Range sp' activeLeaf.isSome) s t ∧
@@ -527,9 +527,9 @@ theorem bbo_r11_leaves_spec {image : Image} (hc : BgsOwnerCode image)
           simp only [show ¬ (1 = 0) by decide, ↓reduceIte] at hs2pc
           have hblkD := symRun_reloc bboR11DoneSym bboIndepR11Done (CodeAt.sub hc.bbo 107 2 (by decide)) s2 hs2pc (by trivial)
           set t := bboR11DoneSym.res.st.toState s2 (bboR11DoneSym.res.pc.eval s2 + ((base + 0x1ac#64) - 0x1000#64))
-          have htpc : t.pc = base + 0x220#64 := by
+          have htpc : t.pc = base + 0x234#64 := by
             rw [SymState.toState_pc]; dsimp only [bboR11DoneSym.res, E.eval]
-            exact bv_reloc_off base 0x1ac#64 0x1074#64 0x220#64 (by decide)
+            exact bv_reloc_off base 0x1ac#64 0x1088#64 0x234#64 (by decide)
           have htm2 : MemEqOutside [] s2 t := memEqOutside_of_sym_empty bboMemR11Done s2 _
           have htpr : RegsPreserved bboLeafClob s t :=
             (hs1pr.sgComp hs2pr1).sgComp ((regsPreserved_of_sym bboPresR11Done s2 _).sgWeaken (by decide))

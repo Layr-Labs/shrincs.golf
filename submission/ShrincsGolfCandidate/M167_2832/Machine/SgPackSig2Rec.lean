@@ -364,7 +364,7 @@ theorem ps2_rec {image : Image} (hc : PackSig2Code image)
     rw [hs2, SymState.toState_getReg]; rfl
   -- 2. `jal ra, store_le_bytes` (8 bytes)
   obtain ⟨s3, hst2, hs3pc, hs3_10, hs3pr, hs3m, hs3b, hs3bo⟩ :=
-    ps2_call_slb hc 92 0xac4ff0ef#32 0x1ff2c4#21 rfl rfl (by decide) s2 hs2pc ptr (s.getMem src) 8
+    ps2_call_slb hc 92 0xaa4ff0ef#32 0x1ff2a4#21 rfl rfl (by decide) s2 hs2pc ptr (s.getMem src) 8
       (by decide) le_rfl hlo (by omega)
       ((hs2pr .x10 (by decide)).trans ((hs1r .x10 (by decide)).trans h10)) hs2_11 hs2_12
   have hs3_20 : s3.getReg .x20 = src :=
@@ -394,7 +394,7 @@ theorem ps2_rec {image : Image} (hc : PackSig2Code image)
   have hs4_10 : s4.getReg .x10 = BitVec.ofNat 64 (ptr + 8) := (hs4pr .x10 (by decide)).trans hs3_10
   -- 4. `jal ra, store_le_bytes` (`s0` bytes)
   obtain ⟨s5, hst4, hs5pc, hs5_10, hs5pr, hs5m, hs5b, hs5bo⟩ :=
-    ps2_call_slb hc 96 0xab4ff0ef#32 0x1ff2b4#21 rfl rfl (by decide) s4 hs4pc (ptr + 8) (s.getMem (src + 8#64)) n
+    ps2_call_slb hc 96 0xa94ff0ef#32 0x1ff294#21 rfl rfl (by decide) s4 hs4pc (ptr + 8) (s.getMem (src + 8#64)) n
       hn1 hn8 (by omega) (by omega) hs4_10 hs4_11 hs4_12
   -- 5. `jalr zero, 0(t6)`
   have hf97 : fetch image s5 = some (.base (.JALR .x0 .x31 0#12)) := by

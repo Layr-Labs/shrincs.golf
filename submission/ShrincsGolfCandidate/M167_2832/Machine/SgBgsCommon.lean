@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
-import ShrincsGolfCandidate.M167_2832.Machine.SgOutline
 import ShrincsGolfCandidate.M167_2832.Machine.HtLeafProof
 import ShrincsGolfCandidate.M167_2832.Machine.SgMilli
 
@@ -41,11 +40,10 @@ structure BgsOwnerCode (image : Image) : Prop where
   bbo  : CodeAt image SG_PC_bgs_build_owner CODE_bgs_build_owner
   top2 : CodeAt image SG_PC_bbo_top2 CODE_bbo_top2
   milli : CodeAt image SgMilli.SG_PC_milli SgMilli.CODE_milli
-  ld6 : CodeAt image MemPreds.SG_PC_ld6 MemPreds.CODE_ld6
 
 theorem bgsOwnerCode_SG : BgsOwnerCode signImage :=
   ⟨codeAt_SG_hout_node_c1, codeAt_SG_rep_nodem, codeAt_SG_hash_merge_m,
-   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner, codeAt_SG_bbo_top2, SgMilli.codeAt_SG_milli, MemPreds.codeAt_SG_ld6⟩
+   codeAt_SG_run_chain, codeAt_SG_bgs_build_owner, codeAt_SG_bbo_top2, SgMilli.codeAt_SG_milli⟩
 
 theorem bgsAccessValid8 {a : Word} (hhi : a.toNat + 8 ≤ MEMORY_BYTES) (hal : a.toNat % 8 = 0) :
     accessValid a 8 = true :=
@@ -559,10 +557,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
       rw [SymState.toState_getReg]; dsimp only [bboR11Act0Sym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
       rw [hs3m _ (by simp), hd2_4688, show (19#64 : Word) = BitVec.ofNat 64 19 from rfl, bv_ofNat_sub hd2 (by decide)]
     -- jal ra, run_chain (`89`)
-    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 76 0x9bcff0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1ff1bc#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1ff1bc#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1ff1bc#21 = _; rw [hs4pc]; decide
+    have hcall1 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 76 0x9a8ff0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1ff1a8#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1ff1a8#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1ff1a8#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x134#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -633,10 +631,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
           · rw [SymState.toState_getMem]; dsimp only [bboR11Act1Sym.res]
             rw [sgMemEval_cons_eq (by dsimp only [Addr.eval]; decide)]; exact hs6_12
         -- jal ra, run_chain (`99`)
-        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 86 0x994ff0ef#32 rfl s7 hs7pc]; rfl :
-          fetch image s7 = some (.base (.JAL .x1 0x1ff194#21)))
-        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1ff194#21)
-        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1ff194#21 = _; rw [hs7pc]; decide
+        have hcall2 := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 86 0x980ff0ef#32 rfl s7 hs7pc]; rfl :
+          fetch image s7 = some (.base (.JAL .x1 0x1ff180#21)))
+        set s8 := (s7.setReg .x1 (s7.pc + 4#64)).setPC (s7.pc + signExtend21 0x1ff180#21)
+        have hs8pc : s8.pc = SG_PC_run_chain := by change s7.pc + signExtend21 0x1ff180#21 = _; rw [hs7pc]; decide
         have hs8_ra : s8.getReg .x1 = base + 0x15c#64 := by change s7.pc + 4#64 = _; rw [hs7pc]; decide
         have hs8_r : ∀ r : Reg, r ≠ .x1 → s8.getReg r = s7.getReg r := fun r hr => by
           change ((s7.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -741,10 +739,10 @@ theorem bbo_r11_one_j {image : Image} (hc : BgsOwnerCode image)
     have hs4m : MemEqOutside [] s s4 := hs3m.trans (memEqOutside_of_sym_empty bboMemR11Full s3 _)
     have hs4pr3 : RegsPreserved [.x13, .x14, .x15, .x16, .x17] s3 s4 := regsPreserved_of_sym bboPresR11Full s3 _
     have hs4pr : RegsPreserved bboR11JClob s s4 := (hs3pr.sgWeaken (by decide)).sgComp (hs4pr3.sgWeaken (by decide))
-    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 93 0x978ff0ef#32 rfl s4 hs4pc]; rfl :
-      fetch image s4 = some (.base (.JAL .x1 0x1ff178#21)))
-    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1ff178#21)
-    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1ff178#21 = _; rw [hs4pc]; decide
+    have hcall := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 93 0x964ff0ef#32 rfl s4 hs4pc]; rfl :
+      fetch image s4 = some (.base (.JAL .x1 0x1ff164#21)))
+    set s5 := (s4.setReg .x1 (s4.pc + 4#64)).setPC (s4.pc + signExtend21 0x1ff164#21)
+    have hs5pc : s5.pc = SG_PC_run_chain := by change s4.pc + signExtend21 0x1ff164#21 = _; rw [hs4pc]; decide
     have hs5_ra : s5.getReg .x1 = base + 0x178#64 := by change s4.pc + 4#64 = _; rw [hs4pc]; decide
     have hs5_r : ∀ r : Reg, r ≠ .x1 → s5.getReg r = s4.getReg r := fun r hr => by
       change ((s4.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]

@@ -68,7 +68,7 @@ def BL3_LEAF_STEPS  : Nat := 26192
 def BL3_LEAF_CYCLES : Nat := 8633 + (462 + 22 * ORACLE_QUERY_RISCV_CYCLES) * 42 + 8 * ORACLE_QUERY_RISCV_CYCLES
 
 /-- Total `build_l3_heap` step/cycle upper bounds. -/
-def BL3_MAX_STEPS  : Nat := 512 * BL3_LEAF_STEPS + 510 * 80 + 120
+def BL3_MAX_STEPS  : Nat := 512 * BL3_LEAF_STEPS + 510 * 78 + 120
 def BL3_MAX_CYCLES : Nat := 512 * BL3_LEAF_CYCLES + 510 * (81 + 2 * ORACLE_QUERY_RISCV_CYCLES) + 120 + ORACLE_QUERY_RISCV_CYCLES
 
 /-! ### BitVec & Memory Helpers -/

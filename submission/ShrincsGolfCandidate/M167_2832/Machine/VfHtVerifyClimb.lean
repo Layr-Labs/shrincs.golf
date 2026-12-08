@@ -36,47 +36,55 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Symbolic Blocks for `[175..181]` and `[228..252]` -/
 
-private def hvMkInitA : List (BitVec 32) := sliceCode CODE_ht_verify 175 3
+private def hvMkInitA : List (BitVec 32) := sliceCode CODE_ht_verify 145 3
 shrincs_block hvSymMkInitA := symRun {} hvMkInitA 0x1000#64 8
 private theorem hvIndepMkInitA : allPcIndep hvMkInitA = true := rfl
 private theorem hvMemMkInitA   : hvSymMkInitA.res.st.mem = [] := rfl
 private theorem hvPresMkInitA  : regFilePreserved [.x5, .x23] hvSymMkInitA.res.st.regs = true := rfl
 
-private def hvMkInitDec : List (BitVec 32) := sliceCode CODE_ht_verify 178 1
+private def hvMkInitDec : List (BitVec 32) := sliceCode CODE_ht_verify 148 1
 shrincs_block hvSymMkInitDec := symRun {} hvMkInitDec 0x1000#64 4
 private theorem hvIndepMkInitDec : allPcIndep hvMkInitDec = true := rfl
 private theorem hvMemMkInitDec   : hvSymMkInitDec.res.st.mem = [] := rfl
 private theorem hvPresMkInitDec  : regFilePreserved [.x23] hvSymMkInitDec.res.st.regs = true := rfl
 
-private def hvMkInitB : List (BitVec 32) := sliceCode CODE_ht_verify 179 3
+private def hvMkInitB : List (BitVec 32) := sliceCode CODE_ht_verify 149 3
 shrincs_block hvSymMkInitB := symRun {} hvMkInitB 0x1000#64 8
 private theorem hvIndepMkInitB : allPcIndep hvMkInitB = true := rfl
 private theorem hvMemMkInitB   : hvSymMkInitB.res.st.mem = [] := rfl
 private theorem hvPresMkInitB  : regFilePreserved [.x24, .x25, .x26] hvSymMkInitB.res.st.regs = true := rfl
 
-private def hvTopChk3 : List (BitVec 32) := sliceCode CODE_ht_verify 228 2
+private def hvTopChk3 : List (BitVec 32) := sliceCode CODE_ht_verify 197 2
 shrincs_block hvSymTopChk3 := symRun {} hvTopChk3 0x1000#64 6
 private theorem hvIndepTopChk3 : allPcIndep hvTopChk3 = true := rfl
 private theorem hvMemTopChk3   : hvSymTopChk3.res.st.mem = [] := rfl
 private theorem hvPresTopChk3  : regFilePreserved [.x5] hvSymTopChk3.res.st.regs = true := rfl
 
-private def hvTopLoad : List (BitVec 32) := sliceCode CODE_ht_verify 230 8
-shrincs_block hvSymTopLoad := symRun {} hvTopLoad 0x1000#64 14
+private def hvTopLoad : List (BitVec 32) := sliceCode CODE_ht_verify 199 11
+shrincs_block hvSymTopLoad := symRun {} hvTopLoad 0x1000#64 18
 private theorem hvIndepTopLoad : allPcIndep hvTopLoad = true := rfl
 private theorem hvMemTopLoad   : hvSymTopLoad.res.st.mem = [] := rfl
-private theorem hvPresTopLoad  : regFilePreserved [.x5, .x6, .x7, .x28, .x29] hvSymTopLoad.res.st.regs = true := rfl
+private theorem hvPresTopLoad  :
+    regFilePreserved [.x5, .x6, .x7, .x10, .x11, .x28, .x29] hvSymTopLoad.res.st.regs = true := rfl
 
-private def hvTopEven : List (BitVec 32) := sliceCode CODE_ht_verify 238 7
-shrincs_block hvSymTopEven := symRun {} hvTopEven 0x1000#64 12
-private theorem hvIndepTopEven : allPcIndep hvTopEven = true := rfl
-private theorem hvPresTopEven  : regFilePreserved [] hvSymTopEven.res.st.regs = true := rfl
+private def hvTopStore : List (BitVec 32) := sliceCode CODE_ht_verify 210 6
+shrincs_block hvSymTopStore := symRun {} hvTopStore 0x1000#64 10
+private theorem hvIndepTopStore : allPcIndep hvTopStore = true := rfl
+private theorem hvPresTopStore  : regFilePreserved [] hvSymTopStore.res.st.regs = true := rfl
 
-private def hvTopOdd : List (BitVec 32) := sliceCode CODE_ht_verify 245 6
-shrincs_block hvSymTopOdd := symRun {} hvTopOdd 0x1000#64 10
-private theorem hvIndepTopOdd : allPcIndep hvTopOdd = true := rfl
-private theorem hvPresTopOdd  : regFilePreserved [] hvSymTopOdd.res.st.regs = true := rfl
+/-- Value of the low bit of a word, as a word. -/
+private theorem bv_ofNat_and1_val (n : Nat) (hn : n < 2 ^ 64) :
+    BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [show (1#64 : Word) = BitVec.ofNat 64 (2 ^ 1 - 1) from rfl,
+    bv_and_mask_toNat _ 1 (by decide), bv_ofNat_toNat_of_lt hn,
+    bv_ofNat_toNat_of_lt (show n % 2 < 2 ^ 64 by omega)]
+  rfl
 
-private def hvNextLy : List (BitVec 32) := sliceCode CODE_ht_verify 251 2
+private theorem bv_add_lit_zero (w x : Word) (hx : x = 0#64) : w + x = w := by rw [hx, BitVec.add_zero]
+private theorem bv_sub_lit_zero (w x : Word) (hx : x = 0#64) : w - x = w := by rw [hx, BitVec.sub_zero]
+
+private def hvNextLy : List (BitVec 32) := sliceCode CODE_ht_verify 216 2
 shrincs_block hvSymNextLy := symRun {} hvNextLy 0x1000#64 6
 private theorem hvIndepNextLy : allPcIndep hvNextLy = true := rfl
 private theorem hvMemNextLy   : hvSymNextLy.res.st.mem = [] := rfl
@@ -90,14 +98,14 @@ def hvClimbFinishClob : List Reg :=
 
 theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x1294#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0x115c#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 160 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (ly tree lf : Nat) (p : ParsedSig) (auth0 authTop leafM : Node)
     (hly : ly < 4) (hlf : lf < 2 ^ (htHeight ly))
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p)
     (ha0 : NodeAt s ADDR_AUTH0 auth0) (haT : NodeAt s ADDR_AUTH_TOP authTop)
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 175))
+    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 145))
     (hx2 : s.getReg .x2 = sp)
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx9 : s.getReg .x9 = DATA_BASE + BitVec.ofNat 64 (128 * ly))
@@ -122,9 +130,9 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         let authList := auth0 :: midAuth ++ [authTop]
         let (_, finalRaw) ← htVerifyClimbM 3 tree authList 9 0 lf leafM 0
         pure ((0, 0), finalRaw)
-    SimRun image s comp (26 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly))
+    SimRun image s comp (28 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly))
       (fun t res c =>
-        t.pc = (if ly < 3 then base + BitVec.ofNat 64 (4 * 21) else base + BitVec.ofNat 64 (4 * 253)) ∧
+        t.pc = (if ly < 3 then base + BitVec.ofNat 64 (4 * 20) else base + BitVec.ofNat 64 (4 * 218)) ∧
         (ly < 3 →
           t.getReg .x8 = BitVec.ofNat 64 (ly + 1) ∧
           NodeAt t (sp + 104#64) res.1.1 ∧ NodeAt t (sp + 128#64) res.1.2) ∧
@@ -135,8 +143,8 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
           t.getMem (ADDR_HOUT + 24#64) = res.2.extractLsb' 192 64) ∧
         RegsPreserved hvClimbFinishClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (sp.toNat + 104, sp.toNat + 152)] s t ∧
-        c.steps ≤ 26 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly) ∧
-        c.cycles ≤ 26 + 205 * htClimbN ly + 150 * htClimbEx ly (htClimbN ly) ∧
+        c.steps ≤ 28 + 73 * htClimbN ly + 21 * htClimbEx ly (htClimbN ly) ∧
+        c.cycles ≤ 28 + 205 * htClimbN ly + 150 * htClimbEx ly (htClimbN ly) ∧
         c.blocks = htClimbN ly + htClimbEx ly (htClimbN ly) ∧ c.calls = htClimbN ly + htClimbEx ly (htClimbN ly)) := by
   intro comp
   have hlf1024 : lf < 1024 := by
@@ -156,12 +164,12 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       rw [BitVec.toNat_add, show DATA_BASE.toNat = 16774912 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega
     rw [h1]; exact accessValid_of_nat _ 8 (by rw [htn]; unfold MEMORY_BYTES; omega) (by rw [htn]; omega)
   -- `[175..181]` initialize `s7 = htClimbN ly`, `s8 = htMerkleNarrOff ly`, `s9 = lf`, `s10 = 0`
-  have hsubIA : CodeAt image (base + BitVec.ofNat 64 (4 * 175)) hvMkInitA := by
-    simpa [hvMkInitA, sliceCode] using CodeAt.sub hcode 175 3 (by decide)
-  have hsubID : CodeAt image (base + BitVec.ofNat 64 (4 * 178)) hvMkInitDec := by
-    simpa [hvMkInitDec, sliceCode] using CodeAt.sub hcode 178 1 (by decide)
-  have hsubIB : CodeAt image (base + BitVec.ofNat 64 (4 * 179)) hvMkInitB := by
-    simpa [hvMkInitB, sliceCode] using CodeAt.sub hcode 179 3 (by decide)
+  have hsubIA : CodeAt image (base + BitVec.ofNat 64 (4 * 145)) hvMkInitA := by
+    simpa [hvMkInitA, sliceCode] using CodeAt.sub hcode 145 3 (by decide)
+  have hsubID : CodeAt image (base + BitVec.ofNat 64 (4 * 148)) hvMkInitDec := by
+    simpa [hvMkInitDec, sliceCode] using CodeAt.sub hcode 148 1 (by decide)
+  have hsubIB : CodeAt image (base + BitVec.ofNat 64 (4 * 149)) hvMkInitB := by
+    simpa [hvMkInitB, sliceCode] using CodeAt.sub hcode 149 3 (by decide)
   have hstIA := symRun_reloc hvSymMkInitA hvIndepMkInitA hsubIA s hpc
     (by simp only [Result.obligs, hvSymMkInitA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx9,
           BitVec.add_zero, hmv0, and_self])
@@ -172,7 +180,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     simp only [hu0, SymState.toState_getReg, hvSymMkInitA.res, RegFile.get, E.eval, Addr.eval, hx9, BitVec.add_zero]
     exact hmeta.1
   have hinit1 : ∃ u1 : MachineState, ∃ stI : Nat, stI ≤ 4 ∧ Steps image s stI stI u1 ∧
-      u1.pc = base + BitVec.ofNat 64 (4 * 179) ∧ u1.getReg .x23 = BitVec.ofNat 64 (htClimbN ly) ∧
+      u1.pc = base + BitVec.ofNat 64 (4 * 149) ∧ u1.getReg .x23 = BitVec.ofNat 64 (htClimbN ly) ∧
       RegsPreserved [.x5, .x23] s u1 ∧ (∀ a, u1.getMem a = s.getMem a) := by
     by_cases h3 : ly = 3
     · subst h3
@@ -184,7 +192,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     · have hne3 : (BitVec.ofNat 64 ly == 3#64) = false := by
         rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; exact h3 this
-      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 178) := by
+      have hu0pc : u0.pc = base + BitVec.ofNat 64 (4 * 148) := by
         simp only [hu0, SymState.toState_pc, hvSymMkInitA.res, E.eval, CmpOp.eval, hx8, hne3,
           Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -207,7 +215,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (by simp only [Result.obligs, hvSymMkInitB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hregI1 .x9 (by decide), hx9, hmv120, and_self])
   set u2 := hvSymMkInitB.res.st.toState u1 _ with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 182) := by
+  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 152) := by
     simp only [hu2, SymState.toState_pc, hvSymMkInitB.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hregIB : RegsPreserved [.x24, .x25, .x26] u1 u2 := SymState.regsPreserved hvPresMkInitB u1 _
   have hmemI2 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemMkInitB, hmemI1]
@@ -251,18 +259,16 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       subst hly3
       simp only [show ¬(3 < 3) by decide, ↓reduceIte, htAuthList, htClimbN]
   rw [hcomp_eq]
-  have hsubTC : CodeAt image (base + BitVec.ofNat 64 (4 * 228)) hvTopChk3 := by
-    simpa [hvTopChk3, sliceCode] using CodeAt.sub hcode 228 2 (by decide)
-  have hsubTL : CodeAt image (base + BitVec.ofNat 64 (4 * 230)) hvTopLoad := by
-    simpa [hvTopLoad, sliceCode] using CodeAt.sub hcode 230 8 (by decide)
-  have hsubTE : CodeAt image (base + BitVec.ofNat 64 (4 * 238)) hvTopEven := by
-    simpa [hvTopEven, sliceCode] using CodeAt.sub hcode 238 7 (by decide)
-  have hsubTO : CodeAt image (base + BitVec.ofNat 64 (4 * 245)) hvTopOdd := by
-    simpa [hvTopOdd, sliceCode] using CodeAt.sub hcode 245 6 (by decide)
-  have hsubNL : CodeAt image (base + BitVec.ofNat 64 (4 * 251)) hvNextLy := by
-    simpa [hvNextLy, sliceCode] using CodeAt.sub hcode 251 2 (by decide)
+  have hsubTC : CodeAt image (base + BitVec.ofNat 64 (4 * 197)) hvTopChk3 := by
+    simpa [hvTopChk3, sliceCode] using CodeAt.sub hcode 197 2 (by decide)
+  have hsubTL : CodeAt image (base + BitVec.ofNat 64 (4 * 199)) hvTopLoad := by
+    simpa [hvTopLoad, sliceCode] using CodeAt.sub hcode 199 11 (by decide)
+  have hsubTS : CodeAt image (base + BitVec.ofNat 64 (4 * 210)) hvTopStore := by
+    simpa [hvTopStore, sliceCode] using CodeAt.sub hcode 210 6 (by decide)
+  have hsubNL : CodeAt image (base + BitVec.ofNat 64 (4 * 216)) hvNextLy := by
+    simpa [hvNextLy, sliceCode] using CodeAt.sub hcode 216 2 (by decide)
   -- `[228..252]` post-climb exit (`ly = 3` → `hv_ok`, `ly < 3` → write next pair & loop)
-  refine SimRun.bind_to hsimLoop (k2 := 19) (fun u3 r c1 hP1 _ => by
+  refine SimRun.bind_to hsimLoop (k2 := 21) (fun u3 r c1 hP1 _ => by
     obtain ⟨c1', ⟨hu3pc, hu3_20, hu3_21, hu3_22, hu3_24, hu3_25, hout, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
     have hreg_s3 : RegsPreserved hvClimbFinishClob s u3 :=
       (hreg_s2.mono (by decide)).trans (hregL.mono (by decide)) (fun _ h => h) (fun _ h => h)
@@ -277,7 +283,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       have hly_ne3 : (BitVec.ofNat 64 ly == 3#64) = false := by
         rw [beq_eq_false_iff_ne]; intro h; have := congrArg BitVec.toNat h
         rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp at this; exact hne3 this
-      have hu3cpc : u3c.pc = base + BitVec.ofNat 64 (4 * 230) := by
+      have hu3cpc : u3c.pc = base + BitVec.ofNat 64 (4 * 199) := by
         simp only [hu3c, SymState.toState_pc, hvSymTopChk3.res, E.eval, CmpOp.eval,
           hregL .x8 (by decide), hreg_s2 .x8 (by decide), hx8, hly_ne3, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
@@ -317,7 +323,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
               hu3c_24, show (5#64 : Word).toNat % 64 = 5 from rfl, htopAddr, htopAddr', htopAddr8, htopAddr16,
               htopAddr8', htopAddr16', BitVec.add_zero, htv0, htv8, htv16, and_self])
       set u4 := hvSymTopLoad.res.st.toState u3c _ with hu4
-      have hregTL : RegsPreserved [.x5, .x6, .x7, .x28, .x29] u3c u4 := SymState.regsPreserved hvPresTopLoad u3c _
+      have hregTL : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28, .x29] u3c u4 := SymState.regsPreserved hvPresTopLoad u3c _
       have hmemTL : ∀ a, u4.getMem a = u3.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemTopLoad, hmemTC]
       set topS := p.merkle ⟨topIdx, htopIdx_lt⟩
       have htopNode : NodeAt u3c (ADDR_NARR + BitVec.ofNat 64 (32 * topSlot)) topS := by
@@ -352,100 +358,120 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         rw [hregTC .x25 (by decide), hu3_25]; simp [htClimbN, hne3]
       set pair := if (lf / 2 ^ (htHeight ly - 1)) % 2 = 0 then (r.1, topS) else (topS, r.1)
       have hdiv_lt : lf / 2 ^ (htHeight ly - 1) < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
-      have hpairSt : ∃ u5 : MachineState, ∃ stP : Nat, stP ≤ 7 ∧
-          Steps image u4 stP stP u5 ∧ u5.pc = base + BitVec.ofNat 64 (4 * 251) ∧
+      have hu3c_2 : u3c.getReg .x2 = sp := by
+        rw [hregTC .x2 (by decide), hreg_s3 .x2 (by decide), hx2]
+      have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 210) := by
+        simp only [hu4, SymState.toState_pc, hvSymTopLoad.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
+      have hand1 : BitVec.ofNat 64 (lf / 2 ^ (htHeight ly - 1)) &&& 1#64 =
+          BitVec.ofNat 64 ((lf / 2 ^ (htHeight ly - 1)) % 2) := bv_ofNat_and1_val _ hdiv_lt
+      -- the pair is stored through `a0 = sp + d`, `a1 = sp - d` with `d = 24 * (bit of the leaf index)`
+      have hpairSt : ∃ u5 : MachineState, ∃ stP : Nat, stP ≤ 6 ∧
+          Steps image u4 stP stP u5 ∧ u5.pc = base + BitVec.ofNat 64 (4 * 216) ∧
           NodeAt u5 (sp + 104#64) pair.1 ∧ NodeAt u5 (sp + 128#64) pair.2 ∧
           (∀ reg, u5.getReg reg = u4.getReg reg) ∧
           MemEqOutside [(sp.toNat + 104, sp.toNat + 152)] u4 u5 := by
         by_cases hev : (lf / 2 ^ (htHeight ly - 1)) % 2 = 0
-        · have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 238) := by
-            simp only [hu4, SymState.toState_pc, hvSymTopLoad.res, E.eval, BinOp.eval, CmpOp.eval, bne,
-              hu3c_25, bv_ofNat_and1_eq0 _ hdiv_lt, hev, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-            exact bv_reloc_off base _ _ _ rfl
-          have hstTE := symRun_reloc hvSymTopEven hvIndepTopEven hsubTE u4 hu4pc
-            (by simp only [Result.obligs, hvSymTopEven.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-                  hu4_2, hspV 104 (by decide) (by decide), hspV 112 (by decide) (by decide),
+        · have hand0 : BitVec.ofNat 64 (lf / 2 ^ (htHeight ly - 1)) &&& 1#64 = BitVec.ofNat 64 0 := by
+            rw [hand1, hev]
+          have hu4_10 : u4.getReg .x10 = sp := by
+            simp only [hu4, SymState.toState_getReg, hvSymTopLoad.res, RegFile.get, E.eval, BinOp.eval,
+              hu3c_2, hu3c_25, hand0]
+            exact bv_add_lit_zero sp _ rfl
+          have hu4_11 : u4.getReg .x11 = sp := by
+            simp only [hu4, SymState.toState_getReg, hvSymTopLoad.res, RegFile.get, E.eval, BinOp.eval,
+              hu3c_2, hu3c_25, hand0]
+            exact bv_sub_lit_zero sp _ rfl
+          have hstTS := symRun_reloc hvSymTopStore hvIndepTopStore hsubTS u4 hu4pc
+            (by simp only [Result.obligs, hvSymTopStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+                  hu4_10, hu4_11, hspV 104 (by decide) (by decide), hspV 112 (by decide) (by decide),
                   hspV 120 (by decide) (by decide), hspV 128 (by decide) (by decide),
                   hspV 136 (by decide) (by decide), hspV 144 (by decide) (by decide), and_self])
-          set u5 := hvSymTopEven.res.st.toState u4 _ with hu5
-          refine ⟨u5, 7, le_rfl, Steps.of_eq hstTE (by simp [hvSymTopEven.res]) (by simp [hvSymTopEven.res]),
-            by simp only [hu5, SymState.toState_pc, hvSymTopEven.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
-            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, pair, hev, ↓reduceIte,
-                  hspNe 104 144 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide),
-                  hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide),
-                  hspNe 104 112 (by decide) (by decide) (by decide)],
+          set u5 := hvSymTopStore.res.st.toState u4 _ with hu5
+          refine ⟨u5, 6, le_rfl, Steps.of_eq hstTS (by simp [hvSymTopStore.res]) (by simp [hvSymTopStore.res]),
+            by simp only [hu5, SymState.toState_pc, hvSymTopStore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
+            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 104#64 + 8#64 = sp + 112#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, pair, hev, ↓reduceIte,
-                  hspNe 112 144 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide),
-                  hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 104#64 + 16#64 = sp + 120#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, pair, hev, ↓reduceIte,
-                  hspNe 120 144 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide),
-                  hspNe 120 128 (by decide) (by decide) (by decide)]⟩,
-            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_6, pair, hev, ↓reduceIte,
-                  hspNe 128 144 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)]⟩,
+            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 128#64 + 8#64 = sp + 136#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_7, pair, hev, ↓reduceIte, hspNe 136 144 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 128#64 + 16#64 = sp + 144#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopEven.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_28, pair, hev, ↓reduceIte]⟩,
-            fun reg => SymState.regsPreserved hvPresTopEven u4 _ reg (by simp),
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)]⟩,
+            fun reg => SymState.regsPreserved hvPresTopStore u4 _ reg (by simp),
             by apply SymState.memEqOutside u4 _
                intro kv hkv a ha; have h0 := ha _ List.mem_cons_self
-               simp only [hvSymTopEven.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+               simp only [hvSymTopStore.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
                rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl <;> (
                  intro heq; have := congrArg BitVec.toNat heq
-                 simp only [Addr.eval, E.eval, BinOp.eval, hu4_2] at this
+                 simp only [Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11] at this
                  rw [hspOff _ (by decide)] at this; omega)⟩
-        · have hu4pc : u4.pc = base + BitVec.ofNat 64 (4 * 245) := by
-            simp only [hu4, SymState.toState_pc, hvSymTopLoad.res, E.eval, BinOp.eval, CmpOp.eval, bne,
-              hu3c_25, bv_ofNat_and1_eq0 _ hdiv_lt, hev, decide_false, Bool.not_false, ↓reduceIte]
-            exact bv_reloc_off base _ _ _ rfl
-          have hstTO := symRun_reloc hvSymTopOdd hvIndepTopOdd hsubTO u4 hu4pc
-            (by simp only [Result.obligs, hvSymTopOdd.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
-                  hu4_2, hspV 104 (by decide) (by decide), hspV 112 (by decide) (by decide),
+        · have hand0 : BitVec.ofNat 64 (lf / 2 ^ (htHeight ly - 1)) &&& 1#64 = BitVec.ofNat 64 1 := by
+            rw [hand1, show (lf / 2 ^ (htHeight ly - 1)) % 2 = 1 by omega]
+          have hu4_10 : u4.getReg .x10 = sp + 24#64 := by
+            simp only [hu4, SymState.toState_getReg, hvSymTopLoad.res, RegFile.get, E.eval, BinOp.eval,
+              hu3c_2, hu3c_25, hand0]
+            rfl
+          have hu4_11 : u4.getReg .x11 = sp + 18446744073709551592#64 := by
+            simp only [hu4, SymState.toState_getReg, hvSymTopLoad.res, RegFile.get, E.eval, BinOp.eval,
+              hu3c_2, hu3c_25, hand0]
+            rw [BitVec.sub_eq_add_neg]; rfl
+          have e1 : sp + 24#64 + 104#64 = sp + 128#64 := by rw [BitVec.add_assoc]; rfl
+          have e2 : sp + 24#64 + 112#64 = sp + 136#64 := by rw [BitVec.add_assoc]; rfl
+          have e3 : sp + 24#64 + 120#64 = sp + 144#64 := by rw [BitVec.add_assoc]; rfl
+          have f1 : sp + 18446744073709551592#64 + 128#64 = sp + 104#64 := by rw [BitVec.add_assoc]; rfl
+          have f2 : sp + 18446744073709551592#64 + 136#64 = sp + 112#64 := by rw [BitVec.add_assoc]; rfl
+          have f3 : sp + 18446744073709551592#64 + 144#64 = sp + 120#64 := by rw [BitVec.add_assoc]; rfl
+          have hstTS := symRun_reloc hvSymTopStore hvIndepTopStore hsubTS u4 hu4pc
+            (by simp only [Result.obligs, hvSymTopStore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
+                  hu4_10, hu4_11, e1, e2, e3, f1, f2, f3, hspV 104 (by decide) (by decide), hspV 112 (by decide) (by decide),
                   hspV 120 (by decide) (by decide), hspV 128 (by decide) (by decide),
                   hspV 136 (by decide) (by decide), hspV 144 (by decide) (by decide), and_self])
-          set u5 := hvSymTopOdd.res.st.toState u4 _ with hu5
-          refine ⟨u5, 6, by decide, Steps.of_eq hstTO (by simp [hvSymTopOdd.res]) (by simp [hvSymTopOdd.res]),
-            by simp only [hu5, SymState.toState_pc, hvSymTopOdd.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
-            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_6, pair, hev, ↓reduceIte,
-                  hspNe 104 144 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide),
-                  hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide),
-                  hspNe 104 112 (by decide) (by decide) (by decide)],
+          set u5 := hvSymTopStore.res.st.toState u4 _ with hu5
+          refine ⟨u5, 6, le_rfl, Steps.of_eq hstTS (by simp [hvSymTopStore.res]) (by simp [hvSymTopStore.res]),
+            by simp only [hu5, SymState.toState_pc, hvSymTopStore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl,
+            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 104#64 + 8#64 = sp + 112#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_7, pair, hev, ↓reduceIte,
-                  hspNe 112 144 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide),
-                  hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 104#64 + 16#64 = sp + 120#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hu4_28, pair, hev, ↓reduceIte,
-                  hspNe 120 144 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide),
-                  hspNe 120 128 (by decide) (by decide) (by decide)]⟩,
-            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, pair, hev, ↓reduceIte,
-                  hspNe 128 144 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)]⟩,
+            ⟨by simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 128#64 + 8#64 = sp + 136#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, pair, hev, ↓reduceIte,
-                  hspNe 136 144 (by decide) (by decide) (by decide)],
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)],
              by rw [show sp + 128#64 + 16#64 = sp + 144#64 by rw [BitVec.add_assoc]; rfl]
-                simp only [hu5, SymState.toState_getMem, hvSymTopOdd.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_2,
-                  hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, pair, hev, ↓reduceIte]⟩,
-            fun reg => SymState.regsPreserved hvPresTopOdd u4 _ reg (by simp),
+                simp only [hu5, SymState.toState_getMem, hvSymTopStore.res, memEval, Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3,
+                  hregTL .x20 (by decide), hregTC .x20 (by decide), hu3_20, hregTL .x21 (by decide), hregTC .x21 (by decide), hu3_21, hregTL .x22 (by decide), hregTC .x22 (by decide), hu3_22, hu4_6, hu4_7, hu4_28, pair, hev, ↓reduceIte,
+                  hspNe 104 112 (by decide) (by decide) (by decide), hspNe 104 120 (by decide) (by decide) (by decide), hspNe 104 128 (by decide) (by decide) (by decide), hspNe 104 136 (by decide) (by decide) (by decide), hspNe 104 144 (by decide) (by decide) (by decide), hspNe 112 104 (by decide) (by decide) (by decide), hspNe 112 120 (by decide) (by decide) (by decide), hspNe 112 128 (by decide) (by decide) (by decide), hspNe 112 136 (by decide) (by decide) (by decide), hspNe 112 144 (by decide) (by decide) (by decide), hspNe 120 104 (by decide) (by decide) (by decide), hspNe 120 112 (by decide) (by decide) (by decide), hspNe 120 128 (by decide) (by decide) (by decide), hspNe 120 136 (by decide) (by decide) (by decide), hspNe 120 144 (by decide) (by decide) (by decide), hspNe 128 104 (by decide) (by decide) (by decide), hspNe 128 112 (by decide) (by decide) (by decide), hspNe 128 120 (by decide) (by decide) (by decide), hspNe 128 136 (by decide) (by decide) (by decide), hspNe 128 144 (by decide) (by decide) (by decide), hspNe 136 104 (by decide) (by decide) (by decide), hspNe 136 112 (by decide) (by decide) (by decide), hspNe 136 120 (by decide) (by decide) (by decide), hspNe 136 128 (by decide) (by decide) (by decide), hspNe 136 144 (by decide) (by decide) (by decide), hspNe 144 104 (by decide) (by decide) (by decide), hspNe 144 112 (by decide) (by decide) (by decide), hspNe 144 120 (by decide) (by decide) (by decide), hspNe 144 128 (by decide) (by decide) (by decide), hspNe 144 136 (by decide) (by decide) (by decide)]⟩,
+            fun reg => SymState.regsPreserved hvPresTopStore u4 _ reg (by simp),
             by apply SymState.memEqOutside u4 _
                intro kv hkv a ha; have h0 := ha _ List.mem_cons_self
-               simp only [hvSymTopOdd.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+               simp only [hvSymTopStore.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
                rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl <;> (
                  intro heq; have := congrArg BitVec.toNat heq
-                 simp only [Addr.eval, E.eval, BinOp.eval, hu4_2] at this
+                 simp only [Addr.eval, E.eval, BinOp.eval, hu4_10, hu4_11, e1, e2, e3, f1, f2, f3] at this
                  rw [hspOff _ (by decide)] at this; omega)⟩
       obtain ⟨u5, stP, hstP_le, hstP, hu5pc, hp1, hp2, hregP, hmemP⟩ := hpairSt
       have hstNL := symRun_reloc hvSymNextLy hvIndepNextLy hsubNL u5 hu5pc
@@ -453,7 +479,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
       set t := hvSymNextLy.res.st.toState u5 _ with ht
       have hregNL : RegsPreserved [.x8] u5 t := SymState.regsPreserved hvPresNextLy u5 _
       have hmemNL : ∀ a, t.getMem a = u5.getMem a := SymState.memEq_of_nil hvMemNextLy u5 _
-      have hstTail : Steps image u3 (2 + 8 + stP + 2) (2 + 8 + stP + 2) t :=
+      have hstTail : Steps image u3 (2 + 11 + stP + 2) (2 + 11 + stP + 2) t :=
         Steps.of_eq (hstTC.trans (hstTL.trans (hstP.trans hstNL)))
           (by simp [hvSymTopChk3.res, hvSymTopLoad.res, hvSymNextLy.res]; omega)
           (by simp [hvSymTopChk3.res, hvSymTopLoad.res, hvSymNextLy.res]; omega)
@@ -484,7 +510,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         by simp only [hc1_eq, ExecCost.add, ExecCost.zero, hcalL]; omega⟩
     · have hly3 : ly = 3 := by omega
       subst hly3
-      have hu3cpc : u3c.pc = base + BitVec.ofNat 64 (4 * 253) := by
+      have hu3cpc : u3c.pc = base + BitVec.ofNat 64 (4 * 218) := by
         simp only [hu3c, SymState.toState_pc, hvSymTopChk3.res, E.eval, CmpOp.eval,
           hregL .x8 (by decide), hreg_s2 .x8 (by decide), hx8, show BitVec.ofNat 64 3 = 3#64 from rfl,
           beq_self_eq_true, ↓reduceIte]

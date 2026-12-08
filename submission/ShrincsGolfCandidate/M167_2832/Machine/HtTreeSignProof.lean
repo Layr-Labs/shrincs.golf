@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeRec
 /-!
 # `M167_2832` Recursive HT Subtree Sign Proof (`HtTreeSignProof.lean`)
 
-Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x2a10`),
+Proves `htSubtree_spec` (`CODE_ht_subtree`, 88 insns at `SG_PC_ht_subtree = 0x29f4`),
 matching `Scheme.htSubtreeM` for HT layers `0..2` (`h ≤ 9`).
 -/
 
@@ -31,6 +31,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeBase
 open ShrincsGolfCandidate.M167_2832.Machine.SgHtSubtreeRec
 
 set_option maxRecDepth 8000
+set_option maxHeartbeats 800000
 set_option linter.unusedSimpArgs false
 
 /-! ### Main Recursive Specification (`h ≤ 9`) -/
@@ -313,15 +314,15 @@ theorem htSubtree_spec {image : Image} (hc : HtSubtreeCode image)
                 ((hs9pr7 .x8 (by decide)).trans hs7_8) ((hs9pr7 .x9 (by decide)).trans hs7_9)
                 ((hs9pr7 .x20 (by decide)).trans ((hs7pr3 .x20 (by decide)).trans ((hs3pr .x20 (by decide)).trans h20)))
                 ((hs9pr7 .x21 (by decide)).trans ((hs7pr3 .x21 (by decide)).trans ((hs3pr .x21 (by decide)).trans h21)))
-            have hjalM := sg_jal hc.hts 80 0xfecfe0ef#32 0x1fe7ec#21 rfl rfl s10 hs10pc
-            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fe7ec#21)
+            have hjalM := sg_jal hc.hts 80 0x809fe0ef#32 0x1fe808#21 rfl rfl s10 hs10pc
+            set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fe808#21)
             have hs11pc : s11.pc = SG_PC_hout_nodem + 0x34#64 := by dsimp only [s11, MachineState.setPC]; rw [hs10pc]; decide
             have hs11_ra : s11.getReg .x1 = pcBase + 0x144#64 := by
               dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs10pc]; decide
             have he1 : htNodeExtra layer h' = 1 := htNodeExtra_sub hly (by omega)
             have hhm := RepSpecs.mergeRep_spec (ret := pcBase + 0x144#64) hc.rep hc.htl.hmm s11 hs11pc
-              (by rw [hs11_ra]; decide) (off := 0x9dc#21)
-              (fun u hu => by rw [CodeAt.fetch_at hc.hts 81 0x1dd000ef#32 rfl u hu]; rfl) (by decide)
+              (by rw [hs11_ra]; decide) (off := 0xfc#21)
+              (fun u hu => by rw [CodeAt.fetch_at hc.hts 81 0x0fc000ef#32 rfl u hu]; rfl) (by decide)
               KIND_H_HT layer tree (baseIdx / 2 ^ (h' + 1)) h' (by decide) lRes.1 rRes.1
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_10])
               (by dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs10_11])

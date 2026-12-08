@@ -467,11 +467,11 @@ theorem verify_execSim (msg : Message) (pk : PublicKey) (raw : Sig) :
   obtain ⟨hs0_pc, hs0_sp, hleb0, hrawI, hpk0_I, hpk8_I, hm0_I, hm8_I, hm16_I, hm24_I, hzeroI⟩ :=
     verify_init_mem msg pk raw
   -- `[0]` JAL `rodec` (`0x29ac`), the table decoder, and its tail jump to `unpack_sig` (`0x1ccc`)
-  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x19ac#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x1ad010ef#32 rfl s0 hs0_pc]; rfl
+  have hfjU : fetch verifyImage s0 = some (.base (.JAL .x1 0x197c#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x17d010ef#32 rfl s0 hs0_pc]; rfl
   obtain ⟨s0a, hstJU, hs0a_pc, hs0a_1, hs0a_2, hro0, hmemI, _⟩ :=
-    rd_call codeAt_VF_rodec s0 0x19ac#21 0x1ff2b0#21 hfjU (by rw [hs0_pc]; decide)
-      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xab0ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
+    rd_call codeAt_VF_rodec s0 0x197c#21 0x1ff2e0#21 hfjU (by rw [hs0_pc]; decide)
+      (fun t ht => by rw [CodeAt.fetch_at codeAt_VF_rodecTail 0 0xae0ff06f#32 rfl t (by rw [ht]; decide)]; rfl)
       hs0_sp (verify_init_reg0 msg pk raw .x16 (by decide) rfl) (verify_init_reg0 msg pk raw .x17 (by decide) rfl) hleb0
   have hraw0 : readBuffer s0a 80 S_BYTES = raw := by
     rw [← hrawI]; apply BitVec.eq_of_getLsbD_eq; intro bit hbit

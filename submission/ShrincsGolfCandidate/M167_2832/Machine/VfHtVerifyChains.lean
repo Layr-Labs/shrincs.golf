@@ -743,13 +743,13 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm8 : u6s.getMem (ADDR_HOUT + 8#64) = leafRaw.extractLsb' 64 64 := hho.2.1
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
       have hm24 : u6s.getMem (ADDR_HOUT + 24#64) = leafRaw.extractLsb' 192 64 := hho.2.2.2
-      have hf171 : fetch image u6s = some (.base (.JAL .x1 504#21)) := by
-        rw [CodeAt.fetch_at hcode 171 0x1f8000ef#32 hv_insn_171 u6s hu6pc]; rfl
+      have hf171 : fetch image u6s = some (.base (.JAL .x1 456#21)) := by
+        rw [CodeAt.fetch_at hcode 171 0x1c8000ef#32 hv_insn_171 u6s hu6pc]; rfl
       have hj171 := Steps.of_jal_ra hf171
-      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 504#21) with hu6j
-      have hu6jpc : u6j.pc = base + 0x4a4#64 := by
-        rw [hu6j]; change u6s.pc + signExtend21 504#21 = _
-        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 504#21 = 0x4a4#64 by decide]
+      set u6j := (u6s.setReg .x1 (u6s.pc + 4#64)).setPC (u6s.pc + signExtend21 456#21) with hu6j
+      have hu6jpc : u6j.pc = base + 0x474#64 := by
+        rw [hu6j]; change u6s.pc + signExtend21 456#21 = _
+        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 456#21 = 0x474#64 by decide]
       have hu6j_ra : u6j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 172) := by
         rw [hu6j, jal_getReg_x1, hu6pc, BitVec.add_assoc,
           show BitVec.ofNat 64 (4 * 171) + 4#64 = BitVec.ofNat 64 (4 * 172) from rfl]

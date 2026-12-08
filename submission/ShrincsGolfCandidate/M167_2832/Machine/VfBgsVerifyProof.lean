@@ -51,14 +51,14 @@ private theorem bgsRoundsBlks_12 : bgsRoundsBlks 12 = 463 := by decide
 /-- Full `bv_round_loop` (`[21..181]`) for `rem` remaining rounds (`ri = rem - 1` down to `0`). -/
 theorem bv_rounds_loop_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
-    (htop2 : CodeAt image (base + 0x904#64) CODE_bv_top2)
+    (htop2 : CodeAt image (base + 0x8d4#64) CODE_bv_top2)
     (hucw : CodeAt image (base - 0xcfc#64) CODE_unrank_cw)
-    (hws : CodeAt image (base + 0x830#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
+    (hws : CodeAt image (base + 0x800#64) CODE_cw_wsearch_body)
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x800#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
     (hrc : CodeAt image (base - 0xe5c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xf10#64) CODE_hout_node_c1)
-    (hhnm : RepAt image (base + 0x8b0#64))
+    (hhnm : RepAt image (base + 0x880#64))
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 144 ≤ sp.toNat) (hspHi : sp.toNat + 144 ≤ RODATA_LO)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) :
@@ -167,7 +167,7 @@ def bvMkClob : List Reg :=
 private theorem bv_mk_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
-    (hhnm : RepAt image (base + 0x8b0#64))
+    (hhnm : RepAt image (base + 0x880#64))
     (hbase4 : base.toNat % 4 = 0)
     (pos : Nat) (hpos : pos < 2 ^ 40) (p : ParsedSig) (k idx : Nat) (cur : Node)
     (hk : k < 3) (hidx : idx < 16)
@@ -321,10 +321,10 @@ private theorem bv_mk_iter_spec {image : Image} {base : Word}
   refine SimRun.bind_to (SimRun.steps_then hstPre hhmm_sim) (k2 := 39) (fun u4 x c1 hP1 _ => by
     obtain ⟨c1', ⟨hu4pc, hm0, hm8, hm16, hm24, hregHM, hmemHM, hu4_10, hu4_12, hb0, hb8, hc1'_eq⟩, _, hc1_eq⟩ := hP1
     rw [hu3j_ra] at hu4pc
-    have hf214 : fetch image u4 = some (.base (.JAL .x1 1368#21)) := by
-      rw [CodeAt.fetch_at hcode 214 0x558000ef#32 bv_insn_214 u4 hu4pc]; rfl
+    have hf214 : fetch image u4 = some (.base (.JAL .x1 1320#21)) := by
+      rw [CodeAt.fetch_at hcode 214 0x528000ef#32 bv_insn_214 u4 hu4pc]; rfl
     have hrep := repCall_spec hhnm u4 hf214
-      (by rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 214) + signExtend21 1368#21 = 0x8b0#64 by decide])
+      (by rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 214) + signExtend21 1320#21 = 0x880#64 by decide])
       (ret := base + BitVec.ofNat 64 (4 * 215))
       (by rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 214) + 4#64 = BitVec.ofNat 64 (4 * 215) from rfl]
           exact bv_ret_align hcode 215)
@@ -382,7 +382,7 @@ private theorem bv_mk_iter_spec {image : Image} {base : Word}
 private theorem bv_mk_loop3_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
-    (hhnm : RepAt image (base + 0x8b0#64))
+    (hhnm : RepAt image (base + 0x880#64))
     (hbase4 : base.toNat % 4 = 0)
     (pos : Nat) (hpos : pos < 2 ^ 40) (p : ParsedSig) (uInit : Nat) (hu : uInit < 16) (cur0 : Node)
     (s : MachineState) (hsig : SigInMem s p)
@@ -640,14 +640,14 @@ private theorem bv_save_spec {image : Image} {base sp : Word}
 
 theorem bgsVerify_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_bgs_verify)
-    (htop2 : CodeAt image (base + 0x904#64) CODE_bv_top2)
+    (htop2 : CodeAt image (base + 0x8d4#64) CODE_bv_top2)
     (hucw : CodeAt image (base - 0xcfc#64) CODE_unrank_cw)
-    (hws : CodeAt image (base + 0x830#64) CODE_cw_wsearch_body)
-    (hwj : ∀ u : MachineState, u.pc = (base + 0x830#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
+    (hws : CodeAt image (base + 0x800#64) CODE_cw_wsearch_body)
+    (hwj : ∀ u : MachineState, u.pc = (base + 0x800#64) + BitVec.ofNat 64 (4 * 25) → Steps image u 1 1 (u.setPC (base - 0xcfc#64)))
     (hrc : CodeAt image (base - 0xe5c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xf10#64) CODE_hout_node_c1)
-    (hhnm : RepAt image (base + 0x8b0#64))
+    (hhnm : RepAt image (base + 0x880#64))
     (hbase4 : base.toNat % 4 = 0)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig)
     (s : MachineState) (hro : RodataAt s) (hsig : SigInMem s p) (hd : DigestInMem s gd carryMsg)

@@ -7,7 +7,7 @@ Composes prologue (`[0..20]`), four iterations of `hv_layer_spec` (`ly = 0, 1, 2
 and epilogue (`[253..270]`) of `CODE_ht_verify` (`0x2474`, 271 insns) into `htVerify_spec`:
 - Exact lockstep `SimRun` against `htVerifyIdealM gd p authTop bgsL bgsR`
 - `c.steps ≤ 91700`, `c.cycles ≤ 348100`
-- `RegsPreserved callerClob s t`
+- `RegsPreserved hvLayerClob s t`
 - `MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780), (sp.toNat - 272, sp.toNat)] s t`
 -/
 
@@ -77,13 +77,12 @@ private theorem hvIndepFail : allPcIndep hvFail = true := rfl
 private theorem hvMemFail   : hvSymFail.res.st.mem = [] := rfl
 private theorem hvPresFail  : regFilePreserved [.x10] hvSymFail.res.st.regs = true := rfl
 
-private def hvRestore : List (BitVec 32) := sliceCode CODE_ht_verify 256 14
+private def hvRestore : List (BitVec 32) := sliceCode CODE_ht_verify 256 2
 shrincs_block hvSymRestore := symRun {} hvRestore 0x1000#64 20
 private theorem hvIndepRestore : allPcIndep hvRestore = true := rfl
 private theorem hvMemRestore   : hvSymRestore.res.st.mem = [] := rfl
 private theorem hvPresRestore  :
-    regFilePreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
-      hvSymRestore.res.st.regs = true := rfl
+    regFilePreserved [.x1, .x2] hvSymRestore.res.st.regs = true := rfl
 
 /-! ### Prologue (`[0..20]`) & Epilogue (`[253..270]`) Helpers -/
 
@@ -319,7 +318,7 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
       st ≤ 17 ∧ Steps image u st st t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = (if ok then 1#64 else 0#64) ∧
-      RegsPreserved callerClob s t ∧
+      RegsPreserved hvLayerClob s t ∧
       (∀ a, t.getMem a = u.getMem a) := by
   set sp' := BitVec.ofNat 64 (sp.toNat - 160)
   have hsp'_toNat : sp'.toNat = sp.toNat - 160 := bv_ofNat_toNat_of_lt (by unfold RODATA_LO at hspHi; omega)
@@ -355,7 +354,7 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
   obtain ⟨u1, st0, hst0_le, hst0, hu1pc, hu1_10, hreg0, hmem0⟩ := hsetA0
   have hu1_2 : u1.getReg .x2 = sp' := by rw [hreg0 .x2 (by decide), hx2u]
   have hsubRes : CodeAt image (base + BitVec.ofNat 64 (4 * 256)) hvRestore := by
-    simpa [hvRestore, sliceCode] using CodeAt.sub hcode 256 14 (by decide)
+    simpa [hvRestore, sliceCode] using CodeAt.sub hcode 256 2 (by decide)
   have hstRes := symRun_reloc hvSymRestore hvIndepRestore hsubRes u1 hu1pc
     (by simp only [Result.obligs, hvSymRestore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hu1_2, BitVec.add_zero, show accessValid sp' 8 = true by simpa using hval 0 (by decide),
@@ -363,16 +362,16 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
           hval 5 (by decide), hval 6 (by decide), hval 7 (by decide), hval 8 (by decide),
           hval 9 (by decide), hval 10 (by decide), hval 11 (by decide), hval 12 (by decide), and_self])
   set u2 := hvSymRestore.res.st.toState u1 _ with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 270) := by
+  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 258) := by
     simp only [hu2, SymState.toState_pc, hvSymRestore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hret := Steps.of_ret hcode 270 hv_insn_270 u2 hu2pc
+  have hret := Steps.of_ret hcode 258 hv_insn_270 u2 hu2pc
   set t := u2.setPC (u2.getReg .x1 &&& ~~~1#64) with ht
-  have hregRes : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] u1 u2 :=
+  have hregRes : RegsPreserved [.x1, .x2] u1 u2 :=
     SymState.regsPreserved hvPresRestore u1 _
   have hu2_ra : u2.getReg .x1 = s.getReg .x1 := by
     simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval,
       hu1_2, BitVec.add_zero, hmem0]; exact hsav.1
-  refine ⟨t, st0 + 15, by omega,
+  refine ⟨t, st0 + 3, by omega,
     Steps.of_eq (hst0.trans (hstRes.trans hret)) (by simp [hvSymRestore.res]) (by simp [hvSymRestore.res]),
     by rw [ht, hu2_ra]; rfl,
     by rw [ht, MachineState.getReg_setPC, hregRes .x10 (by decide), hu1_10],
@@ -382,31 +381,16 @@ private theorem hv_epilogue_spec {image : Image} {base sp : Word}
   by_cases hr2 : r = .x2
   · subst hr2; simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, BinOp.eval, hu1_2]
     rw [hx2s]; exact bv_sub_add_cancel_nat (by omega)
-  · by_cases hrs : r ∈ ([.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] : List Reg)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hrs
-      rcases hrs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.2.2.2.2.1
-      · simp only [hu2, SymState.toState_getReg, hvSymRestore.res, RegFile.get, E.eval, Addr.eval, hu1_2, hmem0]; exact hsav.2.2.2.2.2.2.2.2.2.2.2.2
-    · have hnotR : r ∉ ([.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] : List Reg) := by
-        intro h; simp at h; rcases h with rfl | rfl | h
-        · exact hr (by decide)
-        · exact hr2 rfl
-        · exact hrs (by simp [h])
-      have hnotL : r ∉ (.x2 :: hvLayerClob) := by
-        intro h; simp [hvLayerClob] at h
-        rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-          first | exact hr2 rfl | exact hr (by decide) | exact hrs (by decide)
-      rw [hregRes r hnotR, hreg0 r (by intro h; simp at h; subst h; exact hr (by decide)), hregPre r hnotL]
+  · -- the callee-saved registers are no longer restored: the routine's caller halts without reading them
+    have hnotL : r ∉ (.x2 :: hvLayerClob) := by
+      intro h
+      rcases List.mem_cons.mp h with h | h
+      · exact hr2 h
+      · exact hr h
+    have hr1 : r ≠ .x1 := fun h => hr (by rw [h]; decide)
+    have hr10 : r ≠ .x10 := fun h => hr (by rw [h]; decide)
+    rw [hregRes r (by intro h; simp at h; rcases h with h | h; exact hr1 h; exact hr2 h),
+      hreg0 r (by intro h; simp at h; exact hr10 h), hregPre r hnotL]
 
 /-! ### Top-Level `htVerify_spec` (`CODE_ht_verify` @ `0x2474`, 271 insns) -/
 
@@ -438,7 +422,7 @@ theorem htVerify_spec {image : Image} {base : Word}
     SimRun image s (htVerifyIdealM gd p authTop bgsL bgsR) 91700
       (fun t res c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-        RegsPreserved callerClob s t ∧
+        RegsPreserved hvLayerClob s t ∧
         MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1318), (0x1360, 0x1380), (0x1600, 0x1780),
                       (sp.toNat - 272, sp.toNat)] s t ∧
         c.steps ≤ 91700 ∧ c.cycles ≤ 348100 ∧
@@ -503,7 +487,7 @@ theorem htVerify_spec {image : Image} {base : Word}
       u.pc = base + BitVec.ofNat 64 (4 * 255) → u.getReg .x2 = sp' →
       SavedSlots s u sp' → RegsPreserved (.x2 :: hvLayerClob) s u → MemEqOutside foot s u →
       SimRun image u (pure (none : Option (BitVec 256))) remK (fun t res c₂ =>
-        t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧ MemEqOutside foot s t ∧
+        t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved hvLayerClob s t ∧ MemEqOutside foot s t ∧
         Pcost c₂ ∧
         match res with
         | none => t.getReg .x10 = 0#64

@@ -439,13 +439,13 @@ private theorem hv_mk_iter_spec {image : Image} {base : Word}
         (hregMH.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregJ3.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (hregHM.mono (by decide)) (fun _ h => h) (fun _ h => h)
-    have hf222 : fetch image u4 = some (.base (.JAL .x1 308#21)) := by
-      rw [CodeAt.fetch_at hcode 222 0x134000ef#32 hv_insn_222 u4 hu4pc]; rfl
+    have hf222 : fetch image u4 = some (.base (.JAL .x1 260#21)) := by
+      rw [CodeAt.fetch_at hcode 222 0x104000ef#32 hv_insn_222 u4 hu4pc]; rfl
     have hj222 := Steps.of_jal_ra hf222
-    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 308#21) with hu4j
-    have hu4jpc : u4j.pc = base + 0x4ac#64 := by
-      rw [hu4j]; change u4.pc + signExtend21 308#21 = _
-      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 222) + signExtend21 308#21 = 0x4ac#64 by decide]
+    set u4j := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 260#21) with hu4j
+    have hu4jpc : u4j.pc = base + 0x47c#64 := by
+      rw [hu4j]; change u4.pc + signExtend21 260#21 = _
+      rw [hu4pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 222) + signExtend21 260#21 = 0x47c#64 by decide]
     have hu4j_ra : u4j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 223) := by
       rw [hu4j, jal_getReg_x1, hu4pc, BitVec.add_assoc,
         show BitVec.ofNat 64 (4 * 222) + 4#64 = BitVec.ofNat 64 (4 * 223) from rfl]

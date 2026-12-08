@@ -488,10 +488,10 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp only [hu1, SymState.toState_getReg, vfSymDpPrepA.res, RegFile.get, E.eval, BinOp.eval,
         hx10, hx11, hx12, hx13, hx14, hx15, BitVec.add_zero]
-  have hfjA : fetch verifyImage u1 = some (.base (.JAL .x1 1372#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 63 0x55c000ef#32 rfl u1 hu1_pc]; rfl
+  have hfjA : fetch verifyImage u1 = some (.base (.JAL .x1 1360#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 63 0x550000ef#32 rfl u1 hu1_pc]; rfl
   have hstJA := Steps.of_jal_ra hfjA
-  set u1a := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 1372#21) with hu1a
+  set u1a := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 1360#21) with hu1a
   obtain ⟨u2, stA, cycA, hstA_le, hcycA_le, hstA, hu2_pc, hdpA2, hregA, hmemA, hlastA⟩ :=
     buildDp0Only_spec codeAt_VF_build_dp0_only (tblBase := ADDR_DP0_A) (by decide) (by decide)
       11 43 402 (by decide) (by decide) (by decide) (by decide) (by decide) u1a
@@ -514,10 +514,10 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     rw [hu3, SymState.toState_pc]; simp only [vfSymDpPrepB.res, E.eval]; decide
   have hregP2 : RegsPreserved [.x10, .x11, .x12, .x13] u2 u3 := SymState.regsPreserved (by decide) u2 _
   have hmemP2 : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil vfMemNilDpPrepB u2 _
-  have hfjB : fetch verifyImage u3 = some (.base (.JAL .x1 1352#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 68 0x548000ef#32 rfl u3 hu3_pc]; rfl
+  have hfjB : fetch verifyImage u3 = some (.base (.JAL .x1 1340#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 68 0x53c000ef#32 rfl u3 hu3_pc]; rfl
   have hstJB := Steps.of_jal_ra hfjB
-  set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 1352#21) with hu3a
+  set u3a := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 1340#21) with hu3a
   obtain ⟨u4, stB, cycB, hstB_le, hcycB_le, hstB, hu4_pc, hdpB4, hregB, hmemB, _⟩ :=
     buildDp0Only_spec codeAt_VF_build_dp0_only (tblBase := ADDR_DP0_B) (by decide) (by decide)
       11 65 523 (by decide) (by decide) (by decide) (by decide) (by decide) u3a
@@ -540,10 +540,10 @@ theorem vf_dpAndCumA_spec (bgsL bgsR : Node)
     hdpA2.of_memEqOutside (ranges := [(0x28000, 0x40000)])
       (fun a ha => by rw [hmemB a (by intro r hr; simp at hr; subst hr; exact ha _ (by simp)), hu3a, jal_getMem, hmemP2])
       (by decide) (by decide) (by decide) (by intro r hr; simp at hr; subst hr; right; decide)
-  have hfjC : fetch verifyImage u4 = some (.base (.JAL .x1 1568#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 69 0x620000ef#32 rfl u4 hu4_pc']; rfl
+  have hfjC : fetch verifyImage u4 = some (.base (.JAL .x1 1556#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 69 0x614000ef#32 rfl u4 hu4_pc']; rfl
   have hstJC := Steps.of_jal_ra hfjC
-  set u4a := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 1568#21) with hu4a
+  set u4a := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 1556#21) with hu4a
   obtain ⟨u5, hstC, hu5_pc, hcum5, hregC, hmemC⟩ :=
     buildCumA_spec codeAt_VF_build_cum_a u4a (by change u4.pc + _ = _; rw [hu4_pc']; decide)
       (hdpA4.of_memEqOutside (ranges := []) (fun _ _ => rfl) (by decide) (by decide) (by decide) (by intro _ h; cases h))

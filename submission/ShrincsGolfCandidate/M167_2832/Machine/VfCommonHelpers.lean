@@ -686,4 +686,12 @@ theorem CumAInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineSta
     exact hm _ fun rng hrng => by rcases hr rng hrng with h | h <;> omega
   exact ⟨(heq _ (by omega)).trans (hc idx hidx).1, (heq _ (by omega)).trans (hc idx hidx).2⟩
 
+/-- Registers a verify routine may leave changed when no caller reads its callee-saved registers
+afterwards: the caller-saved set plus `s0..s11` (only `x0`, `sp`, `gp`, `tp` are preserved). -/
+def vfFreeClob : List Reg :=
+  callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
+
+theorem vfFreeClob_cases {r : Reg} (hr : r ∉ vfFreeClob) : r = .x0 ∨ r = .x2 ∨ r = .x3 ∨ r = .x4 := by
+  cases r <;> simp [vfFreeClob, callerClob] at hr ⊢
+
 end ShrincsGolfCandidate.M167_2832.Machine.VfCommonHelpers

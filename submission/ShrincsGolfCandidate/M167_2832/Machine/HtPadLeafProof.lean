@@ -67,8 +67,8 @@ theorem leafCall_spec {image : Image} {b : Word} (hc : HtLeafCode image b) (laye
     (hf : fetch image s = some (.base .ECALL)) (h5 : s.getReg .x5 = 0#64)
     (hv : hashArgumentsValid s = true) (hq : hashInput s = wireWotsLeaf layer tree lf ends)
     (hj : ∀ u : MachineState, u.pc = s.pc + 4#64 → fetch image u = some (.base (.JAL .x1 off)))
-    (hto : (s.pc + 4#64 + signExtend21 off = b + 0x2218#64 ∧ s.getReg .x8 = BitVec.ofNat 64 layer) ∨
-      (s.pc + 4#64 + signExtend21 off = b + 0x221c#64 ∧ s.getReg .x13 = BitVec.ofNat 64 layer))
+    (hto : (s.pc + 4#64 + signExtend21 off = b + 0x1fcc#64 ∧ s.getReg .x8 = BitVec.ofNat 64 layer) ∨
+      (s.pc + 4#64 + signExtend21 off = b + 0x1fd0#64 ∧ s.getReg .x13 = BitVec.ofNat 64 layer))
     (m : Nat) (ha0 : s.getReg .x10 = ADDR_WBUF) (ha2 : s.getReg .x12 = ADDR_HOUT)
     (hb0 : s.getMem 0x1600#64 = packHdr0 0 KIND_WOTS_LEAF layer lf 0 0 m)
     (hb8 : s.getMem 0x1608#64 = BitVec.ofNat 64 tree) :
@@ -150,7 +150,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
     (s : MachineState) (sp : Word)
     (hsp_eq : s.getReg .x2 = sp)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 ≤ sp.toNat) (hspHi : sp.toNat ≤ 0x1000000)
-    (hpc : s.pc = baseHnm + 0x438#64)
+    (hpc : s.pc = baseHnm + 0x41c#64)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 layer)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 lf)
@@ -165,7 +165,7 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
         MemEqOutside (hplRange sp) s t ∧
         c.steps ≤ 217 ∧ c.cycles ≤ 218 + (7 + htLeafExtra layer) * ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 7 + htLeafExtra layer ∧ c.calls = 2 + htLeafExtra layer) := by
-  set base := baseHnm + 0x438#64 with hbase
+  set base := baseHnm + 0x41c#64 with hbase
   have hcode : CodeAt image base CODE_ht_pad_leaf := hc.hpl
   have hsp16 : sp + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (sp.toNat - 16) := by
     apply BitVec.eq_of_toNat_eq
@@ -466,12 +466,12 @@ theorem htPadLeaf_spec {image : Image} {baseHnm : Word}
       have hu4_13 : u4.getReg .x13 = BitVec.ofNat 64 layer := by
         rw [hu4, SymState.toState_getReg]; change u4a.getReg .x13 = _
         rw [hu4a, SymState.toState_getReg]; exact hu3_13
-      have hto : u4.pc + 4#64 + signExtend21 0x1d0c#21 = baseHnm + 0x221c#64 := by
+      have hto : u4.pc + 4#64 + signExtend21 0x1adc#21 = baseHnm + 0x1fd0#64 := by
         rw [hu4pc, hbase]; simp only [BitVec.add_assoc]; exact congrArg (baseHnm + ·) (by decide)
       have hcall := leafCall_spec hc layer tree lf hly [s0, s1] u4 hf_ec2 hu4_5 hv2 hq2
-        (off := 0x1d0c#21)
+        (off := 0x1adc#21)
         (fun u hu => by
-          rw [CodeAt.fetch_at hcode 54 0x50d010ef#32 rfl u
+          rw [CodeAt.fetch_at hcode 54 0x2dd010ef#32 rfl u
             (by rw [hu, hu4pc, BitVec.add_assoc]; exact congrArg (base + ·) (by decide))]; rfl)
         (Or.inr ⟨hto, hu4_13⟩) 0 hu4_10 hu4_12 hhdr hhdr8
       have hhash2 := SimRun.steps_then (hstZI.trans (hstZL.trans (hstHA.trans hstHB))) hcall

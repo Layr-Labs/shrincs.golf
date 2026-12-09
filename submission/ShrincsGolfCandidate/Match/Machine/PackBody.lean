@@ -156,9 +156,9 @@ theorem ult_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : (BitVec.ofNa
 
 /-- Bit 120 of slot `i` goes to its place. -/
 private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60))) (h9 : s.getReg .x9 = BitVec.ofNat 64 i)
+    (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60))) (h9 : s.getReg .x9 = BitVec.ofNat 64 i)
     (h7 : s.getReg .x7 = BitVec.ofNat 64 (if (p.chainLike i).getLsbD 120 then 1 else 0)) (hM : Mid s p i) :
-    ∃ t k, k ≤ 6 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 72) ∧
+    ∃ t k, k ≤ 6 ∧ Steps signImage s k k t ∧ t.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 72) ∧
       RegsPreserved [.x7, .x21, .x22, .x23, .x28] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧ Mid t p (i + 1) := by
   by_cases h : 64 ≤ i
   · rw [if_pos h] at hpc
@@ -171,7 +171,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
     have hsub : ∀ o ≤ i, ∀ c : Word, BitVec.ofNat 64 o + c = 0#64 → BitVec.ofNat 64 i + c = BitVec.ofNat 64 (i - o) := fun o ho c hc => by
       rw [show i = (i - o) + o by omega, ← bv_ofNat_add, BitVec.add_assoc, hc, BitVec.add_zero, Nat.add_sub_cancel]
     by_cases h2 : 128 ≤ i
-    · have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 69) := by
+    · have up : u.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 69) := by
         rw [hu, SymState.toState_pc]; dsimp only [cB2Sym.res]
         rw [pkIte_true (by dsimp only [E.eval]; rw [hc2]; exact decide_eq_true h2)]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
       have r2 := symRun_reloc cGSym cGi (CodeAt.sub codeAt_SG_pack_sig 69 3 (by decide)) u up (by trivial)
@@ -186,7 +186,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
       · rw [tr .x23 (by decide), ur .x23 (by decide), hm.2.1, mid_miss p (by omega)]
       · rw [ht, SymState.toState_getReg]; dsimp only [cGSym.res, RegFile.get, E.eval, BinOp.eval]
         rw [ur .x21 (by decide), ur .x7 (by decide), ur .x9 (by decide), h7, h9, hsub 128 h2 _ (by decide), or_bit _ _ _ (by omega) _ hk, hm.2.2, mid_hit p i k 128 h2]
-    · have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 65) := by
+    · have up : u.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 65) := by
         rw [hu, SymState.toState_pc]; dsimp only [cB2Sym.res]
         rw [pkIte_false (by dsimp only [E.eval]; rw [hc2]; exact decide_eq_false h2)]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
       have r2 := symRun_reloc cMSym cMi (CodeAt.sub codeAt_SG_pack_sig 65 4 (by decide)) u up (by trivial)
@@ -218,7 +218,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
 
 /-- State at the head of the loop over the 133 chain slots. -/
 structure InvC (p : ParsedSig) (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if i < 133 then 46 else 83))
+  pc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if i < 133 then 46 else 83))
   sig : PkIn s p
   x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (15 * i)
   x9 : s.getReg .x9 = BitVec.ofNat 64 i
@@ -277,7 +277,7 @@ private theorem chain_step (p : ParsedSig) : ∀ i < 133, ∀ s, InvC p i s → 
     rw [hv, SymState.toState_getReg]; dsimp only [cB1Sym.res, RegFile.get, E.eval, Addr.eval]; rw [u20]; exact und.2.2
   have v7 : v.getReg .x7 = BitVec.ofNat 64 (if (p.chainLike i).getLsbD 120 then 1 else 0) := by
     rw [hv, SymState.toState_getReg]; dsimp only [cB1Sym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [u20, und.2.1]; exact node_bit120_word _
-  have vp : v.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60)) := by
+  have vp : v.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60)) := by
     have hc : CmpOp.eval .geu (u.getReg .x9) 64#64 = decide (64 ≤ i) := by
       dsimp only [CmpOp.eval]; rw [u9, bv_uge_eq, bv_ofNat_toNat_of_lt (show i < 2 ^ 64 by omega)]; rfl
     rw [hv, SymState.toState_pc]; dsimp only [cB1Sym.res]
@@ -332,7 +332,7 @@ private theorem chain_step (p : ParsedSig) : ∀ i < 133, ∀ s, InvC p i s → 
   · exact ((sw (by omega) h.d1).keep (by omega) tm (by intro r hr; simp only [List.mem_singleton] at hr; subst hr; right; dsimp only; omega)).snoc td
 
 /-- `CODE_pack_sig[39..82]`. -/
-theorem ps_chains (p : ParsedSig) (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 39)) (hs : PkIn s p)
+theorem ps_chains (p : ParsedSig) (s : MachineState) (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 39)) (hs : PkIn s p)
     (h19 : s.getReg .x19 = ADDR_SMALL_DIGS) (hd : Digs s p 0 14) :
     ∃ t k, k ≤ 12642 ∧ Steps signImage s k k t ∧ InvC p 133 t ∧ Fr s t := by
   have r1 := symRun_reloc cISym cIi (CodeAt.sub codeAt_SG_pack_sig 39 7 (by decide)) s hpc (by trivial)
@@ -439,7 +439,7 @@ theorem streamOf_eq (q : HTPos) (nds : List Node) : streamOf q nds = BitVec.ofNa
 
 /-! ### The node stream: code -/
 
-abbrev PK (k : Nat) : Word := SG_PC_pack_sig + BitVec.ofNat 64 (4 * k)
+abbrev PK (k : Nat) : Word := SG_PV_pack_sig + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_pack_sig.drop i).take n
 theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 246) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
     Steps signImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_SG_pack_sig k n h) s hpc ho

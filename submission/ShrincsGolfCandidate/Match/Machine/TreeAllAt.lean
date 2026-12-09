@@ -35,7 +35,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_leaf.piece 82 14 (by decide +kernel)
     exact h),
-  ⟨0xa7dff0ef#32, _, codeAt_KG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xad1ff0ef#32, _, codeAt_KG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_leaf.piece 97 12 (by decide +kernel)
     exact h),
@@ -54,7 +54,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_tree.piece 57 16 (by decide +kernel)
     exact h),
-  ⟨0xf19fe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xf6dfe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_tree.piece 74 13 (by decide +kernel)
     exact h)⟩
@@ -68,19 +68,19 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 34 18 (by decide +kernel)
     exact h),
-  ⟨0x005010ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x678010ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 53 10 (by decide +kernel)
     exact h),
-  ⟨0x7d8010ef#32, _, codeAt_SG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x64c010ef#32, _, codeAt_SG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 64 5 (by decide +kernel)
     exact h),
-  ⟨0x7c0010ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x634010ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
     exact h),
-  ⟨0x774010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x5e8010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 82 14 (by decide +kernel)
     exact h),

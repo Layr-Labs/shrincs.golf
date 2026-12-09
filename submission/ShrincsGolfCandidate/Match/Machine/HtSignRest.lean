@@ -143,7 +143,7 @@ def cyR : Nat → Nat | 0 => 90000 | n + 1 => (trCyc (2 - n) + msCyc (2 - n) + P
 def blR : Nat → Nat | 0 => 931 | n + 1 => sibBl (3 - n) + (trBl (2 - n) + mTop (2 - n) + 1) + blR n
 
 /-- The limits of `HtSignSpec`: entry, sibling leaf, counter search and `hs_keep` of round 0, the rest, exit. -/
-theorem limits : 28 + 90000 + (62 * htMaxCtr 0 + 200000) + 300 + cyR 3 + 17 ≤ HS_CYC ∧ sibBl 0 + htMaxCtr 0 + blR 3 ≤ 6250000 := by decide +kernel
+theorem limits : 30 + 90000 + (62 * htMaxCtr 0 + 200000) + 300 + cyR 3 + 17 ≤ HS_CYC ∧ sibBl 0 + htMaxCtr 0 + blR 3 ≤ 6250000 := by decide +kernel
 
 abbrev oD : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 
@@ -284,7 +284,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hC : CtrSpec) (
   | none =>
     obtain ⟨p4, v10⟩ := hres
     obtain ⟨u, su, hret, w10, _⟩ := fin t4 p4 R4 (M2.trans M4)
-    exact sdone su ⟨hret, cost_mono (cost_add (cost_st 28 28) (cost_add k2 (cost_add k4 (cost_st 17 17)))) (by omega) (by omega), by decide, w10.trans v10⟩ (by omega)
+    exact sdone su ⟨hret, cost_mono (cost_add (cost_st 30 30) (cost_add k2 (cost_add k4 (cost_st 17 17)))) (by omega) (by omega), by decide, w10.trans v10⟩ (by omega)
   | some x =>
     obtain ⟨ctr, d0⟩ := x
     obtain ⟨p4, lr4, got4⟩ := hres
@@ -299,7 +299,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hC : CtrSpec) (
     rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩ _
     rw [← hC3, ← hB3] at k6
     obtain ⟨u, su, hret, w10, mu⟩ := fin t6 p6 ((R4.trans r5 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r6 (fun _ h => h) (fun _ h => h)) (M5.trans m6)
-    refine ⟨17, 17, u, le_rfl, su, hret, cost_mono (cost_add (cost_st 28 28) (cost_add k2 (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 17 17)))))) (by omega) (by omega), ?_⟩
+    refine ⟨17, 17, u, le_rfl, su, hret, cost_mono (cost_add (cost_st 30 30) (cost_add k2 (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 17 17)))))) (by omega) (by omega), ?_⟩
     cases r with
     | inl j => exact ⟨hr6.1, w10.trans hr6.2⟩
     | inr os =>

@@ -283,7 +283,7 @@ theorem hs_need : 62 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000
 /-- One attempt with its hash calls. -/
 def SG_TRY : Nat := 130 * 1002680 + (90000000 + msCyc 4) + 130 * 6250000 + HS_CYC + 2000
 /-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 5000
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 20000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

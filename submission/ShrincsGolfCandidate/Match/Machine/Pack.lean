@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.PackBody
+import ShrincsGolfCandidate.Match.Machine.SgSave
 
 /-! # `pack_sig`: bit string, remainders, salt, limbs to bytes, prologue and return (`CODE_pack_sig[137..244]`) -/
 
@@ -38,7 +39,7 @@ theorem enc_midbit (p : ParsedSig) {k : Nat} (hk : k < 128) : (encodeSig p).getL
 /-- Three instructions that set `a0`, `a1`, `a2`, then the call of `store_le_bytes`. Only the first `m'` bytes count. -/
 theorem store3' (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} (cut idx 3) (PK idx) fuel = some r) (hlen : idx + 3 ≤ 246) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx + 3]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
-    (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 imm = SG_PC_store_le_bytes)
+    (htgt : SG_PV_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 imm = SG_PC_store_le_bytes)
     (s : MachineState) (hpc : s.pc = PK idx) (ho : r.obligs s) (hst : r.steps = 3 ∧ r.cycles = 3) (hp : (r.toState s).pc = PK (idx + 3))
     (hrg : regFilePreserved [.x10, .x11, .x12] r.st.regs = true) (hm0 : ∀ a, (r.toState s).getMem a = s.getMem a) (n m m' : Nat) (hm' : m' ≤ m) (val : Word)
     (h10 : (r.toState s).getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (h11 : (r.toState s).getReg .x11 = val) (h12 : (r.toState s).getReg .x12 = BitVec.ofNat 64 m)
@@ -51,7 +52,7 @@ theorem store3' (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} 
 
 theorem store3 (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} (cut idx 3) (PK idx) fuel = some r) (hlen : idx + 3 ≤ 246) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx + 3]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
-    (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 imm = SG_PC_store_le_bytes)
+    (htgt : SG_PV_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 imm = SG_PC_store_le_bytes)
     (s : MachineState) (hpc : s.pc = PK idx) (ho : r.obligs s) (hst : r.steps = 3 ∧ r.cycles = 3) (hp : (r.toState s).pc = PK (idx + 3))
     (hrg : regFilePreserved [.x10, .x11, .x12] r.st.regs = true) (hm0 : ∀ a, (r.toState s).getMem a = s.getMem a) (n m : Nat) (val : Word)
     (h10 : (r.toState s).getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (h11 : (r.toState s).getReg .x11 = val) (h12 : (r.toState s).getReg .x12 = BitVec.ofNat 64 m)
@@ -250,7 +251,7 @@ theorem salt_digit (p : ParsedSig) : ((p.r.extractLsb' 64 33).setWidth 64 : Word
 
 /-- State before the mixed-radix number is computed. -/
 structure Ready (p : ParsedSig) (s : MachineState) : Prop where
-  pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 203)
+  pc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 203)
   x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600
   x19 : s.getReg .x19 = ADDR_SMALL_DIGS
   out : SigBytesAt s p 2600
@@ -360,7 +361,6 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   · exact (sF.trans dF).trans ⟨tr.pcWeaken (by decide), tm.pcWeaken (by decide)⟩
 
 
-private def eP : List (BitVec 32) := CODE_pack_sig.take 10
 private def eD : List (BitVec 32) := (CODE_pack_sig.drop 10).take 29
 private def eI : List (BitVec 32) := (CODE_pack_sig.drop 230).take 3
 private def eA : List (BitVec 32) := (CODE_pack_sig.drop 233).take 3
@@ -368,7 +368,6 @@ private def eN : List (BitVec 32) := (CODE_pack_sig.drop 237).take 3
 private def eL : List (BitVec 32) := (CODE_pack_sig.drop 240).take 3
 private def eJ : List (BitVec 32) := (CODE_pack_sig.drop 244).take 2
 private def eR : List (BitVec 32) := (CODE_restore.drop 4).take 10
-shrincs_block ePSym := symRun {} eP 0x1000#64 20
 shrincs_block eDSym := symRun {} eD 0x1000#64 40
 shrincs_block eISym := symRun {} eI 0x1000#64 10
 shrincs_block eASym := symRun {} eA 0x1000#64 10
@@ -376,7 +375,6 @@ shrincs_block eNSym := symRun {} eN 0x1000#64 10
 shrincs_block eLSym := symRun {} eL 0x1000#64 10
 shrincs_block eJSym := symRun {} eJ 0x1000#64 2
 shrincs_block eRSym := symRun {} eR 0x1000#64 20
-private theorem ePi : allPcIndep eP = true := rfl
 private theorem eDi : allPcIndep eD = true := rfl
 private theorem eIi : allPcIndep eI = true := rfl
 private theorem eAi : allPcIndep eA = true := rfl
@@ -392,8 +390,8 @@ private theorem memC_eq {s : MachineState} {a o : Word} {v : E} {m : SymMem} (h 
 private theorem memC_ne {s : MachineState} {a o : Word} {v : E} {m : SymMem} (h : a ≠ o) :
     memEval s (({ base := none, off := o }, v) :: m) a = memEval s m a := pkMem_cons_ne h
 
-theorem ps_digs (p : ParsedSig) (hp : Encodable p) (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 10)) (hs : PkIn s p) (hn : Digs s p 4 9) :
-    ∃ t, Steps signImage s 29 29 t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 39) ∧ t.getReg .x19 = ADDR_SMALL_DIGS ∧
+theorem ps_digs (p : ParsedSig) (hp : Encodable p) (s : MachineState) (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 10)) (hs : PkIn s p) (hn : Digs s p 4 9) :
+    ∃ t, Steps signImage s 29 29 t ∧ t.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 39) ∧ t.getReg .x19 = ADDR_SMALL_DIGS ∧
       RegsPreserved [.x5, .x6, .x19] s t ∧ MemEqOutside [(0x1800, 0x1fd0)] s t ∧ Digs t p 0 14 := by
   have r1 := symRun_reloc eDSym eDi (CodeAt.sub codeAt_SG_pack_sig 10 29 (by decide)) s hpc (by trivial)
   refine ⟨_, r1, by rw [SymState.toState_pc]; dsimp only [eDSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl, rfl, regsPreserved_of_sym rfl s _, ?_, ?_⟩
@@ -479,7 +477,7 @@ theorem enc_limb {p : ParsedSig} {ls : List Nat} (hl : ls.length = 41) (hok : Fr
     show 8 * (2600 + 4 * i) + k - OFF_SMALL = 32 * i + k by omega, ← hv, ofLimbs_testBit ls hok i k (by omega) hk, ofNat_bit _ (by omega)]
 
 structure InvL (p : ParsedSig) (ls : List Nat) (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if i < 40 then 233 else 240))
+  pc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if i < 40 then 233 else 240))
   x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (2600 + 4 * i)
   x9 : s.getReg .x9 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)
   x18 : s.getReg .x18 = 0x1940#64
@@ -533,8 +531,8 @@ private theorem limb_step (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimb
 
 /-- `CODE_pack_sig[230..243]`. -/
 theorem ps_limbs (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimbs ls = FracCodec.encode smallRad (smallDigits p)) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 230)) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600) (hb : SigBytesAt s p 2600) (hl : LimbsAt s ls) :
-    ∃ t k, k ≤ 1080 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 244) ∧ SigBytesAt t p 2762 ∧ Fr s t := by
+    (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 230)) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600) (hb : SigBytesAt s p 2600) (hl : LimbsAt s ls) :
+    ∃ t k, k ≤ 1080 ∧ Steps signImage s k k t ∧ t.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 244) ∧ SigBytesAt t p 2762 ∧ Fr s t := by
   have r1 := symRun_reloc eISym eIi (CodeAt.sub codeAt_SG_pack_sig 230 3 (by decide)) s hpc (by trivial)
   set u := eISym.res.st.toState s _ with hu
   have ur : RegsPreserved [.x9, .x18] s u := regsPreserved_of_sym rfl s _
@@ -573,93 +571,23 @@ theorem sp_adr {x : Word} {N : Nat} (hx : x = BitVec.ofNat 64 (N + 80)) (o : Nat
 
 theorem ps_prologue (s : MachineState) (hpc : s.pc = SG_PC_pack_sig) (N : Nat) (hN8 : N % 8 = 0) (hN : N + 80 ≤ 0x1000000)
     (hx : s.getReg .x2 = BitVec.ofNat 64 (N + 80)) :
-    ∃ t, Steps signImage s 10 10 t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 10) ∧ t.getReg .x2 = BitVec.ofNat 64 N ∧
-      RegsPreserved [.x2] s t ∧ MemEqOutside [(N, N + 80)] s t ∧ Saved s t N := by
+    ∃ t, Steps signImage s 12 12 t ∧ t.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 10) ∧ t.getReg .x2 = BitVec.ofNat 64 N ∧
+      RegsPreserved [.x2, .x29] s t ∧ MemEqOutside [(N, N + 80)] s t ∧ Saved s t N := by
+  -- [zG] `addi sp, sp, -80; jal t4, save + 16`: the shared save block stores `s7 .. s0, ra`.
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  have hT : ∀ o ≤ 80, (BitVec.ofNat 64 (N + o)).toNat = N + o := fun o ho => bv_ofNat_toNat_of_lt (by omega)
-  have hA : ∀ o ≤ 64, o % 8 = 0 → accessValid (BitVec.ofNat 64 (N + o)) 8 = true := fun o ho h8 => pkAcc (by rw [hT o (by omega)]; omega) (by rw [hT o (by omega)]; omega)
-  have a0 := sp_adr hx 0 18446744073709551536#64 (by decide)
-  have a8 := sp_adr hx 8 18446744073709551544#64 (by decide)
-  have a16 := sp_adr hx 16 18446744073709551552#64 (by decide)
-  have a24 := sp_adr hx 24 18446744073709551560#64 (by decide)
-  have a32 := sp_adr hx 32 18446744073709551568#64 (by decide)
-  have a40 := sp_adr hx 40 18446744073709551576#64 (by decide)
-  have a48 := sp_adr hx 48 18446744073709551584#64 (by decide)
-  have a56 := sp_adr hx 56 18446744073709551592#64 (by decide)
-  have a64 := sp_adr hx 64 18446744073709551600#64 (by decide)
-  have r1 := symRun_reloc ePSym ePi (CodeAt.sub codeAt_SG_pack_sig 0 10 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
-    (by dsimp only [Result.obligs, Oblig.all, ePSym.res, Oblig.holds, Addr.eval, E.eval]
-        rw [a0, a8, a16, a24, a32, a40, a48, a56, a64]
-        exact ⟨hA 64 (by decide) rfl, hA 56 (by decide) rfl, hA 48 (by decide) rfl, hA 40 (by decide) rfl, hA 32 (by decide) rfl, hA 24 (by decide) rfl,
-          hA 16 (by decide) rfl, hA 8 (by decide) rfl, hA 0 (by decide) rfl⟩)
-  have ne : ∀ a b, a ≤ 80 → b ≤ 80 → a ≠ b → BitVec.ofNat 64 (N + a) ≠ BitVec.ofNat 64 (N + b) := fun a b ha hb h e => by
-    have := congrArg BitVec.toNat e; rw [hT a ha, hT b hb] at this; omega
-  refine ⟨_, r1, ?_, ?_, regsPreserved_of_sym rfl s _, ?_, ?_⟩
-  · rw [SymState.toState_pc]; dsimp only [ePSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  · rw [SymState.toState_getReg]; dsimp only [ePSym.res, RegFile.get, E.eval, BinOp.eval]; rw [a0, Nat.add_zero]
-  · apply SymState.memEqOutside; intro kv hkv a ha
-    have ha := ha _ (List.mem_singleton.2 rfl); dsimp only at ha
-    dsimp only [ePSym.res] at hkv
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · dsimp only [Addr.eval, E.eval]; rw [a64]; intro e; rw [e, hT 64 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a56]; intro e; rw [e, hT 56 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a48]; intro e; rw [e, hT 48 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a40]; intro e; rw [e, hT 40 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a32]; intro e; rw [e, hT 32 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a24]; intro e; rw [e, hT 24 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a16]; intro e; rw [e, hT 16 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a8]; intro e; rw [e, hT 8 (by decide)] at ha; omega
-    · dsimp only [Addr.eval, E.eval]; rw [a0]; intro e; rw [e, hT 0 (by decide)] at ha; omega
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [SymState.toState_getMem] <;> dsimp only [ePSym.res]
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a40]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a32]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a24]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a16]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a8]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a0])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a40]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a32]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a24]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a16]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a8])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a40]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a32]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a24]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a16])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a40]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a32]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a24])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a40]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a32])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a48]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a40])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a56]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a48])]; rfl
-    · rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [a64]; exact ne _ _ (by decide) (by decide) (by decide)),
-        pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a56])]; rfl
-    · rw [pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [a64])]; rfl
+  obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_pack_sig 8 2 (by decide +kernel)) 4 (by decide)
+    0xfb0#12 0x1ffb60#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) N
+    (SgSave.sp_sub 80 _ hx (by decide) (by decide) (by omega)) hN8 (by rw [hms]; omega)
+  refine ⟨t, st, tp.trans (by decide), t2, fun r hr => tr r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide)),
+    SgSave.save_out (by omega) tm 80 (by decide), ?_⟩
+  exact ⟨SgSave.slot_at ts 12 0 (by decide) (by decide) rfl, SgSave.slot_at ts 11 8 (by decide) (by decide) rfl,
+    SgSave.slot_at ts 10 16 (by decide) (by decide) rfl, SgSave.slot_at ts 9 24 (by decide) (by decide) rfl,
+    SgSave.slot_at ts 8 32 (by decide) (by decide) rfl, SgSave.slot_at ts 7 40 (by decide) (by decide) rfl,
+    SgSave.slot_at ts 6 48 (by decide) (by decide) rfl, SgSave.slot_at ts 5 56 (by decide) (by decide) rfl,
+    SgSave.slot_at ts 4 64 (by decide) (by decide) rfl⟩
 
 /-- `restore_s7`. -/
-theorem ps_restore (s0 s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 244)) (N : Nat) (hN8 : N % 8 = 0) (hN : N + 80 ≤ 0x1000000)
+theorem ps_restore (s0 s : MachineState) (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 244)) (N : Nat) (hN8 : N % 8 = 0) (hN : N + 80 ≤ 0x1000000)
     (hx : s.getReg .x2 = BitVec.ofNat 64 N) (hs : Saved s0 s N) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (N + 80))
     (hr : RegsPreserved (.x2 :: .x19 :: bodyClob) s0 s) :
     ∃ t, Steps signImage s 13 13 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a := by

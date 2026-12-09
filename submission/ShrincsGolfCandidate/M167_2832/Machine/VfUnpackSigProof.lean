@@ -154,8 +154,8 @@ private theorem us_restore_spec {image : Image} {base sp : Word}
 /-- Complete specification of `CODE_unpack_sig` (`0x1ccc`, 237 insns). -/
 theorem unpackSig_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hmcode : CodeAt image (base + 0x123c#64) CODE_vf_us_merkle_small)
-    (hll14 : CodeAt image (base + 0x12dc#64) CODE_vf_load_le_14)
+    (hmcode : CodeAt image (base + 0x1234#64) CODE_vf_us_merkle_small)
+    (hll14 : CodeAt image (base + 0x12d4#64) CODE_vf_load_le_14)
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
     (hll15 : CodeAt image (base - 0xec#64) CODE_load_le_15)
     (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)

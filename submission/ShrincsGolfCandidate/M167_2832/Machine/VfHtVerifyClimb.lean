@@ -85,7 +85,7 @@ def hvClimbFinishClob : List Reg :=
 
 theorem hv_climb_finish_spec {image : Image} {base sp : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hhmm : CodeAt image (base - 0xefc#64) CODE_hash_merge_m)
     (hhnm : HvRepCode image base)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 160 ≤ sp.toNat) (hspHi : sp.toNat + 160 ≤ RODATA_LO)
     (ly tree lf : Nat) (p : ParsedSig) (auth0 authTop leafM : Node)
@@ -119,7 +119,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         pure ((curH, authTop), 0)
     SimRun image s comp (26 + 80 * htClimbN ly + 13 * htClimbEx ly (htClimbN ly))
       (fun t res c =>
-        t.pc = (if ly < 3 then base + BitVec.ofNat 64 (4 * 21) else base + 0xb70#64) ∧
+        t.pc = (if ly < 3 then base + BitVec.ofNat 64 (4 * 21) else base + 0xb68#64) ∧
         (ly < 3 →
           t.getReg .x8 = BitVec.ofNat 64 (ly + 1) ∧
           NodeAt t (sp + 104#64) res.1.1 ∧ NodeAt t (sp + 128#64) res.1.2) ∧
@@ -441,7 +441,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         by simp only [hc1_eq, ExecCost.add, ExecCost.zero, hcalL]; omega⟩
     · have hly3 : ly = 3 := by omega
       subst hly3
-      have hu3cpc : u3c.pc = base + 0xb70#64 := by
+      have hu3cpc : u3c.pc = base + 0xb68#64 := by
         simp only [hu3c, SymState.toState_pc, hvSymTopChk3.res, E.eval, CmpOp.eval,
           hregL .x8 (by decide), hreg_s2 .x8 (by decide), hx8, show BitVec.ofNat 64 3 = 3#64 from rfl,
           beq_self_eq_true, ↓reduceIte]
@@ -466,7 +466,7 @@ theorem hv_climb_finish_spec {image : Image} {base sp : Word}
         by simp only [hc1_eq, ExecCost.add, ExecCost.zero, hcalL]; omega⟩)
     (by omega)
 
-/-! ### Layer-3 Branch-Free PK Check (`CODE_vf_hv_l3_pk_check` @ `base + 0xb70#64`, 58 insns) -/
+/-! ### Layer-3 Branch-Free PK Check (`CODE_vf_hv_l3_pk_check` @ `base + 0xb68#64`, 58 insns) -/
 
 private def l3Prep  : List (BitVec 32) := sliceCode CODE_vf_hv_l3_pk_check 0 12
 private def l3Ev0   : List (BitVec 32) := sliceCode CODE_vf_hv_l3_pk_check 12 7
@@ -533,10 +533,10 @@ private theorem l3PresCmp0B : regFilePreserved [] l3SymCmp0B.res.st.regs = true 
 private theorem l3PresCmp1A : regFilePreserved [.x6, .x7] l3SymCmp1A.res.st.regs = true := rfl
 private theorem l3PresCmp1B : regFilePreserved [] l3SymCmp1B.res.st.regs = true := rfl
 
-private theorem l3_insn_27 : CODE_vf_hv_l3_pk_check[27]? = some 0x984fe0ef#32 := by decide
-private theorem l3_insn_47 : CODE_vf_hv_l3_pk_check[47]? = some 0x934fe0ef#32 := by decide
-private theorem l3_insn_56 : CODE_vf_hv_l3_pk_check[56]? = some 0xfacff06f#32 := by decide
-private theorem l3_insn_57 : CODE_vf_hv_l3_pk_check[57]? = some 0xfa0ff06f#32 := by decide
+private theorem l3_insn_27 : CODE_vf_hv_l3_pk_check[27]? = some 0xd30fe0ef#32 := by decide
+private theorem l3_insn_47 : CODE_vf_hv_l3_pk_check[47]? = some 0xce0fe0ef#32 := by decide
+private theorem l3_insn_56 : CODE_vf_hv_l3_pk_check[56]? = some 0xfb4ff06f#32 := by decide
+private theorem l3_insn_57 : CODE_vf_hv_l3_pk_check[57]? = some 0xfa8ff06f#32 := by decide
 
 def hvL3PkClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
@@ -597,13 +597,13 @@ private theorem l3_hdr0_eq :
 
 /-- Branch-free `b_omit_top = 1` layer-3 top-root check (`CODE_vf_hv_l3_pk_check` @ `base + 0xb70#64`). -/
 theorem hv_l3_pk_check_spec {image : Image} {base : Word}
-    (hl3 : CodeAt image (base + 0xb70#64) CODE_vf_hv_l3_pk_check)
-    (hhmm : CodeAt image (base - 0x12a0#64) CODE_hash_merge_m)
+    (hl3 : CodeAt image (base + 0xb68#64) CODE_vf_hv_l3_pk_check)
+    (hhmm : CodeAt image (base - 0xefc#64) CODE_hash_merge_m)
     (pk : PublicKey) (lf : Nat) (hlf : lf < 512) (curH authTop : Node)
     (s : MachineState) (haT : NodeAt s ADDR_AUTH_TOP authTop)
     (hpk0 : s.getMem 0x20#64 = pk.extractLsb' 0 64)
     (hpk8 : s.getMem 0x28#64 = pk.extractLsb' 64 64)
-    (hpc : s.pc = base + 0xb70#64)
+    (hpc : s.pc = base + 0xb68#64)
     (hx20 : s.getReg .x20 = nodeLo0 curH)
     (hx21 : s.getReg .x21 = nodeLo1 curH)
     (hx22 : s.getReg .x22 = BitVec.ofNat 64 (nodeHiBit curH))
@@ -624,7 +624,7 @@ theorem hv_l3_pk_check_spec {image : Image} {base : Word}
         c.steps ≤ 100 ∧ c.cycles ≤ 100 + 2 * ORACLE_QUERY_RISCV_CYCLES ∧
         c.blocks = 2 ∧ c.calls = 2) := by
   intro topBit aTop1 comp
-  set lBase := base + 0xb70#64 with hlBase
+  set lBase := base + 0xb68#64 with hlBase
   have hsubPrep  : CodeAt image lBase l3Prep := by simpa [l3Prep, sliceCode] using CodeAt.sub hl3 0 12 (by decide)
   have hsubEv0   : CodeAt image (lBase + BitVec.ofNat 64 (4 * 12)) l3Ev0 := by simpa [l3Ev0, sliceCode] using CodeAt.sub hl3 12 7 (by decide)
   have hsubOd0   : CodeAt image (lBase + BitVec.ofNat 64 (4 * 19)) l3Od0 := by simpa [l3Od0, sliceCode] using CodeAt.sub hl3 19 6 (by decide)
@@ -709,14 +709,14 @@ theorem hv_l3_pk_check_spec {image : Image} {base : Word}
     simp only [hu3, SymState.toState_pc, l3SymCall0.res, E.eval]; exact bv_reloc_off lBase _ _ _ rfl
   have hreg3 : RegsPreserved [.x10, .x11] u2 u3 := SymState.regsPreserved l3PresCall0 u2 _
   have hmem3 : ∀ a, u3.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil l3MemCall0 u2 _ a).trans (hmem2 a)
-  have hf27 : fetch image u3 = some (.base (.JAL .x1 (-7804#21))) := by
-    rw [CodeAt.fetch_at hl3 27 0x984fe0ef#32 l3_insn_27 u3 hu3pc]; rfl
+  have hf27 : fetch image u3 = some (.base (.JAL .x1 (-6864#21))) := by
+    rw [CodeAt.fetch_at hl3 27 0xd30fe0ef#32 l3_insn_27 u3 hu3pc]; rfl
   have hj27 := Steps.of_jal_ra hf27
-  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-7804#21)) with hu3j
-  have hu3jpc : u3j.pc = base - 0x12a0#64 := by
-    rw [hu3j]; change u3.pc + signExtend21 (-7804#21) = _
+  set u3j := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 (-6864#21)) with hu3j
+  have hu3jpc : u3j.pc = base - 0xefc#64 := by
+    rw [hu3j]; change u3.pc + signExtend21 (-6864#21) = _
     rw [hu3pc, hlBase, BitVec.add_assoc, BitVec.add_assoc,
-      show 0xb70#64 + (BitVec.ofNat 64 (4 * 27) + signExtend21 (-7804#21)) = -0x12a0#64 by decide,
+      show 0xb68#64 + (BitVec.ofNat 64 (4 * 27) + signExtend21 (-6864#21)) = -0xefc#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu3j_ra : u3j.getReg .x1 &&& ~~~1#64 = lBase + BitVec.ofNat 64 (4 * 28) := by
     rw [hu3j, jal_getReg_x1, hu3pc, BitVec.add_assoc,
@@ -831,14 +831,14 @@ theorem hv_l3_pk_check_spec {image : Image} {base : Word}
       simp only [hu7, SymState.toState_pc, l3SymCall1.res, E.eval]; exact bv_reloc_off lBase _ _ _ rfl
     have hreg7 : RegsPreserved [.x10, .x11] u6 u7 := SymState.regsPreserved l3PresCall1 u6 _
     have hmem7 : ∀ a, u7.getMem a = u4.getMem a := fun a => (SymState.memEq_of_nil l3MemCall1 u6 _ a).trans (hmem6 a)
-    have hf47 : fetch image u7 = some (.base (.JAL .x1 (-7884#21))) := by
-      rw [CodeAt.fetch_at hl3 47 0x934fe0ef#32 l3_insn_47 u7 hu7pc]; rfl
+    have hf47 : fetch image u7 = some (.base (.JAL .x1 (-6944#21))) := by
+      rw [CodeAt.fetch_at hl3 47 0xce0fe0ef#32 l3_insn_47 u7 hu7pc]; rfl
     have hj47 := Steps.of_jal_ra hf47
-    set u7j := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-7884#21)) with hu7j
-    have hu7jpc : u7j.pc = base - 0x12a0#64 := by
-      rw [hu7j]; change u7.pc + signExtend21 (-7884#21) = _
+    set u7j := (u7.setReg .x1 (u7.pc + 4#64)).setPC (u7.pc + signExtend21 (-6944#21)) with hu7j
+    have hu7jpc : u7j.pc = base - 0xefc#64 := by
+      rw [hu7j]; change u7.pc + signExtend21 (-6944#21) = _
       rw [hu7pc, hlBase, BitVec.add_assoc, BitVec.add_assoc,
-        show 0xb70#64 + (BitVec.ofNat 64 (4 * 47) + signExtend21 (-7884#21)) = -0x12a0#64 by decide,
+        show 0xb68#64 + (BitVec.ofNat 64 (4 * 47) + signExtend21 (-6944#21)) = -0xefc#64 by decide,
         BitVec.sub_eq_add_neg]
     have hu7j_ra : u7j.getReg .x1 &&& ~~~1#64 = lBase + BitVec.ofNat 64 (4 * 48) := by
       rw [hu7j, jal_getReg_x1, hu7pc, BitVec.add_assoc,
@@ -883,25 +883,25 @@ theorem hv_l3_pk_check_spec {image : Image} {base : Word}
       -- Helpers for `[56]` (`hv_fail`) and `[57]` (`hv_ok`) tail jumps
       have hfinOk : ∀ (v : MachineState), v.pc = lBase + BitVec.ofNat 64 (4 * 57) →
           Steps image v 1 1 (v.setPC (base + BitVec.ofNat 64 (4 * 253))) := fun v hvpc => by
-        have hf : fetch image v = some (.base (.JAL .x0 (-2144#21))) := by
-          rw [CodeAt.fetch_at hl3 57 0xfa0ff06f#32 l3_insn_57 v hvpc]; rfl
-        have hs : ordinaryStep v (.base (.JAL .x0 (-2144#21))) =
-            some (v.setPC (v.pc + signExtend21 (-2144#21))) := by
+        have hf : fetch image v = some (.base (.JAL .x0 (-2136#21))) := by
+          rw [CodeAt.fetch_at hl3 57 0xfa8ff06f#32 l3_insn_57 v hvpc]; rfl
+        have hs : ordinaryStep v (.base (.JAL .x0 (-2136#21))) =
+            some (v.setPC (v.pc + signExtend21 (-2136#21))) := by
           simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
         have hstep := Steps.step hf hs (Steps.refl _)
-        have hdst : v.pc + signExtend21 (-2144#21) = base + BitVec.ofNat 64 (4 * 253) := by
+        have hdst : v.pc + signExtend21 (-2136#21) = base + BitVec.ofNat 64 (4 * 253) := by
           rw [hvpc, hlBase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (base + ·) (by decide)
         rwa [hdst] at hstep
       have hfinFail : ∀ (v : MachineState), v.pc = lBase + BitVec.ofNat 64 (4 * 56) →
           Steps image v 1 1 (v.setPC (base + BitVec.ofNat 64 (4 * 255))) := fun v hvpc => by
-        have hf : fetch image v = some (.base (.JAL .x0 (-2132#21))) := by
-          rw [CodeAt.fetch_at hl3 56 0xfacff06f#32 l3_insn_56 v hvpc]; rfl
-        have hs : ordinaryStep v (.base (.JAL .x0 (-2132#21))) =
-            some (v.setPC (v.pc + signExtend21 (-2132#21))) := by
+        have hf : fetch image v = some (.base (.JAL .x0 (-2124#21))) := by
+          rw [CodeAt.fetch_at hl3 56 0xfb4ff06f#32 l3_insn_56 v hvpc]; rfl
+        have hs : ordinaryStep v (.base (.JAL .x0 (-2124#21))) =
+            some (v.setPC (v.pc + signExtend21 (-2124#21))) := by
           simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
         have hstep := Steps.step hf hs (Steps.refl _)
-        have hdst : v.pc + signExtend21 (-2132#21) = base + BitVec.ofNat 64 (4 * 255) := by
+        have hdst : v.pc + signExtend21 (-2124#21) = base + BitVec.ofNat 64 (4 * 255) := by
           rw [hvpc, hlBase, BitVec.add_assoc, BitVec.add_assoc]
           exact congrArg (base + ·) (by decide)
         rwa [hdst] at hstep

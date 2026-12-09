@@ -72,15 +72,15 @@ private theorem utMemRad1Alt : utSymRad1Alt.res.st.mem = [] := rfl
 private theorem utMemPairMul : utSymPairMul.res.st.mem = [] := rfl
 private theorem utMemTailPre : utSymTailPre.res.st.mem = [] := rfl
 
-private theorem us_j_98     : CODE_unpack_sig[98]?         = some 0x0b40106f#32 := by decide
-private theorem ut_jal_27   : CODE_vf_us_merkle_small[27]? = some 0xd19fe0ef#32 := by decide
-private theorem ut_jal_37   : CODE_vf_us_merkle_small[37]? = some 0xcf1fe0ef#32 := by decide
-private theorem ut_j_39     : CODE_vf_us_merkle_small[39]? = some 0xecdfe06f#32 := by decide
+private theorem us_j_98     : CODE_unpack_sig[98]?         = some 0x0ac0106f#32 := by decide
+private theorem ut_jal_27   : CODE_vf_us_merkle_small[27]? = some 0xd21fe0ef#32 := by decide
+private theorem ut_jal_37   : CODE_vf_us_merkle_small[37]? = some 0xcf9fe0ef#32 := by decide
+private theorem ut_j_39     : CODE_vf_us_merkle_small[39]? = some 0xed5fe06f#32 := by decide
 
-private theorem dec_j_98    : decodeInstruction 0x0b40106f#32 = some (.base (.JAL .x0 0x0010b4#21)) := rfl
-private theorem dec_jal_27  : decodeInstruction 0xd19fe0ef#32 = some (.base (.JAL .x1 0x1fed18#21)) := rfl
-private theorem dec_jal_37  : decodeInstruction 0xcf1fe0ef#32 = some (.base (.JAL .x1 0x1fecf0#21)) := rfl
-private theorem dec_j_39    : decodeInstruction 0xecdfe06f#32 = some (.base (.JAL .x0 0x1feecc#21)) := rfl
+private theorem dec_j_98    : decodeInstruction 0x0ac0106f#32 = some (.base (.JAL .x0 0x10ac#21)) := rfl
+private theorem dec_jal_27  : decodeInstruction 0xd21fe0ef#32 = some (.base (.JAL .x1 0x1fed20#21)) := rfl
+private theorem dec_jal_37  : decodeInstruction 0xcf9fe0ef#32 = some (.base (.JAL .x1 0x1fecf8#21)) := rfl
+private theorem dec_j_39    : decodeInstruction 0xed5fe06f#32 = some (.base (.JAL .x0 0x1feed4#21)) := rfl
 
 /-- Digit `i` of a mixed-radix decoding. -/
 theorem decode_getD (L : List Nat) : ∀ (v i : Nat), i < L.length →
@@ -136,13 +136,13 @@ private def utPairClob : List Reg :=
 
 /-- One paired Merkle iteration `[12..34]` extracting digits `143 + 2*k` and `143 + 2*k + 1`. -/
 private theorem us_mix_pair_step {image : Image} {base : Word}
-    (hmcode : CodeAt image (base + 0x123c#64) CODE_vf_us_merkle_small)
+    (hmcode : CodeAt image (base + 0x1234#64) CODE_vf_us_merkle_small)
     (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat)
     (k : Nat) (hk : k < 18) (s : MachineState)
     (hlimbs : LimbsInMem s (19 - k) (v0 / (smallRadList.take (143 + 2 * k)).prod))
     (hdigs : SmallDigsInMem s (FracCodec.decode smallRadList v0) (143 + 2 * k))
-    (hpc : s.pc = base + 0x123c#64 + BitVec.ofNat 64 (4 * 12))
+    (hpc : s.pc = base + 0x1234#64 + BitVec.ofNat 64 (4 * 12))
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 (2 * k))
     (hx9 : s.getReg .x9 = 36#64)
     (hx18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (143 + 2 * k)))
@@ -152,16 +152,16 @@ private theorem us_mix_pair_step {image : Image} {base : Word}
     ∃ u : MachineState, ∃ st cyc : Nat,
       st ≤ stMixPair k ∧ cyc ≤ cycMixPair k ∧
       Steps image s st cyc u ∧
-      u.pc = base + 0x123c#64 + BitVec.ofNat 64 (4 * (if k + 1 < 18 then 12 else 35)) ∧
+      u.pc = base + 0x1234#64 + BitVec.ofNat 64 (4 * (if k + 1 < 18 then 12 else 35)) ∧
       u.getReg .x8 = BitVec.ofNat 64 (2 * (k + 1)) ∧
       u.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (143 + 2 * (k + 1))) ∧
       LimbsInMem u (19 - k) (v0 / (smallRadList.take (143 + 2 * (k + 1))).prod) ∧
       SmallDigsInMem u (FracCodec.decode smallRadList v0) (143 + 2 * (k + 1)) ∧
       RegsPreserved utPairClob s u ∧
       MemEqOutside [(0x1800, 0x1898), (0x1a00 + 8 * (143 + 2 * k), 0x1a00 + 8 * (143 + 2 * (k + 1)))] s u := by
-  set mbase := base + 0x123c#64 with hmbase
+  set mbase := base + 0x1234#64 with hmbase
   have hmbase4 : mbase.toNat % 4 = 0 := by
-    rw [hmbase, BitVec.toNat_add, show (0x123c#64 : Word).toNat = 0x123c from rfl,
+    rw [hmbase, BitVec.toNat_add, show (0x1234#64 : Word).toNat = 0x1234 from rfl,
       Nat.mod_mod_of_dvd _ (show 4 ∣ 2 ^ 64 by decide)]
     omega
   set r0 := merkleRadAt (2 * k) with hr0
@@ -288,14 +288,14 @@ private theorem us_mix_pair_step {image : Image} {base : Word}
     rw [BitVec.toNat_sub_of_le (by simp only [BitVec.le_def, show (19#64 : Word).toNat = 19 from rfl, hk_toNat]; omega),
       show (19#64 : Word).toNat = 19 from rfl, hk_toNat, bv_ofNat_toNat_of_lt (by omega)]
   -- `[27]` `jal ra, divmod_limbs32`
-  have hf27 : fetch image u3 = some (.base (.JAL .x1 0x1fed18#21)) := by
+  have hf27 : fetch image u3 = some (.base (.JAL .x1 0x1fed20#21)) := by
     rw [CodeAt.fetch_at hmcode 27 _ ut_jal_27 u3 hu3pc, dec_jal_27]
   have hjal27 := Steps.of_jal_ra hf27
-  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1fed18#21) with hu4
+  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1fed20#21) with hu4
   have hu4pc : u4.pc = base - 0x40#64 := by
-    change u3.pc + signExtend21 0x1fed18#21 = base - 0x40#64
+    change u3.pc + signExtend21 0x1fed20#21 = base - 0x40#64
     rw [hu3pc, hmbase, BitVec.add_assoc, BitVec.add_assoc,
-      show (0x123c#64 : Word) + (BitVec.ofNat 64 (4 * 27) + signExtend21 0x1fed18#21) = -0x40#64 by decide,
+      show (0x1234#64 : Word) + (BitVec.ofNat 64 (4 * 27) + signExtend21 0x1fed20#21) = -0x40#64 by decide,
       ← sub_eq_add_neg]
   have hregJ : RegsPreserved [.x1] u3 u4 := fun r hr => by
     rw [hu4, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; apply hr; decide)]
@@ -411,13 +411,13 @@ private theorem us_mix_pair_step {image : Image} {base : Word}
 
 /-- Loop `[12..34]`: 18 pairs covering Merkle digits `143..178`, shrinking from `19` limbs to `2`. -/
 private theorem us_mix_pair_loop {image : Image} {base : Word}
-    (hmcode : CodeAt image (base + 0x123c#64) CODE_vf_us_merkle_small)
+    (hmcode : CodeAt image (base + 0x1234#64) CODE_vf_us_merkle_small)
     (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) (hv0 : v0 < 2 ^ 1568) :
     ∀ (rem k : Nat) (_hkr : k + (rem + 1) = 18) (s : MachineState),
       LimbsInMem s (19 - k) (v0 / (smallRadList.take (143 + 2 * k)).prod) →
       SmallDigsInMem s (FracCodec.decode smallRadList v0) (143 + 2 * k) →
-      s.pc = base + 0x123c#64 + BitVec.ofNat 64 (4 * 12) →
+      s.pc = base + 0x1234#64 + BitVec.ofNat 64 (4 * 12) →
       s.getReg .x8 = BitVec.ofNat 64 (2 * k) →
       s.getReg .x9 = 36#64 →
       s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (143 + 2 * k)) →
@@ -428,7 +428,7 @@ private theorem us_mix_pair_loop {image : Image} {base : Word}
         st ≤ ((List.range' k (rem + 1)).map stMixPair).sum ∧
         cyc ≤ ((List.range' k (rem + 1)).map cycMixPair).sum ∧
         Steps image s st cyc t ∧
-        t.pc = base + 0x123c#64 + BitVec.ofNat 64 (4 * 35) ∧
+        t.pc = base + 0x1234#64 + BitVec.ofNat 64 (4 * 35) ∧
         t.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * 179) ∧
         LimbsInMem t 2 (v0 / (smallRadList.take 179).prod) ∧
         SmallDigsInMem t (FracCodec.decode smallRadList v0) 179 ∧
@@ -483,7 +483,7 @@ def usTailClob : List Reg :=
     hold the quotient by the full radix product. -/
 theorem us_mix_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hmcode : CodeAt image (base + 0x123c#64) CODE_vf_us_merkle_small)
+    (hmcode : CodeAt image (base + 0x1234#64) CODE_vf_us_merkle_small)
     (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (v0 : Nat) (hv0 : v0 < 2 ^ 1568) (s : MachineState)
     (hlimbs : LimbsInMem s 19 (v0 / (smallHeadList.prod * 143 ^ 9 * 135 ^ 124)))
@@ -498,17 +498,17 @@ theorem us_mix_spec {image : Image} {base : Word}
       SmallDigsInMem t (FracCodec.decode smallRadList v0) 180 ∧
       RegsPreserved usTailClob s t ∧
       MemEqOutside [(0x1800, 0x1898), (0x1e78, 0x1fa0)] s t := by
-  set mbase := base + 0x123c#64 with hmbase
+  set mbase := base + 0x1234#64 with hmbase
   have hmbase4 : mbase.toNat % 4 = 0 := hmcode.2.1
   -- `unpack_sig[98]` `j 0x2f08`
-  have hf98 : fetch image s = some (.base (.JAL .x0 0x0010b4#21)) := by
+  have hf98 : fetch image s = some (.base (.JAL .x0 0x10ac#21)) := by
     rw [CodeAt.fetch_at hcode 98 _ us_j_98 s hpc, dec_j_98]
   have hj98 := Steps.of_j hf98
-  set u0 := s.setPC (s.pc + signExtend21 0x0010b4#21) with hu0
+  set u0 := s.setPC (s.pc + signExtend21 0x10ac#21) with hu0
   have hu0pc : u0.pc = mbase + BitVec.ofNat 64 (4 * 0) := by
-    change s.pc + signExtend21 0x0010b4#21 = (base + 0x123c#64) + 0#64
+    change s.pc + signExtend21 0x10ac#21 = (base + 0x1234#64) + 0#64
     rw [BitVec.add_zero, hpc, BitVec.add_assoc,
-      show BitVec.ofNat 64 (4 * 98) + signExtend21 0x0010b4#21 = 0x123c#64 by decide]
+      show BitVec.ofNat 64 (4 * 98) + signExtend21 0x10ac#21 = 0x1234#64 by decide]
   have hmem0 : ∀ a, u0.getMem a = s.getMem a := fun _ => rfl
   -- `merkle_small[0..11]` init
   have hstI := symRun_reloc utSymInit utIndepInit (CodeAt.sub hmcode 0 12 (by decide)) u0 hu0pc
@@ -543,14 +543,14 @@ theorem us_mix_spec {image : Image} {base : Word}
   have hu3pc : u3.pc = mbase + BitVec.ofNat 64 (4 * 37) := by
     simp only [hu3, SymState.toState_pc, utSymTailPre.res, E.eval]; exact bv_reloc_off mbase _ _ _ rfl
   -- `merkle_small[37]` `jal ra, divmod_limbs32`
-  have hf37 : fetch image u3 = some (.base (.JAL .x1 0x1fecf0#21)) := by
+  have hf37 : fetch image u3 = some (.base (.JAL .x1 0x1fecf8#21)) := by
     rw [CodeAt.fetch_at hmcode 37 _ ut_jal_37 u3 hu3pc, dec_jal_37]
   have hjal37 := Steps.of_jal_ra hf37
-  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1fecf0#21) with hu4
+  set u4 := (u3.setReg .x1 (u3.pc + 4#64)).setPC (u3.pc + signExtend21 0x1fecf8#21) with hu4
   have hu4pc : u4.pc = base - 0x40#64 := by
-    change u3.pc + signExtend21 0x1fecf0#21 = base - 0x40#64
+    change u3.pc + signExtend21 0x1fecf8#21 = base - 0x40#64
     rw [hu3pc, hmbase, BitVec.add_assoc, BitVec.add_assoc,
-      show (0x123c#64 : Word) + (BitVec.ofNat 64 (4 * 37) + signExtend21 0x1fecf0#21) = -0x40#64 by decide,
+      show (0x1234#64 : Word) + (BitVec.ofNat 64 (4 * 37) + signExtend21 0x1fecf8#21) = -0x40#64 by decide,
       ← sub_eq_add_neg]
   have hregJ37 : RegsPreserved [.x1] u3 u4 := fun r hr => by
     rw [hu4, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; apply hr; decide)]
@@ -586,14 +586,14 @@ theorem us_mix_spec {image : Image} {base : Word}
   have hu6pc : u6.pc = mbase + BitVec.ofNat 64 (4 * 39) := by
     simp only [hu6, SymState.toState_pc, utSymTailStore.res, E.eval]; exact bv_reloc_off mbase _ _ _ rfl
   -- `merkle_small[39]` `j unpack_sig[105]`
-  have hf39 : fetch image u6 = some (.base (.JAL .x0 0x1feecc#21)) := by
+  have hf39 : fetch image u6 = some (.base (.JAL .x0 0x1feed4#21)) := by
     rw [CodeAt.fetch_at hmcode 39 _ ut_j_39 u6 hu6pc, dec_j_39]
   have hj39 := Steps.of_j hf39
-  set t := u6.setPC (u6.pc + signExtend21 0x1feecc#21) with ht
+  set t := u6.setPC (u6.pc + signExtend21 0x1feed4#21) with ht
   have htpc : t.pc = base + BitVec.ofNat 64 (4 * 105) := by
-    change u6.pc + signExtend21 0x1feecc#21 = base + BitVec.ofNat 64 (4 * 105)
+    change u6.pc + signExtend21 0x1feed4#21 = base + BitVec.ofNat 64 (4 * 105)
     rw [hu6pc, hmbase, BitVec.add_assoc, BitVec.add_assoc,
-      show (0x123c#64 : Word) + (BitVec.ofNat 64 (4 * 39) + signExtend21 0x1feecc#21) = BitVec.ofNat 64 (4 * 105) by decide]
+      show (0x1234#64 : Word) + (BitVec.ofNat 64 (4 * 39) + signExtend21 0x1feed4#21) = BitVec.ofNat 64 (4 * 105) by decide]
   have hlen179 : 179 < smallRadList.length := by rw [smallRadList_length]; unfold SMALL_DIGITS; omega
   have hrad179 : smallRadList.getD 179 0 = 11520 := by
     rw [show (179 : Nat) = 143 + 36 from rfl, merkleRad_eq 36 (by decide), merkleRadAt_36]

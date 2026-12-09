@@ -359,8 +359,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
 
   rw [htsStepBound_zero, htsCycBound_zero]
   -- 0. Entry dispatch: `[0] jal x0, SG_PC_hts_entry` → `bne a0, zero, +8` (not taken since h = 0) → `[1] jal x0, pcBase + 4`
-  have hj0 := hts_j hc.hts 0 0x2300106f#32 0x1230#21 rfl rfl s (by rw [hpc]; decide)
-  set s0a := s.setPC (s.pc + signExtend21 0x1230#21)
+  have hj0 := hts_j hc.hts 0 0x1cc0106f#32 0x11cc#21 rfl rfl s (by rw [hpc]; decide)
+  set s0a := s.setPC (s.pc + signExtend21 0x11cc#21)
   have hs0apc : s0a.pc = pcEnt := by dsimp only [s0a, MachineState.setPC]; rw [hpc]; decide
   have hsubE0 : CodeAt image pcEnt htsEntChk0 := by simpa [htsEntChk0] using CodeAt.sub hc.htsEnt 0 1 (by decide)
   have hstE0 := symRun_reloc htsEntChk0Sym htsIndepEntChk0 hsubE0 s0a hs0apc (by trivial)
@@ -369,8 +369,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
     rw [SymState.toState_pc]; dsimp only [htsEntChk0Sym.res]
     rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, s0a]; rw [MachineState.getReg_setPC, ha0]; decide)]
     dsimp only [E.eval]; exact bv_reloc_eq pcEnt 0x1004#64 4#64 (by decide)
-  have hj1 := hts_j hc.htsEnt 1 0xdd1fe06f#32 0x1fedd0#21 rfl rfl s0b hs0bpc
-  set s1 := s0b.setPC (s0b.pc + signExtend21 0x1fedd0#21)
+  have hj1 := hts_j hc.htsEnt 1 0xe35fe06f#32 0x1fee34#21 rfl rfl s0b hs0bpc
+  set s1 := s0b.setPC (s0b.pc + signExtend21 0x1fee34#21)
   have hs1pc : s1.pc = pcBase + 4#64 := by dsimp only [s1, MachineState.setPC]; rw [hs0bpc]; decide
   have hs1r : ∀ r, s1.getReg r = s.getReg r := fun r => by
     dsimp only [s1]; rw [MachineState.getReg_setPC, regsPreserved_of_sym htsPresEntChk0 s0a _ r (by simp)]
@@ -515,8 +515,8 @@ theorem htSubtree_base_spec {image : Image} (hc : HtSubtreeCode image)
     have hs6pr5 : RegsPreserved [.x10, .x11, .x12, .x14, .x15] s5 s6 := regsPreserved_of_sym htsPresBLfArg s5 _
     have hs6m5 : ∀ a, s6.getMem a = s3.getMem a := fun a =>
       (SymState.memEq_of_nil htsMemBLfArg s5 _ a).trans (hs5m3 a)
-    have hjal := sg_jal hc.hts 19 0x9e5fe0ef#32 0x1fe9e4#21 rfl rfl s6 hs6pc
-    set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1fe9e4#21)
+    have hjal := sg_jal hc.hts 19 0xd89fe0ef#32 0x1fed88#21 rfl rfl s6 hs6pc
+    set s7 := (s6.setReg .x1 (s6.pc + 4#64)).setPC (s6.pc + signExtend21 0x1fed88#21)
     have hs7pc : s7.pc = SG_PC_hout_nodem + 0x138#64 := by dsimp only [s7, MachineState.setPC]; rw [hs6pc]; decide
     have hs7_ra : s7.getReg .x1 = pcBase + 0x50#64 := by
       dsimp only [s7]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs6pc]; decide

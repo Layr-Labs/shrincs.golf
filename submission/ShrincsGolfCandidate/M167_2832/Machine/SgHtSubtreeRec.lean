@@ -116,8 +116,8 @@ theorem hts_pad_sub_spec {image : Image} (hc : HtSubtreeCode image)
     intro h; have := congrArg BitVec.toNat h
     rw [bv_ofNat_toNat_of_lt (by omega), show (0#64 : Word).toNat = 0 from rfl] at this; omega
   -- 1. `[0] jal x0, SG_PC_hts_entry` → `bne` taken → `bgeu` taken → `htsEntPadPro` (6) → `jal ht_pad_subtree`
-  have hj0 := hts_j hc.hts 0 0x2300106f#32 0x1230#21 rfl rfl s (by rw [hpc]; decide)
-  set s0a := s.setPC (s.pc + signExtend21 0x1230#21)
+  have hj0 := hts_j hc.hts 0 0x1cc0106f#32 0x11cc#21 rfl rfl s (by rw [hpc]; decide)
+  set s0a := s.setPC (s.pc + signExtend21 0x11cc#21)
   have hs0apc : s0a.pc = pcEnt := by dsimp only [s0a, MachineState.setPC]; rw [hpc]; decide
   have hsubE0 : CodeAt image pcEnt htsEntChk0 := by simpa [htsEntChk0] using CodeAt.sub hc.htsEnt 0 1 (by decide)
   have hstE0 := symRun_reloc htsEntChk0Sym htsIndepEntChk0 hsubE0 s0a hs0apc (by trivial)
@@ -172,8 +172,8 @@ theorem hts_pad_sub_spec {image : Image} (hc : HtSubtreeCode image)
     rw [SymState.toState_getMem]; dsimp only [htsEntPadProSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [hs1r, hsp])]
     exact hs1r .x1
-  have hjal := sg_jal hc.htsEnt 10 0xad9fd0ef#32 0x1fdad8#21 rfl rfl s2 hs2pc
-  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fdad8#21)
+  have hjal := sg_jal hc.htsEnt 10 0xee1fd0ef#32 0x1fdee0#21 rfl rfl s2 hs2pc
+  set s3 := (s2.setReg .x1 (s2.pc + 4#64)).setPC (s2.pc + signExtend21 0x1fdee0#21)
   have hs3pc : s3.pc = SG_PC_hout_nodem + 0x438#64 := by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide
   have hs3_ra : s3.getReg .x1 = pcEnt + 0x2c#64 := by
     dsimp only [s3]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs2pc]; decide
@@ -341,8 +341,8 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
     intro h; have := congrArg BitVec.toNat h
     rw [bv_ofNat_toNat_of_lt (by omega), show (0#64 : Word).toNat = 0 from rfl] at this; omega
   -- Entry dispatch (`4` steps): `0x2a10 → 0x3c40 (bne taken) → 0x3c48 (bgeu not taken) → 0x3c4c → 0x2a80`
-  have hj0 := hts_j hc.hts 0 0x2300106f#32 0x1230#21 rfl rfl s (by rw [hpc]; decide)
-  set s0a := s.setPC (s.pc + signExtend21 0x1230#21)
+  have hj0 := hts_j hc.hts 0 0x1cc0106f#32 0x11cc#21 rfl rfl s (by rw [hpc]; decide)
+  set s0a := s.setPC (s.pc + signExtend21 0x11cc#21)
   have hs0apc : s0a.pc = pcEnt := by dsimp only [s0a, MachineState.setPC]; rw [hpc]; decide
   have hsubE0 : CodeAt image pcEnt htsEntChk0 := by simpa [htsEntChk0] using CodeAt.sub hc.htsEnt 0 1 (by decide)
   have hstE0 := symRun_reloc htsEntChk0Sym htsIndepEntChk0 hsubE0 s0a hs0apc (by trivial)
@@ -364,8 +364,8 @@ theorem hts_rec_pro {image : Image} (hc : HtSubtreeCode image)
       simp [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : baseIdx < 2 ^ 64),
         bv_ofNat_toNat_of_lt (by omega : htN layer < 2 ^ 64)]; omega)]
     dsimp only [E.eval]; exact bv_reloc_off pcEnt 8#64 0x1004#64 0xc#64 (by decide)
-  have hj1 := hts_j hc.htsEnt 3 0xe35fe06f#32 0x1fee34#21 rfl rfl s0c hs0cpc
-  set s1 := s0c.setPC (s0c.pc + signExtend21 0x1fee34#21)
+  have hj1 := hts_j hc.htsEnt 3 0xe99fe06f#32 0x1fee98#21 rfl rfl s0c hs0cpc
+  set s1 := s0c.setPC (s0c.pc + signExtend21 0x1fee98#21)
   have hs1pc : s1.pc = pcBase + 0x70#64 := by dsimp only [s1, MachineState.setPC]; rw [hs0cpc]; decide
   have hs1r : ∀ r, s1.getReg r = s.getReg r := fun r => by
     dsimp only [s1]; rw [MachineState.getReg_setPC, regsPreserved_of_sym htsPresEntChkN s0b _ r (by simp), hs0br]
@@ -845,8 +845,8 @@ theorem hts_rec_merge_rep {image : Image} (hc : HtSubtreeCode image)
   have he_cases := htNodeExtra_cases_lt hh
   have he_ite := htNodeExtra_eq_ite hh
   have he_le : htNodeExtra layer h' ≤ 2 := by rcases he_cases with h | h <;> omega
-  have hjalM := sg_jal hc.hts 80 0xfecfe0ef#32 0x1fe7ec#21 rfl rfl s10 hpc
-  set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1fe7ec#21)
+  have hjalM := sg_jal hc.hts 80 0xb91fe0ef#32 0x1feb90#21 rfl rfl s10 hpc
+  set s11 := (s10.setReg .x1 (s10.pc + 4#64)).setPC (s10.pc + signExtend21 0x1feb90#21)
   have hs11pc : s11.pc = SG_PC_hout_nodem + 0x34#64 := by dsimp only [s11, MachineState.setPC]; rw [hpc]; decide
   have hs11_ra : s11.getReg .x1 = pcBase + 0x144#64 := by
     dsimp only [s11]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
@@ -881,8 +881,8 @@ theorem hts_rec_merge_rep {image : Image} (hc : HtSubtreeCode image)
       have hu20 : u.getReg .x20 = BitVec.ofNat 64 layer := by
         rw [hur11 .x20 (by decide)]; dsimp only [s11]
         rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), h20]
-      have hjalR := sg_jal hc.hts 81 0x124010ef#32 0x1124#21 rfl rfl u hupc'
-      set v0 := (u.setReg .x1 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x1124#21)
+      have hjalR := sg_jal hc.hts 81 0x0c0010ef#32 0x10c0#21 rfl rfl u hupc'
+      set v0 := (u.setReg .x1 (u.pc + 4#64)).setPC (u.pc + signExtend21 0x10c0#21)
       have hv0pc : v0.pc = pcSel := by dsimp only [v0, MachineState.setPC]; rw [hupc']; decide
       have hv0_ra : v0.getReg .x1 = pcBase + 0x148#64 := by
         dsimp only [v0]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hupc']; decide

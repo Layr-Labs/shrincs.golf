@@ -420,7 +420,7 @@ private theorem ps_stlimbs_loop {image : Image} (hc : PackSigCode image) (p : Pa
     have hs1pr : RegsPreserved [.x10, .x11, .x12] s s1 := regsPreserved_of_sym psPresStArg s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemStArg s _
     obtain ⟨s2, hstS, hs2pc, hs2pr1, hs2m1, hs2b, hs2bo⟩ :=
-      ps_call_store_le_bytes hc 218 0xe05fe0ef#32 0x1fee04#21 rfl rfl (by decide) s1 hs1pc
+      ps_call_store_le_bytes hc 218 0xe69fe0ef#32 0x1fee68#21 rfl rfl (by decide) s1 hs1pc
         (0x50#64 + BitVec.ofNat 64 (2606 + 4 * i)) (BitVec.ofNat 64 (ls.getD i 0)) 4 (by decide) (by decide)
         (by rw [hptrN]; omega) (by rw [hptrN]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psStArgSym.res, RegFile.get, E.eval, BinOp.eval]; exact h8)
@@ -620,7 +620,7 @@ private theorem ps_stlimbs_loop_any {image : Image} (hc : PackSigCode image) :
     have hs1pr : RegsPreserved [.x10, .x11, .x12] s s1 := regsPreserved_of_sym psPresStArg s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemStArg s _
     obtain ⟨s2, hstS, hs2pc, hs2pr1, hs2m1, _, _⟩ :=
-      ps_call_store_le_bytes hc 218 0xe05fe0ef#32 0x1fee04#21 rfl rfl (by decide) s1 hs1pc
+      ps_call_store_le_bytes hc 218 0xe69fe0ef#32 0x1fee68#21 rfl rfl (by decide) s1 hs1pc
         (0x50#64 + BitVec.ofNat 64 (2606 + 4 * i)) (s1.getReg .x11) 4 (by decide) (by decide)
         (by rw [hptrN]; omega) (by rw [hptrN]; omega)
         (by rw [SymState.toState_getReg]; dsimp only [psStArgSym.res, RegFile.get, E.eval, BinOp.eval]; exact h8) rfl

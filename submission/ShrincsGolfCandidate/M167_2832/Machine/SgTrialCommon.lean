@@ -53,7 +53,7 @@ set_option linter.unusedSimpArgs false
 
 structure SignCode (image : Image) : Prop where
   sg    : CodeAt image 0x1000#64 CODE_sg_start
-  bl3   : Bl3Code image 0x1308#64 0x3b68#64
+  bl3   : Bl3Code image 0x1308#64 0x3760#64
   dm128 : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64
   dmAT  : CodeAt image SG_PC_divmod_authtop CODE_sg_divmod_authtop
   chm   : CodeAt image SG_PC_check_hmsg CODE_check_hmsg

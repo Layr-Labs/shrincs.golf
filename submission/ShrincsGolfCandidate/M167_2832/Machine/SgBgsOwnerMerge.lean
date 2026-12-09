@@ -133,8 +133,8 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
         rw [SymState.toState_pc]; dsimp only [bboPDispSym.res]
         rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs3_8, hs3_24]; rfl)]
         dsimp only [E.eval]; exact bv_reloc_off base 0x3e0#64 0x1008#64 0x3e8#64 (by decide)
-      have hrep := rep1Jal_spec hc.hnm (off := 0xe84#21) s4
-        (by rw [CodeAt.fetch_at hc.bbo 250 0x685000ef#32 rfl s4 hs4pc]; rfl) (by rw [hs4pc]; decide)
+      have hrep := rep1Jal_spec hc.hnm (off := 0xe20#21) s4
+        (by rw [CodeAt.fetch_at hc.bbo 250 0x621000ef#32 rfl s4 hs4pc]; rfl) (by rw [hs4pc]; decide)
         ADDR_HBUF (Or.inl rfl) KIND_BGS_NODE 0 (bgsWord1 pos 0 owner) p 0 _ (by decide) x
         ((hs4pr3 .x10 (by decide)).trans h10) ((hs4pr3 .x12 (by decide)).trans h12)
         ((hs4m3 _).trans hb0) ((hs4m3 _).trans hb8)
@@ -209,10 +209,10 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
       exact bv_reloc_off base 0x3f0#64 0x1004#64 0x3f4#64 (by decide)
     have hs4apr : RegsPreserved [.x13] s4 s4a := regsPreserved_of_sym bboPresPC1 s4 _
     have hs4am : MemEqOutside [] s4 s4a := memEqOutside_of_sym_empty bboMemPC1 s4 _
-    have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 253 0xc21fe0ef#32 rfl s4a hs4apc]; rfl :
-      fetch image s4a = some (.base (.JAL .x1 0x1fec20#21)))
-    set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 0x1fec20#21)
-    have hs4bpc : s4b.pc = SG_PC_hout_node_c1 := by change s4a.pc + signExtend21 0x1fec20#21 = _; rw [hs4apc]; decide
+    have hcallR := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 253 0xfc5fe0ef#32 rfl s4a hs4apc]; rfl :
+      fetch image s4a = some (.base (.JAL .x1 0x1fefc4#21)))
+    set s4b := (s4a.setReg .x1 (s4a.pc + 4#64)).setPC (s4a.pc + signExtend21 0x1fefc4#21)
+    have hs4bpc : s4b.pc = SG_PC_hout_node_c1 := by change s4a.pc + signExtend21 0x1fefc4#21 = _; rw [hs4apc]; decide
     have hs4b_ra : s4b.getReg .x1 = base + 0x3f8#64 := by change s4a.pc + 4#64 = _; rw [hs4apc]; decide
     have hs4b_r : ∀ r : Reg, r ≠ .x1 → s4b.getReg r = s4a.getReg r := fun r hr => by
       change ((s4a.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
@@ -290,10 +290,10 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
   have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s s1 :=
     regsPreserved_of_sym bboPresP0 s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bboMemP0 s _
-  have hcallM := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 247 0xc9dfe0ef#32 rfl s1 hs1pc]; rfl :
-    fetch image s1 = some (.base (.JAL .x1 0x1fec9c#21)))
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fec9c#21)
-  have hs2pc : s2.pc = SG_PC_hash_merge_m := by change s1.pc + signExtend21 0x1fec9c#21 = _; rw [hs1pc]; decide
+  have hcallM := Steps.of_jal_ra (by rw [CodeAt.fetch_at hc.bbo 247 0x840ff0ef#32 rfl s1 hs1pc]; rfl :
+    fetch image s1 = some (.base (.JAL .x1 0x1ff040#21)))
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff040#21)
+  have hs2pc : s2.pc = SG_PC_hash_merge_m := by change s1.pc + signExtend21 0x1ff040#21 = _; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x3e0#64 := by change s1.pc + 4#64 = _; rw [hs1pc]; decide
   have hs2_r : ∀ r : Reg, r ≠ .x1 → s2.getReg r = s1.getReg r := fun r hr => by
     change ((s1.setReg .x1 _).setPC _).getReg r = _; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]

@@ -45,10 +45,10 @@ private abbrev sliceCode (code : List (BitVec 32)) (start len : Nat) : List (Bit
 
 def uwmSave     : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 0   14
 def uwmLoadMeta : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 14  11
-def uwmMid      : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 125 4
-def uwmSkipChk  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 131 2
-def uwmSkipZ21  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 133 1
-def uwmRestore  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 227 14
+def uwmMid      : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 28 4
+def uwmSkipChk  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 34 2
+def uwmSkipZ21  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 36 1
+def uwmRestore  : List (BitVec 32) := sliceCode CODE_unrank_wots_mitm 39 14
 
 shrincs_block uwmSymSave     := symRun {} uwmSave     0x1000#64 20
 shrincs_block uwmSymLoadMeta := symRun {} uwmLoadMeta 0x1000#64 16
@@ -96,9 +96,9 @@ private theorem steps_of_j {image : Image} {s : MachineState} {off : BitVec 21}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
   exact Steps.step hf hs (Steps.refl _)
 
-private theorem decode_jal_x0_188 : decodeInstruction 0x1880006f#32 = some (.base (.JAL .x0 (0x188#21))) := rfl
-private theorem decode_jal_x0_170 : decodeInstruction 0x1700006f#32 = some (.base (.JAL .x0 (0x170#21))) := rfl
-private theorem decode_jal_dm     : decodeInstruction 0x961ff0ef#32 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 0x6a0)))) := rfl
+private theorem decode_jal_x0_188 : decodeInstruction 0x0040006f#32 = some (.base (.JAL .x0 (0x4#21))) := rfl
+private theorem decode_jal_x0_170 : decodeInstruction 0x0040006f#32 = some (.base (.JAL .x0 (0x4#21))) := rfl
+private theorem decode_jal_dm     : decodeInstruction 0xb99ff0ef#32 = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 0x468)))) := rfl
 
 private theorem sp_sub112_add (sp : Word) (hspLo : 0x50000 ≤ sp.toNat) (off : Nat) (hoff : off ≤ 96) :
     (sp + 0xffffffffffffff90#64 + BitVec.ofNat 64 off).toNat = sp.toNat - 112 + off := by
@@ -130,21 +130,21 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     (hMeta : sliceCode code 14 11 = uwmLoadMeta)
     (hStepSplit : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 25) →
       Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 26))).setPC splitBase))
-    (hJ124 : code[26]? = some 0x1880006f#32)
-    (hJdm  : code[124]? = some 0x961ff0ef#32)
-    (hdmBase : base + BitVec.ofNat 64 (4 * 124) + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x6a0)) = dmBase)
-    (hMid : sliceCode code 125 4 = uwmMid)
-    (hStepLeft : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 129) →
-      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 130))).setPC leftBase))
-    (hStepRight : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 130) →
-      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 131))).setPC rightBase))
-    (hSkipChk : sliceCode code 131 2 = uwmSkipChk)
-    (hSkipZ21 : sliceCode code 133 1 = uwmSkipZ21)
-    (hStepS1 : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 134) →
-      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 135))).setPC s1Base))
-    (hJep : code[135]? = some 0x1700006f#32)
-    (hRestore : sliceCode code 227 14 = uwmRestore)
-    (hRet : code[241]? = some 0x00008067#32)
+    (hJ124 : code[26]? = some 0x0040006f#32)
+    (hJdm  : code[27]? = some 0xb99ff0ef#32)
+    (hdmBase : base + BitVec.ofNat 64 (4 * 27) + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x468)) = dmBase)
+    (hMid : sliceCode code 28 4 = uwmMid)
+    (hStepLeft : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 32) →
+      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 33))).setPC leftBase))
+    (hStepRight : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 33) →
+      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 34))).setPC rightBase))
+    (hSkipChk : sliceCode code 34 2 = uwmSkipChk)
+    (hSkipZ21 : sliceCode code 36 1 = uwmSkipZ21)
+    (hStepS1 : ∀ u : MachineState, u.pc = base + BitVec.ofNat 64 (4 * 37) →
+      Steps image u 1 1 ((u.setReg .x1 (base + BitVec.ofNat 64 (4 * 38))).setPC s1Base))
+    (hJep : code[38]? = some 0x0040006f#32)
+    (hRestore : sliceCode code 39 14 = uwmRestore)
+    (hRet : code[53]? = some 0x00008067#32)
     (hdm : CodeAt image dmBase CODE_divmod_128_64)
     (hsplit : CodeAt image splitBase CODE_wots_mitm_split_c2)
     (hleft  : CodeAt image leftBase CODE_wots_unrank_left_c2)
@@ -189,9 +189,9 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
   have hspRestore : BitVec.ofNat 64 (sp.toNat - 112) + 112#64 = sp := by
     rw [show (112#64 : Word) = BitVec.ofNat 64 112 from rfl, bv_ofNat_add]
     apply BitVec.eq_of_toNat_eq; rw [bv_ofNat_toNat_of_lt (by omega)]; omega
-  have hCodeLen : 242 ≤ code.length := by
+  have hCodeLen : 54 ≤ code.length := by
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hRet; omega
-  have hretAlign : ∀ idx : Nat, idx < 242 → (base + BitVec.ofNat 64 (4 * idx)) &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * idx) := by
+  have hretAlign : ∀ idx : Nat, idx < 54 → (base + BitVec.ofNat 64 (4 * idx)) &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * idx) := by
     intro idx hidx
     have hto : (base + BitVec.ofNat 64 (4 * idx)).toNat % 2 = 0 := by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega : 4 * idx < 2 ^ 64)]
@@ -403,14 +403,14 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
       (by dsimp only [s2a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs2_b])
   have hs3pc' : s3.pc = base + BitVec.ofNat 64 (4 * 26) := by
     rw [hs3pc]; dsimp only [s2a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 26 (by decide)
-  have hstJ124 : Steps image s3 1 1 (s3.setPC (base + BitVec.ofNat 64 (4 * 124))) := by
-    have hf : fetch image s3 = some (.base (.JAL .x0 0x188#21)) := by
+  have hstJ124 : Steps image s3 1 1 (s3.setPC (base + BitVec.ofNat 64 (4 * 27))) := by
+    have hf : fetch image s3 = some (.base (.JAL .x0 0x4#21)) := by
       rw [CodeAt.fetch_at hcode 26 _ hJ124 s3 hs3pc', decode_jal_x0_188]
     have hstep := steps_of_j hf
-    have hpcEq : s3.pc + signExtend21 0x188#21 = base + BitVec.ofNat 64 (4 * 124) := by
+    have hpcEq : s3.pc + signExtend21 0x4#21 = base + BitVec.ofNat 64 (4 * 27) := by
       rw [hs3pc', BitVec.add_assoc]; rfl
     rwa [hpcEq] at hstep
-  set s3a := s3.setPC (base + BitVec.ofNat 64 (4 * 124))
+  set s3a := s3.setPC (base + BitVec.ofNat 64 (4 * 27))
   -- Pure math properties of `(s0, cL, rRem, rCnt)` from `mitmFindS0`
   set w := htW ly; set b := w - 2; set l0 := htHalfL0 ly; set V := htV ly
   have hl1Eq : htHalfL1 ly = l0 := by rcases (by omega : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3) with rfl | rfl | rfl | rfl <;> rfl
@@ -459,15 +459,15 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     omega
   have hrBLt : rRem % rCnt < rCnt := Nat.mod_lt rRem hrCntPos
   -- 4. `[124]` `jal ra, divmod_128_64`
-  have hstJdm : Steps image s3a 1 1 ((s3a.setReg .x1 (base + BitVec.ofNat 64 (4 * 125))).setPC dmBase) := by
-    have hf : fetch image s3a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 0x6a0)))) := by
-      rw [CodeAt.fetch_at hcode 124 _ hJdm s3a rfl, decode_jal_dm]
+  have hstJdm : Steps image s3a 1 1 ((s3a.setReg .x1 (base + BitVec.ofNat 64 (4 * 28))).setPC dmBase) := by
+    have hf : fetch image s3a = some (.base (.JAL .x1 (BitVec.ofNat 21 (2 ^ 21 - 0x468)))) := by
+      rw [CodeAt.fetch_at hcode 27 _ hJdm s3a rfl, decode_jal_dm]
     have hstep := Steps.of_jal_ra hf
-    have hpc4 : s3a.pc + 4#64 = base + BitVec.ofNat 64 (4 * 125) := by
-      change base + BitVec.ofNat 64 (4 * 124) + 4#64 = _; rw [BitVec.add_assoc]; rfl
-    have hpcT : s3a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x6a0)) = dmBase := hdmBase
+    have hpc4 : s3a.pc + 4#64 = base + BitVec.ofNat 64 (4 * 28) := by
+      change base + BitVec.ofNat 64 (4 * 27) + 4#64 = _; rw [BitVec.add_assoc]; rfl
+    have hpcT : s3a.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x468)) = dmBase := hdmBase
     rwa [hpc4, hpcT] at hstep
-  set s3b := (s3a.setReg .x1 (base + BitVec.ofNat 64 (4 * 125))).setPC dmBase
+  set s3b := (s3a.setReg .x1 (base + BitVec.ofNat 64 (4 * 28))).setPC dmBase
   obtain ⟨s4, stDm, cycDm, hstDmLe, hcycDmLe, hstDm, hs4pc, hs4_10, _, hs4_12, hregDm, hmem4⟩ :=
     divmod128_64_spec hdm s3b rfl (BitVec.ofNat 64 (rRem % 2 ^ 64)) (BitVec.ofNat 64 (rRem / 2 ^ 64))
       rCnt hrCntPos hrCnt63
@@ -477,11 +477,11 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
   have hValEq : (BitVec.ofNat 64 (rRem % 2 ^ 64)).toNat + (BitVec.ofNat 64 (rRem / 2 ^ 64)).toNat * 2 ^ 64 = rRem := by
     rw [bv_ofNat_toNat_of_lt (Nat.mod_lt _ (by decide)), bv_ofNat_toNat_of_lt (by omega)]; omega
   rw [hValEq, Nat.mod_eq_of_lt hrA64] at hs4_10; rw [hValEq] at hs4_12
-  have hs4pc' : s4.pc = base + BitVec.ofNat 64 (4 * 125) := by
-    rw [hs4pc]; dsimp only [s3b]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 125 (by decide)
+  have hs4pc' : s4.pc = base + BitVec.ofNat 64 (4 * 28) := by
+    rw [hs4pc]; dsimp only [s3b]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 28 (by decide)
   -- 5. `[125..128]` `s9 = a0; s10 = a2; s11 = 0x1260`
-  have hsubMid : CodeAt image (base + BitVec.ofNat 64 (4 * 125)) uwmMid := by
-    have := CodeAt.sub hcode 125 4 (by omega); simpa [sliceCode, hMid] using this
+  have hsubMid : CodeAt image (base + BitVec.ofNat 64 (4 * 28)) uwmMid := by
+    have := CodeAt.sub hcode 28 4 (by omega); simpa [sliceCode, hMid] using this
   have hstMid := symRun_reloc uwmSymMid uwmIndepMid hsubMid s4 hs4pc'
     (by simp [Result.obligs, uwmSymMid.res, Oblig.all])
   set s5 := uwmSymMid.res.st.toState s4 _ with hs5
@@ -490,7 +490,7 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     rw [SymState.memEq_of_nil uwmMemMid, hmem4]
     dsimp only [s3b, s3a]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, MachineState.getMem_setPC, hmem3]
     dsimp only [s2a]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hmem2]
-  have hs5pc : s5.pc = base + BitVec.ofNat 64 (4 * 129) := by
+  have hs5pc : s5.pc = base + BitVec.ofNat 64 (4 * 32) := by
     simp only [hs5, SymState.toState_pc, uwmSymMid.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   -- Helper: regs preserved from `s2` through `s5` (`x2, x3, x4, x8, x9, x18, x19, x20, x21, x22`)
   have hs5_of_s2 : ∀ r ∈ ([.x2, .x3, .x4, .x8, .x9, .x18, .x19, .x20, .x21, .x22] : List Reg),
@@ -519,7 +519,7 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     simp only [hs5, SymState.toState_getReg, uwmSymMid.res, RegFile.get, E.eval, BinOp.eval]
   -- 6. `[129]` `jal ra, wots_unrank_left_c2`
   have hstJL := hStepLeft s5 hs5pc
-  set s5a := (s5.setReg .x1 (base + BitVec.ofNat 64 (4 * 130))).setPC leftBase
+  set s5a := (s5.setReg .x1 (base + BitVec.ofNat 64 (4 * 33))).setPC leftBase
   have hdp8 : (htDp0Base ly).toNat % 8 = 0 := by rcases (by omega : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3) with rfl | rfl | rfl | rfl <;> decide
   have hdpLo : 0x1320 ≤ (htDp0Base ly).toNat := by rcases (by omega : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3) with rfl | rfl | rfl | rfl <;> decide
   have hdpHi : (htDp0Base ly).toNat + 12 * 8192 ≤ MEMORY_BYTES := by rcases (by omega : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3) with rfl | rfl | rfl | rfl <;> decide
@@ -538,11 +538,11 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
       (by dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_cL])
       (by dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_rA])
       (by dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_11])
-  have hs6pc' : s6.pc = base + BitVec.ofNat 64 (4 * 130) := by
-    rw [hs6pc]; dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 130 (by decide)
+  have hs6pc' : s6.pc = base + BitVec.ofNat 64 (4 * 33) := by
+    rw [hs6pc]; dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 33 (by decide)
   -- 7. `[130]` `jal ra, wots_unrank_right_c2`
   have hstJR := hStepRight s6 hs6pc'
-  set s6a := (s6.setReg .x1 (base + BitVec.ofNat 64 (4 * 131))).setPC rightBase
+  set s6a := (s6.setReg .x1 (base + BitVec.ofNat 64 (4 * 34))).setPC rightBase
   have hdp6a : Dp0InMem s6a (htDp0Base ly) l0 w V := by
     have hdp6 : Dp0InMem s6 (htDp0Base ly) l0 w V :=
       hdp5a.of_memEqOutside hmem6 (by omega) hl0_11 hdpHi (by intro rng hrng; simp only [List.mem_singleton] at hrng; subst hrng; left; omega)
@@ -560,8 +560,8 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
       (by dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregL .x24 (by decide)]; dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_cL])
       (by dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregL .x26 (by decide)]; dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_rB])
       (by dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregL .x27 (by decide)]; dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_11])
-  have hs7pc' : s7.pc = base + BitVec.ofNat 64 (4 * 131) := by
-    rw [hs7pc]; dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 131 (by decide)
+  have hs7pc' : s7.pc = base + BitVec.ofNat 64 (4 * 34) := by
+    rw [hs7pc]; dsimp only [s6a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 34 (by decide)
   -- Combine left + right digits into `WotsDigsInMem s7 digs (htL ly)`!
   have huMitmEq : unrankMitm w b l0 l0 V rk =
       unrankExact w b l0 cL res.1 (rRem / rCnt) ++ unrankAtMost w b l0 (2 - cL) (V - res.1) (rRem % rCnt) := by
@@ -628,8 +628,8 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     rw [hregR .x27 (by decide)]; dsimp only [s6a]
     rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregL .x27 (by decide)]
     dsimp only [s5a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs5_11]
-  have hsubSk : CodeAt image (base + BitVec.ofNat 64 (4 * 131)) uwmSkipChk := by
-    have := CodeAt.sub hcode 131 2 (by omega); simpa [sliceCode, hSkipChk] using this
+  have hsubSk : CodeAt image (base + BitVec.ofNat 64 (4 * 34)) uwmSkipChk := by
+    have := CodeAt.sub hcode 34 2 (by omega); simpa [sliceCode, hSkipChk] using this
   have hstSk := symRun_reloc uwmSymSkipChk uwmIndepSkipChk hsubSk s7 hs7pc'
     (by simp [Result.obligs, uwmSymSkipChk.res, Oblig.all])
   set s7b := uwmSymSkipChk.res.st.toState s7 _ with hs7b
@@ -637,7 +637,7 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
   have hmemSk : ∀ a, s7b.getMem a = s7.getMem a := SymState.memEq_of_nil uwmMemSkipChk s7 _
   have hskipStage : ∃ stSk cycSk : Nat, ∃ s8 : MachineState,
       stSk ≤ 3 ∧ cycSk ≤ 4 ∧ Steps image s7 stSk cycSk s8 ∧
-      s8.pc = base + BitVec.ofNat 64 (4 * 134) ∧
+      s8.pc = base + BitVec.ofNat 64 (4 * 37) ∧
       WotsDigsInMem s8 digs (htL ly) ∧
       (htL ly = 20 → s8.getMem (ADDR_WOTS_DIGS + 168#64) = 0#64) ∧
       RegsPreserved [.x5] s7 s8 ∧
@@ -651,13 +651,13 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
         fun c hc => (hmemSk _).trans (hdigs7 c hc),
         fun h => by omega, hregSk, fun a _ => hmemSk a⟩
     · have hL20 : htL ly = 20 := by rcases (by omega : ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3) with rfl | rfl | rfl | rfl <;> simp [htL] at hL22 ⊢
-      have hs7bpc : s7b.pc = base + BitVec.ofNat 64 (4 * 133) := by
+      have hs7bpc : s7b.pc = base + BitVec.ofNat 64 (4 * 36) := by
         simp only [hs7b, SymState.toState_pc, uwmSymSkipChk.res, E.eval, CmpOp.eval,
           hs7_of_s2 .x8 (by decide), hs2_L, hL20, show (BitVec.ofNat 64 20 == 22#64) = false from by decide,
           Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
-      have hsubZ : CodeAt image (base + BitVec.ofNat 64 (4 * 133)) uwmSkipZ21 := by
-        have := CodeAt.sub hcode 133 1 (by omega); simpa [sliceCode, hSkipZ21] using this
+      have hsubZ : CodeAt image (base + BitVec.ofNat 64 (4 * 36)) uwmSkipZ21 := by
+        have := CodeAt.sub hcode 36 1 (by omega); simpa [sliceCode, hSkipZ21] using this
       have hstZ := symRun_reloc uwmSymSkipZ21 uwmIndepSkipZ21 hsubZ s7b hs7bpc (by
         simp only [Result.obligs, uwmSymSkipZ21.res, Oblig.all, Oblig.holds, E.eval, Addr.eval,
           hregSk .x27 (by decide), hs7_11]; decide)
@@ -689,7 +689,7 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
   obtain ⟨stSk, cycSk, s8, hstSkLe, hcycSkLe, hstSkip, hs8pc, hdigs8, hz21_8, hregSk8, hmem8⟩ := hskipStage
   -- 9. `[134]` `jal ra, wots_s1_idxs` + `[135]` `j [227]`
   have hstJS1 := hStepS1 s8 hs8pc
-  set s8a := (s8.setReg .x1 (base + BitVec.ofNat 64 (4 * 135))).setPC s1Base
+  set s8a := (s8.setReg .x1 (base + BitVec.ofNat 64 (4 * 38))).setPC s1Base
   obtain ⟨stS1, cycS1, s9, hstS1Le, hcycS1Le, hstS1, hs9pc, hs9_176, hs9_184, hregS1, hmem9⟩ :=
     wots_s1_idxs_spec hs1 (unrankWots_validX hrk) s8a
       (fun c hc => by dsimp only [s8a]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hdigs8 c hc)
@@ -697,16 +697,16 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
       (by dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregSk8 .x8 (by decide), hs7_of_s2 .x8 (by decide), hs2_L])
       (by dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregSk8 .x22 (by decide), hs7_of_s2 .x22 (by decide), hs2_b])
       (by dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregSk8 .x27 (by decide), hs7_11])
-  have hs9pc' : s9.pc = base + BitVec.ofNat 64 (4 * 135) := by
-    rw [hs9pc]; dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 135 (by decide)
-  have hstJep : Steps image s9 1 1 (s9.setPC (base + BitVec.ofNat 64 (4 * 227))) := by
-    have hf : fetch image s9 = some (.base (.JAL .x0 0x170#21)) := by
-      rw [CodeAt.fetch_at hcode 135 _ hJep s9 hs9pc', decode_jal_x0_170]
+  have hs9pc' : s9.pc = base + BitVec.ofNat 64 (4 * 38) := by
+    rw [hs9pc]; dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide)]; exact hretAlign 38 (by decide)
+  have hstJep : Steps image s9 1 1 (s9.setPC (base + BitVec.ofNat 64 (4 * 39))) := by
+    have hf : fetch image s9 = some (.base (.JAL .x0 0x4#21)) := by
+      rw [CodeAt.fetch_at hcode 38 _ hJep s9 hs9pc', decode_jal_x0_170]
     have hstep := steps_of_j hf
-    have hpcEq : s9.pc + signExtend21 0x170#21 = base + BitVec.ofNat 64 (4 * 227) := by
+    have hpcEq : s9.pc + signExtend21 0x4#21 = base + BitVec.ofNat 64 (4 * 39) := by
       rw [hs9pc', BitVec.add_assoc]; rfl
     rwa [hpcEq] at hstep
-  set s9a := s9.setPC (base + BitVec.ofNat 64 (4 * 227))
+  set s9a := s9.setPC (base + BitVec.ofNat 64 (4 * 39))
   have hmem9a_1 : MemEqOutside [(0x1260, 0x1320)] s1 s9a := by
     intro a ha
     have hOut := ha (0x1260, 0x1320) (by simp)
@@ -728,8 +728,8 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
     dsimp only [s8a]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
       hregSk8 .x4 (by decide), hs7_of_s2 .x4 (by decide), hregMeta .x4 (by decide), hregSave .x4 (by decide)]
   -- 10. `[227..241]` Restore `ra, s0..s11`, `sp += 112`, `ret`
-  have hsubRest : CodeAt image (base + BitVec.ofNat 64 (4 * 227)) uwmRestore := by
-    have := CodeAt.sub hcode 227 14 (by omega); simpa [sliceCode, hRestore] using this
+  have hsubRest : CodeAt image (base + BitVec.ofNat 64 (4 * 39)) uwmRestore := by
+    have := CodeAt.sub hcode 39 14 (by omega); simpa [sliceCode, hRestore] using this
   have hstRest := symRun_reloc uwmSymRestore uwmIndepRestore hsubRest s9a rfl (by
     simp only [Result.obligs, uwmSymRestore.res, Oblig.all, Oblig.holds, E.eval, Addr.eval,
       hs9a_sp, ← hspSub, BitVec.add_zero]
@@ -750,9 +750,9 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
   have hregRest : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s9a sE :=
     SymState.regsPreserved (by decide) s9a _
   have hmemE : ∀ a, sE.getMem a = s9a.getMem a := SymState.memEq_of_nil uwmMemRestore s9a _
-  have hsEpc : sE.pc = base + BitVec.ofNat 64 (4 * 241) := by
+  have hsEpc : sE.pc = base + BitVec.ofNat 64 (4 * 53) := by
     simp only [hsE, SymState.toState_pc, uwmSymRestore.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hret := Steps.of_ret hcode 241 hRet sE hsEpc
+  have hret := Steps.of_ret hcode 53 hRet sE hsEpc
   set t := sE.setPC (sE.getReg .x1 &&& ~~~1#64)
   -- Saved slots intact in `s9a` (`0x1320 ≤ 0x50000 - 112 ≤ sp - 112`)
   have hs9a_slot : ∀ off ≤ 96, s9a.getMem (BitVec.ofNat 64 (sp.toNat - 112) + BitVec.ofNat 64 off) =
@@ -843,18 +843,18 @@ theorem unrankWotsMitm_core {image : Image} {base dmBase splitBase leftBase righ
 
 /-! ### Verify Instance (`CODE_unrank_wots_mitm` at `0x17ec`) -/
 
-private theorem decode_vf_split : decodeInstruction 0x1d0010ef#32 = some (.base (.JAL .x1 (0x11d0#21))) := rfl
-private theorem decode_vf_left  : decodeInstruction 0x1f8010ef#32 = some (.base (.JAL .x1 (0x11f8#21))) := rfl
-private theorem decode_vf_right : decodeInstruction 0x2c0010ef#32 = some (.base (.JAL .x1 (0x12c0#21))) := rfl
-private theorem decode_vf_s1    : decodeInstruction 0x380010ef#32 = some (.base (.JAL .x1 (0x1380#21))) := rfl
+private theorem decode_vf_split : decodeInstruction 0x6d9000ef#32 = some (.base (.JAL .x1 (0xed8#21))) := rfl
+private theorem decode_vf_left  : decodeInstruction 0x084010ef#32 = some (.base (.JAL .x1 (0x1084#21))) := rfl
+private theorem decode_vf_right : decodeInstruction 0x14c010ef#32 = some (.base (.JAL .x1 (0x114c#21))) := rfl
+private theorem decode_vf_s1    : decodeInstruction 0x20c010ef#32 = some (.base (.JAL .x1 (0x120c#21))) := rfl
 
 theorem unrankWotsMitm_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unrank_wots_mitm)
-    (hdm : CodeAt image (base - 0x4b0#64) CODE_divmod_128_64)
-    (hsplit : CodeAt image (base + 0x1234#64) CODE_wots_mitm_split_c2)
-    (hleft  : CodeAt image (base + 0x13fc#64) CODE_wots_unrank_left_c2)
-    (hright : CodeAt image (base + 0x14c8#64) CODE_wots_unrank_right_c2)
-    (hs1    : CodeAt image (base + 0x1598#64) CODE_wots_s1_idxs)
+    (hdm : CodeAt image (base - 0x3fc#64) CODE_divmod_128_64)
+    (hsplit : CodeAt image (base + 0xf3c#64) CODE_wots_mitm_split_c2)
+    (hleft  : CodeAt image (base + 0x1104#64) CODE_wots_unrank_left_c2)
+    (hright : CodeAt image (base + 0x11d0#64) CODE_wots_unrank_right_c2)
+    (hs1    : CodeAt image (base + 0x12a0#64) CODE_wots_s1_idxs)
     (hbase4 : base.toNat % 4 = 0)
     (ly rk : Nat) (hly : ly < 4) (hrk : rk < N_HTX ly)
     (s : MachineState) (hpc : s.pc = base)
@@ -883,37 +883,37 @@ theorem unrankWotsMitm_spec {image : Image} {base : Word}
       MemEqOutside [(0x1260, 0x1320), (sp.toNat - 112, sp.toNat)] s t :=
   unrankWotsMitm_core hcode rfl rfl
     (fun u hu => by
-      have hf : fetch image u = some (.base (.JAL .x1 0x11d0#21)) := by
+      have hf : fetch image u = some (.base (.JAL .x1 0xed8#21)) := by
         rw [CodeAt.fetch_at hcode 25 _ rfl u hu, decode_vf_split]
       have hst := Steps.of_jal_ra hf
       rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
       simpa only [show BitVec.ofNat 64 (4 * 25) + 4#64 = BitVec.ofNat 64 (4 * 26) from by decide,
-                  show BitVec.ofNat 64 (4 * 25) + signExtend21 0x11d0#21 = 0x1234#64 from by decide] using hst)
+                  show BitVec.ofNat 64 (4 * 25) + signExtend21 0xed8#21 = 0xf3c#64 from by decide] using hst)
     rfl rfl
-    (by rw [BitVec.add_assoc]; rw [show BitVec.ofNat 64 (4 * 124) + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x6a0)) = -0x4b0#64 from by decide]; abel)
+    (by rw [BitVec.add_assoc]; rw [show BitVec.ofNat 64 (4 * 27) + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 0x468)) = -0x3fc#64 from by decide]; abel)
     rfl
     (fun u hu => by
-      have hf : fetch image u = some (.base (.JAL .x1 0x11f8#21)) := by
-        rw [CodeAt.fetch_at hcode 129 _ rfl u hu, decode_vf_left]
+      have hf : fetch image u = some (.base (.JAL .x1 0x1084#21)) := by
+        rw [CodeAt.fetch_at hcode 32 _ rfl u hu, decode_vf_left]
       have hst := Steps.of_jal_ra hf
       rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-      simpa only [show BitVec.ofNat 64 (4 * 129) + 4#64 = BitVec.ofNat 64 (4 * 130) from by decide,
-                  show BitVec.ofNat 64 (4 * 129) + signExtend21 0x11f8#21 = 0x13fc#64 from by decide] using hst)
+      simpa only [show BitVec.ofNat 64 (4 * 32) + 4#64 = BitVec.ofNat 64 (4 * 33) from by decide,
+                  show BitVec.ofNat 64 (4 * 32) + signExtend21 0x1084#21 = 0x1104#64 from by decide] using hst)
     (fun u hu => by
-      have hf : fetch image u = some (.base (.JAL .x1 0x12c0#21)) := by
-        rw [CodeAt.fetch_at hcode 130 _ rfl u hu, decode_vf_right]
+      have hf : fetch image u = some (.base (.JAL .x1 0x114c#21)) := by
+        rw [CodeAt.fetch_at hcode 33 _ rfl u hu, decode_vf_right]
       have hst := Steps.of_jal_ra hf
       rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-      simpa only [show BitVec.ofNat 64 (4 * 130) + 4#64 = BitVec.ofNat 64 (4 * 131) from by decide,
-                  show BitVec.ofNat 64 (4 * 130) + signExtend21 0x12c0#21 = 0x14c8#64 from by decide] using hst)
+      simpa only [show BitVec.ofNat 64 (4 * 33) + 4#64 = BitVec.ofNat 64 (4 * 34) from by decide,
+                  show BitVec.ofNat 64 (4 * 33) + signExtend21 0x114c#21 = 0x11d0#64 from by decide] using hst)
     rfl rfl
     (fun u hu => by
-      have hf : fetch image u = some (.base (.JAL .x1 0x1380#21)) := by
-        rw [CodeAt.fetch_at hcode 134 _ rfl u hu, decode_vf_s1]
+      have hf : fetch image u = some (.base (.JAL .x1 0x120c#21)) := by
+        rw [CodeAt.fetch_at hcode 37 _ rfl u hu, decode_vf_s1]
       have hst := Steps.of_jal_ra hf
       rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-      simpa only [show BitVec.ofNat 64 (4 * 134) + 4#64 = BitVec.ofNat 64 (4 * 135) from by decide,
-                  show BitVec.ofNat 64 (4 * 134) + signExtend21 0x1380#21 = 0x1598#64 from by decide] using hst)
+      simpa only [show BitVec.ofNat 64 (4 * 37) + 4#64 = BitVec.ofNat 64 (4 * 38) from by decide,
+                  show BitVec.ofNat 64 (4 * 37) + signExtend21 0x120c#21 = 0x12a0#64 from by decide] using hst)
     rfl rfl rfl hdm hsplit hleft hright hs1 hbase4 ly rk hly hrk s hpc hro hck hdpA hdpB hsp8 hspLo hspHi ha0 ha1 ha2
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfUnrankWotsProof

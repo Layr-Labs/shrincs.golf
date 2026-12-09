@@ -1084,7 +1084,7 @@ theorem codeAt_VF_rep1 : Rep1At verifyImage VF_PC_rep_nodem :=
   ⟨codeAt_VF_rep_body, 0x11a4#64, codeAt_VF_hout_nodem_body, fun s hs =>
     e1Fin_of_tramp (hb := 0x11a4#64) VF_PC_e1_fin
       (off1 := RiscvZkvm.Interpreter.immJ 1262485615#32)
-      (off2 := RiscvZkvm.Interpreter.immJ 3067076719#32)
+      (off2 := RiscvZkvm.Interpreter.immJ 4052738159#32)
       (fun u hu => by
         rw [CodeAt.fetch_at codeAt_VF_rep_jmp 0 1262485615#32 rfl u (by rw [hu]; decide)]; rfl)
       (by decide)
@@ -1093,14 +1093,14 @@ theorem codeAt_VF_rep1 : Rep1At verifyImage VF_PC_rep_nodem :=
         have he : (CODE_vf_e1_fin.drop 0).take 2 = CODE_e1_fin_li := by decide +kernel
         rw [he, show VF_PC_e1_fin + BitVec.ofNat 64 (4 * 0) = VF_PC_e1_fin from rfl] at h; exact h)
       (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_VF_e1_fin 2 3067076719#32 rfl u hu]; rfl)
+        rw [CodeAt.fetch_at codeAt_VF_e1_fin 2 4052738159#32 rfl u hu]; rfl)
       (by decide) s hs⟩
 
 theorem codeAt_SG_rep1 : Rep1At signImage SG_PC_rep_nodem :=
   ⟨codeAt_SG_rep_body, 0x130c#64, codeAt_SG_hout_nodem_body, fun s hs =>
     e1Fin_of_tramp (hb := 0x130c#64) SG_PC_e1_fin
       (off1 := RiscvZkvm.Interpreter.immJ 1405091951#32)
-      (off2 := RiscvZkvm.Interpreter.immJ 2229260399#32)
+      (off2 := RiscvZkvm.Interpreter.immJ 3311390831#32)
       (fun u hu => by
         rw [CodeAt.fetch_at codeAt_SG_rep_jmp 0 1405091951#32 rfl u (by rw [hu]; decide)]; rfl)
       (by decide)
@@ -1109,7 +1109,7 @@ theorem codeAt_SG_rep1 : Rep1At signImage SG_PC_rep_nodem :=
         have he : (CODE_sg_e1_fin.drop 0).take 2 = CODE_e1_fin_li := by decide +kernel
         rw [he, show SG_PC_e1_fin + BitVec.ofNat 64 (4 * 0) = SG_PC_e1_fin from rfl] at h; exact h)
       (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_SG_e1_fin 2 2229260399#32 rfl u hu]; rfl)
+        rw [CodeAt.fetch_at codeAt_SG_e1_fin 2 3311390831#32 rfl u hu]; rfl)
       (by decide) s hs⟩
 
 theorem codeAt_KG_rep2 : Rep2At keygenImage KG_PC_rep_nodem_e2 :=
@@ -1126,8 +1126,8 @@ theorem codeAt_VF_rep2 : Rep2At verifyImage VF_PC_rep_nodem_e2 :=
       have h := CodeAt.sub codeAt_VF_rep_nodem_e2 0 35 (by decide)
       have he : (CODE_vf_rep_nodem_e2.drop 0).take 35 = CODE_rep_nodem_e2_body := by decide +kernel
       rw [he, show VF_PC_rep_nodem_e2 + BitVec.ofNat 64 (4 * 0) = VF_PC_rep_nodem_e2 from rfl] at h; exact h,
-   0x11a4#64, codeAt_VF_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 2916081775#32,
-    by rw [CodeAt.fetch_at codeAt_VF_rep_nodem_e2 35 2916081775#32 rfl s hs]; rfl,
+   0x11a4#64, codeAt_VF_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 3901743215#32,
+    by rw [CodeAt.fetch_at codeAt_VF_rep_nodem_e2 35 3901743215#32 rfl s hs]; rfl,
     by rw [hs]; decide⟩⟩
 
 theorem codeAt_SG_rep2 : Rep2At signImage SG_PC_rep_nodem_e2 :=
@@ -1135,8 +1135,8 @@ theorem codeAt_SG_rep2 : Rep2At signImage SG_PC_rep_nodem_e2 :=
       have h := CodeAt.sub codeAt_SG_rep_nodem_e2 0 35 (by decide)
       have he : (CODE_sg_rep_nodem_e2.drop 0).take 35 = CODE_rep_nodem_e2_body := by decide +kernel
       rw [he, show SG_PC_rep_nodem_e2 + BitVec.ofNat 64 (4 * 0) = SG_PC_rep_nodem_e2 from rfl] at h; exact h,
-   0x130c#64, codeAt_SG_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 4224700527#32,
-    by rw [CodeAt.fetch_at codeAt_SG_rep_nodem_e2 35 4224700527#32 rfl s hs]; rfl,
+   0x130c#64, codeAt_SG_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 3160395887#32,
+    by rw [CodeAt.fetch_at codeAt_SG_rep_nodem_e2 35 3160395887#32 rfl s hs]; rfl,
     by rw [hs]; decide⟩⟩
 
 end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

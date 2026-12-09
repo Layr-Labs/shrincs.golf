@@ -69,7 +69,7 @@ def usSmallClob : List Reg :=
     decode + canonical range check `limbs[0] + limbs[1] == 0 ↔ smallVal < smallRadList.prod`). -/
 theorem unpackSig_small_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hmcode : CodeAt image (base + 0x123c#64) CODE_vf_us_merkle_small)
+    (hmcode : CodeAt image (base + 0x1234#64) CODE_vf_us_merkle_small)
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
     (hdml : CodeAt image (base - 0x40#64) CODE_divmod_limbs32)
     (hbase4 : base.toNat % 4 = 0) (raw : Sig)

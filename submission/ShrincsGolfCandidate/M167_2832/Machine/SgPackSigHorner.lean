@@ -179,7 +179,7 @@ private theorem ps_h167_loop {image : Image} (hc : PackSigCode image) (p : Parse
     have hfit : FracCodec.ofLimbs ls * 135 ^ 4 + chunk < 2 ^ (32 * 49) := by
       rw [hval, ← htv19, show 32 * 49 = 8 * SMALL_BYTES by decide]; exact tailVal_lt hp 19 (by decide)
     obtain ⟨ls', s2, hstM, hs2pc, hs2pr1, hs2m1, hs2ls, hs2val⟩ :=
-      ps_call_muladd hc 178 0xebdfe0ef#32 0x1feebc#21 rfl rfl (by decide) (135 ^ 4) chunk ls (by decide) (by omega) hfit
+      ps_call_muladd hc 178 0xf21fe0ef#32 0x1fef20#21 rfl rfl (by decide) (135 ^ 4) chunk ls (by decide) (by omega) hfit
         s1 hs1pc (by rw [SymState.toState_getReg]; dsimp only [psH167BodySym.res, RegFile.get, E.eval, BinOp.eval]; exact h18)
         hs1_11 ⟨hls.1, hls.2.1, fun i hi => (hs1m _).trans (hls.2.2 i hi)⟩
     have hstS := symRun_reloc psH167StepSym psIndepH167Step (CodeAt.sub hc.ps 179 2 (by decide)) s2 hs2pc (by trivial)
@@ -258,7 +258,7 @@ private theorem ps_h167_loop {image : Image} (hc : PackSigCode image) (p : Parse
     have hfit : FracCodec.ofLimbs ls * 135 ^ 4 + chunk < 2 ^ (32 * 49) := by
       rw [hval, ← hidx4, ← htv, show 32 * 49 = 8 * SMALL_BYTES by decide]; exact tailVal_lt hp idx (by omega)
     obtain ⟨ls1, s2, hstM, hs2pc, hs2pr1, hs2m1, hs2ls, hs2val⟩ :=
-      ps_call_muladd hc 178 0xebdfe0ef#32 0x1feebc#21 rfl rfl (by decide) (135 ^ 4) chunk ls (by decide) (by omega) hfit
+      ps_call_muladd hc 178 0xf21fe0ef#32 0x1fef20#21 rfl rfl (by decide) (135 ^ 4) chunk ls (by decide) (by omega) hfit
         s1 hs1pc (by rw [SymState.toState_getReg]; dsimp only [psH167BodySym.res, RegFile.get, E.eval, BinOp.eval]; exact h18)
         hs1_11 ⟨hls.1, hls.2.1, fun i hi => (hs1m _).trans (hls.2.2 i hi)⟩
     have hstS := symRun_reloc psH167StepSym psIndepH167Step (CodeAt.sub hc.ps 179 2 (by decide)) s2 hs2pc (by trivial)
@@ -347,7 +347,7 @@ private theorem ps_step1_step {image : Image} (hc : PackSigCode image) (p : Pars
     · obtain ⟨ls, h⟩ := hg.2.2; exact ⟨ls, fun _ => h⟩
     · exact ⟨[], fun h => absurd h hg⟩
   obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1, hs2G⟩ :=
-    ps_call_muladd_cond hc.s1Pack hc.mal 15 0xd64fe0ef#32 0x1fe564#21 rfl rfl (by decide) s1 hs1pc
+    ps_call_muladd_cond hc.s1Pack hc.mal 15 0xdc8fe0ef#32 0x1fe5c8#21 rfl rfl (by decide) s1 hs1pc
       (143 ^ 3) chunk ls (TailGood p (10 + 3 * (j + 1)) s) (fun hg => by
         obtain ⟨hl, hval⟩ := hls hg
         have hd0 : d0 < 143 := by have h := smallDigitsOf_lt_rad hg.1 idx (by omega); rw [smallRadList_getD_val.2.1 idx (by omega) (by omega)] at h; exact h
@@ -512,7 +512,7 @@ private theorem ps_hhead_loop {image : Image} (hc : PackSigCode image) (p : Pars
     have hfit : FracCodec.ofLimbs ls * smallHeadRad 0 + (smallDigitsOf p).getD 0 0 < 2 ^ (32 * 49) := by
       rw [hval, ← htv0, show 32 * 49 = 8 * SMALL_BYTES by decide]; exact tailVal_lt hp 0 (by decide)
     obtain ⟨ls', s2, hstM, hs2pc, hs2pr1, hs2m1, hs2ls, hs2val⟩ :=
-      ps_call_muladd hc 208 0xe45fe0ef#32 0x1fee44#21 rfl rfl (by decide) (smallHeadRad 0) ((smallDigitsOf p).getD 0 0) ls
+      ps_call_muladd hc 208 0xea9fe0ef#32 0x1feea8#21 rfl rfl (by decide) (smallHeadRad 0) ((smallDigitsOf p).getD 0 0) ls
         (by omega) (by omega) hfit s1 hs1pc
         (by rw [SymState.toState_getReg]; dsimp only [psHHeadBdySym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
             rw [h18, h9, show (BitVec.ofNat 64 0 <<< ((3#64 : Word).toNat % 64) : Word) = BitVec.ofNat 64 (8 * 0) from by decide]
@@ -565,7 +565,7 @@ private theorem ps_hhead_loop {image : Image} (hc : PackSigCode image) (p : Pars
     have hfit : FracCodec.ofLimbs ls * smallHeadRad (k' + 1) + (smallDigitsOf p).getD (k' + 1) 0 < 2 ^ (32 * 49) := by
       rw [hval, ← htvk, show 32 * 49 = 8 * SMALL_BYTES by decide]; exact tailVal_lt hp (k' + 1) (by omega)
     obtain ⟨ls1, s2, hstM, hs2pc, hs2pr1, hs2m1, hs2ls, hs2val⟩ :=
-      ps_call_muladd hc 208 0xe45fe0ef#32 0x1fee44#21 rfl rfl (by decide) (smallHeadRad (k' + 1)) ((smallDigitsOf p).getD (k' + 1) 0) ls
+      ps_call_muladd hc 208 0xea9fe0ef#32 0x1feea8#21 rfl rfl (by decide) (smallHeadRad (k' + 1)) ((smallDigitsOf p).getD (k' + 1) 0) ls
         (by omega) (by omega) hfit s1 hs1pc
         (by rw [SymState.toState_getReg]; dsimp only [psHHeadBdySym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
             rw [h18, h9, hsh8]; exact hro.smallHead (k' + 1) (by omega))
@@ -691,7 +691,7 @@ private theorem ps_h167_loop_any {image : Image} (hc : PackSigCode image) :
       rw [SymState.toState_pc]; dsimp only [psH167BodySym.res, E.eval]; exact bv_reloc_off base 0x288#64 0x1040#64 0x2c8#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x7, .x10, .x11] s s1 := regsPreserved_of_sym psPresH167Body s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemH167Body s _
-    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 178 0xebdfe0ef#32 0x1feebc#21 rfl rfl (by decide) s1 hs1pc
+    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 178 0xf21fe0ef#32 0x1fef20#21 rfl rfl (by decide) s1 hs1pc
     have hstS := symRun_reloc psH167StepSym psIndepH167Step (CodeAt.sub hc.ps 179 2 (by decide)) s2 hs2pc (by trivial)
     set t := psH167StepSym.res.st.toState s2 (psH167StepSym.res.pc.eval s2 + ((base + 0x2cc#64) - 0x1000#64))
     have htpc : t.pc = base + 0x2d4#64 := by
@@ -734,7 +734,7 @@ private theorem ps_h167_loop_any {image : Image} (hc : PackSigCode image) :
       rw [SymState.toState_pc]; dsimp only [psH167BodySym.res, E.eval]; exact bv_reloc_off base 0x288#64 0x1040#64 0x2c8#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x7, .x10, .x11] s s1 := regsPreserved_of_sym psPresH167Body s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemH167Body s _
-    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 178 0xebdfe0ef#32 0x1feebc#21 rfl rfl (by decide) s1 hs1pc
+    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 178 0xf21fe0ef#32 0x1fef20#21 rfl rfl (by decide) s1 hs1pc
     have hstS := symRun_reloc psH167StepSym psIndepH167Step (CodeAt.sub hc.ps 179 2 (by decide)) s2 hs2pc (by trivial)
     set s3 := psH167StepSym.res.st.toState s2 (psH167StepSym.res.pc.eval s2 + ((base + 0x2cc#64) - 0x1000#64))
     have hdec9 : BitVec.ofNat 64 (j' + 1) + 0xffffffffffffffff#64 = BitVec.ofNat 64 j' := by
@@ -779,7 +779,7 @@ private theorem ps_hhead_loop_any {image : Image} (hc : PackSigCode image) :
       rw [SymState.toState_pc]; dsimp only [psHHeadBdySym.res, E.eval]; exact bv_reloc_off base 0x32c#64 0x1014#64 0x340#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11] s s1 := regsPreserved_of_sym psPresHHeadBdy s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemHHeadBdy s _
-    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 208 0xe45fe0ef#32 0x1fee44#21 rfl rfl (by decide) s1 hs1pc
+    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 208 0xea9fe0ef#32 0x1feea8#21 rfl rfl (by decide) s1 hs1pc
     have hstS := symRun_reloc psHHeadStpSym psIndepHHeadStp (CodeAt.sub hc.ps 209 2 (by decide)) s2 hs2pc (by trivial)
     set t := psHHeadStpSym.res.st.toState s2 (psHHeadStpSym.res.pc.eval s2 + ((base + 0x344#64) - 0x1000#64))
     have htpc : t.pc = base + 0x34c#64 := by
@@ -811,7 +811,7 @@ private theorem ps_hhead_loop_any {image : Image} (hc : PackSigCode image) :
       rw [SymState.toState_pc]; dsimp only [psHHeadBdySym.res, E.eval]; exact bv_reloc_off base 0x32c#64 0x1014#64 0x340#64 (by decide)
     have hs1pr : RegsPreserved [.x5, .x6, .x10, .x11] s s1 := regsPreserved_of_sym psPresHHeadBdy s _
     have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil psMemHHeadBdy s _
-    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 208 0xe45fe0ef#32 0x1fee44#21 rfl rfl (by decide) s1 hs1pc
+    obtain ⟨s2, hstM, hs2pc, hs2pr1, hs2m1⟩ := ps_call_muladd_any hc 208 0xea9fe0ef#32 0x1feea8#21 rfl rfl (by decide) s1 hs1pc
     have hstS := symRun_reloc psHHeadStpSym psIndepHHeadStp (CodeAt.sub hc.ps 209 2 (by decide)) s2 hs2pc (by trivial)
     set s3 := psHHeadStpSym.res.st.toState s2 (psHHeadStpSym.res.pc.eval s2 + ((base + 0x344#64) - 0x1000#64))
     have hdec9 : BitVec.ofNat 64 (k' + 1) + 0xffffffffffffffff#64 = BitVec.ofNat 64 k' := by

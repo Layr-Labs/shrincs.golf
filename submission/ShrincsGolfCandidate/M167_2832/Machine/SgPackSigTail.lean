@@ -301,7 +301,7 @@ private theorem ps_mix_step {image : Image} (hc : PackSigCode image) (p : Parsed
     · exact ⟨[], fun h => absurd h hg⟩
   -- `[19]` call `muladd_limbs32`
   obtain ⟨s4, hstM, hs4pc, hs4pr3, hs4m3, hs4G⟩ :=
-    ps_call_muladd_cond hc.mkSmall hc.mal 19 0xdb0fe0ef#32 0x1fe5b0#21 rfl rfl (by decide) s3 hs3pc
+    ps_call_muladd_cond hc.mkSmall hc.mal 19 0xe14fe0ef#32 0x1fe614#21 rfl rfl (by decide) s3 hs3pc
       (merkleRadAt j) ((smallDigitsOf p).getD (143 + j) 0) ls (TailGood p (143 + (j + 1)) s) (fun hg => by
         obtain ⟨hl, hval⟩ := hls hg
         have hlt := smallDigitsOf_lt_rad hg.1 (143 + j) (by omega)

@@ -118,7 +118,7 @@ private def hvChIterClob : List Reg :=
 
 private theorem hv_slot_c2_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hslot : CodeAt image (base + 0x978#64) CODE_ht_vf_slot_c2_VF)
+    (hslot : CodeAt image (base + 0x970#64) CODE_ht_vf_slot_c2_VF)
     (ly s1i0 s1i1 c off : Nat) (hly : ly < 4) (hc : c < 22) (hs1i0 : s1i0 < 22) (hs1i1 : s1i1 < 22)
     (hoff_bd : 9 + off ≤ 133)
     (s : MachineState)
@@ -136,7 +136,7 @@ private theorem hv_slot_c2_spec {image : Image} {base : Word}
       u1.getReg .x23 = BitVec.ofNat 64 (9 + off') ∧
       RegsPreserved [.x1, .x5, .x6, .x23] s u1 ∧ (∀ a, u1.getMem a = s.getMem a) := by
   intro slotIdx off'
-  set sBase := base + 0x978#64 with hsBase
+  set sBase := base + 0x970#64 with hsBase
   have hsubSC0 : CodeAt image sBase hvSlotC0 := by
     simpa [hvSlotC0, sliceCode] using CodeAt.sub hslot 0 1 (by decide)
   have hsubSS0 : CodeAt image (sBase + BitVec.ofNat 64 (4 * 1)) hvSlotS0 := by
@@ -147,13 +147,13 @@ private theorem hv_slot_c2_spec {image : Image} {base : Word}
     simpa [hvSlotS1, sliceCode] using CodeAt.sub hslot 8 2 (by decide)
   have hsubSReg : CodeAt image (sBase + BitVec.ofNat 64 (4 * 11)) hvSlotReg := by
     simpa [hvSlotReg, sliceCode] using CodeAt.sub hslot 11 2 (by decide)
-  have hf120 : fetch image s = some (.base (.JAL .x1 1944#21)) := by
-    rw [CodeAt.fetch_at hcode 120 0x798000ef#32 hv_insn_120 s hpc]; rfl
+  have hf120 : fetch image s = some (.base (.JAL .x1 1936#21)) := by
+    rw [CodeAt.fetch_at hcode 120 0x790000ef#32 hv_insn_120 s hpc]; rfl
   have hj120 := Steps.of_jal_ra hf120
-  set u0a := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 1944#21) with hu0a
+  set u0a := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 1936#21) with hu0a
   have hu0apc : u0a.pc = sBase := by
-    rw [hu0a]; change s.pc + signExtend21 1944#21 = _
-    rw [hpc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 120) + signExtend21 1944#21 = 0x978#64 by decide]
+    rw [hu0a]; change s.pc + signExtend21 1936#21 = _
+    rw [hpc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 120) + signExtend21 1936#21 = 0x970#64 by decide]
   have hu0a_ra : u0a.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 121) := by
     rw [hu0a, jal_getReg_x1, hpc, BitVec.add_assoc,
       show BitVec.ofNat 64 (4 * 120) + 4#64 = BitVec.ofNat 64 (4 * 121) from rfl]
@@ -307,8 +307,8 @@ private theorem hv_slot_c2_spec {image : Image} {base : Word}
 
 private theorem hv_chain_iter_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hslot : CodeAt image (base + 0x978#64) CODE_ht_vf_slot_c2_VF)
-    (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
+    (hslot : CodeAt image (base + 0x970#64) CODE_ht_vf_slot_c2_VF)
+    (hrc : CodeAt image (base - 0xeac#64) CODE_run_chain)
     (ly tree lf s1i0 s1i1 c off : Nat) (wdigs : WotsDigits) (p : ParsedSig) (endsAcc : List Node)
     (hly : ly < 4) (hlf : lf < 4096) (hc : c < htL ly)
     (hlen : endsAcc.length = c) (hv : wotsValid ly wdigs)
@@ -415,13 +415,13 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
   have hregLoad : RegsPreserved [.x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u1 u2 :=
     SymState.regsPreserved hvPresChLoad u1 _
   have hmem2 : ∀ a, u2.getMem a = s.getMem a := fun a => by rw [SymState.memEq_of_nil hvMemChLoad, hmem1]
-  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-5264#21))) := by
-    rw [CodeAt.fetch_at hcode 144 0xb71fe0ef#32 hv_insn_144 u2 hu2pc]; rfl
+  have hf144 : fetch image u2 = some (.base (.JAL .x1 (-4332#21))) := by
+    rw [CodeAt.fetch_at hcode 144 0xf15fe0ef#32 hv_insn_144 u2 hu2pc]; rfl
   have hj144 := Steps.of_jal_ra hf144
-  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-5264#21)) with hu2j
-  have hu2jpc : u2j.pc = base - 0x1250#64 := by
-    rw [hu2j]; change u2.pc + signExtend21 (-5264#21) = _
-    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 144) + signExtend21 (-5264#21) = -0x1250#64 by decide,
+  set u2j := (u2.setReg .x1 (u2.pc + 4#64)).setPC (u2.pc + signExtend21 (-4332#21)) with hu2j
+  have hu2jpc : u2j.pc = base - 0xeac#64 := by
+    rw [hu2j]; change u2.pc + signExtend21 (-4332#21) = _
+    rw [hu2pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 144) + signExtend21 (-4332#21) = -0xeac#64 by decide,
       BitVec.sub_eq_add_neg]
   have hu2j_ra : u2j.getReg .x1 &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 145) := by
     rw [hu2j, jal_getReg_x1, hu2pc, BitVec.add_assoc,
@@ -585,8 +585,8 @@ private theorem hv_chain_iter_spec {image : Image} {base : Word}
 
 private theorem hv_chain_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hslot : CodeAt image (base + 0x978#64) CODE_ht_vf_slot_c2_VF)
-    (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
+    (hslot : CodeAt image (base + 0x970#64) CODE_ht_vf_slot_c2_VF)
+    (hrc : CodeAt image (base - 0xeac#64) CODE_run_chain)
     (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
     (hs1i0 : s1i0 < htL ly) (hs1i1 : s1i1 < htL ly) (hs1_lt : s1i0 < s1i1) (hchOff : chainOff = htChainOff ly) :
@@ -722,8 +722,8 @@ private theorem hv_chain_loop_spec {image : Image} {base : Word}
 
 theorem hv_chains_leaf_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_ht_verify)
-    (hslot : CodeAt image (base + 0x978#64) CODE_ht_vf_slot_c2_VF)
-    (hrc : CodeAt image (base - 0x1250#64) CODE_run_chain)
+    (hslot : CodeAt image (base + 0x970#64) CODE_ht_vf_slot_c2_VF)
+    (hrc : CodeAt image (base - 0xeac#64) CODE_run_chain)
     (hhnm : HvRepCode image base)
     (ly tree lf : Nat) (wdigs : WotsDigits) (p : ParsedSig)
     (hly : ly < 4) (hlf : lf < 4096) (hv : wotsValid ly wdigs)
@@ -925,10 +925,10 @@ theorem hv_chains_leaf_spec {image : Image} {base : Word}
       have hm8 : u6s.getMem (ADDR_HOUT + 8#64) = leafRaw.extractLsb' 64 64 := hho.2.1
       have hm16 : u6s.getMem (ADDR_HOUT + 16#64) = leafRaw.extractLsb' 128 64 := hho.2.2.1
       have hm24 : u6s.getMem (ADDR_HOUT + 24#64) = leafRaw.extractLsb' 192 64 := hho.2.2.2
-      have hf171 : fetch image u6s = some (.base (.JAL .x1 528#21)) := by
-        rw [CodeAt.fetch_at hcode 171 0x210000ef#32 hv_insn_171 u6s hu6pc]; rfl
-      have htgt171 : u6s.pc + signExtend21 528#21 = base + 0x4bc#64 := by
-        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 528#21 = 0x4bc#64 by decide]
+      have hf171 : fetch image u6s = some (.base (.JAL .x1 520#21)) := by
+        rw [CodeAt.fetch_at hcode 171 0x208000ef#32 hv_insn_171 u6s hu6pc]; rfl
+      have htgt171 : u6s.pc + signExtend21 520#21 = base + 0x4b4#64 := by
+        rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + signExtend21 520#21 = 0x4b4#64 by decide]
       have hret172 : (u6s.pc + 4#64) &&& ~~~1#64 = base + BitVec.ofNat 64 (4 * 172) := by
         rw [hu6pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 171) + 4#64 = BitVec.ofNat 64 (4 * 172) from rfl]
         exact bv_ret_align hcode 172

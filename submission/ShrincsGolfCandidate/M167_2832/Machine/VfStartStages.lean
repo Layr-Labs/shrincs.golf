@@ -418,7 +418,7 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   have hreg1 : RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30, .x31] s u1 :=
     SymState.regsPreserved (by decide) s _
   have hmem1 : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil vfMemNilAuthTop s _
-  have hu1_pc : u1.pc = 0x2ecc#64 := by
+  have hu1_pc : u1.pc = 0x2b20#64 := by
     rw [hu1, SymState.toState_pc]; simp only [vfSymAuthTop.res, E.eval]; decide
   have hremLo : s.getMem 4240#64 = BitVec.ofNat 64 (p.authTopRem % 2 ^ 64) := hsig.topRemLo
   have hremHi : s.getMem 4248#64 = BitVec.ofNat 64 (p.authTopRem / 2 ^ 64) := hsig.topRemHi
@@ -436,11 +436,11 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
     rw [← hm.2.1]; simp only [hu1, SymState.toState_getReg, vfSymAuthTop.res, RegFile.get, E.eval, BinOp.eval,
       hremLo, hremHi, hTmsg, hx8, BitVec.ult]
   -- `CODE_vf_authtop_recon [0..7]` shift left by 1 + range check `< 11520`
-  have hsubChk : CodeAt verifyImage 0x2ecc#64 vfBlkAuthTopChk := by
+  have hsubChk : CodeAt verifyImage 0x2b20#64 vfBlkAuthTopChk := by
     simpa [vfBlkAuthTopChk, sliceCode] using CodeAt.sub codeAt_VF_authtop_recon 0 8 (by decide)
   have hstChk := symRun_reloc vfSymAuthTopChk vfIndepAuthTopChk hsubChk u1 hu1_pc
     (by simp [Result.obligs, vfSymAuthTopChk.res, Oblig.all])
-  set u2 := vfSymAuthTopChk.res.st.toState u1 (vfSymAuthTopChk.res.pc.eval u1 + (0x2ecc#64 - 0x1000#64)) with hu2
+  set u2 := vfSymAuthTopChk.res.st.toState u1 (vfSymAuthTopChk.res.pc.eval u1 + (0x2b20#64 - 0x1000#64)) with hu2
   have hreg2 : RegsPreserved [.x6, .x29, .x30, .x31] u1 u2 := SymState.regsPreserved (by decide) u1 _
   have hmem2 : ∀ a, u2.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil vfMemNilAuthTopChk u1 _ a).trans (hmem1 a)
   have hsh := u128_shl1 hfit2
@@ -459,19 +459,19 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
   by_cases hlt : 2 * W < MERKLE_RADIX authTopExtra
   · rw [if_pos hlt]
     have hult_true : (BitVec.ofNat 64 ((2 * W) / 2 ^ 64) >>> 48).ult 11520#64 = true := hcmp.mpr hlt
-    have hu2_pc : u2.pc = 0x2ecc#64 + BitVec.ofNat 64 (4 * 9) := by
+    have hu2_pc : u2.pc = 0x2b20#64 + BitVec.ofNat 64 (4 * 9) := by
       rw [hu2, SymState.toState_pc]
       simp only [vfSymAuthTopChk.res, E.eval, BinOp.eval, CmpOp.eval, hu1_29, hu1_30,
         show (1#64 : Word).toNat % 64 = 1 from rfl, show (63#64 : Word).toNat % 64 = 63 from rfl,
         show (48#64 : Word).toNat % 64 = 48 from rfl,
         show (12288#64 : Word) + 18446744073709550848#64 = 11520#64 from rfl, hsh.2, hult_true, ↓reduceIte]
       decide
-    have hsubSt : CodeAt verifyImage (0x2ecc#64 + BitVec.ofNat 64 (4 * 9)) vfBlkAuthTopSt := by
+    have hsubSt : CodeAt verifyImage (0x2b20#64 + BitVec.ofNat 64 (4 * 9)) vfBlkAuthTopSt := by
       simpa [vfBlkAuthTopSt, sliceCode] using CodeAt.sub codeAt_VF_authtop_recon 9 6 (by decide)
     have hstSt := symRun_reloc vfSymAuthTopSt vfIndepAuthTopSt hsubSt u2 hu2_pc
       (by simp [Result.obligs, vfSymAuthTopSt.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval])
     set u3 := vfSymAuthTopSt.res.st.toState u2
-      (vfSymAuthTopSt.res.pc.eval u2 + ((0x2ecc#64 + BitVec.ofNat 64 (4 * 9)) - 0x1000#64)) with hu3
+      (vfSymAuthTopSt.res.pc.eval u2 + ((0x2b20#64 + BitVec.ofNat 64 (4 * 9)) - 0x1000#64)) with hu3
     have hreg3 : RegsPreserved [.x5] u2 u3 := SymState.regsPreserved (by decide) u2 _
     have hparts := node_parts_of_lt_pow128 hfit2
     refine ⟨vfSymAuthTop.res.steps + vfSymAuthTopChk.res.steps + vfSymAuthTopSt.res.steps,
@@ -508,7 +508,7 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
       cases hc : (BitVec.ofNat 64 ((2 * W) / 2 ^ 64) >>> 48).ult 11520#64
       · rfl
       · exact False.elim (hlt (hcmp.mp hc))
-    have hu2_pc : u2.pc = 0x2ecc#64 + BitVec.ofNat 64 (4 * 8) := by
+    have hu2_pc : u2.pc = 0x2b20#64 + BitVec.ofNat 64 (4 * 8) := by
       rw [hu2, SymState.toState_pc]
       simp only [vfSymAuthTopChk.res, E.eval, BinOp.eval, CmpOp.eval, hu1_29, hu1_30,
         show (1#64 : Word).toNat % 64 = 1 from rfl, show (63#64 : Word).toNat % 64 = 63 from rfl,
@@ -516,12 +516,12 @@ theorem vf_authTop_spec (p : ParsedSig) (carryMsg : Nat) (hcarry : carryMsg < HM
         show (12288#64 : Word) + 18446744073709550848#64 = 11520#64 from rfl, hsh.2, hult_false,
         Bool.false_eq_true, ↓reduceIte]
       decide
-    have hsubFail : CodeAt verifyImage (0x2ecc#64 + BitVec.ofNat 64 (4 * 8)) vfBlkAuthTopFail := by
+    have hsubFail : CodeAt verifyImage (0x2b20#64 + BitVec.ofNat 64 (4 * 8)) vfBlkAuthTopFail := by
       simpa [vfBlkAuthTopFail, sliceCode] using CodeAt.sub codeAt_VF_authtop_recon 8 1 (by decide)
     have hstFail := symRun_reloc vfSymAuthTopFail vfIndepAuthTopFail hsubFail u2 hu2_pc
       (by simp [Result.obligs, vfSymAuthTopFail.res, Oblig.all])
     set u3 := vfSymAuthTopFail.res.st.toState u2
-      (vfSymAuthTopFail.res.pc.eval u2 + ((0x2ecc#64 + BitVec.ofNat 64 (4 * 8)) - 0x1000#64)) with hu3
+      (vfSymAuthTopFail.res.pc.eval u2 + ((0x2b20#64 + BitVec.ofNat 64 (4 * 8)) - 0x1000#64)) with hu3
     exact ⟨vfSymAuthTop.res.steps + vfSymAuthTopChk.res.steps + vfSymAuthTopFail.res.steps,
       vfSymAuthTop.res.cycles + vfSymAuthTopChk.res.cycles + vfSymAuthTopFail.res.cycles, u3,
       by simp [vfSymAuthTop.res, vfSymAuthTopChk.res, vfSymAuthTopFail.res],

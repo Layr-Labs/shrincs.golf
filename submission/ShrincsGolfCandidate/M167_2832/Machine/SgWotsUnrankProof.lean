@@ -28,10 +28,10 @@ theorem Dp0TableAt.toDp0InMem {s : MachineState} {base : Word} {nh w V : Nat}
     (h : Dp0TableAt s base nh w V) : Dp0InMem s base nh w V :=
   fun k hk => ⟨(h k hk).1, (h k hk).2⟩
 
-private theorem decode_sg_split : decodeInstruction 0x720010ef#32 = some (.base (.JAL .x1 (0x1720#21))) := rfl
-private theorem decode_sg_left  : decodeInstruction 0x748010ef#32 = some (.base (.JAL .x1 (0x1748#21))) := rfl
-private theorem decode_sg_right : decodeInstruction 0x011010ef#32 = some (.base (.JAL .x1 (0x1810#21))) := rfl
-private theorem decode_sg_s1    : decodeInstruction 0x0d1010ef#32 = some (.base (.JAL .x1 (0x18d0#21))) := rfl
+private theorem decode_sg_split : decodeInstruction 0x3cc010ef#32 = some (.base (.JAL .x1 (0x13cc#21))) := rfl
+private theorem decode_sg_left  : decodeInstruction 0x578010ef#32 = some (.base (.JAL .x1 (0x1578#21))) := rfl
+private theorem decode_sg_right : decodeInstruction 0x640010ef#32 = some (.base (.JAL .x1 (0x1640#21))) := rfl
+private theorem decode_sg_s1    : decodeInstruction 0x700010ef#32 = some (.base (.JAL .x1 (0x1700#21))) := rfl
 
 theorem unrankWotsMitM_spec {image : Image}
     (hcode  : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_SG)
@@ -70,35 +70,35 @@ theorem unrankWotsMitM_spec {image : Image}
   obtain ⟨t, st, cyc, hstLe, hcycLe, hst, htpc, hdigs, hz21, hs1i0, hs1i1, hpres, hmem⟩ :=
     unrankWotsMitm_core hcode (by decide) (by decide)
       (fun u hu => by
-        have hf : fetch image u = some (.base (.JAL .x1 0x1720#21)) := by
+        have hf : fetch image u = some (.base (.JAL .x1 0x13cc#21)) := by
           rw [CodeAt.fetch_at hcode 25 _ rfl u hu, decode_sg_split]
         have hst := Steps.of_jal_ra hf
         rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
         simpa only [show BitVec.ofNat 64 (4 * 25) + 4#64 = BitVec.ofNat 64 (4 * 26) from by decide,
-                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 25) + signExtend21 0x1720#21) = SG_PC_wots_mitm_split_c2 from by decide] using hst)
+                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 25) + signExtend21 0x13cc#21) = SG_PC_wots_mitm_split_c2 from by decide] using hst)
       rfl rfl (by decide) (by decide)
       (fun u hu => by
-        have hf : fetch image u = some (.base (.JAL .x1 0x1748#21)) := by
-          rw [CodeAt.fetch_at hcode 129 _ rfl u hu, decode_sg_left]
+        have hf : fetch image u = some (.base (.JAL .x1 0x1578#21)) := by
+          rw [CodeAt.fetch_at hcode 32 _ rfl u hu, decode_sg_left]
         have hst := Steps.of_jal_ra hf
         rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-        simpa only [show BitVec.ofNat 64 (4 * 129) + 4#64 = BitVec.ofNat 64 (4 * 130) from by decide,
-                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 129) + signExtend21 0x1748#21) = SG_PC_wots_unrank_left_c2 from by decide] using hst)
+        simpa only [show BitVec.ofNat 64 (4 * 32) + 4#64 = BitVec.ofNat 64 (4 * 33) from by decide,
+                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 32) + signExtend21 0x1578#21) = SG_PC_wots_unrank_left_c2 from by decide] using hst)
       (fun u hu => by
-        have hf : fetch image u = some (.base (.JAL .x1 0x1810#21)) := by
-          rw [CodeAt.fetch_at hcode 130 _ rfl u hu, decode_sg_right]
+        have hf : fetch image u = some (.base (.JAL .x1 0x1640#21)) := by
+          rw [CodeAt.fetch_at hcode 33 _ rfl u hu, decode_sg_right]
         have hst := Steps.of_jal_ra hf
         rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-        simpa only [show BitVec.ofNat 64 (4 * 130) + 4#64 = BitVec.ofNat 64 (4 * 131) from by decide,
-                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 130) + signExtend21 0x1810#21) = SG_PC_wots_unrank_right_c2 from by decide] using hst)
+        simpa only [show BitVec.ofNat 64 (4 * 33) + 4#64 = BitVec.ofNat 64 (4 * 34) from by decide,
+                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 33) + signExtend21 0x1640#21) = SG_PC_wots_unrank_right_c2 from by decide] using hst)
       (by decide) (by decide)
       (fun u hu => by
-        have hf : fetch image u = some (.base (.JAL .x1 0x18d0#21)) := by
-          rw [CodeAt.fetch_at hcode 134 _ rfl u hu, decode_sg_s1]
+        have hf : fetch image u = some (.base (.JAL .x1 0x1700#21)) := by
+          rw [CodeAt.fetch_at hcode 37 _ rfl u hu, decode_sg_s1]
         have hst := Steps.of_jal_ra hf
         rw [hu, BitVec.add_assoc, BitVec.add_assoc] at hst
-        simpa only [show BitVec.ofNat 64 (4 * 134) + 4#64 = BitVec.ofNat 64 (4 * 135) from by decide,
-                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 134) + signExtend21 0x18d0#21) = SG_PC_wots_s1_idxs from by decide] using hst)
+        simpa only [show BitVec.ofNat 64 (4 * 37) + 4#64 = BitVec.ofNat 64 (4 * 38) from by decide,
+                    show SG_PC_unrank_wots_mitm + (BitVec.ofNat 64 (4 * 37) + signExtend21 0x1700#21) = SG_PC_wots_s1_idxs from by decide] using hst)
       rfl (by decide) rfl hdm hsplit hleft hright hs1 (by decide)
       ly rk hly hrk s hpc hro hck (Dp0TableAt.toDp0InMem hdpA) (Dp0TableAt.toDp0InMem hdpB) hsp8 hspLo hspHi ha0 ha1' ha2
   refine ⟨st, cyc, t, hst, by split_ifs at hstLe <;> omega, by split_ifs at hcycLe <;> omega,

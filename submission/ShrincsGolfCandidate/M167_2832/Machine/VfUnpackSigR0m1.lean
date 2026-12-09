@@ -54,11 +54,11 @@ private theorem usIndepR1Finish  : allPcIndep usR1Finish  = true := rfl
 private theorem usMemR0mPre : usSymR0mPre.res.st.mem = [] := rfl
 private theorem usMemR1Pre1 : usSymR1Pre1.res.st.mem = [] := rfl
 
-private theorem us_jal_186 : CODE_unpack_sig[186]? = some 0x7f5000ef#32 := by decide
+private theorem us_jal_186 : CODE_unpack_sig[186]? = some 0x7ed000ef#32 := by decide
 private theorem us_jal_207 : CODE_unpack_sig[207]? = some 0xbadff0ef#32 := by decide
 private theorem us_jal_211 : CODE_unpack_sig[211]? = some 0xb9dff0ef#32 := by decide
 
-private theorem dec_jal_186 : decodeInstruction 0x7f5000ef#32 = some (.base (.JAL .x1 0x000ff4#21)) := rfl
+private theorem dec_jal_186 : decodeInstruction 0x7ed000ef#32 = some (.base (.JAL .x1 0xfec#21)) := rfl
 private theorem dec_jal_207 : decodeInstruction 0xbadff0ef#32 = some (.base (.JAL .x1 0x1ffbac#21)) := rfl
 private theorem dec_jal_211 : decodeInstruction 0xb9dff0ef#32 = some (.base (.JAL .x1 0x1ffb9c#21)) := rfl
 
@@ -78,20 +78,20 @@ private theorem ll14IndepPost : allPcIndep ll14Post = true := rfl
 
 private theorem ll14MemPost : ll14SymPost.res.st.mem = [] := rfl
 
-private theorem ll14_jal_4  : CODE_vf_load_le_14[4]?  = some 0xbfdfe0ef#32 := by decide
-private theorem ll14_jal_9  : CODE_vf_load_le_14[9]?  = some 0xbe9fe0ef#32 := by decide
+private theorem ll14_jal_4  : CODE_vf_load_le_14[4]?  = some 0xc05fe0ef#32 := by decide
+private theorem ll14_jal_9  : CODE_vf_load_le_14[9]?  = some 0xbf1fe0ef#32 := by decide
 private theorem ll14_ret_14 : CODE_vf_load_le_14[14]? = some 0x00008067#32 := by decide
 
-private theorem dec_ll14_4  : decodeInstruction 0xbfdfe0ef#32 = some (.base (.JAL .x1 0x1febfc#21)) := rfl
-private theorem dec_ll14_9  : decodeInstruction 0xbe9fe0ef#32 = some (.base (.JAL .x1 0x1febe8#21)) := rfl
+private theorem dec_ll14_4  : decodeInstruction 0xc05fe0ef#32 = some (.base (.JAL .x1 0x1fec04#21)) := rfl
+private theorem dec_ll14_9  : decodeInstruction 0xbf1fe0ef#32 = some (.base (.JAL .x1 0x1febf0#21)) := rfl
 
 def loadLe14Clob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x28]
 
 theorem loadLe14_spec {image : Image} {base : Word}
-    (hll14 : CodeAt image (base + 0x12dc#64) CODE_vf_load_le_14)
+    (hll14 : CodeAt image (base + 0x12d4#64) CODE_vf_load_le_14)
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
     (_hbase4 : base.toNat % 4 = 0)
-    (s : MachineState) (hpc : s.pc = base + 0x12dc#64)
+    (s : MachineState) (hpc : s.pc = base + 0x12d4#64)
     (ptr : Word) (hptr : ptr.toNat + 14 ≤ MEMORY_BYTES)
     (ha0 : s.getReg .x10 = ptr)
     (hsp8 : (s.getReg .x2).toNat % 8 = 0)
@@ -107,7 +107,7 @@ theorem loadLe14_spec {image : Image} {base : Word}
       RegsPreserved loadLe14Clob s t ∧
       MemEqOutside [(sp.toNat - 16, sp.toNat)] s t := by
   intro sp
-  set lbase := base + 0x12dc#64 with hlbase
+  set lbase := base + 0x12d4#64 with hlbase
   have hlbase4 : lbase.toNat % 4 = 0 := hll14.2.1
   have hpc0 : s.pc = lbase + BitVec.ofNat 64 (4 * 0) := by
     rw [hpc, show BitVec.ofNat 64 (4 * 0) = 0#64 from rfl, BitVec.add_zero]
@@ -162,14 +162,14 @@ theorem loadLe14_spec {image : Image} {base : Word}
       hsp_eq, hsp0, hsp8_neg, ha0, BitVec.add_zero]
     rw [if_pos trivial]
   -- `[4]` `jal ra, load_le_bytes(ptr, 8)`
-  have hf4 : fetch image u1 = some (.base (.JAL .x1 0x1febfc#21)) := by
+  have hf4 : fetch image u1 = some (.base (.JAL .x1 0x1fec04#21)) := by
     rw [CodeAt.fetch_at hll14 4 _ ll14_jal_4 u1 hu1pc, dec_ll14_4]
   have hj4 := Steps.of_jal_ra hf4
-  set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1febfc#21) with hu2
+  set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x1fec04#21) with hu2
   have hu2pc : u2.pc = base - 0x118#64 := by
-    change u1.pc + signExtend21 0x1febfc#21 = base - 0x118#64
+    change u1.pc + signExtend21 0x1fec04#21 = base - 0x118#64
     rw [hu1pc, hlbase, BitVec.add_assoc, BitVec.add_assoc,
-      show (0x12dc#64 : Word) + (BitVec.ofNat 64 (4 * 4) + signExtend21 0x1febfc#21) = -0x118#64 by decide,
+      show (0x12d4#64 : Word) + (BitVec.ofNat 64 (4 * 4) + signExtend21 0x1fec04#21) = -0x118#64 by decide,
       ← sub_eq_add_neg]
   obtain ⟨u3, hstL1, hu3pc, hu3_10, hregL1, hmemL1⟩ :=
     loadLeBytes_spec hllb u2 hu2pc ptr 8 (by decide) (by decide) (by omega)
@@ -202,14 +202,14 @@ theorem loadLe14_spec {image : Image} {base : Word}
     rw [BitVec.toNat_add, show (8#64 : Word).toNat = 8 from rfl]
     exact Nat.mod_eq_of_lt (by omega)
   -- `[9]` `jal ra, load_le_bytes(ptr + 8, 6)`
-  have hf9 : fetch image u4 = some (.base (.JAL .x1 0x1febe8#21)) := by
+  have hf9 : fetch image u4 = some (.base (.JAL .x1 0x1febf0#21)) := by
     rw [CodeAt.fetch_at hll14 9 _ ll14_jal_9 u4 hu4pc, dec_ll14_9]
   have hj9 := Steps.of_jal_ra hf9
-  set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 0x1febe8#21) with hu5
+  set u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 0x1febf0#21) with hu5
   have hu5pc : u5.pc = base - 0x118#64 := by
-    change u4.pc + signExtend21 0x1febe8#21 = base - 0x118#64
+    change u4.pc + signExtend21 0x1febf0#21 = base - 0x118#64
     rw [hu4pc, hlbase, BitVec.add_assoc, BitVec.add_assoc,
-      show (0x12dc#64 : Word) + (BitVec.ofNat 64 (4 * 9) + signExtend21 0x1febe8#21) = -0x118#64 by decide,
+      show (0x12d4#64 : Word) + (BitVec.ofNat 64 (4 * 9) + signExtend21 0x1febf0#21) = -0x118#64 by decide,
       ← sub_eq_add_neg]
   obtain ⟨u6, hstL2, hu6pc, hu6_10, hregL2, hmemL2⟩ :=
     loadLeBytes_spec hllb u5 hu5pc (ptr + 8#64) 6 (by decide) (by decide) (by rw [hptr8_toNat]; omega)
@@ -315,7 +315,7 @@ theorem loadLe14_spec {image : Image} {base : Word}
 
 theorem us_r0m_loop {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_unpack_sig)
-    (hll14 : CodeAt image (base + 0x12dc#64) CODE_vf_load_le_14)
+    (hll14 : CodeAt image (base + 0x12d4#64) CODE_vf_load_le_14)
     (hllb : CodeAt image (base - 0x118#64) CODE_load_le_bytes)
     (hbase4 : base.toNat % 4 = 0)
     (raw : Sig) (digs : List Nat) (hdig_lt : ∀ j < 37, digs.getD (143 + j) 0 < 65536)
@@ -368,13 +368,13 @@ theorem us_r0m_loop {image : Image} {base : Word}
     have hmemP : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil usMemR0mPre s _
     have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 186) := by
       simp only [hu1, SymState.toState_pc, usSymR0mPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-    have hf186 : fetch image u1 = some (.base (.JAL .x1 0x000ff4#21)) := by
+    have hf186 : fetch image u1 = some (.base (.JAL .x1 0xfec#21)) := by
       rw [CodeAt.fetch_at hcode 186 _ us_jal_186 u1 hu1pc, dec_jal_186]
     have hj186 := Steps.of_jal_ra hf186
-    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0x000ff4#21) with hu2
-    have hu2pc : u2.pc = base + 0x12dc#64 := by
-      change u1.pc + signExtend21 0x000ff4#21 = base + 0x12dc#64
-      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 186) + signExtend21 0x000ff4#21 = 0x12dc#64 by decide]
+    set u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 0xfec#21) with hu2
+    have hu2pc : u2.pc = base + 0x12d4#64 := by
+      change u1.pc + signExtend21 0xfec#21 = base + 0x12d4#64
+      rw [hu1pc, BitVec.add_assoc, show BitVec.ofNat 64 (4 * 186) + signExtend21 0xfec#21 = 0x12d4#64 by decide]
     have hu2_sp : u2.getReg .x2 = sp := by
       rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hregP .x2 (by decide), hx2]
     have hptr_toNat : (BitVec.ofNat 64 (80 + 1995 + 14 * j)).toNat = 80 + 1995 + 14 * j := bv_ofNat_toNat_of_lt (by omega)

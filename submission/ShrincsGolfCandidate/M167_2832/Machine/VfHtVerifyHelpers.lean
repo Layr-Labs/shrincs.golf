@@ -37,14 +37,14 @@ set_option linter.unusedSimpArgs false
 /-! ### Single-Instruction Fetch Lemmas for `CODE_ht_verify` (`0x2474`, 271 insns) -/
 
 theorem hv_insn_69  : CODE_ht_verify[69]?  = some 0x00000073#32 := by decide
-theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd35fe0ef#32 := by decide
-theorem hv_insn_103 : CODE_ht_verify[103]? = some 0x9dcff0ef#32 := by decide
-theorem hv_insn_120 : CODE_ht_verify[120]? = some 0x798000ef#32 := by decide
+theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0x8d8ff0ef#32 := by decide
+theorem hv_insn_103 : CODE_ht_verify[103]? = some 0xcccff0ef#32 := by decide
+theorem hv_insn_120 : CODE_ht_verify[120]? = some 0x790000ef#32 := by decide
 theorem hv_insn_121 : CODE_ht_verify[121]? = some 0x0100006f#32 := by decide
-theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb71fe0ef#32 := by decide
+theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xf15fe0ef#32 := by decide
 theorem hv_insn_170 : CODE_ht_verify[170]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x210000ef#32 := by decide
-theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9edfe0ef#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x208000ef#32 := by decide
+theorem hv_insn_221 : CODE_ht_verify[221]? = some 0xd91fe0ef#32 := by decide
 theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x12c000ef#32 := by decide
 theorem hv_insn_270 : CODE_ht_verify[270]? = some 0x00008067#32 := by decide
 theorem hv_zloop_eq : (CODE_ht_verify.drop 108).take 3 = CODE_zeroLoop := by decide
@@ -55,8 +55,8 @@ Leaves always use `rep_nodem` (`e = 1`, direct JAL at `[171]`). Climb nodes use 
 which dispatches `k < 5 + ly % 2` to `rep_nodem` (`e = 1`) and otherwise to `rep_nodem_e2` (`e = 2`). -/
 
 structure HvRepCode (image : Image) (base : Word) : Prop where
-  rep1 : Rep1At image (base + 0x4bc#64)
-  rep2 : Rep2At image (base + 0x9c8#64)
+  rep1 : Rep1At image (base + 0x4b4#64)
+  rep2 : Rep2At image (base + 0x9c0#64)
   sel  : CodeAt image (base + 0x4a4#64) CODE_rep_sel
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
@@ -382,7 +382,7 @@ theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (l
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx26 : s.getReg .x26 = BitVec.ofNat 64 k) :
     ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if htNodeExtra ly k = 1 then base + 0x4bc#64 else base + 0x9c8#64) ∧
+      t.pc = (if htNodeExtra ly k = 1 then base + 0x4b4#64 else base + 0x9c0#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hk9 : k < 9 := lt_of_lt_of_le hk (by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide)

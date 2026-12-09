@@ -64,7 +64,7 @@ private theorem bl3MemEp       : bl3EpSym.res.st.mem       = [] := rfl
 
 /-! ### `Bl3Code` Instantiations for `signImage` & `keygenImage` -/
 
-theorem bl3Code_SG : Bl3Code signImage 0x1308#64 0x3b68#64 where
+theorem bl3Code_SG : Bl3Code signImage 0x1308#64 0x3760#64 where
   hc      := htLeafCode_SG
   bl3Pre  := by simpa using CodeAt.sub codeAt_SG_build_l3_heap 0 34 (by decide)
   bl3Jmp  := fun s hs => ⟨_, by rw [CodeAt.fetch_at codeAt_SG_build_l3_heap 34 _ rfl s (by rw [hs]; decide)]; rfl,

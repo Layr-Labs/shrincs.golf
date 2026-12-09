@@ -15,9 +15,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- Cycles besides the compressions: `unpack_sig` (its proved sum is 57,907), `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 for the digest routines and
-the main program, and [yV] 3246 for the start-up decoder of the data (`Rodec`). -/
-abbrev VF_OWN : Nat := 58000 + 30000 + 42000 + 117000 + 1700 + 1500 + 3246
+/-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 for the digest routines and the main program, and 3,242 for the startup decoder. -/
+abbrev VF_OWN : Nat := 3242 + unpackCycles + 30000 + 42000 + 117000 + 1700 + 1500
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 552200 := by decide
 
 theorem verify_sim (UN : UnpackSpec) (HT : HtTopSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
@@ -26,6 +25,6 @@ theorem verify_sim (UN : UnpackSpec) (HT : HtTopSpec) (msg : Message) (pk : Publ
   (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig).halt (by decide) fun t ok c ⟨⟨h1, h2, h3⟩, h4⟩ _ => by
     refine ⟨h1, h2, ?_, rfl, ?_⟩
     · cases ok <;> simp [h3]
-    · simp only [VF_OWN]; omega
+    · simp only [VF_OWN, unpackCycles]; omega
 
 end ShrincsGolfCandidate.S2769.Machine

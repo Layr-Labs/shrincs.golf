@@ -386,8 +386,7 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
-/-- `pack_sig`. `nds` are the 36 sent path nodes. It is the last call of `sg_start` and has no frame: it does not
-return but jumps to the halt code of `sg_start` (`0x131c`, after its `jal ra, pack_sig`), and it uses no stack. -/
+/-- `pack_sig`. `nds` are the 36 sent path nodes. It does not return: it jumps to the halt code of `sg_start` (word 199). -/
 def PackSpec : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
@@ -401,8 +400,8 @@ theorem hs_need : PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000 + (trCyc 0 + trCy
     (mTop 0 + mTop 1 + mTop 2) + (trBl 0 + trBl 1 + trBl 2) + (htL 1 * (htW 1 - 1) + 7) + (htL 2 * (htW 2 - 1) + 7) + 5 + 926 ≤ 6250000 := by decide +kernel
 /-- One attempt with its hash calls. -/
 def SG_TRY : Nat := 130 * BGS_BL + BGS_CYC + 130 * 6250000 + HS_CYC + 2000
-/-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 45000 + 80000 + 20000
+/-- The top tree, counting tables, signature packing, and the signer startup decoder. -/
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 45000 + 80000 + 5000 + 13111
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

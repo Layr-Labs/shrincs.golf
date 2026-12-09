@@ -198,7 +198,7 @@ theorem chain_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp 
   obtain ⟨t2, g2, p2, v2, w2, k2, m2⟩ := call_l15 t1 p1 sig f1.raw _ (by omega) e10
   rw [e1] at p2
   rw [show 80 + 15 * k - 80 = 15 * k by omega] at v2 w2
-  have k12 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11] s t2 := k1.trans k2 (by decide) (by decide)
+  have k12 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s t2 := k1.trans k2 (by decide) (by decide)
   obtain ⟨t3, g3, p3, v6, v10, k3, m3⟩ := bit_sel sig N k (0x2000 + 32 * k) _ _ hk (by omega) t2 p2 ((k12 _ (by decide)).trans h.s1) v2 w2
     ((k12 _ (by decide)).trans h.s4) ((k12 _ (by decide)).trans h.s5) ((k12 _ (by decide)).trans h.s6) ((k12 _ (by decide)).trans h.s7)
   have k13 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11] s t3 := k12.trans k3 (by decide) (by decide)

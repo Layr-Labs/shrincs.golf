@@ -19,30 +19,30 @@ theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_
 
 /-! ### sign -/
 
-private theorem codeAt_SG_run_fold_stub : CodeAt signImage SG_PC_run_fold [0x4bc0006f#32] := by
+private theorem codeAt_SG_run_fold_stub : CodeAt signImage SG_PC_run_fold [0x4b80006f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2711).take 1 = [0x4bc0006f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 2711)
+  have h : (signImage.code.drop 2675).take 1 = [0x4b80006f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 2675)
 
 private theorem codeAt_SG_run_fold_body' : CodeAt signImage SG_PC_run_fold_body CODE_run_fold := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3014).take 103 = CODE_run_fold := by decide +kernel
-  exact h ▸ List.take_prefix 103 (signImage.code.drop 3014)
+  have h : (signImage.code.drop 2977).take 103 = CODE_run_fold := by decide +kernel
+  exact h ▸ List.take_prefix 103 (signImage.code.drop 2977)
 
-private theorem codeAt_SG_fold_go_body : CodeAt signImage (SG_PC_run_fold_body + 0x19c#64) [0xd55fd06f#32] := by
+private theorem codeAt_SG_fold_go_body : CodeAt signImage (SG_PC_run_fold_body + 0x19c#64) [0xde9fd06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3117).take 1 = [0xd55fd06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 3117)
+  have h : (signImage.code.drop 3080).take 1 = [0xde9fd06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 3080)
 
-private theorem codeAt_SG_fold_ok_stub : CodeAt signImage SG_PC_fold_ok [0xdf8ff06f#32] := by
+private theorem codeAt_SG_fold_ok_stub : CodeAt signImage SG_PC_fold_ok [0xe70ff06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2791).take 1 = [0xdf8ff06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 2791)
+  have h : (signImage.code.drop 2754).take 1 = [0xe70ff06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 2754)
 
 private theorem codeAt_SG_fold_ok_body' : CodeAt signImage SG_PC_fold_ok_body CODE_fold_ok := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2149).take 25 = CODE_fold_ok := by decide +kernel
-  exact h ▸ List.take_prefix 25 (signImage.code.drop 2149)
+  have h : (signImage.code.drop 2142).take 25 = CODE_fold_ok := by decide +kernel
+  exact h ▸ List.take_prefix 25 (signImage.code.drop 2142)
 
 private theorem foldAt_SG_body : FoldAt signImage SG_PC_run_fold_body SG_PC_run_chain :=
   ⟨codeAt_SG_run_fold_body', ⟨_, _, codeAt_SG_fold_go_body, rfl, by decide⟩, codeAt_SG_run_chain⟩

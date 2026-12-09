@@ -386,13 +386,12 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
-/-- `pack_sig`. `nds` are the 36 sent path nodes. -/
+/-- `pack_sig`. `nds` are the 36 sent path nodes. It does not return: it jumps to the halt code of `sg_start` (word 199). -/
 def PackSpec : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
-    StackMS s 80 → (s.getReg .x2).toNat ≤ RO_MS →
-    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧
-      readBuffer t 80 S_BYTES = encodeSig p
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_sg_start + BitVec.ofNat 64 (4 * 199) ∧
+      MemEqOutside [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810)] s t ∧ readBuffer t 80 S_BYTES = encodeSig p
 
 /-! ### The cycle sum -/
 

@@ -44,15 +44,15 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x19cc + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x199c + 4 * k)
 
-theorem codeU (k len : Nat) (h : k + len ≤ 173) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
+theorem codeU (k len : Nat) (h : k + len ≤ 165) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h
   have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := bv_ofNat_add _ _
   rwa [h2] at h1
 
 theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_unpack_sig.drop k).take len) (PU k) fuel = some r)
-    (n : Nat) (h : k + len ≤ 173) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
+    (n : Nat) (h : k + len ≤ 165) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
   ⟨_, _, hn.1, hn.2, symRun_sound hrun (codeU k len h) s hpc hobl⟩
 
 /-! ### Words -/
@@ -84,12 +84,12 @@ theorem or_glue {a b k : Nat} (ha : a < 2 ^ k) (hk : k < 64) : BitVec.ofNat 64 a
 /-- Work memory that `unpack_sig` writes, without its stack. -/
 def wrk : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0)]
 
-/-- What stays true from the prologue to the epilogue: signature, radices, saved return address, frame. -/
+/-- What stays true from the prologue to the epilogue: signature, radices, the lowest word of the frame (nothing writes it), frame. -/
 structure Fr (s0 : MachineState) (sp : Nat) (sig : Sig) (t : MachineState) : Prop where
   raw : readBuffer t 80 S_BYTES = sig
   ro : ∀ k < 17, t.getMem (BitVec.ofNat 64 (RO_HEAD + 8 * k)) = BitVec.ofNat 64 (smallRad.getD k 0)
   spv : t.getReg .x2 = BitVec.ofNat 64 sp
-  ra : t.getMem (BitVec.ofNat 64 sp) = s0.getReg .x1
+  ra : t.getMem (BitVec.ofNat 64 sp) = s0.getMem (BitVec.ofNat 64 sp)
   gp : t.getReg .x3 = s0.getReg .x3
   tp : t.getReg .x4 = s0.getReg .x4
   mem : MemEqOutside (wrk ++ [(sp, sp + 80)]) s0 t

@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.Match.SkelCorrBits
-import ShrincsGolfCandidate.Match.SignerUnsent
-import ShrincsGolfCandidate.Match.BudGen
 
 /-! # The few-time part: ranges, and the verified top pair (`SkelCorrRange.lean`): `rounds_in`, `fts_fwd` -/
 
@@ -9,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Corr
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard wireBgsMerge wireBgsPrf wireBgsMerkle wireHWots)
+open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard wireBgsMerge wireBgsPrf wireBgsMerkle)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range)
 
@@ -133,28 +131,12 @@ structure FMade (seed : BitVec 128) (gd : GoodDigest) (f : FtsOut) (q : VT × VT
   nonce : f.nonce = (openPair q (route gd.pos.uLog (gd.owner 0))).2
   top : f.top = nodesOf q
 
-/-- The few-time top of a successful joint search, and its message call: accepted, with the word `ds`. -/
-theorem ftsSignM_made (seed : BitVec 128) (gd : GoodDigest) (up : Pre) (f : FtsOut) (ds : List Nat) (e : evalWithAnswerFn h (ftsSignM seed gd up) = some (f, ds)) :
-    ∃ q, FMade h seed gd f q ∧ accU (skipOK 0) 0 (auth0Strip 0 up.nd).2 (h (wireHWots 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) 0 q.1.val q.2.val)) = true ∧
-      ds = (decodeHWotsTarget 0 (auth0Strip 0 up.nd).2 (h (wireHWots 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) 0 q.1.val q.2.val))).getD [] := by
+theorem ftsSignM_made (seed : BitVec 128) (gd : GoodDigest) (f : FtsOut) (e : evalWithAnswerFn h (ftsSignM seed gd) = some f) : ∃ q, FMade h seed gd f q := by
   rw [ftsSignM, evalWithAnswerFn_bind] at e
   dsimp only at e
-  rw [evalWithAnswerFn_bind, Bud.eval_fullUA_ans] at e
-  generalize hq : evalWithAnswerFn h (fullU _ _ _ _) = s at e
-  rcases s with _ | q
-  · simp [Bud.ansU, evalWithAnswerFn_pure] at e
-  simp only [Bud.ansU, Option.map_some, evalWithAnswerFn_pure] at e
-  simp only [upCtx] at e
-  rw [if_pos rfl] at e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  obtain ⟨g1, g2⟩ := Signer.fullU_good h _ _ _ _ _ hq
-  have hK : 0 < gd.pos.uLog := by unfold HTPos.uLog; omega
-  have g1 := Signer.pair_congr h (c := upCtx (ftsCtx gd.pos.nat (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).1) gd.pos.uLog 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0))
-    (c' := ftsCtx gd.pos.nat (evalWithAnswerFn h (ftsRoundsM seed gd 15 [])).1) rfl hK (fun j hj => by
-    funext i n a b; exact if_neg hj.ne) g1
-  refine ⟨q, ⟨rfl, rfl, g1, rfl, rfl, rfl⟩, ?_, rfl⟩
-  convert g2 using 3
-  exact (if_pos rfl).symm
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at e
+  obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 e
+  exact ⟨q, rfl, rfl, Signer.search2M_good h _ _ _ _ hq, rfl, rfl, rfl⟩
 
 /-- Facts about the path. -/
 theorem fpath {seed : BitVec 128} {gd : GoodDigest} {f : FtsOut} {q : VT × VT} (hm : FMade h seed gd f q) :

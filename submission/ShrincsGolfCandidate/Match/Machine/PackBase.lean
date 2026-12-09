@@ -123,7 +123,7 @@ theorem rodataAt_of_memEqOutside {s t : MachineState} {rs : List (Nat × Nat)} (
   exact h i hi
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2761) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2762) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb28 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -441,7 +441,7 @@ theorem bufA {n : Nat} (h : n ≤ 2768) : (0x50#64 + BitVec.ofNat 64 n).toNat = 
 theorem ps_store' (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
     (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx) + signExtend21 imm = SG_PC_store_le_bytes)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m m' : Nat) (hm' : m' ≤ m) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2761)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m m' : Nat) (hm' : m' ≤ m) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2762)
     (ha0 : s.getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (ha1 : s.getReg .x11 = val) (ha2 : s.getReg .x12 = BitVec.ofNat 64 m)
     (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m', (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (3 + 4 * m) (3 + 4 * m) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 1)) ∧
@@ -461,7 +461,7 @@ theorem ps_store' (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
 theorem ps_store (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
     (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx) + signExtend21 imm = SG_PC_store_le_bytes)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m : Nat) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2761)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m : Nat) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2762)
     (ha0 : s.getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (ha1 : s.getReg .x11 = val) (ha2 : s.getReg .x12 = BitVec.ofNat 64 m)
     (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (3 + 4 * m) (3 + 4 * m) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 1)) ∧
@@ -495,7 +495,7 @@ theorem ps_pair (p : ParsedSig) (idx m : Nat) (hm : m = 7 ∨ m = 5 ∨ m = 3) (
     (ht1 : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 i1 = SG_PC_store_le_bytes)
     (hw2 : CODE_pack_sig[idx + 7]? = some w2) (hd2 : decodeInstruction w2 = some (.base (.JAL .x1 i2)))
     (ht2 : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 7)) + signExtend21 i2 = SG_PC_store_le_bytes) (hlen : idx + 8 ≤ CODE_pack_sig.length)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n : Nat) (hn : n + (8 + m) ≤ 2761) (src : Nat) (hs8 : src % 8 = 0)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n : Nat) (hn : n + (8 + m) ≤ 2762) (src : Nat) (hs8 : src % 8 = 0)
     (hs1 : 0xb28 ≤ src) (hs2 : src ≤ 0x4000) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 n) (h20 : s.getReg .x20 = BitVec.ofNat 64 src)
     (hsig : SigBytesAt s p n) (hlo : ∀ k < 64, (encodeSig p).getLsbD (8 * n + k) = (s.getMem (BitVec.ofNat 64 src)).getLsbD k)
     (hhi : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + 64 + k) = (s.getMem (BitVec.ofNat 64 src + 8#64)).getLsbD k) :

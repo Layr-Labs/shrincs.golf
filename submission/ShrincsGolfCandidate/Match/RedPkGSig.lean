@@ -100,22 +100,18 @@ theorem sub_succ (p : HTPos) {l : Nat} (hl : l < 3) : (wotsLeafAt ⟨l + 1, by o
 theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
     (hW : AliveAt (wordsOf a.sr raw) g.pos) (l : Fin 4) : wordsOf b.sr raw (wotsLeafAt l g.pos) = wordsOf a.sr raw (wotsLeafAt l g.pos) := by
   obtain ⟨l, hl⟩ := l
-  have e : b.sr (wotsLeafAt ⟨l, hl⟩ g.pos).sub = a.sr (wotsLeafAt ⟨l, hl⟩ g.pos).sub := by
-    refine h.sr _ ?_
-    cases l with
-    | zero =>
-      unfold WotsLeaf.sub
-      split_ifs with h0
-      · exact ⟨g.ch, g.pos, (PkE.below_zero g.pos).symm, hg⟩
-      · exact absurd rfl h0
-    | succ l =>
+  unfold wordsOf
+  cases l with
+  | zero => exact (if_pos rfl).trans (if_pos rfl).symm
+  | succ l =>
+    have e : b.sr (wotsLeafAt ⟨l + 1, hl⟩ g.pos).sub = a.sr (wotsLeafAt ⟨l + 1, hl⟩ g.pos).sub := by
+      refine h.sr _ ?_
       rw [sub_succ g.pos (by omega)]
       refine .inr ⟨(wotsLeafAt ⟨l, by omega⟩ g.pos).leaf, ?_⟩
       have := signedWords_at (T := (wordsOf a.sr raw).words) hg ⟨l, by omega⟩
       refine (congrArg Option.isSome this).trans ?_
       unfold CWords.words; rw [Option.isSome_map]; exact hW _
-  unfold wordsOf
-  rw [e]
+    rw [e]
 
 /-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)

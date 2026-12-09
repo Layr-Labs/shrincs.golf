@@ -118,7 +118,7 @@ structure Up where
   m : Nat
 
 structure UpOK (U : Up) : Prop where
-  y : 0 ≤ U.y ∧ U.y < 4
+  y : 1 ≤ U.y ∧ U.y < 4
   lf : U.lf < 4096
   cr : U.cr < 2 ^ 64
   m : U.m % 8 = 0 ∧ U.m + 128 ≤ 2 ^ 24

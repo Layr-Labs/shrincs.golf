@@ -93,22 +93,18 @@ theorem eval_sib (seed : BitVec 128) (p : HTPos) (q3 : VT × VT) {l : Nat} (hl :
     rw [sibM, if_neg hl3, evalWithAnswerFn_bind, evalWithAnswerFn_bind, hg,
       show evalWithAnswerFn h (coefsM seed l (htTree l p.nat) (p.leafAt l / 4)) = coef h seed l (htTree l p.nat) (p.leafAt l / 4) from rfl, hsib, evalWithAnswerFn_pure]
 
+/-- Layer 0 still searches a counter. -/
+theorem ctrM_word (seed : BitVec 128) (p : HTPos) (msg : Node × Node) {ctr : Nat} {ds : List Nat}
+    (e : evalWithAnswerFn h (ctrM p (leafN h seed 0 (htTree 0 p.nat) (p.leafAt 0 ^^^ 1)) msg) = some (ctr, ds)) : WordAt h seed p 0 msg ctr ds := by
+  obtain ⟨hc, hd⟩ := searchSkipM_spec h _ _ _ _ _ _ _ _ e
+  rw [Nat.zero_add] at hc
+  exact ⟨hc, skipOK_rule (searchSkipM_ok h _ _ _ _ _ _ _ _ e), decodeTarget hd⟩
+
 theorem accU_some {l cr : Nat} {a : BitVec 256} (e : accU (skipOK l) l cr a = true) : ∃ ds, decodeHWotsTarget l cr a = some ds ∧ skipOK l ds = true := by
   change (decodeHWotsTarget l cr a).any (skipOK l) = true at e
   rcases hd : decodeHWotsTarget l cr a with _ | ds
   · rw [hd] at e; cases e
   · rw [hd] at e; exact ⟨ds, rfl, e⟩
-
-/-- Layer 0 signs the few-time top with counter 0: the word its accepted message call gives. -/
-theorem fts_word (seed : BitVec 128) (p : HTPos) (q : VT × VT) {up : Pre} (h4 : up.nd = leafN h seed 0 (htTree 0 p.nat) (p.leafAt 0 ^^^ 1)) {ds : List Nat}
-    (g : accU (skipOK 0) 0 (auth0Strip 0 up.nd).2 (h (wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) 0 q.1.val q.2.val)) = true)
-    (hd : ds = (decodeHWotsTarget 0 (auth0Strip 0 up.nd).2 (h (wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) 0 q.1.val q.2.val))).getD []) :
-    WordAt h seed p 0 (nodesOf q) 0 ds := by
-  obtain ⟨d, d1, d2⟩ := accU_some g
-  rw [d1, Option.getD_some] at hd
-  subst hd
-  refine ⟨by decide, skipOK_rule d2, ?_⟩
-  rw [← h4]; exact decodeTarget d1
 
 attribute [local irreducible] decodeHWotsTarget wireHWots wireHN merkleNodeOf in
 /-- **One signed layer below the top**: it signs `msg`, and its top pair gives the leaf above its word, with counter 0. -/
@@ -187,20 +183,16 @@ structure Sent (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (o : LayerOut) : P
 /-- The end of a layer, from its ordered top pair. -/
 theorem topM_fwd {p : HTPos} {sg : ParsedSig} {authTop l : Nat} {nd : Node} {t : Node × Node}
     (e : order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (sibOf p sg authTop l (lvls l (p.leafAt l)) nd) = t) :
-    ∃ out, evalWithAnswerFn h (topM p sg l nd) = some out ∧
-      if l = 3 then order (leafIdx 3 (p.leafAt 3) / 2 ^ (lvls 3 (p.leafAt 3) + 1)) out.1 (topJoin authTop out.1) = t else out = t := by
+    evalWithAnswerFn h (topM p sg authTop l nd) = some (if l = 3 then ((0, 0), pkRootOf (h (wireHN 3 (htTree 3 p.nat) 0 8 0 t.1 t.2))) else (t, 0)) := by
   have hs : sibOf p sg authTop l (lvls l (p.leafAt l)) nd = if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd := by simp [sibOf]
   rw [hs] at e
+  have e2 : topM p sg authTop l nd = if l = 3 then hQuery (wireHN 3 (htTree l p.nat) 0 8 0 t.1 t.2) >>= fun raw => pure (some ((0, 0), pkRootOf raw)) else pure (some (t, 0)) := by
+    rw [← e]; rfl
+  rw [e2]
   by_cases h3 : l = 3
   · subst h3
-    rw [if_pos rfl] at e
-    refine ⟨(nd, 0), ?_, ?_⟩
-    · rw [topM, if_pos rfl, evalWithAnswerFn_pure]
-    · rw [if_pos rfl]; exact e
-  · rw [if_neg h3] at e
-    refine ⟨t, ?_, ?_⟩
-    · rw [topM, if_neg h3, e, evalWithAnswerFn_pure]
-    · rw [if_neg h3]
+    rw [if_pos rfl, if_pos rfl, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+  · rw [if_neg h3, if_neg h3, evalWithAnswerFn_pure]
 
 /-- The climb, from the two leaves below the nonce node to the top pair. -/
 theorem path_fwd {seed : BitVec 128} {l tree lf : Nat} (hl : l < 4) (hf : lf < htN l) {q : VT × VT}
@@ -245,7 +237,7 @@ theorem path_fwd {seed : BitVec 128} {l tree lf : Nat} (hl : l < 4) (hf : lf < h
 
 theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List Nat} (hds : ∀ c, ds.getD c 0 ≤ htW l - 1) {x : Nat → Node}
     (hx : ∀ c < htL l, x c = (opened h seed l tree ds lf).getD c 0) : evalWithAnswerFn h (Scheme.Fold.foldLeafM l tree lf ds x) = leafN h seed l tree lf := by
-  have hA := foldA_three l
+  have hA := foldA_seven l
   have hx' {c : Nat} (hc : c < htL l) : x c = cval h seed l tree lf c (htW l - 1 - ds.getD c 0) := by rw [hx c hc, opened, getD_map_range _ _ hc]
   have e1 : evalWithAnswerFn h (Scheme.Fold.lowM l tree lf ds x) = lowEs h seed l tree lf := by
     rw [Scheme.Fold.lowM, eval_seqM_range, ← lowEs_eq]
@@ -253,8 +245,8 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List N
     have hc := List.mem_range.1 hc
     rw [hx' (by omega)]
     exact low_end h seed _ _ _ _ hc (hds c)
-  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
-    rw [Scheme.Fold.highM, eval_seq3]
+  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 7).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
+    rw [Scheme.Fold.highM, eval_seq7]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj
     rw [hx' (by omega)]
@@ -263,9 +255,9 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List N
 
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
 /-- The verifier's two checks pass. -/
-theorem layer_run {p : HTPos} {sg : ParsedSig} {l ctr c : Nat} {msg : Node × Node} {ds : List Nat} {a0 : Node} (hc : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = ctr)
+theorem layer_run {p : HTPos} {sg : ParsedSig} {authTop l ctr c : Nat} {msg : Node × Node} {ds : List Nat} {a0 : Node} (hc : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = ctr)
     (hd : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)) = some (ds, c)) (hr : FoldOK l ds) (hj : auth0Join l (sg.carried l) c = some a0) :
-    evalWithAnswerFn h (verifyLayerM p sg l msg) = evalWithAnswerFn h (restM p sg l ds a0) := by
+    evalWithAnswerFn h (verifyLayerM p sg authTop l msg) = evalWithAnswerFn h (restM p sg authTop l ds a0) := by
   subst hc
   rw [verifyLayerM_eq, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
   generalize decodeHWots l _ = x at hd ⊢
@@ -279,9 +271,8 @@ theorem layer_run {p : HTPos} {sg : ParsedSig} {l ctr c : Nat} {msg : Node × No
 attribute [local irreducible] wireHN wireHWots merkleNodeOf decodeHWots in
 /-- **One verified layer.** -/
 theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : Node × Node} {o : LayerOut} {ds : List Nat} {q : VT × VT} (hm : Made h seed p l msg o ds q)
-    {sg : ParsedSig} {authTop : Nat} (hs : Sent p sg authTop l o) :
-    ∃ out, evalWithAnswerFn h (verifyLayerM p sg l msg) = some out ∧
-      if l = 3 then order (leafIdx 3 (p.leafAt 3) / 2 ^ (lvls 3 (p.leafAt 3) + 1)) out.1 (topJoin authTop out.1) = nodesOf q else out = nodesOf q := by
+    {sg : ParsedSig} {authTop : Nat} (hs : Sent p sg authTop l o) : evalWithAnswerFn h (verifyLayerM p sg authTop l msg) =
+      some (if l = 3 then ((0, 0), pkRootOf (h (wireHN 3 (htTree 3 p.nat) 0 8 0 (nodesOf q).1 (nodesOf q).2))) else (nodesOf q, 0)) := by
   have hds := wotsOK_getD (decode_spec hl hm.dec).1
   have hjoin : auth0Join l (sg.carried l) (auth0Strip l (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1))).2 = some (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1)) := by
     rw [hs.rem, hm.path, List.getD_cons_zero]; exact auth0_join l (inMerkle_merkleNodeOf _)
@@ -293,9 +284,7 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
   rw [climb_congr _ (s2 := fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) _ _ _ _ (fun j hj => by
     funext cur
     rw [sibOf, if_neg (by omega)])] at n1
-  obtain ⟨out, ho, ht⟩ := topM_fwd h n2
-  refine ⟨out, ?_, ht⟩
   rw [layer_run h hs.ctr hm.dec hm.rule hjoin, restM, evalWithAnswerFn_bind, hends, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, hs.non, hm.nonce, n1]
-  exact ho
+  exact topM_fwd h n2
 
 end ShrincsGolfCandidate.S2769.Corr

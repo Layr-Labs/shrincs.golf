@@ -73,7 +73,7 @@ end
 
 /-- The scan for one digit. -/
 theorem scan_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_half) {tbl w V k sm : Nat} (hw : w ≤ 54) (hk : k ≤ 10) (hsm : sm ≤ V)
-    (hV : V ≤ 445) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 3) →
+    (hV : V ≤ 444) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 3) →
     DpInMem s tbl w V → r < ∑ j ∈ Finset.range fuel, dc w k sm (d + j) → r < 2 ^ 64 →
     s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (ent tbl k (sm - d)) →
     ∃ t, Steps image s (5 * ((find (dc w k sm) fuel d r).1 - d) + 2) (5 * ((find (dc w k sm) fuel d r).1 - d) + 2) t ∧
@@ -112,7 +112,7 @@ def halfClob : List Reg := [.x5, .x6, .x10, .x11, .x13, .x14, .x28]
 
 /-- The digit loop. -/
 theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_half) {tbl w V : Nat} (hw : w ≤ 54)
-    (hV : V ≤ 445) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) (htl : 0x10000 ≤ tbl) : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 1) →
+    (hV : V ≤ 444) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) (htl : 0x10000 ≤ tbl) : ∀ (k sm r p : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 1) →
     k ≤ 10 → sm ≤ V → DpInMem s tbl w V → r < cntW w (k + 1) sm → p % 8 = 0 → p + 8 * (k + 1) ≤ 0x10000 → s.getReg .x7 = 8192#64 →
     s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (ent tbl (k + 1) sm) → s.getReg .x13 = BitVec.ofNat 64 p →
     s.getReg .x14 = BitVec.ofNat 64 (k + 1) →
@@ -197,7 +197,7 @@ theorem digits_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_h
 
 /-- `unrank_half`: the digits of word number `r` among the `k`-digit words with sum `sm`. -/
 theorem half_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_half) {tbl w V : Nat} (hw : w ≤ 54)
-    (hV : V ≤ 445) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) (htl : 0x10000 ≤ tbl) (k sm r p : Nat) (s : MachineState) (hpc : s.pc = b)
+    (hV : V ≤ 444) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) (htl : 0x10000 ≤ tbl) (k sm r p : Nat) (s : MachineState) (hpc : s.pc = b)
     (hk : 0 < k) (hk' : k ≤ 11) (hsm : sm ≤ V) (hdp : DpInMem s tbl w V) (hr : r < cntW w k sm) (hp : p % 8 = 0) (hpe : p + 8 * k ≤ 0x10000)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 r) (h11 : s.getReg .x11 = BitVec.ofNat 64 (ent tbl k sm)) (h13 : s.getReg .x13 = BitVec.ofNat 64 p)
     (h14 : s.getReg .x14 = BitVec.ofNat 64 k) :

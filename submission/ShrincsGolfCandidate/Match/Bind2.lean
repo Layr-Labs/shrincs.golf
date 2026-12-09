@@ -15,11 +15,11 @@ namespace ShrincsGolfCandidate.S2769.Bind2
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs lvls leafAt_lt leafIdx_top)
+open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs lvls sibOf leafAt_lt leafIdx_top)
 open ShrincsGolfCandidate.S2795 (covered)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
-open ShrincsGolfCandidate.S2795.Scheme (hQuery order evalWithAnswerFn_hQuery ftsEdgeOff)
-open ShrincsGolfCandidate.S2795.Red (asked Within within_bind within_hQuery order_back getD_map_range)
+open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery ftsEdgeOff)
+open ShrincsGolfCandidate.S2795.Red (asked Within within_bind within_hQuery getD_map_range)
 
 /-! ### The honest signature -/
 
@@ -82,29 +82,18 @@ theorem At.range {P : Nat → Node → Prop} {a n : Nat} {f : Nat → Node} (h :
 /-! ### The parts fix the signature -/
 
 /-- The top sibling from its matched bits: nothing else joins to it. -/
-theorem top_strip {rem c b t : Nat} {cur y : Node} (hc : c < HMSG_T) (hb : b < K_TOP) (hj : authTopJoin rem c b = some t) (e : topJoin t cur = y) :
-    authTopStrip y = (rem, c) := by
+theorem top_strip {rem c t : Nat} {cur y : Node} (hc : c < HMSG_T) (hj : authTopJoin rem c = some t) (e : topJoin t cur = y) : authTopStrip y = (rem, c) := by
   unfold authTopJoin at hj
   dsimp only at hj
   split_ifs at hj with hv
   obtain rfl := Option.some.inj hj
   have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
-  have hlt : ((K_TOP * rem + b) * HMSG_T + c) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < 2 ^ 129 :=
+  have hlt : (rem * HMSG_T + c) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < 2 ^ 129 :=
     lt_of_lt_of_le (Nat.add_lt_add hv hm) (by decide +kernel)
-  have e2 : y.toNat / 2 ^ mBit 3 1 = (K_TOP * rem + b) * HMSG_T + c := by
-    rw [← e, topJoin, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, Nat.mul_comm ((K_TOP * rem + b) * HMSG_T + c) (2 ^ mBit 3 1),
-      Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt hm, Nat.add_zero]
-  have hbc : b * HMSG_T + c < K_TOP * HMSG_T := by
-    have : (b + 1) * HMSG_T ≤ K_TOP * HMSG_T := Nat.mul_le_mul_right HMSG_T hb
-    rw [Nat.add_mul, Nat.one_mul] at this
-    omega
-  have hrew : (K_TOP * rem + b) * HMSG_T + c = K_TOP * HMSG_T * rem + (b * HMSG_T + c) := by
-    rw [Nat.add_mul, Nat.mul_right_comm, Nat.add_assoc]
+  have e2 : y.toNat / 2 ^ mBit 3 1 = rem * HMSG_T + c := by
+    rw [← e, topJoin, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt hm, Nat.add_zero]
   unfold authTopStrip
-  rw [e2]
-  refine Prod.ext ?_ ?_
-  · rw [hrew, Nat.mul_add_div (by decide), Nat.div_eq_of_lt hbc, Nat.add_zero]
-  · rw [Nat.mul_comm (K_TOP * rem + b) HMSG_T, Nat.mul_add_mod, Nat.mod_eq_of_lt hc]
+  rw [e2, Nat.mul_comm, Nat.mul_add_div (by decide), Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
 
 theorem lvls_len (l lf : Nat) : pathLen l lf - 1 = lvls l lf + 1 := by
   have h1 := shallow_lt l lf
@@ -120,8 +109,8 @@ section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
 
 /-- The path nodes of `sg` are those that the signer sends. -/
-theorem sent_at {g : GoodDigest} {sg : ParsedSig} {m : Nat → Node × Node} (hf : FtsOk v sd g sg)
-    (ho : ∀ l < 4, LayerOk v sw sc g.pos sg l (m l)) :
+theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → Node × Node} (hf : FtsOk v sd g sg)
+    (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     At (fun j x => ∃ cur, sibAt g.pos sg j cur = x) 0 N_MERKLE (sentNodes (honestFts v g) fun l => [honestLayer v sw sc g.pos 0,
       honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2, honestLayer v sw sc g.pos 3].getD l (honestLayer v sw sc g.pos 3)) := by
   have seg : ∀ l < 4, At (fun j x => ∃ cur, sibAt g.pos sg j cur = x) (laySlot g.pos l) (layLen g.pos l) ((List.range (layLen g.pos l)).map (v.sib g.pos l)) :=
@@ -129,7 +118,9 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {m : Nat → Node × Node} (hf
       have e := lvls_len l (g.pos.leafAt l)
       unfold layLen at hj
       rw [e] at hj
-      exact ⟨_, (ho l hl).path j (by omega) (by rintro ⟨rfl, rfl⟩; rw [if_pos rfl] at hj; omega)⟩
+      have := (ho l hl).path j (by omega)
+      rw [sibOf, if_neg (by rintro ⟨rfl, rfl⟩; rw [if_pos rfl] at hj; omega)] at this
+      exact ⟨_, this⟩
   have low : ∀ l < 3, (honestLayer v sw sc g.pos l).path.drop 1 = (List.range (layLen g.pos l)).map (v.sib g.pos l) := fun l hl => by
     unfold layLen; rw [lvls_len, if_neg (by omega)]; rfl
   have last : ((honestLayer v sw sc g.pos 3).path.drop 1).dropLast = (List.range (layLen g.pos 3)).map (v.sib g.pos 3) := by
@@ -145,9 +136,13 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {m : Nat → Node × Node} (hf
   exact key
 
 /-- **All parts honest: the signature is `honestSig`.** Here the sent bits are fixed: top digits, stream, spare bit, remainders. -/
-theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
-    (hst : authTopStrip (v.topSib g.pos.lf3.val) = (sg.authTopRem, c)) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg l (m l)) :
+theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
+    (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
+  have hst := top_strip hc hj (show topJoin authTop _ = v.topSib g.pos.lf3.val by
+    have := (ho 3 (by decide)).path _ le_rfl
+    rw [sibOf, if_pos ⟨rfl, rfl⟩] at this
+    exact this.trans (sib_top v g.pos))
   refine ⟨?_, congrArg Prod.snd hst⟩
   obtain ⟨hhi, hstream⟩ := wire_back he.2.2.2.2.2.2 hp fun j hj => by have := (sent_at hf ho).2 j hj; rwa [Nat.zero_add] at this
   have hch : ∀ l < 4, (honestLayer v sw sc g.pos l).chains = (List.range (htL l)).map fun c => sg.chainLike (1 + (htChainOff l + c)) := fun l hl => by
@@ -199,48 +194,6 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {c : Nat} {m : Nat → Node × 
     subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
   exact key _ _ rfl hctr hnon htop hrem hf.guard hchains hhi hstream
 
-/-! ### Top check extraction (`k_top = 3`) -/
-
-theorem tryTopM_back {pk : PublicKey} {idx rem carry : Nat} {nd : Node} :
-    ∀ {bs : List Nat}, Within h Q (tryTopM pk idx nd rem carry bs) →
-      evalWithAnswerFn h (tryTopM pk idx nd rem carry bs) = true →
-      ∃ b ∈ bs, ∃ t, authTopJoin rem carry b = some t ∧
-        Q (wireHN 3 0 0 8 0 (order idx nd (topJoin t nd)).1 (order idx nd (topJoin t nd)).2) ∧
-        pkRootOf (h (wireHN 3 0 0 8 0 (order idx nd (topJoin t nd)).1 (order idx nd (topJoin t nd)).2)) = pk
-  | [], _, ho => by rw [tryTopM, evalWithAnswerFn_pure] at ho; cases ho
-  | b :: bs, hw, ho => by
-    rw [tryTopM] at hw ho
-    rcases hj : authTopJoin rem carry b with _ | t
-    · rw [hj, evalWithAnswerFn_pure] at ho; cases ho
-    · rw [hj] at hw ho
-      dsimp only at hw ho
-      rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at ho
-      by_cases hp : (pkRootOf (h (wireHN 3 0 0 8 0 (order idx nd (topJoin t nd)).1 (order idx nd (topJoin t nd)).2)) == pk) = true
-      · exact ⟨b, List.mem_cons_self, t, hj, hw.1, beq_iff_eq.1 hp⟩
-      · rw [if_neg hp] at hw ho
-        obtain ⟨b', hb', t', hj', hq', hp'⟩ := tryTopM_back hw.2 ho
-        exact ⟨b', List.mem_cons_of_mem _ hb', t', hj', hq', hp'⟩
-
-theorem verifyTop_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {nd : Node} {rem c : Nat} (hc : c < HMSG_T)
-    (hw : Within h Q (verifyTopM v.pk p.lf3.val nd rem c))
-    (ho : evalWithAnswerFn h (verifyTopM v.pk p.lf3.val nd rem c) = true) :
-    nd = v.nd 3 0 8 (leafIdx 3 p.lf3.val / 2 ^ (lvls 3 p.lf3.val + 1)) ∧ authTopStrip (v.topSib p.lf3.val) = (rem, c) := by
-  obtain ⟨htop, -⟩ := leafIdx_top 3 (by decide) p.lf3.val p.lf3.isLt
-  unfold verifyTopM at hw ho
-  rw [lvls_len] at hw ho
-  obtain ⟨b, hb, t, hj, hq, hpk⟩ := tryTopM_back hw ho
-  have hb3 : b < K_TOP := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb
-    rcases hb with rfl | rfl | rfl <;> decide
-  have key : (order (leafIdx 3 p.lf3.val / 2 ^ (lvls 3 p.lf3.val + 1)) nd (topJoin t nd)).1 = v.nd 3 0 8 0 ∧
-      (order (leafIdx 3 p.lf3.val / 2 ^ (lvls 3 p.lf3.val + 1)) nd (topJoin t nd)).2 = v.nd 3 0 8 1 := by
-    by_contra hbad
-    exact hn (.root _ _ hq hpk hbad)
-  have e0 : leafIdx 3 p.lf3.val / 2 ^ (lvls 3 p.lf3.val + 1) / 2 = 0 := Nat.div_eq_of_lt htop
-  obtain ⟨hnd, hsib⟩ := order_back (f := fun i x => x = v.nd 3 0 8 i) (by rw [e0]; exact key.1) (by rw [e0]; exact key.2)
-  exact ⟨hnd, top_strip hc hb3 hj hsib⟩
-
 /-! ### The whole verifier -/
 
 /-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests; `covered ..` is `covL sd g`. -/
@@ -269,7 +222,7 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   · rw [hm] at hver; cases hver
   rw [hm] at hver hw
   dsimp only at hver hw
-  rcases hj : authTopJoin sg.authTopRem c 0 with _ | authTop0
+  rcases hj : authTopJoin sg.authTopRem c with _ | authTop
   · rw [hj] at hver; cases hver
   rw [hj] at hver hw
   dsimp only at hver hw
@@ -280,46 +233,45 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   rw [within_bind, within_bind] at hw
   obtain ⟨hwf, hw0, hw⟩ := hw
   generalize hm0 : evalWithAnswerFn h (ftsVerifyM g sg) = m0 at hver hw hw0
-  rcases h0 : evalWithAnswerFn h (verifyLayerM g.pos sg 0 m0) with _ | m1
+  rcases h0 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 0 m0) with _ | ⟨m1, r1⟩
   · rw [h0] at hver; cases hver
   rw [h0] at hver hw
   dsimp only at hver hw
   rw [evalWithAnswerFn_bind] at hver
   rw [within_bind] at hw
   obtain ⟨hw1, hw⟩ := hw
-  rcases h1 : evalWithAnswerFn h (verifyLayerM g.pos sg 1 m1) with _ | m2
+  rcases h1 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 1 m1) with _ | ⟨m2, r2⟩
   · rw [h1] at hver; cases hver
   rw [h1] at hver hw
   dsimp only at hver hw
   rw [evalWithAnswerFn_bind] at hver
   rw [within_bind] at hw
   obtain ⟨hw2, hw⟩ := hw
-  rcases h2 : evalWithAnswerFn h (verifyLayerM g.pos sg 2 m2) with _ | m3
+  rcases h2 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 2 m2) with _ | ⟨m3, r3⟩
   · rw [h2] at hver; cases hver
   rw [h2] at hver hw
   dsimp only at hver hw
   rw [evalWithAnswerFn_bind] at hver
   rw [within_bind] at hw
-  obtain ⟨hw3, hwTop⟩ := hw
-  rcases h3 : evalWithAnswerFn h (verifyLayerM g.pos sg 3 m3) with _ | ⟨nd3, r4⟩
+  obtain ⟨hw3, _⟩ := hw
+  rcases h3 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 3 m3) with _ | ⟨m4, pk'⟩
   · rw [h3] at hver; cases hver
-  rw [h3] at hver hwTop
-  dsimp only at hver hwTop
+  rw [h3] at hver
+  have hpk : pk' = v.pk := beq_iff_eq.1 hver
+  -- from the root down
+  have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 hpk
+  have o2 := layer_back2 hn hv g.pos henc authTop (l := 2) (by decide) m2 hw2 h2 o3.pair
+  have o1 := layer_back2 hn hv g.pos henc authTop (l := 1) (by decide) m1 hw1 h1 o2.pair
+  have o0 := layer_back2 hn hv g.pos henc authTop (l := 0) (by decide) m0 hw0 h0 o1.pair
+  have hf := fts_back hn g henc hwf (hm0.trans o0.pair)
+  have ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l ([m0, m1, m2, m3].getD l m3) := by
+    intro l hl; interval_cases l
+    exacts [o0, o1, o2, o3]
   have hct : c < HMSG_T := by
     unfold decodeHMsg at hm
     split_ifs at hm
     rw [← (Prod.mk.inj (Option.some.inj hm)).2]; exact Nat.mod_lt _ (by decide)
-  -- from the root down
-  obtain ⟨hnd3, hst⟩ := verifyTop_back hn g.pos hct hwTop hver
-  have o3 := layer_back2 hn hv g.pos henc (l := 3) (by decide) m3 hw3 h3 (by unfold EndGood; rw [if_pos rfl]; exact hnd3)
-  have o2 := layer_back2 hn hv g.pos henc (l := 2) (by decide) m2 hw2 h2 o3.pair
-  have o1 := layer_back2 hn hv g.pos henc (l := 1) (by decide) m1 hw1 h1 o2.pair
-  have o0 := layer_back2 hn hv g.pos henc (l := 0) (by decide) m0 hw0 h0 o1.pair
-  have hf := fts_back hn g henc hwf (hm0.trans o0.pair)
-  have ho : ∀ l < 4, LayerOk v sw sc g.pos sg l ([m0, m1, m2, m3].getD l m3) := by
-    intro l hl; interval_cases l
-    exacts [o0, o1, o2, o3]
-  obtain ⟨e, hcar⟩ := sig_eq henc hpad hst hf ho
+  obtain ⟨e, hcar⟩ := sig_eq henc hpad hct hj hf ho
   refine ⟨sg.r, g, hQ' _ hq, ?_, hf.cov, fun l hl => ?_, congrArg some e, hsig.symm.trans (congrArg encodeSig e)⟩
   · unfold decodeHMsgTarget
     rw [hm]

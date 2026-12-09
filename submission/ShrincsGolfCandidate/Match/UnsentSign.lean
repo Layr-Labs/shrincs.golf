@@ -70,19 +70,20 @@ theorem lay_eq (w : Plant) (p : HTPos) (l : Fin 4) (x : Nat × List Nat) : lay w
 
 /-- The branches of an attempt. -/
 theorem attempt_run (h : Hash) (seed : BitVec 128) (t3 : Top) (r : RVal) (g : GoodDigest) (f : FtsOut) (s0 s1 s2 s3 : Pre) (X0 X1 X2 X3 : Option (Nat × List Nat))
-    (L : Nat → Nat × List Nat → LayerOut) (e0 : evalWithAnswerFn h (sibM seed t3 g.pos 0) = s0) (hf : evalWithAnswerFn h (ftsSignM seed g s0) = X0.map fun x => (f, x.2))
+    (L : Nat → Nat × List Nat → LayerOut) (hf : evalWithAnswerFn h (ftsSignM seed g) = some f) (e0 : evalWithAnswerFn h (sibM seed t3 g.pos 0) = s0)
     (e1 : evalWithAnswerFn h (sibM seed t3 g.pos 1) = s1) (e2 : evalWithAnswerFn h (sibM seed t3 g.pos 2) = s2) (e3 : evalWithAnswerFn h (sibM seed t3 g.pos 3) = s3)
-    (t0 : ∀ x, X0 = some x → evalWithAnswerFn h (signTreeM seed g.pos 0 0 s0 s1 x.2) = stepOut 1 (L 0 x) X1)
+    (hc : evalWithAnswerFn h (ctrM g.pos s0.nd f.top) = X0)
+    (t0 : ∀ x, X0 = some x → evalWithAnswerFn h (signTreeM seed g.pos 0 x.1 s0 s1 x.2) = stepOut 1 (L 0 x) X1)
     (t1 : ∀ x, X1 = some x → evalWithAnswerFn h (signTreeM seed g.pos 1 0 s1 s2 x.2) = stepOut 2 (L 1 x) X2)
     (t2 : ∀ x, X2 = some x → evalWithAnswerFn h (signTreeM seed g.pos 2 0 s2 s3 x.2) = stepOut 3 (L 2 x) X3)
     (h3 : ∀ x, X3 = some x → evalWithAnswerFn h (signTopM seed t3 g.pos x.2) = L 3 x) :
     evalWithAnswerFn h (signAttemptM seed t3 r g) = if X0.isNone then .inl 0 else if X1.isNone then .inl 1 else if X2.isNone then .inl 2 else if X3.isNone then .inl 3 else
       .inr (encodeSig (mkSig r g.pos f fun l => [L 0 (X0.getD (0, [])), L 1 (X1.getD (0, [])), L 2 (X2.getD (0, [])), L 3 (X3.getD (0, []))].getD l (L 3 (X3.getD (0, []))))) := by
   unfold signAttemptM
-  simp only [evalWithAnswerFn_bind, e0, hf]
+  simp only [evalWithAnswerFn_bind, hf, e0, hc]
   rcases X0 with _ | x0
   · simp
-  simp only [Option.map_some, evalWithAnswerFn_bind, e1, t0 x0 rfl]
+  simp only [evalWithAnswerFn_bind, e1, t0 x0 rfl]
   rcases X1 with _ | x1
   · simp [stepOut]
   dsimp only [stepOut]
@@ -114,8 +115,8 @@ theorem layerOut_top (p : HTPos) (x : Nat × List Nat) : layerOut w (wotsLeafAt 
   rfl
 
 /-- Counter 0 at layers 1 to 3. -/
-theorem words_ctr {sr : SrchTab} {f : WotsLeaf} {x : Nat × List Nat} (hx : wordsOf sr raw f = some x) : x = (0, x.2) := by
-  rw [wordsOf_up] at hx
+theorem words_ctr {sr : SrchTab} {f : WotsLeaf} (h0 : f.l.val ≠ 0) {x : Nat × List Nat} (hx : wordsOf sr raw f = some x) : x = (0, x.2) := by
+  rw [wordsOf_up _ _ h0] at hx
   obtain ⟨ds, -, rfl⟩ := Option.map_eq_some_iff.1 hx; rfl
 
 include hpa
@@ -129,11 +130,19 @@ theorem eval_signTop (p : HTPos) {x : Nat × List Nat} (hx : wordsOf w.sr raw (w
   rw [hv] at S hst
   generalize planted w.key (w.tab pa pm raw) base = h at S hst ⊢
   have h0 : x.1 = 0 := by
-    rw [wordsOf_up] at hx
+    rw [wordsOf_up _ _ (show (3 : Nat) ≠ 0 by decide)] at hx
     obtain ⟨ds, -, rfl⟩ := Option.map_eq_some_iff.1 hx; rfl
   have hc : evalWithAnswerFn h (htLeafM 3 0 (p.leafAt 3) (coefsAt h (skSeedOf w.key) 3 0 (p.leafAt 3 / 4)) x.2) = _ :=
     eval_htLeafM S 3 ⟨0, by decide⟩ (wotsLeafAt 3 p).leaf (coefsAt h (skSeedOf w.key) 3 0 (p.leafAt 3 / 4)) x.2 (fun c => (hst (wotsLeafAt 3 p).leaf c).symm) (fun c _ => words_digit hx c)
   rw [layerOut_top, signTopM, evalWithAnswerFn_bind, eval_coefsM, evalWithAnswerFn_bind, hc, evalWithAnswerFn_pure, h0]
+
+/-- **The counter search of layer 0.** -/
+theorem eval_ctr (hT : TreesOk w.sr) (g : GoodDigest) : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base)
+    (ctrM g.pos (labelNode w.vals (.inr (auth0Site (wotsLeafAt 0 g.pos)))) (ftsOut w g).top) = wordsOf w.sr raw (wotsLeafAt 0 g.pos) := by
+  have hw := search_word pm raw base (pa := pa) (wotsLeafAt 0 g.pos) rfl (msgPair_zero g hT) w.key
+  rw [PlantU.tab_vals hpa pm raw] at hw
+  rw [ctrM, eval_searchSkipM]
+  exact hw
 
 /-- `eval_signTree`, with the counter that the table holds. -/
 theorem eval_tree_ctr (p : HTPos) (l l' : Fin 4) (hl : l'.val = l.val + 1) (up : Pre) (hu : up.nd = labelNode w.vals (.inr (auth0Site (wotsLeafAt l' p)))) {x : Nat × List Nat}
@@ -157,17 +166,16 @@ theorem eval_attempt (hT : TreesOk w.sr) (r : RVal) (g : GoodDigest) :
       match failAt (wordsOf w.sr raw) g.pos with
       | none => .inr (sigOf w (wordsOf w.sr raw) r g)
       | some l => .inl l.val := by
-  have c := fun (l : Fin 4) (x : Nat × List Nat) (hx : wordsOf w.sr raw (wotsLeafAt l g.pos) = some x) => congrArg Prod.fst (words_ctr raw hx)
+  have c := fun (l : Fin 4) (h0 : l.val ≠ 0) (x : Nat × List Nat) (hx : wordsOf w.sr raw (wotsLeafAt l g.pos) = some x) => congrArg Prod.fst (words_ctr raw h0 hx)
   have T1 := fun x (hx : wordsOf w.sr raw (wotsLeafAt 1 g.pos) = some x) => eval_tree_ctr hpa pm raw base g.pos 1 2 rfl (preOf w (planted w.key (w.tab pa pm raw) base) g.pos 2) rfl hx
   have T2 := fun x (hx : wordsOf w.sr raw (wotsLeafAt 2 g.pos) = some x) => eval_tree_ctr hpa pm raw base g.pos 2 3 rfl _ (eval_sib_top (w := w) (planted w.key (w.tab pa pm raw) base) g.pos) hx
-  have T0 := fun x (hx : wordsOf w.sr raw (wotsLeafAt 0 g.pos) = some x) => eval_tree_ctr hpa pm raw base g.pos 0 1 rfl (preOf w (planted w.key (w.tab pa pm raw) base) g.pos 1) rfl hx
   have R := attempt_run (planted w.key (w.tab pa pm raw) base) (skSeedOf w.key) (topOf w) r g (ftsOut w g) (preOf w (planted w.key (w.tab pa pm raw) base) g.pos 0)
     (preOf w (planted w.key (w.tab pa pm raw) base) g.pos 1) (preOf w (planted w.key (w.tab pa pm raw) base) g.pos 2) _
     (wordsOf w.sr raw (wotsLeafAt 0 g.pos)) (wordsOf w.sr raw (wotsLeafAt 1 g.pos)) (wordsOf w.sr raw (wotsLeafAt 2 g.pos)) (wordsOf w.sr raw (wotsLeafAt 3 g.pos)) (lay w g.pos)
-    (eval_sib hpa pm raw base g.pos 0 (by decide) _) (eval_fts hpa pm raw base g _ rfl) (eval_sib hpa pm raw base g.pos 1 (by decide) _)
-    (eval_sib hpa pm raw base g.pos 2 (by decide) _) rfl
-    (fun x hx => by have := T0 x hx; rw [c 0 x hx] at this; exact this) (fun x hx => by have := T1 x hx; rw [c 1 x hx] at this; exact this)
-    (fun x hx => by have := T2 x hx; rw [c 2 x hx] at this; exact this) (fun x hx => eval_signTop hpa pm raw base g.pos hx)
+    (eval_fts hpa pm raw base hT g) (eval_sib hpa pm raw base g.pos 0 (by decide) _) (eval_sib hpa pm raw base g.pos 1 (by decide) _)
+    (eval_sib hpa pm raw base g.pos 2 (by decide) _) rfl (eval_ctr hpa pm raw base hT g)
+    (fun x hx => eval_tree_ctr hpa pm raw base g.pos 0 1 rfl _ rfl hx) (fun x hx => by have := T1 x hx; rw [c 1 (by decide) x hx] at this; exact this)
+    (fun x hx => by have := T2 x hx; rw [c 2 (by decide) x hx] at this; exact this) (fun x hx => eval_signTop hpa pm raw base g.pos hx)
   have M : sigOf w (wordsOf w.sr raw) r g = encodeSig (mkSig r g.pos (ftsOut w g) fun l => [lay w g.pos 0 ((wordsOf w.sr raw (wotsLeafAt 0 g.pos)).getD (0, [])),
       lay w g.pos 1 ((wordsOf w.sr raw (wotsLeafAt 1 g.pos)).getD (0, [])), lay w g.pos 2 ((wordsOf w.sr raw (wotsLeafAt 2 g.pos)).getD (0, [])),
       lay w g.pos 3 ((wordsOf w.sr raw (wotsLeafAt 3 g.pos)).getD (0, []))].getD l (lay w g.pos 3 ((wordsOf w.sr raw (wotsLeafAt 3 g.pos)).getD (0, [])))) := by
@@ -255,7 +263,7 @@ theorem eval_sign_planted (hT : TreesOk w.sr) {m : Message} {s : Sig} (h : evalW
       s = sigOf w (wordsOf w.sr raw) (rAt (rOfAns (pm m)) i) g ∧
       ∀ j < i, ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm m)) j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
   have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
-  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
+  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT.1
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
   rw [hq', PlantU.tab_vals hpa pm raw] at ht
   have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Top) = topOf w := by unfold topOf; rw [hq]; rfl

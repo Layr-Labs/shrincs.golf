@@ -3,8 +3,8 @@ import ShrincsGolfCandidate.Match.UnsentBudGen
 /-!
 # Signing moment with unsent counters: one attempt (`UnsentBudLayer.lean`)
 
-`V_fts`: the few-time part with the joint search of the few-time top and the message calls of leaf 0. `V_tree`: one tree with the message calls of the leaf above. `V_attempt`: all
-together. `L0 = 2` stands for a position below an old leaf of layer 1: the few-time part and tree 0 may then meet old answers and pay their hard caps.
+`V_ctr`: the counter search of layer 0. `V_tree`: one tree with the message calls of the leaf above. `V_attempt`: all together. `L0 = 2` stands for a position below an old leaf of
+layer 1: the few-time part, the counter search and tree 0 may then meet old answers and pay their hard caps.
 -/
 
 namespace ShrincsGolfCandidate.S2769.BudU
@@ -19,6 +19,42 @@ open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow q
 open ShrincsGolfCandidate.S2795.Sheet (FS slot ZR)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open scoped BigOperators ENNReal
+
+/-! ### Skipped words -/
+
+theorem pr_skip {l t sk : Nat} (hl : l < 4) (ht : t < htCarryT l) (hs : (N_HTX l - N_SKIP l) * 10 ^ 7 ≤ sk * N_HTX l) :
+    Pr[fun u => ¬ decodeHWotsTarget l t u = none ∧ ¬ (∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true) |
+        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
+      qE ((sk : ℚ) / 10 ^ 7) * Pr[fun u => ¬ decodeHWotsTarget l t u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] := by
+  classical
+  have e1 : Pr[fun u => ¬ decodeHWotsTarget l t u = none ∧ ¬ (∃ v, decodeHWotsTarget l t u = some v ∧ skipOK l v = true) |
+        ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((K_HIT_144 * (N_HTX l - N_SKIP l) : Nat) : ℝ≥0∞) / 2 ^ 144 := by
+    rw [← two256]
+    have h := card_target hl ht (fun v => ¬ skipOK l v = true)
+    have h2 := Finset.card_filter_add_card_filter_not (s := Finset.range (N_HTX l)) (fun r => skipOK l (unrankWots l r) = true)
+    rw [ranks_skip hl, Finset.card_range] at h2
+    rw [show ((Finset.range (N_HTX l)).filter fun r => ¬ skipOK l (unrankWots l r) = true).card = N_HTX l - N_SKIP l by omega] at h
+    rw [← h, ← pr_unif]
+    refine probEvent_ext fun u _ => ?_
+    cases decodeHWotsTarget l t u <;> simp
+  have e2 : Pr[fun u => ¬ decodeHWotsTarget l t u = none | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] = ((K_HIT_144 * N_HTX l : Nat) : ℝ≥0∞) / 2 ^ 144 := by
+    rw [← two256]
+    have h := card_target hl ht (fun _ => True)
+    rw [Finset.filter_true, Finset.card_range] at h
+    rw [← h, ← pr_unif]
+    refine probEvent_ext fun u _ => ?_
+    cases decodeHWotsTarget l t u <;> simp
+  have e3 : qE ((sk : ℚ) / 10 ^ 7) = (sk : ℝ≥0∞) / ((10 ^ 7 : Nat) : ℝ≥0∞) := by
+    rw [← qE_div _ (by norm_num)]; push_cast; rfl
+  have hn : K_HIT_144 * (N_HTX l - N_SKIP l) * 10 ^ 7 ≤ sk * (K_HIT_144 * N_HTX l) := by
+    have := Nat.mul_le_mul_left K_HIT_144 (hs)
+    calc _ = K_HIT_144 * ((N_HTX l - N_SKIP l) * 10 ^ 7) := Nat.mul_assoc _ _ _
+      _ ≤ K_HIT_144 * (sk * N_HTX l) := this
+      _ = _ := Nat.mul_left_comm _ _ _
+  rw [e1, e2, e3, ← mul_div_assoc]
+  refine ENNReal.div_le_div_right ?_ _
+  rw [div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv, ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (ENNReal.natCast_ne_top _))]
+  exact_mod_cast hn
 
 /-! ### Calls of a position -/
 
@@ -116,7 +152,70 @@ theorem dig_of {l : Nat} (hl : l < 4) {t : Nat} {u : BitVec 256} : Dig l ((decod
       rw [← List.getElem_eq_getD (h := hc)]; omega
     · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
 
-variable {S : SearchFn} {U UF : WordFn} {N : Nums} {γ : Type}
+variable {S : SearchFn} {U : WordFn} {N : Nums} {γ : Type}
+
+/-! ### The counter search of layer 0 -/
+
+/-- Weight of a failed counter search. -/
+def Sheet.f (R : Sheet N) : ℚ := R.ct * (1 / 2 ^ htB 0 + ((R.sk : ℚ) / 10 ^ 7) ^ (SKIP_K + 1))
+theorem Sheet.ct_nn (R : Sheet N) : 0 ≤ R.ct := zero_le_one.trans R.one.2.1
+theorem Sheet.f_nn (R : Sheet N) : 0 ≤ R.f := mul_nonneg R.ct_nn (by positivity)
+
+theorem search_ok (R : Sheet N) : zSign * (qE (hit 0) + qE (1 - hit 0) * qE R.sr) ≤ qE R.sr := by
+  have hS : 0 ≤ R.sr := zero_le_one.trans R.one.2.2.2.1
+  have h1 := sub_nonneg.mpr (hit_le (l := 0) (by decide))
+  have hZ : (0 : ℚ) ≤ ZR := by decide +kernel
+  refine (mul_le_mul' zSign_le le_rfl).trans ?_
+  rw [← qE_mul h1, ← qE_add (hit_nn 0) (mul_nonneg h1 hS), ← qE_mul hZ]
+  exact qE_mono R.sr_ok
+
+theorem miss_num {B m b : Nat} (hl : ((B : Nat) : ℚ) / 2 ^ 144 ≤ 1) (h : 2 * b * 6931471808 * (2 ^ 144) ^ 2 ≤ (2 * B * 2 ^ 144 + B ^ 2) * m * 10000000000) :
+    qE (1 - ((B : Nat) : ℚ) / 2 ^ 144) ^ m ≤ qE (1 / 2 ^ b) := by
+  rw [← qE_pow (sub_nonneg.mpr hl)]
+  apply ENNReal.ofReal_le_ofReal
+  have h1 : (B : ℝ) / 2 ^ 144 ≤ 1 := by have := (Rat.cast_le (K := ℝ)).2 hl; push_cast at this; exact this
+  push_cast
+  rw [← one_div_pow]
+  refine one_sub_pow_le (by positivity) h1 ?_
+  have hR : 2 * (b : ℝ) * 6931471808 * ((2 : ℝ) ^ 144) ^ 2 ≤ (2 * (B : ℝ) * 2 ^ 144 + (B : ℝ) ^ 2) * (m : ℝ) * 10000000000 := by exact_mod_cast h
+  have hA : (0 : ℝ) < 2 ^ 144 := by positivity
+  generalize (2 : ℝ) ^ 144 = A at hR hA ⊢
+  have e2 : ((B : ℝ) / A + ((B : ℝ) / A) ^ 2 / 2) * m = ((2 * B * A + B ^ 2) * m) / (2 * A ^ 2) := by field_simp
+  rw [e2, le_div_iff₀ (by positivity)]
+  nlinarith
+theorem miss_pow (R : Sheet N) : qE (1 - hit 0) ^ htMaxCtr 0 ≤ qE (1 / 2 ^ htB 0) := miss_num (hit_le (l := 0) (by decide)) R.miss
+
+theorem fail_le (R : Sheet N) : (zSign * qE (1 - hit 0)) ^ htMaxCtr 0 + zSign ^ htMaxCtr 0 * qE ((R.sk : ℚ) / 10 ^ 7) ^ (SKIP_K + 1) ≤ qE R.f := by
+  have hq : (0 : ℚ) ≤ (R.sk : ℚ) / 10 ^ 7 := by positivity
+  rw [Sheet.f, qE_mul R.ct_nn, qE_add (by positivity) (pow_nonneg hq _), qE_pow hq, mul_pow, ← mul_add]
+  exact mul_le_mul' R.ct_le (add_le_add (miss_pow R) le_rfl)
+
+theorem ctr_lt : htMaxCtr 0 < 2 ^ 24 := by decide
+
+theorem V_ctr (R : Sheet N) (p : HTPos) (sib : Node) (msg : Node × Node) {c0 : RCache} {L0 : Nat} (hfr : L0 = 0 → ∀ q, cov 0 p q → c0 q = none)
+    (g : Option (Nat × List Nat) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞) (hs : ∀ ctr ds c, Dig 0 ds → Sub c0 p 1 0 c → V zSign (g (some (ctr, ds))) c ≤ Bs)
+    (hf : ∀ c, Sub c0 p 1 0 c → V zSign (g none) c ≤ Bf) (c : RCache) (hsub : Sub c0 p 0 0 c) :
+    V zSign (ctrM p sib msg >>= g) c ≤ if L0 = 0 then qE R.sr * Bs + qE R.f * Bf else qE R.ct * (Bs + Bf) := by
+  have hl : 0 < 4 := by decide
+  have hcov : ∀ s, s < htMaxCtr 0 → cov 0 p (wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) s msg.1 msg.2) := fun s hs => ⟨s, _, _, hs.trans ctr_lt, rfl⟩
+  have hR : ∀ c' s u, s < htMaxCtr 0 → Sub c0 p 1 0 c' → Sub c0 p 1 0 (c'.cacheQuery (wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) s msg.1 msg.2) u) :=
+    fun c' s u hs hc => Sub_cache hc (.inr (.inr (.inl ⟨0, Nat.one_pos, hcov s hs⟩))) u
+  have hinj : ∀ s s', s < htMaxCtr 0 → s' < htMaxCtr 0 → wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) s msg.1 msg.2 =
+      wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) s' msg.1 msg.2 → s = s' := fun s s' hs hs' e =>
+    (wireHWots_inj (by omega) (by omega) (tree_lt 0 p) (tree_lt 0 p) (leafAt_lt' p hl) (leafAt_lt' p hl) (hs.trans ctr_lt) (hs'.trans ctr_lt) e).2.2.2.1
+  have hgs : ∀ c' ctr v u, Sub c0 p 1 0 c' → decodeHWotsTarget 0 (auth0Strip 0 sib).2 u = some v → skipOK 0 v = true → V zSign (g (some (ctr, v))) c' ≤ Bs :=
+    fun c' ctr v u hc hd _ => hs ctr v c' (by have := dig_of hl (t := (auth0Strip 0 sib).2) (u := u); rwa [hd] at this) hc
+  unfold ctrM
+  by_cases h0 : L0 = 0
+  · rw [if_pos h0]
+    refine (V_search_cont zSign (qE R.sr) (qE ((R.sk : ℚ) / 10 ^ 7)) one_le_zSign _ _ _ (htMaxCtr 0) (fun _ _ => blocks_wireHWots _ _ _ _ _ _) hinj g Bs Bf (Sub c0 p 1 0) hR hgs hf
+      _ _ (pr_good hl (strip_lt hl _)) (pr_miss hl (strip_lt hl _)) (search_ok R) (pr_skip hl (strip_lt hl _) R.sk_ok) (htMaxCtr 0) 0 SKIP_K (by omega) c
+      (Sub_mono (by omega) le_rfl hsub) fun s _ hs => ?_).trans (add_le_add le_rfl (mul_le_mul' (fail_le R) le_rfl))
+    exact hsub _ (hfr h0 _ (hcov s hs)) (cov_mine hl (hcov s hs) le_rfl)
+  · rw [if_neg h0]
+    exact (V_search_crude zSign one_le_zSign _ _ _ (htMaxCtr 0) (fun _ _ => blocks_wireHWots _ _ _ _ _ _) g (Bs + Bf) (Sub c0 p 1 0) hR
+      (fun c' ctr v u hc hd ho => (hgs c' ctr v u hc hd ho).trans le_self_add) (fun c' hc => (hf c' hc).trans le_add_self)
+      (htMaxCtr 0) 0 SKIP_K (by omega) c (Sub_mono (by omega) le_rfl hsub)).trans (mul_le_mul' R.ct_le le_rfl)
 
 /-! ### One tree -/
 
@@ -158,7 +257,7 @@ theorem up_mine {l : Nat} (hl : l < 3) {p : HTPos} {q : Query} (h : cov (l + 1) 
   h.elim (fun h => .inr (.inr (.inl ⟨l + 1, by omega, h⟩))) fun h => .inr (.inr (.inr ⟨l, by omega, hl, h⟩))
 
 /-- **One tree**: the sibling leaf of layer `l + 1`, the other leaves of tree `l`, the joint search, and the extra call. -/
-theorem V_tree (C : SearchCosts S U UF N) (R : Sheet N) (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 3) {c0 : RCache} {fresh : Prop} [Decidable fresh]
+theorem V_tree (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 3) {c0 : RCache} {fresh : Prop} [Decidable fresh]
     (hfr : fresh → ∀ q, cov (l + 1) p q ∨ TQ l (htTree l p.nat) q → c0 q = none) (ctr : Nat) (pre : Pre) (ds : List Nat) (hp : pre.lf < htN l) (hd : Dig l ds)
     (k : Pre → Nat ⊕ (LayerOut × List Nat) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞)
     (hs : ∀ up o ds c, up.lf < htN (l + 1) → Dig (l + 1) ds → Sub c0 p (l + 2) (l + 1) c → V zSign (k up (.inr (o, ds))) c ≤ Bs)
@@ -217,157 +316,127 @@ theorem cost_top (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {ds : Lis
   rw [compBlocks_bind, compBlocks_bind, cost_coefs, cost_leaf _ _ _ _ _ _ hd]
   simp only [compBlocks_pure, leafC, htL, htW, opC]; omega
 
-/-- A call of the joint search of the few-time top: a message call of leaf 0, or a few-time call. -/
-theorem fts_up_ask (p : HTPos) (tops : List (Node × Node)) (k i n : Nat) (a b : Node) :
-    cov 0 p ((ftsUp p tops).ask k i n a b) ∨ FQ p.nat ((ftsUp p tops).ask k i n a b) := by
-  by_cases hk : k = p.uLog
-  · exact .inl ⟨0, a, b, by norm_num, if_pos hk⟩
-  · refine .inr ?_
-    rw [show (ftsUp p tops).ask k i n a b = (ftsCtx p.nat tops).ask k i n a b from if_neg hk]
-    exact fq_ask (nat_lt p) tops k i n a b
-theorem fts_mine {p : HTPos} {q : Query} (h : cov 0 p q ∨ FQ p.nat q) : Mine p 1 0 q :=
-  h.elim (fun h => .inr (.inr (.inl ⟨0, Nat.one_pos, h⟩))) fun h => .inr (.inl h)
-theorem not_plain_cov {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) : ¬ Plain q := fun h' => by
-  have := tag_cov h; have := h'.1; omega
+/-- Few-time part: the rounds and the search of the top. -/
+def Sheet.zP (R : Sheet N) (L0 s : Nat) : ℚ := if L0 = 0 then R.fs s else R.fo
 
-/-- **The few-time part**: the rounds, then the joint search of the few-time top with the message calls of leaf 0. New (`fresh`): moment and chance of failure; otherwise the
-hard cap. -/
-theorem V_fts (C : SearchCosts S U UF N) (R : Sheet N) (seed : BitVec 128) (gd : GoodDigest) (up : Pre) {c0 : RCache} {fresh : Prop} [Decidable fresh]
-    (k : Option (FtsOut × List Nat) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞)
-    (hs : ∀ f ds c, Dig 0 ds → Sub c0 gd.pos 1 0 c → V zSign (k (some (f, ds))) c ≤ Bs)
-    (hf : ∀ c, Sub c0 gd.pos 1 0 c → V zSign (k none) c ≤ Bf) (c : RCache) (hsub : Sub c0 gd.pos 0 0 c)
-    (hfr : fresh → ∀ q, cov 0 gd.pos q ∨ FQ gd.pos.nat q → c q = none) :
-    V zSign (ftsSignS UF seed gd up >>= k) c ≤
-      if fresh then qE (R.fs gd.pos.sh) * Bs + qE (R.fh gd.pos.sh * N.ψ) * Bf else qE (R.fh gd.pos.sh) * (Bs + Bf) := by
-  have hs3 := sh_lt gd.pos
-  obtain ⟨n1, -⟩ := fts_nums _ hs3
-  obtain ⟨-, -, -, -, fh1⟩ := R.one' _ hs3
-  have hu : gd.pos.uLog = 4 + gd.pos.sh := rfl
-  have e1 : zSign ^ (rdC gd.pos.sh + ((2 * 2 ^ gd.pos.uLog - 2) + N.F gd.pos.sh)) ≤ qE (R.fs gd.pos.sh) :=
-    (pow_le_pow_right₀ one_le_zSign (by rw [hu]; omega)).trans (R.fs_le _ hs3)
-  have e2 : zSign ^ (rdC gd.pos.sh + capF gd.pos.sh) ≤ qE (R.fh gd.pos.sh) := (pow_le_pow_right₀ one_le_zSign (by omega)).trans (R.fh_le _ hs3)
-  obtain ⟨B, hB, hU⟩ : ∃ B : ℝ≥0∞, zSign ^ rdC gd.pos.sh * B ≤
-      (if fresh then qE (R.fs gd.pos.sh) * Bs + qE (R.fh gd.pos.sh * N.ψ) * Bf else qE (R.fh gd.pos.sh) * (Bs + Bf)) ∧
-      ∀ tops cr c (K : Option ((VT × VT) × BitVec 256) → OracleComp HashSpec γ), cr < htCarryT 0 → Sub c0 gd.pos 0 0 c →
-        (fresh → ∀ q, cov 0 gd.pos q ∨ FQ gd.pos.nat q → c q = none) →
-        (∀ q c, Sub c0 gd.pos 1 0 c → V zSign (K (some q)) c ≤ Bs) → (∀ c, Sub c0 gd.pos 1 0 c → V zSign (K none) c ≤ Bf) →
-        V zSign (UF (ftsUp gd.pos tops) (accU (skipOK 0) 0 cr) (ftsShape gd.pos.uLog) gd.pos.uLog >>= K) c ≤ B := by
-    have sub : ∀ tops cr c, Sub c0 gd.pos 0 0 c →
-        ∀ x ∈ support (roRun (UF (ftsUp gd.pos tops) (accU (skipOK 0) 0 cr) (ftsShape gd.pos.uLog) gd.pos.uLog) c), Sub c0 gd.pos 1 0 x.2 :=
-      fun tops cr c hc x hx => Sub_run (onlyQueries_mono (fun _ => fts_mine) (C.onlyF (fts_up_ask gd.pos tops) _ _ _)) (Sub_mono (by omega) le_rfl hc) x hx
-    by_cases h : fresh
-    · refine ⟨zSign ^ ((2 * 2 ^ gd.pos.uLog - 2) + N.F gd.pos.sh) * Bs + zSign ^ capF gd.pos.sh * qE N.ψ * Bf, ?_,
-        fun tops cr c K hcr hc hc' ks kf => ?_⟩
-      · rw [if_pos h, mul_add]
-        refine add_le_add ?_ ?_
-        · refine le_trans (le_of_eq ?_) (mul_le_mul' e1 le_rfl)
-          rw [pow_add]; ring
-        · rw [qE_mul (zero_le_one.trans fh1)]
-          refine le_trans (le_of_eq ?_) (mul_le_mul' (mul_le_mul' e2 le_rfl) le_rfl)
-          rw [pow_add]; ring
-      · have h0 : ∀ k i n a b, c ((ftsUp gd.pos tops).ask k i n a b) = none := fun k i n a b => hc' h _ (fts_up_ask gd.pos tops k i n a b)
-        refine (V_two one_le_zSign _ K c (fun h => C.hardF h gd.pos tops _) (C.failF gd.pos tops cr hcr c h0) (fun q x hx _ => ks q _ (sub tops cr c hc x hx))
-          fun x hx _ => kf _ (sub tops cr c hc x hx)).trans ?_
-        exact add_le_add (mul_le_mul' (C.fts gd.pos tops cr hcr c h0) le_rfl) le_rfl
-    · refine ⟨zSign ^ capF gd.pos.sh * (Bs + Bf), ?_, fun tops cr c K _ hc _ ks kf => ?_⟩
-      · rw [if_neg h, ← mul_assoc, ← pow_add]
-        exact mul_le_mul' e2 le_rfl
-      · refine (V_bind_le zSign _ K c (Bs + Bf) fun x hx => ?_).trans ?_
-        · obtain ⟨o, c1⟩ := x
-          cases o with
-          | none => exact (kf _ (sub tops cr c hc _ hx)).trans le_add_self
-          | some q => exact (ks q _ (sub tops cr c hc _ hx)).trans le_self_add
-        · exact mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _ (fun h => C.hardF h gd.pos tops _) c) le_rfl
-  refine le_trans ?_ hB
-  rw [ftsSignS, bind_assoc]
-  refine (V_bind_le zSign _ _ c B fun x hx => ?_).trans
-    (mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _ (fun h => (cost_allRounds h seed gd).le) c) le_rfl)
-  have s1 : Sub c0 gd.pos 0 0 x.2 := Sub_run (onlyQueries_mono (fun _ h => .inl h) (pl_rounds _ _ _ _)) hsub x hx
-  have f1 : fresh → ∀ q, cov 0 gd.pos q ∨ FQ gd.pos.nat q → x.2 q = none := fun h q hq =>
-    roRun_preserves_fresh (pl_rounds _ _ _ _) (hq.elim not_plain_cov not_plain_FQ) c (hfr h q hq) x hx
+theorem V_fts (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (gd : GoodDigest) (c0 : RCache) (L0 : Nat) (hf : L0 = 0 → ∀ q, FQ gd.pos.nat q → c0 q = none)
+    (k : Option FtsOut → OracleComp HashSpec γ) (B : ℝ≥0∞) (hk : ∀ o c, Sub c0 gd.pos 0 0 c → V zSign (k o) c ≤ B) :
+    V zSign (ftsSignS S seed gd >>= k) c0 ≤ qE (R.zP L0 gd.pos.sh) * B := by
+  have hs := sh_lt gd.pos
+  have hP := nat_lt gd.pos
+  have hask := fun tops k i n a b => fq_ask hP tops k i n a b
+  have hn := fts_nums _ hs
+  obtain ⟨n, hS, hb⟩ : ∃ n, zSign ^ (rdC gd.pos.sh + n) ≤ qE (R.zP L0 gd.pos.sh) ∧ ∀ tops c, Sub c0 gd.pos 0 0 c → (∀ q, FQ gd.pos.nat q → c0 q = none → c q = none) →
+      V zSign (S (ftsCtx gd.pos.nat tops) (ftsShape gd.pos.uLog) gd.pos.uLog) c ≤ zSign ^ n := by
+    by_cases h0 : L0 = 0
+    · refine ⟨(2 * 2 ^ (4 + gd.pos.sh) - 2) + N.F gd.pos.sh, ?_, fun tops c _ hc => C.fts _ hs _ hP tops c fun k' i n a b =>
+        hc _ (hask tops k' i n a b) (hf h0 _ (hask tops k' i n a b))⟩
+      rw [Sheet.zP, if_pos h0]
+      exact (pow_le_pow_right₀ one_le_zSign (by omega)).trans (R.fs_le _ hs)
+    · refine ⟨R.HF, ?_, fun tops c _ _ => V_of_compBlocks_le zSign one_le_zSign _ _ (fun h => (C.hard h _ hs _ _).trans (R.HF_ok _ hs)) c⟩
+      rw [Sheet.zP, if_neg h0]
+      exact (pow_le_pow_right₀ one_le_zSign (by omega)).trans R.fo_le
+  refine le_trans ?_ (mul_le_mul' hS le_rfl)
+  rw [pow_add, mul_assoc, ftsSignS, bind_assoc]
+  refine (V_bind_le zSign _ _ c0 (zSign ^ n * B) fun x hx => ?_).trans
+    (mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _ (fun h => (cost_allRounds h seed gd).le) c0) le_rfl)
+  have s1 : Sub c0 gd.pos 0 0 x.2 := Sub_run (onlyQueries_mono (fun _ h => .inl h) (pl_rounds _ _ _ _)) (fun _ h _ => h) x hx
   obtain ⟨⟨tops, g, eds⟩, c1⟩ := x
-  dsimp only at s1 f1 ⊢
+  dsimp only at s1 ⊢
   rw [bind_assoc]
-  refine hU tops _ c1 _ (strip_lt (by decide) _) s1 f1 (fun q c3 s3 => ?_) fun c3 s3 => ?_
-  · obtain ⟨q, a⟩ := q
-    dsimp only; rw [pure_bind]; exact hs _ _ _ (dig_of (by decide)) s3
-  · dsimp only; rw [pure_bind]; exact hf _ s3
+  refine (V_bind_le zSign _ _ c1 B fun y hy => ?_).trans (mul_le_mul' (hb _ _ s1 fun q hq h0 =>
+    roRun_preserves_fresh (pl_rounds _ _ _ _) (not_plain_FQ hq) c0 h0 _ hx) le_rfl)
+  rw [pure_bind]
+  exact hk _ _ (Sub_run (onlyQueries_mono (fun q hq => .inr (.inl hq)) (C.only (hask _) _ _)) s1 y hy)
 
-/-- Bound for one attempt, with `X` after a failure: below a new leaf of layer 0 (`L0 = 0`) or an old leaf of layer 1. -/
-def Sheet.att (R : Sheet N) (L0 s : Nat) (X : ℚ) : ℚ :=
-  if L0 = 0 then R.fs s * (R.k 0 + R.k 1 * X) + R.fh s * (R.sb * N.ψ) * X else R.fh 2 * (R.k 2 + R.k 3 * X)
+/-- Bound for one attempt after the few-time part, with `X` after a failure. -/
+def Sheet.att (R : Sheet N) (L0 : Nat) (X : ℚ) : ℚ := if L0 = 0 then R.k 0 + R.k 1 * X else R.k 2 + R.k 3 * X
 
 /-- Trees 1 and 2 and the opening, with `X` after a failure. They are always new. -/
 def Sheet.up2 (R : Sheet N) (X : ℚ) : ℚ := R.tr 2 * R.op + R.hd 2 * N.φ 2 * X
 def Sheet.up1 (R : Sheet N) (X : ℚ) : ℚ := R.tr 1 * R.up2 X + R.hd 1 * N.φ 1 * X
 
-theorem att_le (R : Sheet N) (L0 : Nat) {s : Nat} (hs : s < 3) {X : ℚ} (hX : 0 ≤ X) : 0 ≤ R.up2 X ∧ 0 ≤ R.up1 X ∧
-    qE R.sb * (if L0 = 0 then qE (R.fs s) * (if L0 = 0 then qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X else qE (R.hd 0) * (qE (R.up1 X) + qE X)) +
-        qE (R.fh s * N.ψ) * qE X
-      else qE (R.fh s) * ((if L0 = 0 then qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X else qE (R.hd 0) * (qE (R.up1 X) + qE X)) + qE X)) ≤
-      qE (R.att L0 s X) := by
-  obtain ⟨o1, o2, -, o4⟩ := R.one
+theorem att_le (R : Sheet N) (L0 : Nat) {X : ℚ} (hX : 0 ≤ X) : 0 ≤ R.up2 X ∧ 0 ≤ R.up1 X ∧ 1 ≤ R.att L0 X ∧
+    qE R.sb * (if L0 = 0 then qE R.sr * (qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X) + qE R.f * qE X
+      else qE R.ct * (qE (R.hd 0) * (qE (R.up1 X) + qE X) + qE X)) ≤ qE (R.att L0 X) := by
+  obtain ⟨o1, o2, o3, o4, -⟩ := R.one
   obtain ⟨a1, a2, a3, -⟩ := R.one' 0 (by decide)
   obtain ⟨b1, b2, b3, -⟩ := R.one' 1 (by decide)
   obtain ⟨c1, c2, c3, -⟩ := R.one' 2 (by decide)
-  obtain ⟨-, -, -, f1, g1⟩ := R.one' s hs
-  have g2 := (R.one' 2 (by decide)).2.2.2.2
+  have f0 := R.f_nn
+  have mu : ∀ {a b : ℚ}, 1 ≤ a → 1 ≤ b → 1 ≤ a * b := fun ha hb => one_le_mul_of_one_le_of_one_le ha hb
   have u2 : 0 ≤ R.up2 X := by unfold Sheet.up2; positivity
   have u1 : 0 ≤ R.up1 X := by unfold Sheet.up1; positivity
-  refine ⟨u2, u1, ?_⟩
-  unfold Sheet.att
-  by_cases h : L0 = 0
-  · simp only [if_pos h]
-    have e : qE (R.sb * (R.fs s * (R.tr 0 * R.up1 X + R.hd 0 * N.φ 0 * X) + R.fh s * N.ψ * X)) =
-        qE R.sb * (qE (R.fs s) * (qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X) + qE (R.fh s * N.ψ) * qE X) := by
-      rw [qE_mul (by positivity), qE_add (by positivity) (by positivity), qE_mul (by positivity), qE_mul (by positivity), qE_add (by positivity) (by positivity),
-        qE_mul (by positivity), qE_mul (by positivity)]
-    rw [← e]
-    refine qE_mono ?_
-    calc R.sb * (R.fs s * (R.tr 0 * R.up1 X + R.hd 0 * N.φ 0 * X) + R.fh s * N.ψ * X)
-        = R.fs s * (R.sb * (R.tr 0 * (R.tr 1 * (R.tr 2 * R.op))) + R.sb * (R.tr 0 * (R.tr 1 * (R.hd 2 * N.φ 2) + R.hd 1 * N.φ 1) + R.hd 0 * N.φ 0) * X) +
-          R.fh s * (R.sb * N.ψ) * X := by unfold Sheet.up1 Sheet.up2; ring
-      _ ≤ _ := add_le_add (mul_le_mul_of_nonneg_left (add_le_add R.k0 (mul_le_mul_of_nonneg_right R.k1 hX)) (by positivity)) le_rfl
-  · simp only [if_neg h]
-    have e : qE (R.sb * (R.fh s * (R.hd 0 * (R.up1 X + X) + X))) = qE R.sb * (qE (R.fh s) * (qE (R.hd 0) * (qE (R.up1 X) + qE X) + qE X)) := by
-      rw [qE_mul (by positivity), qE_mul (by positivity), qE_add (by positivity) (by positivity), qE_mul (by positivity), qE_add (by positivity) (by positivity)]
-    rw [← e]
-    refine qE_mono ?_
-    calc R.sb * (R.fh s * (R.hd 0 * (R.up1 X + X) + X))
-        = R.fh s * (R.sb * (R.hd 0 * (R.tr 1 * (R.tr 2 * R.op))) + R.sb * (R.hd 0 * (R.tr 1 * (R.hd 2 * N.φ 2) + R.hd 1 * N.φ 1 + 1) + 1) * X) := by
-          unfold Sheet.up1 Sheet.up2; ring
-      _ ≤ _ := mul_le_mul (R.fh_le2 s hs) (add_le_add R.k2 (mul_le_mul_of_nonneg_right R.k3 hX)) (by positivity) (by positivity)
+  have k0 := R.k0
+  have k1 := mul_le_mul_of_nonneg_right R.k1 hX
+  have k2 := R.k2
+  have k3 := mul_le_mul_of_nonneg_right R.k3 hX
+  have n1 := mul_nonneg (R.k_nn 1 (by decide)) hX
+  have n3 := mul_nonneg (R.k_nn 3 (by decide)) hX
+  have p0 : 1 ≤ R.k 0 := (mu o1 (mu o4 (mu a1 (mu b1 (mu c1 o3))))).trans k0
+  have p2 : 1 ≤ R.k 2 := (mu o1 (mu o2 (mu a2 (mu b1 (mu c1 o3))))).trans k2
+  refine ⟨u2, u1, ?_, ?_⟩
+  · unfold Sheet.att; split_ifs <;> linarith
+  · unfold Sheet.att
+    by_cases h : L0 = 0
+    · rw [if_pos h, if_pos h, ← qE_mul (by positivity), ← qE_mul (by positivity), ← qE_add (by positivity) (by positivity), ← qE_mul (by positivity), ← qE_mul (by positivity),
+        ← qE_add (by positivity) (by positivity), ← qE_mul (by positivity)]
+      refine qE_mono (le_trans (le_of_eq ?_) (add_le_add k0 k1))
+      unfold Sheet.up1 Sheet.up2 Sheet.f; ring
+    · rw [if_neg h, if_neg h, ← qE_add (by positivity) (by positivity), ← qE_mul (by positivity), ← qE_add (by positivity) (by positivity), ← qE_mul (by positivity), ← qE_mul (by positivity)]
+      refine qE_mono (le_trans (le_of_eq ?_) (add_le_add k2 k3))
+      unfold Sheet.up1 Sheet.up2; ring
 
-attribute [local irreducible] signTreeS ftsSignS sibM signTopM
+attribute [local irreducible] signTreeS ftsSignS sibM ctrM signTopM
 
-theorem V_attempt (C : SearchCosts S U UF N) (R : Sheet N) (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
+theorem V_attempt (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
     (hfr : ∀ l, L0 ≤ l → l < 4 → ∀ q, cov l gd.pos q → c0 q = none) (hL : L0 ≤ 2) (hft : ∀ l, l < 3 → L0 = 0 ∨ 1 ≤ l → ∀ q, TQ l (htTree l gd.pos.nat) q → c0 q = none)
     (hf : L0 = 0 → ∀ q, FQ gd.pos.nat q → c0 q = none) (k : Nat ⊕ Sig → OracleComp HashSpec γ) (X : ℚ) (hX : 0 ≤ X)
-    (hkf : ∀ l c, l < 4 → Sub c0 gd.pos (l + 1) l c → V zSign (k (.inl l)) c ≤ qE X) (hks : ∀ s c, V zSign (k (.inr s)) c ≤ 1) :
-    V zSign (signAttemptS S U UF seed t3 r gd >>= k) c0 ≤ qE (R.att L0 gd.pos.sh X) := by
-  obtain ⟨u2, u1, hA⟩ := att_le R L0 (sh_lt gd.pos) hX
-  obtain ⟨o1, o2, -, -⟩ := R.one
+    (hkf : ∀ l c, l < 4 → Sub c0 gd.pos (l + 1) l c → V zSign (k (.inl l)) c ≤ qE X) (hk4 : ∀ c, V zSign (k (.inl 4)) c ≤ 1)
+    (hks : ∀ s c, V zSign (k (.inr s)) c ≤ 1) :
+    V zSign (signAttemptS S U seed t3 r gd >>= k) c0 ≤ qE (R.zP L0 gd.pos.sh) * qE (R.att L0 X) := by
+  obtain ⟨u2, u1, h1, hA⟩ := att_le R L0 hX
+  obtain ⟨o1, o2, o3, o4, -⟩ := R.one
   obtain ⟨b1, b2, b3, -⟩ := R.one' 1 (by decide)
   obtain ⟨c1, c2, c3, -⟩ := R.one' 2 (by decide)
   rw [signAttemptS_flat, bind_assoc]
-  refine le_trans ?_ hA
-  refine (V_bind_le zSign _ _ c0 (if L0 = 0 then qE (R.fs gd.pos.sh) * (if L0 = 0 then qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X
-      else qE (R.hd 0) * (qE (R.up1 X) + qE X)) + qE (R.fh gd.pos.sh * N.ψ) * qE X
-      else qE (R.fh gd.pos.sh) * ((if L0 = 0 then qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X else qE (R.hd 0) * (qE (R.up1 X) + qE X)) + qE X))
-    fun x hx => ?_).trans
-    (mul_le_mul' ((V_of_compBlocks_le zSign one_le_zSign _ _ (fun h => cost_sibM h seed t3 gd.pos (by decide)) c0).trans R.sb_le) le_rfl)
-  have s0 : Sub c0 gd.pos 0 0 x.2 := Sub_run (onlyQueries_mono (fun _ h => .inl h) (pl_sib _ _ _ _)) (fun _ h _ => h) x hx
-  have l0 := sib_lf seed t3 gd.pos (by decide) c0 ⟨x, hx, rfl⟩
-  have f0 : L0 = 0 → ∀ q, cov 0 gd.pos q ∨ FQ gd.pos.nat q → x.2 q = none := fun h q hq =>
-    roRun_preserves_fresh (pl_sib _ _ _ _) (hq.elim not_plain_cov not_plain_FQ) c0 (hq.elim (hfr 0 h.le (by decide) q) (hf h q)) x hx
-  obtain ⟨p0, c1⟩ := x
-  dsimp only at s0 f0 l0 ⊢
+  refine V_fts C R seed gd c0 L0 hf _ _ fun f c1 s0 => ?_
+  cases f with
+  | none => dsimp only; rw [pure_bind]; exact (hk4 c1).trans (by rw [← qE_one]; exact qE_mono h1)
+  | some f =>
+  refine le_trans ?_ ((mul_le_mul' R.sb_le le_rfl).trans hA)
+  dsimp only
   rw [bind_assoc]
-  refine V_fts C R seed gd p0 (fresh := L0 = 0) _ _ (qE X) ?_ (fun c hc => by dsimp only; rw [pure_bind]; exact hkf 0 c (by decide) hc) c1 s0 f0
-  intro f d0 c3 hd0 s2
+  refine V_pre (pl_sib _ _ _ _) (fun h => cost_sibM h seed t3 gd.pos (by decide)) s0 _ _ fun p0 hp0 c2 s1 => ?_
+  have l0 := sib_lf seed t3 gd.pos (by decide) _ hp0
+  rw [bind_assoc]
+  have key := V_ctr R gd.pos p0.nd f.top (c0 := c0) (L0 := L0) (fun h => hfr 0 h.le (by decide)) (fun o => (match o with
+      | none => pure (.inl 0)
+      | some (ctr, d0) => do
+        let s1 ← sibM seed t3 gd.pos 1
+        match ← signTreeS U seed gd.pos 0 ctr p0 s1 d0 with
+        | .inl c => pure (.inl c)
+        | .inr (o0, d1) => do
+          let s2 ← sibM seed t3 gd.pos 2
+          match ← signTreeS U seed gd.pos 1 0 s1 s2 d1 with
+          | .inl c => pure (.inl c)
+          | .inr (o1, d2) => do
+            let s3 ← sibM seed t3 gd.pos 3
+            match ← signTreeS U seed gd.pos 2 0 s2 s3 d2 with
+            | .inl c => pure (.inl c)
+            | .inr (o2, d3) => do
+              let o3 ← signTopM seed t3 gd.pos d3
+              pure (.inr (encodeSig (mkSig r gd.pos f fun l => [o0, o1, o2, o3].getD l o3))) : OracleComp HashSpec (Nat ⊕ Sig)) >>= k)
+    (if L0 = 0 then qE (R.tr 0) * qE (R.up1 X) + qE (R.hd 0 * N.φ 0) * qE X else qE (R.hd 0) * (qE (R.up1 X) + qE X)) (qE X) ?_
+    (fun c hc => by dsimp only; rw [pure_bind]; exact hkf 0 c (by decide) hc) c2 s1
+  · refine le_trans key (le_of_eq ?_)
+    by_cases h : L0 = 0
+    · simp only [if_pos h]
+    · simp only [if_neg h]
+  intro ctr d0 c3 hd0 s2
   dsimp only
   simp only [bind_assoc]
-  refine V_tree C R seed t3 gd.pos (l := 0) (by decide) (fresh := L0 = 0) (fun h q hq => hq.elim (hfr 1 (by omega) (by decide) q) (hft 0 (by decide) (.inl h) q)) 0 p0 d0 l0 hd0
+  refine V_tree C R seed t3 gd.pos (l := 0) (by decide) (fresh := L0 = 0) (fun h q hq => hq.elim (hfr 1 (by omega) (by decide) q) (hft 0 (by decide) (.inl h) q)) ctr p0 d0 l0 hd0
     _ _ _ ?_ (fun _ c hc => by dsimp only; rw [pure_bind]; exact hkf 1 c (by decide) hc) c3 s2
   intro p1 o0 d1 c4 l1 hd1 s3
   dsimp only

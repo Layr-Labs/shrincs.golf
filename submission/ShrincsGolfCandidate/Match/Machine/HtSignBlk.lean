@@ -16,10 +16,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 shrincs_block b1 := symRun {} (hsC 28 17) (hsP 28) 60
-shrincs_block b2a := symRun {} (hsC 45 7) (hsP 45) 60
-shrincs_block b2s0 := symRun {} (CODE_hs_l0_skip.take 1) SG_PC_hs_l0_skip 60
-shrincs_block b2s1 := symRun {} ((CODE_hs_l0_skip.drop 1).take 2) (SG_PC_hs_l0_skip + 4#64) 60
-shrincs_block b2b := symRun {} (hsC 52 2) (hsP 52) 60
+shrincs_block b2 := symRun {} (hsC 45 9) (hsP 45) 60
 shrincs_block b3 := symRun {} (hsC 54 8) (hsP 54) 60
 shrincs_block b4 := symRun {} (hsC 62 3) (hsP 62) 60
 shrincs_block b5 := symRun {} (hsC 65 10) (hsP 65) 60
@@ -92,76 +89,24 @@ theorem b1_run {s : MachineState} {gd : GoodDigest} (hpc : s.pc = hsP 28) (h20 :
   · have hh : htHeight l + htBitOffset l < 64 := by interval_cases l <;> decide
     rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hh, bv_shr_ofNat_eq _ _ (lt_trans (posNat_lt gd.pos) (by decide)), htTree, Nat.add_comm]
 
-theorem b2_run {s : MachineState} {sh ix : Nat} (hl0 : 0 < l) (hpc : s.pc = hsP 45) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l))
+theorem b2_run {s : MachineState} {sh ix : Nat} (hpc : s.pc = hsP 45) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l))
     (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) (hsh : sh ≤ 1) (h10 : s.getReg .x10 = BitVec.ofNat 64 ix) (h11 : s.getReg .x11 = BitVec.ofNat 64 sh) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 62) ∧ t.getReg .x23 = BitVec.ofNat 64 (2 ^ (htHeight l - sh) + ix) ∧
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 62) ∧ t.getReg .x23 = BitVec.ofNat 64 (2 ^ (htHeight l - sh) + ix) ∧
       t.getReg .x24 = BitVec.ofNat 64 sh ∧ t.getReg .x25 = 0x100000#64 ∧ RegsPreserved [.x5, .x6, .x23, .x24, .x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
   have m0 := mv.h
   rw [← h27] at m0
   have hh : 9 ≤ htHeight l ∧ htHeight l ≤ 10 := by interval_cases l <;> decide
-  have s1 := hs_steps 45 7 b2a (by decide) s hpc (by ev [b2a.res, h27]; exact accN0 (by omega) (by omega))
-  set t1 := b2a.res.toState s
-  have p1 : t1.pc = SG_PC_hs_l0_skip := by simp only [t1, Result.toState_pc, b2a.res, E.eval]
-  have r1 : RegsPreserved [.x5, .x6, .x23, .x24] s t1 := SymState.regsPreserved rfl s _
-  have m1 : ∀ a, t1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hc0 : CodeAt signImage SG_PC_hs_l0_skip (CODE_hs_l0_skip.take 1) := by
-    have h := CodeAt.sub codeAt_SG_hs_l0_skip 0 1 (by decide)
-    rwa [show SG_PC_hs_l0_skip + BitVec.ofNat 64 (4 * 0) = SG_PC_hs_l0_skip from BitVec.add_zero _] at h
-  have s2 := symRun_sound b2s0 hc0 t1 p1 (by simp [Result.obligs, b2s0.res, Oblig.all])
-  set t2 := b2s0.res.toState t1
-  have p2 : t2.pc = SG_PC_hs_l0_skip + 4#64 := by
-    ev [t2, b2s0.res, r1 .x20 (by decide), h20, beq_iff_eq]
-    rw [if_neg (ofNat_ne (by omega) (by decide) (by omega))]
-  have r2 : RegsPreserved [] t1 t2 := SymState.regsPreserved rfl t1 _
-  have m2 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil rfl t1 _
-  have s3 := symRun_sound b2s1 (CodeAt.sub codeAt_SG_hs_l0_skip 1 2 (by decide)) t2 p2 (by simp [Result.obligs, b2s1.res, Oblig.all])
-  set t3 := b2s1.res.toState t2
-  have p3 : t3.pc = hsP 52 := by simp only [t3, Result.toState_pc, b2s1.res, E.eval]; decide
-  have r3 : RegsPreserved [.x25] t2 t3 := SymState.regsPreserved rfl t2 _
-  have m3 : ∀ a, t3.getMem a = t2.getMem a := SymState.memEq_of_nil rfl t2 _
-  have s4 := hs_steps 52 2 b2b (by decide) t3 p3 (by simp [Result.obligs, b2b.res, Oblig.all])
-  set t4 := b2b.res.toState t3
-  have r4 : RegsPreserved [.x5] t3 t4 := SymState.regsPreserved rfl t3 _
-  have m4 : ∀ a, t4.getMem a = t3.getMem a := SymState.memEq_of_nil rfl t3 _
-  have R24 : RegsPreserved [.x5, .x25] t1 t4 := (r2.trans r3 (c := [.x25]) (by decide) (by decide)).trans r4 (by decide) (by decide)
-  refine ⟨t4, ((s1.trans s2).trans s3).trans s4, ?_, ?_, (R24 _ (by decide)).trans (rfl |>.trans h11), (r4 _ (by decide)).trans rfl,
-    r1.trans R24 (by decide) (by decide), fun a => (m4 a).trans ((m3 a).trans ((m2 a).trans (m1 a)))⟩
-  · ev [t4, b2b.res, r3 .x20 (by decide), r2 .x20 (by decide), r1 .x20 (by decide), h20, bne_iff_ne]
+  refine ⟨_, hs_steps 45 9 b2 (by decide) s hpc ?_, ?_, ?_, rfl |>.trans h11, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  · ev [b2.res, h27]; exact accN0 (by omega) (by omega)
+  · ev [b2.res, h20, bne_iff_ne]
     by_cases h : l = 3
     · rw [if_pos h, if_neg (by rw [h]; exact fun h => h rfl)]
     · rw [if_neg h, if_pos (ofNat_ne (by omega) (by decide) h)]
-  · rw [R24 _ (by decide)]
-    ev [t1, b2a.res, m0, h10, h11]
+  · ev [b2.res, m0, h10, h11]
     rw [bv_ofNat_sub (by omega) (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega), shlN (a := 1) (by omega) (by
       rw [Nat.one_mul]; exact Nat.pow_lt_pow_right (by decide) (by omega)), bv_ofNat_add, Nat.one_mul]
 end
-
-theorem b2_run0 {s : MachineState} {sh ix : Nat} (hpc : s.pc = hsP 45) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * 0))
-    (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) 0) (hsh : sh ≤ 1) (h10 : s.getReg .x10 = BitVec.ofNat 64 ix) (h11 : s.getReg .x11 = BitVec.ofNat 64 sh) :
-    ∃ t, Steps signImage s 8 8 t ∧ t.pc = hsP 224 ∧ t.getReg .x23 = BitVec.ofNat 64 (2 ^ (htHeight 0 - sh) + ix) ∧
-      t.getReg .x24 = BitVec.ofNat 64 sh ∧ RegsPreserved [.x5, .x6, .x23, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hR : RODATA_LO = 16775792 := rfl
-  have m0 := mv.h
-  rw [← h27] at m0
-  have hh : 9 ≤ htHeight 0 ∧ htHeight 0 ≤ 10 := by decide
-  have s1 := hs_steps 45 7 b2a (by decide) s hpc (by ev [b2a.res, h27]; exact accN0 (by omega) (by omega))
-  set t1 := b2a.res.toState s
-  have p1 : t1.pc = SG_PC_hs_l0_skip := by simp only [t1, Result.toState_pc, b2a.res, E.eval]
-  have r1 : RegsPreserved [.x5, .x6, .x23, .x24] s t1 := SymState.regsPreserved rfl s _
-  have m1 : ∀ a, t1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hc0 : CodeAt signImage SG_PC_hs_l0_skip (CODE_hs_l0_skip.take 1) := by
-    have h := CodeAt.sub codeAt_SG_hs_l0_skip 0 1 (by decide)
-    rwa [show SG_PC_hs_l0_skip + BitVec.ofNat 64 (4 * 0) = SG_PC_hs_l0_skip from BitVec.add_zero _] at h
-  have s2 := symRun_sound b2s0 hc0 t1 p1 (by simp [Result.obligs, b2s0.res, Oblig.all])
-  have r2 : RegsPreserved [] t1 (b2s0.res.toState t1) := SymState.regsPreserved rfl t1 _
-  have m2 : ∀ a, (b2s0.res.toState t1).getMem a = t1.getMem a := SymState.memEq_of_nil rfl t1 _
-  refine ⟨_, s1.trans s2, ?_, ?_, (r2 _ (by decide)).trans (rfl |>.trans h11), r1.trans r2 (fun _ h => h) (by decide), fun a => (m2 a).trans (m1 a)⟩
-  · ev [b2s0.res, r1 .x20 (by decide), h20]; decide
-  · rw [r2 _ (by decide)]
-    ev [t1, b2a.res, m0, h10, h11]
-    rw [bv_ofNat_sub (by omega) (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega), shlN (a := 1) (by omega) (by
-      rw [Nat.one_mul]; exact Nat.pow_lt_pow_right (by decide) (by omega)), bv_ofNat_add, Nat.one_mul]
 
 /-- The path node of height `j` next to heap index `n`. -/
 theorem b3_run {s : MachineState} {n : Nat} {nd : Node} (hpc : s.pc = hsP 54) (hn : n < 2048) (h23 : s.getReg .x23 = BitVec.ofNat 64 n)

@@ -28,8 +28,8 @@ noncomputable def putS (t : STree) (w : Plant) (f : Strm) : Plant := { w with sr
 
 theorem fix_seen {t : STree} {w : Plant} (h : Seen sd sw w0 w) : Fix w0 t (w.sr t) := fun hu => by
   obtain ⟨f, hf⟩ := Option.isSome_iff_exists.1 hu
-  obtain rfl := up_some hf
-  exact h.al f
+  obtain ⟨h0, rfl⟩ := up_some hf
+  exact h.al f h0
 
 /-- The class without `Fix` at `t`. -/
 def Wide (sd : List GoodDigest) (sw : Words) (w0 : Plant) (t : STree) (w : Plant) : Prop := ∃ f, Seen sd sw w0 (putS t w f)
@@ -43,10 +43,10 @@ theorem wide_free (t : STree) : Gen.Free (Wide sd sw w0 t) (fun w => w.sr t) (pu
 theorem seen_iff {t : STree} (ht : ¬ Pub sd sw t) (w : Plant) : Seen sd sw w0 w ↔ Wide sd sw w0 t w ∧ Fix w0 t (w.sr t) := by
   refine ⟨fun h => ⟨⟨w.sr t, by rw [put_self]; exact h⟩, fix_seen h⟩, fun ⟨⟨f, h⟩, hb⟩ => ?_⟩
   have e : ∀ x, x ≠ t → (putS t w f).sr x = w.sr x := fun x hx => Function.update_of_ne hx _ _
-  refine ⟨h.gs, h.fe, h.av, fun x hx => (e x fun a => ht (a ▸ hx)).symm.trans (h.sr x hx), h.rt, fun g => ?_⟩
+  refine ⟨h.gs, h.fe, h.av, fun x hx => (e x fun a => ht (a ▸ hx)).symm.trans (h.sr x hx), h.rt, fun g h0 => ?_⟩
   by_cases hg : g.sub = t
-  · rw [hg]; exact hb (by rw [← hg, up_sub g]; rfl)
-  · rw [← e _ hg]; exact h.al g
+  · rw [hg]; exact hb (by rw [← hg, up_sub h0]; rfl)
+  · rw [← e _ hg]; exact h.al g h0
 
 /-- **One hidden search, given everything shown.** -/
 theorem cond_le {t : STree} (ht : ¬ Pub sd sw t) (E : Strm → Prop) : Pr[fun w => E (w.sr t) | rem sd sw w0] ≤ Pr[E | $ᵗ Strm] / Pr[Fix w0 t | $ᵗ Strm] := by
@@ -91,10 +91,11 @@ theorem div_fix (w0 : Plant) (t : STree) (x : ℝ≥0∞) : x / Pr[Fix w0 t | $�
     exact ⟨by simp, fun f _ h => by rw [hu] at h; cases h⟩
   · rw [if_neg hu]
     obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 hu
+    obtain ⟨h0, -⟩ := up_some hw
     split_ifs with ha
-    · refine key _ ((Leak.alive w).trans (probEvent_mono fun f _ h _ => ?_))
+    · refine key _ ((Leak.alive w h0).trans (probEvent_mono fun f _ h _ => ?_))
       rw [ha, pairA_some hw]; exact h
-    · refine key _ ((Leak.dead w).trans (probEvent_mono fun f _ h _ => ?_))
+    · refine key _ ((Leak.dead w h0).trans (probEvent_mono fun f _ h _ => ?_))
       rw [Bool.eq_false_iff.2 ha, pairA_some hw, h]; rfl
 
 /-- Two answers of a uniform stream are independent. -/

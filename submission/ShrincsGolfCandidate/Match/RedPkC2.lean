@@ -73,7 +73,14 @@ theorem keyLoc_dep (B : SearchFacts) (sk : SecretKey) : keyLoc sk t k = keyLoc s
     rw [stream_val _ hj', stream_val _ hj']
     exact h (.srch x ⟨j, hj'⟩) (Nat.add_lt_add_left hj 3000)
   | root => dsimp only [keyLoc]; rw [sr_dep h le_rfl]
-  | wots w c => rfl
+  | wots w c =>
+    have hc := c.isLt
+    have e2 : Reads w.l.val (t.raw w) c.val ↔ Reads w.l.val (t'.raw w) c.val :=
+      and_congr_right fun _ => readsFrom_congr fun j hj => h (.wots w (ctrN j)) (by
+        have : j % 2 ^ 24 ≤ j := Nat.mod_le _ _
+        exact Nat.add_lt_add_left (show j % 2 ^ 24 < c.val by omega) _)
+    dsimp only [keyLoc]
+    rw [sr_dep h (by change _ ≤ 3001 + TIMES + c.val; omega)]; classical exact if_congr (and_congr_right fun _ => e2) rfl rfl
 end
 
 /-! ### Two keys never share a place -/
@@ -115,9 +122,11 @@ def keyTag : HKey → Nat
 /-- `TAG_H_WOTS` is also the tag of the message calls in a search. -/
 def keyTags (k : HKey) (n : Nat) : Prop := n = keyTag k ∨ (∃ x i, k = .srch x i) ∧ n = TAG_H_WOTS
 
-/-- No layer sends a counter: the counter keys are never asked. -/
-theorem wots_loc {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) : False := by
-  cases h
+theorem wots_loc {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) :
+    w.l.val = 0 ∧ Reads w.l.val (t.raw w) c.val ∧ ∃ p, msgPair t.sr w = some p ∧ q = wotsQuery w c.val p.1 p.2 := by
+  dsimp only [keyLoc] at h; split_ifs at h with hr
+  obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
+  exact ⟨hr.1, hr.2, p, hp, e.symm⟩
 
 theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : keyTags k (queryTag q) := by
   cases k with
@@ -129,12 +138,20 @@ theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : 
     · exact .inl (queryTag_node c)
     · exact .inr ⟨⟨x, i, rfl⟩, queryTag_wotsQuery _ _ _ _⟩
   | root => cases h; exact .inl (queryTag_root _ _)
-  | wots w c => exact (wots_loc h).elim
+  | wots w c => obtain ⟨-, -, p, -, rfl⟩ := wots_loc h; exact .inl (queryTag_wotsQuery _ _ _ _)
 
 theorem canonical_ne_root (v : CircuitVals) (s : Site) (a b : Node) : canonicalQuery v s ≠ rootQuery a b := root_ne_site a b s _ (List.length_map _)
 
-theorem srch_ne_wots {sk : SecretKey} {t : HTab} {x : STree} {i : TimeN} {w : WotsLeaf} {c : CtrN} {q : Query} (_ : keyLoc sk t (.srch x i) = some q)
-    (h' : keyLoc sk t (.wots w c) = some q) : False := wots_loc h'
+/-- A message call of a search belongs to a leaf of layers 1 to 3, a counter call to layer 0. -/
+theorem srch_ne_wots {sk : SecretKey} {t : HTab} {x : STree} {i : TimeN} {w : WotsLeaf} {c : CtrN} {q : Query} (h : keyLoc sk t (.srch x i) = some q)
+    (h' : keyLoc sk t (.wots w c) = some q) : False := by
+  obtain ⟨h0, -, p, -, e⟩ := wots_loc h'
+  rcases callsOf_ok (List.mem_of_getElem? h) with ⟨d, -, -, rfl⟩ | ⟨w', a, b, hu, rfl⟩
+  · have e1 := queryTag_node d
+    rw [e, queryTag_wotsQuery] at e1
+    exact absurd e1 (by decide)
+  · obtain ⟨rfl, -⟩ := wotsQuery_inj (by decide) c.isLt e
+    exact (up_some hu).1 h0
 
 theorem keyLoc_inj (B : SearchFacts) (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : keyLoc sk t k = some q) (h' : keyLoc sk t k' = some q) :
     k = k' := by
@@ -175,6 +192,10 @@ theorem keyLoc_inj (B : SearchFacts) (sk : SecretKey) (t : HTab) (k k' : HKey) (
     obtain ⟨hi, e⟩ := List.getElem?_eq_some_iff.1 h
     obtain ⟨hi', e'⟩ := List.getElem?_eq_some_iff.1 h'
     rw [Fin.ext ((callsOf_once _ _ _).getElem_inj_iff.1 (e.trans e'.symm))]
-  case wots.wots => exact (wots_loc h).elim
+  case wots.wots w c w' c' =>
+    obtain ⟨-, -, p, -, e⟩ := wots_loc h
+    obtain ⟨-, -, p', -, e'⟩ := wots_loc h'
+    obtain ⟨rfl, ec, -⟩ := wotsQuery_inj c.isLt c'.isLt (e.symm.trans e')
+    rw [Fin.ext ec]
 
 end ShrincsGolfCandidate.S2769.Red.PkACD

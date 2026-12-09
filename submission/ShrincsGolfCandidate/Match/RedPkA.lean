@@ -151,9 +151,9 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
 /-- Number of inputs. An absorbing step also takes one or two ends. -/
 def arity : Site → Nat
   | .bgsGuard .. | .bgsEdge .. => 1
-  | .htF l _ _ ci st => if ci.val < Fold.foldA l.val then 1 else if 2 * Scheme.Fold.foldIx l.val ci.val st.val + 1 < Fold.foldA l.val then 3 else 2
+  | .htF l _ _ ci st => if ci.val < Fold.foldA l.val then 1 else if 2 * Scheme.Fold.foldIx l.val st.val + 1 < Fold.foldA l.val then 3 else 2
   | .bgsMerge .. | .bgsNode .. => 2
-  | .htLeaf .. => 3
+  | .htLeaf .. => 7
 theorem parents_length (s : Site) : (parents s).length = arity s := by
   cases s with
   | htF l _ _ ci st => simp only [parents, foldEnds, arity]; split_ifs <;> rfl
@@ -168,6 +168,7 @@ def siteAddr : Site → Addr
   | .htF l tree leaf ci step => ⟨KIND_F_HT, l.val, tree.val, leaf.val, ci.val, step.val⟩
   | .htLeaf l tree leaf => ⟨KIND_WOTS_LEAF, l.val, tree.val, leaf.val, 0, 0⟩
 def siteBlocks : Site → Nat
+  | .htLeaf .. => 2
   | _ => 1
 
 theorem siteBlocks_pos (s : Site) : 1 ≤ siteBlocks s := by cases s <;> exact Nat.le_of_ble_eq_true rfl

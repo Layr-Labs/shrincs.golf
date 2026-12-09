@@ -38,8 +38,11 @@ noncomputable def openAns (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw 
     | none => match rootFrame q with
       | some p => if p = rootPair w.sr then some w.rt else none
       | none => match wotsFrame q with
-        | some (f, _, _, _) =>
-          if h : (sw f).isSome ∧ ∃ j, (callsOf w.vals (w.sr f.sub) f.sub)[j]? = some q then some (shiftAns f.l (auth0CarryOf w.vals f) (stream (w.sr f.sub) h.2.choose)) else none
+        | some (f, c, lt, rt) =>
+          if f.l.val ≠ 0 then
+            if h : (sw f).isSome ∧ ∃ j, (callsOf w.vals (w.sr f.sub) f.sub)[j]? = some q then some (shiftAns f.l (auth0CarryOf w.vals f) (stream (w.sr f.sub) h.2.choose)) else none
+          else if (sw f).isSome ∧ msgPair w.sr f = some (lt, rt) ∧ Reads f.l.val (rawOf raw f) c then
+            some (shiftAns f.l (auth0CarryOf w.vals f) (rawOf raw f c)) else none
         | none => none
 
 end

@@ -17,36 +17,36 @@ theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold := runFoldLow_of f
 theorem runFoldHigh_KG : RunFoldHigh keygenImage KG_PC_run_fold := runFoldHigh_of codeAt_KG_run_fold
 theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
 
-/-! ### sign (1-word trampolines at `SG_PC_run_fold = 0x3a5c -> 0x3ffc` and `SG_PC_fold_ok = 0x3b9c -> 0x419c`) -/
+/-! ### sign -/
 
-private theorem codeAt_SG_run_fold_stub : CodeAt signImage SG_PC_run_fold [0x5a00006f#32] := by
+private theorem codeAt_SG_run_fold_stub : CodeAt signImage SG_PC_run_fold [0x4bc0006f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2711).take 1 = [0x5a00006f#32] := by decide +kernel
+  have h : (signImage.code.drop 2711).take 1 = [0x4bc0006f#32] := by decide +kernel
   exact h ▸ List.take_prefix 1 (signImage.code.drop 2711)
 
-private theorem codeAt_SG_run_fold_body' : CodeAt signImage 0x3ffc#64 CODE_run_fold := by
+private theorem codeAt_SG_run_fold_body' : CodeAt signImage SG_PC_run_fold_body CODE_run_fold := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3071).take 103 = CODE_run_fold := by decide +kernel
-  exact h ▸ List.take_prefix 103 (signImage.code.drop 3071)
+  have h : (signImage.code.drop 3014).take 103 = CODE_run_fold := by decide +kernel
+  exact h ▸ List.take_prefix 103 (signImage.code.drop 3014)
 
-private theorem codeAt_SG_fold_go_body : CodeAt signImage (0x3ffc#64 + 0x19c#64) [0xc71fd06f#32] := by
+private theorem codeAt_SG_fold_go_body : CodeAt signImage (SG_PC_run_fold_body + 0x19c#64) [0xd55fd06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3174).take 1 = [0xc71fd06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (signImage.code.drop 3174)
+  have h : (signImage.code.drop 3117).take 1 = [0xd55fd06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (signImage.code.drop 3117)
 
-private theorem codeAt_SG_fold_ok_stub : CodeAt signImage SG_PC_fold_ok [0x6000006f#32] := by
+private theorem codeAt_SG_fold_ok_stub : CodeAt signImage SG_PC_fold_ok [0xdf8ff06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2791).take 1 = [0x6000006f#32] := by decide +kernel
+  have h : (signImage.code.drop 2791).take 1 = [0xdf8ff06f#32] := by decide +kernel
   exact h ▸ List.take_prefix 1 (signImage.code.drop 2791)
 
-private theorem codeAt_SG_fold_ok_body' : CodeAt signImage 0x419c#64 CODE_fold_ok := by
+private theorem codeAt_SG_fold_ok_body' : CodeAt signImage SG_PC_fold_ok_body CODE_fold_ok := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3175).take 25 = CODE_fold_ok := by decide +kernel
-  exact h ▸ List.take_prefix 25 (signImage.code.drop 3175)
+  have h : (signImage.code.drop 2149).take 25 = CODE_fold_ok := by decide +kernel
+  exact h ▸ List.take_prefix 25 (signImage.code.drop 2149)
 
-private theorem foldAt_SG_body : FoldAt signImage 0x3ffc#64 SG_PC_run_chain :=
+private theorem foldAt_SG_body : FoldAt signImage SG_PC_run_fold_body SG_PC_run_chain :=
   ⟨codeAt_SG_run_fold_body', ⟨_, _, codeAt_SG_fold_go_body, rfl, by decide⟩, codeAt_SG_run_chain⟩
-theorem foldGo_SG : FoldGo signImage 0x3ffc#64 SG_PC_run_chain := foldGo_of foldAt_SG_body
+theorem foldGo_SG : FoldGo signImage SG_PC_run_fold_body SG_PC_run_chain := foldGo_of foldAt_SG_body
 theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := runFoldLow_jump codeAt_SG_run_fold_stub rfl (by decide) foldAt_SG_body
 theorem runFoldHigh_SG : RunFoldHigh signImage SG_PC_run_fold := runFoldHigh_jump codeAt_SG_run_fold_stub rfl (by decide) codeAt_SG_run_fold_body'
 theorem foldBuf_SG : FoldBuf signImage SG_PC_fold_buf := foldBuf_of codeAt_SG_fold_buf

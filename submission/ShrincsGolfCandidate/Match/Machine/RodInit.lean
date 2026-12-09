@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+import ShrincsGolfCandidate.Match.Machine.RodecK
 
 /-! # Start state of the keygen program -/
 
@@ -10,36 +11,28 @@ open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Machine.B
 
 set_option maxRecDepth 8000
 
-/-- Start of the data section and first stack pointer of keygen. -/
+/-- Start of the decoded table and first stack pointer of keygen. -/
 abbrev KG_SP69 : Nat := 0xfffd00
 
-theorem kro_len : kroBytes.length = 768 := by decide +kernel
-theorem kro_row : ∀ i < 16, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = roWords.getD (48 + i) 0 := by decide +kernel
-theorem kro_tab : ∀ i < 80, bytesToWordLE ((kroBytes.drop (8 * (16 + i))).take 8) = msWords.getD (240 + i) 0 := by decide +kernel
+/-- The decoded table of keygen: the metadata row of layer 3, then the search table of the top tree. -/
+theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by decide +kernel
+theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 
 theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
-    ((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP69) := by
-  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords
+    ((RodInit.dataSt KG_DB kgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_DB) := by
+  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kgData).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
   rw [h, dataBase_keygen]
 
+/-- The initial state: the table is still packed (`RodecK.LebAt`). -/
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem s (skSeedOf sk) ∧ MetaAt s (BitVec.ofNat 64 KG_SP69) 3 ∧
-      MsTabAt s (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
-  have hk : KG_SP69 = 0xfffd00 := rfl
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 KG_DB ∧ SkSeedInMem s (skSeedOf sk) ∧ RodecK.LebAt s := by
   rw [keygen_fold]
-  have m : ∀ a, (((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP69)).getMem a =
-    ((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a := fun _ => rfl
-  have w : ∀ i < 96, (((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP69)).getMem
-      (BitVec.ofNat 64 (KG_SP69 + 8 * i)) = bytesToWordLE ((kroBytes.drop (8 * i)).take 8) := fun i hi => by
-    rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))]
-    exact RodInit.load_word kroBytes i KG_SP69 _ (by rw [kro_len]; decide) (by rw [kro_len]; omega)
+  have m : ∀ a, (((RodInit.dataSt KG_DB kgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_DB)).getMem a =
+    ((RodInit.dataSt KG_DB kgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a := fun _ => rfl
   refine ⟨by simp only [MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
     ⟨(m _).trans ((RodInit.load_bytes _ 0 sk rfl (by decide) 2 (by decide)).trans (RodInit.seed_lo sk)),
-      (m _).trans ((RodInit.load_bytes _ 0 sk rfl (by decide) 3 (by decide)).trans (RodInit.seed_hi sk))⟩, fun i hi => ?_, fun i hi => ?_⟩
-  · rw [bv_ofNat_add, w i (by omega)]
-    exact kro_row i hi
-  · rw [bv_ofNat_add, show KG_SP69 + 128 + 8 * i = KG_SP69 + 8 * (16 + i) by omega, w (16 + i) (by omega)]
-    exact kro_tab i hi
+      (m _).trans ((RodInit.load_bytes _ 0 sk rfl (by decide) 3 (by decide)).trans (RodInit.seed_hi sk))⟩, ?_⟩
+  exact ((RodecK.LebAt.of_writeBytesAsWords initialMachine).writeBytesAsWords_below _ _ (by rw [RodInit.len_bytes]; decide)).setReg _ _
 
 end ShrincsGolfCandidate.S2769.Machine

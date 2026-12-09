@@ -24,7 +24,7 @@ namespace TreeT
 
 /-- Memory that the leaf loop and the search change. -/
 def treeUW (F l : Nat) (opn : Nat) : List (Nat × Nat) :=
-  uMem ++ [(0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
+  uMem ++ [(0x1600, 0x19c0), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
 
 theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : Nat} {pr op mu tab : Word} {seed : BitVec 128} {pre : Option Pre} {ds : List Nat}
     (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hl3 : l < 3) (hFs : MS_TAB_END + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
@@ -75,28 +75,20 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
     rw [← fst_getD, hnds] at h
     exact ⟨(M4 _).trans h.1, (M4 _).trans h.2.1, (M4 _).trans h.2.2⟩
   have hHn : (BitVec.ofNat 64 H).toNat = H := by rw [BitVec.toNat_ofNat]; omega
+  have h2h : 2 ^ htHeight l ≤ 1024 := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
+  have hoR2 : (opR l (some opn)).2 ≤ 0x30a0 := by
+    rcases hoR with ⟨h, _⟩ | ⟨_, e2, _⟩
+    · cases h
+    · exact e2
   have htab4 : MsTabAt t4 tab l := fun i hi => by
     have hn : (tab + BitVec.ofNat 64 (8 * i)).toNat = tab.toNat + 8 * i := by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-    rw [M4, I2.mem _ (by
-      simp only [treeW]; rngs; rw [hn]
-      refine ⟨by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
-      · rcases hoR with ⟨_, e⟩ | ⟨e1, e2, _⟩
-        · rw [e]; exact Or.inr (Nat.zero_le _)
-        · omega
-      · have : 2 ^ htHeight l ≤ 1024 := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
-        omega)]
+    rw [M4, I2.mem _ (by simp only [treeW]; rngs; rw [hn]; omega)]
     exact htab i hi
   have hmu := hup.lo
   rw [hsp, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at hmu
   have hmh := hup.hi
   have out : ∀ b : Word, (0x4900 ≤ b.toNat ∧ b.toNat < 0x49b8 ∨ 0x10000 ≤ b.toNat ∧ b.toNat < 0x50000 ∨ F + 112 ≤ b.toNat) → t4.getMem b = s.getMem b := fun b hb => by
-    rw [M4, I2.mem _ (by
-      simp only [treeW]; rngs
-      have : 2 ^ htHeight l ≤ 1024 := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
-      refine ⟨by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
-      rcases hoR with ⟨h, _⟩ | ⟨e1, e2, _⟩
-      · cases h
-      · omega)]
+    rw [M4, I2.mem _ (by simp only [treeW]; rngs; omega)]
   have ub : ∀ i < 0xb8, t4.getMem (ubA i) = s.getMem (ubA i) := fun i hi => out _ (by rw [ubA, BitVec.toNat_ofNat]; simp only [ADDR_UB]; omega)
   have hub4 : UBAt t4 l tr lf cr mu := ⟨(ub _ (by decide)).trans hub.hdr, (ub _ (by decide)).trans hub.tree, (ub _ (by decide)).trans hub.z0, (ub _ (by decide)).trans hub.z1,
     (ub _ (by decide)).trans hub.carry, (ub _ (by decide)).trans hub.row, (ub _ (by decide)).trans hub.offers, (ub _ (by decide)).trans hub.refused, (ub _ (by decide)).trans hub.state⟩
@@ -143,7 +135,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   · have hb' := hb
     simp only [treeUW, uMem, List.cons_append, List.nil_append, ADDR_UB, MS_STATE, MS_TAB_END, ← hHdef] at hb'
     rngs at hb'
-    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; obtain ⟨h1, _, _, h4, h5, h6, h7, h8, _, h9⟩ := hb'; exact ⟨h1, h4, h5, h6, h7, h8, by omega⟩)]
+    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; omega)]
   · refine cost_mono (cost_add (cost_steps _ _) (cost_add hc2 (cost_add (cost_steps _ _) (cost_add hc5 (cost_steps _ _))))) ?_ ?_ <;> (try unfold trCyc) <;> (try unfold trBl) <;> omega
   · have hb := leafSlot_bd C.hl hi
     have hb2 := leafSlot_tip C.hl hi

@@ -43,10 +43,10 @@ theorem cost_htChain (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h
   | n + 1, st, nd => by
     rw [htChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireF, cost_htChain h l tree lf ch n]; omega
 
-theorem foldA_add (l : Nat) : Fold.foldA l + 7 = htL l := by unfold Fold.foldA htL; split <;> omega
+theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by unfold Fold.foldA Fold.foldK htL; split <;> omega
 
 theorem blocks_wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : (Scheme.Fold.wireFold l tree lf c st x t).blocks = 1 := mkQuery_blocks 1 (by decide) _
-theorem blocks_wireFoldLeaf (l tree lf : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf es).blocks = 2 := mkQuery_blocks 2 (by decide) _
+theorem blocks_wireFoldLeaf (l tree lf : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf es).blocks = 1 := mkQuery_blocks 1 (by decide) _
 
 theorem cost_foldChain (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainM l tree lf ch es st n nd) = n
   | 0, _, _ => rfl
@@ -65,23 +65,23 @@ theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree g : Nat) : compBlocks 
 
 /-- A leaf, for digits of the right size. -/
 theorem cost_htLeafD (h : Hash) (l tree lf : Nat) (coefs ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 2 := by
+    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 1 := by
   have e : ∀ c, htW l - 1 - ds.getD c 0 + ds.getD c 0 = htW l - 1 := fun c => Nat.sub_add_cancel (hd c)
   simp only [htLeafM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireFoldLeaf, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const,
     Finset.card_range, smul_eq_mul]
   rw [← foldA_add l, Nat.add_mul]; omega
 
 theorem cost_htLeaf (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
-    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 2 := cost_htLeafD h l tree lf coefs [] (by simp)
+    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 1 := cost_htLeafD h l tree lf coefs [] (by simp)
 
 theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) : compBlocks h (htLeavesM seed l tree none []) =
-    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 2)) := by
+    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 1)) := by
   rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero]
   refine Finset.sum_congr rfl fun g _ => ?_
   rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM, Finset.sum_congr rfl fun j _ => cost_htLeaf h l tree _ _,
     Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 2)) = KEYGEN_LEAVES := by
+theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 1)) = KEYGEN_LEAVES := by
   decide +kernel
 
 theorem cost_ftsNode (h : Hash) (pos r ow d idx : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx a b) = 1 := by
@@ -161,10 +161,10 @@ theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks
   omega
 
 /-- Cost of layer `l`, plus 1 for a shallow leaf. -/
-def lyCost (l : Nat) : Nat := htV l + htHeight l + 2 + if l = 3 then 1 else 0
+def lyCost (l : Nat) : Nat := htV l + htHeight l + 1
 
-theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
-    compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
+theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) {l : Nat} (hl : l < 4) (msg : Node × Node) :
+    compBlocks h (verifyLayerM p sg l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
   have hs : shallow l (p.leafAt l) < 2 := by unfold shallow; split_ifs <;> omega
   have hH : 9 ≤ htHeight l := by interval_cases l <;> decide
   rw [verifyLayerM]
@@ -185,57 +185,79 @@ theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : 
   simp only [Scheme.Fold.foldLeafM, Scheme.Fold.lowM, Scheme.Fold.highM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.zero_add, compBlocks_hQuery, blocks_wireFoldLeaf,
     compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
   by_cases c : l = 3
-  · simp only [if_pos c, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_HN]
+  · simp only [if_pos c, compBlocks_pure]
     omega
   · simp only [if_neg c, compBlocks_pure]
     omega
 
-theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1732 := by decide
+theorem cost_tryTop (h : Hash) (pk : PublicKey) (idx : Nat) (nd : Node) (rem carry : Nat) :
+    ∀ bs, compBlocks h (tryTopM pk idx nd rem carry bs) ≤ bs.length
+  | [] => by rw [tryTopM, compBlocks_pure]; exact Nat.zero_le _
+  | b :: bs => by
+    rw [tryTopM]
+    cases authTopJoin rem carry b with
+    | none => rw [compBlocks_pure]; exact Nat.zero_le _
+    | some v =>
+      simp only [compBlocks_bind, compBlocks_hQuery, blocks_HN, List.length_cons]
+      split_ifs
+      · rw [compBlocks_pure]; omega
+      · have ih := cost_tryTop h pk idx nd rem carry bs
+        omega
 
-/-- On every route; a rejected signature may cost less. -/
-theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
-    compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS := by
-  have T := layers_total
+theorem cost_verifyTop (h : Hash) (pk : PublicKey) (lf3 : Nat) (nd : Node) (rem carry : Nat) :
+    compBlocks h (verifyTopM pk lf3 nd rem carry) ≤ K_TOP :=
+  cost_tryTop h pk _ nd rem carry [0, 1, 2]
+
+/-- Exact upper bound in terms of layer costs and `K_TOP` (equals `VERIFY_COMPS` once `midout_1blk` and `C1` params are merged). -/
+theorem compBlocks_verifyIdeal_le_sum (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
+    compBlocks h (verifyIdeal pk msg sig) ≤ 1 + 532 + (lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3) + K_TOP := by
   unfold verifyIdeal
   generalize decodeSig sig = o
   clear sig
   rcases o with _ | sg
   · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind, compBlocks_hQuery, blocks_wireHMsg, VERIFY_COMPS]
+  simp only [compBlocks_bind, compBlocks_hQuery, blocks_wireHMsg]
   generalize evalWithAnswerFn h (hQuery _) = a
   rcases decodeHMsg a with _ | ⟨gd, carry⟩
   · simp only [compBlocks_pure]; omega
   dsimp only
-  rcases authTopJoin sg.authTopRem carry with _ | authTop
+  rcases authTopJoin sg.authTopRem carry 0 with _ | authTop0
   · simp only [compBlocks_pure]; omega
   dsimp only
   by_cases hpad : (!padOK gd.pos sg) = true
   · rw [if_pos hpad]; simp only [compBlocks_pure]; omega
   rw [if_neg hpad]
   simp only [compBlocks_bind, cost_ftsVerify]
-  have c0 := fun m => cost_layer h gd.pos sg authTop (l := 0) (by decide) m
-  have c1 := fun m => cost_layer h gd.pos sg authTop (l := 1) (by decide) m
-  have c2 := fun m => cost_layer h gd.pos sg authTop (l := 2) (by decide) m
-  have c3 := fun m => cost_layer h gd.pos sg authTop (l := 3) (by decide) m
+  have c0 := fun m => cost_layer h gd.pos sg (l := 0) (by decide) m
+  have c1 := fun m => cost_layer h gd.pos sg (l := 1) (by decide) m
+  have c2 := fun m => cost_layer h gd.pos sg (l := 2) (by decide) m
+  have c3 := fun m => cost_layer h gd.pos sg (l := 3) (by decide) m
   have d1 := c1 0
   have d3 := c3 0
   have hsh : gd.pos.sh = shallow 1 (gd.pos.leafAt 1) + shallow 3 (gd.pos.leafAt 3) := rfl
   generalize evalWithAnswerFn h (ftsVerifyM gd sg) = m0
   replace c0 := c0 m0
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 0 m0) with _ | ⟨m1, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg 0 m0) with _ | m1
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c1 := c1 m1
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 1 m1) with _ | ⟨m2, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg 1 m1) with _ | m2
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c2 := c2 m2
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 2 m2) with _ | ⟨m3, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg 2 m2) with _ | m3
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c3 := c3 m3
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 3 m3) with _ | ⟨_, raw⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg 3 m3) with _ | ⟨nd3, _⟩
   · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_pure]; omega
+  have ct := cost_verifyTop h pk gd.pos.lf3.val nd3 sg.authTopRem carry
+  dsimp only
+  omega
+
+/-- On every route; a rejected signature may cost less. -/
+theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
+    compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS :=
+  (compBlocks_verifyIdeal_le_sum h pk msg sig).trans (by decide)
 
 end ShrincsGolfCandidate.S2769.Bud

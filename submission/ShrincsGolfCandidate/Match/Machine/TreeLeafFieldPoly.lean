@@ -180,7 +180,7 @@ theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (h
     (s : MachineState) (hpc : s.pc = p)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
     (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :
-    ∃ t k cyc, k ≤ 600 ∧ cyc ≤ 760 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
+    ∃ t k cyc, k ≤ 520 ∧ cyc ≤ 736 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
       Ret s t callerClob [stk s 32] := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
   have hA : a.toNat % 8 = 0 ∧ 32 ≤ a.toNat ∧ a.toNat + 296 < 0x200000 ∧ a.toNat + 296 ≤ MEMORY_BYTES := by rcases ha with rfl | rfl | rfl <;> decide

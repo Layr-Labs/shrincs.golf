@@ -48,16 +48,9 @@ theorem many {Ω : Type} [Fintype Ω] {n : Nat} (P : Fin n → Ω → Prop) (w :
 /-- F2 as a share of the plants. -/
 theorem trees_share [Fintype Plant] : pr (fun w : Plant => ¬ TreesOk w.sr) ≤ ofQ (33 / 10 / 2 ^ 130) := by
   let T : Plant → Prop := fun w => ∃ tr : TreeN (3 : Fin 4).val, pairOf (w.sr (.ht 3 tr)) (.ht 3 tr) = none
-  let S : Plant → Prop := fun w => ∃ pos : PosN, pairOf (w.sr (.fts pos)) (.fts pos) = none
-  have cov : ∀ w : Plant, ¬ TreesOk w.sr → T w ∨ S w := by
-    intro w hw
-    by_contra hc
-    simp only [not_or] at hc
-    exact hw ⟨Option.isSome_iff_ne_none.2 fun e => hc.1 ⟨_, e⟩, fun p => Option.isSome_iff_ne_none.2 fun e => hc.2 ⟨_, e⟩⟩
+  have cov : ∀ w : Plant, ¬ TreesOk w.sr → T w := fun w hw => ⟨⟨0, by decide⟩, Option.not_isSome_iff_eq_none.1 hw⟩
   have hT : pr T ≤ ENNReal.ofReal ((2 ^ htTreeBits 3 : Nat) * wHt 3) := many _ _ fun tr => plant_fail (.ht 3 tr)
-  have hS : pr S ≤ ENNReal.ofReal ((2 ^ 37 : Nat) * (1 / 2 ^ 167)) := many _ _ fun pos => plant_fail (.fts pos)
-  refine (pr_mono cov).trans ((pr_or_le _ _).trans ((add_le_add hT hS).trans ?_))
-  rw [← ENNReal.ofReal_add (mul_nonneg (Nat.cast_nonneg _) (by norm_num [wHt])) (by positivity)]
+  refine (pr_mono cov).trans (hT.trans ?_)
   refine ENNReal.ofReal_le_ofReal ?_
   simp only [htTreeBits]
   push_cast

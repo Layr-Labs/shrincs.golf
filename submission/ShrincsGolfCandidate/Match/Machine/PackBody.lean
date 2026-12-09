@@ -21,13 +21,22 @@ set_option linter.unusedSimpArgs false
 theorem enc_slot (p : ParsedSig) {i k : Nat} (hi : i < 133) (hk : k < 120) : (encodeSig p).getLsbD (8 * (15 * i) + k) = (p.chainLike i).getLsbD k := by
   rw [bits_encode p (by omega), if_pos (by rw [offs.1]; omega), show (8 * (15 * i) + k) / 120 = i by omega, show (8 * (15 * i) + k) % 120 = k by omega]
 /-- The node stream. -/
-theorem enc_str (p : ParsedSig) {k : Nat} (hk : k < 4125) : (encodeSig p).getLsbD (15960 + k) = p.stream.getLsbD k := by
+theorem enc_str (p : ParsedSig) {k : Nat} (hk : k < 4138) : (encodeSig p).getLsbD (15960 + k) = p.stream.getLsbD k := by
   obtain ⟨o1, o2, o3, -⟩ := offs
-  rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), show 15960 + k - OFF_STREAM = k by omega]
-/-- Bit 120 of chain values 128 to 130, behind the stream. -/
-theorem enc_three (p : ParsedSig) {k : Nat} (hk : k < 3) : (encodeSig p).getLsbD (15960 + (4125 + k)) = (p.chainLike (128 + k)).getLsbD 120 := by
+  rw [bits_encode p (by omega)]
+  split_ifs <;> try omega
+  rw [show 15960 + k - OFF_STREAM = k by omega]
+/-- Bit 120 of chain values 128 to 132, behind the stream. -/
+theorem enc_five (p : ParsedSig) {k : Nat} (hk : k < 5) : (encodeSig p).getLsbD (15960 + (4138 + k)) = (p.chainLike (128 + k)).getLsbD 120 := by
   obtain ⟨o1, o2, o3, -⟩ := offs
-  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show 15960 + (4125 + k) - (OFF_STREAM + STREAM_BITS) = k by omega]
+  rw [bits_encode p (by omega)]
+  split_ifs <;> try omega
+  rw [show 15960 + (4138 + k) - (OFF_STREAM + STREAM_BITS) = k by omega]
+/-- Bit 88 of the salt, behind the five chain bits. -/
+theorem enc_salt88 (p : ParsedSig) : (encodeSig p).getLsbD (15960 + 4143) = p.r.getLsbD 88 := by
+  obtain ⟨o1, o2, o3, -⟩ := offs
+  rw [bits_encode p (by omega)]
+  split_ifs <;> first | omega | rfl | (congr 1; omega)
 /-- Top digits of the 133 chain slots. -/
 theorem dig_slot (p : ParsedSig) {i : Nat} (h : i ≤ 132) : (smallDigits p).getD (16 + i) 0 = (p.chainLike i).toNat / 2 ^ 121 := by
   rcases i with _ | i
@@ -156,9 +165,9 @@ theorem ult_ofNat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : (BitVec.ofNa
 
 /-- Bit 120 of slot `i` goes to its place. -/
 private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60))) (h9 : s.getReg .x9 = BitVec.ofNat 64 i)
+    (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60))) (h9 : s.getReg .x9 = BitVec.ofNat 64 i)
     (h7 : s.getReg .x7 = BitVec.ofNat 64 (if (p.chainLike i).getLsbD 120 then 1 else 0)) (hM : Mid s p i) :
-    ∃ t k, k ≤ 6 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 72) ∧
+    ∃ t k, k ≤ 6 ∧ Steps signImage s k k t ∧ t.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 72) ∧
       RegsPreserved [.x7, .x21, .x22, .x23, .x28] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧ Mid t p (i + 1) := by
   by_cases h : 64 ≤ i
   · rw [if_pos h] at hpc
@@ -171,7 +180,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
     have hsub : ∀ o ≤ i, ∀ c : Word, BitVec.ofNat 64 o + c = 0#64 → BitVec.ofNat 64 i + c = BitVec.ofNat 64 (i - o) := fun o ho c hc => by
       rw [show i = (i - o) + o by omega, ← bv_ofNat_add, BitVec.add_assoc, hc, BitVec.add_zero, Nat.add_sub_cancel]
     by_cases h2 : 128 ≤ i
-    · have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 69) := by
+    · have up : u.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 69) := by
         rw [hu, SymState.toState_pc]; dsimp only [cB2Sym.res]
         rw [pkIte_true (by dsimp only [E.eval]; rw [hc2]; exact decide_eq_true h2)]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
       have r2 := symRun_reloc cGSym cGi (CodeAt.sub codeAt_SG_pack_sig 69 3 (by decide)) u up (by trivial)
@@ -186,7 +195,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
       · rw [tr .x23 (by decide), ur .x23 (by decide), hm.2.1, mid_miss p (by omega)]
       · rw [ht, SymState.toState_getReg]; dsimp only [cGSym.res, RegFile.get, E.eval, BinOp.eval]
         rw [ur .x21 (by decide), ur .x7 (by decide), ur .x9 (by decide), h7, h9, hsub 128 h2 _ (by decide), or_bit _ _ _ (by omega) _ hk, hm.2.2, mid_hit p i k 128 h2]
-    · have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 65) := by
+    · have up : u.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 65) := by
         rw [hu, SymState.toState_pc]; dsimp only [cB2Sym.res]
         rw [pkIte_false (by dsimp only [E.eval]; rw [hc2]; exact decide_eq_false h2)]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
       have r2 := symRun_reloc cMSym cMi (CodeAt.sub codeAt_SG_pack_sig 65 4 (by decide)) u up (by trivial)
@@ -218,7 +227,7 @@ private theorem mid_branch (p : ParsedSig) (i : Nat) (hi : i < 133) (s : Machine
 
 /-- State at the head of the loop over the 133 chain slots. -/
 structure InvC (p : ParsedSig) (i : Nat) (s : MachineState) : Prop where
-  pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if i < 133 then 46 else 83))
+  pc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if i < 133 then 46 else 83))
   sig : PkIn s p
   x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (15 * i)
   x9 : s.getReg .x9 = BitVec.ofNat 64 i
@@ -277,7 +286,7 @@ private theorem chain_step (p : ParsedSig) : ∀ i < 133, ∀ s, InvC p i s → 
     rw [hv, SymState.toState_getReg]; dsimp only [cB1Sym.res, RegFile.get, E.eval, Addr.eval]; rw [u20]; exact und.2.2
   have v7 : v.getReg .x7 = BitVec.ofNat 64 (if (p.chainLike i).getLsbD 120 then 1 else 0) := by
     rw [hv, SymState.toState_getReg]; dsimp only [cB1Sym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]; rw [u20, und.2.1]; exact node_bit120_word _
-  have vp : v.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60)) := by
+  have vp : v.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * (if 64 ≤ i then 63 else 60)) := by
     have hc : CmpOp.eval .geu (u.getReg .x9) 64#64 = decide (64 ≤ i) := by
       dsimp only [CmpOp.eval]; rw [u9, bv_uge_eq, bv_ofNat_toNat_of_lt (show i < 2 ^ 64 by omega)]; rfl
     rw [hv, SymState.toState_pc]; dsimp only [cB1Sym.res]
@@ -332,7 +341,7 @@ private theorem chain_step (p : ParsedSig) : ∀ i < 133, ∀ s, InvC p i s → 
   · exact ((sw (by omega) h.d1).keep (by omega) tm (by intro r hr; simp only [List.mem_singleton] at hr; subst hr; right; dsimp only; omega)).snoc td
 
 /-- `CODE_pack_sig[39..82]`. -/
-theorem ps_chains (p : ParsedSig) (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 39)) (hs : PkIn s p)
+theorem ps_chains (p : ParsedSig) (s : MachineState) (hpc : s.pc = SG_PV_pack_sig + BitVec.ofNat 64 (4 * 39)) (hs : PkIn s p)
     (h19 : s.getReg .x19 = ADDR_SMALL_DIGS) (hd : Digs s p 0 14) :
     ∃ t k, k ≤ 12642 ∧ Steps signImage s k k t ∧ InvC p 133 t ∧ Fr s t := by
   have r1 := symRun_reloc cISym cIi (CodeAt.sub codeAt_SG_pack_sig 39 7 (by decide)) s hpc (by trivial)
@@ -414,8 +423,8 @@ def strN (a b : Nat) (nds : List Node) (j : Nat) : Nat :=
 theorem strN_succ (a b : Nat) (nds : List Node) (j : Nat) :
     strN a b nds (j + 1) = strN a b nds j + (nds.getD j 0).toNat % 2 ^ 120 / 2 ^ (row a b).getD j 0 * 2 ^ PathP.offs a b j := by
   rw [strN, List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton]; rfl
-/-- The offsets of the pieces: every route fills the 4,125 bits. -/
-theorem offs_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, PathP.offs a b (j + 1) = PathP.offs a b j + (120 - (row a b).getD j 0) ∧ PathP.offs a b j ≤ 4024) ∧ PathP.offs a b 36 = 4125 := by
+/-- The offsets of the pieces: every route fills the 4,138 bits. -/
+theorem offs_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, PathP.offs a b (j + 1) = PathP.offs a b j + (120 - (row a b).getD j 0) ∧ PathP.offs a b j ≤ 4025) ∧ PathP.offs a b 36 = 4138 := by
   decide +kernel
 theorem row_le : ∀ a < 2, ∀ b < 2, ∀ j < 36, (row a b).getD j 0 ≤ 19 := by decide +kernel
 theorem strN_lt {a b : Nat} (ha : a < 2) (hb : b < 2) (nds : List Node) : ∀ j ≤ 36, strN a b nds j < 2 ^ PathP.offs a b j := by
@@ -439,7 +448,7 @@ theorem streamOf_eq (q : HTPos) (nds : List Node) : streamOf q nds = BitVec.ofNa
 
 /-! ### The node stream: code -/
 
-abbrev PK (k : Nat) : Word := SG_PC_pack_sig + BitVec.ofNat 64 (4 * k)
+abbrev PK (k : Nat) : Word := SG_PV_pack_sig + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_pack_sig.drop i).take n
 theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 246) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
     Steps signImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_SG_pack_sig k n h) s hpc ho
@@ -614,18 +623,9 @@ theorem slt_ne {x c : Nat} {A B : Word} (hx : x < 2 ^ 64) (hc : c < 2 ^ 64) :
     (if ((if (BitVec.ofNat 64 x).ult (BitVec.ofNat 64 c) then 1#64 else 0#64) != 0#64) = true then A else B) = if x < c then A else B := by
   rw [ult_ofNat hx hc]; by_cases h : x < c <;> simp [h]
 
-/-- Digit 14: bit 120 of slots 131 and 132. -/
-theorem last_digit {s : MachineState} {p : ParsedSig} (h : Mid s p 133) : s.getReg .x21 >>> 3 = BitVec.ofNat 64 ((smallDigits p).getD 14 0) := by
-  have e : (smallDigits p).getD 14 0 = two fun k => (p.chainLike (131 + k)).getLsbD 120 := by rw [dig_head p (by decide)]; rfl
-  obtain ⟨f1, f2⟩ := two_spec fun k => (p.chainLike (131 + k)).getLsbD 120
-  rw [e]; apply BitVec.eq_of_getLsbD_eq; intro k hk
-  rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_ofNat, decide_eq_true hk, Bool.true_and]
-  by_cases h3 : 3 + k < 64
-  · rw [(h (3 + k) h3).2.2, show 128 + (3 + k) = 131 + k by omega]
-    by_cases h2 : k < 2
-    · rw [decide_eq_true (by omega), Bool.true_and]; exact (f2 k h2).symm
-    · rw [decide_eq_false (by omega), Bool.false_and, Nat.testBit_lt_two_pow (lt_of_lt_of_le f1 (Nat.pow_le_pow_right (by decide) (by omega)))]
-  · rw [BitVec.getLsbD_of_ge _ _ (by omega), Nat.testBit_lt_two_pow (lt_of_lt_of_le f1 (Nat.pow_le_pow_right (by decide) (by omega)))]
+/-- Digit 14: fixed zero (radix 1; chain bits 131 and 132 moved into the stream tail). -/
+theorem last_digit (p : ParsedSig) : (0#64 : Word) = BitVec.ofNat 64 ((smallDigits p).getD 14 0) := by
+  rw [dig_head p (by decide)]; rfl
 
 /-- `CODE_pack_sig[83..136]`. -/
 theorem ps_nodes {p : ParsedSig} {nds : List Node} {q : HTPos} (hin : ∀ j < 36, InMerkle (nds.getD j 0)) (hhi : ∀ j < 36, hiN p j = (nds.getD j 0).toNat / 2 ^ 120)
@@ -644,7 +644,7 @@ theorem ps_nodes {p : ParsedSig} {nds : List Node} {q : HTPos} (hin : ∀ j < 36
   have um := memEq_of_dig (s := s) (t := u) (k := 14) (by decide) rfl fun x hx => by
     rw [hu, Result.toState_getMem]; dsimp only [b83.res]; rw [pkMem_cons_ne (by rw [ea]; exact hx)]; rfl
   have ud : u.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * 14)) = BitVec.ofNat 64 ((smallDigits p).getD 14 0) := by
-    rw [hu, Result.toState_getMem]; dsimp only [b83.res]; rw [pkMem_cons_eq ea.symm]; exact last_digit h.mid
+    rw [hu, Result.toState_getMem]; dsimp only [b83.res]; rw [pkMem_cons_eq ea.symm]; exact last_digit p
   have uF : Fr s u := fr_of_dig ur (by decide) (by decide) um
   have und := uF.nd hnd
   have st2 := blk b85 (by decide) u rfl (by simp [Result.obligs, b85.res, Oblig.all])

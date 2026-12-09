@@ -97,10 +97,10 @@ theorem eval_foldChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) 
   | n + 1, st, hn => by
     rw [Scheme.Fold.foldChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
     have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = Scheme.Fold.wireFold l.val tree.val lf.val ci.val st
-        (labelNode v (chainLabel l tree lf ci st (by omega))) (Scheme.Fold.pairOf es (Scheme.Fold.foldIx l.val st)) := by
+        (labelNode v (chainLabel l tree lf ci st (by omega))) (Scheme.Fold.pairOf es (Scheme.Fold.foldIx l.val ci.val st)) := by
       unfold canonicalQuery parents foldEnds Scheme.Fold.pairOf; dsimp only
-      rw [if_neg (Nat.not_lt.2 hc), he _ (foldIx_lt l st)]
-      by_cases h1 : 2 * Scheme.Fold.foldIx l.val st + 1 < Fold.foldA l.val
+      rw [if_neg (Nat.not_lt.2 hc), he _ (foldIx_lt l ci.val st)]
+      by_cases h1 : 2 * Scheme.Fold.foldIx l.val ci.val st + 1 < Fold.foldA l.val
       · rw [dif_pos h1, he _ h1]; rfl
       · rw [dif_neg h1, List.getD_eq_default _ _ (by omega), wireFold_zero]; rfl
     have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
@@ -142,7 +142,7 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
   have h2 : evalWithAnswerFn h (seqM (fun c => do
       let mid ← Scheme.Fold.foldChainM l.val tree.val lf.val c es 0 (htW l.val - 1 - ds.getD c 0) (startOf coefs lf.val c)
       let fin ← Scheme.Fold.foldChainM l.val tree.val lf.val c es (htW l.val - 1 - ds.getD c 0) (ds.getD c 0) mid
-      pure (fin, mid)) 7 (Fold.foldA l.val)) = (List.range' (Fold.foldA l.val) 7).map g := by
+      pure (fin, mid)) 3 (Fold.foldA l.val)) = (List.range' (Fold.foldA l.val) 3).map g := by
     rw [eval_seqM]
     refine List.map_congr_left fun c hm => ?_
     have hm := List.mem_range'_1.1 hm
@@ -154,13 +154,13 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
     simp only [Nat.sub_add_cancel hdc] at e2
     have e0 : startOf coefs lf.val c = labelNode v (chainLabel l tree lf ⟨c, hL⟩ 0 (Nat.zero_le _)) := hs ⟨c, hL⟩
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, e0, e1, e2, hg c hL]; rfl
-  have q : canonicalQuery v (.htLeaf l tree lf) = Scheme.Fold.wireFoldLeaf l.val tree.val lf.val (((List.range' (Fold.foldA l.val) 7).map g).map Prod.fst) := by
+  have q : canonicalQuery v (.htLeaf l tree lf) = Scheme.Fold.wireFoldLeaf l.val tree.val lf.val (((List.range' (Fold.foldA l.val) 3).map g).map Prod.fst) := by
     unfold canonicalQuery parents
     refine congrArg (Scheme.Fold.wireFoldLeaf l.val tree.val lf.val) ?_
     rw [List.range'_eq_map_range, ← map_finRange, List.map_map, List.map_map, List.map_map]
     exact List.map_congr_left fun j _ => (congrArg Prod.fst (hg (Fold.foldA l.val + j.val) (by omega))).symm
-  have o : ((List.range' 0 (Fold.foldA l.val)).map g ++ (List.range' (Fold.foldA l.val) 7).map g).map Prod.snd = openedAt v l tree lf ds := by
-    have e := List.range'_append_1 (s := 0) (m := Fold.foldA l.val) (n := 7)
+  have o : ((List.range' 0 (Fold.foldA l.val)).map g ++ (List.range' (Fold.foldA l.val) 3).map g).map Prod.snd = openedAt v l tree lf ds := by
+    have e := List.range'_append_1 (s := 0) (m := Fold.foldA l.val) (n := 3)
     rw [Nat.zero_add] at e
     rw [← List.map_append, e, hA, ← List.range_eq_range', ← map_finRange, List.map_map]
     exact List.map_congr_left fun c _ => congrArg Prod.snd (hg c.val c.isLt)

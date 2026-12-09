@@ -226,18 +226,20 @@ theorem shr_set (S : HTPos → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) 
     _ = ((∑ p ∈ Finset.univ.filter S, p.slot : Nat) : ℝ≥0∞) * C := by rw [ENNReal.inv_mul_cancel Z_ne (ENNReal.natCast_ne_top _), mul_one]
     _ ≤ D := by exact_mod_cast h
 
-variable {S : SearchFn} {U : WordFn} {N : Nums}
+variable {S : SearchFn} {U UF : WordFn} {N : Nums}
 
-/-- Mean few-time cost. -/
-theorem shr_fts (R : Sheet N) (X : ℝ≥0∞) : ∑ p : HTPos, shr p * (qE (R.fs p.sh) * X) ≤ qE (R.k 4) * X := by
-  have e : ∀ p : HTPos, shr p * (qE (R.fs p.sh) * X) = (p.slot : ℝ≥0∞) * qE (R.fs p.sh) * ((Z : ℝ≥0∞)⁻¹ * X) := fun p => by
+/-- Mean few-time cost, for a cost `g s` of a few-time top with `2^(4+s)` owners. -/
+theorem shr_fts (g : Nat → ℚ) (hg : ∀ s < 3, 0 ≤ g s) {K : ℚ}
+    (hK : (npos 0 * slot 0 : Nat) / (Z : ℚ) * g 0 + (npos 1 * slot 1 : Nat) / (Z : ℚ) * g 1 + (npos 2 * slot 2 : Nat) / (Z : ℚ) * g 2 ≤ K) (X : ℝ≥0∞) :
+    ∑ p : HTPos, shr p * (qE (g p.sh) * X) ≤ qE K * X := by
+  have e : ∀ p : HTPos, shr p * (qE (g p.sh) * X) = (p.slot : ℝ≥0∞) * qE (g p.sh) * ((Z : ℝ≥0∞)⁻¹ * X) := fun p => by
     rw [shr, div_eq_mul_inv]; ring
-  rw [Finset.sum_congr rfl fun p _ => e p, ← Finset.sum_mul, sum_class fun s => qE (R.fs s), ← mul_assoc]
+  rw [Finset.sum_congr rfl fun p _ => e p, ← Finset.sum_mul, sum_class fun s => qE (g s), ← mul_assoc]
   refine mul_le_mul' ?_ le_rfl
-  refine le_trans (le_of_eq ?_) (qE_mono R.k4)
+  refine le_trans (le_of_eq ?_) (qE_mono hK)
   have hZ : 0 < Z := by decide +kernel
   have n := fun k => div_nonneg (Nat.cast_nonneg (α := ℚ) (npos k * slot k)) (Nat.cast_nonneg Z)
-  have m := fun k (h : k < 3) => mul_nonneg (n k) (R.one' k h).2.2.2
+  have m := fun k (h : k < 3) => mul_nonneg (n k) (hg k h)
   have m0 := m 0 (by decide)
   have m1 := m 1 (by decide)
   have m2 := m 2 (by decide)
@@ -440,34 +442,37 @@ theorem Sheet.u_nn (R : Sheet N) {j : Nat} (h : j ≤ REJ_CAP + 1) : 0 ≤ R.u j
 /-- One level of the potential. -/
 theorem level_le (R : Sheet N) {j : Nat} (hj : j ≤ REJ_CAP) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (h1 : b3.length + b2.length ≤ j)
     (h2 : dl.length ≤ j) (B : HTPos → ℝ≥0∞)
-    (hB : ∀ p, B p ≤ if Skip b3 b2 p then qE (R.u j) else
-      if Old dl p then qE R.fo * qE (R.k 2 + R.k 3 * R.u (j + 1)) else qE (R.fs p.sh) * qE (R.k 0 + R.k 1 * R.u (j + 1))) :
+    (hB : ∀ p, B p ≤ if Skip b3 b2 p then qE (R.u j) else if Old dl p then qE (R.att 2 p.sh (R.u (j + 1))) else qE (R.att 0 p.sh (R.u (j + 1)))) :
     zSign * (qE (1 - acc) * qE (R.u j) + qE acc * ∑ p, shr p * B p) ≤ qE (R.u j) := by
   have n6 : (0 : ℚ) ≤ ZR := by decide +kernel
   have n5 := R.k_nn 4 (by decide)
+  have n7 := R.k_nn 5 (by decide)
   have n1 := R.k_nn 0 (by decide)
   have n2 := R.k_nn 1 (by decide)
   have n3 := R.k_nn 2 (by decide)
   have n4 := R.k_nn 3 (by decide)
   have u0 := R.u_nn (j := j) (by omega)
   have u1 := R.u_nn (j := j + 1) (by omega)
-  have z3 : 0 ≤ R.fo := R.one.2.2.2.2.2
+  obtain ⟨o1, -, -, o4⟩ := R.one
+  have z3 : 1 ≤ R.fh 2 := (R.one' 2 (by decide)).2.2.2.2
   have hZ1 : (0 : ℚ) ≤ 6 / Z1 := by positivity
   have hZ3 : (0 : ℚ) ≤ 6 / Z3 := by positivity
-  have hs : ∑ p, shr p * B p ≤ qE ((j * (6 / Z3) : ℚ) * R.u j + R.k 4 * (R.k 0 + R.k 1 * R.u (j + 1)) +
-      (j * (6 / Z3) * (6 / Z1) / 512 : ℚ) * (R.fo * (R.k 2 + R.k 3 * R.u (j + 1)))) := by
-    rw [qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity), qE_mul (by positivity), qE_mul n5,
-      qE_mul (a := (j * (6 / Z3) * (6 / Z1) / 512 : ℚ)) (by positivity)]
-    refine le_trans ?_ (add_le_add (add_le_add (skip_share h1 _) (shr_fts R _)) (old_share h2 _))
-    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  have hs : ∑ p, shr p * B p ≤ qE ((j * (6 / Z3) : ℚ) * R.u j + R.k 4 * (R.k 0 + R.k 1 * R.u (j + 1)) + R.k 5 * (R.sb * N.ψ) * R.u (j + 1) +
+      (j * (6 / Z3) * (6 / Z1) / 512 : ℚ) * (R.fh 2 * (R.k 2 + R.k 3 * R.u (j + 1)))) := by
+    rw [mul_assoc (R.k 5), qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity), qE_mul (by positivity),
+      qE_mul n5, qE_mul n7, qE_mul (a := (j * (6 / Z3) * (6 / Z1) / 512 : ℚ)) (by positivity)]
+    refine le_trans ?_ (add_le_add (add_le_add (add_le_add (skip_share h1 _) (shr_fts R.fs (fun s hs => zero_le_one.trans (R.one' s hs).2.2.2.1) R.k4 _))
+      (shr_fts R.fh (fun s hs => zero_le_one.trans (R.one' s hs).2.2.2.2) R.k5 _)) (old_share h2 _))
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun p _ => ?_
-    rw [← mul_add, ← mul_add]
+    rw [← mul_add, ← mul_add, ← mul_add]
     refine mul_le_mul' le_rfl ((hB p).trans ?_)
+    obtain ⟨-, -, -, f1, g1⟩ := R.one' p.sh (sh_lt p)
     split_ifs
-    · exact le_self_add.trans le_self_add
-    · exact le_self_add.trans le_self_add
-    · rw [qE_mul z3]; exact le_add_self
-    · exact le_add_self.trans le_self_add
+    · exact le_self_add.trans (le_self_add.trans le_self_add)
+    · exact le_self_add.trans (le_self_add.trans le_self_add)
+    · rw [Sheet.att, if_neg (by decide)]; exact le_add_self
+    · rw [Sheet.att, if_pos rfl, zero_add, add_zero, mul_assoc (R.fh p.sh), qE_add (by positivity) (by positivity), qE_mul (by positivity), qE_mul (by positivity)]
   refine (mul_le_mul' zSign_le (add_le_add le_rfl (mul_le_mul' le_rfl hs))).trans ?_
   have h3 := sub_nonneg.mpr acc_le
   have h4 := acc_nn
@@ -476,8 +481,8 @@ theorem level_le (R : Sheet N) {j : Nat} (hj : j ≤ REJ_CAP) (b3 : List Nat) (b
 
 attribute [local irreducible] signAttemptS
 
-theorem V_loop (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) : ∀ fuel trial rej b3 b2 dl c, trial + fuel ≤ M_FTS →
-    rej ≤ REJ_CAP → Inv r0 msg trial rej b3 b2 dl c → V zSign (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2) c ≤ qE (R.u rej) := by
+theorem V_loop (C : SearchCosts S U UF N) (R : Sheet N) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) : ∀ fuel trial rej b3 b2 dl c, trial + fuel ≤ M_FTS →
+    rej ≤ REJ_CAP → Inv r0 msg trial rej b3 b2 dl c → V zSign (signLoopS S U UF seed msg t3 r0 fuel trial rej b3 b2) c ≤ qE (R.u rej) := by
   have U_one := R.u_one
   intro fuel
   induction fuel with
@@ -490,7 +495,7 @@ theorem V_loop (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (msg : 
     have ht : ∀ x, (fun lf3 => (authTopStrip (topSib t3 lf3)).2) x < HMSG_T := fun x => Nat.mod_lt _ (by decide)
     rw [signLoopS, V_query, blocks_wireHMsg, pow_one, expectedValue_ro_fresh _ _ (hinv.msg trial le_rfl (by omega))]
     refine le_trans (mul_le_mul' le_rfl (ev_digest _ ht (qE (R.u rej)) (fun p => if Skip b3 b2 p then qE (R.u rej) else
-      if Old dl p then qE R.fo * qE (R.k 2 + R.k 3 * R.u (rej + 1)) else qE (R.fs p.sh) * qE (R.k 0 + R.k 1 * R.u (rej + 1))) _ fun u => ?_))
+      if Old dl p then qE (R.att 2 p.sh (R.u (rej + 1))) else qE (R.att 0 p.sh (R.u (rej + 1)))) _ fun u => ?_))
       (level_le R hr b3 b2 dl hinv.len hinv.old _ fun p => le_rfl)
     have hinv' := hinv.digest (by omega) u
     dsimp only
@@ -514,7 +519,7 @@ theorem V_loop (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (msg : 
                 let b2' := if l = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: b2 else b2
                 if 3 < l then pure none
                 else if rej + 1 > REJ_CAP then pure none
-                else signLoopS S U seed msg t3 r0 fuel (trial + 1) (rej + 1) b3' b2')
+                else signLoopS S U UF seed msg t3 r0 fuel (trial + 1) (rej + 1) b3' b2')
           (R.u (rej + 1)) hX (fun l c1 hl hs => by
             dsimp only
             rw [if_neg (by omega)]
@@ -523,7 +528,6 @@ theorem V_loop (C : SearchCosts S U N) (R : Sheet N) (seed : BitVec 128) (msg : 
             · rw [if_neg hc]
               obtain ⟨dl', hi⟩ := hinv'.reject gd.pos hl hs
               exact ih (trial + 1) (rej + 1) _ _ dl' c1 (by omega) (by omega) hi)
-          (fun c1 => by dsimp only; rw [if_pos (by decide), V_pure])
           (fun s c1 => by dsimp only; rw [V_pure])
         by_cases hD : Old dl gd.pos
         · rw [if_pos hD]
@@ -579,7 +583,7 @@ theorem V_topTree {z : ℝ≥0∞} (hz : 1 ≤ z) {x : Nat} (hs : ∀ nds, Searc
 attribute [local irreducible] htTreeS signLoopS
 
 /-- **Signing moment**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature. -/
-theorem V_signIdealS_le (C : SearchCosts S U N) (R : Sheet N) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
+theorem V_signIdealS_le (C : SearchCosts S U UF N) (R : Sheet N) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U UF sk msg) ∅ ≤ 2 ^ 16 := by
   have hU : 1 ≤ qE (R.u 0) := by rw [← qE_one]; exact qE_mono (R.u_one 0 (by omega))
   have hz : 1 ≤ qE ZR := one_le_zSign.trans zSign_le
   rw [signIdealS, signWithFuelS]
@@ -599,7 +603,7 @@ theorem V_signIdealS_le (C : SearchCosts S U N) (R : Sheet N) (sk : SecretKey) (
           fun p _ _ l _ q h => hf _ (by rw [tag_cov h]; decide), fun p _ l _ h3 q hq => top_fresh C.only sk hx hy (.inl ⟨l, _, h3, hq⟩),
           fun p _ _ q hq => top_fresh C.only sk hx hy (hq.imp (fun h => ⟨0, _, by decide, h⟩) fun h => ⟨_, h⟩), le_rfl, le_rfl⟩
   · rw [← mul_assoc]
-    have t0 : 0 ≤ R.top := R.one.2.2.2.2.1
+    have t0 : 0 ≤ R.top := R.one.2.2.1
     refine (mul_le_mul' (mul_le_mul' R.top_le le_rfl) le_rfl).trans ?_
     rw [← qE_mul t0, ← qE_mul (mul_nonneg t0 (by decide +kernel))]
     refine (qE_mono R.moment).trans (le_of_eq ?_)

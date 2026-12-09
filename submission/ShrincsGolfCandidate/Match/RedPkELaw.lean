@@ -74,10 +74,10 @@ theorem start_iff (a b : Plant) (c : ChainSeed) : a.vals.st c = b.vals.st c ↔ 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
 theorem seen_symm {a b : Plant} (h : Seen sd sw a b) : Seen sd sw b a :=
-  ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm, fun g k => (h.sr g k).symm, h.rt.symm, fun f h0 => (h.al f h0).symm⟩
+  ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm, fun g k => (h.sr g k).symm, h.rt.symm, fun f => (h.al f).symm⟩
 theorem seen_trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen sd sw a c :=
   ⟨fun g k => (h'.gs g k).trans (h.gs g k), fun g k => (h'.fe g k).trans (h.fe g k), fun g k => (h'.av g k).trans (h.av g k),
-    fun g k => (h'.sr g k).trans (h.sr g k), h'.rt.trans h.rt, fun f h0 => (h'.al f h0).trans (h.al f h0)⟩
+    fun g k => (h'.sr g k).trans (h.sr g k), h'.rt.trans h.rt, fun f => (h'.al f).trans (h.al f)⟩
 theorem seen_mono {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
     {a b : Plant} (h : Seen sd' sw' a b) : Seen sd sw a b :=
   ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k => h.av g (hm _ k), fun t k => h.sr t (hp t k), h.rt, h.al⟩

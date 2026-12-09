@@ -41,7 +41,7 @@ theorem dig_next (N : Nat) {i : Nat} (h : i < 185) : N / preRad i / smallRad.get
 theorem triRad_eq : ∀ k < 56, smallRad.getD (17 + 3 * k) 0 = 140 ∧ smallRad.getD (17 + 3 * k + 1) 0 = 140 ∧ smallRad.getD (17 + 3 * k + 2) 0 = 140 := by
   decide +kernel
 theorem headRad_pos : ∀ k < 17, 0 < smallRad.getD k 0 ∧ smallRad.getD k 0 < 2 ^ 32 := by decide +kernel
-theorem smallRad_big : 2 ^ 1296 < 2 ^ 32 * smallRad.prod := by decide +kernel
+theorem smallRad_big : 2 ^ 1272 < 2 ^ 32 * smallRad.prod := by decide +kernel
 theorem preRad_all : preRad 185 = smallRad.prod := by
   rw [preRad, List.take_of_length_le (by rw [smallRad_length])]
 
@@ -63,7 +63,7 @@ theorem tri_math (N k : Nat) (hk : k < 56) :
   omega
 
 /-- The program rejects exactly the numbers that the definition rejects: the last quotient fits one limb. -/
-theorem reject_iff {N : Nat} (hN : N < 2 ^ 1296) : N / preRad 185 % 2 ^ 32 = 0 ↔ N < smallRad.prod := by
+theorem reject_iff {N : Nat} (hN : N < 2 ^ 1272) : N / preRad 185 % 2 ^ 32 = 0 ↔ N < smallRad.prod := by
   have hb := smallRad_big
   rw [preRad_all]
   have hp : 0 < smallRad.prod := by omega
@@ -94,7 +94,7 @@ structure TriI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : Machi
   s2 : t.getReg .x18 = BitVec.ofNat 64 (0x1a00 + 8 * (17 + 3 * k))
   s3 : t.getReg .x19 = 0x1a00#64
   s4 : t.getReg .x20 = 140#64
-  limbs : LimbsInMem t 41 (N / preRad (17 + 3 * k))
+  limbs : LimbsInMem t 40 (N / preRad (17 + 3 * k))
   digs : Digs t N (17 + 3 * k)
 
 theorem tri_post (a p k : Nat) (ha : a < 2 ^ 64) (hk : k < 56) (hp : p = 0x1a00 + 8 * (17 + 3 * k)) (r : Nat) (hr : 0 < r ∧ r < 2 ^ 64) (s : MachineState)
@@ -133,7 +133,7 @@ theorem tri_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   have k2 : RegsPreserved [.x1, .x10, .x11] s (tC.res.toState s) := SymState.regsPreserved (by decide) s _
   have m2 : ∀ a, (tC.res.toState s).getMem a = s.getMem a := fun a => rfl
   have e1 : (tC.res.toState s).getReg .x1 = PU 42 := rfl
-  have e11 : (tC.res.toState s).getReg .x11 = 41#64 := rfl
+  have e11 : (tC.res.toState s).getReg .x11 = 40#64 := rfl
   have e10 : (tC.res.toState s).getReg .x10 = BitVec.ofNat 64 2744000 := rfl
   have p2 : (tC.res.toState s).pc = VF_PC_divmod_limbs32 := rfl
   generalize tC.res.toState s = t2 at *
@@ -144,7 +144,7 @@ theorem tri_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
     (by rw [k3 _ (by decide), k2 _ (by decide), h.s0]) (by rw [k3 _ (by decide), k2 _ (by decide), h.s1]) v3
     (by rw [k3 _ (by decide), k2 _ (by decide), h.s2]) (by rw [k3 _ (by decide), k2 _ (by decide), h.s4])
   obtain ⟨q0, q1, q2, q3⟩ := tri_math N k hk
-  have m13 : MemEqOutside [(0x1800, 0x1948)] s t3 := fun a ha => by rw [m3 a ha, m2]
+  have m13 : MemEqOutside [(0x1800, 0x1940)] s t3 := fun a ha => by rw [m3 a ha, m2]
   have k13 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29] s t3 := k2.trans k3 (by decide) (by decide)
   have f3 := h.fr.next hsp k13 (by decide) m13 (by simp)
   refine ⟨t4, ((g2.trans g3).trans g4).mono (by decide), ?_, p4, v8, ?_, ?_, ?_, ?_, ?_, ?_⟩

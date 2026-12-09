@@ -245,7 +245,7 @@ attribute [local irreducible] leafVals pairOf in
 theorem run_sign (msg : Message) : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key msg)).isSome =
     signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm msg)) i) msg))) (wordsOf w.sr raw) M_FTS 0 0 [] [] := by
   have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
-  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT.1
+  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
   rw [hq', PlantU.tab_vals hpa pm raw] at ht
   have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl

@@ -16,7 +16,7 @@ open ShrincsGolfCandidate.S2795.Red (asked)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Red.PkI (New Agr stream_law)
-open ShrincsGolfCandidate.S2769.Red.SignU (sub_succ)
+open ShrincsGolfCandidate.S2769.Red.SignU (sub_succ sub_zero posULog_nat)
 open ShrincsGolfCandidate.Match.Shp (Inp)
 open scoped ENNReal
 
@@ -214,6 +214,67 @@ theorem none_le (p : HTPos) {l : Nat} (hl : l < 3) (nds : List Node) {cr : Nat} 
   have hi := up_inj p hl nds
   have hT := times_ok l hl
   obtain ⟨b, tl, tr, hj⟩ := shape_eq l hl
+  rw [hj] at nd hi f1 f2 f3 hT hq ⊢
+  exact fail_at hk hM hN nd hT hi f1 f2 f3 h0 hq
+
+/-! ### The few-time top -/
+
+/-- The context of the joint search of the few-time top of `p` with the message calls of leaf 0. -/
+abbrev ftsUp (p : HTPos) (tops : List (Node × Node)) : Ctx := upCtx (ftsCtx p.nat tops) p.uLog 0 (htTree 0 p.nat) (p.leafAt 0)
+
+theorem uLog_lt (p : HTPos) : 4 ≤ p.uLog ∧ p.uLog < 7 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> omega
+theorem fts_shape : ∀ u < 7, 4 ≤ u → ∃ b tl tr, ftsShape u = .join b (mTop 4) tl tr := fun u h7 h4 => by
+  interval_cases u <;> exact ⟨_, _, _, rfl⟩
+theorem fts_times : ∀ u < 7, 4 ≤ u → mTop 4 + (ftsShape u).hard ≤ TIMES := by decide +kernel
+
+theorem fts_height (p : HTPos) : (wotsLeafAt 0 p).sub.height = p.uLog := by rw [sub_zero p]; exact posULog_nat p
+theorem fts_ask (p : HTPos) (tops : List (Node × Node)) : (ftsCtx p.nat tops).ask = (wotsLeafAt 0 p).sub.ask := by rw [sub_zero p]; rfl
+theorem fts_eq (p : HTPos) (tops : List (Node × Node)) : ftsUp p tops = ctxU (wotsLeafAt 0 p) (ftsCtx p.nat tops) := by
+  unfold ctxU; rw [fts_height p]; rfl
+theorem fts_inj (p : HTPos) (tops : List (Node × Node)) : AskInjAt (ftsUp p tops) (ftsShape p.uLog) p.uLog 0 := by
+  have h := inj_fts (wotsLeafAt 0 p) (sub_zero p)
+  rw [show (posFin p).val = p.nat from rfl, posULog_nat] at h
+  rw [fts_eq p tops]
+  refine inj_ask ?_ h
+  funext k i n a b
+  change (if _ then _ else (ctxOf v0 _).ask k i n a b) = if _ then _ else (ftsCtx p.nat tops).ask k i n a b
+  rw [PkB.ctx_ask, fts_ask p tops]
+
+/-- **`SKIP_K + 1` refused words** among the offers of a few-time top. -/
+theorem many_fts {cr : Nat} (hc : cr < htCarryT 0) : many (accU (skipOK 0) 0 cr) (mTop 4) ≤ ENNReal.ofReal (1 / 2 ^ 56) :=
+  many_gen (by norm_num) hc (by decide)
+
+/-- Twins, short lists and refused words of a few-time top together. -/
+theorem err_fts_all {u cr : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0) (x : ℝ≥0∞) :
+    ENNReal.ofReal (Match.errG (1 / 2 ^ 126) (shp (ftsShape u))) + (x + many (accU (skipOK 0) 0 cr) (mTop 4)) ≤ ENNReal.ofReal eF + x := by
+  refine (add_le_add (ENNReal.ofReal_le_ofReal (errG_fts h4 h7)) (add_le_add_right (many_fts hc) x)).trans (le_of_eq_of_le ?_ (add_le_add_left
+    (ENNReal.ofReal_le_ofReal (show wFts + 1 / 2 ^ 85 + 1 / 2 ^ 56 ≤ eF by unfold eF; linarith [show (1 : ℝ) / 2 ^ 85 + 1 / 2 ^ 56 ≤ 1 / 2 ^ 55 by norm_num])) x))
+  rw [ENNReal.ofReal_add (add_nonneg (by unfold wFts; positivity) (by positivity)) (by positivity)]; ring
+
+/-- **Failure of the joint search of a few-time top**, from any cache that knows no call of the top and no message call of leaf 0. -/
+theorem none_fts (p : HTPos) (tops : List (Node × Node)) {cr : Nat} (hcr : cr < htCarryT 0) {c0 : RCache} (h0 : ∀ k i n a b, c0 ((ftsUp p tops).ask k i n a b) = none)
+    (hq : ∀ h, ∀ q ∈ asked h (fullU (ftsUp p tops) (accU (skipOK 0) 0 cr) (ftsShape p.uLog) p.uLog), c0 q = none) :
+    Pr[fun x => x.1 = none | roRun (fullU (ftsUp p tops) (accU (skipOK 0) 0 cr) (ftsShape p.uLog) p.uLog) c0] ≤
+      ENNReal.ofReal eF + rho (accU (skipOK 0) 0 cr) ^ mTop 4 := by
+  obtain ⟨u4, u7⟩ := uLog_lt p
+  refine le_trans ?_ (err_fts_all u4 u7 hcr _)
+  generalize accU (skipOK 0) 0 cr = A at hq ⊢
+  set w := wotsLeafAt 0 p with hw
+  have e1 : w.sub.shape = ftsShape p.uLog := by rw [sub_zero p]; exact congrArg ftsShape (posULog_nat p)
+  have e2 : w.sub.height = p.uLog := fts_height p
+  have hk : 0 < p.uLog := by omega
+  have nd := once_any w (fts_ask p tops) A
+  rw [e1, e2, ← fts_eq p tops] at nd
+  have hM : ∀ a b, isMsg w ((ftsUp p tops).ask p.uLog 0 0 a b) = true := fun a b => by
+    rw [fts_eq p tops]; exact decide_eq_true ⟨a, b, if_pos e2.symm⟩
+  have hN : ∀ j < p.uLog, ∀ i n a b, isMsg w ((ftsUp p tops).ask j i n a b) = false := fun j hj i n a b => by
+    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b⟩ w a' b' (Eq.trans ?_ e)
+    change _ = if j = p.uLog then _ else (ftsCtx p.nat tops).ask j i n a b
+    rw [if_neg hj.ne, fts_ask p tops]; rfl
+  obtain ⟨f1, f2, f3, _⟩ := okb_sound (ok_fts _ u7 u4).1
+  have hi := fts_inj p tops
+  have hT := fts_times _ u7 u4
+  obtain ⟨b, tl, tr, hj⟩ := fts_shape _ u7 u4
   rw [hj] at nd hi f1 f2 f3 hT hq ⊢
   exact fail_at hk hM hN nd hT hi f1 f2 f3 h0 hq
 

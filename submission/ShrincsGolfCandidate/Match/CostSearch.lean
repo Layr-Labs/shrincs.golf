@@ -4,8 +4,8 @@ import ShrincsGolfCandidate.Match.SignerCaps
 /-!
 # Cost of the real search (`CostSearch.lean`)
 
-`cost_ht3`, `cost_fts`, `cost_key`: moment of the calls of a first search of the top tree (signing and keygen rate) and of a few-time top, in whole calls, for `searchM` and any search
-`Like` it. Both phases and the hard caps are included. Tables: `UnsentTab4.lean`. Trees 0 to 2: `UnsentTab2.lean`.
+`cost_ht3`, `cost_key`: moment of the calls of a first search of the top tree (signing and keygen rate), in whole calls, for `searchM` and any search
+`Like` it. Both phases and the hard caps are included. Tables: `UnsentTab4.lean`. Trees 0 to 2 and the few-time tops are joint searches (`UnsentBudGen.lean`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Signer
@@ -128,7 +128,7 @@ theorem cost_of (hS : Like S') {c : Ctx} {t : Tr} {k x Q R a : Nat} {z : ℝ} (h
     rw [← add_div, div_le_iff₀ s]; exact_mod_cast g4
   linarith
 
-/-! ### The searches of the top tree and of the few-time tops -/
+/-! ### The search of the top tree -/
 
 /-- Left and right part of a whole tree. -/
 def lft : Tr → Tr | .tip r => .tip r | .join _ _ l _ => l
@@ -148,8 +148,7 @@ theorem top_ok {L : List ShrincsGolfCandidate.Match.Cost.Rl} {b i j C : Nat} {t 
     obtain ⟨⟨⟨⟨⟨⟨rfl, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
     exact ⟨n, l, r, rfl, h1, h2, h3, Nat.le_of_ble_eq_true h4, Nat.le_of_ble_eq_true h5, Nat.le_of_ble_eq_true h6⟩
 
-theorem tops : top L 19 26 32 7183 (htShape 3) = true ∧ top L 19 34 34 7991 (ftsShape 4) = true ∧ top L 19 36 36 7991 (ftsShape 5) = true ∧
-    top L 19 38 38 7991 (ftsShape 6) = true ∧ top Lk 19 7 13 7183 (htShape 3) = true := by decide +kernel
+theorem tops : top L 19 26 32 7183 (htShape 3) = true ∧ top Lk 19 7 13 7183 (htShape 3) = true := by decide +kernel
 
 /-- Rate of a budget. -/
 noncomputable def zR (Q : Nat) : ℝ := (2 : ℝ) ^ ((16 : ℝ) / Q)
@@ -196,23 +195,10 @@ theorem cost_ht3 (hS : Like S') (nds : List Node) : Pays S' (ENNReal.ofReal (zR 
   exact sign_one hS tops.1 (ok_ht 3 (by norm_num)).2 (ask_ht 3 0 (by norm_num) (by norm_num) nds) f2 f3 (one_ht' _ _ _) (weak err_ht3 (by norm_num)) r0 (by decide) e0
 
 open Next62.Cost in
-/-- **A few-time top.** -/
-theorem cost_fts (hS : Like S') (s : Nat) (hs : s < 3) (pos : Nat) (tps : List (Node × Node)) :
-    Pays S' (ENNReal.ofReal (zR 3744996)) (ftsCtx pos tps) (ftsShape (4 + s)) (4 + s) ((2 * 2 ^ (4 + s) - 2) + [8600, 10188, 11655].getD s 0) := by
-  obtain ⟨-, p4, p5, p6, -⟩ := tops
-  obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_fts (4 + s) (by omega) (by omega)).1
-  have g := ask_fts pos (4 + s) (by omega) (by omega) tps
-  have o := (ok_fts (4 + s) (by omega) (by omega)).2
-  interval_cases s
-  · exact sign_one hS p4 o g f2 f3 (one_fts' _ _) (weak err_fts4 (by norm_num)) r1 (by decide) e1
-  · exact sign_one hS p5 o g f2 f3 (one_fts' _ _) (weak err_fts5 (by norm_num)) r2 (by decide) e2
-  · exact sign_one hS p6 o g f2 f3 (one_fts' _ _) (weak err_fts6 (by norm_num)) r3 (by decide) e3
-
-open Next62.Cost in
 /-- **The top tree in keygen.** -/
 theorem cost_key (hS : Like S') (nds : List Node) : Pays S' (ENNReal.ofReal (zR 395263)) (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + 8677) := by
   obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht 3 (by norm_num)).1
-  obtain ⟨-, -, -, -, p⟩ := tops
+  obtain ⟨-, p⟩ := tops
   have g := ask_ht 3 0 (by norm_num) (by norm_num) nds
   obtain ⟨-, -, -, -, -, -, -, -, h5, h6⟩ := top_ok p
   exact cost_of hS (ok_ht 3 (by norm_num)).2 g.1 g.2 f2 f3 (one_ht' _ _ _) (zR_one _) (zR_pow (by norm_num)) h5 h6 (weak err_ht3 (by norm_num))

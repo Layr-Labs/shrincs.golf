@@ -85,7 +85,7 @@ noncomputable def joinS (a : Free → TimeN → BitVec 256) (b : Low → TimeN �
 theorem joinS_self (sr : SrchTab) : joinS (fun x => sr x.1) (fun x => sr x.1) = sr := by funext x; unfold joinS; split_ifs <;> rfl
 theorem joinS_free (a : Free → TimeN → BitVec 256) (b : Low → TimeN → BitVec 256) {x : STree} (h : x.up = none) : joinS a b x = a ⟨x, h⟩ := dif_pos h
 theorem joinS_low (a : Free → TimeN → BitVec 256) (b : Low → TimeN → BitVec 256) {x : STree} (h : ¬ x.up = none) : joinS a b x = b ⟨x, h⟩ := dif_neg h
-theorem sub_low {w : WotsLeaf} (h : w.l.val ≠ 0) : ¬ w.sub.up = none := by rw [up_sub h]; exact Option.some_ne_none _
+theorem sub_low (w : WotsLeaf) : ¬ w.sub.up = none := by rw [up_sub]; exact Option.some_ne_none _
 theorem l3_join (a : Free → TimeN → BitVec 256) (b b' : Low → TimeN → BitVec 256) : l3CarryOf (joinS a b) = l3CarryOf (joinS a b') := by
   unfold l3CarryOf; rw [joinS_free a b up_top, joinS_free a b' up_top]
 
@@ -100,8 +100,8 @@ theorem pr_comp {A B : Type} [Finite A] [Fintype (A → BitVec 256)] [Fintype (B
   exact pr_part ((Equiv.piEquivPiSubtypeProd (fun x => x ∈ Set.range e) fun _ => BitVec 256).trans
     (Equiv.prodCongr (Equiv.arrowCongr (Equiv.ofInjective e he).symm (Equiv.refl (BitVec 256))) (Equiv.refl _))) P
 
-theorem unsent_pr (w : WotsLeaf) (h0 : w.l.val ≠ 0) [Fintype (TimeN → BitVec 256)] : pr (fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none) ≤ pF w.l.val :=
-  (pr_unif (A := TimeN → BitVec 256) _).symm.le.trans (unsent_le w h0)
+theorem unsent_pr (w : WotsLeaf) [Fintype (TimeN → BitVec 256)] : pr (fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none) ≤ pF w.l.val :=
+  (pr_unif (A := TimeN → BitVec 256) _).symm.le.trans (unsent_le w)
 
 section
 variable (D : Finset Query) (a : Free → TimeN → BitVec 256)
@@ -117,33 +117,18 @@ def ownH (w : WotsLeaf) : Hi D → Prop
 
 theorem reads_H {w : WotsLeaf} {g g' : Hi D → BitVec 256} (h : ∀ x, ownH D w x → g x = g' x) : wordsH D a g w = wordsH D a g' w := by
   unfold wordsH
-  by_cases h0 : w.l.val = 0
-  · rw [SignU.wordsOf_zero _ _ h0, SignU.wordsOf_zero _ _ h0]
-    exact congrArg (searchRaw w.l.val) (funext fun c => h (.inr (.inl (w, ctrN c))) rfl)
-  · rw [SignU.wordsOf_up _ _ h0, SignU.wordsOf_up _ _ h0, joinS_low _ _ (sub_low h0), joinS_low _ _ (sub_low h0)]
-    have e : (fun i => g (.inl (⟨w.sub, sub_low h0⟩, i))) = fun i => g' (.inl (⟨w.sub, sub_low h0⟩, i)) := funext fun i => h (.inl (⟨w.sub, sub_low h0⟩, i)) (up_sub h0)
-    rw [e]
+  rw [SignU.wordsOf_up, SignU.wordsOf_up, joinS_low _ _ (sub_low w), joinS_low _ _ (sub_low w)]
+  have e : (fun i => g (.inl (⟨w.sub, sub_low w⟩, i))) = fun i => g' (.inl (⟨w.sub, sub_low w⟩, i)) := funext fun i => h (.inl (⟨w.sub, sub_low w⟩, i)) (up_sub w)
+  rw [e]
 
 theorem fail_H [Fintype Low] [Fintype WotsLeaf] (w : WotsLeaf) : pr (fun g : Hi D → BitVec 256 => wordsH D a g w = none) ≤ pF w.l.val := by
-  by_cases h0 : w.l.val = 0
-  · let qs : List (Hi D) := (List.range' 0 (htMaxCtr 0)).map fun c => .inr (.inl (w, ctrN c))
-    have hm : htMaxCtr 0 < 2 ^ 24 := by decide
-    have hq : qs.Nodup := List.Nodup.map_on (fun x hx y hy e => by
-      rw [List.mem_range'_1] at hx hy
-      have e : x % 2 ^ 24 = y % 2 ^ 24 := congrArg Fin.val (Prod.ext_iff.1 (Sum.inl.inj (Sum.inr.inj e))).2
-      rwa [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at e) List.nodup_range'
-    refine (pr_mono fun g hg => ?_).trans ((miss_le qs hq (by rw [List.length_map, List.length_range'])).trans_eq (by rw [h0]))
-    unfold wordsH at hg
-    rw [SignU.wordsOf_zero _ _ h0, h0] at hg
-    have := (searchV_none _ _ _ _ _ _).1 hg
-    rw [List.map_map]; exact this
-  · have : Finite (TimeN → BitVec 256) := by have := finite_bitVec256; infer_instance
-    let F : Fintype (TimeN → BitVec 256) := Fintype.ofFinite _
-    have e := pr_comp (A := Hi D) (fun i : TimeN => .inl (⟨w.sub, sub_low h0⟩, i)) (fun i j e => (Prod.ext_iff.1 (Sum.inl.inj e)).2) fun f => pairU (skipOK w.l.val) (stream f) w = none
-    refine le_trans (le_of_eq ?_) (e.le.trans (unsent_pr w h0))
-    refine congrArg pr (funext fun g => propext ?_)
-    unfold wordsH
-    rw [SignU.wordsOf_up _ _ h0, joinS_low _ _ (sub_low h0), Option.map_eq_none_iff, ← Option.not_isSome_iff_eq_none, wordU_isSome, Option.not_isSome_iff_eq_none]
+  have : Finite (TimeN → BitVec 256) := by have := finite_bitVec256; infer_instance
+  let F : Fintype (TimeN → BitVec 256) := Fintype.ofFinite _
+  have e := pr_comp (A := Hi D) (fun i : TimeN => .inl (⟨w.sub, sub_low w⟩, i)) (fun i j e => (Prod.ext_iff.1 (Sum.inl.inj e)).2) fun f => pairU (skipOK w.l.val) (stream f) w = none
+  refine le_trans (le_of_eq ?_) (e.le.trans (unsent_pr w))
+  refine congrArg pr (funext fun g => propext ?_)
+  unfold wordsH
+  rw [SignU.wordsOf_up, joinS_low _ _ (sub_low w), Option.map_eq_none_iff, ← Option.not_isSome_iff_eq_none, wordU_isSome, Option.not_isSome_iff_eq_none]
 end
 
 section

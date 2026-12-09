@@ -14,14 +14,8 @@ open ShrincsGolfCandidate.S2795.Sheet (coef FS prf slot LD)
 /-! ### Trees and codes -/
 /-- `Pos.tree_full`; matched siblings also need whole pairs of leaves below every nonce node. -/
 theorem tree_full : ∀ l < 4, deep l % 2 = 0 ∧ deep l / 2 + (N l - deep l) = 2 ^ (ht l - 1) ∧ N l % 4 = 0 := by decide +kernel
-/-- `Sheet.counts`; words without the rule have 7 absorbing digits below `fM l`. -/
+/-- `Sheet.counts`. The words that the signer takes (`NS`, rule `FoldOK` of `midout_1blk`) are counted in `BudCode.skip_rows`. -/
 theorem counts : ∀ l < 4, coef (w l) (L l) (V l) = NX l := by decide +kernel
-/-- Number of folded pairs (`foldM`). -/
-def fM (l : Nat) : Nat := (L l - 7 + 1) / 2
-/-- Words of 7 digits below `m` and `n` digits below `w` with digit sum `v`. -/
-def coef2 (m w n v : Nat) : Nat := ((2^(160*m) - 1) / (2^160 - 1)) ^ 7 * ((2^(160*w) - 1) / (2^160 - 1)) ^ n / 2^(160*v) % 2^160
-theorem rule_counts : ∀ l < 4, fM l < w l - 1 ∧ ((List.range 3).map fun j => (L l - 7).choose j * coef2 (fM l) (w l - 1) (L l - 7 - j) (V l - j*(w l - 1))).sum + NS l =
-  ((List.range 3).map fun j => (L l).choose j * coef (w l - 1) (L l - j) (V l - j*(w l - 1))).sum := by decide +kernel
 def KH : Nat := 2^24 / A
 /-- `Sheet.carries`, `BudVSkip.carry_room`, `RedBillMass.wots_numbers` -/
 theorem carries : ∀ l < 4, 0 < CT l * NX l ∧ CT l * NX l ≤ A * 2^120 ∧ A * 2^120 < (CT l + 1) * NX l ∧ KH * CT l * NX l < 2^144 - 1 := by decide +kernel
@@ -52,15 +46,15 @@ theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+52 ∧ RAW + W
 theorem acc_nat : 2^RAW * base * 47^12 * (Q2 * K_MSG) = Z * (2^52 * 173 * 167 * 47^12 * 143) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
 
 /-! ### Size -/
-/-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
-theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, A * 2^120 ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
+/-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits and one of `k_top = 3` values. -/
+theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ 3 * T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, A * 2^120 ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
 /-- Bits that the path of tree `i` leaves out. -/
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, the path nodes sent in full width less the matched bits (8, 9, 8, and 7 of layer 3), the few-time top, carried remainders. -/
 def rawBits : Nat := 97 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
   TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
-/-- Radices of the small part: guard, 132 chain values, 36 nodes, counters, nonces, top digits. -/
-def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * CR 0 * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
+/-- Radices of the small part: guard, 132 chain values, 36 nodes, nonces, top digits. No counter is sent. -/
+def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
 /-- **Size** -/
 theorem wire : 2^rawBits * small ≤ 2^(8*SZ) := by decide +kernel
 /-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
@@ -69,11 +63,12 @@ theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 �
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 47) + (9+10+9+9) + 4*2 + (V 0+V 1+V 2+V 3)
+/-- Digest, few-time part, Merkle paths, one-block leaves, chains, and the `k_top = 3` tries of the top check. -/
+def verifyCalls : Nat := 1 + (40 + 37 + 12*34 + 47) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3) + 3
 /-- **Verify calls** -/
 theorem verify : verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 2) + prf (N l) + (N l - 2)
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1) + prf (N l) + (N l - 2)
 def keygen : Nat := tree 3 + 1
 
 /-! ### Charges per hash call -/

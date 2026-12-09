@@ -157,9 +157,7 @@ theorem msg_hidden (hc : SignedConsistent sd sw) (f : WotsLeaf) {n : Nat} (hn : 
   by_cases h0 : sw f = none
   · have hp : ¬ Pub sd sw f.sub := fun h => by have := (PkE.pub_sub hc f).1 h; rw [h0] at this; cases this
     refine (probEvent_mono fun w _ h => ?_).trans (two_hidden hp p.1 p.2)
-    have h := h.2
-    split_ifs at h
-    exacts [topA_inputs h, msgA_inputs hn h]
+    exact msgA_inputs hn h.2
   · rw [probEvent_eq_zero_iff.2 fun w _ h => h0 h.1]; exact bot_le
 
 /-! ### A hit in a hidden search -/
@@ -262,15 +260,12 @@ theorem wots_price (raw : CtrTab) (hc : SignedConsistent sd sw) (f : WotsLeaf) {
     · rw [probEvent_eq_zero_iff.2 fun y _ h => by obtain ⟨_, h, _⟩ := h; cases h]; exact bot_le
     · refine (probEvent_mono fun y _ h => ?_).trans (mass_mW f.l.isLt (auth0CarryOf w.vals f) ds)
       obtain ⟨ds', e, h⟩ := h; rwa [Option.some.inj e]
-  · rintro y w hu ⟨ds, h, -⟩
-    by_cases h0 : f.l.val = 0
-    · have e : f.sub.up = none := by unfold WotsLeaf.sub; rw [dif_pos h0]; exact up_fts _
-      rw [e] at hu; cases hu
-    · rw [pairA_some (up_sub h0), ← wordU_isSome]
-      unfold CWords.words wordsOf at h
-      rw [if_neg h0, Option.map_map] at h
-      obtain ⟨_, h, -⟩ := Option.map_eq_some_iff.1 h
-      rw [h]; rfl
+  · rintro y w - ⟨ds, h, -⟩
+    rw [pairA_some (up_sub f), ← wordU_isSome]
+    unfold CWords.words wordsOf at h
+    rw [Option.map_map] at h
+    obtain ⟨_, h, -⟩ := Option.map_eq_some_iff.1 h
+    rw [h]; rfl
 
 /-- B5. Counter hash, public root, keys, and calls that mean nothing. -/
 theorem other_price (raw : CtrTab) (_hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : frame q = none) (h' : nodeFrame q = none) :

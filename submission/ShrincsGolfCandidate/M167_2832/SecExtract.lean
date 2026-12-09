@@ -76,97 +76,71 @@ theorem htChainM_backward {h : Hash} {v : CircuitVals}
     simp only [site, parents, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
     exact ⟨hxs, hpd _ (by simp [site, parents])⟩
 
-private def cntInRange (s1a s1b base len : Nat) : Nat :=
-  (if base ≤ s1a ∧ s1a < base + len then 1 else 0) +
-  (if base ≤ s1b ∧ s1b < base + len then 1 else 0)
-
-private theorem cntInRange_le {s1a s1b : Nat} (hne : s1a ≠ s1b) (base len : Nat) :
-    cntInRange s1a s1b base len ≤ len := by
-  unfold cntInRange
-  by_cases h0 : len = 0
-  · subst h0; simp
-  · by_cases h1 : len = 1
-    · subst h1; split_ifs <;> omega
-    · split_ifs <;> omega
-
-private theorem step1Before_le {s1a s1b : Nat} (hne : s1a ≠ s1b) (c : Nat) :
-    cntInRange s1a s1b 0 c ≤ c := cntInRange_le hne 0 c
-
 theorem htVerifyChainsM_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw)
     (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (lf : Fin (2 ^ htHeight l.val))
     (wdigs : WotsDigits) (hval : wotsValid l.val wdigs) (p : ParsedSig) (chainOff : Nat) :
-    let s1a := step1Idx l.val wdigs
-    let s1b := step1Idx2 l.val wdigs
+    let s1i0 := step1Idx0 l.val wdigs
+    let s1i1 := step1Idx1 l.val wdigs
     ∀ rem c off acc,
       c + rem = htL l.val →
-      off = chainOff + (c - cntInRange s1a s1b 0 c) →
-      evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1a s1b chainOff wdigs p rem c off acc) =
+      off = chainOff + (if c ≤ s1i0 then c else if c ≤ s1i1 then c - 1 else c - 2) →
+      evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1i0 s1i1 chainOff wdigs p rem c off acc) =
         (List.finRange (htL l.val)).map (fun ci => labelNode v (htChainLabel l tr lf ci (htW l.val - 1) le_rfl)) →
       (∀ ci : Fin (htL l.val), Disclosed sd sw (htChainLabel l tr lf ci (htW l.val - 1) le_rfl)) →
       ∀ ci : Fin (htL l.val), c ≤ ci.val →
         let mid :=
-          if ci.val = s1a then
-            if hly : htStep1Off l.val < N_STEP1 then p.step1 ⟨htStep1Off l.val, hly⟩ else 0
-          else if ci.val = s1b then
-            if hly : htStep1Off l.val + 1 < N_STEP1 then p.step1 ⟨htStep1Off l.val + 1, hly⟩ else 0
-          else if h : chainOff + (ci.val - cntInRange s1a s1b 0 ci.val) < N_CHAINS then
-            p.chains ⟨chainOff + (ci.val - cntInRange s1a s1b 0 ci.val), h⟩ else 0
+          if ci.val = s1i0 then p.step1 ⟨1 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩
+          else if ci.val = s1i1 then p.step1 ⟨2 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩
+          else if h : chainOff + (if ci.val < s1i0 then ci.val else if ci.val < s1i1 then ci.val - 1 else ci.val - 2) < N_CHAINS then
+            p.chains ⟨chainOff + (if ci.val < s1i0 then ci.val else if ci.val < s1i1 then ci.val - 1 else ci.val - 2), h⟩ else 0
         mid = labelNode v (htChainLabel l tr lf ci ((htW l.val - 1) - wotsNat wdigs ci.val) (Nat.sub_le _ _)) ∧
         Disclosed sd sw (htChainLabel l tr lf ci ((htW l.val - 1) - wotsNat wdigs ci.val) (Nat.sub_le _ _)) := by
   dsimp only
-  let s1a := step1Idx l.val wdigs
-  let s1b := step1Idx2 l.val wdigs
-  have hne : s1a ≠ s1b := step1Idx_ne_step1Idx2 l.val wdigs
+  let s1i0 := step1Idx0 l.val wdigs
+  let s1i1 := step1Idx1 l.val wdigs
+  have hs01 : s1i0 < s1i1 := step1Idx0_lt_step1Idx1 l.val wdigs
   intro rem
   induction rem with
   | zero => intro c _ _ hcr _ _ _ ci hci; omega
   | succ rem ih =>
     intro c off acc hcr hoff heq hdisc
     have hcLt : c < htL l.val := by omega
+    have hly1 : 1 + 2 * l.val < N_STEP1 := by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega
+    have hly2 : 2 + 2 * l.val < N_STEP1 := by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega
     simp only [htVerifyChainsM, evalWithAnswerFn_bind] at heq
-    let midC :=
-      if c = s1a then
-        if hly : htStep1Off l.val < N_STEP1 then p.step1 ⟨htStep1Off l.val, hly⟩ else 0
-      else if c = s1b then
-        if hly : htStep1Off l.val + 1 < N_STEP1 then p.step1 ⟨htStep1Off l.val + 1, hly⟩ else 0
+    let midC := if c = s1i0 then p.step1 ⟨1 + 2 * l.val, hly1⟩
+      else if c = s1i1 then p.step1 ⟨2 + 2 * l.val, hly2⟩
       else if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0
-    let off' := if c = s1a then off else if c = s1b then off else off + 1
-    have hpairEq : (if c = s1a then (if hly : htStep1Off l.val < N_STEP1 then p.step1 ⟨htStep1Off l.val, hly⟩ else 0, off)
-        else if c = s1b then (if hly : htStep1Off l.val + 1 < N_STEP1 then p.step1 ⟨htStep1Off l.val + 1, hly⟩ else 0, off)
+    let off' := if c = s1i0 then off else if c = s1i1 then off else off + 1
+    have hpairEq : (if c = s1i0 then (if hly : 1 + 2 * l.val < N_STEP1 then p.step1 ⟨1 + 2 * l.val, hly⟩ else 0, off)
+        else if c = s1i1 then (if hly : 2 + 2 * l.val < N_STEP1 then p.step1 ⟨2 + 2 * l.val, hly⟩ else 0, off)
         else (if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0, off + 1)) = (midC, off') := by
       dsimp only [midC, off']; split_ifs <;> simp
     rw [hpairEq] at heq
-    have hoff' : off' = chainOff + ((c + 1) - cntInRange s1a s1b 0 (c + 1)) := by
-      have hleC := step1Before_le hne c
-      dsimp only [off']; rw [hoff]; unfold cntInRange at hleC ⊢
-      by_cases ha : c = s1a
-      · rw [if_pos ha]; split_ifs <;> omega
-      · rw [if_neg ha]
-        by_cases hb : c = s1b
-        · rw [if_pos hb]; split_ifs <;> omega
-        · rw [if_neg hb]; split_ifs <;> omega
+    have hoff' : off' = chainOff + (if c + 1 ≤ s1i0 then c + 1 else if c + 1 ≤ s1i1 then c + 1 - 1 else c + 1 - 2) := by
+      dsimp only [off']; rw [hoff]; split_ifs <;> omega
     have hrest := ih (c + 1) off' _ (by omega) hoff' heq hdisc
     have hlenAll : ∀ r' c' o' a',
-        (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1a s1b chainOff wdigs p r' c' o' a')).length =
+        (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1i0 s1i1 chainOff wdigs p r' c' o' a')).length =
           a'.length + r' := by
       intro r'; induction r' with
       | zero => intro _ _ a'; simp [htVerifyChainsM]
       | succ r' ihr =>
         intro c' o' a'; simp only [htVerifyChainsM, evalWithAnswerFn_bind, ihr]; simp; omega
     have hpref : ∀ r' c' o' a',
-        (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1a s1b chainOff wdigs p r' c' o' a')).take a'.length =
+        (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1i0 s1i1 chainOff wdigs p r' c' o' a')).take a'.length =
           a'.reverse := by
       intro r'; induction r' with
       | zero => intro _ _ a'; simp [htVerifyChainsM]
       | succ r' ihr =>
         intro c' o' a'
         simp only [htVerifyChainsM, evalWithAnswerFn_bind]
-        let pr := if c' = s1a then
-            (if hly : htStep1Off l.val < N_STEP1 then p.step1 ⟨htStep1Off l.val, hly⟩ else 0, o')
-          else if c' = s1b then
-            (if hly : htStep1Off l.val + 1 < N_STEP1 then p.step1 ⟨htStep1Off l.val + 1, hly⟩ else 0, o')
+        let pr := if c' = s1i0 then
+            (if hly : 1 + 2 * l.val < N_STEP1 then p.step1 ⟨1 + 2 * l.val, hly⟩ else 0, o')
+          else if c' = s1i1 then
+            (if hly : 2 + 2 * l.val < N_STEP1 then p.step1 ⟨2 + 2 * l.val, hly⟩ else 0, o')
           else
             (if h : o' < N_CHAINS then p.chains ⟨o', h⟩ else 0, o' + 1)
         let nxt := evalWithAnswerFn h (htChainM l.val tr.val lf.val c'
@@ -186,7 +160,7 @@ theorem htVerifyChainsM_backward {h : Hash} {v : CircuitVals}
       let nxt := evalWithAnswerFn h (htChainM l.val tr.val lf.val c
         ((htW l.val - 1) - wotsNat wdigs c) (wotsNat wdigs c) midC)
       have htk := hpref rem (c + 1) off' (nxt :: acc)
-      change (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1a s1b chainOff wdigs p rem (c + 1) off' (nxt :: acc))).take (nxt :: acc).length = (nxt :: acc).reverse at htk
+      change (evalWithAnswerFn h (htVerifyChainsM l.val tr.val lf.val s1i0 s1i1 chainOff wdigs p rem (c + 1) off' (nxt :: acc))).take (nxt :: acc).length = (nxt :: acc).reverse at htk
       rw [heq] at htk
       have hgc := congrArg (fun xs => xs.getD c 0) htk
       rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD] at hgc
@@ -209,13 +183,21 @@ theorem htVerifyChainsM_backward {h : Hash} {v : CircuitVals}
     by_cases hEq : ci.val = c
     · have hciFin : ci = ⟨c, hcLt⟩ := Fin.ext hEq
       subst hciFin
-      have hmidEq : (if c = s1a then
-            if hly : htStep1Off l.val < N_STEP1 then p.step1 ⟨htStep1Off l.val, hly⟩ else 0
-          else if c = s1b then
-            if hly : htStep1Off l.val + 1 < N_STEP1 then p.step1 ⟨htStep1Off l.val + 1, hly⟩ else 0
-          else if h : chainOff + (c - cntInRange s1a s1b 0 c) < N_CHAINS then
-            p.chains ⟨chainOff + (c - cntInRange s1a s1b 0 c), h⟩ else 0) = midC := by
+      have hmidEq : (if c = s1i0 then p.step1 ⟨1 + 2 * l.val, hly1⟩
+          else if c = s1i1 then p.step1 ⟨2 + 2 * l.val, hly2⟩
+          else if h : chainOff + (if c < s1i0 then c else if c < s1i1 then c - 1 else c - 2) < N_CHAINS then
+            p.chains ⟨chainOff + (if c < s1i0 then c else if c < s1i1 then c - 1 else c - 2), h⟩ else 0) = midC := by
         dsimp only [midC]; rw [hoff]
+        by_cases hcs0 : c = s1i0
+        · rw [if_pos hcs0, if_pos hcs0]
+        · rw [if_neg hcs0, if_neg hcs0]
+          by_cases hcs1 : c = s1i1
+          · rw [if_pos hcs1, if_pos hcs1]
+          · rw [if_neg hcs1, if_neg hcs1]
+            have heqIdx : (if c < s1i0 then c else if c < s1i1 then c - 1 else c - 2) =
+                (if c ≤ s1i0 then c else if c ≤ s1i1 then c - 1 else c - 2) := by
+              split_ifs <;> omega
+            simp only [heqIdx]; rfl
       rw [hmidEq]; exact hcBack
     · exact hrest ci (by omega)
 
@@ -223,7 +205,7 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw)
     (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (authList : List Node)
-    (lf : Fin (2 ^ htHeight l.val)) :
+    (lf : Fin (2 ^ htHeight l.val)) (hlfN : lf.val < htN l.val) :
     ∀ rem k (hkr : k + rem < htHeight l.val) (cur : Node) (lastRaw : BitVec 256),
       (evalWithAnswerFn h (htVerifyClimbM l.val tr.val authList rem k (lf.val / 2 ^ k) cur lastRaw)).1 =
         labelNode v (.inr (htTreeLabel l tr (k + rem) (lf.val / 2 ^ (k + rem)) (Nat.le_of_lt hkr) (by
@@ -284,7 +266,7 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
     have hsiteEq : htTreeLabel l tr (k + 1) (lf.val / 2 ^ (k + 1)) (by omega) hidxLt' = site := rfl
     rw [hsiteEq] at hnxtEq
     have hfr : frame (wireH l.val tr.val (lf.val / 2 ^ (k + 1)) k left right) = some (site, [left, right]) :=
-      frame_siteQuery site [left, right] rfl
+      frame_siteQuery site [left, right] (by simp [site, parents_length_htH])
     have hne : site ≠ topRootSite := by
       intro hc
       have hl3 : l.val = 3 := by
@@ -300,15 +282,18 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
       change merkleNodeOf (htNodeExtra l.val k) _ = labelNode v (.inr site)
       exact hnxtEq
     obtain ⟨hxs, hpd⟩ := hrun.circuitBind _ site [left, right] hfr hmatch
+    have hnotpad : ¬ (htN l.val ≤ (lf.val / 2 ^ (k + 1)) * 2 ^ (k + 1)) := by
+      have hdm : lf.val / 2 ^ (k + 1) * 2 ^ (k + 1) ≤ lf.val := Nat.div_mul_le_self lf.val (2 ^ (k + 1))
+      omega
     have h21 : 2 * (lf.val / 2 ^ (k + 1)) + 1 < 2 ^ (htHeight l.val - k) := by
       have haux : ∀ a b : Nat, a < b → 2 * a + 1 < 2 * b := by omega
       rw [show htHeight l.val - k = (htHeight l.val - 1 - k) + 1 by omega, pow_succ' 2 (htHeight l.val - 1 - k)]
       exact haux _ _ hidxLt
     have hp0 := hpd (.inr (htTreeLabel l tr k (2 * (lf.val / 2 ^ (k + 1))) (by omega) (Nat.lt_of_succ_lt h21)))
-      (by simp [site, parents])
+      (by simp [site, parents, hnotpad])
     have hp1 := hpd (.inr (htTreeLabel l tr k (2 * (lf.val / 2 ^ (k + 1)) + 1) (by omega) h21))
-      (by simp [site, parents])
-    simp only [site, parents, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
+      (by simp [site, parents, hnotpad])
+    simp only [site, parents, if_neg hnotpad, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
     have h2m : 2 * (lf.val / 2 ^ (k + 1)) = 2 * ((lf.val / 2 ^ k) / 2) := by rw [← hdiv]
     have hlfKLt : lf.val / 2 ^ k < 2 ^ (htHeight l.val - k) := by
       rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, Nat.sub_add_cancel (by omega)]; exact lf.isLt
@@ -340,12 +325,18 @@ theorem htVerifyClimbM_backward {h : Hash} {v : CircuitVals}
     | succ j' =>
       simpa only [show k + (j' + 1) = k + 1 + j' by omega] using hrest j' (by omega)
 
-/-- Extract the top L3 root step (`k = 8` of `htVerifyClimbM 3 0`) from `pkRootOf finalRaw = pkRootOf (v.av topRootSite)`. -/
+/-- Extract the top L3 root step (`k = 8`, `b_omit_top = 1`) from
+    `pkRootOf (htNodeVal h 3 0 0 8 left8 right8) = pkRootOf (v.av topRootSite)`. -/
 private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw) (authList : List Node)
-    (lf3 : Fin (2 ^ htHeight 3)) (leafM : Node)
-    (hpk : pkRootOf (evalWithAnswerFn h (htVerifyClimbM 3 0 authList 9 0 lf3.val leafM 0)).2 =
+    (lf3 : Fin (2 ^ htHeight 3)) (hlfN : lf3.val < htN 3) (leafM topSib : Node)
+    (hpk :
+      let cur8 := (evalWithAnswerFn h (htVerifyClimbM 3 0 authList 8 0 lf3.val leafM 0)).1
+      let topBit := (lf3.val / 256) % 2
+      pkRootOf (htNodeVal h 3 0 0 8
+        (if topBit = 0 then cur8 else topSib)
+        (if topBit = 0 then topSib else cur8)) =
       pkRootOf (v.av topRootSite)) :
     leafM = labelNode v (.inr (.htLeaf ⟨3, by decide⟩ ⟨0, by decide⟩ lf3)) ∧
     Disclosed sd sw (.inr (.htLeaf ⟨3, by decide⟩ ⟨0, by decide⟩ lf3)) ∧
@@ -354,61 +345,31 @@ private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
     (∀ j : Fin 7, authList.getD (j.val + 1) 0 = labelNode v (.inr (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩
       (j.val + 1) (siblingIdx (lf3.val / 2 ^ (j.val + 1))) (by have := j.isLt; simp [htHeight]; omega)
       (htMidSib_lt (l := 3) (by decide) lf3.isLt (by simp [htMidAuthLen]))))) ∧
-    authList.getD 8 0 = (if lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site)) := by
-  have hsplit : ∀ (rem : Nat) (k idx : Nat) (cur : Node) (lr : BitVec 256),
-      evalWithAnswerFn h (htVerifyClimbM 3 0 authList (rem + 1) k idx cur lr) =
-        let c' := (evalWithAnswerFn h (htVerifyClimbM 3 0 authList rem k idx cur lr)).1
-        let idx' := idx / 2 ^ rem
-        let sib := authList.getD (k + rem) 0
-        let left := if idx' % 2 = 0 then c' else sib
-        let right := if idx' % 2 = 0 then sib else c'
-        let hv := htNodeVal h 3 0 (idx' / 2) (k + rem) left right
-        (merkleNodeOf (htNodeExtra 3 (k + rem)) hv, hv) := by
-    intro rem; induction rem with
-    | zero =>
-      intro k idx cur lr
-      dsimp only
-      rw [pow_zero, Nat.div_one]
-      simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM, evalWithAnswerFn_pure, Nat.add_zero]
-    | succ rem ih =>
-      intro k idx cur lr
-      let sib0 := authList.getD k 0
-      let left0 := if idx % 2 = 0 then cur else sib0
-      let right0 := if idx % 2 = 0 then sib0 else cur
-      let hv0 := htNodeVal h 3 0 (idx / 2) k left0 right0
-      have hstep : ∀ n, evalWithAnswerFn h (htVerifyClimbM 3 0 authList (n + 1) k idx cur lr) =
-          evalWithAnswerFn h (htVerifyClimbM 3 0 authList n (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra 3 k) hv0) hv0) := by
-        intro n; simp only [htVerifyClimbM, evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM]; rfl
-      rw [hstep (rem + 1), ih (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra 3 k) hv0) hv0, hstep rem]
-      dsimp only
-      have hdiv1 : idx / 2 / 2 ^ rem = idx / 2 ^ (rem + 1) := by
-        rw [Nat.div_div_eq_div_mul, ← pow_succ']
-      rw [hdiv1, show k + 1 + rem = k + (rem + 1) by omega]
-  have hsp8 := hsplit 8 0 lf3.val leafM 0
-  rw [hsp8] at hpk; dsimp only at hpk
+    topSib = (if lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site)) := by
+  dsimp only at hpk
   let cur8 := (evalWithAnswerFn h (htVerifyClimbM 3 0 authList 8 0 lf3.val leafM 0)).1
-  let sib8 := authList.getD 8 0
-  have hdiv256 : lf3.val / 2 ^ 8 / 2 = 0 := by have := lf3.isLt; simp [htHeight] at this; omega
-  let left8 := if (lf3.val / 2 ^ 8) % 2 = 0 then cur8 else sib8
-  let right8 := if (lf3.val / 2 ^ 8) % 2 = 0 then sib8 else cur8
+  let left8 := if (lf3.val / 256) % 2 = 0 then cur8 else topSib
+  let right8 := if (lf3.val / 256) % 2 = 0 then topSib else cur8
   have hfr : frame (wireH 3 0 0 8 left8 right8) = some (topRootSite, [left8, right8]) :=
-    frame_siteQuery topRootSite [left8, right8] rfl
+    frame_siteQuery topRootSite [left8, right8] (by simp [topRootSite, parents_length_htH])
   have hmatch : matchesSite v topRootSite (h (wireH 3 0 0 8 left8 right8)) := by
     unfold matchesSite; rw [if_pos rfl]
-    rw [hdiv256, Nat.zero_add] at hpk
-    exact hpk
+    have h0 : htNodeVal h 3 0 0 8 left8 right8 = h (wireH 3 0 0 8 left8 right8) := by
+      unfold htNodeVal; simp [htNodeExtra, htHeight]
+    rw [← h0]; exact hpk
   obtain ⟨hxs, _⟩ := hrun.circuitBind _ topRootSite [left8, right8] hfr hmatch
-  simp only [topRootSite, parents, htTreeLabel, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
+  have hnotpadTop : ¬ (htN 3 ≤ 0 * 2 ^ (8 + 1)) := by decide
+  simp only [topRootSite, parents, if_neg hnotpadTop, htTreeLabel, List.map_cons, List.map_nil, List.cons.injEq, and_true] at hxs
   have hbit : lf3.val / 256 = 0 ∨ lf3.val / 256 = 1 := by have := lf3.isLt; simp [htHeight] at this; omega
   have hcur8 : cur8 = labelNode v (.inr (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (lf3.val / 2 ^ 8) (by decide)
       (by have := lf3.isLt; simp [htHeight] at this ⊢; omega))) ∧
       Disclosed sd sw (.inr (htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (lf3.val / 2 ^ 8) (by decide)
       (by have := lf3.isLt; simp [htHeight] at this ⊢; omega))) ∧
-      sib8 = if lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site) := by
+      topSib = if lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site) := by
     rcases hbit with hb0 | hb1
-    · have hmod : (lf3.val / 2 ^ 8) % 2 = 0 := by change (lf3.val / 256) % 2 = 0; rw [hb0]
-      have hL : left8 = cur8 := by change (if (lf3.val / 2 ^ 8) % 2 = 0 then cur8 else sib8) = cur8; rw [if_pos hmod]
-      have hR : right8 = sib8 := by change (if (lf3.val / 2 ^ 8) % 2 = 0 then sib8 else cur8) = sib8; rw [if_pos hmod]
+    · have hmod : (lf3.val / 256) % 2 = 0 := by rw [hb0]
+      have hL : left8 = cur8 := by change (if (lf3.val / 256) % 2 = 0 then cur8 else topSib) = cur8; rw [if_pos hmod]
+      have hR : right8 = topSib := by change (if (lf3.val / 256) % 2 = 0 then topSib else cur8) = topSib; rw [if_pos hmod]
       rw [hL, hR] at hxs
       have h8Eq : htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (lf3.val / 2 ^ 8) (by decide)
           (by have := lf3.isLt; simp [htHeight] at this ⊢; omega) = l3Top0Site := by
@@ -416,9 +377,9 @@ private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
         congr 1; exact Fin.ext (by change lf3.val / 256 = 0; exact hb0)
       rw [h8Eq, if_pos hb0]
       exact ⟨hxs.1, disclosed_l3Top0Site sd sw, hxs.2⟩
-    · have hmod : (lf3.val / 2 ^ 8) % 2 ≠ 0 := by change (lf3.val / 256) % 2 ≠ 0; rw [hb1]; decide
-      have hL : left8 = sib8 := by change (if (lf3.val / 2 ^ 8) % 2 = 0 then cur8 else sib8) = sib8; rw [if_neg hmod]
-      have hR : right8 = cur8 := by change (if (lf3.val / 2 ^ 8) % 2 = 0 then sib8 else cur8) = cur8; rw [if_neg hmod]
+    · have hmod : (lf3.val / 256) % 2 ≠ 0 := by rw [hb1]; decide
+      have hL : left8 = topSib := by change (if (lf3.val / 256) % 2 = 0 then cur8 else topSib) = topSib; rw [if_neg hmod]
+      have hR : right8 = cur8 := by change (if (lf3.val / 256) % 2 = 0 then topSib else cur8) = cur8; rw [if_neg hmod]
       rw [hL, hR] at hxs
       have h8Eq : htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (lf3.val / 2 ^ 8) (by decide)
           (by have := lf3.isLt; simp [htHeight] at this ⊢; omega) = l3Top1Site := by
@@ -426,7 +387,7 @@ private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
         congr 1; exact Fin.ext (by change lf3.val / 256 = 1; exact hb1)
       rw [h8Eq, if_neg (by omega)]
       exact ⟨hxs.2, disclosed_l3Top1Site sd sw, hxs.1⟩
-  have hcl := htVerifyClimbM_backward hrun ⟨3, by decide⟩ ⟨0, by decide⟩ authList lf3 8 0 (by decide) leafM 0
+  have hcl := htVerifyClimbM_backward hrun ⟨3, by decide⟩ ⟨0, by decide⟩ authList lf3 hlfN 8 0 (by decide) leafM 0
     (by simpa only [pow_zero, Nat.div_one, Nat.zero_add] using hcur8.1)
     (by simpa only [Nat.zero_add] using hcur8.2.1)
   have hlf0 : htTreeLabel ⟨3, by decide⟩ ⟨0, by decide⟩ 0 (lf3.val / 2 ^ 0) (by decide)
@@ -441,114 +402,128 @@ private theorem htVerifyClimbM_l3_top {h : Hash} {v : CircuitVals}
   · intro j
     simpa only [Nat.zero_add] using hcl.2.2 (j.val + 1) (by have := j.isLt; omega)
 
-private theorem filterMap_zipIdx_eq_map {s1a s1b : Nat} (hne : s1a ≠ s1b)
-    (f : Nat → Node) : ∀ (xs : List Node) (base off : Nat),
-    (∀ k < xs.length, base + k ≠ s1a → base + k ≠ s1b →
-      f (off + (k - cntInRange s1a s1b base k)) = xs.getD k 0) →
-    (xs.zipIdx base).filterMap (fun (nd, c) => if c = s1a ∨ c = s1b then none else some nd) =
-      (List.range (xs.length - cntInRange s1a s1b base xs.length)).map (fun i => f (off + i)) := by
-  intro xs
-  induction xs with
-  | nil => intro base off _; simp [cntInRange]
-  | cons a tl ih =>
-    intro base off hspec
-    simp only [List.zipIdx_cons, List.filterMap_cons, List.length_cons]
-    by_cases hbase : base = s1a ∨ base = s1b
-    · rw [if_pos hbase]
-      have hcnt : cntInRange s1a s1b base (tl.length + 1) =
-          1 + cntInRange s1a s1b (base + 1) tl.length := by
-        unfold cntInRange; rcases hbase with rfl | rfl <;> (split_ifs <;> omega)
-      rw [hcnt, show tl.length + 1 - (1 + cntInRange s1a s1b (base + 1) tl.length) =
-          tl.length - cntInRange s1a s1b (base + 1) tl.length by omega]
-      apply ih (base + 1) off
-      intro k hk hka hkb
-      have hk1 := hspec (k + 1) (by simp; omega) (by omega) (by omega)
-      have hcntK : cntInRange s1a s1b base (k + 1) = 1 + cntInRange s1a s1b (base + 1) k := by
-        unfold cntInRange; rcases hbase with rfl | rfl <;> (split_ifs <;> omega)
-      rw [hcntK, show k + 1 - (1 + cntInRange s1a s1b (base + 1) k) =
-          k - cntInRange s1a s1b (base + 1) k by omega] at hk1
-      simpa using hk1
-    · rw [if_neg hbase]
-      have hneA : base ≠ s1a := fun h => hbase (Or.inl h)
-      have hneB : base ≠ s1b := fun h => hbase (Or.inr h)
-      have hcnt : cntInRange s1a s1b base (tl.length + 1) =
-          cntInRange s1a s1b (base + 1) tl.length := by
-        unfold cntInRange; split_ifs <;> omega
-      have hle : cntInRange s1a s1b (base + 1) tl.length ≤ tl.length :=
-        cntInRange_le hne (base + 1) tl.length
-      rw [hcnt, show tl.length + 1 - cntInRange s1a s1b (base + 1) tl.length =
-          (tl.length - cntInRange s1a s1b (base + 1) tl.length) + 1 by omega,
-          List.range_succ_eq_map, List.map_cons, List.map_map]
-      refine congrArg₂ List.cons ?_ ?_
-      · have h0 := hspec 0 (by simp) (by omega) (by omega)
-        have hcnt0 : cntInRange s1a s1b base 0 = 0 := by unfold cntInRange; split_ifs <;> omega
-        rw [hcnt0] at h0
-        simpa using h0.symm
-      · rw [ih (base + 1) (off + 1)]
-        · apply List.map_congr_left; intro i _; dsimp only [Function.comp_def]; congr 1; omega
-        · intro k hk hka hkb
-          have hk1 := hspec (k + 1) (by simp; omega) (by omega) (by omega)
-          have hcntK : cntInRange s1a s1b base (k + 1) = cntInRange s1a s1b (base + 1) k := by
-            unfold cntInRange; split_ifs <;> omega
-          have hleK : cntInRange s1a s1b (base + 1) k ≤ k := cntInRange_le hne (base + 1) k
-          rw [hcntK, show off + (k + 1 - cntInRange s1a s1b (base + 1) k) =
-              off + 1 + (k - cntInRange s1a s1b (base + 1) k) by omega] at hk1
-          simpa using hk1
-
 private theorem splitStep1Chain_of_extract {ly : Nat} {wdigs : WotsDigits}
-    (p : ParsedSig) (hs1Off : htStep1Off ly + htC ly ≤ N_STEP1)
+    (p : ParsedSig) (hly1 : 1 + 2 * ly < N_STEP1) (hly2 : 2 + 2 * ly < N_STEP1)
+    (hoff : htChainOff ly + (htL ly - 2) ≤ N_CHAINS)
     (chs : List Node) (hlen : chs.length = htL ly)
     (heq : ∀ ci : Fin (htL ly),
-      (if ci.val = step1Idx ly wdigs then
-         if hly : htStep1Off ly < N_STEP1 then p.step1 ⟨htStep1Off ly, hly⟩ else 0
-       else if ci.val = step1Idx2 ly wdigs then
-         if hly : htStep1Off ly + 1 < N_STEP1 then p.step1 ⟨htStep1Off ly + 1, hly⟩ else 0
-       else if h : htChainOff ly + (ci.val - cntInRange (step1Idx ly wdigs) (step1Idx2 ly wdigs) 0 ci.val) < N_CHAINS then
-         p.chains ⟨htChainOff ly + (ci.val - cntInRange (step1Idx ly wdigs) (step1Idx2 ly wdigs) 0 ci.val), h⟩ else 0) =
+      (if ci.val = step1Idx0 ly wdigs then p.step1 ⟨1 + 2 * ly, hly1⟩
+       else if ci.val = step1Idx1 ly wdigs then p.step1 ⟨2 + 2 * ly, hly2⟩
+       else if h : htChainOff ly + (if ci.val < step1Idx0 ly wdigs then ci.val else if ci.val < step1Idx1 ly wdigs then ci.val - 1 else ci.val - 2) < N_CHAINS then
+         p.chains ⟨htChainOff ly + (if ci.val < step1Idx0 ly wdigs then ci.val else if ci.val < step1Idx1 ly wdigs then ci.val - 1 else ci.val - 2), h⟩ else 0) =
       chs.getD ci.val 0) :
-    sliceStep1 p (htStep1Off ly) (htC ly) = (splitStep1Chain ly wdigs chs).1 ∧
-    sliceChains p (htChainOff ly) (htL ly - htC ly) = (splitStep1Chain ly wdigs chs).2 := by
-  let s1a := step1Idx ly wdigs
-  let s1b := step1Idx2 ly wdigs
-  have hs1aLt : s1a < htL ly := step1Idx_lt ly wdigs
-  have hne : s1a ≠ s1b := step1Idx_ne_step1Idx2 ly wdigs
-  have h1 : sliceStep1 p (htStep1Off ly) (htC ly) = (splitStep1Chain ly wdigs chs).1 := by
-    have ha := heq ⟨s1a, hs1aLt⟩
-    dsimp only at ha
-    rw [if_pos (rfl : s1a = step1Idx ly wdigs)] at ha
-    rcases htC_eq_one_or_two ly with hC | hC
-    · unfold sliceStep1 splitStep1Chain; dsimp only
-      rw [hC, if_neg (by decide : (1 : Nat) ≠ 2)]
-      simp only [List.range_one, List.map_cons, List.map_nil, Nat.add_zero]
-      exact congrArg (· :: []) ha
-    · have hs1bLt : s1b < htL ly := step1Idx2_lt ly wdigs hC
-      have hb := heq ⟨s1b, hs1bLt⟩
-      dsimp only at hb
-      rw [if_neg hne.symm, if_pos (rfl : s1b = step1Idx2 ly wdigs)] at hb
-      unfold sliceStep1 splitStep1Chain; dsimp only
-      rw [hC, if_pos rfl]
-      simp only [show List.range 2 = [0, 1] from rfl, List.map_cons, List.map_nil, Nat.add_zero]
-      exact congrArg₂ List.cons ha (congrArg (· :: []) hb)
-  have h2 : sliceChains p (htChainOff ly) (htL ly - htC ly) = (splitStep1Chain ly wdigs chs).2 := by
+    (p.step1 ⟨1 + 2 * ly, hly1⟩, p.step1 ⟨2 + 2 * ly, hly2⟩) = (splitStep1Chain ly wdigs chs).1 ∧
+    sliceChains p (htChainOff ly) (htL ly - 2) = (splitStep1Chain ly wdigs chs).2 := by
+  let s0 := step1Idx0 ly wdigs
+  let s1 := step1Idx1 ly wdigs
+  have hs01 : s0 < s1 := step1Idx0_lt_step1Idx1 ly wdigs
+  have hs1Lt : s1 < htL ly := step1Idx1_lt ly wdigs
+  have hs0Lt : s0 < htL ly := lt_trans hs01 hs1Lt
+  have h1a : p.step1 ⟨1 + 2 * ly, hly1⟩ = chs.getD s0 0 := by
+    have := heq ⟨s0, hs0Lt⟩
+    simpa [s0] using this
+  have h1b : p.step1 ⟨2 + 2 * ly, hly2⟩ = chs.getD s1 0 := by
+    have := heq ⟨s1, hs1Lt⟩
+    have hne : s1 ≠ s0 := by omega
+    simpa [s0, s1, hne] using this
+  have h1 : (p.step1 ⟨1 + 2 * ly, hly1⟩, p.step1 ⟨2 + 2 * ly, hly2⟩) = (splitStep1Chain ly wdigs chs).1 :=
+    Prod.ext h1a h1b
+  have hzip : chs.zipIdx = (List.range (htL ly)).map fun c => (chs.getD c 0, c) := by
+    apply List.ext_getElem (by simp [hlen])
+    intro i hi1 hi2
+    simp only [List.getElem_zipIdx, List.getElem_map, List.getElem_range, Nat.zero_add,
+      List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp at hi1; exact hi1), Option.getD_some]
+  have hsplit : List.range (htL ly) =
+      List.range s0 ++ [s0] ++ (List.range (s1 - 1 - s0)).map (fun j => s0 + 1 + j) ++
+      [s1] ++ (List.range (htL ly - 1 - s1)).map (fun j => s1 + 1 + j) := by
+    apply List.ext_getElem (by simp; omega)
+    intro i hi1 hi2
+    simp only [List.getElem_range]
+    by_cases h1' : i < s0
+    · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
+        List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega), List.getElem_range]
+    · by_cases h2' : i = s0
+      · subst h2'
+        rw [List.getElem_append_left (by simp), List.getElem_append_left (by simp),
+          List.getElem_append_left (by simp), List.getElem_append_right (by simp)]
+        simp
+      · by_cases h3' : i < s1
+        · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega),
+            List.getElem_append_right (by simp; omega)]
+          simp only [List.length_append, List.length_range, List.length_singleton, List.getElem_map, List.getElem_range]
+          omega
+        · by_cases h4' : i = s1
+          · subst h4'
+            rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega)]
+            simp only [List.length_append, List.length_range, List.length_singleton, List.length_map]
+            have hidx0 : s1 - (s0 + 1 + (s1 - 1 - s0)) = 0 := by omega
+            simp [hidx0]
+          · rw [List.getElem_append_right (by simp; omega)]
+            simp only [List.length_append, List.length_range, List.length_singleton, List.length_map,
+              List.getElem_map, List.getElem_range]
+            omega
+  have hrestEq : (splitStep1Chain ly wdigs chs).2 =
+      ((List.range s0).map fun c => chs.getD c 0) ++
+      ((List.range (s1 - 1 - s0)).map fun j => chs.getD (s0 + 1 + j) 0) ++
+      ((List.range (htL ly - 1 - s1)).map fun j => chs.getD (s1 + 1 + j) 0) := by
     unfold splitStep1Chain; dsimp only
-    have hcntTot : cntInRange s1a s1b 0 chs.length = htC ly := by
-      rw [hlen]; unfold cntInRange
-      rcases htC_eq_one_or_two ly with hC | hC
-      · have hs1bEq : s1b = htL ly := step1Idx2_eq_htL ly wdigs (by omega)
-        rw [hC, hs1bEq]; simp [hs1aLt]
-      · have hs1bLt : s1b < htL ly := step1Idx2_lt ly wdigs hC
-        rw [hC]; simp [hs1aLt, hs1bLt]
-    have hfm := filterMap_zipIdx_eq_map hne
-      (fun idx => if h : idx < N_CHAINS then p.chains ⟨idx, h⟩ else 0)
-      chs 0 (htChainOff ly) (fun k hk hka hkb => by
-        have hk' : k < htL ly := by omega
-        have hci := heq ⟨k, hk'⟩
-        simp only [Nat.zero_add] at hka hkb
-        simp only [show ¬ (k = step1Idx ly wdigs) from hka, show ¬ (k = step1Idx2 ly wdigs) from hkb,
-          ↓reduceIte] at hci
-        exact hci)
-    rw [hfm, hcntTot, hlen]; rfl
-  exact ⟨h1, h2⟩
+    change (chs.zipIdx.filterMap fun (nd, c) => if c = s0 ∨ c = s1 then none else some nd) = _
+    rw [hzip, hsplit]
+    let f : Node × Nat → Option Node := fun (nd, c) => if c = s0 ∨ c = s1 then none else some nd
+    let g : Nat → Node × Nat := fun c => (chs.getD c 0, c)
+    have hmap_fm : ∀ (xs : List Nat), (∀ c ∈ xs, c ≠ s0 ∧ c ≠ s1) →
+        (xs.map g).filterMap f = xs.map (fun c => chs.getD c 0) := by
+      intro xs hne; induction xs with
+      | nil => rfl
+      | cons x tl ih =>
+        have hx := hne x List.mem_cons_self
+        simp only [List.map_cons, List.filterMap_cons, f, g, if_neg (by omega : ¬(x = s0 ∨ x = s1))]
+        exact congrArg _ (ih fun c hc => hne c (List.mem_cons_of_mem x hc))
+    have hf0 : ((List.range s0).map g).filterMap f = (List.range s0).map (fun c => chs.getD c 0) :=
+      hmap_fm _ fun c hc => by simp only [List.mem_range] at hc; omega
+    have hf1 : (((List.range (s1 - 1 - s0)).map (fun j => s0 + 1 + j)).map g).filterMap f =
+        (List.range (s1 - 1 - s0)).map (fun j => chs.getD (s0 + 1 + j) 0) := by
+      rw [hmap_fm _ (fun c hc => by simp only [List.mem_map, List.mem_range] at hc; rcases hc with ⟨j, hj, rfl⟩; omega),
+        List.map_map]; rfl
+    have hf2 : (((List.range (htL ly - 1 - s1)).map (fun j => s1 + 1 + j)).map g).filterMap f =
+        (List.range (htL ly - 1 - s1)).map (fun j => chs.getD (s1 + 1 + j) 0) := by
+      rw [hmap_fm _ (fun c hc => by simp only [List.mem_map, List.mem_range] at hc; rcases hc with ⟨j, hj, rfl⟩; omega),
+        List.map_map]; rfl
+    have hs0_nil : ([s0].map g).filterMap f = [] := by simp [f, g]
+    have hs1_nil : ([s1].map g).filterMap f = [] := by simp [f, g]
+    change (((List.range s0 ++ [s0] ++ (List.range (s1 - 1 - s0)).map (fun j => s0 + 1 + j) ++
+      [s1] ++ (List.range (htL ly - 1 - s1)).map (fun j => s1 + 1 + j)).map g).filterMap f) = _
+    simp only [List.map_append, List.filterMap_append, hf0, hf1, hf2, hs0_nil, hs1_nil, List.append_nil]
+  refine ⟨h1, ?_⟩
+  rw [hrestEq]
+  apply List.ext_getElem (by simp [sliceChains]; omega)
+  intro j hj1 hj2
+  simp only [sliceChains, List.length_map, List.length_range] at hj1
+  have hL : (sliceChains p (htChainOff ly) (htL ly - 2))[j] = p.chains ⟨htChainOff ly + j, by omega⟩ := by
+    simp [sliceChains, show htChainOff ly + j < N_CHAINS by omega]
+  rw [hL]
+  let cIdx := if j < s0 then j else if j < s1 - 1 then j + 1 else j + 2
+  have hcLt : cIdx < htL ly := by dsimp only [cIdx]; split_ifs <;> omega
+  have hne0 : cIdx ≠ s0 := by dsimp only [cIdx]; split_ifs <;> omega
+  have hne1 : cIdx ≠ s1 := by dsimp only [cIdx]; split_ifs <;> omega
+  have hjBack : (if cIdx < s0 then cIdx else if cIdx < s1 then cIdx - 1 else cIdx - 2) = j := by
+    dsimp only [cIdx]; split_ifs <;> omega
+  have hc := heq ⟨cIdx, hcLt⟩
+  dsimp only at hc
+  rw [if_neg hne0, if_neg hne1, hjBack, dif_pos (by omega)] at hc
+  rw [hc]
+  by_cases hj0 : j < s0
+  · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega)]
+    simp [cIdx, hj0]
+  · by_cases hj1' : j < s1 - 1
+    · rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega)]
+      simp only [List.length_map, List.length_range, List.getElem_map, List.getElem_range]
+      have : s0 + 1 + (j - s0) = cIdx := by dsimp only [cIdx]; rw [if_neg hj0, if_pos hj1']; omega
+      rw [this]
+    · rw [List.getElem_append_right (by simp; omega)]
+      simp only [List.length_append, List.length_map, List.length_range, List.getElem_map, List.getElem_range]
+      have : s1 + 1 + (j - (s0 + (s1 - 1 - s0))) = cIdx := by dsimp only [cIdx]; rw [if_neg hj0, if_neg hj1']; omega
+      rw [this]
 
 /-- Extract one verified HT layer `l : Fin D_LAYERS` from its leaf node and auth path. -/
 theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
@@ -560,7 +535,7 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
     (hrec0 : auth0Reconstruct l.val (p.auth0Rem l) tDec = some auth0)
     (hleafEq : merkleNodeOf (htLeafExtra l.val) (htLeafVal h l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val)
         (evalWithAnswerFn h (htVerifyChainsM l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val)
-          (step1Idx l.val wdigs) (step1Idx2 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) []))) =
+          (step1Idx0 l.val wdigs) (step1Idx1 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) []))) =
       labelNode v (.inr (.htLeaf l (wotsLeafOfPos l (htPosToFin gd.htPos)).tree (wotsLeafOfPos l (htPosToFin gd.htPos)).leaf)))
     (hauth0Eq : auth0 = labelNode v (.inr (auth0Site (wotsLeafOfPos l (htPosToFin gd.htPos))))) :
     let pos := htPosToFin gd.htPos
@@ -570,8 +545,9 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
       p.rHt l = ctr0 ∧
       (curLeft, curRight) = honestMsgPair v wl ∧
       p.auth0Rem l = (auth0Strip l.val (labelNode v (.inr (auth0Site wl)))).1 ∧
-      sliceStep1 p (htStep1Off l.val) (htC l.val) = canonicalHtStep1 v pos l wdigs ∧
-      sliceChains p (htChainOff l.val) (htL l.val - htC l.val) = canonicalHtRestChains v pos l wdigs := by
+      (p.step1 ⟨1 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩,
+       p.step1 ⟨2 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩) = canonicalHtStep1 v pos l wdigs ∧
+      sliceChains p (htChainOff l.val) (htL l.val - 2) = canonicalHtRestChains v pos l wdigs := by
   dsimp only
   let pos := htPosToFin gd.htPos
   let wl := wotsLeafOfPos l pos
@@ -580,19 +556,18 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
   have hlfN : wl.leaf.val < htN l.val := by rw [← hlfEq]; exact gd_htLeafAt_lt gd l.isLt
   have hvalX : wotsValidX l.val wdigs := decodeHWotsCarry_validX hdecW
   let ends := evalWithAnswerFn h (htVerifyChainsM l.val wl.tree.val wl.leaf.val
-    (step1Idx l.val wdigs) (step1Idx2 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])
+    (step1Idx0 l.val wdigs) (step1Idx1 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])
   have hlenEnds : ends.length = htL l.val := by
     have hl : ∀ r' c' o' a',
         (evalWithAnswerFn h (htVerifyChainsM l.val wl.tree.val wl.leaf.val
-          (step1Idx l.val wdigs) (step1Idx2 l.val wdigs) (htChainOff l.val) wdigs p r' c' o' a')).length = a'.length + r' := by
+          (step1Idx0 l.val wdigs) (step1Idx1 l.val wdigs) (htChainOff l.val) wdigs p r' c' o' a')).length = a'.length + r' := by
       intro r'; induction r' with
       | zero => intro _ _ a'; simp [htVerifyChainsM]
       | succ r' ihr => intro c' o' a'; simp only [htVerifyChainsM, evalWithAnswerFn_bind, ihr]; simp; omega
     simpa [ends] using hl (htL l.val) 0 (htChainOff l.val) []
   let leafSite : Site := .htLeaf l wl.tree wl.leaf
-  have hfr : frame (wireWotsLeaf l.val wl.tree.val wl.leaf.val ends) = some (leafSite, ends) := by
-    have := frame_siteQuery leafSite ends (by simp [leafSite, parents, hlfN, hlenEnds])
-    simpa only [leafSite, siteQuery, hlfN, ↓reduceIte] using this
+  have hfr : frame (wireWotsLeaf l.val wl.tree.val wl.leaf.val ends) = some (leafSite, ends) :=
+    frame_siteQuery leafSite ends (by simp [leafSite, parents, hlfN, hlenEnds])
   have hne : leafSite ≠ topRootSite := by intro hc; dsimp only [leafSite, topRootSite] at hc; cases hc
   have hmatch : matchesSite v leafSite (htLeafVal h l.val wl.tree.val wl.leaf.val ends) := by
     apply matchesSite_of_red hne
@@ -605,7 +580,7 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
   have hdiscAll : ∀ ci : Fin (htL l.val), Disclosed sd sw (htChainLabel l wl.tree wl.leaf ci (htW l.val - 1) le_rfl) :=
     fun ci => hpd _ (by simp only [leafSite, parents, if_pos hlfN, List.mem_map]; exact ⟨ci, List.mem_finRange _, rfl⟩)
   have hchBack := htVerifyChainsM_backward hrun l wl.tree wl.leaf wdigs hvalX.1 p (htChainOff l.val)
-    (htL l.val) 0 (htChainOff l.val) [] (Nat.zero_add _) (by simp [cntInRange]) hendsEq hdiscAll
+    (htL l.val) 0 (htChainOff l.val) [] (Nat.zero_add _) (by simp) hendsEq hdiscAll
   have hci0 : 0 < htL l.val := htL_pos l.val
   obtain ⟨ctr0, cw0, hsw0, _⟩ := disclosed_htChainLabel wl ⟨0, hci0⟩ _ _ (hchBack ⟨0, hci0⟩ (Nat.zero_le _)).2
   have hle : ∀ ci : Fin (htL l.val), wotsNat wdigs ci.val ≤ wotsNat cw0 ci.val := by
@@ -633,8 +608,10 @@ theorem verifyHtLayerM_core_backward {h : Hash} {v : CircuitVals}
   obtain ⟨hctrMod, hpairEq⟩ := hrun.wotsBind wl (p.rHt l) curLeft curRight ctr0 wdigs hsw0 hdecTgt
   have hctrLt : p.rHt l < 2 ^ 24 := lt_trans (hpEnc.1 l) (htMaxCtr_lt_pow24 l.val)
   have hctrEq : p.rHt l = ctr0 := by rw [Nat.mod_eq_of_lt hctrLt] at hctrMod; exact hctrMod
-  have hs1Off : htStep1Off l.val + htC l.val ≤ N_STEP1 := by fin_cases l <;> decide
-  have hsp := splitStep1Chain_of_extract p hs1Off (canonicalHtChainsAll v pos l wdigs)
+  have hly1 : 1 + 2 * l.val < N_STEP1 := by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega
+  have hly2 : 2 + 2 * l.val < N_STEP1 := by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega
+  have hoff : htChainOff l.val + (htL l.val - 2) ≤ N_CHAINS := by fin_cases l <;> decide
+  have hsp := splitStep1Chain_of_extract p hly1 hly2 hoff (canonicalHtChainsAll v pos l wdigs)
     (by simp [canonicalHtChainsAll]) (fun ci => by
       have h1 := (hchBack ci (Nat.zero_le _)).1
       unfold canonicalHtChainsAll
@@ -660,8 +637,9 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
       p.rHt l = ctr0 ∧
       (curLeft, curRight) = honestMsgPair v wl ∧
       p.auth0Rem l = (auth0Strip l.val (labelNode v (.inr (auth0Site wl)))).1 ∧
-      sliceStep1 p (htStep1Off l.val) (htC l.val) = canonicalHtStep1 v pos l wdigs ∧
-      sliceChains p (htChainOff l.val) (htL l.val - htC l.val) = canonicalHtRestChains v pos l wdigs ∧
+      (p.step1 ⟨1 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩,
+       p.step1 ⟨2 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩) = canonicalHtStep1 v pos l wdigs ∧
+      sliceChains p (htChainOff l.val) (htL l.val - 2) = canonicalHtRestChains v pos l wdigs ∧
       sliceMerkle p (htMerkleOff l.val) (htMidAuthLen l.val) = canonicalHtMidAuth v pos l := by
   dsimp only
   let pos := htPosToFin gd.htPos
@@ -721,7 +699,7 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
       set curH := (evalWithAnswerFn h (htVerifyClimbM l.val wl.tree.val authList (htHeight l.val - 1) 0 wl.leaf.val
           (merkleNodeOf (htLeafExtra l.val) (htLeafVal h l.val wl.tree.val wl.leaf.val
             (evalWithAnswerFn h (htVerifyChainsM l.val wl.tree.val wl.leaf.val
-              (step1Idx l.val wdigs) (step1Idx2 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])))) 0)).1
+              (step1Idx0 l.val wdigs) (step1Idx1 l.val wdigs) (htChainOff l.val) wdigs p (htL l.val) 0 (htChainOff l.val) [])))) 0)).1
       have htlCongr : ∀ ia ib hia hib, ia = ib →
           htTreeLabel l wl.tree (htHeight l.val - 1) ia (Nat.sub_le _ _) hia =
           htTreeLabel l wl.tree (htHeight l.val - 1) ib (Nat.sub_le _ _) hib := by
@@ -757,7 +735,8 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
           refine ⟨h2, hd1, ?_⟩
           rw [h1]; exact congrArg (fun s => labelNode v (.inr s))
             (htlCongr _ _ (by rw [show htHeight l.val - (htHeight l.val - 1) = 1 by omega]; decide) _ (by rw [hb1]; decide))
-      have hcl := htVerifyClimbM_backward hrun l wl.tree authList wl.leaf (htHeight l.val - 1) 0 (by omega) _ 0
+      have hlfN : wl.leaf.val < htN l.val := by rw [← hlfEq]; exact gd_htLeafAt_lt gd l.isLt
+      have hcl := htVerifyClimbM_backward hrun l wl.tree authList wl.leaf hlfN (htHeight l.val - 1) 0 (by omega) _ 0
         (by simpa only [pow_zero, Nat.div_one, Nat.zero_add] using hcurTop.1)
         (by simpa only [Nat.zero_add] using hcurTop.2.1)
       have hlf0 : htTreeLabel l wl.tree 0 (wl.leaf.val / 2 ^ 0) (Nat.zero_le _)
@@ -808,14 +787,21 @@ theorem verifyHtLayerM_lt3_backward {h : Hash} {v : CircuitVals}
           (htlC _ _ _ _ (by simp only [Fin.val_cast]; omega)
             (by simp only [Fin.val_cast]; rw [show j + 1 = htHeight l.val - 1 by omega]))
 
-/-- Extract the top HT layer (`l = 3`) from `pkRootOf finalRaw = pkRootOf (v.av topRootSite)`. -/
+/-- Extract the top HT layer (`l = 3`, `b_omit_top = 1`) from
+    `pkRootOf (htNodeVal h 3 0 0 8 left8 right8) = pkRootOf (v.av topRootSite)`. -/
 theorem verifyHtLayerM_3_backward {h : Hash} {v : CircuitVals}
     {sd : List GoodDigest} {sw : WotsLeaf → Option (Nat × WotsDigits)}
     (hrun : GoodVerificationRun h v sd sw) (gd : GoodDigest) (p : ParsedSig)
     (hpEnc : Encodable p) (authTop : Node) (curLeft curRight : Node)
-    {pair3 : Node × Node} {finalRaw : BitVec 256}
-    (hver : evalWithAnswerFn h (verifyHtLayerM gd p authTop 3 (by decide) curLeft curRight) = some (pair3, finalRaw))
-    (hpk : pkRootOf finalRaw = pkRootOf (v.av topRootSite)) :
+    {curH aTop : Node} {unusedRaw : BitVec 256} {topSib : Node}
+    (hver : evalWithAnswerFn h (verifyHtLayerM gd p authTop 3 (by decide) curLeft curRight) =
+      some ((curH, aTop), unusedRaw))
+    (hpk :
+      let topBit := (gd.lf3.val / 256) % 2
+      pkRootOf (htNodeVal h 3 0 0 8
+        (if topBit = 0 then curH else topSib)
+        (if topBit = 0 then topSib else curH)) =
+      pkRootOf (v.av topRootSite)) :
     let pos := htPosToFin gd.htPos
     let l3 : Fin D_LAYERS := ⟨3, by decide⟩
     let wl := wotsLeafOfPos l3 pos
@@ -824,16 +810,18 @@ theorem verifyHtLayerM_3_backward {h : Hash} {v : CircuitVals}
       p.rHt l3 = ctr0 ∧
       (curLeft, curRight) = honestMsgPair v wl ∧
       p.auth0Rem l3 = (auth0Strip 3 (labelNode v (.inr (auth0Site wl)))).1 ∧
-      sliceStep1 p (htStep1Off 3) (htC 3) = canonicalHtStep1 v pos l3 wdigs ∧
-      sliceChains p (htChainOff 3) (htL 3 - htC 3) = canonicalHtRestChains v pos l3 wdigs ∧
+      (p.step1 ⟨7, by decide⟩, p.step1 ⟨8, by decide⟩) = canonicalHtStep1 v pos l3 wdigs ∧
+      sliceChains p (htChainOff 3) (htL 3 - 2) = canonicalHtRestChains v pos l3 wdigs ∧
       sliceMerkle p (htMerkleOff 3) 7 = canonicalHtMidAuth v pos l3 ∧
-      authTop = (if gd.lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site)) := by
+      aTop = authTop ∧
+      topSib = (if gd.lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site)) := by
   dsimp only
   let pos := htPosToFin gd.htPos
   let l3 : Fin D_LAYERS := ⟨3, by decide⟩
   let wl := wotsLeafOfPos l3 pos
   have hlfEq : gd.htLeafAt 3 = wl.leaf.val := gd_htLeafAt_eq_htLeaf gd (by decide)
   have hlf3Eq : gd.lf3.val = wl.leaf.val := hlfEq
+  have hlfN : wl.leaf.val < htN 3 := by rw [← hlfEq]; exact gd_htLeafAt_lt gd (by decide)
   have htr3 : htTree 3 gd.posNat = 0 := (gd_htTree_eq gd).1
   unfold verifyHtLayerM at hver; dsimp only at hver
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
@@ -849,32 +837,31 @@ theorem verifyHtLayerM_3_backward {h : Hash} {v : CircuitVals}
       rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_htLeafHashM, if_neg (by decide),
           evalWithAnswerFn_bind, evalWithAnswerFn_pure] at hver
       injection hver with hpr
-      have hrawEq : (evalWithAnswerFn h (htVerifyClimbM 3 0 (auth0 :: sliceMerkle p (htMerkleOff 3) 7 ++ [authTop]) 9 0 wl.leaf.val
+      have haTopEq0 : authTop = aTop := congrArg (fun x => x.1.2) hpr
+      let authList := auth0 :: sliceMerkle p (htMerkleOff 3) 7
+      have hcurEq : (evalWithAnswerFn h (htVerifyClimbM 3 0 authList 8 0 wl.leaf.val
           (merkleNodeOf (htLeafExtra 3) (htLeafVal h 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
             (evalWithAnswerFn h (htVerifyChainsM 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
-              (step1Idx 3 wdigs) (step1Idx2 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) [])))) 0)).2 = finalRaw := by
-        simpa only [hlfEq] using congrArg Prod.snd hpr
-      rw [← hrawEq] at hpk
-      obtain ⟨hleafEq, _, ha0Eq, hmidEq, haTopEq⟩ := htVerifyClimbM_l3_top hrun _ wl.leaf _ hpk
+              (step1Idx0 3 wdigs) (step1Idx1 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) [])))) 0)).1 = curH := by
+        simpa only [hlfEq] using congrArg (fun x => x.1.1) hpr
+      dsimp only at hpk
+      rw [← hcurEq, hlf3Eq] at hpk
+      obtain ⟨hleafEq, _, ha0Eq, hmidEq, htopSibEq⟩ := htVerifyClimbM_l3_top hrun authList wl.leaf hlfN _ topSib hpk
       have htrFin : wl.tree = (⟨0, by decide⟩ : Fin (2 ^ htTreeBits 3)) := Fin.ext htr3
       have hleafEq' : merkleNodeOf (htLeafExtra 3) (htLeafVal h 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
           (evalWithAnswerFn h (htVerifyChainsM 3 (htTree 3 gd.posNat) (gd.htLeafAt 3)
-            (step1Idx 3 wdigs) (step1Idx2 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) []))) =
+            (step1Idx0 3 wdigs) (step1Idx1 3 wdigs) (htChainOff 3) wdigs p (htL 3) 0 (htChainOff 3) []))) =
           labelNode v (.inr (.htLeaf l3 wl.tree wl.leaf)) := by
         rw [htrFin]; exact hleafEq
       have ha0Eq' : auth0 = labelNode v (.inr (auth0Site wl)) := by
-        simp only [List.cons_append, List.getD_cons_zero] at ha0Eq
+        simp only [authList, List.getD_cons_zero] at ha0Eq
         unfold auth0Site; rw [ha0Eq]
         exact congrArg (fun t => labelNode v (.inr (.htLeaf l3 t _))) htrFin.symm
-      have haTopEq' : authTop = if gd.lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site) := by
-        have h8 : (auth0 :: sliceMerkle p (htMerkleOff 3) 7 ++ [authTop]).getD 8 0 = authTop := by
-          rw [List.cons_append, List.getD_cons_succ, List.getD_eq_getElem?_getD,
-              List.getElem?_append_right (by simp [sliceMerkle])]
-          simp [sliceMerkle]
-        rw [h8, ← hlf3Eq] at haTopEq; exact haTopEq
+      have htopSibEq' : topSib = if gd.lf3.val / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site) := by
+        rw [← hlf3Eq] at htopSibEq; exact htopSibEq
       obtain ⟨ctr0, hsw0, hrEq, hprEq, hremEq, hs1Eq, hchEq⟩ :=
         verifyHtLayerM_core_backward hrun gd p hpEnc l3 curLeft curRight hdecW hrec0 hleafEq' ha0Eq'
-      refine ⟨ctr0, wdigs, hsw0, hrEq, hprEq, hremEq, hs1Eq, hchEq, ?_, haTopEq'⟩
+      refine ⟨ctr0, wdigs, hsw0, hrEq, hprEq, hremEq, hs1Eq, hchEq, ?_, haTopEq0.symm, htopSibEq'⟩
       apply List.ext_getElem (by simp [sliceMerkle, canonicalHtMidAuth, htMidAuthLen])
       intro j hj1 hj2
       simp only [sliceMerkle, List.length_map, List.length_range] at hj1
@@ -886,29 +873,15 @@ theorem verifyHtLayerM_3_backward {h : Hash} {v : CircuitVals}
         simp [sliceMerkle, hsmLt]
       rw [hL]
       have hmj := hmidEq ⟨j, hj1⟩
-      have hgetM : (auth0 :: sliceMerkle p (htMerkleOff 3) 7 ++ [authTop]).getD (j + 1) 0 =
-          p.merkle ⟨htMerkleOff 3 + j, hsmLt⟩ := by
-        rw [List.cons_append, List.getD_cons_succ, List.getD_eq_getElem?_getD,
-            List.getElem?_append_left (by simp [sliceMerkle]; exact hj1)]
-        simpa only [← List.getD_eq_getElem?_getD] using sliceMerkle_getD p (htMerkleOff 3) 7 j hj1 hsmLt
+      have hgetM : authList.getD (j + 1) 0 = p.merkle ⟨htMerkleOff 3 + j, hsmLt⟩ := by
+        simp only [authList, List.getD_cons_succ]
+        exact sliceMerkle_getD p (htMerkleOff 3) 7 j hj1 hsmLt
       rw [hgetM] at hmj
       rw [hmj]
       simp only [canonicalHtMidAuth, List.getElem_map, List.getElem_finRange]
       exact congrArg (fun t => labelNode v (.inr (htTreeLabel l3 t _ _ _ _))) htrFin.symm
 
 /-! ### 2. Fast `ParsedSig` Extensionality & `localize_forgery` -/
-
-private theorem sliceStep1_join (p : ParsedSig) (o a b : Nat) :
-    sliceStep1 p o a ++ sliceStep1 p (o + a) b = sliceStep1 p o (a + b) := by
-  unfold sliceStep1
-  rw [List.range_add, List.map_append, List.map_map]; congr 1
-  apply List.map_congr_left; intro x _; simp only [Function.comp_def, Nat.add_assoc]
-
-private theorem sliceStep1_getD (p : ParsedSig) (off len j : Nat) (hj : j < len) (hlt : off + j < N_STEP1) :
-    (sliceStep1 p off len).getD j 0 = p.step1 ⟨off + j, hlt⟩ := by
-  unfold sliceStep1
-  rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [hj]), Option.getD_some,
-      List.getElem_map, List.getElem_range, dif_pos hlt]
 
 private theorem sliceChains_join (p : ParsedSig) (o a b : Nat) :
     sliceChains p o a ++ sliceChains p (o + a) b = sliceChains p o (a + b) := by
@@ -935,10 +908,11 @@ private theorem parsedSig_eq_canonical {v : CircuitVals} {gd : GoodDigest}
     (hTop : p.authTopRem = canonicalAuthTopRem v gd)
     (hA0 : ∀ l : Fin D_LAYERS, p.auth0Rem l = (auth0Strip l.val (labelNode v (.inr (auth0Site (wotsLeafOfPos l (htPosToFin gd.htPos)))))).1)
     (hS0 : p.step1 ⟨0, by decide⟩ = canonicalBgsStep1 v gd)
-    (hSHt : ∀ l : Fin D_LAYERS, sliceStep1 p (htStep1Off l.val) (htC l.val) =
+    (hSHt : ∀ l : Fin D_LAYERS, (p.step1 ⟨1 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩,
+      p.step1 ⟨2 + 2 * l.val, by have := l.isLt; unfold D_LAYERS N_STEP1 at *; omega⟩) =
       canonicalHtStep1 v (htPosToFin gd.htPos) l (cws l))
     (hBgsCh : ∀ ri : Fin BGS_ROUNDS, sliceChains p (bgsRoundEdgeOff ri.val) (bgsRoundL ri.val) = canonicalBgsRoundEdges v gd ri)
-    (hHtCh : ∀ l : Fin D_LAYERS, sliceChains p (htChainOff l.val) (htL l.val - htC l.val) =
+    (hHtCh : ∀ l : Fin D_LAYERS, sliceChains p (htChainOff l.val) (htL l.val - 2) =
       canonicalHtRestChains v (htPosToFin gd.htPos) l (cws l))
     (hBgsMk : ∀ j : Fin 4, p.merkle ⟨j.val, by have := j.isLt; unfold N_MERKLE_UNCARRY; omega⟩ =
       (canonicalBgsMerkle v gd).getD j.val 0)
@@ -961,28 +935,19 @@ private theorem parsedSig_eq_canonical {v : CircuitVals} {gd : GoodDigest}
     rcases l with ⟨lv, hlv⟩
     have : lv = 0 ∨ lv = 1 ∨ lv = 2 ∨ lv = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl <;> simp only [List.getD_cons_zero, List.getD_cons_succ]
-  · funext i
-    have hS0' : sliceStep1 p 0 1 = [canonicalBgsStep1 v gd] := by
-      simp only [sliceStep1, List.range_one, List.map_singleton, Nat.add_zero,
-        show (0 : Nat) < N_STEP1 by decide, ↓reduceDIte, hS0]
-    have hs1All : sliceStep1 p 0 N_STEP1 =
-        [canonicalBgsStep1 v gd] ++
-        canonicalHtStep1 v pos ⟨0, by decide⟩ (cws ⟨0, by decide⟩) ++
-        canonicalHtStep1 v pos ⟨1, by decide⟩ (cws ⟨1, by decide⟩) ++
-        canonicalHtStep1 v pos ⟨2, by decide⟩ (cws ⟨2, by decide⟩) ++
-        canonicalHtStep1 v pos ⟨3, by decide⟩ (cws ⟨3, by decide⟩) := by
-      rw [← hS0', ← hSHt ⟨0, by decide⟩, ← hSHt ⟨1, by decide⟩, ← hSHt ⟨2, by decide⟩, ← hSHt ⟨3, by decide⟩]
-      change sliceStep1 p 0 8 =
-        sliceStep1 p 0 1 ++ sliceStep1 p 1 2 ++ sliceStep1 p 3 2 ++
-        sliceStep1 p 5 1 ++ sliceStep1 p 6 2
-      rw [sliceStep1_join p 0 1 2, sliceStep1_join p 0 3 2,
-          sliceStep1_join p 0 5 1, sliceStep1_join p 0 6 2]
-    have hget := congrArg (fun xs => xs.getD i.val 0) hs1All
-    rw [sliceStep1_getD p 0 N_STEP1 i.val i.isLt (by simp)] at hget
-    have hfi : (⟨0 + i.val, by have := i.isLt; omega⟩ : Fin N_STEP1) = i := Fin.ext (Nat.zero_add i.val)
-    rw [hfi] at hget
-    unfold canonicalParsedSig mkParsedSig; dsimp only
-    exact hget
+  · funext i; unfold canonicalParsedSig mkParsedSig; dsimp only
+    rcases i with ⟨iv, hiv⟩; unfold N_STEP1 at hiv
+    have : iv = 0 ∨ iv = 1 ∨ iv = 2 ∨ iv = 3 ∨ iv = 4 ∨ iv = 5 ∨ iv = 6 ∨ iv = 7 ∨ iv = 8 := by omega
+    rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [List.getD_cons_zero, List.getD_cons_succ]
+    · exact hS0
+    · exact (Prod.mk.inj (hSHt ⟨0, by decide⟩)).1
+    · exact (Prod.mk.inj (hSHt ⟨0, by decide⟩)).2
+    · exact (Prod.mk.inj (hSHt ⟨1, by decide⟩)).1
+    · exact (Prod.mk.inj (hSHt ⟨1, by decide⟩)).2
+    · exact (Prod.mk.inj (hSHt ⟨2, by decide⟩)).1
+    · exact (Prod.mk.inj (hSHt ⟨2, by decide⟩)).2
+    · exact (Prod.mk.inj (hSHt ⟨3, by decide⟩)).1
+    · exact (Prod.mk.inj (hSHt ⟨3, by decide⟩)).2
   · funext i
     have hbgs46 : sliceChains p 0 46 = canonicalBgsEdges v gd := by
       unfold canonicalBgsEdges
@@ -1010,11 +975,11 @@ private theorem parsedSig_eq_canonical {v : CircuitVals} {gd : GoodDigest}
         canonicalHtRestChains v pos ⟨2, by decide⟩ (cws ⟨2, by decide⟩) ++
         canonicalHtRestChains v pos ⟨3, by decide⟩ (cws ⟨3, by decide⟩) := by
       rw [← hbgs46, ← hHtCh ⟨0, by decide⟩, ← hHtCh ⟨1, by decide⟩, ← hHtCh ⟨2, by decide⟩, ← hHtCh ⟨3, by decide⟩]
-      change sliceChains p 0 125 =
+      change sliceChains p 0 124 =
         sliceChains p 0 46 ++ sliceChains p 46 20 ++ sliceChains p 66 20 ++
-        sliceChains p 86 19 ++ sliceChains p 105 20
+        sliceChains p 86 18 ++ sliceChains p 104 20
       rw [sliceChains_join p 0 46 20, sliceChains_join p 0 66 20,
-          sliceChains_join p 0 86 19, sliceChains_join p 0 105 20]
+          sliceChains_join p 0 86 18, sliceChains_join p 0 104 20]
     have hget := congrArg (fun xs => xs.getD i.val 0) hchAll
     rw [sliceChains_getD p 0 N_CHAINS i.val i.isLt (by simp)] at hget
     have hfi : (⟨0 + i.val, by have := i.isLt; omega⟩ : Fin N_CHAINS) = i := Fin.ext (Nat.zero_add i.val)
@@ -1108,9 +1073,26 @@ theorem localize_forgery {h : Hash} {v : CircuitVals}
               cases hv3 : evalWithAnswerFn h (verifyHtLayerM gd p authTop 3 (by decide) l2 r2') with
               | none => rw [hv3] at hver; simp at hver
               | some r3 =>
-                rcases r3 with ⟨p3, finalRaw⟩; rw [hv3] at hver; dsimp only at hver
-                rw [evalWithAnswerFn_pure] at hver
-                have hpk : pkRootOf finalRaw = pkRootOf (v.av topRootSite) := beq_iff_eq.mp hver
+                rcases r3 with ⟨⟨curH, aTop⟩, raw3⟩; rw [hv3] at hver; dsimp only at hver
+                rw [evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM,
+                    evalWithAnswerFn_bind, evalWithAnswerFn_htNodeHashM,
+                    evalWithAnswerFn_pure] at hver
+                have hpkDisj :
+                    pkRootOf (htNodeVal h 3 0 0 8
+                      (if (gd.lf3.val / 256) % 2 = 0 then curH else aTop)
+                      (if (gd.lf3.val / 256) % 2 = 0 then aTop else curH)) = pkRootOf (v.av topRootSite) ∨
+                    pkRootOf (htNodeVal h 3 0 0 8
+                      (if (gd.lf3.val / 256) % 2 = 0 then curH else aTop ||| 1#129)
+                      (if (gd.lf3.val / 256) % 2 = 0 then aTop ||| 1#129 else curH)) = pkRootOf (v.av topRootSite) := by
+                  simpa only [Bool.or_eq_true, beq_iff_eq] using hver
+                obtain ⟨topSib, htopChoice, hpk⟩ : ∃ topSib : Node,
+                    (topSib = aTop ∨ topSib = aTop ||| 1#129) ∧
+                    pkRootOf (htNodeVal h 3 0 0 8
+                      (if (gd.lf3.val / 256) % 2 = 0 then curH else topSib)
+                      (if (gd.lf3.val / 256) % 2 = 0 then topSib else curH)) = pkRootOf (v.av topRootSite) := by
+                  rcases hpkDisj with h0 | h1
+                  · exact ⟨aTop, Or.inl rfl, h0⟩
+                  · exact ⟨aTop ||| 1#129, Or.inr rfl, h1⟩
                 have hpEnc : Encodable p := decodeSig_encodable hdec
                 let pos := htPosToFin gd.htPos
                 have hnotNone : ∀ l : Fin D_LAYERS, ∀ ctr w, sw (wotsLeafOfPos l pos) = some (ctr, w) →
@@ -1211,7 +1193,7 @@ theorem localize_forgery {h : Hash} {v : CircuitVals}
                       · right; refine ⟨by dsimp only; omega, by dsimp only; rw [hq, hb]; decide⟩
                       · right; refine ⟨by dsimp only; omega, by dsimp only; rw [hq, hb]; decide⟩
                       · left; dsimp only; omega
-                obtain ⟨ctr3, cw3, hsw3, hr3, hpr3, ha03, hs13, hch3, hmk3, haTopEq⟩ :=
+                obtain ⟨ctr3, cw3, hsw3, hr3, hpr3, ha03, hs13, hch3, hmk3, haTopEq0, htopSibEq⟩ :=
                   verifyHtLayerM_3_backward hrun gd p hpEnc authTop l2 r2' hv3 hpk
                 obtain ⟨ctr2, cw2, hsw2, hr2, hpr2, ha02, hs12, hch2, hmk2⟩ :=
                   verifyHtLayerM_lt3_backward hrun gd p hpEnc authTop ⟨2, by decide⟩ (by decide) l1 r1'
@@ -1230,8 +1212,13 @@ theorem localize_forgery {h : Hash} {v : CircuitVals}
                     (hnotNone ⟨0, by decide⟩ ctr0 cw0 hsw0 ⟨0, by decide⟩)
                     (hnotNone ⟨0, by decide⟩ ctr0 cw0 hsw0 ⟨1, by decide⟩)
                 have hcarryLt : carryMsg < HMSG_T_MSG := decodeHMsgCarry_carry_lt hmsg
-                obtain ⟨hremTop, hcarTop⟩ := authTopReconstruct_strip_eq hcarryLt hrecTop
-                rw [haTopEq] at hremTop hcarTop
+                obtain ⟨hremTop, hcarTop⟩ :
+                    (authTopStrip topSib).1 = p.authTopRem ∧ (authTopStrip topSib).2 = carryMsg := by
+                  rw [haTopEq0] at htopChoice
+                  rcases htopChoice with rfl | rfl
+                  · exact authTopReconstruct_strip_eq_even hcarryLt hrecTop
+                  · exact authTopReconstruct_strip_eq_odd hcarryLt hrecTop
+                rw [htopSibEq] at hremTop hcarTop
                 have hmsgTgt : decodeHMsgTarget (l3CarryOf v) (h (wireHMsg p.r msg)) = some gd := by
                   rw [decodeHMsgTarget_some_iff]
                   unfold l3CarryOf; rw [hcarTop]; exact hmsg
@@ -1346,11 +1333,11 @@ theorem length_queriedOn_le_compBlocks {α : Type} (h : Hash) (p : OracleComp Ha
 
 /-- Some previous answer leads to a repeat call outside a short list. -/
 theorem exists_siteRepQuery_not_mem (L : List Query) (hL : L.length < 2 ^ 256) (s : Site)
-    (i : Nat) (hs : i < siteExtra s) : ∃ y : BitVec 256, siteRepQuery s i y ∉ L := by
+    (i : Nat) (hi : i < siteExtra s) : ∃ y : BitVec 256, siteRepQuery s i y ∉ L := by
   classical
   by_contra hcon
   push Not at hcon
-  have hinj : Function.Injective (siteRepQuery s i) := fun _ _ h => (siteRepQuery_inj hs hs h).2.2
+  have hinj : Function.Injective (siteRepQuery s i) := fun _ _ h => (siteRepQuery_inj hi hi h).2.2
   have h1 : (Finset.univ.image (siteRepQuery s i)).card ≤ L.toFinset.card :=
     Finset.card_le_card fun q hq => by
       obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hq
@@ -1360,17 +1347,17 @@ theorem exists_siteRepQuery_not_mem (L : List Query) (hL : L.length < 2 ^ 256) (
 
 /-- Change a hash outside the list `L`. The parsers are arbitrary here, so that nothing ever unfolds them. -/
 private theorem exists_hash_outside {A B : Type} (h_real : Hash) (L : List Query) (fr : Query → Option (Site × A))
-    (rf : Query → Option (Site × B)) (f : Site → BitVec 256) (g : Site → B → BitVec 256) (c : BitVec 256) :
+    (rf : Query → Option (Site × Nat × B)) (f : Site → BitVec 256) (g : Site → Nat → BitVec 256) (c : BitVec 256) :
     ∃ h_ver : Hash, (∀ q ∈ L, h_ver q = h_real q) ∧
       (∀ q ∉ L, ∀ s a, fr q = some (s, a) → h_ver q = f s) ∧
-      (∀ q ∉ L, fr q = none → ∀ s b, rf q = some (s, b) → h_ver q = g s b) ∧
+      (∀ q ∉ L, fr q = none → ∀ s i b, rf q = some (s, i, b) → h_ver q = g s i) ∧
       (∀ q ∉ L, fr q = none → rf q = none → h_ver q = c) := by
   classical
   refine ⟨fun q => if q ∈ L then h_real q else match fr q with
     | some (s, _) => f s
     | none => match rf q with
-      | some (s, b) => g s b
-      | none => c, fun q hq => if_pos hq, fun q hq s a h => ?_, fun q hq h s b h' => ?_, fun q hq h h' => ?_⟩
+      | some (s, i, _) => g s i
+      | none => c, fun q hq => if_pos hq, fun q hq s a h => ?_, fun q hq h s i b h' => ?_, fun q hq h h' => ?_⟩
   · dsimp only; rw [if_neg hq, h]
   · dsimp only; rw [if_neg hq, h, h']
   · dsimp only; rw [if_neg hq, h, h']
@@ -1407,7 +1394,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
   have hLlen : L.length < 2 ^ 256 :=
     lt_of_le_of_lt ((length_queriedOn_le_compBlocks _ _).trans (compBlocks_verifyIdeal_le _ _ _ _))
       (by unfold VERIFY_COMPS; norm_num)
-  -- Outside the verify queries: last calls miss, and intermediate calls of a repeated site lead outside as well.
+  -- Outside the verify queries: last calls miss, and earlier calls of a repeated site lead outside as well.
   have hfresh : ∀ (s : Site) (i : Nat), ∃ y : BitVec 256, i < siteExtra s → siteRepQuery s i y ∉ L := fun s i => by
     by_cases hs : i < siteExtra s
     · obtain ⟨y, hy⟩ := exists_siteRepQuery_not_mem L hLlen s i hs; exact ⟨y, fun _ => hy⟩
@@ -1415,7 +1402,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
   choose fresh hfreshSpec using hfresh
   obtain ⟨h_ver, hin, hfirst, hrep, hother⟩ := exists_hash_outside h_real L frame repFrame
     (fun s => if siteExtra s = 0 then v.av s ^^^ 1#256 else fresh s 0)
-    (fun s b => if b.1 + 1 < siteExtra s then fresh s (b.1 + 1) else v.av s ^^^ 1#256)
+    (fun s i => if i + 1 < siteExtra s then fresh s (i + 1) else v.av s ^^^ 1#256)
     (BitVec.allOnes 256)
   have hcongr : evalWithAnswerFn h_real (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) =
       evalWithAnswerFn h_ver (verifyIdeal (pkRootOf (v.av topRootSite)) msg sig) := by
@@ -1452,8 +1439,7 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
             rw [hvq] at hr
             exact absurd hr (hfreshSpec s 0 (by omega))
         · have hvr : h_ver (siteRepQuery s 0 (h_ver q)) = v.av s ^^^ 1#256 := by
-            rw [hrep _ hr (frame_siteRepQuery s 0 _) s _ (repFrame_siteRepQuery s 0 _ (by omega)),
-                if_neg (by omega)]
+            rw [hrep _ hr (frame_siteRepQuery s 0 _) s 0 _ (repFrame_siteRepQuery s 0 _ (by omega)), if_neg (by omega)]
           rw [hvr] at hmatch
           exact absurd hmatch (not_matchesSite_xor v s)
       · rw [h2] at hmatch
@@ -1462,11 +1448,11 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
         · by_cases hr0 : siteRepQuery s 0 (h_ver q) ∈ L
           · by_cases hq : q ∈ L
             · have hvq : h_ver q = h_real q := hin q hq
-              have hvr0 : h_ver (siteRepQuery s 0 (h_ver q)) = h_real (siteRepQuery s 0 (h_ver q)) := hin _ hr0
-              have hvr1 : h_ver (siteRepQuery s 1 (h_ver (siteRepQuery s 0 (h_ver q)))) =
+              have hv0 : h_ver (siteRepQuery s 0 (h_ver q)) = h_real (siteRepQuery s 0 (h_ver q)) := hin _ hr0
+              have hv1 : h_ver (siteRepQuery s 1 (h_ver (siteRepQuery s 0 (h_ver q)))) =
                   h_real (siteRepQuery s 1 (h_ver (siteRepQuery s 0 (h_ver q)))) := hin _ hr1
-              rw [hvr1, hvr0, hvq] at hmatch
-              rw [hvr0, hvq] at hr1
+              rw [hv1, hv0, hvq] at hmatch
+              rw [hv0, hvq] at hr1
               rw [hvq] at hr0
               refine hCirc q s xs (hQver q hq) hfr (fun i hi => ?_) (by rw [h2]; exact hmatch)
               have hi01 : i = 0 ∨ i = 1 := by omega
@@ -1477,15 +1463,13 @@ theorem no_forgery_when_good {h_real : Hash} {sk : SecretKey} {v : CircuitVals}
                 rw [hfirst q hq s xs hfr, if_neg (by omega)]
               rw [hvq] at hr0
               exact absurd hr0 (hfreshSpec s 0 (by omega))
-          · have hvr0 : h_ver (siteRepQuery s 0 (h_ver q)) = fresh s 1 := by
-              rw [hrep _ hr0 (frame_siteRepQuery s 0 _) s _ (repFrame_siteRepQuery s 0 _ (by omega)),
-                  if_pos (by omega)]
-            rw [hvr0] at hr1
+          · have hv0 : h_ver (siteRepQuery s 0 (h_ver q)) = fresh s 1 := by
+              rw [hrep _ hr0 (frame_siteRepQuery s 0 _) s 0 _ (repFrame_siteRepQuery s 0 _ (by omega)), if_pos (by omega)]
+            rw [hv0] at hr1
             exact absurd hr1 (hfreshSpec s 1 (by omega))
-        · have hvr1 : h_ver (siteRepQuery s 1 (h_ver (siteRepQuery s 0 (h_ver q)))) = v.av s ^^^ 1#256 := by
-            rw [hrep _ hr1 (frame_siteRepQuery s 1 _) s _ (repFrame_siteRepQuery s 1 _ (by omega)),
-                if_neg (by omega)]
-          rw [hvr1] at hmatch
+        · have hv1 : h_ver (siteRepQuery s 1 (h_ver (siteRepQuery s 0 (h_ver q)))) = v.av s ^^^ 1#256 := by
+            rw [hrep _ hr1 (frame_siteRepQuery s 1 _) s 1 _ (repFrame_siteRepQuery s 1 _ (by omega)), if_neg (by omega)]
+          rw [hv1] at hmatch
           exact absurd hmatch (not_matchesSite_xor v s)
     wotsBind := by
       intro w ctr lt rt ctr0 cw0 hsw hdec

@@ -10,7 +10,7 @@ they return their argument unchanged. `run_sound` links the result to `meanCost`
 
 namespace ShrincsGolfCandidate.M167_2832.SplitFast
 
-set_option exponentiation.threshold 1000000
+set_option exponentiation.threshold 1000
 
 open ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.M167_2832.BgsCode
@@ -109,7 +109,7 @@ theorem pick_mat (n : ℕ) (F : ℕ → ℕ → ℕ) : pick (mat n F) = (List.ra
       rw [hc, nth_map 0 _ (by omega)]
   unfold pick mat; rw [List.range_eq_range' (n := n)]; exact h n 0
 
-theorem packL_map : ∀ (n : ℕ) (f : ℕ → ℕ), packL ((List.range n).map f) = pack 328 n f
+theorem packL_map : ∀ (n : ℕ) (f : ℕ → ℕ), packL ((List.range n).map f) = pack 320 n f
   | 0, _ => rfl
   | n + 1, f => by
     rw [List.range_succ_eq_map, List.map_cons, List.map_map, pack_succ, ← packL_map n]; rfl
@@ -118,13 +118,13 @@ theorem packL_map : ∀ (n : ℕ) (f : ℕ → ℕ), packL ((List.range n).map f
 
 structure COK (e : ℕ → ℕ) (q : ℕ) (c : Cst) : Prop where
   sh : c.sh = 2 ^ (77 + 4 * q)
-  rn : c.rn = pack 328 1171 fun _ => 2 ^ (77 + 4 * q) - 1
-  ms : c.ms = pack 328 1171 fun _ => 2 ^ (328 - (77 + 4 * q)) - 1
-  lw : c.lw = (2 ^ 328) ^ 1171
-  lo : c.lo = (2 ^ 328) ^ 528
-  ex : c.ex = pack 328 528 fun j => e (1171 + j)
-  rx : c.rx = pack 328 528 fun _ => 2 ^ 32 - 1
-  mx : c.mx = pack 328 528 fun _ => 2 ^ (328 - 32) - 1
+  rn : c.rn = pack 320 480 fun _ => 2 ^ (77 + 4 * q) - 1
+  ms : c.ms = pack 320 480 fun _ => 2 ^ (320 - (77 + 4 * q)) - 1
+  lw : c.lw = (2 ^ 320) ^ 480
+  lo : c.lo = (2 ^ 320) ^ 220
+  ex : c.ex = pack 320 220 fun j => e (480 + j)
+  rx : c.rx = pack 320 220 fun _ => 2 ^ 32 - 1
+  mx : c.mx = pack 320 220 fun _ => 2 ^ (320 - 32) - 1
 
 theorem rdF_eq {e : ℕ → ℕ} {q : ℕ} {c : Cst} (h : COK e q c) (s d : ℕ) : rdF c s d = rdS e q s d := by
   unfold rdS
@@ -192,14 +192,14 @@ theorem loop_eq {c : Cst} {e : ℕ → ℕ} {q : ℕ} (hc : COK e q c) {is0 : Bo
 /-- What the state lists hold after some rounds. -/
 structure RunOK (q : ℕ) (F : (Fin q → Owner) → Owner → ℚ → ℚ) (X D : List (List ℕ)) : Prop where
   ex : ∃ V : ℕ → ℕ → ℕ → ℕ, ∃ Dn : ℕ → ℕ → ℕ, StOK F V Dn ∧ (∀ n m s, V n m s ≤ 2 ^ 160) ∧ (∀ n m, Dn n m ≤ 2 ^ 160) ∧
-    X = mat (q + 1) (fun n m => pack 328 1699 (V n m)) ∧ D = mat (q + 1) Dn
+    X = mat (q + 1) (fun n m => pack 320 700 (V n m)) ∧ D = mat (q + 1) Dn
 
 theorem mat_congr {n : ℕ} {F G : ℕ → ℕ → ℕ} (h : ∀ a < n, ∀ m < 8, F a m = G a m) : mat n F = mat n G :=
   List.map_congr_left fun a ha => List.map_congr_left fun m hm => h a (List.mem_range.mp ha) m (List.mem_range.mp hm)
 
 /-- **One round of the program.** -/
 theorem loop_ok {is0 : Bool} {Rk : Type} [Fintype Rk] [Nonempty Rk]
-    {word : Rk → ValidCW (if is0 then shape0 else shapeM)} (hloc : PairLocal is0 word) {q : ℕ} (hq : q ≤ 22)
+    {word : Rk → ValidCW (if is0 then shape0 else shapeM)} (hloc : PairLocal is0 word) {q : ℕ} (hq : q ≤ 20)
     {w : ℕ → ℕ → ℕ → ℕ → ℕ} (hw : WOK is0 word q w) {e : ℕ → ℕ} (he : EOK e) {c : Cst} (hc : COK e q c)
     {T T2 : List (List (List ℕ))} (hT : TOK q T (PK w)) (hT2 : TOK q T2 (k2Entry is0))
     {F : (Fin q → Owner) → Owner → ℚ → ℚ} {X D : List (List ℕ)} (h : RunOK q F X D)
@@ -208,17 +208,17 @@ theorem loop_ok {is0 : Bool} {Rk : Type} [Fintype Rk] [Nonempty Rk]
   obtain ⟨V, Dn, hst, hV, hD, rfl, rfl⟩ := h
   have hE : ∀ Y : ℕ → ℕ → ℕ, (mat (q + 1) fun a m => ESN (q + 1 - (q + 1)) (fun i => Y i m) a) = mat (q + 1) Y :=
     fun Y => mat_congr fun a _ m _ => by simp [ESN]
-  have hl := loop_eq hc hT hT2 (fun n m => pack 328 1699 (V n m)) Dn k (q + 1) le_rfl [] []
+  have hl := loop_eq hc hT hT2 (fun n m => pack 320 700 (V n m)) Dn k (q + 1) le_rfl [] []
   rw [hE, hE, List.append_nil, List.append_nil] at hl
   refine ⟨_, _, ?_, hl⟩
   have hst' := step_ok is0 word hloc (by rw [Fintype.card_fin]; exact hq.trans (by decide))
     (by rw [Fintype.card_fin]; exact hw) he hst
   rw [Fintype.card_fin] at hst'
   have hD' : ∀ z ≤ q, ∀ m, nD is0 q Dn z m ≤ 2 ^ 160 := fun z hz m => nD_le is0 hq hD hz m
-  have hV' : ∀ z ≤ q, ∀ m ≤ 7, ∀ s < 1699, nV w e q V (nD is0 q Dn) z m s ≤ 2 ^ 160 :=
+  have hV' : ∀ z ≤ q, ∀ m ≤ 7, ∀ s < 700, nV w e q V (nD is0 q Dn) z m s ≤ 2 ^ 160 :=
     fun z hz m hm s hs => nV_le hw he hV (hD' z hz m) hz hm hs
   -- cut the functions off outside the table, where nothing reads them
-  refine ⟨⟨fun z m s => if z ≤ q ∧ m ≤ 7 ∧ s < 1699 then nV w e q V (nD is0 q Dn) z m s else 0,
+  refine ⟨⟨fun z m s => if z ≤ q ∧ m ≤ 7 ∧ s < 700 then nV w e q V (nD is0 q Dn) z m s else 0,
     fun z m => if z ≤ q then nD is0 q Dn z m else 0, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩⟩
   · intro p t y s hy hs hys
     have hz : (sameRecent p t).card ≤ q := (Finset.card_le_univ _).trans_eq (Fintype.card_fin q)
@@ -238,13 +238,13 @@ theorem loop_ok {is0 : Bool} {Rk : Type} [Fintype Rk] [Nonempty Rk]
       simp [pack]
   · exact mat_congr fun z hz m _ => by rw [if_pos (by omega)]
 
-theorem slot0 {v : ℕ → ℕ} (hv : ∀ s, v s < 2 ^ 328) : Nat.mod (pack 328 1699 v) (Nat.pow 2 328) = v 0 := by
-  have h : pack 328 1699 v = v 0 + 2 ^ 328 * pack 328 1698 fun i => v (i + 1) := pack_succ 1698 v
+theorem slot0 {v : ℕ → ℕ} (hv : ∀ s, v s < 2 ^ 320) : Nat.mod (pack 320 700 v) (Nat.pow 2 320) = v 0 := by
+  have h : pack 320 700 v = v 0 + 2 ^ 320 * pack 320 699 fun i => v (i + 1) := pack_succ 699 v
   rw [h]
   exact (Nat.add_mul_mod_self_left _ _ _).trans (Nat.mod_eq_of_lt (hv 0))
 
 /-- **The program bounds the mean split cost.** -/
-theorem run_sound {q : ℕ} (hq : q ≤ 22) {w0 wM : ℕ → ℕ → ℕ → ℕ → ℕ} (hw0 : WOK true rkWord0 q w0)
+theorem run_sound {q : ℕ} (hq : q ≤ 20) {w0 wM : ℕ → ℕ → ℕ → ℕ → ℕ} (hw0 : WOK true rkWord0 q w0)
     (hwM : WOK false rkWordM q wM) {e : ℕ → ℕ} (he : EOK e) {c : Cst} (hc : COK e q c)
     {KM K0 K2M K20 : List (List (List ℕ))} (hKM : TOK q KM (PK wM)) (hK0 : TOK q K0 (PK w0))
     (hK2M : TOK q K2M (k2Entry false)) (hK20 : TOK q K20 (k2Entry true)) {bin : List ℕ}
@@ -278,7 +278,7 @@ theorem run_sound {q : ℕ} (hq : q ≤ 22) {w0 wM : ℕ → ℕ → ℕ → ℕ
     refine congrArg (fun x => cd x (4 * q)) (Finset.sum_congr rfl fun n _ => ?_)
     refine congrArg (q.choose n * 15 ^ (q - n) * ·) ?_
     rw [zero_add, Function.comp_apply]
-    have h160 : 2 ^ 160 < 2 ^ 328 := Nat.pow_lt_pow_right (by norm_num) (by norm_num)
+    have h160 : 2 ^ 160 < 2 ^ 320 := Nat.pow_lt_pow_right (by norm_num) (by norm_num)
     exact slot0 (v := V n (min n 7)) fun s => lt_of_le_of_lt (hV n (min n 7) s) h160
   rw [er, hfin, le_div_iff₀ (by positivity)]
   refine (meanCost_le (V := fun n => V n (min n 7) 0) fun p t hpt => ?_).trans ?_

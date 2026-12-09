@@ -4,7 +4,7 @@ import Mathlib.Data.Nat.Notation
 # Exact merge table: literals (`MergeData.lean`)
 
 `LPM`: grid points of the middle rounds by flags. `JTM i j u` with `i ≤ j`: cells `(v, o)` numbered `m * (m + 1) / 2 + v`, `m = v + o`;
-entry in units of `2 ^ -96`, rounded up, at most 20 signatures; `MergeData22.lean` adds 21 and 22 signatures.
+entry in units of `2 ^ -96`, rounded up, at most 20 signatures.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.MergeRun

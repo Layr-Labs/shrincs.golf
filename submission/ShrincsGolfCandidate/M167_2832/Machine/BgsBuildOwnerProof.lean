@@ -46,10 +46,10 @@ def bboOutLen (ri : Nat) : Nat := if ri = 0 then 24 else 56
 def bboRange (sp outPtr : Word) (ri : Nat) (hasAct : Bool) : List (Nat × Nat) :=
   if hasAct then
     if ri = 11 then
-      [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 52, 0x2000 + 32 * 54),
+      [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 53, 0x2000 + 32 * 55),
        (outPtr.toNat, outPtr.toNat + bboOutLen ri), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
     else
-      [(0x1000, 0x1060), (0x2000 + 32 * (8 + 4 * ri), 0x2000 + 32 * (8 + 4 * ri + 4)),
+      [(0x1000, 0x1060), (0x2000 + 32 * (9 + 4 * ri), 0x2000 + 32 * (9 + 4 * ri + 4)),
        (outPtr.toNat, outPtr.toNat + bboOutLen ri), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
   else
     [(0x1000, 0x1060), (outPtr.toNat, outPtr.toNat + bboOutLen ri), (0x5c200, 0x5c600), (sp.toNat - 144, sp.toNat)]
@@ -747,7 +747,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
         MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
         (NodeAt t outPtr res.1.1 ∧ (ri ≠ 0 → NodeAt t (outPtr + 32#64) res.1.2)) ∧
         (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (8 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+        (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
         c.steps ≤ bboMaxSteps ri ∧
         c.cycles ≤ bboMaxCycles ri) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
@@ -829,7 +829,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
       MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
       (NodeAt t outPtr res.1.1 ∧ (ri ≠ 0 → NodeAt t (outPtr + 32#64) res.1.2)) ∧
       (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-      (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (8 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+      (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
       c2.steps ≤ 33 + bboClimbSteps ri (bgsRoundL ri) ∧
       c2.cycles ≤ 33 + bboClimbCycles ri (bgsRoundL ri))
     (fun s2 rL _ hP2 _ => by
@@ -875,7 +875,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
           MemEqOutside (bboRange sp outPtr ri activeLeaf.isSome) s t ∧
           (NodeAt t outPtr res.1.1 ∧ (ri ≠ 0 → NodeAt t (outPtr + 32#64) res.1.2)) ∧
           (ri = 11 → activeLeaf.isSome = true → ∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-          (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (8 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
+          (activeLeaf.isSome = true → NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) res.2.2) ∧
           c2.steps ≤ 33 + bboClimbSteps ri (bgsRoundL ri) ∧
           c2.cycles ≤ 33 + bboClimbCycles ri (bgsRoundL ri))
         (fun s3 res c3 hP3 _ => by
@@ -970,7 +970,7 @@ theorem bgsBuildOwner_spec {image : Image} (hc : BgsOwnerCode image)
               (fun r hr => by simp at hr; subst hr; left; simp [ADDR_NARR]; omega)
               (fun r hr => by simp at hr; subst hr; left; simp [ADDR_NARR]; omega)⟩
           have ht_edges : activeLeaf.isSome = true →
-              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (8 + 4 * ri))) (bgsRoundL ri) rC.2 := fun ha =>
+              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (9 + 4 * ri))) (bgsRoundL ri) rC.2 := fun ha =>
             (hs3edges ha).of_memEqOutside htm3
               (by have hL4 : bgsRoundL ri ≤ 4 := by unfold bgsRoundL; split_ifs <;> decide
                   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_NARR, MEMORY_BYTES]; omega)

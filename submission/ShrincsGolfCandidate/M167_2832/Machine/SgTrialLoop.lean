@@ -29,15 +29,15 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 def SG_LOOP_MAX_STEPS (fuel rejCnt : Nat) : Nat :=
-  fuel * 110 + (26 - rejCnt) * 354500000
+  fuel * 110 + (28 - rejCnt) * 305000000
 
 def SG_LOOP_MAX_CYCLES (fuel rejCnt : Nat) : Nat :=
-  fuel * 250 + (26 - rejCnt) * 1514000000
+  fuel * 245 + (28 - rejCnt) * 1293000000
 
 private def sgLoopPost (t : MachineState) (opt : Option ParsedSig) : Prop :=
   match opt with
   | none => t.pc = 0x12bc#64
-  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
+  | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff580#64 ∧ RodataAt t ∧ ParsedSigInMem t ps
 
 private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
     (skSeed : BitVec 128) (msg : Message) (l3Heap : L3Heap) (hl3M : L3HeapInMerkle l3Heap)
@@ -59,12 +59,12 @@ private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
       (fun t opt c => c.steps ≤ SG_LOOP_MAX_STEPS (rem + 1) rejCnt ∧
         c.cycles ≤ SG_LOOP_MAX_CYCLES (rem + 1) rejCnt ∧ sgLoopPost t opt) := by
   have ht : trial < M_FTS := by omega
-  have hrej25 : rejCnt ≤ 25 := hrej
+  have hrej25 : rejCnt ≤ 27 := hrej
   unfold signTryLoopParsed
   dsimp only
   have hfc := sg_fast_check_spec hc skSeed msg l3Heap r0 trial rejCnt ht badL3 badL2 s hpc env hbuf
   set m2 := 2 + SG_LOOP_MAX_STEPS rem rejCnt
-  have hm2_ge : 354500000 + SG_LOOP_MAX_STEPS rem (rejCnt + 1) ≤ m2 := by
+  have hm2_ge : 305000000 + SG_LOOP_MAX_STEPS rem (rejCnt + 1) ≤ m2 := by
     dsimp only [m2, SG_LOOP_MAX_STEPS]; omega
   -- Helper for fast-reject exit at `0x12b4`
   have hSkip : ∀ u : MachineState, u.pc = 0x12b4#64 →
@@ -86,12 +86,13 @@ private theorem sg_trial_loop_step {image : Image} (hc : SignCode image)
       rw [if_pos hlt] at hu1pc
       have hu1_env : SgLoopEnv u1 skSeed msg l3Heap r0 (trial + 1) rejCnt badL3 badL2 :=
         { ro   := uenv.ro.of_memEqOutside (ranges := []) (fun a _ => hu1m a) (by simp)
+          ck   := uenv.ck.of_memEqOutside (ranges := []) (fun a _ => hu1m a) (by simp)
           sk   := uenv.sk.of_memEqOutside (ranges := []) (fun a _ => hu1m a) (by simp) (by simp)
           msgM := msgInMem_of_memEqOutside uenv.msgM (rs := []) (fun a _ => hu1m a) (by simp)
           l3   := l3HeapInMem_of_memEqOutside uenv.l3 (rs := []) (fun a _ => hu1m a) (by simp)
           topT := topTargetInMem_of_memEqOutside uenv.topT (rs := []) (fun a _ => hu1m a) (by simp)
           dpA  := uenv.dpA.of_memEqOutside (ranges := []) (fun a _ => hu1m a) le_rfl (by decide) (by decide) (by simp)
-          dpB  := uenv.dpB.of_memEqOutside (ranges := []) (fun a _ => hu1m a) le_rfl (by decide) (by decide) (by simp)
+          dpB  := uenv.dpB.of_memEqOutside (ranges := []) (fun a _ => hu1m a) (by decide) (by decide) (by decide) (by simp)
           cum  := uenv.cum.of_memEqOutside (ranges := []) (fun a _ => hu1m a) (by simp)
           bL3  := badL3InMem_of_memEqOutside uenv.bL3 (rs := []) (fun a _ => hu1m a) (by simp)
           bL2  := badL2InMem_of_memEqOutside uenv.bL2 (rs := []) (fun a _ => hu1m a) (by simp)
@@ -223,7 +224,7 @@ theorem sg_trial_loop_spec {image : Image} (hc : SignCode image)
           c.cycles ≤ SG_LOOP_MAX_CYCLES (rem + 1) rejCnt ∧
           match opt with
           | none => t.pc = 0x12bc#64
-          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff700#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
+          | some ps => t.pc = 0x12c8#64 ∧ t.getReg .x2 = 0xfff580#64 ∧ RodataAt t ∧ ParsedSigInMem t ps) := by
   induction rem with
   | zero =>
     intro trial rejCnt badL3 badL2 s hsum hrej hpc env hbuf

@@ -5,8 +5,8 @@ import ShrincsGolfCandidate.M167_2832.SplitPack
 /-!
 # Heavy-path split: the packed path DP and its soundness (`SplitDP.lean`)
 
-A state `(z, m)` holds 1699 slots of 328 bits. Slot `s` bounds the mean cost, scale `2 ^ 160`, of every path whose earlier
-rounds give `y ^ 48 ≤ 2 ^ -s`. Slots from 1171 on come from the price row `D`.
+A state `(z, m)` holds 700 slots of 320 bits. Slot `s` bounds the mean cost, scale `2 ^ 160`, of every path whose earlier
+rounds give `y ^ 20 ≤ 2 ^ -s`. Slots from 480 on come from the price row `D`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SplitDP
@@ -41,20 +41,22 @@ theorem cd_le {a k B : ℕ} (h : a ≤ B * 2 ^ k) : cd a k ≤ B := by
   have : 0 < 2 ^ k := by positivity
   omega
 
-/-- `e s ≥ KAP * 2 ^ 32 * 2 ^ (-s / 48)`. -/
-def EOK (e : ℕ → ℕ) : Prop :=
-  ∀ s < 1699, (KAP * 2 ^ 32) ^ 48 ≤ e s ^ 48 * 2 ^ s ∧ (1171 ≤ s → e s ≤ 2 ^ 32)
+/-- `e s ≥ 2 ^ 32 * 2 ^ (24 - s / 20)`. -/
+def EOK (e : ℕ → ℕ) : Prop := ∀ s < 700, 2 ^ 1120 ≤ e s ^ 20 * 2 ^ s ∧ (480 ≤ s → e s ≤ 2 ^ 32)
 
-theorem price_le {e : ℕ → ℕ} (he : EOK e) {y : ℚ} {s : ℕ} (hs : s < 1699) (hys : y ^ 48 * 2 ^ s ≤ 1) :
+theorem price_le {e : ℕ → ℕ} (he : EOK e) {y : ℚ} {s : ℕ} (hs : s < 700) (hys : y ^ 20 * 2 ^ s ≤ 1) :
     (KAP : ℚ) * y ≤ (e s : ℚ) / 2 ^ 32 := by
   rw [le_div_iff₀ (by positivity)]
-  have h1 : (((KAP * 2 ^ 32) ^ 48 : ℕ) : ℚ) ≤ (e s : ℚ) ^ 48 * 2 ^ s := by exact_mod_cast (he s hs).1
-  refine le_of_pow_le_pow_left₀ (n := 48) (by norm_num) (Nat.cast_nonneg _) ?_
+  have h1 : (2 : ℚ) ^ 1120 ≤ (e s : ℚ) ^ 20 * 2 ^ s := by exact_mod_cast (he s hs).1
+  refine le_of_pow_le_pow_left₀ (n := 20) (by norm_num) (Nat.cast_nonneg _) ?_
   refine le_of_mul_le_mul_right (le_trans ?_ h1) (show (0 : ℚ) < 2 ^ s by positivity)
-  calc ((KAP : ℚ) * y * 2 ^ 32) ^ 48 * 2 ^ s
-      = (((KAP * 2 ^ 32) ^ 48 : ℕ) : ℚ) * (y ^ 48 * 2 ^ s) := by
-        push_cast; ring
-    _ ≤ (((KAP * 2 ^ 32) ^ 48 : ℕ) : ℚ) * 1 := by gcongr
+  calc ((KAP : ℚ) * y * 2 ^ 32) ^ 20 * 2 ^ s = 2 ^ 1120 * (y ^ 20 * 2 ^ s) := by
+        rw [show (KAP : ℚ) = 2 ^ 24 by norm_num [KAP], show (2 : ℚ) ^ 1120 = 2 ^ (24 * 20) * 2 ^ (32 * 20) by
+          rw [← pow_add], mul_pow, mul_pow, ← pow_mul, ← pow_mul]
+        generalize (2 : ℚ) ^ (24 * 20) = a
+        generalize (2 : ℚ) ^ (32 * 20) = b
+        ring
+    _ ≤ 2 ^ 1120 * 1 := by gcongr
     _ = _ := mul_one _
 
 /-- Price row of one round. -/
@@ -69,7 +71,7 @@ def w7 (w : ℕ → ℕ → ℕ → ℕ → ℕ) (z m j b : ℕ) : ℕ :=
 /-- Value slots of one round. -/
 def nV (w : ℕ → ℕ → ℕ → ℕ → ℕ) (e : ℕ → ℕ) (q : ℕ) (V : ℕ → ℕ → ℕ → ℕ) (D' : ℕ → ℕ → ℕ) (z m s : ℕ) : ℕ :=
   if m ≤ z then
-    if s < 1171 then cd (∑ j ∈ range (z + 1), ∑ b ∈ range (528 + 1), w7 w z m j b *
+    if s < 480 then cd (∑ j ∈ range (z + 1), ∑ b ∈ range (220 + 1), w7 w z m j b *
       ESN (q - z) (fun n => V n (min j 7) (s + b)) j) (77 + 4 * q)
     else cd (e s * D' z m) 32
   else 0
@@ -113,7 +115,7 @@ theorem step_ok (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
     by_cases hm : 7 ≤ (sameOwner p t).card
     · refine (round_V7 is0 word h.slot p t hy hs hys).trans (le_of_eq ?_)
       rw [min_eq_right hm, pow_add, pow_mul, div_eq_div_iff (by positivity) (by positivity)]
-      have : ∀ j ∈ range ((sameRecent p t).card + 1), ∑ b ∈ range (528 + 1), w7 w (sameRecent p t).card 7 j b *
+      have : ∀ j ∈ range ((sameRecent p t).card + 1), ∑ b ∈ range (220 + 1), w7 w (sameRecent p t).card 7 j b *
           ESN (Fintype.card I - (sameRecent p t).card) (fun n => V n (min j 7) (s + b)) j =
           (sameRecent p t).card.choose j * 15 ^ ((sameRecent p t).card - j) *
             ESN (Fintype.card I - (sameRecent p t).card) (fun n => V n (min j 7) s) j * 2 ^ 77 := fun j _ => by
@@ -132,10 +134,9 @@ theorem step_ok (is0 : Bool) {Rk : Type} [Fintype Rk] [Nonempty Rk]
       simp only [w7, show (sameOwner p t).card ≠ 7 by omega, if_false]
   · refine (hpr p t y hy).trans ?_
     refine le_trans ?_ (le_cd _ _)
-    have hp := price_le he hs hys
-    push_cast at hp ⊢
+    push_cast
     rw [mul_div_right_comm]
-    exact mul_le_mul_of_nonneg_right hp (Nat.cast_nonneg _)
+    exact mul_le_mul_of_nonneg_right (price_le he hs hys) (Nat.cast_nonneg _)
 
 /-- Terminal values. -/
 def tV (e : ℕ → ℕ) (m s : ℕ) : ℕ := min (cd (tvL1_256 m) 96) (cd (e s * tvL2_256 m) 128)

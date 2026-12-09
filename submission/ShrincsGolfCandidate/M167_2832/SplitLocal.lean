@@ -11,9 +11,6 @@ table `g` over the grid. `sem` shows that the mean of `g (join) / N` over `j` hi
 
 namespace ShrincsGolfCandidate.M167_2832.SplitLocal
 
-set_option maxRecDepth 100000
-set_option exponentiation.threshold 1000000
-
 open Finset FracCell FracTable
 
 /-! ### Closed form over the grid -/
@@ -256,7 +253,7 @@ open SplitLaw OccFirewall BgsCode
 open PairDPBridge (covProbZ covLocalZ)
 
 /-- Bucket of the mass `t / N`. -/
-def bkt (N t : ℕ) : ℕ := Nat.log2 (N ^ 48 / t ^ 48)
+def bkt (N t : ℕ) : ℕ := Nat.log2 (N ^ 20 / t ^ 20)
 
 /-- `t` if `t / N` lies in bucket `b`. -/
 def tB (N b t : ℕ) : ℤ := if t ≠ 0 ∧ bkt N t = b then (t : ℤ) else 0
@@ -270,22 +267,22 @@ def onG (T : ℕ → ℕ → ℕ → ℕ → ℕ) (n0 n1 n2 n3 : ℕ) (f : ℕ �
 
 theorem InB_iff {N t : ℕ} (ht : t ≠ 0) (htN : t ≤ N) (b : ℕ) : InB ((t : ℚ) / N) b ↔ bkt N t = b := by
   have hN : 0 < N := by omega
-  have ht' : 0 < t ^ 48 := by positivity
-  have hq : N ^ 48 / t ^ 48 ≠ 0 := (Nat.div_pos (Nat.pow_le_pow_left htN 48) ht').ne'
-  have e1 : ((t : ℚ) / N) ^ RB * 2 ^ b ≤ 1 ↔ 2 ^ b ≤ N ^ 48 / t ^ 48 := by
+  have ht' : 0 < t ^ 20 := by positivity
+  have hq : N ^ 20 / t ^ 20 ≠ 0 := (Nat.div_pos (Nat.pow_le_pow_left htN 20) ht').ne'
+  have e1 : ((t : ℚ) / N) ^ RB * 2 ^ b ≤ 1 ↔ 2 ^ b ≤ N ^ 20 / t ^ 20 := by
     rw [Nat.le_div_iff_mul_le ht', div_pow, div_mul_eq_mul_div, div_le_one (by positivity), mul_comm]
     exact_mod_cast Iff.rfl
-  have e2 : 1 < ((t : ℚ) / N) ^ RB * 2 ^ (b + 1) ↔ N ^ 48 / t ^ 48 < 2 ^ (b + 1) := by
+  have e2 : 1 < ((t : ℚ) / N) ^ RB * 2 ^ (b + 1) ↔ N ^ 20 / t ^ 20 < 2 ^ (b + 1) := by
     rw [Nat.div_lt_iff_lt_mul ht', div_pow, div_mul_eq_mul_div, one_lt_div (by positivity), mul_comm]
     exact_mod_cast Iff.rfl
   rw [InB, e1, e2, bkt, Nat.log2_eq_log_two, Nat.log_eq_iff (Or.inr ⟨by norm_num, hq⟩)]
 
 theorem bkt_le {N t : ℕ} (hN : N ≤ 2 ^ 11) : bkt N t ≤ DM := by
   unfold bkt
-  by_cases h0 : N ^ 48 / t ^ 48 = 0
+  by_cases h0 : N ^ 20 / t ^ 20 = 0
   · rw [h0]; decide
-  · have h1 : N ^ 48 / t ^ 48 < 2 ^ 529 :=
-      ((Nat.div_le_self _ _).trans (Nat.pow_le_pow_left hN 48)).trans_lt (by norm_num)
+  · have h1 : N ^ 20 / t ^ 20 < 2 ^ 221 :=
+      ((Nat.div_le_self _ _).trans (Nat.pow_le_pow_left hN 20)).trans_lt (by norm_num)
     exact Nat.lt_succ_iff.mp ((Nat.log2_lt h0).mpr h1)
 
 theorem tX_sum {N t : ℕ} (hN : N ≤ 2 ^ 11) :

@@ -111,7 +111,7 @@ theorem loopL_full {q : ℕ} {is0 : Bool} {T : List (List (List ℕ))} (hT : TOK
   rw [Nat.sub_self, List.append_nil] at h
   exact h
 
-theorem runD_eq {q : ℕ} (hq : q ≤ 22) : runD q = dlRoot q (dl q 11) := by
+theorem runD_eq {q : ℕ} (hq : q ≤ 20) : runD q = dlRoot q (dl q 11) := by
   have hit : ∀ n d k, d + n ≤ 10 → iterL q k2M k n (mat (q + 1) (dl q d)) = k (mat (q + 1) (dl q (d + n))) := by
     intro n
     induction n with
@@ -134,13 +134,13 @@ theorem runD_eq {q : ℕ} (hq : q ≤ 22) : runD q = dlRoot q (dl q 11) := by
 
 /-! ### Kernel check -/
 
-theorem runD_chk : ((List.range 23).all fun q => Nat.ble (diagOwn q) (runD q)) = true := by decide +kernel
+theorem runD_chk : ((List.range 21).all fun q => Nat.ble (diagOwn q) (runD q)) = true := by decide +kernel
 
 /-- **Off-diagonal second moment of one load.** -/
-theorem offF_le_tbl {q : ℕ} (h1 : 1 ≤ q) (hq : q ≤ 22) :
+theorem offF_le_tbl {q : ℕ} (h1 : 1 ≤ q) (hq : q ≤ 20) :
     offF (Fin q) ≤ ((pairTblJ q - diagOwn q : Nat) : ℚ) / 2 ^ 256 := by
-  refine (offF_le MergeRun.mergeHypM (q := q) (hq.trans (by decide)) (hq.trans (by decide))).trans (div_le_div_of_nonneg_right ?_ (by positivity))
-  have hv : PairDPKernel.rootProjPairDef q (MergeStep.stateJ MergeRun.JM q 11) = pairTblJ q := pairValJ_eq h1 (hq.trans (by decide))
+  refine (offF_le MergeRun.mergeHypM (q := q) hq (hq.trans (by decide))).trans (div_le_div_of_nonneg_right ?_ (by positivity))
+  have hv : PairDPKernel.rootProjPairDef q (MergeStep.stateJ MergeRun.JM q 11) = pairTblJ q := pairValJ_eq h1 hq
   rw [hv, ← runD_eq hq]
   exact_mod_cast Nat.sub_le_sub_left (Nat.ble_eq.mp (List.all_eq_true.mp runD_chk q (List.mem_range.mpr (by omega)))) _
 

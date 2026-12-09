@@ -20,6 +20,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
+open ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
@@ -32,6 +33,7 @@ set_option linter.unusedSimpArgs false
 
 /-- Bundled `CodeAt` hypotheses for `bgs_sign` and all its callees. -/
 structure BgsSignCode (image : Image) extends BgsOwnerCode image where
+  hnm2     : Rep2At image SG_PC_rep_nodem_e2
   unrankCw : CodeAt image SG_PC_unrank_cw CODE_unrank_cw
   bgsSign  : CodeAt image SG_PC_bgs_sign  CODE_bgs_sign
   ws       : CodeAt image SG_PC_cw_wsearch CODE_cw_wsearch_body
@@ -39,7 +41,7 @@ structure BgsSignCode (image : Image) extends BgsOwnerCode image where
                Steps image u 1 1 (u.setPC SG_PC_unrank_cw)
 
 theorem bgsSignCode_SG : BgsSignCode signImage :=
-  ⟨bgsOwnerCode_SG, codeAt_SG_unrank_cw, codeAt_SG_bgs_sign, codeAt_SG_wsearch_body, sg_wsearch_jmp⟩
+  ⟨bgsOwnerCode_SG, codeAt_SG_rep2, codeAt_SG_unrank_cw, codeAt_SG_bgs_sign, codeAt_SG_wsearch_body, sg_wsearch_jmp⟩
 
 theorem steps_le_cycles {image : Image} {s t : MachineState} {st cyc : Nat}
     (h : Steps image s st cyc t) : st ≤ cyc := by
@@ -215,10 +217,10 @@ theorem optActiveWord_ite (ow openOw targetLf : Nat) :
 /-- Memory footprint of one BGS round owner loop (`ri ∈ 0..11`). -/
 def bsRoundRange (sp' outBase : Word) (ri : Nat) : List (Nat × Nat) :=
   if ri = 11 then
-    [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 52, 0x2000 + 32 * 54),
+    [(0x1000, 0x1060), (0x2000, 0x2018), (0x2000 + 32 * 53, 0x2000 + 32 * 55),
      (outBase.toNat, outBase.toNat + 64 * 256), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
   else
-    [(0x1000, 0x1060), (0x2000 + 32 * (8 + 4 * ri), 0x2000 + 32 * (8 + 4 * ri + 4)),
+    [(0x1000, 0x1060), (0x2000 + 32 * (9 + 4 * ri), 0x2000 + 32 * (9 + 4 * ri + 4)),
      (outBase.toNat, outBase.toNat + (if ri = 0 then 32 * 16 else 64 * 256)),
      (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
 
@@ -228,7 +230,7 @@ def bsRoundFullRange (sp' outBase : Word) (ri : Nat) : List (Nat × Nat) :=
 
 /-- Memory footprint of middle rounds `rem..1`. -/
 def bsMidRange (sp' : Word) (rem : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000 + 32 * 12, 0x2000 + 32 * (8 + 4 * (rem + 1))),
+  [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000 + 32 * 13, 0x2000 + 32 * (9 + 4 * (rem + 1))),
    (0xa0000, 0xa8000), (0x5c200, 0x5c600), (sp'.toNat - 144, sp'.toNat)]
 
 def bsOwClob : List Reg :=
@@ -345,7 +347,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
       BgsDigsInMem s (gd.roundDigits 11) 3 →
       PairArrayAt s ADDR_BGS_ROWA (256 - rem) roots.reverse →
       (gd.owner 11 < 256 - rem → ∃ g, gdAcc = some g ∧ NodeAt s ADDR_NARR g) →
-      (gd.owner 11 < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 52)) 2 edsAcc) →
+      (gd.owner 11 < 256 - rem → NodeArrayAt s (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 edsAcc) →
       s.getReg .x2  = sp' →
       s.getReg .x8  = ADDR_BGS_ROWA →
       s.getReg .x18 = BitVec.ofNat 64 (gd.owner 11) →
@@ -362,7 +364,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
           MemEqOutside (bsRoundRange sp' ADDR_BGS_ROWA 11) s t ∧
           PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
           (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 52)) 2 res.2.2 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 res.2.2 ∧
           c.steps ≤ rem * 4912 ∧
           c.cycles ≤ rem * 27012) := by
   have hroLo : RODATA_LO = 0xfff700 := rfl
@@ -477,7 +479,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
         MemEqOutside (bsRoundRange sp' ADDR_BGS_ROWA 11) s t ∧
         PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
         (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 52)) 2 res.2.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 res.2.2 ∧
         c2.steps ≤ 2 + rem' * 4912 ∧
         c2.cycles ≤ 2 + rem' * 27012)
       (fun s5 rO _ hP5 _ => by
@@ -549,7 +551,7 @@ private theorem bs_r11_loop_spec {image : Image} (hc : BgsSignCode image)
               (fun r hr => by unfold bboRange at hr; rw [haF] at hr; simp only [Bool.false_eq_true, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
                               rcases hr with rfl | rfl | rfl | rfl <;> (simp [ADDR_NARR]; try omega))⟩
         have hs6eds : gd.owner 11 < 256 - rem' →
-            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * 52)) 2 (if ow = gd.owner 11 then rO.2.2 else edsAcc) := by
+            NodeArrayAt s6 (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 (if ow = gd.owner 11 then rO.2.2 else edsAcc) := by
           intro hlt
           by_cases heq : ow = gd.owner 11
           · rw [if_pos heq]
@@ -608,7 +610,7 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
         MemEqOutside (bsRoundFullRange sp' ADDR_BGS_ROWA 11) s t ∧
         PairArrayAt t ADDR_BGS_ROWA 256 res.1 ∧
         (∃ g, res.2.1 = some g ∧ NodeAt t ADDR_NARR g) ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 52)) 2 res.2.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 53)) 2 res.2.2 ∧
         c.steps ≤ 1258300 ∧
         c.cycles ≤ 6920000) := by
   set base := SG_PC_bgs_sign
@@ -619,8 +621,8 @@ theorem bs_r11_spec {image : Image} (hc : BgsSignCode image)
     exact bv_reloc_off base 0x34#64 0x1018#64 0x4c#64 (by decide)
   have hs1pr : RegsPreserved [.x5, .x10, .x11, .x12] s s1 := regsPreserved_of_sym bsPresR11Pre s _
   have hs1m : MemEqOutside [] s s1 := memEqOutside_of_sym_empty bsMemR11Pre s _
-  have hjal := bs_jal hc.bgsSign 19 0x525000ef#32 0x000d24#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x000d24#21)
+  have hjal := bs_jal hc.bgsSign 19 0x3d5000ef#32 0xbd4#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0xbd4#21)
   have hs2pc : s2.pc = SG_PC_cw_wsearch := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x50#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

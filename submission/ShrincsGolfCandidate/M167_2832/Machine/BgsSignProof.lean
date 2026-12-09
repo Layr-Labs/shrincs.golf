@@ -58,7 +58,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
         t.getReg .x14 = nodeLo1 res.1.2 ∧
         t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.1.2) ∧
         NodeAt t ADDR_NARR res.2.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 res.2.2.1 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 res.2.2.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
         MemEqOutside (bgsSignRange sp) s t ∧
         c.steps ≤ 26060000 ∧
@@ -126,11 +126,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
       t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
       t.getReg .x13 = nodeLo0 res.1.2 ∧ t.getReg .x14 = nodeLo1 res.1.2 ∧ t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.1.2) ∧
       NodeAt t ADDR_NARR res.2.1 ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 res.2.2.1 ∧
+      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 res.2.2.1 ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
       MemEqOutside (bgsSignRange sp) s t ∧
       c2.steps ≤ 24615010 + 180200 + 7 + 3 * 800 + 28 ∧
-      c2.cycles ≤ 108840010 + 865000 + 7 + 3 * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+      c2.cycles ≤ 108840010 + 865000 + 7 + 3 * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
     (fun s2 r11 _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hs2pr1, hs2m1, hs2r11, ⟨g11, hg11, hs2g11⟩, hs2e11, _, _⟩, _, rfl⟩ := hP2
       have hs2m_s : MemEqOutside (bgsSignRange sp) s s2 := (hs1m.sgWeaken hw_p).trans (hs2m1.sgWeaken hw_r11)
@@ -163,11 +163,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
           t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
           t.getReg .x13 = nodeLo0 res.1.2 ∧ t.getReg .x14 = nodeLo1 res.1.2 ∧ t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.1.2) ∧
           NodeAt t ADDR_NARR res.2.1 ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 res.2.2.1 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 res.2.2.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
           MemEqOutside (bgsSignRange sp) s t ∧
           c3.steps ≤ 180200 + 7 + 3 * 800 + 28 ∧
-          c3.cycles ≤ 865000 + 7 + 3 * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+          c3.cycles ≤ 865000 + 7 + 3 * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
         (fun s3 rMid _ hP3 _ => by
           obtain ⟨hs3pc, hs3pr2, hs3_8, hs3m2, hs3r1, hs3eMid, _, _⟩ := hP3
           have hs3m_s : MemEqOutside (bgsSignRange sp) s s3 := hs2m_s.trans (hs3m2.sgWeaken hw_mid)
@@ -205,11 +205,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
               t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
               t.getReg .x13 = nodeLo0 res.1.2 ∧ t.getReg .x14 = nodeLo1 res.1.2 ∧ t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.1.2) ∧
               NodeAt t ADDR_NARR res.2.1 ∧
-              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 res.2.2.1 ∧
+              NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 res.2.2.1 ∧
               NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
               MemEqOutside (bgsSignRange sp) s t ∧
               c4.steps ≤ 7 + 3 * 800 + 28 ∧
-              c4.cycles ≤ 7 + 3 * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+              c4.cycles ≤ 7 + 3 * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
             (fun s4 r0 _ hP4 _ => by
               obtain ⟨hs4pc, hs4pr3, hs4_18, hs4_23, hs4m3, hs4top, hs4e0, _, _⟩ := hP4
               have hs4m_s : MemEqOutside (bgsSignRange sp) s s4 := hs3m_s.trans (hs4m3.sgWeaken hw_r0)
@@ -226,11 +226,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
                                 rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_NARR, ADDR_BGS_TOP]; try omega))
                 (fun r hr => by unfold bsRoundFullRange bsRoundRange at hr; simp only [show ¬(0 = 11) by decide, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
                                 rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_NARR, ADDR_BGS_TOP]; try omega))
-              have hs4e46 : NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 (r0.2.2 ++ rMid.2) := by
+              have hs4e46 : NodeArrayAt s4 (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 (r0.2.2 ++ rMid.2) := by
                 have heMid4 := hs3eMid.of_memEqOutside hs4m3 (by decide) (fun r hr => by
                   unfold bsRoundFullRange bsRoundRange at hr; simp only [show ¬(0 = 11) by decide, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hr
                   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> (simp [ADDR_NARR, ADDR_BGS_TOP]; try omega))
-                have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * 8) + BitVec.ofNat 64 (32 * 4) = ADDR_NARR + BitVec.ofNat 64 (32 * 12) := by decide
+                have haddr : ADDR_NARR + BitVec.ofNat 64 (32 * 9) + BitVec.ofNat 64 (32 * 4) = ADDR_NARR + BitVec.ofNat 64 (32 * 13) := by decide
                 exact nodeArrayAt_append hs4e0 (by rw [haddr]; exact heMid4)
               have hblkMI := symRun_reloc bsMkInitSym bsIndepMkInit (CodeAt.sub hc.bgsSign 103 7 (by decide)) s4 hs4pc (by trivial)
               set s5 := bsMkInitSym.res.st.toState s4 (bsMkInitSym.res.pc.eval s4 + ((base + 0x19c#64) - 0x1000#64))
@@ -258,11 +258,11 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
                   t.getReg .x10 = nodeLo0 res.1.1 ∧ t.getReg .x11 = nodeLo1 res.1.1 ∧ t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res.1.1) ∧
                   t.getReg .x13 = nodeLo0 res.1.2 ∧ t.getReg .x14 = nodeLo1 res.1.2 ∧ t.getReg .x15 = BitVec.ofNat 64 (nodeHiBit res.1.2) ∧
                   NodeAt t ADDR_NARR res.2.1 ∧
-                  NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 res.2.2.1 ∧
+                  NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 res.2.2.1 ∧
                   NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4 res.2.2.2 ∧
                   MemEqOutside (bgsSignRange sp) s t ∧
                   c4.steps ≤ 7 + 3 * 800 + 28 ∧
-                  c4.cycles ≤ 7 + 3 * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
+                  c4.cycles ≤ 7 + 3 * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES) + 28)
                 (fun s6 res c6 hP6 _ => by
                   obtain ⟨rM, ⟨c6', ⟨hs6pc, hs6pr5, hs6m5, hs6top2, hs6auth3, hst6, hcyc6⟩, _, rfl⟩, rfl⟩ := hP6
                   have hs6_keep : ∀ r, r ∈ [.x2, .x3, .x4, .x25, .x26, .x27] → s6.getReg r = s1.getReg r := fun r hr => by
@@ -309,7 +309,7 @@ theorem bgsSign_spec {image : Image} (hc : BgsSignCode image)
                       (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp [ADDR_NARR]; try omega))
                       (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp [ADDR_NARR]; try omega))
                       (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp [ADDR_NARR]; try omega))
-                  have hte46 : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) 46 (r0.2.2 ++ rMid.2) :=
+                  have hte46 : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 9)) 46 (r0.2.2 ++ rMid.2) :=
                     hs4e46.of_memEqOutside htm_s4t (by decide)
                       (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp [ADDR_NARR]; try omega))
                   have htm4 : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 4

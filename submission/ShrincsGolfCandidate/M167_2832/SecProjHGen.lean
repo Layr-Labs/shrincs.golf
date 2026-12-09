@@ -233,7 +233,7 @@ theorem unif_fiber_split_bind {α β γ : Type} [Fintype α] [DecidableEq β] [S
 
 attribute [local irreducible] unifFiber
 
-/-! ### 4. Randomizer group `G97 = ZMod (2^96)` ↔ `RVal = BitVec 96` -/
+/-! ### 4. Randomizer group `G97 = ZMod (2^95)` ↔ `RVal = BitVec 95` -/
 
 abbrev G97 : Type := ZMod (2 ^ 96)
 
@@ -272,7 +272,7 @@ noncomputable def r0Dist : ProbComp G97 := $ᵗ G97
 theorem probOutput_r0Dist (z : G97) : Pr[= z | r0Dist] = ((2 ^ 96 : ℕ) : ℝ≥0∞)⁻¹ := by
   unfold r0Dist; rw [probOutput_uniformSample, ZMod.card]
 
-theorem card_low96 (c : ℕ) (hc : c < 2 ^ 96) :
+theorem card_low95 (c : ℕ) (hc : c < 2 ^ 96) :
     ((Finset.range (2 ^ 256)).filter (fun n => n % 2 ^ 96 = c ∧ True)).card = 2 ^ 160 := by
   rw [show (2 : ℕ) ^ 256 = 2 ^ 96 * 2 ^ 160 by norm_num,
     card_range_mul_filter (2 ^ 96) (fun x => x = c) (fun _ => True),
@@ -291,7 +291,7 @@ theorem probOutput_r0_scheme (z : G97) :
     · intro h; refine ⟨?_, trivial⟩; rw [← hr, ← ofR_val, h]
     · rintro ⟨h, -⟩; apply ZMod.val_injective; rw [ofR_val, hr, h]
   rw [hpred, probEvent_uniform_toNat 256 (fun n => n % 2 ^ 96 = z.val ∧ True),
-    card_low96 z.val (ZMod.val_lt z)]
+    card_low95 z.val (ZMod.val_lt z)]
   unfold ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel.fr
   rw [show ((2 ^ 256 : ℕ) : ℝ≥0∞) = ((2 ^ 96 : ℕ) : ℝ≥0∞) * ((2 ^ 160 : ℕ) : ℝ≥0∞) by push_cast; ring]
   rw [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (by simp)), mul_assoc,

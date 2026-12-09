@@ -85,8 +85,8 @@ def hsLayerMerkleLen (ly : Nat) : Nat :=
 def hsBodyRange (ly : Nat) (sp192 : Word) : List (Nat × Nat) :=
   [(0x1000, 0x1060),
    (0x1600, 0x1780),
-   (0x2000 + 32 * htStep1Off ly, 0x2000 + 32 * (htStep1Off ly + htC ly)),
-   (0x2000 + 32 * htChainNarrOff ly, 0x2000 + 32 * (htChainNarrOff ly + htL ly - htC ly)),
+   (0x2000 + 32 * (1 + 2 * ly), 0x2000 + 32 * (2 + 2 * ly) + 24),
+   (0x2000 + 32 * htChainNarrOff ly, 0x2000 + 32 * (htChainNarrOff ly + htL ly - 2)),
    (0x2000 + 32 * htMerkleNarrOff ly, 0x2000 + 32 * (htMerkleNarrOff ly + hsLayerMerkleLen ly)),
    (0x5c600, 0x5cac0),
    (sp192.toNat - 768, sp192.toNat),
@@ -131,8 +131,8 @@ private theorem hs_l012_pre_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
   have hs0pc : s0.pc = base + 0x230#64 := by
     rw [SymState.toState_pc]; dsimp only [hsL012PreSym.res, E.eval]
     exact bv_reloc_off base 0x218#64 0x1018#64 0x230#64 (by decide)
-  have hjal := sg_jal hc 140 0xaddff0ef#32 0x1ffadc#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffadc#21)
+  have hjal := sg_jal hc 140 0xb41ff0ef#32 0x1ffb40#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb40#21)
   have hs0pr := regsPreserved_of_sym hsPresL012Pre s (hsL012PreSym.res.pc.eval s + ((base + 0x218#64) - 0x1000#64))
   have hmeta0 := (hro.htMeta ly (by omega)).1
   refine ⟨s1, Steps.of_eq (hst.trans hjal) (by dsimp only [hsL012PreSym.res]) (by dsimp only [hsL012PreSym.res]),
@@ -185,8 +185,8 @@ private theorem hs_l012_mid_step {image : Image} (hc : CodeAt image SG_PC_ht_sig
   have hs0pc : s0.pc = base + 0x248#64 := by
     rw [SymState.toState_pc]; dsimp only [hsL012MidSym.res, E.eval]
     exact bv_reloc_off base 0x234#64 0x1014#64 0x248#64 (by decide)
-  have hjal := sg_jal hc 146 0xac5ff0ef#32 0x1ffac4#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffac4#21)
+  have hjal := sg_jal hc 146 0xb29ff0ef#32 0x1ffb28#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb28#21)
   have hs0pr := regsPreserved_of_sym hsPresL012Mid s (hsL012MidSym.res.pc.eval s + ((base + 0x234#64) - 0x1000#64))
   have hne := sg_bv_add_ne sp192
   have hs0m : MemEqOutside [(sp192.toNat + 104, sp192.toNat + 128)] s s0 := by
@@ -430,8 +430,8 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
     (hsp8 : sp192.toNat % 8 = 0) (hspLo : 0x100000 + 768 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x218#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hdigs : WotsDigsInMem s wdigs (htL ly))
-    (hs1i : s.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs))
-    (hs1b : s.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 ly wdigs))
+    (hs1i0 : s.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly wdigs))
+    (hs1i1 : s.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly wdigs))
     (hauth0 : NodeAt s ADDR_AUTH0 auth0)
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = BitVec.ofNat 64 ly)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 tree) (h22 : s.getReg .x22 = BitVec.ofNat 64 lf)
@@ -447,15 +447,16 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
         let (rTop, rAuth, rCh) ← htSubtreeM skSeed ly tree lf wdigs sib auth0 (h - 1) half
         let layerAuth := (if lf < half then lAuth else rAuth) ++ [if lf < half then rTop else lTop]
         let layerChs := (if lf < half then lCh else rCh).getD []
-        let (s1Nds, restChs) := splitStep1Chain ly wdigs layerChs
-        pure (s1Nds, restChs, layerAuth.drop 1, lTop, rTop))
+        let (s1Nd, restChs) := splitStep1Chain ly wdigs layerChs
+        pure (s1Nd, restChs, layerAuth.drop 1, lTop, rTop))
       (hsBodyStepBound ly)
       (fun t res c =>
-        t.pc = SG_PC_ht_sign + 0x3b4#64 ∧
+        t.pc = SG_PC_ht_sign + 0x338#64 ∧
         RegsPreserved hsBodyClob s t ∧
         MemEqOutside (hsBodyRange ly sp192) s t ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htStep1Off ly)) (htC ly) res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - htC ly) res.2.1 ∧
+        NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (1 + 2 * ly))) res.1.1 ∧
+        NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (2 + 2 * ly))) res.1.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - 2) res.2.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (hsLayerMerkleLen ly) res.2.2.1 ∧
         hsCurPair t sp192 res.2.2.2.1 res.2.2.2.2 ∧
         c.steps ≤ hsBodyStepBound ly ∧
@@ -469,6 +470,8 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
   set sib := lf ^^^ 1
   have hh1 : h1 ≤ 9 ∧ h1 + 1 = h ∧ half + half = 2 ^ h ∧ 2 ^ h ≤ 1024 := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+  have hh1_ne0 : h1 ≠ 0 := by
+    rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
   have hN_le : htN ly ≤ 2 ^ h := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
   have hlfPow : lf < 2 ^ h := lt_of_lt_of_le hlf hN_le
@@ -479,17 +482,17 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
   have hsib_lt : sib < 1024 := by
     have : lf < 2 ^ 10 := by omega
     exact Nat.xor_lt_two_pow this (by decide : 1 < 2 ^ 10)
-  have hsubC : HtSubtreeCode image := ⟨hc.htl, hc.hts, hc.rep, hc.rep2, hc.sel⟩
+  have hsubC : HtSubtreeCode image := ⟨hc.htl, hc.hts, hc.rep1, hc.rep2, hc.htsEnt, hc.htsRep⟩
   have hspOff : ∀ off : Nat, off ≤ 160 → (sp192 + BitVec.ofNat 64 off).toNat = sp192.toNat + off := fun off ho => by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   have hw_hts := hs_hts_sub ly h1 sp192 hh1.1
-  have hhts_bnd : 2 * htsStepBound (htW ly - 1) h1 + 500 ≤ hsBodyStepBound ly ∧
-      2 * htsCycBound (htW ly - 1) h1 + 500 ≤ hsBodyCycBound ly := by
+  have hhts_bnd : 2 * htsStepBound (htW ly - 1) h1 + 600 ≤ hsBodyStepBound ly ∧
+      2 * htsCycBound (htW ly - 1) h1 + 600 ≤ hsBodyCycBound ly := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
   obtain ⟨s1, hstPre, hs1pc, hs1_ra, hs1_8, hs1_9, hs1_10, hs1_11, hs1_18, hs1pr, hs1m⟩ :=
     hs_l012_pre_step hc.hs ly hly s hpc hro h27
   have hsubL := htSubtree_spec hsubC skSeed ly tree lf wdigs sib auth0 hly hlf hsib_ne hsib_lt hdigB
-    h1 le_rfl 0 sp192 s1 (by omega) hsp8 (by omega) (by omega) hs1pc
+    h1 le_rfl 0 sp192 s1 (by omega) (Nat.zero_mod _) (fun h0 => absurd h0 hh1_ne0) hsp8 (by omega) (by omega) hs1pc
     ((hs1pr .x2 (by simp)).trans hsp) hs1_10 hs1_11
     ((hs1pr .x20 (by simp)).trans h20) ((hs1pr .x21 (by simp)).trans h21)
     ((hs1pr .x22 (by simp)).trans h22) ((hs1pr .x23 (by simp)).trans h23)
@@ -506,16 +509,17 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
       let layerChs := (if lf < half then lRes.2.2 else rCh).getD []
       let (s1Nd, restChs) := splitStep1Chain ly wdigs layerChs
       pure (s1Nd, restChs, layerAuth.drop 1, lRes.1, rTop))
-    (m₂ := htsStepBound (htW ly - 1) h1 + 460)
+    (m₂ := htsStepBound (htW ly - 1) h1 + 520)
     (P₂ := fun _ _ _ t res c2 =>
-      t.pc = base + 0x3b4#64 ∧ RegsPreserved hsBodyClob s t ∧
+      t.pc = base + 0x338#64 ∧ RegsPreserved hsBodyClob s t ∧
       MemEqOutside (hsBodyRange ly sp192) s t ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htStep1Off ly)) (htC ly) res.1 ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - htC ly) res.2.1 ∧
+      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (1 + 2 * ly))) res.1.1 ∧
+      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (2 + 2 * ly))) res.1.2 ∧
+      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - 2) res.2.1 ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (hsLayerMerkleLen ly) res.2.2.1 ∧
       hsCurPair t sp192 res.2.2.2.1 res.2.2.2.2 ∧
-      c2.steps ≤ htsStepBound (htW ly - 1) h1 + 460 ∧
-      c2.cycles ≤ htsCycBound (htW ly - 1) h1 + 460)
+      c2.steps ≤ htsStepBound (htW ly - 1) h1 + 520 ∧
+      c2.cycles ≤ htsCycBound (htW ly - 1) h1 + 520)
     (fun s2 lRes _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hs2_10, hs2_11, hs2_12, hs2In, hs2Out, hs2pr1, hs2m1, _, _⟩, _, rfl⟩ := hP2
       have hs2pc' : s2.pc = base + 0x234#64 := by rw [hs2pc, hs1_ra]; decide
@@ -534,7 +538,7 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
       have hs3_9 : s3.getReg .x9 = BitVec.ofNat 64 h1 := (hs3pr2 .x9 (by simp)).trans ((hs2pr1 .x9 (by decide)).trans hs1_9)
       have hs3_18 : s3.getReg .x18 = BitVec.ofNat 64 half := (hs3pr2 .x18 (by simp)).trans ((hs2pr1 .x18 (by decide)).trans hs1_18)
       have hsubR := htSubtree_spec hsubC skSeed ly tree lf wdigs sib auth0 hly hlf hsib_ne hsib_lt hdigB
-        h1 le_rfl half sp192 s3 (by omega) hsp8 (by omega) (by omega) hs3pc
+        h1 le_rfl half sp192 s3 (by omega) (Nat.mod_self _) (fun h0 => absurd h0 hh1_ne0) hsp8 (by omega) (by omega) hs3pc
         ((hs3_r .x2 (by decide)).trans hsp)
         (hs3_10.trans ((hs2pr1 .x9 (by decide)).trans hs1_9))
         (hs3_11.trans ((hs2pr1 .x18 (by decide)).trans hs1_18))
@@ -554,15 +558,16 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
           let layerChs := (if lf < half then lRes.2.2 else rRes.2.2).getD []
           let (s1Nd, restChs) := splitStep1Chain ly wdigs layerChs
           pure (s1Nd, restChs, layerAuth.drop 1, lRes.1, rRes.1))
-        (m₂ := 450)
+        (m₂ := 500)
         (P₂ := fun _ _ _ t res c3 =>
-          t.pc = base + 0x3b4#64 ∧ RegsPreserved hsBodyClob s t ∧
+          t.pc = base + 0x338#64 ∧ RegsPreserved hsBodyClob s t ∧
           MemEqOutside (hsBodyRange ly sp192) s t ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htStep1Off ly)) (htC ly) res.1 ∧
-          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - htC ly) res.2.1 ∧
+          NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (1 + 2 * ly))) res.1.1 ∧
+          NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * (2 + 2 * ly))) res.1.2 ∧
+          NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff ly)) (htL ly - 2) res.2.1 ∧
           NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (hsLayerMerkleLen ly) res.2.2.1 ∧
           hsCurPair t sp192 res.2.2.2.1 res.2.2.2.2 ∧
-          c3.steps ≤ 450 ∧ c3.cycles ≤ 450)
+          c3.steps ≤ 500 ∧ c3.cycles ≤ 500)
         (fun s4 rRes _ hP4 _ => by
           obtain ⟨c4', ⟨hs4pc, hs4_10, hs4_11, hs4_12, hs4In, hs4Out, hs4pr3, hs4m3, _, _⟩, _, rfl⟩ := hP4
           have hs4pc' : s4.pc = base + 0x24c#64 := by rw [hs4pc, hs3_ra]; decide
@@ -628,9 +633,8 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
                 simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                 rcases hr with rfl | rfl <;> (right; simp [ADDR_SG_AUTH]; omega)))
               (nodeArrayAt_singleton hs5Top)
-          have hs1Hi : htStep1Off ly + htC ly ≤ 8 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
-          have hchHi : htChainNarrOff ly + htL ly - htC ly ≤ 133 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
-          have hmkHi : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 170 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+          have hchHi : htChainNarrOff ly + htL ly - 2 ≤ 134 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+          have hmkHi : htMerkleNarrOff ly + hsLayerMerkleLen ly ≤ 171 := by rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
           have hs5_ro : RodataAt s5 :=
             hro.of_memEqOutside (hs4m_s.trans (hs5m4.sgWeaken (fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -645,22 +649,22 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
               (by rw [List.length_append, List.length_singleton, hs4_auth_ch.1.1, hh1.2.1]) s5 hs5pc hs5_ro
               ((hs5pr4 .x8 (by simp)).trans ((hs4pr3 .x8 (by decide)).trans hs3_8))
               ((hs5pr4 .x27 (by simp)).trans ((hs4_r .x27 (by decide)).trans h27)) hs5_auth
-          have hs6_s1i : s6.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly wdigs) := by
+          have hs6_s1i0 : s6.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly wdigs) := by
             have htn : (ADDR_WOTS_DIGS + 176#64).toNat = 0x1310 := by decide
             rw [hs6m5 _ (fun r hr => by simp at hr; subst hr; left; rw [htn]; omega),
                 hs5m4 _ (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> (left; rw [htn]; omega)),
                 hs4m_s _ (fun r hr => by
                   simp only [hsBodyRange, List.mem_cons, List.not_mem_nil, or_false] at hr
                   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (rw [htn]; omega))]
-            exact hs1i
-          have hs6_s1b : s6.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 ly wdigs) := by
+            exact hs1i0
+          have hs6_s1i1 : s6.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly wdigs) := by
             have htn : (ADDR_WOTS_DIGS + 184#64).toNat = 0x1318 := by decide
             rw [hs6m5 _ (fun r hr => by simp at hr; subst hr; left; rw [htn]; omega),
                 hs5m4 _ (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> (left; rw [htn]; omega)),
                 hs4m_s _ (fun r hr => by
                   simp only [hsBodyRange, List.mem_cons, List.not_mem_nil, or_false] at hr
                   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (rw [htn]; omega))]
-            exact hs1b
+            exact hs1i1
           have hs6_chs : SgChainsInMem s6 layerChs := fun j hj =>
             ((hs4_auth_ch.2.2 j hj).of_memEqOutside hs5m4
               (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega))
@@ -670,8 +674,8 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
               (fun r hr => by simp at hr; subst hr; right; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega)
               (fun r hr => by simp at hr; subst hr; right; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega)
           have hs6_ro : RodataAt s6 := hs5_ro.of_memEqOutside hs6m5 (fun r hr => by simp at hr; subst hr; simp only [hsLayerMerkleLen, hly, ↓reduceIte] at hmkHi; omega)
-          obtain ⟨stS, t, hstS, hstSLe, htpc, htpr6, htm6, htS1, htChs⟩ :=
-            hs_split_chains_spec hc.hs hc.split2 ly wdigs layerChs (by omega) hs4_auth_ch.2.1 s6 hs6pc hs6_ro hs6_s1i hs6_s1b hs6_chs
+          obtain ⟨stS, t, hstS, hstSLe, htpc, htpr6, htm6, htS1a, htS1b, htChs⟩ :=
+            hs_split_chains_spec hc.hs hc.cp ly wdigs layerChs (by omega) hs4_auth_ch.2.1 s6 hs6pc hs6_ro hs6_s1i0 hs6_s1i1 hs6_chs
               ((hs6pr5 .x20 (by simp)).trans ((hs5pr4 .x20 (by simp)).trans ((hs4_r .x20 (by decide)).trans h20)))
               ((hs6pr5 .x25 (by simp)).trans ((hs5pr4 .x25 (by simp)).trans ((hs4_r .x25 (by decide)).trans h25)))
               ((hs6pr5 .x27 (by simp)).trans ((hs5pr4 .x27 (by simp)).trans ((hs4_r .x27 (by decide)).trans h27)))
@@ -688,14 +692,14 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
             have hwt : MemEqOutside (hsBodyRange ly sp192) s6 t := htm6.sgWeaken (fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
               rcases hr with rfl | rfl
-              · exact ⟨(0x2000 + 32 * htStep1Off ly, 0x2000 + 32 * (htStep1Off ly + htC ly)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩
-              · exact ⟨(0x2000 + 32 * htChainNarrOff ly, 0x2000 + 32 * (htChainNarrOff ly + htL ly - htC ly)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩)
+              · exact ⟨(0x2000 + 32 * (1 + 2 * ly), 0x2000 + 32 * (2 + 2 * ly) + 24), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩
+              · exact ⟨(0x2000 + 32 * htChainNarrOff ly, 0x2000 + 32 * (htChainNarrOff ly + htL ly - 2)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩)
             exact hw5.trans (hw6.trans hwt)
           have htMk : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff ly)) (hsLayerMerkleLen ly) (layerAuth.drop 1) := by
             simp only [hsLayerMerkleLen, hly, ↓reduceIte]
-            have hdisj : htChainNarrOff ly + htL ly - htC ly ≤ htMerkleNarrOff ly := by
+            have hdisj : htChainNarrOff ly + htL ly - 2 ≤ htMerkleNarrOff ly := by
               rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
-            have hmkLo : htStep1Off ly + htC ly ≤ htMerkleNarrOff ly := by
+            have hmkLo : 2 + 2 * ly + 1 ≤ htMerkleNarrOff ly := by
               rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
             exact hs6Mk.of_memEqOutside htm6 (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR]; simp only [hsLayerMerkleLen, hly, ↓reduceIte] at hmkHi; omega) (fun r hr => by
               simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -711,49 +715,50 @@ theorem hs_body_l012_spec {image : Image} (hc : HtSignCode image)
           refine (SimRun.of_steps_val ((splitStep1Chain ly wdigs layerChs).1, (splitStep1Chain ly wdigs layerChs).2, layerAuth.drop 1, lRes.1, rRes.1)
             ((hstT.trans hstC).trans hstS)).conseq (by omega) ?_
           rintro t' _ _ ⟨ht'eq, rfl, rfl⟩ _; rw [ht'eq]
-          refine ⟨htpc, ?_, hs4m_s.trans htm_s4, htS1, htChs, htMk, htCur, by dsimp only; omega, by dsimp only; omega⟩
+          refine ⟨htpc, ?_, hs4m_s.trans htm_s4, htS1a, htS1b, htChs, htMk, htCur, by dsimp only; omega, by dsimp only; omega⟩
           intro r hr
-          have h6' : r ∉ [.x5, .x6, .x7, .x10, .x11, .x12, .x15, .x28, .x29, .x30, .x31] := by revert hr; cases r <;> decide
+          have h6' : r ∉ [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x28, .x29, .x30, .x31] := by revert hr; cases r <;> decide
           have h5' : r ∉ [.x5, .x6, .x7, .x28, .x29, .x30] := by revert hr; cases r <;> decide
           have h4' : r ∉ [.x5, .x6, .x7, .x28, .x29] := by revert hr; cases r <;> decide
           rw [htpr6 r h6', hs6pr5 r h5', hs5pr4 r h4', hs4_r r hr])
       apply hbindR.conseq (by omega)
       rintro t res c ⟨_, rRes, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
-        ⟨htpc, htpr, htm, htS1, htChs, htMk, htCur, hst2, hcyc2⟩, _, rfl⟩ _
-      exact ⟨htpc, htpr, htm, htS1, htChs, htMk, htCur,
+        ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk, htCur, hst2, hcyc2⟩, _, rfl⟩ _
+      exact ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk, htCur,
         by dsimp only [ExecCost.add] at *; omega, by dsimp only [ExecCost.add] at *; omega⟩)
   apply hbindL.conseq (by omega)
   rintro t res c ⟨_, lRes, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
-    ⟨htpc, htpr, htm, htS1, htChs, htMk, htCur, hst2, hcyc2⟩, _, rfl⟩ _
-  exact ⟨htpc, htpr, htm, htS1, htChs, htMk, htCur,
+    ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk, htCur, hst2, hcyc2⟩, _, rfl⟩ _
+  exact ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk, htCur,
     by dsimp only [ExecCost.add] at *; omega, by dsimp only [ExecCost.add] at *; omega⟩
 
 /-! ### Body Specification for Layer `3` (`183..236`) -/
 
 theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     (skSeed : BitVec 128) (l3Heap : L3Heap) (lf : Nat) (wdigs : WotsDigits) (sp192 : Word)
-    (hlf : lf < 512) (hdigB : ∀ c < 22, wotsNat wdigs c ≤ 42)
+    (hlf : lf < 422) (hdigB : ∀ c < 22, wotsNat wdigs c ≤ 42)
     (hsp8 : sp192.toNat % 8 = 0) (hspLo : 0x100000 + 768 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     (s : MachineState) (hpc : s.pc = SG_PC_ht_sign + 0x2dc#64)
     (hro : RodataAt s) (hsk : SkSeedInMem s skSeed) (hl3 : L3HeapInMem s l3Heap)
     (hdigs : WotsDigsInMem s wdigs 22)
-    (hs1i : s.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx 3 wdigs))
-    (hs1b : s.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 3 wdigs))
+    (hs1i0 : s.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 3 wdigs))
+    (hs1i1 : s.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 3 wdigs))
     (hsp : s.getReg .x2 = sp192) (h20 : s.getReg .x20 = 3#64)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h25 : s.getReg .x25 = 22#64)
     (h27 : s.getReg .x27 = DATA_BASE + BitVec.ofNat 64 (128 * 3)) :
     SimRun image s
       (do
         let layerChs ← htLeafSkipM skSeed 3 0 lf wdigs
-        let (s1Nds, restChs) := splitStep1Chain 3 wdigs layerChs
-        pure (s1Nds, restChs, l3Heap.authMid lf, (0 : Node), (0 : Node)))
+        let (s1Nd, restChs) := splitStep1Chain 3 wdigs layerChs
+        pure (s1Nd, restChs, l3Heap.authMid lf, (0 : Node), (0 : Node)))
       (hsBodyStepBound 3)
       (fun t res c =>
-        t.pc = SG_PC_ht_sign + 0x3b4#64 ∧
+        t.pc = SG_PC_ht_sign + 0x338#64 ∧
         RegsPreserved hsBodyClob s t ∧
         MemEqOutside (hsBodyRange 3 sp192) s t ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htStep1Off 3)) (htC 3) res.1 ∧
-        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff 3)) (htL 3 - htC 3) res.2.1 ∧
+        NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 7)) res.1.1 ∧
+        NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) res.1.2 ∧
+        NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff 3)) 20 res.2.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff 3)) 7 res.2.2.1 ∧
         c.steps ≤ hsBodyStepBound 3 ∧
         c.cycles ≤ hsBodyCycBound 3) := by
@@ -767,8 +772,8 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     exact bv_reloc_off base 0x2dc#64 0x1004#64 0x2e0#64 (by decide)
   have hs0pr : RegsPreserved [.x10] s s0 := regsPreserved_of_sym hsPresDoL3Arg s _
   have hs0m : ∀ a, s0.getMem a = s.getMem a := SymState.memEq_of_nil hsMemDoL3Arg s _
-  have hjal := sg_jal hc.hs 184 0xb8dff0ef#32 0x1ffb8c#21 rfl rfl s0 hs0pc
-  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffb8c#21)
+  have hjal := sg_jal hc.hs 184 0xbf1ff0ef#32 0x1ffbf0#21 rfl rfl s0 hs0pc
+  set s1 := (s0.setReg .x1 (s0.pc + 4#64)).setPC (s0.pc + signExtend21 0x1ffbf0#21)
   have hs1pc : s1.pc = SG_PC_ht_leaf_skip := by dsimp only [s1, MachineState.setPC]; rw [hs0pc]; decide
   have hs1_ra : s1.getReg .x1 = base + 0x2e4#64 := by
     dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs0pc]; decide
@@ -776,7 +781,7 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     dsimp only [s1]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hs0m a]
   have hhlsC : HtLeafSkipCode image := ⟨by simpa [SG_PC_hout_nodem, SG_PC_run_chain] using hc.htl.rc, hc.hls,
     by simpa [SG_PC_hout_nodem, SG_PC_pis_starts] using hc.htl.ps⟩
-  have hhls := htLeafSkip_spec hhlsC skSeed lf wdigs hlf hdigB sp192 hsp8 (by omega) (by omega) s1 hs1pc
+  have hhls := htLeafSkip_spec hhlsC skSeed lf wdigs (by omega) hdigB sp192 hsp8 (by omega) (by omega) s1 hs1pc
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hs0pr .x2 (by simp), hsp])
     (by dsimp only [s1]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), SymState.toState_getReg]
         dsimp only [hsDoL3ArgSym.res, RegFile.get, E.eval]; exact h22)
@@ -786,14 +791,15 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
     (ideal₂ := fun layerChs =>
       let (s1Nd, restChs) := splitStep1Chain 3 wdigs layerChs
       pure (s1Nd, restChs, l3Heap.authMid lf, (0 : Node), (0 : Node)))
-    (m₂ := 430)
+    (m₂ := 450)
     (P₂ := fun _ _ _ t res c2 =>
-      t.pc = base + 0x3b4#64 ∧ RegsPreserved hsBodyClob s t ∧
+      t.pc = base + 0x338#64 ∧ RegsPreserved hsBodyClob s t ∧
       MemEqOutside (hsBodyRange 3 sp192) s t ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htStep1Off 3)) (htC 3) res.1 ∧
-      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff 3)) (htL 3 - htC 3) res.2.1 ∧
+      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 7)) res.1.1 ∧
+      NodeAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 8)) res.1.2 ∧
+      NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htChainNarrOff 3)) 20 res.2.1 ∧
       NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff 3)) 7 res.2.2.1 ∧
-      c2.steps ≤ 430 ∧ c2.cycles ≤ 430)
+      c2.steps ≤ 450 ∧ c2.cycles ≤ 450)
     (fun s2 layerChs _ hP2 _ => by
       obtain ⟨c2', ⟨hs2pc, hchLen, hs2chs, hs2pr1, hs2m1, _, _⟩, _, rfl⟩ := hP2
       have hs2pc' : s2.pc = base + 0x2e4#64 := by rw [hs2pc, hs1_ra]; decide
@@ -804,6 +810,7 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
         rw [hs2pr1 r hr]; dsimp only [s1]
         rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hne1.symm, hs0pr r (by simp [hne10])]
       have hl3_2 : L3HeapInMem s2 l3Heap := ⟨hl3.1, fun lv hlv => ⟨(hl3.2 lv hlv).1, fun idx hidx =>
+        have hidxP : idx < 2 ^ (9 - lv) := lt_of_lt_of_le hidx (l3LvlLen_le_pow lv hlv)
         ((hl3.2 lv hlv).2 idx hidx).of_memEqOutside hs2m_s
           (fun r hr => by simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_L3_HEAP]; have : 2 ^ (9 - lv) ≤ 512 := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - lv ≤ 9); omega))
           (fun r hr => by simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_L3_HEAP]; have : 2 ^ (9 - lv) ≤ 512 := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 9 - lv ≤ 9); omega))
@@ -813,30 +820,30 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
       have hs3_ro : RodataAt s3 :=
         (hro.of_memEqOutside hs2m_s (fun r hr => by simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> omega)).of_memEqOutside
           hs3m2 (fun r hr => by simp at hr; subst hr; omega)
-      have hs3_s1i : s3.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx 3 wdigs) := by
+      have hs3_s1i0 : s3.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 3 wdigs) := by
         have htn : (ADDR_WOTS_DIGS + 176#64).toNat = 0x1310 := by decide
         rw [hs3m2 _ (fun r hr => by simp at hr; subst hr; left; rw [htn]; omega),
             hs2m_s _ (fun r hr => by simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (rw [htn]; omega))]
-        exact hs1i
-      have hs3_s1b : s3.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 3 wdigs) := by
+        exact hs1i0
+      have hs3_s1i1 : s3.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 3 wdigs) := by
         have htn : (ADDR_WOTS_DIGS + 184#64).toNat = 0x1318 := by decide
         rw [hs3m2 _ (fun r hr => by simp at hr; subst hr; left; rw [htn]; omega),
             hs2m_s _ (fun r hr => by simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> (rw [htn]; omega))]
-        exact hs1b
+        exact hs1i1
       have hs3_chs : SgChainsInMem s3 layerChs := fun j hj =>
         (hs2chs j hj).of_memEqOutside hs3m2
           (fun r hr => by simp at hr; subst hr; right; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega)
           (fun r hr => by simp at hr; subst hr; right; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega)
           (fun r hr => by simp at hr; subst hr; right; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SG_CHAINS]; omega)
-      obtain ⟨stS, t, hstS, hstSLe, htpc, htpr3, htm3, htS1, htChs⟩ :=
-        hs_split_chains_spec hc.hs hc.split2 3 wdigs layerChs (by decide) hchLen s3 hs3pc hs3_ro hs3_s1i hs3_s1b hs3_chs
+      obtain ⟨stS, t, hstS, hstSLe, htpc, htpr3, htm3, htS1a, htS1b, htChs⟩ :=
+        hs_split_chains_spec hc.hs hc.cp 3 wdigs layerChs (by decide) hchLen s3 hs3pc hs3_ro hs3_s1i0 hs3_s1i1 hs3_chs
           ((hs3pr2 .x20 (by simp)).trans ((hs2_r .x20 (by decide)).trans h20))
           ((hs3pr2 .x25 (by simp)).trans ((hs2_r .x25 (by decide)).trans h25))
           ((hs3pr2 .x27 (by simp)).trans ((hs2_r .x27 (by decide)).trans h27))
       have htMk : NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * htMerkleNarrOff 3)) 7 (l3Heap.authMid lf) :=
         hs3Mk.of_memEqOutside htm3 (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, htMerkleNarrOff]; omega) (fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-          rcases hr with rfl | rfl <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, htStep1Off, htC, htChainNarrOff, htMerkleNarrOff, htL]; omega))
+          rcases hr with rfl | rfl <;> (simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_NARR, htChainNarrOff, htMerkleNarrOff, htL]; omega))
       have htm_s : MemEqOutside (hsBodyRange 3 sp192) s t :=
         (hs2m_s.sgWeaken (fun r hr => by
           simp only [hlsRange, List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -851,21 +858,21 @@ theorem hs_body_l3_spec {image : Image} (hc : HtSignCode image)
          (htm3.sgWeaken (fun r hr => by
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
           rcases hr with rfl | rfl
-          · exact ⟨(0x2000 + 32 * htStep1Off 3, 0x2000 + 32 * (htStep1Off 3 + htC 3)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩
-          · exact ⟨(0x2000 + 32 * htChainNarrOff 3, 0x2000 + 32 * (htChainNarrOff 3 + htL 3 - htC 3)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩)))
+          · exact ⟨(0x2000 + 32 * (1 + 2 * 3), 0x2000 + 32 * (2 + 2 * 3) + 24), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩
+          · exact ⟨(0x2000 + 32 * htChainNarrOff 3, 0x2000 + 32 * (htChainNarrOff 3 + htL 3 - 2)), by unfold hsBodyRange; simp only [List.mem_cons, true_or, or_true], le_rfl, le_rfl⟩)))
       refine (SimRun.of_steps_val ((splitStep1Chain 3 wdigs layerChs).1, (splitStep1Chain 3 wdigs layerChs).2, l3Heap.authMid lf, (0 : Node), (0 : Node))
         (hstA3.trans hstS)).conseq (by omega) ?_
       rintro t' _ _ ⟨ht'eq, rfl, rfl⟩ _; rw [ht'eq]
-      refine ⟨htpc, ?_, htm_s, htS1, htChs, htMk, by dsimp only; omega, by dsimp only; omega⟩
+      refine ⟨htpc, ?_, htm_s, htS1a, htS1b, htChs, htMk, by dsimp only; omega, by dsimp only; omega⟩
       intro r hr
-      have h3' : r ∉ [.x5, .x6, .x7, .x10, .x11, .x12, .x15, .x28, .x29, .x30, .x31] := by revert hr; cases r <;> decide
+      have h3' : r ∉ [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x28, .x29, .x30, .x31] := by revert hr; cases r <;> decide
       have h2' : r ∉ [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29] := by revert hr; cases r <;> decide
       have hcc : r ∉ callerClob := by revert hr; cases r <;> decide
       rw [htpr3 r h3', hs3pr2 r h2', hs2_r r hcc])
-  apply hbind.conseq (by change (hsDoL3ArgSym.res.steps + 1 + 24800) + 430 ≤ 26000; dsimp only [hsDoL3ArgSym.res]; omega)
+  apply hbind.conseq (by change (hsDoL3ArgSym.res.steps + 1 + 24800) + 450 ≤ 26000; dsimp only [hsDoL3ArgSym.res]; omega)
   rintro t res c ⟨_, layerChs, c1, c2, ⟨c1', ⟨_, _, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,
-    ⟨htpc, htpr, htm, htS1, htChs, htMk, hst2, hcyc2⟩, _, rfl⟩ _
-  exact ⟨htpc, htpr, htm, htS1, htChs, htMk,
+    ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk, hst2, hcyc2⟩, _, rfl⟩ _
+  exact ⟨htpc, htpr, htm, htS1a, htS1b, htChs, htMk,
     by change _ ≤ 26000; dsimp only [ExecCost.add, hsDoL3ArgSym.res] at *; omega,
     by change _ ≤ 150000; dsimp only [ExecCost.add, hsDoL3ArgSym.res, ORACLE_QUERY_RISCV_CYCLES] at *; omega⟩
 

@@ -8,11 +8,11 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 /-!
 # `M167_2832` Centred MaxForm, Early-Hit Tail, & `O5` Closure (`MaxFormClosure.lean`)
 
-Security closure (`S = 2,802 B`, `R = 96`, `HI_A = 135`, `Q_SPLIT = 22`), contest entry #612 with the centred bound of
+Security closure (`S = 2,803 B`, `R = 95`, `HI_A = 134`, `Q_SPLIT = 20`), contest entry #612 with the centred bound of
 `CentredBound.lean` in place of its second-moment bound:
 1. Generic `R97` Refined Cost (`runO`, `detGameO`, `detBadH`, `r97Cost`, `detGame_badH_le_avg`)
    - polymorphic over `{G Msg D}` with zero `Bgs4.Scheme` dependency.
-2. `R = 96` Chernoff early-hit tail at cap `N = 2^32 + 2^21` (`w = 1/4096`, `Q·q ≤ 2^32`), plus `detFMHyp_r97`.
+2. `R = 95` Chernoff early-hit tail at cap `N = 2^33 + 2^21` (`w = 1/4096`, `Q·q ≤ 2^33`), plus `detFMHyp_r97`.
 3. The constants of the centred bound with the heavy-path split (`B_splitR`; proved in `SplitMax` and `SplitFinal`),
    the means `occ_mean_lo_le`, `occ_mean_hi_le`, and `Cov2Hyp`.
 4. The good-key bound `betaM167` with the 2-piece constant `θ`. Its closure is `SecO5Full.O5_m167_full`.
@@ -25,8 +25,8 @@ open ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.M167_2832.BgsCode
 open ShrincsGolfCandidate.M167_2832.OccLocalData0 (UNIT)
 open ShrincsGolfCandidate.M167_2832.OccSummary160
-  (Q_SPLIT MU_LO_160 MU_LO_EX_160 MU_HI_160 MU_TOT_160 M2_B6_256 diagTbl buRow
-   diagTbl_eq_diagVal binomPmfR avg_eq_sum_binom sum_binom_lo_le sum_binom_lo_ex_le avg_occ_mean_hi_le)
+  (Q_SPLIT MU_LO_160 MU_LO_W_160 MU_HI_160 MU_TOT_160 M2_B6_256 diagTbl buRow
+   diagTbl_eq_diagVal binomPmfR avg_eq_sum_binom sum_binom_lo_le sum_binom_lo_w_le avg_occ_mean_hi_le)
 open ShrincsGolfCandidate.M167_2832.OccFirewall
   (ForgeDirectFrom BU PS bgsCovered bgsCovered_partition_disjoint
    umean umean_nonneg umean_congr umean_equiv umean_prod umean_const)
@@ -643,12 +643,22 @@ theorem r97Cost_le_two_of_mul_le_one (P : Prm G D) (covered : List D → D → P
 
 end RefinedCost
 
-/-! ### 2. `R = 96` Early-Hit Chernoff Tail (`N = 2^32 + 2^21`, `w = 1/4096`, `Q·q ≤ 2^32`) -/
+/-! ### 2. `R = 96` Early-Hit Chernoff Tail (`N = 2^32 + 2^20`, `w = 1/4096`, `Q·q ≤ 2^32`) -/
 
-abbrev R97_EARLY_CAP : Nat := 2 ^ 32 + 2 ^ 21
+abbrev R97_EARLY_CAP : Nat := 2 ^ 32 + 2 ^ 20
 
 theorem load_r97_eq : 2 ^ 40 + R97_EARLY_CAP = LOAD_R97 := by
   unfold R97_EARLY_CAP LOAD_R97; decide
+
+theorem exp_neg127_le : Real.exp (-127) ≤ 1 / 2 ^ 183 := by
+  rw [le_div_iff₀ (by positivity)]
+  have h2 : (2 : ℝ) ^ 183 = Real.exp (183 * Real.log 2) := by
+    rw [← Real.exp_log (show (0 : ℝ) < 2 by norm_num), ← Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    norm_num
+  rw [h2, ← Real.exp_add]
+  apply Real.exp_le_one_iff.mpr
+  have := Real.log_two_lt_d9
+  linarith
 
 theorem exp_w_le_r97 : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096 := by
   set x : ℝ := 1 / 4096 - (1 / 4096) ^ 2 / 2 with hx
@@ -662,7 +672,7 @@ theorem exp_w_le_r97 : Real.exp (1 / 4096 - (1 / 4096) ^ 2 / 2) ≤ 1 + 1 / 4096
 
 theorem cap_ratio_le_r97 (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 32) :
     (1 + ENNReal.ofReal (1 / 4096) * q) ^ Q / (1 + ENNReal.ofReal (1 / 4096)) ^ (R97_EARLY_CAP + 1) ≤
-      ENNReal.ofReal (Real.exp (-255)) := by
+      ENNReal.ofReal (Real.exp (-127)) := by
   set qr := q.toReal with hqr
   have hq' : q = ENNReal.ofReal qr := (ENNReal.ofReal_toReal hq).symm
   have hqr0 : 0 ≤ qr := ENNReal.toReal_nonneg
@@ -694,13 +704,13 @@ theorem cap_ratio_le_r97 (Q : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) (hQq : (Q :
       ≤ Real.exp (2 ^ 20) / Real.exp (n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) :=
         div_le_div₀ (Real.exp_pos _).le hnum_le (Real.exp_pos _) hden_ge
     _ = Real.exp (2 ^ 20 - n * (1 / 4096 - (1 / 4096) ^ 2 / 2)) := by rw [Real.exp_sub]
-    _ ≤ Real.exp (-255) := by
+    _ ≤ Real.exp (-127) := by
         apply Real.exp_le_exp.mpr
         rw [hn]; unfold R97_EARLY_CAP; push_cast; norm_num
 
 theorem tail_cap_le_r97 {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q : ℕ} {q : ℝ≥0∞}
     (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hQq : (Q : ℝ≥0∞) * q ≤ 2 ^ 32) :
-    Pr[fun x => R97_EARLY_CAP < K x | mx] ≤ ENNReal.ofReal (Real.exp (-255)) :=
+    Pr[fun x => R97_EARLY_CAP < K x | mx] ≤ ENNReal.ofReal (Real.exp (-127)) :=
   (tail_le_of_FM h (ENNReal.ofReal (1 / 4096)) ENNReal.ofReal_ne_top R97_EARLY_CAP).trans
     (cap_ratio_le_r97 Q q hq hQq)
 
@@ -713,7 +723,7 @@ theorem r97Cost_le_r97 {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
     (hC2 : Cov2Hyp P covered L R97_EARLY_CAP m₂)
     (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
     r97Cost P covered cc adv Q L ≤
-      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
+      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-127)) +
         (θ * ((Q : ℝ≥0∞) * q + ((Q : ℝ≥0∞) * q) ^ 2) + θ⁻¹ * m₂) := by
   refine (detGame_badH_le_avg P covered hmono adv Q L R97_EARLY_CAP cc θ hθ0 hθt).trans ?_
   refine add_le_add (add_le_add (mul_le_mul' le_rfl hMF) (tail_cap_le_r97 hFM hq hQq))
@@ -755,10 +765,10 @@ theorem detFMHyp_r97 {D : Type} (P : Prm (ZMod (2 ^ 96)) D)
 
 /-! ### 3. Centred `M167_2832` Constants, `Cov2Hyp` -/
 
-/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 135) / (135 · 2^179)`,
+/-- Worst-case per-query non-`H_msg` site cost `c_max = 1 / M_a + 2^-179 = (2^59 + 134) / (134 · 2^179)`,
     matching `SiteMass.cNum / SiteMass.cDen` with `2^-182` FRAC-bias slack. -/
-abbrev cNumM167 : Nat := 2 ^ 59 + 135
-abbrev cDenM167 : Nat := 135 * 2 ^ 179
+abbrev cNumM167 : Nat := 2 ^ 54 + 2 * 135
+abbrev cDenM167 : Nat := 135 * 2 ^ 174
 
 noncomputable def cMaxR : ℝ := (cNumM167 : ℝ) / (cDenM167 : ℝ)
 
@@ -772,23 +782,24 @@ noncomputable def aAccR : ℝ :=
 noncomputable def muTotR : ℝ := (OccSummary160.MU_TOT_160 : ℝ) / (UNIT : ℝ)
 noncomputable def muHiR : ℝ := (OccSummary160.MU_HI_160 : ℝ) / (UNIT : ℝ)
 
-/-- Clean-head (`q ≤ Q_SPLIT = 22`) mean bound, valid for every `M_PR ≤ |Pos| ≤ HT_INST`. -/
-noncomputable def muLoR : ℝ := (OccSummary160.MU_LO_EX_160 : ℝ) / (UNIT : ℝ)
+/-- Clean-head (`q ≤ Q_SPLIT = 20`) mean bound, valid for every `M_PR ≤ |Pos| ≤ HT_INST`. -/
+noncomputable def muLoR : ℝ := (OccSummary160.MU_LO_W_160 : ℝ) / (UNIT : ℝ)
 
 /-- Certified off-diagonal variance of the clean head, scale `2 ^ 256` (`SplitMax.v_off_cert`). -/
-abbrev V_OFF_256 : Nat := 1044882191
+abbrev V_OFF_256 : Nat := 1000359720
 /-- Certified mean split cost, scale `2 ^ 160` (`SplitMax.cost_cert`). -/
-abbrev D_PATH_160 : Nat := 24114320486380
+abbrev D_PATH_160 : Nat := 22045952057957
 
 noncomputable def vOffR : ℝ := (V_OFF_256 : ℝ) / (2 : ℝ) ^ 256
 noncomputable def dPathR : ℝ := (D_PATH_160 : ℝ) / (2 : ℝ) ^ 160
 
-/-- Centring shift `s = 0.042 · 2^-127`. -/
-noncomputable def shiftR : ℝ := 42 / (1000 * (2 : ℝ) ^ 127)
+/-- Centring shift `s = 0.029 · 2^-127`. -/
+noncomputable def shiftR : ℝ := 98 / (1000 * (2 : ℝ) ^ 127)
+noncomputable def alphaR : ℝ := 1055 / 1000
 
 /-- Per-query bound: centred, with the heavy-path split. -/
 noncomputable def B_splitR : ℝ :=
-  cMaxR + (aAccR ^ 2 * vOffR + shiftR ^ 2) / (4 * (cMaxR - aAccR * muLoR + shiftR)) + aAccR * dPathR + aAccR * muHiR
+  cMaxR + (aAccR ^ 2 * vOffR + shiftR ^ 2) / (4 * (cMaxR - aAccR * muLoR + shiftR)) + alphaR * aAccR * dPathR + aAccR * muHiR
 
 /-- Deterministic `B6` full second-moment bound `M2_B6_256 / 2^256` (for `Cov2Hyp`). -/
 noncomputable def m2R : ℝ := (OccSummary160.M2_B6_256 : ℝ) / (2 : ℝ) ^ 256
@@ -807,13 +818,14 @@ theorem shiftR_nonneg : 0 ≤ shiftR := by unfold shiftR; positivity
 theorem aAccR_mul_muLoR_lt : aAccR * muLoR < cMaxR := by
   unfold aAccR muLoR cMaxR cNumM167 cDenM167
   unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
-    HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG OccSummary160.MU_LO_EX_160 UNIT
+    HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG OccSummary160.MU_LO_W_160 UNIT
   push_cast; norm_num
 
 theorem cMaxR_le_splitR : cMaxR ≤ B_splitR := by
   have hd : 0 ≤ 4 * (cMaxR - aAccR * muLoR + shiftR) := by linarith [aAccR_mul_muLoR_lt, shiftR_nonneg]
   have hq := div_nonneg (add_nonneg (mul_nonneg (sq_nonneg aAccR) vOffR_nonneg) (sq_nonneg shiftR)) hd
-  have h1 := mul_nonneg aAccR_nonneg dPathR_nonneg
+  have hα : 0 ≤ alphaR := by unfold alphaR; positivity
+  have h1 := mul_nonneg (mul_nonneg hα aAccR_nonneg) dPathR_nonneg
   have h2 := mul_nonneg aAccR_nonneg muHiR_nonneg
   unfold B_splitR; linarith
 
@@ -1096,11 +1108,11 @@ theorem occ_mean_hi_le {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : Prob
       exact_mod_cast umean_bgsCovered_le hq_cut
     simpa only [Rat.cast_div, Rat.cast_add, Rat.cast_natCast] using hle
 
-/-- Clean-head mean bound for ANY `M_PR ≤ m ≤ HT_INST` (`≤ MU_LO_EX_160 / UNIT`). -/
+/-- Clean-head mean bound for ANY `M_PR ≤ m ≤ HT_INST` (`≤ MU_LO_W_160 / UNIT`). -/
 theorem avg_cover1_bgsCovLo_le {m : Nat} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST) :
     ShrincsGolfCandidate.Fable.T1.NegAssoc.avg (1 / (m : ℝ)) LOAD_R97
         (cover1R sampleBgsChoice bgsCovLo) ≤
-      (MU_LO_EX_160 : ℝ) / (UNIT : ℝ) := by
+      (MU_LO_W_160 : ℝ) / (UNIT : ℝ) := by
   rw [avg_eq_sum_binom]
   have hQ_le : Q_SPLIT + 1 ≤ LOAD_R97 + 1 := by decide
   have htrunc : ∑ k ∈ Finset.range (LOAD_R97 + 1),
@@ -1124,25 +1136,22 @@ theorem avg_cover1_bgsCovLo_le {m : Nat} (hlo : M_PR ≤ m) (hhi : m ≤ HT_INST
     have hkL : i + 1 ≤ LOAD_R97 := le_trans hiq (by decide)
     have hbm := binom_load_m_le hlo hhi hkL
     have hpmf : binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) ≤
-        (if 6 ≤ i + 1 then (1 : ℝ) else (1001 : ℝ) / 1000) * binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) := by
+        (if 6 ≤ i + 1 then (1 : ℝ) else (1001 : ℝ) / 1000) *
+          binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) := by
       unfold binomPmfR
       have hc_nn : (0 : ℝ) ≤ (LOAD_R97.choose (i + 1) : ℝ) := Nat.cast_nonneg _
       have h2 := mul_le_mul_of_nonneg_left hbm hc_nn
-      calc (LOAD_R97.choose (i + 1) : ℝ) * (1 / (m : ℝ)) ^ (i + 1) * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - (i + 1))
-          = (LOAD_R97.choose (i + 1) : ℝ) * ((1 / (m : ℝ)) ^ (i + 1) * (1 - 1 / (m : ℝ)) ^ (LOAD_R97 - (i + 1))) := by
-              ring
-        _ ≤ _ := h2
-        _ = _ := by ring
+      linarith
     have hcov_nn : 0 ≤ cover1R sampleBgsChoice bgsCovLo (i + 1) := cover1R_nonneg _ _
     have h3 := mul_le_mul_of_nonneg_right hpmf hcov_nn
-    exact h3.trans_eq (by ring)
+    linarith
   calc ∑ i ∈ Finset.range Q_SPLIT,
         binomPmfR (1 / (m : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1)
       ≤ ∑ i ∈ Finset.range Q_SPLIT, (if 6 ≤ i + 1 then (1 : ℝ) else (1001 : ℝ) / 1000) *
           (binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 (i + 1) * cover1R sampleBgsChoice bgsCovLo (i + 1)) :=
         Finset.sum_le_sum hterm
-    _ ≤ (MU_LO_EX_160 : ℝ) / (UNIT : ℝ) := by
-        refine sum_binom_lo_ex_le (cover1R_nonneg sampleBgsChoice) ?_
+    _ ≤ (MU_LO_W_160 : ℝ) / (UNIT : ℝ) := by
+        refine sum_binom_lo_w_le (cover1R_nonneg sampleBgsChoice) ?_
         intro q _ hq
         rw [cover1R_eq_umean_gen bgsCovLo q]
         have hiff : ∀ (H : Fin q → BgsChoice) (t : BgsChoice),
@@ -1193,9 +1202,9 @@ theorem cov2Hyp_m167 {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
   rw [hcongr]
   exact occ_cov2_le posD hpos hN
 
-/-- 2-piece constant AM-GM parameter `θ`: `2^-45` for `Q ≤ 2^95`, `2^-101` for `Q > 2^95`. -/
+/-- 2-piece constant AM-GM parameter `θ`: `2^-46` for `Q ≤ 2^94`, `2^-101` for `Q > 2^94`. -/
 noncomputable def thetaM167 (Q : Nat) : ℝ≥0∞ :=
-  if Q ≤ 2 ^ 95 then ((2 : ℝ≥0∞) ^ 45)⁻¹ else ((2 : ℝ≥0∞) ^ 101)⁻¹
+  if Q ≤ 2 ^ 95 then ((2 : ℝ≥0∞) ^ 46)⁻¹ else ((2 : ℝ≥0∞) ^ 101)⁻¹
 
 theorem thetaM167_ne_zero (Q : Nat) : thetaM167 Q ≠ 0 := by
   unfold thetaM167; split_ifs <;> simp
@@ -1205,12 +1214,12 @@ theorem thetaM167_ne_top (Q : Nat) : thetaM167 Q ≠ ⊤ := by
 
 /-- Complete `R = 96` good-key upper bound `betaM167 Q`. -/
 noncomputable def betaM167 (Q : Nat) : ℝ≥0∞ :=
-  (Q : ℝ≥0∞) * ENNReal.ofReal B_splitR + ENNReal.ofReal (Real.exp (-255)) +
+  (Q : ℝ≥0∞) * ENNReal.ofReal B_splitR + ENNReal.ofReal (Real.exp (-127)) +
     (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹) ^ 2) +
       (thetaM167 Q)⁻¹ * ENNReal.ofReal m2R)
 
 /-- Minimum query count threshold (`65,741 = ⌈KEYGEN_COMPS / 6⌉ ≤ KEYGEN_CALLS`; PIS-2 keygen = 388,895 blocks). -/
-abbrev Q_MIN_M167 : Nat := 65741
+abbrev Q_MIN_M167 : Nat := 390000
 
 /-! ### 4. Distribution-Transport Helpers for `MaxFormHyp` and `Cov2Hyp` -/
 

@@ -180,15 +180,15 @@ theorem cMax_eq_fr : cMax = fr cNumM167 cDenM167 := by
 noncomputable def mS : ℝ≥0∞ := fr 1 (2 ^ 128)
 noncomputable def m1 : ℝ≥0∞ := fr 1 (HI_1 * 2 ^ 121) + fr 1 (2 ^ 185)
 noncomputable def mC : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 121) + fr 1 (2 ^ 185)
-/-- Point mass of a 2-call repeated Merkle node (`HI_M = 68`). -/
-noncomputable def mA : ℝ≥0∞ := fr 1 (HI_M * 2 ^ 120) + fr 1 (2 ^ 184)
-/-- Point mass of a 3-call repeated Merkle node (`HI_M2 = 45`), and a bound for every site. Paid only for guessing
-    a hidden parent. -/
-noncomputable def mA2 : ℝ≥0∞ := fr 1 (HI_M2 * 2 ^ 120) + fr 1 (2 ^ 184)
-/-- Bound on the point mass of a single Merkle node and on the output cost of one query at any site. `2 ^ 183` and not
-    `2 ^ 184`, so that it also covers `mMk e / (e + 1) + 2^-184` for `e ∈ {1, 2}` (`3 * HI_M2 = HI_A`). -/
-noncomputable def mR : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 183)
-/-- Uniform per-call charge bound at any repeated site (`e ∈ {1, 2}`). -/
+/-- Point mass of a Merkle node with `e` extra calls (`LO_A = 112`, `mHi = [34560, 17280, 11520]`). -/
+noncomputable def mMk (e : Nat) : ℝ≥0∞ := fr 1 (mHi e * 2 ^ 112) + fr 1 (2 ^ 176)
+/-- Worst-case point mass of a Merkle node (`e = 2`, radix `11520 · 2^112 = 45 · 2^120`), and a bound for every site.
+    Paid only for guessing a hidden parent. -/
+noncomputable def mA : ℝ≥0∞ := fr 1 (11520 * 2 ^ 112) + fr 1 (2 ^ 176)
+/-- Bound on the point mass of a single Merkle node and on the output cost of one query at any site. `2 ^ 175` covers
+    `mMk e / (e + 1) + 2^-184` for all `e ≤ REP_MAX = 2`. -/
+noncomputable def mR : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 120) + fr 1 (2 ^ 175)
+/-- Charge of one call at a repeated site (`mMk e / (e + 1) + 2^-184 ≤ mR`). -/
 noncomputable def mRep : ℝ≥0∞ := mR
 noncomputable def mW : ℝ≥0∞ := fr K_HIT_144 (2 ^ 144)
 
@@ -199,26 +199,23 @@ theorem m1_le_mC : m1 ≤ mC := by
 
 theorem mC_le_mA : mC ≤ mA := by
   unfold mC mA
-  simp only [HI_A, HI_M]
+  simp only [HI_A]
   exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
     (fr_le_fr (by positivity) (by positivity) (by norm_num))
 
 theorem mS_le_mA : mS ≤ mA := by
   unfold mS mA
-  simp only [HI_M]
   refine le_trans ?_ le_self_add
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mA_le_mA2 : mA ≤ mA2 := by
-  unfold mA mA2
-  simp only [HI_M, HI_M2]
-  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
-
-theorem mC_le_mA2 : mC ≤ mA2 := mC_le_mA.trans mA_le_mA2
-theorem mS_le_mA2 : mS ≤ mA2 := mS_le_mA.trans mA_le_mA2
-
 theorem mC_le_mR : mC ≤ mR := by
   unfold mC mR
+  simp only [HI_A]
+  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
+    (fr_le_fr (by positivity) (by positivity) (by norm_num))
+
+theorem mC_le_mMk0 : mC ≤ mMk 0 := by
+  unfold mC mMk mHi
   simp only [HI_A]
   exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
     (fr_le_fr (by positivity) (by positivity) (by norm_num))
@@ -231,49 +228,54 @@ theorem mS_le_mR : mS ≤ mR := by
 
 theorem mRep_le_mR : mRep ≤ mR := le_rfl
 
-theorem mR_le_mA : mR ≤ mA := by
-  unfold mR mA
-  rw [fr_add (by norm_num [HI_A]) (by positivity), fr_add (by norm_num [HI_M]) (by positivity)]
-  exact fr_le_fr (by norm_num [HI_A]) (by norm_num [HI_M]) (by norm_num [HI_M, HI_A])
+theorem mMk0_le_mR : mMk 0 ≤ mR := by
+  simp only [mMk, mR, mHi, HI_A]
+  exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num))
+    (fr_le_fr (by positivity) (by positivity) (by norm_num))
 
-/-- Point mass of a Merkle node with `e` extra calls. -/
-noncomputable def mMk : Nat → ℝ≥0∞
-  | 0 => mR
-  | 1 => mA
-  | _ => mA2
-
-theorem mMk_le_mA2 (e : Nat) : mMk e ≤ mA2 := by
-  rcases e with _ | _ | _
-  · exact mR_le_mA.trans mA_le_mA2
-  · exact mA_le_mA2
-  · exact le_rfl
-
-theorem mMk_rep_le_mRep {e : Nat} (h1 : 1 ≤ e) (h2 : e ≤ REP_MAX) :
+theorem mMk_div_add_le_mRep (e : Nat) :
     mMk e / ((e + 1 : Nat) : ℝ≥0∞) + fr 1 (2 ^ 184) ≤ mRep := by
-  have hdiv : ∀ {a b d : Nat}, b ≠ 0 → d ≠ 0 → fr a b / ((d : Nat) : ℝ≥0∞) = fr a (b * d) := by
-    intro a b d hb hd
+  have hdiv : ∀ {a b : Nat}, b ≠ 0 → ∀ d : Nat, d ≠ 0 → fr a b / (d : ℝ≥0∞) = fr a (b * d) := by
+    intro a b hb d hd
     unfold fr
     rw [Nat.cast_mul, div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc,
       ← ENNReal.mul_inv (Or.inl (by exact_mod_cast hb)) (Or.inl (ENNReal.natCast_ne_top _))]
-  have hcases : e = 1 ∨ e = 2 := by unfold REP_MAX at h2; omega
-  rcases hcases with rfl | rfl
-  · simp only [mMk, mRep, mA, mR]
-    rw [fr_add (by norm_num [HI_M]) (by positivity), hdiv (by norm_num [HI_M]) (by decide),
-      fr_add (by norm_num [HI_M]) (by positivity), fr_add (by norm_num [HI_A]) (by positivity)]
-    exact fr_le_fr (by norm_num [HI_M]) (by norm_num [HI_A]) (by norm_num [HI_M, HI_A])
-  · simp only [mMk, mRep, mA2, mR]
-    rw [fr_add (by norm_num [HI_M2]) (by positivity), hdiv (by norm_num [HI_M2]) (by decide),
-      fr_add (by norm_num [HI_M2]) (by positivity), fr_add (by norm_num [HI_A]) (by positivity)]
-    exact fr_le_fr (by norm_num [HI_M2]) (by norm_num [HI_A]) (by norm_num [HI_M2, HI_A])
+  rcases e with _ | _ | e
+  · simp only [mMk, mRep, mR, mHi, HI_A]
+    rw [fr_add (by positivity) (by positivity), hdiv (by positivity) 1 (by decide),
+      fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+    exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+  · simp only [mMk, mRep, mR, mHi, HI_A]
+    rw [fr_add (by positivity) (by positivity), hdiv (by positivity) 2 (by decide),
+      fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+    exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+  · have h3 : mMk (e + 2) / ((e + 2 + 1 : Nat) : ℝ≥0∞) ≤ mMk 2 / ((3 : Nat) : ℝ≥0∞) := by
+      simp only [mMk, mHi]
+      exact ENNReal.div_le_div_left (by exact_mod_cast (show 3 ≤ e + 2 + 1 by omega)) _
+    refine (add_le_add h3 le_rfl).trans ?_
+    simp only [mMk, mRep, mR, mHi, HI_A]
+    rw [fr_add (by positivity) (by positivity), hdiv (by positivity) 3 (by decide),
+      fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
+    exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-private theorem mA2_le_inv2_125 : mA2 ≤ fr 1 (2 ^ 125) := by
-  unfold mA2
-  simp only [HI_M2]
+theorem mR_le_mA : mR ≤ mA := by
+  unfold mR mA
+  rw [fr_add (by norm_num [HI_A]) (by positivity), fr_add (by positivity) (by positivity)]
+  exact fr_le_fr (by norm_num [HI_A]) (by positivity) (by norm_num [HI_A])
+
+theorem mMk_le_mA (e : Nat) : mMk e ≤ mA := by
+  rcases e with _ | _ | e <;> simp only [mMk, mA, mHi]
+  · exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
+  · exact add_le_add (fr_le_fr (by positivity) (by positivity) (by norm_num)) le_rfl
+  · exact le_rfl
+
+private theorem mA_le_inv2_125 : mA ≤ fr 1 (2 ^ 125) := by
+  unfold mA
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mA2_sq_le : mA2 * mA2 ≤ fr 1 (2 ^ 250) := by
-  refine (mul_le_mul' mA2_le_inv2_125 mA2_le_inv2_125).trans ?_
+theorem mA_sq_le : mA * mA ≤ fr 1 (2 ^ 250) := by
+  refine (mul_le_mul' mA_le_inv2_125 mA_le_inv2_125).trans ?_
   unfold fr
   simp only [Nat.cast_one, one_div]
   rw [← ENNReal.mul_inv (Or.inl (by simp)) (Or.inl (by simp)), ← Nat.cast_mul]
@@ -289,28 +291,28 @@ theorem mC_add_mC_le_cMax : mC + mC ≤ cMax := by
 
 theorem mS_add_m1_le_cMax : mS + m1 ≤ cMax := by
   rw [cMax_eq_fr]; unfold mS m1 cNumM167 cDenM167
-  try simp only [HI_A, HI_1]
+  simp only [HI_1]
   rw [← add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mR_add_mA2_sq_le_cMax : mR + mA2 * mA2 ≤ cMax := by
-  refine le_trans (add_le_add le_rfl mA2_sq_le) ?_
+theorem mR_add_mA_sq_le_cMax : mR + mA * mA ≤ cMax := by
+  refine le_trans (add_le_add le_rfl mA_sq_le) ?_
   rw [cMax_eq_fr]; unfold mR cNumM167 cDenM167
-  try simp only [HI_A, HI_1]
+  simp only [HI_A]
   rw [add_assoc, fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mR_le_cMax : mR ≤ cMax := le_trans le_self_add mR_add_mA2_sq_le_cMax
+theorem mR_le_cMax : mR ≤ cMax := le_trans le_self_add mR_add_mA_sq_le_cMax
 theorem mS_le_cMax : mS ≤ cMax := mS_le_mR.trans mR_le_cMax
 
-theorem mW_add_mA2_sq_le_cMax : mW + mA2 * mA2 ≤ cMax := by
-  refine le_trans (add_le_add le_rfl mA2_sq_le) ?_
+theorem mW_add_mA_sq_le_cMax : mW + mA * mA ≤ cMax := by
+  refine le_trans (add_le_add le_rfl mA_sq_le) ?_
   rw [cMax_eq_fr]; unfold mW K_HIT_144 cNumM167 cDenM167
   try simp only [HI_A, HI_1]
   rw [fr_add (by positivity) (by positivity)]
   exact fr_le_fr (by positivity) (by positivity) (by norm_num)
 
-theorem mW_le_cMax : mW ≤ cMax := le_trans le_self_add mW_add_mA2_sq_le_cMax
+theorem mW_le_cMax : mW ≤ cMax := le_trans le_self_add mW_add_mA_sq_le_cMax
 
 /-! ### 3. Uniform point-mass lemmas for seeds, keys, and `M167_2832` sites -/
 
@@ -342,28 +344,27 @@ noncomputable def siteRedBound : Site → ℝ≥0∞
 theorem siteRedBound_le_mMk (s : Site) : siteRedBound s ≤ mMk (siteExtra s) := by
   cases s with
   | bgsLeaf11 _ _ _ step =>
-    simp only [siteRedBound, siteExtra, mMk]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]
-  | bgsLeafGL => exact mC_le_mR
-  | bgsEdge => exact mC_le_mR
+    simp only [siteRedBound, siteExtra]
+    split_ifs <;> [exact m1_le_mC.trans mC_le_mMk0; exact mC_le_mMk0]
+  | bgsLeafGL => exact mC_le_mMk0
+  | bgsEdge => exact mC_le_mMk0
   | bgsNode _ layer _ depth _ =>
-    simp only [siteRedBound, siteExtra, bgsNodeExtra]
-    split_ifs <;> [exact le_rfl; exact mC_le_mR]
+    by_cases hc : layer.val = 0 ∧ depth.val = 0
+    · simp only [siteRedBound, siteExtra, bgsNodeExtra, if_pos hc]; exact le_rfl
+    · simp only [siteRedBound, siteExtra, bgsNodeExtra, if_neg hc]; exact mC_le_mMk0
   | bgsMerkle => exact le_rfl
   | htF _ _ _ _ step =>
-    simp only [siteRedBound, siteExtra, mMk]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]
+    simp only [siteRedBound, siteExtra]
+    split_ifs <;> [exact m1_le_mC.trans mC_le_mMk0; exact mC_le_mMk0]
   | htLeaf => exact le_rfl
   | htH => exact le_rfl
 
-theorem siteRedBound_le_mA2 (s : Site) : siteRedBound s ≤ mA2 :=
-  (siteRedBound_le_mMk s).trans (mMk_le_mA2 _)
+theorem siteRedBound_le_mA (s : Site) : siteRedBound s ≤ mA :=
+  (siteRedBound_le_mMk s).trans (mMk_le_mA _)
 
 theorem probEvent_merkleNodeOf_le (e : Nat) (g : Node) :
-    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ mMk e := by
-  rcases e with _ | _ | e
-  · exact (probEvent_uniform_merkleNodeOf_le 0 g).trans
-      (add_le_add le_rfl (fr_le_fr (by positivity) (by positivity) (by norm_num)))
-  · exact probEvent_uniform_merkleNodeOf_le 1 g
-  · exact probEvent_uniform_merkleNodeOf_le (e + 2) g
+    Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤ mMk e :=
+  probEvent_uniform_merkleNodeOf_le e g
 
 theorem probEvent_siteRed_le (s : Site) (g : Node) :
     Pr[fun x : BitVec 256 => siteRed s x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
@@ -396,7 +397,7 @@ theorem siteOut_le_mR (s : Site) : siteOut s ≤ mR := by
   unfold siteOut
   split_ifs with htop h0
   · exact mS_le_mR
-  · have hz : ∀ {e : Nat}, e = 0 → mMk e ≤ mR := by rintro _ rfl; exact le_rfl
+  · have hz : ∀ {e : Nat}, e = 0 → mMk e ≤ mR := by rintro _ rfl; exact mMk0_le_mR
     cases s with
     | bgsLeaf11 _ _ _ step =>
       simp only [siteRedBound]; split_ifs <;> [exact m1_le_mC.trans mC_le_mR; exact mC_le_mR]
@@ -502,19 +503,31 @@ theorem merklePairSite_two_distinct_parents (s : Site) (hs : MerklePairSite s) :
         have := congrArg Fin.val (eq_of_heq heq.2.2.2)
         dsimp only at this; omega
   | htH l tree h idx =>
-    refine ⟨_, _, rfl, rfl, ?_⟩
-    intro heq
-    simp only [Sum.inr.injEq] at heq
-    rcases h with ⟨hv, hlt⟩
-    cases hv with
-    | zero =>
-      simp only [htTreeLabel, Site.htLeaf.injEq] at heq
-      have := congrArg Fin.val (eq_of_heq heq.2.2)
-      dsimp only at this; omega
-    | succ k =>
-      simp only [htTreeLabel, Site.htH.injEq] at heq
+    by_cases hpad : htN l.val ≤ idx.val * 2 ^ (h.val + 1)
+    · refine ⟨.inl (.ht l tree ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨0, htL_pos l.val⟩),
+        .inl (.ht l tree ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨1, one_lt_htL l.val⟩),
+        by simp [parents, hpad], by simp [parents, hpad], ?_⟩
+      intro heq
+      simp only [Sum.inl.injEq, Seed.ht.injEq] at heq
       have := congrArg Fin.val (eq_of_heq heq.2.2.2)
       dsimp only at this; omega
+    · refine ⟨.inr (htTreeLabel l tree h.val (2 * idx.val) (Nat.le_of_lt h.isLt)
+          (by have := idx.isLt; have := h.isLt; rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega)),
+        .inr (htTreeLabel l tree h.val (2 * idx.val + 1) (Nat.le_of_lt h.isLt)
+          (by have := idx.isLt; have := h.isLt; rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega)),
+        by simp [parents, hpad], by simp [parents, hpad], ?_⟩
+      intro heq
+      simp only [Sum.inr.injEq] at heq
+      rcases h with ⟨hv, hlt⟩
+      cases hv with
+      | zero =>
+        simp only [htTreeLabel, Site.htLeaf.injEq] at heq
+        have := congrArg Fin.val (eq_of_heq heq.2.2)
+        dsimp only at this; omega
+      | succ k =>
+        simp only [htTreeLabel, Site.htH.injEq] at heq
+        have := congrArg Fin.val (eq_of_heq heq.2.2.2)
+        dsimp only at this; omega
   | _ => exact absurd hs (by simp [MerklePairSite])
 
 /-! ### 5. `sampleRem`, `queryBadOSafe`, and the static one-query cost bound `≤ cMax` -/
@@ -714,7 +727,7 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
     {u0 u1 : Label} (hne : u0 ≠ u1)
     (hn0 : ¬ Disclosed sd sw u0) (hn1 : ¬ Disclosed sd sw u1) (g0 g1 : Node) :
     Pr[fun p : SecretKey × CircuitVals => labelNode p.2 u0 = g0 ∧ labelNode p.2 u1 = g1 |
-      sampleRem D sd sw v0] ≤ mA2 * mA2 := by
+      sampleRem D sd sw v0] ≤ mA * mA := by
   classical
   have hndS := (listSeed_nodup D).filter (fun s' => !decide (Disclosed sd sw (.inl s')))
   have hndA := (listSite_nodup D).filter (fun s' => !decide (Disclosed sd sw (.inr s')))
@@ -759,14 +772,14 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
       simp only [labelNode]
       rw [probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => (p.2.sv s0, p.2.sv s1)) hlaw
         (fun q => seedNode q.1 = g0 ∧ seedNode q.2 = g1)]
-      exact probEvent_prod_le _ _ _ _ mA2 mA2 ((probEvent_uniform_seedNode_eq g0).trans mS_le_mA2)
-        ((probEvent_uniform_seedNode_eq g1).trans mS_le_mA2)
+      exact probEvent_prod_le _ _ _ _ mA mA ((probEvent_uniform_seedNode_eq g0).trans mS_le_mA)
+        ((probEvent_uniform_seedNode_eq g1).trans mS_le_mA)
     | inr s1 =>
       simp only [labelNode]
       rw [probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => (p.2.sv s0, p.2.av s1))
         (hmix s0 s1 hn0 hn1) (fun q => seedNode q.1 = g0 ∧ siteRed s1 q.2 = g1)]
-      exact probEvent_prod_le _ _ _ _ mA2 mA2 ((probEvent_uniform_seedNode_eq g0).trans mS_le_mA2)
-        ((probEvent_siteRed_le s1 g1).trans (siteRedBound_le_mA2 s1))
+      exact probEvent_prod_le _ _ _ _ mA mA ((probEvent_uniform_seedNode_eq g0).trans mS_le_mA)
+        ((probEvent_siteRed_le s1 g1).trans (siteRedBound_le_mA s1))
   | inr s0 =>
     cases u1 with
     | inl s1 =>
@@ -775,8 +788,8 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
         funext p; exact propext and_comm
       rw [hev, probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => (p.2.sv s1, p.2.av s0))
         (hmix s1 s0 hn1 hn0) (fun q => seedNode q.1 = g1 ∧ siteRed s0 q.2 = g0)]
-      exact probEvent_prod_le _ _ _ _ mA2 mA2 ((probEvent_uniform_seedNode_eq g1).trans mS_le_mA2)
-        ((probEvent_siteRed_le s0 g0).trans (siteRedBound_le_mA2 s0))
+      exact probEvent_prod_le _ _ _ _ mA mA ((probEvent_uniform_seedNode_eq g1).trans mS_le_mA)
+        ((probEvent_siteRed_le s0 g0).trans (siteRedBound_le_mA s0))
     | inr s1 =>
       have hne' : s0 ≠ s1 := fun h => hne (h ▸ rfl)
       have hlaw : 𝒮[sampleRem D sd sw v0 >>= fun p => pure (p.2.av s0, p.2.av s1)] =
@@ -789,8 +802,8 @@ private theorem probEvent_sampleRem_two_labels {D : Finset Query}
       simp only [labelNode]
       rw [probEvent_comp_of_bind_eq (f := fun p : SecretKey × CircuitVals => (p.2.av s0, p.2.av s1)) hlaw
         (fun q => siteRed s0 q.1 = g0 ∧ siteRed s1 q.2 = g1)]
-      exact probEvent_prod_le _ _ _ _ mA2 mA2 ((probEvent_siteRed_le s0 g0).trans (siteRedBound_le_mA2 s0))
-        ((probEvent_siteRed_le s1 g1).trans (siteRedBound_le_mA2 s1))
+      exact probEvent_prod_le _ _ _ _ mA mA ((probEvent_siteRed_le s0 g0).trans (siteRedBound_le_mA s0))
+        ((probEvent_siteRed_le s1 g1).trans (siteRedBound_le_mA s1))
 
 private theorem probEvent_sampleRem_sk {D : Finset Query} {sd : List GoodDigest}
     {sw : WotsLeaf → Option (Nat × WotsDigits)} {v0 : CircuitVals} (P : SecretKey → Prop) :
@@ -912,7 +925,7 @@ private theorem probEvent_parentHit_le
       have hm0 : u0 ∈ parents s := List.mem_of_getElem? h0
       have hm1 : u1 ∈ parents s := List.mem_of_getElem? h1
       have hbd : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs |
-          sampleRem D sd sw v0] ≤ mA2 * mA2 := by
+          sampleRem D sd sw v0] ≤ mA * mA := by
         cases hx0 : xs[0]? with
         | none =>
           have : Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs | sampleRem D sd sw v0] = 0 := by
@@ -935,9 +948,9 @@ private theorem probEvent_parentHit_le
             exact ⟨e0.symm, e1.symm⟩
       calc Pr[fun p : SecretKey × CircuitVals => UndisclosedParentsMatch p.2 sd sw s xs | sampleRem D sd sw v0] +
             siteOut s
-          ≤ mA2 * mA2 + mR := add_le_add hbd (siteOut_le_mR s)
-        _ = mR + mA2 * mA2 := add_comm _ _
-        _ ≤ cMax := mR_add_mA2_sq_le_cMax
+          ≤ mA * mA + mR := add_le_add hbd (siteOut_le_mR s)
+        _ = mR + mA * mA := add_comm _ _
+        _ ≤ cMax := mR_add_mA_sq_le_cMax
   cases s with
   | bgsMerkle => exact hpair trivial
   | htLeaf => exact hpair trivial
@@ -1148,10 +1161,10 @@ theorem queryBadOSafe_prob_le
         have h1 : Pr[fun p : BitVec 256 × SecretKey × CircuitVals =>
             ¬ BadHalfCasc sd ∧ sw w = none ∧ (lt, rt) = honestMsgPair p.2.2 w |
             ($ᵗ BitVec 256 : ProbComp (BitVec 256)) >>= fun y =>
-              sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mA2 * mA2 := by
+              sampleRem D sd sw v0 >>= fun sv => pure (y, sv)] ≤ mA * mA := by
           refine (probEvent_mono fun p _ h => h.2).trans ?_
           refine probEvent_snd_le (sampleRem D sd sw v0)
-            (fun sv => sw w = none ∧ (lt, rt) = honestMsgPair sv.2 w) (mA2 * mA2) ?_
+            (fun sv => sw w = none ∧ (lt, rt) = honestMsgPair sv.2 w) (mA * mA) ?_
           by_cases hnone : sw w = none
           · have hn0 := not_disclosed_honestMsgChild hcons hnone 0
             have hn1 := not_disclosed_honestMsgChild hcons hnone 1
@@ -1176,8 +1189,8 @@ theorem queryBadOSafe_prob_le
               (fun y sv => decodeHWotsTarget w.l.val (auth0CarryOf sv.2 w) y = some cw.2) mW ?_
             intro sv
             exact probEvent_uniform_decodeHWotsTarget_le w.l.val (auth0CarryOf sv.2 w) cw.2
-        calc _ ≤ mA2 * mA2 + mW := add_le_add h1 h2
-          _ = mW + mA2 * mA2 := add_comm _ _
-          _ ≤ cMax := mW_add_mA2_sq_le_cMax
+        calc _ ≤ mA * mA + mW := add_le_add h1 h2
+          _ = mW + mA * mA := add_comm _ _
+          _ ≤ cMax := mW_add_mA_sq_le_cMax
 
 end ShrincsGolfCandidate.M167_2832.SecProjO2

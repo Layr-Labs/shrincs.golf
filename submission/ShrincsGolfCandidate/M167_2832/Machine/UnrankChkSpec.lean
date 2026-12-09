@@ -27,6 +27,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath
+open ShrincsGolfCandidate.M167_2832.Machine.SgWotsCumAProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgWotsUnrankProof
 open scoped BigOperators
 
@@ -323,15 +324,20 @@ def ucRange (sp : Word) : List (Nat × Nat) :=
 
 theorem unrank_chk_spec {image : Image}
     (huc : CodeAt image SG_PC_unrank_chk CODE_unrank_chk)
-    (huwm : SgUnrankWotsCode image)
+    (huwm : CodeAt image SG_PC_unrank_wots_mitm CODE_unrank_wots_mitm_SG)
     (hdm : CodeAt image SG_PC_divmod_128_64 CODE_divmod_128_64)
+    (hsplit : CodeAt image SG_PC_wots_mitm_split_c2 CODE_wots_mitm_split_c2)
+    (hleft  : CodeAt image SG_PC_wots_unrank_left_c2 CODE_wots_unrank_left_c2)
+    (hright : CodeAt image SG_PC_wots_unrank_right_c2 CODE_wots_unrank_right_c2)
+    (hs1    : CodeAt image SG_PC_wots_s1_idxs CODE_wots_s1_idxs)
     (ly rank k : Nat) (hly : ly < 4) (hrk : rank < N_HTX ly) (hk : k < 2 ^ 64)
     (sp : Word) (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x100000 + 128 ≤ sp.toNat)
-    (hspHi : sp.toNat + 176 ≤ RODATA_LO)
+    (hspHi : sp.toNat + 176 ≤ CKPT_LO)
     (s : MachineState) (hpc : s.pc = SG_PC_unrank_chk)
     (hro : RodataAt s)
-    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 (htV 0))
-    (hdpB : Dp0TableAt s ADDR_DP0_B 11 66 (htV 2))
+    (hck : CkptAt s)
+    (hdpA : Dp0TableAt s ADDR_DP0_A 11 43 397)
+    (hdpB : Dp0TableAt s ADDR_DP0_B 10 65 520)
     (hcum : CumATableAt s)
     (hsp : s.getReg .x2 = sp)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 ly)
@@ -347,8 +353,9 @@ theorem unrank_chk_spec {image : Image}
       RegsPreserved callerClob s t ∧
       MemEqOutside (ucRange sp) s t ∧
       WotsDigsInMem t digs (htL ly) ∧
-      t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly digs) ∧
-      t.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 ly digs) ∧
+      (htL ly = 20 → t.getMem (ADDR_WOTS_DIGS + 168#64) = 0#64) ∧
+      t.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly digs) ∧
+      t.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly digs) ∧
       (WotsSkip.skipOK ly digs = true →
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getMem (sp + 168#64) = BitVec.ofNat 64 k) ∧
       (WotsSkip.skipOK ly digs = false → k = 0 →
@@ -360,6 +367,7 @@ theorem unrank_chk_spec {image : Image}
   intro digs
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   have hroLo : RODATA_LO = 0xfff700 := rfl
+  have hckLo : CKPT_LO = 0xfff580 := rfl
   set base := SG_PC_unrank_chk with hbase
   have hspLt := sp.isLt
   have hsp16 : sp + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (sp.toNat - 16) :=
@@ -389,8 +397,8 @@ theorem unrank_chk_spec {image : Image}
     rw [SymState.toState_getMem]; dsimp only [ucPreSym.res]
     rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [hsp, hsp16])]; rfl
   -- 2. `jal ra, unrank_wots_mitm` (`2`)
-  have hjal := uc_jal huc 2 0x9fcff0ef#32 0x1ff1fc#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff1fc#21)
+  have hjal := uc_jal huc 2 0xd50ff0ef#32 0x1ff550#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1ff550#21)
   have hs2pc : s2.pc = SG_PC_unrank_wots_mitm := by
     dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0xc#64 := by
@@ -403,22 +411,22 @@ theorem unrank_chk_spec {image : Image}
   have hs2m : MemEqOutside [(sp.toNat - 16, sp.toNat - 8)] s s2 := fun a ha => by
     dsimp only [s2]; rw [MachineState.getMem_setPC, MachineState.getMem_setReg]; exact hs1m a ha
   have hro2 : RodataAt s2 := hro.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
-  have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 (htV 0) :=
+  have hck2 : CkptAt s2 := hck.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
+  have hdpA2 : Dp0TableAt s2 ADDR_DP0_A 11 43 397 :=
     hdpA.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_A, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_A]; omega)
-  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 11 66 (htV 2) :=
+  have hdpB2 : Dp0TableAt s2 ADDR_DP0_B 10 65 520 :=
     hdpB.of_memEqOutside hs2m (by decide) (by decide) (by simp [ADDR_DP0_B, MEMORY_BYTES])
       (fun r hr => by simp at hr; subst hr; simp [ADDR_DP0_B]; omega)
   have hcum2 : CumATableAt s2 := hcum.of_memEqOutside hs2m (fun r hr => by simp at hr; subst hr; omega)
   -- 3. `unrank_wots_mitm`
-  obtain ⟨stU, cycU, t, hstU, hcycU, htpc, htpr2, htm2, htdigs, _, hts1i, hts1i2⟩ :=
-    unrankWotsMitM_spec huwm hdm ly rank hly hrk s2 hs2pc hro2 hdpA2 hdpB2 hcum2
+  obtain ⟨stU, cycU, t, hstU, hstUle, hcycU, htpc, htpr2, htm2, htdigs, htz21, hts1i0, hts1i1⟩ :=
+    unrankWotsMitM_spec huwm hdm hsplit hleft hright hs1 ly rank hly hrk s2 hs2pc hro2 hck2 hdpA2 hdpB2 hcum2
       (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega) (by rw [hs2_2, hsp16N]; omega)
       (by rw [hs2r .x10 (by decide) (by decide), ha0])
       (by rw [hs2r .x11 (by decide) (by decide), ha1])
       (by rw [hs2r .x12 (by decide) (by decide), ha2])
   rw [hs2_2, hsp16N] at htm2
-  have hstU_le : stU ≤ cycU := uc_steps_le_cycles hstU
   have htpc' : t.pc = base + 0xc#64 := by rw [htpc, hs2_ra]; decide
   have ht_2 : t.getReg .x2 = BitVec.ofNat 64 (sp.toNat - 16) := (htpr2 .x2 (by decide)).trans hs2_2
   have ht_ra : t.getMem (BitVec.ofNat 64 (sp.toNat - 16)) = s.getReg .x1 := by
@@ -478,10 +486,11 @@ theorem unrank_chk_spec {image : Image}
       rcases hr with rfl | rfl <;> (right; dsimp only; rw [h168N]; omega))]
     exact hbud
   have hu_digs : WotsDigsInMem u digs (htL ly) := fun c hc => (hum _).trans (htdigs c hc)
-  have hu_s1i : u.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx ly digs) :=
-    (hum _).trans hts1i
-  have hu_s1i2 : u.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx2 ly digs) :=
-    (hum _).trans hts1i2
+  have hu_z21 : htL ly = 20 → u.getMem (ADDR_WOTS_DIGS + 168#64) = 0#64 := fun h => (hum _).trans (htz21 h)
+  have hu_s1i0 : u.getMem (ADDR_WOTS_DIGS + 176#64) = BitVec.ofNat 64 (step1Idx0 ly digs) :=
+    (hum _).trans hts1i0
+  have hu_s1i1 : u.getMem (ADDR_WOTS_DIGS + 184#64) = BitVec.ofNat 64 (step1Idx1 ly digs) :=
+    (hum _).trans hts1i1
   -- 5. Count loop (`9..14`)
   have hL22 := htL_le_22 ly
   have hLpos : 0 < htL ly := by
@@ -530,8 +539,9 @@ theorem unrank_chk_spec {image : Image}
       fun r hr => by rw [MachineState.getReg_setPC]; exact hsw_r r hr,
       fun a ha => by rw [MachineState.getMem_setPC, hswm a, hum a]; exact htm_s a ha,
       fun c hc => by rw [MachineState.getMem_setPC, hswm]; exact hu_digs c hc,
-      by rw [MachineState.getMem_setPC, hswm]; exact hu_s1i,
-      by rw [MachineState.getMem_setPC, hswm]; exact hu_s1i2,
+      fun h20 => by rw [MachineState.getMem_setPC, hswm]; exact hu_z21 h20,
+      by rw [MachineState.getMem_setPC, hswm]; exact hu_s1i0,
+      by rw [MachineState.getMem_setPC, hswm]; exact hu_s1i1,
       fun _ => ⟨by show sw.getReg .x1 &&& ~~~1#64 = _; rw [hsw_1],
                 by rw [MachineState.getMem_setPC, hswm]; exact hu_bud⟩,
       fun h => absurd (hskip.symm.trans h) (by decide),
@@ -581,8 +591,9 @@ theorem unrank_chk_spec {image : Image}
         fun r hr => by rw [MachineState.getReg_setPC]; exact hsx_r r hr,
         fun a ha => by rw [MachineState.getMem_setPC, hsxm a, hum a]; exact htm_s a ha,
         fun c hc => by rw [MachineState.getMem_setPC, hsxm]; exact hu_digs c hc,
-        by rw [MachineState.getMem_setPC, hsxm]; exact hu_s1i,
-        by rw [MachineState.getMem_setPC, hsxm]; exact hu_s1i2,
+        fun h20 => by rw [MachineState.getMem_setPC, hsxm]; exact hu_z21 h20,
+        by rw [MachineState.getMem_setPC, hsxm]; exact hu_s1i0,
+        by rw [MachineState.getMem_setPC, hsxm]; exact hu_s1i1,
         fun h => absurd (hskip.symm.trans h) (by decide),
         fun _ _ => ⟨by show (sx.getReg .x1 + signExtend12 0xfdc#12) &&& ~~~1#64 = _; rw [hsx_1, hse],
                     by rw [MachineState.getMem_setPC, hsxm]; exact hu_bud⟩,
@@ -643,16 +654,21 @@ theorem unrank_chk_spec {image : Image}
           exact htm_s a ha,
         fun c hc => by
           rw [MachineState.getMem_setPC, hsy_x _ (hdigsOut c hc)]; exact hu_digs c hc,
+        fun h20 => by
+          rw [MachineState.getMem_setPC, hsy_x _ (fun r hr => by
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
+            left; dsimp only; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WOTS_DIGS]; omega)]
+          exact hu_z21 h20,
         by
           rw [MachineState.getMem_setPC, hsy_x _ (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
             left; dsimp only; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WOTS_DIGS]; omega)]
-          exact hu_s1i,
+          exact hu_s1i0,
         by
           rw [MachineState.getMem_setPC, hsy_x _ (fun r hr => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
             left; dsimp only; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_WOTS_DIGS]; omega)]
-          exact hu_s1i2,
+          exact hu_s1i1,
         fun h => absurd (hskip.symm.trans h) (by decide),
         fun _ h => absurd h hk0,
         fun _ _ => ⟨by show (sy.getReg .x1 + signExtend12 0xfd4#12) &&& ~~~1#64 = _; rw [hsy_1, hse],

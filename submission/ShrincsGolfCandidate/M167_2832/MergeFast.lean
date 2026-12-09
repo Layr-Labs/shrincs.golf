@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableDataC
-import ShrincsGolfCandidate.M167_2832.MergeFastData22
+import ShrincsGolfCandidate.M167_2832.MergeFastData
 
 /-!
 # Fast program for the pair recursion with the exact merge table (`MergeFast.lean`)

@@ -52,18 +52,8 @@ structure GoodVerificationRun (h : Hash) (v : CircuitVals)
 
 theorem authTopReconstruct_strip_eq {rem carry : Nat} {nd : Node}
     (hc : carry < HMSG_T_MSG) (h : authTopReconstruct rem carry = some nd) :
-    (authTopStrip nd).1 = rem ∧ (authTopStrip nd).2 = carry := by
-  unfold authTopReconstruct at h; dsimp only at h
-  split_ifs at h with hlt
-  cases h
-  have hlt129 : rem * HMSG_T_MSG + carry < 2 ^ 129 :=
-    lt_trans hlt (lt_trans (merkleRadix_lt _) (by decide))
-  have htn : (BitVec.ofNat 129 (rem * HMSG_T_MSG + carry)).toNat = rem * HMSG_T_MSG + carry := by
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt129]
-  unfold authTopStrip; rw [htn]
-  constructor
-  · rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by decide), Nat.div_eq_of_lt hc, Nat.zero_add]
-  · rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hc]
+    (authTopStrip nd).1 = rem ∧ (authTopStrip nd).2 = carry :=
+  authTopReconstruct_strip_eq_even hc h
 
 theorem auth0Reconstruct_strip_eq {l rem carry : Nat} {nd : Node}
     (hc : carry < htCarryT l) (h : auth0Reconstruct l rem carry = some nd) :

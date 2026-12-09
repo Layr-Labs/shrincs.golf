@@ -17,7 +17,7 @@ open ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.M167_2832.BgsCode
 open ShrincsGolfCandidate.M167_2832.OccLocalData0 (UNIT)
 open ShrincsGolfCandidate.M167_2832.OccSummary160
-  (Q_SPLIT MU_LO_EX_160 pLoad binomPmfR binomPmfR_le_pLoad avg_eq_sum_binom)
+  (Q_SPLIT MU_LO_160 MU_LO_W_160 pLoad binomPmfR binomPmfR_le_pLoad avg_eq_sum_binom)
 open ShrincsGolfCandidate.M167_2832.OccFirewall (ForgeDirectFrom umean umean_congr)
 open ShrincsGolfCandidate.M167_2832.VarDecomp
   (digestD covDen cover1R pairCoverR cover1R_nonneg cover1R_zero pairCoverR_nonneg mean_covDen_eq)
@@ -70,7 +70,7 @@ theorem split_cov (hist : List BgsChoice) (t : BgsChoice) (h : bgsCoveredList hi
 /-- `split_moments` for the list predicates. -/
 theorem split_moments_list {q : Nat} (hq : q ≤ Q_SPLIT) : ∃ d : ℝ, 0 ≤ d ∧
     pairCoverR sampleBgsChoice bgsCovLight q ≤ (offF (Fin q) : ℝ) + d ∧
-    ((KAP : ℝ) * (2 : ℝ) ^ 48) * d + cover1R sampleBgsChoice bgsCovHeavy q ≤ (meanCost (Fin q) : ℝ) := by
+    (2 : ℝ) ^ 72 * d + cover1R sampleBgsChoice bgsCovHeavy q ≤ (meanCost (Fin q) : ℝ) := by
   classical
   obtain ⟨d, hd, h1, h2⟩ := SplitSem.split_moments q
   refine ⟨d, by exact_mod_cast hd, ?_, ?_⟩
@@ -84,7 +84,7 @@ theorem split_moments_list {q : Nat} (hq : q ≤ Q_SPLIT) : ∃ d : ℝ, 0 ≤ d
     have h2' := (Rat.cast_le (K := ℝ)).mpr h2
     rw [Rat.cast_add, Rat.cast_mul, Rat.cast_mul] at h2'
     refine le_trans (le_of_eq (congrArg₂ _ ?_ ?_)) h2'
-    · simp only [Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
+    · norm_num [KAP]
     refine congrArg Rat.cast (umean_congr fun H => umean_congr fun t => if_congr ?_ rfl rfl)
     exact and_congr (bgsCovLo_ofFn_iff hq H t) (not_congr (lightL_ofFn_iff H t))
 
@@ -95,7 +95,7 @@ def wSum (T : Nat → Nat) : Nat :=
   ((List.range Q_SPLIT).map fun i => (if 6 ≤ i + 1 then 1000 else 1001) * pLoad (i + 1) * T (i + 1)).sum
 
 /-- Off-diagonal second moment summed over the loads, scale `2 ^ 256`. -/
-abbrev EP2_OFF_256 : Nat := 208042348704284851467
+abbrev EP2_OFF_256 : Nat := 199175229374502108165
 
 theorem off_cert : wSum (fun q => pairTblJ q - diagOwn q) ≤ EP2_OFF_256 * (1000 * UNIT) := by
   decide +kernel
@@ -104,8 +104,8 @@ theorem cost_cert : wSum costTbl ≤ D_PATH_160 * (1000 * UNIT) := by
   decide +kernel
 
 theorem v_off_cert :
-    MU_LO_EX_160 ^ 2 * M_PR + 1000000 * 2 ^ 64 * EP2_OFF_256 ≤
-      1000000 * M_PR * 2 ^ 64 * V_OFF_256 := by
+    MU_LO_W_160 ^ 2 * M_PR + 1000000000 * 2 ^ 64 * EP2_OFF_256 ≤
+      1000000000 * M_PR * 2 ^ 64 * V_OFF_256 := by
   decide +kernel
 
 private theorem unit_pos : (0 : ℝ) < (UNIT : ℝ) := by
@@ -192,7 +192,7 @@ theorem heavy_len (l : List BgsChoice) (b : BgsChoice) (h : Q_SPLIT < l.length) 
 /-- **Weighted form of `split_moments`**: `d` is the same-path second moment, averaged over the loads. -/
 theorem split_avg {N : Nat} (hN : M_PR ≤ N) (hN_le : N ≤ HT_INST) (hT : SplitTables) : ∃ d : ℝ, 0 ≤ d ∧
     avg (1 / (N : ℝ)) LOAD_R97 (pairCoverR sampleBgsChoice bgsCovLight) ≤ (EP2_OFF_256 : ℝ) / (2 : ℝ) ^ 256 + d ∧
-    ((KAP : ℝ) * (2 : ℝ) ^ 48) * d + avg (1 / (N : ℝ)) LOAD_R97 (cover1R sampleBgsChoice bgsCovHeavy) ≤ dPathR := by
+    (2 : ℝ) ^ 72 * d + avg (1 / (N : ℝ)) LOAD_R97 (cover1R sampleBgsChoice bgsCovHeavy) ≤ dPathR := by
   choose! d hd h1 h2 using fun q (hq : q ≤ Q_SPLIT) => split_moments_list hq
   refine ⟨∑ i ∈ Finset.range Q_SPLIT, wt N i * d (i + 1), ?_, ?_, ?_⟩
   · exact Finset.sum_nonneg fun i hi => mul_nonneg (wt_nonneg hN i) (hd _ (Finset.mem_range.mp hi))
@@ -218,20 +218,20 @@ theorem split_avg {N : Nat} (hN : M_PR ≤ N) (hN_le : N ≤ HT_INST) (hT : Spli
       rwa [Rat.cast_div, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat] at this
 
 /-- The off-diagonal variance in real numbers. -/
-theorem v_off_le : (1 : ℝ) / 1000000 * muLoR ^ 2 + 1 / (M_PR : ℝ) * ((EP2_OFF_256 : ℝ) / (2 : ℝ) ^ 256) ≤ vOffR := by
-  have hc : (MU_LO_EX_160 : ℝ) ^ 2 * (M_PR : ℝ) + 1000000 * (2 : ℝ) ^ 64 * (EP2_OFF_256 : ℝ) ≤
-      1000000 * (M_PR : ℝ) * (2 : ℝ) ^ 64 * (V_OFF_256 : ℝ) := by exact_mod_cast v_off_cert
+theorem v_off_le : (1 : ℝ) / 1000000000 * muLoR ^ 2 + 1 / (M_PR : ℝ) * ((EP2_OFF_256 : ℝ) / (2 : ℝ) ^ 256) ≤ vOffR := by
+  have hc : (MU_LO_W_160 : ℝ) ^ 2 * (M_PR : ℝ) + 1000000000 * (2 : ℝ) ^ 64 * (EP2_OFF_256 : ℝ) ≤
+      1000000000 * (M_PR : ℝ) * (2 : ℝ) ^ 64 * (V_OFF_256 : ℝ) := by exact_mod_cast v_off_cert
   have hU : (UNIT : ℝ) = (2 : ℝ) ^ 160 := by
     change ((2 ^ 160 : Nat) : ℝ) = _; rw [Nat.cast_pow, Nat.cast_ofNat]
   have hM := mpr_pos
   unfold muLoR vOffR
   rw [hU]
   generalize (M_PR : ℝ) = M at *
-  generalize (MU_LO_EX_160 : ℝ) = A at *
+  generalize (MU_LO_W_160 : ℝ) = A at *
   generalize (EP2_OFF_256 : ℝ) = E at *
   generalize (V_OFF_256 : ℝ) = V at *
-  have hl : (1 : ℝ) / 1000000 * (A / 2 ^ 160) ^ 2 + 1 / M * (E / 2 ^ 256) =
-      (A ^ 2 * M + 1000000 * 2 ^ 64 * E) / (1000000 * M * 2 ^ 64 * 2 ^ 256) := by
+  have hl : (1 : ℝ) / 1000000000 * (A / 2 ^ 160) ^ 2 + 1 / M * (E / 2 ^ 256) =
+      (A ^ 2 * M + 1000000000 * 2 ^ 64 * E) / (1000000000 * M * 2 ^ 64 * 2 ^ 256) := by
     field_simp
   rw [hl, div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_right hc (by positivity : (0 : ℝ) ≤ 2 ^ 256)]
@@ -239,13 +239,43 @@ theorem v_off_le : (1 : ℝ) / 1000000 * muLoR ^ 2 + 1 / (M_PR : ℝ) * ((EP2_OF
 /-! ### 3. The max form -/
 
 /-- The variance price of the same-path part is below its price in the mean split cost. -/
-theorem diag_price : aAccR / (4 * (cMaxR - aAccR * muLoR + shiftR)) ≤ ((KAP : ℝ) * (2 : ℝ) ^ 48) * (M_PR : ℝ) := by
+theorem diag_price : aAccR / (4 * (cMaxR - aAccR * muLoR + shiftR)) ≤ (1055 / 1000 : ℝ) * (2 : ℝ) ^ 72 * (M_PR : ℝ) := by
   have hd : 0 < 4 * (cMaxR - aAccR * muLoR + shiftR) := by linarith [aAccR_mul_muLoR_lt, shiftR_nonneg]
   rw [div_le_iff₀ hd]
-  unfold aAccR muLoR cMaxR shiftR cNumM167 cDenM167 KAP
+  unfold aAccR muLoR cMaxR shiftR cNumM167 cDenM167
   unfold HT_INST BGS_N0 BGS_NM BGS_NL HMSG_MULT HMSG_K_MSG HMSG_Q_COMB
-    HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG OccSummary160.MU_LO_EX_160 UNIT M_PR
+    HMSG_Q1 HMSG_Q2 HMSG_M1_BASE HMSG_POS_ODD HMSG_NM5 HMSG_T_MSG OccSummary160.MU_LO_W_160 UNIT M_PR
   push_cast; norm_num
+
+/-- Sharp `(1 - 1/m)⁻¹ ^ k ≤ 1 + 10^-9` for `m ≥ M_PR` and `k ≤ 40` (covers `2 * Q_SPLIT - 1 = 39`). -/
+private theorem inv_one_sub_pow_le_1e9 {m k : ℕ} (hm : M_PR ≤ m) (hk : k ≤ 40) :
+    ((1 - 1 / (m : ℝ))⁻¹) ^ k ≤ (1000000001 : ℝ) / 1000000000 := by
+  have hmpr_pos : (0 : ℝ) < (M_PR : ℝ) := by unfold M_PR; positivity
+  have h1m_pos : (0 : ℝ) < 1 - 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
+  have hle : 1 - 1 / (M_PR : ℝ) ≤ 1 - 1 / (m : ℝ) := by
+    have : 1 / (m : ℝ) ≤ 1 / (M_PR : ℝ) := one_div_le_one_div_of_le hmpr_pos (by exact_mod_cast hm)
+    linarith
+  have hinv : (1 - 1 / (m : ℝ))⁻¹ ≤ (1 - 1 / (M_PR : ℝ))⁻¹ := inv_anti₀ h1m_pos hle
+  have hinv_ge1 : (1 : ℝ) ≤ (1 - 1 / (M_PR : ℝ))⁻¹ := by
+    rw [one_le_inv₀ h1m_pos]; linarith [show (0 : ℝ) ≤ 1 / (M_PR : ℝ) by positivity]
+  set ε : ℝ := (1 - 1 / (M_PR : ℝ))⁻¹ - 1
+  have hε_le : (40 : ℝ) * ε ≤ (1 : ℝ) / 4000000000 := by
+    dsimp only [ε]; unfold M_PR; norm_num
+  have hexp_bound : Real.exp ((1 : ℝ) / 4000000000) ≤ (1000000001 : ℝ) / 1000000000 := by
+    have hx : |(1 : ℝ) / 4000000000| ≤ 1 := by norm_num
+    have hb := Real.exp_bound hx (n := 3) (by norm_num)
+    have hb' := (abs_sub_le_iff.mp hb).1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hb'
+    norm_num at hb'
+    linarith
+  calc ((1 - 1 / (m : ℝ))⁻¹) ^ k
+      ≤ ((1 - 1 / (M_PR : ℝ))⁻¹) ^ k := pow_le_pow_left₀ (by positivity) hinv k
+    _ ≤ ((1 - 1 / (M_PR : ℝ))⁻¹) ^ 40 := pow_le_pow_right₀ hinv_ge1 hk
+    _ = (ε + 1) ^ 40 := by congr 1; dsimp only [ε]; ring
+    _ ≤ (Real.exp ε) ^ 40 := pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp ε) 40
+    _ = Real.exp ((40 : ℝ) * ε) := by rw [← Real.exp_nat_mul]; norm_num
+    _ ≤ Real.exp ((1 : ℝ) / 4000000000) := Real.exp_le_exp.mpr hε_le
+    _ ≤ (1000000001 : ℝ) / 1000000000 := hexp_bound
 
 /-- Coverage of light paths: mean and variance. -/
 theorem light_moments {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : ProbComp Pos)
@@ -276,7 +306,7 @@ theorem light_moments {Pos : Type} [Fintype Pos] [DecidableEq Pos] (posD : ProbC
   have hmu := (ENNReal.ofReal_le_ofReal_iff muLoR_nonneg).mp hmean
   refine h.trans ((ENNReal.ofReal_le_ofReal ?_).trans
     (ENNReal.ofReal_add_le.trans (add_le_add (ENNReal.ofReal_pow ha0 2).le le_rfl)))
-  have hk := mul_le_mul_of_nonneg_right (inv_one_sub_pow_le hN (by decide : 2 * Q_SPLIT - 1 ≤ 100))
+  have hk := mul_le_mul_of_nonneg_right (inv_one_sub_pow_le_1e9 hN (by decide : 2 * Q_SPLIT - 1 ≤ 40))
     (sq_nonneg (avg (1 / (Fintype.card Pos : ℝ)) LOAD_R97 (cover1R sampleBgsChoice bgsCovLight)))
   have hsq := pow_le_pow_left₀ ha0 hmu 2
   have hinv : (1 : ℝ) / (Fintype.card Pos : ℝ) ≤ 1 / (M_PR : ℝ) :=
@@ -326,18 +356,22 @@ theorem maxFormHyp_split {G Pos : Type} [Fintype Pos] [DecidableEq Pos]
     (by
       rw [expectedValue_add, hheavy, ENNReal.ofReal_add hh0 muHiR_nonneg]
       exact add_le_add le_rfl (occ_mean_hi_le posD hpos hN))).trans (ENNReal.ofReal_le_ofReal ?_)
-  unfold B_splitR
+  unfold B_splitR alphaR
   have hprice := mul_le_mul_of_nonneg_right diag_price
     (mul_nonneg aAccR_nonneg (div_nonneg hd mpr_pos.le))
-  have hc := mul_le_mul_of_nonneg_left hcost aAccR_nonneg
-  have e1 : ((KAP : ℝ) * (2 : ℝ) ^ 48) * (M_PR : ℝ) * (aAccR * (d / (M_PR : ℝ))) =
-      aAccR * (((KAP : ℝ) * (2 : ℝ) ^ 48) * d) := by
+  have hc := mul_le_mul_of_nonneg_left hcost (mul_nonneg (by norm_num : (0 : ℝ) ≤ 1055 / 1000) aAccR_nonneg)
+  have e1 : (1055 / 1000 : ℝ) * (2 : ℝ) ^ 72 * (M_PR : ℝ) * (aAccR * (d / (M_PR : ℝ))) =
+      (1055 / 1000 : ℝ) * aAccR * ((2 : ℝ) ^ 72 * d) := by
     have := mpr_pos.ne'
     field_simp
   have e2 : (aAccR ^ 2 * (vOffR + d / (M_PR : ℝ)) + shiftR ^ 2) / (4 * (cMaxR - aAccR * muLoR + shiftR)) =
       (aAccR ^ 2 * vOffR + shiftR ^ 2) / (4 * (cMaxR - aAccR * muLoR + shiftR)) +
         aAccR / (4 * (cMaxR - aAccR * muLoR + shiftR)) * (aAccR * (d / (M_PR : ℝ))) := by
     ring
+  have hh_le : aAccR * avg (1 / (Fintype.card Pos : ℝ)) LOAD_R97 (cover1R sampleBgsChoice bgsCovHeavy) ≤
+      (1055 / 1000 : ℝ) * aAccR * avg (1 / (Fintype.card Pos : ℝ)) LOAD_R97 (cover1R sampleBgsChoice bgsCovHeavy) := by
+    have hnn := mul_nonneg aAccR_nonneg hh0
+    linarith
   rw [e1] at hprice
   rw [mul_add] at hc
   rw [e2, mul_add aAccR _ muHiR]

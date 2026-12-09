@@ -236,8 +236,8 @@ private theorem hls_iter_spec {image : Image} (hc : HtLeafSkipCode image)
     exact bv_reloc_off base 0x38#64 0x1058#64 0x90#64 (by decide)
   have hs1pr : RegsPreserved callerClob s s1 := regsPreserved_of_sym hlsPresPre s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil hlsMemPre s _
-  have hjal := sg_jal hc.hls 36 0xf8cfe0ef#32 0x1fe78c#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fe78c#21)
+  have hjal := sg_jal hc.hls 36 0xb31fe0ef#32 0x1feb30#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1feb30#21)
   have hs2pc : s2.pc = SG_PC_run_chain := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x94#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide
@@ -584,8 +584,8 @@ theorem htLeafSkip_spec {image : Image} (hc : HtLeafSkipCode image)
     · rw [SymState.toState_getMem]; dsimp only [hlsProSym.res]
       rw [sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [hsp, hsp16])]; rfl
   -- 2. `jal pis_starts` (`12`) + `pis_starts`
-  have hjal := sg_jal hc.hls 12 0xa8dfe0ef#32 0x1fea8c#21 rfl rfl s1 hs1pc
-  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fea8c#21)
+  have hjal := sg_jal hc.hls 12 0xe31fe0ef#32 0x1fee30#21 rfl rfl s1 hs1pc
+  set s2 := (s1.setReg .x1 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 0x1fee30#21)
   have hs2pc : s2.pc = SG_PC_pis_starts := by dsimp only [s2, MachineState.setPC]; rw [hs1pc]; decide
   have hs2_ra : s2.getReg .x1 = base + 0x34#64 := by
     dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hs1pc]; decide

@@ -7,10 +7,10 @@ import ShrincsGolfCandidate.M167_2832.SkipCount
 Parameterizes the eager-table split `(Dlo, Dm, Dw)` over ANY finite query domain `D` containing
 `Q_fts ∪ Q_ht`, proving:
 1. `fiber_cap_bound`: for any fixed structure answers `glo`, the `(H_msg, H_wots)` tables where
-   `ConcBad32` holds or some message hits a 20-block cap pattern (`CapEv`) have fraction `≤ 2^-145`.
+   `ConcBad32` holds or some message hits a 28-block cap pattern (`CapEv`) have fraction `≤ 2^-145`.
    (Consumed directly by `CapReduce.lean` with ZERO duplicated code!)
 2. `completeness_core`: under `OutputRefines layout image`, `(m167Sub layout image).Completeness`
-   holds with failure probability `≤ 4 · 2^-273 + 2^-150 + 2^-146 ≤ 2^-128 = FAILURE`.
+   holds with failure probability `≤ 4 · 2^-299 + 2^-150 + 2^-146 ≤ 2^-128 = FAILURE`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -28,7 +28,7 @@ set_option linter.constructorNameAsVariable false
 
 /-! ### 1. Universal Query Subsets `Q_fts` and `Q_ht` -/
 
-/-- All `H_msg` trial queries (every counter `< M_FTS = 2^26`, 95-bit randomizer, message). -/
+/-- All `H_msg` trial queries (every counter `< M_FTS = 2^26`, 96-bit randomizer, message). -/
 noncomputable def Q_fts : Finset Query :=
   (Set.finite_range (fun x : Fin M_FTS × RVal × Message => wireHMsg (rAt x.2.1 x.1.val) x.2.2)).toFinset
 
@@ -286,7 +286,7 @@ theorem QB_disj (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec
     QB_disj_all D hht skSeed glo (b := (l, x)) (b' := (l, y))
       (mem_Blocks.mpr ⟨hl, hx⟩) (mem_Blocks.mpr ⟨hl, hy⟩) (fun h => hne (congrArg Prod.snd h))
 
-/-! #### Skip rule B (`SKIP_K = 6`): block answers and block failure -/
+/-! #### Skip rule B (`SKIP_K = 13`): block answers and block failure -/
 
 /-- The answer of block `(l, x)` at counter `c`: `gw` at the counter-`c` search query when
 `l < D_LAYERS ∧ c < htMaxCtr l`, else `0`. -/
@@ -656,7 +656,7 @@ theorem qsm_map (hfts : Q_fts ⊆ D) (sk : SecretKey) (glo : Dlo D → BitVec 25
 
 attribute [irreducible] qsm
 
-/-- The cap event of message `msg`: a valid 20-block pattern is hit before the first good answer. -/
+/-- The cap event of message `msg`: a valid 28-block pattern is hit before the first good answer. -/
 def CapEv (hfts : Q_fts ⊆ D) (sk : SecretKey) (glo : Dlo D → BitVec 256) (msg : Message)
     (gm : Dm D → BitVec 256) (gw : Dw D → BitVec 256) : Prop :=
   ∃ β ∈ Pats MemoPR.empty (REJ_CAP + 1),
@@ -816,11 +816,11 @@ theorem signIdeal_loop_none (h : Hash) (sk : SecretKey) (msg : Message)
 open Classical in
 theorem fiber_conc_gw_bound (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo D → BitVec 256) :
     ((Finset.univ.filter fun gw : Dw D → BitVec 256 => ConcBad32 D hht skSeed glo gw).card : ENNReal) ≤
-      (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Fintype.card (Dw D → BitVec 256)) := by
+      (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Fintype.card (Dw D → BitVec 256)) := by
   set Bw := Fintype.card (Dw D → BitVec 256)
   have hlayer : ∀ l, l < D_LAYERS →
       ((Finset.univ.filter fun gw : Dw D → BitVec 256 => nL l / 32 ≤ (badSet D hht skSeed glo gw l).card).card : ENNReal) ≤
-        ENNReal.ofReal ((1 / 2) ^ 273) * Bw := by
+        ENNReal.ofReal ((1 / 2) ^ 299) * Bw := by
     intro l hl
     exact le_trans (badSet_card_ge_le D hht skSeed glo hl (nL l / 32)) (mul_le_mul' (conc_tail32 hl) le_rfl)
   have hU : (Finset.univ.filter fun gw : Dw D → BitVec 256 => ConcBad32 D hht skSeed glo gw) ⊆
@@ -836,9 +836,9 @@ theorem fiber_conc_gw_bound (hht : Q_ht ⊆ D) (skSeed : BitVec 128) (glo : Dlo 
     _ ≤ ∑ l ∈ Finset.range D_LAYERS, ((Finset.univ.filter
           fun gw : Dw D → BitVec 256 => nL l / 32 ≤ (badSet D hht skSeed glo gw l).card).card : ENNReal) := by
         exact_mod_cast Finset.card_biUnion_le
-    _ ≤ ∑ _l ∈ Finset.range D_LAYERS, ENNReal.ofReal ((1 / 2) ^ 273) * Bw :=
+    _ ≤ ∑ _l ∈ Finset.range D_LAYERS, ENNReal.ofReal ((1 / 2) ^ 299) * Bw :=
         Finset.sum_le_sum fun l hl => hlayer l (Finset.mem_range.mp hl)
-    _ = (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw) := by
+    _ = (D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw) := by
         rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
 open Classical in
@@ -951,7 +951,7 @@ theorem fiber_cap_bound (hfts : Q_fts ⊆ D) (hht : Q_ht ⊆ D) (sk : SecretKey)
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, h2⟩
   have hconc : ((Finset.univ.filter fun p : (Dm D → BitVec 256) × (Dw D → BitVec 256) =>
       ConcBad32 D hht (skSeedOf sk) glo p.2).card : ENNReal) ≤
-      A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) := by
+      A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) := by
     rw [card_filter_prod]
     have hterm : ∀ gw : Dw D → BitVec 256,
         (Finset.univ.filter fun gm : Dm D → BitVec 256 => ConcBad32 D hht (skSeedOf sk) glo (gm, gw).2).card =
@@ -974,13 +974,13 @@ theorem fiber_cap_bound (hfts : Q_fts ⊆ D) (hht : Q_ht ⊆ D) (sk : SecretKey)
               ConcBad32 D hht (skSeedOf sk) glo p.2).card + ∑ msg : Message, (CP msg).card : Nat)) : ENNReal) := by
               exact_mod_cast h3
           _ = _ := by simp only [Nat.cast_add, Nat.cast_sum]
-    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) +
+    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) +
         ∑ _msg : Message, (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal) * (A * Bw)) :=
         add_le_add hconc (Finset.sum_le_sum fun msg _ => fiber_cap_msg_bound D hfts hht sk glo msg)
-    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) +
+    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) +
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
-    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) + ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
+    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
         gcongr; exact cap_tail32
     _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) * (A * Bw) := mul_le_mul' total_cap_tail le_rfl
 
@@ -1067,7 +1067,7 @@ theorem fiber_comp_bound {layout : Layout} {image : Program → Riscv.Image} (hr
       · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hc, h2⟩)
   have hconc : ((Finset.univ.filter fun p : (Dm D → BitVec 256) × (Dw D → BitVec 256) =>
       ConcBad32 D hht (skSeedOf sk) glo p.2).card : ENNReal) ≤
-      A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) := by
+      A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) := by
     rw [card_filter_prod]
     have hterm : ∀ gw : Dw D → BitVec 256,
         (Finset.univ.filter fun gm : Dm D → BitVec 256 => ConcBad32 D hht (skSeedOf sk) glo (gm, gw).2).card =
@@ -1129,15 +1129,15 @@ theorem fiber_comp_bound {layout : Layout} {image : Program → Riscv.Image} (hr
               ConcBad32 D hht (skSeedOf sk) glo p.2).card + ∑ msg : Message, ((NG msg).card + (CP msg).card) : Nat)) : ENNReal) := by
               exact_mod_cast h5
           _ = _ := by simp only [Nat.cast_add, Nat.cast_sum]
-    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 273) * Bw)) +
+    _ ≤ A * ((D_LAYERS : ENNReal) * (ENNReal.ofReal ((1 / 2) ^ 299) * Bw)) +
         ∑ _msg : Message, (Bw * (A * ENNReal.ofReal (1 - (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174)) ^ M_FTS) +
           G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal) * (A * Bw)) :=
         add_le_add hconc (Finset.sum_le_sum fun msg _ => add_le_add (hmsgPart msg) (fiber_cap_msg_bound D hfts hht sk glo msg))
-    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) +
+    _ = ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) +
           (2 : ENNReal) ^ 256 * ENNReal.ofReal (1 - (7 : ℝ) / 8 * ((HMSG_PASS_174 : ℝ) / HMSG_DEN_174)) ^ M_FTS +
           (2 : ENNReal) ^ 256 * (G0inv ^ (REJ_CAP + 1) * (Ncap (REJ_CAP + 1) 0 : ENNReal))) * (A * Bw) := by
         rw [Finset.sum_const, nsmul_eq_mul, hcardMsg]; ring
-    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 273) + ENNReal.ofReal ((1 / 2) ^ 150) +
+    _ ≤ ((D_LAYERS : ENNReal) * ENNReal.ofReal ((1 / 2) ^ 299) + ENNReal.ofReal ((1 / 2) ^ 150) +
           ENNReal.ofReal ((1 / 2) ^ 146)) * (A * Bw) := by
         gcongr
         · exact msg_tail32

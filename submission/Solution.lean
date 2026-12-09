@@ -13,7 +13,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 22492 := by decide +kernel
+    (submission.image .verify).byteSize = 20182 := by decide +kernel
 
 theorem certificate : ShrincsGolf.Certificate submission 560400 := by
   unfold submission

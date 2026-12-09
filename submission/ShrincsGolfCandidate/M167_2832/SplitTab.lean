@@ -8,10 +8,6 @@ import ShrincsGolfCandidate.M167_2832.SplitLit
 
 namespace ShrincsGolfCandidate.M167_2832.SplitLocal
 
-set_option maxHeartbeats 4000000
-set_option maxRecDepth 100000
-set_option exponentiation.threshold 1000000
-
 /-- Round 0: sums per flag, both signs, and the table. -/
 noncomputable def A0P : List (List (List ℕ)) := splitA% 0 0
 noncomputable def A0N : List (List (List ℕ)) := splitA% 0 1

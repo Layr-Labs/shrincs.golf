@@ -86,83 +86,6 @@ theorem dpCnt_one_eq (w b : Nat) (hb : b < w) :
       · rw [if_pos hds, if_neg hne, ih (s - d), if_neg (by omega)]
       · rw [if_neg hds]
 
-/-- Exact 2-step-1 identity: `dpCnt w b k 2 s = if 2 * b ≤ s then (k * (k - 1) / 2) * dpCnt w b (k - 2) 0 (s - 2 * b) else 0`. -/
-theorem dpCnt_two_eq (w b : Nat) (hb : b < w) :
-    ∀ k s, dpCnt w b k 2 s = if 2 * b ≤ s then (k * (k - 1) / 2) * dpCnt w b (k - 2) 0 (s - 2 * b) else 0 := by
-  intro k; induction k with
-  | zero => intro s; simp [dpCnt]
-  | succ k ih =>
-    intro s; rw [dpCnt]
-    have hmem : b ∈ Finset.range w := Finset.mem_range.mpr hb
-    rw [← Finset.add_sum_erase _ _ hmem]
-    simp only [↓reduceIte, show (2 : Nat) ≠ 0 by decide, show (2 : Nat) - 1 = 1 by decide]
-    rw [dpCnt_one_eq w b hb]
-    have htermB : (if b ≤ s then if b ≤ s - b then k * dpCnt w b (k - 1) 0 (s - b - b) else 0 else 0) =
-        if 2 * b ≤ s then k * dpCnt w b (k - 1) 0 (s - 2 * b) else 0 := by
-      by_cases h2 : 2 * b ≤ s
-      · rw [if_pos (by omega), if_pos (by omega), if_pos h2, show s - b - b = s - 2 * b by omega]
-      · rw [if_neg h2]; split_ifs <;> first | rfl | omega
-    rw [htermB]
-    cases k with
-    | zero =>
-      have h0 : ∑ d ∈ (Finset.range w).erase b,
-          (if d ≤ s then if d = b then dpCnt w b 0 1 (s - d) else dpCnt w b 0 2 (s - d) else 0) = 0 := by
-        apply Finset.sum_eq_zero; intro d hd
-        have hne : d ≠ b := (Finset.mem_erase.mp hd).1
-        simp [hne, dpCnt]
-      rw [h0]; split_ifs <;> simp
-    | succ k' =>
-      cases k' with
-      | zero =>
-        have h0 : ∑ d ∈ (Finset.range w).erase b,
-            (if d ≤ s then if d = b then dpCnt w b 1 1 (s - d) else dpCnt w b 1 2 (s - d) else 0) = 0 := by
-          apply Finset.sum_eq_zero; intro d hd
-          have hne : d ≠ b := (Finset.mem_erase.mp hd).1
-          by_cases hds : d ≤ s
-          · rw [if_pos hds, if_neg hne, ih (s - d)]; simp
-          · rw [if_neg hds]
-        rw [h0]; simp
-      | succ k'' =>
-        have hsum : ∑ d ∈ (Finset.range w).erase b,
-            (if d ≤ s then if d = b then dpCnt w b (k'' + 2) 1 (s - d) else dpCnt w b (k'' + 2) 2 (s - d) else 0) =
-            if 2 * b ≤ s then ((k'' + 2) * (k'' + 1) / 2) * dpCnt w b (k'' + 1) 0 (s - 2 * b) else 0 := by
-          by_cases h2 : 2 * b ≤ s
-          · rw [if_pos h2, dpCnt, Finset.mul_sum, ← Finset.add_sum_erase _ _ hmem]
-            simp only [↓reduceIte, ite_self, mul_zero, zero_add]
-            apply Finset.sum_congr rfl; intro d hd
-            have hne : d ≠ b := (Finset.mem_erase.mp hd).1
-            rw [if_neg hne, if_neg hne, ih (s - d)]
-            simp only [show k'' + 2 - 1 = k'' + 1 by omega, show k'' + 2 - 2 = k'' by omega]
-            by_cases hdsb : d ≤ s - 2 * b
-            · rw [if_pos (by omega), if_pos (by omega), if_pos hdsb,
-                show s - d - 2 * b = s - 2 * b - d by omega]
-            · rw [if_neg hdsb, mul_zero]
-              by_cases hds : d ≤ s
-              · rw [if_pos hds, if_neg (by omega)]
-              · rw [if_neg hds]
-          · rw [if_neg h2]
-            apply Finset.sum_eq_zero; intro d hd
-            have hne : d ≠ b := (Finset.mem_erase.mp hd).1
-            by_cases hds : d ≤ s
-            · rw [if_pos hds, if_neg hne, ih (s - d), if_neg (by omega)]
-            · rw [if_neg hds]
-        rw [hsum]
-        by_cases h2 : 2 * b ≤ s
-        · rw [if_pos h2, if_pos h2, if_pos h2]
-          simp only [show k'' + 2 - 1 = k'' + 1 by omega,
-            show k'' + 2 + 1 - 1 = k'' + 2 by omega, show k'' + 2 + 1 - 2 = k'' + 1 by omega]
-          rw [← Nat.add_mul]
-          congr 1
-          have heven : 2 ∣ (k'' + 2) * (k'' + 1) := by
-            rcases Nat.even_or_odd k'' with ⟨m, rfl⟩ | ⟨m, rfl⟩
-            · exact ⟨(m + 1) * (2 * m + 1), by ring⟩
-            · exact ⟨(2 * m + 3) * (m + 1), by ring⟩
-          obtain ⟨q, hq⟩ := heven
-          have hq' : (k'' + 2) * (k'' + 1) / 2 = q := by rw [hq, Nat.mul_div_cancel_left _ (by decide)]
-          have hq2 : (k'' + 3) * (k'' + 2) = 2 * (k'' + 2 + q) := by linarith
-          rw [hq', hq2, Nat.mul_div_cancel_left _ (by decide)]
-        · rw [if_neg h2, if_neg h2, if_neg h2, Nat.add_zero]
-
 /-- Total count over any prefix of sums is bounded by `(w - 1)^k`. -/
 theorem dpCnt_sum_le_pow (w b : Nat) (hb : b < w) :
     ∀ k N, (∑ s ∈ Finset.range N, dpCnt w b k 0 s) ≤ (w - 1) ^ k := by
@@ -210,7 +133,7 @@ theorem dpCnt_sum_le_pow (w b : Nat) (hb : b < w) :
       _ = (w - 1) * (w - 1) ^ k := by rw [Finset.card_erase_of_mem hmem, Finset.card_range]
       _ = (w - 1) ^ (k + 1) := by rw [pow_succ']
 
-/-- Tight 1-power-lower bound: `dpCnt w b k 0 s ≤ (w - 1)^(k - 1)` (gives `< 2^58` for `w ≤ 54, k ≤ 11`). -/
+/-- Tight 1-power-lower bound: `dpCnt w b k 0 s ≤ (w - 1)^(k - 1)` (gives `< 2^58` for `w ≤ 66, k ≤ 11`). -/
 theorem dpCnt_le_pow_pred (w b : Nat) (hb : b < w) :
     ∀ k s, dpCnt w b k 0 s ≤ (w - 1) ^ (k - 1) := by
   intro k; cases k with
@@ -271,17 +194,12 @@ theorem dpCnt_one_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 66) (hk :
 
 theorem dpCnt_two_lt_pow63 {w k s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 66) (hk : k ≤ 11) :
     dpCnt w (w - 2) k 2 s < 2 ^ 63 := by
-  rw [dpCnt_two_eq w (w - 2) (by omega)]
-  split_ifs
-  · have h1 := dpCnt_le_pow_pred w (w - 2) (by omega) (k - 2) (s - 2 * (w - 2))
+  rw [dpCnt_two_eq_mul_zero w (w - 2) (by omega) k s]; split_ifs
+  · have hchoose : k * (k - 1) / 2 ≤ 55 := by have : k * (k - 1) ≤ 110 := Nat.mul_le_mul hk (by omega : k - 1 ≤ 10); omega
+    have h1 := dpCnt_le_pow_pred w (w - 2) (by omega) (k - 2) (s - 2 * (w - 2))
     have h2 : (w - 1) ^ (k - 2 - 1) ≤ 65 ^ 8 :=
       le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))
-    have hcoeff : k * (k - 1) / 2 ≤ 55 := by
-      have hkm : k * (k - 1) ≤ 11 * 10 := Nat.mul_le_mul hk (by omega)
-      omega
-    have h3 : (k * (k - 1) / 2) * dpCnt w (w - 2) (k - 2) 0 (s - 2 * (w - 2)) ≤ 55 * 65 ^ 8 :=
-      Nat.mul_le_mul hcoeff (le_trans h1 h2)
-    exact lt_of_le_of_lt h3 (by decide)
+    exact lt_of_le_of_lt (Nat.mul_le_mul hchoose (le_trans h1 h2)) (by decide)
   · decide
 
 theorem dpAtMost_lt_pow63 {w k maxC s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 66) (hk : k ≤ 11) :
@@ -295,31 +213,27 @@ theorem dpAtMost_lt_pow63 {w k maxC s : Nat} (hw2 : 2 ≤ w) (hw54 : w ≤ 66) (
         (le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))))
     · exact Nat.zero_le _
   have h2 : dpCnt w (w - 2) k 2 s ≤ 55 * 65 ^ 8 := by
-    rw [dpCnt_two_eq w (w - 2) (by omega)]; split_ifs
-    · have hcoeff : k * (k - 1) / 2 ≤ 55 := by
-        have hkm : k * (k - 1) ≤ 11 * 10 := Nat.mul_le_mul hk (by omega)
-        omega
-      exact Nat.mul_le_mul hcoeff (le_trans (dpCnt_le_pow_pred w (w - 2) (by omega) (k - 2) (s - 2 * (w - 2)))
+    rw [dpCnt_two_eq_mul_zero w (w - 2) (by omega) k s]; split_ifs
+    · have hchoose : k * (k - 1) / 2 ≤ 55 := by have : k * (k - 1) ≤ 110 := Nat.mul_le_mul hk (by omega : k - 1 ≤ 10); omega
+      exact Nat.mul_le_mul hchoose (le_trans (dpCnt_le_pow_pred w (w - 2) (by omega) (k - 2) (s - 2 * (w - 2)))
         (le_trans (Nat.pow_le_pow_left (by omega) _) (Nat.pow_le_pow_right (by decide) (by omega))))
     · exact Nat.zero_le _
-  unfold dpAtMost
-  cases maxC with
+  unfold dpAtMost; cases maxC with
   | zero => exact lt_of_le_of_lt h0 (by decide)
-  | succ m =>
-    cases m with
+  | succ m => cases m with
     | zero => exact lt_of_le_of_lt (Nat.add_le_add h0 h1) (by decide)
     | succ _ => exact lt_of_le_of_lt (Nat.add_le_add (Nat.add_le_add h0 h1) h2) (by decide)
 
-theorem mitmPref_mono (w b l0 l1 maxC V : Nat) : ∀ {m n}, m ≤ n →
-    mitmPref w b l0 l1 maxC V m ≤ mitmPref w b l0 l1 maxC V n := by
+theorem mitmPref_mono (w b l0 l1 V : Nat) : ∀ {m n}, m ≤ n →
+    mitmPref w b l0 l1 V m ≤ mitmPref w b l0 l1 V n := by
   intro m n hmn
   induction hmn with
   | refl => exact le_rfl
   | step _ ih => rw [mitmPref]; omega
 
 theorem mitmPref_le_total (l : Nat) {n : Nat} (hn : n ≤ htV l + 1) :
-    mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) n ≤ N_HTX l := by
-  rw [← mitmPref_total l]; exact mitmPref_mono _ _ _ _ _ _ hn
+    mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) n ≤ N_HTX l := by
+  rw [← mitmPref_total l]; exact mitmPref_mono _ _ _ _ _ hn
 
 theorem nhtx_lt_pow128 (l : Nat) : N_HTX l < 2 ^ 128 := by
   rcases l with _ | _ | _ | _ | k <;> simp [N_HTX, N_HTX_0, N_HTX_2]
@@ -434,19 +348,18 @@ def dp0Range (dpBase : Word) : Nat × Nat := (dpBase.toNat, dpBase.toNat + 0x180
 
 def cumARange : Nat × Nat := (0x40000, 0x43490)
 
-/-- Rounded row length `((V + 4) / 4) * 4` (`412` for Shape A, `472` for Shape B). -/
+/-- Rounded row length `((V + 4) / 4) * 4` (`403` for Shape A, `472` for Shape B). -/
 abbrev dp0RowLen (V : Nat) : Nat := ((V + 4) / 4) * 4
 
 /-- Zero-initialized 96 KiB region `[dpBase, dpBase + 0x18000)` before `build_dp0_only`. -/
 def Dp0Zeroed (s : MachineState) (dpBase : Word) : Prop :=
   ∀ off < 12 * 1024, s.getMem (dpBase + BitVec.ofNat 64 (8 * off)) = 0#64
 
-/-- Row `k` of `dp0` at `dpBase + 8192*k`: 64 zero padding words + exact `dpCnt` for `s < dp0RowLen V` + untouched zero tail. -/
+/-- Row `k` of `dp0` at `dpBase + 8192*k`: 64 zero padding words + exact `dpCnt` for `s < dp0RowLen V`. -/
 def Dp0RowAt (s : MachineState) (dpBase : Word) (w V k : Nat) : Prop :=
-  (∀ i < 64, s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 8 * i)) = 0#64) ∧
-  (∀ t < dp0RowLen V, s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t)) =
-    BitVec.ofNat 64 (dpCnt w (w - 2) k 0 t)) ∧
-  (∀ t, dp0RowLen V ≤ t → t < 960 → s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t)) = 0#64)
+  (∀ i < 128, s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 8 * i)) = 0#64) ∧
+  (∀ t < dp0RowLen V, s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 1024 + 8 * t)) =
+    BitVec.ofNat 64 (dpCnt w (w - 2) k 0 t))
 
 /-- Full DP0 table for rows `0..nh`. -/
 def Dp0TableAt (s : MachineState) (dpBase : Word) (nh w V : Nat) : Prop :=
@@ -454,99 +367,40 @@ def Dp0TableAt (s : MachineState) (dpBase : Word) (nh w V : Nat) : Prop :=
 
 /-- Unified read from row `k` at signed offset `t - d` (handling negative zero-padding `t < d` for `d ≤ 64`). -/
 theorem Dp0RowAt.read_sub {s : MachineState} {dpBase : Word} {w V k t d : Nat}
-    (hrow : Dp0RowAt s dpBase w V k) (ht : t < dp0RowLen V) (hd : d ≤ 64) :
-    s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t) - BitVec.ofNat 64 (8 * d)) =
+    (hrow : Dp0RowAt s dpBase w V k) (ht : t < dp0RowLen V) (hd : d ≤ 128) :
+    s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 1024 + 8 * t) - BitVec.ofNat 64 (8 * d)) =
       if d ≤ t then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (t - d)) else 0#64 := by
-  have haddr : dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t) - BitVec.ofNat 64 (8 * d) =
-      dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t - 8 * d) := by
+  have haddr : dpBase + BitVec.ofNat 64 (8192 * k + 1024 + 8 * t) - BitVec.ofNat 64 (8 * d) =
+      dpBase + BitVec.ofNat 64 (8192 * k + 1024 + 8 * t - 8 * d) := by
     rw [add_sub_assoc]; congr 1
-    have hsum : BitVec.ofNat 64 (8192 * k + 512 + 8 * t - 8 * d) + BitVec.ofNat 64 (8 * d) =
-        BitVec.ofNat 64 (8192 * k + 512 + 8 * t) := by rw [bv_ofNat_add]; congr 1; omega
+    have hsum : BitVec.ofNat 64 (8192 * k + 1024 + 8 * t - 8 * d) + BitVec.ofNat 64 (8 * d) =
+        BitVec.ofNat 64 (8192 * k + 1024 + 8 * t) := by rw [bv_ofNat_add]; congr 1; omega
     rw [← hsum]; abel
   rw [haddr]
   by_cases hdt : d ≤ t
-  · rw [if_pos hdt, show 8192 * k + 512 + 8 * t - 8 * d = 8192 * k + 512 + 8 * (t - d) by omega]
-    exact hrow.2.1 (t - d) (by omega)
-  · rw [if_neg hdt, show 8192 * k + 512 + 8 * t - 8 * d = 8192 * k + 8 * (64 + t - d) by omega]
-    exact hrow.1 (64 + t - d) (by omega)
-
-/-- Extended signed lookup (`d ≤ 128`) using the untouched zero tail of row `k - 1`. -/
-theorem Dp0TableAt.read_sub2 {s : MachineState} {dpBase : Word} {nh w V k t d : Nat}
-    (hdp : Dp0TableAt s dpBase nh w V) (hV : V ≤ 560) (hk1 : 1 ≤ k) (hk : k ≤ nh)
-    (ht : t < dp0RowLen V + d) (hd : d ≤ 128) :
-    s.getMem (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t) - BitVec.ofNat 64 (8 * d)) =
-      if d ≤ t then BitVec.ofNat 64 (dpCnt w (w - 2) k 0 (t - d)) else 0#64 := by
-  have haddr : dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t) - BitVec.ofNat 64 (8 * d) =
-      dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * t - 8 * d) := by
-    rw [add_sub_assoc]; congr 1
-    have hsum : BitVec.ofNat 64 (8192 * k + 512 + 8 * t - 8 * d) + BitVec.ofNat 64 (8 * d) =
-        BitVec.ofNat 64 (8192 * k + 512 + 8 * t) := by rw [bv_ofNat_add]; congr 1; omega
-    rw [← hsum]; abel
-  rw [haddr]
-  by_cases hdt : d ≤ t
-  · rw [if_pos hdt, show 8192 * k + 512 + 8 * t - 8 * d = 8192 * k + 512 + 8 * (t - d) by omega]
-    exact (hdp k hk).2.1 (t - d) (by omega)
-  · rw [if_neg hdt]
-    by_cases h64 : d ≤ t + 64
-    · rw [show 8192 * k + 512 + 8 * t - 8 * d = 8192 * k + 8 * (64 + t - d) by omega]
-      exact (hdp k hk).1 (64 + t - d) (by omega)
-    · rw [show 8192 * k + 512 + 8 * t - 8 * d = 8192 * (k - 1) + 512 + 8 * (960 + 64 + t - d) by omega]
-      exact (hdp (k - 1) (by omega)).2.2 (960 + 64 + t - d) (by unfold dp0RowLen; omega) (by omega)
+  · rw [if_pos hdt, show 8192 * k + 1024 + 8 * t - 8 * d = 8192 * k + 1024 + 8 * (t - d) by omega]
+    exact hrow.2 (t - d) (by omega)
+  · rw [if_neg hdt, show 8192 * k + 1024 + 8 * t - 8 * d = 8192 * k + 8 * (128 + t - d) by omega]
+    exact hrow.1 (128 + t - d) (by omega)
 
 theorem Dp0TableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
     {dpBase : Word} {nh w V : Nat}
     (hm : MemEqOutside ranges s t) (hd : Dp0TableAt s dpBase nh w V)
-    (hnh : nh ≤ 11) (hV : V ≤ 560) (hhi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
+    (hnh : nh ≤ 11) (hV : V ≤ 540) (hhi : dpBase.toNat + 0x18000 ≤ MEMORY_BYTES)
     (hdisj : ∀ r ∈ ranges, dpBase.toNat + 0x18000 ≤ r.1 ∨ r.2 ≤ dpBase.toNat) :
     Dp0TableAt t dpBase nh w V := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   intro k hk
-  refine ⟨fun i hi => ?_, fun u hu => ?_, fun u hlo hhiU => ?_⟩
+  refine ⟨fun i hi => ?_, fun u hu => ?_⟩
   · have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 8 * i)).toNat = dpBase.toNat + (8192 * k + 8 * i) := by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
     exact (hd k hk).1 i hi
   · unfold dp0RowLen at hu
-    have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * u)).toNat =
-        dpBase.toNat + (8192 * k + 512 + 8 * u) := by
+    have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 1024 + 8 * u)).toNat =
+        dpBase.toNat + (8192 * k + 1024 + 8 * u) := by
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
-    exact (hd k hk).2.1 u hu
-  · have hnat : (dpBase + BitVec.ofNat 64 (8192 * k + 512 + 8 * u)).toNat =
-        dpBase.toNat + (8192 * k + 512 + 8 * u) := by
-      rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    rw [hm _ (fun r hr => by rw [hnat]; rcases hdisj r hr with h | h; left; omega; right; omega)]
-    exact (hd k hk).2.2 u hlo hhiU
-
-/-- Exact 128-bit cumulative prefix entry `CUM_A[s0]` for `s0 ∈ [0, 399]`. -/
-def cumAVal (s0 : Nat) : Nat :=
-  mitmPref 43 41 11 11 2 398 s0
-
-theorem cumAVal_mono {i j : Nat} (hij : i ≤ j) : cumAVal i ≤ cumAVal j :=
-  mitmPref_mono 43 41 11 11 2 398 hij
-
-theorem cumAVal_399 : cumAVal 399 = N_HTX 0 := by
-  exact mitmPref_total 0
-
-theorem cumAVal_lt_pow128 {idx : Nat} (hidx : idx ≤ 399) : cumAVal idx < 2 ^ 128 :=
-  lt_of_le_of_lt (le_trans (cumAVal_mono hidx) (le_of_eq cumAVal_399)) (nhtx_lt_pow128 0)
-
-/-- Cumulative 128-bit prefix table `CUM_A[0..399]` at `ADDR_CUM_A = 0x40000`. -/
-def CumATableAt (s : MachineState) : Prop :=
-  ∀ idx ≤ 399,
-    s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)) = BitVec.ofNat 64 (cumAVal idx) ∧
-    s.getMem (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)) = BitVec.ofNat 64 (cumAVal idx / 2 ^ 64)
-
-theorem CumATableAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
-    (hm : MemEqOutside ranges s t) (hc : CumATableAt s)
-    (hdisj : ∀ r ∈ ranges, 0x43490 ≤ r.1 ∨ r.2 ≤ 0x40000) :
-    CumATableAt t := by
-  intro idx hidx
-  have h0 : (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx)).toNat = 0x40000 + 16 * idx := by
-    rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_CUM_A]; omega
-  have h8 : (ADDR_CUM_A + BitVec.ofNat 64 (16 * idx + 8)).toNat = 0x40000 + 16 * idx + 8 := by
-    rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp [ADDR_CUM_A]; omega
-  exact ⟨(hm _ (fun r hr => by rw [h0]; rcases hdisj r hr with h | h; left; omega; right; omega)).trans (hc idx hidx).1,
-         (hm _ (fun r hr => by rw [h8]; rcases hdisj r hr with h | h; left; omega; right; omega)).trans (hc idx hidx).2⟩
+    exact (hd k hk).2 u hu
 
 end ShrincsGolfCandidate.M167_2832.Machine.SgWotsDpMath

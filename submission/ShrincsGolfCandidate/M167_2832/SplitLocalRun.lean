@@ -4,13 +4,13 @@ import ShrincsGolfCandidate.M167_2832.SplitLocalProg
 /-!
 # Heavy-path split: the bucket law as a program (`SplitLocalRun.lean`)
 
-The program `KtabF is0` (`SplitLocalProg.lean`) lists `Ksplit is0 z m j` for `z ≤ 22`, `m ≤ min z 6`, `j ≤ z` (`ktabF_eq`).
+The program `KtabF is0` (`SplitLocalProg.lean`) lists `Ksplit is0 z m j` for `z ≤ 20`, `m ≤ min z 6`, `j ≤ z` (`ktabF_eq`).
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.SplitLocal
 
 set_option maxRecDepth 1000000
-set_option exponentiation.threshold 1000000
+set_option exponentiation.threshold 100000
 
 /-! ### The program computes the specification -/
 
@@ -66,7 +66,7 @@ theorem gv_eq (N T : ℕ) : gv N T = tX N T := by
   cases T with
   | zero => exact (Nat.zero_mul _).symm
   | succ T =>
-    show (T + 1) * 2 ^ (328 * (528 - bkt N (T + 1))) = (T + 1) * (2 ^ 328) ^ (528 - bkt N (T + 1))
+    show (T + 1) * 2 ^ (320 * (220 - bkt N (T + 1))) = (T + 1) * (2 ^ 320) ^ (220 - bkt N (T + 1))
     rw [pow_mul]
 
 theorem fo_sum {α γ M : Type*} [AddCommMonoid M] (Φ : γ → M) {f : α → γ → γ} {q : α → M} {l : List α}
@@ -241,13 +241,13 @@ end Run
 
 /-! #### Cells and entries -/
 
-theorem M15_eq : ∀ u < 23, ∀ i < 16, ((get 0 (get [] M15 u) i : ℕ) : ℤ) =
+theorem M15_eq : ∀ u < 21, ∀ i < 16, ((get 0 (get [] M15 u) i : ℕ) : ℤ) =
     mI (bs (FL.getD i default).1 (FL.getD i default).2.1 (FL.getD i default).2.2.1 (FL.getD i default).2.2.2) u := by
   decide +kernel
 
-theorem pas_eq : ∀ n < 23, ∀ k < 23, get 0 (get [] pas n) k = n.choose k := by decide +kernel
+theorem pas_eq : ∀ n < 21, ∀ k < 21, get 0 (get [] pas n) k = n.choose k := by decide +kernel
 
-theorem cells_eq (h : Bool × Bool × Bool × Bool → List (List ℕ)) {u v o : ℕ} (hu : u < 23) (ho : v + o ≤ 6) :
+theorem cells_eq (h : Bool × Bool × Bool × Bool → List (List ℕ)) {u v o : ℕ} (hu : u < 21) (ho : v + o ≤ 6) :
     get 0 (get [] (get [] (cells (mp t28 (mp h FL))) u) v) o =
       ∑ i ∈ range 16, get 0 (get [] M15 u) i * Psi v o (h (FL.getD i default)) := by
   rw [cells, get_tab _ _ hu, get_tab _ _ (by omega), get_tab _ _ (by rw [Nat.sub_eq]; omega), ac_eq, zero_add, sumR]
@@ -259,7 +259,7 @@ theorem cells_eq (h : Bool × Bool × Bool × Bool → List (List ℕ)) {u v o :
   rfl
 
 theorem ke_eq (C : List (List (List ℕ))) (F : ℕ → ℕ → ℕ → ℕ)
-    (hC : ∀ u v o, u < 23 → v + o ≤ 6 → get 0 (get [] (get [] C u) v) o = F v o u) {z m j : ℕ} (hz : z ≤ 22)
+    (hC : ∀ u v o, u < 21 → v + o ≤ 6 → get 0 (get [] (get [] C u) v) o = F v o u) {z m j : ℕ} (hz : z ≤ 20)
     (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
     ke C z m j = ∑ v ∈ range (j + 1), m.choose v * (z - m).choose (j - v) * F v (m - v) (z - m - (j - v)) := by
   have hc : (cond (Nat.ble j m) j m) = min j m := by
@@ -276,7 +276,7 @@ theorem ke_eq (C : List (List (List ℕ))) (F : ℕ → ℕ → ℕ → ℕ)
 
 theorem run_eq {R : Type*} [Fintype R] (word : R → Fin 4 → ℕ) {n0 n1 n2 n3 : ℕ} {TT : A4}
     (hT : ∀ a b c d, g4 TT a b c d = if a ≤ n0 ∧ b ≤ n1 ∧ c ≤ n2 ∧ d ≤ n3 then Tn word a b c d else 0) (lg : ℕ)
-    {z m j : ℕ} (hz : z ≤ 22) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
+    {z m j : ℕ} (hz : z ≤ 20) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
     get 0 (get [] (get [] (run TT n0 n1 n2 n3 lg) z) m) j = Kof word n0 n1 n2 n3 lg z m j := by
   have hc : (cond (Nat.ble z 6) z 6) = min z 6 := by
     by_cases h : z ≤ 6
@@ -455,14 +455,14 @@ theorem TnM (a b c d : ℕ) : Tn wM a b c d = ((unQ QM 7).map fun p => if lw a b
     convert OccDPBridge.card_rkWordM_fiber w
 
 /-- **The program lists the packed bucket law.** -/
-theorem ktabF_eq (is0 : Bool) {z m j : ℕ} (hz : z ≤ 22) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
+theorem ktabF_eq (is0 : Bool) {z m j : ℕ} (hz : z ≤ 20) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
     get 0 (get [] (get [] (KtabF is0) z) m) j = Ksplit is0 z m j := by
   cases is0
   · exact run_eq wM (lit_eq (Tn wM) stpM shpM TnM) 11 hz hmz hm hj
   · exact run_eq w0 (lit_eq (Tn w0) stp0 shp0 Tn0) 9 hz hmz hm hj
 
 /-- The same with `List.getD`. -/
-theorem ktabF_getD (is0 : Bool) {z m j : ℕ} (hz : z ≤ 22) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
+theorem ktabF_getD (is0 : Bool) {z m j : ℕ} (hz : z ≤ 20) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
     (((KtabF is0).getD z []).getD m []).getD j 0 = Ksplit is0 z m j := by
   rw [← ktabF_eq is0 hz hmz hm hj]; simp only [get_eq]
 

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.M167_2832.MergeCertJ
 /-!
 # Exact merge table for the middle rounds (`MergeTable.lean`)
 
-`JM` is the table for the pair recursion of `MergeStep.lean`, for at most 22 signatures.
+`JM` is the table for the pair recursion of `MergeStep.lean`, for at most 20 signatures.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.MergeRun
@@ -12,7 +12,7 @@ namespace ShrincsGolfCandidate.M167_2832.MergeRun
 open SplitLocal MergeLocal
 
 /-- Rows of the literal table. -/
-noncomputable def JRM : List (List (List ℕ)) := [JQ0, JQ1, JQ2, JQ3, JQ4, JQ5, JQ6, JQ7, JQ8, JQ9, JQ10, JQ11, JQ12, JQ13, JQ14, JQ15, JQ16, JQ17, JQ18, JQ19, JQ20, JQ21, JQ22, JQ23, JQ24, JQ25, JQ26, JQ27]
+noncomputable def JRM : List (List (List ℕ)) := [JR0, JR1, JR2, JR3, JR4, JR5, JR6, JR7, JR8, JR9, JR10, JR11, JR12, JR13, JR14, JR15, JR16, JR17, JR18, JR19, JR20, JR21, JR22, JR23, JR24, JR25, JR26, JR27]
 
 /-- Number of the cell `(v, o)`. -/
 def ix (v o : ℕ) : ℕ := (v + o) * (v + o + 1) / 2 + v
@@ -54,7 +54,7 @@ theorem eokM : ∀ i < 28, EOK (get [] (get [] ETM i) 0) (get [] (get [] ETM i) 
   · exact chkE_ok (chkU_ok ptsM u26) e26
   · exact chkE_ok (chkU_ok ptsM u27) e27
 
-theorem rowM : ∀ i < 28, ∃ l, (∀ j, i ≤ j → j < 28 → j ∈ l) ∧ (∀ j ∈ l, j < 28) ∧ chk 22 cells ETM i (get [] JRM i) l = true := by
+theorem rowM : ∀ i < 28, ∃ l, (∀ j, i ≤ j → j < 28 → j ∈ l) ∧ (∀ j ∈ l, j < 28) ∧ chk 20 cells ETM i (get [] JRM i) l = true := by
   intro i hi
   interval_cases i
   · exact ⟨_, fun j h1 h2 => by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega, by decide, j0⟩
@@ -97,9 +97,9 @@ theorem merge15_symm (v1 o1 v2 o2 u : ℕ) : merge15 wM nuM v1 o1 v2 o2 u = merg
   exact Finset.sum_congr rfl fun x _ => by rw [mul_comm (Eh wM nuM x v1 o1)]
 
 /-- **The table bounds the exact means**: the hypothesis of `MergeStep.passSuf_bound`. -/
-theorem mergeHypM : MergeStep.MergeHyp 22 OccDPBridge.rkWordM JM := by
+theorem mergeHypM : MergeStep.MergeHyp 20 OccDPBridge.rkWordM JM := by
   refine ⟨cM, hcapM, nuM, hnuM, fun v1 o1 v2 o2 u h1 h2 hu => ?_⟩
-  have key : ∀ {v1 o1 v2 o2 : ℕ}, v1 + o1 < 7 → v2 + o2 < 7 → v1 + o1 + (v2 + o2) + u ≤ 22 → ix v1 o1 ≤ ix v2 o2 →
+  have key : ∀ {v1 o1 v2 o2 : ℕ}, v1 + o1 < 7 → v2 + o2 < 7 → v1 + o1 + (v2 + o2) + u ≤ 20 → ix v1 o1 ≤ ix v2 o2 →
       merge15 wM nuM v1 o1 v2 o2 u ≤ (get 0 (get [] (get [] JRM (ix v1 o1)) (ix v2 o2 - ix v1 o1)) u : ℕ) / 2 ^ 96 := by
     intro v1 o1 v2 o2 h1 h2 hu hle
     obtain ⟨a1, b1⟩ := ixM h1

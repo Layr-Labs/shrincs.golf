@@ -7,9 +7,9 @@ Exports the three competition budget & completeness statements parameterized ove
 `(layout : Layout) (image : Program → Riscv.Image)` satisfying `OutputRefines` and `CompRefines`:
 - `submission_completeness`: `(m167Sub layout image).Completeness` (`≥ 1 - 2^-128`)
 - `submission_compressionBudgets`: `(m167Sub layout image).CompressionBudgets`
-  (keygen `393,661 ≤ 395,263`; sign `E[2^(16 N / 3,744,996)] ≤ 2^16`)
+  (keygen `394,593 ≤ 395,263`; sign `E[2^(16 N / 3,744,996)] ≤ 2^16`)
 - `submission_verificationCompressionLimit`: `(m167Sub layout image).VerificationCompressionLimit`
-  (verify `≤ 2,299`, `5024 · 2299 = 11,550,176 ≤ 11,551,163 = 4121 · 2803`)
+  (verify `≤ 2,298`, `5024 · 2298 = 11,545,152 ≤ 11,547,042 = 4121 · 2802`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Budgets
@@ -114,7 +114,7 @@ private theorem moment_of_bound (lambda budget count : Nat) (hpos : 0 < budget) 
   apply (div_le_iff₀ (by exact_mod_cast hpos : (0 : ℝ) < budget)).mpr
   exact mul_le_mul_of_nonneg_left (by exact_mod_cast hle) (Nat.cast_nonneg lambda)
 
-/-- **Compression budgets** (`.keygen` deterministic `393,661 ≤ 395,263`; `.sign` memoized PR moment `≤ 2^16`). -/
+/-- **Compression budgets** (`.keygen` deterministic `394,593 ≤ 395,263`; `.sign` memoized PR moment `≤ 2^16`). -/
 theorem submission_compressionBudgets {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) (hcomp : CompRefines layout image) :
     (m167Sub layout image).CompressionBudgets := by
@@ -161,8 +161,8 @@ theorem submission_compressionBudgets {layout : Layout} {image : Program → Ris
     rw [expectedValue_countBlocks_eq_V zSign (signIdeal sk msg)]
     exact V_signIdeal_le sk msg
 
-/-- **Verification compression limit**: every verify run spends `≤ 2,299` blocks and
-    `5024 · 2316 ≤ 4121 · 2824`. -/
+/-- **Verification compression limit**: every verify run spends `≤ 2,298` blocks and
+    `5024 · 2298 ≤ 4121 · 2802`. -/
 theorem submission_verificationCompressionLimit {layout : Layout} {image : Program → Riscv.Image}
     (hcomp : CompRefines layout image) :
     (m167Sub layout image).VerificationCompressionLimit := by

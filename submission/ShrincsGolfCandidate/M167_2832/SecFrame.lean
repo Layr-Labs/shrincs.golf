@@ -343,7 +343,7 @@ private theorem of_frameHtH {q layer w1 i1 i2 hm s xs}
   unfold frameHtH at h
   obtain ⟨_, h⟩ := of_dite_some h; obtain ⟨_, h⟩ := of_dite_some h
   obtain ⟨_, h⟩ := of_dite_some h; obtain ⟨_, h⟩ := of_dite_some h
-  obtain ⟨hq, h⟩ := of_ite_some h; cases h; exact ⟨hq, rfl⟩
+  obtain ⟨hq, h⟩ := of_ite_some h; cases h; exact ⟨hq, by simp⟩
 
 private theorem of_frameBgsGuard {q layer w1 i1 i2 st hm s xs}
     (h : frameBgsGuard q layer w1 i1 i2 st hm = some (s, xs)) :
@@ -565,35 +565,26 @@ theorem frame_siteQuery (s : Site) (xs : List Node) (hlen : xs.length = (parents
       siteQuery, List.getD_cons_zero, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
   | htLeaf l tr lf =>
     simp only [parents_length_htLeaf] at hlen
+    simp only [siteQuery]
+    generalize hq : wireWotsLeaf l.val tr.val lf.val xs = q
     have hxs22 : xs.length ≤ 22 := by
       have := htLeafArity_le_htL l.val lf.val; have := htL_le_22 l.val; omega
-    obtain ⟨b, hb, hbq, hbx⟩ : ∃ b, ∃ hb : 1 ≤ b,
-        siteQuery (.htLeaf l tr lf) xs = wireCircuit b hb KIND_WOTS_LEAF l.val tr.val lf.val 0 0 xs ∧
-        2 + 2 * xs.length ≤ 8 * b := by
-      simp only [siteQuery]
-      split
-      · exact ⟨WOTS_LEAF_BLOCKS, by decide, rfl, by unfold WOTS_LEAF_BLOCKS; omega⟩
-      · rename_i hN
-        have h2 : xs.length = 2 := by rw [hlen]; unfold htLeafArity; simp only [hN, ↓reduceIte]
-        exact ⟨1, by decide, rfl, by omega⟩
-    rw [hbq]
-    generalize hq : wireCircuit b hb KIND_WOTS_LEAF l.val tr.val lf.val 0 0 xs = q
     have hw0 : unpackWord q.2 0 = packHdr0 TAG_CIRCUIT KIND_WOTS_LEAF l.val lf.val 0 0 (hiMaskOf xs) := by
-      rw [← hq]; exact unpackWord0_wireCircuit ..
+      rw [← hq, wireWotsLeaf]; exact unpackWord0_wireCircuit ..
     have htr64 : tr.val < 2 ^ 64 := lt_of_lt_of_le tr.isLt (Nat.pow_le_pow_right (by decide) (le_trans (htTreeBits_le_28 l.val) (by decide)))
     have hw1 : (unpackWord q.2 1).toNat = tr.val := by
-      rw [← hq, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htr64]
+      rw [← hq, wireWotsLeaf, unpackWord1_wireCircuit, BitVec.toNat_ofNat, Nat.mod_eq_of_lt htr64]
     have hlf4096 : lf.val < 4096 := lt_of_lt_of_le lf.isLt (le_trans (Nat.pow_le_pow_right (by decide) (htHeight_le_ten l.val)) (by decide))
     have hf := packHdr0_fields_extract TAG_CIRCUIT KIND_WOTS_LEAF l.val lf.val 0 0 (hiMaskOf xs)
       (by decide) (by decide) (lt_trans l.isLt (by decide)) hlf4096 (by decide) (by decide) (hiMaskOf_lt_pow24 (by omega))
     have hnds : extractPayloadNodes q (hiMaskOf xs) (htLeafArity l.val lf.val) = xs := by
-      rw [← hlen, ← hq]
-      exact extractPayloadNodes_wireCircuit b hb KIND_WOTS_LEAF l.val tr.val lf.val 0 0 xs hbx
+      rw [← hlen, ← hq, wireWotsLeaf]
+      exact extractPayloadNodes_wireCircuit WOTS_LEAF_BLOCKS (by decide) KIND_WOTS_LEAF l.val tr.val lf.val 0 0 xs (by unfold WOTS_LEAF_BLOCKS; omega)
     unfold frame; dsimp only at hf ⊢
     rw [hw0, hw1, hf.1, hf.2.1, hf.2.2.1, hf.2.2.2.1, hf.2.2.2.2.1, hf.2.2.2.2.2]
     dsimp only [frameFromFields]
     unfold frameHtLeaf; dsimp only
-    simp only [hnds, l.isLt, tr.isLt, lf.isLt, ↓reduceDIte, Fin.eta, hbq, hq, ↓reduceIte]
+    simp only [hnds, l.isLt, tr.isLt, lf.isLt, siteQuery, hq, ↓reduceDIte, ↓reduceIte, Fin.eta]
   | htH l tr h idx =>
     rcases xs with _ | ⟨x0, _ | ⟨x1, _ | _⟩⟩ <;> simp at hlen
     simp only [siteQuery, List.getD_cons_zero, List.getD_cons_succ]
@@ -847,7 +838,7 @@ theorem repFrame_eq_some_iff {q : Query} {s : Site} {i : Nat} {x : BitVec 256} :
 
 private theorem siteQuery_ne_siteRepQuery (s t : Site) (xs : List Node) (i : Nat) (x : BitVec 256) :
     siteQuery s xs ≠ siteRepQuery t i x := by
-  cases s <;> cases t <;> simp only [siteQuery] <;> (try split) <;> exact wireCircuit_ne_wireRep (by decide) (by decide)
+  cases s <;> cases t <;> exact wireCircuit_ne_wireRep (by decide) (by decide)
 
 /-- First calls and repeat calls are disjoint. -/
 theorem frame_eq_none_of_repFrame {q : Query} {res : Site × Nat × BitVec 256}

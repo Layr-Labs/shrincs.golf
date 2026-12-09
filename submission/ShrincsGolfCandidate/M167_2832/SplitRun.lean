@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.M167_2832.SplitRunBase
 import ShrincsGolfCandidate.M167_2832.SplitLocalRun
 import ShrincsGolfCandidate.M167_2832.SplitClosure
-import ShrincsGolfCandidate.M167_2832.SplitRun7
+import ShrincsGolfCandidate.M167_2832.SplitRun5
 
 /-! # Heavy-path split: the path DP on the real tables (`SplitRun.lean`) -/
 
@@ -19,32 +19,32 @@ open ShrincsGolfCandidate.M167_2832.SplitRunBase
 open ShrincsGolfCandidate.M167_2832.PairDPLocalData (tvL1_256 tvL2_256)
 open ShrincsGolfCandidate.M167_2832.SplitLocal (Ksplit ksplit_law KtabF ktabF_eq)
 
-set_option exponentiation.threshold 100000
+set_option exponentiation.threshold 3000
 
 /-- Bucket law chosen from `KLaw`. -/
 noncomputable def wK (is0 : Bool) (z m j : ℕ) : ℕ → ℕ := by
   classical
-  exact if h : z ≤ 22 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z then
+  exact if h : z ≤ 20 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z then
     (match is0 with
       | true => (ksplit_law z m j h.1 h.2.1 h.2.2.1 h.2.2.2).1.choose
       | false => (ksplit_law z m j h.1 h.2.1 h.2.2.1 h.2.2.2).2.choose)
   else fun _ => 0
 
-theorem wok0 {q : ℕ} (hq : q ≤ 22) : WOK true rkWord0 q (wK true) := by
+theorem wok0 {q : ℕ} (hq : q ≤ 20) : WOK true rkWord0 q (wK true) := by
   intro z m hz hmz hm j hj Z _ _ M l hZ hM
-  have h : z ≤ 22 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨by omega, hmz, hm, hj⟩
+  have h : z ≤ 20 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨by omega, hmz, hm, hj⟩
   simp only [wK, dif_pos h]
   exact (ksplit_law z m j h.1 h.2.1 h.2.2.1 h.2.2.2).1.choose_spec.2 M l hZ hM
 
-theorem wokM {q : ℕ} (hq : q ≤ 22) : WOK false rkWordM q (wK false) := by
+theorem wokM {q : ℕ} (hq : q ≤ 20) : WOK false rkWordM q (wK false) := by
   intro z m hz hmz hm j hj Z _ _ M l hZ hM
-  have h : z ≤ 22 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨by omega, hmz, hm, hj⟩
+  have h : z ≤ 20 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨by omega, hmz, hm, hj⟩
   simp only [wK, dif_pos h]
   exact (ksplit_law z m j h.1 h.2.1 h.2.2.1 h.2.2.2).2.choose_spec.2 M l hZ hM
 
-theorem pk_eq (is0 : Bool) {z m j : ℕ} (hz : z ≤ 22) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
+theorem pk_eq (is0 : Bool) {z m j : ℕ} (hz : z ≤ 20) (hmz : m ≤ z) (hm : m ≤ 6) (hj : j ≤ z) :
     PK (wK is0) z m j = Ksplit is0 z m j := by
-  have h : z ≤ 22 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨hz, hmz, hm, hj⟩
+  have h : z ≤ 20 ∧ m ≤ z ∧ m ≤ 6 ∧ j ≤ z := ⟨hz, hmz, hm, hj⟩
   unfold PK
   simp only [w7, show m ≠ 7 by omega, if_false]
   cases is0
@@ -54,7 +54,7 @@ theorem pk_eq (is0 : Bool) {z m j : ℕ} (hz : z ≤ 22) (hmz : m ≤ z) (hm : m
     exact (ksplit_law z m j h.1 h.2.1 h.2.2.1 h.2.2.2).1.choose_spec.1.symm
 
 theorem pk7 (w : ℕ → ℕ → ℕ → ℕ → ℕ) (z j : ℕ) :
-    PK w z 7 j = Nat.mul (Nat.mul (Nat.choose z j) (Nat.pow 15 (Nat.sub z j))) (Nat.mul (Nat.pow 2 77) (Nat.pow (Nat.pow 2 328) 528)) := by
+    PK w z 7 j = Nat.mul (Nat.mul (Nat.choose z j) (Nat.pow 15 (Nat.sub z j))) (Nat.mul (Nat.pow 2 77) (Nat.pow (Nat.pow 2 320) 220)) := by
   unfold PK
   rw [Finset.sum_eq_single 0]
   · simp only [w7, if_true]; exact mul_assoc _ _ _
@@ -64,7 +64,7 @@ theorem pk7 (w : ℕ → ℕ → ℕ → ℕ → ℕ) (z j : ℕ) :
 theorem force3_eq {β : Type} (l : List (List (List ℕ))) (k : List (List (List ℕ)) → β) : force3 l k = k l :=
   forceL_eq force2_eq l k
 
-theorem ful_ok (is0 : Bool) {q : ℕ} (hq : q ≤ 22) : TOK q (ful q (KtabF is0)) (PK (wK is0)) := by
+theorem ful_ok (is0 : Bool) {q : ℕ} (hq : q ≤ 20) : TOK q (ful q (KtabF is0)) (PK (wK is0)) := by
   intro z hz m hm hmz
   unfold ful
   rw [mp_eq, nth_map [] _ (Nat.lt_succ_of_le hz), mp_eq, nth_map [] _ (by rw [cond_ble]; split_ifs <;> omega)]
@@ -93,20 +93,20 @@ theorem iDp_eq (q : ℕ) : iDp q = iD q := by
   rw [mp_eq, mp_eq]
   exact congrArg _ (List.map_congr_left fun m hm => h2 m (List.mem_range.mp hm))
 
-theorem dpq_ok {q : ℕ} (hq : q ≤ 22) : meanCost (Fin q) ≤ (dpq SplitLocal.K0L SplitLocal.KML q : ℚ) / 2 ^ 160 := by
+theorem dpq_ok {q : ℕ} (hq : q ≤ 20) : meanCost (Fin q) ≤ (dpq SplitLocal.K0L SplitLocal.KML q : ℚ) / 2 ^ 160 := by
   rw [← SplitLocal.tab0, ← SplitLocal.tabM]
   unfold dpq
   simp only [force3_eq, forceC_eq, force1_eq, force2_eq, iXp_eq, iDp_eq]
   exact run_sound hq (wok0 hq) (wokM hq) eF_ok (cst_ok q) (ful_ok false hq) (ful_ok true hq) (k2M_tok hq) (k20_tok hq)
     (bin_eq q) (init_ok q)
 
-theorem cost_of {q n : ℕ} (hq : q ≤ 22) (h : Nat.ble (dpq SplitLocal.K0L SplitLocal.KML q) n = true) :
+theorem cost_of {q n : ℕ} (hq : q ≤ 20) (h : Nat.ble (dpq SplitLocal.K0L SplitLocal.KML q) n = true) :
     meanCost (Fin q) ≤ (n : ℚ) / 2 ^ 160 :=
   (dpq_ok hq).trans (div_le_div_of_nonneg_right (by exact_mod_cast Nat.ble_eq.mp h) (by positivity))
 
 /-- **The table bounds the mean split cost.** -/
-theorem cost_ok {q : ℕ} (h1 : 1 ≤ q) (hq : q ≤ 22) : meanCost (Fin q) ≤ (SplitClosure.costTbl q : ℚ) / 2 ^ 160 := by
-  have e : ∀ {q n : ℕ}, SplitClosure.costTbl q = n → q ≤ 22 → Nat.ble (dpq SplitLocal.K0L SplitLocal.KML q) n = true →
+theorem cost_ok {q : ℕ} (h1 : 1 ≤ q) (hq : q ≤ 20) : meanCost (Fin q) ≤ (SplitClosure.costTbl q : ℚ) / 2 ^ 160 := by
+  have e : ∀ {q n : ℕ}, SplitClosure.costTbl q = n → q ≤ 20 → Nat.ble (dpq SplitLocal.K0L SplitLocal.KML q) n = true →
       meanCost (Fin q) ≤ (SplitClosure.costTbl q : ℚ) / 2 ^ 160 := fun h hq h' => by rw [h]; exact cost_of hq h'
   interval_cases q
   · exact e (by decide) hq chk1
@@ -129,7 +129,5 @@ theorem cost_ok {q : ℕ} (h1 : 1 ≤ q) (hq : q ≤ 22) : meanCost (Fin q) ≤ 
   · exact e (by decide) hq chk18
   · exact e (by decide) hq chk19
   · exact e (by decide) hq chk20
-  · exact e (by decide) hq chk21
-  · exact e (by decide) hq chk22
 
 end ShrincsGolfCandidate.M167_2832.SplitRun

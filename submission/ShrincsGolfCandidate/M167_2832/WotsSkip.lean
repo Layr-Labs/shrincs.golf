@@ -27,8 +27,8 @@ the shape of P1's placeholder that `Scheme.signHtLayerM` binds to.
 * `wotsValidS`, `N_SKIP_0`, `N_SKIP_2`, `N_SKIP`, `card_validWotsS` (count certificate),
   `card_decodeHWotsTargetS_some` (accepted signer answers: `K_HIT_144 * N_SKIP l * 2^112`).
 
-Row handling: `N_SKIP l` is the row DP of the current `Params` row (`V = [410, 410, 536, 410]`).
-Literals: `N_SKIP_0` (layers 0, 1, 3, `V = 410`) and `N_SKIP_2` (layer 2, `V = 536`), both reproduced
+Row handling: `N_SKIP l` is the row DP of the current `Params` row (`C = 2`, `V = [397, 397, 520, 397]`).
+Literals: `N_SKIP_0` (layers 0, 1, 3, `V = 397`) and `N_SKIP_2` (layer 2, `V = 520`), both reproduced
 by an independent DP, via `nSkip_eq_0` .. `nSkip_eq_3`.
 -/
 
@@ -573,7 +573,7 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
     have hsh0 : (List.replicate b 0 ++ r.1).length = b + (V + 1) := by simp [hl0]
     have hsh1 : (List.replicate b 0 ++ r.2.1).length = b + (V + 1) := by simp [hl1]
     have hsh2 : (List.replicate b 0 ++ r.2.2).length = b + (V + 1) := by simp [hl2]
-    show (dpRowStep w b V r).1.length = V + 1 ∧
+    change (dpRowStep w b V r).1.length = V + 1 ∧
       (dpRowStep w b V r).2.1.length = V + 1 ∧
       (dpRowStep w b V r).2.2.length = V + 1 ∧
       ∀ s ≤ V, (dpRowStep w b V r).1.getD s 0 = dpCnt w b (k + 1) 0 s ∧
@@ -588,9 +588,7 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 0 s
       have hsh : (if b ≤ s then r.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 0 (s - b) else 0) := by
-        split_ifs with hbs
-        · exact (hget (s - b) (by omega)).1
-        · rfl
+        split_ifs with hbs; exact (hget (s - b) (by omega)).1; rfl
       rw [hsh]; simp only [↓reduceIte, ite_self, Nat.add_zero] at hsp; omega
     · rw [getD_zipWith' _ _ _ _ (by rw [List.length_zipWith, hc1.1, hsh1]; omega) (by rw [hsh0]; omega),
         getD_zipWith' _ _ _ _ (by rw [hc1.1]; omega) (by rw [hsh1]; omega), hc1.2 s hs,
@@ -598,14 +596,10 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 1 s
       have hsh1' : (if b ≤ s then r.2.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 1 (s - b) else 0) := by
-        split_ifs with hbs
-        · exact (hget (s - b) (by omega)).2.1
-        · rfl
+        split_ifs with hbs; exact (hget (s - b) (by omega)).2.1; rfl
       have hsh0' : (if b ≤ s then r.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 0 (s - b) else 0) := by
-        split_ifs with hbs
-        · exact (hget (s - b) (by omega)).1
-        · rfl
+        split_ifs with hbs; exact (hget (s - b) (by omega)).1; rfl
       rw [hsh1', hsh0']
       by_cases hbs : b ≤ s
       · have hge := convSpec_ge w (dpCnt w b k 1) s b hb hbs
@@ -617,20 +611,15 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 2 s
       have hsh2' : (if b ≤ s then r.2.2.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 2 (s - b) else 0) := by
-        split_ifs with hbs
-        · exact (hget (s - b) (by omega)).2.2
-        · rfl
+        split_ifs with hbs; exact (hget (s - b) (by omega)).2.2; rfl
       have hsh1' : (if b ≤ s then r.2.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 1 (s - b) else 0) := by
-        split_ifs with hbs
-        · exact (hget (s - b) (by omega)).2.1
-        · rfl
+        split_ifs with hbs; exact (hget (s - b) (by omega)).2.1; rfl
       rw [hsh2', hsh1']
       by_cases hbs : b ≤ s
       · have hge := convSpec_ge w (dpCnt w b k 2) s b hb hbs
-        simp only [hbs, ↓reduceIte, show (2 : Nat) ≠ 0 by decide, show (2 : Nat) - 1 = 1 by decide] at hsp ⊢; omega
+        simp only [hbs, ↓reduceIte, show (2 : Nat) ≠ 0 by decide, show 2 - 1 = 1 by decide] at hsp ⊢; omega
       · simp only [hbs, ↓reduceIte] at hsp ⊢; omega
-
 
 /-! ### 6. Two special digits: tuple count and top-digit identity -/
 
@@ -669,7 +658,7 @@ private theorem tupP_cons_iff (w b1 b2 : Nat) {k : Nat} (c1 c2 s : Nat) (d : Fin
   · rintro ⟨hd, hds, h1, h2, hv, hs, hc1, hc2⟩
     exact ⟨⟨hd, hv⟩, by omega, by omega, by omega⟩
 
-private theorem card_fiber2 (w b1 b2 : Nat) (k c1 c2 s d : Nat) (hd64 : d < 128) :
+private theorem card_fiber2 (w b1 b2 : Nat) (k c1 c2 s d : Nat) (hd128 : d < 128) :
     (Finset.filter (fun u : Fin (k + 1) → Fin 128 => (u 0).val = d)
       (Finset.univ.filter (fun u : Fin (k + 1) → Fin 128 => TupP w b1 b2 c1 c2 s u))).card =
     if d < w ∧ d ≤ s ∧ (if d = b1 then 1 else 0) ≤ c1 ∧ (if d = b2 then 1 else 0) ≤ c2 then
@@ -694,9 +683,9 @@ private theorem card_fiber2 (w b1 b2 : Nat) (k c1 c2 s d : Nat) (hd64 : d < 128)
       rw [hsplit u1, hsplit u2, heq, Fin.ext (hu1.2.trans hu2.2.symm)]
     · intro v hv
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
-      refine ⟨Fin.cons ⟨d, hd64⟩ v, ?_, Fin.tail_cons _ _⟩
+      refine ⟨Fin.cons ⟨d, hd128⟩ v, ?_, Fin.tail_cons _ _⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.cons_zero]
-      exact ⟨(tupP_cons_iff w b1 b2 c1 c2 s ⟨d, hd64⟩ v).mpr
+      exact ⟨(tupP_cons_iff w b1 b2 c1 c2 s ⟨d, hd128⟩ v).mpr
         ⟨hcond.1, hcond.2.1, hcond.2.2.1, hcond.2.2.2, hv⟩, by simp⟩
   · rw [if_neg hcond, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     rintro u - ⟨hP, hu0⟩
@@ -930,14 +919,14 @@ private theorem card_wots_piece (l c1 c2 : Nat) :
 
 private theorem card_validWotsS_eq_sum (l : Nat) :
     (Finset.univ.filter (wotsValidS l)).card =
-      ∑ c2 ∈ Finset.range 4, ∑ c1 ∈ Finset.range (htC l + 1),
+      ∑ c2 ∈ Finset.range 4, ∑ c1 ∈ Finset.range 3,
         (Finset.univ.filter fun v : WotsDigits =>
           wotsValid l v ∧ wotsStep1Count l v = c1 ∧ wotsSeedSum l v = c2).card := by
   rw [Finset.card_eq_sum_card_fiberwise (f := wotsSeedSum l) (t := Finset.range 4)]
   · apply Finset.sum_congr rfl
     intro c2 hc2
     rw [Finset.filter_filter, Finset.card_eq_sum_card_fiberwise (f := wotsStep1Count l)
-      (t := Finset.range (htC l + 1))]
+      (t := Finset.range 3)]
     · apply Finset.sum_congr rfl
       intro c1 hc1
       rw [Finset.filter_filter]
@@ -960,64 +949,52 @@ private theorem card_validWotsS_eq_sum (l : Nat) :
     rw [seedDigits_eq_seedSum l v hv'.1.1.1] at h
     exact Finset.mem_range.mpr (by omega)
 
-/-- List-based evaluator of `∑_{c2 < 4} ∑_{c1 ≤ maxC} dpCnt2 (n+2) n (n+1) L c1 c2 V` via the top-digit
-identity and the row DP (`maxC ∈ {1, 2}`). -/
-def skipEvalN (n L V maxC : Nat) : Nat :=
+/-- List-based evaluator of `∑_{c2 < 4} ∑_{c1 < 2} dpCnt2 (n+2) n (n+1) L c1 c2 V` via the top-digit
+identity and the row DP. -/
+def skipEvalN (n L V : Nat) : Nat :=
   ((List.range 4).map fun c2 =>
     L.choose c2 * (if c2 * (n + 1) ≤ V then
-      let row := dpRows (n + 1) n V (L - c2)
-      let rem := V - c2 * (n + 1)
-      row.1.getD rem 0 + row.2.1.getD rem 0 +
-        (if maxC = 2 then row.2.2.getD rem 0 else 0)
-    else 0)).sum
+      (dpRows (n + 1) n V (L - c2)).1.getD (V - c2 * (n + 1)) 0 +
+      (dpRows (n + 1) n V (L - c2)).2.1.getD (V - c2 * (n + 1)) 0 +
+      (dpRows (n + 1) n V (L - c2)).2.2.getD (V - c2 * (n + 1)) 0 else 0)).sum
 
-private theorem skipEval_term (n L V maxC c2 : Nat) (hmax : maxC = 1 ∨ maxC = 2) :
+private theorem skipEval_term (n L V c2 : Nat) :
     L.choose c2 * (if c2 * (n + 1) ≤ V then
-      let row := dpRows (n + 1) n V (L - c2)
-      let rem := V - c2 * (n + 1)
-      row.1.getD rem 0 + row.2.1.getD rem 0 +
-        (if maxC = 2 then row.2.2.getD rem 0 else 0)
-    else 0) =
-    ∑ c1 ∈ Finset.range (maxC + 1), dpCnt2 (n + 2) n (n + 1) L c1 c2 V := by
+      (dpRows (n + 1) n V (L - c2)).1.getD (V - c2 * (n + 1)) 0 +
+      (dpRows (n + 1) n V (L - c2)).2.1.getD (V - c2 * (n + 1)) 0 +
+      (dpRows (n + 1) n V (L - c2)).2.2.getD (V - c2 * (n + 1)) 0 else 0) =
+    ∑ c1 ∈ Finset.range 3, dpCnt2 (n + 2) n (n + 1) L c1 c2 V := by
   have hrows := (dpRows_spec (n + 1) n V (by omega) (by omega) (L - c2)).2.2.2
-  rcases hmax with rfl | rfl
-  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, dpCnt2_top, topG,
-      show (1 : Nat) ≠ 2 by decide, ↓reduceIte, Nat.add_zero]
-    by_cases h : c2 * (n + 1) ≤ V
-    · rw [if_pos h, if_pos h, if_pos h,
-        (hrows _ (Nat.sub_le _ _)).1, (hrows _ (Nat.sub_le _ _)).2.1, Nat.mul_add]
-    · rw [if_neg h, if_neg h, if_neg h]; simp
-  · simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, dpCnt2_top, topG,
-      ↓reduceIte]
-    by_cases h : c2 * (n + 1) ≤ V
-    · rw [if_pos h, if_pos h, if_pos h, if_pos h,
-        (hrows _ (Nat.sub_le _ _)).1, (hrows _ (Nat.sub_le _ _)).2.1,
-        (hrows _ (Nat.sub_le _ _)).2.2, Nat.mul_add, Nat.mul_add]
-    · rw [if_neg h, if_neg h, if_neg h, if_neg h]; simp
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, dpCnt2_top, topG]
+  by_cases h : c2 * (n + 1) ≤ V
+  · rw [if_pos h, if_pos h, if_pos h, if_pos h,
+      (hrows _ (Nat.sub_le _ _)).1, (hrows _ (Nat.sub_le _ _)).2.1, (hrows _ (Nat.sub_le _ _)).2.2]
+    ring
+  · rw [if_neg h, if_neg h, if_neg h, if_neg h]; simp
 
-private theorem skipEvalN_spec (n L V maxC : Nat) (hmax : maxC = 1 ∨ maxC = 2) :
-    skipEvalN n L V maxC = ∑ c2 ∈ Finset.range 4, ∑ c1 ∈ Finset.range (maxC + 1),
+private theorem skipEvalN_spec (n L V : Nat) :
+    skipEvalN n L V = ∑ c2 ∈ Finset.range 4, ∑ c1 ∈ Finset.range 3,
       dpCnt2 (n + 2) n (n + 1) L c1 c2 V := by
   unfold skipEvalN
   simp only [show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.sum_cons,
-    List.sum_nil, Nat.add_zero, skipEval_term _ _ _ _ _ hmax]
+    List.sum_nil, Nat.add_zero, skipEval_term]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add, Nat.add_assoc]
 
 /-- Exact number of signer-valid codewords on layer `l` (`wotsValidS l`), as the row DP of the
 current `Params` row. Literal values: `nSkip_eq_0`, `nSkip_eq_1`, `nSkip_eq_3` (`= N_SKIP_0`) and
 `nSkip_eq_2` (`= N_SKIP_2`). -/
-def N_SKIP (l : Nat) : Nat := skipEvalN (htW l - 2) (htL l) (htV l) (htC l)
+def N_SKIP (l : Nat) : Nat := skipEvalN (htW l - 2) (htL l) (htV l)
 
-/-- Signer-valid codewords on layers `0, 1, 3` (`L = 22, w = 43, V = 398, C = 2`). -/
-abbrev N_SKIP_0 : Nat := 3246150445731602132171310077828173
+/-- Signer-valid codewords on layers `0, 1, 3` (`C = 2, L = 22, w = 43, V = 397`). -/
+abbrev N_SKIP_0 : Nat := 3186122597208751907010069861613540
 
-/-- Signer-valid codewords on layer `2` (`L = 20, w = 66, V = 516, C = 1`). -/
-abbrev N_SKIP_2 : Nat := 3366787555504774573884365808515330
+/-- Signer-valid codewords on layer `2` (`C = 2, L = 20, w = 65, V = 520`). -/
+abbrev N_SKIP_2 : Nat := 3138409949341743770548394148588044
 
 theorem nSkip_eq_0 : N_SKIP 0 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_1 : N_SKIP 1 = N_SKIP_0 := by decide +kernel
-theorem nSkip_eq_3 : N_SKIP 3 = N_SKIP_0 := by decide +kernel
 theorem nSkip_eq_2 : N_SKIP 2 = N_SKIP_2 := by decide +kernel
+theorem nSkip_eq_3 : N_SKIP 3 = N_SKIP_0 := by decide +kernel
 
 theorem nSkip_pos (l : Nat) : 0 < N_SKIP l := by
   rcases l with _ | _ | _ | _ | k
@@ -1025,7 +1002,7 @@ theorem nSkip_pos (l : Nat) : 0 < N_SKIP l := by
   · rw [nSkip_eq_1]; decide
   · rw [nSkip_eq_2]; decide
   · rw [nSkip_eq_3]; decide
-  · show 0 < skipEvalN 41 22 398 2
+  · show 0 < skipEvalN 41 22 397
     decide +kernel
 
 /-- **Count certificate**: the signer-valid codewords number exactly `N_SKIP l`. -/
@@ -1036,8 +1013,7 @@ theorem card_validWotsS (l : Nat) :
     (by have := htW_ge_2 l; omega)]
   obtain ⟨n, hn⟩ : ∃ n, htW l = n + 2 := ⟨htW l - 2, by have := htW_ge_2 l; omega⟩
   unfold N_SKIP
-  rw [hn, show n + 2 - 2 = n by omega, show n + 2 - 1 = n + 1 by omega,
-    skipEvalN_spec _ _ _ _ (htC_eq_one_or_two l)]
+  rw [hn, show n + 2 - 2 = n by omega, show n + 2 - 1 = n + 1 by omega, skipEvalN_spec]
 
 theorem nSkip_le_nHtx (l : Nat) : N_SKIP l ≤ N_HTX l := by
   rw [← card_validWotsS l, ← card_validWotsX l]

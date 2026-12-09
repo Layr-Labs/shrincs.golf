@@ -95,7 +95,14 @@ theorem siteRedBound_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ h
     exfalso
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with h | h <;> simp at h
-  | htH => exfalso; simp [parents] at h
+  | htH l' tr' hh idx =>
+    exfalso
+    simp only [parents] at h
+    split_ifs at h with hpad
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h <;> (cases h; exact Nat.not_lt.mpr hpad hlf)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h <;> cases h
 
 /-- The only site with a non-pad HT start as parent is hashed once and is not the public root. -/
 theorem siteExtra_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ htTreeBits l.val)}
@@ -112,7 +119,14 @@ theorem siteExtra_of_ht_parent {s : Site} {l : Fin D_LAYERS} {tr : Fin (2 ^ htTr
     exfalso
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with h | h <;> simp at h
-  | htH => exfalso; simp [parents] at h
+  | htH l' tr' hh idx =>
+    exfalso
+    simp only [parents] at h
+    split_ifs at h with hpad
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h <;> (cases h; exact Nat.not_lt.mpr hpad hlf)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+      rcases h with h | h <;> cases h
   | htLeaf l' tr' lf' =>
     exfalso
     simp only [parents] at h

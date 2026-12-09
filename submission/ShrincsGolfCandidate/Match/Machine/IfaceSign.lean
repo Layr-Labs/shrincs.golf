@@ -282,8 +282,8 @@ theorem hs_need : 62 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000
     htMaxCtr 0 + (mTop 0 + mTop 1 + mTop 2) + (trBl 0 + trBl 1 + trBl 2) + 2 * (htL 0 * (htW 0 - 1) + 7) + (htL 1 * (htW 1 - 1) + 7) + 5 + 926 ≤ 6250000 := by decide +kernel
 /-- One attempt with its hash calls. -/
 def SG_TRY : Nat := 130 * 1002680 + (90000000 + msCyc 4) + 130 * 6250000 + HS_CYC + 2000
-/-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 5000
+/-- Top tree, two counting tables, `pack_sig`, the rest of the main program, and 14,000 for the table decoder at the start. -/
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 5000 + 14000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

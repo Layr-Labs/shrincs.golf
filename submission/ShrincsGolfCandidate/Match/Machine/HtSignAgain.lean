@@ -39,7 +39,7 @@ theorem signTree_again (U : WordFn) (seed : BitVec 128) (p : HTPos) (l ctr : Nat
 
 /-! ### The program -/
 
-shrincs_block a0 := symRun {} (hsC 126 1) (hsP 126) 60
+shrincs_block a0 := symRun {} (hsC 129 1) (hsP 129) 60
 shrincs_block a1 := symRun {} (CODE_hs_again.take 21) SG_PC_hs_again 60
 shrincs_block a2 := symRun {} ((CODE_hs_again.drop 22).take 1) (SG_PC_hs_again + 88#64) 60
 
@@ -71,12 +71,12 @@ theorem a1_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = SG_
     simp [k]
 
 /-- Word 129 and `hs_again`. -/
-theorem again_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = hsP 126) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
+theorem again_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = hsP 129) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 tr) (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (ha : NodeAt s (BitVec.ofNat 64 0x100040) a) (hb : NodeAt s (BitVec.ofNat 64 0x100060) b)
     (ka : InMerkle a) (kb : InMerkle b) :
-    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 202 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
+    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 207 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
       MemEqOutside [(0x1000, 0x1060)] s t ∧ Cost c 24 1) := by
-  have s0 : Steps signImage s 1 1 (a0.res.toState s) := hs_steps 126 1 a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
+  have s0 : Steps signImage s 1 1 (a0.res.toState s) := hs_steps 129 1 a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
   have r0 : RegsPreserved [] s (a0.res.toState s) := SymState.regsPreserved rfl s _
   have m0 : ∀ x, (a0.res.toState s).getMem x = s.getMem x := SymState.memEq_of_nil rfl s _
   have p0 : (a0.res.toState s).pc = SG_PC_hs_again := by simp only [Result.toState_pc, a0.res, E.eval]
@@ -130,7 +130,7 @@ theorem tree_round (hT : HtTreeUSpec) : TreeRSpec := by
   refine q.conseq (by omega) ?_
   rintro u _ c2 ⟨_, ⟨p2, r2, m2, c2'⟩, rfl⟩ _
   refine ⟨rt.trans r2 (fun _ h => h) (by decide), fun a ha => ?_, cost_mono (cost_add ct c2') (by omega) (by omega), p2, LR.keep lr r2 (by decide),
-    ⟨?_, wdigs_frame m2 got.wd hLu (by rng; omega), got.ok⟩, ⟨?_, ?_, w2_frame (by omega) m2 lim.rem (by rng; omega), fun c hc => ?_, fun j hj => ?_⟩, pt.frame m2 (by omega) (by rng; omega)⟩
+    ⟨?_, wdigs_frame m2 got.wd hLu (by rng; omega), got.lt⟩, ⟨?_, ?_, w2_frame (by omega) m2 lim.rem (by rng; omega), fun c hc => ?_, fun j hj => ?_⟩, pt.frame m2 (by omega) (by rng; omega)⟩
   · rw [m2 a, mt a ha]
     simp only [treeR, uMem, List.cons_append, List.nil_append] at ha
     rngat ha

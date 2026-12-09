@@ -38,8 +38,8 @@ def cwRun (r k : Nat) : Option (List Nat × Nat) := cwOut r (rob (712 + 8 * r + 
 
 /-- Result and step count are right for all 1047 words. -/
 def cwCheck (r : Nat) : Bool :=
-  (rob (712 + 8 * r + 4) == (caps r).length) &&
-  (List.range (roundN r)).map (fun k => match cwRun r k with | some (ds, st) => if st ≤ 280 then some ds else none | none => none) == (words r).map some
+  (rob (712 + 8 * r + 4) == (S2795.caps r).length) &&
+  (List.range (S2795.roundN r)).map (fun k => match cwRun r k with | some (ds, st) => if st ≤ 280 then some ds else none | none => none) == (S2795.words r).map some
 
 theorem cwCheck_all : ∀ r < 15, cwCheck r = true := by decide +kernel
 

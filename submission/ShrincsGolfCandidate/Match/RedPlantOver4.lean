@@ -30,13 +30,16 @@ theorem eval_search_planted (sk : SecretKey) (t : HTab) (base : Hash) (x : STree
 /-- P2. **The real search below a leaf**, with the real carry. From `evalU`. -/
 theorem eval_unsent_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) :
     evalWithAnswerFn (planted sk t base) (realU (skipOK w.l.val) t.vals w) = pairU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
-  PlantU.unsent sk t base w
+  Unsent4.evalU fun j q hq => (PlantU.planted_srch sk t base (x := w.sub) (i := j) (q := q) (by rw [callsOf_some (sub_up w)]; exact hq)).2 w (sub_up w)
 
 /-- P2. The accepted message call, asked once more, gives the word. -/
 theorem eval_word_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) {p : VT × VT}
     (hp : pairU (skipOK w.l.val) (stream (t.sr w.sub)) w = some p) :
-    decodeHWotsTarget w.l.val (auth0CarryOf t.vals w) (planted sk t base (msgQ w p.1.val p.2.val)) = wordU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
-  PlantU.word sk t base w hp
+    decodeHWotsTarget w.l.val (auth0CarryOf t.vals w) (planted sk t base (msgQ w p.1.val p.2.val)) = wordU (skipOK w.l.val) (stream (t.sr w.sub)) w := by
+  have e : Unsent4.encU t.vals w (msgQ w p.1.val p.2.val) = shiftAns w.l (auth0CarryOf t.vals w) := if_pos ⟨_, _, rfl⟩
+  have hq := (Unsent4.last_call t.vals hp).1
+  rw [(PlantU.planted_srch sk t base (x := w.sub) (by rw [callsOf_some (sub_up w)]; exact hq)).2 w (sub_up w), e,
+    Red.decode_shiftAns w.l (Unsent4.carry_lt t.vals w), Unsent4.wordU_eq t.vals hp]
 
 /-- P2. The whole top tree: its leaves, and the chosen nodes. -/
 theorem eval_htTreeM_planted (sk : SecretKey) (t : HTab) (base : Hash) (l : Fin 4) (tree : TreeN l.val) (hx : (STree.ht l tree).up = none) :

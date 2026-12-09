@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795
 
 set_option maxRecDepth 8000
 
-variable {s0 : MachineState} {pk : PublicKey} {gd : GoodDigest} {p : ParsedSig} {carry : Nat}
+variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem leafAt_lt (q : HTPos) (l : Nat) (hl : l < 4) : q.leafAt l < htN l := by
   interval_cases l
@@ -47,17 +47,18 @@ theorem slot_hi {n : Nat} (hn : n < 2) (h : 0#64 = BitVec.ofNat 64 n) : n = 0 :=
   · rfl
   · exact absurd h (by decide)
 
-theorem slot_sib (V : Env s0 pk gd p carry) {s : MachineState} (hF : Fr s0 s) {j : Nat} (hj : j < 36) (cur : Node) : Sib s (mnodeA j) cur (sibAt gd.pos p j cur) := by
+theorem slot_sib (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {j : Nat} (hj : j < 36) (cur : Node) : Sib s (mnodeA j) cur (sibAt gd.pos p j cur) := by
   obtain ⟨h1, h2, h3⟩ := V.slots.join (fun j => (V.enc.2.2.2.2.2.2 j).trans_le (by decide)) hj cur
   unfold Sib
   rw [V.get hF _ (by unfold Saf mnodeA; omega), V.get hF _ (by unfold Saf mnodeA; omega), V.get hF _ (by unfold Saf mnodeA; omega)]
   exact ⟨h1, h2, slot_hi (nodeHiBit_lt2 _) h3⟩
 
-theorem topJoin_words {v : Nat} (hv : v * 2 ^ 19 < MERKLE_RADIX) (cur : Node) :
-    (BitVec.ofNat 64 (v * 2 ^ 19) ||| (BitVec.ofNat 64 (2 ^ 19 - 1) &&& nodeLo0 cur)) = nodeLo0 (topJoin v cur) ∧
-    BitVec.ofNat 64 (v * 2 ^ 19 / 2 ^ 64) = nodeLo1 (topJoin v cur) ∧
-    nodeHiBit (topJoin v cur) = 0 := by
-  have hlt : v * 2 ^ 19 + 2 ^ 19 ≤ 2 ^ 128 := by simp only [MERKLE_RADIX, HI_A] at hv; omega
-  exact join_words (v := v * 2 ^ 19) (b := 19) (by decide) (Nat.mul_mod_left _ _) hlt cur
+theorem top_sib (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) (cur : Node) : Sib s (mnodeA 36) cur (topJoin authTop cur) := by
+  have hb : mBit 3 1 = 19 := rfl
+  have hok : authTop * 2 ^ mBit 3 1 < 144 * 2 ^ 120 := V.topOk.trans_le (by decide)
+  obtain ⟨h1, h2, h3⟩ := SlotAt.join V.top (by rw [hb]; decide) (Nat.mul_mod_left _ _) (by rw [hb] at hok ⊢; omega) cur
+  unfold Sib
+  rw [V.get hF _ (by unfold Saf mnodeA; omega), V.get hF _ (by unfold Saf mnodeA; omega), V.get hF _ (by unfold Saf mnodeA; omega)]
+  exact ⟨h1, h2, slot_hi (nodeHiBit_lt2 _) h3⟩
 
 end ShrincsGolfCandidate.S2769.Machine.HtVer

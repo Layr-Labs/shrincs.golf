@@ -15,12 +15,11 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- Cycles besides the compressions: `unpack_sig` (its proved sum is 57,907), `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 for the digest routines and
-the main program, and [yV] 3246 for the start-up decoder of the data (`Rodec`). -/
-abbrev VF_OWN : Nat := 58000 + 30000 + 46200 + 117000 + 1700 + 1500 + 3246
-theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 552200 := by decide
+/-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, and 1,500 for the digest routines and the main program. -/
+abbrev VF_OWN : Nat := 65000 + 30000 + 42000 + 110000 + 1700 + 1500
+theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 552000 := by decide
 
-theorem verify_sim (UN : UnpackSpec) (HT : HtTopSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
+theorem verify_sim (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
     (Riscv.execute verifyImage CYCLE_LIMIT (initialState vfSub .verify (msg, pk, sig))) (verifyIdeal pk msg sig) :=
   (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig).halt (by decide) fun t ok c ⟨⟨h1, h2, h3⟩, h4⟩ _ => by

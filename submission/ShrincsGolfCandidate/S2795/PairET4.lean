@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairET2
+set_option Elab.async false
 /-! # Round 1, two leaves (`PairET4.lean`) -/
 /-! Checked tables (made by gen.py) -/
 namespace P512G

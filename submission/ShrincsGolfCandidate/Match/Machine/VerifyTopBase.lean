@@ -72,7 +72,7 @@ theorem EqOn.three {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s 
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   rw [bv_ofNat_add]; exact h.two _ _ ha hr
 
-def roR : List (Nat × Nat) := [(RODATA_LO, RODATA_LO + 1424)]
+def roR : List (Nat × Nat) := [(RO_MT, RODATA_LO + 1424)]
 def ioR : List (Nat × Nat) := [(32, 80)]
 /-- The signature as received. -/
 def rawR : List (Nat × Nat) := [(80, 2856)]
@@ -83,7 +83,9 @@ def houtR : List (Nat × Nat) := [(0x1040, 0x1060)]
 def atR : List (Nat × Nat) := [(0x3520, 0x3540)]
 
 theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : RodataAt t := fun i hi =>
-  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h i hi)
+  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT RODATA_LO; omega, by simp only; omega⟩).trans (h i hi)
+theorem mt_keep {s t : MachineState} (h : CodeW.Dig.M.MidTabAt s) (e : EqOn roR s t) : CodeW.Dig.M.MidTabAt t := fun i hi =>
+  (e.at (0xfff970 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h i hi)
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩
@@ -133,7 +135,7 @@ theorem raw_keep {s t : MachineState} (e : EqOn rawR s t) : readBuffer t 80 S_BY
   rw [hq, FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega), FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega),
     e.at (8 * q) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩]
 
-theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigestInMem s gd) (e : EqOn dgR s t) : DigestInMem t gd := by
+theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : EqOn dgR s t) : DigMem t gd := by
   have m1 : ((0x10e0, 0x1120) : Nat × Nat) ∈ dgR := by simp [dgR]
   have m3 : ((0x1400, 0x1578) : Nat × Nat) ∈ dgR := by simp [dgR]
   exact {
@@ -157,21 +159,27 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 abbrev PV (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 69)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
 
 shrincs_block v0 := symRun {} ((CODE_vf_start.drop 0).take 1) (PV 0) 40
-shrincs_block v2 := symRun {} ((CODE_vf_start.drop 1).take 20) (PV 1) 40
-shrincs_block v25 := symRun {} ((CODE_vf_start.drop 21).take 1) (PV 21) 40
-shrincs_block v26 := symRun {} ((CODE_vf_start.drop 22).take 1) (PV 22) 40
-shrincs_block v27 := symRun {} ((CODE_vf_start.drop 23).take 2) (PV 23) 40
-shrincs_block v29 := symRun {} ((CODE_vf_start.drop 25).take 19) (PV 25) 40
-shrincs_block v50 := symRun {} ((CODE_vf_start.drop 44).take 8) (PV 44) 40
-shrincs_block v61 := symRun {} ((CODE_vf_start.drop 62).take 1) (PV 62) 40
-shrincs_block v62 := symRun {} ((CODE_vf_start.drop 52).take 5) (PV 52) 40
-shrincs_block v73 := symRun {} ((CODE_vf_start.drop 57).take 5) (PV 57) 40
-shrincs_block v94 := symRun {} ((CODE_vf_start.drop 63).take 3) (PV 63) 40
-shrincs_block v97 := symRun {} ((CODE_vf_start.drop 66).take 3) (PV 66) 40
+shrincs_block v1 := symRun {} ((CODE_vf_start.drop 1).take 1) (PV 1) 40
+shrincs_block v2 := symRun {} ((CODE_vf_start.drop 2).take 23) (PV 2) 40
+shrincs_block v25 := symRun {} ((CODE_vf_start.drop 25).take 1) (PV 25) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop 26).take 1) (PV 26) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop 27).take 2) (PV 27) 40
+shrincs_block v29 := symRun {} ((CODE_vf_start.drop 29).take 21) (PV 29) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop 50).take 10) (PV 50) 40
+shrincs_block v60 := symRun {} ((CODE_vf_start.drop 60).take 1) (PV 60) 40
+shrincs_block v61 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop 62).take 11) (PV 62) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop 73).take 5) (PV 73) 40
+shrincs_block v78 := symRun {} ((CODE_vf_start.drop 78).take 7) (PV 78) 40
+shrincs_block v85 := symRun {} ((CODE_vf_start.drop 85).take 1) (PV 85) 40
+shrincs_block v86 := symRun {} ((CODE_vf_start.drop 86).take 5) (PV 86) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop 91).take 3) (PV 91) 40
+shrincs_block v94 := symRun {} ((CODE_vf_start.drop 94).take 3) (PV 94) 40
+shrincs_block v97 := symRun {} ((CODE_vf_start.drop 97).take 3) (PV 97) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

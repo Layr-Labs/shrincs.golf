@@ -20,8 +20,8 @@ theorem leafPos_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_leaf_p
     (hl : l < 4) (hlf : lf < htN l) (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf) (ha1 : s.getReg .x11 = BitVec.ofNat 64 (htDeep l)) :
     ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (leafIdx l lf) ∧ t.getReg .x11 = BitVec.ofNat 64 (shallow l lf) ∧
       Ret s t [.x5, .x10, .x11] [] := by
-  have hN : htN l ≤ 960 := by interval_cases l <;> decide
-  have hD : htDeep l ≤ 896 ∧ htDeep l % 2 = 0 := by interval_cases l <;> decide
+  have hN : htN l ≤ 992 := by interval_cases l <;> decide
+  have hD : htDeep l ≤ 960 ∧ htDeep l % 2 = 0 := by interval_cases l <;> decide
   have st1 := symRun_reloc lpASym rfl (by have h := CodeAt.sub hc 0 6 (by decide); rwa [show b + BitVec.ofNat 64 (4 * 0) = b from BitVec.add_zero b] at h) s hpc
     (by simp [Result.obligs, lpASym.res, Oblig.all])
   have pc1 : lpASym.res.pc.eval s + (b - 0x1000#64) = b + BitVec.ofNat 64 (4 * 6) := bv_reloc_eq b _ _ (by simp [lpASym.res, E.eval])

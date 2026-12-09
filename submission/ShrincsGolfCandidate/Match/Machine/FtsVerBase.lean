@@ -66,9 +66,9 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   ra : Word
   ro : RodataAt s0
   sig : SigInMem s0 p
-  dg : DigestInMem s0 gd
+  dg : DigMem s0 gd
   sl : SlotsInMem s0 gd.pos p
-  hd : ∀ j, p.hi j < 140
+  hd : ∀ j, p.hi j < 138
   non : p.non 4 < 128
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat
@@ -138,7 +138,7 @@ structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s w
   rnd : s.getMem (e.sp + 104#64) = BitVec.ofNat 64 (RO_RND + 8 * r)
   digs : FDigs s r (gd.ch.digits r)
 
-theorem caps_le (r : Nat) : (caps r).length ≤ 4 := by unfold caps; split_ifs <;> decide
+theorem caps_le (r : Nat) : (S2795.caps r).length ≤ 4 := by unfold S2795.caps; split_ifs <;> decide
 
 theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c : List Reg} (hr : RegsPreserved c s t)
     (hm : MemEqOutside hashBufRange s t) (hc : ∀ r ∈ [Reg.x2, .x8, .x9, .x24, .x21], r ∉ c)
@@ -156,7 +156,7 @@ theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c 
 
 /-! ### Constants, addresses and bounds -/
 
-theorem rnd_cap : ∀ r < 15, ∀ d < roundL r, (extractByte (roWords.getD (89 + r) 0) d).zeroExtend 64 = BitVec.ofNat 64 (cap r d) := by decide +kernel
+theorem rnd_cap : ∀ r < 15, ∀ d < roundL r, (extractByte (roWords.getD (89 + r) 0) d).zeroExtend 64 = BitVec.ofNat 64 (S2795.cap r d) := by decide +kernel
 theorem rnd_lvl : ∀ r < 14, (extractByte (roWords.getD (89 + r) 0) 4).zeroExtend 64 = BitVec.ofNat 64 (roundL r) := by decide +kernel
 theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExtend 64 = BitVec.ofNat 64 (1 + ftsEdgeOff r) := by decide +kernel
 
@@ -166,8 +166,8 @@ theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega
-theorem roundL_caps : ∀ r < 15, roundL r ≤ (caps r).length := by decide
-theorem cap_le : ∀ r < 15, ∀ d < 4, cap r d ≤ 19 := by decide
+theorem roundL_caps : ∀ r < 15, roundL r ≤ (S2795.caps r).length := by decide
+theorem cap_le : ∀ r < 15, ∀ d < 4, S2795.cap r d ≤ 19 := by decide
 theorem edge_le : ∀ r < 15, ∀ d < roundL r, 1 + ftsEdgeOff r + d < 133 := by decide
 
 theorem owner_lt (gd : GoodDigest) (r : Nat) : gd.owner r < 512 := by
@@ -178,21 +178,24 @@ theorem owner_lt (gd : GoodDigest) (r : Nat) : gd.owner r < 512 := by
       unfold HTPos.U HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
     have h2 : 0 < gd.pos.U := Nat.two_pow_pos _
     exact lt_of_lt_of_le (Nat.mod_lt _ h2) (by omega)
-  | succ r => unfold S2795.owner; split_ifs
+  | succ r => unfold CodeW.owner; split_ifs
               · exact Nat.mod_lt _ (by decide)
               · decide
 
 theorem leaf_lt (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.leaf r < 2 ^ roundL r := by
   rw [Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt
 
-theorem digits_mem (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.digits r ∈ words r := by
-  rw [Choice.digits, dif_pos hr, digitsOf]
-  have h : (gd.ch.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
+theorem digits_mem (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.digits r ∈ CodeW.words r := by
+  rw [Choice.digits, dif_pos hr, CodeW.digitsOf]
+  have h : (gd.ch.wd ⟨r, hr⟩).val < (CodeW.words r).length := by rw [CodeW.words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; exact List.getElem_mem h
 
-theorem digit_le (gd : GoodDigest) {r d : Nat} (hr : r < 15) (hd : d < (caps r).length) : (gd.ch.digits r).getD d 0 ≤ cap r d := by
-  obtain ⟨h1, _, h3⟩ := words_spec r hr _ (digits_mem gd hr)
-  exact h3 d (by omega)
+theorem digit_le (gd : GoodDigest) {r d : Nat} (hr : r < 15) (hd : d < (S2795.caps r).length) : (gd.ch.digits r).getD d 0 ≤ S2795.cap r d := by
+  obtain ⟨h1, _, h3⟩ := CodeW.words_spec r hr _ (digits_mem gd hr)
+  have ec : CodeW.caps r = S2795.caps r := rfl
+  have ed : CodeW.cap r d = S2795.cap r d := by unfold CodeW.cap; rw [ec]; rfl
+  rw [ec] at h1
+  exact ed ▸ h3 d (by omega)
 
 theorem word1 (pos ow : Nat) (hpos : pos < 2 ^ 40) (how : ow < 2 ^ 16) :
     BitVec.ofNat 64 pos ||| (BitVec.ofNat 64 ow <<< 48) = BitVec.ofNat 64 (bgsWord1 pos 0 ow) := by
@@ -205,22 +208,16 @@ theorem hdrGuard (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
     ((768#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_GUARD r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_GUARD, show (3#64 <<< 8 : Word) = 768#64 from rfl] using h
-theorem hdrGuard' (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
-    (((BitVec.ofNat 64 r <<< 12) ||| 768#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 768#64]; exact hdrGuard r idx d hr hi hd
 theorem hdrNode (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
-    (((BitVec.ofNat 64 r <<< 12) ||| 1280#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1280#64]
+    ((1280#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_NODE r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_NODE, show (5#64 <<< 8 : Word) = 1280#64 from rfl] using h
 theorem hdrLeaf (r lf : Nat) (hr : r < 16) (hi : lf < 4096) :
-    ((BitVec.ofNat 64 r <<< 12) ||| 1024#64) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1024#64]
+    (1024#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_LEAF r lf 0 0 (by decide) (by decide) hr hi (by decide) (by decide)
   simpa [KIND_BGS_LEAF, show (4#64 <<< 8 : Word) = 1024#64 from rfl] using h
 theorem hdrMerkle (idx k : Nat) (hi : idx < 4096) (hk : k < 32) :
-    ((BitVec.ofNat 64 idx <<< 16) ||| 1536#64) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16) 1536#64]
+    (1536#64 ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_MERKLE 0 idx k 0 (by decide) (by decide) (by decide) hi hk (by decide)
   simpa [KIND_BGS_MERKLE, show (6#64 <<< 8 : Word) = 1536#64 from rfl] using h
 theorem hdrLast (lf : Nat) (hi : lf < 4096) : 536929024#64 ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_GUARD 14 lf 2 0 0 := by

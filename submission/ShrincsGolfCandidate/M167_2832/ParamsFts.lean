@@ -4,7 +4,7 @@ import Mathlib.Data.BitVec
 import Mathlib.Tactic.NormNum
 
 /-!
-# Signing load, instance counts and leaf coordinates (`ParamsFts.lean`)
+# Signing load, instance counts and leaf coordinates (`ParamsFts.lean`, `CHAMP_A` `S = 2,802 B`)
 
 Read by the occupancy summaries (`OccSummary160`, `OccComplete`), never by the heavy tables: those
 import `FtsShape.lean` only.
@@ -12,16 +12,16 @@ import `FtsShape.lean` only.
 
 namespace ShrincsGolfCandidate.M167_2832
 
-/-! ### Signing load -/
+/-! ### Signing load (`R_BITS = 96`: `R97_EARLY_CAP = 2^32 + 2^20`) -/
 
 abbrev LIFETIME_SIGN : Nat := 2 ^ 40
-abbrev R97_EARLY_CAP : Nat := 2 ^ 33 + 2 ^ 21
+abbrev R97_EARLY_CAP : Nat := 2 ^ 32 + 2 ^ 20
 abbrev LOAD_R97 : Nat := LIFETIME_SIGN + R97_EARLY_CAP
 
 /-! ### Hypertree instance counts and leaf coordinates -/
 
 abbrev HT_INST : Nat := 960 * 960 * 512 * 422
-abbrev M_PR : Nat := 199108642961
+abbrev M_PR : Nat := 199103610721
 
 def htHeight : Nat → Nat
   | 0 => 10

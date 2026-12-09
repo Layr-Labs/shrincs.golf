@@ -358,6 +358,17 @@ private theorem two_mul_add_one_lt_pow {a m n : Nat} (ha : a < 2 ^ m) (hmn : n =
     2 * a + 1 < 2 ^ n := by
   subst hmn; rw [pow_succ]; omega
 
+theorem htH_pad_base_lt (l : Fin D_LAYERS) (h : Fin (htHeight l.val))
+    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val))) :
+    idx.val * 2 ^ (h.val + 1) < 2 ^ htHeight l.val := by
+  have hi := idx.isLt
+  have hh := h.isLt
+  calc idx.val * 2 ^ (h.val + 1)
+      < 2 ^ (htHeight l.val - 1 - h.val) * 2 ^ (h.val + 1) :=
+        Nat.mul_lt_mul_of_pos_right hi (by positivity)
+    _ = 2 ^ (htHeight l.val - 1 - h.val + (h.val + 1)) := (pow_add _ _ _).symm
+    _ = 2 ^ htHeight l.val := by congr 1; omega
+
 /-- Ordered parent wire labels feeding into circuit site `s`. -/
 def parents (s : Site) : List Label :=
   match s with
@@ -392,10 +403,14 @@ def parents (s : Site) : List Label :=
       (List.finRange (htL l.val)).map fun c => htChainLabel l tree leaf c (htW l.val - 1) le_rfl
     else [.inl (.ht l tree leaf ⟨0, htL_pos l.val⟩), .inl (.ht l tree leaf ⟨1, one_lt_htL l.val⟩)]
   | .htH l tree h idx =>
-    [.inr (htTreeLabel l tree h.val (2 * idx.val) (Nat.le_of_lt h.isLt)
-        (Nat.lt_of_succ_lt (two_mul_add_one_lt_pow idx.isLt (by omega)))),
-     .inr (htTreeLabel l tree h.val (2 * idx.val + 1) (Nat.le_of_lt h.isLt)
-        (two_mul_add_one_lt_pow idx.isLt (by omega)))]
+    if htN l.val ≤ idx.val * 2 ^ (h.val + 1) then
+      [.inl (.ht l tree ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨0, htL_pos l.val⟩),
+       .inl (.ht l tree ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨1, one_lt_htL l.val⟩)]
+    else
+      [.inr (htTreeLabel l tree h.val (2 * idx.val) (Nat.le_of_lt h.isLt)
+          (Nat.lt_of_succ_lt (two_mul_add_one_lt_pow idx.isLt (by omega)))),
+       .inr (htTreeLabel l tree h.val (2 * idx.val + 1) (Nat.le_of_lt h.isLt)
+          (two_mul_add_one_lt_pow idx.isLt (by omega)))]
 
 @[simp] theorem parents_length_bgsLeaf11 (pos ow lf st) : (parents (.bgsLeaf11 pos ow lf st)).length = 1 := rfl
 @[simp] theorem parents_length_bgsLeafGL (pos lay ow lf) : (parents (.bgsLeafGL pos lay ow lf)).length = 2 := rfl
@@ -403,7 +418,8 @@ def parents (s : Site) : List Label :=
 @[simp] theorem parents_length_bgsNode (pos lay ow d idx) : (parents (.bgsNode pos lay ow d idx)).length = 2 := rfl
 @[simp] theorem parents_length_bgsMerkle (pos h idx) : (parents (.bgsMerkle pos h idx)).length = 2 := rfl
 @[simp] theorem parents_length_htF (l tr lf ci st) : (parents (.htF l tr lf ci st)).length = 1 := rfl
-@[simp] theorem parents_length_htH (l tr h idx) : (parents (.htH l tr h idx)).length = 2 := rfl
+@[simp] theorem parents_length_htH (l tr h idx) : (parents (.htH l tr h idx)).length = 2 := by
+  simp only [parents]; split_ifs <;> rfl
 @[simp] theorem parents_length_htLeaf (l tr lf) : (parents (.htLeaf l tr lf)).length = htLeafArity l.val lf.val := by
   unfold htLeafArity; simp only [parents]; split_ifs <;> simp
 
@@ -484,12 +500,16 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
       rcases hu with rfl | rfl <;> simp [labelDepth]
   | htH l tr h idx =>
-    simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
-    rcases h with ⟨hv, hlt⟩
-    rcases hu with rfl | rfl <;>
-    · cases hv with
-      | zero => simp [htTreeLabel, labelDepth]
-      | succ k => simp only [htTreeLabel, labelDepth]; omega
+    simp only [parents] at hu
+    split_ifs at hu with hpad
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+      rcases hu with rfl | rfl <;> simp [labelDepth]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
+      rcases h with ⟨hv, hlt⟩
+      rcases hu with rfl | rfl <;>
+      · cases hv with
+        | zero => simp [htTreeLabel, labelDepth]
+        | succ k => simp only [htTreeLabel, labelDepth]; omega
 
 /-! ### 4. Per-Site Reductions, Canonical Queries, and Planted Values -/
 
@@ -572,11 +592,10 @@ theorem queryTag_siteRepQuery (s : Site) (i : Nat) (x : BitVec 256) :
 theorem siteExtra_le (s : Site) : siteExtra s ≤ REP_MAX := by
   cases s with
   | bgsMerkle _ k _ => exact bgsMerkleExtra_le k.val
-  | _ => first
-    | exact htLeafExtra_le _
-    | exact htNodeExtra_le _ _
-    | exact bgsNodeExtra_le _ _
-    | exact Nat.zero_le _
+  | htLeaf l _ _ => exact htLeafExtra_le l.val
+  | htH l _ h _ => exact htNodeExtra_le l.val h.val
+  | bgsNode _ lay _ d _ => exact bgsNodeExtra_le lay.val d.val
+  | _ => exact Nat.zero_le _
 
 @[simp] theorem siteExtra_topRootSite : siteExtra topRootSite = 0 := rfl
 

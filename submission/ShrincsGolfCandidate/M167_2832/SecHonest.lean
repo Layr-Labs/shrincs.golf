@@ -148,13 +148,25 @@ private theorem canonicalQuery_htF (v : CircuitVals)
 
 private theorem canonicalQuery_htH (v : CircuitVals)
     (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (h : Fin (htHeight l.val))
-    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val))) :
+    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val)))
+    (hnp : ¬ (htN l.val ≤ idx.val * 2 ^ (h.val + 1))) :
     canonicalQuery v (.htH l tr h idx) =
       wireH l.val tr.val idx.val h.val
         (labelNode v (.inr (htTreeLabel l tr h.val (2 * idx.val) (Nat.le_of_lt h.isLt)
           (by have := idx.isLt; have := h.isLt; rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega))))
         (labelNode v (.inr (htTreeLabel l tr h.val (2 * idx.val + 1) (Nat.le_of_lt h.isLt)
-          (by have := idx.isLt; have := h.isLt; rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega)))) := rfl
+          (by have := idx.isLt; have := h.isLt; rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega)))) := by
+  unfold canonicalQuery siteQuery parents; dsimp only; rw [if_neg hnp]; rfl
+
+private theorem canonicalQuery_htH_pad (v : CircuitVals)
+    (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) (h : Fin (htHeight l.val))
+    (idx : Fin (2 ^ (htHeight l.val - 1 - h.val)))
+    (hpad : htN l.val ≤ idx.val * 2 ^ (h.val + 1)) :
+    canonicalQuery v (.htH l tr h idx) =
+      wireH l.val tr.val idx.val h.val
+        (seedNode (v.sv (.ht l tr ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨0, htL_pos l.val⟩)))
+        (seedNode (v.sv (.ht l tr ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨1, one_lt_htL l.val⟩))) := by
+  unfold canonicalQuery siteQuery parents; dsimp only; rw [if_pos hpad]; rfl
 
 /-! ### 3. BGS Agreement Under `AgreesOnCircuit` -/
 
@@ -598,69 +610,83 @@ theorem htLeafMid_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
   unfold htLeafMid
   rw [htSeedVal_agrees hag l tr lf hlf ci, htChainVal_agrees hag l tr lf ci _ (Nat.sub_le _ _)]
 
+private theorem htN_pos (l : Nat) : 0 < htN l := by
+  rcases l with _ | _ | _ | _ | k <;> simp [htN]
+
+private theorem siblingIdx_div_two (n : Nat) : siblingIdx n / 2 = n / 2 := by
+  rw [siblingIdx_eq_ite]; split_ifs <;> omega
+
 theorem htTreeNode_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (tr : Fin (2 ^ htTreeBits l.val)) :
     ∀ k (hk : k ≤ htHeight l.val) (idx : Nat) (hi : idx < 2 ^ (htHeight l.val - k)),
+      (idx / 2) * 2 ^ (k + 1) < htN l.val →
       htTreeNode h skSeed l.val tr.val k idx =
         labelNode v (.inr (htTreeLabel l tr k idx hk hi)) := by
   intro k
   induction k with
   | zero =>
-    intro _ idx hi
+    intro _ idx hi hpar
+    have hN : idx < htN l.val := by
+      have hev := htN_even l.val
+      simp only [Nat.zero_add, pow_one] at hpar
+      omega
     let lf : Fin (2 ^ htHeight l.val) := ⟨idx, by simpa using hi⟩
     unfold htTreeNode
-    by_cases hN : idx < htN l.val
-    · rw [if_pos hN]
-      have hlist : ((List.range (htL l.val)).map fun ch => htLeafEnd h skSeed l.val tr.val idx ch) =
-          (parents (.htLeaf l tr lf)).map (labelNode v) := by
-        simp only [parents, lf, hN, ↓reduceIte, List.map_map]
-        apply List.ext_getElem (by simp)
-        intro i hi1 hi2
-        simp only [List.length_map, List.length_range] at hi1
-        simp only [List.getElem_map, List.getElem_range, List.getElem_finRange, Function.comp_def]
-        exact htLeafEnd_agrees hag l tr lf hN ⟨i, hi1⟩
-      unfold htLeafRaw
-      rw [hlist]
-      have hq : wireWotsLeaf l.val tr.val idx ((parents (.htLeaf l tr lf)).map (labelNode v)) =
-          canonicalQuery v (.htLeaf l tr lf) := rfl
-      rw [htLeafVal, hq]
-      erw [hag.siteVal (.htLeaf l tr lf)]
-      rfl
-    · rw [if_neg hN]
-      unfold htPadLeafRaw; dsimp only
-      have hp0 : (0 : Nat) < (htL l.val + 1) / 2 := by have := one_lt_htL l.val; omega
-      rw [hag.prfHtLo l tr lf ⟨0, hp0⟩ (Nat.le_of_not_lt hN),
-        hag.prfHtHi l tr lf ⟨0, hp0⟩ (one_lt_htL l.val) (Nat.le_of_not_lt hN)]
-      simp only [Nat.mul_zero]
-      have hq : wireWotsLeaf l.val tr.val idx
-          [seedNode (v.sv (.ht l tr lf ⟨0, htL_pos l.val⟩)),
-           seedNode (v.sv (.ht l tr lf ⟨1, one_lt_htL l.val⟩))] =
-          canonicalQuery v (.htLeaf l tr lf) := by
-        unfold canonicalQuery siteQuery parents; simp [lf, hN]
-      rw [htLeafVal, hq]
-      erw [hag.siteVal (.htLeaf l tr lf)]
-      rfl
+    have hlist : ((List.range (htL l.val)).map fun ch => htLeafEnd h skSeed l.val tr.val idx ch) =
+        (parents (.htLeaf l tr lf)).map (labelNode v) := by
+      simp only [parents, lf, hN, ↓reduceIte, List.map_map]
+      apply List.ext_getElem (by simp)
+      intro i hi1 hi2
+      simp only [List.length_map, List.length_range] at hi1
+      simp only [List.getElem_map, List.getElem_range, List.getElem_finRange, Function.comp_def]
+      exact htLeafEnd_agrees hag l tr lf hN ⟨i, hi1⟩
+    unfold htLeafRaw
+    rw [hlist]
+    have hq : wireWotsLeaf l.val tr.val idx ((parents (.htLeaf l tr lf)).map (labelNode v)) =
+        canonicalQuery v (.htLeaf l tr lf) := rfl
+    rw [htLeafVal, hq]
+    erw [hag.siteVal (.htLeaf l tr lf)]
+    rfl
   | succ k ih =>
-    intro hk idx hi
-    unfold htTreeNode
-    have h20 : 2 * idx < 2 ^ (htHeight l.val - k) := by
-      rw [show htHeight l.val - k = (htHeight l.val - (k + 1)) + 1 by omega, pow_succ]; omega
-    have h21 : 2 * idx + 1 < 2 ^ (htHeight l.val - k) := by
-      rw [show htHeight l.val - k = (htHeight l.val - (k + 1)) + 1 by omega, pow_succ]; omega
-    rw [ih (by omega) (2 * idx) h20, ih (by omega) (2 * idx + 1) h21]
+    intro hk idx hi hpar
     let hf : Fin (htHeight l.val) := ⟨k, by omega⟩
     let ixf : Fin (2 ^ (htHeight l.val - 1 - hf.val)) :=
       ⟨idx, by simpa [hf, show htHeight l.val - 1 - k = htHeight l.val - (k + 1) by omega] using hi⟩
-    rw [htNodeVal, ← canonicalQuery_htH v l tr hf ixf]
-    erw [hag.siteVal (.htH l tr hf ixf)]
-    rfl
+    unfold htTreeNode
+    by_cases hpad : htN l.val ≤ idx * 2 ^ (k + 1)
+    · rw [if_pos ⟨hpad, hpar⟩]
+      unfold htPadSubtreeRaw; dsimp only
+      have hp0 : (0 : Nat) < (htL l.val + 1) / 2 := by have := one_lt_htL l.val; omega
+      let baseLf : Fin (2 ^ htHeight l.val) := ⟨idx * 2 ^ (k + 1), htH_pad_base_lt l hf ixf⟩
+      have hlo := hag.prfHtLo l tr baseLf ⟨0, hp0⟩ hpad
+      have hhi := hag.prfHtHi l tr baseLf ⟨0, hp0⟩ (one_lt_htL l.val) hpad
+      simp only [Nat.mul_zero] at hlo hhi
+      rw [hlo, hhi]
+      rw [htNodeVal, ← canonicalQuery_htH_pad v l tr hf ixf hpad]
+      erw [hag.siteVal (.htH l tr hf ixf)]
+      rfl
+    · rw [if_neg (fun hc => hpad hc.1)]
+      have h20 : 2 * idx < 2 ^ (htHeight l.val - k) := by
+        rw [show htHeight l.val - k = (htHeight l.val - (k + 1)) + 1 by omega, pow_succ]; omega
+      have h21 : 2 * idx + 1 < 2 ^ (htHeight l.val - k) := by
+        rw [show htHeight l.val - k = (htHeight l.val - (k + 1)) + 1 by omega, pow_succ]; omega
+      have hpar0 : (2 * idx) / 2 * 2 ^ (k + 1) < htN l.val := by
+        rw [Nat.mul_div_right _ (by decide)]; omega
+      have hpar1 : (2 * idx + 1) / 2 * 2 ^ (k + 1) < htN l.val := by
+        rw [show (2 * idx + 1) / 2 = idx by omega]; omega
+      rw [ih (by omega) (2 * idx) h20 hpar0, ih (by omega) (2 * idx + 1) h21 hpar1]
+      rw [htNodeVal, ← canonicalQuery_htH v l tr hf ixf hpad]
+      erw [hag.siteVal (.htH l tr hf ixf)]
+      rfl
 
 theorem htRoot3Raw_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) :
     htRoot3Raw h skSeed = v.av topRootSite := by
   unfold htRoot3Raw
-  rw [htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 0 (by decide),
-      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 1 (by decide)]
+  have hq := canonicalQuery_htH v ⟨3, by decide⟩ ⟨0, by decide⟩ ⟨8, by decide⟩ ⟨0, by decide⟩ (by decide)
+  rw [htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 0 (by decide) (by decide),
+      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 1 (by decide) (by decide)]
+  erw [← hq]
   exact hag.site_single (s := topRootSite) rfl
 
 attribute [local irreducible] htTreeNode
@@ -675,10 +701,10 @@ theorem canonL3Heap_topSib_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitV
     (canonL3Heap h skSeed).topSib lf3 =
       if lf3 / 256 = 0 then labelNode v (.inr l3Top1Site) else labelNode v (.inr l3Top0Site) := by
   unfold L3Heap.topSib L3Heap.topLeft L3Heap.topRight
-  rw [canonL3Heap_level_getD h skSeed le_rfl (by decide : 0 < 2 ^ (9 - 8)),
-      canonL3Heap_level_getD h skSeed le_rfl (by decide : 1 < 2 ^ (9 - 8)),
-      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 0 (by decide),
-      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 1 (by decide)]
+  rw [canonL3Heap_level_getD h skSeed le_rfl (by decide : 0 < l3LevelLen 8),
+      canonL3Heap_level_getD h skSeed le_rfl (by decide : 1 < l3LevelLen 8),
+      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 0 (by decide) (by decide),
+      htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ 8 (by decide) 1 (by decide) (by decide)]
   rfl
 
 theorem l3CarryFn_canonL3Heap {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
@@ -687,14 +713,17 @@ theorem l3CarryFn_canonL3Heap {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
   funext lf3; unfold l3CarryOf; rw [canonL3Heap_topSib_agrees hag lf3]
 
 theorem htCanonAuth0_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
-    (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL)) :
+    (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (pos : Fin (2 ^ H_TOTAL))
+    (hlfN : htLeaf l.val pos.val < htN l.val) :
     htCanonAuth0 h skSeed l.val (htTree l.val pos.val) (htLeaf l.val pos.val) =
       labelNode v (.inr (auth0Site (wotsLeafOfPos l pos))) := by
   unfold htCanonAuth0
   have hsib : siblingIdx (htLeaf l.val pos.val) < 2 ^ (htHeight l.val - 0) := by
     rw [Nat.sub_zero]; exact siblingIdx_lt_pow (htHeight_pos l.val) (htLeaf_lt_pow l.val pos.val)
+  have hpar : (siblingIdx (htLeaf l.val pos.val) / 2) * 2 ^ (0 + 1) < htN l.val := by
+    rw [siblingIdx_div_two, Nat.zero_add, pow_one]; omega
   exact htTreeNode_agrees hag l ⟨htTree l.val pos.val, htTree_lt_pow l.isLt pos.isLt⟩ 0 (Nat.zero_le _)
-    (siblingIdx (htLeaf l.val pos.val)) hsib
+    (siblingIdx (htLeaf l.val pos.val)) hsib hpar
 
 theorem htCanonCur_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
     (hag : AgreesOnCircuit h skSeed v) (l : Fin D_LAYERS) (gd : GoodDigest) :
@@ -715,10 +744,12 @@ theorem htCanonCur_agrees {h : Hash} {skSeed : BitVec 128} {v : CircuitVals}
       rw [show htHeight k - (htHeight k - 1) = 1 by have := htHeight_pos k; omega]; decide
     have h1 : 1 < 2 ^ (htHeight k - (htHeight k - 1)) := by
       rw [show htHeight k - (htHeight k - 1) = 1 by have := htHeight_pos k; omega]; decide
+    have hpar0 : (0 / 2) * 2 ^ (htHeight k - 1 + 1) < htN k := by simpa using htN_pos k
+    have hpar1 : (1 / 2) * 2 ^ (htHeight k - 1 + 1) < htN k := by simpa using htN_pos k
     rw [htTreeNode_agrees hag ⟨k, by unfold D_LAYERS; omega⟩ ⟨htTree k gd.posNat, htrK⟩
-          (htHeight k - 1) (Nat.sub_le _ _) 0 h0,
+          (htHeight k - 1) (Nat.sub_le _ _) 0 h0 hpar0,
         htTreeNode_agrees hag ⟨k, by unfold D_LAYERS; omega⟩ ⟨htTree k gd.posNat, htrK⟩
-          (htHeight k - 1) (Nat.sub_le _ _) 1 h1]
+          (htHeight k - 1) (Nat.sub_le _ _) 1 h1 hpar1]
     simp only [Nat.add_sub_cancel, Prod.mk.injEq]
     have htrEq : (⟨htTree k gd.posNat, htrK⟩ : Fin (2 ^ htTreeBits k)) =
         ⟨htTree (k + 1) gd.posNat * 2 ^ htHeight (k + 1) + htLeaf (k + 1) gd.posNat, by rw [hmul]; exact htrK⟩ :=
@@ -771,7 +802,7 @@ def canonicalHtChainsAll (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_
   (List.finRange (htL l.val)).map fun c =>
     labelNode v (htChainLabel l wl.tree wl.leaf c ((htW l.val - 1) - wotsNat w c.val) (Nat.sub_le _ _))
 
-def canonicalHtStep1 (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : Node :=
+def canonicalHtStep1 (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : Node × Node :=
   (splitStep1Chain l.val w (canonicalHtChainsAll v pos l w)).1
 
 def canonicalHtRestChains (v : CircuitVals) (pos : Fin (2 ^ H_TOTAL)) (l : Fin D_LAYERS) (w : WotsDigits) : List Node :=
@@ -804,10 +835,14 @@ def canonicalParsedSig (v : CircuitVals) (gd : GoodDigest) (cws : Fin D_LAYERS �
      (auth0Strip 2 (labelNode v (.inr (auth0Site (wotsLeafOfPos l2 pos))))).1,
      (auth0Strip 3 (labelNode v (.inr (auth0Site (wotsLeafOfPos l3 pos))))).1]
     [canonicalBgsStep1 v gd,
-     canonicalHtStep1 v pos l0 (cws l0),
-     canonicalHtStep1 v pos l1 (cws l1),
-     canonicalHtStep1 v pos l2 (cws l2),
-     canonicalHtStep1 v pos l3 (cws l3)]
+     (canonicalHtStep1 v pos l0 (cws l0)).1,
+     (canonicalHtStep1 v pos l0 (cws l0)).2,
+     (canonicalHtStep1 v pos l1 (cws l1)).1,
+     (canonicalHtStep1 v pos l1 (cws l1)).2,
+     (canonicalHtStep1 v pos l2 (cws l2)).1,
+     (canonicalHtStep1 v pos l2 (cws l2)).2,
+     (canonicalHtStep1 v pos l3 (cws l3)).1,
+     (canonicalHtStep1 v pos l3 (cws l3)).2]
     (canonicalBgsEdges v gd ++
       canonicalHtRestChains v pos l0 (cws l0) ++
       canonicalHtRestChains v pos l1 (cws l1) ++
@@ -906,16 +941,21 @@ private theorem canonL3Heap_authMid_agrees {h : Hash} {skSeed : BitVec 128} {v :
   intro j hj1 hj2
   simp only [L3Heap.authMid, List.length_map, List.length_range] at hj1
   simp only [L3Heap.authMid, canonicalHtMidAuth, List.getElem_map, List.getElem_range, List.getElem_finRange]
-  have hlfPow : gd.htLeafAt 3 < 2 ^ htHeight 3 := lt_of_lt_of_le (gd_htLeafAt_lt gd (by decide)) (htN_le_pow_height (by decide))
-  have hidx : siblingIdx (gd.htLeafAt 3 / 2 ^ (j + 1)) < 2 ^ (9 - (j + 1)) := by
-    have := htMidSib_lt (l := 3) (by decide) (lf := gd.htLeafAt 3) (j := j) hlfPow (by simp [htMidAuthLen]; exact hj1)
-    simpa [htHeight] using this
+  have hidx : siblingIdx (gd.htLeafAt 3 / 2 ^ (j + 1)) < l3LevelLen (j + 1) :=
+    l3LevelLen_sib_lt (by omega) (gd_htLeafAt_lt gd (by decide))
   change ((canonL3Heap h skSeed).level (j + 1)).getD (siblingIdx (gd.htLeafAt 3 / 2 ^ (j + 1))) 0 = _
   rw [canonL3Heap_level_getD h skSeed (by omega) hidx, ← hwl]
+  have hpar : (siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ (htPosToFin gd.htPos)).leaf.val / 2 ^ (j + 1)) / 2) *
+      2 ^ (j + 1 + 1) < htN 3 := by
+    rw [siblingIdx_div_two, Nat.div_div_eq_div_mul, ← pow_succ, show j + 1 + 1 = j + 2 by omega]
+    have hdm := Nat.div_mul_le_self (wotsLeafOfPos ⟨3, by decide⟩ (htPosToFin gd.htPos)).leaf.val (2 ^ (j + 2))
+    have hlt : (wotsLeafOfPos ⟨3, by decide⟩ (htPosToFin gd.htPos)).leaf.val < htN 3 := by
+      rw [hwl]; exact gd_htLeafAt_lt gd (by decide)
+    omega
   have ha := htTreeNode_agrees hag ⟨3, by decide⟩ ⟨0, by decide⟩ (j + 1) (by simp [htHeight]; omega)
     (siblingIdx ((wotsLeafOfPos ⟨3, by decide⟩ (htPosToFin gd.htPos)).leaf.val / 2 ^ (j + 1)))
     (by have := htMidSib_lt (l := 3) (by decide) (wotsLeafOfPos ⟨3, by decide⟩ (htPosToFin gd.htPos)).leaf.isLt
-          (by simp [htMidAuthLen]; exact hj1); simpa [htHeight] using this)
+          (by simp [htMidAuthLen]; exact hj1); simpa [htHeight] using this) hpar
   rw [ha]
   exact congrArg (fun t => labelNode v (.inr (htTreeLabel ⟨3, by decide⟩ t _ _ _ _))) htr.symm
 
@@ -968,8 +1008,13 @@ private theorem htMidAuth_lt3_agrees {h : Hash} {skSeed : BitVec 128} {v : Circu
     simp only [List.getElem_map, List.getElem_range, Function.comp_def]
     have harg : (gd.htLeafAt l.val / 2 ^ (j + 1)) ^^^ 1 = siblingIdx (wl.leaf.val / 2 ^ (j + 1)) := by
       rw [hwlLeaf]; rfl
+    have hpar : (siblingIdx (wl.leaf.val / 2 ^ (j + 1)) / 2) * 2 ^ (j + 1 + 1) < htN l.val := by
+      rw [siblingIdx_div_two, Nat.div_div_eq_div_mul, ← pow_succ, show j + 1 + 1 = j + 2 by omega]
+      have hdm := Nat.div_mul_le_self wl.leaf.val (2 ^ (j + 2))
+      have hlt : wl.leaf.val < htN l.val := by rw [hwlLeaf]; exact gd_htLeafAt_lt gd l.isLt
+      omega
     have ha := htTreeNode_agrees hag l wl.tree (j + 1) (by dsimp [hh] at hj2'; omega)
-      (siblingIdx (wl.leaf.val / 2 ^ (j + 1))) (htMidSib_lt l.isLt wl.leaf.isLt hjMid)
+      (siblingIdx (wl.leaf.val / 2 ^ (j + 1))) (htMidSib_lt l.isLt wl.leaf.isLt hjMid) hpar
     rw [harg, htrVal, ha]
     exact congrArg (fun s => labelNode v (.inr s)) (htTreeLabel_congr _ _ _ _ rfl rfl rfl)
   · have hjEq : j = hh - 2 := by omega
@@ -990,10 +1035,12 @@ private theorem htMidAuth_lt3_agrees {h : Hash} {skSeed : BitVec 128} {v : Circu
         else htTreeNode h skSeed l.val (htTree l.val gd.posNat) (hh - 1) 0) =
         htTreeNode h skSeed l.val wl.tree.val (hh - 1) (siblingIdx (wl.leaf.val / 2 ^ (hh - 1))) := by
       rw [htrVal, ← htop]; split_ifs <;> rfl
+    have hpar : (siblingIdx (wl.leaf.val / 2 ^ (hh - 1)) / 2) * 2 ^ (hh - 1 + 1) < htN l.val := by
+      rw [← htop]; split_ifs <;> simpa using htN_pos l.val
     have ha := htTreeNode_agrees hag l wl.tree (hh - 1) (Nat.sub_le _ _)
       (siblingIdx (wl.leaf.val / 2 ^ (hh - 1))) (by
         have := htMidSib_lt l.isLt wl.leaf.isLt hjMid
-        simpa only [hhSub] using this)
+        simpa only [hhSub] using this) hpar
     rw [htopN, ha]
     exact congrArg (fun s => labelNode v (.inr s))
       (htTreeLabel_congr _ _ _ _ rfl hhSub.symm (by simp only [Fin.val_cast, hhSub]; rfl))
@@ -1023,26 +1070,25 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
   have hsibN : gd.htLeafAt l.val ^^^ 1 < htN l.val := by
     have hev := htN_even l.val
     rw [nat_xor_one]; split_ifs <;> omega
-  have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node))),
+  have hauth0Step : ∀ (jp : Node → OracleComp HashSpec (Option (Nat × Nat × (Node × Node) × List Node × List Node × Node × Node))),
       evalWithAnswerFn h (if l.val = 3 then (pure ((canonL3Heap h skSeed).auth0 (gd.htLeafAt l.val)) >>= jp) else
         (htLeafM skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val ^^^ 1) none >>= fun x => pure (merkleNodeOf (htLeafExtra l.val) x.1) >>= jp)) =
       evalWithAnswerFn h (jp (labelNode v (.inr (auth0Site wl)))) := by
     intro jp
     have ha0 : htCanonAuth0 h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) =
         labelNode v (.inr (auth0Site wl)) := by
-      rw [hlfEq]; exact htCanonAuth0_agrees hag l pos
+      rw [hlfEq]; exact htCanonAuth0_agrees hag l pos (by change htLeaf l.val gd.posNat < htN l.val; rw [← hlfEq]; exact hlfN)
     by_cases h3 : l.val = 3
     · rw [if_pos h3, evalWithAnswerFn_bind, evalWithAnswerFn_pure, ← ha0]
       unfold L3Heap.auth0 htCanonAuth0
       have htree3 : htTree l.val gd.posNat = 0 := by rw [h3]; exact (gd_htTree_eq gd).1
-      have hsib512 : gd.htLeafAt l.val ^^^ 1 < 2 ^ (9 - 0) := by
-        have hlt3 : gd.htLeafAt l.val ^^^ 1 < htN 3 := by rw [← h3]; exact hsibN
-        exact lt_of_lt_of_le hlt3 (by decide)
-      rw [canonL3Heap_level_getD h skSeed (by decide) hsib512, htree3, h3]
+      have hsibL3 : gd.htLeafAt l.val ^^^ 1 < l3LevelLen 0 := by
+        unfold l3LevelLen; rw [← h3]; exact hsibN
+      rw [canonL3Heap_level_getD h skSeed (by decide) hsibL3, htree3, h3]
     · rw [if_neg h3, evalWithAnswerFn_bind,
         eval_htLeafM_spec h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val ^^^ 1) none (fun _ h => by cases h),
         evalWithAnswerFn_bind, evalWithAnswerFn_pure, ← ha0]
-      unfold htCanonAuth0 htTreeNode; rw [if_pos hsibN]
+      unfold htCanonAuth0 htTreeNode; rfl
   unfold signHtLayerM; dsimp only
   rw [hauth0Step, evalWithAnswerFn_bind]
   have hsearchEq : evalWithAnswerFn h (WotsSkip.searchLoopSkip
@@ -1080,14 +1126,20 @@ theorem eval_signHtLayerM_honest {h : Hash} {skSeed : BitVec 128} {v : CircuitVa
         rcases hcases with hl | hl | hl <;> simp [hh, hl, htHeight]
       have hhalf2 : 2 * half = 2 ^ hh := by rw [← pow_succ', Nat.sub_add_cancel (by omega)]
       have hca0 : labelNode v (.inr (auth0Site wl)) = htTreeNode h skSeed l.val (htTree l.val gd.posNat) 0 (gd.htLeafAt l.val ^^^ 1) := by
-        rw [hlfEq]; exact (htCanonAuth0_agrees hag l pos).symm
+        rw [hlfEq]; exact (htCanonAuth0_agrees hag l pos (by change htLeaf l.val gd.posNat < htN l.val; rw [← hlfEq]; exact hlfN)).symm
       have hneSib : gd.htLeafAt l.val ≠ gd.htLeafAt l.val ^^^ 1 := by
         rw [nat_xor_one]; split_ifs <;> omega
       rw [evalWithAnswerFn_bind]
+      have hpar0 : (0 / 2 ^ (hh - 1 + 1)) * 2 ^ (hh - 1 + 1) < htN l.val := by
+        simpa using htN_pos l.val
+      have hparHalf : (half / 2 ^ (hh - 1 + 1)) * 2 ^ (hh - 1 + 1) < htN l.val := by
+        have hltH : half < 2 ^ (hh - 1 + 1) := by dsimp [half]; rw [pow_succ]; omega
+        rw [Nat.div_eq_of_lt hltH, Nat.zero_mul]
+        exact htN_pos l.val
       have hsubL := eval_htSubtreeM_spec h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) wdigs hv
-        (gd.htLeafAt l.val ^^^ 1) hneSib hlfN (hh - 1) 0 (Nat.zero_mod _)
+        (gd.htLeafAt l.val ^^^ 1) hneSib hlfN (hh - 1) 0 (Nat.zero_mod _) hpar0
       have hsubR := eval_htSubtreeM_spec h skSeed l.val (htTree l.val gd.posNat) (gd.htLeafAt l.val) wdigs hv
-        (gd.htLeafAt l.val ^^^ 1) hneSib hlfN (hh - 1) half (Nat.mod_self _)
+        (gd.htLeafAt l.val ^^^ 1) hneSib hlfN (hh - 1) half (Nat.mod_self _) hparHalf
       rw [← hca0] at hsubL hsubR
       rw [hsubL]; dsimp only
       rw [evalWithAnswerFn_bind, hsubR]; dsimp only

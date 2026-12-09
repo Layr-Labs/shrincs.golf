@@ -43,7 +43,6 @@ open ShrincsGolfCandidate.M167_2832.SecFinish
 open ShrincsGolfCandidate.M167_2832.TwoTier (M_WK twoTier_avg perQ)
 open ShrincsGolfCandidate.M167_2832.KeyTail
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEvent_eq_ev_ind ev_const)
-open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 1200000
@@ -303,7 +302,7 @@ theorem pis_closure (hPair : TwoTier.StrongFacts) (hskip : SkipRuleW) (adv : Adv
     (hreal : p ≤ Pr[= true | sampleFullSecretsPIS F (allDomain Q adv) >>= fun ω =>
         (simulateQ shared (detachedGame ω Q adv)).run' ∅] + ENNReal.ofReal ((1 / 2 : ℝ) ^ 145)) :
     p ≤ (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by
-  set β : ℝ≥0∞ := betaM167 Q + (ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) with hβ
+  set β : ℝ≥0∞ := betaM167 Q + (ENNReal.ofReal (Real.exp (-127)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) with hβ
   have havg := twoTier_avg (sampleEnvPIS F (allDomain Q adv) adv)
     (fun E => r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) +
       Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)])
@@ -326,7 +325,7 @@ theorem pis_closure (hPair : TwoTier.StrongFacts) (hskip : SkipRuleW) (adv : Adv
         hreal.trans (add_le_add ((pis_hdet F hskip adv Q).trans havg) le_rfl)
     _ ≤ (κ * β + κ * (3 * ENNReal.ofReal epsPR)) + κ * ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) :=
         add_le_add (add_le_add le_rfl (h1κ _)) (h1κ _)
-    _ = κ * (betaM167 Q + ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-255)) +
+    _ = κ * (betaM167 Q + ((3 : ℝ≥0∞) * ENNReal.ofReal epsPR + ENNReal.ofReal (Real.exp (-127)) +
           ENNReal.ofReal ((1 / 2 : ℝ) ^ 145) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹))) := by rw [hβ]; ring
     _ ≤ κ * ENNReal.ofReal ((Q : ℝ) * perQ) := mul_le_mul' le_rfl (O5_m167_full hQge hQhi)
     _ = (Q : ℝ≥0∞) / 2 ^ SECURITY_BITS := by

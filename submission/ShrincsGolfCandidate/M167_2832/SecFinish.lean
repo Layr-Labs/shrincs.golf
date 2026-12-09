@@ -40,7 +40,6 @@ open ShrincsGolfCandidate.M167_2832.SecProjO2
 open ShrincsGolfCandidate.M167_2832.MaxFormClosure
 open ShrincsGolfCandidate.M167_2832.Pis2 (PisFamily SkipRuleW PisTransfer pisFamily)
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEvent_eq_ev_ind ev_const)
-open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 1200000
@@ -100,7 +99,7 @@ theorem m167_certificate_of_machine
     (hcomp : CompRefines layout image)
     (hcalls : CallsDom layout image)
     (hcyc : (m167Sub layout image).VerificationCycles C)
-    (hclim : C ≤ 560600)
+    (hclim : C ≤ 560400)
     (hterm : (m167Sub layout image).Termination) :
     ShrincsGolf.Certificate (m167Sub layout image) C where
   admission := hadm

@@ -220,12 +220,13 @@ theorem probEvent_uniform_chainNodeOf_le (g : Node) :
   apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
   intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (chainNodeOf_toNat x)
 
-/-- **Merkle node with `e` extra calls** (radix `mHi e · 2^120`): `≤ 1 / (mHi e · 2^120) + 2^-184`. -/
+/-- **Merkle node with `e` extra calls** (radix `mHi e · 2^112`): `≤ 1 / (mHi e · 2^112) + 2^-176`. -/
 theorem probEvent_uniform_merkleNodeOf_le (e : Nat) (g : Node) :
     Pr[fun x : BitVec 256 => merkleNodeOf e x = g | ($ᵗ BitVec 256 : ProbComp (BitVec 256))] ≤
-      fr 1 (mHi e * 2 ^ 120) + fr 1 (2 ^ 184) := by
-  apply frac_mass_le (mHi e) (mHi_pos e) ((mHi_le e).trans (by decide)) 120 8 rfl (g.toNat % 2 ^ 120) (g.toNat / 2 ^ 120)
-  intro x hx; subst hx; exact frac_red_fields (mHi e) 120 x _ (merkleNodeOf_toNat e x)
+      fr 1 (mHi e * 2 ^ 112) + fr 1 (2 ^ 176) := by
+  have hmhi : mHi e ≤ 2 ^ 64 := by rcases e with _ | _ | e <;> simp [mHi]
+  apply frac_mass_le (mHi e) (mHi_pos e) hmhi 112 16 rfl (g.toNat % 2 ^ 112) (g.toNat / 2 ^ 112)
+  intro x hx; subst hx; exact frac_red_fields (mHi e) 112 x _ (merkleNodeOf_toNat e x)
 
 /-- **`H_wots` hit** (`K_HIT_144 / 2^144`, `C = 1` Unranked Carry):
     `decodeHWotsTarget l c x = some v` w.p. `≤ K_HIT_144 / 2^144`. -/
@@ -318,33 +319,33 @@ theorem fr_cMax_eq : fr cNumM167 cDenM167 = cMax := by
   unfold fr cMax cMaxR
   rw [ENNReal.ofReal_div_of_pos (by unfold cDenM167; positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
-/-- One kernel `decide`: every non-`H_msg` tag costs `≤ cMax - 2^-182 = (2^62 + 7 * HI_A) / (HI_A * 2^182)`. -/
-theorem tableM167 : tableCheck widthsM167 (2 ^ 62 + 7 * HI_A) (HI_A * 2 ^ 182) = true := by decide
+/-- One kernel `decide`: every non-`H_msg` tag costs `≤ cMax - 2^-174 = (2^54 + HI_A) / (HI_A * 2^174)`. -/
+theorem tableM167 : tableCheck widthsM167 (2 ^ 54 + HI_A) (HI_A * 2 ^ 174) = true := by decide
 
-theorem slack_eq_m167 : fr (2 ^ 62 + 7 * HI_A) (HI_A * 2 ^ 182) + fr 1 (2 ^ 182) = cMax := by
+theorem slack_eq_m167 : fr (2 ^ 54 + HI_A) (HI_A * 2 ^ 174) + fr 1 (2 ^ 174) = cMax := by
   rw [← fr_cMax_eq, fr_add (by norm_num [HI_A]) (by norm_num)]
   unfold fr cNumM167 cDenM167
   rw [ENNReal.div_eq_div_iff (by norm_num [HI_A]) (ENNReal.natCast_ne_top _) (by norm_num [HI_A])
     (ENNReal.natCast_ne_top _)]
   norm_num [HI_A]
 
-/-- Every non-`H_msg` tag satisfies `tagCost widthsM167 t + 2^-182 ≤ cMax`. -/
-theorem stepCostM167_biased (t : Tag) : tagCost widthsM167 t + fr 1 (2 ^ 182) ≤ cMax := by
+/-- Every non-`H_msg` tag satisfies `tagCost widthsM167 t + 2^-174 ≤ cMax`. -/
+theorem stepCostM167_biased (t : Tag) : tagCost widthsM167 t + fr 1 (2 ^ 174) ≤ cMax := by
   rw [← slack_eq_m167]
   exact add_le_add (tagCost_le widthsM167_pos (by norm_num) tableM167 t) le_rfl
 
 /-- The charge of every Merkle class, as one exact check over the repeat counts `e ≤ REP_MAX`. -/
 private theorem merkleRep_nat : ∀ e ≤ REP_MAX,
-    ((2 ^ 184 + mHi e * 2 ^ 120) * 2 ^ 184 + mHi e * 2 ^ 120 * 2 ^ 184 * (e + 1)) * cDenM167 ≤
-      cNumM167 * (mHi e * 2 ^ 120 * 2 ^ 184 * (e + 1) * 2 ^ 184) := by
+    ((2 ^ 176 + mHi e * 2 ^ 112) * 2 ^ 184 + mHi e * 2 ^ 112 * 2 ^ 176 * (e + 1)) * cDenM167 ≤
+      cNumM167 * (mHi e * 2 ^ 112 * 2 ^ 176 * (e + 1) * 2 ^ 184) := by
   decide +kernel
 
 /-- Charge per call at a Merkle node with `e` extra calls: its share of the biased point mass, plus the `2^-184` of
     `RepeatCore` (`Params.charge`), stays below `cMax`. -/
 theorem merkleRep_charge_le {e : Nat} (he : e ≤ REP_MAX) :
-    (fr 1 (mHi e * 2 ^ 120) + fr 1 (2 ^ 184)) / ((e + 1 : Nat) : ℝ≥0∞) + fr 1 (2 ^ 184) ≤ cMax := by
+    (fr 1 (mHi e * 2 ^ 112) + fr 1 (2 ^ 176)) / ((e + 1 : Nat) : ℝ≥0∞) + fr 1 (2 ^ 184) ≤ cMax := by
   have hm : mHi e ≠ 0 := (mHi_pos e).ne'
-  have hM : mHi e * 2 ^ 120 ≠ 0 := by positivity
+  have hM : mHi e * 2 ^ 112 ≠ 0 := by positivity
   have hdiv : ∀ {a b : Nat}, b ≠ 0 → fr a b / ((e + 1 : Nat) : ℝ≥0∞) = fr a (b * (e + 1)) := by
     intro a b hb
     unfold fr
@@ -362,38 +363,38 @@ private theorem fr_mul {a b c d : Nat} (hb : b ≠ 0) (_hd : d ≠ 0) :
     ENNReal.mul_inv (Or.inl (by positivity)) (Or.inl (ENNReal.natCast_ne_top _))]
   ring
 
-/-- Pair-bias absorption in `ℝ≥0∞`: `(fr 1 M + fr 1 (2^184)) * (fr 1 M + fr 1 (2^184)) ≤ fr 1 (M * M) + fr 1 (2^184)`
+/-- Pair-bias absorption in `ℝ≥0∞`: `(fr 1 M + fr 1 (2^176)) * (fr 1 M + fr 1 (2^176)) ≤ fr 1 (M * M) + fr 1 (2^176)`
     whenever `4 ≤ M`. -/
 theorem pair_bias_ennreal {M : Nat} (hM : 4 ≤ M) :
-    (fr 1 M + fr 1 (2 ^ 184)) * (fr 1 M + fr 1 (2 ^ 184)) ≤ fr 1 (M * M) + fr 1 (2 ^ 184) := by
+    (fr 1 M + fr 1 (2 ^ 176)) * (fr 1 M + fr 1 (2 ^ 176)) ≤ fr 1 (M * M) + fr 1 (2 ^ 176) := by
   have hM0 : M ≠ 0 := by omega
   have hMM0 : M * M ≠ 0 := mul_ne_zero hM0 hM0
-  have h20 : (2 : Nat) ^ 184 ≠ 0 := by positivity
+  have h20 : (2 : Nat) ^ 176 ≠ 0 := by positivity
   rw [fr_add hM0 h20, fr_mul (mul_ne_zero hM0 h20) (mul_ne_zero hM0 h20), fr_add hMM0 h20]
   apply fr_le_fr (by positivity) (by positivity)
-  have h1 : (1 * 2 ^ 184 + M * 1) * (1 * 2 ^ 184 + M * 1) * (M * M * 2 ^ 184) =
-      (2 ^ 184 * 2 ^ 184 * 2 ^ 184) * (M * M) +
-      2 ^ 184 * (2 * 2 ^ 184 * (M * M * M) + M * M * M * M) := by ring
-  have h2 : (1 * 2 ^ 184 + M * M * 1) * (M * 2 ^ 184 * (M * 2 ^ 184)) =
-      (2 ^ 184 * 2 ^ 184 * 2 ^ 184) * (M * M) +
-      2 ^ 184 * (2 ^ 184 * (M * M * M * M)) := by ring
+  have h1 : (1 * 2 ^ 176 + M * 1) * (1 * 2 ^ 176 + M * 1) * (M * M * 2 ^ 176) =
+      (2 ^ 176 * 2 ^ 176 * 2 ^ 176) * (M * M) +
+      2 ^ 176 * (2 * 2 ^ 176 * (M * M * M) + M * M * M * M) := by ring
+  have h2 : (1 * 2 ^ 176 + M * M * 1) * (M * 2 ^ 176 * (M * 2 ^ 176)) =
+      (2 ^ 176 * 2 ^ 176 * 2 ^ 176) * (M * M) +
+      2 ^ 176 * (2 ^ 176 * (M * M * M * M)) := by ring
   rw [h1, h2]
   apply Nat.add_le_add_left
   apply Nat.mul_le_mul_left
   have h4 : 4 * (M * M * M) ≤ M * M * M * M := by
     have := Nat.mul_le_mul_right (M * M * M) hM
     simpa [Nat.mul_assoc] using this
-  have hhalf : 2 * 2 ^ 184 = 4 * (2 ^ 184 / 2) := by decide
-  have hstep1 : 2 * 2 ^ 184 * (M * M * M) ≤ (2 ^ 184 / 2) * (M * M * M * M) := by
-    calc 2 * 2 ^ 184 * (M * M * M) = (2 ^ 184 / 2) * (4 * (M * M * M)) := by rw [hhalf]; ring
-      _ ≤ (2 ^ 184 / 2) * (M * M * M * M) := Nat.mul_le_mul_left _ h4
-  have hstep2 : (2 ^ 184 / 2 + 1) ≤ 2 ^ 184 := by decide
-  calc 2 * 2 ^ 184 * (M * M * M) + M * M * M * M
-      ≤ (2 ^ 184 / 2) * (M * M * M * M) + M * M * M * M := Nat.add_le_add_right hstep1 _
-    _ = (2 ^ 184 / 2 + 1) * (M * M * M * M) := by ring
-    _ ≤ 2 ^ 184 * (M * M * M * M) := Nat.mul_le_mul_right _ hstep2
+  have hhalf : 2 * 2 ^ 176 = 4 * (2 ^ 176 / 2) := by decide
+  have hstep1 : 2 * 2 ^ 176 * (M * M * M) ≤ (2 ^ 176 / 2) * (M * M * M * M) := by
+    calc 2 * 2 ^ 176 * (M * M * M) = (2 ^ 176 / 2) * (4 * (M * M * M)) := by rw [hhalf]; ring
+      _ ≤ (2 ^ 176 / 2) * (M * M * M * M) := Nat.mul_le_mul_left _ h4
+  have hstep2 : (2 ^ 176 / 2 + 1) ≤ 2 ^ 176 := by decide
+  calc 2 * 2 ^ 176 * (M * M * M) + M * M * M * M
+      ≤ (2 ^ 176 / 2) * (M * M * M * M) + M * M * M * M := Nat.add_le_add_right hstep1 _
+    _ = (2 ^ 176 / 2 + 1) * (M * M * M * M) := by ring
+    _ ≤ 2 ^ 176 * (M * M * M * M) := Nat.mul_le_mul_right _ hstep2
 
-theorem three_bias_le : fr 1 (2 ^ 184) + fr 1 (2 ^ 184) + fr 1 (2 ^ 184) ≤ fr 1 (2 ^ 182) := by
+theorem three_bias_le : fr 1 (2 ^ 176) + fr 1 (2 ^ 176) + fr 1 (2 ^ 176) ≤ fr 1 (2 ^ 174) := by
   rw [fr_add (by positivity) (by positivity), fr_add (by positivity) (by positivity)]
   apply fr_le_fr (by positivity) (by positivity)
   decide

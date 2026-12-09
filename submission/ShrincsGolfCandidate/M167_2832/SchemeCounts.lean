@@ -4,9 +4,9 @@ import ShrincsGolfCandidate.M167_2832.Scheme
 # `M167_2832` Exact Keygen & Universal Verifier Compression Counts (`SchemeCounts.lean`)
 
 Proves:
-- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`394,955`; PIS-2 leaf = 932 blocks)
-- `compBlocks_buildL3HeapM_false`: `compBlocks h (buildL3HeapM skSeed false) = 394,444`
-- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,299`)
+- `compBlocks_keygenIdeal`: `compBlocks h (keygenIdeal sk) = KEYGEN_COMPS` (`394,593`; Method P2, leaf = 933 blocks)
+- `compBlocks_buildL3HeapM_false`: `compBlocks h (buildL3HeapM skSeed false) = 394,592`
+- `compBlocks_verifyIdeal_le`: `∀ h pk msg sig, compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS` (`2,298`)
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.Scheme
@@ -18,7 +18,7 @@ open ShrincsGolfCandidate.M167_2832.BgsCode
 open ShrincsGolfCandidate.M167_2832.WotsCode
 open scoped BigOperators
 
-/-! ### Keygen & Upfront L3 Heap Exact Compression Count (`394,445` / `394,444`) -/
+/-! ### Keygen & Upfront L3 Heap Exact Compression Count (`394,593` / `394,592`) -/
 
 theorem compBlocks_htLeafOneChainM_none (h : Hash) (layer tree lf ch : Nat) (sd : Node) :
     compBlocks h (htLeafOneChainM layer tree lf ch none sd) = htW layer - 1 := by
@@ -49,7 +49,7 @@ theorem compBlocks_htLeafPairsM_none (h : Hash) (skSeed : BitVec 128) (layer tre
   omega
 
 theorem compBlocks_htLeafM_none_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat) :
-    compBlocks h (htLeafM skSeed 3 tree lf none) = 932 := by
+    compBlocks h (htLeafM skSeed 3 tree lf none) = 933 := by
   unfold htLeafM
   rw [compBlocks_bind, compBlocks_htLeafPairsM_none]
   rcases evalWithAnswerFn h (htLeafPairsM skSeed 3 tree lf none) with ⟨ends, mids⟩
@@ -57,37 +57,32 @@ theorem compBlocks_htLeafM_none_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Na
   rw [compBlocks_bind, compBlocks_htLeafHashM, compBlocks_pure, Nat.add_zero]
   decide
 
-theorem compBlocks_htPadLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) :
-    compBlocks h (htPadLeafM skSeed layer tree lf) = 7 + htLeafExtra layer := by
-  unfold htPadLeafM
-  rw [compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt, compBlocks_htLeafHashM]
-  simp only [WOTS_LEAF_BLOCKS]; omega
+theorem compBlocks_htPadSubtreeM (h : Hash) (skSeed : BitVec 128) (layer tree ht idx : Nat) :
+    compBlocks h (htPadSubtreeM skSeed layer tree ht idx) = 2 + htNodeExtra layer ht := by
+  unfold htPadSubtreeM
+  rw [compBlocks_bind, compBlocks_hQuery, blocks_wirePrfHt, compBlocks_htNodeHashM]
+  omega
 
 private theorem buildL3LeavesM_blocks_len (h : Hash) (skSeed : BitVec 128) :
     ∀ rem acc,
-      compBlocks h (buildL3LeavesM skSeed rem acc) =
-        (∑ j ∈ Finset.range rem, if 512 - (rem - j) < htN 3 then 932 else 7) ∧
+      compBlocks h (buildL3LeavesM skSeed rem acc) = rem * 933 ∧
       (evalWithAnswerFn h (buildL3LeavesM skSeed rem acc)).length = acc.length + rem := by
   intro rem
   induction rem with
   | zero => intro acc; simp [buildL3LeavesM]
   | succ rem ih =>
     intro acc
-    by_cases hi : 512 - (rem + 1) < htN 3
-    · constructor
-      · rw [buildL3LeavesM]; dsimp only
-        rw [if_pos hi, compBlocks_bind, compBlocks_htLeafM_none_3, compBlocks_bind, compBlocks_pure,
-          (ih _).1, Finset.sum_range_succ']
-        simp only [Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; split_ifs <;> omega
-      · rw [buildL3LeavesM]; dsimp only
-        rw [if_pos hi, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure,
-          (ih _).2, List.length_cons]; omega
-    · constructor
-      · rw [buildL3LeavesM]; dsimp only
-        rw [if_neg hi, compBlocks_bind, compBlocks_htPadLeafM, show 7 + htLeafExtra 3 = 7 from rfl, (ih _).1, Finset.sum_range_succ']
-        simp only [Nat.sub_zero, Nat.succ_sub_succ_eq_sub]; split_ifs <;> omega
-      · rw [buildL3LeavesM]; dsimp only
-        rw [if_neg hi, evalWithAnswerFn_bind, (ih _).2, List.length_cons]; omega
+    constructor
+    · rw [buildL3LeavesM]; dsimp only
+      rw [compBlocks_bind, compBlocks_htLeafM_none_3]
+      rcases evalWithAnswerFn h (htLeafM skSeed 3 0 (htN 3 - (rem + 1)) none) with ⟨raw, _⟩
+      dsimp only
+      rw [(ih _).1, Nat.succ_mul, Nat.add_comm]
+    · rw [buildL3LeavesM]; dsimp only
+      rw [evalWithAnswerFn_bind]
+      rcases evalWithAnswerFn h (htLeafM skSeed 3 0 (htN 3 - (rem + 1)) none) with ⟨raw, _⟩
+      dsimp only
+      rw [(ih _).2, List.length_cons]; omega
 
 private theorem htMerklePairL3M_blocks_len (h : Hash) (ht : Nat) :
     ∀ (cur : List Node) (idx : Nat) (acc : List Node),
@@ -112,60 +107,58 @@ def levelBlocks (ex : Nat → Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | n + 1, k => 2 ^ (n + 1) * (1 + ex k) + levelBlocks ex n (k + 1)
 
-private theorem buildL3LevelsM_blocks (h : Hash) :
-    ∀ rem ht cur acc, cur.length = 2 ^ (rem + 1) →
-      compBlocks h (buildL3LevelsM rem ht cur acc) = levelBlocks (htNodeExtra 3) rem ht := by
+/-- Exact compression blocks for `rem` Method P2 L3 heap reduction levels starting at height `ht` from length `len`. -/
+def l3LevelBlocks : Nat → Nat → Nat → Nat
+  | 0, _, _ => 0
+  | rem + 1, ht, len =>
+      let m := len / 2
+      m * (1 + htNodeExtra 3 ht) +
+        (if m % 2 = 1 then 2 + htNodeExtra 3 ht else 0) +
+        l3LevelBlocks rem (ht + 1) (if m % 2 = 1 then m + 1 else m)
+
+private theorem buildL3LevelsM_blocks (h : Hash) (skSeed : BitVec 128) :
+    ∀ rem ht cur acc,
+      compBlocks h (buildL3LevelsM skSeed rem ht cur acc) = l3LevelBlocks rem ht cur.length := by
   intro rem
   induction rem with
-  | zero => intro ht cur acc _; simp [buildL3LevelsM, levelBlocks]
+  | zero => intro ht cur acc; simp [buildL3LevelsM, l3LevelBlocks]
   | succ rem ih =>
-    intro ht cur acc hlen
+    intro ht cur acc
     rw [buildL3LevelsM, compBlocks_bind]
     have hp := htMerklePairL3M_blocks_len h ht cur 0 []
-    have hhalf : cur.length / 2 = 2 ^ (rem + 1) := by rw [hlen, pow_succ]; omega
-    have hlenNxt : (evalWithAnswerFn h (htMerklePairL3M ht 0 cur [])).length = 2 ^ (rem + 1) := by
-      rw [hp.2, List.length_nil, Nat.zero_add, hhalf]
-    rw [hp.1, hhalf, ih (ht + 1) _ _ hlenNxt, levelBlocks]
-
-private theorem sum_l3_leaves_blocks :
-    (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 932 else 7) = 393934 := by
-  have hrew : (∑ j ∈ Finset.range 512, if 512 - (512 - j) < htN 3 then 932 else 7) =
-      ∑ j ∈ Finset.range 512, if j < 422 then 932 else 7 := by
-    apply Finset.sum_congr rfl; intro j hj
-    have hjlt : j < 512 := Finset.mem_range.mp hj
-    rw [show 512 - (512 - j) = j by omega]; rfl
-  rw [hrew, Finset.sum_ite, Finset.sum_const, Finset.sum_const]
-  have h1 : (Finset.range 512).filter (fun j => j < 422) = Finset.range 422 := by
-    ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
-  have h2 : ((Finset.range 512).filter (fun j => ¬ j < 422)).card = 90 := by
-    have hdisj : Disjoint ((Finset.range 512).filter (fun j => j < 422))
-        ((Finset.range 512).filter (fun j => ¬ j < 422)) :=
-      Finset.disjoint_filter.mpr (fun _ _ h1 h2 => h2 h1)
-    have hunion := Finset.filter_union_filter_not_eq (p := fun j => j < 422) (Finset.range 512)
-    have hcard := congrArg Finset.card hunion
-    rw [Finset.card_union_of_disjoint hdisj, h1, Finset.card_range, Finset.card_range] at hcard
-    omega
-  rw [h1, Finset.card_range, h2]; decide
+    set nxt := evalWithAnswerFn h (htMerklePairL3M ht 0 cur [])
+    have hlenNxt : nxt.length = cur.length / 2 := by rw [hp.2, List.length_nil, Nat.zero_add]
+    rw [hp.1]; dsimp only
+    by_cases hodd : nxt.length % 2 = 1
+    · have hodd' : cur.length / 2 % 2 = 1 := by rwa [← hlenNxt]
+      rw [if_pos hodd, compBlocks_bind, compBlocks_htPadSubtreeM, compBlocks_bind, compBlocks_pure,
+        Nat.zero_add, evalWithAnswerFn_pure, ih]
+      have hlen' : (nxt ++ [merkleNodeOf (htNodeExtra 3 ht) (evalWithAnswerFn h (htPadSubtreeM skSeed 3 0 ht nxt.length))]).length =
+          cur.length / 2 + 1 := by simp [hlenNxt]
+      rw [hlen', l3LevelBlocks]; rw [if_pos hodd', if_pos hodd']; omega
+    · have hodd' : ¬ (cur.length / 2 % 2 = 1) := by rwa [← hlenNxt]
+      rw [if_neg hodd, compBlocks_bind, compBlocks_pure, Nat.zero_add, evalWithAnswerFn_pure, ih, hlenNxt, l3LevelBlocks]
+      rw [if_neg hodd', if_neg hodd']; omega
 
 theorem compBlocks_buildL3HeapM_false (h : Hash) (skSeed : BitVec 128) :
-    compBlocks h (buildL3HeapM skSeed false) = 394954 := by
+    compBlocks h (buildL3HeapM skSeed false) = 394592 := by
   unfold buildL3HeapM
-  have hl := buildL3LeavesM_blocks_len h skSeed 512 []
-  have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed 512 [])).length = 2 ^ (8 + 1) := by
-    rw [hl.2, List.length_nil]; decide
-  rw [compBlocks_bind, hl.1, compBlocks_bind, buildL3LevelsM_blocks h 8 0 _ _ hlen0]
+  have hl := buildL3LeavesM_blocks_len h skSeed (htN 3) []
+  have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed (htN 3) [])).length = htN 3 := by
+    rw [hl.2, List.length_nil, Nat.zero_add]
+  rw [compBlocks_bind, hl.1, compBlocks_bind, buildL3LevelsM_blocks h skSeed 8 0 _ _, hlen0]
   simp only [Bool.false_eq_true, ↓reduceIte, compBlocks_pure, Nat.add_zero]
-  rw [sum_l3_leaves_blocks]; decide +kernel
+  decide +kernel
 
 theorem compBlocks_buildL3HeapM_true (h : Hash) (skSeed : BitVec 128) :
     compBlocks h (buildL3HeapM skSeed true) = KEYGEN_COMPS := by
   unfold buildL3HeapM
-  have hl := buildL3LeavesM_blocks_len h skSeed 512 []
-  have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed 512 [])).length = 2 ^ (8 + 1) := by
-    rw [hl.2, List.length_nil]; decide
-  rw [compBlocks_bind, hl.1, compBlocks_bind, buildL3LevelsM_blocks h 8 0 _ _ hlen0]
+  have hl := buildL3LeavesM_blocks_len h skSeed (htN 3) []
+  have hlen0 : (evalWithAnswerFn h (buildL3LeavesM skSeed (htN 3) [])).length = htN 3 := by
+    rw [hl.2, List.length_nil, Nat.zero_add]
+  rw [compBlocks_bind, hl.1, compBlocks_bind, buildL3LevelsM_blocks h skSeed 8 0 _ _, hlen0]
   simp only [↓reduceIte, compBlocks_bind, compBlocks_htNodeHashM, compBlocks_pure, Nat.add_zero]
-  rw [sum_l3_leaves_blocks]; decide +kernel
+  decide +kernel
 
 theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
     compBlocks h (keygenIdeal sk) = KEYGEN_COMPS := by
@@ -174,7 +167,7 @@ theorem compBlocks_keygenIdeal (h : Hash) (sk : SecretKey) :
   rcases evalWithAnswerFn h (buildL3HeapM (skSeedOf sk) true) with ⟨_, pkOpt⟩
   dsimp only; rw [compBlocks_pure, Nat.add_zero]
 
-/-! ### Universal Verifier Compression Bound (`≤ 2,299` blocks for EVERY `h, pk, msg, sig`) -/
+/-! ### Universal Verifier Compression Bound (`≤ 2,298` blocks for EVERY `h, pk, msg, sig`) -/
 
 private theorem unrankL_sum3 (rk : Fin BGS_NL) :
     (unrankL rk.val).getD 0 0 + (unrankL rk.val).getD 1 0 + (unrankL rk.val).getD 2 0 = BGS_EL := by
@@ -275,7 +268,7 @@ theorem compBlocks_bgsVerifyMerkleM (h : Hash) (pos : Nat) :
     rw [show k + 1 + x = k + (x + 1) by omega]
 
 theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
-    compBlocks h (bgsVerifyFtsM gd p) = 469 := by
+    compBlocks h (bgsVerifyFtsM gd p) = 472 := by
   unfold bgsVerifyFtsM
   have hrounds : compBlocks h (bgsVerifyRoundsM gd p BGS_ROUNDS 0) = 463 := by
     change compBlocks h (bgsVerifyRoundsM gd p 12 0) = 463
@@ -296,10 +289,10 @@ theorem compBlocks_bgsVerifyFtsM (h : Hash) (gd : GoodDigest) (p : ParsedSig) :
   rw [compBlocks_bind, hrounds, compBlocks_bind, compBlocks_bgsVerifyMerkleM, compBlocks_pure]
   simp [sliceMerkle, BGS_U_LOG, Finset.sum_range_succ, bgsMerkleExtra]
 
-theorem compBlocks_htVerifyChainsM (h : Hash) (ly tree lf s1i chainOff : Nat)
+theorem compBlocks_htVerifyChainsM (h : Hash) (ly tree lf s1i0 s1i1 chainOff : Nat)
     (wdigs : WotsDigits) (p : ParsedSig) :
     ∀ rem c off acc,
-      compBlocks h (htVerifyChainsM ly tree lf s1i chainOff wdigs p rem c off acc) =
+      compBlocks h (htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off acc) =
         ∑ j ∈ Finset.range rem, wotsNat wdigs (c + j) := by
   intro rem
   induction rem with
@@ -339,9 +332,10 @@ theorem compBlocks_htVerifyClimbM (h : Hash) (ly tree : Nat) (authList : List No
     rw [htVerifyClimbM, compBlocks_bind, compBlocks_htNodeHashM, ih, Finset.sum_range_succ', Nat.add_zero, Nat.add_comm]
     congr 1; apply Finset.sum_congr rfl; intro x _; rw [show k + 1 + x = k + (x + 1) by omega]
 
-/-- Calls on the authentication path of layer `ly`. -/
+/-- Calls on the authentication path of layer `ly` (`htHeight ly - 1` climb steps; layer 3's final
+    branch-free top hashes `raw0`/`raw1` are counted in `verifyIdeal`). -/
 def htPathBlocks (ly : Nat) : Nat :=
-  ∑ j ∈ Finset.range (if ly < 3 then htHeight ly - 1 else htHeight 3), (1 + htNodeExtra ly (0 + j))
+  ∑ j ∈ Finset.range (htHeight ly - 1), (1 + htNodeExtra ly (0 + j))
 
 theorem compBlocks_verifyHtLayerM_le (h : Hash) (gd : GoodDigest) (p : ParsedSig) (authTop : Node)
     (ly : Nat) (hly : ly < 4) (curLeft curRight : Node) :
@@ -362,18 +356,18 @@ theorem compBlocks_verifyHtLayerM_le (h : Hash) (gd : GoodDigest) (p : ParsedSig
       rw [compBlocks_bind, compBlocks_htVerifyChainsM, sum_wotsNat_eq_htV hval,
         compBlocks_bind, compBlocks_htLeafHashM]
       by_cases hlt3 : ly < 3
-      · rw [if_pos hlt3, htPathBlocks, if_pos hlt3, compBlocks_bind, compBlocks_htVerifyClimbM]
+      · rw [if_pos hlt3, htPathBlocks, compBlocks_bind, compBlocks_htVerifyClimbM]
         rcases evalWithAnswerFn h (htVerifyClimbM ly _ _ _ _ _ _ _) with ⟨curH, _⟩
         dsimp only; rw [compBlocks_pure]; omega
       · obtain rfl : ly = 3 := by omega
-        rw [if_neg hlt3, htPathBlocks, if_neg hlt3, compBlocks_bind, compBlocks_htVerifyClimbM]
-        rcases evalWithAnswerFn h (htVerifyClimbM 3 _ _ _ _ _ _ _) with ⟨_, finalRaw⟩
+        rw [if_neg hlt3, htPathBlocks, compBlocks_bind, compBlocks_htVerifyClimbM]
+        rcases evalWithAnswerFn h (htVerifyClimbM 3 _ _ _ _ _ _ _) with ⟨curH, _⟩
         dsimp only; rw [compBlocks_pure]
         have key : ∀ a b d : Nat, 1 + (a + (b + (d + 0))) ≤ 1 + a + b + d := by intro a b d; omega
         exact key _ _ _
 
 private theorem htPathBlocks_vals :
-    htPathBlocks 0 = 18 ∧ htPathBlocks 1 = 18 ∧ htPathBlocks 2 = 16 ∧ htPathBlocks 3 = 17 := by decide +kernel
+    htPathBlocks 0 = 22 ∧ htPathBlocks 1 = 21 ∧ htPathBlocks 2 = 19 ∧ htPathBlocks 3 = 18 := by decide +kernel
 
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
     compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS := by
@@ -399,29 +393,32 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (s
         rw [compBlocks_bind]
         have h0 := compBlocks_verifyHtLayerM_le h gd p authTop 0 (by decide) bgsL bgsR
         cases evalWithAnswerFn h (verifyHtLayerM gd p authTop 0 (by decide) bgsL bgsR) with
-        | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, Nat.reduceLT, ↓reduceIte] at h0 ⊢; omega
+        | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS] at h0 ⊢; omega
         | some r0 =>
           rcases r0 with ⟨⟨l0, r0n⟩, _⟩
           dsimp only; rw [compBlocks_bind]
           have h1 := compBlocks_verifyHtLayerM_le h gd p authTop 1 (by decide) l0 r0n
           cases evalWithAnswerFn h (verifyHtLayerM gd p authTop 1 (by decide) l0 r0n) with
-          | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, Nat.reduceLT, ↓reduceIte] at h0 h1 ⊢; omega
+          | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS] at h0 h1 ⊢; omega
           | some r1 =>
             rcases r1 with ⟨⟨l1, r1n⟩, _⟩
             dsimp only; rw [compBlocks_bind]
             have h2 := compBlocks_verifyHtLayerM_le h gd p authTop 2 (by decide) l1 r1n
             cases evalWithAnswerFn h (verifyHtLayerM gd p authTop 2 (by decide) l1 r1n) with
-            | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, Nat.reduceLT, ↓reduceIte] at h0 h1 h2 ⊢; omega
+            | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS] at h0 h1 h2 ⊢; omega
             | some r2 =>
               rcases r2 with ⟨⟨l2, r2n⟩, _⟩
               dsimp only; rw [compBlocks_bind]
               have h3 := compBlocks_verifyHtLayerM_le h gd p authTop 3 (by decide) l2 r2n
               cases evalWithAnswerFn h (verifyHtLayerM gd p authTop 3 (by decide) l2 r2n) with
-              | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, Nat.reduceLT, ↓reduceIte] at h0 h1 h2 h3 ⊢; omega
+              | none => dsimp only; rw [compBlocks_pure]; simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS] at h0 h1 h2 h3 ⊢; omega
               | some r3 =>
-                rcases r3 with ⟨_, finalRaw⟩
-                dsimp only; rw [compBlocks_pure]
-                simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, Nat.reduceLT, ↓reduceIte] at h0 h1 h2 h3 ⊢
+                rcases r3 with ⟨⟨curH, aTop⟩, _⟩
+                dsimp only
+                rw [compBlocks_bind, compBlocks_htNodeHashM, compBlocks_bind, compBlocks_htNodeHashM,
+                  compBlocks_pure]
+                simp only [htV, hp0, hp1, hp2, hp3, htLeafExtra, WOTS_LEAF_BLOCKS, VERIFY_COMPS, htNodeExtra,
+                  htHeight, Nat.reduceSub, Nat.lt_irrefl, ↓reduceIte] at h0 h1 h2 h3 ⊢
                 omega
 
 end ShrincsGolfCandidate.M167_2832.Scheme

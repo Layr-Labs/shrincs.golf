@@ -571,16 +571,20 @@ def htLeafSkipM (skSeed : BitVec 128) (layer tree lf : Nat) (digs : WotsDigits) 
     OracleComp HashSpec (List Node) :=
   htLeafSkipPairsM skSeed layer tree lf digs
 
-/-- Secret-pad leaf (`ht_pad_leaf`, for `lf ≥ htN layer`): 1 PRF call → 2-endpoint `wireWotsLeaf`. -/
-def htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) : OracleComp HashSpec (BitVec 256) := do
-  let prf ← hQuery (wirePrfHt layer tree lf 0 skSeed)
+/-- Method P2 pruned all-pad subtree (`base = idx * 2 ^ (h + 1) ≥ htN layer`):
+    1 PRF call at `(layer, tree, base, 0)` → `htNodeHashM layer tree idx h s0 s1`. -/
+def htPadSubtreeM (skSeed : BitVec 128) (layer tree h idx : Nat) : OracleComp HashSpec (BitVec 256) := do
+  let base := idx * 2 ^ (h + 1)
+  let prf ← hQuery (wirePrfHt layer tree base 0 skSeed)
   let s0 := seedNode (prf.extractLsb' 0 128)
   let s1 := seedNode (prf.extractLsb' 128 128)
-  htLeafHashM layer tree lf [s0, s1]
+  htNodeHashM layer tree idx h s0 s1
 
-/-! ### Upfront L3 Heap (`build_l3_heap`) & Keygen -/
+/-! ### Upfront L3 Heap (`build_l3_heap`, Method P2) & Keygen -/
 
-/-- Level-by-level L3 Merkle heap: `levels[0]` = 512 leaves, ..., `levels[8]` = `[heap[2], heap[3]]`. -/
+/-- Level-by-level L3 Merkle heap: `levels[0]` = 422 real leaves, `levels[k]` padded to even length
+    via Method P2 maximal all-pad subtrees (`[422, 212, 106, 54, 28, 14, 8, 4, 2]`),
+    `levels[8]` = `[topLeft, topRight]`. -/
 structure L3Heap where
   levels : List (List Node)
 
@@ -595,14 +599,12 @@ def L3Heap.authMid (hp : L3Heap) (lf3 : Nat) : List Node :=
     let k := j + 1
     (hp.level k).getD ((lf3 / 2 ^ k) ^^^ 1) 0
 
-/-- Build all 512 leaves of layer 3 (`0..421` WOTS+C leaves, `422..511` pad leaves). -/
+/-- Build all `htN 3 = 422` real leaves of layer 3 (`0..421`, Method P2: no pad leaves). -/
 def buildL3LeavesM (skSeed : BitVec 128) : Nat → List Node → OracleComp HashSpec (List Node)
   | 0, acc => pure acc.reverse
   | rem + 1, acc => do
-      let i := 512 - (rem + 1)
-      let raw ←
-        if i < htN 3 then do let (r, _) ← htLeafM skSeed 3 0 i none; pure r
-        else htPadLeafM skSeed 3 0 i
+      let i := htN 3 - (rem + 1)
+      let (raw, _) ← htLeafM skSeed 3 0 i none
       buildL3LeavesM skSeed rem (merkleNodeOf (htLeafExtra 3) raw :: acc)
 
 /-- Pairwise Merkle reduction at HT layer `3`, tree `0`, height `h`. -/
@@ -613,18 +615,27 @@ def htMerklePairL3M (h : Nat) : Nat → List Node → List Node → OracleComp H
       let ans ← htNodeHashM 3 0 idx h l r
       htMerklePairL3M h (idx + 1) rest (merkleNodeOf (htNodeExtra 3 h) ans :: acc)
 
-/-- Reduce L3 heap through `rem` heights starting at `h` (`rem = 8, h = 0` builds levels `1..8`). -/
-def buildL3LevelsM : Nat → Nat → List Node → List (List Node) → OracleComp HashSpec (List (List Node))
+/-- Reduce L3 heap through `rem` heights starting at `h` (`rem = 8, h = 0` builds levels `1..8`).
+    Method P2: whenever the paired level `nxt` has odd length `m`, appends the maximal all-pad
+    subtree node at `(h, m)` (`base = m * 2 ^ (h + 1)`), keeping every level even. -/
+def buildL3LevelsM (skSeed : BitVec 128) :
+    Nat → Nat → List Node → List (List Node) → OracleComp HashSpec (List (List Node))
   | 0, _, _, acc => pure acc.reverse
   | rem + 1, h, cur, acc => do
       let nxt ← htMerklePairL3M h 0 cur []
-      buildL3LevelsM rem (h + 1) nxt (nxt :: acc)
+      let nxt' ←
+        if nxt.length % 2 = 1 then do
+          let raw ← htPadSubtreeM skSeed 3 0 h nxt.length
+          pure (nxt ++ [merkleNodeOf (htNodeExtra 3 h) raw])
+        else
+          pure nxt
+      buildL3LevelsM skSeed rem (h + 1) nxt' (nxt' :: acc)
 
-/-- Upfront L3 heap (`393,660` comps if `computeRoot = false`; `393,661` comps if `computeRoot = true`). -/
+/-- Upfront L3 heap (`394,592` comps if `computeRoot = false`; `394,593` comps if `computeRoot = true`). -/
 def buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
     OracleComp HashSpec (L3Heap × Option (BitVec 256)) := do
-  let lvl0 ← buildL3LeavesM skSeed 512 []
-  let lvls ← buildL3LevelsM 8 0 lvl0 [lvl0]
+  let lvl0 ← buildL3LeavesM skSeed (htN 3) []
+  let lvls ← buildL3LevelsM skSeed 8 0 lvl0 [lvl0]
   let hp : L3Heap := ⟨lvls⟩
   if computeRoot then do
     let pk ← htNodeHashM 3 0 0 8 hp.topLeft hp.topRight
@@ -632,14 +643,15 @@ def buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
   else
     pure (hp, none)
 
-/-- Ideal key generation (`393,661` compressions): returns low 128 bits of top L3 root hash. -/
+/-- Ideal key generation (`394,593` compressions): returns low 128 bits of top L3 root hash. -/
 def keygenIdeal (sk : SecretKey) : OracleComp HashSpec PublicKey := do
   let (_, pkOpt) ← buildL3HeapM (skSeedOf sk) true
   pure (pkRootOf (pkOpt.getD 0))
 
-/-! ### HT Subtree Computation for Layers `0..2` in `sign` -/
+/-! ### HT Subtree Computation for Layers `0..2` in `sign` (Method P2) -/
 
-/-- Post-order recursive HT subtree (`ht_subtree_node`): skips `precompSib` (reusing `precompNode`),
+/-- Post-order recursive HT subtree (`ht_subtree_node`, Method P2): skips `precompSib` (reusing `precompNode`),
+    prunes maximal all-pad subtrees when `htN layer ≤ base` at height `h + 1`,
     collects `auth` bottom-up (`k = 0 .. h - 1`) and `chains` for `targetLf`. -/
 def htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDigits)
     (precompSib : Nat) (precompNode : Node) :
@@ -647,45 +659,47 @@ def htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDig
   | 0, base => do
       if base = precompSib then
         pure (precompNode, [], none)
-      else if base < htN layer then
-        if base = targetLf then do
-          let (raw, chs) ← htLeafM skSeed layer tree base (some digs)
-          pure (merkleNodeOf (htLeafExtra layer) raw, [], some chs)
-        else do
-          let (raw, _) ← htLeafM skSeed layer tree base none
-          pure (merkleNodeOf (htLeafExtra layer) raw, [], none)
+      else if base = targetLf then do
+        let (raw, chs) ← htLeafM skSeed layer tree base (some digs)
+        pure (merkleNodeOf (htLeafExtra layer) raw, [], some chs)
       else do
-        let raw ← htPadLeafM skSeed layer tree base
+        let (raw, _) ← htLeafM skSeed layer tree base none
         pure (merkleNodeOf (htLeafExtra layer) raw, [], none)
   | h + 1, base => do
-      let half := 2 ^ h
-      let (lNd, lAuth, lCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h base
-      let (rNd, rAuth, rCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h (base + half)
-      let raw ← htNodeHashM layer tree (base / 2 ^ (h + 1)) h lNd rNd
-      let nd := merkleNodeOf (htNodeExtra layer h) raw
-      if base ≤ targetLf ∧ targetLf < base + 2 * half then
-        if targetLf < base + half then
-          pure (nd, lAuth ++ [rNd], lCh)
+      if htN layer ≤ base then do
+        let raw ← htPadSubtreeM skSeed layer tree h (base / 2 ^ (h + 1))
+        pure (merkleNodeOf (htNodeExtra layer h) raw, [], none)
+      else do
+        let half := 2 ^ h
+        let (lNd, lAuth, lCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h base
+        let (rNd, rAuth, rCh) ← htSubtreeM skSeed layer tree targetLf digs precompSib precompNode h (base + half)
+        let raw ← htNodeHashM layer tree (base / 2 ^ (h + 1)) h lNd rNd
+        let nd := merkleNodeOf (htNodeExtra layer h) raw
+        if base ≤ targetLf ∧ targetLf < base + 2 * half then
+          if targetLf < base + half then
+            pure (nd, lAuth ++ [rNd], lCh)
+          else
+            pure (nd, rAuth ++ [lNd], rCh)
         else
-          pure (nd, rAuth ++ [lNd], rCh)
-      else
-        pure (nd, [], none)
+          pure (nd, [], none)
 
-/-- Split `L` WOTS+C chain nodes into `(step1Node, restChains)` using `s1i = step1Idx ly wdigs`. -/
-def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : Node × List Node :=
-  let s1i := step1Idx ly wdigs
-  let s1 := chs.getD s1i 0
-  let rest := (chs.zipIdx).filterMap (fun (nd, c) => if c = s1i then none else some nd)
-  (s1, rest)
+/-- Split `L` WOTS+C chain nodes into `((s1a, s1b), restChains)` using `step1Idx0` / `step1Idx1` (`C = 2`). -/
+def splitStep1Chain (ly : Nat) (wdigs : WotsDigits) (chs : List Node) : (Node × Node) × List Node :=
+  let s1i0 := step1Idx0 ly wdigs
+  let s1i1 := step1Idx1 ly wdigs
+  let s1a := chs.getD s1i0 0
+  let s1b := chs.getD s1i1 0
+  let rest := (chs.zipIdx).filterMap (fun (nd, c) => if c = s1i0 ∨ c = s1i1 then none else some nd)
+  ((s1a, s1b), rest)
 
-/-! ### Ideal Signing (`signIdeal` with `MemoPR` + `REJ_CAP = 19` and `signIdealPlain`) -/
+/-! ### Ideal Signing (`signIdeal` with `MemoPR` + `REJ_CAP = 27` and `signIdealPlain`) -/
 
 /-- Sign one HT layer `ly ∈ 0..3` (PIS-2 skip rule: `searchLoopSkip`, budget `SKIP_K`), returning
     either `none` (layer failed: counter cap `htMaxCtr ly` or skip budget exhausted) or
-    `some (rCtr, auth0Rem, step1Nd, restChains, midAuth, nextLeft, nextRight)`. -/
+    `some (rCtr, auth0Rem, (s1a, s1b), restChains, midAuth, nextLeft, nextRight)`. -/
 def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly : Nat)
     (curLeft curRight : Node) :
-    OracleComp HashSpec (Option (Nat × Nat × Node × List Node × List Node × Node × Node)) := do
+    OracleComp HashSpec (Option (Nat × Nat × (Node × Node) × List Node × List Node × Node × Node)) := do
   let tree := htTree ly gd.posNat
   let lf := gd.htLeafAt ly
   let sib := lf ^^^ 1
@@ -710,12 +724,12 @@ def signHtLayerM (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (ly :
         let (rTop, rAuth, rCh) ← htSubtreeM skSeed ly tree lf wdigs sib auth0 (h - 1) half
         let layerAuth := (if lf < half then lAuth else rAuth) ++ [if lf < half then rTop else lTop]
         let layerChs := (if lf < half then lCh else rCh).getD []
-        let (s1Nd, restChs) := splitStep1Chain ly wdigs layerChs
-        pure (some (ctr, a0Rem, s1Nd, restChs, layerAuth.drop 1, lTop, rTop))
+        let (s1Pair, restChs) := splitStep1Chain ly wdigs layerChs
+        pure (some (ctr, a0Rem, s1Pair, restChs, layerAuth.drop 1, lTop, rTop))
       else do
         let layerChs ← htLeafSkipM skSeed 3 0 lf wdigs
-        let (s1Nd, restChs) := splitStep1Chain 3 wdigs layerChs
-        pure (some (ctr, a0Rem, s1Nd, restChs, l3Heap.authMid lf, 0, 0))
+        let (s1Pair, restChs) := splitStep1Chain 3 wdigs layerChs
+        pure (some (ctr, a0Rem, s1Pair, restChs, l3Heap.authMid lf, 0, 0))
 
 /-- Assemble a `ParsedSig` from the signing outputs of all components. -/
 def mkParsedSig (r : RVal) (rHtList : List Nat) (authTopRem : Nat) (auth0RemList : List Nat)
@@ -737,18 +751,18 @@ def signAttemptM (skSeed : BitVec 128) (l3Heap : L3Heap) (r : RVal) (gd : GoodDi
   let ((bgsL, bgsR), step1Guard, bgsEdges, bgsMerkle) ← bgsSignFtsM skSeed gd
   match ← signHtLayerM skSeed l3Heap gd 0 bgsL bgsR with
   | none => pure (Sum.inl 0)
-  | some (r0, a0, s0, c0, m0, l0, r0n) =>
+  | some (r0, a0, (s0a, s0b), c0, m0, l0, r0n) =>
     match ← signHtLayerM skSeed l3Heap gd 1 l0 r0n with
     | none => pure (Sum.inl 1)
-    | some (r1, a1, s1, c1, m1, l1, r1n) =>
+    | some (r1, a1, (s1a, s1b), c1, m1, l1, r1n) =>
       match ← signHtLayerM skSeed l3Heap gd 2 l1 r1n with
       | none => pure (Sum.inl 2)
-      | some (r2, a2, s2, c2, m2, l2, r2n) =>
+      | some (r2, a2, (s2a, s2b), c2, m2, l2, r2n) =>
         match ← signHtLayerM skSeed l3Heap gd 3 l2 r2n with
         | none => pure (Sum.inl 3)
-        | some (r3, a3, s3, c3, m3, _, _) =>
+        | some (r3, a3, (s3a, s3b), c3, m3, _, _) =>
           let ps := mkParsedSig r [r0, r1, r2, r3] authTopRem [a0, a1, a2, a3]
-            [step1Guard, s0, s1, s2, s3]
+            [step1Guard, s0a, s0b, s1a, s1b, s2a, s2b, s3a, s3b]
             (bgsEdges ++ c0 ++ c1 ++ c2 ++ c3)
             (bgsMerkle ++ m0 ++ m1 ++ m2 ++ m3)
           pure (Sum.inr (encodeSig ps))
@@ -819,14 +833,14 @@ def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig
 def signIdealPlain (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) :=
   signIdealPlainWithFuel M_FTS sk msg
 
-/-! ### Ideal Verification (`verifyIdeal`, exact `2,299` compressions) -/
+/-! ### Ideal Verification (`verifyIdeal`, `≤ 2,298` compressions, branch-free `b_omit_top = 1`) -/
 
-/-- Starting offset in `p.chains` for HT layer `ly`'s non-step-1 chains (`46 + ...`). -/
+/-- Starting offset in `p.chains` for HT layer `ly`'s non-step-1 chains (`46 + ...`, `C = 2`). -/
 def htChainOff : Nat → Nat
   | 0 => 46
-  | 1 => 67
-  | 2 => 88
-  | _ => 107
+  | 1 => 66
+  | 2 => 86
+  | _ => 104
 
 /-- Starting offset in `p.merkle` for HT layer `ly`'s uncarried auth nodes (`4 + ...`). -/
 def htMerkleOff : Nat → Nat
@@ -835,20 +849,22 @@ def htMerkleOff : Nat → Nat
   | 2 => 22
   | _ => 30
 
-/-- Reconstruct all `htL ly` WOTS+C chain endpoints during verification. -/
-def htVerifyChainsM (ly tree lf s1i chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
+/-- Reconstruct all `htL ly` WOTS+C chain endpoints during verification (`C = 2`). -/
+def htVerifyChainsM (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
     Nat → Nat → Nat → List Node → OracleComp HashSpec (List Node)
   | 0, _, _, acc => pure acc.reverse
   | rem + 1, c, off, acc => do
       let (mid, off') :=
-        if c = s1i then
-          (if hly : 1 + ly < N_STEP1 then p.step1 ⟨1 + ly, hly⟩ else 0, off)
+        if c = s1i0 then
+          (if hly : 1 + 2 * ly < N_STEP1 then p.step1 ⟨1 + 2 * ly, hly⟩ else 0, off)
+        else if c = s1i1 then
+          (if hly : 2 + 2 * ly < N_STEP1 then p.step1 ⟨2 + 2 * ly, hly⟩ else 0, off)
         else
           (if h : off < N_CHAINS then p.chains ⟨off, h⟩ else 0, off + 1)
       let d := wotsNat wdigs c
       let pre := (htW ly - 1) - d
       let e ← htChainM ly tree lf c pre d mid
-      htVerifyChainsM ly tree lf s1i chainOff wdigs p rem (c + 1) off' (e :: acc)
+      htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem (c + 1) off' (e :: acc)
 
 /-- Climb `rem` hashed levels of an HT Merkle tree (`wireH`), returning `(curMerkle, lastRaw)`. -/
 def htVerifyClimbM (ly tree : Nat) (authList : List Node) :
@@ -861,8 +877,10 @@ def htVerifyClimbM (ly tree : Nat) (authList : List Node) :
       let hv ← htNodeHashM ly tree (idx / 2) k left right
       htVerifyClimbM ly tree authList rem (k + 1) (idx / 2) (merkleNodeOf (htNodeExtra ly k) hv) hv
 
-/-- Verify HT layer `ly ∈ 0..3` (for `ly < 3`, returns merged `(nextLeft, nextRight)`; for `ly = 3`,
-    returns final 256-bit root hash). -/
+/-- Verify HT layer `ly ∈ 0..3`:
+    - for `ly < 3`, climbs `h - 1` steps and returns `some (pair, 0)` with merged `(nextLeft, nextRight)`;
+    - for `ly = 3`, climbs 8 steps (`k = 0..7`) and returns `some ((curH, authTop), 0)` for branch-free
+      `b_omit_top = 1` top-root verification in `verifyIdeal`. -/
 def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat) (hly : ly < 4)
     (curLeft curRight : Node) : OracleComp HashSpec (Option ((Node × Node) × BitVec 256)) := do
   let tree := htTree ly gd.posNat
@@ -875,8 +893,9 @@ def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat)
       match auth0Reconstruct ly (p.auth0Rem ⟨ly, hly⟩) tDec with
       | none => pure none
       | some auth0 => do
-          let s1i := step1Idx ly wdigs
-          let ends ← htVerifyChainsM ly tree lf s1i (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
+          let s1i0 := step1Idx0 ly wdigs
+          let s1i1 := step1Idx1 ly wdigs
+          let ends ← htVerifyChainsM ly tree lf s1i0 s1i1 (htChainOff ly) wdigs p (htL ly) 0 (htChainOff ly) []
           let leafRaw ← htLeafHashM ly tree lf ends
           let leafM := merkleNodeOf (htLeafExtra ly) leafRaw
           if ly < 3 then do
@@ -891,11 +910,11 @@ def verifyHtLayerM (gd : GoodDigest) (p : ParsedSig) (authTop : Node) (ly : Nat)
             pure (some (pair, 0))
           else do
             let midAuth := sliceMerkle p (htMerkleOff 3) 7
-            let authList := auth0 :: midAuth ++ [authTop]
-            let (_, finalRaw) ← htVerifyClimbM 3 0 authList 9 0 lf leafM 0
-            pure (some ((0, 0), finalRaw))
+            let authList := auth0 :: midAuth
+            let (curH, _) ← htVerifyClimbM 3 0 authList 8 0 lf leafM 0
+            pure (some ((curH, authTop), 0))
 
-/-- Ideal verification algorithm (`verifyIdeal`, bit-exact with `wave3_ref.c`, `≤ 2,299` blocks). -/
+/-- Ideal verification algorithm (`verifyIdeal`, branch-free `b_omit_top = 1`, `≤ 2,298` blocks). -/
 def verifyIdeal (pk : PublicKey) (msg : Message) (sig : Sig) : OracleComp HashSpec Bool := do
   match decodeSig sig with
   | none => pure false
@@ -919,6 +938,13 @@ def verifyIdeal (pk : PublicKey) (msg : Message) (sig : Sig) : OracleComp HashSp
                   | some ((l2, r2), _) =>
                     match ← verifyHtLayerM gd p authTop 3 (by decide) l2 r2 with
                     | none => pure false
-                    | some (_, finalRaw) => pure (pkRootOf finalRaw == pk)
+                    | some ((curH, aTop), _) => do
+                        let topBit := (gd.lf3.val / 256) % 2
+                        let raw0 ← htNodeHashM 3 0 0 8
+                          (if topBit = 0 then curH else aTop) (if topBit = 0 then aTop else curH)
+                        let aTop1 := aTop ||| 1#129
+                        let raw1 ← htNodeHashM 3 0 0 8
+                          (if topBit = 0 then curH else aTop1) (if topBit = 0 then aTop1 else curH)
+                        pure (pkRootOf raw0 == pk || pkRootOf raw1 == pk)
 
 end ShrincsGolfCandidate.M167_2832.Scheme

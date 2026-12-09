@@ -67,24 +67,10 @@ theorem auth0_join (l : Nat) {x : Node} (hx : InMerkle x) : auth0Join l (auth0St
   unfold auth0Join auth0Strip
   dsimp only
   rw [Nat.div_add_mod', if_pos (show x.toNat < MERKLE_RADIX from hx), BitVec.ofNat_toNat, BitVec.setWidth_eq]
-theorem authTop_join {x : Node} (hx : InMerkle x) :
-    authTopJoin (authTopStrip x).1 (authTopStrip x).2 (x.toNat / 2 ^ mBit 3 1 / HMSG_T % K_TOP) = some (x.toNat / 2 ^ mBit 3 1) := by
+theorem authTop_join {x : Node} (hx : InMerkle x) : authTopJoin (authTopStrip x).1 (authTopStrip x).2 = some (x.toNat / 2 ^ mBit 3 1) := by
   unfold authTopJoin authTopStrip
   dsimp only
-  have e1 : K_TOP * (x.toNat / 2 ^ mBit 3 1 / (K_TOP * HMSG_T)) + x.toNat / 2 ^ mBit 3 1 / HMSG_T % K_TOP = x.toNat / 2 ^ mBit 3 1 / HMSG_T := by
-    rw [Nat.mul_comm K_TOP HMSG_T, ← Nat.div_div_eq_div_mul, Nat.div_add_mod]
-  rw [e1, Nat.div_add_mod', if_pos ((Nat.div_mul_le_self _ _).trans_lt hx)]
-theorem authTopJoin_mono {rem carry b1 b2 v : Nat} (hle : b1 ≤ b2) (h : authTopJoin rem carry b2 = some v) :
-    ∃ v1, authTopJoin rem carry b1 = some v1 := by
-  unfold authTopJoin at h ⊢
-  dsimp only at h ⊢
-  split_ifs at h with hv
-  have hle' : ((K_TOP * rem + b1) * HMSG_T + carry) * 2 ^ mBit 3 1 ≤ ((K_TOP * rem + b2) * HMSG_T + carry) * 2 ^ mBit 3 1 :=
-    Nat.mul_le_mul_right _ (Nat.add_le_add_right (Nat.mul_le_mul_right _ (Nat.add_le_add_left hle _)) _)
-  rw [if_pos (lt_of_le_of_lt hle' hv)]
-  exact ⟨_, rfl⟩
-theorem authTop_join_zero {x : Node} (hx : InMerkle x) : ∃ v, authTopJoin (authTopStrip x).1 (authTopStrip x).2 0 = some v :=
-  authTopJoin_mono (Nat.zero_le _) (authTop_join hx)
+  rw [Nat.div_add_mod', if_pos ((Nat.div_mul_le_self _ _).trans_lt hx)]
 theorem topJoin_fwd {x cur : Node} (ha : agree (mBit 3 1) cur x = true) : topJoin (x.toNat / 2 ^ mBit 3 1) cur = x := by
   have e : cur.toNat % 2 ^ mBit 3 1 = x.toNat % 2 ^ mBit 3 1 := beq_iff_eq.1 ha
   unfold topJoin; rw [e, Nat.div_add_mod', BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -92,7 +78,7 @@ theorem auth0_rem {l : Nat} (hl : l < 4) {x : Node} (hx : InMerkle x) : (auth0St
   have h : ∀ l < 4, MERKLE_RADIX ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ 104) := by decide +kernel
   exact Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx (h l hl))
 theorem authTop_rem {x : Node} (hx : InMerkle x) : (authTopStrip x).1 < AUTH_TOP_HI * 2 ^ 80 := by
-  have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (K_TOP * HMSG_T * (AUTH_TOP_HI * 2 ^ 80)) := by decide +kernel
+  have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (HMSG_T * (AUTH_TOP_HI * 2 ^ 80)) := by decide +kernel
   exact Nat.div_lt_of_lt_mul (Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx h))
 
 end ShrincsGolfCandidate.S2769.Corr

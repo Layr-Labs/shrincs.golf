@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (hro : RodataAt s) (hsig : SigInMem s p)
-    (hgd : DigestInMem s gd) (hsl : SlotsInMem s gd.pos p) (hdig : ∀ j, p.hi j < 140) (hnon : p.non 4 < 128) (hsp : StackOK s 144) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
+    (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hdig : ∀ j, p.hi j < 138) (hnon : p.non 4 < 128) (hsp : StackOK s 144) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     SimRun verifyImage s (ftsVerifyM gd p) 31000 (fun t r c =>
       Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] ∧ NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2 ∧
       Cost c 30000 600) := by

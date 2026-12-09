@@ -888,8 +888,8 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
 theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   intro s hpc seed gd r ow src dst tops act hr how hro hgd hseed hds hbuf htops hsp hhi ha0 ha1 ha2 ha3 ha4
   have hposl : gd.pos.nat < 2 ^ 40 := by
-    have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 960 := gd.pos.lf1.isLt
-    have h2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt; have h3 : gd.pos.lf3.val < 416 := gd.pos.lf3.isLt
+    have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 992 := gd.pos.lf1.isLt
+    have h2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt; have h3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
     unfold HTPos.nat; omega
   have hr2 : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hs8, hs0, -⟩ := hsp
@@ -897,10 +897,10 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   have hU0 : 1 ≤ gd.pos.U := Nat.one_le_two_pow
   have hn : nOwners gd.pos.U r ≤ 512 ∧ (r = 0 → nOwners gd.pos.U r ≤ 64) := by unfold nOwners; split_ifs <;> omega
   have hw : r < 15 → ∀ d, (gd.ch.digits r).getD d 0 ≤ cap r d := fun hr d => by
-    rw [Choice.digits, dif_pos hr]
-    have hk : (gd.ch.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
-    obtain ⟨_, _, h⟩ := words_spec r hr (digitsOf r (gd.ch.wd ⟨r, hr⟩).val) (by rw [digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; exact List.getElem_mem hk)
-    by_cases hd : d < (digitsOf r (gd.ch.wd ⟨r, hr⟩).val).length
+    rw [CodeW.Choice.digits, dif_pos hr]
+    have hk : (gd.ch.wd ⟨r, hr⟩).val < (CodeW.words r).length := by rw [CodeW.words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
+    obtain ⟨_, _, h⟩ := CodeW.words_spec r hr (CodeW.digitsOf r (gd.ch.wd ⟨r, hr⟩).val) (by rw [CodeW.digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; exact List.getElem_mem hk)
+    by_cases hd : d < (CodeW.digitsOf r (gd.ch.wd ⟨r, hr⟩).val).length
     · exact h d hd
     · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
   have hd1 : 64 * ow + 64 ≤ 0x8000 ∧ 64 * ow % 8 = 0 := by omega
@@ -910,7 +910,7 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   have ok : o.Ok := {
     r := hr, F8 := by change F % 8 = 0; omega, F0 := by change _ ≤ F; omega, F1 := by change F + 144 ≤ _; omega
     d8 := by change (dst + _) % 8 = 0; omega, d0 := by change _ ≤ dst + _; omega, d1 := by change dst + _ + 64 ≤ _; omega
-    lf := by change gd.ch.leaf r < 2 ^ roundL r; rw [Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt, ds := hw hr }
+    lf := by change gd.ch.leaf r < 2 ^ roundL r; rw [CodeW.Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt, ds := hw hr }
   have hrun := owner_run (o := o) (src := src) (tops := tops) (seed := seed) ok hpc (lt_of_lt_of_le how hn.1) hposl h2 ha0 ha1 ha2 ha3 ha4
     hgd.pos (by have h := hro (89 + r) (by omega); rw [show RODATA_LO + 8 * (89 + r) = 0xfffd38 + 8 * r by omega] at h; exact h)
     (fun d hd => by have h := hds d hd; rw [bv_ofNat_add] at h; exact h) hseed (by omega) (by omega) (by omega) (by change dst + _ + 64 ≤ _ ∨ _ ≤ dst + _; omega) (by

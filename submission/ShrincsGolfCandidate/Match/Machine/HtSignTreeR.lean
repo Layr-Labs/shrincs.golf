@@ -235,9 +235,9 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
   have hl4 : l < 4 := by omega
   have hl5 : l + 1 < 4 := by omega
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hS : RO_MS = 0xffe8f0 := rfl
+  have hS : RO_MS = 0xffe7f0 := rfl
   have hM : MS_STATE = 0x110000 := rfl
-  have hE : MS_TAB_END = 0xd96000 := rfl
+  have hE : MS_TAB_END = 0xdd3000 := rfl
   have hB : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨hlo, hhi, _⟩ := hF.num
   have hf8 := hF.f8
@@ -282,7 +282,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
     (meta_of_ro e2.ro hl4) (by rw [eM _ hl4]; omega) (by rw [x2, eM _ hl4]; omega) (by rw [eM _ hl4]; omega)
     (e2.ms l (by omega)) (by rw [eT]; omega) (by rw [x2, eT]; omega) (by rw [eT]; omega) e2.seed
     (by rw [wt.lf]; exact hxN) wt.mer (node_frame (a := 0x1360) M2 wt.nd (by decide) (by rng; omega)) (coefB_frame M2 (wt.co hl) (by rng; omega))
-    hlfN (by rw [wt.lf]; exact hne) (wdigs_frame M2 wt.got.wd hL (by rng; omega)) (digs_lt hl4 wt.got.ok) (by unfold StackMS; rw [x2]; omega)
+    hlfN (by rw [wt.lf]; exact hne) (wdigs_frame M2 wt.got.wd hL (by rng; omega)) wt.got.lt (by unfold StackMS; rw [x2]; omega)
     v10 v11 v12 (by rw [v13, wt.lf]) v14 v15 v16
   have hrun := (hrun.inv (treeU_inv seed hl4 _ pre ds (by rw [wt.lf]; exact hxN) _ _ cr)).map (treeRes gd.pos l ctr cr)
   generalize trCyc l + msCyc l + PC * mTop l = T at *
@@ -292,7 +292,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
   simp only [uMem, List.cons_append, List.nil_append, ADDR_UB, stk, x2, show ADDR_HT_HEAP.toNat = 0x100000 from rfl] at m3
   have l3 := LR.keep l2 r3 (by decide)
   have R3 : RegsPreserved allClob s t3' := R2.trans r3 (fun _ h => h) (by decide)
-  have M3 : MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x4900, 0x49b8), (0x1600, 0x19c0), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4100, 0x4228), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
+  have M3 : MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x4900, 0x49b8), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
       (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F)] s t3' := fun a ha => by
     rngat ha
     rw [m3 a (by rng; omega), M2 a (by rng; omega)]
@@ -331,7 +331,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
     simp only [hmA] at M7 m6
     refine ⟨3 + 4 + k + 4, 3 + 4 + k + 4, t7, by omega, ((s4.trans s5).trans s6).trans s7,
       (((R3.trans r4 (fun _ h => h) (by decide)).trans r5 (fun _ h => h) (by decide)).trans pp.regs (fun _ h => h) (by decide)).trans r7 (fun _ h => h) (by decide), fun a ha => ?_,
-      cost_mono (cost_pre (cost_add hc (cost_st _ _))) (by omega) le_rfl, p7, LR.keep l6 r7 (by decide), ⟨?_, wdigs_frame M7 hwd hLu (by rng; omega), acc_word hl5 (hacc q a hq)⟩,
+      cost_mono (cost_pre (cost_add hc (cost_st _ _))) (by omega) le_rfl, p7, LR.keep l6 r7 (by decide), ⟨?_, wdigs_frame M7 hwd hLu (by rng; omega), digs_lt hl5 (acc_word hl5 (hacc q a hq))⟩,
       ⟨?_, ?_, ?_, fun c hc => ?_, fun j hj => ?_⟩, ?_, ⟨?_, ?_⟩, fit_both hpair.fit⟩
     · simp only [treeR, uMem, List.cons_append, List.nil_append, ADDR_UB, hmA] at ha
       rngat ha

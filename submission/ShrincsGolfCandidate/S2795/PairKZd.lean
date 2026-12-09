@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairKZc
 /-! # Round 0 of the pair table, kernel program: product tables (`PairKZd.lean`) -/
 namespace P512Z
-open P512S hiding cm w2
+open P512S hiding cm
 open Finset PowerSeries P512P P512K
 open P512G hiding cond_ble an_eq g2
 open scoped Nat

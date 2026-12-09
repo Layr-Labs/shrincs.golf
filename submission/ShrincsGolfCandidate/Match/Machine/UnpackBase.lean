@@ -102,7 +102,7 @@ theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig
     apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [readBuffer_getLsbD u 80 S_BYTES b hb, readBuffer_getLsbD t 80 S_BYTES b hb]
     unfold MachineState.getByte
-    have hb' : b < 8 * 2761 := hb
+    have hb' : b < 8 * 2760 := hb
     rw [hm _ fun r hr => by
       rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]
       have := hrs r hr; omega]
@@ -131,12 +131,12 @@ theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig
 
 /-! ### Bytes of the signature -/
 
-theorem rb_num {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) (j n : Nat) (hj : j + n ≤ 2761) :
+theorem rb_num {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) (j n : Nat) (hj : j + n ≤ 2760) :
     (readBuffer t (80 + j) n).toNat = sig.toNat / 2 ^ (8 * j) % 2 ^ (8 * n) := by
   apply Nat.eq_of_testBit_eq; intro i
   rw [Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, BitVec.testBit_toNat, BitVec.testBit_toNat]
   by_cases hi : i < 8 * n
-  · rw [← h, readBuffer_getLsbD t (80 + j) n i hi, readBuffer_getLsbD t 80 S_BYTES (i + 8 * j) (by show _ < 8 * 2761; omega), decide_eq_true hi, Bool.true_and,
+  · rw [← h, readBuffer_getLsbD t (80 + j) n i hi, readBuffer_getLsbD t 80 S_BYTES (i + 8 * j) (by show _ < 8 * 2760; omega), decide_eq_true hi, Bool.true_and,
       show 80 + (i + 8 * j) / 8 = 80 + j + i / 8 by omega, show (i + 8 * j) % 8 = i % 8 by omega]
   · rw [BitVec.getLsbD_of_ge _ _ (by omega), decide_eq_false hi, Bool.false_and]
 
@@ -147,7 +147,7 @@ theorem byt_lt (sig : Sig) (j n : Nat) : byt sig j n < 2 ^ (8 * n) := Nat.mod_lt
 /-! ### Calls -/
 
 theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p n : Nat)
-    (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2841) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
+    (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2840) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
     ∃ t, Go (5 + 6 * n) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) n) ∧ RegsPreserved loadLeBytesClob s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, h1, h2, h3, h4, h5⟩ := loadLeBytes_spec codeAt_VF_load_le_bytes s hpc (BitVec.ofNat 64 p) n hn1 hn8
@@ -156,7 +156,7 @@ theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Si
   rw [h3, bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) n (by omega), show 80 + (p - 80) = p by omega]
 
 theorem call_l15 (s : MachineState) (hpc : s.pc = VF_PC_load_le_15) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
-    (hj : 80 ≤ p ∧ p + 15 ≤ 2841) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
+    (hj : 80 ≤ p ∧ p + 15 ≤ 2840) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
     ∃ t, Go 43 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 15 % 2 ^ 64) ∧
       t.getReg .x11 = BitVec.ofNat 64 (byt sig (p - 80) 15 / 2 ^ 64) ∧ RegsPreserved loadLe15Clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, h1, h2, h3, h4, h5, h6⟩ := loadLe15_spec codeAt_VF_load_le_15 s hpc (BitVec.ofNat 64 p)

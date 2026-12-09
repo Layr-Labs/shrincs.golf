@@ -154,7 +154,7 @@ theorem keep_run : KeepSpec := by
     rw [M14 a (by rng; omega), m0 a (by rng; omega)]
   have M' := M
   unfold keepR at M'
-  refine ⟨t4, _, ?_, (((s0.trans s1).trans s2).trans s3).trans s4, p4, ?_, ⟨⟨?_, wdigs_frame M' hg.wd hL (by rng; omega), hg.ok⟩, hs.lf, hs.mer, node_frame (a := 0x1360) M14 n0 (by decide) (by rng; omega),
+  refine ⟨t4, _, ?_, (((s0.trans s1).trans s2).trans s3).trans s4, p4, ?_, ⟨⟨?_, wdigs_frame M' hg.wd hL (by rng; omega), hg.lt⟩, hs.lf, hs.mer, node_frame (a := 0x1360) M14 n0 (by decide) (by rng; omega),
     fun h3 => ?_, w2_frame hl M' hs.rem (by rng; omega), hpt.frame M' (by omega) (by rng; omega), ?_, ?_, ?_, ?_⟩, R4.mono (by decide), M⟩
   · decide
   · exact ⟨(R4 _ (by decide)).trans hs.lr.x2, v20, (R4 _ (by decide)).trans hs.lr.x21, (R4 _ (by decide)).trans hs.lr.x22, (R4 _ (by decide)).trans hs.lr.x23, (R4 _ (by decide)).trans hs.lr.x25,

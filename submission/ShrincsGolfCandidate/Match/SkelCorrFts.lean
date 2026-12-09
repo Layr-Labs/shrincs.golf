@@ -136,7 +136,7 @@ theorem climb_fwd {pos r ow lf : Nat} {ds : List Nat} (hds : ∀ d < roundL r, d
 def eOff (n : Nat) : Nat := min (ftsEdgeOff n) 46
 theorem eOff_eq : ∀ r < 15, ftsEdgeOff r = eOff r := by decide
 theorem edgeOff_succ : ∀ r < 15, eOff (r + 1) = eOff r + roundL r := by decide
-theorem roundL_pos (r : Nat) : 1 ≤ roundL r := by unfold S2795.roundL; split_ifs <;> decide
+theorem roundL_pos (r : Nat) : 1 ≤ roundL r := by unfold CodeW.roundL; split_ifs <;> decide
 theorem U_pos (p : HTPos) : 0 < p.U := Nat.two_pow_pos _
 
 /-- Leaves of an owner: node, and the guard value that is sent. -/
@@ -171,7 +171,7 @@ theorem rounds_succ (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r < 15
       let o := own h seed gd r tops (gd.owner r)
       let R := evalWithAnswerFn h (ftsRoundsM seed gd r (nextTops h seed gd r tops))
       (R.1, if r = 14 then o.2.1 else R.2.1, R.2.2 ++ o.2.2) := by
-  have ho : gd.owner r < nOwners gd.pos.U r := S2795.Red.owner_lt_nOwners (U_pos _) gd.ch r hr
+  have ho : gd.owner r < nOwners gd.pos.U r := S2769.owner_lt_nOwners (U_pos _) gd.ch r hr
   have e : evalWithAnswerFn h (seqM (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) =
       (List.range (nOwners gd.pos.U r)).map (own h seed gd r tops) := eval_seqM_range h _ _
   rw [ftsRoundsM]
@@ -179,7 +179,7 @@ theorem rounds_succ (seed : BitVec 128) (gd : GoodDigest) {r : Nat} (hr : r < 15
   rw [getD_map_range _ _ ho, List.map_map]; rfl
 
 theorem own_length (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) (ow : Nat) : (own h seed gd r tops ow).2.2.length = roundL r := by
-  rw [own, eval_owner]; exact climb_length h _ (S2795.Red.leaf_lt gd.ch r) _ le_rfl _
+  rw [own, eval_owner]; exact climb_length h _ (S2769.leaf_lt gd.ch r) _ le_rfl _
 theorem rounds_length (seed : BitVec 128) (gd : GoodDigest) : ∀ n ≤ 15, ∀ tops, (evalWithAnswerFn h (ftsRoundsM seed gd n tops)).2.2.length = eOff n
   | 0, _, _ => rfl
   | r + 1, hr, tops => by
@@ -195,8 +195,8 @@ theorem rounds_fwd (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) : ∀ 
   | 0, _, tops, t, ht, _, _ => ht (by decide)
   | r + 1, hr, tops, t, ht, hg, he => by
     have hr' : r < 15 := hr
-    have ho : gd.owner r < nOwners gd.pos.U r := S2795.Red.owner_lt_nOwners (U_pos _) gd.ch r hr'
-    have hlf := S2795.Red.leaf_lt gd.ch r
+    have ho : gd.owner r < nOwners gd.pos.U r := S2769.owner_lt_nOwners (U_pos _) gd.ch r hr'
+    have hlf := S2769.leaf_lt gd.ch r
     have hL := rounds_length h seed gd r (by omega) (nextTops h seed gd r tops)
     rw [rounds_succ h seed gd hr'] at hg he ⊢
     rw [edgeOff_succ r hr'] at he
@@ -221,11 +221,11 @@ theorem rounds_fwd (seed : BitVec 128) (gd : GoodDigest) (sg : ParsedSig) : ∀ 
       · rw [leaf_merge h seed tops _ h14 hlf, ht (by omega)]
         simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
         have : gd.owner (r + 1) = child r (gd.owner r) (gd.ch.leaf r) := by
-          unfold GoodDigest.owner S2795.Choice.leaf; rw [S2795.owner, dif_pos hr', dif_pos hr']
+          unfold GoodDigest.owner CodeW.Choice.leaf; rw [CodeW.owner, dif_pos hr', dif_pos hr']
         rw [this]
     rw [hleaf]
     obtain ⟨d, hd⟩ : ∃ d, roundL r = d + 1 := ⟨roundL r - 1, by have := roundL_pos r; omega⟩
-    have hc := climb_fwd h (pos := gd.pos.nat) (ow := gd.owner r) (ds := gd.ch.digits r) (fun d _ => S2795.Red.digit_le gd.ch hr' d) hlf
+    have hc := climb_fwd h (pos := gd.pos.nat) (ow := gd.owner r) (ds := gd.ch.digits r) (fun d _ => S2769.digit_le gd.ch hr' d) hlf
       (fun d => sg.chainLike (1 + ftsEdgeOff r + d)) d (by omega) ((lvs h seed gd.pos.nat r (gd.owner r) tops ((gd.ch.digits r).getD 2 0)).map Prod.fst)
       (fun j hj => by rw [hed j (by omega), own, eval_owner, hd])
     rw [← hd, Nat.sub_self, pow_zero, Nat.div_one] at hc

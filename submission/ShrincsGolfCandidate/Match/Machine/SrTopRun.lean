@@ -155,7 +155,7 @@ theorem spk {v : Word} {F k l : Nat} (h : v = BitVec.ofNat 64 (F + 144)) (_ : F 
 
 /-- **Entry of `ms_search`**, to `m1_look` at the root. -/
 theorem entryS (hc : CodeAt image b CODE_ms_search) (hT : TabOK T) {s : MachineState} (hpc : s.pc = ad b 0) (P : Pre T s) :
-    ∃ t, Stp image b 1373213 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
+    ∃ t, Stp image b 1364893 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
       Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
   obtain ⟨F8, F0, F1⟩ := hT.F
   obtain ⟨b8, b1⟩ := hT.tb
@@ -211,7 +211,7 @@ theorem entryS (hc : CodeAt image b CODE_ms_search) (hT : TabOK T) {s : MachineS
   rw [ad8] at e21 e23
   obtain ⟨s3, h3, z3, o3⟩ := z1S hc 12287 (a := 0x110000) h2.pc e5 e6 (by decide) (by decide)
   obtain ⟨s4, h4, f5, f6, m4⟩ := tZ2 hc s3 h3.pc
-  obtain ⟨s5, h5, z5, o5⟩ := z3S hc 133631 (a := srTabLo) h4.pc f5 f6 (by decide) (by decide)
+  obtain ⟨s5, h5, z5, o5⟩ := z3S hc 132799 (a := srTabLo) h4.pc f5 f6 (by decide) (by decide)
   obtain ⟨s6, h6, g8, g24, m6⟩ := tL hc s5 h5.pc
   have kk : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23, .x9], s6.getReg r = s2.getReg r := fun r hr => by
     have n1 : r ∉ [Reg.x8, .x24] := by revert r; decide

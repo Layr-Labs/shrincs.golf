@@ -1,5 +1,9 @@
 import ShrincsGolfCandidate.S2795.PairES1
-/-! # Second moments (`PairES2.lean`) -/
+import ShrincsGolfCandidate.S2795.PairEJ3
+set_option Elab.async false
+/-! # Second moments (`PairES2.lean`)
+
+Imports `PairEJ3` only so that the two never build at once (memory, `check-cost.md` section 2). -/
 /-! Checked tables (made by gen.py) -/
 namespace P512G
 set_option maxRecDepth 1000000

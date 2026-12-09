@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentCapSign
+import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.RedPkD2
 import ShrincsGolfCandidate.S2795.RedDetMain
 import ShrincsGolfCandidate.S2795.BudF
@@ -85,7 +86,10 @@ noncomputable def joinS (a : Free → TimeN → BitVec 256) (b : Low → TimeN �
 theorem joinS_self (sr : SrchTab) : joinS (fun x => sr x.1) (fun x => sr x.1) = sr := by funext x; unfold joinS; split_ifs <;> rfl
 theorem joinS_free (a : Free → TimeN → BitVec 256) (b : Low → TimeN → BitVec 256) {x : STree} (h : x.up = none) : joinS a b x = a ⟨x, h⟩ := dif_pos h
 theorem joinS_low (a : Free → TimeN → BitVec 256) (b : Low → TimeN → BitVec 256) {x : STree} (h : ¬ x.up = none) : joinS a b x = b ⟨x, h⟩ := dif_neg h
-theorem sub_low (w : WotsLeaf) : ¬ w.sub.up = none := by rw [up_sub]; exact Option.some_ne_none _
+theorem sub_low {w : WotsLeaf} (h : w.l.val ≠ 0) : ¬ w.sub.up = none := by rw [up_sub h]; exact Option.some_ne_none _
+/-- At 2,760 every leaf, also of layer 0, has its search below it (`sub_up`): no counter table is read. -/
+theorem sub_low' (w : WotsLeaf) : ¬ w.sub.up = none := by rw [sub_up w]; exact Option.some_ne_none _
+theorem wordsOf_eq (sr : SrchTab) (raw : CtrTab) (f : WotsLeaf) : wordsOf sr raw f = (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds) := rfl
 theorem l3_join (a : Free → TimeN → BitVec 256) (b b' : Low → TimeN → BitVec 256) : l3CarryOf (joinS a b) = l3CarryOf (joinS a b') := by
   unfold l3CarryOf; rw [joinS_free a b up_top, joinS_free a b' up_top]
 
@@ -100,8 +104,11 @@ theorem pr_comp {A B : Type} [Finite A] [Fintype (A → BitVec 256)] [Fintype (B
   exact pr_part ((Equiv.piEquivPiSubtypeProd (fun x => x ∈ Set.range e) fun _ => BitVec 256).trans
     (Equiv.prodCongr (Equiv.arrowCongr (Equiv.ofInjective e he).symm (Equiv.refl (BitVec 256))) (Equiv.refl _))) P
 
-theorem unsent_pr (w : WotsLeaf) [Fintype (TimeN → BitVec 256)] : pr (fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none) ≤ pF w.l.val :=
-  (pr_unif (A := TimeN → BitVec 256) _).symm.le.trans (unsent_le w)
+/-- Failure of the search below any leaf, layer 0 too. -/
+theorem unsent_pr_all (w : WotsLeaf) [Fintype (TimeN → BitVec 256)] : pr (fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none) ≤ pF w.l.val :=
+  (pr_unif (A := TimeN → BitVec 256) _).symm.le.trans (Leak.unsent_le_all w)
+theorem unsent_pr (w : WotsLeaf) (_h0 : w.l.val ≠ 0) [Fintype (TimeN → BitVec 256)] : pr (fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none) ≤ pF w.l.val :=
+  unsent_pr_all w
 
 section
 variable (D : Finset Query) (a : Free → TimeN → BitVec 256)
@@ -117,18 +124,19 @@ def ownH (w : WotsLeaf) : Hi D → Prop
 
 theorem reads_H {w : WotsLeaf} {g g' : Hi D → BitVec 256} (h : ∀ x, ownH D w x → g x = g' x) : wordsH D a g w = wordsH D a g' w := by
   unfold wordsH
-  rw [SignU.wordsOf_up, SignU.wordsOf_up, joinS_low _ _ (sub_low w), joinS_low _ _ (sub_low w)]
-  have e : (fun i => g (.inl (⟨w.sub, sub_low w⟩, i))) = fun i => g' (.inl (⟨w.sub, sub_low w⟩, i)) := funext fun i => h (.inl (⟨w.sub, sub_low w⟩, i)) (up_sub w)
+  rw [wordsOf_eq, wordsOf_eq, joinS_low _ _ (sub_low' w), joinS_low _ _ (sub_low' w)]
+  have e : (fun i => g (.inl (⟨w.sub, sub_low' w⟩, i))) = fun i => g' (.inl (⟨w.sub, sub_low' w⟩, i)) := funext fun i => h (.inl (⟨w.sub, sub_low' w⟩, i)) (sub_up w)
   rw [e]
 
+/-- **Failure of one leaf**, layer 0 too: the search below it (`Leak.unsent_le_all`). -/
 theorem fail_H [Fintype Low] [Fintype WotsLeaf] (w : WotsLeaf) : pr (fun g : Hi D → BitVec 256 => wordsH D a g w = none) ≤ pF w.l.val := by
   have : Finite (TimeN → BitVec 256) := by have := finite_bitVec256; infer_instance
   let F : Fintype (TimeN → BitVec 256) := Fintype.ofFinite _
-  have e := pr_comp (A := Hi D) (fun i : TimeN => .inl (⟨w.sub, sub_low w⟩, i)) (fun i j e => (Prod.ext_iff.1 (Sum.inl.inj e)).2) fun f => pairU (skipOK w.l.val) (stream f) w = none
-  refine le_trans (le_of_eq ?_) (e.le.trans (unsent_pr w))
+  have e := pr_comp (A := Hi D) (fun i : TimeN => .inl (⟨w.sub, sub_low' w⟩, i)) (fun i j e => (Prod.ext_iff.1 (Sum.inl.inj e)).2) fun f => pairU (skipOK w.l.val) (stream f) w = none
+  refine le_trans (le_of_eq ?_) (e.le.trans (unsent_pr_all w))
   refine congrArg pr (funext fun g => propext ?_)
   unfold wordsH
-  rw [SignU.wordsOf_up, joinS_low _ _ (sub_low w), Option.map_eq_none_iff, ← Option.not_isSome_iff_eq_none, wordU_isSome, Option.not_isSome_iff_eq_none]
+  rw [wordsOf_eq, joinS_low _ _ (sub_low' w), Option.map_eq_none_iff, ← Option.not_isSome_iff_eq_none, wordU_isSome, Option.not_isSome_iff_eq_none]
 end
 
 section
@@ -156,7 +164,7 @@ theorem words_hi (t : HTab) (g : D → BitVec 256) : wordsH D (fun x => t.sr x.1
   congrArg (fun s => wordsOf s fun w c => t (.wots w c)) (joinS_self t.sr)
 
 /-- A message without a signature means a full cap or no good trial. -/
-theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (t : HTab) (g : D → BitVec 256) (hT : TreesOk t.sr) (m : Message)
+theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Hash), SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base) (t : HTab) (g : D → BitVec 256) (hT : TreesOk t.sr) (m : Message)
     (hb : evalWithAnswerFn (planted sk t (extend D ∅ g)) (signIdeal sk m) = none) :
     (placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).Cap m (hiOf D t g) ∨ (placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).NoGood m (hiOf D t g) := by
   have hW : ∀ w, wordsT t w = none ↔ (placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).Fail (hiOf D t g) w := fun w => by
@@ -170,7 +178,7 @@ theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (t : HTab) (g :
     unfold extend; rw [dif_pos (hD (mem_hmsg _ _))]; rfl
   have hG : GoodU (decodeHMsgTarget (l3CarryOf t.sr)) (wordsT t) = (placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).GoodD (hiOf D t g) := by
     rw [h3]; exact funext fun u => propext (exists_congr fun gd => and_congr Iff.rfl (forall_congr' fun l => not_congr (hW _)))
-  have hs := eval_sign sk t (extend D ∅ g) hT m
+  have hs := eval_sign sk t (extend D ∅ g) hT (hZ t _) m
   rw [hb] at hs
   have link := run_link (W := wordsT t) (decodeHMsgTarget (l3CarryOf t.sr)) (fun i => extend D ∅ g (wireHMsg (rAt (rOfAns (t (.msg m))) i) m)) M_FTS 0 0 [] [] ∅ (Nat.zero_le _)
     ⟨fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp (Finset.notMem_empty _),
@@ -183,7 +191,7 @@ theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (t : HTab) (g :
 
 include hD in
 /-- **The caps**, for all messages, if the top tree and the few-time tops succeed. -/
-theorem caps_le [Fintype HTab] (sk : SecretKey) : pr (fun x : HTab × (D → BitVec 256) =>
+theorem caps_le [Fintype HTab] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Hash), SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base) : pr (fun x : HTab × (D → BitVec 256) =>
     TreesOk x.1.sr ∧ ∃ m, evalWithAnswerFn (planted sk x.1 (extend D ∅ x.2)) (signIdeal sk m) = none) ≤ (2 ^ 146)⁻¹ := by
   have := finite_siteTab; have := finite_prfTab; have := finite_sTree; have := finite_bitVec256; have := finite_wotsLeaf
   have : Finite Message := finite_bitVec256
@@ -206,7 +214,7 @@ theorem caps_le [Fintype HTab] (sk : SecretKey) : pr (fun x : HTab × (D → Bit
         · rfl)⟩
   let Q : (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MsgTab) × (Hi D → BitVec 256) → Prop := fun y =>
     ∃ m, (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).Cap m y.2 ∨ (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).NoGood m y.2
-  refine (pr_mono (Q := fun x => Q (e x)) fun x ⟨hT, m, hm⟩ => ⟨m, bad_of D hD sk x.1 x.2 hT m hm⟩).trans ((pr_equiv e Q).le.trans ?_)
+  refine (pr_mono (Q := fun x => Q (e x)) fun x ⟨hT, m, hm⟩ => ⟨m, bad_of D hD sk hZ x.1 x.2 hT m hm⟩).trans ((pr_equiv e Q).le.trans ?_)
   rw [pr_prod]
   exact sum_div_card_le _ _ fun a => table_le (placesOf D hD a.2.2.1 a.2.2.2.2)
 end
@@ -282,21 +290,24 @@ theorem noSig_congr (sk : SecretKey) (D : Finset Query) (h3 : ∀ m, footprint (
   exact ⟨m, (eval_congr (signIdeal sk m) fun q hq => (S2795.Red.extend_self D h (h3 m hq)).symm).trans hm⟩
 
 theorem split_le [Fintype HTab] [Fintype Plant] [Fintype SrchTab] (hI : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ ofQ (33 / 10 / 2 ^ 130)) (sk : SecretKey)
+    (hZ : ∀ (t : HTab) (base : Hash), SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base)
     (D : Finset Query) (h2 : Qm ⊆ D) : pr (fun x : HTab × (D → BitVec 256) => NoSig sk (planted sk x.1 (extend D ∅ x.2))) ≤ ofQ (33 / 10 / 2 ^ 130) + (2 ^ 146)⁻¹ := by
   have e1 : pr (fun x : HTab × (D → BitVec 256) => ¬ TreesOk x.1.sr) ≤ ofQ (33 / 10 / 2 ^ 130) :=
     (pr_part (Equiv.refl (HTab × (D → BitVec 256))) fun t => ¬ TreesOk t.sr).le.trans (trees_tab hI)
-  have e2 : pr (fun x : HTab × (D → BitVec 256) => TreesOk x.1.sr ∧ NoSig sk (planted sk x.1 (extend D ∅ x.2))) ≤ (2 ^ 146)⁻¹ := caps_le D h2 sk
+  have e2 : pr (fun x : HTab × (D → BitVec 256) => TreesOk x.1.sr ∧ NoSig sk (planted sk x.1 (extend D ∅ x.2))) ≤ (2 ^ 146)⁻¹ := caps_le D h2 sk hZ
   have e3 := (pr_or_le (fun x : HTab × (D → BitVec 256) => ¬ TreesOk x.1.sr) fun x => TreesOk x.1.sr ∧ NoSig sk (planted sk x.1 (extend D ∅ x.2))).trans (add_le_add e1 e2)
   exact (pr_mono fun x hx => (Classical.em (TreesOk x.1.sr)).symm.imp_right fun hT => ⟨hT, hx⟩).trans e3
 
-/-- **Every message gets a signature**, for every key, except with chance `2^-128`. `hI` is `Red.trees_fail` (package I). -/
-theorem signerCap_of (hI : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ ofQ (33 / 10 / 2 ^ 130)) (sk : SecretKey) :
+/-- **Every message gets a signature**, for every key, except with chance `2^-128`. `hI` is `Red.trees_fail` (package I); `hZ` is `Red.zero0` (`RedBillDet7`, lane U),
+with `plantOf_prf`: layer 0 of the plant, now that its few-time top offers pairs. -/
+theorem signerCap_of (hI : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ ofQ (33 / 10 / 2 ^ 130)) (sk : SecretKey)
+    (hZ : ∀ (t : HTab) (base : Hash), SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base) :
     Pr[= false | withRandomOracle (signsAll sk)] ≤ ofQ (1 / 2 ^ 128) := by
   have := finite_hTab; have := finite_plant; have := finite_srchTab
   have := Fintype.ofFinite HTab; have := Fintype.ofFinite Plant; have := Fintype.ofFinite SrchTab
   obtain ⟨D, h1, h2, h3⟩ := cover sk
   have s1 := false_le sk D h1
   rw [table_eq sk D] at s1
-  exact s1.trans ((pr_mono fun x hx => noSig_congr sk D h3 _ hx).trans ((split_le hI sk D h2).trans total_le))
+  exact s1.trans ((pr_mono fun x hx => noSig_congr sk D h3 _ hx).trans ((split_le hI sk hZ D h2).trans total_le))
 
 end ShrincsGolfCandidate.S2769.CapU

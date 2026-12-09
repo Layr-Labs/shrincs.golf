@@ -85,8 +85,8 @@ theorem tZ1 (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc 
 
 theorem tZ2 (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc = ad b 27) :
     ∃ t, Stp image b 2 29 [.x5, .x6] s t ∧
-      t.getReg .x5 = 0x56e000#64 ∧
-      t.getReg .x6 = 0xd96000#64 ∧
+      t.getReg .x5 = 0x5b8000#64 ∧
+      t.getReg .x6 = 0xdd3000#64 ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kZ2 rfl (CodeAt.sub hc 27 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩

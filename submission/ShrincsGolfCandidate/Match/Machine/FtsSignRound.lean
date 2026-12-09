@@ -140,7 +140,7 @@ theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r
   · exact dig_frame hm (fun n a b c => far n 0 (by omega) (by omega) (by omega) (by omega)) h.dig
   · exact seed_frame hm (far 0x10 8 (by omega) (by omega) (by omega) (by omega)) h.sd
   · intro d hd
-    have h4 : (caps r).length ≤ 4 := by unfold caps; split_ifs <;> decide
+    have h4 : (S2795.caps r).length ≤ 4 := by unfold S2795.caps; split_ifs <;> decide
     rw [← h.ds d hd, bv_ofNat_add 0x1240]
     exact getMem_frame hm (n := 0x1240 + 8 * d) (by omega) (far (0x1240 + 8 * d) 0 (by omega) (by omega) (by omega) (by omega))
   · refine h.tp.imp id fun ⟨a, b⟩ => ⟨a, tops_frame hm (by omega) ?_ (fun n hn hn' => far n 16 (by omega) (by omega) (by omega) (by omega)) b⟩

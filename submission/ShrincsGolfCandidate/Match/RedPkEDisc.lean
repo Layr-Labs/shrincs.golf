@@ -13,7 +13,7 @@ namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2769.Security (histAt HalfBad RootBad)
-open ShrincsGolfCandidate.S2795 (known opened someHalf someRoot Choice.digit)
+open ShrincsGolfCandidate.CodeW (known opened someHalf someRoot Choice.digit)
 open ShrincsGolfCandidate.S2795.Red (EdgeK GuardK EdgeSent SubK guardK_end edgeK_top edgeK_up edgeK_leaf edgeK_of_known edgeK_down_step edgeK_down_node
   edgeK_down_leaf guardK_down edgeK_top_pair knownRev_nonempty sib_iff xor_one_lt xor_one_div cap_pos cap_le roundL_pos roundL_le)
 

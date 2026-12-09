@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.PairKGen
 import ShrincsGolfCandidate.S2795.PairEO1
 import ShrincsGolfCandidate.S2795.PairEO2
 import ShrincsGolfCandidate.S2795.PairEJ5
+set_option Elab.async false
 /-! # Local tables of round 0 as series (`PairKLb.lean`) -/
 namespace P512K
 open P512G

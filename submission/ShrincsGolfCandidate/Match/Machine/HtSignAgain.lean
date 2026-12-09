@@ -130,7 +130,7 @@ theorem tree_round (hT : HtTreeUSpec) : TreeRSpec := by
   refine q.conseq (by omega) ?_
   rintro u _ c2 ⟨_, ⟨p2, r2, m2, c2'⟩, rfl⟩ _
   refine ⟨rt.trans r2 (fun _ h => h) (by decide), fun a ha => ?_, cost_mono (cost_add ct c2') (by omega) (by omega), p2, LR.keep lr r2 (by decide),
-    ⟨?_, wdigs_frame m2 got.wd hLu (by rng; omega), got.ok⟩, ⟨?_, ?_, w2_frame (by omega) m2 lim.rem (by rng; omega), fun c hc => ?_, fun j hj => ?_⟩, pt.frame m2 (by omega) (by rng; omega)⟩
+    ⟨?_, wdigs_frame m2 got.wd hLu (by rng; omega), got.lt⟩, ⟨?_, ?_, w2_frame (by omega) m2 lim.rem (by rng; omega), fun c hc => ?_, fun j hj => ?_⟩, pt.frame m2 (by omega) (by rng; omega)⟩
   · rw [m2 a, mt a ha]
     simp only [treeR, uMem, List.cons_append, List.nil_append] at ha
     rngat ha

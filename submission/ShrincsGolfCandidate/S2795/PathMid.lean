@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.S2795.PathStart
-import ShrincsGolfCandidate.S2795.PathMidC
+import ShrincsGolfCandidate.S2795.PathMidK
+import ShrincsGolfCandidate.S2795.PairSound
+import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairLastNum
 /-! # From the last round to the start sums, with checkpoints (`PathMid.lean`)
 
@@ -91,16 +93,6 @@ theorem last_of {E W : ℕ} {T : List ℕ} {L : ℕ → ℚ} {lu : List ℕ} {d 
     push_cast
     exact mul_le_of_le_one_left (by positivity) (h1 a)
 
-theorem okA : MOK mA := by
-  obtain ⟨a, b, c, d⟩ := kchk_ok kcA
-  exact ⟨by decide, a, b, c, d, law_ok (m := 1) scQ_ok le_rfl (by norm_num) lcA, by change Tchk 250 50 140 TA = true; decide +kernel, fun a => (r12_01 a).1.1,
-    fun a ha _ => last_of (d := 44) rfl (fun a => (r12_01 a).1.2) (fun a ha => (P512L.num28 ha).1) (fun a => (lastT a).1) (by decide +kernel) a ha, fun q hq => wA hq, by change (2 ^ 14 + 1) * 2 ^ (3 * 28 + 10) * mN 50 140 12 + 2 ^ (3 * 28 + 24) < 2 ^ 250; decide +kernel,
-    by change 2 ^ (4 * 28 + 33) * (2 * mN 50 140 12 + 50) + 2 ^ (4 * 28 + 32) < 2 ^ 288; decide +kernel, by change 2 * (2 * mN 50 140 12 + 50) + 50 < 2 ^ 288 - 1; decide +kernel, by decide⟩
-theorem okB : MOK mB := by
-  obtain ⟨a, b, c, d⟩ := kchk_ok kcB
-  exact ⟨by decide, a, b, c, d, law_ok (m := 2) scQ_ok one_le_two (by norm_num) lcB, by change Tchk 275 51 165 TB = true; decide +kernel, fun a => (r12_01 a).2.1,
-    fun a ha _ => last_of (d := 69) rfl (fun a => (r12_01 a).2.2) (fun a ha => (P512L.num28 ha).2) (fun a => (lastT a).2) (by decide +kernel) a ha, fun q hq => wB hq, by change (2 ^ 14 + 1) * 2 ^ (3 * 28 + 10) * mN 51 165 12 + 2 ^ (3 * 28 + 24) < 2 ^ 275; decide +kernel,
-    by change 2 ^ (4 * 28 + 33) * (2 * mN 51 165 12 + 51) + 2 ^ (4 * 28 + 32) < 2 ^ 313; decide +kernel, by change 2 * (2 * mN 51 165 12 + 51) + 51 < 2 ^ 313 - 1; decide +kernel, by decide⟩
 
 /-! ### Middle rounds -/
 variable {μ : Mo2} {q : ℕ}

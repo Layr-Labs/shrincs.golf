@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.S2795.Transfer
 /-!
 # Keygen floor (`PkKFloor.lean`)
 
-H2. The leaves alone make `104 * 4 * 22 * 42 = 384,384` calls, for every hash and whatever the search does; `Q_MIN` is 64,635.
+H2. The leaves alone make `103 * 4 * 22 * 42 = 380,688` calls, for every hash and whatever the search does; `Q_MIN` is 63,739.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Scheme
@@ -35,7 +35,7 @@ theorem calls_foldChainM (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ 
   | n + 1, st, nd => by rw [Fold.foldChainM, calls_bind, calls_hQuery, calls_foldChainM h l tree lf ch es n]; omega
 
 theorem calls_htLeafM_ge (h : Hash) (l tree lf : Nat) (co : List Nat) : htL l * (htW l - 1) ≤ calls h (htLeafM l tree lf co []) := by
-  have e : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA S2769.Fold.foldK htL; split <;> omega
+  have e : S2769.Fold.foldA l + 7 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
   rw [htLeafM, calls_bind, calls_bind, ← e, Nat.add_mul, ← Nat.add_assoc]
   refine le_trans (Nat.add_le_add (calls_seqM_ge h _ _ fun c _ => ?_) (calls_seqM_ge h _ _ fun c _ => ?_)) (Nat.le_add_right _ _)
   · rw [calls_bind, calls_bind, calls_htChainM, calls_htChainM]
@@ -43,17 +43,17 @@ theorem calls_htLeafM_ge (h : Hash) (l tree lf : Nat) (co : List Nat) : htL l * 
   · rw [calls_bind, calls_bind, calls_foldChainM, calls_foldChainM]
     exact le_trans (by simp) (Nat.le_add_right _ _)
 
-theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) : 104 * (4 * (htL 3 * (htW 3 - 1))) ≤ calls h (htLeavesM seed 3 tree none []) := by
+theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) : 103 * (4 * (htL 3 * (htW 3 - 1))) ≤ calls h (htLeavesM seed 3 tree none []) := by
   rw [htLeavesM, calls_bind]
   refine le_trans (calls_seqM_ge h (nGrps 3) 0 fun g hg => ?_) (Nat.le_add_right _ _)
-  have hg : g < 104 := by simpa [nGrps, htN] using hg
+  have hg : g < 103 := by simpa [nGrps, htN] using hg
   rw [calls_bind]
   have e : grpLeaves 3 g = 4 := by unfold grpLeaves; simp only [htN]; omega
   refine le_trans ?_ (Nat.le_add_left _ _)
   conv_lhs => rw [← e]
   exact calls_seqM_ge h _ _ fun j _ => calls_htLeafM_ge h 3 tree _ _
 
-theorem floor_num : Q_MIN ≤ 104 * (4 * (htL 3 * (htW 3 - 1))) := by decide +kernel
+theorem floor_num : Q_MIN ≤ 103 * (4 * (htL 3 * (htW 3 - 1))) := by decide +kernel
 
 /-- Keygen makes at least `Q_MIN` calls, for every hash. -/
 theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) : Q_MIN ≤ calls h (keygenIdeal sk) := by

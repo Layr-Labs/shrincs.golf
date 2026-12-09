@@ -22,7 +22,7 @@ theorem buildDp_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_build_
     ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
   WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
 
-/-- A table for larger sums serves smaller ones: layers 0 and 2 (sums 442 and 445) share one table. -/
+/-- A table for larger sums serves smaller ones: layers 0 and 2 (sum 444) share one table. -/
 theorem dpInMem_mono {s : MachineState} {b w V V' : Nat} (h : DpInMem s b w V) (hV : V' ≤ V) : DpInMem s b w V' :=
   fun k hk x hx => h k hk x (hx.trans hV)
 

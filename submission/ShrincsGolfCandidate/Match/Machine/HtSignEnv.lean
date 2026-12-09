@@ -112,7 +112,7 @@ theorem leaves_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {
 theorem Env.frame {s t : MachineState} {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {rs : List (Nat × Nat)} (h : Env s seed t3 gd)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, Free rng) : Env t seed t3 gd := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hS : RO_MS = 0xffe8f0 := rfl
+  have hS : RO_MS = 0xffe7f0 := rfl
   have k1 : ∀ n : Nat, 0x10e0 ≤ n → n < 0x1120 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     fr hm (by omega) fun r hrm => by have := (hr r hrm).2.2.1; omega
   have k2 : ∀ n : Nat, 0x1400 ≤ n → n < 0x1578 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
@@ -149,7 +149,7 @@ theorem pos_nums (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < htN l ∧ sha
   simp only [htN] at h0 h1 h2 h3
   have n0 : ¬ 512 ≤ a0 := by omega
   have n2 : ¬ 512 ≤ a2 := by omega
-  by_cases c1 : 896 ≤ a1 <;> by_cases c3 : 320 ≤ a3 <;> interval_cases l <;>
+  by_cases c1 : 960 ≤ a1 <;> by_cases c3 : 312 ≤ a3 <;> interval_cases l <;>
     simp [pEnd, nP, laySlot, layLen, pathLen, HTPos.uLog, HTPos.sh, HTPos.leafAt, shallow, htHeight, htDeep, htN, n0, n2, c1, c3, h0, h1, h2, h3]
 
 theorem off_nums {l : Nat} (hl : l < 4) : 0x25e0 ≤ slotA (1 + htChainOff l) ∧ slotA (1 + htChainOff (l + 1)) = slotA (1 + htChainOff l) + 32 * htL l ∧

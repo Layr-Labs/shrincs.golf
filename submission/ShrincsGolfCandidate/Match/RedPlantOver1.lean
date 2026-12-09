@@ -69,6 +69,14 @@ def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) 
 
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
 
+/-- Counter answers of leaf `w`, for carry 0. Kept for files outside `Red*`; the plant no longer asks them. -/
+def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
+
+/-- The counter search of 2,762 on the counter answers `f`. Kept for files outside `Red*`. -/
+def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (decodeHWotsTarget l 0) (skipOK l) f c 0 SKIP_K
+
+def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
+
 /-- The pair that leaf `w` signs; `none` if the search below failed. -/
 noncomputable def msgPair (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA (sr w.sub) w.sub
 
@@ -113,6 +121,8 @@ abbrev CtrTab : Type := WotsLeaf → CtrN → BitVec 256
 abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
 
 def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w).map Prod.snd
+
+def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
 
 /-- Counter 0, and the word that the search in the tree below found (layer 0: the few-time top). -/
 noncomputable def wordsOf (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>

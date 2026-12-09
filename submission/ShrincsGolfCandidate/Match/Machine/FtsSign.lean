@@ -36,17 +36,17 @@ abbrev outV (t : MachineState) (gd : GoodDigest) (r : Option (FtsOut × Pre × L
       FtsInMem t gd f ∧ L0PrepOut t gd.pos s0 d0
 
 /-- Arguments of `bgs_ms_hook` / `ms_search`, from the state after the rounds. -/
-theorem runI (u : MachineState) (hpc : u.pc = 0x2e44#64) (gd : GoodDigest) (h8 : u.getReg .x8 = BitVec.ofNat 64 0xa8000) (h18 : u.getReg .x18 = BitVec.ofNat 64 (gd.owner 0))
+theorem runI (u : MachineState) (hpc : u.pc = 0x2e04#64) (gd : GoodDigest) (h8 : u.getReg .x8 = BitVec.ofNat 64 0xa8000) (h18 : u.getReg .x18 = BitVec.ofNat 64 (gd.owner 0))
     (h21 : u.getReg .x21 = BitVec.ofNat 64 gd.pos.U) (hL : u.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 gd.pos.uLog)
     (hp : u.getMem (BitVec.ofNat 64 0x10e0) = BitVec.ofNat 64 gd.pos.nat) :
-    ∃ w, Steps signImage u 16 16 w ∧ w.pc = SG_PC_bgs_ms_hook ∧ w.getReg .x1 = 0x2e84#64 ∧ w.getReg .x10 = BitVec.ofNat 64 (RO_MS + 640 * gd.pos.uLog) ∧
+    ∃ w, Steps signImage u 15 15 w ∧ w.pc = SG_PC_bgs_ms_hook ∧ w.getReg .x1 = 0x2e40#64 ∧ w.getReg .x10 = BitVec.ofNat 64 (RO_MS + 640 * gd.pos.uLog) ∧
       w.getReg .x11 = BitVec.ofNat 64 (0xa8000 - 64 * 2 ^ gd.pos.uLog) ∧ w.getReg .x23 = BitVec.ofNat 64 (0xa8000 - 64 * 2 ^ gd.pos.uLog) ∧
       w.getReg .x12 = BitVec.ofNat 64 gd.pos.nat ∧ w.getReg .x18 = BitVec.ofNat 64 (2 ^ gd.pos.uLog + gd.owner 0) ∧
       RegsPreserved (.x18 :: .x23 :: .x24 :: callerClob) u w ∧ ∀ a, w.getMem a = u.getMem a := by
   have hU := uLog_mem gd.pos
   have eh : u.getReg .x8 - u.getReg .x21 <<< 6 = BitVec.ofNat 64 (0xa8000 - 64 * 2 ^ gd.pos.uLog) := by
     rw [h8, h21, HTPos.U]; rcases hU with h | h | h <;> rw [h] <;> decide
-  refine ⟨_, symRun_sound bI (bsAt 55 16 (by decide)) u hpc trivial, rfl, rfl, ?_, eh, eh, hp, ?_, SymState.regsPreserved rfl u _, fun _ => rfl⟩
+  refine ⟨_, symRun_sound bI (bsAt 54 15 (by decide)) u hpc trivial, rfl, rfl, ?_, eh, eh, hp, ?_, SymState.regsPreserved rfl u _, fun _ => rfl⟩
   · change (u.getMem (BitVec.ofNat 64 0x1118) + 18446744073709551612#64) <<< 9 + (u.getMem (BitVec.ofNat 64 0x1118) + 18446744073709551612#64) <<< 7 + 16773872#64 = _
     rw [hL]; rcases hU with h | h | h <;> rw [h] <;> decide
   · change u.getReg .x18 + u.getReg .x21 = _
@@ -149,7 +149,7 @@ theorem bgsSign_spec (hM : MsFtsUSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := 
     have hhk := bgsMsHook_spec w seed gd pw hro_w hgd_w hsd_w ⟨by rw [w2n]; omega, by rw [w2n]; simp only [MS_TAB_END]; omega, by rw [w2n]; omega⟩ (by rw [w2n]; omega)
     refine (SimRun.steps_then s2 (SimRun.bind_flat (m₂ := msCyc 4 + PC * mTop 4 + (mTop 4 + 81060) + 120)
       (Q := fun t o c => Ret s t callerClob (bgsMem s gd) ∧ Cost c (80020 + (msCyc 4 + PC * mTop 4) + 184) (1120 + (mTop 4 + 81060)) ∧ outV t gd o)
-      hhk fun w1 s0 c_hk ⟨pw1, r_hk, m_hk, hc_hk, hlf0, hmer0, hnd0, hco0, hrem0, hctr0, hub0⟩ _ => ?_)).conseq le_rfl ?_
+      hhk fun w1 s0 c_hk ⟨pw1, r_hk, m_hk, hc_hk, hlf0, hmer0, hnd0, hco0, hrem0, hctr0, hub0⟩ _ => ?_)).conseq (Nat.add_le_add_right (by decide) _) ?_
     · rw [hookR, stk, w2n] at m_hk
       have hk_out : ∀ n w0, n + w0 < 0x1000 ∨ 0x1060 ≤ n → n + w0 < 0x1070 ∨ 0x1078 ≤ n → n + w0 < 0x10a0 ∨ 0x10b0 ≤ n →
           n + w0 < 0x1360 ∨ 0x1378 ≤ n → n + w0 < 0x1600 ∨ 0x19c0 ≤ n → n + w0 < 0x3900 ∨ 0x3bd0 ≤ n →
@@ -209,7 +209,7 @@ theorem bgsSign_spec (hM : MsFtsUSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := 
       rw [hpn, htip] at mv
       simp only [stk, w1_2n, MS_STATE, MS_TAB_END, uMem, List.cons_append, List.nil_append] at mv
       rw [(r_hk _ (by decide)).trans wx1] at pv
-      have pv : v.pc = 0x2e84#64 := pv
+      have pv : v.pc = 0x2e40#64 := pv
       rw [hcyc] at kv
       have out_v : ∀ n w0, n + w0 < 0x1000 ∨ 0x1060 ≤ n → n + w0 < 0x1260 ∨ 0x1310 ≤ n → n + w0 < ADDR_UB ∨ ADDR_UB + 0xb8 ≤ n →
           n + w0 < 0xa0000 ∨ 0xb0000 ≤ n → n + w0 < 0x110000 ∨ 14245888 ≤ n → n + w0 < q - 192 ∨ q ≤ n →
@@ -217,10 +217,10 @@ theorem bgsSign_spec (hM : MsFtsUSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := 
           n + w0 < r.1 ∨ r.2 ≤ n := fun n w0 a b c d e f => by
         simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
         exact ⟨a, b, c, by omega, e, f⟩
-      have s3 := symRun_sound bQ (bsAt 71 2 (by decide)) v pv trivial
+      have s3 := symRun_sound bQ (bsAt 69 2 (by decide)) v pv trivial
       have r3 : RegsPreserved callerClob v (bQ.res.toState v) := SymState.regsPreserved rfl v _
       have m3 : ∀ a, (bQ.res.toState v).getMem a = v.getMem a := fun _ => rfl
-      have p3 : (bQ.res.toState v).pc = if v.getReg .x10 == 0#64 then 0x2ef4#64 else 0x2e8c#64 := rfl
+      have p3 : (bQ.res.toState v).pc = if v.getReg .x10 == 0#64 then 0x2eb0#64 else 0x2e48#64 := rfl
       have a16 : (bQ.res.toState v).getReg .x16 = v.getReg .x10 := rfl
       generalize bQ.res.toState v = v' at *
       have rsw : RegsPreserved (.x2 :: rdClob ++ [.x24]) s v' :=
@@ -253,17 +253,17 @@ theorem bgsSign_spec (hM : MsFtsUSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := 
       | none =>
         have hy : v.getReg .x10 = 0#64 := hy
         rw [hy] at p3 a16
-        have s4 := symRun_sound bF (bsAt 99 2 (by decide)) v' p3 trivial
+        have s4 := symRun_sound bF (bsAt 97 2 (by decide)) v' p3 trivial
         have r4 : RegsPreserved callerClob v' (bF.res.toState v') := SymState.regsPreserved rfl v' _
         have m4 : ∀ a, (bF.res.toState v').getMem a = v'.getMem a := fun _ => rfl
         have a5 : (bF.res.toState v').getReg .x5 = BitVec.ofNat 64 (q + 80) := (congrArg (· + 80#64) v2).trans (bv_ofNat_add q 80)
-        have p4 : (bF.res.toState v').pc = 0x2fc0#64 := rfl
+        have p4 : (bF.res.toState v').pc = 0x2f7c#64 := rfl
         have b16 : (bF.res.toState v').getReg .x16 = 0#64 := a16
         generalize bF.res.toState v' = z at *
         obtain ⟨z', s5, p5, r5, m5, k5⟩ := runX z p4 q s hq (by omega) (by omega) ((r4 _ (by decide)).trans v2) a5 (fun x hx => (m4 _).trans (keep x hx).1)
           (rsw.trans r4 (fun _ h => h) (by decide))
         exact ⟨2 + 2 + 12, 2 + 2 + 12, z', by decide, (s3.trans s4).trans s5, ⟨p5, r5, frame fun a _ => (m5 a).trans (m4 a)⟩,
-          cost_mono (cost_add hc_hk (cost_add kv (cost_steps (K := 16) le_rfl))) (by omega) (by omega), (k5 _ (by decide)).trans b16⟩
+          cost_mono (cost_add hc_hk (cost_add kv (cost_steps (K := 16) (by decide)))) (by omega) (by omega), (k5 _ (by decide)).trans b16⟩
       | some pa =>
         rcases pa with ⟨p, a⟩
         obtain ⟨hy, hP, hwd, hok⟩ : v.getReg .x10 = 1#64 ∧ PairAt v (BitVec.ofNat 64 hp) (ftsShape L) p ∧
@@ -330,12 +330,12 @@ theorem bgsSign_spec (hM : MsFtsUSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := 
           · exact ⟨(m_w1_z' 0x10a0 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)).trans hrem0.1,
              (m_w1_z' 0x10a8 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by omega)).trans hrem0.2⟩
     · rintro _ _ _ ⟨c', h, _, rfl⟩ _
-      exact ⟨h.1, cost_mono (cost_add (cost_steps (K := 16) le_rfl) h.2.1)
+      exact ⟨h.1, cost_mono (cost_add (cost_steps (K := 16) (by decide)) h.2.1)
         (by generalize msCyc 4 = M at *; generalize PC * mTop 4 = PT at *; omega)
         (Nat.zero_add _).le, h.2.2⟩)
   unfold BGS_CYC
   refine h3.conseq (sum_fuel sums.1) ?_
   rintro t o c ⟨u, x, c1, c2, ⟨c', ⟨_, k1⟩, _, rfl⟩, _, ⟨g1, k2, g2⟩, _, rfl⟩ _
-  exact ⟨g1, cost_mono (cost_add (cost_add (cost_steps (K := 16) le_rfl) k1) k2) (sum_cyc sums.2.1) (sum_bl sums.2.2), g2⟩
+  exact ⟨g1, cost_mono (cost_add (cost_add (cost_steps (K := 16) (by decide)) k1) k2) (sum_cyc sums.2.1) (sum_bl sums.2.2), g2⟩
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

@@ -167,10 +167,9 @@ def HtTopSpec : Prop :=
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackOK s 208 → (s.getReg .x2).toNat ≤ RODATA_LO →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
     SimRun verifyImage s (layersTopM pk gd.pos p carry msg) 118500 (fun t ok c =>
-      Ret s t allClob [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), (0x3900, 0x3bd0), stk s 208] ∧
       Cost c 117000 1740 ∧
       match ok with
-      | false => t.getReg .x10 = 0#64
-      | true => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = pk.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = pk.extractLsb' 64 64)
+      | false => t.pc = 0x1108#64
+      | true => t.pc = 0x10fc#64)
 
 end ShrincsGolfCandidate.S2769.Machine

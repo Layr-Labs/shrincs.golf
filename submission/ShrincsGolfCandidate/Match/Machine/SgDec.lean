@@ -1298,10 +1298,10 @@ theorem sg_rodec (s : MachineState) (hpc : s.pc = 0x1024#64) (hsp : s.getReg .x2
       (∀ k < 720, t.getMem (BitVec.ofNat 64 (RO_MS + 8 * k)) = decWord k) ∧
       (∀ a : Word, a.toNat < RO_MS ∨ RO_MS + 8 * 720 ≤ a.toNat → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x5, .x6, .x7, .x8, .x17, .x28, .x29, .x30, .x31] s t := by
-  have hfC : fetch signImage s = some (.base (.JAL .x1 0x1ed8#21)) := by
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 9 0x6d9010ef#32 rfl s (by rw [hpc]; decide)]; rfl
-  obtain ⟨t, h, p, r1, r2, ro, m, r⟩ := rd_call codeAt_SG_rodec s 0x1ed8#21 0x1ff378#21 hfC (by rw [hpc]; decide)
-    (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodec_tail 0 0xb78ff06f#32 rfl t (by rw [ht]; decide)]; rfl) hsp h16 hleb
+  have hfC : fetch signImage s = some (.base (.JAL .x1 0x1e94#21)) := by
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 9 0x695010ef#32 rfl s (by rw [hpc]; decide)]; rfl
+  obtain ⟨t, h, p, r1, r2, ro, m, r⟩ := rd_call codeAt_SG_rodec s 0x1e94#21 0x1ff3a8#21 hfC (by rw [hpc]; decide)
+    (fun t ht => by rw [CodeAt.fetch_at codeAt_SG_rodec_tail 0 0xba8ff06f#32 rfl t (by rw [ht]; decide)]; rfl) hsp h16 hleb
   exact ⟨t, h, by rw [p]; decide, by rw [r1, hpc]; decide, r2, ro, m, r⟩
 
 /-- The tables and the data of the verifier, from the decoded dwords and the last 18 dwords of `roWords`. From `SgDec.lean` of 8b411e8e and of fa16be2e. -/

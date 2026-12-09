@@ -88,9 +88,9 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
 
 /-! ### The end -/
 
-shrincs_block t195 := symRun {} (mC 195 2) (mP 195) 60
-shrincs_block t198 := symRun {} (mC 198 1) (mP 198) 60
-shrincs_block t199 := symRun {} (mC 199 2) (mP 199) 60
+shrincs_block t195 := symRun {} (mC 190 2) (mP 190) 60
+shrincs_block t198 := symRun {} (mC 193 1) (mP 193) 60
+shrincs_block t199 := symRun {} (mC 194 2) (mP 194) 60
 
 /-- The program stands at its last `ecall`. -/
 def Done (t : MachineState) (o : Option Sig) : Prop :=
@@ -98,25 +98,25 @@ def Done (t : MachineState) (o : Option Sig) : Prop :=
 
 /-- Output and exit. -/
 theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o with
-      | none => s.pc = mP 195
+      | none => s.pc = mP 190
       | some sig => Won s sig) : ∃ k cyc t, k ≤ 80003 ∧ Steps signImage s k cyc t ∧ cyc ≤ 80003 ∧ Done t o := by
   cases o with
   | none =>
-    have s1 : Steps signImage s 2 2 (t195.res.toState s) := m_steps 195 2 t195 (by decide) s h trivial
+    have s1 : Steps signImage s 2 2 (t195.res.toState s) := m_steps 190 2 t195 (by decide) s h trivial
     refine ⟨2, 2, _, by decide, s1, by decide, ?_, rfl, rfl, fun sig h => by cases h⟩
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 197 0x00000073#32 rfl _ rfl, decode_ecall]
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 192 0x00000073#32 rfl _ rfl, decode_ecall]
   | some sig =>
     obtain ⟨p, -, hro, ps, nds, gd, he, hn, hh, hs, hm, hg, rfl⟩ := h
-    have s1 : Steps signImage s 1 1 (t198.res.toState s) := m_steps 198 1 t198 (by decide) s p trivial
-    -- `pack_sig` has no frame: it ends with a jump to the halt code (`mP 199`), not with a return to `ra`.
+    have s1 : Steps signImage s 1 1 (t198.res.toState s) := m_steps 193 1 t198 (by decide) s p trivial
+    -- `pack_sig` has no frame: it ends with a jump to the halt code (`mP 194`), not with a return to `ra`.
     obtain ⟨u, k, cyc, hk, hc, s2, p2, -, hb⟩ := PK (t198.res.toState s) ps nds gd rfl he hn hh hs (fun i hi => hro i hi)
       ⟨hm.r0, hm.r1, hm.ctr, hm.top, hm.carried, hm.chains, hm.nonce, hm.nodes⟩ (hg.frame fun _ _ => rfl)
-    have p2' : u.pc = mP 199 := p2
-    have s3 : Steps signImage u 2 2 (t199.res.toState u) := m_steps 199 2 t199 (by decide) u p2' trivial
+    have p2' : u.pc = mP 194 := p2
+    have s3 : Steps signImage u 2 2 (t199.res.toState u) := m_steps 194 2 t199 (by decide) u p2' trivial
     refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, fun sig h => ?_⟩
     · omega
     · omega
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start 201 0x00000073#32 rfl _ rfl, decode_ecall]
+    · rw [CodeAt.fetch_at codeAt_SG_sg_start 196 0x00000073#32 rfl _ rfl, decode_ecall]
     · cases h; exact hb
 
 /-! ### The whole run -/
@@ -172,7 +172,7 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   obtain ⟨h3, h4⟩ := hc1
   unfold ORACLE_QUERY_RISCV_CYCLES at h3
   have s0 : Steps signImage u 1 1 (t10.res.toState u) := m_steps 10 1 t10 (by decide) u p1 trivial
-  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 195 else mP 11 := rfl
+  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 190 else mP 11 := rfl
   cases top with
   | none =>
     dsimp only at htop ⊢

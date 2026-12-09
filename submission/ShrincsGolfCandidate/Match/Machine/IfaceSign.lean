@@ -391,7 +391,7 @@ return but jumps to the halt code of `sg_start` (`0x131c`, after its `jal ra, pa
 def PackSpec : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
-    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_sg_start + BitVec.ofNat 64 (4 * 199) ∧
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_sg_start + BitVec.ofNat 64 (4 * 194) ∧
       MemEqOutside [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810)] s t ∧ readBuffer t 80 S_BYTES = encodeSig p
 
 /-! ### The cycle sum -/

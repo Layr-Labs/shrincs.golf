@@ -102,16 +102,16 @@ theorem slot_stores {t u : MachineState} {p : Nat} {a b c : Word} (hp : p < 2 ^ 
 
 /-! ### Chain values: 101 to 131 -/
 
-shrincs_block cA := symRun {} ((CODE_unpack_sig.drop 97).take 2) (PU 97) 29
-shrincs_block cB := symRun {} ((CODE_unpack_sig.drop 99).take 4) (PU 99) 29
-shrincs_block cC := symRun {} ((CODE_unpack_sig.drop 103).take 2) (PU 103) 29
-shrincs_block cD := symRun {} ((CODE_unpack_sig.drop 105).take 2) (PU 105) 29
-shrincs_block cE := symRun {} ((CODE_unpack_sig.drop 107).take 3) (PU 107) 29
-shrincs_block cF := symRun {} ((CODE_unpack_sig.drop 110).take 2) (PU 110) 29
-shrincs_block cG := symRun {} ((CODE_unpack_sig.drop 112).take 16) (PU 112) 29
+shrincs_block cA := symRun {} ((CODE_unpack_sig.drop 96).take 2) (PU 96) 29
+shrincs_block cB := symRun {} ((CODE_unpack_sig.drop 98).take 4) (PU 98) 29
+shrincs_block cC := symRun {} ((CODE_unpack_sig.drop 102).take 2) (PU 102) 29
+shrincs_block cD := symRun {} ((CODE_unpack_sig.drop 104).take 2) (PU 104) 29
+shrincs_block cE := symRun {} ((CODE_unpack_sig.drop 106).take 3) (PU 106) 29
+shrincs_block cF := symRun {} ((CODE_unpack_sig.drop 109).take 2) (PU 109) 29
+shrincs_block cG := symRun {} ((CODE_unpack_sig.drop 111).take 16) (PU 111) 29
 
 structure ChainI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : MachineState) : Prop extends SlotI s0 sp sig N k t where
-  pc : t.pc = PU (if k < 133 then 97 else 128)
+  pc : t.pc = PU (if k < 133 then 96 else 127)
   s1 : t.getReg .x9 = BitVec.ofNat 64 k
   s2 : t.getReg .x18 = 133#64
   s5 : t.getReg .x21 = BitVec.ofNat 64 (bitT sig N)
@@ -125,10 +125,10 @@ theorem srl_num (x k : Nat) (hx : x < 2 ^ 64) (hk : k < 64) : BitVec.ofNat 64 x 
   rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hk, bv_shr_ofNat_eq _ _ hx]
 
 /-- Choice of the word with bit 120; the first store happens here too. -/
-theorem bit_sel (sig : Sig) (N k p : Nat) (a b : Word) (hk : k < 133) (hp : p % 8 = 0 ∧ p < 2 ^ 20) (s : MachineState) (hpc : s.pc = PU 99)
+theorem bit_sel (sig : Sig) (N k p : Nat) (a b : Word) (hk : k < 133) (hp : p % 8 = 0 ∧ p < 2 ^ 20) (s : MachineState) (hpc : s.pc = PU 98)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 k) (h10 : s.getReg .x10 = a) (h11 : s.getReg .x11 = b) (h20 : s.getReg .x20 = BitVec.ofNat 64 p)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (bitT sig N)) (h22 : s.getReg .x22 = BitVec.ofNat 64 (byt sig 2586 8)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (byt sig 2594 8)) :
-    ∃ t, Go 9 s t ∧ t.pc = PU 112 ∧ t.getReg .x6 = BitVec.ofNat 64 (bitW sig N k) ∧ t.getReg .x10 = b ∧ RegsPreserved [.x5, .x6, .x7, .x10] s t ∧
+    ∃ t, Go 9 s t ∧ t.pc = PU 111 ∧ t.getReg .x6 = BitVec.ofNat 64 (bitW sig N k) ∧ t.getReg .x10 = b ∧ RegsPreserved [.x5, .x6, .x7, .x10] s t ∧
       ∀ x, t.getMem x = if x = BitVec.ofNat 64 p then a else s.getMem x := by
   have b6 := byt_lt sig 2586 8
   have b7 := byt_lt sig 2594 8
@@ -141,7 +141,7 @@ theorem bit_sel (sig : Sig) (N k p : Nat) (a b : Word) (hk : k < 133) (hp : p % 
   have k1 : RegsPreserved [.x5, .x6, .x7, .x10] s (cB.res.toState s) := SymState.regsPreserved (by decide) s _
   have v10 : (cB.res.toState s).getReg .x10 = b := by simp only [Result.toState_getReg, cB.res, RegFile.get, E.eval, BinOp.eval, h11]
   have hu : (BitVec.ofNat 64 k).ult 64#64 = decide (k < 64) := onat_ult (by omega) (by decide)
-  have p1 : (cB.res.toState s).pc = PU (if k < 64 then 103 else 105) := by
+  have p1 : (cB.res.toState s).pc = PU (if k < 64 then 102 else 104) := by
     simp only [Result.toState_pc, cB.res, E.eval, CmpOp.eval, h9, hu]
     by_cases h : k < 64 <;> simp only [h] <;> rfl
   generalize cB.res.toState s = t1 at *
@@ -160,7 +160,7 @@ theorem bit_sel (sig : Sig) (N k p : Nat) (a b : Word) (hk : k < 133) (hp : p % 
     have k2 : RegsPreserved [.x5, .x6, .x7] t1 (cD.res.toState t1) := SymState.regsPreserved (by decide) t1 _
     have m2 : ∀ x, (cD.res.toState t1).getMem x = t1.getMem x := fun x => rfl
     have hu : (BitVec.ofNat 64 k).ult 128#64 = decide (k < 128) := onat_ult (by omega) (by decide)
-    have p2 : (cD.res.toState t1).pc = PU (if k < 128 then 107 else 110) := by
+    have p2 : (cD.res.toState t1).pc = PU (if k < 128 then 106 else 109) := by
       simp only [Result.toState_pc, cD.res, E.eval, CmpOp.eval, e9, hu]
       by_cases h : k < 128 <;> simp only [h] <;> rfl
     generalize cD.res.toState t1 = t2 at *
@@ -191,7 +191,7 @@ theorem chain_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp 
   have k1 : RegsPreserved [.x1, .x10] s (cA.res.toState s) := SymState.regsPreserved (by decide) s _
   have m1 : ∀ a, (cA.res.toState s).getMem a = s.getMem a := fun a => rfl
   have f1 := h.fr.next hsp k1 (by decide) (rs := []) (fun a _ => m1 a) (by simp)
-  have e1 : (cA.res.toState s).getReg .x1 = PU 99 := rfl
+  have e1 : (cA.res.toState s).getReg .x1 = PU 98 := rfl
   have e10 : (cA.res.toState s).getReg .x10 = BitVec.ofNat 64 (80 + 15 * k) := h.s0
   have p1 : (cA.res.toState s).pc = VF_PC_load_le_15 := rfl
   generalize cA.res.toState s = t1 at *

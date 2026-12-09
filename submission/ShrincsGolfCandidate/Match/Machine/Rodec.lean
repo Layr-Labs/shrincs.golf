@@ -653,16 +653,16 @@ theorem rd_call {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 
 /-! ### The decoder in the verify image -/
 
-theorem codeAt_rodec : CodeAt verifyImage 0x26e0#64 rodecCode := by
+theorem codeAt_rodec : CodeAt verifyImage 0x2640#64 rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1464).take 21 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 21 (verifyImage.code.drop 1464)
+  have h : (verifyImage.code.drop 1424).take 21 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 21 (verifyImage.code.drop 1424)
 
-/-- `j unpack_sig` (`0x1914`). -/
-theorem codeAt_rodecTail : CodeAt verifyImage 0x2734#64 [0x9e0ff06f#32] := by
+/-- `j unpack_sig` (`0x18e8`). -/
+theorem codeAt_rodecTail : CodeAt verifyImage 0x2694#64 [0xa54ff06f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1485).take 1 = [0x9e0ff06f#32] := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1485)
+  have h : (verifyImage.code.drop 1445).take 1 = [0xa54ff06f#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1445)
 
 /-- The decoder run of verify: from `vf_start+0` (`jal ra, rodec`) to `unpack_sig`, as after the old `jal ra, unpack_sig`,
 with the table at `RODATA_LO` (the raw dwords from `160` on were loaded there and are left alone). -/
@@ -672,10 +672,10 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RODATA_LO ∧ RodataAt t ∧
       (∀ a : Word, a.toNat < RODATA_LO → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x5, .x6, .x7, .x28, .x29, .x30] s t := by
-  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x16e0#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x6e0010ef#32 rfl s (by rw [hpc]; decide)]; rfl
-  obtain ⟨t, h, p, r1, r2, ro, m, r⟩ := rd_call codeAt_rodec s 0x16e0#21 0x1ff1e0#21 hfC (by rw [hpc]; decide)
-    (fun t ht => by rw [CodeAt.fetch_at codeAt_rodecTail 0 0x9e0ff06f#32 rfl t (by rw [ht]; decide)]; rfl) hsp hleb
+  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1640#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x640010ef#32 rfl s (by rw [hpc]; decide)]; rfl
+  obtain ⟨t, h, p, r1, r2, ro, m, r⟩ := rd_call codeAt_rodec s 0x1640#21 0x1ff254#21 hfC (by rw [hpc]; decide)
+    (fun t ht => by rw [CodeAt.fetch_at codeAt_rodecTail 0 0xa54ff06f#32 rfl t (by rw [ht]; decide)]; rfl) hsp hleb
   refine ⟨t, h, by rw [p]; decide, by rw [r1, hpc]; decide, r2, fun i hi => ?_, fun a ha => m a (.inl ha), r⟩
   by_cases hk : i < 160
   · exact ro i hk

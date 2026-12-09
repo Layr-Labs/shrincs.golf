@@ -450,17 +450,17 @@ theorem streamOf_eq (q : HTPos) (nds : List Node) : streamOf q nds = BitVec.ofNa
 
 abbrev PK (k : Nat) : Word := SG_PV_pack_sig + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_pack_sig.drop i).take n
-theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 245) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
+theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 240) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
     Steps signImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_SG_pack_sig k n h) s hpc ho
 
-shrincs_block b83 := symRun {} (cut 83 2) (PK 83) 60
-shrincs_block b85 := symRun {} (cut 85 8) (PK 85) 60
-shrincs_block b93 := symRun {} (cut 93 1) (PK 93) 60
-shrincs_block b94 := symRun {} (cut 94 1) (PK 94) 60
-shrincs_block b95 := symRun {} (cut 95 1) (PK 95) 60
-shrincs_block b96 := symRun {} (cut 96 6) (PK 96) 60
-shrincs_block b103 := symRun {} (cut 103 4) (PK 103) 60
-shrincs_block b107 := symRun {} (cut 107 30) (PK 107) 60
+shrincs_block b83 := symRun {} (cut 83 1) (PK 83) 60
+shrincs_block b85 := symRun {} (cut 84 8) (PK 84) 60
+shrincs_block b93 := symRun {} (cut 92 1) (PK 92) 60
+shrincs_block b94 := symRun {} (cut 93 1) (PK 93) 60
+shrincs_block b95 := symRun {} (cut 94 1) (PK 94) 60
+shrincs_block b96 := symRun {} (cut 95 6) (PK 95) 60
+shrincs_block b103 := symRun {} (cut 102 4) (PK 102) 60
+shrincs_block b107 := symRun {} (cut 106 30) (PK 106) 60
 
 theorem rob_row : ∀ a < 2, ∀ b < 2, ∀ j < 36, Dig.rob (1280 + 36 * (a + 2 * b) + j) = (row a b).getD j 0 := by decide +kernel
 theorem xor_sh (n : Nat) (hn : n < 2 ^ 64) : (BitVec.ofNat 64 n ^^^ 18446744073709551615#64).toNat % 64 = 63 - n % 64 := by
@@ -470,7 +470,7 @@ theorem strA {i : Nat} (h : i ≤ 65) : (BitVec.ofNat 64 (0x3600 + 8 * i)).toNat
 
 /-- At the head of `ps_node`, `j` pieces written. -/
 structure InvS (p : ParsedSig) (nds : List Node) (q : HTPos) (a b j : Nat) (s : MachineState) : Prop where
-  pc : s.pc = PK (if j < 36 then 102 else 137)
+  pc : s.pc = PK (if j < 36 then 101 else 136)
   sig : PkIn s p
   nd : NdIn s nds q
   ro : RodataAt s
@@ -498,7 +498,7 @@ theorem node_turn {p : ParsedSig} {nds : List Node} {q : HTPos} {a b : Nat} (ha 
   obtain ⟨o1, o2⟩ := (offs_ok a ha b hb).1 j hj
   have hB := row_le a ha b hb j hj
   -- the matched bits
-  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_SG_pack_sig 102 (w := 0x000e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0#12) rfl (by decide) s hpc h.ro
+  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_SG_pack_sig 101 (w := 0x000e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0#12) rfl (by decide) s hpc h.ro
     (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by rw [h.x28]; exact BitVec.add_zero _)
   rw [rob_row a ha b hb j hj] at u29
   have uF : Fr s u := Fr.mk' ur (by decide) um
@@ -651,13 +651,13 @@ theorem ps_nodes {p : ParsedSig} {nds : List Node} {q : HTPos} (hin : ∀ j < 36
   set v := b85.res.toState u with hv
   have vr : RegsPreserved [.x5, .x6, .x7, .x28] u v := SymState.regsPreserved (by decide) u _
   have vm : ∀ m, v.getMem m = u.getMem m := fun _ => rfl
-  have vp : v.pc = if ((if (u.getMem 0x10f0#64).ult (BitVec.ofNat 64 896) then 1#64 else 0#64) != 0#64) = true then PK 94 else PK 93 := rfl
+  have vp : v.pc = if ((if (u.getMem 0x10f0#64).ult (BitVec.ofNat 64 896) then 1#64 else 0#64) != 0#64) = true then PK 93 else PK 92 := rfl
   have v7 : v.getReg .x7 = (if (u.getMem 0x1100#64).ult (BitVec.ofNat 64 320) then 1#64 else 0#64) := rfl
   have v28 : v.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280) := rfl
   rw [und.lf1, slt_ne (by omega) (by decide)] at vp
   rw [und.lf3] at v7
   generalize v = v at *
-  obtain ⟨w, k1, hk1, st3, wp, wr, wm, w28⟩ : ∃ w k, k ≤ 1 ∧ Steps signImage v k k w ∧ w.pc = PK 94 ∧ RegsPreserved [.x28] v w ∧ (∀ m, w.getMem m = v.getMem m) ∧
+  obtain ⟨w, k1, hk1, st3, wp, wr, wm, w28⟩ : ∃ w k, k ≤ 1 ∧ Steps signImage v k k w ∧ w.pc = PK 93 ∧ RegsPreserved [.x28] v w ∧ (∀ m, w.getMem m = v.getMem m) ∧
       w.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1280 + 36 * shallow 1 q.lf1.val)) := by
     by_cases hd : q.lf1.val < 896
     · rw [if_pos hd] at vp s1
@@ -667,12 +667,12 @@ theorem ps_nodes {p : ParsedSig} {nds : List Node} {q : HTPos} (hin : ∀ j < 36
       change v.getReg .x28 + 36#64 = _
       rw [v28, s1]; rfl
   have st4 := blk b94 (by decide) w wp (by simp [Result.obligs, b94.res, Oblig.all])
-  have xp : (b94.res.toState w).pc = if (w.getReg .x7 != 0#64) = true then PK 96 else PK 95 := rfl
+  have xp : (b94.res.toState w).pc = if (w.getReg .x7 != 0#64) = true then PK 95 else PK 94 := rfl
   rw [wr .x7 (by decide), v7, slt_ne (by omega) (by decide)] at xp
   have xr : RegsPreserved [] w (b94.res.toState w) := SymState.regsPreserved (by decide) w _
   have xm : ∀ m, (b94.res.toState w).getMem m = w.getMem m := fun _ => rfl
   generalize b94.res.toState w = x at *
-  obtain ⟨y, k2, hk2, st5, yp, yr, ym, y28⟩ : ∃ y k, k ≤ 1 ∧ Steps signImage x k k y ∧ y.pc = PK 96 ∧ RegsPreserved [.x28] x y ∧ (∀ m, y.getMem m = x.getMem m) ∧
+  obtain ⟨y, k2, hk2, st5, yp, yr, ym, y28⟩ : ∃ y k, k ≤ 1 ∧ Steps signImage x k k y ∧ y.pc = PK 95 ∧ RegsPreserved [.x28] x y ∧ (∀ m, y.getMem m = x.getMem m) ∧
       y.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1280 + 36 * (shallow 1 q.lf1.val + 2 * shallow 3 q.lf3.val) + 0)) := by
     by_cases hd : q.lf3.val < 320
     · rw [if_pos hd] at xp s3

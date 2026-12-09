@@ -78,8 +78,8 @@ theorem sum_shift {c : Nat → Nat} {fuel d r : Nat} (h : r < ∑ j ∈ Finset.r
 /-- Entry `x` of row `k`. -/
 def ent (tbl k x : Nat) : Nat := tbl + 8192 * k + 512 + 8 * x
 
-theorem layer_facts {l : Nat} (hl : l < 4) : (htW l = 54 ∧ htV l = 444 ∧ htRight l = 10 ∧ htL l = 21 ∧ dpA l = 0x28000) ∨
-    (htW l = 43 ∧ htV l = 399 ∧ htRight l = 11 ∧ htL l = 22 ∧ dpA l = 0x10000) := by
+theorem layer_facts {l : Nat} (hl : l < 4) : (htW l = 54 ∧ (htV l = 442 ∨ htV l = 445) ∧ htRight l = 10 ∧ htL l = 21 ∧ dpA l = 0x28000) ∨
+    (htW l = 43 ∧ htV l = 400 ∧ htRight l = 11 ∧ htL l = 22 ∧ dpA l = 0x10000) := by
   interval_cases l <;> decide
 
 theorem ofNat_add (a b : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.ofNat 64 (a + b) := (BitVec.ofNat_add ..).symm

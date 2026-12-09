@@ -128,7 +128,7 @@ def rowsCost (w V : Nat) : Nat → Nat → Nat
 
 /-- The row loop. -/
 theorem rows_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) {tbl w V : Nat} (h8 : tbl % 8 = 0) (ht : tbl ≤ 0x28000) (hw0 : 0 < w)
-    (hw : w ≤ 54) (hV : V ≤ 444) : ∀ (c k : Nat) (s : MachineState), k + c = 10 → s.pc = b + BitVec.ofNat 64 (4 * 6) → Filled tbl w (V / 4 * 4 + 4) k 0 s →
+    (hw : w ≤ 54) (hV : V ≤ 445) : ∀ (c k : Nat) (s : MachineState), k + c = 10 → s.pc = b + BitVec.ofNat 64 (4 * 6) → Filled tbl w (V / 4 * 4 + 4) k 0 s →
     s.getReg .x11 = BitVec.ofNat 64 11 → s.getReg .x13 = BitVec.ofNat 64 V → s.getReg .x14 = BitVec.ofNat 64 (w - 1) → s.getReg .x15 = BitVec.ofNat 64 (8 * w) →
     s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
     ∃ t n cyc, n ≤ rowsCost w V (c + 1) k ∧ cyc ≤ rowsCost w V (c + 1) k ∧ Steps image s n cyc t ∧ t.pc = b + BitVec.ofNat 64 (4 * 46) ∧
@@ -180,7 +180,7 @@ theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0
     (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
     ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) := by
-  obtain ⟨fw0, fw, fV, f8, fb, fc⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l ≤ 444 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ rowsCost (htW l) (htV l) 11 0 ≤ 20000 := by
+  obtain ⟨fw0, fw, fV, f8, fb, fc⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l ≤ 445 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ rowsCost (htW l) (htV l) 11 0 ≤ 20000 := by
     interval_cases l <;> decide
   generalize dpA l = tbl at *
   generalize htW l = w at *

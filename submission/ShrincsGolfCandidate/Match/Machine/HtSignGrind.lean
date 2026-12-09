@@ -158,7 +158,7 @@ theorem meta_frame {rs : List (Nat × Nat)} {s t : MachineState} {m : Word} {l :
 
 theorem dp_addr {l k x : Nat} (hl : l < 4) (hk : k ≤ 11) (hx : x ≤ htV l) : 0x10000 ≤ dpA l + 8192 * k + 512 + 8 * x ∧ dpA l + 8192 * k + 512 + 8 * x < 0x50000 := by
   have h1 : dpA l = 0x28000 ∨ dpA l = 0x10000 := by unfold dpA; split <;> simp
-  have h2 : htV l ≤ 444 := by interval_cases l <;> decide
+  have h2 : htV l ≤ 445 := by interval_cases l <;> decide
   omega
 
 theorem dp_frame {rs : List (Nat × Nat)} {s t : MachineState} {l : Nat} (hl : l < 4) (h : DpInMem s (dpA l) (htW l) (htV l))

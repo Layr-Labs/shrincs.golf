@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.Bind
+import ShrincsGolfCandidate.Match.BudGen
 
 /-!
 # The signer on the planted hash when three counters are not sent (`UnsentSignTree.lean`): few-time signature, sibling leaves, trees
@@ -31,20 +32,15 @@ theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : Lis
     exact Option.some.inj h ▸ (Bind.decode_spec hl e).1
   · cases h
 
-theorem wordsOf_zero (sr : SrchTab) (raw : CtrTab) {f : WotsLeaf} (h : f.l.val = 0) : wordsOf sr raw f = searchRaw f.l.val (rawOf raw f) := if_pos h
-theorem wordsOf_up (sr : SrchTab) (raw : CtrTab) {f : WotsLeaf} (h : f.l.val ≠ 0) :
-    wordsOf sr raw f = (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds) := if_neg h
+theorem wordsOf_up (sr : SrchTab) (raw : CtrTab) (f : WotsLeaf) :
+    wordsOf sr raw f = (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds) := rfl
 
 theorem wordsOf_ok {sr : SrchTab} {raw : CtrTab} {f : WotsLeaf} {x : Nat × List Nat} (e : wordsOf sr raw f = some x) :
     WotsOK f.l.val x.2 ∧ startsOf f.l.val x.2 ≤ START_MAX := by
-  by_cases h0 : f.l.val = 0
-  · rw [wordsOf_zero _ _ h0] at e
-    obtain ⟨n, -, -, -, h2, h3, -⟩ := searchV_some e
-    exact ⟨decodeHWotsTarget_ok f.l.isLt h2, (of_decide_eq_true h3).1⟩
-  · rw [wordsOf_up _ _ h0] at e
-    obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 e
-    obtain ⟨h3, _, _, -, -, h2⟩ := wordU_spec ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩ hd
-    exact ⟨decodeHWotsTarget_ok f.l.isLt h2, (of_decide_eq_true h3).1⟩
+  rw [wordsOf_up] at e
+  obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 e
+  obtain ⟨h3, _, _, -, -, h2⟩ := wordU_spec ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩ hd
+  exact ⟨decodeHWotsTarget_ok f.l.isLt h2, (of_decide_eq_true h3).1⟩
 theorem words_digit {sr : SrchTab} {raw : CtrTab} {f : WotsLeaf} {x : Nat × List Nat} (hx : wordsOf sr raw f = some x) (c : Nat) : x.2.getD c 0 ≤ htW f.l.val - 1 := by
   have h := (wordsOf_ok hx).1
   by_cases hc : c < x.2.length
@@ -71,39 +67,26 @@ theorem guardStarts (pos : PosN) (sk : SecretKey) : GuardStarts (planted sk (w.t
   change (w.tab pa pm raw (.prf (.guard pos o ⟨x.val / 2, by omega⟩))).extractLsb' _ _ = _
   rw [← e]; rfl
 
-/-- **The counter search** of layer 0 finds the word of the table. -/
-theorem search_word (f : WotsLeaf) (h0 : f.l.val = 0) {m : Node × Node} (hm : msgPair w.sr f = some m) (sk : SecretKey) :
-    searchV (decodeHWotsTarget f.l.val (auth0CarryOf (w.tab pa pm raw).vals f)) (skipOK f.l.val)
-      (fun c => planted sk (w.tab pa pm raw) base (wotsQuery f c m.1 m.2)) (htMaxCtr f.l.val) 0 SKIP_K = wordsOf w.sr raw f := by
-  rw [wordsOf_zero _ _ h0]
-  refine searchV_congr fun n hn hr => ?_
-  rw [Nat.zero_add, planted_wots sk (w.tab pa pm raw) base h0 hm ⟨hn, hr⟩]
-  exact decode_shiftAns f.l (Nat.mod_lt _ (by unfold htCarryT; split <;> decide)) _
-
 include hpa
 
-/-- **The few-time signature.** -/
-theorem eval_fts (hT : TreesOk w.sr) (g : GoodDigest) :
-    evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (ftsSignM (skSeedOf w.key) g) = some (ftsOut w g) := by
+/-- **The few-time signature**, signed by leaf 0 of layer 0; `up` is the sibling leaf of layer 0. -/
+theorem eval_fts (g : GoodDigest) (up : Pre) (hu : up.nd = labelNode w.vals (.inr (auth0Site (wotsLeafAt 0 g.pos)))) :
+    evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (ftsSignM (skSeedOf w.key) g up) =
+      (wordsOf w.sr raw (wotsLeafAt 0 g.pos)).map fun x => (ftsOut w g, x.2) := by
   have hv := PlantU.tab_vals hpa pm raw
   have h1 := eval_ftsRoundsM (PlantU.sites w.key (w.tab pa pm raw) base) (skSeedOf w.key) g (guardStarts pm raw base (posFin g.pos) w.key) 15 le_rfl [] (fun h => absurd h (lt_irrefl 15)) (by decide)
   have hU : posU (posFin g.pos).val = g.pos.U := posU_nat g.pos
   have ht : (List.range g.pos.U).map (topAt (w.tab pa pm raw).vals (posFin g.pos) 0) = ownerTops (w.tab pa pm raw).vals (posFin g.pos) := by
     rw [← tops_eq, hU]; rfl
-  have h2 : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (searchM (ftsCtx g.pos.nat (ownerTops (w.tab pa pm raw).vals (posFin g.pos)))
-      (ftsShape g.pos.uLog) g.pos.uLog) = pairOf (w.sr (.fts (posFin g.pos))) (.fts (posFin g.pos)) := by
-    have e := PlantU.search w.key (w.tab pa pm raw) base (.fts (posFin g.pos)) (up_fts _)
-    have hs : srchM (ctxOf (w.tab pa pm raw).vals (.fts (posFin g.pos))) (.fts (posFin g.pos)) =
-        searchM (ftsCtx g.pos.nat (ownerTops (w.tab pa pm raw).vals (posFin g.pos))) (ftsShape (posULog g.pos.nat)) (posULog g.pos.nat) := rfl
-    rw [hs, posULog_nat] at e
-    exact e
-  obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 (hT.2 g.pos)
-  rw [ftsSignM, evalWithAnswerFn_bind, show ROUNDS = 15 from rfl, h1]
-  dsimp only
-  rw [ht, evalWithAnswerFn_bind, h2, evalWithAnswerFn_pure, hp, hv]
-  unfold ftsOut
-  dsimp only
-  rw [hp, Option.map_some, if_pos rfl, Option.getD_some]
+  have U := PlantU.unsent w.key (w.tab pa pm raw) base (wotsLeafAt 0 g.pos)
+  have V := fun q => PlantU.word w.key (w.tab pa pm raw) base (wotsLeafAt 0 g.pos) (p := q)
+  rw [hv] at U V
+  rw [show (w.tab pa pm raw).sr = w.sr from rfl] at U V
+  have hc : (auth0Strip 0 up.nd).2 = auth0CarryOf w.vals (wotsLeafAt 0 g.pos) := by rw [hu]; rfl
+  have es : pairA (w.sr (.fts (posFin g.pos))) (.fts (posFin g.pos)) =
+      pairU (skipOK (wotsLeafAt 0 g.pos).l.val) (stream (w.sr (wotsLeafAt 0 g.pos).sub)) (wotsLeafAt 0 g.pos) := by
+    rw [← sub_zero g.pos]; exact pairA_some (up_sub _)
+  have hs := wordU_isSome (wotsLeafAt 0 g.pos) (stream (w.sr (wotsLeafAt 0 g.pos).sub))
   have he : ∀ r d, edgeAt w.vals (posFin g.pos) r (g.owner r) (g.ch.leaf r) (g.ch.digits r) d = edgeOut w.vals g r d := fun r d => by
     unfold edgeAt edgeOut edgeVal
     dsimp only
@@ -113,16 +96,25 @@ theorem eval_fts (hT : TreesOk w.sr) (g : GoodDigest) :
       · rw [dif_pos ⟨hi, Nat.sub_le _ _⟩, dif_pos ⟨h.1, h.2.1, h.2.2, hi⟩]
       · rw [dif_neg fun a => hi a.1, dif_neg fun a => hi a.2.2.2]
     · rw [dif_neg fun a => h ⟨a.1, a.2⟩, dif_neg fun a => h ⟨a.1, a.2.1, a.2.2.1⟩]
-  congr 2
-  exact List.flatMap_congr fun r _ => List.map_congr_left fun d _ => he r d
-
-omit hpa in
-/-- The pair that layer 0 signs. -/
-theorem msgPair_zero (g : GoodDigest) (hT : TreesOk w.sr) : msgPair w.sr (wotsLeafAt 0 g.pos) = some (ftsOut w g).top := by
-  obtain ⟨p, hp⟩ := Option.isSome_iff_exists.1 (hT.2 g.pos)
-  unfold msgPair topA ftsOut
-  rw [sub_zero, pairA_none (up_fts _), hp]; dsimp only; rw [hp]; rfl
-
+  rw [ftsSignM, evalWithAnswerFn_bind, show ROUNDS = 15 from rfl, h1]
+  dsimp only
+  rw [ht, hv, hc, evalWithAnswerFn_bind, Bud.eval_fullUA_ans, search_realF, U, wordsOf_up]
+  unfold ftsOut
+  clear U
+  generalize pairU (skipOK (wotsLeafAt 0 g.pos).l.val) (stream (w.sr (wotsLeafAt 0 g.pos).sub)) (wotsLeafAt 0 g.pos) = z at hs V es ⊢
+  rcases z with _ | q
+  · rw [Option.isSome_eq_false_iff.1 hs |> Option.isNone_iff_eq_none.1]; rfl
+  · obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hs
+    have V' := V q rfl
+    rw [hx] at V' ⊢
+    simp only [Bud.ansU, Option.map_some, evalWithAnswerFn_pure]
+    simp only [upCtx]
+    rw [if_pos rfl]
+    have V'' : decodeHWotsTarget 0 (auth0CarryOf w.vals (wotsLeafAt 0 g.pos))
+        (planted w.key (w.tab pa pm raw) base (wireHWots 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0) 0 q.1.val q.2.val)) = some x := V'
+    rw [V'', Option.getD_some]
+    congr 3
+    all_goals first | (rw [es] <;> rfl) | exact List.flatMap_congr fun r _ => List.map_congr_left fun d _ => he r d
 /-- The sibling leaf of layer `l`, as the signer keeps it. -/
 noncomputable def preOf (w : Plant) (h : Hash) (p : HTPos) (l : Fin 4) : Pre :=
   ⟨p.leafAt l.val ^^^ 1, coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 4), labelNode w.vals (.inr (auth0Site (wotsLeafAt l p)))⟩
@@ -165,8 +157,8 @@ theorem eval_signTree (p : HTPos) {l : Nat} (hl : l < 3) (ctr : Nat) (up : Pre) 
   have hv := PlantU.tab_vals hpa pm raw
   have S := PlantU.sites w.key (w.tab pa pm raw) base
   have hst := PlantU.starts w.key (w.tab pa pm raw) base ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree
-  have U := PlantU.unsent w.key (w.tab pa pm raw) base (wotsLeafAt ⟨l + 1, by omega⟩ p) (Nat.succ_ne_zero l)
-  have V := fun q => PlantU.word w.key (w.tab pa pm raw) base (wotsLeafAt ⟨l + 1, by omega⟩ p) (Nat.succ_ne_zero l) (p := q)
+  have U := PlantU.unsent w.key (w.tab pa pm raw) base (wotsLeafAt ⟨l + 1, by omega⟩ p)
+  have V := fun q => PlantU.word w.key (w.tab pa pm raw) base (wotsLeafAt ⟨l + 1, by omega⟩ p) (p := q)
   rw [hv] at S hst U V
   rw [show (w.tab pa pm raw).sr = w.sr from rfl] at U V
   generalize planted w.key (w.tab pa pm raw) base = h at S hst U V ⊢
@@ -184,7 +176,7 @@ theorem eval_signTree (p : HTPos) {l : Nat} (hl : l < 3) (ctr : Nat) (up : Pre) 
   have hc : (auth0Strip (l + 1) up.nd).2 = auth0CarryOf w.vals (wotsLeafAt ⟨l + 1, by omega⟩ p) := by rw [hu]; rfl
   have es : pairA (w.sr (.ht ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree)) (.ht ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree) =
       pairU (skipOK (l + 1)) (stream (w.sr (wotsLeafAt ⟨l + 1, by omega⟩ p).sub)) (wotsLeafAt ⟨l + 1, by omega⟩ p) := by
-    rw [← sub_succ p hl]; exact pairA_some (up_sub (Nat.succ_ne_zero l))
+    rw [← sub_succ p hl]; exact pairA_some (up_sub _)
   have hs := wordU_isSome (wotsLeafAt ⟨l + 1, by omega⟩ p) (stream (w.sr (wotsLeafAt ⟨l + 1, by omega⟩ p).sub))
   have hR := search_real w.vals p hl
   unfold signTreeM
@@ -192,7 +184,7 @@ theorem eval_signTree (p : HTPos) {l : Nat} (hl : l < 3) (ctr : Nat) (up : Pre) 
   dsimp only
   generalize (List.range (htN l)).map (leafOut w.vals ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree (some (preOf w h p ⟨l, by omega⟩)) ds) = lv at h1 h2 ⊢
   have h2' : (lv.map Prod.snd).getD (p.leafAt l) [] = _ := h2
-  rw [h1, hc, hR, h2', show evalWithAnswerFn h (realU (skipOK (l + 1)) w.vals (wotsLeafAt ⟨l + 1, by omega⟩ p)) = _ from U, wordsOf_up _ _ (Nat.succ_ne_zero l)]
+  rw [h1, hc, hR, h2', show evalWithAnswerFn h (realU (skipOK (l + 1)) w.vals (wotsLeafAt ⟨l + 1, by omega⟩ p)) = _ from U, wordsOf_up]
   have es' : pairA (w.sr (.ht (wotsLeafAt ⟨l, by omega⟩ p).l (wotsLeafAt ⟨l, by omega⟩ p).tree)) (.ht (wotsLeafAt ⟨l, by omega⟩ p).l (wotsLeafAt ⟨l, by omega⟩ p).tree) =
       pairU (skipOK (wotsLeafAt ⟨l + 1, by omega⟩ p).l.val) (stream (w.sr (wotsLeafAt ⟨l + 1, by omega⟩ p).sub)) (wotsLeafAt ⟨l + 1, by omega⟩ p) := es
   clear es U hL hL' hR h1 h2 h2'

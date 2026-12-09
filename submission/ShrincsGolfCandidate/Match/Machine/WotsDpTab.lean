@@ -138,7 +138,7 @@ theorem dpI_run (hpc : s.pc = b) {tbl w : Nat} (h8 : tbl % 8 = 0) (ht : tbl ≤ 
     exact (bv_shl_ofNat_eq w 3 (by decide) (by omega)).trans (congrArg (BitVec.ofNat 64) (by omega))
   · simp only [SymState.toState_getMem, dpIs.res, memEval, Addr.eval, E.eval, e]
 
-theorem dpHead (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6)) {tbl w V k : Nat} (ht : tbl ≤ 0x28000) (hw : w ≤ 54) (hV : V ≤ 444) (hk : k ≤ 10)
+theorem dpHead (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6)) {tbl w V k : Nat} (ht : tbl ≤ 0x28000) (hw : w ≤ 54) (hV : V ≤ 445) (hk : k ≤ 10)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 V) (h14 : s.getReg .x14 = BitVec.ofNat 64 (w - 1)) (h15 : s.getReg .x15 = BitVec.ofNat 64 (8 * w))
     (h16 : s.getReg .x16 = BitVec.ofNat 64 (k + 1)) (h17 : s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64)) :
     ∃ t n c, n ≤ 13 ∧ c ≤ 16 ∧ Steps image s n c t ∧ t.pc = b + BitVec.ofNat 64 (4 * 19) ∧ t.getReg .x28 = BitVec.ofNat 64 (cell tbl k 64) ∧

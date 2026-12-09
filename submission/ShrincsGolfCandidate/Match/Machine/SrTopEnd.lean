@@ -37,9 +37,9 @@ theorem chk0 : Chk 0 256 11 (htShape 0) 0 1 = true := by decide +kernel
 theorem chk1 : Chk 1 480 11 (htShape 1) 0 1 = true := by decide +kernel
 theorem chk2 : Chk 2 256 11 (htShape 2) 0 1 = true := by decide +kernel
 theorem chk3 : Chk 3 208 14 (htShape 3) 0 1 = true := by decide +kernel
-theorem chk4 : Chk 4 16 45 (ftsShape 4) 0 1 = true := by decide +kernel
-theorem chk5 : Chk 4 32 45 (ftsShape 5) 0 1 = true := by decide +kernel
-theorem chk6 : Chk 4 64 45 (ftsShape 6) 0 1 = true := by decide +kernel
+theorem chk4 : Chk 4 16 40 (ftsShape 4) 0 1 = true := by decide +kernel
+theorem chk5 : Chk 4 32 40 (ftsShape 5) 0 1 = true := by decide +kernel
+theorem chk6 : Chk 4 64 40 (ftsShape 6) 0 1 = true := by decide +kernel
 theorem chk_tab (k : Nat) (hk : k < 7) : Chk (min k 4) (tip0 k) (mNonce (min k 4)) (tabTr k) 0 1 = true := by
   interval_cases k
   exacts [chk0, chk1, chk2, chk3, chk4, chk5, chk6]
@@ -215,7 +215,7 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
   | join β n tl tr =>
     have e := wAll_eq hT 206 f
     have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
-    have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_neg (by omega))) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
+    have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
     have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega

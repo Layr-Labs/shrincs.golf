@@ -76,7 +76,7 @@ theorem top_run (t : MachineState) (hpc : t.pc = PK 8) (top : Option (VT × VT))
     exact ⟨_, 2, by decide, s1, p1, rfl, v _ _ h.2.left, v _ _ h.2.right⟩
 
 /-- The start: the table decoder leaves the metadata row of layer 3 and the search table of the top tree at `KG_SP69`. -/
-theorem boot_run (sk : SecretKey) : ∃ d, Steps keygenImage (initialState submission69 .keygen sk) (1 + 1865) (1 + 1865) d ∧
+theorem boot_run (sk : SecretKey) : ∃ d, Steps keygenImage (initialState submission69 .keygen sk) (1 + 1870) (1 + 1870) d ∧
     d.pc = PK 1 ∧ d.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ d.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem d (skSeedOf sk) ∧
     MetaAt d (BitVec.ofNat 64 KG_SP69) 3 ∧ MsTabAt d (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h3, hleb⟩ := keygen_init sk

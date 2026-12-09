@@ -96,34 +96,33 @@ structure Wait (s : MachineState) (p : HTPos) (F l ctr : Nat) (pre : Pre) (ds : 
 /-! ### What the parts write -/
 
 def sibR (l F : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4700, 0x4828), (F - 304, F), (F + 168, F + 192)]
+  [(0x1000, 0x1060), (0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (0x1600, 0x19c0), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4700, 0x4828), (F - 304, F), (F + 168, F + 192)]
 def ctrR (F : Nat) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1070, 0x1078), (0x1260, 0x1310), (F - 304, F), (F + 152, F + 160)]
 def treeR (p : HTPos) (l F : Nat) : List (Nat × Nat) :=
   uMem ++ [(0x1070 + 8 * (l + 1), 0x1070 + 8 * (l + 1) + 8), (0x1600, 0x19c0), (0x1a20 + 8 * l, 0x1a20 + 8 * l + 8), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
-    (mnodeA (laySlot p l), mnodeA (pEnd p l)), (0x4000, 0x40a0), (0x4100, 0x4228), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F), (F + 160, F + 168)]
+    (mnodeA (laySlot p l), mnodeA (pEnd p l)), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4100, 0x4228), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F), (F + 160, F + 168)]
 def keepR (F : Nat) : List (Nat × Nat) := [(0x1360, 0x1378), (0x4300, 0x4428), (F + 192, F + 224)]
 def topR (p : HTPos) (F : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1600, 0x19c0), (0x1a38, 0x1a40), (slotA (1 + htChainOff 3), slotA 133), (mnodeA (laySlot p 3), mnodeA 37), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F), (F + 160, F + 168)]
+  [(0x1000, 0x1060), (0x1600, 0x19c0), (0x1a38, 0x1a40), (slotA (1 + htChainOff 3), slotA 133), (mnodeA (laySlot p 3), mnodeA 37), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F), (F + 160, F + 168)]
 
 /-! ### The parts -/
 
 /-- Blocks of the sibling leaf of layer `l`. -/
 def sibBl (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 7
 
-/-- Words 28 to 87. -/
-def SibSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l : Nat), Fr F → l < 4 → s.pc = hsP 28 → s.getReg .x2 = BitVec.ofNat 64 F →
-  s.getReg .x20 = BitVec.ofNat 64 l → Env s seed t3 gd →
-  SimRun signImage s (sibM seed t3 gd.pos l) 90000 (fun t up c => t.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
-    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 90000 (sibBl l))
+/-- Round 0 (`s4 = 0`): `hs_l0_skip` bypasses the L0 sibling leaf and counter search, saves layer 0's frame words, and advances to `s4 = 1`. -/
+def Skip0Spec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (s0 : Pre) (d0 : List Nat),
+  Fr F → s.pc = hsP 28 → s.getReg .x2 = BitVec.ofNat 64 F → s.getReg .x20 = BitVec.ofNat 64 0 → Env s seed t3 gd →
+  PT s F (laySlot gd.pos 0) → s0.lf = gd.pos.leafAt 0 ^^^ 1 → InMerkle s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s ADDR_COEF_B s0.coefs →
+  W2At s (ADDR_CARRY + 16#64) (auth0Strip 0 s0.nd).1 → s.getMem ADDR_CTRS = 0#64 → WDigs s d0 (htL 0) → WotsOK 0 d0 →
+  ∃ t, Steps signImage s 39 39 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 1 ∧
+    Wait t gd.pos F 0 0 s0 d0 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(F + 192, F + 224)] s t
 
-/-- Words 130 to 206: the counter search of layer 0. -/
-def CtrSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (msg : Node × Node) (F : Nat) (up : Pre), Fr F → s.pc = hsP 130 →
-  Env s seed t3 gd → FM s F msg → Sib s gd.pos F 0 up → s.getReg .x8 = BitVec.ofNat 64 (auth0Strip 0 up.nd).2 →
-  SimRun signImage s (ctrM gd.pos up.nd msg) (62 * htMaxCtr 0 + 200000) (fun t r c =>
-    RegsPreserved allClob s t ∧ MemEqOutside (ctrR F) s t ∧ Cost c (62 * htMaxCtr 0 + 200000) (htMaxCtr 0) ∧
-    match r with
-    | none => t.pc = hsP 243 ∧ t.getReg .x10 = 0#64
-    | some (ctr, ds) => t.pc = hsP 207 ∧ LR t F 0 0 (topH 0) gd.pos ∧ Got t 0 ctr ds)
+/-- Words 28 to 87 (for layers 1 to 3). -/
+def SibSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l : Nat), Fr F → 0 < l → l < 4 → s.pc = hsP 28 → s.getReg .x2 = BitVec.ofNat 64 F →
+  s.getReg .x20 = BitVec.ofNat 64 l → Env s seed t3 gd →
+  SimRun signImage s (sibM seed t3 gd.pos l) 90000 (fun t up c => t.pc = hsP 88 ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
+    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 90000 (sibBl l))
 
 /-- Words 88 to 129 in round `l + 1`: tree `l`, and the word of layer `l + 1`. -/
 def TreeRSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l ctr : Nat) (pre up : Pre) (ds : List Nat), Fr F → l < 3 → s.pc = hsP 88 →
@@ -153,9 +152,9 @@ def svR : List Reg := [.x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, 
 def Sv (s t : MachineState) (F : Nat) : Prop := ∀ i < 13, t.getMem (BitVec.ofNat 64 (F + 8 * i)) = s.getReg (svR.getD i .x1)
 
 /-- Words 0 to 27. -/
-def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat) (msg : Node × Node), Fr F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
-  s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d → NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-  ∃ t, Steps signImage s 28 28 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧ Sv s t F ∧ FM t F msg ∧ PT t F d ∧
+def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat), Fr F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
+  s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d →
+  ∃ t, Steps signImage s 28 28 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧ Sv s t F ∧ PT t F d ∧
     RegsPreserved [.x2, .x5, .x6, .x20] s t ∧ MemEqOutside [(F, F + 168)] s t
 
 /-- Words 243 and 244, and `restore`. -/

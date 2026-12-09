@@ -154,16 +154,20 @@ def CODE_fold_ok : List (BitVec 32) := [
   0xfe53eae3#32, 0x00000513#32, 0x00008067#32]
 def CODE_spare_bit : List (BitVec 32) := [
   0x00008067#32]
-/-- The table decoder: it expands the stream at the start of the data into the table at `RODATA_LO`, in place. -/
+/-- The table decoder: setup (4 words) + 7-bit stream loop (17 words) expanding the first 160 table words into `RODATA_LO`, in place. -/
 def CODE_rodec_vf : List (BitVec 32) := [
-  0x19010e13#32, 0xb00e0313#32, 0x00300f13#32, 0x038f1f13#32, 0x00000393#32, 0x00010e83#32, 0x00110113#32, 0x00739393#32, 0x01d383b3#32, 0xfe0ed8e3#32,
+  0x13010e13#32, 0xb00e0313#32, 0x00300f13#32, 0x038f1f13#32, 0x00000393#32, 0x00010e83#32, 0x00110113#32, 0x00739393#32, 0x01d383b3#32, 0xfe0ed8e3#32,
   0x03f38293#32, 0x01d2ee63#32, 0x00329293#32, 0x00828f93#32, 0x006282b3#32, 0x0002b283#32, 0x000f9463#32, 0x01e282b3#32, 0x00533023#32, 0x00830313#32,
-  0xfdc360e3#32, 0xb0030113#32]
-/-- `j unpack_sig`: the first call of the program, made through the decoder. -/
+  0xfdc360e3#32]
+/-- Shared 17-word LZ77 tail decoder: expands the 42-byte tail stream into `0xffff70 .. 0x1000000` (`roWords[160..177]`), leaving `a5 = 0x1000000`. -/
+def CODE_tail_lz : List (BitVec 32) := [
+  0x010007b7#32, 0x00010e83#32, 0x00110113#32, 0x000ec863#32, 0x01d30023#32, 0x00130313#32, 0x0280006f#32, 0x00014f03#32, 0x00110113#32, 0x41e30f33#32,
+  0x000f4283#32, 0x00530023#32, 0x001f0f13#32, 0x00130313#32, 0x001e8e93#32, 0xfe0e96e3#32, 0xfcf362e3#32]
+/-- `addi sp, a5, -1424; j unpack_sig`: restores `sp = RODATA_LO` and enters `unpack_sig`. -/
 def CODE_rodec_vf_tail : List (BitVec 32) := [
-  0xae4ff06f#32]
+  0xa7078113#32, 0xaa0ff06f#32]
 def verifyCode : List (BitVec 32) :=
-  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_spare_bit ++ CODE_rodec_vf ++ CODE_rodec_vf_tail
+  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_spare_bit ++ CODE_rodec_vf ++ CODE_tail_lz ++ CODE_rodec_vf_tail
 
 /-- The table of the verifier as bytes: what the decoder at the start of the program leaves at `RODATA_LO`. The image carries it packed
 (`vfData`). -/
@@ -240,7 +244,7 @@ def roWords : List (BitVec 64) := [
   0x806060404000608#64, 0x706050403000508#64]
 abbrev RO_WORDS : Nat := 178
 
-/-- The data of the image: the stream of the first 160 table words (393 bytes), 7 zero bytes, and the last 18 table words as they are. -/
+/-- The data of the image: the 393-byte stream of the first 160 table words, followed immediately by the 42-byte LZ77 stream of the last 18 table words. -/
 def vfData : List Byte := [
   202#8, 4#8, 193#8, 193#8, 214#8, 247#8, 3#8, 253#8, 2#8, 114#8, 158#8, 38#8, 7#8, 228#8, 21#8, 16#8, 35#8, 106#8, 202#8, 1#8, 62#8, 126#8, 106#8, 33#8, 123#8, 125#8, 83#8, 101#8, 201#8, 48#8, 59#8, 104#8,
   122#8, 65#8, 52#8, 174#8, 1#8, 41#8, 2#8, 88#8, 56#8, 93#8, 63#8, 15#8, 117#8, 176#8, 10#8, 0#8, 193#8, 181#8, 76#8, 161#8, 193#8, 203#8, 8#8, 129#8, 202#8, 215#8, 236#8, 3#8, 208#8, 3#8, 55#8, 138#8,
@@ -254,19 +258,17 @@ def vfData : List Byte := [
   16#8, 8#8, 4#8, 2#8, 194#8, 194#8, 193#8, 193#8, 194#8, 193#8, 193#8, 193#8, 30#8, 12#8, 69#8, 1#8, 112#8, 80#8, 24#8, 6#8, 194#8, 68#8, 226#8, 193#8, 193#8, 5#8, 2#8, 65#8, 32#8, 80#8, 32#8, 12#8,
   4#8, 194#8, 6#8, 197#8, 193#8, 193#8, 16#8, 8#8, 4#8, 2#8, 194#8, 193#8, 193#8, 193#8, 194#8, 193#8, 193#8, 193#8, 7#8, 3#8, 65#8, 64#8, 80#8, 32#8, 12#8, 4#8, 194#8, 12#8, 200#8, 193#8, 193#8, 64#8,
   32#8, 16#8, 8#8, 4#8, 2#8, 194#8, 193#8, 193#8, 193#8, 194#8, 193#8, 193#8, 193#8, 153#8, 15#8, 7#8, 67#8, 65#8, 80#8, 96#8, 44#8, 20#8, 202#8, 1#8, 96#8, 120#8, 60#8, 30#8, 208#8, 193#8, 153#8, 152#8,
-  8#8, 4#8, 2#8, 194#8, 193#8, 194#8, 193#8, 193#8, 193#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 10#8, 8#8, 19#8, 0#8, 4#8, 5#8, 6#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 4#8,
-  5#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 6#8, 6#8, 8#8, 8#8, 5#8, 0#8, 4#8, 3#8, 4#8, 5#8, 6#8, 7#8, 0#8, 4#8, 10#8, 8#8, 19#8, 0#8, 4#8, 5#8, 6#8, 6#8, 8#8, 8#8,
-  6#8, 0#8, 4#8, 4#8, 5#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 6#8, 6#8, 8#8, 8#8, 5#8, 0#8, 4#8, 3#8, 4#8, 5#8, 6#8, 7#8, 0#8, 4#8, 10#8, 8#8, 19#8, 0#8, 4#8, 5#8,
-  6#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 4#8, 5#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 6#8, 6#8, 8#8, 8#8, 5#8, 0#8, 3#8, 4#8, 5#8, 6#8, 7#8, 0#8, 4#8, 4#8, 10#8,
-  8#8, 19#8, 0#8, 4#8, 5#8, 6#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 5#8, 6#8, 8#8, 8#8, 6#8, 0#8, 4#8, 4#8, 6#8, 6#8, 8#8, 8#8, 5#8, 0#8, 3#8, 4#8, 5#8, 6#8, 7#8]
+  8#8, 4#8, 2#8, 194#8, 193#8, 194#8, 193#8, 193#8, 193#8,
+  0#8, 10#8, 8#8, 19#8, 0#8, 4#8, 5#8, 6#8, 6#8, 8#8, 8#8, 6#8, 254#8, 8#8, 4#8, 254#8, 10#8, 249#8, 9#8, 252#8, 17#8, 5#8, 254#8, 8#8, 3#8, 253#8, 17#8, 7#8, 254#8, 7#8, 244#8, 37#8,
+  232#8, 36#8, 227#8, 73#8, 249#8, 36#8, 243#8, 37#8, 235#8, 36#8]
 
 def verifyImage : Image := ⟨verifyCode, vfData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 6412 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6371 := by decide +kernel
 /-- Start of the data of the image: the stream. -/
-abbrev VF_DB : Nat := 0xfffde0
+abbrev VF_DB : Nat := 0xfffe40
 theorem dataBase_verify : dataBase verifyImage = VF_DB := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
@@ -489,13 +491,18 @@ theorem codeAt_VF_spare_bit : CodeAt verifyImage VF_PC_spare_bit CODE_spare_bit 
 abbrev VF_PC_rodec : BitVec 64 := 0x2690#64
 theorem codeAt_VF_rodec : CodeAt verifyImage VF_PC_rodec CODE_rodec_vf := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1444).take 22 = CODE_rodec_vf := by decide +kernel
-  exact h ▸ List.take_prefix 22 (verifyImage.code.drop 1444)
-abbrev VF_PC_rodec_tail : BitVec 64 := 0x26e8#64
+  have h : (verifyImage.code.drop 1444).take 21 = CODE_rodec_vf := by decide +kernel
+  exact h ▸ List.take_prefix 21 (verifyImage.code.drop 1444)
+abbrev VF_PC_tail_lz : BitVec 64 := 0x26e4#64
+theorem codeAt_VF_tail_lz : CodeAt verifyImage VF_PC_tail_lz CODE_tail_lz := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (verifyImage.code.drop 1465).take 17 = CODE_tail_lz := by decide +kernel
+  exact h ▸ List.take_prefix 17 (verifyImage.code.drop 1465)
+abbrev VF_PC_rodec_tail : BitVec 64 := 0x2728#64
 theorem codeAt_VF_rodec_tail : CodeAt verifyImage VF_PC_rodec_tail CODE_rodec_vf_tail := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1466).take 1 = CODE_rodec_vf_tail := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1466)
+  have h : (verifyImage.code.drop 1482).take 2 = CODE_rodec_vf_tail := by decide +kernel
+  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1482)
 
 /-! ### Word decoding: three routines that call each other -/
 abbrev WOTS_unrank_wots : BitVec 64 := 0x42c#64

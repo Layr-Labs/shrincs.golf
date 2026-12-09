@@ -44,9 +44,6 @@ theorem roBytes_slots : ∀ a < 2, ∀ b < 2, (roBytes.drop (RO_SB - RODATA_LO +
 theorem ro_len : roBytes.length = 1424 := by decide +kernel
 theorem ro_words : ∀ i < 178, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
 
-/-- The last 18 table words stand in the image as they are, after the stream. -/
-theorem vf_tail : ∀ j < 18, bytesToWordLE ((vfData.drop (8 * (50 + j))).take 8) = roWords.getD (160 + j) 0 := by decide +kernel
-
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
     ((((RodInit.dataSt VF_DB vfData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 VF_DB) := by
@@ -55,13 +52,13 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState 
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (dataBase verifyImage)) := rfl
   rw [h, dataBase_verify]
 
-/-- The initial state: the table is still packed (`RodecV.LebAt`), but for its last 18 words. -/
+/-- The initial state: the entire table is packed (`RodecV.LebAt`). -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := initialState vfSub .verify (msg, pk, sig)
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 VF_DB ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧
-      RodecV.LebAt s ∧ (∀ i, 160 ≤ i → i < 178 → s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0) ∧
+      RodecV.LebAt s ∧
       ∀ a : Word, 2856 ≤ a.toNat → a.toNat < VF_DB → s.getMem a = 0 := by
   have hk : RODATA_LO = 0xfffa70 := rfl
-  have hv : VF_DB = 0xfffde0 := rfl
+  have hv : VF_DB = 0xfffe40 := rfl
   rw [verify_fold]
   set d := RodInit.dataSt VF_DB vfData with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg) with h1
@@ -79,16 +76,11 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   refine ⟨by simp only [h3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
     ⟨(m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 0 (by decide))),
       (m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 1 (by decide)))⟩,
-    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), l3.setReg _ _, fun i hi hi' => ?_, fun a h h' => ?_⟩
+    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), l3.setReg _ _, fun a h h' => ?_⟩
   · have e : (BitVec.ofNat 64 (48 + 8 * i)).toNat = 48 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [m, m3 _ (.inl (by omega)), m2 _ (by omega)]
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
-  · have e : (BitVec.ofNat 64 (RODATA_LO + 8 * i)).toNat = RODATA_LO + 8 * i := bv_ofNat_toNat_of_lt (by omega)
-    rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    obtain ⟨j, rfl⟩ : ∃ j, i = 160 + j := ⟨i - 160, by omega⟩
-    rw [show RODATA_LO + 8 * (160 + j) = VF_DB + 8 * (50 + j) by omega]
-    exact (RodInit.load_word vfData (50 + j) VF_DB _ (by rw [RodecV.data_length]; decide) (by rw [RodecV.data_length]; omega)).trans (vf_tail j (by omega))
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero VF_DB 544 _ _ RodecV.data_length (by decide) h'
+    exact RodInit.data_zero VF_DB 435 _ _ RodecV.data_length (by decide) h'
 
 end ShrincsGolfCandidate.S2769.Machine

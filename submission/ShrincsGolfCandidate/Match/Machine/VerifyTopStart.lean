@@ -279,30 +279,27 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
 
 /-- The start: the first instruction calls the table decoder, which leaves the table where `RODATA_LO` says and goes on to `unpack_sig` with
 the return address of the call. -/
-theorem boot_run (msg : Message) (sig : Sig) : ∃ u, Steps verifyImage (initialState vfSub .verify (msg, pk, sig)) (1 + 3122) (1 + 3122) u ∧
+theorem boot_run (msg : Message) (sig : Sig) : ∃ u, Steps verifyImage (initialState vfSub .verify (msg, pk, sig)) (1 + 4094) (1 + 4094) u ∧
     u.pc = VF_PC_unpack_sig ∧ u.getReg .x1 = PV 1 ∧ Fr pk u ∧ MsgInMem u msg ∧ readBuffer u 80 S_BYTES = sig ∧
     ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RODATA_LO → u.getMem a = 0 := by
-  obtain ⟨h1, h2, h3, h4, h5, hleb, htail, h7⟩ := verify_init msg pk sig
+  obtain ⟨h1, h2, h3, h4, h5, hleb, h7⟩ := verify_init msg pk sig
   set s := initialState vfSub .verify (msg, pk, sig)
   have hk : RODATA_LO = 0xfffa70 := rfl
-  have hv : VF_DB = 0xfffde0 := rfl
+  have hv : VF_DB = 0xfffe40 := rfl
   have hb := blk v0 (by decide) s h1 trivial
   obtain ⟨u, hr, hp, hx2, hw, hm, hreg⟩ := RodecV.vf_run (v0.res.toState s) rfl h2 (hleb.of_getMem_eq fun _ _ => rfl)
-  have hlo : ∀ a : Word, a.toNat < RODATA_LO → u.getMem a = s.getMem a := fun a ha => hm a (.inl ha)
+  have hlo : ∀ a : Word, a.toNat < RODATA_LO → u.getMem a = s.getMem a := fun a ha => hm a ha
   have eq : ∀ rs : List (Nat × Nat), (rs.all fun r => decide (r.2 ≤ RODATA_LO)) = true → EqOn rs s u := fun rs h a ⟨r, hr, _, h2⟩ => by
     have := List.all_eq_true.mp h r hr
     simp only [decide_eq_true_eq] at this
     exact hlo a (by omega)
-  refine ⟨u, hb.trans hr, hp, (hreg .x1 (by decide)).trans rfl, ⟨hx2, fun i hi => ?_, pk_keep h3 (eq ioR (by decide))⟩, msg_keep h4 (eq ioR (by decide)),
+  refine ⟨u, hb.trans hr, hp, (hreg .x1 (by decide)).trans rfl, ⟨hx2, fun i hi => hk ▸ hw i hi, pk_keep h3 (eq ioR (by decide))⟩, msg_keep h4 (eq ioR (by decide)),
     (raw_keep (eq rawR (by decide))).trans h5, fun a h h' => (hlo a h').trans (h7 a h (by omega))⟩
-  by_cases h : i < 160
-  · exact (hk ▸ hw i h :)
-  · exact (hm _ (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))).trans (htail i (by omega) hi)
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255601 252600 Done := by
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256573 253572 Done := by
   obtain ⟨u, hboot, hpu, hx1, fu, h4, h5, h7⟩ := boot_run (pk := pk) msg sig
-  refine Sim.steps hboot 3123 (by decide) (by decide) (n := 252478) (K := 249477) ?_
+  refine Sim.steps hboot 4095 (by decide) (by decide) (n := 252478) (K := 249477) ?_
   obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig hpu fu.ro h5 (fu.ok (by decide)) fu.hi
   rw [fu.stk] at g3
   refine Sim.steps hst 65000 hk hc (n := 187478) (K := 184477) ?_

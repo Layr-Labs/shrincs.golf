@@ -26,9 +26,6 @@ theorem sro_ms {i : Nat} (hi : i < 560) : sroWords.getD i 0 = msWords.getD i 0 :
 theorem sro_ro (i : Nat) : sroWords.getD (560 + i) 0 = roWords.getD i 0 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, sroWords, List.getElem?_append_right (by rw [msw_len]; omega), msw_len, Nat.add_sub_cancel_left]
 
-/-- The last 18 table words stand in the image as they are, after the stream. -/
-theorem sg_tail : ∀ j < 18, bytesToWordLE ((sgData.drop (8 * (212 + j))).take 8) = roWords.getD (160 + j) 0 := by decide +kernel
-
 theorem sign_fold (sk : SecretKey) (msg : Message) : initialState submission69 .sign (sk, msg) =
     (((RodInit.dataSt SG_DB sgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
       (BitVec.ofNat 64 SG_DB) := by
@@ -37,13 +34,25 @@ theorem sign_fold (sk : SecretKey) (msg : Message) : initialState submission69 .
       (BitVec.ofNat 64 (dataBase signImage)) := rfl
   rw [h, dataBase_sign]
 
-/-- The initial state: the tables are still packed (`RodecS.LebAt`), but for the last 18 words. -/
+theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) (r : Reg) :
+    (s.writeBytesAsWords base bs).getReg r = s.getReg r := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
+  | h bs ih =>
+    cases bs with
+    | nil => unfold MachineState.writeBytesAsWords; rfl
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp
+      rw [ih _ hlen]; rfl
+
+/-- The initial state: all tables are packed (`RodecS.LebAt`), `s0 = 0`, and `[80, SG_DB)` is zeroed. -/
 theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submission69 .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 SG_DB ∧ SkSeedInMem s (skSeedOf sk) ∧ SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧
-      RodecS.LebAt s ∧ (∀ i, 160 ≤ i → i < 178 → s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0) ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 SG_DB ∧ s.getReg .x8 = 0#64 ∧
+      SkSeedInMem s (skSeedOf sk) ∧ SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧
+      RodecS.LebAt s ∧
       ∀ a : Word, 80 ≤ a.toNat → a.toNat < SG_DB → s.getMem a = 0 := by
   have hk : RODATA_LO = 0xfffa70 := rfl
-  have hD : SG_DB = 0xfff8d0 := rfl
+  have hD : SG_DB = 0xfffda0 := rfl
   rw [sign_fold]
   set d := RodInit.dataSt SG_DB sgData with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk) with h1
@@ -56,44 +65,43 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
   have l0 : RodecS.LebAt d := RodecS.LebAt.of_writeBytesAsWords initialMachine
   have l1 : RodecS.LebAt s1 := l0.writeBytesAsWords_below _ _ (by rw [RodInit.len_bytes]; decide)
   have l2 : RodecS.LebAt s2 := l1.writeBytesAsWords_below _ _ (by rw [RodInit.len_bytes]; decide)
-  refine ⟨by simp only [h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
+  refine ⟨by simp only [h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl,
+    MachineState.getReg_setReg_eq (by decide),
+    by rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), h2, h1, hd, RodInit.dataSt,
+      getReg_writeBytesAsWords, getReg_writeBytesAsWords, getReg_writeBytesAsWords]; rfl,
     ⟨(m _).trans ((m2 _ (.inl (by decide))).trans ((k 2 (by decide)).trans (RodInit.seed_lo sk))),
       (m _).trans ((m2 _ (.inl (by decide))).trans ((k 3 (by decide)).trans (RodInit.seed_hi sk)))⟩,
     ⟨(m _).trans ((m2 _ (.inl (by decide))).trans ((k 0 (by decide)).trans (RodInit.prf_lo sk))),
       (m _).trans ((m2 _ (.inl (by decide))).trans ((k 1 (by decide)).trans (RodInit.prf_hi sk)))⟩,
-    fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)), l2.setReg _ _, fun i hi hi' => ?_, fun a h h' => ?_⟩
-  · have e : (BitVec.ofNat 64 (RODATA_LO + 8 * i)).toNat = RODATA_LO + 8 * i := bv_ofNat_toNat_of_lt (by omega)
-    rw [m, m2 _ (.inr (by omega)), m1 _ (by omega)]
-    obtain ⟨j, rfl⟩ : ∃ j, i = 160 + j := ⟨i - 160, by omega⟩
-    rw [show RODATA_LO + 8 * (160 + j) = SG_DB + 8 * (212 + j) by omega]
-    exact (RodInit.load_word sgData (212 + j) SG_DB _ (by rw [RodecS.data_length]; decide) (by rw [RodecS.data_length]; omega)).trans (sg_tail j (by omega))
-  · rw [m, m2 _ (.inr h), m1 _ (by omega)]
-    exact RodInit.data_zero SG_DB 1840 _ _ RodecS.data_length (by decide) h'
+    fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)), l2.setReg _ _, fun a h h' => ?_⟩
+  rw [m, m2 _ (.inr h), m1 _ (by omega)]
+  exact RodInit.data_zero SG_DB 600 _ _ RodecS.data_length (by decide) h'
 
-/-- The start: the first instruction jumps to the table decoder, which leaves the tables where `RO_MS` and `RODATA_LO` say, does the first
-instruction of the old program (`lui a5, 0x1000`) and comes back to the second. -/
-theorem boot_run (sk : SecretKey) (msg : Message) : ∃ d, Steps signImage (initialState submission69 .sign (sk, msg)) (1 + 13105) (1 + 13105) d ∧
+/-- The start: the first instruction jumps to the 3-stage table decoder, which populates `msWords` and `roWords`, sets `sp = RO_MS`
+and `a5 = 0x1000000`, and returns to `sg_start[1]` in `≤ 10001` steps and cycles. -/
+theorem boot_run (sk : SecretKey) (msg : Message) : ∃ d k cyc, k ≤ 13106 ∧ cyc ≤ 13106 ∧
+    Steps signImage (initialState submission69 .sign (sk, msg)) k cyc d ∧
     d.pc = mP 1 ∧ d.getReg .x2 = BitVec.ofNat 64 RO_MS ∧ d.getReg .x15 = 0x1000000#64 ∧ SkSeedInMem d (skSeedOf sk) ∧ SkPrfInMem d (skPrfOf sk) ∧
     MsgInMem d msg ∧ RodataAt d ∧ MsTabs d ∧ ∀ a : Word, 80 ≤ a.toNat → a.toNat < RO_MS → d.getMem a = 0 := by
-  obtain ⟨hpc, h2, hsd, hpr, hms, hleb, htail, hz⟩ := sign_init sk msg
+  obtain ⟨hpc, h2, h8, hsd, hpr, hms, hleb, hz⟩ := sign_init sk msg
   set s := initialState submission69 .sign (sk, msg)
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe8f0 := rfl
-  have hD : SG_DB = 0xfff8d0 := rfl
+  have hD : SG_DB = 0xfffda0 := rfl
   have hb : Steps signImage s 1 1 (tE.res.toState s) := m_steps 0 1 tE (by decide) s hpc trivial
-  obtain ⟨d, hr, hp, hx2, hx15, hw, hm, -⟩ := RodecS.sg_run (tE.res.toState s) rfl h2 (hleb.of_getMem_eq fun _ _ => rfl)
-  have hlo : ∀ a : Word, a.toNat < RO_MS → d.getMem a = s.getMem a := fun a ha => hm a (.inl (by omega))
-  have hw' : ∀ i < 720, d.getMem (BitVec.ofNat 64 (RO_MS + 8 * i)) = sroWords.getD i 0 := hw
-  refine ⟨d, hb.trans hr, hp.trans (by decide), hx2, hx15, ⟨(hlo _ (by decide)).trans hsd.1, (hlo _ (by decide)).trans hsd.2⟩,
+  obtain ⟨d, k, cyc, hk, hcyc, hr, hp, hx2, hx15, hmsw, hrow, hm⟩ :=
+    RodecS.sg_run (tE.res.toState s) rfl h2 h8 (hleb.of_getMem_eq fun _ _ => rfl)
+      (fun a h1 h2 => hz a (by omega) (by omega))
+  have hlo : ∀ a : Word, a.toNat < RO_MS → d.getMem a = s.getMem a := fun a ha => hm a (by omega)
+  refine ⟨d, 1 + k, 1 + cyc, by omega, by omega, hb.trans hr, hp.trans (by decide), hx2, hx15,
+    ⟨(hlo _ (by decide)).trans hsd.1, (hlo _ (by decide)).trans hsd.2⟩,
     ⟨(hlo _ (by decide)).trans hpr.1, (hlo _ (by decide)).trans hpr.2⟩,
-    fun i hi => (hlo _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi), fun i hi => ?_, fun j hj i hi => ?_,
+    fun i hi => (hlo _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi),
+    fun i hi => hR ▸ hrow i hi,
+    fun j hj i hi => by
+      rw [bv_ofNat_add, show RO_MS + 640 * j + 8 * i = 0xffe8f0 + 8 * (80 * j + i) by omega]
+      exact hmsw (80 * j + i) (by omega),
     fun a h h' => (hlo a h').trans (hz a h (by omega))⟩
-  · by_cases h : i < 160
-    · rw [show RODATA_LO + 8 * i = RO_MS + 8 * (560 + i) by omega, hw' _ (by omega)]
-      exact sro_ro i
-    · exact (hm _ (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))).trans (htail i (by omega) hi)
-  · rw [bv_ofNat_add, show RO_MS + 640 * j + 8 * i = RO_MS + 8 * (80 * j + i) by omega, hw' _ (by omega)]
-    exact sro_ms (by omega)
 
 /-! ### The end -/
 
@@ -223,11 +231,12 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (BG : BgsSpec) (HS :
     (fun e o blks _ => e.exit = (if o.isSome then .success else .failure) ∧ (∀ sig, o = some sig → readBuffer e.state 80 S_BYTES = sig) ∧
       e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
     (Riscv.execute signImage CYCLE_LIMIT (initialState submission69 .sign (sk, msg))) (signIdealS searchP (againU fullUP) sk msg) := by
-  obtain ⟨d, hboot, hpc, h2, h15, hsd, hpr, hms, hro, htb, hz⟩ := SgTop.boot_run sk msg
+  obtain ⟨d, k, cyc, hk, hcyc, hboot, hpc, h2, h15, hsd, hpr, hms, hro, htb, hz⟩ := SgTop.boot_run sk msg
   have hbody := SgTop.body_run HT PK (skSeedOf sk) (skPrfOf sk) msg d _ _ (fun t3 r0 => signLoopS searchP (againU fullUP) (skSeedOf sk) msg t3 r0 M_FTS 0 0 [] [])
     (fun t3 r0 x h => SgTop.loop_run BG HS M_FTS 0 0 [] [] x (Nat.zero_add _) (by decide) h) hpc h2 h15 hsd hpr hms hro htb hz
-  refine (SgTop.srun (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 13106 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0)) hboot
-    (hbody.conseq le_rfl fun t o c ⟨hd, hc⟩ _ => ⟨hd, by simp only [ExecCost.add]; omega⟩) le_rfl).halt (by decide +kernel) ?_
+  refine (SgTop.srun (m' := 13106 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
+    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 13106 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0)) hboot
+    (hbody.conseq le_rfl fun t o c ⟨hd, hc⟩ _ => ⟨hd, by simp only [ExecCost.add]; exact Nat.add_le_add hcyc hc⟩) (Nat.add_le_add_right hk _)).halt (by decide +kernel) ?_
   rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc⟩ _
   refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
   · rw [h10]; cases o <;> rfl

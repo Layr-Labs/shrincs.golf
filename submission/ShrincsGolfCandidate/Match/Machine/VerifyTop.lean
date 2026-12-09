@@ -16,8 +16,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 for the digest routines and the main program,
-and 3,200 for the table decoder at the start. -/
-abbrev VF_OWN : Nat := 65000 + 30000 + 42000 + 110000 + 1700 + 1500 + 3200
+and 4,200 for the table decoder at the start. -/
+abbrev VF_OWN : Nat := 65000 + 30000 + 42000 + 110000 + 1700 + 1500 + 4200
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 552400 := by decide
 
 theorem verify_sim (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

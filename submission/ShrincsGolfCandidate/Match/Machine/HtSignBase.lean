@@ -18,7 +18,7 @@ set_option maxRecDepth 8000
 /-! ### Blocks of `ht_sign` at their place in the sign program -/
 
 /-- Address of instruction `i` of `ht_sign`. -/
-abbrev hsP (i : Nat) : Word := SG_PC_ht_sign + BitVec.ofNat 64 (4 * i)
+abbrev hsP (i : Nat) : Word := SG_PV_ht_sign + BitVec.ofNat 64 (4 * i)
 abbrev hsC (i n : Nat) : List (BitVec 32) := (CODE_ht_sign.drop i).take n
 
 theorem hs_steps (i n : Nat) {r : Result} (h : symRun {} (hsC i n) (hsP i) 60 = some r) (hin : i + n ≤ CODE_ht_sign.length) (s : MachineState)

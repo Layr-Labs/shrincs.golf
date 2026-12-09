@@ -145,7 +145,7 @@ def cyR : Nat → Nat | 0 => 90000 | n + 1 => (trCyc (2 - n) + msCyc (2 - n) + P
 def blR : Nat → Nat | 0 => 931 | n + 1 => sibBl (3 - n) + (trBl (2 - n) + mTop (2 - n) + 1) + blR n
 
 /-- The limits of `HtSignSpec`: entry, L0 skip, the rest, exit. -/
-theorem limits : 28 + 39 + cyR 3 + 17 ≤ HS_CYC ∧ blR 3 ≤ 6250000 := by decide +kernel
+theorem limits : 30 + 39 + cyR 3 + 17 ≤ HS_CYC ∧ blR 3 ≤ 6250000 := by decide +kernel
 
 abbrev oD : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 

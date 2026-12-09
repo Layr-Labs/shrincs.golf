@@ -64,7 +64,7 @@ theorem coefB_frame {rs : List (Nat × Nat)} {s t : MachineState} {cs : List Nat
 /-! ### Blocks -/
 
 theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
-  apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_ht_sign, BitVec.toNat_ofNat]; omega
+  apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PV_ht_sign, BitVec.toNat_ofNat]; omega
 
 shrincs_block o1 := symRun {} (hoC 0 9) (hoP 0) 60
 

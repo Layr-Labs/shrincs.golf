@@ -24,15 +24,17 @@ set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x2044 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1f08 + 4 * i)
+/-- The failing exit of `ht_verify`: the last instruction of `vf_try_top3`, one jump to the failing exit of `vf_start`. -/
+abbrev FAILT : Word := BitVec.ofNat 64 (0x259c + 4 * 40)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 244) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 244 := by decide +kernel
+theorem code_sl (i n : Nat) (h : i + n ≤ 228) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 228 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1f08 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 244) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 228) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/
@@ -76,36 +78,38 @@ theorem ndA_iff (s : MachineState) (a : Nat) (nd : Node) : NodeAt s (BitVec.ofNa
 
 /-! ### What the whole run needs, and the frame -/
 
-structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) : Prop where
+structure Env (s0 : MachineState) (pk : PublicKey) (gd : GoodDigest) (p : ParsedSig) (carry : Nat) : Prop where
   enc : Encodable p
+  hcarry : carry < HMSG_T
+  pkMem : PkInMem s0 pk
   ro : RodataAt s0
   sig : SigInMem s0 p
   dig : DigestInMem s0 gd
   slots : SlotsInMem s0 gd.pos p
-  top : TopSlot s0 authTop
-  topOk : authTop * 2 ^ mBit 3 1 < MERKLE_RADIX
+  top : TopSlot s0 (K_TOP * p.authTopRem * HMSG_T + carry)
+  topOk : (K_TOP * p.authTopRem * HMSG_T + carry) * 2 ^ mBit 3 1 < MERKLE_RADIX
   dp : ∀ l < 4, DpInMem s0 (dpA l) (htW l) (htV l)
   sp8 : (s0.getReg .x2).toNat % 8 = 0
   spLo : 0x200000 + 208 ≤ (s0.getReg .x2).toNat
   spHi : (s0.getReg .x2).toNat ≤ RODATA_LO
 
-abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s0 208]
+abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), (0x3900, 0x3bd0), stk s0 208]
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
 /-- Addresses that the whole run leaves alone. -/
-def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x19c0 ≤ n ∧ n < 0x200000) ∨
-  (0xfffa70 ≤ n ∧ n < 0x1000000)
+def Saf (n : Nat) : Prop := (32 ≤ n ∧ n < 48) ∨ (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨
+  (0x19c0 ≤ n ∧ n < 0x3900) ∨ (0x3bd0 ≤ n ∧ n < 0x200000) ∨ (0xfffa70 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine. -/
 def spn (s0 : MachineState) : Nat := (s0.getReg .x2).toNat - 160
 
-variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
+variable {s0 : MachineState} {pk : PublicKey} {gd : GoodDigest} {p : ParsedSig} {carry : Nat}
 
-theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xfffa70 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
+theorem Env.spn_spec (E : Env s0 pk gd p carry) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xfffa70 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
   have h1 := E.sp8; have h2 := E.spLo; have h3 := E.spHi
   unfold spn; simp only [RODATA_LO] at h3; omega
 
-theorem Env.get (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : Nat) (hn : Saf n) :
+theorem Env.get (E : Env s0 pk gd p carry) {s : MachineState} (h : Fr s0 s) (n : Nat) (hn : Saf n) :
     s.getMem (BitVec.ofNat 64 n) = s0.getMem (BitVec.ofNat 64 n) := by
   obtain ⟨h1, h2, h3, h4⟩ := E.spn_spec
   apply h
@@ -114,15 +118,18 @@ theorem Env.get (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : 
   rw [bv_ofNat_toNat_of_lt hlt]
   unfold Saf at hn
   simp only [rng, stk, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp only [h4] <;> omega
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [h4] <;> omega
 
-theorem Env.node (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : Nat) (nd : Node) (hn : NodeAt s0 (BitVec.ofNat 64 n) nd)
+theorem Env.pkIn (E : Env s0 pk gd p carry) {s : MachineState} (h : Fr s0 s) : PkInMem s pk :=
+  ⟨(E.get h 32 (by unfold Saf; omega)).trans E.pkMem.1, (E.get h 40 (by unfold Saf; omega)).trans E.pkMem.2⟩
+
+theorem Env.node (E : Env s0 pk gd p carry) {s : MachineState} (h : Fr s0 s) (n : Nat) (nd : Node) (hn : NodeAt s0 (BitVec.ofNat 64 n) nd)
     (h0 : Saf n) (h1 : Saf (n + 8)) (h2 : Saf (n + 16)) : NdA s n nd := by
   obtain ⟨a, b, c⟩ := (ndA_iff _ _ _).1 hn
   exact ⟨(E.get h _ h0).trans a, (E.get h _ h1).trans b, (E.get h _ h2).trans c⟩
 
 /-- Field `i` of the metadata row of layer `l`. -/
-theorem Env.row (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) {l : Nat} (hl : l < 4) (i : Nat) (hi : i < 16) :
+theorem Env.row (E : Env s0 pk gd p carry) {s : MachineState} (h : Fr s0 s) {l : Nat} (hl : l < 4) (i : Nat) (hi : i < 16) :
     s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l + 8 * i)) = BitVec.ofNat 64 ((metaRow l).getD i 0) := by
   rw [E.get h _ (by unfold Saf; omega), ← bv_ofNat_add]
   exact (E.ro.meta hl).get hl hi

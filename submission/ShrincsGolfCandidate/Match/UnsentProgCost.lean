@@ -130,7 +130,7 @@ theorem blocks_len (h : Hash) {α : Type} (q : OracleComp HashSpec α) (hq : Onl
 
 theorem cap_pos : ∀ l < 3, 0 < (htShape l).cap := by decide +kernel
 
-theorem eval_askU (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) :
+theorem eval_askU_full (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) :
     evalWithAnswerFn h (askU fullU c A t k) = (evalWithAnswerFn h (fullU c A t k)).map fun p => (p, h (c.ask k 0 0 p.1.val p.2.val)) := by
   unfold askU
   rw [evalWithAnswerFn_bind]
@@ -146,9 +146,20 @@ theorem hard_fullUP (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List No
   rw [hj] at hm ⊢
   exact fullUP_calls h _ A b (mTop l) tl tr _ hm
 
-/-- **The program's joint search fits the signing budget.** -/
+theorem cap_fts : ∀ u < 7, 4 ≤ u → 0 < (ftsShape u).cap := by decide +kernel
+
+/-- **Hard cap of the program's joint search in a few-time top**: that of `fullU`. -/
+theorem hard_fullUP_fts (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judge) : compBlocks h (fullUP (ftsUp p tops) A (ftsShape p.uLog) p.uLog) ≤ capF p.sh := by
+  obtain ⟨u4, u7⟩ := uLog_lt p
+  rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_fts_up p tops) A _ _), show capF p.sh = mTop 4 + (ftsShape p.uLog).hard from rfl]
+  have hm := cap_fts _ u7 u4
+  obtain ⟨b, tl, tr, hj⟩ := fts_shape _ u7 u4
+  rw [hj] at hm ⊢
+  exact fullUP_calls h _ A b (mTop 4) tl tr _ hm
+
+/-- **The program's joint search fits the signing budget**, in the trees. -/
 theorem prog_fullUP : ProgU fullUP where
-  same h l hl p nds A := by rw [eval_askU]; exact fullUP_eq h _ A _ _ (cap_pos l hl)
+  same h l hl p nds A := by rw [eval_askU_full]; exact fullUP_eq h _ A _ _ (cap_pos l hl)
   only hc A t k := only_fullUP hc A t k
   hard h l hl p nds A := (hard_fullUP h hl p nds A).trans (Nat.le_succ _)
   good h l hl p nds A g := by
@@ -156,7 +167,21 @@ theorem prog_fullUP : ProgU fullUP where
     rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_up p l nds) A _ _), blocks_len h _ (only_full (P := fun q => q.blocks = 1) (one_up p l nds) A _ _), fullUP_good h _ A _ _ f2 g]
   cap h l hl p nds A := hard_fullUP h hl p nds A
 
+/-- **The program's joint search fits the signing budget**, in the few-time tops. -/
+theorem progF_fullUP : ProgF fullUP where
+  sameF h p tops A := by
+    obtain ⟨u4, u7⟩ := uLog_lt p
+    rw [eval_askU_full]; exact fullUP_eq h _ A _ _ (cap_fts _ u7 u4)
+  onlyF hc A t k := only_fullUP hc A t k
+  hardF h p tops A := hard_fullUP_fts h p tops A
+  goodF h p tops A g := by
+    obtain ⟨u4, u7⟩ := uLog_lt p
+    obtain ⟨_, f2, _⟩ := okb_sound (ok_fts _ u7 u4).1
+    rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_fts_up p tops) A _ _), blocks_len h _ (only_full (P := fun q => q.blocks = 1) (one_fts_up p tops) A _ _),
+      fullUP_good h _ A _ _ f2 g]
+
 /-- Signing budget with `fullUP`, for every first search that `V_signS` takes. -/
-theorem V_sign_fullUP {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S fullUP sk msg) ∅ ≤ 2 ^ 16 := V_signS hL hS prog_fullUP sk msg
+theorem V_sign_fullUP {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S fullUP fullUP sk msg) ∅ ≤ 2 ^ 16 :=
+  V_signS hL hS prog_fullUP progF_fullUP sk msg
 
 end ShrincsGolfCandidate.S2769.BudU.Prog

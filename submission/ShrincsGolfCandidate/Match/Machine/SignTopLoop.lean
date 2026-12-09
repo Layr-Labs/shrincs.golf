@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 import ShrincsGolfCandidate.Match.Machine.SignTopInv
 
-/-! # Lane S0: one attempt and the whole loop, in lockstep with `signLoopM` -/
+/-! # Lane S0: one attempt and the whole loop, in lockstep with `signLoopU` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgTop
 
@@ -29,36 +29,36 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.DigestInMem.frame {s t : Machi
 
 /-! ### One attempt -/
 
-theorem signAttemptS_eq (seed : BitVec 128) (t3 : Scheme.Top) (r : RVal) (gd : GoodDigest) : signAttemptS searchP (againU fullUP) seed t3 r gd =
-    ftsSignS searchP seed gd >>= fun o => match o with
-      | none => pure (.inl 4)
-      | some f => signLayersS (againU fullUP) seed t3 gd.pos f.top >>= fun x => match x with
+theorem signAttemptU_eq (seed : BitVec 128) (t3 : Scheme.Top) (r : RVal) (gd : GoodDigest) : signAttemptU fullUP (againU fullUP) seed t3 r gd =
+    ftsSignU fullUP seed gd >>= fun o => match o with
+      | none => pure (.inl 0)
+      | some (f, s0, d0) => signRestS (againU fullUP) seed t3 gd.pos 3 0 0 s0 d0 >>= fun x => match x with
         | .inl c => pure (.inl c)
         | .inr os => pure (.inr (encodeSig (mkSig r gd.pos f fun l => os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩)))) := by
-  unfold signAttemptS
+  unfold signAttemptU
   refine bind_congr fun o => ?_
   cases o <;> rfl
 
 /-- Ready for `pack_sig`. -/
-def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 198 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_MS ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
+def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 193 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_MS ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
   (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) ∧ p.stream = streamOf gd.pos nds ∧ PackMem t p nds ∧ DigestInMem t gd ∧ sig = encodeSig p
 
-def ATT_STEPS : Nat := 90000000 + msCyc 4 + 1002680 + (HS_CYC + 6250000) + 1000
-def ATT_CYC : Nat := 130 * 1002680 + (90000000 + msCyc 4) + 130 * 6250000 + HS_CYC + 800
+def ATT_STEPS : Nat := BGS_CYC + BGS_BL + (HS_CYC + 6250000) + 1000
+def ATT_CYC : Nat := 130 * BGS_BL + BGS_CYC + 130 * 6250000 + HS_CYC + 800
 
-shrincs_block t157 := symRun {} (mC 157 1) (mP 157) 60
+shrincs_block t157 := symRun {} (mC 152 1) (mP 152) 60
 
-theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc = mP 131) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : RVal} {trial rej : Nat} {b3 : List Nat}
+theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc = mP 128) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : RVal} {trial rej : Nat} {b3 : List Nat}
     {b2 : List (Nat × Nat)} (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < 2 ^ 26) (hj : rej ≤ 25) (ans : BitVec 256) (gd : GoodDigest) (cr : Nat)
     (ho : HoutAt s ans) (hD : decodeHMsg ans = some (gd, cr)) (h12 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
-    SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 (rAt r0 trial) gd) ATT_STEPS (fun t r c => c.cycles ≤ ATT_CYC ∧
+    SimRun signImage s (signAttemptU fullUP (againU fullUP) seed t3 (rAt r0 trial) gd) ATT_STEPS (fun t r c => c.cycles ≤ ATT_CYC ∧
       match r with
-      | .inl l => if 3 < l then t.pc = mP 195 else Cont t seed msg t3 r0 trial rej (nb3 l gd b3) (nb2 l gd b2)
+      | .inl l => if 3 < l then t.pc = mP 190 else Cont t seed msg t3 r0 trial rej (nb3 l gd b3) (nb2 l gd b2)
       | .inr sig => Won t sig) := by
   unfold BgsSpec at BG
   unfold HtSignSpec at HS
   unfold ATT_STEPS ATT_CYC
-  generalize msCyc 4 = A at *
+  generalize BGS_CYC = A at *
   generalize HS_CYC = B at *
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe8f0 := rfl
@@ -72,9 +72,9 @@ theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc 
     (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi)) hD v12 v13
   simp only [MemEqOutside, digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
   rw [v1] at p2
-  have s3 : Steps signImage u2 1 1 (t156.res.toState u2) := m_steps 156 1 t156 (by decide) u2 (p2.trans (by decide)) trivial
+  have s3 : Steps signImage u2 1 1 (t156.res.toState u2) := m_steps 151 1 t156 (by decide) u2 (p2.trans (by decide)) trivial
   have p3 : (t156.res.toState u2).pc = SG_PC_bgs_sign := rfl
-  have q3 : (t156.res.toState u2).getReg .x1 = mP 157 := rfl
+  have q3 : (t156.res.toState u2).getReg .x1 = mP 152 := rfl
   have r3 : RegsPreserved [.x1] u2 (t156.res.toState u2) := SymState.regsPreserved rfl u2 _
   have m3 : ∀ a, (t156.res.toState u2).getMem a = u2.getMem a := fun a => rfl
   generalize t156.res.toState u2 = u3 at *
@@ -82,56 +82,63 @@ theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc 
   have e3 : Env u3 seed msg t3 r0 trial rej b3 b2 := h.frame (r1.trans R3 (fun _ h => h) (by decide)) fun a ha => by
     unfold Prot at ha; rw [m3, m2 a (by omega), m1 a (by omega)]
   have d3 : DigestInMem u3 gd := dg2.frame fun a _ => m3 a
-  have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
+  have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070 ∨ 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
   have sp3 : (u3.getReg .x2).toNat = 0xffe8f0 := by rw [e3.rg.x2]; rfl
-  rw [signAttemptS_eq]
-  refine srun (m := 90000000 + A + 1002680 + (B + 6250000) + 100) ((s1.trans s2).trans s3) ?_ (by omega)
-  refine sbind (SimRun.inv (BG u3 seed gd p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd (by unfold StackMS MEMORY_BYTES; omega) (by omega)) (ftsSign_in seed gd)) (m₂ := B + 6250000 + 100) ?_ (by omega)
+  rw [signAttemptU_eq]
+  refine srun (m := A + BGS_BL + (B + 6250000) + 100) ((s1.trans s2).trans s3) ?_ (by omega)
+  refine sbind (SimRun.inv (BG u3 seed gd p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd (e3.fx.dp 0 (by decide)) (by unfold StackMS MEMORY_BYTES; omega) (by omega))
+    (ftsSignU_in fullUP_fit seed gd)) (m₂ := B + 6250000 + 100) ?_ (by omega)
   rintro u4 of c4 ⟨⟨⟨p4, r4, m4⟩, hc4, hof⟩, fine⟩
-  simp only [MemEqOutside, stk, sp3, hB, hA, slotA, mnodeA, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m4
+  simp only [MemEqOutside, bgsMem, stk, sp3, hB, hA, slotA, mnodeA, ADDR_UB, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m4
   rw [q3] at p4
-  replace p4 : u4.pc = mP 157 := p4.trans (by decide)
-  have s5 : Steps signImage u4 1 1 (t157.res.toState u4) := m_steps 157 1 t157 (by decide) u4 p4 trivial
-  have p5 : (t157.res.toState u4).pc = if u4.getReg .x16 == 0#64 then mP 195 else mP 158 := rfl
+  replace p4 : u4.pc = mP 152 := p4.trans (by decide)
+  have s5 : Steps signImage u4 1 1 (t157.res.toState u4) := m_steps 152 1 t157 (by decide) u4 p4 trivial
+  have p5 : (t157.res.toState u4).pc = if u4.getReg .x16 == 0#64 then mP 182 else mP 153 := rfl
   cases of with
   | none =>
     dsimp only at hof ⊢
     rw [hof] at p5
-    refine sdone s5 ⟨?_, p5⟩ (by omega)
+    have e4' : Env (t157.res.toState u4) seed msg t3 r0 trial rej b3 b2 :=
+      e3.frame ((r4.trans (SymState.regsPreserved rfl u4 _ : RegsPreserved [] u4 (t157.res.toState u4)) (fun _ h => h) (by decide)).mono (by decide))
+        fun a ha => by unfold Prot at ha; exact m4 a (by omega)
+    obtain ⟨t, k, hk, s6, hC⟩ := inc_run (t157.res.toState u4) p5 e4' ht hj
+    refine sdone (s5.trans s6) ⟨?_, hC⟩ (by omega)
     obtain ⟨h1, h2⟩ := hc4
     unfold ORACLE_QUERY_RISCV_CYCLES at h1
     simp only [ExecCost.add]; omega
-  | some f =>
+  | some p =>
+  rcases p with ⟨f, s0, d0⟩
   dsimp only at hof ⊢
-  obtain ⟨x16, nL, nR, fm⟩ := hof
-  replace fine := fine f rfl
+  obtain ⟨x16, nL, nR, fm, hl0⟩ := hof
+  obtain ⟨fine, hmer, hlf⟩ := fine f s0 d0 rfl
   rw [x16] at p5
-  replace p5 : (t157.res.toState u4).pc = mP 158 := p5
-  have s5' : Steps signImage u4 2 2 (t158.res.toState (t157.res.toState u4)) := s5.trans (m_steps 158 1 t158 (by decide) _ p5 trivial)
+  replace p5 : (t157.res.toState u4).pc = mP 153 := p5
+  have s5' : Steps signImage u4 2 2 (t158.res.toState (t157.res.toState u4)) := s5.trans (m_steps 153 1 t158 (by decide) _ p5 trivial)
   clear s5
-  have q5 : (t158.res.toState (t157.res.toState u4)).getReg .x1 = mP 159 := rfl
+  have q5 : (t158.res.toState (t157.res.toState u4)).getReg .x1 = mP 154 := rfl
   have r5 : RegsPreserved [.x1] u4 (t158.res.toState (t157.res.toState u4)) :=
     (SymState.regsPreserved rfl u4 _ : RegsPreserved [.x1] u4 (t157.res.toState u4)).trans (SymState.regsPreserved rfl _ _ : RegsPreserved [.x1] _ (t158.res.toState (t157.res.toState u4))) (fun _ h => h) (fun _ h => h)
   have m5 : ∀ a, (t158.res.toState (t157.res.toState u4)).getMem a = u4.getMem a := fun a => rfl
-  have nL5 : NodeRegs (t158.res.toState (t157.res.toState u4)) .x10 .x11 .x12 f.top.1 := nL
-  have nR5 : NodeRegs (t158.res.toState (t157.res.toState u4)) .x13 .x14 .x15 f.top.2 := nR
+  have hl05 : L0PrepOut (t158.res.toState (t157.res.toState u4)) gd.pos s0 d0 :=
+    ⟨hl0.ctr, hl0.wd, hl0.ok, hl0.lf, hl0.mer, hl0.nd, ⟨hl0.co.pos, hl0.co.len, hl0.co.lt, hl0.co.mem, hl0.co.last⟩, hl0.rem⟩
   replace p5 : (t158.res.toState (t157.res.toState u4)).pc = SG_PC_ht_sign := rfl
   generalize t158.res.toState (t157.res.toState u4) = u5 at *
   have R5 : RegsPreserved callerClob u3 u5 := r4.trans r5 (fun _ h => h) (by decide)
   have e5 : Env u5 seed msg t3 r0 trial rej b3 b2 := e3.frame (R5.mono (by decide)) fun a ha => by
     unfold Prot at ha; rw [m5, m4 a (by omega)]
   have d5 : DigestInMem u5 gd := d3.frame fun a ha => by rw [m5, m4 a (by omega)]
-  have M5 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u5.getMem a = u1.getMem a := fun a ha => by rw [m5, m4 a (by omega), M3 a ha]
+  have M5 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070 ∨ 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0 → u5.getMem a = u1.getMem a := fun a ha => by rw [m5, m4 a (by omega), M3 a ha]
   have sp5 : (u5.getReg .x2).toNat = 0xffe8f0 := by rw [e5.rg.x2]; rfl
   refine srun (m := B + 6250000 + 50) s5' ?_ (by omega)
-  refine sbind (SimRun.inv (HS u5 seed t3 gd f.top p5 e5.fx.ro e5.fx.tb d5 e5.fx.sd e5.fx.lv e5.fx.dp (by unfold StackMS MEMORY_BYTES; omega) (by omega) nL5 nR5)
-    (layers_in again_fit seed t3 e5.fx.lv.leaves.lt e5.fx.lv.pair.fit gd.pos f.top)) (m₂ := 50) ?_ (by omega)
+  refine sbind (SimRun.inv (HS u5 seed t3 gd s0 d0 p5 e5.fx.ro e5.fx.tb d5 e5.fx.sd e5.fx.lv e5.fx.dp (by unfold StackMS MEMORY_BYTES; omega) (by omega)
+      hl05.lf hl05.mer hl05.nd hl05.co hl05.rem hl05.ctr hl05.wd hl05.ok)
+    (rest_in again_fit seed t3 e5.fx.lv.leaves.lt e5.fx.lv.pair.fit gd.pos 3 0 0 s0 d0 rfl (by decide) ⟨hmer, hlf⟩)) (m₂ := 50) ?_ (by omega)
   rintro u6 r c6 ⟨⟨⟨p6, r6, m6⟩, hc6, hr⟩, fineL⟩
   simp only [MemEqOutside, stk, sp5, hB, hA, slotA, mnodeA, ADDR_UB, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m6
   rw [q5] at p6
   have e6 : Env u6 seed msg t3 r0 trial rej b3 b2 := e5.frame (r6.mono (by decide)) fun a ha => by unfold Prot at ha; rw [m6 a (by omega)]
   have R6 := R3.trans (R5.trans r6 (c := callerClob) (fun _ h => h) (fun _ h => h)) (c := callerClob) (fun _ h => h) (fun _ h => h)
-  have cyc : ∀ k ≤ 42, ((ExecCost.mk (k1 + k2 + 1) (k1 + y2 + 1) 0 0).add (c4.add ((ExecCost.mk 2 2 0 0).add (c6.add ⟨k, k, 0, 0⟩)))).cycles ≤ 130 * 1002680 + (90000000 + A) + 130 * 6250000 + B + 800 := fun k hk => by
+  have cyc : ∀ k ≤ 42, ((ExecCost.mk (k1 + k2 + 1) (k1 + y2 + 1) 0 0).add (c4.add ((ExecCost.mk 2 2 0 0).add (c6.add ⟨k, k, 0, 0⟩)))).cycles ≤ 130 * BGS_BL + A + 130 * 6250000 + B + 800 := fun k hk => by
     obtain ⟨h1, h2⟩ := hc4; obtain ⟨h3, h4⟩ := hc6
     unfold ORACLE_QUERY_RISCV_CYCLES at h1 h3
     simp only [ExecCost.add]; omega
@@ -142,14 +149,16 @@ theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc 
     exact sdone s7 ⟨cyc k hk, by dsimp only; rw [if_neg (by omega)]; exact hC⟩ (by omega)
   | inr os =>
     obtain ⟨h10, h4, hL⟩ := hr
-    have s7 : Steps signImage u6 1 1 (t159.res.toState u6) := m_steps 159 1 t159 (by decide) u6 (p6.trans (by decide)) trivial
-    have p7 : (t159.res.toState u6).pc = mP 198 := by
-      change (if (u6.getReg .x10).slt 0#64 then mP 198 else mP 160) = _
+    have s7 : Steps signImage u6 1 1 (t159.res.toState u6) := m_steps 154 1 t159 (by decide) u6 (p6.trans (by decide)) trivial
+    have p7 : (t159.res.toState u6).pc = mP 193 := by
+      change (if (u6.getReg .x10).slt 0#64 then mP 193 else mP 155) = _
       rw [h10]; rfl
     have os' : ∀ l < 4, os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩) = os.getD l ⟨0, 0, [], [], (0, 0)⟩ := fun l hl => by
       rw [← List.getElem_eq_getD (h := by omega), ← List.getElem_eq_getD (h := by omega)]
     have fl : ∀ l < 4, Fine t3 gd.pos l (os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩)) := fun l hl => by
-      rw [os' l hl]; exact fineL os rfl l hl
+      rw [os' l hl]
+      have := fineL os rfl l hl
+      rwa [Nat.zero_add] at this
     have hL7 : ∀ l < 4, LayerInMem (t159.res.toState u6) gd.pos l (os.getD l ⟨0, 0, [], [], (0, 0)⟩) := fun l hl =>
       ⟨(hL l hl).ctr, (hL l hl).nonce, (hL l hl).rem, (hL l hl).chains, (hL l hl).path⟩
     have m7 : ∀ a, (t159.res.toState u6).getMem a = u6.getMem a := fun a => rfl
@@ -159,7 +168,7 @@ theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc 
     have k6 : ∀ a : Word, a.toNat < 0x25e0 ∧ 0x2000 ≤ a.toNat ∨ 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070 ∨ 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0 ∨ 0x1a40 ≤ a.toNat ∧ a.toNat < 0x1a48 ∨
         0x30a0 ≤ a.toNat ∧ a.toNat < 0x30a0 + 32 * gd.pos.uLog → u7.getMem a = u4.getMem a := fun a ha => by rw [m7, m6 a (by omega), m5]
     have k5 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070 ∨ 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0 → u7.getMem a = u1.getMem a := fun a ha => by
-      rw [m7, m6 a (by omega), M5 a (by omega)]
+      rw [m7, m6 a (by omega), M5 a ha]
     refine sdone s7 ⟨cyc 1 (by decide), p7, x7.trans e6.rg.x2, e7.ro, _, _, gd, sig_encodable _ fine fl, sent_in fine fl, fun j => congrFun (Corr.out_hi ..) j, Corr.out_stream .., ?_,
       d5.frame fun a ha => by rw [m7, m6 a (by omega)], rfl⟩ (by decide)
     refine sig_inMem fine fl ?_ ?_ ?_ ⟨node_keep (by decide) fm.guard fun a ha => ?_, fun i hi => node_keep (by unfold slotA; omega) (fm.edges i hi) fun a ha => ?_,
@@ -176,8 +185,8 @@ theorem att_run (BG : BgsSpec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc 
 
 /-! ### The loop -/
 
-abbrev ATT_S : Nat := 1022253680
-abbrev ATT_C : Nat := 1957849200
+abbrev ATT_S : Nat := 818787680
+abbrev ATT_C : Nat := 1837887480
 theorem att_num : ATT_STEPS = ATT_S ∧ ATT_CYC = ATT_C := by decide +kernel
 
 abbrev LOOP_STEPS (fuel rej : Nat) : Nat := fuel * 100 + (26 - rej) * ATT_S
@@ -185,17 +194,17 @@ abbrev LOOP_CYC (fuel rej : Nat) : Nat := fuel * 260 + (26 - rej) * ATT_C
 
 /-- Where the loop stands with `fuel` digests left. -/
 def Head (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : RVal) (fuel trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) : Prop :=
-  if fuel = 0 then s.pc = mP 195 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej b3 b2 ∧ BufAt s msg
+  if fuel = 0 then s.pc = mP 190 else s.pc = mP 91 ∧ Env s seed msg t3 r0 trial rej b3 b2 ∧ BufAt s msg
 
 def LoopPost (K : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) : Prop := c.cycles ≤ K ∧
   match o with
-  | none => t.pc = mP 195
+  | none => t.pc = mP 190
   | some sig => Won t sig
 
 /-- **The whole search**: at most `fuel` digests and `26 - rej` attempts. -/
 theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : RVal} (BG : BgsSpec) (HS : HtSignSpec) : ∀ fuel trial rej b3 b2 s, trial + fuel = 2 ^ 26 → rej ≤ 25 →
     Head s seed msg t3 r0 fuel trial rej b3 b2 →
-    SimRun signImage s (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel trial rej b3 b2) (LOOP_STEPS fuel rej) (LoopPost (LOOP_CYC fuel rej)) := by
+    SimRun signImage s (signLoopU fullUP (againU fullUP) seed msg t3 r0 fuel trial rej b3 b2) (LOOP_STEPS fuel rej) (LoopPost (LOOP_CYC fuel rej)) := by
   intro fuel
   induction fuel with
   | zero =>
@@ -203,10 +212,10 @@ theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : RVa
     exact sdone (Steps.refl s) ⟨Nat.zero_le _, hs⟩ (Nat.zero_le _)
   | succ fuel ih =>
     intro trial rej b3 b2 s hf hj hs
-    obtain ⟨hpc, h, hb⟩ : s.pc = mP 93 ∧ _ := hs
+    obtain ⟨hpc, h, hb⟩ : s.pc = mP 91 ∧ _ := hs
     have ht : trial < 2 ^ 26 := by omega
-    have skip : ∀ t c, t.pc = mP 193 → Env t seed msg t3 r0 trial rej b3 b2 → BufAt t msg → c.cycles ≤ 239 →
-        SimRun signImage t (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel (trial + 1) rej b3 b2) (2 + LOOP_STEPS fuel rej) (fun u o c' => LoopPost (LOOP_CYC (fuel + 1) rej) u o (ExecCost.add c c')) := by
+    have skip : ∀ t c, t.pc = mP 188 → Env t seed msg t3 r0 trial rej b3 b2 → BufAt t msg → c.cycles ≤ 239 →
+        SimRun signImage t (signLoopU fullUP (againU fullUP) seed msg t3 r0 fuel (trial + 1) rej b3 b2) (2 + LOOP_STEPS fuel rej) (fun u o c' => LoopPost (LOOP_CYC (fuel + 1) rej) u o (ExecCost.add c c')) := by
       intro t c p e b hc
       obtain ⟨u, s1, p1, v1, r1, m1⟩ := next_run t p ht e.rg.x18 e.rg.x19
       refine srun s1 ((ih (trial + 1) rej b3 b2 u (by omega) hj ?_).conseq le_rfl ?_) le_rfl
@@ -221,7 +230,7 @@ theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : RVa
       · rintro v o c' ⟨h1, h2⟩ _
         refine ⟨?_, h2⟩
         simp only [ExecCost.add, LOOP_CYC] at h1 ⊢; omega
-    unfold signLoopS
+    unfold signLoopU
     refine sbind (m₂ := 2 + LOOP_STEPS fuel rej) (try_run s hpc h hb ht) ?_ (by simp only [LOOP_STEPS]; omega)
     rintro t ans c ⟨hV, e, b, hc⟩
     unfold Verdict at hV

@@ -139,20 +139,20 @@ def chainLabel (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val)) (ci : F
 theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) : child r o x < nOwners U (r + 1) :=
   ShrincsGolfCandidate.S2795.Red.child_lt ho hx
 
-theorem foldShape (l : Fin 4) : foldA l.val + 7 = htL l.val ∧ 0 < foldM l.val ∧ 2 * foldM l.val ≤ foldA l.val + 1 ∧ 2 ≤ htW l.val ∧ htW l.val ≤ 55 := by
+theorem foldShape (l : Fin 4) : foldA l.val + 3 = htL l.val ∧ 0 < foldM l.val ∧ 2 * foldM l.val ≤ foldA l.val + 1 ∧ 2 ≤ htW l.val ∧ htW l.val ≤ 55 := by
   revert l; decide
-theorem foldIx_lt (l : Fin 4) (st : Nat) : 2 * foldIx l.val st < foldA l.val := by
+theorem foldIx_lt (l : Fin 4) (c st : Nat) : 2 * foldIx l.val c st < foldA l.val := by
   have h := foldShape l
-  have : foldIx l.val st < foldM l.val := Nat.mod_lt _ h.2.1
+  have : foldIx l.val c st < foldM l.val := foldIx_lt_m h.2.1 c st
   omega
 
 /-- End of chain `c`. -/
 def endLabel (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) : Label := chainLabel l tree lf c (htW l.val - 1) le_rfl
 
-/-- The one or two ends that the step from `st` absorbs. -/
-def foldEnds (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (st : Nat) : List Label :=
-  endLabel l tree lf ⟨2 * foldIx l.val st, by have := foldIx_lt l st; have := (foldShape l).1; omega⟩ ::
-    if h : 2 * foldIx l.val st + 1 < foldA l.val then [endLabel l tree lf ⟨2 * foldIx l.val st + 1, by have := (foldShape l).1; omega⟩] else []
+/-- The one or two ends that the step from `st` of absorbing chain `c` absorbs. -/
+def foldEnds (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c st : Nat) : List Label :=
+  endLabel l tree lf ⟨2 * foldIx l.val c st, by have := foldIx_lt l c st; have := (foldShape l).1; omega⟩ ::
+    if h : 2 * foldIx l.val c st + 1 < foldA l.val then [endLabel l tree lf ⟨2 * foldIx l.val c st + 1, by have := (foldShape l).1; omega⟩] else []
 
 /-- Inputs of a site, in the order of the query. -/
 def parents : Site → List Label
@@ -164,8 +164,8 @@ def parents : Site → List Label
   | .bgsNode pos r owner d idx _ =>
     [edgeEnd pos r owner d ⟨2 * idx.val, by have := idx.isLt; rw [pow_succ]; omega⟩,
      edgeEnd pos r owner d ⟨2 * idx.val + 1, by have := idx.isLt; rw [pow_succ]; omega⟩]
-  | .htF l tree leaf ci step => chainLabel l tree leaf ci step.val step.isLt.le :: if ci.val < foldA l.val then [] else foldEnds l tree leaf step.val
-  | .htLeaf l tree leaf => (List.finRange 7).map fun j => endLabel l tree leaf ⟨foldA l.val + j.val, by have := (foldShape l).1; omega⟩
+  | .htF l tree leaf ci step => chainLabel l tree leaf ci step.val step.isLt.le :: if ci.val < foldA l.val then [] else foldEnds l tree leaf ci.val step.val
+  | .htLeaf l tree leaf => (List.finRange 3).map fun j => endLabel l tree leaf ⟨foldA l.val + j.val, by have := (foldShape l).1; omega⟩
 
 /-- Larger than the depth of every input. -/
 def labelDepth : Label → Nat
@@ -177,11 +177,11 @@ def labelDepth : Label → Nat
   | .inr (.htF l _ _ ci step) => (if ci.val < foldA l.val then 1 else 100) + step.val
   | .inr (.htLeaf _ _ _) => 200
 
-theorem mem_foldEnds {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {st : Nat} {u : Label} (h : u ∈ foldEnds l tree lf st) :
-    ∃ c : Fin (htL l.val), c.val < foldA l.val ∧ u = endLabel l tree lf c := by
+theorem mem_foldEnds {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {c st : Nat} {u : Label} (h : u ∈ foldEnds l tree lf c st) :
+    ∃ c' : Fin (htL l.val), c'.val < foldA l.val ∧ u = endLabel l tree lf c' := by
   unfold foldEnds at h
   rcases List.mem_cons.1 h with rfl | h
-  · exact ⟨_, foldIx_lt l st, rfl⟩
+  · exact ⟨_, foldIx_lt l c st, rfl⟩
   · split_ifs at h with h1
     · exact ⟨_, h1, List.mem_singleton.1 h⟩
     · cases h

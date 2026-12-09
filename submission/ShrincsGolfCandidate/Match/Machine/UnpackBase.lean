@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.Rod
+import ShrincsGolfCandidate.Match.Machine.Le15
 import ShrincsGolfCandidate.S2795.Machine.DivLimbs
 import ShrincsGolfCandidate.Match.Bind2Codec
 
@@ -44,15 +45,15 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x19cc + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x18e8 + 4 * k)
 
-theorem codeU (k len : Nat) (h : k + len ≤ 173) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
+theorem codeU (k len : Nat) (h : k + len ≤ 164) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h
   have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := bv_ofNat_add _ _
   rwa [h2] at h1
 
 theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_unpack_sig.drop k).take len) (PU k) fuel = some r)
-    (n : Nat) (h : k + len ≤ 173) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
+    (n : Nat) (h : k + len ≤ 164) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
   ⟨_, _, hn.1, hn.2, symRun_sound hrun (codeU k len h) s hpc hobl⟩
 
 /-! ### Words -/
@@ -84,12 +85,12 @@ theorem or_glue {a b k : Nat} (ha : a < 2 ^ k) (hk : k < 64) : BitVec.ofNat 64 a
 /-- Work memory that `unpack_sig` writes, without its stack. -/
 def wrk : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0)]
 
-/-- What stays true from the prologue to the epilogue: signature, radices, saved return address, frame. -/
+/-- What stays true from the prologue to the epilogue: signature, radices, slot 0 of the frame (never written), frame. -/
 structure Fr (s0 : MachineState) (sp : Nat) (sig : Sig) (t : MachineState) : Prop where
   raw : readBuffer t 80 S_BYTES = sig
   ro : ∀ k < 17, t.getMem (BitVec.ofNat 64 (RO_HEAD + 8 * k)) = BitVec.ofNat 64 (smallRad.getD k 0)
   spv : t.getReg .x2 = BitVec.ofNat 64 sp
-  ra : t.getMem (BitVec.ofNat 64 sp) = s0.getReg .x1
+  ra : t.getMem (BitVec.ofNat 64 sp) = s0.getMem (BitVec.ofNat 64 sp)
   gp : t.getReg .x3 = s0.getReg .x3
   tp : t.getReg .x4 = s0.getReg .x4
   mem : MemEqOutside (wrk ++ [(sp, sp + 80)]) s0 t
@@ -102,7 +103,7 @@ theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig
     apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [readBuffer_getLsbD u 80 S_BYTES b hb, readBuffer_getLsbD t 80 S_BYTES b hb]
     unfold MachineState.getByte
-    have hb' : b < 8 * 2762 := hb
+    have hb' : b < 8 * 2761 := hb
     rw [hm _ fun r hr => by
       rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]
       have := hrs r hr; omega]
@@ -131,12 +132,12 @@ theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig
 
 /-! ### Bytes of the signature -/
 
-theorem rb_num {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) (j n : Nat) (hj : j + n ≤ 2762) :
+theorem rb_num {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) (j n : Nat) (hj : j + n ≤ 2761) :
     (readBuffer t (80 + j) n).toNat = sig.toNat / 2 ^ (8 * j) % 2 ^ (8 * n) := by
   apply Nat.eq_of_testBit_eq; intro i
   rw [Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, BitVec.testBit_toNat, BitVec.testBit_toNat]
   by_cases hi : i < 8 * n
-  · rw [← h, readBuffer_getLsbD t (80 + j) n i hi, readBuffer_getLsbD t 80 S_BYTES (i + 8 * j) (by show _ < 8 * 2762; omega), decide_eq_true hi, Bool.true_and,
+  · rw [← h, readBuffer_getLsbD t (80 + j) n i hi, readBuffer_getLsbD t 80 S_BYTES (i + 8 * j) (by show _ < 8 * 2761; omega), decide_eq_true hi, Bool.true_and,
       show 80 + (i + 8 * j) / 8 = 80 + j + i / 8 by omega, show (i + 8 * j) % 8 = i % 8 by omega]
   · rw [BitVec.getLsbD_of_ge _ _ (by omega), decide_eq_false hi, Bool.false_and]
 
@@ -147,7 +148,7 @@ theorem byt_lt (sig : Sig) (j n : Nat) : byt sig j n < 2 ^ (8 * n) := Nat.mod_lt
 /-! ### Calls -/
 
 theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p n : Nat)
-    (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2842) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
+    (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2841) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
     ∃ t, Go (5 + 6 * n) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) n) ∧ RegsPreserved loadLeBytesClob s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, h1, h2, h3, h4, h5⟩ := loadLeBytes_spec codeAt_VF_load_le_bytes s hpc (BitVec.ofNat 64 p) n hn1 hn8
@@ -156,25 +157,25 @@ theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Si
   rw [h3, bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) n (by omega), show 80 + (p - 80) = p by omega]
 
 theorem call_l15 (s : MachineState) (hpc : s.pc = VF_PC_load_le_15) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
-    (hj : 80 ≤ p ∧ p + 15 ≤ 2842) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
+    (hj : 80 ≤ p ∧ p + 15 ≤ 2841) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
     ∃ t, Go 43 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 15 % 2 ^ 64) ∧
-      t.getReg .x11 = BitVec.ofNat 64 (byt sig (p - 80) 15 / 2 ^ 64) ∧ RegsPreserved loadLe15Clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t, h1, h2, h3, h4, h5, h6⟩ := loadLe15_spec codeAt_VF_load_le_15 s hpc (BitVec.ofNat 64 p)
+      t.getReg .x11 = BitVec.ofNat 64 (byt sig (p - 80) 15 / 2 ^ 64) ∧ RegsPreserved Le15.vfLe15Clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨t, h1, h2, h3, h4, h5, h6⟩ := Le15.vfLoadLe15_spec codeAt_VF_load_le_15 s hpc (BitVec.ofNat 64 p)
     (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) h10
   have hb : (readBuffer s (BitVec.ofNat 64 p).toNat 15).toNat = byt sig (p - 80) 15 := by
     rw [bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) 15 (by omega), show 80 + (p - 80) = p by omega]
   have hlt := byt_lt sig (p - 80) 15
-  refine ⟨t, ⟨_, _, le_rfl, le_rfl, h1⟩, h2, ?_, ?_, h5, h6⟩
+  refine ⟨t, ⟨_, _, by decide, by decide, h1⟩, h2, ?_, ?_, h5, h6⟩
   · rw [h3]; apply BitVec.eq_of_toNat_eq
     rw [BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
   · rw [h4]; apply BitVec.eq_of_toNat_eq
     rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
 
-theorem call_dml (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32) (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 41 N)
-    (h10 : s.getReg .x10 = BitVec.ofNat 64 D) (h11 : s.getReg .x11 = 41#64) :
-    ∃ t, Go 610 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧ LimbsInMem t 41 (N / D) ∧
-      RegsPreserved divmodLimbs32Clob s t ∧ MemEqOutside [(0x1800, 0x1948)] s t := by
-  obtain ⟨t, h1, h⟩ := divmodLimbs32_spec codeAt_VF_divmod_limbs32 41 N D (by decide) (by decide) hD0 hD s hpc hl h10 h11
+theorem call_dml (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32) (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 40 N)
+    (h10 : s.getReg .x10 = BitVec.ofNat 64 D) (h11 : s.getReg .x11 = 40#64) :
+    ∃ t, Go 610 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧ LimbsInMem t 40 (N / D) ∧
+      RegsPreserved divmodLimbs32Clob s t ∧ MemEqOutside [(0x1800, 0x1940)] s t := by
+  obtain ⟨t, h1, h⟩ := divmodLimbs32_spec codeAt_VF_divmod_limbs32 40 N D (by decide) (by decide) hD0 hD s hpc hl h10 h11
   exact ⟨t, ⟨_, _, by decide, by decide, h1⟩, h⟩
 
 end ShrincsGolfCandidate.S2769.Machine.UnpackU

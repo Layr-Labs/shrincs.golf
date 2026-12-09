@@ -66,10 +66,10 @@ structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   av : ∀ s, Disclosed sd sw (.inr s) → w.av s = w0.av s
   sr : ∀ t, Pub sd sw t → w.sr t = w0.sr t
   rt : w.rt = w0.rt
-  /-- The forger may know which leaves of layers 1 to 3 fail: a skipped digest shows it. -/
-  al : ∀ f : WotsLeaf, f.l.val ≠ 0 → (pairA (w.sr f.sub) f.sub).isSome = (pairA (w0.sr f.sub) f.sub).isSome
+  /-- The forger may know which leaves of layers 0 to 3 fail: a skipped digest shows it. -/
+  al : ∀ f : WotsLeaf, (pairA (w.sr f.sub) f.sub).isSome = (pairA (w0.sr f.sub) f.sub).isSome
 
-theorem Seen.refl {sd : List GoodDigest} {sw : Words} (w : Plant) : Seen sd sw w w := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ _ => rfl⟩
+theorem Seen.refl {sd : List GoodDigest} {sw : Words} (w : Plant) : Seen sd sw w w := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl⟩
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
@@ -84,9 +84,9 @@ def EarlyNode (sd : List GoodDigest) (sw : Words) (c : NodeCall) (w : Plant) : P
 /-- The answer `y` has the value of the chosen node. -/
 def HitNode (c : NodeCall) (y : BitVec 256) (w : Plant) : Prop := ∃ x, chosenA (w.sr c.t) c.t c.k c.i = some x ∧ merkleNodeOf y = x.val
 
-/-- A message call that the signatures have not opened: the signed pair (layer 0), or any pair that the search below `f` has offered (layers 1 to 3). -/
-def EarlyMsg (sw : Words) (f : WotsLeaf) (q : Query) (p : Node × Node) (w : Plant) : Prop :=
-  sw f = none ∧ if f.l.val = 0 then msgPair w.sr f = some p else q ∈ callsOf w.vals (w.sr f.sub) f.sub
+/-- A message call that the signatures have not opened: any pair that the search below `f` has offered. -/
+def EarlyMsg (sw : Words) (f : WotsLeaf) (q : Query) (_p : Node × Node) (w : Plant) : Prop :=
+  sw f = none ∧ q ∈ callsOf w.vals (w.sr f.sub) f.sub
 
 /-- **Call `q` with the answer `y` strikes, or guesses a secret.** `tgt` holds the words that the signer uses. -/
 noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q : Query) (y : BitVec 256) (w : Plant) : Prop :=

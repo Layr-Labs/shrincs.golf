@@ -51,7 +51,7 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half
-  have F : htW l ≤ 54 ∧ htV l ≤ 444 ∧ 10 ≤ htRight l ∧ htRight l ≤ 11 ∧ htL l = 11 + htRight l ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ 0x10000 ≤ dpA l := by
+  have F : htW l ≤ 54 ∧ htV l ≤ 445 ∧ 10 ≤ htRight l ∧ htRight l ≤ 11 ∧ htL l = 11 + htRight l ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ 0x10000 ≤ dpA l := by
     interval_cases l <;> decide
   obtain ⟨fw, fV, fg, fg', fL, f8, fb, flo⟩ := F
   obtain ⟨mr, ms, mx, mxr, mR, mq, mm, mU⟩ := split_math hl hrk

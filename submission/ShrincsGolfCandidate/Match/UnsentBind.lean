@@ -80,7 +80,8 @@ noncomputable def hval (w : Plant) : Vals where
   ed pos r o d i st := if h : pos < 2 ^ 37 ∧ r < 15 ∧ o < nOwners (posU pos) r ∧ d < roundL r ∧ i < 2 ^ (d + 1) ∧ st ≤ cap r d then
     labelNode w.vals (edgeLabel ⟨pos, h.1⟩ ⟨r, h.2.1⟩ ⟨o, h.2.2.1⟩ ⟨d, h.2.2.2.1⟩ ⟨i, h.2.2.2.2.1⟩ st h.2.2.2.2.2) else 0
   gd pos o x st := if h : pos < 2 ^ 37 ∧ o < 512 ∧ x < 4 ∧ st ≤ 19 then labelNode w.vals (guardLabel ⟨pos, h.1⟩ ⟨o, h.2.1⟩ ⟨x, h.2.2.1⟩ st h.2.2.2) else 0
-  tr pos k i := if h : pos < 2 ^ 37 then ((chosenA (w.sr (.fts ⟨pos, h⟩)) (.fts ⟨pos, h⟩) k i).map VT.val).getD 0 else 0
+  tr pos k i := if h : pos < 2 ^ 37 then
+    (if (pairA (w.sr (.fts ⟨pos, h⟩)) (.fts ⟨pos, h⟩)).isSome then ((chosenA (w.sr (.fts ⟨pos, h⟩)) (.fts ⟨pos, h⟩) k i).map VT.val).getD 0 else BitVec.allOnes 129) else 0
   rn pos o := if h : pos < 2 ^ 37 then ((chosenA (w.sr (.fts ⟨pos, h⟩)) (.fts ⟨pos, h⟩) 0 o).map nonceOf).getD 0 else 0
   pk := pkRootOf w.rt
 
@@ -109,7 +110,8 @@ theorem cv_at {c st : Nat} (hc : c < htL l) (hst : st ≤ htW l - 1) : (hval w).
 theorem ed_at {r o d i st : Nat} (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1)) (hst : st ≤ cap r d) :
     (hval w).ed p.nat r o d i st = labelNode w.vals (edgeLabel (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ st hst) :=
   dif_pos ⟨HTPos.nat_lt p, hr, ho, hd, hi, hst⟩
-theorem tr_at (k i : Nat) : (hval w).tr p.nat k i = ((chosenA (w.sr (.fts (posFin p))) (.fts (posFin p)) k i).map VT.val).getD 0 := dif_pos (HTPos.nat_lt p)
+theorem tr_at (hs : (pairA (w.sr (.fts (posFin p))) (.fts (posFin p))).isSome) (k i : Nat) :
+    (hval w).tr p.nat k i = ((chosenA (w.sr (.fts (posFin p))) (.fts (posFin p)) k i).map VT.val).getD 0 := (dif_pos (HTPos.nat_lt p)).trans (if_pos hs)
 theorem rn_at (o : Nat) : (hval w).rn p.nat o = ((chosenA (w.sr (.fts (posFin p))) (.fts (posFin p)) 0 o).map nonceOf).getD 0 := dif_pos (HTPos.nat_lt p)
 
 /-- The guard chain; its end is the leaf node. -/
@@ -146,6 +148,15 @@ theorem Found.kids {w : Plant} {t : STree} (hf : Found w t) {k i : Nat} {v : Nod
   obtain ⟨q, e', _⟩ := hf
   rw [chosen_eq e'] at e ⊢
   rw [chosen_eq e']; exact sub_child hk e
+theorem found_some {w : Plant} {t : STree} (hf : Found w t) : (pairA (w.sr t) t).isSome := by
+  obtain ⟨q, e, _⟩ := hf; rw [e]; rfl
+/-- A few-time tree that is hit has its pair: without one its nodes are a value no hash gives. -/
+theorem fts_hit {w : Plant} (p : HTPos) (hF : ∀ t, (pairA (w.sr t) t).isSome → Found w t) {k i : Nat} {y : BitVec 256}
+    (hit : merkleNodeOf y = (hval w).tr p.nat k i) : Found w (.fts (posFin p)) := by
+  refine hF _ ?_
+  by_contra hs
+  have e : (hval w).tr p.nat k i = BitVec.allOnes 129 := (dif_pos (HTPos.nat_lt p)).trans (if_neg hs)
+  exact never y (hit.trans e)
 
 theorem leafVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {i : Nat} (h : i < htN l.val) :
     (leafVals v l tree).getD i 0 = labelNode v (.inr (.htLeaf l tree ⟨i, h⟩)) := by
@@ -164,9 +175,8 @@ structure Hits (h : Hash) (w : Plant) (W : WotsLeaf → Option (Nat × List Nat)
   ctr : ∀ f c m ds, c < 2 ^ 24 → Q (wotsQuery f c m.1 m.2) → sw f = some ds →
     decodeHWotsTarget f.l.val (auth0CarryOf w.vals f) (h (wotsQuery f c m.1 m.2)) = some ds → B ∨ (c = ((W f).map Prod.fst).getD 0 ∧ msgPair w.sr f = some m)
 
-/-- The trees whose first pair counts. -/
+/-- The tree whose first pair counts. -/
 structure AllFound (w : Plant) : Prop where
-  fts : ∀ p : HTPos, Found w (.fts (posFin p))
   top : Found w topTree
 
 theorem uLog_nat (p : HTPos) : posULog p.nat = p.uLog := by
@@ -285,11 +295,12 @@ theorem msg_at (hA : AllFound w) (p : HTPos) {l : Nat} (hl : l < 4) (hf : Found 
   unfold msgPair
   cases l with
   | zero =>
-    rw [show (⟨0, hl⟩ : Fin 4) = 0 from rfl, sub_zero']
-    obtain ⟨q, e, _, e0, e1⟩ := top_pair (hA.fts p)
+    rw [show (⟨0, hl⟩ : Fin 4) = 0 from rfl, sub_zero'] at hf ⊢
+    have hs := found_some hf
+    obtain ⟨q, e, _, e0, e1⟩ := top_pair hf
     change chosenA _ _ (posULog p.nat - 1) _ = _ at e0 e1
     rw [uLog_nat] at e0 e1
-    rw [e, Vals.msg, tr_at, tr_at, e0, e1]; rfl
+    rw [e, Vals.msg, tr_at _ _ hs, tr_at _ _ hs, e0, e1]; rfl
   | succ l =>
     have hl' : l < 4 := by omega
     rw [sub_succ' p hl] at hf ⊢
@@ -355,12 +366,12 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     obtain ⟨a, b⟩ := t
     have hit := hit.trans (cv_at w p hl hc (st := st + 1) hst)
     have hA' : foldA l ≤ htL l := Nat.sub_le _ _
-    have h0 : 2 * foldIx l st < foldA l := foldIx_lt ⟨l, hl⟩ st
+    have h0 : 2 * foldIx l c st < foldA l := foldIx_lt ⟨l, hl⟩ c st
     have hn : ¬ c < foldA l := by omega
     have low : ∀ {j} (hj : j < foldA l), (lowEnds (hval w) l (htTree l p.nat) (p.leafAt l)).getD j 0 =
         labelNode w.vals (endLabel ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨j, hj.trans_le hA'⟩) := fun {j} hj => by
       rw [lowEnds, List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, List.getElem_range]; exact cv_at w p hl (hj.trans_le hA') le_rfl
-    by_cases h1 : 2 * foldIx l st + 1 < foldA l
+    by_cases h1 : 2 * foldIx l c st + 1 < foldA l
     · rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a, b]
         (by simp [parents, foldEnds, hn, h1]) hq hit with hb | ⟨e, o⟩
       · exact hb
@@ -381,13 +392,13 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     have e := nd_leaf (w := w) p hl (leaf_not p hl (i := leafIdx l (p.leafAt l)) (by omega)) (by rw [h1]; exact Red.leafAt_lt p hl)
     simp only [h1] at e
     rw [e] at hit
-    have h7 : foldA l + 7 = htL l := (foldShape ⟨l, hl⟩).1
+    have h3 : foldA l + 3 = htL l := (foldShape ⟨l, hl⟩).1
     rcases H.site (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩) xs (by simp [parents, hn]) hq hit with hb | ⟨e, o⟩
     · exact hb
     · refine absurd ⟨?_, ?_⟩ bad
       · rw [e]
         refine List.ext_getElem (by simp [parents, highEnds]) fun i g1 g2 => ?_
-        have hi : i < 7 := by simpa [highEnds] using g2
+        have hi : i < 3 := by simpa [highEnds] using g2
         simp only [parents, highEnds, List.getElem_map, List.getElem_finRange, List.getElem_range]
         exact (cv_at w p hl (c := foldA l + i) (by omega) le_rfl).symm
       · rw [swOf_at p hl sw]
@@ -490,12 +501,13 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
       obtain ⟨k1, k2⟩ := mem_two k
       exact absurd ⟨eok_end p hr ho hd (by rw [pow_succ]; omega) e1 k1, eok_end p hr ho hd (by rw [pow_succ]; omega) (List.cons.inj e2).1 k2⟩ bad
   | owner p o n t ho hn hq hit bad =>
+    have hf := fts_hit p hF hit
     have ho' : o < nOwners (posU p.nat) 0 := by rw [own_zero, posU_nat]; exact ho
     have hp := owner_has (posFin p) ho'
     have hu := owner_in (posFin p) ho'
-    obtain ⟨x, ex, hx, _⟩ := (hA.fts p).node hp
+    obtain ⟨x, ex, hx, _⟩ := hf.node hp
     obtain ⟨v, n', rfl⟩ := hx (by rw [hu]; rfl)
-    rw [tr_at, ex] at hit
+    rw [tr_at _ _ (found_some hf), ex] at hit
     rcases H.node ⟨.fts (posFin p), 0, o, n, t.1, t.2⟩ _ ⟨hp, hn, fun a => by rw [hu] at a; cases a⟩ (ask_owner .. ▸ hq) ex (ask_owner .. ▸ hit) with hb | ⟨k, e⟩
     · exact hb
     · rw [madeOf, hu, Option.map_some, Option.some.injEq, Prod.mk.injEq, Prod.mk.injEq] at e
@@ -505,19 +517,20 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
       · exact eok_end (r := 0) (d := 0) (i := 0) p _ ho' _ _ e.2.1.symm k1
       · exact eok_end (r := 0) (d := 0) (i := 1) p _ ho' _ _ e.2.2.symm k2
   | top p k i a b hk hi hq hit bad =>
+    have hf := fts_hit p hF hit
     rw [← uLog_nat] at hk hi
     have hp := top_has' (posFin p) hk hi
     have hn := top_in (posFin p) k i
-    obtain ⟨x, ex, _, hx⟩ := (hA.fts p).node hp
+    obtain ⟨x, ex, _, hx⟩ := hf.node hp
     obtain ⟨v, x1, x2, rfl⟩ := hx hn
-    obtain ⟨c1, c2⟩ := (hA.fts p).kids hp.1 ex
-    rw [tr_at, ex] at hit
+    obtain ⟨c1, c2⟩ := hf.kids hp.1 ex
+    rw [tr_at _ _ (found_some hf), ex] at hit
     rcases H.node ⟨.fts (posFin p), k + 1, i, 0, a, b⟩ _ ⟨hp, Nat.succ_pos 127, fun _ => rfl⟩ (ask_top .. ▸ hq) ex (ask_top .. ▸ hit) with hb | ⟨_, e⟩
     · exact hb
     · simp only [madeOf, Option.some.injEq, Prod.mk.injEq] at e
       refine absurd ⟨?_, ?_⟩ bad
-      · rw [tr_at, c1]; exact e.2.1.symm
-      · rw [tr_at, c2]; exact e.2.2.symm
+      · rw [tr_at _ _ (found_some hf), c1]; exact e.2.1.symm
+      · rw [tr_at _ _ (found_some hf), c2]; exact e.2.2.symm
 end
 
 
@@ -656,18 +669,19 @@ theorem layer_plant {W : CWords} {sw : Words} (hA : AllFound w) (hW : ∀ l p, (
       rw [sub_succ' p (by omega), topA, e] at this
       exact Option.some.inj this
 
-theorem fts_plant (hA : AllFound w) (g : GoodDigest) : ftsOut w g = honestFts (hval w) g := by
-  obtain ⟨q, e, hq⟩ := hA.fts g.pos
+theorem fts_plant (hA : AllFound w) (g : GoodDigest) (hf : Found w (.fts (posFin g.pos))) : ftsOut w g = honestFts (hval w) g := by
+  have hs := found_some hf
+  have hm := msg_at hA g.pos (l := 0) (by decide) (by rw [show (⟨0, by decide⟩ : Fin 4) = 0 from rfl, sub_zero']; exact hf)
+  obtain ⟨q, e, hq⟩ := hf
   have ho : ∀ r < 15, g.owner r < nOwners (posU g.pos.nat) r := fun r hr => by rw [posU_nat]; exact own_lt g hr
   have hp := fts_open (posFin g.pos) (o := g.owner 0) (ho 0 (by decide)) e hq
   have hu : posULog (posFin g.pos).val = g.pos.uLog := uLog_nat g.pos
   rw [hu] at hp
-  have hm := msg_at hA g.pos (l := 0) (by decide) (by rw [show (⟨0, by decide⟩ : Fin 4) = 0 from rfl, sub_zero']; exact hA.fts _)
   unfold msgPair at hm
   rw [show (⟨0, by decide⟩ : Fin 4) = 0 from rfl, sub_zero', topA, e] at hm
   unfold ftsOut honestFts
   dsimp only
-  rw [← pairA_none (up_fts _), e]
+  rw [e]
   simp only [Option.getD_some, FtsOut.mk.injEq]
   refine ⟨Option.some.inj hm, ?_, ?_, ?_, ?_⟩
   · have h1 : g.owner 14 < 512 := lt_of_lt_of_le (ho 14 (by decide)) (nOwners_posU_le _ _)
@@ -681,7 +695,7 @@ theorem fts_plant (hA : AllFound w) (g : GoodDigest) : ftsOut w g = honestFts (h
       refine xor_lt (Nat.div_lt_of_lt_mul ?_)
       rw [← pow_add, show roundL r - 1 - d + (d + 1) = roundL r by omega]; exact S2795.Red.leaf_lt g.ch r
     rw [ed_at w g.pos hr (ho r hr) hd hi (Nat.sub_le _ _)]; exact dif_pos ⟨hr, ho r hr, hd, hi⟩
-  · rw [hp]; exact List.map_congr_left fun j _ => (tr_at w g.pos _ _).symm
+  · rw [hp]; exact List.map_congr_left fun j _ => (tr_at w g.pos hs _ _).symm
   · rw [hp]; exact (rn_at w g.pos _).symm
 
 /-- **The signature of the plant is the honest one.** -/
@@ -689,7 +703,7 @@ theorem sig_plant {W : CWords} {sw : Words} (hA : AllFound w) (hW : ∀ l p, (W 
     (hs : ∀ l, sw (wotsLeafAt l g.pos) = (W (wotsLeafAt l g.pos)).map Prod.snd) (ha : AliveAt W g.pos) :
     sigOf w W r g = encodeSig (honestSig (hval w) (swOf sw) (scOf W) r g) := by
   unfold sigOf honestSig
-  rw [fts_plant hA]
+  rw [fts_plant hA g (by have := hW 0 g.pos (ha 0); rwa [sub_zero'] at this)]
   refine congrArg encodeSig (mkSig_congr _ _ _ fun l hl => ?_)
   rw [dif_pos hl, layer_plant hA hW g.pos hl (hs _) ha]
   interval_cases l <;> rfl
@@ -740,52 +754,12 @@ theorem tag_root (a b : Node) : queryTag (rootQuery a b) = TAG_CIRCUIT := queryT
 theorem tag_wots (w : WotsLeaf) (c : Nat) (a b : Node) : queryTag (wotsQuery w c a b) = TAG_H_WOTS := queryTag_wireHWots _ _ _ _ _ _
 theorem tag_prf (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by cases a <;> exact queryTag_wirePrf _ _ _ _ _ _
 
-
-/-! ### The counter of the signer -/
-
-/-- Every word before the one that the search returns is skipped. -/
-theorem search_first {β : Type} {dec : BitVec 256 → Option β} {ok : β → Bool} {f : Nat → BitVec 256} {c : Nat} {v : β} : ∀ {fuel ctr k},
-    searchV dec ok f fuel ctr k = some (c, v) → ∀ j, ctr ≤ j → j < c → ∀ u, dec (f j) = some u → ok u = false
-  | 0, _, _, h => by cases h
-  | fuel + 1, ctr, k, h => by
-    intro j h1 h2 u hu
-    unfold searchV at h
-    rcases hd : dec (f ctr) with _ | w
-    · rw [hd] at h
-      rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-      · rw [hd] at hu; cases hu
-      · exact search_first h j h1 h2 u hu
-    · rw [hd] at h
-      dsimp only at h
-      split_ifs at h with hw
-      · have := congrArg Prod.fst (Option.some.inj h); dsimp only at this; omega
-      · rcases Nat.eq_or_lt_of_le h1 with rfl | h1
-        · rw [hd] at hu; rw [← Option.some.inj hu]; simpa using hw
-        · rcases k with _ | k
-          · cases h
-          · exact search_first h j h1 h2 u hu
-
-/-- A counter that the signer reads and that gives the signed word is the signed counter. -/
-theorem ctr_alone {l c c' : Nat} {f : Nat → BitVec 256} {ds : List Nat} (hs : searchRaw l f = some (c', ds)) (hr : Reads l f c)
-    (hd : decodeHWotsTarget l 0 (f c) = some ds) : c = c' := by
-  unfold searchRaw at hs
-  obtain ⟨n, _, e, _, _, hk, hn⟩ := searchV_some hs
-  rcases Nat.lt_trichotomy c c' with h | h | h
-  · have := search_first hs c (Nat.zero_le _) h ds hd
-    rw [hk] at this; cases this
-  · exact h
-  · exact absurd hr.2 (hn c (by omega))
-
 theorem words_ok {w : Plant} {raw : CtrTab} {f : WotsLeaf} {ds : List Nat} (e : (wordsOf w.sr raw).words f = some ds) : WotsOK f.l.val ds := by
   obtain ⟨⟨c, ds'⟩, e1, rfl⟩ := Option.map_eq_some_iff.1 e
   unfold wordsOf at e1
-  split_ifs at e1
-  · unfold searchRaw at e1
-    obtain ⟨_, _, _, _, hd, _⟩ := searchV_some e1
-    exact Bud.target_ok f.l.isLt hd
-  · obtain ⟨ds, e2, e3⟩ := Option.map_eq_some_iff.1 e1
-    obtain ⟨-, _, _, _, _, hd⟩ := wordU_spec w.vals e2
-    rw [← (Prod.mk.inj e3).2]; exact Bud.target_ok f.l.isLt hd
+  obtain ⟨ds, e2, e3⟩ := Option.map_eq_some_iff.1 e1
+  obtain ⟨-, _, _, _, _, hd⟩ := wordU_spec w.vals e2
+  rw [← (Prod.mk.inj e3).2]; exact Bud.target_ok f.l.isLt hd
 
 theorem signed_some {T : Words} {sd : List GoodDigest} {f : WotsLeaf} {ds : List Nat} (h : signedWords T sd f = some ds) : T f = some ds := by
   unfold signedWords at h; split_ifs at h; exact h
@@ -880,34 +854,22 @@ theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → plant
       rw [h1, h2, h3, h6] at ha
       dsimp only at ha
       have hl : auth0CarryOf w.vals f < htCarryT f.l.val := Nat.mod_lt _ ((by decide : ∀ l : Fin 4, 0 < htCarryT l.val) f.l)
-      by_cases h0 : f.l.val = 0
-      · rw [if_neg (not_not.2 h0)] at ha
-        split_ifs at ha with h
-        rw [he, ← Option.some.inj ha, decode_shiftAns f.l hl] at hit
-        obtain ⟨⟨c', ds'⟩, e1, rfl⟩ := Option.map_eq_some_iff.1 hT
-        refine ⟨?_, h.2.1⟩
-        rw [e1]
-        unfold wordsOf at e1
-        rw [if_pos h0] at e1
-        exact ctr_alone e1 h.2.2 hit
-      · rw [if_pos h0] at ha
-        split_ifs at ha with h
-        rw [he, ← Option.some.inj ha, decode_shiftAns f.l hl] at hit
-        have hj := h.2.choose_spec
-        generalize h.2.choose = j at hj hit
-        obtain ⟨⟨c', ds'⟩, e1, rfl⟩ := Option.map_eq_some_iff.1 hT
-        rw [e1]
-        unfold wordsOf at e1
-        rw [if_neg h0] at e1
-        obtain ⟨ds, e2, e3⟩ := Option.map_eq_some_iff.1 e1
-        obtain ⟨rfl, rfl⟩ := Prod.mk.inj e3
-        rcases callsOf_ok (List.mem_of_getElem? hj) with ⟨d, -, -, hd⟩ | ⟨w', a', b', hu, e⟩
-        · exact absurd ((tag_node d).symm.trans ((congrArg queryTag hd).trans (tag_wots f c _ _))) (by decide)
-        · obtain ⟨-, rfl, -, -⟩ := wotsQuery_inj hc24 (by decide) e
-          refine ⟨rfl, ?_⟩
-          rw [callsOf_some (up_sub h0)] at hj
-          rw [msgPair, topA, pairA_some (up_sub h0)]
-          exact accepted w.vals hj (by change Option.any _ _ = true; rw [hit]; exact (wordU_spec w.vals e2).1)
+      split_ifs at ha with h
+      rw [he, ← Option.some.inj ha, decode_shiftAns f.l hl] at hit
+      have hj := h.2.choose_spec
+      generalize h.2.choose = j at hj hit
+      obtain ⟨⟨c', ds'⟩, e1, rfl⟩ := Option.map_eq_some_iff.1 hT
+      rw [e1]
+      unfold wordsOf at e1
+      obtain ⟨ds, e2, e3⟩ := Option.map_eq_some_iff.1 e1
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj e3
+      rcases callsOf_ok (List.mem_of_getElem? hj) with ⟨d, -, -, hd⟩ | ⟨w', a', b', hu, e⟩
+      · exact absurd ((tag_node d).symm.trans ((congrArg queryTag hd).trans (tag_wots f c _ _))) (by decide)
+      · obtain ⟨-, rfl, -, -⟩ := wotsQuery_inj hc24 (by decide) e
+        refine ⟨rfl, ?_⟩
+        rw [callsOf_some (up_sub f)] at hj
+        rw [msgPair, topA, pairA_some (up_sub f)]
+        exact accepted w.vals hj (by change Option.any _ _ = true; rw [hit]; exact (wordU_spec w.vals e2).1)
     · exact absurd hm (not_hMsg (by rw [tag_wots]; decide))
     · refine .inl ⟨ch, hch, ?_⟩
       unfold Check.bad queryBad
@@ -925,16 +887,12 @@ theorem found_plant (t : STree) (h : (pairA (w.sr t) t).isSome) : Found w t := b
   obtain ⟨hi, rfl⟩ := List.getElem?_eq_some_iff.1 hq
   rw [(callsOf_once w.vals (w.sr t) t).idxOf_getElem]
 theorem allFound (hT : TreesOk w.sr) : AllFound w where
-  fts p := found_plant _ (by rw [pairA_none (up_fts _)]; exact hT.2 p)
-  top := found_plant _ (by rw [pairA_none up_top]; exact hT.1)
+  top := found_plant _ (by rw [pairA_none up_top]; exact hT)
 /-- A leaf with a word signs a pair. -/
 theorem word_found {raw : CtrTab} (hA : AllFound w) (l : Fin 4) (p : HTPos) (h : (wordsOf w.sr raw (wotsLeafAt l p)).isSome) : Found w (wotsLeafAt l p).sub := by
-  by_cases h0 : l = 0
-  · rw [h0, sub_zero']; exact hA.fts p
-  · have h1 : (wotsLeafAt l p).l.val ≠ 0 := fun e => h0 (Fin.ext e)
-    unfold wordsOf at h
-    rw [if_neg h1, Option.isSome_map, wordU_isSome, ← pairA_some (up_sub h1)] at h
-    exact found_plant _ h
+  unfold wordsOf at h
+  rw [Option.isSome_map, wordU_isSome, ← pairA_some (up_sub _)] at h
+  exact found_plant _ h
 end
 
 /-! ### X1 -/

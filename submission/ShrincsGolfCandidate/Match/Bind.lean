@@ -111,24 +111,24 @@ theorem leafAt_lt (p : HTPos) : ∀ l < 4, p.leafAt l < htN l
   | 3, _ => p.lf3.isLt
 
 /-- End of the verifier's layer, from the last hashed node `nd`. -/
-def topM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (nd : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
-  let t := order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd)
-  if l = 3 then hQuery (wireHN 3 (htTree l p.nat) 0 8 0 t.1 t.2) >>= fun raw => pure (some ((0, 0), pkRootOf raw)) else pure (some (t, 0))
+def topM (p : HTPos) (sg : ParsedSig) (l : Nat) (nd : Node) : OracleComp HashSpec (Option (Node × Node)) :=
+  if l = 3 then pure (some (nd, 0))
+  else pure (some (order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd)))
 
 /-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
-def restM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
+def restM (p : HTPos) (sg : ParsedSig) (l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option (Node × Node)) :=
   Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
   hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) (sg.non l) (order (leafIdx l (p.leafAt l)) la a0).1
     (order (leafIdx l (p.leafAt l)) la a0).2) >>= fun ans =>
   climbM (fun k i => wireHN l (htTree l p.nat) i k 0) (fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) (lvls l (p.leafAt l))
-    (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg authTop l
+    (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg l
 
-theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (msg : Node × Node) : verifyLayerM p sg authTop l msg =
+theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (l : Nat) (msg : Node × Node) : verifyLayerM p sg l msg =
     (hQuery (wireHWots l (htTree l p.nat) (p.leafAt l) (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) msg.1 msg.2) >>= fun a => match decodeHWots l a with
       | none => pure none
       | some (ds, c) => if ¬ FoldOK l ds then pure none else match auth0Join l (sg.carried l) c with
         | none => pure none
-        | some a0 => restM p sg authTop l ds a0) := rfl
+        | some a0 => restM p sg l ds a0) := rfl
 
 theorem totRow_all : ∀ l < 4, N_HTX l = S2795.Scheme.Counts.totRow (htW l) (htV l) (htLeft l) (htRight l) := by decide +kernel
 

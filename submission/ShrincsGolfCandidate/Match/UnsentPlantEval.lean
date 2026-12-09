@@ -33,18 +33,18 @@ theorem search (x : STree) (hx : x.up = none) : evalWithAnswerFn (planted sk t b
   refine (PkB.eval_runS _ fun i q hq => ?_).trans (PkB.search_ctx _ _ _ _ (stream (t.sr x)))
   exact (planted_srch sk t base (x := x) (i := i) (q := q) (by rw [callsOf_none hx]; exact hq)).1 hx
 
-theorem planted_U {w : WotsLeaf} (h0 : w.l.val ≠ 0) (j : Nat) (q : Query) (hq : (callsU (skipOK w.l.val) t.vals (stream (t.sr w.sub)) w)[j]? = some q) :
+theorem planted_U {w : WotsLeaf} (j : Nat) (q : Query) (hq : (callsU (skipOK w.l.val) t.vals (stream (t.sr w.sub)) w)[j]? = some q) :
     planted sk t base q = Unsent4.encU t.vals w q (stream (t.sr w.sub) j) := by
-  exact (planted_srch sk t base (x := w.sub) (i := j) (q := q) (by rw [callsOf_some (up_sub h0)]; exact hq)).2 w (up_sub h0)
+  exact (planted_srch sk t base (x := w.sub) (i := j) (q := q) (by rw [callsOf_some (up_sub w)]; exact hq)).2 w (up_sub w)
 
-theorem unsent (w : WotsLeaf) (h0 : w.l.val ≠ 0) :
+theorem unsent (w : WotsLeaf) :
     evalWithAnswerFn (planted sk t base) (realU (skipOK w.l.val) t.vals w) = pairU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
-  Unsent4.evalU (planted_U sk t base h0)
+  Unsent4.evalU (planted_U sk t base)
 
-theorem word (w : WotsLeaf) (h0 : w.l.val ≠ 0) {p : VT × VT} (hp : pairU (skipOK w.l.val) (stream (t.sr w.sub)) w = some p) :
+theorem word (w : WotsLeaf) {p : VT × VT} (hp : pairU (skipOK w.l.val) (stream (t.sr w.sub)) w = some p) :
     decodeHWotsTarget w.l.val (auth0CarryOf t.vals w) (planted sk t base (msgQ w p.1.val p.2.val)) = wordU (skipOK w.l.val) (stream (t.sr w.sub)) w := by
   have e : Unsent4.encU t.vals w (msgQ w p.1.val p.2.val) = shiftAns w.l (auth0CarryOf t.vals w) := if_pos ⟨_, _, rfl⟩
-  rw [planted_U sk t base h0 _ _ (Unsent4.last_call t.vals hp).1, e, Red.decode_shiftAns w.l (Unsent4.carry_lt t.vals w), Unsent4.wordU_eq t.vals hp]
+  rw [planted_U sk t base _ _ (Unsent4.last_call t.vals hp).1, e, Red.decode_shiftAns w.l (Unsent4.carry_lt t.vals w), Unsent4.wordU_eq t.vals hp]
 
 theorem starts (l : Fin 4) (tree : TreeN l.val) : TreeStarts (planted sk t base) (skSeedOf sk) t.vals l tree := fun lf ci => by
   have hg : lf.val / 4 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega

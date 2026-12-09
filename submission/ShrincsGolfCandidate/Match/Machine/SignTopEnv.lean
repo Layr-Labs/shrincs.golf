@@ -53,7 +53,7 @@ def TA (t3 : Scheme.Top) (i : Nat) : Nat := (if i = 0 then t3.pair.1 else t3.pai
 /-- Residues and quotients of the two top nodes. -/
 def TopAt (s : MachineState) (t3 : Scheme.Top) : Prop :=
   s.getMem 0x1380#64 = BitVec.ofNat 64 (TA t3 0 % HMSG_T) ∧ s.getMem 0x1388#64 = BitVec.ofNat 64 (TA t3 1 % HMSG_T) ∧
-  W2At s 0x1390#64 (TA t3 0 / HMSG_T) ∧ W2At s 0x13a0#64 (TA t3 1 / HMSG_T)
+  W2At s 0x1390#64 (TA t3 0 / (K_TOP * HMSG_T)) ∧ W2At s 0x13a0#64 (TA t3 1 / (K_TOP * HMSG_T))
 
 structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) : Prop where
   sd : SkSeedInMem s seed
@@ -145,7 +145,7 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this
   · have h1 : dpA l = 0x28000 ∨ dpA l = 0x10000 := by unfold dpA; split <;> simp
-    have h2 : htV l ≤ 444 := by interval_cases l <;> decide
+    have h2 : htV l ≤ 445 := by interval_cases l <;> decide
     exact (e _ (by omega) (by unfold Prot; omega)).trans (h.dp l hl k hk x hx)
   · obtain ⟨a, b, c, d⟩ := h.top
     exact ⟨(hm _ (by decide)).trans a, (hm _ (by decide)).trans b, ⟨(hm _ (by decide)).trans c.1, (hm _ (by decide)).trans c.2⟩,
@@ -271,7 +271,7 @@ theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 416) : topSib t3 lf = 
     · rw [if_neg h2, show (lf / 2).testBit 7 = true by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega]; rfl
 /-- What is split into remainder and carry. -/
 theorem topStrip (t3 : Scheme.Top) {lf : Nat} (h : lf < 416) : authTopStrip (topSib t3 lf) =
-    if lf / 256 = 0 then (TA t3 1 / HMSG_T, TA t3 1 % HMSG_T) else (TA t3 0 / HMSG_T, TA t3 0 % HMSG_T) := by
+    if lf / 256 = 0 then (TA t3 1 / (K_TOP * HMSG_T), TA t3 1 % HMSG_T) else (TA t3 0 / (K_TOP * HMSG_T), TA t3 0 % HMSG_T) := by
   rw [topSib_val t3 h]; split <;> rfl
 
 end ShrincsGolfCandidate.S2769.Machine.SgTop

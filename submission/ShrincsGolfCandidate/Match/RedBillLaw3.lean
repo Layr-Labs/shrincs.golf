@@ -31,11 +31,11 @@ theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw
     expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w :=
   PkE.plant_rem f hf
 
-/-- B0. **A search below a leaf of layers 1 to 3 succeeds at least half the time**, and fails with a chance that is not tiny: at most `mTop` offers, each accepted with
+/-- B0. **A search below a leaf succeeds at least half the time**, and fails with a chance that is not tiny: at most `mTop` offers, each accepted with
 chance at most `1 / 48000`, and `(1 - 1 / m) ^ m ≥ 1 / 4`. `rem` fixes which of the two holds (`Seen.al`), so it raises the chance of a guess by at most these factors. -/
-theorem unsent_alive (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ≤ Pr[fun f : TimeN → BitVec 256 => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ (TimeN → BitVec 256)] := Leak.alive w h0
+theorem unsent_alive (w : WotsLeaf) : 1 / 2 ≤ Pr[fun f : TimeN → BitVec 256 => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ (TimeN → BitVec 256)] := Leak.alive w
 
-theorem unsent_dead (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ^ 60 ≤ Pr[fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → BitVec 256)] := Leak.dead w h0
+theorem unsent_dead (w : WotsLeaf) : 1 / 2 ^ 60 ≤ Pr[fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → BitVec 256)] := Leak.dead w
 
 /-- B1. Numbers: room for the guess, at a node and in the message hash; in a failed tree there is nothing to hit, only a guess (`dead_sq`). -/
 theorem merkle_sq : mM + 2 * mG ≤ cE := Leak.merkle_sq

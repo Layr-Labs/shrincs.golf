@@ -4,10 +4,10 @@ import ShrincsGolfCandidate.S2795.Machine.Defs
 /-!
 # The table decoder of the sg image
 
-The image carries a stream of 1691 bytes in place of the first 720 table words; the last 18 table words follow as they are, after 5 zero bytes.
+The image carries a stream of 1552 bytes in place of the first 720 table words; the last 18 table words follow as they are, right after it.
 Each word of the stream is a big-endian string of 7-bit groups whose last byte has bit 7 set. Read with `lb`, the last byte counts as
-`group - 128`, so the accumulator ends as `D = groups - 128`. `D + 63` in `-65 .. -1` means "copy the word that many places back",
-and for one place back "the previous word plus a constant"; otherwise `D + 63` is the word itself. The decoder expands the stream in
+`group - 128`, so the accumulator ends as `D = groups - 128`. `D + 48` in `-80 .. -1` means "copy the word that many places back",
+and for one place back "the previous word plus a constant"; otherwise `D + 48` is the word itself. The decoder expands the stream in
 place into the table at `0xffe8f0`: word `d` is stored below the first stream byte of word `d + 1` (`inplace_all`).
 
 The decoder sits at `0x3044`, in a block that this program never reaches.
@@ -31,27 +31,27 @@ set_option linter.unusedVariables false
 
 /-! ### Stream data facts -/
 
-/-- Stream offset of word `d` (`lebOff 720 = 1691`), in rows of 40 so that a lookup stays shallow. -/
+/-- Stream offset of word `d` (`lebOff 720 = 1552`), in rows of 40 so that a lookup stays shallow. -/
 def lebOffs : List (List Nat) := [
   [0, 2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 17, 19, 23, 24, 29, 30, 34, 37, 39, 41, 45, 46, 51, 55, 59, 62, 64, 65, 66, 67, 72, 76, 80, 82, 84, 85, 89, 90, 95],
   [99, 103, 105, 107, 108, 109, 110, 115, 119, 123, 125, 127, 128, 132, 133, 138, 142, 146, 148, 150, 151, 155, 156, 160, 164, 168, 170, 171, 172, 176, 177, 187, 191, 192, 193, 194, 195, 196, 197, 198],
-  [199, 201, 202, 203, 204, 205, 206, 207, 208, 211, 214, 216, 217, 221, 222, 227, 228, 232, 235, 237, 239, 243, 244, 249, 253, 257, 260, 262, 263, 264, 265, 270, 274, 278, 280, 282, 283, 287, 288, 293],
-  [297, 301, 303, 305, 306, 310, 311, 316, 320, 324, 326, 328, 329, 333, 334, 339, 343, 347, 349, 351, 352, 353, 354, 359, 363, 367, 369, 371, 372, 373, 374, 378, 382, 386, 388, 389, 390, 394, 395, 405],
-  [409, 411, 412, 413, 414, 415, 416, 417, 418, 421, 424, 426, 427, 431, 432, 437, 438, 441, 444, 446, 448, 452, 453, 458, 462, 466, 469, 471, 472, 473, 474, 479, 483, 487, 489, 491, 493, 497, 498, 503],
-  [507, 511, 513, 515, 516, 517, 518, 523, 527, 531, 533, 535, 536, 540, 541, 546, 550, 554, 556, 558, 559, 560, 561, 565, 569, 573, 575, 576, 577, 581, 582, 592, 596, 597, 598, 599, 600, 601, 602, 603],
-  [604, 606, 607, 608, 609, 610, 611, 612, 613, 616, 619, 621, 624, 634, 635, 640, 641, 644, 647, 649, 651, 655, 656, 661, 665, 669, 672, 674, 675, 679, 680, 685, 689, 693, 695, 697, 698, 702, 703, 708],
-  [712, 716, 718, 720, 721, 725, 726, 731, 735, 739, 741, 743, 744, 748, 749, 754, 758, 762, 764, 766, 767, 768, 769, 773, 777, 781, 783, 784, 785, 789, 790, 800, 804, 805, 806, 807, 808, 809, 810, 811],
-  [812, 813, 814, 815, 816, 817, 818, 819, 820, 823, 826, 828, 831, 841, 842, 847, 848, 851, 854, 856, 858, 862, 863, 867, 871, 874, 877, 879, 881, 885, 886, 896, 900, 904, 906, 907, 908, 912, 913, 915],
-  [919, 920, 921, 922, 923, 924, 925, 926, 927, 928, 929, 930, 931, 932, 933, 934, 935, 936, 937, 938, 939, 940, 941, 942, 943, 944, 945, 946, 947, 948, 949, 950, 951, 952, 953, 954, 955, 956, 957, 958],
-  [959, 960, 961, 962, 963, 964, 965, 966, 967, 970, 973, 975, 978, 988, 989, 994, 995, 998, 1001, 1003, 1005, 1009, 1010, 1015, 1019, 1022, 1025, 1027, 1029, 1033, 1034, 1038, 1042, 1046, 1049, 1051, 1052, 1056, 1057, 1067],
-  [1071, 1075, 1077, 1078, 1079, 1083, 1084, 1086, 1090, 1091, 1092, 1093, 1094, 1095, 1096, 1097, 1098, 1099, 1100, 1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113, 1114, 1115, 1116, 1117, 1118, 1119, 1120, 1121],
-  [1122, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1134, 1137, 1139, 1142, 1152, 1153, 1158, 1159, 1162, 1165, 1167, 1169, 1173, 1174, 1179, 1183, 1186, 1189, 1191, 1193, 1197, 1198, 1203, 1207, 1211, 1214, 1216, 1217, 1221, 1222, 1226],
-  [1230, 1234, 1236, 1238, 1239, 1240, 1241, 1251, 1255, 1259, 1261, 1262, 1263, 1267, 1268, 1270, 1274, 1275, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1284, 1285, 1286, 1287, 1288, 1289, 1290, 1291, 1292, 1293, 1294, 1295, 1296, 1297],
-  [1298, 1299, 1301, 1302, 1303, 1304, 1306, 1309, 1312, 1317, 1327, 1334, 1344, 1347, 1348, 1350, 1351, 1352, 1354, 1355, 1356, 1357, 1359, 1362, 1365, 1370, 1379, 1386, 1396, 1399, 1401, 1403, 1404, 1405, 1406, 1407, 1408, 1409, 1410, 1411],
-  [1414, 1415, 1416, 1417, 1418, 1419, 1420, 1422, 1423, 1424, 1426, 1427, 1428, 1429, 1430, 1431, 1434, 1435, 1436, 1437, 1438, 1439, 1441, 1443, 1444, 1453, 1462, 1467, 1472, 1476, 1484, 1487, 1488, 1489, 1490, 1491, 1492, 1493, 1494, 1495],
-  [1496, 1497, 1499, 1501, 1503, 1504, 1505, 1506, 1507, 1509, 1518, 1527, 1536, 1537, 1538, 1539, 1540, 1541, 1542, 1543, 1544, 1545, 1546, 1547, 1556, 1565, 1567, 1568, 1569, 1578, 1580, 1581, 1582, 1591, 1592, 1593, 1594, 1595, 1596, 1597],
-  [1598, 1607, 1609, 1610, 1611, 1620, 1622, 1623, 1624, 1629, 1630, 1631, 1632, 1633, 1634, 1635, 1636, 1645, 1647, 1648, 1649, 1656, 1657, 1658, 1659, 1660, 1661, 1662, 1663, 1664, 1673, 1679, 1680, 1681, 1682, 1686, 1687, 1688, 1689, 1690],
-  [1691]]
+  [199, 201, 202, 203, 204, 205, 206, 207, 208, 211, 214, 216, 217, 218, 219, 224, 225, 229, 232, 234, 235, 236, 237, 242, 243, 247, 250, 252, 253, 254, 255, 260, 261, 265, 267, 269, 270, 271, 272, 277],
+  [278, 282, 284, 286, 287, 291, 292, 297, 298, 302, 304, 306, 307, 311, 312, 317, 321, 325, 327, 329, 330, 331, 332, 337, 341, 345, 347, 349, 350, 351, 352, 356, 360, 364, 366, 367, 368, 372, 373, 383],
+  [387, 389, 390, 391, 392, 393, 394, 395, 396, 399, 402, 404, 405, 409, 410, 415, 416, 419, 422, 424, 425, 429, 430, 435, 439, 443, 446, 448, 449, 450, 451, 456, 460, 464, 466, 468, 469, 473, 474, 479],
+  [483, 487, 489, 491, 492, 493, 494, 499, 503, 507, 509, 511, 512, 516, 517, 522, 526, 530, 532, 534, 535, 536, 537, 541, 545, 549, 550, 551, 552, 556, 557, 567, 571, 572, 573, 574, 575, 576, 577, 578],
+  [579, 581, 582, 583, 584, 585, 586, 587, 588, 591, 594, 596, 599, 609, 610, 615, 616, 619, 622, 624, 626, 630, 631, 636, 640, 644, 647, 649, 650, 654, 655, 660, 664, 668, 670, 672, 673, 677, 678, 683],
+  [687, 691, 693, 695, 696, 700, 701, 706, 710, 714, 716, 718, 719, 723, 724, 729, 733, 737, 739, 741, 742, 743, 744, 748, 752, 756, 758, 759, 760, 764, 765, 775, 779, 780, 781, 782, 783, 784, 785, 786],
+  [787, 788, 789, 790, 791, 792, 793, 794, 795, 798, 801, 803, 804, 805, 806, 811, 812, 815, 818, 820, 822, 826, 827, 831, 832, 835, 838, 840, 842, 846, 847, 857, 858, 862, 864, 865, 866, 870, 871, 873],
+  [877, 878, 879, 880, 881, 882, 883, 884, 885, 886, 887, 888, 889, 890, 891, 892, 893, 894, 895, 896, 897, 898, 899, 900, 901, 902, 903, 904, 905, 906, 907, 908, 909, 910, 911, 912, 913, 914, 915, 916],
+  [917, 918, 919, 920, 921, 922, 923, 924, 925, 926, 927, 928, 929, 930, 931, 936, 937, 938, 939, 940, 941, 942, 943, 948, 949, 950, 951, 952, 953, 954, 955, 959, 960, 964, 967, 969, 970, 974, 975, 985],
+  [986, 990, 992, 993, 994, 998, 999, 1001, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019, 1020, 1021, 1022, 1023, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1033, 1034, 1035, 1036],
+  [1037, 1039, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1047, 1048, 1049, 1050, 1051, 1052, 1057, 1058, 1059, 1060, 1061, 1062, 1063, 1064, 1069, 1070, 1071, 1072, 1073, 1074, 1075, 1076, 1081, 1082, 1083, 1084, 1085, 1086, 1087, 1088, 1092],
+  [1093, 1097, 1099, 1101, 1102, 1103, 1104, 1114, 1115, 1119, 1121, 1122, 1123, 1127, 1128, 1130, 1134, 1135, 1136, 1137, 1138, 1139, 1140, 1141, 1142, 1143, 1144, 1145, 1146, 1147, 1148, 1149, 1150, 1151, 1152, 1153, 1154, 1155, 1156, 1157],
+  [1158, 1159, 1161, 1162, 1163, 1165, 1167, 1170, 1173, 1178, 1188, 1195, 1205, 1208, 1209, 1211, 1212, 1213, 1215, 1216, 1217, 1218, 1220, 1223, 1226, 1231, 1240, 1247, 1257, 1260, 1262, 1264, 1265, 1266, 1267, 1268, 1269, 1270, 1271, 1272],
+  [1275, 1276, 1277, 1278, 1279, 1280, 1281, 1283, 1284, 1285, 1287, 1288, 1289, 1290, 1291, 1292, 1295, 1296, 1297, 1298, 1299, 1300, 1302, 1304, 1305, 1314, 1323, 1328, 1333, 1337, 1345, 1348, 1349, 1350, 1351, 1352, 1353, 1354, 1355, 1356],
+  [1357, 1358, 1360, 1362, 1364, 1365, 1366, 1367, 1368, 1370, 1379, 1388, 1397, 1398, 1399, 1400, 1401, 1402, 1403, 1404, 1405, 1406, 1407, 1408, 1417, 1426, 1428, 1429, 1430, 1439, 1441, 1442, 1443, 1452, 1453, 1454, 1455, 1456, 1457, 1458],
+  [1459, 1468, 1470, 1471, 1472, 1481, 1483, 1484, 1485, 1490, 1491, 1492, 1493, 1494, 1495, 1496, 1497, 1506, 1508, 1509, 1510, 1517, 1518, 1519, 1520, 1521, 1522, 1523, 1524, 1525, 1534, 1540, 1541, 1542, 1543, 1547, 1548, 1549, 1550, 1551],
+  [1552]]
 
 def lebOff (d : Nat) : Nat := (lebOffs.getD (d / 40) []).getD (d % 40) 0
 
@@ -60,19 +60,19 @@ def lebOff (d : Nat) : Nat := (lebOffs.getD (d / 40) []).getD (d % 40) 0
 def cpDists : List (List Nat) := [
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0],
   [0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 48, 77, 0, 0, 3, 0, 0, 0, 72, 80, 0, 0, 75, 0, 0, 0, 8, 5, 0, 0, 80, 0, 0, 0, 24, 80, 0, 0, 75],
+  [0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0],
+  [0, 0, 0, 8, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 77, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 80, 80, 80, 80, 77, 0, 0, 3, 80, 80, 80, 80, 80, 0, 0, 80, 80, 80, 80, 80, 80, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 80],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 32, 32, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 80, 80, 80, 80, 77, 0, 0, 3, 80, 80, 80, 80, 80, 0, 0, 80, 80, 80, 80, 80, 80, 0, 0, 80, 80, 80, 80, 0, 80, 0, 0, 80],
+  [0, 0, 0, 0, 5, 0, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 32, 32, 32, 0],
   [32, 32, 32, 32, 32, 12, 0, 0, 0, 0, 0, 0, 0, 32, 32, 0, 32, 32, 32, 32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 65, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 2, 2, 0, 42, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 40, 41, 0, 0, 0, 0, 0, 0]]
@@ -80,11 +80,11 @@ def cpDists : List (List Nat) := [
 def cpDist (d : Nat) : Nat := (cpDists.getD (d / 40) []).getD (d % 40) 0
 
 
-theorem data_length : sgData.length = 1840 := by decide +kernel
+theorem data_length : sgData.length = 1696 := by decide +kernel
 
-/-- The stream sits at `0xfff8d0`, the image's `dataBase`. -/
+/-- The stream sits at `0xfff960`, the image's `dataBase`. -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 1691, s.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) = sgData.getD i 0#8
+  ∀ i < 1552, s.getByte (BitVec.ofNat 64 (0xfff960 + i)) = sgData.getD i 0#8
 
 /-- Stream byte `j` as `lb` loads it. -/
 def sbyte (j : Nat) : Word := (sgData.getD j 0#8).signExtend 64
@@ -105,18 +105,18 @@ def dwAcc (d : Nat) : Word := accFrom 0#64 (lebOff d) (lebOff (d + 1) - lebOff d
 
 /-- Dword `d`: last-byte marks, and the literal, the copy or the previous dword plus `3 <<< 56`. -/
 abbrev DwOk (d : Nat) : Prop :=
-  lebOff d < lebOff (d + 1) ∧ lebOff (d + 1) ≤ 1691 ∧
+  lebOff d < lebOff (d + 1) ∧ lebOff (d + 1) ≤ 1552 ∧
   (∀ j ∈ List.range' (lebOff d) (lebOff (d + 1) - lebOff d - 1), BitVec.slt (sbyte j) 0#64 = false) ∧
   BitVec.slt (sbyte (lebOff (d + 1) - 1)) 0#64 = true ∧
   (if cpDist d = 0 then
-    BitVec.ult (dwAcc d + 63#64) (sbyte (lebOff (d + 1) - 1)) = true ∧ dwAcc d + 63#64 = decWord d
+    BitVec.ult (dwAcc d + 48#64) (sbyte (lebOff (d + 1) - 1)) = true ∧ dwAcc d + 48#64 = decWord d
   else
-    BitVec.ult (dwAcc d + 63#64) (sbyte (lebOff (d + 1) - 1)) = false ∧ cpDist d ≤ d ∧
-      ((dwAcc d + 63#64) <<< 3) + BitVec.ofNat 64 (0xffe8f0 + 8 * d) = BitVec.ofNat 64 (0xffe8f0 + 8 * (d - cpDist d)) ∧
+    BitVec.ult (dwAcc d + 48#64) (sbyte (lebOff (d + 1) - 1)) = false ∧ cpDist d ≤ d ∧
+      ((dwAcc d + 48#64) <<< 3) + BitVec.ofNat 64 (0xffe8f0 + 8 * d) = BitVec.ofNat 64 (0xffe8f0 + 8 * (d - cpDist d)) ∧
       (if cpDist d = 1 then
-        ((dwAcc d + 63#64) <<< 3) + 8#64 = 0#64 ∧ decWord (d - cpDist d) + 0x300000000000000#64 = decWord d
+        ((dwAcc d + 48#64) <<< 3) + 8#64 = 0#64 ∧ decWord (d - cpDist d) + 0x300000000000000#64 = decWord d
       else
-        ((dwAcc d + 63#64) <<< 3) + 8#64 ≠ 0#64 ∧ decWord (d - cpDist d) = decWord d))
+        ((dwAcc d + 48#64) <<< 3) + 8#64 ≠ 0#64 ∧ decWord (d - cpDist d) = decWord d))
 
 theorem dwOk_c0 : ∀ e < 40, DwOk (0 + e) := by decide +kernel
 theorem dwOk_c1 : ∀ e < 40, DwOk (40 + e) := by decide +kernel
@@ -180,9 +180,9 @@ theorem dwOk_all : ∀ d < 720, DwOk d := by
   exact key 680 40 dwOk_c17 (by omega) (by omega)
 
 /-- Dword `d` is stored below the first stream byte of dword `d + 1`. -/
-theorem inplace_all : ∀ d < 719, 0xffe8f0 + 8 * d + 8 ≤ 0xfff8d0 + lebOff (d + 1) := by decide +kernel
+theorem inplace_all : ∀ d < 719, 0xffe8f0 + 8 * d + 8 ≤ 0xfff960 + lebOff (d + 1) := by decide +kernel
 
-theorem lebOff_155 : lebOff 720 = 1691 := by decide
+theorem lebOff_155 : lebOff 720 = 1552 := by decide
 
 /-- Steps for dword `d`, and for dwords `d .. d + n - 1`. -/
 def cpSteps (d : Nat) : Nat := if cpDist d = 0 then 0 else if cpDist d = 1 then 6 else 5
@@ -193,7 +193,7 @@ def dwStepsFrom (d : Nat) : Nat → Nat
   | 0 => 0
   | n + 1 => dwSteps d + dwStepsFrom (d + 1) n
 
-theorem dwStepsFrom_all : dwStepsFrom 0 720 = 13096 := by decide +kernel
+theorem dwStepsFrom_all : dwStepsFrom 0 720 = 12686 := by decide +kernel
 
 /-! ### Memory helpers -/
 
@@ -202,21 +202,21 @@ theorem getByte_of_memEq {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem 
   unfold MachineState.getByte; rw [h]
 
 theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s)
-    (heq : ∀ a : Word, 0xfff8d0 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
+    (heq : ∀ a : Word, 0xfff960 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
   intro i hi
   rw [← h i hi]; unfold MachineState.getByte; rw [heq]
   rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
 theorem LebAt.of_writeBytesAsWords (s : MachineState) :
-    LebAt (s.writeBytesAsWords 0xfff8d0#64 sgData) := by
+    LebAt (s.writeBytesAsWords 0xfff960#64 sgData) := by
   intro i hi
   have hlen := data_length
-  have h := getByte_writeBytesAsWords_eq s 0xfff8d0#64 sgData (by decide) (by rw [hlen]; decide) i (by omega)
-  rw [show (0xfff8d0#64 : Word) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfff8d0 + i) from bv_ofNat_add _ _] at h
+  have h := getByte_writeBytesAsWords_eq s 0xfff960#64 sgData (by decide) (by rw [hlen]; decide) i (by omega)
+  rw [show (0xfff960#64 : Word) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfff960 + i) from bv_ofNat_add _ _] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
 theorem LebAt.writeBytesAsWords_below {s : MachineState} (h : LebAt s)
-    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ 0xfff8d0) :
+    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ 0xfff960) :
     LebAt (s.writeBytesAsWords base bs) := by
   refine h.of_getMem_eq fun a ha => getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
   have h1 := congrArg BitVec.toNat heq
@@ -323,19 +323,19 @@ private theorem rdMemNilX : rdSymX.res.st.mem = [] := rfl
 
 /-- One stream byte: `lb t4, 0(sp)` and `[addi sp, slli, add, bgez]` (`5` steps). -/
 private theorem rd_byte {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_sg)
-    (s : MachineState) (j : Nat) (hj : j < 1691) (hpc : s.pc = R + 24#64)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + j))
-    (hb : s.getByte (BitVec.ofNat 64 (0xfff8d0 + j)) = sgData.getD j 0#8) :
+    (s : MachineState) (j : Nat) (hj : j < 1552) (hpc : s.pc = R + 24#64)
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xfff960 + j))
+    (hb : s.getByte (BitVec.ofNat 64 (0xfff960 + j)) = sgData.getD j 0#8) :
     ∃ t, Steps image s 5 5 t ∧
       t.pc = (if BitVec.slt (sbyte j) 0#64 = true then R + 44#64 else R + 24#64) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + (j + 1)) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (0xfff960 + (j + 1)) ∧
       t.getReg .x7 = accStep (s.getReg .x7) j ∧
       t.getReg .x29 = sbyte j ∧
       RegsPreserved [.x2, .x7, .x29] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hf : fetch image s = some (.base (.LB .x29 .x2 0#12)) := by
     rw [CodeAt.fetch_at hcode 6 0x00010e83#32 rfl s (by rw [hpc])]; rfl
-  have haddr : s.getReg .x2 + signExtend12 0#12 = BitVec.ofNat 64 (0xfff8d0 + j) := by
+  have haddr : s.getReg .x2 + signExtend12 0#12 = BitVec.ofNat 64 (0xfff960 + j) := by
     rw [hsp, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
   have hv : accessValid (s.getReg .x2 + signExtend12 0#12) 1 = true := by
     rw [haddr]
@@ -377,13 +377,13 @@ private theorem rd_byte {image : Image} {R : Word} (hcode : CodeAt image R CODE_
 
 /-- The bytes of one dword, from stream offset `j` to its end `e`. -/
 private theorem rd_bytes {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_sg)
-    (e : Nat) (he : e ≤ 1691) (hlast : BitVec.slt (sbyte (e - 1)) 0#64 = true) :
+    (e : Nat) (he : e ≤ 1552) (hlast : BitVec.slt (sbyte (e - 1)) 0#64 = true) :
     ∀ n j (s : MachineState), j + n + 1 = e →
       (∀ j', j ≤ j' → j' + 1 < e → BitVec.slt (sbyte j') 0#64 = false) →
-      s.pc = R + 24#64 → s.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + j) →
-      (∀ i, j ≤ i → i < e → s.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) = sgData.getD i 0#8) →
+      s.pc = R + 24#64 → s.getReg .x2 = BitVec.ofNat 64 (0xfff960 + j) →
+      (∀ i, j ≤ i → i < e → s.getByte (BitVec.ofNat 64 (0xfff960 + i)) = sgData.getD i 0#8) →
       ∃ t, Steps image s (5 * (n + 1)) (5 * (n + 1)) t ∧ t.pc = R + 44#64 ∧
-        t.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + e) ∧
+        t.getReg .x2 = BitVec.ofNat 64 (0xfff960 + e) ∧
         t.getReg .x7 = accFrom (s.getReg .x7) j (n + 1) ∧
         t.getReg .x29 = sbyte (e - 1) ∧
         RegsPreserved [.x2, .x7, .x29] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
@@ -425,14 +425,14 @@ private theorem rd_value {image : Image} {R : Word} (hcode : CodeAt image R CODE
   set s1 := rdSymT.res.st.toState s (rdSymT.res.pc.eval s + ((R + BitVec.ofNat 64 (4 * 11)) - 0x1000#64)) with hs1
   have hregT : RegsPreserved [.x5] s s1 := SymState.regsPreserved rdPresT s _
   have hmemT : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rdMemNilT s _
-  have hs1_15 : s1.getReg .x5 = dwAcc d + 63#64 := by
+  have hs1_15 : s1.getReg .x5 = dwAcc d + 48#64 := by
     rw [hs1, SymState.toState_getReg]
     simp only [rdSymT.res, RegFile.get, E.eval, BinOp.eval, ha2]
-  have hs1pc : s1.pc = if BitVec.ult (dwAcc d + 63#64) (sbyte (lebOff (d + 1) - 1)) = true
+  have hs1pc : s1.pc = if BitVec.ult (dwAcc d + 48#64) (sbyte (lebOff (d + 1) - 1)) = true
       then R + 76#64 else R + 52#64 := by
     rw [hs1, SymState.toState_pc]
     simp only [rdSymT.res, E.eval, CmpOp.eval, BinOp.eval, ha2, ha4]
-    by_cases hc : BitVec.ult (dwAcc d + 63#64) (sbyte (lebOff (d + 1) - 1)) = true
+    by_cases hc : BitVec.ult (dwAcc d + 48#64) (sbyte (lebOff (d + 1) - 1)) = true
     · simp only [hc, ↓reduceIte]; bv_omega
     · simp only [hc, ↓reduceIte, Bool.false_eq_true]; bv_omega
   by_cases hcp : cpDist d = 0
@@ -455,7 +455,7 @@ private theorem rd_value {image : Image} {R : Word} (hcode : CodeAt image R CODE
       rw [← haddr, hs2, SymState.toState_getReg]
       simp only [rdSymC.res, RegFile.get, E.eval, BinOp.eval, hs1_15, hregT .x6 (by decide), ha1]
       rfl
-    have hs2_31 : s2.getReg .x31 = ((dwAcc d + 63#64) <<< 3) + 8#64 := by
+    have hs2_31 : s2.getReg .x31 = ((dwAcc d + 48#64) <<< 3) + 8#64 := by
       rw [hs2, SymState.toState_getReg]
       simp only [rdSymC.res, RegFile.get, E.eval, BinOp.eval, hs1_15]
       rfl
@@ -464,7 +464,7 @@ private theorem rd_value {image : Image} {R : Word} (hcode : CodeAt image R CODE
         rw [CodeAt.fetch_at hcode 16 0x0002b283#32 rfl s2 (by rw [hs2pc])]; rfl)
       hs2_15 (by omega) (by omega)
     have hs3pc' : s3.pc = R + BitVec.ofNat 64 (4 * 17) := by rw [hs3pc, hs2pc]; bv_omega
-    have hs3_31 : s3.getReg .x31 = ((dwAcc d + 63#64) <<< 3) + 8#64 := by rw [hs3r .x31 (by decide), hs2_31]
+    have hs3_31 : s3.getReg .x31 = ((dwAcc d + 48#64) <<< 3) + 8#64 := by rw [hs3r .x31 (by decide), hs2_31]
     have hs3_5 : s3.getReg .x5 = decWord (d - cpDist d) := by rw [hs3_15, hmemC, hmemT, hwords _ (by omega)]
     -- `bne t6, zero, store`
     have hstE := symRun_reloc rdSymE rdIndepE (CodeAt.sub hcode 17 1 (by decide)) s3
@@ -472,10 +472,10 @@ private theorem rd_value {image : Image} {R : Word} (hcode : CodeAt image R CODE
     set s4 := rdSymE.res.st.toState s3 (rdSymE.res.pc.eval s3 + ((R + BitVec.ofNat 64 (4 * 17)) - 0x1000#64)) with hs4
     have hregE : RegsPreserved [] s3 s4 := SymState.regsPreserved rdPresE s3 _
     have hmemE : ∀ a, s4.getMem a = s3.getMem a := SymState.memEq_of_nil rdMemNilE s3 _
-    have hs4pc : s4.pc = if ((dwAcc d + 63#64) <<< 3) + 8#64 = 0#64 then R + 72#64 else R + 76#64 := by
+    have hs4pc : s4.pc = if ((dwAcc d + 48#64) <<< 3) + 8#64 = 0#64 then R + 72#64 else R + 76#64 := by
       rw [hs4, SymState.toState_pc]
       simp only [rdSymE.res, E.eval, CmpOp.eval, hs3_31]
-      by_cases hc : ((dwAcc d + 63#64) <<< 3) + 8#64 = 0#64
+      by_cases hc : ((dwAcc d + 48#64) <<< 3) + 8#64 = 0#64
       · rw [if_pos hc]; simp only [hc, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]; bv_omega
       · rw [if_neg hc, if_pos (bne_iff_ne.mpr hc)]; bv_omega
     have hs4_5 : s4.getReg .x5 = decWord (d - cpDist d) := by rw [hregE .x5 (by decide), hs3_5]
@@ -517,15 +517,15 @@ private theorem rd_value {image : Image} {R : Word} (hcode : CodeAt image R CODE
 /-- One dword: `li t2, 0`, its bytes, its value, then `[sd, addi, bltu]`. -/
 private theorem rd_dword {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_sg)
     (d : Nat) (hd : d < 720) (s : MachineState) (hpc : s.pc = R + 20#64)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + lebOff d))
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xfff960 + lebOff d))
     (ha1 : s.getReg .x6 = BitVec.ofNat 64 (0xffe8f0 + 8 * d))
     (ha3 : s.getReg .x28 = BitVec.ofNat 64 0xffff70) (ha5 : s.getReg .x30 = 0x300000000000000#64)
     (hwords : ∀ k < d, s.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * k)) = decWord k)
-    (hbytes : ∀ i, lebOff d ≤ i → i < 1691 →
-      s.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) = sgData.getD i 0#8) :
+    (hbytes : ∀ i, lebOff d ≤ i → i < 1552 →
+      s.getByte (BitVec.ofNat 64 (0xfff960 + i)) = sgData.getD i 0#8) :
     ∃ t, Steps image s (dwSteps d) (dwSteps d) t ∧
       t.pc = (if d + 1 < 720 then R + 20#64 else R + 88#64) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + lebOff (d + 1)) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (0xfff960 + lebOff (d + 1)) ∧
       t.getReg .x6 = BitVec.ofNat 64 (0xffe8f0 + 8 * (d + 1)) ∧
       t.getReg .x7 = dwAcc d ∧ t.getReg .x5 = decWord d ∧
       t.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * d)) = decWord d ∧
@@ -602,9 +602,9 @@ private theorem dw_addr_ne {k d : Nat} (hk : k ≠ d) (hd : d < 720) (hk' : k < 
 
 /-- The store of dword `d` leaves the stream bytes above it alone. -/
 private theorem data_byte_of_store {s t : MachineState} {d : Nat} (hd : d < 720)
-    (hm : ∀ a, a ≠ BitVec.ofNat 64 (0xffe8f0 + 8 * d) → t.getMem a = s.getMem a) (i : Nat) (hi : i < 1691)
-    (hlo : 0xffe8f0 + 8 * d + 8 ≤ 0xfff8d0 + i) :
-    t.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) = s.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) := by
+    (hm : ∀ a, a ≠ BitVec.ofNat 64 (0xffe8f0 + 8 * d) → t.getMem a = s.getMem a) (i : Nat) (hi : i < 1552)
+    (hlo : 0xffe8f0 + 8 * d + 8 ≤ 0xfff960 + i) :
+    t.getByte (BitVec.ofNat 64 (0xfff960 + i)) = s.getByte (BitVec.ofNat 64 (0xfff960 + i)) := by
   unfold MachineState.getByte
   rw [hm _ (fun h => by
     have h' := congrArg BitVec.toNat h
@@ -614,14 +614,14 @@ private theorem data_byte_of_store {s t : MachineState} {d : Nat} (hd : d < 720)
 /-- Dwords `d .. 719`. -/
 private theorem rd_loop {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_sg) :
     ∀ n d (s : MachineState), d + n = 719 → s.pc = R + 20#64 →
-      s.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + lebOff d) →
+      s.getReg .x2 = BitVec.ofNat 64 (0xfff960 + lebOff d) →
       s.getReg .x6 = BitVec.ofNat 64 (0xffe8f0 + 8 * d) →
       s.getReg .x28 = BitVec.ofNat 64 0xffff70 → s.getReg .x30 = 0x300000000000000#64 →
       (∀ k < d, s.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * k)) = decWord k) →
-      (∀ i, lebOff d ≤ i → i < 1691 →
-        s.getByte (BitVec.ofNat 64 (0xfff8d0 + i)) = sgData.getD i 0#8) →
+      (∀ i, lebOff d ≤ i → i < 1552 →
+        s.getByte (BitVec.ofNat 64 (0xfff960 + i)) = sgData.getD i 0#8) →
       ∃ t, Steps image s (dwStepsFrom d (n + 1)) (dwStepsFrom d (n + 1)) t ∧
-        t.pc = R + 88#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (0xfff8d0 + 1691) ∧
+        t.pc = R + 88#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (0xfff960 + 1552) ∧
         t.getReg .x6 = BitVec.ofNat 64 (0xffe8f0 + 8 * 720) ∧
         (∀ k < 720, t.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * k)) = decWord k) ∧
         (∀ a : Word, a.toNat < 0xffe8f0 ∨ 0xffff70 ≤ a.toNat → t.getMem a = s.getMem a) ∧
@@ -662,15 +662,15 @@ private theorem rd_loop {image : Image} {R : Word} (hcode : CodeAt image R CODE_
 
 /-! ### The whole decoder -/
 
-/-- The decoder from its entry `R` to the instruction after its last one, at `R + 96` (`13103` steps): `sp` is the address of the table,
+/-- The decoder from its entry `R` to the instruction after its last one, at `R + 96` (`12693` steps): `sp` is the address of the table,
 the first 720 table words are there, the rest of memory is as it was, and only `sp` and `t0` to `t6` are written. -/
 theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_sg)
-    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfff8d0#64) (hleb : LebAt s) :
-    ∃ t, Steps image s 13103 13103 t ∧ t.pc = R + 96#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xffe8f0 ∧
+    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfff960#64) (hleb : LebAt s) :
+    ∃ t, Steps image s 12693 12693 t ∧ t.pc = R + 96#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xffe8f0 ∧
       (∀ k < 720, t.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * k)) = decWord k) ∧
       (∀ a : Word, a.toNat < 0xffe8f0 ∨ 0xffff70 ≤ a.toNat → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x2, .x5, .x6, .x7, .x28, .x29, .x30, .x31] s t := by
-  -- `addi t3, sp, 1696`, `t1 = 0xffe8f0` with `lui` and `addi`, the constant in `t5`
+  -- `addi t3, sp, 1552`, `t1 = 0xffe8f0` with `lui` and `addi`, the constant in `t5`
   have hstP := symRun_reloc rdSymP rdIndepP (CodeAt.sub hcode 0 5 (by decide)) s
     (by rw [hpc]; exact (BitVec.add_zero R).symm) (by simp [Result.obligs, rdSymP.res, Oblig.all])
   set s1 := rdSymP.res.st.toState s (rdSymP.res.pc.eval s + ((R + BitVec.ofNat 64 (4 * 0)) - 0x1000#64)) with hs1
@@ -720,8 +720,8 @@ theorem readBuffer_of_mem {s t : MachineState} (b n : Nat) (hb : b + n + 8 < 2 ^
 shrincs_block tailSym := symRun {} CODE_rodec_sg_tail SG_PC_rodec_tail 10
 
 /-- The decoder as the program runs it, with the instructions after it. -/
-theorem sg_run (s : MachineState) (hpc : s.pc = SG_PC_rodec) (hsp : s.getReg .x2 = 0xfff8d0#64) (hleb : LebAt s) :
-    ∃ t, Steps signImage s 13105 13105 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xffe8f0 ∧
+theorem sg_run (s : MachineState) (hpc : s.pc = SG_PC_rodec) (hsp : s.getReg .x2 = 0xfff960#64) (hleb : LebAt s) :
+    ∃ t, Steps signImage s 12695 12695 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xffe8f0 ∧
       t.getReg .x15 = 0x1000000#64 ∧
       (∀ k < 720, t.getMem (BitVec.ofNat 64 (0xffe8f0 + 8 * k)) = decWord k) ∧
       (∀ a : Word, a.toNat < 0xffe8f0 ∨ 0xffff70 ≤ a.toNat → t.getMem a = s.getMem a) ∧

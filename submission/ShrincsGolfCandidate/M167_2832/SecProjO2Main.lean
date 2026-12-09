@@ -41,7 +41,7 @@ attribute [local irreducible] decodeHWots0 decodeHWotsTarget decodeHWotsCarry
 /-! ### 1. Potential `pot` and expectation helpers -/
 
 /-- `RepeatCore` parameters of site `s`: `siteExtra s` middle calls, target all answers with the node value of `s`,
-honest chain `callAns v s`, charge `mA / (siteExtra s + 1)` per call. -/
+honest chain `callAns v s`, charge `mMk (siteExtra s) / (siteExtra s + 1)` per call. -/
 noncomputable def repParams (v : CircuitVals) (s : Site) : RepeatCore.Params (BitVec 256) :=
   RepeatCore.params256 (siteExtra s) (Finset.univ.filter fun z => siteRed s z = siteRed s (v.av s))
     (fun r => callAns v s (siteExtra s - 1 - r)) (mMk (siteExtra s) / ((siteExtra s + 1 : Nat) : ℝ≥0∞))
@@ -154,11 +154,11 @@ private theorem fr_two_pow_eq (j : Nat) : fr 1 (2 ^ j) = ((1 / 2 ^ j : NNReal) :
   unfold fr
   rw [Nat.cast_one, one_div, one_div, RepeatCore.cast_two_pow_inv]
 
-private theorem mA_le_inv2_121 : mA ≤ ((1 / 2 ^ 121 : NNReal) : ℝ≥0∞) := by
-  have h : mA ≤ fr 1 (2 ^ 121) := by
-    unfold mA
-    rw [fr_add (by positivity) (by positivity)]
-    exact fr_le_fr (by positivity) (by positivity) (by norm_num)
+private theorem mA2_le_inv2_121 : mA2 ≤ ((1 / 2 ^ 121 : NNReal) : ℝ≥0∞) := by
+  have h : mA2 ≤ fr 1 (2 ^ 121) := by
+    unfold mA2
+    rw [fr_add (by norm_num [HI_M2]) (by positivity)]
+    exact fr_le_fr (by norm_num [HI_M2]) (by positivity) (by norm_num [HI_M2])
   exact h.trans (fr_two_pow_eq 121).le
 
 private theorem card256_cast : (Fintype.card (BitVec 256) : ℝ≥0∞) = 2 ^ 256 := by
@@ -177,13 +177,13 @@ theorem repParams_ok (v : CircuitVals) (s : Site) : (repParams v s).Ok := by
     have h := (probEvent_siteRed_le s (siteRed s (v.av s))).trans (siteRedBound_le_mMk s)
     rw [probEvent_uniformSample, card256_cast, ENNReal.div_le_iff (by positivity) (by finiteness)] at h
     convert h
-  · rw [hmul]; exact (mMk_le_mA (siteExtra s)).trans mA_le_inv2_121
+  · rw [hmul]; exact (mMk_le_mA2 _).trans mA2_le_inv2_121
 
-theorem repParams_charge_le (v : CircuitVals) {s : Site} (_h0 : siteExtra s ≠ 0) :
+theorem repParams_charge_le (v : CircuitVals) {s : Site} (h0 : siteExtra s ≠ 0) :
     (repParams v s).charge ≤ mRep := by
   refine (RepeatCore.params256_charge_le _ _ _ _).trans ?_
-  refine (add_le_add le_rfl (fr_two_pow_eq 184).ge).trans ?_
-  exact mMk_div_add_le_mRep (siteExtra s)
+  rw [← fr_two_pow_eq 184]
+  exact mMk_rep_le_mRep (Nat.one_le_iff_ne_zero.mpr h0) (siteExtra_le s)
 
 /-- If one fresh answer changes only the term of site `s`, by at most `c` on average, so does the sum. -/
 private theorem avg_tsum_le (f : BitVec 256 → Site → ℝ≥0∞) (g : Site → ℝ≥0∞) (s : Site) (c : ℝ≥0∞)

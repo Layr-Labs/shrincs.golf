@@ -11,7 +11,7 @@ Zero dependency on `Bgs4.Scheme`. Proves on every good key (`M_PR ≤ (surviving
    `Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2^40)] ≤ exp(-255) + 2^-132`.
 4. `prob_lt_sampleEnv_le`: the key-failure tail `Pr[(survivingPos E.e).card < M]` for any threshold `M`.
 
-Parts 2 and 3 also hold at the weak threshold `M_WK` with `5` times the bound (`r97Cost_Pfam_le_weak`,
+Parts 2 and 3 also hold at the weak threshold `M_WK` with `9` times the bound (`r97Cost_Pfam_le_weak`,
 `prob_badHalfCasc_detGame_weak`). The numbers of part 4 are in `KeyTail.lean`.
 
 Contest entry #612; `PairLoHyp` is the variance contract of `MaxFormClosure` here.
@@ -348,7 +348,7 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) {M : Nat} {B m₂ : ℝ≥0∞} (hP : P
 theorem r97Cost_Pfam_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     {M : Nat} {B m₂ : ℝ≥0∞} (hP : PairFacts M B m₂) (hM : 0 < M) (hgood : M ≤ (survivingPos E.e).card) :
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤
-      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-127)) +
+      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
         (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹) ^ 2) +
           (thetaM167 Q)⁻¹ * m₂) := by
   obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hP hM hgood
@@ -368,18 +368,18 @@ theorem r97Cost_Pfam_le_beta (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ betaM167 Q :=
   r97Cost_Pfam_le E adv hQ hPair (by decide) hgood
 
-private theorem le_five_mul (x : ℝ≥0∞) : x ≤ 5 * x := by
-  simpa using mul_le_mul' (show (1 : ℝ≥0∞) ≤ 5 by norm_num) (le_refl x)
+private theorem le_nine_mul (x : ℝ≥0∞) : x ≤ 9 * x := by
+  simpa using mul_le_mul' (show (1 : ℝ≥0∞) ≤ 9 by norm_num) (le_refl x)
 
-/-- At the weak threshold the cost is at most `5` times the good-key bound. -/
+/-- At the weak threshold the cost is at most `9` times the good-key bound. -/
 theorem r97Cost_Pfam_le_weak (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_WK ≤ (survivingPos E.e).card) :
-    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ 5 * betaM167 Q := by
-  have h5 : ∀ {x : ℝ}, ENNReal.ofReal (5 * x) = 5 * ENNReal.ofReal x := fun {x} => by
+    r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤ 9 * betaM167 Q := by
+  have h9 : ∀ {x : ℝ}, ENNReal.ofReal (9 * x) = 9 * ENNReal.ofReal x := fun {x} => by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
   have h := r97Cost_Pfam_le E adv hQ pairFacts_weak (by decide) hgood
-  rw [h5, h5] at h
-  refine h.trans ((add_le_add (add_le_add le_rfl (le_five_mul _)) (add_le_add (le_five_mul _) le_rfl)).trans
+  rw [h9, h9] at h
+  refine h.trans ((add_le_add (add_le_add le_rfl (le_nine_mul _)) (add_le_add (le_nine_mul _) le_rfl)).trans
     (le_of_eq ?_))
   unfold betaM167; ring
 
@@ -530,23 +530,23 @@ private theorem badHalfCasc_numeric_bound :
       ≤ (HT_INST : ℝ) * ((2.7182818286 : ℝ) ^ 66 * (9 / 4) / (13 : ℝ) ^ 72) := by gcongr
     _ ≤ ((2 : ℝ) ^ 132)⁻¹ := by unfold HT_INST; push_cast; norm_num
 
-/-- `12 · LOAD_R97 / M_WK < 67.6`, and `5 · 2^-132 > 2^-130`. -/
+/-- `12 · LOAD_R97 / M_WK < 67.8`, and `9 · 2^-132 > 2^-129`. -/
 private theorem badHalfCasc_numeric_weak :
-    (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ 5 * ((2 : ℝ) ^ 132)⁻¹ := by
-  have h12 : 12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹ ≤ 67 + 3 / 5 := by
+    (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ 9 * ((2 : ℝ) ^ 132)⁻¹ := by
+  have h12 : 12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹ ≤ 67 + 4 / 5 := by
     unfold LOAD_R97 R97_EARLY_CAP LIFETIME_SIGN M_WK; push_cast; norm_num
-  have h05 : Real.exp (3 / 5) ≤ 15 / 8 := by
+  have h05 : Real.exp (4 / 5) ≤ 9 / 4 := by
     refine le_of_pow_le_pow_left₀ (n := 5) (by norm_num) (by norm_num) ?_
-    rw [← Real.exp_nat_mul, show ((5 : ℕ) : ℝ) * (3 / 5) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
-    exact (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 3).trans (by norm_num)
-  have hexp : Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) ≤ (2.7182818286 : ℝ) ^ 67 * (15 / 8) := by
+    rw [← Real.exp_nat_mul, show ((5 : ℕ) : ℝ) * (4 / 5) = ((4 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+    exact (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 4).trans (by norm_num)
+  have hexp : Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) ≤ (2.7182818286 : ℝ) ^ 67 * (9 / 4) := by
     refine (Real.exp_le_exp.mpr h12).trans ?_
     rw [Real.exp_add, show Real.exp 67 = Real.exp 1 ^ 67 by rw [← Real.exp_nat_mul]; norm_num]
     exact mul_le_mul (pow_le_pow_left₀ (Real.exp_pos 1).le Real.exp_one_lt_d9.le 67) h05
       (Real.exp_pos _).le (by positivity)
   calc (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M_WK : ℝ)⁻¹) / (13 : ℝ) ^ 72)
-      ≤ (HT_INST : ℝ) * ((2.7182818286 : ℝ) ^ 67 * (15 / 8) / (13 : ℝ) ^ 72) := by gcongr
-    _ ≤ 5 * ((2 : ℝ) ^ 132)⁻¹ := by unfold HT_INST; push_cast; norm_num
+      ≤ (HT_INST : ℝ) * ((2.7182818286 : ℝ) ^ 67 * (9 / 4) / (13 : ℝ) ^ 72) := by gcongr
+    _ ≤ 9 * ((2 : ℝ) ^ 132)⁻¹ := by unfold HT_INST; push_cast; norm_num
 
 theorem prob_badHalfCasc_sampleList_le (ω : Sec) {M : Nat} (hM : 0 < M) (hgood : M ≤ (survivingPos ω).card) {b : ℝ}
     (hb : (HT_INST : ℝ) * (Real.exp (12 * (LOAD_R97 : ℝ) * (M : ℝ)⁻¹) / (13 : ℝ) ^ 72) ≤ b) :
@@ -595,7 +595,7 @@ theorem prob_badHalfCasc_sampleList_le (ω : Sec) {M : Nat} (hM : 0 < M) (hgood 
 private theorem prob_badHalfCasc_detGame_of (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     {b' : ℝ≥0∞} (hb : Pr[BadHalfCasc | sampleList (distF E.e) LOAD_R97] ≤ b') :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-127)) + b' := by
+      ENNReal.ofReal (Real.exp (-255)) + b' := by
   classical
   have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
   have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
@@ -684,25 +684,25 @@ private theorem prob_badHalfCasc_detGame_of (E : Env) (adv : Adversary M167Sizes
         congr 1
         rw [probEvent_eq_ev_ind, ← ev_congr_S happ, ev_bind]
         congr 1; funext b; rw [ev_bind]; congr 1; funext e; rw [expectedValue_pure]
-    _ ≤ ENNReal.ofReal (Real.exp (-127)) + b' :=
+    _ ≤ ENNReal.ofReal (Real.exp (-255)) + b' :=
         add_le_add htail hb
 
 theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_PR ≤ (survivingPos E.e).card) :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-127)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
+      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
   prob_badHalfCasc_detGame_of E adv hQ
     (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_bound)
 
-/-- At the weak threshold `BadHalfCasc` costs at most `5` times the good-key bound. -/
+/-- At the weak threshold `BadHalfCasc` costs at most `9` times the good-key bound. -/
 theorem prob_badHalfCasc_detGame_weak (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_WK ≤ (survivingPos E.e).card) :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      5 * (ENNReal.ofReal (Real.exp (-127)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by
+      9 * (ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by
   refine (prob_badHalfCasc_detGame_of E adv hQ
     (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_weak)).trans ?_
-  rw [mul_add, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 5), ENNReal.ofReal_ofNat]
-  exact add_le_add (le_five_mul _) le_rfl
+  rw [mul_add, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 9), ENNReal.ofReal_ofNat]
+  exact add_le_add (le_nine_mul _) le_rfl
 
 /-! ### 4. Key-failure tail on `sampleEnv`: `Pr[|survivingPos| < M]` for any threshold `M` -/
 
@@ -1156,10 +1156,11 @@ private theorem fmS_pow_le (l : Nat) (hl : l < D_LAYERS) :
 
 /-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
 def qNum : Nat → Nat
-  | 2 => 29
-  | _ => 708
+  | 2 => 23
+  | _ => 1609
 
 def qDen : Nat → Nat
+  | 2 => 1000000
   | _ => 10000000
 
 private theorem qDen_pos (l : Nat) : 0 < qDen l := by

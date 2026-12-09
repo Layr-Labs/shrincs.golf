@@ -40,6 +40,7 @@ open ShrincsGolfCandidate.M167_2832.SecProjO2
 open ShrincsGolfCandidate.M167_2832.MaxFormClosure
 open ShrincsGolfCandidate.M167_2832.Pis2 (PisFamily SkipRuleW PisTransfer pisFamily)
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (detGame ind ind_of ind_of_not probEvent_eq_ev_ind ev_const)
+open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail (exp_neg255_le)
 open scoped BigOperators ENNReal
 
 set_option maxHeartbeats 1200000
@@ -82,7 +83,7 @@ sampler bridge `Pis2.pisTransfer_of_concrete`. -/
 theorem pisTransfer_holds : PisTransfer pisFamily :=
   Pis2.pisTransfer_of_concrete pisFamily (fun _ _ => rfl) real_le_detached_plus_cap
 
-/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,803 B`, PIS-2, centred bound).** -/
+/-- **Main Ideal Security Theorem for `M167_2832` (`S = 2,802 B`, PIS-2, centred bound).** -/
 theorem ideal_secure_m167 (hPair : TwoTier.StrongFacts) :
     IdealSecure (sizes := M167Sizes) idealProgram :=
   ideal_secure_of_pis hPair pisFamily skipRuleW_holds pisTransfer_holds

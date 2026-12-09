@@ -135,7 +135,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     (hrc : CodeAt image (base - 0xe5c#64) CODE_run_chain)
     (hhmm : CodeAt image (base - 0xeac#64) CODE_hash_merge_m)
     (hhnc1 : CodeAt image (base - 0xf10#64) CODE_hout_node_c1)
-    (hhnm : Rep1At image (base + 0x8b0#64))
+    (hhnm : Rep2At image (base + 0x9a0#64))
     (hbase4 : base.toNat % 4 = 0)
     (hsp8 : sp.toNat % 8 = 0) (hspLo : 0x50000 - 144 ≤ sp.toNat) (hspHi : sp.toNat + 144 ≤ RODATA_LO)
     (gd : GoodDigest) (carryMsg : Nat) (p : ParsedSig) (ri : Nat) (childTop : Node × Node)
@@ -149,7 +149,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
       s.getReg .x20 = BitVec.ofNat 64 (nodeHiBit childTop.1) ∧
       s.getReg .x25 = nodeLo0 childTop.2 ∧ s.getReg .x26 = nodeLo1 childTop.2 ∧
       s.getReg .x27 = BitVec.ofNat 64 (nodeHiBit childTop.2)) :
-    let overhead := if ri = 11 then 812 else if ri = 0 then 955 else 941
+    let overhead := if ri = 11 then 799 else if ri = 0 then 930 else 916
     let blks := bgsRoundBlocks ri
     SimRun image s (bgsVerifyRoundM gd p ri childTop) (overhead + 19 * blks)
       (fun t res c =>
@@ -413,7 +413,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
       let ans ← hQuery (wireBgsMerge gd.posNat ri (gd.owner ri) (gd.leaf ri) childTop.1 childTop.2)
       pure (chainNodeOf ans)
   set leafBlks : Nat := if ri = 11 then (gd.roundDigits 11).getD 2 0 else 1
-  have hleaf_sim : SimRun image u5 leafM (if ri = 11 then 46 + 19 * leafBlks else 51)
+  have hleaf_sim : SimRun image u5 leafM (if ri = 11 then 46 + 19 * leafBlks else 50)
       (fun u6 leafNd cL =>
         u6.pc = base + BitVec.ofNat 64 (4 * 90) ∧
         u6.getReg .x18 = nodeLo0 leafNd ∧ u6.getReg .x19 = nodeLo1 leafNd ∧
@@ -421,8 +421,8 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
         RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
           .x18, .x19, .x20, .x28, .x29, .x30, .x31] u5 u6 ∧
         MemEqOutside [(0x1000, 0x1060)] u5 u6 ∧
-        cL.steps ≤ (if ri = 11 then 46 + 19 * leafBlks else 51) ∧
-        cL.cycles ≤ (if ri = 11 then 46 + 151 * leafBlks else 35 + 151 * leafBlks) ∧
+        cL.steps ≤ (if ri = 11 then 46 + 19 * leafBlks else 50) ∧
+        cL.cycles ≤ (if ri = 11 then 46 + 151 * leafBlks else 31 + 151 * leafBlks) ∧
         cL.blocks = leafBlks ∧ cL.calls = leafBlks) := by
     by_cases hr11 : ri = 11
     · subst hr11
@@ -572,7 +572,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
         simpa [bvRLeafGLPost, sliceCode] using CodeAt.sub hcode 87 3 (by decide)
       have hsimGL := SimRun.steps_then hstP hhmmGL
       simp only [leafM, leafBlks, hr11, ↓reduceIte]
-      refine SimRun.bind_to hsimGL (k2 := 18) (fun u5b ans c1 hP1 _ => by
+      refine SimRun.bind_to hsimGL (k2 := 17) (fun u5b ans c1 hP1 _ => by
         obtain ⟨c1', ⟨hu5bpc, hm0, hm8, hm16, _, hregHM, hmemHM, hc1'_eq⟩, _, hc1_eq⟩ := hP1
         rw [hu5j_ra] at hu5bpc
         have hstMid := symRun_reloc bvSymRLeafGLMid bvIndepRLeafGLMid hsubMid u5b hu5bpc
@@ -656,7 +656,7 @@ theorem bv_round_iter_spec {image : Image} {base sp : Word}
     simpa [bvRClimbInit, sliceCode] using CodeAt.sub hcode 90 1 (by decide)
   have hsubDec : CodeAt image (base + BitVec.ofNat 64 (4 * 180)) bvRDec := by
     simpa [bvRDec, sliceCode] using CodeAt.sub hcode 180 2 (by decide)
-  refine SimRun.bind_to hsimLeaf (k2 := 3 + 153 * bgsRoundL ri + 19 * blkClimb) (fun u6 leafNd c1 hP1 _ => by
+  refine SimRun.bind_to hsimLeaf (k2 := 3 + 149 * bgsRoundL ri + 19 * blkClimb) (fun u6 leafNd c1 hP1 _ => by
     obtain ⟨c1', ⟨hu6pc, hu6_18, hu6_19, hu6_20, hregL, hmemL, hstL, hcycL, hblkL, hcalL⟩, _, hc1_eq⟩ := hP1
     have hstCI := symRun_reloc bvSymRClimbInit bvIndepRClimbInit hsubCI u6 hu6pc
       (by simp [Result.obligs, bvSymRClimbInit.res, Oblig.all])

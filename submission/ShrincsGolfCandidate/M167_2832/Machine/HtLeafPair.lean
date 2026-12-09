@@ -110,16 +110,10 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
         c'.blocks = htW layer - 1 ∧
         c'.calls = htW layer - 1) := by
   set base := baseHnm + 0x138#64 with hbase
-  have hcode : CodeAt image base (CODE_ht_leaf.take 104) := hc.hlPre
-  have hsubPre' : ∀ (a b : Nat), a + b ≤ 104 →
-      CodeAt image (base + BitVec.ofNat 64 (4 * a)) ((CODE_ht_leaf.drop a).take b) := fun a b hab => by
-    have h := CodeAt.sub hcode a b (by change a + b ≤ (CODE_ht_leaf.take 104).length; simp [CODE_ht_leaf]; omega)
-    have heq : ((CODE_ht_leaf.take 104).drop a).take b = (CODE_ht_leaf.drop a).take b := by
-      rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
-    rwa [heq] at h
+  have hcode : CodeAt image base CODE_ht_leaf := hc.hl
   have hL_le : htL layer ≤ 22 := by
     unfold htL; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
-  have hW_lt : htW layer - 1 < 65 := by
+  have hW_lt : htW layer - 1 < 66 := by
     unfold htW; rcases (show layer = 0 ∨ layer = 1 ∨ layer = 2 ∨ layer = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
   have hrevLen : endsAcc.reverse.length = c := by rw [List.length_reverse, hendsLen]
   -- 1. Pre block (`33..45`, 13 steps): start of chain `c` from wbuf slot `c`, header, mode branch
@@ -132,7 +126,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
     simpa [show (4#64 : Word) = BitVec.ofNat 64 4 from rfl,
       show (5656#64 : Word) = BitVec.ofNat 64 5656 from rfl] using bv_shl_add c 4 5656 (by decide) (by omega)
   have hsubPre : CodeAt image (base + BitVec.ofNat 64 (4 * 33)) htlPre := by
-    simpa [htlPre] using hsubPre' 33 13 (by decide)
+    simpa [htlPre] using CodeAt.sub hcode 33 13 (by decide)
   have hoblPre : htlPreSym.res.obligs s := by
     dsimp only [Result.obligs, htlPreSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
     rw [hs11, haddr0, haddr8]
@@ -209,7 +203,7 @@ private theorem htlOneIter_spec {image : Image} {baseHnm : Word}
       have hu2_20 : u2.getReg .x20 = BitVec.ofNat 64 (htL layer) := by
         rw [hregC .x20 (by decide), hregPre .x20 (by decide), hs4]
       have hsubN : CodeAt image (base + BitVec.ofNat 64 (4 * 86)) htlNext := by
-        simpa [htlNext] using hsubPre' 86 2 (by decide)
+        simpa [htlNext] using CodeAt.sub hcode 86 2 (by decide)
       have hstN := symRun_reloc htlNextSym htlIndepNext hsubN u2 hu2pc'
         (by dsimp only [Result.obligs, htlNextSym.res, Oblig.all])
       set v := htlNextSym.res.st.toState u2 (htlNextSym.res.pc.eval u2 + ((base + BitVec.ofNat 64 (4 * 86)) - 0x1000#64)) with hv

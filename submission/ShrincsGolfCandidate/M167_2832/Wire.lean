@@ -206,6 +206,10 @@ def wireH (layer tree nodeIdx height : Nat) (left right : Node) : Query :=
 def wireWotsLeaf (layer tree leaf : Nat) (endpoints : List Node) : Query :=
   wireCircuit WOTS_LEAF_BLOCKS (by decide) KIND_WOTS_LEAF layer tree leaf 0 0 endpoints
 
+/-- Secret-pad leaf (`lf ≥ htN layer`): a 1-block `KIND_WOTS_LEAF` query over the two PRF seeds. -/
+def wirePadLeaf (layer tree leaf : Nat) (seeds : List Node) : Query :=
+  wireCircuit 1 (by decide) KIND_WOTS_LEAF layer tree leaf 0 0 seeds
+
 def wireBgsGuard (pos layer owner depth nodeIdx step : Nat) (nd : Node) : Query :=
   wireCircuit 1 (by decide) KIND_BGS_GUARD layer (bgsWord1 pos 0 owner) nodeIdx depth step [nd]
 
@@ -306,6 +310,8 @@ def wireHWots (layer tree leaf ctrL : Nat) (left right : Node) : Query :=
     (wireH l tr idx h lt rt).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireWotsLeaf (l tr lf : Nat) (es : List Node) :
     (wireWotsLeaf l tr lf es).blocks = WOTS_LEAF_BLOCKS := mkQuery_blocks _ (by decide) _
+@[simp] theorem blocks_wirePadLeaf (l tr lf : Nat) (es : List Node) :
+    (wirePadLeaf l tr lf es).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireBgsGuard (pos l own d idx st : Nat) (nd : Node) :
     (wireBgsGuard pos l own d idx st nd).blocks = 1 := mkQuery_blocks 1 (by decide) _
 @[simp] theorem blocks_wireBgsMerge (pos l own lf : Nat) (lt rt : Node) :
@@ -507,7 +513,7 @@ private theorem bv256_eq_of_words {a b : BitVec 256}
         have hsub : 192 + (i - 192) = i := by omega
         simpa [show i - 192 < 64 by omega, hsub] using this
 
-private theorem bv96_eq_of_words {a b : RVal}
+private theorem bv97_eq_of_words {a b : RVal}
     (h0 : a.extractLsb' 0 64 = b.extractLsb' 0 64)
     (h1 : (a.extractLsb' 64 32).setWidth 64 = (b.extractLsb' 64 32).setWidth 64) : a = b := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
@@ -524,7 +530,7 @@ theorem wireHMsg_inj {r1 r2 : RVal} {m1 m2 : Message}
   have hw := fun j (hj : j < 8) => by
     have := congrArg (fun q : Query => unpackWord q.2 j) h
     simpa only [wireHMsg, query_word 1 (by decide) _ hj] using this
-  have hr : r1 = r2 := bv96_eq_of_words (by simpa using hw 1 (by decide)) (by simpa using hw 2 (by decide))
+  have hr : r1 = r2 := bv97_eq_of_words (by simpa using hw 1 (by decide)) (by simpa using hw 2 (by decide))
   have hm : m1 = m2 := bv256_eq_of_words
     (by simpa using hw 3 (by decide)) (by simpa using hw 4 (by decide))
     (by simpa using hw 5 (by decide)) (by simpa using hw 6 (by decide))

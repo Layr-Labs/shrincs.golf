@@ -19,7 +19,7 @@ open ShrincsGolfCandidate.M167_2832.OccDPBridge
 open ShrincsGolfCandidate.M167_2832.PairDPLocalData (MCAP PUNIT tvL1_256 tvL2_256)
 
 /-- Price of the squared coverage of a light path, relative to the coverage of a heavy one. -/
-abbrev KAP : Nat := 2 ^ 24
+abbrev KAP : Nat := 167 * 2 ^ 17
 
 section
 attribute [local instance] Classical.propDecidable

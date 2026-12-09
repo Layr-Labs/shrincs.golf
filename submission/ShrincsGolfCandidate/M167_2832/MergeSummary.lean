@@ -56,6 +56,28 @@ import ShrincsGolfCandidate.M167_2832.MergeReplay20_8
 import ShrincsGolfCandidate.M167_2832.MergeReplay20_9
 import ShrincsGolfCandidate.M167_2832.MergeReplay20_10
 import ShrincsGolfCandidate.M167_2832.MergeReplay20_r
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_1
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_2
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_3
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_4
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_5
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_6
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_7
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_8
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_9
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_10
+import ShrincsGolfCandidate.M167_2832.MergeReplay21_r
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_1
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_2
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_3
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_4
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_5
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_6
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_7
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_8
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_9
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_10
+import ShrincsGolfCandidate.M167_2832.MergeReplay22_r
 import ShrincsGolfCandidate.M167_2832.MergeFastEq
 
 /-!
@@ -365,13 +387,65 @@ theorem val20 : pairValJ 20 = 34959050365539165197117866 := by
   unfold runPairJ runPairOpt
   rw [it20_10]
   exact ((root_of_parts (beq_iff_eq.mp s20) (diff_join (diff_join (diff_join (beq_iff_eq.mp d20_0) (beq_iff_eq.mp d20_1) rfl rfl) (beq_iff_eq.mp d20_2) rfl rfl) (beq_iff_eq.mp d20_3) rfl rfl) rfl).trans (by decide +kernel))
+theorem it21_0 : iterMidOpt 21 0 (initPairStateFast 21) = initPairStateFast 21 := rfl
+theorem it21_1 : iterMidOpt 21 1 (initPairStateFast 21) = unpackCkpt 21 ck21_1 :=
+  iter_snoc it21_0 (step_of_slices c21_1_s (chkV1_join (chkV1_join c21_1_v0 c21_1_v1 rfl rfl) c21_1_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_1_0 c21_1_1 rfl rfl) c21_1_2 rfl rfl) c21_1_3 rfl rfl) c21_1_4 rfl rfl) c21_1_5 rfl rfl) c21_1_6 rfl rfl) c21_1_7 rfl rfl) rfl rfl rfl)
+theorem it21_2 : iterMidOpt 21 2 (initPairStateFast 21) = unpackCkpt 21 ck21_2 :=
+  iter_snoc it21_1 (step_of_slices c21_2_s (chkV1_join (chkV1_join c21_2_v0 c21_2_v1 rfl rfl) c21_2_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_2_0 c21_2_1 rfl rfl) c21_2_2 rfl rfl) c21_2_3 rfl rfl) c21_2_4 rfl rfl) c21_2_5 rfl rfl) c21_2_6 rfl rfl) c21_2_7 rfl rfl) rfl rfl rfl)
+theorem it21_3 : iterMidOpt 21 3 (initPairStateFast 21) = unpackCkpt 21 ck21_3 :=
+  iter_snoc it21_2 (step_of_slices c21_3_s (chkV1_join (chkV1_join c21_3_v0 c21_3_v1 rfl rfl) c21_3_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_3_0 c21_3_1 rfl rfl) c21_3_2 rfl rfl) c21_3_3 rfl rfl) c21_3_4 rfl rfl) c21_3_5 rfl rfl) c21_3_6 rfl rfl) c21_3_7 rfl rfl) rfl rfl rfl)
+theorem it21_4 : iterMidOpt 21 4 (initPairStateFast 21) = unpackCkpt 21 ck21_4 :=
+  iter_snoc it21_3 (step_of_slices c21_4_s (chkV1_join (chkV1_join c21_4_v0 c21_4_v1 rfl rfl) c21_4_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_4_0 c21_4_1 rfl rfl) c21_4_2 rfl rfl) c21_4_3 rfl rfl) c21_4_4 rfl rfl) c21_4_5 rfl rfl) c21_4_6 rfl rfl) c21_4_7 rfl rfl) rfl rfl rfl)
+theorem it21_5 : iterMidOpt 21 5 (initPairStateFast 21) = unpackCkpt 21 ck21_5 :=
+  iter_snoc it21_4 (step_of_slices c21_5_s (chkV1_join (chkV1_join c21_5_v0 c21_5_v1 rfl rfl) c21_5_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_5_0 c21_5_1 rfl rfl) c21_5_2 rfl rfl) c21_5_3 rfl rfl) c21_5_4 rfl rfl) c21_5_5 rfl rfl) c21_5_6 rfl rfl) c21_5_7 rfl rfl) rfl rfl rfl)
+theorem it21_6 : iterMidOpt 21 6 (initPairStateFast 21) = unpackCkpt 21 ck21_6 :=
+  iter_snoc it21_5 (step_of_slices c21_6_s (chkV1_join (chkV1_join c21_6_v0 c21_6_v1 rfl rfl) c21_6_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_6_0 c21_6_1 rfl rfl) c21_6_2 rfl rfl) c21_6_3 rfl rfl) c21_6_4 rfl rfl) c21_6_5 rfl rfl) c21_6_6 rfl rfl) c21_6_7 rfl rfl) rfl rfl rfl)
+theorem it21_7 : iterMidOpt 21 7 (initPairStateFast 21) = unpackCkpt 21 ck21_7 :=
+  iter_snoc it21_6 (step_of_slices c21_7_s (chkV1_join (chkV1_join c21_7_v0 c21_7_v1 rfl rfl) c21_7_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_7_0 c21_7_1 rfl rfl) c21_7_2 rfl rfl) c21_7_3 rfl rfl) c21_7_4 rfl rfl) c21_7_5 rfl rfl) c21_7_6 rfl rfl) c21_7_7 rfl rfl) rfl rfl rfl)
+theorem it21_8 : iterMidOpt 21 8 (initPairStateFast 21) = unpackCkpt 21 ck21_8 :=
+  iter_snoc it21_7 (step_of_slices c21_8_s (chkV1_join (chkV1_join c21_8_v0 c21_8_v1 rfl rfl) c21_8_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_8_0 c21_8_1 rfl rfl) c21_8_2 rfl rfl) c21_8_3 rfl rfl) c21_8_4 rfl rfl) c21_8_5 rfl rfl) c21_8_6 rfl rfl) c21_8_7 rfl rfl) rfl rfl rfl)
+theorem it21_9 : iterMidOpt 21 9 (initPairStateFast 21) = unpackCkpt 21 ck21_9 :=
+  iter_snoc it21_8 (step_of_slices c21_9_s (chkV1_join (chkV1_join c21_9_v0 c21_9_v1 rfl rfl) c21_9_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_9_0 c21_9_1 rfl rfl) c21_9_2 rfl rfl) c21_9_3 rfl rfl) c21_9_4 rfl rfl) c21_9_5 rfl rfl) c21_9_6 rfl rfl) c21_9_7 rfl rfl) rfl rfl rfl)
+theorem it21_10 : iterMidOpt 21 10 (initPairStateFast 21) = unpackCkpt 21 ck21_10 :=
+  iter_snoc it21_9 (step_of_slices c21_10_s (chkV1_join (chkV1_join c21_10_v0 c21_10_v1 rfl rfl) c21_10_v2 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c21_10_0 c21_10_1 rfl rfl) c21_10_2 rfl rfl) c21_10_3 rfl rfl) c21_10_4 rfl rfl) c21_10_5 rfl rfl) c21_10_6 rfl rfl) c21_10_7 rfl rfl) rfl rfl rfl)
+theorem val21 : pairValJ 21 = 75995334405292216374747646 := by
+  refine (runPairJ_eq (by decide)).symm.trans ?_
+  unfold runPairJ runPairOpt
+  rw [it21_10]
+  exact ((root_of_parts (beq_iff_eq.mp s21) (diff_join (diff_join (diff_join (beq_iff_eq.mp d21_0) (beq_iff_eq.mp d21_1) rfl rfl) (beq_iff_eq.mp d21_2) rfl rfl) (beq_iff_eq.mp d21_3) rfl rfl) rfl).trans (by decide +kernel))
+theorem it22_0 : iterMidOpt 22 0 (initPairStateFast 22) = initPairStateFast 22 := rfl
+theorem it22_1 : iterMidOpt 22 1 (initPairStateFast 22) = unpackCkpt 22 ck22_1 :=
+  iter_snoc it22_0 (step_of_slices c22_1_s (chkV1_join (chkV1_join (chkV1_join c22_1_v0 c22_1_v1 rfl rfl) c22_1_v2 rfl rfl) c22_1_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_1_0 c22_1_1 rfl rfl) c22_1_2 rfl rfl) c22_1_3 rfl rfl) c22_1_4 rfl rfl) c22_1_5 rfl rfl) c22_1_6 rfl rfl) c22_1_7 rfl rfl) c22_1_8 rfl rfl) rfl rfl rfl)
+theorem it22_2 : iterMidOpt 22 2 (initPairStateFast 22) = unpackCkpt 22 ck22_2 :=
+  iter_snoc it22_1 (step_of_slices c22_2_s (chkV1_join (chkV1_join (chkV1_join c22_2_v0 c22_2_v1 rfl rfl) c22_2_v2 rfl rfl) c22_2_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_2_0 c22_2_1 rfl rfl) c22_2_2 rfl rfl) c22_2_3 rfl rfl) c22_2_4 rfl rfl) c22_2_5 rfl rfl) c22_2_6 rfl rfl) c22_2_7 rfl rfl) c22_2_8 rfl rfl) rfl rfl rfl)
+theorem it22_3 : iterMidOpt 22 3 (initPairStateFast 22) = unpackCkpt 22 ck22_3 :=
+  iter_snoc it22_2 (step_of_slices c22_3_s (chkV1_join (chkV1_join (chkV1_join c22_3_v0 c22_3_v1 rfl rfl) c22_3_v2 rfl rfl) c22_3_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_3_0 c22_3_1 rfl rfl) c22_3_2 rfl rfl) c22_3_3 rfl rfl) c22_3_4 rfl rfl) c22_3_5 rfl rfl) c22_3_6 rfl rfl) c22_3_7 rfl rfl) c22_3_8 rfl rfl) rfl rfl rfl)
+theorem it22_4 : iterMidOpt 22 4 (initPairStateFast 22) = unpackCkpt 22 ck22_4 :=
+  iter_snoc it22_3 (step_of_slices c22_4_s (chkV1_join (chkV1_join (chkV1_join c22_4_v0 c22_4_v1 rfl rfl) c22_4_v2 rfl rfl) c22_4_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_4_0 c22_4_1 rfl rfl) c22_4_2 rfl rfl) c22_4_3 rfl rfl) c22_4_4 rfl rfl) c22_4_5 rfl rfl) c22_4_6 rfl rfl) c22_4_7 rfl rfl) c22_4_8 rfl rfl) rfl rfl rfl)
+theorem it22_5 : iterMidOpt 22 5 (initPairStateFast 22) = unpackCkpt 22 ck22_5 :=
+  iter_snoc it22_4 (step_of_slices c22_5_s (chkV1_join (chkV1_join (chkV1_join c22_5_v0 c22_5_v1 rfl rfl) c22_5_v2 rfl rfl) c22_5_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_5_0 c22_5_1 rfl rfl) c22_5_2 rfl rfl) c22_5_3 rfl rfl) c22_5_4 rfl rfl) c22_5_5 rfl rfl) c22_5_6 rfl rfl) c22_5_7 rfl rfl) c22_5_8 rfl rfl) rfl rfl rfl)
+theorem it22_6 : iterMidOpt 22 6 (initPairStateFast 22) = unpackCkpt 22 ck22_6 :=
+  iter_snoc it22_5 (step_of_slices c22_6_s (chkV1_join (chkV1_join (chkV1_join c22_6_v0 c22_6_v1 rfl rfl) c22_6_v2 rfl rfl) c22_6_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_6_0 c22_6_1 rfl rfl) c22_6_2 rfl rfl) c22_6_3 rfl rfl) c22_6_4 rfl rfl) c22_6_5 rfl rfl) c22_6_6 rfl rfl) c22_6_7 rfl rfl) c22_6_8 rfl rfl) rfl rfl rfl)
+theorem it22_7 : iterMidOpt 22 7 (initPairStateFast 22) = unpackCkpt 22 ck22_7 :=
+  iter_snoc it22_6 (step_of_slices c22_7_s (chkV1_join (chkV1_join (chkV1_join c22_7_v0 c22_7_v1 rfl rfl) c22_7_v2 rfl rfl) c22_7_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_7_0 c22_7_1 rfl rfl) c22_7_2 rfl rfl) c22_7_3 rfl rfl) c22_7_4 rfl rfl) c22_7_5 rfl rfl) c22_7_6 rfl rfl) c22_7_7 rfl rfl) c22_7_8 rfl rfl) rfl rfl rfl)
+theorem it22_8 : iterMidOpt 22 8 (initPairStateFast 22) = unpackCkpt 22 ck22_8 :=
+  iter_snoc it22_7 (step_of_slices c22_8_s (chkV1_join (chkV1_join (chkV1_join c22_8_v0 c22_8_v1 rfl rfl) c22_8_v2 rfl rfl) c22_8_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_8_0 c22_8_1 rfl rfl) c22_8_2 rfl rfl) c22_8_3 rfl rfl) c22_8_4 rfl rfl) c22_8_5 rfl rfl) c22_8_6 rfl rfl) c22_8_7 rfl rfl) c22_8_8 rfl rfl) rfl rfl rfl)
+theorem it22_9 : iterMidOpt 22 9 (initPairStateFast 22) = unpackCkpt 22 ck22_9 :=
+  iter_snoc it22_8 (step_of_slices c22_9_s (chkV1_join (chkV1_join (chkV1_join c22_9_v0 c22_9_v1 rfl rfl) c22_9_v2 rfl rfl) c22_9_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_9_0 c22_9_1 rfl rfl) c22_9_2 rfl rfl) c22_9_3 rfl rfl) c22_9_4 rfl rfl) c22_9_5 rfl rfl) c22_9_6 rfl rfl) c22_9_7 rfl rfl) c22_9_8 rfl rfl) rfl rfl rfl)
+theorem it22_10 : iterMidOpt 22 10 (initPairStateFast 22) = unpackCkpt 22 ck22_10 :=
+  iter_snoc it22_9 (step_of_slices c22_10_s (chkV1_join (chkV1_join (chkV1_join c22_10_v0 c22_10_v1 rfl rfl) c22_10_v2 rfl rfl) c22_10_v3 rfl rfl) (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join (chkS_join c22_10_0 c22_10_1 rfl rfl) c22_10_2 rfl rfl) c22_10_3 rfl rfl) c22_10_4 rfl rfl) c22_10_5 rfl rfl) c22_10_6 rfl rfl) c22_10_7 rfl rfl) c22_10_8 rfl rfl) rfl rfl rfl)
+theorem val22 : pairValJ 22 = 161648615535018350013074413 := by
+  refine (runPairJ_eq (by decide)).symm.trans ?_
+  unfold runPairJ runPairOpt
+  rw [it22_10]
+  exact ((root_of_parts (beq_iff_eq.mp s22) (diff_join (diff_join (diff_join (diff_join (beq_iff_eq.mp d22_0) (beq_iff_eq.mp d22_1) rfl rfl) (beq_iff_eq.mp d22_2) rfl rfl) (beq_iff_eq.mp d22_3) rfl rfl) (beq_iff_eq.mp d22_4) rfl rfl) rfl).trans (by decide +kernel))
 
 end ShrincsGolfCandidate.M167_2832.MergeReplay
 
 namespace ShrincsGolfCandidate.M167_2832.MergeSummary
 open ShrincsGolfCandidate.M167_2832.MergeFastEq
 
-/-- Values for `q = 1..20` signatures, units `2 ^ -256`. -/
+/-- Values for `q = 1..22` signatures, units `2 ^ -256`. -/
 def pairTblJ : Nat → Nat
   | 1 => 1
   | 2 => 945850129759307
@@ -393,9 +467,11 @@ def pairTblJ : Nat → Nat
   | 18 => 6869582452515130570709039
   | 19 => 15701994841416173797385494
   | 20 => 34959050365539165197117866
+  | 21 => 75995334405292216374747646
+  | 22 => 161648615535018350013074413
   | _ => ShrincsGolfCandidate.M167_2832.PairDPLocalData.PUNIT
 
-theorem pairValJ_eq {q : Nat} (h1 : 1 ≤ q) (hq : q ≤ 20) : pairValJ q = pairTblJ q := by
+theorem pairValJ_eq {q : Nat} (h1 : 1 ≤ q) (hq : q ≤ 22) : pairValJ q = pairTblJ q := by
   interval_cases q
   · exact MergeReplay.val1
   · exact MergeReplay.val2
@@ -417,5 +493,7 @@ theorem pairValJ_eq {q : Nat} (h1 : 1 ≤ q) (hq : q ≤ 20) : pairValJ q = pair
   · exact MergeReplay.val18
   · exact MergeReplay.val19
   · exact MergeReplay.val20
+  · exact MergeReplay.val21
+  · exact MergeReplay.val22
 
 end ShrincsGolfCandidate.M167_2832.MergeSummary

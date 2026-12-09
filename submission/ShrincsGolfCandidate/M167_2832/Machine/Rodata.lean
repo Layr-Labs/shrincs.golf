@@ -24,103 +24,15 @@ open ShrincsGolfCandidate.M167_2832.Machine.Images
 open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 
-abbrev CKPT_LO     : Nat := 0xfff580
-abbrev CKPT_SIZE   : Nat := 384
 abbrev RODATA_LO   : Nat := 0xfff700
 abbrev RODATA_SIZE : Nat := 2296
 
-theorem CKPT_BASE_toNat : CKPT_BASE.toNat = CKPT_LO := rfl
 theorem DATA_BASE_toNat : DATA_BASE.toNat = RODATA_LO := rfl
-theorem ckptBytes_length : ckptBytes.length = 384 := by decide +kernel
 theorem rodataBytes_length : rodataBytes.length = 2296 := by decide +kernel
-theorem imgDataBytes_length : imgDataBytes.length = 2680 := by decide +kernel
-
-/-- The 384-byte C=2 MITM checkpoint table is intact at `CKPT_BASE = 0xfff580`. -/
-def CkptAt (s : MachineState) : Prop :=
-  ∀ i < 384, s.getByte (CKPT_BASE + BitVec.ofNat 64 i) = ckptBytes.getD i 0#8
 
 /-- The 2,296-byte (1,048 base + 1,248 cumulative-table) read-only data segment is intact at `DATA_BASE = 0xfff700`. -/
 def RodataAt (s : MachineState) : Prop :=
   ∀ i < 2296, s.getByte (DATA_BASE + BitVec.ofNat 64 i) = rodataBytes.getD i 0#8
-
-theorem ckpt_addr_toNat (i : Nat) (hi : i < 384) :
-    (CKPT_BASE + BitVec.ofNat 64 i).toNat = CKPT_LO + i := by
-  simp only [BitVec.toNat_add, BitVec.toNat_ofNat, CKPT_BASE, CKPT_LO]; omega
-
-theorem CkptAt.of_writeImgData (s : MachineState) :
-    CkptAt (s.writeBytesAsWords CKPT_BASE imgDataBytes) := by
-  intro i hi
-  have hlen := imgDataBytes_length
-  rw [getByte_writeBytesAsWords_eq s CKPT_BASE imgDataBytes (by rw [CKPT_BASE_toNat]; decide)
-    (by rw [CKPT_BASE_toNat, hlen]; decide) i (by omega)]
-  have hcl := ckptBytes_length
-  simp only [imgDataBytes, List.getElem_append_left (by omega : i < ckptBytes.length),
-    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : i < ckptBytes.length), Option.getD_some]
-
-theorem RodataAt.of_writeImgData (s : MachineState) :
-    RodataAt (s.writeBytesAsWords CKPT_BASE imgDataBytes) := by
-  intro i hi
-  have hlen := imgDataBytes_length
-  have hcl := ckptBytes_length
-  have hrl := rodataBytes_length
-  have haddr : DATA_BASE + BitVec.ofNat 64 i = CKPT_BASE + BitVec.ofNat 64 (384 + i) := by
-    apply BitVec.eq_of_toNat_eq
-    simp only [BitVec.toNat_add, BitVec.toNat_ofNat, DATA_BASE, CKPT_BASE]; omega
-  rw [haddr, getByte_writeBytesAsWords_eq s CKPT_BASE imgDataBytes (by rw [CKPT_BASE_toNat]; decide)
-    (by rw [CKPT_BASE_toNat, hlen]; decide) (384 + i) (by omega)]
-  simp only [imgDataBytes, List.getElem_append_right (by omega : ckptBytes.length ≤ 384 + i),
-    show 384 + i - ckptBytes.length = i by omega,
-    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega : i < rodataBytes.length), Option.getD_some]
-
-theorem CkptAt.of_getMem_eq {s t : MachineState} (h : CkptAt s)
-    (heq : ∀ a : Word, CKPT_LO ≤ a.toNat → t.getMem a = s.getMem a) : CkptAt t := by
-  intro i hi; unfold MachineState.getByte; rw [heq]; exact h i hi
-  rw [alignToDword_toNat, ckpt_addr_toNat i hi, CKPT_LO]; omega
-
-theorem CkptAt.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState}
-    (h : CkptAt s) (hm : MemEqOutside ranges s t) (hr : ∀ rng ∈ ranges, rng.2 ≤ CKPT_LO) :
-    CkptAt t :=
-  h.of_getMem_eq fun a ha => hm a fun rng hrng => Or.inr (le_trans (hr rng hrng) ha)
-
-theorem CkptAt.setReg {s : MachineState} (h : CkptAt s) (r : Reg) (v : Word) :
-    CkptAt (s.setReg r v) :=
-  h.of_getMem_eq fun _ _ => MachineState.getMem_setReg
-
-theorem CkptAt.setPC {s : MachineState} (h : CkptAt s) (p : Word) :
-    CkptAt (s.setPC p) :=
-  h.of_getMem_eq fun _ _ => MachineState.getMem_setPC
-
-theorem CkptAt.writeBytesAsWords_below {s : MachineState} (h : CkptAt s)
-    (base : Word) (bs : List (BitVec 8)) (hb : base.toNat + bs.length ≤ CKPT_LO) :
-    CkptAt (s.writeBytesAsWords base bs) := by
-  refine h.of_getMem_eq fun a ha => getMem_writeBytesAsWords_ne s base bs a fun k hk heq => ?_
-  have h1 := congrArg BitVec.toNat heq
-  rw [BitVec.toNat_add, BitVec.toNat_ofNat,
-    Nat.mod_eq_of_lt (by unfold CKPT_LO at hb; omega : 8 * k < 2 ^ 64),
-    Nat.mod_eq_of_lt (by unfold CKPT_LO at hb; omega)] at h1; omega
-
-def ckptWord (k : Nat) : Word :=
-  bytesToWordLE ((ckptBytes.drop (8 * k)).take 8)
-
-theorem CkptAt.getMem_word {s : MachineState} (h : CkptAt s) (k : Nat) (hk : 8 * k + 8 ≤ 384) :
-    s.getMem (CKPT_BASE + BitVec.ofNat 64 (8 * k)) = ckptWord k := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj
-  set b := j / 8; set r := j % 8
-  have hb : b < 8 := by omega
-  have hr : r < 8 := Nat.mod_lt _ (by decide)
-  have h1 := getByte_aligned_eq s CKPT_BASE (by rw [CKPT_BASE_toNat]; decide) k b hb
-    (by rw [CKPT_BASE_toNat]; unfold CKPT_LO; omega)
-  have haddr : BitVec.ofNat 64 (CKPT_BASE.toNat + (8 * k + b)) = CKPT_BASE + BitVec.ofNat 64 (8 * k + b) := by
-    apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_add]
-  rw [haddr, h (8 * k + b) (by omega)] at h1
-  have h2 := extractByte_bytesToWordLE ((ckptBytes.drop (8 * k)).take 8) b hb
-  have hget : ((ckptBytes.drop (8 * k)).take 8)[b]?.getD 0 = ckptBytes.getD (8 * k + b) 0#8 := by
-    rw [List.getElem?_take_of_lt hb, List.getElem?_drop, List.getD_eq_getElem?_getD]; rfl
-  rw [hget] at h2
-  have hbit := congrArg (fun x : BitVec 8 => x.getLsbD r) (h1.symm.trans h2.symm)
-  rw [extractByte_getLsbD, extractByte_getLsbD] at hbit
-  simp only [hr, decide_true, Bool.true_and, show b * 8 + r = j by omega] at hbit
-  exact hbit
 
 theorem rodata_addr_toNat (i : Nat) (hi : i < 1040) :
     (DATA_BASE + BitVec.ofNat 64 i).toNat = RODATA_LO + i := by
@@ -190,8 +102,8 @@ theorem RodataAt.getMem_word {s : MachineState} (h : RodataAt s) (k : Nat) (hk :
 
 /-! ### Barrett Reciprocals & HT Metadata (`+0x000..+0x1ff`) -/
 
-abbrev BARRETT_M0 : Nat := 0xd094ed256b95e6d0
-abbrev BARRETT_M2 : Nat := 0xd3c463baa3724366
+abbrev BARRETT_M0 : Nat := 0xccb95e9192ac35d3
+abbrev BARRETT_M2 : Nat := 0xc567146076b961f6
 
 def htBarrettM : Nat → Nat
   | 2 => BARRETT_M2
@@ -202,7 +114,7 @@ def htDp0Base : Nat → Word
   | _ => ADDR_DP0_A
 
 def htChainNarrOff : Nat → Nat
-  | 0 => 55 | 1 => 75 | 2 => 95 | _ => 113
+  | 0 => 54 | 1 => 74 | 2 => 94 | _ => 113
 
 def htMerkleNarrOff : Nat → Nat
   | 0 => 137 | 1 => 146 | 2 => 155 | _ => 163
@@ -404,11 +316,11 @@ theorem bgsSw_lt_256 (sh : Nat) (hsh : sh < 3) (i : Nat) (hi : i < (bgsShapeOf s
     decide +kernel
   exact hchk ⟨sh, hsh⟩ ⟨i, hbounds.1⟩ ⟨rem, hbounds.2⟩ hi hrem
 
-/-! ### `SMALL_HEAD[0..9]` (`+0x3c0..+0x40f`) -/
+/-! ### `SMALL_HEAD[0..10]` (`+0x3c0..+0x417`) -/
 
 def smallHeadRad (k : Nat) : Nat := smallRadList.getD k 0
 
-theorem RodataAt.smallHead {s : MachineState} (h : RodataAt s) (k : Nat) (hk : k < 10) :
+theorem RodataAt.smallHead {s : MachineState} (h : RodataAt s) (k : Nat) (hk : k < 11) :
     s.getMem (DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * k)) =
       BitVec.ofNat 64 (smallHeadRad k) := by
   have heq : DATA_BASE + RO_SMALL_HEAD + BitVec.ofNat 64 (8 * k) =
@@ -417,7 +329,7 @@ theorem RodataAt.smallHead {s : MachineState} (h : RodataAt s) (k : Nat) (hk : k
     change BitVec.ofNat 64 0x3c0 + BitVec.ofNat 64 (8 * k) = _
     rw [bv_ofNat_add]; congr 1; omega
   rw [heq, h.getMem_word (120 + k) (by omega)]
-  have hchk : ∀ (j : Fin 10), rodataWord (120 + j.val) = BitVec.ofNat 64 (smallHeadRad j.val) := by
+  have hchk : ∀ (j : Fin 11), rodataWord (120 + j.val) = BitVec.ofNat 64 (smallHeadRad j.val) := by
     decide +kernel
   exact hchk ⟨k, hk⟩
 

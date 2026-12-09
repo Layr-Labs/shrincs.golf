@@ -32,7 +32,7 @@ set_option linter.unusedSimpArgs false
 /-- Total memory footprint of `bgs_sign`. -/
 def bgsSignRange (sp : Word) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1240, 0x1260), (0x2000, 0x2018),
-   (0x2000 + 32 * 9, 0x2000 + 32 * 55), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
+   (0x2000 + 32 * 8, 0x2000 + 32 * 54), (0x2000 + 32 * 133, 0x2000 + 32 * 137),
    (0x5c000, 0x5c600), (sp.toNat - 224, sp.toNat), (0xa0000, 0xa8000)]
 
 private def bsProlABlk  : List (BitVec 32) := (CODE_bgs_sign.drop 0).take 6
@@ -303,7 +303,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
             MemEqOutside [(0x1000, 0x1060), (0x5c000 + 32 * p, 0x5c000 + 32 * nextN)] s t ∧
             NodeArrayAt t ADDR_BGS_TOP nextN res ∧
             c.steps ≤ rem * 95 ∧
-            c.cycles ≤ rem * (96 + 3 * ORACLE_QUERY_RISCV_CYCLES)) := by
+            c.cycles ≤ rem * (99 + 3 * ORACLE_QUERY_RISCV_CYCLES)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_sign
   intro rem
@@ -362,7 +362,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have hword1 : bgsWord1 pos 0 0 = pos := by
       unfold bgsWord1; rw [Nat.mod_eq_of_lt hpos]; simp [Nat.zero_shiftLeft]
     have hhm := RepSpecs.mergeRep2_spec (ret := base + 0x22c#64) hc.hnm2 hc.hmm s2 hs2pc (by rw [hs2_ra]; decide)
-      (off := 0x1150#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 139 0x150010ef#32 rfl u hu]; rfl) (by decide)
+      (off := 0xcb8#21) (fun u hu => by rw [CodeAt.fetch_at hc.bgsSign 139 0x4b9000ef#32 rfl u hu]; rfl) (by decide)
       KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k (by decide) l r
       (by dsimp only [s2]; rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide),
             SymState.toState_getReg]; dsimp only [bsMkPPreSym.res, RegFile.get, E.eval, BinOp.eval]
@@ -390,7 +390,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
     have hrun1 := SimRun.steps_then (hblkPre.trans hjal1) hhm
     rw [show (hQuery (wireCircuit 1 le_rfl KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 0 [l, r]) >>= fun x =>
         hQuery (wireRep KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 0 x) >>= fun y =>
-        hQuery (wireRep KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 1 y)) = bgsMerkleHashM pos k p l r from
+          hQuery (wireRep KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) p k 1 y)) = bgsMerkleHashM pos k p l r from
       (RepSpecs.bgsMerkleHashM_eq pos k p l r).symm] at hrun1
     have hbind := hrun1.bind
       (ideal₂ := fun ans => bgsMerklePairM pos k (p + 1) rest' (merkleNodeOf 2 ans :: acc))
@@ -401,7 +401,7 @@ private theorem bs_mk_p_spec {image : Image} (hc : BgsSignCode image)
         MemEqOutside [(0x1000, 0x1060), (0x5c000 + 32 * p, 0x5c000 + 32 * nextN)] s t ∧
         NodeArrayAt t ADDR_BGS_TOP nextN res ∧
         c2.steps ≤ 7 + rem' * 95 ∧
-        c2.cycles ≤ 7 + rem' * (96 + 3 * ORACLE_QUERY_RISCV_CYCLES))
+        c2.cycles ≤ 7 + rem' * (99 + 3 * ORACLE_QUERY_RISCV_CYCLES))
       (fun s5 ans _ hP3 _ => by
         obtain ⟨c3', ⟨hs5pc, hs5_10, hs5_11, hs5_12, hs5pr2, hs5m2, _⟩, _, rfl⟩ := hP3
         have hs5pc' : s5.pc = base + 0x230#64 := by rw [hs5pc]; decide
@@ -560,7 +560,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
             NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
             NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 3 res.2 ∧
             c.steps ≤ rem * 800 ∧
-            c.cycles ≤ rem * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES)) := by
+            c.cycles ≤ rem * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES)) := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_bgs_sign
   intro rem
@@ -698,7 +698,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
         NodeArrayAt t ADDR_BGS_TOP 2 res.1 ∧
         NodeArrayAt t (ADDR_NARR + BitVec.ofNat 64 (32 * 133)) 3 res.2 ∧
         c2.steps ≤ 3 + rem' * 800 ∧
-        c2.cycles ≤ 3 + rem' * (800 + 24 * ORACLE_QUERY_RISCV_CYCLES))
+        c2.cycles ≤ 3 + rem' * (822 + 24 * ORACLE_QUERY_RISCV_CYCLES))
       (fun s3 nxt _ hP3 _ => by
         obtain ⟨c3', ⟨hs3pc, hs3pr2, hs3m2, hs3top, _, _⟩, _, rfl⟩ := hP3
         have hs3pr : RegsPreserved bsMkLvlClob s s3 :=
@@ -760,7 +760,7 @@ theorem bs_mk_lvl_spec {image : Image} (hc : BgsSignCode image)
             by dsimp only [ExecCost.add, bsMkLvlNxtSym.res] at *; omega,
             by dsimp only [ExecCost.add, bsMkLvlNxtSym.res] at *; omega⟩))
     have hmul_st : 2 ^ (rem' + 1) * 95 ≤ 760 := by nlinarith
-    have hmul_cyc : 2 ^ (rem' + 1) * (96 + 3 * ORACLE_QUERY_RISCV_CYCLES) ≤ 768 + 24 * ORACLE_QUERY_RISCV_CYCLES := by nlinarith
+    have hmul_cyc : 2 ^ (rem' + 1) * (99 + 3 * ORACLE_QUERY_RISCV_CYCLES) ≤ 792 + 24 * ORACLE_QUERY_RISCV_CYCLES := by nlinarith
     refine hbind.conseq (m₂ := (rem' + 1) * 800)
       (by dsimp only [bsMkSibLdSym.res, bsMkSibStSym.res]; omega) ?_
     rintro t res c ⟨_, nxt, c1, c2, ⟨c1', ⟨_, _, _, _, hst1, hcyc1⟩, _, rfl⟩, _,

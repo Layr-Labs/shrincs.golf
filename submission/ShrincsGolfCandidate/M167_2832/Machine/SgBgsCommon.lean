@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
-import ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
+import ShrincsGolfCandidate.M167_2832.Machine.HtLeafProof
 
 /-!
 # `M167_2832` BGS Owner Shared Helpers & Round-11 Single-Leaf Step (`SgBgsCommon.lean`)
@@ -22,7 +22,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolfCandidate.M167_2832.Machine.Base
 open ShrincsGolfCandidate.M167_2832.Machine.Rodata
 open ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
-open ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
 open ShrincsGolfCandidate.M167_2832.Machine.MemPreds
 open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 
@@ -31,17 +30,21 @@ set_option linter.unusedSimpArgs false
 
 /-! ### Section 1: Shared BGS Definitions, Code Bundle, & BitVec Helpers -/
 
+theorem codeAt_SG_rep2_nodem : Rep2At signImage SG_PC_rep_nodem2 :=
+  ⟨codeAt_SG_rep2_body, 0x1308#64, codeAt_SG_hout_nodem, fun s hs => ⟨0x1fdc54#21,
+    by rw [CodeAt.fetch_at codeAt_SG_rep2_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
+
 /-- `CodeAt` bundle for `bgs_build_owner` and its four leaf callees in `signImage`. -/
 structure BgsOwnerCode (image : Image) : Prop where
   hnc1 : CodeAt image SG_PC_hout_node_c1 CODE_hout_node_c1
-  hnm  : Rep1At image SG_PC_rep_nodem
+  hnm2 : Rep2At image SG_PC_rep_nodem2
   hmm  : CodeAt image SG_PC_hash_merge_m CODE_hash_merge_m
   rc   : CodeAt image SG_PC_run_chain CODE_run_chain
   bbo  : CodeAt image SG_PC_bgs_build_owner CODE_bgs_build_owner
   top2 : CodeAt image SG_PC_bbo_top2 CODE_bbo_top2
 
 theorem bgsOwnerCode_SG : BgsOwnerCode signImage :=
-  ⟨codeAt_SG_hout_node_c1, codeAt_SG_rep1, codeAt_SG_hash_merge_m,
+  ⟨codeAt_SG_hout_node_c1, codeAt_SG_rep2_nodem, codeAt_SG_hash_merge_m,
    codeAt_SG_run_chain, codeAt_SG_bgs_build_owner, codeAt_SG_bbo_top2⟩
 
 theorem bgsAccessValid8 {a : Word} (hhi : a.toNat + 8 ≤ MEMORY_BYTES) (hal : a.toNat % 8 = 0) :

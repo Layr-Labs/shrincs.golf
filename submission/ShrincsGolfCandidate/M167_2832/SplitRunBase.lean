@@ -23,16 +23,21 @@ set_option maxRecDepth 100000
 
 noncomputable def eF (s : ℕ) : ℕ := nth 0 eL s
 
+private def eBound : ℕ :=
+  51634552414946050691942836693871335229428451747356554378045051148199458655758213845889074050162761334945166901955722033096056471757684407900430989239844918063277455894731127404795822927088450581432965968713270613984033827558062406053320703487837191772594174235387207625702896022036923361251759898476920879464051385365911136355289742236819093459781241586243835361748584109452399798914062756497456896534800506323790967073010887280792105431354126042363936377964578747872523203730461639414413698139737718147136347843541897797604935120313578705860458175004360290519136921350159317632682851154209029324797584972893661190386090155496160398403782833997530599061954351686268192854615017434208955109968147446620702060039661388396015922683669123434139953654524069575923700701368692637143238429092687801547570266408275501121536
+
+private theorem eBound_eq : eBound = (KAP * 2 ^ 32) ^ 48 := by decide +kernel
+
 private noncomputable def eChk (l : List ℕ) : ℕ → Bool := List.rec (motive := fun _ => ℕ → Bool) (fun _ => true)
-  (fun x _ ih s => and (and (Nat.ble (Nat.pow 2 1120) (Nat.mul (Nat.pow x 20) (Nat.pow 2 s)))
-    (or (Nat.ble s 479) (Nat.ble x (Nat.pow 2 32)))) (ih (Nat.succ s))) l
+  (fun x _ ih s => and (and (Nat.ble eBound (Nat.mul (Nat.pow x 48) (Nat.pow 2 s)))
+    (or (Nat.ble s 1170) (Nat.ble x (Nat.pow 2 32)))) (ih (Nat.succ s))) l
 
 private theorem eChk_spec : ∀ (l : List ℕ) (s : ℕ), eChk l s = true → ∀ i < l.length,
-    2 ^ 1120 ≤ nth 0 l i ^ 20 * 2 ^ (s + i) ∧ (480 ≤ s + i → nth 0 l i ≤ 2 ^ 32)
+    eBound ≤ nth 0 l i ^ 48 * 2 ^ (s + i) ∧ (1171 ≤ s + i → nth 0 l i ≤ 2 ^ 32)
   | [], _, _, i, hi => absurd hi (Nat.not_lt_zero _)
   | x :: l, s, h, i, hi => by
-    have h' : ((Nat.ble (Nat.pow 2 1120) (Nat.mul (Nat.pow x 20) (Nat.pow 2 s)) &&
-      (Nat.ble s 479 || Nat.ble x (Nat.pow 2 32))) && eChk l (Nat.succ s)) = true := h
+    have h' : ((Nat.ble eBound (Nat.mul (Nat.pow x 48) (Nat.pow 2 s)) &&
+      (Nat.ble s 1170 || Nat.ble x (Nat.pow 2 32))) && eChk l (Nat.succ s)) = true := h
     simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at h'
     obtain ⟨⟨h1, h2⟩, h3⟩ := h'
     cases i with
@@ -42,19 +47,19 @@ private theorem eChk_spec : ∀ (l : List ℕ) (s : ℕ), eChk l s = true → �
       rw [show s + (i + 1) = s + 1 + i by ring]; exact this
 
 theorem eF_ok : EOK eF := fun s hs => by
-  have h := eChk_spec eL 0 (by decide +kernel) s (by rw [show eL.length = 700 by decide +kernel]; exact hs)
-  rw [zero_add] at h; exact h
+  have h := eChk_spec eL 0 (by decide +kernel) s (by rw [show eL.length = 1699 by decide +kernel]; exact hs)
+  rw [zero_add, eBound_eq] at h; exact h
 
-theorem map_eL {α : Type} (G : ℕ → α) : (List.range 700).map (fun s => G (eF s)) = mp G eL := by
+theorem map_eL {α : Type} (G : ℕ → α) : (List.range 1699).map (fun s => G (eF s)) = mp G eL := by
   rw [mp_eq]
   refine List.ext_getElem (by rw [List.length_map, List.length_map, List.length_range]; decide +kernel) fun i h1 h2 => ?_
   rw [List.length_map] at h2
   rw [List.getElem_map, List.getElem_map, List.getElem_range, eF, nth_eq]
   simp [List.getD, List.getElem?_eq_getElem h2]
 
-theorem map_drop : (List.range 220).map (fun j => eF (480 + j)) = eL.drop 480 := by
+theorem map_drop : (List.range 528).map (fun j => eF (1171 + j)) = eL.drop 1171 := by
   refine List.ext_getElem (by rw [List.length_map, List.length_range]; decide +kernel) fun i h1 h2 => ?_
-  have h3 : 480 + i < eL.length := by rw [List.length_drop] at h2; omega
+  have h3 : 1171 + i < eL.length := by rw [List.length_drop] at h2; omega
   rw [List.getElem_map, List.getElem_range, List.getElem_drop, eF, nth_eq]
   simp [List.getD, List.getElem?_eq_getElem h3]
 
@@ -102,8 +107,8 @@ def buildK2Opt (is0 : Bool) : List (List (List Nat)) :=
 
 end Table
 
-theorem k2M_chk : (k2M == (buildK2Opt false).take 21) = true := by decide +kernel
-theorem k20_chk : (k20 == (buildK2Opt true).take 21) = true := by decide +kernel
+theorem k2M_chk : (k2M == (buildK2Opt false).take 23) = true := by decide +kernel
+theorem k20_chk : (k20 == (buildK2Opt true).take 23) = true := by decide +kernel
 
 /-! ### Entries of `buildK2Opt`
 
@@ -245,12 +250,12 @@ private theorem buildK2Opt_get (is0 : Bool) {z m j : Nat} (hz : z ≤ Q_PAIR) (h
 
 end Copied
 
-theorem k2_tok (is0 : Bool) {q : ℕ} (hq : q ≤ 20) : TOK q ((buildK2Opt is0).take 21) (k2Entry is0) := by
+theorem k2_tok (is0 : Bool) {q : ℕ} (hq : q ≤ 22) : TOK q ((buildK2Opt is0).take 23) (k2Entry is0) := by
   intro z hz m hm hmz
   have hg := fun j (hj : j ≤ z) => buildK2Opt_get is0 (z := z) (m := m) (j := j)
     (by simp only [PairDPLocalData.Q_PAIR]; omega) (le_min hmz hm) hj
-  have ht : nth [] ((buildK2Opt is0).take 21) z = nth [] (buildK2Opt is0) z := by
-    rw [nth_eq, nth_eq]; simp [List.getD, show z < 21 by omega]
+  have ht : nth [] ((buildK2Opt is0).take 23) z = nth [] (buildK2Opt is0) z := by
+    rw [nth_eq, nth_eq]; simp [List.getD, show z < 23 by omega]
   have hl : ∀ {α : Type} (d : α) (l : List α) (n : ℕ), listGet d l n = nth d l n := by
     intro α d l
     induction l with
@@ -281,9 +286,9 @@ theorem k2_tok (is0 : Bool) {q : ℕ} (hq : q ≤ 20) : TOK q ((buildK2Opt is0).
   have hj' := List.mem_range.mp hj
   rw [← hg j (by omega), hl, hl, hG, hN, nth_map 0 G hj']
 
-theorem k2M_tok {q : ℕ} (hq : q ≤ 20) : TOK q k2M (k2Entry false) := by
+theorem k2M_tok {q : ℕ} (hq : q ≤ 22) : TOK q k2M (k2Entry false) := by
   rw [beq_iff_eq.mp k2M_chk]; exact k2_tok false hq
-theorem k20_tok {q : ℕ} (hq : q ≤ 20) : TOK q k20 (k2Entry true) := by
+theorem k20_tok {q : ℕ} (hq : q ≤ 22) : TOK q k20 (k2Entry true) := by
   rw [beq_iff_eq.mp k20_chk]; exact k2_tok true hq
 
 /-- Terminal state. -/

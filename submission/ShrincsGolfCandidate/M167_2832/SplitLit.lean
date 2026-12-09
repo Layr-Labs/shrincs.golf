@@ -13,7 +13,7 @@ namespace ShrincsGolfCandidate.M167_2832.SplitLocal
 
 namespace Native
 open Lean
-set_option exponentiation.threshold 100000
+set_option exponentiation.threshold 1000000
 
 /-- Table, dimensions and `log2` of the number of ranks. -/
 def prm (is0 : Bool) : A4 × ℕ × ℕ × ℕ × ℕ × ℕ := if is0 then (TT0, 7, 9, 10, 10, 9) else (TTM, 7, 8, 8, 5, 11)
@@ -24,7 +24,7 @@ def sums (is0 : Bool) : List (List (List ℕ)) × List (List (List ℕ)) := Id.r
   let T := (TT.map fun x => (x.map fun y => (y.map List.toArray).toArray).toArray).toArray
   let t := fun a b c d => (((T.getD a #[]).getD b #[]).getD c #[]).getD d 0
   let X := (Array.range (2 ^ lg + 1)).map fun x =>
-    if x = 0 then 0 else x * 2 ^ (320 * (220 - Nat.log2 ((2 ^ lg) ^ 20 / x ^ 20)))
+    if x = 0 then 0 else x * 2 ^ (328 * (528 - Nat.log2 ((2 ^ lg) ^ 48 / x ^ 48)))
   let mut P := Array.replicate 16 (Array.replicate 49 0)
   let mut N := Array.replicate 16 (Array.replicate 49 0)
   for a in [0:n0+1] do
@@ -57,13 +57,13 @@ def table (is0 : Bool) : List (List (List ℕ)) :=
   let (P, N) := sums is0
   let lg := if is0 then 9 else 11
   let g3 := fun (l : List (List (List ℕ))) i j k => ((l.getD i []).getD j []).getD k 0
-  let cell := fun (A : List (List (List ℕ))) => (List.range 21).map fun u => (List.range 7).map fun v =>
+  let cell := fun (A : List (List (List ℕ))) => (List.range 23).map fun u => (List.range 7).map fun v =>
     (List.range (7 - v)).map fun o => (List.range 16).foldl (fun s i => s + (M15.getD u []).getD i 0 * g3 A i v o) 0
   let CP := cell P
   let CN := cell N
   let ke := fun C z m j => (List.range (min j m + 1)).foldl (fun s v =>
     s + (pas.getD m []).getD v 0 * (pas.getD (z - m) []).getD (j - v) 0 * g3 C (z - m - (j - v)) v (m - v)) 0
-  (List.range 21).map fun z => (List.range (min z 6 + 1)).map fun m => (List.range (z + 1)).map fun j =>
+  (List.range 23).map fun z => (List.range (min z 6 + 1)).map fun m => (List.range (z + 1)).map fun j =>
     (ke CP z m j - ke CN z m j) * 2 ^ (77 - lg * (m + 1))
 
 def lst (ty : Expr) (l : List Expr) : Expr :=
@@ -79,7 +79,7 @@ def num : ℕ → ℕ → Expr
 def lit3 (l : List (List (List ℕ))) : Expr :=
   let n := mkConst ``Nat
   let L := mkApp (mkConst ``List [0])
-  lst (L (L n)) (l.map fun x => lst (L n) (x.map fun y => lst n (y.map (num 3))))
+  lst (L (L n)) (l.map fun x => lst (L n) (x.map fun y => lst n (y.map (num 5))))
 
 end Native
 

@@ -133,7 +133,7 @@ theorem xor_one_lt_even {x m : Nat} (hxm : x < 2 * m) : x ^^^ 1 < 2 * m := by
 theorem xor_one_ne (x : Nat) : x ^^^ 1 ≠ x := by
   intro h; have := congrArg (·.testBit 0) h; simp at this; omega
 
-theorem bv_xor_one (x : Nat) (_hx : x < 2 ^ 63) :
+theorem bv_xor_one (x : Nat) (hx : x < 2 ^ 63) :
     BitVec.ofNat 64 x ^^^ 1#64 = BitVec.ofNat 64 (x ^^^ 1) := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   simp only [BitVec.getLsbD_xor, BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and, Nat.testBit_xor]
@@ -376,7 +376,7 @@ theorem hs_auth0_post_spec {image : Image} (hc : HtSignCode image)
     refine ⟨?_, ?_⟩
     · rw [SymState.toState_getMem]; dsimp only [hsPostDm1Sym.res]
       rw [sgMemEval_cons_ne (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [show (4#64 : Word).toNat % 64 = 4 from rfl, hs3_20, hcr8]
-                                have h := hne 0#64 8#64 (by decide); rw [BitVec.add_zero] at h; exact h),
+                                have h := hne 0#64 8#64 (by decide); simpa using h),
           sgMemEval_cons_eq (by dsimp only [Addr.eval, E.eval, BinOp.eval]; rw [show (4#64 : Word).toNat % 64 = 4 from rfl, hs3_20, hcr0])]
       exact hs3_10
     · rw [SymState.toState_getMem]; dsimp only [hsPostDm1Sym.res]
@@ -583,8 +583,8 @@ private theorem hs_posLfN (ly : Nat) (hly : ly < 4) :
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 private theorem hs_leafBnd (ly : Nat) (hly : ly < 3) :
-    htL ly * (379 + 19 * (htW ly - 1)) ≤ 31900 ∧
-    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 200860 := by
+    htL ly * (379 + 19 * (htW ly - 1)) ≤ 32300 ∧
+    htL ly * (379 + (21 + ORACLE_QUERY_RISCV_CYCLES) * (htW ly - 1)) ≤ 203900 := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
 
 private theorem hs_W_dec (ly : Nat) (hly : ly < 4) :
@@ -705,7 +705,7 @@ private theorem hs_prep0_spec {image : Image} (hc : HtSignCode image)
     rw [hs1a_27, hs1am, hmeta.2.2.2.2.1]; exact hs_W_dec ly hly
 
 private theorem hs_auth0_l3_step {image : Image} (hc : HtSignCode image)
-    (l3Heap : L3Heap) (lf : Nat) (hlf : lf < 422)
+    (l3Heap : L3Heap) (lf : Nat) (hlf : lf < 512)
     (s1 : MachineState) (hpc : s1.pc = SG_PC_ht_sign + 0xa8#64)
     (hl3 : L3HeapInMem s1 l3Heap) (h23 : s1.getReg .x23 = BitVec.ofNat 64 (lf ^^^ 1)) :
     ∃ s3, Steps image s1 8 8 s3 ∧
@@ -718,8 +718,7 @@ private theorem hs_auth0_l3_step {image : Image} (hc : HtSignCode image)
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   set base := SG_PC_ht_sign
   set sib := lf ^^^ 1
-  have hsib422 : sib < l3LvlLen 0 := by show lf ^^^ 1 < 2 * 211; exact xor_one_lt_even (by omega)
-  have hsib512 : sib < 512 := lt_trans hsib422 (by decide)
+  have hsib512 : sib < 512 := Nat.xor_lt_two_pow hlf (by decide : 1 < 2 ^ 9)
   have hl3Addr : ∀ off : Nat, off ≤ 16 →
       ((BitVec.ofNat 64 sib + 512#64) <<< 5) + BitVec.ofNat 64 (0x50000 + off) =
         ADDR_L3_HEAP + BitVec.ofNat 64 (32 * (2 ^ (9 - 0) + sib)) + BitVec.ofNat 64 off := by
@@ -743,7 +742,7 @@ private theorem hs_auth0_l3_step {image : Image} (hc : HtSignCode image)
   have hj := Steps.of_j (by rw [CodeAt.fetch_at hc.hs 49 0x0200006f#32 rfl s2 (by rw [hs2pc])]; rfl)
   set s3 := s2.setPC (s2.pc + signExtend21 0x20#21)
   have hl3Nd : NodeAt s1 (ADDR_L3_HEAP + BitVec.ofNat 64 (32 * (2 ^ (9 - 0) + sib))) (l3Heap.auth0 lf) :=
-    (hl3.2 0 (by decide)).2 sib hsib422
+    (hl3.2 0 (by decide)).2 sib hsib512
   refine ⟨s3, hstL3.trans hj, by dsimp only [s3, MachineState.setPC]; rw [hs2pc]; decide, ?_, ?_, ?_, ?_, ?_⟩
   · dsimp only [s3]; rw [MachineState.getReg_setPC, SymState.toState_getReg]
     dsimp only [hsAuthL3Sym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
@@ -795,7 +794,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
     (skSeed : BitVec 128) (l3Heap : L3Heap) (gd : GoodDigest) (carry : Word)
     (ly : Nat) (curL curR : Node) (sp192 : Word)
     (hly : ly < 4)
-    (hL3Lt : ∀ j < 422, ((l3Heap.level 0).getD j 0).toNat < 2 ^ 128)
+    (hL3Lt : ∀ j < 512, ((l3Heap.level 0).getD j 0).toNat < 2 ^ 128)
     (hsp8 : sp192.toNat % 8 = 0) (hspLo : 0x100000 + 128 ≤ sp192.toNat) (hspHi : sp192.toNat + 192 ≤ RODATA_LO)
     (s : MachineState)
     (hpc : s.pc = SG_PC_ht_sign + 0x54#64)
@@ -857,16 +856,16 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
   by_cases hly3 : ly = 3
   · rw [if_pos hly3]
     rw [if_pos hly3] at hs1pc
-    have hlf422 : lf < 422 := by rw [hly3] at hlfLt; exact hlfLt
-    have hsib422 : sib < 422 := by rw [hly3] at hsibLt; exact hsibLt
+    have hlf512 : lf < 512 := by rw [hly3] at hlfLt; exact lt_trans hlfLt (by decide)
+    have hsib512 : sib < 512 := by rw [hly3] at hsibLt; exact lt_trans hsibLt (by decide)
     have hl3_s1 : L3HeapInMem s1 l3Heap :=
       ⟨hl3.1, fun d hd => ⟨(hl3.2 d hd).1, fun j hj =>
         let h := (hl3.2 d hd).2 j hj
         ⟨(hs1m _).trans h.1, (hs1m _).trans h.2.1, (hs1m _).trans h.2.2⟩⟩⟩
     obtain ⟨s3, hstL3, hs3pc, hs3_10, hs3_11, hs3_12, hs3pr1, hs3m1⟩ :=
-      hs_auth0_l3_step hc l3Heap lf hlf422 s1 hs1pc hl3_s1 hs1_23
+      hs_auth0_l3_step hc l3Heap lf hlf512 s1 hs1pc hl3_s1 hs1_23
     have hs3m : ∀ a, s3.getMem a = s.getMem a := fun a => (hs3m1 a).trans (hs1m a)
-    have hauthLt : (l3Heap.auth0 lf).toNat < 2 ^ 128 := hL3Lt sib hsib422
+    have hauthLt : (l3Heap.auth0 lf).toNat < 2 ^ 128 := hL3Lt sib hsib512
     obtain ⟨stP, cycP, t, hstPost, hstPLe, hcycPLe, htpc, ht8, ht9, ht18, ht19, htpr3, htm3,
       htAuth0, htCr0, htCr8, htTail, ht152, ht160⟩ :=
       hs_auth0_post_spec hc ly tree lf (l3Heap.auth0 lf) curL curR sp192 hly hlf1024 hauthLt
@@ -917,7 +916,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
       (hs3_14.trans hs1_25) (hs3_15.trans hs1_26)
       ⟨(hs3m _).trans hsk.1, (hs3m _).trans hsk.2⟩ (fun _ h => by cases h)
     have hrunL := SimRun.steps_then (hstP0.trans hstArg) hhl
-    have hW_le : htW ly - 1 ≤ 64 := by
+    have hW_le : htW ly - 1 ≤ 65 := by
       rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
     obtain ⟨hLs, hLc⟩ := hs_leafBnd ly (by omega)
     have hO : ORACLE_QUERY_RISCV_CYCLES = 130 := rfl
@@ -1014,7 +1013,7 @@ theorem hs_auth0_prep_spec {image : Image} (hc : HtSignCode image)
     · rintro t auth0 c ⟨_, p, c1, c2, ⟨c1', ⟨_, _, _, _, _, _, _, _, hst1, hcyc1, _, _⟩, _, rfl⟩, _,
         ⟨_, htpc, hauthLt, ht8, ht9, ht18, ht19, ht21, ht22, ht23, ht24, ht25, ht26, ht27,
          htpr, htm, htAuth0, htCr0, htCr8, htTail, ht152, ht160, hst2, hcyc2⟩, _, rfl⟩ _
-      have he := Nat.mul_le_mul_right ORACLE_QUERY_RISCV_CYCLES (Nat.add_le_add_left (show htLeafExtra ly ≤ 1 from le_rfl) 8)
+      have he := Nat.mul_le_mul_right ORACLE_QUERY_RISCV_CYCLES (Nat.add_le_add_left (HtPadLeafProof.htLeafExtra_le ly) 8)
       exact ⟨htpc, hauthLt, ht8, ht9, ht18, ht19, ht21, ht22, ht23, ht24, ht25, ht26, ht27,
         htpr, htm, htAuth0, htCr0, htCr8, htTail, ht152, ht160,
         by dsimp only [ExecCost.add] at *; omega,

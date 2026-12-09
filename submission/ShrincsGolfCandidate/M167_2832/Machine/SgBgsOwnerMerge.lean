@@ -24,6 +24,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.SgUnrankCwProof
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsCommon
 open ShrincsGolfCandidate.M167_2832.Machine.SgBgsOwnerEdge
 open ShrincsGolfCandidate.M167_2832.Machine.RepSpecs
+open ShrincsGolfCandidate.M167_2832.Machine.HtLeafChain
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -73,13 +74,13 @@ private theorem bboMemPDisp : bboPDispSym.res.st.mem = [] := rfl
 private theorem bboMemPJmp  : bboPJmpSym.res.st.mem  = [] := rfl
 private theorem bboMemPC1   : bboPC1Sym.res.st.mem   = [] := rfl
 
-/-- Steps of one owner-tree node: the layer-0 owner root (`ri = 0 ∧ d = 0`) has a second hash call. -/
-def bboNodeSteps (ri d : Nat) : Nat := if ri = 0 ∧ d = 0 then 95 else 75
+/-- Steps of one owner-tree node: the layer-0 owner root (`ri = 0 ∧ d = 0`) has two extra hash calls (`rep_nodem2`). -/
+def bboNodeSteps (ri d : Nat) : Nat := if ri = 0 ∧ d = 0 then 110 else 75
 /-- Cycles of one owner-tree node. -/
 def bboNodeCycles (ri d : Nat) : Nat :=
-  if ri = 0 ∧ d = 0 then 94 + 2 * ORACLE_QUERY_RISCV_CYCLES else 75 + ORACLE_QUERY_RISCV_CYCLES
+  if ri = 0 ∧ d = 0 then 109 + 3 * ORACLE_QUERY_RISCV_CYCLES else 75 + ORACLE_QUERY_RISCV_CYCLES
 
-/-- `hash_merge_m`, dispatch on `ri ||| d`, then `hout_nodem` (second call) or `hout_node_c1`. -/
+/-- `hash_merge_m`, dispatch on `ri ||| d`, then `rep_nodem2` (2 extra calls) or `hout_node_c1`. -/
 private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
     (pos ri owner d p : Nat) (l r : Node) (hri : ri < 12) (hd : d < 4)
     (s : MachineState) (hpc : s.pc = SG_PC_hash_merge_m)
@@ -93,16 +94,16 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
     (ha5 : s.getReg .x15 = nodeLo0 r)
     (ha6 : s.getReg .x16 = nodeLo1 r)
     (ha7 : s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit r)) :
-    SimRun image s (bgsNodeHashM pos ri owner d p l r) (if ri = 0 ∧ d = 0 then 59 else 37)
+    SimRun image s (bgsNodeHashM pos ri owner d p l r) (if ri = 0 ∧ d = 0 then 72 else 37)
       (fun t mh c =>
         t.pc = SG_PC_bgs_build_owner + 0x3f8#64 ∧
-        t.getReg .x10 = nodeLo0 (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh) ∧
-        t.getReg .x11 = nodeLo1 (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh) ∧
-        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh)) ∧
+        t.getReg .x10 = nodeLo0 (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh) ∧
+        t.getReg .x11 = nodeLo1 (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh) ∧
+        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh)) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c.steps ≤ (if ri = 0 ∧ d = 0 then 59 else 37) ∧
-        c.cycles ≤ (if ri = 0 ∧ d = 0 then 60 + 2 * ORACLE_QUERY_RISCV_CYCLES else 39 + ORACLE_QUERY_RISCV_CYCLES)) := by
+        c.steps ≤ (if ri = 0 ∧ d = 0 then 72 else 37) ∧
+        c.cycles ≤ (if ri = 0 ∧ d = 0 then 73 + 3 * ORACLE_QUERY_RISCV_CYCLES else 39 + ORACLE_QUERY_RISCV_CYCLES)) := by
   set base := SG_PC_bgs_build_owner
   have hhm := hashMergeM_spec_buf hc.hmm s hpc KIND_BGS_NODE ri (bgsWord1 pos 0 owner) p d l r
     ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7
@@ -112,15 +113,16 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
   · simp only [if_pos h0]
     obtain ⟨rfl, rfl⟩ := h0
     rw [bgsNodeHashM_eq]
-    refine (hhm.bind (ideal₂ := fun x => hQuery (wireBgsNodeRep pos 0 owner 0 p 0 x)) (m₂ := 39)
+    refine (hhm.bind (ideal₂ := fun x => hQuery (wireBgsNodeRep pos 0 owner 0 p 0 x) >>= fun y =>
+        hQuery (wireBgsNodeRep pos 0 owner 0 p 1 y)) (m₂ := 52)
       (P₂ := fun _ _ _ t mh c =>
         t.pc = base + 0x3f8#64 ∧
-        t.getReg .x10 = nodeLo0 (merkleNodeOf 1 mh) ∧
-        t.getReg .x11 = nodeLo1 (merkleNodeOf 1 mh) ∧
-        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 1 mh)) ∧
+        t.getReg .x10 = nodeLo0 (merkleNodeOf 2 mh) ∧
+        t.getReg .x11 = nodeLo1 (merkleNodeOf 2 mh) ∧
+        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 2 mh)) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c.steps ≤ 39 ∧ c.cycles ≤ 41 + ORACLE_QUERY_RISCV_CYCLES) (fun s3 x c3 hP3 _ => ?_)).conseq le_rfl ?_
+        c.steps ≤ 52 ∧ c.cycles ≤ 54 + 2 * ORACLE_QUERY_RISCV_CYCLES) (fun s3 x c3 hP3 _ => ?_)).conseq le_rfl ?_
     · obtain ⟨hs3pc', hm0, hm8, hm16, hm24, hs3pr, hs3m, h10, h12, hb0, hb8, _⟩ := hP3
       have hs3pc : s3.pc = base + 0x3e0#64 := by rw [hs3pc', hra]; decide
       have hs3_8 := (hs3pr .x8 (by decide)).trans h8
@@ -133,22 +135,22 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
         rw [SymState.toState_pc]; dsimp only [bboPDispSym.res]
         rw [sgEval_ite_false (by dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [hs3_8, hs3_24]; rfl)]
         dsimp only [E.eval]; exact bv_reloc_off base 0x3e0#64 0x1008#64 0x3e8#64 (by decide)
-      have hrep := rep1Jal_spec hc.hnm (off := 0xe84#21) s4
-        (by rw [CodeAt.fetch_at hc.bbo 250 0x685000ef#32 rfl s4 hs4pc]; rfl) (by rw [hs4pc]; decide)
+      have hrep := rep2Jal_spec hc.hnm2 (off := 0xf80#21) s4
+        (by rw [CodeAt.fetch_at hc.bbo 250 0x781000ef#32 rfl s4 hs4pc]; rfl) (by rw [hs4pc]; decide)
         ADDR_HBUF (Or.inl rfl) KIND_BGS_NODE 0 (bgsWord1 pos 0 owner) p 0 _ (by decide) x
         ((hs4pr3 .x10 (by decide)).trans h10) ((hs4pr3 .x12 (by decide)).trans h12)
         ((hs4m3 _).trans hb0) ((hs4m3 _).trans hb8)
         ((hs4m3 _).trans hm0) ((hs4m3 _).trans hm8) ((hs4m3 _).trans hm16) ((hs4m3 _).trans hm24)
       refine ((SimRun.steps_then hblkD hrep).then_steps_var (M := 1) (Q := fun t mh c =>
         t.pc = base + 0x3f8#64 ∧
-        t.getReg .x10 = nodeLo0 (merkleNodeOf 1 mh) ∧
-        t.getReg .x11 = nodeLo1 (merkleNodeOf 1 mh) ∧
-        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 1 mh)) ∧
+        t.getReg .x10 = nodeLo0 (merkleNodeOf 2 mh) ∧
+        t.getReg .x11 = nodeLo1 (merkleNodeOf 2 mh) ∧
+        t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 2 mh)) ∧
         RegsPreserved callerClob s t ∧
         MemEqOutside hashBufRange s t ∧
-        c.steps ≤ 39 ∧ c.cycles ≤ 41 + ORACLE_QUERY_RISCV_CYCLES) ?_).conseq
+        c.steps ≤ 52 ∧ c.cycles ≤ 54 + 2 * ORACLE_QUERY_RISCV_CYCLES) ?_).conseq
           (by dsimp only [bboPDispSym.res]; decide) (fun _ _ _ h _ => h)
-      rintro s4b mh c ⟨c', ⟨hs4bpc', hs4b_10, hs4b_11, hs4b_12, hs4bpr, hs4bm, hst', hcyc', _, _⟩, _, rfl⟩ _
+      rintro s4b mh c ⟨c', ⟨hs4bpc', hs4b_10, hs4b_11, hs4b_12, hs4bpr, hs4bm, rfl⟩, _, rfl⟩ _
       have hs4bpc : s4b.pc = base + 0x3ec#64 := by rw [hs4bpc', hs4pc]; decide
       have hblkJ := symRun_reloc bboPJmpSym bboIndepPJmp (CodeAt.sub hc.bbo 251 1 (by decide)) s4b hs4bpc (by trivial)
       set s5 := bboPJmpSym.res.st.toState s4b (bboPJmpSym.res.pc.eval s4b + ((base + 0x3ec#64) - 0x1000#64))
@@ -158,8 +160,8 @@ private theorem bbo_p_hash {image : Image} (hc : BgsOwnerCode image)
         by rw [SymState.toState_pc]; dsimp only [bboPJmpSym.res, E.eval]; exact bv_reloc_off base 0x3ec#64 0x100c#64 0x3f8#64 (by decide),
         (hs5pr4b .x10 (by simp)).trans hs4b_10, (hs5pr4b .x11 (by simp)).trans hs4b_11,
         (hs5pr4b .x12 (by simp)).trans hs4b_12, ?_, ?_,
-        by dsimp only [ExecCost.add, bboPDispSym.res, bboPJmpSym.res] at *; omega,
-        by dsimp only [ExecCost.add, bboPDispSym.res, bboPJmpSym.res] at *; omega⟩
+        by dsimp only [ExecCost.add, bboPDispSym.res, bboPJmpSym.res]; decide,
+        by dsimp only [ExecCost.add, bboPDispSym.res, bboPJmpSym.res]; decide⟩
       · intro r hr
         rw [hs5pr4b r (by simp), hs4bpr r (fun h => hr (hsub2 r h)),
           hs4pr3 r (fun h => hr (by simp at h; subst h; decide)), hs3pr r (fun h => hr (hsub1 r h))]
@@ -247,7 +249,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 p) :
     SimRun image s
       (do let mh ← bgsNodeHashM pos ri owner d p l r
-          pure (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh))
+          pure (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh))
       (bboNodeSteps ri d)
       (fun t nd c =>
         t.pc = SG_PC_bgs_build_owner + (if p + 1 < nextN then 0x394#64 else 0x41c#64) ∧
@@ -323,7 +325,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
       rw [SymState.toState_getReg]; dsimp only [bboP0Sym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
       rw [sh_6, h27, hp64, bv_edge_add48, he_r16]; exact hr.2.2))
   have hrun := (SimRun.steps_then (hblk0.trans hcallM) hhm).map
-    (fun mh => if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh)
+    (fun mh => if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh)
   have hfin := hrun.then_steps_var (M := 9)
     (Q := fun t nd c =>
       t.pc = base + (if p + 1 < nextN then 0x394#64 else 0x41c#64) ∧
@@ -383,7 +385,7 @@ private theorem bbo_p_one {image : Image} (hc : BgsOwnerCode image)
           htm5.sgWeaken (by intro r hr; simp only [List.mem_singleton] at hr; subst hr
                             exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, le_rfl⟩)
         exact h1.trans h2
-      have htnd : NodeAt t (ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p)) (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh) := by
+      have htnd : NodeAt t (ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p)) (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh) := by
         have hne1 : ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p) ≠ ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p) + 16#64 :=
           fun h => by have := congrArg BitVec.toNat h; rw [hc0, hc16] at this; omega
         have hne2 : ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p) ≠ ADDR_BGS_CUR + BitVec.ofNat 64 (32 * p) + 8#64 :=
@@ -492,7 +494,7 @@ theorem bbo_p_loop_spec {image : Image} (hc : BgsOwnerCode image)
       · exact ⟨_, List.mem_cons_of_mem _ (List.mem_cons_self ..), le_rfl, by omega⟩
     have hstep_eq : bgsNodeMergeListM pos ri owner d p (l :: r :: rest) acc =
         (do let nd ← (do let mh ← bgsNodeHashM pos ri owner d p l r
-                         pure (if ri = 0 ∧ d = 0 then merkleNodeOf 1 mh else chainNodeOf mh))
+                         pure (if ri = 0 ∧ d = 0 then merkleNodeOf 2 mh else chainNodeOf mh))
             bgsNodeMergeListM pos ri owner d (p + 1) rest (nd :: acc)) := by
       simp [bgsNodeMergeListM, bind_assoc, pure_bind]
     rw [hstep_eq]

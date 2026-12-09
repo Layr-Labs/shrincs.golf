@@ -276,7 +276,7 @@ theorem sg_fast_check_spec {image : Image} (hc : SignCode image)
       apply BitVec.eq_of_toNat_eq
       rw [show (8#64 : Word).toNat % 64 = 8 from rfl, BitVec.toNat_ushiftRight,
         bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.shiftRight_eq_div_pow]
-    have htgtLt : ∀ nd : Node, (authTopStrip nd).2 < HMSG_T_MSG := fun nd => authTopStrip_carry_lt nd
+    have htgtLt : ∀ nd : Node, (authTopStrip nd).2 < HMSG_T_MSG := fun nd => Nat.mod_lt nd.toNat (by decide)
     have hcLt : hMsgGateVal ans % HMSG_T_MSG < HMSG_T_MSG := Nat.mod_lt _ (by decide)
     have hTmLt64 : HMSG_T_MSG < 2 ^ 64 := by decide
     have hdec_eq : decodeHMsgTarget targetFn ans = if hMsgGateVal ans % HMSG_T_MSG = targetFn gd.lf3.val then some gd else none := by

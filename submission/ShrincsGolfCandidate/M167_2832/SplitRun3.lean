@@ -13,7 +13,7 @@ set_option Elab.async false
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 
-theorem chk17 : Nat.ble (dpq K0L KML 17) 30697249389508850 = true := by decide +kernel
-theorem chk18 : Nat.ble (dpq K0L KML 18) 65323826314869298 = true := by decide +kernel
+theorem chk17 : Nat.ble (dpq K0L KML 17) 32984386182020926 = true := by decide +kernel
+theorem chk18 : Nat.ble (dpq K0L KML 18) 70068917671014307 = true := by decide +kernel
 
 end ShrincsGolfCandidate.M167_2832.SplitRun

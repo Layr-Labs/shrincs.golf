@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.M167_2832.PairDPTableDataA
-import ShrincsGolfCandidate.M167_2832.MergeFastData
-import ShrincsGolfCandidate.M167_2832.MergeData
+import ShrincsGolfCandidate.M167_2832.MergeFastData22
+import ShrincsGolfCandidate.M167_2832.MergeData22
 
 /-!
 # Kernel check of the same-leaf weights (`MergeFastCert.lean`)
 
-Owner loads below 7: the weights come from the exact merge table `JR0..JR27`. Owner load 7: they are those of `w1SameLit`.
+Owner loads below 7: the weights come from the exact merge table `JQ0..JQ27`. Owner load 7: they are those of `w1SameLit`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.MergeFastCert
@@ -22,8 +22,8 @@ set_option Elab.async false
 set_option maxRecDepth 16384
 set_option maxHeartbeats 8000000
 
-noncomputable def JRL : List (List (List Nat)) := [JR0, JR1, JR2, JR3, JR4, JR5, JR6, JR7, JR8, JR9, JR10, JR11, JR12, JR13,
-  JR14, JR15, JR16, JR17, JR18, JR19, JR20, JR21, JR22, JR23, JR24, JR25, JR26, JR27]
+noncomputable def JRL : List (List (List Nat)) := [JQ0, JQ1, JQ2, JQ3, JQ4, JQ5, JQ6, JQ7, JQ8, JQ9, JQ10, JQ11, JQ12, JQ13,
+  JQ14, JQ15, JQ16, JQ17, JQ18, JQ19, JQ20, JQ21, JQ22, JQ23, JQ24, JQ25, JQ26, JQ27]
 
 /-- Same as `MergeRun.ix`. -/
 def ixF (v o : Nat) : Nat := (v + o) * (v + o + 1) / 2 + v
@@ -58,30 +58,36 @@ theorem chk0 : (List.range' 0 13).all chkZ = true := by decide +kernel
 theorem chk1 : (List.range' 13 4).all chkZ = true := by decide +kernel
 theorem chk2 : (List.range' 17 2).all chkZ = true := by decide +kernel
 theorem chk3 : (List.range' 19 2).all chkZ = true := by decide +kernel
+theorem chk4 : chkZ 21 = true := by decide +kernel
+theorem chk5 : chkZ 22 = true := by decide +kernel
 
-theorem chkZ_ok {z : Nat} (hz : z ≤ 20) : chkZ z = true := by
+theorem chkZ_ok {z : Nat} (hz : z ≤ 22) : chkZ z = true := by
   by_cases h0 : z < 13
   · exact List.all_eq_true.mp chk0 z (List.mem_range'_1.mpr (by omega))
   by_cases h1 : z < 17
   · exact List.all_eq_true.mp chk1 z (List.mem_range'_1.mpr (by omega))
   by_cases h2 : z < 19
   · exact List.all_eq_true.mp chk2 z (List.mem_range'_1.mpr (by omega))
+  by_cases h3 : z < 21
   · exact List.all_eq_true.mp chk3 z (List.mem_range'_1.mpr (by omega))
+  by_cases h4 : z = 21
+  · exact h4 ▸ chk4
+  · exact (show z = 22 by omega) ▸ chk5
 
-theorem cell_ok {z m1 dm : Nat} (hz : z ≤ 20) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1) :
+theorem cell_ok {z m1 dm : Nat} (hz : z ≤ 22) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1) :
     (if m1 + dm < MCAP then
       (if m1 + (m1 + dm) ≤ z then listGet [] (listGet [] (listGet [] w1JLit z) m1) dm == w1JRow z m1 (m1 + dm) else true)
     else listGet [] (listGet [] (listGet [] w1JLit z) m1) dm == listGet [] (listGet [] (listGet [] w1SameLit z) m1) dm) = true :=
   List.all_eq_true.mp (List.all_eq_true.mp (chkZ_ok hz) m1 (List.mem_range.mpr (by omega))) dm (List.mem_range.mpr (by omega))
 
-theorem rowJ_eq {z m1 dm : Nat} (hz : z ≤ 20) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1)
+theorem rowJ_eq {z m1 dm : Nat} (hz : z ≤ 22) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1)
     (h7 : m1 + dm < MCAP) (hs : m1 + (m1 + dm) ≤ z) :
     listGet [] (listGet [] (listGet [] w1JLit z) m1) dm = w1JRow z m1 (m1 + dm) := by
   have h := cell_ok hz hm1 hdm
   rw [if_pos h7, if_pos hs] at h
   exact beq_iff_eq.mp h
 
-theorem row7_eq {z m1 dm : Nat} (hz : z ≤ 20) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1) (h7 : ¬ m1 + dm < MCAP) :
+theorem row7_eq {z m1 dm : Nat} (hz : z ≤ 22) (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1) (h7 : ¬ m1 + dm < MCAP) :
     listGet [] (listGet [] (listGet [] w1JLit z) m1) dm = listGet [] (listGet [] (listGet [] w1SameLit z) m1) dm := by
   have h := cell_ok hz hm1 hdm
   rw [if_neg h7] at h

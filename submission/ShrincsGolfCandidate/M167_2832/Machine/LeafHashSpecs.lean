@@ -196,17 +196,59 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
 
-/-! ### 2. `hout_nodem_body` (12 insns at `hout_nodem + 4`: 11 body + 1 `ret`) -/
+/-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
 
-private def hmdBlk : List (BitVec 32) := CODE_hout_nodem_body.take 11
+private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 12
+shrincs_block hnmSym := symRun {} hnmBlk 0x1000#64 20
+private theorem hnmIndep : allPcIndep hnmBlk = true := rfl
+private theorem hnmPres : regFilePreserved houtNodeC1Clob hnmSym.res.st.regs = true := rfl
+private theorem hnmMemNil : hnmSym.res.st.mem = [] := rfl
+
+theorem houtNodeM_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base)
+    (ans : BitVec 256)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    ∃ t : MachineState,
+      Steps image s 13 16 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 (merkleNodeOf 0 ans) ∧
+      t.getReg .x11 = nodeLo1 (merkleNodeOf 0 ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf 0 ans)) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  have hsub : CodeAt image base hnmBlk := by
+    simpa [hnmBlk] using CodeAt.sub hcode 0 12 (by decide)
+  have hobl : hnmSym.res.obligs s := by simp [Result.obligs, hnmSym.res, Oblig.all]
+  have hst := symRun_reloc hnmSym hnmIndep hsub s hpc hobl
+  set u := hnmSym.res.st.toState s (hnmSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
+    simp only [hu, SymState.toState_pc, hnmSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hret := Steps.of_ret hcode 12 rfl u hupc
+  have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnmPres s _
+  obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts 0 ans
+  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · simp [hu, hnmSym.res, RegFile.get, E.eval, ADDR_HOUT, hm0, hp0]
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
+      E.eval, BinOp.eval]
+    change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 135#64) <<< 56)) = _
+    rw [hm8, hm16]; exact hp1.symm
+  · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmMemNil s _ a
+
+private def hmdBlk : List (BitVec 32) := (CODE_hout_nodem.drop 1).take 11
 shrincs_block hmdSym := symRun {} hmdBlk 0x1000#64 20
 private theorem hmdIndep : allPcIndep hmdBlk = true := rfl
 private theorem hmdPres : regFilePreserved houtNodeC1Clob hmdSym.res.st.regs = true := rfl
 private theorem hmdMemNil : hmdSym.res.st.mem = [] := rfl
 
-/-- `hout_nodem` from its second word (`CODE_hout_nodem_body`), with `mHi e` in `t2` (`x7`). -/
-theorem houtMod_spec {image : Image} {baseBody : Word}
-    (hcode : CodeAt image baseBody CODE_hout_nodem_body) (s : MachineState) (hpc : s.pc = baseBody)
+/-- `hout_nodem` from its second word, with the radix in `t2` (`rep_nodem` enters here). -/
+theorem houtMod_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hout_nodem) (s : MachineState) (hpc : s.pc = base + 4#64)
     (e : Nat) (h7 : s.getReg .x7 = BitVec.ofNat 64 (mHi e)) (ans : BitVec 256)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
@@ -219,14 +261,14 @@ theorem houtMod_spec {image : Image} {baseBody : Word}
       t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e ans)) ∧
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hsub : CodeAt image baseBody hmdBlk := by
-    simpa [hmdBlk] using CodeAt.sub hcode 0 11 (by decide)
+  have hsub : CodeAt image (base + 4#64) hmdBlk := CodeAt.sub hcode 1 11 (by decide)
   have hobl : hmdSym.res.obligs s := by simp [Result.obligs, hmdSym.res, Oblig.all]
   have hst := symRun_reloc hmdSym hmdIndep hsub s hpc hobl
-  set u := hmdSym.res.st.toState s (hmdSym.res.pc.eval s + (baseBody - 0x1000#64)) with hu
-  have hupc : u.pc = baseBody + BitVec.ofNat 64 (4 * 11) := by
-    simp only [hu, SymState.toState_pc, hmdSym.res, E.eval]; exact bv_reloc_eq baseBody _ _ rfl
-  have hret := Steps.of_ret hcode 11 rfl u hupc
+  set u := hmdSym.res.st.toState s (hmdSym.res.pc.eval s + (base + 4#64 - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
+    simp only [hu, SymState.toState_pc, hmdSym.res, E.eval]
+    rw [bv_reloc_eq (base + 4#64) 4140#64 44#64 rfl, BitVec.add_assoc]; rfl
+  have hret := Steps.of_ret hcode 12 rfl u hupc
   have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hmdPres s _
   obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts e ans
   refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -234,8 +276,8 @@ theorem houtMod_spec {image : Image} {baseBody : Word}
   · simp [hu, hmdSym.res, RegFile.get, E.eval, ADDR_HOUT, hm0, hp0]
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hmdSym.res, RegFile.get,
       E.eval, BinOp.eval]
-    change (((s.getMem (ADDR_HOUT + 8#64) <<< 16) >>> 16) |||
-      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x7)) <<< 48)) = _
+    change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x7)) <<< 56)) = _
     rw [hm8, hm16, h7]; exact hp1.symm
   · simp [hu, hmdSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
@@ -1009,134 +1051,15 @@ end ShrincsGolfCandidate.M167_2832.Machine.LeafHashSpecs
 
 namespace ShrincsGolfCandidate.M167_2832.Machine.AutoLayout
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832 ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.M167_2832.Machine.Images ShrincsGolfCandidate.M167_2832.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.M167_2832.Machine.Images
+open ShrincsGolfCandidate.M167_2832.Machine.Base
 
-private def e1FinLiBlk : List (BitVec 32) := CODE_e1_fin_li
-shrincs_block e1FinLiSym := symRun {} e1FinLiBlk 0x1000#64 4
-private theorem e1FinLiIndep : allPcIndep e1FinLiBlk = true := rfl
-private theorem e1FinLiPres : regFilePreserved [.x7] e1FinLiSym.res.st.regs = true := rfl
-private theorem e1FinLiMemNil : e1FinLiSym.res.st.mem = [] := rfl
+theorem codeAt_VF_rep_nodem : RepAt verifyImage 0x2930#64 :=
+  ⟨codeAt_VF_rep_body, 0x11a0#64, codeAt_VF_hout_nodem, fun s hs => ⟨0x1fe824#21,
+    by rw [CodeAt.fetch_at codeAt_VF_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
 
-private theorem jal_zero_step {image : Image} {s : MachineState} {off : BitVec 21}
-    (hf : fetch image s = some (.base (.JAL .x0 off))) :
-    Steps image s 1 1 (s.setPC (s.pc + signExtend21 off)) := by
-  have hs : ordinaryStep s (.base (.JAL .x0 off)) = some (s.setPC (s.pc + signExtend21 off)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
-  exact Steps.step hf hs (Steps.refl _)
-
-private theorem e1Fin_of_inline {image : Image} {base hb : Word} {off : BitVec 21}
-    (hli : CodeAt image base CODE_e1_fin_li)
-    (hj : ∀ u : MachineState, u.pc = base + 8#64 → fetch image u = some (.base (.JAL .x0 off)))
-    (htgt : base + 8#64 + signExtend21 off = hb) (s : MachineState) (hpc : s.pc = base) :
-    ∃ t, Steps image s 3 3 t ∧
-      t.pc = hb ∧ t.getReg .x7 = BitVec.ofNat 64 (mHi 1) ∧
-      (∀ r : Reg, r ≠ .x7 → t.getReg r = s.getReg r) ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hst1 := symRun_reloc e1FinLiSym e1FinLiIndep hli s hpc (by simp [Result.obligs, e1FinLiSym.res, Oblig.all])
-  set u := e1FinLiSym.res.st.toState s (e1FinLiSym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = base + 8#64 := by
-    simp only [hu, SymState.toState_pc, e1FinLiSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
-  have hst2 := jal_zero_step (hj u hupc)
-  refine ⟨_, Steps.of_eq (hst1.trans hst2) rfl rfl, ?_, ?_, ?_, ?_⟩
-  · change u.pc + signExtend21 off = hb; rw [hupc]; exact htgt
-  · rw [MachineState.getReg_setPC]; simp only [hu, SymState.toState_getReg, e1FinLiSym.res, RegFile.get, E.eval]; decide
-  · intro r hr; rw [MachineState.getReg_setPC]
-    exact SymState.regsPreserved e1FinLiPres s _ r (by simp [hr])
-  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil e1FinLiMemNil s _ a
-
-private theorem e1Fin_of_tramp {image : Image} {base hb : Word} (fin : Word) {off1 off2 : BitVec 21}
-    (hj1 : ∀ s : MachineState, s.pc = base → fetch image s = some (.base (.JAL .x0 off1)))
-    (htgt1 : base + signExtend21 off1 = fin)
-    (hli : CodeAt image fin CODE_e1_fin_li)
-    (hj2 : ∀ u : MachineState, u.pc = fin + 8#64 → fetch image u = some (.base (.JAL .x0 off2)))
-    (htgt2 : fin + 8#64 + signExtend21 off2 = hb) (s : MachineState) (hpc : s.pc = base) :
-    ∃ st cyc t, st ≤ 4 ∧ cyc ≤ 4 ∧ Steps image s st cyc t ∧
-      t.pc = hb ∧ t.getReg .x7 = BitVec.ofNat 64 (mHi 1) ∧
-      (∀ r : Reg, r ≠ .x7 → t.getReg r = s.getReg r) ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hst0 := jal_zero_step (hj1 s hpc)
-  set s1 := s.setPC (s.pc + signExtend21 off1) with hs1
-  have hs1pc : s1.pc = fin := by change s.pc + signExtend21 off1 = fin; rw [hpc]; exact htgt1
-  obtain ⟨t, hst1, htpc, ht7, htr, htm⟩ := e1Fin_of_inline hli hj2 htgt2 s1 hs1pc
-  refine ⟨4, 4, t, le_rfl, le_rfl, Steps.of_eq (hst0.trans hst1) rfl rfl, htpc, ht7, ?_, ?_⟩
-  · intro r hr; rw [htr r hr, hs1, MachineState.getReg_setPC]
-  · intro a; rw [htm a, hs1, MachineState.getMem_setPC]
-
-theorem codeAt_KG_rep1 : Rep1At keygenImage KG_PC_rep_nodem_e1 :=
-  ⟨by
-      have h := CodeAt.sub codeAt_KG_rep_nodem_e1 0 19 (by decide)
-      have he : (CODE_kg_rep_nodem_e1.drop 0).take 19 = CODE_rep_nodem_e1_body := by decide +kernel
-      rw [he, show KG_PC_rep_nodem_e1 + BitVec.ofNat 64 (4 * 0) = KG_PC_rep_nodem_e1 from rfl] at h; exact h,
-   0x1060#64, codeAt_KG_hout_nodem_body, fun s hs => by
-    obtain ⟨t, hst, h1, h2, h3, h4⟩ := e1Fin_of_inline (hb := 0x1060#64)
-      (off := RiscvZkvm.Interpreter.immJ 2443178095#32)
-      (by
-        have h := CodeAt.sub codeAt_KG_rep_nodem_e1 19 2 (by decide)
-        have he : (CODE_kg_rep_nodem_e1.drop 19).take 2 = CODE_e1_fin_li := by decide +kernel
-        rw [he] at h; exact h)
-      (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_KG_rep_nodem_e1 21 2443178095#32 rfl u (by rw [hu]; decide)]; rfl)
-      (by decide) s hs
-    exact ⟨3, 3, t, by decide, by decide, hst, h1, h2, h3, h4⟩⟩
-
-theorem codeAt_VF_rep1 : Rep1At verifyImage VF_PC_rep_nodem :=
-  ⟨codeAt_VF_rep_body, 0x11a4#64, codeAt_VF_hout_nodem_body, fun s hs =>
-    e1Fin_of_tramp (hb := 0x11a4#64) VF_PC_e1_fin
-      (off1 := RiscvZkvm.Interpreter.immJ 1262485615#32)
-      (off2 := RiscvZkvm.Interpreter.immJ 3067076719#32)
-      (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_VF_rep_jmp 0 1262485615#32 rfl u (by rw [hu]; decide)]; rfl)
-      (by decide)
-      (by
-        have h := CodeAt.sub codeAt_VF_e1_fin 0 2 (by decide)
-        have he : (CODE_vf_e1_fin.drop 0).take 2 = CODE_e1_fin_li := by decide +kernel
-        rw [he, show VF_PC_e1_fin + BitVec.ofNat 64 (4 * 0) = VF_PC_e1_fin from rfl] at h; exact h)
-      (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_VF_e1_fin 2 3067076719#32 rfl u hu]; rfl)
-      (by decide) s hs⟩
-
-theorem codeAt_SG_rep1 : Rep1At signImage SG_PC_rep_nodem :=
-  ⟨codeAt_SG_rep_body, 0x130c#64, codeAt_SG_hout_nodem_body, fun s hs =>
-    e1Fin_of_tramp (hb := 0x130c#64) SG_PC_e1_fin
-      (off1 := RiscvZkvm.Interpreter.immJ 1405091951#32)
-      (off2 := RiscvZkvm.Interpreter.immJ 2229260399#32)
-      (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_SG_rep_jmp 0 1405091951#32 rfl u (by rw [hu]; decide)]; rfl)
-      (by decide)
-      (by
-        have h := CodeAt.sub codeAt_SG_e1_fin 0 2 (by decide)
-        have he : (CODE_sg_e1_fin.drop 0).take 2 = CODE_e1_fin_li := by decide +kernel
-        rw [he, show SG_PC_e1_fin + BitVec.ofNat 64 (4 * 0) = SG_PC_e1_fin from rfl] at h; exact h)
-      (fun u hu => by
-        rw [CodeAt.fetch_at codeAt_SG_e1_fin 2 2229260399#32 rfl u hu]; rfl)
-      (by decide) s hs⟩
-
-theorem codeAt_KG_rep2 : Rep2At keygenImage KG_PC_rep_nodem_e2 :=
-  ⟨by
-      have h := CodeAt.sub codeAt_KG_rep_nodem_e2 0 35 (by decide)
-      have he : (CODE_kg_rep_nodem_e2.drop 0).take 35 = CODE_rep_nodem_e2_body := by decide +kernel
-      rw [he, show KG_PC_rep_nodem_e2 + BitVec.ofNat 64 (4 * 0) = KG_PC_rep_nodem_e2 from rfl] at h; exact h,
-   0x1060#64, codeAt_KG_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 2292183151#32,
-    by rw [CodeAt.fetch_at codeAt_KG_rep_nodem_e2 35 2292183151#32 rfl s hs]; rfl,
-    by rw [hs]; decide⟩⟩
-
-theorem codeAt_VF_rep2 : Rep2At verifyImage VF_PC_rep_nodem_e2 :=
-  ⟨by
-      have h := CodeAt.sub codeAt_VF_rep_nodem_e2 0 35 (by decide)
-      have he : (CODE_vf_rep_nodem_e2.drop 0).take 35 = CODE_rep_nodem_e2_body := by decide +kernel
-      rw [he, show VF_PC_rep_nodem_e2 + BitVec.ofNat 64 (4 * 0) = VF_PC_rep_nodem_e2 from rfl] at h; exact h,
-   0x11a4#64, codeAt_VF_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 2916081775#32,
-    by rw [CodeAt.fetch_at codeAt_VF_rep_nodem_e2 35 2916081775#32 rfl s hs]; rfl,
-    by rw [hs]; decide⟩⟩
-
-theorem codeAt_SG_rep2 : Rep2At signImage SG_PC_rep_nodem_e2 :=
-  ⟨by
-      have h := CodeAt.sub codeAt_SG_rep_nodem_e2 0 35 (by decide)
-      have he : (CODE_sg_rep_nodem_e2.drop 0).take 35 = CODE_rep_nodem_e2_body := by decide +kernel
-      rw [he, show SG_PC_rep_nodem_e2 + BitVec.ofNat 64 (4 * 0) = SG_PC_rep_nodem_e2 from rfl] at h; exact h,
-   0x130c#64, codeAt_SG_hout_nodem_body, fun s hs => ⟨RiscvZkvm.Interpreter.immJ 4224700527#32,
-    by rw [CodeAt.fetch_at codeAt_SG_rep_nodem_e2 35 4224700527#32 rfl s hs]; rfl,
-    by rw [hs]; decide⟩⟩
+theorem codeAt_SG_rep_nodem : RepAt signImage 0x3530#64 :=
+  ⟨codeAt_SG_rep_body, 0x1308#64, codeAt_SG_hout_nodem, fun s hs => ⟨0x1fdd8c#21,
+    by rw [CodeAt.fetch_at codeAt_SG_rep_jmp 0 _ rfl s (by rw [hs]; rfl)]; rfl, by rw [hs]; rfl⟩⟩
 
 end ShrincsGolfCandidate.M167_2832.Machine.AutoLayout

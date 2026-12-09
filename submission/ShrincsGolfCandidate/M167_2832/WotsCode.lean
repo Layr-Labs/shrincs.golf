@@ -6,13 +6,13 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 
 /-!
-# `M167_2832` Full-Capacity `C = 2` Unranked WOTS+C MitM Codebook & 144-Bit Carry (`WotsCode.lean`)
+# `M167_2832` Full-Capacity `C = [2,2,1,2]` Unranked WOTS+C MitM Codebook & 144-Bit Carry (`WotsCode.lean`)
 
-Bit-exact match to CHAMP_A (`unrank_wots_mitm`, `decode_hwots_c2`, `decode_hwots_c2_match`):
-- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=397`)
-  and `(10, 10)` (`L=20, W=65, V=520`).
-- Lexicographic unranking of left half (exact `c0 ∈ {0, 1, 2}` step-1 digits) and right half
-  (at most `2 - c0` step-1 digits).
+Bit-exact match to `wave3_ref.c` §5 (`unrank_wots_mitm`, `decode_hwots`, `decode_hwots_match`):
+- Generalized 64-bit Meet-in-the-Middle half-DP supporting BOTH `(11, 11)` (`L=22, W=43, V=398, C=2`)
+  and `(9, 11)` (`L=20, W=66, V=516, C=1`).
+- Lexicographic unranking of left half (exact `c0 ∈ {0, .., htC l}` step-1 digits) and right half
+  (at most `htC l - c0` step-1 digits).
 - Exact bijection `unrankWotsEquiv : Fin (N_HTX l) ≃ {v : WotsDigits // wotsValidX l v}`.
 - 144-bit window `K_HIT_144 = 124,275` (`decodeHWotsCarry`, `decodeHWotsTarget`), exact fiber
   counts `card_decodeHWotsTarget_some`, and measure-preserving `carryShift`.
@@ -23,9 +23,9 @@ namespace ShrincsGolfCandidate.M167_2832.WotsCode
 open ShrincsGolfCandidate.M167_2832
 open scoped BigOperators
 
-/-! ### WOTS+C Codeword Type & Validity (`C = 1`) -/
+/-! ### WOTS+C Codeword Type & Validity (`C = [2,2,1,2]`) -/
 
-/-- Length-22 padded WOTS+C digit vector (`< 64`, zero-padded at index 21 for layer 2). -/
+/-- Length-22 padded WOTS+C digit vector (`< 128`, zero-padded from index 20 for layer 2). -/
 abbrev WotsDigits := Fin 22 → Fin 128
 
 def wotsNat (v : WotsDigits) (i : Nat) : Nat :=
@@ -42,7 +42,7 @@ def wotsValid (l : Nat) (v : WotsDigits) : Prop :=
   wotsSum v = htV l
 
 def wotsValidX (l : Nat) (v : WotsDigits) : Prop :=
-  wotsValid l v ∧ wotsStep1Count l v ≤ 2
+  wotsValid l v ∧ wotsStep1Count l v ≤ htC l
 
 instance (l : Nat) : DecidablePred (wotsValid l) := fun v => by unfold wotsValid; infer_instance
 instance (l : Nat) : DecidablePred (wotsValidX l) := fun v => by unfold wotsValidX; infer_instance
@@ -52,114 +52,171 @@ theorem htL_ge_2 (l : Nat) : 2 ≤ htL l := by rcases l with _ | _ | _ | _ | k <
 theorem htW_le_128 (l : Nat) : htW l ≤ 128 := by rcases l with _ | _ | _ | _ | k <;> simp [htW]
 theorem htW_ge_2 (l : Nat) : 2 ≤ htW l := by rcases l with _ | _ | _ | _ | k <;> simp [htW]
 theorem htW_pos (l : Nat) : 0 < htW l := by have := htW_ge_2 l; omega
+theorem htC_le_two (l : Nat) : htC l ≤ 2 := by rcases l with _ | _ | _ | _ | k <;> simp [htC]
+theorem htC_pos (l : Nat) : 0 < htC l := by rcases l with _ | _ | _ | _ | k <;> simp [htC]
+theorem htC_eq_one_or_two (l : Nat) : htC l = 1 ∨ htC l = 2 := by
+  rcases l with _ | _ | _ | _ | k <;> simp [htC]
 
-/-- Ascending list of chain indices with digit `w - 2` (`C = 2` step-1 candidates). -/
-def step1BadList (l : Nat) (v : WotsDigits) : List Nat :=
-  (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2)
+/-- Index of the first step-1 chain (`v i = w - 2`), or `0` if none. -/
+def step1Idx (l : Nat) (v : WotsDigits) : Nat :=
+  let s1 := htW l - 2
+  ((List.range (htL l)).find? (fun i => wotsNat v i == s1)).getD 0
 
-/-- Deterministic ordered pair `(s1i0, s1i1)` of distinct step-1 slots (`s1i0 < s1i1 < htL l`),
-    bit-exact with RV64IM `ADDR_WOTS_DIGS + 176` / `+ 184`. -/
-def step1IdxPair (l : Nat) (v : WotsDigits) : Nat × Nat :=
-  match step1BadList l v with
-  | a :: b :: _ => (a, b)
-  | [a] => if a = 0 then (0, 1) else (0, a)
-  | [] => (0, 1)
+/-- Second step-1 chain index when `htC l = 2` (distinct from `step1Idx l v` and `< htL l`),
+    or sentinel `htL l` when `htC l = 1`. Matches the 5-instruction RV64IM scan:
+    `s1_0 = 0, s1_1 = 1, found = 0`; on each `i` with `v[i] = w - 2`:
+    if `found = 0` then `s1_0 := i; if i = 1 then s1_1 := 0; found := 1`
+    else `s1_1 := i; found := 2`. -/
+def step1Idx2 (l : Nat) (v : WotsDigits) : Nat :=
+  if htC l = 2 then
+    let s1 := htW l - 2
+    match (List.range (htL l)).filter (fun i => wotsNat v i == s1) with
+    | _ :: b :: _ => b
+    | [a] => if a = 1 then 0 else 1
+    | [] => 1
+  else htL l
 
-def step1Idx0 (l : Nat) (v : WotsDigits) : Nat := (step1IdxPair l v).1
-def step1Idx1 (l : Nat) (v : WotsDigits) : Nat := (step1IdxPair l v).2
+private theorem find?_eq_filter_head? {α : Type*} (p : α → Bool) (xs : List α) :
+    xs.find? p = (xs.filter p).head? := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.find?_cons, List.filter_cons]
+    cases p x
+    · simpa only [cond_false, Bool.false_eq_true, ↓reduceIte] using ih
+    · simp only [↓reduceIte, List.head?_cons]
 
-theorem step1BadList_pairwise (l : Nat) (v : WotsDigits) :
-    (step1BadList l v).Pairwise (· < ·) :=
-  List.Pairwise.filter _ List.pairwise_lt_range
+private theorem pairwise_lt_range (n : Nat) : (List.range n).Pairwise (· < ·) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.pairwise_append]
+    refine ⟨ih, by simp, fun a ha b hb => ?_⟩
+    simp only [List.mem_range] at ha
+    simp only [List.mem_singleton] at hb
+    omega
 
-theorem step1BadList_lt {l : Nat} {v : WotsDigits} {x : Nat} (hx : x ∈ step1BadList l v) :
-    x < htL l :=
-  List.mem_range.mp (List.mem_filter.mp hx).1
-
-theorem step1Idx0_lt_step1Idx1 (l : Nat) (v : WotsDigits) :
-    step1Idx0 l v < step1Idx1 l v := by
-  unfold step1Idx0 step1Idx1 step1IdxPair
-  have hpw := step1BadList_pairwise l v
-  cases h : step1BadList l v with
+private theorem pairwise_filter {α : Type*} {R : α → α → Prop} (p : α → Bool) {xs : List α}
+    (h : xs.Pairwise R) : (xs.filter p).Pairwise R := by
+  induction h with
   | nil => simp
-  | cons a rest =>
-    rw [h] at hpw
-    cases rest with
-    | nil => dsimp only; split_ifs <;> dsimp only <;> omega
-    | cons b tail =>
-      simp only [List.pairwise_cons] at hpw
-      exact hpw.1 b (by simp)
+  | cons ha _ ih =>
+    rw [List.filter_cons]
+    split_ifs
+    · exact List.pairwise_cons.mpr ⟨fun b hb => ha b (List.mem_filter.mp hb).1, ih⟩
+    · exact ih
 
-theorem step1Idx1_lt (l : Nat) (v : WotsDigits) : step1Idx1 l v < htL l := by
+theorem step1Idx_lt (l : Nat) (v : WotsDigits) : step1Idx l v < htL l := by
+  unfold step1Idx; dsimp only
+  cases h : (List.range (htL l)).find? (fun i => wotsNat v i == htW l - 2) with
+  | none => simp only [Option.getD_none]; rcases l with _ | _ | _ | _ | k <;> simp [htL]
+  | some i => simp only [Option.getD_some]; exact List.mem_range.mp (List.mem_of_find?_eq_some h)
+
+theorem step1Idx2_lt (l : Nat) (v : WotsDigits) (hc : htC l = 2) : step1Idx2 l v < htL l := by
+  unfold step1Idx2; rw [if_pos hc]; dsimp only
   have hL2 := htL_ge_2 l
-  unfold step1Idx1 step1IdxPair
-  cases h : step1BadList l v with
-  | nil => dsimp; omega
-  | cons a rest =>
-    cases rest with
-    | nil =>
-      have ha : a < htL l := step1BadList_lt (by rw [h]; simp)
-      dsimp only; split_ifs <;> dsimp only <;> omega
-    | cons b tail =>
-      exact step1BadList_lt (by rw [h]; simp)
+  cases h : (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2) with
+  | nil => dsimp only; omega
+  | cons a tl =>
+    cases tl with
+    | nil => dsimp only; split_ifs <;> omega
+    | cons b rest =>
+      dsimp only
+      have hmem : b ∈ (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2) := by
+        rw [h]; simp
+      exact List.mem_range.mp (List.mem_filter.mp hmem).1
 
-theorem step1Idx0_lt (l : Nat) (v : WotsDigits) : step1Idx0 l v < htL l :=
-  lt_trans (step1Idx0_lt_step1Idx1 l v) (step1Idx1_lt l v)
+theorem step1Idx2_eq_htL (l : Nat) (v : WotsDigits) (hc : htC l ≠ 2) : step1Idx2 l v = htL l := by
+  unfold step1Idx2; rw [if_neg hc]
 
-theorem step1BadList_length (l : Nat) (v : WotsDigits) :
-    (step1BadList l v).length = wotsStep1Count l v := by
+theorem step1Idx2_le (l : Nat) (v : WotsDigits) : step1Idx2 l v ≤ htL l := by
+  by_cases hc : htC l = 2
+  · exact Nat.le_of_lt (step1Idx2_lt l v hc)
+  · rw [step1Idx2_eq_htL l v hc]
+
+theorem step1Idx_ne_step1Idx2 (l : Nat) (v : WotsDigits) : step1Idx l v ≠ step1Idx2 l v := by
+  by_cases hc : htC l = 2
+  · unfold step1Idx step1Idx2; rw [if_pos hc]; dsimp only
+    rw [find?_eq_filter_head?]
+    have hpw := pairwise_filter (fun i => wotsNat v i == htW l - 2) (pairwise_lt_range (htL l))
+    cases h : (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2) with
+    | nil => simp
+    | cons a tl =>
+      cases tl with
+      | nil => simp only [List.head?_cons, Option.getD_some]; split_ifs <;> omega
+      | cons b rest =>
+        rw [h] at hpw
+        have hab : a < b := (List.pairwise_cons.mp hpw).1 b (by simp)
+        simp only [List.head?_cons, Option.getD_some]; omega
+  · rw [step1Idx2_eq_htL l v hc]; exact Nat.ne_of_lt (step1Idx_lt l v)
+
+private theorem length_filter_range (n : Nat) (p : Nat → Bool) :
+    ((List.range n).filter p).length = ∑ i ∈ Finset.range n, if p i then 1 else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append, List.length_append, ih, Finset.sum_range_succ]
+    simp only [List.filter_cons, List.filter_nil]
+    cases p n <;> simp
+
+private theorem length_filter_step1_eq (l : Nat) (v : WotsDigits) :
+    ((List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2)).length =
+      wotsStep1Count l v := by
   have hL22 := htL_le_22 l
-  unfold step1BadList wotsStep1Count
+  rw [length_filter_range]
+  unfold wotsStep1Count
   rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun i : Fin 22 => i.val < htL l) (Finset.subset_univ _)]
-  · have hbij : (∑ i ∈ Finset.univ.filter (fun i : Fin 22 => i.val < htL l),
-        if i.val < htL l ∧ (v i).val = htW l - 2 then 1 else 0) =
-        ∑ i ∈ Finset.range (htL l), if wotsNat v i = htW l - 2 then 1 else 0 := by
-      refine Finset.sum_bij (fun i _ => i.val)
-        (fun i hi => Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
-        (fun _ _ _ _ h => Fin.ext h)
-        (fun j hj => ⟨⟨j, by have := Finset.mem_range.mp hj; omega⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hj⟩, rfl⟩)
-        (fun i hi => by
-          have hiL : i.val < htL l := (Finset.mem_filter.mp hi).2
-          simp [hiL, wotsNat, show i.val < 22 by omega])
-    rw [hbij]
-    clear hbij hL22
-    induction htL l with
-    | zero => simp
-    | succ n ih =>
-      rw [List.range_succ, List.filter_append, List.length_append, ih, Finset.sum_range_succ]
-      congr 1
-      by_cases h : wotsNat v n = htW l - 2
-      · simp [h]
-      · simp [h]
+  · refine Finset.sum_bij (fun i hi => ⟨i, by have := Finset.mem_range.mp hi; omega⟩)
+      (fun i hi => Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.mem_range.mp hi⟩)
+      (fun _ _ _ _ h => Fin.mk.inj_iff.mp h)
+      (fun j hj => ⟨j.val, Finset.mem_range.mpr (Finset.mem_filter.mp hj).2, Fin.ext rfl⟩)
+      (fun i hi => ?_)
+    have hiL : i < htL l := Finset.mem_range.mp hi
+    have hi22 : i < 22 := by omega
+    simp only [wotsNat, hi22, ↓reduceDIte, hiL, true_and]
+    by_cases heq : (v ⟨i, hi22⟩).val = htW l - 2
+    · simp [heq]
+    · simp [heq]
   · intro i _ hi; simp at hi; simp [show ¬ i.val < htL l by omega]
 
-theorem wotsValidX_ne_step1Idxs {l : Nat} {v : WotsDigits} (hv : wotsValidX l v)
-    {c : Nat} (hc : c < htL l) (hne0 : c ≠ step1Idx0 l v) (hne1 : c ≠ step1Idx1 l v) :
+theorem wotsValidX_ne_step1Slots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v)
+    {c : Nat} (hc : c < htL l) (h1 : c ≠ step1Idx l v) (h2 : c ≠ step1Idx2 l v) :
     wotsNat v c ≠ htW l - 2 := by
   intro heq
-  have hmem : c ∈ step1BadList l v :=
-    List.mem_filter.mpr ⟨List.mem_range.mpr hc, beq_iff_eq.mpr heq⟩
-  have hlen : (step1BadList l v).length ≤ 2 := by rw [step1BadList_length]; exact hv.2
-  unfold step1Idx0 step1IdxPair at hne0
-  unfold step1Idx1 step1IdxPair at hne1
-  cases h : step1BadList l v with
-  | nil => rw [h] at hmem; simp at hmem
-  | cons a rest =>
-    rw [h] at hmem hlen hne0 hne1
-    cases rest with
+  set idxs := (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2)
+  have hmem : c ∈ idxs := List.mem_filter.mpr ⟨List.mem_range.mpr hc, beq_iff_eq.mpr heq⟩
+  have hlen : idxs.length ≤ htC l := by
+    rw [length_filter_step1_eq]; exact hv.2
+  have hC2 := htC_le_two l
+  have hs1 : step1Idx l v = idxs.head?.getD 0 := by
+    unfold step1Idx; dsimp only; rw [find?_eq_filter_head?]
+  cases h : idxs with
+  | nil => rw [h] at hmem; cases hmem
+  | cons a tl =>
+    cases tl with
     | nil =>
-      simp only [List.mem_singleton] at hmem
-      subst hmem
-      dsimp only at hne0 hne1; split_ifs at hne0 hne1 <;> dsimp only at hne0 hne1 <;> omega
-    | cons b tail =>
-      cases tail with
+      rw [h] at hmem hs1
+      have hca : c = a := List.mem_singleton.mp hmem
+      simp only [List.head?_cons, Option.getD_some] at hs1
+      exact h1 (hca.trans hs1.symm)
+    | cons b rest =>
+      cases rest with
       | nil =>
+        rw [h] at hlen hmem hs1
+        have hCeq : htC l = 2 := by simp at hlen; omega
+        have hs2 : step1Idx2 l v = b := by
+          unfold step1Idx2; rw [if_pos hCeq]; dsimp only
+          have hidx : (List.range (htL l)).filter (fun i => wotsNat v i == htW l - 2) = [a, b] := h
+          rw [hidx]
+        simp only [List.head?_cons, Option.getD_some] at hs1
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-        rcases hmem with rfl | rfl <;> exact absurd rfl (by assumption)
-      | cons _ _ => simp at hlen
+        rcases hmem with rfl | rfl
+        · exact h1 hs1.symm
+        · exact h2 hs2.symm
+      | cons d rest' =>
+        rw [h] at hlen; simp at hlen; omega
 
-/-! ### Exact 2-State DP (`dpCnt w b k c s`) & Fast Evaluator -/
+/-! ### Exact 3-State DP (`dpCnt w b k c s`) & Fast Evaluator -/
 
 /-- `dpCnt w b k c s`: number of length-`k` tuples in `[0, w)^k` with sum `s` and
     EXACTLY `c` entries equal to `b`. -/
@@ -173,7 +230,7 @@ def dpCnt (w b : Nat) : Nat → Nat → Nat → Nat
         else dpCnt w b k c (s - d)
       else 0
 
-/-- At-most-`c` variant: `dpAtMost w b k maxC s = ∑ j ≤ maxC, dpCnt w b k j s` (for `maxC ≤ 2`). -/
+/-- At-most-`maxC` variant: `dpAtMost w b k maxC s = ∑ j ≤ maxC, dpCnt w b k j s` (for `maxC ≤ 2`). -/
 def dpAtMost (w b k maxC s : Nat) : Nat :=
   match maxC with
   | 0 => dpCnt w b k 0 s
@@ -198,111 +255,13 @@ theorem dpAtMost_succ (w b k maxC s : Nat) (hmax : maxC ≤ 2) :
     · rw [if_pos hds, if_pos hds, if_pos hds]
       by_cases hdb : d = b <;> simp [hdb]
     · simp [hds]
-  · simp only [dpAtMost, show (2 : Nat) ≠ 0 by decide, ↓reduceIte, show 2 - 1 = 1 by decide,
+  · simp only [dpAtMost, show (2 : Nat) ≠ 0 by decide, ↓reduceIte, show (2 : Nat) - 1 = 1 by decide,
       dpCnt, ← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl; intro d _
     by_cases hds : d ≤ s
     · rw [if_pos hds, if_pos hds, if_pos hds, if_pos hds]
       by_cases hdb : d = b <;> simp [hdb]
     · simp [hds]
-
-/-- Closed-form reduction of `dpCnt w b k c s` to 1D `dpCnt w b (k - c) 0 (s - c * b)` for `b < w`. -/
-theorem dpCnt_eq_choose (w b : Nat) (hb : b < w) :
-    ∀ k c s, dpCnt w b k c s =
-      if c * b ≤ s then k.choose c * dpCnt w b (k - c) 0 (s - c * b) else 0 := by
-  have hmem : b ∈ Finset.range w := Finset.mem_range.mpr hb
-  have h0_erase : ∀ m t,
-      (∑ d ∈ (Finset.range w).erase b, if d ≤ t then dpCnt w b m 0 (t - d) else 0) =
-      dpCnt w b (m + 1) 0 t := by
-    intro m t
-    rw [dpCnt, ← Finset.add_sum_erase _ _ hmem]
-    simp only [↓reduceIte, Nat.zero_add, ite_self]
-    apply Finset.sum_congr rfl; intro d hd
-    have hdb : d ≠ b := Finset.ne_of_mem_erase hd
-    by_cases hdt : d ≤ t <;> simp [hdt, hdb]
-  intro k
-  induction k with
-  | zero =>
-    intro c s
-    cases c with
-    | zero => simp [dpCnt]
-    | succ c => simp [dpCnt]
-  | succ k ih =>
-    intro c s
-    rw [dpCnt, ← Finset.add_sum_erase _ _ hmem]
-    simp only [↓reduceIte, ih]
-    have hlow : (∑ d ∈ (Finset.range w).erase b,
-        if d ≤ s then
-          if d = b then (if c = 0 then 0 else if (c - 1) * b ≤ s - d then k.choose (c - 1) * dpCnt w b (k - (c - 1)) 0 (s - d - (c - 1) * b) else 0)
-          else if c * b ≤ s - d then k.choose c * dpCnt w b (k - c) 0 (s - d - c * b) else 0
-        else 0) =
-        if c * b ≤ s then k.choose c * dpCnt w b ((k - c) + 1) 0 (s - c * b) else 0 := by
-      have hterm : ∀ d ∈ (Finset.range w).erase b,
-          (if d ≤ s then
-            if d = b then (if c = 0 then 0 else if (c - 1) * b ≤ s - d then k.choose (c - 1) * dpCnt w b (k - (c - 1)) 0 (s - d - (c - 1) * b) else 0)
-            else if c * b ≤ s - d then k.choose c * dpCnt w b (k - c) 0 (s - d - c * b) else 0
-           else 0) =
-          if c * b ≤ s then
-            k.choose c * (if d ≤ s - c * b then dpCnt w b (k - c) 0 (s - c * b - d) else 0)
-          else 0 := by
-        intro d hd
-        have hdb : d ≠ b := Finset.ne_of_mem_erase hd
-        simp only [hdb, ↓reduceIte]
-        by_cases hcb : c * b ≤ s
-        · rw [if_pos hcb]
-          by_cases hds : d ≤ s - c * b
-          · rw [if_pos (by omega : d ≤ s), if_pos (by omega : c * b ≤ s - d), if_pos hds]
-            congr 2; omega
-          · rw [if_neg hds, Nat.mul_zero]
-            by_cases hdv : d ≤ s
-            · rw [if_pos hdv, if_neg (by omega)]
-            · rw [if_neg hdv]
-        · rw [if_neg hcb]
-          by_cases hdv : d ≤ s
-          · rw [if_pos hdv, if_neg (by omega)]
-          · rw [if_neg hdv]
-      rw [Finset.sum_congr rfl hterm]
-      by_cases hcb : c * b ≤ s
-      · simp only [hcb, ↓reduceIte, ← Finset.mul_sum, h0_erase]
-      · simp [hcb]
-    rw [hlow]
-    cases c with
-    | zero => simp
-    | succ c' =>
-      have hsucc : (c' + 1) * b = c' * b + b := Nat.succ_mul c' b
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
-      by_cases hcb : (c' + 1) * b ≤ s
-      · have hbs : b ≤ s := by omega
-        have hcb' : c' * b ≤ s - b := by omega
-        have hsub : s - b - c' * b = s - (c' + 1) * b := by omega
-        rw [if_pos hbs, if_pos hcb', if_pos hcb, if_pos hcb, hsub]
-        by_cases hck : c' + 1 ≤ k
-        · have hsub1 : k - c' = (k - (c' + 1)) + 1 := by omega
-          have hsub2 : k + 1 - (c' + 1) = k - c' := by omega
-          rw [← hsub1, hsub2, ← Nat.add_mul, Nat.choose_succ_succ]
-        · have hch0 : k.choose (c' + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-          rw [hch0, Nat.zero_mul, Nat.add_zero]
-          by_cases heq : c' = k
-          · subst heq; simp
-          · have hch1 : k.choose c' = 0 := Nat.choose_eq_zero_of_lt (by omega)
-            have hch2 : (k + 1).choose (c' + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-            rw [hch1, hch2, Nat.zero_mul, Nat.zero_mul]
-      · rw [if_neg hcb, if_neg hcb, Nat.add_zero]
-        by_cases hbs : b ≤ s
-        · rw [if_pos hbs, if_neg (by omega)]
-        · rw [if_neg hbs]
-
-theorem dpCnt_one_eq (w b : Nat) (hb : b < w) (k s : Nat) :
-    dpCnt w b k 1 s = if b ≤ s then k * dpCnt w b (k - 1) 0 (s - b) else 0 := by
-  simpa [Nat.choose_one_right] using dpCnt_eq_choose w b hb k 1 s
-
-theorem dpCnt_two_eq (w b : Nat) (hb : b < w) (k s : Nat) :
-    dpCnt w b k 2 s = if 2 * b ≤ s then k.choose 2 * dpCnt w b (k - 2) 0 (s - 2 * b) else 0 :=
-  dpCnt_eq_choose w b hb k 2 s
-
-theorem dpCnt_two_eq_mul_zero (w b : Nat) (hb : b < w) (k s : Nat) :
-    dpCnt w b k 2 s = if 2 * b ≤ s then (k * (k - 1) / 2) * dpCnt w b (k - 2) 0 (s - 2 * b) else 0 := by
-  rw [dpCnt_two_eq w b hb k s, Nat.choose_two_right]
 
 /-! ### Exact Cardinality of Tuples & Convolution Identity -/
 
@@ -335,7 +294,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 128) :
     rw [Finset.card_eq_sum_card_fiberwise hmaps]
     apply Finset.sum_congr rfl; intro d hd
     have hdw : d < w := Finset.mem_range.mp hd
-    have hd128 : d < 128 := lt_of_lt_of_le hdw hw
+    have hd64 : d < 128 := lt_of_lt_of_le hdw hw
     by_cases hds : d ≤ s
     · rw [if_pos hds]
       by_cases hdb : d = b
@@ -356,7 +315,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 128) :
             funext i; refine Fin.cases (Fin.ext (hu1.2.trans hu2.2.symm)) (fun j => congrFun heq j) i
           · intro v hv
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
-            refine ⟨Fin.cons ⟨d, hd128⟩ v, ?_, by funext j; simp⟩
+            refine ⟨Fin.cons ⟨d, hd64⟩ v, ?_, by funext j; simp⟩
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.sum_univ_succ,
               Fin.cons_zero, Fin.cons_succ, if_pos hdb]
             refine ⟨⟨fun i => Fin.cases hdw (fun j => hv.1 j) i, by omega, by omega⟩, trivial⟩
@@ -371,7 +330,7 @@ theorem card_tuples_exact (w b : Nat) (hw : w ≤ 128) :
           funext i; refine Fin.cases (Fin.ext (hu1.2.trans hu2.2.symm)) (fun j => congrFun heq j) i
         · intro v hv
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
-          refine ⟨Fin.cons ⟨d, hd128⟩ v, ?_, by funext j; simp⟩
+          refine ⟨Fin.cons ⟨d, hd64⟩ v, ?_, by funext j; simp⟩
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.sum_univ_succ,
             Fin.cons_zero, Fin.cons_succ, if_neg hdb]
           refine ⟨⟨fun i => Fin.cases hdw (fun j => hv.1 j) i, by omega, by omega⟩, trivial⟩
@@ -504,7 +463,8 @@ theorem dpCnt_add_two (w b k1 : Nat) : ∀ k2 s,
             (if d ≤ s - sA then (if d = b then (if (0 : Nat) = 0 then 0 else dpCnt w b k2 (0 - 1) (s - sA - d))
               else dpCnt w b k2 0 (s - sA - d)) else 0)) := by
       intro d _
-      simp only [show (2 : Nat) ≠ 0 by decide, one_ne_zero, ↓reduceIte, show 2 - 1 = 1 by decide, Nat.sub_self]
+      simp only [show (2 : Nat) ≠ 0 by decide, one_ne_zero, ↓reduceIte,
+        show (2 : Nat) - 1 = 1 by decide, Nat.sub_self]
       by_cases hds : d ≤ s
       · rw [if_pos hds]
         by_cases hdb : d = b
@@ -519,7 +479,7 @@ theorem dpCnt_add_two (w b k1 : Nat) : ∀ k2 s,
           rw [hzero, Nat.add_zero]
           apply Finset.sum_congr rfl; intro sA hsA
           have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hsA)
-          rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), show s - sA - b = s - b - sA by omega]; simp
+          rw [if_pos (by omega), if_pos (by omega), show s - sA - b = s - b - sA by omega]; simp
         · rw [if_neg hdb, ih (s - d)]
           conv_rhs => rw [show s + 1 = (s - d + 1) + d by omega, Finset.sum_range_add]
           have hzero : ∑ x ∈ Finset.range d,
@@ -767,7 +727,7 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
     have hsh0 : (List.replicate b 0 ++ r.1).length = b + (V + 1) := by simp [hl0]
     have hsh1 : (List.replicate b 0 ++ r.2.1).length = b + (V + 1) := by simp [hl1]
     have hsh2 : (List.replicate b 0 ++ r.2.2).length = b + (V + 1) := by simp [hl2]
-    change (dpRowStep w b V r).1.length = V + 1 ∧
+    show (dpRowStep w b V r).1.length = V + 1 ∧
       (dpRowStep w b V r).2.1.length = V + 1 ∧
       (dpRowStep w b V r).2.2.length = V + 1 ∧
       ∀ s ≤ V, (dpRowStep w b V r).1.getD s 0 = dpCnt w b (k + 1) 0 s ∧
@@ -782,7 +742,9 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 0 s
       have hsh : (if b ≤ s then r.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 0 (s - b) else 0) := by
-        split_ifs with hbs; exact (hget (s - b) (by omega)).1; rfl
+        split_ifs with hbs
+        · exact (hget (s - b) (by omega)).1
+        · rfl
       rw [hsh]; simp only [↓reduceIte, ite_self, Nat.add_zero] at hsp; omega
     · rw [getD_zipWith' _ _ _ _ (by rw [List.length_zipWith, hc1.1, hsh1]; omega) (by rw [hsh0]; omega),
         getD_zipWith' _ _ _ _ (by rw [hc1.1]; omega) (by rw [hsh1]; omega), hc1.2 s hs,
@@ -790,10 +752,14 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 1 s
       have hsh1' : (if b ≤ s then r.2.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 1 (s - b) else 0) := by
-        split_ifs with hbs; exact (hget (s - b) (by omega)).2.1; rfl
+        split_ifs with hbs
+        · exact (hget (s - b) (by omega)).2.1
+        · rfl
       have hsh0' : (if b ≤ s then r.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 0 (s - b) else 0) := by
-        split_ifs with hbs; exact (hget (s - b) (by omega)).1; rfl
+        split_ifs with hbs
+        · exact (hget (s - b) (by omega)).1
+        · rfl
       rw [hsh1', hsh0']
       by_cases hbs : b ≤ s
       · have hge := convSpec_ge w (dpCnt w b k 1) s b hb hbs
@@ -805,14 +771,18 @@ private theorem dpRows_spec (w b V : Nat) (hw : 0 < w) (hb : b < w) : ∀ k,
       have hsp := dpCnt_succ_split w b hb k 2 s
       have hsh2' : (if b ≤ s then r.2.2.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 2 (s - b) else 0) := by
-        split_ifs with hbs; exact (hget (s - b) (by omega)).2.2; rfl
+        split_ifs with hbs
+        · exact (hget (s - b) (by omega)).2.2
+        · rfl
       have hsh1' : (if b ≤ s then r.2.1.getD (s - b) 0 else 0) =
           (if b ≤ s then dpCnt w b k 1 (s - b) else 0) := by
-        split_ifs with hbs; exact (hget (s - b) (by omega)).2.1; rfl
+        split_ifs with hbs
+        · exact (hget (s - b) (by omega)).2.1
+        · rfl
       rw [hsh2', hsh1']
       by_cases hbs : b ≤ s
       · have hge := convSpec_ge w (dpCnt w b k 2) s b hb hbs
-        simp only [hbs, ↓reduceIte, show (2 : Nat) ≠ 0 by decide, show 2 - 1 = 1 by decide] at hsp ⊢; omega
+        simp only [hbs, ↓reduceIte, show (2 : Nat) ≠ 0 by decide, show (2 : Nat) - 1 = 1 by decide] at hsp ⊢; omega
       · simp only [hbs, ↓reduceIte] at hsp ⊢; omega
 
 private theorem list_sum_eq_finset_sum (l : List Nat) :
@@ -840,47 +810,62 @@ private theorem listDot_reverse_eq (V : Nat) (a b : List Nat)
     List.getElem_reverse]
   congr 1; omega
 
-private def dpHalfEval (w b l0 l1 V : Nat) : Nat :=
+private def dpHalfEval (w b l0 l1 maxC V : Nat) : Nat :=
   let L := dpRows w b V l0
   let R := dpRows w b V l1
   let r0Rev := R.1.reverse
   let r1Rev := R.2.1.reverse
   let r2Rev := R.2.2.reverse
-  (List.zipWith (· * ·) L.1 r0Rev).sum +
-  (List.zipWith (· * ·) L.1 r1Rev).sum +
-  (List.zipWith (· * ·) L.1 r2Rev).sum +
-  (List.zipWith (· * ·) L.2.1 r0Rev).sum +
-  (List.zipWith (· * ·) L.2.1 r1Rev).sum +
-  (List.zipWith (· * ·) L.2.2 r0Rev).sum
+  let base :=
+    (List.zipWith (· * ·) L.1 r0Rev).sum +
+    (List.zipWith (· * ·) L.1 r1Rev).sum +
+    (List.zipWith (· * ·) L.2.1 r0Rev).sum
+  if maxC = 1 then base
+  else
+    base +
+    (List.zipWith (· * ·) L.1 r2Rev).sum +
+    (List.zipWith (· * ·) L.2.1 r1Rev).sum +
+    (List.zipWith (· * ·) L.2.2 r0Rev).sum
 
-private theorem dpHalfEval_spec (w b l0 l1 V : Nat) (hw : 0 < w) (hb : b < w) :
-    dpHalfEval w b l0 l1 V =
-      dpCnt w b (l0 + l1) 0 V + dpCnt w b (l0 + l1) 1 V + dpCnt w b (l0 + l1) 2 V := by
-  unfold dpHalfEval; dsimp only
+private theorem dpHalfEval_spec (w b l0 l1 maxC V : Nat) (hw : 0 < w) (hb : b < w)
+    (hmax : maxC = 1 ∨ maxC = 2) :
+    dpHalfEval w b l0 l1 maxC V = dpAtMost w b (l0 + l1) maxC V := by
   have hL := dpRows_spec w b V hw hb l0
   have hR := dpRows_spec w b V hw hb l1
-  rw [listDot_reverse_eq V _ _ hL.1 hR.1,
-      listDot_reverse_eq V _ _ hL.1 hR.2.1,
-      listDot_reverse_eq V _ _ hL.1 hR.2.2.1,
-      listDot_reverse_eq V _ _ hL.2.1 hR.1,
-      listDot_reverse_eq V _ _ hL.2.1 hR.2.1,
-      listDot_reverse_eq V _ _ hL.2.2.1 hR.1,
-      dpCnt_add_zero, dpCnt_add_one, dpCnt_add_two]
-  simp only [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro s hs
-  have hs' : s ≤ V := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
-  rw [(hL.2.2.2 s hs').1, (hL.2.2.2 s hs').2.1, (hL.2.2.2 s hs').2.2,
-      (hR.2.2.2 (V - s) (by omega)).1, (hR.2.2.2 (V - s) (by omega)).2.1, (hR.2.2.2 (V - s) (by omega)).2.2]
-  ring
+  rcases hmax with rfl | rfl
+  · unfold dpHalfEval dpAtMost; dsimp only
+    rw [if_pos rfl,
+        listDot_reverse_eq V _ _ hL.1 hR.1,
+        listDot_reverse_eq V _ _ hL.1 hR.2.1,
+        listDot_reverse_eq V _ _ hL.2.1 hR.1,
+        dpCnt_add_zero, dpCnt_add_one, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro s hs
+    have hs' : s ≤ V := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
+    rw [(hL.2.2.2 s hs').1, (hL.2.2.2 s hs').2.1, (hR.2.2.2 (V - s) (by omega)).1, (hR.2.2.2 (V - s) (by omega)).2.1]
+    ring
+  · unfold dpHalfEval dpAtMost; dsimp only
+    rw [if_neg (by decide : (2 : Nat) ≠ 1),
+        listDot_reverse_eq V _ _ hL.1 hR.1,
+        listDot_reverse_eq V _ _ hL.1 hR.2.1,
+        listDot_reverse_eq V _ _ hL.2.1 hR.1,
+        listDot_reverse_eq V _ _ hL.1 hR.2.2.1,
+        listDot_reverse_eq V _ _ hL.2.1 hR.2.1,
+        listDot_reverse_eq V _ _ hL.2.2.1 hR.1,
+        dpCnt_add_zero, dpCnt_add_one, dpCnt_add_two]
+    simp only [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro s hs
+    have hs' : s ≤ V := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
+    rw [(hL.2.2.2 s hs').1, (hL.2.2.2 s hs').2.1, (hL.2.2.2 s hs').2.2,
+        (hR.2.2.2 (V - s) (by omega)).1, (hR.2.2.2 (V - s) (by omega)).2.1, (hR.2.2.2 (V - s) (by omega)).2.2]
+    ring
 
-private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 397 = N_HTX_0 := by decide +kernel
-private theorem dpHalfEval_2 : dpHalfEval 65 63 10 10 520 = N_HTX_2 := by decide +kernel
+private theorem dpHalfEval_0 : dpHalfEval 43 41 11 11 2 398 = N_HTX_0 := by decide +kernel
+private theorem dpHalfEval_2 : dpHalfEval 66 64 9 11 1 516 = N_HTX_2 := by decide +kernel
 
 theorem dpCnt_total_eq (l : Nat) :
-    dpCnt (htW l) (htW l - 2) (htL l) 0 (htV l) +
-    dpCnt (htW l) (htW l - 2) (htL l) 1 (htV l) +
-    dpCnt (htW l) (htW l - 2) (htL l) 2 (htV l) = N_HTX l := by
-  rw [htL_eq_half_add l, ← dpHalfEval_spec _ _ _ _ _ (htW_pos l) (by have := htW_ge_2 l; omega)]
+    dpAtMost (htW l) (htW l - 2) (htL l) (htC l) (htV l) = N_HTX l := by
+  rw [htL_eq_half_add l, ← dpHalfEval_spec _ _ _ _ _ _ (htW_pos l) (by have := htW_ge_2 l; omega)
+    (htC_eq_one_or_two l)]
   rcases l with _ | _ | _ | _ | k
   · exact dpHalfEval_0
   · exact dpHalfEval_0
@@ -892,36 +877,6 @@ set_option linter.constructorNameAsVariable false in
 theorem card_validWotsX (l : Nat) :
     (Finset.univ.filter (wotsValidX l)).card = N_HTX l := by
   rw [← dpCnt_total_eq l]
-  have h01 : Disjoint
-      (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 0)
-      (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 1) :=
-    Finset.disjoint_left.mpr fun v h1 h2 => by
-      rw [Finset.mem_filter] at h1 h2; omega
-  have h01_2 : Disjoint
-      ((Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 0) ∪
-       (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 1))
-      (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 2) :=
-    Finset.disjoint_left.mpr fun v h1 h2 => by
-      simp only [Finset.mem_union, Finset.mem_filter] at h1 h2
-      rcases h1 with h1 | h1 <;> omega
-  have hunion : Finset.univ.filter (wotsValidX l) =
-      ((Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 0) ∪
-       (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 1)) ∪
-       (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = 2) := by
-    ext v
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, wotsValidX]
-    constructor
-    · intro ⟨hv, hc⟩
-      have hcases : wotsStep1Count l v = 0 ∨ wotsStep1Count l v = 1 ∨ wotsStep1Count l v = 2 := by omega
-      rcases hcases with h0 | h1 | h2
-      · exact Or.inl (Or.inl ⟨hv, h0⟩)
-      · exact Or.inl (Or.inr ⟨hv, h1⟩)
-      · exact Or.inr ⟨hv, h2⟩
-    · rintro ((⟨hv, h0⟩ | ⟨hv, h1⟩) | ⟨hv, h2⟩)
-      · exact ⟨hv, by omega⟩
-      · exact ⟨hv, by omega⟩
-      · exact ⟨hv, by omega⟩
-  rw [hunion, Finset.card_union_of_disjoint h01_2, Finset.card_union_of_disjoint h01]
   have hpiece : ∀ c : Nat,
       (Finset.univ.filter fun v : WotsDigits => wotsValid l v ∧ wotsStep1Count l v = c).card =
         dpCnt (htW l) (htW l - 2) (htL l) c (htV l) := by
@@ -980,7 +935,25 @@ theorem card_validWotsX (l : Nat) :
               (fun i hi => by have h := (Finset.mem_filter.mp hi).2; simp [h])
           · intro i _ hi; simp at hi; simp [show ¬ i.val < htL l by omega]
       · funext j; simp [j.isLt]
-  rw [hpiece 0, hpiece 1, hpiece 2]
+  rw [Finset.card_eq_sum_card_fiberwise (f := wotsStep1Count l) (t := Finset.range (htC l + 1))]
+  · have hstep : ∀ c ∈ Finset.range (htC l + 1),
+        (Finset.filter (fun v => wotsStep1Count l v = c) (Finset.univ.filter (wotsValidX l))).card =
+          dpCnt (htW l) (htW l - 2) (htL l) c (htV l) := by
+      intro c hc
+      have hc' : c ≤ htC l := Nat.lt_succ_iff.mp (Finset.mem_range.mp hc)
+      rw [← hpiece c, Finset.filter_filter]
+      refine congrArg Finset.card (Finset.filter_congr fun v _ => ?_)
+      constructor
+      · rintro ⟨⟨hv, _⟩, hEq⟩; exact ⟨hv, hEq⟩
+      · rintro ⟨hv, hEq⟩; exact ⟨⟨hv, by omega⟩, hEq⟩
+    rw [Finset.sum_congr rfl hstep]
+    rcases htC_eq_one_or_two l with hC | hC
+    · rw [hC]; simp [Finset.sum_range_succ, dpAtMost]
+    · rw [hC]; simp [Finset.sum_range_succ, dpAtMost]
+  · intro v hv
+    rw [Finset.mem_coe, Finset.mem_filter] at hv
+    rw [Finset.mem_coe, Finset.mem_range]
+    exact Nat.lt_succ_of_le hv.2.2
 
 /-! ### Bit-Exact Lexicographic MitM Unranking (matching `wave3_ref.c` `unrank_wots_mitm`) -/
 
@@ -1207,7 +1180,8 @@ theorem unrankAtMost_spec (w b : Nat) : ∀ k maxC s r, maxC ≤ 2 → r < dpAtM
     unfold dpAtMost dpCnt at hr
     have hcases : maxC = 0 ∨ maxC = 1 ∨ maxC = 2 := by omega
     have hs0 : s = 0 := by
-      rcases hcases with rfl | rfl | rfl <;> (by_contra hs; simp [hs] at hr)
+      rcases hcases with rfl | rfl | rfl <;>
+        (by_contra hs; simp [hs] at hr)
     subst hs0
     have hr0 : r = 0 := by
       rcases hcases with rfl | rfl | rfl <;> simp at hr <;> omega
@@ -1239,141 +1213,158 @@ theorem unrankAtMost_spec (w b : Nat) : ∀ k maxC s r, maxC ≤ 2 → r < dpAtM
         rankAtMost w b nc (unrankAtMost w b k nc (s - res.1) res.2) = r
       rw [hrk]; exact hseg
 
-/-! ### Full Meet-in-the-Middle Split & Bijection `(l0, l1)` (`C = 2`) -/
+/-! ### Full Meet-in-the-Middle Split & Bijection `(l0, l1, maxC)` -/
 
-def mitmCnt0 (w b l0 l1 V s0 : Nat) : Nat :=
-  dpCnt w b l0 0 s0 * dpAtMost w b l1 2 (V - s0)
+def mitmCnt0 (w b l0 l1 maxC V s0 : Nat) : Nat :=
+  dpCnt w b l0 0 s0 * dpAtMost w b l1 maxC (V - s0)
 
-def mitmCnt1 (w b l0 l1 V s0 : Nat) : Nat :=
-  dpCnt w b l0 1 s0 * dpAtMost w b l1 1 (V - s0)
+def mitmCnt1 (w b l0 l1 maxC V s0 : Nat) : Nat :=
+  if 1 ≤ maxC then dpCnt w b l0 1 s0 * dpAtMost w b l1 (maxC - 1) (V - s0) else 0
 
-def mitmCnt2 (w b l0 l1 V s0 : Nat) : Nat :=
-  dpCnt w b l0 2 s0 * dpAtMost w b l1 0 (V - s0)
+def mitmCnt2 (w b l0 l1 maxC V s0 : Nat) : Nat :=
+  if 2 ≤ maxC then dpCnt w b l0 2 s0 * dpAtMost w b l1 (maxC - 2) (V - s0) else 0
 
-def mitmCnt (w b l0 l1 V s0 : Nat) : Nat :=
-  mitmCnt0 w b l0 l1 V s0 + mitmCnt1 w b l0 l1 V s0 + mitmCnt2 w b l0 l1 V s0
+def mitmCnt (w b l0 l1 maxC V s0 : Nat) : Nat :=
+  mitmCnt0 w b l0 l1 maxC V s0 + mitmCnt1 w b l0 l1 maxC V s0 + mitmCnt2 w b l0 l1 maxC V s0
 
-def mitmPref (w b l0 l1 V : Nat) : Nat → Nat
+def mitmPref (w b l0 l1 maxC V : Nat) : Nat → Nat
   | 0 => 0
-  | n + 1 => mitmPref w b l0 l1 V n + mitmCnt w b l0 l1 V n
+  | n + 1 => mitmPref w b l0 l1 maxC V n + mitmCnt w b l0 l1 maxC V n
 
-private theorem mitmPref_eq_sum (w b l0 l1 V : Nat) : ∀ n,
-    mitmPref w b l0 l1 V n = ∑ i ∈ Finset.range n, mitmCnt w b l0 l1 V i := by
+private theorem mitmPref_eq_sum (w b l0 l1 maxC V : Nat) : ∀ n,
+    mitmPref w b l0 l1 maxC V n = ∑ i ∈ Finset.range n, mitmCnt w b l0 l1 maxC V i := by
   intro n; induction n with
   | zero => simp [mitmPref]
   | succ n ih => rw [mitmPref, Finset.sum_range_succ, ih]
 
-theorem mitmPref_eq_dpCnt (w b l0 l1 V : Nat) :
-    mitmPref w b l0 l1 V (V + 1) =
-      dpCnt w b (l0 + l1) 0 V + dpCnt w b (l0 + l1) 1 V + dpCnt w b (l0 + l1) 2 V := by
-  rw [mitmPref_eq_sum, dpCnt_add_zero, dpCnt_add_one, dpCnt_add_two]
-  simp only [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro s0 _
-  unfold mitmCnt mitmCnt0 mitmCnt1 mitmCnt2 dpAtMost; simp only []; ring
+theorem mitmPref_eq_dpCnt (w b l0 l1 maxC V : Nat) (hmax : maxC ≤ 2) :
+    mitmPref w b l0 l1 maxC V (V + 1) = dpAtMost w b (l0 + l1) maxC V := by
+  have hcases : maxC = 0 ∨ maxC = 1 ∨ maxC = 2 := by omega
+  rcases hcases with rfl | rfl | rfl
+  · rw [mitmPref_eq_sum]
+    unfold dpAtMost; rw [dpCnt_add_zero]
+    apply Finset.sum_congr rfl; intro s0 _
+    unfold mitmCnt mitmCnt0 mitmCnt1 mitmCnt2 dpAtMost; simp
+  · rw [mitmPref_eq_sum]
+    unfold dpAtMost; rw [dpCnt_add_zero, dpCnt_add_one, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro s0 _
+    unfold mitmCnt mitmCnt0 mitmCnt1 mitmCnt2 dpAtMost; simp; ring
+  · rw [mitmPref_eq_sum]
+    unfold dpAtMost; rw [dpCnt_add_zero, dpCnt_add_one, dpCnt_add_two,
+      ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro s0 _
+    unfold mitmCnt mitmCnt0 mitmCnt1 mitmCnt2 dpAtMost; simp; ring
 
 theorem mitmPref_total (l : Nat) :
-    mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) (htV l + 1) = N_HTX l := by
-  rw [mitmPref_eq_dpCnt, ← htL_eq_half_add, dpCnt_total_eq]
+    mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) (htV l + 1) = N_HTX l := by
+  rw [mitmPref_eq_dpCnt _ _ _ _ _ _ (htC_le_two l), ← htL_eq_half_add, dpCnt_total_eq]
 
-def mitmFindS0 (w b l0 l1 V r s0 : Nat) : Nat × Nat :=
+def mitmFindS0 (w b l0 l1 maxC V r s0 : Nat) : Nat × Nat :=
   if s0 ≤ V then
-    let c := mitmCnt w b l0 l1 V s0
+    let c := mitmCnt w b l0 l1 maxC V s0
     if r < c then (s0, r)
-    else mitmFindS0 w b l0 l1 V (r - c) (s0 + 1)
+    else mitmFindS0 w b l0 l1 maxC V (r - c) (s0 + 1)
   else (0, 0)
 termination_by V + 1 - s0
 
-private theorem mitmFindS0_spec (w b l0 l1 V : Nat) :
-    ∀ s0 r, s0 ≤ V + 1 → mitmPref w b l0 l1 V s0 + r < mitmPref w b l0 l1 V (V + 1) →
-      let res := mitmFindS0 w b l0 l1 V r s0
-      s0 ≤ res.1 ∧ res.1 ≤ V ∧ res.2 < mitmCnt w b l0 l1 V res.1 ∧
-        mitmPref w b l0 l1 V res.1 + res.2 = mitmPref w b l0 l1 V s0 + r := by
+private theorem mitmFindS0_spec (w b l0 l1 maxC V : Nat) :
+    ∀ s0 r, s0 ≤ V + 1 → mitmPref w b l0 l1 maxC V s0 + r < mitmPref w b l0 l1 maxC V (V + 1) →
+      let res := mitmFindS0 w b l0 l1 maxC V r s0
+      s0 ≤ res.1 ∧ res.1 ≤ V ∧ res.2 < mitmCnt w b l0 l1 maxC V res.1 ∧
+        mitmPref w b l0 l1 maxC V res.1 + res.2 = mitmPref w b l0 l1 maxC V s0 + r := by
   intro s0
   induction hrem : V + 1 - s0 generalizing s0 with
   | zero =>
     intro r hs0 hr
     have hs0Eq : s0 = V + 1 := by omega
-    rw [hs0Eq] at hr; omega
+    rw [hs0Eq] at hr
+    omega
   | succ m ih =>
     intro r hs0 hr
     have hle : s0 ≤ V := by omega
     rw [mitmFindS0, if_pos hle]
-    by_cases hrc : r < mitmCnt w b l0 l1 V s0
+    by_cases hrc : r < mitmCnt w b l0 l1 maxC V s0
     · rw [if_pos hrc]; exact ⟨le_rfl, hle, hrc, rfl⟩
     · rw [if_neg hrc]
-      have hpr : mitmPref w b l0 l1 V (s0 + 1) + (r - mitmCnt w b l0 l1 V s0) =
-          mitmPref w b l0 l1 V s0 + r := by rw [mitmPref]; omega
-      obtain ⟨h1, h2, h3, h4⟩ := ih (s0 + 1) (by omega) (r - mitmCnt w b l0 l1 V s0) (by omega) (by omega)
+      have hpr : mitmPref w b l0 l1 maxC V (s0 + 1) + (r - mitmCnt w b l0 l1 maxC V s0) =
+          mitmPref w b l0 l1 maxC V s0 + r := by rw [mitmPref]; omega
+      obtain ⟨h1, h2, h3, h4⟩ := ih (s0 + 1) (by omega) (r - mitmCnt w b l0 l1 maxC V s0) (by omega) (by omega)
       exact ⟨by omega, h2, h3, by omega⟩
 
-/-- Bit-exact `C = 2` Meet-in-the-Middle unranker (`(cL, maxCR) ∈ {(0,2), (1,1), (2,0)}`). -/
-def unrankMitm (w b l0 l1 V r : Nat) : List Nat :=
-  let (s0, rem) := mitmFindS0 w b l0 l1 V r 0
+/-- Bit-exact Meet-in-the-Middle unranker (`maxC ∈ {1, 2}`). -/
+def unrankMitm (w b l0 l1 maxC V r : Nat) : List Nat :=
+  let (s0, rem) := mitmFindS0 w b l0 l1 maxC V r 0
   let s1 := V - s0
-  let cnt0 := mitmCnt0 w b l0 l1 V s0
+  let cnt0 := mitmCnt0 w b l0 l1 maxC V s0
   if rem < cnt0 then
-    let rCnt := dpAtMost w b l1 2 s1
-    unrankExact w b l0 0 s0 (rem / rCnt) ++ unrankAtMost w b l1 2 s1 (rem % rCnt)
+    let rCnt := dpAtMost w b l1 maxC s1
+    unrankExact w b l0 0 s0 (rem / rCnt) ++ unrankAtMost w b l1 maxC s1 (rem % rCnt)
   else
     let rem1 := rem - cnt0
-    let cnt1 := mitmCnt1 w b l0 l1 V s0
+    let cnt1 := mitmCnt1 w b l0 l1 maxC V s0
     if rem1 < cnt1 then
-      let rCnt := dpAtMost w b l1 1 s1
-      unrankExact w b l0 1 s0 (rem1 / rCnt) ++ unrankAtMost w b l1 1 s1 (rem1 % rCnt)
+      let rCnt := dpAtMost w b l1 (maxC - 1) s1
+      unrankExact w b l0 1 s0 (rem1 / rCnt) ++ unrankAtMost w b l1 (maxC - 1) s1 (rem1 % rCnt)
     else
       let rem2 := rem1 - cnt1
-      let rCnt := dpAtMost w b l1 0 s1
-      unrankExact w b l0 2 s0 (rem2 / rCnt) ++ unrankAtMost w b l1 0 s1 (rem2 % rCnt)
+      let rCnt := dpAtMost w b l1 (maxC - 2) s1
+      unrankExact w b l0 2 s0 (rem2 / rCnt) ++ unrankAtMost w b l1 (maxC - 2) s1 (rem2 % rCnt)
 
-def rankMitm (w b l0 l1 V : Nat) (u : List Nat) : Nat :=
+def rankMitm (w b l0 l1 maxC V : Nat) (u : List Nat) : Nat :=
   let uL := u.take l0
   let uR := u.drop l0
   let s0 := uL.sum
   let s1 := V - s0
   let c0 := uL.count b
   if c0 = 0 then
-    let rCnt := dpAtMost w b l1 2 s1
-    mitmPref w b l0 l1 V s0 + (rankExact w b uL * rCnt + rankAtMost w b 2 uR)
+    let rCnt := dpAtMost w b l1 maxC s1
+    mitmPref w b l0 l1 maxC V s0 + (rankExact w b uL * rCnt + rankAtMost w b maxC uR)
   else if c0 = 1 then
-    let rCnt := dpAtMost w b l1 1 s1
-    mitmPref w b l0 l1 V s0 + (mitmCnt0 w b l0 l1 V s0 + (rankExact w b uL * rCnt + rankAtMost w b 1 uR))
+    let rCnt := dpAtMost w b l1 (maxC - 1) s1
+    mitmPref w b l0 l1 maxC V s0 +
+      (mitmCnt0 w b l0 l1 maxC V s0 + (rankExact w b uL * rCnt + rankAtMost w b (maxC - 1) uR))
   else
-    let rCnt := dpAtMost w b l1 0 s1
-    mitmPref w b l0 l1 V s0 + (mitmCnt0 w b l0 l1 V s0 + mitmCnt1 w b l0 l1 V s0 +
-      (rankExact w b uL * rCnt + rankAtMost w b 0 uR))
+    let rCnt := dpAtMost w b l1 (maxC - 2) s1
+    mitmPref w b l0 l1 maxC V s0 +
+      (mitmCnt0 w b l0 l1 maxC V s0 + mitmCnt1 w b l0 l1 maxC V s0 +
+        (rankExact w b uL * rCnt + rankAtMost w b (maxC - 2) uR))
 
-theorem unrankMitm_spec (w b l0 l1 V r : Nat) (hr : r < mitmPref w b l0 l1 V (V + 1)) :
-    let u := unrankMitm w b l0 l1 V r
-    u.length = l0 + l1 ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ 2 ∧ rankMitm w b l0 l1 V u = r := by
-  obtain ⟨_, hs0V, hrem, hpref⟩ := mitmFindS0_spec w b l0 l1 V 0 r (Nat.zero_le _) (by simpa [mitmPref] using hr)
-  set res := mitmFindS0 w b l0 l1 V r 0
+theorem unrankMitm_spec (w b l0 l1 maxC V r : Nat) (hmax : maxC ≤ 2)
+    (hr : r < mitmPref w b l0 l1 maxC V (V + 1)) :
+    let u := unrankMitm w b l0 l1 maxC V r
+    u.length = l0 + l1 ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ maxC ∧
+      rankMitm w b l0 l1 maxC V u = r := by
+  obtain ⟨_, hs0V, hrem, hpref⟩ :=
+    mitmFindS0_spec w b l0 l1 maxC V 0 r (Nat.zero_le _) (by simpa [mitmPref] using hr)
+  set res := mitmFindS0 w b l0 l1 maxC V r 0
   set s0 := res.1; set rem := res.2; set s1 := V - s0
-  set cnt0 := mitmCnt0 w b l0 l1 V s0
-  set cnt1 := mitmCnt1 w b l0 l1 V s0
-  have hpref0 : mitmPref w b l0 l1 V s0 + rem = r := by simpa [mitmPref] using hpref
+  set cnt0 := mitmCnt0 w b l0 l1 maxC V s0
+  set cnt1 := mitmCnt1 w b l0 l1 maxC V s0
+  have hpref0 : mitmPref w b l0 l1 maxC V s0 + rem = r := by simpa [mitmPref] using hpref
   unfold unrankMitm
   change let u := (if rem < cnt0 then
-      unrankExact w b l0 0 s0 (rem / dpAtMost w b l1 2 s1) ++
-      unrankAtMost w b l1 2 s1 (rem % dpAtMost w b l1 2 s1)
+      unrankExact w b l0 0 s0 (rem / dpAtMost w b l1 maxC s1) ++
+      unrankAtMost w b l1 maxC s1 (rem % dpAtMost w b l1 maxC s1)
     else if rem - cnt0 < cnt1 then
-      unrankExact w b l0 1 s0 ((rem - cnt0) / dpAtMost w b l1 1 s1) ++
-      unrankAtMost w b l1 1 s1 ((rem - cnt0) % dpAtMost w b l1 1 s1)
+      unrankExact w b l0 1 s0 ((rem - cnt0) / dpAtMost w b l1 (maxC - 1) s1) ++
+      unrankAtMost w b l1 (maxC - 1) s1 ((rem - cnt0) % dpAtMost w b l1 (maxC - 1) s1)
     else
-      unrankExact w b l0 2 s0 ((rem - cnt0 - cnt1) / dpAtMost w b l1 0 s1) ++
-      unrankAtMost w b l1 0 s1 ((rem - cnt0 - cnt1) % dpAtMost w b l1 0 s1))
-    u.length = l0 + l1 ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ 2 ∧ rankMitm w b l0 l1 V u = r
+      unrankExact w b l0 2 s0 ((rem - cnt0 - cnt1) / dpAtMost w b l1 (maxC - 2) s1) ++
+      unrankAtMost w b l1 (maxC - 2) s1 ((rem - cnt0 - cnt1) % dpAtMost w b l1 (maxC - 2) s1))
+    u.length = l0 + l1 ∧ u.sum = V ∧ (∀ x ∈ u, x < w) ∧ u.count b ≤ maxC ∧
+      rankMitm w b l0 l1 maxC V u = r
   by_cases hlt0 : rem < cnt0
   · rw [if_pos hlt0]
-    set rCnt := dpAtMost w b l1 2 s1
+    set rCnt := dpAtMost w b l1 maxC s1
     have hrPos : 0 < rCnt := by
       by_contra h0; push Not at h0
-      have hr0 : dpAtMost w b l1 2 (V - s0) = 0 := Nat.eq_zero_of_le_zero h0
+      have hr0 : dpAtMost w b l1 maxC (V - s0) = 0 := Nat.eq_zero_of_le_zero h0
       have : cnt0 = 0 := by unfold cnt0 mitmCnt0; rw [hr0, mul_zero]
       omega
     have hq : rem / rCnt < dpCnt w b l0 0 s0 := (Nat.div_lt_iff_lt_mul hrPos).mpr hlt0
     have hrm : rem % rCnt < rCnt := Nat.mod_lt _ hrPos
     obtain ⟨hlL, hsL, hmL, hcL, hrkL⟩ := unrankExact_spec w b l0 0 s0 (rem / rCnt) hq
-    obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ := unrankAtMost_spec w b l1 2 s1 (rem % rCnt) le_rfl hrm
+    obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ := unrankAtMost_spec w b l1 maxC s1 (rem % rCnt) hmax hrm
     refine ⟨by simp [hlL, hlR], by simp [hsL, hsR]; omega, ?_, ?_, ?_⟩
     · intro x hx; rcases List.mem_append.mp hx with hx | hx; exact hmL x hx; exact hmR x hx
     · rw [List.count_append, hcL, Nat.zero_add]; exact hcR
@@ -1383,28 +1374,44 @@ theorem unrankMitm_spec (w b l0 l1 V r : Nat) (hr : r < mitmPref w b l0 l1 V (V 
   · rw [if_neg hlt0]
     by_cases hlt1 : rem - cnt0 < cnt1
     · rw [if_pos hlt1]
-      set rCnt := dpAtMost w b l1 1 s1
+      have hge1 : 1 ≤ maxC := by
+        by_contra h0; push Not at h0
+        have : cnt1 = 0 := by unfold cnt1 mitmCnt1; rw [if_neg (by omega)]
+        omega
+      set rCnt := dpAtMost w b l1 (maxC - 1) s1
+      have hrem1 : rem - cnt0 < dpCnt w b l0 1 s0 * rCnt := by
+        have hcnt1Eq : cnt1 = dpCnt w b l0 1 s0 * rCnt := by unfold cnt1 mitmCnt1; rw [if_pos hge1]
+        omega
       have hrPos : 0 < rCnt := by
         by_contra h0; push Not at h0
-        have hr0 : dpAtMost w b l1 1 (V - s0) = 0 := Nat.eq_zero_of_le_zero h0
-        have : cnt1 = 0 := by unfold cnt1 mitmCnt1; rw [hr0, mul_zero]
-        omega
-      have hq : (rem - cnt0) / rCnt < dpCnt w b l0 1 s0 := (Nat.div_lt_iff_lt_mul hrPos).mpr hlt1
+        have : rCnt = 0 := by omega
+        rw [this, mul_zero] at hrem1; omega
+      have hq : (rem - cnt0) / rCnt < dpCnt w b l0 1 s0 := (Nat.div_lt_iff_lt_mul hrPos).mpr hrem1
       have hrm : (rem - cnt0) % rCnt < rCnt := Nat.mod_lt _ hrPos
       obtain ⟨hlL, hsL, hmL, hcL, hrkL⟩ := unrankExact_spec w b l0 1 s0 ((rem - cnt0) / rCnt) hq
-      obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ := unrankAtMost_spec w b l1 1 s1 ((rem - cnt0) % rCnt) (by decide) hrm
+      obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ :=
+        unrankAtMost_spec w b l1 (maxC - 1) s1 ((rem - cnt0) % rCnt) (by omega) hrm
       refine ⟨by simp [hlL, hlR], by simp [hsL, hsR]; omega, ?_, ?_, ?_⟩
       · intro x hx; rcases List.mem_append.mp hx with hx | hx; exact hmL x hx; exact hmR x hx
       · rw [List.count_append, hcL]; omega
       · unfold rankMitm; dsimp only
-        rw [List.take_left' hlL, List.drop_left' hlL, hsL, hcL, if_neg (by decide : (1 : Nat) ≠ 0),
-          if_pos rfl, hrkL, hrkR, Nat.mul_comm _ rCnt, Nat.div_add_mod]
-        change mitmPref w b l0 l1 V s0 + (cnt0 + (rem - cnt0)) = r
+        rw [List.take_left' hlL, List.drop_left' hlL, hsL, hcL,
+          if_neg (by decide : (1 : Nat) ≠ 0), if_pos rfl,
+          hrkL, hrkR, Nat.mul_comm _ rCnt, Nat.div_add_mod]
+        change mitmPref w b l0 l1 maxC V s0 + (cnt0 + (rem - cnt0)) = r
         omega
     · rw [if_neg hlt1]
-      set rCnt := dpAtMost w b l1 0 s1
+      have hlt2 : rem - cnt0 - cnt1 < mitmCnt2 w b l0 l1 maxC V s0 := by
+        have : mitmCnt w b l0 l1 maxC V s0 = cnt0 + cnt1 + mitmCnt2 w b l0 l1 maxC V s0 := rfl
+        omega
+      have hge2 : 2 ≤ maxC := by
+        by_contra h0; push Not at h0
+        have : mitmCnt2 w b l0 l1 maxC V s0 = 0 := by unfold mitmCnt2; rw [if_neg (by omega)]
+        omega
+      set rCnt := dpAtMost w b l1 (maxC - 2) s1
       have hrem2 : rem - cnt0 - cnt1 < dpCnt w b l0 2 s0 * rCnt := by
-        have : mitmCnt w b l0 l1 V s0 = cnt0 + cnt1 + dpCnt w b l0 2 s0 * rCnt := rfl
+        have hcnt2Eq : mitmCnt2 w b l0 l1 maxC V s0 = dpCnt w b l0 2 s0 * rCnt := by
+          unfold mitmCnt2; rw [if_pos hge2]
         omega
       have hrPos : 0 < rCnt := by
         by_contra h0; push Not at h0
@@ -1413,14 +1420,16 @@ theorem unrankMitm_spec (w b l0 l1 V r : Nat) (hr : r < mitmPref w b l0 l1 V (V 
       have hq : (rem - cnt0 - cnt1) / rCnt < dpCnt w b l0 2 s0 := (Nat.div_lt_iff_lt_mul hrPos).mpr hrem2
       have hrm : (rem - cnt0 - cnt1) % rCnt < rCnt := Nat.mod_lt _ hrPos
       obtain ⟨hlL, hsL, hmL, hcL, hrkL⟩ := unrankExact_spec w b l0 2 s0 ((rem - cnt0 - cnt1) / rCnt) hq
-      obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ := unrankAtMost_spec w b l1 0 s1 ((rem - cnt0 - cnt1) % rCnt) (Nat.zero_le _) hrm
+      obtain ⟨hlR, hsR, hmR, hcR, hrkR⟩ :=
+        unrankAtMost_spec w b l1 (maxC - 2) s1 ((rem - cnt0 - cnt1) % rCnt) (by omega) hrm
       refine ⟨by simp [hlL, hlR], by simp [hsL, hsR]; omega, ?_, ?_, ?_⟩
       · intro x hx; rcases List.mem_append.mp hx with hx | hx; exact hmL x hx; exact hmR x hx
       · rw [List.count_append, hcL]; omega
       · unfold rankMitm; dsimp only
-        rw [List.take_left' hlL, List.drop_left' hlL, hsL, hcL, if_neg (by decide : (2 : Nat) ≠ 0),
-          if_neg (by decide : (2 : Nat) ≠ 1), hrkL, hrkR, Nat.mul_comm _ rCnt, Nat.div_add_mod]
-        change mitmPref w b l0 l1 V s0 + (cnt0 + cnt1 + (rem - cnt0 - cnt1)) = r
+        rw [List.take_left' hlL, List.drop_left' hlL, hsL, hcL,
+          if_neg (by decide : (2 : Nat) ≠ 0), if_neg (by decide : (2 : Nat) ≠ 1),
+          hrkL, hrkR, Nat.mul_comm _ rCnt, Nat.div_add_mod]
+        change mitmPref w b l0 l1 maxC V s0 + (cnt0 + cnt1 + (rem - cnt0 - cnt1)) = r
         omega
 
 def listToWotsDigits (u : List Nat) : WotsDigits :=
@@ -1430,10 +1439,10 @@ def wotsDigitsToList (l : Nat) (v : WotsDigits) : List Nat :=
   (List.range (htL l)).map (wotsNat v)
 
 def unrankWots (l r : Nat) : WotsDigits :=
-  listToWotsDigits (unrankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) r)
+  listToWotsDigits (unrankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) r)
 
 def rankWots (l : Nat) (v : WotsDigits) : Nat :=
-  rankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) (wotsDigitsToList l v)
+  rankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) (wotsDigitsToList l v)
 
 private theorem list_sum_eq_fin_sum (u : List Nat) :
     u.sum = ∑ i : Fin u.length, u.getD i.val 0 := by
@@ -1461,13 +1470,13 @@ private theorem wotsDigitsToList_listToWotsDigits (l : Nat) (u : List Nat)
       show i < 22 by omega, ↓reduceDIte, listToWotsDigits]
     have hget : u.getD i 0 = u[i] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi2, Option.getD_some]
-    have hx128 : u.getD i 0 < 128 := by rw [hget]; exact hlt u[i] (List.getElem_mem hi2)
+    have hx64 : u.getD i 0 < 128 := by rw [hget]; exact hlt u[i] (List.getElem_mem hi2)
     change (if h : u.getD i 0 < 128 then (⟨u.getD i 0, h⟩ : Fin 128) else ⟨0, by decide⟩).val = u[i]
-    rw [dif_pos hx128]; exact hget
+    rw [dif_pos hx64]; exact hget
 
 private theorem listToWotsDigits_validX (l : Nat) (u : List Nat)
     (hlenL : u.length = htL l) (hsum : u.sum = htV l)
-    (hmem : ∀ x ∈ u, x < htW l) (hcnt : u.count (htW l - 2) ≤ 2) :
+    (hmem : ∀ x ∈ u, x < htW l) (hcnt : u.count (htW l - 2) ≤ htC l) :
     wotsValidX l (listToWotsDigits u) := by
   have hw64 := htW_le_128 l
   have hL22 := htL_le_22 l
@@ -1476,9 +1485,9 @@ private theorem listToWotsDigits_validX (l : Nat) (u : List Nat)
     by_cases hi : i.val < u.length
     · have hget : u.getD i.val 0 = u[i.val] := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some]
-      have hx128 : u.getD i.val 0 < 128 := by
+      have hx64 : u.getD i.val 0 < 128 := by
         rw [hget]; exact lt_of_lt_of_le (hmem u[i.val] (List.getElem_mem hi)) hw64
-      rw [dif_pos hx128]
+      rw [dif_pos hx64]
     · have hget : u.getD i.val 0 = 0 := by
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega), Option.getD_none]
       rw [dif_pos (by omega : u.getD i.val 0 < 128)]
@@ -1514,17 +1523,19 @@ private theorem listToWotsDigits_validX (l : Nat) (u : List Nat)
     · intro i _ hi; simp at hi; simp [show ¬ i.val < htL l by omega]
 
 theorem unrankWots_validX {l r : Nat} (hr : r < N_HTX l) : wotsValidX l (unrankWots l r) := by
-  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) (htV l + 1) := by
+  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) (htV l + 1) := by
     rw [mitmPref_total]; exact hr
-  obtain ⟨hlen, hsum, hmem, hcnt, _⟩ := unrankMitm_spec (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) r hr'
+  obtain ⟨hlen, hsum, hmem, hcnt, _⟩ :=
+    unrankMitm_spec (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) r (htC_le_two l) hr'
   exact listToWotsDigits_validX l _ (hlen.trans (htL_eq_half_add l).symm) hsum hmem hcnt
 
 theorem rankWots_unrankWots {l r : Nat} (hr : r < N_HTX l) :
     rankWots l (unrankWots l r) = r := by
-  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) (htV l + 1) := by
+  have hr' : r < mitmPref (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) (htV l + 1) := by
     rw [mitmPref_total]; exact hr
-  obtain ⟨hlen, _, hmem, _, hrk⟩ := unrankMitm_spec (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) r hr'
-  have hlenL : (unrankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htV l) r).length = htL l := by
+  obtain ⟨hlen, _, hmem, _, hrk⟩ :=
+    unrankMitm_spec (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) r (htC_le_two l) hr'
+  have hlenL : (unrankMitm (htW l) (htW l - 2) (htHalfL0 l) (htHalfL1 l) (htC l) (htV l) r).length = htL l := by
     rw [hlen, ← htL_eq_half_add]
   unfold rankWots unrankWots
   rw [wotsDigitsToList_listToWotsDigits l _ hlenL (fun x hx => lt_of_lt_of_le (hmem x hx) (htW_le_128 l))]
@@ -1552,7 +1563,7 @@ theorem unrankWots_rankWots {l : Nat} {v : WotsDigits} (hv : wotsValidX l v) :
   have hEq : unrankWots l r.val = v := congrArg Subtype.val ((unrankWotsEquiv l).apply_symm_apply ⟨v, hv⟩)
   rw [← hEq, rankWots_unrankWots r.isLt]
 
-/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 124,275`) & `carryShift` -/
+/-! ### 144-Bit Unranked `H_wots` B1 Carry (`K_HIT_144 = 128,070`) & `carryShift` -/
 
 def hWotsX144 (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 
@@ -1562,7 +1573,7 @@ theorem wots_x144_cap (l : Nat) : K_HIT_144 * htCarryT l * N_HTX l < 2 ^ 144 - 1
   rcases l with _ | _ | _ | _ | k <;> simp only [K_HIT_144, htCarryT, N_HTX, N_HTX_0, N_HTX_2] <;> norm_num
 
 theorem htCarryT_mul_nHtx_le_carry (l : Nat) : htCarryT l * N_HTX l ≤ CARRY_RADIX := by
-  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, CARRY_RADIX, HI_A] <;> norm_num
+  rcases l with _ | _ | _ | _ | k <;> simp only [htCarryT, N_HTX, N_HTX_0, N_HTX_2, CARRY_RADIX, HI_A, LO_A] <;> norm_num
 
 def hwBuild144 (hi : BitVec 112) (x : Nat) : BitVec 256 := hi ++ BitVec.ofNat 144 x
 

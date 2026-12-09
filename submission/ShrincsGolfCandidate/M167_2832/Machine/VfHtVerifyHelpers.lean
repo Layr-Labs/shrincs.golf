@@ -39,25 +39,37 @@ set_option linter.unusedSimpArgs false
 theorem hv_insn_69  : CODE_ht_verify[69]?  = some 0x00000073#32 := by decide
 theorem hv_insn_76  : CODE_ht_verify[76]?  = some 0xd35fe0ef#32 := by decide
 theorem hv_insn_103 : CODE_ht_verify[103]? = some 0x9dcff0ef#32 := by decide
-theorem hv_insn_120 : CODE_ht_verify[120]? = some 0x798000ef#32 := by decide
-theorem hv_insn_121 : CODE_ht_verify[121]? = some 0x0100006f#32 := by decide
+theorem hv_insn_120 : CODE_ht_verify[120]? = some 0x19d0006f#32 := by decide
 theorem hv_insn_144 : CODE_ht_verify[144]? = some 0xb71fe0ef#32 := by decide
 theorem hv_insn_170 : CODE_ht_verify[170]? = some 0x00000073#32 := by decide
-theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x210000ef#32 := by decide
+theorem hv_insn_171 : CODE_ht_verify[171]? = some 0x1f8000ef#32 := by decide
 theorem hv_insn_221 : CODE_ht_verify[221]? = some 0x9edfe0ef#32 := by decide
-theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x12c000ef#32 := by decide
+theorem hv_insn_222 : CODE_ht_verify[222]? = some 0x2c4000ef#32 := by decide
 theorem hv_insn_270 : CODE_ht_verify[270]? = some 0x00008067#32 := by decide
 theorem hv_zloop_eq : (CODE_ht_verify.drop 108).take 3 = CODE_zeroLoop := by decide
 
-/-! ### Code of the repeated nodes (`e ∈ {1, 2}`)
+/-! ### Code of the repeated nodes and chain-source dispatcher
 
-Leaves always use `rep_nodem` (`e = 1`, direct JAL at `[171]`). Climb nodes use `rep_sel` (`[222]`),
-which dispatches `k < 5 + ly % 2` to `rep_nodem` (`e = 1`) and otherwise to `rep_nodem_e2` (`e = 2`). -/
+A leaf is hashed `1 + htLeafExtra ly` times via `rep_sel` (`hout_nodem` or `rep_nodem`).
+A climb node is hashed `1 + htNodeExtra ly k ∈ {1, 2, 3}` times via `rep_sel_climb`
+(`hout_nodem`, `rep_nodem`, or `rep_nodem2`).
+Chain-source selection dispatches through `hv_pick_ch` (`s1a`, `s1b`, or regular chain). -/
 
 structure HvRepCode (image : Image) (base : Word) : Prop where
-  rep1 : Rep1At image (base + 0x4bc#64)
-  rep2 : Rep2At image (base + 0x9c8#64)
-  sel  : CodeAt image (base + 0x4a4#64) CODE_rep_sel
+  rep : RepAt image (base + 0x4bc#64)
+  rep2 : Rep2At image (base + 0x5ac#64)
+  sel : CodeAt image (base + 0x4a4#64) CODE_rep_sel
+  selClimb : CodeAt image (base + 0x63c#64) CODE_VF_rep_sel_climb
+  red : CodeAt image (base - 0x12d4#64) CODE_hout_nodem
+  pickCh : CodeAt image (base + 0xb7c#64) CODE_VF_hv_pick_ch
+
+theorem hvRepCode_VF : HvRepCode verifyImage 0x2474#64 :=
+  ⟨codeAt_VF_rep_nodem,
+   codeAt_VF_rep2_nodem,
+   codeAt_VF_rep_sel,
+   codeAt_VF_rep_sel_climb,
+   codeAt_VF_hout_nodem,
+   codeAt_VF_hv_pick_ch⟩
 
 /-! ### Header Packing (`wireHWots` and `wireH`) -/
 
@@ -297,17 +309,17 @@ theorem wotsBuf_hashInput_eq_wireWotsLeaf (s : MachineState) (ly tree lf : Nat) 
 
 /-! ### HT Chain & Climb Indexing / Cost Helpers -/
 
-theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 9 + htChainOff ly := by
+theorem htChainNarrOff_eq (ly : Nat) (hly : ly < 4) : htChainNarrOff ly = 8 + htChainOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
 theorem htMerkleNarrOff_eq (ly : Nat) (hly : ly < 4) : htMerkleNarrOff ly = 133 + htMerkleOff ly := by
   rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide
 
-theorem htVerifyChainsM_acc (ly tree lf s1i0 s1i1 chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
+theorem htVerifyChainsM_acc (ly tree lf s1a s1b chainOff : Nat) (wdigs : WotsDigits) (p : ParsedSig) :
     ∀ rem c off acc,
-      htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off acc =
+      htVerifyChainsM ly tree lf s1a s1b chainOff wdigs p rem c off acc =
         (fun tail => acc.reverse ++ tail) <$>
-          htVerifyChainsM ly tree lf s1i0 s1i1 chainOff wdigs p rem c off [] := by
+          htVerifyChainsM ly tree lf s1a s1b chainOff wdigs p rem c off [] := by
   intro rem
   induction rem with
   | zero => intro c off acc; simp [htVerifyChainsM]
@@ -355,92 +367,252 @@ theorem htChains_sum_succ (v : WotsDigits) (c rem : Nat) :
   apply Finset.sum_congr rfl; intro j _
   congr 1; omega
 
-/-- Number of hashed Merkle climb iterations in `hv_mk_loop` for HT layer `ly ∈ 0..3` (`htHeight ly - 1`: `9, 9, 8, 8`). -/
-def htClimbN (ly : Nat) : Nat := htHeight ly - 1
+/-- Number of hashed Merkle climb iterations in `hv_mk_loop` for HT layer `ly ∈ 0..3`. -/
+def htClimbN (ly : Nat) : Nat := if ly = 3 then 9 else htHeight ly - 1
 
-/-- Extra calls in the `n` last climb steps of layer `ly`. -/
+/-- Second calls in the `n` last climb steps of layer `ly`. -/
 def htClimbEx (ly : Nat) : Nat → Nat
   | 0 => 0
   | n + 1 => htNodeExtra ly (htClimbN ly - (n + 1)) + htClimbEx ly n
 
-private def rsA : List (BitVec 32) := CODE_rep_sel.take 3
-private def rsB : List (BitVec 32) := (CODE_rep_sel.drop 3).take 1
-shrincs_block rsSymA := symRun {} rsA 0x1000#64 6
-shrincs_block rsSymB := symRun {} rsB 0x1000#64 3
+private def rsA : List (BitVec 32) := CODE_rep_sel.take 2
+private def rsC : List (BitVec 32) := (CODE_rep_sel.drop 4).take 1
+private def rsD : List (BitVec 32) := (CODE_rep_sel.drop 5).take 1
+shrincs_block rsSymA := symRun {} rsA 0x1000#64 4
+shrincs_block rsSymC := symRun {} rsC 0x1000#64 3
+shrincs_block rsSymD := symRun {} rsD 0x1000#64 3
 private theorem rsIndepA : allPcIndep rsA = true := rfl
-private theorem rsIndepB : allPcIndep rsB = true := rfl
+private theorem rsIndepC : allPcIndep rsC = true := rfl
+private theorem rsIndepD : allPcIndep rsD = true := rfl
 
-private theorem rs_node : ∀ ly < 4, ∀ k < 9, k < htClimbN ly →
-    (BitVec.ofNat 64 k).ult ((BitVec.ofNat 64 ly &&& 1#64) + 5#64) = decide (htNodeExtra ly k = 1) := by
+private theorem rs_leaf : ∀ ly < 4, (BitVec.ofNat 64 ly + 18446744073709551613#64 != 0#64) = decide (htLeafExtra ly = 1) := by
   decide
 
-/-- `rep_sel` (`0x2918`): entered in the climb loop (`s10 = k < htClimbN ly`), branches to `rep_nodem` (`e = 1`)
-    when `k < 5 + ly % 2` and jumps to `rep_nodem_e2` (`e = 2`) otherwise. -/
-theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (ly k : Nat)
+/-- `rep_sel`, entered after the leaf hash (word 0): to `rep_nodem` where the leaf is hashed
+    twice (`ly < 3`), else to `hout_nodem` (`ly = 3`). -/
+theorem repSel_spec {image : Image} {base : Word} (hc : HvRepCode image base) (ly : Nat) (hly : ly < 4)
+    (s : MachineState) (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
+    (hpc : s.pc = base + 0x4a4#64) :
+    ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
+      t.pc = (if htLeafExtra ly = 1 then base + 0x4bc#64 else base - 0x12d4#64) ∧
+      RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
+  have hA : CodeAt image (base + 0x4a4#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 2 (by decide)
+  have hC : CodeAt image (base + 0x4b4#64) rsC := by
+    have h := CodeAt.sub hc.sel 4 1 (by decide); rwa [BitVec.add_assoc] at h
+  have hD : CodeAt image (base + 0x4b8#64) rsD := by
+    have h := CodeAt.sub hc.sel 5 1 (by decide); rwa [BitVec.add_assoc] at h
+  have hst := symRun_reloc rsSymA rsIndepA hA s hpc (by simp [Result.obligs, rsSymA.res, Oblig.all])
+  set u := rsSymA.res.st.toState s _ with hu
+  have hupc : u.pc = base + 0x4b4#64 := by
+    simp only [hu, SymState.toState_pc, rsSymA.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
+  have hu5 : (u.getReg .x5 != 0#64) = decide (htLeafExtra ly = 1) := by
+    simp only [hu, SymState.toState_getReg, rsSymA.res, RegFile.get, E.eval, BinOp.eval, hx8]
+    exact rs_leaf ly hly
+  have hru : RegsPreserved [.x5] s u := SymState.regsPreserved (by decide) s _
+  have hmu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have hstC := symRun_reloc rsSymC rsIndepC hC u hupc (by simp [Result.obligs, rsSymC.res, Oblig.all])
+  set v := rsSymC.res.st.toState u _ with hv
+  have hrv : RegsPreserved [.x5] s v :=
+    hru.trans (SymState.regsPreserved (clob := [.x5]) (by decide) u _) (fun _ h => h) (fun _ h => h)
+  have hmv : ∀ a, v.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (hmu a)
+  by_cases he : htLeafExtra ly = 1
+  · refine ⟨v, _, by decide, hst.trans hstC, ?_, hrv, hmv⟩
+    rw [if_pos he]
+    simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_true, ↓reduceIte]
+    exact bv_reloc_off base _ _ _ rfl
+  · have hvpc : v.pc = base + 0x4b8#64 := by
+      simp only [hv, SymState.toState_pc, rsSymC.res, E.eval, BinOp.eval, CmpOp.eval, hu5, he, decide_false,
+        Bool.false_eq_true, ↓reduceIte]
+      exact bv_reloc_off base _ _ _ rfl
+    have hstD := symRun_reloc rsSymD rsIndepD hD v hvpc (by simp [Result.obligs, rsSymD.res, Oblig.all])
+    refine ⟨_, _, by decide, (hst.trans hstC).trans hstD, ?_,
+      hrv.trans (SymState.regsPreserved (clob := [.x5]) (by decide) v _) (fun _ h => h) (fun _ h => h),
+      fun a => (SymState.memEq_of_nil rfl v _ a).trans (hmv a)⟩
+    rw [if_neg he]
+    simp only [SymState.toState_pc, rsSymD.res, E.eval, BitVec.sub_eq_add_neg base]
+    exact bv_reloc_off base _ _ _ rfl
+
+private def rscA  : List (BitVec 32) := CODE_VF_rep_sel_climb.take 2
+private def rscB  : List (BitVec 32) := (CODE_VF_rep_sel_climb.drop 2).take 2
+private def rscE0 : List (BitVec 32) := (CODE_VF_rep_sel_climb.drop 4).take 1
+private def rscE1 : List (BitVec 32) := (CODE_VF_rep_sel_climb.drop 5).take 1
+private def rscC  : List (BitVec 32) := (CODE_VF_rep_sel_climb.drop 6).take 2
+private def rscE2 : List (BitVec 32) := (CODE_VF_rep_sel_climb.drop 8).take 1
+shrincs_block rscSymA  := symRun {} rscA  0x1000#64 4
+shrincs_block rscSymB  := symRun {} rscB  0x1000#64 4
+shrincs_block rscSymE0 := symRun {} rscE0 0x1000#64 3
+shrincs_block rscSymE1 := symRun {} rscE1 0x1000#64 3
+shrincs_block rscSymC  := symRun {} rscC  0x1000#64 4
+shrincs_block rscSymE2 := symRun {} rscE2 0x1000#64 3
+private theorem rscIndepA  : allPcIndep rscA  = true := rfl
+private theorem rscIndepB  : allPcIndep rscB  = true := rfl
+private theorem rscIndepE0 : allPcIndep rscE0 = true := rfl
+private theorem rscIndepE1 : allPcIndep rscE1 = true := rfl
+private theorem rscIndepC  : allPcIndep rscC  = true := rfl
+private theorem rscIndepE2 : allPcIndep rscE2 = true := rfl
+
+/-- `rep_sel_climb` (`CODE_VF_rep_sel_climb` at `base + 0x63c#64`): dispatches `htNodeExtra ly k ∈ {0, 1, 2}`
+    to `hout_nodem` (`e=0`), `rep_nodem` (`e=1`), or `rep_nodem2` (`e=2`) in exactly 5 steps. -/
+theorem repSelClimb_spec {image : Image} {base : Word} (hc : HvRepCode image base) (ly k : Nat)
     (hly : ly < 4) (hk : k < htClimbN ly) (s : MachineState)
-    (hpc : s.pc = base + 0x4a4#64)
+    (hpc : s.pc = base + 0x63c#64)
     (hx8 : s.getReg .x8 = BitVec.ofNat 64 ly)
     (hx26 : s.getReg .x26 = BitVec.ofNat 64 k) :
-    ∃ t : MachineState, ∃ n, n ≤ 4 ∧ Steps image s n n t ∧
-      t.pc = (if htNodeExtra ly k = 1 then base + 0x4bc#64 else base + 0x9c8#64) ∧
+    ∃ t : MachineState, Steps image s 5 5 t ∧
+      t.pc = (if htNodeExtra ly k = 2 then base + 0x5ac#64
+              else if htNodeExtra ly k = 1 then base + 0x4bc#64
+              else base - 0x12d4#64) ∧
       RegsPreserved [.x5] s t ∧ (∀ a, t.getMem a = s.getMem a) := by
   have hk9 : k < 9 := lt_of_lt_of_le hk (by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;> decide)
-  have hA : CodeAt image (base + 0x4a4#64) rsA := by simpa [rsA] using CodeAt.sub hc.sel 0 3 (by decide)
-  have hB : CodeAt image (base + 0x4b0#64) rsB := by
-    have h := CodeAt.sub hc.sel 3 1 (by decide); rwa [BitVec.add_assoc] at h
-  have hstA := symRun_reloc rsSymA rsIndepA hA s hpc (by simp [Result.obligs, rsSymA.res, Oblig.all])
-  set u := rsSymA.res.st.toState s _ with hu
+  have hA : CodeAt image (base + 0x63c#64) rscA := by simpa [rscA] using CodeAt.sub hc.selClimb 0 2 (by decide)
+  have hB : CodeAt image (base + 0x644#64) rscB := by
+    have h := CodeAt.sub hc.selClimb 2 2 (by decide); rwa [BitVec.add_assoc] at h
+  have hE0 : CodeAt image (base + 0x64c#64) rscE0 := by
+    have h := CodeAt.sub hc.selClimb 4 1 (by decide); rwa [BitVec.add_assoc] at h
+  have hE1 : CodeAt image (base + 0x650#64) rscE1 := by
+    have h := CodeAt.sub hc.selClimb 5 1 (by decide); rwa [BitVec.add_assoc] at h
+  have hC : CodeAt image (base + 0x654#64) rscC := by
+    have h := CodeAt.sub hc.selClimb 6 2 (by decide); rwa [BitVec.add_assoc] at h
+  have hE2 : CodeAt image (base + 0x65c#64) rscE2 := by
+    have h := CodeAt.sub hc.selClimb 8 1 (by decide); rwa [BitVec.add_assoc] at h
+  have hstA := symRun_reloc rscSymA rscIndepA hA s hpc (by simp [Result.obligs, rscSymA.res, Oblig.all])
+  set u := rscSymA.res.st.toState s _ with hu
   have hru : RegsPreserved [.x5] s u := SymState.regsPreserved (by decide) s _
   have hmu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hcmp : (BitVec.ofNat 64 k).ult ((BitVec.ofNat 64 ly &&& 1#64) + 5#64) = decide (htNodeExtra ly k = 1) :=
-    rs_node ly hly k hk9 hk
-  by_cases he : htNodeExtra ly k = 1
-  · refine ⟨u, 3, by decide, Steps.of_eq hstA rfl rfl, ?_, hru, hmu⟩
-    rw [if_pos he]
-    simp only [hu, SymState.toState_pc, rsSymA.res, E.eval, BinOp.eval, CmpOp.eval, hx8, hx26, hcmp, he,
-      decide_true, ↓reduceIte]
-    exact bv_reloc_off base _ _ _ rfl
-  · have hupc : u.pc = base + 0x4b0#64 := by
-      simp only [hu, SymState.toState_pc, rsSymA.res, E.eval, BinOp.eval, CmpOp.eval, hx8, hx26, hcmp, he,
-        decide_false, Bool.false_eq_true, ↓reduceIte]
+  by_cases h3 : ly = 3
+  · subst h3
+    have hupc : u.pc = base + 0x644#64 := by
+      simp only [hu, SymState.toState_pc, rscSymA.res, E.eval, BinOp.eval, CmpOp.eval, hx8]
       exact bv_reloc_off base _ _ _ rfl
-    have hstB := symRun_reloc rsSymB rsIndepB hB u hupc (by simp [Result.obligs, rsSymB.res, Oblig.all])
-    set t := rsSymB.res.st.toState u _ with ht
-    refine ⟨t, 4, le_rfl, Steps.of_eq (hstA.trans hstB) rfl rfl, ?_,
-      hru.trans (SymState.regsPreserved (clob := [.x5]) (by decide) u _) (fun _ h => h) (fun _ h => h),
-      fun a => (SymState.memEq_of_nil rfl u _ a).trans (hmu a)⟩
-    rw [if_neg he]
-    simp only [ht, SymState.toState_pc, rsSymB.res, E.eval]
-    exact bv_reloc_off base _ _ _ rfl
+    have hstB := symRun_reloc rscSymB rscIndepB hB u hupc (by simp [Result.obligs, rscSymB.res, Oblig.all])
+    set v := rscSymB.res.st.toState u _ with hv
+    have hrv : RegsPreserved [.x5] s v :=
+      hru.trans (SymState.regsPreserved (by decide) u _) (fun _ h => h) (fun _ h => h)
+    have hmv : ∀ a, v.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (hmu a)
+    by_cases hk8 : k = 8
+    · subst hk8
+      have hvpc : v.pc = base + 0x64c#64 := by
+        simp only [hv, SymState.toState_pc, rscSymB.res, E.eval, BinOp.eval, CmpOp.eval,
+          hru .x26 (by decide), hx26]
+        exact bv_reloc_off base _ _ _ rfl
+      have hstE0 := symRun_reloc rscSymE0 rscIndepE0 hE0 v hvpc (by simp [Result.obligs, rscSymE0.res, Oblig.all])
+      refine ⟨_, Steps.of_eq ((hstA.trans hstB).trans hstE0) (by decide) (by decide), ?_,
+        hrv.trans (SymState.regsPreserved (clob := [.x5]) (by decide) v _) (fun _ h => h) (fun _ h => h),
+        fun a => (SymState.memEq_of_nil rfl v _ a).trans (hmv a)⟩
+      simp only [htNodeExtra, show ¬(3 < 2) by decide, show (3 : Nat) ≠ 2 by decide, show ¬(8 < 8) by decide,
+        ↓reduceIte, show (0 : Nat) ≠ 2 by decide, show (0 : Nat) ≠ 1 by decide]
+      simp only [SymState.toState_pc, rscSymE0.res, E.eval, BitVec.sub_eq_add_neg base]
+      exact bv_reloc_off base _ _ _ rfl
+    · have hne8 : (BitVec.ofNat 64 k + 18446744073709551608#64 != 0#64) = true := by
+        have hlt : k < 8 := by omega
+        rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 by omega) with
+          rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+      have hvpc : v.pc = base + 0x650#64 := by
+        simp only [hv, SymState.toState_pc, rscSymB.res, E.eval, BinOp.eval, CmpOp.eval,
+          hru .x26 (by decide), hx26, hne8, ↓reduceIte]
+        exact bv_reloc_off base _ _ _ rfl
+      have hstE1 := symRun_reloc rscSymE1 rscIndepE1 hE1 v hvpc (by simp [Result.obligs, rscSymE1.res, Oblig.all])
+      refine ⟨_, Steps.of_eq ((hstA.trans hstB).trans hstE1) (by decide) (by decide), ?_,
+        hrv.trans (SymState.regsPreserved (clob := [.x5]) (by decide) v _) (fun _ h => h) (fun _ h => h),
+        fun a => (SymState.memEq_of_nil rfl v _ a).trans (hmv a)⟩
+      have hex : htNodeExtra 3 k = 1 := by unfold htNodeExtra; simp [show k < 8 by omega]
+      rw [hex]; simp only [show (1 : Nat) ≠ 2 by decide, ↓reduceIte]
+      simp only [SymState.toState_pc, rscSymE1.res, E.eval]
+      exact bv_reloc_off base _ _ _ rfl
+  · have hne3 : (BitVec.ofNat 64 ly + 18446744073709551613#64 != 0#64) = true := by
+      rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> decide
+    have hupc : u.pc = base + 0x654#64 := by
+      simp only [hu, SymState.toState_pc, rscSymA.res, E.eval, BinOp.eval, CmpOp.eval, hx8, hne3, ↓reduceIte]
+      exact bv_reloc_off base _ _ _ rfl
+    have hstC := symRun_reloc rscSymC rscIndepC hC u hupc (by simp [Result.obligs, rscSymC.res, Oblig.all])
+    set v := rscSymC.res.st.toState u _ with hv
+    have hrv : RegsPreserved [.x5] s v :=
+      hru.trans (SymState.regsPreserved (by decide) u _) (fun _ h => h) (fun _ h => h)
+    have hmv : ∀ a, v.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (hmu a)
+    have hult : (BitVec.ofNat 64 k).ult 4#64 = decide (k < 4) := by
+      rw [bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (4#64 : Word).toNat = 4 from rfl]
+    by_cases hk4 : k < 4
+    · have hvpc : v.pc = base + 0x650#64 := by
+        simp only [hv, SymState.toState_pc, rscSymC.res, E.eval, BinOp.eval, CmpOp.eval,
+          hru .x26 (by decide), hx26, hult, hk4, decide_true, ↓reduceIte]
+        exact bv_reloc_off base _ _ _ rfl
+      have hstE1 := symRun_reloc rscSymE1 rscIndepE1 hE1 v hvpc (by simp [Result.obligs, rscSymE1.res, Oblig.all])
+      refine ⟨_, Steps.of_eq ((hstA.trans hstC).trans hstE1) (by decide) (by decide), ?_,
+        hrv.trans (SymState.regsPreserved (clob := [.x5]) (by decide) v _) (fun _ h => h) (fun _ h => h),
+        fun a => (SymState.memEq_of_nil rfl v _ a).trans (hmv a)⟩
+      have hex : htNodeExtra ly k = 1 := by
+        rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;> (unfold htNodeExtra; simp [hk4])
+      rw [hex]; simp only [show (1 : Nat) ≠ 2 by decide, ↓reduceIte]
+      simp only [SymState.toState_pc, rscSymE1.res, E.eval]
+      exact bv_reloc_off base _ _ _ rfl
+    · have hvpc : v.pc = base + 0x65c#64 := by
+        simp only [hv, SymState.toState_pc, rscSymC.res, E.eval, BinOp.eval, CmpOp.eval,
+          hru .x26 (by decide), hx26, hult, hk4, decide_false, Bool.false_eq_true, ↓reduceIte]
+        exact bv_reloc_off base _ _ _ rfl
+      have hstE2 := symRun_reloc rscSymE2 rscIndepE2 hE2 v hvpc (by simp [Result.obligs, rscSymE2.res, Oblig.all])
+      refine ⟨_, Steps.of_eq ((hstA.trans hstC).trans hstE2) (by decide) (by decide), ?_,
+        hrv.trans (SymState.regsPreserved (clob := [.x5]) (by decide) v _) (fun _ h => h) (fun _ h => h),
+        fun a => (SymState.memEq_of_nil rfl v _ a).trans (hmv a)⟩
+      have hex : htNodeExtra ly k = 2 := by
+        rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 by omega) with rfl | rfl | rfl <;>
+          (simp [htClimbN, htHeight] at hk; unfold htNodeExtra; simp [hk4, show k < 9 by omega, hk])
+      rw [hex]; simp only [↓reduceIte]
+      simp only [SymState.toState_pc, rscSymE2.res, E.eval]
+      exact bv_reloc_off base _ _ _ rfl
 
-/-- Auth node list used by `htVerifyClimbM` in `verifyHtLayerM` for layer `ly ∈ 0..3` (`b_omit_top = 1`). -/
-def htAuthList (p : ParsedSig) (auth0 : Node) (ly : Nat) : List Node :=
-  auth0 :: sliceMerkle p (htMerkleOff ly) (htHeight ly - 2)
+/-- Auth node list used by `htVerifyClimbM` in `verifyHtLayerM` for layer `ly ∈ 0..3`. -/
+def htAuthList (p : ParsedSig) (auth0 authTop : Node) (ly : Nat) : List Node :=
+  if ly < 3 then auth0 :: sliceMerkle p (htMerkleOff ly) (htHeight ly - 2)
+  else auth0 :: sliceMerkle p (htMerkleOff 3) 7 ++ [authTop]
 
-theorem htAuthList_getD_0 (p : ParsedSig) (auth0 : Node) (ly : Nat) :
-    (htAuthList p auth0 ly).getD 0 0 = auth0 := rfl
+theorem htAuthList_getD_0 (p : ParsedSig) (auth0 authTop : Node) (ly : Nat) :
+    (htAuthList p auth0 authTop ly).getD 0 0 = auth0 := by
+  unfold htAuthList; split_ifs <;> rfl
 
-theorem htAuthList_getD_mid (p : ParsedSig) (auth0 : Node) {ly k : Nat}
-    (hly : ly < 4) (hk0 : 0 < k) (hk : k < htClimbN ly) :
-    (htAuthList p auth0 ly).getD k 0 =
+theorem htAuthList_getD_top3 (p : ParsedSig) (auth0 authTop : Node) :
+    (htAuthList p auth0 authTop 3).getD 8 0 = authTop := by
+  unfold htAuthList
+  rw [if_neg (by decide)]
+  have hlen : (sliceMerkle p (htMerkleOff 3) 7).length = 7 := by simp [sliceMerkle]
+  rw [List.getD_eq_getElem?_getD]
+  change (sliceMerkle p (htMerkleOff 3) 7 ++ [authTop])[7]?.getD 0 = authTop
+  rw [List.getElem?_append_right (by omega), hlen, Nat.sub_self]; rfl
+
+theorem htAuthList_getD_mid (p : ParsedSig) (auth0 authTop : Node) {ly k : Nat}
+    (hly : ly < 4) (hk0 : 0 < k) (hk : k < htClimbN ly) (hnotTop : ¬(ly = 3 ∧ k = 8)) :
+    (htAuthList p auth0 authTop ly).getD k 0 =
       p.merkle ⟨htMerkleOff ly + (k - 1), by
         rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
-          (simp [htClimbN, htHeight, htMerkleOff, N_MERKLE_UNCARRY] at hk ⊢; omega)⟩ := by
-  have hk_sub : k - 1 < htHeight ly - 2 := by
+          (simp [htClimbN, htHeight, htMerkleOff, N_MERKLE_UNCARRY] at hk hnotTop ⊢; omega)⟩ := by
+  have hk_sub : k - 1 < (if ly < 3 then htHeight ly - 2 else 7) := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      (simp [htClimbN, htHeight] at hk ⊢; omega)
+      (simp [htClimbN, htHeight] at hk hnotTop ⊢; omega)
   have hidx : htMerkleOff ly + (k - 1) < N_MERKLE_UNCARRY := by
     rcases (show ly = 0 ∨ ly = 1 ∨ ly = 2 ∨ ly = 3 by omega) with rfl | rfl | rfl | rfl <;>
-      (simp [htClimbN, htHeight, htMerkleOff, N_MERKLE_UNCARRY] at hk ⊢; omega)
+      (simp [htClimbN, htHeight, htMerkleOff, N_MERKLE_UNCARRY] at hk hnotTop ⊢; omega)
   unfold htAuthList
-  rw [List.getD_eq_getElem?_getD]
-  cases k with
-  | zero => omega
-  | succ j =>
-    have hj : j < htHeight ly - 2 := by simpa using hk_sub
-    rw [Nat.add_sub_cancel] at hidx
-    simp only [List.getElem?_cons_succ, Nat.add_sub_cancel, sliceMerkle,
-      List.getElem?_map, List.getElem?_range hj, Option.map_some, Option.getD_some, dif_pos hidx]
+  by_cases h3 : ly < 3
+  · rw [if_pos h3, List.getD_eq_getElem?_getD]
+    cases k with
+    | zero => omega
+    | succ j =>
+      have hj : j < htHeight ly - 2 := by simpa [h3] using hk_sub
+      rw [Nat.add_sub_cancel] at hidx
+      simp only [List.getElem?_cons_succ, Nat.add_sub_cancel, sliceMerkle,
+        List.getElem?_map, List.getElem?_range hj, Option.map_some, Option.getD_some, dif_pos hidx]
+  · have hly3 : ly = 3 := by omega
+    subst hly3
+    rw [if_neg h3, List.getD_eq_getElem?_getD]
+    cases k with
+    | zero => omega
+    | succ j =>
+      have hj7 : j < 7 := by simpa [h3] using hk_sub
+      have hlen7 : (sliceMerkle p (htMerkleOff 3) 7).length = 7 := by simp [sliceMerkle]
+      rw [Nat.add_sub_cancel] at hidx
+      change ((sliceMerkle p (htMerkleOff 3) 7 ++ [authTop])[j]?).getD 0 = _
+      rw [List.getElem?_append_left (by omega)]
+      simp only [Nat.add_sub_cancel, sliceMerkle, List.getElem?_map, List.getElem?_range hj7,
+        Option.map_some, Option.getD_some, dif_pos hidx]
 
 end ShrincsGolfCandidate.M167_2832.Machine.VfHtVerifyHelpers

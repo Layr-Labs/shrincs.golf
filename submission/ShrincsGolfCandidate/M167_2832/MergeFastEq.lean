@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.M167_2832.MergeTable
 /-!
 # The fast program computes the pair recursion of `MergeStep` (`MergeFastEq.lean`)
 
-`pairStateJ q` is `MergeStep.stateJ JM q` and `pairValJ q` its root value. `runPairJ_eq`: `runPairJ q = pairValJ q` for `q ≤ 20`.
+`pairStateJ q` is `MergeStep.stateJ JM q` and `pairValJ q` its root value. `runPairJ_eq`: `runPairJ q = pairValJ q` for `q ≤ 22`.
 Most lemmas are copied from `PairDPFastReplay.lean` (contest entry #612).
 -/
 
@@ -850,7 +850,7 @@ theorem sum_triple_by_diag {m1 m2 c : Nat} (F : Nat → Nat → Nat → Nat) (G 
     exact ⟨j - v1 - v2, Finset.mem_range.mpr (by omega), by omega⟩
   · intro jc _; rw [show v1 + v2 + jc - v1 - v2 = jc by omega]
 
-theorem stepV1UpOpt_get {q : Nat} (hq : q ≤ 20) {st : PairState} {stF : PairStateFast}
+theorem stepV1UpOpt_get {q : Nat} (hq : q ≤ 22) {st : PairState} {stF : PairStateFast}
     (hrel : StateRel q st stF) {z m1 dm : Nat} (hz : z ≤ q)
     (hm1 : m1 ≤ min z MCAP) (hdm : dm ≤ min z MCAP - m1) :
     listGetN (listGet [] (listGet [] (stepV1UpOpt q (buildEsLayers stF.vs q) (buildE2Layers stF.v2 q)) z) m1) dm =
@@ -1522,7 +1522,7 @@ theorem evalS2OptMid_eq {q : Nat} (hq : q ≤ Q_PAIR)
   dsimp only
   rw [hS, hI, hII]
 
-theorem stepPairOpt_rel {q : Nat} (hq : q ≤ 20)
+theorem stepPairOpt_rel {q : Nat} (hq : q ≤ 22)
     {st : PairState} {stF : PairStateFast} (hrel : StateRel q st stF) :
     StateRel q (stepJ JM q false st) (stepPairOpt q stF) := by
   refine ⟨by simp [stepPairOpt, unpackCkpt, stepCkpt, stepVsOpt], ?_, ?_,
@@ -1591,7 +1591,7 @@ theorem stepPairOpt_rel {q : Nat} (hq : q ≤ 20)
           listGetN_map_range ((if z2 = z1 then m1 else min z2 MCAP) + 1) _ (by split_ifs <;> omega)]
       exact evalS2OptMid_eq (hq.trans (by decide)) hrel (by omega) (by omega) (by omega)
 
-theorem iterMidOpt_rel {q : Nat} (hq : q ≤ 20) :
+theorem iterMidOpt_rel {q : Nat} (hq : q ≤ 22) :
     ∀ k ≤ 10, StateRel q (pairStateJ q k) (iterMidOpt q k (initPairStateFast q)) := by
   intro k; induction k with
   | zero => intro _; exact initPairState_rel_opt q
@@ -1996,7 +1996,7 @@ theorem step0AndRootOpt_eq {q : Nat} (hq : q ≤ Q_PAIR)
   rw [hsame, hdiff_eval]
 
 
-theorem runPairJ_eq {q : Nat} (hq : q ≤ 20) : runPairJ q = pairValJ q := by
+theorem runPairJ_eq {q : Nat} (hq : q ≤ 22) : runPairJ q = pairValJ q := by
   have h11 : pairStateJ q 11 = stepPairDef q true (pairStateJ q 10) := rfl
   unfold pairValJ
   rw [h11]

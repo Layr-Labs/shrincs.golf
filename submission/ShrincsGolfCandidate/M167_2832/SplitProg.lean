@@ -9,7 +9,7 @@ import ShrincsGolfCandidate.M167_2832.SplitData
 This file has few imports, so that the kernel runs on it need little memory.
 -/
 
-set_option exponentiation.threshold 100000
+set_option exponentiation.threshold 3000
 
 namespace ShrincsGolfCandidate.M167_2832.SplitDP
 
@@ -58,7 +58,7 @@ noncomputable def pick (l : List (List ℕ)) : List ℕ := List.rec (motive := f
   (fun a _ ih j => nth 0 a (cond (Nat.ble j 7) j 7) :: ih (Nat.succ j)) l 0
 
 /-- Packed list. -/
-noncomputable def packL (l : List ℕ) : ℕ := List.rec 0 (fun a _ ih => Nat.add a (Nat.mul (Nat.pow 2 328) ih)) l
+noncomputable def packL (l : List ℕ) : ℕ := List.rec 0 (fun a _ ih => Nat.add a (Nat.mul (Nat.pow 2 320) ih)) l
 
 /-- Constants of the rounding step. -/
 structure Cst where
@@ -91,7 +91,7 @@ noncomputable def iter (c : Cst) (q : ℕ) (K K2 : List (List (List ℕ))) (k : 
     (fun _ ih X D => loop c q K K2 ih (Nat.succ q) X D [] []) n
 
 noncomputable def fin (q : ℕ) (bin : List ℕ) (X : List (List ℕ)) : ℕ :=
-  cd (dot bin (mp (fun x => Nat.mod x (Nat.pow 2 328)) (pick X)) 0) (4 * q)
+  cd (dot bin (mp (fun x => Nat.mod x (Nat.pow 2 320)) (pick X)) 0) (4 * q)
 
 /-- Ten middle rounds, then round 0, then the start nibble. -/
 noncomputable def runF (c : Cst) (q : ℕ) (KM K0 K2M K20 : List (List (List ℕ))) (bin : List ℕ) (X D : List (List ℕ)) : ℕ :=
@@ -106,13 +106,13 @@ open SplitFast SplitDP SplitData
 /-- Constants of the rounding step at load `q`. -/
 noncomputable def cst (q : ℕ) : Cst where
   sh := Nat.pow 2 (77 + 4 * q)
-  rn := packL (mp (fun _ => Nat.sub (Nat.pow 2 (77 + 4 * q)) 1) (List.range 1171))
-  ms := packL (mp (fun _ => Nat.sub (Nat.pow 2 (328 - (77 + 4 * q))) 1) (List.range 1171))
-  lw := Nat.pow (Nat.pow 2 328) 1171
-  lo := Nat.pow (Nat.pow 2 328) 528
-  ex := packL (List.drop 1171 eL)
-  rx := packL (mp (fun _ => Nat.sub (Nat.pow 2 32) 1) (List.range 528))
-  mx := packL (mp (fun _ => Nat.sub (Nat.pow 2 296) 1) (List.range 528))
+  rn := packL (mp (fun _ => Nat.sub (Nat.pow 2 (77 + 4 * q)) 1) (List.range 480))
+  ms := packL (mp (fun _ => Nat.sub (Nat.pow 2 (320 - (77 + 4 * q))) 1) (List.range 480))
+  lw := Nat.pow (Nat.pow 2 320) 480
+  lo := Nat.pow (Nat.pow 2 320) 220
+  ex := packL (List.drop 480 eL)
+  rx := packL (mp (fun _ => Nat.sub (Nat.pow 2 32) 1) (List.range 220))
+  mx := packL (mp (fun _ => Nat.sub (Nat.pow 2 288) 1) (List.range 220))
 
 noncomputable def bin (q : ℕ) : List ℕ := mp (fun n => Nat.mul (Nat.choose q n) (Nat.pow 15 (Nat.sub q n))) (List.range (Nat.succ q))
 
@@ -128,7 +128,7 @@ noncomputable def force3 {β : Type} : List (List (List ℕ)) → (List (List (L
 noncomputable def ful (q : ℕ) (T : List (List (List ℕ))) : List (List (List ℕ)) :=
   mp (fun z => mp (fun m => cond (Nat.beq m 7)
       (mp (fun j => Nat.mul (Nat.mul (Nat.choose z j) (Nat.pow 15 (Nat.sub z j)))
-        (Nat.mul (Nat.pow 2 77) (Nat.pow (Nat.pow 2 328) 528))) (List.range (Nat.succ z)))
+        (Nat.mul (Nat.pow 2 77) (Nat.pow (Nat.pow 2 320) 220))) (List.range (Nat.succ z)))
       (mp (fun j => nth 0 (nth [] (nth [] T z) m) j) (List.range (Nat.succ z))))
     (List.range (cond (Nat.ble z 7) (Nat.succ z) 8))) (List.range (Nat.succ q))
 

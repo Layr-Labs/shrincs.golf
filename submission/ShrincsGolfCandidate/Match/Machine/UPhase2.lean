@@ -708,7 +708,7 @@ theorem hS_run (s : MachineState) (hpc : s.pc = uhP 11) (H F tb : Nat) (h19 : s.
   · rw [← cM a, ← dM a, ← eM a]; exact SymState.memEq_of_nil rfl w _ a
 
 /-- Back to `ms_pick`: s2 and s6 again. -/
-theorem hU_run (s : MachineState) (hpc : s.pc = uhP 21) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps signImage s 3 3 t ∧ t.pc = ad SG_PC_ms_search 82 ∧ t.getReg .x18 = ub s 176 ∧
+theorem hU_run (s : MachineState) (hpc : s.pc = uhP 21) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps signImage s 3 3 t ∧ t.pc = ad (SG_PC_ms_search - 48#64) 82 ∧ t.getReg .x18 = ub s 176 ∧
     t.getReg .x22 = BitVec.ofNat 64 0x110000 ∧ RegsPreserved [.x18, .x22] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uh_steps 21 3 hU (by decide) s hpc ?_, by simp only [Result.toState_pc, hU.res, E.eval] <;> decide, ?_, by simp only [Result.toState_getReg, hU.res, RegFile.get, E.eval] <;> decide,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
@@ -719,7 +719,7 @@ theorem hU_run (s : MachineState) (hpc : s.pc = uhP 21) (h27 : s.getReg .x27 = B
 
 /-- Half-steps of the root, then `ms_kids` for both bases. -/
 theorem bA_run (s : MachineState) (hpc : s.pc = u2P 0) (st : Nat) (hst : st < 2 ^ 17) (h22 : s.getReg .x22 = BitVec.ofNat 64 0x110000) (hm : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 8)) = BitVec.ofNat 64 st) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad SG_PC_ms_search 366 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad (SG_PC_ms_search - 48#64) 366 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
       t.getReg .x22 = BitVec.ofNat 64 (st / 2) ∧ t.getReg .x10 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧ t.getReg .x11 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧
       RegsPreserved [.x1, .x5, .x10, .x11, .x22, .x24, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e : s.getMem (s.getReg .x22 + 40#64) = BitVec.ofNat 64 st := by rw [h22, show BitVec.ofNat 64 0x110000 + 40#64 = BitVec.ofNat 64 (Tab.sa 1 + 8) by decide, hm]
@@ -939,7 +939,7 @@ theorem u2_all : ∀ r, r ∉ allClob → r ∉ u2Clob := by intro r; cases r <;
 theorem bud8 (R o n J : Nat) : 61 + (30 * R + 10 * o + 60 * n + 1 + J + 82) ≤ 160 + 30 * R + 10 * o + J + 60 * n := by omega
 
 /-- **The second phase.** -/
-theorem u2Spec : U2Spec signImage SG_PC_ms_search SG_PC_u2_root ufP := by
+theorem u2Spec : U2Spec signImage (SG_PC_ms_search - 48#64) SG_PC_u2_root ufP := by
   intro s T U c β N k n j st tl tr l r ul ur hpc hT hT' hF hU h4 f1 f2 f3 f4 hc e hA W fx hn hj hw hb hn1 hn2 hj2
   have g : GU T U := ⟨hT, hT', hU, f1, f2, f3, f4⟩
   have hB : UB = 0x4900 := rfl

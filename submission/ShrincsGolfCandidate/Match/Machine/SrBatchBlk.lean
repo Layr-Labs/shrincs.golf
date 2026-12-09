@@ -13,6 +13,10 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 set_option maxRecDepth 8000
 
+/-- V9-A virtual 361-word `CODE_ms_search`: `CODE_ms_go[4..15]` followed by the 349-word `S2769.Machine.CODE_ms_search`.
+Its interior indices `[14..345]` stay at the exact same word offsets `14..345` as V8. -/
+def CODE_ms_search : List (BitVec 32) := S2769.Machine.CODE_ms_go.drop 4 ++ S2769.Machine.CODE_ms_search
+
 abbrev bs (i n : Nat) : List (BitVec 32) := (CODE_ms_search.drop i).take n
 abbrev bm (i n : Nat) : List (BitVec 32) := (CODE_ms_mark.drop i).take n
 

@@ -327,11 +327,11 @@ theorem tail_spec (V : Env s0 pk gd p carry) {s : MachineState} (hF : Fr s0 s) {
 /-! ### Top-3 root check (`CODE_vf_try_top3`) -/
 
 def slt (i n : Nat) : List (BitVec 32) := (CODE_vf_try_top3.drop i).take n
-abbrev pct (i : Nat) : Word := BitVec.ofNat 64 (0x259c + 4 * i)
+abbrev pct (i : Nat) : Word := BitVec.ofNat 64 (0x2594 + 4 * i)
 
 theorem code_slt (i n : Nat) (h : i + n ≤ 41) : CodeAt verifyImage (pct i) (slt i n) := by
   have h1 := CodeAt.sub codeAt_VF_vf_try_top3 i n (by have : CODE_vf_try_top3.length = 41 := (by decide +kernel); omega)
-  rwa [show VF_PC_vf_try_top3 = BitVec.ofNat 64 0x259c from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_vf_try_top3 = BitVec.ofNat 64 0x2594 from rfl, bv_ofNat_add] at h1
 
 theorem stpt {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (slt i n) (pct i) 60 = some r) (h : i + n ≤ 41) (s : MachineState)
     (hpc : s.pc = pct i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_slt i n h) s hpc ho

@@ -67,8 +67,8 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     (hcb : CBuf cb) (hcs : CoefAt s cb cs) (hds : ∀ c, ds.getD c 0 < htW l) (hw : sv ≠ 0 → 0x2000 ≤ sv ∧ WDigs s ds (htL l))
     (i : Nat) (xs : List (Node × Node)) (t : MachineState) (hi : i < htL l) (I : LeafInv T F l tree lf sv cb s i xs t) (es : List Node)
     (hes : foldA l ≤ i → es = (xs.map Prod.fst).take (foldA l)) {r a b : Nat} (hR : Rt l i r a b) :
-    SimRun image t (oneChainM l tree lf cs ds es i) (566 + 2 * r + a * (htW l - 1)) (fun u y c => LeafInv T F l tree lf sv cb s (i + 1) (xs ++ [y]) u ∧
-      Cost c (785 + 2 * r + b * (htW l - 1)) (htW l - 1)) := by
+    SimRun image t (oneChainM l tree lf cs ds es i) (569 + 2 * r + a * (htW l - 1)) (fun u y c => LeafInv T F l tree lf sv cb s (i + 1) (xs ++ [y]) u ∧
+      Cost c (788 + 2 * r + b * (htW l - 1)) (htW l - 1)) := by
   obtain ⟨hL1, hL2, hW1, hW2, _⟩ := htL_bd hl
   have pre : FoldPre t l tree i es := fun h => by rw [hes h]; exact I.pre hl h
   have hFhi' := hFhi

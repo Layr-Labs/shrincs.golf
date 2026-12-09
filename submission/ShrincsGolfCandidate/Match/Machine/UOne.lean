@@ -878,6 +878,6 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
 
 /-- **One offer** in the sign program. -/
 theorem oneSpec_SG : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP :=
-  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
+  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWotsSG_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

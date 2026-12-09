@@ -123,7 +123,7 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
     SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3900, 0x3bd0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
-      (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45512 (htL l * (htW l - 1) + 2)) := by
+      (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45517 (htL l * (htW l - 1) + 2)) := by
   obtain ⟨S1, S2, S3, S4⟩ := C.still I.mem
   have hN := htN_bd C.hl
   obtain ⟨t1, a1, p1, r1, m1⟩ := trD_spec hT t hpc I.regs

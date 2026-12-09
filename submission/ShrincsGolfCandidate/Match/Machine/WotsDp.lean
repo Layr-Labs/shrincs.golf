@@ -19,7 +19,7 @@ set_option maxRecDepth 8000
 theorem buildDp_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
     (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
-    ∃ t k cyc, k ≤ 23100 ∧ cyc ≤ 23100 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
+    ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
   WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
 
 /-- A table for larger sums serves smaller ones: layers 0 and 2 (sums 442 and 445) share one table. -/
@@ -34,5 +34,14 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) :=
   WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
+
+/-- `CODE_SG_unrank_wots` (sign image, using shared `CODE_save`/`CODE_restore`). -/
+theorem unrankWotsSG_spec {image : Image} {b : Word} (hW : WotsAtSG image b) (s : MachineState) (hpc : s.pc = b + SG_WOTS_unrank_wots) (l rk : Nat) (m : Word)
+    (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
+    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
+    (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+      WDigs t (unrankWots l rk) (htL l) :=
+  WDp.unrank_run_sg hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
 
 end ShrincsGolfCandidate.S2769.Machine

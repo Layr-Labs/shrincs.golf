@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.S2769.Scheme
 set_option maxRecDepth 8000
 
 /-- `entryS`: 29 instructions, `ms_zstate` (3 for each of 12,288 words), `ms_ztab` (10 for each of 133,632 blocks). -/
-abbrev cIn : Nat := 1373213
+abbrev cIn : Nat := 1373215
 
 /-- The twin check does not depend on addresses. -/
 def twN (k : Nat) : Nat := Top.twC (msT k 0 0 0 0 fun _ => (0, 0)) (2 * tip0 k - 2) 2
@@ -48,7 +48,7 @@ theorem case_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) : k < 7
 
 /-- **All parts of one search, on its real table**, in the form of SrTop. `wAll_eq` splits `wAll`. -/
 theorem sum_ok {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (F tb hp : Nat) (x2 : Word) (inp : Nat → Node × Node) :
-    1373213 + 126 + wAll 206 t + Top.twC (msT k F tb hp x2 inp) (2 * (msT k F tb hp x2 inp).tip0 - 2) 2 + 74 * (msT k F tb hp x2 inp).tip0 + frC t + left k ≤ msCyc k := by
+    1373215 + 126 + wAll 206 t + Top.twC (msT k F tb hp x2 inp) (2 * (msT k F tb hp x2 inp).tip0 - 2) 2 + 74 * (msT k F tb hp x2 inp).tip0 + frC t + left k ≤ msCyc k := by
   obtain ⟨hk, rfl⟩ := case_tab h
   have := sum_tab k hk
   rwa [msSum, ← twC_eq k F tb hp x2 inp] at this

@@ -200,7 +200,7 @@ def MsFtsUSpec : Prop :=
 /-! ### One tree -/
 
 /-- Own cycles of the leaves of a tree, and all its blocks. -/
-def trCyc (l : Nat) : Nat := nGrps l * 214173 + 1000
+def trCyc (l : Nat) : Nat := nGrps l * 214193 + 1000
 def trBl (l : Nat) : Nat := nGrps l * (4 * (htL l * (htW l - 1) + 2) + 5) + (htShape l).hard
 
 /-- A leaf number or -1. The same as `optReg` (`S2795/Machine/TreeAll.lean`). -/
@@ -402,7 +402,7 @@ theorem hs_need : PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000 + (trCyc 0 + trCy
 /-- One attempt with its hash calls. -/
 def SG_TRY : Nat := 130 * BGS_BL + BGS_CYC + 130 * 6250000 + HS_CYC + 2000
 /-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 49200 + 80000 + 20000
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 45000 + 80000 + 20000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -43,7 +43,7 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
     rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by omega))]
 
 /-- [zK] The start-up decoder, from `0x1000` to `kg_start`: the state the old program started in (`sp = KG_SP69`, the table there). -/
-theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1949 1949 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1914 1914 u ∧
     u.pc = KG_PC_kg_start ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h3, h4⟩ := keygen_init sk

@@ -11,6 +11,12 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
+namespace FieldRun
+abbrev CODE_coefs : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.CODE_coefs
+abbrev CODE_poly_at : List (BitVec 32) := ShrincsGolfCandidate.S2769.Machine.CODE_poly_at
+abbrev FIELD_poly_at : BitVec 64 := ShrincsGolfCandidate.S2769.Machine.FIELD_poly_at
+end FieldRun
+
 /-! ### Arithmetic -/
 
 theorem sltu_toNat (x y : Word) : (if BitVec.ult x y = true then (1 : Word) else 0).toNat = if x.toNat < y.toNat then 1 else 0 := by

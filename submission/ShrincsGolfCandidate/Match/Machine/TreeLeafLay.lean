@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
+import ShrincsGolfCandidate.Match.Machine.SgSave
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
 
 /-!
@@ -47,8 +48,10 @@ def treeC4 : List (BitVec 32) := [
 /-- Field routines (`field.s`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b mulmodC
-  coefs : CodeAt image (b + FIELD_coefs) S2795.Machine.Img.CODE_coefs
-  poly_at : CodeAt image (b + FIELD_poly_at) S2795.Machine.Img.CODE_poly_at
+  coefs : CodeAt image (b + FIELD_coefs) CODE_coefs
+  poly_at : CodeAt image (b + FIELD_poly_at) CODE_poly_at
+  save : CodeAt image (b - 0x5d8#64) CODE_save
+  restore : CodeAt image (b + 0x210#64) CODE_restore
 
 /-- Entry points used by the tree routines. -/
 structure TreeEnt where

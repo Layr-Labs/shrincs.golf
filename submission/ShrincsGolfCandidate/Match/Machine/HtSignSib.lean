@@ -95,7 +95,7 @@ theorem coef_run {t : MachineState} {i : Nat} {dst : Word} (hi : i < 1000) (hF :
 theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 64) (hcs : CoefAt t 0x4700#64 co) :
     SimRun signImage t (htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co []) 39010 (fun u r c =>
       u.pc = hsP 74 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InMerkle r.1 ∧
-        Cost c 45510 (htL l * (htW l - 1) + 2)) := by
+        Cost c 45515 (htL l * (htW l - 1) + 2)) := by
   have hl : l < 4 := by omega
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hf8 := hF.f8

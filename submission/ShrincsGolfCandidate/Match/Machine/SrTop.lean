@@ -38,7 +38,7 @@ def tot : PSt → Nat
 /-- Own cycles of `m2_root`, the moves at the root and the return. -/
 def frC : Tr → Nat
   | .tip _ => 0
-  | .join _ _ l _ => 43 * l.cap + 72
+  | .join _ _ l _ => 43 * l.cap + 74
 
 /-- All that a phase may write. -/
 abbrev Wr (T : Tab) : List (Nat × Nat) := WrB T

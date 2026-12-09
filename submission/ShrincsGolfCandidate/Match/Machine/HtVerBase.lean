@@ -24,14 +24,14 @@ set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1f08 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1f00 + 4 * i)
 /-- The failing exit of `ht_verify`: the last instruction of `vf_try_top3`, one jump to the failing exit of `vf_start`. -/
-abbrev FAILT : Word := BitVec.ofNat 64 (0x259c + 4 * 40)
+abbrev FAILT : Word := BitVec.ofNat 64 (0x2594 + 4 * 40)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 228) : CodeAt verifyImage (pcv i) (sl i n) := by
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 228 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1f08 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1f00 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 228) (s : MachineState)

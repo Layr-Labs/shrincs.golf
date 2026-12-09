@@ -21,7 +21,7 @@ set_option linter.unusedSimpArgs false
 
 /-- Field routines in the sign image. -/
 theorem fieldSG : FieldAt signImage SG_PC_mulmod := by
-  refine ⟨?_, codeAt_SG_coefs, codeAt_SG_poly_at⟩
+  refine ⟨?_, codeAt_SG_coefs, codeAt_SG_poly_at, codeAt_SG_save, codeAt_SG_restore⟩
   have e : CODE_mulmod = mulmodC := by decide +kernel
   exact e ▸ codeAt_SG_mulmod
 
@@ -74,7 +74,7 @@ theorem open_run (s : MachineState) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3))) :
     SimRun signImage s (htLeafM 3 0 lf cs ds) 39009 (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
-      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.2.getD c 0)) ∧ Cost c 45509 926) := by
+      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.2.getD c 0)) ∧ Cost c 45514 926) := by
   obtain ⟨t, s1, p1, v10, v11, v12, v13, v14, v15, v16, r1, m1⟩ : ∃ t, Steps signImage s 9 9 t ∧ t.pc = SG_PC_ht_leaf ∧ t.getReg .x10 = 3#64 ∧ t.getReg .x11 = 0#64 ∧
       t.getReg .x12 = s.getReg .x10 ∧ t.getReg .x13 = s.getReg .x11 ∧ t.getReg .x14 = 22#64 ∧ t.getReg .x15 = 42#64 ∧ t.getReg .x16 = ADDR_COEF_B ∧
       RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a := by

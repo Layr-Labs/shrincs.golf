@@ -17,9 +17,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
--- The jump to the table generator, which does the first instruction of the program at its end and comes back to the second.
-shrincs_block tE := symRun {} (mC 0 1) (mP 0) 60
-shrincs_block t0 := symRun {} (mC 1 9) (mP 1) 60
+shrincs_block t0 := symRun {} (mC 0 9) (mP 0) 60
 shrincs_block t10 := symRun {} (mC 10 1) (mP 10) 60
 shrincs_block t11 := symRun {} (mC 11 13) (mP 11) 60
 shrincs_block t25 := symRun {} (mC 24 3) (mP 24) 60
@@ -141,7 +139,7 @@ theorem TA_lt {t3 : Scheme.Top} {i : Nat} (h : FitPair (htShape 3) t3.pair) : TA
 /-- Everything between the top tree and the salt. -/
 theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_MS) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
     (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
-    ∃ t k cyc, k ≤ 49200 ∧ cyc ≤ 49200 ∧ Steps signImage s k cyc t ∧ t.pc = mP 67 ∧ t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
+    ∃ t k cyc, k ≤ 45000 ∧ cyc ≤ 45000 ∧ Steps signImage s k cyc t ∧ t.pc = mP 67 ∧ t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
       t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 0xfffa70 := rfl

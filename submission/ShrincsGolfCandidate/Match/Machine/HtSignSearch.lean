@@ -116,7 +116,7 @@ theorem hit_run (s : MachineState) (hpc : s.pc = hsP 179) {l tree lf tgt rk : Na
   obtain ⟨t1, s1, p1, v1, v10, r1, m1⟩ := g7_run s hpc
   have k1 : ∀ r, r ∉ callerClob → t1.getReg r = s.getReg r := r1.mono (by decide)
   have g1 : GI t1 l tree lf tgt a b sp m := h.frame g (r1.mono (by decide)) fun x _ => m1 x
-  obtain ⟨t2, j2, c2, hj2, hc2, s2, ⟨p2, r2, m2⟩, d2⟩ := unrankWots_spec wotsAt_SG t1 p1 l rk m hl hrk g1.mt (by omega) (by rw [g1.x2]; omega)
+  obtain ⟨t2, j2, c2, hj2, hc2, s2, ⟨p2, r2, m2⟩, d2⟩ := unrankWotsSG_spec wotsAt_SG t1 p1 l rk m hl hrk g1.mt (by omega) (by rw [g1.x2]; omega)
     (by unfold MEMORY_BYTES; omega) g1.dp (by unfold StackOK MEMORY_BYTES; rw [g1.x2]; omega) (v10.trans h.x27) ((r1 _ (by decide)).trans h11) ((r1 _ (by decide)).trans h12)
   rw [v1, show hsP 181 &&& ~~~1#64 = hsP 181 by decide] at p2
   have m2' : MemEqOutside (gR sp) t1 t2 := m2.mono fun x hx => by

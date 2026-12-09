@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.SrBase
+import ShrincsGolfCandidate.Match.Machine.SrBatchBlk
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.SearchP
@@ -34,9 +35,9 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
-/-- `go`: the four detours of `ms_search`, 16 words before it. -/
+/-- `go`: the four detours of `ms_search`, 16 bytes (`4` words) before `b` (`b = PC_ms_search - 48#64`). -/
 structure SrAt (image : Image) (b : Word) : Prop where
-  go : CodeAt image (b - 64#64) CODE_ms_go
+  go : CodeAt image (b - 16#64) CODE_ms_go
   search : CodeAt image b CODE_ms_search
   base : CodeAt image (ad b 361) CODE_ms_base
   kids : CodeAt image (ad b 366) CODE_ms_kids
@@ -51,6 +52,8 @@ structure SrAt (image : Image) (b : Word) : Prop where
   read : CodeAt image (ad b 601) CODE_ms_read
   hout : CodeAt image (ad b 643) CODE_hout_nodem
   merge : CodeAt image (ad b 656) CODE_hash_merge_m
+  epi : CodeAt image (ad b 852) CODE_epi_ms
+  restore : CodeAt image (ad b 853) CODE_restore
 
 /-! ### The numbers of one call -/
 

@@ -91,7 +91,7 @@ theorem top_spec : TopSpec := by
   have lr5 := lr4.keep (r5.mono (by decide))
   obtain ⟨t6, s6, p6, v1'', w10, w11, w12, r6, m6⟩ := d2_run p5
   have lr6 := lr5.keep (r6.mono (by decide))
-  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (slotA (1 + htChainOff 3), slotA 133), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F)] s t6 := fun a ha => by
+  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (slotA (1 + htChainOff 3), slotA 133), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F)] s t6 := fun a ha => by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [m6, m5 a (by rng; omega), m4, m2 a (by rng; omega), m1]
   obtain ⟨t7, k, hk, s7, p7, P⟩ := path_run (H := 0x50000) (gp := gd.pos) hF hl4 (by decide) (by decide) (by decide) p6 lr6.x2 w10 (w11.trans lr5.x25) (w12.trans lr5.x23)

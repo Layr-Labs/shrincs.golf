@@ -12,23 +12,16 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red.Unsent4
 
-/-- Different leaves have different trees below. -/
-theorem sub_inj {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
+/-- Different leaves of layers 1 to 3 have different trees below. -/
+theorem sub_inj {w w' : WotsLeaf} (h0 : w.l.val ≠ 0) (h0' : w'.l.val ≠ 0) (h : w.sub = w'.sub) : w = w' := by
   unfold WotsLeaf.sub at h
+  rw [dif_neg h0, dif_neg h0'] at h
   obtain ⟨⟨l, hl⟩, t, f⟩ := w
   obtain ⟨⟨l', hl'⟩, t', f'⟩ := w'
-  dsimp only at h
-  obtain ⟨rfl, hb⟩ : l = l' ∧ WotsLeaf.below ⟨⟨l, hl⟩, t, f⟩ = WotsLeaf.below ⟨⟨l', hl'⟩, t', f'⟩ := by
-    by_cases h0 : l = 0 <;> by_cases h0' : l' = 0
-    · rw [dif_pos h0, dif_pos h0'] at h
-      injection h with e
-      exact ⟨h0.trans h0'.symm, Fin.mk.inj e⟩
-    · rw [dif_pos h0, dif_neg h0'] at h; cases h
-    · rw [dif_neg h0, dif_pos h0'] at h; cases h
-    · rw [dif_neg h0, dif_neg h0'] at h
-      injection h with e1 e2
-      obtain rfl : l = l' := by have := Fin.mk.inj e1; omega
-      exact ⟨rfl, Fin.mk.inj (eq_of_heq e2)⟩
+  dsimp only at h0 h0' h
+  injection h with e1 e2
+  obtain rfl : l = l' := by have := Fin.mk.inj e1; omega
+  have hb := Fin.mk.inj (eq_of_heq e2)
   have b1 := lt_of_lt_of_le f.isLt (htN_le_pow l hl)
   have b2 := lt_of_lt_of_le f'.isLt (htN_le_pow l hl)
   unfold WotsLeaf.below at hb
@@ -39,32 +32,35 @@ theorem sub_inj {w w' : WotsLeaf} (h : w.sub = w'.sub) : w = w' := by
   simp only [Nat.add_comm (_ * _), Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt b1, Nat.div_eq_of_lt b2, Nat.zero_add] at e4
   rw [Fin.ext e3, Fin.ext e4]
 
-theorem up_some {t : STree} {w : WotsLeaf} (h : t.up = some w) : w.sub = t := by
+theorem up_some {t : STree} {w : WotsLeaf} (h : t.up = some w) : w.l.val ≠ 0 ∧ w.sub = t := by
   unfold STree.up at h
   split_ifs at h with hx
   obtain rfl := Option.some.inj h
   exact hx.choose_spec
-theorem up_sub (w : WotsLeaf) : w.sub.up = some w := by
-  have hx : ∃ w' : WotsLeaf, w'.sub = w.sub := ⟨w, rfl⟩
+theorem up_sub {w : WotsLeaf} (h0 : w.l.val ≠ 0) : w.sub.up = some w := by
+  have hx : ∃ w' : WotsLeaf, w'.l.val ≠ 0 ∧ w'.sub = w.sub := ⟨w, h0, rfl⟩
   unfold STree.up
-  rw [dif_pos hx, sub_inj hx.choose_spec]
-/-- The top tree takes its first pair, as before. -/
+  rw [dif_pos hx, sub_inj hx.choose_spec.1 h0 hx.choose_spec.2]
+/-- The top tree and the few-time tops take their first pair, as before. -/
 theorem up_top : topTree.up = none := by
   by_contra h
   obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 h
-  have h1 := up_some hw
+  obtain ⟨h0, h1⟩ := up_some hw
   unfold WotsLeaf.sub topTree at h1
-  by_cases h0 : w.l.val = 0
-  · rw [dif_pos h0] at h1; cases h1
   rw [dif_neg h0] at h1
   injection h1 with e1 e2
   have e := congrArg Fin.val e1
   change w.l.val - 1 = 3 at e
   have := w.l.isLt
   omega
-/-- A few-time top hangs below its leaf of layer 0. -/
-theorem up_fts (pos : PosN) : (STree.fts pos).up = some (ftsLeaf pos) := by
-  rw [← ftsLeaf_sub]; exact up_sub _
+theorem up_fts (pos : PosN) : (STree.fts pos).up = none := by
+  by_contra h
+  obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 h
+  obtain ⟨h0, h1⟩ := up_some hw
+  unfold WotsLeaf.sub at h1
+  rw [dif_neg h0] at h1
+  cases h1
+
 section
 variable {v v' : CircuitVals} {f f' : TimeN → BitVec 256} {t t' : STree}
 
@@ -81,14 +77,14 @@ theorem callsOf_ok {q : Query} (h : q ∈ callsOf v f t) : (∃ c : NodeCall, c.
     exact .inl (PkB.srchCalls_ok hj)
   · rw [callsOf_some hu] at h
     rcases callsU_ok h with ⟨c, h1, h2, h3⟩ | ⟨a, b, h1⟩
-    · exact .inl ⟨c, h1, h2.trans (up_some hu), h3⟩
+    · exact .inl ⟨c, h1, h2.trans (up_some hu).2, h3⟩
     · exact .inr ⟨w, a, b, rfl, h1⟩
 theorem callsOf_tree {q : Query} (h : q ∈ callsOf v f t) (h' : q ∈ callsOf v' f' t') : t = t' := by
   rcases callsOf_ok h with ⟨c, hc, e, rfl⟩ | ⟨w, a, b, e, rfl⟩ <;> rcases callsOf_ok h' with ⟨d, hd, e', q'⟩ | ⟨w', a', b', e', q'⟩
   · rw [← e, ← e', PkACD.nodeCall_inj hc hd q'.symm]
   · exact absurd q' (node_ne_msg _ _ _ _)
   · exact absurd q' (node_ne_msg _ _ _ _)
-  · rw [← (up_some e), ← (up_some e'), (msgQ_inj q').1]
+  · rw [← (up_some e).2, ← (up_some e').2, (msgQ_inj q').1]
 theorem callsOf_site (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) : siteQuery s xs ∉ callsOf v f t := fun h => by
   rcases callsOf_ok h with ⟨c, hc, -, e⟩ | ⟨w, a, b, -, e⟩
   · exact PkACD.node_ne_site hc s xs hx e.symm
@@ -106,15 +102,11 @@ theorem callsOf_len (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) : (
   · rw [callsOf_none hu]; exact (PkB.search_len (ctxOf v t) t.shape t.height (stream f)).trans (PkB.hard_lt t).le
   · rw [callsOf_some hu]
     refine (callsU_len _ v _ w).trans ?_
+    obtain ⟨h0, -⟩ := up_some hu
     have e : ∀ l : Fin 4, (htShape l.val).cap + (htShape l.val).hard ≤ TIMES := by decide +kernel
     unfold WotsLeaf.sub
-    split
-    · show (ftsShape (posULog w.below)).cap + (ftsShape (posULog w.below)).hard ≤ TIMES
-      have h4 : 4 ≤ posULog w.below := Nat.le_add_right _ _
-      have h6 := posULog_le w.below
-      generalize posULog w.below = u at h4 h6 ⊢
-      interval_cases u <;> decide +kernel
-    · exact e ⟨w.l.val - 1, by omega⟩
+    rw [dif_neg h0]
+    exact e ⟨w.l.val - 1, by omega⟩
 /-- T1. A place depends on earlier answers only. -/
 theorem callsOf_dep {n : Nat} (h : ∀ i < n, stream f i = stream f' i) : (callsOf v f t)[n]? = (callsOf v f' t)[n]? := by
   rcases hu : t.up with _ | w
@@ -128,7 +120,7 @@ theorem chosenA_alone {c : NodeCall} (hk : c.Ok) {j : Nat} {x : VT} (hx : chosen
   · rw [callsOf_none hu] at hc; rw [pairA_none hu] at hx
     exact PkB.chosen_alone hk hx hc hv
   · rw [callsOf_some hu] at hc; rw [pairA_some hu] at hx
-    have ht := (up_some hu).symm
+    have ht := (up_some hu).2.symm
     exact chosen_aloneU hk ht (by unfold chosenU; rw [← ht]; exact hx) hc hv
 /-- T6. Every chosen node is the hash of what lies below it. -/
 theorem pairA_good (v : CircuitVals) {h : Hash} {p : VT × VT} (e : pairA f t = some p)
@@ -140,7 +132,7 @@ theorem pairA_good (v : CircuitVals) {h : Hash} {p : VT × VT} (e : pairA f t = 
       exact hh i q c hq hc e
   · rw [callsOf_some hu] at hh; rw [pairA_some hu] at e
     have g := pairU_good v e hh
-    rwa [(up_some hu)] at g
+    rwa [(up_some hu).2] at g
 end
 
 /-- The word of a leaf exists exactly when the search below it succeeds. -/

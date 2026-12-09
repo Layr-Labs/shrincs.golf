@@ -74,15 +74,6 @@ theorem search_real (v : CircuitVals) (p : HTPos) {l : Nat} (hl : l < 3) :
   rw [sub_succ p hl]
   rfl
 
-/-- **The signer's few-time search is `realU` of leaf 0**, on the honest owner tops. -/
-theorem search_realF (v : CircuitVals) (p : HTPos) :
-    fullU (upCtx (ftsCtx p.nat (ownerTops v (posFin p))) p.uLog 0 (htTree 0 p.nat) (p.leafAt 0)) (accU (skipOK 0) 0 (auth0CarryOf v (wotsLeafAt 0 p)))
-      (ftsShape p.uLog) p.uLog = realU (skipOK (wotsLeafAt 0 p).l.val) v (wotsLeafAt 0 p) := by
-  unfold realU ctxU
-  rw [sub_zero p, show (STree.fts (posFin p)).height = p.uLog from posULog_nat p,
-    show (STree.fts (posFin p)).shape = ftsShape p.uLog from congrArg ftsShape (posULog_nat p)]
-  rfl
-
 /-! ### Single calls -/
 
 section
@@ -90,6 +81,14 @@ variable (sk : SecretKey) (t : HTab) (base : Hash)
 
 theorem planted_prf (c : PrfCall) : planted sk t base (prfQuery (skSeedOf sk) c) = t (.prf c) := PlantU.planted_key sk t base (k := .prf c) rfl
 theorem planted_msg (m : Message) : planted sk t base (wirePrfMsg (skPrfOf sk) m) = t (.msg m) := PlantU.planted_key sk t base (k := .msg m) rfl
+
+/-- A counter that the signer asks for at layer 0, at the honest pair. -/
+theorem planted_wots {w : WotsLeaf} (h0 : w.l.val = 0) {c : Nat} {p : Node × Node} (hp : msgPair t.sr w = some p) (h : Reads w.l.val (t.raw w) c) :
+    planted sk t base (wotsQuery w c p.1 p.2) = shiftAns w.l (auth0CarryOf t.vals w) (t.raw w c) := by
+  have hc : c % 2 ^ 24 = c := Nat.mod_eq_of_lt (lt_of_lt_of_le h.1 ((by decide : ∀ l < 4, htMaxCtr l ≤ 2 ^ 24) _ w.l.isLt))
+  refine PlantU.planted_key sk t base (k := .wots w (S2795.Red.ctrN c)) ?_
+  dsimp only [keyLoc]
+  rw [show (S2795.Red.ctrN c).val = c from hc, if_pos ⟨h0, h⟩, hp]; rfl
 
 theorem planted_hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m) = base (wireHMsg r m) := by
   refine (plan sk).plant_none (fun k hk => ?_) base

@@ -36,10 +36,10 @@ theorem link_again {U : WordFn} (hU : ProgU U) : LinkU (againU U) where
       rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
       exact (one_up p l nds ..).le
 
-/-- The repeat is paid by the last call of `Tables.joint`, as in `tables_scheme`. -/
-theorem tables_again {S : SearchFn} {U UF : WordFn} (hS : Like S) (hU : ProgU U) (hF : ProgF UF) : Tables S (againU U) UF nums where
-  top := (tables_of hS hU hF).top
-  fts := fts_of hF
+/-- The repeat is paid by the last call of `Tables.joint`, as in `tables_askU`. -/
+theorem tables_again {S : SearchFn} {U : WordFn} (hS : Like S) (hU : ProgU U) : Tables S (againU U) nums where
+  top := (tables_of hS hU).top
+  fts := (tables_of hS hU).fts
   joint l hl p nds cr hcr ch h0 := by
     refine (V_bind_le zSign _ _ ch zSign fun x _ => ?_).trans ((mul_le_mul' (joint_ok l hl p nds cr hcr _ (fun h => hU.good h l hl p nds _) (fun h => hU.cap h l hl p nds _) ch h0) le_rfl).trans
       (pow_succ _ _).ge)
@@ -50,10 +50,9 @@ theorem tables_again {S : SearchFn} {U UF : WordFn} (hS : Like S) (hU : ProgU U)
       rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
       exact (one_up p l nds ..).le
 
-/-- **Signing budget with `againU fullUP`** in the trees and `fullUP` in the few-time tops. -/
-theorem V_sign_again {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S (againU fullUP) fullUP sk msg) ∅ ≤ 2 ^ 16 :=
-  sign_of hL (link_again Prog.prog_fullUP) Prog.progF_fullUP.toLinkF (tables_again hS Prog.prog_fullUP Prog.progF_fullUP) sk msg
+/-- **Signing budget with `againU fullUP`.** -/
+theorem V_sign_again {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
+  sign_of hL (link_again Prog.prog_fullUP) (tables_again hS Prog.prog_fullUP) sk msg
 
 /-- The scheme's joint search asks nothing twice, for every hash. -/
 theorem once_up (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) : (asked h (fullU (upOf p l nds) A (htShape l) (htHeight l))).Nodup := by
@@ -72,21 +71,5 @@ theorem again_len (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node
   cases evalWithAnswerFn h (fullU (upOf p l nds) A (htShape l) (htHeight l)) with
   | none => exact le_rfl
   | some q => exact le_rfl
-
-/-- The joint search of a few-time top asks nothing twice, for every hash. -/
-theorem once_fts (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judge) : (asked h (fullU (ftsUp p tops) A (ftsShape p.uLog) p.uLog)).Nodup := by
-  have := once_any (Red.wotsLeafAt 0 p) (fts_ask p tops) A h
-  have e : (Red.wotsLeafAt 0 p).sub.shape = ftsShape p.uLog := by rw [Red.SignU.sub_zero p]; exact congrArg ftsShape (Red.SignU.posULog_nat p)
-  rw [← fts_eq p tops, fts_height p, e] at this
-  exact this
-
-/-- **At least the calls of the scheme** in a few-time top (`fullUA`), for every hash, twins included. -/
-theorem lenF (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judge) :
-    (asked h (fullUA (ftsUp p tops) A (ftsShape p.uLog) p.uLog)).length ≤ (asked h (fullUP (ftsUp p tops) A (ftsShape p.uLog) p.uLog)).length := by
-  obtain ⟨u4, u7⟩ := uLog_lt p
-  have n := ((once_fts h p tops A).subperm (fullUP_mem h (ftsUp p tops) A (ftsShape p.uLog) p.uLog (Prog.cap_fts _ u7 u4))).length_le
-  rw [← Prog.blocks_len h _ ((onlyQueries_fullUA _ A _ _).2 (only_full (P := fun q => q.blocks = 1) (one_fts_up p tops) A _ _)), compBlocks_fullUA,
-    Prog.blocks_len h _ (only_full (P := fun q => q.blocks = 1) (one_fts_up p tops) A _ _)]
-  exact n
 
 end ShrincsGolfCandidate.S2769.BudU

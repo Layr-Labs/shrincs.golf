@@ -51,7 +51,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
     (hthi : tab.toNat + 640 ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 H) (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) (ha6 : s.getReg .x16 = tab) :
     SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l) (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l),
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l),
         (MS_STATE, MS_TAB_END), (F - 160, F + 112)] ∧
       Cost c (trCyc l + msCyc l) (trBl l) ∧ LeavesAt t (BitVec.ofNat 64 H) l r.nds ∧
       (∀ lf, opn = some lf → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD lf []).getD c 0)) ∧
@@ -92,14 +92,14 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
     have hn : (tab + BitVec.ofNat 64 (8 * i)).toNat = tab.toNat + 8 * i := by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     rw [M4, I2.mem _ (by
       simp only [treeW]; rngs; rw [hn]
-      refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
+      refine ⟨by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
       · rcases hoR with ⟨_, e⟩ | ⟨e1, e2, _⟩
         · rw [e]; exact Or.inr (Nat.zero_le _)
         · omega
       · have : 2 ^ htHeight l ≤ 1024 := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
         omega)]
     exact htab i hi
-  have run := hMs t4 (htCtx l tree nds) (htShape l) (htHeight l) l tree tab (BitVec.ofNat 64 H) p4 (.ht l tree nds C.hl htr) (by have := C.hl; omega) htab4 ht8 (by rw [sp4n]; omega) hthi
+  have run := hMs t4 (htCtx l tree nds) (htShape l) (htHeight l) l tree tab (BitVec.ofNat 64 H) p4 (.ht l tree nds C.hl htr) hl3 htab4 ht8 (by rw [sp4n]; omega) hthi
     (by rw [hHn]; omega) (by rw [hHn]; omega) (by rw [hHn]; simp only [MS_STATE]; omega)
     (fun i h1 h2 => by
       obtain ⟨⟨b1, b2⟩, b3, b4⟩ := tipLeaf_slot C.hl h1 h2
@@ -137,7 +137,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
       rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
   · have hb' := hb
     rngs at hb'
-    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; exact ⟨hb'.1, hb'.2.1, hb'.2.2.1, hb'.2.2.2.1, hb'.2.2.2.2.1, hb'.2.2.2.2.2.1, hb'.2.2.2.2.2.2.1, hb'.2.2.2.2.2.2.2.2⟩)]
+    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; exact ⟨hb'.1, hb'.2.1, hb'.2.2.1, hb'.2.2.2.1, hb'.2.2.2.2.1, hb'.2.2.2.2.2.1, hb'.2.2.2.2.2.2.2⟩)]
   · refine cost_mono (cost_add (cost_steps _ _) (cost_add hc2 (cost_add (cost_steps _ _) (cost_add hc5 (cost_steps _ _))))) ?_ ?_ <;> (try unfold trCyc) <;> (try unfold trBl) <;> omega
   · have hb := leafSlot_bd C.hl hi
     have hb2 := leafSlot_tip C.hl hi

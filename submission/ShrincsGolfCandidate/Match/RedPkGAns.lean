@@ -54,9 +54,11 @@ def keyTag : HKey → Nat
 theorem mem_of_srch {sk : SecretKey} {t : HTab} {x : STree} {i : TimeN} {q : Query} (h : keyLoc sk t (.srch x i) = some q) : q ∈ callsOf t.vals (t.sr x) x :=
   List.mem_of_getElem? h
 
-/-- No counter is planted: every leaf searches in the tree below. -/
-theorem wots_of_key {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : S2795.Red.CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) : False := by
-  simp [keyLoc] at h
+theorem wots_of_key {sk : SecretKey} {t : HTab} {w : WotsLeaf} {c : S2795.Red.CtrN} {q : Query} (h : keyLoc sk t (.wots w c) = some q) :
+    w.l.val = 0 ∧ Reads w.l.val (t.raw w) c.val ∧ ∃ p, msgPair t.sr w = some p ∧ wotsQuery w c.val p.1 p.2 = q := by
+  dsimp only [keyLoc] at h
+  split_ifs at h with hr
+  exact ⟨hr.1, hr.2, Option.map_eq_some_iff.1 h⟩
 
 /-- A call of a search is a circuit call or a message call. -/
 theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : keyLoc sk t k = some q) :
@@ -69,7 +71,7 @@ theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : 
     rcases callsOf_ok (mem_of_srch h) with ⟨c, -, -, rfl⟩ | ⟨w, a, b, -, rfl⟩
     exacts [.inl (tag_node c), .inr ⟨⟨x, i, rfl⟩, tag_wots _ _ _ _⟩]
   | root => cases h; exact .inl (tag_root _ _)
-  | wots w c => exact (wots_of_key h).elim
+  | wots w c => obtain ⟨-, -, p, -, rfl⟩ := wots_of_key h; exact .inl (tag_wots _ _ _ _)
 
 theorem prfQuery_key {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' := by
   have e0 := fun (l : Fin 4) (t : TreeN l.val) => lt_of_lt_of_le t.isLt (Nat.pow_le_pow_right (n := 2) (by decide)
@@ -109,10 +111,18 @@ theorem planted_srch {c : NodeCall} {j : Nat} (h : (callsOf t.vals (t.sr c.t) c.
     unfold Unsent4.encU
     rw [if_neg fun ⟨a, b, e⟩ => Unsent4.node_ne_msg c w a b e]; rfl
 /-- A message call of a search, for the carry of its leaf. -/
-theorem planted_up {w : WotsLeaf} {a b : Node} {j : Nat} (h : (callsOf t.vals (t.sr w.sub) w.sub)[j]? = some (msgQ w a b)) :
+theorem planted_up {w : WotsLeaf} (h0 : w.l.val ≠ 0) {a b : Node} {j : Nat} (h : (callsOf t.vals (t.sr w.sub) w.sub)[j]? = some (msgQ w a b)) :
     planted sk t base (msgQ w a b) = shiftAns w.l (auth0CarryOf t.vals w) (stream (t.sr w.sub) j) := by
   have e : Unsent4.encU t.vals w (msgQ w a b) = shiftAns w.l (auth0CarryOf t.vals w) := if_pos ⟨_, _, rfl⟩
-  rw [(PlantU.planted_srch sk t base h).2 w (up_sub w), e]
+  rw [(PlantU.planted_srch sk t base h).2 w (up_sub h0), e]
+
+/-- A counter that the signer asks for, at the honest pair. -/
+theorem planted_wots {w : WotsLeaf} (h0 : w.l.val = 0) {c : Nat} {p : Node × Node} (hp : msgPair t.sr w = some p) (h : Reads w.l.val (t.raw w) c) :
+    planted sk t base (wotsQuery w c p.1 p.2) = shiftAns w.l (auth0CarryOf t.vals w) (t.raw w c) := by
+  have hc : c % 2 ^ 24 = c := Nat.mod_eq_of_lt (lt_of_lt_of_le h.1 (htMaxCtr_le24 _ w.l.isLt))
+  refine planted_key sk t base (k := .wots w (ctrN c)) ?_
+  dsimp only [keyLoc]
+  rw [show (ctrN c).val = c from hc, if_pos ⟨h0, h⟩, hp]; rfl
 
 theorem planted_hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m) = base (wireHMsg r m) := by
   refine planted_other sk t base fun k hk => ?_
@@ -125,7 +135,7 @@ end
 /-! ### E1 -/
 
 /-- A message call of a search has counter 0. -/
-theorem msg_frame {f : WotsLeaf} {c : Nat} {lt rt : Node} {q : Query} (h4 : wotsFrame q = some (f, c, lt, rt)) {v : CircuitVals} {g : TimeN → BitVec 256}
+theorem msg_frame {f : WotsLeaf} {c : Nat} {lt rt : Node} {q : Query} (h4 : wotsFrame q = some (f, c, lt, rt)) {v : CircuitVals} {g : TimeN → BitVec 256} (h0 : f.l.val ≠ 0)
     (hm : q ∈ callsOf v g f.sub) : q = msgQ f lt rt := by
   have e := (decodeBy_spec h4)
   rcases callsOf_ok hm with ⟨d, -, -, rfl⟩ | ⟨w, a, b, hu, rfl⟩
@@ -170,13 +180,21 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : planted
   rcases h4 : wotsFrame q with _ | ⟨f, c, lt, rt⟩
   · rw [h4] at h; cases h
   rw [h4] at h; dsimp only at h
-  split_ifs at h with hc
-  have hj := hc.2.choose_spec
-  have eq := msg_frame h4 (List.mem_of_getElem? hj)
-  have e : (callsOf (w.tab pa pm raw).vals ((w.tab pa pm raw).sr f.sub) f.sub)[hc.2.choose]? = some (msgQ f lt rt) := by rw [hv]; exact hj.trans (congrArg some eq)
-  have := planted_up w.key (w.tab pa pm raw) base e
-  rw [hv] at this
-  exact (congrArg _ eq).trans (this.trans (Option.some.inj h))
+  by_cases h0 : f.l.val ≠ 0
+  · rw [if_pos h0] at h
+    split_ifs at h with hc
+    have hj := hc.2.choose_spec
+    have eq := msg_frame h4 h0 (List.mem_of_getElem? hj)
+    have e : (callsOf (w.tab pa pm raw).vals ((w.tab pa pm raw).sr f.sub) f.sub)[hc.2.choose]? = some (msgQ f lt rt) := by rw [hv]; exact hj.trans (congrArg some eq)
+    have := planted_up w.key (w.tab pa pm raw) base h0 e
+    rw [hv] at this
+    refine (congrArg _ eq).trans (this.trans (Option.some.inj h))
+  · rw [if_neg h0] at h
+    split_ifs at h with hc
+    have := planted_wots w.key (w.tab pa pm raw) base (w := f) (not_not.1 h0) (c := c) hc.2.1 hc.2.2
+    rw [hv] at this
+    rw [← (decodeBy_spec h4).2]
+    exact this.trans (Option.some.inj h)
 
 /-- E1. **Closed calls.** -/
 theorem closed_ans (_hc : SignedConsistent sd sw) (h : openAns w raw sd sw q = none) (T : Words) :
@@ -232,7 +250,7 @@ theorem closed_ans (_hc : SignedConsistent sd sw) (h : openAns w raw sd sw q = n
       rw [f1] at h ⊢; dsimp only at h ⊢; rw [f2] at h ⊢; dsimp only at h ⊢
       refine .inl ⟨fun ho => ?_, hm⟩
       rw [dif_pos ⟨ho, List.mem_iff_getElem?.1 hm⟩] at h; cases h
-    · obtain rfl := up_some hu
+    · obtain ⟨h0, rfl⟩ := up_some hu
       have tag : queryTag (msgQ f lt rt) = TAG_H_WOTS := tag_wots _ _ _ _
       obtain ⟨n1, n2, n3⟩ := nf (by rw [tag]; decide)
       obtain ⟨n4, n5⟩ := wf tag
@@ -240,9 +258,9 @@ theorem closed_ans (_hc : SignedConsistent sd sw) (h : openAns w raw sd sw q = n
       rw [n1] at h ⊢; dsimp only at h ⊢; rw [n2] at h ⊢; dsimp only at h ⊢; rw [n3] at h ⊢; dsimp only at h ⊢
       rw [n4]; dsimp only; rw [n5]; dsimp only
       rw [f4] at h ⊢; dsimp only at h ⊢
-      refine .inl ⟨?_, hm⟩
+      refine .inl ⟨?_, by rw [if_neg h0]; exact hm⟩
       by_contra hn
-      rw [dif_pos ⟨Option.isSome_iff_ne_none.2 hn, List.mem_iff_getElem?.1 hm⟩] at h; cases h
+      rw [if_pos h0, dif_pos ⟨Option.isSome_iff_ne_none.2 hn, List.mem_iff_getElem?.1 hm⟩] at h; cases h
   | root =>
     have e : rootQuery (rootPair w.sr).1 (rootPair w.sr).2 = q := Option.some.inj hk
     have f3 : rootFrame q = some (rootPair w.sr) := by rw [← e]; exact rootFrame_rootQuery _
@@ -256,7 +274,18 @@ theorem closed_ans (_hc : SignedConsistent sd sw) (h : openAns w raw sd sw q = n
       rw [f3] at this; cases this
     rw [f1] at h; dsimp only at h; rw [f2] at h; dsimp only at h; rw [f3] at h; dsimp only at h
     rw [if_pos rfl] at h; cases h
-  | wots f c => exact (wots_of_key hk).elim
+  | wots f c =>
+    obtain ⟨h0, hr, p, hp, e⟩ := wots_of_key hk
+    have tag : queryTag q = TAG_H_WOTS := by rw [← e]; exact tag_wots _ _ _ _
+    obtain ⟨n1, n2, n3⟩ := nf (by rw [tag]; decide)
+    obtain ⟨n4, n5⟩ := wf tag
+    have f4 : wotsFrame q = some (f, c.val, p.1, p.2) := by rw [← e]; exact wotsFrame_wotsQuery f c.isLt _ _
+    rw [n1] at h ⊢; dsimp only at h ⊢; rw [n2] at h ⊢; dsimp only at h ⊢; rw [n3] at h ⊢; dsimp only at h ⊢
+    rw [n4]; dsimp only; rw [n5]; dsimp only
+    rw [f4] at h ⊢; dsimp only at h ⊢
+    refine .inl ⟨?_, by rw [if_pos h0]; exact hp⟩
+    by_contra hn
+    rw [if_neg (not_not.2 h0), if_pos ⟨Option.isSome_iff_ne_none.2 hn, hp, hr⟩] at h; cases h
 end
 
 /-! ### E3, calls -/
@@ -271,7 +300,7 @@ theorem _root_.ShrincsGolfCandidate.S2769.Red.Seen.labels (h : Seen sd sw a b) (
   · exact congrArg (siteRed s) (h.av s hu)
 
 theorem _root_.ShrincsGolfCandidate.S2769.Red.Seen.symm (h : Seen sd sw a b) : Seen sd sw b a :=
-  ⟨fun g x => (h.gs g x).symm, fun g x => (h.fe g x).symm, fun g x => (h.av g x).symm, fun g x => (h.sr g x).symm, h.rt.symm, fun f => (h.al f).symm⟩
+  ⟨fun g x => (h.gs g x).symm, fun g x => (h.fe g x).symm, fun g x => (h.av g x).symm, fun g x => (h.sr g x).symm, h.rt.symm, fun f x => (h.al f x).symm⟩
 
 theorem pick_congr {A : Prop} {P P' : Nat → Prop} [Decidable (A ∧ ∃ j, P j)] [Decidable (A ∧ ∃ j, P' j)] {f f' : TimeN → BitVec 256} (e : P = P') (ef : f = f') :
     (if h : A ∧ ∃ j, P j then some (stream f h.2.choose) else none) = if h : A ∧ ∃ j, P' j then some (stream f' h.2.choose) else none := by
@@ -322,25 +351,35 @@ theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : C
   dsimp only
   by_cases hf : (sw f).isSome
   · have es := h.sr _ ((pub_sub hc f).2 hf)
+    have e1 : msgPair b.sr f = msgPair a.sr f := by unfold msgPair; rw [es]
     have e2 : auth0CarryOf b.vals f = auth0CarryOf a.vals f := by unfold auth0CarryOf; rw [h.labels _ (.sent (.sib f hf))]
+    by_cases h0 : f.l.val ≠ 0
+    swap
+    · rw [if_neg h0, if_neg h0, e1, e2]
+    rw [if_pos h0, if_pos h0]
     have ms : ∀ v v' : CircuitVals, ∀ j : Nat, (callsOf v (a.sr f.sub) f.sub)[j]? = some q → (callsOf v' (a.sr f.sub) f.sub)[j]? = some q := fun v v' j hj => by
-      have e := msg_frame h4 (List.mem_of_getElem? hj); rw [e] at hj ⊢; exact msg_same hj
+      have e := msg_frame h4 h0 (List.mem_of_getElem? hj); rw [e] at hj ⊢; exact msg_same h0 hj
     have ej : (fun j : Nat => (callsOf b.vals (b.sr f.sub) f.sub)[j]? = some q) = fun j : Nat => (callsOf a.vals (a.sr f.sub) f.sub)[j]? = some q := by
       funext j; rw [es]; exact propext ⟨ms _ _ j, ms _ _ j⟩
     exact pick_up ej es (by rw [e2])
-  · rw [dif_neg fun x => hf x.1, dif_neg fun x => hf x.1]
+  · by_cases h0 : f.l.val ≠ 0
+    · rw [if_pos h0, if_pos h0, dif_neg fun x => hf x.1, dif_neg fun x => hf x.1]
+    · rw [if_neg h0, if_neg h0, if_neg fun x => hf x.1, if_neg fun x => hf x.1]
 
-/-- A leaf has a word exactly when the search below it succeeds. -/
-theorem wordsOf_up (sr : SrchTab) (raw : CtrTab) (f : WotsLeaf) : (wordsOf sr raw f).isSome = (pairA (sr f.sub) f.sub).isSome := by
+/-- A leaf of layers 1 to 3 has a word exactly when the search below it succeeds. -/
+theorem wordsOf_up (sr : SrchTab) (raw : CtrTab) {f : WotsLeaf} (h0 : f.l.val ≠ 0) : (wordsOf sr raw f).isSome = (pairA (sr f.sub) f.sub).isSome := by
   unfold wordsOf
-  rw [Option.isSome_map, wordU_isSome, pairA_some (up_sub f)]
+  rw [if_neg h0, Option.isSome_map, wordU_isSome, pairA_some (up_sub h0)]
 
 /-- E3. **What a skipped digest shows**: which leaves are alive. `Seen` fixes it, and the words of the signed leaves. -/
 theorem words_seen (raw : CtrTab) (h : Seen sd sw a b) (f : WotsLeaf) :
     (wordsOf b.sr raw f).isSome = (wordsOf a.sr raw f).isSome ∧ ((sw f).isSome → SignedConsistent sd sw → wordsOf b.sr raw f = wordsOf a.sr raw f) := by
-  refine ⟨by rw [wordsOf_up, wordsOf_up, h.al f], fun hf hc => ?_⟩
-  unfold wordsOf
-  rw [h.sr _ ((pub_sub hc f).2 hf)]
+  by_cases h0 : f.l.val = 0
+  · have e : wordsOf b.sr raw f = wordsOf a.sr raw f := by unfold wordsOf; rw [if_pos h0, if_pos h0]
+    exact ⟨by rw [e], fun _ _ => e⟩
+  · refine ⟨by rw [wordsOf_up _ _ h0, wordsOf_up _ _ h0, h.al f h0], fun hf hc => ?_⟩
+    unfold wordsOf
+    rw [if_neg h0, if_neg h0, h.sr _ ((pub_sub hc f).2 hf)]
 end
 
 end ShrincsGolfCandidate.S2769.Red.PkG

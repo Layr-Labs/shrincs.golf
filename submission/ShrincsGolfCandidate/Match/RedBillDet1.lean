@@ -35,8 +35,8 @@ def AliveAt (W : CWords) (p : HTPos) : Prop := ∀ l, (W (wotsLeafAt l p)).isSom
 open Classical in
 noncomputable def signedWords (T : Words) (sd : List GoodDigest) : Words := fun w => if ∃ g ∈ sd, w = wotsLeafAt w.l g.pos then T w else none
 
-/-- The search succeeds in the top tree. A failure in any other tree only kills the leaf above (`wordsOf`). -/
-def TreesOk (sr : SrchTab) : Prop := (pairOf (sr topTree) topTree).isSome
+/-- The search succeeds in the top tree and in every few-time top. A failure in a tree of layers 0 to 2 only kills the leaf above (`wordsOf`). -/
+def TreesOk (sr : SrchTab) : Prop := (pairOf (sr topTree) topTree).isSome ∧ ∀ p : HTPos, (pairOf (sr (.fts (posFin p))) (.fts (posFin p))).isSome
 
 /-- Part of the top sibling that the message digest carries. -/
 noncomputable def l3CarryOf (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨[], (pairOf (sr topTree) topTree).getD default⟩ lf3)).2
@@ -52,7 +52,7 @@ def edgeOut (v : CircuitVals) (g : GoodDigest) (r d : Nat) : Node :=
 
 noncomputable def ftsOut (w : Plant) (g : GoodDigest) : FtsOut :=
   let t : STree := .fts (posFin g.pos)
-  let p := (pairA (w.sr t) t).getD default
+  let p := (pairOf (w.sr t) t).getD default
   let o := openPair p (route g.pos.uLog (g.owner 0))
   ⟨nodesOf p, guardVal w.vals (posFin g.pos) (g.owner 14) (g.ch.leaf 14) (19 - (g.ch.digits 14).getD 2 0),
     (List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut w.vals g r), o.1, o.2⟩

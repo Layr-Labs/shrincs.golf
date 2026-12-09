@@ -52,7 +52,7 @@ structure MetaV (s : MachineState) (m : Word) (l : Nat) : Prop where
   L : s.getMem (m + 24#64) = BitVec.ofNat 64 (htL l)
   w : s.getMem (m + 32#64) = BitVec.ofNat 64 (htW l)
   T : s.getMem (m + 48#64) = BitVec.ofNat 64 (htCarryT l)
-  cap : s.getMem (m + 56#64) = BitVec.ofNat 64 (if l = 0 then mTop 4 else mTop (l - 1))
+  cap : s.getMem (m + 56#64) = BitVec.ofNat 64 (if l = 0 then htMaxCtr 0 else mTop (l - 1))
   lim : s.getMem (m + 64#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT l)
   N0 : s.getMem (m + 72#64) = BitVec.ofNat 64 (N_HTX l % 2 ^ 64)
   N1 : s.getMem (m + 80#64) = BitVec.ofNat 64 (N_HTX l / 2 ^ 64)

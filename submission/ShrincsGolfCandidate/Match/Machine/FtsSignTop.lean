@@ -22,7 +22,7 @@ shrincs_block bQ := symRun {} ((CODE_bgs_sign.drop 71).take 2) 0x2fcc#64 40
 shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 73).take 7) 0x2fd4#64 40
 shrincs_block bE := symRun {} ((CODE_bgs_sign.drop 92).take 9) 0x3020#64 40
 shrincs_block bF := symRun {} ((CODE_bgs_sign.drop 99).take 2) 0x303c#64 40
-shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x3140#64 40
+shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x30b8#64 40
 
 /-! ### Saved registers -/
 
@@ -107,7 +107,7 @@ theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 2
 /-- Registers that `restore_s8` loads. -/
 def backR : List Reg := .x1 :: .x2 :: [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24]
 
-theorem runX (u : MachineState) (hpc : u.pc = 0x3140#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
+theorem runX (u : MachineState) (hpc : u.pc = 0x30b8#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
     (hq8 : q % 8 = 0) (hqM : q + 80 ≤ MEMORY_BYTES) (u2 : u.getReg .x2 = BitVec.ofNat 64 q) (a5 : u.getReg .x5 = BitVec.ofNat 64 (q + 80))
     (hs : ∀ x ∈ saves q s, u.getMem (BitVec.ofNat 64 x.1) = x.2) (hk : RegsPreserved (.x2 :: rdClob ++ [.x24]) s u) :
     ∃ v, Steps signImage u 12 12 v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ (∀ x, v.getMem x = u.getMem x) ∧ RegsPreserved backR u v := by
@@ -151,7 +151,7 @@ theorem runX (u : MachineState) (hpc : u.pc = 0x3140#64) (q : Nat) (s : MachineS
 theorem runFound (s : MachineState) (hpc : s.pc = 0x2fd4#64) {hp j n q : Nat} {t : Tr} {p : VT × VT} (hn : n < 6) (hf : full t (n + 1) = true) (hj : j / 2 ^ (n + 1) = 1)
     (h8 : hp % 8 = 0) (h5 : 0x5000 ≤ hp) (hh : hp + 0x1000 ≤ MS_STATE) (h : PairAt s (BitVec.ofNat 64 hp) t p)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 q) (h18 : s.getReg .x18 = BitVec.ofNat 64 j) (h23 : s.getReg .x23 = BitVec.ofNat 64 hp) :
-    ∃ v, Steps signImage s (7 + 12 * (n + 1) + 9) (7 + 12 * (n + 1) + 9) v ∧ v.pc = 0x3140#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
+    ∃ v, Steps signImage s (7 + 12 * (n + 1) + 9) (7 + 12 * (n + 1) + 9) v ∧ v.pc = 0x30b8#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
       NodeRegs v .x10 .x11 .x12 p.1.val ∧ NodeRegs v .x13 .x14 .x15 p.2.val ∧ RegsPreserved (.x18 :: callerClob) s v ∧
       MemEqOutside [(0x1a40, 0x1a48), (mnodeA 0, mnodeA (n + 1))] s v ∧ NonceAt v 4 (openPair p (route (n + 1) j)).2 ∧
       ∀ k < n + 1, NodeAt v (BitVec.ofNat 64 (mnodeA k)) ((openPair p (route (n + 1) j)).1.getD k 0) := by

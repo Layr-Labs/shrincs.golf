@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.S2795.Machine.Defs
 /-!
 # The table decoder of the kg image
 
-The image carries a stream of 254 bytes in place of the first 96 table words; no table word is stored as it is.
+The image carries a stream of 253 bytes in place of the first 96 table words; no table word is stored as it is.
 Each word of the stream is a big-endian string of 7-bit groups whose last byte has bit 7 set. Read with `lb`, the last byte counts as
 `group - 128`, so the accumulator ends as `D = groups - 128`. `D + 63` in `-65 .. -1` means "copy the word that many places back",
 and for one place back "the previous word plus a constant"; otherwise `D + 63` is the word itself. The decoder expands the stream in
@@ -16,7 +16,7 @@ the last instruction at `0x1c24`.
 The stream format, the decoder and this proof are those of bal7hazar's entry 08116ff9 on the 2,790-byte line (`S2795/Machine/Rodec.lean`
 there, as 166625bd carries it), with the constants of this image.
 That file descends from the dword stage of the start-up decoder of b5e8e3c8 (`M167_2832/Machine/Rodec.lean`), which 7f3595f8 introduced
-and whose 7-bit groups come from [pull request 620](https://github.com/Layr-Labs/shrincs.golf/pull/620) and [pull request 600](https://github.com/Layr-Labs/shrincs.golf/pull/600).
+and whose 7-bit groups come from pull requests #620 and #600.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.RodecK
@@ -32,13 +32,13 @@ set_option linter.unusedVariables false
 
 /-! ### Stream data facts -/
 
-/-- Stream offset of word `d` (`lebOff 96 = 254`). -/
+/-- Stream offset of word `d` (`lebOff 96 = 253`). -/
 def lebOffs : List Nat := [
-  0, 1, 3, 4, 5, 6, 8, 11, 14, 19, 29, 36, 46, 49, 51, 53, 54, 56, 57, 58,
-  59, 60, 61, 62, 63, 66, 69, 71, 74, 75, 76, 81, 82, 85, 88, 90, 92, 96, 97, 102,
-  106, 110, 113, 115, 117, 121, 122, 127, 131, 135, 137, 139, 140, 144, 145, 150, 154, 158, 160, 162,
-  163, 167, 168, 173, 177, 181, 183, 185, 186, 190, 191, 196, 200, 204, 206, 208, 209, 210, 211, 215,
-  219, 223, 225, 226, 227, 231, 232, 242, 246, 247, 248, 249, 250, 251, 252, 253, 254]
+  0, 1, 3, 4, 5, 6, 8, 11, 14, 19, 28, 35, 45, 48, 50, 52, 53, 55, 56, 57,
+  58, 59, 60, 61, 62, 65, 68, 70, 73, 74, 75, 80, 81, 84, 87, 89, 91, 95, 96, 101,
+  105, 109, 112, 114, 116, 120, 121, 126, 130, 134, 136, 138, 139, 143, 144, 149, 153, 157, 159, 161,
+  162, 166, 167, 172, 176, 180, 182, 184, 185, 189, 190, 195, 199, 203, 205, 207, 208, 209, 210, 214,
+  218, 222, 224, 225, 226, 230, 231, 241, 245, 246, 247, 248, 249, 250, 251, 252, 253]
 
 def lebOff (d : Nat) : Nat := lebOffs.getD d 0
 
@@ -54,11 +54,11 @@ def cpDists : List Nat := [
 def cpDist (d : Nat) : Nat := cpDists.getD d 0
 
 
-theorem data_length : kgData.length = 254 := by decide +kernel
+theorem data_length : kgData.length = 253 := by decide +kernel
 
 /-- The stream sits at `0xffff00`, the image's `dataBase`. -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 254, s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8
+  ∀ i < 253, s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8
 
 /-- Stream byte `j` as `lb` loads it. -/
 def sbyte (j : Nat) : Word := (kgData.getD j 0#8).signExtend 64
@@ -79,7 +79,7 @@ def dwAcc (d : Nat) : Word := accFrom 0#64 (lebOff d) (lebOff (d + 1) - lebOff d
 
 /-- Dword `d`: last-byte marks, and the literal, the copy or the previous dword plus `3 <<< 56`. -/
 abbrev DwOk (d : Nat) : Prop :=
-  lebOff d < lebOff (d + 1) ∧ lebOff (d + 1) ≤ 254 ∧
+  lebOff d < lebOff (d + 1) ∧ lebOff (d + 1) ≤ 253 ∧
   (∀ j ∈ List.range' (lebOff d) (lebOff (d + 1) - lebOff d - 1), BitVec.slt (sbyte j) 0#64 = false) ∧
   BitVec.slt (sbyte (lebOff (d + 1) - 1)) 0#64 = true ∧
   (if cpDist d = 0 then
@@ -97,7 +97,7 @@ theorem dwOk_all : ∀ d < 96, DwOk d := by decide +kernel
 /-- Dword `d` is stored below the first stream byte of dword `d + 1`. -/
 theorem inplace_all : ∀ d < 95, 0xfffd00 + 8 * d + 8 ≤ 0xffff00 + lebOff (d + 1) := by decide +kernel
 
-theorem lebOff_155 : lebOff 96 = 254 := by decide
+theorem lebOff_155 : lebOff 96 = 253 := by decide
 
 /-- Steps for dword `d`, and for dwords `d .. d + n - 1`. -/
 def cpSteps (d : Nat) : Nat := if cpDist d = 0 then 0 else if cpDist d = 1 then 6 else 5
@@ -108,7 +108,7 @@ def dwStepsFrom (d : Nat) : Nat → Nat
   | 0 => 0
   | n + 1 => dwSteps d + dwStepsFrom (d + 1) n
 
-theorem dwStepsFrom_all : dwStepsFrom 0 96 = 1862 := by decide +kernel
+theorem dwStepsFrom_all : dwStepsFrom 0 96 = 1857 := by decide +kernel
 
 /-! ### Memory helpers -/
 
@@ -238,7 +238,7 @@ private theorem rdMemNilX : rdSymX.res.st.mem = [] := rfl
 
 /-- One stream byte: `lb t4, 0(sp)` and `[addi sp, slli, add, bgez]` (`5` steps). -/
 private theorem rd_byte {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_kg)
-    (s : MachineState) (j : Nat) (hj : j < 254) (hpc : s.pc = R + 4#64)
+    (s : MachineState) (j : Nat) (hj : j < 253) (hpc : s.pc = R + 4#64)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (0xffff00 + j))
     (hb : s.getByte (BitVec.ofNat 64 (0xffff00 + j)) = kgData.getD j 0#8) :
     ∃ t, Steps image s 5 5 t ∧
@@ -292,7 +292,7 @@ private theorem rd_byte {image : Image} {R : Word} (hcode : CodeAt image R CODE_
 
 /-- The bytes of one dword, from stream offset `j` to its end `e`. -/
 private theorem rd_bytes {image : Image} {R : Word} (hcode : CodeAt image R CODE_rodec_kg)
-    (e : Nat) (he : e ≤ 254) (hlast : BitVec.slt (sbyte (e - 1)) 0#64 = true) :
+    (e : Nat) (he : e ≤ 253) (hlast : BitVec.slt (sbyte (e - 1)) 0#64 = true) :
     ∀ n j (s : MachineState), j + n + 1 = e →
       (∀ j', j ≤ j' → j' + 1 < e → BitVec.slt (sbyte j') 0#64 = false) →
       s.pc = R + 4#64 → s.getReg .x2 = BitVec.ofNat 64 (0xffff00 + j) →
@@ -436,7 +436,7 @@ private theorem rd_dword {image : Image} {R : Word} (hcode : CodeAt image R CODE
     (ha1 : s.getReg .x6 = BitVec.ofNat 64 (0xfffd00 + 8 * d))
     (ha3 : s.getReg .x28 = BitVec.ofNat 64 0x1000000) (ha5 : s.getReg .x30 = 0xffffffffffcee001#64)
     (hwords : ∀ k < d, s.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = decWord k)
-    (hbytes : ∀ i, lebOff d ≤ i → i < 254 →
+    (hbytes : ∀ i, lebOff d ≤ i → i < 253 →
       s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8) :
     ∃ t, Steps image s (dwSteps d) (dwSteps d) t ∧
       t.pc = (if d + 1 < 96 then R + 0#64 else R + 68#64) ∧
@@ -517,7 +517,7 @@ private theorem dw_addr_ne {k d : Nat} (hk : k ≠ d) (hd : d < 96) (hk' : k < 9
 
 /-- The store of dword `d` leaves the stream bytes above it alone. -/
 private theorem data_byte_of_store {s t : MachineState} {d : Nat} (hd : d < 96)
-    (hm : ∀ a, a ≠ BitVec.ofNat 64 (0xfffd00 + 8 * d) → t.getMem a = s.getMem a) (i : Nat) (hi : i < 254)
+    (hm : ∀ a, a ≠ BitVec.ofNat 64 (0xfffd00 + 8 * d) → t.getMem a = s.getMem a) (i : Nat) (hi : i < 253)
     (hlo : 0xfffd00 + 8 * d + 8 ≤ 0xffff00 + i) :
     t.getByte (BitVec.ofNat 64 (0xffff00 + i)) = s.getByte (BitVec.ofNat 64 (0xffff00 + i)) := by
   unfold MachineState.getByte
@@ -533,10 +533,10 @@ private theorem rd_loop {image : Image} {R : Word} (hcode : CodeAt image R CODE_
       s.getReg .x6 = BitVec.ofNat 64 (0xfffd00 + 8 * d) →
       s.getReg .x28 = BitVec.ofNat 64 0x1000000 → s.getReg .x30 = 0xffffffffffcee001#64 →
       (∀ k < d, s.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = decWord k) →
-      (∀ i, lebOff d ≤ i → i < 254 →
+      (∀ i, lebOff d ≤ i → i < 253 →
         s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8) →
       ∃ t, Steps image s (dwStepsFrom d (n + 1)) (dwStepsFrom d (n + 1)) t ∧
-        t.pc = R + 68#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (0xffff00 + 254) ∧
+        t.pc = R + 68#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (0xffff00 + 253) ∧
         t.getReg .x6 = BitVec.ofNat 64 (0xfffd00 + 8 * 96) ∧
         (∀ k < 96, t.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = decWord k) ∧
         (∀ a : Word, a.toNat < 0xfffd00 ∨ 0x1000000 ≤ a.toNat → t.getMem a = s.getMem a) ∧
@@ -577,12 +577,12 @@ private theorem rd_loop {image : Image} {R : Word} (hcode : CodeAt image R CODE_
 
 /-! ### The whole decoder -/
 
-/-- The decoder from its entry `RA` to the instruction after its last one, at `R + 72` (`1868` steps): `sp` is the address of the table,
+/-- The decoder from its entry `RA` to the instruction after its last one, at `R + 72` (`1863` steps): `sp` is the address of the table,
 the first 96 table words are there, the rest of memory is as it was, and only `sp` and `t0` to `t6` are written. -/
 theorem rd_run {image : Image} {RA R : Word} (hcodeA : CodeAt image RA CODE_rodec_kg_pre) (hcode : CodeAt image R CODE_rodec_kg)
     (hR : RA + 360#64 = R)
     (s : MachineState) (hpc : s.pc = RA) (hsp : s.getReg .x2 = 0xffff00#64) (hleb : LebAt s) :
-    ∃ t, Steps image s 1868 1868 t ∧ t.pc = R + 72#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd00 ∧
+    ∃ t, Steps image s 1863 1863 t ∧ t.pc = R + 72#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd00 ∧
       (∀ k < 96, t.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = decWord k) ∧
       (∀ a : Word, a.toNat < 0xfffd00 ∨ 0x1000000 ≤ a.toNat → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x2, .x5, .x6, .x7, .x28, .x29, .x30, .x31] s t := by
@@ -629,13 +629,15 @@ theorem readBuffer_of_mem {s t : MachineState} (b n : Nat) (hb : b + n + 8 < 2 ^
   unfold MachineState.getByte
   rw [h _ (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega)]
 
+/-! ### The decoder in the sign image -/
+
 /-! ### The decoder in the image -/
 
 shrincs_block tailSym := symRun {} CODE_rodec_kg_tail KG_PC_rodec_tail 10
 
 /-- The decoder as the program runs it, with the instructions after it. -/
 theorem kg_run (s : MachineState) (hpc : s.pc = KG_PC_rodec_pre) (hsp : s.getReg .x2 = 0xffff00#64) (hleb : LebAt s) :
-    ∃ t, Steps keygenImage s 1870 1870 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd00 ∧
+    ∃ t, Steps keygenImage s 1865 1865 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 0xfffd00 ∧
       t.getReg .x15 = BitVec.ofNat 64 0xfffd00 ∧
       (∀ k < 96, t.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = decWord k) ∧
       (∀ a : Word, a.toNat < 0xfffd00 ∨ 0x1000000 ≤ a.toNat → t.getMem a = s.getMem a) ∧

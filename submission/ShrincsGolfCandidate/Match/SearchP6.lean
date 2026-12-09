@@ -1,12 +1,10 @@
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.TopP
-import ShrincsGolfCandidate.Match.UnsentAgain
 
 /-!
 # What the certificate needs of the program's searches (`SearchP6.lean`)
 
-`searchP_ref`, `searchP_ok`, `searchP_like`; `again_ref`, `fts_ref`: the joint searches of the sign program; `searchP_sign`, `searchP_key`: the two budgets of the programs (`searchP`,
-`againU fullUP` and `fullUP`). `certificateP`: the certificate from the programs.
+`searchP_ref`, `searchP_ok`, `searchP_like`; `searchP_sign`, `searchP_key`: the two budgets of the programs (`searchP` and `againU fullUP`). `certificateP`: the certificate from the programs.
 -/
 
 namespace ShrincsGolfCandidate.S2769.SearchP
@@ -16,8 +14,8 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Signer ShrincsGolfCan
 open ShrincsGolfCandidate.S2795.Red (asked)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks hQuery)
 open ShrincsGolfCandidate.S2795.Budgets (V zSign RCache OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind)
-open ShrincsGolfCandidate.S2769.Top (SearchRef JointRef JointRefF calls_asked)
-open ShrincsGolfCandidate.S2769.Bud (signIdealS keygenIdealS againU eval_fullUA)
+open ShrincsGolfCandidate.S2769.Top (SearchRef)
+open ShrincsGolfCandidate.S2769.Bud (signIdealS keygenIdealS againU)
 open ShrincsGolfCandidate.S2769.BudU (LinkS V_keygenS V_sign_again)
 open ShrincsGolfCandidate.S2769.BudU.Prog (only_fillP only_nextP only_batchP)
 open ShrincsGolfCandidate.Match (Mo errG)
@@ -55,28 +53,21 @@ theorem searchP_ref : SearchRef searchP := ⟨fun h c t k _ => searchP_eq h c t 
 
 theorem searchP_ok : LinkS searchP where
   only hc := only_searchP hc
+  hard h _ _ _ _ := blocks_searchP_le (one_fts' _ _) h _ _
 
 theorem searchP_like : Like searchP where
   good h c t k h1 _ _ w g := by rw [blocks_searchP h1, blocks_search2 c h1, (searchP_good h c t k w g).length_eq]
   hard h c t k h1 _ _ _ := blocks_searchP_le h1 h t k
 
-/-- **The joint search of trees 0 to 2 in the sign program.** -/
-theorem again_ref : JointRef (againU fullUP) := fun h l hl p nds A =>
-  ⟨(BudU.link_again BudU.Prog.prog_fullUP).same h l hl p nds A, by rw [calls_asked, calls_asked]; exact BudU.again_len h hl p nds A⟩
-
-/-- **The joint search of the few-time top in the sign program.** -/
-theorem fts_ref : JointRefF fullUP := fun h p tops A =>
-  ⟨(BudU.Prog.progF_fullUP.sameF h p tops A).trans (eval_fullUA h _ A _ _).symm, by rw [calls_asked, calls_asked]; exact BudU.lenF h p tops A⟩
-
 /-- **Signing budget of the program.** -/
-theorem searchP_sign (sk : SecretKey) (msg : Message) : V zSign (signIdealS searchP (againU fullUP) fullUP sk msg) ∅ ≤ 2 ^ 16 := V_sign_again searchP_ok searchP_like sk msg
+theorem searchP_sign (sk : SecretKey) (msg : Message) : V zSign (signIdealS searchP (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 := V_sign_again searchP_ok searchP_like sk msg
 /-- **Keygen budget of the program.** -/
 theorem searchP_key (sk : SecretKey) : V Match2769.zKey (keygenIdealS searchP sk) ∅ ≤ 2 ^ 16 := V_keygenS searchP_like sk
 
 /-- **The certificate**, from the three programs. -/
 theorem certificateP {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (hadm : (ShrincsGolfCandidate.S2769.Top.sub69 layout image).Admission) (hok : ∀ p, Top.ProgOkP layout image p)
     (hcyc : (ShrincsGolfCandidate.S2769.Top.sub69 layout image).VerificationCycles C) (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (ShrincsGolfCandidate.S2769.Top.sub69 layout image) C :=
-  Top.certificate_of_programs searchP_ref again_ref fts_ref searchP_sign searchP_key hadm hok hcyc hclim
+  Top.certificate_of_programs searchP_ref Top.again_ref searchP_sign searchP_key hadm hok hcyc hclim
 
 /-- The bound of `V_search2_le`. -/
 theorem V_searchP_le (c : Ctx) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}

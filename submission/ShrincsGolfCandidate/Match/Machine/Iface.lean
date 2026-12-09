@@ -15,13 +15,10 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- Sum of the eight phase bounds proved by `unpackSig_spec`. -/
-abbrev unpackCycles : Nat := 47712 + 3 + 258 + 9310 + 6 + 4 * 124 + 119 + 3
-
-/-- `unpack_sig` reads the signature at offset 80. -/
+/-- `unpack_sig`. The signature itself (bytes 80 to 2845) is not changed. -/
 def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO →
-    ∃ t k cyc, k ≤ unpackCycles ∧ cyc ≤ unpackCycles ∧ Steps verifyImage s k cyc t ∧ Ret s t allClob [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] ∧
+    ∃ t k cyc, k ≤ 65000 ∧ cyc ≤ 65000 ∧ Steps verifyImage s k cyc t ∧ Ret s t allClob [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] ∧
       match decodeSig sig with
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ SigInMem t p
@@ -32,5 +29,17 @@ def PathSpec : Prop :=
     SigInMem s p → DigestInMem s gd →
     ∃ t k cyc, k ≤ 1700 ∧ cyc ≤ 1700 ∧ Steps verifyImage s k cyc t ∧ Ret s t leafClob [(0x30a0, 0x3520)] ∧
       if padOK gd.pos p then t.getReg .x10 = 1#64 ∧ SlotsInMem t gd.pos p else t.getReg .x10 = 0#64
+
+/-- `ht_verify`: the four layers. The caller compares the first two words of the last hash with the public key. -/
+def HtSpec : Prop :=
+  ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → Encodable p →
+    authTop * 2 ^ mBit 3 1 < MERKLE_RADIX → RodataAt s → SigInMem s p → DigestInMem s gd → SlotsInMem s gd.pos p → TopSlot s authTop →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackOK s 208 → (s.getReg .x2).toNat ≤ RODATA_LO →
+    NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
+    SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
+      Ret s t allClob [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] ∧ Cost c 110000 1740 ∧
+      match r with
+      | none => t.getReg .x10 = 0#64
+      | some k => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
 end ShrincsGolfCandidate.S2769.Machine

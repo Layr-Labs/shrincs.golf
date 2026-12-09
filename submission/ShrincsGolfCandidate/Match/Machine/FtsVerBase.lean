@@ -63,6 +63,7 @@ theorem valid8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) : acces
 structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
   sp : Word
+  /-- The word in the lowest slot of the frame, which nothing writes (the routine keeps no return address). -/
   ra : Word
   ro : RodataAt s0
   sig : SigInMem s0 p
@@ -73,6 +74,8 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat
   hi : sp.toNat + 144 ≤ RODATA_LO
+  /-- `tp` (set by the decoder, kept by every routine). -/
+  tp : s0.getReg .x4 = 0x1000#64
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
@@ -84,6 +87,9 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
   mem : MemEqOutside e.rg e.s0 s
   ra : s.getMem e.sp = e.ra
   gp : RegsPreserved (.x2 :: allClob) e.s0 s
+
+/-- `tp` all the way: `x4` is in no clobber list. -/
+theorem Fr.x4 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getReg .x4 = 0x1000#64 := (h.gp .x4 (by decide)).trans e.tp
 
 /-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by
@@ -205,27 +211,35 @@ theorem hdrGuard (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
     ((768#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_GUARD r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_GUARD, show (3#64 <<< 8 : Word) = 768#64 from rfl] using h
-theorem hdrGuard' (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
-    (((BitVec.ofNat 64 r <<< 12) ||| 768#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 768#64]; exact hdrGuard r idx d hr hi hd
 theorem hdrNode (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
-    (((BitVec.ofNat 64 r <<< 12) ||| 1280#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1280#64]
+    ((1280#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_NODE r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_NODE, show (5#64 <<< 8 : Word) = 1280#64 from rfl] using h
 theorem hdrLeaf (r lf : Nat) (hr : r < 16) (hi : lf < 4096) :
-    ((BitVec.ofNat 64 r <<< 12) ||| 1024#64) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1024#64]
+    (1024#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_LEAF r lf 0 0 (by decide) (by decide) hr hi (by decide) (by decide)
   simpa [KIND_BGS_LEAF, show (4#64 <<< 8 : Word) = 1024#64 from rfl] using h
 theorem hdrMerkle (idx k : Nat) (hi : idx < 4096) (hk : k < 32) :
-    ((BitVec.ofNat 64 idx <<< 16) ||| 1536#64) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
-  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16) 1536#64]
+    (1536#64 ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_MERKLE 0 idx k 0 (by decide) (by decide) (by decide) hi hk (by decide)
   simpa [KIND_BGS_MERKLE, show (6#64 <<< 8 : Word) = 1536#64 from rfl] using h
 theorem hdrLast (lf : Nat) (hi : lf < 4096) : 536929024#64 ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_GUARD 14 lf 2 0 0 := by
   rw [← hdrGuard 14 lf 2 (by decide) hi (by decide), BitVec.or_assoc (768#64 ||| _), BitVec.or_comm (BitVec.ofNat 64 lf <<< 16), ← BitVec.or_assoc]
   rfl
+
+/-- The same headers built with `ori`: the shifted field first, the constant last. -/
+theorem hdrGuard' (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
+    (((BitVec.ofNat 64 r <<< 12) ||| 768#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12)]; exact hdrGuard r idx d hr hi hd
+theorem hdrNode' (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
+    (((BitVec.ofNat 64 r <<< 12) ||| 1280#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12)]; exact hdrNode r idx d hr hi hd
+theorem hdrLeaf' (r lf : Nat) (hr : r < 16) (hi : lf < 4096) :
+    ((BitVec.ofNat 64 r <<< 12) ||| 1024#64) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12)]; exact hdrLeaf r lf hr hi
+theorem hdrMerkle' (idx k : Nat) (hi : idx < 4096) (hk : k < 32) :
+    ((BitVec.ofNat 64 idx <<< 16) ||| 1536#64) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16)]; exact hdrMerkle idx k hi hk
 
 /-- `andi x, 1` as a test of the parity. -/
 theorem and1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n &&& 1#64 = BitVec.ofNat 64 (n % 2) := by

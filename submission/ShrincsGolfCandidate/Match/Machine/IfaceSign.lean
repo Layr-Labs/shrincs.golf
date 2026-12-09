@@ -337,7 +337,7 @@ def bgsMem (s : MachineState) (gd : GoodDigest) : List (Nat × Nat) :=
 
 /-- The result code is in a6. On success, also leaves layer 0's sibling leaf, carried remainder, `ctr[0] = 0`, and accepted WOTS word in memory. -/
 def BgsSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest), s.pc = SG_PC_bgs_sign → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
+  ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest), s.pc = SG_PC_bgs_sign → s.getReg .x4 = 0x1000#64 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     DpInMem s (dpA 0) (htW 0) (htV 0) → StackMS s 320 → (s.getReg .x2).toNat ≤ RO_MS →
     SimRun signImage s (ftsSignU fullUP seed gd) (BGS_CYC + BGS_BL) (fun t r c =>
       Ret s t callerClob (bgsMem s gd) ∧
@@ -361,7 +361,7 @@ structure LayerInMem (s : MachineState) (p : HTPos) (l : Nat) (o : LayerOut) : P
 def HS_CYC : Nat := 340000000 + msCyc 0 + msCyc 1 + msCyc 2
 
 def HtSignSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat), s.pc = SG_PC_ht_sign → RodataAt s → MsTabs s → DigestInMem s gd →
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat), s.pc = SG_PC_ht_sign → s.getReg .x4 = 0x1000#64 → RodataAt s → MsTabs s → DigestInMem s gd →
     SkSeedInMem s seed → TopTreeAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → (s.getReg .x2).toNat ≤ RO_MS →
     s0.lf = gd.pos.leafAt 0 ^^^ 1 → InMerkle s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s ADDR_COEF_B s0.coefs →
     W2At s (ADDR_CARRY + 16#64) (auth0Strip 0 s0.nd).1 → s.getMem ADDR_CTRS = 0#64 → WDigs s d0 (htL 0) → WotsOK 0 d0 →
@@ -386,12 +386,11 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
-/-- `pack_sig`. `nds` are the 36 sent path nodes. It is the last call of `sg_start` and has no frame: it does not
-return but jumps to the halt code of `sg_start` (`0x131c`, after its `jal ra, pack_sig`), and it uses no stack. -/
+/-- `pack_sig`. `nds` are the 36 sent path nodes. It does not return: it jumps to the halt code of `sg_start` (word 199). -/
 def PackSpec : Prop :=
-  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
+  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → s.getReg .x4 = 0x1000#64 → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
-    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_sg_start + BitVec.ofNat 64 (4 * 194) ∧
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_sg_start + BitVec.ofNat 64 (4 * 193) ∧
       MemEqOutside [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810)] s t ∧ readBuffer t 80 S_BYTES = encodeSig p
 
 /-! ### The cycle sum -/
@@ -401,8 +400,8 @@ theorem hs_need : PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000 + (trCyc 0 + trCy
     (mTop 0 + mTop 1 + mTop 2) + (trBl 0 + trBl 1 + trBl 2) + (htL 1 * (htW 1 - 1) + 7) + (htL 2 * (htW 2 - 1) + 7) + 5 + 926 ≤ 6250000 := by decide +kernel
 /-- One attempt with its hash calls. -/
 def SG_TRY : Nat := 130 * BGS_BL + BGS_CYC + 130 * 6250000 + HS_CYC + 2000
-/-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 45000 + 80000 + 20000
+/-- The top tree, counting tables, signature packing, and the signer startup decoder. -/
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 49400 + 80000 + 5000 + 13111
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

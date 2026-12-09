@@ -22,7 +22,7 @@ set_option linter.unusedSimpArgs false
 variable {s0 : MachineState} {pk : PublicKey} {gd : GoodDigest} {p : ParsedSig} {carry : Nat}
 
 shrincs_block b0 := symRun { noAlias := true } (sl 0 15) (pcv 0) 60
-shrincs_block b238 := symRun { noAlias := true } (sl 227 1) (pcv 227) 60
+shrincs_block b232 := symRun { noAlias := true } (sl 225 1) (pcv 225) 60
 
 /-! ### One layer -/
 
@@ -57,7 +57,7 @@ abbrev hlRng (s0 : MachineState) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), (0x3900, 0x3bd0), (spn s0 - 48, spn s0)]
 
 theorem layer_spec (V : Env s0 pk gd p carry) (X : FoldV) {s : MachineState} {l : Nat} {msg : Node × Node} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 15)
-    (hx2 : s.getReg .x2 = BitVec.ofNat 64 (spn s0)) (hx8 : s.getReg .x8 = BitVec.ofNat 64 l) (hm : MsgAt s0 s msg) (hP : PtrAt s0 s (laySlot gd.pos l)) :
+    (hx2 : s.getReg .x2 = BitVec.ofNat 64 (spn s0)) (hx8 : s.getReg .x8 = BitVec.ofNat 64 l) (hx4 : s.getReg .x4 = 0x1000#64) (hm : MsgAt s0 s msg) (hP : PtrAt s0 s (laySlot gd.pos l)) :
     SimRun verifyImage s (verifyLayerM gd.pos p l msg) 28325 (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧ Cost c 28848 (htV l + 11) ∧
       match o with
       | none => t.pc = FAILT
@@ -73,7 +73,7 @@ theorem layer_spec (V : Env s0 pk gd p carry) (X : FoldV) {s : MachineState} {l 
     simp only [rng, stk, hsp.2.2.2, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left]
     omega)
   rw [verifyLayerM_eq]
-  have h1 := SimRun.then_steps_var (M := 13056) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
+  have h1 := SimRun.then_steps_var (M := 13056) (head_hash V hl hF hpc hx2 hx8 hx4 hm.1 hm.2)
     (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c 13628 1 ∧
       match headO p l a with
       | none => t.pc = FAILT
@@ -117,7 +117,7 @@ def blks : Nat → Nat → Nat
   | n + 1, l => htV l + 11 + blks n (l + 1)
 
 theorem layers_spec (V : Env s0 pk gd p carry) (X : FoldV) : ∀ (n l : Nat) (msg : Node × Node) (s : MachineState), l + n = 3 → Fr s0 s → s.pc = pcv 15 →
-    s.getReg .x2 = BitVec.ofNat 64 (spn s0) → s.getReg .x8 = BitVec.ofNat 64 l → MsgAt s0 s msg → PtrAt s0 s (laySlot gd.pos l) →
+    s.getReg .x2 = BitVec.ofNat 64 (spn s0) → s.getReg .x8 = BitVec.ofNat 64 l → s.getReg .x4 = 0x1000#64 → MsgAt s0 s msg → PtrAt s0 s (laySlot gd.pos l) →
     SimRun verifyImage s (layers4M gd.pos p n l msg) (28325 * (n + 1)) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
       Cost c (28848 * (n + 1)) (blks n l) ∧ match o with
       | none => t.pc = FAILT
@@ -127,9 +127,9 @@ theorem layers_spec (V : Env s0 pk gd p carry) (X : FoldV) : ∀ (n l : Nat) (ms
   intro n
   induction n with
   | zero =>
-    intro l msg s hn hF hpc hx2 hx8 hm hP
+    intro l msg s hn hF hpc hx2 hx8 hx4 hm hP
     rw [layers4M]
-    refine (layer_spec V X (by omega) hF hpc hx2 hx8 hm hP).conseq le_rfl (fun t o c ht _ => ?_)
+    refine (layer_spec V X (by omega) hF hpc hx2 hx8 hx4 hm hP).conseq le_rfl (fun t o c ht _ => ?_)
     obtain ⟨t1, t2, t3, t4⟩ := ht
     refine ⟨t1, t2, costMono t3 (by decide) le_rfl, ?_⟩
     rcases o with _ | r
@@ -138,9 +138,9 @@ theorem layers_spec (V : Env s0 pk gd p carry) (X : FoldV) : ∀ (n l : Nat) (ms
       · omega
       · exact ⟨q1, q2⟩
   | succ n ih =>
-    intro l msg s hn hF hpc hx2 hx8 hm hP
+    intro l msg s hn hF hpc hx2 hx8 hx4 hm hP
     rw [layers4M]
-    refine (SimRun.bind_flat (layer_spec V X (by omega) hF hpc hx2 hx8 hm hP) (m₂ := 28325 * (n + 1)) (fun t o c ht _ => ?_)).conseq (by omega) (fun _ _ _ h _ => h)
+    refine (SimRun.bind_flat (layer_spec V X (by omega) hF hpc hx2 hx8 hx4 hm hP) (m₂ := 28325 * (n + 1)) (fun t o c ht _ => ?_)).conseq (by omega) (fun _ _ _ h _ => h)
     obtain ⟨t1, t2, t3, t4⟩ := ht
     rcases o with _ | m
     · exact (simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by omega) (by unfold blks; omega), t4⟩).conseq (by omega) (fun _ _ _ h _ => h)
@@ -150,7 +150,7 @@ theorem layers_spec (V : Env s0 pk gd p carry) (X : FoldV) : ∀ (n l : Nat) (ms
       have hFt : Fr s0 t := hF.step t2 (by
         simp only [rng, stk, hsp.2.2.2, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left]
         omega)
-      refine (ih (l + 1) m t (by omega) hFt q1 ((t1 .x2 (by decide)).trans hx2) q2 q3 q5).conseq le_rfl ?_
+      refine (ih (l + 1) m t (by omega) hFt q1 ((t1 .x2 (by decide)).trans hx2) q2 ((t1 .x4 (by decide)).trans hx4) q3 q5).conseq le_rfl ?_
       rintro u o c' ⟨u1, u2, u3, u4⟩ _
       exact ⟨t1.trans u1 hid hid, t2.trans u2, costMono (costAdd t3 u3) (by omega) le_rfl, u4⟩
 
@@ -198,22 +198,20 @@ theorem entry (V : Env s0 pk gd p carry) {msg : Node × Node} (hpc : s0.pc = VF_
   · have h := ha (stk s0 208) (by simp)
     simp only [stk, hsp.2.2.2] at h
     apply memEval_eq_of_ne
-    simp only [b0.res, List.forall_mem_cons, Addr.eval, E.eval, o0, o104, o112, o120, o128, o136, o144, o152]
+    simp only [b0.res, List.forall_mem_cons, Addr.eval, E.eval, o104, o112, o120, o128, o136, o144, o152]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by simp⟩ <;> (rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at h; omega)
 
-/-- The whole routine. A failed layer and a top sibling that no `b` completes go to the failing exit of `vf_start`; when
-`vf_try_top3` finds the public key, one jump goes to the accepting exit. The stack pointer stays where the prologue put it. -/
 theorem run_spec (V : Env s0 pk gd p carry) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
     SimRun verifyImage s0 (layersTopM pk gd.pos p carry msg) 118500 (fun t ok c =>
       Cost c 117000 1740 ∧
       match ok with
-      | false => t.pc = 0x1108#64
-      | true => t.pc = 0x10fc#64) := by
+      | false => t.pc = 0x1114#64
+      | true => t.pc = 0x1108#64) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have X : FoldV := ⟨runFoldLow_VF, runFoldHigh_VF, foldBuf_VF, foldOk_VF⟩
   have hsp := V.spn_spec
-  obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc hL hR
-  have hL4 := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 115408 1731 ∧
+  obtain ⟨u, s1, u1, u2, u3, u4, uP, ur, u7⟩ := entry V hpc hL hR
+  have hL4 := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 ((ur .x4 (by decide)).trans V.tp) u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 115408 1731 ∧
       match o with
       | none => t.pc = FAILT
       | some r => t.pc = VF_PC_vf_try_top3 ∧ Nd s0 3 0 (gd.pos.leafAt 3) 36 8 (leafIdx 3 (gd.pos.leafAt 3) / 2 ^ (pathLen 3 (gd.pos.leafAt 3) - 1)) 0 r.1 t)
@@ -222,7 +220,7 @@ theorem run_spec (V : Env s0 pk gd p carry) {msg : Node × Node} (hpc : s0.pc = 
       RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 115608 1734 ∧
       match ok with
       | false => t.pc = FAILT
-      | true => t.pc = pcv 227 ∧ t.getMem 0x1040#64 = pk.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = pk.extractLsb' 64 64) := by
+      | true => t.pc = pcv 225 ∧ t.getMem 0x1040#64 = pk.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = pk.extractLsb' 64 64) := by
     unfold layersTopM
     refine SimRun.bind_flat hL4 (m₂ := 200) (fun t o c ht _ => ?_)
     obtain ⟨t1, t2, t3, t4⟩ := ht
@@ -236,15 +234,14 @@ theorem run_spec (V : Env s0 pk gd p carry) {msg : Node × Node} (hpc : s0.pc = 
       rintro v ok k ⟨v1, v2, v3, v4⟩ _
       exact ⟨t1.trans v1 hid hid, t2.trans (fun a ha => v2 a fun r hr => ha r (by simp at hr; simp [hr])),
         costMono (costAdd t3 v3) (by decide) (by decide), v4⟩
-  refine (SimRun.then_steps_var (M := 5) hTop (Q := _) (fun t ok c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
+  refine (SimRun.then_steps_var (M := 1) hTop (Q := _) (fun t ok c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨-, -, t3, t4⟩ := ht
-  -- either exit is one jump: to the failing exit of `vf_start`, or to its accepting exit
   cases ok with
   | false =>
-    exact ⟨_, _, _, by decide, stpt t40 (by decide) t (t4.trans (by decide)) (by simp [Result.obligs, t40.res, Oblig.all]),
+    exact ⟨_, _, _, by decide, stpt t45 (by decide) t (t4.trans rfl) (by simp [Result.obligs, t45.res, Oblig.all]),
       costMono (costAdd t3 (costSteps _ _)) (by decide) (by decide), rfl⟩
   | true =>
-    exact ⟨_, _, _, by decide, stp b238 (by decide) t t4.1 (by simp [Result.obligs, b238.res, Oblig.all]),
+    exact ⟨_, _, _, by decide, stp b232 (by decide) t t4.1 (by simp [Result.obligs, b232.res, Oblig.all]),
       costMono (costAdd t3 (costSteps _ _)) (by decide) (by decide), rfl⟩
 
 end ShrincsGolfCandidate.S2769.Machine.HtVer

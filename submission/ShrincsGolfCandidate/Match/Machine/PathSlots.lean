@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-abbrev PS (k : Nat) : Word := 0x2298#64 + BitVec.ofNat 64 (4 * k)
+abbrev PS (k : Nat) : Word := 0x2288#64 + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
 
 theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PS k) fuel = some r) (h : k + n ≤ 57) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
@@ -226,7 +226,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers PathP
 set_option maxRecDepth 8000
 
 theorem pathSlots_spec : PathSpec := by
-  intro s sig p gd hpc hro hraw hdec hsig hdg
+  intro s sig p gd hpc _htp hro hraw hdec hsig hdg
   set q := gd.pos with hq
   have h1 : s.getMem 4336#64 = BitVec.ofNat 64 q.lf1.val := hdg.leaf 1 (by decide)
   have h3 : s.getMem 4352#64 = BitVec.ofNat 64 q.lf3.val := hdg.leaf 3 (by decide)
@@ -266,7 +266,7 @@ theorem pathSlots_spec : PathSpec := by
         fun m _ => (vm m).trans (um m), fun i hi => absurd hi (Nat.not_lt_zero i)⟩ rfl
     have st5 := blk a56 (by decide) t tpc (by simp [Result.obligs, a56.res, Oblig.all])
     have wm : ∀ m, (a56.res.toState t).getMem m = t.getMem m := fun _ => rfl
-    have wr5 : RegsPreserved leafClob s (a56.res.toState t) := L.regs.trans (SymState.regsPreserved (clob := [.x10]) (by decide) t _) (fun _ h => h) (by decide)
+    have wr5 : RegsPreserved leafClob s (a56.res.toState t) := L.regs.trans (SymState.regsPreserved (clob := leafClob) (by decide) t _) (fun _ h => h) (fun _ h => h)
     refine ⟨_, _, ?_, Steps.of_eq ((((st1.trans st2).trans st3).trans st4).trans st5) rfl rfl, ⟨?_, wr5, fun m hm => (wm m).trans (L.mem m hm)⟩, fun j hj => ?_⟩
     · simp only [a9.res, a11.res, a56.res]; omega
     · change t.getReg .x1 &&& ~~~1#64 = _

@@ -108,10 +108,7 @@ abbrev CODE_restore : List (BitVec 32) := S2795.Machine.Img.CODE_restore
 def CODE_ht_open3 : List (BitVec 32) := [
   0x00050613#32, 0x00058693#32, 0x00300513#32, 0x00000593#32, 0x01600713#32, 0x02a00793#32, 0x00004837#32, 0x30080813#32, 0xff9fe06f#32]
 def CODE_open_pad : List (BitVec 32) := [
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32]
+  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32]
 def CODE_ht_sign : List (BitVec 32) := [
   0xf2010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x03413423#32, 0x03513823#32, 0x03613c23#32, 0x05713023#32,
   0x05813423#32, 0x05913823#32, 0x05a13c23#32, 0x07b13023#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32,
@@ -125,7 +122,7 @@ def CODE_ht_sign : List (BitVec 32) := [
   0x008a1313#32, 0x00436313#32, 0x00cb1393#32, 0x00736333#32, 0x0062b023#32, 0x0152b423#32, 0x0202b823#32, 0x0202bc23#32, 0x0682b023#32, 0x07b2b423#32,
   0x038db303#32, 0x0662b823#32, 0x00d00313#32, 0x0662bc23#32, 0x0802b823#32, 0xfffa0513#32, 0x0c013583#32, 0x00100637#32, 0x0c813703#32, 0x00174693#32,
   0x0d813783#32, 0x00751293#32, 0x00951313#32, 0x006282b3#32, 0x00fff837#32, 0x8f080813#32, 0x00580833#32, 0xf45fe0ef#32, 0x00050293#32, 0x000a0513#32,
-  0x1e028663#32, 0xfffa0513#32, 0x001005b7#32, 0x0d013603#32, 0x1e4000ef#32, 0x003a1293#32, 0x00001337#32, 0x006282b3#32, 0x0602b823#32, 0x3510006f#32,
+  0x1e028663#32, 0xfffa0513#32, 0x001005b7#32, 0x0d013603#32, 0x1e4000ef#32, 0x003a1293#32, 0x00001337#32, 0x006282b3#32, 0x0602b823#32, 0xd6dff06f#32,
   0x06813303#32, 0x07013383#32, 0x07813e03#32, 0x08013e83#32, 0x08813f03#32, 0x09013f83#32, 0x00001537#32, 0x01553423#32, 0x00653823#32, 0x00753c23#32,
   0x03d53023#32, 0x03e53423#32, 0x02053823#32, 0x02053c23#32, 0x00400493#32, 0x008a1293#32, 0x0054e4b3#32, 0x00cb1293#32, 0x0054e4b3#32, 0x030e1293#32,
   0x0054e4b3#32, 0x031f9293#32, 0x0054e4b3#32, 0x00000913#32, 0x038db983#32, 0x040db283#32, 0x08513c23#32, 0x00d00d13#32, 0x01891313#32, 0x0064e333#32,
@@ -209,7 +206,7 @@ def CODE_u2_root : List (BitVec 32) := [
 def CODE_hs_again : List (BitVec 32) := [
   0x00001537#32, 0x00100337#32, 0x04033383#32, 0x00753823#32, 0x04833383#32, 0x00753c23#32, 0x06033383#32, 0x02753023#32, 0x06833383#32, 0x02753423#32,
   0x008a1313#32, 0x00436313#32, 0x00cb1393#32, 0x00736333#32, 0x00653023#32, 0x01553423#32, 0x02053823#32, 0x02053c23#32, 0x04000593#32, 0x04050613#32,
-  0x00000293#32, 0x00000073#32, 0xd90ff06f#32]
+  0x00000293#32, 0x00000073#32, 0x3740006f#32]
 /-- The table decoder of sign. -/
 def CODE_rodec_sg : List (BitVec 32) := [
   0x6a010e13#32, 0x00fff337#32, 0x8f030313#32, 0x00300f13#32, 0x038f1f13#32, 0x00000393#32, 0x00010e83#32, 0x00110113#32, 0x00739393#32, 0x01d383b3#32,
@@ -219,7 +216,7 @@ def CODE_rodec_sg : List (BitVec 32) := [
 def CODE_rodec_sg_tail : List (BitVec 32) := [
   0x010007b7#32, 0xf5dfd06f#32]
 def signCode : List (BitVec 32) :=
-  CODE_sg_start ++ CODE_SG_ms_far ++ CODE_ms_go ++ CODE_ms_search ++ CODE_ms_base ++ CODE_ms_kids ++ CODE_ms_hjoin ++ CODE_ms_htip ++ CODE_ms_append ++ CODE_ms_link ++ CODE_ms_mark ++ CODE_ms_twins ++ CODE_ms_pair ++ CODE_ms_next_pair ++ CODE_ms_read ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_rep_nodem ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_leaf_pos ++ CODE_SG_ht_leaf ++ CODE_ht_tree ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_store_le_bytes ++ CODE_muladd_limbs32 ++ CODE_bgs_build_owner ++ CODE_bgs_sign ++ CODE_rodec_sg ++ CODE_rodec_sg_tail ++ CODE_sg_pad ++ CODE_restore ++ CODE_ht_open3 ++ CODE_open_pad ++ CODE_ht_sign ++ CODE_hs_path ++ CODE_hs_coefs ++ CODE_pack_sig ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_SG_fold_go ++ CODE_fold_ok ++ CODE_u1_offers ++ CODE_u_stop ++ CODE_u_const ++ CODE_u_offer ++ CODE_u_word ++ CODE_u_hit ++ CODE_u2_root ++ CODE_hs_again
+  CODE_sg_start ++ CODE_SG_ms_far ++ CODE_ms_go ++ CODE_ms_search ++ CODE_ms_base ++ CODE_ms_kids ++ CODE_ms_hjoin ++ CODE_ms_htip ++ CODE_ms_append ++ CODE_ms_link ++ CODE_ms_mark ++ CODE_ms_twins ++ CODE_ms_pair ++ CODE_ms_next_pair ++ CODE_ms_read ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_rep_nodem ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_leaf_pos ++ CODE_SG_ht_leaf ++ CODE_ht_tree ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_store_le_bytes ++ CODE_muladd_limbs32 ++ CODE_bgs_build_owner ++ CODE_bgs_sign ++ CODE_rodec_sg ++ CODE_rodec_sg_tail ++ CODE_sg_pad ++ CODE_restore ++ CODE_ht_open3 ++ CODE_hs_again ++ CODE_open_pad ++ CODE_ht_sign ++ CODE_hs_path ++ CODE_hs_coefs ++ CODE_pack_sig ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_SG_fold_go ++ CODE_fold_ok ++ CODE_u1_offers ++ CODE_u_stop ++ CODE_u_const ++ CODE_u_offer ++ CODE_u_word ++ CODE_u_hit ++ CODE_u2_root
 
 /-- Search tables as 64-bit words, 80 words each: layers 0 to 3, then the few-time top with 16, 32 and 64 owners. -/
 def msWords : List (BitVec 64) := [
@@ -360,7 +357,7 @@ def sgData : List Byte := [
   8#8, 6#8, 0#8, 4#8, 4#8, 6#8, 6#8, 8#8, 8#8, 5#8, 0#8, 3#8, 4#8, 5#8, 6#8, 7#8]
 
 def signImage : Image := ⟨signCode, sgData⟩
-theorem sign_byteSize : signImage.byteSize = 14084 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 13992 := by decide +kernel
 /-- Start of the data of the image: the stream. -/
 abbrev SG_DB : Nat := 0xfff8d0
 theorem dataBase_sign : dataBase signImage = SG_DB := by decide +kernel
@@ -663,11 +660,11 @@ theorem codeAt_SG_ht_open3 : CodeAt signImage SG_PC_ht_open3 CODE_ht_open3 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (signImage.code.drop 2140).take 9 = CODE_ht_open3 := by decide +kernel
   exact h ▸ List.take_prefix 9 (signImage.code.drop 2140)
-abbrev SG_PC_open_pad : BitVec 64 := 0x3194#64
+abbrev SG_PC_open_pad : BitVec 64 := 0x31f0#64
 theorem codeAt_SG_open_pad : CodeAt signImage SG_PC_open_pad CODE_open_pad := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 2149).take 36 = CODE_open_pad := by decide +kernel
-  exact h ▸ List.take_prefix 36 (signImage.code.drop 2149)
+  have h : (signImage.code.drop 2172).take 13 = CODE_open_pad := by decide +kernel
+  exact h ▸ List.take_prefix 13 (signImage.code.drop 2172)
 abbrev SG_PC_ht_sign : BitVec 64 := 0x3224#64
 theorem codeAt_SG_ht_sign : CodeAt signImage SG_PC_ht_sign CODE_ht_sign := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
@@ -743,11 +740,11 @@ theorem codeAt_SG_u2_root : CodeAt signImage SG_PC_u2_root CODE_u2_root := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (signImage.code.drop 2965).take 73 = CODE_u2_root := by decide +kernel
   exact h ▸ List.take_prefix 73 (signImage.code.drop 2965)
-abbrev SG_PC_hs_again : BitVec 64 := 0x3f78#64
+abbrev SG_PC_hs_again : BitVec 64 := 0x3194#64
 theorem codeAt_SG_hs_again : CodeAt signImage SG_PC_hs_again CODE_hs_again := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3038).take 23 = CODE_hs_again := by decide +kernel
-  exact h ▸ List.take_prefix 23 (signImage.code.drop 3038)
+  have h : (signImage.code.drop 2149).take 23 = CODE_hs_again := by decide +kernel
+  exact h ▸ List.take_prefix 23 (signImage.code.drop 2149)
 abbrev SG_PC_rodec : BitVec 64 := 0x3044#64
 theorem codeAt_SG_rodec : CodeAt signImage SG_PC_rodec CODE_rodec_sg := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩

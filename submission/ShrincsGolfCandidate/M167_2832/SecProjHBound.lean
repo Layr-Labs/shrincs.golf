@@ -348,12 +348,12 @@ theorem Pfam_maxForm_and_cov2 (ω : Sec) {M : Nat} {B m₂ : ℝ≥0∞} (hP : P
 theorem r97Cost_Pfam_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     {M : Nat} {B m₂ : ℝ≥0∞} (hP : PairFacts M B m₂) (hM : 0 < M) (hgood : M ≤ (survivingPos E.e).card) :
     r97Cost (Pfam E.e) covBgs cMax (Aof E adv Q) Q (2 ^ 40) ≤
-      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-127)) +
-        (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 95)⁻¹) ^ 2) +
+      (Q : ℝ≥0∞) * B + ENNReal.ofReal (Real.exp (-255)) +
+        (thetaM167 Q * ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 94)⁻¹ + ((Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ 94)⁻¹) ^ 2) +
           (thetaM167 Q)⁻¹ * m₂) := by
   obtain ⟨hMF, hC2⟩ := Pfam_maxForm_and_cov2 E.e hP hM hgood
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 95)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 95)⁻¹ := by
     intro r
     change Pr[= r | r0Dist] = _
     rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
@@ -595,10 +595,10 @@ theorem prob_badHalfCasc_sampleList_le (ω : Sec) {M : Nat} (hM : 0 < M) (hgood 
 private theorem prob_badHalfCasc_detGame_of (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     {b' : ℝ≥0∞} (hb : Pr[BadHalfCasc | sampleList (distF E.e) LOAD_R97] ≤ b') :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-127)) + b' := by
+      ENNReal.ofReal (Real.exp (-255)) + b' := by
   classical
-  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 96)) := fun _ _ => rfl
-  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹ := by
+  have hline : ∀ r i, (Pfam E.e).line r i = r + (i : ZMod (2 ^ 95)) := fun _ _ => rfl
+  have hr0 : ∀ r, Pr[= r | (Pfam E.e).r0Dist] = ((2 : ℝ≥0∞) ^ 95)⁻¹ := by
     intro r; change Pr[= r | r0Dist] = _; rw [probOutput_r0Dist, Nat.cast_pow, Nat.cast_ofNat]
   obtain ⟨hFM, hqt, _, hQq⟩ := detFMHyp_r97 (Pfam E.e) hline hr0 (Aof E adv Q) Q (2 ^ 40) hQ
   have htail := tail_cap_le_r97 hFM hqt hQq
@@ -684,13 +684,13 @@ private theorem prob_badHalfCasc_detGame_of (E : Env) (adv : Adversary M167Sizes
         congr 1
         rw [probEvent_eq_ev_ind, ← ev_congr_S happ, ev_bind]
         congr 1; funext b; rw [ev_bind]; congr 1; funext e; rw [expectedValue_pure]
-    _ ≤ ENNReal.ofReal (Real.exp (-127)) + b' :=
+    _ ≤ ENNReal.ofReal (Real.exp (-255)) + b' :=
         add_le_add htail hb
 
 theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_PR ≤ (survivingPos E.e).card) :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      ENNReal.ofReal (Real.exp (-127)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
+      ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹) :=
   prob_badHalfCasc_detGame_of E adv hQ
     (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_bound)
 
@@ -698,7 +698,7 @@ theorem prob_badHalfCasc_detGame_le (E : Env) (adv : Adversary M167Sizes) {Q : N
 theorem prob_badHalfCasc_detGame_weak (E : Env) (adv : Adversary M167Sizes) {Q : Nat} (hQ : Q ≤ 2 ^ 127)
     (hgood : M_WK ≤ (survivingPos E.e).card) :
     Pr[fun c => BadHalfCasc c.sd | detGame (Pfam E.e) (Aof E adv Q) Q (2 ^ 40)] ≤
-      5 * (ENNReal.ofReal (Real.exp (-127)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by
+      5 * (ENNReal.ofReal (Real.exp (-255)) + ENNReal.ofReal (((2 : ℝ) ^ 132)⁻¹)) := by
   refine (prob_badHalfCasc_detGame_of E adv hQ
     (prob_badHalfCasc_sampleList_le E.e (by decide) hgood badHalfCasc_numeric_weak)).trans ?_
   rw [mul_add, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 5), ENNReal.ofReal_ofNat]
@@ -1156,10 +1156,11 @@ private theorem fmS_pow_le (l : Nat) (hl : l < D_LAYERS) :
 
 /-- Per-layer rational bound `q_l` on the skipped-hit ratio `(N_HTX - N_SKIP) / N_HTX`. -/
 def qNum : Nat → Nat
-  | 2 => 29
-  | _ => 708
+  | 2 => 23
+  | _ => 1609
 
 def qDen : Nat → Nat
+  | 2 => 1000000
   | _ => 10000000
 
 private theorem qDen_pos (l : Nat) : 0 < qDen l := by

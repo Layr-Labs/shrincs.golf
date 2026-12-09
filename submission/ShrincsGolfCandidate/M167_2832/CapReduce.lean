@@ -125,7 +125,7 @@ theorem eval_signAttemptM_is_inl_of_layerFails (h : Hash) (skSeed : BitVec 128) 
     rw [hs0] at hres; cases res0 with
     | none => rw [evalWithAnswerFn_pure] at hres; cases hres
     | some o0 =>
-      rcases o0 with ⟨_, _, ⟨_, _⟩, _, _, l0, r0n⟩
+      rcases o0 with ⟨_, _, _, _, _, l0, r0n⟩
       have hnf0 : ¬ layerFails h skSeed 0 gd.htPos := by
         have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 0 < 4)
         have h1 : (bgsTopPair h skSeed (htPosToNat gd.htPos)).1 = bgsL := congrArg Prod.fst hbgs.symm
@@ -133,36 +133,35 @@ theorem eval_signAttemptM_is_inl_of_layerFails (h : Hash) (skSeed : BitVec 128) 
         change ¬ htLayerFailsAt h skSeed 0 (htTree 0 gd.posNat) (htLeaf 0 (htPosToNat gd.htPos))
           (bgsTopPair h skSeed (htPosToNat gd.htPos)).1 (bgsTopPair h skSeed (htPosToNat gd.htPos)).2
         rw [h1, h2, ← hlf]; exact hl0.1
-      have htop0 := hl0.2.2.2.2.2.2.2.2.2.1 (by decide)
+      have htop0 := hl0.2.2.2.2.2.2.2.2.1 (by decide)
       rw [evalWithAnswerFn_bind] at hres
       generalize hs1 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 1 l0 r0n) = res1
       have hl1 := eval_signHtLayerM_spec h skSeed gd (by decide : 1 < 4) l0 r0n res1 hs1
       rw [hs1] at hres; cases res1 with
       | none => rw [evalWithAnswerFn_pure] at hres; cases hres
       | some o1 =>
-        rcases o1 with ⟨_, _, ⟨_, _⟩, _, _, l1, r1n⟩
+        rcases o1 with ⟨_, _, _, _, _, l1, r1n⟩
         have hnf1 : ¬ layerFails h skSeed 1 gd.htPos := by
           have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 1 < 4)
           rw [hlf, htop0.1, htop0.2] at hl1; exact hl1.1
-        have htop1 := hl1.2.2.2.2.2.2.2.2.2.1 (by decide)
+        have htop1 := hl1.2.2.2.2.2.2.2.2.1 (by decide)
         rw [evalWithAnswerFn_bind] at hres
         generalize hs2 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 2 l1 r1n) = res2
         have hl2 := eval_signHtLayerM_spec h skSeed gd (by decide : 2 < 4) l1 r1n res2 hs2
         rw [hs2] at hres; cases res2 with
         | none => rw [evalWithAnswerFn_pure] at hres; cases hres
         | some o2 =>
-          rcases o2 with ⟨_, _, ⟨_, _⟩, _, _, l2, r2n⟩
+          rcases o2 with ⟨_, _, _, _, _, l2, r2n⟩
           have hnf2 : ¬ layerFails h skSeed 2 gd.htPos := by
             have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 2 < 4)
             rw [hlf, htop1.1, htop1.2] at hl2; exact hl2.1
-          have htop2 := hl2.2.2.2.2.2.2.2.2.2.1 (by decide)
+          have htop2 := hl2.2.2.2.2.2.2.2.2.1 (by decide)
           rw [evalWithAnswerFn_bind] at hres
           generalize hs3 : evalWithAnswerFn h (signHtLayerM skSeed (canonL3Heap h skSeed) gd 3 l2 r2n) = res3
           have hl3 := eval_signHtLayerM_spec h skSeed gd (by decide : 3 < 4) l2 r2n res3 hs3
           rw [hs3] at hres; cases res3 with
           | none => rw [evalWithAnswerFn_pure] at hres; cases hres
           | some o3 =>
-            rcases o3 with ⟨_, _, ⟨_, _⟩, _, _, _, _⟩
             have hnf3 : ¬ layerFails h skSeed 3 gd.htPos := by
               have hlf := gd_htLeafAt_eq_htLeaf' gd (by decide : 3 < 4)
               rw [hlf, htop2.1, htop2.2] at hl3; exact hl3.1

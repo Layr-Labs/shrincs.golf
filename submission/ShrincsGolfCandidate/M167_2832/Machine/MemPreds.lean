@@ -48,18 +48,11 @@ def NodeAt (s : MachineState) (addr : Word) (nd : Node) : Prop :=
 def WotsDigsInMem (s : MachineState) (digs : WotsDigits) (L : Nat) : Prop :=
   ∀ c < L, s.getMem (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * c)) = BitVec.ofNat 64 (wotsNat digs c)
 
-/-- Method P2 L3 heap level lengths `[422, 212, 106, 54, 28, 14, 8, 4, 2]`. -/
-def l3LvlLen : Nat → Nat
-  | 0 => 422 | 1 => 212 | 2 => 106 | 3 => 54 | 4 => 28 | 5 => 14 | 6 => 8 | 7 => 4 | _ => 2
-
-theorem l3LvlLen_le_pow (k : Nat) (hk : k < 9) : l3LvlLen k ≤ 2 ^ (9 - k) := by
-  interval_cases k <;> decide
-
-/-- Method P2 L3 Merkle heap stored in `ADDR_L3_HEAP` (`levels[k][j]` at slot `2^(9-k) + j` for `j < l3LvlLen k`). -/
+/-- Full L3 Merkle heap stored in `ADDR_L3_HEAP[2..1023]` (`levels[k][j]` at slot `2^(9-k) + j`). -/
 def L3HeapInMem (s : MachineState) (hp : L3Heap) : Prop :=
   hp.levels.length = 9 ∧
-  ∀ k < 9, (hp.level k).length = l3LvlLen k ∧
-    ∀ j < l3LvlLen k, NodeAt s (ADDR_L3_HEAP + BitVec.ofNat 64 (32 * (2 ^ (9 - k) + j)))
+  ∀ k < 9, (hp.level k).length = 2 ^ (9 - k) ∧
+    ∀ j < 2 ^ (9 - k), NodeAt s (ADDR_L3_HEAP + BitVec.ofNat 64 (32 * (2 ^ (9 - k) + j)))
       ((hp.level k).getD j 0)
 
 theorem SkSeedInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : MachineState} {skSeed : BitVec 128}
@@ -86,88 +79,67 @@ theorem WotsDigsInMem.of_memEqOutside {ranges : List (Nat × Nat)} {s t : Machin
     WotsDigsInMem t digs L :=
   fun c hc => (hm _ (hout c hc)).trans (hd c hc)
 
-/-- Shared `CodeAt` bundle for `hout_nodem_body`, `hash_merge_m`, `run_chain`, `ht_leaf`, `pis_starts`,
-    `ht_pad_subtree`, and `rep1`/`rep2` — instantiated for BOTH `signImage` (`0x1308`) and `keygenImage` (`0x105c`). -/
+/-! ### Shared save/restore millicode of the sign image (namespace `SgMilli`; see `SgMilli.lean`) -/
+
+/-- The shared save (`0..13`) and restore (`14..28`) code. -/
+def _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.CODE_milli : List (BitVec 32) := [
+  0x07b13023#32, 0x05a13c23#32, 0x05913823#32, 0x05813423#32, 0x05713023#32, 0x03613c23#32, 0x03513823#32, 0x03413423#32,
+  0x03313023#32, 0x01213c23#32, 0x00913823#32, 0x00813423#32, 0x00113023#32, 0x00028067#32,
+  0x06013d83#32, 0x05813d03#32, 0x05013c83#32, 0x04813c03#32, 0x04013b83#32, 0x03813b03#32, 0x03013a83#32, 0x02813a03#32,
+  0x02013983#32, 0x01813903#32, 0x01013483#32, 0x00813403#32, 0x00013083#32, 0x00510133#32, 0x00008067#32
+]
+
+/-- The copy in the sign image (`2001..2029`). -/
+abbrev _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.SG_PC_milli : BitVec 64 := 0x2f44#64
+
+theorem _root_.ShrincsGolfCandidate.M167_2832.Machine.SgMilli.codeAt_SG_milli : CodeAt signImage SgMilli.SG_PC_milli SgMilli.CODE_milli := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 2001).take 29 = SgMilli.CODE_milli := by decide +kernel
+  exact h ▸ List.take_prefix 29 (signImage.code.drop 2001)
+
+/-- Outlined helper `ld6` of the sign image:
+`ld a2,0(t0) ; ld a3,8(t0) ; ld a4,16(t0) ; ld a5,32(t0) ; ld a6,40(t0) ; ld a7,48(t0) ; ret`. -/
+def CODE_ld6 : List (BitVec 32) :=
+  [0x0002b603#32, 0x0082b683#32, 0x0102b703#32, 0x0202b783#32, 0x0282b803#32, 0x0302b883#32, 0x00008067#32]
+
+abbrev SG_PC_ld6 : BitVec 64 := 0x28cc#64
+
+theorem codeAt_SG_ld6 : CodeAt signImage SG_PC_ld6 CODE_ld6 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1587).take 7 = CODE_ld6 := by decide +kernel
+  exact h ▸ List.take_prefix 7 (signImage.code.drop 1587)
+
+/-- The three stores already present at the end of `ht_sign`, reused as a shared helper. -/
+def CODE_st3 : List (BitVec 32) :=
+  [0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32, 0x000f8067#32]
+
+theorem codeAt_SG_st3 : CodeAt signImage SG_PC_st3 CODE_st3 := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (signImage.code.drop 1806).take 4 = CODE_st3 := by decide +kernel
+  exact h ▸ List.take_prefix 4 (signImage.code.drop 1806)
+
+/-- Shared `CodeAt` bundle for `hout_nodem`, `hash_merge_m`, `run_chain`, `ht_leaf`, `ht_pad_leaf`, `build_l3_heap`, `pis_starts`, `rep_leaf`, `rep_nodem` and the shared millicode. -/
 structure HtLeafCode (image : Image) (baseHnm : Word) : Prop where
-  hnmBody : CodeAt image (baseHnm + 4#64) CODE_hout_nodem_body
-  hmm     : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
-  rc      : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
-  hlPre   : CodeAt image (baseHnm + 0x138#64) (CODE_ht_leaf.take 104)
-  hlPost  : CodeAt image (baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 105)) (CODE_ht_leaf.drop 105)
-  hlRep   : ∃ rep1Base, Rep1At image rep1Base ∧
-              ∀ s : MachineState, s.pc = baseHnm + 0x138#64 + BitVec.ofNat 64 (4 * 104) →
-                ∃ off, fetch image s = some (.base (.JAL .x1 off)) ∧ s.pc + signExtend21 off = rep1Base
-  ps      : CodeAt image (baseHnm + 0x324#64) CODE_pis_starts
-  hpsPre  : CodeAt image (baseHnm + 0x438#64) (CODE_ht_pad_subtree.take 48)
-  hpsMid  : CodeAt image (baseHnm + 0x438#64 + BitVec.ofNat 64 (4 * 49)) ((CODE_ht_pad_subtree.drop 49).take 1)
-  hpsPost : CodeAt image (baseHnm + 0x438#64 + BitVec.ofNat 64 (4 * 51)) (CODE_ht_pad_subtree.drop 51)
-  hpsRep2 : ∃ rep2Base, Rep2At image rep2Base ∧
-              ∀ s : MachineState, s.pc = baseHnm + 0x438#64 + BitVec.ofNat 64 (4 * 48) →
-                ∃ off, fetch image s = some (.base (.JAL .x1 off)) ∧ s.pc + signExtend21 off = rep2Base
-  hpsRep1 : ∃ rep1Base, Rep1At image rep1Base ∧
-              ∀ s : MachineState, s.pc = baseHnm + 0x438#64 + BitVec.ofNat 64 (4 * 50) →
-                ∃ off, fetch image s = some (.base (.JAL .x1 off)) ∧ s.pc + signExtend21 off = rep1Base
+  hnm : CodeAt image baseHnm CODE_hout_nodem
+  hmm : CodeAt image (baseHnm + 0x34#64) CODE_hash_merge_m
+  rc  : CodeAt image (baseHnm + 0x84#64) CODE_run_chain
+  hl  : CodeAt image (baseHnm + 0x134#64) CODE_ht_leaf
+  hpl : CodeAt image (baseHnm + 0x384#64) CODE_ht_pad_leaf
+  bl3 : CodeAt image (baseHnm + 0x464#64) CODE_build_l3_heap
+  ps  : CodeAt image (baseHnm + 0x270#64) CODE_pis_starts
+  rl  : CodeAt image (baseHnm + 0x1b34#64) CODE_rep_leaf
+  rep : RepAt image (baseHnm + 0x1b44#64)
+  milli : CodeAt image (baseHnm + 0x1c40#64) SgMilli.CODE_milli
+  ld6 : CodeAt image (baseHnm + 0x15c8#64) CODE_ld6
+  st3 : CodeAt image (baseHnm + 0x1934#64) CODE_st3
 
-theorem htLeafCode_SG : HtLeafCode signImage 0x1308#64 where
-  hnmBody := codeAt_SG_hout_nodem_body
-  hmm     := codeAt_SG_hash_merge_m
-  rc      := codeAt_SG_run_chain
-  hlPre   := by simpa using CodeAt.sub codeAt_SG_ht_leaf 0 104 (by decide)
-  hlPost  := by
-    have h := CodeAt.sub codeAt_SG_ht_leaf 105 18 (by decide)
-    have he : (CODE_ht_leaf.drop 105).take 18 = CODE_ht_leaf.drop 105 := by decide +kernel
-    rw [he] at h; exact h
-  hlRep   := ⟨SG_PC_rep_nodem, codeAt_SG_rep1, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_SG_ht_leaf 104 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
-  ps      := codeAt_SG_pis_starts
-  hpsPre  := by simpa using CodeAt.sub codeAt_SG_ht_pad_subtree 0 48 (by decide)
-  hpsMid  := by simpa using CodeAt.sub codeAt_SG_ht_pad_subtree 49 1 (by decide)
-  hpsPost := by
-    have h := CodeAt.sub codeAt_SG_ht_pad_subtree 51 7 (by decide)
-    have he : (CODE_ht_pad_subtree.drop 51).take 7 = CODE_ht_pad_subtree.drop 51 := by decide +kernel
-    rw [he] at h; exact h
-  hpsRep2 := ⟨SG_PC_rep_nodem_e2, codeAt_SG_rep2, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_SG_ht_pad_subtree 48 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
-  hpsRep1 := ⟨SG_PC_rep_nodem, codeAt_SG_rep1, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_SG_ht_pad_subtree 50 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
-
-theorem htLeafCode_KG : HtLeafCode keygenImage 0x105c#64 where
-  hnmBody := codeAt_KG_hout_nodem_body
-  hmm     := codeAt_KG_hash_merge_m
-  rc      := codeAt_KG_run_chain
-  hlPre   := by
-    have h := CodeAt.sub codeAt_KG_ht_leaf 0 104 (by decide)
-    have he : (CODE_ht_leaf_KG.drop 0).take 104 = CODE_ht_leaf.take 104 := by decide +kernel
-    rw [he] at h; simpa using h
-  hlPost  := by
-    have h := CodeAt.sub codeAt_KG_ht_leaf 105 18 (by decide)
-    have he : (CODE_ht_leaf_KG.drop 105).take 18 = CODE_ht_leaf.drop 105 := by decide +kernel
-    rw [he] at h; exact h
-  hlRep   := ⟨KG_PC_rep_nodem_e1, codeAt_KG_rep1, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_KG_ht_leaf 104 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
-  ps      := codeAt_KG_pis_starts
-  hpsPre  := by
-    have h := CodeAt.sub codeAt_KG_ht_pad_subtree 0 48 (by decide)
-    have he : (CODE_ht_pad_subtree_KG.drop 0).take 48 = CODE_ht_pad_subtree.take 48 := by decide +kernel
-    rw [he] at h; simpa using h
-  hpsMid  := by
-    have h := CodeAt.sub codeAt_KG_ht_pad_subtree 49 1 (by decide)
-    have he : (CODE_ht_pad_subtree_KG.drop 49).take 1 = (CODE_ht_pad_subtree.drop 49).take 1 := by decide +kernel
-    rw [he] at h; exact h
-  hpsPost := by
-    have h := CodeAt.sub codeAt_KG_ht_pad_subtree 51 7 (by decide)
-    have he : (CODE_ht_pad_subtree_KG.drop 51).take 7 = CODE_ht_pad_subtree.drop 51 := by decide +kernel
-    rw [he] at h; exact h
-  hpsRep2 := ⟨KG_PC_rep_nodem_e2, codeAt_KG_rep2, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_KG_ht_pad_subtree 48 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
-  hpsRep1 := ⟨KG_PC_rep_nodem_e1, codeAt_KG_rep1, fun s hs => ⟨_,
-    by rw [CodeAt.fetch_at codeAt_KG_ht_pad_subtree 50 _ rfl s (by rw [hs]; decide)]; rfl,
-    by rw [hs]; decide⟩⟩
+theorem htLeafCode_SG : HtLeafCode signImage 0x1304#64 :=
+  ⟨codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_run_chain,
+   codeAt_SG_ht_leaf, codeAt_SG_ht_pad_leaf, codeAt_SG_build_l3_heap, codeAt_SG_pis_starts,
+   codeAt_SG_rep_leaf, codeAt_SG_rep_nodem,
+   (show (0x1304#64 + 0x1c40#64 : Word) = SgMilli.SG_PC_milli from rfl) ▸ SgMilli.codeAt_SG_milli,
+   (show (0x1304#64 + 0x15c8#64 : Word) = SG_PC_ld6 from rfl) ▸ codeAt_SG_ld6,
+   (show (0x1304#64 + 0x1934#64 : Word) = SG_PC_st3 from rfl) ▸ codeAt_SG_st3⟩
 
 /-! ### `seedNode`, `hiMaskOf`, and `packHdr0` Lemmas -/
 

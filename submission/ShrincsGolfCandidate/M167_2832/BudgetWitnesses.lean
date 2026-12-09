@@ -1,25 +1,22 @@
 import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
-# Exact `Nat` budget witnesses (`CHAMP_A`, `S = 2,802 B`)
+# Exact `Nat` budget witnesses (`S = 2,803 B`)
 
-Kernel-checked (`decide`, `decide +kernel`): `V = [397, 397, 520, 397]`, `C = 2`, `T_MSG = 96,800`,
-`REJ_CAP = 25`, `D = 2048` rational `zSign_pow_le` bounds; keygen `394593 ≤ 395,263` and
-verify `5024 · 2298 ≤ 4121 · 2802`.
+Kernel-checked (`decide`, `decide +kernel`): `V = [402, 402, 523, 402]`, `T_MSG = 106,896`, `REJ_CAP = 25`.
+Rational bounds on the powers of `zSign` and the search factors for `BudgetsSign`; keygen `394,955 ≤ 395,263` and
+verify `5024 · 2299 ≤ 4121 · 2803`. The key-failure tails are in `KeyTail`.
 -/
 
 namespace ShrincsGolfCandidate.M167_2832.BudgetWitnesses
 
-set_option exponentiation.threshold 4096
-
-abbrev S_BYTES_CERT : Nat := 2802
+abbrev S_BYTES_CERT : Nat := 2803
 abbrev BUDGET_KEYGEN_CERT : Nat := 395263
 abbrev BUDGET_SIGN_CERT : Nat := 3744996
-abbrev KEYGEN_COMPS_CERT : Nat := 394593
-abbrev VERIFY_COMPS_CERT : Nat := 2298
+abbrev KEYGEN_COMPS_CERT : Nat := 394955
+abbrev VERIFY_COMPS_CERT : Nat := 2299
 abbrev ZR_NUM : Nat := 80000237
 abbrev ZR_DEN : Nat := 80000000
-abbrev WIT_DEN : Nat := 2048
 
 /-! ### 4. Exact `BudgetsSign` `zSign_pow_le`, `hSf`, & `hbR(0)` Witnesses (`SIGN_MGF ≤ 65,536`) -/
 
@@ -29,90 +26,90 @@ theorem zrR_exp_bound_ok :
     let tD := BUDGET_SIGN_CERT * 1000000000
     (tD * tD + tN * tD + tN * tN) * ZR_DEN ≤ ZR_NUM * tD * tD := by decide +kernel
 
-abbrev zL3Pre_N : Nat := 394592
+abbrev zL3Pre_N : Nat := 394954
 abbrev zL3Pre_IP : Nat := 1
-abbrev zL3Pre_FA : Nat := 1405
-abbrev zL3Pre_SN : Nat := 16088560
-abbrev zL3Pre_SD : Nat := 10000000
+abbrev zL3Pre_FA : Nat := 704
+abbrev zL3Pre_SN : Nat := 1610490332
+abbrev zL3Pre_SD : Nat := 1000000000
 theorem zL3Pre_pow_ok :
-    16 * zL3Pre_N * 2048 ≤ (2048 * zL3Pre_IP + zL3Pre_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zL3Pre_FA * zL3Pre_SD ^ 2048 ≤ zL3Pre_SN ^ 2048 := by decide +kernel
-abbrev zFr_N : Nat := 530539
+    16 * zL3Pre_N * 1024 ≤ (1024 * zL3Pre_IP + zL3Pre_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zL3Pre_FA * zL3Pre_SD ^ 1024 ≤ zL3Pre_SN ^ 1024 := by decide +kernel
+abbrev zFr_N : Nat := 530525
 abbrev zFr_IP : Nat := 2
-abbrev zFr_FA : Nat := 547
-abbrev zFr_SN : Nat := 12033780
-abbrev zFr_SD : Nat := 10000000
+abbrev zFr_FA : Nat := 273
+abbrev zFr_SN : Nat := 1202970749
+abbrev zFr_SD : Nat := 1000000000
 theorem zFr_pow_ok :
-    16 * zFr_N * 2048 ≤ (2048 * zFr_IP + zFr_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zFr_FA * zFr_SD ^ 2048 ≤ zFr_SN ^ 2048 := by decide +kernel
-abbrev zTr0_N : Nat := 897631
+    16 * zFr_N * 1024 ≤ (1024 * zFr_IP + zFr_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zFr_FA * zFr_SD ^ 1024 ≤ zFr_SN ^ 1024 := by decide +kernel
+abbrev zTr0_N : Nat := 898236
 abbrev zTr0_IP : Nat := 3
-abbrev zTr0_FA : Nat := 1711
-abbrev zTr0_SN : Nat := 17844126
-abbrev zTr0_SD : Nat := 10000000
+abbrev zTr0_FA : Nat := 858
+abbrev zTr0_SN : Nat := 1787434809
+abbrev zTr0_SD : Nat := 1000000000
 theorem zTr0_pow_ok :
-    16 * zTr0_N * 2048 ≤ (2048 * zTr0_IP + zTr0_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zTr0_FA * zTr0_SD ^ 2048 ≤ zTr0_SN ^ 2048 := by decide +kernel
-abbrev zRr0_N : Nat := 586513
+    16 * zTr0_N * 1024 ≤ (1024 * zTr0_IP + zTr0_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zTr0_FA * zTr0_SD ^ 1024 ≤ zTr0_SN ^ 1024 := by decide +kernel
+abbrev zRr0_N : Nat := 661082
 abbrev zRr0_IP : Nat := 2
-abbrev zRr0_FA : Nat := 1036
-abbrev zRr0_SN : Nat := 14199690
-abbrev zRr0_SD : Nat := 10000000
+abbrev zRr0_FA : Nat := 845
+abbrev zRr0_SN : Nat := 1771774886
+abbrev zRr0_SD : Nat := 1000000000
 theorem zRr0_pow_ok :
-    16 * zRr0_N * 2048 ≤ (2048 * zRr0_IP + zRr0_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zRr0_FA * zRr0_SD ^ 2048 ≤ zRr0_SN ^ 2048 := by decide +kernel
-abbrev zTr1_N : Nat := 897615
+    16 * zRr0_N * 1024 ≤ (1024 * zRr0_IP + zRr0_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zRr0_FA * zRr0_SD ^ 1024 ≤ zRr0_SN ^ 1024 := by decide +kernel
+abbrev zTr1_N : Nat := 898236
 abbrev zTr1_IP : Nat := 3
-abbrev zTr1_FA : Nat := 1710
-abbrev zTr1_SN : Nat := 17838088
-abbrev zTr1_SD : Nat := 10000000
+abbrev zTr1_FA : Nat := 858
+abbrev zTr1_SN : Nat := 1787434809
+abbrev zTr1_SD : Nat := 1000000000
 theorem zTr1_pow_ok :
-    16 * zTr1_N * 2048 ≤ (2048 * zTr1_IP + zTr1_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zTr1_FA * zTr1_SD ^ 2048 ≤ zTr1_SN ^ 2048 := by decide +kernel
-abbrev zRr1_N : Nat := 781706
+    16 * zTr1_N * 1024 ≤ (1024 * zTr1_IP + zTr1_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zTr1_FA * zTr1_SD ^ 1024 ≤ zTr1_SN ^ 1024 := by decide +kernel
+abbrev zRr1_N : Nat := 881442
 abbrev zRr1_IP : Nat := 3
-abbrev zRr1_FA : Nat := 696
-abbrev zRr1_SN : Nat := 12656196
-abbrev zRr1_SD : Nat := 10000000
+abbrev zRr1_FA : Nat := 785
+abbrev zRr1_SN : Nat := 1701257548
+abbrev zRr1_SD : Nat := 1000000000
 theorem zRr1_pow_ok :
-    16 * zRr1_N * 2048 ≤ (2048 * zRr1_IP + zRr1_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zRr1_FA * zRr1_SD ^ 2048 ≤ zRr1_SN ^ 2048 := by decide +kernel
-abbrev zTr2_N : Nat := 661002
+    16 * zRr1_N * 1024 ≤ (1024 * zRr1_IP + zRr1_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zRr1_FA * zRr1_SD ^ 1024 ≤ zRr1_SN ^ 1024 := by decide +kernel
+abbrev zTr2_N : Nat := 660988
 abbrev zTr2_IP : Nat := 2
-abbrev zTr2_FA : Nat := 1688
-abbrev zTr2_SN : Nat := 17705760
-abbrev zTr2_SD : Nat := 10000000
+abbrev zTr2_FA : Nat := 844
+abbrev zTr2_SN : Nat := 1770575975
+abbrev zTr2_SD : Nat := 1000000000
 theorem zTr2_pow_ok :
-    16 * zTr2_N * 2048 ≤ (2048 * zTr2_IP + zTr2_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zTr2_FA * zTr2_SD ^ 2048 ≤ zTr2_SN ^ 2048 := by decide +kernel
-abbrev zRr2_N : Nat := 1071357
+    16 * zTr2_N * 1024 ≤ (1024 * zTr2_IP + zTr2_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zTr2_FA * zTr2_SD ^ 1024 ≤ zTr2_SN ^ 1024 := by decide +kernel
+abbrev zRr2_N : Nat := 1132966
 abbrev zRr2_IP : Nat := 4
-abbrev zRr2_FA : Nat := 1183
-abbrev zRr2_SN : Nat := 14924026
-abbrev zRr2_SD : Nat := 10000000
+abbrev zRr2_FA : Nat := 861
+abbrev zRr2_SN : Nat := 1791068249
+abbrev zRr2_SD : Nat := 1000000000
 theorem zRr2_pow_ok :
-    16 * zRr2_N * 2048 ≤ (2048 * zRr2_IP + zRr2_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zRr2_FA * zRr2_SD ^ 2048 ≤ zRr2_SN ^ 2048 := by decide +kernel
-abbrev zTr3_N : Nat := 529
+    16 * zRr2_N * 1024 ≤ (1024 * zRr2_IP + zRr2_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zRr2_FA * zRr2_SD ^ 1024 ≤ zRr2_SN ^ 1024 := by decide +kernel
+abbrev zTr3_N : Nat := 524
 abbrev zTr3_IP : Nat := 0
-abbrev zTr3_FA : Nat := 5
-abbrev zTr3_SN : Nat := 10016937
-abbrev zTr3_SD : Nat := 10000000
+abbrev zTr3_FA : Nat := 3
+abbrev zTr3_SN : Nat := 1002032768
+abbrev zTr3_SD : Nat := 1000000000
 theorem zTr3_pow_ok :
-    16 * zTr3_N * 2048 ≤ (2048 * zTr3_IP + zTr3_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zTr3_FA * zTr3_SD ^ 2048 ≤ zTr3_SN ^ 2048 := by decide +kernel
-abbrev zRr3_N : Nat := 1288276
+    16 * zTr3_N * 1024 ≤ (1024 * zTr3_IP + zTr3_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zTr3_FA * zTr3_SD ^ 1024 ≤ zTr3_SN ^ 1024 := by decide +kernel
+abbrev zRr3_N : Nat := 1248709
 abbrev zRr3_IP : Nat := 5
-abbrev zRr3_FA : Nat := 1033
-abbrev zRr3_SN : Nat := 14185280
-abbrev zRr3_SD : Nat := 10000000
+abbrev zRr3_FA : Nat := 343
+abbrev zRr3_SN : Nat := 1261343257
+abbrev zRr3_SD : Nat := 1000000000
 theorem zRr3_pow_ok :
-    16 * zRr3_N * 2048 ≤ (2048 * zRr3_IP + zRr3_FA) * BUDGET_SIGN_CERT ∧
-    2 ^ zRr3_FA * zRr3_SD ^ 2048 ≤ zRr3_SN ^ 2048 := by decide +kernel
+    16 * zRr3_N * 1024 ≤ (1024 * zRr3_IP + zRr3_FA) * BUDGET_SIGN_CERT ∧
+    2 ^ zRr3_FA * zRr3_SD ^ 1024 ≤ zRr3_SN ^ 1024 := by decide +kernel
 
-abbrev SR0_NUM : Nat := 12002663
+abbrev SR0_NUM : Nat := 11861981
 abbrev SR0_DEN : Nat := 10000000
-abbrev SR2_NUM : Nat := 12039318
+abbrev SR2_NUM : Nat := 11924783
 abbrev SR2_DEN : Nat := 10000000
 
 /-! ### 5. Exact `KEYGEN`, `VERIFY`, & `SMALL` Integer Packing Witnesses -/

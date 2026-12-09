@@ -14,7 +14,7 @@ Zero dependency on `Bgs4.Scheme` or `Machine/`. Provides:
    `Budgets.extend` / `Budgets.tableDraw` directly for zero-cost `CapReduce` interoperability.
 4. Exact query-count instrumentation (`count`, `runFixed`, `calls`, `Dominates`,
    `security_of_ideal`, `submission_security_of_ideal`).
-5. Keygen call lower bound (`Q_MIN_M167 = 390,000 ≤ calls h (keygenIdeal sk)`) and
+5. Keygen call lower bound (`Q_MIN_M167 = 65,741 ≤ calls h (keygenIdeal sk)`) and
    `security_below_keygen` (`Q < Q_MIN_M167 → Pr[r.1 = true ∧ r.2 ≤ Q] = 0`).
 6. Budget trimming (`gameTrimmed`, `gameTrimmedWithSk`, `progWith`, `signPlain`, `real_le_trimmed`).
 -/
@@ -587,7 +587,7 @@ theorem submission_security_of_ideal (layout : Layout) (image : Program → Risc
     (m167Sub layout image).Security :=
   security_of_ideal (sub := m167Sub layout image) (ideal := idealProgram) hsec hout hcalls
 
-/-! ### 6. Keygen Call Lower Bound (`≥ Q_MIN_M167 = 390,000`) & `security_below_keygen` -/
+/-! ### 6. Keygen Call Lower Bound (`≥ Q_MIN_M167 = 65,741`) & `security_below_keygen` -/
 
 theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleComp HashSpec α)
     (hB : OnlyQueries (fun q => q.blocks ≤ B) oa) :
@@ -601,92 +601,128 @@ theorem compBlocks_le_mul_calls (h : Hash) (B : Nat) {α : Type} (oa : OracleCom
     rw [Nat.mul_add, Nat.mul_one]
     exact Nat.add_le_add h1 h2
 
-private theorem calls_repStepsM (h : Hash) (rep : Nat → BitVec 256 → Query) :
-    ∀ n j x, calls h (repStepsM rep n j x) = n := by
-  intro n; induction n with
-  | zero => intro _ _; rfl
-  | succ n ih =>
-    intro j x; unfold repStepsM
-    rw [calls_bind, calls_hQuery, ih]; omega
+private theorem onlyQueries_blocks_le_6_repHashM (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query)
+    (hq : q.blocks ≤ 6) (hrep : ∀ j x, (rep j x).blocks = 1) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (repHashM e q rep) := by
+  have hs : ∀ n j x, OnlyQueries (fun q => q.blocks ≤ 6) (repStepsM rep n j x) := by
+    intro n; induction n with
+    | zero => intro j x; exact onlyQueries_pure _ _
+    | succ n ih =>
+      intro j x; unfold repStepsM
+      exact onlyQueries_bind (by rw [onlyQueries_hQuery, hrep]; omega) fun _ => ih _ _
+  unfold repHashM
+  exact onlyQueries_bind (by rw [onlyQueries_hQuery]; exact hq) fun _ => hs _ _ _
 
-private theorem calls_repHashM (h : Hash) (e : Nat) (q : Query) (rep : Nat → BitVec 256 → Query) :
-    calls h (repHashM e q rep) = 1 + e := by
-  unfold repHashM; rw [calls_bind, calls_hQuery, calls_repStepsM]
-
-private theorem calls_htChainM (h : Hash) (layer tree lf ch : Nat) :
-    ∀ steps start nd, calls h (htChainM layer tree lf ch start steps nd) = steps := by
+private theorem onlyQueries_blocks_le_6_htChainM (layer tree lf ch : Nat) :
+    ∀ steps start nd, OnlyQueries (fun q => q.blocks ≤ 6) (htChainM layer tree lf ch start steps nd) := by
   intro steps; induction steps with
-  | zero => intro _ _; rfl
+  | zero => intro _ _; simp [htChainM]
   | succ steps ih =>
     intro start nd; unfold htChainM
-    rw [calls_bind, calls_hQuery, ih]; omega
+    exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wireF]; omega) fun _ => ih _ _
 
-private theorem calls_htLeafOneChainM_none (h : Hash) (layer tree lf ch : Nat) (sd : Node) :
-    calls h (htLeafOneChainM layer tree lf ch none sd) = htW layer - 1 := by
-  unfold htLeafOneChainM; dsimp only
-  rw [calls_bind, calls_htChainM, calls_pure, Nat.add_zero]
+private theorem onlyQueries_blocks_le_6_htLeafOneChainM (layer tree lf ch : Nat) (dOpt : Option WotsDigits) (sd : Node) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (htLeafOneChainM layer tree lf ch dOpt sd) := by
+  unfold htLeafOneChainM
+  dsimp only
+  cases dOpt with
+  | none => exact onlyQueries_bind (onlyQueries_blocks_le_6_htChainM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
+  | some _ =>
+    exact onlyQueries_bind (onlyQueries_blocks_le_6_htChainM _ _ _ _ _ _ _) fun _ =>
+      onlyQueries_bind (onlyQueries_blocks_le_6_htChainM _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
-private theorem calls_htLeafChainsM_none (h : Hash) (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128) :
+private theorem onlyQueries_blocks_le_6_htLeafChainsM (layer tree lf : Nat) (a0 a1 a2 a3 : BitVec 128)
+    (digsOpt : Option WotsDigits) :
     ∀ rem c endsAcc midsAcc,
-      calls h (htLeafChainsM layer tree lf a0 a1 a2 a3 none rem c endsAcc midsAcc) =
-        rem * (htW layer - 1) := by
+      OnlyQueries (fun q => q.blocks ≤ 6)
+        (htLeafChainsM layer tree lf a0 a1 a2 a3 digsOpt rem c endsAcc midsAcc) := by
   intro rem; induction rem with
   | zero => intro _ _ _; simp [htLeafChainsM]
   | succ rem ih =>
-    intro c endsAcc midsAcc
-    unfold htLeafChainsM
-    rw [calls_bind, calls_htLeafOneChainM_none, ih]
-    ring
+    intro c endsAcc midsAcc; unfold htLeafChainsM
+    apply onlyQueries_bind (onlyQueries_blocks_le_6_htLeafOneChainM _ _ _ _ _ _)
+    intro x; rcases x with ⟨e, m⟩; exact ih _ _ _
 
-private theorem calls_htLeafPairsM_none (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) :
-    calls h (htLeafPairsM skSeed layer tree lf none) = 2 + htL layer * (htW layer - 1) := by
+private theorem onlyQueries_blocks_le_6_htLeafPairsM (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digsOpt : Option WotsDigits) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (htLeafPairsM skSeed layer tree lf digsOpt) := by
   unfold htLeafPairsM
-  rw [calls_bind, calls_hQuery, calls_bind, calls_hQuery, calls_htLeafChainsM_none]
-  omega
+  apply onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wirePrfHt]; omega)
+  intro _
+  apply onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wirePrfHt]; omega)
+  intro _
+  exact onlyQueries_blocks_le_6_htLeafChainsM _ _ _ _ _ _ _ _ _ _ _ _
 
-private theorem calls_htLeafM_none (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat) :
-    calls h (htLeafM skSeed layer tree lf none) =
-      2 + htL layer * (htW layer - 1) + (1 + htLeafExtra layer) := by
+private theorem onlyQueries_blocks_le_6_htLeafM (skSeed : BitVec 128) (layer tree lf : Nat)
+    (digsOpt : Option WotsDigits) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (htLeafM skSeed layer tree lf digsOpt) := by
   unfold htLeafM
-  rw [calls_bind, calls_htLeafPairsM_none, calls_bind]
-  unfold htLeafHashM
-  rw [calls_repHashM, calls_pure, Nat.add_zero]
+  exact onlyQueries_bind (onlyQueries_blocks_le_6_htLeafPairsM _ _ _ _ _) fun _ =>
+    onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireWotsLeaf]) (fun j x => blocks_wireWotsLeafRep _ _ _ j x)) fun _ => onlyQueries_pure _ _
 
-private theorem calls_buildL3LeavesM (h : Hash) (skSeed : BitVec 128) :
-    ∀ rem acc, calls h (buildL3LeavesM skSeed rem acc) = rem * 928 := by
+private theorem onlyQueries_blocks_le_6_htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (htPadLeafM skSeed layer tree lf) := by
+  unfold htPadLeafM
+  exact onlyQueries_bind (by rw [onlyQueries_hQuery, blocks_wirePrfHt]; omega) fun _ =>
+    onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireWotsLeaf]) (fun j x => blocks_wireWotsLeafRep _ _ _ j x)
+
+private theorem onlyQueries_blocks_le_6_buildL3LeavesM (skSeed : BitVec 128) :
+    ∀ rem acc, OnlyQueries (fun q => q.blocks ≤ 6) (buildL3LeavesM skSeed rem acc) := by
   intro rem; induction rem with
   | zero => intro _; simp [buildL3LeavesM]
   | succ rem ih =>
-    intro acc
-    unfold buildL3LeavesM; dsimp only
-    rw [calls_bind, calls_htLeafM_none, ih]
-    have h928 : 2 + htL 3 * (htW 3 - 1) + (1 + htLeafExtra 3) = 928 := by decide
-    rw [h928]; ring
+    intro acc; unfold buildL3LeavesM; dsimp only
+    split_ifs
+    · exact onlyQueries_bind (onlyQueries_blocks_le_6_htLeafM _ _ _ _ _) fun _ =>
+        onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
+    · exact onlyQueries_bind (onlyQueries_blocks_le_6_htPadLeafM _ _ _ _) fun _ => ih _
 
-attribute [local irreducible] buildL3LeavesM buildL3LevelsM
+private theorem onlyQueries_blocks_le_6_htMerklePairL3M (ht : Nat) :
+    ∀ idx cur acc, OnlyQueries (fun q => q.blocks ≤ 6) (htMerklePairL3M ht idx cur acc) := by
+  intro idx cur; induction cur using List.twoStepInduction generalizing idx with
+  | nil => intro _; simp [htMerklePairL3M]
+  | singleton _ => intro _; simp [htMerklePairL3M]
+  | cons_cons l r rest ih =>
+    intro acc; unfold htMerklePairL3M
+    exact onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireH]; omega) (fun j x => blocks_wireHRep _ _ _ _ j x)) fun _ => ih _ _
 
-theorem calls_buildL3HeapM_ge (h : Hash) (skSeed : BitVec 128) (computeRoot : Bool) :
-    391616 ≤ calls h (buildL3HeapM skSeed computeRoot) := by
+private theorem onlyQueries_blocks_le_6_buildL3LevelsM :
+    ∀ rem ht cur acc, OnlyQueries (fun q => q.blocks ≤ 6) (buildL3LevelsM rem ht cur acc) := by
+  intro rem; induction rem with
+  | zero => intro _ _ _; simp [buildL3LevelsM]
+  | succ rem ih =>
+    intro ht cur acc; unfold buildL3LevelsM
+    exact onlyQueries_bind (onlyQueries_blocks_le_6_htMerklePairL3M _ _ _ _) fun _ => ih _ _ _
+
+theorem onlyQueries_blocks_le_6_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
+    OnlyQueries (fun q => q.blocks ≤ 6) (buildL3HeapM skSeed computeRoot) := by
   unfold buildL3HeapM
-  rw [calls_bind, calls_buildL3LeavesM]
-  have hmul : htN 3 * 928 = 391616 := by decide
-  rw [hmul]
-  exact Nat.le_add_right _ _
+  apply onlyQueries_bind (onlyQueries_blocks_le_6_buildL3LeavesM _ _ _)
+  intro _
+  apply onlyQueries_bind (onlyQueries_blocks_le_6_buildL3LevelsM _ _ _ _)
+  intro _
+  cases computeRoot
+  · exact onlyQueries_pure _ _
+  · exact onlyQueries_bind (onlyQueries_blocks_le_6_repHashM _ _ _ (by rw [blocks_wireH]; omega) (fun j x => blocks_wireHRep _ _ _ _ j x)) fun _ => onlyQueries_pure _ _
 
-attribute [local irreducible] buildL3HeapM signTryLoopMemo signTryLoopPlain
-
-/-- Keygen builds `422` real L3 WOTS+C leaves (`928` raw hash calls each = `391,616 ≥ Q_MIN_M167 = 390,000`). -/
+/-- Keygen spends `KEYGEN_COMPS` compression blocks with `≤ 6` blocks per query, hence `≥ Q_MIN_M167` raw calls. -/
 theorem calls_keygenIdeal_ge (h : Hash) (sk : SecretKey) :
     Q_MIN_M167 ≤ calls h (keygenIdeal sk) := by
-  unfold keygenIdeal
-  rw [calls_bind]
-  have hge := calls_buildL3HeapM_ge h (skSeedOf sk) true
+  have hblk := compBlocks_keygenIdeal h sk
+  have hoq : OnlyQueries (fun q => q.blocks ≤ 6) (keygenIdeal sk) := by
+    unfold keygenIdeal
+    exact onlyQueries_bind (onlyQueries_blocks_le_6_buildL3HeapM _ true) fun _ => onlyQueries_pure _ _
+  have hle := compBlocks_le_mul_calls h 6 (keygenIdeal sk) hoq
+  rw [hblk] at hle
+  unfold KEYGEN_COMPS at hle
   unfold Q_MIN_M167
   omega
 
 theorem calls_buildL3HeapM_false_pos (h : Hash) (skSeed : BitVec 128) :
     1 ≤ calls h (buildL3HeapM skSeed false) := by
-  have hge := calls_buildL3HeapM_ge h skSeed false
+  have hblk := compBlocks_buildL3HeapM_false h skSeed
+  have hle := compBlocks_le_mul_calls h 6 (buildL3HeapM skSeed false)
+    (onlyQueries_blocks_le_6_buildL3HeapM skSeed false)
   omega
 
 theorem calls_signIdeal_pos (h : Hash) (sk : SecretKey) (msg : Message) :
@@ -721,7 +757,7 @@ theorem security_below_keygen_of {sizes : Sizes} (programs : Programs sizes) (K 
   have hmono := runFixed_mono_cost h _ (u0 + calls h (programs .keygen sk)) hr1
   omega
 
-/-- Any budget `Q < Q_MIN_M167 = 390,000` cannot even finish `keygenIdeal`, so winning probability is `0`. -/
+/-- Any budget `Q < Q_MIN_M167 = 65,741` cannot even finish `keygenIdeal`, so winning probability is `0`. -/
 theorem security_below_keygen (adv : Adversary M167Sizes) (Q : Nat) (hQ : Q < Q_MIN_M167) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   security_below_keygen_of idealProgram Q_MIN_M167

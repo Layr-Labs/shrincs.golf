@@ -37,17 +37,17 @@ private theorem ev_const_mul {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) (g 
   simp only [mul_comm c]; exact expectedValue_mul_const mx g c
 
 /-- Weak threshold: at most `2,283,999 / 299 / 12 / 5` failed leaves in layers `0 / 1 / 2 / 3`. -/
-abbrev M_WK : Nat := 196262183521
+abbrev M_WK : Nat := 196744000000
 
 /-! ### 1. Occupancy averages at `M_WK` from the averages at `M_PR` -/
 
 private theorem pmf_weak_le {k : Nat} (hk : k ≤ 64) :
-    binomPmfR (1 / (M_WK : ℝ)) LOAD_R97 k ≤ (13 / 5 : ℝ) * binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k := by
+    binomPmfR (1 / (M_WK : ℝ)) LOAD_R97 k ≤ (11 / 5 : ℝ) * binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k := by
   have hp : (0 : ℝ) < 1 / (M_PR : ℝ) := by unfold M_PR; norm_num
-  have h1 : (1 / (M_WK : ℝ)) ^ k ≤ (13 / 5 : ℝ) * (1 / (M_PR : ℝ)) ^ k := by
+  have h1 : (1 / (M_WK : ℝ)) ^ k ≤ (11 / 5 : ℝ) * (1 / (M_PR : ℝ)) ^ k := by
     have he : 1 / (M_WK : ℝ) = ((M_PR : ℝ) / M_WK) * (1 / (M_PR : ℝ)) := by
       unfold M_PR M_WK; norm_num
-    have hr : ((M_PR : ℝ) / M_WK) ^ k ≤ 13 / 5 :=
+    have hr : ((M_PR : ℝ) / M_WK) ^ k ≤ 11 / 5 :=
       (pow_le_pow_right₀ (by unfold M_PR M_WK; norm_num) hk).trans (by unfold M_PR M_WK; norm_num)
     rw [he, mul_pow]
     exact mul_le_mul_of_nonneg_right hr (by positivity)
@@ -55,7 +55,7 @@ private theorem pmf_weak_le {k : Nat} (hk : k ≤ 64) :
     pow_le_pow_left₀ (by unfold M_WK; norm_num) (by unfold M_PR M_WK; norm_num) _
   unfold binomPmfR
   calc (LOAD_R97.choose k : ℝ) * (1 / (M_WK : ℝ)) ^ k * (1 - 1 / (M_WK : ℝ)) ^ (LOAD_R97 - k)
-      ≤ (LOAD_R97.choose k : ℝ) * ((13 / 5 : ℝ) * (1 / (M_PR : ℝ)) ^ k) *
+      ≤ (LOAD_R97.choose k : ℝ) * ((11 / 5 : ℝ) * (1 / (M_PR : ℝ)) ^ k) *
           (1 - 1 / (M_PR : ℝ)) ^ (LOAD_R97 - k) :=
         mul_le_mul (mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg _)) h2
           (pow_nonneg (by unfold M_WK; norm_num) _) (by positivity)
@@ -81,7 +81,7 @@ average at `M_PR`, plus `2^-139`. -/
 theorem avg_weak_le {m : Nat} (hm : M_WK ≤ m) {f : Nat → ℝ} (hmono : Monotone f)
     (hf0 : ∀ q, 0 ≤ f q) (hf1 : ∀ q, f q ≤ 1) :
     avg (1 / (m : ℝ)) LOAD_R97 f ≤
-      (13 / 5 : ℝ) * avg (1 / (M_PR : ℝ)) LOAD_R97 f + ((2 : ℝ) ^ 139)⁻¹ := by
+      (11 / 5 : ℝ) * avg (1 / (M_PR : ℝ)) LOAD_R97 f + ((2 : ℝ) ^ 139)⁻¹ := by
   have hWpos : (0 : ℝ) < (M_WK : ℝ) := by unfold M_WK; norm_num
   have hmpos : (0 : ℝ) < (m : ℝ) := lt_of_lt_of_le hWpos (by exact_mod_cast hm)
   have hp0 : (0 : ℝ) ≤ 1 / (M_WK : ℝ) := by positivity
@@ -100,7 +100,7 @@ theorem avg_weak_le {m : Nat} (hm : M_WK ≤ m) {f : Nat → ℝ} (hmono : Monot
   by_cases hk : 64 < k
   · rw [if_pos hk, mul_one]
     have h1 := mul_le_mul_of_nonneg_left (hf1 k) hW
-    have h2 : 0 ≤ (13 / 5 : ℝ) * (binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k * f k) :=
+    have h2 : 0 ≤ (11 / 5 : ℝ) * (binomPmfR (1 / (M_PR : ℝ)) LOAD_R97 k * f k) :=
       mul_nonneg (by norm_num) (mul_nonneg hP (hf0 k))
     linarith
   · rw [if_neg hk, mul_zero, add_zero, ← mul_assoc]
@@ -138,7 +138,7 @@ private theorem avg_pair_ref :
     Rat.cast_ofNat, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hq_r
 
 /-- Weak-tier mean. -/
-noncomputable def muWR : ℝ := (13 / 5 : ℝ) * muTotR + ((2 : ℝ) ^ 139)⁻¹
+noncomputable def muWR : ℝ := (11 / 5 : ℝ) * muTotR + ((2 : ℝ) ^ 139)⁻¹
 
 theorem muWR_nonneg : 0 ≤ muWR := by have := muTotR_nonneg; unfold muWR; positivity
 
@@ -154,7 +154,7 @@ theorem weak_value_le : cMaxR + aAccR * muWR ≤ 5 * B_splitR :=
   weak_value_le_cMax.trans (mul_le_mul_of_nonneg_left cMaxR_le_splitR (by norm_num))
 
 private theorem weak_m2_le :
-    muWR ^ 2 + (1 / (M_WK : ℝ)) * ((13 / 5 : ℝ) * ((EP2_160 : ℝ) / (UNIT : ℝ)) + ((2 : ℝ) ^ 139)⁻¹) ≤ 5 * m2R := by
+    muWR ^ 2 + (1 / (M_WK : ℝ)) * ((11 / 5 : ℝ) * ((EP2_160 : ℝ) / (UNIT : ℝ)) + ((2 : ℝ) ^ 139)⁻¹) ≤ 5 * m2R := by
   unfold muWR muTotR m2R M_WK
   unfold OccSummary160.MU_TOT_160 OccSummary160.M2_B6_256 OccSummary160.EP2_160 UNIT
   push_cast; norm_num

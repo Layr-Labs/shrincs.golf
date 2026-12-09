@@ -594,35 +594,28 @@ theorem disclosed_of_parents (sd : List GoodDigest) (sw : WotsLeaf → Option (N
       rcases h0 with ⟨c, w, hsw, _⟩
       exact ⟨lf, by simp [hsw], Or.inl rfl⟩
   | htH l tr h idx =>
-    by_cases hpad : htN l.val ≤ idx.val * 2 ^ (h.val + 1)
-    · have h0 := hp (.inl (.ht l tr ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩ ⟨0, htL_pos l.val⟩))
-        (by simp [parents, hpad])
-      rcases h0 with ⟨c, w, hsw, _⟩
+    have h2lt : 2 * idx.val < 2 ^ (htHeight l.val - h.val) := by
+      have := idx.isLt; have := h.isLt
+      rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega
+    have h0 := hp (.inr (htTreeLabel l tr h.val (2 * idx.val) (Nat.le_of_lt h.isLt) h2lt)) (by simp [parents])
+    rcases h with ⟨hv, hlt⟩
+    cases hv with
+    | zero =>
       right
-      refine ⟨⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩, by simp [hsw], Or.inl ?_⟩
-      exact Nat.mul_div_cancel _ (by positivity)
-    · have h2lt : 2 * idx.val < 2 ^ (htHeight l.val - h.val) := by
-        have := idx.isLt; have := h.isLt
-        rw [show htHeight l.val - h.val = (htHeight l.val - 1 - h.val) + 1 by omega, pow_succ]; omega
-      have h0 := hp (.inr (htTreeLabel l tr h.val (2 * idx.val) (Nat.le_of_lt h.isLt) h2lt)) (by simp [parents, hpad])
-      rcases h with ⟨hv, hlt⟩
-      cases hv with
-      | zero =>
-        right
-        simp only [htTreeLabel, Disclosed] at h0
-        rcases h0 with ⟨lf', hsw, heq | hsib⟩
-        · exact ⟨lf', hsw, Or.inl (by simp; omega)⟩
-        · have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
-          exact ⟨lf', hsw, Or.inl (by simp; omega)⟩
-      | succ k =>
-        simp only [htTreeLabel, Disclosed] at h0
-        rcases h0 with ⟨hl3, hk7⟩ | ⟨lf', hsw, heq | ⟨_, hsib⟩⟩
-        · exact Or.inl ⟨hl3, by dsimp only; omega⟩
-        · right; refine ⟨lf', hsw, Or.inl ?_⟩
-          dsimp only; rw [pow_succ, ← Nat.div_div_eq_div_mul, heq]; omega
-        · right; refine ⟨lf', hsw, Or.inl ?_⟩
-          have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
-          dsimp only; rw [pow_succ, ← Nat.div_div_eq_div_mul]; omega
+      simp only [htTreeLabel, Disclosed] at h0
+      rcases h0 with ⟨lf', hsw, heq | hsib⟩
+      · exact ⟨lf', hsw, Or.inl (by simp; omega)⟩
+      · have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
+        exact ⟨lf', hsw, Or.inl (by simp; omega)⟩
+    | succ k =>
+      simp only [htTreeLabel, Disclosed] at h0
+      rcases h0 with ⟨hl3, hk7⟩ | ⟨lf', hsw, heq | ⟨_, hsib⟩⟩
+      · exact Or.inl ⟨hl3, by dsimp only; omega⟩
+      · right; refine ⟨lf', hsw, Or.inl ?_⟩
+        dsimp only; rw [pow_succ, ← Nat.div_div_eq_div_mul, heq]; omega
+      · right; refine ⟨lf', hsw, Or.inl ?_⟩
+        have h := congrArg (· / 2) hsib; rw [siblingIdx_div_two] at h
+        dsimp only; rw [pow_succ, ← Nat.div_div_eq_div_mul]; omega
 termination_by labelDepth (.inr s)
 decreasing_by
   have hlt := lay.isLt
@@ -1097,73 +1090,63 @@ theorem merklePairSite_all_or_none {sd : List GoodDigest} {sw : WotsLeaf → Opt
       simp only [parents, if_neg hpres, List.mem_cons, List.not_mem_nil, or_false] at hu
       rcases hu with rfl | rfl <;> simp [Disclosed, hnone]
   | htH l tr h idx =>
-    by_cases hpad : htN l.val ≤ idx.val * 2 ^ (h.val + 1)
-    · right; intro u hu
-      have hnone : sw ⟨l, tr, ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩⟩ = none := by
-        cases hw : sw ⟨l, tr, ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩⟩ with
-        | none => rfl
-        | some _ =>
-          have hlt := hsw ⟨l, tr, ⟨idx.val * 2 ^ (h.val + 1), htH_pad_base_lt l h idx⟩⟩ (by simp [hw])
-          exact absurd hlt (Nat.not_lt.mpr hpad)
-      simp only [parents, if_pos hpad, List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl <;> simp [Disclosed, hnone]
-    · rcases h with ⟨_ | k, hk⟩
-      · have key : Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val, by
-              have := idx.isLt; simp only [Nat.sub_zero] at this
-              have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
-                rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
-              omega⟩)) ↔
-            Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val + 1, by
-              have := idx.isLt; simp only [Nat.sub_zero] at this
-              have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
-                rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
-              omega⟩)) := by
-          simp only [Disclosed]
-          constructor
-          · rintro ⟨lf, hs, hx⟩; exact ⟨lf, hs, (sib_pair_iff idx.val _).mp hx⟩
-          · rintro ⟨lf, hs, hx⟩; exact ⟨lf, hs, (sib_pair_iff idx.val _).mpr hx⟩
-        by_cases hD : Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val, by
-              have := idx.isLt; simp only [Nat.sub_zero] at this
-              have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
-                rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
-              omega⟩))
-        · left; intro u hu
-          simp only [parents, if_neg hpad, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
-          rcases hu with rfl | rfl; exact hD; exact key.mp hD
-        · right; intro u hu
-          simp only [parents, if_neg hpad, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
-          rcases hu with rfl | rfl; exact hD; exact fun h => hD (key.mpr h)
-      · have hkH : k + 1 < htHeight l.val := hk
-        have hidx2 : 2 * idx.val + 1 < 2 ^ (htHeight l.val - 1 - k) := by
-          have := idx.isLt; dsimp only at this
-          rw [show htHeight l.val - 1 - k = (htHeight l.val - 1 - (k + 1)) + 1 by omega, pow_succ]; omega
-        have key : Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩)) ↔
-            Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val + 1, hidx2⟩)) := by
-          simp only [Disclosed]
-          constructor
-          · rintro (htop | ⟨lf, hs, hx⟩)
-            · exact Or.inl htop
-            · right; refine ⟨lf, hs, ?_⟩
-              have hx' : lf.val / 2 ^ (k + 1) = 2 * idx.val ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val := by
-                rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
-              rcases (sib_pair_iff idx.val _).mp hx' with h | h
-              · exact Or.inl h
-              · exact Or.inr ⟨hkH, h⟩
-          · rintro (htop | ⟨lf, hs, hx⟩)
-            · exact Or.inl htop
-            · right; refine ⟨lf, hs, ?_⟩
-              have hx' : lf.val / 2 ^ (k + 1) = 2 * idx.val + 1 ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val + 1 := by
-                rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
-              rcases (sib_pair_iff idx.val _).mpr hx' with h | h
-              · exact Or.inl h
-              · exact Or.inr ⟨hkH, h⟩
-        by_cases hD : Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩))
-        · left; intro u hu
-          simp only [parents, if_neg hpad, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
-          rcases hu with rfl | rfl; exact hD; exact key.mp hD
-        · right; intro u hu
-          simp only [parents, if_neg hpad, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
-          rcases hu with rfl | rfl; exact hD; exact fun h => hD (key.mpr h)
+    rcases h with ⟨_ | k, hk⟩
+    · have key : Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val, by
+            have := idx.isLt; simp only [Nat.sub_zero] at this
+            have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
+              rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
+            omega⟩)) ↔
+          Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val + 1, by
+            have := idx.isLt; simp only [Nat.sub_zero] at this
+            have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
+              rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
+            omega⟩)) := by
+        simp only [Disclosed]
+        constructor
+        · rintro ⟨lf, hs, hx⟩; exact ⟨lf, hs, (sib_pair_iff idx.val _).mp hx⟩
+        · rintro ⟨lf, hs, hx⟩; exact ⟨lf, hs, (sib_pair_iff idx.val _).mpr hx⟩
+      by_cases hD : Disclosed sd sw (.inr (.htLeaf l tr ⟨2 * idx.val, by
+            have := idx.isLt; simp only [Nat.sub_zero] at this
+            have hp : 2 ^ htHeight l.val = 2 * 2 ^ (htHeight l.val - 1) := by
+              rw [← pow_succ']; congr 1; have := htHeight_pos l.val; omega
+            omega⟩))
+      · left; intro u hu
+        simp only [parents, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
+        rcases hu with rfl | rfl; exact hD; exact key.mp hD
+      · right; intro u hu
+        simp only [parents, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
+        rcases hu with rfl | rfl; exact hD; exact fun h => hD (key.mpr h)
+    · have hkH : k + 1 < htHeight l.val := hk
+      have hidx2 : 2 * idx.val + 1 < 2 ^ (htHeight l.val - 1 - k) := by
+        have := idx.isLt; dsimp only at this
+        rw [show htHeight l.val - 1 - k = (htHeight l.val - 1 - (k + 1)) + 1 by omega, pow_succ]; omega
+      have key : Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩)) ↔
+          Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val + 1, hidx2⟩)) := by
+        simp only [Disclosed]
+        constructor
+        · rintro (htop | ⟨lf, hs, hx⟩)
+          · exact Or.inl htop
+          · right; refine ⟨lf, hs, ?_⟩
+            have hx' : lf.val / 2 ^ (k + 1) = 2 * idx.val ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val := by
+              rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
+            rcases (sib_pair_iff idx.val _).mp hx' with h | h
+            · exact Or.inl h
+            · exact Or.inr ⟨hkH, h⟩
+        · rintro (htop | ⟨lf, hs, hx⟩)
+          · exact Or.inl htop
+          · right; refine ⟨lf, hs, ?_⟩
+            have hx' : lf.val / 2 ^ (k + 1) = 2 * idx.val + 1 ∨ siblingIdx (lf.val / 2 ^ (k + 1)) = 2 * idx.val + 1 := by
+              rcases hx with h | ⟨_, h⟩ <;> [exact Or.inl h; exact Or.inr h]
+            rcases (sib_pair_iff idx.val _).mpr hx' with h | h
+            · exact Or.inl h
+            · exact Or.inr ⟨hkH, h⟩
+      by_cases hD : Disclosed sd sw (.inr (.htH l tr ⟨k, by omega⟩ ⟨2 * idx.val, Nat.lt_of_succ_lt hidx2⟩))
+      · left; intro u hu
+        simp only [parents, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
+        rcases hu with rfl | rfl; exact hD; exact key.mp hD
+      · right; intro u hu
+        simp only [parents, htTreeLabel, List.mem_cons, List.not_mem_nil, or_false] at hu
+        rcases hu with rfl | rfl; exact hD; exact fun h => hD (key.mpr h)
   | _ => exact absurd hs (by simp [MerklePairSite])
 
 theorem merklePairSite_parents_ge_two (s : Site) (hs : MerklePairSite s) : 2 ≤ (parents s).length := by

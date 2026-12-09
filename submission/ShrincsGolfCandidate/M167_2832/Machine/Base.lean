@@ -867,14 +867,14 @@ theorem node_c1_parts (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 25
       simp [h0]
 
 theorem chainNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 135#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 134#64
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
 
 theorem step1NodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 143#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 141#64
     nodeLo0 (step1NodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (step1NodeOf ans)) = q >>> 7 :=
@@ -883,7 +883,7 @@ theorem step1NodeOf_parts (ans : BitVec 256) :
 theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
     let q : Word := rv64_remu (ans.extractLsb' 128 64) (BitVec.ofNat 64 (mHi e))
     nodeLo0 (merkleNodeOf e ans) = ans.extractLsb' 0 64 ∧
-    nodeLo1 (merkleNodeOf e ans) = (((ans.extractLsb' 64 64) <<< 16) >>> 16) ||| (q <<< 48) ∧
+    nodeLo1 (merkleNodeOf e ans) = (((ans.extractLsb' 64 64) <<< 8) >>> 8) ||| (q <<< 56) ∧
     BitVec.ofNat 64 (nodeHiBit (merkleNodeOf e ans)) = 0#64 := by
   intro q
   have hq : q.toNat = (ans.extractLsb' 128 64).toNat % mHi e := by
@@ -892,47 +892,47 @@ theorem merkleNodeOf_parts (e : Nat) (ans : BitVec 256) :
     have h := rv64_remu_toNat (ans.extractLsb' 128 64) (BitVec.ofNat 64 (mHi e)) (by
       intro h0; have := congrArg BitVec.toNat h0; rw [hm] at this; have := mHi_pos e; simp at *; omega)
     rwa [hm] at h
-  have hq_lt : q.toNat < 65536 := by
+  have hq_lt : q.toNat < 256 := by
     have h1 := Nat.mod_lt (ans.extractLsb' 128 64).toNat (mHi_pos e)
-    have h2 : mHi e ≤ 34560 := mHi_le e
+    have h2 : mHi e ≤ 134 := mHi_le e
     omega
-  have hnd_toNat : (merkleNodeOf e ans).toNat = (ans.extractLsb' 0 112).toNat + q.toNat * 2 ^ 112 := by
+  have hnd_toNat : (merkleNodeOf e ans).toNat = (ans.extractLsb' 0 120).toNat + q.toNat * 2 ^ 120 := by
     rw [merkleNodeOf_toNat, hq]
-  have h112 : (ans.extractLsb' 0 112).toNat =
-      (ans.extractLsb' 0 64).toNat + ((ans.extractLsb' 64 64).toNat % 2 ^ 48) * 2 ^ 64 := by
+  have h120 : (ans.extractLsb' 0 120).toNat =
+      (ans.extractLsb' 0 64).toNat + ((ans.extractLsb' 64 64).toNat % 2 ^ 56) * 2 ^ 64 := by
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, Nat.shiftRight_eq_div_pow,
       pow_zero, Nat.div_one]
-    have h2 : (ans.toNat / 2 ^ 64 % 2 ^ 64) % 2 ^ 48 = (ans.toNat / 2 ^ 64) % 2 ^ 48 :=
+    have h2 : (ans.toNat / 2 ^ 64 % 2 ^ 64) % 2 ^ 56 = (ans.toNat / 2 ^ 64) % 2 ^ 56 :=
       Nat.mod_mod_of_dvd _ (Nat.pow_dvd_pow 2 (by omega))
-    rw [h2]; exact nat_mod_pow_add ans.toNat 64 48
-  have h112_mul : (2 : Nat) ^ 112 = 2 ^ 48 * 2 ^ 64 := by rw [← pow_add]
-  have h64_mul : (2 : Nat) ^ 64 = 65536 * 2 ^ 48 := by rw [show (65536 : Nat) = 2 ^ 16 by rfl, ← pow_add]
+    rw [h2]; exact nat_mod_pow_add ans.toNat 64 56
+  have h120_mul : (2 : Nat) ^ 120 = 2 ^ 56 * 2 ^ 64 := by rw [← pow_add]
+  have h64_mul : (2 : Nat) ^ 64 = 256 * 2 ^ 56 := by rw [show (256 : Nat) = 2 ^ 8 by rfl, ← pow_add]
   refine ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq
-    rw [nodeLo0, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, hnd_toNat, h112]
-    have hmul : ((ans.extractLsb' 64 64).toNat % 2 ^ 48) * 2 ^ 64 + q.toNat * 2 ^ 112 =
-        ((ans.extractLsb' 64 64).toNat % 2 ^ 48 + q.toNat * 2 ^ 48) * 2 ^ 64 := by
-      rw [h112_mul]; ring
+    rw [nodeLo0, BitVec.extractLsb'_toNat, Nat.shiftRight_zero, hnd_toNat, h120]
+    have hmul : ((ans.extractLsb' 64 64).toNat % 2 ^ 56) * 2 ^ 64 + q.toNat * 2 ^ 120 =
+        ((ans.extractLsb' 64 64).toNat % 2 ^ 56 + q.toNat * 2 ^ 56) * 2 ^ 64 := by
+      rw [h120_mul]; ring
     rw [Nat.add_assoc, hmul, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (ans.extractLsb' 0 64).isLt]
   · apply BitVec.eq_of_toNat_eq
-    rw [nodeLo1, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, hnd_toNat, h112]
-    have hmul : ((ans.extractLsb' 64 64).toNat % 2 ^ 48) * 2 ^ 64 + q.toNat * 2 ^ 112 =
-        ((ans.extractLsb' 64 64).toNat % 2 ^ 48 + q.toNat * 2 ^ 48) * 2 ^ 64 := by
-      rw [h112_mul]; ring
+    rw [nodeLo1, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, hnd_toNat, h120]
+    have hmul : ((ans.extractLsb' 64 64).toNat % 2 ^ 56) * 2 ^ 64 + q.toNat * 2 ^ 120 =
+        ((ans.extractLsb' 64 64).toNat % 2 ^ 56 + q.toNat * 2 ^ 56) * 2 ^ 64 := by
+      rw [h120_mul]; ring
     rw [Nat.add_assoc, hmul, Nat.add_mul_div_right _ _ (by positivity),
       Nat.div_eq_of_lt (ans.extractLsb' 0 64).isLt, Nat.zero_add]
-    rw [BitVec.toNat_or, bv_shl_shr_toNat _ 16 (by decide), BitVec.toNat_shiftLeft,
+    rw [BitVec.toNat_or, bv_shl_shr_toNat _ 8 (by decide), BitVec.toNat_shiftLeft,
       Nat.shiftLeft_eq]
-    have hq_mul_lt : q.toNat * 2 ^ 48 < 2 ^ 64 := by
-      have : (q.toNat + 1) * 2 ^ 48 ≤ 65536 * 2 ^ 48 := Nat.mul_le_mul_right _ hq_lt
-      linarith [show (0 : Nat) < 2 ^ 48 by positivity]
-    have hlor : ((ans.extractLsb' 64 64).toNat % 2 ^ 48) ||| (q.toNat * 2 ^ 48) =
-        (ans.extractLsb' 64 64).toNat % 2 ^ 48 + q.toNat * 2 ^ 48 := by
+    have hq_mul_lt : q.toNat * 2 ^ 56 < 2 ^ 64 := by
+      have : (q.toNat + 1) * 2 ^ 56 ≤ 256 * 2 ^ 56 := Nat.mul_le_mul_right _ hq_lt
+      linarith [show (0 : Nat) < 2 ^ 56 by positivity]
+    have hlor : ((ans.extractLsb' 64 64).toNat % 2 ^ 56) ||| (q.toNat * 2 ^ 56) =
+        (ans.extractLsb' 64 64).toNat % 2 ^ 56 + q.toNat * 2 ^ 56 := by
       simpa only [Nat.shiftLeft_eq] using
-        nat_lor_eq_add_of_shift (b := q.toNat) (Nat.mod_lt (ans.extractLsb' 64 64).toNat (by positivity : 0 < 2 ^ 48))
-    rw [show (64 - 16 : Nat) = 48 by rfl, Nat.mod_eq_of_lt hq_mul_lt, hlor, Nat.mod_eq_of_lt]
-    have hlt1 : (ans.extractLsb' 64 64).toNat % 2 ^ 48 < 2 ^ 48 := Nat.mod_lt _ (by positivity)
-    have hlt2 : (q.toNat + 1) * 2 ^ 48 ≤ 65536 * 2 ^ 48 := Nat.mul_le_mul_right _ hq_lt
+        nat_lor_eq_add_of_shift (b := q.toNat) (Nat.mod_lt (ans.extractLsb' 64 64).toNat (by positivity : 0 < 2 ^ 56))
+    rw [show (64 - 8 : Nat) = 56 by rfl, Nat.mod_eq_of_lt hq_mul_lt, hlor, Nat.mod_eq_of_lt]
+    have hlt1 : (ans.extractLsb' 64 64).toNat % 2 ^ 56 < 2 ^ 56 := Nat.mod_lt _ (by positivity)
+    have hlt2 : (q.toNat + 1) * 2 ^ 56 ≤ 256 * 2 ^ 56 := Nat.mul_le_mul_right _ hq_lt
     linarith
   · rw [merkle_hiBit_zero (inMerkle_merkleNodeOf e ans)]
 

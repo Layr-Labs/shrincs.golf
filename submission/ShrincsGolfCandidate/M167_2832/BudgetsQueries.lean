@@ -5,12 +5,12 @@ import ShrincsGolfCandidate.M167_2832.BudgetsInfra
 
 Proves:
 - `OnlyQueries (fun q => queryTag q < 2)` for `buildL3HeapM`, `bgsSignFtsM`, `htLeafM`, `htLeafSkipM`,
-  `htPadSubtreeM`, `htSubtreeM`.
+  `htPadLeafM`, `htSubtreeM`.
 - Exact block counts for signing:
-  - `compBlocks_bgsSignFtsM`: `= 530,538` (`BGS_SIGN_BLOCKS`)
-  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[933, 933, 1289, 933]`; PIS-2 leaf: 2 PRF calls)
-  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[896698, 896682, 659713]`, Method P2)
-  - `compBlocks_htLeafSkipM_3`: `= 529` (`htTreeCost 3`)
+  - `compBlocks_bgsSignFtsM`: `= 530,524` (`BGS_SIGN_BLOCKS`)
+  - `compBlocks_htLeafM`: `= htLeafBlocks ly` (`[933, 933, 1289, 932]`; PIS-2 leaf: 2 PRF calls)
+  - `compBlocks_htSubtreeM_pair`: `= htTreeCost ly` (`[897303, 897303, 659699]`)
+  - `compBlocks_htLeafSkipM_3`: `= 520` (`htTreeCost 3`)
 - `covL l pos q` (`H_wots` queries on layer `l` of `pos`) and `covL_inj`, `prefix_mono`.
 -/
 
@@ -325,12 +325,12 @@ theorem onlyQueries_htLeafSkipM (skSeed : BitVec 128) (layer tree lf : Nat) (dig
     OnlyQueries (fun q => queryTag q < 2) (htLeafSkipM skSeed layer tree lf digs) :=
   onlyQueries_htLeafSkipPairsM skSeed layer tree lf digs
 
-theorem onlyQueries_htPadSubtreeM (skSeed : BitVec 128) (layer tree h idx : Nat) :
-    OnlyQueries (fun q => queryTag q < 2) (htPadSubtreeM skSeed layer tree h idx) := by
-  unfold htPadSubtreeM
+theorem onlyQueries_htPadLeafM (skSeed : BitVec 128) (layer tree lf : Nat) :
+    OnlyQueries (fun q => queryTag q < 2) (htPadLeafM skSeed layer tree lf) := by
+  unfold htPadLeafM
   apply onlyQueries_bind
   · rw [onlyQueries_hQuery, wirePrfHt, queryTag_wirePrf]; decide
-  · intro _; exact onlyQueries_htNodeHashM _ _ _ _ _ _
+  · intro _; exact onlyQueries_htLeafHashM _ _ _ _
 
 theorem onlyQueries_htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat) (digs : WotsDigits)
     (precompSib : Nat) (precompNode : Node) :
@@ -346,18 +346,17 @@ theorem onlyQueries_htSubtreeM (skSeed : BitVec 128) (layer tree targetLf : Nat)
     · exact onlyQueries_pure _ _
     · exact onlyQueries_bind (onlyQueries_htLeafM _ _ _ _ _) fun _ => onlyQueries_pure _ _
     · exact onlyQueries_bind (onlyQueries_htLeafM _ _ _ _ _) fun _ => onlyQueries_pure _ _
+    · exact onlyQueries_bind (onlyQueries_htPadLeafM _ _ _ _) fun _ => onlyQueries_pure _ _
   | succ h ih =>
     intro base
     unfold htSubtreeM
-    split_ifs
-    · exact onlyQueries_bind (onlyQueries_htPadSubtreeM _ _ _ _ _) fun _ => onlyQueries_pure _ _
-    · apply onlyQueries_bind (ih base)
-      intro _
-      apply onlyQueries_bind (ih (base + 2 ^ h))
-      intro _
-      apply onlyQueries_bind
-      · exact onlyQueries_htNodeHashM _ _ _ _ _ _
-      · intro _; split_ifs <;> exact onlyQueries_pure _ _
+    apply onlyQueries_bind (ih base)
+    intro _
+    apply onlyQueries_bind (ih (base + 2 ^ h))
+    intro _
+    apply onlyQueries_bind
+    · exact onlyQueries_htNodeHashM _ _ _ _ _ _
+    · intro _; split_ifs <;> exact onlyQueries_pure _ _
 
 theorem onlyQueries_buildL3LeavesM (skSeed : BitVec 128) :
     ∀ rem acc, OnlyQueries (fun q => queryTag q < 2) (buildL3LeavesM skSeed rem acc) := by
@@ -368,7 +367,10 @@ theorem onlyQueries_buildL3LeavesM (skSeed : BitVec 128) :
     intro acc
     unfold buildL3LeavesM
     dsimp only
-    exact onlyQueries_bind (onlyQueries_htLeafM _ _ _ _ _) fun _ => ih _
+    split_ifs
+    · exact onlyQueries_bind (onlyQueries_htLeafM _ _ _ _ _) fun _ =>
+        onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _
+    · exact onlyQueries_bind (onlyQueries_htPadLeafM _ _ _ _) fun _ => ih _
 
 theorem onlyQueries_htMerklePairL3M (h : Nat) :
     ∀ idx cur acc, OnlyQueries (fun q => queryTag q < 2) (htMerklePairL3M h idx cur acc) := by
@@ -383,28 +385,22 @@ theorem onlyQueries_htMerklePairL3M (h : Nat) :
     · exact onlyQueries_htNodeHashM _ _ _ _ _ _
     · intro _; exact ih _ _
 
-theorem onlyQueries_buildL3LevelsM (skSeed : BitVec 128) :
-    ∀ rem h cur acc, OnlyQueries (fun q => queryTag q < 2) (buildL3LevelsM skSeed rem h cur acc) := by
+theorem onlyQueries_buildL3LevelsM :
+    ∀ rem h cur acc, OnlyQueries (fun q => queryTag q < 2) (buildL3LevelsM rem h cur acc) := by
   intro rem
   induction rem with
   | zero => intro _ _ _; simp [buildL3LevelsM]
   | succ rem ih =>
     intro h cur acc
     unfold buildL3LevelsM
-    apply onlyQueries_bind (onlyQueries_htMerklePairL3M _ _ _ _)
-    intro nxt
-    dsimp only
-    split_ifs
-    · exact onlyQueries_bind (onlyQueries_htPadSubtreeM _ _ _ _ _) fun _ =>
-        onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _ _ _
-    · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ => ih _ _ _
+    exact onlyQueries_bind (onlyQueries_htMerklePairL3M _ _ _ _) fun _ => ih _ _ _
 
 theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
     OnlyQueries (fun q => queryTag q < 2) (buildL3HeapM skSeed computeRoot) := by
   unfold buildL3HeapM
   apply onlyQueries_bind (onlyQueries_buildL3LeavesM _ _ _)
   intro _
-  apply onlyQueries_bind (onlyQueries_buildL3LevelsM _ _ _ _ _)
+  apply onlyQueries_bind (onlyQueries_buildL3LevelsM _ _ _ _)
   intro _
   cases computeRoot with
   | false => exact onlyQueries_pure _ _
@@ -415,13 +411,13 @@ theorem onlyQueries_buildL3HeapM (skSeed : BitVec 128) (computeRoot : Bool) :
 
 /-! ### 2. Exact Block Counts for `bgsSignFtsM` and `signHtLayerM` -/
 
-abbrev BGS_SIGN_BLOCKS : Nat := 530538
+abbrev BGS_SIGN_BLOCKS : Nat := 530524
 
 def htLeafBlocks : Nat → Nat
   | 0 => 933
   | 1 => 933
   | 2 => 1289
-  | _ => 933
+  | _ => 932
 
 def htSibCost : Nat → Nat
   | 0 => 933
@@ -430,10 +426,10 @@ def htSibCost : Nat → Nat
   | _ => 0
 
 def htTreeCost : Nat → Nat
-  | 0 => 896698
-  | 1 => 896682
-  | 2 => 659713
-  | _ => 529
+  | 0 => 897303
+  | 1 => 897303
+  | 2 => 659699
+  | _ => 524
 
 private theorem compBlocks_bgsGuardWithSave (h : Hash) (pos ri owner depth nodeIdx cap : Nat)
     (saveE : Option Nat) (nd : Node) (hs : ∀ v, saveE = some v → v ≤ cap) :
@@ -768,7 +764,7 @@ theorem compBlocks_htLeafM (h : Hash) (skSeed : BitVec 128) (layer tree lf : Nat
   · decide
   · decide
   · decide
-  · simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS, htLeafExtra]
+  · simp only [htL, htW, htLeafBlocks, WOTS_LEAF_BLOCKS, show htLeafExtra (k + 1 + 1 + 1) = 0 from if_neg (by omega)]
 
 theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat)
     (digs : WotsDigits) (hv : wotsValidX 3 digs) :
@@ -794,7 +790,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
     have hlt' := hv.1.1 ⟨c, hc⟩
     have hnat : wotsNat digs c = (digs ⟨c, hc⟩).val := by simp [wotsNat, hc]
     rw [hnat]; simp [htW] at hlt'; omega
-  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 397 := by
+  have hV : ∑ c ∈ Finset.range 22, wotsNat digs c = 402 := by
     rw [← Fin.sum_univ_eq_sum_range (fun c => wotsNat digs c) 22]
     have heq : (∑ i : Fin 22, wotsNat digs i.val) = wotsSum digs := by
       unfold wotsSum
@@ -812,7 +808,7 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
       have h0 := hlt n (by omega)
       have hi := ih (by omega)
       omega
-  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 527 := by
+  have hsum : ∑ j ∈ Finset.range 22, (42 - wotsNat digs j) = 522 := by
     have h22 := haux 22 le_rfl
     omega
   unfold htLeafSkipM htLeafSkipPairsM
@@ -821,57 +817,53 @@ theorem compBlocks_htLeafSkipM_3 (h : Hash) (skSeed : BitVec 128) (tree lf : Nat
   simp only [Nat.zero_add, show htL 3 = 22 from rfl, hsum]
   decide
 
-/-- Exact compression blocks for a Method P2 pruned subtree of height `k` at `base` (with no precomputed leaf). -/
-def subPrunedBlocks (ly : Nat) : Nat → Nat → Nat
-  | 0, _ => htLeafBlocks ly
-  | k + 1, base =>
-      if htN ly ≤ base then 2 + htNodeExtra ly k
-      else subPrunedBlocks ly k base + subPrunedBlocks ly k (base + 2 ^ k) + (1 + htNodeExtra ly k)
+/-- Calls for the inner nodes of a subtree of height `k` in layer `ly`. -/
+def subNodeBlocks (ly : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => 2 * subNodeBlocks ly k + (1 + htNodeExtra ly k)
 
 private theorem compBlocks_htSubtreeM (h : Hash) (skSeed : BitVec 128) (layer tree targetLf : Nat)
-    (hly : layer < 3) (digs : WotsDigits) (hv : wotsValidX layer digs)
-    (precompSib : Nat) (hsib : precompSib < htN layer) (precompNode : Node) :
+    (hly : layer < 3) (digs : WotsDigits) (hv : wotsValidX layer digs) (precompSib : Nat) (precompNode : Node) :
     ∀ k base,
-      compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode k base) +
-        (if base ≤ precompSib ∧ precompSib < base + 2 ^ k then htLeafBlocks layer else 0) =
-        subPrunedBlocks layer k base := by
+      compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode k base) =
+        (∑ i ∈ Finset.range (2 ^ k),
+          if base + i = precompSib then 0
+          else if base + i < htN layer then htLeafBlocks layer
+          else 7 + htLeafExtra layer) + subNodeBlocks layer k := by
   intro k
   induction k with
   | zero =>
     intro base
-    rw [htSubtreeM, subPrunedBlocks]
-    simp only [pow_zero]
+    rw [htSubtreeM]
+    simp only [pow_zero, Finset.range_one, Finset.sum_singleton, Nat.add_zero, subNodeBlocks]
     by_cases h1 : base = precompSib
-    · rw [if_pos h1, if_pos (by omega), compBlocks_pure, Nat.zero_add]
-    · have hnot : ¬ (base ≤ precompSib ∧ precompSib < base + 1) := by omega
-      rw [if_neg h1, if_neg hnot, Nat.add_zero]
-      by_cases h3 : base = targetLf
-      · rw [if_pos h3, compBlocks_bind, compBlocks_pure, Nat.add_zero]
-        exact compBlocks_htLeafM h skSeed layer tree base (some digs) (fun v hveq => by
-          cases Option.some.inj hveq; exact hv)
-      · rw [if_neg h3, compBlocks_bind, compBlocks_pure, Nat.add_zero]
-        exact compBlocks_htLeafM h skSeed layer tree base none (fun _ hc => by cases hc)
+    · simp [h1]
+    · by_cases h2 : base < htN layer
+      · by_cases h3 : base = targetLf
+        · rw [if_neg h1, if_pos h2, if_pos h3, if_neg h1, if_pos h2, compBlocks_bind, compBlocks_pure, Nat.add_zero]
+          exact compBlocks_htLeafM h skSeed layer tree base (some digs) (fun v hveq => by
+            cases Option.some.inj hveq; exact hv)
+        · rw [if_neg h1, if_pos h2, if_neg h3, if_neg h1, if_pos h2, compBlocks_bind, compBlocks_pure, Nat.add_zero]
+          exact compBlocks_htLeafM h skSeed layer tree base none (fun _ hc => by cases hc)
+      · rw [if_neg h1, if_neg h2, if_neg h1, if_neg h2, compBlocks_bind, compBlocks_htPadLeafM, compBlocks_pure, Nat.add_zero]
   | succ k ih =>
     intro base
-    rw [htSubtreeM, subPrunedBlocks]
-    by_cases hpad : htN layer ≤ base
-    · rw [if_pos hpad, if_pos hpad, if_neg (by omega), Nat.add_zero,
-        compBlocks_bind, compBlocks_htPadSubtreeM, compBlocks_pure, Nat.add_zero]
-    · rw [if_neg hpad, if_neg hpad, compBlocks_bind, compBlocks_bind, compBlocks_bind,
-        compBlocks_htNodeHashM]
-      have hp : ∀ (a b c : Node × List Node × Option (List Node)),
-          compBlocks h (if base ≤ targetLf ∧ targetLf < base + 2 * 2 ^ k then
-            if targetLf < base + 2 ^ k then pure a else pure b else pure c) = 0 := by
-        intro a b c; split_ifs <;> rfl
-      rw [hp, Nat.add_zero]
-      have ihL := ih base
-      have ihR := ih (base + 2 ^ k)
-      have hpow2 : 2 ^ (k + 1) = 2 ^ k + 2 ^ k := by rw [pow_succ, Nat.mul_two]
-      have hite : (if base ≤ precompSib ∧ precompSib < base + 2 ^ (k + 1) then htLeafBlocks layer else 0) =
-          (if base ≤ precompSib ∧ precompSib < base + 2 ^ k then htLeafBlocks layer else 0) +
-          (if base + 2 ^ k ≤ precompSib ∧ precompSib < base + 2 ^ k + 2 ^ k then htLeafBlocks layer else 0) := by
-        rw [hpow2]; split_ifs <;> omega
-      omega
+    rw [htSubtreeM, compBlocks_bind, ih base, compBlocks_bind, ih (base + 2 ^ k),
+      compBlocks_bind, compBlocks_htNodeHashM]
+    have hp : ∀ (a b c : Node × List Node × Option (List Node)),
+        compBlocks h (if base ≤ targetLf ∧ targetLf < base + 2 * 2 ^ k then
+          if targetLf < base + 2 ^ k then pure a else pure b else pure c) = 0 := by
+      intro a b c; split_ifs <;> rfl
+    rw [hp, Nat.add_zero]
+    have hsplit : (∑ i ∈ Finset.range (2 ^ (k + 1)),
+        if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
+        (∑ i ∈ Finset.range (2 ^ k),
+          if base + i = precompSib then 0 else if base + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+        (∑ i ∈ Finset.range (2 ^ k),
+          if base + 2 ^ k + i = precompSib then 0 else if base + 2 ^ k + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) := by
+      rw [pow_succ, Nat.mul_two, Finset.sum_range_add]
+      congr 1; apply Finset.sum_congr rfl; intro i _; simp only [Nat.add_assoc]
+    rw [hsplit, subNodeBlocks]; omega
 
 theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree targetLf : Nat)
     (hly : layer < 3) (digs : WotsDigits) (hv : wotsValidX layer digs)
@@ -879,26 +871,78 @@ theorem compBlocks_htSubtreeM_pair (h : Hash) (skSeed : BitVec 128) (layer tree 
     compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode (htHeight layer - 1) 0) +
       compBlocks h (htSubtreeM skSeed layer tree targetLf digs precompSib precompNode (htHeight layer - 1) (2 ^ (htHeight layer - 1))) =
       htTreeCost layer := by
-  have hL := compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib hsib precompNode
-    (htHeight layer - 1) 0
-  have hR := compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib hsib precompNode
-    (htHeight layer - 1) (2 ^ (htHeight layer - 1))
-  have hpow : 2 ^ (htHeight layer - 1) + 2 ^ (htHeight layer - 1) = 2 ^ htHeight layer := by
-    have hh : 1 ≤ htHeight layer := by
-      have : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
-      rcases this with rfl | rfl | rfl <;> decide
-    rw [← Nat.two_mul, ← pow_succ', Nat.sub_add_cancel hh]
-  have hsibPow : precompSib < 2 ^ htHeight layer := lt_of_lt_of_le hsib (htN_le_pow layer)
-  have hite : (if 0 ≤ precompSib ∧ precompSib < 0 + 2 ^ (htHeight layer - 1) then htLeafBlocks layer else 0) +
-      (if 2 ^ (htHeight layer - 1) ≤ precompSib ∧ precompSib < 2 ^ (htHeight layer - 1) + 2 ^ (htHeight layer - 1)
-        then htLeafBlocks layer else 0) = htLeafBlocks layer := by
-    split_ifs <;> omega
-  have htot : subPrunedBlocks layer (htHeight layer - 1) 0 +
-      subPrunedBlocks layer (htHeight layer - 1) (2 ^ (htHeight layer - 1)) =
-      htTreeCost layer + htLeafBlocks layer := by
-    have hcases : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
-    rcases hcases with rfl | rfl | rfl <;> decide +kernel
-  omega
+  rw [compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib precompNode,
+    compBlocks_htSubtreeM h skSeed layer tree targetLf hly digs hv precompSib precompNode]
+  have hsumAll :
+      (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+      (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+        if 2 ^ (htHeight layer - 1) + i = precompSib then 0
+        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
+      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * (7 + htLeafExtra layer) := by
+    have hpow : 2 ^ (htHeight layer - 1) + 2 ^ (htHeight layer - 1) = 2 ^ htHeight layer := by
+      have hh : 1 ≤ htHeight layer := by
+        have : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
+        rcases this with rfl | rfl | rfl <;> decide
+      rw [← Nat.two_mul, ← pow_succ', Nat.sub_add_cancel hh]
+    have hcombine :
+        (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+          if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+        (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+          if 2 ^ (htHeight layer - 1) + i = precompSib then 0
+          else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
+        ∑ i ∈ Finset.range (2 ^ htHeight layer),
+          if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer := by
+      rw [← hpow, Finset.sum_range_add]
+      congr 1; apply Finset.sum_congr rfl; intro i _; simp only [Nat.zero_add]
+    rw [hcombine]
+    have hnLe : htN layer ≤ 2 ^ htHeight layer := htN_le_pow layer
+    have hsplitN : ∑ i ∈ Finset.range (2 ^ htHeight layer),
+        (if i = precompSib then 0 else if i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) =
+        (∑ i ∈ Finset.range (htN layer), if i = precompSib then 0 else htLeafBlocks layer) +
+        (∑ _i ∈ Finset.range (2 ^ htHeight layer - htN layer), (7 + htLeafExtra layer)) := by
+      conv_lhs => rw [← Nat.add_sub_of_le hnLe, Finset.sum_range_add]
+      congr 1
+      · apply Finset.sum_congr rfl; intro i hi
+        have hlt : i < htN layer := Finset.mem_range.mp hi
+        simp [hlt]
+      · apply Finset.sum_congr rfl; intro i _
+        have hge : ¬ (htN layer + i < htN layer) := by omega
+        have hne : htN layer + i ≠ precompSib := by omega
+        simp [hne, hge]
+    rw [hsplitN, Finset.sum_const, Finset.card_range, smul_eq_mul]
+    have hsub1 : (∑ i ∈ Finset.range (htN layer), if i = precompSib then 0 else htLeafBlocks layer) +
+        htLeafBlocks layer = htN layer * htLeafBlocks layer := by
+      have hadd := Finset.add_sum_erase (Finset.range (htN layer))
+        (fun i => if i = precompSib then 0 else htLeafBlocks layer) (Finset.mem_range.mpr hsib)
+      simp only [↓reduceIte, zero_add] at hadd
+      rw [← hadd]
+      have hcongr : ∑ i ∈ (Finset.range (htN layer)).erase precompSib,
+          (if i = precompSib then 0 else htLeafBlocks layer) =
+          ∑ _i ∈ (Finset.range (htN layer)).erase precompSib, htLeafBlocks layer := by
+        apply Finset.sum_congr rfl; intro i hi
+        have hne : i ≠ precompSib := (Finset.mem_erase.mp hi).1
+        simp [hne]
+      rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_range.mpr hsib),
+        Finset.card_range, smul_eq_mul]
+      have hpos : 1 ≤ htN layer := by omega
+      rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
+    have h1 : (htN layer - 1) * htLeafBlocks layer + htLeafBlocks layer = htN layer * htLeafBlocks layer := by
+      have hpos : 1 ≤ htN layer := by omega
+      rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hpos]
+    omega
+  have h1 : (∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+        if 0 + i = precompSib then 0 else if 0 + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+      subNodeBlocks layer (htHeight layer - 1) +
+      ((∑ i ∈ Finset.range (2 ^ (htHeight layer - 1)),
+        if 2 ^ (htHeight layer - 1) + i = precompSib then 0
+        else if 2 ^ (htHeight layer - 1) + i < htN layer then htLeafBlocks layer else 7 + htLeafExtra layer) +
+      subNodeBlocks layer (htHeight layer - 1)) =
+      (htN layer - 1) * htLeafBlocks layer + (2 ^ htHeight layer - htN layer) * (7 + htLeafExtra layer) +
+        2 * (subNodeBlocks layer (htHeight layer - 1)) := by omega
+  rw [h1]
+  have hcases : layer = 0 ∨ layer = 1 ∨ layer = 2 := by omega
+  rcases hcases with rfl | rfl | rfl <;> decide
 
 /-! ### 4. Path Coverage of `H_wots` Queries (`covL` & Injectivity) -/
 

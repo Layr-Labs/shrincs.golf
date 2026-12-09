@@ -160,73 +160,61 @@ theorem div_mod_pow4 (v r : Nat) (hr : 0 < r) :
 def smallHeadList : List Nat :=
   [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3,
    AUTH_TOP_HI_RADIX,
-   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 32]
+   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 32, 128]
 
 /-- High digits of the 37 Merkle nodes (radix by `wireMerkleExtra`). -/
 def smallMerkleList : List Nat := (List.finRange N_MERKLE_UNCARRY).map fun j => mHi (wireMerkleExtra j.val)
 
-/-- Digits `19..179`: 124 chain digits (`HI_A = 135`), then the 37 Merkle digits. -/
-def smallTailList : List Nat := List.replicate 124 135 ++ smallMerkleList
+/-- Digits `16..180`: 128 chain digits, then the Merkle digits. -/
+def smallTailList : List Nat := List.replicate 128 134 ++ smallMerkleList
 
 theorem smallRadList_eq_split :
-    smallRadList = smallHeadList ++ List.replicate 9 143 ++ smallTailList := by
+    smallRadList = smallHeadList ++ List.replicate 5 141 ++ smallTailList := by
   unfold smallRadList smallHeadList smallTailList smallMerkleList
   rw [List.append_assoc]
 
-theorem smallTailList_lt_65536 : ∀ r ∈ smallTailList, r < 65536 := by decide +kernel
+theorem smallTailList_lt_256 : ∀ r ∈ smallTailList, r < 256 := by decide +kernel
 
-theorem smallHeadList_len : smallHeadList.length = 10 := rfl
+theorem smallHeadList_len : smallHeadList.length = 11 := rfl
 
-theorem smallHeadRad_eq (k : Nat) (hk : k < 10) :
+theorem smallHeadRad_eq (k : Nat) (hk : k < 11) :
     smallHeadRad k = smallHeadList.getD k 0 := by
   unfold smallHeadRad; rw [smallRadList_eq_split, List.append_assoc]
   simp only [List.getD_eq_getElem?_getD]
   rw [List.getElem?_append_left (by rw [smallHeadList_len]; exact hk)]
 
-theorem smallHeadRad_bounds (k : Nat) (hk : k < 10) :
+theorem smallHeadRad_bounds (k : Nat) (hk : k < 11) :
     0 < smallHeadRad k ∧ smallHeadRad k < 2 ^ 32 := by
-  have h : ∀ j : Fin 10, 0 < smallHeadRad j.val ∧ smallHeadRad j.val < 2 ^ 32 := by decide +kernel
+  have h : ∀ j : Fin 11, 0 < smallHeadRad j.val ∧ smallHeadRad j.val < 2 ^ 32 := by decide +kernel
   exact h ⟨k, hk⟩
 
 theorem smallHead_prod_val :
     smallHeadList.prod =
-      585580 * 780773 * 1070068 * 1288276 * 16 * 79 * 79 * 78 * 79 * 32 := by
+      661082 * 881442 * 1132966 * 1248709 * 42 * 83 * 83 * 81 * 166 * 32 * 128 := by
   decide +kernel
 
-theorem shrink_10 : 2 ^ 1568 ≤ smallHeadList.prod * 2 ^ (32 * 46) := by
+theorem shrink_10 : 2 ^ 1288 ≤ smallHeadList.prod * 2 ^ (32 * 37) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_19 : 2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9) * 2 ^ (32 * 44) := by
+theorem shrink_15 : 2 ^ 1288 ≤ (smallHeadList.prod * 141 ^ 5) * 2 ^ (32 * 36) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_ch_10 : 2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 40) * 2 ^ (32 * 35) := by
+theorem shrink_167_10 : 2 ^ 1288 ≤ (smallHeadList.prod * 141 ^ 5 * 134 ^ 40) * 2 ^ (32 * 27) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_ch_20 : 2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 80) * 2 ^ (32 * 26) := by
+theorem shrink_167_20 : 2 ^ 1288 ≤ (smallHeadList.prod * 141 ^ 5 * 134 ^ 80) * 2 ^ (32 * 18) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_ch_30 : 2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 120) * 2 ^ (32 * 17) := by
+theorem shrink_167_30 : 2 ^ 1288 ≤ (smallHeadList.prod * 141 ^ 5 * 134 ^ 120) * 2 ^ (32 * 9) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_ch_31 : 2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 124) * 2 ^ (32 * 19) := by
+theorem shrink_167_32 : 2 ^ 1288 ≤ (smallHeadList.prod * 141 ^ 5 * 134 ^ 128) * 2 ^ (32 * 8) := by
   rw [smallHead_prod_val]; decide +kernel
 
-theorem shrink_mk_pair (k : Nat) (hk : k < 18) :
-    2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 124 * (smallMerkleList.take (2 * k)).prod) *
-      2 ^ (32 * (19 - k)) := by
-  have h : ∀ j : Fin 18,
-      2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 124 * (smallMerkleList.take (2 * j.val)).prod) *
-        2 ^ (32 * (19 - j.val)) := by decide +kernel
-  exact h ⟨k, hk⟩
-
-theorem shrink_mk_36 :
-    2 ^ 1568 ≤ (smallHeadList.prod * 143 ^ 9 * 135 ^ 124 * (smallMerkleList.take 36).prod) * 2 ^ (32 * 2) := by
-  decide +kernel
-
-theorem shrink_final : 2 ^ 1568 ≤ smallRadList.prod * 2 ^ 64 := by
+theorem shrink_final : 2 ^ 1288 ≤ smallRadList.prod * 2 ^ 64 := by
   rw [smallRadList_prod_eq]; decide +kernel
 
-theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1568) (hP : 0 < P) (h : 2 ^ 1568 ≤ P * B) :
+theorem div_lt_of_lt_mul_le {v P B : Nat} (hv : v < 2 ^ 1288) (hP : 0 < P) (h : 2 ^ 1288 ≤ P * B) :
     v / P < B :=
   (Nat.div_lt_iff_lt_mul hP).mpr (by rw [Nat.mul_comm]; exact lt_of_lt_of_le hv h)
 
@@ -247,11 +235,11 @@ private theorem testBit_div_pow2 (n k j : Nat) : (n / 2 ^ k).testBit j = n.testB
   rw [← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight]
 
 theorem small_limb4_of_readBuffer {s : MachineState} {raw : Sig}
-    (hraw : readBuffer s 80 S_BYTES = raw) (k : Nat) (hk : k < 49) :
-    (readBuffer s (0xa7e + 4 * k) 4).toNat =
+    (hraw : readBuffer s 80 S_BYTES = raw) (k : Nat) (hk : k < 40) :
+    (readBuffer s (0xaa2 + 4 * k) 4).toNat =
       ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * k)) % 2 ^ 32 := by
-  have hsub := readBuffer_sub_raw hraw (2606 + 4 * k) 4 (by unfold S_BYTES; omega)
-  rw [show (0xa7e + 4 * k : Nat) = 80 + (2606 + 4 * k) by omega, hsub]
+  have hsub := readBuffer_sub_raw hraw (2642 + 4 * k) 4 (by unfold S_BYTES; omega)
+  rw [show (0xaa2 + 4 * k : Nat) = 80 + (2642 + 4 * k) by omega, hsub]
   apply Nat.eq_of_testBit_eq; intro j
   rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', Nat.testBit_mod_two_pow,
     testBit_div_pow2, BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
@@ -259,9 +247,26 @@ theorem small_limb4_of_readBuffer {s : MachineState} {raw : Sig}
   · simp only [hj, decide_true, Bool.true_and,
       show j < 8 * 4 by omega,
       show 32 * k + j < SMALL_BITS by unfold SMALL_BITS SMALL_BYTES; omega,
-      show 8 * (2606 + 4 * k) + j = BIT_OFF_SMALL + (32 * k + j) by
+      show 8 * (2642 + 4 * k) + j = BIT_OFF_SMALL + (32 * k + j) by
         unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega]
   · simp only [hj, decide_false, Bool.false_and, show ¬(j < 8 * 4) by omega]
+
+theorem small_limb3_of_readBuffer {s : MachineState} {raw : Sig}
+    (hraw : readBuffer s 80 S_BYTES = raw) :
+    (readBuffer s 0xb42 1).toNat =
+      ((raw.extractLsb' BIT_OFF_SMALL SMALL_BITS).toNat / 2 ^ (32 * 40)) % 2 ^ 32 := by
+  have hsub := readBuffer_sub_raw hraw (2642 + 4 * 40) 1 (by unfold S_BYTES; omega)
+  rw [show (0xb42 : Nat) = 80 + (2642 + 4 * 40) by decide, hsub]
+  apply Nat.eq_of_testBit_eq; intro j
+  rw [BitVec.testBit_toNat, BitVec.getLsbD_extractLsb', Nat.testBit_mod_two_pow,
+    testBit_div_pow2, BitVec.testBit_toNat, BitVec.getLsbD_extractLsb']
+  by_cases hj : j < 8
+  · simp only [show j < 8 * 1 by omega, show j < 32 by omega, decide_true, Bool.true_and,
+      show 32 * 40 + j < SMALL_BITS by unfold SMALL_BITS SMALL_BYTES; omega,
+      show 8 * (2642 + 4 * 40) + j = BIT_OFF_SMALL + (32 * 40 + j) by
+        unfold BIT_OFF_SMALL BIT_OFF_R2 REGION0_BYTES REGION1_BYTES REGION2_BYTES; omega]
+  · simp only [show ¬(j < 8 * 1) by omega, decide_false, Bool.false_and,
+      show ¬(32 * 40 + j < SMALL_BITS) by unfold SMALL_BITS SMALL_BYTES; omega, Bool.and_false]
 
 /-! ### `CODE_divmod_limbs32` (`0x1c8c`, 16 insns) -/
 
@@ -284,7 +289,7 @@ def divmodLimbs32Clob : List Reg := [.x5, .x6, .x7, .x10, .x28, .x29]
 
 private theorem dml_loop_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_divmod_limbs32)
-    (n N D : Nat) (hn49 : n ≤ 49) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
+    (n N D : Nat) (hn44 : n ≤ 44) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
     ∀ (i : Nat) (_hi : i < n) (s : MachineState),
       s.pc = base + BitVec.ofNat 64 (4 * 6) →
       s.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i) →
@@ -498,7 +503,7 @@ private theorem dml_loop_spec {image : Image} {base : Word}
 /-- Complete specification of `CODE_divmod_limbs32` (`0x1c8c`, 16 insns). -/
 theorem divmodLimbs32_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_divmod_limbs32)
-    (n N D : Nat) (hn1 : 1 ≤ n) (hn49 : n ≤ 49) (hD0 : 0 < D) (hD32 : D < 2 ^ 32)
+    (n N D : Nat) (hn1 : 1 ≤ n) (hn44 : n ≤ 44) (hD0 : 0 < D) (hD32 : D < 2 ^ 32)
     (s : MachineState) (hpc : s.pc = base)
     (hlimbs : LimbsInMem s n N)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 D)
@@ -524,7 +529,7 @@ theorem divmodLimbs32_spec {image : Image} {base : Word}
   have hzeroTop : (N / 2 ^ (32 * (n - 1 + 1))) % D = 0 := by
     rw [show n - 1 + 1 = n by omega, Nat.div_eq_of_lt hlimbs.1, Nat.zero_mod]
   obtain ⟨u2, hstL, hu2pc, hu2_7, hu2_limbs, hregL, hmemL⟩ :=
-    dml_loop_spec hcode n N D hn49 hD0 hD32 (n - 1) (by omega) u1
+    dml_loop_spec hcode n N D hn44 hD0 hD32 (n - 1) (by omega) u1
       (by simp only [hu1, SymState.toState_pc, dmlSymInit.res, E.eval]; exact bv_reloc_eq base _ _ rfl)
       (by simp only [hu1, SymState.toState_getReg, dmlSymInit.res, RegFile.get, E.eval, BinOp.eval,
             ha1, hsub1, show (3#64 : Word).toNat % 64 = 3 from rfl, hsh3, BitVec.add_comm])

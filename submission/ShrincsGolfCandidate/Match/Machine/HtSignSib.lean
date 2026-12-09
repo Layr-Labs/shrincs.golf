@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Match.Machine.HtSignKeep
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 
-/-! # the sibling leaf of a layer, words 28 to 87 of `ht_sign` -/
+/-! # the sibling leaf of a layer, words 16 to 75 of `ht_sign` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.HtS
 
@@ -23,7 +23,7 @@ def pClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x26]
 
 theorem LR.keep {s t : MachineState} {F l i H : Nat} {p : HTPos} (h : LR s F l i H p) (hr : RegsPreserved pClob s t) : LR t F l i H p :=
   ⟨(hr _ (by decide)).trans h.x2, (hr _ (by decide)).trans h.x20, (hr _ (by decide)).trans h.x21, (hr _ (by decide)).trans h.x22, (hr _ (by decide)).trans h.x23,
-    (hr _ (by decide)).trans h.x25, (hr _ (by decide)).trans h.x27⟩
+    (hr _ (by decide)).trans h.x25, (hr _ (by decide)).trans h.x27, (hr _ (by decide)).trans h.x4⟩
 
 theorem leaf_lt (p : HTPos) {l : Nat} (hl : l < 4) : p.leafAt l < 1024 := lt_of_lt_of_le (pos_nums p hl).1 (by interval_cases l <;> decide)
 
@@ -36,31 +36,31 @@ theorem Env.mt {s : MachineState} {seed : BitVec 128} {t3 : Scheme.Top} {gd : Go
 section
 variable {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {F l H : Nat}
 
-/-- Words 28 to 53, with `leaf_pos` and `hs_l0_skip` (for `0 < l`). -/
-theorem start_run {s : MachineState} (hl0 : 0 < l) (hl : l < 4) (hpc : s.pc = hsP 28) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (henv : Env s seed t3 gd) :
-    ∃ t, Steps signImage s 36 36 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 62) ∧ LR t F l l 0x100000 gd.pos ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+/-- Words 16 to 41, with `leaf_pos` and `hs_l0_skip` (for `0 < l`). -/
+theorem start_run {s : MachineState} (hl0 : 0 < l) (hl : l < 4) (hpc : s.pc = hsP 16) (h4 : s.getReg .x4 = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (henv : Env s seed t3 gd) :
+    ∃ t, Steps signImage s 35 35 t ∧ t.pc = (if l = 3 then hsP 41 else hsP 49) ∧ LR t F l l 0x100000 gd.pos ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨hlf, hsh, _⟩ := pos_nums gd.pos hl
-  obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h20 (henv.mt hl) henv.gd
+  obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h4 h20 (henv.mt hl) henv.gd
   obtain ⟨t2, s2, v10', v11', p2, r2, m2⟩ := leafPos_spec codeAt_SG_leaf_pos t1 p1 l _ hl hlf v10 v11
   rw [v1, ret_hsP (by decide)] at p2
   have m2' : ∀ a, t2.getMem a = s.getMem a := fun a => (m2 a (by simp)).trans (m1 a)
   obtain ⟨t3, s3, p3, v23, v24, v25, r3, m3⟩ := b2_run hl hl0 p2 (by rw [r2 _ (by decide), r1 _ (by decide), h20]) ((r2 _ (by decide)).trans v27) ((henv.same m2').mt hl) hsh v10' v11'
-  refine ⟨t3, (s1.trans s2).trans s3, p3, ⟨?_, ?_, ?_, ?_, v23, v25, ?_⟩, (r1.trans r2 (c := allClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide), fun a => (m3 a).trans (m2' a)⟩
+  refine ⟨t3, (s1.trans s2).trans s3, p3, ⟨?_, ?_, ?_, ?_, v23, v25, ?_, (r3 _ (by decide)).trans ((r2 _ (by decide)).trans ((r1 _ (by decide)).trans h4))⟩, (r1.trans r2 (c := allClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide), fun a => (m3 a).trans (m2' a)⟩
   · rw [r3 _ (by decide), r2 _ (by decide), r1 _ (by decide), h2]
   · rw [r3 _ (by decide), r2 _ (by decide), r1 _ (by decide), h20]
   · rw [r3 _ (by decide), r2 _ (by decide), v21]
   · rw [r3 _ (by decide), r2 _ (by decide), v22]
   · rw [r3 _ (by decide), r2 _ (by decide), v27]
 
-/-- Words 28 to 51 and `hs_l0_skip[0]` for layer 0 (`s4 = 0`): jumps straight to `hsP 224`. -/
-theorem start_run0 {s : MachineState} (hpc : s.pc = hsP 28) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) (henv : Env s seed t3 gd) :
-    ∃ t, Steps signImage s 32 32 t ∧ t.pc = hsP 224 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧
+/-- Words 16 to 39 and `hs_l0_skip[0]` for layer 0 (`s4 = 0`): jumps straight to `hsP 208`. -/
+theorem start_run0 {s : MachineState} (hpc : s.pc = hsP 16) (h4 : s.getReg .x4 = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) (henv : Env s seed t3 gd) :
+    ∃ t, Steps signImage s 31 31 t ∧ t.pc = hsP 208 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧
       t.getReg .x21 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) ∧ t.getReg .x22 = BitVec.ofNat 64 (gd.pos.leafAt 0) ∧
       t.getReg .x23 = BitVec.ofNat 64 (lfN 0 (gd.pos.leafAt 0)) ∧ t.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * 0) ∧
       RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hl : 0 < 4 := by decide
   obtain ⟨hlf, hsh, _⟩ := pos_nums gd.pos hl
-  obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h20 (henv.mt hl) henv.gd
+  obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h4 h20 (henv.mt hl) henv.gd
   obtain ⟨t2, s2, v10', v11', p2, r2, m2⟩ := leafPos_spec codeAt_SG_leaf_pos t1 p1 0 _ hl hlf v10 v11
   rw [v1, ret_hsP (by decide)] at p2
   have m2' : ∀ a, t2.getMem a = s.getMem a := fun a => (m2 a (by simp)).trans (m1 a)
@@ -91,10 +91,10 @@ theorem coef_run {t : MachineState} {i : Nat} {dst : Word} (hi : i < 1000) (hF :
   rw [stk, x2] at mu
   exact ⟨pu, r1.trans ru (by decide) (fun _ h => h), fun a ha => (mu a ha).trans (m1 a), hcs, cost_mono (cost_pre hc) (by omega) le_rfl⟩
 
-/-- Words 65 to 74, with `ht_leaf`. -/
-theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 65) (hcs : CoefAt t 0x4700#64 co) :
+/-- Words 53 to 62, with `ht_leaf`. -/
+theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 52) (hcs : CoefAt t 0x4700#64 co) :
     SimRun signImage t (htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co []) 39010 (fun u r c =>
-      u.pc = hsP 75 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InMerkle r.1 ∧
+      u.pc = hsP 62 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InMerkle r.1 ∧
         Cost c 45510 (htL l * (htW l - 1) + 2)) := by
   have hl : l < 4 := by omega
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
@@ -118,10 +118,10 @@ theorem node_val {nd : Node} (h : InMerkle nd) : (nodeLo0 nd).toNat + (nodeLo1 n
 
 theorem cT_bd (hl : l < 4) : 0 < htCarryT l ∧ htCarryT l < 2 ^ 63 := by interval_cases l <;> decide
 
-/-- Words 75 to 87, with the division. -/
-theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR t F l l (topH l) gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 75) (hn : NodeRegs t .x10 .x11 .x12 up.nd)
+/-- Words 63 to 75, with the division. -/
+theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR t F l l (topH l) gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 62) (hn : NodeRegs t .x10 .x11 .x12 up.nd)
     (hr : InMerkle up.nd) (hlf : up.lf = gd.pos.leafAt l ^^^ 1) (hco : l < 3 → CoefAt t 0x4700#64 up.coefs) :
-    ∃ u k c, k ≤ 700 ∧ c ≤ 700 ∧ Steps signImage t k c u ∧ u.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib u gd.pos F l up ∧ u.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
+    ∃ u k c, k ≤ 700 ∧ c ≤ 700 ∧ Steps signImage t k c u ∧ u.pc = (if l = 0 then hsP 116 else hsP 74) ∧ Sib u gd.pos F l up ∧ u.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
       RegsPreserved pClob t u ∧ MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (F + 168, F + 192)] t u := by
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   obtain ⟨cT0, cT1⟩ := cT_bd hl
@@ -135,7 +135,7 @@ theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR
   rw [v1, ret_hsP (by decide)] at p3
   rw [node_val hr] at v10 v11 w12
   have R3 : RegsPreserved pClob t t3 := (r1.trans r2 (c := pClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)
-  obtain ⟨t4, s4, p4, v8, c0, c1, r4, m4⟩ := b7_run p3 hl (h.keep R3).x20
+  obtain ⟨t4, s4, p4, v8, c0, c1, r4, m4⟩ := b7_run p3 (h.keep R3).x4 hl (h.keep R3).x20
   have R : RegsPreserved pClob t t4 := R3.trans r4 (fun _ h => h) (by decide)
   have M : MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (F + 168, F + 192)] t t4 := fun a ha => by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
@@ -153,9 +153,9 @@ theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR
 end
 
 theorem skip0_spec : Skip0Spec := by
-  intro s seed t3 gd F s0 d0 hF hpc h2 h20 henv hpt hlf hmer hnd hco hrem hctr hwd hok
+  intro s seed t3 gd F s0 d0 hF hpc h2 h20 h4 henv hpt hlf hmer hnd hco hrem hctr hwd hok
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
-  obtain ⟨t1, s1, p1, v2, v20, v21, v22, v23, v27, r1, m1⟩ := start_run0 hpc h2 h20 henv
+  obtain ⟨t1, s1, p1, v2, v20, v21, v22, v23, v27, r1, m1⟩ := start_run0 hpc h4 h2 h20 henv
   obtain ⟨t2, s2, p2, f0, f1, f2, f3, r2, m2⟩ := k3_run p1 hF v2
   obtain ⟨t3, s3, p3, w20, r3, m3⟩ := k4_run p2 (by decide) ((r2 _ (by decide)).trans v20)
   have M : MemEqOutside [(F + 192, F + 224)] s t3 := fun a ha => by rw [m3, m2 a ha, m1]
@@ -174,11 +174,11 @@ theorem skip0_spec : Skip0Spec := by
   · rw [m3, f3, v27]
 
 theorem sib_spec : SibSpec := by
-  intro s seed t3 gd F l hF hl0 hl hpc h2 h20 henv
+  intro s seed t3 gd F l hF hl0 hl hpc h2 h20 h4 henv
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hlfN := (pos_nums gd.pos hl).1
   obtain ⟨hsb, hxN, hsx⟩ := sib_ok l hl _ hlfN
-  obtain ⟨t1, s1, p1, lr1, r1, m1⟩ := start_run hl0 hl hpc h2 h20 henv
+  obtain ⟨t1, s1, p1, lr1, r1, m1⟩ := start_run hl0 hl hpc h4 h2 h20 henv
   have E1 := henv.same m1
   have idp : ∀ r ∈ pClob, r ∈ allClob := by decide
   unfold sibM sibBl sibR
@@ -198,7 +198,7 @@ theorem sib_spec : SibSpec := by
     generalize (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0 = nd at *
     obtain ⟨t2, s2, p2, nr, v25, r2, m2⟩ := b3_run p1 n3 lr1.x23 n1
     have lr2 : LR t2 F 3 3 (topH 3) gd.pos := ⟨(r2 _ (by decide)).trans lr1.x2, (r2 _ (by decide)).trans lr1.x20, (r2 _ (by decide)).trans lr1.x21, (r2 _ (by decide)).trans lr1.x22,
-      (r2 _ (by decide)).trans lr1.x23, v25, (r2 _ (by decide)).trans lr1.x27⟩
+      (r2 _ (by decide)).trans lr1.x23, v25, (r2 _ (by decide)).trans lr1.x27, (r2 _ (by decide)).trans lr1.x4⟩
     obtain ⟨u, k, c, hk, hc, s3, p3, sb, v8, r3, m3⟩ := carry_run (up := ⟨gd.pos.leafAt 3 ^^^ 1, [], nd⟩) hF hl lr2 (E1.same m2) p2 nr n2 rfl (fun h => absurd h (by decide))
     rw [if_neg (by decide)] at p3
     refine sdone ((s1.trans s2).trans s3) ⟨p3, sb, v8, fun _ => rfl, (r1.trans r2 (c := allClob) (fun _ h => h) (by decide)).trans r3 (fun _ h => h) idp, fun a ha => ?_, cost_mono (cost_st _ _) (by omega) le_rfl⟩ (by omega)

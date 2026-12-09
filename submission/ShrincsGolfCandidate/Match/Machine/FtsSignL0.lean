@@ -6,8 +6,8 @@ import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 
 /-! # `l0_prep` and `bgs_ms_hook`
 
-`l0_prep` (`0x3e14`, 74 words): builds layer 0's sibling leaf `s0`, copies its coefficients to `ADDR_COEF_B`, stores `auth0Rem[0]` to `ADDR_CARRY + 16`, zeroes `ctr[0]` at `ADDR_CTRS`, and populates `ADDR_UB` (`0x4900`) for the joint FTS + L0 WOTS search.
-`bgs_ms_hook` (`0x3f3c`, 12 words): saves `ra, a0, a1, a2`, calls `l0_prep`, restores `ra, a0, a1, a2`, and tail-jumps to `SG_PC_ms_search`.
+`l0_prep` (`0x4200`, 74 words): builds layer 0's sibling leaf `s0`, copies its coefficients to `ADDR_COEF_B`, stores `auth0Rem[0]` to `ADDR_CARRY + 16`, zeroes `ctr[0]` at `ADDR_CTRS`, and populates `ADDR_UB` (`0x4900`) for the joint FTS + L0 WOTS search.
+`bgs_ms_hook` (`0x4328`, 12 words): saves `ra, a0, a1, a2`, calls `l0_prep`, restores `ra, a0, a1, a2`, and tail-jumps to `SG_PC_ms_search`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsSignP
@@ -211,7 +211,7 @@ theorem run_lp0b (s : MachineState) (gd : GoodDigest) (hpc : s.pc = lpP 6) (hro 
 theorem run_lp1 (s : MachineState) (gd : GoodDigest) (hpc : s.pc = lpP 19) (hro : RodataAt s)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 (htTree 0 gd.pos.nat)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (gd.pos.leafAt 0))
     (h18 : s.getReg .x18 = BitVec.ofNat 64 RODATA_LO) :
-    ∃ t, Steps signImage s 10 10 t ∧ t.pc = entSG.leaf_in ∧ t.getReg .x1 = lpP 29 ∧
+    ∃ t, Steps signImage s 10 10 t ∧ t.pc = entSG.ht_leaf ∧ t.getReg .x1 = lpP 29 ∧
       t.getReg .x10 = 0#64 ∧ t.getReg .x11 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) ∧
       t.getReg .x12 = BitVec.ofNat 64 (gd.pos.leafAt 0 ^^^ 1) ∧ t.getReg .x13 = 0#64 ∧
       t.getReg .x14 = BitVec.ofNat 64 (htL 0) ∧ t.getReg .x15 = BitVec.ofNat 64 (htW 0 - 1) ∧ t.getReg .x16 = 0x4700#64 ∧
@@ -594,7 +594,7 @@ theorem l0Prep_spec (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (hp
   · rintro t s0 c ⟨c', ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩, _, rfl⟩ _
     exact ⟨h1, cost_mono (cost_add (cost_steps (K := 19) le_rfl) h2) (by omega) (by omega), h3, h4, h5, h6, h7, h8, h9⟩
 
-/-! ### `bgs_ms_hook` (`0x3f3c`, 12 words) -/
+/-! ### `bgs_ms_hook` (`0x4328`, 12 words) -/
 
 theorem run_hk0 (s : MachineState) (hpc : s.pc = hkP 0) (hsp : StackOK s 240) :
     ∃ t, Steps signImage s 6 6 t ∧ t.pc = SG_PC_l0_prep ∧ t.getReg .x1 = hkP 6 ∧

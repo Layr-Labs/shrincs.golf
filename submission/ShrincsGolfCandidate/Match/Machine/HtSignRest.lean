@@ -150,21 +150,21 @@ theorem limits : 30 + 39 + cyR 3 + 17 ≤ HS_CYC ∧ blR 3 ≤ 6250000 := by dec
 abbrev oD : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 
 def AllPost (s : MachineState) (p : HTPos) (l F n : Nat) (t : MachineState) (r : Nat ⊕ List LayerOut) (c : ExecCost) : Prop :=
-  t.pc = hsP 243 ∧ RegsPreserved allClob s t ∧ MemEqOutside (wL p l F) s t ∧ Cost c (cyR n) (blR n) ∧
+  t.pc = hsP 227 ∧ RegsPreserved allClob s t ∧ MemEqOutside (wL p l F) s t ∧ Cost c (cyR n) (blR n) ∧
   match r with
   | .inl k => k < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 k
   | .inr os => t.getReg .x10 = -1 ∧ os.length = n + 1 ∧ ∀ j < n + 1, LayerInMem t p (l + j) (os.getD j oD)
 end
 
 theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {F : Nat} (hF : Fr F) :
-    ∀ (n l ctr : Nat) (pre : Pre) (ds : List Nat) (s : MachineState), l + n = 3 → (l = 3 → ctr = 0) → s.pc = (if l < 3 then hsP 28 else hsP 231) → Env s seed t3 gd →
-      s.getReg .x2 = BitVec.ofNat 64 F → s.getReg .x20 = BitVec.ofNat 64 (l + 1) → (l = 3 → LR s F 3 4 (topH 3) gd.pos) →
+    ∀ (n l ctr : Nat) (pre : Pre) (ds : List Nat) (s : MachineState), l + n = 3 → (l = 3 → ctr = 0) → s.pc = (if l < 3 then hsP 16 else hsP 215) → Env s seed t3 gd →
+      s.getReg .x2 = BitVec.ofNat 64 F → s.getReg .x20 = BitVec.ofNat 64 (l + 1) → s.getReg .x4 = 0x1000#64 → (l = 3 → LR s F 3 4 (topH 3) gd.pos) →
       Wait s gd.pos F l ctr pre ds → (l = 3 → pre.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) →
       SimRun signImage s (signRestS (againU fullUP) seed t3 gd.pos n l ctr pre ds) (cyR n + blR n) (AllPost s gd.pos l F n) := by
   intro n
   induction n with
   | zero =>
-    intro l ctr pre ds s hn hc hpc henv _ _ hr hw ht
+    intro l ctr pre ds s hn hc hpc henv _ _ _ hr hw ht
     obtain rfl : l = 3 := by omega
     obtain rfl := hc rfl
     rw [signRestS]
@@ -174,7 +174,7 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
     obtain rfl : j = 0 := by omega
     exact lm
   | succ n ih =>
-    intro l ctr pre ds s hn _ hpc henv h2 h20 _ hw _
+    intro l ctr pre ds s hn _ hpc henv h2 h20 h4 _ hw _
     have hl : l < 3 := by omega
     have e2 : 2 - n = l := by omega
     have e3 : 3 - n = l + 1 := by omega
@@ -187,7 +187,7 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
     rw [cyR, blR, e2, e3]
     generalize hA : trCyc l + msCyc l + PC * mTop l = A
     generalize hB : trBl l + mTop l + 1 = B
-    refine sbind (m₂ := A + 600 + B + (cyR n + blR n)) (hS s seed t3 gd F (l + 1) hF (by omega) (by omega) hpc h2 h20 henv) ?_ (by omega)
+    refine sbind (m₂ := A + 600 + B + (cyR n + blR n)) (hS s seed t3 gd F (l + 1) hF (by omega) (by omega) hpc h2 h20 h4 henv) ?_ (by omega)
     rintro t1 up c1 ⟨p1, sb1, v8, tp1, r1, m1, k1⟩
     have M1 := m1.mono (in_sib (p := gd.pos) hl)
     have E1 := henv.frame M1 (wL_free gd.pos (by omega) hF)
@@ -209,7 +209,7 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
         exact sb1.frame hF (by omega) m2 lr2 (by rng; omega) (by rng; omega) (by rng; omega)
       obtain ⟨t4, k, hk, s3, p3, lr3, w3, r3, m3⟩ := hK t2 gd.pos F (l + 1) 0 up d hF (by omega) p2 sb2 got2 pt2
       have M3 := m3.mono (in_keep (p := gd.pos) (l := l + 1) (by omega))
-      have hi := ih (l + 1) 0 up d t4 (by omega) (fun _ => rfl) p3 (E2.frame M3 (wL_free gd.pos (by omega) hF)) lr3.x2 lr3.x20 (fun h => by obtain rfl : l = 2 := (by omega); exact lr3) w3 tp1
+      have hi := ih (l + 1) 0 up d t4 (by omega) (fun _ => rfl) p3 (E2.frame M3 (wL_free gd.pos (by omega) hF)) lr3.x2 lr3.x20 lr3.x4 (fun h => by obtain rfl : l = 2 := (by omega); exact lr3) w3 tp1
       refine srun s3 (m := cyR n + blR n) (sbind (m₂ := 0) hi ?_ le_rfl) (by omega)
       rintro u r c4 ⟨p4, r4, m4, k4, hr4⟩
       have R : RegsPreserved allClob s u := ((r1.trans r2 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r3 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r4 (fun _ h => h) (fun _ h => h)
@@ -228,7 +228,7 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
 
 /-- **`ht_sign` from its parts.** -/
 theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (h0 : Skip0Spec) (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) : HtSignSpec := by
-  intro s seed t3 gd s0 d0 hpc hro hms hgd hseed htop hdp hsp hhi hslf hsmer hsnd hsco hsrem hsctr hswd hsok
+  intro s seed t3 gd s0 d0 hpc hx4 hro hms hgd hseed htop hdp hsp hhi hslf hsmer hsnd hsco hsrem hsctr hswd hsok
   have hM : MS_STATE = 0x110000 := rfl
   have hE : MS_TAB_END = 0xd96000 := rfl
   obtain ⟨sp8, splo, _⟩ := hsp
@@ -247,7 +247,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (h0 : Skip0Spec) (hS : SibSpec)
   have fre := wL_free gd.pos (l := 0) (by decide) hF
   have e47 : slotA (1 + htChainOff 0) = slotA 47 ∧ slotA 47 = 0x25e0 ∧ lay4 gd.pos 0 = gd.pos.uLog := ⟨rfl, rfl, rfl⟩
   -- the end, from any state at `hs_ret`
-  have fin : ∀ t2 : MachineState, t2.pc = hsP 243 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
+  have fin : ∀ t2 : MachineState, t2.pc = hsP 227 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
       Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x3900, 0x3bd0), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828),
         (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
@@ -260,7 +260,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (h0 : Skip0Spec) (hS : SibSpec)
     refine ⟨u, su, ⟨pu, ru, fun a ha => ?_⟩, w10, mu⟩
     simp only [stk, hFe, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [mu, m2 a (by rng; omega), m1 a (by rng; omega)]
-  obtain ⟨t2, s2, p2, w2, w20, wt2, r2, m2⟩ := h0 t1 seed t3 gd F s0 d0 hF p1 v2 v20 env1 pt1 hslf hsmer
+  obtain ⟨t2, s2, p2, w2, w20, wt2, r2, m2⟩ := h0 t1 seed t3 gd F s0 d0 hF p1 v2 v20 ((r1 .x4 (by decide)).trans hx4) env1 pt1 hslf hsmer
     (node_frame (a := 0x1360) m1 hsnd (by decide) (by rng; omega))
     (coef_frame (a := 0x4300) m1 hsco (by decide) (by rng; omega))
     (w2_frame (l := 0) (by decide) m1 hsrem (by rng; omega))
@@ -272,7 +272,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (h0 : Skip0Spec) (hS : SibSpec)
   obtain ⟨D, hB3⟩ : ∃ D, D = blR 3 := ⟨_, rfl⟩
   rw [← hZ, ← hC3, ← hB3] at B
   rw [← hZ]
-  have hrun := rest_run hS hT hK hO (seed := seed) (t3 := t3) (gd := gd) hF 3 0 0 s0 d0 t2 rfl (fun h => absurd h (by decide)) p2 (env1.frame M2 fre) w2 w20 (fun h => absurd h (by decide)) wt2 (fun h => absurd h (by decide))
+  have hrun := rest_run hS hT hK hO (seed := seed) (t3 := t3) (gd := gd) hF 3 0 0 s0 d0 t2 rfl (fun h => absurd h (by decide)) p2 (env1.frame M2 fre) w2 w20 ((r2 .x4 (by decide)).trans ((r1 .x4 (by decide)).trans hx4)) (fun h => absurd h (by decide)) wt2 (fun h => absurd h (by decide))
   rw [← hC3, ← hB3] at hrun
   refine srun (s1.trans s2) (m := C + D + 17) (SimRun.then_steps_var (M := 17) hrun ?_) (by clear * - B; omega)
   rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩ _

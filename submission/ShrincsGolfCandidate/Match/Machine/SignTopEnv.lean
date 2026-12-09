@@ -167,6 +167,7 @@ structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat
   x21 : s.getReg .x21 = 0x1380#64
   x22 : s.getReg .x22 = BitVec.ofNat 64 (TA t3 0 % HMSG_T)
   x23 : s.getReg .x23 = BitVec.ofNat 64 (TA t3 1 % HMSG_T)
+  x4 : s.getReg .x4 = 0x1000#64
 
 /-- Everything that holds at the head of the loop, apart from the hash input. -/
 structure Env (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) :
@@ -191,7 +192,7 @@ theorem Env.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 :
   m3 := h.m3.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   m2 := h.m2.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
-    (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23⟩
+    (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23, (hr _ (by decide)).trans h.rg.x4⟩
 
 /-- The fixed words of the hash input. -/
 def BufAt (s : MachineState) (msg : Message) : Prop := s.getMem 0x1000#64 = 3#64 ∧ (∀ i < 4, s.getMem (BitVec.ofNat 64 (0x1018 + 8 * i)) = msg.extractLsb' (64 * i) 64) ∧

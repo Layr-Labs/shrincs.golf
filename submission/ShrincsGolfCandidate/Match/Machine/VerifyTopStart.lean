@@ -303,12 +303,12 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedTopM pk msg p = 
     cases J p.authTopRem carry 0 <;> rfl
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtTopSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255224 252723 Done := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h6', h7⟩ := verify_init msg pk sig
+theorem all_run (UN : UnpackSpec) (HT : HtTopSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256200 253699 Done := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
   set s := initialState vfSub .verify (msg, pk, sig)
   -- [zV] the start-up decoder: from `vf_start+0` to `unpack_sig`, as the old `jal ra, unpack_sig`
-  obtain ⟨u, hst0, hu1, hux1, hux2, hro, hlo, -⟩ := Rodec.vf_rodec s h1 h2 h6 h6'
-  refine Sim.steps hst0 3246 le_rfl le_rfl (n := 251978) (K := 249477) ?_
+  obtain ⟨u, hst0, hu1, hux1, hux2, hro, hlo, -⟩ := Rodec.vf_rodec s h1 h2 h6
+  refine Sim.steps hst0 4222 le_rfl le_rfl (n := 251978) (K := 249477) ?_
   have eqlo : ∀ rs : List (Nat × Nat), (rs.all fun r => decide (r.2 ≤ RODATA_LO)) = true → EqOn rs s u := fun rs hrs a ⟨r, hr, _, h2'⟩ =>
     hlo a (by have := of_decide_eq_true (List.all_eq_true.mp hrs r hr); omega)
   have fu : Fr pk u := ⟨hux2, hro, (hlo _ (by decide)).trans h3.1, (hlo _ (by decide)).trans h3.2⟩

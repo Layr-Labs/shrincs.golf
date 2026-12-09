@@ -43,27 +43,25 @@ theorem roBytes_slots : ∀ a < 2, ∀ b < 2, (roBytes.drop (RO_SB - RODATA_LO +
 theorem ro_len : roBytes.length = 1424 := by decide +kernel
 theorem ro_words : ∀ i < 178, bytesToWordLE ((roBytes.drop (8 * i)).take 8) = roWords.getD i 0 := by decide +kernel
 
-theorem vf_len : vfData.length = 576 := by decide +kernel
-/-- The raw dwords at the end of `vfData` are those of the table. -/
-theorem vf_tail : ∀ i, 54 ≤ i → i < 72 → bytesToWordLE ((vfData.drop (8 * i)).take 8) = roWords.getD (i + 106) 0 := by decide +kernel
+theorem vf_len : vfData.length = 466 := by decide +kernel
 
-/-- [zV] The stream of the start-up decoder (`Rodec`), at `dataBase = 0xfffdc0`. -/
-def LebAt (s : MachineState) : Prop := ∀ i < 432, s.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = vfData.getD i 0#8
+/-- [zV] The stream of the start-up decoder (`Rodec`), at `dataBase = 0xfffe20`. -/
+def LebAt (s : MachineState) : Prop := ∀ i < 466, s.getByte (BitVec.ofNat 64 (0xfffe20 + i)) = vfData.getD i 0#8
 
-theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s) (heq : ∀ a : Word, 0xfffdc0 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
+theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s) (heq : ∀ a : Word, 0xfffe20 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
   intro i hi
   rw [← h i hi]; unfold MachineState.getByte; rw [heq]
   rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
-theorem leb_data : LebAt (RodInit.dataSt 0xfffdc0 vfData) := by
+theorem leb_data : LebAt (RodInit.dataSt 0xfffe20 vfData) := by
   intro i hi
-  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffdc0) vfData (by decide) (by rw [vf_len]; decide) i (by rw [vf_len]; omega)
+  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffe20) vfData (by decide) (by rw [vf_len]; decide) i (by rw [vf_len]; omega)
   rw [bv_ofNat_add] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [vf_len]; omega), Option.getD_some]
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
-    ((((RodInit.dataSt 0xfffdc0 vfData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
-      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 0xfffdc0) := by
+    ((((RodInit.dataSt 0xfffe20 vfData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
+      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 0xfffe20) := by
   have h : initialState vfSub .verify (msg, pk, sig) =
     ((((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase verifyImage)) vfData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (dataBase verifyImage)) := rfl
@@ -71,15 +69,14 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState 
 
 /-- [zV] The initial state: the decoder stream, the raw dwords of the table from 160 on, the inputs, zeros below the table. -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := initialState vfSub .verify (msg, pk, sig)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffdc0#64 ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧
-      LebAt s ∧ (∀ k, 160 ≤ k → k < 178 → s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * k)) = roWords.getD k 0) ∧
-      ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RODATA_LO → s.getMem a = 0 := by
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffe20#64 ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧
+      LebAt s ∧ ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RODATA_LO → s.getMem a = 0 := by
   rw [verify_fold]
-  set d := RodInit.dataSt 0xfffdc0 vfData with hd
+  set d := RodInit.dataSt 0xfffe20 vfData with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg) with h1
   set s2 := s1.writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk) with h2
   set s3 := s2.writeBytesAsWords (BitVec.ofNat 64 80) (bytes sig) with h3
-  have m : ∀ a, (s3.setReg .x2 (BitVec.ofNat 64 0xfffdc0)).getMem a = s3.getMem a := fun _ => rfl
+  have m : ∀ a, (s3.setReg .x2 (BitVec.ofNat 64 0xfffe20)).getMem a = s3.getMem a := fun _ => rfl
   have m3 : ∀ a : Word, a.toNat < 80 ∨ 2841 ≤ a.toNat → s3.getMem a = s2.getMem a := fun a h =>
     RodInit.load_ne _ 80 2761 _ _ (RodInit.len_bytes sig) (by decide) h
   have m2 : ∀ a : Word, 48 ≤ a.toNat → s2.getMem a = s1.getMem a := fun a h => RodInit.load_ne _ 32 16 _ _ (RodInit.len_bytes pk) (by decide) (.inr h)
@@ -87,18 +84,13 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   refine ⟨by simp only [h3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
     ⟨(m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 0 (by decide))),
       (m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 1 (by decide)))⟩,
-    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), leb_data.of_getMem_eq fun a h => ?_, fun k hk hk' => ?_, fun a h h' => ?_⟩
+    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), leb_data.of_getMem_eq fun a h => ?_, fun a h h' => ?_⟩
   · have e : (BitVec.ofNat 64 (48 + 8 * i)).toNat = 48 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [m, m3 _ (.inl (by omega)), m2 _ (by omega)]
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-  · have e : (BitVec.ofNat 64 (RODATA_LO + 8 * k)).toNat = 0xfffa70 + 8 * k := bv_ofNat_toNat_of_lt (by unfold RODATA_LO; omega)
-    rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega),
-      show BitVec.ofNat 64 (RODATA_LO + 8 * k) = BitVec.ofNat 64 (0xfffdc0 + 8 * (k - 106)) from congrArg _ (by unfold RODATA_LO; omega)]
-    refine (RodInit.load_word vfData (k - 106) 0xfffdc0 initialMachine (by rw [vf_len]; decide) (by rw [vf_len]; omega)).trans ?_
-    rw [vf_tail _ (by omega) (by omega), show k - 106 + 106 = k by omega]
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffdc0 576 _ _ vf_len (by decide) (by unfold RODATA_LO at h'; omega)
+    exact RodInit.data_zero 0xfffe20 466 _ _ vf_len (by decide) (by unfold RODATA_LO at h'; omega)
 
 /-! ### `k_top = 3` verification pieces and `ht_verify` interface -/
 

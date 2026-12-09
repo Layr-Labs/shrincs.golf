@@ -17,7 +17,7 @@ set_option maxRecDepth 8000
 
 /-- Cycles besides the compressions: `unpack_sig` (its proved sum is 57,907), `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 for the digest routines and
 the main program, and [yV] 3246 for the start-up decoder of the data (`Rodec`). -/
-abbrev VF_OWN : Nat := 58000 + 30000 + 42000 + 117000 + 1700 + 1500 + 3246
+abbrev VF_OWN : Nat := 58000 + 30000 + 42000 + 117000 + 1700 + 1500 + 4222
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 552200 := by decide
 
 theorem verify_sim (UN : UnpackSpec) (HT : HtTopSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

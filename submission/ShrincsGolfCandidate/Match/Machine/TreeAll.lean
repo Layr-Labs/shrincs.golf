@@ -17,7 +17,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxRecDepth 8000
 
 /-- `ht_tree` for the top tree: all its leaves and matched nodes. -/
-theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : MsSpec3 image E.ms_search) : HtTreeSpec3 image E.tree_in := by
+theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : MsSpec3 image E.ms_search) : HtTreeSpec3 image E.ht_tree := by
   intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp

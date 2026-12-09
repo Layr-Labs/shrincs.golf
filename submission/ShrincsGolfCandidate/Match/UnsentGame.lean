@@ -100,9 +100,9 @@ theorem callsOf_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCa
   · rw [e', e]
 
 /-- A message call is made at the same time for all values. -/
-theorem msg_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} {a b : Node} {j : Nat}
+theorem msg_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} (h0 : w.l.val ≠ 0) {a b : Node} {j : Nat}
     (h : (callsOf v f w.sub)[j]? = some (msgQ w a b)) : (callsOf v' f w.sub)[j]? = some (msgQ w a b) := by
-  rw [callsOf_some (up_sub w)] at h ⊢
+  rw [callsOf_some (up_sub h0)] at h ⊢
   obtain ⟨hj, e⟩ := List.getElem?_eq_some_iff.1 h
   have hall := callsU_like (skipOK w.l.val) v v' (stream f) w
   have hj' := lt_of_lt_of_eq hj hall.length_eq

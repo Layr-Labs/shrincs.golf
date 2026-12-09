@@ -15,22 +15,22 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795
 
 set_option maxRecDepth 8000
 
-shrincs_block b174 := symRun { noAlias := true } (sl 167 2) (pcv 167) 60
-shrincs_block b176 := symRun { noAlias := true } (sl 169 9) (pcv 169) 60
-shrincs_block b185 := symRun { noAlias := true } (sl 178 5) (pcv 178) 60
-shrincs_block b190 := symRun { noAlias := true } (sl 183 4) (pcv 183) 60
-shrincs_block b194 := symRun { noAlias := true } (sl 187 12) (pcv 187) 60
-shrincs_block b206 := symRun { noAlias := true } (sl 199 1) (pcv 199) 60
-shrincs_block b207 := symRun { noAlias := true } (sl 200 4) (pcv 200) 60
+shrincs_block b174 := symRun { noAlias := true } (sl 174 2) (pcv 174) 60
+shrincs_block b176 := symRun { noAlias := true } (sl 176 9) (pcv 176) 60
+shrincs_block b185 := symRun { noAlias := true } (sl 185 5) (pcv 185) 60
+shrincs_block b190 := symRun { noAlias := true } (sl 190 4) (pcv 190) 60
+shrincs_block b194 := symRun { noAlias := true } (sl 194 12) (pcv 194) 60
+shrincs_block b206 := symRun { noAlias := true } (sl 206 1) (pcv 206) 60
+shrincs_block b207 := symRun { noAlias := true } (sl 207 4) (pcv 207) 60
 
-variable {s0 : MachineState} {pk : PublicKey} {gd : GoodDigest} {p : ParsedSig} {carry : Nat}
+variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 /-- The loop runs while the height is below this. -/
-def climbN (l : Nat) : Nat := htHeight l - 1
+def climbN (l : Nat) : Nat := if l = 3 then 9 else htHeight l - 1
 theorem climbN_le : ∀ l < 4, climbN l ≤ 9 := by decide
 
 /-- Where the loop is at height `k`. -/
-def atPc (l k : Nat) : Word := if k < climbN l then pcv 167 else pcv 204
+def atPc (l k : Nat) : Word := if k < climbN l then pcv 174 else pcv 211
 
 /-- Node `cur` of height `k` in layer `l`; its sibling is in slot `P`, and `nc` is the nonce of the node above. -/
 structure Nd (s0 : MachineState) (l tree lf P k idx nc : Nat) (cur : Node) (s : MachineState) : Prop where
@@ -45,9 +45,9 @@ structure Nd (s0 : MachineState) (l tree lf P k idx nc : Nat) (cur : Node) (s : 
   x26 : s.getReg .x26 = BitVec.ofNat 64 k
 
 /-- Left and right child into the argument registers. -/
-theorem children {s : MachineState} {A l tree lf P k idx nc : Nat} {cur sib : Node} (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 169)
+theorem children {s : MachineState} {A l tree lf P k idx nc : Nat} {cur sib : Node} (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 176)
     (hx5 : s.getReg .x5 = BitVec.ofNat 64 A) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000) (hs : Sib s A cur sib) :
-    ∃ t n, n ≤ 14 ∧ Steps verifyImage s n n t ∧ t.pc = pcv 187 ∧ NodeRegs t .x12 .x13 .x14 (order idx cur sib).1 ∧
+    ∃ t n, n ≤ 14 ∧ Steps verifyImage s n n t ∧ t.pc = pcv 194 ∧ NodeRegs t .x12 .x13 .x14 (order idx cur sib).1 ∧
       NodeRegs t .x15 .x16 .x17 (order idx cur sib).2 ∧ RegsPreserved [.x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hid : ∀ r ∈ ([.x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17, .x28] : List Reg), r ∈ ([.x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17, .x28] : List Reg) := fun _ h => h
   have e8 : BitVec.ofNat 64 A + 8#64 = BitVec.ofNat 64 (A + 8) := bv_ofNat_add _ _
@@ -57,7 +57,7 @@ theorem children {s : MachineState} {A l tree lf P k idx nc : Nat} {cur sib : No
   have v24 := ofNat_valid (a := A + 24) (by omega) (by omega)
   obtain ⟨g0, g8, gh⟩ := hs
   have s1 := stp b176 (by decide) s hpc (by simp [Result.obligs, b176.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hx5, e8, e24, v0, v8, v24])
-  have p1 : (b176.res.toState s).pc = if idx % 2 = 0 then pcv 178 else pcv 183 := by
+  have p1 : (b176.res.toState s).pc = if idx % 2 = 0 then pcv 185 else pcv 190 := by
     simp only [Result.toState, SymState.toState_pc, b176.res, E.eval, BinOp.eval, CmpOp.eval, H.x25, and_one]
     rcases Nat.mod_two_eq_zero_or_one idx with h | h <;> simp [h]
   have r1 : RegsPreserved [.x6, .x7, .x12, .x13, .x14, .x15, .x16, .x17, .x28] s (b176.res.toState s) := SymState.regsPreserved rfl s _
@@ -98,7 +98,7 @@ abbrev bodyClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14,
 
 /-- One path step, with the sibling at address `A`. -/
 theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineState} (hl : l < 4) (hk : k < climbN l) (hi : idx < 1024) (hnc : nc < 128)
-    (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 169) (hx5 : s.getReg .x5 = BitVec.ofNat 64 A) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000) (hs : Sib s A cur sib) :
+    (H : Nd s0 l tree lf P k idx nc cur s) (hpc : s.pc = pcv 176) (hx5 : s.getReg .x5 = BitVec.ofNat 64 A) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000) (hs : Sib s A cur sib) :
     SimRun verifyImage s (hQuery (wireHN l tree (idx / 2) k nc (order idx cur sib).1 (order idx cur sib).2)) 64 (fun t ans c =>
       t.pc = atPc l (k + 1) ∧ Nd s0 l tree lf P (k + 1) (idx / 2) 0 (merkleNodeOf ans) t ∧ HoutAt t ans ∧
       RegsPreserved bodyClob s t ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧ Cost c 68 1) := by
@@ -120,7 +120,7 @@ theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineSt
   have a2' : NodeRegs (b194.res.toState u) .x15 .x16 .x17 _ := a2
   have m2 : ∀ a, (b194.res.toState u).getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (m1 a)
   have p2 : (b194.res.toState u).pc = VF_PC_hash_merge_m := rfl
-  have x1 : (b194.res.toState u).getReg .x1 = pcv 199 := rfl
+  have x1 : (b194.res.toState u).getReg .x1 = pcv 206 := rfl
   have e22 : (b194.res.toState u).getReg .x22 = 0#64 := rfl
   have e23 : (b194.res.toState u).getReg .x23 = BitVec.ofNat 64 (climbN l) := (r1 .x23 (by decide)).trans H.x23
   have e24 : (b194.res.toState u).getReg .x24 = BitVec.ofNat 64 (mnodeA P) := (r1 .x24 (by decide)).trans H.x24
@@ -128,7 +128,7 @@ theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineSt
   have s12 := s1.trans s2
   generalize b194.res.toState u = v at *
   have hm := hashMergeN_spec codeAt_VF_hash_merge_m v p2 KIND_H_HT l tree (idx / 2) k nc _ _ e10 e11 a1'.1 a1'.2.1 a1'.2.2 a2'.1 a2'.2.1 a2'.2.2
-  refine (SimRun.then_exists_steps (k := 18) (simPre s12 hm (Q := fun w ans c => w.pc = pcv 199 ∧ HoutAt w ans ∧ RegsPreserved hashMergeMClob v w ∧
+  refine (SimRun.then_exists_steps (k := 18) (simPre s12 hm (Q := fun w ans c => w.pc = pcv 206 ∧ HoutAt w ans ∧ RegsPreserved hashMergeMClob v w ∧
     MemEqOutside hashBufRange v w ∧ Cost c (n + 12 + 19) 1) ?_) (Q := _) ?_).conseq (by change n + 12 + 20 + 18 ≤ 64; omega) (fun _ _ _ h _ => h)
   · rintro w ans c ⟨wpc, w0, w8, w16, w24, wr, wm, rfl⟩
     refine ⟨by rw [wpc, x1]; decide, fun i hi4 => ?_, wr, wm, costMono (costAdd (costSteps _ _) (show Cost _ 19 1 from by simp [Cost, ORACLE_QUERY_RISCV_CYCLES])) le_rfl (by decide)⟩
@@ -144,7 +144,7 @@ theorem body_spec {l k idx nc A tree lf P : Nat} {cur sib : Node} {s : MachineSt
     obtain ⟨y, s4, yp, y10, y11, -, yr, ym⟩ := houtNodeM_spec codeAt_VF_hout_nodem (b206.res.toState w) rfl ans ((m3 _).trans (by simpa using wh 0 (by decide)))
       ((m3 _).trans (wh 1 (by decide))) ((m3 _).trans (wh 2 (by decide)))
     have ry : RegsPreserved (hashMergeMClob ++ .x1 :: houtNodeC1Clob) v y := (wr.trans r3 (by decide) (by decide)).trans yr (fun _ h => h) (by decide)
-    have s5 := stp b207 (by decide) y (yp.trans (show pcv 200 &&& ~~~1#64 = pcv 200 by decide)) (by simp [Result.obligs, b207.res, Oblig.all])
+    have s5 := stp b207 (by decide) y (yp.trans (show pcv 207 &&& ~~~1#64 = pcv 207 by decide)) (by simp [Result.obligs, b207.res, Oblig.all])
     have m5 : ∀ a, (b207.res.toState y).getMem a = y.getMem a := SymState.memEq_of_nil rfl y _
     have r5 : RegsPreserved [.x20, .x21, .x26] y (b207.res.toState y) := SymState.regsPreserved rfl y _
     have rA : RegsPreserved bodyClob s (b207.res.toState y) := (r2.trans ry hid (by decide)).trans r5 hid (by decide)
@@ -175,7 +175,7 @@ theorem turn_spec {l k idx tree lf P : Nat} {cur sib : Node} {s : MachineState} 
   have u24 : (b174.res.toState s).getReg .x24 = BitVec.ofNat 64 (mnodeA (P + 1)) := by
     simp only [Result.toState, SymState.toState_getReg, b174.res, RegFile.get, E.eval, BinOp.eval, H.x24]
     exact (bv_ofNat_add _ 32).trans (congrArg _ (by unfold mnodeA; omega))
-  have up : (b174.res.toState s).pc = pcv 169 := rfl
+  have up : (b174.res.toState s).pc = pcv 176 := rfl
   generalize b174.res.toState s = u at *
   have H' : Nd s0 l tree lf (P + 1) k idx 0 cur u := ⟨H.lr.keep r1 (by decide), (r1 _ (by decide)).trans H.x20, (r1 _ (by decide)).trans H.x21, H.hb,
     (r1 _ (by decide)).trans H.x22, (r1 _ (by decide)).trans H.x23, u24, (r1 _ (by decide)).trans H.x25, (r1 _ (by decide)).trans H.x26⟩
@@ -185,7 +185,7 @@ theorem turn_spec {l k idx tree lf P : Nat} {cur sib : Node} {s : MachineState} 
   exact ⟨q1, q2, q3, (r1.mono (by decide)).trans q4 (fun _ h => h) (fun _ h => h), fun a ha => (q5 a ha).trans (m1 a), costMono (costAdd (costSteps _ _) q6) (by decide) (by decide)⟩
 
 /-- The loop from height `k` up to the two nodes below the root, `n` turns. -/
-theorem climb_loop (V : Env s0 pk gd p carry) {l tree lf b sh : Nat} (hl : l < 4) (hb : b + (htHeight l - 1 - (sh + 1)) ≤ 36) : ∀ (n k idx : Nat) (cur : Node) (s : MachineState),
+theorem climb_loop (V : Env s0 gd p authTop) {l tree lf b sh : Nat} (hl : l < 4) (hb : b + (htHeight l - 1 - (sh + 1)) ≤ 36) : ∀ (n k idx : Nat) (cur : Node) (s : MachineState),
     sh + 1 ≤ k → k + n = htHeight l - 1 → idx < 1024 → Fr s0 s → Nd s0 l tree lf (b + (k - sh - 1)) k idx 0 cur s → s.pc = atPc l k →
     SimRun verifyImage s (climbM (fun k i => wireHN l tree i k 0) (fun k => sibAt gd.pos p (b + (k - sh - 1))) n k idx cur) (66 * n) (fun t r c =>
       t.pc = atPc l (htHeight l - 1) ∧ Nd s0 l tree lf (b + (htHeight l - 1 - sh - 1)) (htHeight l - 1) (idx / 2 ^ n) 0 r t ∧

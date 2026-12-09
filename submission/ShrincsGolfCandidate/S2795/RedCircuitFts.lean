@@ -1,10 +1,16 @@
 import ShrincsGolfCandidate.S2795.RedCircuitEval
+import ShrincsGolfCandidate.Match.CodeWBase
 
 /-!
 # The circuit is the scheme: few-time layer (`RedCircuitFts.lean`)
 
 `eval_ftsSignM`: under a hash that agrees with the circuit values `v`, `ftsSignM` returns the circuit's top pair, guard value, edges and
 siblings of the target's path.
+
+The last part states the bounds on digits, leaves and owners for the weighted code of 2,760 (`CodeW.Choice`). Its namespace is `S2769`, so that
+in every `S2769.*` file these names come before `open ShrincsGolfCandidate.S2795.Red (digit_le ...)`.
+So inside `namespace ShrincsGolfCandidate.S2769` (or below it) the bare names (`digit_le`, `leaf_lt`, `owner_lt_nOwners`, `cap_pos`, ...)
+are the `CodeW` ones of this file; elsewhere they are those of `S2795.Red`.
 -/
 
 namespace ShrincsGolfCandidate.S2795.Red
@@ -438,3 +444,50 @@ theorem eval_ftsSignM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h sk
 end
 
 end ShrincsGolfCandidate.S2795.Red
+
+/-! ## The weighted code of 2,760 (`CodeW.Choice`): digits, leaves and owners
+
+Copies of the lemmas of `RedCircuit.lean` and of the first section above for the constants of `CodeWBase.lean`. Only the caps of the words
+matter, so the repeated words of `CodeW.words` change nothing. -/
+
+namespace ShrincsGolfCandidate.S2769
+
+open ShrincsGolfCandidate.CodeW
+
+/-- The child of an owner is an owner. -/
+theorem child_lt {U r o x : Nat} (ho : o < nOwners U r) (hx : x < 2 ^ roundL r) : child r o x < nOwners U (r + 1) := by
+  have h512 : child r o x < 512 := Nat.mod_lt _ (by decide)
+  rcases Nat.eq_zero_or_pos r with rfl | hr
+  · have hx' : x < 16 := hx
+    have ho' : o < U := ho
+    have hle : child 0 o x ≤ o * 16 + x := Nat.mod_le _ _
+    change child 0 o x < min (16 * U) 512
+    omega
+  · unfold nOwners; rw [if_neg (by omega), if_neg (by omega)]; exact h512
+
+theorem roundL_pos (r : Nat) : 0 < roundL r := by unfold roundL; split_ifs <;> decide
+theorem cap_bounds : ∀ r < 15, ∀ d < roundL r, 0 < cap r d ∧ cap r d ≤ 14 := by decide
+theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (cap_bounds r hr d hd).1
+theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
+theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
+/-- Length of a guard chain. -/
+theorem cap_guard : cap 14 2 = 19 := by decide
+
+theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
+  have hk : (c.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (c.wd ⟨r, hr⟩).isLt
+  have e : c.digits r = (words r)[(c.wd ⟨r, hr⟩).val] := by
+    unfold Choice.digits; rw [dif_pos hr]; unfold digitsOf; rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; rfl
+  by_cases hd : d < (c.digits r).length
+  · rw [e] at hd ⊢; exact (words_spec r hr _ (List.getElem_mem hk)).2.2 d hd
+  · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
+
+theorem choice_leaf_lt (c : Choice) {r : Nat} (hr : r < 15) : c.leaf r < 2 ^ roundL r := by
+  unfold Choice.leaf; rw [dif_pos hr]; exact (c.lf ⟨r, hr⟩).isLt
+
+theorem owner_lt_nOwners {U : Nat} (hU : 0 < U) (c : Choice) : ∀ r < 15, owner U c r < nOwners U r
+  | 0, _ => Nat.mod_lt _ hU
+  | r + 1, hr => by
+    have h := child_lt (owner_lt_nOwners hU c r (by omega)) (c.lf ⟨r, by omega⟩).isLt
+    rw [owner, dif_pos (by omega : r < 15)]; exact h
+
+end ShrincsGolfCandidate.S2769

@@ -112,7 +112,7 @@ theorem planted_srch {c : NodeCall} {j : Nat} (h : (callsOf t.vals (t.sr c.t) c.
 theorem planted_up {w : WotsLeaf} {a b : Node} {j : Nat} (h : (callsOf t.vals (t.sr w.sub) w.sub)[j]? = some (msgQ w a b)) :
     planted sk t base (msgQ w a b) = shiftAns w.l (auth0CarryOf t.vals w) (stream (t.sr w.sub) j) := by
   have e : Unsent4.encU t.vals w (msgQ w a b) = shiftAns w.l (auth0CarryOf t.vals w) := if_pos ⟨_, _, rfl⟩
-  rw [(PlantU.planted_srch sk t base h).2 w (up_sub w), e]
+  rw [(PlantU.planted_srch sk t base h).2 w (sub_up w), e]
 
 theorem planted_hMsg (r : RVal) (m : Message) : planted sk t base (wireHMsg r m) = base (wireHMsg r m) := by
   refine planted_other sk t base fun k hk => ?_
@@ -288,6 +288,22 @@ theorem calls_seen (h : Seen sd sw a b) {c : NodeCall} (hc : c.Ok) (ho : Pub sd 
   rw [h.sr _ ho.1]
   exact callsOf_same hc (fun u hu => ⟨(h.labels _ (ho.2 u hu).1).symm, (h.labels _ (ho.2 u hu).2).symm⟩) hj
 
+/-- `UnsentGame.msg_same` for every leaf, layer 0 too: a message call is made at the same time for all values. -/
+theorem msg_sameA {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} {a b : Node} {j : Nat}
+    (h : (callsOf v f w.sub)[j]? = some (msgQ w a b)) : (callsOf v' f w.sub)[j]? = some (msgQ w a b) := by
+  rw [callsOf_some (sub_up w)] at h ⊢
+  obtain ⟨hj, e⟩ := List.getElem?_eq_some_iff.1 h
+  have hall := callsU_like (skipOK w.l.val) v v' (stream f) w
+  have hj' := lt_of_lt_of_eq hj hall.length_eq
+  have hr := List.Forall₂.get hall hj hj'
+  simp only [List.get_eq_getElem] at hr
+  rw [List.getElem?_eq_getElem hj']
+  rw [e] at hr
+  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, e, e'⟩ | ⟨k, i, x, y, h1, e, e'⟩
+  · rw [Unsent4.ask_node h1] at e
+    exact absurd e.symm (Unsent4.node_ne_msg ⟨w.sub, k, i, n, _, _⟩ w a b)
+  · rw [e', e]
+
 /-- E3. Open answers depend on shown values only. -/
 theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : CtrTab) (q : Query) : openAns b raw sd sw q = openAns a raw sd sw q := by
   classical
@@ -324,7 +340,7 @@ theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : C
   · have es := h.sr _ ((pub_sub hc f).2 hf)
     have e2 : auth0CarryOf b.vals f = auth0CarryOf a.vals f := by unfold auth0CarryOf; rw [h.labels _ (.sent (.sib f hf))]
     have ms : ∀ v v' : CircuitVals, ∀ j : Nat, (callsOf v (a.sr f.sub) f.sub)[j]? = some q → (callsOf v' (a.sr f.sub) f.sub)[j]? = some q := fun v v' j hj => by
-      have e := msg_frame h4 (List.mem_of_getElem? hj); rw [e] at hj ⊢; exact msg_same hj
+      have e := msg_frame h4 (List.mem_of_getElem? hj); rw [e] at hj ⊢; exact msg_sameA hj
     have ej : (fun j : Nat => (callsOf b.vals (b.sr f.sub) f.sub)[j]? = some q) = fun j : Nat => (callsOf a.vals (a.sr f.sub) f.sub)[j]? = some q := by
       funext j; rw [es]; exact propext ⟨ms _ _ j, ms _ _ j⟩
     exact pick_up ej es (by rw [e2])
@@ -333,7 +349,7 @@ theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : C
 /-- A leaf has a word exactly when the search below it succeeds. -/
 theorem wordsOf_up (sr : SrchTab) (raw : CtrTab) (f : WotsLeaf) : (wordsOf sr raw f).isSome = (pairA (sr f.sub) f.sub).isSome := by
   unfold wordsOf
-  rw [Option.isSome_map, wordU_isSome, pairA_some (up_sub f)]
+  rw [Option.isSome_map, wordU_isSome, pairA_some (sub_up f)]
 
 /-- E3. **What a skipped digest shows**: which leaves are alive. `Seen` fixes it, and the words of the signed leaves. -/
 theorem words_seen (raw : CtrTab) (h : Seen sd sw a b) (f : WotsLeaf) :

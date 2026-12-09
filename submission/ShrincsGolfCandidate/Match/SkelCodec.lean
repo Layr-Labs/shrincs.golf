@@ -2,12 +2,14 @@ import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.Codec
+import ShrincsGolfCandidate.Match.CodeWDig
 
 /-!
 # Positions, digest, one-time words, signature bytes (`SkelCodec.lean`)
 
-`Pos.lean`, `Digest.lean`, `Wots.lean` and `Codec.lean` of the 2,790 entry with the new numbers. New: the stream of sent path bits (`slotBits`, `slotOff`,
-`sibAt`), the rule that its unused bits are 0 (`padOK`), and the nonces.
+`Pos.lean`, `Wots.lean` and `Codec.lean` of the 2,790 entry with the new numbers. New: the stream of sent path bits (`slotBits`, `slotOff`,
+`sibAt`), the rule that its unused bits are 0 (`padOK`), and the nonces. The message digest is the weighted decoder `CodeW.Dig.dec` with the numbers
+`CodeW.Dig.p60` (`decodeHMsg_eq`, `card_decodeHMsg`).
 -/
 
 namespace ShrincsGolfCandidate.S2769
@@ -50,58 +52,58 @@ def HTPos.U (p : HTPos) : Nat := 2 ^ p.uLog
 def lw (l lf : Nat) : Nat := if htDeep l ≤ lf then 6 else 5
 def lwTot (l : Nat) : Nat := 5 * htDeep l + 6 * (htN l - htDeep l)
 def pickLeaf (l v : Nat) : Nat := if v < 5 * htDeep l then v / 5 else htDeep l + (v - 5 * htDeep l) / 6
-theorem lwTot_eq : lwTot 1 = 2 ^ 8 * 19 ∧ lwTot 3 = 2 ^ 7 * 17 := by decide
+theorem lwTot_eq : lwTot 1 = 2 ^ 7 * 39 ∧ lwTot 3 = 2 ^ 4 * 135 := by decide
 theorem pickLeaf_lt {l v : Nat} (hv : v < lwTot l) (h : htDeep l < htN l) : pickLeaf l v < htN l := by
   unfold lwTot at hv; unfold pickLeaf; split_ifs <;> omega
 def HTPos.slot (p : HTPos) : Nat := lw 1 p.lf1.val * lw 3 p.lf3.val
 def wgt (S : Finset HTPos) : Nat := ∑ p ∈ S, p.slot
-abbrev Z_POS : Nat := 2 ^ 18 * 4864 * 2176
+abbrev Z_POS : Nat := 2 ^ 18 * 4992 * 2160
 
 structure GoodDigest where
   pos : HTPos
   ch : Choice
   deriving DecidableEq
 instance : Inhabited GoodDigest := ⟨⟨default, default⟩⟩
-def GoodDigest.owner (g : GoodDigest) (r : Nat) : Nat := S2795.owner g.pos.U g.ch r
+def GoodDigest.owner (g : GoodDigest) (r : Nat) : Nat := CodeW.owner g.pos.U g.ch r
 
-/-! ### Message digest
+/-! ### Message digest: `CodeW.Dig.dec` with the numbers `p60`
 
-64 raw bits; then three times 7 raw bits and a 57-bit field (`f1`, `f2`, `f3`). Raw bits: `lf0` (9),
-`lf2` (9), low part of `v1` (8), low part of `v3` (7), `u` (6), few-time leaves (46). -/
+Raw bits (81): `lf0` (9), `lf2` (9), low part of `v1` (7), low part of `v3` (4), `u` (6), few-time leaves (46); then fields of 50, 62 and 63 bits.
+The first field holds the high parts of `v1` and `v3` and the ranks of rounds 0, 1 and 14; the others six middle ranks below 255 each. -/
 
-def dgRaw (a : BitVec 256) : Nat :=
-  (a.extractLsb' 0 64).toNat + (a.extractLsb' 64 7).toNat * 2 ^ 64 + (a.extractLsb' 128 7).toNat * 2 ^ 71 + (a.extractLsb' 192 7).toNat * 2 ^ 78
-def dgF1 (a : BitVec 256) : Nat := (a.extractLsb' 71 57).toNat
-def dgF2 (a : BitVec 256) : Nat := (a.extractLsb' 135 57).toNat
-def dgF3 (a : BitVec 256) : Nat := (a.extractLsb' 199 57).toNat
-def dgGate (a : BitVec 256) : Nat := dgF1 a / HMSG_BASE * HMSG_Q3 + dgF3 a / HMSG_MID
-def dgOK (a : BitVec 256) : Prop :=
-  dgF1 a < HMSG_Q1 * HMSG_BASE ∧ dgF2 a < HMSG_Q2 * HMSG_MID ∧ dgF3 a < HMSG_Q3 * HMSG_MID ∧ dgGate a < HMSG_K * HMSG_T
+section
+open ShrincsGolfCandidate.CodeW.Dig (p60 ok60)
+
+/-- The numbers of the decoder are those of this file. -/
+theorem p60_nums : p60.N1 = htN 1 ∧ p60.D1 = htDeep 1 ∧ p60.N3 = htN 3 ∧ p60.D3 = htDeep 3 ∧ p60.T = HMSG_T ∧ p60.R1 = HMSG_R1 ∧ p60.R2 = HMSG_R2 ∧
+    p60.R3 = HMSG_R3 ∧ p60.BASE = HMSG_BASE ∧ p60.Q1 = HMSG_Q1 ∧ p60.Q2 = HMSG_Q2 ∧ p60.Q3 = HMSG_Q3 ∧ p60.K = HMSG_K ∧ p60.MULT = HMSG_MULT ∧
+    p60.Z = Z_POS ∧ p60.Z1 = lwTot 1 ∧ p60.Z3 = lwTot 3 := by
+  decide +kernel
+
+/-- Positions of the decoder and of the scheme. -/
+def posOf (x : CodeW.Dig.Pos p60) : HTPos := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
+def posTo (x : HTPos) : CodeW.Dig.Pos p60 := ⟨⟨x.lf0.val, x.lf0.isLt⟩, ⟨x.lf1.val, x.lf1.isLt⟩, ⟨x.lf2.val, x.lf2.isLt⟩, ⟨x.lf3.val, x.lf3.isLt⟩⟩
+def posEquiv60 : HTPos ≃ CodeW.Dig.Pos p60 where
+  toFun := posTo
+  invFun := posOf
+  left_inv _ := rfl
+  right_inv _ := rfl
+theorem slot_posOf (x : CodeW.Dig.Pos p60) : (posOf x).slot = x.slot := rfl
+theorem slot_posTo (x : HTPos) : (posTo x).slot = x.slot := rfl
+
+/-- Decoded digests of the decoder and of the scheme. -/
+def goodOf (g : CodeW.Dig.Good p60) : GoodDigest := ⟨posOf g.pos, g.ch⟩
+def goodEquiv60 : GoodDigest ≃ CodeW.Dig.Good p60 where
+  toFun g := ⟨posTo g.pos, g.ch⟩
+  invFun := goodOf
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+def dgOK (a : BitVec 256) : Prop := CodeW.Dig.ok p60 a
 instance (a : BitVec 256) : Decidable (dgOK a) := by unfold dgOK; infer_instance
-
-def leafBit (r : Nat) : Nat := if r < 2 then 39 + 4 * r else 47 + 3 * (r - 2)
-def dgV1 (a : BitVec 256) : Nat := dgRaw a / 2 ^ 18 % 256 + 256 * (dgF1 a % 19)
-def dgV3 (a : BitVec 256) : Nat := dgRaw a / 2 ^ 26 % 128 + 128 * (dgF1 a / 19 % 17)
-theorem dgV1_lt (a : BitVec 256) : dgV1 a < lwTot 1 := by have := lwTot_eq.1; unfold dgV1; omega
-theorem dgV3_lt (a : BitVec 256) : dgV3 a < lwTot 3 := by have := lwTot_eq.2; unfold dgV3; omega
-
-def dgPos (a : BitVec 256) : HTPos where
-  lf0 := ⟨dgRaw a % 512, Nat.mod_lt _ (by decide)⟩
-  lf1 := ⟨pickLeaf 1 (dgV1 a), pickLeaf_lt (dgV1_lt a) (by decide)⟩
-  lf2 := ⟨dgRaw a / 2 ^ 9 % 512, Nat.mod_lt _ (by decide)⟩
-  lf3 := ⟨pickLeaf 3 (dgV3 a), pickLeaf_lt (dgV3_lt a) (by decide)⟩
-
-def dgWord (a : BitVec 256) (r : Nat) : Nat :=
-  if r = 0 then dgF1 a / (19 * 17)
-  else if r = 1 then dgF1 a / (19 * 17 * 173)
-  else if r < 8 then dgF2 a / 47 ^ (r - 2)
-  else if r < 14 then dgF3 a / 47 ^ (r - 8)
-  else dgF1 a / (19 * 17 * 173 * 167)
-
-def dgChoice (a : BitVec 256) : Choice where
-  u := Fin.ofNat 64 (dgRaw a / 2 ^ 33)
-  lf r := ⟨dgRaw a / 2 ^ leafBit r.val % 2 ^ roundL r.val, Nat.mod_lt _ (by positivity)⟩
-  wd r := Fin.ofNat _ (dgWord a r.val)
+def dgGate (a : BitVec 256) : Nat := CodeW.Dig.gate p60 a
+def dgPos (a : BitVec 256) : HTPos := posOf (CodeW.Dig.pos ok60 a)
+def dgChoice (a : BitVec 256) : Choice := CodeW.Dig.choice p60 a
 
 def decodeHMsg (a : BitVec 256) : Option (GoodDigest × Nat) :=
   if dgOK a then some (⟨dgPos a, dgChoice a⟩, dgGate a % HMSG_T) else none
@@ -109,6 +111,37 @@ def decodeHMsgTarget (target : Nat → Nat) (a : BitVec 256) : Option GoodDigest
   match decodeHMsg a with
   | some (gd, c) => if c = target gd.pos.lf3.val then some gd else none
   | none => none
+
+/-- **The digest is that of the weighted decoder.** -/
+theorem decodeHMsg_eq (a : BitVec 256) : decodeHMsg a = (CodeW.Dig.dec ok60 a).map fun x => (goodOf x.1, x.2) := by
+  unfold decodeHMsg CodeW.Dig.dec
+  by_cases h : dgOK a
+  · rw [if_pos h, if_pos (show CodeW.Dig.ok p60 a from h)]; rfl
+  · rw [if_neg h, if_neg (show ¬ CodeW.Dig.ok p60 a from h)]; rfl
+theorem decodeHMsgTarget_eq (target : Nat → Nat) (a : BitVec 256) : decodeHMsgTarget target a = (CodeW.Dig.decT ok60 target a).map goodOf := by
+  unfold decodeHMsgTarget CodeW.Dig.decT
+  rw [decodeHMsg_eq]
+  rcases CodeW.Dig.dec ok60 a with _ | ⟨g, c⟩
+  · rfl
+  · show (if c = target g.pos.lf3.val then some (goodOf g) else none) = Option.map goodOf (if c = target g.pos.lf3.val then some g else none)
+    split_ifs <;> rfl
+
+theorem decodeHMsg_some {a : BitVec 256} {gd : GoodDigest} {t : Nat} : decodeHMsg a = some (gd, t) ↔ CodeW.Dig.dec ok60 a = some (goodEquiv60 gd, t) := by
+  rw [decodeHMsg_eq]
+  constructor
+  · intro h
+    obtain ⟨⟨g, c⟩, h1, h2⟩ := Option.map_eq_some_iff.1 h
+    simp only [Prod.mk.injEq] at h2
+    obtain ⟨rfl, rfl⟩ := h2
+    rw [h1]; rfl
+  · intro h; rw [h]; rfl
+
+/-- **Every digest and carry has `slot * HMSG_MULT` answers** (`CodeW.Dig.card_dec`). -/
+theorem card_decodeHMsg (gd : GoodDigest) {t : Nat} (ht : t < HMSG_T) :
+    (Finset.univ.filter fun a : BitVec 256 => decodeHMsg a = some (gd, t)).card = gd.pos.slot * HMSG_MULT := by
+  rw [Finset.filter_congr fun a _ => decodeHMsg_some, CodeW.Dig.card_dec ok60 (goodEquiv60 gd) ht]
+  exact congrArg (gd.pos.slot * ·) p60_nums.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+end
 
 /-! ### One-time words -/
 
@@ -120,50 +153,12 @@ def WotsOK (l : Nat) (v : List Nat) : Prop := v.length = htL l ∧ (∀ d ∈ v,
 def startsOf (l : Nat) (v : List Nat) : Nat := v.count (htW l - 1)
 
 namespace Fold
-/-- Number of absorbing chains (`midout_1blk`): 3 chains fit in 1 SHA-256 block (`16 B` header + `3 × 16 B`). -/
-abbrev foldK : Nat := 3
-/-- Ordinary chains: `c < foldA l` (18 for `L = 21`, 19 for `L = 22`). Absorbing chains: `foldA l ≤ c < htL l`. -/
-def foldA (l : Nat) : Nat := htL l - foldK
-/-- Number of folded pairs: 9 (`L = 21`) or 10 (`L = 22`). -/
+/-- Ordinary chains: `c < foldA l`. Absorbing chains: `foldA l ≤ c < htL l`. -/
+def foldA (l : Nat) : Nat := htL l - 7
+/-- Number of folded pairs: 7 or 8. -/
 def foldM (l : Nat) : Nat := (foldA l + 1) / 2
-/-- Middle-out pair order (`sorted(0..m-1, key=|p - (m-1)/2|)`):
-`[4, 3, 5, 2, 6, 1, 7, 0, 8]` for `m = 9`, `[4, 5, 3, 6, 2, 7, 1, 8, 0, 9]` for `m = 10`. -/
-def midOrder (m k : Nat) : Nat :=
-  let c := (m - 1) / 2
-  if m % 2 = 1 then
-    if k % 2 = 1 then c - (k + 1) / 2 else c + k / 2
-  else
-    if k % 2 = 0 then c - k / 2 else c + (k + 1) / 2
-/-- Inverse of `midOrder m`: verifier step index at which chain `foldA l + 2` absorbs pair `p`. -/
-def midRank (m p : Nat) : Nat :=
-  let c := (m - 1) / 2
-  if m % 2 = 1 then
-    if p < c then 2 * (c - p) - 1 else 2 * (p - c)
-  else
-    if p ≤ c then 2 * (c - p) else 2 * (p - c) - 1
-theorem midOrder_lt {m k : Nat} (hk : k < m) : midOrder m k < m := by
-  unfold midOrder; dsimp only; split_ifs <;> omega
-theorem midRank_lt {m p : Nat} (hp : p < m) : midRank m p < m := by
-  unfold midRank; dsimp only; split_ifs <;> omega
-theorem midOrder_midRank {m p : Nat} (_hp : p < m) : midOrder m (midRank m p) = p := by
-  unfold midOrder midRank; dsimp only
-  by_cases hm : m % 2 = 1
-  · rw [if_pos hm, if_pos hm]
-    by_cases h : p < (m - 1) / 2
-    · rw [if_pos h, if_pos (by omega)]; omega
-    · rw [if_neg h, if_neg (by omega)]; omega
-  · rw [if_neg hm, if_neg hm]
-    by_cases h : p ≤ (m - 1) / 2
-    · rw [if_pos h, if_pos (by omega)]; omega
-    · rw [if_neg h, if_neg (by omega)]; omega
-/-- Coverage predicate for the 3 absorbing digits `(d0, d1, d2)` over `m` pairs. -/
-def foldCov (m d0 d1 d2 : Nat) : Prop :=
-  ∀ p < m, p < d0 ∨ m - 1 - p < d1 ∨ midRank m p < d2
-instance (m d0 d1 d2 : Nat) : Decidable (foldCov m d0 d1 d2) := by unfold foldCov; infer_instance
-/-- **The rule of the folded leaf** (`midout_1blk`): every folded pair is absorbed by at least one of the 3 absorbing chains
-(forward, reverse, or middle-out). The signer skips other words, the verifier rejects them. -/
-def FoldOK (l : Nat) (ds : List Nat) : Prop :=
-  ∀ p < foldM l, p < ds.getD (foldA l) 0 ∨ foldM l - 1 - p < ds.getD (foldA l + 1) 0 ∨ midRank (foldM l) p < ds.getD (foldA l + 2) 0
+/-- **The rule of the folded leaf**: some absorbing digit is at least the number of pairs. The signer skips other words, the verifier rejects them. -/
+def FoldOK (l : Nat) (ds : List Nat) : Prop := ∃ j < 7, foldM l ≤ ds.getD (foldA l + j) 0
 instance (l : Nat) (ds : List Nat) : Decidable (FoldOK l ds) := by unfold FoldOK; infer_instance
 end Fold
 
@@ -222,8 +217,8 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- Few-time paths send 456, 572 or 688 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 456), (5, 572), (6, 688)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+/-- Few-time paths send 457, 573 or 689 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 457), (5, 573), (6, 689)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The path node in slot `j`, whose sibling on the path is `cur`. -/
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
@@ -234,13 +229,11 @@ def padOK (p : HTPos) (sg : ParsedSig) : Bool := decide (sg.stream.toNat < 2 ^ s
 def streamOf (p : HTPos) (nodes : List Node) : BitVec STREAM_BITS :=
   BitVec.ofNat _ ((List.range N_MERKLE).map fun j => (nodes.getD j 0).toNat % 2 ^ 120 / 2 ^ (slotBits p).getD j 0 * 2 ^ slotOff p j).sum
 
-/-- Number of omitted values of layer 3's top sibling tried at the root (`k_top = 3`). -/
-abbrev K_TOP : Nat := 3
-/-- Top sibling of layer 3 without its matched bits: remainder (with `log2(K_TOP)` omitted bits), and the part that the digest carries. -/
-def authTopStrip (nd : Node) : Nat × Nat := (nd.toNat / 2 ^ mBit 3 1 / (K_TOP * HMSG_T), nd.toNat / 2 ^ mBit 3 1 % HMSG_T)
-/-- Candidate sent bits for omitted value `b < K_TOP`; `topJoin` adds the matched ones. -/
-def authTopJoin (rem carry b : Nat) : Option Nat :=
-  let v := (K_TOP * rem + b) * HMSG_T + carry
+/-- Top sibling of layer 3 without its matched bits: remainder, and the part that the digest carries. -/
+def authTopStrip (nd : Node) : Nat × Nat := (nd.toNat / 2 ^ mBit 3 1 / HMSG_T, nd.toNat / 2 ^ mBit 3 1 % HMSG_T)
+/-- The sent bits; `topJoin` adds the matched ones. -/
+def authTopJoin (rem carry : Nat) : Option Nat :=
+  let v := rem * HMSG_T + carry
   if v * 2 ^ mBit 3 1 < MERKLE_RADIX then some v else none
 def topJoin (v : Nat) (cur : Node) : Node := BitVec.ofNat 129 (v * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
 def auth0Strip (l : Nat) (nd : Node) : Nat × Nat := (nd.toNat / htCarryT l, nd.toNat % htCarryT l)
@@ -253,7 +246,8 @@ def auth0Join (l rem carry : Nat) : Option Node :=
 def smallDigits (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
    p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-   0, p.r.toNat / 2 ^ 89, p.guard.toNat / 2 ^ 121]
+   ((p.chainLike 132).getLsbD 120).toNat,
+   p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
 
@@ -262,8 +256,7 @@ def encodeSig (p : ParsedSig) : Sig :=
   ofBits (8 * S_BYTES) fun k =>
     if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
     else if k < OFF_STREAM + STREAM_BITS then p.stream.getLsbD (k - OFF_STREAM)
-    else if k < OFF_STREAM + STREAM_BITS + 5 then (p.chainLike (128 + (k - (OFF_STREAM + STREAM_BITS)))).getLsbD 120
-    else if k < OFF_CARRY then p.r.getLsbD 88
+    else if k < OFF_CARRY then (p.chainLike (128 + (k - (OFF_STREAM + STREAM_BITS)))).getLsbD 120
     else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 104)).testBit ((k - OFF_CARRY) % 104)
     else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
     else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
@@ -275,10 +268,10 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
   | none => none
   | some ds =>
     let d (k : Nat) : Nat := ds.getD k 0
-    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else raw.getLsbD (OFF_STREAM + STREAM_BITS + (i - 128))
+    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 132 then raw.getLsbD (OFF_STREAM + STREAM_BITS + (i - 128)) else (d 14).testBit 0
     let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
     some {
-      r := BitVec.ofNat R_BITS ((raw.extractLsb' OFF_SALT 88).toNat + (if raw.getLsbD (OFF_STREAM + STREAM_BITS + 5) then 2 ^ 88 else 0) + d 15 * 2 ^ 89)
+      r := BitVec.ofNat R_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + d 15 * 2 ^ SALT_LO)
       ctr := fun l => d l.val
       nonce := fun t => d (4 + t.val)
       authTopRem := (raw.extractLsb' OFF_TOP 80).toNat + d 9 * 2 ^ 80

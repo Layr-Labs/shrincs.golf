@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.FtsOwner1
-import ShrincsGolfCandidate.Match.Machine.SgSave
 
 /-! # `bgs_build_owner`, second part: round 14, the climb, entry and return, `buildOwner_spec` (`FtsOwner2.lean`)
 
@@ -563,48 +562,37 @@ theorem wrap144 {F n : Nat} (h : 18446744073709551472 ≤ n) (h' : n < 184467440
 theorem off_inj {F a b : Nat} (hF : F + 144 ≤ 2 ^ 63) (ha : a < 144) (hb : b < 144) : BitVec.ofNat 64 (F + a) = BitVec.ofNat 64 (F + b) ↔ a = b := by
   rw [ofNat_inj (by omega) (by omega)]; omega
 
-bbo_block eA 14 5
+bbo_block eA 0 19
 bbo_block eB 19 13
 bbo_block eC 257 8
 shrincs_block eD := symRun {} CODE_restore SG_PC_restore 40
 
-/-- [zG] Entry: `addi sp, sp, -144; jal t4, save` (the shared stores of `s11 .. s0, ra`), then words 14 to 18. -/
-theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 12) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (h2 : s.getReg .x2 = BitVec.ofNat 64 (F + 144))
+theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (h2 : s.getReg .x2 = BitVec.ofNat 64 (F + 144))
     (h14 : s.getReg .x14 = BitVec.ofNat 64 dst) :
-    ∃ t, Steps signImage s 21 21 t ∧ t.pc = pcO 19 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x8 = s.getReg .x10 ∧ t.getReg .x9 = s.getReg .x11 ∧
+    ∃ t, Steps signImage s 19 19 t ∧ t.pc = pcO 19 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x8 = s.getReg .x10 ∧ t.getReg .x9 = s.getReg .x11 ∧
       t.getReg .x18 = s.getReg .x12 ∧ t.getReg .x19 = s.getReg .x13 ∧ t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x4 = s.getReg .x4 ∧ Saved s F t ∧
       t.getMem (BitVec.ofNat 64 (F + 104)) = BitVec.ofNat 64 dst ∧ MemEqOutside [(F, F + 112)] s t := by
   have hF : F + 144 ≤ 2 ^ 63 := by omega
-  have hms : MEMORY_BYTES = 0x1000000 := rfl
-  obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 12 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 0x5e0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
-    (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
-  have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
-  have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)
-  have u14 : u.getReg .x14 = BitVec.ofNat 64 dst := (ur .x14 (by decide) (by decide)).trans h14
-  have hm : ∀ x, (eA.res.toState u).getMem x = memEval u eA.res.st.mem x := fun _ => rfl
-  have mt : MemEqOutside [(F, F + 112)] u (eA.res.toState u) := SymState.memEqOutside u _ fun kv hkv a ha => by
-    have h0 := ha _ (List.mem_singleton.mpr rfl)
-    have hn : ∀ k, k < 112 → a ≠ BitVec.ofNat 64 (F + k) := by
-      rintro k hk rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
-    simp only [eA.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    subst hkv
-    simp only [Addr.eval, E.eval, u2, bv_ofNat_add]; exact hn _ (by decide)
-  refine ⟨eA.res.toState u, Steps.of_eq (su.trans (blk eA (by decide) (pu.trans (by decide)) ?_)) rfl rfl, rfl, ?_,
-    (ur .x10 (by decide) (by decide) : u.getReg .x10 = _), (ur .x11 (by decide) (by decide) : u.getReg .x11 = _),
-    (ur .x12 (by decide) (by decide) : u.getReg .x12 = _), (ur .x13 (by decide) (by decide) : u.getReg .x13 = _),
-    (ur .x3 (by decide) (by decide) : u.getReg .x3 = _), (ur .x4 (by decide) (by decide) : u.getReg .x4 = _), ?_, ?_, fun a ha => (mt a ha).trans (mo a ha)⟩
-  · ev [eA.res, u2, bv_ofNat_add]
-    exact av8 (by omega) (by omega)
-  · ev [eA.res, u2]
+  have hm : ∀ x, (eA.res.toState s).getMem x = memEval s eA.res.st.mem x := fun _ => rfl
+  refine ⟨eA.res.toState s, blk eA (by decide) hpc ?_, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · ev [eA.res, h2, wrap144, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, Nat.add_zero]
+    repeat' apply And.intro
+    all_goals exact av8 (by omega) (by omega)
+  · ev [eA.res, h2, wrap144, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, Nat.add_zero]
   · intro q hq
     simp only [savedL, List.mem_cons, List.not_mem_nil, or_false] at hq
     rw [hm]
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp only [eA.res, memEval, Addr.eval, E.eval, u2, bv_ofNat_add, off_inj hF, Nat.reduceAdd, Nat.reduceLT, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true, if_false] <;>
-      first | exact sl 0 (by decide) | exact sl 1 (by decide) | exact sl 2 (by decide) | exact sl 3 (by decide) | exact sl 4 (by decide) | exact sl 5 (by decide) | exact sl 6 (by decide) | exact sl 7 (by decide) | exact sl 8 (by decide) | exact sl 9 (by decide) | exact sl 10 (by decide) | exact sl 11 (by decide) | (have h := sl 12 (by decide); rw [show 96 - 8 * 12 = 0 from rfl] at h; exact h)
+      simp only [eA.res, memEval, Addr.eval, E.eval, h2, wrap144, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, off_inj hF, Nat.reduceEqDiff, if_true, if_false]
   · rw [hm]
-    simp only [eA.res, memEval, Addr.eval, E.eval, u2, u14, bv_ofNat_add, ↓reduceIte]
+    simp only [eA.res, memEval, Addr.eval, E.eval, h2, h14, wrap144, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT, off_inj hF, Nat.reduceEqDiff, if_true, if_false]
+  · refine SymState.memEqOutside s _ fun kv hkv a ha => ?_
+    have h0 := ha _ (List.mem_singleton.mpr rfl)
+    have hn : ∀ k, k < 112 → a ≠ BitVec.ofNat 64 (F + k) := by
+      rintro k hk rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
+    simp only [eA.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp only [Addr.eval, E.eval, h2, wrap144, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceLT] <;> exact hn _ (by decide)
 
 theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 19) (hF8 : F % 8 = 0) (hF0 : 0x200000 ≤ F) (hF1 : F + 144 ≤ 0xfffa70) (hr : r < 15) (how : ow < 2 ^ 16) (hp : pos < 2 ^ 40)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h9 : s.getReg .x9 = BitVec.ofNat 64 ow)
@@ -756,7 +744,7 @@ theorem leavesB {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node
 
 /-! ### The whole routine -/
 
-theorem cost_all : ∀ r < 15, 34 + (2100 + (climbK r (roundL r) + 23)) ≤ 12000 ∧ leafB r + climbB r (roundL r) ≤ ownB r := by decide +kernel
+theorem cost_all : ∀ r < 15, 32 + (2100 + (climbK r (roundL r) + 23)) ≤ 12000 ∧ leafB r + climbB r (roundL r) ≤ ownB r := by decide +kernel
 
 /-- Everything that the routine writes. -/
 def ownW (o : Own) : List (Nat × Nat) :=
@@ -813,7 +801,7 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
   have hL := shape o.r ok.r
   have hL16 : 2 ^ roundL o.r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) hL.1
   -- entry
-  obtain ⟨t1, s1, p1, a2, a8, a9, a18, a19, a3, a4, sv1, o1, m1⟩ := eA_run (hpc.trans (by decide)) hF8 (by omega) h2 h14
+  obtain ⟨t1, s1, p1, a2, a8, a9, a18, a19, a3, a4, sv1, o1, m1⟩ := eA_run hpc hF8 (by omega) h2 h14
   have key1 : ∀ a, a + 8 ≤ 0x1000000 → (a < 0x200000 ∨ 0xfffa70 ≤ a) → t1.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h => mem_nat m1 (by omega) (by simp; omega)
   obtain ⟨t2, s2, p2, b20, b21, r2, f2⟩ := eB_run (r := o.r) (ow := o.ow) (pos := o.pos) p1 hF8 hF0 hF1 h1 (by omega) hp a2 (a8.trans h10) (a9.trans h11)
     ((key1 0x10e0 (by decide) (by decide)).trans hpos) ((key1 _ (by omega) (by omega)).trans hrow)
@@ -900,8 +888,8 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
 theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   intro s hpc seed gd r ow src dst tops act hr how hro hgd hseed hds hbuf htops hsp hhi ha0 ha1 ha2 ha3 ha4
   have hposl : gd.pos.nat < 2 ^ 40 := by
-    have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 960 := gd.pos.lf1.isLt
-    have h2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt; have h3 : gd.pos.lf3.val < 416 := gd.pos.lf3.isLt
+    have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 992 := gd.pos.lf1.isLt
+    have h2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt; have h3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
     unfold HTPos.nat; omega
   have hr2 : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hs8, hs0, -⟩ := hsp
@@ -909,10 +897,10 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   have hU0 : 1 ≤ gd.pos.U := Nat.one_le_two_pow
   have hn : nOwners gd.pos.U r ≤ 512 ∧ (r = 0 → nOwners gd.pos.U r ≤ 64) := by unfold nOwners; split_ifs <;> omega
   have hw : r < 15 → ∀ d, (gd.ch.digits r).getD d 0 ≤ cap r d := fun hr d => by
-    rw [Choice.digits, dif_pos hr]
-    have hk : (gd.ch.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
-    obtain ⟨_, _, h⟩ := words_spec r hr (digitsOf r (gd.ch.wd ⟨r, hr⟩).val) (by rw [digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; exact List.getElem_mem hk)
-    by_cases hd : d < (digitsOf r (gd.ch.wd ⟨r, hr⟩).val).length
+    rw [CodeW.Choice.digits, dif_pos hr]
+    have hk : (gd.ch.wd ⟨r, hr⟩).val < (CodeW.words r).length := by rw [CodeW.words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
+    obtain ⟨_, _, h⟩ := CodeW.words_spec r hr (CodeW.digitsOf r (gd.ch.wd ⟨r, hr⟩).val) (by rw [CodeW.digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk]; exact List.getElem_mem hk)
+    by_cases hd : d < (CodeW.digitsOf r (gd.ch.wd ⟨r, hr⟩).val).length
     · exact h d hd
     · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
   have hd1 : 64 * ow + 64 ≤ 0x8000 ∧ 64 * ow % 8 = 0 := by omega
@@ -922,7 +910,7 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   have ok : o.Ok := {
     r := hr, F8 := by change F % 8 = 0; omega, F0 := by change _ ≤ F; omega, F1 := by change F + 144 ≤ _; omega
     d8 := by change (dst + _) % 8 = 0; omega, d0 := by change _ ≤ dst + _; omega, d1 := by change dst + _ + 64 ≤ _; omega
-    lf := by change gd.ch.leaf r < 2 ^ roundL r; rw [Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt, ds := hw hr }
+    lf := by change gd.ch.leaf r < 2 ^ roundL r; rw [CodeW.Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt, ds := hw hr }
   have hrun := owner_run (o := o) (src := src) (tops := tops) (seed := seed) ok hpc (lt_of_lt_of_le how hn.1) hposl h2 ha0 ha1 ha2 ha3 ha4
     hgd.pos (by have h := hro (89 + r) (by omega); rw [show RODATA_LO + 8 * (89 + r) = 0xfffd38 + 8 * r by omega] at h; exact h)
     (fun d hd => by have h := hds d hd; rw [bv_ofNat_add] at h; exact h) hseed (by omega) (by omega) (by omega) (by change dst + _ + 64 ≤ _ ∨ _ ≤ dst + _; omega) (by

@@ -80,7 +80,7 @@ theorem top_spec : TopSpec := by
   have M4 : MemEqOutside [] t2 t4 := fun a _ => m4 a
   have lr4 := lr2.keep (r4.mono (by decide))
   have x2 : (t4.getReg .x2).toNat = F := by rw [lr4.x2, eF]
-  have hop := open_run t4 p4 (gd.pos.leafAt 3) co ds hlfN (coefB_frame M4 hco2 (by simp)) (digs_lt hl4 hw.got.ok)
+  have hop := open_run t4 p4 (gd.pos.leafAt 3) co ds hlfN (coefB_frame M4 hco2 (by simp)) hw.got.lt
     (wdigs_frame M4 (wdigs_frame m2 (wdigs_frame M1 hw.got.wd (by decide) (by simp)) (by decide) (by rng; omega)) (by decide) (by simp))
     (by unfold StackOK MEMORY_BYTES; rw [x2]; omega) (v10.trans lr2.x22) v11
   refine srun s4 (m := 39200) (sbind (m₂ := 140) hop ?_ (by decide)) (by decide)
@@ -91,7 +91,7 @@ theorem top_spec : TopSpec := by
   have lr5 := lr4.keep (r5.mono (by decide))
   obtain ⟨t6, s6, p6, v1'', w10, w11, w12, r6, m6⟩ := d2_run p5
   have lr6 := lr5.keep (r6.mono (by decide))
-  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (slotA (1 + htChainOff 3), slotA 133), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F)] s t6 := fun a ha => by
+  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (slotA (1 + htChainOff 3), slotA 133), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F)] s t6 := fun a ha => by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [m6, m5 a (by rng; omega), m4, m2 a (by rng; omega), m1]
   obtain ⟨t7, k, hk, s7, p7, P⟩ := path_run (H := 0x50000) (gp := gd.pos) hF hl4 (by decide) (by decide) (by decide) p6 lr6.x2 w10 (w11.trans lr5.x25) (w12.trans lr5.x23)

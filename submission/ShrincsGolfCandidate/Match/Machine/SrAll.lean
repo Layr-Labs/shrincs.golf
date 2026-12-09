@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.SrTopEnd
 
-/-! # The tree search program meets `MsSpec3` (no offers: top tree and few-time tree), in the sign image and in the keygen image -/
+/-! # The tree search program meets `MsSpec3` (no offers: the top tree), in the sign image and in the keygen image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.TopE
 

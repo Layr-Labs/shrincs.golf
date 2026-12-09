@@ -1,4 +1,6 @@
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.Data.List.GetD
+import Mathlib.RingTheory.PowerSeries.Basic
 import ShrincsGolfCandidate.S2795.PairR0Def
 /-! # Rounds 0 and 1 as power series (`PairKPs.lean`)
 

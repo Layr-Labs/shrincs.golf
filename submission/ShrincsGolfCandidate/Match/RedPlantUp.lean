@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Match.RedPlantTree1
 /-!
 # Trees whose top pair depends on the message hash above (`RedPlantUp.lean`)
 
-Definitions. `t.up` is the leaf above a tree of layers 0 to 2; its counter is not sent. `callsOf`, `pairA`, `chosenA`, `topA` are the calls and the result of the signer's
+Definitions. `t.up` is the leaf above a tree of layers 0 to 2 or a few-time top; no counter is sent. `callsOf`, `pairA`, `chosenA`, `topA` are the calls and the result of the signer's
 search in any tree: `callsU`, `pairU` of the leaf above if there is one, else `srchCalls`, `pairOf`. All of them, and the word `wordU` of that leaf, depend on
 the tree's own stream only (`Unsent4.lean`).
 -/
@@ -19,6 +19,13 @@ def WotsLeaf.sub (w : WotsLeaf) : STree :=
   else .ht ⟨w.l.val - 1, by omega⟩ ⟨w.below, lt_of_lt_of_eq w.below_lt (by
     have := w.l.isLt
     rw [htTreeBits_succ (w.l.val - 1) (by omega), Nat.sub_add_cancel (by omega), Nat.add_comm])⟩
+
+/-- The leaf of layer 0 above the few-time top `pos`. -/
+def ftsLeaf (pos : PosN) : WotsLeaf :=
+  ⟨0, ⟨pos.val / 512, by have := pos.isLt; show pos.val / 512 < 2 ^ 28; omega⟩, ⟨pos.val % 512, (Nat.mod_lt _ (by decide)).trans_eq (by decide)⟩⟩
+
+theorem ftsLeaf_sub (pos : PosN) : (ftsLeaf pos).sub = .fts pos :=
+  (dif_pos rfl).trans (congrArg STree.fts (Fin.ext (show pos.val / 512 * 2 ^ 9 + pos.val % 512 = pos.val by omega)))
 
 def msgQ (w : WotsLeaf) (a b : Node) : Query := wotsQuery w 0 a b
 
@@ -41,8 +48,8 @@ noncomputable def wordU (ok : List Nat → Bool) (f : Nat → BitVec 256) (w : W
   decodeHWotsTarget w.l.val 0 (f ((runS f (fullU ⟨w.sub.ask, fun _ _ => 0⟩ (accU ok w.l.val 0) w.sub.shape w.sub.height) 0).2.length - 1))
 
 open Classical in
-/-- The leaf above `t`, if its counter is not sent. -/
-noncomputable def STree.up (t : STree) : Option WotsLeaf := if h : ∃ w : WotsLeaf, w.l.val ≠ 0 ∧ w.sub = t then some h.choose else none
+/-- The leaf above `t`; only the top tree has none. -/
+noncomputable def STree.up (t : STree) : Option WotsLeaf := if h : ∃ w : WotsLeaf, w.sub = t then some h.choose else none
 
 /-- Calls of the signer's search in `t`, in order, for carry 0. -/
 noncomputable def callsOf (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) : List Query :=

@@ -68,12 +68,9 @@ theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : Lis
 theorem wordsOf_ok {sr : SrchTab} {raw : CtrTab} (w : WotsLeaf) (ds : List Nat) (e : (wordsOf sr raw).words w = some ds) : WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX := by
   obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 e
   unfold wordsOf at hx
-  split_ifs at hx with h0
-  · obtain ⟨n, -, -, -, h2, h3, -⟩ := searchV_some hx
-    exact ⟨decodeHWotsTarget_ok w.l.isLt h2, (of_decide_eq_true h3).1⟩
-  · obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 hx
-    obtain ⟨h3, p, j, -, -, h2⟩ := wordU_spec ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩ hd
-    exact ⟨decodeHWotsTarget_ok w.l.isLt h2, (of_decide_eq_true h3).1⟩
+  obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 hx
+  obtain ⟨h3, p, j, -, -, h2⟩ := wordU_spec ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩ hd
+  exact ⟨decodeHWotsTarget_ok w.l.isLt h2, (of_decide_eq_true h3).1⟩
 
 theorem skipOk_signed (sr : SrchTab) (raw : CtrTab) (sd : List GoodDigest) : SkipOk (signedWords (wordsOf sr raw).words sd) := fun w ds h => wordsOf_ok w ds (signedWords_some h).1
 theorem consistent_signed {sr : SrchTab} {raw : CtrTab} {sd : List GoodDigest} (hs : ∀ g ∈ sd, AliveAt (wordsOf sr raw) g.pos) :

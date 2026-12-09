@@ -60,7 +60,7 @@ inductive HKey where
   | srch (t : STree) (i : TimeN)
   /-- The public root. -/
   | root
-  /-- Used for leaves of layer 0 only. -/
+  /-- Unused: no layer sends a counter. -/
   | wots (w : WotsLeaf) (c : CtrN)
 
 abbrev HTab : Type := HKey → BitVec 256
@@ -68,14 +68,6 @@ abbrev HTab : Type := HKey → BitVec 256
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) fun s => t (.site s)
 
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
-
-/-- Counter answers of leaf `w`, for carry 0. -/
-def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
-
-/-- The signer asks for counter `c`, on the counter answers `f`; what its search returns. -/
-def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l ∧ ReadsFrom (decodeHWotsTarget l 0) (skipOK l) f c 0 SKIP_K
-
-def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
 
 /-- The pair that leaf `w` signs; `none` if the search below failed. -/
 noncomputable def msgPair (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA (sr w.sub) w.sub
@@ -92,7 +84,7 @@ noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .site s => some (canonicalQuery t.vals s)
   | .srch x i => (callsOf t.vals (t.sr x) x)[i.val]?
   | .root => some (rootQuery (rootPair t.sr).1 (rootPair t.sr).2)
-  | .wots w c => if w.l.val = 0 ∧ Reads w.l.val (t.raw w) c.val then (msgPair t.sr w).map fun p => wotsQuery w c.val p.1 p.2 else none
+  | .wots _ _ => none
 
 def keyRk : HKey → Nat
   | .prf _ | .msg _ => 0
@@ -122,11 +114,9 @@ abbrev CWords : Type := WotsLeaf → Option (Nat × List Nat)
 
 def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w).map Prod.snd
 
-def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
-
-/-- Layer 0: from the counter table. Layers 1 to 3: counter 0, and the word that the search in the tree below found. -/
-noncomputable def wordsOf (sr : SrchTab) (raw : CtrTab) : CWords := fun f =>
-  if f.l.val = 0 then searchRaw f.l.val (rawOf raw f) else (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds)
+/-- Counter 0, and the word that the search in the tree below found (layer 0: the few-time top). -/
+noncomputable def wordsOf (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
+  (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds)
 
 instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, 0⟩⟩
 

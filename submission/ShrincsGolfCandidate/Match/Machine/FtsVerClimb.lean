@@ -50,7 +50,7 @@ structure Mid (e : Env gd p) (r d idx : Nat) (s : MachineState) : Prop where
   x25 : s.getReg .x25 = BitVec.ofNat 64 (roundL r - 1 - d)
   x23 : s.getReg .x23 = BitVec.ofNat 64 idx
   x26 : s.getReg .x26 = BitVec.ofNat 64 d
-  x27 : s.getReg .x27 = BitVec.ofNat 64 (cap r d)
+  x27 : s.getReg .x27 = BitVec.ofNat 64 (S2795.cap r d)
 
 theorem Mid.step {e : Env gd p} {r d idx : Nat} {s t : MachineState} (h : Mid e r d idx s) {c : List Reg} (hr : RegsPreserved c s t)
     (hm : MemEqOutside hashBufRange s t) (hc : ∀ r ∈ [Reg.x2, .x8, .x9, .x24, .x21, .x25, .x23, .x26, .x27], r ∉ c)
@@ -71,7 +71,7 @@ theorem byteAt (s : MachineState) (a b : Nat) (h8 : a % 8 = 0) (hb : b < 8) (ha 
 /-- Chain of the current node. -/
 theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
     (hi : idx < 4096) :
-    Sim s (ftsChainM gd.pos.nat r (gd.owner r) d idx 0 (cap r d) cur) (20 + (26 + 21 * cap r d)) (cap r d) (fun t a =>
+    Sim s (ftsChainM gd.pos.nat r (gd.owner r) d idx 0 (S2795.cap r d) cur) (20 + (26 + 21 * S2795.cap r d)) (S2795.cap r d) (fun t a =>
       Mid e r d idx t ∧ t.pc = 0x1de4#64 ∧ NodeRegs t .x10 .x11 .x12 a) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have hcap := cap_le r hr d (by omega)
@@ -102,7 +102,7 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   have vr : RegsPreserved [.x27] u v := fun r hr => by
     rw [hv, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (fun h => hr (by subst h; simp))]
   have vm : ∀ a, v.getMem a = u.getMem a := fun a => by rw [hv, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  have v27 : v.getReg .x27 = BitVec.ofNat 64 (cap r d) := by
+  have v27 : v.getReg .x27 = BitVec.ofNat 64 (S2795.cap r d) := by
     have hb := byteAt u (RO_RND + 8 * r) d (by unfold RO_RND; omega) (by omega) (by unfold RO_RND; omega)
     rw [um, h.lv.toFr.rndW hr] at hb
     rw [hv, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), e5, hb]
@@ -132,7 +132,7 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
   have w17 : w.getReg .x17 = 0#64 := by simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval]
   have hMw : Mid e r d idx w := hMv.step wr (memAll wm) (by decide)
   have hne : ¬ (r = 14 ∧ d = 2) := by rintro ⟨rfl, rfl⟩; revert hd; decide
-  refine (Sim.steps ((st1.trans st2).trans st3) 20 (by decide) (by decide) (chainCall w wpc gd.pos.nat r (gd.owner r) d idx 0 (cap r d) cur (by omega)
+  refine (Sim.steps ((st1.trans st2).trans st3) 20 (by decide) (by decide) (chainCall w wpc gd.pos.nat r (gd.owner r) d idx 0 (S2795.cap r d) cur (by omega)
     ⟨w10, w11, w12⟩ ?_ w14 w15 w16 ?_)).mono le_rfl le_rfl ?_
   · simp only [hw, Result.toState_getReg, c2.res, RegFile.get, E.eval, BinOp.eval, hMv.lv.x9, hMv.x23, hMv.x26, BitVec.reduceToNat, Nat.reduceMod]
     exact hdrGuard r idx d (by omega) hi (by omega)
@@ -143,12 +143,12 @@ theorem lvlA {e : Env gd p} {r d idx : Nat} {cur : Node} {s : MachineState} (h :
 /-- Chain of the sent node. -/
 theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1de4#64)
     (hn : NodeRegs s .x10 .x11 .x12 a) (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) :
-    Sim s (ftsChainM gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (cap r d - (gd.ch.digits r).getD d 0) ((gd.ch.digits r).getD d 0)
+    Sim s (ftsChainM gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (S2795.cap r d - (gd.ch.digits r).getD d 0) ((gd.ch.digits r).getD d 0)
         (p.chainLike (1 + ftsEdgeOff r + d))) (3 + (26 + (26 + 21 * (gd.ch.digits r).getD d 0))) ((gd.ch.digits r).getD d 0) (fun t b =>
       Mid e r d idx t ∧ t.pc = 0x1e58#64 ∧ NodeRegs t .x10 .x11 .x12 b ∧ NodeAt t (e.sp + 112#64) a) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have hcap := cap_le r hr d (by omega)
-  have hdc : d < (caps r).length := lt_of_lt_of_le hd (roundL_caps r hr)
+  have hdc : d < (S2795.caps r).length := lt_of_lt_of_le hd (roundL_caps r hr)
   have hdig := digit_le gd hr hdc
   have hedge := edge_le r hr d hd
   set dg := (gd.ch.digits r).getD d 0 with hdg
@@ -224,7 +224,7 @@ theorem lvlB {e : Env gd p} {r d idx : Nat} {a : Node} {s : MachineState} (h : M
       e.s0.getMem (BitVec.ofNat 64 (slotA (1 + ftsEdgeOff r + d)) + BitVec.ofNat 64 k) := fun k hk => by
     rw [hMu.lv.toFr.get _ (by unfold slotA; omega), bv_ofNat_add]
   refine (Sim.steps st1 3 (by decide) (by decide) (Sim.steps st2 26 (by decide) (by decide)
-    (chainCall w wpc gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (cap r d - dg) dg _ (by omega)
+    (chainCall w wpc gd.pos.nat r (gd.owner r) d (idx ^^^ 1) (S2795.cap r d - dg) dg _ (by omega)
     ⟨?_, ?_, ?_⟩ ?_ w14 ?_ ?_ ?_))).mono le_rfl le_rfl ?_
   · simp only [hw, Result.toState_getReg, c4.res, RegFile.get, E.eval, BinOp.eval, UnOp.eval, hMu.lv.x2, hMu.x26, m1, m2, m3, BitVec.reduceToNat, Nat.reduceMod]
     rw [aN 0, hg 0 (by omega), BitVec.add_zero]; exact hsig.1

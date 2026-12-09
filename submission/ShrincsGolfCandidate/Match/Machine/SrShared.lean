@@ -28,8 +28,8 @@ set_option maxRecDepth 8000
 /-! ### The table area -/
 
 /-- First and last address of the bucket tables. These are numerals, so `omega` sees them. -/
-scoped notation "srTabLo" => (0x56e000 : Nat)
-scoped notation "srTabHi" => (0xd96000 : Nat)
+scoped notation "srTabLo" => (0x5b8000 : Nat)
+scoped notation "srTabHi" => (0xdd3000 : Nat)
 example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/

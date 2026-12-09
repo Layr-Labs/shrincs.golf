@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
 /-!
-# Tree search, part 6 (`SrTopEnd.lean`): `MsSpec3` (no offers) for both images
+# Tree search, part 6 (`SrTopEnd.lean`): `MsSpec3` (no offers: the top tree) for both images
 
 `fits_tab`: the real trees sit in the heap as the tables say, and their hash calls have the headers of the program.
 
@@ -33,13 +33,13 @@ def Chk (q T0 R : Nat) : Tr → Nat → Nat → Bool
 
 /-- The tables have the numbers of SkelParams. -/
 theorem rows_par : ∀ k < 7, mNonce (min k 4) = tN k 0 1 ∧ ∀ d < 10, 1 ≤ d → 2 ^ d < tip0 k → mCap (min k 4) d = tN k d 2 ∧ mBit (min k 4) d = tB k d := by decide +kernel
-theorem chk0 : Chk 0 256 11 (htShape 0) 0 1 = true := by decide +kernel
-theorem chk1 : Chk 1 480 11 (htShape 1) 0 1 = true := by decide +kernel
-theorem chk2 : Chk 2 256 11 (htShape 2) 0 1 = true := by decide +kernel
-theorem chk3 : Chk 3 208 14 (htShape 3) 0 1 = true := by decide +kernel
-theorem chk4 : Chk 4 16 40 (ftsShape 4) 0 1 = true := by decide +kernel
-theorem chk5 : Chk 4 32 40 (ftsShape 5) 0 1 = true := by decide +kernel
-theorem chk6 : Chk 4 64 40 (ftsShape 6) 0 1 = true := by decide +kernel
+theorem chk0 : Chk 0 (tip0 0) (mNonce 0) (htShape 0) 0 1 = true := by decide +kernel
+theorem chk1 : Chk 1 (tip0 1) (mNonce 1) (htShape 1) 0 1 = true := by decide +kernel
+theorem chk2 : Chk 2 (tip0 2) (mNonce 2) (htShape 2) 0 1 = true := by decide +kernel
+theorem chk3 : Chk 3 (tip0 3) (mNonce 3) (htShape 3) 0 1 = true := by decide +kernel
+theorem chk4 : Chk 4 (tip0 4) (mNonce 4) (ftsShape 4) 0 1 = true := by decide +kernel
+theorem chk5 : Chk 4 (tip0 5) (mNonce 4) (ftsShape 5) 0 1 = true := by decide +kernel
+theorem chk6 : Chk 4 (tip0 6) (mNonce 4) (ftsShape 6) 0 1 = true := by decide +kernel
 theorem chk_tab (k : Nat) (hk : k < 7) : Chk (min k 4) (tip0 k) (mNonce (min k 4)) (tabTr k) 0 1 = true := by
   interval_cases k
   exacts [chk0, chk1, chk2, chk3, chk4, chk5, chk6]

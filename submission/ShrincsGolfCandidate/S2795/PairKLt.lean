@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.S2795.PairET1
 import ShrincsGolfCandidate.S2795.PairET3
 import ShrincsGolfCandidate.S2795.PairET4
 import ShrincsGolfCandidate.S2795.PairES2
+set_option Elab.async false
 /-! # Local tables of round 1 for two leaves, 15 leaves at once (`PairKLt.lean`) -/
 namespace P512K
 open P512G

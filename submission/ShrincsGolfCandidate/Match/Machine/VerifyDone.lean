@@ -4,9 +4,9 @@ import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.SkelTop
 
 /-!
-# The verify program in any submission of this layout, if `ht_verify` is correct (`HtTopSpec`)
+# The verify program in any submission of this layout, if `ht_verify` is correct (`HtSpec`)
 
-For all images with `image .verify = verifyImage`. `VerifyOk.lean` puts in the proof of `HtTopSpec`.
+For all images with `image .verify = verifyImage`. `VerifyOk.lean` puts in the proof of `HtSpec`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 /-- The verify program: exit code, compressions and cycles. -/
-theorem verify_run (HT : HtTopSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
+theorem verify_run (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
     (Riscv.execute verifyImage CYCLE_LIMIT (initialState vfSub .verify (msg, pk, sig))) (verifyIdeal pk msg sig) :=
   verify_sim unpack_spec HT msg pk sig
@@ -35,12 +35,12 @@ theorem verify_start (hv : image .verify = verifyImage) (msg : Message) (pk : Pu
   exact e _ hv
 
 /-- The run, for every hash. -/
-theorem verify_eval (HT : HtTopSpec) (hv : image .verify = verifyImage) (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
+theorem verify_eval (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
     let r := evalWithAnswerFn h ((sub69 layout69 image).run .verify (msg, pk, sig))
     r.output = evalWithAnswerFn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       r.compressions = compBlocks h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       calls h ((sub69 layout69 image).run .verify (msg, pk, sig)) = calls h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
-      r.cycles ≤ 552200 := by
+      r.cycles ≤ 552000 := by
   have ho := eval_run_output (sub69 layout69 image) .verify (msg, pk, sig) h
   have hb := eval_run_compressions (sub69 layout69 image) .verify (msg, pk, sig) h
   have hy := eval_run_cycles (sub69 layout69 image) .verify (msg, pk, sig) h
@@ -57,7 +57,7 @@ theorem verify_eval (HT : HtTopSpec) (hv : image .verify = verifyImage) (h : Has
   · rw [hy]; simp only [ORACLE_QUERY_RISCV_CYCLES] at h3 hs; exact h3.trans (by omega)
 
 /-- Output, compressions, calls and termination. -/
-theorem verify_ok_of (HT : HtTopSpec) (hv : image .verify = verifyImage) (h : Hash) (input : Input Sizes69 .verify) :
+theorem verify_ok_of (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash) (input : Input Sizes69 .verify) :
     let r := evalWithAnswerFn h ((sub69 layout69 image).run .verify input)
     r.output = evalWithAnswerFn h (Red.idealProgram .verify input) ∧ r.compressions = compBlocks h (Red.idealProgram .verify input) ∧
       calls h ((sub69 layout69 image).run .verify input) = calls h (Red.idealProgram .verify input) ∧ r.cycles < CYCLE_LIMIT := by
@@ -65,8 +65,8 @@ theorem verify_ok_of (HT : HtTopSpec) (hv : image .verify = verifyImage) (h : Ha
   obtain ⟨h1, h2, h3, h4⟩ := verify_eval HT hv h msg pk sig
   exact ⟨h1, h2, h3, lt_of_le_of_lt h4 (by decide)⟩
 
-/-- 552,200 = 200 * 2,761. -/
-theorem verify_cycles_of (HT : HtTopSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 552200 :=
+/-- 552,400 = 200 * 2,762. -/
+theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 552000 :=
   fun h (msg, pk, sig) => (verify_eval HT hv h msg pk sig).2.2.2
 
 end ShrincsGolfCandidate.S2769.Machine

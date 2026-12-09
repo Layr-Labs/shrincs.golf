@@ -38,7 +38,7 @@ theorem byteAt (s : MachineState) (a b : Nat) (h8 : a % 8 = 0) (hb : b < 8) (ha 
   exact h
 
 /-- A word of the received signature. -/
-theorem sig_word {s : MachineState} {sig : Sig} (h : readBuffer s 80 S_BYTES = sig) (i : Nat) (hi : 8 * i + 8 ≤ 2761) :
+theorem sig_word {s : MachineState} {sig : Sig} (h : readBuffer s 80 S_BYTES = sig) (i : Nat) (hi : 8 * i + 8 ≤ 2760) :
     s.getMem (BitVec.ofNat 64 (80 + 8 * i)) = wd sig.toNat (64 * i) := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
@@ -86,7 +86,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
   have u28 := (ur .x28 (by decide)).trans H.x28
   generalize hBB : (row a b).getD j 0 = B at *
   generalize hP : 408 + offs a b j = P at *
-  have hP2 : P ≤ 4433 := by omega
+  have hP2 : P ≤ 4432 := by omega
   -- the three words
   have sh : BitVec.ofNat 64 P >>> 6 <<< 3 = BitVec.ofNat 64 (8 * (P / 64)) := by
     apply BitVec.eq_of_toNat_eq
@@ -184,7 +184,7 @@ theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro
     exact ⟨u, (st.trans st').of_eq (by omega) (by omega), h3, h4⟩
 
 /-- Bits of the stream, as bits of the signature. -/
-theorem cut_eq (sig : Sig) (o n : Nat) (h : o + n ≤ 4138) : sig.toNat / 2 ^ (15960 + o) % 2 ^ n = ((sig.extractLsb' OFF_STREAM STREAM_BITS).extractLsb' o n).toNat := by
+theorem cut_eq (sig : Sig) (o n : Nat) (h : o + n ≤ 4132) : sig.toNat / 2 ^ (15960 + o) % 2 ^ n = ((sig.extractLsb' OFF_STREAM STREAM_BITS).extractLsb' o n).toNat := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat, Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, Nat.testBit_shiftRight,
@@ -231,17 +231,17 @@ theorem pathSlots_spec : PathSpec := by
   set q := gd.pos with hq
   have h1 : s.getMem 4336#64 = BitVec.ofNat 64 q.lf1.val := hdg.leaf 1 (by decide)
   have h3 : s.getMem 4352#64 = BitVec.ofNat 64 q.lf3.val := hdg.leaf 3 (by decide)
-  have b1 : q.lf1.val < 960 := q.lf1.isLt
-  have b3 : q.lf3.val < 416 := q.lf3.isLt
-  have s1 : shallow 1 q.lf1.val = if q.lf1.val < 896 then 0 else 1 := by unfold shallow; simp only [htDeep]; split_ifs <;> omega
-  have s3 : shallow 3 q.lf3.val = if q.lf3.val < 320 then 0 else 1 := by unfold shallow; simp only [htDeep]; split_ifs <;> omega
+  have b1 : q.lf1.val < 992 := q.lf1.isLt
+  have b3 : q.lf3.val < 412 := q.lf3.isLt
+  have s1 : shallow 1 q.lf1.val = if q.lf1.val < 960 then 0 else 1 := by unfold shallow; simp only [htDeep]; split_ifs <;> omega
+  have s3 : shallow 3 q.lf3.val = if q.lf3.val < 312 then 0 else 1 := by unfold shallow; simp only [htDeep]; split_ifs <;> omega
   have hpad := pad_true q p
   have hh : ∀ j < 36, s.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (if h : j < N_MERKLE then p.hi ⟨j, h⟩ else 0) := fun j hj => by
     rw [dif_pos hj, ← hsig.hi ⟨j, hj⟩, show ADDR_SMALL_DIGS = BitVec.ofNat 64 0x1a00 from rfl, bv_ofNat_add]
     congr 2; simp only; omega
   -- from `ps_deep1` on
   have rest : ∀ u : MachineState, u.pc = PS 9 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
-      u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 320) then 1#64 else 0#64) →
+      u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) →
       u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 q.lf1.val) →
       ∃ t k, k ≤ 1600 ∧ Steps verifyImage u k k t ∧ Ret s t leafClob [(0x30a0, 0x3520)] ∧ t.getReg .x10 = (if padOK q p then 1#64 else 0#64) ∧ SlotsInMem t q p := by
     intro u upc ur um u7 u28
@@ -250,7 +250,7 @@ theorem pathSlots_spec : PathSpec := by
     rw [u7, slt_ne (by omega) (by decide)] at p1
     obtain ⟨v, k, hk, st2, vpc, vr, vm, v28⟩ : ∃ v k, k ≤ 1 ∧ Steps verifyImage (a9.res.toState u) k k v ∧ v.pc = PS 11 ∧ RegsPreserved [.x28] u v ∧ (∀ m, v.getMem m = u.getMem m) ∧
         v.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1280 + 36 * (shallow 1 q.lf1.val + 2 * shallow 3 q.lf3.val) + 0)) := by
-      by_cases h : q.lf3.val < 320
+      by_cases h : q.lf3.val < 312
       · rw [if_pos h] at p1
         rw [if_pos h] at s3
         exact ⟨_, 0, by decide, Steps.refl _, p1, SymState.regsPreserved (by decide) u _, fun _ => rfl, u28.trans (congrArg _ (by rw [s3]; omega))⟩
@@ -284,7 +284,7 @@ theorem pathSlots_spec : PathSpec := by
       have e : val sig.toNat (15960 + slotOff q j) ((slotBits q).getD j 0) (if h : j < N_MERKLE then p.hi ⟨j, h⟩ else 0) = slotBase q p j := by
         rw [val, slotBase, stream_bit hdec]
         refine congrArg _ (congrArg (· * _) ?_)
-        have ho : slotOff q j + (120 - (slotBits q).getD j 0) ≤ 4138 := by
+        have ho : slotOff q j + (120 - (slotBits q).getD j 0) ≤ 4132 := by
           obtain ⟨r1, r2⟩ := row_ok _ (sh_lt 1 q.lf1.val) _ (sh_lt 3 q.lf3.val)
           rw [slotOff_eq, slotBits_eq, ← (r1 j hj).1]
           rcases (show j + 1 < 36 ∨ j + 1 = 36 by omega) with h | h
@@ -301,13 +301,13 @@ theorem pathSlots_spec : PathSpec := by
   have st1 := blk a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
   have ur : RegsPreserved leafClob s (a0.res.toState s) := SymState.regsPreserved (by decide) s _
   have um : ∀ m, (a0.res.toState s).getMem m = s.getMem m := fun _ => rfl
-  have p1 : (a0.res.toState s).pc = if ((if (s.getMem 4336#64).ult (BitVec.ofNat 64 896) then 1#64 else 0#64) != 0#64) = true then PS 9 else PS 8 := rfl
-  have u7 : (a0.res.toState s).getReg .x7 = (if (s.getMem 4352#64).ult (BitVec.ofNat 64 320) then 1#64 else 0#64) := rfl
+  have p1 : (a0.res.toState s).pc = if ((if (s.getMem 4336#64).ult (BitVec.ofNat 64 960) then 1#64 else 0#64) != 0#64) = true then PS 9 else PS 8 := rfl
+  have u7 : (a0.res.toState s).getReg .x7 = (if (s.getMem 4352#64).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) := rfl
   have u28 : (a0.res.toState s).getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280) := rfl
   rw [h1, slt_ne (by omega) (by decide)] at p1
   rw [h3] at u7
   generalize hU : a0.res.toState s = u at *
-  by_cases hd : q.lf1.val < 896
+  by_cases hd : q.lf1.val < 960
   · rw [if_pos hd] at p1 s1
     obtain ⟨t, k, hk, st, g1, g2, g3⟩ := rest u p1 ur um u7 (u28.trans (congrArg _ (by rw [s1])))
     refine ⟨t, _, _, ?_, ?_, st1.trans st, g1, fin g2 g3⟩ <;> simp only [a0.res] <;> omega

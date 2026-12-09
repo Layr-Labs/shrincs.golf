@@ -163,7 +163,7 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     have vr : RegsPreserved [.x1, .x13] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
     have v1 : v.getReg .x1 = 0x1f10#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
-    have v13 : v.getReg .x13 = 140#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
+    have v13 : v.getReg .x13 = 138#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
     have vpc : v.pc = VF_PC_hout_node_c1 := rfl
     have hMv : Mid e r d idx v := hMu.step vr (memAll vm) (by decide)
     simp only [← vm] at hm
@@ -258,7 +258,7 @@ theorem rootN {e : Env gd p} {q : Node × Node} {s : MachineState} (h : Root e q
 /-- Chain steps of the levels below `n`. -/
 def wk (r : Nat) (ds : List Nat) : Nat → Nat
   | 0 => 0
-  | d + 1 => wk r ds d + (cap r d + ds.getD d 0)
+  | d + 1 => wk r ds d + (S2795.cap r d + ds.getD d 0)
 
 /-- One level, then the rest of the climb. -/
 theorem level {e : Env gd p} {r d idx K B : Nat} {cur : Node} {s : MachineState} (h : Hd e r d idx cur s) (hr : r < 15) (hd : d < roundL r)
@@ -267,7 +267,7 @@ theorem level {e : Env gd p} {r d idx K B : Nat} {cur : Node} {s : MachineState}
       NodeRegs t .x18 .x19 .x20 nd → t.pc = 0x1d94#64 →
       Sim t (ftsVerifyClimbM gd.pos.nat r (gd.owner r) (gd.ch.digits r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) d (idx / 2) nd) K B (fun t q => TopQ e r q t)) :
     Sim s (ftsVerifyClimbM gd.pos.nat r (gd.owner r) (gd.ch.digits r) (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (d + 1) idx cur)
-      (182 + 21 * (cap r d + (gd.ch.digits r).getD d 0) + K) ((if d = 0 then 0 else 1) + (cap r d + (gd.ch.digits r).getD d 0) + B) (fun t q => TopQ e r q t) := by
+      (182 + 21 * (S2795.cap r d + (gd.ch.digits r).getD d 0) + K) ((if d = 0 then 0 else 1) + (S2795.cap r d + (gd.ch.digits r).getD d 0) + B) (fun t q => TopQ e r q t) := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
   have hi' : idx < 4096 := lt_of_lt_of_le hi ((Nat.pow_le_pow_right (by decide) (show d + 1 ≤ 4 by omega)).trans (by decide))
   rw [ftsVerifyClimbM]

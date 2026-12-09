@@ -1,6 +1,3 @@
-import ShrincsGolfCandidate.S2795.MeanTables
-import ShrincsGolfCandidate.S2795.PathAll
-import ShrincsGolfCandidate.S2795.PairKAll
 import ShrincsGolfCandidate.S2795.HalfBound
 import ShrincsGolfCandidate.S2795.Tail
 import ShrincsGolfCandidate.S2795.Cost
@@ -78,24 +75,7 @@ structure TableFacts : Prop where
 def FireFact : Prop := ∀ (S : Finset HTPos) (P : Prm Salt GoodDigest), IsKey S P → Sheet.Zw ≤ wgt S →
   ofQ Sheet.acc * expectedValue (tape P) (fun t => Pr[fun g => covL t g ∧ ¬ covDL t g | P.dist]) ≤ ofQ Sheet.fire
 
-/-- Means, loads 0 to 64 (`MeanTables.lean`). -/
-theorem table_mean : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200) :=
-  Mean.table_mean_proof
-/-- Means, loads 80, 96 and 128 (`MeanTables.lean`). -/
-theorem table_far : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200) :=
-  Mean.table_far_proof
-/-- Pairs (`PairKAll.lean`). -/
-theorem table_pair : (∀ q ≤ 28, PairLe 16 q (Sheet.at2 Sheet.Pu 0 q / 2 ^ 320)) ∧ (∀ q ≤ 28, PairLe 32 q (Sheet.at2 Sheet.Pu 1 q / 2 ^ 320)) ∧
-  ∀ q ≤ 28, PairLe 64 q (Sheet.at2 Sheet.Pu 2 q / 2 ^ 320) :=
-  P512K.table_pair_all
-/-- Paths (`PathAll.lean`). -/
-theorem table_path : (∀ q ≤ 28, PathLe 16 q (Sheet.at2 Sheet.Hc 0 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 0 q / 2 ^ 165)) ∧
-  (∀ q ≤ 28, PathLe 32 q (Sheet.at2 Sheet.Hc 1 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 1 q / 2 ^ 165)) ∧
-  ∀ q ≤ 28, PathLe 64 q (Sheet.at2 Sheet.Hc 2 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 2 q / 2 ^ 165) :=
-  P512F.table_path_proof
-
-theorem tableFacts : TableFacts :=
-  ⟨table_mean, table_far, table_pair.1, table_pair.2.1, table_pair.2.2, table_path.1, table_path.2.1, table_path.2.2⟩
+/-! The tables and `tableFacts` are in `SecurityTables.lean`, so that this file does not import them. -/
 
 /-! `FireFact` is proved in `FireLoad.lean` (`Fire.fireFact_of`) and used in `Closing.lean`. -/
 

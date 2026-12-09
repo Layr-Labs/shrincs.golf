@@ -101,7 +101,7 @@ theorem memo2_run (s : MachineState) (hpc : s.pc = mP 121) {i j : Nat} (hi : i <
     rw [h12, h13, idx2 hi hj, bitA _ _ (by omega), bit_test, hb _ (by omega)]
 
 /-- The carry test. -/
-theorem gate_run (s : MachineState) (hpc : s.pc = mP 108) {t3 : Scheme.Top} {r0 : RVal} {trial rej : Nat} (h : Regs s t3 r0 trial rej) {lf c : Nat} (hlf : lf < 416)
+theorem gate_run (s : MachineState) (hpc : s.pc = mP 108) {t3 : Scheme.Top} {r0 : RVal} {trial rej : Nat} (h : Regs s t3 r0 trial rej) {lf c : Nat} (hlf : lf < 412)
     (hc : c < 2 ^ 64) (h11 : s.getReg .x11 = BitVec.ofNat 64 c) (h12 : s.getReg .x12 = BitVec.ofNat 64 lf) :
     ∃ t k, k ≤ 4 ∧ Steps signImage s k k t ∧ t.pc = (if c = (authTopStrip (topSib t3 lf)).2 then mP 113 else mP 193) ∧ RegsPreserved [.x5] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -169,7 +169,7 @@ theorem verdict_run (s : MachineState) (hpc : s.pc = mP 107) {seed : BitVec 128}
     exact ⟨t1, 1, by decide, s1, p1, r1, m1⟩
   obtain ⟨a10, a11, a12, a13⟩ := hd
   rw [a10] at p1
-  have hl := Dig.pos_lt gd.pos
+  have hl : gd.pos.lf0.val < 512 ∧ gd.pos.lf1.val < 992 ∧ gd.pos.lf2.val < 512 ∧ gd.pos.lf3.val < 412 := ⟨gd.pos.lf0.isLt, gd.pos.lf1.isLt, gd.pos.lf2.isLt, gd.pos.lf3.isLt⟩
   have hc : carry < 2 ^ 64 := by
     unfold decodeHMsg at hD; split at hD
     · cases hD; exact lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
@@ -248,7 +248,7 @@ theorem try_run (s : MachineState) (hpc : s.pc = mP 93) {seed : BitVec 128} {msg
     rw [m2, hwo a (by simpa using ha.2), m1 a (by simpa using ha.1)]
   have eY : Env y seed msg t3 r0 trial rej b3 b2 := h.frame rY fun a ha => mY a (by
     have hR : RODATA_LO = 0xfffa70 := rfl
-    have hM : RO_MS = 0xffe8f0 := rfl
+    have hM : RO_MS = 0xffe7f0 := rfl
     unfold Prot at ha
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
   have bY : BufAt y msg := hb.frame fun a ha => mY a (by

@@ -64,8 +64,14 @@ theorem nOwners_cap (p : HTPos) (r : Nat) : nOwners p.U r ≤ nCap r ∧ 0 < nOw
   unfold nOwners nCap HTPos.U
   rcases uLog_mem p with h | h | h <;> rw [h] <;> split_ifs <;> decide
 
-theorem owner_lt (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.owner r < nOwners gd.pos.U r :=
-  S2795.Red.owner_lt_nOwners (Nat.two_pow_pos _) gd.ch r hr
+theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwners gd.pos.U r := by
+  have hU : gd.pos.U = 16 ∨ gd.pos.U = 32 ∨ gd.pos.U = 64 := by unfold HTPos.U; rcases uLog_mem gd.pos with h | h | h <;> rw [h] <;> decide
+  obtain ⟨h0, h1, h2⟩ := CodeW.Mean.owner_lt hU gd.ch
+  unfold GoodDigest.owner nOwners
+  rcases r with _ | _ | r
+  · simpa using h0
+  · rw [if_neg (by omega), if_pos rfl]; exact lt_min h1 (h2 1)
+  · rw [if_neg (by omega), if_neg (by omega)]; exact h2 _
 
 /-! ### Blocks -/
 
@@ -170,7 +176,8 @@ theorem roundPre (s : MachineState) (hpc : s.pc = 0x2ee8#64) (gd : GoodDigest) (
       RegsPreserved (callerClob ++ [.x18, .x19, .x20, .x21, .x23]) s t ∧ MemEqOutside [(0x1240, 0x1260)] s t := by
   obtain ⟨t1, s1, p1, a1, a10, a11, a12, a18, a19, r1, m1⟩ := runR s hpc r hr h22
   have hro1 : RodataAt t1 := fun i hi => (m1 _).trans (hro i hi)
-  obtain ⟨t2, k, y, hk, hy, s2, ⟨p2, r2, m2⟩, hf⟩ := unrankCw_spec codeAt_SG_unrank_cw t1 p1 r (gd.ch.wd ⟨r, hr⟩).val hr (gd.ch.wd ⟨r, hr⟩).isLt hro1 a10
+  have hpl := CodeW.Dig.digits_plain hr (gd.ch.wd ⟨r, hr⟩).isLt
+  obtain ⟨t2, k, y, hk, hy, s2, ⟨p2, r2, m2⟩, hf⟩ := unrankCw_spec codeAt_SG_unrank_cw t1 p1 r (CodeW.Dig.plainNo r (gd.ch.wd ⟨r, hr⟩).val) hr hpl.1 hro1 a10
     (a11.trans (hgd.words ⟨r, hr⟩)) a12
   have e2 : t2.getMem (ADDR_UINIT + 8#64) = BitVec.ofNat 64 gd.pos.uLog :=
     (getMem_frame m2 (n := 0x1118) (by decide) (by decide)).trans ((m1 _).trans hgd.uLog)
@@ -181,7 +188,7 @@ theorem roundPre (s : MachineState) (hpc : s.pc = 0x2ee8#64) (gd : GoodDigest) (
   · omega
   · rw [r3 _ (by decide), r2 _ (by decide), a18]; exact hgd.owners r hr
   · rw [r3 _ (by decide), r2 _ (by decide), a19]; exact hgd.leaves r hr
-  · intro d hd; rw [m3, Choice.digits, dif_pos hr]; exact hf d hd
+  · intro d hd; rw [m3, CodeW.Choice.digits, dif_pos hr, hpl.2]; exact hf d hd
   · exact (r1.trans r2 (c := callerClob ++ [.x18, .x19, .x20, .x21, .x23]) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)
   · intro a ha; rw [m3, m2 a ha, m1]
 

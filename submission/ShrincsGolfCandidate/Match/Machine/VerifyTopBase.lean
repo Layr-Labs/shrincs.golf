@@ -72,7 +72,7 @@ theorem EqOn.three {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s 
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   rw [bv_ofNat_add]; exact h.two _ _ ha hr
 
-def roR : List (Nat × Nat) := [(RODATA_LO, RODATA_LO + 1424)]
+def roR : List (Nat × Nat) := [(RO_MT, RODATA_LO + 1424)]
 def ioR : List (Nat × Nat) := [(32, 80)]
 /-- The signature as received. -/
 def rawR : List (Nat × Nat) := [(80, 2856)]
@@ -83,7 +83,9 @@ def houtR : List (Nat × Nat) := [(0x1040, 0x1060)]
 def atR : List (Nat × Nat) := [(0x3520, 0x3540)]
 
 theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : RodataAt t := fun i hi =>
-  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h i hi)
+  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT RODATA_LO; omega, by simp only; omega⟩).trans (h i hi)
+theorem mt_keep {s t : MachineState} (h : CodeW.Dig.M.MidTabAt s) (e : EqOn roR s t) : CodeW.Dig.M.MidTabAt t := fun i hi =>
+  (e.at (0xfff970 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h i hi)
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩
@@ -133,7 +135,7 @@ theorem raw_keep {s t : MachineState} (e : EqOn rawR s t) : readBuffer t 80 S_BY
   rw [hq, FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega), FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega),
     e.at (8 * q) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩]
 
-theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigestInMem s gd) (e : EqOn dgR s t) : DigestInMem t gd := by
+theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : EqOn dgR s t) : DigMem t gd := by
   have m1 : ((0x10e0, 0x1120) : Nat × Nat) ∈ dgR := by simp [dgR]
   have m3 : ((0x1400, 0x1578) : Nat × Nat) ∈ dgR := by simp [dgR]
   exact {

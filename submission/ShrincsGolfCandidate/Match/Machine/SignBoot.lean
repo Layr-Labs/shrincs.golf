@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Match.Machine.SgGen
+import ShrincsGolfCandidate.Match.Machine.RestoreSign
 import ShrincsGolfCandidate.Match.Machine.MtExpand
 import ShrincsGolfCandidate.Match.Machine.Rodec
 
@@ -14,13 +14,15 @@ private def entryCode := CODE_sg_start.take 1
 private def prepareCode := (CODE_open_pad.drop 16).take 2
 private def mtJumpCode := (CODE_sg_mt_pad.drop 15).take 1
 private def roJumpCode := (CODE_sg_ro_pad.drop 21).take 1
+private def nibPreCode := (CODE_open_pad.drop 23).take 1
 private def endCode := (CODE_open_pad.drop 32).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgPrepare := symRun {} prepareCode 0x31d4#64 3
-shrincs_block mtJump := symRun {} mtJumpCode 0x1ef8#64 2
-shrincs_block roJump := symRun {} roJumpCode 0x24ec#64 2
-shrincs_block sgEnd := symRun {} endCode 0x3214#64 4
+shrincs_block sgPrepare := symRun {} prepareCode 0x3090#64 3
+shrincs_block mtJump := symRun {} mtJumpCode 0x1edc#64 2
+shrincs_block roJump := symRun {} roJumpCode 0x2430#64 2
+shrincs_block nibPre := symRun {} nibPreCode 0x30ac#64 2
+shrincs_block sgEnd := symRun {} endCode 0x30d0#64 4
 
 private theorem codeAt_mt : CodeAt signImage SG_PC_rep_nodem MtExpand.words := by
   have h := CodeAt.sub codeAt_SG_rep_nodem 0 15 (by decide)
@@ -28,13 +30,13 @@ private theorem codeAt_mt : CodeAt signImage SG_PC_rep_nodem MtExpand.words := b
   rw [List.drop_zero, e] at h
   exact h
 
-private theorem codeAt_ro : CodeAt signImage 0x2498#64 Rodec.rodecCode := by
+private theorem codeAt_ro : CodeAt signImage 0x23dc#64 Rodec.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_ro_pad 0 21 (by decide)
   have e : CODE_sg_ro_pad.take 21 = Rodec.rodecCode := by decide +kernel
   rw [List.drop_zero, e] at h
   exact h
 
-private theorem codeAt_nib : CodeAt signImage 0x31f4#64 NibbleTail.loopWords := by
+private theorem codeAt_nib : CodeAt signImage 0x30b0#64 NibbleTail.loopWords := by
   have h := CodeAt.sub codeAt_SG_open_pad 24 8 (by decide)
   have e : (CODE_open_pad.drop 24).take 8 = NibbleTail.loopWords := by decide +kernel
   rwa [e] at h
@@ -46,8 +48,8 @@ private theorem nibble_words : ∀ k < 18, ∀ b < 4,
     NibbleTail.low (nibbleData (4*k+b)) = extractByte (tailWord k) (2*b) ∧
     NibbleTail.high (nibbleData (4*k+b)) = extractByte (tailWord k) (2*b+1) := by decide +kernel
 
-theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd80#64)
-    (hs0 : s.getReg .x8 = 0#64) (hdata : SgGen.LebAt s)
+theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffdb0#64)
+    (hs0 : s.getReg .x8 = 0#64) (hfile : RestoreSign.FileAt s)
     (hzero : ∀ a : Word, 0xffe7f0 ≤ a.toNat → a.toNat < 0xfff970 → s.getMem a = 0#64) :
     ∃ t k cyc, k ≤ 10000 ∧ cyc ≤ 10000 ∧ Steps signImage s k cyc t ∧
       t.pc = 0x1004#64 ∧ t.getReg .x2 = 0xffe7f0#64 ∧ t.getReg .x15 = 0x1000000#64 ∧
@@ -55,10 +57,12 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
       RodataAt t ∧ (∀ a : Word, a.toNat < 0xffe7f0 → t.getMem a = s.getMem a) := by
   have stE := symRun_sound sgEntry (CodeAt.sub codeAt_SG_sg_start 0 1 (by decide)) s hpc trivial
-  let u := sgEntry.res.toState s
-  have uLeb : SgGen.LebAt u := hdata.of_getMem_eq fun _ _ => rfl
+  let v := sgEntry.res.toState s
+  obtain ⟨u, stU, pu, u2, u8, uLeb, uMem⟩ :=
+    RestoreSign.restore v rfl hsp (hfile.of_getMem_eq fun _ _ => rfl)
   obtain ⟨a, k, cyc, hk, hc, stA, pa, a2, a6, a27, aMs, aMem⟩ :=
-    SgGen.generate u rfl hsp hs0 uLeb hzero
+    SgGen.generate u pu u2 (u8.trans hs0) uLeb
+      (fun x hlo hhi => (uMem x (by omega)).trans (hzero x hlo hhi))
   have stP := symRun_sound sgPrepare (CodeAt.sub codeAt_SG_open_pad 16 2 (by decide)) a pa trivial
   let p := sgPrepare.res.toState a
   have p2 : p.getReg .x2 = 0xfffe10#64 := by change a.getReg .x2 + 6#64 = _; rw [a2]; decide
@@ -79,9 +83,11 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
     (fun i hi => gIn i hi)
   have stK := symRun_sound roJump (CodeAt.sub codeAt_SG_sg_ro_pad 21 1 (by decide)) r (pr.trans (by decide)) trivial
   let q := roJump.res.toState r
-  have vIn : ∀ i < 72, q.getByte (BitVec.ofNat 64 (0xffffb8+i)) = nibbleData i := by
+  have stN := symRun_sound nibPre (CodeAt.sub codeAt_SG_open_pad 23 1 (by decide)) q rfl trivial
+  let v' := nibPre.res.toState q
+  have vIn : ∀ i < 72, v'.getByte (BitVec.ofNat 64 (0xffffb8+i)) = nibbleData i := by
     intro i hi
-    have rkeep : q.getByte (BitVec.ofNat 64 (0xffffb8+i)) = g.getByte (BitVec.ofNat 64 (0xffffb8+i)) := by
+    have rkeep : v'.getByte (BitVec.ofNat 64 (0xffffb8+i)) = g.getByte (BitVec.ofNat 64 (0xffffb8+i)) := by
       change r.getByte (BitVec.ofNat 64 (0xffffb8+i)) = j.getByte (BitVec.ofNat 64 (0xffffb8+i))
       unfold MachineState.getByte
       rw [rMem]
@@ -89,7 +95,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (n := 0xffffb8+i) (by omega)]
       omega
     rw [rkeep, show 0xffffb8+i = 0xfffe28+(400+i) by omega, gIn (400+i) (by omega)]
-  obtain ⟨w, stW, pw, wRegs, wTab, wMem, _⟩ := NibbleTail.run codeAt_nib nibbleData q rfl r2 r6 vIn
+  obtain ⟨w, stW, pw, wRegs, wTab, wMem, _⟩ := NibbleTail.run codeAt_nib nibbleData v' rfl r2 r6 rfl vIn
   have stFinal := symRun_sound sgEnd (CodeAt.sub codeAt_SG_open_pad 32 3 (by decide)) w (pw.trans (by decide)) trivial
   let t := sgEnd.res.toState w
   have w27 : w.getReg .x27 = 0xffe7f0#64 :=
@@ -99,9 +105,9 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
     (memFinal x (by omega)).trans (rMem x (.inl hx))
   have memLo (x : Word) (hx : x.toNat < 0xfff970) : t.getMem x = a.getMem x :=
     (memMid x (by omega)).trans (gMem x (.inl hx))
-  refine ⟨t, _, _, by simp [sgEntry.res, sgPrepare.res, mtJump.res, roJump.res, sgEnd.res]; omega,
-    by simp [sgEntry.res, sgPrepare.res, mtJump.res, roJump.res, sgEnd.res]; omega,
-    ((((((stE.trans stA).trans stP).trans stG).trans stJ).trans stR).trans stK).trans (stW.trans stFinal),
+  refine ⟨t, _, _, by simp [sgEntry.res, sgPrepare.res, mtJump.res, roJump.res, nibPre.res, sgEnd.res]; omega,
+    by simp [sgEntry.res, sgPrepare.res, mtJump.res, roJump.res, nibPre.res, sgEnd.res]; omega,
+    ((((((((stE.trans stU).trans stA).trans stP).trans stG).trans stJ).trans stR).trans stK).trans stN).trans (stW.trans stFinal),
     rfl, w27, rfl, ?_, ?_, ?_, ?_⟩
   · intro i hi
     exact (memLo (BitVec.ofNat 64 (0xffe7f0+8*i))
@@ -121,6 +127,6 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       unfold tailWord
       rw [show 160+(i-160)=i by omega]
   · intro x hx
-    exact (memLo x (by omega)).trans (aMem x (.inl hx))
+    exact (memLo x (by omega)).trans ((aMem x (.inl hx)).trans (uMem x (by omega)))
 
 end ShrincsGolfCandidate.S2769.Machine.SignBoot

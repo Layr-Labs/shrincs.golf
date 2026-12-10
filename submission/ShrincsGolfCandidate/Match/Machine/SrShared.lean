@@ -34,23 +34,27 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
-def searchSave : List (Reg × Nat) :=
-  [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56),
-    (.x23, 64), (.x24, 72), (.x25, 80), (.x26, 88), (.x27, 96)]
+/-- Words 14 to 345 of `ms_search`: all of it but the entry (words 0 to 13) and the exit (346 to 360), which are not the same code in
+both images. `b` is where word 0 is, or would be. -/
+structure SearchAt (image : Image) (b : Word) : Prop where
+  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 332)
 
-def FrameReturn (image : Image) (entry : Word) (frame budget : Nat) (saved : List (Reg × Nat)) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = entry → s.getReg .x2 = BitVec.ofNat 64 F →
-    F % 8 = 0 → F + frame ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ budget ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
-      RegsPreserved (.x5 :: .x2 :: saved.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (F + frame) ∧
-      ∀ p ∈ saved, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
+theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 332) : (((L.drop 14).take 332).drop k).take n = (L.drop (14 + k)).take n := by
+  rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
+
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 346) :
+    CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
+  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 332).length = 332 from by decide +kernel]; omega)
+  rw [bodySlice _ _ _ (by omega), show 14 + (i - 14) = i from by omega] at h1
+  rwa [show ad b 14 + BitVec.ofNat 64 (4 * (i - 14)) = b + BitVec.ofNat 64 (4 * i) from by
+    unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h1
+
+theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 332 (by decide)⟩
 
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrAt (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
-  search : CodeAt image b (CODE_ms_search.take 346)
-  restore : FrameReturn image (ad b 346) 144 17 searchSave
+  search : SearchAt image b
   base : CodeAt image (ad b 361) CODE_ms_base
   kids : CodeAt image (ad b 366) CODE_ms_kids
   hjoin : CodeAt image (ad b 381) CODE_ms_hjoin

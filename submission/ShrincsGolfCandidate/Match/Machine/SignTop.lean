@@ -128,8 +128,8 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
 
 /-! ### The whole run -/
 
-abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 43500 + 24 + L + 80003
-abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 43500 + 153 + L + 80003
+abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 47700 + 24 + L + 80003
+abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 47700 + 153 + L + 80003
 
 /-- The run from a state like the first one, with the loop as a hypothesis. -/
 theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (seed prf : BitVec 128) (msg : Message) (s : MachineState) (L K : Nat)
@@ -156,8 +156,8 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   generalize t0.res.toState s = v at *
   generalize trBl 3 = B at *
   generalize trCyc 3 + msCyc 3 = C at *
-  refine srun (m := C + B + (1 + 43500 + 24 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
-  refine sbind hT (m₂ := 1 + 43500 + 24 + L + 80003) ?_ (by omega)
+  refine srun (m := C + B + (1 + 47700 + 24 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
+  refine sbind hT (m₂ := 1 + 47700 + 24 + L + 80003) ?_ (by omega)
   rintro u ⟨nds, mids, top⟩ c1 ⟨⟨p1, r1, M1⟩, hc1, hlv, -, htop⟩
   dsimp only at hlv htop ⊢
   have sp : (v.getReg .x2).toNat = 0xffe7f0 := by rw [q2]; rfl

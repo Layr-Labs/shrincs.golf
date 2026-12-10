@@ -16,33 +16,33 @@ private theorem vf_mt : CodeAt verifyImage 0x2550#64 MtExpand.words := by
   have h : (verifyImage.code.drop 1364).take 15 = MtExpand.words := by decide +kernel
   exact h ▸ List.take_prefix 15 (verifyImage.code.drop 1364)
 
-private abbrev vf_main : BitVec 64 := 0x258c#64
+private abbrev vf_main : BitVec 64 := 0x171c#64
 private theorem codeAt_main : CodeAt verifyImage vf_main rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1379).take 21 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 21 (verifyImage.code.drop 1379)
+  have h : (verifyImage.code.drop 455).take 21 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 21 (verifyImage.code.drop 455)
 
 private def prepCode : List (BitVec 32) := [
-  0x01000fb7#32]
-private abbrev vf_prep : BitVec 64 := 0x25e0#64
+  0x01000fb7#32, 0x61d0006f#32]
+private abbrev vf_prep : BitVec 64 := 0x1770#64
 private theorem codeAt_prep : CodeAt verifyImage vf_prep prepCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1400).take 1 = prepCode := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1400)
+  have h : (verifyImage.code.drop 476).take 2 = prepCode := by decide +kernel
+  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 476)
 
-private abbrev vf_loop : BitVec 64 := 0x25e4#64
+private abbrev vf_loop : BitVec 64 := 0x2590#64
 private theorem codeAt_loop : CodeAt verifyImage vf_loop NibbleTail.loopWords := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1401).take 8 = NibbleTail.loopWords := by decide +kernel
-  exact h ▸ List.take_prefix 8 (verifyImage.code.drop 1401)
+  have h : (verifyImage.code.drop 1380).take 8 = NibbleTail.loopWords := by decide +kernel
+  exact h ▸ List.take_prefix 8 (verifyImage.code.drop 1380)
 
 private def exitCode : List (BitVec 32) := [
-  0x97030113#32, 0xafcff06f#32]
-private abbrev vf_exit : BitVec 64 := 0x2604#64
+  0x97030113#32, 0xb50ff06f#32]
+private abbrev vf_exit : BitVec 64 := 0x25b0#64
 private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1409).take 2 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1409)
+  have h : (verifyImage.code.drop 1388).take 2 = exitCode := by decide +kernel
+  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1388)
 
 
 private abbrev nibbleData (i : Nat) : BitVec 8 := vfData.getD (400+i) 0#8
@@ -53,10 +53,16 @@ private theorem nibble_words : ∀ k < 18, ∀ b < 4,
     NibbleTail.high (nibbleData (4*k+b)) = extractByte (tailWord k) (2*b+1) := by decide +kernel
 
 shrincs_block vfNibblePrep := symRun {} prepCode vf_prep 5
+
+private def jmpCode : List (BitVec 32) := [0x990ff06f#32]
+private theorem codeAt_jmp : CodeAt verifyImage 0x258c#64 jmpCode := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (verifyImage.code.drop 1379).take 1 = jmpCode := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1379)
 shrincs_block vfNibbleExit := symRun {} exitCode vf_exit 5
 
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffe10#64) (hin : BootAt s) :
-    ∃ t, Steps verifyImage s 5074 5074 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 5076 5076 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_MT ∧ RodataAt t ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
       (∀ a : Word, a.toNat < RO_MT → t.getMem a = s.getMem a) ∧
@@ -73,8 +79,20 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   obtain ⟨z,hz,zpc,zsp,hleb,zmt,zm,zr⟩ := MtExpand.run vf_mt s1
     (by change s.pc + _ = _; rw [hpc]; decide) (by rw [hs1r .x2 (by decide), hsp])
     (hin.of_getMem_eq fun a _ => hs1m a)
-  obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem, mainRegs⟩ :=
-    rd_run codeAt_main z (zpc.trans (by decide)) zsp hleb
+  -- the jump from the end of the image to the table reader in the freed words
+  have hfJ : fetch verifyImage z = some (.base (.JAL .x0 0x1ff190#21)) := by
+    rw [CodeAt.fetch_at codeAt_jmp 0 0x990ff06f#32 rfl z (by rw [zpc]; decide)]; rfl
+  have hJ := Steps.of_j hfJ
+  set zj := z.setPC (z.pc + signExtend21 0x1ff190#21) with hzj
+  obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem0, mainRegs0⟩ :=
+    rd_run codeAt_main zj (by rw [hzj]; show z.pc + _ = _; rw [zpc]; decide) (by rw [hzj, MachineState.getReg_setPC]; exact zsp)
+      (fun i hi => by
+        have h := hleb i hi
+        rw [hzj]; unfold MachineState.getByte at h ⊢; rw [MachineState.getMem_setPC]; exact h)
+  have mainMem : ∀ a : Word, (a.toNat < 0xfffa70 ∨ 0xffff70 ≤ a.toNat) → s2.getMem a = z.getMem a := fun a ha =>
+    (mainMem0 a ha).trans MachineState.getMem_setPC
+  have mainRegs : RegsPreserved [.x2, .x6, .x5, .x7, .x28, .x29, .x30, .x31] z s2 := fun r hr =>
+    (mainRegs0 r hr).trans MachineState.getReg_setPC
   have hprep := symRun_sound vfNibblePrep codeAt_prep s2 (s2pc.trans (by decide)) trivial
   set v := vfNibblePrep.res.toState s2
   have vp : v.pc = vf_loop := rfl
@@ -108,7 +126,7 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   have rv : RegsPreserved clobbered s v := r2.trans vr (fun _ h => h) (by decide)
   have ru : RegsPreserved clobbered s u := rv.trans ur (fun _ h => h) (by decide)
   have clob : RegsPreserved clobbered s t := ru.trans tr (fun _ h => h) (by decide)
-  refine ⟨t, Steps.of_eq (((((h1.trans hz).trans h2).trans hprep).trans hrun).trans hx) rfl rfl, rfl,
+  refine ⟨t, Steps.of_eq ((((((h1.trans hz).trans hJ).trans h2).trans hprep).trans hrun).trans hx) rfl rfl, rfl,
     ?_, ?_, ?_, ?_, ?_, clob⟩
   · have hs : s1.getReg .x1 = 0x1004#64 := by
       rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide

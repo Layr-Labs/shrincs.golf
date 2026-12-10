@@ -162,20 +162,20 @@ theorem bgs_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 62) (gd : Good
 theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 52) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * 2 ^ mBit 3 1 < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s top)
     (z1 : Zero s 0x10000) (z2 : Zero s 0x28000) :
-    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p top 3 0 m >>= fun o => pure (final pk o)) 185036 182036 Done := by
-  refine Sim.steps (blk v62 (by decide) s hpc trivial) 11 (by decide) (by decide) (n := 185025) (K := 182025) ?_
+    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p top 3 0 m >>= fun o => pure (final pk o)) 185436 182436 Done := by
+  refine Sim.steps (blk v62 (by decide) s hpc trivial) 11 (by decide) (by decide) (n := 185425) (K := 182425) ?_
   set u := v62.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
-  obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, h4⟩ := buildDp_spec codeAt_VF_build_dp0_only u rfl 1 (by decide) z1 rfl rfl rfl rfl
-  refine Sim.steps hst 21000 hk hc (n := 164025) (K := 161025) ?_
+  obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, h4⟩ := buildDp_specD codeAt_VF_build_dp0_only u rfl 1 (by decide) 19300 (by decide) z1 rfl rfl rfl rfl
+  refine Sim.steps hst 19300 hk hc (n := 166125) (K := 163125) ?_
   replace h3 : MemEqOutside [(0x10000, 0x28000)] u t := h3
   have ft := fu.next (h2 .x2 (by decide)) h3 (by decide) (by decide)
-  refine Sim.steps (blk v73 (by decide) t (rpc 57 h1 rfl (by decide)) trivial) 5 (by decide) (by decide) (n := 164020) (K := 161020) ?_
+  refine Sim.steps (blk v73 (by decide) t (rpc 57 h1 rfl (by decide)) trivial) 5 (by decide) (by decide) (n := 166120) (K := 163120) ?_
   set v := v73.res.toState t
   have fv : Fr pk v := ft.same rfl fun _ => rfl
   have z2' : Zero v 0x28000 := zero_keep z2 (eqOn (t := t) (s := u) h3 (by decide))
   obtain ⟨w, k', c', hk', hc', hst', ⟨g1, g2, g3⟩, g4⟩ := buildDp_spec codeAt_VF_build_dp0_only v rfl 0 (by decide) z2' rfl rfl rfl rfl
-  refine Sim.steps hst' 21000 hk' hc' (n := 143020) (K := 140020) ?_
+  refine Sim.steps hst' 23100 hk' hc' (n := 143020) (K := 140020) ?_
   replace g3 : MemEqOutside [(0x28000, 0x40000)] v w := g3
   have e1 : MemEqOutside [(0x10000, 0x40000)] u w := fun a ha => by
     have := ha _ (List.mem_singleton.mpr rfl)

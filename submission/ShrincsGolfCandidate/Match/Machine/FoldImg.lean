@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FoldRun
+import ShrincsGolfCandidate.Match.Machine.FoldRunV
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 
@@ -28,10 +29,10 @@ theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_o
 
 /-! ### verify -/
 
-theorem foldAt_VF : FoldAt verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, ⟨_, _, codeAt_VF_fold_go, rfl, by decide⟩, codeAt_VF_run_chain⟩
-theorem foldGo_VF : FoldGo verifyImage VF_PC_run_fold VF_PC_run_chain := foldGo_of foldAt_VF
-theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := runFoldLow_of foldAt_VF
-theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := runFoldHigh_of codeAt_VF_run_fold
+theorem foldAt_VF : FRV.FoldAtV verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, by decide, codeAt_VF_run_chain⟩
+theorem foldGo_VF : FRV.FoldGoV verifyImage VF_PC_run_fold VF_PC_run_chain := FRV.foldGo_of foldAt_VF
+theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := FRV.runFoldLow_of foldAt_VF
+theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := FRV.runFoldHigh_of codeAt_VF_run_fold
 theorem foldBuf_VF : FoldBuf verifyImage VF_PC_fold_buf := foldBuf_of codeAt_VF_fold_buf
 theorem foldOk_VF : FoldOk verifyImage VF_PC_fold_ok := foldOk_of codeAt_VF_fold_ok
 

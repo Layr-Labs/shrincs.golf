@@ -36,8 +36,8 @@ section
 variable {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {F l H : Nat}
 
 /-- Words 28 to 53, with `leaf_pos`. -/
-theorem start_run {s : MachineState} (hl : l < 4) (hpc : s.pc = hsP 28) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (henv : Env s seed t3 gd) :
-    ∃ t, Steps signImage s 33 33 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 152) ∧ LR t F l l 0x100000 gd.pos ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+theorem start_run {s : MachineState} (hl : l < 4) (hpc : s.pc = hsP 16) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (henv : Env s seed t3 gd) :
+    ∃ t, Steps signImage s 32 32 t ∧ t.pc = (if l = 3 then hsP 41 else hsP 136) ∧ LR t F l l 0x100000 gd.pos ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨hlf, hsh, _⟩ := pos_nums gd.pos hl
   obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h20 (henv.mt hl) henv.gd
   obtain ⟨t2, s2, v10', v11', p2, r2, m2⟩ := leafPos_spec codeAt_SG_leaf_pos t1 p1 l _ hl hlf v10 v11
@@ -71,9 +71,9 @@ theorem coef_run {t : MachineState} {i : Nat} {dst : Word} (hi : i < 1000) (hF :
   exact ⟨pu, r1.trans ru (by decide) (fun _ h => h), fun a ha => (mu a ha).trans (m1 a), hcs, cost_mono (cost_pre hc) (by omega) le_rfl⟩
 
 /-- Words 65 to 74, with `ht_leaf`. -/
-theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 65) (hcs : CoefAt t 0x4700#64 co) :
+theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 52) (hcs : CoefAt t 0x4700#64 co) :
     SimRun signImage t (htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co []) 39010 (fun u r c =>
-      u.pc = hsP 75 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InMerkle r.1 ∧
+      u.pc = hsP 62 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InMerkle r.1 ∧
         Cost c 45510 (htL l * (htW l - 1) + 2)) := by
   have hl : l < 4 := by omega
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
@@ -84,6 +84,7 @@ theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h
   refine srun s1 ((htLeaf_spec treeAt_SG t1 p1 l _ _ co [] 0x4700#64 0 hl hxN (Or.inr (Or.inr rfl)) (coef_frame (a := 0x4700) (rs := []) (fun a _ => m1 a) hcs (by decide) (by simp))
     (fun c => by simp; interval_cases l <;> decide) (Or.inl rfl) (by unfold StackOK MEMORY_BYTES; rw [x2]; omega) v10 v11 v12 v13 v14 v15 v16).conseq le_rfl ?_) (by omega)
   rintro u r c ⟨⟨pu, ru, mu⟩, hn, hr, _, hc⟩ _
+  rw [leafRet, if_pos (show entSG.lx = true from rfl)] at pu
   rw [v1, ret_hsP (by decide)] at pu
   simp only [if_true, stk, x2] at mu
   exact ⟨pu, r1.trans ru (by decide) (fun _ h => h), fun a ha => by
@@ -98,9 +99,9 @@ theorem node_val {nd : Node} (h : InMerkle nd) : (nodeLo0 nd).toNat + (nodeLo1 n
 theorem cT_bd (hl : l < 4) : 0 < htCarryT l ∧ htCarryT l < 2 ^ 63 := by interval_cases l <;> decide
 
 /-- Words 75 to 87, with the division. -/
-theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR t F l l (topH l) gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 75) (hn : NodeRegs t .x10 .x11 .x12 up.nd)
+theorem carry_run {t : MachineState} {up : Pre} (hF : Fr F) (hl : l < 4) (h : LR t F l l (topH l) gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 62) (hn : NodeRegs t .x10 .x11 .x12 up.nd)
     (hr : InMerkle up.nd) (hlf : up.lf = gd.pos.leafAt l ^^^ 1) (hco : l < 3 → CoefAt t 0x4700#64 up.coefs) :
-    ∃ u k c, k ≤ 700 ∧ c ≤ 700 ∧ Steps signImage t k c u ∧ u.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib u gd.pos F l up ∧ u.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
+    ∃ u k c, k ≤ 700 ∧ c ≤ 700 ∧ Steps signImage t k c u ∧ u.pc = (if l = 0 then hsP 115 else hsP 74) ∧ Sib u gd.pos F l up ∧ u.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
       RegsPreserved pClob t u ∧ MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (F + 168, F + 192)] t u := by
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   obtain ⟨cT0, cT1⟩ := cT_bd hl
@@ -205,7 +206,7 @@ theorem sib0_spec : Sib0Spec := by
   obtain ⟨u, k, c, hk, hc, s3, p3, sb, v8, r3, m3⟩ := carry_run hF (by decide) lr2 (henv.same mB) p2 nr hmer hlf
     (fun _ => coef_frame (a := 0x4700) (rs := []) (fun a _ => mB a) hco (by decide) (by simp))
   rw [if_pos rfl] at p3
-  refine ⟨u, 33 + (1 + (5 + k)), 33 + (1 + (5 + c)), by omega, by omega, s1.trans (sa.trans (s2.trans s3)), p3, sb, v8,
+  refine ⟨u, 32 + (1 + (5 + k)), 32 + (1 + (5 + c)), by omega, by omega, s1.trans (sa.trans (s2.trans s3)), p3, sb, v8,
     r1.trans (rB.trans r3 (c := pClob) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (by decide), fun a ha => ?_⟩
   unfold sib0R at ha
   rw [m3 a (by rngat ha; omega), mB]

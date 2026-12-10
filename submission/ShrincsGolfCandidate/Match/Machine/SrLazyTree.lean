@@ -449,8 +449,8 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
   · rw [if_pos hlt]
     rw [if_neg (by omega)] at p2
     simp only [tipP, bind_assoc, pure_bind, f4]
-    have hs0 : CodeAt image (ad b 0) CODE_ms_search := by simpa [ad] using hb.search
-    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 0) hs0 62 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
+    have hs0 := hb.search.body
+    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 14) hs0 48 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
     have k3 : ∀ r, r ≠ .x1 → t3.getReg r = t2.getReg r := fun r hr => K3 r (by simpa using hr)
     have E3 : Env T t3 := Env.keepZ E2 (K3.mono (by decide)) M3
     have H := htip_spec hb hT t3 p3 E3 f1 f2 ((Nat.log2_lt (by omega)).mpr (by omega)) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2) (f5 _ hlt)

@@ -22,7 +22,7 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
     (hb2 : ∀ y0, ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price (decide (y ≠ y0)) true 64 8 (n y) ≤ b2 y0) :
     pb (fun H : Fin q → Choice => St (2 ^ j) t (16 + B) 2 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t (16 + B + 1) 2 0 H) +
       f4b q + b1 * 512 * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t (16 + B + 1) 2 0 H) +
-      (∑ y0, b2 y0) * (512 * 16 * 167) * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) := by
+      (∑ y0, b2 y0) * (512 * 16 * 255) * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) := by
   let Bad (H : Fin q → Choice) : Prop := St (2 ^ j) t (16 + B) 2 0 H ∧ ¬ F4 (2 ^ j) (Set.range H) ∧
     ¬ opened (2 ^ j) (Set.range H) 2 B ∧ known (2 ^ j) (Set.range H) 2 B
   let P (H : Fin q → Choice) : Prop := Bad H ∧ ∀ y < 8, ¬ full (2 ^ j) (Set.range H) 4 (8 * (B % 8) + y)
@@ -154,8 +154,8 @@ theorem step1 {q B : Nat} (hj : 1 ≤ j) (ht : Zt t) (hB : B % 8 ≠ 0 ∧ B < 1
         by_cases h : r = 0
         · exact .inl ⟨by omega, by omega⟩
         · exact .inr (by omega)
-  have g2 : pb Q' ≤ (512 * 16 * 167 : Nat) * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) := by
-    refine fresh_le (K := 512 * 16 * 167) _ (card_same1 j t) _ _ fun H f hH hf => ?_
+  have g2 : pb Q' ≤ (512 * 16 * 255 : Nat) * pb (fun H : Fin (q + 1) → Choice => St (2 ^ j) t 32 2 1 H) := by
+    refine fresh_le (K := 512 * 16 * 255) _ (card_same1 j t) _ _ fun H f hH hf => ?_
     refine Cv.fill hH (fun r _ d _ hl x hx h => .inl ⟨?_, h.2⟩) (fun r d h => ?_) (fun r _ d _ h => ?_) (fun _ _ _ _ h => h.elim)
     · have := h.1; have := L16 r; omega
     · rcases h with h | h

@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.S2795.PathLink
+import ShrincsGolfCandidate.S2795.PathFin
 import ShrincsGolfCandidate.Match.CodeWPathG
 import ShrincsGolfCandidate.Match.CodeWTB
 import ShrincsGolfCandidate.Match.CodeWTC
@@ -9,7 +9,7 @@ section
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 namespace PWE
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 noncomputable def KA : List (List (List ℕ)) := midKW% 1 160 250
 noncomputable def KB : List (List (List ℕ)) := midKW% 2 160 275
 end PWE
@@ -20,7 +20,7 @@ section
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 namespace PWE
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 theorem lcA : PWL.lawC 1 160 250 28 KA = true := by decide +kernel
 theorem lcB : PWL.lawC 2 160 275 28 KB = true := by decide +kernel
 theorem kcA : P512S.Kchk 28 250 11 KA = true := by decide +kernel
@@ -36,7 +36,7 @@ section
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace PWE
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 set_option linter.unusedSectionVars false
 open Finset
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq force2 force2_eq nth mp mp_eq nth_map cond_ble)
@@ -47,6 +47,9 @@ open P512S (rl rl_congr force3_eq at3 slot slot_pack itU Rep Shape MassK Row8 kd
 open PWS (LawOK Bd rounds_ok scQ scQ_ok law_ok)
 
 /-! ### The last round -/
+def TA : List ℕ := [0, 168142813179061569979378165 * 2 ^ 44 * (2 ^ 250) ^ 18, 6258629447385320653836667344 * 2 ^ 44 * (2 ^ 250) ^ 6, 16078049405160310022435926995 * 2 ^ 44 * (2 ^ 250) ^ 4, 24710418230296536879523280542 * 2 ^ 44 * (2 ^ 250) ^ 3, 31855910017097778057862153805 * 2 ^ 44 * (2 ^ 250) ^ 2, 37709665243743664358506259124 * 2 ^ 44 * (2 ^ 250) ^ 2, 42507069621522301494280821703 * 2 ^ 44 * (2 ^ 250) ^ 2, 2 ^ 140]
+def TB : List ℕ := [0, 387029493251036861845116 * 2 ^ 69 * (2 ^ 275) ^ 18, 786458322681886704217937150 * 2 ^ 69 * (2 ^ 275) ^ 6, 4263273188037109229352254649 * 2 ^ 69 * (2 ^ 275) ^ 4, 9236761553602423872909294589 * 2 ^ 69 * (2 ^ 275) ^ 3, 14625296209732856867048377383 * 2 ^ 69 * (2 ^ 275) ^ 2, 19851040327592429866001158913 * 2 ^ 69 * (2 ^ 275) ^ 2, 24662278025350511044313414602 * 2 ^ 69 * (2 ^ 275) ^ 2, 2 ^ 165]
+theorem lastT : ∀ a : Fin 8, nth 0 PWL.lu a.val * 2 ^ 44 ≤ slot 250 (nth 0 TA a.val) (ls a.val) ∧ nth 0 PWL.lv a.val * 2 ^ 69 ≤ slot 275 (nth 0 TB a.val) (ls a.val) := by decide +kernel
 noncomputable def mA : Mo2 := ⟨0, 250, 288, 146, 140, KA, TA, PWL.r1⟩
 noncomputable def mB : Mo2 := ⟨1, 275, 313, 171, 165, KB, TB, PWL.r2⟩
 structure MOK (μ : Mo2) : Prop where
@@ -67,7 +70,7 @@ structure MOK (μ : Mo2) : Prop where
 
 section
 open P512S (Owner clA sA)
-open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le bN cA cH cL cL_eq cL_real cS ckT cka cnt cnt_A cnt_H cnt_S conv covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok own ownT ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14
+open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le bN cA cH cL cL_eq cL_real cS ckT cka cnt cnt_A cnt_H cnt_S conv covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok own ownT ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck
 open PWL
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg)
 attribute [local instance 10] Classical.propDecidable
@@ -189,8 +192,7 @@ section
 `rs r`: share of the words of round `r` that the signatures `H` cover, for a target with owner `o` and leaf `l`. `pathCov_eq`: `pathCov` is the product of the rounds. -/
 set_option maxRecDepth 100000
 namespace PWF
-open P512F hiding Cn Dt W0 W0_bij W0_dg W0_inj W1 W1_bij W1_dg W1_inj W2 W2_bij W2_dg W2_inj X0_real card_tape cn16 cn8 dat dat_bij de dw endO end_real lf16 lf8 lf8_val load_end mid_r mom_real own1 own2 own2' own_step pT pT_leaf pT_owner path3 pathCov_eq path_of pre_real rL14 rs rs0 rs1 rs2 scH tp tpP tp_inj um_dat v16 wd0 wd1 wd2
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cn8 cv_ok ind_all ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok own1 ownT r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cn8 cv_ok ind_all ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok own1 ownT r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 open PWE
 set_option linter.unusedSectionVars false
 open Finset
@@ -203,24 +205,24 @@ open P512L (ownT ownT_inj)
 open PWL (ownT_child)
 
 /-! ### Words -/
-def W0 (k : Fin 173) : Om0 := ⟨(Fin.ofNat 5 (dgt 0 k 0), Fin.ofNat 7 (dgt 0 k 1), Fin.ofNat 9 (dgt 0 k 2), Fin.ofNat 9 (dgt 0 k 3)), by revert k; decide +kernel⟩
-def W1 (k : Fin 167) : Om1 := ⟨(Fin.ofNat 7 (dgt 1 k 0), Fin.ofNat 8 (dgt 1 k 1), Fin.ofNat 8 (dgt 1 k 2), Fin.ofNat 5 (dgt 1 k 3)), by revert k; decide +kernel⟩
+def W0 (k : Fin 255) : Om0 := k
+def W1 (k : Fin 255) : Om1 := k
 def W2 (k : Fin 255) : Wd := k
 theorem W0_dg : ∀ k j, dg0 (W0 k) j = dgt 0 k j := by decide +kernel
 theorem W1_dg : ∀ k j, dg1 (W1 k) j = dgt 1 k j := by decide +kernel
 theorem W2_dg : ∀ k j, dig (W2 k) j = dgt 2 k j := by decide +kernel
-theorem W0_inj : Function.Injective W0 := by decide +kernel
-theorem W1_inj : Function.Injective W1 := by decide +kernel
+theorem W0_inj : Function.Injective W0 := fun _ _ h => h
+theorem W1_inj : Function.Injective W1 := fun _ _ h => h
 theorem W2_inj : Function.Injective W2 := fun _ _ h => h
-theorem W0_bij : Function.Bijective W0 := (Fintype.bijective_iff_injective_and_card _).mpr ⟨W0_inj, by rw [card0, Fintype.card_fin]⟩
-theorem W1_bij : Function.Bijective W1 := (Fintype.bijective_iff_injective_and_card _).mpr ⟨W1_inj, by rw [card1, Fintype.card_fin]⟩
+theorem W0_bij : Function.Bijective W0 := Function.bijective_id
+theorem W1_bij : Function.Bijective W1 := Function.bijective_id
 theorem W2_bij : Function.Bijective W2 := Function.bijective_id
 theorem mid_r {r : ℕ} (h : 2 ≤ r) (h' : r < 14) : roundL r = 3 ∧ roundN r = 255 ∧ ∀ k d, dgt r k d = dgt 2 k d := by
-  have c : ShrincsGolfCandidate.CodeW.caps r = ShrincsGolfCandidate.CodeW.caps 2 ∧ ShrincsGolfCandidate.CodeW.roundE r = ShrincsGolfCandidate.CodeW.roundE 2 := by
-    unfold ShrincsGolfCandidate.CodeW.caps ShrincsGolfCandidate.CodeW.roundE
-    simp only [if_neg (show ¬ r = 0 by omega), if_neg (show ¬ r = 1 by omega), if_neg (show ¬ r < 2 by omega), if_pos h']; exact ⟨rfl, rfl⟩
-  refine ⟨by unfold roundL; rw [if_neg (by omega), if_pos h'], by unfold roundN; rw [if_neg (by omega), if_neg (by omega), if_pos h'], fun k d => ?_⟩
-  unfold dgt digitsOf ShrincsGolfCandidate.CodeW.words; rw [if_pos ⟨h, h'⟩, if_pos (by decide), c.1, c.2]
+  have c : ShrincsGolfCandidate.CodeW.caps r = ShrincsGolfCandidate.CodeW.caps 2 ∧ ShrincsGolfCandidate.CodeW.roundE r = ShrincsGolfCandidate.CodeW.roundE 2 ∧ ShrincsGolfCandidate.CodeW.roundWt r = ShrincsGolfCandidate.CodeW.roundWt 2 := by
+    unfold ShrincsGolfCandidate.CodeW.caps ShrincsGolfCandidate.CodeW.roundE ShrincsGolfCandidate.CodeW.roundWt
+    simp only [if_neg (show ¬ r = 0 by omega), if_neg (show ¬ r = 1 by omega), if_neg (show ¬ r < 2 by omega), if_pos h']; exact ⟨rfl, rfl, rfl⟩
+  refine ⟨by unfold roundL; rw [if_neg (by omega), if_pos h'], rfl, fun k d => ?_⟩
+  unfold dgt digitsOf ShrincsGolfCandidate.CodeW.words; rw [c.1, c.2.1, c.2.2]
 
 section
 attribute [local instance 10] Classical.propDecidable
@@ -293,6 +295,13 @@ theorem cn8 (p : I → ℕ) (o : ℕ) (hp : ∀ i, p i < 512) (ho : o < 512) (l 
 
 /-- Real covered share of round `r < 14`. -/
 noncomputable def rs (U : ℕ) (H : I → Choice) (o l r : ℕ) : ℚ := umean (Fin (roundN r)) fun k => if Cn (roundL r) o l (fun i => owner U (H i) r) (fun i => (H i).leaf r) (fun i d => (H i).digit r d) (dgt r k.val) then 1 else 0
+theorem um_bij {A B : Type} [Fintype A] [Fintype B] {f : A → B} (hf : Function.Bijective f) (g : B → ℚ) : umean B g = umean A fun a => g (f a) := (umean_equiv (Equiv.ofBijective f hf) g).symm
+theorem um_pi {n : ℕ} (A : Fin n → Type) [∀ r, Fintype (A r)] (f : ∀ r, A r → ℚ) : umean (∀ r, A r) (fun w => ∏ r, f r (w r)) = ∏ r, umean (A r) (f r) := by
+  unfold umean; rw [← Fintype.prod_sum, Fintype.card_pi, Nat.cast_prod, prod_div_distrib]
+theorem ind_all {n : ℕ} (P : Fin n → Prop) : (if ∀ r, P r then (1 : ℚ) else 0) = ∏ r, if P r then 1 else 0 := by
+  by_cases h : ∀ r, P r
+  · rw [if_pos h]; exact (prod_eq_one fun r _ => if_pos (h r)).symm
+  · rw [if_neg h]; obtain ⟨r, hr⟩ := not_forall.mp h; exact (prod_eq_zero (mem_univ r) (if_neg hr)).symm
 
 /-- Leaf and word of a signature in round 0, in round 1, in a middle round. -/
 def lf16 (c : Choice) (r : ℕ) : L16 := Fin.ofNat 16 (c.leaf r)
@@ -360,7 +369,7 @@ theorem pathCov_eq {U : ℕ} [NeZero U] (H : I → Choice) (p : ShrincsGolfCandi
       · have := h ⟨r, by omega⟩; rwa [if_pos hr] at this
       · have := h 14; rwa [if_neg (by decide)] at this
   set G : Fin 4 → (r : Fin 15) → Fin (roundN r) → ℚ := fun l r k => if (if r.val < 14 then Cn (roundL r) (owner U (pT p) r) ((pT p).leaf r) (fun i => owner U (H i) r) (fun i => (H i).leaf r) (fun i d => (H i).digit r d) (dgt r k.val) else
-      ∀ d < 3, ∃ i, ownT (owner U (H i) 14) = ownT (owner U (pT p) 14) ∧ PWL.meetL d (l, Fin.ofNat 143 k.val) (PWL.lst (H i))) then 1 else 0 with hG
+      ∀ d < 3, ∃ i, ownT (owner U (H i) 14) = ownT (owner U (pT p) 14) ∧ PWL.meetL d (l, Fin.ofNat 255 k.val) (PWL.lst (H i))) then 1 else 0 with hG
   have e1 : ∀ l (w : (r : Fin 15) → Fin (roundN r)), (if coveredD U (Set.range H) (ofPath p l w) then (1 : ℚ) else 0) = ∏ r, G l r (w r) := fun l w => by
     rw [if_congr (c l w) rfl rfl, ind_all]
     refine prod_congr rfl fun r _ => ?_
@@ -368,7 +377,7 @@ theorem pathCov_eq {U : ℕ} [NeZero U] (H : I → Choice) (p : ShrincsGolfCandi
     by_cases hr : r.val < 14
     · simp only [hr, if_true]
     · obtain rfl : r = 14 := Fin.ext (by have := r.isLt; change r.val = 14; omega)
-      have l2 : PWL.lst (ofPath p l w) = (l, Fin.ofNat 143 (w 14).val) := Prod.ext (Fin.ext (Nat.mod_eq_of_lt l.isLt)) (Fin.ext (Nat.mod_eq_of_lt (w 14).isLt).symm)
+      have l2 : PWL.lst (ofPath p l w) = (l, Fin.ofNat 255 (w 14).val) := Prod.ext (Fin.ext (Nat.mod_eq_of_lt l.isLt)) (Fin.ext (Nat.mod_eq_of_lt (w 14).isLt).symm)
       have h14 : ¬ (14 : Fin 15).val < 14 := by decide
       simp only [h14, if_false]
       refine if_congr ?_ rfl rfl
@@ -393,7 +402,7 @@ theorem pathCov_eq {U : ℕ} [NeZero U] (H : I → Choice) (p : ShrincsGolfCandi
   have h14 : ¬ (Fin.last 14).val < 14 := by decide
   simp only [hG, h14, if_false]
   refine umean_congr fun k => ?_
-  have : Fin.ofNat 143 k.val = k := Fin.ext (Nat.mod_eq_of_lt k.isLt)
+  have : Fin.ofNat 255 k.val = k := Fin.ext (Nat.mod_eq_of_lt k.isLt)
   rw [this]; congr
 end
 end PWF
@@ -405,7 +414,7 @@ section
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000
 namespace PWE
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 open Finset
 open PWS (scQ)
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 nth mp)
@@ -455,9 +464,8 @@ section
 /-! # From the model to `PathLe` (`PathLink.lean`) -/
 set_option maxRecDepth 100000
 namespace PWF
-open P512F hiding Cn Dt W0 W0_bij W0_dg W0_inj W1 W1_bij W1_dg W1_inj W2 W2_bij W2_dg W2_inj X0_real card_tape cn16 cn8 dat dat_bij de dw endO end_real lf16 lf8 lf8_val load_end mid_r mom_real own1 own2 own2' own_step pT pT_leaf pT_owner path3 pathCov_eq path_of pre_real rL14 rs rs0 rs1 rs2 scH tp tpP tp_inj um_dat v16 wd0 wd1 wd2
 set_option linter.unusedSectionVars false
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cn8 cv_ok ind_all ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok own1 ownT r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok
+open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cn8 cv_ok ind_all ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok own1 ownT r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 open PWE
 open Finset
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_congr umean_mul_right umean_mul_left umean_nonneg umean_prod umean_equiv)
@@ -466,8 +474,8 @@ open ShrincsGolfCandidate.CodeW (Choice owner roundL roundN child pathCov ofPath
 open ShrincsGolfCandidate.CodeW.Mean (dgt owner_lt leaf_lt owner_succ leaf_eq digit_eq)
 open P512S (Owner Leaf clA shift sA)
 open PWS (Wd Tape pre load frc scQ instTape)
-open P512L (ownT ownT_inj SigL)
-open PWL (ownT_child cL lst)
+open P512L (ownT ownT_inj)
+open PWL (ownT_child SigL cL lst)
 
 section
 attribute [local instance 10] Classical.propDecidable
@@ -484,6 +492,9 @@ def tpP : (k r : ℕ) → Choice → P512S.Pth k
 def endO : (k : ℕ) → Owner → Tape k → Owner
   | 0, o, _ => o
   | k + 1, o, h => endO k (shift o h.1.1) h.2
+def endP : (k : ℕ) → Owner → P512S.Pth k → Owner
+  | 0, o, _ => o
+  | k + 1, o, l => endP k (shift o l.1) l.2
 theorem load_end : ∀ (k : ℕ) (p : I → Owner) (t : Owner) (l : P512S.Pth k) (h : I → Tape k), load k p t l h = (clA (fun i => endO k (p i) (h i)) (endP k t l)).card
   | 0, _, _, _, _ => rfl
   | k + 1, p, t, l, h => load_end k (fun i => shift (p i) (h i).1.1) (shift t l.1) l.2 fun i => (h i).2
@@ -508,6 +519,16 @@ theorem pre_real {U : ℕ} (hU : U = 16 ∨ U = 32 ∨ U = 64) (H : I → Choice
     exact congrArg _ (prod_congr rfl fun j _ => by rw [show r + 1 + j = r + (j + 1) by omega])
 
 /-! ### A choice as model data -/
+structure Cs (U m ng g : ℕ) : Prop where
+  u : U = 16 ∨ U = 32 ∨ U = 64
+  e : (m = 4 ∧ ng = 16 ∧ g = 1 ∧ U = 16) ∨ (m = 2 ∧ ng = 32 ∧ g = 1 ∧ U = 32) ∨ (m = 1 ∧ ng = 32 ∧ g = 2 ∧ U = 64)
+theorem Cs.lt {U m ng g : ℕ} (h : Cs U m ng g) (x : ℕ) : x % U % 32 < ng ∧ x % U / 32 < g ∧ (x < 64 → x / U < m) := by
+  rcases h.e with ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl⟩ <;> omega
+theorem c16 : Cs 16 4 16 1 := ⟨Or.inl rfl, Or.inl ⟨rfl, rfl, rfl, rfl⟩⟩
+theorem c32 : Cs 32 2 32 1 := ⟨Or.inr (Or.inl rfl), Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩)⟩
+theorem c64 : Cs 64 1 32 2 := ⟨Or.inr (Or.inr rfl), Or.inr (Or.inr ⟨rfl, rfl, rfl, rfl⟩)⟩
+theorem um_fp {A B : Type} [Fintype A] [Fintype B] (F : (I → A × B) → ℚ) : umean (I → A × B) F = umean (I → A) fun a => umean (I → B) fun b => F fun i => (a i, b i) := by
+  rw [← umean_equiv (funProdEquiv I A B).symm, umean_prod]; rfl
 variable {U m ng g k : ℕ}
 abbrev Dt (ng g k : ℕ) : Type := Fin ng × L16 × (Fin g × Om0) × ((L16 × Om1) × Tape k) × SigL
 def dw (h : Cs U m ng g) (c : Choice) : Fin ng := ⟨c.u.val % U % 32, (h.lt _).1⟩
@@ -555,8 +576,8 @@ theorem dat_bij (h : Cs U m ng g) (hk : 2 + k = 14) : Function.Bijective fun c :
     obtain ⟨u', l', w'⟩ := c'
     simp only [Choice.mk.injEq]
     exact ⟨Fin.ext hu, funext fun r => (lf r).1, funext fun r => (lf r).2⟩
-  · have c : Fintype.card (Fin m × Dt ng g k) = m * (ng * (16 * ((g * 173) * (((16 * 167) * 2040 ^ k) * (4 * 143))))) := by
-      rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, card_tape k, card0, card1]
+  · have c : Fintype.card (Fin m × Dt ng g k) = m * (ng * (16 * ((g * 255) * (((16 * 255) * 2040 ^ k) * (4 * 255))))) := by
+      rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, card_tape k, card0]
       simp only [Fintype.card_prod, Fintype.card_fin]
     obtain rfl : k = 12 := by omega
     rw [card_choice, c]

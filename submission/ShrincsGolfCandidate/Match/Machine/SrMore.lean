@@ -163,7 +163,7 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
   -- ms_pair
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callB hb 164 573 0x664000ef#32 _ rfl rfl (by decide) s hpc
   obtain ⟨s2, ⟨k2, y2, l2, l2', r2⟩, x10, x11, q2, g2, m2⟩ := pair_spec hb hT s1 i st p q q1 (by omega) h2 ((g1 _ (by decide)).trans hat.2.1) ((m1 _).trans h.wst) (Z.WaitAt.same m1 h.wait)
-  rw [ra1, hb.search.even] at q2
+  rw [ra1, adEven hb.search] at q2
   have G2 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s s2 := g1.trans g2 (by decide) (by decide)
   have M2 : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   -- ms_next_pair
@@ -188,11 +188,11 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
   refine Amt.steps (k1 := 45) (K := 72) big (by omega) (by omega) ?_
   refine Amt.bind H (by decide) ?_
   rintro t a k' m hk' ⟨hm, pt, b10, b11, _, gt, mt⟩
-  rw [ra5, hb.search.even] at pt
+  rw [ra5, adEven hb.search] at pt
   have Mt : ∀ a < MEMORY_BYTES, ¬ ((0x1000 ≤ a ∧ a < 0x1060) ∨ (T.F + 120 ≤ a ∧ a < T.F + 128)) → t.getMem (BitVec.ofNat 64 a) = s5.getMem (BitVec.ofNat 64 a) := fun a ha h =>
     outB mt ha (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)
   obtain ⟨t', ⟨k7, y7, l7, l7', r7⟩, q7, ra7, c12, g7, m7⟩ := next_end hb hT t _ pt ((gt _ (by decide)).trans E5.sp) ((Mt _ (by omega) (by omega)).trans f2)
-  rw [ra4, hb.search.even] at q7
+  rw [ra4, adEven hb.search] at q7
   -- ms_append
   obtain ⟨u, r8, q8, ra8, g8, m8⟩ := callB hb 166 420 0x3f8000ef#32 _ rfl rfl (by decide) t' q7
   have Gu : RegsPreserved ([.x1, .x28, .x29] ++ hCl) s u := fun r hr => by
@@ -213,7 +213,7 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
     ((g8 _ (by decide)).trans ((g7 _ (by decide)).trans b10)) ((g8 _ (by decide)).trans ((g7 _ (by decide)).trans b11)) (merkle_hiBit_zero (inMerkle_merkleNodeOf a))
     ((g8 _ (by decide)).trans (c12.trans ((Mt _ (by omega) (by omega)).trans f1))) (by dsimp only; omega) (by dsimp only; omega)
   obtain ⟨q9, g9, m9⟩ := R9
-  rw [ra8, hb.search.even] at q9
+  rw [ra8, adEven hb.search] at q9
   obtain ⟨w, z1, m10⟩ := u167 hb.search v q9
   refine (Amt.steps (k1 := 22) (K := 0) (((r7.trans r8).trans r9).trans z1.run) (by omega) (by omega) (Amt.pure ?_)).mono (by omega) fun _ _ _ _ _ h => h
   have Gw : RegsPreserved ([Reg.x1, .x28, .x29, .x13, .x25] ++ hCl) s w := fun r hr => by
@@ -289,7 +289,7 @@ theorem read_core (hb : SrAt image b) (hT : TabOK T) {i rd st j rg : Nat} {es E 
     · rw [g2 _ (by decide), y9, hat.1.2, row_kid (by omega) m1]; exact ad8 _ 64
   obtain ⟨t, ⟨k3, l3, a3, b3, r3⟩, A3, K3, U3, D3, -, w3, W3, p3, g3, m3⟩ := read_specB hb hT s2 i _ _ st j rg es.length E G q2 E2 (by omega) h2 rfl rfl A2 ((G2 _ (by decide)).trans x10)
     ((M2 _).trans node.cnt) ((M2 _).trans wst) (kc.frM hT nc fun _ _ _ => M2 _) hj (kd.frM hT nd fun _ _ _ => M2 _)
-  rw [ra2, hb.search.even] at p3
+  rw [ra2, adEven hb.search] at p3
   obtain ⟨u, z, m4⟩ := u163 hb.search t p3
   have kr := kc.room
   have keep : ∀ r, u.getReg r = t.getReg r := fun r => z.regs r List.not_mem_nil

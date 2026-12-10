@@ -310,11 +310,11 @@ def PRE_BL : Nat := htL 0 * (htW 0 - 1) + 7
 then `bgs_sign`. -/
 def Pre0Spec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
-    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 320 → (s.getReg .x2).toNat ≤ RO_MS →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 384 → (s.getReg .x2).toNat ≤ RO_MS →
     SimRun signImage s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
       (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog),
-        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 320] ∧
+        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 384] ∧
       Cost c (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) (PRE_BL + BG_BL) ∧
       r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InMerkle r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x4700#64 r.1.coefs ∧
       match r.2 with

@@ -225,8 +225,8 @@ def leafO (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp Hash
 /-- `fold_ok`, chains and leaf hash. -/
 theorem leaf_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l tree lf : Nat} {ds : List Nat} (hl : l < 4) (hlf : lf < 1024) (hds : WotsOK l ds) (hF : Fr s0 s)
     (hR : LR s0 l tree lf s) (hD : WDigs s ds (htL l)) (hpc : s.pc = pcv 94) :
-    SimRun verifyImage s (leafO l tree lf ds fun c => p.chainLike (1 + htChainOff l + c)) 12733 (fun t o c =>
-      RegsPreserved lfClob s t ∧ MemEqOutside chRng s t ∧ Cost c 12733 (htV l + 2) ∧
+    SimRun verifyImage s (leafO l tree lf ds fun c => p.chainLike (1 + htChainOff l + c)) 12740 (fun t o c =>
+      RegsPreserved lfClob s t ∧ MemEqOutside chRng s t ∧ Cost c 12740 (htV l + 2) ∧
       match o with
       | none => t.pc = 0x1124#64
       | some nd => t.pc = pcv 151 ∧ ∃ raw, nd = merkleNodeOf raw ∧ NodeRegs t .x10 .x11 .x12 nd) := by

@@ -240,11 +240,11 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     cases J p.authTopRem carry <;> rfl
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 257954 254953 Done := by
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 258954 255953 Done := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
   set s := initialState vfSub .verify (msg, pk, sig)
   obtain ⟨u, hst0, hu1, hux1, hux2, hro, hmt, hlo, -⟩ := Rodec.vf_rodec s h1 h2 h6
-  refine Sim.steps hst0 5076 le_rfl le_rfl (n := 252878) (K := 249877) ?_
+  refine Sim.steps hst0 5076 (by decide) (by decide) (n := 253878) (K := 250877) ?_
   have eqlo : ∀ rs : List (Nat × Nat), (rs.all fun r => decide (r.2 ≤ RO_MT)) = true → EqOn rs s u := fun rs hrs a ⟨r, hr, _, h2'⟩ =>
     hlo a (by have := of_decide_eq_true (List.all_eq_true.mp hrs r hr); omega)
   have fu : Fr pk u := ⟨hux2, hro, ⟨(hlo _ (by decide)).trans h3.1, (hlo _ (by decide)).trans h3.2⟩,
@@ -253,7 +253,7 @@ theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) 
   have h5' : readBuffer u 80 S_BYTES = sig := (raw_keep (eqlo rawR (by decide))).trans h5
   have h7' : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_MT → u.getMem a = 0 := fun a h h' => (hlo a h').trans (h7 a h h')
   obtain ⟨t, k, c, hk, hc, hst, g4⟩ := UN u sig hu1 fu.ro h5' (fu.ok (by decide)) fu.hi
-  refine Sim.steps hst 65000 hk hc (n := 187878) (K := 184877) ?_
+  refine Sim.steps hst 66000 hk hc (n := 187878) (K := 184877) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>

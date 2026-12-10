@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.WotsDp
+import ShrincsGolfCandidate.Match.Machine.WotsDpV
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
@@ -25,15 +26,15 @@ set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1f30 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1f28 + 4 * i)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 235) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 235 := by decide +kernel
+theorem code_sl (i n : Nat) (h : i + n ≤ 227) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 227 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1f30 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1f28 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 235) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 227) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/

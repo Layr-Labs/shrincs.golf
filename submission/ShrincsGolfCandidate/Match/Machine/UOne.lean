@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.WotsDp
+import ShrincsGolfCandidate.Match.Machine.WotsDpV
 
 /-! # 2,762: one offer (`u_offer`, `u_word`, `u_const`) is proved: `oneSpec_SG` -/
 
@@ -234,7 +235,7 @@ abbrev uoC (i n : Nat) : List (BitVec 32) := (CODE_u_offer.drop i).take n
 abbrev uwP (i : Nat) : Word := SG_PC_u_word + BitVec.ofNat 64 (4 * i)
 abbrev uwC (i n : Nat) : List (BitVec 32) := (CODE_u_word.drop i).take n
 /-- `u_fail`. -/
-abbrev ufP : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * 7)
+abbrev ufP : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * 6)
 
 theorem uo_steps (i n : Nat) {r : Result} (h : symRun {} (uoC i n) (uoP i) 60 = some r) (hin : i + n ≤ CODE_u_offer.length) (s : MachineState)
     (hpc : s.pc = uoP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) := symRun_sound h (CodeAt.sub codeAt_SG_u_offer i n hin) s hpc ho
@@ -545,7 +546,7 @@ theorem ucnt_loop (w1 : Nat) (hw : w1 < 2 ^ 64) (v : List Nat) (hv : v.length �
     simp only [beq_iff_eq]; congr 1; omega
 
 /-- What `unrank_wots` does in the sign program (`unrankWots_spec` at `wotsAt_SG`). -/
-def UnrankSG : Prop := ∀ (s : MachineState), s.pc = SG_PC_divmod_128_64 + WOTS_unrank_wots → ∀ (l rk : Nat) (m : Word),
+def UnrankSG : Prop := ∀ (s : MachineState), s.pc = SG_PC_divmod_128_64 + WOTS_VF_unrank_wots → ∀ (l rk : Nat) (m : Word),
     l < 4 → rk < N_HTX l → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES → DpInMem s (dpA l) (htW l) (htV l) → StackOK s 48 →
     s.getReg .x10 = m → s.getReg .x11 = BitVec.ofNat 64 rk → s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64) →
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l)
@@ -565,7 +566,7 @@ theorem wA_run (s : MachineState) (hpc : s.pc = uwP 0) (F : Nat) (h2 : s.getReg 
   · simp only [Result.obligs, wA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h2, e, av (n := F + 136) (by omega) (by omega), and_true]
   · rw [← e, ← h2]; rfl
 
-theorem wB_run (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_divmod_128_64 + WOTS_unrank_wots ∧
+theorem wB_run (s : MachineState) (hpc : s.pc = uwP 1) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) : ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_divmod_128_64 + WOTS_VF_unrank_wots ∧
     t.getReg .x1 = uwP 5 ∧ t.getReg .x10 = ub s 104 ∧ t.getReg .x11 = s.getReg .x28 ∧ t.getReg .x12 = s.getReg .x29 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, uw_steps 1 4 wB (by decide) s hpc ?_, by simp only [Result.toState_pc, wB.res, E.eval]; decide, by simp only [Result.toState_getReg, wB.res, RegFile.get, E.eval]; decide, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · simp only [Result.obligs, wB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h27]; decide
@@ -878,6 +879,6 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
 
 /-- **One offer** in the sign program. -/
 theorem oneSpec_SG : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP :=
-  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
+  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWotsV_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

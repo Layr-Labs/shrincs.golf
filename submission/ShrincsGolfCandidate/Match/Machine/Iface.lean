@@ -19,7 +19,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 /-- `unpack_sig`. The signature itself (bytes 80 to 2845) is not changed. A rejected one ends at the failing exit of `vf_start`. -/
 def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO →
-    ∃ t k cyc, k ≤ 65000 ∧ cyc ≤ 65000 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 54500 ∧ cyc ≤ 54500 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
       | none => t.pc = 0x1124#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p

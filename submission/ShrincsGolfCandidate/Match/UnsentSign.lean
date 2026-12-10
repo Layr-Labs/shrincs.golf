@@ -263,6 +263,8 @@ theorem eval_attempt (hZ : Zero0 w pa pm raw base) (r : RVal) (g : GoodDigest) :
   rw [R, failAt_eq, M]
   split_ifs <;> rfl
 
+attribute [local irreducible] decodeHMsg decodeHMsgTarget encodeSig in
+set_option maxRecDepth 4000 in
 /-- **The loop** returns the signature of the first usable digest. -/
 theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : Sig) : ∀ fuel trial rej b3 b2,
     (∀ p : HTPos, p.lf3.val ∈ b3 → wordsOf w.sr raw (wotsLeafAt 3 p) = none) → (∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ b2 → wordsOf w.sr raw (wotsLeafAt 2 p) = none) →
@@ -270,7 +272,7 @@ theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : S
     ∃ i g, trial ≤ i ∧ i < trial + fuel ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 i) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
       s = sigOf w (wordsOf w.sr raw) (rAt r0 i) g ∧
       ∀ j, trial ≤ j → j < i → ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos
-  | 0, _, _, _, _, _, _, h => by cases h
+  | 0, _, _, _, _, _, _, h => by rw [signLoopM, evalWithAnswerFn_pure] at h; cases h
   | fuel + 1, trial, rej, b3, b2, h3, h2, h => by
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_hMsg, carry_top] at h
     have next : ∀ rej' b3' b2', (∀ p : HTPos, p.lf3.val ∈ b3' → wordsOf w.sr raw (wotsLeafAt 3 p) = none) →

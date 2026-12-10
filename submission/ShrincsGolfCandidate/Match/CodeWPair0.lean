@@ -16,10 +16,17 @@ namespace PairLitW
 open Lean
 
 /-- Weight of a word. -/
-def wgt (a b c : Nat) : Nat :=
-  let d (x m : Nat) : Nat := (x - m) + (m - x)
-  let y := 9 * d a 4 ^ 2 + 9 * d b 4 ^ 2 + 16 * d c 3 ^ 2
-  if y ≤ 84 then 4 else if y ≤ 180 then 5 else if y ≤ 260 then 6 else if y ≤ 329 then 7 else 8
+def wgtTbl : Array (Array Nat) := #[
+  #[0, 0, 0, 5, 5, 5, 5, 6, 8],
+  #[0, 0, 7, 5, 5, 5, 5, 7, 9],
+  #[0, 7, 6, 4, 4, 5, 5, 7, 0],
+  #[6, 6, 4, 4, 4, 5, 6, 0, 0],
+  #[6, 5, 4, 4, 4, 5, 0, 0, 0],
+  #[5, 5, 5, 4, 5, 0, 0, 0, 0],
+  #[6, 5, 5, 5, 0, 0, 0, 0, 0],
+  #[6, 6, 6, 0, 0, 0, 0, 0, 0],
+  #[7, 7, 0, 0, 0, 0, 0, 0, 0]]
+def wgt (a b _ : Nat) : Nat := (wgtTbl.getD a #[]).getD b 0
 def gt {α : Type} [Inhabited α] (a : Array α) (i : Nat) : α := a.getD i default
 def wds : Array (Array Nat) := Id.run do
   let mut r := #[]

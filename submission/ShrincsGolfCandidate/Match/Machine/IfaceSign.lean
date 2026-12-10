@@ -391,7 +391,7 @@ theorem hs_need : 62 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000
 /-- One attempt with its hash calls: `hs_pre0` with `bgs_sign` and its offers, `ht_sign`. -/
 def SG_TRY : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) + 130 * HS_BL + HS_CYC + 2000
 /-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42350 + 80000 + 5000
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 5000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 /-- Room: 31 more own cycles per offer would still fit (`PC` up to 131 with these budgets), 32 would not. -/
 theorem sg_room : 2 ^ 26 * 260 + 26 * (SG_TRY + 31 * (mTop 0 + mTop 1 + mTop 2 + mTop 4)) + SG_ONCE < CYCLE_LIMIT ∧

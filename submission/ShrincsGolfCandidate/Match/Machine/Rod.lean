@@ -59,6 +59,24 @@ theorem leb_data : BootAt (RodInit.dataSt 0xfffe10 bootData) := by
   have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffe10) bootData (by decide) (by rw [vf_len]; decide) i (by rw [vf_len]; omega)
   rw [bv_ofNat_add] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [vf_len]; omega), Option.getD_some]
+theorem vfQ_len : bootDataQ.length = 400 := by decide +kernel
+/-- The packed tables and the two streams of the verifier, at `dataBase = 0xfffe70`. -/
+def BootAtQ (s : MachineState) : Prop := ∀ i < 400, s.getByte (BitVec.ofNat 64 (0xfffe70 + i)) = bootDataQ.getD i 0#8
+
+theorem BootAtQ.of_getMem_eq {s t : MachineState} (h : BootAtQ s) (heq : ∀ a : Word, 0xfffe70 ≤ a.toNat → t.getMem a = s.getMem a) : BootAtQ t := by
+  intro i hi
+  rw [← h i hi]; unfold MachineState.getByte; rw [heq]
+  rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+
+theorem leb_dataQ : BootAtQ (RodInit.dataSt 0xfffe70 bootDataQ) := by
+  intro i hi
+  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffe70) bootDataQ (by decide) (by rw [vfQ_len]; decide) i (by rw [vfQ_len]; omega)
+  rw [bv_ofNat_add] at h
+  rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [vfQ_len]; omega), Option.getD_some]
+
+/-- The two streams of `vfDataQ`, behind the 24 bytes of `mtPacked`. -/
+def LebAtQ (s : MachineState) : Prop := ∀ i < 376, s.getByte (BitVec.ofNat 64 (0xfffe88 + i)) = vfDataQ.getD i 0#8
+
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
     ((((RodInit.dataSt 0xfffe10 bootData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords

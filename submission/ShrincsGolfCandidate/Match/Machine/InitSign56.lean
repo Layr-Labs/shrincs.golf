@@ -8,90 +8,190 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
-def program : List (BitVec 32) := [
+
+/-! The first 48 bytes of `sgData` (`msParams[0..48)`) are written below the data file by three pieces of code, each
+ending with a jump to the next: `progA` (in `ht_sign`) moves `sp` down by 48 and writes dwords 0, 1, 2 and 5,
+`progB` (in `open_pad`) writes dword 3 and loads the low word of dword 4, `progC` (in `sg_mt_pad`) writes dword 4 and
+jumps to the table generator. -/
+
+def progA : List (BitVec 32) := [
   0xfd010113#32, 0x8b0802b7#32, 0x10028293#32, 0x00512023#32, 0x000922b7#32, 0xf7628293#32, 0x00512223#32, 0x31fb62b7#32, 0x6cb28293#32, 0x00512423#32, 0x0f7922b7#32, 0xada28293#32,
-  0x00512623#32, 0x062712b7#32, 0x97828293#32, 0x00512823#32, 0x01f002b7#32, 0x0b328293#32, 0x00512a23#32, 0x204992b7#32, 0xb0928293#32, 0x00512c23#32, 0x68fb02b7#32, 0x00928293#32,
-  0x00512e23#32, 0x1baa32b7#32, 0x32b28293#32, 0x02512023#32, 0x07a712b7#32, 0x01928293#32, 0x02512223#32, 0x059702b7#32, 0x60728293#32, 0x02512423#32, 0x33310293#32, 0x02512623#32,
-  0x866442b7#32, 0x06828293#32, 0x26512c23#32, 0x876442b7#32, 0x05828293#32, 0x26512e23#32, 0xb1dfe06f#32]
+  0x00512623#32, 0x062712b7#32, 0x97828293#32, 0x00512823#32, 0x01f002b7#32, 0x0b328293#32, 0x00512a23#32, 0x059702b7#32, 0x60728293#32, 0x02512423#32, 0x2d310293#32, 0x02512623#32,
+  0xd31ff06f#32]
+def progB : List (BitVec 32) := [
+  0x204992b7#32, 0xb0928293#32, 0x00512c23#32, 0x68fb02b7#32, 0x00928293#32, 0x00512e23#32, 0x1baa32b7#32, 0x32b28293#32, 0xe15fe06f#32]
+def progC : List (BitVec 32) := [
+  0x02512023#32, 0x07a712b7#32, 0x01928293#32, 0x02512223#32, 0x0100106f#32]
 
-shrincs_block fixup := symRun {} program 0x331c#64 44
+shrincs_block blkA := symRun {} progA 0x331c#64 26
+shrincs_block blkB := symRun {} progB 0x30ac#64 10
+shrincs_block blkC := symRun {} progC 0x1ee0#64 6
 
-private theorem frame (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64)
-    (a : Word) (ha : a.toNat < 0xfffd80 ∨ 0xfffdb0 ≤ a.toNat ∧ a.toNat < 0xfffff8) :
-    (fixup.res.toState s).getMem a = s.getMem a := by
+private theorem frameA (s : MachineState) (sp : s.getReg .x2 = 0xfffe10#64)
+    (a : Word) (ha : a.toNat < 0xfffde0 ∨ 0xfffdf8 ≤ a.toNat ∧ a.toNat < 0xfffe08 ∨ 0xfffe10 ≤ a.toNat) :
+    (blkA.res.toState s).getMem a = s.getMem a := by
   apply Result.toState_getMem_frame
   intro p hp
-  simp only [fixup.res,List.mem_cons,List.not_mem_nil,or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  simp only [blkA.res,List.mem_cons,List.not_mem_nil,or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl <;>
     simp only [Addr.eval,E.eval,sp] <;> intro eq <;> rw [eq] at ha <;> revert ha <;> decide
 
-private theorem w0 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffd80#64 = 0x91f768b080100#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem frameB (s : MachineState) (sp : s.getReg .x2 = 0xfffde0#64)
+    (a : Word) (ha : a ≠ 0xfffdf8#64) : (blkB.res.toState s).getMem a = s.getMem a := by
+  apply Result.toState_getMem_frame
+  intro p hp
+  simp only [blkB.res, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl
+  simp only [Addr.eval, E.eval, sp]
+  intro eq
+  rw [eq] at ha
+  revert ha
+  decide
 
-private theorem w8 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffd88#64 = 0xf791ada31fb66cb#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem frameC (s : MachineState) (sp : s.getReg .x2 = 0xfffde0#64)
+    (a : Word) (ha : a ≠ 0xfffe00#64) : (blkC.res.toState s).getMem a = s.getMem a := by
+  apply Result.toState_getMem_frame
+  intro p hp
+  simp only [blkC.res, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl
+  simp only [Addr.eval, E.eval, sp]
+  intro eq
+  rw [eq] at ha
+  revert ha
+  decide
 
-private theorem w16 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffd90#64 = 0x1f000b306270978#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem merge01 (old : Word) (a b : BitVec 32) :
+    replaceWord32 (replaceWord32 old 0 a) 1 b = replaceWord32 (replaceWord32 0#64 0 a) 1 b := by
+  unfold replaceWord32
+  dsimp only
+  rw [BitVec.and_or_distrib_right, BitVec.and_or_distrib_right, BitVec.and_assoc, BitVec.and_assoc,
+    show (~~~(0xFFFFFFFF#64 <<< (0 * 32))) &&& (~~~(0xFFFFFFFF#64 <<< (1 * 32))) = 0#64 by decide,
+    BitVec.and_zero, BitVec.and_zero]
 
-private theorem w24 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffd98#64 = 0x68fb000920498b09#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem wA0 (s : MachineState) (sp : s.getReg .x2 = 0xfffe10#64) :
+    (blkA.res.toState s).getMem 0xfffde0#64 = 0x91f768b080100#64 := by
+  have h := Result.toState_getMem_of_read blkA.res s (cfg := {}) (k := ⟨some (.reg .x2), 0xffffffffffffffd0#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0xffffffffffffffd0#64⟩ = 0xfffde0#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  decide
 
-private theorem w32 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffda0#64 = 0x7a710191baa332b#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem wA1 (s : MachineState) (sp : s.getReg .x2 = 0xfffe10#64) :
+    (blkA.res.toState s).getMem 0xfffde8#64 = 0xf791ada31fb66cb#64 := by
+  have h := Result.toState_getMem_of_read blkA.res s (cfg := {}) (k := ⟨some (.reg .x2), 0xffffffffffffffd8#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0xffffffffffffffd8#64⟩ = 0xfffde8#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  decide
 
-private theorem w40 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffda8#64 = 0x10000b305970607#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem wA2 (s : MachineState) (sp : s.getReg .x2 = 0xfffe10#64) :
+    (blkA.res.toState s).getMem 0xfffdf0#64 = 0x1f000b306270978#64 := by
+  have h := Result.toState_getMem_of_read blkA.res s (cfg := {}) (k := ⟨some (.reg .x2), 0xffffffffffffffe0#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0xffffffffffffffe0#64⟩ = 0xfffdf0#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  decide
 
-private theorem w632 (s : MachineState) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    (fixup.res.toState s).getMem 0xfffff8#64 = 0x8764405886644068#64 := by
-  simp only [Result.toState_getMem,fixup.res,memEval,Addr.eval,E.eval,BinOp.eval,sp]
-  simp only [StoreKind.merge, replaceWord32]
-  simp only [BitVec.and_or_distrib_right, BitVec.and_assoc]
-  simp [BitVec.and_zero, BitVec.zero_or]
+private theorem wA5 (s : MachineState) (sp : s.getReg .x2 = 0xfffe10#64) :
+    (blkA.res.toState s).getMem 0xfffe08#64 = 0x10000b305970607#64 := by
+  have h := Result.toState_getMem_of_read blkA.res s (cfg := {}) (k := ⟨some (.reg .x2), 0xfffffffffffffff8#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0xfffffffffffffff8#64⟩ = 0xfffe08#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  rw [sp]
+  decide
 
-theorem run {image : Image} (hc : CodeAt image 0x331c#64 program)
-    (s : MachineState) (hp : s.pc = 0x331c#64) (sp : s.getReg .x2 = 0xfffdb0#64) :
-    ∃ t, Steps image s 43 43 t ∧ t.pc = 0x1ee0#64 ∧ t.getReg .x2 = 0xfffd80#64 ∧
-      t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x5 = 0xffffffff87644058#64 ∧
-      (∀ a : Word, a.toNat < 0xfffd80 ∨ 0xfffdb0 ≤ a.toNat ∧ a.toNat < 0xfffff8 → t.getMem a = s.getMem a) ∧
-      t.getMem 0xfffd80#64 = 0x91f768b080100#64 ∧
-      t.getMem 0xfffd88#64 = 0xf791ada31fb66cb#64 ∧
-      t.getMem 0xfffd90#64 = 0x1f000b306270978#64 ∧
-      t.getMem 0xfffd98#64 = 0x68fb000920498b09#64 ∧
-      t.getMem 0xfffda0#64 = 0x7a710191baa332b#64 ∧
-      t.getMem 0xfffda8#64 = 0x10000b305970607#64 ∧
-      t.getMem 0xfffff8#64 = 0x8764405886644068#64 := by
-  have hob : fixup.res.obligs s := by
-    simp only [Result.obligs, fixup.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp]
-    decide
-  refine ⟨_, symRun_sound fixup hc s hp hob, rfl, ?_, rfl, rfl, frame s sp,
-    w0 s sp, w8 s sp, w16 s sp, w24 s sp, w32 s sp, w40 s sp, w632 s sp⟩
-  change s.getReg .x2 + 0xffffffffffffffd0#64 = _
-  rw [sp]; decide
+private theorem wB (s : MachineState) (sp : s.getReg .x2 = 0xfffde0#64) :
+    (blkB.res.toState s).getMem 0xfffdf8#64 = 0x68fb000920498b09#64 := by
+  have h := Result.toState_getMem_of_read blkB.res s (cfg := {}) (k := ⟨some (.reg .x2), 0x18#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0x18#64⟩ = 0xfffdf8#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  decide
+
+private theorem wC (s : MachineState) (sp : s.getReg .x2 = 0xfffde0#64) (h5 : s.getReg .x5 = 0x1baa332b#64) :
+    (blkC.res.toState s).getMem 0xfffe00#64 = 0x7a710191baa332b#64 := by
+  have h := Result.toState_getMem_of_read blkC.res s (cfg := {}) (k := ⟨some (.reg .x2), 0x20#64⟩) (os := []) rfl trivial
+  have ha : Addr.eval s ⟨some (.reg .x2), 0x20#64⟩ = 0xfffe00#64 := by
+    change s.getReg .x2 + _ = _
+    rw [sp]; decide
+  rw [ha] at h
+  rw [h]
+  change replaceWord32 (replaceWord32 _ 0 _) 1 _ = _
+  rw [merge01]
+  dsimp only [E.eval, BinOp.eval]
+  rw [h5]
+  decide
+
+theorem run {image : Image} (hA : CodeAt image 0x331c#64 progA) (hB : CodeAt image 0x30ac#64 progB)
+    (hC : CodeAt image 0x1ee0#64 progC)
+    (s : MachineState) (hp : s.pc = 0x331c#64) (sp : s.getReg .x2 = 0xfffe10#64) :
+    ∃ t, Steps image s 39 39 t ∧ t.pc = 0x2f00#64 ∧ t.getReg .x2 = 0xfffde0#64 ∧
+      t.getReg .x8 = s.getReg .x8 ∧
+      (∀ a : Word, a.toNat < 0xfffde0 ∨ 0xfffe10 ≤ a.toNat → t.getMem a = s.getMem a) ∧
+      t.getMem 0xfffde0#64 = 0x91f768b080100#64 ∧
+      t.getMem 0xfffde8#64 = 0xf791ada31fb66cb#64 ∧
+      t.getMem 0xfffdf0#64 = 0x1f000b306270978#64 ∧
+      t.getMem 0xfffdf8#64 = 0x68fb000920498b09#64 ∧
+      t.getMem 0xfffe00#64 = 0x7a710191baa332b#64 ∧
+      t.getMem 0xfffe08#64 = 0x10000b305970607#64 := by
+  have sA := symRun_sound blkA hA s hp (by
+    simp only [Result.obligs, blkA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp]
+    decide)
+  let a := blkA.res.toState s
+  have a2 : a.getReg .x2 = 0xfffde0#64 := by
+    change s.getReg .x2 + 0xffffffffffffffd0#64 = _
+    rw [sp]; decide
+  have sB := symRun_sound blkB hB a rfl (by
+    simp only [Result.obligs, blkB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, a2]
+    decide)
+  let b := blkB.res.toState a
+  have b2 : b.getReg .x2 = 0xfffde0#64 := a2
+  have b5 : b.getReg .x5 = 0x1baa332b#64 := by
+    rw [Result.toState_getReg]; rfl
+  have sC := symRun_sound blkC hC b rfl (by
+    simp only [Result.obligs, blkC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, b2]
+    decide)
+  let t := blkC.res.toState b
+  have fB (x : Word) (hx : x ≠ 0xfffdf8#64) (hx' : x ≠ 0xfffe00#64) : t.getMem x = a.getMem x :=
+    (frameC b b2 x hx').trans (frameB a a2 x hx)
+  refine ⟨t, sA.trans (sB.trans sC), rfl, b2, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro x hx
+    have h1 : x ≠ 0xfffdf8#64 := by
+      intro e; have hn : x.toNat = 0xfffdf8 := congrArg BitVec.toNat e; omega
+    have h2 : x ≠ 0xfffe00#64 := by
+      intro e; have hn : x.toNat = 0xfffe00 := congrArg BitVec.toNat e; omega
+    exact (fB x h1 h2).trans (frameA s sp x (by omega))
+  · exact (fB _ (by decide) (by decide)).trans (wA0 s sp)
+  · exact (fB _ (by decide) (by decide)).trans (wA1 s sp)
+  · exact (fB _ (by decide) (by decide)).trans (wA2 s sp)
+  · exact (frameC b b2 _ (by decide)).trans (wB a a2)
+  · exact wC b b2 b5
+  · exact (fB _ (by decide) (by decide)).trans (wA5 s sp)
 
 end ShrincsGolfCandidate.S2769.Machine.InitializeSign

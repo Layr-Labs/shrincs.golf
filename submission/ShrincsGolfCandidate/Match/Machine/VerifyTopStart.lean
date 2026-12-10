@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.Machine.VfBoot
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 
 /-! # The verify program, from its start to `bgs_verify` -/
@@ -277,18 +278,23 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     cases J p.authTopRem carry <;> rfl
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 252479 249478 Done := by
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 259761 256760 Done := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
   set s := initialState vfSub .verify (msg, pk, sig)
-  have hf : Fr pk s := ⟨h2, h6, h3, verify_midTab msg pk sig⟩
-  refine Sim.steps (blk v0 (by decide) s h1 trivial) 1 (by decide) (by decide) (n := 252478) (K := 249477) ?_
-  set u := v0.res.toState s
-  have fu : Fr pk u := hf.same rfl fun _ => rfl
-  obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig rfl fu.ro h5 (fu.ok (by decide)) fu.hi
+  obtain ⟨u, hst0, hu1, hux1, hux2, hro, hmt, hlo, -⟩ := Rodec.vf_rodec s h1 h2 h6
+  refine Sim.steps hst0 7283 le_rfl le_rfl (n := 252478) (K := 249477) ?_
+  have eqlo : ∀ rs : List (Nat × Nat), (rs.all fun r => decide (r.2 ≤ RO_MT)) = true → EqOn rs s u := fun rs hrs a ⟨r, hr, _, h2'⟩ =>
+    hlo a (by have := of_decide_eq_true (List.all_eq_true.mp hrs r hr); omega)
+  have fu : Fr pk u := ⟨hux2, hro, ⟨(hlo _ (by decide)).trans h3.1, (hlo _ (by decide)).trans h3.2⟩,
+    fun i hi => (hmt i hi).trans (mt_words i hi)⟩
+  have h4' : MsgInMem u msg := msg_keep h4 (eqlo ioR (by decide))
+  have h5' : readBuffer u 80 S_BYTES = sig := (raw_keep (eqlo rawR (by decide))).trans h5
+  have h7' : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_MT → u.getMem a = 0 := fun a h h' => (hlo a h').trans (h7 a h h')
+  obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig hu1 fu.ro h5' (fu.ok (by decide)) fu.hi
   rw [fu.stk] at g3
   refine Sim.steps hst 65000 hk hc (n := 187478) (K := 184477) ?_
   have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 2 := rfl
-  refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 187477) (K := 184476) ?_
+  refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 hux1 (by decide)) trivial) 1 (by decide) (by decide) (n := 187477) (K := 184476) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -300,9 +306,9 @@ theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) 
     rw [g4.1, if_neg (by decide)] at p1
     simp only
     rw [parsed_eq]
-    have z : ∀ b, 2856 ≤ b → b + 0x18000 ≤ RO_MT → Zero u b := fun b h h' a ha ha' => h7 a (by omega) (by omega)
+    have z : ∀ b, 2856 ≤ b → b + 0x18000 ≤ RO_MT → Zero u b := fun b h h' a ha ha' => h7' a (by omega) (by omega)
     exact hash_run HT PS _ p1 p msg ((fu.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
-      (msg_keep (s := u) h4 (eqOn g3 (by decide))) ⟨sig, (raw_keep (s := u) (eqOn g3 (by decide))).trans h5, hd⟩ (Bind2.encode_decode hd).1 (sig_keep g4.2 fun _ _ => rfl)
+      (msg_keep (s := u) h4' (eqOn g3 (by decide))) ⟨sig, (raw_keep (s := u) (eqOn g3 (by decide))).trans h5', hd⟩ (Bind2.encode_decode hd).1 (sig_keep g4.2 fun _ _ => rfl)
       (zero_keep (s := u) (z 0x10000 (by decide) (by decide)) (eqOn g3 (by decide)))
       (zero_keep (s := u) (z 0x28000 (by decide) (by decide)) (eqOn g3 (by decide)))
 

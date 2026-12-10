@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Sr.Z 
 set_option maxRecDepth 8000
 
 /-- The program in the sign image. -/
-local notation "bS" => SG_B_ms_search
+local notation "bS" => SG_PC_ms_search
 
 /-! ### Memory -/
 
@@ -35,10 +35,6 @@ theorem Amt.go {image : Image} {α : Type} {s t : MachineState} {n cyc k1 : Nat}
   (Amt.steps hs h1 h2 h).mono (by omega) fun _ _ _ _ _ h => h
 
 variable {T : Tab} {U : Up} {c : Ctx} {β N k : Nat} {tl tr : Tr}
-
-/-- The frame of `ms_search` in sign. -/
-theorem enterU : Enter signImage SG_B_ms_search SG_PC_ms_search 20 := enter_sg
-theorem leaveU : Leave signImage SG_B_ms_search 17 := leave_sg
 
 /-- One call of the search. -/
 structure GJ (T : Tab) (U : Up) (c : Ctx) (β N k : Nat) (tl tr : Tr) : Prop where
@@ -356,15 +352,15 @@ theorem foundU (J : GJ T U c β N k tl tr) {s : MachineState} (hpc : s.pc = ad b
   have h0 := hT.tip0
   have g1 := J.g.nums
   obtain ⟨n, hA, -⟩ := hA
-  have hs0 := srAtU.search.body
-  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := S2795.Machine.TreeT.call_step (callAt (i := 14) hs0 42 573 0x015000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
+  have hs0 : CodeAt signImage (ad bS 0) CODE_ms_search := by simpa [ad] using srAtU.search
+  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := S2795.Machine.TreeT.call_step (callAt (i := 0) hs0 56 573 0x015000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
   have k1 : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => K1 r (by simpa using hr)
   obtain ⟨t2, R2, x10, x11, p2, K2, M2⟩ := pair_spec srAtU hT t1 1 st p q p1 le_rfl (by omega) ((k1 _ (by decide)).trans hA.2.1) ((M1 _).trans hw) (by
     obtain ⟨e, ps, w0, w1, w2, w3⟩ := hq
     exact ⟨e, ps, w0, (M1 _).trans w1, (M1 _).trans w2, Chain.frameZ (n := ps.sum + 1) (fun j _ => M1 _) ps (fun j hj => Nat.lt_succ_of_le (List.single_le_sum (by simp) j hj)) w3⟩)
   obtain ⟨m, k', hm, hk, a2⟩ := R2
   have x8 : t2.getReg .x8 = 1#64 := (K2 _ (by decide)).trans ((k1 _ (by decide)).trans hA.1.1)
-  have a3 := symRun_reloc l6 rfl (srAtU.search.sub 57 2 (by decide)) t2 (by rw [p2, r1]; exact adad bS 56 1) trivial
+  have a3 := symRun_reloc l6 rfl (CodeAt.sub srAtU.search 57 2 (by decide)) t2 (by rw [p2, r1]; exact adad bS 56 1) trivial
   have r := SymState.regsPreserved (st := l6.res.st) (clob := [.x6]) rfl t2 (l6.res.pc.eval t2 + (bS + BitVec.ofNat 64 (4 * 57) - 0x1000#64))
   have M3 := SymState.memEq_of_nil (st := l6.res.st) rfl t2 (l6.res.pc.eval t2 + (bS + BitVec.ofNat 64 (4 * 57) - 0x1000#64))
   have K : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s (l6.res.st.toState t2 (l6.res.pc.eval t2 + (bS + BitVec.ofNat 64 (4 * 57) - 0x1000#64))) :=
@@ -508,7 +504,7 @@ theorem root_ok : ∀ l < 3, (rootN (htShape l)).1 = mTop l ∧ (rootN (htShape 
 theorem lay_ok : ∀ y < 4, htN y ≤ 4096 ∧ htCarryT y < 2 ^ 64 := by decide +kernel
 
 /-- **`ms_search` for trees 0 to 2**, from the second phase of the offers. -/
-theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpec := by
+theorem msU_of (h2 : U2Spec signImage SG_PC_ms_search SG_PC_u2_root ufP) : MsUSpec := by
   intro s l tree tn lf cr nds m tab heap hpc hl htr _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   have hcase : MsCase (htCtx l tree nds) (htShape l) (htHeight l) l tree := .ht l tree nds (by omega) htr
@@ -564,7 +560,7 @@ theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpe
     ⟨⟨hT, ⟨P.w0.2.1, P.w0.2.2⟩, ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩, by omega, by dsimp only; omega, by omega, by omega⟩,
       hLim, by omega, f, fun v w => by simp only [upCtx, if_true], hfl⟩
   have e := Wk.wAll_eq hT 206 f
-  obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS srAtU.search enterU hT hpc P
+  obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS srAtU.search hT (hpc.trans (BitVec.add_zero _).symm) P
   have kp : ∀ x, (x < 0x110000 ∨ T.F + 112 ≤ x ∧ x < 2 ^ 24) → gm s1 x = gm s x := fun x hx => out_at o1 (by omega) (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
   have fx : UFix ⟨l + 1, tn, lf, cr, m.toNat⟩ s := ⟨hub.hdr, hub.tree, hub.z0, hub.z1, hub.carry, hub.row.trans em.symm, by dsimp only; rw [em]; exact hup.row, hup.dp⟩
   have u0 : UAt T ⟨l + 1, tn, lf, cr, m.toNat⟩ (mTop l) SKIP_K s1 := ⟨fixK J (fun x hx => kp x (by omega)) fx, (kp _ (by omega)).trans hub.offers, (kp _ (by omega)).trans hub.refused, (kp _ (by omega)).trans hub.state, S1.1⟩
@@ -585,12 +581,12 @@ theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpe
     rw [fullUP, ← bind_pure (tryP ..)]
     simp only [frC] at sm
     unfold PC
-    refine Amt.go (k1 := 1364895) b1.run (by decide) (by decide) (by omega) (Amt.bind S (by omega) ?_)
+    refine Amt.go (k1 := 1364893) b1.run le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
     rintro v y κ m1 hκ ⟨fin, c1⟩
     have S3 : Sav T s v := S1.out hT fin.mem (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS srAtU leaveU hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
-    refine (Amt.steps (k1 := 17) (K := 0) r1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+    obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS srAtU hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
+    refine (Amt.steps (k1 := 15) (K := 0) r1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
     refine ⟨by omega, ⟨r2, r3, fun a ha => ?_⟩, ?_⟩
     · simp only [uMem, stk, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       have hA : ADDR_UB = 0x4900 := rfl

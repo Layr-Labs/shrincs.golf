@@ -311,8 +311,7 @@ theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < S2795.roundN r) : rob (71
 theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (s : MachineState) (hpc : s.pc = p) (r k : Nat)
     (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
-    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) ∧
-      t.getReg .x12 = ADDR_BGS_DIGS := by
+    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) := by
   have hK : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hn, st, hst, hrun⟩ := cwRun_spec r k hr hk
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 0 4 rfl (by decide) cwSymA cwIndA rfl rfl s (hpc.trans (BitVec.add_zero p).symm)
@@ -344,8 +343,7 @@ theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank
   obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc r _ _ hr (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi => (m5 _).trans ((g4 _).trans (hro i hi))) hS
   have s7 := Steps.of_ret hc 31 rfl t6 p6
   have r07 : RegsPreserved leafClob s t6 := r04.trans r6 (by decide) (by decide)
-  refine ⟨_, _, _, ?_, ?_, (((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7, ⟨?_, fun r hr => MachineState.getReg_setPC.trans (r07 r hr), fun m hm => ?_⟩, fun d hd => ?_,
-    MachineState.getReg_setPC.trans (((r6 .x12 (by decide)).trans (r04 .x12 (by decide))).trans ha2)⟩
+  refine ⟨_, _, _, ?_, ?_, (((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7, ⟨?_, fun r hr => MachineState.getReg_setPC.trans (r07 r hr), fun m hm => ?_⟩, fun d hd => ?_⟩
   · simp only [cwSymA.res, cwSymB.res]; omega
   · simp only [cwSymA.res, cwSymB.res]; omega
   · change t6.getReg .x1 &&& ~~~1#64 = _

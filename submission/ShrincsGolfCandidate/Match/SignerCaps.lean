@@ -57,54 +57,54 @@ theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fi
 section certs
 set_option maxRecDepth 100000
 
-theorem s0_0 : jt (1 / 2 ^ 126) 6 8054 884253 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 8054 884253 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8054 884252 518292 4092 338 40 (by decide +kernel))
-theorem s0_1 : jt (1 / 2 ^ 126) 8 1644 8054 ≤ 1 / 2 ^ 40 :=
-  jt_small 8 1644 8054 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1644 8053 26624 3998 63 40 (by decide +kernel))
-theorem s0_2 : jt (1 / 2 ^ 126) 8 799 1644 ≤ 1 / 2 ^ 40 :=
-  jt_small 8 799 1644 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 799 1643 13007 3804 53 40 (by decide +kernel))
-theorem s0_3 : jt (1 / 2 ^ 126) 7 429 799 ≤ 1 / 2 ^ 40 :=
-  jt_small 7 429 799 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 429 798 14055 3688 54 40 (by decide +kernel))
-theorem s0_4 : jt (1 / 2 ^ 126) 6 247 429 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 247 429 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 247 428 16305 3573 55 40 (by decide +kernel))
-theorem s0_5 : jt (1 / 2 ^ 126) 5 151 247 ≤ 1 / 2 ^ 40 :=
-  jt_small 5 151 247 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 151 246 20105 3464 58 40 (by decide +kernel))
-theorem s0_6 : jt (1 / 2 ^ 126) 4 98 151 ≤ 1 / 2 ^ 40 :=
-  jt_small 4 98 151 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 98 150 26339 3374 63 40 (by decide +kernel))
-theorem s0_z98 : jt (1 / 2 ^ 126) 0 11 98 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 98 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s1_0 : jt (1 / 2 ^ 126) 6 8265 926020 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 8265 926020 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8265 926019 531833 4092 345 46 (by decide +kernel))
-theorem s1_1 : jt (1 / 2 ^ 126) 8 1679 8265 ≤ 1 / 2 ^ 46 :=
-  jt_small 8 1679 8265 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1679 8264 27188 3994 63 46 (by decide +kernel))
-theorem s1_2 : jt (1 / 2 ^ 126) 8 818 1679 ≤ 1 / 2 ^ 46 :=
-  jt_small 8 818 1679 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 818 1678 13314 3791 53 46 (by decide +kernel))
-theorem s1_3 : jt (1 / 2 ^ 126) 7 442 818 ≤ 1 / 2 ^ 46 :=
-  jt_small 7 442 818 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 442 817 14476 3671 54 46 (by decide +kernel))
-theorem s1_4 : jt (1 / 2 ^ 126) 6 257 442 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 257 442 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 257 441 16955 3553 56 46 (by decide +kernel))
-theorem s1_5 : jt (1 / 2 ^ 126) 4 122 257 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 122 257 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 122 256 32628 3543 67 46 (by decide +kernel))
-theorem s1_6 : jt (1 / 2 ^ 126) 4 96 122 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 96 122 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 96 121 25815 3250 62 46 (by decide +kernel))
-theorem s1_7 : jt (1 / 2 ^ 126) 4 89 96 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 89 96 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 89 95 23977 3140 61 46 (by decide +kernel))
-theorem s1_z89 : jt (1 / 2 ^ 126) 0 11 89 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 89 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s1_z96 : jt (1 / 2 ^ 126) 0 11 96 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 96 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s2_0 : jt (1 / 2 ^ 126) 5 7171 1307109 ≤ 1 / 2 ^ 51 :=
-  jt_small 5 7171 1307109 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 7171 1307108 923240 4092 550 51 (by decide +kernel))
-theorem s2_1 : jt (1 / 2 ^ 126) 8 1585 7171 ≤ 1 / 2 ^ 51 :=
-  jt_small 8 1585 7171 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1585 7170 25675 3978 62 51 (by decide +kernel))
-theorem s2_2 : jt (1 / 2 ^ 126) 8 807 1585 ≤ 1 / 2 ^ 51 :=
-  jt_small 8 807 1585 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 807 1584 13136 3764 53 51 (by decide +kernel))
-theorem s2_3 : jt (1 / 2 ^ 126) 6 332 807 ≤ 1 / 2 ^ 51 :=
-  jt_small 6 332 807 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 332 806 21824 3711 59 51 (by decide +kernel))
-theorem s2_4 : jt (1 / 2 ^ 126) 6 235 332 ≤ 1 / 2 ^ 51 :=
-  jt_small 6 235 332 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 235 331 15524 3428 55 51 (by decide +kernel))
-theorem s2_5 : jt (1 / 2 ^ 126) 4 122 235 ≤ 1 / 2 ^ 51 :=
-  jt_small 4 122 235 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 122 234 32628 3494 67 51 (by decide +kernel))
-theorem s2_6 : jt (1 / 2 ^ 126) 4 99 122 ≤ 1 / 2 ^ 51 :=
-  jt_small 4 99 122 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 99 121 26602 3230 63 51 (by decide +kernel))
-theorem s2_z99 : jt (1 / 2 ^ 126) 0 11 99 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 99 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s0_0 : jt (1 / 2 ^ 126) 6 7549 871445 ≤ 1 / 2 ^ 40 :=
+  jt_small 6 7549 871445 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7549 871444 850386 4076 501 40 (by decide +kernel))
+theorem s0_1 : jt (1 / 2 ^ 126) 8 1471 7549 ≤ 1 / 2 ^ 40 :=
+  jt_small 8 1471 7549 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1471 7548 37914 3752 65 40 (by decide +kernel))
+theorem s0_2 : jt (1 / 2 ^ 126) 8 694 1471 ≤ 1 / 2 ^ 40 :=
+  jt_small 8 694 1471 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 694 1470 17726 3371 54 40 (by decide +kernel))
+theorem s0_3 : jt (1 / 2 ^ 126) 7 358 694 ≤ 1 / 2 ^ 40 :=
+  jt_small 7 358 694 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 358 693 20473 3194 55 40 (by decide +kernel))
+theorem s0_4 : jt (1 / 2 ^ 126) 6 198 358 ≤ 1 / 2 ^ 40 :=
+  jt_small 6 198 358 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 198 357 25226 3066 58 40 (by decide +kernel))
+theorem s0_5 : jt (1 / 2 ^ 126) 5 121 198 ≤ 1 / 2 ^ 40 :=
+  jt_small 5 121 198 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 121 197 33864 3002 63 40 (by decide +kernel))
+theorem s0_6 : jt (1 / 2 ^ 126) 5 104 121 ≤ 1 / 2 ^ 40 :=
+  jt_small 5 104 121 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 104 120 28838 2773 60 40 (by decide +kernel))
+theorem s0_z104 : jt (1 / 2 ^ 126) 0 12 104 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 12 104 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s1_0 : jt (1 / 2 ^ 126) 6 7737 912607 ≤ 1 / 2 ^ 46 :=
+  jt_small 6 7737 912607 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7737 912606 616898 4088 352 46 (by decide +kernel))
+theorem s1_1 : jt (1 / 2 ^ 126) 8 1488 7737 ≤ 1 / 2 ^ 46 :=
+  jt_small 8 1488 7737 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1488 7736 33568 3835 40 46 (by decide +kernel))
+theorem s1_2 : jt (1 / 2 ^ 126) 8 693 1488 ≤ 1 / 2 ^ 46 :=
+  jt_small 8 693 1488 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 693 1487 16590 3448 40 46 (by decide +kernel))
+theorem s1_3 : jt (1 / 2 ^ 126) 7 355 693 ≤ 1 / 2 ^ 46 :=
+  jt_small 7 355 693 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 355 692 18398 3295 40 46 (by decide +kernel))
+theorem s1_4 : jt (1 / 2 ^ 126) 6 196 355 ≤ 1 / 2 ^ 46 :=
+  jt_small 6 196 355 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 196 354 20316 3230 40 46 (by decide +kernel))
+theorem s1_5 : jt (1 / 2 ^ 126) 4 89 196 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 89 196 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 89 195 36900 3332 40 46 (by decide +kernel))
+theorem s1_6 : jt (1 / 2 ^ 126) 4 70 89 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 70 89 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 70 88 29023 2979 40 46 (by decide +kernel))
+theorem s1_7 : jt (1 / 2 ^ 126) 4 67 70 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 67 70 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 67 69 27779 2857 40 46 (by decide +kernel))
+theorem s1_z67 : jt (1 / 2 ^ 126) 0 10 67 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 67 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s1_z70 : jt (1 / 2 ^ 126) 0 10 70 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 70 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s2_0 : jt (1 / 2 ^ 126) 5 6520 1288176 ≤ 1 / 2 ^ 51 :=
+  jt_small 5 6520 1288176 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 6520 1288175 1039725 4091 579 51 (by decide +kernel))
+theorem s2_1 : jt (1 / 2 ^ 126) 9 1940 6520 ≤ 1 / 2 ^ 51 :=
+  jt_small 9 1940 6520 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1940 6519 20317 3782 40 51 (by decide +kernel))
+theorem s2_2 : jt (1 / 2 ^ 126) 8 785 1940 ≤ 1 / 2 ^ 51 :=
+  jt_small 8 785 1940 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 785 1939 19073 3512 40 51 (by decide +kernel))
+theorem s2_3 : jt (1 / 2 ^ 126) 7 377 785 ≤ 1 / 2 ^ 51 :=
+  jt_small 7 377 785 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 377 784 19635 3321 40 51 (by decide +kernel))
+theorem s2_4 : jt (1 / 2 ^ 126) 6 204 377 ≤ 1 / 2 ^ 51 :=
+  jt_small 6 204 377 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 204 376 21145 3230 40 51 (by decide +kernel))
+theorem s2_5 : jt (1 / 2 ^ 126) 5 121 204 ≤ 1 / 2 ^ 51 :=
+  jt_small 5 121 204 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 121 203 25209 3156 40 51 (by decide +kernel))
+theorem s2_6 : jt (1 / 2 ^ 126) 4 79 121 ≤ 1 / 2 ^ 51 :=
+  jt_small 4 79 121 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 79 120 32754 3119 40 51 (by decide +kernel))
+theorem s2_z79 : jt (1 / 2 ^ 126) 0 10 79 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 79 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 theorem s3_0 : jt (1 / 2 ^ 126) 19 7183 1 ≤ 1 / 2 ^ 140 :=
   jt_big 19 7183 1 140 (by norm_num) (by norm_num) (ckRoot_sound 19 7183 18195737869231482528 140 (by decide +kernel))
     (ckRoot_sound 19 7181 18195807280661565945 100 (by decide +kernel))
@@ -128,19 +128,19 @@ theorem s3_6 : jt (1 / 2 ^ 126) 4 169 176 ≤ 1 / 2 ^ 140 :=
     (ShrincsGolfCandidate.Match.Num.check_sound 4 167 175 44907 3214 75 100 (by decide +kernel))
 theorem s3_z169 : jt (1 / 2 ^ 126) 0 15 169 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 15 169 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 theorem s3_z176 : jt (1 / 2 ^ 126) 0 15 176 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 15 176 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s4_0 : jt (1 / 2 ^ 126) 6 6761 628403 ≤ 1 / 2 ^ 36 :=
-  jt_small 6 6761 628403 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 6761 628402 435303 4092 293 36 (by decide +kernel))
-theorem s4_1 : jt (1 / 2 ^ 126) 8 1505 6761 ≤ 1 / 2 ^ 36 :=
-  jt_small 8 1505 6761 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1505 6760 24386 3991 61 36 (by decide +kernel))
-theorem s4_2 : jt (1 / 2 ^ 126) 9 1048 1505 ≤ 1 / 2 ^ 36 :=
-  jt_small 9 1048 1505 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1048 1504 8512 3756 49 36 (by decide +kernel))
-theorem s4_3 : jt (1 / 2 ^ 126) 4 194 1048 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 194 1048 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 194 1047 51425 3894 79 36 (by decide +kernel))
-theorem s4_4 : jt (1 / 2 ^ 126) 4 103 194 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 103 194 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 103 193 27651 3495 63 36 (by decide +kernel))
-theorem s4_z103 : jt (1 / 2 ^ 126) 0 34 103 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 103 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s4_z194 : jt (1 / 2 ^ 126) 0 34 194 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 194 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s4_z1048 : jt (1 / 2 ^ 126) 0 34 1048 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 1048 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_0 : jt (1 / 2 ^ 126) 6 6380 619301 ≤ 1 / 2 ^ 36 :=
+  jt_small 6 6380 619301 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 6380 619300 498725 4087 288 36 (by decide +kernel))
+theorem s4_1 : jt (1 / 2 ^ 126) 9 1902 6380 ≤ 1 / 2 ^ 36 :=
+  jt_small 9 1902 6380 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1902 6379 19820 3791 40 36 (by decide +kernel))
+theorem s4_2 : jt (1 / 2 ^ 126) 9 1080 1902 ≤ 1 / 2 ^ 36 :=
+  jt_small 9 1080 1902 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1080 1901 11593 3507 40 36 (by decide +kernel))
+theorem s4_3 : jt (1 / 2 ^ 126) 4 161 1080 ≤ 1 / 2 ^ 36 :=
+  jt_small 4 161 1080 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 161 1079 67085 3801 57 36 (by decide +kernel))
+theorem s4_4 : jt (1 / 2 ^ 126) 4 81 161 ≤ 1 / 2 ^ 36 :=
+  jt_small 4 81 161 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 81 160 33583 3274 40 36 (by decide +kernel))
+theorem s4_z81 : jt (1 / 2 ^ 126) 0 34 81 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 81 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_z161 : jt (1 / 2 ^ 126) 0 34 161 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 161 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_z1080 : jt (1 / 2 ^ 126) 0 34 1080 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 1080 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
 end certs
 
@@ -223,19 +223,19 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
 
 
 theorem err_ht0 : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ 1 / 2 ^ 33 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 8054, 884253, 1461501637330902918203684832716283019655932542976), (8, 1644, 8054, 1461501637330902918203684832716283019655932542976), (8, 799, 1644, 1461501637330902918203684832716283019655932542976), (7, 429, 799, 1461501637330902918203684832716283019655932542976), (6, 247, 429, 1461501637330902918203684832716283019655932542976), (5, 151, 247, 1461501637330902918203684832716283019655932542976), (4, 98, 151, 1461501637330902918203684832716283019655932542976), (0, 11, 98, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 7549, 871445, 1461501637330902918203684832716283019655932542976), (8, 1471, 7549, 1461501637330902918203684832716283019655932542976), (8, 694, 1471, 1461501637330902918203684832716283019655932542976), (7, 358, 694, 1461501637330902918203684832716283019655932542976), (6, 198, 358, 1461501637330902918203684832716283019655932542976), (5, 121, 198, 1461501637330902918203684832716283019655932542976), (5, 104, 121, 1461501637330902918203684832716283019655932542976), (0, 12, 104, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s0_0.trans (by norm_num), s0_1.trans (by norm_num), s0_2.trans (by norm_num), s0_3.trans (by norm_num), s0_4.trans (by norm_num), s0_5.trans (by norm_num), s0_6.trans (by norm_num), s0_z98.trans (by norm_num)⟩) _ 185610707941024670611867973754967943496303432958080 (by decide +kernel)).trans ?_
+    exact ⟨s0_0.trans (by norm_num), s0_1.trans (by norm_num), s0_2.trans (by norm_num), s0_3.trans (by norm_num), s0_4.trans (by norm_num), s0_5.trans (by norm_num), s0_6.trans (by norm_num), s0_z104.trans (by norm_num)⟩) _ 185610707941024670611867973754967943496303432958080 (by decide +kernel)).trans ?_
   norm_num
 theorem err_ht1 : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ 1 / 2 ^ 38 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 8265, 926020, 22835963083295358096932575511191922182123945984), (8, 1679, 8265, 22835963083295358096932575511191922182123945984), (8, 818, 1679, 22835963083295358096932575511191922182123945984), (7, 442, 818, 22835963083295358096932575511191922182123945984), (6, 257, 442, 22835963083295358096932575511191922182123945984), (4, 122, 257, 22835963083295358096932575511191922182123945984), (4, 96, 122, 22835963083295358096932575511191922182123945984), (4, 89, 96, 22835963083295358096932575511191922182123945984), (0, 11, 89, 1), (0, 11, 96, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 7737, 912607, 22835963083295358096932575511191922182123945984), (8, 1488, 7737, 22835963083295358096932575511191922182123945984), (8, 693, 1488, 22835963083295358096932575511191922182123945984), (7, 355, 693, 22835963083295358096932575511191922182123945984), (6, 196, 355, 22835963083295358096932575511191922182123945984), (4, 89, 196, 22835963083295358096932575511191922182123945984), (4, 70, 89, 22835963083295358096932575511191922182123945984), (4, 67, 70, 22835963083295358096932575511191922182123945984), (0, 10, 67, 1), (0, 10, 70, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s1_0.trans (by norm_num), s1_1.trans (by norm_num), s1_2.trans (by norm_num), s1_3.trans (by norm_num), s1_4.trans (by norm_num), s1_5.trans (by norm_num), s1_6.trans (by norm_num), s1_7.trans (by norm_num), s1_z89.trans (by norm_num), s1_z96.trans (by norm_num)⟩) _ 5640482881573953449942346151264404778984614658296 (by decide +kernel)).trans ?_
+    exact ⟨s1_0.trans (by norm_num), s1_1.trans (by norm_num), s1_2.trans (by norm_num), s1_3.trans (by norm_num), s1_4.trans (by norm_num), s1_5.trans (by norm_num), s1_6.trans (by norm_num), s1_7.trans (by norm_num), s1_z67.trans (by norm_num), s1_z70.trans (by norm_num)⟩) _ 5640482881573953449942346151264404778984614658296 (by decide +kernel)).trans ?_
   norm_num
 theorem err_ht2 : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ 1 / 2 ^ 44 := by
-  refine (errF_le (1 / 2 ^ 126) [(5, 7171, 1307109, 713623846352979940529142984724747568191373312), (8, 1585, 7171, 713623846352979940529142984724747568191373312), (8, 807, 1585, 713623846352979940529142984724747568191373312), (6, 332, 807, 713623846352979940529142984724747568191373312), (6, 235, 332, 713623846352979940529142984724747568191373312), (4, 122, 235, 713623846352979940529142984724747568191373312), (4, 99, 122, 713623846352979940529142984724747568191373312), (0, 11, 99, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(5, 6520, 1288176, 713623846352979940529142984724747568191373312), (9, 1940, 6520, 713623846352979940529142984724747568191373312), (8, 785, 1940, 713623846352979940529142984724747568191373312), (7, 377, 785, 713623846352979940529142984724747568191373312), (6, 204, 377, 713623846352979940529142984724747568191373312), (5, 121, 204, 713623846352979940529142984724747568191373312), (4, 79, 121, 713623846352979940529142984724747568191373312), (0, 10, 79, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s2_0.trans (by norm_num), s2_1.trans (by norm_num), s2_2.trans (by norm_num), s2_3.trans (by norm_num), s2_4.trans (by norm_num), s2_5.trans (by norm_num), s2_6.trans (by norm_num), s2_z99.trans (by norm_num)⟩) _ 90630228486828452447201159060042941160304410752 (by decide +kernel)).trans ?_
+    exact ⟨s2_0.trans (by norm_num), s2_1.trans (by norm_num), s2_2.trans (by norm_num), s2_3.trans (by norm_num), s2_4.trans (by norm_num), s2_5.trans (by norm_num), s2_6.trans (by norm_num), s2_z79.trans (by norm_num)⟩) _ 90630228486828452447201159060042941160304410752 (by decide +kernel)).trans ?_
   norm_num
 theorem err_ht3 : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 132 := by
   refine (errF_le (1 / 2 ^ 126) [(19, 7183, 1, 1152921504606846976), (8, 1756, 7183, 1152921504606846976), (7, 730, 1756, 1152921504606846976), (6, 403, 730, 1152921504606846976), (4, 208, 403, 1152921504606846976), (4, 176, 208, 1152921504606846976), (4, 169, 176, 1152921504606846976), (0, 15, 169, 1), (0, 15, 176, 1)] (by
@@ -243,25 +243,24 @@ theorem err_ht3 : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 132 := by
     exact ⟨s3_0.trans (by norm_num), s3_1.trans (by norm_num), s3_2.trans (by norm_num), s3_3.trans (by norm_num), s3_4.trans (by norm_num), s3_5.trans (by norm_num), s3_6.trans (by norm_num), s3_z169.trans (by norm_num), s3_z176.trans (by norm_num)⟩) _ 117597993469898391655 (by decide +kernel)).trans ?_
   norm_num
 theorem err_fts4 : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6380, 619301, 23384026197294446691258957323460528314494920687616), (9, 1902, 6380, 23384026197294446691258957323460528314494920687616), (9, 1080, 1902, 23384026197294446691258957323460528314494920687616), (4, 161, 1080, 23384026197294446691258957323460528314494920687616), (4, 81, 161, 23384026197294446691258957323460528314494920687616), (0, 34, 81, 1), (0, 34, 161, 1), (0, 34, 1080, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 163688183381061126838812701264223698201464444813320 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z81.trans (by norm_num), s4_z161.trans (by norm_num), s4_z1080.trans (by norm_num)⟩) _ 163688183381061126838812701264223698201464444813320 (by decide +kernel)).trans ?_
   norm_num
 theorem err_fts5 : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6380, 619301, 23384026197294446691258957323460528314494920687616), (9, 1902, 6380, 23384026197294446691258957323460528314494920687616), (9, 1080, 1902, 23384026197294446691258957323460528314494920687616), (4, 161, 1080, 23384026197294446691258957323460528314494920687616), (4, 81, 161, 23384026197294446691258957323460528314494920687616), (0, 34, 81, 1), (0, 34, 161, 1), (0, 34, 1080, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 350760392959416700368884359851907924717423810314256 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z81.trans (by norm_num), s4_z161.trans (by norm_num), s4_z1080.trans (by norm_num)⟩) _ 350760392959416700368884359851907924717423810314256 (by decide +kernel)).trans ?_
   norm_num
 theorem err_fts6 : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6380, 619301, 23384026197294446691258957323460528314494920687616), (9, 1902, 6380, 23384026197294446691258957323460528314494920687616), (9, 1080, 1902, 23384026197294446691258957323460528314494920687616), (4, 161, 1080, 23384026197294446691258957323460528314494920687616), (4, 81, 161, 23384026197294446691258957323460528314494920687616), (0, 34, 81, 1), (0, 34, 161, 1), (0, 34, 1080, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 724904812116127847429027677027276377749342541316128 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z81.trans (by norm_num), s4_z161.trans (by norm_num), s4_z1080.trans (by norm_num)⟩) _ 724904812116127847429027677027276377749342541316128 (by decide +kernel)).trans ?_
   norm_num
 
 /-- Failure per tree of layer `l`. -/
 noncomputable def wHt : Nat → ℝ | 0 => 1 / 2 ^ 33 | 1 => 1 / 2 ^ 38 | 2 => 1 / 2 ^ 44 | _ => 1 / 2 ^ 132
 
-/-- **A hypertree tree**: chance that the search fails, from any cache without its calls. -/
 theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List Node) {c0 : RCache} (h0 : Fresh (htCtx l tree nds) (htShape l) (htHeight l) c0) :
     Pr[fun x => x.1 = none | roRun (searchM (htCtx l tree nds) (htShape l) (htHeight l)) c0] ≤ ENNReal.ofReal (wHt l) := by
   obtain ⟨a1, a2⟩ := ask_ht l tree hl ht nds

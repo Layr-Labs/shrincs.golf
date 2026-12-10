@@ -35,7 +35,7 @@ theorem out1 {s t : MachineState} {r : Nat} {w : Word} (hm : ∀ a, t.getMem a =
 /-! ### Clearing and filling -/
 
 /-- **`m2_zhl`** clears `m + 1` words: the loop tests at its end. -/
-theorem zhlS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a e : Nat}, s.pc = ad b 175 → s.getReg .x6 = BitVec.ofNat 64 a → s.getReg .x5 = BitVec.ofNat 64 e →
+theorem zhlS (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a e : Nat}, s.pc = ad b 175 → s.getReg .x6 = BitVec.ofNat 64 a → s.getReg .x5 = BitVec.ofNat 64 e →
     (m = 0 ∧ e ≤ a + 8 ∨ e = a + 8 * (m + 1)) → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
     ∃ t, Stp image b (3 * (m + 1)) 178 [.x6] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
@@ -62,7 +62,7 @@ theorem zhlS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a e : N
     | succ i => rw [show a + 8 * (i + 1) = a + 8 + 8 * i by ring]; exact w' i (by omega)
 
 /-- **`m2_zt`** clears `m + 1` buckets; `x6` is the last. -/
-theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 284 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
+theorem ztS (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 284 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
     a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
     ∃ t, Stp image b (3 * (m + 1)) 287 [.x5] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
@@ -89,7 +89,7 @@ theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}
     | succ i => rw [show a + 8 * (i + 1) = a + 8 + 8 * i by ring]; exact w' i (by omega)
 
 /-- **`m2_fill`**: a nonce node uses all its entries. -/
-theorem fillES (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a i n : Nat}, s.pc = ad b 132 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x26 = BitVec.ofNat 64 i →
+theorem fillES (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a i n : Nat}, s.pc = ad b 132 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x26 = BitVec.ofNat 64 i →
     s.getReg .x25 = BitVec.ofNat 64 n → n = i + m + 1 → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → n < 2 ^ 16 →
     ∃ t, Stp image b (4 * (m + 1)) 136 [.x5, .x26] s t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Wds t a (m + 1) (fun j => i + j) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
@@ -164,7 +164,7 @@ theorem sub8 {x k : Nat} (c : Word) (hc : c = -BitVec.ofNat 64 k) : BitVec.ofNat
   rw [hc, ← ad8, BitVec.add_assoc, BitVec.add_right_neg, BitVec.add_zero]
 
 /-- **`m2_hl`.** From the last entry to the first. -/
-theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hnx : nx ≤ 4096)
+theorem hlS (hc : CodeAt image b CODE_ms_search) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hnx : nx ≤ 4096)
     (hF : F.length ≤ 9216) (hli : ∀ e ∈ F, e.li < nx) : ∀ (m : Nat) {s : MachineState}, m ≤ F.length → s.pc = ad b 188 → s.getReg .x5 = BitVec.ofNat 64 m →
     s.getReg .x6 = BitVec.ofNat 64 (eb + 24 * m) → s.getReg .x30 = BitVec.ofNat 64 (aHN + 8 * m) → s.getReg .x31 = BitVec.ofNat 64 aHL → Lws s eb F → HlI s F nx m →
     ∃ t, Stp image b (12 * m + 1) 200 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧ HlI t F nx 0 ∧ MemEqOutside [(aHL, aHL + 8 * nx), (aHN, aHN + 8 * F.length)] s t := by

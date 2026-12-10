@@ -27,7 +27,7 @@ theorem verify_ok (hv : image .verify = verifyImage) (h : Hash) (input : Input S
       calls h ((sub69 layout69 image).run .verify input) = calls h (Red.idealProgram .verify input) ∧ r.cycles < CYCLE_LIMIT :=
   verify_ok_of htVerify_iface hv h input
 
-/-- 552,400 = 200 * 2,762. -/
-theorem verify_cycles (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 552000 := verify_cycles_of htVerify_iface hv
+/-- 551,800 = 200 * 2,759. -/
+theorem verify_cycles (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551800 := verify_cycles_of htVerify_iface hv
 
 end ShrincsGolfCandidate.S2769.Machine

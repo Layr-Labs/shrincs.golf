@@ -23,10 +23,10 @@ theorem ext_num (sig : Sig) (s w : Nat) : (sig.extractLsb' s w).toNat = sig.toNa
 theorem small_ext (sig : Sig) : (sig.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat = smallN sig := ext_num _ _ _
 theorem lo_ext (sig : Sig) (i : Nat) : (sig.extractLsb' (120 * i) 120).toNat = byt sig (15 * i) 15 := by
   rw [ext_num, byt, show 8 * (15 * i) = 120 * i by ring]
-theorem carry_ext (sig : Sig) (c : Nat) : (sig.extractLsb' (OFF_CARRY + 104 * c) 104).toNat = byt sig (2512 + 13 * c) 13 := by
-  rw [ext_num, byt, show OFF_CARRY + 104 * c = 8 * (2512 + 13 * c) by rw [offs.2.2.1]; ring]
-theorem top_ext (sig : Sig) : (sig.extractLsb' OFF_TOP 80).toNat = byt sig 2564 10 := ext_num _ _ _
-theorem salt_ext (sig : Sig) : (sig.extractLsb' OFF_SALT 88).toNat = byt sig 2574 11 := ext_num _ _ _
+theorem carry_ext (sig : Sig) (c : Nat) : (sig.extractLsb' (OFF_CARRY + 104 * c) 104).toNat = byt sig (2511 + 13 * c) 13 := by
+  rw [ext_num, byt, show OFF_CARRY + 104 * c = 8 * (2511 + 13 * c) by rw [offs.2.2.1]; ring]
+theorem top_ext (sig : Sig) : (sig.extractLsb' OFF_TOP 80).toNat = byt sig 2563 10 := ext_num _ _ _
+theorem salt_ext (sig : Sig) : (sig.extractLsb' OFF_SALT 88).toNat = byt sig 2573 11 := ext_num _ _ _
 
 /-- A signature bit in a run of bytes. -/
 theorem byt_bit (sig : Sig) (j n i : Nat) (hi : i < 8 * n) : (byt sig j n).testBit i = sig.getLsbD (8 * j + i) := by
@@ -40,15 +40,16 @@ theorem bit_ext (sig : Sig) (N i : Nat) (hi : i < 133) : bitN sig (FracCodec.dec
   by_cases h2 : i < 128
   · rw [if_pos h2, if_neg h1, if_pos h2, ← Nat.testBit_eq_decide_div_mod_eq, byt_bit _ _ _ _ (by omega), o]
     congr 1; omega
-  have hB := byt_lt sig 2511 1
-  rw [if_neg h2, if_neg h1, if_neg h2, ← Nat.testBit_eq_decide_div_mod_eq, bitT, Nat.add_comm (byt sig 2511 1 / 2 ^ 4), Nat.mul_comm (dig N 14),
-    Nat.testBit_two_pow_mul_add _ (show byt sig 2511 1 / 2 ^ 4 < 2 ^ 4 by omega)]
-  by_cases h3 : i < 132
+  have hB := byt_lt sig 2510 1
+  rw [if_neg h2, if_neg h1, if_neg h2, ← Nat.testBit_eq_decide_div_mod_eq, bitT,
+    show byt sig 2510 1 / 2 ^ 7 + dig N 14 * 2 = 2 ^ 1 * dig N 14 + byt sig 2510 1 / 2 ^ 7 by omega,
+    Nat.testBit_two_pow_mul_add _ (show byt sig 2510 1 / 2 ^ 7 < 2 ^ 1 by omega)]
+  by_cases h3 : i < 129
   · rw [if_pos h3, if_pos (by omega), Nat.testBit_div_two_pow, byt_bit _ _ _ _ (by omega)]
-    have e : OFF_STREAM + STREAM_BITS = 20092 := rfl
+    have e : OFF_STREAM + STREAM_BITS = 20087 := rfl
     congr 1; omega
   · rw [if_neg h3, if_neg (by omega), dig_eq N (by decide)]
-    congr 1; omega
+    congr 1
 
 /-! ### Nodes -/
 
@@ -103,17 +104,17 @@ theorem asm_chain (sig : Sig) (ds : List Nat) {i : Nat} (h : i < 133) : (asm sig
     rw [Nat.add_comm i 1]; exact this
 
 theorem sig_in_mem {t : MachineState} {sig : Sig} {N : Nat} (hd : Digs t N 185) (hs : Slots t sig N 133) (hh : Hd t sig N) (hc : Cars t sig N 4)
-    (u0 : t.getMem (BitVec.ofNat 64 0x1090) = BitVec.ofNat 64 (byt sig 2564 8))
-    (u1 : t.getMem (BitVec.ofNat 64 0x1098) = BitVec.ofNat 64 (byt sig 2572 2 + dig N 9 * 2 ^ 16)) : SigInMem t (asm sig (FracCodec.decode smallRad N)) := by
-  have b88 := byt_lt sig 2574 11
+    (u0 : t.getMem (BitVec.ofNat 64 0x1090) = BitVec.ofNat 64 (byt sig 2563 8))
+    (u1 : t.getMem (BitVec.ofNat 64 0x1098) = BitVec.ofNat 64 (byt sig 2571 2 + dig N 9 * 2 ^ 16)) : SigInMem t (asm sig (FracCodec.decode smallRad N)) := by
+  have b88 := byt_lt sig 2573 11
   have d10 := dig_lt N (i := 15) (by decide)
   have d10' := (smallRad_le 15 (by decide)).2.1 (by decide)
-  have er : (asm sig (FracCodec.decode smallRad N)).r.toNat = byt sig 2574 11 + dig N 15 * 2 ^ 88 := by
+  have er : (asm sig (FracCodec.decode smallRad N)).r.toNat = byt sig 2573 11 + dig N 15 * 2 ^ 88 := by
     show (saltN sig (FracCodec.decode smallRad N)).toNat = _
     rw [saltN, salt_ext, dig_eq N (by decide), BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
     show _ < 2 ^ 97; rw [show SALT_LO = 88 from rfl]; omega
-  have s0 := byt_sub sig 2574 11 0 8 (by decide)
-  have s1 := byt_sub sig 2574 11 8 3 (by decide)
+  have s0 := byt_sub sig 2573 11 0 8 (by decide)
+  have s1 := byt_sub sig 2573 11 8 3 (by decide)
   refine ⟨?_, ?_, fun l => ?_, ?_, fun c hc4 => ?_, fun i hi => ?_, fun i hi => ?_, fun j => ?_⟩
   · refine hh.r0.trans (BitVec.eq_of_toNat_eq ?_)
     rw [BitVec.extractLsb'_toNat, er, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, s0]; omega
@@ -121,10 +122,10 @@ theorem sig_in_mem {t : MachineState} {sig : Sig} {N : Nat} (hd : Digs t N 185) 
     rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, er, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, s1]; omega
   · have e : (asm sig (FracCodec.decode smallRad N)).ctr l = dig N l.val := dig_eq N (by omega)
     rw [e, ← hh.ctr l.val l.isLt]; congr 1; exact bv_ofNat_add _ _
-  · have b := byt_lt sig 2564 10
-    have t0 := byt_sub sig 2564 10 0 8 (by decide)
-    have t1 := byt_sub sig 2564 10 8 2 (by decide)
-    have e : (asm sig (FracCodec.decode smallRad N)).authTopRem = byt sig 2564 10 + dig N 9 * 2 ^ 80 := by
+  · have b := byt_lt sig 2563 10
+    have t0 := byt_sub sig 2563 10 0 8 (by decide)
+    have t1 := byt_sub sig 2563 10 8 2 (by decide)
+    have e : (asm sig (FracCodec.decode smallRad N)).authTopRem = byt sig 2563 10 + dig N 9 * 2 ^ 80 := by
       show topN sig (FracCodec.decode smallRad N) = _
       rw [topN, top_ext, dig_eq N (by decide)]
     rw [e]
@@ -134,9 +135,9 @@ theorem sig_in_mem {t : MachineState} {sig : Sig} {N : Nat} (hd : Digs t N 185) 
   · have e : ADDR_CARRY + BitVec.ofNat 64 (16 * (c + 1)) = BitVec.ofNat 64 (0x10a0 + 16 * c) := by
       rw [show ADDR_CARRY = BitVec.ofNat 64 0x1090 from rfl, bv_ofNat_add]; congr 1; omega
     obtain ⟨h0, h1⟩ := hc c hc4
-    have b := byt_lt sig (2512 + 13 * c) 13
-    have t0 := byt_sub sig (2512 + 13 * c) 13 0 8 (by decide)
-    have t1 := byt_sub sig (2512 + 13 * c) 13 8 5 (by decide)
+    have b := byt_lt sig (2511 + 13 * c) 13
+    have t0 := byt_sub sig (2511 + 13 * c) 13 0 8 (by decide)
+    have t1 := byt_sub sig (2511 + 13 * c) 13 8 5 (by decide)
     rw [Nat.add_zero] at t0
     rw [asm_carried hc4, carryN, carry_ext, dig_eq N (by omega), e]
     refine ⟨h0.trans (BitVec.eq_of_toNat_eq ?_), ?_⟩

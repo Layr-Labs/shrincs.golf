@@ -139,10 +139,10 @@ theorem zero1 (j : Nat) (f : Choice) : owner (2 ^ j) (act (mk 1 (owner (2 ^ j) f
   have h := owner_lt (2 ^ j) f (r := 1) (by omega)
   rw [owner_act _ _ 1 (by omega), (mk_one (by omega) (o1_lt j f)).2.1, Nat.mod_eq_of_lt h, Nat.xor_self]
 
-theorem card_same1 (j : Nat) (t : Choice) : Fintype.card Choice ≤ 512 * 16 * 167 * gc (same1 j t) := by
+theorem card_same1 (j : Nat) (t : Choice) : Fintype.card Choice ≤ 512 * 16 * 255 * gc (same1 j t) := by
   let g (f : Choice) : Choice := let c := act (mk 1 (owner (2 ^ j) f 1)) f
     ⟨c.u, Function.update c.lf 1 0, Function.update c.wd 1 (t.wd 1)⟩
-  refine card_fresh (D := Fin 512 × Fin 16 × Fin 167) (512 * 16 * 167) (by simp [Fintype.card_prod, Fintype.card_fin]) (same1 j t) g
+  refine card_fresh (D := Fin 512 × Fin 16 × Fin 255) (512 * 16 * 255) (by simp [Fintype.card_prod, Fintype.card_fin]) (same1 j t) g
     (fun f => (⟨owner (2 ^ j) f 1, owner_lt _ f (by omega)⟩, f.lf 1, f.wd 1)) (fun f => ⟨?_, ?_, ?_⟩) (fun f f' h h' => ?_)
   · exact zero1 j f
   · show ((Function.update (act (mk 1 (owner (2 ^ j) f 1)) f).lf 1 0) 1).val = 0

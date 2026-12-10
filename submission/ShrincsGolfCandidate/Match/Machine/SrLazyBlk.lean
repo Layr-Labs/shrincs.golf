@@ -25,7 +25,7 @@ variable {image : Image} {b : Word} {T : Tab} {c : Ctx} {s : MachineState}
 
 /-- Steps that change only the registers `cl` (none of `Env`) and no memory. -/
 theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x24, .x25] s t) (hm : ∀ a, t.getMem a = s.getMem a) : Env T t :=
-  ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
+  ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.gp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
     (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, fun d hd k hk => (hm _).trans (h.tab d hd k hk), fun i h1 h2 => by
       obtain ⟨⟨a, b, c⟩, d, e, f⟩ := h.inp i h1 h2
       exact ⟨⟨(hm _).trans a, (hm _).trans b, (hm _).trans c⟩, (hm _).trans d, (hm _).trans e, (hm _).trans f⟩⟩

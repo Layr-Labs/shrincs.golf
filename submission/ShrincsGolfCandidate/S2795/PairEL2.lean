@@ -1,8 +1,5 @@
-import ShrincsGolfCandidate.S2795.PairES2
-set_option Elab.async false
-/-! # Round 0, two leaves (`PairEL2.lean`)
-
-Imports `PairES2` only so that the two never build at once (memory, `check-cost.md` section 2). -/
+import ShrincsGolfCandidate.S2795.PairEF
+/-! # Round 0, two leaves (`PairEL2.lean`) -/
 namespace P512G
 set_option maxRecDepth 1000000
 /- Code (4,6,8,8), leaves that part at level 1. -/

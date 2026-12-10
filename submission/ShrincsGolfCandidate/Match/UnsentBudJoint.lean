@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.Unsent3
-import ShrincsGolfCandidate.Match.UnsentBudGen
+import ShrincsGolfCandidate.Match.UnsentBudSign
 
 /-!
 # From the cost tables to the joint search (`UnsentBudJoint.lean`)

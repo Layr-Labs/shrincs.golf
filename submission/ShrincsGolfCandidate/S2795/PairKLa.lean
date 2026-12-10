@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairKGen
 import ShrincsGolfCandidate.S2795.PairEO3
 import ShrincsGolfCandidate.S2795.PairEJ1
-set_option Elab.async false
 /-! # Local tables of round 1 in wide slots (`PairKLa.lean`) -/
 namespace P512K
 open P512G

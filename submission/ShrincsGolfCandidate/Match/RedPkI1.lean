@@ -136,7 +136,7 @@ attribute [local irreducible] merkleNodeOf
 /-- Failure per tree. -/
 noncomputable def wT : STree → ℝ
   | .ht l _ => wHt l.val
-  | .fts _ => 1 / 2 ^ 31
+  | .fts _ => wFts
 
 theorem bits_le : ∀ l : Fin 4, htTreeBits l.val ≤ 28 := by decide
 theorem hard_le : (∀ l : Fin 4, (htShape l.val).hard < TIMES) ∧ ∀ u < 7, 4 ≤ u → (ftsShape u).hard < TIMES := by decide +kernel
@@ -158,7 +158,7 @@ theorem tree_facts (t : STree) (lv : Nat → Nat → Node × Node) : AskInjAt �
     obtain ⟨a1, a2⟩ := ask_fts pos.val _ h4 h7 []
     obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_fts _ h7 h4).1
     refine ⟨fun j j' i i' n n' a a' b b' => a1 j j' i i' n n' a a' b b', a2, f2, f3, (ok_fts _ h7 h4).2, hard_le.2 _ h7 h4, ?_⟩
-    change Match.errF (1 / 2 ^ 126) (shp (ftsShape (posULog pos.val))) ≤ 1 / 2 ^ 31
+    change Match.errF (1 / 2 ^ 126) (shp (ftsShape (posULog pos.val))) ≤ wFts
     generalize posULog pos.val = u at h4 h7
     interval_cases u
     exacts [err_fts4, err_fts5, err_fts6]

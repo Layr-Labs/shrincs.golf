@@ -394,7 +394,7 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
   obtain ⟨s1, h1, e25, m1⟩ := tR hc.search s hpc (by rw [sh]; exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa; omega))
   rw [sh, N.cnt] at e25
   obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := callS (i := 77) hc.search rfl rfl s1 h1.pc
-  have q2' : s2.pc = ad b 495 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
+  have q2' : s2.pc = ad b 482 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x25], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g2 r (by simp [hr]), h1.regs r (by simp [hr])]
@@ -416,7 +416,7 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
     omega
   have ku : ∀ r ∉ twCl, u.getReg r = s.getReg r := fun r hr => by
     rw [ru r (fun h => hr (tw_sub.1 r h)), k2 r (fun h => hr (tw_sub.2 r h))]
-  have keep : ∀ r ∈ [Reg.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x27], u.getReg r = s.getReg r := fun r hr => by
+  have keep : ∀ r ∈ [Reg.x2, .x3, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x27], u.getReg r = s.getReg r := fun r hr => by
     rw [ru r (by revert r; decide), k2 r (by revert r; decide)]
   have tb := hT.tbo
   have ow : ∀ a, a ≤ MEMORY_BYTES → ((0x110000 ≤ a ∧ a < 0x13a000) ∨ (0x17e000 ≤ a ∧ a < srTabHi)) → (a < T.eb i ∨ T.eb i + 24 * es.length ≤ a) → gm u a = gm s a := fun a h1 h2 h3 => by

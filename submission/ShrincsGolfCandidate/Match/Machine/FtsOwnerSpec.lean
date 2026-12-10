@@ -35,6 +35,7 @@ def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
     (tops : List (Node × Node)) (act : Bool) (_ : r < 15) (_ : ow < nOwners gd.pos.U r) (_ : RodataAt s) (_ : DigestInMem s gd)
     (_ : SkSeedInMem s seed) (_ : FDigs s r (gd.ch.digits r)) (_ : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
     (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : StackOK s 144) (_ : (s.getReg .x2).toNat ≤ RODATA_LO)
+    (_ : s.getReg .x3 = 0x1000#64) (_ : s.getReg .x4 = 0x4000#64)
     (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
     (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (dst + 64 * ow)),
     SimRun signImage s (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r) ow) F (fun t o c =>

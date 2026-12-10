@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # The tree routines in the keygen image and in the sign image -/
+/-! # The field routines (keygen and sign) and tree routines (sign) -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -10,102 +10,66 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv Shrinc
 
 set_option maxRecDepth 8000
 
-def entKG : TreeEnt := ⟨KG_PC_run_chain, KG_PC_run_fold, KG_PC_fold_buf, KG_PC_hout_nodem, KG_PC_mulmod, KG_PC_leaf_pos, KG_PC_ht_leaf, KG_PC_ht_tree, KG_PC_ms_search⟩
-theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFoldLow_KG, runFoldHigh_KG, foldBuf_KG⟩, codeAt_KG_hout_nodem, ⟨codeAt_KG_mulmod, codeAt_KG_coefs, codeAt_KG_poly_at⟩, codeAt_KG_leaf_pos,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 0 33 (by decide +kernel)
-    exact h),
-  ⟨0xf0dff0ef#32, _, codeAt_KG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 34 18 (by decide +kernel)
-    exact h),
-  ⟨0x25c000ef#32, _, codeAt_KG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 53 10 (by decide +kernel)
-    exact h),
-  ⟨0x230000ef#32, _, codeAt_KG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 64 5 (by decide +kernel)
-    exact h),
-  ⟨0x218000ef#32, _, codeAt_KG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 70 11 (by decide +kernel)
-    exact h),
-  ⟨0x1cc000ef#32, _, codeAt_KG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 82 14 (by decide +kernel)
-    exact h),
-  ⟨0xa7dff0ef#32, _, codeAt_KG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_leaf.piece 97 12 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_KG_ht_tree.piece 0 32 (by decide +kernel)
-    exact h),
-  ⟨0xc1dff0ef#32, _, codeAt_KG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 33 17 (by decide +kernel)
-    exact h),
-  ⟨0xd85ff0ef#32, _, codeAt_KG_ht_tree.piece 50 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 51 5 (by decide +kernel)
-    exact h),
-  ⟨0xd51ff0ef#32, _, codeAt_KG_ht_tree.piece 56 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 57 16 (by decide +kernel)
-    exact h),
-  ⟨0xf19fe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 74 13 (by decide +kernel)
-    exact h)⟩
+theorem fieldAt_KG : FieldAt keygenImage KG_PC_mulmod KG_PC_save KG_PC_restore :=
+  ⟨codeAt_KG_mulmod, codeAt_KG_save, codeAt_KG_restore,
+   codeAt_KG_coefs.piece 0 1 (by decide +kernel),
+   ⟨0xdbdff2ef#32, _, codeAt_KG_coefs.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_KG_coefs.piece 2 61 (by decide +kernel),
+   codeAt_KG_coefs.piece 63 1 (by decide +kernel),
+   ⟨0xcf9ff06f#32, _, codeAt_KG_coefs.piece 64 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_KG_poly_at.piece 0 1 (by decide +kernel),
+   ⟨0xcd1ff2ef#32, _, codeAt_KG_poly_at.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_KG_poly_at.piece 2 12 (by decide +kernel),
+   codeAt_KG_poly_at.piece 14 1 (by decide +kernel),
+   ⟨0xcd1ff06f#32, _, codeAt_KG_poly_at.piece 15 1 (by decide +kernel), rfl, by decide⟩⟩
 
-def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_mulmod, SG_PC_leaf_pos, SG_PC_ht_leaf, SG_PC_ht_tree, SG_PC_ms_search⟩
-theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem, ⟨codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩, codeAt_SG_leaf_pos,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 0 33 (by decide +kernel)
-    exact h),
-  ⟨0xf0dff0ef#32, _, codeAt_SG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 34 18 (by decide +kernel)
-    exact h),
-  ⟨0x005010ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 53 10 (by decide +kernel)
-    exact h),
-  ⟨0x7d8010ef#32, _, codeAt_SG_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 64 5 (by decide +kernel)
-    exact h),
-  ⟨0x7c0010ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
-    exact h),
-  ⟨0x774010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 82 14 (by decide +kernel)
-    exact h),
-  ⟨0xa7dff0ef#32, _, codeAt_SG_ht_leaf.piece 96 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_leaf.piece 97 12 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_SG_ht_tree.piece 0 32 (by decide +kernel)
-    exact h),
-  ⟨0xc1dff0ef#32, _, codeAt_SG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 33 17 (by decide +kernel)
-    exact h),
-  ⟨0xd85ff0ef#32, _, codeAt_SG_ht_tree.piece 50 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 51 5 (by decide +kernel)
-    exact h),
-  ⟨0xd51ff0ef#32, _, codeAt_SG_ht_tree.piece 56 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 57 16 (by decide +kernel)
-    exact h),
-  ⟨0xf19fe0ef#32, _, codeAt_SG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 74 13 (by decide +kernel)
-    exact h)⟩
+theorem fieldAt_SG : FieldAt signImage SG_PC_mulmod SG_PC_save SG_PC_restore :=
+  ⟨codeAt_SG_mulmod, codeAt_SG_save, codeAt_SG_restore,
+   codeAt_SG_coefs.piece 0 1 (by decide +kernel),
+   ⟨0xd99ff2ef#32, _, codeAt_SG_coefs.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_coefs.piece 2 61 (by decide +kernel),
+   codeAt_SG_coefs.piece 63 1 (by decide +kernel),
+   ⟨0xcd5ff06f#32, _, codeAt_SG_coefs.piece 64 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_poly_at.piece 0 1 (by decide +kernel),
+   ⟨0xcadff2ef#32, _, codeAt_SG_poly_at.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_poly_at.piece 2 12 (by decide +kernel),
+   codeAt_SG_poly_at.piece 14 1 (by decide +kernel),
+   ⟨0xcadff06f#32, _, codeAt_SG_poly_at.piece 15 1 (by decide +kernel), rfl, by decide⟩⟩
+
+def entSG : TreeEnt :=
+  ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_save, SG_PC_restore,
+   SG_PC_mulmod, SG_PC_leaf_pos, SG_PC_ht_leaf, SG_PC_ht_tree, SG_PC_ms_search⟩
+
+theorem treeAt_SG : TreeAt signImage entSG :=
+  ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem,
+   codeAt_SG_save, codeAt_SG_restore, fieldAt_SG, codeAt_SG_leaf_pos,
+   codeAt_SG_ht_leaf.piece 0 1 (by decide +kernel),
+   ⟨0xc29ff2ef#32, _, codeAt_SG_ht_leaf.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 2 20 (by decide +kernel),
+   ⟨0xf4dff0ef#32, _, codeAt_SG_ht_leaf.piece 22 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 23 17 (by decide +kernel),
+   ⟨0x1d9010ef#32, _, codeAt_SG_ht_leaf.piece 40 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 41 10 (by decide +kernel),
+   ⟨0x1ad010ef#32, _, codeAt_SG_ht_leaf.piece 51 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 52 5 (by decide +kernel),
+   ⟨0x195010ef#32, _, codeAt_SG_ht_leaf.piece 57 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 58 10 (by decide +kernel),
+   ⟨0x4e0010ef#32, _, codeAt_SG_ht_leaf.piece 68 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 69 13 (by decide +kernel),
+   ⟨0xa69ff0ef#32, _, codeAt_SG_ht_leaf.piece 82 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_leaf.piece 83 1 (by decide +kernel),
+   ⟨0xb15ff06f#32, _, codeAt_SG_ht_leaf.piece 84 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 0 1 (by decide +kernel),
+   ⟨0xaddff2ef#32, _, codeAt_SG_ht_tree.piece 1 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 2 19 (by decide +kernel),
+   ⟨0xcf9ff0ef#32, _, codeAt_SG_ht_tree.piece 21 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 22 16 (by decide +kernel),
+   ⟨0xe15ff0ef#32, _, codeAt_SG_ht_tree.piece 38 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 39 5 (by decide +kernel),
+   ⟨0xde1ff0ef#32, _, codeAt_SG_ht_tree.piece 44 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 45 16 (by decide +kernel),
+   ⟨0xfc1fe0ef#32, _, codeAt_SG_ht_tree.piece 61 1 (by decide +kernel), rfl, by decide⟩,
+   codeAt_SG_ht_tree.piece 62 1 (by decide +kernel),
+   ⟨0xa1dff06f#32, _, codeAt_SG_ht_tree.piece 63 1 (by decide +kernel), rfl, by decide⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine

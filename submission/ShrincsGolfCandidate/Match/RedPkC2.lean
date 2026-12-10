@@ -79,11 +79,11 @@ end
 /-! ### Two keys never share a place -/
 
 theorem grpCalls_le (l g : Nat) : grpCalls l g ≤ 5 := by unfold grpCalls grpLeaves; omega
-theorem nGrps_le (l : Nat) : nGrps l ≤ 248 := by have := htN_le l; unfold nGrps; omega
+theorem nGrps_le (l : Nat) : nGrps l ≤ 240 := by have := htN_le l; unfold nGrps; omega
 
 /-- A PRF query names its key and its call. -/
 theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' ∧ a = b := by
-  have e1 := fun (l : Fin 4) (g : Fin (nGrps l.val)) => (lt_of_lt_of_le g.isLt (nGrps_le l.val)).trans (by decide : 248 < 4096)
+  have e1 := fun (l : Fin 4) (g : Fin (nGrps l.val)) => (lt_of_lt_of_le g.isLt (nGrps_le l.val)).trans (by decide : 240 < 4096)
   have e2 := fun (l g : Nat) (c : Fin (grpCalls l g)) => (lt_of_lt_of_le c.isLt (grpCalls_le l g)).trans (by decide : 5 < 32)
   cases a with
   | guard p o x => cases b with

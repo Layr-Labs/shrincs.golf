@@ -20,10 +20,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-- Field routines in the sign image. -/
-theorem fieldSG : FieldAt signImage SG_PC_mulmod := by
-  refine ⟨?_, codeAt_SG_coefs, codeAt_SG_poly_at⟩
-  have e : CODE_mulmod = mulmodC := by decide +kernel
-  exact e ▸ codeAt_SG_mulmod
+theorem fieldSG : FieldAt signImage SG_PC_mulmod SG_PC_save SG_PC_restore := fieldAt_SG
 
 abbrev hoP (i : Nat) : Word := SG_PC_ht_open3 + BitVec.ofNat 64 (4 * i)
 abbrev hoC (i n : Nat) : List (BitVec 32) := (CODE_ht_open3.drop i).take n
@@ -66,31 +63,37 @@ theorem coefB_frame {rs : List (Nat × Nat)} {s t : MachineState} {cs : List Nat
 theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
   apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_ht_sign, BitVec.toNat_ofNat]; omega
 
-shrincs_block o1 := symRun {} (hoC 0 9) (hoP 0) 60
+shrincs_block o1 := symRun {} (hoC 0 8) (hoP 0) 60
 
 /-- `ht_open3`: the opening of layer 3 is `ht_leaf`, which saves the opened values in the slots. -/
 theorem open_run (s : MachineState) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs ds : List Nat) (hlf : lf < htN 3) (hcs : CoefAt s ADDR_COEF_B cs)
-    (hds : ∀ c, ds.getD c 0 < htW 3) (hw : WDigs s ds (htL 3)) (hsp : StackOK s 160) (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf)
+    (hds : ∀ c, ds.getD c 0 < htW 3) (hw : WDigs s ds (htL 3)) (hsp : StackOK s 160) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x4000#64)
+    (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3))) :
     SimRun signImage s (htLeafM 3 0 lf cs ds) 39009 (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x19c0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x19c0), (0x3900, 0x3bd0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
       (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.2.getD c 0)) ∧ Cost c 45509 926) := by
-  obtain ⟨t, s1, p1, v10, v11, v12, v13, v14, v15, v16, r1, m1⟩ : ∃ t, Steps signImage s 9 9 t ∧ t.pc = SG_PC_ht_leaf ∧ t.getReg .x10 = 3#64 ∧ t.getReg .x11 = 0#64 ∧
+  obtain ⟨t, s1, p1, v10, v11, v12, v13, v14, v15, v16, r1, m1⟩ : ∃ t, Steps signImage s 8 8 t ∧ t.pc = SG_PC_ht_leaf ∧ t.getReg .x10 = 3#64 ∧ t.getReg .x11 = 0#64 ∧
       t.getReg .x12 = s.getReg .x10 ∧ t.getReg .x13 = s.getReg .x11 ∧ t.getReg .x14 = 22#64 ∧ t.getReg .x15 = 42#64 ∧ t.getReg .x16 = ADDR_COEF_B ∧
       RegsPreserved [.x10, .x11, .x12, .x13, .x14, .x15, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-    refine ⟨_, ho_steps 0 9 o1 (by decide) s (hpc.trans (by decide)) (by simp [Result.obligs, o1.res, Oblig.all]), by simp only [Result.toState_pc, o1.res, E.eval],
+    refine ⟨_, ho_steps 0 8 o1 (by decide) s (hpc.trans (by decide)) (by simp [Result.obligs, o1.res, Oblig.all]), by simp only [Result.toState_pc, o1.res, E.eval],
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-    all_goals first | rfl | (simp [Result.toState, o1.res, E.eval, BinOp.eval]; done)
+    all_goals first | rfl | (simp only [Result.toState, SymState.toState_getReg, o1.res, RegFile.get, E.eval, BinOp.eval, htp]; decide)
   have x2 : t.getReg .x2 = s.getReg .x2 := r1 _ (by decide)
   have x1 : t.getReg .x1 = s.getReg .x1 := r1 _ (by decide)
   have M1 : MemEqOutside [] s t := fun a _ => m1 a
   have hsv : slotA (1 + htChainOff 3) ≠ 0 := by decide
   refine srun s1 ((htLeaf_spec treeAt_SG t p1 3 0 lf cs ds ADDR_COEF_B (slotA (1 + htChainOff 3)) (by decide) hlf (cbuf (Or.inr rfl)) (coefB_frame M1 hcs (by simp)) hds
-    (Or.inr ⟨rfl, wdigs_frame M1 hw (by decide) (by simp)⟩) (by unfold StackOK at hsp ⊢; rw [x2]; exact hsp) v10 v11 (v12.trans ha0) (v13.trans ha1) v14 v15 v16).conseq le_rfl ?_) (by decide)
+    (Or.inr ⟨rfl, wdigs_frame M1 hw (by decide) (by simp)⟩) (by unfold StackOK at hsp ⊢; rw [x2]; exact hsp) ((r1 _ (by decide)).trans hgp)
+    v10 v11 (v12.trans ha0) (v13.trans ha1) v14 v15 v16).conseq le_rfl ?_) (by decide)
   rintro u r c ⟨⟨pu, ru, mu⟩, _, _, hn, hc⟩ _
   rw [if_neg hsv, show slotA (1 + htChainOff 3) + 32 * htL 3 = slotA 133 by decide] at mu
-  refine ⟨⟨by rw [pu, x1], r1.trans ru (by decide) (fun _ h => h), fun a ha => ?_⟩, fun c hc => ?_, cost_mono (cost_pre hc) (by decide) (by decide)⟩
-  · rw [mu a (by simpa only [stk, x2] using ha), m1]
+  have hlw : htL 3 * (htW 3 - 1) = 924 := rfl
+  refine ⟨⟨by rw [pu, x1], r1.trans ru (by decide) (fun _ h => h), fun a ha => ?_⟩, fun c hc => ?_, cost_mono (cost_pre hc) (by omega) (by omega)⟩
+  · rw [mu a (fun r hr => ?_), m1]
+    simp only [stk, x2, List.mem_cons, List.not_mem_nil, or_false] at hr
+    simp only [stk, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
+    rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega
   · have := hn hsv c hc
     rwa [show slotA (1 + htChainOff 3) + 32 * c = slotA (1 + htChainOff 3 + c) by simp only [slotA]; omega] at this
 

@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.S2795.PairEF
-set_option Elab.async false
 /-! # Two owners, round 0 (`PairEJ4.lean`) -/
 /-! Two owners of one group, round 0 -/
 namespace P512G

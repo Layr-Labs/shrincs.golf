@@ -291,14 +291,14 @@ theorem cw_out {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (
           have h0 := hm _ (List.mem_singleton_self _)
           rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
 
-theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < S2795.roundN r) : rob (712 + 8 * r + 4) = (S2795.caps r).length ∧ ∃ st ≤ 280, cwRun r k = some (S2795.digitsOf r k, st) := by
+theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < roundN r) : rob (712 + 8 * r + 4) = (caps r).length ∧ ∃ st ≤ 280, cwRun r k = some (digitsOf r k, st) := by
   have h := cwCheck_all r hr
   rw [cwCheck, Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h
   refine ⟨h.1, ?_⟩
   have h2 := congrArg (fun l => l[k]?) h.2
-  have hl : k < (S2795.words r).length := by rw [S2795.words_length r hr]; exact hk
+  have hl : k < (words r).length := by rw [words_length r hr]; exact hk
   simp only [List.getElem?_map, List.getElem?_range hk, Option.map_some, List.getElem?_eq_getElem hl, Option.some.injEq] at h2
-  have e : S2795.digitsOf r k = (S2795.words r)[k] := by rw [S2795.digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl]; rfl
+  have e : digitsOf r k = (words r)[k] := by rw [digitsOf, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl]; rfl
   rw [e]
   revert h2
   rcases cwRun r k with _ | ⟨ds, st⟩
@@ -309,9 +309,9 @@ theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < S2795.roundN r) : rob (71
     · simp
 
 theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (s : MachineState) (hpc : s.pc = p) (r k : Nat)
-    (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
+    (hr : r < 15) (hk : k < roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
-    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) := by
+    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (digitsOf r k) := by
   have hK : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hn, st, hst, hrun⟩ := cwRun_spec r k hr hk
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 0 4 rfl (by decide) cwSymA cwIndA rfl rfl s (hpc.trans (BitVec.add_zero p).symm)
@@ -339,7 +339,7 @@ theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank
   have hS : CwSt t5 r (rob (712 + 8 * r + 4)) (rob (712 + 8 * r + 6)) 0 (rob (712 + 8 * r + 5)) k :=
     ⟨by rw [r5 _ (by decide), r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), e5], (r04 _ (by decide)).trans ha1, (r04 _ (by decide)).trans ha2,
       by rw [r5 _ (by decide), r4 _ (by decide), r3 _ (by decide), e13], by rw [r5 _ (by decide), r4 _ (by decide), e14], by rw [r5 _ (by decide), e15], v5 _, v5 _⟩
-  have hpos : 0 < (S2795.caps r).length := by unfold S2795.caps; split_ifs <;> simp
+  have hpos : 0 < (caps r).length := by unfold caps; split_ifs <;> simp
   obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc r _ _ hr (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi => (m5 _).trans ((g4 _).trans (hro i hi))) hS
   have s7 := Steps.of_ret hc 31 rfl t6 p6
   have r07 : RegsPreserved leafClob s t6 := r04.trans r6 (by decide) (by decide)

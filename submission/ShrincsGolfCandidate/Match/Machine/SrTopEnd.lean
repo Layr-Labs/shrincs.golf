@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
 /-!
-# Tree search, part 6 (`SrTopEnd.lean`): `MsSpec3` (no offers: the top tree) for both images
+# Tree search, part 6 (`SrTopEnd.lean`): `MsSpec3` (no offers) for both images
 
 `fits_tab`: the real trees sit in the heap as the tables say, and their hash calls have the headers of the program.
 
@@ -33,13 +33,13 @@ def Chk (q T0 R : Nat) : Tr → Nat → Nat → Bool
 
 /-- The tables have the numbers of SkelParams. -/
 theorem rows_par : ∀ k < 7, mNonce (min k 4) = tN k 0 1 ∧ ∀ d < 10, 1 ≤ d → 2 ^ d < tip0 k → mCap (min k 4) d = tN k d 2 ∧ mBit (min k 4) d = tB k d := by decide +kernel
-theorem chk0 : Chk 0 (tip0 0) (mNonce 0) (htShape 0) 0 1 = true := by decide +kernel
-theorem chk1 : Chk 1 (tip0 1) (mNonce 1) (htShape 1) 0 1 = true := by decide +kernel
-theorem chk2 : Chk 2 (tip0 2) (mNonce 2) (htShape 2) 0 1 = true := by decide +kernel
-theorem chk3 : Chk 3 (tip0 3) (mNonce 3) (htShape 3) 0 1 = true := by decide +kernel
-theorem chk4 : Chk 4 (tip0 4) (mNonce 4) (ftsShape 4) 0 1 = true := by decide +kernel
-theorem chk5 : Chk 4 (tip0 5) (mNonce 4) (ftsShape 5) 0 1 = true := by decide +kernel
-theorem chk6 : Chk 4 (tip0 6) (mNonce 4) (ftsShape 6) 0 1 = true := by decide +kernel
+theorem chk0 : Chk 0 256 11 (htShape 0) 0 1 = true := by decide +kernel
+theorem chk1 : Chk 1 480 11 (htShape 1) 0 1 = true := by decide +kernel
+theorem chk2 : Chk 2 256 11 (htShape 2) 0 1 = true := by decide +kernel
+theorem chk3 : Chk 3 208 14 (htShape 3) 0 1 = true := by decide +kernel
+theorem chk4 : Chk 4 16 40 (ftsShape 4) 0 1 = true := by decide +kernel
+theorem chk5 : Chk 4 32 40 (ftsShape 5) 0 1 = true := by decide +kernel
+theorem chk6 : Chk 4 64 40 (ftsShape 6) 0 1 = true := by decide +kernel
 theorem chk_tab (k : Nat) (hk : k < 7) : Chk (min k 4) (tip0 k) (mNonce (min k 4)) (tabTr k) 0 1 = true := by
   interval_cases k
   exacts [chk0, chk1, chk2, chk3, chk4, chk5, chk6]
@@ -182,7 +182,7 @@ theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
 /-! ### `MsSpec3` -/
 
 theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpec3 image b := by
-  intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
+  intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst hgp a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
   have q1 : MS_TAB_END = srTabHi := rfl
@@ -199,6 +199,7 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
     sp := by
       change s.getReg .x2 = BitVec.ofNat 64 (sp - 144 + 144)
       rw [Nat.sub_add_cancel (by omega), hsp]; simp
+    gp := hgp
     a0 := a0.trans et.symm
     a1 := a1.trans eh.symm
     a2 := a2
@@ -216,7 +217,9 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
     have e := wAll_eq hT 206 f
     have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
     have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
-    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
+    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by
+      have h2 : 2 ≤ Wk.left k := by rw [k3]; exact (by decide : 2 ≤ Wk.left 3)
+      rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega
       change ∀ x ∈ [(0x1000, 0x1060), (0x110000, srTabHi), (sp - 144 + 112, sp - 144 + 144)] ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 k)] ++ [(sp - 144, sp - 144 + 144)], _
@@ -230,10 +233,10 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
 
 theorem srAt_sign : SrAt signImage SG_PC_ms_search :=
   ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
-    codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
+    codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_restore⟩
 theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
   ⟨codeAt_KG_ms_go, codeAt_KG_ms_search, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
-    codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩
+    codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m, codeAt_KG_restore⟩
 
 /-- **Both images**, from the bound for few-time positions. -/
 theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search := ms_core srAt_sign (batch_all srAt_sign (by decide)) h40

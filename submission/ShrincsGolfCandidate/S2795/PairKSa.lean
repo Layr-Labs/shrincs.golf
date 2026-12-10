@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKPrg2
-import ShrincsGolfCandidate.S2795.PairLinkA
+import ShrincsGolfCandidate.S2795.PairLinkDef
 /-! # Programs for rounds 0 and 1 are right: tables and means (`PairKSa.lean`) -/
 namespace P512K
 open P512S Finset

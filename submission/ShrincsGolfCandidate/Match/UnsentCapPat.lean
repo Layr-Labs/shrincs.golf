@@ -12,7 +12,7 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
 open scoped BigOperators ENNReal
 
 open ShrincsGolfCandidate.S2769.Red (WotsLeaf wotsLeafAt TreeN htTreeBits_succ)
-open ShrincsGolfCandidate.CodeW (card_choice)
+open ShrincsGolfCandidate.S2795 (Choice card_choice)
 open ShrincsGolfCandidate.S2795.BudF (Good Skip good_not_skip Miss pr pr_miss_le pr_bits pr_add_not pr_le_one pr_mono pr_and_le pr_or_le ov ov_neg ov_pos pr_equiv pr_exists_le pr_false
   pr_le_ov pr_none_le EB pr_EB_le exists_draw fibre_mono fuel_aux total_num)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
@@ -27,9 +27,9 @@ attribute [local instance] fintypeLeaf
 theorem below_wotsLeafAt (p : HTPos) (l : Fin 4) : (wotsLeafAt l p).below = p.nat / 2 ^ htBitOffset l.val := by
   have h : ∀ l < 4, htTree l p.nat * 2 ^ htHeight l + p.leafAt l = p.nat / 2 ^ htBitOffset l := fun l hl => by
     have h0 : p.lf0.val < 512 := p.lf0.isLt
-    have h1 : p.lf1.val < 992 := p.lf1.isLt
+    have h1 : p.lf1.val < 960 := p.lf1.isLt
     have h2 : p.lf2.val < 512 := p.lf2.isLt
-    have h3 : p.lf3.val < 412 := p.lf3.isLt
+    have h3 : p.lf3.val < 416 := p.lf3.isLt
     unfold htTree HTPos.nat
     interval_cases l <;> simp only [htHeight, htBitOffset, HTPos.leafAt] <;> omega
   exact h l.val l.isLt

@@ -18,7 +18,7 @@ set_option maxRecDepth 8000
 
 /-- `ht_tree` for the top tree: all its leaves and matched nodes. -/
 theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : MsSpec3 image E.ms_search) : HtTreeSpec3 image E.ht_tree := by
-  intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp hgp htp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
   simp only [MS_TAB_END] at hslo
@@ -71,7 +71,7 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : M
         refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
         by_contra hne
         exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
-  refine (TreeT.tree_run hT hMs C (by omega) htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  refine (TreeT.tree_run hT hMs C (by omega) htr hpc hx2 hgp htp htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
   rintro t r c ⟨h1, h2⟩ _
   rw [hHe] at h2
   refine ⟨?_, h2⟩

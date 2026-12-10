@@ -29,10 +29,10 @@ theorem coef_keep {rs : List (Nat × Nat)} {s t : MachineState} {b : Word} {cs :
 
 /-! ### Shape of the layers -/
 
-theorem htL_bd {l : Nat} (hl : l < 4) : 21 ≤ htL l ∧ htL l ≤ 22 ∧ 43 ≤ htW l ∧ htW l ≤ 55 ∧ foldA l + 7 = htL l ∧ 2 * foldM l = foldA l + htL l % 21 := by
+theorem htL_bd {l : Nat} (hl : l < 4) : 21 ≤ htL l ∧ htL l ≤ 22 ∧ 43 ≤ htW l ∧ htW l ≤ 55 ∧ foldA l + 3 = htL l ∧ 2 * foldM l = foldA l + htL l % 21 := by
   rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
 
-theorem htN_bd {l : Nat} (hl : l < 4) : htN l ≤ 992 := by
+theorem htN_bd {l : Nat} (hl : l < 4) : htN l ≤ 960 := by
   rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
 
 theorem merkle_lt (ans : BitVec 256) : (merkleNodeOf ans).toNat < MERKLE_RADIX := inMerkle_merkleNodeOf ans

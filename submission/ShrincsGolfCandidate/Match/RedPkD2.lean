@@ -79,9 +79,9 @@ theorem grp_sizes (g : Grp) : grpCalls g.1.val g.2.2.val = 5 ∧ grpCoefs g.1.va
   dsimp only
   unfold nGrps at hi
   unfold grpCalls grpCoefs grpLeaves; omega
-theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val) = 34424815719 := by decide +kernel
-/-- Groups of a key: `2^28 * 128 + 2^18 * 248 + 2^9 * 128 + 103`. -/
-theorem card_grp : Fintype.card Grp = 34424815719 := by
+theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val) = 34422718568 := by decide +kernel
+/-- Groups of a key: `2^28 * 128 + 2^18 * 240 + 2^9 * 128 + 104`. -/
+theorem card_grp : Fintype.card Grp = 34422718568 := by
   rw [Fintype.card_sigma, ← grp_sum]
   exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 

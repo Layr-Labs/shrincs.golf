@@ -313,7 +313,7 @@ theorem sign_step (hT : TreesOk w.sr) {log : Log} {st : DetSt} (hi : DetInv (pla
 omit hpa in
 /-- Signing starts with the PRF calls of the top tree. -/
 theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h (signIdeal sk m) := by
-  have hg : nGrps 3 = 102 + 1 := by decide
+  have hg : nGrps 3 = 103 + 1 := by decide
   have hs : ∃ q, ∃ k : BitVec 256 → OracleComp HashSpec (Option Sig), signIdeal sk m = hQuery q >>= k := by
     unfold signIdeal signWithFuel htTreeM htLeavesM
     rw [hg]

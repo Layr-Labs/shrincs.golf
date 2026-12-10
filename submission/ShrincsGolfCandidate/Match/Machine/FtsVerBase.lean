@@ -15,7 +15,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Img hiding CODE_bgs_verify CODE_run_chain CODE_hash_merge_m CODE_hout_nodem CODE_hout_node_c1 CODE_unrank_cw
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
@@ -66,13 +67,15 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   ra : Word
   ro : RodataAt s0
   sig : SigInMem s0 p
-  dg : DigMem s0 gd
+  dg : DigestInMem s0 gd
   sl : SlotsInMem s0 gd.pos p
-  hd : ∀ j, p.hi j < 138
+  hd : ∀ j, p.hi j < 140
   non : p.non 4 < 128
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat
   hi : sp.toNat + 144 ≤ RODATA_LO
+  hgp : s0.getReg .x3 = 0x1000#64
+  htp : s0.getReg .x4 = 0x2000#64
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
@@ -84,6 +87,11 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
   mem : MemEqOutside e.rg e.s0 s
   ra : s.getMem e.sp = e.ra
   gp : RegsPreserved (.x2 :: allClob) e.s0 s
+
+theorem Fr.x3 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getReg .x3 = 0x1000#64 :=
+  (h.gp .x3 (by decide)).trans e.hgp
+theorem Fr.x4 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getReg .x4 = 0x2000#64 :=
+  (h.gp .x4 (by decide)).trans e.htp
 
 /-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by
@@ -138,7 +146,7 @@ structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s w
   rnd : s.getMem (e.sp + 104#64) = BitVec.ofNat 64 (RO_RND + 8 * r)
   digs : FDigs s r (gd.ch.digits r)
 
-theorem caps_le (r : Nat) : (S2795.caps r).length ≤ 4 := by unfold S2795.caps; split_ifs <;> decide
+theorem caps_le (r : Nat) : (caps r).length ≤ 4 := by unfold caps; split_ifs <;> decide
 
 theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c : List Reg} (hr : RegsPreserved c s t)
     (hm : MemEqOutside hashBufRange s t) (hc : ∀ r ∈ [Reg.x2, .x8, .x9, .x24, .x21], r ∉ c)
@@ -156,7 +164,7 @@ theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c 
 
 /-! ### Constants, addresses and bounds -/
 
-theorem rnd_cap : ∀ r < 15, ∀ d < roundL r, (extractByte (roWords.getD (89 + r) 0) d).zeroExtend 64 = BitVec.ofNat 64 (S2795.cap r d) := by decide +kernel
+theorem rnd_cap : ∀ r < 15, ∀ d < roundL r, (extractByte (roWords.getD (89 + r) 0) d).zeroExtend 64 = BitVec.ofNat 64 (cap r d) := by decide +kernel
 theorem rnd_lvl : ∀ r < 14, (extractByte (roWords.getD (89 + r) 0) 4).zeroExtend 64 = BitVec.ofNat 64 (roundL r) := by decide +kernel
 theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExtend 64 = BitVec.ofNat 64 (1 + ftsEdgeOff r) := by decide +kernel
 
@@ -166,8 +174,8 @@ theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega
-theorem roundL_caps : ∀ r < 15, roundL r ≤ (S2795.caps r).length := by decide
-theorem cap_le : ∀ r < 15, ∀ d < 4, S2795.cap r d ≤ 19 := by decide
+theorem roundL_caps : ∀ r < 15, roundL r ≤ (caps r).length := by decide
+theorem cap_le : ∀ r < 15, ∀ d < 4, cap r d ≤ 19 := by decide
 theorem edge_le : ∀ r < 15, ∀ d < roundL r, 1 + ftsEdgeOff r + d < 133 := by decide
 
 theorem owner_lt (gd : GoodDigest) (r : Nat) : gd.owner r < 512 := by
@@ -178,24 +186,21 @@ theorem owner_lt (gd : GoodDigest) (r : Nat) : gd.owner r < 512 := by
       unfold HTPos.U HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
     have h2 : 0 < gd.pos.U := Nat.two_pow_pos _
     exact lt_of_lt_of_le (Nat.mod_lt _ h2) (by omega)
-  | succ r => unfold CodeW.owner; split_ifs
+  | succ r => unfold S2795.owner; split_ifs
               · exact Nat.mod_lt _ (by decide)
               · decide
 
 theorem leaf_lt (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.leaf r < 2 ^ roundL r := by
   rw [Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt
 
-theorem digits_mem (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.digits r ∈ CodeW.words r := by
-  rw [Choice.digits, dif_pos hr, CodeW.digitsOf]
-  have h : (gd.ch.wd ⟨r, hr⟩).val < (CodeW.words r).length := by rw [CodeW.words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
+theorem digits_mem (gd : GoodDigest) {r : Nat} (hr : r < 15) : gd.ch.digits r ∈ words r := by
+  rw [Choice.digits, dif_pos hr, digitsOf]
+  have h : (gd.ch.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (gd.ch.wd ⟨r, hr⟩).isLt
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h]; exact List.getElem_mem h
 
-theorem digit_le (gd : GoodDigest) {r d : Nat} (hr : r < 15) (hd : d < (S2795.caps r).length) : (gd.ch.digits r).getD d 0 ≤ S2795.cap r d := by
-  obtain ⟨h1, _, h3⟩ := CodeW.words_spec r hr _ (digits_mem gd hr)
-  have ec : CodeW.caps r = S2795.caps r := rfl
-  have ed : CodeW.cap r d = S2795.cap r d := by unfold CodeW.cap; rw [ec]; rfl
-  rw [ec] at h1
-  exact ed ▸ h3 d (by omega)
+theorem digit_le (gd : GoodDigest) {r d : Nat} (hr : r < 15) (hd : d < (caps r).length) : (gd.ch.digits r).getD d 0 ≤ cap r d := by
+  obtain ⟨h1, _, h3⟩ := words_spec r hr _ (digits_mem gd hr)
+  exact h3 d (by omega)
 
 theorem word1 (pos ow : Nat) (hpos : pos < 2 ^ 40) (how : ow < 2 ^ 16) :
     BitVec.ofNat 64 pos ||| (BitVec.ofNat 64 ow <<< 48) = BitVec.ofNat 64 (bgsWord1 pos 0 ow) := by
@@ -238,26 +243,26 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
 
 /-! ### The called routines -/
 
-theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
+theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (hgp : s.getReg .x3 = 0x1000#64) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h3 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0)
     (h4 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h5 : s.getReg .x15 = BitVec.ofNat 64 start)
     (h6 : s.getReg .x16 = BitVec.ofNat 64 steps) (h7 : s.getReg .x17 = if decide (r = 14 ∧ d = 2) then 1#64 else 0#64) :
     Sim s (ftsChainM pos r ow d idx start steps nd) (26 + 21 * steps) steps (fun t res =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside hashBufRange s t) := by
-  have h := runChain_spec codeAt_VF_run_chain s hpc KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
+  have h := runChain_spec codeAt_VF_run_chain s hpc hgp KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
   rw [chainIdeal_eq_ftsChainM] at h
   refine h.conseq (by omega) ?_
   rintro t a c ⟨h1, h2, h3, h4, h5, h6, _, h8, h9, _⟩ _
   refine ⟨⟨h1, ⟨h2, h3, h4⟩, h5, h6⟩, ?_, by omega⟩
   rw [h9, Nat.add_mul] at *; omega
 
-theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
+theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000#64) (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
     (h0 : s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 step 0) (h1 : s.getReg .x11 = BitVec.ofNat 64 word1)
     (hl : NodeRegs s .x12 .x13 .x14 l) (hr : NodeRegs s .x15 .x16 .x17 r) :
     Sim s (hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r])) 20 1 (fun t ans =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ (t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
         t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) ∧ RegsPreserved hashMergeMClob s t ∧ MemEqOutside hashBufRange s t) := by
-  refine (hashMergeN_spec codeAt_VF_hash_merge_m s hpc kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq le_rfl ?_
+  refine (hashMergeN_spec codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
   rintro t a c ⟨h1, h2, h3, h4, _, h6, h7, rfl⟩ _
   exact ⟨⟨h1, ⟨h2, h3, h4⟩, h6, h7⟩, by simp only [Cost]; constructor <;> omega⟩
 

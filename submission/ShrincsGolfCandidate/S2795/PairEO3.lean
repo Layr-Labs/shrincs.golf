@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.S2795.PairEF
-set_option Elab.async false
 /-! # Round 1, one target (`PairEO3.lean`) -/
 /-! Checked tables (made by gen.py) -/
 namespace P512G

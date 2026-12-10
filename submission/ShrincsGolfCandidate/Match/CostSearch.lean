@@ -1,12 +1,11 @@
-import ShrincsGolfCandidate.Match.CostRoot
+import ShrincsGolfCandidate.Match.UnsentTab4
 import ShrincsGolfCandidate.Match.SignerCaps
 
 /-!
 # Cost of the real search (`CostSearch.lean`)
 
-`cost_of`: moment of the calls of a first search, in whole calls, for `searchM` and any search `Like` it, from a bound on the lazy phase. Both phases and the
-hard caps are included. The rates `zR`. The 2,760 trees: `Unsent60Cost.lean` (`top60`, `key60`; tables `Unsent60Tab1.lean`, `Unsent60Tab2.lean`). The
-2,762 theorems of this file (`cost_ht3`, `cost_fts`, `cost_key`, on the tables of `UnsentTab4.lean`) are gone: their trees are not those of 2,760.
+`cost_ht3`, `cost_key`: moment of the calls of a first search of the top tree (signing and keygen rate), in whole calls, for `searchM` and any search
+`Like` it. Both phases and the hard caps are included. Tables: `UnsentTab4.lean`. Trees 0 to 2 and the few-time tops are joint searches (`UnsentBudGen.lean`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Signer
@@ -18,6 +17,7 @@ open ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.Match (Shp Goodn lzy errF errG Mo pT pE pr_nonneg good_fail total_moment BalAt)
 open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 open ShrincsGolfCandidate.Match.Cost (S S_pos rate pwL pwL_le)
+open Next62.Cost (F L Fk Lk kind root_ok)
 open scoped ENNReal BigOperators
 
 attribute [local irreducible] merkleNodeOf
@@ -128,7 +128,27 @@ theorem cost_of (hS : Like S') {c : Ctx} {t : Tr} {k x Q R a : Nat} {z : ℝ} (h
     rw [← add_div, div_le_iff₀ s]; exact_mod_cast g4
   linarith
 
-/-! ### Rates -/
+/-! ### The search of the top tree -/
+
+/-- Left and right part of a whole tree. -/
+def lft : Tr → Tr | .tip r => .tip r | .join _ _ l _ => l
+def rgt : Tr → Tr | .tip r => .tip r | .join _ _ _ r => r
+
+/-- Shape of the root, kinds of the two nodes below it, sizes. -/
+def top (L : List ShrincsGolfCandidate.Match.Cost.Rl) (b i j C : Nat) (t : Tr) : Bool :=
+  (match t with | .join b' _ _ _ => b' == b | _ => false) && kind L (shp (lft t)) == some i && kind L (shp (rgt t)) == some j &&
+    (shp (lft t)).cap == (shp (rgt t)).cap && Nat.ble (shp (lft t)).cap C && Nat.ble t.hard 395263 && Nat.ble (sqs (shp t)) (2 ^ 40)
+
+theorem top_ok {L : List ShrincsGolfCandidate.Match.Cost.Rl} {b i j C : Nat} {t : Tr} (h : top L b i j C t = true) : ∃ n l r, t = .join b n l r ∧
+    kind L (shp l) = some i ∧ kind L (shp r) = some j ∧ (shp l).cap = (shp r).cap ∧ (shp l).cap ≤ C ∧ t.hard ≤ 395263 ∧ sqs (shp t) ≤ 2 ^ 40 := by
+  cases t with
+  | tip r => simp [top] at h
+  | join b' n l r =>
+    simp only [top, lft, rgt, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨⟨⟨⟨rfl, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
+    exact ⟨n, l, r, rfl, h1, h2, h3, Nat.le_of_ble_eq_true h4, Nat.le_of_ble_eq_true h5, Nat.le_of_ble_eq_true h6⟩
+
+theorem tops : top L 19 26 32 7183 (htShape 3) = true ∧ top Lk 19 7 13 7183 (htShape 3) = true := by decide +kernel
 
 /-- Rate of a budget. -/
 noncomputable def zR (Q : Nat) : ℝ := (2 : ℝ) ^ ((16 : ℝ) / Q)
@@ -142,11 +162,46 @@ theorem zS_rate : zR 3744996 * S ≤ (18446798701602677395 : ℕ) ∧ ((18446798
 theorem zK_rate : zR 395263 * S ≤ (18447261662779191468 : ℕ) ∧ ((18447261662779191444 : ℕ) : ℝ) ≤ zR 395263 * S :=
   rate (by have := zR_one 395263; linarith) (by norm_num) (by norm_num) (zR_pow (by norm_num)) (by decide +kernel) (by decide +kernel)
 
+theorem lazy_sign {t : Tr} {b i j C R : Nat} (h : top L b i j C t = true) (hb : Bits t)
+    (hr : ShrincsGolfCandidate.Match.Cost.rt 18446798701602677395 b C (F i) (F j) R = true) : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ R / S := by
+  obtain ⟨n, l, r, rfl, h1, h2, h3, h4, -, -⟩ := top_ok h
+  exact root_ok (zR_one _) zS_rate.1 F rfl (Next62.Cost.F_tb (zR_one _) zS_rate.1) L
+    (Next62.Cost.L_ok (zR_one _) zS_rate.1) hb.bal h1 h2 h3 h4 hr
+
+theorem lazy_key {t : Tr} {b i j C R : Nat} (h : top Lk b i j C t = true) (hb : Bits t)
+    (hr : ShrincsGolfCandidate.Match.Cost.rt 18447261662779191468 b C (Fk i) (Fk j) R = true) : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ R / S := by
+  obtain ⟨n, l, r, rfl, h1, h2, h3, h4, -, -⟩ := top_ok h
+  exact root_ok (zR_one _) zK_rate.1 Fk rfl (Next62.Cost.Fk_tb (zR_one _) zK_rate.1) Lk
+    (Next62.Cost.Lk_ok (zR_one _) zK_rate.1) hb.bal h1 h2 h3 h4 hr
+
+theorem sign_one (hS : Like S') {c : Ctx} {t : Tr} {k x b i j C R : Nat} (h : top L b i j C t = true) (ht : 0 < t.hard) (hc : AskInjAt c t k 0 ∧ Fits t k) (hw : WFt t)
+    (hb : Bits t) (h1 : One c) (he : errF (1 / 2 ^ 126) (shp t) ≤ 1 / 2 ^ 100)
+    (hr : ShrincsGolfCandidate.Match.Cost.rt 18446798701602677395 b C (F i) (F j) R = true) (hx : x < 2 ^ 15)
+    (hn : Nat.ble (R + 1) (pwL 18446798701602677371 15 x) = true) : Pays S' (ENNReal.ofReal (zR 3744996)) c t k x := by
+  obtain ⟨-, -, -, -, -, -, -, -, h5, h6⟩ := top_ok h
+  exact cost_of hS ht hc.1 hc.2 hw hb h1 (zR_one _) (zR_pow (by norm_num)) (h5.trans (by norm_num)) h6 he (lazy_sign h hb hr) zS_rate.2 hx hn
+
 theorem weak {x : ℝ} {n : Nat} (h : x ≤ 1 / 2 ^ n) (hn : 100 ≤ n) : x ≤ 1 / 2 ^ 100 :=
   h.trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) hn))
 
 theorem one_ht' (l tree : Nat) (nds : List Node) : One (htCtx l tree nds) := fun _ _ _ _ _ => rfl
 theorem one_fts' (pos : Nat) (tops : List (Node × Node)) : One (ftsCtx pos tops) := fun k i n a b => by
   unfold ftsCtx; dsimp only; split_ifs <;> rfl
+
+open Next62.Cost in
+/-- **The top tree.** -/
+theorem cost_ht3 (hS : Like S') (nds : List Node) : Pays S' (ENNReal.ofReal (zR 3744996)) (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + 8656) := by
+  obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht 3 (by norm_num)).1
+  exact sign_one hS tops.1 (ok_ht 3 (by norm_num)).2 (ask_ht 3 0 (by norm_num) (by norm_num) nds) f2 f3 (one_ht' _ _ _) (weak err_ht3 (by norm_num)) r0 (by decide) e0
+
+open Next62.Cost in
+/-- **The top tree in keygen.** -/
+theorem cost_key (hS : Like S') (nds : List Node) : Pays S' (ENNReal.ofReal (zR 395263)) (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + 8677) := by
+  obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht 3 (by norm_num)).1
+  obtain ⟨-, p⟩ := tops
+  have g := ask_ht 3 0 (by norm_num) (by norm_num) nds
+  obtain ⟨-, -, -, -, -, -, -, -, h5, h6⟩ := top_ok p
+  exact cost_of hS (ok_ht 3 (by norm_num)).2 g.1 g.2 f2 f3 (one_ht' _ _ _) (zR_one _) (zR_pow (by norm_num)) h5 h6 (weak err_ht3 (by norm_num))
+    (lazy_key p f3 rk0) zK_rate.2 (by decide) ek0
 
 end ShrincsGolfCandidate.S2769.Signer

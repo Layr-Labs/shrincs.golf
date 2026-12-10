@@ -10,7 +10,8 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Img hiding CODE_unrank_wots
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
@@ -22,17 +23,18 @@ theorem buildDp_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_build_
     ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
   WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
 
-/-- A table for larger sums serves smaller ones: layers 0 and 2 (sum 444) share one table. -/
+/-- A table for larger sums serves smaller ones: layers 0 and 2 (sums 442 and 445) share one table. -/
 theorem dpInMem_mono {s : MachineState} {b w V V' : Nat} (h : DpInMem s b w V) (hV : V' ≤ V) : DpInMem s b w V' :=
   fun k hk x hx => h k hk x (hx.trans hV)
 
 /-- `unrank_wots` (with `unrank_half` and `divmod_128_64`): the word of number `rk`. -/
-theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots)
+    (hgp : s.getReg .x3 = 0x1000#64) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) :=
-  WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
+  WDp.unrank_run hW s hpc hgp l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
 
 end ShrincsGolfCandidate.S2769.Machine

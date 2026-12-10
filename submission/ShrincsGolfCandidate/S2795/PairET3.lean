@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.S2795.PairET2
-set_option Elab.async false
 /-! # Round 1, two leaves (`PairET3.lean`) -/
 namespace P512G
 set_option maxRecDepth 1000000

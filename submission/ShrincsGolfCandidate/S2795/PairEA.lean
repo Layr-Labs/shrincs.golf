@@ -1,5 +1,4 @@
-import Mathlib.Tactic
-import Mathlib.Data.List.GetD
+import Mathlib
 /-! # Counting, polynomials, levels (`PairEA.lean`) -/
 /-!
 # Counting lemma for obligations

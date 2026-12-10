@@ -67,62 +67,9 @@ structure DigestInMem (s : MachineState) (gd : GoodDigest) : Prop where
   uLog : s.getMem (ADDR_UINIT + 8#64) = BitVec.ofNat 64 gd.pos.uLog
   leaves : ∀ r < 15, s.getMem (ADDR_LEAVES + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.ch.leaf r)
   owners : ∀ r < 15, s.getMem (ADDR_OWNERS + BitVec.ofNat 64 (8 * r)) = BitVec.ofNat 64 (gd.owner r)
-  words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (CodeW.Dig.plainNo r.val (gd.ch.wd r).val)
+  words : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = BitVec.ofNat 64 (gd.ch.wd r).val
 
 /-- Words written by `decode_hmsg_fields`. -/
 def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
-
-/-! ### Ideal pieces that single routines compute -/
-
-/-- Verify layers `l, ..., l + n`; the result is the public key that the last one gives. -/
-def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
-  | n, l, msg => do
-    match ← verifyLayerM p sg authTop l msg with
-    | none => pure none
-    | some (m, pk) => match n with
-      | 0 => pure (some pk)
-      | n' + 1 => layersM p sg authTop n' (l + 1) m
-
-/-- Verification after the signature is parsed. -/
-def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
-  let a ← hQuery (wireHMsg sg.r msg)
-  match decodeHMsg a with
-  | none => pure false
-  | some (gd, carry) => match authTopJoin sg.authTopRem carry with
-    | none => pure false
-    | some authTop =>
-      if !padOK gd.pos sg then pure false
-      else do
-        let m0 ← ftsVerifyM gd sg
-        let o ← layersM gd.pos sg authTop 3 0 m0
-        pure (match o with | none => false | some k => k == pk)
-
-theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
-    verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  unfold verifyIdeal
-  cases decodeSig sig with
-  | none => rfl
-  | some sg =>
-    simp only [verifyParsedM]
-    refine bind_congr fun a => ?_
-    rcases decodeHMsg a with _ | ⟨gd, carry⟩
-    · rfl
-    simp only
-    cases authTopJoin sg.authTopRem carry with
-    | none => rfl
-    | some authTop =>
-      simp only
-      split_ifs
-      · rfl
-      refine bind_congr fun m0 => ?_
-      simp only [layersM, bind_assoc]
-      refine bind_congr fun x0 => ?_
-      rcases x0 with _ | ⟨m1, r1⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x1 => ?_
-      rcases x1 with _ | ⟨m2, r2⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x2 => ?_
-      rcases x2 with _ | ⟨m3, r3⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x3 => ?_
-      rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 
 end ShrincsGolfCandidate.S2769.Machine

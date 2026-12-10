@@ -33,17 +33,8 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core emptyCore ind ind_of ind_of
   sampleList sampleList_length_of_mem detGame_eq_blind ev_cat)
 open ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open ShrincsGolfCandidate.S2795.Cost
-open ShrincsGolfCandidate.S2795.Security (ev_le_support)
+open ShrincsGolfCandidate.S2795.Security (ev_le_support someHalf_mono someRoot_mono)
 open ShrincsGolfCandidate.S2769.Security (ofQ_nat numbers)
-
-/-- `S2795.Security.someHalf_mono` and `someRoot_mono` for the weighted code (`CodeW.Choice`). -/
-private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) {o b : Nat} (H : CodeW.halfKnown U S o b) : CodeW.halfKnown U T o b := fun x hx => by
-  have hs : {c ∈ S | CodeW.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
-  exact CodeW.knownRev_mono hs _ _ (H x hx)
-private theorem someHalf_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someHalf U S → CodeW.someHalf U T :=
-  fun ⟨o, ho, b, hb, H⟩ => ⟨o, ho, b, hb, halfKnown_mono h H⟩
-private theorem someRoot_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someRoot U S → CodeW.someRoot U T :=
-  fun ⟨o, ho, H⟩ => ⟨o, ho, fun b hb => halfKnown_mono h (H b hb)⟩
 
 theorem halfBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : HalfBad a → HalfBad b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (histAt_mono h p) H⟩
 theorem rootBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : RootBad a → RootBad b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (histAt_mono h p) H⟩

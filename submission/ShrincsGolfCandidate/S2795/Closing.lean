@@ -18,6 +18,8 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
 
+theorem fireFact : FireFact := Fire.fireFact_of tableFacts.mean tableFacts.far
+
 /-- Fewest hash calls of keygen, and so of an attack. -/
 abbrev Q_MIN : Nat := KEYGEN_COMPS / 6
 

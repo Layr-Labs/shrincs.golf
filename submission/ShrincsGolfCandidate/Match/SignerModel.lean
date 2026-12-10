@@ -107,17 +107,15 @@ end
 
 attribute [local semireducible] merkleNodeOf
 
-theorem toNat_merkle (v : Ans) : (merkleNodeOf v).toNat = v.toNat % 2 ^ 120 + v.toNat / 2 ^ 128 % 2 ^ 64 % HI_A * 2 ^ 120 := by
+theorem toNat_merkle (v : Ans) : (merkleNodeOf v).toNat = v.toNat % 2 ^ 120 + v.toNat / 2 ^ 128 % 2 ^ 64 % 140 * 2 ^ 120 := by
   have h1 : (v.extractLsb' 0 120).toNat = v.toNat % 2 ^ 120 := by simp [BitVec.extractLsb'_toNat]
   have h2 : (v.extractLsb' 128 64).toNat = v.toNat / 2 ^ 128 % 2 ^ 64 := by simp [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   unfold merkleNodeOf
   rw [BitVec.toNat_ofNat, h1, h2]
   refine Nat.mod_eq_of_lt ?_
   have := Nat.mod_lt v.toNat (show 0 < 2 ^ 120 by norm_num)
-  have := Nat.mod_lt (v.toNat / 2 ^ 128 % 2 ^ 64) (show 0 < HI_A by decide)
-  show _ + _ % HI_A * _ < _
-  have hA : HI_A = 138 := rfl
-  rw [hA] at *
+  have := Nat.mod_lt (v.toNat / 2 ^ 128 % 2 ^ 64) (show 0 < 140 by norm_num)
+  show _ + _ % 140 * _ < _
   omega
 
 open Finset in
@@ -145,14 +143,14 @@ open Finset in
 /-- No node value has more than a share `2 ^ -126` of the answers. -/
 theorem share_merkle (y : Node) : (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ 1 / 2 ^ 126 * Fintype.card Ans := by
   have h1 : #{v : Ans | merkleNodeOf v = y} ≤ #(range (2 ^ 8) ×ˢ (range (2 ^ 57) ×ˢ range (2 ^ 64))) := by
-    refine card_le_card_of_injOn (fun v => (v.toNat / 2 ^ 120 % 2 ^ 8, v.toNat / 2 ^ 128 % 2 ^ 64 / HI_A, v.toNat / 2 ^ 192)) (fun v _ => ?_) fun v hv w hw e => ?_
+    refine card_le_card_of_injOn (fun v => (v.toNat / 2 ^ 120 % 2 ^ 8, v.toNat / 2 ^ 128 % 2 ^ 64 / 140, v.toNat / 2 ^ 192)) (fun v _ => ?_) fun v hv w hw e => ?_
     · have := v.isLt
-      simp only [coe_product, Set.mem_prod, coe_range, Set.mem_Iio, show HI_A = 138 from rfl]
+      simp only [coe_product, Set.mem_prod, coe_range, Set.mem_Iio]
       omega
     · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
       have e1 := congrArg BitVec.toNat (hv.trans hw.symm)
       rw [toNat_merkle, toNat_merkle] at e1
-      simp only [Prod.mk.injEq, show HI_A = 138 from rfl] at e e1
+      simp only [Prod.mk.injEq] at e
       apply BitVec.eq_of_toNat_eq
       omega
   rw [card_product, card_product, card_range, card_range, card_range] at h1

@@ -58,6 +58,7 @@ structure LP (U : Up) (F pt EB N : Nat) (P : Nat → Node) (v : Node) (ps : List
   fix : UFix U s
   oc : OC U pt s
   sp : s.getReg .x2 = BitVec.ofNat 64 F
+  gp : s.getReg .x3 = 0x1000#64
   s9 : s.getReg .x25 + 24#64 = BitVec.ofNat 64 EB
   s0 : s.getReg .x8 = BitVec.ofNat 64 (hd1 ps)
   ch : Chain 32 s EB ps
@@ -142,7 +143,7 @@ theorem LP.next (g : GP U F pt EB N) {x : Nat} {ps : List Nat} {n j n' j' : Nat}
   have hB : UB = 0x4900 := rfl
   have g1 := g.E1; have g2 := g.E2; have g3 := g.F1; have g4 := g.F2
   have o := lp_out g hm
-  refine ⟨h.fix.frame g.up g.pt g.F1 g.F2 hm, oc, (hr _ (by decide)).trans h.sp, by rw [hr _ (by decide)]; exact h.s9, by rw [h8, h.ch.1],
+  refine ⟨h.fix.frame g.up g.pt g.F1 g.F2 hm, oc, (hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.gp, by rw [hr _ (by decide)]; exact h.s9, by rw [h8, h.ch.1],
     Chain.frameZ (n := N) (fun y hy => o _ (by omega)) ps (fun y hy => hx y (by simp [hy])) h.ch.2, ⟨(o _ (by omega)).trans h.fx.1, (o _ (by omega)).trans h.fx.2.1, h.fx.2.2⟩,
     (o (UB + 136) (by have := tabE; omega)).trans h.pt, hn, hj, fun y hy => ⟨(o _ (by omega)).trans (h.vs y hy).1, (o _ (by omega)).trans (h.vs y hy).2.1, (h.vs y hy).2.2⟩⟩
 
@@ -190,7 +191,7 @@ theorem loop_run (g : GP U F pt EB N) {c : Ctx} {k : Nat} {l r : PSt} {f : Nat �
     have ocu : OC U pt u := ⟨(k1 _ (by decide)).trans oc.t0, (k1 _ (by decide)).trans oc.a0, (k1 _ (by decide)).trans oc.a1, (k1 _ (by decide)).trans oc.a2, (k1 _ (by decide)).trans oc.a3,
       (k1 _ (by decide)).trans oc.a4, (k1 _ (by decide)).trans oc.a5, (k1 _ (by decide)).trans oc.a6, (k1 _ (by decide)).trans oc.a7, (k1 _ (by decide)).trans oc.s1,
       (k1 _ (by decide)).trans oc.s7, (k1 _ (by decide)).trans oc.s11⟩
-    have one := oneSpec_SG u U F pt (EB + 24 * x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
+    have one := oneSpec_SG u U F pt (EB + 24 * x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) ((k1 _ (by decide)).trans h.gp) g.F8 g.F1 g.F2
       (by rw [u1]; decide) u21 (by omega) (by omega) (by omega) ⟨(mu _).trans (h.vs x x1).1, (mu _).trans (h.vs x x1).2.1, (h.vs x x1).2.2⟩ ⟨(mu _).trans h.fx.1, (mu _).trans h.fx.2.1, h.fx.2.2⟩
       ((k1 _ (by decide)).trans h.n) (by omega) ((mu _).trans h.j) hj
     have hc1 : cW1 = 13800 := rfl
@@ -352,7 +353,7 @@ theorem pH_run (s : MachineState) (hpc : s.pc = u1P 25) (A : Nat) (h24 : s.getRe
   · change s.getMem (s.getReg .x24 + 24#64) = _; rw [e1]
   · change s.getMem (s.getReg .x27 + 112#64) = _; rw [h27, ubA]
 
-theorem pC_run (s : MachineState) (hpc : s.pc = u1P 14) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_PC_ms_search 366 ∧ t.getReg .x1 = u1P 15 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+theorem pC_run (s : MachineState) (hpc : s.pc = u1P 14) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_PC_ms_search 353 ∧ t.getReg .x1 = u1P 15 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, u1_steps 14 1 pC (by decide) s hpc (by simp [Result.obligs, pC.res, Oblig.all]), by simp only [Result.toState_pc, pC.res, E.eval] <;> decide,
     by simp only [Result.toState_getReg, pC.res, RegFile.get, E.eval] <;> decide, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
@@ -521,11 +522,11 @@ theorem out1 {T : Tab} {U : Up} (g : GU T U) {s t : MachineState} (h : MemEqOuts
   refine h _ ?_
   rw [bv_ofNat_toNat_of_lt (by omega)]; simp only [u1R, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega
 
-theorem GU.env {T : Tab} {U : Up} (g : GU T U) {s t : MachineState} (h : MemEqOutside (u1R T) s t) (e : Env T s) (hr : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x22], t.getReg r = s.getReg r)
+theorem GU.env {T : Tab} {U : Up} (g : GU T U) {s t : MachineState} (h : MemEqOutside (u1R T) s t) (e : Env T s) (hr : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x22], t.getReg r = s.getReg r)
     (h21 : t.getReg .x21 = s.getMem (BitVec.ofNat 64 (T.tb + 8))) (h23 : t.getReg .x23 = s.getMem (BitVec.ofNat 64 (T.tb + 16))) : Env T t := by
   have h1 := g.nums; have h2 := g.F; have h3 := g.F2; have h4 := g.hp; have h5 := g.tb
   have hs : Tab.sa 1 = 0x110020 := rfl
-  refine ⟨(hr _ (by decide)).trans e.sp, (hr _ (by decide)).trans e.s2, (hr _ (by decide)).trans e.s3, (hr _ (by decide)).trans e.s4, ?_, (hr _ (by decide)).trans e.s6, ?_, fun d hd k hk => ?_, fun i i1 i2 => ?_⟩
+  refine ⟨(hr _ (by decide)).trans e.sp, (hr _ (by decide)).trans e.gp, (hr _ (by decide)).trans e.s2, (hr _ (by decide)).trans e.s3, (hr _ (by decide)).trans e.s4, ?_, (hr _ (by decide)).trans e.s6, ?_, fun d hd k hk => ?_, fun i i1 i2 => ?_⟩
   · rw [h21, ← g.tu.r1]; exact e.tab 0 (by decide) 1 (by decide)
   · rw [h23, ← g.tu.r2]; exact e.tab 0 (by decide) 2 (by decide)
   · exact (out1 g h _ (by omega)).trans (e.tab d hd k hk)
@@ -624,7 +625,7 @@ theorem start_run (hb : SrAt signImage SG_PC_ms_search) {T : Tab} {U : Up} (g : 
   have rab : ∀ r, r ∉ [Reg.x1, .x5, .x7, .x10, .x11, .x27, .x30, .x31] → b.getReg r = s.getReg r := fun r hr => by
     rw [rb.mono (c₂ := [Reg.x1, .x5, .x7, .x10, .x11, .x27, .x30, .x31]) (by decide) r hr, ra.mono (c₂ := [Reg.x1, .x5, .x7, .x10, .x11, .x27, .x30, .x31]) (by decide) r hr]
   have mab : ∀ y, b.getMem y = s.getMem y := fun y => (mb y).trans (ma y)
-  have eb' : Env T b := ⟨(rab _ (by decide)).trans e.sp, (rab _ (by decide)).trans e.s2, (rab _ (by decide)).trans e.s3, (rab _ (by decide)).trans e.s4, (rab _ (by decide)).trans e.s5,
+  have eb' : Env T b := ⟨(rab _ (by decide)).trans e.sp, (rab _ (by decide)).trans e.gp, (rab _ (by decide)).trans e.s2, (rab _ (by decide)).trans e.s3, (rab _ (by decide)).trans e.s4, (rab _ (by decide)).trans e.s5,
     (rab _ (by decide)).trans e.s6, (rab _ (by decide)).trans e.s7, fun d hd k hk => (mab _).trans (e.tab d hd k hk), fun i i1 i2 => by
       obtain ⟨⟨a0, a1, a2⟩, b0, b1, b2⟩ := e.inp i i1 i2
       exact ⟨⟨(mab _).trans a0, (mab _).trans a1, (mab _).trans a2⟩, (mab _).trans b0, (mab _).trans b1, (mab _).trans b2⟩⟩
@@ -670,8 +671,9 @@ theorem start_run (hb : SrAt signImage SG_PC_ms_search) {T : Tab} {U : Up} (g : 
   · omega
   · omega
   · rw [← hp]
-    refine ⟨g.fix mst hu.fix, oc, ?_, ?_, ?_, ?_, ?_, (mlt _).trans l136, ?_, ?_, fun y hy => ?_⟩
+    refine ⟨g.fix mst hu.fix, oc, ?_, ?_, ?_, ?_, ?_, ?_, (mlt _).trans l136, ?_, ?_, fun y hy => ?_⟩
     · rw [rt _ (by decide), ro _ (by decide), rl' _ (by decide), rsf _ (by decide), e.sp]
+    · rw [rt _ (by decide), ro _ (by decide), rl' _ (by decide), rsf _ (by decide), e.gp]
     · rw [rt _ (by decide), ro _ (by decide), rl' _ (by decide), f25']
     · rw [rt _ (by decide), o8, kl _ (by omega) (by omega), w2]
     · exact Chain.frameZ (n := S.es.length) (fun y hy => kt _ (by omega) (by omega)) ps hps w3
@@ -827,7 +829,7 @@ theorem u1Spec_SG (hb : SrAt signImage SG_PC_ms_search) : U1Spec signImage SG_PC
   · obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, ⟨ds, d1, d2, d3⟩, b10⟩ := H
     rw [hY] at b10
     obtain ⟨w, sw, pw, rw', mw⟩ := hG_run t b1
-    have ew : Env T w := ⟨(rw' _).trans b2.sp, (rw' _).trans b2.s2, (rw' _).trans b2.s3, (rw' _).trans b2.s4, (rw' _).trans b2.s5, (rw' _).trans b2.s6, (rw' _).trans b2.s7,
+    have ew : Env T w := ⟨(rw' _).trans b2.sp, (rw' _).trans b2.gp, (rw' _).trans b2.s2, (rw' _).trans b2.s3, (rw' _).trans b2.s4, (rw' _).trans b2.s5, (rw' _).trans b2.s6, (rw' _).trans b2.s7,
       fun d hd k hk => (mw _).trans (b2.tab d hd k hk), fun i i1 i2 => by
         obtain ⟨⟨a0, a1, a2⟩, b0, b1, b2⟩ := b2.inp i i1 i2
         exact ⟨⟨(mw _).trans a0, (mw _).trans a1, (mw _).trans a2⟩, (mw _).trans b0, (mw _).trans b1, (mw _).trans b2⟩⟩
@@ -838,8 +840,8 @@ theorem u1Spec_SG (hb : SrAt signImage SG_PC_ms_search) : U1Spec signImage SG_PC
     exact Amt.pure ⟨a1, a2, a3, a4, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by decide)) _)⟩
 
 theorem srAtU : SrAt signImage SG_PC_ms_search :=
-  ⟨(by decide : SG_PC_ms_go = SG_PC_ms_search - 64#64) ▸ codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
-    codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
+  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
+    codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m, codeAt_SG_restore⟩
 
 /-- `U1Spec` without hypotheses. -/
 theorem u1Spec : U1Spec signImage SG_PC_ms_search SG_PC_u1_offers ufP := u1Spec_SG srAtU

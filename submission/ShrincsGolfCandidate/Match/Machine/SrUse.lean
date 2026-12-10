@@ -54,7 +54,7 @@ theorem out_mono {rs rs' : List (Nat × Nat)} {s t : MachineState} (h : MemEqOut
     · have := ha r' h1; omega
 
 theorem env_frN (hT : TabOK T) {i : Nat} (hi : T.Nd i) {s t : MachineState} (h : MemEqOutside (FrN T i) s t) (e : Env T s)
-    (hr : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r) : Env T t :=
+    (hr : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r) : Env T t :=
   Z.Env.frameP hT e hr fun a ha h1 h2 => Z.outN h ha (by
     have h3 := hT.eb i hi
     have h4 := hT.ub i hi
@@ -242,7 +242,7 @@ theorem use_step (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {
     · rw [lone_snoc d hj, if_pos c]; exact bk2
   · -- ms_link
     rw [if_pos c] at t2
-    obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 302 434 0x210000ef#32 _ rfl rfl (by decide) s2 t2.pc
+    obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 302 421 _ _ rfl rfl (by decide) s2 t2.pc
     have M3 : ∀ a, s3.getMem a = s.getMem a := fun a => (m3 a).trans (M2 a)
     have k3 : ∀ r ∉ [Reg.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29, .x30], s3.getReg r = s0.getReg r :=
       (regs2.trans g3 (fun _ h => h) (by decide) : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29, .x30] s0 s3)
@@ -332,7 +332,7 @@ theorem tail_spec (hc : SrAt image b) (hL : ∀ T, TabOK T → LinkSpecB image b
   have hp0 : 0 < 2 ^ T.bt i := by positivity
   have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
   -- ms_twins
-  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := Z.callM hc 271 495 0x380000ef#32 _ rfl rfl (by decide) s hpc
+  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := Z.callM hc 271 482 _ _ rfl rfl (by decide) s hpc
   have E1 : Env T s1 := Z.Env.frameP hT hE (fun r hr => g1 r (by revert r; decide)) fun a _ _ _ => m1 _
   obtain ⟨s2, n2, k2, l2, l2', r2, -, w2, q2, g2, o2⟩ := twins_spec hc hT E1 hi ⟨(g1 _ (by decide)).trans hA.1, (g1 _ (by decide)).trans hA.2⟩ q1 ((g1 _ (by decide)).trans r25) hr h17
   rw [ra1, adEven hc.search] at q2
@@ -372,7 +372,7 @@ theorem tail_spec (hc : SrAt image b) (hL : ∀ T, TabOK T → LinkSpecB image b
     obtain ⟨⟨a0, a1, a2⟩, a3, a4⟩ := hN.ents j hj
     exact ⟨⟨(w2 j hj).1.trans a0, (w2 j hj).2.1.trans a1, a2⟩, by have := (lws j hj).1; omega, a4⟩
   -- ms_base
-  obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 272 361 0x164000ef#32 _ rfl rfl (by decide) s2 q2
+  obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 272 348 _ _ rfl rfl (by decide) s2 q2
   have G3 : RegsPreserved (.x1 :: leafClob) s s3 := G2.trans g3 (fun _ h => h) (by decide)
   have E3 : Env T s3 := Z.Env.frameP hT E2 (fun r hr => g3 r (by revert r; decide)) fun a _ _ _ => m3 _
   obtain ⟨s4, r4, x13, q4, g4, m4⟩ := base_spec hc hT E3 hi ⟨(G3 _ (by decide)).trans hA.1, (G3 _ (by decide)).trans hA.2⟩ q3
@@ -504,7 +504,7 @@ theorem nonce_loop (hc : SrAt image b) (hT : TabOK T) {i k x rd : Nat} (hi : T.N
     have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
     obtain ⟨s1, t1, m1⟩ := u125 hc.search s hpc
     rw [hA.2.2, hE.s5, tn (by omega), tn (by omega), if_pos (by omega)] at t1
-    obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := Z.callM hc 126 396 0x438000ef#32 _ rfl rfl (by decide) s1 t1.pc
+    obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := Z.callM hc 126 383 _ _ rfl rfl (by decide) s1 t1.pc
     have G2 : RegsPreserved [.x1] s s2 := t1.regs.trans g2 (by decide) (fun _ h => h)
     have M2 : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
     have E2 : Env T s2 := Z.Env.frameP hT hE (fun r hr => G2 r (by revert r; decide)) fun a _ _ _ => M2 _
@@ -517,7 +517,7 @@ theorem nonce_loop (hc : SrAt image b) (hT : TabOK T) {i k x rd : Nat} (hi : T.N
     rw [ra2, adEven hc.search] at q3
     have far3 : ∀ y, y < MEMORY_BYTES → (0x1060 ≤ y ∧ y < T.F + 112) → s3.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y) := fun y hy h => (Z.outN o3 hy (by
       simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)).trans (M2 _)
-    obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := Z.callM hc 127 420 0x494000ef#32 _ rfl rfl (by decide) s3 q3
+    obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := Z.callM hc 127 407 _ _ rfl rfl (by decide) s3 q3
     have G4 : RegsPreserved (.x1 :: Z.hCl) s s4 := (G2.trans g3 (by decide) (by decide) : RegsPreserved (.x1 :: Z.hCl) s s3).trans g4 (fun _ h => h) (by decide)
     have E4 : Env T s4 := Z.Env.frameP hT E2 (fun r hr => by rw [G4 r (by revert r; decide), G2 r (by revert r; decide)]) fun y hy h _ => (m4 _).trans (Z.outN o3 hy (by
       unfold Scr at h; simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩))

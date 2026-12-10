@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # `mulmod`: multiplication modulo `P_F = 138 * 2 ^ 121 - 5` -/
+/-! # `mulmod`: multiplication modulo `P_F = 140 * 2 ^ 121 - 89` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -31,13 +31,13 @@ theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.
   rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, ← h1]
   congr 1; omega
 
-/-- Quotient and remainder from the estimate `q = H / 138 + 1`, where `H = V / 2 ^ 121` and `S = (H % 138) 2 ^ 121 + V % 2 ^ 121 + 5 q`. -/
+/-- Quotient and remainder from the estimate `q = H / 140 + 1`, where `H = V / 2 ^ 121` and `S = (H % 140) 2 ^ 121 + V % 2 ^ 121 + 89 q`. -/
 theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
     let H := V / 2 ^ 121
-    let S := H % 138 * 2 ^ 121 + V % 2 ^ 121 + 5 * (H / 138 + 1)
-    H < 2 ^ 40 ∧ S / 2 ^ 121 ≤ 138 ∧
-    (S / 2 ^ 121 < 138 → V / P_F = H / 138 ∧ V % P_F = S - 5) ∧
-    (¬ S / 2 ^ 121 < 138 → V / P_F = H / 138 + 1 ∧ V % P_F = S - 138 * 2 ^ 121) := by
+    let S := H % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (H / 140 + 1)
+    H < 2 ^ 40 ∧ S / 2 ^ 121 ≤ 140 ∧
+    (S / 2 ^ 121 < 140 → V / P_F = H / 140 ∧ V % P_F = S - 89) ∧
+    (¬ S / 2 ^ 121 < 140 → V / P_F = H / 140 + 1 ∧ V % P_F = S - 140 * 2 ^ 121) := by
   intro H S
   have key : ∀ q r, r < P_F → V = P_F * q + r → V / P_F = q ∧ V % P_F = r := fun q r hr h =>
     (Nat.div_mod_unique (by norm_num [P_F])).mpr ⟨by rw [h]; ring, hr⟩
@@ -107,7 +107,7 @@ theorem mmA_val (a b c x d e f : Word) (hc : c.toNat ≤ 1) (hf : f.toNat ≤ 1)
 theorem mmB_val (u h : Word) (hu : u.toNat < 2 ^ 33) (s : MachineState) (h6 : s.getReg .x6 = h) (h28 : s.getReg .x28 = u) (pc : Word) :
     let H := u.toNat * 2 ^ 7 + h.toNat / 2 ^ 57
     let t := mmSymB.res.st.toState s pc
-    (t.getReg .x28).toNat = H % 138 ∧ (t.getReg .x17).toNat = H / 138 + 1 ∧ t.getReg .x30 = 138#64 := by
+    (t.getReg .x28).toNat = H % 140 ∧ (t.getReg .x17).toNat = H / 140 + 1 ∧ t.getReg .x30 = 140#64 := by
   intro H t
   simp only [t, SymState.toState_getReg, mmSymB.res, RegFile.get, E.eval, BinOp.eval, h6, h28]
   have hs : ((7#64 : Word).toNat % 64) = 7 ∧ ((57#64 : Word).toNat % 64) = 57 := by decide
@@ -116,21 +116,21 @@ theorem mmB_val (u h : Word) (hu : u.toNat < 2 ^ 33) (s : MachineState) (h6 : s.
   have hH : H < 2 ^ 40 := by simp only [H]; omega
   rw [BitVec.toNat_add, rv64_remu_toNat _ _ (by decide), rv64_divu_toNat _ _ (by decide), hO]
   refine ⟨rfl, ?_, trivial⟩
-  change (H / 138 + 1) % 2 ^ 64 = _
+  change (H / 140 + 1) % 2 ^ 64 = _
   omega
 
-theorem mmC_val (u h w q : Word) (hu : u.toNat < 138) (hq : q.toNat ≤ 2 ^ 40) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
+theorem mmC_val (u h w q : Word) (hu : u.toNat < 140) (hq : q.toNat ≤ 2 ^ 40) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
     (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (pc : Word) :
-    let S := u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 5 * q.toNat
+    let S := u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 89 * q.toNat
     let t := mmSymC.res.st.toState s pc
     (t.getReg .x5).toNat = S % 2 ^ 64 ∧ (t.getReg .x6).toNat = S / 2 ^ 64 % 2 ^ 57 ∧ (t.getReg .x28).toNat = S / 2 ^ 121 := by
   intro S t
   simp only [t, SymState.toState_getReg, mmSymC.res, RegFile.get, E.eval, BinOp.eval, h5, h6, h28, h17]
   have hs : ((7#64 : Word).toNat % 64) = 7 ∧ ((57#64 : Word).toNat % 64) = 57 := by decide
   rw [hs.1, hs.2]
-  have hm : (q * 5#64).toNat = 5 * q.toNat := by
-    rw [BitVec.toNat_mul, show (5#64 : Word).toNat = 5 from rfl, Nat.mod_eq_of_lt (by omega), Nat.mul_comm]
-  generalize q * 5#64 = Q at *
+  have hm : (q * 89#64).toNat = 89 * q.toNat := by
+    rw [BitVec.toNat_mul, show (89#64 : Word).toNat = 89 from rfl, Nat.mod_eq_of_lt (by omega), Nat.mul_comm]
+  generalize q * 89#64 = Q at *
   have g1 := BitVec.toNat_add w Q
   generalize w + Q = w1 at *
   have g2 := sltu_toNat w1 Q
@@ -141,7 +141,7 @@ theorem mmC_val (u h w q : Word) (hu : u.toNat < 138) (hq : q.toNat ≤ 2 ^ 40) 
   generalize h1 + k = h2 at *
   have g5 : (h2 <<< 7 >>> 7).toNat = h2.toNat % 2 ^ 57 := bv_shl_shr_toNat h2 7 (by decide)
   rw [g5, BitVec.toNat_add, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
-  have hSv : S = u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 5 * q.toNat := rfl
+  have hSv : S = u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 89 * q.toNat := rfl
   clear_value S
   have := w.isLt
   clear h5 h6 h28 h17 g5 hs
@@ -154,47 +154,47 @@ theorem mmC_val (u h w q : Word) (hu : u.toNat < 138) (hq : q.toNat ≤ 2 ^ 40) 
   rw [k4, k3]
   refine ⟨by omega, by omega, by omega⟩
 
-theorem mmD_val (S : Nat) (u h w q : Word) (hS : S / 2 ^ 121 ≤ 138) (hS2 : 5 ≤ S) (hq : 1 ≤ q.toNat) (hu : u.toNat = S / 2 ^ 121)
+theorem mmD_val (S : Nat) (u h w q : Word) (hS : S / 2 ^ 121 ≤ 140) (hS2 : 89 ≤ S) (hq : 1 ≤ q.toNat) (hu : u.toNat = S / 2 ^ 121)
     (hh : h.toNat = S / 2 ^ 64 % 2 ^ 57) (hw : w.toNat = S % 2 ^ 64) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
-    (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (h30 : s.getReg .x30 = 138#64) (pc : Word) :
-    let T := if S / 2 ^ 121 < 138 then S - 5 else S - 138 * 2 ^ 121
+    (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (h30 : s.getReg .x30 = 140#64) (pc : Word) :
+    let T := if S / 2 ^ 121 < 140 then S - 89 else S - 140 * 2 ^ 121
     let t := mmSymD.res.st.toState s pc
-    NatRegs t .x10 .x11 .x12 T ∧ (t.getReg .x17).toNat = if S / 2 ^ 121 < 138 then q.toNat - 1 else q.toNat := by
+    NatRegs t .x10 .x11 .x12 T ∧ (t.getReg .x17).toNat = if S / 2 ^ 121 < 140 then q.toNat - 1 else q.toNat := by
   intro T t
   simp only [NatRegs, t, SymState.toState_getReg, mmSymD.res, RegFile.get, E.eval, BinOp.eval, h5, h6, h28, h17, h30]
   have hs : ((7#64 : Word).toNat % 64) = 7 ∧ ((57#64 : Word).toNat % 64) = 57 := by decide
   rw [hs.1, hs.2]
-  have hlt : u.ult 138#64 = decide (S / 2 ^ 121 < 138) := by rw [BitVec.ult, hu]; rfl
+  have hlt : u.ult 140#64 = decide (S / 2 ^ 121 < 140) := by rw [BitVec.ult, hu]; rfl
   have hSw := w.isLt
   clear h5 h6 h28 h17 h30
   have hcl : S = w.toNat + 2 ^ 64 * h.toNat + 2 ^ 121 * u.toNat := by omega
-  by_cases hc : S / 2 ^ 121 < 138
-  · have hT : T = S - 5 := if_pos hc
+  by_cases hc : S / 2 ^ 121 < 140
+  · have hT : T = S - 89 := if_pos hc
     simp only [hlt, hc, decide_true, if_true]
-    rw [show ((1 : Word) + 18446744073709551615#64 &&& 138#64) = 0#64 from rfl, show ((0#64 - 1 : Word) &&& 5#64) = 5#64 from rfl, BitVec.sub_zero]
-    have g1 := sltu_toNat w 5#64
-    generalize (if w.ult 5#64 = true then (1 : Word) else 0) = k at *
+    rw [show ((1 : Word) + 18446744073709551615#64 &&& 140#64) = 0#64 from rfl, show ((0#64 - 1 : Word) &&& 89#64) = 89#64 from rfl, BitVec.sub_zero]
+    have g1 := sltu_toNat w 89#64
+    generalize (if w.ult 89#64 = true then (1 : Word) else 0) = k at *
     have g2 : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := or57' u h (by omega)
     generalize h ||| u <<< 57 = X at *
     have g3 := sltu_toNat X k
     generalize (if X.ult k = true then (1 : Word) else 0) = k2 at *
     clear_value T; clear hlt
-    rw [show (5#64 : Word).toNat = 5 from rfl] at g1
+    rw [show (89#64 : Word).toNat = 89 from rfl] at g1
     refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
     · apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_sub, show (5#64 : Word).toNat = 5 from rfl, BitVec.toNat_ofNat]; omega
+      rw [BitVec.toNat_sub, show (89#64 : Word).toNat = 89 from rfl, BitVec.toNat_ofNat]; omega
     · apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_sub, BitVec.toNat_ofNat]; split_ifs at g1 <;> omega
     · apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
       split_ifs at g1 g3 <;> omega
     · rw [BitVec.toNat_sub, show (1 : Word).toNat = 1 from rfl]; have := q.isLt; omega
-  · have hT : T = S - 138 * 2 ^ 121 := if_neg hc
-    have hu140 : u = 138#64 := BitVec.eq_of_toNat_eq (by rw [hu]; change _ = 138; omega)
-    have hun : u.toNat = 138 := by rw [hu140]; rfl
+  · have hT : T = S - 140 * 2 ^ 121 := if_neg hc
+    have hu140 : u = 140#64 := BitVec.eq_of_toNat_eq (by rw [hu]; change _ = 140; omega)
+    have hun : u.toNat = 140 := by rw [hu140]; rfl
     simp only [hlt, hc, decide_false, if_false, Bool.false_eq_true]
-    rw [show ((0 : Word) + 18446744073709551615#64 &&& 138#64) = 138#64 from rfl, show ((0#64 - 0 : Word) &&& 5#64) = 0#64 from rfl, hu140,
-      show (138#64 - 138#64 : Word) = 0#64 from rfl, show (0#64 : Word) <<< 57 = 0#64 from rfl, show (0#64 : Word) >>> 7 = 0#64 from rfl,
+    rw [show ((0 : Word) + 18446744073709551615#64 &&& 140#64) = 140#64 from rfl, show ((0#64 - 0 : Word) &&& 89#64) = 0#64 from rfl, hu140,
+      show (140#64 - 140#64 : Word) = 0#64 from rfl, show (0#64 : Word) <<< 57 = 0#64 from rfl, show (0#64 : Word) >>> 7 = 0#64 from rfl,
       BitVec.or_zero, BitVec.sub_zero]
     have k0 : ∀ y : Word, (if y.ult 0#64 = true then (1 : Word) else 0) = 0#64 := fun y => if_neg (by simp [BitVec.ult])
     rw [k0, k0, BitVec.sub_zero]
@@ -258,10 +258,10 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   have m3 := SymState.memEq_of_nil (st := mmSymC.res.st) rfl t2 q3
   have p3 : (mmSymC.res.st.toState t2 q3).pc = b + BitVec.ofNat 64 (4 * 34) := hq3.symm.trans (bv_reloc_off b _ _ _ (by simp [mmSymC.res, E.eval]))
   generalize mmSymC.res.st.toState t2 q3 = t3 at *
-  have hSv : (t2.getReg .x28).toNat * 2 ^ 121 + ((t2.getReg .x5).toNat + 2 ^ 64 * ((t2.getReg .x6).toNat % 2 ^ 57)) + 5 * (t2.getReg .x17).toNat =
-      V / 2 ^ 121 % 138 * 2 ^ 121 + V % 2 ^ 121 + 5 * (V / 2 ^ 121 / 138 + 1) := by
+  have hSv : (t2.getReg .x28).toNat * 2 ^ 121 + ((t2.getReg .x5).toNat + 2 ^ 64 * ((t2.getReg .x6).toNat % 2 ^ 57)) + 89 * (t2.getReg .x17).toNat =
+      V / 2 ^ 121 % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (V / 2 ^ 121 / 140 + 1) := by
     rw [w2.1, w2.2, v2.1, v2.2.1, v1.1, v1.2.1, show V % 2 ^ 121 = V % 2 ^ 64 + 2 ^ 64 * (V / 2 ^ 64 % 2 ^ 64 % 2 ^ 57) by clear * -; omega]
-  obtain ⟨S, hSd⟩ : ∃ S, V / 2 ^ 121 % 138 * 2 ^ 121 + V % 2 ^ 121 + 5 * (V / 2 ^ 121 / 138 + 1) = S := ⟨_, rfl⟩
+  obtain ⟨S, hSd⟩ : ∃ S, V / 2 ^ 121 % 140 * 2 ^ 121 + V % 2 ^ 121 + 89 * (V / 2 ^ 121 / 140 + 1) = S := ⟨_, rfl⟩
   rw [hSd] at hS hm1 hm2 hSv
   simp only [hSv] at v3
   -- D: the final subtraction
@@ -280,7 +280,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   · change t4.getReg .x1 &&& ~~~1#64 = _
     rw [hr .x1 (by decide)]
   · exact (((m4 a).trans (m3 a)).trans (m2 a)).trans (m1 a)
-  · have hT : (if S / 2 ^ 121 < 138 then S - 5 else S - 138 * 2 ^ 121) = V % P_F := by
+  · have hT : (if S / 2 ^ 121 < 140 then S - 89 else S - 140 * 2 ^ 121) = V % P_F := by
       split_ifs with h
       · exact (hm1 h).2.symm
       · exact (hm2 h).2.symm

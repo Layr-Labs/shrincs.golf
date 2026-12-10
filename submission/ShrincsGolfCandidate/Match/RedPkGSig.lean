@@ -72,7 +72,7 @@ theorem ftsOut_seen {g : GoodDigest} (hg : g ∈ sd) : ftsOut b g = ftsOut a g :
     unfold edgeOut
     dsimp only
     split_ifs with hx
-    · refine h.labels _ (.sent (.edge _ _ _ _ _ _ _ ⟨g.ch, hh, congrArg (fun U => CodeW.owner U g.ch r) (posU_nat g.pos), ?_, rfl⟩))
+    · refine h.labels _ (.sent (.edge _ _ _ _ _ _ _ ⟨g.ch, hh, congrArg (fun U => S2795.owner U g.ch r) (posU_nat g.pos), ?_, rfl⟩))
       have := hx.2.2.1
       dsimp only
       rw [show roundL r - (d + 1) = roundL r - 1 - d by omega]

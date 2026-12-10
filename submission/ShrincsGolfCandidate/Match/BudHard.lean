@@ -30,10 +30,10 @@ theorem one_fts (pos : Nat) (tops : List (Node × Node)) : One (ftsCtx pos tops)
   · exact blocks_rootN _ _ _ _ _
   · exact blocks_wireBgsMerkle _ _ _ _ _
 
-/-- Hard caps of 2,760: a tree of layer 0, any few-time top (`Next60.HB 0`, `Next60.HB 3`). -/
-theorem hard_caps : (htShape 0).hard ≤ 134920 ∧ ∀ s < 3, (ftsShape (4 + s)).hard ≤ 70828 := by decide +kernel
+/-- Hard caps: a tree of layer 0, any few-time top. -/
+theorem hard_caps : (htShape 0).hard ≤ 128876 ∧ ∀ s < 3, (ftsShape (4 + s)).hard ≤ 106140 := by decide +kernel
 /-- The hard caps that `NumParam.HC` assumes are too small: the second phase doubles them. -/
-theorem hard_vals : (htShape 0).hard = 134920 ∧ (htShape 1).hard = 178540 ∧ (htShape 2).hard = 123716 ∧ (htShape 3).hard = 132650 ∧ (ftsShape 6).hard = 70828 := by
+theorem hard_vals : (htShape 0).hard = 128876 ∧ (htShape 1).hard = 162916 ∧ (htShape 2).hard = 124016 ∧ (htShape 3).hard = 115116 ∧ (ftsShape 6).hard = 81060 := by
   decide +kernel
 
 end ShrincsGolfCandidate.S2769.Bud

@@ -48,8 +48,8 @@ noncomputable def n1 : ℝ≥0∞ := fr 1 STEP1_RADIX + fr 1 (2 ^ 185)
 noncomputable def nC : ℝ≥0∞ := fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)
 noncomputable def nM : ℝ≥0∞ := fr 1 MERKLE_RADIX + fr 1 (2 ^ 184)
 
-theorem cE_eq : cE = fr (2 ^ 59 + 138) (138 * 2 ^ 179) := by
-  have e : Match2769.c = ((2 ^ 59 + 138 : Nat) : ℚ) / ((138 * 2 ^ 179 : Nat) : ℚ) := rfl
+theorem cE_eq : cE = fr (2 ^ 59 + 140) (140 * 2 ^ 179) := by
+  have e : Match2769.c = ((2 ^ 59 + 140 : Nat) : ℚ) / ((140 * 2 ^ 179 : Nat) : ℚ) := rfl
   unfold cE ofQ fr
   change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) = _
   rw [e, Rat.cast_div, ENNReal.ofReal_div_of_pos (by norm_num)]

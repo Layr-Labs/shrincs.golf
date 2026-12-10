@@ -68,7 +68,7 @@ theorem metaV {s : MachineState} {m : Word} {l : Nat} (hl : l < 4) (h : MetaAt s
 /-! ### Numbers of a layer -/
 
 theorem nums {l : Nat} (hl : l < 4) : 1 ≤ htL l ∧ htL l ≤ 22 ∧ 43 ≤ htW l ∧ htW l ≤ 54 ∧ 0 < htCarryT l ∧ htCarryT l < 2 ^ 17 ∧ htMaxCtr l < 2 ^ 24 ∧
-    K_HIT_144 * htCarryT l < 2 ^ 64 ∧ 2 ^ 80 ≤ N_HTX l ∧ N_HTX l < 2 ^ 128 ∧ htN l ≤ 992 := by
+    K_HIT_144 * htCarryT l < 2 ^ 64 ∧ 2 ^ 80 ≤ N_HTX l ∧ N_HTX l < 2 ^ 128 ∧ htN l ≤ 960 := by
   interval_cases l <;> decide +kernel
 
 /-! ### Header and answer of a counter hash -/

@@ -28,8 +28,8 @@ set_option maxRecDepth 8000
 /-! ### The table area -/
 
 /-- First and last address of the bucket tables. These are numerals, so `omega` sees them. -/
-scoped notation "srTabLo" => (0x5b8000 : Nat)
-scoped notation "srTabHi" => (0xdd3000 : Nat)
+scoped notation "srTabLo" => (0x56e000 : Nat)
+scoped notation "srTabHi" => (0xd96000 : Nat)
 example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
@@ -38,19 +38,20 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 structure SrAt (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
   search : CodeAt image b CODE_ms_search
-  base : CodeAt image (ad b 361) CODE_ms_base
-  kids : CodeAt image (ad b 366) CODE_ms_kids
-  hjoin : CodeAt image (ad b 381) CODE_ms_hjoin
-  htip : CodeAt image (ad b 396) CODE_ms_htip
-  append : CodeAt image (ad b 420) CODE_ms_append
-  link : CodeAt image (ad b 434) CODE_ms_link
-  mark : CodeAt image (ad b 467) CODE_ms_mark
-  twins : CodeAt image (ad b 495) CODE_ms_twins
-  pair : CodeAt image (ad b 573) CODE_ms_pair
-  next : CodeAt image (ad b 583) CODE_ms_next_pair
-  read : CodeAt image (ad b 601) CODE_ms_read
-  hout : CodeAt image (ad b 643) CODE_hout_nodem
-  merge : CodeAt image (ad b 656) CODE_hash_merge_m
+  base : CodeAt image (ad b 348) CODE_ms_base
+  kids : CodeAt image (ad b 353) CODE_ms_kids
+  hjoin : CodeAt image (ad b 368) CODE_ms_hjoin
+  htip : CodeAt image (ad b 383) CODE_ms_htip
+  append : CodeAt image (ad b 407) CODE_ms_append
+  link : CodeAt image (ad b 421) CODE_ms_link
+  mark : CodeAt image (ad b 454) CODE_ms_mark
+  twins : CodeAt image (ad b 482) CODE_ms_twins
+  pair : CodeAt image (ad b 560) CODE_ms_pair
+  next : CodeAt image (ad b 570) CODE_ms_next_pair
+  read : CodeAt image (ad b 588) CODE_ms_read
+  hout : CodeAt image (ad b 618) CODE_hout_nodem
+  merge : CodeAt image (ad b 630) CODE_hash_merge_m
+  restore : CodeAt image (ad b 663) CODE_restore
 
 /-! ### The numbers of one call -/
 
@@ -118,6 +119,7 @@ structure TabOK (T : Tab) : Prop where
 /-- What stays the same in every part: registers, the table, the inputs of the nonce nodes. -/
 structure Env (T : Tab) (s : MachineState) : Prop where
   sp : s.getReg .x2 = BitVec.ofNat 64 T.F
+  gp : s.getReg .x3 = 0x1000#64
   s2 : s.getReg .x18 = T.x2
   s3 : s.getReg .x19 = BitVec.ofNat 64 T.hp
   s4 : s.getReg .x20 = BitVec.ofNat 64 T.tip0

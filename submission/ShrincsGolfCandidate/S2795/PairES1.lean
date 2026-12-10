@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.S2795.PairEF
-set_option Elab.async false
 /-! # Second moments (`PairES1.lean`) -/
 /-! Literal of the weight-free own part of the second moments, code (6,7,7,4) -/
 namespace P512G

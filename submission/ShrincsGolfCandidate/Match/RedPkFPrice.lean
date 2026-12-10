@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.UnsentLeak4
-import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.RedPkESite
 import ShrincsGolfCandidate.Match.RedPkC
 import ShrincsGolfCandidate.Match.BudCode
@@ -38,7 +37,7 @@ theorem nC_le : nC ≤ nM := by
 theorem mG_of {a b : ℝ≥0∞} (ha : a ≤ nM) (hb : b ≤ nM) : a * b ≤ mG := mul_le_mul' (ha.trans nM_le) (hb.trans nM_le)
 /-- A half-known owner root: one chain end and a Merkle node. -/
 theorem half_room : nC + mM ≤ cE + cE / 2 := by
-  have e : cE / 2 = fr (2 ^ 59 + 138) (138 * 2 ^ 180) := by
+  have e : cE / 2 = fr (2 ^ 59 + 140) (140 * 2 ^ 180) := by
     rw [cE_eq]; unfold fr
     rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc, ← ENNReal.mul_inv (.inr (by norm_num)) (.inr (by norm_num))]
     congr 2; norm_num
@@ -116,10 +115,8 @@ theorem two_unif (a b : Node) : Pr[fun f : Strm => TwoIn f a b | $ᵗ Strm] ≤ 
     · exact (probEvent_mono fun w _ h => h.2).trans (answers_unif hij (A := fun x => merkleNodeOf x = a) (B := fun x => merkleNodeOf x = b) (mass_mM a) (mass_mM b))
   refine h.trans (le_of_eq ?_)
   unfold mG; ring
-/-- `Law0` of `div_fix`: layer 0 of `Leak.alive` and `Leak.dead` (`UnsentLeak5.lean`). -/
-theorem law0 : Law0 := fun w _ => ⟨Leak.alive_all w, Leak.dead_all w⟩
 theorem two_hidden {t : STree} (ht : ¬ Pub sd sw t) (a b : Node) : Pr[fun w => TwoIn (w.sr t) a b | rem sd sw w0] ≤ fac w0 t * mG :=
-  (cond_le ht fun f => TwoIn f a b).trans ((div_fix law0 w0 t _).trans (mul_le_mul_right (two_unif a b) _))
+  (cond_le ht fun f => TwoIn f a b).trans ((div_fix w0 t _).trans (mul_le_mul_right (two_unif a b) _))
 
 /-- B2. -/
 theorem pair_hidden {t : STree} (ht : ¬ Pub sd sw t) (p : Node × Node) : Pr[fun w => topA (w.sr t) t = some p | rem sd sw w0] ≤ fac w0 t * mG :=
@@ -264,7 +261,7 @@ theorem wots_price (raw : CtrTab) (hc : SignedConsistent sd sw) (f : WotsLeaf) {
     · refine (probEvent_mono fun y _ h => ?_).trans (mass_mW f.l.isLt (auth0CarryOf w.vals f) ds)
       obtain ⟨ds', e, h⟩ := h; rwa [Option.some.inj e]
   · rintro y w - ⟨ds, h, -⟩
-    rw [pairA_some (sub_up f), ← wordU_isSome]
+    rw [pairA_some (up_sub f), ← wordU_isSome]
     unfold CWords.words wordsOf at h
     rw [Option.map_map] at h
     obtain ⟨_, h, -⟩ := Option.map_eq_some_iff.1 h

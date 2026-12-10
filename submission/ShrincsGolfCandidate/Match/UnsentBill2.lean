@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Match.RedPkESite
 
 /-!
 # A hidden search, given that it succeeds or fails (`UnsentBill2.lean`)
-`Seen.al` fixes for each search below a leaf (layers 0 to 3) whether it succeeds (`Fix`). Otherwise an unpublished search is uniform, so this costs one factor `1 / Pr[Fix]`
+`Seen.al` fixes for each search below a leaf of layers 1 to 3 whether it succeeds (`Fix`). Otherwise an unpublished search is uniform, so this costs one factor `1 / Pr[Fix]`
 (`cond_le`): at most 2 if the search succeeds, at most `2 ^ 60` if it fails, and 1 for a search that `al` does not fix.
 -/
 
@@ -45,7 +45,7 @@ theorem seen_iff {t : STree} (ht : ¬ Pub sd sw t) (w : Plant) : Seen sd sw w0 w
   have e : ∀ x, x ≠ t → (putS t w f).sr x = w.sr x := fun x hx => Function.update_of_ne hx _ _
   refine ⟨h.gs, h.fe, h.av, fun x hx => (e x fun a => ht (a ▸ hx)).symm.trans (h.sr x hx), h.rt, fun g => ?_⟩
   by_cases hg : g.sub = t
-  · rw [hg]; exact hb (by rw [← hg, sub_up g]; rfl)
+  · rw [hg]; exact hb (by rw [← hg, up_sub g]; rfl)
   · rw [← e _ hg]; exact h.al g
 
 /-- **One hidden search, given everything shown.** -/
@@ -78,13 +78,7 @@ theorem one_le_fac (w0 : Plant) (t : STree) : 1 ≤ fac w0 t := by
   unfold fac
   split_ifs <;> first | exact le_rfl | exact one_le_two | exact one_le_pow₀ one_le_two
 
-/-- **Hypothesis: layer 0 of `Leak.alive` and `Leak.dead`** (lane B adds them to `UnsentLeak3.lean`). The search below a leaf of layer 0, in its few-time top,
-succeeds at least half the time and fails with chance at least `2 ^ -60`. `Leak0.alive0` and `Leak0.dead0` (`Unsent0Law.lean`, with `2 ^ -28`) state this for
-`pair0`, which is `pairU` by `top0_eq`. -/
-def Law0 : Prop := ∀ w : WotsLeaf, w.l.val = 0 →
-  1 / 2 ≤ Pr[fun f : Strm => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ Strm] ∧ 1 / 2 ^ 60 ≤ Pr[fun f : Strm => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ Strm]
-
-theorem div_fix (hL : Law0) (w0 : Plant) (t : STree) (x : ℝ≥0∞) : x / Pr[Fix w0 t | $ᵗ Strm] ≤ fac w0 t * x := by
+theorem div_fix (w0 : Plant) (t : STree) (x : ℝ≥0∞) : x / Pr[Fix w0 t | $ᵗ Strm] ≤ fac w0 t * x := by
   have key : ∀ a : ℝ≥0∞, 1 / a ≤ Pr[Fix w0 t | $ᵗ Strm] → x / Pr[Fix w0 t | $ᵗ Strm] ≤ a * x := fun a h => by
     rw [div_eq_mul_inv, mul_comm a]
     refine mul_le_mul_right ?_ _
@@ -97,18 +91,10 @@ theorem div_fix (hL : Law0) (w0 : Plant) (t : STree) (x : ℝ≥0∞) : x / Pr[F
     exact ⟨by simp, fun f _ h => by rw [hu] at h; cases h⟩
   · rw [if_neg hu]
     obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 hu
-    have hA : 1 / 2 ≤ Pr[fun f : Strm => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ Strm] := by
-      by_cases h0 : w.l.val = 0
-      · exact (hL w h0).1
-      · exact Leak.alive w h0
-    have hD : 1 / 2 ^ 60 ≤ Pr[fun f : Strm => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ Strm] := by
-      by_cases h0 : w.l.val = 0
-      · exact (hL w h0).2
-      · exact Leak.dead w h0
     split_ifs with ha
-    · refine key _ (hA.trans (probEvent_mono fun f _ h _ => ?_))
+    · refine key _ ((Leak.alive w).trans (probEvent_mono fun f _ h _ => ?_))
       rw [ha, pairA_some hw]; exact h
-    · refine key _ (hD.trans (probEvent_mono fun f _ h _ => ?_))
+    · refine key _ ((Leak.dead w).trans (probEvent_mono fun f _ h _ => ?_))
       rw [Bool.eq_false_iff.2 ha, pairA_some hw, h]; rfl
 
 /-- Two answers of a uniform stream are independent. -/

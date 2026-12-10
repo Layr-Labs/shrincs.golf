@@ -74,6 +74,15 @@ theorem search_real (v : CircuitVals) (p : HTPos) {l : Nat} (hl : l < 3) :
   rw [sub_succ p hl]
   rfl
 
+/-- **The signer's few-time search is `realU` of leaf 0**, on the honest owner tops. -/
+theorem search_realF (v : CircuitVals) (p : HTPos) :
+    fullU (upCtx (ftsCtx p.nat (ownerTops v (posFin p))) p.uLog 0 (htTree 0 p.nat) (p.leafAt 0)) (accU (skipOK 0) 0 (auth0CarryOf v (wotsLeafAt 0 p)))
+      (ftsShape p.uLog) p.uLog = realU (skipOK (wotsLeafAt 0 p).l.val) v (wotsLeafAt 0 p) := by
+  unfold realU ctxU
+  rw [sub_zero p, show (STree.fts (posFin p)).height = p.uLog from posULog_nat p,
+    show (STree.fts (posFin p)).shape = ftsShape p.uLog from congrArg ftsShape (posULog_nat p)]
+  rfl
+
 /-! ### Single calls -/
 
 section

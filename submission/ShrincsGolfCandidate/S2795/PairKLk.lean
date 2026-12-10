@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKGen
 import ShrincsGolfCandidate.S2795.PairKT
-set_option Elab.async false
 /-! # Local table of round 2, one leaf (`PairKLk.lean`) -/
 namespace P512K
 open P512G

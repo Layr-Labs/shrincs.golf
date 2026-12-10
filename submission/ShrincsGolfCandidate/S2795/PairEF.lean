@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.S2795.PairED
-set_option Elab.async false
 /-! # Grids and final forms (`PairEF.lean`) -/
 /-! Grids for one target leaf: code (4,6,8,8) and (6,7,7,4), one word and two words. -/
 namespace P512G

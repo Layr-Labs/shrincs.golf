@@ -14,7 +14,7 @@ namespace ShrincsGolfCandidate.S2769.Top
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram signsAll signerCap)
-open ShrincsGolfCandidate.CodeW.Security (ofQ)
+open ShrincsGolfCandidate.S2795.Security (ofQ)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_bind ev_map evalWithAnswerFn_countBlocks withRandomOracle_event_le
   expectedValue_withRandomOracle_congr)

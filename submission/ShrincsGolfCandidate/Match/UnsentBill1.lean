@@ -144,7 +144,7 @@ theorem log_all {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} : ∀ x
 theorem logA_up (v : CircuitVals) (f : TimeN → BitVec 256) {t : STree} {w : WotsLeaf} (hu : t.up = some w) :
     (∀ p, pairA f t = some p → LV t (LogA v f t) (t.height - 1) 0 p.1.val ∧ LV t (LogA v f t) (t.height - 1) 1 p.2.val) ∧
       ∀ q ∈ callsOf v f t, Sup t v (LogA v f t) q ∨ ∃ a b, q = msgQ w a b ∧ LV t (LogA v f t) (t.height - 1) 0 a ∧ LV t (LogA v f t) (t.height - 1) 1 b := by
-  obtain rfl := up_some hu
+  obtain ⟨-, rfl⟩ := up_some hu
   obtain ⟨b, n, tl, tr, hs, gl, gr⟩ := geo_top w.sub
   have h0 : 0 < w.sub.height := by
     cases tl with

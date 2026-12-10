@@ -14,10 +14,10 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs)
 open ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.CodeW (covered)
+open ShrincsGolfCandidate.S2795 (covered)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order evalWithAnswerFn_hQuery ftsEdgeOff)
--- `EdgeK`, `GuardK`, `covered_of_needsK`, `digit_le`, `owner_lt_nOwners`, ... are the `CodeW.Choice` ones of namespace `S2769` (`RedDiscFts.lean`, `RedCircuitFts.lean`).
-open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery order_back sib_lt)
+open ShrincsGolfCandidate.S2795.Red (Within within_bind within_hQuery order_back EdgeK GuardK roundL_pos roundL_gt choice_leaf_lt digit_le owner_lt_nOwners
+  owner_succ covered_of_needsK child_lt sib_lt)
 
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}

@@ -47,7 +47,7 @@ shrincs_block kQ3 := symRun {} (bS 325 14) 0x1000#64 14
 shrincs_block kQ4 := symRun {} (bS 339 3) 0x1000#64 3
 shrincs_block kQ5 := symRun {} (bS 342 3) 0x1000#64 9
 shrincs_block kQ6 := symRun {} (bS 345 1) 0x1000#64 1
-shrincs_block kX := symRun {} (bS 346 14) 0x1000#64 14
+shrincs_block kX := symRun {} (bS 346 2) 0x1000#64 2
 
 variable {image : Image} {b : Word}
 
@@ -85,8 +85,8 @@ theorem tZ1 (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc 
 
 theorem tZ2 (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc = ad b 27) :
     ∃ t, Stp image b 2 29 [.x5, .x6] s t ∧
-      t.getReg .x5 = 0x5b8000#64 ∧
-      t.getReg .x6 = 0xdd3000#64 ∧
+      t.getReg .x5 = 0x56e000#64 ∧
+      t.getReg .x6 = 0xd96000#64 ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc kZ2 rfl (CodeAt.sub hc 27 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
@@ -328,25 +328,12 @@ theorem tQ6 (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc 
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ6.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
-theorem tX (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc = ad b 346) (h0 : Ok (s.getReg .x2)) (h1 : Ok (s.getReg .x2 + 8#64)) (h2 : Ok (s.getReg .x2 + 16#64)) (h3 : Ok (s.getReg .x2 + 24#64)) (h4 : Ok (s.getReg .x2 + 32#64)) (h5 : Ok (s.getReg .x2 + 40#64)) (h6 : Ok (s.getReg .x2 + 48#64)) (h7 : Ok (s.getReg .x2 + 56#64)) (h8 : Ok (s.getReg .x2 + 64#64)) (h9 : Ok (s.getReg .x2 + 72#64)) (h10 : Ok (s.getReg .x2 + 80#64)) (h11 : Ok (s.getReg .x2 + 88#64)) (h12 : Ok (s.getReg .x2 + 96#64)) :
-    ∃ t, Stp image b 14 360 [.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] s t ∧
-      t.getReg .x1 = s.getMem (s.getReg .x2) ∧
-      t.getReg .x8 = s.getMem (s.getReg .x2 + 8#64) ∧
-      t.getReg .x9 = s.getMem (s.getReg .x2 + 16#64) ∧
-      t.getReg .x18 = s.getMem (s.getReg .x2 + 24#64) ∧
-      t.getReg .x19 = s.getMem (s.getReg .x2 + 32#64) ∧
-      t.getReg .x20 = s.getMem (s.getReg .x2 + 40#64) ∧
-      t.getReg .x21 = s.getMem (s.getReg .x2 + 48#64) ∧
-      t.getReg .x22 = s.getMem (s.getReg .x2 + 56#64) ∧
-      t.getReg .x23 = s.getMem (s.getReg .x2 + 64#64) ∧
-      t.getReg .x24 = s.getMem (s.getReg .x2 + 72#64) ∧
-      t.getReg .x25 = s.getMem (s.getReg .x2 + 80#64) ∧
-      t.getReg .x26 = s.getMem (s.getReg .x2 + 88#64) ∧
-      t.getReg .x27 = s.getMem (s.getReg .x2 + 96#64) ∧
-      t.getReg .x2 = s.getReg .x2 + 144#64 ∧
+theorem tX (hc : CodeAt image b CODE_ms_search) (s : MachineState) (hpc : s.pc = ad b 346) :
+    ∃ t, Stp image b 2 663 [.x5] s t ∧
+      t.getReg .x5 = s.getReg .x2 + 144#64 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc kX rfl (CodeAt.sub hc 346 14 (by decide)) s hpc (by simp only [Result.obligs, kX.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h12, h11, h10, h9, h8, h7, h6, h5, h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
-    (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, ⟨symRun_reloc kX rfl (CodeAt.sub hc 346 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kX.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

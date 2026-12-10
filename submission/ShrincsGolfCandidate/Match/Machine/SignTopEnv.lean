@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 
 /-! # Lane S0: what the attempt loop keeps, and the search for a digest -/
 
@@ -54,7 +53,7 @@ def TA (t3 : Scheme.Top) (i : Nat) : Nat := (if i = 0 then t3.pair.1 else t3.pai
 /-- Residues and quotients of the two top nodes. -/
 def TopAt (s : MachineState) (t3 : Scheme.Top) : Prop :=
   s.getMem 0x1380#64 = BitVec.ofNat 64 (TA t3 0 % HMSG_T) ∧ s.getMem 0x1388#64 = BitVec.ofNat 64 (TA t3 1 % HMSG_T) ∧
-  W2At s 0x1390#64 (TA t3 0 / HMSG_T) ∧ W2At s 0x13a0#64 (TA t3 1 / HMSG_T)
+  W2At s 0x1390#64 (TA t3 0 / (K_TOP * HMSG_T)) ∧ W2At s 0x13a0#64 (TA t3 1 / (K_TOP * HMSG_T))
 
 structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) : Prop where
   sd : SkSeedInMem s seed
@@ -64,8 +63,6 @@ structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Sch
   lv : TopTreeAt s t3
   dp : ∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)
   top : TopAt s t3
-  /-- The table of the digest decoder (2,760), between the counting tables and the data section. -/
-  mt : CodeW.Dig.M.MidTabAt s
 
 /-- Addresses behind `Fixed`. -/
 def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_MS ≤ n
@@ -110,8 +107,8 @@ theorem LeavesAt.frame {s t : MachineState} {nds : List Node} (h : LeavesAt s AD
     (hm : ∀ a : Word, 0x50000 ≤ a.toNat → a.toNat < 0x58000 → t.getMem a = s.getMem a) : LeavesAt t ADDR_L3_HEAP 3 nds := by
   refine ⟨h.len, h.lt, fun lf hlf => ?_⟩
   have hi : 2 ^ (htHeight 3 - shallow 3 lf) + leafIdx 3 lf < 1023 := by
-    have e : htN 3 = 412 := rfl
-    have d : htDeep 3 = 312 := rfl
+    have e : htN 3 = 416 := rfl
+    have d : htDeep 3 = 320 := rfl
     unfold shallow leafIdx; rw [d, show htHeight 3 = 9 from rfl]; split_ifs <;> norm_num <;> omega
   have := h.mem lf hlf
   rw [show ADDR_L3_HEAP = BitVec.ofNat 64 0x50000 from rfl, bv_ofNat_add] at this ⊢
@@ -140,15 +137,15 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.TopTreeAt.frame {s t : Machine
 theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} (h : Fixed s seed msg t3)
     (hm : ∀ a : Word, Prot a.toNat → t.getMem a = s.getMem a) : Fixed t seed msg t3 := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
+  have hM : RO_MS = 0xffe8f0 := rfl
   have e : ∀ n, n < 2 ^ 64 → Prot n → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 => hm _ (by rwa [bv_ofNat_toNat_of_lt h1])
   refine ⟨⟨(hm _ (by decide)).trans h.sd.1, (hm _ (by decide)).trans h.sd.2⟩, fun i hi => (e _ (by omega) (Or.inl (by omega))).trans (h.ms i hi),
-    fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_, fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt i hi)⟩
+    fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_⟩
   · have := h.tb k hk i hi
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this
   · have h1 : dpA l = 0x28000 ∨ dpA l = 0x10000 := by unfold dpA; split <;> simp
-    have h2 : htV l ≤ 444 := by interval_cases l <;> decide
+    have h2 : htV l ≤ 445 := by interval_cases l <;> decide
     exact (e _ (by omega) (by unfold Prot; omega)).trans (h.dp l hl k hk x hx)
   · obtain ⟨a, b, c, d⟩ := h.top
     exact ⟨(hm _ (by decide)).trans a, (hm _ (by decide)).trans b, ⟨(hm _ (by decide)).trans c.1, (hm _ (by decide)).trans c.2⟩,
@@ -162,6 +159,8 @@ def f2 (b2 : List (Nat × Nat)) (i : Nat) : Bool := b2.contains (i / 512, i % 51
 
 structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 RO_MS
+  x3 : s.getReg .x3 = 0x1000#64
+  x4 : s.getReg .x4 = 0x4000#64
   x8 : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   x9 : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   x18 : s.getReg .x18 = BitVec.ofNat 64 trial
@@ -193,7 +192,7 @@ theorem Env.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 :
   fx := h.fx.frame fun a ha => hm a (Or.inl ha)
   m3 := h.m3.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   m2 := h.m2.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
-  rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
+  rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x3, (hr _ (by decide)).trans h.rg.x4, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
     (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23⟩
 
 /-- The fixed words of the hash input. -/
@@ -256,8 +255,8 @@ theorem Bits.set {s t : MachineState} {base n i : Nat} {f g : Nat → Bool} (h :
       decide_eq_false (by rintro rfl; exact he rfl), Bool.or_false]
 
 /-- The top sibling of a leaf. -/
-theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = if lf / 256 = 0 then t3.pair.2.val else t3.pair.1.val := by
-  have hd : htDeep 3 = 312 := rfl
+theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 416) : topSib t3 lf = if lf / 256 = 0 then t3.pair.2.val else t3.pair.1.val := by
+  have hd : htDeep 3 = 320 := rfl
   have h9 : htHeight 3 = 9 := rfl
   have key : ∀ n i, route (n + 1) i = i.testBit n :: route n i := fun n i => by
     unfold route; rw [List.range_succ, List.reverse_append]; rfl
@@ -265,16 +264,16 @@ theorem topSib_val (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : topSib t3 lf = 
     simp only [openPair]; rw [← List.cons_append, List.getLastD_concat]
   unfold topSib authPath leafRoute pathLen shallow leafIdx
   rw [hd, h9]
-  by_cases h1 : 312 ≤ lf
-  · have tb : ((312 / 2 + (lf - 312)) / 2).testBit 6 = true := by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega
+  by_cases h1 : 320 ≤ lf
+  · have tb : ((320 / 2 + (lf - 320)) / 2).testBit 6 = true := by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega
     rw [if_pos h1, if_pos h1, show 9 - 1 - 1 = 6 + 1 from rfl, key, lst, tb, if_neg (show ¬ lf / 256 = 0 by omega)]; rfl
   · rw [if_neg h1, if_neg h1, show 9 - 0 - 1 = 7 + 1 from rfl, key, lst]
     by_cases h2 : lf / 256 = 0
     · rw [if_pos h2, show (lf / 2).testBit 7 = false by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_false_iff_not]; omega]; rfl
     · rw [if_neg h2, show (lf / 2).testBit 7 = true by rw [Nat.testBit_eq_decide_div_mod_eq, decide_eq_true_eq]; omega]; rfl
 /-- What is split into remainder and carry. -/
-theorem topStrip (t3 : Scheme.Top) {lf : Nat} (h : lf < 412) : authTopStrip (topSib t3 lf) =
-    if lf / 256 = 0 then (TA t3 1 / HMSG_T, TA t3 1 % HMSG_T) else (TA t3 0 / HMSG_T, TA t3 0 % HMSG_T) := by
+theorem topStrip (t3 : Scheme.Top) {lf : Nat} (h : lf < 416) : authTopStrip (topSib t3 lf) =
+    if lf / 256 = 0 then (TA t3 1 / (K_TOP * HMSG_T), TA t3 1 % HMSG_T) else (TA t3 0 / (K_TOP * HMSG_T), TA t3 0 % HMSG_T) := by
   rw [topSib_val t3 h]; split <;> rfl
 
 end ShrincsGolfCandidate.S2769.Machine.SgTop

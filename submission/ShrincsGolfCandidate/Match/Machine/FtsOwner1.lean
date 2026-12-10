@@ -211,7 +211,7 @@ variable {s t : MachineState}
 /-! ### Code blocks -/
 
 /-- Address of instruction `i`. -/
-abbrev pcO (i : Nat) : BitVec 64 := 0x29d0#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcO (i : Nat) : BitVec 64 := SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * i)
 
 macro "bbo_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((CODE_bgs_build_owner.drop $i).take $k) (pcO $i) 40)
@@ -277,7 +277,7 @@ theorem mergeCall (hpc : s.pc = SG_PC_hash_merge_m) {R : BitVec 64} (hR : s.getR
     (h10 : s.getReg .x10 = packHdr0 0 kind r j d 0 0) (h11 : s.getReg .x11 = BitVec.ofNat 64 w)
     (ha : NodeRegs s .x12 .x13 .x14 a) (hb : NodeRegs s .x15 .x16 .x17 b) :
     Run s (hQuery (wireCircuit 1 le_rfl kind r w j d 0 [a, b])) 20 1 fun t x => t.pc = R ∧ HoutAt t x ∧ Fr callerClob [hbR] s t := by
-  refine (hashMergeM_spec codeAt_SG_hash_merge_m s hpc kind r w j d a b h10 h11 ha.1 ha.2.1 ha.2.2 hb.1 hb.2.1 hb.2.2).conseq le_rfl ?_
+  refine (hashMergeN_spec codeAt_SG_hash_merge_m s hpc kind r w j d 0 a b h10 h11 ha.1 ha.2.1 ha.2.2 hb.1 hb.2.1 hb.2.2).conseq le_rfl ?_
   rintro t x c ⟨h1, h2, h3, h4, h5, h6, h7, rfl⟩ _
   refine ⟨⟨h1.trans hR, fun i hi => ?_, h6.mono (by decide), h7⟩, by simp only; omega, le_rfl⟩
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl

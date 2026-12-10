@@ -128,7 +128,7 @@ def Sib0Spec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.T
 /-- Words 130 to 151 and 202 to 206: the message call of the accepted pair `msg` once more (`againS0`), counter 0 to `ADDR_CTRS`; the word `ds` stays. -/
 def Ag0Spec : Prop := ∀ (s : MachineState) (gd : GoodDigest) (msg : Node × Node) (F : Nat) (up : Pre) (ds : List Nat), Fr F → s.pc = hsP 115 →
   FM s F msg → InMerkle msg.1 → InMerkle msg.2 → Sib s gd.pos F 0 up → WDigs s ds (htL 0) → (∀ c, ds.getD c 0 < htW 0) →
-  SimRun signImage s (againS0 gd.pos msg) 30 (fun t _ c => t.pc = hsP 191 ∧ LR t F 0 0 (topH 0) gd.pos ∧ Got t 0 0 ds ∧
+  SimRun signImage s (againS0 gd.pos msg) 30 (fun t _ c => t.pc = hsP 184 ∧ LR t F 0 0 (topH 0) gd.pos ∧ Got t 0 0 ds ∧
     RegsPreserved allClob s t ∧ MemEqOutside ag0R s t ∧ Cost c 30 1)
 
 /-- Words 88 to 129 in round `l + 1`: tree `l`, and the word of layer `l + 1`. -/
@@ -137,18 +137,18 @@ def TreeRSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.
   SimRun signImage s (signTreeS (againU fullUP) seed gd.pos l ctr pre up ds) (trCyc l + msCyc l + PC * mTop l + 300 + (trBl l + mTop l + 1)) (fun t r c =>
     RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCyc l + msCyc l + PC * mTop l + 300) (trBl l + mTop l + 1) ∧
     match r with
-    | .inl k => k = l + 1 ∧ t.pc = hsP 226 ∧ t.getReg .x10 = BitVec.ofNat 64 k
-    | .inr (o, d) => t.pc = hsP 191 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)))
+    | .inl k => k = l + 1 ∧ t.pc = hsP 219 ∧ t.getReg .x10 = BitVec.ofNat 64 k
+    | .inr (o, d) => t.pc = hsP 184 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)))
 
 /-- Words 207 to 230. -/
-def KeepSpec : Prop := ∀ (s : MachineState) (p : HTPos) (F l ctr : Nat) (up : Pre) (ds : List Nat), Fr F → l < 4 → s.pc = hsP 191 → Sib s p F l up → Got s l ctr ds → PT s F (laySlot p l) →
-  ∃ t k, k ≤ 300 ∧ Steps signImage s k k t ∧ t.pc = (if l < 3 then hsP 16 else hsP 215) ∧ LR t F l (l + 1) (topH l) p ∧ Wait t p F l ctr up ds ∧
+def KeepSpec : Prop := ∀ (s : MachineState) (p : HTPos) (F l ctr : Nat) (up : Pre) (ds : List Nat), Fr F → l < 4 → s.pc = hsP 184 → Sib s p F l up → Got s l ctr ds → PT s F (laySlot p l) →
+  ∃ t k, k ≤ 300 ∧ Steps signImage s k k t ∧ t.pc = (if l < 3 then hsP 16 else hsP 208) ∧ LR t F l (l + 1) (topH l) p ∧ Wait t p F l ctr up ds ∧
     RegsPreserved allClob s t ∧ MemEqOutside (keepR F) s t ∧ t.getReg .x6 = BitVec.ofNat 64 0x4420
 
 /-- Words 231 to 242: layer 3 is opened. -/
-def TopSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (pre : Pre) (ds : List Nat), Fr F → s.pc = hsP 215 → s.getReg .x6 = BitVec.ofNat 64 0x4420 → Env s seed t3 gd →
+def TopSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (pre : Pre) (ds : List Nat), Fr F → s.pc = hsP 208 → s.getReg .x6 = BitVec.ofNat 64 0x4420 → Env s seed t3 gd →
   LR s F 3 4 (topH 3) gd.pos → Wait s gd.pos F 3 0 pre ds → pre.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0 →
-  SimRun signImage s (signTopM seed t3 gd.pos ds) 90000 (fun t o c => t.pc = hsP 226 ∧ t.getReg .x10 = -1 ∧ LayerInMem t gd.pos 3 o ∧
+  SimRun signImage s (signTopM seed t3 gd.pos ds) 90000 (fun t o c => t.pc = hsP 219 ∧ t.getReg .x10 = -1 ∧ LayerInMem t gd.pos 3 o ∧
     RegsPreserved allClob s t ∧ MemEqOutside (topR gd.pos F) s t ∧ Cost c 90000 931)
 
 /-! ### Entry and exit -/
@@ -165,7 +165,7 @@ def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat) (msg : Node × Node),
     RegsPreserved [.x2, .x5, .x6, .x20, .x29] s t ∧ MemEqOutside [(F, F + 168)] s t
 
 /-- Words 243 and 244, and `restore`. -/
-def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 226 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
+def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 219 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
   RegsPreserved (.x2 :: allClob) s0 s →
   ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
 

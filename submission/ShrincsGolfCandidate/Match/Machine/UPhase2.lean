@@ -739,7 +739,7 @@ theorem hU_run (s : MachineState) (hpc : s.pc = uhP 21) (h27 : s.getReg .x27 = B
 
 /-- Half-steps of the root, then `ms_kids` for both bases. -/
 theorem bA_run (s : MachineState) (hpc : s.pc = u2P 0) (st : Nat) (hst : st < 2 ^ 17) (h22 : s.getReg .x22 = BitVec.ofNat 64 0x110000) (hm : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 8)) = BitVec.ofNat 64 st) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad SG_B_ms_search 366 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad SG_B_ms_search 354 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
       t.getReg .x22 = BitVec.ofNat 64 (st / 2) ∧ t.getReg .x10 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧ t.getReg .x11 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧
       RegsPreserved [.x1, .x5, .x10, .x11, .x22, .x24, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e : s.getMem (s.getReg .x22 + 40#64) = BitVec.ofNat 64 st := by rw [h22, show BitVec.ofNat 64 0x110000 + 40#64 = BitVec.ofNat 64 (Tab.sa 1 + 8) by decide, hm]

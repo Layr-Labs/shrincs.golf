@@ -317,7 +317,7 @@ theorem pre0_spec (BG : BgsSpec) : Pre0Spec := by
   have hxN : gd.pos.leafAt 0 ^^^ 1 < htN 0 := Nat.xor_lt_two_pow (n := 9) hlf (by decide)
   -- the frame (`SgSave`) and the arguments of `hs_coefs`
   obtain ⟨u1, s1, p1, x0, r1, wsv, m1raw⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_hs_pre0 0 2 (by decide +kernel)) 0 (by decide)
-    0xf90#12 0x25e0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf90#12 0x1ff63c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 112 _ h2 (by decide) (by decide) (by omega)) hF8 (by omega)
   have m1 : MemEqOutside [(F, F + 112)] s u1 := memOne (by omega) fun a ha => m1raw a fun i _ hi => ha (F + (96 - 8 * i)) (by omega) (by omega)
   have I1 : Inp u1 seed gd := I0.frame m1 (by rng; unfold Free; simp only; omega)

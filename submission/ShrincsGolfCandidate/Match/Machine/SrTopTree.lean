@@ -394,7 +394,7 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
   obtain ⟨s1, h1, e25, m1⟩ := tR hc.search s hpc (by rw [sh]; exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa; omega))
   rw [sh, N.cnt] at e25
   obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := SearchAt.callS (i := 77) hc.search rfl rfl s1 h1.pc
-  have q2' : s2.pc = ad b 495 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
+  have q2' : s2.pc = ad b 483 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x25], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g2 r (by simp [hr]), h1.regs r (by simp [hr])]

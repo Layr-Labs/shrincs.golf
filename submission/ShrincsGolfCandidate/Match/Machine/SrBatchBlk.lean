@@ -19,7 +19,7 @@ abbrev bm (i n : Nat) : List (BitVec 32) := (CODE_ms_mark.drop i).take n
 
 shrincs_block ms2F := symRun {} (bs 132 4) 0x1000#64 9
 shrincs_block ms2Z := symRun {} (bs 175 3) 0x1000#64 9
-shrincs_block ms2T := symRun {} (bs 284 3) 0x1000#64 9
+shrincs_block ms2T := symRun {} (bs 278 3) 0x1000#64 9
 shrincs_block ms2H := symRun {} (bs 188 1) 0x1000#64 9
 shrincs_block ms2H1 := symRun {} (bs 189 11) 0x1000#64 11
 shrincs_block ms2M := symRun {} (bm 9 1) 0x1000#64 9
@@ -47,11 +47,11 @@ theorem lZ (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 175) (h
   rw [SymState.toState_pc]; dsimp only [ms2Z.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 /-- `m2_zt`. -/
-theorem lT (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 284) (h : Ok (s.getReg .x5)) :
-    ∃ t, Stp image b 3 (if (s.getReg .x6).toNat < (s.getReg .x5 + 8#64).toNat then 287 else 284) [.x5] s t ∧
+theorem lT (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 278) (h : Ok (s.getReg .x5)) :
+    ∃ t, Stp image b 3 (if (s.getReg .x6).toNat < (s.getReg .x5 + 8#64).toNat then 281 else 278) [.x5] s t ∧
       t.getReg .x5 = s.getReg .x5 + 8#64 ∧
       ∀ a, t.getMem a = if a = s.getReg .x5 then 0#64 else s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2T rfl (hc.sub 284 3 (by decide)) s hpc (by simp only [Result.obligs, ms2T.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_reloc ms2T rfl (hc.sub 278 3 (by decide)) s hpc (by simp only [Result.obligs, ms2T.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), fun a => by simp only [SymState.toState_getMem, ms2T.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
   rw [SymState.toState_pc]; dsimp only [ms2T.res, E.eval]; exact pcF (by sr_c) rfl rfl
 

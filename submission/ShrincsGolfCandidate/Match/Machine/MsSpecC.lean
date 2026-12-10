@@ -2,9 +2,10 @@ import ShrincsGolfCandidate.Match.Machine.IfaceSign
 
 /-! # `MsSpec3` with the registers that the search may change as a parameter (`MsSpecC.lean`)
 
-`MsSpecC callerClob` is `MsSpec3`. The tree routine reloads `s0 … s9` from its own frame right after the search, so nobody
-reads the `s3 … s9` that the search leaves: the `ms_search` of keygen, which only the tree routine calls, saves six registers
-instead of thirteen and meets `MsSpecC msKG`, which is all that the tree routine asks of it (`TreeT.tree_run`). -/
+`MsSpecC callerClob` is `MsSpec3`. The tree routine of sign reloads `s0 … s9` from its own frame right after the search; the
+tree routine of keygen restores `ra` only, and the top level of keygen reads no saved register after it. So nobody reads the
+`s0 … s11` that the search of keygen leaves: it saves `ra` instead of thirteen registers and meets `MsSpecC msKG`, which is
+all that the tree routine of keygen asks of it (`TreeT.tree_runK`). -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -14,8 +15,8 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- What the search of keygen may change: the caller-saved registers and `s3 … s9`. -/
-abbrev msKG : List Reg := callerClob ++ [.x19, .x20, .x21, .x22, .x23, .x24, .x25]
+/-- What the search of keygen may change: the caller-saved registers and `s0 … s11`. -/
+abbrev msKG : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
 
 /-- `MsSpec3`, where the search may change the registers `cl`. -/
 def MsSpecC (cl : List Reg) (image : Image) (pc : Word) : Prop :=

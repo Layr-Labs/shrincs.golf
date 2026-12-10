@@ -33,6 +33,16 @@ theorem buildDp_spec11 {image : Image} {b : Word} (hc : CodeAt image b CODE_buil
       t.getReg .x11 = 11#64 :=
   WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
 
+/-- `buildDp_spec11` with the bound of one layer, as `buildDp_specD`. -/
+theorem buildDp_spec11D {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+    (D : Nat) (hD : WDp.dpCost l ≤ D)
+    (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+      t.getReg .x11 = 11#64 := by
+  obtain ⟨t, k, cyc, hk, hcyc, rest⟩ := WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
+  exact ⟨t, k, cyc, hk.trans hD, hcyc.trans hD, rest⟩
+
 /-- A table for larger sums serves smaller ones: layers 0 and 2 (sum 444) share one table. -/
 theorem dpInMem_mono {s : MachineState} {b w V V' : Nat} (h : DpInMem s b w V) (hV : V' ≤ V) : DpInMem s b w V' :=
   fun k hk x hx => h k hk x (hx.trans hV)

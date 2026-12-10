@@ -15,14 +15,14 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 set_option maxRecDepth 8000
 
 theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (sig : Sig) (hro : RodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
-    (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
+    (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) (h31 : s.getReg .x31 = 0x1000000#64) :
     ∃ t k cyc, k ≤ 58000 ∧ cyc ≤ 58000 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x1124#64
+      | none => t.pc = 0x1120#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
   have hsp' : 0x200000 ≤ (s.getReg .x2).toNat - 80 ∧ (s.getReg .x2).toNat - 80 < 2 ^ 64 := by
     have := hsp.2.1; have := (s.getReg .x2).isLt; omega
-  obtain ⟨t1, g1, i1⟩ := UnpackU.digits_run s hpc sig hro hsig hsp hhi
+  obtain ⟨t1, g1, i1⟩ := UnpackU.digits_run s hpc sig hro hsig hsp hhi h31
   obtain ⟨t2, g2, p2, i2⟩ := UnpackU.test_run hsp' t1 i1
   rw [Bind2.decodeSig_eq, UnpackU.small_ext, FracCodec.decodeChecked]
   by_cases hN : UnpackU.smallN sig < smallRad.prod
@@ -42,8 +42,8 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (sig :
     exact ⟨t2, k, c, hk, hc, hst, p2⟩
 
 /-- The form that `VerifyTop` uses, with one written range instead of two. -/
-theorem unpack_spec : UnpackSpec := fun s sig hpc hro hsig hsp hhi => by
-  obtain ⟨t, k, c, hk, hc, hst, h⟩ := unpackSig_spec s hpc sig hro hsig hsp hhi
+theorem unpack_spec : UnpackSpec := fun s sig hpc hro hsig hsp hhi h31 => by
+  obtain ⟨t, k, c, hk, hc, hst, h⟩ := unpackSig_spec s hpc sig hro hsig hsp hhi h31
   refine ⟨t, k, c, hk, hc, hst, ?_⟩
   cases hd : decodeSig sig with
   | none =>

@@ -36,38 +36,76 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-- Words 14 to 345 of `ms_search`: all of it but the entry (words 0 to 13) and the exit (346 to 360), which are not the same code in
 both images. `b` is where word 0 is, or would be. -/
-structure SearchAt (image : Image) (b : Word) : Prop where
-  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 332)
 
-theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 332) : (((L.drop 14).take 332).drop k).take n = (L.drop (14 + k)).take n := by
+theorem sr_ok_nat {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
+  have h' : (decide (a.toNat + 8 ≤ MEMORY_BYTES) && decide (a.toNat % 8 = 0)) = true := h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h'
+  exact ⟨h'.2, h'.1⟩
+
+theorem ok_al8 {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 := (sr_ok_nat h).1
+
+theorem ok_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
+  obtain ⟨h8, hm⟩ := sr_ok_nat h
+  exact accessValid_of_nat _ 4 (by omega) (by omega)
+
+theorem ok_al8_16 {a : Word} (h : accessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
+  obtain ⟨h8, _⟩ := sr_ok_nat h
+  rw [BitVec.toNat_add] at h8
+  have : (16#64 : Word).toNat = 16 := rfl
+  rw [this] at h8
+  omega
+
+theorem ok_av2_22 {a : Word} (h : accessValid (a + 16#64) 8 = true) : accessValid (a + 22#64) 2 = true := by
+  obtain ⟨h8, hm⟩ := sr_ok_nat h
+  have e : a + 22#64 = (a + 16#64) + 6#64 := by bv_omega
+  rw [e]
+  have h6 : (6#64 : Word).toNat = 6 := rfl
+  have ht : ((a + 16#64) + 6#64).toNat = (a + 16#64).toNat + 6 := by
+    rw [BitVec.toNat_add, h6]; unfold MEMORY_BYTES at hm; omega
+  exact accessValid_of_nat _ 2 (by omega) (by omega)
+
+theorem sr_lwu0 (w : Word) : LoadKind.wu.fromWord w 0 = (w <<< 32) >>> 32 := by
+  apply BitVec.eq_of_toNat_eq; have := w.isLt
+  simp only [LoadKind.fromWord, extractWord32, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
+    BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]; omega
+
+theorem sr_lhu6 (w : Word) : LoadKind.hu.fromWord w 6 = w >>> 48 := by
+  apply BitVec.eq_of_toNat_eq; have := w.isLt
+  simp only [LoadKind.fromWord, extractHalfword, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
+    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega
+
+structure SearchAt (image : Image) (b : Word) : Prop where
+  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 320)
+
+theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 320) : (((L.drop 14).take 320).drop k).take n = (L.drop (14 + k)).take n := by
   rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
 
-theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 346) :
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334) :
     CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
-  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 332).length = 332 from by decide +kernel]; omega)
+  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 320).length = 320 from by decide +kernel]; omega)
   rw [bodySlice _ _ _ (by omega), show 14 + (i - 14) = i from by omega] at h1
   rwa [show ad b 14 + BitVec.ofNat 64 (4 * (i - 14)) = b + BitVec.ofNat 64 (4 * i) from by
     unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h1
 
-theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 332 (by decide)⟩
+theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 320 (by decide)⟩
 
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrAt (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
   search : SearchAt image b
-  base : CodeAt image (ad b 361) CODE_ms_base
-  kids : CodeAt image (ad b 366) CODE_ms_kids
-  hjoin : CodeAt image (ad b 381) CODE_ms_hjoin
-  htip : CodeAt image (ad b 396) CODE_ms_htip
-  append : CodeAt image (ad b 420) CODE_ms_append
-  link : CodeAt image (ad b 434) CODE_ms_link
-  mark : CodeAt image (ad b 467) CODE_ms_mark
-  twins : CodeAt image (ad b 495) CODE_ms_twins
-  pair : CodeAt image (ad b 573) CODE_ms_pair
-  next : CodeAt image (ad b 583) CODE_ms_next_pair
-  read : CodeAt image (ad b 601) CODE_ms_read
-  hout : CodeAt image (ad b 643) CODE_hout_nodem
-  merge : CodeAt image (ad b 656) CODE_hash_merge_m
+  base : CodeAt image (ad b 349) CODE_ms_base
+  kids : CodeAt image (ad b 354) CODE_ms_kids
+  hjoin : CodeAt image (ad b 369) CODE_ms_hjoin
+  htip : CodeAt image (ad b 384) CODE_ms_htip
+  append : CodeAt image (ad b 408) CODE_ms_append
+  link : CodeAt image (ad b 422) CODE_ms_link
+  mark : CodeAt image (ad b 455) CODE_ms_mark
+  twins : CodeAt image (ad b 483) CODE_ms_twins
+  pair : CodeAt image (ad b 561) CODE_ms_pair
+  next : CodeAt image (ad b 571) CODE_ms_next_pair
+  read : CodeAt image (ad b 587) CODE_ms_read
+  hout : CodeAt image (ad b 627) CODE_hout_nodem
+  merge : CodeAt image (ad b 639) CODE_hash_merge_m
 
 /-! ### The numbers of one call -/
 

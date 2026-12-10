@@ -17,7 +17,7 @@ set_option linter.unusedSimpArgs false
 
 shrincs_block c1 := symRun {} (hsC 115 18) (hsP 115) 60
 shrincs_block c2 := symRun {} (hsC 134 2) (hsP 134) 60
-shrincs_block b9 := symRun {} (hsC 186 5) (hsP 186) 60
+shrincs_block b9 := symRun {} (hsC 180 4) (hsP 180) 60
 
 /-- Words 130 to 148: the input of the message call of layer 0, counter 0. The program leaves out the high bits of the pair, which are 0. -/
 theorem c1_run {s : MachineState} {tree lf F : Nat} {msg : Node × Node} (hpc : s.pc = hsP 115) (hlf : lf < 1024) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24)
@@ -43,11 +43,11 @@ theorem c1_run {s : MachineState} {tree lf F : Nat} {msg : Node × Node} (hpc : 
     ev [c1.res, h2, h21, h22]
     simp [k]
 
-theorem b9_run {s : MachineState} (hpc : s.pc = hsP 186) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = hsP 191 ∧ t.getMem (BitVec.ofNat 64 0x1070) = s.getReg .x18 ∧ RegsPreserved [.x5, .x6] s t ∧ MemEqOutside [(0x1070, 0x1078)] s t := by
+theorem b9_run {s : MachineState} (hpc : s.pc = hsP 180) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) (h12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = hsP 184 ∧ t.getMem (BitVec.ofNat 64 0x1070) = s.getReg .x18 ∧ RegsPreserved [.x5, .x6] s t ∧ MemEqOutside [(0x1070, 0x1078)] s t := by
   have e4 := shlN (a := 0) (k := 3) (by decide) (by decide)
-  refine ⟨_, hs_steps 186 5 b9 (by decide) s hpc ?_, by simp only [Result.toState_pc, b9.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by decide) fun a ha => ?_⟩
-  all_goals ev [b9.res, h20, sh3, e4, Nat.zero_mul, Nat.zero_add]
+  refine ⟨_, hs_steps 180 4 b9 (by decide) s hpc ?_, by simp only [Result.toState_pc, b9.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by decide) fun a ha => ?_⟩
+  all_goals ev [b9.res, h20, h12, sh3, e4, Nat.zero_mul, Nat.zero_add]
   · exact accN0 (by decide) (by decide)
   · exact if_pos trivial
   · rw [if_neg (ha _ (by decide) (by decide))]
@@ -77,19 +77,19 @@ theorem ag0_spec : Ag0Spec := by
   have hzr : ∀ r, (writeHash u ans).getReg r = u.getReg r := writeHash_getReg u ans
   generalize writeHash u ans = z at *
   have s2 : Steps signImage z 2 2 (c2.res.toState z) := hs_steps 134 2 c2 (by decide) z hzp (by simp [Result.obligs, c2.res, Oblig.all])
-  have p2 : (c2.res.toState z).pc = hsP 186 := by simp only [Result.toState_pc, c2.res, E.eval]; decide
+  have p2 : (c2.res.toState z).pc = hsP 180 := by simp only [Result.toState_pc, c2.res, E.eval]; decide
   have v18 : (c2.res.toState z).getReg .x18 = 0#64 := rfl
   have r2 : RegsPreserved [.x18] z (c2.res.toState z) := SymState.regsPreserved rfl z _
   have m2 : ∀ x, (c2.res.toState z).getMem x = z.getMem x := SymState.memEq_of_nil rfl z _
   generalize c2.res.toState z = w at *
   have rz : RegsPreserved [] u z := fun r _ => hzr r
   have R1 : RegsPreserved pClob s w := (r1.trans rz (c := pClob) (by decide) (by decide)).trans r2 (fun _ h => h) (by decide)
-  obtain ⟨t, s3, p3, c3, r3, m3⟩ := b9_run p2 (sb.lr.keep R1).x20
+  obtain ⟨t, s3, p3, c3, r3, m3⟩ := b9_run p2 (sb.lr.keep R1).x20 ((r2 .x12 (by decide)).trans ((hzr .x12).trans v12))
   have R : RegsPreserved pClob s t := R1.trans r3 (fun _ h => h) (by decide)
   have M : MemEqOutside ag0R s t := fun x hx => by
     unfold ag0R at hx; rngat hx
     rw [m3 x (by rng; omega), m2, hwo x (by rng; omega), m1 x (by rng; omega)]
-  refine ⟨7, 7, t, by omega, s2.trans s3, p3, sb.lr.keep R, ⟨?_, ?_, hlt⟩, R.mono (by decide), M, ?_⟩
+  refine ⟨6, 6, t, by omega, s2.trans s3, p3, sb.lr.keep R, ⟨?_, ?_, hlt⟩, R.mono (by decide), M, ?_⟩
   · rw [ctr_addr, show 0x1070 + 8 * 0 = 0x1070 from rfl, c3, v18]
   · exact wdigs_frame M hwd (by decide) (by unfold ag0R; rng; omega)
   · have : (wireHWots 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) 0 msg.1 msg.2).blocks = 1 := mkQuery_blocks _ _ _

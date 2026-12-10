@@ -243,7 +243,7 @@ def u2R (T : Tab) : List (Nat × Nat) :=
   [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 120, UB + 184), (0x1260, 0x1310), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144)]
 
 /-- Own cycles: start, `u_hit`, 30 for each usable left entry, 10 for each pair that the first phase has offered; then 60 for each offer, and the answers that decode. -/
-def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 160 + 30 * ul.length + 10 * ((pairsP β l r ul ur).filter fun p => !newI st p).length + cW1 * (j + 1)
+def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 160 + 31 * ul.length + 10 * ((pairsP β l r ul ur).filter fun p => !newI st p).length + cW1 * (j + 1)
 
 /-- **Second phase**: `u2_root` at `u2`, with `W = 3`. The call `offP` is the one in `restUP`. An accepted pair ends at `ms_pick` (word 82), after `uh_second`. It needs the image that saves s2 before
 `ld s2,0(t0)`. -/

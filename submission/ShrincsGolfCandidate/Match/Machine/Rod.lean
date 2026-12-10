@@ -135,25 +135,49 @@ theorem boot_data_at : BootAt (RodInit.dataSt 0xfffd60 bootData) := by
   rw [bv_ofNat_add] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [boot_len]; omega), Option.getD_some]
 
+theorem vfboot_len : vfBootData.length = 608 := by decide +kernel
+
+/-- The `RodecNib` stream at `0xfffe70` (400 bytes) in the verify image. -/
+def LebAtN (s : MachineState) : Prop :=
+  ∀ i < 400, s.getByte (BitVec.ofNat 64 (0xfffe70 + i)) = vfNibData.getD i 0#8
+
+/-- The verifier boot stream at `0xfffda8`: 200 bytes of unary FTS tables then the 400-byte `RodecNib` stream. -/
+def BootAtV (s : MachineState) : Prop :=
+  ∀ i < 600, s.getByte (BitVec.ofNat 64 (0xfffda8 + i)) = vfBootTail.getD i 0#8
+
+theorem BootAtV.of_getMem_eq {s t : MachineState} (h : BootAtV s) (heq : ∀ a : Word, 0xfffda8 ≤ a.toNat → t.getMem a = s.getMem a) : BootAtV t := by
+  intro i hi
+  rw [← h i hi]; unfold MachineState.getByte; rw [heq]
+  rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+
+private theorem vfboot_tail : ∀ i < 600, vfBootData.getD (8 + i) 0#8 = vfBootTail.getD i 0#8 := by decide +kernel
+
+theorem boot_data_atV : BootAtV (RodInit.dataSt 0xfffda0 vfBootData) := by
+  intro i hi
+  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffda0) vfBootData (by decide)
+    (by rw [vfboot_len]; decide) (8 + i) (by rw [vfboot_len]; omega)
+  rw [bv_ofNat_add, show 0xfffda0 + (8 + i) = 0xfffda8 + i by omega] at h
+  rw [← vfboot_tail i hi, h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [vfboot_len]; omega), Option.getD_some]
+
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
-    ((((RodInit.dataSt 0xfffd60 bootData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
-      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 0xfffd60#64 := by
+    ((((RodInit.dataSt 0xfffda0 vfBootData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
+      (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 0xfffda0#64 := by
   have h : initialState vfSub .verify (msg, pk, sig) =
-    ((((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase verifyImage)) bootData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
+    ((((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase verifyImage)) vfBootData).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (dataBase verifyImage)) := rfl
   rw [h, dataBase_verify]
 
-/-- The initial state of the verifier: boot stream at `0xfffd60`, inputs in place, zeros below `RO_R0`. -/
+/-- The initial state of the verifier: boot data at `0xfffda0`, inputs in place, zeros below `RO_R0`. -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := initialState vfSub .verify (msg, pk, sig)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffd60#64 ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧
-      BootAt s ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffda0#64 ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧
+      BootAtV s ∧
       ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → s.getMem a = 0 := by
   rw [verify_fold]
-  set d := RodInit.dataSt 0xfffd60 bootData with hd
+  set d := RodInit.dataSt 0xfffda0 vfBootData with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg) with h1
   set s2 := s1.writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk) with h2
   set s3 := s2.writeBytesAsWords (BitVec.ofNat 64 80) (bytes sig) with h3
-  have m : ∀ a, (s3.setReg .x2 0xfffd60#64).getMem a = s3.getMem a := fun _ => rfl
+  have m : ∀ a, (s3.setReg .x2 0xfffda0#64).getMem a = s3.getMem a := fun _ => rfl
   have m3 : ∀ a : Word, a.toNat < 80 ∨ 2839 ≤ a.toNat → s3.getMem a = s2.getMem a := fun a h =>
     RodInit.load_ne _ 80 2759 _ _ (RodInit.len_bytes sig) (by decide) h
   have m2 : ∀ a : Word, 48 ≤ a.toNat → s2.getMem a = s1.getMem a := fun a h => RodInit.load_ne _ 32 16 _ _ (RodInit.len_bytes pk) (by decide) (.inr h)
@@ -161,13 +185,13 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   refine ⟨by simp only [h3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
     ⟨(m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 0 (by decide))),
       (m _).trans ((m3 _ (.inl (by decide))).trans (RodInit.load_bytes s1 32 pk rfl (by decide) 1 (by decide)))⟩,
-    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), boot_data_at.of_getMem_eq fun a h => ?_, fun a h h' => ?_⟩
+    fun i hi => ?_, (RodInit.load_readBuffer s2 80 sig rfl (by decide) :), boot_data_atV.of_getMem_eq fun a h => ?_, fun a h h' => ?_⟩
   · have e : (BitVec.ofNat 64 (48 + 8 * i)).toNat = 48 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [m, m3 _ (.inl (by omega)), m2 _ (by omega)]
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffd60 672 _ _ boot_len (by decide) (by omega)
+    exact RodInit.data_zero 0xfffda0 608 _ _ vfboot_len (by decide) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine

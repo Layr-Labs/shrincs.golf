@@ -25,4 +25,12 @@ theorem hs_steps (i n : Nat) {r : Result} (h : symRun {} (hsC i n) (hsP i) 60 = 
     (hpc : s.pc = hsP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (CodeAt.sub codeAt_SG_ht_sign i n hin) s hpc ho
 
+/-- Address of instruction `i` of `hs_sib0` (the sibling leaf of layer 0, after `hs_pre0`). -/
+abbrev sbP (i : Nat) : Word := SG_PC_hs_sib0 + BitVec.ofNat 64 (4 * i)
+abbrev sbC (i n : Nat) : List (BitVec 32) := (CODE_hs_sib0.drop i).take n
+
+theorem sb_steps (i n : Nat) {r : Result} (h : symRun {} (sbC i n) (sbP i) 60 = some r) (hin : i + n ≤ CODE_hs_sib0.length) (s : MachineState)
+    (hpc : s.pc = sbP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (CodeAt.sub codeAt_SG_hs_sib0 i n hin) s hpc ho
+
 end ShrincsGolfCandidate.S2769.Machine.HtS

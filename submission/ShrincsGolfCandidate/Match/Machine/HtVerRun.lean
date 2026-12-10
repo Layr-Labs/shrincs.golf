@@ -22,7 +22,7 @@ set_option linter.unusedSimpArgs false
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 shrincs_block b0 := symRun { noAlias := true } (sl 0 15) (pcv 0) 60
-shrincs_block b241 := symRun { noAlias := true } (sl 234 1) (pcv 234) 60
+shrincs_block b241 := symRun { noAlias := true } (sl 233 1) (pcv 233) 60
 
 /-! ### One layer -/
 
@@ -120,7 +120,7 @@ theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg
     SimRun verifyImage s (layersM gd.pos p authTop n l msg) (26633 * (n + 1)) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
       Cost c (27156 * (n + 1)) (blks n l) ∧ match o with
       | none => t.pc = 0x1124#64
-      | some pk => t.pc = pcv 234 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | some pk => t.pc = pcv 233 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
   intro n
@@ -213,7 +213,7 @@ theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = V
   have h := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 108640 1739 ∧
       match o with
       | none => t.pc = 0x1124#64
-      | some pk => t.pc = pcv 234 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
+      | some pk => t.pc = pcv 233 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
   refine (SimRun.then_steps_var (M := 5) h (Q := _) (fun t o c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3, t4⟩ := ht
   -- registers and memory at either exit

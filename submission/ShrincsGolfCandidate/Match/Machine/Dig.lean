@@ -30,7 +30,10 @@ theorem constAt_of {s : MachineState} (hro : RodataAt s) : CodeW.Dig.M.ConstAt s
     (g 3 (by decide)).trans (v 3 (by decide)), (g 4 (by decide)).trans (v 4 (by decide)), (g 5 (by decide)).trans (v 5 (by decide)),
     (g 6 (by decide)).trans (v 6 (by decide)), (g 7 (by decide)).trans (v 7 (by decide))⟩
 
-/-- The table of the decoder is in place at the start of the verifier. -/
+/-- The tables of the decoder are in place at the start of the verifier and signer. -/
+theorem r0_words : ∀ i < 32, bytesToWordLE ((r0Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r0TabWord i) := by decide +kernel
+theorem r1_words : ∀ i < 32, bytesToWordLE ((r1Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r1TabWord i) := by decide +kernel
+theorem r14_words : ∀ i < 32, bytesToWordLE ((r14Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r14TabWord i) := by decide +kernel
 theorem mt_words : ∀ i < 32, bytesToWordLE ((mtBytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.tabWord i) := by decide +kernel
 /-- `check_hmsg` decides `dgOK` and gives the carry and the leaves of layers 3 and 2. -/
 theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_check_hmsg) (s : MachineState) (hpc : s.pc = b)

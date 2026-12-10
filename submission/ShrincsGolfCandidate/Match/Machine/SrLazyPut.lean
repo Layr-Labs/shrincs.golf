@@ -61,7 +61,7 @@ theorem WaitAt.same {u v : MachineState} {i st : Nat} {q : List (Nat × Nat)} (h
 
 /-! ### Blocks of the main program -/
 
-theorem callM (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : (CODE_ms_search.take 346)[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
+theorem callM (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : CODE_ms_search[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
     (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b k ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, h1, h2, h3⟩ := callS hb.search hw hd s hpc

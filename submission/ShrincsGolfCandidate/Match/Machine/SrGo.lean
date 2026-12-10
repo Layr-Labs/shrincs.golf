@@ -39,11 +39,8 @@ variable {image : Image} {b : Word}
 theorem far_ad (b : Word) (i : Nat) : ad (b - 80#64) (20 + i) = ad b i := by
   rw [← adAdd, show ad (b - 80#64) 20 = b from BitVec.sub_add_cancel b 80#64]
 
-theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b) (i n : Nat) (h : i + n ≤ 346) : CodeAt image (ad (b - 80#64) (20 + i)) (bS i n) := by
-  rw [far_ad]
-  have hlen : (CODE_ms_search.take 346).length = 346 := by decide
-  have hs := CodeAt.sub hc.search i n (hlen.symm ▸ h)
-  simpa only [bS, List.drop_take, List.take_take, Nat.min_eq_left (show n ≤ 346 - i by omega)] using hs
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_search.length) : CodeAt image (ad (b - 80#64) (20 + i)) (bS i n) := by
+  rw [far_ad]; exact CodeAt.sub hc.search i n h
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atG (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_go.length) : CodeAt image (ad (b - 80#64) (4 + i)) (bG i n) := by
   rw [← adAdd, show ad (b - 80#64) 4 = b - 64#64 by rw [ad, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]; exact CodeAt.sub hc.go i n h
 

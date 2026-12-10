@@ -173,8 +173,8 @@ theorem node_words {V : Nat} (h : V < 2 ^ 128) : nodeLo0 (BitVec.ofNat 129 V) = 
   · rw [nodeHiBit, BitVec.getLsbD, Nat.testBit_lt_two_pow (by rw [hn]; omega)]; rfl
 
 /-- The range check of the sibling leaf. -/
-theorem hi_lt {V : Nat} (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 138#64 = decide (V < MERKLE_RADIX) := by
-  rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (138#64 : Word).toNat = 138 from rfl, show MERKLE_RADIX = 138 * 2 ^ 120 from rfl]
+theorem hi_lt {V : Nat} (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 136#64 = decide (V < MERKLE_RADIX) := by
+  rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (136#64 : Word).toNat = 136 from rfl, show MERKLE_RADIX = 136 * 2 ^ 120 from rfl]
   refine decide_eq_decide.2 ?_
   omega
 
@@ -295,7 +295,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     simp only [Result.toState, SymState.toState_getReg, b74.res, RegFile.get, E.eval, BinOp.eval, w9, w8, w10, k4, aR, aR8, gR, gR8, gT, rv64_remu_ofNat Q _ hQ c3 c2]
   have y5 : (b74.res.toState w).getReg .x5 = BitVec.ofNat 64 0x1000 := rfl
   have p4 : (b74.res.toState w).pc = if p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX then pcv 91 else pcv 240 := by
-    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 138#64) = true then pcv 240 else pcv 91 := rfl
+    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 136#64) = true then pcv 240 else pcv 91 := rfl
     rw [e, y31, hi_lt hfit]
     by_cases h : p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX
     · rw [if_pos h, decide_eq_true h]; rfl

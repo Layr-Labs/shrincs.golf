@@ -22,6 +22,8 @@ shrincs_block trPSym := symRun {} trP 0x1000#64 40
 shrincs_block trTSym := symRun {} trT 0x1000#64 40
 shrincs_block trXSym := symRun {} trX 0x1000#64 40
 
+def treeSave : List (Reg × Nat) :=
+  [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64), (.x24, 72), (.x25, 80)]
 /-- Registers that `ht_tree` changes before it restores them. -/
 def treeAll : List Reg := callerClob ++ [.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25]
 
@@ -79,34 +81,26 @@ theorem trP_spec (s : MachineState) (hpc : s.pc = T.ht_tree) (hsp : s.getReg .x2
   · simp only [SymState.toState_getMem, trPSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]
     memw
 
-omit hT in
 /-- Exit. -/
-theorem trX_inline {p : Word} (hc : CodeAt image (p + 0x128#64) treeC4) :
-    FrameExit image (p + 0x128#64) 112 14 treeSave := by
-  intro s F hpc hsp hF8 hFhi
+theorem trX_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x128#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
+    (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
+    ∃ t, Steps image s 13 13 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧ ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc trXSym rfl (piece (off' := 0x128#64) hc 0 12 (by decide) rfl) s hpc (by
+  have st1 := symRun_reloc trXSym rfl (piece (off' := 0x128#64) hT.ht_tree_s4 0 12 (by decide) rfl) s hpc (by
     simp only [Result.obligs, trXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp]
     oblw)
-  have pc1 := bv_reloc_off p 0x128#64 (trXSym.res.pc.eval s) 0x158#64 (by simp [trXSym.res, E.eval])
-  have st2 := Steps.of_ret hc 12 rfl (trXSym.res.st.toState s (trXSym.res.pc.eval s + (p + 0x128#64 - 0x1000#64)))
+  have pc1 := bv_reloc_off T.ht_tree 0x128#64 (trXSym.res.pc.eval s) 0x158#64 (by simp [trXSym.res, E.eval])
+  have st2 := Steps.of_ret hT.ht_tree_s4 12 rfl (trXSym.res.st.toState s (trXSym.res.pc.eval s + (T.ht_tree + 0x128#64 - 0x1000#64)))
     (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
-  refine ⟨_, 13, by decide, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
+  refine ⟨_, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
   · rw [MachineState.getReg_setPC]
-    exact SymState.regsPreserved (clob := .x5 :: .x2 :: treeSave.map Prod.fst) rfl s _ r hr
+    exact SymState.regsPreserved (clob := .x2 :: treeSave.map Prod.fst) rfl s _ r hr
   · rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a
   · rw [MachineState.getReg_setPC]
     simp only [SymState.toState_getReg, trXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add]
   · simp only [treeSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC,
       SymState.toState_getReg, trXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
-
-theorem trX_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x128#64)
-    (hsp : s.getReg .x2 = BitVec.ofNat 64 F) (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
-    ∃ t n, n ≤ 14 ∧ Steps image s n n t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
-      RegsPreserved (.x5 :: .x2 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧
-      ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) :=
-  hT.ht_tree_s4 s F hpc hsp hF8 hFhi
 
 /-- Arguments of the search. -/
 theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x118#64) (h : TreeRegs s F l tree H M pr op i) (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :

@@ -22,8 +22,6 @@ abbrev PK (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
 theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_start.drop k).take len) (PK k) fuel = some r) (h : k + len ≤ 34)
     (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) : Steps keygenImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_KG_kg_start k len h) s hpc ho
--- The jump to the table decoder, which does the first instruction of the program at its end and comes back to the second.
-shrincs_block kE := symRun {} ((CODE_kg_start.drop 0).take 1) (PK 0) 40
 shrincs_block k0 := symRun {} ((CODE_kg_start.drop 1).take 7) (PK 1) 40
 shrincs_block k8 := symRun {} ((CODE_kg_start.drop 8).take 2) (PK 8) 40
 shrincs_block k10 := symRun ⟨true⟩ ((CODE_kg_start.drop 10).take 6) (PK 10) 40
@@ -75,35 +73,19 @@ theorem top_run (t : MachineState) (hpc : t.pc = PK 8) (top : Option (VT × VT))
       | up _ _ _ => exact hx.1
     exact ⟨_, 2, by decide, s1, p1, rfl, v _ _ h.2.left, v _ _ h.2.right⟩
 
-/-- The start: the table decoder leaves the metadata row of layer 3 and the search table of the top tree at `KG_SP69`. -/
-theorem boot_run (sk : SecretKey) : ∃ d, Steps keygenImage (initialState submission69 .keygen sk) (1 + 1865) (1 + 1865) d ∧
-    d.pc = PK 1 ∧ d.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ d.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem d (skSeedOf sk) ∧
-    MetaAt d (BitVec.ofNat 64 KG_SP69) 3 ∧ MsTabAt d (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
-  obtain ⟨h1, h2, h3, hleb⟩ := keygen_init sk
-  set s := initialState submission69 .keygen sk
-  have hb := blk kE (by decide) s h1 trivial
-  obtain ⟨d, hr, hp, hx2, hx15, hw, hm, -⟩ := RodecK.kg_run (kE.res.toState s) rfl h2 (hleb.of_getMem_eq fun _ _ => rfl)
-  have hlo : ∀ a : Word, a.toNat < 0xfffd00 → d.getMem a = s.getMem a := fun a ha => hm a (.inl ha)
-  have hw' : ∀ i < 96, d.getMem (BitVec.ofNat 64 (KG_SP69 + 8 * i)) = kroWords.getD i 0 := hw
-  refine ⟨d, hb.trans hr, hp.trans (by decide), hx2, hx15, ⟨(hlo _ (by decide)).trans h3.1, (hlo _ (by decide)).trans h3.2⟩, fun i hi => ?_, fun i hi => ?_⟩
-  · rw [bv_ofNat_add, hw' i (by omega)]
-    exact kro_row i hi
-  · rw [bv_ofNat_add, show KG_SP69 + 128 + 8 * i = KG_SP69 + 8 * (16 + i) by omega, hw' (16 + i) (by omega)]
-    exact kro_tab i hi
-
 /-- Steps of the whole program. -/
-def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2000
+def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2100
 
 /-- The whole program: the tree, the root hash, the public key. -/
 theorem all_run (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) :
     SimRun keygenImage (initialState submission69 .keygen sk) (keygenIdealS searchP sk) KG_STEPS (fun t pk c =>
       fetch keygenImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 32 16 = pk ∧
-      Cost c (trCyc 3 + msCyc 3 + 2100) (trBl 3 + 1)) := by
-  obtain ⟨d, hboot, h1, h2, h15, h3, h4, h5⟩ := boot_run sk
-  have hs := hboot.trans (blk k0 (by decide) d h1 trivial)
-  set u := k0.res.toState d
+      Cost c (trCyc 3 + msCyc 3 + 2300) (trBl 3 + 1)) := by
+  obtain ⟨s, hs0, h1, h2, ha5, h3, h4, h5⟩ := keygen_start sk
+  have hs := hs0.trans (blk k0 (by decide) s h1 trivial)
+  set u := k0.res.toState s
   have u2 : u.getReg .x2 = BitVec.ofNat 64 KG_SP69 := h2
-  have u15 : u.getReg .x15 = BitVec.ofNat 64 KG_SP69 := h15
+  have u15 : u.getReg .x15 = BitVec.ofNat 64 KG_SP69 := ha5
   have u16 : u.getReg .x16 = BitVec.ofNat 64 (KG_SP69 + 128) := (congrArg (· + 128#64) h2).trans (by decide)
   have hT := HT u (skSeedOf sk) 3 0 none none [] ADDR_L3_HEAP (BitVec.ofNat 64 KG_SP69) (BitVec.ofNat 64 (KG_SP69 + 128)) rfl rfl
     (by decide) (.inl rfl) h4 (by decide) (by rw [u2]) (by decide) h5 (by decide) (by rw [u2]; decide) (by decide) h3 (by simp) (by simp) (fun c => by simp [htW])
@@ -138,7 +120,7 @@ theorem all_run (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) :
 
 end KeygenTopP
 
-theorem kg_limit : KeygenTopP.KG_STEPS < CYCLE_LIMIT ∧ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2100) + 1000 < CYCLE_LIMIT := by decide +kernel
+theorem kg_limit : KeygenTopP.KG_STEPS < CYCLE_LIMIT ∧ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 < CYCLE_LIMIT := by decide +kernel
 
 /-- **The keygen program**: output, compressions and cycles. -/
 theorem keygen_sim (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) : ExecSim
@@ -147,10 +129,13 @@ theorem keygen_sim (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey)
   (KeygenTopP.all_run HT sk).halt kg_limit.1 fun t pk c ⟨h1, h2, h3, h4, h5⟩ _ => by
     refine ⟨h1, h2, ?_, h4, rfl, ?_⟩
     · rw [h3]; rfl
-    · change c.cycles + 1 < CYCLE_LIMIT
-      have hblocks := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES h5.2
-      have hcycles := h5.1.trans (Nat.add_le_add_right hblocks _)
-      exact (Nat.add_le_add hcycles (by decide : 1 ≤ 1000)).trans_lt kg_limit.2
+    · have hl := kg_limit.2
+      have hb := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES h5.2
+      change c.cycles + 1 < CYCLE_LIMIT
+      calc c.cycles + 1 ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + (trCyc 3 + msCyc 3 + 2300) + 1 := Nat.add_le_add_right h5.1 1
+        _ ≤ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 :=
+          Nat.add_le_add (Nat.add_le_add_right hb _) (by decide)
+        _ < CYCLE_LIMIT := hl
 
 section
 open ShrincsGolf ShrincsGolf.Riscv OracleComp OracleSpec

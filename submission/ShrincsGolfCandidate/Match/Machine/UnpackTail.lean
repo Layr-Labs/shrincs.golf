@@ -88,37 +88,37 @@ theorem ctr_copy {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   rw [m4, m3, m2, m1]
   interval_cases l <;> rfl
 
-/-- The byte behind the last whole byte of the stream, as `lbu` reads it: five stream bits, then three chain bits. -/
-theorem last_byte {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) : (extractByte (t.getMem 2584#64) 7).zeroExtend 64 = BitVec.ofNat 64 (byt sig 2511 1) := by
-  have e : (extractByte (t.getMem 2584#64) 7) = t.getByte 2591#64 := rfl
-  have hb : (t.getByte 2591#64).toNat = byt sig 2511 1 := by
-    rw [byt, ← rb_num h 2511 1 (by decide)]
+/-- The byte behind the last whole byte of the stream, as `lbu` reads it: seven stream bits, then one chain bit. -/
+theorem last_byte {t : MachineState} {sig : Sig} (h : readBuffer t 80 S_BYTES = sig) : (extractByte (t.getMem 2584#64) 6).zeroExtend 64 = BitVec.ofNat 64 (byt sig 2510 1) := by
+  have e : (extractByte (t.getMem 2584#64) 6) = t.getByte 2590#64 := rfl
+  have hb : (t.getByte 2590#64).toNat = byt sig 2510 1 := by
+    rw [byt, ← rb_num h 2510 1 (by decide)]
     apply Nat.eq_of_testBit_eq; intro i
     rw [BitVec.testBit_toNat, BitVec.testBit_toNat]
     by_cases hi : i < 8
-    · rw [readBuffer_getLsbD t (80 + 2511) 1 i hi, show 80 + 2511 + i / 8 = 2591 by omega, Nat.mod_eq_of_lt hi]
+    · rw [readBuffer_getLsbD t (80 + 2510) 1 i hi, show 80 + 2510 + i / 8 = 2590 by omega, Nat.mod_eq_of_lt hi]
     · rw [BitVec.getLsbD_of_ge _ _ (by omega), BitVec.getLsbD_of_ge _ _ (by omega)]
   rw [e]
   apply BitVec.eq_of_toNat_eq
-  have := byt_lt sig 2511 1
+  have := byt_lt sig 2510 1
   rw [BitVec.zeroExtend, BitVec.toNat_setWidth, hb, BitVec.toNat_ofNat]
 
-/-- Bit 120 of chain-like values 128 to 132, in `s5`: three bits behind the stream, then the two bits of digit 14. -/
+/-- Bit 120 of chain-like values 128 to 132, in `s5`: one bit behind the stream, then the four bits of digit 14. -/
 theorem bit_load {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {sig : Sig} {N : Nat} (s : MachineState) (h : MidI s0 sp sig N s)
     (hpc : s.pc = PU 65) : ∃ t, Go 6 s t ∧ t.pc = PU 71 ∧ MidI s0 sp sig N t ∧ t.getReg .x21 = BitVec.ofNat 64 (bitT sig N) ∧ ∀ a, t.getMem a = s.getMem a := by
   have v := h.at 14 (by decide)
   have w := last_byte h.fr.raw
-  have hB := byt_lt sig 2511 1
+  have hB := byt_lt sig 2510 1
   have g1 := go_sym eP 6 (by decide) (by decide) s hpc (by
     simp only [Result.obligs, eP.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.s3, and_true]; decide)
   have i1 := h.next hsp (SymState.regsPreserved (clob := [.x5, .x6, .x21]) (by decide) s _) (by decide) (t := eP.res.toState s) (rs := []) (fun a _ => rfl) (by simp)
   refine ⟨_, g1, rfl, i1, ?_, fun a => rfl⟩
-  have e : (eP.res.toState s).getReg .x21 = s.getMem (s.getReg .x19 + BitVec.ofNat 64 (8 * 14)) <<< 4 ||| (extractByte (s.getMem 2584#64) 7).zeroExtend 64 >>> 4 := rfl
-  rw [e, v, w, bv_shr_ofNat_eq _ _ (by omega), BitVec.or_comm, or_glue (by omega) (by decide), bitT]
+  have e : (eP.res.toState s).getReg .x21 = s.getMem (s.getReg .x19 + BitVec.ofNat 64 (8 * 14)) <<< 1 ||| (extractByte (s.getMem 2584#64) 6).zeroExtend 64 >>> 7 := rfl
+  rw [e, v, w, bv_shr_ofNat_eq _ _ (by omega), BitVec.or_comm, or_glue (by omega) (by decide), bitT, pow_one]
 
 /-- One `load_le_bytes` call seen from the caller. -/
 theorem MidI.llb {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {sig : Sig} {N : Nat} {s : MachineState} (h : MidI s0 sp sig N s)
-    (hpc : s.pc = VF_PC_load_le_bytes) (p n k : Nat) (hn : 1 ≤ n ∧ n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2840) (h1 : s.getReg .x1 = PU k) (hk : PU k &&& ~~~1#64 = PU k)
+    (hpc : s.pc = VF_PC_load_le_bytes) (p n k : Nat) (hn : 1 ≤ n ∧ n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2839) (h1 : s.getReg .x1 = PU k) (hk : PU k &&& ~~~1#64 = PU k)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
     ∃ t, Go 53 s t ∧ t.pc = PU k ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) n) ∧ MidI s0 sp sig N t ∧ RegsPreserved loadLeBytesClob s t ∧
       ∀ a, t.getMem a = s.getMem a := by
@@ -138,20 +138,20 @@ theorem mid_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2
   have m1 : ∀ a, (eE.res.toState t0).getMem a = t0.getMem a := fun a => rfl
   have i1 := i0.next hsp k1 (by decide) (rs := []) (fun a _ => m1 a) (by simp)
   have a21 : (eE.res.toState t0).getReg .x21 = BitVec.ofNat 64 (bitT sig N) := (k1 _ (by decide)).trans a0
-  have a8 : (eE.res.toState t0).getReg .x8 = 2654#64 := rfl
-  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl 2654 8 76 (by decide) (by decide) rfl (by decide) rfl rfl
+  have a8 : (eE.res.toState t0).getReg .x8 = 2653#64 := rfl
+  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl 2653 8 76 (by decide) (by decide) rfl (by decide) rfl rfl
   generalize eE.res.toState t0 = t1 at *
   have b21 := (k2 .x21 (by decide)).trans a21
   have b8 := (k2 .x8 (by decide)).trans a8
   -- next 3 bytes
   have g3 := go_sym eF 6 (by decide) (by decide) t2 p2 (by simp [Result.obligs, eF.res, Oblig.all])
   have k3 : RegsPreserved [.x1, .x5, .x10, .x11] t2 (eF.res.toState t2) := SymState.regsPreserved (by decide) t2 _
-  have m3 : ∀ x, (eF.res.toState t2).getMem x = if x = BitVec.ofNat 64 0x1060 then BitVec.ofNat 64 (byt sig 2574 8) else t2.getMem x := fun x => by
+  have m3 : ∀ x, (eF.res.toState t2).getMem x = if x = BitVec.ofNat 64 0x1060 then BitVec.ofNat 64 (byt sig 2573 8) else t2.getMem x := fun x => by
     simp only [Result.toState_getMem, eF.res, memEval, Addr.eval, E.eval, v2]
   have i3 := i2.next hsp k3 (by decide) (store_frame m3 (by decide)) (by simp)
-  have c10 : (eF.res.toState t2).getReg .x10 = BitVec.ofNat 64 2662 := by
+  have c10 : (eF.res.toState t2).getReg .x10 = BitVec.ofNat 64 2661 := by
     simp only [Result.toState_getReg, eF.res, RegFile.get, E.eval, BinOp.eval, b8]; rfl
-  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl 2662 3 82 (by decide) (by decide) rfl (by decide) c10 rfl
+  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl 2661 3 82 (by decide) (by decide) rfl (by decide) c10 rfl
   have c21 := (k4 .x21 (by decide)).trans ((k3 .x21 (by decide)).trans b21)
   have c8 := (k4 .x8 (by decide)).trans ((k3 .x8 (by decide)).trans b8)
   clear c10
@@ -160,20 +160,20 @@ theorem mid_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2
   have v10 := i4.at 15 (by decide)
   have hD := dig_lt N (i := 15) (by decide)
   have hD' := (smallRad_le 15 (by decide)).2.1 (by decide)
-  have hB := byt_lt sig 2582 3
-  have e1 : BitVec.ofNat 64 (byt sig 2582 3) ||| (BitVec.ofNat 64 (dig N 15) &&& 511#64) <<< 24 = BitVec.ofNat 64 (byt sig 2582 3 + dig N 15 * 2 ^ 24) := by
+  have hB := byt_lt sig 2581 3
+  have e1 : BitVec.ofNat 64 (byt sig 2581 3) ||| (BitVec.ofNat 64 (dig N 15) &&& 511#64) <<< 24 = BitVec.ofNat 64 (byt sig 2581 3 + dig N 15 * 2 ^ 24) := by
     rw [show (511#64 : Word) = BitVec.ofNat 64 (2 ^ 9 - 1) from rfl, bv_and_mask_eq _ 9 (by decide), bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
       or_glue hB (by decide)]
   have g5 := go_sym eG 10 (by decide) (by decide) t4 p4 (by
     simp only [Result.obligs, eG.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, i4.s3, and_true]; decide)
   have k5 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] t4 (eG.res.toState t4) := SymState.regsPreserved (by decide) t4 _
-  have m5 : ∀ x, (eG.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1068 then BitVec.ofNat 64 (byt sig 2582 3 + dig N 15 * 2 ^ 24) else t4.getMem x := fun x => by
+  have m5 : ∀ x, (eG.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1068 then BitVec.ofNat 64 (byt sig 2581 3 + dig N 15 * 2 ^ 24) else t4.getMem x := fun x => by
     rw [← e1, ← v10]
     simp only [Result.toState_getMem, eG.res, memEval, Addr.eval, E.eval, BinOp.eval, v4]; rfl
   have i5 := i4.next hsp k5 (by decide) (store_frame m5 (by decide)) (by simp)
-  have d10 : (eG.res.toState t4).getReg .x10 = BitVec.ofNat 64 2665 := by
+  have d10 : (eG.res.toState t4).getReg .x10 = BitVec.ofNat 64 2664 := by
     simp only [Result.toState_getReg, eG.res, RegFile.get, E.eval, BinOp.eval, c8]; rfl
-  obtain ⟨t6, g6, p6, v6, i6, k6, m6⟩ := i5.llb hsp rfl 2665 8 92 (by decide) (by decide) rfl (by decide) d10 rfl
+  obtain ⟨t6, g6, p6, v6, i6, k6, m6⟩ := i5.llb hsp rfl 2664 8 92 (by decide) (by decide) rfl (by decide) d10 rfl
   have d21 := (k6 .x21 (by decide)).trans ((k5 .x21 (by decide)).trans c21)
   have d8 := (k6 .x8 (by decide)).trans ((k5 .x8 (by decide)).trans c8)
   clear d10
@@ -183,11 +183,11 @@ theorem mid_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2
   have k7 : RegsPreserved [.x1, .x10, .x11, .x22] t6 (eH.res.toState t6) := SymState.regsPreserved (by decide) t6 _
   have m7 : ∀ a, (eH.res.toState t6).getMem a = t6.getMem a := fun a => rfl
   have i7 := i6.next hsp k7 (by decide) (rs := []) (fun a _ => m7 a) (by simp)
-  have e10 : (eH.res.toState t6).getReg .x10 = BitVec.ofNat 64 2673 := by
+  have e10 : (eH.res.toState t6).getReg .x10 = BitVec.ofNat 64 2672 := by
     simp only [Result.toState_getReg, eH.res, RegFile.get, E.eval, BinOp.eval, d8]; rfl
-  have e22 : (eH.res.toState t6).getReg .x22 = BitVec.ofNat 64 (byt sig 2585 8) := by
+  have e22 : (eH.res.toState t6).getReg .x22 = BitVec.ofNat 64 (byt sig 2584 8) := by
     simp only [Result.toState_getReg, eH.res, RegFile.get, E.eval, BinOp.eval, v6]
-  obtain ⟨t8, g8, p8, v8, i8, k8, m8⟩ := i7.llb hsp rfl 2673 8 96 (by decide) (by decide) rfl (by decide) e10 rfl
+  obtain ⟨t8, g8, p8, v8, i8, k8, m8⟩ := i7.llb hsp rfl 2672 8 96 (by decide) (by decide) rfl (by decide) e10 rfl
   have e21 := (k8 .x21 (by decide)).trans ((k7 .x21 (by decide)).trans d21)
   have f22 := (k8 .x22 (by decide)).trans e22
   clear e10 e22
@@ -196,8 +196,8 @@ theorem mid_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2
   have k9 : RegsPreserved [.x8, .x9, .x18, .x20, .x23] t8 (eI.res.toState t8) := SymState.regsPreserved (by decide) t8 _
   have m9 : ∀ a, (eI.res.toState t8).getMem a = t8.getMem a := fun a => rfl
   have i9 := i8.next hsp k9 (by decide) (rs := []) (fun a _ => m9 a) (by simp)
-  have hm : ∀ x, (eI.res.toState t8).getMem x = if x = BitVec.ofNat 64 0x1068 then BitVec.ofNat 64 (byt sig 2582 3 + dig N 15 * 2 ^ 24) else
-      if x = BitVec.ofNat 64 0x1060 then BitVec.ofNat 64 (byt sig 2574 8) else t0.getMem x := fun x => by
+  have hm : ∀ x, (eI.res.toState t8).getMem x = if x = BitVec.ofNat 64 0x1068 then BitVec.ofNat 64 (byt sig 2581 3 + dig N 15 * 2 ^ 24) else
+      if x = BitVec.ofNat 64 0x1060 then BitVec.ofNat 64 (byt sig 2573 8) else t0.getMem x := fun x => by
     rw [m9, m8, m7, m6, m5, m4, m3, m2, m1]
   refine ⟨_, ((((((((g0.trans g1).trans g2).trans g3).trans g4).trans g5).trans g6).trans g7).trans g8 |>.trans g9).mono (by decide),
     ⟨i9.fr, rfl, i9.s3, rfl, i9.digs, fun i hi => absurd hi (by omega), ⟨?_, ?_, fun l hl => ?_⟩⟩, rfl, rfl, rfl, (k9 _ (by decide)).trans e21,
@@ -216,14 +216,14 @@ shrincs_block rD := symRun {} ((CODE_unpack_sig.drop 145).take 11) (PU 145) 29
 
 /-- Remainders `0 .. k - 1` are in memory. -/
 def Cars (t : MachineState) (sig : Sig) (N k : Nat) : Prop := ∀ c < k,
-  t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * c)) = BitVec.ofNat 64 (byt sig (2512 + 13 * c) 8) ∧
-  t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * c + 8)) = BitVec.ofNat 64 (byt sig (2512 + 13 * c + 8) 5 + dig N (10 + c) * 2 ^ 40)
+  t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * c)) = BitVec.ofNat 64 (byt sig (2511 + 13 * c) 8) ∧
+  t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * c + 8)) = BitVec.ofNat 64 (byt sig (2511 + 13 * c + 8) 5 + dig N (10 + c) * 2 ^ 40)
 
 structure CarI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : MachineState) : Prop extends MidI s0 sp sig N t where
   slots : Slots t sig N 133
   hd : Hd t sig N
   pc : t.pc = PU (if k < 4 then 138 else 156)
-  s0 : t.getReg .x8 = BitVec.ofNat 64 (2592 + 13 * k)
+  s0 : t.getReg .x8 = BitVec.ofNat 64 (2591 + 13 * k)
   s1 : t.getReg .x9 = BitVec.ofNat 64 k
   s2 : t.getReg .x18 = 4#64
   s4 : t.getReg .x20 = BitVec.ofNat 64 (0x10a0 + 16 * k)
@@ -244,9 +244,9 @@ theorem car_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   have k1 : RegsPreserved [.x1, .x10, .x11] s (rB.res.toState s) := SymState.regsPreserved (by decide) s _
   have m1 : ∀ a, (rB.res.toState s).getMem a = s.getMem a := fun a => rfl
   have i1 := h.toMidI.next hsp k1 (by decide) (rs := []) (fun a _ => m1 a) (by simp)
-  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl (2592 + 13 * k) 8 141 (by decide) (by omega) rfl (by decide) h.s0 rfl
+  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl (2591 + 13 * k) 8 141 (by decide) (by omega) rfl (by decide) h.s0 rfl
   generalize rB.res.toState s = t1 at *
-  rw [show 2592 + 13 * k - 80 = 2512 + 13 * k by omega] at v2
+  rw [show 2591 + 13 * k - 80 = 2511 + 13 * k by omega] at v2
   have k12 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28] s t2 := k1.trans k2 (by decide) (by decide)
   have b8 := (k12 .x8 (by decide)).trans h.s0
   have b20 := (k12 .x20 (by decide)).trans h.s4
@@ -254,15 +254,15 @@ theorem car_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
     simp only [Result.obligs, rC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, b20, BitVec.add_zero, and_true]
     exact valid8 (by omega) (by omega))
   have k3 : RegsPreserved [.x1, .x10, .x11] t2 (rC.res.toState t2) := SymState.regsPreserved (by decide) t2 _
-  have m3 : ∀ x, (rC.res.toState t2).getMem x = if x = BitVec.ofNat 64 (0x10a0 + 16 * k) then BitVec.ofNat 64 (byt sig (2512 + 13 * k) 8) else t2.getMem x := fun x => by
+  have m3 : ∀ x, (rC.res.toState t2).getMem x = if x = BitVec.ofNat 64 (0x10a0 + 16 * k) then BitVec.ofNat 64 (byt sig (2511 + 13 * k) 8) else t2.getMem x := fun x => by
     simp only [Result.toState_getMem, rC.res, memEval, Addr.eval, E.eval, b20, v2, BitVec.add_zero]
   have i3 := i2.next hsp k3 (by decide) (store_frame m3 (by omega)) (by simp only [List.mem_singleton, forall_eq]; omega)
-  have c10 : (rC.res.toState t2).getReg .x10 = BitVec.ofNat 64 (2592 + 13 * k + 8) := by
+  have c10 : (rC.res.toState t2).getReg .x10 = BitVec.ofNat 64 (2591 + 13 * k + 8) := by
     simp only [Result.toState_getReg, rC.res, RegFile.get, E.eval, BinOp.eval, b8, bv_ofNat_add]
-  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl (2592 + 13 * k + 8) 5 145 (by decide) (by omega) rfl (by decide) c10 rfl
+  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl (2591 + 13 * k + 8) 5 145 (by decide) (by omega) rfl (by decide) c10 rfl
   clear c10
   generalize rC.res.toState t2 = t3 at *
-  rw [show 2592 + 13 * k + 8 - 80 = 2512 + 13 * k + 8 by omega] at v4
+  rw [show 2591 + 13 * k + 8 - 80 = 2511 + 13 * k + 8 by omega] at v4
   have k14 : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28] s t4 := (k12.trans k3 (fun _ h => h) (by decide)).trans k4 (fun _ h => h) (by decide)
   have h8 := (k14 .x8 (by decide)).trans h.s0
   have h9 := (k14 .x9 (by decide)).trans h.s1
@@ -274,18 +274,18 @@ theorem car_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   have g5 := go_sym rD 11 (by decide) (by decide) t4 p4 (by
     simp only [Result.obligs, rD.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, a1, h20, bv_ofNat_add, BitVec.add_zero, and_true]
     refine ⟨valid8 ?_ ?_, valid8 ?_ ?_⟩ <;> omega)
-  have e2 : BitVec.ofNat 64 (byt sig (2512 + 13 * k + 8) 5) ||| BitVec.ofNat 64 (dig N (10 + k)) <<< 40 =
-      BitVec.ofNat 64 (byt sig (2512 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) := or_glue (byt_lt sig _ 5) (by decide)
+  have e2 : BitVec.ofNat 64 (byt sig (2511 + 13 * k + 8) 5) ||| BitVec.ofNat 64 (dig N (10 + k)) <<< 40 =
+      BitVec.ofNat 64 (byt sig (2511 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) := or_glue (byt_lt sig _ 5) (by decide)
   have m5 : ∀ x, (rD.res.toState t4).getMem x = if x = BitVec.ofNat 64 (0x10a0 + 16 * k + 8) then
-      BitVec.ofNat 64 (byt sig (2512 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) else t4.getMem x := fun x => by
+      BitVec.ofNat 64 (byt sig (2511 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) else t4.getMem x := fun x => by
     rw [← e2]
     simp only [Result.toState_getMem, rD.res, memEval, Addr.eval, E.eval, BinOp.eval, a1, h20, hd, v4, bv_ofNat_add]
     rfl
   have k5 : RegsPreserved [.x7, .x8, .x9, .x10, .x20, .x28] t4 (rD.res.toState t4) := SymState.regsPreserved (by decide) t4 _
   have i5 := i4.next hsp k5 (by decide) (store_frame m5 (by omega)) (by simp only [List.mem_singleton, forall_eq]; omega)
   have hm : ∀ x, (rD.res.toState t4).getMem x = if x = BitVec.ofNat 64 (0x10a0 + 16 * k + 8) then
-      BitVec.ofNat 64 (byt sig (2512 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) else
-      if x = BitVec.ofNat 64 (0x10a0 + 16 * k) then BitVec.ofNat 64 (byt sig (2512 + 13 * k) 8) else s.getMem x := fun x => by
+      BitVec.ofNat 64 (byt sig (2511 + 13 * k + 8) 5 + dig N (10 + k) * 2 ^ 40) else
+      if x = BitVec.ofNat 64 (0x10a0 + 16 * k) then BitVec.ofNat 64 (byt sig (2511 + 13 * k) 8) else s.getMem x := fun x => by
     rw [m5, m4, m3, m2, m1]
   have hf : MemEqOutside [(0x10a0 + 16 * k, 0x10a0 + 16 * k + 16)] s (rD.res.toState t4) := fun x hx => by
     have := hx _ List.mem_cons_self
@@ -315,38 +315,38 @@ shrincs_block uC := symRun {} ((CODE_unpack_sig.drop 163).take 6) (PU 163) 29
 
 theorem top_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {sig : Sig} {N : Nat} (s : MachineState)
     (h : CarI s0 sp sig N 4 s) : ∃ t, Go 119 s t ∧ t.pc = PU 170 ∧ t.getReg .x10 = 1#64 ∧ MidI s0 sp sig N t ∧ Slots t sig N 133 ∧ Hd t sig N ∧ Cars t sig N 4 ∧
-      t.getMem (BitVec.ofNat 64 0x1090) = BitVec.ofNat 64 (byt sig 2564 8) ∧ t.getMem (BitVec.ofNat 64 0x1098) = BitVec.ofNat 64 (byt sig 2572 2 + dig N 9 * 2 ^ 16) := by
+      t.getMem (BitVec.ofNat 64 0x1090) = BitVec.ofNat 64 (byt sig 2563 8) ∧ t.getMem (BitVec.ofNat 64 0x1098) = BitVec.ofNat 64 (byt sig 2571 2 + dig N 9 * 2 ^ 16) := by
   have g1 := go_sym uA 3 (by decide) (by decide) s h.pc (by simp [Result.obligs, uA.res, Oblig.all])
   have k1 : RegsPreserved [.x1, .x10, .x11] s (uA.res.toState s) := SymState.regsPreserved (by decide) s _
   have m1 : ∀ a, (uA.res.toState s).getMem a = s.getMem a := fun a => rfl
   have i1 := h.toMidI.next hsp k1 (by decide) (rs := []) (fun a _ => m1 a) (by simp)
-  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl 2644 8 159 (by decide) (by decide) rfl (by decide) h.s0 rfl
+  obtain ⟨t2, g2, p2, v2, i2, k2, m2⟩ := i1.llb hsp rfl 2643 8 159 (by decide) (by decide) rfl (by decide) h.s0 rfl
   generalize uA.res.toState s = t1 at *
-  have b8 : t2.getReg .x8 = 2644#64 := (k2 .x8 (by decide)).trans ((k1 .x8 (by decide)).trans h.s0)
+  have b8 : t2.getReg .x8 = 2643#64 := (k2 .x8 (by decide)).trans ((k1 .x8 (by decide)).trans h.s0)
   have b20 : t2.getReg .x20 = 0x10e0#64 := (k2 .x20 (by decide)).trans ((k1 .x20 (by decide)).trans h.s4)
   have g3 := go_sym uB 4 (by decide) (by decide) t2 p2 (by
     simp only [Result.obligs, uB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, b20, and_true]; decide)
   have k3 : RegsPreserved [.x1, .x10, .x11] t2 (uB.res.toState t2) := SymState.regsPreserved (by decide) t2 _
-  have m3 : ∀ x, (uB.res.toState t2).getMem x = if x = BitVec.ofNat 64 0x1090 then BitVec.ofNat 64 (byt sig 2564 8) else t2.getMem x := fun x => by
+  have m3 : ∀ x, (uB.res.toState t2).getMem x = if x = BitVec.ofNat 64 0x1090 then BitVec.ofNat 64 (byt sig 2563 8) else t2.getMem x := fun x => by
     simp only [Result.toState_getMem, uB.res, memEval, Addr.eval, E.eval, b20, v2]; rfl
   have i3 := i2.next hsp k3 (by decide) (store_frame m3 (by decide)) (by simp)
-  have c10 : (uB.res.toState t2).getReg .x10 = BitVec.ofNat 64 2652 := by
+  have c10 : (uB.res.toState t2).getReg .x10 = BitVec.ofNat 64 2651 := by
     simp only [Result.toState_getReg, uB.res, RegFile.get, E.eval, BinOp.eval, b8]; rfl
-  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl 2652 2 163 (by decide) (by decide) rfl (by decide) c10 rfl
+  obtain ⟨t4, g4, p4, v4, i4, k4, m4⟩ := i3.llb hsp rfl 2651 2 163 (by decide) (by decide) rfl (by decide) c10 rfl
   have c20 := (k4 .x20 (by decide)).trans ((k3 .x20 (by decide)).trans b20)
   clear c10
   generalize uB.res.toState t2 = t3 at *
   have v9 := i4.at 9 (by decide)
   have g5 := go_sym uC 6 (by decide) (by decide) t4 p4 (by
     simp only [Result.obligs, uC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, i4.s3, c20, and_true]; decide)
-  have e1 : BitVec.ofNat 64 (byt sig 2572 2) ||| BitVec.ofNat 64 (dig N 9) <<< 16 = BitVec.ofNat 64 (byt sig 2572 2 + dig N 9 * 2 ^ 16) := or_glue (byt_lt sig _ 2) (by decide)
-  have m5 : ∀ x, (uC.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1098 then BitVec.ofNat 64 (byt sig 2572 2 + dig N 9 * 2 ^ 16) else t4.getMem x := fun x => by
+  have e1 : BitVec.ofNat 64 (byt sig 2571 2) ||| BitVec.ofNat 64 (dig N 9) <<< 16 = BitVec.ofNat 64 (byt sig 2571 2 + dig N 9 * 2 ^ 16) := or_glue (byt_lt sig _ 2) (by decide)
+  have m5 : ∀ x, (uC.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1098 then BitVec.ofNat 64 (byt sig 2571 2 + dig N 9 * 2 ^ 16) else t4.getMem x := fun x => by
     rw [← e1, ← v9]
     simp only [Result.toState_getMem, uC.res, memEval, Addr.eval, E.eval, BinOp.eval, c20, v4]; rfl
   have k5 : RegsPreserved [.x10, .x28] t4 (uC.res.toState t4) := SymState.regsPreserved (by decide) t4 _
   have i5 := i4.next hsp k5 (by decide) (store_frame m5 (by decide)) (by simp)
-  have hm : ∀ x, (uC.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1098 then BitVec.ofNat 64 (byt sig 2572 2 + dig N 9 * 2 ^ 16) else
-      if x = BitVec.ofNat 64 0x1090 then BitVec.ofNat 64 (byt sig 2564 8) else s.getMem x := fun x => by
+  have hm : ∀ x, (uC.res.toState t4).getMem x = if x = BitVec.ofNat 64 0x1098 then BitVec.ofNat 64 (byt sig 2571 2 + dig N 9 * 2 ^ 16) else
+      if x = BitVec.ofNat 64 0x1090 then BitVec.ofNat 64 (byt sig 2563 8) else s.getMem x := fun x => by
     rw [m5, m4, m3, m2, m1]
   have hf : MemEqOutside [(0x1090, 0x10a0)] s (uC.res.toState t4) := fun x hx => by
     have := hx _ List.mem_cons_self

@@ -69,12 +69,12 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
   -- the absorbing chains
   have e : htLeafM l tree lf cs ds = seqM f1 (foldA l) 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 7 (foldA l) >>= fun ys =>
       hQuery (wireFoldLeaf l tree lf (ys.map Prod.fst)) >>= fun ans => pure (merkleNodeOf ans, (xs ++ ys).map Prod.snd) := rfl
-  have num : foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + (656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) ≤ 38748 ∧
+  have num : foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + (656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) ≤ 38750 ∧
       foldA l * (816 + 2 * 33 + 21 * (htW l - 1)) + (816 + 2 * 185 + 25 * (htW l - 1) + 6 * (816 + 2 * 45 + 25 * (htW l - 1))) ≤ 45200 ∧
       foldA l * (htW l - 1) + (6 + 1) * (htW l - 1) = htL l * (htW l - 1) := by rcases TreeT.layer_cases hl with rfl | rfl | rfl | rfl <;> decide
   obtain ⟨num1, num2, num3⟩ := num
   rw [e]
-  refine TreeT.steps_run (m := foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + ((656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) + 51)) a1 ?_ (by omega)
+  refine TreeT.steps_run (m := foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + ((656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) + 49)) a1 ?_ (by omega)
   refine VfCommonHelpers.SimRun.bind_flat loop1 ?_
   rintro t1 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1

@@ -17,11 +17,36 @@ theorem kro_len : kroBytes.length = 768 := by decide +kernel
 theorem kro_row : ∀ i < 16, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = roWords.getD (48 + i) 0 := by decide +kernel
 theorem kro_tab : ∀ i < 80, bytesToWordLE ((kroBytes.drop (8 * (16 + i))).take 8) = msWords.getD (240 + i) 0 := by decide +kernel
 
+private def dataWords : List Byte → List Word
+  | [] => []
+  | x :: xs => bytesToWordLE ((x :: xs).take 8) :: dataWords ((x :: xs).drop 8)
+termination_by l => l.length
+
+private def storeWords (s : MachineState) (b : Word) : List Word → MachineState
+  | [] => s
+  | w :: ws => storeWords (s.setMem b w) (b + 8) ws
+
+private theorem store_data_words (s : MachineState) (b : Word) (xs : List Byte) :
+    s.writeBytesAsWords b xs = storeWords s b (dataWords xs) := by
+  cases xs with
+  | nil => rw [MachineState.writeBytesAsWords, dataWords, storeWords]
+  | cons x xs =>
+    rw [MachineState.writeBytesAsWords, dataWords, storeWords]
+    apply store_data_words
+termination_by xs.length
+decreasing_by simp
+
+private theorem keygen_data_loaded (s : MachineState) (b : Word) :
+    s.writeBytesAsWords b (kroBytes.take 761) = s.writeBytesAsWords b kroBytes := by
+  rw [store_data_words, store_data_words]
+  have h : dataWords (kroBytes.take 761) = dataWords kroBytes := by decide +kernel
+  rw [h]
+
 theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
     ((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP69) := by
-  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords
+  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) (kroBytes.take 761)).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
-  rw [h, dataBase_keygen]
+  rw [h, dataBase_keygen, keygen_data_loaded]
 
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem s (skSeedOf sk) ∧ MetaAt s (BitVec.ofNat 64 KG_SP69) 3 ∧

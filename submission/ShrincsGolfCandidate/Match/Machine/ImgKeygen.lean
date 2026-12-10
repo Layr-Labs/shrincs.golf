@@ -173,8 +173,8 @@ def kroWords : List (BitVec 64) := [
   0x4d3aa0#64, 0x168#64, 0xf#64, 0x0#64, 0xdd1800#64, 0x3#64, 0xffffffffff003200#64, 0xdd2000#64,
   0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64]
 
-def keygenImage : Image := ⟨keygenCode, kroBytes⟩
-theorem keygen_byteSize : keygenImage.byteSize = 5724 := by decide +kernel
+def keygenImage : Image := ⟨keygenCode, kroBytes.take 761⟩
+theorem keygen_byteSize : keygenImage.byteSize = 5717 := by decide +kernel
 theorem dataBase_keygen : dataBase keygenImage = 0xfffd00 := by decide +kernel
 
 /-! ### Memory of the search, the same in keygen and sign -/

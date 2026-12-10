@@ -29,7 +29,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (hi : i < 235) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x1f30 from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x1f88 from rfl, bv_ofNat_add]), decode_ecall]
 
 /-- A hash call of `ht_verify` with its answer at `ADDR_HOUT`. -/
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 235) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
@@ -264,7 +264,7 @@ def stC (ds : List Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | n + 1, c => ds.getD c 0 + stC ds n (c + 1)
 
-theorem fixC_le : ∀ l < 4, fixC l (foldA l) 0 + fixC l 7 (foldA l) ≤ 1544 := by decide
+theorem fixC_le : ∀ l < 4, fixC l (foldA l) 0 + fixC l 7 (foldA l) ≤ 1551 := by decide
 theorem stC_drop (ds : List Nat) : ∀ n c, c + n ≤ ds.length → stC ds n c + (ds.drop (c + n)).sum = (ds.drop c).sum
   | 0, c, _ => by simp [stC]
   | n + 1, c, h => by

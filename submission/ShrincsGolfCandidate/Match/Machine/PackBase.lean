@@ -123,7 +123,7 @@ theorem rodataAt_of_memEqOutside {s t : MachineState} {rs : List (Nat × Nat)} (
   exact h i hi
 
 theorem SigBytesAt.of_memEqOutside {s t : MachineState} {p : ParsedSig} {n : Nat} {rs : List (Nat × Nat)}
-    (hn : n ≤ 2760) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
+    (hn : n ≤ 2759) (h : SigBytesAt s p n) (hm : MemEqOutside rs s t)
     (hdisj : ∀ r ∈ rs, 0xb28 ≤ r.1 ∨ r.2 ≤ 0x50) : SigBytesAt t p n := by
   intro k hk
   unfold MachineState.getByte
@@ -441,7 +441,7 @@ theorem bufA {n : Nat} (h : n ≤ 2768) : (0x50#64 + BitVec.ofNat 64 n).toNat = 
 theorem ps_store' (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
     (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx) + signExtend21 imm = SG_PC_store_le_bytes)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m m' : Nat) (hm' : m' ≤ m) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2760)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m m' : Nat) (hm' : m' ≤ m) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2759)
     (ha0 : s.getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (ha1 : s.getReg .x11 = val) (ha2 : s.getReg .x12 = BitVec.ofNat 64 m)
     (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m', (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (3 + 4 * m) (3 + 4 * m) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 1)) ∧
@@ -461,7 +461,7 @@ theorem ps_store' (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
 theorem ps_store (p : ParsedSig) (idx : Nat) (w : BitVec 32) (imm : BitVec 21)
     (hw : CODE_pack_sig[idx]? = some w) (hdec : decodeInstruction w = some (.base (.JAL .x1 imm)))
     (htgt : SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx) + signExtend21 imm = SG_PC_store_le_bytes)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m : Nat) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2760)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n m : Nat) (val : Word) (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2759)
     (ha0 : s.getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (ha1 : s.getReg .x11 = val) (ha2 : s.getReg .x12 = BitVec.ofNat 64 m)
     (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (3 + 4 * m) (3 + 4 * m) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 1)) ∧
@@ -495,7 +495,7 @@ theorem ps_pair (p : ParsedSig) (idx m : Nat) (hm : m = 7 ∨ m = 5 ∨ m = 3) (
     (ht1 : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 3)) + signExtend21 i1 = SG_PC_store_le_bytes)
     (hw2 : CODE_pack_sig[idx + 7]? = some w2) (hd2 : decodeInstruction w2 = some (.base (.JAL .x1 i2)))
     (ht2 : SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 7)) + signExtend21 i2 = SG_PC_store_le_bytes) (hlen : idx + 8 ≤ CODE_pack_sig.length)
-    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n : Nat) (hn : n + (8 + m) ≤ 2760) (src : Nat) (hs8 : src % 8 = 0)
+    (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx)) (n : Nat) (hn : n + (8 + m) ≤ 2759) (src : Nat) (hs8 : src % 8 = 0)
     (hs1 : 0xb28 ≤ src) (hs2 : src ≤ 0x4000) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 n) (h20 : s.getReg .x20 = BitVec.ofNat 64 src)
     (hsig : SigBytesAt s p n) (hlo : ∀ k < 64, (encodeSig p).getLsbD (8 * n + k) = (s.getMem (BitVec.ofNat 64 src)).getLsbD k)
     (hhi : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + 64 + k) = (s.getMem (BitVec.ofNat 64 src + 8#64)).getLsbD k) :
@@ -593,7 +593,7 @@ theorem tailVal_lt {p : ParsedSig} (hp : Encodable p) : ∀ k, k ≤ 185 → tai
     rw [tailVal_step p k (by omega)]
     exact le_trans (Nat.le_mul_of_pos_left _ (by omega)) (Nat.le_add_left _ _)
 
-theorem rad_tri : ∀ j < 56, ∀ i < 3, smallRad.getD (17 + 3 * j + i) 0 = 138 := by decide +kernel
+theorem rad_tri : ∀ j < 56, ∀ i < 3, smallRad.getD (17 + 3 * j + i) 0 = 136 := by decide +kernel
 theorem rad_head_le : ∀ k < 17, smallRad.getD k 0 ≤ 2 ^ 32 := by decide +kernel
 
 /-! ### Blocks -/
@@ -635,12 +635,12 @@ private theorem tri_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 
     rw [hoff i hi]; exact pkAcc (by rw [hN i hi]; omega) (by rw [hN i hi]; omega)
   have hd : ∀ i < 3, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (17 + 3 * j)) + BitVec.ofNat 64 (8 * i)) =
       BitVec.ofNat 64 ((smallDigits p).getD (17 + 3 * j + i) 0) := fun i hi => by rw [hoff i hi]; exact hdg _ (by omega)
-  have hlt : ∀ i < 3, (smallDigits p).getD (17 + 3 * j + i) 0 < 138 := fun i hi => by
+  have hlt : ∀ i < 3, (smallDigits p).getD (17 + 3 * j + i) 0 < 136 := fun i hi => by
     rw [← rad_tri j hj i hi]; exact smallDigits_lt_rad hp _ (by omega)
-  have htv : tailVal p (17 + 3 * j) = tailVal p (17 + 3 * (j + 1)) * (138 * 138 * 138) +
-      (((smallDigits p).getD (17 + 3 * j + 2) 0 * 138 + (smallDigits p).getD (17 + 3 * j + 1) 0) * 138 + (smallDigits p).getD (17 + 3 * j + 0) 0) := by
+  have htv : tailVal p (17 + 3 * j) = tailVal p (17 + 3 * (j + 1)) * (136 * 136 * 136) +
+      (((smallDigits p).getD (17 + 3 * j + 2) 0 * 136 + (smallDigits p).getD (17 + 3 * j + 1) 0) * 136 + (smallDigits p).getD (17 + 3 * j + 0) 0) := by
     rw [tailVal_step p (17 + 3 * j) (by omega), tailVal_step p (17 + 3 * j + 1) (by omega), tailVal_step p (17 + 3 * j + 2) (by omega),
-      rad_tri j hj 1 (by decide), rad_tri j hj 2 (by decide), show smallRad.getD (17 + 3 * j) 0 = 138 from rad_tri j hj 0 (by decide),
+      rad_tri j hj 1 (by decide), rad_tri j hj 2 (by decide), show smallRad.getD (17 + 3 * j) 0 = 136 from rad_tri j hj 0 (by decide),
       show 17 + 3 * (j + 1) = 17 + 3 * j + 2 + 1 by omega, Nat.add_zero]
     ring_nf
   have d0 := hd 0 (by decide); have d1 := hd 1 (by decide); have d2 := hd 2 (by decide)
@@ -658,13 +658,13 @@ private theorem tri_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 
     rw [hv, SymState.toState_pc]; dsimp only [tCSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   have vr : RegsPreserved [.x6, .x7, .x10, .x11] s v := regsPreserved_of_sym rfl s _
   have vm : ∀ a, v.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have v10 : v.getReg .x10 = BitVec.ofNat 64 (138 * 138 * 138) := by
+  have v10 : v.getReg .x10 = BitVec.ofNat 64 (136 * 136 * 136) := by
     rw [hv, SymState.toState_getReg]; dsimp only [tCSym.res, RegFile.get, E.eval, BinOp.eval]
-  have v11 : v.getReg .x11 = BitVec.ofNat 64 ((e2 * 138 + e1) * 138 + e0) := by
+  have v11 : v.getReg .x11 = BitVec.ofNat 64 ((e2 * 136 + e1) * 136 + e0) := by
     rw [hv, SymState.toState_getReg]; dsimp only [tCSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-    rw [h18, d0, d1, d2, show (138#64 : Word) = BitVec.ofNat 64 138 from rfl]; simp only [bv_ofNat_mul, bv_ofNat_add]
+    rw [h18, d0, d1, d2, show (136#64 : Word) = BitVec.ofNat 64 136 from rfl]; simp only [bv_ofNat_mul, bv_ofNat_add]
   obtain ⟨ls', w, s3, wp, wr, wm, wls, wval⟩ :=
-    ps_call_muladd 205 (jw 205) (ji 205 SG_PC_muladd_limbs32) rfl rfl (by decide) (138 * 138 * 138) ((e2 * 138 + e1) * 138 + e0) ls (by omega) (by omega)
+    ps_call_muladd 205 (jw 205) (ji 205 SG_PC_muladd_limbs32) rfl rfl (by decide) (136 * 136 * 136) ((e2 * 136 + e1) * 136 + e0) ls (by omega) (by omega)
       (by rw [hval, ← htv]; exact tailVal_lt hp _ (by omega)) v vp v10 v11 (hls.of_memEq vm)
   have hw : RegsPreserved callerClob s w := (vr.pcWeaken (by decide)).pcComp (wr.pcWeaken (by decide))
   have s4 := symRun_reloc tDSym tDi (CodeAt.sub codeAt_SG_pack_sig 206 3 (by decide)) w wp (by trivial)

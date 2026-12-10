@@ -1087,7 +1087,7 @@ set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option linter.unusedSectionVars false
 namespace PWL
-open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT start_ok sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14
+open P512L hiding HH S1 S2 SH SS TT TbOk U0 U0_le U1 U1_le U2 U2_le cA cH cL cL_eq cL_real cS ckT cka cnt_A cnt_H cnt_S covLast_iff dg dg_spec eA_eq eH_eq eS_eq gt lastP lastP_diff lastP_same lawC lst lst_dig lst_leaf mean_far mean_n mean_sib mean_sq meetL meet_iff nQ nQ_c0 nQ_full nQ_row nQ_sum nU nU_far nU_sib nU_z np np_ok num28 num_ok ownT_child owner_lt pb pt pts r1 r1_eq r1_nn r2 sA_ok sH_ok sS_ok sT start_ok sum_if t1 t2 t3 tN tNQ tN_U u0 u0_le u1 u1_le u2 u2_le u_sib w14 NP SigL cnt eA eH eS ex3 lu lv mean3 mean_all mean_ind mean_prod mean_two npC numC num_ck startC upu upv
 open P512S hiding Bd G_eq K1OK K2OKm KDOK KSOK LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq ScOK TJOK TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le WL WL_eq Wd base_ok card_wd count covZ cov_tau cross cross1 d0_step dig dig_le expand frZ frZ_le_one frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep gG gJ gU gU_dep gU_le gU_nonneg gU_sum gt_eq instNonemptyWd instTape inv_r inv_step k1_of_kd k1_sum law8 lawC_spec law_ok load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole mean_prod mean_two mom mom_split mom_succ nQ okS one ownRound ownRound_self own_leaf own_sum pairRound pb_eq pbn pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 scQ scQ_ok scr sliceR_sound step_ok sum_ind tabC tau tau_cap tau_le tw two_moments wgt zN zN_eq zp_eq
 open PWS
 open PD0 hiding cnt eS own
@@ -1096,6 +1096,12 @@ open P512
 open PW
 open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
 open Finset
+
+theorem upu : upC lu = true := by decide +kernel
+theorem upv : upC lv = true := by decide +kernel
+noncomputable def startC (Q : ℕ) (S : St) : Bool :=
+  cond (tabC Q S.eW lu S.W) (cond (tabC Q S.eY lu S.Y) (cond (tabC Q S.eV lv S.V) (cond (prC Q (Nat.add S.eE 20) 1048577 lu S.E) (cond (prC Q (Nat.mul 2 S.h1) 1 lu S.n1.E)
+    (cond (Nat.ble 65536 S.e2) (cond (Nat.ble 65536 S.e1) (cond (Nat.ble 65536 S.n1.be) (cond (Nat.ble 65536 S.n1.e1) (Nat.ble 65536 S.n1.e0) false) false) false) false) false) false) false) false) false
 
 variable {I : Type} [Fintype I] [DecidableEq I]
 /-- **The start integers bound the real last round** at every load `q ≤ Q ≤ 28`, for any local table `KT`. -/

@@ -16,10 +16,10 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv Shrinc
 /-- `mulmod` for the prime `138 * 2 ^ 121 - 5`. -/
 def mulmodC : List (BitVec 32) := [
   0x02d502b3#32, 0x02d53333#32, 0x02d583b3#32, 0x02d5be33#32, 0x02d60eb3#32, 0x00e282b3#32, 0x00e2bf33#32, 0x01e30333#32, 0x00730333#32, 0x00733f33#32,
-  0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08a00f13#32,
-  0x03ee58b3#32, 0x03ee7e33#32, 0x00188893#32, 0x00500f93#32, 0x03f88fb3#32, 0x01f282b3#32, 0x01f2bfb3#32, 0x00731313#32, 0x00735313#32, 0x01f30333#32,
+  0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08800f13#32,
+  0x03ee58b3#32, 0x03ee7e33#32, 0x00188893#32, 0x00100f93#32, 0x03f88fb3#32, 0x01f282b3#32, 0x01f2bfb3#32, 0x00731313#32, 0x00735313#32, 0x01f30333#32,
   0x03935f93#32, 0x01fe0e33#32, 0x00731313#32, 0x00735313#32, 0x01ee3fb3#32, 0x41f888b3#32, 0xffff8e93#32, 0x01eefeb3#32, 0x41de0e33#32, 0x41f00fb3#32,
-  0x005fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
+  0x001fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
 /-- `ht_leaf` after the chain call: words 70 to 80, and 82 to 95 (behind the call of `fold_buf`). -/
 def leafC4 : List (BitVec 32) := [
   0x004d9293#32, 0x00001337#32, 0x61030313#32, 0x00530333#32, 0x00a33023#32, 0x00b33423#32, 0x01b612b3#32, 0x005c6c33#32, 0x001d8d93#32, 0xf34de8e3#32,
@@ -47,11 +47,89 @@ def treeC4 : List (BitVec 32) := [
 def treeK0 : List (BitVec 32) := [0xf9010113#32, 0x00113023#32]
 def treeK4 : List (BitVec 32) := [0x00013083#32, 0x00008067#32]
 
-/-- Field routines (`field.s`). -/
+/-- `coefs` body (61 words, after the 2-word shared save prologue and before the 2-word shared restore epilogue). -/
+def coefsC : List (BitVec 32) := [
+  0x00261293#32, 0x405686b3#32, 0x00400293#32, 0x0056e463#32, 0x00028693#32, 0x00070993#32, 0x00669293#32, 0x005702b3#32, 0x12573023#32, 0x02028a13#32,
+  0x00001837#32, 0x00c51313#32, 0x01061393#32, 0x00736333#32, 0x00136313#32, 0x00b83423#32, 0x01003383#32, 0x00783823#32, 0x01803383#32, 0x00783c23#32,
+  0x02083023#32, 0x02083423#32, 0x02083823#32, 0x02083c23#32, 0x00004937#32, 0x00090613#32, 0x00080513#32, 0x04000593#32, 0x00000293#32, 0x100003b7#32,
+  0x00683023#32, 0x00000073#32, 0x00730333#32, 0x02060613#32, 0xff860493#32, 0xfff68693#32, 0xfe06d4e3#32, 0x00000513#32, 0x00000593#32, 0x00000613#32,
+  0x00100693#32, 0x02069693#32, 0x00000793#32, 0x00000813#32, 0x00048a93#32, 0x000abb03#32, 0x020b5713#32, 0xe75ff0ef#32, 0x02089b93#32, 0x020b1713#32,
+  0x02075713#32, 0xe65ff0ef#32, 0x011bebb3#32, 0x017ab023#32, 0xff8a8a93#32, 0xfd2afce3#32, 0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x02098993#32,
+  0xfb49e2e3#32]
+/-- `poly_at` body (12 words, after the 2-word shared save prologue and before the 2-word shared restore epilogue). -/
+def polyAtC : List (BitVec 32) := [
+  0x1205b403#32, 0x00058493#32, 0x00050693#32, 0x00000513#32, 0x00000593#32, 0x00000613#32, 0x00043703#32, 0x00843783#32, 0x01043803#32, 0xe09ff0ef#32,
+  0xfe040413#32, 0xfe9476e3#32]
+
+/-- Offset of `poly_at` from `mulmod` (`50w + 65w = 115w = 0x1cc`). -/
+abbrev FIELD_poly_at_m : BitVec 64 := 0x1cc#64
+
+section FieldFrames
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
+/-- Registers saved by `coefs` (slots `4..12` of `CODE_save`: `ra, s0..s7` at `sp - 80 + {0..64}`). -/
+def SavedCoefs (s t : MachineState) : Prop :=
+  t.getMem (s.getReg .x2 + 18446744073709551536#64) = s.getReg .x1 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551544#64) = s.getReg .x8 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551552#64) = s.getReg .x9 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551560#64) = s.getReg .x18 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551568#64) = s.getReg .x19 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551576#64) = s.getReg .x20 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551584#64) = s.getReg .x21 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551592#64) = s.getReg .x22 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551600#64) = s.getReg .x23
+
+/-- Registers saved by `poly_at` (slots `10..12` of `CODE_save`: `ra, s0, s1` at `sp - 32 + {0, 8, 16}`). -/
+def SavedPoly (s t : MachineState) : Prop :=
+  t.getMem (s.getReg .x2 + 18446744073709551584#64) = s.getReg .x1 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551592#64) = s.getReg .x8 ∧
+  t.getMem (s.getReg .x2 + 18446744073709551600#64) = s.getReg .x9
+
+/-- Frame entry of `coefs` (`addi sp, sp, -80; jal t4, save+16`). -/
+def CoefsPro (image : Image) (p : Word) : Prop :=
+  ∀ s : MachineState, s.pc = p → StackOK s 80 →
+    ∃ t, Steps image s 12 12 t ∧ t.pc = p + 8#64 ∧
+      t.getReg .x2 = s.getReg .x2 + 18446744073709551536#64 ∧
+      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧
+      SavedCoefs s t ∧ MemEqOutside [stk s 80] s t
+
+/-- Frame exit of `coefs` (`addi t0, sp, 80; j restore+16`). -/
+def CoefsEpi (image : Image) (p : Word) : Prop :=
+  ∀ s0 s : MachineState, s.pc = p → StackOK s0 80 →
+    s.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64 → SavedCoefs s0 s →
+    ∃ t, Steps image s 13 13 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
+      RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧
+      (∀ r ∈ [Reg.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s0.getReg r) ∧
+      ∀ m, t.getMem m = s.getMem m
+
+/-- Frame entry of `poly_at` (`addi sp, sp, -32; jal t4, save+40`). -/
+def PolyPro (image : Image) (p : Word) : Prop :=
+  ∀ s : MachineState, s.pc = p → StackOK s 32 →
+    ∃ t, Steps image s 6 6 t ∧ t.pc = p + 8#64 ∧
+      t.getReg .x2 = s.getReg .x2 + 18446744073709551584#64 ∧
+      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧
+      SavedPoly s t ∧ MemEqOutside [stk s 32] s t
+
+/-- Frame exit of `poly_at` (`addi t0, sp, 32; j restore+40`). -/
+def PolyEpi (image : Image) (p : Word) : Prop :=
+  ∀ s0 s : MachineState, s.pc = p → StackOK s0 32 →
+    s.getReg .x2 = s0.getReg .x2 + 18446744073709551584#64 → SavedPoly s0 s →
+    ∃ t, Steps image s 7 7 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧
+      RegsPreserved [.x1, .x2, .x5, .x8, .x9] s t ∧
+      (∀ r ∈ [Reg.x1, .x2, .x8, .x9], t.getReg r = s0.getReg r) ∧
+      ∀ m, t.getMem m = s.getMem m
+
+end FieldFrames
+
+/-- Field routines (`field.s`), sharing `CODE_save`/`CODE_restore` frames. -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b mulmodC
-  coefs : CodeAt image (b + FIELD_coefs) S2795.Machine.Img.CODE_coefs
-  poly_at : CodeAt image (b + FIELD_poly_at) S2795.Machine.Img.CODE_poly_at
+  coefs_body : CodeAt image (b + FIELD_coefs + 8#64) coefsC
+  coefs_pro : CoefsPro image (b + FIELD_coefs)
+  coefs_epi : CoefsEpi image (b + FIELD_coefs + BitVec.ofNat 64 (4 * 63))
+  poly_body : CodeAt image (b + FIELD_poly_at_m + 8#64) polyAtC
+  poly_pro : PolyPro image (b + FIELD_poly_at_m)
+  poly_epi : PolyEpi image (b + FIELD_poly_at_m + BitVec.ofNat 64 (4 * 14))
 
 /-- Entry points used by the tree routines. -/
 structure TreeEnt where
@@ -146,7 +224,7 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   field : FieldAt image E.field
   leaf_pos : CodeAt image E.leaf_pos CODE_leaf_pos
   ht_leaf_s0 : CodeAt image (E.ht_leaf + 0x2c#64) (CODE_ht_leaf_s0.drop 11)
-  ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at)  -- poly_at
+  ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at_m)  -- poly_at
   ht_leaf_s1 : CodeAt image (E.ht_leaf + 0x88#64) CODE_ht_leaf_s1
   ht_leaf_c1 : CallAt image (E.ht_leaf + 0xd0#64) E.run_fold
   ht_leaf_s2 : CodeAt image (E.ht_leaf + 0xd4#64) CODE_ht_leaf_s2

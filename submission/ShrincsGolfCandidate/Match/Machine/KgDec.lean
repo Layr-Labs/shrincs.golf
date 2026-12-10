@@ -1,11 +1,10 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 
 /-!
 # [zK] Start-up decoder of the keygen image (`kg_rodec`)
 
 `keygenImage` carries `kgData` (250 bytes) instead of the 768-byte table: a stream for the 96 dwords of `kroWords`.
-The stream is the data section: it starts at `dataBase = 0xffff00`, the first `sp`. `kg_rodec` is the first code of the image: it decodes the stream in place to `0xfffd00`, sets `sp` there and falls through to the program.
+The stored stream starts at `0xffff10`. The entry code restores the first sixteen bytes and sets `sp` to `0xffff00`. `kg_rodec` sits at `0x1c1c`, decodes the stream in place to `0xfffd00`, sets `sp` there and jumps back to the second instruction of `kg_start`.
 Each word is stored as big-endian base-128 groups. The last byte has its high bit set and is read as
 a signed byte. The decoder adds 129 to the accumulator. When the last byte's low nibble is
 zero, it drops the accumulator's four low bits and shifts the remaining bits left by seven.
@@ -25,6 +24,17 @@ theorem kg_len : kgData.length = 250 := by decide +kernel
 
 /-- The stream at `dataBase`. -/
 def LebAt (s : MachineState) : Prop := ∀ i < 250, s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8
+
+def PackedAt (s : MachineState) : Prop :=
+  (∀ i < 228, s.getByte (BitVec.ofNat 64 (0xffff10 + i)) = kgData.getD (16 + i) 0#8) ∧
+    s.getMem 0xffff38#64 = 0xdf74398080808080#64 ∧ s.getMem 0xfffff0#64 = 0x80808048#64
+
+theorem PackedAt.of_getMem_eq {s t : MachineState} (h : PackedAt s)
+    (heq : ∀ a : Word, 0xffff10 ≤ a.toNat → t.getMem a = s.getMem a) : PackedAt t := by
+  refine ⟨?_, (heq _ (by decide)).trans h.2.1, (heq _ (by decide)).trans h.2.2⟩
+  intro i hi
+  rw [← h.1 i hi]; unfold MachineState.getByte; rw [heq]
+  rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
 theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s) (heq : ∀ a : Word, 0xffff00 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
   intro i hi
@@ -465,23 +475,23 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
       hregX (by decide) (by decide)
 
 
-/-! ### Decoder exit -/
+/-! ### Decoder at `0x1000` falling through to `0x1044` -/
 
-shrincs_block kgExit := symRun {} ((CODE_kg_start.drop 16).take 1) 0x1040#64 2
+shrincs_block kgExit := symRun {} ((CODE_kg_rodec.drop 16).take 1) 0x1040#64 2
 
 theorem codeAt_rodec : CodeAt keygenImage 0x1000#64 rodecCode :=
-  CodeAt.sub codeAt_KG_kg_start 0 16 (by decide)
+  CodeAt.sub codeAt_KG_kg_rodec 0 16 (by decide)
 
 theorem kg_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xffff00#64) (hleb : LebAt s) :
     ∃ t, Steps keygenImage s 2005 2005 t ∧ t.pc = 0x1044#64 ∧
-      t.getReg .x2 = 0xfffd00#64 ∧ t.getReg .x15 = 0xfffd00#64 ∧ t.getReg .x11 = s.getReg .x11 ∧
+      t.getReg .x2 = 0xfffd00#64 ∧ t.getReg .x15 = 0xfffd00#64 ∧
       (∀ k < 96, t.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = kroWords.getD k 0) ∧
       (∀ a : Word, (a.toNat < 0xfffd00 ∨ 0xfffd00 + 8 * 96 ≤ a.toNat) → t.getMem a = s.getMem a) := by
-  obtain ⟨u, h, p, r2, ro, m, rp⟩ := rd_run codeAt_rodec s hpc hsp hleb
-  have he := symRun_sound kgExit (CodeAt.sub codeAt_KG_kg_start 16 1 (by decide)) u p trivial
-  have t2 : (kgExit.res.toState u).getReg .x2 = 0xfffd00#64 := r2
-  have t15 : (kgExit.res.toState u).getReg .x15 = 0xfffd00#64 := r2
-  have t11 : (kgExit.res.toState u).getReg .x11 = s.getReg .x11 := rp .x11 (by decide)
-  exact ⟨_, h.trans he, rfl, t2, t15, t11, ro, fun a ha => m a ha⟩
+  obtain ⟨u, h, p, r2, ro, m, _⟩ := rd_run codeAt_rodec s hpc hsp hleb
+  have he := symRun_sound kgExit (CodeAt.sub codeAt_KG_kg_rodec 16 1 (by decide)) u p trivial
+  let t := kgExit.res.toState u
+  have t2 : t.getReg .x2 = 0xfffd00#64 := r2
+  have t15 : t.getReg .x15 = 0xfffd00#64 := r2
+  exact ⟨t, h.trans he, rfl, t2, t15, ro, fun a ha => m a ha⟩
 
 end ShrincsGolfCandidate.S2769.Machine.KgDec

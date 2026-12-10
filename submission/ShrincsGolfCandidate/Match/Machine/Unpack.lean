@@ -18,8 +18,8 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (sig :
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) (h31 : s.getReg .x31 = 0x1000000#64) :
     ∃ t k cyc, k ≤ 65900 ∧ cyc ≤ 65900 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x1120#64
-      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
+      | none => t.pc = 0x10f4#64
+      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0xc08, 0xc18), (0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
   have hsp' : 0x200000 ≤ (s.getReg .x2).toNat - 80 ∧ (s.getReg .x2).toNat - 80 < 2 ^ 64 := by
     have := hsp.2.1; have := (s.getReg .x2).isLt; omega
   obtain ⟨t1, g1, i1⟩ := UnpackU.digits_run s hpc sig hro hsig hsp hhi h31
@@ -55,7 +55,8 @@ theorem unpack_spec : UnpackSpec := fun s sig hpc hro hsig hsp hhi h31 => by
     refine ⟨⟨r1, r2, fun a ha => r3 a fun r hr => ?_⟩, h4⟩
     have h2 : a.toNat < 0x1800 ∨ 0x30a0 ≤ a.toNat := ha (0x1800, 0x30a0) (by simp)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl
+    · exact ha _ (by simp)
     · exact ha _ (by simp)
     · show a.toNat < 0x1800 ∨ 0x1fc8 ≤ a.toNat; omega
     · show a.toNat < 0x2000 ∨ 0x30a0 ≤ a.toNat; omega

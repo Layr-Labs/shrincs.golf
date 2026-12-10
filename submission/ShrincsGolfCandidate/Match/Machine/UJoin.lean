@@ -357,7 +357,7 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
 theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 116) :
     (ub s 144 = 0#64 → ∃ t, Mv 69 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 2#64) ∧ (ub s 144 ≠ 0#64 → ∃ t, Mv 334 s t ∧ t.getReg .x10 = 0#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
-  obtain ⟨s1, q1, e9, m1⟩ := goS srAtU s hpc o1 (by rw [o2]; exact o3)
+  obtain ⟨s1, q1, e9, m1⟩ := goS goAt_sg s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1
   rw [o2] at e9
   obtain ⟨s2, q2, p2, r2, m2⟩ := far_run 1 (by decide) s1 q1.pc
@@ -378,7 +378,7 @@ theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad 
 theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 82) :
     (ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb) ∧ (ub s 144 = 2#64 → ∃ t, Mv 117 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 3#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
-  obtain ⟨s1, q1, e9, m1⟩ := goP srAtU s hpc o1 (by rw [o2]; exact o3)
+  obtain ⟨s1, q1, e9, m1⟩ := goP goAt_sg s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1
   rw [o2] at e9
   obtain ⟨s2, q2, p2, r2, m2⟩ := far_run 2 (by decide) s1 q1.pc

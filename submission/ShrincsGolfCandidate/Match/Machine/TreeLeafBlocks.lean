@@ -154,7 +154,8 @@ theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x110#64) (h : Lea
     ∃ t, Steps image s 9 9 t ∧ t.pc = T.ht_leaf + (if c + 1 < htL l then 0x68#64 else 0x134#64) ∧ RegsPreserved [.x5, .x6, .x24, .x27] s t ∧
       MemEqOutside [(0x1610 + 16 * c, 0x1620 + 16 * c)] s t ∧ t.getReg .x27 = BitVec.ofNat 64 (c + 1) ∧
       t.getReg .x24 = s.getReg .x24 ||| (s.getReg .x12 <<< c) ∧
-      t.getMem (BitVec.ofNat 64 (0x1610 + 16 * c)) = s.getReg .x10 ∧ t.getMem (BitVec.ofNat 64 (0x1618 + 16 * c)) = s.getReg .x11 := by
+      t.getMem (BitVec.ofNat 64 (0x1610 + 16 * c)) = s.getReg .x10 ∧ t.getMem (BitVec.ofNat 64 (0x1618 + 16 * c)) = s.getReg .x11 ∧
+      t.getReg .x6 = BitVec.ofNat 64 (0x1000 + 16 * c) := by
   have e1 : (BitVec.ofNat 64 c <<< 4 + 5648#64 : Word) = BitVec.ofNat 64 (0x1610 + 16 * c) := by
     rw [shl_ofNat, BitVec.add_comm, Nat.mul_comm c, BitVec.ofNat_add]; rfl
   have e2 : (BitVec.ofNat 64 c <<< 4 + 5656#64 : Word) = BitVec.ofNat 64 (0x1618 + 16 * c) := by
@@ -163,7 +164,7 @@ theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x110#64) (h : Lea
   have e4 : (BitVec.ofNat 64 c + 1#64 : Word) = BitVec.ofNat 64 (c + 1) := (BitVec.ofNat_add _ _).symm
   have hs : (4#64 : Word).toNat % 64 = 4 := rfl
   refine ⟨_, symRun_reloc lfH2Sym rfl (piece (off' := 0x110#64) hT.ht_leaf_s4 0 9 (by decide) rfl) s hpc ?_,
-    ?_, SymState.regsPreserved rfl s _, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, SymState.regsPreserved rfl s _, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [Result.obligs, lfH2Sym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2]
     oblw
   · simp only [SymState.toState_pc, lfH2Sym.res, E.eval, CmpOp.eval, BinOp.eval, h.r27, h.r20, e4]
@@ -178,9 +179,13 @@ theorem lfH_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x110#64) (h : Lea
     rcases hkv with rfl | rfl <;> simp only [Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2] <;> rintro rfl <;> natw at ha' <;> omega
   · exact (congrArg (· + 1#64) h.r27).trans e4
   · simp only [SymState.toState_getReg, lfH2Sym.res, RegFile.get, E.eval, BinOp.eval, h.r27, e3]
-  all_goals
-    simp only [SymState.toState_getMem, lfH2Sym.res, memEval, Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2]
+  · simp only [SymState.toState_getMem, lfH2Sym.res, memEval, Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2]
     memw
+  · simp only [SymState.toState_getMem, lfH2Sym.res, memEval, Addr.eval, E.eval, BinOp.eval, h.r27, hs, e1, e2]
+    memw
+  · change (s.getReg .x27 <<< 4) + 0x1000#64 = _
+    rw [h.r27, shl_ofNat, BitVec.add_comm, Nat.mul_comm c, BitVec.ofNat_add]
+    rfl
 
 end
 

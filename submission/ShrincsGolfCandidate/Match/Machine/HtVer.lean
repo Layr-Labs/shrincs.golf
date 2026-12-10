@@ -23,8 +23,8 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (gd : Go
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 105000 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 103000 1739 ∧
       match r with
-      | none => t.pc = 0x1120#64
-      | some pk => t.pc = 0x10f8#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
+      | none => t.pc = 0x10f4#64
+      | some pk => t.pc = 0x10cc#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
   HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc h22 hL hR
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by

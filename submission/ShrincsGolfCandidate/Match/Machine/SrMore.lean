@@ -161,13 +161,13 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
   have pr := h.mi.rng p (List.mem_append_right _ List.mem_cons_self)
   have hat := h.at_
   -- ms_pair
-  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callB hb 164 561 0x634000ef#32 _ rfl rfl (by decide) s hpc
+  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callB hb 164 557 0x624000ef#32 _ rfl rfl (by decide) s hpc
   obtain ⟨s2, ⟨k2, y2, l2, l2', r2⟩, x10, x11, q2, g2, m2⟩ := pair_spec hb hT s1 i st p q q1 (by omega) h2 ((g1 _ (by decide)).trans hat.2.1) ((m1 _).trans h.wst) (Z.WaitAt.same m1 h.wait)
   rw [ra1, hb.search.even] at q2
   have G2 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s s2 := g1.trans g2 (by decide) (by decide)
   have M2 : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   -- ms_next_pair
-  obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := callB hb 165 571 0x658000ef#32 _ rfl rfl (by decide) s2 q2
+  obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := callB hb 165 567 0x648000ef#32 _ rfl rfl (by decide) s2 q2
   have G4 : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s s4 := G2.trans g4 (fun _ h => h) (by decide)
   have M4 : ∀ a, s4.getMem a = s.getMem a := fun a => (m4 a).trans (M2 a)
   have E4 : Env T s4 := Env.frameB hT h.env (fun r hr => G4 r (by revert r; decide)) fun a _ _ _ => M4 _
@@ -194,7 +194,7 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
   obtain ⟨t', ⟨k7, y7, l7, l7', r7⟩, q7, ra7, c12, g7, m7⟩ := next_end hb hT t _ pt ((gt _ (by decide)).trans E5.sp) ((Mt _ (by omega) (by omega)).trans f2)
   rw [ra4, hb.search.even] at q7
   -- ms_append
-  obtain ⟨u, r8, q8, ra8, g8, m8⟩ := callB hb 166 408 0x3c8000ef#32 _ rfl rfl (by decide) t' q7
+  obtain ⟨u, r8, q8, ra8, g8, m8⟩ := callB hb 166 405 0x3bc000ef#32 _ rfl rfl (by decide) t' q7
   have Gu : RegsPreserved ([.x1, .x28, .x29] ++ hCl) s u := fun r hr => by
     have key : ∀ x ∈ [Reg.x1] ++ [Reg.x1, .x12] ++ hCl ++ [.x1, .x5, .x6, .x10, .x11, .x28, .x29], x ∈ [Reg.x1, .x28, .x29] ++ hCl := by decide
     have hr : r ∉ [Reg.x1] ++ [Reg.x1, .x12] ++ hCl ++ [.x1, .x5, .x6, .x10, .x11, .x28, .x29] := fun h => hr (key r h)
@@ -279,7 +279,7 @@ theorem read_core (hb : SrAt image b) (hT : TabOK T) {i rd st j rg : Nat} {es E 
   have lc := hT.lb _ nc
   have hsa : ∀ j, Tab.sa j = 0x110000 + 32 * j := fun _ => rfl
   obtain ⟨s1, r1, y8, y9, m1'⟩ := u159 hb.search s hpc
-  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := callB hb 162 587 0x6a4000ef#32 _ rfl rfl (by decide) s1 r1.pc
+  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := callB hb 162 583 0x694000ef#32 _ rfl rfl (by decide) s1 r1.pc
   have G2 : RegsPreserved [.x1, .x8, .x9] s s2 := r1.regs.trans g2 (by decide) (by decide)
   have M2 : ∀ a, s2.getMem a = s.getMem a := fun a => (m2 a).trans (m1' a)
   have E2 : Env T s2 := Env.frameB hT env (fun r hr => G2 r (by revert r; decide)) fun a _ _ _ => M2 _

@@ -32,8 +32,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 theorem searchAt_kg : SearchAt keygenImage KG_B_ms_search := by
   have h := CodeAt.sub codeAt_KG_ms_search 7 320 (by decide +kernel)
-  rw [show (CODE_KG_ms_search.drop 7).take 320 = (CODE_ms_search.drop 14).take 320 from by decide +kernel] at h
-  refine ⟨?_⟩
+  refine ⟨Or.inr ?_⟩
+  unfold InlinedAt
   rw [show ad KG_B_ms_search 14 = KG_PC_ms_search + BitVec.ofNat 64 (4 * 7) from by decide]
   exact h
 

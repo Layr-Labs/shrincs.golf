@@ -81,7 +81,7 @@ theorem q01_run {s : MachineState} {F : Nat} (hpc : s.pc = pP 0) (hF8 : F % 8 = 
       ∀ i, i < 13 → t.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := by
   have hms : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_hs_pre0 0 2 (by decide +kernel)) 0 (by decide)
-    0xf90#12 0x5c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf90#12 0x1ff784#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 112 _ h2 (by decide) (by decide) (by omega)) hF8 (by omega)
   refine ⟨t, st, tp.trans (by decide), t2, fun r hr => tr r (by intro h; subst h; exact hr (by decide)) (by intro h; subst h; exact hr (by decide)),
     SgSave.save_out (by omega) tm 112 (by decide), fun i hi => ts i (by omega) hi⟩

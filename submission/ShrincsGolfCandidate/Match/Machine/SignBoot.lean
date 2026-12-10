@@ -18,10 +18,10 @@ private def roJumpCode := (CODE_sg_ro_pad.drop 21).take 1
 private def endCode := (CODE_sg_mt_pad.drop 17).take 2
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgPrepare := symRun {} prepareCode 0x2ecc#64 2
-shrincs_block mtJump := symRun {} mtJumpCode 0x3b9c#64 2
-shrincs_block roJump := symRun {} roJumpCode 0x230c#64 2
-shrincs_block sgEnd := symRun {} endCode 0x1de8#64 4
+shrincs_block sgPrepare := symRun {} prepareCode (SG_PC_open_pad + 64#64) 2
+shrincs_block mtJump := symRun {} mtJumpCode (SG_PC_mt_boot + 104#64) 2
+shrincs_block roJump := symRun {} roJumpCode (SG_PC_sg_ro_pad + 84#64) 2
+shrincs_block sgEnd := symRun {} endCode (SG_PC_rep_nodem + 68#64) 4
 
 private theorem codeAt_mt : CodeAt signImage SG_PC_mt_boot MtExpand.words := by
   have h := CodeAt.sub codeAt_SG_mt_boot 0 26 (by decide)
@@ -38,9 +38,9 @@ private theorem codeAt_lz : CodeAt signImage SG_PC_rep_nodem CODE_tail_lz := by
   have e : CODE_sg_mt_pad.take 17 = CODE_tail_lz := by decide +kernel
   rw [List.drop_zero, e] at h; exact h
 
-private theorem data_boot : ∀ i < 576, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
+private theorem data_boot : ∀ i < 528, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
 
-theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd30#64)
+theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd60#64)
     (hs0 : s.getReg .x8 = 0#64) (hfile : RestoreSign.FileAt s)
     (hzero : ∀ a : Word, 0xffe4f0 ≤ a.toNat → a.toNat < 0xfff970 → s.getMem a = 0#64) :
     ∃ t k cyc, k ≤ 21500 ∧ cyc ≤ 21500 ∧ Steps signImage s k cyc t ∧
@@ -63,11 +63,11 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
   let p := sgPrepare.res.toState a
   have pIn : MtBootAt p := by
     intro i hi
-    have hkeep : p.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = u.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) := by
-      change a.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = u.getByte (BitVec.ofNat 64 (0xfffdc0 + i))
+    have hkeep : p.getByte (BitVec.ofNat 64 (0xfffdf0 + i)) = u.getByte (BitVec.ofNat 64 (0xfffdf0 + i)) := by
+      change a.getByte (BitVec.ofNat 64 (0xfffdf0 + i)) = u.getByte (BitVec.ofNat 64 (0xfffdf0 + i))
       unfold MachineState.getByte; rw [aMem]; right
-      rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (n := 0xfffdc0 + i) (by omega)]; omega
-    rw [hkeep, show 0xfffdc0 + i = 0xfffd36 + (138 + i) by omega, uLeb (138 + i) (by omega), data_boot i hi]
+      rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (n := 0xfffdf0 + i) (by omega)]; omega
+    rw [hkeep, show 0xfffdf0 + i = 0xfffd66 + (138 + i) by omega, uLeb (138 + i) (by omega), data_boot i hi]
   obtain ⟨g, stG, pg, g2, gIn, gr0, gr1, gr14, gMt, gMem, gRegs⟩ := MtExpand.run codeAt_mt p rfl a2 pIn
   have stJ := symRun_sound mtJump (CodeAt.sub codeAt_SG_mt_boot 26 1 (by decide)) g (pg.trans (by decide)) trivial
   let j := mtJump.res.toState g
@@ -81,7 +81,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       unfold MachineState.getByte
       rw [qMem _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]; rfl
     rw [heq, show 0xffff87 + i = 0xfffe88 + (255 + i) by omega, gIn (255 + i) (by omega), ← TailLZ.tailPl_get i hi]
-  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff87 le_rfl (by decide) rj rfl q2 q6 rjTail
+  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff87 (by decide) (by decide) rj rfl q2 q6 rjTail
   have stFinal := symRun_sound sgEnd (CodeAt.sub codeAt_SG_rep_nodem 17 2 (by decide)) r (pr.trans (by decide)) trivial
   let t := sgEnd.res.toState r
   have r27 : r.getReg .x27 = 0xffe7f0#64 :=

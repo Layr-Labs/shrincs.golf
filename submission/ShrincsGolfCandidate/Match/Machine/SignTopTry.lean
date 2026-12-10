@@ -43,7 +43,7 @@ def saltLo (r0 : RVal) (i : Nat) : Word := (rAt r0 i).extractLsb' 0 64
 def saltHi (r0 : RVal) (i : Nat) : Word := ((rAt r0 i).extractLsb' 64 33).setWidth 64
 
 /-- `sg_prep_msg` helper (12 words at idx 123). -/
-theorem prep_msg_run (s : MachineState) (hpc : s.pc = mP 123) (d : Word) (h5 : s.getReg .x5 = d) (msg : Message) (h : MsgInMem s msg) :
+theorem prep_msg_run (s : MachineState) (hpc : s.pc = mP 123) (d : Word) (h5 : s.getReg .x5 = d) (msg : Message) (h : MessageAt s msg) :
     ∃ t, Steps signImage s 12 12 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 0x1000#64 ∧
       t.getMem 0x1000#64 = d ∧ (∀ i < 4, t.getMem (BitVec.ofNat 64 (0x1018 + 8 * i)) = msg.extractLsb' (64 * i) 64) ∧
       t.getMem 0x1038#64 = 0#64 ∧ RegsPreserved [.x6, .x10] s t ∧ MemEqOutside [(0x1000, 0x1008), (0x1018, 0x1040)] s t := by
@@ -72,7 +72,7 @@ theorem hash_r_ret (s : MachineState) (hpc : s.pc = mP 142) :
   ⟨_, m_steps 142 1 tHashRet (by decide) s hpc trivial, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
 
 /-- `sg_prep_hbuf` (idx 53..54 calling `sg_prep_msg`). -/
-theorem prep_run (s : MachineState) (hpc : s.pc = mP 53) (msg : Message) (h : MsgInMem s msg) : ∃ t, Steps signImage s 14 14 t ∧ t.pc = mP 55 ∧ BufAt t msg ∧
+theorem prep_run (s : MachineState) (hpc : s.pc = mP 53) (msg : Message) (h : MessageAt s msg) : ∃ t, Steps signImage s 14 14 t ∧ t.pc = mP 55 ∧ BufAt t msg ∧
     RegsPreserved [.x1, .x5, .x6, .x10] s t ∧ MemEqOutside [(0x1000, 0x1040)] s t := by
   have s1 := m_steps 53 2 tPrepCall (by decide) s hpc trivial
   have r1 : RegsPreserved [.x1, .x5] s (tPrepCall.res.toState s) := SymState.regsPreserved rfl s _

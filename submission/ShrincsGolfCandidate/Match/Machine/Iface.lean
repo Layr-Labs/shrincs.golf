@@ -22,8 +22,8 @@ def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO → s.getReg .x31 = 0x1000000#64 →
     ∃ t k cyc, k ≤ 65900 ∧ cyc ≤ 65900 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x1120#64
-      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
+      | none => t.pc = 0x10f4#64
+      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0xc08, 0xc18), (0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
 
 /-- The digest in memory as the verify routines read it: `Defs.DigestInMem` without the single nodes, with the middle ranks given as numbers of plain
 words (`CodeW.Dig.plainNo`). -/
@@ -53,7 +53,7 @@ def HtSpec : Prop :=
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 105000 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 103000 1740 ∧
       match r with
-      | none => t.pc = 0x1120#64
-      | some k => t.pc = 0x10f8#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
+      | none => t.pc = 0x10f4#64
+      | some k => t.pc = 0x10cc#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
 end ShrincsGolfCandidate.S2769.Machine

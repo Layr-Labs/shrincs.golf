@@ -117,6 +117,76 @@ theorem houtNodeChain_spec {image : Image} {base : Word}
       (∀ a, t.getMem a = s.getMem a) :=
   houtNodeC1_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
 
+
+/-! ### 1b. `hout_node_c1` of the verifier (11 insns: 10 body + 1 `ret`): its own list, the offset 64 in its three loads -/
+
+private def hnc1VfBlk : List (BitVec 32) := CODE_VF_hout_node_c1.take 10
+shrincs_block hnc1VfSym := symRun {} hnc1VfBlk 0x1000#64 20
+private theorem hnc1VfIndep : allPcIndep hnc1VfBlk = true := rfl
+private theorem hnc1VfPres : regFilePreserved houtNodeC1Clob hnc1VfSym.res.st.regs = true := rfl
+private theorem hnc1VfMemNil : hnc1VfSym.res.st.mem = [] := rfl
+
+theorem houtNodeC1Vf_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_VF_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
+    (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256)
+    (ha3 : s.getReg .x13 = BitVec.ofNat 64 H)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    let nd : Node := BitVec.ofNat 129
+      ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
+    ∃ t : MachineState,
+      Steps image s 11 14 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 nd ∧
+      t.getReg .x11 = nodeLo1 nd ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit nd) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  intro nd
+  have hsub : CodeAt image base hnc1VfBlk := by
+    simpa [hnc1VfBlk] using CodeAt.sub hcode 0 10 (by decide)
+  have hobl : hnc1VfSym.res.obligs s := by simp [Result.obligs, hnc1VfSym.res, Oblig.all]
+  have hst := symRun_reloc hnc1VfSym hnc1VfIndep hsub s hpc hobl
+  set u := hnc1VfSym.res.st.toState s (hnc1VfSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 10) := by
+    simp only [hu, SymState.toState_pc, hnc1VfSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hret := Steps.of_ret hcode 10 rfl u hupc
+  have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnc1VfPres s _
+  obtain ⟨hp0, hp1, hp2⟩ := node_c1_parts ans H hH0 hH256
+  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · rw [MachineState.getReg_setPC]
+    simp only [hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get, E.eval, Addr.eval]
+    exact (show s.getMem 4160#64 = ans.extractLsb' 0 64 from hm0).trans hp0.symm
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get,
+      E.eval, BinOp.eval]
+    change (((s.getMem (ADDR_HOUT + 8#64) <<< 7) >>> 7) |||
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x13)) <<< 57)) = _
+    rw [hm8, hm16, ha3, hp1]
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get,
+      E.eval, BinOp.eval]
+    change (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x13)) >>> 7 = _
+    rw [hm16, ha3, hp2]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnc1VfMemNil s _ a
+
+theorem houtNodeChainVf_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_VF_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 136#64)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    ∃ t : MachineState,
+      Steps image s 11 14 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 (chainNodeOf ans) ∧
+      t.getReg .x11 = nodeLo1 (chainNodeOf ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) :=
+  houtNodeC1Vf_spec hcode s hpc ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
+
 /-! ### 2. `hout_nodem` (13 insns: 12 body + 1 `ret`) -/
 
 private def hnmBlk : List (BitVec 32) := CODE_hout_nodem.take 11

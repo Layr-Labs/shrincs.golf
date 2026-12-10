@@ -18,11 +18,20 @@ theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by 
 theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 
 theorem kg_leb_data : KgDec.LebAt (RodInit.dataSt 0xffff10 kgData) := by
+  have extra : ∀ j < 8,
+      (RodInit.dataSt 0xffff10 kgData).getByte (BitVec.ofNat 64 (0xffff10 + (225 + j))) = 0#8 := by
+    decide +kernel
   intro i hi
-  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xffff10) kgData (by decide)
-    (by rw [KgDec.kg_len]; decide) i (by rw [KgDec.kg_len]; omega)
-  rw [bv_ofNat_add] at h
-  rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [KgDec.kg_len]; omega), Option.getD_some]
+  by_cases small : i < 225
+  · have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xffff10) kgData (by decide)
+      (by rw [KgDec.kg_len]; decide) i (by rw [KgDec.kg_len]; exact small)
+    rw [bv_ofNat_add] at h
+    rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [KgDec.kg_len]; exact small), Option.getD_some]
+  · have h := extra (i - 225) (by omega)
+    rw [show 225 + (i - 225) = i by omega] at h
+    have default : kgData[i]? = none := List.getElem?_eq_none_iff.mpr (by rw [KgDec.kg_len]; omega)
+    rw [h, List.getD_eq_getElem?_getD, default]
+    rfl
 
 private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec 8)) (r : Reg) :
     (s.writeBytesAsWords base bs).getReg r = s.getReg r := by
@@ -58,7 +67,7 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
   · intro i hi
     have ha : (BitVec.ofNat 64 (0x4ffc0 + 8 * i)).toNat = 0x4ffc0 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by omega)), hd,
-      RodInit.load_ne _ 0xffff10 233 _ _ KgDec.kg_len (by decide) (.inl (by omega))]
+      RodInit.load_ne _ 0xffff10 225 _ _ KgDec.kg_len (by decide) (.inl (by omega))]
     rfl
 
 /-- [zK] The start-up decoder and `mv a5, sp`, from `0x1000` to `0x1044`: `sp = a5 = KG_SP69`, the table there, `a1 = 0`. -/

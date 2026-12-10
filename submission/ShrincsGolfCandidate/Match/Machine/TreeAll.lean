@@ -85,7 +85,7 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : Tr
   htTree_specC hT hP hX (cl := callerClob) (by decide) (by decide) (MsSpec3.specC hMs)
 
 /-- The keygen `ht_tree`, which saves and restores `ra` only. -/
-theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreeProK image E) (hX : TreeEpiK image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAllK) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
+theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreeProK image E) (hX : TreeEpiK image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAllK) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search true) :
     HtTreeSpecK image E.tree_in := by
   intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega

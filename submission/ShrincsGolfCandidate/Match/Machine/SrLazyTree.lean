@@ -449,12 +449,12 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
   · rw [if_pos hlt]
     rw [if_neg (by omega)] at p2
     simp only [tipP, bind_assoc, pure_bind, f4]
-    have hs0 := hb.search.body
+    have hs0 := hb.search.sub 14 53 (by decide)
     obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 14) hs0 48 384 0x508000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
     have k3 : ∀ r, r ≠ .x1 → t3.getReg r = t2.getReg r := fun r hr => K3 r (by simpa using hr)
     have E3 : Env T t3 := Env.keepZ E2 (K3.mono (by decide)) M3
     have H := htip_spec hb hT t3 p3 E3 f1 f2 ((Nat.log2_lt (by omega)).mpr (by omega)) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2) (f5 _ hlt)
-    refine (Amt.steps (k1 := 6) (K := 56) ((a1.trans a2).trans a3) (by omega) (by omega) (Amt.bind H le_rfl ?_)).mono (by simp only [most, have', cJ]; omega) (fun _ _ _ _ _ h => h)
+    refine (Amt.steps (k1 := 6) (K := 57) ((a1.trans a2).trans a3) (by omega) (by omega) (Amt.bind H le_rfl ?_)).mono (by simp only [most, have', cJ]; omega) (fun _ _ _ _ _ h => h)
     rintro u a κ m hκ ⟨rfl, h1, h2, h3, h4, h5, h6⟩
     have kr : ∀ r, r ∉ hCl → r ≠ .x1 → u.getReg r = t2.getReg r := fun r hr h1 => (h5 r hr).trans (k3 r h1)
     have hF' := hT.F

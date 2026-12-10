@@ -30,8 +30,9 @@ theorem constAt_of {s : MachineState} (hro : RodataAt s) : CodeW.Dig.M.ConstAt s
     (g 3 (by decide)).trans (v 3 (by decide)), (g 4 (by decide)).trans (v 4 (by decide)), (g 5 (by decide)).trans (v 5 (by decide)),
     (g 6 (by decide)).trans (v 6 (by decide)), (g 7 (by decide)).trans (v 7 (by decide))⟩
 
-/-- The table of the decoder is in place at the start of the verifier. -/
+/-- The table words of the decoder match `mtBytes`. -/
 theorem mt_words : ∀ i < 32, bytesToWordLE ((mtBytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.tabWord i) := by decide +kernel
+
 /-- `check_hmsg` decides `dgOK` and gives the carry and the leaves of layers 3 and 2. -/
 theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_check_hmsg) (s : MachineState) (hpc : s.pc = b)
     (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
@@ -59,16 +60,7 @@ theorem unrankCw_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_unran
     (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
     ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) := by
-  obtain ⟨t, n, cyc, hn, hcyc, st, rt, fd, -⟩ := Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2
-  exact ⟨t, n, cyc, hn, hcyc, st, rt, fd⟩
-
-/-- `unrank_cw` does not write `a2`: it still holds the address of the digits on return. -/
-theorem unrankCw_spec12 {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (r k : Nat)
-    (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
-    (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
-    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) ∧
-      t.getReg .x12 = ADDR_BGS_DIGS :=
-  Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2
+  exact Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2
 
 
 theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestInMem s (goodEquiv60 gd)) : DigMem s gd where

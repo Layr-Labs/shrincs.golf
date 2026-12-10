@@ -159,23 +159,27 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 abbrev PV (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 76)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
 
 shrincs_block v0 := symRun {} ((CODE_vf_start.drop 0).take 1) (PV 0) 40
-shrincs_block v2 := symRun {} ((CODE_vf_start.drop 1).take 20) (PV 1) 40
-shrincs_block v25 := symRun {} ((CODE_vf_start.drop 21).take 1) (PV 21) 40
-shrincs_block v26 := symRun {} ((CODE_vf_start.drop 22).take 1) (PV 22) 40
-shrincs_block v27 := symRun {} ((CODE_vf_start.drop 23).take 2) (PV 23) 40
-shrincs_block v29 := symRun {} ((CODE_vf_start.drop 25).take 19) (PV 25) 40
-shrincs_block v50 := symRun {} ((CODE_vf_start.drop 44).take 8) (PV 44) 40
-shrincs_block v61 := symRun {} ((CODE_vf_start.drop 62).take 1) (PV 62) 40
-shrincs_block v62 := symRun {} ((CODE_vf_start.drop 52).take 5) (PV 52) 40
-shrincs_block v73 := symRun {} ((CODE_vf_start.drop 57).take 5) (PV 57) 40
-shrincs_block v86 := symRun {} ((CODE_vf_start.drop 63).take 4) (PV 63) 40
-shrincs_block v91 := symRun {} ((CODE_vf_start.drop 67).take 3) (PV 67) 40
-shrincs_block v94 := symRun {} ((CODE_vf_start.drop 70).take 3) (PV 70) 40
-shrincs_block v97 := symRun {} ((CODE_vf_start.drop 73).take 3) (PV 73) 40
+shrincs_block v1 := symRun {} ((CODE_vf_start.drop 1).take 1) (PV 1) 40
+shrincs_block v2 := symRun {} ((CODE_vf_start.drop 2).take 23) (PV 2) 40
+shrincs_block v25 := symRun {} ((CODE_vf_start.drop 25).take 1) (PV 25) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop 26).take 1) (PV 26) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop 27).take 2) (PV 27) 40
+shrincs_block v29 := symRun {} ((CODE_vf_start.drop 29).take 21) (PV 29) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop 50).take 10) (PV 50) 40
+shrincs_block v60 := symRun {} ((CODE_vf_start.drop 60).take 1) (PV 60) 40
+shrincs_block v61 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop 62).take 11) (PV 62) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop 73).take 5) (PV 73) 40
+shrincs_block v78 := symRun {} ((CODE_vf_start.drop 78).take 7) (PV 78) 40
+shrincs_block v85 := symRun {} ((CODE_vf_start.drop 85).take 1) (PV 85) 40
+shrincs_block v86 := symRun {} ((CODE_vf_start.drop 86).take 5) (PV 86) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop 91).take 3) (PV 91) 40
+shrincs_block v94 := symRun {} ((CODE_vf_start.drop 94).take 3) (PV 94) 40
+shrincs_block v97 := symRun {} ((CODE_vf_start.drop 97).take 3) (PV 97) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

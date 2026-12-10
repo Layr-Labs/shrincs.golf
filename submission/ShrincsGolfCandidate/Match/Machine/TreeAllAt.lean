@@ -68,15 +68,15 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 25 18 (by decide +kernel)
     exact h),
-  ⟨0x664010ef#32, _, codeAt_SG_ht_leaf.piece 43 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x650010ef#32, _, codeAt_SG_ht_leaf.piece 43 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 44 10 (by decide +kernel)
     exact h),
-  ⟨0x638010ef#32, _, codeAt_SG_ht_leaf.piece 54 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x624010ef#32, _, codeAt_SG_ht_leaf.piece 54 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 55 5 (by decide +kernel)
     exact h),
-  ⟨0x620010ef#32, _, codeAt_SG_ht_leaf.piece 60 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x60c010ef#32, _, codeAt_SG_ht_leaf.piece 60 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 61 11 (by decide +kernel)
     exact h),

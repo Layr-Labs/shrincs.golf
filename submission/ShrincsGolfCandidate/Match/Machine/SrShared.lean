@@ -66,8 +66,8 @@ structure SrAt (image : Image) (b : Word) : Prop where
   pair : CodeAt image (ad b 573) CODE_ms_pair
   next : CodeAt image (ad b 583) CODE_ms_next_pair
   read : CodeAt image (ad b 601) CODE_ms_read
-  hout : CodeAt image (ad b 643) CODE_hout_nodem
-  merge : CodeAt image (ad b 656) CODE_hash_merge_m
+  hout : CodeAt image (ad b 631) CODE_hout_nodem
+  merge : CodeAt image (ad b 644) CODE_hash_merge_m
 
 /-! ### The numbers of one call -/
 

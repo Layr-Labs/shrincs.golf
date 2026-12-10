@@ -241,7 +241,7 @@ theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
 /-- **Both images**, from the bound for few-time positions. -/
 theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search :=
   MsSpecC.spec3 (ms_core (fk := id) (cl := callerClob) srAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign (by decide)) h40)
-/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s3 … s9`. -/
-theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_PC_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
+/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s0 … s11`. -/
+theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_EN_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

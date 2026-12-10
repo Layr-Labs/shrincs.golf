@@ -30,7 +30,7 @@ def saveR (sv L : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (sv, sv + 32 *
 
 /-- Before chain `i`: `s` is the state at the entry of `ht_leaf`, `xs` the chains that are done. -/
 structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : List (Node × Node)) (t : MachineState) : Prop where
-  pc : t.pc = T.ht_leaf + if i < htL l then 0x6c#64 else 0x140#64
+  pc : t.pc = T.ht_leaf + if i < htL l then 0x68#64 else 0x134#64
   regs : LeafRegs t F l tree lf sv cb i
   len : xs.length = i
   hi : t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (xs.map Prod.fst))
@@ -88,7 +88,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
   refine (SimRun.then_steps_var (M := 10) run ?_).conseq (by omega) (fun _ _ _ h _ => h)
   rintro u y c ⟨p1, n1, r1, m1, o1, oP, c1⟩ _
   obtain ⟨v, st, p2, r2, m2, x27, x24, g0, g1⟩ := lfH_spec hT u p1 (I.regs.keep r1) hi hL2
-  refine ⟨10, 10, v, le_rfl, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
+  refine ⟨9, 9, v, by decide, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
   have R := I.regs.keep r1
   have k : ∀ r, r ∉ [Reg.x5, .x6, .x24, .x27] → v.getReg r = u.getReg r := r2
   -- memory seen from `t`

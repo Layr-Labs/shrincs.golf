@@ -1,11 +1,11 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-import ShrincsGolfCandidate.Match.Machine.KgPrefix
+import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 
 /-!
 # [zK] Start-up decoder of the keygen image (`kg_rodec`)
 
 `keygenImage` carries `kgData` (250 bytes) instead of the 768-byte table: a stream for the 96 dwords of `kroWords`.
-The stored stream starts at `0xffff10`. The entry code restores the first sixteen bytes and sets `sp` to `0xffff00`. `kg_rodec` sits at `0x1c1c`, decodes the stream in place to `0xfffd00`, sets `sp` there and jumps back to the second instruction of `kg_start`.
+The stream is the data section: it starts at `dataBase = 0xffff00`, the first `sp`. `kg_rodec` is the first code of the image: it decodes the stream in place to `0xfffd00`, sets `sp` there and falls through to the program.
 Each word is stored as big-endian base-128 groups. The last byte has its high bit set and is read as
 a signed byte. The decoder adds 129 to the accumulator. When the last byte's low nibble is
 zero, it drops the accumulator's four low bits and shifts the remaining bits left by seven.
@@ -25,17 +25,6 @@ theorem kg_len : kgData.length = 250 := by decide +kernel
 
 /-- The stream at `dataBase`. -/
 def LebAt (s : MachineState) : Prop := ∀ i < 250, s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8
-
-def PackedAt (s : MachineState) : Prop :=
-  (∀ i < 228, s.getByte (BitVec.ofNat 64 (0xffff10 + i)) = kgData.getD (16 + i) 0#8) ∧
-    s.getMem 0xffff38#64 = 0xdf74398080808080#64 ∧ s.getMem 0xfffff0#64 = 0x80808048#64
-
-theorem PackedAt.of_getMem_eq {s t : MachineState} (h : PackedAt s)
-    (heq : ∀ a : Word, 0xffff10 ≤ a.toNat → t.getMem a = s.getMem a) : PackedAt t := by
-  refine ⟨?_, (heq _ (by decide)).trans h.2.1, (heq _ (by decide)).trans h.2.2⟩
-  intro i hi
-  rw [← h.1 i hi]; unfold MachineState.getByte; rw [heq]
-  rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
 
 theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s) (heq : ∀ a : Word, 0xffff00 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by
   intro i hi
@@ -476,113 +465,23 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
       hregX (by decide) (by decide)
 
 
-/-! ### Decoder entry and return jump -/
+/-! ### Decoder exit -/
 
-shrincs_block kgEntry := symRun {} ((CODE_kg_start.drop 0).take 1) 0x1000#64 2
-shrincs_block kgExit := symRun {} ((CODE_kg_rodec.drop 16).take 2) 0x1c5c#64 3
+shrincs_block kgExit := symRun {} ((CODE_kg_start.drop 16).take 1) 0x1040#64 2
 
-theorem codeAt_rodec : CodeAt keygenImage 0x1c1c#64 rodecCode :=
-  CodeAt.sub codeAt_KG_kg_rodec 0 16 (by decide)
+theorem codeAt_rodec : CodeAt keygenImage 0x1000#64 rodecCode :=
+  CodeAt.sub codeAt_KG_kg_start 0 16 (by decide)
 
-private theorem prefix0 : ∀ i < 8, extractByte 0x8e03aa959b9b0388#64 i = kgData.getD i 0#8 := by decide +kernel
-private theorem prefix8 : ∀ i < 8, extractByte 0x0719e4634fa63003#64 i = kgData.getD (8 + i) 0#8 := by decide +kernel
-
-private theorem prefixBytes (s : MachineState) (h0 : s.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64)
-    (h8 : s.getMem 0xffff08#64 = 0x0719e4634fa63003#64) (i : Nat) (hi : i < 16) :
-    s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8 := by
-  by_cases h : i < 8
-  · have hb := getByte_aligned_eq s 0xffff00#64 (by decide) 0 i h (by change 0xffff00 + 8 * 0 + i < 2^64; omega)
-    rw [show (0xffff00#64 : Word).toNat + (8 * 0 + i) = 0xffff00 + i by
-      change 0xffff00 + (0 + i) = 0xffff00 + i; omega,
-      show (0xffff00#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0xffff00#64 by decide, h0] at hb
-    exact hb.trans (prefix0 i h)
-  · have hb := getByte_aligned_eq s 0xffff00#64 (by decide) 1 (i - 8) (by omega)
-      (by change 0xffff00 + 8 * 1 + (i - 8) < 2^64; omega)
-    rw [show (0xffff00#64 : Word).toNat + (8 * 1 + (i - 8)) = 0xffff00 + i by
-      change 0xffff00 + (8 + (i - 8)) = 0xffff00 + i; omega] at hb
-    change s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = extractByte (s.getMem 0xffff08#64) (i - 8) at hb
-    rw [h8] at hb
-    exact hb.trans ((prefix8 (i-8) (by omega)).trans (by rw [show 8 + (i - 8) = i by omega]))
-
-private theorem tail0 : ∀ j < 8, extractByte 0x8080808080808048#64 j = kgData.getD (240 + j) 0#8 := by decide +kernel
-private theorem tail8 : ∀ j < 2, extractByte 0x80808080#64 j = kgData.getD (248 + j) 0#8 := by decide +kernel
-
-private theorem repairedBytes (s : MachineState) (h0 : s.getMem 0xfffff0#64 = 0x8080808080808048#64)
-    (h8 : s.getMem 0xfffff8#64 = 0x80808080#64) (i : Nat) (lo : 240 ≤ i) (hi : i < 250) :
-    s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8 := by
-  by_cases early : i < 248
-  · let j := i - 240
-    have hj : j < 8 := by dsimp [j]; omega
-    have hb := getByte_aligned_eq s 0xfffff0#64 (by decide) 0 j hj
-      (by change 0xfffff0 + 8 * 0 + j < 2^64; omega)
-    rw [show (0xfffff0#64 : Word).toNat + (8 * 0 + j) = 0xffff00 + i by
-      change 0xfffff0 + (0 + j) = 0xffff00 + i; dsimp [j]; omega,
-      show (0xfffff0#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0xfffff0#64 by decide, h0] at hb
-    exact hb.trans ((tail0 j hj).trans (by rw [show 240 + j = i by dsimp [j]; omega]))
-  · let j := i - 248
-    have hj : j < 2 := by dsimp [j]; omega
-    have hb := getByte_aligned_eq s 0xfffff8#64 (by decide) 0 j (by omega)
-      (by change 0xfffff8 + 8 * 0 + j < 2^64; omega)
-    rw [show (0xfffff8#64 : Word).toNat + (8 * 0 + j) = 0xffff00 + i by
-      change 0xfffff8 + (0 + j) = 0xffff00 + i; dsimp [j]; omega,
-      show (0xfffff8#64 : Word) + BitVec.ofNat 64 (8 * 0) = 0xfffff8#64 by decide, h8] at hb
-    exact hb.trans ((tail8 j hj).trans (by rw [show 248 + j = i by dsimp [j]; omega]))
-
-private theorem readRestored {s t : MachineState} (packed : PackedAt s)
-    (frame : ∀ a : Word, a ≠ 0xffff00#64 → a ≠ 0xffff08#64 → a ≠ 0xfffff0#64 → a ≠ 0xfffff8#64 → t.getMem a = s.getMem a)
-    (h0 : t.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64)
-    (h8 : t.getMem 0xffff08#64 = 0x0719e4634fa63003#64)
-    (hl : t.getMem 0xfffff0#64 = 0x8080808080808048#64)
-    (hs : t.getMem 0xfffff8#64 = 0x80808080#64) : LebAt t := by
-  intro i hi
-  by_cases early : i < 16
-  · exact prefixBytes t h0 h8 i early
-  · by_cases middle : i < 240
-    · let a : Word := BitVec.ofNat 64 (0xffff00 + i)
-      have ha : 0xffff10 ≤ (alignToDword a).toNat ∧ (alignToDword a).toNat < 0xfffff0 := by
-        dsimp [a]
-        rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
-      have keep : t.getByte a = s.getByte a := by
-        unfold MachineState.getByte
-        rw [frame _ (by intro e; rw [e] at ha; revert ha; decide)
-          (by intro e; rw [e] at ha; revert ha; decide) (by intro e; rw [e] at ha; revert ha; decide) (by intro e; rw [e] at ha; revert ha; decide)]
-      change t.getByte a = _
-      rw [keep, show a = BitVec.ofNat 64 (0xffff10 + (i - 16)) by dsimp [a]; congr 1; omega,
-        packed.1 (i - 16) (by omega), show 16 + (i - 16) = i by omega]
-    · exact repairedBytes t hl hs i (by omega) hi
-
-theorem kg_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xffff10#64) (hleb : PackedAt s) :
-    ∃ t, Steps keygenImage s 2026 2026 t ∧ t.pc = 0x1004#64 ∧
-      t.getReg .x2 = 0xfffd00#64 ∧ t.getReg .x15 = 0xfffd00#64 ∧
+theorem kg_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xffff00#64) (hleb : LebAt s) :
+    ∃ t, Steps keygenImage s 2005 2005 t ∧ t.pc = 0x1044#64 ∧
+      t.getReg .x2 = 0xfffd00#64 ∧ t.getReg .x15 = 0xfffd00#64 ∧ t.getReg .x11 = s.getReg .x11 ∧
       (∀ k < 96, t.getMem (BitVec.ofNat 64 (0xfffd00 + 8 * k)) = kroWords.getD k 0) ∧
       (∀ a : Word, (a.toNat < 0xfffd00 ∨ 0xfffd00 + 8 * 96 ≤ a.toNat) → t.getMem a = s.getMem a) := by
-  have hj := symRun_sound kgEntry (CodeAt.sub codeAt_KG_kg_start 0 1 (by decide)) s hpc trivial
-  let v := kgEntry.res.toState s
-  have hp : v.pc = 0x1ab4#64 := rfl
-  have hfirst : CodeAt keygenImage 0x1ab4#64 KgPrefix.firstCode := codeAt_KG_kg_prefix
-  have hsecond : CodeAt keygenImage 0x1c64#64 KgPrefix.secondCode := CodeAt.sub codeAt_KG_kg_rodec 18 3 (by decide)
-  obtain ⟨w, hw, wp, ws, wf, h0, h8⟩ := KgPrefix.restore hfirst hsecond v hp hsp
-  have hthird : CodeAt keygenImage 0x1088#64 KgPrefix.tailCode := codeAt_KG_kg_patch_tail
-  have vh : PackedAt v := hleb
-  have wsrc := (wf 0xffff38#64 (by decide) (by decide)).trans vh.2.1
-  have wlo := (wf 0xfffff0#64 (by decide) (by decide)).trans vh.2.2
-  obtain ⟨z, hz, zp, zs, zf, zl, zh⟩ := KgPrefix.restoreTail hthird w wp ws wsrc wlo
-  have zframe (a : Word) (n0 : a ≠ 0xffff00#64) (n8 : a ≠ 0xffff08#64)
-      (nl : a ≠ 0xfffff0#64) (nh : a ≠ 0xfffff8#64) : z.getMem a = v.getMem a :=
-    (zf a nl nh).trans (wf a n0 n8)
-  have z0 := (zf 0xffff00#64 (by decide) (by decide)).trans h0
-  have z8 := (zf 0xffff08#64 (by decide) (by decide)).trans h8
-  obtain ⟨u, h, p, r2, ro, m, _⟩ := rd_run codeAt_rodec z zp zs (readRestored vh zframe z0 z8 zl zh)
-  have he := symRun_sound kgExit (CodeAt.sub codeAt_KG_kg_rodec 16 2 (by decide)) u p trivial
-  let t := kgExit.res.toState u
-  have t2 : t.getReg .x2 = 0xfffd00#64 := r2
-  have t15 : t.getReg .x15 = 0xfffd00#64 := r2
-  refine ⟨t, (((hj.trans hw).trans hz).trans h).trans he, rfl, t2, t15, ro, fun a ha => ?_⟩
-  change u.getMem a = s.getMem a
-  exact (m a ha).trans ((zframe a
-    (by intro e; rw [e] at ha; revert ha; decide)
-    (by intro e; rw [e] at ha; revert ha; decide)
-    (by intro e; rw [e] at ha; revert ha; decide)
-    (by intro e; rw [e] at ha; revert ha; decide)).trans rfl)
+  obtain ⟨u, h, p, r2, ro, m, rp⟩ := rd_run codeAt_rodec s hpc hsp hleb
+  have he := symRun_sound kgExit (CodeAt.sub codeAt_KG_kg_start 16 1 (by decide)) u p trivial
+  have t2 : (kgExit.res.toState u).getReg .x2 = 0xfffd00#64 := r2
+  have t15 : (kgExit.res.toState u).getReg .x15 = 0xfffd00#64 := r2
+  have t11 : (kgExit.res.toState u).getReg .x11 = s.getReg .x11 := rp .x11 (by decide)
+  exact ⟨_, h.trans he, rfl, t2, t15, t11, ro, fun a ha => m a ha⟩
 
 end ShrincsGolfCandidate.S2769.Machine.KgDec

@@ -42,7 +42,7 @@ theorem ofN {x k : Nat} : BitVec.ofNat 64 x + BitVec.ofNat 64 k = BitVec.ofNat 6
 def hCl : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
 /-- The common tail: call `hash_merge_m`, call `hout_nodem`, return to the saved address. `p`: instruction of the first call. -/
-theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 656)) (c2 : CallAt image (ad b (p + 1)) (ad b 643))
+theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 655)) (c2 : CallAt image (ad b (p + 1)) (ad b 643))
     (hc : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 2)) (s : MachineState) (hpc : s.pc = ad b p) {ra : Word} (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F)
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
     (hx : s.getReg .x12 = nodeLo0 x ∧ s.getReg .x13 = nodeLo1 x ∧ s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit x))
@@ -143,7 +143,7 @@ theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : 
   have p2 : z = ad b 392 := hz.symm.trans ((bv_reloc_off (ad b 381) _ 0x1028#64 44#64 rfl).trans (adad b 381 11))
   have k2 : RegsPreserved hCl t1 (hJ.res.st.toState t1 z) := SymState.regsPreserved (st := hJ.res.st) rfl t1 z
   have m2 := SymState.memEq_of_nil (st := hJ.res.st) rfl t1 z
-  have H := tail_spec hb hT (p := 392) (callAt hb.hjoin 11 656 0x420000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 643 0x3e8000ef#32 _ rfl rfl (by decide) (by decide))
+  have H := tail_spec hb hT (p := 392) (callAt hb.hjoin 11 655 0x41c000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 643 0x3e8000ef#32 _ rfl rfl (by decide) (by decide))
     (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) (hJ.res.st.toState t1 z) p2 ((k2 _ (by decide)).trans ((k1 _).trans hE.sp)) ((m2 _).trans v1)
     (q := q) (x := x) (y := y) (by
       simp only [SymState.toState_getReg, hJ.res, RegFile.get, E.eval, BinOp.eval, x8, x9, x18, e1, tabw, BitVec.add_zero]
@@ -245,7 +245,7 @@ theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s
       · rw [if_pos rfl, BitVec.add_zero]; exact V.1
       · simp only [SymState.toState_getReg, hV.res, RegFile.get, E.eval, BinOp.eval, y8, y20, V.2]; rfl
   have g : ∀ r, r ∉ [Reg.x6, .x10, .x11] → t3.getReg r = t2.getReg r := k3
-  have H := tail_spec hb hT (p := 416) (callAt hb.htip 20 656 0x3c0000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.htip 21 643 0x388000ef#32 _ rfl rfl (by decide) (by decide))
+  have H := tail_spec hb hT (p := 416) (callAt hb.htip 20 655 0x3bc000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.htip 21 643 0x388000ef#32 _ rfl rfl (by decide) (by decide))
     (by have := CodeAt.sub hb.htip 22 2 (by decide); rwa [adad, show (CODE_ms_htip.drop 22).take 2 = (CODE_ms_hjoin.drop 13).take 2 from rfl] at this) t3 p3
     ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.sp))) ((m3 _).trans ((m2 _).trans v1)) (q := q) (by rw [h10, h11]; exact hq)
     (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact X) (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact Y)

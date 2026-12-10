@@ -38,6 +38,24 @@ theorem callS {code : List (BitVec 32)} {off : BitVec 21} {w : BitVec 32} {i : N
     have : r ≠ .x1 := by simpa using hr
     cases r <;> first | rfl | exact absurd rfl this
 
+/-- `callS` for a call in the body of `ms_search`. -/
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SearchAt.callS {off : BitVec 21} {w : BitVec 32} {i : Nat} (hc : SearchAt image b) (hw : CODE_ms_search[i]? = some w)
+    (hd : decodeInstruction w = some (.base (.JAL .x1 off))) (s : MachineState) (hpc : s.pc = ad b i) (hi : 14 ≤ i ∧ i + 1 ≤ 346 := by decide) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = ad b i + signExtend21 off ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have h0 : ((CODE_ms_search.drop i).take 1)[0]? = some w := by
+    rw [List.getElem?_take, if_pos (by decide), List.getElem?_drop]; exact hw
+  obtain ⟨t, h1, h2, h3, h4⟩ := _root_.ShrincsGolfCandidate.S2769.Machine.Sr.callS (b := ad b i) (i := 0) (hc.sub i 1 hi) h0 hd s (hpc.trans (BitVec.add_zero _).symm)
+  refine ⟨t, h1, ?_, ?_, h4⟩
+  · rw [h2]; exact congrArg (· + signExtend21 off) (BitVec.add_zero _)
+  · rw [h3]; exact adAdd b i 1
+
+/-- `adEven` from the body of `ms_search`. -/
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SearchAt.even (hc : SearchAt image b) (i : Nat) : ad b i &&& ~~~1#64 = ad b i :=
+  S2795.Machine.MemPreds.bv_and_not_one_of_even (by
+    have h4 : (ad b 14).toNat % 4 = 0 := hc.body.2.1
+    rw [ad, BitVec.toNat_add, BitVec.toNat_ofNat] at h4
+    rw [ad, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
+
 /-! ### `ms_base` -/
 
 theorem log2_lt {T : Tab} (h : TabOK T) {i : Nat} (hi : T.Nd i) : i.log2 < 10 := by

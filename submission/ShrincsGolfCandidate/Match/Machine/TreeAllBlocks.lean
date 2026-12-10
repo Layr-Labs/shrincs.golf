@@ -15,9 +15,9 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
-def trA : List (BitVec 32) := (treeC0.drop 20).take 2
-def trB : List (BitVec 32) := (treeC0.drop 22).take 5
-def trC : List (BitVec 32) := (treeC0.drop 27).take 5
+def trA : List (BitVec 32) := ((treeC0.drop 12).drop 8).take 2
+def trB : List (BitVec 32) := ((treeC0.drop 12).drop 10).take 5
+def trC : List (BitVec 32) := ((treeC0.drop 12).drop 15).take 5
 def trD : List (BitVec 32) := (treeC1.drop 0).take 1
 def trE : List (BitVec 32) := (treeC1.drop 1).take 6
 def trF : List (BitVec 32) := (treeC1.drop 7).take 2
@@ -89,7 +89,7 @@ include hT
 
 theorem trA_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x50#64) (h : TreeRegs s F l tree H M pr op i) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = T.ht_tree + (if i % 4 = 0 then 0x58#64 else 0x84#64) ∧ RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, symRun_reloc trASym rfl (piece (off' := 0x50#64) hT.ht_tree_s0 20 2 (by decide) rfl) s hpc (by simp [Result.obligs, trASym.res, Oblig.all]),
+  refine ⟨_, symRun_reloc trASym rfl (piece (off' := 0x50#64) hT.ht_tree_s0 8 2 (by decide) rfl) s hpc (by simp [Result.obligs, trASym.res, Oblig.all]),
     ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   simp only [SymState.toState_pc, trASym.res, E.eval, CmpOp.eval, BinOp.eval, h.r22, and3_ofNat]
   by_cases h0 : i % 4 = 0
@@ -102,7 +102,7 @@ theorem trB_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x58#64) (h : Tree
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x12 = BitVec.ofNat 64 (i / 4) ∧ t.getReg .x23 = ADDR_COEF_B := by
   have e : (BitVec.ofNat 64 i >>> ((2#64 : Word).toNat % 64) : Word) = BitVec.ofNat 64 (i / 4) := shr_ofNat i 2 hi
   have hs : (2#64 : Word).toNat % 64 = 2 := rfl
-  refine ⟨_, symRun_reloc trBSym rfl (piece (off' := 0x58#64) hT.ht_tree_s0 22 5 (by decide) rfl) s hpc (by simp [Result.obligs, trBSym.res, Oblig.all]),
+  refine ⟨_, symRun_reloc trBSym rfl (piece (off' := 0x58#64) hT.ht_tree_s0 10 5 (by decide) rfl) s hpc (by simp [Result.obligs, trBSym.res, Oblig.all]),
     ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, rfl⟩
   · simp only [SymState.toState_pc, trBSym.res, E.eval, CmpOp.eval, BinOp.eval, h.r22, h.r19, e]
     rw [hs]
@@ -117,7 +117,7 @@ theorem trC_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x6c#64) (h : Tree
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧ t.getReg .x13 = BitVec.ofNat 64 (htN l) ∧
       t.getReg .x14 = ADDR_COEF_A ∧ t.getReg .x23 = ADDR_COEF_A := by
   unfold MEMORY_BYTES at hMhi
-  refine ⟨_, symRun_reloc trCSym rfl (piece (off' := 0x6c#64) hT.ht_tree_s0 27 5 (by decide) rfl) s hpc ?_,
+  refine ⟨_, symRun_reloc trCSym rfl (piece (off' := 0x6c#64) hT.ht_tree_s0 15 5 (by decide) rfl) s hpc ?_,
     bv_reloc_off _ _ _ _ (by simp [trCSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, h.r8, h.r9, ?_, ?_, ?_⟩
   · simp only [Result.obligs, trCSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r21]
     oblw

@@ -49,11 +49,11 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   simp only [MS_TAB_END] at hFs
   obtain ⟨Y, hY⟩ : ∃ Y, Y = PC * mTop l := ⟨_, rfl⟩
   rw [← hY]
-  obtain ⟨t1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
+  obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT treeP_SG s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
   have I1 : LeavesInv F l tree H M pr op (some opn) s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeU
-  refine steps_run (m := nGrps l * 188173 + (4 + (msCyc l + Y + (mTop l + (htShape l).hard) + 14))) a1 ?_ (by unfold trCyc trBl; omega)
+  refine steps_run (m := nGrps l * 188173 + (4 + (msCyc l + Y + (mTop l + (htShape l).hard) + 15))) a1 ?_ (by unfold trCyc trBl; omega)
   refine VfCommonHelpers.SimRun.bind_flat (leaves_run hT C t1 I1 p1) ?_
   rintro t2 xs c2 ⟨p2, I2, hc2⟩ _
   obtain ⟨t3, a3, p3, r3, m3, x10, x11, x12⟩ := trT_spec hT t2 p2 I2.regs C.F8 C.Fhi
@@ -115,14 +115,14 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
     ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
     ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   simp only [hnds]
-  refine steps_run (m := msCyc l + Y + (mTop l + (htShape l).hard) + 14) (a3.trans a4) ?_ (by omega)
+  refine steps_run (m := msCyc l + Y + (mTop l + (htShape l).hard) + 15) (a3.trans a4) ?_ (by omega)
   have run' := run.map (fun t => (⟨nds, xs.map Prod.snd, t⟩ : TreeU))
   rw [map_eq_bind_pure_comp] at run'
   rw [← hY] at run'
-  refine (SimRun.then_steps_var (M := 14) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
+  refine (SimRun.then_steps_var (M := 15) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
   rintro t5 r c5 ⟨top, ⟨⟨p5, r5, m5⟩, hc5, q5⟩, rfl⟩ _
   rw [hHn, stk, sp4n] at m5
-  obtain ⟨t6, n6, hn6, a6, p6, r6, m6, z2, zs⟩ := trX_spec hT t5 (by rw [p5, ra4, BitVec.add_assoc]; rfl) ((r5 _ (by decide)).trans sp4) C.F8 C.Fhi
+  obtain ⟨t6, k6, hk6, a6, p6, r6, m6, z2, zs⟩ := trX_spec hT treeX_SG t5 (by rw [p5, ra4, BitVec.add_assoc]; rfl) ((r5 _ (by decide)).trans sp4) C.F8 C.Fhi
   -- memory since the end of the leaf loop
   have M6 : MemEqOutside (uMem ++ [(H + 64, H + 64 * tip0 l), (MS_STATE, MS_TAB_END), (F - 192, F)]) t2 t6 := fun b hb => by rw [m6, m5 b hb, M4]
   simp only [uMem, List.cons_append, List.nil_append, ADDR_UB, MS_STATE, MS_TAB_END] at M6 ⊢
@@ -130,7 +130,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
     have h104 : p.2 ≤ 80 := by revert p; decide
     rw [zs p hp, ← m6, M6 _ (by rngs; natw; omega)]
     exact I2.saved p hp
-  refine ⟨n6, n6, t6, hn6, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun c hc => ?_, ?_⟩
+  refine ⟨k6, k6, t6, hk6, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun c hc => ?_, ?_⟩
   · rw [p6, sv (.x1, 0) (by decide)]
   · by_cases h2 : r = .x2
     · rw [h2, z2, hsp]
@@ -139,7 +139,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
       exact sv p hp
     · have h1 : ∀ r ∈ treeAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ treeSave.map Prod.fst := by decide
       have hA : r ∉ treeAll := fun h => (h1 r h).elim hr (fun h => h.elim h2 hs)
-      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨fun h => hr (by rw [h]; decide), h2, hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
+      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, fun h => hr (h ▸ by decide), hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
   · have hb' := hb
     simp only [treeUW, uMem, List.cons_append, List.nil_append, ADDR_UB, MS_STATE, MS_TAB_END, ← hHdef] at hb'
     rngs at hb'

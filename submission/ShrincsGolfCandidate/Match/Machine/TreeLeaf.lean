@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxRecDepth 8000
 
 /-- `ht_leaf`: all chains of one leaf and the leaf hash. With `sv ≠ 0` it also saves the values that the word `ds` opens. -/
-theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : MachineState) (hpc : s.pc = E.ht_leaf)
+theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : MachineState) (hpc : s.pc = E.leaf_in)
     (l tree lf : Nat) (cs ds : List Nat) (cb : Word) (sv : Nat) (hl : l < 4) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs) (hds : ∀ c, ds.getD c 0 < htW l) (hsv : sv = 0 ∨ sv = slotA (1 + htChainOff l) ∧ WDigs s ds (htL l))
     (hsp : StackOK s 160) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -44,9 +44,9 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
     rcases hsv with rfl | ⟨rfl, h⟩
     · exact fun h => absurd rfl h
     · exact fun _ => ⟨by simp only [slotA]; omega, h⟩
-  obtain ⟨t, a1, p1, r1, m1, R1, x24, S1, z1⟩ := TreeT.lfP_spec hT s hpc hx2 (by omega) (by omega) sphi ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  obtain ⟨t, k1, hk1, a1, p1, r1, m1, R1, x24, S1, S2, z1⟩ := TreeT.lfP_spec hT s hpc hx2 (by omega) (by omega) sphi ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have I0 : TreeT.LeafInv E F l tree lf sv cb s 0 [] t := by
-    refine ⟨by rw [p1, if_pos (by omega)], R1, rfl, x24, r1, m1.mono fun a ha => ?_, S1, fun _ h => absurd h (by omega), fun n h1 h2 h3 => z1 n (by omega) h2 h3,
+    refine ⟨by rw [p1, if_pos (by omega)], R1, rfl, x24, r1, m1.mono fun a ha => ?_, S1, S2, fun _ h => absurd h (by omega), fun n h1 h2 h3 => z1 n (by omega) h2 h3,
       fun _ _ h => absurd h (by omega), fun h => absurd h (by omega)⟩
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢
     omega
@@ -69,12 +69,12 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
   -- the absorbing chains
   have e : htLeafM l tree lf cs ds = seqM f1 (foldA l) 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 7 (foldA l) >>= fun ys =>
       hQuery (wireFoldLeaf l tree lf (ys.map Prod.fst)) >>= fun ans => pure (merkleNodeOf ans, (xs ++ ys).map Prod.snd) := rfl
-  have num : foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + (656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) ≤ 38748 ∧
+  have num : foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + (656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) ≤ 38750 ∧
       foldA l * (816 + 2 * 33 + 21 * (htW l - 1)) + (816 + 2 * 185 + 25 * (htW l - 1) + 6 * (816 + 2 * 45 + 25 * (htW l - 1))) ≤ 45200 ∧
       foldA l * (htW l - 1) + (6 + 1) * (htW l - 1) = htL l * (htW l - 1) := by rcases TreeT.layer_cases hl with rfl | rfl | rfl | rfl <;> decide
   obtain ⟨num1, num2, num3⟩ := num
   rw [e]
-  refine TreeT.steps_run (m := foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + ((656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) + 51)) a1 ?_ (by omega)
+  refine TreeT.steps_run (m := foldA l * (656 + 2 * 33 + 19 * (htW l - 1)) + ((656 + 2 * 185 + 23 * (htW l - 1) + 6 * (656 + 2 * 45 + 23 * (htW l - 1))) + 54)) a1 ?_ (by omega)
   refine VfCommonHelpers.SimRun.bind_flat loop1 ?_
   rintro t1 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1

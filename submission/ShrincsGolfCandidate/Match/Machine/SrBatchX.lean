@@ -154,7 +154,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     have v3 : s3.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [k3 _ (by decide), r2.keep _, r1.keep _, r27]; rfl
     obtain ⟨s4, n4, c4, l4, l4', R4, W4, p4, k4, o4⟩ := mark_on hc hT (F := F) U3.env hi U3.at_.1 p3 hx x4 v3 (by rw [k3 _ (by decide), g14]) (ny := 4096) le_rfl (by omega) rmF
       (fun e he => (G.ri e he).trans_le y4) (U3.node.ents.pre hI.pre).lws G.nodup (U3.hl hT hi (by omega) x4 hH) (fun k hk => by rw [m3, m2, m1]; exact hW k hk)
-    rw [ra3, adEven hc.search] at p4
+    rw [ra3, hc.search.even] at p4
     have U4 := U3.scr hT hi ho (leafK k4) (mkSR o4)
     have v4 : s4.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := (k4 _ (by decide)).trans v3
     -- ms_kids
@@ -164,7 +164,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     obtain ⟨s6, r6, p6, ra6, k6, m6⟩ := callB hc 214 366 _ _ rfl rfl (by decide) s5 r5.pc
     have U6 := U5.nop hT hi ho (fun r hr => k6 r (by revert r; decide)) m6
     obtain ⟨s7, r7, f10, -, p7, k7, m7⟩ := kids_spec hc hT s6 i x0 0 p6 U6.env i1 jn U6.at_.1 ((k6 _ (by decide)).trans g10) ((k6 _ (by decide)).trans g11)
-    rw [ra6, adEven hc.search] at p7
+    rw [ra6, hc.search.even] at p7
     have U7 := U6.nop hT hi ho (fun r hr => k7 r (by revert r; decide)) m7
     -- the mask
     obtain ⟨s9, R9, p9, g5, g31, k9, m9⟩ : ∃ t, Run image s7 t 4 ∧ t.pc = ad b 219 ∧ t.getReg .x5 = BitVec.ofNat 64 (2 * i) ∧ t.getReg .x31 = BitVec.ofNat 64 (2 ^ T.bt (2 * i) - 1) ∧
@@ -244,7 +244,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     have vE : sE.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [kE _ (by decide), rD.keep _, vC]
     obtain ⟨sG, nG, cG, lG, lG', RG, WG, pG, kG, oG⟩ := mark_off hc hT (F := F) UE.env hi UE.at_.1 pE hx x4 vE (by rw [kE _ (by decide), gD]) (ny := 4096) le_rfl (by omega) rmF
       (fun e he => (G.ri e he).trans_le y4) (UE.node.ents.pre IC.pre).lws (UE.hl hT hi (by omega) x4 hH) (fun k hk => by rw [mE, mD]; exact WC k hk)
-    rw [raE, adEven hc.search] at pG
+    rw [raE, hc.search.even] at pG
     have UG := UE.scr hT hi ho' (leafK kG) (mkSR oG)
     have vG : sG.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := (kG _ (by decide)).trans vE
     have e16 : sG.getReg .x9 + 16#64 = BitVec.ofNat 64 (T.row i + 8 * 2) := by rw [UG.at_.1.2]; exact ad8 _ 16
@@ -267,7 +267,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     obtain ⟨sJ, rJ, pJ, raJ, kJ, mJ⟩ := callB hc 267 366 _ _ rfl rfl (by decide) sI rI.pc
     have UJ := UI.nop hT hi ho' (fun r hr => kJ r (by revert r; decide)) mJ
     obtain ⟨sK, rK, k10, -, pK, kK, mK⟩ := kids_spec hc hT sJ i x0 0 pJ UJ.env i1 jn UJ.at_.1 ((kJ _ (by decide)).trans i10) ((kJ _ (by decide)).trans i11)
-    rw [raJ, adEven hc.search] at pK
+    rw [raJ, hc.search.even] at pK
     have UK := UJ.nop hT hi ho' (fun r hr => kK r (by revert r; decide)) mK
     have a16 : sK.getReg .x10 + 16#64 = BitVec.ofNat 64 (T.eb (2 * i) + 24 * x0 + 16) := by rw [k10]; exact ad8 _ 16
     obtain ⟨sL, rL, vL, mL⟩ := u268 hc.search sK pK (by rw [a16]; exact ok (by omega) (by omega))

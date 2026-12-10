@@ -20,7 +20,7 @@ set_option maxRecDepth 8000
 namespace KeygenTopP
 
 abbrev PK (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
-abbrev PE (k : Nat) : Word := 0x1a40#64 + BitVec.ofNat 64 (4 * k)
+abbrev PE (k : Nat) : Word := 0x1a2c#64 + BitVec.ofNat 64 (4 * k)
 theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_start.drop k).take len) (PK k) fuel = some r) (h : k + len ≤ 25)
     (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) : Steps keygenImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_KG_kg_start k len h) s hpc ho

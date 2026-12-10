@@ -58,11 +58,11 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
   · intro i hi
     have ha : (BitVec.ofNat 64 (0x4ffc0 + 8 * i)).toNat = 0x4ffc0 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by omega)), hd,
-      RodInit.load_ne _ 0xffff10 233 _ _ KgDec.kg_len (by decide) (.inl (by omega))]
+      RodInit.load_ne _ 0xffff10 234 _ _ KgDec.kg_len (by decide) (.inl (by omega))]
     rfl
 
 /-- [zK] The start-up decoder and `mv a5, sp`, from `0x1000` to `0x1044`: `sp = a5 = KG_SP69`, the table there, `a1 = 0`. -/
-theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1934 1934 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1925 1925 u ∧
     u.pc = 0x1044#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x11 = 0#64 ∧
       SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧ MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 ∧
       ∀ i < 8, u.getMem (BitVec.ofNat 64 (0x4ffc0 + 8 * i)) = 0#64 := by

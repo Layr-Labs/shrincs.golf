@@ -200,7 +200,7 @@ def MidSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.To
     RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCyc l + msCyc l + PC * mTop l + 200) (trBl l + mTop l) ∧
     match r with
     | .inl k => k = l + 1 ∧ t.pc = hsP 156 ∧ t.getReg .x10 = BitVec.ofNat 64 k
-    | .inr (o, d) => t.pc = hsP 89 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)) ∧
+    | .inr (o, d) => t.pc = hsP 89 ∧ t.getReg .x11 = BitVec.ofNat 64 0x100000 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)) ∧
         (NodeAt t (BitVec.ofNat 64 0x100040) o.top.1 ∧ NodeAt t (BitVec.ofNat 64 0x100060) o.top.2) ∧ InMerkle o.top.1 ∧ InMerkle o.top.2)
 
 /-- What `signTreeS` makes of the tree. -/
@@ -326,7 +326,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
     simp only [hmA] at M7 m6
     refine ⟨3 + 4 + k + 4, 3 + 4 + k + 4, t7, by omega, ((s4.trans s5).trans s6).trans s7,
       (((R3.trans r4 (fun _ h => h) (by decide)).trans r5 (fun _ h => h) (by decide)).trans pp.regs (fun _ h => h) (by decide)).trans r7 (fun _ h => h) (by decide), fun a ha => ?_,
-      cost_mono (cost_pre (cost_add hc (cost_st _ _))) (by omega) le_rfl, p7, LR.keep l6 r7 (by decide), ⟨?_, wdigs_frame M7 hwd hLu (by rng; omega), digs_lt hl5 (acc_word hl5 (hacc q a hq))⟩,
+      cost_mono (cost_pre (cost_add hc (cost_st _ _))) (by omega) le_rfl, p7, (r7 .x11 (by decide)).trans ((pp.regs .x11 (by decide)).trans w11), LR.keep l6 r7 (by decide), ⟨?_, wdigs_frame M7 hwd hLu (by rng; omega), digs_lt hl5 (acc_word hl5 (hacc q a hq))⟩,
       ⟨?_, ?_, ?_, fun c hc => ?_, fun j hj => ?_⟩, ?_, ⟨?_, ?_⟩, fit_both hpair.fit⟩
     · simp only [treeR, uMem, List.cons_append, List.nil_append, ADDR_UB, hmA] at ha
       rngat ha

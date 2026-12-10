@@ -22,6 +22,7 @@ shrincs_block hR := symRun {} ((CODE_ms_hjoin.drop 13).take 1) 0x1000#64 1
 shrincs_block hT' := symRun {} ((CODE_ms_htip.drop 1).take 13) 0x1000#64 13
 shrincs_block hU := symRun {} ((CODE_ms_htip.drop 14).take 3) 0x1000#64 3
 shrincs_block hV := symRun {} ((CODE_ms_htip.drop 17).take 3) 0x1000#64 3
+shrincs_block hJp := symRun {} ((CODE_ms_htip.drop 20).take 1) 0x1000#64 1
 
 variable {image : Image} {b : Word} {T : Tab}
 
@@ -42,7 +43,7 @@ theorem ofN {x k : Nat} : BitVec.ofNat 64 x + BitVec.ofNat 64 k = BitVec.ofNat 6
 def hCl : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
 /-- The common tail: call `hash_merge_m`, call `hout_nodem`, return to the saved address. `p`: instruction of the first call. -/
-theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 639)) (c2 : CallAt image (ad b (p + 1)) (ad b 627))
+theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 634)) (c2 : CallAt image (ad b (p + 1)) (ad b 622))
     (hc : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 2)) (s : MachineState) (hpc : s.pc = ad b p) {ra : Word} (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F)
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
     (hx : s.getReg .x12 = nodeLo0 x ∧ s.getReg .x13 = nodeLo1 x ∧ s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit x))
@@ -143,7 +144,7 @@ theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : 
   have p2 : z = ad b 380 := hz.symm.trans ((bv_reloc_off (ad b 369) _ 0x1028#64 44#64 rfl).trans (adad b 369 11))
   have k2 : RegsPreserved hCl t1 (hJ.res.st.toState t1 z) := SymState.regsPreserved (st := hJ.res.st) rfl t1 z
   have m2 := SymState.memEq_of_nil (st := hJ.res.st) rfl t1 z
-  have H := tail_spec hb hT (p := 380) (callAt hb.hjoin 11 639 0x40c000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 627 0x3d8000ef#32 _ rfl rfl (by decide) (by decide))
+  have H := tail_spec hb hT (p := 380) (callAt hb.hjoin 11 634 0x3f8000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 622 0x3c4000ef#32 _ rfl rfl (by decide) (by decide))
     (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) (hJ.res.st.toState t1 z) p2 ((k2 _ (by decide)).trans ((k1 _).trans hE.sp)) ((m2 _).trans v1)
     (q := q) (x := x) (y := y) (by
       simp only [SymState.toState_getReg, hJ.res, RegFile.get, E.eval, BinOp.eval, x8, x9, x18, e1, tabw, BitVec.add_zero]
@@ -161,7 +162,7 @@ theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : 
 /-- **`ms_htip`** (`tipP`): nonce `n` in s9. -/
 theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 384) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
     (hd : i.log2 < 10) (hat : AtN T s i) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) {q : Node → Node → Query} (hq : IsAsk q (T.hdT i n) (T.w1T i)) :
-    Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 56 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 57 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t := by
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   obtain ⟨t8, thi⟩ := hT.tb
@@ -244,17 +245,22 @@ theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s
       · exact (bv_reloc_off (ad b 384) _ 0x100c#64 80#64 rfl).trans (adad b 384 20)
       · rw [if_pos rfl, BitVec.add_zero]; exact V.1
       · simp only [SymState.toState_getReg, hV.res, RegFile.get, E.eval, BinOp.eval, y8, y20, V.2]; rfl
-  have g : ∀ r, r ∉ [Reg.x6, .x10, .x11] → t3.getReg r = t2.getReg r := k3
-  have H := tail_spec hb hT (p := 404) (callAt hb.htip 20 639 0x3ac000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.htip 21 627 0x378000ef#32 _ rfl rfl (by decide) (by decide))
-    (by have := CodeAt.sub hb.htip 22 2 (by decide); rwa [adad, show (CODE_ms_htip.drop 22).take 2 = (CODE_ms_hjoin.drop 13).take 2 from rfl] at this) t3 p3
-    ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.sp))) ((m3 _).trans ((m2 _).trans v1)) (q := q) (by rw [h10, h11]; exact hq)
+  obtain ⟨t4, a4, p4, k4, m4⟩ : ∃ t4, Steps image t3 1 1 t4 ∧ t4.pc = ad b 380 ∧ (∀ r, t4.getReg r = t3.getReg r) ∧ ∀ a, t4.getMem a = t3.getMem a := by
+    have hc20 : CodeAt image (ad b 404) ((CODE_ms_htip.drop 20).take 1) := by have := CodeAt.sub hb.htip 20 1 (by decide); rwa [adad] at this
+    refine ⟨_, symRun_reloc hJp rfl hc20 t3 p3 trivial, ?_, fun r => SymState.regsPreserved (st := hJp.res.st) (clob := []) rfl t3 _ r (by simp),
+      SymState.memEq_of_nil (st := hJp.res.st) rfl t3 _⟩
+    rw [SymState.toState_pc]; dsimp only [hJp.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  have g : ∀ r, r ∉ [Reg.x6, .x10, .x11] → t4.getReg r = t2.getReg r := fun r hr => (k4 r).trans (k3 r hr)
+  have H := tail_spec hb hT (p := 380) (callAt hb.hjoin 11 634 0x3f8000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 622 0x3c4000ef#32 _ rfl rfl (by decide) (by decide))
+    (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) t4 p4
+    ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.sp))) ((m4 _).trans ((m3 _).trans ((m2 _).trans v1))) (q := q) (by rw [k4, k4, h10, h11]; exact hq)
     (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact X) (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact Y)
-  refine (Amt.steps (k1 := 17) ((a1.trans a2').trans a3) (by decide) (by decide) (H.mono (K' := 39) le_rfl ?_))
+  refine (Amt.steps (k1 := 18) (((a1.trans a2').trans a3).trans a4) (by decide) (by decide) (H.mono (K' := 39) le_rfl ?_))
   rintro t a k m _ ⟨hm, h1, h2, h3, h4, h5, h6, h7⟩
   refine ⟨hm, h1, h3, h4, h5, fun r hr => ?_, fun w hw => ?_⟩
   · by_cases hr1 : r = .x1
     · rw [hr1]; exact h2
-    · rw [h6 r (by simp [hr1, hr]), k3 r (fun h => hr ((by decide : ∀ r ∈ [Reg.x6, .x10, .x11], r ∈ hCl) r h)), k2 r hr, k1]
-  · rw [h7 w (fun r hr => hw r (by simp_all)), m3, m2, m1 w (fun r hr => hw r (by simp_all))]
+    · rw [h6 r (by simp [hr1, hr]), k4 r, k3 r (fun h => hr ((by decide : ∀ r ∈ [Reg.x6, .x10, .x11], r ∈ hCl) r h)), k2 r hr, k1]
+  · rw [h7 w (fun r hr => hw r (by simp_all)), m4, m3, m2, m1 w (fun r hr => hw r (by simp_all))]
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Z

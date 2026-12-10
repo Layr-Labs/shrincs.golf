@@ -97,15 +97,15 @@ structure SrAt (image : Image) (b : Word) : Prop where
   kids : CodeAt image (ad b 354) CODE_ms_kids
   hjoin : CodeAt image (ad b 369) CODE_ms_hjoin
   htip : CodeAt image (ad b 384) CODE_ms_htip
-  append : CodeAt image (ad b 408) CODE_ms_append
-  link : CodeAt image (ad b 422) CODE_ms_link
-  mark : CodeAt image (ad b 455) CODE_ms_mark
-  twins : CodeAt image (ad b 483) CODE_ms_twins
-  pair : CodeAt image (ad b 561) CODE_ms_pair
-  next : CodeAt image (ad b 571) CODE_ms_next_pair
-  read : CodeAt image (ad b 587) CODE_ms_read
-  hout : CodeAt image (ad b 627) CODE_hout_nodem
-  merge : CodeAt image (ad b 639) CODE_hash_merge_m
+  append : CodeAt image (ad b 405) CODE_ms_append
+  link : CodeAt image (ad b 419) CODE_ms_link
+  mark : CodeAt image (ad b 451) CODE_ms_mark
+  twins : CodeAt image (ad b 479) CODE_ms_twins
+  pair : CodeAt image (ad b 557) CODE_ms_pair
+  next : CodeAt image (ad b 567) CODE_ms_next_pair
+  read : CodeAt image (ad b 583) CODE_ms_read
+  hout : CodeAt image (ad b 622) CODE_hout_nodem
+  merge : CodeAt image (ad b 634) CODE_hash_merge_m
 
 /-! ### The numbers of one call -/
 

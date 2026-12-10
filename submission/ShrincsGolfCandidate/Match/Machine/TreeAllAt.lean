@@ -39,7 +39,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_leaf.piece 68 10 (by decide +kernel)
     exact h),
-  ⟨0xee0ff0ef#32, _, codeAt_KG_ht_leaf.piece 78 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xef4ff0ef#32, _, codeAt_KG_ht_leaf.piece 78 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_leaf.piece 79 14 (by decide +kernel)
     exact h),
@@ -49,15 +49,15 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   codeAt_cast (codeAt_KG_ht_tree.piece 23 16 (by decide +kernel)) (by decide +kernel) (by decide +kernel),
   ⟨0xdbdff0ef#32, _, codeAt_cast (codeAt_KG_ht_tree.piece 39 1 (by decide +kernel)) (by decide +kernel) (by decide +kernel), rfl, by decide +kernel⟩,
   codeAt_cast (codeAt_KG_ht_tree.piece 40 5 (by decide +kernel)) (by decide +kernel) (by decide +kernel),
-  ⟨0x864ff0ef#32, _, codeAt_cast (codeAt_KG_ht_tree.piece 45 1 (by decide +kernel)) (by decide +kernel) (by decide +kernel), rfl, by decide +kernel⟩,
+  ⟨0x878ff0ef#32, _, codeAt_cast (codeAt_KG_ht_tree.piece 45 1 (by decide +kernel)) (by decide +kernel) (by decide +kernel), rfl, by decide +kernel⟩,
   codeAt_cast (codeAt_KG_ht_tree.piece 46 16 (by decide +kernel)) (by decide +kernel) (by decide +kernel),
-  ⟨0x850ff0ef#32, _, codeAt_cast (codeAt_KG_ht_tree.piece 62 1 (by decide +kernel)) (by decide +kernel) (by decide +kernel), rfl, by decide +kernel⟩,
+  ⟨0x864ff0ef#32, _, codeAt_cast (codeAt_KG_ht_tree.piece 62 1 (by decide +kernel)) (by decide +kernel) (by decide +kernel), rfl, by decide +kernel⟩,
   TreeT.leafPro_old (by have h := codeAt_KG_ht_leaf.piece 0 11 (by decide +kernel); exact h) rfl rfl,
   TreeT.leafEpi_old (by have h := codeAt_KG_ht_leaf.piece 94 12 (by decide +kernel); exact h)⟩
 
 /-- [yG] Body bases of `ht_leaf` and `ht_tree` in the sign image: 9 and 10 words before their entries (shared save block). -/
-abbrev SG_PV_ht_leaf : BitVec 64 := 0x2034#64
-abbrev SG_PV_ht_tree : BitVec 64 := 0x218c#64
+abbrev SG_PV_ht_leaf : BitVec 64 := 0x2020#64
+abbrev SG_PV_ht_tree : BitVec 64 := 0x2178#64
 def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_mulmod, SG_PC_leaf_pos, SG_PV_ht_leaf, SG_PV_ht_tree, SG_PC_ms_search,
   SG_PC_ht_leaf, SG_PC_ht_tree, true⟩
 theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem, ⟨codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩, codeAt_SG_leaf_pos,
@@ -68,19 +68,19 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 24 17 (by decide +kernel)
     exact h),
-  ⟨0x48c010ef#32, _, codeAt_SG_ht_leaf.piece 41 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x484010ef#32, _, codeAt_SG_ht_leaf.piece 41 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 42 10 (by decide +kernel)
     exact h),
-  ⟨0x460010ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x458010ef#32, _, codeAt_SG_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 53 5 (by decide +kernel)
     exact h),
-  ⟨0x448010ef#32, _, codeAt_SG_ht_leaf.piece 58 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x440010ef#32, _, codeAt_SG_ht_leaf.piece 58 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 59 10 (by decide +kernel)
     exact h),
-  ⟨0x944ff0ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x958ff0ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 70 14 (by decide +kernel)
     exact h),
@@ -100,7 +100,7 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_tree.piece 46 16 (by decide +kernel)
     exact h),
-  ⟨0x834ff0ef#32, _, codeAt_SG_ht_tree.piece 62 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x848ff0ef#32, _, codeAt_SG_ht_tree.piece 62 1 (by decide +kernel), rfl, by decide⟩,
   TreeT.leafPro_SG rfl (by decide) rfl,
   TreeT.leafEpi_SG (by decide) rfl⟩
 

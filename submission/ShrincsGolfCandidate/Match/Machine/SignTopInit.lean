@@ -17,7 +17,8 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-shrincs_block t0 := symRun {} (mC 0 10) (mP 0) 60
+shrincs_block tE := symRun {} (mC 0 1) (mP 0) 60
+shrincs_block t0 := symRun {} (mC 1 9) (mP 1) 60
 shrincs_block t10 := symRun {} (mC 10 1) (mP 10) 60
 shrincs_block t11 := symRun {} (mC 11 14) (mP 11) 60
 shrincs_block t25 := symRun {} (mC 25 3) (mP 25) 60
